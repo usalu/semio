@@ -1,0 +1,562 @@
+{
+ "schema": "stdio.semio.presentation",
+ "masters": [],
+ "layouts": [],
+ "slides": [
+  {
+   "id": "slide1",
+   "layoutId": null,
+   "shapes": [
+    {
+     "shapeKind": "textBox",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 365125
+      },
+      "width": 10515600,
+      "height": 1325563
+     },
+     "blocks": [
+      {
+       "kind": "heading",
+       "level": 1,
+       "styleId": null,
+       "runs": [
+        {
+         "text": "Project Aurora",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "shapeKind": "textBox",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 1825625
+      },
+      "width": 5181600,
+      "height": 4351338
+     },
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "Plain ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "bold",
+         "style": {
+          "bold": true,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": " and ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "italic",
+         "style": {
+          "bold": false,
+          "italic": true,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": ", ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "both",
+         "style": {
+          "bold": true,
+          "italic": true,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": ", ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "linked",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": "https://example.org/a"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "list",
+       "ordered": false,
+       "items": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "First point",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          },
+          {
+           "kind": "list",
+           "ordered": true,
+           "items": [
+            {
+             "blocks": [
+              {
+               "kind": "paragraph",
+               "styleId": null,
+               "runs": [
+                {
+                 "text": "Nested step",
+                 "style": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "size": null,
+                  "font": null,
+                  "color": null,
+                  "link": null
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Second point",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "shapeKind": "picture",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 1825625
+      },
+      "width": 5181600,
+      "height": 4351338
+     },
+     "image": {
+      "assetId": "logo",
+      "mime": "image/png",
+      "bytes": [
+       137,
+       80,
+       78,
+       71,
+       13,
+       10,
+       26,
+       10,
+       0,
+       0,
+       0,
+       13,
+       73,
+       72,
+       68,
+       82,
+       0,
+       0,
+       0,
+       2,
+       0,
+       0,
+       0,
+       2,
+       8,
+       6,
+       0,
+       0,
+       0,
+       114,
+       182,
+       13,
+       36,
+       0,
+       0,
+       0,
+       19,
+       73,
+       68,
+       65,
+       84,
+       120,
+       156,
+       99,
+       248,
+       207,
+       192,
+       240,
+       31,
+       12,
+       129,
+       52,
+       136,
+       104,
+       0,
+       0,
+       64,
+       82,
+       6,
+       123,
+       236,
+       4,
+       147,
+       0,
+       0,
+       0,
+       0,
+       0,
+       73,
+       69,
+       78,
+       68,
+       174,
+       66,
+       96,
+       130
+      ]
+     }
+    },
+    {
+     "shapeKind": "table",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 1825625
+      },
+      "width": 5181600,
+      "height": 4351338
+     },
+     "rows": [
+      {
+       "cells": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Metric",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Value",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Area",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "42 | net",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "kind": "paragraph",
+     "styleId": null,
+     "runs": [
+      {
+       "text": "Remember the demo",
+       "style": {
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "size": null,
+        "font": null,
+        "color": null,
+        "link": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "list",
+     "ordered": false,
+     "items": [
+      {
+       "blocks": [
+        {
+         "kind": "paragraph",
+         "styleId": null,
+         "runs": [
+          {
+           "text": "note item",
+           "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "size": null,
+            "font": null,
+            "color": null,
+            "link": null
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "slide2",
+   "layoutId": null,
+   "shapes": [
+    {
+     "shapeKind": "textBox",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 1825625
+      },
+      "width": 5181600,
+      "height": 4351338
+     },
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "1. not a list",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "# not a heading",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "*not* _emphasis_ [nor](a link) <b>tag</b> `code` \\ end",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": []
+  }
+ ]
+}

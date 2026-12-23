@@ -18,6 +18,9 @@ use standards::v1_4::subsets::base::schema::snapshot::STDIO_PDF_DOCUMENT_SCHEMA;
 mod artifact_declaration;
 pub use artifact_declaration::*;
 
+#[path = "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🦀️.rs"]
+mod standards_v1_7_subsets_base;
+
 #[path = "."]
 pub mod standards {
     #[path = "."]
@@ -96,9 +99,7 @@ pub mod sqlite {
         pub mod subsets {
             #[path = "."]
             pub mod base {
-                #[path = "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🦀️.rs"]
-                mod component;
-                pub use component::*;
+                pub use crate::standards_v1_7_subsets_base::*;
 
                 #[path = "."]
                 pub mod modules {
@@ -232,17 +233,21 @@ pub mod sqlite {
     }
 }
 
+#[path = "🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/📚️examples/🎓️bachelor-thesis/🦀️.rs"]
+mod examples_bachelor_thesis;
+
 #[path = "."]
 pub mod examples {
     pub use semio_s_artifact_stdio_pdf_model::examples::demo;
     #[path = "."]
     pub mod bachelor_thesis {
-        #[path = "🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/📚️examples/🎓️bachelor-thesis/🦀️.rs"]
-        mod component;
-        pub use component::*;
+        pub use crate::examples_bachelor_thesis::*;
 
     }
 }
+
+#[path = "🏅️standards/7️⃣1.7/🪆️subsets/🗄️a/✏️editor/🎭️modes/✏️edit/🦀️.rs"]
+mod editor_pdf17a_modes_edit;
 
 #[path = "."]
 pub mod editor {
@@ -306,9 +311,7 @@ pub mod editor {
         pub mod modes {
             #[path = "."]
             pub mod edit {
-                #[path = "🏅️standards/7️⃣1.7/🪆️subsets/🗄️a/✏️editor/🎭️modes/✏️edit/🦀️.rs"]
-                mod component;
-                pub use component::*;
+                pub use crate::editor_pdf17a_modes_edit::*;
 
                 pub use semio_s_artifact_stdio_pdf_tests_2::editor::pdf17a::modes::edit::windows;
             }
@@ -589,3 +592,7 @@ mod hoisted_tests_1;
 #[cfg(test)]
 #[path = "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
 mod hoisted_tests_2;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

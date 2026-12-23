@@ -479,6 +479,7 @@ pub struct BitmapFillRunJob {
     board: BitmapFillBoard,
     changed: Vec<engine::ids::NodeId>,
     fresh: std::collections::BTreeMap<u32, BitmapFillCell>,
+    fresh_colors: std::collections::BTreeMap<u32, BitmapColorSet>,
     scoped: Option<std::collections::BTreeSet<u32>>,
     revision: u64,
     outbox: std::collections::VecDeque<BitmapFillPayload>,
@@ -521,6 +522,7 @@ impl BitmapFillRunJob {
             board: BitmapFillBoard::default(),
             changed: Vec::new(),
             fresh: Default::default(),
+            fresh_colors: Default::default(),
             scoped: None,
             revision: 0,
             outbox: Default::default(),
@@ -583,6 +585,11 @@ impl BitmapFillRunJob {
                 let shares = crate::inferences::bitmap_color_shares(&parts.model, &parts.decoder, domain);
                 cell.count = shares.len().min(usize::from(u8::MAX)) as u8;
                 cell.blend.copy_from_slice(&crate::inferences::bitmap_blend(&self.snapshot.input.palette, &shares)[..3]);
+                let mut colors = BitmapColorSet::default();
+                for share in &shares {
+                    colors[(share.color / 64) as usize % 4] |= 1 << (share.color % 64);
+                }
+                self.fresh_colors.insert(index as u32, colors);
             }
             if self.board.set(index as u32, cell) {
                 self.fresh.insert(index as u32, cell);
@@ -652,6 +659,7 @@ impl BitmapFillRunJob {
         };
         BitmapFillFolds::take(self.identity.id, &payload);
         if last {
+            BitmapFillFolds::paint(self.identity.id, std::mem::take(&mut self.fresh_colors));
             self.revision = payload.revision;
         }
         if payload.part == 0 {
@@ -878,7 +886,7 @@ impl InteractiveJob for BitmapFillRunJob {
             JobOutcomeKind::Yield => descriptor.yielded(),
             JobOutcomeKind::Cancelled => descriptor.cancelled(),
             JobOutcomeKind::Complete => descriptor.complete(None, None),
-            _ => self.publication.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "fill outcome has no staged publication"))?.borrow_outcome(descriptor),
+            _ => self.publication.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "fill outcome has no staged publication / Das Füllergebnis hat keine vorbereitete Veröffentlichung"))?.borrow_outcome(descriptor),
         }
     }
 

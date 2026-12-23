@@ -159,7 +159,7 @@ pub fn wall(x: &mut Export<'_>, id: &str, wall: &Wall, hosts: &mut BTreeMap<Stri
     let trace = x.ifc.shape(x.ifc.axis, "Axis", "Curve2D", &[curve]);
     let shape = x.ifc.definition(&[trace, body]);
     let tail = x.by(vec![], vec![en("STANDARD")]);
-    let element = x.product(if standard { "IFCWALLSTANDARDCASE" } else { "IFCWALL" }, id, &wall.name, placement, Some(shape), tail);
+    let element = x.product(if standard && x.schema() != semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc4x3 { "IFCWALLSTANDARDCASE" } else { "IFCWALL" }, id, &wall.name, placement, Some(shape), tail);
     x.contain(&wall.storey, id, element);
     if let Some(object) = x.links.types.get(&("wall", wall.wall_type.clone())).copied() {
         x.links.typed.entry(object).or_default().push(element);
@@ -215,7 +215,7 @@ pub fn filling(x: &mut Export<'_>, kind: &OpeningKind, width: f64, height: f64) 
 /// 🪟️ The attributes of an `IfcWindow` or `IfcDoor` after its tag: the overall height and width, and in IFC4 the predefined type and the partitioning (window) or operation (door) of its type.
 pub fn filling_tail(x: &Export<'_>, kind: &OpeningKind, height: f64, width: f64) -> Vec<V> {
     let mut tail = vec![real(height), real(width)];
-    if x.schema() == Schema::Ifc4 {
+    if x.schema().modern() {
         let model = x.model;
         match kind {
             OpeningKind::Window { window_type } => tail.extend([en("WINDOW"), en(model.window_types.get(window_type).map_or("NOTDEFINED", |row| semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::ifc::data::window_partitioning(row.panes))), unset()]),

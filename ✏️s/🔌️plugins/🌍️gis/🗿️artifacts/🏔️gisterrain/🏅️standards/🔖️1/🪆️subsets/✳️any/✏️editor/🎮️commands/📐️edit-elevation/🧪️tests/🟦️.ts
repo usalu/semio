@@ -38,7 +38,7 @@ function stamps(anchors: number[][], radius: number): number[][] {
   });
 }
 
-function project(input: number[][], command: Command): number[][] {
+function project(input: number[][], command: Command, level: number): number[][] {
   const { operation, column, row, radius, value } = command;
   const amount = operation === "smooth" ? value : Math.round(value * 1000);
   return input.map((line, y) => line.map((sample, x) => {
@@ -46,6 +46,7 @@ function project(input: number[][], command: Command): number[][] {
     if (operation === "set-sample") return x === column && y === row ? amount : sample;
     const distanceSquared = add(square(x - column), square(y - row));
     const weight = Math.max(0, Number(subtract(1, divide(distanceSquared, square(radius + 1)))));
+    if (operation === "level") return weight > 0 ? level : sample;
     const neighbors = input.slice(Math.max(0, y - 1), y + 2).flatMap(neighbor => neighbor.slice(Math.max(0, x - 1), x + 2));
     const adjustment = operation === "raise-lower" ? amount
       : operation === "flatten" ? amount - sample
@@ -65,7 +66,7 @@ function apply(input: number[][], command: Command): number[][] {
     throw new Error("sample outside the terrain grid");
   }
   return centers.reduce((current, [x, y]) => {
-    const next = project(current, { ...command, column: x!, row: y! });
+    const next = project(current, { ...command, column: x!, row: y! }, input[row]?.[column] ?? 0);
     const { minimum, maximum } = schema.definitions.metres;
     if (next.some(line => line.some(height => height < minimum * 1000 || height > maximum * 1000))) {
       throw new Error("sample overflow");

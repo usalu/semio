@@ -407,3 +407,27 @@ fn components_of(snapshot: &serde_json::Value) -> Vec<serde_json::Value> {
     snapshot["nodes"].as_array().expect("nodes").iter().map(|node| node["component"].clone()).collect()
 }
 //#endregion 🔖️NumberControls
+
+//#region 🔖️InputConstraints
+#[test]
+fn input_kinds_and_text_bounds_answer_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧫️input-constraints/🔣️.json")).expect("input constraints fixture");
+    let kinds = [crate::InputKind::Text, crate::InputKind::LongText, crate::InputKind::Number, crate::InputKind::Date, crate::InputKind::Color, crate::InputKind::File, crate::InputKind::Email, crate::InputKind::Url, crate::InputKind::Tel, crate::InputKind::Time, crate::InputKind::DateTime];
+    assert_eq!(serde_json::to_value(kinds).expect("kinds"), fixture["kinds"]);
+    for row in fixture["maxLength"].as_array().expect("maxLength rows") {
+        let max_length = row["maxLength"].as_u64().map(|max| max as u32);
+        assert_eq!(crate::ui_text_within_max_length(row["text"].as_str().expect("text"), max_length), row["expected"].as_str().expect("expected"), "{}", row["case"]);
+    }
+    assert_eq!(u64::from(crate::UI_INPUT_FILE_MAX_BYTES), fixture["fileAnswer"]["maximumBytes"].as_u64().expect("maximum"));
+}
+
+#[test]
+fn input_builders_carry_the_length_and_byte_bounds() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let text = input(crate::InputKind::Email).max_length(80).try_build().unwrap_or_else(|_| panic!("email build"));
+    let wire = serde_json::to_value(&text.component).expect("component wire");
+    assert_eq!((wire["kind"].as_str(), wire["maxLength"].as_u64()), (Some("email"), Some(80)));
+    let file = input(crate::InputKind::File).max_bytes(u32::MAX).try_build().unwrap_or_else(|_| panic!("file build"));
+    assert_eq!(serde_json::to_value(&file.component).expect("component wire")["maxBytes"], crate::UI_INPUT_FILE_MAX_BYTES);
+}
+//#endregion 🔖️InputConstraints

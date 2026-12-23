@@ -26,8 +26,11 @@ test("the registration finder agrees with the independent Python model on a synt
   put("a/\u{1F9EA}\uFE0Ftests/\u{1F9EB}\uFE0Ffixtures/data.rs","not a test");
   put("a/tests/auto.rs","mod helper;\n");put("a/tests/helper.rs","");
   put("b/node_modules/z/\u{1F9EA}\uFE0Ftests/skipped.rs","");
+  put("o/\u{1F4CB}\uFE0Fproject.json",JSON.stringify({targets:{cases:{metadata:{semio:{testCaseOwners:["o/owned"]}}}}}));
+  put("o/owned/\u{1F9EA}\uFE0Ftests/declared/\u{1F952}\uFE0F.feature","");put("o/owned/\u{1F9EA}\uFE0Ftests/declared/\u{1F980}\uFE0F.rs","");
+  put("o/unowned/\u{1F9EA}\uFE0Ftests/undeclared/\u{1F952}\uFE0F.feature","");put("o/unowned/\u{1F9EA}\uFE0Ftests/undeclared/\u{1F980}\uFE0F.rs","");
   const found=rustTestRegistrationV1(area),model=JSON.parse(spawnSync(python!,["-I",oracle,area],{encoding:"utf8"}).stdout) as {candidates:number;orphans:string[]};
-  expect(found.orphans).toEqual(["a/\u{1F9EA}\uFE0Ftests/orphan.rs","a/\u{1F9EA}\uFE0Ftests/reached/lost.rs"]);
+  expect(found.orphans).toEqual(["a/\u{1F9EA}\uFE0Ftests/orphan.rs","a/\u{1F9EA}\uFE0Ftests/reached/lost.rs","o/unowned/\u{1F9EA}\uFE0Ftests/undeclared/\u{1F980}\uFE0F.rs"]);
   expect({candidates:found.candidates,orphans:[...found.orphans]}).toEqual(model);
  }finally{rmSync(area,{recursive:true,force:true});}
 });

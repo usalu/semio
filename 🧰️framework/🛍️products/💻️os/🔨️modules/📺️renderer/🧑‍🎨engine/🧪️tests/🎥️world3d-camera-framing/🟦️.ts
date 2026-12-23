@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Box3, BufferGeometry, EdgesGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { frameWorldProjectionPose, worldSceneContentBounds } from "@semio-tech/infinite-world-r3f";
-import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dAutoFitOwed, world3dBoundsRadius, world3dFrameCameraFromBounds } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
+import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dAutoFitOwed, world3dBoundsRadius } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
 import { world3dCameraFramingFixtureUrl } from "@semio-tech/ui/testing/fixtures";
 
 const suiteRoot = dirname(fileURLToPath(import.meta.url));
@@ -36,7 +36,7 @@ function actualThreeBounds(): Box3 {
   return new Box3().setFromObject(group);
 }
 
-function framed(camera: FixtureCamera) {
+function framed(camera: FixtureCamera, projectionFrame: "content" | "preserveCamera" = fixture.framePolicies.delivered) {
   const bounds = actualThreeBounds();
   const center = bounds.getCenter(new Vector3()).toArray() as [number, number, number];
   const radius = world3dBoundsRadius(bounds.min.toArray(), bounds.max.toArray());
@@ -44,7 +44,7 @@ function framed(camera: FixtureCamera) {
   const parallel = projection === "orthographic" || (typeof projection === "object" && projection.mode?.kind === "orthographic");
   const sceneCamera = parallel ? new OrthographicCamera() : new PerspectiveCamera(camera.fov, fixture.viewport[0] / fixture.viewport[1]);
   const aspect = "aspect" in sceneCamera ? sceneCamera.aspect : 1;
-  return world3dFrameCameraFromBounds(center, radius, { ...camera, projection: parallel ? "orthographic" : "perspective", explicitProjection: camera.projection !== undefined, projectionFrame: fixture.framePolicies.delivered }, fixture.fit.padding, aspect);
+  return fitCameraFromBounds(center, radius, { ...camera, projection: parallel ? "orthographic" : "perspective", explicitProjection: camera.projection !== undefined, projectionFrame }, fixture.fit.padding, aspect, { width: fixture.viewport[0], height: fixture.viewport[1] });
 }
 
 describe("🎥️ world3d current React camera framing", () => {
@@ -57,7 +57,7 @@ describe("🎥️ world3d current React camera framing", () => {
     expect(world3dBoundsRadius(bounds.min.toArray(), bounds.max.toArray())).toBeCloseTo(fixture.expect.radius, 6);
   });
 
-  it("frames delivered, three-point-template, and orthographic cameras while preserving projection zoom", () => {
+  it("frames delivered, three-point-template, and orthographic cameras and zooms the preserved parallel camera to the viewport", () => {
     const perspective = framed(fixture.cameras.perspective);
     const threePoint = framed(fixture.cameras.perspectiveThreePoint);
     const top = framed(fixture.cameras.orthographicTop);
@@ -67,7 +67,8 @@ describe("🎥️ world3d current React camera framing", () => {
     closeArray(threePoint.target, fixture.expect.perspectiveThreePoint.target);
     closeArray(top.position, fixture.expect.orthographicTop.position);
     closeArray(top.target, fixture.expect.orthographicTop.target);
-    expect(top.zoom).toBe(fixture.cameras.orthographicTop.zoom);
+    expect(top.zoom).toBeCloseTo(fixture.expect.orthographicTop.zoom, 6);
+    expect(perspective.zoom).toBe(fixture.expect.perspective.zoom);
     expect(Math.hypot(...top.position.map((value, axis) => value - top.target[axis]!))).toBeCloseTo(fixture.expect.orthographicTop.distance, 5);
   });
 
@@ -78,7 +79,7 @@ describe("🎥️ world3d current React camera framing", () => {
       viewportWidth: fixture.viewport[0],
       viewportHeight: fixture.viewport[1],
     });
-    const loaded = framed({ ...fixture.cameras.orthographicTop, ...contentPose });
+    const loaded = framed({ ...fixture.cameras.orthographicTop, ...contentPose }, fixture.framePolicies.delayedContent);
     closeArray(loaded.position, fixture.expect.orthographicTopAfterRawContent.position);
     closeArray(loaded.target, fixture.expect.orthographicTopAfterRawContent.target);
     expect(loaded.zoom).toBeCloseTo(fixture.expect.orthographicTopAfterRawContent.zoom, 6);

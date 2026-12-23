@@ -227,6 +227,28 @@ mod add_nodal_load;
 mod add_combination;
 #[path = "../../🎮️commands/⚪️add-node/🧪️tests/🔬️unit/🦀️.rs"]
 mod add_node;
+#[path = "../../🎮️commands/⏬️add-prescribed-displacement/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_prescribed_displacement;
+#[path = "../../🎮️commands/〰️add-face-load/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_face_load;
+#[path = "../../🎮️commands/🌡️add-thermal-load/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_thermal_load;
+#[path = "../../🎮️commands/🔘️add-point-load/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_point_load;
+#[path = "../../🎮️commands/🕸️set-mesh-settings/🧪️tests/🔬️unit/🦀️.rs"]
+mod set_mesh_settings;
+#[path = "../../🎮️commands/🛡️add-support/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_support;
+#[path = "../../🎮️commands/🧱️add-face-support/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_face_support;
+#[path = "../../🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/🦀️.rs"]
+mod add_mesh_size;
+#[path = "../../🎮️commands/🧹️remove-mesh-size/🧪️tests/🔬️unit/🦀️.rs"]
+mod remove_mesh_size;
+#[path = "../../🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/🦀️.rs"]
+mod patch_mesh_size;
+#[path = "../../🎮️commands/🧪️tests/🗨️form-requests/🦀️.rs"]
+mod form_requests;
 #[path = "../../🎮️commands/🧊️add-solid/🧪️tests/🔬️unit/🦀️.rs"]
 mod add_solid;
 #[path = "../../🧪️tests/🔬️unit/🦀️.rs"]

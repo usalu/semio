@@ -29,6 +29,7 @@ export function InferencePortPanel({
     };
   }, []);
   const control = GIS_MAP_INFERENCE_PORT_CONTROL_TEXT_V1;
+  const degrees = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
   const phaseText = GIS_MAP_INFERENCE_PORT_TEXT_V1[status.phase][locale];
   const liveText = status.code === null ? phaseText : `${phaseText} ${GIS_MAP_INFERENCE_PORT_CODE_TEXT_V1[status.code][locale]}`;
   const role = gisMapInferencePortRoleV1(status.phase);
@@ -41,9 +42,8 @@ export function InferencePortPanel({
       <p role={role} aria-live={role === "status" ? "polite" : "assertive"}>{liveText}</p>
       {status.preview ? (
         <dl data-semio-inference-preview={status.preview.regionId}>
-          <dt>{control.region[locale]}</dt><dd>{status.preview.regionId}</dd>
-          <dt>{control.longitude[locale]}</dt><dd>{status.preview.ring[0][0]}–{status.preview.ring[2][0]}</dd>
-          <dt>{control.latitude[locale]}</dt><dd>{status.preview.ring[0][1]}–{status.preview.ring[2][1]}</dd>
+          <dt>{control.longitude[locale]}</dt><dd>{degrees.format(status.preview.ring[0][0])}–{degrees.format(status.preview.ring[2][0])}</dd>
+          <dt>{control.latitude[locale]}</dt><dd>{degrees.format(status.preview.ring[0][1])}–{degrees.format(status.preview.ring[2][1])}</dd>
         </dl>
       ) : null}
       {overlay ? (

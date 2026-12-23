@@ -86,6 +86,52 @@
             "group": "content",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "label",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": "string",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -163,6 +209,55 @@
             },
             "group": "content",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "description",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -242,6 +337,55 @@
             "group": "content",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "placeholder",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -319,6 +463,55 @@
             },
             "group": "content",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "text",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -398,6 +591,55 @@
             "group": "content",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "unit",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -475,6 +717,55 @@
             },
             "group": "source",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "schema",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -554,6 +845,55 @@
             "group": "source",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "src",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -631,6 +971,55 @@
             },
             "group": "source",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "accept",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -710,6 +1099,55 @@
             "group": "source",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "exampleId",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -787,6 +1225,55 @@
             },
             "group": "validation",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "required",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -868,6 +1355,55 @@
             "group": "validation",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "min",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -947,6 +1483,55 @@
             "precision": 2,
             "group": "validation",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "max",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -1029,6 +1614,56 @@
             "group": "validation",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "step",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
@@ -1101,6 +1736,51 @@
             },
             "group": "value",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "default",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -1179,6 +1859,56 @@
             },
             "group": "kind",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "params",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {},
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -1260,6 +1990,59 @@
             },
             "group": "condition",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "condition",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Expression"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -1363,6 +2146,19 @@
                   "group": "choices",
                   "order": 20
                 }
+              },
+              "src": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Image",
+                    "de": "Bild"
+                  },
+                  "group": "choices",
+                  "order": 30
+                }
               }
             }
           },
@@ -1378,6 +2174,109 @@
             },
             "group": "choices",
             "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "options",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Value",
+                        "de": "Wert"
+                      },
+                      "description": {
+                        "en": "Stored answer of this option, unique in the question.",
+                        "de": "Gespeicherte Antwort dieser Option, eindeutig in der Frage."
+                      },
+                      "group": "choices",
+                      "order": 10
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Label",
+                        "de": "Beschriftung"
+                      },
+                      "group": "choices",
+                      "order": 20
+                    }
+                  },
+                  "src": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Image",
+                        "de": "Bild"
+                      },
+                      "group": "choices",
+                      "order": 30
+                    }
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
           }
         }
       },
@@ -1511,12 +2410,1155 @@
             "group": "choices",
             "order": 30
           }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "fields",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Key",
+                        "de": "Schlüssel"
+                      },
+                      "description": {
+                        "en": "Component key, unique in the vector.",
+                        "de": "Komponentenschlüssel, eindeutig im Vektor."
+                      },
+                      "group": "choices",
+                      "order": 10
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Label",
+                        "de": "Beschriftung"
+                      },
+                      "group": "choices",
+                      "order": 20
+                    }
+                  },
+                  "value": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "stepper",
+                      "role": "value",
+                      "label": {
+                        "en": "Value",
+                        "de": "Wert"
+                      },
+                      "step": 1,
+                      "precision": 2,
+                      "group": "choices",
+                      "order": 30
+                    }
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
         }
       },
       "x-semio-ui": {
         "label": {
           "en": "Vector fields",
           "de": "Vektorfelder"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "rules",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "minLength": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Minimum length",
+                      "de": "Mindestlänge"
+                    },
+                    "description": {
+                      "en": "Smallest number of characters.",
+                      "de": "Kleinste Anzahl Zeichen."
+                    },
+                    "step": 1,
+                    "precision": 0,
+                    "group": "validation",
+                    "order": 10
+                  }
+                },
+                "maxLength": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Maximum length",
+                      "de": "Höchstlänge"
+                    },
+                    "description": {
+                      "en": "Largest number of characters.",
+                      "de": "Größte Anzahl Zeichen."
+                    },
+                    "step": 1,
+                    "precision": 0,
+                    "group": "validation",
+                    "order": 20
+                  }
+                },
+                "pattern": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Pattern",
+                      "de": "Muster"
+                    },
+                    "description": {
+                      "en": "Regular expression the whole answer matches.",
+                      "de": "Regulärer Ausdruck, dem die ganze Antwort entspricht."
+                    },
+                    "group": "validation",
+                    "order": 30
+                  }
+                },
+                "minSelected": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Minimum selections",
+                      "de": "Mindestauswahl"
+                    },
+                    "step": 1,
+                    "precision": 0,
+                    "group": "validation",
+                    "order": 40
+                  }
+                },
+                "maxSelected": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Maximum selections",
+                      "de": "Höchstauswahl"
+                    },
+                    "step": 1,
+                    "precision": 0,
+                    "group": "validation",
+                    "order": 50
+                  }
+                },
+                "earliest": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Earliest",
+                      "de": "Frühestens"
+                    },
+                    "description": {
+                      "en": "ISO date or time of the question's kind.",
+                      "de": "ISO-Datum oder -Zeit passend zum Fragetyp."
+                    },
+                    "group": "validation",
+                    "order": 60
+                  }
+                },
+                "latest": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Latest",
+                      "de": "Spätestens"
+                    },
+                    "description": {
+                      "en": "ISO date or time of the question's kind.",
+                      "de": "ISO-Datum oder -Zeit passend zum Fragetyp."
+                    },
+                    "group": "validation",
+                    "order": 70
+                  }
+                },
+                "message": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Error message",
+                      "de": "Fehlermeldung"
+                    },
+                    "description": {
+                      "en": "Replaces the built-in text of every error except a missing answer.",
+                      "de": "Ersetzt den eingebauten Text jedes Fehlers außer bei fehlender Antwort."
+                    },
+                    "group": "validation",
+                    "order": 80
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "label": {
+                  "en": "Answer rules",
+                  "de": "Antwortregeln"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Answer rules",
+              "de": "Antwortregeln"
+            },
+            "group": "content",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "rules",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "minLength": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295,
+                      "x-semio-ui": {
+                        "widget": "stepper",
+                        "role": "value",
+                        "label": {
+                          "en": "Minimum length",
+                          "de": "Mindestlänge"
+                        },
+                        "description": {
+                          "en": "Smallest number of characters.",
+                          "de": "Kleinste Anzahl Zeichen."
+                        },
+                        "step": 1,
+                        "precision": 0,
+                        "group": "validation",
+                        "order": 10
+                      }
+                    },
+                    "maxLength": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295,
+                      "x-semio-ui": {
+                        "widget": "stepper",
+                        "role": "value",
+                        "label": {
+                          "en": "Maximum length",
+                          "de": "Höchstlänge"
+                        },
+                        "description": {
+                          "en": "Largest number of characters.",
+                          "de": "Größte Anzahl Zeichen."
+                        },
+                        "step": 1,
+                        "precision": 0,
+                        "group": "validation",
+                        "order": 20
+                      }
+                    },
+                    "pattern": {
+                      "type": "string",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Pattern",
+                          "de": "Muster"
+                        },
+                        "description": {
+                          "en": "Regular expression the whole answer matches.",
+                          "de": "Regulärer Ausdruck, dem die ganze Antwort entspricht."
+                        },
+                        "group": "validation",
+                        "order": 30
+                      }
+                    },
+                    "minSelected": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295,
+                      "x-semio-ui": {
+                        "widget": "stepper",
+                        "role": "value",
+                        "label": {
+                          "en": "Minimum selections",
+                          "de": "Mindestauswahl"
+                        },
+                        "step": 1,
+                        "precision": 0,
+                        "group": "validation",
+                        "order": 40
+                      }
+                    },
+                    "maxSelected": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295,
+                      "x-semio-ui": {
+                        "widget": "stepper",
+                        "role": "value",
+                        "label": {
+                          "en": "Maximum selections",
+                          "de": "Höchstauswahl"
+                        },
+                        "step": 1,
+                        "precision": 0,
+                        "group": "validation",
+                        "order": 50
+                      }
+                    },
+                    "earliest": {
+                      "type": "string",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Earliest",
+                          "de": "Frühestens"
+                        },
+                        "description": {
+                          "en": "ISO date or time of the question's kind.",
+                          "de": "ISO-Datum oder -Zeit passend zum Fragetyp."
+                        },
+                        "group": "validation",
+                        "order": 60
+                      }
+                    },
+                    "latest": {
+                      "type": "string",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Latest",
+                          "de": "Spätestens"
+                        },
+                        "description": {
+                          "en": "ISO date or time of the question's kind.",
+                          "de": "ISO-Datum oder -Zeit passend zum Fragetyp."
+                        },
+                        "group": "validation",
+                        "order": 70
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Error message",
+                          "de": "Fehlermeldung"
+                        },
+                        "description": {
+                          "en": "Replaces the built-in text of every error except a missing answer.",
+                          "de": "Ersetzt den eingebauten Text jedes Fehlers außer bei fehlender Antwort."
+                        },
+                        "group": "validation",
+                        "order": 80
+                      }
+                    }
+                  },
+                  "x-semio-ui": {
+                    "label": {
+                      "en": "Answer rules",
+                      "de": "Antwortregeln"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Answer rules",
+          "de": "Antwortregeln"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "appearance",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Appearance",
+              "de": "Darstellung"
+            },
+            "group": "content",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "appearance",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Appearance",
+          "de": "Darstellung"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "allowOther",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Other option",
+              "de": "Sonstiges-Option"
+            },
+            "group": "content",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "allowOther",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Other option",
+          "de": "Sonstiges-Option"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "rows",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "description": {
+                    "en": "Stored answer of this option, unique in the question.",
+                    "de": "Gespeicherte Antwort dieser Option, eindeutig in der Frage."
+                  },
+                  "group": "choices",
+                  "order": 10
+                }
+              },
+              "label": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Label",
+                    "de": "Beschriftung"
+                  },
+                  "group": "choices",
+                  "order": 20
+                }
+              },
+              "src": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Image",
+                    "de": "Bild"
+                  },
+                  "group": "choices",
+                  "order": 30
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rows",
+              "de": "Zeilen"
+            },
+            "description": {
+              "en": "Choices of a select question, values unique.",
+              "de": "Auswahlmöglichkeiten einer Auswahlfrage, Werte eindeutig."
+            },
+            "group": "content",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "rows",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Value",
+                        "de": "Wert"
+                      },
+                      "description": {
+                        "en": "Stored answer of this option, unique in the question.",
+                        "de": "Gespeicherte Antwort dieser Option, eindeutig in der Frage."
+                      },
+                      "group": "choices",
+                      "order": 10
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Label",
+                        "de": "Beschriftung"
+                      },
+                      "group": "choices",
+                      "order": 20
+                    }
+                  },
+                  "src": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "Image",
+                        "de": "Bild"
+                      },
+                      "group": "choices",
+                      "order": 30
+                    }
+                  }
+                }
+              },
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Rows",
+          "de": "Zeilen"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "blockId",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeBlockField"
+        },
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Question",
+              "de": "Frage"
+            },
+            "description": {
+              "en": "The question whose field this mutation sets.",
+              "de": "Die Frage, deren Feld diese Mutation setzt."
+            },
+            "ref": {
+              "kind": "question",
+              "domain": "fields",
+              "granularity": "field"
+            },
+            "group": "target",
+            "order": 10
+          }
+        },
+        "field": {
+          "const": "alt",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Field",
+              "de": "Feld"
+            },
+            "description": {
+              "en": "The question field this mutation sets.",
+              "de": "Das Fragenfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Alternative text",
+              "de": "Alternativtext"
+            },
+            "group": "content",
+            "order": 30
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "field",
+            "value"
+          ],
+          "properties": {
+            "field": {
+              "const": "alt",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Alternative text",
+          "de": "Alternativtext"
         }
       }
     }
@@ -1778,6 +3820,201 @@
             "label": {
               "en": "Any of",
               "de": "Eines von"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expr"
+          ],
+          "properties": {
+            "kind": {
+              "const": "not",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "expr": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Expression",
+                  "de": "Ausdruck"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Not",
+              "de": "Nicht"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "greater",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Greater than",
+              "de": "Größer als"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "less",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Less than",
+              "de": "Kleiner als"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "contains",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Contains",
+              "de": "Enthält"
             }
           }
         }

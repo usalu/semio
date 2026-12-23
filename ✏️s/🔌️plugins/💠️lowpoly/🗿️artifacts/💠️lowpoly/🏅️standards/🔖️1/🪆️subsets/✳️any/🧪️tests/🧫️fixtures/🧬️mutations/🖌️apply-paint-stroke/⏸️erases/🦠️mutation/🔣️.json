@@ -16,6 +16,8 @@
         0.5
       ]
     ],
-    "radius": 3.0
+    "radius": 3.0,
+    "spacing": 0.25,
+    "square": false
   }
 }

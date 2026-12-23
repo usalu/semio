@@ -33,7 +33,13 @@ mod generation_forms_tests {
                     example_id: None,
                     params: None,
                     condition: None,
+                    rules: None,
+                    appearance: None,
+                    allow_other: None,
+                    rows: None,
+                    alt: None,
                 }],
+                condition: None,
             }],
         }
     }

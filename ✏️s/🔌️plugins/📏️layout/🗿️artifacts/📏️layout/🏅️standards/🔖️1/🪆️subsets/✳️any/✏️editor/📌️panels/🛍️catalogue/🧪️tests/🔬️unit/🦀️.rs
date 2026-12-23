@@ -128,3 +128,10 @@ fn oversized_drag_rows_keep_the_catalogue_and_normal_source_transfer_available()
     assert!(props.drag_data.is_none());
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(panel)).unwrap();
 }
+
+#[semio_framework_async_macros::async_test]
+async fn every_frame_and_card_row_shows_a_drawing_of_a_sample() {
+    let mut app = layout_app().await;
+    let json = render_body(&mut app, LAYOUT_PLAY_BODY_CATALOGUE).await;
+    assert!(json.matches("data:image/png;base64,").count() >= 3 + cards::entries().len(), "{json}");
+}

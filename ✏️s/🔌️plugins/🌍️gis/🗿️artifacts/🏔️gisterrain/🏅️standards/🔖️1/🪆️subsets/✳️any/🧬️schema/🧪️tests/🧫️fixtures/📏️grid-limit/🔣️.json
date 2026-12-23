@@ -1,0 +1,15 @@
+{
+  "maximumSide": 129,
+  "bounds": [6.625, 44.625, 6.75, 44.75],
+  "shapes": [
+    { "columns": 129, "rows": 129, "accepted": true },
+    { "columns": 129, "rows": 2, "accepted": true },
+    { "columns": 2, "rows": 129, "accepted": true },
+    { "columns": 130, "rows": 2, "accepted": false },
+    { "columns": 2, "rows": 130, "accepted": false },
+    { "columns": 130, "rows": 130, "accepted": false },
+    { "columns": 1, "rows": 2, "accepted": false },
+    { "columns": 2, "rows": 1, "accepted": false }
+  ],
+  "raggedRowWidths": [[129, 128], [2, 3]]
+}

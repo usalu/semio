@@ -1,0 +1,360 @@
+{
+ "cases": [
+  {
+   "name": "contact with a call back",
+   "template": "contact",
+   "answers": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "topic": "question",
+    "message": {
+     "en": "Do you deliver to Austria?",
+     "de": "Liefern Sie auch nach Österreich?"
+    },
+    "callback": true,
+    "phone": "+49 30 1234567",
+    "call-time": "09:30"
+   },
+   "submitted": [
+    "name",
+    "email",
+    "topic",
+    "message",
+    "callback",
+    "phone",
+    "call-time"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "topic",
+    "message"
+   ]
+  },
+  {
+   "name": "contact without a call back",
+   "template": "contact",
+   "answers": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "topic": "problem",
+    "message": {
+     "en": "The parcel arrived damaged.",
+     "de": "Das Paket kam beschädigt an."
+    },
+    "phone": "1",
+    "call-time": "23:00"
+   },
+   "submitted": [
+    "name",
+    "email",
+    "topic",
+    "message",
+    "callback"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "topic",
+    "message"
+   ]
+  },
+  {
+   "name": "event registration",
+   "template": "event-registration",
+   "answers": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "guests": 2,
+    "days": [
+     "friday",
+     "sunday"
+    ],
+    "arrival": "2027-05-07T17:30",
+    "meal": {
+     "other": {
+      "en": "Gluten free",
+      "de": "Glutenfrei"
+     }
+    },
+    "photos": true
+   },
+   "submitted": [
+    "name",
+    "email",
+    "guests",
+    "days",
+    "arrival",
+    "meal",
+    "allergies",
+    "photos"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "days"
+   ]
+  },
+  {
+   "name": "feedback without follow-up",
+   "template": "customer-feedback",
+   "answers": {
+    "stars": 4,
+    "recommend": 9,
+    "liked": [
+     "quality",
+     "service"
+    ],
+    "waiting": 15,
+    "improve": {
+     "en": "Longer opening hours.",
+     "de": "Längere Öffnungszeiten."
+    }
+   },
+   "submitted": [
+    "stars",
+    "recommend",
+    "liked",
+    "waiting",
+    "improve",
+    "contact-me"
+   ],
+   "missing": [
+    "stars",
+    "recommend"
+   ]
+  },
+  {
+   "name": "feedback with follow-up",
+   "template": "customer-feedback",
+   "answers": {
+    "stars": 2,
+    "recommend": 0,
+    "contact-me": true,
+    "email": "ada@example.org"
+   },
+   "submitted": [
+    "stars",
+    "recommend",
+    "liked",
+    "waiting",
+    "improve",
+    "contact-me",
+    "email"
+   ],
+   "missing": [
+    "stars",
+    "recommend"
+   ]
+  },
+  {
+   "name": "developer application",
+   "template": "job-application",
+   "answers": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "role": "developer",
+    "languages": [
+     "rust",
+     {
+      "other": "Ada"
+     }
+    ],
+    "repository": "https://example.org/code",
+    "cv": {
+     "name": "cv.pdf",
+     "mediaType": "application/pdf",
+     "size": 4,
+     "content": [
+      37,
+      80,
+      68,
+      70
+     ]
+    },
+    "start": "2027-03-01",
+    "motivation": {
+     "en": "I have built form tools for five years and would love to work on yours.",
+     "de": "Ich entwickle seit fünf Jahren Formularwerkzeuge und möchte an Ihren mitarbeiten."
+    },
+    "portfolio": "not a link"
+   },
+   "submitted": [
+    "name",
+    "email",
+    "role",
+    "languages",
+    "repository",
+    "cv",
+    "start",
+    "motivation"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "role",
+    "cv",
+    "motivation"
+   ]
+  },
+  {
+   "name": "designer application",
+   "template": "job-application",
+   "answers": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "role": "designer",
+    "portfolio": "https://example.org/portfolio",
+    "tools": "Figma",
+    "cv": {
+     "name": "cv.pdf",
+     "mediaType": "application/pdf",
+     "size": 4,
+     "content": [
+      37,
+      80,
+      68,
+      70
+     ]
+    },
+    "motivation": {
+     "en": "I have built form tools for five years and would love to work on yours.",
+     "de": "Ich entwickle seit fünf Jahren Formularwerkzeuge und möchte an Ihren mitarbeiten."
+    }
+   },
+   "submitted": [
+    "name",
+    "email",
+    "role",
+    "portfolio",
+    "tools",
+    "cv",
+    "start",
+    "motivation"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "role",
+    "cv",
+    "motivation"
+   ]
+  },
+  {
+   "name": "quiz",
+   "template": "quiz",
+   "answers": {
+    "sides": 6,
+    "closest": "mercury",
+    "statements": {
+     "sun": "true",
+     "moon": "false",
+     "venus": "true"
+    },
+    "order": [
+     "venus",
+     "earth",
+     "mars",
+     "jupiter"
+    ]
+   },
+   "submitted": [
+    "sides",
+    "closest",
+    "statements",
+    "order"
+   ],
+   "missing": [
+    "sides",
+    "closest",
+    "statements",
+    "order"
+   ]
+  },
+  {
+   "name": "consent",
+   "template": "consent",
+   "answers": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "uses": [
+     "website"
+    ],
+    "understood": "yes",
+    "signed-on": "2026-12-23",
+    "signature": {
+     "width": 400,
+     "height": 160,
+     "strokes": [
+      [
+       10,
+       80,
+       60,
+       40,
+       120,
+       90
+      ]
+     ]
+    }
+   },
+   "submitted": [
+    "name",
+    "email",
+    "uses",
+    "understood",
+    "signed-on",
+    "signature"
+   ],
+   "missing": [
+    "name",
+    "email",
+    "understood",
+    "signed-on",
+    "signature"
+   ]
+  },
+  {
+   "name": "custom box",
+   "template": "custom-box",
+   "answers": {
+    "shape": {
+     "width": 60,
+     "depth": 40,
+     "height": 30
+    },
+    "wall": 12,
+    "material": "oak",
+    "colour": "#336699",
+    "contents": [
+     50,
+     30,
+     20
+    ],
+    "shelf": {
+     "boxes": 3,
+     "width": 60
+    },
+    "quantity": 3,
+    "name": "Ada Lovelace",
+    "email": "ada@example.org"
+   },
+   "submitted": [
+    "shape",
+    "wall",
+    "material",
+    "colour",
+    "contents",
+    "shelf",
+    "quantity",
+    "name",
+    "email"
+   ],
+   "missing": [
+    "material",
+    "quantity",
+    "name",
+    "email"
+   ]
+  }
+ ]
+}

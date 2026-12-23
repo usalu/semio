@@ -1,0 +1,14 @@
+{
+  "responses": 3,
+  "changes": [
+    { "field": "view", "value": "table", "expect": { "view": "table" } },
+    { "field": "view", "value": "nonsense", "expect": { "view": "" } },
+    { "field": "search", "value": "grace", "expect": { "search": "grace", "index": 0 } },
+    { "field": "sort", "value": "submitted", "expect": { "sort": "" } },
+    { "field": "sort", "value": "name", "expect": { "sort": "name" } },
+    { "field": "oldestFirst", "value": "true", "expect": { "oldestFirst": true } },
+    { "field": "index", "value": "2", "expect": { "index": 2 } },
+    { "field": "open", "id": "response-0", "expect": { "view": "single", "index": 2 } },
+    { "field": "open", "id": "response-2", "expect": { "view": "single", "index": 0 } }
+  ]
+}

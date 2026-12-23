@@ -1,0 +1,19 @@
+{
+  "schema": "remodeling.reconstruction.exact-surface.v1",
+  "halfExtent": 1.0,
+  "cameraDistance": 6.0,
+  "imageSize": 160,
+  "focalPx": 300.0,
+  "voxelSize": 0.05,
+  "truncation": 0.2,
+  "views": [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [1, 1, -1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1], [-1, -1, -1]],
+  "shapes": ["sphere", "cube"],
+  "faceErrorInVoxels": 0.5,
+  "sharpEdgeZoneInVoxels": 1.5,
+  "sharpEdgeErrorInVoxels": 1.0,
+  "speckledKeptPercent": 15,
+  "speckledP99ErrorInVoxels": 1.0,
+  "holeFillMaxBoundaryVerts": 3,
+  "maximumBoundaryEdges": 0,
+  "unseenFace": { "normal": [0, 0, -1], "minimumRimEdges": 100, "volumeErrorPercent": 5 }
+}

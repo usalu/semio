@@ -1,15 +1,16 @@
 use super::*;
 use flow_extension_sdk::evaluate_json;
-use neural_engine::retirement::cold_effect;
-use neural_engine::{ColdDictionaryBuilder, ColdOwner, ColdRetire, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep, OperatorWorkFailure};
+use neural_engine::{ColdDictionaryBuilder, ColdOwner, ColdRetire, EvalError, OperatorJob, OperatorJobStep};
 use semio_framework_pack_json as json;
-use semio_framework_value::{DslValue, Number, RetainedCloneGrant, RetainedWorkPoll};
+use semio_framework_value::{DslValue, Number};
 use semio_plugin::app::OriginalFixtureCaller;
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-const STOCK: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 4096 };
-const LIMIT: usize = 1 << 24;
+
+#[path = "../../../🧪️tests/🚚️job-driver/🦀️.rs"]
+mod job_driver;
+use job_driver::{admit, close, drive, step, LIMIT, STOCK};
 
 fn value_of(source: &DslValue) -> Value {
     let atom = |schema: &str, atom: Atom| Value::Dictionary(Dictionary::with_schema(schema).insert("value", Value::Atom(atom)));
@@ -22,14 +23,29 @@ fn value_of(source: &DslValue) -> Value {
         DslValue::String(value) => atom("text", Atom::String(value.clone())),
         DslValue::Array(items) => Value::Dictionary(list_of(items.iter().map(value_of))),
         DslValue::Object(entries) => {
-            let mut dictionary = ColdDictionaryBuilder::from_dictionary(Dictionary::with_schema("dictionary"));
-            for (key, value) in entries {
-                dictionary.insert(key.clone(), value_of(value));
+            let schema = entries.iter().find_map(|(key, value)| match value {
+                DslValue::String(schema) if key == "$schema" => Some(schema.as_str()),
+                _ => None,
+            });
+            let mut dictionary = ColdDictionaryBuilder::from_dictionary(Dictionary::with_schema(schema.unwrap_or("dictionary")));
+            for (key, value) in entries.iter().filter(|(key, _)| key != "$schema") {
+                dictionary.insert(key.clone(), if schema.is_some() { field_of(value) } else { value_of(value) });
             }
             Value::Dictionary(dictionary.finish())
         }
         DslValue::Bytes(_) => panic!("fixtures hold no bytes"),
     }
+}
+
+/// ⚛️ A field of a tagged value is a bare atom.
+fn field_of(source: &DslValue) -> Value {
+    Value::Atom(match source {
+        DslValue::String(value) => Atom::String(value.clone()),
+        DslValue::Number(Number::UInt(value)) => Atom::Decimal(*value as f64),
+        DslValue::Number(Number::Int(value)) => Atom::Decimal(*value as f64),
+        DslValue::Number(Number::Float(value)) => Atom::Decimal(*value),
+        _ => panic!("a tagged value holds texts and numbers"),
+    })
 }
 
 fn list_of(items: impl IntoIterator<Item = Value>) -> Dictionary {
@@ -88,7 +104,7 @@ fn plain_json(value: &json::Value) -> Plain {
             DslValue::Number(Number::Float(value)) => Plain::Number(value),
             DslValue::String(value) => Plain::Text(value),
             DslValue::Array(items) => Plain::List(items.into_iter().map(plain).collect()),
-            DslValue::Object(entries) => Plain::Object(entries.into_iter().map(|(key, value)| (key, plain(value))).collect()),
+            DslValue::Object(entries) => Plain::Object(entries.into_iter().filter(|(key, _)| key != "$schema").map(|(key, value)| (key, plain(value))).collect()),
             DslValue::Bytes(_) => panic!("fixtures hold no bytes"),
         }
     }
@@ -114,75 +130,6 @@ fn with_defaults(registry: &Registry, operator: &str, mut input: Dictionary) -> 
         }
     }
     input
-}
-
-fn admit(registry: &Registry, operator: &str, input: Dictionary) -> Result<Option<Box<dyn OperatorJob>>, String> {
-    let mut input = Some(input);
-    let mut cursor = OperatorPlanCursor::new();
-    for _ in 0..LIMIT {
-        let step = registry.dispatch_job(operator, &mut input, &mut cursor, STOCK).map_err(|error| {
-            drop(input.take().map(ColdOwner::new));
-            error.to_string()
-        })?;
-        match step {
-            OperatorPlanStep::Working => {}
-            OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => return Ok(Some(job)),
-            OperatorPlanStep::Admitted(OperatorPlanAdmission::Immediate(input)) => {
-                drop(ColdOwner::new(input));
-                return Ok(None);
-            }
-            _ => panic!("{operator} is pending"),
-        }
-    }
-    panic!("{operator} never admitted a plan")
-}
-
-fn step(job: &mut dyn OperatorJob, caller: &mut OriginalFixtureCaller) -> Result<OperatorJobStep, String> {
-    caller
-        .host_turn(|cx| {
-            Ok(job.step(cx).map(|(step, _)| step).map_err(|failure| match failure {
-                OperatorWorkFailure::Evaluation { primary, .. } => primary.to_string(),
-                original => format!("{original:?}"),
-            }))
-        })
-        .unwrap()
-}
-
-fn close(job: &mut dyn OperatorJob) {
-    for _ in 0..LIMIT {
-        if job.terminal_is_empty() {
-            return;
-        }
-        let poll = cold_effect(STOCK, |effect| job.close_step(effect)).unwrap();
-        assert!(matches!(poll, RetainedWorkPoll::Complete(ref turn) if turn.result.is_ok()), "close refused");
-    }
-    panic!("the job kept owners")
-}
-
-struct Driven {
-    output: Result<ColdOwner<Dictionary>, String>,
-    steps: usize,
-    longest: Duration,
-}
-
-fn drive(job: &mut dyn OperatorJob, caller: &mut OriginalFixtureCaller) -> Driven {
-    let (mut steps, mut longest, mut before) = (0, Duration::ZERO, 0);
-    loop {
-        let started = Instant::now();
-        let result = step(job, caller);
-        longest = longest.max(started.elapsed());
-        steps += 1;
-        assert!(steps < LIMIT, "the job never finished");
-        match result {
-            Ok(OperatorJobStep::Working(progress)) => {
-                assert!(progress.units_done >= before && progress.units_total > progress.units_done);
-                before = progress.units_done;
-            }
-            Ok(OperatorJobStep::Done(output)) => return Driven { output: Ok(ColdOwner::new(output)), steps, longest },
-            Ok(OperatorJobStep::Cancelled(_)) => panic!("cancelled without a request"),
-            Err(failure) => return Driven { output: Err(failure), steps, longest },
-        }
-    }
 }
 
 fn check(case: &json::Value, output: Result<&Dictionary, String>) {
@@ -284,7 +231,7 @@ fn every_operator_is_covered_translated_iconed_typed_and_uniquely_named() {
         }
         assert!(info.outputs.iter().all(|output| info.inputs.iter().all(|input| input.name != output.name) || info.id == "list.get"), "{} reuses an input name", info.id);
     }
-    assert_eq!(ids.len(), 46);
+    assert_eq!(ids.len(), 48);
     assert_eq!(translations.as_object().unwrap().iter().count(), ids.len() + templates().len());
     for template in templates() {
         assert!(translations.get(&template.id).is_some_and(|translation| ["name", "summary"].iter().all(|key| translation.get(key).is_some_and(|text| ["en", "de"].iter().all(|language| text_of(text, language).is_some())))), "{}", template.id);
@@ -322,6 +269,10 @@ fn timed_input(operator: &str, size: usize) -> Dictionary {
     let number = |value: usize| value_of(&DslValue::Number(Number::Int(value as i64)));
     match operator {
         "list.range" | "list.series" | "list.repeat" => input.insert("count".into(), number(generated)),
+        "list.cycle" => {
+            input.insert("list".into(), Value::Dictionary(scattered(size / 100)));
+            input.insert("count".into(), number(generated));
+        }
         "list.create" => input.insert("items".into(), Value::Dictionary(scattered(size))),
         "list.concatenate" | "list.interleave" => input.insert("lists".into(), Value::Dictionary(list_of([Value::Dictionary(scattered(size / 2)), Value::Dictionary(scattered(size / 2))]))),
         "list.cross" => {
@@ -375,4 +326,10 @@ fn operators_stay_responsive_on_long_lists() {
             println!("TIMING {id} | {size} | {:.3} | {steps} | {:.3}", total.as_secs_f64() * 1e3, longest.as_secs_f64() * 1e3);
         }
     }
+}
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
 }

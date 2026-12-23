@@ -7,7 +7,7 @@
   "required": [
     "mutation",
     "id",
-    "toIndex"
+    "beforeId"
   ],
   "properties": {
     "mutation": {
@@ -35,22 +35,27 @@
         "order": 10
       }
     },
-    "toIndex": {
-      "type": "integer",
-      "minimum": 0,
+    "beforeId": {
+      "type": [
+        "string",
+        "null"
+      ],
       "x-semio-ui": {
-        "widget": "stepper",
+        "widget": "reference",
         "role": "value",
         "label": {
-          "en": "New index",
-          "de": "Neuer Index"
+          "en": "Before step",
+          "de": "Vor Schritt"
         },
         "description": {
-          "en": "Position in the list after the move.",
-          "de": "Position in der Liste nach dem Verschieben."
+          "en": "The step it lands in front of; empty puts it at the end.",
+          "de": "Der Schritt, vor dem er landet; leer setzt ihn ans Ende."
         },
-        "step": 1,
-        "precision": 0,
+        "ref": {
+          "kind": "step",
+          "domain": "fields",
+          "granularity": "section"
+        },
         "group": "order",
         "order": 20
       }

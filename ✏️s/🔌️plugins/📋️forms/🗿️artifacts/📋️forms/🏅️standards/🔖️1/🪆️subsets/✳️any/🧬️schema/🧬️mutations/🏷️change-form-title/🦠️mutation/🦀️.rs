@@ -14,6 +14,9 @@ use protocol::{MutationKind, SemanticDescriptor};
 #[value(rename_all = "camelCase")]
 pub struct ChangeFormTitle {
     pub new_title: Option<String>,
+    /// 🔒️ The value an undo expects to still hold; a different one refuses the event instead of overwriting it.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub expected: Option<crate::schema::diff::FormsOptionalText>,
 }
 
 impl<Op> MutationKind<FormsSnapshot, Op> for ChangeFormTitle

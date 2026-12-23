@@ -36,6 +36,15 @@ pub(super) struct PreviewCache {
     pub(super) handles: Vec<(String, String)>,
 }
 
+/// 🚨️ Where a preview job failed; a cancelled job records none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PreviewFailure {
+    Example,
+    Document,
+    Evaluation,
+    Geometry,
+}
+
 pub(super) struct EmbeddedFlowWork {
     owner: ArtifactInstanceOperationOwnerHandle,
     host: Option<Box<FlowHost>>,
@@ -73,18 +82,19 @@ impl EmbeddedFlowWork {
         }
         Ok(RetirementDemand { depth: 1, ..Default::default() })
     }
-}
 
-impl ArtifactCommandWork<ModuleApp> for EmbeddedFlowWork {
-    fn tool_id(&self) -> &'static str { ACTION_EVALUATE_FLOW }
+    /// 🚨️ Publishes where the job failed for the input the preview still shows.
+    fn record_failure(&mut self, command: &Command) {
+        let Command::EvaluateEmbeddedFlow { payload_json, body_key } = command else { return };
+        let failure = match self.phase { 0 if body_key == BODY_PREVIEW => PreviewFailure::Example, 0 => PreviewFailure::Document, 1 | 2 => PreviewFailure::Evaluation, _ => PreviewFailure::Geometry };
+        let _ = self.owner.with_mut::<ModuleGeometryOwner, _>(|owner| {
+            if owner.active_preview_key.is_empty() { owner.active_preview_key = payload_json.clone(); }
+            if owner.active_preview_key == *payload_json { owner.preview_phase = 5; owner.preview_failure = Some(failure); }
+            Ok(())
+        });
+    }
 
-    fn extent(&self, _: &Command, _: &ModuleRenderPayload, _: &InteractionState, _: Option<&ArtifactOwnedToolJobContext<ModuleApp>>) -> Option<usize> { Some(1) }
-
-    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
-
-    fn work_demands(&self, _: &ArtifactCommandInputs<'_, ModuleApp>, copy: usize) -> Result<RetirementDemand, ValueError> { self.demand(copy, false) }
-
-    fn step(&mut self, input: &ArtifactCommandInputs<'_, ModuleApp>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<ModuleApp>, OriginalTurnFailure> {
+    fn advance(&mut self, input: &ArtifactCommandInputs<'_, ModuleApp>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<ModuleApp>, OriginalTurnFailure> {
         let fuel_before = cx.fuel_remaining();
         if cx.is_cancelled() || cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: "flow", preview: EVALUATION_PROGRESS }); }
         if let Some(cache) = &self.cache {
@@ -187,10 +197,26 @@ impl ArtifactCommandWork<ModuleApp> for EmbeddedFlowWork {
         }
         Ok(ArtifactCommandWorkStep::Progress { stage: if self.phase == 3 { "tessellation" } else { "evaluation" }, preview: if self.phase == 3 { GEOMETRY_PROGRESS } else { EVALUATION_PROGRESS } })
     }
+}
+
+impl ArtifactCommandWork<ModuleApp> for EmbeddedFlowWork {
+    fn tool_id(&self) -> &'static str { ACTION_EVALUATE_FLOW }
+
+    fn extent(&self, _: &Command, _: &ModuleRenderPayload, _: &InteractionState, _: Option<&ArtifactOwnedToolJobContext<ModuleApp>>) -> Option<usize> { Some(1) }
+
+    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
+
+    fn work_demands(&self, _: &ArtifactCommandInputs<'_, ModuleApp>, copy: usize) -> Result<RetirementDemand, ValueError> { self.demand(copy, false) }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, ModuleApp>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<ModuleApp>, OriginalTurnFailure> {
+        let outcome = self.advance(input, cx);
+        if outcome.is_err() { self.record_failure(input.command); }
+        outcome
+    }
 
     fn begin_close(&mut self) {
         if self.phase < 5 {
-            if let Some(cache) = &self.cache { let _ = self.owner.with_mut::<ModuleGeometryOwner, _>(|owner| { if owner.active_preview_key == cache.key { owner.preview_phase = 4; } Ok(()) }); }
+            if let Some(cache) = &self.cache { let _ = self.owner.with_mut::<ModuleGeometryOwner, _>(|owner| { if owner.active_preview_key == cache.key && owner.preview_phase != 5 { owner.preview_phase = 4; } Ok(()) }); }
         }
     }
 
@@ -224,7 +250,7 @@ impl ArtifactCommandWork<ModuleApp> for EmbeddedFlowWork {
 
 pub(super) fn render_cached_preview(owner: &mut ModuleGeometryOwner, payload: &ModuleRenderPayload, body_key: &str, labels: &ModuleLabels) -> UiAssemblyResult<BuiltNode> {
     let key = semio_framework_pack_json::to_json_string(payload);
-    if owner.active_preview_key != key { owner.active_preview_key = key.clone(); owner.preview_phase = 0; owner.preview_units = 0; }
+    if owner.active_preview_key != key { owner.active_preview_key = key.clone(); owner.preview_phase = 0; owner.preview_units = 0; owner.preview_failure = None; }
     let cache = owner.preview.as_ref().filter(|cache| cache.key == key);
     let busy = matches!(owner.preview_phase, 1 | 2);
     let mut body = column();
@@ -236,8 +262,9 @@ pub(super) fn render_cached_preview(owner: &mut ModuleGeometryOwner, payload: &M
         let child = ModuleRenderPayload { controller_id: MODULE_APP_ID.into(), interactive: !busy && cache.is_some_and(|cache| glb_preview::select(owner.preview_phase, &owner.active_preview_key, &cache.key, &cache.handles).is_some()), ..payload.clone() };
         body = ui_admit(body.try_child(bind_control(button(ui_label(labels.export_preview_glb.as_str())?), "embedded-flow.export-glb", labels.export_preview_glb.as_str(), &child, ACTION_EXPORT_PREVIEW_GLB, value_map([])?, Trigger::Activate)?))?;
     }
-    let status = match owner.preview_phase { 1 => labels.evaluating_flow.as_str(), 2 => labels.tessellating_flow.as_str(), 3 => labels.flow_ready.as_str(), 4 => labels.flow_stopped.as_str(), _ => labels.run_flow_hint.as_str() };
-    let status = if busy { format!("{status} ({})", owner.preview_units) } else { status.to_owned() };
+    let status = match owner.preview_phase { 1 => labels.evaluating_flow.as_str(), 2 => labels.tessellating_flow.as_str(), 3 => labels.flow_ready.as_str(), 4 => labels.flow_stopped.as_str(), 5 => labels.preview_failed.as_str(), _ => labels.run_flow_hint.as_str() };
+    let reason = owner.preview_failure.filter(|_| owner.preview_phase == 5).map(|failure| match failure { PreviewFailure::Example => labels.failed_example.as_str(), PreviewFailure::Document => labels.failed_document.as_str(), PreviewFailure::Evaluation => labels.failed_evaluation.as_str(), PreviewFailure::Geometry => labels.failed_geometry.as_str() });
+    let status = if busy { format!("{status} ({})", owner.preview_units) } else if let Some(reason) = reason { format!("{status}: {reason}") } else { status.to_owned() };
     if busy {
         let mut indicator: BuiltNode = semio_ui_contract::progress(owner.preview_units as f64, ui_label(&status)?).into();
         indicator.key = ui_text("embedded-flow.progress")?;

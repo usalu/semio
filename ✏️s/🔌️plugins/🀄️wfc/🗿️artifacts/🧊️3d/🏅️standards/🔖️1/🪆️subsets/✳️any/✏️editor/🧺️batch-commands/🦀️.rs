@@ -5,10 +5,9 @@ use super::*;
 use crate::editor::wfc3d::modes::edit::tools::fill::problem::{Wfc3dRunScopes, Wfc3dShownAssignments};
 use crate::editor::wfc3d::modes::edit::windows::preview::scene::slot_target;
 use crate::editor::wfc3d::neighbourhood;
-use crate::mutations::{restrict_slot, set_slot_pins, set_slot_restrictions};
-use crate::schema::mutations::set_slot_pins::{KEEP_PIN, UNPIN};
-use crate::schema::mutations::set_slot_restrictions::{pack_tile_sets, KEEP_RESTRICTION, WFC_3D_SLOT_EDIT_LEAVES};
-use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+use crate::mutations::restrict_slot;
+use crate::schema::mutations::set_slot_pins::{pinning, KEEP_PIN, UNPIN};
+use crate::schema::mutations::set_slot_restrictions::{restricting, KEEP_RESTRICTION, WFC_3D_SLOT_EDIT_LEAVES};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 const SELECT_HOP_REQUEST: u64 = 0x0077_fc3d_5e1e;
@@ -53,6 +52,11 @@ impl Wfc3dCommandScope {
 
 fn fault(code: &'static str, message: &'static str) -> Fault {
     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
+}
+
+/// 🕳️ The refusal of an edit that names `slots` slots the document does not have; nothing of the edit is applied.
+pub fn unknown_slot(slots: usize) -> Fault {
+    fault("wfc3d.slot.unknown", "A named slot is not in the document.").with_param("count", slots.to_string())
 }
 
 /// 🚫️ The refusal of a pin that `slots` of the targeted slots exclude by their restriction; nothing of the edit is applied.
@@ -107,7 +111,6 @@ pub struct Wfc3dSlotEdit {
     everything: bool,
     matched: usize,
     tiles: Vec<String>,
-    set: Vec<u16>,
     words: BTreeMap<String, u16>,
     shown: BTreeMap<String, String>,
     pins: Vec<u16>,
@@ -148,10 +151,9 @@ impl Wfc3dSlotEdit {
             return Err(fault("wfc3d.selection.empty", "Select at least one slot."));
         }
         let words: BTreeMap<String, u16> = document.tiles.iter().zip(0..UNPIN).map(|(tile, index)| (tile.id.clone(), index)).collect();
-        let set = tiles.iter().filter_map(|tile| words.get(tile).copied()).collect();
         let everything = named.is_empty();
         let shown = if kind == SlotEditKind::Keep { scope.shown.clone() } else { BTreeMap::new() };
-        Ok(Some(Self { kind, named, by_target, wanted: HashSet::new(), indexed: 0, everything, matched: 0, tiles, set, words, shown, pins: Vec::new(), restrictions: Vec::new(), changes: 0, excluded: 0 }))
+        Ok(Some(Self { kind, named, by_target, wanted: HashSet::new(), indexed: 0, everything, matched: 0, tiles, words, shown, pins: Vec::new(), restrictions: Vec::new(), changes: 0, excluded: 0 }))
     }
 
     /// 📊️ The named ids and slots read so far.
@@ -181,13 +183,10 @@ impl Wfc3dSlotEdit {
                         if !restricted.is_empty() && !restricted.contains(&self.tiles[0]) {
                             self.excluded += 1;
                         } else if slot.pinned_tile_id.as_ref() != Some(&self.tiles[0]) {
-                            pin = self.set[0];
+                            pin = self.words.get(&self.tiles[0]).copied().unwrap_or(KEEP_PIN);
                         }
                     }
                     SlotEditKind::Restrict => {
-                        if slot.pinned_tile_id.as_ref().is_some_and(|pinned| !self.tiles.is_empty() && !self.tiles.contains(pinned)) {
-                            pin = UNPIN;
-                        }
                         if restricted != &self.tiles {
                             restriction = 0;
                         }
@@ -218,7 +217,7 @@ impl Wfc3dSlotEdit {
         if self.pins.len() < document.slots.len() {
             return false;
         }
-        if self.kind == SlotEditKind::Keep && self.matched == 0 && !self.everything {
+        if self.kind == SlotEditKind::Keep && self.matched == 0 && !self.everything && self.by_target {
             self.everything = true;
             self.pins.clear();
             self.restrictions.clear();
@@ -232,6 +231,10 @@ impl Wfc3dSlotEdit {
     pub fn finish(self, document: &Wfc3dSnapshot) -> Result<Emit<Wfc3dMutation, Wfc3dConfigMutation>, Fault> {
         if self.kind != SlotEditKind::Keep && self.matched == 0 {
             return Err(fault("wfc3d.selection.empty", "Select at least one slot."));
+        }
+        let unknown = if self.by_target { 0 } else { self.wanted.len().saturating_sub(self.matched) };
+        if unknown > 0 {
+            return Err(unknown_slot(unknown));
         }
         if self.excluded > 0 {
             return Err(excluded_tile(self.excluded));
@@ -252,13 +255,10 @@ impl Wfc3dSlotEdit {
             }
             return Ok(batch(mutations));
         }
-        let layout = slot_layout_digest(document);
-        let pins = self.pins.iter().any(|word| *word != KEEP_PIN).then(|| set_slot_pins(layout.clone(), pack_slot_words(&self.pins)));
-        let restrictions = self.restrictions.iter().any(|word| *word != KEEP_RESTRICTION).then(|| {
-            let set = if self.kind == SlotEditKind::Restrict { self.set.clone() } else { Vec::new() };
-            set_slot_restrictions(layout.clone(), pack_tile_sets(&[set]), pack_slot_words(&self.restrictions))
-        });
-        mutations.extend(pins.into_iter().chain(restrictions));
+        let lifted = self.tiles_of_restriction();
+        let restrictions = restricting(document, self.restrictions.iter().enumerate().filter(|(_, word)| **word != KEEP_RESTRICTION).map(|(at, _)| (at, lifted.as_slice())));
+        let pins = pinning(document, self.pins.iter().enumerate().filter(|(_, word)| **word != KEEP_PIN).map(|(at, word)| (at, (*word != UNPIN).then(|| document.tiles[usize::from(*word)].id.as_str()))));
+        mutations.extend(restrictions.into_iter().chain(pins));
         Ok(batch(mutations))
     }
 

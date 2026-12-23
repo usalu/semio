@@ -10,6 +10,8 @@ use crate::retained_command::PUZZLE_IMPORT_TOTAL_BYTES;
 use semio_framework::kernel::UiDirtyScope;
 use semio_framework::kernel::IMPORT_ARGUMENT_PAYLOAD;
 use semio_framework_pack_json::Value;
+use semio_framework::kernel::Effect;
+use semio_s_artifact_puzzle_2d_text_inverse::standards::v1::subsets::any::io::import::deserializers::board::{read_board, BoardFormat};
 
 //#region 🔖️Vocabulary
 /// 🚫️ Why one import was refused — every arm becomes a localized shell notice, never a silent no-op.
@@ -31,6 +33,56 @@ impl Puzzle2dImportFault {
     }
 }
 //#endregion 🔖️Vocabulary
+
+//#region 🔖️File
+/// 📄️ A file the shell opened or a user dropped, told apart by its extension.
+pub enum Puzzle2dOpenedFile {
+    Json(String),
+    Dsl(String),
+    Picture(Vec<u8>, BoardFormat),
+}
+
+/// 📥️ The opened file behind a `data:` payload; `None` for the inline JSON forms [`puzzle2d_import_value`] reads.
+pub fn puzzle2d_opened_file(args: &Value) -> Result<Option<Puzzle2dOpenedFile>, Puzzle2dImportFault> {
+    let text = |key: &str| args.get(key).and_then(Value::as_str);
+    let Some(payload) = text(IMPORT_ARGUMENT_PAYLOAD).or_else(|| text("contents")).filter(|payload| payload.starts_with("data:")) else { return Ok(None) };
+    if payload.len() > PUZZLE_IMPORT_TOTAL_BYTES {
+        return Err(Puzzle2dImportFault::Capacity);
+    }
+    let (header, body) = payload.split_once(',').ok_or(Puzzle2dImportFault::Payload)?;
+    let bytes = if header.ends_with(";base64") { base64_codec::base64_standard_decode(body.trim().as_bytes()).map_err(|_| Puzzle2dImportFault::Payload)? } else { body.as_bytes().to_vec() };
+    let name = text("name").or_else(|| text("filename")).unwrap_or_default();
+    if let Some(format) = BoardFormat::from_name(name) {
+        return Ok(Some(Puzzle2dOpenedFile::Picture(bytes, format)));
+    }
+    let content = String::from_utf8(bytes).map_err(|_| Puzzle2dImportFault::Payload)?;
+    Ok(Some(if name.to_ascii_lowercase().ends_with(".txt") { Puzzle2dOpenedFile::Dsl(content) } else { Puzzle2dOpenedFile::Json(content) }))
+}
+
+fn refuse(ctx: &mut Puzzle2dActionCtx<'_>, fault: Puzzle2dImportFault) {
+    match fault {
+        Puzzle2dImportFault::Capacity => ctx.notice(|labels| labels.import_too_large.as_str()),
+        Puzzle2dImportFault::Payload => ctx.notice(|labels| labels.import_invalid.as_str()),
+    }
+    *ctx.ui_scope = UiDirtyScope::None;
+}
+
+fn import_picture(ctx: &mut Puzzle2dActionCtx<'_>, bytes: &[u8], format: BoardFormat) {
+    let Ok(read) = read_board(bytes, format) else { return refuse(ctx, Puzzle2dImportFault::Payload) };
+    ctx.effects.push(puzzle2d_load_document_effect(&read.value));
+    let lines: Vec<&str> = read.notices.iter().filter_map(|notice| notice.text.in_locale(ctx.locale)).collect();
+    if !lines.is_empty() {
+        ctx.effects.push(Effect::Notify { message: lines.join(" ") });
+    }
+}
+
+fn import_dsl(ctx: &mut Puzzle2dActionCtx<'_>, text: &str) {
+    match <crate::Puzzle2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
+        Ok(document) => ctx.effects.push(puzzle2d_load_document_effect(&document)),
+        Err(_) => refuse(ctx, Puzzle2dImportFault::Payload),
+    }
+}
+//#endregion 🔖️File
 
 //#region 🔖️Command
 /// 📥 The snapshot an import carries: the picked JSON text or an inline object in `payload` —
@@ -59,16 +111,23 @@ pub fn puzzle2d_import_value(args: &Value) -> Result<Value, Puzzle2dImportFault>
 /// 📥 Loads the imported snapshot as the whole document through the load path; every refusal — a file too large, not a
 /// puzzle 2d snapshot, or one the typed model refuses — publishes a named, localized notice and changes nothing.
 pub fn import_snapshot(ctx: &mut Puzzle2dActionCtx<'_>, args: Option<&Value>) {
+    let opened = match args.map(puzzle2d_opened_file).transpose() {
+        Ok(opened) => opened.flatten(),
+        Err(fault) => return refuse(ctx, fault),
+    };
+    let inline;
+    let args = match opened {
+        Some(Puzzle2dOpenedFile::Picture(bytes, format)) => return import_picture(ctx, &bytes, format),
+        Some(Puzzle2dOpenedFile::Dsl(text)) => return import_dsl(ctx, &text),
+        Some(Puzzle2dOpenedFile::Json(text)) => {
+            inline = semio_framework_pack_json::Value::Object(std::iter::once((IMPORT_ARGUMENT_PAYLOAD.into(), Value::String(text))).collect());
+            Some(&inline)
+        }
+        None => args,
+    };
     let mut snapshot = match args.ok_or(Puzzle2dImportFault::Payload).and_then(puzzle2d_import_value) {
         Ok(snapshot) => snapshot,
-        Err(fault) => {
-            match fault {
-                Puzzle2dImportFault::Capacity => ctx.notice(|labels| labels.import_too_large.as_str()),
-                Puzzle2dImportFault::Payload => ctx.notice(|labels| labels.import_invalid.as_str()),
-            }
-            *ctx.ui_scope = UiDirtyScope::None;
-            return;
-        }
+        Err(fault) => return refuse(ctx, fault),
     };
     if let Some(object) = snapshot.as_object_mut() {
         if !object.contains_key("schema") {

@@ -66,7 +66,7 @@ fn config(fixture: &Value) -> MotionConfig {
 }
 
 fn views(scene: &Scene) -> Vec<MotionView<'_>> {
-    (0..scene.frames.len()).map(|frame| MotionView { stream: 0, timestamp_ms: scene.timestamps[frame], width: scene.width, height: scene.height, rgba: &scene.frames[frame], seeds: if frame == 0 { &scene.seeds } else { &[] }, camera: Some(scene.cameras[frame]) }).collect()
+    (0..scene.frames.len()).map(|frame| MotionView { stream: 0, frame: frame as u32, timestamp_ms: scene.timestamps[frame], width: scene.width, height: scene.height, rgba: &scene.frames[frame], seeds: if frame == 0 { &scene.seeds } else { &[] }, camera: Some(scene.cameras[frame]) }).collect()
 }
 
 #[test]
@@ -99,7 +99,15 @@ fn the_stage_separates_the_moving_point_and_agrees_with_the_mathjs_oracle() {
     assert_eq!(moving[0].id, 0, "the moving point is the first seed");
     let speed = number(&expected["meanSpeed"]);
     assert!((moving[0].mean_speed - speed).abs() < 0.1 * speed, "speed {} against the oracle's {speed}", moving[0].mean_speed);
-    assert!(tracks.iter().filter(|track| !track.moving).all(|track| track.mean_speed == 0.0));
+    assert!(tracks.iter().filter(|track| !track.moving).all(|track| track.mean_speed == 0.0 && track.samples.is_empty()));
+    let path = expected["movingPath"].as_array().expect("the oracle's path");
+    assert_eq!((moving[0].stream, moving[0].extent, moving[0].samples.len()), (0, [scene.width, scene.height], path.len()));
+    for (frame, (sample, pixel)) in moving[0].samples.iter().zip(path).enumerate() {
+        assert_eq!(sample.frame as usize, frame);
+        let off = f64::from(sample.pixel[0] - number(&pixel[0]) as f32).hypot(f64::from(sample.pixel[1] - number(&pixel[1]) as f32));
+        assert!(off < number(&fixture["pathTolerancePx"]), "frame {frame}: {:?} against {pixel}", sample.pixel);
+        assert!(sample.position.is_some(), "frame {frame} is triangulated over its window");
+    }
 }
 
 #[test]

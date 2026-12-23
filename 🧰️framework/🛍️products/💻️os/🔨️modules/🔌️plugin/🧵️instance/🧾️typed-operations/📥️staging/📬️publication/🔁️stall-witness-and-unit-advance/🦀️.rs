@@ -69,6 +69,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(())
     }
 
+    /// 🫧️ A worker step the operation can carry alone ends that operation with its fault page; the turn goes on.
+    fn contain_typed_operation_worker(&mut self, operation_id: u64, stepped: Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let Err(failure) = stepped else { return Ok(()) };
+        let Some(fault) = failure.contained_fault() else { return Err(failure) };
+        self.tools.fault_typed_operation_worker(operation_id, &fault)?;
+        if !self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Publishing) { return Err(failure) }
+        Ok(())
+    }
+
     /// 🔭️ Where the press settlement and the tool follow it may wait for stand, so a step that moves either is progress to the stall witness.
     fn settlement_witness(&self) -> (Option<(u8, usize, usize)>, Option<(u8, u8, usize, u32, bool, bool)>) {
         (self.tools.original_press_settlement.as_ref().map(|owner| owner.progress_witness()), self.tools.original_tool_follow.as_ref().map(|follow| follow.progress()))
@@ -115,7 +124,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     None => Ok(()),
                 };
             }
-            return self.tools.drive_typed_operation_worker(&self.mounted_policy, operation_id, cx);
+            let injected = self.tools.tool_operations.get(operation_id).and_then(|operation| semio_framework_job::injected_fault(semio_framework_job::InjectionSite::Command, &operation.verb));
+            let stepped = match injected {
+                Some(fault) => Err(fault.into()),
+                None => self.tools.drive_typed_operation_worker(&self.mounted_policy, operation_id, cx),
+            };
+            return self.contain_typed_operation_worker(operation_id, stepped);
         }
         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {
             record_typed_operation_unit(TypedOperationUnitKind::Retirement);
@@ -134,7 +148,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Ok(attempted) => attempted,
             Err(failure) => {
                 self.tools.tool_operations.insert_admitted(operation_id, mounted);
-                let Some(fault) = failure.plain_refusal().cloned() else { return Err(failure) };
+                let Some(fault) = failure.contained_fault() else { return Err(failure) };
                 if !self.tools.fault_typed_operation_publication_with(operation_id, &fault)? { return Err(failure) }
                 drop(failure);
                 return Ok(())

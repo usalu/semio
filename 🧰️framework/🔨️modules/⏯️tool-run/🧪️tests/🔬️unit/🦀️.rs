@@ -749,6 +749,25 @@ fn tick_writer_sequences_steps_pages_and_retracts_pending_appends() {
 }
 
 #[test]
+fn a_tick_never_carries_more_steps_than_the_ring_receives() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/💍️step-overflow.json")).expect("step overflow fixture");
+    assert_eq!(fixture["ringCapacity"].as_u64(), Some(TOOL_RUN_STEP_RING_CAPACITY as u64));
+    for case in fixture["cases"].as_array().expect("cases") {
+        let mut writer = ToolRunTickWriter::new(ToolRunIdentity::new(ToolRunId { app_instance_id: 2, run: 3 }, [1; 32]));
+        let mut ring = ToolRunStepRing::new();
+        for index in 0..case["steps"].as_u64().expect("steps") {
+            writer.step(ToolRunStepKind::Info, 0, 1, None, &[ToolRunStepArg::Unsigned(index)]).expect("step");
+            ring.push(ToolRunStep { args: vec![ToolRunStepArg::Unsigned(index)], ..ToolRunStep::new(index, ToolRunStepKind::Info, 0, 1) });
+        }
+        let kept = case["kept"].as_u64().expect("kept") as usize;
+        assert_eq!(writer.pending_bytes(), kept * 49, "{}", case["id"]);
+        let tick = writer.finish().expect("tick");
+        assert_eq!((tick.steps.len(), tick.steps[0].sequence), (kept, case["firstSequence"].as_u64().expect("sequence")), "{}", case["id"]);
+        assert_eq!(tick.steps, ring.original_steps().iter().cloned().collect::<Vec<_>>(), "{}", case["id"]);
+    }
+}
+
+#[test]
 fn tick_codec_enforces_the_tick_byte_cap() {
     let identity = ToolRunIdentity::new(ToolRunId { app_instance_id: 0, run: 0 }, [0; 32]);
     let tick = ToolRunTick { identity, sequence: 0, progress: None, steps: Vec::new(), trace: Vec::new(), append_ops: vec![vec![0; TOOL_RUN_TICK_BYTES_MAX]], append_entities: Vec::new(), retract_to: None, payload: None,payload_update:None };

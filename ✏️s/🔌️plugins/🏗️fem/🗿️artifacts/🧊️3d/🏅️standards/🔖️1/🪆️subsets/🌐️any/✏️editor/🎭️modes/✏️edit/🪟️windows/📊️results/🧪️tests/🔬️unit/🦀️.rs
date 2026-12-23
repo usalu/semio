@@ -33,7 +33,7 @@ fn mounted_results_frames_never_invoke_synchronous_solvers() {
     doc.analysis.modal_count = 1;
     for result_mode in [semio_s_fem_app_surface::ResultMode::Static, semio_s_fem_app_surface::ResultMode::Modal] {
         let cfg = Fem3dResultsWindowConfig { result_mode, ..Default::default() };
-        for _ in 0..3 { render(&doc, &cfg, &Fem3dInteractionSnapshot::default(), Some(operation), semio_plugin::WindowConfigAuthorityIdentity::issue(), &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("mounted frame"); }
+        for _ in 0..3 { render(&doc, &cfg, &semio_s_fem_app_surface::FemResultsAnimation::default(), &Fem3dInteractionSnapshot::default(), Some(operation), semio_plugin::WindowConfigAuthorityIdentity::issue(), &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("mounted frame"); }
     }
     assert_eq!(results_solve_count(), 0);
     let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
@@ -106,14 +106,15 @@ async fn playback_phase_moves_the_deformed_scene() {
         let scene: semio_ui_scene::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(surface).expect("scene");
         scene.instances_json
     };
-    let mut config = Fem3dResultsWindowConfig::default();
-    let full = render(&snapshot, &config, &interaction, None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("full frame");
-    config.animation.phase = 0.0;
-    let rest = render(&snapshot, &config, &interaction, None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("rest frame");
+    let config = Fem3dResultsWindowConfig::default();
+    let mut animation = semio_s_fem_app_surface::FemResultsAnimation::default();
+    let full = render(&snapshot, &config, &animation, &interaction, None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("full frame");
+    animation.phase = 0.0;
+    let rest = render(&snapshot, &config, &animation, &interaction, None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("rest frame");
     assert_ne!(instances(&full), instances(&rest), "phase 1 and phase 0 draw different poses");
-    config.animation.playing = true;
-    config.animation.phase = 0.42;
-    let node = render(&snapshot, &config, &interaction, None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("running frame");
+    animation.playing = true;
+    animation.phase = 0.42;
+    let node = render(&snapshot, &config, &animation, &interaction, None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("running frame");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
     assert!(json.contains("Phase 0.42") && json.contains("▶"),"a running window carries its transport read-out: {json}");
 }
@@ -140,7 +141,7 @@ async fn results_window_renders_buckling_mode_shape_3d() {
 async fn results_caption_column_grows_so_world_scene_fills_window_3d() {
     let snapshot = Retiring::new(<Fem3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::FEM3D_EXAMPLE_TEXT).expect("default example snapshot"));
     let config = Fem3dResultsWindowConfig::default();
-    let node = render(&snapshot, &config, &Fem3dInteractionSnapshot::default(), None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("fixture surface admission");
+    let node = render(&snapshot, &config, &semio_s_fem_app_surface::FemResultsAnimation::default(), &Fem3dInteractionSnapshot::default(), None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("fixture surface admission");
     let stack_grows = |layout: &semio_ui_contract::LayoutSpec| {
         matches!(layout, semio_ui_contract::LayoutSpec::Stack(stack) if stack.grow)
     };
@@ -154,7 +155,7 @@ async fn results_scene_includes_solid_vertex_colors_3d() {
     let app = app_with_example().await;
     let snapshot = app.snapshot().expect("snapshot");
     let config = Fem3dResultsWindowConfig { result_source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), result_mode: semio_s_fem_app_surface::ResultMode::Static, ..Fem3dResultsWindowConfig::default() };
-    let node = render(&snapshot, &config, &Fem3dInteractionSnapshot::default(), None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("fixture surface admission");
+    let node = render(&snapshot, &config, &semio_s_fem_app_surface::FemResultsAnimation::default(), &Fem3dInteractionSnapshot::default(), None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("fixture surface admission");
     let scene_stack = node.children.get(1).expect("caption + growing scene stack");
     let surface = scene_stack.children.iter().find(|child| matches!(&child.component, semio_ui_contract::Component::Surface(_))).expect("world surface child");
     let scene: semio_ui_scene::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(surface).expect("assemble world scene");
@@ -172,7 +173,7 @@ async fn app_with_axially_loaded_beam() -> (Fem3dApp, String) {
     for x in [0.0, 4.0, 8.0, 12.0] {
         dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x, y: 0.0, z: 0.0 })).await;
     }
-    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Steel".into(), e: 210e9, g: 81e9 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { nu: None, rho: None, alpha: None, name: "Steel".into(), e: 210e9, g: 81e9 })).await;
     dispatch(&mut app, Fem3dCommand::AddSection(add_section::AddSection { name: "HEA200".into(), area: 0.005, iy: 3.69e-5, iz: 1.34e-5, j: 2.1e-7 })).await;
     let (nodes, material, section) = {
         let snapshot = app.snapshot().expect("snapshot");
@@ -217,7 +218,7 @@ async fn mounted_results_render_borrows_jobs_without_synchronous_solves() {
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 32768, maximum_capacity_bytes: 262144, maximum_release_bytes: 1048576, maximum_depth: 4096 };
     let operation = semio_plugin::AppRenderOperationContext { app_instance_id: 107, base_revision: semio_framework_job::RevisionId(1), generation: semio_framework_job::Generation(1), canonical_base_revision: [1; 32], mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } };
     for revision in [operation, semio_plugin::AppRenderOperationContext { canonical_base_revision: [2; 32], ..operation }] {
-        let node = render(&doc, &Fem3dResultsWindowConfig::default(), &Fem3dInteractionSnapshot::default(), Some(revision), semio_plugin::WindowConfigAuthorityIdentity::issue(), &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).unwrap();
+        let node = render(&doc, &Fem3dResultsWindowConfig::default(), &semio_s_fem_app_surface::FemResultsAnimation::default(), &Fem3dInteractionSnapshot::default(), Some(revision), semio_plugin::WindowConfigAuthorityIdentity::issue(), &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En).unwrap();
         let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
         assert!(json.contains("Analysis queued") || json.contains("Preparing analysis"), "a pending frame names its stage: {json}");
     }
@@ -232,7 +233,7 @@ async fn static_case_caption_follows_the_requested_locale_3d() {
     let snapshot = Retiring::new(<Fem3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::FEM3D_EXAMPLE_TEXT).expect("default example snapshot"));
     let config = Fem3dResultsWindowConfig { result_source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), result_mode: semio_s_fem_app_surface::ResultMode::Static, ..Fem3dResultsWindowConfig::default() };
     for labels in [&Fem3dLabels::NATIVE_EN, &Fem3dLabels::NATIVE_DE] {
-        let node = render(&snapshot, &config, &Fem3dInteractionSnapshot::default(), None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, labels, semio_plugin::Locale::En).expect("fixture surface admission");
+        let node = render(&snapshot, &config, &semio_s_fem_app_surface::FemResultsAnimation::default(), &Fem3dInteractionSnapshot::default(), None, None, &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, labels, semio_plugin::Locale::En).expect("fixture surface admission");
         let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
         assert!(json.contains(&format!("{}: dead", labels.case_caption.as_str())), "caption names the case in the requested locale: {json}");
     }
@@ -388,7 +389,7 @@ async fn edit_undo_redo_add_solid_sequence_settles_3d() {
         let _ = pump_results(&mut app, &mut drivers, 1).await;
     }
     let material = app.snapshot().expect("snapshot").materials[0].id.as_str().to_owned();
-    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 10.0, y: 0.0, width: 2.0, depth: 2.0, height: 0.5, material_id: material, base_z: None, layers: None, mesh_size: Some(1.0), axis: None };
+    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { name: None, outline: None, holes: None, x: 10.0, y: 0.0, width: 2.0, depth: 2.0, height: 0.5, material_id: material, base_z: None, layers: None, mesh_size: Some(1.0), axis: None };
     dispatch(&mut app, Fem3dCommand::AddSolid(solid)).await;
     let _ = pump_results(&mut app, &mut drivers, 3).await;
     crate::context::history_verb(&mut app, "undo").await;
@@ -449,7 +450,7 @@ async fn add_solid_settles_the_results_3d() {
     let first = pump_results(&mut app, &mut drivers, 600).await;
     assert!(!first.contains("Preparing") && !first.contains("queued"), "the example settles: {first}");
     let material = app.snapshot().expect("snapshot").materials[0].id.as_str().to_owned();
-    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 10.0, y: 0.0, width: 2.0, depth: 2.0, height: 0.5, material_id: material, base_z: None, layers: None, mesh_size: Some(1.0), axis: None };
+    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { name: None, outline: None, holes: None, x: 10.0, y: 0.0, width: 2.0, depth: 2.0, height: 0.5, material_id: material, base_z: None, layers: None, mesh_size: Some(1.0), axis: None };
     dispatch(&mut app, Fem3dCommand::AddSolid(solid)).await;
     let json = pump_results(&mut app, &mut drivers, 3000).await;
     assert!(!json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling"), "results settle after the solid: {json}");

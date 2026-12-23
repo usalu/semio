@@ -70,3 +70,63 @@ Sample of 25 repeated reads of one session: every read parsed all 75 installed p
 - The stored pair has no head snapshot: `print_document_pack` writes the GENESIS pack plus the history (`🏪️store/🚪️io/📝️text/…/🦀️.rs:294`), so the archive load (`🔌️plugin/🗃️document/🗄️document-archive-load`, phase `HydrateParent`, `RetainedPersistedDocumentHydration`) replays every edit. "Decode the current snapshot and keep the history as data" needs a head snapshot in the pair (format change) or a different replay path.
 - Units are hydration steps plus decoded items; each takes a whole maintenance pass of one cleanup job, about 1e6 guest instructions, most of it job session and ledger.
 - Per edit on a kept instance: every `ReadHistory` answers the full patch (+1.8 KB per edit; once in prepare, twice in invoke) although dispatch wants head edit id and cursor only; `persist_folder_guest` reads the whole pair back (+0.45 KB per edit) and appends it; the bytes come back through the reflective host decode at about 0.15 s per KB. The preview itself grows little (220e6 to 297e6 instructions over 7 edits).
+
+## Append-only saving (live only, parse-checked, not compiled or run)
+
+The folder log has a new record kind 5: the bytes `semio_os_spr::history_tail` appends to the history log of the newest full record. Readers concatenate; no reader needs the history codec to join them (the TS dev-server reader rebuilds only the archive container).
+
+- Appends now: the gateway's document save (`write_snapshot_if_current`) and the folder actor (`append_archive_history`), when schema, pack and members stay and the history only grew. Anything else writes a full record.
+- Paged readers (`open_pair_source`, `open_archive_source`, `archive_matches`) first fold appended records into one full record.
+- Laws written: torn append at every byte (Rust and TS, fixture `appends.json`); bytes written per edit equal for 10 and 10 000 edits.
+- Still writes a whole document: `write` / `write_if_current` (probe documents, codec factory), file bindings with an extension (`FolderTextStorage`), first save and seeding, the TS `appendArchive`, compaction.
+- Not reduced: the plugin still prints the whole pair to the gateway, and each save reads and decodes the whole log (CPU grows with the document; written bytes do not).
+- No head record is appended yet, so an open replays every appended edit; `history_head_tail` asked of the store agent.
+- Build copy: it lacks `folder_record`/`readback` (newer in live), so these edits need a hand port before a check.
+
+## Set 2 = app channel 27 (built by the reliability agent from this list)
+
+A part enters the build copy only after its own green check. All guest halves must be in before the wave of 46.
+
+| part | owner | guest half | gateway half | state |
+| --- | --- | --- | --- | --- |
+| version 26 → 27 | perf | constants, fixtures | constants | staged (`stage-channel-bump.ts`, `apply-channel-bump.py`), not applied; waits for `targets` CHECK-OK; 9 derived fixtures to recompute by their owners |
+| `revision` state part | perf | history-view, plugin-app-impl | artifact-app-frames | in live and copy, check green |
+| `targets` state part | gateway agent | interaction, plugin-app-impl | theirs | queued `targets-check.sh` |
+| `records` state part, with the `history` digest of `revision` (kernel `history_digest`, fault `document.history-mismatch`) | perf (guest print: store agent) | plugin-app-impl arms; `print_history_records_from`; kernel digest | artifact-app-frames `read_history_since`, persist_folder_guest, channel-port code | live, parse-checked; waits for the store agent's print function; not checked, not in copy |
+| head record | store agent | hydration, store | store | queued `head-check.sh` |
+| append-only saving | perf | none | folder log record kind 5, actor, TS reader | live; queued `storage-check.sh` after `head-check`; TS law green (5 pass), Rust not compiled |
+
+Records path, after review: a full print replaces the stored log only when it keeps every stored edit and transition, id and body, in order (`keeps_history`; the last edit may grow under its id). Otherwise nothing stored changes, the guest's pair is written to `.semio/recovery/`, the call answers `document.history-mismatch` and the guest is reseeded. The digest is compared before anything is written, so no append exists that a kill could leave unchecked. Guest digest: running FNV per list (`RunningIds`), rebuilt when the held last id left its place (hub retraction, document replacement) and recomputed while a tool transaction is open.
+
+Wired (live, parse-checked): an acknowledged append whose full print carries a current head is followed by `append_history_head` on its own thread; compaction writes a document whose heads outweigh its edits as one record with only the current head, when the history is identical. Set 2 content is closed.
+
+Heads on the records path (live, parse-checked, not compiled): after a save the gateway asks `history_head_due`; a courier thread builds the due head (`ReadState` part `head`, refusal `history.head-moved`) and appends it. No size limit. Expected build time = the document's last measured one, else stored pair bytes × 1 µs/byte (assumed, not measured). It waits for max(200 ms, 10 × expected) without a command; past 32 edits since the last head, for 2 × expected. A closing gateway builds due heads expected within 5 s at once. Any other refusal is remembered for that content.
+
+Worst delay of a command: one head build (one uninterruptible guest call, its whole duration; about 1 s per MB assumed). Under steady traffic at most one such build per 32 edits; after quiet, a build only follows 10 × its expected time without commands. Quiet is gateway-wide, because one lock serialises all commands.
+
+Trap safety: the limit that ends a state read is the command's wall budget, `COMMAND_RESUME_WALL_BUDGET` = 60 s (the instance is discarded; shipped instruction fuel per operation, 5e11, is far beyond it). A build expected above 30 s is never started. While a document is open only builds expected within 2 s run (pairs up to about 2 MB at the assumed rate); longer ones are built on close, where the 5 s close limit applies, so pairs above about 5 MB get none. None starts in a guest with a previewed or prepared action (an abandoned preview therefore holds heads back) or, in the guest, an open tool transaction. Any failure other than `history.head-moved` is treated as a trap: the guest is dropped and reseeded from the stored pair on the next command, and that content is not tried again. Laws: schedule cases only; the law with a really trapping guest (state, history and next edit afterwards) is NOT written.
+
+## Release blocker (B): reopening a stored note (set 1, guest profiler on, machine load 10-20)
+
+| edits | first history_get | load done | load units | guest instructions | turns |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 24.9 s | 10.4 s | 1,931 | 1.42e9 | 47 |
+| 1 | 60.6 s | 42.1 s | 10,650 | 2.96e9 | 185 |
+| 2 | 171.8 s | 137 s | 19,971 | 4.75e9 | 358 |
+
+Linear per edit (~9,000 units, ~1.7e9 instructions, ~190k per unit); no restart, no cancel. Not measured natively. Split of the 1-edit load: live cleanup pump ~51 % (job-session step 44 %), input event decoding ~24 %, ladder plus hydration step at most ~12 %. Scripts: `load-series/{run.sh,open.mjs,summary.py,wasm-functions.py}`.
+Fix in live (parse-checked, law `hydration-batch.json`): the parent hydration takes steps until yield, cancel, grant end or an 8 ms-scaled slice instead of one step per ladder visit. Effect not measured.
+
+Verbs on a 2-edit note: input event decoding is 48 % (filter) and 56 % (undo) of guest instructions; in undo one input takes 6,714 guest calls (~49k instructions each, 330e6 in all). Cause not yet found: probe build queued.
+
+## Binary byte payloads in the actor input (set 2, live, parse-checked)
+
+`Event::Message.payload` and `Event::Request.payload` carry `#[value(with="semio_framework_value::bytes")]`: the native receiving derive takes them as one base64 text (bulk string receiver, validated without allocation, decoded in place; a number array is refused). The host writes them with `JsonWriteNode::Octets`. Rust types stay `Vec<u8>`; no consumer changes. Laws: `message_payload_turns_do_not_grow_with_its_length` (0, 1, 2, 3, 500, 64 K), array refused, host borrowed-events test against the third-party `base64` crate. Not done: `RequestOutcome` (tuple variants lose the attribute in the enum derive) and the other inbound byte fields.
+
+Files (merge as one unit):
+- 🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust/Cargo.toml
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/🦀️.rs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/📨️payload.json

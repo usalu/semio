@@ -1,14 +1,19 @@
-//! 🗂️ Remodeling play app panel — the Media tab: an import drop zone plus a summary line per imported
-//! stream/asset.
+//! 🗂️ Remodeling play app panel — the Media tab: an import drop zone plus one group per imported
+//! stream.
 
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frames::REMODELING_MEDIA_ACCEPT;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::remodeling_action;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaStream;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_asset_dimensions;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_plugin::tree_group;
 use semio_plugin::tree_item;
 use semio_plugin::tree_item_desc;
+use semio_plugin::tree_item_with_action;
 use semio_plugin::BuiltNode;
+use semio_ui_locale::LabelText;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
@@ -29,27 +34,56 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
+/// 🔢️ `count` with the singular or plural label it takes.
+fn counted(count: usize, one: LabelText, other: LabelText) -> String {
+    (if count == 1 { one } else { other }).fill(&[("count", &count.to_string())]).into_string()
+}
+
+/// 🏷️ What one stream holds in one line: photos with their pixel size, or a video by name with its frames, pixel size and
+/// duration.
+pub fn stream_title(stream: &MediaStream, size: Option<(u32, u32)>, labels: &RemodelingLabels) -> String {
+    let count = stream.frames.len();
+    let source = stream.source.as_ref();
+    let pixels = source.map(|source| (source.width, source.height)).or(size).map(|(width, height)| format!("{width} × {height}"));
+    let parts = match stream.kind {
+        MediaKind::ImageSequence => vec![Some(counted(count, labels.photos_one, labels.photos_other)), pixels],
+        MediaKind::Video => vec![
+            Some(stream.name.clone()),
+            Some(counted(count, labels.frames_one, labels.frames_other)),
+            pixels,
+            source.map(|source| format!("{} s", format!("{:.1}", source.duration_ms / 1000.0).replace('.', labels.decimal_mark.as_str()))),
+        ],
+    };
+    parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
+}
+
 /// 🪟️ A multi-camera import brings in more streams than one node admits, so the stream list is its
-/// own windowed section beside the fixed drop zone and counts line.
+/// own windowed section beside the fixed drop zone.
 pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let (status, formats) = match scene.streams.is_empty() {
+        true => (labels.no_streams, Some(labels.media_formats.as_str().to_string())),
+        false => (labels.media_formats, None),
+    };
     let chrome = semio_plugin::ui_node_list([
-        tree_item_desc("remodeling-media-drop", labels.panel_media.as_str(), Some(format!("{} ({REMODELING_MEDIA_ACCEPT})", labels.no_streams.as_str()))),
-        tree_item("remodeling-media.summary", format!("{}: {} - {}: {}", labels.streams.as_str(), scene.streams.len(), labels.assets.as_str(), scene.assets.len())),
+        tree_item_desc("remodeling-media-drop", status.as_str(), formats),
+        tree_item_with_action("remodeling-media.import-photos", labels.import_photos.as_str(), None, remodeling_action("importFrames", None)?),
+        tree_item_with_action("remodeling-media.import-video", labels.import_video.as_str(), None, remodeling_action("importVideo", None)?),
     ])?;
     let (drop_action, _) = remodeling_action("importFramePayload", None)?;
     PanelTreeBuilder::new("remodeling-media")?
-        .section("remodeling-media.streams", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.streams.as_str())?), true, chrome)?
-        .window_section(windows, "remodeling-media.imported", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.streams.as_str())?), true, &scene.streams, |stream| {
-            let kind_label = match stream.kind {
-                MediaKind::Video => labels.stream_kind_video,
-                MediaKind::ImageSequence => labels.stream_kind_image_sequence,
+        .section("remodeling-media.streams", None, true, chrome)?
+        .window_section(windows, "remodeling-media.imported", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_media.as_str())?), true, &scene.streams, |stream| {
+            let camera = stream.camera_id.as_ref().and_then(|camera_id| scene.calibration.cameras.iter().find(|camera| camera.id == *camera_id));
+            let (focal, camera_name) = match camera {
+                Some(camera) => (labels.focal_from_camera.fill(&[("pixels", &format!("{:.0}", camera.fx))]).into_string(), Some(camera.label.clone())),
+                None => (labels.focal_guessed.as_str().to_string(), None),
             };
-            let description = stream.source.as_ref().map(|source| format!("{:?} {}x{} {:.0}ms", source.codec, source.width, source.height, source.duration_ms));
-            tree_item_desc(
-                format!("remodeling-media.stream.{}", stream.id),
-                format!("{} ({}, {} {}, {}: {:.1}ms)", stream.name, kind_label.as_str(), stream.frames.len(), labels.frames.as_str(), labels.sync_offset.as_str(), stream.sync_offset_ms),
-                description,
-            )
+            let detail = |part: &str| format!("remodeling-media.stream-detail.{}.{part}", stream.id);
+            let name = (stream.kind == MediaKind::ImageSequence).then(|| tree_item(detail("name"), stream.name.as_str()));
+            let sync = (stream.sync_offset_ms != 0.0).then(|| tree_item(detail("sync"), format!("{}: {:.1} ms", labels.sync_offset.as_str(), stream.sync_offset_ms)));
+            let rows = semio_plugin::ui_node_list(name.into_iter().chain([tree_item_desc(detail("focal"), focal, camera_name)]).chain(sync))?;
+            let size = stream.frames.first().and_then(|frame| remodeling_asset_dimensions(scene, &frame.asset_id));
+            tree_group(format!("remodeling-media.stream.{}", stream.id), stream_title(stream, size, labels), true, rows)
         })?
         .drop_action(drop_action)
         .build()

@@ -7,6 +7,7 @@ import { decodeCausalEnvelopeBatch, encodeCausalEnvelopeBatch } from "../../📡
 import type { DocumentScope } from "../../📇️directory/🟦️.ts";
 import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type CommandAckOutcome, commandAckOutcomeOfValueV1, commandBatchIdOfValueV1, decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+import { parseStoredReferenceLine } from "../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { parseDocumentBackboneTransportMessage, parseInboundDocumentBackboneMessage } from "../🔀️message/🟦️.ts";
 import type { PersistenceBinding } from "../🔑️persistence-binding/🟦️.ts";
 
@@ -30,23 +31,36 @@ export type ArtifactActorConfig = {
 export type ArtifactActorMsg =
   | { readonly kind: "localMutations"; readonly envelopes: readonly MutationEnvelope[] }
   | { readonly kind: "documentBackbone"; readonly message: Uint8Array }
-  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: readonly string[] }
+  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: string }
   | { readonly kind: "blobUploadPaused"; readonly paused: boolean }
   | { readonly kind: "localDocumentArchiveCapture" }
   | { readonly kind: "discardUnsaved" }
   | { readonly kind: "presenceHeartbeat"; readonly peer: ArtifactPresencePeer }
   | { readonly kind: "publishPreview"; readonly key: string; readonly seq: number; readonly payload: readonly number[] }
   | { readonly kind: "externalChanged" }
+  | { readonly kind: "payloadTransferPaused"; readonly paused: boolean }
   | { readonly kind: "detach" };
 
 /** 📶️ Connection state of a document's remote (hub) transport — mirrors Rust `RemoteState`. */
 export type RemoteState = { readonly kind: "detached" } | { readonly kind: "connecting" } | { readonly kind: "live"; readonly peerCount: number } | { readonly kind: "backoff"; readonly retryInMs: number };
 
+/** 🚚️ A large change on its way to or from the space, in bytes; `paused` keeps it on this device until resumed. */
+export type PayloadTransferStatus = {
+  readonly direction: "upload" | "fetch";
+  readonly completedBytes: number;
+  readonly totalBytes: number;
+  readonly waiting: boolean;
+  readonly paused: boolean;
+};
+
 /** 🚦️ Sync health snapshot for status badges — mirrors Rust `ArtifactSyncStatus`. */
 export type ArtifactSyncStatus = {
   readonly persisted: boolean;
   readonly pendingMutations: number;
+  /** 🏠️ Edits too large to be shared: saved on this device only, missing for everyone else; absent while there are none. */
+  readonly localOnly?: number;
   readonly remote: RemoteState;
+  readonly payloadTransfer?: PayloadTransferStatus;
   /** 🚫️ The typed reason the newest write was not acknowledged; absent while nothing failed. `code` is a stable machine key the shell words in en and de. */
   readonly writeFailure?: { readonly code: string; readonly message?: string };
   /** 🫧️ The upload that waiting edits need before the hub can take them; absent while none waits. */
@@ -104,7 +118,7 @@ export type BrowserActorUiMountedV1 = Readonly<{
 
 export function wireArtifactActorMsg(message: ArtifactActorMsg): unknown {
   if (message.kind === "documentBackbone") {
-    return { kind: "documentBackbone", message: Array.from(parseDocumentBackboneTransportMessage(message.message).message) };
+    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(message.message).message };
   }
   if (message.kind === "localMutations") {
     return { kind: "localMutations", envelopes: encodeCausalEnvelopeBatch(message.envelopes, replicationPackCodec) };
@@ -118,16 +132,16 @@ export function wireArtifactActorMsg(message: ArtifactActorMsg): unknown {
 
 export function parseArtifactActorMsg(message: Record<string, unknown>): ArtifactActorMsg {
   if (message.kind === "documentBackbone") {
-    if (Object.keys(message).sort().join(",") !== "kind,message" || !Array.isArray(message.message) || message.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !message.message.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 255)) throw new Error("backbone worker request: invalid document backbone message");
-    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(Uint8Array.from(message.message as readonly number[])).message };
+    if (Object.keys(message).sort().join(",") !== "kind,message" || !(message.message instanceof Uint8Array) || message.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document backbone message");
+    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(message.message).message };
   }
   if (message.kind === "localMutations" && Array.isArray(message.envelopes) && message.envelopes.every((entry) => typeof entry === "number")) {
     return { kind: "localMutations", envelopes: decodeCausalEnvelopeBatch(message.envelopes as readonly number[], replicationPackCodec) };
   }
   if (message.kind === "localDocumentArchive") {
-    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && !(Array.isArray(message.references) && message.references.every((line) => typeof line === "string"))) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
+    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && (typeof message.references !== "string" || parseStoredReferenceLine(message.references) === null)) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
     decodeDocumentArchiveBytes(message.archive);
-    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as readonly string[] }) };
+    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as string }) };
   }
   return message as ArtifactActorMsg;
 }
@@ -135,7 +149,7 @@ export function parseArtifactActorMsg(message: Record<string, unknown>): Artifac
 /** 🚦️ The wire form of an event; an absent `writeFailure` stays absent instead of becoming a pack `null` the shell would read as a failure. */
 export function wireArtifactEvent(event: ArtifactEvent): unknown {
   if (event.kind === "documentBackbone") {
-    return { kind: "documentBackbone", message: Array.from(parseInboundDocumentBackboneMessage(event.message)) };
+    return { kind: "documentBackbone", message: parseInboundDocumentBackboneMessage(event.message) };
   }
   if (event.kind === "remoteMutations") {
     return { kind: "remoteMutations", envelopes: encodeCausalEnvelopeBatch(event.envelopes, replicationPackCodec) };
@@ -145,8 +159,8 @@ export function wireArtifactEvent(event: ArtifactEvent): unknown {
     return event;
   }
   if (event.kind === "status") {
-    const { writeFailure, blobUpload, ...status } = event;
-    return { ...status, ...(writeFailure === undefined ? {} : { writeFailure }), ...(blobUpload === undefined ? {} : { blobUpload }) };
+    const { writeFailure, blobUpload, payloadTransfer, ...status } = event;
+    return { ...status, ...(writeFailure === undefined ? {} : { writeFailure }), ...(blobUpload === undefined ? {} : { blobUpload }), ...(payloadTransfer === undefined ? {} : { payloadTransfer }) };
   }
   return event;
 }
@@ -154,8 +168,8 @@ export function wireArtifactEvent(event: ArtifactEvent): unknown {
 /** 🚦️ The event a wire payload carries; a `null` `writeFailure` (a twin that serializes absence as null) reads as absent. */
 export function parseArtifactEvent(event: Record<string, unknown>): ArtifactEvent {
   if (event.kind === "documentBackbone") {
-    if (Object.keys(event).sort().join(",") !== "kind,message" || !Array.isArray(event.message) || event.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !event.message.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 255)) throw new Error("backbone worker response: invalid document backbone message");
-    return { kind: "documentBackbone", message: parseInboundDocumentBackboneMessage(Uint8Array.from(event.message as readonly number[])) };
+    if (Object.keys(event).sort().join(",") !== "kind,message" || !(event.message instanceof Uint8Array) || event.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone worker response: invalid document backbone message");
+    return { kind: "documentBackbone", message: parseInboundDocumentBackboneMessage(event.message) };
   }
   if (event.kind === "remoteMutations" && Array.isArray(event.envelopes) && event.envelopes.every((entry) => typeof entry === "number")) {
     return { kind: "remoteMutations", envelopes: decodeCausalEnvelopeBatch(event.envelopes as readonly number[], replicationPackCodec) };
@@ -169,9 +183,9 @@ export function parseArtifactEvent(event: Record<string, unknown>): ArtifactEven
     if (Object.keys(event).join(",") !== "kind") throw new Error("backbone worker response: invalid document archive absence");
     return { kind: "documentArchiveAbsent" };
   }
-  if (event.kind === "status" && (event.writeFailure === null || event.blobUpload === null)) {
-    const { writeFailure, blobUpload, ...status } = event;
-    return { ...status, ...(writeFailure == null ? {} : { writeFailure }), ...(blobUpload == null ? {} : { blobUpload }) } as ArtifactEvent;
+  if (event.kind === "status" && (event.writeFailure === null || event.blobUpload === null || event.payloadTransfer === null)) {
+    const { writeFailure, blobUpload, payloadTransfer, ...status } = event;
+    return { ...status, ...(writeFailure == null ? {} : { writeFailure }), ...(blobUpload == null ? {} : { blobUpload }), ...(payloadTransfer == null ? {} : { payloadTransfer }) } as ArtifactEvent;
   }
   if (event.kind === "commandOutcome") {
     const batchId = commandBatchIdOfValueV1(event.batchId);

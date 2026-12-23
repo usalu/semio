@@ -10,7 +10,7 @@ enum Segment<'a> {
 }
 
 fn absent() -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, "Grid2d conflict path segment is absent")
+    ValueError::literal(ValueRefusalKind::InvalidValue, "Grid2d conflict path segment is absent / Grid2d: Abschnitt des Konfliktpfads fehlt")
 }
 
 impl Grid2dMutation {

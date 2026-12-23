@@ -76,6 +76,18 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_reasoning_wires_snapshot_2::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod graph {
+                                            #[path = "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
                                 pub mod json {
                                     #[path = "."]
                                     pub mod v_rfc8259 {

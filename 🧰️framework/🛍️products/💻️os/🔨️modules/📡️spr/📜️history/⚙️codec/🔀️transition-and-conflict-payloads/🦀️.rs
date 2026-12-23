@@ -267,6 +267,60 @@ pub async fn decode_viewer<'d>(payload: &[u8], dict: &'d DictReader) -> Result<(
     Ok((line, checkpoint))
 }
 //#endregion 👁ViewerHead
+
+//#region 📇️Head
+/// 📇️ Non-critical extension: the settled state after the first `edits` edits and `transitions` transitions of a log, so
+/// that opening replays only what came later. Never a source of truth: a reader that finds a mismatch ignores it and
+/// rebuilds from the events.
+pub const REC_HEAD: u8 = 0x46;
+
+/// 📇️ The bytes of a head payload before its state.
+pub const HEAD_PREAMBLE_BYTES: usize = 81;
+
+/// 📇️ A decoded head: what it covers, what it is bound to and its state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HistoryHeadRecord<'a> {
+    pub edits: u64,
+    pub transitions: u64,
+    pub binding: [u8; 32],
+    pub state: &'a [u8],
+}
+
+/// 🔗️ What a head is bound to: the chain hash right after its last covered edit (after the document record when it covers
+/// none), the payload hash of every covered transition and of every composition, conflict and viewer record.
+pub fn head_binding(prefix: &[u8; 32], transitions: &[[u8; 32]], others: &[[u8; 32]]) -> [u8; 32] {
+    let mut bound = Vec::with_capacity(32 * (1 + transitions.len() + others.len()));
+    bound.extend_from_slice(prefix);
+    transitions.iter().chain(others).for_each(|digest| bound.extend_from_slice(digest));
+    Blake3Hasher.hash(&bound)
+}
+
+/// 📇️ `format u8 (=1) | edits u64 LE | transitions u64 LE | binding [32] | state hash [32] | state`.
+pub fn encode_head(edits: u64, transitions: u64, binding: &[u8; 32], state: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(HEAD_PREAMBLE_BYTES + state.len());
+    out.push(1);
+    out.extend_from_slice(&edits.to_le_bytes());
+    out.extend_from_slice(&transitions.to_le_bytes());
+    out.extend_from_slice(binding);
+    out.extend_from_slice(&Blake3Hasher.hash(state));
+    out.extend_from_slice(state);
+    out
+}
+
+/// 📇️ Inverse of [`encode_head`], refusing a payload whose state does not match its own hash.
+pub fn decode_head(payload: &[u8]) -> Result<HistoryHeadRecord<'_>, ProtocolError> {
+    let malformed = |detail: &str| ProtocolError::Malformed { what: "history head", offset: payload.len() as u64, detail: detail.to_string() };
+    let [1, rest @ ..] = payload else { return Err(malformed("unknown format")) };
+    let (edits, rest) = rest.split_first_chunk::<8>().ok_or_else(|| malformed("truncated edit count"))?;
+    let (transitions, rest) = rest.split_first_chunk::<8>().ok_or_else(|| malformed("truncated transition count"))?;
+    let (binding, rest) = rest.split_first_chunk::<32>().ok_or_else(|| malformed("truncated binding"))?;
+    let (hash, state) = rest.split_first_chunk::<32>().ok_or_else(|| malformed("truncated state hash"))?;
+    if Blake3Hasher.hash(state) != *hash {
+        return Err(malformed("state differs from its hash"));
+    }
+    Ok(HistoryHeadRecord { edits: u64::from_le_bytes(*edits), transitions: u64::from_le_bytes(*transitions), binding: *binding, state })
+}
+//#endregion 📇️Head
 //#endregion 🔖️Payloads
 
 //#region 🔖️Codec

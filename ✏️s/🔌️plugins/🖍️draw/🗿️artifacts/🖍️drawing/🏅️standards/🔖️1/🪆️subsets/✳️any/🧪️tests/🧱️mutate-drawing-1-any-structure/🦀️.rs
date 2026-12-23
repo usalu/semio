@@ -101,7 +101,7 @@ fn inverse_oracle_for(kind: &'static str) -> impl Fn(&Context) -> Result<Outcome
 mod subject {
     use semio_repo_test_host::{parse_json, Context, Json, Outcome};
     use semio_repo_test_host::law;
-    use semio_s_artifact_draw_drawing::standards::v1::subsets::any::io::text::mutations::{apply_drawing_mutation_json,undo_drawing_mutation_json};
+    use semio_s_artifact_draw_drawing_mutations::text::{apply_drawing_mutation_json,undo_drawing_mutation_json};
 
 
     /// 📥️ Splits a bridge answer into the resulting document and the diagnostic codes it raised.
@@ -164,7 +164,7 @@ pub fn adapter() -> Adapter {
         built = built.oracle(&format!("mutate-{kind}"), mutate_oracle_for(kind)).oracle(&format!("inverse-{kind}"), inverse_oracle_for(kind));
         #[cfg(feature = "sut")]
         {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
     }
     built

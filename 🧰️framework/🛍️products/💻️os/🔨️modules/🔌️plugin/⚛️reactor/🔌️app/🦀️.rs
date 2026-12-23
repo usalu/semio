@@ -365,6 +365,8 @@ pub trait PluginApp: Send + 'static {
     /// `command_bytes` directly as the app's typed `ArtifactApp::Command` via `OpBinary::decode_op`
     /// and calls the pure `ArtifactApp::handle`.
     fn original_command_frame_pending(&self)->bool{false}
+    /// 🧹️ Retires the preview a refused command left behind, one funded unit a call; `true` once none is held.
+    fn retire_refused_preview(&mut self,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(true)}
     async fn handle_command_frame(&mut self, command_bytes: &[u8], meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
     /// 🎯️ M1 (ticket 26/08/17 `design-unified.md`): the single dispatch point
     /// `plugin_runtime::plugin_dispatch_intent` calls for every `UiIntent` that survived the

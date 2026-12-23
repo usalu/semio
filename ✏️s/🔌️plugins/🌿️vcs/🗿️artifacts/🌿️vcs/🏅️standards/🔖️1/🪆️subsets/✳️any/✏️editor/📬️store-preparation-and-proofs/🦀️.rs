@@ -50,5 +50,25 @@ impl VcsResumableProofs {
         }
     }
 }
+
+pub struct VcsFileProofs;
+
+impl VcsFileProofs {
+    pub fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> { Self::bounded_first_step_tool_proofs() }
+
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<VcsPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.vcs.vcs@1/*#editor",
+        artifact_schema: "vcs.vcs",
+        factory: "VcsFileCommandJobFactory",
+        factory_type: VcsFileCommandJobFactory,
+        tools: {
+            "exportFile" => vcs_file_contract(),
+            "importFileRequest" => vcs_file_contract(),
+            "importFile" => vcs_file_contract(),
+        }
+    }
+}
 //#endregion 🧾️ProofCatalogs
 //#endregion 🔖️VcsPlayApp

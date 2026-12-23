@@ -10,6 +10,7 @@ use super::*;
 struct SplitMix64(u64);
 
 impl SplitMix64 {
+    #[inline]
     pub(super) fn new(seed: u64) -> Self {
         Self(seed)
     }
@@ -40,12 +41,125 @@ struct Plane {
     pub(super) normal: [f64; 3],
 }
 
-/// 📐️ Reference-view context threaded through the plane-induced warp helpers, bundled into one
-/// struct so those helpers stay under clippy's argument-count ceiling.
+/// 📏️ Largest radius of a matching window.
+const PATCH_MATCH_MAX_RADIUS: i32 = 4;
+const PATCH_MATCH_MAX_SAMPLES: usize = ((2 * PATCH_MATCH_MAX_RADIUS + 1) * (2 * PATCH_MATCH_MAX_RADIUS + 1)) as usize;
+/// 👯️ A neighbour's hypothesis within this relative depth and normal cosine of the pixel's own is not scored again.
+const PATCH_MATCH_SAME_DEPTH: f32 = 0.002;
+const PATCH_MATCH_SAME_NORMAL: f32 = 0.995;
+/// 🔝️ Source views one cost ranks.
+const PATCH_MATCH_MAX_SOURCES: usize = 64;
+
+/// 🕸️ A window of this radius, the one a document asks for unless told otherwise, takes every second pixel in a
+/// checkerboard: the same extent for half the samples.
+const PATCH_MATCH_SPARSE_RADIUS: i32 = 3;
+
+/// 🕸️ The `(dx, dy)` offsets of a matching window of `radius`.
+#[inline]
+pub fn window_offsets(radius: i32) -> impl Iterator<Item = (i32, i32)> + Clone {
+    let sparse = radius == PATCH_MATCH_SPARSE_RADIUS;
+    (-radius..=radius).flat_map(move |dy| (-radius..=radius).map(move |dx| (dx, dy))).filter(move |(dx, dy)| !sparse || (dx + dy) % 2 == 0)
+}
+
+/// 🔦️ Normalised ray `(x, y)` of every reference pixel and of the window margin around the image, so
+/// the lens is inverted once per pixel instead of once per sample of every hypothesis.
+#[derive(Default, semio_framework_value::RetireOwned)]
+pub(super) struct RayTable {
+    width: u32,
+    height: u32,
+    rays: Vec<[f64; 2]>,
+}
+
+impl RayTable {
+    fn new(width: u32, height: u32) -> Self {
+        let (width, height) = (width + 2 * PATCH_MATCH_MAX_RADIUS as u32, height + 2 * PATCH_MATCH_MAX_RADIUS as u32);
+        Self { width, height, rays: Vec::with_capacity(width as usize * height as usize) }
+    }
+
+    /// 🔦️ Inverts the lens for at most `budget` further pixels; `true` once the table is complete.
+    #[inline]
+    pub(super) fn extend(&mut self, intr: &remodeling_camera::Intrinsics, budget: usize) -> bool {
+        let total = self.width as usize * self.height as usize;
+        for index in self.rays.len()..self.rays.len().saturating_add(budget).min(total) {
+            let x = (index % self.width as usize) as i64 - i64::from(PATCH_MATCH_MAX_RADIUS);
+            let y = (index / self.width as usize) as i64 - i64::from(PATCH_MATCH_MAX_RADIUS);
+            let ray = intr.unproject_ray([x as f64, y as f64]);
+            self.rays.push([ray[0], ray[1]]);
+        }
+        self.rays.len() == total
+    }
+
+    fn ray(&self, x: i64, y: i64) -> [f64; 3] {
+        let margin = i64::from(PATCH_MATCH_MAX_RADIUS);
+        let ray = self.rays[((y + margin) * i64::from(self.width) + x + margin) as usize];
+        [ray[0], ray[1], 1.0]
+    }
+}
+
+/// 🔀️ The rigid motion from the reference camera's frame into one source camera's frame.
+struct SourceMotion {
+    columns: [[f64; 3]; 3],
+    translation: [f64; 3],
+}
+
+impl SourceMotion {
+    fn new(to_world: &semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Se3, source: &remodeling_camera::CameraPose) -> Self {
+        let carried = |point: [f64; 3]| source.0.act(to_world.act(point));
+        let translation = carried([0.0; 3]);
+        let columns = std::array::from_fn(|axis| {
+            let end = carried(std::array::from_fn(|other| if other == axis { 1.0 } else { 0.0 }));
+            std::array::from_fn(|row| end[row] - translation[row])
+        });
+        Self { columns, translation }
+    }
+
+    fn apply(&self, point: [f64; 3]) -> [f64; 3] {
+        std::array::from_fn(|row| self.columns[0][row] * point[0] + self.columns[1][row] * point[1] + self.columns[2][row] * point[2] + self.translation[row])
+    }
+}
+
+/// 📐️ Reference-view context of the plane-induced warps.
 struct RefContext<'a> {
-    pub(super) img: &'a remodeling_image::ImageGray,
-    pub(super) intr: &'a remodeling_camera::Intrinsics,
-    pub(super) to_world: &'a semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Se3,
+    img: &'a remodeling_image::ImageGray,
+    rays: &'a RayTable,
+    motions: Vec<SourceMotion>,
+}
+
+impl<'a> RefContext<'a> {
+    fn new(img: &'a remodeling_image::ImageGray, rays: &'a RayTable, ref_pose: &remodeling_camera::CameraPose, src_views: &[(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)]) -> Self {
+        let to_world = ref_pose.0.inverse();
+        Self { img, rays, motions: src_views.iter().take(PATCH_MATCH_MAX_SOURCES).map(|(_, pose, _)| SourceMotion::new(&to_world, pose)).collect() }
+    }
+}
+
+/// 🧩️ One window's samples about their mean, with their summed squares.
+struct Window {
+    deviations: [f32; PATCH_MATCH_MAX_SAMPLES],
+    len: usize,
+    variance: f32,
+}
+
+impl Window {
+    fn about_mean(mut values: [f32; PATCH_MATCH_MAX_SAMPLES], len: usize) -> Self {
+        let mean = values[..len].iter().sum::<f32>() / len as f32;
+        let mut variance = 0.0f32;
+        for value in &mut values[..len] {
+            *value -= mean;
+            variance += *value * *value;
+        }
+        Self { deviations: values, len, variance }
+    }
+
+    /// 🎯️ [`remodeling_image::zncc`] of two windows of one size.
+    fn zncc(&self, other: &Self) -> f32 {
+        const MIN_PIXEL_VARIANCE: f32 = 1e-6;
+        let floor = MIN_PIXEL_VARIANCE * self.len as f32;
+        if self.variance < floor || other.variance < floor {
+            return 0.0;
+        }
+        let numerator = self.deviations[..self.len].iter().zip(&other.deviations[..other.len]).fold(0.0f32, |sum, (a, b)| sum + a * b);
+        numerator / (self.variance * other.variance).sqrt()
+    }
 }
 
 fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -54,52 +168,81 @@ fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
 
 /// 🌍️ The per-pixel plane induced by a depth/normal hypothesis at `center`: the plane passes
 /// through the reference camera-frame point at that depth along the pixel's ray.
-fn plane_from_depth_normal(intr: &remodeling_camera::Intrinsics, center: (u32, u32), depth: f32, normal: [f32; 3]) -> Plane {
-    let center_ray = intr.unproject_ray([f64::from(center.0), f64::from(center.1)]);
+fn plane_from_depth_normal(rays: &RayTable, center: (u32, u32), depth: f32, normal: [f32; 3]) -> Plane {
+    let center_ray = rays.ray(i64::from(center.0), i64::from(center.1));
     let d = f64::from(depth);
     let point = [center_ray[0] * d, center_ray[1] * d, center_ray[2] * d];
     let normal = [f64::from(normal[0]), f64::from(normal[1]), f64::from(normal[2])];
     Plane { point, normal }
 }
 
-/// 🔀️ Warps one reference-pixel offset into a source view via ray-plane intersection against
-/// `plane`, in the reference camera frame. This is mathematically the same induced-homography warp
-/// used by Gipuma-style PatchMatch MVS (`K_src (R_rel - t_rel nᵀ/d) K_ref⁻¹`), computed per-sample
-/// via an explicit ray/plane intersection instead of a precomputed 3x3 matrix — simpler to semio_compose_rs
-/// from `remodeling_camera`'s existing `project`/`unproject_ray`/`act` primitives, at the cost of
-/// redoing the intersection for every neighbor pixel instead of amortizing it into one matrix.
-fn warp_point_to_src(ref_ctx: &RefContext<'_>, src_pose: &remodeling_camera::CameraPose, src_intr: &remodeling_camera::Intrinsics, plane: &Plane, px: f64, py: f64) -> Option<[f64; 2]> {
-    let ray = ref_ctx.intr.unproject_ray([px, py]);
-    let denom = dot3(plane.normal, ray);
-    if denom.abs() < 1e-9 {
-        return None;
-    }
-    let t = dot3(plane.normal, plane.point) / denom;
-    if t <= 1e-6 {
-        return None;
-    }
-    let point_cam_ref = [ray[0] * t, ray[1] * t, ray[2] * t];
-    let point_world = ref_ctx.to_world.act(point_cam_ref);
-    let point_cam_src = src_pose.0.act(point_world);
-    src_intr.project(point_cam_src)
+/// 🔀️ How one hypothesis carries a reference pixel into one source view.
+enum Warp<'a> {
+    /// 📐️ A source lens without distortion: the plane-induced homography `K_src (offset R + t nᵀ)`, signed so that the third row is positive in front of the camera.
+    Homography([[f64; 3]; 3]),
+    /// 🔎️ Any other lens: the ray is cut with the plane, moved and projected.
+    Lens(&'a SourceMotion, &'a remodeling_camera::Intrinsics),
 }
 
-/// 🧩️ Warps the reference patch centered at `center` into one source view under `plane`, sampling
-/// bilinearly; `None` as soon as any offset fails to warp (behind the camera, parallel to the ray,
-/// or projects behind the source camera).
-fn warp_patch_to_src(ref_ctx: &RefContext<'_>, src_view: &(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics), center: (u32, u32), radius: i32, plane: &Plane) -> Option<remodeling_image::Patch> {
-    let (src_img, src_pose, src_intr) = src_view;
-    let side = (2 * radius + 1) as usize;
-    let mut data = Vec::with_capacity(side * side);
-    for dy in -radius..=radius {
-        for dx in -radius..=radius {
-            let px = f64::from(center.0) + f64::from(dx);
-            let py = f64::from(center.1) + f64::from(dy);
-            let src_px = warp_point_to_src(ref_ctx, src_pose, src_intr, plane, px, py)?;
-            data.push(src_img.sample(src_px[0] as f32, src_px[1] as f32));
+impl<'a> Warp<'a> {
+    fn new(motion: &'a SourceMotion, intr: &'a remodeling_camera::Intrinsics, plane: &Plane, offset: f64) -> Self {
+        if !matches!(intr.distortion, remodeling_camera::Distortion::None) {
+            return Self::Lens(motion, intr);
+        }
+        let sign = if offset < 0.0 { -1.0 } else { 1.0 };
+        let moved: [[f64; 3]; 3] = std::array::from_fn(|row| std::array::from_fn(|column| sign * (offset * motion.columns[column][row] + motion.translation[row] * plane.normal[column])));
+        Self::Homography([
+            std::array::from_fn(|column| intr.fx * moved[0][column] + intr.skew * moved[1][column] + intr.cx * moved[2][column]),
+            std::array::from_fn(|column| intr.fy * moved[1][column] + intr.cy * moved[2][column]),
+            moved[2],
+        ])
+    }
+
+    /// 🔀️ Where the reference ray meeting `plane` appears in the source view: the plane-induced warp of Gipuma-style PatchMatch MVS; `None` behind either camera or along the plane.
+    fn apply(&self, plane: &Plane, offset: f64, ray: [f64; 3]) -> Option<[f64; 2]> {
+        let denom = dot3(plane.normal, ray);
+        if denom.abs() < 1e-9 || offset / denom <= 1e-6 {
+            return None;
+        }
+        match self {
+            Self::Homography(rows) => {
+                let depth = dot3(rows[2], ray);
+                (depth > 0.0).then(|| [dot3(rows[0], ray) / depth, dot3(rows[1], ray) / depth])
+            }
+            Self::Lens(motion, intr) => {
+                let t = offset / denom;
+                intr.project(motion.apply([ray[0] * t, ray[1] * t, ray[2] * t]))
+            }
         }
     }
-    Some(remodeling_image::Patch { radius: radius as u32, data })
+}
+
+/// 🧩️ Warps the reference window centered at `center` into one source view under `plane`, sampling
+/// bilinearly; `None` as soon as any offset fails to warp (behind the camera, parallel to the ray,
+/// or projects behind the source camera).
+fn warp_patch_to_src(ref_ctx: &RefContext<'_>, motion: &SourceMotion, src_view: &(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics), center: (u32, u32), radius: i32, plane: &Plane) -> Option<Window> {
+    let (src_img, _, src_intr) = src_view;
+    let offset = dot3(plane.normal, plane.point);
+    let warp = Warp::new(motion, src_intr, plane, offset);
+    let mut values = [0.0f32; PATCH_MATCH_MAX_SAMPLES];
+    let mut len = 0;
+    for (dx, dy) in window_offsets(radius) {
+        let src_px = warp.apply(plane, offset, ref_ctx.rays.ray(i64::from(center.0) + i64::from(dx), i64::from(center.1) + i64::from(dy)))?;
+        values[len] = src_img.sample(src_px[0] as f32, src_px[1] as f32);
+        len += 1;
+    }
+    Some(Window::about_mean(values, len))
+}
+
+/// 🪟️ The reference window centered at `center`.
+fn reference_window(img: &remodeling_image::ImageGray, center: (u32, u32), radius: i32) -> Window {
+    let mut values = [0.0f32; PATCH_MATCH_MAX_SAMPLES];
+    let mut len = 0;
+    for (dx, dy) in window_offsets(radius) {
+        values[len] = img.sample(center.0 as f32 + dx as f32, center.1 as f32 + dy as f32);
+        len += 1;
+    }
+    Window::about_mean(values, len)
 }
 
 /// 🎯️ Average ZNCC over the `best_k` lowest-cost (highest-ZNCC) source views' warps under `plane`;
@@ -108,22 +251,39 @@ fn warp_patch_to_src(ref_ctx: &RefContext<'_>, src_view: &(remodeling_image::Ima
 /// [`PlaneSweep`](self) fast path's all-views aggregation). Gipuma-style multi-view PatchMatch keeps
 /// only the strongest-agreeing subset per pixel rather than averaging in occluded/low-texture source
 /// views that would otherwise drag the score down. `-1.0` (the worst possible ZNCC) when no source
-/// view produced a valid warp.
-fn patch_zncc_cost(ref_ctx: &RefContext<'_>, src_views: &[(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], center: (u32, u32), radius: i32, plane: &Plane, best_k: usize) -> f32 {
-    let ref_patch = remodeling_image::extract_patch(ref_ctx.img, center.0 as f32, center.1 as f32, radius as u32, 0.0);
-    let mut scores: Vec<f32> = src_views.iter().filter_map(|src_view| warp_patch_to_src(ref_ctx, src_view, center, radius, plane).map(|src_patch| remodeling_image::zncc(&ref_patch, &src_patch))).collect();
-    if scores.is_empty() {
+/// view produced a valid warp. A hypothesis that cannot exceed `floor` however the remaining views score is given up, answering
+/// a bound that does not exceed it.
+fn patch_zncc_cost(ref_ctx: &RefContext<'_>, reference: &Window, src_views: &[(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], center: (u32, u32), radius: i32, plane: &Plane, best_k: usize, floor: f32) -> f32 {
+    let mut scores = [0.0f32; PATCH_MATCH_MAX_SOURCES];
+    let mut count = 0;
+    let mut sum = 0.0f32;
+    let views = src_views.len().min(ref_ctx.motions.len());
+    for (index, (src_view, motion)) in src_views.iter().zip(&ref_ctx.motions).enumerate() {
+        if let Some(window) = warp_patch_to_src(ref_ctx, motion, src_view, center, radius, plane) {
+            scores[count] = reference.zncc(&window);
+            sum += scores[count];
+            count += 1;
+        }
+        let open = views - index - 1;
+        if views <= best_k && count > 0 && open > 0 {
+            let bound = (sum + open as f32) / (count + open) as f32;
+            if bound <= floor {
+                return bound;
+            }
+        }
+    }
+    if count == 0 {
         return -1.0;
     }
-    scores.sort_by(|a, b| b.total_cmp(a));
-    let take = best_k.max(1).min(scores.len());
+    scores[..count].sort_unstable_by(|a, b| b.total_cmp(a));
+    let take = best_k.max(1).min(count);
     scores[..take].iter().sum::<f32>() / take as f32
 }
 
 /// 🎯️ [`patch_zncc_cost`] for a per-pixel depth/normal hypothesis, via [`plane_from_depth_normal`].
-fn multi_view_cost(ref_ctx: &RefContext<'_>, src_views: &[(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], center: (u32, u32), radius: i32, depth: f32, normal: [f32; 3], best_k: usize) -> f32 {
-    let plane = plane_from_depth_normal(ref_ctx.intr, center, depth, normal);
-    patch_zncc_cost(ref_ctx, src_views, center, radius, &plane, best_k)
+fn multi_view_cost(ref_ctx: &RefContext<'_>, reference: &Window, src_views: &[(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], center: (u32, u32), radius: i32, depth: f32, normal: [f32; 3], best_k: usize, floor: f32) -> f32 {
+    let plane = plane_from_depth_normal(ref_ctx.rays, center, depth, normal);
+    patch_zncc_cost(ref_ctx, reference, src_views, center, radius, &plane, best_k, floor)
 }
 
 /// 🧭️ Random unit normal in the hemisphere facing the reference camera (`z < 0`, since camera-frame
@@ -188,6 +348,7 @@ pub struct PatchMatchConfig {
 }
 
 impl Default for PatchMatchConfig {
+    #[inline]
     fn default() -> Self {
         Self { window_radius: 3, iterations: 4, depth_min: 0.1, depth_max: 100.0, seed: 0x5EED_1234_ABCD_EF01, best_k: 3, confidence_floor: None }
     }
@@ -213,9 +374,10 @@ pub fn patchmatch_mvs(
     if width == 0 || height == 0 || src_views.is_empty() {
         return out;
     }
-    let ref_to_world = ref_cam.0 .0.inverse();
-    let ref_ctx = RefContext { img: ref_img, intr: &ref_cam.1, to_world: &ref_to_world };
-    let radius = cfg.window_radius.max(1);
+    let mut rays = RayTable::new(width, height);
+    rays.extend(&ref_cam.1, usize::MAX);
+    let ref_ctx = RefContext::new(ref_img, &rays, &ref_cam.0, src_views);
+    let radius = cfg.window_radius.clamp(1, PATCH_MATCH_MAX_RADIUS);
     let n = (width as usize) * (height as usize);
     let mut depths = vec![0.0f32; n];
     let mut normals = vec![[0.0f32, 0.0, -1.0]; n];
@@ -227,7 +389,7 @@ pub fn patchmatch_mvs(
             let mut rng = SplitMix64::new(cfg.seed ^ (u64::from(i as u32)).wrapping_mul(0x9E37_79B9_7F4A_7C15));
             let d = rng.next_range(cfg.depth_min, cfg.depth_max);
             let n_hat = random_hemisphere_normal(&mut rng);
-            let c = multi_view_cost(&ref_ctx, src_views, (x, y), radius, d, n_hat, cfg.best_k);
+            let c = multi_view_cost(&ref_ctx, &reference_window(ref_img, (x, y), radius), src_views, (x, y), radius, d, n_hat, cfg.best_k, f32::NEG_INFINITY);
             depths[i] = d;
             normals[i] = n_hat;
             costs[i] = c;
@@ -245,9 +407,10 @@ pub fn patchmatch_mvs(
                     let mut best_depth = depths[i];
                     let mut best_normal = normals[i];
                     let mut best_cost = costs[i];
+                    let reference = reference_window(ref_img, (x, y), radius);
                     for (nx, ny) in neighbor_offsets(x, y, width, height) {
                         let ni = depthmap_index(width, nx, ny);
-                        let cost = multi_view_cost(&ref_ctx, src_views, (x, y), radius, depths[ni], normals[ni], cfg.best_k);
+                        let cost = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, depths[ni], normals[ni], cfg.best_k, best_cost);
                         if cost > best_cost {
                             best_cost = cost;
                             best_depth = depths[ni];
@@ -259,7 +422,7 @@ pub fn patchmatch_mvs(
                     let depth_span = (cfg.depth_max - cfg.depth_min).max(1e-6) * 0.5 * shrink;
                     let cand_depth = (best_depth + rng.next_range(-depth_span, depth_span)).clamp(cfg.depth_min, cfg.depth_max);
                     let cand_normal = perturb_normal(&mut rng, best_normal, 0.3 * shrink);
-                    let cand_cost = multi_view_cost(&ref_ctx, src_views, (x, y), radius, cand_depth, cand_normal, cfg.best_k);
+                    let cand_cost = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, cand_depth, cand_normal, cfg.best_k, best_cost);
                     if cand_cost > best_cost {
                         best_cost = cand_cost;
                         best_depth = cand_depth;
@@ -278,8 +441,8 @@ pub fn patchmatch_mvs(
             let i = depthmap_index(width, x, y);
             if costs[i] > -1.0 && publishes(costs[i], cfg.confidence_floor) {
                 out.depth[i] = depths[i];
-                out.normal[i] = normals[i];
-                out.confidence[i] = ((costs[i] + 1.0) * 0.5).clamp(0.0, 1.0);
+                out.normal[i] = pack_normal(normals[i]);
+                out.confidence[i] = pack_confidence((costs[i] + 1.0) * 0.5);
             }
         }
     }
@@ -321,7 +484,57 @@ pub struct PatchMatchPreparation {
     pub(super) normals: Vec<[f32; 3]>,
     pub(super) costs: Vec<f32>,
     pub(super) output: DepthMap,
+    pub(super) rays: RayTable,
+    full: (u32, u32),
+    coarse: Option<CoarseLevel>,
+    seeds: Option<Seeds>,
 }
+
+/// 🌱️ The hypotheses of the half-size level, which the full size starts from.
+#[derive(semio_framework_value::RetireOwned)]
+struct Seeds {
+    width: u32,
+    height: u32,
+    depths: Vec<f32>,
+    normals: Vec<[f32; 3]>,
+}
+
+/// 🔍️ The views at half size, where hypotheses spread at a quarter of the cost before the full size refines them.
+#[derive(semio_framework_value::RetireOwned)]
+struct CoarseLevel {
+    reference: remodeling_image::ImageGray,
+    camera: (remodeling_camera::CameraPose, remodeling_camera::Intrinsics),
+    sources: Vec<(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)>,
+}
+
+/// 🤏️ Smallest side of a view that still gets a half-size level: below it the half size keeps too little texture to seed the full one.
+const PATCH_MATCH_COARSE_MIN_SIDE: u32 = 384;
+
+fn halved_intrinsics(intr: remodeling_camera::Intrinsics) -> remodeling_camera::Intrinsics {
+    remodeling_camera::Intrinsics { fx: intr.fx * 0.5, fy: intr.fy * 0.5, cx: (intr.cx + 0.5) * 0.5 - 0.5, cy: (intr.cy + 0.5) * 0.5 - 0.5, skew: intr.skew * 0.5, distortion: intr.distortion }
+}
+
+/// 🟰️ Appends at most `budget` further pixels of the 2×2 block average of `full`; `true` once `half` is complete.
+fn extend_half(full: &remodeling_image::ImageGray, half: &mut remodeling_image::ImageGray, budget: &mut usize) -> bool {
+    let total = half.width as usize * half.height as usize;
+    let end = half.data.len().saturating_add(*budget).min(total);
+    *budget -= end - half.data.len();
+    for index in half.data.len()..end {
+        let (x, y) = (index % half.width as usize * 2, index / half.width as usize * 2);
+        let row = full.width as usize;
+        half.data.push(0.25 * (full.data[y * row + x] + full.data[y * row + x + 1] + full.data[(y + 1) * row + x] + full.data[(y + 1) * row + x + 1]));
+    }
+    end == total
+}
+
+/// 🔬️ Refinement of a view seeded from its half-size level: propagation passes, halvings of the search span
+/// already behind the first pass, and random hypotheses per pixel and pass, each a quarter as far as the one before.
+const PATCH_MATCH_REFINE_ITERATIONS: u32 = 1;
+const PATCH_MATCH_REFINE_SHIFT: i32 = 4;
+const PATCH_MATCH_REFINE_SAMPLES: u32 = 2;
+
+/// 🔦️ Lens inversions one `pixel_budget` unit of [`PatchMatchPreparation`] covers.
+const PATCH_MATCH_RAYS_PER_UNIT: usize = 256;
 
 impl PatchMatchPreparation {
     pub fn new(width: u32, height: u32) -> Self {
@@ -337,21 +550,64 @@ impl PatchMatchPreparation {
             normals: Vec::with_capacity(pixels),
             costs: Vec::with_capacity(pixels),
             output: DepthMap { width, height, depth: Vec::with_capacity(pixels), normal: Vec::with_capacity(pixels), confidence: Vec::with_capacity(pixels) },
+            rays: RayTable::new(width, height),
+            full: (width, height),
+            coarse: None,
+            seeds: None,
         }
     }
 
+    fn enter(&mut self, width: u32, height: u32) {
+        (self.width, self.height, self.cursor, self.iteration, self.parity) = (width, height, 0, 0, 0);
+        self.rays = RayTable::new(width, height);
+        self.phase = PatchMatchPhase::Allocate;
+    }
+
+    #[inline]
     pub fn phase(&self) -> PatchMatchPhase {
         self.phase
     }
 
+    /// 🔍️ Whether this view starts at half size.
+    fn two_levels(&self, iterations: u32) -> bool {
+        iterations > 0 && self.full.0.min(self.full.1) >= PATCH_MATCH_COARSE_MIN_SIDE
+    }
+
+    /// ⏳️ `(done, total)` hypothesis passes over the pixels of both levels: per level the initialisation and two half sweeps per iteration.
+    pub fn progress(&self, iterations: u32) -> (u64, u64) {
+        let passes = |width: u32, height: u32, iterations: u32| u64::from(width) * u64::from(height) * (1 + 2 * u64::from(iterations));
+        let (before, after) = match (self.two_levels(iterations), self.seeds.is_some()) {
+            (false, _) => (0, 0),
+            (true, false) => (0, passes(self.full.0, self.full.1, PATCH_MATCH_REFINE_ITERATIONS)),
+            (true, true) => (passes(self.full.0 / 2, self.full.1 / 2, iterations), 0),
+        };
+        let own = match (self.two_levels(iterations), self.seeds.is_some()) {
+            (false, _) => passes(self.full.0, self.full.1, iterations),
+            (true, false) => passes(self.full.0 / 2, self.full.1 / 2, iterations),
+            (true, true) => passes(self.full.0, self.full.1, PATCH_MATCH_REFINE_ITERATIONS),
+        };
+        let pixels = u64::from(self.width) * u64::from(self.height);
+        let done = match self.phase {
+            PatchMatchPhase::Allocate => 0,
+            PatchMatchPhase::Initialize => self.cursor as u64,
+            PatchMatchPhase::Propagate => pixels * (1 + 2 * u64::from(self.iteration) + u64::from(self.parity)) + self.cursor as u64,
+            PatchMatchPhase::Publish | PatchMatchPhase::Done => own,
+        };
+        (before + done, before + own + after)
+    }
+
     /// 🧮️ Retained heap bytes of this checkpoint: the three hypothesis buffers plus the output map.
+    #[inline]
     pub fn retained_bytes(&self) -> usize {
         self.depths.capacity() * size_of::<f32>()
             + self.normals.capacity() * size_of::<[f32; 3]>()
             + self.costs.capacity() * size_of::<f32>()
             + self.output.depth.capacity() * size_of::<f32>()
-            + self.output.normal.capacity() * size_of::<[f32; 3]>()
-            + self.output.confidence.capacity() * size_of::<f32>()
+            + self.output.normal.capacity() * size_of::<PackedNormal>()
+            + self.output.confidence.capacity() * size_of::<u8>()
+            + self.rays.rays.capacity() * size_of::<[f64; 2]>()
+            + self.coarse.as_ref().map_or(0, |level| (level.reference.data.capacity() + level.sources.iter().map(|source| source.0.data.capacity()).sum::<usize>()) * size_of::<f32>())
+            + self.seeds.as_ref().map_or(0, |seeds| seeds.depths.capacity() * size_of::<f32>() + seeds.normals.capacity() * size_of::<[f32; 3]>())
     }
 
     pub fn advance(
@@ -363,51 +619,77 @@ impl PatchMatchPreparation {
         pixel_budget: usize,
     ) -> bool {
         let budget = pixel_budget.max(1);
-        let pixels = self.width as usize * self.height as usize;
-        if pixels == 0 || src_views.is_empty() {
+        if self.width == 0 || self.height == 0 || src_views.is_empty() {
             self.phase = PatchMatchPhase::Done;
             return true;
         }
+        if self.two_levels(cfg.iterations) && self.seeds.is_none() && self.coarse.is_none() {
+            self.coarse = Some(CoarseLevel { reference: remodeling_image::ImageGray { width: self.full.0 / 2, height: self.full.1 / 2, data: Vec::new() }, camera: (ref_cam.0, halved_intrinsics(ref_cam.1)), sources: Vec::new() });
+            self.enter(self.full.0 / 2, self.full.1 / 2);
+        }
+        if let Some(coarse) = self.coarse.as_mut() {
+            let mut pixels = budget.saturating_mul(PATCH_MATCH_BULK_PIXELS_PER_UNIT);
+            if !extend_half(ref_img, &mut coarse.reference, &mut pixels) {
+                return false;
+            }
+            for (index, (image, pose, intr)) in src_views.iter().enumerate() {
+                if coarse.sources.len() == index {
+                    coarse.sources.push((remodeling_image::ImageGray { width: image.width / 2, height: image.height / 2, data: Vec::new() }, *pose, halved_intrinsics(*intr)));
+                }
+                if !extend_half(image, &mut coarse.sources[index].0, &mut pixels) {
+                    return false;
+                }
+            }
+        }
+        let coarse = self.coarse.take();
+        let (ref_img, ref_cam, src_views) = coarse.as_ref().map_or((ref_img, ref_cam, src_views), |level| (&level.reference, &level.camera, level.sources.as_slice()));
+        let pixels = self.width as usize * self.height as usize;
+        let fine = self.seeds.is_some();
+        let iterations = if fine { PATCH_MATCH_REFINE_ITERATIONS } else { cfg.iterations };
         match self.phase {
             PatchMatchPhase::Allocate => {
                 let end = self.cursor.saturating_add(budget.saturating_mul(PATCH_MATCH_BULK_PIXELS_PER_UNIT)).min(pixels);
+                if let Some(Seeds { width, height, depths, normals }) = &self.seeds {
+                    for index in self.depths.len()..end {
+                        let seed = ((index as u32 / self.width / 2).min(height - 1) * width + (index as u32 % self.width / 2).min(width - 1)) as usize;
+                        self.depths.push(depths[seed]);
+                        self.normals.push(normals[seed]);
+                    }
+                }
                 self.depths.resize(end, 0.0);
                 self.normals.resize(end, [0.0, 0.0, -1.0]);
                 self.costs.resize(end, -1.0);
                 self.output.depth.resize(end, 0.0);
-                self.output.normal.resize(end, [0.0; 3]);
-                self.output.confidence.resize(end, 0.0);
+                self.output.normal.resize(end, [0; 3]);
+                self.output.confidence.resize(end, 0);
                 self.cursor = end;
-                if end == pixels {
+                if self.rays.extend(&ref_cam.1, budget.saturating_mul(PATCH_MATCH_RAYS_PER_UNIT)) && end == pixels {
                     self.phase = PatchMatchPhase::Initialize;
                     self.cursor = 0;
                 }
             }
             PatchMatchPhase::Initialize => {
-                let ref_to_world = ref_cam.0 .0.inverse();
-                let ref_ctx = RefContext { img: ref_img, intr: &ref_cam.1, to_world: &ref_to_world };
-                let radius = cfg.window_radius.clamp(1, 4);
+                let ref_ctx = RefContext::new(ref_img, &self.rays, &ref_cam.0, src_views);
+                let radius = cfg.window_radius.clamp(1, PATCH_MATCH_MAX_RADIUS);
                 let end = self.cursor.saturating_add(budget).min(pixels);
                 for index in self.cursor..end {
                     let x = index as u32 % self.width;
                     let y = index as u32 / self.width;
                     let mut rng = SplitMix64::new(cfg.seed ^ (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-                    let depth = rng.next_range(cfg.depth_min, cfg.depth_max);
-                    let normal = random_hemisphere_normal(&mut rng);
+                    let (depth, normal) = if fine { (self.depths[index], self.normals[index]) } else { (rng.next_range(cfg.depth_min, cfg.depth_max), random_hemisphere_normal(&mut rng)) };
                     self.depths[index] = depth;
                     self.normals[index] = normal;
-                    self.costs[index] = multi_view_cost(&ref_ctx, src_views, (x, y), radius, depth, normal, cfg.best_k.min(4));
+                    self.costs[index] = multi_view_cost(&ref_ctx, &reference_window(ref_img, (x, y), radius), src_views, (x, y), radius, depth, normal, cfg.best_k.min(4), f32::NEG_INFINITY);
                 }
                 self.cursor = end;
                 if end == pixels {
-                    self.phase = if cfg.iterations == 0 { PatchMatchPhase::Publish } else { PatchMatchPhase::Propagate };
+                    self.phase = if iterations == 0 { PatchMatchPhase::Publish } else { PatchMatchPhase::Propagate };
                     self.cursor = 0;
                 }
             }
             PatchMatchPhase::Propagate => {
-                let ref_to_world = ref_cam.0 .0.inverse();
-                let ref_ctx = RefContext { img: ref_img, intr: &ref_cam.1, to_world: &ref_to_world };
-                let radius = cfg.window_radius.clamp(1, 4);
+                let ref_ctx = RefContext::new(ref_img, &self.rays, &ref_cam.0, src_views);
+                let radius = cfg.window_radius.clamp(1, PATCH_MATCH_MAX_RADIUS);
                 let mut consumed = 0;
                 while self.cursor < pixels && consumed < budget {
                     let index = self.cursor;
@@ -420,25 +702,33 @@ impl PatchMatchPreparation {
                     let mut best_depth = self.depths[index];
                     let mut best_normal = self.normals[index];
                     let mut best_cost = self.costs[index];
+                    let reference = reference_window(ref_img, (x, y), radius);
                     for (nx, ny) in neighbor_offsets(x, y, self.width, self.height) {
                         let neighbor = depthmap_index(self.width, nx, ny);
-                        let cost = multi_view_cost(&ref_ctx, src_views, (x, y), radius, self.depths[neighbor], self.normals[neighbor], cfg.best_k.min(4));
+                        let (depth, normal) = (self.depths[neighbor], self.normals[neighbor]);
+                        if (depth - best_depth).abs() < PATCH_MATCH_SAME_DEPTH * best_depth && (0..3).map(|axis| normal[axis] * best_normal[axis]).sum::<f32>() > PATCH_MATCH_SAME_NORMAL {
+                            continue;
+                        }
+                        let cost = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, depth, normal, cfg.best_k.min(4), best_cost);
                         if cost > best_cost {
-                            best_depth = self.depths[neighbor];
-                            best_normal = self.normals[neighbor];
+                            best_depth = depth;
+                            best_normal = normal;
                             best_cost = cost;
                         }
                     }
                     let mut rng = SplitMix64::new(cfg.seed ^ (u64::from(self.iteration) + 1).wrapping_mul(0xD1B5_4A32_9E37_79B9) ^ index as u64);
-                    let shrink = 0.5f32.powi(self.iteration as i32);
-                    let span = (cfg.depth_max - cfg.depth_min).max(1e-6) * 0.5 * shrink;
-                    let candidate_depth = (best_depth + rng.next_range(-span, span)).clamp(cfg.depth_min, cfg.depth_max);
-                    let candidate_normal = perturb_normal(&mut rng, best_normal, 0.3 * shrink);
-                    let candidate_cost = multi_view_cost(&ref_ctx, src_views, (x, y), radius, candidate_depth, candidate_normal, cfg.best_k.min(4));
-                    if candidate_cost > best_cost {
-                        best_depth = candidate_depth;
-                        best_normal = candidate_normal;
-                        best_cost = candidate_cost;
+                    let mut shrink = 0.5f32.powi(self.iteration as i32 + if fine { PATCH_MATCH_REFINE_SHIFT } else { 0 });
+                    for _ in 0..if fine { PATCH_MATCH_REFINE_SAMPLES } else { 1 } {
+                        let span = (cfg.depth_max - cfg.depth_min).max(1e-6) * 0.5 * shrink;
+                        let candidate_depth = (best_depth + rng.next_range(-span, span)).clamp(cfg.depth_min, cfg.depth_max);
+                        let candidate_normal = perturb_normal(&mut rng, best_normal, 0.3 * shrink);
+                        let candidate_cost = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, candidate_depth, candidate_normal, cfg.best_k.min(4), best_cost);
+                        if candidate_cost > best_cost {
+                            best_depth = candidate_depth;
+                            best_normal = candidate_normal;
+                            best_cost = candidate_cost;
+                        }
+                        shrink *= 0.25;
                     }
                     self.depths[index] = best_depth;
                     self.normals[index] = best_normal;
@@ -452,7 +742,7 @@ impl PatchMatchPreparation {
                     } else {
                         self.parity = 0;
                         self.iteration += 1;
-                        if self.iteration >= cfg.iterations {
+                        if self.iteration >= iterations {
                             self.phase = PatchMatchPhase::Publish;
                         }
                     }
@@ -463,8 +753,8 @@ impl PatchMatchPreparation {
                 for index in self.cursor..end {
                     if self.costs[index] > -1.0 && publishes(self.costs[index], cfg.confidence_floor) {
                         self.output.depth[index] = self.depths[index];
-                        self.output.normal[index] = self.normals[index];
-                        self.output.confidence[index] = ((self.costs[index] + 1.0) * 0.5).clamp(0.0, 1.0);
+                        self.output.normal[index] = pack_normal(self.normals[index]);
+                        self.output.confidence[index] = pack_confidence((self.costs[index] + 1.0) * 0.5);
                     }
                 }
                 self.cursor = end;
@@ -474,9 +764,21 @@ impl PatchMatchPreparation {
             }
             PatchMatchPhase::Done => {}
         }
+        if let Some(level) = coarse {
+            if self.phase == PatchMatchPhase::Publish {
+                let pixels = self.full.0 as usize * self.full.1 as usize;
+                self.seeds = Some(Seeds { width: self.width, height: self.height, depths: std::mem::replace(&mut self.depths, Vec::with_capacity(pixels)), normals: std::mem::replace(&mut self.normals, Vec::with_capacity(pixels)) });
+                self.costs = Vec::with_capacity(pixels);
+                self.output = DepthMap { width: self.full.0, height: self.full.1, depth: Vec::with_capacity(pixels), normal: Vec::with_capacity(pixels), confidence: Vec::with_capacity(pixels) };
+                self.enter(self.full.0, self.full.1);
+            } else {
+                self.coarse = Some(level);
+            }
+        }
         self.phase == PatchMatchPhase::Done
     }
 
+    #[inline]
     pub fn finish(self) -> Option<DepthMap> {
         (self.phase == PatchMatchPhase::Done).then_some(self.output)
     }
@@ -503,8 +805,9 @@ pub fn plane_sweep_depth(
     if width == 0 || height == 0 || src_views.is_empty() || num_planes == 0 || depth_min <= 0.0 || depth_max <= depth_min {
         return out;
     }
-    let ref_to_world = ref_cam.0 .0.inverse();
-    let ref_ctx = RefContext { img: ref_img, intr: &ref_cam.1, to_world: &ref_to_world };
+    let mut rays = RayTable::new(width, height);
+    rays.extend(&ref_cam.1, usize::MAX);
+    let ref_ctx = RefContext::new(ref_img, &rays, &ref_cam.0, src_views);
     let radius = 2i32;
     let inv_min = 1.0 / depth_max;
     let inv_max = 1.0 / depth_min;
@@ -518,13 +821,13 @@ pub fn plane_sweep_depth(
         let plane = Plane { point: [0.0, 0.0, f64::from(depth)], normal: [0.0, 0.0, 1.0] };
         for y in 0..height {
             for x in 0..width {
-                let cost = patch_zncc_cost(&ref_ctx, src_views, (x, y), radius, &plane, usize::MAX);
+                let cost = patch_zncc_cost(&ref_ctx, &reference_window(ref_img, (x, y), radius), src_views, (x, y), radius, &plane, usize::MAX, f32::NEG_INFINITY);
                 let i = depthmap_index(width, x, y);
                 if cost > best_cost[i] {
                     best_cost[i] = cost;
                     out.depth[i] = depth;
-                    out.normal[i] = [0.0, 0.0, -1.0];
-                    out.confidence[i] = ((cost + 1.0) * 0.5).clamp(0.0, 1.0);
+                    out.normal[i] = pack_normal([0.0, 0.0, -1.0]);
+                    out.confidence[i] = pack_confidence((cost + 1.0) * 0.5);
                 }
             }
         }
@@ -671,20 +974,23 @@ pub fn margin_confidence(
     if src_views.is_empty() || depth_step <= 0.0 {
         return out;
     }
-    let ref_to_world = ref_cam.0 .0.inverse();
-    let ref_ctx = RefContext { img: ref_img, intr: &ref_cam.1, to_world: &ref_to_world };
+    let mut rays = RayTable::new(depth.width, depth.height);
+    rays.extend(&ref_cam.1, usize::MAX);
+    let ref_ctx = RefContext::new(ref_img, &rays, &ref_cam.0, src_views);
+    let radius = radius.clamp(1, PATCH_MATCH_MAX_RADIUS);
     let all_views = src_views.len();
     for y in 0..depth.height {
         for x in 0..depth.width {
             let idx = depthmap_index(depth.width, x, y);
             let Some(d) = depth.get(x, y) else { continue };
-            let normal = depth.normal[idx];
-            let best_cost = multi_view_cost(&ref_ctx, src_views, (x, y), radius, d, normal, all_views);
-            let cost_minus = multi_view_cost(&ref_ctx, src_views, (x, y), radius, (d - depth_step).max(1e-6), normal, all_views);
-            let cost_plus = multi_view_cost(&ref_ctx, src_views, (x, y), radius, d + depth_step, normal, all_views);
+            let normal = unpack_normal(depth.normal[idx]);
+            let reference = reference_window(ref_img, (x, y), radius);
+            let best_cost = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, d, normal, all_views, f32::NEG_INFINITY);
+            let cost_minus = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, (d - depth_step).max(1e-6), normal, all_views, f32::NEG_INFINITY);
+            let cost_plus = multi_view_cost(&ref_ctx, &reference, src_views, (x, y), radius, d + depth_step, normal, all_views, f32::NEG_INFINITY);
             let second_best = cost_minus.max(cost_plus);
             let margin = (best_cost - second_best).clamp(0.0, 2.0);
-            out.confidence[idx] = margin * 0.5;
+            out.confidence[idx] = pack_confidence(margin * 0.5);
         }
     }
     out

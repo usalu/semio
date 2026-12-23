@@ -74,6 +74,7 @@ impl UiPipelines {
         raster_store: &'a RasterTextureTable,
         instances: &[UiInstance],
         raster_key: Option<&str>,
+        space: semio_ui_draw_contract::PaintSpace,
         scissor: Option<ScissorRect>,
         width: f32,
         height: f32,
@@ -97,7 +98,7 @@ impl UiPipelines {
             multiview_mask: None,
         });
         set_pass_scissor(&mut pass, scissor, self.resources.surface_scale, width, height);
-        pass.set_pipeline(&self.resources.ui_pipeline);
+        pass.set_pipeline(match space { semio_ui_draw_contract::PaintSpace::Linear => &self.resources.ui_pipeline, semio_ui_draw_contract::PaintSpace::Srgb => &self.resources.srgb_ui_pipeline });
         pass.set_bind_group(0, bind_group, &[]);
         pass.set_vertex_buffer(0, self.resources.quad_vertex_buffer.slice(..));
         pass.set_vertex_buffer(1, buffer);
@@ -116,6 +117,7 @@ impl UiPipelines {
         depth_view: &'a gpu_device::TextureView,
         frame_buffers: &'a mut FrameBuffers,
         vertices: &[VectorVertex],
+        space: semio_ui_draw_contract::PaintSpace,
         scissor: Option<ScissorRect>,
         width: f32,
         height: f32,
@@ -137,7 +139,7 @@ impl UiPipelines {
             multiview_mask: None,
         });
         set_pass_scissor(&mut pass, scissor, self.resources.surface_scale, width, height);
-        pass.set_pipeline(&self.resources.vector_pipeline);
+        pass.set_pipeline(match space { semio_ui_draw_contract::PaintSpace::Linear => &self.resources.vector_pipeline, semio_ui_draw_contract::PaintSpace::Srgb => &self.resources.srgb_vector_pipeline });
         pass.set_bind_group(0, &self.resources.glyph_bind_group, &[]);
         pass.set_vertex_buffer(0, buffer);
         pass.draw(0..3, 0..1);
@@ -247,7 +249,7 @@ impl UiPipelines {
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
         let gpu_instance =
-            World3dGpuInstance::from_instance(instance.model.to_cols_array_m(), instance.color, instance.material.preserve_vertex_color, instance.material.emissive_intensity, instance.material.metalness, instance.material.roughness, receives_shadow).with_section(instance.material.section);
+            World3dGpuInstance::from_instance(instance.model.to_cols_array_m(), instance.color, instance.material.preserve_vertex_color, instance.material.emissive_intensity, instance.material.metalness, instance.material.roughness, receives_shadow).with_face_orientation(instance.material.face_orientation).with_section(instance.material.section);
         let Some(instance_buffer) = frame_buffers.world_instances.upload(device, queue, std::slice::from_ref(&gpu_instance), gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, "prepared_world_instance") else {
             return Err("prepared world instance buffer admission failed");
         };

@@ -6,7 +6,7 @@ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocum
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
 import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
 import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
@@ -25,6 +25,7 @@ import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifac
 import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { openedProgramPublicationV1 } from "../../📂️opened-program/🟦️.ts";
 import { KEPT_OPEN_RETIREMENT_DEADLINE_MS_V1, KEPT_OPEN_RETIREMENT_POLL_MS_V1, keptOpenRouteV1, localCatalogBindingV1 } from "../../🗂️local-catalog/🟦️.ts";
 import { LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, sameLocalDocumentArchiveV1 } from "../../🗂️local-catalog/🟦️.ts";
@@ -88,13 +89,13 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
     for (const listener of [...taskManagerListenersRef.current]) listener();
   };
-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes }: DocumentTransferDetailV1 = {}): void => {
+  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes, retry }: DocumentTransferDetailV1 = {}): void => {
     const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes);
-    showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice));
+    showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice), retry && { label: localizedLabelTextV1(DOCUMENT_TRANSFER_RETRY_LABEL_V1, uiLocaleRef.current), run: retry });
   };
   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
    * `completed` of `total` units (`null` = open-ended), Cancel aborts `signal`, `finish` removes the row. */
-  const trackDocumentTransfer = (file: string, pluginId: string): { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null, archiveLoad?: TaskManagerArchiveLoadV1) => void; readonly finish: () => void } => {
+  const trackDocumentTransfer = (file: string, pluginId: string, lane: TaskManagerDocumentTransferV1["lane"] = "documentTransfer"): { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null, archiveLoad?: TaskManagerArchiveLoadV1) => void; readonly finish: () => void } => {
     const id = crypto.randomUUID();
     const abort = new AbortController();
     const update = (patch: Partial<TaskManagerDocumentTransferV1>): void => {
@@ -103,7 +104,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       documentTransfersRef.current.set(id, { ...entry, transfer: { ...entry.transfer, ...patch } });
       publishDocumentTransfers();
     };
-    documentTransfersRef.current.set(id, { transfer: { id, file, pluginId, startedAtMs: Date.now(), progress: null, cancelling: false }, abort });
+    documentTransfersRef.current.set(id, { transfer: { id, file, pluginId, startedAtMs: Date.now(), progress: null, cancelling: false, lane }, abort });
     abort.signal.addEventListener("abort", () => update({ cancelling: true }), { once: true });
     publishDocumentTransfers();
     return {
@@ -128,13 +129,14 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     const owned = documentTransferTarget();
     if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
     const file = documentArchiveFileNameV1(owned.target.app.id, new Date());
-    const task = trackDocumentTransfer(file, owned.target.pluginId);
+    const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
+    const retry = (): void => { void exportDocumentArchive(); };
     try {
       const actor = core.directBrowserActorForSession(owned.target);
       let bytes: Uint8Array;
       if (actor === null) {
         if (!owned.handle.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
-        bytes = encodeDocumentArchiveBytes(await owned.handle.readAppDocumentArchive(owned.target.instanceId));
+        bytes = encodeDocumentArchiveBytes(await owned.handle.readAppDocumentArchive(owned.target.instanceId, task.signal, task.progress));
       } else {
         const { entry, current } = actor;
         if (entry.scope === undefined) throw new Error("document-backbone.archive-owner-unavailable");
@@ -145,9 +147,9 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
       notifyDocumentTransfer("exported", file, "info");
     } catch (error) {
-      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info");
+      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", { retry });
       console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
-      notifyDocumentTransfer("export-failed", file, "error");
+      notifyDocumentTransfer(documentExportFailureNoticeV1(error), file, "error", { retry });
     } finally {
       task.finish();
     }
@@ -209,7 +211,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     } catch (error) {
       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(notice)} ${picked.name}`, error);
-      notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error");
+      notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error", { retry: () => {
+        if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
+        void importDocumentArchiveOnce(owned, hostOwner, picked).finally(() => { transferInFlightRef.current = false; });
+      } });
       if (instanceId !== null && !published) await owned.handle.destroyApp(instanceId).catch((destroyError: unknown) => console.error(`[os-shell] imported instance ${instanceId} could not be closed`, destroyError));
     } finally {
       task.finish();
@@ -230,7 +235,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       archive: async () => {
         const before = await owner.handle.readAppDocumentIdentity(instanceId);
         if (before.parent_document_id !== documentId) throw new Error("natural-file.archive-owner-changed");
-        const archive = await owner.handle.readAppDocumentArchive!(instanceId);
+        const archive = await owner.handle.readAppDocumentArchive!(instanceId, task.signal, task.progress);
         const after = await owner.handle.readAppDocumentIdentity(instanceId);
         if (after.parent_document_id !== documentId) throw new Error("natural-file.archive-owner-changed");
         return archive;
@@ -263,12 +268,12 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     };
     await core.documentAttachmentLane(owner.handle, instanceId).drain();
     if (!stillKept()) throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
-    const archive = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId));
+    const archive = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId, task.signal, task.progress));
     const after = await owner.handle.readAppDocumentIdentity(instanceId);
     if (!stillKept() || after.parent_document_id !== kept.documentId) throw new Error("natural-file.archive-owner-changed");
     if (!await core.writeLocalDocumentRef.current({ document: kept, archive, binding: localCatalogBindingV1(kept) })) throw new Error("natural-file.archive-not-persisted");
     if (!stillKept()) throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
-    const fresh = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId));
+    const fresh = encodeDocumentArchiveBytes(await owner.handle.readAppDocumentArchive(instanceId, task.signal));
     if (!stillKept() || !sameLocalDocumentArchiveV1(fresh, archive)) throw new Error("natural-file.saved-revision-changed");
     const receipt = await core.openDocumentRef.current({ documentId: kept.documentId, schema: kept.schema }, [localCatalogBindingV1(kept)], { plugin: owner.handle, session: { pluginId: owner.handle.pluginId, app: owner.app, instanceId, viewState: spawnedProgramViewStateV1(hostOwner!.viewState, owner.app) } });
     if (receipt === null) throw new Error("natural-file.attachment-refused");
@@ -360,15 +365,17 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     const file = declaration?.filename ?? "";
     if (declaration === null || handle === undefined) throw new Error("media-export.declaration-unavailable");
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", file, "info");
-    const task = trackDocumentTransfer(file, target.pluginId);
+    const task = trackDocumentTransfer(file, target.pluginId, "documentExport");
+    const retry = (): void => { void exportMediaFile(target, current, actionId); };
     const held = (): boolean => current() && core.loadedPluginsRef.current.some(entry => entry.handle === handle) && !core.pluginOpInFlightRef.current.has(handle.pluginId);
     try {
       if (await downloadDeclaredMediaFileV1({ instanceId: target.instanceId, declaration, port: handle, signal: task.signal, current: held, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory })) notifyDocumentTransfer("exported", file, "info");
+      else if (task.signal.aborted) notifyDocumentTransfer("export-cancelled", file, "info", { retry });
+      else notifyDocumentTransfer("export-failed", file, "error", { retry });
     } catch (error) {
-      if (!task.signal.aborted && held()) {
-        notifyDocumentTransfer("export-failed", file, "error");
-        throw error;
-      }
+      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", { retry });
+      console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${target.pluginId}#${target.instanceId}`, error);
+      notifyDocumentTransfer(documentExportFailureNoticeV1(error), file, "error", { retry });
     } finally {
       task.finish();
       transferInFlightRef.current = false;

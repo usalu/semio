@@ -1,8 +1,14 @@
+import {parseFemMeshSettings,type FemMeshSettings,type FemSolver,type FemPreconditioner} from "../📸️snapshot/🟦️.ts";
 /** 🩹️ Tagged sparse load fields retain the current variant as a precondition. */
 export type Fem3dLoadPatch =
   | { kind: "nodal"; nodeId?: string; dof?: FemDof; value?: Binary64 }
   | { kind: "memberUdl"; elementId?: string; wx?: Binary64; wy?: Binary64; wz?: Binary64 }
-  | { kind: "area"; solidId?: string; pressure?: Binary64 };
+  | { kind: "area"; solidId?: string; pressure?: Binary64 }
+  | { kind: "face"; solidId?: string; face?: bigint; fx?: Binary64; fy?: Binary64; fz?: Binary64 }
+  | { kind: "point"; solidId?: string; x?: Binary64; y?: Binary64; z?: Binary64; fx?: Binary64; fy?: Binary64; fz?: Binary64 }
+  | { kind: "thermal"; solidId?: string; deltaT?: Binary64 }
+  | { kind: "memberThermal"; elementId?: string; deltaT?: Binary64 }
+  | { kind: "prescribed"; nodeId?: string; dof?: FemDof; value?: Binary64 };
 import { parseMapDelta, type MapDelta } from "@semio-tech/framework/replication/mutation/map/schema";
 export type Fem3dCombinationTermsDelta = MapDelta<Binary64>;
 /** 🩹️ Combination edits own a name or explicitly keyed term changes. */
@@ -28,6 +34,14 @@ export interface Fem3dSupportPatch {
   rx?: boolean;
   ry?: boolean;
   rz?: boolean;
+  springTx?: Binary64;
+  springTy?: Binary64;
+  springTz?: Binary64;
+  springRx?: Binary64;
+  springRy?: Binary64;
+  springRz?: Binary64;
+  faceSolidId?: string;
+  faceIndex?: bigint;
 }
 
 /** 🩹️ Sparse solid fields preserve authored field ownership. */
@@ -57,6 +71,7 @@ export interface Fem3dMaterialPatch {
   nu?: Binary64;
   rho?: Binary64;
   g?: Binary64;
+  alpha?: Binary64;
 }
 
 import {parseFemCount,parseFemFixedDofs,parseFemNode,parseFemElement,parseFemSolid,parseFemMaterial,parseFemSection,parseFemSupport,parseFemLoad,parseFemLoadCase,parseFemCombination} from "../📸️snapshot/🟦️.ts";
@@ -85,6 +100,8 @@ export interface Fem3dDiff {
   combinations?: Fem3dCombinationsDelta;
   /** 🔭️ @state artifact */
   analysis?: Fem3dAnalysisPatch;
+  /** 🕸️ @state artifact */
+  mesh?: FemMeshSettings;
 }
 
 export interface Fem3dNodeRemoval {
@@ -321,6 +338,13 @@ export interface Fem3dAnalysisPatch {
   modalCount?: number;
   bucklingCount?: number;
   deformationScale?: number;
+  solver?: FemSolver;
+  tolerance?: number;
+  maxIterations?: number;
+  preconditioner?: FemPreconditioner;
+  residualLimit?: number;
+  eigenTolerance?: number;
+  eigenMaxIterations?: number;
 }
 
 export interface Fem3dCombinationRemoval {
@@ -512,11 +536,18 @@ export function parseFem3dLoadsDelta(value: unknown, at = "$"): Fem3dLoadsDelta 
 }
 
 export function parseFem3dAnalysisPatch(value: unknown, at = "$"): Fem3dAnalysisPatch {
-  const row = femFem3dDiffGuardClosed(femFem3dDiffGuardObject(value, at), at, ["modalCount", "bucklingCount", "deformationScale"]);
+  const row = femFem3dDiffGuardClosed(femFem3dDiffGuardObject(value, at), at, ["modalCount", "bucklingCount", "deformationScale", "solver", "tolerance", "maxIterations", "preconditioner", "residualLimit", "eigenTolerance", "eigenMaxIterations"]);
   return {
     modalCount: row["modalCount"] === undefined ? undefined : femFem3dDiffGuardInteger(row["modalCount"], `${at}.modalCount`, {"minimum": 1}),
     bucklingCount: row["bucklingCount"] === undefined ? undefined : femFem3dDiffGuardInteger(row["bucklingCount"], `${at}.bucklingCount`, {"minimum": 1}),
     deformationScale: row["deformationScale"] === undefined ? undefined : femFem3dDiffGuardNumber(row["deformationScale"], `${at}.deformationScale`),
+    solver: row["solver"] as FemSolver | undefined,
+    preconditioner: row["preconditioner"] as FemPreconditioner | undefined,
+    tolerance: row["tolerance"] === undefined ? undefined : femFem3dDiffGuardNumber(row["tolerance"], `${at}.tolerance`),
+    residualLimit: row["residualLimit"] === undefined ? undefined : femFem3dDiffGuardNumber(row["residualLimit"], `${at}.residualLimit`),
+    eigenTolerance: row["eigenTolerance"] === undefined ? undefined : femFem3dDiffGuardNumber(row["eigenTolerance"], `${at}.eigenTolerance`),
+    maxIterations: row["maxIterations"] === undefined ? undefined : femFem3dDiffGuardInteger(row["maxIterations"], `${at}.maxIterations`, {"minimum": 1}),
+    eigenMaxIterations: row["eigenMaxIterations"] === undefined ? undefined : femFem3dDiffGuardInteger(row["eigenMaxIterations"], `${at}.eigenMaxIterations`, {"minimum": 1}),
   };
 }
 
@@ -822,13 +853,13 @@ export function parseFem3dMaterialPatch(value: unknown, at = "$"): Fem3dMaterial
   const row = femFem3dDiffGuardObject(value, at);
   const patch: Fem3dMaterialPatch = {};
   for (const key of Object.keys(row)) {
-    if (!["name", "e", "nu", "rho", "g"].includes(key)) return femFem3dDiffGuardReject(`${at}.${key}`, "unknown material field");
+    if (!["name", "e", "nu", "rho", "g", "alpha"].includes(key)) return femFem3dDiffGuardReject(`${at}.${key}`, "unknown material field");
     if (key === "name") {
       patch.name = femFem3dDiffGuardString(row[key], `${at}.${key}`);
     } else {
       const word = parseBinary64(row[key]);
       const number = binary64Value(word);
-      if (!Number.isFinite(number) || (key === "nu" ? number <= -1 || number >= 0.5 : number <= 0)) return femFem3dDiffGuardReject(`${at}.${key}`, "invalid material value");
+      if (!Number.isFinite(number) || (key === "nu" ? number <= -1 || number >= 0.5 : key === "alpha" ? number < 0 || number > 1e-3 : number <= 0)) return femFem3dDiffGuardReject(`${at}.${key}`, "invalid material value");
       patch[key as Exclude<keyof Fem3dMaterialPatch, "name">] = word;
     }
   }
@@ -914,7 +945,10 @@ export function parseFem3dSupportPatch(value: unknown, at = "$"): Fem3dSupportPa
   const patch: Fem3dSupportPatch = {};
   if (Object.hasOwn(row, "fixed") && ["tx", "ty", "tz", "rx", "ry", "rz"].some(key => Object.hasOwn(row, key))) return femFem3dDiffGuardReject(at, "whole fixed set and membership setters are exclusive");
   for (const key of Object.keys(row)) {
-    if (!["nodeId", "fixed", "tx", "ty", "tz", "rx", "ry", "rz"].includes(key)) return femFem3dDiffGuardReject(`${at}.${key}`, "unknown support field");
+    if (!["nodeId", "fixed", "tx", "ty", "tz", "rx", "ry", "rz", "springTx", "springTy", "springTz", "springRx", "springRy", "springRz", "faceSolidId", "faceIndex"].includes(key)) return femFem3dDiffGuardReject(`${at}.${key}`, "unknown support field");
+    if (key.startsWith("spring")) { const word = parseBinary64(row[key]); if (!Number.isFinite(binary64Value(word))) return femFem3dDiffGuardReject(`${at}.${key}`, "finite stiffness required"); Object.assign(patch, { [key]: word }); }
+    if (key === "faceSolidId") { patch.faceSolidId = femFem3dDiffGuardString(row[key], `${at}.${key}`); }
+    if (key === "faceIndex") { patch.faceIndex = parseFemCount(row[key], `${at}.${key}`); }
     if (key === "nodeId") { patch.nodeId = femFem3dDiffGuardString(row[key], `${at}.${key}`); }
     if (key === "fixed") { patch.fixed = parseFemFixedDofs(row[key], `${at}.${key}`); }
     if (key === "tx") { if (typeof row[key] !== "boolean") return femFem3dDiffGuardReject(`${at}.${key}`, "boolean required"); patch.tx = row[key] as boolean; }
@@ -947,14 +981,15 @@ export function parseFem3dElementPatch(value: unknown, at = "$"): Fem3dElementPa
 /** 🛡️ Admits a tagged field patch without identity, nulls or unknown fields. */
 export function parseFem3dLoadPatch(value: unknown, at = "$"): Fem3dLoadPatch {
   const row = femFem3dDiffGuardObject(value, at);
-  const kind = femFem3dDiffGuardMember(row.kind, `${at}.kind`, ["nodal", "memberUdl", "area"] as const);
-  const fields: Record<string, readonly string[]> = { nodal: ["nodeId", "dof", "value"], memberUdl: ["elementId", "wx", "wy", "wz"], area: ["solidId", "pressure"] };
+  const kind = femFem3dDiffGuardMember(row.kind, `${at}.kind`, ["nodal", "memberUdl", "area", "face", "point", "thermal", "memberThermal", "prescribed"] as const);
+  const fields: Record<string, readonly string[]> = { nodal: ["nodeId", "dof", "value"], memberUdl: ["elementId", "wx", "wy", "wz"], area: ["solidId", "pressure"], face: ["solidId", "face", "fx", "fy", "fz"], point: ["solidId", "x", "y", "z", "fx", "fy", "fz"], thermal: ["solidId", "deltaT"], memberThermal: ["elementId", "deltaT"], prescribed: ["nodeId", "dof", "value"] };
   const patch: Record<string, unknown> = { kind };
   for (const key of Object.keys(row)) {
     if (key === "kind") continue;
     if (!fields[kind].includes(key)) return femFem3dDiffGuardReject(`${at}.${key}`, "unknown load field");
     if (["nodeId", "elementId", "solidId"].includes(key)) patch[key] = femFem3dDiffGuardString(row[key], `${at}.${key}`);
     else if (key === "dof") patch[key] = femFem3dDiffGuardMember(row[key], `${at}.${key}`, ["Tx", "Ty", "Tz", "Rx", "Ry", "Rz"] as const);
+    else if (key === "face") patch[key] = parseFemCount(row[key], `${at}.${key}`);
     else { const word = parseBinary64(row[key]); if (!Number.isFinite(binary64Value(word))) return femFem3dDiffGuardReject(`${at}.${key}`, "finite value required"); patch[key] = word; }
   }
   return patch as unknown as Fem3dLoadPatch;

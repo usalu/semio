@@ -1,6 +1,7 @@
 //! 🔺️ Polygon triangulation: the vector helpers, the plane basis, the indexed polygon triangulation with holes and bridges and the face loop merge. See [`super`].
 
 use super::*;
+use semio_framework_mesh_engine::face_triangulation::{face_is_collinear, outline_defect, triangulate_face, TriangulationRefusal};
 
 //#region Polygon
 /// 🧭️ Unit Newell normal evaluated relative to the first corner in double precision.
@@ -78,68 +79,37 @@ pub(super) fn point_in_triangle(p: (f64, f64), a: (f64, f64), b: (f64, f64), c: 
     d1.min(d2).min(d3) >= -EAR_EPSILON || d1.max(d2).max(d3) <= EAR_EPSILON
 }
 
-/// 🗃️ Triangulates a planar polygon that may contain holes. Holes are bridged into the outer loop with a
-/// keyhole (doubled bridge edge) then ear-clipped, so the result covers only the solid region.
-pub(super) fn triangulate_indexed_polygon_with_holes(positions: &[[f32; 3]], outer: &[u32], holes: &[Vec<u32>]) -> Vec<[u32; 3]> {
-    if holes.is_empty() {
-        let pts: Vec<Vec3> = outer.iter().map(|&i| Vec3(positions[i as usize])).collect();
-        return triangulate_polygon(&pts).into_iter().map(|[a, b, c]| [outer[a], outer[b], outer[c]]).collect();
-    }
-    let mut combined: Vec<u32> = outer.to_vec();
-    let mut remaining: Vec<Vec<u32>> = holes.to_vec();
-    while let Some((hole_index, outer_pos, hole_pos)) = find_closest_bridge(&combined, &remaining, positions) {
-        let hole = remaining.remove(hole_index);
-        let mut spliced = Vec::with_capacity(combined.len() + hole.len() + 2);
-        spliced.extend_from_slice(&combined[..=outer_pos]);
-        spliced.push(hole[hole_pos]);
-        for k in 1..hole.len() {
-            spliced.push(hole[(hole_pos + k) % hole.len()]);
-        }
-        spliced.push(hole[hole_pos]);
-        spliced.push(combined[outer_pos]);
-        spliced.extend_from_slice(&combined[outer_pos + 1..]);
-        combined = spliced;
-    }
-    let pts: Vec<Vec3> = combined.iter().map(|&i| Vec3(positions[i as usize])).collect();
-    triangulate_polygon(&pts).into_iter().map(|[a, b, c]| [combined[a], combined[b], combined[c]]).collect()
+fn refused(refusal: TriangulationRefusal) -> MeshKernelError {
+    MeshKernelError::InvalidInput(refusal.messages().0.into())
 }
 
-fn find_closest_bridge(outer: &[u32], holes: &[Vec<u32>], positions: &[[f32; 3]]) -> Option<(usize, usize, usize)> {
-    let mut best: Option<(f32, usize, usize, usize)> = None;
-    for (hi, hole) in holes.iter().enumerate() {
-        for (oi, &ov) in outer.iter().enumerate() {
-            let operation = Vec3(positions[ov as usize]);
-            for (hpi, &hv) in hole.iter().enumerate() {
-                let hp = Vec3(positions[hv as usize]);
-                let d = operation.sub(hp).length();
-                if best.is_none_or(|(bd, _, _, _)| d < bd) {
-                    best = Some((d, hi, oi, hpi));
-                }
-            }
-        }
-    }
-    best.map(|(_, hi, oi, hpi)| (hi, oi, hpi))
+/// 🗃️ Triangulates a planar polygon with holes, so the result covers exactly the solid region or is refused; see
+/// [`triangulate_face`].
+pub(super) fn triangulate_indexed_polygon_with_holes(positions: &[[f32; 3]], outer: &[u32], holes: &[Vec<u32>]) -> MeshResult<Vec<[u32; 3]>> {
+    let ring = |ids: &[u32]| ids.iter().map(|&i| positions[i as usize].map(f64::from)).collect::<Vec<_>>();
+    let corners: Vec<u32> = outer.iter().chain(holes.iter().flatten()).copied().collect();
+    let triangles = triangulate_face(&ring(outer), &holes.iter().map(|hole| ring(hole)).collect::<Vec<_>>()).map_err(refused)?;
+    Ok(triangles.into_iter().map(|triangle| triangle.map(|corner| corners[corner as usize])).collect())
 }
 
 /// 🕸️ Deterministic ear-clipping triangulation of a simple polygon (convex or concave), given ordered 3D corner
-/// positions. Falls back to a fan (previous behavior) whenever the polygon is degenerate (zero-area / collinear)
-/// or clipping stalls, so it never returns fewer than `n - 2` triangles or panics.
-pub fn triangulate_polygon(positions: &[Vec3]) -> Vec<[usize; 3]> {
+/// positions. A polygon whose corners lie on one line has no area and is fanned; a self-intersecting polygon, or one that clipping
+/// cannot cover, is refused with the text of its [`TriangulationRefusal`].
+pub fn triangulate_polygon(positions: &[Vec3]) -> MeshResult<Vec<[usize; 3]>> {
     let n = positions.len();
     if n < 3 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     if n == 3 {
-        return vec![[0, 1, 2]];
+        return Ok(vec![[0, 1, 2]]);
     }
-    let fan = || (1..n - 1).map(|i| [0, i, i + 1]).collect();
-    let mut points_f64: Vec<Vec3f64> = Vec::with_capacity(positions.len());
-    for p in positions {
-        points_f64.push((p.x() as f64, p.y() as f64, p.z() as f64));
+    let points_f64: Vec<Vec3f64> = positions.iter().map(|p| (p.x() as f64, p.y() as f64, p.z() as f64)).collect();
+    if face_is_collinear(&points_f64.iter().map(|p| [p.0, p.1, p.2]).collect::<Vec<_>>()) {
+        return Ok((1..n - 1).map(|i| [0, i, i + 1]).collect());
     }
     let normal = newell_normal(positions);
     if normal.length() < 1e-8 {
-        return fan();
+        return Err(refused(TriangulationRefusal::SelfIntersecting));
     }
     let normal_f64 = normalize3((normal.x() as f64, normal.y() as f64, normal.z() as f64));
     let (axis_u, axis_v) = plane_basis(normal_f64);
@@ -150,31 +120,24 @@ pub fn triangulate_polygon(positions: &[Vec3]) -> Vec<[usize; 3]> {
         projected.push((dot3(local, axis_u), dot3(local, axis_v)));
     }
     let scale = projected.iter().fold(0.0f64, |scale, &(x, y)| scale.max(x.abs()).max(y.abs()));
-    if scale == 0.0 { return fan(); }
-    for point in &mut projected { point.0 /= scale; point.1 /= scale; }
+    for point in &mut projected {
+        point.0 /= scale;
+        point.1 /= scale;
+    }
+    if let Some(refusal) = outline_defect(&projected) {
+        return Err(refused(refusal));
+    }
     let mut signed_area2 = 0.0f64;
     for i in 0..n {
         let a = projected[i];
         let b = projected[(i + 1) % n];
         signed_area2 += a.0 * b.1 - b.0 * a.1;
     }
-    if signed_area2.abs() < 1e-14 {
-        return fan();
-    }
     let ccw = signed_area2 > 0.0;
 
     let mut indices: Vec<usize> = (0..n).collect();
     let mut triangles = Vec::with_capacity(n - 2);
-    let mut guard = 0usize;
-    let guard_limit = n * n + 16;
     while indices.len() > 3 {
-        guard += 1;
-        if guard > guard_limit {
-            for i in 1..indices.len() - 1 {
-                triangles.push([indices[0], indices[i], indices[i + 1]]);
-            }
-            return triangles;
-        }
         let m = indices.len();
         let mut ear_found = false;
         for i in 0..m {
@@ -189,16 +152,10 @@ pub fn triangulate_polygon(positions: &[Vec3]) -> Vec<[usize; 3]> {
             if !is_convex {
                 continue;
             }
-            let mut contains_other = false;
-            for &k in &indices {
-                if k == prev || k == curr || k == next {
-                    continue;
-                }
-                if point_in_triangle(projected[k], a, b, c) {
-                    contains_other = true;
-                    break;
-                }
-            }
+            let contains_other = indices.iter().any(|&k| {
+                let p = projected[k];
+                k != prev && k != curr && k != next && p != a && p != b && p != c && point_in_triangle(p, a, b, c)
+            });
             if contains_other {
                 continue;
             }
@@ -208,14 +165,11 @@ pub fn triangulate_polygon(positions: &[Vec3]) -> Vec<[usize; 3]> {
             break;
         }
         if !ear_found {
-            for i in 1..indices.len() - 1 {
-                triangles.push([indices[0], indices[i], indices[i + 1]]);
-            }
-            return triangles;
+            return Err(refused(TriangulationRefusal::Stalled));
         }
     }
     triangles.push([indices[0], indices[1], indices[2]]);
-    triangles
+    Ok(triangles)
 }
 
 //#endregion Polygon

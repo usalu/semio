@@ -178,6 +178,10 @@
       "en": "--serve-existing serves stale {warning} by SEMIO_DEV_STALE_COMPONENT_POLICY=serve",
       "de": "--serve-existing liefert veraltete {warning} gemäß SEMIO_DEV_STALE_COMPONENT_POLICY=serve aus"
     },
+    "playground.newer-sources-available": {
+      "en": "newer sources available for {components}; this run serves its snapshot. Start the command again for the next one",
+      "de": "neuere Quellen für {components} verfügbar; dieser Lauf liefert seinen Snapshot. Den Befehl erneut starten, um den nächsten zu erhalten"
+    },
     "playground.missing-native-component-declaration": {
       "en": "Missing Native component declaration: {pluginId}",
       "de": "Fehlende Native-Komponentendeklaration: {pluginId}"

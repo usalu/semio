@@ -16,7 +16,7 @@ pub mod set_active_example {
 
     /// 🧬️ Whole-document replace has no `ProgramMutation` representative (banned outright by the
     /// taxonomy's forbidden vocabulary), so picking an example builds a `Effect::LoadDocument`
-    /// through `reset_document_effect` — the same lane `importProgram`/`importRegistersCsv` use —
+    /// through `reset_document_effect`
     /// and therefore lands outside undo history. An id this app does not publish is a no-op rather
     /// than a fault: the playground navbar dispatches whatever its combobox holds.
     pub fn handle(payload: &SetActiveExample, _doc: &ArtifactView<'_, ProgramSnapshot>, _cfg: &ConfigView<'_, ArchitectConfig>) -> Result<Emit<ProgramMutation, ArchitectConfigMutation>, Fault> {

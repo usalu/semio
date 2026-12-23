@@ -195,6 +195,10 @@ pub mod artifact_items {
 //#region 🔖️Types
 /// 🌊️ Owns the composed Flow document codec independently from its framework host.
 pub const FLOW_DOCUMENT_SCHEMA: &str = "s.flow.flow";
+/// 📥️ The stdio kinds a flow document is read from.
+pub const FLOW_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml"];
+/// 📤️ The stdio kinds a flow document is written to.
+pub const FLOW_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.xml", "stdio.csv", "stdio.xlsx", "stdio.svg", "stdio.pdf", "stdio.png"];
 //#endregion 🔖️Types
 }
 //#endregion 🧩️ArtifactItems

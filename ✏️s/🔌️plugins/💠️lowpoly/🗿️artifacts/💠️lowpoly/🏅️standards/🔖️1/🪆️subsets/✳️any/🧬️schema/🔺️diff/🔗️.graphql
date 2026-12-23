@@ -1,4 +1,4 @@
-# import LowpolyMeshState,LowpolyMeshStateInput,LowpolyMeshAttribute from "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🔗️.graphql"
+# import LowpolyMeshState,LowpolyMeshStateInput,LowpolyMeshAttribute,LowpolyMeshDelta from "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🔗️.graphql"
 # 🧬️ Lowpoly diff schema — sparse field delta.
 # import ArtifactChild from "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔗️.graphql"
 # import LowpolyObject, LowpolyPaintLayer from "../🔗️.graphql"
@@ -6,6 +6,35 @@
 type LowpolyDiff {
   schema: String @state(class: ARTIFACT)
   objects: LowpolyObjectsDelta @state(class: ARTIFACT)
+  groups: LowpolyGroupsDelta @state(class: ARTIFACT)
+}
+
+type LowpolyGroupRemoval {
+  id: String!
+  index: Int!
+}
+type LowpolyGroupInsertion {
+  index: Int!
+  row: LowpolyGroup!
+}
+type LowpolyGroupRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type LowpolyGroupPatch {
+  name: String
+  members: [String!]
+}
+type LowpolyGroupsModification {
+  id: String!
+  patch: LowpolyGroupPatch!
+}
+type LowpolyGroupsDelta {
+  removed: [LowpolyGroupRemoval!]!
+  inserted: [LowpolyGroupInsertion!]!
+  moved: [LowpolyGroupRelocation!]!
+  modified: [LowpolyGroupsModification!]!
 }
 
 type LowpolyObjectsDelta {
@@ -41,6 +70,7 @@ type LowpolyObjectPatchEntry {
   paintLayers: LowpolyPaintLayersDelta
   meshVertices: [LowpolyVertexPosition!]!
   meshAttributes: [LowpolyMeshAttribute!]!
+  meshDeltas: [LowpolyMeshDelta!]
 }
 
 type LowpolyObjectPatch {
@@ -52,11 +82,12 @@ type LowpolyObjectPatch {
   mesh: ArtifactChild
   meshContent: String
   meshState: LowpolyMeshStateSlot
+  textureSize: Int
 }
 
 type LowpolyPaintLayersDelta { edits: [LowpolyPaintEdit!]! }
 
-union LowpolyPaintEdit = LowpolyPaintInsert | LowpolyPaintRemove | LowpolyPaintReplace | LowpolyPaintPatch | LowpolyPaintStroke
+union LowpolyPaintEdit = LowpolyPaintInsert | LowpolyPaintRemove | LowpolyPaintReplace | LowpolyPaintPatch | LowpolyPaintStroke | LowpolyPaintMove
 
 type LowpolyPaintInsert { op: String! index: Int! layer: LowpolyPaintLayer! }
 
@@ -67,6 +98,8 @@ type LowpolyPaintReplace { op: String! index: Int! layer: LowpolyPaintLayer! }
 type LowpolyPaintPatch { op: String! index: Int! patch: LowpolyPaintLayerPatch! }
 
 type LowpolyPaintStroke { op: String! index: Int! runs: [PixelRun!]! }
+
+type LowpolyPaintMove { op: String! index: Int! to: Int! }
 
 type LowpolyVertexPosition { vertex: Int! position: [Float!]! }
 

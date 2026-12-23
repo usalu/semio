@@ -1,0 +1,4 @@
+[
+  { "name": "Data", "rows": [["id", "name", "count"], ["a", "Träger, \"lang\"", "3"], [], ["b", "", "0.5"]] },
+  { "name": "Other", "rows": [["only"]] }
+]

@@ -673,6 +673,7 @@ fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::expo
         Effect::DocumentOriginalUploadCancel { req, owner } => wit::Effect::DocumentOriginalUploadCancel(wit_effects::DocumentOriginalUploadCancelEffect {req:req.0,owner}),
         Effect::RegistryQuery { req, kind, filter } => wit::Effect::RegistryQuery(wit_effects::RegistryQueryEffect { req: req.0, params: wit_effects::RegistryQueryParams { kind, filter: filter.map(|value| pack_wit_field(&value)).unwrap_or_default() } }),
         Effect::IoCompose { req, key, sources } => wit::Effect::IoCompose(wit_effects::IoComposeEffect { req: req.0, params: wit_effects::IoComposeParams { key: key.into_bytes(), sources: pack_wit_field(&sources) } }),
+        Effect::IoRun { req, source, target, payload } => wit::Effect::IoRun(wit_effects::IoRunEffect { req: req.0, params: wit_effects::IoRunParams { source, target, payload } }),
         Effect::CacheDerive { req, engine_id, input } => wit::Effect::CacheDerive(wit_effects::CacheDeriveEffect { req: req.0, params: wit_effects::CacheDeriveParams { engine_id, input } }),
         Effect::CacheRead { req, engine_id, key } => wit::Effect::CacheRead(wit_effects::CacheReadEffect { req: req.0, params: wit_effects::CacheReadParams { engine_id, key: key.into_bytes() } }),
         Effect::SetTimer { id, after_ms, repeat } => {

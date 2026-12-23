@@ -69,25 +69,25 @@ pub type RemodelingAssetStore = semio_framework_value::retained_clone::ordered_m
 
 pub const REMODELING_DURABLE_CHUNK_RAW_BYTES: usize = 4_096;
 
-const REMODELING_SPARSE_CONTENT_BYTES: usize = 512 * 3 * 4;
+const REMODELING_SPARSE_CONTENT_BYTES: usize = (1 << 20) * 3 * 4;
 
-const REMODELING_SPARSE_CONTENT_CHUNKS: usize = 2;
+const REMODELING_SPARSE_CONTENT_CHUNKS: usize = 3_072;
 
-const REMODELING_RASTER_CONTENT_BYTES: usize = 1_114_112;
+const REMODELING_RASTER_CONTENT_BYTES: usize = 32 << 20;
 
-const REMODELING_RASTER_CONTENT_CHUNKS: usize = 272;
+const REMODELING_RASTER_CONTENT_CHUNKS: usize = 8_192;
 
-pub(super) const REMODELING_MESH_CONTENT_BYTES: usize = 87_552 + 30;
+pub(super) const REMODELING_MESH_CONTENT_BYTES: usize = 64 << 20;
 
-const REMODELING_MESH_CONTENT_CHUNKS: usize = 30;
+const REMODELING_MESH_CONTENT_CHUNKS: usize = 16_416;
 
 pub(super) const REMODELING_EMPTY_MESH_CHILD_ID: &str = "remodeling-mesh-constant-empty";
 
 pub(super) const REMODELING_BOX_MESH_CHILD_ID: &str = "remodeling-mesh-constant-box";
 
-pub(super) const REMODELING_BOUNDED_MESH_VERTICES: usize = 512;
+pub(super) const REMODELING_BOUNDED_MESH_VERTICES: usize = 1 << 20;
 
-pub(super) const REMODELING_BOUNDED_MESH_TRIANGLES: usize = 512;
+pub(super) const REMODELING_BOUNDED_MESH_TRIANGLES: usize = 1 << 20;
 
 //#region 🔖️AssetHandles
 fn mint_asset_child_handle(asset_id: &str, child_id: String) -> RemodelingAssetChild {
@@ -144,6 +144,26 @@ pub fn remodeling_asset_dimensions(snapshot: &RemodelingSnapshot, asset_id: &str
     let handle = snapshot.assets.get(asset_id)?;
     let artifact = snapshot.durable_artifacts.get(&handle.child_id).filter(|artifact| artifact.kind == "image")?;
     Some((artifact.width, artifact.height))
+}
+
+/// 🎨️ The asset holding one RGB triple per point of a reconstructed sparse cloud.
+pub const SPARSE_COLOURS_ASSET_ID: &str = "sparse-colours";
+pub const SPARSE_COLOURS_MIME: &str = "application/octet-stream";
+
+/// 🎨️ RGB per sparse point: inline with an imported cloud, in [`SPARSE_COLOURS_ASSET_ID`] with a
+/// reconstructed one, whose triples outgrow one operation.
+pub fn sparse_cloud_colours(snapshot: &RemodelingSnapshot) -> Option<Vec<u8>> {
+    let cloud = snapshot.results.sparse.as_ref()?;
+    if let Some(colors) = &cloud.colors {
+        return Some(colors.to_u8_vec());
+    }
+    cloud.points.content_reference()?;
+    let source = remodeling_asset_chunk_source(snapshot, SPARSE_COLOURS_ASSET_ID).filter(|source| source.mime == SPARSE_COLOURS_MIME)?;
+    let mut bytes = Vec::with_capacity(source.byte_len);
+    for leaf in source.leaves {
+        bytes.extend_from_slice(&leaf);
+    }
+    Some(bytes)
 }
 
 /// 🖼️ Reconstructs a bounded API value for export and UI presentation only. Active reconstruction
@@ -269,7 +289,7 @@ pub fn remodeling_durable_chunk(chunk: &ByteBuffer) -> Option<&[u8]> {
 }
 
 /// ✅️ Whether `content_id` names complete durable content of `kind` with exactly `chunk_count` leaves
-/// inside the kind's envelope; a mesh must additionally resolve inside the 512/512 resolution envelope.
+/// inside the kind's envelope; a mesh must additionally resolve inside the resolution envelope.
 pub fn remodeling_content_is_complete(store: &RemodelingDurableArtifactStore, content_id: &str, kind: RemodelingContentKind, chunk_count: u64) -> bool {
     let Some(artifact) = store.get(content_id).filter(|artifact| artifact.kind == kind.wire()) else { return false };
     if chunk_count == 0 || u64::try_from(artifact.chunks.len()).ok() != Some(chunk_count) {

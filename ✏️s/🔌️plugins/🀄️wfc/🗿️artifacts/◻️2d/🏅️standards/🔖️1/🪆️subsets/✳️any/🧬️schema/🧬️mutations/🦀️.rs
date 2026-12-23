@@ -175,8 +175,8 @@ pub fn restrict_slot(id: String, tile_ids: Vec<String>) -> Wfc2dMutation {
 }
 
 /// 🧲️ Builder of the `set_slot_pins` leaf for this aggregate; the leaf builder stays generic over its aggregate.
-pub fn set_slot_pins(layout: String, pins: String) -> Wfc2dMutation {
-    crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::set_slot_pins::<Wfc2dMutation>(layout, pins)
+pub fn set_slot_pins(slots: Vec<String>, tiles: Vec<String>, pins: String, layout: String) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::set_slot_pins::<Wfc2dMutation>(slots, tiles, pins, layout)
 }
 
 /// 🔁️ Builder of the `replace_content` leaf for this aggregate; the leaf builder stays generic over its aggregate.
@@ -185,8 +185,8 @@ pub fn replace_content(content: crate::standards::v1::subsets::any::schema::muta
 }
 
 /// 🧱️ Builder of the `set_slot_restrictions` leaf for this aggregate; the leaf builder stays generic over its aggregate.
-pub fn set_slot_restrictions(layout: String, tile_sets: String, slots: String) -> Wfc2dMutation {
-    crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::set_slot_restrictions::<Wfc2dMutation>(layout, tile_sets, slots)
+pub fn set_slot_restrictions(slots: Vec<String>, tiles: Vec<String>, tile_sets: String, restrictions: String, layout: String) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::set_slot_restrictions::<Wfc2dMutation>(slots, tiles, tile_sets, restrictions, layout)
 }
 
 /// 🏗️ Builder of the `resize_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.

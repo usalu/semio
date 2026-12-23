@@ -38,6 +38,7 @@ pub enum CameraError {
 }
 
 impl std::fmt::Display for CameraError {
+    #[inline]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::TooFewViews => write!(f, "fewer than the minimum required number of calibration views"),

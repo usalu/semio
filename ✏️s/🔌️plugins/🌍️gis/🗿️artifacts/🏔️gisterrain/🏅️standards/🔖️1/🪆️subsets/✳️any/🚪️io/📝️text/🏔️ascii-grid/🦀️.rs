@@ -5,11 +5,14 @@ use semio_framework_surface::terrain::missing_samples::MissingSamples;
 use std::fmt::Write;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Error { FileSize, Header, Bounds, Dimensions, Samples, Missing, CellShape }
+pub enum Error { FileSize, Header, Bounds, Dimensions, Samples, Missing }
 
-const HEADERS: [&str; 8] = [
-    "ncols", "nrows", "xllcorner", "yllcorner", "xllcenter", "yllcenter", "cellsize", "nodata_value",
+const HEADERS: [&str; 10] = [
+    "ncols", "nrows", "xllcorner", "yllcorner", "xllcenter", "yllcenter", "cellsize", "dx", "dy", "nodata_value",
 ];
+
+/// 🙈️ Optional keys of common writers that describe storage or statistics, never geometry or samples.
+const IGNORED_HEADERS: [&str; 8] = ["byteorder", "datatype", "layout", "max_value", "min_value", "nbands", "nbits", "pixeltype"];
 
 #[derive(Clone, Copy)]
 struct Tokens<'a>(&'a str);
@@ -93,29 +96,41 @@ fn read_header(tokens: &mut Tokens<'_>) -> Result<([f64; 4], [usize; 2], Decimal
     let mut header = [None; HEADERS.len()];
     loop {
         let mut probe = *tokens;
-        let Some(key) = probe.take().and_then(|token| HEADERS.iter().position(|key| token.eq_ignore_ascii_case(key))) else { break };
+        let Some(token) = probe.take() else { break };
+        if IGNORED_HEADERS.iter().any(|key| token.eq_ignore_ascii_case(key)) {
+            probe.take().ok_or(Error::Header)?;
+            *tokens = probe;
+            continue;
+        }
+        let token = if token.eq_ignore_ascii_case("nodata") { "nodata_value" } else { token };
+        let Some(key) = HEADERS.iter().position(|key| token.eq_ignore_ascii_case(key)) else { break };
         if header[key].is_some() {
             return Err(Error::Header);
         }
         header[key] = Some(probe.take().ok_or(Error::Header)?);
         *tokens = probe;
     }
-    let [columns, rows, west, south, west_centre, south_centre, size, no_data] = header;
+    let [columns, rows, west, south, west_centre, south_centre, size, dx, dy, no_data] = header;
     let dimension = |token: Option<&str>| {
         let value = token.and_then(|value| value.parse::<usize>().ok()).ok_or(Error::Header)?;
         (ELEVATION_MIN_SIDE..=ELEVATION_MAX_SIDE).contains(&value).then_some(value).ok_or(Error::Dimensions)
     };
     let (columns, rows) = (dimension(columns)?, dimension(rows)?);
-    let size = size.and_then(finite).filter(|&value| value > 0.0).ok_or(Error::Header)?;
+    let spacing = |token: &str| finite(token).filter(|&value| value > 0.0).ok_or(Error::Header);
+    let (column_spacing, row_spacing) = match (size, dx, dy) {
+        (Some(size), None, None) => (spacing(size)?, spacing(size)?),
+        (None, Some(dx), Some(dy)) => (spacing(dx)?, spacing(dy)?),
+        _ => return Err(Error::Header),
+    };
     let (x, y, centre_offset) = match (west, south, west_centre, south_centre) {
-        (Some(x), Some(y), None, None) => (x, y, size * 0.5),
+        (Some(x), Some(y), None, None) => (x, y, 0.5),
         (None, None, Some(x), Some(y)) => (x, y, 0.0),
         _ => return Err(Error::Header),
     };
-    let west = finite(x).ok_or(Error::Header)? + centre_offset;
-    let south = finite(y).ok_or(Error::Header)? + centre_offset;
-    let east = west + (columns - 1) as f64 * size;
-    let north = south + (rows - 1) as f64 * size;
+    let west = finite(x).ok_or(Error::Header)? + centre_offset * column_spacing;
+    let south = finite(y).ok_or(Error::Header)? + centre_offset * row_spacing;
+    let east = west + (columns - 1) as f64 * column_spacing;
+    let north = south + (rows - 1) as f64 * row_spacing;
     if !(-180.0..east).contains(&west) || east > 180.0 || !(-90.0..north).contains(&south) || north > 90.0 {
         return Err(Error::Bounds);
     }
@@ -204,7 +219,7 @@ const EXPORTED_NODATA: &str = "-9999999";
 pub const MAX_HEADER_BYTES: usize = 1152;
 pub const MAX_CELL_BYTES: usize = 13;
 
-/// 🧾️ Validates the grid extent and writes the shared square-cell Esri header.
+/// 🧾️ Validates the grid extent and writes `CELLSIZE` for square cells, `DX` and `DY` otherwise, as GDAL does.
 pub fn encode_header(source: &ElevationSource) -> Result<String, Error> {
     let (columns, rows) = source.dimensions().ok_or(Error::Dimensions)?;
     if !source.is_valid() {
@@ -213,16 +228,12 @@ pub fn encode_header(source: &ElevationSource) -> Result<String, Error> {
     let [west, south, east, north] = source.bounds;
     let longitude_step = (east - west) / (columns - 1) as f64;
     let latitude_step = (north - south) / (rows - 1) as f64;
-    let east_check = west + longitude_step * (columns - 1) as f64;
-    let north_check = south + longitude_step * (rows - 1) as f64;
-    if longitude_step <= 0.0 || latitude_step <= 0.0
-        || (longitude_step - latitude_step).abs() > longitude_step.max(latitude_step) * 1e-9
-        || !(-180.0..=180.0).contains(&east_check) || !(-90.0..=90.0).contains(&north_check) {
-        return Err(Error::CellShape);
-    }
+    let square = (longitude_step - latitude_step).abs() <= longitude_step.max(latitude_step) * 1e-9
+        && south + longitude_step * (rows - 1) as f64 <= 90.0;
+    let spacing = if square { format!("CELLSIZE {longitude_step}") } else { format!("DX {longitude_step}\nDY {latitude_step}") };
 
     let mut grid = String::with_capacity(MAX_HEADER_BYTES);
-    write!(&mut grid, "NCOLS {columns}\nNROWS {rows}\nXLLCENTER {west}\nYLLCENTER {south}\nCELLSIZE {longitude_step}\nNODATA_VALUE {EXPORTED_NODATA}\n").expect("ASCII Grid header string");
+    write!(&mut grid, "NCOLS {columns}\nNROWS {rows}\nXLLCENTER {west}\nYLLCENTER {south}\n{spacing}\nNODATA_VALUE {EXPORTED_NODATA}\n").expect("ASCII Grid header string");
     Ok(grid)
 }
 
@@ -258,7 +269,7 @@ mod tests {
     use super::*;
     use semio_framework_test_fixtures::fixture_text;
 
-    const CAP: usize = 64 * 1024;
+    const CAP: usize = 256 * 1024;
 
     #[test]
     fn rectangular_fractional_samples_and_esri_row_order_round_trip() {
@@ -289,6 +300,23 @@ mod tests {
     }
 
     #[test]
+    fn unequal_spacing_and_optional_writer_keys_import_and_export_again() {
+        let fixture = fixture_text!("../../../../✏️editor/🎮️commands/📥️import-elevation/🧪️tests/🧫️fixtures/🧭️headers.json");
+        let fixture: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        for case in fixture["accepted"].as_array().unwrap() {
+            let source = decode(case["asciiGrid"].as_str().unwrap(), CAP).unwrap_or_else(|error| panic!("{}: {error:?}", case["name"]));
+            assert_eq!(source.bounds, serde_json::from_value::<[f64; 4]>(case["bounds"].clone()).unwrap(), "{}", case["name"]);
+            assert_eq!(source.rows_millimetres, serde_json::from_value::<Vec<Vec<i32>>>(case["millimetres"].clone()).unwrap(), "{}", case["name"]);
+            let output = encode(&source).unwrap();
+            assert!(output.contains(case["exportedSpacing"].as_str().unwrap()), "{}: {output}", case["name"]);
+            assert_eq!(decode(&output, CAP), Ok(source), "{}", case["name"]);
+        }
+        for case in fixture["refused"].as_array().unwrap() {
+            assert!(decode(case["asciiGrid"].as_str().unwrap(), CAP).is_err(), "{}", case["name"]);
+        }
+    }
+
+    #[test]
     fn exact_signed_millimetres_and_bounded_text() {
         for (decimal, expected) in [
             ("2147483.647", Some(i32::MAX)), ("-2147483.648", Some(i32::MIN)),
@@ -299,14 +327,14 @@ mod tests {
         ] {
             assert_eq!(parse_millimetres(decimal), expected, "{decimal}");
         }
-        let row = format!("{}\n", " -2147483.648".repeat(65));
-        let ascii = format!("ncols 65 nrows 65 xllcorner 0 yllcorner 0 cellsize 0.125 nodata_value -2147483.649\n{}", row.repeat(65));
+        let row = format!("{}\n", " -2147483.648".repeat(ELEVATION_MAX_SIDE));
+        let ascii = format!("ncols 129 nrows 129 xllcorner 0 yllcorner 0 cellsize 0.125 nodata_value -2147483.649\n{}", row.repeat(ELEVATION_MAX_SIDE));
         let source = decode(&ascii, CAP).unwrap();
-        assert_eq!(source.dimensions(), Some((65, 65)));
+        assert_eq!(source.dimensions(), Some((129, 129)));
         assert_eq!(source.rows_millimetres[64][64], i32::MIN);
         assert!(encode(&source).unwrap().len() < CAP);
-        assert_eq!(decode(&ascii.replace("ncols 65", "ncols 66"), CAP), Err(Error::Dimensions));
-        assert_eq!(decode(&ascii.replace("ncols 65", "ncols 1"), CAP), Err(Error::Dimensions));
+        assert_eq!(decode(&ascii.replace("ncols 129", "ncols 130"), CAP), Err(Error::Dimensions));
+        assert_eq!(decode(&ascii.replace("ncols 129", "ncols 1"), CAP), Err(Error::Dimensions));
         let missing = decode(&ascii.replace("nodata_value -2147483.649", "nodata_value -2147483.648"), CAP).unwrap();
         assert!(missing.rows_millimetres.iter().flatten().all(|&height| height == 0));
         let mask = missing.missing_samples.as_deref().unwrap();

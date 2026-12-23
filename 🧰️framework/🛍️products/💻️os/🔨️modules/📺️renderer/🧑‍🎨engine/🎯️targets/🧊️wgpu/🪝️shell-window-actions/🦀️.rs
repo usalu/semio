@@ -60,8 +60,6 @@ use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Theme;
 use semio_ui_declaration::ui::{UiButtonNode, UiFieldNode, UiNode, UiNumberStepperNode, UiPresence, UiRingNode, UiSelectItem, UiSelectNode, UiSliderNode, UiStackNode, UiTextNode, UiToggleNode, UiTreeItemNode, UiTreeNode, UiTreeSectionNode};
 
-#[path = "../../../../../🔌️plugin/🗿️artifact-access/🦀️.rs"]
-mod artifact_access;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚓️dock-model-and-measures/🦀️.rs"]
 mod staged_window_actions__dock_model_and_measures;
 pub use staged_window_actions__dock_model_and_measures::*;

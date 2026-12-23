@@ -86,6 +86,29 @@
       "bounds": [[10, 18, 30], [14, 20, 33]],
       "volume": 24,
       "faces": 6
+    },
+    {
+      "operator": "brep.sweep.sweep",
+      "kind": "circle",
+      "turned": true,
+      "center": [2, -3, 7],
+      "normal": [0, 3, 4],
+      "radius": 2,
+      "path": [[2, -3, 7], [7, -3, 7]],
+      "bounds": [[2, -5, 5], [7, -1, 9]],
+      "volume": 62.83185307179586,
+      "faces": 3
+    },
+    {
+      "operator": "brep.sweep.sweep",
+      "kind": "rectangle",
+      "turned": true,
+      "size": [2, 2],
+      "normal": [0, 0, 1],
+      "path": [[1, 1, 0], [4, 1, 0]],
+      "bounds": [[1, 0, -1], [4, 2, 1]],
+      "volume": 12,
+      "faces": 6
     }
   ],
   "unsupportedPath": [

@@ -8,7 +8,7 @@
   "properties": {
     "tryValues": {
       "type": "object",
-      "maxProperties": 64,
+      "maxProperties": 4096,
       "propertyNames": { "maxLength": 512 },
       "additionalProperties": {
         "type": "array",

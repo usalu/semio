@@ -133,3 +133,31 @@ fn borrowed_preview_json_matches_existing_and_independent_oracle(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️bitmap-preview-json/🔣️.json")).unwrap();
  for case in fixture["cases"].as_array().unwrap(){let text=case["json"].as_str().unwrap();let decoded=decode_fill_source(text);let expected=crate::editor::bitmap::modes::edit::tools::fill::BitmapFillPayload::decode_json(text);assert_eq!(decoded,expected,"{}",case["id"]);assert_eq!(decoded.is_some(),case["accepted"].as_bool().unwrap(),"{}",case["id"]);if decoded.is_some(){let independent:serde_json::Value=serde_json::from_str(text).unwrap();let actual=decoded.unwrap();assert_eq!(actual.pixels,independent["pixels"].as_str().unwrap());assert_eq!(actual.decided,independent["decided"].as_str().unwrap());assert_eq!(actual.width,independent["width"].as_u64().unwrap() as u32);assert_eq!(actual.height,independent["height"].as_u64().unwrap() as u32);assert_eq!(actual.contradiction,independent["contradiction"].as_bool().unwrap());assert_eq!(actual.done,independent["done"].as_bool().unwrap());}}
 }
+
+/// 🗝️ Whether a legend pattern names the layer `id`: the layer itself, one of its parts, or for `out-#` a painted run.
+fn names(pattern: &str, id: &str) -> bool {
+    match pattern.strip_suffix('#') {
+        Some(prefix) => id.strip_prefix(prefix).is_some_and(|rest| rest.starts_with(|first: char| first.is_ascii_digit())),
+        None => id == pattern || id.strip_prefix(pattern).is_some_and(|rest| rest.starts_with('-')),
+    }
+}
+
+#[test]
+fn every_mark_the_board_draws_has_a_legend_row_in_both_languages() {
+    let document = crate::schema::snapshot::BitmapSnapshot::reference_scene();
+    let every = board::Board { width: 4, height: 1, cells: vec![Some(board::BoardCell { colors: 4, rgb: [1, 2, 3] }), None, None, None], contradiction: vec![1], active: Some(2), wave: vec![0], backtrack: vec![1], restricted: vec![2], selected: vec![3], linked: vec![0] };
+    let pin = crate::schema::snapshot::BitmapPinnedPixel { x: 0, y: 0, color: 0 };
+    let mut drawn = semio_framework_pack_json::to_string(&semio_framework_pack_json::array(board::board_layers(&every, 32.0)));
+    drawn.push_str(&crate::bitmap_layers_json("out", 1, 1, &document.input.palette, &[0], &[pin]));
+    drawn.push_str(&contradiction_layers(&document, &[]));
+    let ids: Vec<&str> = drawn.split("\"id\":\"").skip(1).filter_map(|rest| rest.split('"').next()).collect();
+    for id in &ids {
+        assert!(board::LEGEND.iter().any(|row| row.layers.iter().any(|pattern| names(pattern, id))), "no legend row for {id}");
+    }
+    for row in board::LEGEND {
+        for pattern in row.layers {
+            assert!(ids.iter().any(|id| names(pattern, id)), "{}: nothing draws {pattern}", row.key);
+        }
+        assert!(row.shape.iter().chain(&row.meaning).all(|text| !text.is_empty()), "{}", row.key);
+    }
+}

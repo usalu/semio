@@ -1,5 +1,5 @@
 //! 🔗️ Causal binary representation implements the original replication domain contracts.
-import { parseImageReferenceLine } from "../../../🎮️mutation/🖼️image-reference/🟦️.ts";
+import { parseStoredReferenceLine } from "../../../🎮️mutation/🧱️byte-reference/🟦️.ts";
 import type { MutationEnvelope, WireMutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "../../../🔖️sync-protocol/🟦️.ts";
 import { writeVarintU64, readVarintU64, writeVarintU64Exact, writeStr, readStr, writeBytes, readBytes, writeHash32, readHash32, writeBool, readBool } from "../🟦️.ts";
 
@@ -180,7 +180,7 @@ export function decodeEnvelope(bytes: Uint8Array, pos: [number]): WireMutationEn
   const verb = (flags & 0b10) !== 0 ? readStr(bytes, pos) : null;
   const line = (flags & 0b100) !== 0 ? readStr(bytes, pos) : null;
   const references = (flags & 0b1000) !== 0 ? readStr(bytes, pos) : null;
-  if (references !== null && parseImageReferenceLine(references) === null) throw new Error("mutation envelope: image references are not canonical");
+  if (references !== null && parseStoredReferenceLine(references) === null) throw new Error("mutation envelope: stored references are not canonical");
   return { mutation_id, document_id, actor, dependencies, observed, target, diff: { schema: diffSchema, payload: diffPayload }, inverse: { schema: inverseSchema, payload: inversePayload }, timestamp, transaction, verb, line, ...(references === null ? {} : { references }) };
 }
 

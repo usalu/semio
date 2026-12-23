@@ -630,6 +630,7 @@ where
 #[macro_export]
 macro_rules! norm_live_commands {
     ($app:ty) => {
+        $crate::norm_exchange_commands!($app);
         pub mod set_fields {
             #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
             #[dsl(keyword = "set-fields")]

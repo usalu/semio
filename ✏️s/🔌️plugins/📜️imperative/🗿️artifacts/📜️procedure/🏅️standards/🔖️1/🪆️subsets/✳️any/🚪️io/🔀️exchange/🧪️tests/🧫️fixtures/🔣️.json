@@ -1,0 +1,227 @@
+{
+  "procedures": [
+    {
+      "name": "empty",
+      "file": {
+        "schema": "procedure.document",
+        "path": {
+          "steps": []
+        },
+        "seed": {}
+      },
+      "lines": []
+    },
+    {
+      "name": "linear",
+      "file": {
+        "schema": "procedure.document",
+        "path": {
+          "steps": [
+            {
+              "id": "step-1",
+              "kind": "log.print",
+              "params": {
+                "message": "hello  world = \"q\" *x* <b> & #"
+              },
+              "bodies": {}
+            },
+            {
+              "id": "step-2",
+              "kind": "math.add",
+              "params": {
+                "a": 1,
+                "b": 2.5,
+                "into": "sum"
+              },
+              "bodies": {}
+            }
+          ]
+        },
+        "seed": {
+          "name": "Ada",
+          "x": 1
+        }
+      },
+      "lines": [
+        "- name = \"Ada\"",
+        "- x = 1",
+        "1. log.print",
+        "  - message = \"hello \\u0020world = \\\"q\\\" *x* <b> & #\"",
+        "2. math.add",
+        "  - a = 1",
+        "  - b = 2.5",
+        "  - into = \"sum\""
+      ]
+    },
+    {
+      "name": "control",
+      "file": {
+        "schema": "procedure.document",
+        "path": {
+          "steps": [
+            {
+              "id": "step-1",
+              "kind": "control.if",
+              "params": {
+                "condition": true
+              },
+              "bodies": {
+                "else": {
+                  "steps": [
+                    {
+                      "id": "step-2",
+                      "kind": "control.loop",
+                      "params": {
+                        "times": 3
+                      },
+                      "bodies": {
+                        "body": {
+                          "steps": [
+                            {
+                              "id": "step-3",
+                              "kind": "log.print",
+                              "params": {
+                                "message": "Grüße"
+                              },
+                              "bodies": {}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "then": {
+                  "steps": [
+                    {
+                      "id": "step-4",
+                      "kind": "log.print",
+                      "params": {
+                        "options": {
+                          "level": "info"
+                        }
+                      },
+                      "bodies": {}
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "step-5",
+              "kind": "effect.stop",
+              "params": {},
+              "bodies": {}
+            }
+          ]
+        },
+        "seed": {}
+      },
+      "lines": [
+        "1. control.if",
+        "  - condition = true",
+        "  - else:",
+        "    1. control.loop",
+        "      - times = 3",
+        "      - body:",
+        "        1. log.print",
+        "          - message = \"Grüße\"",
+        "  - then:",
+        "    1. log.print",
+        "      - options = {\"level\":\"info\"}",
+        "2. effect.stop"
+      ]
+    }
+  ],
+  "imports": [
+    {
+      "name": "hand-written markdown",
+      "file": "notes.md",
+      "text": "# Steps\n\n1. log.print\n   - message = hi there\n2. effect.stop\n\n- x = 4\n",
+      "expected": {
+        "schema": "procedure.document",
+        "path": {
+          "steps": [
+            {
+              "id": "step-1",
+              "kind": "log.print",
+              "params": {
+                "message": "hi there"
+              },
+              "bodies": {}
+            },
+            {
+              "id": "step-2",
+              "kind": "effect.stop",
+              "params": {},
+              "bodies": {}
+            }
+          ]
+        },
+        "seed": {
+          "x": 4
+        }
+      },
+      "notices": []
+    },
+    {
+      "name": "prose around steps",
+      "file": "notes.txt",
+      "text": "Please run this.\n1. log.print\n",
+      "expected": {
+        "schema": "procedure.document",
+        "path": {
+          "steps": [
+            {
+              "id": "step-1",
+              "kind": "log.print",
+              "params": {},
+              "bodies": {}
+            }
+          ]
+        },
+        "seed": {}
+      },
+      "notices": [
+        "procedure.content-ignored"
+      ]
+    },
+    {
+      "name": "byte order mark json",
+      "file": "p.json",
+      "text": "﻿{\"schema\": \"procedure.document\", \"path\": {\"steps\": []}, \"seed\": {\"x\": 1}}",
+      "expected": {
+        "schema": "procedure.document",
+        "path": {
+          "steps": []
+        },
+        "seed": {
+          "x": 1
+        }
+      },
+      "notices": []
+    }
+  ],
+  "refused": [
+    {
+      "name": "prose only",
+      "file": "letter.md",
+      "text": "Dear reader, nothing to run here.\n"
+    },
+    {
+      "name": "foreign json",
+      "file": "other.json",
+      "text": "{\"schema\":\"other\",\"path\":{\"steps\":[]}}"
+    },
+    {
+      "name": "pdf",
+      "file": "procedure.pdf",
+      "text": "%PDF-1.4"
+    },
+    {
+      "name": "unknown extension",
+      "file": "procedure.csv",
+      "text": "1. log.print"
+    }
+  ]
+}

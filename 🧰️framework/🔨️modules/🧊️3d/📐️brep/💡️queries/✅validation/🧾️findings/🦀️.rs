@@ -72,6 +72,14 @@ impl ValidationFindings {
         }
     }
 
+    /// 🧹️ Releases one page or the first finding per call; `true` once nothing is held.
+    pub(super) fn close(&mut self)->bool{
+        self.tail_len=0;
+        if self.pages.pop().is_some(){return false;}
+        if self.pages.capacity()!=0{self.pages=Vec::new();return false;}
+        self.first.take().is_none()
+    }
+
     #[cfg(test)]
     pub(super) fn iter(&self)->impl Iterator<Item=&ValidationIssue>{
         self.first.iter().chain(self.pages.iter().flatten())

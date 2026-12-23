@@ -3818,6 +3818,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -8930,6 +8931,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-pack-json",
+ "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-framework-value-retirement-queue",
@@ -9012,6 +9014,7 @@ dependencies = [
  "semio-s-artifact-remodel-remodeling-write",
  "semio-s-artifact-stdio-jpg-test-oracle",
  "semio-s-artifact-stdio-semio-image",
+ "semio-s-artifact-stdio-semio-mesh",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -9801,6 +9804,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-artifact-reference",
  "semio-framework-async",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-os-kernel",
@@ -9812,6 +9816,8 @@ dependencies = [
  "semio-s-artifact-stdio-las",
  "semio-s-artifact-stdio-obj",
  "semio-s-artifact-stdio-ply",
+ "semio-s-artifact-stdio-semio-image",
+ "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-semio-mesh-import",
  "semio-s-artifact-stdio-stl",
 ]
@@ -9985,6 +9991,7 @@ dependencies = [
  "semio-framework-artifact-reference",
  "semio-framework-async",
  "semio-framework-io-base64",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-os-kernel",
@@ -9994,6 +10001,8 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-obj",
+ "semio-s-artifact-stdio-semio-image",
+ "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-semio-mesh-export",
  "semio-s-artifact-stdio-stl",
 ]

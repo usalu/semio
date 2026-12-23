@@ -1,6 +1,7 @@
 //! 📐️ 📐️ Forms play app commands command — `patch-vector-field`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::editor::forms::support::parse_value_json;
 use crate::mutations::update_block_operations;
 use crate::{op::FormMutation, FormsSnapshot};
@@ -35,9 +36,12 @@ pub struct PatchVectorField {
 
 pub fn handle(payload: &PatchVectorField, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     let raw_value = parse_value_json(&payload.value_json);
+    if !matches!(payload.field.as_str(), "label" | "value") { return Err(forms_fault("forms.patch.unknown-field")); }
+    let location = crate::schema::locate_question(doc.snapshot, &payload.question_id).ok_or_else(|| forms_fault("forms.vector.missing"))?;
+    if !location.question.fields.iter().flatten().any(|entry| entry.key == payload.field_key) { return Err(forms_fault("forms.vector.missing")); }
     match patch_vector_field(doc.snapshot, &payload.question_id, &payload.field_key, &payload.field, &raw_value) {
         Some(operations) => Ok(Emit::mutations(operations)),
-        None => Ok(Emit::default()),
+        None => Err(forms_fault("forms.vector.missing")),
     }
 }
 

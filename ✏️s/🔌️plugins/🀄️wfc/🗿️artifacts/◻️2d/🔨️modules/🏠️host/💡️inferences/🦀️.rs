@@ -185,6 +185,8 @@ pub struct Wfc2dInferenceJob {
     pub(crate) publication: Option<Box<semio_s_plugin_wfc_engine::job::Publication>>,
     pub(crate) lent: Wfc2dInferenceJobLent,
     pub(crate) restore_done: bool,
+    /// 🔚️ Set once the run is being closed: a run closed before its model exists searches nothing.
+    pub(crate) closing: bool,
     pub(crate) child_end: Option<InferenceChildEnd>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
     pub(crate) terminal_publications: bool,
@@ -235,6 +237,7 @@ impl Wfc2dInferenceJob {
             publication: None,
             lent: Wfc2dInferenceJobLent::Own,
             restore_done: false,
+            closing: false,
             child_end: None,
             output_payload: None,
             terminal_publications: false,
@@ -245,6 +248,11 @@ impl Wfc2dInferenceJob {
     pub fn with_terminal_publications(mut self) -> Self {
         self.terminal_publications = true;
         self
+    }
+
+    /// 🪜️ The stage the next turn works on, so a test law can count turns per stage.
+    pub fn stage(&self) -> Wfc2dInferenceStage {
+        self.stage
     }
 
     /// 🔎️ Whether a collapse or its restore is running, so a test law can see that a closed run never starts one.
@@ -313,7 +321,7 @@ impl Wfc2dInferenceJob {
     /// 👁️ A preview is due after enough units or time, and ends the turn only once the turn is spent or the time interval has passed, so a large turn keeps working.
     pub(crate) fn preview_now(&self, now_ms: u64, spent: bool) -> bool {
         let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
-        elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
+        !self.terminal_publications && (elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL))
     }
 
     /// 🏗️ One relation per distinct edge `relation` string. Each is SELF-INVERSE and every arc is
@@ -558,7 +566,7 @@ impl Wfc2dInferenceJob {
         } else {
             self.stage = Wfc2dInferenceStage::MapCommit;
         }
-        self.stage_preview(context)
+        if self.terminal_publications { self.run(context) } else { self.stage_preview(context) }
     }
 
     /// ⏭️ Runs the bounded compile, map and encode spans; a child or restore turn is requested, never taken here.
@@ -599,7 +607,10 @@ impl Wfc2dInferenceJob {
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
                         self.restore_done = false;
                         self.stage = Wfc2dInferenceStage::Solve;
-                        return self.stage_preview(context);
+                        if !self.terminal_publications {
+                            return self.stage_preview(context);
+                        }
+                        continue;
                     }
                     return Wfc2dInferenceJobRun::StepRestore;
                 }
@@ -633,8 +644,19 @@ impl Wfc2dInferenceJob {
         }
     }
 
-    /// 🤝️ Closes the lent preview or fault turn by turn from the next step's own wallet.
+    /// 📤️ Encodes until the result is sealed or the turn is spent.
     fn encode_output(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        loop {
+            let before = (context.retained_grant(), self.commit_cursor, self.commit_encoded, self.commit_bytes.capacity());
+            self.encode_one(context)?;
+            let stalled = before == (context.retained_grant(), self.commit_cursor, self.commit_encoded, self.commit_bytes.capacity());
+            if self.output_payload.is_some() || stalled || context.should_yield() || context.is_cancelled() {
+                return Ok(());
+            }
+        }
+    }
+
+    fn encode_one(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::receive_original_retained_work;
         let output = self.output.as_mut().expect("owned output builder");
         if !output.is_initialized() { let turn = output.advance_initialization(context); receive_original_retained_work(context, turn)?; return Ok(()); }
@@ -668,7 +690,7 @@ impl Wfc2dInferenceJob {
     /// 📏️ Quotes the next close turn in the order the ladder spends them.
     fn close_demands(&self) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         let nested = |mut demand: semio_framework_value::RetirementDemand| -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-            demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "inference close depth overflow"))?;
+            demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "inference close depth overflow / Tiefe beim Schließen der Inferenz läuft über"))?;
             Ok(demand)
         };
         if self.publication.is_some() { return semio_s_plugin_wfc_engine::job::publication_retirement_demands(&self.publication); }
@@ -698,7 +720,7 @@ impl Wfc2dInferenceJob {
         if self.publication.as_ref().is_some_and(|publication| publication.needs_retirement()) {
             return self.retire_delivered(context);
         }
-        if context.is_cancelled() {
+        if context.is_cancelled() || (self.closing && self.restore.is_none() && self.child.is_none()) {
             return Ok(JobOutcomeBorrow::admit_cancelled(context)?);
         }
         if context.operation() != self.operation.operation || context.generation() != self.operation.generation {
@@ -757,7 +779,7 @@ impl InteractiveJob for Wfc2dInferenceJob {
 
     fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
         use semio_framework_job::JobOutcomeKind;
-        let absent = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "inference outcome has no retained owner");
+        let absent = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "inference outcome has no retained owner / Inferenzergebnis hat keinen haltenden Besitzer");
         match descriptor.kind() {
             JobOutcomeKind::Yield => descriptor.yielded(),
             JobOutcomeKind::Cancelled => descriptor.cancelled(),
@@ -771,6 +793,7 @@ impl InteractiveJob for Wfc2dInferenceJob {
     }
 
     fn begin_close(&mut self) {
+        self.closing = true;
         if let Some(restore) = self.restore.as_mut() {
             restore.begin_close();
         }
@@ -989,6 +1012,9 @@ impl store::InferredField<Wfc2dSnapshot> for Wfc2dEntropy {
     }
 }
 
+/// 📏️ The most slot and tile text, as JSON writes it, one partial result names; the gateway leaves a partial result above 1 MiB out.
+pub const WFC_2D_PARTIAL_MAXIMUM_TEXT_BYTES: usize = 1 << 19;
+
 /// 🛣️ The production service of `s.wfc.wfc2d.solve`.
 pub fn wfc2d_inference_service() -> semio_plugin::ArtifactInferenceService {
     semio_plugin::retained_job_inference_service::<Wfc2dInferenceJob>(wfc2d_inference_metadata())
@@ -1051,8 +1077,12 @@ impl semio_plugin::RetainedInferenceJob for Wfc2dInferenceJob {
 
     fn partial(&self) -> Option<Vec<u8>> {
         let mut commit = Wfc2dInferenceCommit::default();
+        let mut room = WFC_2D_PARTIAL_MAXIMUM_TEXT_BYTES;
         for (node, tile) in self.decided() {
             if let Some(slot) = self.snapshot.slots.get(node) {
+                let text = semio_framework_pack_json::to_json_string(&slot.id).len() + semio_framework_pack_json::to_json_string(tile).len() + 2;
+                let Some(left) = room.checked_sub(text) else { break };
+                room = left;
                 commit.assignments.insert(slot.id.clone(), tile.clone());
             }
         }

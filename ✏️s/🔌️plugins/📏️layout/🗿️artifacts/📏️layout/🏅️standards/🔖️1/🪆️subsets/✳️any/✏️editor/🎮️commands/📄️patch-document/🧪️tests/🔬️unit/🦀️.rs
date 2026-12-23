@@ -312,3 +312,96 @@ fn scalar_dictionary_controls_and_nested_member_order_share_the_span_guard() {
     let history = semio_plugin::HistoryView::empty();
     assert!(semio_s_artifact_layout_layout_editor_commands::patch_document::handle(&payload, &ArtifactView::new(&snapshot, &history), &ConfigView { snapshot: &config, window: None }).is_err());
 }
+
+/// 🧫️ The demo document with a second threaded text frame, two guides and two unused links.
+fn refusal_document() -> semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot {
+    use semio_s_artifact_layout_layout_model::{Frame, LayoutRect};
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let mut second = document.pages[0].frames.iter().find(|frame| frame.id() == "frame-text-1").unwrap().clone();
+    let Frame::Text { id, thread_next, .. } = &mut second else { panic!("text frame") };
+    *id = "frame-text-2".into();
+    *thread_next = Some("frame-text-1".into());
+    document.pages[0].frames.push(second);
+    document.pages[0].layers[0].object_ids.push("frame-text-2".into());
+    document.pages[0].guides = vec![LayoutRect { x: 0.0, y: 10.0, width: 400.0, height: 0.0 }, LayoutRect { x: 0.0, y: 20.0, width: 400.0, height: 0.0 }];
+    for id in ["link-spare", "link-spare-2"] {
+        let mut link = document.links[0].clone();
+        link.id = id.into();
+        document.links.push(link);
+    }
+    document
+}
+
+fn run_case(document: &semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot, case: &serde_json::Value) -> Result<Emit<semio_s_artifact_layout_layout_mutations::LayoutMutation, LayoutConfigMutation>, Fault> {
+    let config = LayoutConfig::default();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(document, &history);
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let text = |key: &str| case[key].as_str().unwrap_or_default().to_string();
+    let (field, value) = (text("field"), text("value"));
+    match case["command"].as_str().unwrap() {
+        "frame" => patch_frame::handle(&patch_frame::PatchFrame { frame_id: text("target"), page_id: Some("page-1".into()), field, value }, &doc, &cfg),
+        "page" => patch_page::handle(&patch_page::PatchPage { page_id: Some(text("target")), field, value }, &doc, &cfg),
+        _ => semio_s_artifact_layout_layout_editor_commands::patch_document::handle(&PatchDocument { field, value }, &doc, &cfg),
+    }
+}
+
+fn refusal_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🔣️refusals.json")).expect("refusal vectors")
+}
+
+#[test]
+fn refused_patches_raise_coded_faults_that_both_languages_name() {
+    let document = refusal_document();
+    let mut failures = Vec::new();
+    for case in refusal_fixture()["cases"].as_array().unwrap() {
+        let code = case["code"].as_str().unwrap();
+        match run_case(&document, case) {
+            Ok(emit) => failures.push(format!("{case} emitted {} mutations", emit.artifact_mutations.len())),
+            Err(fault) if !format!("{fault:?}").contains(code) => failures.push(format!("{case} raised {fault:?}")),
+            Err(_) => {}
+        }
+        if !semio_s_artifact_layout_layout_editor_commands::faults::NOTICES.iter().any(|notice| notice.code == code && !notice.en.is_empty() && !notice.de.is_empty()) {
+            failures.push(format!("{code} has no notice"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn accepted_patches_emit_exactly_the_named_mutations() {
+    use semio_s_artifact_layout_layout_mutations::LayoutMutation as M;
+    let document = refusal_document();
+    for case in refusal_fixture()["accepted"].as_array().unwrap() {
+        let emit = run_case(&document, case).unwrap_or_else(|fault| panic!("{case} refused: {fault:?}"));
+        let names: Vec<&str> = emit.artifact_mutations.iter().map(|mutation| match mutation {
+            M::DeleteFrame(_) => "delete-frame",
+            M::CreateFrame(_) => "create-frame",
+            M::ChangeFrameWrapMode(_) => "change-frame-wrap-mode",
+            M::UpdateTextFrame(_) => "update-text-frame",
+            M::SetPageGuides(_) => "set-page-guides",
+            M::DeleteLink(_) => "delete-link",
+            _ => "other",
+        }).collect();
+        assert_eq!(serde_json::json!(names), case["mutations"], "{case}");
+    }
+}
+
+#[test]
+fn a_relinked_image_frame_keeps_its_place_and_unused_links_are_gone() {
+    use protocol::{ColdMutation as _, ColdMutationDiff as _};
+    use semio_s_artifact_layout_layout_model::Frame;
+    let original = refusal_document();
+    let apply = |document: semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot, case: serde_json::Value| {
+        run_case(&document, &case).unwrap_or_else(|fault| panic!("{case} refused: {fault:?}")).artifact_mutations.iter().fold(document, |held, mutation| {
+            let outcome = mutation.diff(&held);
+            protocol::apply_diff_cold(outcome.diff(), &held).unwrap_or_else(|error| panic!("{case} did not apply: {error:?}"))
+        })
+    };
+    let relinked = apply(original.clone(), serde_json::json!({ "command": "frame", "target": "frame-image-1", "field": "linkId", "value": "link-spare" }));
+    let order = |document: &semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot| (document.pages[0].frames.iter().map(|frame| frame.id().to_string()).collect::<Vec<_>>(), document.pages[0].layers[0].object_ids.clone());
+    assert_eq!(order(&relinked), order(&original));
+    assert!(matches!(relinked.pages[0].frames.iter().find(|frame| frame.id() == "frame-image-1"), Some(Frame::Image { link_id, .. }) if link_id == "link-spare"));
+    let cleaned = apply(relinked, serde_json::json!({ "command": "document", "field": "deleteUnusedLinks", "value": "true" }));
+    assert_eq!(cleaned.links.iter().map(|link| link.id.as_str()).collect::<Vec<_>>(), ["link-spare"]);
+}

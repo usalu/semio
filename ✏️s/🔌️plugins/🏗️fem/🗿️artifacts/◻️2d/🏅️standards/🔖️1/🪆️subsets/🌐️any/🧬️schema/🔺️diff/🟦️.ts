@@ -2,7 +2,12 @@
 export type Fem2dLoadPatch =
   | { kind: "nodal"; nodeId?: string; dof?: FemDof; value?: Binary64 }
   | { kind: "memberUdl"; elementId?: string; wx?: Binary64; wy?: Binary64 }
-  | { kind: "area"; regionId?: string; pressure?: Binary64 };
+  | { kind: "area"; regionId?: string; pressure?: Binary64 }
+  | { kind: "edge"; regionId?: string; edge?: bigint; fx0?: Binary64; fy0?: Binary64; fx1?: Binary64; fy1?: Binary64 }
+  | { kind: "point"; regionId?: string; x?: Binary64; y?: Binary64; fx?: Binary64; fy?: Binary64 }
+  | { kind: "thermal"; regionId?: string; deltaT?: Binary64 }
+  | { kind: "memberThermal"; elementId?: string; deltaT?: Binary64 }
+  | { kind: "prescribed"; nodeId?: string; dof?: FemDof; value?: Binary64 };
 /** ⚖️ Keyed term changes retain exact list positions and own only supplied factors. */
 export interface Fem2dCombinationTermPatch { factor?: Binary64; }
 export interface Fem2dCombinationTermsDelta {
@@ -30,6 +35,12 @@ export interface Fem2dSupportPatch {
   tx?: boolean;
   ty?: boolean;
   rz?: boolean;
+  springTx?: Binary64;
+  springTy?: Binary64;
+  springRz?: Binary64;
+  edgeRegionId?: string;
+  edgeIndex?: bigint;
+  edgeEndNodeId?: string;
 }
 
 /** 🩹️ Sparse region fields preserve authored field ownership. */
@@ -55,13 +66,14 @@ export interface Fem2dMaterialPatch {
   e?: Binary64;
   nu?: Binary64;
   rho?: Binary64;
+  alpha?: Binary64;
 }
 
-import {parseFemFixedDofs,parseFemNode,parseFemElement,parseFemRegion,parseFemMaterial,parseFemSection,parseFemSupport,parseFemLoad,parseFemLoadCase,parseFemCombination} from "../📸️snapshot/🟦️.ts";
+import {parseFemCount,parseFemFixedDofs,parseFemNode,parseFemElement,parseFemRegion,parseFemMaterial,parseFemSection,parseFemSupport,parseFemLoad,parseFemLoadCase,parseFemCombination} from "../📸️snapshot/🟦️.ts";
 /** 🧬️ Fem2d diff schema — sparse field delta. */
 
-import type {FemDof,FemNode,FemElement,FemMaterial,FemSection,FemSupport,FemLoad,FemLoadCase,FemRegion,FemCombination} from "../📸️snapshot/🟦️.ts";
-export type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from "../📸️snapshot/🟦️.ts";
+import type {FemSolver,FemPreconditioner,FemFormulation,FemMeshSettings,FemDof,FemNode,FemElement,FemMaterial,FemSection,FemSupport,FemSupportSpring,FemSupportEdge,FemLoad,FemLoadCase,FemRegion,FemCombination} from "../📸️snapshot/🟦️.ts";
+export type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemSupportSpring,FemSupportEdge,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings,FemElementOrder,FemSingularityMode,FemSolver,FemPreconditioner,FemFormulation,FemSingularitySettings,FemAdaptiveSettings,FemMeshTarget,FemMeshSize,FemMeshSettings} from "../📸️snapshot/🟦️.ts";
 
 
 export interface Fem2dDiff {
@@ -83,6 +95,7 @@ export interface Fem2dDiff {
   combinations?: Fem2dCombinationsDelta;
   /** 🔭️ @state artifact */
   analysis?: Fem2dAnalysisPatch;
+  mesh?: FemMeshSettings;
   /** 🔄️ @state config */
 }
 
@@ -320,6 +333,14 @@ export interface Fem2dAnalysisPatch {
   modalCount?: number;
   bucklingCount?: number;
   deformationScale?: number;
+  solver?: FemSolver;
+  tolerance?: number;
+  maxIterations?: number;
+  preconditioner?: FemPreconditioner;
+  residualLimit?: number;
+  eigenTolerance?: number;
+  eigenMaxIterations?: number;
+  formulation?: FemFormulation;
 }
 
 export interface Fem2dCombinationRemoval {
@@ -511,11 +532,19 @@ export function parseFem2dLoadsDelta(value: unknown, at = "$"): Fem2dLoadsDelta 
 }
 
 export function parseFem2dAnalysisPatch(value: unknown, at = "$"): Fem2dAnalysisPatch {
-  const row = femFem2dDiffGuardClosed(femFem2dDiffGuardObject(value, at), at, ["modalCount", "bucklingCount", "deformationScale"]);
+  const row = femFem2dDiffGuardClosed(femFem2dDiffGuardObject(value, at), at, ["modalCount", "bucklingCount", "deformationScale", "solver", "tolerance", "maxIterations", "preconditioner", "residualLimit", "eigenTolerance", "eigenMaxIterations", "formulation"]);
   return {
     modalCount: row["modalCount"] === undefined ? undefined : femFem2dDiffGuardInteger(row["modalCount"], `${at}.modalCount`, {"minimum": 1}),
     bucklingCount: row["bucklingCount"] === undefined ? undefined : femFem2dDiffGuardInteger(row["bucklingCount"], `${at}.bucklingCount`, {"minimum": 1}),
     deformationScale: row["deformationScale"] === undefined ? undefined : femFem2dDiffGuardNumber(row["deformationScale"], `${at}.deformationScale`),
+    solver: row["solver"] as FemSolver | undefined,
+    preconditioner: row["preconditioner"] as FemPreconditioner | undefined,
+    formulation: row["formulation"] as FemFormulation | undefined,
+    tolerance: row["tolerance"] === undefined ? undefined : femFem2dDiffGuardNumber(row["tolerance"], `${at}.tolerance`),
+    residualLimit: row["residualLimit"] === undefined ? undefined : femFem2dDiffGuardNumber(row["residualLimit"], `${at}.residualLimit`),
+    eigenTolerance: row["eigenTolerance"] === undefined ? undefined : femFem2dDiffGuardNumber(row["eigenTolerance"], `${at}.eigenTolerance`),
+    maxIterations: row["maxIterations"] === undefined ? undefined : femFem2dDiffGuardInteger(row["maxIterations"], `${at}.maxIterations`, {"minimum": 1}),
+    eigenMaxIterations: row["eigenMaxIterations"] === undefined ? undefined : femFem2dDiffGuardInteger(row["eigenMaxIterations"], `${at}.eigenMaxIterations`, {"minimum": 1}),
   };
 }
 
@@ -821,13 +850,13 @@ export function parseFem2dMaterialPatch(value: unknown, at = "$"): Fem2dMaterial
   const row = femFem2dDiffGuardObject(value, at);
   const patch: Fem2dMaterialPatch = {};
   for (const key of Object.keys(row)) {
-    if (!["name", "e", "nu", "rho"].includes(key)) return femFem2dDiffGuardReject(`${at}.${key}`, "unknown material field");
+    if (!["name", "e", "nu", "rho", "alpha"].includes(key)) return femFem2dDiffGuardReject(`${at}.${key}`, "unknown material field");
     if (key === "name") {
       patch.name = femFem2dDiffGuardString(row[key], `${at}.${key}`);
     } else {
       const word = parseBinary64(row[key]);
       const number = binary64Value(word);
-      if (!Number.isFinite(number) || (key === "nu" ? number <= -1 || number >= 0.5 : number <= 0)) return femFem2dDiffGuardReject(`${at}.${key}`, "invalid material value");
+      if (!Number.isFinite(number) || (key === "nu" ? number <= -1 || number >= 0.5 : key === "alpha" ? number < 0 || number > 1e-3 : number <= 0)) return femFem2dDiffGuardReject(`${at}.${key}`, "invalid material value");
       patch[key as Exclude<keyof Fem2dMaterialPatch, "name">] = word;
     }
   }
@@ -908,8 +937,10 @@ export function parseFem2dSupportPatch(value: unknown, at = "$"): Fem2dSupportPa
   const patch: Fem2dSupportPatch = {};
   if (Object.hasOwn(row, "fixed") && ["tx", "ty", "rz"].some(key => Object.hasOwn(row, key))) return femFem2dDiffGuardReject(at, "whole fixed set and membership setters are exclusive");
   for (const key of Object.keys(row)) {
-    if (!["nodeId", "fixed", "tx", "ty", "rz"].includes(key)) return femFem2dDiffGuardReject(`${at}.${key}`, "unknown support field");
-    if (key === "nodeId") { patch.nodeId = femFem2dDiffGuardString(row[key], `${at}.${key}`); }
+    if (!["nodeId", "fixed", "tx", "ty", "rz", "springTx", "springTy", "springRz", "edgeRegionId", "edgeIndex", "edgeEndNodeId"].includes(key)) return femFem2dDiffGuardReject(`${at}.${key}`, "unknown support field");
+    if (key === "nodeId" || key === "edgeRegionId" || key === "edgeEndNodeId") { patch[key] = femFem2dDiffGuardString(row[key], `${at}.${key}`); }
+    if (key === "springTx" || key === "springTy" || key === "springRz") { const word = parseBinary64(row[key]); const number = binary64Value(word); if (!Number.isFinite(number) || number < 0) return femFem2dDiffGuardReject(`${at}.${key}`, "non-negative stiffness required"); patch[key] = word; }
+    if (key === "edgeIndex") patch.edgeIndex = parseFemCount(row[key], `${at}.${key}`);
     if (key === "fixed") { patch.fixed = parseFemFixedDofs(row[key], `${at}.${key}`); }
     if (key === "tx") { if (typeof row[key] !== "boolean") return femFem2dDiffGuardReject(`${at}.${key}`, "boolean required"); patch.tx = row[key] as boolean; }
     if (key === "ty") { if (typeof row[key] !== "boolean") return femFem2dDiffGuardReject(`${at}.${key}`, "boolean required"); patch.ty = row[key] as boolean; }
@@ -936,13 +967,14 @@ export function parseFem2dElementPatch(value: unknown, at = "$"): Fem2dElementPa
 /** 🛡️ Admits a tagged field patch without identity, nulls or unknown fields. */
 export function parseFem2dLoadPatch(value: unknown, at = "$"): Fem2dLoadPatch {
   const row = femFem2dDiffGuardObject(value, at);
-  const kind = femFem2dDiffGuardMember(row.kind, `${at}.kind`, ["nodal", "memberUdl", "area"] as const);
-  const fields: Record<string, readonly string[]> = { nodal: ["nodeId", "dof", "value"], memberUdl: ["elementId", "wx", "wy"], area: ["regionId", "pressure"] };
+  const kind = femFem2dDiffGuardMember(row.kind, `${at}.kind`, ["nodal", "memberUdl", "area", "edge", "point", "thermal", "memberThermal", "prescribed"] as const);
+  const fields: Record<string, readonly string[]> = { nodal: ["nodeId", "dof", "value"], memberUdl: ["elementId", "wx", "wy"], area: ["regionId", "pressure"], edge: ["regionId", "edge", "fx0", "fy0", "fx1", "fy1"], point: ["regionId", "x", "y", "fx", "fy"], thermal: ["regionId", "deltaT"], memberThermal: ["elementId", "deltaT"], prescribed: ["nodeId", "dof", "value"] };
   const patch: Record<string, unknown> = { kind };
   for (const key of Object.keys(row)) {
     if (key === "kind") continue;
     if (!fields[kind].includes(key)) return femFem2dDiffGuardReject(`${at}.${key}`, "unknown load field");
     if (["nodeId", "elementId", "regionId"].includes(key)) patch[key] = femFem2dDiffGuardString(row[key], `${at}.${key}`);
+    else if (key === "edge") patch[key] = parseFemCount(row[key], `${at}.${key}`);
     else if (key === "dof") patch[key] = femFem2dDiffGuardMember(row[key], `${at}.${key}`, ["Tx", "Ty", "Tz", "Rx", "Ry", "Rz"] as const);
     else { const word = parseBinary64(row[key]); if (!Number.isFinite(binary64Value(word))) return femFem2dDiffGuardReject(`${at}.${key}`, "finite value required"); patch[key] = word; }
   }

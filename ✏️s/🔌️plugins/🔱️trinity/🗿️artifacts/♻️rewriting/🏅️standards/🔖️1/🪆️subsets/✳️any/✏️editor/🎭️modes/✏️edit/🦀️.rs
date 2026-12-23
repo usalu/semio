@@ -13,7 +13,7 @@ pub const TRINITY_REWRITING_MODE_EDIT: &str = "edit";
 //#region 🔖️Definition
 /// 🧱️ Stitched into the app manifest by `crate::editor::rewriting::create_rewriting_app`.
 pub fn definition() -> ModeDefinition {
-    ModeDefinition { id: TRINITY_REWRITING_MODE_EDIT.into(), label: LocalizedLabel::native("Explore", "Erkunden"), icon_id: "focus".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
+    ModeDefinition { id: TRINITY_REWRITING_MODE_EDIT.into(), label: LocalizedLabel::native("Explore", "Erkunden"), icon_id: "focus".into(), tools: vec![::semio_framework_async::poll::resolve_ready(semio_plugin::ToolRef::new(crate::editor::rewriting::ids::TRINITY_REWRITING_PREVIEW_TOOL))], layout_id: None, commands: Vec::new() }
 }
 
 /// 🪟️ One quadrant of the layout: a stack holding a single window kind.

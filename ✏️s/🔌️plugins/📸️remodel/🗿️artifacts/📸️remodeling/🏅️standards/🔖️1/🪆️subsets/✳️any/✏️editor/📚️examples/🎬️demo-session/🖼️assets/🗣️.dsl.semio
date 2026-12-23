@@ -44,7 +44,7 @@ results {
       child_id=remodeling-mesh-constant-box target=artifact-id="remodeling-mesh-constant:box" artifact-kind=s.stdio.semio standard=v1 subset=mesh
     }
   }
-  tracks [id:TEXT length:UINT class:ENUM mean-speed-m-s:QTY] {
+  tracks [id:TEXT length:UINT class:ENUM mean-speed:NUM] {
   }
 }
 streams [id:TEXT name:TEXT kind:ENUM camera-id:TEXT sync-offset-ms:NUM fps-hint:NUM frames:TABLE source:BLOCK] {

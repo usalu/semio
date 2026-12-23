@@ -12,13 +12,10 @@ use {semio_framework_artifact_reference::StandardId};
 /// `📓️recipe-subset.md` §4b). `extensions: ["drawing"]` is the real, carried-over value (the codec
 /// row's own claim).
 pub fn standard<A: crate::DrawingApplication>() -> StandardDeclaration<A> {
-    StandardDeclaration { id: StandardId("1"), media: MediaDeclaration { mimes: &["application/vnd.semio.drawing+json"], extensions: &["drawing"] }, subsets: vec![subsets::any::subset()] }
+    StandardDeclaration { id: StandardId("1"), media: MediaDeclaration { mimes: &["application/vnd.semio.drawing+json"], extensions: &["drawing"] }, subsets: vec![subset_any::subset()] }
 }
 
 //#region 🪢️TaxonomyMounts
-#[path = "."]
-pub mod subsets {
-    #[path = "🪆️subsets/✳️any/🦀️.rs"]
-    pub mod any;
-}
+#[path = "🪆️subsets/✳️any/🦀️.rs"]
+pub mod subset_any;
 //#endregion 🪢️TaxonomyMounts

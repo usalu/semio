@@ -12,6 +12,19 @@ use semio_plugin_host_guest_runtime::{CompiledHandle, GuestInstance, GuestRuntim
 use semio_plugin_host_actor_failure::{ActorFailureRecipient,ActorFailureFetch,GuestOperationLedger};
 use semio_plugin_host_post_turn_relay::{GuestRelayUnitFlow, GuestRelayUnitStatus, NativeInstanceRetirement};
 
+/// 🔬️ Behind `SEMIO_GUEST_PROFILE`, prints how many guest calls each input took; off by default and free then.
+fn count_input_call(settled: bool, called: bool) {
+    static PROFILED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("SEMIO_GUEST_PROFILE").is_some());
+    static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    if !*PROFILED {
+        return;
+    }
+    CALLS.fetch_add(u64::from(called), std::sync::atomic::Ordering::Relaxed);
+    if settled {
+        eprintln!("[guest-profile] input-calls={}", CALLS.swap(0, std::sync::atomic::Ordering::Relaxed));
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase { Boot, ReleaseBoot, ReleaseBootstrap, CloseContext, ReleaseContext, Encode, Input, Poll, ReleaseHeader, Decode, ParserClose, ReleaseOutput, CloseOutput, CloseReceipt, Deliver, RetireCapture, CloseDecoder, Complete, Fault }
 
@@ -391,6 +404,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
                 let input_budget = self.input_budget.ok_or_else(|| invalid("Poll input lost its original infrastructure loan"))?;
                 let status = self.unit.advance_step(runtime, instance, input_budget, execution, cx)?;
                 if self.unit.progress().is_some() { self.input_progress_pending = true; }
+                count_input_call(matches!(status, GuestRelayUnitStatus::Complete), self.input_progress_pending);
                 match status {
                     GuestRelayUnitStatus::Output => {
                         self.frozen = true;

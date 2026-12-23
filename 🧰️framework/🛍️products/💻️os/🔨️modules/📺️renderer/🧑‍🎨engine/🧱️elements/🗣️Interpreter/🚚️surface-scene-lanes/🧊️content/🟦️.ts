@@ -80,6 +80,7 @@ export class SceneContentStore {
   private readonly readers = new Map<string, WindowResourceReader>();
   private readonly gone = new Set<string>();
   private references: readonly string[] = [];
+  private scene: unknown;
   private carrier = "";
 
   constructor(window: string, surfaceKey: string) {
@@ -94,14 +95,15 @@ export class SceneContentStore {
     return parseWindowResourcePage(`${WINDOW_RESOURCE.prefix}${this.owner}.${key}.1`)?.resource;
   }
 
-  /** 🔭️ Takes the references of the newest scene; a changed set forgets every `gone` answer. */
-  want(references: readonly string[]): void {
-    if (references.length !== this.references.length || references.some((reference, index) => reference !== this.references[index])) this.gone.clear();
+  /** 🔭️ Takes the references of the newest scene; a changed set or `scene` forgets every `gone` answer. */
+  want(references: readonly string[], scene?: unknown): void {
+    if (scene !== this.scene || references.length !== this.references.length || references.some((reference, index) => reference !== this.references[index])) this.gone.clear();
     this.references = references;
+    this.scene = scene;
   }
 
-  /** 📥️ Accepts the frames of one publication's carrier text; a page only through its resource reader, a repeated or foreign frame is ignored. */
-  accept(carrier: string): void {
+  /** 📥️ Accepts the frames of one publication's carrier text; a page only through its resource reader, a repeated or foreign frame is ignored, and so is a resource `known` names. */
+  accept(carrier: string, known?: ReadonlySet<string>): void {
     for (const frame of carrier === this.carrier ? [] : sceneContentFrames(carrier)) {
       if (!frame.key.startsWith(`${WINDOW_RESOURCE.prefix}${this.owner}.`)) continue;
       if (frame.text === undefined) {
@@ -111,7 +113,7 @@ export class SceneContentStore {
       const page = parseWindowResourcePage(frame.key);
       if (!page) continue;
       const key = page.resource.key.slice(`${WINDOW_RESOURCE.prefix}${this.owner}.`.length);
-      if (this.texts.has(key)) continue;
+      if (this.texts.has(key) || known?.has(key)) continue;
       const reader = this.readers.get(key) ?? new WindowResourceReader(page.resource);
       if (page.index !== reader.next) continue;
       if (!reader.accept(page, frame.text)) {
@@ -144,12 +146,22 @@ export class SceneContentStore {
     return references.every((reference) => this.parsed.has(reference));
   }
 
-  /** 📨️ The next batch for the newest scene, in lane order, bounded by the contract's batch limits; the guest serves as much of it as one publication fits. */
-  batch(): readonly SceneContentRequest[] {
+  /** 🚚️ Whether any page of `reference` has arrived. */
+  started(reference: string): boolean {
+    return sceneContentKeys(reference).some((key) => this.readers.has(key) || this.texts.has(key));
+  }
+
+  /** 🕳️ Whether `reference` still has a resource to fetch that the guest has not answered `gone`. */
+  pending(reference: string): boolean {
+    return !this.parsed.has(reference) && sceneContentKeys(reference).some((key) => !this.texts.has(key) && !this.gone.has(key));
+  }
+
+  /** 📨️ The next batch for the newest scene, in lane order, bounded by the contract's batch limits; the guest serves as much of it as one publication fits. A reference with something left to fetch is taken only while `admit` accepts it. */
+  batch(admit?: (reference: string) => boolean): readonly SceneContentRequest[] {
     const requests: SceneContentRequest[] = [];
     let bytes = 0;
     for (const reference of this.references) {
-      if (this.parsed.has(reference)) continue;
+      if (this.parsed.has(reference) || admit && (requests.length >= WINDOW_RESOURCE.contentBatchResources || bytes >= WINDOW_RESOURCE.contentBatchBytes || !this.pending(reference) || !admit(reference))) continue;
       for (const key of sceneContentKeys(reference)) {
         const resource = this.resource(key);
         if (!resource || this.texts.has(key) || this.gone.has(key) || requests.some((request) => request.key === resource.key)) continue;
@@ -162,15 +174,15 @@ export class SceneContentStore {
     return requests;
   }
 
-  /** 📊️ Bytes held and named by the newest scene. */
-  progress(): Readonly<{ received: number; total: number }> {
+  /** 📊️ Bytes held and named by the newest scene; `held` names the references another owner already has. */
+  progress(held?: (reference: string) => boolean): Readonly<{ received: number; total: number }> {
     let received = 0;
     let total = 0;
     for (const reference of this.references) {
       for (const key of sceneContentKeys(reference)) {
         const bytes = this.resource(key)?.bytes ?? 0;
         total += bytes;
-        received += this.parsed.has(reference) || this.texts.has(key) ? bytes : this.readers.get(key)?.completedBytes ?? 0;
+        received += this.parsed.has(reference) || this.texts.has(key) || held?.(reference) ? bytes : this.readers.get(key)?.completedBytes ?? 0;
       }
     }
     return { received, total };

@@ -4,7 +4,7 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 #[semio_framework_async_macros::async_test]
 async fn op_binary_round_trips_and_agrees_with_text() {
     let scene = default_remodeling_scene();
-    let operation = semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_feature_params(scene.params.feature);
+    let operation = semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_feature_params::update_feature_params(scene.params.feature);
     semio_os_store_test_support::assert_op_text_binary_equivalence(&operation);
     let bytes = encode_op(&operation).expect("encode");
     assert_eq!(decode_op(&bytes).expect("decode"), operation);
@@ -28,14 +28,14 @@ async fn store_roundtrips_through_document_text() {
     store.close_owned_unscheduled().expect("remodeling document store closes through its exact bounded owners");
 }
 
-/// 📮️ LAW: a bound store publishes the binary frame a reload decodes, never the canonical text.
+/// 📮️ LAW: a bound store is registered with the bare record body a reload decodes, never the canonical text.
 #[test]
 fn published_bytes_are_the_frame_a_reload_decodes() {
-    use semio_os_kernel::os_store::{ArtifactOperationWire, ArtifactPersistedOperation, ArtifactPreparedOperationSource};
+    use semio_os_kernel::os_store::{ArtifactOperationWire, ArtifactPersistedOperation};
     use crate::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
     let wire = <RemodelingMutation as ArtifactPersistedOperation>::install_persisted_receiving(ArtifactOperationWire::canonical());
-    for operation in [semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_feature_params(default_remodeling_scene().params.feature)] {
-        let Some(ArtifactPreparedOperationSource::Encoded { body }) = wire.source(&operation) else { panic!("the published source is not the binary frame") };
-        assert_eq!(<RemodelingMutation as protocol::OpBinary>::decode_op(&body.encode_once().expect("published frame")).expect("reload"), operation);
-    }
+    let operation: RemodelingMutation = semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_feature_params::update_feature_params(default_remodeling_scene().params.feature);
+    assert!(wire.original_pack_value_is_raw(), "the published operation is not the bare record body");
+    assert!(wire.original_pack_value(&operation).is_some(), "the published record projection is absent");
+    assert_eq!(<RemodelingMutation as protocol::OpBinary>::decode_op(&<RemodelingMutation as protocol::OpBinary>::encode_op(&operation).expect("published frame")).expect("reload"), operation);
 }

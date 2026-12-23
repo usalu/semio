@@ -36,15 +36,17 @@ impl TerrainBrushSettings {
     pub fn action(self, utility: &str) -> Option<TerrainBrushAction> {
         let settings = self.validate().ok()?;
         let step = f64::from(settings.elevation_step_millimetres) / 1000.0;
-        let (operation, value) = match utility {
-            "terrainRaise" => ("raise-lower", step),
-            "terrainLower" => ("raise-lower", -step),
-            "terrainSmooth" => ("smooth", f64::from(settings.smooth_strength)),
+        let (action, operation, radius, value) = match utility {
+            "terrainRaise" => ("editElevation", "raise-lower", settings.radius, step),
+            "terrainLower" => ("editElevation", "raise-lower", settings.radius, -step),
+            "terrainSmooth" => ("editElevation", "smooth", settings.radius, f64::from(settings.smooth_strength)),
+            "terrainFlatten" => ("editElevation", "level", settings.radius, 0.0),
+            "terrainGrade" => ("gradeTerrainRegion", "grade-region", 0, 0.0),
             _ => return None,
         };
         Some(TerrainBrushAction {
-            action: "editElevation".into(),
-            arguments: TerrainBrushArguments { operation: operation.into(), radius: settings.radius, value },
+            action: action.into(),
+            arguments: TerrainBrushArguments { operation: operation.into(), radius, value },
         })
     }
 }

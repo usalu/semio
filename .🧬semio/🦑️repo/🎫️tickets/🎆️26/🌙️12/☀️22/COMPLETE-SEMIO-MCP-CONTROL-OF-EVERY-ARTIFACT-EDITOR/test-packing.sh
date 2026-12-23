@@ -1,8 +1,8 @@
 #!/bin/sh
-# 🧫️ Runs native-models' local packing path with a stub Cargo and a stub descriptor emitter: a failed emitter keeps the component, the retry packs it, verifies it and only then deletes it. sh test-packing.sh [native-models script]
+# 🧫️ Runs native-models' local packing path with a stub Cargo and a stub descriptor emitter: a failed emitter keeps the linked component (the plugin's own units go before the description), the retry only describes and packs it, verifies it and then deletes it. sh test-packing.sh [native-models script]
 cd /Users/ueli/Documents/semio || exit 1
 T=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-SEMIO-MCP-CONTROL-OF-EVERY-ARTIFACT-EDITOR"
-B="$PWD/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun"
+B="$HOME/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun"
 S="$PWD/.cache/native-mcp/packing-test"; rm -rf "$S"; mkdir -p "$S"
 C="$PWD/.cache/native-mcp/src"
 export STUB="$S" STUB_BUN="$B" STUB_SCRIPT="$PWD/$T/stub-descriptor.mjs" STUB_MANIFEST="$C/🌎️hub/🧩️compositions/🗒️note/🧩️component/📦️packages/🦀️rust/Cargo.toml"
@@ -33,10 +33,11 @@ image="$S/build/t/wasm32-wasip2/prototype/note.wasm"; built="$S/build/b/wasm32-w
 fail() { echo "FAIL: $*"; exit 1; }
 : > "$S/fail"
 "$B" "${1:-$T/native-models.mjs}" local note > "$S/first.log" 2>&1 && fail "a failed emitter ran through"
-[ -e "$image" ] && [ -d "$built" ] || fail "the component was deleted although its model is not packed"
+[ -e "$image" ] || fail "the component was deleted although its model is not packed"
 rm "$S/fail"
 "$B" "${1:-$T/native-models.mjs}" local note > "$S/second.log" 2>&1 || { tail -20 "$S/second.log"; fail "the retry did not pack"; }
+grep -q "only the description is left" "$S/second.log" || fail "the retry built again"
 ls "$S/local/note"/*/component-models/*/*/📦️component.wasm "$S/local/location.local-test.json" > /dev/null 2>&1 || find "$S/local" -name '📦️component.wasm' | grep -q . || fail "no packed component"
 [ ! -e "$image" ] && [ ! -d "$built" ] || fail "the packed component's intermediates remain"
-echo "PASS: failed emitter keeps the component, retry packs, verifies and prunes"
+echo "PASS: failed emitter keeps the component, retry only describes, packs, verifies and prunes"
 restore; trap - EXIT; rm -rf "$S"

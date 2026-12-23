@@ -9,6 +9,9 @@ pub mod forms_config {
     #[path = "../../🦀️.rs"]
     mod component;
     pub use component::*;
+    #[path = "../../📥️import-preview/🦀️.rs"]
+    mod import_preview;
+    pub use import_preview::*;
     #[path = "../../🧬️schema/🦀️.rs"]
     pub mod schema;
     #[path = "."]

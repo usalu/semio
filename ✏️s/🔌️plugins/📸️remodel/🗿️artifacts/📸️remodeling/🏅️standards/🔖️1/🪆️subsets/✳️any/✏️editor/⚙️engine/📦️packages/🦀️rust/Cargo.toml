@@ -29,7 +29,9 @@ semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
 semio-s-artifact-remodel-remodeling-video = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { workspace = true }
+semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true, features = ["testkit"] }
 semio-s-artifact-remodel-remodeling-images = { workspace = true, features = ["testkit"] }
 geometry = { workspace = true }
 number = { workspace = true }

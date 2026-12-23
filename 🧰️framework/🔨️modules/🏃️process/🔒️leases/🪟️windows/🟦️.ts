@@ -33,6 +33,12 @@ export function leaseDatabaseReplacedV1(error:unknown):boolean{
  return value?.code===rule.code||(value?.errcode??value?.errno)===rule.extended;
 }
 
+/** 🔂️ Whether a failed acquisition may close its connection and acquire again: the file was replaced under it, or a file-lock call failed with an operating-system error SQLite does not map to busy (`SQLITE_IOERR_LOCK`, extended result 3850). Only for a connection that has issued no lease: closing it drops every lock it took. See https://www.sqlite.org/rescode.html#ioerr_lock */
+export function leaseDatabaseReacquirableV1(error:unknown):boolean{
+ const rule=policy.lockFault,value=error!==null&&typeof error==="object"?error as{code?:string;errcode?:number;errno?:number}:undefined;
+ return leaseDatabaseReplacedV1(error)||value?.code===rule.code||(value?.errcode??value?.errno)===rule.extended;
+}
+
 /** ⏱️ The pauses before a transiently unopenable lease database is given up on, in milliseconds. */
 export const leaseUnopenablePausesV1:readonly number[]=Object.freeze([...policy.pausesMilliseconds]);
 

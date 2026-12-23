@@ -7,7 +7,7 @@ use protocol::{ColdMutation, Mutation, MutationDiff};
 #[test]
 fn set_frame_layer_moves_a_frame_and_inverse_restores_it() {
     let base = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    let created = protocol::apply_diff_cold(LayoutMutation::CreateLayer(CreateLayer { page_id: "page-1".into(), id: "layer-2".into(), name: "Notes".into(), remove: false, index: None }).diff(&base).diff(), &base).expect("layer");
+    let created = protocol::apply_diff_cold(LayoutMutation::CreateLayer(CreateLayer { page_id: "page-1".into(), id: "layer-2".into(), name: "Notes".into(), index: None }).diff(&base).diff(), &base).expect("layer");
     let mutation = LayoutMutation::SetFrameLayer(SetFrameLayer { page_id: "page-1".into(), frame_id: "frame-1".into(), layer_id: "layer-2".into() });
     let next = protocol::apply_diff_cold(mutation.diff(&created).diff(), &created).expect("move");
     let frame = next.pages[0].frames.iter().find(|frame| frame.id() == "frame-1").unwrap();

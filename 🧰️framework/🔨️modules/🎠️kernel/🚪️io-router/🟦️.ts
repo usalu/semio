@@ -4,7 +4,7 @@
  */
 
 import { type ArtifactDialect } from "@semio-tech/schema-ts/artifact-reference";
-import { dialectCoordinate, type IoFidelity, type IoEntryDescriptor, type IoRoute } from "../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
+import { CARRIER_BINARY, CARRIER_TEXT, dialectCoordinate, type IoFidelity, type IoEntryDescriptor, type IoRoute } from "../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
 import { dialectEquals } from "../🔀️dialect-equality/🟦️.ts";
 
 // #region 🎠️Kernel
@@ -55,11 +55,65 @@ export function ioConfidenceFromRank(rank: number): IoConfidence {
   return "None";
 }
 
+/** 📏️ The longest route the graph resolves — mirrors Rust `io_schema::IO_ROUTE_MAX_HOPS`. */
+export const IO_ROUTE_MAX_HOPS = 8;
+
+/** 🔡️ Orders two coordinates by their UTF-8 bytes (code point order), as Rust `str::cmp` does. */
+function compareCoordinates(left: string, right: string): number {
+  const a = Array.from(left);
+  const b = Array.from(right);
+  for (let index = 0; index < a.length && index < b.length; index++) {
+    const difference = a[index]!.codePointAt(0)! - b[index]!.codePointAt(0)!;
+    if (difference !== 0) return difference;
+  }
+  return a.length - b.length;
+}
+
+type Edge = { readonly source: string; readonly target: string; readonly rank: number; readonly descriptor: IoEntryDescriptor };
+
+/** 🔎️ The shortest route within `limit` hops, taking at every node the smallest next coordinate that still reaches `goal` in time. */
+function shortestRoute(edges: readonly Edge[], start: string, goal: string, limit: number): Edge[] | undefined {
+  const outgoing = new Map<string, Edge[]>();
+  const incoming = new Map<string, string[]>();
+  for (const edge of edges) {
+    (outgoing.get(edge.source) ?? outgoing.set(edge.source, []).get(edge.source)!).push(edge);
+    (incoming.get(edge.target) ?? incoming.set(edge.target, []).get(edge.target)!).push(edge.source);
+  }
+  const distance = new Map<string, number>([[goal, 0]]);
+  const queue = [goal];
+  for (let head = 0; head < queue.length; head++) {
+    const next = distance.get(queue[head]!)! + 1;
+    if (next > limit) break;
+    for (const source of incoming.get(queue[head]!) ?? []) {
+      if (distance.has(source)) continue;
+      distance.set(source, next);
+      queue.push(source);
+    }
+  }
+  const length = distance.get(start);
+  if (length === undefined) return undefined;
+  const hops: Edge[] = [];
+  let node = start;
+  for (let remaining = length - 1; remaining >= 0; remaining--) {
+    let best: Edge | undefined;
+    for (const edge of outgoing.get(node) ?? []) {
+      if (distance.get(edge.target) === remaining && (!best || compareCoordinates(edge.target, best.target) < 0)) best = edge;
+    }
+    if (!best) return undefined;
+    hops.push(best);
+    node = best.target;
+  }
+  return hops;
+}
+
 /** 🗂️ One plugin's `list-io-entries` roster, as `IoEntryGraph.build` consumes it. */
 export type IoEntryGraphPlugin = {
   readonly pluginId: string;
   readonly entries: readonly IoEntryDescriptor[];
 };
+
+/** ⚠️ One plugin excluded from an {@link IoEntryGraph} and the hop that excluded it. */
+export type IoEntryConflict = { readonly pluginId: string; readonly entry: string; readonly ownerPluginId: string };
 
 function ioEntryKey(from: ArtifactDialect, into: ArtifactDialect): string {
   return `${dialectCoordinate(from)}->${dialectCoordinate(into)}`;
@@ -70,85 +124,55 @@ function ioEntryKey(from: ArtifactDialect, into: ArtifactDialect): string {
  * region `🔖️IoRouter` — the `io_entries`/`resolve_io_route`/`run_io`/`identify` additions,
  * `📓️w1-d-report.md`). `(from, into) -> owning pluginId` merged from every loaded plugin's
  * `list-io-entries` roster, plus deterministic route resolution: highest minimum fidelity, then
- * fewest hops, then lexicographic `into` coordinate order — a pure function of the (from,into) KEY
- * SET, never of plugin registration order (mirrors Rust `resolve_io_route`'s `BTreeMap` +
- * full-candidate-set-sorted-at-the-end shape). Parity with the Rust side is asserted by running the
- * identical fixture through both — see `🧪️w1d-io-router-parity.ts` in this ticket's folder.
+ * fewest hops, then byte-wise coordinate order — a pure function of the (from,into) KEY SET, never of
+ * plugin registration order. Parity with the Rust side is asserted by running the identical fixture
+ * through both.
  */
 export class IoEntryGraph {
   private readonly ownerByEntry: ReadonlyMap<string, { readonly pluginId: string; readonly descriptor: IoEntryDescriptor }>;
 
-  private constructor(ownerByEntry: ReadonlyMap<string, { readonly pluginId: string; readonly descriptor: IoEntryDescriptor }>) {
+  private constructor(
+    ownerByEntry: ReadonlyMap<string, { readonly pluginId: string; readonly descriptor: IoEntryDescriptor }>,
+    /** ⚠️ Plugins left out of the graph because a hop of theirs is already owned by an earlier plugin. */
+    readonly conflicts: readonly IoEntryConflict[],
+  ) {
     this.ownerByEntry = ownerByEntry;
   }
 
-  /** 🏗️ Merges every `(pluginId, entries)` roster into one graph — mirrors Rust `IoRouter::
-   * register_plugin`'s io-entries half. A `(from,into)` key already owned by a DIFFERENT plugin
-   * throws (`IoEntryRouteConflict`'s TS twin); re-registering the SAME plugin's own key is
-   * idempotent (first registration wins). */
+  /** 🏗️ Merges every `(pluginId, entries)` roster into one graph — mirrors Rust `IoRouter::register_plugin`'s io-entries half.
+   * Registration is all-or-nothing per plugin: a plugin claiming a `(from,into)` hop another one owns adds no hop at all and is
+   * reported in {@link IoEntryGraph.conflicts}; re-declaring its own hop is idempotent (first declaration wins). */
   static build(plugins: readonly IoEntryGraphPlugin[]): IoEntryGraph {
     const ownerByEntry = new Map<string, { readonly pluginId: string; readonly descriptor: IoEntryDescriptor }>();
-    for (const plugin of plugins) {
-      for (const descriptor of plugin.entries) {
-        const key = ioEntryKey(descriptor.from, descriptor.into);
-        const existing = ownerByEntry.get(key);
-        if (existing) {
-          if (existing.pluginId !== plugin.pluginId) {
-            throw new Error(`io entry route conflict for ${key}: ${JSON.stringify(existing.pluginId)} already owns it; ${JSON.stringify(plugin.pluginId)} cannot replace it`);
-          }
-          continue;
-        }
-        ownerByEntry.set(key, { pluginId: plugin.pluginId, descriptor });
+    const conflicts: IoEntryConflict[] = [];
+    for (const { pluginId, entries } of plugins) {
+      const rows = entries.map((descriptor) => [ioEntryKey(descriptor.from, descriptor.into), descriptor] as const);
+      const taken = rows.find(([key]) => ownerByEntry.has(key) && ownerByEntry.get(key)!.pluginId !== pluginId);
+      if (taken) {
+        conflicts.push({ pluginId, entry: taken[0], ownerPluginId: ownerByEntry.get(taken[0])!.pluginId });
+        continue;
       }
+      for (const [key, descriptor] of rows) if (!ownerByEntry.has(key)) ownerByEntry.set(key, { pluginId, descriptor });
     }
-    return new IoEntryGraph(ownerByEntry);
+    return new IoEntryGraph(ownerByEntry, conflicts);
   }
 
-  /** 🛤️ SAME deterministic ranking rule as Rust `resolve_io_route`/`io::io_mechanism::
-   * resolve_route`: breadth-bounded (`maxHops` clamped to ≤3), cycle-free simple-path enumeration,
-   * ranked by (highest minimum fidelity, fewest hops, lexicographic joined `into` coordinate) —
-   * the FULL candidate set is sorted at the END (never short-circuited), so the winner never
-   * depends on iteration/insertion/registration order. */
-  route(from: ArtifactDialect, into: ArtifactDialect, maxHops = 3): IoRoute {
-    const bound = Math.min(maxHops, 3);
-    if (bound <= 0) throw new Error(`io_routes ${dialectCoordinate(from)} -> ${dialectCoordinate(into)}: max hops clamped to 0`);
-    const candidates: IoEntryDescriptor[][] = [];
-    const path: IoEntryDescriptor[] = [];
-    const visited = new Set<string>([dialectCoordinate(from)]);
-    const walk = (current: ArtifactDialect, remainingHops: number): void => {
-      if (remainingHops === 0) return;
-      for (const { descriptor } of this.ownerByEntry.values()) {
-        if (!dialectEquals(descriptor.from, current)) continue;
-        const nextCoordinate = dialectCoordinate(descriptor.into);
-        if (visited.has(nextCoordinate)) continue;
-        path.push(descriptor);
-        if (dialectEquals(descriptor.into, into)) {
-          candidates.push([...path]);
-        } else {
-          visited.add(nextCoordinate);
-          walk(descriptor.into, remainingHops - 1);
-          visited.delete(nextCoordinate);
-        }
-        path.pop();
-      }
-    };
-    walk(from, bound);
-    if (candidates.length === 0) throw new Error(`no io route from ${dialectCoordinate(from)} to ${dialectCoordinate(into)} within ${bound} hops`);
-    const rank = (hops: readonly IoEntryDescriptor[]): readonly [number, number, string] => {
-      const minFidelity = Math.min(...hops.map((hop) => ioFidelityRank(hop.fidelity)));
-      const joined = hops.map((hop) => dialectCoordinate(hop.into)).join(",");
-      return [-minFidelity, hops.length, joined];
-    };
-    const sorted = [...candidates].sort((a, b) => {
-      const [aInverseFidelity, aLength, aJoined] = rank(a);
-      const [bInverseFidelity, bLength, bJoined] = rank(b);
-      if (aInverseFidelity !== bInverseFidelity) return aInverseFidelity - bInverseFidelity;
-      if (aLength !== bLength) return aLength - bLength;
-      return aJoined.localeCompare(bJoined);
-    });
-    const best = sorted[0]!;
-    const minFidelityRank = Math.min(...best.map((hop) => ioFidelityRank(hop.fidelity)));
-    return { hops: best, fidelity: ioFidelityFromRank(minFidelityRank) };
+  /** 🛤️ The best route `from -> into` of at most `maxHops` (clamped to {@link IO_ROUTE_MAX_HOPS}) hops, ranked by highest
+   * minimum fidelity, then fewest hops, then the byte-wise smallest sequence of visited coordinates — the TS twin of Rust
+   * `io_schema::best_io_route`, proven equal by the shared fixture `🚪️io/🧭️route/🧫️fixtures`. One breadth-first search per
+   * fidelity level, so the cost is linear in the graph size. */
+  route(from: ArtifactDialect, into: ArtifactDialect, maxHops: number = IO_ROUTE_MAX_HOPS): IoRoute {
+    const limit = Math.min(maxHops, IO_ROUTE_MAX_HOPS);
+    const start = dialectCoordinate(from);
+    const goal = dialectCoordinate(into);
+    const fail = () => new Error(`no io route from ${start} to ${goal} within ${limit} hops`);
+    if (start === goal) throw fail();
+    const edges: Edge[] = Array.from(this.ownerByEntry.values(), ({ descriptor }) => ({ source: dialectCoordinate(descriptor.from), target: dialectCoordinate(descriptor.into), rank: ioFidelityRank(descriptor.fidelity), descriptor }));
+    for (let floor = ioFidelityRank("Exact"); floor >= ioFidelityRank("Lossy"); floor--) {
+      const hops = shortestRoute(edges.filter((edge) => edge.rank >= floor), start, goal, limit);
+      if (hops) return { hops: hops.map((edge) => edge.descriptor), fidelity: ioFidelityFromRank(Math.min(...hops.map((edge) => edge.rank))) };
+    }
+    throw fail();
   }
 
   /** 🪪️ The plugin that owns hop `(from,into)`, or `undefined`. */
@@ -179,7 +203,7 @@ export type IoHopRunner = (pluginId: string, from: ArtifactDialect, into: Artifa
  * own in-flight worker call — the same reentrancy hazard the Rust guard exists to prevent. Each
  * hop's output payload feeds the next hop's input via `runHop`.
  */
-export async function ioRun(graph: IoEntryGraph, callingPluginId: string, from: ArtifactDialect, into: ArtifactDialect, payload: Uint8Array, runHop: IoHopRunner, maxHops = 3): Promise<Uint8Array> {
+export async function ioRun(graph: IoEntryGraph, callingPluginId: string, from: ArtifactDialect, into: ArtifactDialect, payload: Uint8Array, runHop: IoHopRunner, maxHops: number = IO_ROUTE_MAX_HOPS): Promise<Uint8Array> {
   const route = graph.route(from, into, maxHops);
   const hops = route.hops.map((hop) => {
     const owner = graph.ownerOf(hop.from, hop.into);
@@ -202,25 +226,32 @@ export async function ioRun(graph: IoEntryGraph, callingPluginId: string, from: 
  * `io-sniff` export, returning the raw `Confidence::rank()` byte. Same DI boundary as {@link IoHopRunner}. */
 export type IoSniffRunner = (pluginId: string, from: ArtifactDialect, into: ArtifactDialect, payload: Uint8Array) => Promise<number> | number;
 
-/**
- * 🕵️ TS twin of Rust `IoRouter::identify` — fans {@link IoSniffRunner} out across every OTHER
- * plugin's `carrier`-`from` entries (skipping `callingPluginId`'s own, same reentrancy reason
- * {@link ioRun} refuses a self-owned hop — a fan-out is best-effort, so this SKIPS rather than
- * refuses the whole call), merges by confidence descending then coordinate ascending.
- */
-export async function ioIdentify(graph: IoEntryGraph, callingPluginId: string, carrier: ArtifactDialect, payload: Uint8Array, sniffHop: IoSniffRunner): Promise<ReadonlyArray<readonly [ArtifactDialect, IoConfidence]>> {
-  const candidates = graph.carrierEntries(carrier).filter((entry) => entry.pluginId !== callingPluginId);
-  const found: Array<[ArtifactDialect, IoConfidence]> = [];
-  for (const { into, pluginId } of candidates) {
-    const confidence = ioConfidenceFromRank(await sniffHop(pluginId, carrier, into, payload));
-    if (confidence !== "None") found.push([into, confidence]);
+/** 🪪️ Every carrier whose entries may identify `payload` handed over as `carrier` — mirrors Rust `IoPayload::carriers`: raw
+ * bytes that are UTF-8 are also the text carrier's. */
+function identifyingCarriers(carrier: ArtifactDialect, payload: Uint8Array): readonly ArtifactDialect[] {
+  if (!dialectEquals(carrier, CARRIER_BINARY)) return [carrier];
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(payload);
+  } catch {
+    return [carrier];
   }
-  found.sort((a, b) => {
-    const rankDiff = ioConfidenceRank(b[1]) - ioConfidenceRank(a[1]);
-    if (rankDiff !== 0) return rankDiff;
-    return dialectCoordinate(a[0]).localeCompare(dialectCoordinate(b[0]));
-  });
-  return found;
+  return [CARRIER_BINARY, CARRIER_TEXT];
+}
+
+/** 🕵️ TS twin of Rust `IoRouter::identify` — fans {@link IoSniffRunner} out across every OTHER plugin's entries of each carrier
+ * that may identify the payload (skipping `callingPluginId`'s own, same reentrancy reason {@link ioRun} refuses a self-owned
+ * hop), keeps each dialect once at its highest confidence, sorted by confidence descending then coordinate ascending. */
+export async function ioIdentify(graph: IoEntryGraph, callingPluginId: string, carrier: ArtifactDialect, payload: Uint8Array, sniffHop: IoSniffRunner): Promise<ReadonlyArray<readonly [ArtifactDialect, IoConfidence]>> {
+  const best = new Map<string, [ArtifactDialect, IoConfidence]>();
+  for (const from of identifyingCarriers(carrier, payload)) {
+    for (const { into, pluginId } of graph.carrierEntries(from)) {
+      if (pluginId === callingPluginId) continue;
+      const confidence = ioConfidenceFromRank(await sniffHop(pluginId, from, into, payload));
+      const previous = best.get(dialectCoordinate(into));
+      if (confidence !== "None" && (!previous || ioConfidenceRank(confidence) > ioConfidenceRank(previous[1]))) best.set(dialectCoordinate(into), [into, confidence]);
+    }
+  }
+  return Array.from(best.values()).sort((a, b) => ioConfidenceRank(b[1]) - ioConfidenceRank(a[1]) || compareCoordinates(dialectCoordinate(a[0]), dialectCoordinate(b[0])));
 }
 //#endregion 🔖️IoRouter
 // #endregion 🎠️Kernel

@@ -78,6 +78,15 @@ pub struct OperatorProgress {
     pub phase: &'static str,
 }
 
+/// ☎️ The [`OperatorProgress::phase`] of a job whose next or latest step is one uninterruptible call. A driver publishes it
+/// before stepping again, so the announcement is visible and a cancel can follow.
+pub const RUNNING_PHASE: &str = "running-no-progress";
+
+/// 📣️ What [`RUNNING_PHASE`] says about `operator`, per language.
+pub fn running_announcement(operator: &str) -> [(&'static str, String); 2] {
+    [("en", format!("{operator} is running, no progress available")), ("de", format!("{operator} läuft, kein Fortschritt verfügbar"))]
+}
+
 /// ⏱️ Outcome of one budgeted [`OperatorJob::step`].
 #[derive(Clone, Debug, PartialEq)]
 pub enum OperatorJobStep {
@@ -103,6 +112,9 @@ pub trait OperatorJob: Send {
     fn step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(OperatorJobStep,RetainedCloneProgress),OperatorWorkFailure>;
     /// 🧾️ Preserves the actual last normal receipt through successful and failed child turns.
     fn normal_step_progress(&self)->RetainedCloneProgress;
+    /// 🛟️ After a failed step: the input of a job that could not express the request and published nothing, so that the
+    /// operator's own computation can take over ([`Operator::evaluate`] then decides whether to refuse).
+    fn surrender_input(&mut self)->Option<Dictionary>{None}
     /// ⛽️ Quotes the selected original step work at the actual copy body.
     fn next_step_work_demand(&self,_body:usize)->Result<u64,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator step does not expose a Work quote"))}
     fn next_step_demand(&self,_body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator step does not expose a physical quote"))}
@@ -130,6 +142,10 @@ pub trait OperatorJob: Send {
 /// 🧮️ Computational unit: one dictionary to another.
 pub trait Operator: Send + Sync {
     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError>;
+    /// 🧾️ [`Operator::evaluate`] that also names what the call left held, so that an answer thrown away can be given back.
+    fn evaluate_held(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Vec<String>) { (self.evaluate(input), Vec::new()) }
+    /// ♻️ Gives back what [`Operator::evaluate_held`] named.
+    fn release_held(&self, _held: &mut Vec<String>) {}
     /// 🫙️ An operator that only forwards its input (a pending extension call) takes lists as they are; the implementation at the far end maps them.
     fn receives_lists_whole(&self) -> bool { false }
     /// 🧊️ The cold-boundary form of [`Operator::evaluate`], mirroring

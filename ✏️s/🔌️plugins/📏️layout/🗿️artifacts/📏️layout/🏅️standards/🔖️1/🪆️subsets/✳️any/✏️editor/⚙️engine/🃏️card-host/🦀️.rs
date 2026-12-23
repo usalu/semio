@@ -4,7 +4,8 @@
 //! card only changes the placement affine. While a new size is computed the last drawing of the same card is lent scaled.
 
 use semio_s_artifact_layout_card::*;
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 #[path = "🖌️paint/🦀️.rs"]
@@ -16,8 +17,15 @@ pub mod encode;
 
 pub use semio_s_artifact_layout_card as contract;
 
-/// 🧮️ Cache bytes a host retains by default.
+/// 🧮️ Cache bytes of finished drawings a host retains by default; drawings of the current pass may exceed it.
 pub const CARD_CACHE_BYTES: usize = 32 << 20;
+/// 🐘️ Bytes running jobs may retain before a host queues further jobs.
+pub const CARD_PENDING_BYTES: usize = 256 << 20;
+/// 🔬️ The longest side of a preview raster in device pixels.
+pub const CARD_PREVIEW_SIDE: f64 = 4096.0;
+const CARD_IDLE_PASSES: u64 = 8;
+const CARD_EXPORT_IDLE_PASSES: u64 = 512;
+const CARD_FINDINGS: usize = 16_384;
 /// 🎟️ Work units of one job turn.
 pub const CARD_TURN_UNITS: usize = 256;
 
@@ -25,7 +33,7 @@ pub const CARD_TURN_UNITS: usize = 256;
 pub type CardLookup = fn(&str) -> Option<&'static CardEntry>;
 
 /// 🔑️ What decides a drawing. `step` is the power of two of the preview resolution; `None` is the exact export drawing.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct CardKey {
     pub kind: String,
     pub content: String,
@@ -37,7 +45,8 @@ pub struct CardKey {
 impl CardKey {
     /// 🔑️ The key of an on-screen request.
     pub fn preview(kind: &str, content: &str, asset: u64, size: [f64; 2], pixels_per_unit: f64) -> Self {
-        let step = if pixels_per_unit.is_finite() && pixels_per_unit > 0.0 { pixels_per_unit.log2().ceil().clamp(-3.0, 4.0) as i8 } else { 0 };
+        let limit = (CARD_PREVIEW_SIDE / size[0].max(size[1])).log2().floor().clamp(-3.0, 10.0);
+        let step = if pixels_per_unit.is_finite() && pixels_per_unit > 0.0 { pixels_per_unit.log2().ceil().min(limit).max(-3.0) as i8 } else { 0 };
         Self { kind: kind.into(), content: content.into(), asset, size: size.map(f64::to_bits), step: Some(step) }
     }
 
@@ -62,18 +71,38 @@ impl CardKey {
     }
 }
 
-/// ✅️ One finished drawing with its findings; image data URLs are encoded once, on first use.
+const FAULT_PICTURE: u8 = 1;
+const FAULT_NODE: u8 = 2;
+
+fn fault_issues(faults: u8) -> impl Iterator<Item = CardIssue> {
+    let issue = |code, en: &str, de: &str| CardIssue { code, severity: CardSeverity::Error, en: en.into(), de: de.into() };
+    [
+        (FAULT_PICTURE, issue("card.picture", "A picture of the card could not be encoded.", "Ein Bild der Karte konnte nicht kodiert werden.")),
+        (FAULT_NODE, issue("card.geometry", "Part of the card has invalid geometry and is not shown.", "Ein Teil der Karte hat ungültige Geometrie und wird nicht angezeigt.")),
+    ]
+    .into_iter()
+    .filter_map(move |(bit, issue)| (faults & bit != 0).then_some(issue))
+}
+
+type CardNodes = HashMap<String, ([u64; 5], Rc<[String]>)>;
+
+/// ✅️ One finished drawing with its findings; image data URLs are encoded once, canvas nodes once per placement.
 #[derive(Debug)]
 pub struct CardFinished {
     pub drawing: CardDrawing,
     pub issues: Vec<CardIssue>,
     pub refused: bool,
+    drawing_bytes: usize,
+    encoded_bytes: Cell<usize>,
     images: OnceCell<Vec<Rc<str>>>,
+    nodes: RefCell<CardNodes>,
+    faults: Rc<Cell<u8>>,
 }
 
 impl CardFinished {
     fn new(drawing: CardDrawing, issues: Vec<CardIssue>, refused: bool) -> Rc<Self> {
-        Rc::new(Self { drawing, issues, refused, images: OnceCell::new() })
+        let drawing_bytes = drawing.bytes();
+        Rc::new(Self { drawing, issues, refused, drawing_bytes, encoded_bytes: Cell::new(0), images: OnceCell::new(), nodes: RefCell::default(), faults: Rc::default() })
     }
 
     /// 🫥️ The neutral stand-in for a card that cannot be drawn.
@@ -85,16 +114,9 @@ impl CardFinished {
         Self::new(CardDrawing { size, nodes: vec![CardNode::Path(path)] }, vec![issue], true)
     }
 
-    /// 📦️ Retained bytes, the measure of eviction.
+    /// 📦️ Retained bytes of the drawing and everything encoded from it, the measure of eviction.
     pub fn bytes(&self) -> usize {
-        fn nodes(list: &[CardNode]) -> usize {
-            list.iter().map(|node| std::mem::size_of::<CardNode>() + match node {
-                CardNode::Path(path) => std::mem::size_of_val(path.segments.as_slice()),
-                CardNode::Image(image) => image.pixels.len() * 3,
-                CardNode::Group { clip, children, .. } => clip.as_ref().map_or(0, |clip| std::mem::size_of_val(clip.segments.as_slice())) + nodes(children),
-            }).sum()
-        }
-        nodes(&self.drawing.nodes)
+        self.drawing_bytes + self.encoded_bytes.get()
     }
 }
 
@@ -123,27 +145,66 @@ pub struct CardView {
 }
 
 struct Slot {
-    key: CardKey,
     used: u64,
+    pass: u64,
     job: Option<Box<dyn CardJob>>,
     finished: Option<Rc<CardFinished>>,
     partial: Option<Rc<CardFinished>>,
     progress: CardProgress,
+    input_bytes: usize,
+    charged: [usize; 2],
+}
+
+impl Slot {
+    fn charge(&mut self, total: &mut [usize; 2]) {
+        let now = match (&self.job, &self.finished) {
+            (Some(job), _) => [0, job.bytes() + self.input_bytes + self.partial.as_ref().map_or(0, |partial| partial.bytes())],
+            (None, finished) => [finished.as_ref().map_or(0, |finished| finished.bytes()), 0],
+        };
+        *total = std::array::from_fn(|at| total[at] - self.charged[at] + now[at]);
+        self.charged = now;
+    }
+}
+
+#[derive(PartialEq, Eq, Hash)]
+struct CardSubject {
+    kind: String,
+    content: String,
+    asset: u64,
+    size: [u64; 2],
+}
+
+struct CardFinding {
+    issues: Vec<CardIssue>,
+    faults: Rc<Cell<u8>>,
 }
 
 /// 🗄️ The bounded cache and its running jobs; dropping a slot cancels its job.
+///
+/// A card runs one preview job at a time: a job whose size was overtaken still finishes and is lent scaled, so a continuous
+/// resize keeps showing progress. A pass is one render of a surface; what no recent pass asked for is swept.
 pub struct CardHost {
     lookup: CardLookup,
     capacity: usize,
-    slots: Vec<Slot>,
+    pending_capacity: usize,
+    slots: HashMap<CardKey, Slot>,
+    findings: HashMap<CardSubject, CardFinding>,
+    total: [usize; 2],
     clock: u64,
+    pass: u64,
     opens: u64,
 }
 
 impl CardHost {
     /// 🏗️ A host over `lookup` retaining at most `capacity` bytes of finished drawings.
     pub fn new(lookup: CardLookup, capacity: usize) -> Self {
-        Self { lookup, capacity, slots: Vec::new(), clock: 0, opens: 0 }
+        Self { lookup, capacity, pending_capacity: CARD_PENDING_BYTES, slots: HashMap::new(), findings: HashMap::new(), total: [0; 2], clock: 0, pass: 0, opens: 0 }
+    }
+
+    /// 🐘️ The same host queueing jobs beyond `bytes` of running jobs.
+    pub fn with_pending_capacity(mut self, bytes: usize) -> Self {
+        self.pending_capacity = bytes;
+        self
     }
 
     /// 📊️ Jobs opened since birth.
@@ -153,91 +214,164 @@ impl CardHost {
 
     /// 📦️ Bytes of the finished drawings.
     pub fn bytes(&self) -> usize {
-        self.slots.iter().filter_map(|slot| slot.finished.as_ref()).map(|finished| finished.bytes()).sum()
+        self.total[0]
+    }
+
+    /// 🐘️ Bytes the running jobs retain.
+    pub fn pending_bytes(&self) -> usize {
+        self.total[1]
+    }
+
+    /// 🎬️ Starts one render of a surface and cancels the jobs that no recent render asked for.
+    pub fn begin_pass(&mut self) {
+        self.pass += 1;
+        let idle: Vec<CardKey> = self.slots.iter().filter(|(key, slot)| slot.job.is_some() && self.pass - slot.pass > if key.step.is_some() { CARD_IDLE_PASSES } else { CARD_EXPORT_IDLE_PASSES }).map(|(key, _)| key.clone()).collect();
+        idle.iter().for_each(|key| self.remove(key));
     }
 
     /// 👣️ Spends at most one job turn on `key` and lends what can be shown. `asset` is read only when the job opens.
     pub fn advance(&mut self, key: &CardKey, asset: impl FnOnce() -> Option<CardAsset>, units: usize, services: &dyn CardServices) -> CardView {
-        self.clock += 1;
-        let at = match self.slots.iter().position(|slot| slot.key == *key) {
-            Some(at) => at,
-            None => {
-                self.slots.retain(|slot| slot.finished.is_some() || !slot.key.same_card(key));
-                let opened = self.open(key, asset);
-                self.slots.push(opened);
-                self.slots.len() - 1
-            }
-        };
-        let slot = &mut self.slots[at];
-        slot.used = self.clock;
-        if let Some(job) = slot.job.as_mut() {
-            match job.step(CardBudget { units: units.max(1) }, services) {
-                CardTurn::Pending { progress, partial } => {
-                    slot.progress = progress;
-                    slot.partial = partial.map(|drawing| CardFinished::new(drawing, Vec::new(), false)).or(slot.partial.take());
-                }
-                CardTurn::Ready { drawing, issues } => (slot.finished, slot.job, slot.partial) = (Some(CardFinished::new(drawing, issues, false)), None, None),
-                CardTurn::Refused { issue } => (slot.finished, slot.job, slot.partial) = (Some(CardFinished::placeholder(key.size(), issue)), None, None),
-            }
-        }
-        if let Some(finished) = self.slots[at].finished.clone() {
-            self.evict(at);
-            let status = if finished.refused { CardStatus::Refused } else { CardStatus::Ready };
-            return CardView { finished: Some(finished), status };
-        }
-        let progress = self.slots[at].progress;
-        let stale = self.slots.iter().filter(|slot| slot.key.same_card(key) && slot.finished.is_some()).max_by_key(|slot| slot.used);
-        match (stale, &self.slots[at].partial) {
-            (Some(slot), _) => CardView { finished: slot.finished.clone(), status: CardStatus::Stale(progress) },
-            (None, Some(partial)) => CardView { finished: Some(partial.clone()), status: CardStatus::Partial(progress) },
-            (None, None) => CardView { finished: None, status: CardStatus::Pending(progress) },
-        }
+        self.advance_from(key, || Ok(asset()), units, services)
     }
 
-    /// 👀️ The findings of the newest finished drawing of this card in any resolution, without running or evicting anything.
-    pub fn peek(&self, kind: &str, content: &str, asset: u64, size: [f64; 2]) -> Option<Rc<CardFinished>> {
-        let size = size.map(f64::to_bits);
-        self.slots.iter().filter(|slot| slot.key.kind == kind && slot.key.content == content && slot.key.asset == asset && slot.key.size == size && slot.finished.is_some()).max_by_key(|slot| slot.used).and_then(|slot| slot.finished.clone())
+    /// 🚰️ [`Self::advance`] with an asset source that may find the linked data unreadable.
+    pub fn advance_from(&mut self, key: &CardKey, asset: impl FnOnce() -> Result<Option<CardAsset>, CardIssue>, units: usize, services: &dyn CardServices) -> CardView {
+        self.clock += 1;
+        let running = if self.slots.contains_key(key) {
+            key.clone()
+        } else if let Some(running) = self.running(key) {
+            running
+        } else if self.admits() {
+            let slot = self.open(key, asset);
+            self.slots.insert(key.clone(), slot);
+            key.clone()
+        } else {
+            return self.view(key, key);
+        };
+        let slot = self.slots.get_mut(&running).expect("the running slot");
+        (slot.used, slot.pass) = (self.clock, self.pass);
+        if let Some(job) = slot.job.as_mut() {
+            let done = match job.step(CardBudget { units: units.max(1) }, services) {
+                CardTurn::Pending { progress, partial } => {
+                    slot.progress = progress;
+                    if let Some(drawing) = partial.filter(|drawing| slot.partial.as_ref().is_none_or(|old| old.drawing != *drawing)) {
+                        slot.partial = Some(CardFinished::new(drawing, Vec::new(), false));
+                    }
+                    None
+                }
+                CardTurn::Ready { drawing, issues } => Some(CardFinished::new(drawing, issues, false)),
+                CardTurn::Refused { issue } => Some(CardFinished::placeholder(running.size(), issue)),
+            };
+            if let Some(finished) = done {
+                self.record(&running, &finished);
+                let slot = self.slots.get_mut(&running).expect("the running slot");
+                (slot.finished, slot.job, slot.partial) = (Some(finished), None, None);
+            }
+        }
+        self.slots.get_mut(&running).expect("the running slot").charge(&mut self.total);
+        let view = self.view(key, &running);
+        self.evict(&[key, &running]);
+        view
+    }
+
+    /// 🩺️ The findings of this card at this size in any resolution, kept after its drawing is evicted; runs nothing.
+    pub fn findings(&self, kind: &str, content: &str, asset: u64, size: [f64; 2]) -> Option<Vec<CardIssue>> {
+        let found = self.findings.get(&CardSubject { kind: kind.into(), content: content.into(), asset, size: size.map(f64::to_bits) })?;
+        Some(found.issues.iter().cloned().chain(fault_issues(found.faults.get())).collect())
     }
 
     /// 🏁️ Drives `key` to its end for a caller that cannot yield; `turns` bounds the work.
     pub fn settle(&mut self, key: &CardKey, asset: impl FnOnce() -> Option<CardAsset>, turns: usize, services: &dyn CardServices) -> CardView {
+        self.settle_from(key, || Ok(asset()), turns, services)
+    }
+
+    /// 🚰️ [`Self::settle`] with an asset source that may find the linked data unreadable.
+    pub fn settle_from(&mut self, key: &CardKey, asset: impl FnOnce() -> Result<Option<CardAsset>, CardIssue>, turns: usize, services: &dyn CardServices) -> CardView {
         let mut asset = Some(asset);
-        let mut view = self.advance(key, || asset.take().and_then(|read| read()), CARD_TURN_UNITS, services);
+        let mut view = self.advance_from(key, || asset.take().map_or(Ok(None), |read| read()), CARD_TURN_UNITS, services);
         for _ in 1..turns {
             if view.status.done() {
                 break;
             }
-            view = self.advance(key, || None, CARD_TURN_UNITS, services);
+            view = self.advance_from(key, || asset.take().map_or(Ok(None), |read| read()), CARD_TURN_UNITS, services);
         }
         view
     }
 
-    fn open(&mut self, key: &CardKey, asset: impl FnOnce() -> Option<CardAsset>) -> Slot {
-        let mut slot = Slot { key: key.clone(), used: self.clock, job: None, finished: None, partial: None, progress: CardProgress::default() };
-        let refuse = |code: &'static str, en: String, de: String| Some(CardFinished::placeholder(key.size(), CardIssue { code, severity: CardSeverity::Error, en, de }));
-        let Some(entry) = (self.lookup)(&key.kind) else {
-            slot.finished = refuse("card.unknown-kind", format!("Unknown card kind {}", key.kind), format!("Unbekannte Kartenart {}", key.kind));
-            return slot;
-        };
-        match CardContent::parse(&key.content) {
-            Ok(content) => {
-                self.opens += 1;
-                slot.job = Some((entry.open)(CardInput { size: key.size(), content, asset: asset(), fidelity: key.fidelity() }));
-            }
-            Err(error) => slot.finished = refuse("card.content", error.to_string(), format!("Ungültiger Karteninhalt: {error}")),
+    /// 🏃️ The unfinished preview job of the same card at another size or resolution.
+    fn running(&self, key: &CardKey) -> Option<CardKey> {
+        key.step?;
+        self.slots.iter().find(|(other, slot)| slot.job.is_some() && other.same_card(key)).map(|(other, _)| other.clone())
+    }
+
+    /// 🚪️ Whether another job may open: idle jobs are cancelled for room, and at least one job of a pass always runs.
+    fn admits(&mut self) -> bool {
+        while self.total[1] >= self.pending_capacity {
+            let Some(idle) = self.slots.iter().filter(|(_, slot)| slot.job.is_some() && slot.pass < self.pass).min_by_key(|(_, slot)| slot.used).map(|(key, _)| key.clone()) else { break };
+            self.remove(&idle);
         }
+        self.total[1] < self.pending_capacity || !self.slots.values().any(|slot| slot.job.is_some() && slot.pass == self.pass)
+    }
+
+    fn view(&mut self, key: &CardKey, running: &CardKey) -> CardView {
+        if let Some(finished) = self.slots.get(key).and_then(|slot| slot.finished.clone()) {
+            let status = if finished.refused { CardStatus::Refused } else { CardStatus::Ready };
+            return CardView { finished: Some(finished), status };
+        }
+        let progress = self.slots.get(running).map_or_else(CardProgress::default, |slot| slot.progress);
+        let stale = self.slots.iter_mut().filter(|(other, slot)| slot.finished.is_some() && other.same_card(key)).max_by_key(|(_, slot)| slot.used);
+        if let Some((_, slot)) = stale {
+            slot.pass = self.pass;
+            return CardView { finished: slot.finished.clone(), status: CardStatus::Stale(progress) };
+        }
+        match self.slots.get(running).and_then(|slot| slot.partial.clone()) {
+            Some(partial) => CardView { finished: Some(partial), status: CardStatus::Partial(progress) },
+            None => CardView { finished: None, status: CardStatus::Pending(progress) },
+        }
+    }
+
+    fn record(&mut self, key: &CardKey, finished: &CardFinished) {
+        if self.findings.len() >= CARD_FINDINGS {
+            self.findings.clear();
+        }
+        let subject = CardSubject { kind: key.kind.clone(), content: key.content.clone(), asset: key.asset, size: key.size };
+        self.findings.insert(subject, CardFinding { issues: finished.issues.clone(), faults: finished.faults.clone() });
+    }
+
+    fn open(&mut self, key: &CardKey, asset: impl FnOnce() -> Result<Option<CardAsset>, CardIssue>) -> Slot {
+        let mut slot = Slot { used: self.clock, pass: self.pass, job: None, finished: None, partial: None, progress: CardProgress::default(), input_bytes: 0, charged: [0; 2] };
+        let issue = |code: &'static str, en: String, de: String| CardIssue { code, severity: CardSeverity::Error, en, de };
+        let refused = match (self.lookup)(&key.kind) {
+            None => issue("card.unknown-kind", format!("Unknown card kind {}", key.kind), format!("Unbekannte Kartenart {}", key.kind)),
+            Some(entry) => match CardContent::parse(&key.content) {
+                Err(error) => issue("card.content", error.to_string(), format!("Ungültiger Karteninhalt: {error}")),
+                Ok(content) => match asset() {
+                    Err(issue) => issue,
+                    Ok(asset) => {
+                        self.opens += 1;
+                        slot.input_bytes = asset.as_ref().map_or(0, |asset| asset.bytes.len());
+                        slot.job = Some((entry.open)(CardInput { size: key.size(), content, asset, fidelity: key.fidelity() }));
+                        return slot;
+                    }
+                },
+            },
+        };
+        let finished = CardFinished::placeholder(key.size(), refused);
+        self.record(key, &finished);
+        slot.finished = Some(finished);
         slot
     }
 
-    fn evict(&mut self, keep: usize) {
-        let kept = self.slots[keep].key.clone();
-        let mut bytes = self.bytes();
-        while bytes > self.capacity {
-            let Some((at, _)) = self.slots.iter().enumerate().filter(|(_, slot)| slot.key != kept && slot.finished.is_some()).min_by_key(|(_, slot)| slot.used) else {
-                break;
-            };
-            bytes -= self.slots.remove(at).finished.map_or(0, |finished| finished.bytes());
+    fn remove(&mut self, key: &CardKey) {
+        if let Some(slot) = self.slots.remove(key) {
+            self.total = std::array::from_fn(|at| self.total[at] - slot.charged[at]);
+        }
+    }
+
+    fn evict(&mut self, keep: &[&CardKey]) {
+        while self.total[0] > self.capacity {
+            let Some(oldest) = self.slots.iter().filter(|(key, slot)| slot.finished.is_some() && slot.pass < self.pass && !keep.contains(key)).min_by_key(|(_, slot)| slot.used).map(|(key, _)| key.clone()) else { break };
+            self.remove(&oldest);
         }
     }
 }

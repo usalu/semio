@@ -14,12 +14,10 @@ async fn render_produces_a_scene_node_for_the_default_document() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn world_meshes_json_renders_the_real_placeholder_mesh_when_the_cache_is_warm() {
+async fn the_placeholder_mesh_is_never_shown_as_a_result() {
     let scene = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene();
-    assert!(world_meshes_json(&scene).contains(REMODELING_VIEW_MESH_ID));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn world_instances_json_is_never_gated_on_a_layer_toggle() {
-    assert!(world_instances_json().contains(REMODELING_VIEW_MESH_ID));
+    let view = remodeling_view_data(&scene);
+    assert!(view.mesh_json.is_none());
+    assert_eq!(world_meshes_json(None), "[]");
+    assert_eq!(world_instances_json(&view), "[]");
 }

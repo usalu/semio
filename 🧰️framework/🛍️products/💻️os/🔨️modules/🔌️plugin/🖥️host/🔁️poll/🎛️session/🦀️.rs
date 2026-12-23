@@ -171,6 +171,12 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
  }
 
  pub fn failure(&self)->Option<&GuestRelayAdmissionFailure>{self.failure.as_ref()}
+ /// ⚖️ See [`GuestRelayWakeDriver::spent_currencies`].
+ pub fn spent_currencies(&self)->Option<[usize;3]>{self.driver.spent_currencies()}
+ /// 🫙️ See [`GuestRelayWakeDriver::held_escrow`].
+ pub fn held_escrow(&self)->Option<[u64;5]>{self.driver.held_escrow()}
+ /// 🔁️ See [`GuestRelayWakeDriver::renew_command_currencies`].
+ pub fn renew_command_currencies(&self)->Result<bool,semio_framework_value::ValueError>{self.driver.renew_command_currencies()}
  pub fn cleanup_failure(&self)->Option<&GuestRelayAdmissionFailure>{self.cleanup_failure.as_ref()}
  /// 📬️ Takes the caller-owned fault bytes after authentic receipt and complete guest cleanup.
  pub fn take_actor_fault_bytes(&mut self)->Option<Vec<u8>>{

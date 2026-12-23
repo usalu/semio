@@ -4,6 +4,7 @@ import { effectSpread, type CompositeEffect } from "@semio-tech/framework/pixels
 import { effectFilter, filterSurface, surfaceEffect, type CanvasEffectCache, type EffectBox } from "./✨️effects/🟦️.ts";
 export { CanvasEffectCache, effectFilter, surfaceEffect, type EffectBox } from "./✨️effects/🟦️.ts";
 import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
+import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
 
 type CanvasPoint = readonly [x: number, y: number];
 
@@ -128,7 +129,9 @@ function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["
 
 /** 🖊️ Builds a `Path2D` from the full (possibly multi-contour) segment list — evenodd fill handles holes correctly across contours. */
 export function buildScenePath(segments: CanvasSceneNode["segments"]): Path2D | null {
-  return segments?.length ? new Path2D(pathSegmentsToSvgD(segments)) : null;
+  if (!segments?.length) return null;
+  countRuntime("canvas.path");
+  return new Path2D(pathSegmentsToSvgD(segments));
 }
 
 

@@ -605,12 +605,5 @@ mod original_epoch;
 pub(crate) fn stale_window_authority()->ValueError{ValueError::literal(ValueRefusalKind::Canceled,"original window authority is stale")}
 
 #[cfg(test)]
-mod stale_authority_law{
-    use super::*;
-    #[test]
-    fn a_superseded_window_root_is_a_cancellation_never_an_invalid_value(){
-        let refusal=stale_window_authority();
-        assert_eq!(refusal.kind,ValueRefusalKind::Canceled);
-        assert_eq!(refusal.to_string(),"original window authority is stale");
-    }
-}
+#[path = "🧪️tests/🕰️stale-authority/🦀️.rs"]
+mod stale_authority_law;

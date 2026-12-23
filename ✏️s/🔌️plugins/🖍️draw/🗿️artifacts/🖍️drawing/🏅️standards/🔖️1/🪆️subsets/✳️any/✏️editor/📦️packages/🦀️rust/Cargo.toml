@@ -43,9 +43,11 @@ semio-framework-value = { workspace = true }
 semio-framework-value-persistent = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-s-artifact-draw-drawing-editor-clipboard = { workspace = true }
 semio-s-artifact-draw-drawing-editor-commands = { workspace = true }
 semio-s-artifact-draw-drawing-editor-interaction = { workspace = true }
 semio-s-artifact-draw-drawing-editor-io-commands = { workspace = true }
+semio-s-artifact-draw-drawing-editor-region-jobs = { workspace = true }
 semio-s-artifact-draw-drawing-editor-store-preparation = { workspace = true }
 semio-s-artifact-draw-drawing-editor-tool = { workspace = true }
 semio-s-artifact-draw-drawing-geometry = { workspace = true }

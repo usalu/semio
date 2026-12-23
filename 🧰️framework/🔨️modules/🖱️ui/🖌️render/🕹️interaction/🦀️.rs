@@ -13,7 +13,7 @@ mod identity;
 mod schedule;
 
 pub use dispatch::{
-    bubble, hit_test, hit_test_subtree, node_bounds, resolve_overlay_placement, resolve_overlay_placement_side, AccessibilityEvent, AccessibilityTarget, AnchoredPlacement, CaptureKind, CursorRequest, DismissPolicy, DispatchEvent, DispatchFlags,
+    bubble, chord_physical_v1, hit_test, hit_test_subtree, node_bounds, resolve_overlay_placement, resolve_overlay_placement_side, AccessibilityEvent, AccessibilityTarget, AnchoredPlacement, CaptureKind, CursorRequest, DismissPolicy, DispatchEvent, DispatchFlags,
     DispatchNode, DispatchOutcome, DispatchTree, Dispatcher, DragGhost, DragPayload, DragSession, EditState, EventModifiers, FocusId, FrameNodeId, HitboxId, ImeDirective, ImeEvent, ListenerSet, OpenOverlay, OverlayAlign, OverlayAnchor, OverlayKind,
     OverlayPlacement, OverlayRect, OverlaySide, PointerButton, PointerId, PointerInfo, PointerKind, ResolvedOverlayPlacement, ScrollAxis, TextEditTarget, TOOLTIP_DWELL_SECONDS, TOOLTIP_HOVER_OUT_SECONDS,
 };

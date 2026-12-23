@@ -288,22 +288,6 @@
           },
           "type": "point",
           "list": true
-        },
-        {
-          "name": "wire",
-          "label": {
-            "en": "Wire",
-            "de": "Kantenzug"
-          },
-          "description": {
-            "en": "A polyline through the points; absent when fewer than two points were found.",
-            "de": "Eine Polylinie durch die Punkte; entfällt, wenn weniger als zwei Punkte gefunden wurden."
-          },
-          "type": "shape",
-          "shapeKinds": [
-            "wire"
-          ],
-          "optional": true
         }
       ],
       "quality": "exact-numerical",
@@ -385,22 +369,6 @@
           },
           "type": "point",
           "list": true
-        },
-        {
-          "name": "wire",
-          "label": {
-            "en": "Wire",
-            "de": "Kantenzug"
-          },
-          "description": {
-            "en": "A polyline through the points; absent when fewer than two points were found.",
-            "de": "Eine Polylinie durch die Punkte; entfällt, wenn weniger als zwei Punkte gefunden wurden."
-          },
-          "type": "shape",
-          "shapeKinds": [
-            "wire"
-          ],
-          "optional": true
         }
       ],
       "quality": "exact-numerical",

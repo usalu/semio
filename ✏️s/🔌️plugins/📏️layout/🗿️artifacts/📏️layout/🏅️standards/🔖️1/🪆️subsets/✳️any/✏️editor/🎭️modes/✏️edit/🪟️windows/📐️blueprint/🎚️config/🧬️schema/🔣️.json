@@ -10,7 +10,9 @@
     "framing",
     "showGuides",
     "showMargins",
-    "showInheritedFrames"
+    "showInheritedFrames",
+    "showRulers",
+    "snapping"
   ],
   "properties": {
     "activePageId": {
@@ -80,6 +82,14 @@
       "default": true
     },
     "showInheritedFrames": {
+      "type": "boolean",
+      "default": true
+    },
+    "showRulers": {
+      "type": "boolean",
+      "default": true
+    },
+    "snapping": {
       "type": "boolean",
       "default": true
     }
@@ -154,6 +164,26 @@
               "anyOf": [
                 {
                   "$ref": "#/properties/showInheritedFrames"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "showRulers": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/showRulers"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "snapping": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/snapping"
                 },
                 {
                   "type": "null"

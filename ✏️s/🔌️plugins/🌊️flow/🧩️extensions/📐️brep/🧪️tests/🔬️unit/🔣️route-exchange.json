@@ -1,0 +1,16 @@
+{"cases":[
+ {"operator":"brep.io.exportStep","key":"ExportStep","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.io.exportStl","key":"ExportStl","stepped":true,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
+ {"operator":"brep.io.exportObj","key":"ExportObj","stepped":true,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
+ {"operator":"brep.io.exportDwg","key":"ExportDwg","stepped":true,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
+ {"operator":"brep.io.importStep","key":"ImportStep","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportStep","inputs":{"geometry":{"shape":"turned"}}}}}},
+ {"operator":"brep.io.importStl","key":"ImportStl","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportStl","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+ {"operator":"brep.io.importObj","key":"ImportObj","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportObj","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+ {"operator":"brep.io.importDwg","key":"ImportDwg","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportDwg","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+ {"operator":"brep.util.sew","key":"Sew","stepped":false,"inputs":{"faces":{"faces":"turned"},"tolerance":1e-06}},
+ {"operator":"brep.util.heal","key":"Heal","stepped":false,"inputs":{"geometry":{"shape":"turned"},"tolerance":1e-06}},
+ {"operator":"brep.util.faceFromWire","key":"ConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
+ {"operator":"brep.surf.planarFaceWire","key":"PlanarConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
+ {"operator":"brep.surf.planarFace","key":"PlanarFacePoints","stepped":false,"inputs":{"points":{"list":[[0,0,0],[2,0,0],[2,2,1],[0,2,0]]}}},
+ {"operator":"brep.util.convertToNurbs","key":"ConvertToNurbs","stepped":false,"inputs":{"geometry":{"shape":"turned"}}}
+]}

@@ -1,0 +1,18 @@
+{
+  "mutation": "createRuleEdge",
+  "edge": {
+    "var": "g",
+    "kind": "Connection",
+    "role": "create",
+    "ensure": false,
+    "directed": false,
+    "source": {
+      "node": "a",
+      "port": "out"
+    },
+    "target": {
+      "node": "n",
+      "port": "in"
+    }
+  }
+}

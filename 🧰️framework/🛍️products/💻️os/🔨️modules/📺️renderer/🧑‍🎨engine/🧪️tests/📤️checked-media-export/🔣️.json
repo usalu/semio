@@ -132,6 +132,21 @@
       "error": "media-export.deadline"
     },
     {
+      "id": "slow-progress",
+      "fault": "slow-progress",
+      "calls": [
+        "submit",
+        "poll",
+        "poll",
+        "poll",
+        "take",
+        "take",
+        "take"
+      ],
+      "outcome": "complete",
+      "error": null
+    },
+    {
       "id": "take-fault",
       "fault": "take-fault",
       "calls": [

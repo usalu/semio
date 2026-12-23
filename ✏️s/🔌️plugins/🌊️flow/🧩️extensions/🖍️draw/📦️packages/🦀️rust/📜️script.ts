@@ -10,7 +10,7 @@ import { runScriptMain } from "../../../../../../../🧰️framework/🔨️modu
 
 class TestScript extends BundleScript {
   async run(_segments: string[]): Promise<void> {
-    await runAdmittedCargoPackageTestsV1(["semio-s-plugin-flow-draw"], this.repoRoot, this.invocation);
+    await runAdmittedCargoPackageTestsV1(["semio-s-plugin-flow-draw", "semio-s-plugin-flow-draw-text"], this.repoRoot, this.invocation);
   }
 }
 

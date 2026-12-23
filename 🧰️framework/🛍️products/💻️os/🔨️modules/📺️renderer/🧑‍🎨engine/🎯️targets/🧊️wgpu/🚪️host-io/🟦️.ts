@@ -17,6 +17,7 @@
  */
 // #endregion 🧲️Header
 
+import { openExternalLinkV1 } from "../../../../../../../../🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import type { WgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
 import { createWgpuPickedFiles, wgpuFormatClaimsJson, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
@@ -34,6 +35,7 @@ const WGPU_EXTENSION_INSTALL_PATH = `${moduleRoutes.extension}/install`;
 export type WgpuHostIoRequest =
   | { readonly op: "download-media-export"; readonly filename: string; readonly mimeType: string }
   | { readonly op: "write-clipboard"; readonly text: string }
+  | { readonly op: "open-external-url"; readonly url: string }
   | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number }
   | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
   | { readonly op: "format-claims" }
@@ -574,6 +576,10 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     if (request.op === "write-clipboard") {
       if (typeof navigator === "undefined" || navigator.clipboard === undefined) throw new Error("wgpu-host-io.write-clipboard: no clipboard");
       await navigator.clipboard.writeText(request.text);
+      return "";
+    }
+    if (request.op === "open-external-url") {
+      if (!openExternalLinkV1(request.url)) throw new Error("wgpu-host-io.open-external-url: refused address");
       return "";
     }
     if (request.op === "request-file-open") {

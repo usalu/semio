@@ -1,0 +1,568 @@
+diff -ruN a/daemon/🍰️lane/🦀️.rs b/daemon/🍰️lane/🦀️.rs
+--- a/daemon/🍰️lane/🦀️.rs	1970-01-01 01:00:00
++++ b/daemon/🍰️lane/🦀️.rs	2026-12-23 17:28:01
+@@ -0,0 +1,38 @@
++//! 🍰️ One publisher of the loop: a batch is judged once and published a slice a turn, and it is kept until no path is left, so a long batch never holds a turn and is never begun again.
++//! @see ../🧪️tests/🦀️.rs
++
++use semio_framework_replica_engine::{Replica, Report};
++use semio_framework_replica_engine_base::Error;
++use semio_framework_replica_engine_refresh::publish::{Publish, Round};
++use std::time::Duration;
++
++/// 🍰️ The round in flight, if any.
++#[derive(Default)]
++pub struct Lane(Option<Round>);
++
++impl Lane {
++    /// 🚪️ Whether paths wait for a later turn.
++    pub fn open(&self) -> bool { self.0.is_some() }
++
++    /// 📋️ The paths that wait, in the order they are published in.
++    pub fn left(&self) -> &[String] { self.0.as_ref().map_or(&[], Round::left) }
++
++    /// ⏱️ Publishes for `slice` (at least one file): the round in flight, else a new one of the paths `next` names. A failure ends the round and hands back every path it had not published, so the caller decides when to judge them again.
++    pub fn turn(&mut self, replica: &mut Replica, slice: Duration, next: impl FnOnce() -> Vec<String>) -> Result<Report, (Error, Vec<String>)> {
++        let mut round = match self.0.take() {
++            Some(round) => round,
++            None => {
++                let paths = next();
++                if paths.is_empty() { return Ok(Report::default()); }
++                replica.judge_round(paths.clone()).map_err(|error| (error, paths))?
++            }
++        };
++        match replica.publish_slice(&mut round, Some(slice)) {
++            Ok(report) => {
++                if !round.left().is_empty() { self.0 = Some(round); }
++                Ok(report)
++            }
++            Err(error) => Err((error, round.left().to_vec())),
++        }
++    }
++}
+diff -ruN a/daemon/💤️wake/🦀️.rs b/daemon/💤️wake/🦀️.rs
+--- a/daemon/💤️wake/🦀️.rs	1970-01-01 01:00:00
++++ b/daemon/💤️wake/🦀️.rs	2026-12-23 17:28:01
+@@ -0,0 +1,40 @@
++//! 💤️ Tells a sleep or freeze of the process from a long turn of the loop: a thread that does nothing but beat on the wall clock keeps beating while the loop works, so only a silence between two beats is time the process did not run. The wall clock is the one clock that advances through a sleep on macOS, Linux and Windows alike.
++//! @see ../🧪️tests/💤️wake.json
++
++use std::sync::{atomic::{AtomicU64, Ordering}, Arc};
++use std::time::Duration;
++
++/// 💤️ The last beat and the longest silence since the loop asked, in milliseconds.
++pub struct Wake { beat: AtomicU64, silence: AtomicU64 }
++
++impl Wake {
++    /// 🏭️ A process that runs at `now`.
++    pub fn new(now: u64) -> Self { Self { beat: AtomicU64::new(now), silence: AtomicU64::new(0) } }
++
++    /// 🧵️ A wake whose own thread beats every `period` until the last holder drops it.
++    pub fn start(period: Duration, now: fn() -> u64) -> Arc<Self> {
++        let wake = Arc::new(Self::new(now()));
++        let held = Arc::downgrade(&wake);
++        std::thread::spawn(move || loop {
++            std::thread::sleep(period);
++            let Some(wake) = held.upgrade() else { break };
++            wake.beat(now());
++        });
++        wake
++    }
++
++    /// 💓️ Notes that the process runs at `now`.
++    pub fn beat(&self, now: u64) {
++        let before = self.beat.swap(now, Ordering::SeqCst);
++        self.silence.fetch_max(now.saturating_sub(before), Ordering::SeqCst);
++    }
++
++    /// 🔎️ The longest silence the next `take` reports at least, without forgetting it.
++    pub fn pending(&self, now: u64) -> u64 { self.silence.load(Ordering::SeqCst).max(now.saturating_sub(self.beat.load(Ordering::SeqCst))) }
++
++    /// 📤️ The longest silence since the last `take`.
++    pub fn take(&self, now: u64) -> u64 {
++        self.beat(now);
++        self.silence.swap(0, Ordering::SeqCst)
++    }
++}
+diff -ruN a/daemon/🦀️.rs b/daemon/🦀️.rs
+--- a/daemon/🦀️.rs	2026-12-23 17:28:01
++++ b/daemon/🦀️.rs	2026-12-23 17:28:01
+@@ -33,6 +33,10 @@
+ pub mod selfcheck;
+ #[path = "🛟️supervise/🦀️.rs"]
+ pub mod supervise;
++#[path = "💤️wake/🦀️.rs"]
++pub mod wake;
++#[path = "🍰️lane/🦀️.rs"]
++pub mod lane;
+ #[path = "📡️tiers/🦀️.rs"]
+ pub mod tiers;
+ 
+@@ -207,9 +211,39 @@
+     }
+ }
+ 
+-/// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk, one slice per turn, so edits the watcher reports never wait for the walk.
+-struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
++/// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk within the walk budget of a turn, so edits the watcher reports never wait for the walk. `cursor` stands before the chunk in flight, `ahead` after it.
++struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, ahead: usize, lane: lane::Lane, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
+ 
++impl WalkRun {
++    fn new(started: u64, uninterrupted: bool) -> Self { Self { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, ahead: 0, lane: lane::Lane::default(), spent: 0, published: 0, deleted: 0, held: false, started, uninterrupted } }
++
++    fn done(&self) -> bool { self.scanned && !self.lane.open() && self.cursor >= self.paths.len() }
++}
++
++/// ⚖️ The part of a turn the walk gets: its duty share of the last turn, at least `walkTurnMilliseconds` and at most `walkTurnMaximumMilliseconds`, so that a loop whose turns are long for other reasons still finishes its walk.
++fn walk_budget(turn_ms: u64) -> u64 { (turn_ms.saturating_mul(pace("walkDutyPercent")) / 100).clamp(pace("walkTurnMilliseconds"), pace("walkTurnMaximumMilliseconds")) }
++
++/// 🚶️ One turn of the walk of a live replica: scans, then publishes chunk after chunk until `budget` passed (at least one step). Paths that wait for a later round are added to `retry`.
++fn walk_slice(replica: &mut Replica, run: &mut WalkRun, budget: Duration, cancelled: &dyn Fn() -> bool, retry: &mut BTreeSet<String>) -> Result<(), EngineError> {
++    let began = Instant::now();
++    while !run.scanned {
++        if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
++        if began.elapsed() >= budget || cancelled() { return Ok(()); }
++    }
++    while !run.done() {
++        replica.sampling = false;
++        let turned = run.lane.turn(replica, budget.saturating_sub(began.elapsed()), || { run.ahead = (run.cursor + pace("walkChunk") as usize).min(run.paths.len()); run.paths[run.cursor..run.ahead].to_vec() });
++        replica.sampling = true;
++        let report = turned.map_err(|(error, _)| error)?;
++        retry.extend(report.retry);
++        run.held |= replica.paused;
++        (run.published, run.deleted) = (run.published + report.published, run.deleted + report.deleted);
++        if !run.lane.open() { run.cursor = run.ahead; }
++        if began.elapsed() >= budget || cancelled() { break; }
++    }
++    Ok(())
++}
++
+ fn walk_observation_continues(previous: bool, full: bool, resubscribed: bool, observing: bool) -> bool { previous && !full && !resubscribed && observing }
+ 
+ fn walk_trust_start(started: u64, uninterrupted: bool, held: bool, published: u64, deleted: u64, settled: bool) -> Option<u64> {
+@@ -388,6 +422,8 @@
+     let mut retired: Option<bool> = None;
+     let mut retirement_latched = false;
+     let (mut was_working, mut last_turn) = (true, wall_ms());
++    let wake = wake::Wake::start(Duration::from_millis(pace("wakeBeatMilliseconds")), wall_ms);
++    let (mut queue, mut recent) = (lane::Lane::default(), lane::Lane::default());
+     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
+     let (mut published_to, mut published_for) = (String::new(), 0u64);
+     let mut walk_deferrals = 0u32;
+@@ -425,13 +461,14 @@
+         if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
+         phase.mark("turn");
+         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
+-        let resumed = resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds"));
++        let resumed = resumes(was_working, working, wake.take(now), pace("resumeGapMilliseconds"));
+         if !working || resumed { if let Some(run) = walk.as_mut() { run.uninterrupted = false; } }
+         if resumed {
+             replica.mark_resumed();
+             emit(notice("resumed", "daemon.replica-resumed", &[("cause", (if was_working { "gap" } else { "work" }).to_owned())]));
+         }
+         was_working = working;
++        let turn_ms = now.saturating_sub(last_turn);
+         last_turn = now;
+         if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
+         let rebasing = replica.rebaseline_active();
+@@ -446,7 +483,7 @@
+             }
+             phase.mark("walk");
+             let slice = Instant::now();
+-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
++            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun::new(now, working)); clock.walk = u64::MAX; }
+             if let Some(run) = walk.as_mut() {
+                 if !run.scanned {
+                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+@@ -490,18 +527,21 @@
+                     if seen.full { clock.walk = 0; }
+                     let paths = hints.into_iter().chain(seen.paths).chain(watched.sweep(replica, now)).chain(watched.files(replica, now)).chain(watched.recent(replica, now));
+                     let events = record_pending_paths(paths, &mut touched, &mut hot, now);
+-                    if queued == 0 && !touched.is_empty() { noted = now; }
++                    if queued == 0 && !queue.open() && !touched.is_empty() { noted = now; }
+                     if events > 0 { clock.flush = flush_deadline(queued, events, now, clock.flush, pace("debounceMilliseconds")); tree.bump(); }
+                 } else { laps.mark("watch"); }
+                 replica.stop_checks = cancelled();
+-                if !holding && !touched.is_empty() && now >= clock.flush {
+-                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize);
+-                    for path in &list { touched.remove(path); }
+-                    let waiting = !touched.is_empty();
++                let slice = Duration::from_millis(pace("publishSliceMilliseconds"));
++                if !holding && (queue.open() || (!touched.is_empty() && now >= clock.flush)) {
+                     let spent = Instant::now();
+-                    let done = replica.publish_paths(&list)?;
++                    let done = match queue.turn(replica, slice, || {
++                        let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize);
++                        for path in &list { touched.remove(path); }
++                        list
++                    }) { Ok(done) => done, Err((error, paths)) => { touched.extend(paths); return Err(error); } };
+                     published_for = spent.elapsed().as_millis() as u64;
+                     touched.extend(done.retry);
++                    let waiting = queue.open() || !touched.is_empty();
+                     clock.flush = if waiting { now } else { now + pace("debounceMilliseconds") };
+                     if done.published + done.deleted > 0 { dirty = true; busy = true; emit(notice("published", "daemon.published", &[("published", done.published.to_string()), ("deleted", done.deleted.to_string()), ("waited", wall_ms().saturating_sub(noted).to_string())])); }
+                     if replica.paused { emit(notice("blocked", "daemon.delete-breaker", &[])); }
+@@ -517,14 +557,16 @@
+                     }
+                 }
+                 laps.mark("publish");
+-                if !holding && now >= clock.hot && !hot.is_empty() {
++                if !holding && now >= clock.hot && (recent.open() || !hot.is_empty()) {
+                     clock.hot = now + pace("hotMilliseconds");
+-                    hot.retain(|_, noted| now.saturating_sub(*noted) < pace("hotSeconds") * 1000);
+-                    if hot_cursor >= hot.len() { hot_cursor = 0; }
+-                    let list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
+-                    hot_cursor += list.len();
+                     let spent = Instant::now();
+-                    let done = replica.publish_paths(&list)?;
++                    let done = recent.turn(replica, slice, || {
++                        hot.retain(|_, noted| now.saturating_sub(*noted) < pace("hotSeconds") * 1000);
++                        if hot_cursor >= hot.len() { hot_cursor = 0; }
++                        let list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
++                        hot_cursor += list.len();
++                        list
++                    }).map_err(|(error, _)| error)?;
+                     let cost = spent.elapsed().as_secs_f64() * 1000.0;
+                     published_for = published_for.saturating_add(cost as u64);
+                     tiers::record(replica, Tier::Hot, cost, pace("hotMilliseconds"), pace("hotDutyPercent"));
+@@ -533,34 +575,25 @@
+                 }
+                 laps.mark("hot");
+                 if rebasing && walk.is_none() { clock.walk = clock.walk.min(now + walk_every); }
+-                let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
++                let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len() + queue.left().len(), walk_deferrals);
+                 walk_deferrals = deferred;
+-                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
++                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun::new(now, working)); clock.walk = u64::MAX; }
+                 if let Some(run) = walk.as_mut().filter(|_| !holding) {
+                     let slice = Instant::now();
+                     let pulse_check = || { if let Some(pulse) = pulse { pulse.turn(wall_ms()); } cancelled() };
+-                    if !run.scanned {
+-                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+-                    } else if run.cursor < run.paths.len() {
+-                        let end = (run.cursor + pace("walkChunk") as usize).min(run.paths.len());
+-                        replica.sampling = false;
+-                        let spent = Instant::now();
+-                        let done = replica.publish_paths(&run.paths[run.cursor..end]);
+-                        published_for = published_for.saturating_add(spent.elapsed().as_millis() as u64);
+-                        replica.sampling = true;
+-                        let done = done?;
+-                        touched.extend(done.retry.iter().cloned());
+-                        run.held |= replica.paused;
+-                        (run.published, run.deleted) = (run.published + done.published, run.deleted + done.deleted);
+-                        run.cursor = end;
+-                        if run.paths.len() > pace("walkChunk") as usize { emit(notice("progress", "daemon.walk.progress", &[("done", run.cursor.to_string()), ("total", run.paths.len().to_string())])); }
+-                    }
++                    let before = run.published + run.deleted;
++                    let spent = Instant::now();
++                    let walked = walk_slice(replica, run, Duration::from_millis(walk_budget(turn_ms)), &pulse_check, &mut touched);
++                    published_for = published_for.saturating_add(spent.elapsed().as_millis() as u64);
++                    walked?;
++                    if run.published + run.deleted > before { busy = true; dirty = true; }
++                    if run.scanned && run.paths.len() > pace("walkChunk") as usize { emit(notice("progress", "daemon.walk.progress", &[("done", run.cursor.to_string()), ("total", run.paths.len().to_string())])); }
+                     run.spent += slice.elapsed().as_millis() as u64;
+-                    if run.scanned && run.cursor >= run.paths.len() {
++                    if run.done() {
+                         let run = walk.take().unwrap();
+                         let cost = run.spent;
+                         tiers::record(replica, Tier::Walk, cost as f64, walk_every, pace("walkDutyPercent"));
+-                        if let Some(started) = walk_trust_start(run.started, run.uninterrupted, run.held, run.published, run.deleted, watched.observing() && touched.is_empty() && replica.open_queue() == 0 && replica.capped.is_empty() && replica.pending_is_empty() && replica.read_faults_empty() && replica.sync_complete()) { fleet.walked(started); }
++                        if let Some(started) = walk_trust_start(run.started, run.uninterrupted, run.held, run.published, run.deleted, watched.observing() && touched.is_empty() && !queue.open() && wake.pending(wall_ms()) < pace("resumeGapMilliseconds") && replica.open_queue() == 0 && replica.capped.is_empty() && replica.pending_is_empty() && replica.read_faults_empty() && replica.sync_complete()) { fleet.walked(started); }
+                         clock.walk = wall_ms() + walk_every.max(cost * (100 / pace("walkDutyPercent") - 1));
+                         dirty |= run.published + run.deleted > 0;
+                         if run.published + run.deleted > 0 { tree.bump(); }
+@@ -583,9 +616,9 @@
+                 }
+                 if git.take_full() { clock.walk = 0; }
+                 laps.mark("git");
+-                if !draining && !holding && ((!busy && walk.is_none() && touched.is_empty()) || semio_framework_replica_tiers::drift_audit_starved((clock.drift > 0).then_some(clock.drift), wall_ms(), semio_framework_replica_tiers::drift_audit_bound("starveSeconds"))) {
++                if !draining && !holding && ((!busy && walk.is_none() && touched.is_empty() && !queue.open()) || semio_framework_replica_tiers::drift_audit_starved((clock.drift > 0).then_some(clock.drift), wall_ms(), semio_framework_replica_tiers::drift_audit_bound("starveSeconds"))) {
+                     clock.drift = wall_ms();
+-                    let audited = replica.drift_step(&|path| touched.contains(path) || hot.contains_key(path), cancelled);
++                    let audited = replica.drift_step(&|path| touched.contains(path) || hot.contains_key(path) || queue.left().iter().any(|waiting| waiting == path), cancelled);
+                     if audited.released > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.released", &[("released", audited.released.to_string())])); }
+                     if audited.restored > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.restored", &[("restored", audited.restored.to_string()), ("looked", audited.looked.to_string())])); }
+                 }
+@@ -619,12 +652,12 @@
+         if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let sample = changes.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &sample); }
+         { let cut: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect(); live_cut.tick(&worktree, &origin, now, &cut); }
+         laps.mark("status");
+-        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
++        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty() || queue.open()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
+         laps.mark("fleet");
+         { let left = replica.queue.len() as u64; peak = peak.max(left); phase.absorbed(replica.absorb_counters()); let (checked, total) = if replica.refold_active() || replica.proof_active() || replica.seed_active() { replica.refold_progress() } else if replica.rebaseline_active() && !replica.compare_rows_done() { replica.compare_progress() } else { (0, 0) }; if total > 0 { phase.progress(checked, total); } else { phase.progress(peak - left, peak); } }
+         phase.finish(&laps.rows);
+         if let Some(line) = laps.slow() { emit(line); }
+-        let wait = if busy { 1 } else if !touched.is_empty() { pace("debounceMilliseconds") } else { pace("hintMilliseconds") };
++        let wait = if busy { 1 } else if !touched.is_empty() || queue.open() { pace("debounceMilliseconds") } else { pace("hintMilliseconds") };
+         phase.enter(LAPS.len() - 1);
+         if !store_ok { phase.mark("store-down"); } else if !synced { phase.mark("sync-paused"); }
+         sleep_until(wait.max(failures.backoff()), cancelled);
+@@ -632,6 +665,7 @@
+     if let Some(running) = saving.take() { let _ = running.finish(); }
+     if supervision.restarting() && flushes_on_restart(store_ok, synced, retired) {
+         touched.extend(watched.recent(replica, u64::MAX));
++        touched.extend(queue.left().iter().cloned());
+         let list: Vec<_> = touched.into_iter().collect();
+         let _ = replica.publish_paths(&list);
+         let _ = replica.save_state(&|| false);
+diff -ruN a/daemon/🧪️tests/retirement.test.ts b/daemon/🧪️tests/retirement.test.ts
+--- a/daemon/🧪️tests/retirement.test.ts	2026-12-23 17:28:01
++++ b/daemon/🧪️tests/retirement.test.ts	2026-12-23 17:28:01
+@@ -23,7 +23,7 @@
+  const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/ResumeGate"}),db=new Database(":memory:");
+  try{for(const row of resume){expect(validate(row)).toBe(true);const result=db.query("select (?1 = 0 and ?2 = 1) or (?3 > 0 and ?4 >= ?3) resumed").get(Number(row.wasWorking),Number(row.working),row.gapLimitMs,row.gapMs) as {resumed:number};expect(Boolean(result.resumed)).toBe(row.resumed);}}finally{db.close();}
+  const source=readFileSync(new URL("../🦀️.rs",import.meta.url),"utf8"),tiers=readFileSync(new URL("../📡️tiers/🦀️.rs",import.meta.url),"utf8");
+- expect(source).toContain('resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds"))');
++ expect(source).toContain('resumes(was_working, working, wake.take(now), pace("resumeGapMilliseconds"))');
+  expect(source.match(/replica\.mark_resumed\(\)/gu)?.length).toBe(2);
+  expect(source).toContain("watched.take_resubscribed()");
+  expect(tiers).toContain("self.resubscribed = true;");
+diff -ruN a/daemon/🧪️tests/wake.test.ts b/daemon/🧪️tests/wake.test.ts
+--- a/daemon/🧪️tests/wake.test.ts	1970-01-01 01:00:00
++++ b/daemon/🧪️tests/wake.test.ts	2026-12-23 17:28:01
+@@ -0,0 +1,28 @@
++import {test,expect} from "bun:test";
++import {Database} from "bun:sqlite";
++import Ajv from "ajv";
++import fixture from "./💤️wake.json";
++import schema from "../🧬️schema/🔣️.json";
++
++test("wake vectors agree with the schema and with the longest silence independent SQLite finds between two instants",()=>{
++ expect(new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/WakeCases"})(fixture)).toBe(true);
++ expect(fixture.limitMs).toBe(schema.definitions.Pace.const.resumeGapMilliseconds);
++ expect(fixture.beatMs).toBe(schema.definitions.Pace.const.wakeBeatMilliseconds);
++ for(const row of fixture.cases){
++  const db=new Database(":memory:");
++  try{
++   db.run("create table instants(seq integer primary key, at integer not null)");
++   const note=(at:number):number=>(db.query("insert into instants(at) values(?1) returning seq").get(at) as {seq:number}).seq;
++   let now=0,taken=note(0);
++   for(const step of row.steps as {run?:number;sleep?:number;take?:{gapMs:number;resumed:boolean}}[]){
++    if(step.run!==undefined)while(now<step.run){now=Math.min(now+fixture.beatMs,step.run);note(now);}
++    if(step.sleep!==undefined)now=step.sleep;
++    if(step.take!==undefined){
++     const seq=note(now),found=db.query("select max(0,coalesce(max(at-before),0)) gap from (select seq,at,lag(at) over (order by seq) before from instants) where seq>?1 and seq<=?2").get(taken,seq) as {gap:number};
++     expect([row.name,found.gap,found.gap>=fixture.limitMs]).toEqual([row.name,step.take.gapMs,step.take.resumed]);
++     taken=seq;
++    }
++   }
++  }finally{db.close();}
++ }
++});
+diff -ruN a/daemon/🧪️tests/💤️wake.json b/daemon/🧪️tests/💤️wake.json
+--- a/daemon/🧪️tests/💤️wake.json	1970-01-01 01:00:00
++++ b/daemon/🧪️tests/💤️wake.json	2026-12-23 17:28:01
+@@ -0,0 +1,13 @@
++{
++  "version": 1,
++  "beatMs": 1000,
++  "limitMs": 120000,
++  "cases": [
++    {"name": "a turn of 278 s keeps beating and is no wake", "steps": [{"run": 278000}, {"take": {"gapMs": 1000, "resumed": false}}, {"run": 556000}, {"take": {"gapMs": 1000, "resumed": false}}]},
++    {"name": "a sleep of 10 min between two turns is a wake", "steps": [{"run": 10000}, {"take": {"gapMs": 1000, "resumed": false}}, {"sleep": 610000}, {"take": {"gapMs": 600000, "resumed": true}}, {"run": 620000}, {"take": {"gapMs": 1000, "resumed": false}}]},
++    {"name": "a sleep of 10 min inside a turn is told at the next turn, once", "steps": [{"run": 5000}, {"sleep": 605000}, {"run": 700000}, {"take": {"gapMs": 601000, "resumed": true}}, {"take": {"gapMs": 0, "resumed": false}}]},
++    {"name": "a freeze below the limit is no wake", "steps": [{"run": 5000}, {"sleep": 124000}, {"take": {"gapMs": 119000, "resumed": false}}]},
++    {"name": "a freeze at the limit is a wake", "steps": [{"run": 5000}, {"sleep": 125000}, {"take": {"gapMs": 120000, "resumed": true}}]},
++    {"name": "a clock set back is no wake", "steps": [{"run": 200000}, {"sleep": 50000}, {"take": {"gapMs": 1000, "resumed": false}}]}
++  ]
++}
+diff -ruN a/daemon/🧪️tests/🦀️.rs b/daemon/🧪️tests/🦀️.rs
+--- a/daemon/🧪️tests/🦀️.rs	2026-12-23 17:28:01
++++ b/daemon/🧪️tests/🦀️.rs	2026-12-23 17:28:01
+@@ -688,3 +688,147 @@
+     assert_eq!(said.len(), 1, "a sealed daemon never asks or says it again: {said:?}");
+     let _ = fs::remove_dir_all(&store);
+ }
++
++#[test]
++fn the_wake_vectors_hold_for_the_daemon() {
++    let fixture: Value = serde_json::from_str(include_str!("💤️wake.json")).unwrap();
++    let (beat, limit) = (fixture["beatMs"].as_u64().unwrap(), fixture["limitMs"].as_u64().unwrap());
++    assert_eq!((beat, limit), (pace("wakeBeatMilliseconds"), pace("resumeGapMilliseconds")));
++    for row in fixture["cases"].as_array().unwrap() {
++        let (wake, mut now) = (super::wake::Wake::new(0), 0u64);
++        for step in row["steps"].as_array().unwrap() {
++            if let Some(until) = step["run"].as_u64() { while now < until { now = (now + beat).min(until); wake.beat(now); } }
++            if let Some(until) = step["sleep"].as_u64() { now = until; }
++            if let Some(expected) = step["take"].as_object() {
++                let pending = wake.pending(now);
++                let gap = wake.take(now);
++                assert_eq!((gap, pending, super::resumes(true, true, gap, limit)), (expected["gapMs"].as_u64().unwrap(), gap, expected["resumed"].as_bool().unwrap()), "{}", row["name"]);
++            }
++        }
++    }
++}
++
++#[test]
++fn the_thread_of_the_wake_beats_while_the_loop_is_busy_and_ends_with_it() {
++    let wake = super::wake::Wake::start(Duration::from_millis(5), semio_framework_replica_lock::wall_ms);
++    std::thread::sleep(Duration::from_millis(1500));
++    assert!(wake.take(semio_framework_replica_lock::wall_ms()) < 1000, "a busy loop is no wake while the beat runs");
++}
++
++struct Slow { clock: std::rc::Rc<std::cell::Cell<u64>>, wake: super::wake::Wake, store: PathBuf, replica: semio_framework_replica_engine::Replica, names: Vec<String> }
++
++impl Slow {
++    fn new(label: &str, files: usize) -> Self {
++        let (store, worktree) = (temp(&format!("{label}store")), temp(&format!("{label}work")));
++        let names: Vec<String> = (0..files).map(|index| format!("src/f{index:03}.txt")).collect();
++        for name in &names { let file = worktree.join(name); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, name).unwrap(); }
++        let clock = std::rc::Rc::new(std::cell::Cell::new(semio_framework_replica_lock::wall_ms()));
++        let held = clock.clone();
++        let settings = semio_framework_replica_engine_base::Settings { worktree, store: store.clone(), origin: "slow".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(move || held.get()), kill: None };
++        let replica = semio_framework_replica_engine::Replica::open(settings).unwrap();
++        let wake = super::wake::Wake::new(clock.get());
++        Self { clock, wake, store, replica, names }
++    }
++
++    fn run_for(&self, milliseconds: u64) {
++        let until = self.clock.get() + milliseconds;
++        while self.clock.get() < until { self.clock.set((self.clock.get() + pace("wakeBeatMilliseconds")).min(until)); self.wake.beat(self.clock.get()); }
++    }
++
++    fn sleep_for(&self, milliseconds: u64) { self.clock.set(self.clock.get() + milliseconds); }
++
++    fn walk(&mut self, sleeps_before_turn: Option<u32>) -> (Option<u64>, u64, u32, u32) {
++        let limit = pace("resumeGapMilliseconds");
++        let mut run = super::WalkRun::new(self.clock.get(), true);
++        let (mut retry, mut turns, mut wakes) = (std::collections::BTreeSet::new(), 0u32, 0u32);
++        while !run.done() {
++            if sleeps_before_turn == Some(turns) { self.sleep_for(600_000); }
++            if super::resumes(true, true, self.wake.take(self.clock.get()), limit) { wakes += 1; run.uninterrupted = false; self.replica.mark_resumed(); }
++            super::walk_slice(&mut self.replica, &mut run, Duration::ZERO, &|| false, &mut retry).unwrap();
++            self.run_for(278_000);
++            turns += 1;
++            assert!(turns < 5000, "the walk does not end");
++        }
++        let settled = retry.is_empty() && self.wake.pending(self.clock.get()) < limit;
++        (super::walk_trust_start(run.started, run.uninterrupted, run.held, run.published, run.deleted, settled), run.published, turns, wakes)
++    }
++}
++
++fn published_paths(store: &Path, origin: &str) -> Vec<String> {
++    let mut segments: Vec<PathBuf> = fs::read_dir(store.join("v1").join("origins").join(origin).join("segments")).unwrap().map(|entry| entry.unwrap().path()).collect();
++    segments.sort();
++    segments.iter().flat_map(|segment| fs::read_to_string(segment).unwrap().lines().map(|line| serde_json::from_str::<Value>(line).unwrap()["path"].as_str().unwrap().to_owned()).collect::<Vec<_>>()).collect()
++}
++
++#[test]
++fn turns_of_278_s_with_much_to_publish_still_finish_the_walk_and_verify() {
++    let _serial = serial();
++    let mut slow = Slow::new("slow", 40);
++    let mut trust = semio_framework_trust::Tracker::new();
++    trust.failure("journal", slow.clock.get());
++    let (first, published, turns, wakes) = slow.walk(None);
++    assert_eq!((first, published, wakes), (None, 40, 0), "the walk that publishes verifies nothing, and no long turn is a wake");
++    assert!(turns >= 40, "one file a turn: the walk continued where it stopped");
++    let (second, published, _, wakes) = slow.walk(None);
++    assert_eq!((published, wakes), (0, 0));
++    trust.verified(semio_framework_trust::Part::Walk, second.expect("the next walk finds nothing to publish"));
++    let record = trust.record();
++    assert!(record.verified_ms.unwrap() > record.lost_ms.unwrap());
++    assert_eq!(published_paths(&slow.store, "slow"), slow.names, "each file once, in order: nothing was begun again");
++}
++
++#[test]
++fn a_real_sleep_of_10_min_interrupts_the_walk_which_ends_safely_and_the_next_one_verifies() {
++    let _serial = serial();
++    let mut slow = Slow::new("sleep", 30);
++    slow.walk(None);
++    let (verified, _, _, wakes) = slow.walk(Some(0));
++    assert_eq!((verified, wakes), (None, 1), "a walk across a sleep verifies nothing");
++    assert!(slow.walk(None).0.is_some());
++    let mut slow = Slow::new("mid", 30);
++    let (first, published, _, wakes) = slow.walk(Some(10));
++    assert_eq!((first, published, wakes), (None, 30, 1));
++    assert_eq!(published_paths(&slow.store, "slow"), slow.names, "the wake dropped, repeated and reordered nothing");
++    assert!(slow.walk(None).0.is_some());
++}
++
++#[test]
++fn a_lane_never_drops_or_reorders_and_an_edit_during_its_round_waits_for_the_next_one() {
++    let _serial = serial();
++    let mut slow = Slow::new("lane", 12);
++    let mut lane = super::lane::Lane::default();
++    let shuffled: Vec<String> = slow.names.iter().rev().cloned().collect();
++    let (mut retry, mut turns) = (Vec::new(), 0u32);
++    loop {
++        let report = lane.turn(&mut slow.replica, Duration::ZERO, || { assert_eq!(turns, 0, "the paths are asked for once per round"); shuffled.clone() }).map_err(|(error, _)| error).unwrap();
++        retry.extend(report.retry);
++        turns += 1;
++        if turns == 1 {
++            assert_eq!(lane.left(), &slow.names[1..]);
++            fs::write(slow.replica.settings.worktree.join(&slow.names[11]), "edited while it waited").unwrap();
++        }
++        if !lane.open() { break; }
++    }
++    assert_eq!(retry, vec![slow.names[11].clone()]);
++    assert_eq!(published_paths(&slow.store, "slow"), slow.names[..11]);
++    let again = retry.clone();
++    lane.turn(&mut slow.replica, Duration::ZERO, || again).map_err(|(error, _)| error).unwrap();
++    assert_eq!(published_paths(&slow.store, "slow"), slow.names);
++    assert!(!lane.open() && lane.left().is_empty());
++}
++
++#[test]
++fn a_running_daemon_publishes_more_than_one_slice_and_then_verifies_its_manifest() {
++    let _serial = serial();
++    let (store, a, _b) = world();
++    for index in 0..600 { let file = a.join(format!("src/f{index:04}.txt")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, format!("row {index}")).unwrap(); }
++    let daemon = start(&a);
++    until("the walk verifies the manifest", 6000, &[&daemon], || fs::read_to_string(a.join(".cache").join("f").join("health.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|health| health["trust"]["verifiedMs"].is_u64()));
++    let (outcome, events) = daemon.finish();
++    assert_eq!(outcome, Ok(Exit::Stopped));
++    assert!(!events.iter().any(|event| event["event"] == "resumed"), "no turn is a wake");
++    let mut sent = published_paths(&store, "a");
++    sent.sort();
++    sent.dedup();
++    assert_eq!(sent.len(), 600);
++}
+diff -ruN a/daemon/🧬️schema/🔣️.json b/daemon/🧬️schema/🔣️.json
+--- a/daemon/🧬️schema/🔣️.json	2026-12-23 17:28:01
++++ b/daemon/🧬️schema/🔣️.json	2026-12-23 17:28:01
+@@ -30,6 +30,7 @@
+     "walkStepChunk": 64,
+     "publishTurnPaths": 256,
+     "walkTurnMilliseconds": 200,
++    "walkTurnMaximumMilliseconds": 5000,
+     "walkSliceMilliseconds": 50,
+     "publishSliceMilliseconds": 2000,
+     "hotLimit": 20000,
+@@ -76,6 +77,7 @@
+     "stallMilliseconds": 1200000,
+     "stallPollMilliseconds": 5000,
+     "resumeGapMilliseconds": 120000,
++    "wakeBeatMilliseconds": 1000,
+     "earlyActivityMilliseconds": 5000,
+     "sealRecheckMilliseconds": 60000
+    }
+@@ -93,8 +95,27 @@
+       "working": {"type": "boolean"}
+     }
+   },
++  "WakeCases": {
++    "description": "EN: Vectors of the wake rule: a thread of its own beats every `beatMs` while the process runs (`run` until a time), stays silent while it does not (`sleep` until a time, or a clock set back), and the loop takes the longest silence since it last asked (`gapMs`), a wake from `limitMs` on. DE: Vektoren der Aufwachregel: ein eigener Thread schlägt, solange der Prozess läuft; nur eine Stille zwischen zwei Schlägen zählt.",
++    "type": "object",
++    "additionalProperties": false,
++    "required": ["version", "beatMs", "limitMs", "cases"],
++    "properties": {
++      "version": {"const": 1},
++      "beatMs": {"type": "integer", "minimum": 1},
++      "limitMs": {"type": "integer", "minimum": 1},
++      "cases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["name", "steps"], "properties": {
++        "name": {"type": "string", "minLength": 1},
++        "steps": {"type": "array", "items": {"oneOf": [
++          {"type": "object", "additionalProperties": false, "required": ["run"], "properties": {"run": {"type": "integer", "minimum": 0}}},
++          {"type": "object", "additionalProperties": false, "required": ["sleep"], "properties": {"sleep": {"type": "integer", "minimum": 0}}},
++          {"type": "object", "additionalProperties": false, "required": ["take"], "properties": {"take": {"type": "object", "additionalProperties": false, "required": ["gapMs", "resumed"], "properties": {"gapMs": {"type": "integer", "minimum": 0}, "resumed": {"type": "boolean"}}}}}
++        ]}}
++      }}}
++    }
++  },
+   "ResumeGate": {
+-    "description": "EN: Whether the replica engine must be told that the process resumed (`mark_resumed`): the loop was not working before this turn and works now (store back, sync on again, retirement lifted), or the previous turn started `gapMs` or more before this one (a stall or a sleep and wake of the host). `gapLimitMs` 0 turns the gap rule off. DE: Ob dem Replikationsmotor mitgeteilt werden muss, dass der Prozess fortgesetzt wurde.",
++    "description": "EN: Whether the replica engine must be told that the process resumed (`mark_resumed`): the loop was not working before this turn and works now (store back, sync on again, retirement lifted), or the process did not run for `gapMs` since the loop last asked (the longest silence between two beats of a thread of its own: a sleep and wake of the host or a freeze of the process; a long turn keeps beating and counts nothing). `gapLimitMs` 0 turns the gap rule off. DE: Ob dem Replikationsmotor mitgeteilt werden muss, dass der Prozess fortgesetzt wurde.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["wasWorking", "working", "gapMs", "gapLimitMs", "resumed"],

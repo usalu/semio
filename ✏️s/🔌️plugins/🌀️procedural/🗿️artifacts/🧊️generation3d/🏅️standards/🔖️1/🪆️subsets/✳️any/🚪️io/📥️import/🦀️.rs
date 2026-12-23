@@ -1,10 +1,34 @@
-//! 📥️ Generation3d import deserializers: one leaf per foreign format (dwg, gltf, json, obj, ply, stl, txt) turning bytes into a document.
+//! 📥️ Generation3d import deserializers: one leaf per foreign format (dwg, dxf, gltf, json, obj, ply, step, stl, txt) turning bytes into a document.
 
 
 #[path = "."]
 pub mod deserializers {
     #[path = "."]
     pub mod artifacts {
+        #[path = "."]
+        pub mod dxf {
+            #[path = "."]
+            pub mod v_r12 {
+                #[path = "."]
+                pub mod any {
+                    #[path = "🧩️deserializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+        }
+        #[path = "."]
+        pub mod step {
+            #[path = "."]
+            pub mod v_ap214 {
+                #[path = "."]
+                pub mod any {
+                    #[path = "🧩️deserializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+        }
         #[path = "."]
         pub mod ply {
             #[path = "."]
@@ -44,10 +68,10 @@ pub mod deserializers {
         #[path = "."]
         pub mod dwg {
             #[path = "."]
-            pub mod v_ac1018 {
+            pub mod v_ac1024 {
                 #[path = "."]
                 pub mod any {
-                    #[path = "🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs"]
+                    #[path = "🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
                     mod component;
                     pub use component::*;
                 }

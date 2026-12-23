@@ -1,4 +1,5 @@
 //! 🔺️ Sparse diff construction for `replace-route-data`.
+use crate::schema::feature::geometry_fault;
 use super::ReplaceRouteData;
 use crate::diff::{GisMapDiff, GisMapFeaturesDelta};
 use crate::{GisMapSnapshot, MapFeaturePatch};
@@ -14,6 +15,9 @@ pub fn diff(payload: &ReplaceRouteData, base: &GisMapSnapshot) -> protocol::Muta
     };
     if existing.data == payload.new_data {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Route \"{}\" data is already identical to the requested replacement.", payload.id));
+    }
+    if let Some(fault) = geometry_fault("routes", &payload.new_data) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", fault, [payload.id.clone()]);
     }
     protocol::MutationOutcome::new(GisMapDiff {
         routes: Some(GisMapFeaturesDelta::modification(payload.id.clone(), MapFeaturePatch { data: Some(payload.new_data.clone()), ..Default::default() })),

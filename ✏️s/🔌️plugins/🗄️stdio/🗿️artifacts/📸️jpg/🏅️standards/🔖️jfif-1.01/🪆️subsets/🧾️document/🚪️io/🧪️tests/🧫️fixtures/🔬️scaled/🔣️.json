@@ -1,0 +1,201 @@
+{
+ "full": {
+  "meanTolerance": 2.0,
+  "maximumTolerance": 10
+ },
+ "reduced": {
+  "meanTolerance": 3.0
+ },
+ "images": [
+  {
+   "name": "color-420",
+   "width": 65,
+   "height": 49,
+   "quality": 95,
+   "sampling": [
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "color-422",
+   "width": 64,
+   "height": 40,
+   "quality": 95,
+   "sampling": [
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "color-444",
+   "width": 41,
+   "height": 67,
+   "quality": 95,
+   "sampling": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "gray",
+   "width": 72,
+   "height": 56,
+   "quality": 95,
+   "sampling": [
+    [
+     1,
+     1
+    ]
+   ]
+  }
+ ],
+ "reductions": [
+  {
+   "frame": [
+    8064,
+    6048
+   ],
+   "keep": [
+    3200,
+    2400
+   ],
+   "denominator": 2
+  },
+  {
+   "frame": [
+    5712,
+    4284
+   ],
+   "keep": [
+    3200,
+    2400
+   ],
+   "denominator": 1
+  },
+  {
+   "frame": [
+    4032,
+    3024
+   ],
+   "keep": [
+    3200,
+    2400
+   ],
+   "denominator": 1
+  },
+  {
+   "frame": [
+    4032,
+    3024
+   ],
+   "keep": [
+    1600,
+    1200
+   ],
+   "denominator": 2
+  },
+  {
+   "frame": [
+    4032,
+    3024
+   ],
+   "keep": [
+    1008,
+    756
+   ],
+   "denominator": 4
+  },
+  {
+   "frame": [
+    65,
+    49
+   ],
+   "keep": [
+    9,
+    7
+   ],
+   "denominator": 8
+  }
+ ],
+ "budgets": [
+  {
+   "name": "12-megapixel",
+   "width": 4032,
+   "height": 3024,
+   "denominator": 1,
+   "progressive": false,
+   "maximumBytes": 55000000
+  },
+  {
+   "name": "12-megapixel",
+   "width": 4032,
+   "height": 3024,
+   "denominator": 1,
+   "progressive": true,
+   "maximumBytes": 90000000
+  },
+  {
+   "name": "24-megapixel",
+   "width": 5712,
+   "height": 4284,
+   "denominator": 1,
+   "progressive": false,
+   "maximumBytes": 105000000
+  },
+  {
+   "name": "24-megapixel",
+   "width": 5712,
+   "height": 4284,
+   "denominator": 1,
+   "progressive": true,
+   "maximumBytes": 180000000
+  },
+  {
+   "name": "48-megapixel",
+   "width": 8064,
+   "height": 6048,
+   "denominator": 2,
+   "progressive": false,
+   "maximumBytes": 55000000
+  },
+  {
+   "name": "48-megapixel",
+   "width": 8064,
+   "height": 6048,
+   "denominator": 2,
+   "progressive": true,
+   "maximumBytes": 135000000
+  }
+ ]
+}

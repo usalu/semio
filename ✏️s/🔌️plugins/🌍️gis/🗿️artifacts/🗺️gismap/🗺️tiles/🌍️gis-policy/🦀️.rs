@@ -17,16 +17,16 @@ mod vector_style;
 /// 🆔️ Id of the GIS map policy and of its map extension.
 pub const GIS_MAP_POLICY_ID: &str = "gis.map/openmaptiles";
 
-/// 🗂️ The GIS bands, coarse to fine: id, name, description and upper camera zoom (none for the finest).
-const GIS_MAP_LODS: [(&str, &str, &str, Option<f64>); 8] = [
-    ("world", "World", "Entire planet; coarsest OSM tiles.", Some(360.0)),
-    ("continent", "Continent", "Multi-country overview.", Some(680.0)),
-    ("country", "Country", "National extent.", Some(1_280.0)),
-    ("region", "Region", "Regional detail.", Some(2_400.0)),
-    ("city", "City", "Metropolitan area.", Some(4_400.0)),
-    ("district", "District", "Neighbourhood streets.", Some(6_400.0)),
-    ("street", "Street", "Block-level detail.", Some(7_200.0)),
-    ("building", "Building", "Maximum map fidelity.", None),
+/// 🗂️ The GIS bands, coarse to fine: id, English and German name, description and upper camera zoom (none for the finest).
+const GIS_MAP_LODS: [(&str, &str, &str, &str, Option<f64>); 8] = [
+    ("world", "World", "Welt", "Entire planet; coarsest OSM tiles.", Some(360.0)),
+    ("continent", "Continent", "Kontinent", "Multi-country overview.", Some(680.0)),
+    ("country", "Country", "Land", "National extent.", Some(1_280.0)),
+    ("region", "Region", "Region", "Regional detail.", Some(2_400.0)),
+    ("city", "City", "Stadt", "Metropolitan area.", Some(4_400.0)),
+    ("district", "District", "Stadtbezirk", "Neighbourhood streets.", Some(6_400.0)),
+    ("street", "Street", "Straße", "Block-level detail.", Some(7_200.0)),
+    ("building", "Building", "Gebäude", "Maximum map fidelity.", None),
 ];
 
 /// 🔭️ Raster tile z per band, one entry per [`GIS_MAP_LODS`] band. It once carried a ninth, unreachable `18`, which is what led the oracle fixture to record a nonexistent band index 8 for `spanDeg = 0`.
@@ -70,6 +70,9 @@ pub const GIS_MAP_POSITION_GRANULARITY: &str = "position";
 /// 🪜️ Pick and selection granularity of a route.
 pub const GIS_MAP_ROUTE_GRANULARITY: &str = "route";
 
+/// 🪜️ Pick and selection granularity of a region.
+pub const GIS_MAP_REGION_GRANULARITY: &str = "region";
+
 /// 🖊️ Default route width (screen px at weight 1.0) and region outline width.
 const GIS_MAP_ROUTE_WIDTH: f64 = 2.0;
 
@@ -104,7 +107,7 @@ fn gis_map_layer_toggles() -> Vec<MapLayerToggle> {
     GIS_MAP_LAYER_KEYS.iter().zip(targets).map(|(key, targets)| MapLayerToggle { key: (*key).into(), targets }).collect()
 }
 
-/// 🗺️ The document's feature collections as overlay layers, drawn regions, routes, positions (topmost); positions and routes are pickable, a `donor` position fills with the route colour.
+/// 🗺️ The document's feature collections as overlay layers, drawn regions, routes, positions (topmost); every layer is pickable, a `donor` position fills with the route colour.
 fn gis_map_overlay_layers() -> Vec<MapOverlayLayer> {
     let layer = |id: &str, geometry: MapOverlayGeometry, granularity: Option<&str>, fill: MapPaletteSlot, stroke: MapPaletteSlot| MapOverlayLayer {
         id: id.into(),
@@ -119,7 +122,7 @@ fn gis_map_overlay_layers() -> Vec<MapOverlayLayer> {
         stroke,
         style_fills: Vec::new(),
     };
-    let regions = layer(GIS_MAP_OVERLAY_REGIONS, MapOverlayGeometry::Area, None, MapPaletteSlot::RegionFill, MapPaletteSlot::RegionStroke);
+    let regions = layer(GIS_MAP_OVERLAY_REGIONS, MapOverlayGeometry::Area, Some(GIS_MAP_REGION_GRANULARITY), MapPaletteSlot::RegionFill, MapPaletteSlot::RegionStroke);
     let routes = MapOverlayLayer { hit_radius_px: GIS_MAP_ROUTE_WIDTH * 4.0 + 6.0, ..layer(GIS_MAP_OVERLAY_ROUTES, MapOverlayGeometry::Line, Some(GIS_MAP_ROUTE_GRANULARITY), MapPaletteSlot::RouteStroke, MapPaletteSlot::RouteStroke) };
     let positions = MapOverlayLayer {
         style_fills: vec![MapOverlayStyleFill { style: "donor".into(), fill: MapPaletteSlot::RouteStroke }],
@@ -166,7 +169,7 @@ pub fn gis_map_policy_descriptor() -> MapPolicyDescriptor {
 }
 
 fn gis_map_band(index: usize) -> MapLodBand {
-    let (id, name, description, max_zoom) = GIS_MAP_LODS[index];
+    let (id, name, _, description, max_zoom) = GIS_MAP_LODS[index];
     let (buildings_max_span_deg, buildings_min_tile_z) = vector_style::gis_map_band_buildings(index);
     MapLodBand {
         id: id.into(),
@@ -225,6 +228,11 @@ pub fn gis_map_extension() -> Arc<dyn MapExtension> {
 // #endregion 🔖️Extension
 
 // #region 🔖️JsonSurfaces
+/// 🏷️ Id, English and German name of every band, coarse to fine.
+pub fn gis_map_lod_names() -> [(&'static str, &'static str, &'static str); 8] {
+    GIS_MAP_LODS.map(|(id, english, german, _, _)| (id, english, german))
+}
+
 /// 📊️ JSON rows of the GIS bands for the LOD select and the palette arg schema.
 pub fn gis_map_lod_scale_json() -> String {
     map_lod_scale_json(gis_map_policy())
@@ -235,11 +243,31 @@ pub fn gis_map_layer_weight_slider_ids_json(lod_id: &str, render_mode: &str) -> 
     map_layer_weight_slider_ids_json(gis_map_policy(), lod_id, render_mode)
 }
 
-/// 📍️ One position payload (`id`, `lon`, `lat`, `name`/`label`, `kind`, `icon`, `source_url`) as a point overlay feature: the caption is `name` when present, else `label`, trimmed; `kind` becomes the style key.
+/// 🎨️ Whether `text` is a feature colour: `#rrggbb`.
+pub fn gis_map_is_style_color(text: &str) -> bool {
+    text.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+}
+
+/// 🏷️ The optional caption and drawing style of a payload: `label` (`name` when present, else `label`, trimmed), `color`
+/// (`#rrggbb`), `width` (from `stroke_width`, above 0) and `opacity` (0 to 1). Values outside these forms are left out.
+fn gis_map_style_entries(payload: &DslValue) -> Vec<(String, DslValue)> {
+    let text = |key: &str| payload.get(key).and_then(DslValue::as_str);
+    let number = |key: &str| payload.get(key).and_then(DslValue::as_f64).filter(|number| number.is_finite());
+    let entries = [
+        ("label", text("name").or(text("label")).map(str::trim).filter(|caption| !caption.is_empty()).map(|caption| caption.to_value())),
+        ("color", text("color").filter(|color| gis_map_is_style_color(color)).map(|color| color.to_value())),
+        ("width", number("stroke_width").filter(|width| *width > 0.0).map(|width| width.to_value())),
+        ("opacity", number("opacity").filter(|opacity| (0.0..=1.0).contains(opacity)).map(|opacity| opacity.to_value())),
+    ];
+    entries.into_iter().filter_map(|(key, value)| Some((key.to_owned(), value?))).collect()
+}
+
+/// 📍️ One position payload (`id`, `lon`, `lat`, `name`/`label`, `kind`, `icon`, `source_url`, style keys) as a point overlay feature; `kind` becomes the style key.
 fn gis_map_position_feature(payload: &DslValue) -> Option<DslValue> {
     let text = |key: &str| payload.get(key).and_then(DslValue::as_str);
     let mut feature = vec![("id".to_owned(), text("id")?.to_value()), ("coordinates".to_owned(), DslValue::Array(vec![DslValue::Array(vec![payload.get("lon")?.as_f64()?.to_value(), payload.get("lat")?.as_f64()?.to_value()])]))];
-    let optional = [("label", text("name").or(text("label")).map(str::trim).filter(|caption| !caption.is_empty())), ("style", text("kind")), ("icon", text("icon")), ("link", text("source_url").or(text("sourceUrl")))];
+    let optional = [("style", text("kind")), ("icon", text("icon")), ("link", text("source_url").or(text("sourceUrl")))];
+    feature.extend(gis_map_style_entries(payload));
     feature.extend(optional.into_iter().filter_map(|(key, value)| Some((key.to_owned(), value?.to_value()))));
     Some(DslValue::Object(feature))
 }
@@ -253,18 +281,25 @@ fn gis_map_coordinates(value: Option<&DslValue>) -> Option<DslValue> {
     rows.map(DslValue::Array)
 }
 
-/// 🛤️ One route payload (`id`, `points`, `stroke_width`) as a line overlay feature.
+/// 🛤️ One route payload (`id`, `points`, style keys) as a line overlay feature.
 fn gis_map_route_feature(payload: &DslValue) -> Option<DslValue> {
     let mut feature = vec![("id".to_owned(), payload.get("id")?.as_str()?.to_value()), ("coordinates".to_owned(), gis_map_coordinates(payload.get("points"))?)];
-    if let Some(width) = payload.get("stroke_width").and_then(DslValue::as_f64) {
-        feature.push(("width".to_owned(), width.to_value()));
-    }
+    feature.extend(gis_map_style_entries(payload));
     Some(DslValue::Object(feature))
 }
 
-/// 🗾️ One region payload (`id`, `ring`) as an area overlay feature.
+/// 🗾️ One region payload (`id`, `ring` or `points`, style keys) as an area overlay feature whose ring is open.
 fn gis_map_region_feature(payload: &DslValue) -> Option<DslValue> {
-    Some(DslValue::Object(vec![("id".to_owned(), payload.get("id")?.as_str()?.to_value()), ("coordinates".to_owned(), gis_map_coordinates(payload.get("ring"))?)]))
+    let mut coordinates = match gis_map_coordinates(payload.get("ring").or_else(|| payload.get("points")))? {
+        DslValue::Array(rows) => rows,
+        _ => return None,
+    };
+    if coordinates.len() > 1 && coordinates.first() == coordinates.last() {
+        coordinates.pop();
+    }
+    let mut feature = vec![("id".to_owned(), payload.get("id")?.as_str()?.to_value()), ("coordinates".to_owned(), DslValue::Array(coordinates))];
+    feature.extend(gis_map_style_entries(payload));
+    Some(DslValue::Object(feature))
 }
 
 /// 🗺️ The document's positions, routes and regions as the `overlays` member of a map descriptor; a malformed payload is skipped.
@@ -277,11 +312,54 @@ pub fn gis_map_overlays_value(document: &GisMapSnapshot) -> DslValue {
     ])
 }
 
+/// ↕️ Every overlay layer id bottom to top: the known ids of `order` first, then the rest in the policy's declared order.
+pub fn gis_map_layer_order(order: &[String]) -> Vec<String> {
+    let declared: Vec<&str> = gis_map_policy().descriptor().overlays.iter().map(|layer| layer.id.as_str()).collect();
+    let mut result: Vec<String> = Vec::with_capacity(declared.len());
+    for id in order.iter().map(String::as_str).filter(|id| declared.contains(id)).chain(declared.iter().copied()) {
+        if !result.iter().any(|known| known == id) {
+            result.push(id.to_owned());
+        }
+    }
+    result
+}
+
+/// 🔀️ The stored order after moving `layer_id` one `"up"` (towards the top) or `"down"` past the nearest layer `shown` admits;
+/// the declared order is stored as empty. `None` when nothing moves.
+pub fn gis_map_moved_layer_order(order: &[String], layer_id: &str, direction: &str, shown: impl Fn(&str) -> bool) -> Option<Vec<String>> {
+    let mut next = gis_map_layer_order(order);
+    let from = next.iter().position(|id| id == layer_id)?;
+    let to = match direction {
+        "up" => (from + 1..next.len()).find(|index| shown(&next[*index]))?,
+        "down" => (0..from).rev().find(|index| shown(&next[*index]))?,
+        _ => return None,
+    };
+    let moved = next.remove(from);
+    next.insert(to, moved);
+    Some(if next == gis_map_layer_order(&[]) { Vec::new() } else { next })
+}
+
 /// 📨️ The scene map descriptor: the document's overlays plus the GIS policy under `policy`, which every tiled-map host installs on sync.
-pub fn gis_map_scene_descriptor_json(document: &GisMapSnapshot) -> String {
+/// The policy lists the overlay layers in `order` ([`gis_map_layer_order`]), and `reorderLayers` offers the host's legend the `moveLayer` command.
+pub fn gis_map_scene_descriptor_json(document: &GisMapSnapshot, order: &[String]) -> String {
     static POLICY: OnceLock<String> = OnceLock::new();
-    let policy = POLICY.get_or_init(|| map_policy_descriptor_json(gis_map_policy()));
-    format!("{{\"overlays\":{},\"policy\":{policy}}}", semio_framework_pack_json::to_json_string(&gis_map_overlays_value(document)))
+    let declared = POLICY.get_or_init(|| map_policy_descriptor_json(gis_map_policy()));
+    let ordered = (!order.is_empty()).then(|| {
+        let order = gis_map_layer_order(order);
+        let mut descriptor = gis_map_policy_descriptor();
+        descriptor.overlays.sort_by_key(|layer| order.iter().position(|id| *id == layer.id));
+        map_policy_descriptor_json(&DescribedMapPolicy::new(descriptor))
+    });
+    let policy = ordered.as_deref().unwrap_or(declared);
+    format!("{{\"overlays\":{},\"policy\":{policy},\"reorderLayers\":true}}", semio_framework_pack_json::to_json_string(&gis_map_overlays_value(document)))
+}
+
+/// ✏️ [`gis_map_scene_descriptor_json`] of an editing map: the same descriptor plus the `editing` member naming the active map tool, with vertex snapping on.
+pub fn gis_map_editing_descriptor_json(document: &GisMapSnapshot, tool: &str, order: &[String]) -> String {
+    let mut descriptor = gis_map_scene_descriptor_json(document, order);
+    descriptor.pop();
+    let editing = DslValue::Object(vec![("tool".to_owned(), tool.to_value()), ("snap".to_owned(), DslValue::Bool(true))]);
+    format!("{descriptor},\"editing\":{}}}", semio_framework_pack_json::to_json_string(&editing))
 }
 
 // #endregion 🔖️JsonSurfaces

@@ -1,0 +1,19 @@
+{
+  "background": [20, 80, 160, 200],
+  "copies": [
+    {"symmetry":{"kind":"none"},"points":[[3,4]],"copies":[[[3,4]]]},
+    {"symmetry":{"kind":"mirror","axis":"vertical","center":[8,8]},"points":[[3,4],[5,6.5]],"copies":[[[3,4],[5,6.5]],[[13,4],[11,6.5]]]},
+    {"symmetry":{"kind":"mirror","axis":"horizontal","center":[8,8]},"points":[[3,4]],"copies":[[[3,4]],[[3,12]]]},
+    {"symmetry":{"kind":"mirror","axis":"both","center":[8,8]},"points":[[3,4]],"copies":[[[3,4]],[[13,4]],[[3,12]],[[13,12]]]},
+    {"symmetry":{"kind":"radial","count":4,"mirrored":false,"center":[10,10]},"points":[[14,10],[16,11]],"copies":[[[14,10],[16,11]],[[10,14],[9,16]],[[6,10],[4,9]],[[10,6],[11,4]]]},
+    {"symmetry":{"kind":"radial","count":3,"mirrored":false,"center":[100,100]},"points":[[140,100]],"copies":[[[140,100]],[[80,134.640625]],[[80,65.359375]]]},
+    {"symmetry":{"kind":"radial","count":3,"mirrored":true,"center":[100,100]},"points":[[140,110]],"copies":[[[140,110]],[[71.34375,129.640625]],[[88.65625,60.359375]],[[140,90]],[[88.65625,139.640625]],[[71.34375,70.359375]]]},
+    {"symmetry":{"kind":"radial","count":7,"mirrored":false,"center":[64.5,64.5]},"points":[[90,20.25]],"copies":[[[90,20.25]],[[115,56.84375]],[[101.96875,99.203125]],[[60.71875,115.4375]],[[22.328125,93.296875]],[[15.6875,49.484375]],[[45.796875,16.96875]]]}
+  ],
+  "paint": [
+    {"name":"a mirrored brush paints both sides once","width":12,"height":6,"color":[200,40,10,255],"erase":false,"size":3,"opacity":0.5,"hardness":1,"symmetry":{"kind":"mirror","axis":"vertical","center":[6,3]},"points":[[2.5,2.5],[6,2.5]],"rows":["1450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c8","1450a0c8793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce31450a0c8","1450a0c8793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce31450a0c8","1450a0c8793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce3793a4ce31450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c8"]},
+    {"name":"a radial eraser takes alpha in four places","width":10,"height":10,"color":[0,0,0,255],"erase":true,"size":3,"opacity":0.75,"hardness":0,"symmetry":{"kind":"radial","count":4,"mirrored":false,"center":[5,5]},"points":[[7.5,5]],"rows":["1450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0a21450a0a21450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0641450a0641450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0a21450a0a21450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0a21450a0641450a0a21450a0c81450a0c81450a0a21450a0641450a0a21450a0c8","1450a0c81450a0a21450a0641450a0a21450a0c81450a0c81450a0a21450a0641450a0a21450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0a21450a0a21450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0641450a0641450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0a21450a0a21450a0c81450a0c81450a0c81450a0c8","1450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c81450a0c8"]}
+  ],
+  "tiled": { "width": 420, "height": 390, "color": [250, 200, 30, 220], "erase": false, "size": 23, "opacity": 0.8, "hardness": 0.4, "symmetry": { "kind": "radial", "count": 5, "mirrored": true, "center": [210, 195] }, "points": [[230, 60], [300, 90], [320, 180]] },
+  "reference": { "width": 320, "height": 300, "size": 18, "symmetry": { "kind": "radial", "count": 6, "mirrored": true, "center": [160, 150] }, "points": [[180, 40], [230, 90], [200, 120]] }
+}

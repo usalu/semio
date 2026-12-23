@@ -1,5 +1,5 @@
-//! 📄️ Lowpoly play app panel — the document tree: mesh objects and, per object, its vertex/edge/face
-//! component groups.
+//! 📄️ Lowpoly play app panel — the document tree: object groups, mesh objects and, per object, its vertex/edge/face
+//! component groups. Groups nest; objects and groups rename in place, move by drag and drop and carry visibility and lock icons.
 //!
 //! 🪟️ All THREE nesting levels are **virtualised**, not built eagerly. The `meshes` section windows the
 //! objects, each object row windows its three component groups, and each group row windows one leaf per
@@ -11,9 +11,9 @@
 
 use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
-use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, document_target_row_id, resolve_active_object_id, LowpolyView, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
-use semio_s_artifact_lowpoly_lowpoly_kit::{ui_label, ui_value_list, ui_value_map, ui_value_number, lowpoly_controller_id};
-use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyObject;
+use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, document_target_row_id, flagged_objects, resolve_active_object_id, LowpolyView, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN, HIDDEN_OBJECTS_PARAM, LOCKED_OBJECTS_PARAM};
+use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, ui_label, ui_value_list, ui_value_map, ui_value_number, ui_value_text, lowpoly_controller_id};
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyGroup, LowpolyObject};
 use semio_plugin::plugin_app_close_prelude::{BuiltNode, RowActionPlacement};
 use semio_plugin::{Buildable, HasBase};
 use semio_plugin::row_action;
@@ -29,6 +29,7 @@ use semio_plugin::PluginAssemblyError;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiText;
+use semio_plugin::UiFixedMap;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 use semio_ui_contract as ui;
@@ -115,11 +116,124 @@ fn group_row(object_id: &str, group: &ComponentGroup, labels: &LowpolyLabels, wi
     tree_window_item(windows, item, &id, false, &group.ids, |element| element_row(object_id, group, *element, labels))
 }
 
-fn object_row(object: &LowpolyObject, doc: &LowpolyDocument, active_id: &str, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+/// 🚩️ Visibility, lock and the flag icons of one row, read off the objects the row stands for.
+struct RowFlags {
+    hidden: bool,
+    locked: bool,
+}
+
+fn row_flags(view: LowpolyView<'_>, ids: &[String]) -> RowFlags {
+    let all = |key: &str| {
+        let flagged = flagged_objects(view.config, key);
+        !ids.is_empty() && ids.iter().all(|id| flagged.contains(id))
+    };
+    RowFlags { hidden: all(HIDDEN_OBJECTS_PARAM), locked: all(LOCKED_OBJECTS_PARAM) }
+}
+
+/// 🧰️ The row's own actions: visibility and lock as row icons, the rest in the row menu; all of them fire on the row's one target.
+fn with_row_actions(item: ui::TreeItemBuilder, key: &'static str, id: &str, flags: &RowFlags, menu: &[(&str, &str, &str)], labels: &LowpolyLabels) -> UiAssemblyResult<ui::TreeItemBuilder> {
+    let target = row_target(lowpoly_controller_id(), Some(ui_value_map([(key, ui_value_text(id)?)])?), None)?;
+    let mut item = item.target(target).dimmed(flags.hidden);
+    let shown = [
+        (if flags.hidden { "eye-off" } else { "eye" }, if flags.hidden { labels.show_object } else { labels.hide_object }, "toggleObjectHidden"),
+        (if flags.locked { "lock" } else { "unlock" }, if flags.locked { labels.unlock_object } else { labels.lock_object }, "toggleObjectLocked"),
+    ];
+    for (icon, label, verb) in shown {
+        item = item.try_row_action(row_action(icon, label.as_str(), verb, RowActionPlacement::Row)?).map_err(|_| admission("lowpoly object row action admission failed"))?;
+    }
+    for (icon, label, verb) in menu {
+        item = item.try_row_action(row_action(icon, label, verb, RowActionPlacement::Menu)?).map_err(|_| admission("lowpoly object row menu admission failed"))?;
+    }
+    Ok(item)
+}
+
+/// 🫳️ Makes a row a drag source and drop target of the object tree; a group row also takes rows inside.
+fn draggable(item: ui::TreeItemBuilder, id: &str, nest: bool) -> UiAssemblyResult<ui::TreeItemBuilder> {
+    let mut data = UiFixedMap::default();
+    let payload = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("objectId".into(), semio_framework_pack_json::Value::String(id.into()))]));
+    data.try_push(ui_key(ui::TREE_ROW_REORDER_MIME, "lowpoly drag type admission failed")?, ui_key(&payload, "lowpoly drag payload admission failed")?).map_err(|_| admission("lowpoly drag data admission failed"))?;
+    if nest {
+        data.try_push(ui_key(ui::TREE_ROW_NEST_MIME, "lowpoly drag type admission failed")?, ui_key("", "lowpoly drag payload admission failed")?).map_err(|_| admission("lowpoly drag data admission failed"))?;
+    }
+    Ok(item.draggable(true).drag_data(data))
+}
+
+/// ✏️ The tree's inline rename: a `commit` binding whose `value` the host replaces with the typed name.
+fn renamable(item: ui::TreeItemBuilder, verb: &str, args: semio_plugin::UiValue) -> UiAssemblyResult<ui::TreeItemBuilder> {
+    let (action, args) = lowpoly_action(verb, Some(args))?;
+    item.try_on_with(ui::Trigger::Commit, action, args.ok_or_else(|| admission("lowpoly rename admission failed"))?).map_err(|_| admission("lowpoly rename admission failed"))
+}
+
+fn object_row(view: LowpolyView<'_>, object: &LowpolyObject, doc: &LowpolyDocument, active_id: &str, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let row_id = document_object_row_id(&object.id);
-    let item = pick_item(&row_id, object.name.clone(), "box", MESH_GRANULARITY_OBJECT)?.description(ui_key(&object.id, "lowpoly object description admission failed")?);
+    let flags = row_flags(view, std::slice::from_ref(&object.id));
+    let item = pick_item(&row_id, object.name.clone(), "box", MESH_GRANULARITY_OBJECT)?;
+    let menu = [
+        ("arrow-up", labels.move_up.as_str(), "moveObjectOrder"),
+        ("copy", labels.layer_duplicate.as_str(), "duplicateObject"),
+        ("folder", labels.group_objects.as_str(), "groupObjects"),
+        ("maximize-2", labels.isolate.as_str(), "isolateSelection"),
+        ("eye", labels.show_all.as_str(), "showAllObjects"),
+    ];
+    let item = with_row_actions(item, "objectId", &object.id, &flags, &menu, labels)?;
+    let item = draggable(item, &object.id, false)?;
+    let item = renamable(item, "patchObject", ui_value_map([("objectId", ui_value_text(&object.id)?), ("field", ui_value_text("name")?), ("value", ui_value_text(&object.name)?)])?)?;
     let groups = component_groups(object, doc, labels);
     tree_window_item(windows, item, &row_id, object.id == active_id, &groups, |group| group_row(&object.id, group, labels, windows))
+}
+
+/// 🌿️ One row of the object outline.
+enum OutlineRow<'a> {
+    Group(&'a LowpolyGroup),
+    Object(&'a LowpolyObject),
+}
+
+/// 🌳️ The rows of `ids` in order; ids that name nothing are skipped, `above` keeps a group from appearing inside itself.
+fn outline_rows<'a>(view: LowpolyView<'a>, ids: &[String], above: &[&str]) -> Vec<OutlineRow<'a>> {
+    ids.iter()
+        .filter_map(|id| match view.snapshot.group(id) {
+            Some(group) => (!above.contains(&group.id.as_str())).then_some(OutlineRow::Group(group)),
+            None => view.snapshot.objects.iter().find(|object| &object.id == id).map(OutlineRow::Object),
+        })
+        .collect()
+}
+
+/// 🌱️ The top level: every group that is in no group, then every object that is in no group, both in document order.
+fn top_rows(view: LowpolyView<'_>) -> Vec<OutlineRow<'_>> {
+    let free = |id: &str| view.snapshot.group_of(id).is_none();
+    view.snapshot.groups.iter().filter(|group| free(&group.id)).map(OutlineRow::Group).chain(view.snapshot.objects.iter().filter(|object| free(&object.id)).map(OutlineRow::Object)).collect()
+}
+
+/// 📁️ One group row: activating it selects its members, so view and tree always show one selection.
+fn object_group_row<'a>(view: LowpolyView<'a>, group: &'a LowpolyGroup, above: &[&'a str], doc: &LowpolyDocument, active_id: &str, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let row_id = document_object_row_id(&group.id);
+    let members = view.snapshot.objects_under(&group.id);
+    let item = ui::tree_item(ui_label(&group.name)?)
+        .try_id(&row_id)
+        .map_err(|_| admission("lowpoly group row id admission failed"))?
+        .icon(ui_key("folder", "lowpoly group row icon admission failed")?)
+        .description(UiText::try_from_string(members.len().to_string()).map_err(|_| admission("lowpoly group count admission failed"))?);
+    let menu = [
+        ("mouse-pointer", labels.select_group.as_str(), "selectGroup"),
+        ("x", labels.ungroup.as_str(), "ungroupObjects"),
+        ("arrow-up", labels.move_up.as_str(), "moveObjectOrder"),
+    ];
+    let item = with_row_actions(item, "id", &group.id, &row_flags(view, &members), &menu, labels)?;
+    let item = draggable(item, &group.id, true)?;
+    let (action, args) = lowpoly_action("selectGroup", Some(ui_value_map([("groupId", ui_value_text(&group.id)?)])?))?;
+    let item = item.try_on_with(ui::Trigger::Activate, action, args.ok_or_else(|| admission("lowpoly group select admission failed"))?).map_err(|_| admission("lowpoly group select admission failed"))?;
+    let item = renamable(item, "renameGroup", ui_value_map([("groupId", ui_value_text(&group.id)?), ("value", ui_value_text(&group.name)?)])?)?;
+    let mut inside = above.to_vec();
+    inside.push(group.id.as_str());
+    let rows = outline_rows(view, &group.members, &inside);
+    tree_window_item(windows, item, &row_id, true, &rows, |row| outline_row(view, row, &inside, doc, active_id, labels, windows))
+}
+
+fn outline_row<'a>(view: LowpolyView<'a>, row: &OutlineRow<'a>, above: &[&'a str], doc: &LowpolyDocument, active_id: &str, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    match row {
+        OutlineRow::Group(group) => object_group_row(view, group, above, doc, active_id, labels, windows),
+        OutlineRow::Object(object) => object_row(view, object, doc, active_id, labels, windows),
+    }
 }
 //#endregion 🔖️Rows
 
@@ -130,9 +244,11 @@ fn object_row(object: &LowpolyObject, doc: &LowpolyDocument, active_id: &str, la
 /// again (dead code the wrapper would silently discard anyway).
 pub fn render(view: LowpolyView<'_>, doc: &LowpolyDocument, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let active_id = resolve_active_object_id(view.snapshot, view.config);
+    let rows = top_rows(view);
     PanelTreeBuilder::new("lowpoly-play-document")?
-        .window_section(windows, "lowpoly-play-document.meshes", Some(ui_label(labels.meshes.as_str())?), true, &view.snapshot.objects, |object| object_row(object, doc, &active_id, labels, windows))?
+        .window_section(windows, "lowpoly-play-document.meshes", Some(ui_label(labels.meshes.as_str())?), true, &rows, |row| outline_row(view, row, &[], doc, &active_id, labels, windows))?
         .interaction_domain(lowpoly_controller_id(), MESH_INTERACTION_DOMAIN)?
+        .drop_action(lowpoly_action("moveObjectOrder", None)?.0)
         .build()
 }
 //#endregion 🔖️Render

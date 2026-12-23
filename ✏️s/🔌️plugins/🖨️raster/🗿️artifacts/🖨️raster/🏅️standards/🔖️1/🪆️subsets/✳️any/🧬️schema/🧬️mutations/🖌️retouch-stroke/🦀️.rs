@@ -87,7 +87,7 @@ pub fn invariant(payload: &RetouchStroke) -> Result<(), (&'static str, String)> 
         return Err(("retouch", "A retouch needs a known brush and tonal range and a source offset within the image limit.".to_string()));
     }
     if stroke(&payload.stroke).is_none() {
-        return Err(("stroke", "A retouch stroke needs 1 to 2048 points, a diameter of 1 to 1024 pixels and hardness and strength within 0..255.".to_string()));
+        return Err(("stroke", "A retouch stroke needs 1 to 8192 points, a diameter of 1 to 1024 pixels and hardness and strength within 0..255.".to_string()));
     }
     Ok(())
 }

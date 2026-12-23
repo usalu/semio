@@ -36,6 +36,7 @@ export type MatrixPins = Readonly<{
   pluginVerbs: Readonly<Record<string, string>>;
   pluginArgs: Readonly<Record<string, Readonly<Record<string, string>>>>;
   commandVerbs: Readonly<Record<string, true>>;
+  viewerVerbs: Readonly<Record<string, string>>;
   kindVerbs: Readonly<Record<string, string>>;
   kindPre: Readonly<Record<string, string>>;
   kindArgs: Readonly<Record<string, Readonly<Record<string, string>>>>;

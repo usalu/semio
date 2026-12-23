@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/guest-memory/grant/schema.json",
+  "title": "GuestMemoryGrant",
+  "description": "How much linear memory one plugin guest may grow to on one device: what the plugin declares it wants (`defaultBytes` when it declares nothing), capped by the device class; a grant below what the plugin declares as its minimum is refused. The host writes the grant as the `maximum` of the component's core memory when it loads the module (above or below the linked value) and hands it to the guest as the `memoryBytes` quota of `instance-open`. A grant is a ceiling on growth; nothing is committed in advance.",
+  "const": {
+    "pageBytes": 65536,
+    "defaultBytes": 536870912,
+    "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 }
+  }
+}

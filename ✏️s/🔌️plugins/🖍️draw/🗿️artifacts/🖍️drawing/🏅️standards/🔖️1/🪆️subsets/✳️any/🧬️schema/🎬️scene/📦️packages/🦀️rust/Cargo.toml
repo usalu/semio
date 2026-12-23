@@ -16,15 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["dep:serde", "dep:serde_json", "dep:semio-framework-trace", "semio-s-artifact-draw-drawing-geometry/testkit", "semio-s-artifact-draw-drawing-model/testkit"]
+testkit = ["dep:serde", "dep:serde_json", "dep:semio-framework-trace", "semio-s-artifact-draw-drawing-geometry/testkit", "semio-s-artifact-draw-drawing-model/testkit", "semio-s-artifact-draw-drawing-scene-core/testkit"]
 
 [dependencies]
 semio-framework-job = { workspace = true }
 semio-framework-2d = { workspace = true }
-semio-framework-2d-text-font = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust" }
-semio-framework-2d-text-font-catalog = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust" }
-semio-framework-2d-text-font-run = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust" }
-semio-framework-2d-text-font-shape-unicode = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️packages/🦀️rust" }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-os-kernel = { workspace = true }
@@ -36,8 +32,8 @@ semio-framework-value-persistent = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-draw-drawing-geometry = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
+semio-s-artifact-draw-drawing-scene-core = { workspace = true }
 semio-s-artifact-draw-drawing-scene-support = { workspace = true }
-semio-ui-scene = { workspace = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 semio-framework-trace = { workspace = true, optional = true }

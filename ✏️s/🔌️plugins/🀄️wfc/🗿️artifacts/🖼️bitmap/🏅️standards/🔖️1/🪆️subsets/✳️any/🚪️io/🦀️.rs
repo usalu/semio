@@ -1,4 +1,4 @@
-//! 🚪️ IO s.wfc.bitmap (1/✳️any) — `io() -> IoDeclaration`: the native codec plus the two foreign
+//! 🚪️ IO s.wfc.bitmap (1/✳️any) — `io() -> IoDeclaration`: the native codec, the image hub (`hubs`) and the two foreign
 //! hops this artifact really implements, aggregated from the typed `Serializer<BitmapSnapshot>`/
 //! `Deserializer<BitmapSnapshot>` leaves under `📥️import/🧩️deserializers` and
 //! `📤️export/🧵️serializers`. All io goes through the `io_mechanism` registry — the retired
@@ -27,12 +27,14 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         static ENTRIES: OnceLock<Vec<IoEntry>> = OnceLock::new();
         ENTRIES
             .get_or_init(|| {
-                vec![
+                let mut rows = vec![
                     serializer_entry::<BitmapSnapshot, export::txt::v_utf_8::any::BitmapIntoTxt>(WFC_BITMAP_DIALECT),
                     deserializer_entry::<BitmapSnapshot, import::txt::v_utf_8::any::TxtIntoBitmap>(WFC_BITMAP_DIALECT),
                     serializer_entry::<BitmapSnapshot, export::json::v_rfc8259::any::BitmapIntoJson>(WFC_BITMAP_DIALECT),
                     deserializer_entry::<BitmapSnapshot, import::json::v_rfc8259::any::JsonIntoBitmap>(WFC_BITMAP_DIALECT),
-                ]
+                ];
+                rows.extend(hubs::entries());
+                rows
             })
             .as_slice()
     }
@@ -49,6 +51,9 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+#[path = "🌉️hubs/🦀️.rs"]
+pub mod hubs;
 
 pub mod binary {
     pub use semio_s_artifact_wfc_bitmap_tests_shrinks_output_pin::standards::v1::subsets::any::io::binary::*;

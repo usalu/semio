@@ -51,7 +51,7 @@ describe("🛠️ mode tool shortcuts", () => {
 
   for (const row of chordKeys.rows) {
     it(`${row.layout} ${row.platform} ${row.chord} vs ${JSON.stringify(row.event)}`, () => {
-      expect(chordKeyV1(row.event.key, row.event.code, row.event.metaKey === true, row.event.altKey === true)).toBe(row.chordKey);
+      expect(chordKeyV1(row.event.key, row.event.code, row.event.metaKey === true, row.event.ctrlKey === true, row.event.altKey === true)).toBe(row.chordKey);
       expect(keyboardEventMatchesChord(dispatch(row.event, document.body), row.chord)).toBe(row.matches);
     });
   }

@@ -91,7 +91,7 @@ fn opaque(x: &mut Export<'_>) {
                 Holder::Wall(_) => "Pset_WallCommon",
                 Holder::CurtainWall(_) => "Pset_CurtainWallCommon",
                 Holder::Slab(_) => "Pset_SlabCommon",
-                Holder::Roof(_) if x.schema() == Schema::Ifc4 => "Pset_RoofCommon",
+                Holder::Roof(_) if x.schema().modern() => "Pset_RoofCommon",
                 _ => continue,
             };
             let entry = sums.entry((set, holder.id().to_string())).or_default();

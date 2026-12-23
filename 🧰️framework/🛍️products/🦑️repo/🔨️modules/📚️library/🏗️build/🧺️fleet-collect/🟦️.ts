@@ -30,7 +30,7 @@ export type FleetCollectRequestV1=Readonly<{version:1;kind:"collect-request";id:
 export type FleetCollectPickupOwnerV1=Readonly<{version:1;kind:"collect-pickup-owner";id:string;requester:string;origin:string;requestSha256:string;nonce:string;pid:number;startMs:number;observedAtMs:number}>;
 export type FleetCollectEnvelopeV1=Readonly<{request:FleetCollectRequestV1;signature:string}>;
 export type FleetCollectKeptV1=Readonly<{reason:string;count:number;bytes:number}>;
-export type FleetCollectItemV1=Readonly<{path:string;bytes:number;reason:string}>;
+export type FleetCollectItemV1=Readonly<{path:string;bytes:number;reason:string;ageHours?:number}>;
 export type FleetCollectCasLockV1=Readonly<{state:"unknown"}|{state:"observed";pid:number;beatMs:number;role?:string}>;
 export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"|"refused"|"failed"|"cancelled";bytes:number;kept:readonly FleetCollectKeptV1[];items:readonly FleetCollectItemV1[];keptItems?:readonly FleetCollectItemV1[];unreferencedPreview?:FleetCollectUnreferencedPreviewV1;refusal?:FleetCollectRefusalV1;casLock?:FleetCollectCasLockV1}>;
 
@@ -174,7 +174,9 @@ export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV
 export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined;lastPressure:FleetCollectPressureRunV1|undefined};
 export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined,lastPressure:undefined});
 
-const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60)});
+/** ✂️ A failure text within the bound of a signed refusal: its head names the collector, its end the reason. */
+const failureText=(message:string):string=>message.length<=500?message:message.slice(0,80)+" … "+message.slice(-417);
+const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60),...item.ageHours===undefined?{}:{ageHours:Math.max(0,Math.floor(item.ageHours))}});
 
 function publish(ports:FleetCollectWorkerPortsV1,last:{state:"none"|FleetCollectResultV1["state"]},result:FleetCollectResultV1):void{
  if(!fleetCollectTransitionV1(last.state,result.state))throw refuseBuildV1("failed","fleet-collect.collect-transition-to",{state:String(last.state),state2:String(result.state)});
@@ -225,7 +227,7 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
     rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal},...outcome.unreferencedPreview===undefined?{}:{unreferencedPreview:outcome.unreferencedPreview}});
    }catch(error){
     const cancelled=controller.signal.aborted;
-    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)}),...(name==="content-store"||name===P.unreferencedPreviewClass)&&error instanceof FleetCollectCasBusyV1?{casLock:error.casLock}:{}}});
+    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:failureText(String((error as Error)?.message??error))}),...(name==="content-store"||name===P.unreferencedPreviewClass)&&error instanceof FleetCollectCasBusyV1?{casLock:error.casLock}:{}}});
     if(cancelled)break;
    }finally{running=null;}
   }

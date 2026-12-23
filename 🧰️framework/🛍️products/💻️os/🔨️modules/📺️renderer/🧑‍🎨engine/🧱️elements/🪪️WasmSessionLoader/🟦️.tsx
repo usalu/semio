@@ -234,6 +234,7 @@ export type MapWasmSession = {
   featuresInPolygonJson(pointsJson: string, crossing: boolean): string;
   hitTestFeatureJson(sx: number, sy: number): string;
   featureScreenJson(kind: string, id: string): string;
+  lonLatAtScreenJson(sx: number, sy: number): string;
   currentLodJson(): string;
   setMapThemeJson(json: string): void;
   rendererReady(): boolean;
@@ -250,6 +251,7 @@ export type TerrainWasmSession = {
   free(): void;
   set_project_origin(lon: number, lat: number): void;
   set_exaggeration(exaggeration: number): void;
+  set_sun(azimuthDegrees: number, altitudeDegrees: number): void;
   set_elevation_grid_json(json: string): boolean;
   pickElevationGridJson(rayJson: string): string;
   visible_terrain_tiles_json(cameraJson: string): string;

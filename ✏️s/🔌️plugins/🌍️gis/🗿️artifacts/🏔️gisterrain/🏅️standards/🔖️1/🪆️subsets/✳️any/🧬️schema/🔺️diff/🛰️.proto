@@ -5,6 +5,7 @@ package semio.s.gis.gisterrain;
 import "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto";
 message GisTerrainDiff {
  
+  // Vertical exaggeration, 0.5 to 5.
   optional double exaggeration = 2;
   optional ImportedMapChange imported_map = 3;
   optional ElevationSourceChange elevation_source = 4;

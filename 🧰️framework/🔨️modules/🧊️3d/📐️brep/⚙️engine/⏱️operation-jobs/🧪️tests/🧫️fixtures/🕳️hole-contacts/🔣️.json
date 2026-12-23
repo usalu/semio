@@ -1,0 +1,13 @@
+{
+  "tolerance": 0.0005,
+  "reference": "volume: closed-form area or one-dimensional quadrature of the removed region; cross-checked by 🟦️.test.ts with manifold-3d 3D booleans at 512 and 1024 segments per circle, Richardson-extrapolated as (4 V(1024) - V(512)) / 3. tolerance: absolute difference in volume units, below 0.3 % of the smallest removed volume of any case.",
+  "cases": [
+    {"name": "two overlapping holes", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[1, 1.5, 2], [1.3, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": null, "volume": 23.326425641102954},
+    {"name": "two holes touching along a line", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[1, 1.5, 2], [1.5, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": null, "volume": 23.21460183660255},
+    {"name": "hole touching a side face", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[0.25, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": null, "volume": 23.607300918301277},
+    {"name": "radial hole through a cylinder", "body": {"kind": "cylinder", "radius": 1, "height": 3}, "points": [[0, 1, 1.5]], "direction": [0, 0, 0], "diameter": 0.8, "depth": 0, "tipAngle": 0, "head": null, "volume": 8.439998272738809},
+    {"name": "hole through a sphere", "body": {"kind": "sphere", "radius": 2}, "points": [[0, 2, 0]], "direction": [0, 0, 0], "diameter": 1.0, "depth": 0, "tipAngle": 0, "head": null, "volume": 30.418340069802085},
+    {"name": "hole whose rim crosses a fillet", "body": {"kind": "box", "size": [4, 3, 2], "fillet": {"radius": 0.5, "edge": [[4, 0, 2], [4, 3, 2]]}}, "points": [[3.4, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.8, "depth": 0, "tipAngle": 0, "head": null, "volume": 22.837696709019188},
+    {"name": "counterbore whose floor coincides with a face", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[1, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": {"kind": "counterbore", "diameter": 1.0, "depth": 2}, "volume": 22.4292036732051}
+  ]
+}

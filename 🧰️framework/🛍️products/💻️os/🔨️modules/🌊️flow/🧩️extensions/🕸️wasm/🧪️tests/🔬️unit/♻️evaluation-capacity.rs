@@ -5,12 +5,34 @@ use neural_engine::{ChannelSpec, EvalError, Operator, OperatorImpl, OperatorInfo
 use semio_framework_job::StepContext;
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkOutcome, RetainedWorkPoll, ValueRefusalKind};
 use std::mem::size_of;
+use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
 use super::tests::{admitted, close_admitted};
 
 const GRANT: RetainedCloneGrant = RetainedCloneGrant {
     maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1048576,
     maximum_release_bytes: 256 * 1024 * 1024, maximum_depth: 1024,
 };
+
+/// 🪜️ The echo plan whose job spends the given number of cheap steps before it answers.
+struct SteppedEcho(usize, Arc<AtomicUsize>);
+
+impl Operator for SteppedEcho {
+    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> { Ok(input.clone()) }
+
+    fn step_plan(&self, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
+        let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: size_of::<EchoJob>(), ..Default::default() };
+        if grant.maximum_depth == 0 || !receipt.fits(grant) {
+            return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "echo fixture plan needs its original grant").into(), input));
+        }
+        let job = EchoJob { left: self.0, total: self.0 + 1, taken: Some(self.1.clone()), input: Some(input), retirement: ValueRetirement::default(), receipt: Default::default(), cancelled: false };
+        Ok((OperatorPlanAdmission::Job(Box::new(job)), receipt))
+    }
+
+    fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> { Ok(0) }
+    fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, ValueError> { Ok(size_of::<EchoJob>()) }
+    fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> { Ok(0) }
+    fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, ValueError> { Ok(1) }
+}
 
 struct CapacityEcho;
 
@@ -22,7 +44,7 @@ impl Operator for CapacityEcho {
         if grant.maximum_depth == 0 || !receipt.fits(grant) {
             return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "echo fixture plan needs its original grant").into(), input));
         }
-        let job = EchoJob { input: Some(input), retirement: ValueRetirement::default(), receipt: Default::default(), cancelled: false };
+        let job = EchoJob { left: 0, total: 1, taken: None, input: Some(input), retirement: ValueRetirement::default(), receipt: Default::default(), cancelled: false };
         Ok((OperatorPlanAdmission::Job(Box::new(job)), receipt))
     }
 
@@ -33,6 +55,9 @@ impl Operator for CapacityEcho {
 }
 
 struct EchoJob {
+    left: usize,
+    total: usize,
+    taken: Option<Arc<AtomicUsize>>,
     input: Option<Dictionary>,
     retirement: ValueRetirement,
     receipt: RetainedCloneProgress,
@@ -51,6 +76,11 @@ impl OperatorJob for EchoJob {
         self.receipt.copied_items = 1;
         cx.consume_retained(self.receipt).map_err(OperatorWorkFailure::from)?;
         cx.consume_fuel(1);
+        if self.left > 0 {
+            self.left -= 1;
+            if let Some(taken) = &self.taken { taken.fetch_add(1, Ordering::Relaxed); }
+            return Ok((OperatorJobStep::Working(self.progress()), self.receipt));
+        }
         Ok((OperatorJobStep::Done(self.input.take().unwrap()), self.receipt))
     }
 
@@ -60,7 +90,7 @@ impl OperatorJob for EchoJob {
     fn next_step_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
     fn next_step_depth_demand(&self) -> Result<usize, ValueError> { Ok(1) }
     fn progress(&self) -> OperatorProgress {
-        OperatorProgress { units_done: usize::from(self.input.is_none()), units_total: 1, phase: "echo" }
+        OperatorProgress { units_done: self.total - self.left - usize::from(self.input.is_some()), units_total: self.total, phase: "echo" }
     }
     fn cancel(&mut self) { self.cancelled = true; }
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> { self.retirement.next_copy_byte_demand() }
@@ -196,4 +226,100 @@ fn completed_evaluation_keys_release_capacity_for_later_invocations() {
     assert!(cancel_evaluation(registry, operator, pending_hash));
     evaluation_retire_cold(request);
     close_admitted(owner, caller, GRANT.maximum_copy_bytes);
+}
+
+const DRIVE: RetainedCloneGrant = RetainedCloneGrant {
+    maximum_items: 16384, maximum_copy_bytes: 1048576, maximum_capacity_bytes: 134217728,
+    maximum_release_bytes: 536870912, maximum_depth: 64,
+};
+
+fn stepped_owner(fixture: &serde_json::Value, steps: usize, taken: &Arc<AtomicUsize>) -> (ExtensionEvaluationResources, semio_framework_job::OriginalJobFixtureCaller, Vec<u8>) {
+    let operator = fixture["operatorId"].as_str().unwrap();
+    let channel = fixture["channel"].as_str().unwrap();
+    let mut source = Registry::new();
+    source.register_operator(
+        OperatorInfo {
+            id: operator.into(), extension: "test".into(), name: "Stepped echo".into(),
+            inputs: vec![ChannelSpec::any(channel)],
+            outputs: vec![ChannelSpec::named("Echo", channel, channel, "Echoed original value")],
+            ..Default::default()
+        },
+        vec![OperatorImpl { schemas: vec![], operator: Box::new(SteppedEcho(steps, taken.clone())) }],
+        &[],
+    );
+    let (owner, caller) = admitted(source);
+    let request = serde_json::to_vec(&serde_json::json!({
+        "neuronId": "stepped", "operatorId": operator, "inputJson": serde_json::to_string(&fixture["output"]).unwrap(),
+        "nodeHash": fixture["coldNodeHash"], "roundUnits": 4096,
+    })).unwrap();
+    (owner, caller, request)
+}
+
+/// 🪜️ A thousand cheap operator steps under the native drive grant take a few turns of the counted slice, not a turn each.
+#[test]
+fn a_thousand_operator_steps_take_few_turns() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/♻️evaluation-capacity/🔣️.json")).unwrap();
+    let (mut owner, mut caller, request) = stepped_owner(&fixture, 1000, &Arc::default());
+    let (mut ticks, mut turns) = (0u64, 0usize);
+    let bytes = loop {
+        turns += 1;
+        assert!(turns <= 64, "operator steps took more than 64 turns");
+        let step = caller.turn(DRIVE, |cx| evaluate_invoke_clocked(&mut owner, &request, cx, |_| { ticks += 10; Some(ticks) }).map_err(Into::into)).unwrap();
+        assert_eq!(step.retained_progress, caller.receipt());
+        assert!(step.refusal.is_none(), "{:?}", step.refusal);
+        if let Some(bytes) = step.payload { break bytes; }
+    };
+    assert!(turns > 2, "the slice ends a turn before the thousand steps are done");
+    let limits = pack::record::DecodeOptions::default().limits;
+    let reply = pack::record::decode_value_record_body_exact(&bytes, 1, &limits).unwrap();
+    let logical = serde_json::Value::from(&reply);
+    evaluation_retire_cold(reply);
+    evaluation_retire_cold(bytes);
+    assert_eq!(logical["done"], true);
+    assert_eq!(logical["output"], fixture["output"]);
+    close_admitted(owner, caller, DRIVE.maximum_copy_bytes);
+}
+
+/// 🛑️ A cancel between two steps ends the turn there: the steps taken stay, the receipt is theirs and nothing is published.
+#[test]
+fn a_cancel_in_the_middle_of_a_turn_keeps_progress_and_publishes_nothing() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/♻️evaluation-capacity/🔣️.json")).unwrap();
+    let operator = fixture["operatorId"].as_str().unwrap();
+    let hash = fixture["coldNodeHash"].as_u64().unwrap();
+    let taken = Arc::new(AtomicUsize::new(0));
+    let (mut owner, mut caller, request) = stepped_owner(&fixture, 1000, &taken);
+    let cancel = caller.cancel().clone();
+    let mut kept = None;
+    for turn in 0..64 {
+        let step = caller.turn(DRIVE, |cx| evaluate_invoke_clocked(&mut owner, &request, cx, |_| { if taken.load(Ordering::Relaxed) == 500 { cancel.cancel_now(); } Some(1) }).map_err(Into::into)).unwrap();
+        assert_eq!(step.retained_progress, caller.receipt());
+        assert!(step.payload.is_none() && step.refusal.is_none(), "turn {turn}");
+        let done = evaluation_progress(owner.registry().unwrap(), operator, hash).map(|progress| progress.units_done);
+        if let Some(before) = kept { assert_eq!(done, before); assert_eq!(step.retained_progress, Default::default()); break; }
+        if taken.load(Ordering::Relaxed) >= 500 { kept = Some(done); }
+    }
+    assert_eq!(taken.load(Ordering::Relaxed), 500, "no step runs after the cancel");
+    assert_eq!(kept.flatten(), Some(500), "the cancelled job keeps its progress");
+    close_admitted(owner, caller, DRIVE.maximum_copy_bytes);
+}
+
+/// 🐘️ Steps of one microsecond followed by steps of five milliseconds: the turn that reaches the heavy ones ends after at most two.
+#[test]
+fn a_turn_ends_soon_after_its_steps_turn_heavy() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/♻️evaluation-capacity/🔣️.json")).unwrap();
+    let taken = Arc::new(AtomicUsize::new(0));
+    let (mut owner, mut caller, request) = stepped_owner(&fixture, 5010, &taken);
+    let elapsed = || { let steps = taken.load(Ordering::Relaxed) as u64; Some(steps.min(5000) + 5000 * steps.saturating_sub(5000)) };
+    for turn in 0.. {
+        assert!(turn < 64, "the heavy steps were not reached");
+        let before = taken.load(Ordering::Relaxed);
+        let step = caller.turn(DRIVE, |cx| evaluate_invoke_clocked(&mut owner, &request, cx, |_| elapsed()).map_err(Into::into)).unwrap();
+        assert_eq!(step.retained_progress, caller.receipt());
+        assert!(step.refusal.is_none(), "{:?}", step.refusal);
+        if let Some(bytes) = step.payload { evaluation_retire_cold(bytes); }
+        let after = taken.load(Ordering::Relaxed);
+        assert!(after - before.max(5000).min(after) <= 2, "turn {turn} ran {} heavy steps", after - before.max(5000));
+        if after >= 5004 { break; }
+    }
+    close_admitted(owner, caller, DRIVE.maximum_copy_bytes);
 }

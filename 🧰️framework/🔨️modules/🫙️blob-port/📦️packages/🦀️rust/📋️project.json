@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/blob-port-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

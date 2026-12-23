@@ -87,7 +87,7 @@ async fn set_camera_preview_surface_updates_independently_of_blueprint() {
 async fn pointer_down_selects_the_hit_frame_inline() {
     let mut app = registered_layout_app().await;
     let (sx, sy) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 136.0, 435.0);
-    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: false, x: sx, y: sy, width: 800.0, height: 600.0 })).await;
+    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: false, x: sx, y: sy, width: 800.0, height: 600.0, ..Default::default() })).await;
     assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { .. } | Effect::ReplayShellCommand { .. })), "the interaction verb is folded in-reactor, never handed to the host: {:?}", receipt.effects);
     assert_eq!(selected_elements(&app).await, vec!["frame-image-1".to_string()], "a replace pick selects exactly the hit frame inside the carrying turn");
     close_registered(app);
@@ -97,21 +97,24 @@ async fn pointer_down_selects_the_hit_frame_inline() {
 async fn pointer_down_extend_click_inverts_the_hit_frame_inline() {
     let mut app = registered_layout_app().await;
     let (sx, sy) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 136.0, 435.0);
-    settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: true, x: sx, y: sy, width: 800.0, height: 600.0 })).await;
+    settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: true, x: sx, y: sy, width: 800.0, height: 600.0, ..Default::default() })).await;
     assert_eq!(selected_elements(&app).await, vec!["frame-image-1".to_string()], "an invertive pick on an unselected frame selects it");
-    settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: true, x: sx, y: sy, width: 800.0, height: 600.0 })).await;
+    settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: true, x: sx, y: sy, width: 800.0, height: 600.0, ..Default::default() })).await;
     assert_eq!(selected_elements(&app).await, vec!["frame-image-1".to_string()], "a second invertive pick on the sole selected frame keeps it selected (framework fallback)");
     close_registered(app);
 }
 
 #[semio_framework_async_macros::async_test]
-async fn pointer_down_on_empty_space_clears_the_selection_inline() {
+async fn a_background_click_clears_the_selection_inline() {
     let mut app = registered_layout_app().await;
     let (hit_x, hit_y) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 136.0, 435.0);
-    settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: false, x: hit_x, y: hit_y, width: 800.0, height: 600.0 })).await;
+    settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: false, x: hit_x, y: hit_y, width: 800.0, height: 600.0, ..Default::default() })).await;
     assert_eq!(selected_elements(&app).await.len(), 1, "a frame is selected before the background click");
     let (sx, sy) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 5.0, 5.0);
-    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: false, x: sx, y: sy, width: 800.0, height: 600.0 })).await;
+    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerDown(CanvasPointerDown { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), button: 0, extend: false, x: sx, y: sy, width: 800.0, height: 600.0, ..Default::default() })).await;
+    assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { .. })), "a press on empty canvas only opens a marquee: {:?}", receipt.effects);
+    assert_eq!(selected_elements(&app).await.len(), 1, "the selection holds until the release");
+    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerUp(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { x: sx, y: sy, width: 800.0, height: 600.0, ..Default::default() })).await;
     assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { .. })), "clearSelection is folded in-reactor: {:?}", receipt.effects);
     assert!(selected_elements(&app).await.is_empty(), "a background click clears the selection inside the carrying turn");
     close_registered(app);
@@ -121,7 +124,7 @@ async fn pointer_down_on_empty_space_clears_the_selection_inline() {
 async fn pointer_move_hovers_the_hit_frame_inline() {
     let mut app = registered_layout_app().await;
     let (sx, sy) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 156.0, 220.0);
-    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: sx, y: sy, width: 800.0, height: 600.0, samples: Vec::new() })).await;
+    let receipt = settled_dispatch(&mut app, LayoutCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: sx, y: sy, width: 800.0, height: 600.0, samples: Vec::new(), ..Default::default() })).await;
     assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { .. })), "interactionHover is folded in-reactor: {:?}", receipt.effects);
     let hovered = app.interaction_state().await.hover.get(LAYOUT_INTERACTION_ELEMENTS).map(|hover| hover.ids.clone()).unwrap_or_default();
     assert_eq!(hovered, vec!["frame-text-1".to_string()], "the hit frame is hovered inside the carrying turn");
@@ -152,14 +155,14 @@ fn hover_targets(payload: &canvas_pointer_move::CanvasPointerMove) -> String {
 async fn a_batched_pointer_move_hovers_its_last_sample_only() {
     let (empty_x, empty_y) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 5.0, 5.0);
     let (hit_x, hit_y) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 156.0, 220.0);
-    let single = hover_targets(&canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: hit_x, y: hit_y, width: 800.0, height: 600.0, samples: Vec::new() });
+    let single = hover_targets(&canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: hit_x, y: hit_y, width: 800.0, height: 600.0, samples: Vec::new(), ..Default::default() });
     assert!(single.contains("frame-text-1"), "a legacy single-sample move hovers the frame: {single}");
 
     let samples = vec![[empty_x, empty_y], [empty_x + 1.0, empty_y + 1.0], [empty_x + 2.0, empty_y + 2.0], [hit_x, hit_y]];
-    let batched = hover_targets(&canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: hit_x, y: hit_y, width: 800.0, height: 600.0, samples });
+    let batched = hover_targets(&canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: hit_x, y: hit_y, width: 800.0, height: 600.0, samples, ..Default::default() });
     assert_eq!(batched, single, "four samples ending on the frame hover exactly what one move there did");
 
-    let ending_empty = hover_targets(&canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: hit_x, y: hit_y, width: 800.0, height: 600.0, samples: vec![[hit_x, hit_y], [empty_x, empty_y]] });
+    let ending_empty = hover_targets(&canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: hit_x, y: hit_y, width: 800.0, height: 600.0, samples: vec![[hit_x, hit_y], [empty_x, empty_y]], ..Default::default() });
     assert!(!ending_empty.contains("frame-text-1"), "the last sample wins over x/y: {ending_empty}");
 }
 
@@ -173,7 +176,7 @@ async fn a_cancelled_release_is_inert_and_the_wire_defaults_hold() {
     let view = ArtifactView::new(&document, &history);
     let config = LayoutConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
-    let emit = semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::handle(&semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { cancelled: true }, &view, &cfg).expect("cancel");
+    let emit = semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::handle(&semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { cancelled: true, ..Default::default() }, &view, &cfg).expect("cancel");
     assert!(emit.artifact_mutations.is_empty() && emit.effects.is_empty(), "a cancel never selects or commits");
 
     let f = semio_framework_value::DslValue::float;

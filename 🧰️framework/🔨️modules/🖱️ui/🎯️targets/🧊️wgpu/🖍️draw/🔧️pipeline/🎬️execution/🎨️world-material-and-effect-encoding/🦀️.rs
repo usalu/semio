@@ -48,7 +48,7 @@ impl UiPipelines {
                     instance.material.metalness,
                     instance.material.roughness,
                     pass_owner.shadow.enabled,
-                )
+                ).with_face_orientation(instance.material.face_orientation)
                 .with_section(instance.material.section);
                 frame_buffers
                     .world_instances
@@ -70,7 +70,7 @@ impl UiPipelines {
                     instance.material.metalness,
                     instance.material.roughness,
                     pass_owner.shadow.enabled,
-                )
+                ).with_face_orientation(instance.material.face_orientation)
                 .with_section(instance.material.section);
                 frame_buffers.world_instances.upload(device, queue, std::slice::from_ref(&gpu_instance), gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, "prepared_world_painted").ok_or("prepared world painted buffer admission failed")?
             }

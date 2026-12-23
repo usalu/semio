@@ -363,6 +363,7 @@ members = [
     "🔨️modules/🖱️ui/🧬️contract/🌱️values/📋️copy/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/🌱️values/🧪️tests/🔬️laws/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🎨️colour/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/🎬️action/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/🏗️builder/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/📏️budget/📦️packages/🦀️rust",
@@ -468,19 +469,21 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🌀️conic-family/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧿️face-publication/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust",
-    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️session-cursors/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust",
@@ -497,17 +500,19 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️unit/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧭️arrangement/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧪️tests/🔬️unit/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust",
-    "🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/🥽️mesh/📝️journal/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/🥽️mesh/🔎️quality/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/📦️packages/🦀️rust",
@@ -666,9 +671,11 @@ exclude = [
     "🔨️modules/🔲️pixels/🌈️colour/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🎛️adjust/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🎞️gif/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🎟️decode-turn/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/💄️layer-style/🖼️render/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/📄️pages/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/📤️export/📏️scale/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/📤️export/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/📷️png/📦️packages/🦀️rust",
@@ -692,6 +699,7 @@ exclude = [
     "🔨️modules/🧪️test/⚖️transient-preparation-law/📦️packages/🦀️rust",
     "🔨️modules/🧪️test/⚖️typed-input-law/📦️packages/🦀️rust",
     "🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust",
+    "🔨️modules/🫙️blob-port/📦️packages/🦀️rust",
     "🛍️products/🐾️pets/📦️packages/🦀️rust",
     "🛍️products/🐾️pets/🔨️modules/⚙️kinematics/📦️packages/🦀️rust",
     "🛍️products/🐾️pets/🔨️modules/🎬️staging/📦️packages/🦀️rust",
@@ -765,6 +773,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🌊️flow/📜️contract/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🌊️flow/🔗️artifact-nodes/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🗿️artifact-access/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🎞️actions-b/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🎬️actions-a/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/📦️packages/🦀️rust",
@@ -842,6 +851,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧪️tests/🔐️authority/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍰️bin-1/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust",
@@ -1052,6 +1062,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🏪️stores/🧪️tests/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/📦️packages/🦀️rust",
@@ -1093,6 +1104,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/staged-form/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📸️projection/📦️packages/🦀️rust",
@@ -1169,6 +1181,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-carriers/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-fixture/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/⌨️original-typing/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust",
@@ -1638,6 +1651,33 @@ exclude-patterns = ["**/🏅️standards/**", "**/🔮️oracles/**", "**/👽�
   [workspace.dependencies]
 semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust" }
   wasm-bindgen = "0.2.106"
+
+    [workspace.dependencies.semio-framework-3d-brep-engine-session]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-plugin-original-turn-output]
+    path = "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-plugin-original-actor-context]
+    path = "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-offset-blend]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-queries-location]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-construction-editors]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean-stitch]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-intersect-surfaces]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-diagnostic]
+    path = "🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
 
     [workspace.dependencies.pack]
     path = "🔨️modules/🎒️pack/📦️packages/🦀️rust"

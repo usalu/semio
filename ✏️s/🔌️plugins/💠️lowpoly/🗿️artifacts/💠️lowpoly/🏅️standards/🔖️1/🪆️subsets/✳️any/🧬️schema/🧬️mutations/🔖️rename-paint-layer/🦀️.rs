@@ -15,6 +15,9 @@ pub struct RenamePaintLayer {
     pub object_id: String,
     pub index: usize,
     pub new_name: String,
+    /// 🪪️ The id of the layer at the author's `index`, so the edit follows that layer wherever it moves; absent addresses by index.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub layer_id: Option<String>,
 }
 
 impl<Op> protocol::MutationKind<LowpolySnapshot, Op> for RenamePaintLayer

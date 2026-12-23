@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+base64_codec = { workspace = true }
 semio-s-fem-material = { path = "../../../../../../../../../⚙️engine/🧱️material/📦️packages/🦀️rust" }
 semio-s-fem-node = { path = "../../../../../../../../../⚙️engine/📍node/📦️packages/🦀️rust" }
 pack = { workspace = true }
@@ -39,10 +40,25 @@ semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 semio-s-artifact-fem-3d-diff = { workspace = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
+semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-artifact-stdio-dwg-geometry = { workspace = true }
+semio-s-artifact-stdio-dwg-read = { workspace = true }
+semio-s-artifact-stdio-dwg-write = { workspace = true }
+semio-s-artifact-stdio-ifc4x3-fem = { workspace = true }
+semio-s-artifact-stdio-ifc4x3-step = { workspace = true }
+semio-s-fem-analyses-model = { workspace = true }
+semio-s-fem-model = { workspace = true }
 
 [dev-dependencies]
+zip = { workspace = true }
+serde_json = { workspace = true }
+dxf = { workspace = true }
+calamine = { workspace = true }
 csv = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-s-artifact-fem-3d-model = { workspace = true, features = ["testkit"] }
-semio-s-fem-analyses-model = { workspace = true }
-semio-s-fem-model = { workspace = true }

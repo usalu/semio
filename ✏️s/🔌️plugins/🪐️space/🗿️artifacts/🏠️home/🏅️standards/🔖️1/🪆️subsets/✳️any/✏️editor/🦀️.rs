@@ -14,6 +14,7 @@ use crate::editor::home::commands::{apply_directory_event_page, apply_local_cata
 use crate::editor::home::commands::{bind_space_file, create_studio, import_space, open_space, persist_locally, promote_to_hub_space};
 use crate::editor::home::commands::{copy_invite_link, create_space, delete_space, manage_space, presence_heartbeat, rename_space, share_space};
 use crate::editor::home::commands::{delete_virtual_file_system_node, go_home, navigate_virtual_file_system_node};
+use crate::editor::home::commands::media::{self, export_document, import_document_file, open_document_request};
 use crate::editor::home::config::{home_retained_contract, HomeConfig, HomeConfigMutation, HomeConfigPreparationFactory};
 use crate::editor::home::transient::{HomeTransient, HomeTransientMutation, HomeTransientRetirementFactory};
 use crate::editor::home::presence::{HomePresence, HomePresenceMutation};
@@ -79,13 +80,16 @@ app_commands! {
         "manageSpace" as "manage-space" => manage_space::ManageSpace,
         "copyInviteLink" as "copy-invite-link" => copy_invite_link::CopyInviteLink,
         "presenceHeartbeat" as "presence-heartbeat" => presence_heartbeat::PresenceHeartbeat,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
+        "openDocumentRequest" as "open-document-request" => open_document_request::OpenDocumentRequest,
+        "importDocumentFile" as "import-document-file" => import_document_file::ImportDocumentFile,
     }
 }
 //#endregion 🔖️HomeCommand
 
 //#region 🧵️RetainedCommands
 pub const HOME_RETAINED_TOOL_IDS: &[&str] = &[
-    "applyDirectoryEventPage", "applyLocalCatalogDocument", "createStudio", "bindSpaceFile", "importSpace", "openSpace", "navigateVirtualFileSystemNode", "deleteVirtualFileSystemNode", "goHome", "createSpace", "deleteSpace", "renameSpace", "shareSpace", "manageSpace", "copyInviteLink", "promoteToHubSpace", "persistLocally", "presenceHeartbeat",
+    "applyDirectoryEventPage", "applyLocalCatalogDocument", "createStudio", "bindSpaceFile", "importSpace", "openSpace", "navigateVirtualFileSystemNode", "deleteVirtualFileSystemNode", "goHome", "createSpace", "deleteSpace", "renameSpace", "shareSpace", "manageSpace", "copyInviteLink", "promoteToHubSpace", "persistLocally", "presenceHeartbeat", "exportDocument", "openDocumentRequest", "importDocumentFile",
 ];
 const HOME_RETAINED_PAYLOAD_SCHEMA: &str = "space.home.tool-command.v1";
 pub const HOME_RETAINED_RAW_BYTES: usize = crate::editor::home::config::HOME_DIRECTORY_PAGE_BYTES;
@@ -110,6 +114,9 @@ pub const HOME_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract
     ArtifactToolPublicationContract { tool_id: "manageSpace", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "copyInviteLink", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "presenceHeartbeat", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "openDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importDocumentFile", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 /// 📏️ Each retained route's admitted extent AND the ceiling it is judged against. Two ceilings, not
@@ -136,6 +143,9 @@ pub fn home_retained_extent(command: &HomeCommand, _snapshot: &SHomeSnapshot, _i
         HomeCommand::BindSpaceFile(payload) => (payload.space_id.len().saturating_add(payload.file_path.len()), HOME_RETAINED_SCALAR_BYTES),
         HomeCommand::ImportSpace(payload) => (payload.dsl.as_ref().map_or(0, String::len), HOME_RETAINED_RAW_BYTES),
         HomeCommand::DeleteVirtualFileSystemNode(payload) => (payload.node_id.len(), HOME_RETAINED_SCALAR_BYTES),
+        HomeCommand::ExportDocument(payload) => (payload.format.len(), HOME_RETAINED_SCALAR_BYTES),
+        HomeCommand::OpenDocumentRequest(_) => (0, HOME_RETAINED_SCALAR_BYTES),
+        HomeCommand::ImportDocumentFile(payload) => (payload.name.len().saturating_add(payload.payload.len()), HOME_RETAINED_RAW_BYTES),
     };
     (admitted <= ceiling).then_some(HOME_RETAINED_WORK_ITEMS)
 }
@@ -163,6 +173,17 @@ fn home_retained_reduce(
         HomeCommand::RenameSpace(payload) => rename_space::handle_with_row(payload, &doc, &cfg, row(&payload.space_id)),
         HomeCommand::ShareSpace(payload) => share_space::handle_with_row(payload, &doc, &cfg, row(&payload.space_id)),
         HomeCommand::DeleteVirtualFileSystemNode(payload) => delete_virtual_file_system_node::handle_with_row(payload, &doc, &cfg, row(delete_virtual_file_system_node::local_studio_id(&payload.node_id))),
+        HomeCommand::ExportDocument(_) | HomeCommand::ImportDocumentFile(_) => {
+            let mut emit = command.dispatch(&doc, &cfg)?;
+            let imported = match command {
+                HomeCommand::ImportDocumentFile(payload) => Some((payload.name.as_str(), payload.payload.as_str())),
+                _ => None,
+            };
+            if let Some(view) = context.and_then(|context| context.view_state.as_deref()) {
+                emit.effects.push(media::notice(imported, view));
+            }
+            Ok(emit)
+        }
         _ => command.dispatch(&doc, &cfg),
     }
 }
@@ -441,7 +462,7 @@ impl ArtifactEditor for HomeApp {
         factory: "HomeRetainedCommandJobFactory",
         factory_type: HomeRetainedCommandJobFactory,
         contract: home_retained_contract(),
-        tools: ["applyDirectoryEventPage", "applyLocalCatalogDocument", "createStudio", "bindSpaceFile", "importSpace", "openSpace", "navigateVirtualFileSystemNode", "deleteVirtualFileSystemNode", "goHome", "createSpace", "deleteSpace", "renameSpace", "shareSpace", "manageSpace", "copyInviteLink", "promoteToHubSpace", "persistLocally", "presenceHeartbeat"]
+        tools: ["applyDirectoryEventPage", "applyLocalCatalogDocument", "createStudio", "bindSpaceFile", "importSpace", "openSpace", "navigateVirtualFileSystemNode", "deleteVirtualFileSystemNode", "goHome", "createSpace", "deleteSpace", "renameSpace", "shareSpace", "manageSpace", "copyInviteLink", "promoteToHubSpace", "persistLocally", "presenceHeartbeat", "exportDocument", "openDocumentRequest", "importDocumentFile"]
     }
 
     fn build_draft_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::DraftStore<Self::Draft, Self::DraftMutation>>>> {
@@ -466,6 +487,10 @@ impl ArtifactEditor for HomeApp {
 
     fn build_artifact_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {
         semio_s_space_core::space_retained_store_preparation::<Self::Snapshot, Self::Mutation>("space-home-artifact-retained", HOME_RETAINED_RAW_BYTES)
+    }
+
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+        media::fault_notices()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -574,6 +599,12 @@ impl ArtifactEditor for HomeApp {
                 folder_path: str_field("folderPath").or_else(|| str_field("folder_path")),
             })),
             "presenceHeartbeat" => Ok(HomeCommand::PresenceHeartbeat(presence_heartbeat::PresenceHeartbeat {})),
+            "exportDocument" => Ok(HomeCommand::ExportDocument(export_document::ExportDocument { format: str_field("format").unwrap_or_else(|| "json".into()) })),
+            "openDocumentRequest" => Ok(HomeCommand::OpenDocumentRequest(open_document_request::OpenDocumentRequest {})),
+            "importDocumentFile" => Ok(HomeCommand::ImportDocumentFile(import_document_file::ImportDocumentFile {
+                name: str_field("name").or_else(|| str_field("filename")).unwrap_or_default(),
+                payload: str_field("payload").or_else(|| str_field("contents")).unwrap_or_default(),
+            })),
             other => Err(Fault::new(FaultOrigin::App, "s.home.unhandled-action", format!("home: unhandled action id {other}"))),
         }
     }
@@ -727,6 +758,17 @@ pub async fn create_home_app() -> semio_plugin::AppDefinition {
         .view_action("applyDirectoryEventPage", LocalizedLabel::native("Apply Directory Event Page", "Verzeichnis-Ereignisseite anwenden"))
         .view_action("applyLocalCatalogDocument", LocalizedLabel::native("Show Studio Kept on This Device", "Auf diesem Gerät gespeichertes Studio anzeigen"))
         .view_action("presenceHeartbeat", LocalizedLabel::native("Presence Heartbeat", "Präsenz-Heartbeat"))
+        .app_command("exportDocument", LocalizedLabel::native("Export Launcher Document…", "Startseiten-Dokument exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
+        .app_command("openDocumentRequest", LocalizedLabel::native("Import Launcher Document…", "Startseiten-Dokument importieren…"), "transfer", semio_plugin::ActionKind::Shell)
+        .command(semio_plugin::CommandDefinition::bounded_catalog("importDocumentFile", LocalizedLabel::native("Import Launcher Document File", "Startseiten-Dokumentdatei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+        .command_args("exportDocument", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), media::export_options()).required().default_value(&"json")])
+        .command_args("importDocumentFile", media::import_drop_args())
+        .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+        .action_interactive_job("openDocumentRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importDocumentFile", InteractiveJobClassification::Migrated)
+        .action_describe("exportDocument", LocalizedLabel::native("Writes the launcher document (not the studios) to a downloaded JSON, text or ZIP file.", "Schreibt das Startseiten-Dokument (nicht die Studios) in eine heruntergeladene JSON-, Text- oder ZIP-Datei."))
+        .action_describe("openDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a JSON, text or ZIP launcher document file.", "Öffnet die Dateiauswahl des Hosts für eine JSON-, Text- oder ZIP-Datei eines Startseiten-Dokuments."))
+        .action_describe("importDocumentFile", LocalizedLabel::native("Takes over the launcher document of an imported JSON, text or ZIP file as one edit; studios are not part of it.", "Übernimmt das Startseiten-Dokument einer importierten JSON-, Text- oder ZIP-Datei als eine Änderung; Studios gehören nicht dazu."))
         .action_interactive_job("createStudio", InteractiveJobClassification::Migrated)
         .action_interactive_job("bindSpaceFile", InteractiveJobClassification::Migrated)
         .action_interactive_job("importSpace", InteractiveJobClassification::Migrated)
@@ -826,6 +868,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
             ArtifactCapability::new(ArtifactIdentity::parse("s.space.home.composer.json")?, ArtifactCapabilityKind::composer())
                 .descriptor(b"s.stdio.json@rfc8259/*")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.space.home@1/*22:s.stdio.json@rfc8259/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.space.home.composer.txt")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.txt@utf-8/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.space.home@1/*19:s.stdio.txt@utf-8/*")?)?,
         )?
         .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.space.home.codec.document")?, ArtifactCapabilityKind::codec())

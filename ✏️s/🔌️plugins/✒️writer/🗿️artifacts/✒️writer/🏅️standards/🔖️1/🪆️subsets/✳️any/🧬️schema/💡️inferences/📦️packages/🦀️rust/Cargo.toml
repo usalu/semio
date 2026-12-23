@@ -45,11 +45,15 @@ semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framew
 semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-docx-base-model = { workspace = true }
+semio-s-artifact-stdio-docx-base = { workspace = true }
+semio-s-artifact-stdio-exchange-document = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-pdf = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-document = { workspace = true }
+semio-s-artifact-stdio-semio-text-model = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-trinity-jack = { workspace = true }
 semio-s-artifact-writer-writer-schema = { path = "../../../📦️packages/🦀️rust" }
@@ -57,6 +61,12 @@ semio-s-artifact-writer-writer-tests = { path = "../../../🧪️tests/🔬️un
 semio-s-artifact-stdio-pdf-snapshot = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+comrak = { version = "0.54", default-features = false }
+html5ever = "0.39"
+lopdf = "0.44"
+markup5ever_rcdom = "0.39"
+quick-xml = "0.42"
+zip = { version = "6", default-features = false, features = ["deflate"] }
 semio-framework-async-macros = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }

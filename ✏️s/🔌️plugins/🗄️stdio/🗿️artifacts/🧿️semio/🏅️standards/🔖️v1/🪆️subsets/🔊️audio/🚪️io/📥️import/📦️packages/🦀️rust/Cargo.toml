@@ -28,6 +28,8 @@ semio-s-artifact-stdio-wav = { workspace = true }
 # /🧩️ Capability Dependencies
 
 [dev-dependencies]
+riff = { workspace = true }
+id3 = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

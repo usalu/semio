@@ -106,47 +106,18 @@ impl protocol::ColdDiffAlgebra<DraftWindow> for DraftDiff {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, DslRecord, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[dsl(keyword = "set-footprint-draft")]
-#[mutation_leaf(contract = ::protocol)]
-pub(crate) struct SetDraft {
-    #[dsl(block)]
-    pub(crate) window: DraftWindow,
-}
-
-#[derive(Clone, Debug, PartialEq, DslEnum, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[mutations(snapshot = DraftWindow, diff = DraftDiff, schema = "fem.solidfootprintdraft", reference = DraftWindow, reference_diff = DraftDiff)]
-pub(crate) enum DraftMutation {
-    #[dsl(key = "set-footprint-draft")]
-    SetDraft(SetDraft),
-}
-
-impl protocol::MutationKind<DraftWindow, DraftMutation> for SetDraft {
-    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
-        verb: "set", entity: "solid-footprint-draft", kind: "set-footprint-draft", record: "SetDraft",
-    };
-    fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Update Solid Footprint Draft", "Entwurf des Volumenkörperumrisses bearbeiten")
-    }
-    fn target(&self) -> Vec<String> { vec!["footprint".into()] }
-}
-
-impl protocol::ColdMutationKind<DraftWindow, DraftMutation> for SetDraft {
-    fn diff(&self, base: &DraftWindow) -> protocol::MutationOutcome<DraftDiff> {
-        if base == &self.window { return protocol::MutationOutcome::empty(); }
-        protocol::MutationOutcome::new(DraftDiff { replacement: Some(self.window.clone()) })
-    }
-    fn inverse(&self, base: &DraftWindow) -> Result<Vec<DraftMutation>, semio_framework_value::ValueError> {
-        Ok(vec![Self { window: base.clone() }.into()])
-    }
-}
+#[path = "🧬️schema/🧬️mutations/🦀️.rs"]
+mod mutations;
+pub(crate) use mutations::{DraftMutation, SetFootprintDraft};
+#[path = "🚪️io/💾️binary/🧬️mutations/🦀️.rs"]
+mod binary;
+#[path = "🚪️io/📝️text/🧬️mutations/🦀️.rs"]
+mod text;
 
 pub(crate) struct DraftOwner;
 
 fn draft_footprint(mutation: &DraftMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
-    let DraftMutation::SetDraft(next) = mutation;
+    let DraftMutation::SetFootprintDraft(next) = mutation;
     let draft = &next.window.draft;
     let maximum = super::footprint::MAXIMUM_POINTS;
     if draft.closed.len() > maximum / 3 || draft.open.len() > maximum { return Err("footprint draft exceeds its point limit".into()); }
@@ -180,7 +151,7 @@ impl WindowTransientOwner for DraftOwner {
             Arc::new(semio_framework_value::OwnedValueRetirementFactory::<DraftMutation>::default());
         let preparation = Arc::new(store::ArtifactEphemeralTransferPreparationFactory::new(
             draft_footprint,
-            |DraftMutation::SetDraft(next)| next.window,
+            |DraftMutation::SetFootprintDraft(next)| next.window,
             state.clone(),
             mutation.clone(),
         ));
@@ -214,22 +185,22 @@ mod tests {
 
     #[test]
     fn draft_transfer_refuses_unbounded_or_incomplete_rings() {
-        let mutation = DraftMutation::SetDraft(SetDraft { window: example() });
+        let mutation = DraftMutation::SetFootprintDraft(SetFootprintDraft { window: example() });
         let footprint = draft_footprint(&mutation).unwrap();
         assert!(footprint.is_admissible());
-        let DraftMutation::SetDraft(mut change) = mutation;
+        let DraftMutation::SetFootprintDraft(mut change) = mutation;
         change.window.draft.open = vec![[0.0, 0.0]; super::super::footprint::MAXIMUM_POINTS + 1];
-        assert!(draft_footprint(&DraftMutation::SetDraft(change)).is_err());
+        assert!(draft_footprint(&DraftMutation::SetFootprintDraft(change)).is_err());
         let mut incomplete = example();
         incomplete.draft.closed[0].pop();
-        assert!(draft_footprint(&DraftMutation::SetDraft(SetDraft { window: incomplete })).is_err());
+        assert!(draft_footprint(&DraftMutation::SetFootprintDraft(SetFootprintDraft { window: incomplete })).is_err());
     }
 
     #[test]
     fn draft_mutation_and_inverse_restore_the_exact_window() {
         let before = DraftWindow::default();
         let expected = example();
-        let operation: DraftMutation = SetDraft { window: expected.clone() }.into();
+        let operation: DraftMutation = SetFootprintDraft { window: expected.clone() }.into();
         let applied = protocol::apply_diff_cold(operation.diff(&before).diff(), &before).unwrap();
         assert_eq!(applied, expected);
         let inverse = operation.inverse(&before).unwrap();

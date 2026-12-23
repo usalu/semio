@@ -1,5 +1,6 @@
 //! 🔁️ Round trips of the `document` subset through each format: import, export, import again.
 
+use crate::serializers::artifacts::html::v5::any::SemioDocumentToHtml;
 use crate::serializers::artifacts::docx::v_ecma_376::any::SemioDocumentToDocx;
 use crate::serializers::artifacts::md::v_commonmark::any::SemioDocumentToMd;
 use crate::serializers::artifacts::pdf::v1_7::any::SemioDocumentToPdf;
@@ -8,6 +9,7 @@ use semio_s_artifact_stdio_semio_document_import::deserializers::artifacts::docx
 use semio_s_artifact_stdio_semio_document_import::deserializers::artifacts::md::v_commonmark::any::SemioDocumentFromMd;
 use semio_s_artifact_stdio_semio_document_import::deserializers::artifacts::pdf::v1_7::any::SemioDocumentFromPdf;
 use semio_s_artifact_stdio_semio_document_import::deserializers::artifacts::txt::v_utf_8::any::SemioDocumentFromTxt;
+use semio_s_artifact_stdio_semio_document_import::deserializers::artifacts::html::v5::any::SemioDocumentFromHtml;
 use semio_plugin::{ArtifactDeserializer, ArtifactSerializer};
 
 #[semio_framework_async_macros::async_test]
@@ -72,5 +74,15 @@ async fn pdf_round_trip_is_stable() {
     let semio1 = ::semio_framework_async::poll::resolve_ready(SemioDocumentFromPdf::deserialize(&pdf1)).expect("deserialize");
     let pdf2 = ::semio_framework_async::poll::resolve_ready(SemioDocumentToPdf::serialize(&semio1)).expect("serialize");
     let semio2 = ::semio_framework_async::poll::resolve_ready(SemioDocumentFromPdf::deserialize(&pdf2)).expect("deserialize round 2");
+    assert_eq!(semio1, semio2);
+}
+#[semio_framework_async_macros::async_test]
+async fn html_round_trip_is_stable() {
+    use semio_s_artifact_stdio_semio_document::schema::snapshot::{DocBlock, DocListItem, DocRun, SemioDocumentSnapshot};
+
+    let blocks = vec![DocBlock::Heading { level: 2, style_id: None, runs: vec![DocRun::plain("Title")] }, DocBlock::List { ordered: true, items: vec![DocListItem { blocks: vec![DocBlock::paragraph("item")] }] }];
+    let semio1 = SemioDocumentSnapshot { blocks, ..SemioDocumentSnapshot::default() };
+    let html = ::semio_framework_async::poll::resolve_ready(SemioDocumentToHtml::serialize(&semio1)).expect("serialize");
+    let semio2 = ::semio_framework_async::poll::resolve_ready(SemioDocumentFromHtml::deserialize(&html)).expect("deserialize");
     assert_eq!(semio1, semio2);
 }

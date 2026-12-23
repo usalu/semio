@@ -18,7 +18,7 @@ fn mod_resolves_from_the_host_platform_exactly_as_react() {
         set_host_platform(platform["platform"].as_str().expect("platform"));
         for row in fixture["modChords"].as_array().expect("rows") {
             let event = &row["event"];
-            let modifiers = PointerModifiers { ctrl: event["ctrl"].as_bool().expect("ctrl"), meta: event["meta"].as_bool().expect("meta"), shift: event["shift"].as_bool().expect("shift"), alt: event["alt"].as_bool().expect("alt"), repeat: false };
+            let modifiers = PointerModifiers { ctrl: event["ctrl"].as_bool().expect("ctrl"), meta: event["meta"].as_bool().expect("meta"), shift: event["shift"].as_bool().expect("shift"), alt: event["alt"].as_bool().expect("alt"), repeat: false, physical: None };
             let action = KeyAction::Char(event["key"].as_str().expect("key").to_string());
             let expected = row["matches"][platform["id"].as_str().expect("id")].as_bool().expect("expected");
             assert_eq!(key_event_matches_chord(&action, &modifiers, row["chord"].as_str().expect("chord")), expected, "{} on {}", row["id"], platform["id"]);

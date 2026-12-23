@@ -83,6 +83,21 @@ impl OriginalConstructionAdmission{
  pub fn settling(&self)->bool{self.source.is_some()}
  /// 🔎️ Borrows the exact retained Source and child causes until their paid transfer or retirement.
  pub fn failure_view(&self)->Option<(&super::OriginalNativeReceivingOutcome,Option<&Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>)> {if !self.failure_untaken(){return None}self.source.as_ref().map(|source|(source,self.child.as_ref()))}
+ /// 🧷️ Keeps the first static cause of the causes about to move, without allocating, for a later refusal of the same admission.
+ fn remember_moved_cause(&self){
+  let Some((source,child))=self.failure_view()else{return};let call=source.call.as_ref().err();
+  let errors=[call.and_then(|call|call.operation.as_ref()),call.and_then(|call|call.context.as_ref()),call.and_then(|call|call.receipt_refusal.as_ref()),source.source_refusal.as_ref(),source.scope_refusal.as_ref(),source.observation_refusal.as_ref(),source.settlement_refusal.as_ref()];
+  let cause=errors.into_iter().flatten().find_map(|error|match &error.message{std::borrow::Cow::Borrowed(message)=>Some((error.kind,*message)),std::borrow::Cow::Owned(_)=>Some((error.kind,"computed message, see its destination"))}).or_else(||child.and_then(|child|child.as_ref().err()).and_then(|error|error.refusal_kind()).map(|kind|(kind,"native receiving refusal")));
+  if cause.is_some(){LAST_MOVED_CAUSE.with(|last|last.set(cause));}
+ }
+ /// 🚨️ Names a failed attempt's owner and every retained cause with its kind and message, while the causes stay resident.
+ pub fn failure_refusal(&self,owner:&str)->ValueError{
+  let Some((source,child))=self.failure_view()else{return ValueError::new(ValueRefusalKind::InvariantViolated,match LAST_MOVED_CAUSE.with(std::cell::Cell::get){Some((kind,message))=>format!("original construction of {owner} failed; its causes already moved to their destination; the last moved cause was {kind:?}: {message}"),None=>format!("original construction of {owner} failed; its causes already moved to their destination")})};
+  let call=source.call.as_ref().err();let mut kind=None;let mut causes=Vec::new();
+  if let Some(error)=child.and_then(|child|child.as_ref().err()){kind=error.refusal_kind();causes.push(format!("native {error:?}"));}
+  for(name,error)in[("operation",call.and_then(|call|call.operation.as_ref())),("context",call.and_then(|call|call.context.as_ref())),("receipt",call.and_then(|call|call.receipt_refusal.as_ref())),("source posting",source.source_refusal.as_ref()),("scope",source.scope_refusal.as_ref()),("observation",source.observation_refusal.as_ref()),("settlement",source.settlement_refusal.as_ref())]{if let Some(error)=error{kind.get_or_insert(error.kind);causes.push(format!("{name} {:?}: {}",error.kind,error.message));}}
+  ValueError::new(kind.unwrap_or(ValueRefusalKind::InvariantViolated),format!("original construction of {owner} failed: {}",causes.join("; ")))
+ }
  /// 🧾️ Reports a failure whose causes still await their paid move into the caller's destination.
  pub fn failure_untaken(&self)->bool{self.is_failed()&&!self.failed_taken}
  /// ❌️ Reports a failed construction, whether or not its causes were already moved out.
@@ -212,8 +227,9 @@ impl OriginalConstructionAdmission{
  /// 📐️ Quotes moving this admission's retained failure into its owner's empty resident slot: the items it posts and its physical demand.
  pub fn take_failure_demand(&self)->OriginalConstructionDemand{OriginalConstructionDemand{items:ORIGINAL_CONSTRUCTION_FAILURE_ITEMS,copy_bytes:self.take_failure_bytes(),capacity_bytes:0,release_bytes:0,depth:1}}
  /// 📤️ Transfers all original causes only to the caller's actual empty destination.
- pub fn take_failure_into_step(&mut self,output:&mut Option<OriginalConstructionFailure>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if output.is_some(){return Err(ValueError::invariant("construction failure destination is occupied").into())}if !self.is_failed()||self.failed_taken{return Ok(false)}let bytes=self.take_failure_bytes();if !construction_metadata(cx,bytes,ORIGINAL_CONSTRUCTION_FAILURE_ITEMS)?{return Ok(false)}*output=Some(OriginalConstructionFailure{source:self.source.take().expect("failed constructor retains its Source outcome"),child:self.child.take()});self.failed_taken=true;Ok(true)}
+ pub fn take_failure_into_step(&mut self,output:&mut Option<OriginalConstructionFailure>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if output.is_some(){return Err(ValueError::invariant("construction failure destination is occupied").into())}if !self.is_failed()||self.failed_taken{return Ok(false)}let bytes=self.take_failure_bytes();if !construction_metadata(cx,bytes,ORIGINAL_CONSTRUCTION_FAILURE_ITEMS)?{return Ok(false)}self.remember_moved_cause();*output=Some(OriginalConstructionFailure{source:self.source.take().expect("failed constructor retains its Source outcome"),child:self.child.take()});self.failed_taken=true;Ok(true)}
 }
+thread_local!{static LAST_MOVED_CAUSE:std::cell::Cell<Option<(ValueRefusalKind,&'static str)>>=const{std::cell::Cell::new(None)};}
 fn construction_metadata(cx:&mut StepContext<'_>,bytes:usize,items:usize)->Result<bool,OriginalTurnFailure>{let progress=RetainedCloneProgress{copied_items:items,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()<items as u64||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}cx.consume_retained(progress)?;cx.consume_fuel(items as u64);Ok(true)}
 /// 🧾️ Quotes the control charged outside the constructor's own claim in one settled turn: the Source binding, then release of the Source outcome and child and the reset (items, copy bytes and fuel).
 pub fn original_construction_settle_overhead()->(usize,usize,u64){
@@ -397,15 +413,10 @@ fn borrowed_empty_cancellation(error: &ValueError) -> bool {
 mod tests;
 /// 🧭️ Drives bind, construct and settle as far as this turn allows over the caller's resident admission and output: `Ok(true)` when settled, `Ok(false)` when the next turn must continue with the same admission and output; a quote above the operation ceiling is a typed refusal. The turn reserves the full settled quote before charging anything. A deadline after the constructor retains a failed receipt for retirement.
 pub fn admit_original_construction_settled<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
-    settle_original_construction(context,admission,output,demand,work,false,construct)
+    settle_original_construction(context,admission,output,demand,work,construct)
 }
 
-/// 🔂️ Retains a born candidate across a deadline. The caller must keep both slots and resume admission before publishing the candidate.
-pub fn admit_original_construction_resumable<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
-    settle_original_construction(context,admission,output,demand,work,true,construct)
-}
-
-fn settle_original_construction<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,resume_candidate:bool,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
+fn settle_original_construction<O>(context:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_,'_>,&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<bool,OriginalTurnFailure>{
     let mut construct=Some(construct);
     let(settle,fuel_floor)=original_construction_settled_quote::<O>(demand,work)?;
     let(ceiling,ceiling_fuel)=context.original_turn_ceiling();
@@ -418,14 +429,14 @@ fn settle_original_construction<O>(context:&mut StepContext<'_>,admission:&mut O
             committed=true;
         }
         let fuel=context.fuel_remaining();
-        let status=original_construction_step(context,output,admission,demand,work,resume_candidate,|scope,actual|match construct.take(){
+        let status=original_construction_step(context,output,admission,demand,work,true,|scope,actual|match construct.take(){
             Some(construct)=>construct(scope,actual),
             None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original constructor ran twice")),work:0},
         })?;
         if admission.deadline==Some(InterruptedConstruction::SettleCandidate){return Ok(false)}
         match status{
             OriginalConstructionStatus::Ready=>{if !admission.reset_step(context)?{return Ok(false)}if output.is_some(){return Ok(true)}committed=false}
-            OriginalConstructionStatus::Failed=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original construction failed; its complete causes remain in the admission").into()),
+            OriginalConstructionStatus::Failed=>return Err(admission.failure_refusal(&format!("{} quoting {demand:?}",std::any::type_name::<O>())).into()),
             OriginalConstructionStatus::Pending=>if context.fuel_remaining()==fuel{return Ok(false)},
         }
     }

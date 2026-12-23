@@ -285,6 +285,16 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     nodes.push(status);
                 }
             }
+            for (host_id, marked) in self.surfaces.graph_mark_rows() {
+                for (target, name, label) in marked {
+                    if nodes.len() >= SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY {
+                        break;
+                    }
+                    let mut status = chrome_status_accessibility_node(nodes.len() as u64 + 1, &format!("shell.graph.mark::{host_id}::{target}"), format!("{name}: {label}"));
+                    status.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();
+                    nodes.push(status);
+                }
+            }
             for anchor in PanelAnchor::ALL.into_iter().filter(|anchor| !self.chrome.mobile_panel_active() && self.dock.anchor_open(*anchor)) {
                 for row in self.dock.anchor_panel_tab_rows(anchor) {
                     for tab in row {

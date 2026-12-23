@@ -16,7 +16,7 @@ use semio_framework_pack_json::{parse, Value};
 use crate::editor::puzzle5d::session::support::{puzzle5d_import_checkpoint, puzzle5d_job_fault, puzzle5d_step_envelope};
 use crate::editor::puzzle5d::Puzzle5dPlayApp;
 use crate::editor::puzzle5d::entities::{PUZZLE5D_IMPORT_DECODED_ITEMS, PUZZLE5D_IMPORT_MEDIA_BYTES, PUZZLE5D_IMPORT_MUTATIONS_PER_PAGE, PUZZLE5D_IMPORT_MUTATION_ITEMS, PUZZLE5D_IMPORT_MUTATION_PAGES, PUZZLE5D_IMPORT_SEMANTIC_ITEMS, PUZZLE5D_RESERVED_PAGE_BYTES, puzzle5d_editor_projection};
-use semio_s_artifact_puzzle_5d_rewriting::{QueryExecution, prepare_puzzle5d_effects, start_puzzle5d_rewrite};
+use semio_s_artifact_puzzle_5d_rewriting::{Puzzle5dRewrite, Puzzle5dTurn, start_puzzle5d_rewrite};
 use semio_framework_job::{InteractiveJobCloseStep, StepContext};
 use semio_framework_value::{DslValue, bounded_clone::DSL_VALUE_CLONE_MAXIMUM_DEPTH};
 use semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
@@ -26,6 +26,7 @@ use semio_s_artifact_trinity_rewriting_inferences::rule_media::{
 
 pub const PUZZLE5D_REWRITE_INPUT_PORT: &str = "rewrite:in";
 const MAX_REWRITE_GRAPH_ITEMS: usize = 16_384;
+const REWRITE_TURN_BUDGET: u32 = 256;
 
 //#region 🧵️ReservedJobs
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,7 +99,7 @@ pub struct Puzzle5dImportJob {
     compatibility_index: Vec<((String, String), usize)>,
     mutation_pages: [Vec<Puzzle5dMutation>; PUZZLE5D_IMPORT_MUTATION_PAGES],
     rewrite_mutations: Option<Vec<Puzzle5dMutation>>,
-    rewrite_execution: Option<QueryExecution>,
+    rewrite: Option<Puzzle5dRewrite>,
     pub cursor: usize,
     pub nested_cursor: usize,
     pub decoded_items: usize,
@@ -158,7 +159,7 @@ fn rewrite_value_fits(value: &DslValue, depth: usize, remaining: &mut usize) -> 
     Some(())
 }
 
-fn puzzle5d_rewrite_import(snapshot: &crate::Puzzle5dSnapshot, media: &Media) -> Result<(QueryExecution, Puzzle5dKindCatalogs), String> {
+fn puzzle5d_rewrite_import(snapshot: &crate::Puzzle5dSnapshot, media: &Media) -> Result<Puzzle5dRewrite, String> {
     use semio_plugin::MediaPayload;
     if media.media_type != REWRITE_MEDIA_TYPE {
         return Err("puzzle5d rewrite:in requires trinity.rewrite.invocation media".into());
@@ -187,9 +188,8 @@ fn puzzle5d_rewrite_import(snapshot: &crate::Puzzle5dSnapshot, media: &Media) ->
         return Err("puzzle5d rewrite:in graph exceeds its item cap".into());
     }
     let catalogs = kind_catalogs_of(&snapshot.kind_catalogs, &snapshot.kind_catalogs_extra).unwrap_or_default();
-    let execution = start_puzzle5d_rewrite(snapshot, &catalogs, &invocation.rule, &invocation.bindings)
-        .map_err(|error| format!("puzzle5d rewrite:in: {error}"))?;
-    Ok((execution, catalogs))
+    start_puzzle5d_rewrite(snapshot, &catalogs, &invocation.rule, &invocation.bindings)
+        .map_err(|error| format!("puzzle5d rewrite:in: {error}"))
 }
 
 impl Default for Puzzle5dImportJob {
@@ -213,7 +213,7 @@ impl Default for Puzzle5dImportJob {
             compatibility_index: Vec::new(),
             mutation_pages: std::array::from_fn(|_| Vec::new()),
             rewrite_mutations: None,
-            rewrite_execution: None,
+            rewrite: None,
             cursor: 0,
             nested_cursor: 0,
             decoded_items: 0,
@@ -475,7 +475,7 @@ impl Puzzle5dImportJob {
             Puzzle5dImportStage::Complete => return self.turn_complete(request),
             Puzzle5dImportStage::RewritePlan => {
                 cx.set_stage("puzzle5d-rewrite-plan");
-                if let Some(outcome) = self.turn_rewrite(snapshot) { return outcome; }
+                if let Some(outcome) = self.turn_rewrite() { return outcome; }
             }
         }
         self.progress = self.progress.saturating_add(1);
@@ -488,10 +488,7 @@ impl Puzzle5dImportJob {
         let Some(semio_plugin::ArtifactReservedToolInput::Media{port,media})=self.input.as_ref()else{return Some(puzzle5d_job_fault("puzzle5d import requires its original media owner"))};
         if port == PUZZLE5D_REWRITE_INPUT_PORT {
             match puzzle5d_rewrite_import(snapshot.typed(), media) {
-                Ok((execution, catalogs)) => {
-                    self.rewrite_execution = Some(execution);
-                    self.catalogs = catalogs;
-                }
+                Ok(rewrite) => self.rewrite = Some(rewrite),
                 Err(error) => return Some(puzzle5d_job_fault(error)),
             }
             self.stage = Puzzle5dImportStage::RewritePlan;
@@ -545,27 +542,20 @@ impl Puzzle5dImportJob {
         None
     }
 
-    fn turn_rewrite(&mut self, snapshot: &Puzzle5dPlaySnapshot) -> Option<crate::puzzle_job::JobTurn> {
-        let Some(execution) = self.rewrite_execution.as_mut() else {
-            return Some(puzzle5d_job_fault("puzzle5d rewrite:in lost its query execution"));
+    fn turn_rewrite(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        let Some(rewrite) = self.rewrite.as_mut() else {
+            return Some(puzzle5d_job_fault("puzzle5d rewrite:in lost its rewrite run"));
         };
-        let planned = match execution.step() {
-            Ok(planned) => planned,
-            Err(error) => return Some(puzzle5d_job_fault(format!("puzzle5d rewrite:in: {error}"))),
-        };
-        if execution.effect_count() > PUZZLE5D_IMPORT_MUTATION_ITEMS {
-            return Some(puzzle5d_job_fault("puzzle5d rewrite:in mutation limit exceeded"));
+        match rewrite.advance(REWRITE_TURN_BUDGET) {
+            Ok(Puzzle5dTurn::Running { .. }) => None,
+            Ok(Puzzle5dTurn::Done(mutations)) => {
+                self.rewrite_mutations = Some(mutations);
+                self.rewrite = None;
+                self.stage = Puzzle5dImportStage::Complete;
+                None
+            }
+            Err(error) => Some(puzzle5d_job_fault(format!("puzzle5d rewrite:in: {error}"))),
         }
-        let (_, effects) = planned?;
-        if effects.len() > PUZZLE5D_IMPORT_MUTATION_ITEMS {
-            return Some(puzzle5d_job_fault("puzzle5d rewrite:in mutation limit exceeded"));
-        }
-        match prepare_puzzle5d_effects(snapshot.typed(), &self.catalogs, &effects) {
-            Ok(mutations) => self.rewrite_mutations = Some(mutations),
-            Err(error) => return Some(puzzle5d_job_fault(format!("puzzle5d rewrite:in: {error}"))),
-        }
-        self.stage = Puzzle5dImportStage::Complete;
-        None
     }
 
     /// 🪵️ Counts the parts of the imported snapshot.

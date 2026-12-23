@@ -434,7 +434,7 @@
   ],
   "export": {
     "operationPolicy": {
-      "maximumDurationMs": 300000,
+      "maximumStallMs": 120000,
       "pollIntervalMs": 10,
       "maximumDescriptorBytes": 16384
     },

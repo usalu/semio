@@ -88,7 +88,7 @@ test("the key changes exactly when the version of the output-determinism contrac
  const under=(version:string)=>sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,unit.toolchain,unit.normalized,unit.sourceSha256,[],[],["determinism",version]]));
  expect(unitKeyV1(unit)).toBe(under(contract.version));
  expect(under(String(Number(contract.version)+1))).not.toBe(unitKeyV1(unit));
- const pinned:Record<string,string>={"2":"dd945055956faeb7","3":"f591b57be1f52cf5"};
+ const pinned:Record<string,string>={"2":"dd945055956faeb7","3":"f591b57be1f52cf5","4":"174d0806bce29d4b"};
  expect(sha256V1(JSON.stringify(contract.rules)).slice(0,16),"the rules of a contract changed without a new version: raise key.outputDeterminism.version in the schema and pin its rules here").toBe(pinned[contract.version]);
 });
 

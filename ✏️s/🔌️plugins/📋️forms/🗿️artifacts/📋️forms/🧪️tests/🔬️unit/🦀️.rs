@@ -43,7 +43,7 @@ async fn question_fields_roundtrip() {
 
 #[semio_framework_async_macros::async_test]
 async fn forms_definition_is_durable_and_owned_by_each_snapshot() {
-    let original = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "test".into(), "1".into(), None, &[FormStep { id: "step-one".into(), title: "One".into(), description: None, blocks: Vec::new() }]);
+    let original = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "test".into(), "1".into(), None, &[FormStep { id: "step-one".into(), title: "One".into(), description: None, blocks: Vec::new(), condition: None }]);
     let mut cloned = original.clone();
     cloned.definition.steps[0].title = "Changed".into();
     let wire = semio_framework_pack_json::to_json_string(&original);

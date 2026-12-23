@@ -53,6 +53,16 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod restore_pins {
+                            #[path = "../../../↩️restore-pins/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../↩️restore-pins/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../↩️restore-pins/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod restrict_pixels {
                             #[path = "../../../🚧️restrict-pixels/🦀️.rs"]
                             mod component;

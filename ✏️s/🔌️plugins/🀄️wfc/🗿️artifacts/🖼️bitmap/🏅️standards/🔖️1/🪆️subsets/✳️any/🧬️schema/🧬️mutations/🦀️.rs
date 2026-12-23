@@ -127,12 +127,12 @@ pub fn pin_solution(pins: Vec<crate::schema::snapshot::BitmapPinnedPixel>) -> Bi
     crate::standards::v1::subsets::any::schema::mutations::pin_solution::pin_solution(pins)
 }
 
-/// ↩️ Restores the exact previous pin sequence.
-pub fn restore_pins(pins: Vec<crate::schema::snapshot::BitmapPinnedPixel>) -> BitmapMutation {
-    crate::standards::v1::subsets::any::schema::mutations::restore_pins::restore_pins(pins)
+/// ↩️ Sets the pins of the pixels one packed rectangle names.
+pub fn restore_pins(payload: crate::standards::v1::subsets::any::schema::mutations::restore_pins::RestorePins) -> BitmapMutation {
+    crate::standards::v1::subsets::any::schema::mutations::restore_pins::restore_pins(payload)
 }
 
 /// 🚧️ Replaces the restrictions of the addressed cells as one document event.
-pub fn restrict_pixels(cells: Vec<crate::schema::snapshot::BitmapPixel>, allowed: Vec<crate::schema::snapshot::BitmapRestrictedPixel>) -> BitmapMutation {
-    crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::restrict_pixels(cells, allowed)
+pub fn restrict_pixels(payload: crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::RestrictPixels) -> BitmapMutation {
+    crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::restrict_pixels(payload)
 }

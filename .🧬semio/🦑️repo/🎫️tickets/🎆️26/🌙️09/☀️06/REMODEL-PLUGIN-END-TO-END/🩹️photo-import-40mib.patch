@@ -1,0 +1,51 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+@@ -638,9 +638,9 @@
+ }
+ 
+ //#region 📥️ImportStaging
+-/// 📦️ Chunks one staged import may reassemble: 512 × [`IMPORT_CHUNK_BYTES`] = 16 MiB, so an ordinary camera photo
+-/// (several MiB, a third more as a data URL) reaches its app whole.
+-pub const IMPORT_STAGING_MAXIMUM_CHUNKS: usize = 512;
++/// 📦️ Chunks one staged import may reassemble: 1792 × [`IMPORT_CHUNK_BYTES`] = 56 MiB, so a camera file of 40 MiB (a
++/// third more as a data URL) reaches its app whole.
++pub const IMPORT_STAGING_MAXIMUM_CHUNKS: usize = 1792;
+ 
+ /// 🧳️ The bytes one staged run may hold, implied by [`IMPORT_STAGING_MAXIMUM_CHUNKS`] chunks of at most
+ /// [`IMPORT_CHUNK_BYTES`] each.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
+@@ -148,7 +148,7 @@
+ };
+ 
+ /** 🧳️ The most data-URL characters one import may stage — TS twin of Rust `kernel::IMPORT_STAGING_MAXIMUM_BYTES`. */
+-export const MEDIA_IMPORT_STAGED_MAXIMUM_BYTES = 512 * IMPORT_CHUNK_BYTES;
++export const MEDIA_IMPORT_STAGED_MAXIMUM_BYTES = 1792 * IMPORT_CHUNK_BYTES;
+ 
+ /** 📸️ The largest file whose data URL one staged import holds: base64 spends four characters on three bytes, and the
+  * `data:…;base64,` head takes at most 128. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/📸️staged-selection.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/📸️staged-selection.json
+@@ -25,5 +25,6 @@
+   ],
+   "refused": [
+     "huge.jpg"
+-  ]
++  ],
++  "admittedFileBytes": 41943040
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts
+@@ -134,6 +134,12 @@
+ });
+ 
+ describe("staged import selection", () => {
++  it("carries a camera file of the required size", () => {
++    expect(MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES).toBeGreaterThanOrEqual(selection.admittedFileBytes);
++    const contents = `data:image/jpeg;base64,${Buffer.alloc(selection.admittedFileBytes).toString("base64")}`;
++    expect(stagedImportSelectionV1([{ name: "camera.jpg", contents }]).refused).toEqual([]);
++  });
++
+   it("imports the rest of a selection with an oversized photo", () => {
+     const sized = (bytes: number | string) => (bytes === "maximum" ? MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES : bytes === "maximum+200" ? MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES + 200 : (bytes as number));
+     const opened = selection.files.map((file) => ({ name: file.name, contents: `data:image/jpeg;base64,${Buffer.alloc(sized(file.bytes)).toString("base64")}` }));

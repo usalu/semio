@@ -8,20 +8,19 @@
 
 use semio_s_artifact_lowpoly_lowpoly_model::PixelRun;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
-#[cfg(test)]
-use serde::{Deserialize, Serialize};
 
 //#region 🔖️Payload
 #[derive(Clone, Debug, PartialEq, dsl::MutationLeaf, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(test, derive(Serialize, Deserialize))]
 #[mutation_leaf(contract = ::protocol)]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 pub struct EditPaintLayer {
     pub object_id: String,
     pub layer_index: usize,
     pub runs: Vec<PixelRun>,
+    /// 🪪️ The id of the layer at the author's `layer_index`, so the edit follows that layer wherever it moves; absent addresses by index.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub layer_id: Option<String>,
 }
 
 impl<Op> protocol::MutationKind<LowpolySnapshot, Op> for EditPaintLayer

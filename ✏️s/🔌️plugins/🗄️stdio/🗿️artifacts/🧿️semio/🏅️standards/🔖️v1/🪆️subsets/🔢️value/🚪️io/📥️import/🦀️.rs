@@ -1,9 +1,12 @@
-//! 📥️ The `value` subset's import conversions: the deserializer leaves that carry `s.stdio.semio` `value` documents into csv, json, xml, and the
+//! 📥️ The `value` subset's import conversions: the deserializer leaves that carry `s.stdio.semio` `value` documents into csv, tsv, xlsx, html, json, xml, and the
 //! `CONVERSION` that registers and declares their composer rows.
 
 #![allow(async_fn_in_trait)]
 
 extern crate semio_os_kernel as store;
+
+#[path = "🧮️tables/🦀️.rs"]
+pub mod tables;
 
     #[path = "."]
     pub mod deserializers {
@@ -34,6 +37,42 @@ extern crate semio_os_kernel as store;
                 }
             }
             #[path = "."]
+            pub mod tsv {
+                #[path = "."]
+                pub mod iana {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "🧩️deserializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod xlsx {
+                #[path = "."]
+                pub mod v_ecma_376 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "🧩️deserializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod html {
+                #[path = "."]
+                pub mod v5 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "🧩️deserializers/🗿️artifacts/🌐️html/🔖️5/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod csv {
                 #[path = "."]
                 pub mod v_rfc4180 {
@@ -54,7 +93,7 @@ use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, Compos
 /// 🧾️ This direction's composer rows, built once.
 pub fn entries() -> &'static [ComposerEntry] {
     static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![deserializer_entry_of::<deserializers::artifacts::json::v_rfc8259::any::SemioValueFromJson>(), deserializer_entry_of::<deserializers::artifacts::xml::v1_0::any::SemioValueFromXml>(), deserializer_entry_of::<deserializers::artifacts::csv::v_rfc4180::any::SemioValueFromCsv>()]).as_slice()
+    ENTRIES.get_or_init(|| vec![deserializer_entry_of::<deserializers::artifacts::json::v_rfc8259::any::SemioValueFromJson>(), deserializer_entry_of::<deserializers::artifacts::xml::v1_0::any::SemioValueFromXml>(), deserializer_entry_of::<deserializers::artifacts::csv::v_rfc4180::any::SemioValueFromCsv>(), deserializer_entry_of::<deserializers::artifacts::tsv::iana::any::SemioValueFromTsv>(), deserializer_entry_of::<deserializers::artifacts::xlsx::v_ecma_376::any::SemioValueFromXlsx>(), deserializer_entry_of::<deserializers::artifacts::html::v5::any::SemioValueFromHtml>()]).as_slice()
 }
 
 /// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.

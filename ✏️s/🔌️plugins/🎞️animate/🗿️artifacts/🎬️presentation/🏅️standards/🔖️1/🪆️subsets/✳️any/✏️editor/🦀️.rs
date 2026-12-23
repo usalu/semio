@@ -17,6 +17,7 @@
 //! `definition()` per node.
 
 use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
+use crate::editor::animate::commands::media::{export_deck, import_deck_file, load_deck_request};
 use crate::editor::animate::commands::{
     add_tile, canvas_pointer_down, clear_tiles, copy_prompt, delete_selection, delete_tile, engagement_input, engagement_submit, export_video_from_deck, no_operation, patch_tile_crops, rename_tiles, reset_grid, seed_grid, set_active_example,
     set_frame, set_source,
@@ -104,7 +105,7 @@ use retained_command_tool_jobs::{
     animate_presentation_retained_contract, animate_presentation_retained_extent,
     animate_presentation_retained_reduce, AnimatePresentationRetainedCommandJobFactory,
     ANIMATE_PRESENTATION_CONFIG_BASE_BYTES, ANIMATE_PRESENTATION_RETAINED_RAW_BYTES,
-    ANIMATE_PRESENTATION_RETAINED_WORK_ITEMS,
+    ANIMATE_PRESENTATION_RETAINED_WORK_ITEMS, ANIMATE_PRESENTATION_FILE_WIRE_BYTES, animate_presentation_command_maximum_raw_bytes,
 };
 
 #[path = "📬️config-store-preparation/🦀️.rs"]
@@ -153,6 +154,9 @@ semio_plugin::app_commands! {
         "noMutation" as "no-op" => no_operation::NoOperation,
         "copyPrompt" as "copy-prompt" => copy_prompt::CopyPrompt,
         "exportVideoFromDeck" as "export-video-from-deck" => export_video_from_deck::ExportVideoFromDeck,
+        "exportDeck" as "export-deck" => export_deck::ExportDeck,
+        "loadDeckRequest" as "load-deck-request" => load_deck_request::LoadDeckRequest,
+        "importDeckFile" as "import-deck-file" => import_deck_file::ImportDeckFile,
     }
 }
 //#endregion 🔖️Commands
@@ -189,8 +193,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: PRESENTATION_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.pdf".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.pdf".into()],
+        export_stdio_kinds: crate::snapshot::PRESENTATION_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::snapshot::PRESENTATION_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

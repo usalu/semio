@@ -155,7 +155,7 @@ impl BitmapCommandWork {
                 self.consumed = true;
                 if pins.is_empty() { return Ok(ArtifactCommandWorkStep::Complete(Emit::default())); }
                 let mut mutations = Vec::with_capacity(1);
-                mutations.push(crate::mutations::pin_solution(pins));
+                mutations.extend(pin_solution::solution_change(input.snapshot, &pins));
                 cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<BitmapMutation>(), retained_capacity_bytes: mutations.capacity() * size_of::<BitmapMutation>(), ..Default::default() })?;
                 cx.consume_fuel(1);
                 Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(mutations)))

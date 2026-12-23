@@ -3,4 +3,5 @@
  * `Option<String>` with no `skip_serializing_if` — the key stays required, its value nullable. */
 export interface ChangeFormTitle {
   newTitle: string | null;
+  expected?: { value: string | null } | null;
 }

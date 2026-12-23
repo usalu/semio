@@ -451,8 +451,77 @@ where
     /// 🪞️ Delegates to [`StoreOwners::authored_edit_operation_bytes`].
     #[inline] pub fn authored_edit_operation_bytes(&mut self,identity:&mut EntityIdentityAuthority<'_>)->Result<Option<(Vec<Vec<u8>>,Vec<Vec<u8>>)>,VcsError> { self.owners.authored_edit_operation_bytes(&mut self.log, identity) }
 
-    /// 🪞️ Delegates to [`StoreLog::snapshot_pack`].
-    #[inline] pub async fn snapshot_pack(&self) -> Result<ArtifactPackFiles, VcsError> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot, { self.log.snapshot_pack().await }
+    /// 📸️ The whole document as its persisted `pack` + `spr` bytes, closed by this store's history head. The events are
+    /// written first; a head that cannot be made is left out and never fails the save.
+    /// The future borrows the envelope only, so it stays `Send` although the store's owners are not `Sync`.
+    pub fn snapshot_pack(&self) -> impl std::future::Future<Output = Result<ArtifactPackFiles, VcsError>> + use<'_, P, Mutation> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot {
+        let seal = self.history_head_seal();
+        let envelope = self.log.envelope();
+        async move { semio_os_store_text_io::text_format::print_document_pack_sealed(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
+    }
+
+    /// 📇️ The head state of exactly this store's history when it still holds `edits` edits and `transitions` transitions,
+    /// for a caller that saves the events apart from the head. `None` when the history moved on or no head exists. One
+    /// call whose cost grows with the snapshot; it cannot be sliced or cancelled.
+    pub fn history_head_state_at(&self, edits: u64, transitions: u64) -> Option<Vec<u8>> where P: ArtifactPack {
+        let envelope = self.log.envelope();
+        if envelope.open_transaction.is_some() || envelope.viewer_checkpoint_id.is_some() || self.replay.pending_reprojection.is_some() || !self.live.supersessions().is_empty()
+            || envelope.vcs.edits.len() as u64 != edits || envelope.transitions.len() as u64 != transitions
+        {
+            return None;
+        }
+        Some(self.fresh_history_head()?.state)
+    }
+
+    /// 📇️ A head of the current position; the caller has ruled out every state that has none.
+    fn fresh_history_head(&self) -> Option<semio_os_store_text_io::text_format::HistoryHeadSeal> where P: ArtifactPack {
+        let envelope = self.log.envelope();
+        let snapshot = self.snapshot_ref().encode_pack_with(&Default::default()).ok()?;
+        let applied = self.applied_edit_ids().iter().cloned().collect::<Vec<_>>();
+        let (through, except, then) = semio_os_store_text_io::text_format::HistoryHeadState::follow(envelope.vcs.edits.iter().map(|edit| edit.id.as_str()), &applied);
+        let position = semio_os_store_text_io::text_format::HistoryHeadPosition {
+            except,
+            then,
+            redo: self.redo_edit_ids().iter().cloned().collect(),
+            checkpoint: self.current_checkpoint_id().map(str::to_owned),
+            alternative: envelope.active_alternative_id.clone(),
+            changes: envelope.vcs.changes.iter().cloned().collect(),
+            checkpoints: envelope.vcs.checkpoints.iter().cloned().collect(),
+            alternatives: envelope.vcs.alternatives.iter().cloned().collect(),
+        };
+        let redo_is_empty = position.redo.is_empty();
+        let position_key = format!("{:?}", (envelope.transitions.iter().last().map(|transition| &transition.mutation_id), &envelope.active_alternative_id, self.current_checkpoint_id(), &envelope.conflicts));
+        let state = semio_os_store_text_io::text_format::HistoryHeadState { through, revision: self.content_revision(), position, snapshot }.encode();
+        Some(semio_os_store_text_io::text_format::HistoryHeadSeal { state, edits: envelope.vcs.edits.len(), transitions: envelope.transitions.len(), last_edit: envelope.vcs.edits.iter().last().map(|edit| edit.id.clone()), redo_is_empty, position_key })
+    }
+
+    /// 📇️ The head the next save carries. A new one, whose cost grows with the document, is made after a transition, once
+    /// more than [`HISTORY_HEAD_MAXIMUM_LATER_EDITS`] edits followed the last one or when it cannot simply be followed;
+    /// otherwise the last one is kept and an opening replays the edits after it. None exists with an open transaction, a pending re-projection, a
+    /// supersession, whose rebased inverses only a replay derives, or a checked-out checkpoint, where only a fold says which edits show.
+    fn history_head_seal(&self) -> Option<semio_os_store_text_io::text_format::HistoryHeadSeal> where P: ArtifactPack {
+        let envelope = self.log.envelope();
+        let mut kept = self.head.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if envelope.open_transaction.is_some() || envelope.viewer_checkpoint_id.is_some() || self.replay.pending_reprojection.is_some() || !self.live.supersessions().is_empty() {
+            *kept = None;
+            return None;
+        }
+        let edits = envelope.vcs.edits.len();
+        let transitions = envelope.transitions.len();
+        let position_key = format!("{:?}", (envelope.transitions.iter().last().map(|transition| &transition.mutation_id), &envelope.active_alternative_id, self.current_checkpoint_id(), &envelope.conflicts));
+        let reusable = kept.as_ref().is_some_and(|head| {
+            head.redo_is_empty
+                && head.transitions == transitions
+                && head.position_key == position_key
+                && head.edits <= edits
+                && edits - head.edits <= HISTORY_HEAD_MAXIMUM_LATER_EDITS
+                && head.last_edit.as_deref() == head.edits.checked_sub(1).and_then(|last| envelope.vcs.edits.iter().nth(last)).map(|edit| edit.id.as_str())
+        });
+        if !reusable {
+            *kept = Some(self.fresh_history_head()?);
+        }
+        kept.clone()
+    }
 
     /// 🔭️ Reads the projection after the first `length` applied edits, folded from the nearest retained prefix; the live head does not move.
     pub fn read_prefix_state<R>(&mut self, length: usize, read: impl FnOnce(&P) -> R) -> Result<R, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> {

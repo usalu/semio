@@ -58,6 +58,26 @@
         "group": "order",
         "order": 20
       }
+    },
+    "restore": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Restore",
+          "de": "Wiederherstellung"
+        },
+        "description": {
+          "en": "A response admitted before comes back; closing and limits do not apply.",
+          "de": "Eine bereits angenommene Antwort kehrt zurück; Schließung und Limit gelten nicht."
+        },
+        "group": "record",
+        "order": 30
+      }
     }
   },
   "title": "CommitResponse"

@@ -1,0 +1,881 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs	2026-12-23 17:06:00
+@@ -211,6 +211,12 @@
+         let decoded = complete.output.expect("the Raster snapshot is transferred");
+         assert_eq!(crate::snapshot_image_references(&decoded), vec![reference]);
+         crate::snapshot::retire_raster_snapshot(decoded);
++        let held = snapshot.assets.get("asset-1").unwrap().clone();
++        let unsettled = crate::asset_edit(&held, crate::Intent::operation(crate::PixelOperation::Invert), None).unwrap();
++        snapshot.assets.insert("asset-2".into(), unsettled.clone()).unwrap();
++        let both = drive(&super::super::encode(&snapshot), None).output.expect("the unsettled value is transferred");
++        assert_eq!(crate::asset_value(both.assets.get("asset-2").unwrap()), crate::asset_value(&unsettled));
++        crate::snapshot::retire_raster_snapshot(both);
+         for cancel_at in 0..complete.steps {
+             assert!(drive(&bytes, Some(cancel_at)).output.is_none());
+         }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	2026-12-23 17:06:00
+@@ -33,7 +33,8 @@
+ impl pack::snapshot::ArtifactPack for RasterSnapshot {
+     
+     fn encode_pack_with(&self, options: &store::PackEncodeOptions) -> Result<Vec<u8>, store::PackError> {
+-        let inner = store::pack_rt::encode_document(&RasterNativeDocument::__dsl_spec(), &RasterNativeDocument::ordinary(self).__dsl_to_record(), options)?;
++        let document = RasterNativeDocument::from_snapshot(self, usize::MAX, &mut semio_framework_value::NativeEncodeControl::new(usize::MAX, &mut |_| true)).map_err(store::PackError::from)?;
++        let inner = store::pack_rt::encode_document(&RasterNativeDocument::__dsl_spec(), &document.__dsl_to_record(), options)?;
+         let envelope = store::semio_format::SemioEnvelope::from_envelope_id(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1).map_err(|e| store::PackError::from(e.into_value_error()))?;
+         Ok(store::semio_format::wrap_binary(&envelope, &inner))
+     }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:06:00
+@@ -204,7 +204,7 @@
+          },
+          artifact_id: control.copy_text(&child.target.artifact_id)?,
+      };
+-     let tiles = crate::asset_tile_line(child)?.map(|line| control.copy_text(&line)).transpose()?;
++     let tiles = crate::asset_tile_line(child).map(|line| control.copy_text(&line)).transpose()?;
+      let image = match &tiles {
+          Some(_) => None,
+          None => crate::asset_carried(child).ok().map(|image| RasterNativeImage::from_snapshot(&image, control)).transpose()?,
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	2026-12-23 17:06:00
+@@ -48,7 +48,7 @@
+  let mut p=Projection::new(SCHEMA,control)?;p.insert_key("raster_document",1,&[Cell::Text(&s.schema),Cell::Text(&s.id),s.title.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?;
+  let(x,y)=(scalar64(&mut p,s.canvas.x)?,scalar64(&mut p,s.canvas.y)?);p.insert_key("raster_canvas",1,&[Cell::Integer(x),Cell::Integer(y),Cell::Integer(i64::from(s.canvas.width)),Cell::Integer(i64::from(s.canvas.height))])?;
+  p.check_rows(s.guides.len())?;for(i,guide)in s.guides.iter().enumerate(){let axis=match guide.axis{RasterGuideAxis::Horizontal=>"horizontal",RasterGuideAxis::Vertical=>"vertical"};let position=scalar64(&mut p,guide.position)?;p.insert("raster_guide",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::Text(axis),Cell::Integer(position)])?;}
+- p.check_rows(s.assets.len())?;for(i,(key,child))in s.assets.iter().enumerate(){let target=&child.target;let dialect=&target.dialect;let tiles=crate::asset_tile_line(child)?;p.insert("raster_asset",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::Text(key),Cell::Text(&child.child_id),Cell::Text(&dialect.artifact_kind),Cell::Text(&dialect.standard),Cell::Text(&dialect.subset),Cell::Text(&target.artifact_id),tiles.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?;}
++ p.check_rows(s.assets.len())?;for(i,(key,child))in s.assets.iter().enumerate(){let target=&child.target;let dialect=&target.dialect;let tiles=crate::asset_tile_line(child);p.insert("raster_asset",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::Text(key),Cell::Text(&child.child_id),Cell::Text(&dialect.artifact_kind),Cell::Text(&dialect.standard),Cell::Text(&dialect.subset),Cell::Text(&target.artifact_id),tiles.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?;}
+  p.check_rows(s.layers.len())?;let mut pending=Vec::new();for(i,node)in s.layers.iter().enumerate().rev(){pending.push((node,None,i));}
+  while let Some((node,parent,i))=pending.pop(){p.checkpoint()?;let(kind,id,name,visible,locked,clipping,opacity,blend,t,mask)=match node{
+  RasterLayerNode::Pixel{id,name,visible,locked,clipping,opacity,blend_mode,transform,mask,..}=>("pixel",id,name,visible,locked,clipping,opacity,blend_mode,transform,mask.as_ref()),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	2026-12-23 17:06:00
+@@ -15,7 +15,7 @@
+ function snapshot():RasterSnapshot{const common={id:"",name:"literal name\0",visible:false,locked:true,clipping:true,opacity:binary32(0.5),blendMode:"luminosity",transform:{x:binary64(fixture.transform.x),y:binary64(fixture.transform.y),a:binary64(fixture.transform.a),b:binary64(fixture.transform.b),c:binary64(fixture.transform.c),d:binary64(fixture.transform.d)}};return{schema:fixture.schema,id:fixture.id,title:fixture.title,canvas:parseRasterCanvas({...fixture.canvas,x:binary64(fixture.canvas.x),y:binary64(fixture.canvas.y)}),guides:fixture.guides.map(guide=>parseRasterGuide({axis:guide.axis,position:binary64(guide.position)})),layers:[{kind:"pixel",...common,width:4294967295,height:0,imageKey:"",mask:{...fixture.mask,transform:{x:binary64(fixture.mask.transform.x),y:binary64(fixture.mask.transform.y),a:binary64(fixture.mask.transform.a),b:binary64(fixture.mask.transform.b),c:binary64(fixture.mask.transform.c),d:binary64(fixture.mask.transform.d)}}},{kind:"group",...common,children:[{kind:"group",...common,children:[]}]},{kind:"adjustment",...common,adjustmentKind:"private effect",params:{"":intrinsic(fixture.parameter)}}],assets:{"":structuredClone(fixture.child)}};}
+ test("Raster independent neutral schema and authored tables",()=>{const db=new Database(":memory:");db.exec(RASTER_SQLITE_SCHEMA);expect(db.query("SELECT count(*) AS n FROM sqlite_master WHERE type='table'").get()).toEqual({n:28});expect(db.query("PRAGMA foreign_key_list(raster_mask_transform)").all().length).toBe(7);db.close();});
+ test("Raster all three layers, mask, full integer intrinsic variants and literal child identity",async()=>{const s=snapshot(),bytes=await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT kind FROM raster_layer ORDER BY id").all()).toEqual(["pixel","group","group","adjustment"].map(kind=>({kind})));expect(db.query("SELECT high,low FROM raster_unsigned").get()).toEqual({high:4294967295,low:4294967295});expect(db.query("SELECT key FROM raster_member ORDER BY ordinal").all()).toEqual([{key:"duplicate"},{key:"duplicate"},{key:""}]);expect(db.query("SELECT hex(value) AS bytes FROM raster_bytes").get()).toEqual({bytes:"007FFF"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);db.close();expect(await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);});
+-test("Raster keeps the tile root of an asset and leaves an inline asset without one",async()=>{const s=snapshot(),tiles="07".repeat(32)+":3x2";s.assets={...s.assets,"tiled":{childId:"raster-value-1",target:s.assets['']!.target,tiles}};const bytes=await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT key,tiles FROM raster_asset ORDER BY ordinal").all()).toEqual([{key:"",tiles:null},{key:"tiled",tiles}]);db.close();const restored=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes));expect(restored.assets["tiled"]!.tiles).toBe(tiles);expect("tiles" in restored.assets['']!).toBe(false);});
++test("Raster keeps the tile root of an asset and leaves an inline asset without one",async()=>{const s=snapshot(),tiles="07".repeat(32)+":3x2",unsettled="unsettled:U01MVg==";s.assets={...s.assets,"tiled":{childId:"raster-value-1",target:s.assets['']!.target,tiles},"waiting":{childId:"raster-value-2",target:s.assets['']!.target,tiles:unsettled}};const bytes=await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT key,tiles FROM raster_asset ORDER BY ordinal").all()).toEqual([{key:"",tiles:null},{key:"tiled",tiles},{key:"waiting",tiles:unsettled}]);db.close();const restored=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes));expect(restored.assets["tiled"]!.tiles).toBe(tiles);expect(restored.assets["waiting"]!.tiles).toBe(unsettled);expect("tiles" in restored.assets['']!).toBe(false);});
+ test("Raster independent SQL edits retain complete child strings",async()=>{const db=Database.deserialize(await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(snapshot())));db.exec("UPDATE raster_asset SET standard='SQL literal'; UPDATE raster_text SET value='SQL intrinsic text'");const s=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())));expect(s.assets['']!.target.dialect.standard).toBe("SQL literal");db.close();});
+ test("Raster row/value limits and interior typed intrinsic copy cancellation",async()=>{const s=snapshot();await expect(rasterSnapshotToSqliteDatabase(s,{maxRows:1})).rejects.toThrow();await expect(rasterSnapshotToSqliteDatabase(s,{maxValueBytes:1})).rejects.toThrow();const adjustment=s.layers[2]! as any;adjustment.params['']={kind:"bytes",value:new Uint8Array(fixture.intrinsicBytes)};let observed=false;const controller=new AbortController();await expect(rasterSnapshotToSqliteDatabase(s,{signal:controller.signal,onProgress:p=>{if(p.phase==='projectSnapshot'&&p.completed>=fixture.cancelAfter&&p.completed<p.total){observed=true;controller.abort();}}})).rejects.toThrow();expect(observed).toBe(true);});
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	2026-12-23 17:06:00
+@@ -19,7 +19,7 @@
+ fn sqlite_snapshot_raster_both_native_encodings_and_literal_child_identity(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let child=&fixture["child"];let target=&child["target"];let dialect=&target["dialect"];s.assets.insert(String::new(),store::os_store::artifact_child::ArtifactChild::new(child["childId"].as_str().unwrap().into(),semio_framework_artifact_reference::ArtifactRef{artifact_id:target["artifactId"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:dialect["artifactKind"].as_str().unwrap().into(),standard:dialect["standard"].as_str().unwrap().into(),subset:dialect["subset"].as_str().unwrap().into()}})).map_err(|e|e.reason).unwrap();let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let result=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default()));retire_raster_snapshot(s);let database=result.unwrap().value;assert_eq!(database.table("raster_asset").unwrap().rows.len(),1);let result=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match result{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(restored.assets.iter().next().unwrap().1.target.artifact_id,"\0");retire_raster_snapshot(restored);}}
+ /// 🧱️ A condition of the tile switch: a tile document must not lose its images in SQLite.
+ #[test]
+-fn sqlite_snapshot_raster_keeps_a_tile_root(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};let reference=::semio_os_kernel::ImageReference{root:[7;32],width:3,height:2};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let named=semio_s_artifact_raster_raster_model::asset_from_pixels("image-a",1,1,vec![0;4]);assert!(s.assets.insert("image-a".into(),semio_s_artifact_raster_raster_model::asset_from_tiles(named.child_id.clone(),named.target.clone(),reference)).is_ok());let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let database=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;retire_raster_snapshot(s);let restored=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match restored{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(semio_s_artifact_raster_raster_model::snapshot_image_references(&restored),vec![reference]);retire_raster_snapshot(restored);}}
++fn sqlite_snapshot_raster_keeps_a_tile_root(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};let reference=::semio_os_kernel::ImageReference{root:[7;32],width:3,height:2};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let named=semio_s_artifact_raster_raster_model::asset_from_pixels("image-a",1,1,vec![0;4]);assert!(s.assets.insert("image-a".into(),semio_s_artifact_raster_raster_model::asset_from_tiles(named.child_id.clone(),named.target.clone(),reference)).is_ok());let unsettled=semio_s_artifact_raster_raster_model::asset_edit(s.assets.get("image-a").unwrap(),semio_s_artifact_raster_raster_model::Intent::operation(semio_s_artifact_raster_raster_model::PixelOperation::Invert),None).unwrap();assert!(s.assets.insert("image-b".into(),unsettled.clone()).is_ok());let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let database=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;retire_raster_snapshot(s);let restored=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match restored{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(semio_s_artifact_raster_raster_model::snapshot_image_references(&restored),vec![reference]);assert_eq!(semio_s_artifact_raster_raster_model::asset_value(restored.assets.get("image-b").unwrap()),semio_s_artifact_raster_raster_model::asset_value(&unsettled));retire_raster_snapshot(restored);}}
+ #[test]
+ fn sqlite_snapshot_raster_controlled_owner_refusals(){let p=provider();let s=RasterSnapshot::default();let payload=store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s));retire_raster_snapshot(s);let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};assert!(original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|false,Default::default())).is_err());let foreign=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.draw.drawing".into(),..d};assert!(original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&foreign,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).is_err());}
+ fn fixture()->serde_json::Value{serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:06:00
+@@ -167,7 +167,7 @@
+             ("raster.stack.discovery-budget", LocalizedLabel::native("The document has too many layers to search (at most 4096). Merge or delete some layers.", "Das Dokument hat zu viele Ebenen zum Durchsuchen (höchstens 4096). Ebenen zusammenführen oder löschen.")),
+             ("raster.stack.asset-budget", LocalizedLabel::native("More than 64 different images would be rendered at once. Merge or delete some layers.", "Es müssten mehr als 64 verschiedene Bilder gleichzeitig gerendert werden. Ebenen zusammenführen oder löschen.")),
+             ("raster.stack.adjustment-invalid", LocalizedLabel::native("A setting of an adjustment layer is not valid. Set it again.", "Eine Einstellung einer Korrekturebene ist ungültig. Stellen Sie sie neu ein.")),
+-            ("raster.asset.unsettled", LocalizedLabel::native("An image holds changes from two people that are not computed yet. Wait for it to finish, then save again.", "Ein Bild enthält noch nicht berechnete Änderungen von zwei Personen. Abwarten, bis es fertig ist, dann erneut speichern.")),
++            ("raster.asset.stored-invalid", LocalizedLabel::native("The saved form of an image in this document is damaged. Open an earlier version of the document.", "Die gespeicherte Form eines Bildes in diesem Dokument ist beschädigt. Eine frühere Version des Dokuments öffnen.")),
+             ("raster.asset.pending", LocalizedLabel::native("Waiting for parts of the image. Try again when the image has loaded.", "Warten auf Teile des Bildes. Nach dem Laden des Bildes erneut versuchen.")),
+             ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Delete that layer or import the image again.", "Eine Ebene verweist auf ein fehlendes Bild. Diese Ebene löschen oder das Bild erneut importieren.")),
+             ("raster.stack.image-extent", LocalizedLabel::native("A layer's image is too large (at most 16384 pixels per side and 16,777,216 pixels). Resize that layer.", "Das Bild einer Ebene ist zu groß (höchstens 16384 Pixel je Seite und 16.777.216 Pixel). Die Größe dieser Ebene ändern.")),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:06:00
+@@ -99,20 +99,37 @@
+     asset.local_owner::<RasterTileAsset>()
+ }
+ 
+-/// ✍️ The stored form of a tile tree in a snapshot, `None` for an inline image. An unsettled value has no stored form
+-/// yet, and writing the document without it would lose it.
+-pub fn asset_tile_line(asset: &RasterAsset) -> Result<Option<String>, ValueError> {
+-    let Some(tiles) = asset_tiles(asset) else { return Ok(None) };
+-    let image = tiles.image().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "raster.asset.unsettled"))?;
+-    Ok(protocol::StoredReference::line(&[image.into()]))
++/// 🏷️ Opens the stored form of a value that is not settled; a settled one is stored as its reference line.
++const UNSETTLED: &str = "unsettled:";
++
++/// ✍️ The stored form of a tile-backed asset in a snapshot, `None` for an inline image. Every value has one.
++pub fn asset_tile_line(asset: &RasterAsset) -> Option<String> {
++    let tiles = asset_tiles(asset)?;
++    match tiles.image() {
++        Some(image) => protocol::StoredReference::line(&[image.into()]),
++        None => Some(format!("{UNSETTLED}{}", semio_framework_value::bytes::encode_base64(tiles.value.to_bytes().as_slice()))),
++    }
+ }
+ 
+-/// 👁️ The asset `child` names the tile tree `line` for.
++/// 👁️ The asset `child` holds what the stored form `line` states.
+ pub fn set_asset_tiles(child: &mut RasterAsset, line: &str) -> Result<(), ValueError> {
+-    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "Raster asset tile root is invalid");
+-    let [protocol::StoredReference::Image(image)] = protocol::StoredReference::parse(line).ok_or_else(invalid)?[..] else { return Err(invalid()) };
+-    semio_framework_pixels::editing::validate_extent(image.width, image.height).map_err(|_| invalid())?;
+-    child.set_local_owner(Arc::new(RasterTileAsset { value: LayerImage::Stored(tiled_image(image)), arrived: OnceLock::new() }));
++    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "raster.asset.stored-invalid");
++    let value = match line.strip_prefix(UNSETTLED) {
++        Some(text) => {
++            let bytes = semio_framework_value::bytes::decode_base64(text).map_err(|_| invalid())?;
++            let value = LayerImage::from_bytes(&bytes).map_err(|_| invalid())?;
++            if value.stored().is_some() {
++                return Err(invalid());
++            }
++            value
++        }
++        None => {
++            let [protocol::StoredReference::Image(image)] = protocol::StoredReference::parse(line).ok_or_else(invalid)?[..] else { return Err(invalid()) };
++            semio_framework_pixels::editing::validate_extent(image.width, image.height).map_err(|_| invalid())?;
++            LayerImage::Stored(tiled_image(image))
++        }
++    };
++    child.set_local_owner(Arc::new(RasterTileAsset::new(value)));
+     Ok(())
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs	2026-12-23 17:06:00
+@@ -1,7 +1,10 @@
+ //! 🧱️ The fold of a tile edit and the roots it names.
+ 
+-use semio_s_artifact_raster_raster_model::{asset_edit, asset_extent, asset_from_tiles, asset_tile_line, asset_value, value_references, Intent, LayerImage, PixelOperation, RasterWitness, TiledImageRef, Witness};
++use semio_s_artifact_raster_raster_model::{asset_edit, asset_extent, asset_from_tiles, asset_tile_line, asset_value, set_asset_tiles, value_references, Intent, LayerImage, PixelOperation, RasterWitness, TiledImageRef, Witness};
+ 
++use semio_s_artifact_raster_raster_model::io::binary::snapshot::{decode, encode};
++use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
++
+ fn fixture() -> serde_json::Value {
+     serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
+ }
+@@ -28,10 +31,23 @@
+     let intent = Intent::operation(PixelOperation::Invert);
+     let settled = asset_edit(&base, intent.clone(), Some(Witness { input: [1; 32], result })).unwrap();
+     assert_eq!(asset_value(&settled), Some(LayerImage::Stored(result)));
+-    assert!(asset_tile_line(&settled).unwrap().is_some());
++    assert!(asset_tile_line(&settled).is_some_and(|line| !line.starts_with("unsettled:")));
+     let unsettled = asset_edit(&base, intent, Some(Witness { input: [9; 32], result })).unwrap();
+     assert_eq!(asset_extent(&unsettled), Ok((4, 4)));
+-    assert!(asset_tile_line(&unsettled).is_err(), "an unsettled value is never written without itself");
++    let line = asset_tile_line(&unsettled).unwrap();
++    assert!(line.starts_with("unsettled:"));
++    let mut read = semio_s_artifact_raster_raster_model::RasterAssetChild::new(unsettled.child_id.clone(), unsettled.target.clone());
++    set_asset_tiles(&mut read, &line).unwrap();
++    assert_eq!(asset_value(&read), asset_value(&unsettled));
++    for broken in ["unsettled:", "unsettled:AAAA", &line[..line.len() - 8]] {
++        assert!(set_asset_tiles(&mut read, broken).is_err(), "{broken}");
++    }
++    let mut snapshot = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
++    assert!(snapshot.assets.insert("layer".into(), unsettled.clone()).is_ok());
++    let decoded = decode(&encode(&snapshot)).unwrap();
++    assert_eq!(asset_value(decoded.assets.get("layer").unwrap()), asset_value(&unsettled));
++    retire_raster_snapshot(decoded);
++    retire_raster_snapshot(snapshot);
+     let mut references = Vec::new();
+     value_references(&asset_value(&unsettled).unwrap(), &mut references);
+     references.sort_unstable();
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs	2026-12-23 17:06:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs	2026-12-23 17:06:00
+@@ -16,11 +16,11 @@
+ 
+ /// 📚️ Every tile tree `value` names: its own, or the inputs, masks, originals and witnesses of its unsettled edits.
+ pub fn value_references(value: &LayerImage, references: &mut Vec<protocol::ImageReference>) {
+-    let mut pending = vec![value];
++    let (mut pending, mut walked) = (vec![value], std::collections::BTreeSet::new());
+     while let Some(value) = pending.pop() {
+         match value {
+             LayerImage::Stored(image) => references.push(image_reference(*image)),
+-            LayerImage::Derived(node) => {
++            LayerImage::Derived(node) if walked.insert(std::sync::Arc::as_ptr(node) as usize) => {
+                 pending.push(&node.input);
+                 references.extend(node.witness.map(|witness| image_reference(witness.result)));
+                 if let Some(Selection::Mask(mask)) = &node.intent.selection {
+@@ -30,6 +30,7 @@
+                     pending.push(original);
+                 }
+             }
++            LayerImage::Derived(_) => {}
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs	2026-12-23 17:06:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs	2026-12-23 17:06:00
+@@ -20,7 +20,7 @@
+     }
+ }
+ 
+-fn operation_bytes(out: &mut Vec<u8>, operation: &PixelOperation) {
++pub(crate) fn operation_bytes(out: &mut Vec<u8>, operation: &PixelOperation) {
+     use PixelOperation as Op;
+     let tag = match operation {
+         Op::Invert => 0,
+@@ -73,7 +73,7 @@
+     }
+ }
+ 
+-fn words(out: &mut Vec<u8>, values: &[u32]) {
++pub(crate) fn words(out: &mut Vec<u8>, values: &[u32]) {
+     out.extend(values.iter().flat_map(|value| value.to_le_bytes()));
+ }
+ 
+@@ -207,22 +207,22 @@
+     Ok(chunk(operation, 0).validate(probe, selected)?)
+ }
+ 
+-fn identity(input: ValueId, intent: &Intent) -> ValueId {
+-    let mut bytes = Vec::new();
+-    match &intent.action {
++/// 🧾️ The canonical bytes of an action, as identities hash them; a stroke part names its original by id alone.
++pub(crate) fn action_bytes(bytes: &mut Vec<u8>, action: &Action) {
++    match action {
+         Action::Operation(operation) => {
+             bytes.push(0);
+-            operation_bytes(&mut bytes, operation);
++            operation_bytes(bytes, operation);
+         }
+         Action::Flood { x, y, tolerance, operation } => {
+             bytes.push(1);
+             bytes.extend([*x, *y].into_iter().flat_map(u32::to_le_bytes));
+             bytes.push(*tolerance);
+-            operation_bytes(&mut bytes, operation);
++            operation_bytes(bytes, operation);
+         }
+         Action::Resize { width, height, filter } => {
+             bytes.push(2);
+-            words(&mut bytes, &[*width, *height]);
++            words(bytes, &[*width, *height]);
+             bytes.push(match filter {
+                 Filter::Nearest => 0,
+                 Filter::Bilinear => 1,
+@@ -232,38 +232,43 @@
+         }
+         Action::Transform { width, height, matrix, filter } => {
+             bytes.push(3);
+-            words(&mut bytes, &[*width, *height]);
+-            map(&mut bytes, matrix, *filter);
++            words(bytes, &[*width, *height]);
++            map(bytes, matrix, *filter);
+         }
+         Action::TransformSelection { x, y, width, height, matrix, filter } => {
+             bytes.push(4);
+-            signed(&mut bytes, &[*x, *y]);
+-            words(&mut bytes, &[*width, *height]);
+-            map(&mut bytes, matrix, *filter);
++            signed(bytes, &[*x, *y]);
++            words(bytes, &[*width, *height]);
++            map(bytes, matrix, *filter);
+         }
+         Action::Effect(effect) => {
+             bytes.push(5);
+-            effect_bytes(&mut bytes, effect);
++            effect_bytes(bytes, effect);
+         }
+         Action::Retouch { retouch, stroke } => {
+             bytes.push(6);
+-            retouch_bytes(&mut bytes, *retouch, stroke);
++            retouch_bytes(bytes, *retouch, stroke);
+         }
+         Action::StrokePart { operation, original } => {
+             bytes.push(7);
+-            operation_bytes(&mut bytes, operation);
++            operation_bytes(bytes, operation);
+             bytes.extend_from_slice(&original.id());
+         }
+         Action::NormaliseMask => bytes.push(8),
+         Action::MaskGradient(effect) => {
+             bytes.push(9);
+-            effect_bytes(&mut bytes, effect);
++            effect_bytes(bytes, effect);
+         }
+         Action::Write(write) => {
+             bytes.push(10);
+-            write_bytes(&mut bytes, write);
++            write_bytes(bytes, write);
+         }
+     }
++}
++
++fn identity(input: ValueId, intent: &Intent) -> ValueId {
++    let mut bytes = Vec::new();
++    action_bytes(&mut bytes, &intent.action);
+     match &intent.selection {
+         None => {}
+         Some(Selection::Spans(spans)) => {
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs	2026-12-23 17:06:00
+@@ -0,0 +1,384 @@
++//! 📼️ The stored form of a layer value: a table of stored roots and unsettled edits, every entry after the entries it names,
++//! the last one the value. Shared inputs and originals are written once, so its size follows the edits, and writing
++//! cannot fail. Reading replays every edit, which validates it and recomputes its identity. TypeScript twin:
++//! `🧪️tests/📼️stored/🟦️.ts`.
++
++use crate::schema::{Action, Channel, Distribution, Effect, Filter, GradientStop, Intent, LayerImage, MaterializeError, Matrix, PixelWrite, Retouch, Run, Selection, Shape, Span, Stroke, TonalRange, Witness};
++use crate::value::{action_bytes, operation_bytes, words};
++use semio_framework_pixels::editing::{PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation};
++use semio_framework_pixels_tiles::{TiledImageRef, MAXIMUM_PIXELS, MAXIMUM_SIDE};
++use std::collections::BTreeMap;
++use std::sync::Arc;
++
++const MAGIC: &[u8; 4] = b"SMLV";
++
++fn corrupt() -> MaterializeError {
++    PixelEditError::Invalid("Invalid stored layer value").into()
++}
++
++#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++enum Key {
++    Stored([u8; 32], u32, u32),
++    Derived(usize),
++}
++
++fn key(value: &LayerImage) -> Key {
++    match value {
++        LayerImage::Stored(image) => Key::Stored(image.root, image.width, image.height),
++        LayerImage::Derived(node) => Key::Derived(Arc::as_ptr(node) as usize),
++    }
++}
++
++fn named(value: &LayerImage) -> [Option<&LayerImage>; 2] {
++    let LayerImage::Derived(node) = value else { return [None, None] };
++    let original = match &node.intent.action {
++        Action::StrokePart { original, .. } => Some(original),
++        _ => None,
++    };
++    [Some(&node.input), original]
++}
++
++fn reference_bytes(out: &mut Vec<u8>, image: &TiledImageRef) {
++    words(out, &[image.width, image.height]);
++    out.extend_from_slice(&image.root);
++}
++
++fn entry(out: &mut Vec<u8>, value: &LayerImage, index: &BTreeMap<Key, u32>) {
++    let node = match value {
++        LayerImage::Stored(image) => {
++            out.push(0);
++            return reference_bytes(out, image);
++        }
++        LayerImage::Derived(node) => node,
++    };
++    out.push(1);
++    words(out, &[index[&key(&node.input)]]);
++    match &node.intent.action {
++        Action::StrokePart { operation, original } => {
++            out.push(7);
++            operation_bytes(out, operation);
++            words(out, &[index[&key(original)]]);
++        }
++        action => action_bytes(out, action),
++    }
++    match &node.intent.selection {
++        None => out.push(0),
++        Some(Selection::Spans(spans)) => {
++            out.push(1);
++            words(out, &[spans.len() as u32]);
++            for span in spans.iter() {
++                words(out, &[span.start, span.length]);
++                out.push(span.coverage);
++            }
++        }
++        Some(Selection::Mask(mask)) => {
++            out.push(2);
++            reference_bytes(out, mask);
++        }
++    }
++    match &node.witness {
++        None => out.push(0),
++        Some(witness) => {
++            out.push(1);
++            out.extend_from_slice(&witness.input);
++            reference_bytes(out, &witness.result);
++        }
++    }
++}
++
++struct Reader<'a>(&'a [u8]);
++
++impl<'a> Reader<'a> {
++    fn take(&mut self, count: usize) -> Result<&'a [u8], MaterializeError> {
++        let (head, tail) = self.0.split_at_checked(count).ok_or_else(corrupt)?;
++        self.0 = tail;
++        Ok(head)
++    }
++
++    fn array<const N: usize>(&mut self) -> Result<[u8; N], MaterializeError> {
++        self.take(N)?.try_into().map_err(|_| corrupt())
++    }
++
++    fn byte(&mut self) -> Result<u8, MaterializeError> {
++        Ok(self.array::<1>()?[0])
++    }
++
++    fn flag(&mut self) -> Result<bool, MaterializeError> {
++        match self.byte()? {
++            0 => Ok(false),
++            1 => Ok(true),
++            _ => Err(corrupt()),
++        }
++    }
++
++    fn word(&mut self) -> Result<u32, MaterializeError> {
++        Ok(u32::from_le_bytes(self.array()?))
++    }
++
++    fn signed(&mut self) -> Result<i32, MaterializeError> {
++        Ok(i32::from_le_bytes(self.array()?))
++    }
++
++    fn pair(&mut self) -> Result<[i32; 2], MaterializeError> {
++        Ok([self.signed()?, self.signed()?])
++    }
++
++    fn triple(&mut self) -> Result<[i32; 3], MaterializeError> {
++        Ok([self.signed()?, self.signed()?, self.signed()?])
++    }
++
++    fn number(&mut self) -> Result<f64, MaterializeError> {
++        Ok(f64::from_bits(u64::from_le_bytes(self.array()?)))
++    }
++
++    /// 🔢️ A count whose items of at least `size` bytes each can still follow.
++    fn count(&mut self, size: usize) -> Result<usize, MaterializeError> {
++        let count = self.word()? as usize;
++        if count > self.0.len() / size {
++            return Err(corrupt());
++        }
++        Ok(count)
++    }
++
++    fn reference(&mut self) -> Result<TiledImageRef, MaterializeError> {
++        let (width, height, root) = (self.word()?, self.word()?, self.array()?);
++        if width == 0 || height == 0 || width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || u64::from(width) * u64::from(height) > MAXIMUM_PIXELS {
++            return Err(corrupt());
++        }
++        Ok(TiledImageRef { width, height, root })
++    }
++
++    fn points(&mut self) -> Result<(Vec<[f64; 2]>, f64, f64, f64), MaterializeError> {
++        let count = self.count(16)?;
++        let mut points = Vec::with_capacity(count);
++        for _ in 0..count {
++            points.push([self.number()?, self.number()?]);
++        }
++        Ok((points, self.number()?, self.number()?, self.number()?))
++    }
++
++    fn operation(&mut self) -> Result<PixelOperation, MaterializeError> {
++        use PixelOperation as Op;
++        Ok(match self.byte()? {
++            0 => Op::Invert,
++            1 => Op::Grayscale,
++            2 => Op::Clear,
++            3 => Op::FlipHorizontal,
++            4 => Op::FlipVertical,
++            5 => Op::RotateClockwise,
++            6 => Op::RotateCounterclockwise,
++            7 => Op::Brightness(self.number()?),
++            8 => Op::Contrast(self.number()?),
++            9 => Op::Saturation(self.number()?),
++            10 => Op::Gamma(self.number()?),
++            11 => Op::Threshold(self.number()?),
++            12 => Op::Posterize(u16::from_le_bytes(self.array()?)),
++            13 => Op::Blur(self.byte()?),
++            14 => Op::Sharpen(self.number()?),
++            15 => Op::Resize { width: self.word()?, height: self.word()?, bilinear: self.flag()? },
++            16 => Op::Crop { x: self.word()?, y: self.word()?, width: self.word()?, height: self.word()? },
++            17 => Op::Fill(self.array()?),
++            18 => {
++                let (points, size, opacity, hardness) = self.points()?;
++                Op::Stroke(PixelBrush { points, size, opacity, hardness, color: self.array()?, erase: self.flag()? })
++            }
++            19 => {
++                let (points, size, opacity, hardness) = self.points()?;
++                Op::AlphaStroke(PixelAlphaBrush { points, size, opacity, hardness, alpha: self.byte()? })
++            }
++            20 => Op::AlphaFill { alpha: self.byte()?, opacity: self.number()? },
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn filter(&mut self) -> Result<Filter, MaterializeError> {
++        Ok(match self.byte()? {
++            0 => Filter::Nearest,
++            1 => Filter::Bilinear,
++            2 => Filter::Bicubic,
++            3 => Filter::Lanczos3,
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn matrix(&mut self) -> Result<Matrix, MaterializeError> {
++        Ok([self.number()?, self.number()?, self.number()?, self.number()?, self.number()?, self.number()?])
++    }
++
++    fn channel(&mut self) -> Result<Channel, MaterializeError> {
++        Ok(match self.byte()? {
++            0 => Channel::Rgb,
++            1 => Channel::Red,
++            2 => Channel::Green,
++            3 => Channel::Blue,
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn range(&mut self) -> Result<TonalRange, MaterializeError> {
++        Ok(match self.byte()? {
++            0 => TonalRange::Shadows,
++            1 => TonalRange::Midtones,
++            2 => TonalRange::Highlights,
++            3 => TonalRange::All,
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn effect(&mut self) -> Result<Effect, MaterializeError> {
++        Ok(match self.byte()? {
++            0 => Effect::Levels { channel: self.channel()?, input_black: self.byte()?, input_white: self.byte()?, gamma: self.word()?, output_black: self.byte()?, output_white: self.byte()? },
++            1 => {
++                let channel = self.channel()?;
++                let count = self.count(2)?;
++                let mut points = Vec::with_capacity(count);
++                for _ in 0..count {
++                    points.push(self.array()?);
++                }
++                Effect::Curves { channel, points }
++            }
++            2 => Effect::HueSaturation { hue: self.signed()?, saturation: self.signed()?, lightness: self.signed()? },
++            3 => Effect::ColorBalance { shadows: self.triple()?, midtones: self.triple()?, highlights: self.triple()?, preserve_luminosity: self.flag()? },
++            4 => Effect::Threshold { level: self.byte()? },
++            5 => Effect::Posterize { levels: self.word()? },
++            6 => Effect::Noise { seed: self.word()?, amount: self.byte()?, distribution: if self.flag()? { Distribution::Gaussian } else { Distribution::Uniform }, monochrome: self.flag()? },
++            7 => {
++                let shape = if self.flag()? { Shape::Radial } else { Shape::Linear };
++                let (start, end) = (self.pair()?, self.pair()?);
++                let count = self.count(8)?;
++                let mut stops = Vec::with_capacity(count);
++                for _ in 0..count {
++                    stops.push(GradientStop { at: self.word()?, color: self.array()? });
++                }
++                Effect::Gradient { shape, start, end, stops, dither: self.flag()?, opacity: self.byte()? }
++            }
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn retouch(&mut self) -> Result<(Retouch, Stroke), MaterializeError> {
++        let retouch = match self.byte()? {
++            0 => Retouch::Clone { offset: self.pair()? },
++            1 => Retouch::Smudge,
++            2 => Retouch::Dodge { range: self.range()? },
++            3 => Retouch::Burn { range: self.range()? },
++            4 => Retouch::Heal { offset: self.pair()? },
++            _ => return Err(corrupt()),
++        };
++        let count = self.count(8)?;
++        let mut points = Vec::with_capacity(count);
++        for _ in 0..count {
++            points.push(self.pair()?);
++        }
++        Ok((retouch, Stroke { points, size: self.word()?, hardness: self.byte()?, strength: self.byte()? }))
++    }
++
++    fn write(&mut self) -> Result<PixelWrite, MaterializeError> {
++        let (x, y, width, height) = (self.word()?, self.word()?, self.word()?, self.word()?);
++        let count = self.count(8)?;
++        let mut runs = Vec::with_capacity(count);
++        for _ in 0..count {
++            runs.push(Run { start: self.word()?, length: self.word()? });
++        }
++        let length = self.count(1)?;
++        Ok(PixelWrite { x, y, width, height, runs: runs.into(), samples: self.take(length)?.into() })
++    }
++
++    fn earlier<'b>(&mut self, values: &'b [LayerImage]) -> Result<&'b LayerImage, MaterializeError> {
++        values.get(self.word()? as usize).ok_or_else(corrupt)
++    }
++
++    fn action(&mut self, values: &[LayerImage]) -> Result<Action, MaterializeError> {
++        Ok(match self.byte()? {
++            0 => Action::Operation(self.operation()?),
++            1 => {
++                let (x, y, tolerance) = (self.word()?, self.word()?, self.byte()?);
++                Action::Flood { x, y, tolerance, operation: self.operation()? }
++            }
++            2 => Action::Resize { width: self.word()?, height: self.word()?, filter: self.filter()? },
++            3 => Action::Transform { width: self.word()?, height: self.word()?, matrix: self.matrix()?, filter: self.filter()? },
++            4 => Action::TransformSelection { x: self.signed()?, y: self.signed()?, width: self.word()?, height: self.word()?, matrix: self.matrix()?, filter: self.filter()? },
++            5 => Action::Effect(self.effect()?),
++            6 => {
++                let (retouch, stroke) = self.retouch()?;
++                Action::Retouch { retouch, stroke }
++            }
++            7 => Action::StrokePart { operation: self.operation()?, original: self.earlier(values)?.clone() },
++            8 => Action::NormaliseMask,
++            9 => Action::MaskGradient(self.effect()?),
++            10 => Action::Write(self.write()?),
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn selection(&mut self) -> Result<Option<Selection>, MaterializeError> {
++        Ok(match self.byte()? {
++            0 => None,
++            1 => {
++                let count = self.count(9)?;
++                let mut spans = Vec::with_capacity(count);
++                for _ in 0..count {
++                    spans.push(Span { start: self.word()?, length: self.word()?, coverage: self.byte()? });
++                }
++                Some(Selection::Spans(spans.into()))
++            }
++            2 => Some(Selection::Mask(self.reference()?)),
++            _ => return Err(corrupt()),
++        })
++    }
++
++    fn entry(&mut self, values: &[LayerImage]) -> Result<LayerImage, MaterializeError> {
++        if !self.flag()? {
++            return Ok(LayerImage::Stored(self.reference()?));
++        }
++        let input = self.earlier(values)?.clone();
++        let intent = Intent { action: self.action(values)?, selection: self.selection()? };
++        let witness = if self.flag()? { Some(Witness { input: self.array()?, result: self.reference()? }) } else { None };
++        let value = input.edit(intent, witness)?;
++        if value.stored().is_some() {
++            return Err(corrupt());
++        }
++        Ok(value)
++    }
++}
++
++impl LayerImage {
++    /// ✍️ The stored form. Total: every value has one.
++    pub fn to_bytes(&self) -> Vec<u8> {
++        let (mut index, mut entries, mut pending) = (BTreeMap::new(), Vec::new(), vec![self]);
++        while let Some(value) = pending.last().copied() {
++            if index.contains_key(&key(value)) {
++                pending.pop();
++            } else if let Some(missing) = named(value).into_iter().flatten().find(|named| !index.contains_key(&key(named))) {
++                pending.push(missing);
++            } else {
++                entry(&mut entries, value, &index);
++                index.insert(key(value), index.len() as u32);
++                pending.pop();
++            }
++        }
++        let mut out = MAGIC.to_vec();
++        words(&mut out, &[index.len() as u32]);
++        out.extend_from_slice(&entries);
++        out
++    }
++
++    /// 👁️ The value a stored form states; a form that is cut off, names a later entry or holds a refused edit is an error.
++    pub fn from_bytes(bytes: &[u8]) -> Result<Self, MaterializeError> {
++        let mut reader = Reader(bytes.strip_prefix(MAGIC.as_slice()).ok_or_else(corrupt)?);
++        let count = reader.count(1)?;
++        let mut values = Vec::with_capacity(count.min(1024));
++        for _ in 0..count {
++            let value = reader.entry(&values)?;
++            values.push(value);
++        }
++        if !reader.0.is_empty() {
++            return Err(corrupt());
++        }
++        values.pop().ok_or_else(corrupt)
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/📼️stored/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs	2026-12-23 17:06:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs	2026-12-23 17:06:00
+@@ -20,6 +20,8 @@
+ mod blank;
+ #[path = "⚙️job/🦀️.rs"]
+ mod job;
++#[path = "📼️stored/🦀️.rs"]
++mod stored;
+ 
+ pub use blank::blank_image;
+ pub use job::{Job, Materializer};
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🟦️.ts b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🟦️.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🟦️.ts	2026-12-23 17:06:00
+@@ -0,0 +1,54 @@
++/** 📼️ The stored form of a layer value, written again from its description: a table of entries, each after the entries it
++ * names, the last one the value. The Rust law compares its bytes with the same fixture. */
++import { expect, test } from "bun:test";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++type Step = { action: string; value?: number; color?: number[]; spans?: number[][]; original?: number; witness?: { input: number; result: number } };
++
++const words = (...values: number[]) => {
++  const bytes = Buffer.alloc(values.length * 4);
++  values.forEach((value, index) => bytes.writeUInt32LE(value >>> 0, index * 4));
++  return bytes;
++};
++const doubles = (...values: number[]) => {
++  const bytes = Buffer.alloc(values.length * 8);
++  values.forEach((value, index) => bytes.writeDoubleLE(value + 0, index * 8));
++  return bytes;
++};
++const reference = (width: number, height: number, root: number) => Buffer.concat([words(width, height), Buffer.alloc(32, root)]);
++const brush = Buffer.concat([Buffer.from([18]), words(2), doubles(1, 1, 5, 5, 4, 1, 0.5), Buffer.from([9, 8, 7, 255, 0])]);
++
++function action(step: Step): Buffer {
++  if (step.action === "invert") return Buffer.from([0, 0]);
++  if (step.action === "brightness") return Buffer.concat([Buffer.from([0, 7]), doubles(step.value!)]);
++  if (step.action === "fill") return Buffer.from([0, 17, ...step.color!]);
++  throw Error(`unknown action ${step.action}`);
++}
++
++export function storedForm(base: { width: number; height: number; root: number }, steps: readonly Step[]): Buffer {
++  const entries: Buffer[] = [];
++  const written = new Map<number, number>();
++  const write = (value: number): number => {
++    const known = written.get(value);
++    if (known !== undefined) return known;
++    let entry: Buffer;
++    if (value === 0) entry = Buffer.concat([Buffer.from([0]), reference(base.width, base.height, base.root)]);
++    else {
++      const step = steps[value - 1]!;
++      const input = write(value - 1);
++      const body = step.action === "strokePart" ? Buffer.concat([Buffer.from([7]), brush, words(write(step.original!))]) : action(step);
++      const selection = step.spans === undefined ? Buffer.from([0]) : Buffer.concat([Buffer.from([1]), words(step.spans.length), ...step.spans.map(([start, length, coverage]) => Buffer.concat([words(start!, length!), Buffer.from([coverage!])]))]);
++      const witness = step.witness === undefined ? Buffer.from([0]) : Buffer.concat([Buffer.from([1]), Buffer.alloc(32, step.witness.input), reference(base.width, base.height, step.witness.result)]);
++      entry = Buffer.concat([Buffer.from([1]), words(input), body, selection, witness]);
++    }
++    entries.push(entry);
++    written.set(value, entries.length - 1);
++    return entries.length - 1;
++  };
++  write(steps.length);
++  return Buffer.concat([Buffer.from("SMLV", "latin1"), words(entries.length), ...entries]);
++}
++
++test("the fixture bytes are the stored form of the described values", () => {
++  for (const row of fixture.cases) expect([row.name, storedForm(fixture.base, row.steps as Step[]).toString("hex")]).toEqual([row.name, row.hex]);
++});
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🦀️.rs	2026-12-23 17:06:00
+@@ -0,0 +1,94 @@
++//! 📼️ Every value reads back as it was written, a cut off form is refused, and the bytes equal the TypeScript twin's.
++
++use crate::{Action, Channel, Distribution, Effect, Filter, GradientStop, Intent, LayerImage, PixelAlphaBrush, PixelBrush, PixelOperation, PixelWrite, Retouch, Selection, Shape, Span, Stroke, TiledImageRef, TonalRange, Witness};
++
++fn stored(byte: u8, width: u32, height: u32) -> LayerImage {
++    LayerImage::Stored(TiledImageRef { width, height, root: [byte; 32] })
++}
++
++fn brush() -> PixelBrush {
++    PixelBrush { points: vec![[1.0, 1.0], [5.0, 5.0]], size: 4.0, opacity: 1.0, hardness: 0.5, color: [9, 8, 7, 255], erase: false }
++}
++
++fn retouch_stroke() -> Stroke {
++    Stroke { points: vec![[16, 16], [64, 64]], size: 64, hardness: 128, strength: 128 }
++}
++
++fn intents(original: &LayerImage) -> Vec<Intent> {
++    let spans = Selection::Spans(vec![Span { start: 0, length: 4, coverage: 255 }].into());
++    let gradient = Effect::Gradient { shape: Shape::Linear, start: [0, 0], end: [256, 256], stops: vec![GradientStop { at: 0, color: [0, 0, 0, 255] }, GradientStop { at: 65_536, color: [255; 4] }], dither: false, opacity: 255 };
++    vec![
++        Intent::operation(PixelOperation::Invert),
++        Intent::operation(PixelOperation::Brightness(0.5)),
++        Intent::operation(PixelOperation::Posterize(4)),
++        Intent::operation(PixelOperation::Blur(2)),
++        Intent::operation(PixelOperation::Fill([1, 2, 3, 4])).within(spans.clone()),
++        Intent::operation(PixelOperation::Invert).within(Selection::Mask(TiledImageRef { width: 16, height: 16, root: [3; 32] })),
++        Intent::flood(1, 1, 8, PixelOperation::Fill([4, 3, 2, 1])),
++        Intent::operation(PixelOperation::Stroke(brush())),
++        Intent::operation(PixelOperation::AlphaStroke(PixelAlphaBrush { points: vec![[2.0, 2.0]], size: 3.0, opacity: 0.5, hardness: 1.0, alpha: 128 })),
++        Intent::new(Action::StrokePart { operation: PixelOperation::Stroke(brush()), original: original.clone() }),
++        Intent::new(Action::Effect(Effect::Threshold { level: 100 })),
++        Intent::new(Action::Effect(gradient.clone())),
++        Intent::new(Action::NormaliseMask),
++        Intent::new(Action::MaskGradient(gradient)),
++        Intent::new(Action::Write(PixelWrite { x: 0, y: 0, width: 1, height: 1, runs: Vec::new().into(), samples: vec![5, 6, 7, 8].into() })),
++        Intent::new(Action::Effect(Effect::Levels { channel: Channel::Rgb, input_black: 0, input_white: 255, gamma: 100, output_black: 0, output_white: 255 })),
++        Intent::new(Action::Effect(Effect::Curves { channel: Channel::Red, points: vec![[0, 0], [255, 255]] })),
++        Intent::new(Action::Effect(Effect::HueSaturation { hue: 10, saturation: -10, lightness: 0 })),
++        Intent::new(Action::Effect(Effect::ColorBalance { shadows: [1, 2, 3], midtones: [0, 0, 0], highlights: [-1, -2, -3], preserve_luminosity: true })),
++        Intent::new(Action::Effect(Effect::Posterize { levels: 4 })),
++        Intent::new(Action::Effect(Effect::Noise { seed: 7, amount: 10, distribution: Distribution::Gaussian, monochrome: true })),
++        Intent::new(Action::Retouch { retouch: Retouch::Clone { offset: [4, 4] }, stroke: retouch_stroke() }),
++        Intent::new(Action::Retouch { retouch: Retouch::Dodge { range: TonalRange::Midtones }, stroke: retouch_stroke() }),
++        Intent::new(Action::Retouch { retouch: Retouch::Smudge, stroke: retouch_stroke() }),
++        Intent::operation(PixelOperation::RotateClockwise),
++        Intent::new(Action::Resize { width: 8, height: 8, filter: Filter::Bilinear }),
++        Intent::new(Action::Transform { width: 8, height: 8, matrix: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], filter: Filter::Nearest }),
++    ]
++}
++
++#[test]
++fn every_value_reads_back_and_a_cut_off_form_is_refused() {
++    let base = stored(1, 16, 16);
++    let mut value = base.clone();
++    for intent in intents(&base) {
++        value = value.edit(intent, Some(Witness { input: [9; 32], result: TiledImageRef { width: 16, height: 16, root: [2; 32] } })).unwrap_or_else(|error| panic!("{error:?}"));
++        assert_eq!(LayerImage::from_bytes(&value.to_bytes()).unwrap(), value);
++    }
++    let bytes = value.to_bytes();
++    for length in 0..bytes.len() {
++        assert!(LayerImage::from_bytes(&bytes[..length]).is_err(), "{length}");
++    }
++}
++
++#[test]
++fn the_bytes_equal_the_twins() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let number = |row: &serde_json::Value, name: &str| row[name].as_u64().unwrap() as u32;
++        let base = stored(number(&fixture["base"], "root") as u8, number(&fixture["base"], "width"), number(&fixture["base"], "height"));
++        let mut values = vec![base];
++        for step in case["steps"].as_array().unwrap() {
++            let bytes = |name: &str| -> Vec<u8> { step[name].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect() };
++            let intent = match step["action"].as_str().unwrap() {
++                "invert" => Intent::operation(PixelOperation::Invert),
++                "brightness" => Intent::operation(PixelOperation::Brightness(step["value"].as_f64().unwrap())),
++                "fill" => Intent::operation(PixelOperation::Fill(bytes("color").try_into().unwrap())),
++                "strokePart" => Intent::new(Action::StrokePart { operation: PixelOperation::Stroke(brush()), original: values[number(step, "original") as usize].clone() }),
++                other => panic!("unknown action {other}"),
++            };
++            let intent = match step["spans"].as_array() {
++                Some(spans) => intent.within(Selection::Spans(spans.iter().map(|span| Span { start: span[0].as_u64().unwrap() as u32, length: span[1].as_u64().unwrap() as u32, coverage: span[2].as_u64().unwrap() as u8 }).collect::<Vec<_>>().into())),
++                None => intent,
++            };
++            let witness = step["witness"].as_object().map(|witness| Witness { input: [witness["input"].as_u64().unwrap() as u8; 32], result: TiledImageRef { width: number(&fixture["base"], "width"), height: number(&fixture["base"], "height"), root: [witness["result"].as_u64().unwrap() as u8; 32] } });
++            let next = values.last().unwrap().edit(intent, witness).unwrap();
++            values.push(next);
++        }
++        let written = values.last().unwrap().to_bytes();
++        let hex: String = written.iter().map(|byte| format!("{byte:02x}")).collect();
++        assert_eq!(hex, case["hex"].as_str().unwrap(), "{}", case["name"]);
++        assert_eq!(&LayerImage::from_bytes(&written).unwrap(), values.last().unwrap(), "{}", case["name"]);
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/📼️stored/🧫️fixtures/🔣️.json	2026-12-23 17:06:00
+@@ -0,0 +1,10 @@
++{
++  "base": { "width": 16, "height": 16, "root": 1 },
++  "cases": [
++    { "name": "a stored root", "steps": [], "hex": "534d4c56010000000010000000100000000101010101010101010101010101010101010101010101010101010101010101" },
++    { "name": "an edit its author saw on another input", "steps": [{ "action": "invert", "witness": { "input": 9, "result": 7 } }], "hex": "534d4c56020000000010000000100000000101010101010101010101010101010101010101010101010101010101010101010000000000000001090909090909090909090909090909090909090909090909090909090909090910000000100000000707070707070707070707070707070707070707070707070707070707070707" },
++    { "name": "a fill within spans", "steps": [{ "action": "fill", "color": [1, 2, 3, 4], "spans": [[0, 4, 255], [16, 2, 128]] }], "hex": "534d4c56020000000010000000100000000101010101010101010101010101010101010101010101010101010101010101010000000000110102030401020000000000000004000000ff10000000020000008000" },
++    { "name": "a stroke part whose original is its input", "steps": [{ "action": "brightness", "value": 0.5 }, { "action": "strokePart", "original": 1 }], "hex": "534d4c5603000000001000000010000000010101010101010101010101010101010101010101010101010101010101010101000000000007000000000000e03f00000101000000071202000000000000000000f03f000000000000f03f000000000000144000000000000014400000000000001040000000000000f03f000000000000e03f090807ff00010000000000" },
++    { "name": "a stroke part whose original is the stored root", "steps": [{ "action": "invert" }, { "action": "strokePart", "original": 0 }], "hex": "534d4c560300000000100000001000000001010101010101010101010101010101010101010101010101010101010101010100000000000000000101000000071202000000000000000000f03f000000000000f03f000000000000144000000000000014400000000000001040000000000000f03f000000000000e03f090807ff00000000000000" }
++  ]
++}

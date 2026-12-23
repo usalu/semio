@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/replication/mutation/byte-reference.json",
+  "title": "BlobReference",
+  "description": "Everything an edit says about a file it does not hold. The file is a tree of blobs of at most 65536 bytes addressed by BLAKE3: a file of at most one chunk is that chunk, a longer one a tree whose nodes concatenate at most 2048 child addresses of 32 bytes. The root address and the size fix the whole tree.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["root", "byteSize", "mediaType"],
+  "properties": {
+    "root": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "BLAKE3 of the tree's root blob, lower case hex." },
+    "byteSize": { "type": "integer", "minimum": 1, "maximum": 1073741824 },
+    "mediaType": { "type": "string", "minLength": 1, "maxLength": 128 }
+  }
+}

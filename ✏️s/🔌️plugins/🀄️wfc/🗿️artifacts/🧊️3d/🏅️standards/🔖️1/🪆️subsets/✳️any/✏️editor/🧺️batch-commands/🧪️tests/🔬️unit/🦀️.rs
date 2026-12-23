@@ -73,12 +73,12 @@ fn restricting_every_pinned_slot_of_the_largest_document_takes_bounded_steps_and
     }
     assert_eq!(steps, 2 * 65536 / WFC_3D_SLOT_EDIT_STEP);
     let emit = edit.finish(&document).expect("emits");
-    assert_eq!(emit.artifact_mutations.len(), 2);
+    assert_eq!(emit.artifact_mutations.len(), 1);
     let mut current = document.clone();
     let mut undo = Vec::new();
     for mutation in &emit.artifact_mutations {
         let inverse = <Wfc3dMutation as protocol::ColdMutation<Wfc3dSnapshot>>::inverse(mutation, &current).expect("inverse");
-        assert_eq!(inverse.len(), 1);
+        assert_eq!(inverse.len(), 2);
         undo.extend(inverse);
         let outcome = <Wfc3dMutation as protocol::ColdMutation<Wfc3dSnapshot>>::diff(mutation, &current).into_parts().0;
         assert_eq!(outcome.slots.modified.len(), 65536);
@@ -99,10 +99,11 @@ fn the_language_agnostic_slot_edit_law_holds() {
         let slot = document.slots[0].clone();
         let other = document.tiles[1].id.clone();
         let pinned = (case["changesPerSlot"].as_u64() == Some(2)).then_some(other);
-        document.slots = (0..case["slots"].as_u64().expect("slots")).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: pinned.clone(), restricted_tile_ids: Vec::new(), ..slot.clone() }).collect();
+        let restricted = if pinned.is_some() { vec![document.tiles[1].id.clone()] } else { Vec::new() };
+        document.slots = (0..case["slots"].as_u64().expect("slots")).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: pinned.clone(), restricted_tile_ids: restricted.clone(), ..slot.clone() }).collect();
         let ids = document.slots.iter().map(|slot| slot.id.clone()).collect();
         let tile = document.tiles[0].id.clone();
-        let command = if pinned.is_some() { Wfc3dEditorCommand::RestrictSlots { ids, tile_ids: vec![tile] } } else { Wfc3dEditorCommand::PinSlots { ids, tile_id: tile } };
+        let command = if pinned.is_some() { Wfc3dEditorCommand::ReleaseSlots { ids } } else { Wfc3dEditorCommand::PinSlots { ids, tile_id: tile } };
         let mut edit = Wfc3dSlotEdit::begin(&command, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()).expect("accepted").expect("a slot edit");
         let mut steps = 1;
         while !edit.step(&document, WFC_3D_SLOT_EDIT_STEP) {
@@ -111,4 +112,13 @@ fn the_language_agnostic_slot_edit_law_holds() {
         assert_eq!(Some(steps), case["steps"].as_u64(), "{case}");
         assert_eq!(Some(edit.finish(&document).expect("emits").artifact_mutations.len() as u64), case["mutations"].as_u64(), "{case}");
     }
+}
+
+/// 🕳️ A command that names a slot the document does not have changes nothing and says how many are missing.
+#[test]
+fn a_command_naming_an_unknown_slot_is_refused_whole() {
+    let document = crate::examples::two_room_corridor::snapshot();
+    let ids = vec!["room-a".to_owned(), "nowhere".to_owned()];
+    let Err(fault) = batch_emit(&Wfc3dEditorCommand::PinSlots { ids, tile_id: "room".into() }, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()) else { panic!("an unknown slot is not skipped by a command") };
+    assert_eq!((fault.code.0.as_str(), fault.params.as_ref().and_then(|params| params.get("count"))), ("wfc3d.slot.unknown", Some("1")));
 }

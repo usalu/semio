@@ -3,10 +3,19 @@ type GisTerrainWindowConfig {
   cameraJson: String! @state(class: CONFIG)
   # @owner window
   brush: TerrainBrushSettings @state(class: CONFIG)
+  # @owner window
+  display: TerrainDisplaySettings @state(class: CONFIG)
 }
 
 type TerrainBrushSettings {
   radius: Int!
   elevationStepMillimetres: Int!
   smoothStrength: Int!
+}
+
+type TerrainDisplaySettings {
+  mode: String!
+  ramp: String!
+  sunAzimuthDegrees: Int!
+  sunAltitudeDegrees: Int!
 }

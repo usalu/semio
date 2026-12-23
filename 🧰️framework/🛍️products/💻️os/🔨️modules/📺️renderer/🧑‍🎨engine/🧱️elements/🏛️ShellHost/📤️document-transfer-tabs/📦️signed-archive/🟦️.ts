@@ -36,6 +36,8 @@ export async function readSignedDocumentArchiveV1(worker: Worker, scope: Documen
       archive ??= new Uint8Array(message.total);
       archive.set(message.bytes, received);
       received += message.bytes.length;
+      clearTimeout(deadline);
+      deadline = stall();
       progress(received, archive.byteLength);
       if (received === archive.byteLength) {
         dispose();
@@ -43,7 +45,8 @@ export async function readSignedDocumentArchiveV1(worker: Worker, scope: Documen
       }
     };
     const guard = setInterval(() => { if (!current()) fail(new Error("document-archive.owner-retired")); }, 100);
-    const deadline = setTimeout(() => fail(new Error("document-archive.timeout")), 120_000);
+    const stall = (): ReturnType<typeof setTimeout> => setTimeout(() => fail(new Error("document-archive.timeout")), 120_000);
+    let deadline = stall();
     signal.addEventListener("abort", cancel, { once: true });
     worker.addEventListener("message", receive);
     try {

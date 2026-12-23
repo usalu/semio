@@ -16,12 +16,12 @@
   ],
   "formsLabels": {
     "native": {
-      "en": "Building Component",
-      "de": "Bauteil"
+      "en": "Parametric Column",
+      "de": "Parametrische Säule"
     },
     "reuse": {
-      "en": "Building Component",
-      "de": "Bauteil"
+      "en": "Parametric Column",
+      "de": "Parametrische Säule"
     }
   }
 }

@@ -135,10 +135,12 @@ function ToggleGroup(props: ToggleGroupProps) {
       if (!rovingFocus || event.target !== event.currentTarget) return;
       const previousKey = orientation === "vertical" ? "ArrowUp" : dir === "rtl" ? "ArrowRight" : "ArrowLeft";
       const nextKey = orientation === "vertical" ? "ArrowDown" : dir === "rtl" ? "ArrowLeft" : "ArrowRight";
-      if (![previousKey, nextKey, "Home", "End"].includes(event.key)) return;
+      const crossPreviousKey = radio ? (orientation === "vertical" ? "ArrowLeft" : "ArrowUp") : previousKey;
+      const crossNextKey = radio ? (orientation === "vertical" ? "ArrowRight" : "ArrowDown") : nextKey;
+      if (![previousKey, nextKey, crossPreviousKey, crossNextKey, "Home", "End"].includes(event.key)) return;
       const currentIndex = enabledItems.findIndex((item) => item.value === itemValue);
       if (currentIndex < 0 || enabledItems.length === 0) return;
-      let nextIndex = event.key === "Home" ? 0 : event.key === "End" ? enabledItems.length - 1 : event.key === previousKey ? currentIndex - 1 : currentIndex + 1;
+      let nextIndex = event.key === "Home" ? 0 : event.key === "End" ? enabledItems.length - 1 : event.key === previousKey || event.key === crossPreviousKey ? currentIndex - 1 : currentIndex + 1;
       if (loop) nextIndex = (nextIndex + enabledItems.length) % enabledItems.length;
       else nextIndex = Math.max(0, Math.min(enabledItems.length - 1, nextIndex));
       const nextValue = enabledItems[nextIndex]?.value;

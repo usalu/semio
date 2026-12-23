@@ -28,7 +28,10 @@ pub fn media_types() -> Vec<&'static str> {
 /// 🛬️ The extensions and media types a drop onto the window hands over.
 pub fn drop_types() -> Vec<String> {
     let extensions = cards::entries().iter().flat_map(|card| card.descriptor.media).flat_map(|media| media.extensions).map(|extension| format!(".{extension}"));
-    extensions.chain(media_types().into_iter().map(str::to_owned)).collect()
+    let documents = crate::import_document::DOCUMENT_FORMATS.iter().map(|(extension, _)| format!(".{extension}"));
+    let mut types: Vec<String> = extensions.chain(media_types().into_iter().map(str::to_owned)).collect();
+    types.extend(documents.filter(|extension| !types.contains(extension)).collect::<Vec<_>>());
+    types
 }
 
 /// 📨️ A file the shell hands over: its data URL, name and drop point in page coordinates.
@@ -43,9 +46,18 @@ pub struct ImportFile {
     pub y: Option<f64>,
 }
 
+/// 📂️ Whether a handed-over file is opened as the document: no card reads it, it is no picture, and its extension names a document format.
+pub fn opens_document(name: &str, data_url: &str) -> bool {
+    let mime = cards::data_url_mime(data_url);
+    cards::for_media(mime, name).is_none() && !mime.starts_with("image/") && crate::import_document::format_of(name).is_some()
+}
+
 pub fn handle(command: &ImportFile, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     if command.payload.len() > MAX_PAYLOAD_BYTES || !command.payload.starts_with("data:") {
         return Err(crate::faults::MEDIA_UNSUPPORTED.fault());
+    }
+    if opens_document(&command.name, &command.payload) {
+        return crate::import_document::handle(&crate::import_document::ImportDocument { payload: command.payload.clone(), name: command.name.clone() }, doc, cfg);
     }
     canvas_drop::place_file(&command.name, &command.payload, command.x.zip(command.y), doc, cfg)
 }

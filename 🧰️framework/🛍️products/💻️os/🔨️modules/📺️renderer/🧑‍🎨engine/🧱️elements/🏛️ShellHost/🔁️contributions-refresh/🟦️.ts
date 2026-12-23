@@ -22,6 +22,7 @@ import {
 } from "@semio-tech/framework";
 import { contributionsReceiverSessionV1, treeWindowViewFieldsOfProgramV1, withProgramEntriesV1 } from "../🪟️spawned-program/🟦️.ts";
 import { MEDIA_TRANSPORT_EXTENSION_ID } from "../../🎬️MediaTransportHost/🟦️.tsx";
+import { contributingProgramsV1, contributionsGenerationV1, extensionDependencyRefusalsV1, extensionRefusalTextsV1 } from "../../🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState, localProgramsV1, programPluginIdV1, sessionProgramsV1 } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { type ExtraWindowInstance } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
@@ -52,7 +53,7 @@ import {
 } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 // #endregion 🔌️Adapters
 import { retireSkippedWindowBodies } from "../🪟️mounted-window-refresh/🟦️.ts";
-import { contributionRevisionV1, createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🛠️ShellHelpers/🧩️contributions/🟦️.ts";
+import { createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🛠️ShellHelpers/🧩️contributions/🟦️.ts";
 import { guestIngressGenerationV1, isPluginInstanceRetiredV1, pluginInstanceWasRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
@@ -137,9 +138,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   const contributionsPublisherRef = useRef<ReturnType<typeof createContributionsPublisher<ContributionsEnvironment>> | null>(null);
   if (contributionsPublisherRef.current === null) {
     contributionsPublisherRef.current = createContributionsPublisher<ContributionsEnvironment>({
-      registryGeneration: (environment) => `${environment.hostMode ? "host" : "focused"}|${environment.loadedPlugins.map((entry) => `${entry.handle.pluginId}#${contributionRevisionV1(entry.manifest)}`).join(",")}|${[...environment.disabledExtensionIds].sort().join(",")}`,
+      registryGeneration: (environment) => `${environment.hostMode ? "host" : "focused"}|${contributionsGenerationV1(environment.loadedPlugins.map((entry) => ({ pluginId: entry.handle.pluginId, manifest: entry.manifest })), environment.disabledExtensionIds)}`,
       buildPack: (session, environment) => {
-        const loadedForScope = environment.loadedPlugins.filter((entry) => !environment.disabledExtensionIds.has(programPluginIdV1(entry))).map((entry) => ({ pluginId: programPluginIdV1(entry), manifest: { topicContributions: entry.manifest.topicContributions } }));
+        const loadedForScope = contributingProgramsV1(environment.loadedPlugins.map((entry) => ({ pluginId: programPluginIdV1(entry), manifest: entry.manifest })), environment.disabledExtensionIds).map((entry) => ({ pluginId: entry.pluginId, manifest: { topicContributions: entry.manifest.topicContributions } }));
         const receiver = environment.loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId);
         const scopedContributionsJson = scopeContributionsJson(loadedForScope, receiver === undefined ? session.pluginId : programPluginIdV1(receiver), environment.consumedTopics);
         return scopedContributionsJson;
@@ -216,6 +217,16 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [captureProgramEffectOwner, hostMode, registry, resolvedTargetViewState],
   );
+  /** 🧩️ Installing, updating, disabling and removing take effect in the open document: a changed set of contributing programs
+   * asks for one refresh, which pushes the new contributions; a refused extension says why. */
+  const contributingPrograms = core.loadedPlugins.filter((entry) => entry.manifest.topicContributions?.length).map((entry) => ({ pluginId: programPluginIdV1(entry), manifest: entry.manifest }));
+  const contributingKey = contributionsGenerationV1(contributingPrograms, new Set(core.extensionLedger.filter((entry) => !entry.enabled).map((entry) => entry.extensionId)));
+  useEffect(() => {
+    for (const text of extensionRefusalTextsV1(extensionDependencyRefusalsV1(contributingPrograms), uiLocale === "de" ? "de" : "en")) core.showTransientNoticeRef.current(text, "error", "extension.refused");
+    const live = sessionRef.current;
+    if (live) void refreshUiRef.current?.(live, { kind: "full" })?.catch(logUnlessRetiredV1("[os-shell] extension change refresh failed"));
+  }, [contributingKey]);
+
   /** 🔚 A session switch abandons whatever contributions unit is still resolving for the instance
    * that is going away: its closure must never be installed into an instance nobody is looking at,
    * and the next session re-resolves its own operator scope from scratch. */

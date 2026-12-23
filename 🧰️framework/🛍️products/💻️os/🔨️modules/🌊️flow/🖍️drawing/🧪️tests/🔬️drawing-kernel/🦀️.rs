@@ -193,7 +193,7 @@ fn text_svg_retains_catalog_family_and_affine() {
     let svg = store.export_svg_sync(&scaled).unwrap();
     assert!(usvg::Tree::from_str(&svg, &usvg::Options::default()).is_ok());
     assert!(svg.contains("font-family=\"Kelly Slab\""));
-    assert!(svg.contains("transform=\"matrix(2 0 0 3 5 6)\""));
+    assert!(svg.contains("transform=\"matrix(2 0 0 3 10 18)\""));
     assert!(svg.contains("stroke=\"#ff0000\" stroke-width=\"2\""));
     assert!(svg.contains("stroke-linecap=\"round\" stroke-linejoin=\"bevel\" stroke-dasharray=\"3 2\""));
     assert!(svg.contains("Maß &amp; &lt;قطعة&gt;"));
@@ -221,7 +221,7 @@ fn text_without_fill_defaults_to_black() {
     let mut store = DrawingStore::new();
     let text = store.text(0.0, 0.0, "plain", 10.0, DrawingFontFamily::Anta).unwrap();
     let svg = store.export_svg_sync(&text).expect("svg");
-    assert!(svg.contains(r#"fill="black">plain"#));
+    assert!(svg.contains(r##"fill="#000000">plain"##));
 }
 
 #[test]
@@ -470,7 +470,7 @@ fn svg_export_preserves_small_and_large_polyline_bytes() {
 
     let segments_fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let segments = serde_json::from_value::<Vec<PathSegmentJson>>(segments_fixture["segments"].clone()).unwrap().into_iter().map(Into::into).collect();
-    let scene = DrawingScene { width: 512.0, height: 512.0, nodes: vec![SceneNode { transform: Affine2D::identity(), node: DrawingNode::Path { segments }, fill: None, stroke: None, opacity: 1.0, clip: None }] };
+    let scene = DrawingScene { width: 512.0, height: 512.0, nodes: vec![SceneNode { transform: Affine2D::identity(), node: DrawingNode::Path { segments }, fill: None, stroke: None, opacity: 1.0, clip: None, fill_rule: None, miter_limit: None }] };
     let svg = serialize_svg(&scene);
     assert_eq!(svg, fixture["allSegmentsSvg"].as_str().unwrap());
     assert!(oracle_segments(&svg) >= 6);

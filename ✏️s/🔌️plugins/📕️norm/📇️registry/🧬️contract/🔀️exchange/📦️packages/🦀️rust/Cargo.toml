@@ -1,0 +1,40 @@
+[package]
+workspace = "../../../../.."
+name = "semio-s-plugin-norm-exchange"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Norm importer and exporter mesh: inputs as JSON, CSV, TSV and XLSX, verification reports as DOCX and PDF"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-plugin-norm-compliance = { workspace = true }
+semio-s-artifact-stdio-csv = { workspace = true }
+semio-s-artifact-stdio-tsv = { workspace = true }
+semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-docx-base = { workspace = true }
+semio-s-artifact-stdio-docx-base-model = { workspace = true }
+semio-s-artifact-stdio-pdf-io-export = { workspace = true }
+semio-s-artifact-stdio-pdf-snapshot-2 = { workspace = true }
+semio-s-artifact-stdio-pdf-inferences = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+csv = "1"
+calamine = { version = "0.36", default-features = false }
+lopdf = "0.44"
+zip = { version = "6", default-features = false, features = ["deflate"] }
+quick-xml = "0.39.4"

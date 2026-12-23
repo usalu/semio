@@ -2,7 +2,7 @@
 
 use std::mem::{size_of, take};
 use semio_ui_runtime_presentation::TreeNode;
-use crate::{SURFACE_RECONCILE_FIXED_NODES, SURFACE_RECONCILE_PAGE_BYTES, SURFACE_RECONCILE_SEMANTIC_COPIES, SURFACE_RECONCILE_VALUE_DEPTH, SurfaceReconcileFault};
+use crate::{SURFACE_RECONCILE_FIXED_NODES, SURFACE_RECONCILE_PAGE_BYTES, SURFACE_RECONCILE_SEMANTIC_COPIES, SURFACE_RECONCILE_VALUE_DEPTH, SurfaceReconcileFault, SurfaceReconcileUsage};
 
 //#region ⏭️ResumableReconcile
 
@@ -70,8 +70,14 @@ pub fn surface_subtree_items(node: &TreeNode) -> Result<usize, SurfaceReconcileF
 
 /// 🌲️ Prices all node records and reconciliation items in one bounded traversal.
 pub fn surface_subtree_cost(node: &TreeNode) -> Result<(usize, usize), SurfaceReconcileFault> {
+    surface_subtree_usage(node).map(|usage| (usage.nodes, usage.items))
+}
+
+/// 🧮️ The nodes, items and bytes `node` and its whole subtree charge a fresh reconciliation, priced as [`surface_subtree_items`] does; bytes carry the same allocation share as items. A producer whose payload grows with its data fits it under [`SurfaceReconcileLimits`] by pricing what it built.
+pub fn surface_subtree_usage(node: &TreeNode) -> Result<SurfaceReconcileUsage, SurfaceReconcileFault> {
     let mut nodes = 0usize;
     let mut items = 0usize;
+    let mut bytes = 0usize;
     let mut pending = [node; SURFACE_RECONCILE_FIXED_NODES];
     let mut len = 1usize;
     let mut census = SurfaceSemanticCensusCursor::default();
@@ -84,7 +90,10 @@ pub fn surface_subtree_cost(node: &TreeNode) -> Result<(usize, usize), SurfaceRe
         let mut record = 0usize;
         loop {
             match census.step(next) {
-                SurfaceSemanticCensusStep::Progress(delta) => record = record.checked_add(delta.items).ok_or(SurfaceReconcileFault::CounterOverflow)?,
+                SurfaceSemanticCensusStep::Progress(delta) => {
+                    record = record.checked_add(delta.items).ok_or(SurfaceReconcileFault::CounterOverflow)?;
+                    bytes = bytes.checked_add(delta.bytes).and_then(|bytes| bytes.checked_add(delta.bytes.div_ceil(SURFACE_RECONCILE_ALLOCATION_ITEMS_PER_CENSUS_ITEM.1))).ok_or(SurfaceReconcileFault::CounterOverflow)?;
+                }
                 SurfaceSemanticCensusStep::Complete => break,
                 SurfaceSemanticCensusStep::Fault(fault) => return Err(fault),
             }
@@ -97,7 +106,7 @@ pub fn surface_subtree_cost(node: &TreeNode) -> Result<(usize, usize), SurfaceRe
         }
     }
     if len != 0 { return Err(SurfaceReconcileFault::CounterOverflow); }
-    Ok((nodes, items))
+    Ok(SurfaceReconcileUsage { nodes, items, bytes })
 }
 
 impl SurfaceSemanticCensusCursor {

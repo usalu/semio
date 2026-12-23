@@ -24,6 +24,7 @@ use crate::editor::sequence::commands::layout::{reorganize, set_orientation};
 use crate::editor::sequence::commands::playback::{run_command, stop_command};
 use crate::editor::sequence::terminology::sequence_play_labels;
 use crate::editor::sequence::commands::example::set_active_example;
+use crate::editor::sequence::commands::media::{export_sequence, import_sequence_file, load_sequence_request, SEQUENCE_FILE_RAW_BYTES, SEQUENCE_IMPORT_EXTENSIONS};
 use crate::editor::sequence::panels::document::SEQUENCE_PLAY_BODY_ARTIFACT;
 use crate::editor::sequence::panels::catalogue::SEQUENCE_PLAY_BODY_CATALOGUE;
 use crate::editor::sequence::modes::edit::windows::compiled::SEQUENCE_PLAY_BODY_COMPILED;
@@ -33,7 +34,7 @@ use crate::editor::sequence::modes::edit::windows::script::SEQUENCE_PLAY_BODY_SC
 use crate::editor::sequence::import::{SEQUENCE_IMPORT_TOOL_ID, SequenceImportJob};
 use crate::editor::sequence::editor_vocabulary::{SEQUENCE_INTERACTION_GRANULARITY, SEQUENCE_INTERACTION_STEPS, sequence_child_leaves_emit, sequence_fault, sequence_fault_notices, sequence_host_snapshot_from_children, sequence_io, sequence_working_scene_from_children};
 use crate::editor::sequence::persistent::{SEQUENCE_PERSISTENT_MAXIMUM_UNITS, SEQUENCE_PERSISTENT_TOOL_IDS, SequencePersistentJobFactory, SequencePersistentWork};
-use crate::editor::sequence::retained::{SEQUENCE_RETAINED_ARTIFACT_TOOL_IDS, SEQUENCE_RETAINED_CONFIG_TOOL_IDS, SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS, SEQUENCE_RETAINED_EXAMPLE_TOOL_IDS, SEQUENCE_RETAINED_MAXIMUM_UNITS, SEQUENCE_RETAINED_RAW_BYTES, SEQUENCE_STORE_MAXIMUM_SCENE_ITEMS, SequenceCommand, SequenceRetainedArtifactJobFactory, SequenceRetainedArtifactWork, SequenceRetainedConfigJobFactory, SequenceRetainedConfigWork, SequenceRetainedExampleJobFactory, SequenceRetainedExampleWork, sequence_retained_artifact_command_admitted, sequence_retained_config_command_admitted, sequence_retained_example_command_admitted};
+use crate::editor::sequence::retained::{SEQUENCE_RETAINED_ARTIFACT_TOOL_IDS, SEQUENCE_RETAINED_CONFIG_TOOL_IDS, SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS, SEQUENCE_RETAINED_EXAMPLE_TOOL_IDS, SEQUENCE_RETAINED_IMPORT_RAW_BYTES, SEQUENCE_RETAINED_IMPORT_TOOL_IDS, SEQUENCE_RETAINED_MAXIMUM_UNITS, SEQUENCE_RETAINED_RAW_BYTES, SEQUENCE_STORE_MAXIMUM_SCENE_ITEMS, SequenceCommand, SequenceRetainedArtifactJobFactory, SequenceRetainedArtifactWork, SequenceRetainedConfigJobFactory, SequenceRetainedConfigWork, SequenceRetainedExampleJobFactory, SequenceRetainedExampleWork, SequenceRetainedImportJobFactory, sequence_retained_artifact_command_admitted, sequence_retained_config_command_admitted, sequence_retained_example_command_admitted};
 use crate::editor::sequence::host::max_serial_in_snapshot;
 
 //#region 🔖️SequencePlayApp
@@ -110,7 +111,23 @@ impl SequenceExampleProofs {
         factory: "SequenceRetainedExampleJobFactory",
         factory_type: SequenceRetainedExampleJobFactory,
         tools: {
-            "setActiveExample" => semio_framework::ToolExecutionContract::resumable(4_096, 2, 1, 65_536, 7_500, 1, 1),
+            "setActiveExample" => semio_framework::ToolExecutionContract::resumable(4_096, 2, 1, 262_144, 7_500, 1, 1),
+            "exportSequence" => semio_framework::ToolExecutionContract::resumable(4_096, 2, 1, 262_144, 7_500, 1, 1),
+            "loadSequenceRequest" => semio_framework::ToolExecutionContract::resumable(4_096, 2, 1, 262_144, 7_500, 1, 1),
+        }
+    }
+}
+struct SequenceImportProofs;
+impl SequenceImportProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: semio_plugin::EditorApp<SequencePlayApp>,
+        owner_file: "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎹️app/🦀️.rs",
+        controller: "s.sequence.sequence@1/*#editor",
+        artifact_schema: "sequence.sequence",
+        factory: "SequenceRetainedImportJobFactory",
+        factory_type: SequenceRetainedImportJobFactory,
+        tools: {
+            "importSequenceFile" => semio_framework::ToolExecutionContract::resumable(131_072, 2, 1, 65_536, 7_500, 1, 1),
         }
     }
 }
@@ -170,6 +187,7 @@ impl ArtifactEditor for SequencePlayApp {
             .chain(SequencePersistentProofs::bounded_first_step_tool_proofs())
             .chain(SequenceConfigProofs::bounded_first_step_tool_proofs())
             .chain(SequenceExampleProofs::bounded_first_step_tool_proofs())
+            .chain(SequenceImportProofs::bounded_first_step_tool_proofs())
             .collect()
     }
 
@@ -178,7 +196,8 @@ impl ArtifactEditor for SequencePlayApp {
         registry.register(SequenceRetainedArtifactJobFactory::new(&controller))?;
         registry.register(SequencePersistentJobFactory::new(&controller))?;
         registry.register(SequenceRetainedConfigJobFactory::new(&controller))?;
-        registry.register(SequenceRetainedExampleJobFactory::new(&controller))
+        registry.register(SequenceRetainedExampleJobFactory::new(&controller))?;
+        registry.register(SequenceRetainedImportJobFactory::new(&controller))
     }
 
     /// 🎞️ `import-media` is the only reserved route Sequence owns. The framework registers the
@@ -200,7 +219,8 @@ impl ArtifactEditor for SequencePlayApp {
         let config_route = SEQUENCE_RETAINED_CONFIG_TOOL_IDS.contains(&original.tool_id.as_str());
         let persistent_route = SEQUENCE_PERSISTENT_TOOL_IDS.contains(&original.tool_id.as_str());
         let example_route = SEQUENCE_RETAINED_EXAMPLE_TOOL_IDS.contains(&original.tool_id.as_str());
-        if !artifact_route && !config_route && !persistent_route && !example_route {
+        let import_route = SEQUENCE_RETAINED_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str());
+        if !artifact_route && !config_route && !persistent_route && !example_route && !import_route {
             return Ok(false);
         }
         let persistent_admitted = match original.command.as_ref() {
@@ -209,7 +229,7 @@ impl ArtifactEditor for SequencePlayApp {
             _ => false,
         };
         if original.command.command_id() != original.tool_id
-            || (artifact_route && !sequence_retained_artifact_command_admitted(&original.command))
+            || ((artifact_route || import_route) && !sequence_retained_artifact_command_admitted(&original.command))
             || (config_route && !sequence_retained_config_command_admitted(&original.command))
             || (persistent_route && !persistent_admitted)
             || (example_route && !sequence_retained_example_command_admitted(&original.command))
@@ -217,9 +237,9 @@ impl ArtifactEditor for SequencePlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Sequence command does not match its exact retained route or payload envelope").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, SequenceCommand::command_id, SEQUENCE_RETAINED_RAW_BYTES, if persistent_route {
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, SequenceCommand::command_id, if import_route { SEQUENCE_RETAINED_IMPORT_RAW_BYTES } else { SEQUENCE_RETAINED_RAW_BYTES }, if persistent_route {
                 SEQUENCE_PERSISTENT_MAXIMUM_UNITS
-            } else if artifact_route {
+            } else if artifact_route || import_route {
                 SEQUENCE_STORE_MAXIMUM_SCENE_ITEMS
             } else if example_route {
                 SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS
@@ -234,7 +254,7 @@ impl ArtifactEditor for SequencePlayApp {
             authoring_seed: request.authoring_seed.clone(),
         }; if persistent_route {
             (Box::new(SequencePersistentWork::new(tool_id, &operation_context)) as Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<SequencePlayApp>>>)
-        } else if artifact_route {
+        } else if artifact_route || import_route {
             (Box::new(SequenceRetainedArtifactWork::new(tool_id, &operation_context)) as Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<SequencePlayApp>>>)
         } else if example_route {
             (Box::new(SequenceRetainedExampleWork::new(tool_id, &operation_context)) as Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<SequencePlayApp>>>)
@@ -322,6 +342,9 @@ impl ArtifactEditor for SequencePlayApp {
                 let value = args.and_then(|value| value.get("camera")).or_else(|| args.and_then(|value| value.get("viewport"))).cloned().ok_or_else(|| sequence_fault("sequence.viewport.camera", "sequence setViewport requires a camera"))?;
                 Ok(SequenceCommand::SetViewport(set_viewport::SetViewport { camera: semio_framework_value::FromValue::from_value(value).map_err(|error| sequence_fault("sequence.viewport.camera", format!("invalid sequence setViewport camera: {error}")))? }))
             }
+            "exportSequence" => Ok(SequenceCommand::ExportSequence(export_sequence::ExportSequence { format: text_arg(&["format", "value"]).unwrap_or_else(|| "json".into()) })),
+            "loadSequenceRequest" => Ok(SequenceCommand::LoadSequenceRequest(load_sequence_request::LoadSequenceRequest {})),
+            "importSequenceFile" => Ok(SequenceCommand::ImportSequenceFile(import_sequence_file::ImportSequenceFile { name: text_arg(&["name"]).unwrap_or_default(), payload: text_arg(&["payload"]).unwrap_or_default() })),
             "setActiveExample" => Ok(SequenceCommand::SetActiveExample(set_active_example::SetActiveExample {
                 example_id: text_arg(&["exampleId", "example_id", "id", "value"]).unwrap_or_else(|| crate::examples::demo::ID.into()),
             })),
@@ -494,6 +517,12 @@ pub fn create_sequence_app() -> AppDefinition {
             .view_command("stop", LocalizedLabel::native("Stop", "Stopp"), "play")
             .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document")
             .action_destructive("setActiveExample")
+            .view_command("exportSequence", LocalizedLabel::native("Export Sequence…", "Sequenz exportieren…"), "download")
+            .view_command("loadSequenceRequest", LocalizedLabel::native("Open File…", "Datei öffnen…"), "upload")
+            .mutation("importSequenceFile", LocalizedLabel::native("Import Sequence File", "Sequenzdatei importieren"))
+            .action_destructive("importSequenceFile")
+            .command_args("exportSequence", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), crate::standards::v1::subsets::any::io::exchange::Format::ALL.iter().map(|format| { let (en, de) = format.labels(); ActionArgOption::new(format.extension(), LocalizedLabel::native(en, de)) }).collect()).default_value(&"csv")])
+            .command_args("importSequenceFile", ActionArgDef::file_drop(&SEQUENCE_IMPORT_EXTENSIONS, SEQUENCE_FILE_RAW_BYTES))
             .command_args("reorganize", vec![
                 ActionArgDef::select("orientation", LocalizedLabel::native("Orientation", "Ausrichtung"), vec![
                     ActionArgOption::new("leftRight", LocalizedLabel::native("Left to Right", "Links nach rechts")),
@@ -515,6 +544,12 @@ pub fn create_sequence_app() -> AppDefinition {
                     ActionArgOption::new("topBottom", LocalizedLabel::native("Top to Bottom", "Oben nach unten")),
                 ]).required(),
             ])
+            .action_interactive_job("exportSequence", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_interactive_job("loadSequenceRequest", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_interactive_job("importSequenceFile", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_describe("exportSequence", LocalizedLabel::native("Writes the whole sequence to a downloaded file in the chosen format and names anything the format cannot hold.", "Schreibt die ganze Sequenz im gewählten Format in eine heruntergeladene Datei und nennt alles, was das Format nicht fassen kann."))
+            .action_describe("loadSequenceRequest", LocalizedLabel::native("Opens the host's file picker for a sequence file, which then replaces the sequence.", "Öffnet die Dateiauswahl des Hosts für eine Sequenzdatei, die dann die Sequenz ersetzt."))
+            .action_describe("importSequenceFile", LocalizedLabel::native("Replaces the sequence with the content of a csv, tsv, xlsx, Markdown, JSON or text file as one undoable edit.", "Ersetzt die Sequenz durch den Inhalt einer CSV-, TSV-, XLSX-, Markdown-, JSON- oder Textdatei als eine rückgängig machbare Änderung."))
             .action_interactive_job("addStep", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("addStepToSlot", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("addStepDropped", semio_plugin::InteractiveJobClassification::Migrated)

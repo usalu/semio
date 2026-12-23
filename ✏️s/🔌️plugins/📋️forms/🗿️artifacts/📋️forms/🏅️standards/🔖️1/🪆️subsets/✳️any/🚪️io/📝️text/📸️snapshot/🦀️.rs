@@ -22,19 +22,19 @@ impl pack::snapshot::ArtifactDsl for FormsSnapshot {
         crate::FORMS_DOCUMENT_SCHEMA
     }
     fn parse_dsl(text: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
-        let body = match store::semio_format::split_text_preamble(text) {
+        let (body, preamble) = match store::semio_format::split_text_preamble(text) {
             Ok((envelope, rest)) => {
                 if !envelope.matches_identity(Self::envelope_id(), store::semio_format::Component::Dsl, 1) {
                     return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "Forms text envelope mismatch", semio_framework_diagnostic::TextSpan::at(1, 1)));
                 }
-                rest
+                (rest, 1)
             },
-            Err(_) => text,
+            Err(_) => (text, 0),
         };
-        let record = semio_framework_dsl_record::parse(body, &crate::standards::v1::subsets::any::io::binary::snapshot::pack::record_spec(), &semio_framework_dsl_record::ParseOptions { limits: semio_framework_diagnostic::Limits::default(), mode: semio_framework_dsl_record::SourceMode::Document })?;
-        let snapshot = crate::standards::v1::subsets::any::io::binary::snapshot::pack::reconstruct_record(&record).map_err(|error|semio_framework_diagnostic::TextError::from_value_error(error,semio_framework_diagnostic::TextSpan::at(1,1)))?;
-        snapshot.validate().map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, semio_framework_diagnostic::TextSpan::at(1, 1)))?;
-        Ok(snapshot)
+        read_body(body).map_err(|mut error| {
+            error.span.line += preamble;
+            error
+        })
     }
     fn print_dsl(&self) -> String {
         let body = semio_framework_dsl_record::print(&crate::standards::v1::subsets::any::io::binary::snapshot::pack::record(self).expect("valid Forms native state"), &crate::standards::v1::subsets::any::io::binary::snapshot::pack::record_spec(), semio_framework_dsl_record::JoinMode::Document);
@@ -44,13 +44,76 @@ impl pack::snapshot::ArtifactDsl for FormsSnapshot {
 }
 //#endregion 🔖️HandcraftedArtifactDsl
 
+//#region 🔖️Reading
+/// 📖️ Reads the body below the preamble; lines and columns count from the body's first line.
+fn read_body(body: &str) -> Result<FormsSnapshot, semio_framework_diagnostic::TextError> {
+    let record = semio_framework_dsl_record::parse(body, &crate::standards::v1::subsets::any::io::binary::snapshot::pack::record_spec(), &semio_framework_dsl_record::ParseOptions { limits: semio_framework_diagnostic::Limits::default(), mode: semio_framework_dsl_record::SourceMode::Document })?;
+    let snapshot = crate::standards::v1::subsets::any::io::binary::snapshot::pack::reconstruct_record(&record).map_err(|error| {
+        let span = locate_refusal(body, error.message.as_ref());
+        semio_framework_diagnostic::TextError::from_value_error(error, span)
+    })?;
+    snapshot.validate().map_err(|error| {
+        let span = locate_refusal(body, &error);
+        semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, span)
+    })?;
+    Ok(snapshot)
+}
+
+/// 📍️ Where a document that reads but does not hold its invariants goes wrong: the first repeated identity, else the field the
+/// refusal speaks about.
+fn locate_refusal(body: &str, message: &str) -> semio_framework_diagnostic::TextSpan {
+    let span = |at: usize| {
+        let before = &body[..at];
+        let line = before.matches('\n').count() + 1;
+        let column = before.rsplit('\n').next().map_or(0, |last| last.chars().count()) + 1;
+        semio_framework_diagnostic::TextSpan::at(u32::try_from(line).unwrap_or(u32::MAX), u32::try_from(column).unwrap_or(u32::MAX))
+    };
+    if let Some(at) = repeated_identity(body) { return span(at); }
+    let field = [("response", "responses="), ("child", "structure="), ("marker", "schema=")].into_iter().find(|(word, _)| message.contains(word)).map_or("steps=", |(_, field)| field);
+    span(body.find(&format!("\n{field}")).map_or(0, |at| at + 1))
+}
+
+/// 🪪️ The byte offset of the first `id=` or `question-id=` whose value already named an entry of the same list level.
+fn repeated_identity(body: &str) -> Option<usize> {
+    let mut seen = std::collections::HashSet::new();
+    let (mut depth, mut quoted, mut escaped, mut section, mut previous) = (0usize, false, false, "", ' ');
+    for (at, character) in body.char_indices() {
+        if quoted {
+            quoted = escaped || character != '"';
+            escaped = !escaped && character == '\\';
+        } else {
+            let rest = &body[at..];
+            if depth == 0 && previous == '\n' { section = rest.split('=').next().unwrap_or(""); }
+            match character {
+                '"' => quoted = true,
+                '{' => depth += 1,
+                '}' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            if depth > 0 && matches!(previous, ' ' | '{') {
+                if let Some((key, value)) = ["id=", "question-id="].iter().find_map(|key| rest.strip_prefix(key).map(|value| (*key, value))) {
+                    let end = match value.strip_prefix('"') {
+                        Some(inner) => inner.match_indices('"').find(|(index, _)| inner[..*index].chars().rev().take_while(|character| *character == '\\').count() % 2 == 0).map_or(value.len(), |(index, _)| index + 2),
+                        None => value.find([' ', '\n', '}']).unwrap_or(value.len()),
+                    };
+                    let scope = if key == "question-id=" { body[..at].rfind("answers=").unwrap_or(0) } else { 0 };
+                    if !seen.insert((section, depth, scope, &value[..end])) { return Some(at); }
+                }
+            }
+        }
+        previous = character;
+    }
+    None
+}
+//#endregion 🔖️Reading
+
 /// 📄️ The building-component fixture, handcrafted in the `.forms` DSL.
 pub const BUILDING_COMPONENT_EXAMPLE_TEXT: &str = include_str!("../../../🖼️assets/🎬️demo/🗣️.dsl.semio");
 
-/// 📇️ The Contact template in the native saved-document format.
+/// 📇️ The Contact codec fixture in the native saved-document format.
 pub const DEFAULT_EXAMPLE_TEXT: &str = include_str!("../../../🖼️assets/📇️contact/🗣️.dsl.semio");
 
-/// 🌱️ The Onboarding template in the native saved-document format.
+/// 🌱️ The Onboarding codec fixture in the native saved-document format.
 pub const ONBOARDING_EXAMPLE_TEXT: &str = include_str!("../../../🖼️assets/🌱️onboarding/🗣️.dsl.semio");
 
 /// 📖️ Parses `.forms` DSL text into a `FormsSnapshot` — `FormsSnapshot`'s OWN persisted wire
@@ -112,24 +175,22 @@ mod snapshot_codec {
 use crate::standards::v1::subsets::any::io::text::snapshot as forms_dsl;
 use crate::FormsSnapshot;
 
-/// 📇️ Loads the canonical Contact template.
+/// 📇️ Loads the Contact codec fixture.
 pub fn default_example_spec() -> FormsSnapshot {
-    forms_dsl::parse_dsl(forms_dsl::DEFAULT_EXAMPLE_TEXT).expect("bundled Forms template must be valid")
+    forms_dsl::parse_dsl(forms_dsl::DEFAULT_EXAMPLE_TEXT).expect("bundled Forms fixture must be valid")
 }
 
-/// 📄️ JSON re-serialization of [`default_example_spec`], for the framework-generic call sites that
-/// contractually require JSON text (`App::example`'s manifest `document_json`).
+/// 📄️ JSON re-serialization of [`default_example_spec`].
 pub fn default_example_json() -> String {
     semio_framework_pack_json::to_json_string(&default_example_spec())
 }
 
-/// 📄️ The `onboarding` example, parsed once from `forms_dsl::ONBOARDING_EXAMPLE_TEXT`.
+/// 📄️ Loads the Onboarding codec fixture.
 pub fn onboarding_example_spec() -> FormsSnapshot {
-    forms_dsl::parse_dsl(forms_dsl::ONBOARDING_EXAMPLE_TEXT).expect("bundled Forms template must be valid")
+    forms_dsl::parse_dsl(forms_dsl::ONBOARDING_EXAMPLE_TEXT).expect("bundled Forms fixture must be valid")
 }
 
-/// 📄️ JSON re-serialization of [`onboarding_example_spec`], for the framework-generic call sites that
-/// contractually require JSON text (`App::example`'s manifest `document_json`).
+/// 📄️ JSON re-serialization of [`onboarding_example_spec`].
 pub fn onboarding_example_json() -> String {
     semio_framework_pack_json::to_json_string(&onboarding_example_spec())
 }

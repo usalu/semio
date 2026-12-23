@@ -10,6 +10,7 @@
 
 use crate::editor::vcs::commands::edit as edit_command;
 use crate::editor::vcs::commands::example::set_active_example;
+use crate::editor::vcs::commands::exchange::{export_file, import_file, import_file_request, VCS_FILE_PAYLOAD_BYTES, VCS_FILE_RAW_BYTES};
 use crate::editor::vcs::commands::{change_counter, change_notes, change_status, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, canvas_wheel, increment_counter, no_operation, rename_vcs, text_edit};
 use crate::editor::vcs::config::{VcsDemoConfig, VcsDemoConfigMutation};
 use crate::editor::vcs::modes::edit;
@@ -146,8 +147,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: VCS_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: crate::standards::v1::subsets::any::schema::snapshot::VCS_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::standards::v1::subsets::any::schema::snapshot::VCS_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

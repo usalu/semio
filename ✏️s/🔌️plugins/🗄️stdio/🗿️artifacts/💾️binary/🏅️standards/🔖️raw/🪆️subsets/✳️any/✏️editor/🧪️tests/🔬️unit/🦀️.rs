@@ -133,3 +133,9 @@ async fn natural_binary_files_are_the_exact_bytes_and_survive_a_byte_edit() {
     assert_eq!(<BinaryEditor as ArtifactEditor>::encode_natural_file(&snapshot).expect("encode"), bytes);
     assert!(<BinaryEditor as ArtifactEditor>::decode_natural_file(&[]).expect("empty file").bytes.is_empty());
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<BinaryEditor>>(create_binary_editor).await;
+}

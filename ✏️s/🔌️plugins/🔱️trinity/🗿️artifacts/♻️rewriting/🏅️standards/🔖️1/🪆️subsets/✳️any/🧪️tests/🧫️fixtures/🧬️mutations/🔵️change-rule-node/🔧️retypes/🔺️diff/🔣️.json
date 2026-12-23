@@ -1,0 +1,29 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "nodes": {
+      "entries": {
+        "a": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "a",
+              "kind": "Core",
+              "role": "preserve",
+              "ensure": false,
+              "ports": [
+                {
+                  "id": "out",
+                  "direction": "out"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

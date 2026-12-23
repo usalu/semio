@@ -20,21 +20,6 @@
 //! identical documented deviation; the underlying codec impls these would point at are unchanged
 //! and independently tested either way.
 
-//#region 🔖️IoRefusal
-/// 🚫️ The io refusal of an in-memory foreign pack decode under `context`: its refusal's own kind, or — a transport failure an
-/// in-memory decode cannot report by contract — `InvariantViolated` with the transport display (the framework
-/// `serializer_entry` mapping, `📓️s4-packfix-report.md`).
-pub(crate) fn pack_decode_refusal(context: &str, error: store::PackError) -> semio_framework::io_schema::IoError {
-    let cause = error.into_value_error().unwrap_or_else(|transport| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated, format!("in-memory decode reported a transport failure: {transport}")));
-    semio_framework::io_schema::IoError::from_value_error(cause.under(context))
-}
-
-/// 🚫️ An `InvalidValue` io refusal `message` under `context`.
-pub(crate) fn invalid_payload(context: &str, message: &str) -> semio_framework::io_schema::IoError {
-    semio_framework::io_schema::IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message).under(context))
-}
-//#endregion 🔖️IoRefusal
-
 //#region 🔖️IoDeclaration
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
@@ -57,6 +42,15 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<EquationSnapshot, import::json::v_rfc8259::any::JsonIntoEquation>(EQUATION_DIALECT),
                     serializer_entry::<EquationSnapshot, export::txt::v_utf_8::any::EquationIntoTxt>(EQUATION_DIALECT),
                     deserializer_entry::<EquationSnapshot, import::txt::v_utf_8::any::TxtIntoEquation>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::docx::v_ecma_376::any::EquationIntoDocx>(EQUATION_DIALECT),
+                    deserializer_entry::<EquationSnapshot, import::docx::v_ecma_376::any::DocxIntoEquation>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::html::v5::any::EquationIntoHtml>(EQUATION_DIALECT),
+                    deserializer_entry::<EquationSnapshot, import::html::v5::any::HtmlIntoEquation>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::xml::v1_0::any::EquationIntoXml>(EQUATION_DIALECT),
+                    deserializer_entry::<EquationSnapshot, import::xml::v1_0::any::XmlIntoEquation>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::pdf::v1_7::any::EquationIntoPdf>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::svg::v1_1::any::EquationIntoSvg>(EQUATION_DIALECT),
+                    serializer_entry::<EquationSnapshot, export::png::v1_2::any::EquationIntoPng>(EQUATION_DIALECT),
                 ]
             })
             .as_slice()

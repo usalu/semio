@@ -651,6 +651,73 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
         true
     }
 
+    /// 📏️ Quotes the next indivisible digest or message step under a page of `body` bytes, so the caller's receiving share can be raised to cover it.
+    pub fn receiving_floor(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError>
+    where
+        Mutation: 'static,
+    {
+        let Some(stage) = self.stage.as_ref() else { return Ok(Default::default()) };
+        match (stage.digest_owner.as_ref(), stage.message_owner.as_ref()) {
+            (Some(digest), _) => digest.next_digest_demand(),
+            (None, Some(message)) if message.ready() || message.terminal_is_empty() => Ok(Default::default()),
+            (None, Some(message)) if stage.message.is_some() => message.next_demand(body),
+            (None, Some(message)) => message.next_message_demand(body),
+            (None, None) => Ok(Default::default()),
+        }
+    }
+
+    /// 📊️ Bytes of saving done out of four equal passes over `payload` encoded operation bytes: fold, canonical count, canonical hash and causal message.
+    pub fn saving_progress(&self, payload: u64, operations: u64) -> (u64, u64)
+    where
+        Mutation: 'static,
+    {
+        let total = payload.saturating_mul(4);
+        let Some(stage) = self.stage.as_ref() else {
+            let done = matches!(self.phase, ArtifactStoreOneItemPublicationPhase::AwaitingAck | ArtifactStoreOneItemPublicationPhase::Closing | ArtifactStoreOneItemPublicationPhase::Complete);
+            return (if done { total } else { 0 }, total);
+        };
+        let seal = if stage.digest_complete { SavingSeal::Sealed } else { stage.digest_owner.as_ref().and_then(|owner| owner.canonical_progress()).map_or(SavingSeal::Pending, |(length, hashed)| SavingSeal::Running { length, hashed }) };
+        let written = if stage.message_complete || stage.message.is_some() { payload } else { stage.message_owner.as_ref().map_or(0, |owner| owner.written()) };
+        (saving_bytes(payload, operations, stage.folded as u64, seal, written), total)
+    }
+
+    /// ⛽️ Quotes the work the next digest or message step needs at once under `grant`; zero while neither runs.
+    pub fn receiving_work(&self, body: usize, grant: RetainedCloneGrant) -> Result<u64, ValueError>
+    where
+        Mutation: 'static,
+    {
+        let Some(stage) = self.stage.as_ref() else { return Ok(0) };
+        if let Some(digest) = stage.digest_owner.as_ref() { return digest.next_digest_work_demand(digest.digest_window(grant)); }
+        let floor = self.receiving_floor(body)?;
+        Ok([floor.copy_bytes, floor.capacity_bytes, floor.release_bytes, floor.depth, 1].into_iter().fold(0u64, |total, part| total.saturating_add(part as u64)))
+    }
+
+    /// 🩺️ Describes what the staged edit still owes before it can commit.
+    pub fn commit_wait(&self, grant: RetainedCloneGrant) -> String
+    where
+        Mutation: 'static,
+    {
+        self.stage.as_ref().map_or_else(|| "no stage".to_owned(), |stage| {
+            let digest = stage.digest_owner.as_ref().map(|owner| {
+                let (wide, narrow) = (owner.digest_window(grant), owner.digest_window(RetainedCloneGrant::default()));
+                (owner.ready(), owner.terminal_is_empty(), owner.witness(), owner.next_digest_demand(), owner.next_digest_work_demand(wide), owner.next_digest_work_demand(narrow))
+            });
+            let body = grant.maximum_copy_bytes;
+            let message = stage.message_owner.as_ref().map(|owner| (owner.ready(), owner.terminal_is_empty(), owner.next_message_demand(body), owner.next_demand(body)));
+            let metadata = stage.commit_metadata.as_ref().map(|metadata| (metadata.phase, metadata.ordinal, metadata.demand));
+            let seeds = (stage.seed_owner.is_some(), stage.seed_pending.is_some(), stage.seed_index);
+            format!("phase {:?}, digest {digest:?} complete {}, diagnostics rows {} joined {} empty {}, folded {}, outbound {}, observed {}, message {message:?} staged {} complete {}, seeds {seeds:?}, metadata {metadata:?}, lane {}", self.phase, stage.digest_complete, stage.diagnostics.row_count(), stage.diagnostics.joined(), stage.diagnostics.terminal_is_empty(), stage.folded, self.outbound, stage.observed_complete, stage.message.is_some(), stage.message_complete, self.lane_insert.is_some())
+        })
+    }
+
+    /// 🩺️ Names the digest step that waits: its witness and its next demand.
+    pub fn digest_wait(&self) -> Option<([u64; 3], Result<semio_framework_value::RetirementDemand, ValueError>)>
+    where
+        Mutation: 'static,
+    {
+        self.stage.as_ref().and_then(|stage| stage.digest_owner.as_ref()).map(|owner| (owner.witness(), owner.next_digest_demand()))
+    }
+
     /// 🧾️ Prices only the original checkpoint and close-state coordination after retained intent exists.
     pub fn acknowledgement_demands(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<ArtifactStoreOneItemCheckpoint>()+2*std::mem::size_of::<ArtifactStoreOneItemPublicationPhase>()+3*std::mem::size_of::<bool>(),depth:1,..Default::default()}}
 
@@ -867,6 +934,26 @@ impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedSnapshotRetiremen
     fn terminal_is_empty(&self) -> bool { ArtifactStoreBatchPublication::terminal_is_empty(self) }
 }
 
+/// 🔏️ How far the canonical seal of a staged edit has come.
+#[derive(Clone, Copy)]
+enum SavingSeal {
+    Pending,
+    Running { length: u64, hashed: u64 },
+    Sealed,
+}
+
+/// 🧮️ Saved bytes of `4 * payload`: the fold counts operations, the unmeasured canonical count pass approaches its quarter without reaching it, the hash and message passes are exact fractions.
+fn saving_bytes(payload: u64, operations: u64, folded: u64, seal: SavingSeal, written: u64) -> u64 {
+    let part = |done: u64, of: u64| if of == 0 { 0 } else { (u128::from(payload) * u128::from(done.min(of)) / u128::from(of)) as u64 };
+    let sealed = match seal {
+        SavingSeal::Pending => 0,
+        SavingSeal::Running { length, hashed: 0 } => part(length, length.saturating_add(payload)),
+        SavingSeal::Running { length, hashed } => payload.saturating_add(part(hashed, length)),
+        SavingSeal::Sealed => payload.saturating_mul(2),
+    };
+    part(folded, operations).saturating_add(sealed).saturating_add(written.min(payload)).min(payload.saturating_mul(4))
+}
+
 #[cfg(test)]
 mod stage_work_tests {
     use super::*;
@@ -891,6 +978,20 @@ mod stage_work_tests {
         fn settle_partial<'reply,'turn,'source>(&mut self, _: &mut u64, check: OriginalWorkPartialCheck<'reply>) -> OriginalWorkPartialCheckComplete<'reply> where 'source:'turn { check.complete(Ok(())) }
         fn recover_partial<'reply,'turn,'source>(&mut self, _: &mut u64, check: OriginalWorkPartialCheck<'reply>) -> OriginalWorkPartialCheckComplete<'reply> where 'source:'turn { check.complete(Ok(())) }
     }
+    #[test]
+    fn saving_progress_follows_the_shared_cases_and_never_retreats() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("saving-cases.json")).unwrap();
+        let mut last = 0;
+        for row in rows.as_array().unwrap() {
+            let number = |key: &str| row[key].as_u64().unwrap();
+            let seal = match row["seal"].as_str().unwrap() { "pending" => SavingSeal::Pending, "sealed" => SavingSeal::Sealed, _ => SavingSeal::Running { length: number("length"), hashed: number("hashed") } };
+            let done = saving_bytes(number("payload"), number("operations"), number("folded"), seal, number("written"));
+            assert_eq!(done, number("done"), "{row}");
+            assert!(done >= last, "{row}");
+            last = done;
+        }
+    }
+
     #[test]
     fn original_stage_flag_backing_needs_one_funded_work_turn() {
         let mut stage=ArtifactStoreBatchStage::<(),()> {

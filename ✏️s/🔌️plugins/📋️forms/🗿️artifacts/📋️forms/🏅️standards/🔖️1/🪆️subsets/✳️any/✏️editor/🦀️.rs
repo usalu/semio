@@ -12,6 +12,7 @@ use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_st
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
 use crate::editor::forms::modes::{blueprint, fill, responses};
 use crate::editor::forms::commands::{export_responses, discard_response};
+use crate::editor::forms::commands::{export_table, import_table_file, import_table_request};
 use crate::editor::forms::modes::blueprint::windows::{builder, try_wizard as try_window};
 use crate::editor::forms::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
 use crate::editor::forms::terminology::{forms_play_labels, FormsLabels};
@@ -146,6 +147,9 @@ semio_plugin::app_commands! {
         "setTryValueStep" as "try-value-step" => set_try_value_step::SetTryValueStep,
         "exportResponses" as "export-responses" => export_responses::ExportResponses,
         "discardResponse" as "discard-response" => discard_response::DiscardResponse,
+        "exportTable" as "export-table" => export_table::ExportTable,
+        "importTableRequest" as "import-table-request" => import_table_request::ImportTableRequest,
+        "importTableFile" as "import-table-file" => import_table_file::ImportTableFile,
     }
 }
 

@@ -55,3 +55,17 @@ async fn ref_is_dereferenced_and_cycles_error() {
     let mut visiting = HashSet::new();
     assert!(xml_document_from_semio(&cyclic, &nodes_owned, &mut visiting).is_err());
 }
+
+/// 🔮️ The `roxmltree` crate reads the exported document.
+#[semio_framework_async_macros::async_test]
+async fn xml_text_is_read_by_the_third_party_roxmltree_crate() {
+    let doc = XmlDocument {
+        root: Some(XmlNode::Element { name: "a".into(), attrs: vec![XmlAttr { name: "k".into(), value: "1 & 2".into() }], children: vec![XmlNode::Element { name: "b".into(), attrs: Vec::new(), children: vec![XmlNode::Text { text: "Ä < B".into() }] }] }),
+        ..XmlDocument::default()
+    };
+    let written = semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::xml_document_to_text_checked(&round_trip(doc)).expect("text");
+    let read = roxmltree::Document::parse(&written).expect("xml");
+    let root = read.root_element();
+    assert_eq!((root.tag_name().name(), root.attribute("k")), ("a", Some("1 & 2")));
+    assert_eq!(root.first_element_child().and_then(|b| b.text()), Some("Ä < B"));
+}

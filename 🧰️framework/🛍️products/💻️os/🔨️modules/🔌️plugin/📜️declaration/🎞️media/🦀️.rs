@@ -78,6 +78,7 @@ pub struct ArtifactOutputChunksInner {
     slots: usize,
     maximum: usize,
     sealed: std::sync::atomic::AtomicBool,
+    declared: std::sync::atomic::AtomicUsize,
 }
 
 /// 🧵️ Operation-owned segmented output. Every producer move is bounded to one 4 KiB chunk;
@@ -115,6 +116,12 @@ impl ArtifactOutputChunks {
     /// 📏️ The declared output budget one segmented download may be built with, or the bound it
     /// violated. Checked HERE, at construction, so an over-cap producer is refused before it opens a
     /// download handle the host would then drain into a fault.
+    /// 📣️ The producer's exact final byte length, declared as soon as it is known so progress has a total.
+    pub fn declare_total(&self, total: usize) { self.inner.declared.store(total, std::sync::atomic::Ordering::Release); }
+
+    /// ⚖️ The declared final byte length, `0` while unknown.
+    pub fn declared_total(&self) -> usize { self.inner.declared.load(std::sync::atomic::Ordering::Acquire) }
+
     /// 📏️ Returns the bounded output extent admitted by its owner.
     pub fn maximum(&self) -> usize { self.inner.maximum }
 
@@ -167,6 +174,7 @@ impl ArtifactOutputChunks {
                 slots,
                 maximum,
                 sealed: std::sync::atomic::AtomicBool::new(false),
+                declared: std::sync::atomic::AtomicUsize::new(0),
             }),
         }
     }
@@ -323,6 +331,7 @@ pub struct ArtifactDownloadOutput {
     pub chunks: ArtifactOutputChunks,
     pub media_export_handle: Option<ArtifactMediaExportHandle>,
     pub media_export_metadata: Option<(MediaType,String)>,
+    pub notices: Vec<String>,
 }
 
 impl ArtifactDownloadOutput {
@@ -334,7 +343,16 @@ impl ArtifactDownloadOutput {
         if filename.len() > ARTIFACT_OUTPUT_METADATA_BYTES || mime_type.len() > ARTIFACT_OUTPUT_METADATA_BYTES || marker_bytes.is_none_or(|bytes| bytes > ARTIFACT_OUTPUT_METADATA_BYTES) || !chunks.is_sealed() {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-metadata"), "segmented download metadata is oversized or its chunks are unsealed"));
         }
-        Ok(Self { filename, mime_type, encoding, chunks, media_export_handle: None,media_export_metadata:None })
+        Ok(Self { filename, mime_type, encoding, chunks, media_export_handle: None,media_export_metadata:None,notices:Vec::new() })
+    }
+
+    /// 📣️ Attaches localized diagnostics, such as export losses; the host shows each exactly once before the download.
+    pub fn with_notices(mut self, notices: Vec<String>) -> Result<Self, Fault> {
+        if notices.iter().map(String::len).sum::<usize>() > ARTIFACT_OUTPUT_METADATA_BYTES {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-metadata"), "download notices are oversized"));
+        }
+        self.notices = notices;
+        Ok(self)
     }
 
     pub fn receive_media_export_original(handle:&mut Option<ArtifactMediaExportHandle>,source:&mut Option<ArtifactMediaExportPoll>,receiver:&mut Option<Self>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -515,7 +533,7 @@ pub struct ArtifactMediaExportPublishedStatus{pub mime_type:String,pub total_byt
 /// 📡️ Result of advancing one submitted media export by at most one worker slice.
 #[derive(Clone, Debug,semio_framework_value::RetireOwned)]
 pub enum ArtifactMediaExportPoll {
-    Running { applied_progress: u64, checkpoint_available: bool },
+    Running { applied_progress: u64, total_bytes: u64, checkpoint_available: bool },
     Complete(ArtifactMediaExportResult),
     Cancelled,
     Failed(String),

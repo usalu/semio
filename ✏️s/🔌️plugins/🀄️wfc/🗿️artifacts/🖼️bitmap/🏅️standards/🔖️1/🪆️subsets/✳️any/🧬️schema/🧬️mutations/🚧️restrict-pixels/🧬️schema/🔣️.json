@@ -5,10 +5,108 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "cells",
-    "allowed"
+    "x",
+    "y",
+    "width",
+    "height",
+    "sets",
+    "cells"
   ],
   "properties": {
+    "x": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Column",
+          "de": "Spalte"
+        },
+        "description": {
+          "en": "Left column of the rectangle.",
+          "de": "Linke Spalte des Rechtecks."
+        },
+        "group": "rectangle",
+        "order": 10
+      },
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 511
+    },
+    "y": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Row",
+          "de": "Zeile"
+        },
+        "description": {
+          "en": "Top row of the rectangle.",
+          "de": "Obere Zeile des Rechtecks."
+        },
+        "group": "rectangle",
+        "order": 20
+      },
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 511
+    },
+    "width": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Width",
+          "de": "Breite"
+        },
+        "description": {
+          "en": "Width of the rectangle.",
+          "de": "Breite des Rechtecks."
+        },
+        "group": "rectangle",
+        "order": 30
+      },
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 512
+    },
+    "height": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Height",
+          "de": "Höhe"
+        },
+        "description": {
+          "en": "Height of the rectangle.",
+          "de": "Höhe des Rechtecks."
+        },
+        "group": "rectangle",
+        "order": 40
+      },
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 512
+    },
+    "sets": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Colour Sets",
+          "de": "Farbmengen"
+        },
+        "description": {
+          "en": "The distinct sets of allowed colours, each packed one byte per colour; an empty set releases.",
+          "de": "Die verschiedenen Mengen erlaubter Farben, je Farbe ein Byte; eine leere Menge gibt frei."
+        },
+        "group": "cells",
+        "order": 50
+      },
+      "type": "array",
+      "maxItems": 262144,
+      "items": {
+        "type": "string",
+        "maxLength": 344,
+        "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+      }
+    },
     "cells": {
       "x-semio-ui": {
         "role": "value",
@@ -17,80 +115,18 @@
           "de": "Zellen"
         },
         "description": {
-          "en": "Output cells whose restriction is replaced, row by row.",
-          "de": "Ausgabezellen, deren Einschränkung ersetzt wird, zeilenweise."
+          "en": "One packed word per pixel: the number of its colour set, or keep.",
+          "de": "Ein gepacktes Wort je Pixel: die Nummer seiner Farbmenge, oder behalten."
         },
         "group": "cells",
-        "order": 10
+        "order": 60
       },
-      "type": "array",
-      "maxItems": 262144,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 511
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 511
-          }
-        }
-      }
-    },
-    "allowed": {
-      "x-semio-ui": {
-        "role": "value",
-        "label": {
-          "en": "Allowed Colours",
-          "de": "Erlaubte Farben"
-        },
-        "description": {
-          "en": "Palette colours each addressed cell may still take; none releases the cell.",
-          "de": "Palettenfarben, die jede adressierte Zelle noch annehmen darf; keine gibt die Zelle frei."
-        },
-        "group": "cells",
-        "order": 20
-      },
-      "type": "array",
-      "maxItems": 4194304,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y",
-          "color"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 511
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 511
-          },
-          "color": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 255
-          }
-        }
-      }
+      "type": "string",
+      "maxLength": 699052,
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
     }
   },
   "x-semio-inverse-rows": {
-    "fixed": 1
+    "bounded": 2
   }
 }

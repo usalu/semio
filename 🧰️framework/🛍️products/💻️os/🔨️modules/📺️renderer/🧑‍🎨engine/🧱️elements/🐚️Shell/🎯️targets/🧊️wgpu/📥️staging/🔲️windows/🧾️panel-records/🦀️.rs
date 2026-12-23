@@ -244,6 +244,11 @@ impl PanelProjection<'_> {
                     "date" => ui_contract::InputKind::Date,
                     "color" => ui_contract::InputKind::Color,
                     "file" => ui_contract::InputKind::File,
+                    "email" => ui_contract::InputKind::Email,
+                    "url" => ui_contract::InputKind::Url,
+                    "tel" => ui_contract::InputKind::Tel,
+                    "time" => ui_contract::InputKind::Time,
+                    "dateTime" => ui_contract::InputKind::DateTime,
                     _ => ui_contract::InputKind::Text,
                 };
                 let props = ui_contract::InputProps {
@@ -255,6 +260,8 @@ impl PanelProjection<'_> {
                     max: input.max,
                     step: input.step,
                     accept: input.accept.as_deref().map(UiText::clipped),
+                    max_length: input.max_length,
+                    max_bytes: input.max_bytes,
                     precision: None,
                     ..Default::default()
                 };

@@ -183,7 +183,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// cancelled-publication close (`reject_cancelled_publication`) retires everything it still
     /// owns. Nothing is dropped here — the retained owners leave through the close ladder they
     /// always did.
-    pub(crate) fn fault_typed_operation_worker(&mut self, operation_id: u64, fault: &Fault) -> Result<(), Fault> {
+    pub fn fault_typed_operation_worker(&mut self, operation_id: u64, fault: &Fault) -> Result<(), Fault> {
         let Some(mounted) = self.tool_operations.get_mut(operation_id) else { return Ok(()) };
         if mounted.stage != MountedTypedCommandFullOperationStage::Worker || mounted.result_page.is_some() {
             return Ok(());

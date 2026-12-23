@@ -6,5 +6,17 @@
     "react": 6063,
     "wgpu": 6163
   },
-  "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel"
+  "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel",
+  "hosted": {
+    "variant": "remodel-hub",
+    "ports": {
+      "react": 6065,
+      "wgpu": 6165
+    },
+    "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/🤝️hosted",
+    "plugins": [
+      "remodel",
+      "space"
+    ]
+  }
 }

@@ -55,6 +55,11 @@ PlaybookBlock {
                 example_id: None,
                 params: None,
                 condition: None,
+                rules: None,
+                appearance: None,
+                allow_other: None,
+                rows: None,
+                alt: None,
             }
 }
 fn note(&self,id:&str,text:&str)->Self::Field {
@@ -79,6 +84,11 @@ PlaybookBlock {
                 example_id: None,
                 params: None,
                 condition: None,
+                rules: None,
+                appearance: None,
+                allow_other: None,
+                rows: None,
+                alt: None,
             }
 }
 fn image(&self,id:&str,src:&str)->Self::Field {
@@ -103,6 +113,11 @@ PlaybookBlock {
                 example_id: None,
                 params: None,
                 condition: None,
+                rules: None,
+                appearance: None,
+                allow_other: None,
+                rows: None,
+                alt: None,
             }
 }
     fn variable(&self, id: &str, name: &str, schema: &str) -> Option<Self::Field> {
@@ -141,10 +156,15 @@ PlaybookBlock {
             example_id: None,
             params: None,
             condition: None,
+            rules: None,
+            appearance: None,
+            allow_other: None,
+            rows: None,
+            alt: None,
         })
     }
  fn finish(&self,blocks:Vec<Self::Field>)->Self::Form {
-  PlaybookSpec {schema:PLAYBOOK_DOCUMENT_SCHEMA.into(),id:"flow-generate".into(),version:"1".into(),title:Some("Generate".into()),steps:vec![PlaybookStep {id:"inputs".into(),title:"Inputs".into(),description:None,blocks}]}
+  PlaybookSpec {schema:PLAYBOOK_DOCUMENT_SCHEMA.into(),id:"flow-generate".into(),version:"1".into(),title:Some("Generate".into()),steps:vec![PlaybookStep {id:"inputs".into(),title:"Inputs".into(),description:None,blocks, condition: None}]}
  }
 }
 

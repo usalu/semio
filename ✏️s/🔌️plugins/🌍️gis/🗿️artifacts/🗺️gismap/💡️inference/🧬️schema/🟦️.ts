@@ -363,19 +363,19 @@ export const GIS_MAP_INFERENCE_PORT_TEXT_V1: Readonly<Record<GisMapInferencePort
   indeterminate: Object.freeze({ en: "The outcome is unknown. The original request is retained while its server state is checked.", de: "Das Ergebnis ist unbekannt. Die ursprüngliche Anfrage bleibt erhalten, während ihr Serverstatus geprüft wird." }),
   applied: Object.freeze({ en: "The approved proposal was committed to the document.", de: "Der freigegebene Vorschlag wurde im Dokument übernommen." }),
   cancelled: Object.freeze({ en: "The proposal was cancelled.", de: "Der Vorschlag wurde abgebrochen." }),
-  stale: Object.freeze({ en: "The document changed while the proposal ran. Request a new one.", de: "Das Dokument hat sich während des Vorschlags geändert. Fordern Sie einen neuen an." }),
+  stale: Object.freeze({ en: "The document changed while the proposal ran. Request a new one.", de: "Das Dokument hat sich während des Vorschlags geändert. Einen neuen Vorschlag anfordern." }),
   failed: Object.freeze({ en: "The proposal did not complete.", de: "Der Vorschlag wurde nicht abgeschlossen." }),
 });
 
 /** 🌐️ Complete localized failure text, one entry per published code, EN and DE both explicit. */
 export const GIS_MAP_INFERENCE_PORT_CODE_TEXT_V1: Readonly<Record<GisMapInferencePortCodeV1, Readonly<Record<"en" | "de", string>>>> = Object.freeze({
   "inference.unavailable": Object.freeze({ en: "Proposals are unavailable for this document.", de: "Für dieses Dokument sind keine Vorschläge verfügbar." }),
-  "inference.denied": Object.freeze({ en: "You may not request proposals for this document.", de: "Sie dürfen für dieses Dokument keine Vorschläge anfordern." }),
+  "inference.denied": Object.freeze({ en: "You may not request proposals for this document.", de: "Für dieses Dokument dürfen keine Vorschläge angefordert werden." }),
   "inference.not-found": Object.freeze({ en: "This proposal no longer exists.", de: "Dieser Vorschlag existiert nicht mehr." }),
   "inference.invalid": Object.freeze({ en: "The request was rejected as malformed.", de: "Die Anfrage wurde als fehlerhaft abgelehnt." }),
   "inference.bounds": Object.freeze({ en: "The request exceeded its accepted size.", de: "Die Anfrage hat die zulässige Größe überschritten." }),
-  "inference.conflict": Object.freeze({ en: "The document changed; request a new proposal.", de: "Das Dokument hat sich geändert; fordern Sie einen neuen Vorschlag an." }),
-  "inference.capacity": Object.freeze({ en: "Too many proposals are running. Try again shortly.", de: "Es laufen zu viele Vorschläge. Versuchen Sie es in Kürze erneut." }),
+  "inference.conflict": Object.freeze({ en: "The document changed; request a new proposal.", de: "Das Dokument hat sich geändert; einen neuen Vorschlag anfordern." }),
+  "inference.capacity": Object.freeze({ en: "Too many proposals are running. Try again shortly.", de: "Es laufen zu viele Vorschläge. In Kürze erneut versuchen." }),
   "inference.expired": Object.freeze({ en: "This proposal expired before it was approved.", de: "Dieser Vorschlag ist vor der Freigabe abgelaufen." }),
   "inference.cancelled": Object.freeze({ en: "The proposal was cancelled.", de: "Der Vorschlag wurde abgebrochen." }),
   "approval.commit-unavailable": Object.freeze({ en: "The approved proposal could not be committed and was not applied.", de: "Der freigegebene Vorschlag konnte nicht übernommen werden und wurde nicht angewendet." }),
@@ -385,7 +385,7 @@ export const GIS_MAP_INFERENCE_PORT_CODE_TEXT_V1: Readonly<Record<GisMapInferenc
 });
 
 /** 🌐️ Complete localized control and region labels, EN and DE both explicit. */
-export const GIS_MAP_INFERENCE_PORT_CONTROL_TEXT_V1: Readonly<Record<"heading" | "request" | "cancel" | "reject" | "approve" | "close" | "progress" | "region" | "longitude" | "latitude" | "overlay", Readonly<Record<"en" | "de", string>>>> = Object.freeze({
+export const GIS_MAP_INFERENCE_PORT_CONTROL_TEXT_V1: Readonly<Record<"heading" | "request" | "cancel" | "reject" | "approve" | "close" | "progress" | "longitude" | "latitude" | "overlay", Readonly<Record<"en" | "de", string>>>> = Object.freeze({
   heading: Object.freeze({ en: "Bounds proposal", de: "Begrenzungsvorschlag" }),
   request: Object.freeze({ en: "Request bounds proposal", de: "Begrenzungsvorschlag anfordern" }),
   cancel: Object.freeze({ en: "Cancel proposal", de: "Vorschlag abbrechen" }),
@@ -393,9 +393,8 @@ export const GIS_MAP_INFERENCE_PORT_CONTROL_TEXT_V1: Readonly<Record<"heading" |
   approve: Object.freeze({ en: "Approve proposal", de: "Vorschlag freigeben" }),
   close: Object.freeze({ en: "Close proposal", de: "Vorschlag schließen" }),
   progress: Object.freeze({ en: "Proposal progress", de: "Fortschritt des Vorschlags" }),
-  region: Object.freeze({ en: "Region", de: "Gebiet" }),
-  longitude: Object.freeze({ en: "Longitude extent", de: "Längengradbereich" }),
-  latitude: Object.freeze({ en: "Latitude extent", de: "Breitengradbereich" }),
+  longitude: Object.freeze({ en: "Longitude range", de: "Längengradbereich" }),
+  latitude: Object.freeze({ en: "Latitude range", de: "Breitengradbereich" }),
   overlay: Object.freeze({ en: "Proposed bounds on the map", de: "Vorgeschlagene Grenzen auf der Karte" }),
 });
 

@@ -637,10 +637,23 @@ async function moduleClosureLinesV1(source: string): Promise<number | undefined>
       return bytes;
     }, undefined, undefined, false);
     return inputs.filter(input => input.kind === "source").reduce((total, input) => total + lengths.get(input.path)!, 0);
-  } catch { return undefined; }
+  } catch (error) {
+    const values = { source: entry, reason: error instanceof Error ? error.message : String(error) };
+    console.error(`[admission] ${formatWaitV1("en", "closure", values)} / ${formatWaitV1("de", "closure", values)}`);
+    return undefined;
+  }
 }
 
-/** 📏️ Thousands of Rust source lines for the cold estimate. Build scripts use their source closure when it can be resolved without compiler cfg; every other unit uses its module closure, else the sources below its directory without the nested packages and skipped directories. */
+/** 📦️ Whether a directory belongs to another package: it holds a manifest, or its package directory holds one per language. */
+async function packagedDirectoryV1(directory: string, entries: readonly Readonly<{ name: string; isFile(): boolean; isDirectory(): boolean }>[]): Promise<boolean> {
+  const { packageManifestFile, packageDirectory } = ADMISSION_POLICY_V1;
+  if (entries.some((entry) => entry.isFile() && entry.name === packageManifestFile)) return true;
+  if (!entries.some((entry) => entry.isDirectory() && entry.name === packageDirectory)) return false;
+  const root = join(directory, packageDirectory), languages = await readdir(root, { withFileTypes: true }).catch(() => []);
+  return (await Promise.all(languages.map((language) => stat(join(root, language.name, packageManifestFile)).then((found) => found.isFile(), () => false)))).includes(true);
+}
+
+/** 📏️ Thousands of Rust source lines for the cold estimate. Build scripts use their source closure when it can be resolved without compiler cfg; every other unit uses its module closure, else the sources below its directory without the folders of other packages and skipped directories. */
 export async function sourceKlocV1(source: string, buildScriptManifestDirectory?: string): Promise<number> {
   if (buildScriptManifestDirectory) {
     const lines = await buildScriptLinesV1(source, buildScriptManifestDirectory);
@@ -658,7 +671,7 @@ export async function sourceKlocV1(source: string, buildScriptManifestDirectory?
     const walk = async (directory: string, nested: boolean): Promise<number> => {
       let lines = 0;
       const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
-      if (nested && entries.some((entry) => entry.isFile() && entry.name === ADMISSION_POLICY_V1.packageManifestFile)) return 0;
+      if (nested && await packagedDirectoryV1(directory, entries)) return 0;
       for (const entry of entries) {
         if (entry.isDirectory() && !ADMISSION_POLICY_V1.sourceSkipDirectories.includes(entry.name)) lines += await walk(join(directory, entry.name), true);
         else if (entry.isFile() && entry.name.endsWith(ADMISSION_POLICY_V1.sourceExtension)) lines += sourceLinesV1(await readFile(join(directory, entry.name)));
@@ -732,6 +745,12 @@ export function recordedUnitPeakBytesV1(request: Pick<AdmitRequestV1, "package" 
   return megabytes === undefined ? undefined : megabytes * 1048576;
 }
 
+/** 🔑️ Refuses a growth policy that lacks one of its limits, by name: a missing limit would turn every ask computed from it into NaN. */
+export function requireGrowthPolicyV1<T extends object>(growth: T): T {
+  for (const key of ["waitMilliseconds", "retryWaitMilliseconds", "overheadWaitMilliseconds", "progressMilliseconds", "widthMaximumUnits", "widthDelayMilliseconds", "widthWaitMilliseconds", "widthRetryMilliseconds", "widthIdleMilliseconds", "widthStepBytes", "toleranceBasisPoints"]) if (!Number.isSafeInteger((growth as Record<string, unknown>)[key])) throw refuseNativeBuildV1("invalid", "admission.growth-policy-key-missing", { key });
+  return growth;
+}
+
 /** ▶️ Starts the admission broker: wrappers connect, ask for admission, stream resident memory and report completion.
  * The budget accounts for the inherited reservation and the rolling resident footprint of the driver's other children. */
 export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: number; reserveBytes?: number; strictFinals?: boolean; parentMemoryAllowanceBytes?: number; liveParentMemoryAllowanceBytes?: () => number | undefined; growth?: GrantGrowthPortV1; hintDirectory?: string; onGrowthRevoked?: (reason: unknown) => void | Promise<void>; history: ReadonlyMap<string, readonly UnitObservationV1[]>; endpoint?: string; now?: () => number; onCompleted?: (unit: UnitRecordV1) => void; localHistory?: ReadonlyMap<string, readonly UnitObservationV1[]>; onVerifiedLocal?: (unit: UnitRecordV1) => void; totalBytes?: number; available?: () => number | undefined; warden?: () => "calm" | "guard" | "danger" | undefined; wardenTrigger?: () => string | null | undefined; wardenShedding?: () => boolean; cancels?: (sinceMs: number) => readonly AdmissionCancellationV1[] | Promise<readonly AdmissionCancellationV1[]>; log?: (line: string) => void; diagnosticLaunch?:()=>Readonly<{scheduler:string;wrapper:string|null}>|undefined; onWaits?: (rows: readonly UnitWaitV1[]) => void; stopped?: (pid: number) => boolean; holder?: (pid: number) => string | null | undefined; waits?: Partial<typeof ADMISSION_POLICY_V1.waits>; bounds?: Partial<typeof ADMISSION_POLICY_V1.bounds>; growthPolicy?: Partial<typeof ADMISSION_POLICY_V1.growth> }>): Promise<AdmissionBrokerV1> {
@@ -739,7 +758,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   let parentAllowance=options.parentMemoryAllowanceBytes;
   let seenParentAllowance=parentAllowance;
   if(!Number.isSafeInteger(reserve)||reserve<0||reserve>physicalBytes||parentAllowance!==undefined&&(!Number.isSafeInteger(parentAllowance)||parentAllowance<0))throw refuseNativeBuildV1("invalid","admission.invalid-compiler-broker-memory-allowance");
-  const now = options.now ?? Date.now, endpoint = options.endpoint ?? brokerEndpointV1(), passes = new Map<string, BrokerPassV1>(), bounds = { ...ADMISSION_POLICY_V1.bounds, ...options.bounds }, growthPolicy = { ...ADMISSION_POLICY_V1.growth, ...options.growthPolicy };
+  const now = options.now ?? Date.now, endpoint = options.endpoint ?? brokerEndpointV1(), passes = new Map<string, BrokerPassV1>(), bounds = { ...ADMISSION_POLICY_V1.bounds, ...options.bounds }, growthPolicy = requireGrowthPolicyV1({ ...ADMISSION_POLICY_V1.growth, ...options.growthPolicy });
   const leaveHint = (request: AdmitRequestV1, predictedBytes: number): void => { if (options.hintDirectory !== undefined) writeCargoPeakHintV1(options.hintDirectory, request.emitsLink === false ? "metadata" : "linked", request.package, Math.ceil(predictedBytes / 1048576)); };
   const firstAsks = firstAsksV1(options.hintDirectory, now, bounds.queueMilliseconds);
   const waiting: Entry[] = [], running = new Set<Entry>(), completed: UnitRecordV1[] = [], nonRustc: { atMs: number; bytes: number }[] = [];
@@ -782,6 +801,41 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const input={ requirePhysicalRoom, strictPhysicalRoom, forced: entry.forced === true, granted, alone, wardenTrigger, wardenShedding, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy };return {...availableAdmissionV1(input),spendableBytes:admissionSpendableBytesV1(input)};
   };
   let guardHeld = false, endHeldWait: (() => void) | undefined;
+  let width: Readonly<{ extraBytes: number; release: () => void }> | undefined, widthTimer: ReturnType<typeof setTimeout> | undefined, widthIdleSinceMs: number | undefined, widthDeclinedMs = -Infinity, widening = false;
+  const calm = (): boolean => { try { return !frozen && readLevel() === "calm"; } catch { return false; } };
+  const giveBackWidth = (): void => {
+    const lent = width;
+    if (!lent) return;
+    width = undefined; widthIdleSinceMs = undefined;
+    parentAllowance = Math.max(0, (parentAllowance ?? 0) - lent.extraBytes);
+    try { lent.release(); } catch { return; }
+  };
+  /** ↔️ Holds the grant as wide as the waiting units need and the host allows: gives the lent room back when it is idle or the host is under pressure, else asks for the room of the first waiting unit beside the units that run. A refusal leaves the unit as it was. */
+  const widen = (): void => {
+    if (width && running.size <= 1) {
+      if (waiting.length) widthIdleSinceMs = undefined; else widthIdleSinceMs ??= now();
+      if (!calm() || widthIdleSinceMs !== undefined && now() - widthIdleSinceMs >= growthPolicy.widthIdleMilliseconds) giveBackWidth();
+    } else widthIdleSinceMs = undefined;
+    const first = admissionOrderV1(waiting)[0];
+    if (closed || widening || !first || !options.growth || parentAllowance === undefined || parentAllowance <= 0 || first.serial || first.forced || rescuing.size > 0) return;
+    if (running.size === 0 || running.size >= growthPolicy.widthMaximumUnits || exclusiveHold() || [...running].some((entry) => entry.serial || entry.forced) || first.heavy && [...running].some((entry) => entry.heavy)) return;
+    const atMs = now(), need = first.predictedBytes + [...running].reduce((sum, entry) => sum + Math.max(entry.predictedBytes, entry.chargedBytes), 0) + nonCompiler();
+    if (atMs - first.requestMs < growthPolicy.widthDelayMilliseconds || atMs - widthDeclinedMs < growthPolicy.widthRetryMilliseconds || need <= parentAllowance || need > physicalBytes - reserve || !calm()) return;
+    const control = new AbortController();
+    widening = true;
+    void growParent(first.request.crate === buildScriptCrateV1 ? first.key : first.request.crate, Math.max(need, parentAllowance + growthPolicy.widthStepBytes), control.signal, () => undefined, growthPolicy.widthWaitMilliseconds).then((outcome) => {
+      if (outcome.kind !== "grown" || outcome.extraBytes <= 0) { if (outcome.kind === "grown") outcome.release(); widthDeclinedMs = now(); return; }
+      if (closed) { outcome.release(); return; }
+      const before = width;
+      width = { extraBytes: (before?.extraBytes ?? 0) + outcome.extraBytes, release: () => { before?.release(); outcome.release(); } };
+      parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes;
+    }).catch(() => { widthDeclinedMs = now(); }).finally(() => { widening = false; if (!closed) schedule(); });
+  };
+  const watchWidth = (): void => {
+    if (closed || widthTimer || options.growth === undefined || !width && !(waiting.length && running.size)) return;
+    widthTimer = setTimeout(() => { widthTimer = undefined; widen(); watchWidth(); }, growthPolicy.widthDelayMilliseconds);
+    widthTimer.unref?.();
+  };
   const schedule = (): void => {
     guardHeld = false;
     for(const entry of waiting)entry.held=undefined;
@@ -841,6 +895,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     if (held && !endHeldWait) endHeldWait = beginAdmissionWaitV1();
     else if (!held && endHeldWait) { endHeldWait(); endHeldWait = undefined; }
     if (held && !poll && !closed) { poll = setTimeout(() => { poll = undefined; schedule(); }, availablePolicy.pollMilliseconds); poll.unref?.(); }
+    watchWidth();
   };
   const giveBackGrowth = (entry: Entry): void => {
     const grown = entry.grown;
@@ -1276,7 +1331,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     },
     stats: () => {const currentBudget=budget(),currentParentBudget=parentBudget(),physicalHolds={available:0,warden:0,swap:0,spendableBytes:null as number|null};let unknown=false;for(const entry of waiting)if(entry.held&&entry.held.budgetBytes===currentBudget&&entry.held.parentBudgetBytes===currentParentBudget&&entry.held.running===running.size&&entry.held.frozen===frozen){physicalHolds[entry.held.reason]++;if(entry.held.reason==="available"){const value=entry.held.spendableBytes;if(value===null)unknown=true;else physicalHolds.spendableBytes=physicalHolds.spendableBytes===null?value:Math.min(physicalHolds.spendableBytes,value);}}if(unknown)physicalHolds.spendableBytes=null;return { running: running.size, waiting: waiting.length, frozen, budgetBytes: currentBudget, predictedRunningBytes: [...running].reduce((sum, entry) => sum + entry.predictedBytes, 0), actualRunningBytes: [...running].reduce((sum, entry) => sum + entry.rssBytes, 0), chargedRunningBytes: charged(), lastActivityMs,physicalHolds };},
     units: () => completed,
-    close: () => new Promise<void>((accept) => { closed = true; endHeldWait?.(); endHeldWait = undefined; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const socket of connections) socket.destroy(); }),
+    close: () => new Promise<void>((accept) => { closed = true; clearTimeout(widthTimer); giveBackWidth(); endHeldWait?.(); endHeldWait = undefined; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const socket of connections) socket.destroy(); }),
   };
 }
 

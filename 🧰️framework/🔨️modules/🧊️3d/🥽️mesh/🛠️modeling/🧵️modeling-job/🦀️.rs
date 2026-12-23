@@ -93,7 +93,9 @@ impl MeshModelingJob {
         if !self.retired { self.cancelled = true; }
     }
 
-    pub(in super::super) fn finish_with_progress(mut self, mut progress: impl FnMut(f32) -> bool) -> MeshResult<HalfedgeMesh> {
+    /// ⏳️ Runs the job to its mesh on this thread, reporting progress in `0..=1` and cancelling without a result as soon as
+    /// `progress` returns `false`; the counts a job keeps stay readable afterwards.
+    pub fn finish_with_progress(&mut self, mut progress: impl FnMut(f32) -> bool) -> MeshResult<HalfedgeMesh> {
         let mut wallet=semio_framework_value::AuthoringWallet::new(RetainedCloneGrant {maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:1<<10},1_000_000_000_000);
         loop {
             let value=self.progress();

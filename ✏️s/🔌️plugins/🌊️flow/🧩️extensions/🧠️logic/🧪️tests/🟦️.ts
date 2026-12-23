@@ -85,6 +85,7 @@ function compute(operator: string, input: Record<string, Wire>): Record<string, 
     case "any": return truth(some(listed(), Boolean))
     case "none": return truth(!some(listed(), Boolean))
     case "countTrue": return { count: { $schema: "number", value: listed().filter(Boolean).length } }
+    case "firstTrue": return { index: { $schema: "number", value: listed().indexOf(true) } }
     case "select": return result(boolean("condition", false) ? input.whenTrue : input.whenFalse)
     case "switch": {
       const index = number("index", 0)
@@ -95,7 +96,7 @@ function compute(operator: string, input: Record<string, Wire>): Record<string, 
       const key = "key" in input ? atom(input.key) : ""
       if (!["string", "number", "boolean"].includes(typeof key)) refuse("key expects a text, number or boolean")
       const table = input.dictionary ?? { $schema: "dictionary" }
-      if (table.$schema === "list") refuse("dictionary expects a dictionary")
+      if (["list", "number", "text", "boolean"].includes(table.$schema)) refuse("dictionary expects a dictionary")
       const found = String(key) !== "$schema" && Object.hasOwn(table, String(key)) ? table[String(key)] : undefined
       if (found === undefined) return result(input.default)
       return result(typeof found === "object" ? found : { $schema: schemaOf(found), value: found })

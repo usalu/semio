@@ -271,8 +271,8 @@ function element(type: string, input: Record_): Record_ {
     const risers = Math.max(1, Math.ceil(n(fields, "rise") / n(fields, "maxRiser") - 1e-9))
     Object.assign(fields, { risers, riser: n(fields, "rise") / risers, going: (risers - 1) * n(fields, "tread") })
   }
-  if (type === "railing") fields.posts = Math.ceil(n(fields, "length") / n(fields, "postSpacing") - 1e-9) + 1
-  if (type === "curtainWall") fields.panels = Math.ceil(n(fields, "length") / n(fields, "uSpacing") - 1e-9) * Math.ceil(n(fields, "height") / n(fields, "vSpacing") - 1e-9)
+  if (type === "railing") fields.posts = Math.max(1, Math.ceil(n(fields, "length") / n(fields, "postSpacing") - 1e-9)) + 1
+  if (type === "curtainWall") fields.panels = Math.max(1, Math.ceil(n(fields, "length") / n(fields, "uSpacing") - 1e-9)) * Math.max(1, Math.ceil(n(fields, "height") / n(fields, "vSpacing") - 1e-9))
   if (input.material) fields.material = args.element("material", ["material"])
   return identify(record(type, fields), args.text("name"), args.text("id"))
 }
@@ -315,7 +315,7 @@ function floor(node: Record_) {
 
 function place(args: Arguments): Record_ {
   const host = args.element("host", ["wall", "slab", "roof", "curtainWall", "column", "beam", "foundation", "space", "furniture", "stair"])
-  const child = { ...args.element("element", ELEMENTS) }
+  const child = { ...args.element("element", ELEMENTS.slice(1)) }
   const [along, across, up] = ["along", "across", "up"].map((key) => args.number(key))
   const type = kind(child)
   if (OPENINGS.includes(type)) {
@@ -339,6 +339,11 @@ function place(args: Arguments): Record_ {
   return { hosted: { ...host, hosted: list([...hosted, child]) }, placed: child }
 }
 
+const germanExtent = (reason: string) => {
+  const [, from, to, , extent, limit] = reason.match(/spans (\S+) to (\S+) m (along|across) a (length|height) of (\S+) m/)!
+  return `${from} bis ${to} m bei ${limit} m ${extent === "length" ? "Länge" : "Höhe"}`.replaceAll(".", ",")
+}
+
 function check(model: Record_, german: boolean): Record_ {
   const visits = walk(model)
   const findings: Record_[] = []
@@ -350,7 +355,7 @@ function check(model: Record_, german: boolean): Record_ {
     const holes = items(node.hosted).filter((child) => OPENINGS.includes(kind(child)))
     holes.forEach((hole, index) => {
       const reason = outside(hole, node)
-      if (reason) add("openingOutsideHost", "error", idOf(hole), reason, `${idOf(hole)} liegt außerhalb seines Bauteils ${idOf(node)}`)
+      if (reason) add("openingOutsideHost", "error", idOf(hole), reason, `${idOf(hole)} liegt außerhalb seines Bauteils ${idOf(node)}: ${germanExtent(reason)}`)
       for (const other of holes.slice(index + 1)) if (shared(opening(hole), opening(other)) > 1e-9) add("openingOverlap", "error", idOf(hole), `${idOf(hole)} overlaps ${idOf(other)}`, `${idOf(hole)} überschneidet ${idOf(other)}`)
     })
     if (OPENINGS.includes(kind(node)) && parent >= 0 && !items(visits[parent].node.hosted).length) add("openingWithoutHost", "warning", idOf(node), `${idOf(node)} is not placed in a host`, `${idOf(node)} sitzt in keinem Bauteil`)
@@ -362,7 +367,7 @@ function check(model: Record_, german: boolean): Record_ {
     rooms.forEach((room, index) => {
       for (const other of rooms.slice(index + 1)) {
         const area = shared(bounds(room), bounds(other))
-        if (area > 1e-9) add("spaceOverlap", "error", idOf(room), `${idOf(room)} overlaps ${idOf(other)} by ${shown(area)} m²`, `${idOf(room)} überschneidet ${idOf(other)} um ${shown(area)} m²`)
+        if (area > 1e-9) add("spaceOverlap", "error", idOf(room), `${idOf(room)} overlaps ${idOf(other)} by ${shown(area)} m²`, `${idOf(room)} überschneidet ${idOf(other)} um ${String(shown(area)).replace(".", ",")} m²`)
       }
     })
   }

@@ -1,0 +1,211 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "version": 1,
+  "readings": {
+    "chain-rounded": {
+      "row": "solid-chain",
+      "node": "volume",
+      "port": "volume",
+      "value": 3.7526732,
+      "tolerance": 0.001
+    },
+    "chain-rounder": {
+      "row": "solid-chain",
+      "node": "volume",
+      "port": "volume",
+      "value": 3.649876,
+      "tolerance": 0.001
+    },
+    "section-area": {
+      "row": "section-split",
+      "node": "section",
+      "port": "area",
+      "value": 3.1415927,
+      "tolerance": 0.001
+    },
+    "split-plus": {
+      "row": "section-split",
+      "node": "plus",
+      "port": "volume",
+      "value": 18,
+      "tolerance": 0.001
+    },
+    "split-minus": {
+      "row": "section-split",
+      "node": "minus",
+      "port": "volume",
+      "value": 6,
+      "tolerance": 0.001
+    },
+    "extrude-volume": {
+      "row": "extrude-ellipse",
+      "node": "volume",
+      "port": "volume",
+      "value": 18.8495559,
+      "tolerance": 0.001
+    },
+    "sweep-volume": {
+      "row": "sweep-arc",
+      "node": "volume",
+      "port": "volume",
+      "value": 3.7011017,
+      "tolerance": 0.001
+    },
+    "corner-volume": {
+      "row": "corner-radii",
+      "node": "volume",
+      "port": "volume",
+      "value": 459.63,
+      "tolerance": 0.0003
+    },
+    "hole-volume": {
+      "row": "holes",
+      "node": "drilled",
+      "port": "volume",
+      "value": 23.6073009,
+      "tolerance": 0.001
+    },
+    "counterbore-volume": {
+      "row": "holes",
+      "node": "seated",
+      "port": "volume",
+      "value": 23.3716815,
+      "tolerance": 0.001
+    },
+    "trim-length": {
+      "row": "curve-edits",
+      "node": "trimmed",
+      "port": "length",
+      "value": 2,
+      "tolerance": 0.001
+    },
+    "extend-length": {
+      "row": "curve-edits",
+      "node": "extended",
+      "port": "length",
+      "value": 5,
+      "tolerance": 0.001
+    },
+    "split-count": {
+      "row": "curve-edits",
+      "node": "pieces",
+      "port": "count",
+      "value": 2,
+      "tolerance": 0.001
+    },
+    "join-length": {
+      "row": "curve-edits",
+      "node": "joined",
+      "port": "length",
+      "value": 4,
+      "tolerance": 0.001
+    },
+    "distance-near": {
+      "row": "curved-distance",
+      "node": "distance",
+      "port": "distance",
+      "value": 1.0,
+      "tolerance": 0.001
+    },
+    "distance-nearer": {
+      "row": "curved-distance",
+      "node": "distance",
+      "port": "distance",
+      "value": 0.5,
+      "tolerance": 0.001
+    },
+    "step-before": {
+      "row": "step-composite",
+      "node": "before",
+      "port": "volume",
+      "value": 12.1887902,
+      "tolerance": 0.001
+    },
+    "step-after": {
+      "row": "step-composite",
+      "node": "after",
+      "port": "volume",
+      "value": 12.1887902,
+      "tolerance": 0.001
+    },
+    "pattern-three": {
+      "row": "linear-pattern",
+      "node": "volume",
+      "port": "volume",
+      "value": 24,
+      "tolerance": 0.001
+    },
+    "pattern-four": {
+      "row": "linear-pattern",
+      "node": "volume",
+      "port": "volume",
+      "value": 32,
+      "tolerance": 0.001
+    },
+    "long-single": {
+      "row": "cancel-long",
+      "node": "volume",
+      "port": "volume",
+      "value": 7.6990228,
+      "tolerance": 0.001
+    },
+    "graph-volume": {
+      "row": "graph-gestures",
+      "node": "volume",
+      "port": "volume",
+      "value": 8,
+      "tolerance": 0.001
+    },
+    "catalogue-volume": {
+      "row": "catalogue-measure",
+      "node": "brep_measure_volume_2",
+      "port": "volume",
+      "value": 1,
+      "tolerance": 0.001
+    }
+  },
+  "selections": {
+    "chain-radius": "radius",
+    "distance-gap": "gap",
+    "pattern-count": "count",
+    "long-countx": "countx",
+    "long-county": "county",
+    "graph-block": "block"
+  },
+  "extents": {
+    "chain-moved": {
+      "node": "fillet",
+      "min": [
+        7,
+        1,
+        1
+      ],
+      "max": [
+        9,
+        3,
+        2
+      ]
+    },
+    "step-composite": {
+      "node": "reader",
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        6,
+        2,
+        2
+      ]
+    }
+  },
+  "connection": {
+    "source": "brep_prim3d_box_2",
+    "target": "brep_measure_volume_2"
+  },
+  "nudge": {
+    "node": "block",
+    "step": 16
+  }
+}

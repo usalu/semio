@@ -20,6 +20,10 @@ pub struct NativeInitializationFold<P,M:Sync+'static>{
     phase:u8,
     closing:bool,
 }
+impl<P,M:Sync+'static> NativeInitializationFold<P,M>{
+    /// 🔎️ The retained fold phase of the current mutation.
+    pub fn phase(&self)->u8{self.phase}
+}
 impl<P,M:Sync+'static> Default for NativeInitializationFold<P,M>{fn default()->Self{Self{replacement:Default::default(),replacement_key:None,failure:None,history:None,issuer:None,issuer_close:None,input:Default::default(),owner:None,next:None,next_close:None,revision:[0;32],phase:0,closing:false}}}
 fn poll_outcome<T:Into<RetainedCloneStep>>(poll:semio_framework_value::RetainedWorkPoll<T,semio_framework_value::OriginalRetirementFailure>)->semio_framework_value::RetainedWorkOutcome{match poll{semio_framework_value::RetainedWorkPoll::Pending{work}=>semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},semio_framework_value::RetainedWorkPoll::Complete(turn)=>semio_framework_value::RetainedWorkOutcome{result:turn.result.map(Into::into).map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),work:turn.work}}}
 fn value_poll_outcome(poll:semio_framework_value::RetainedWorkPoll)->semio_framework_value::RetainedWorkOutcome{match poll{semio_framework_value::RetainedWorkPoll::Pending{work}=>semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn}}

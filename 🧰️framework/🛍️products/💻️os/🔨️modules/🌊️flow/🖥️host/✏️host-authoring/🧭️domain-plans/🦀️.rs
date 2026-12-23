@@ -18,7 +18,7 @@ impl FlowAuthoringPlan {
   if source.synapses().iter().any(|wire|wire.from==from&&wire.from_port==from_port&&wire.to==to&&wire.to_port==to_port){return Err(FlowCoreError::ConnectionAlreadyExists)}
   let source_types=widget_port_value_types(from,from_port,PortSide::Output,&source.widgets(),&source.synapses(),infos);
   let target_types=widget_port_value_types(to,to_port,PortSide::Input,&source.widgets(),&source.synapses(),infos);
-  if !port_value_types_compatible(&source_types,&target_types){return Err(FlowCoreError::IncompatiblePortTypes{source:format!("{from}@{from_port}"),source_type:source_types.join(","),target:format!("{to}@{to_port}"),target_type:target_types.join(",")})}
+  if !port_value_types_compatible(&source_types,&target_types)&&semio_os_flow_operators::registry::flow_conversion_between_nodes(&source.widgets(),from,to,&source_types,&target_types).is_none(){return Err(FlowCoreError::IncompatiblePortTypes{source:format!("{from}@{from_port}"),source_type:source_types.join(","),target:format!("{to}@{to_port}"),target_type:target_types.join(",")})}
   let mut leaves:Vec<_>=source.synapses().iter().filter(|wire|wire.to==to&&wire.to_port==to_port).map(|wire|FlowMutation::RemoveSynapse(RemoveSynapse{id:wire.id.clone()})).collect();
   let id=loop{serials.synapse=serials.synapse.wrapping_add(1);let id=format!("s{}",serials.synapse);if source.synapses().iter().filter(|wire|!(wire.to==to&&wire.to_port==to_port)).all(|wire|wire.id!=id){break id}};
   let index=source.synapses().len()-leaves.len();

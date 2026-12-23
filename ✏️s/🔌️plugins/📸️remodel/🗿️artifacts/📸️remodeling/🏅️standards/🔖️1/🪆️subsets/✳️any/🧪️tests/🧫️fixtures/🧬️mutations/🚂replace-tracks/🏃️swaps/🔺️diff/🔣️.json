@@ -17,7 +17,7 @@
         "id": "orbit-track-d",
         "length": 10,
         "class": "moving",
-        "meanSpeedMS": {
+        "meanSpeed": {
           "bits": "3fa00000"
         }
       },
@@ -25,7 +25,7 @@
         "id": "orbit-track-e",
         "length": 11,
         "class": "static",
-        "meanSpeedMS": {
+        "meanSpeed": {
           "bits": "00000000"
         }
       }

@@ -619,6 +619,7 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
         | Effect::DocumentOriginalUploadCancel { .. }
         | Effect::RegistryQuery { .. }
         | Effect::IoCompose { .. }
+        | Effect::IoRun { .. }
         | Effect::CacheDerive { .. }
         | Effect::CacheRead { .. }
         | Effect::SetTimer { .. }

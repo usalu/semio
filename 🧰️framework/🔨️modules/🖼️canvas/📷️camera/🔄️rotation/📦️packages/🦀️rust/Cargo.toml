@@ -1,0 +1,23 @@
+[workspace]
+
+[package]
+name = "semio-framework-canvas-camera-rotation"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+description = "Screen and document coordinates of a flip-free canvas view with pan, zoom and rotation"
+
+[package.metadata.semio]
+role = "framework"
+id = "canvas-camera-rotation"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { version = "1.0.149", features = ["float_roundtrip"] }

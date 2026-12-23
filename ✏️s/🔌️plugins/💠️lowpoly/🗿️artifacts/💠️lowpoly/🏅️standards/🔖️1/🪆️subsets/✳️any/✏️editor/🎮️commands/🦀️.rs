@@ -7,6 +7,8 @@ extern crate semio_framework_value_derive as value_derive;
 //#region 🧩️Modules
 #[path = "➕️add-primitive/🦀️.rs"]
 pub mod add_primitive;
+#[path = "🪜️staged/🦀️.rs"]
+pub mod staged;
 #[path = "🎥️camera/🦀️.rs"]
 pub mod camera;
 #[path = "👁️chrome/🦀️.rs"]
@@ -27,6 +29,8 @@ pub mod paint;
 pub mod patch_object;
 #[path = "🗂️selection/🦀️.rs"]
 pub mod selection;
+#[path = "🎛️operation/🦀️.rs"]
+pub mod operation;
 #[path = "🌞️sun/🦀️.rs"]
 pub mod sun;
 #[path = "🧲️transform/🦀️.rs"]

@@ -1,3 +1,4 @@
+use crate::editor::animate::commands::media::{export_deck, import_deck_file, load_deck_request};
 use crate::{editor::animate::commands::add_tile, editor::animate::commands::canvas_pointer_down, editor::animate::commands::clear_tiles, editor::animate::commands::copy_prompt, editor::animate::commands::delete_selection, editor::animate::commands::delete_tile, editor::animate::commands::engagement_input, editor::animate::commands::engagement_submit, editor::animate::commands::export_video_from_deck, editor::animate::commands::no_operation, editor::animate::commands::patch_tile_crops, editor::animate::commands::rename_tiles, editor::animate::commands::reset_grid, editor::animate::commands::seed_grid, editor::animate::commands::set_active_example, editor::animate::commands::set_frame, editor::animate::commands::set_source};
 use crate::editor::animate::config::PresentationConfigMutation;
 use crate::editor::animate::modes::main;
@@ -542,6 +543,9 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         ("noMutation", "no-op"),
         ("copyPrompt", "copy-prompt"),
         ("exportVideoFromDeck", "export-video-from-deck"),
+        ("exportDeck", "export-deck"),
+        ("loadDeckRequest", "load-deck-request"),
+        ("importDeckFile", "import-deck-file"),
     ];
     for (command, (id, keyword)) in every_command().into_iter().zip(expected_keywords) {
         assert_eq!(command.command_id(), id);
@@ -571,7 +575,7 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 /// 🔢️ The declared `PresentationCommand` row count. It was 18 while a `setLocale` row existed; the
 /// locale moved to the window config and the row was dropped, so the count belongs in ONE place that
 /// both the uniqueness law and the wire-keyword table read.
-pub(crate) const PRESENTATION_COMMAND_ROW_COUNT: usize = 17;
+pub(crate) const PRESENTATION_COMMAND_ROW_COUNT: usize = 20;
 
 /// 🧾️ One representative value per row, in declaration (= binary ordinal) order.
 pub(crate) fn every_command() -> Vec<PresentationCommand> {
@@ -593,6 +597,9 @@ pub(crate) fn every_command() -> Vec<PresentationCommand> {
         PresentationCommand::NoOperation(no_operation::NoOperation {}),
         PresentationCommand::CopyPrompt(copy_prompt::CopyPrompt {}),
         PresentationCommand::ExportVideoFromDeck(export_video_from_deck::ExportVideoFromDeck { scene_json: "{}".into() }),
+        PresentationCommand::ExportDeck(export_deck::ExportDeck { format: "pptx".into(), payload: String::new() }),
+        PresentationCommand::LoadDeckRequest(load_deck_request::LoadDeckRequest {}),
+        PresentationCommand::ImportDeckFile(import_deck_file::ImportDeckFile { name: "deck.md".into(), payload: "# One".into() }),
     ]
 }
 //#endregion 🔖️CommandSurfaceTests

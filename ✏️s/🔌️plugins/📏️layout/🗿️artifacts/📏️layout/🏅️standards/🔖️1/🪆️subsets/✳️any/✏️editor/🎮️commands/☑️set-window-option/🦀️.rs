@@ -11,6 +11,8 @@ use semio_framework_value_derive::{FromValue, ToValue};
 pub const SHOW_GUIDES: &str = "showGuides";
 pub const SHOW_MARGINS: &str = "showMargins";
 pub const SHOW_INHERITED_FRAMES: &str = "showInheritedFrames";
+pub const SHOW_RULERS: &str = "showRulers";
+pub const SNAPPING: &str = "snapping";
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "set-window-option")]

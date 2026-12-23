@@ -96,7 +96,7 @@
         "errors": [
           {
             "questionId": "position",
-            "code": "range"
+            "code": "range", "bound": 1
           }
         ]
       }
@@ -115,7 +115,7 @@
         "errors": [
           {
             "questionId": "position",
-            "code": "range"
+            "code": "range", "bound": 5
           }
         ]
       }
@@ -134,7 +134,7 @@
         "errors": [
           {
             "questionId": "position",
-            "code": "step"
+            "code": "step", "bound": 2
           }
         ]
       }

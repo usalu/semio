@@ -4,6 +4,7 @@
   "perLine": 94,
   "lines": 54,
   "digest": "c039b250aca2a07d7c499a0d7d6f3a1018424a08c034fe5a307211e030619038",
+  "mixed": {"line": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2x3,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:65537b", "images": [{"root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "width": 2, "height": 3}]},
   "broken": [
     {
       "name": "an upper case address",

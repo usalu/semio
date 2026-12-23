@@ -1,5 +1,5 @@
 //! 📤️ The `brep` subset's export conversions: the serializer leaves that carry `s.stdio.semio` `brep` documents out of step, and the
-//! `CONVERSION` that registers and declares their composer rows.
+//! `CONVERSION` that registers and declares their io edges.
 
 #![allow(async_fn_in_trait)]
 
@@ -9,6 +9,14 @@ extern crate semio_os_kernel as store;
     pub mod serializers {
         #[path = "."]
         pub mod artifacts {
+            #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🔺️mesh/🦀️.rs"]
+                    pub mod mesh;
+                }
+            }
             #[path = "."]
             pub mod step {
                 #[path = "."]
@@ -24,26 +32,12 @@ extern crate semio_os_kernel as store;
         }
     }
 
-use semio_s_artifact_stdio_semio_base::SemioConversion;
-use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+use semio_plugin::serializer_io_entry_of;
 
-/// 🧾️ This direction's composer rows, built once.
-pub fn entries() -> &'static [ComposerEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::step::v_ap214::any::SemioBrepToStep>()]).as_slice()
-}
-
-/// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
-pub const CONVERSION: SemioConversion = SemioConversion { declare, register };
-
-fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDeclarationBuilder<DeclarationReady> {
-    static COMPOSERS: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    builder.composers(semio_s_artifact_stdio_semio_base::semio_written(entries(), &COMPOSERS))
-}
-
-fn register() {
-    register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
-}
+semio_s_artifact_stdio_semio_base::semio_io_conversion![
+    serializer_io_entry_of::<serializers::artifacts::semio::v1::mesh::SemioBrepToMesh>(),
+    serializer_io_entry_of::<serializers::artifacts::step::v_ap214::any::SemioBrepToStep>(),
+];
 
 /// 🖊️ DWG mesh export for the BREP artifact.
 pub mod dwg {
@@ -57,6 +51,11 @@ pub mod dwg {
             let drawing = semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::mesh_to_dwg_drawing(mesh)?;
             semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::dwg_to_bytes(&drawing)
         }
+    }
+
+    /// 📦️ Encodes one tessellated mesh, the closing step of a stepped export.
+    pub fn encode(mesh: &semio_framework_mesh_engine::MeshData) -> Result<Vec<u8>, BrepError> {
+        semio_framework_mesh_engine::io::MeshExporter::export(&DwgExporter, mesh).map_err(|message| BrepError::Operation(format!("operation failed: {message}")))
     }
 
     /// 🔐️ Encodes tessellated BREP geometry through the DWG artifact codec.

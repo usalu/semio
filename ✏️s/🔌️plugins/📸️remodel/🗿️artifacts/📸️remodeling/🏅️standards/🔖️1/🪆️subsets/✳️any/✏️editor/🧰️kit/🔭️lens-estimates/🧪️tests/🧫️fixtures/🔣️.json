@@ -1,0 +1,10 @@
+{
+  "estimates": {
+    "lenses": [
+      { "streamId": "stream-1", "extent": [320, 240], "focal": [272.5, 272.5], "principal": [159.5, 119.5], "focalSigma": 1.25, "radial": { "coefficients": [-0.074, -0.007], "sigma": [0.015, 0.027] }, "rmsPx": 0.5, "cameras": 6, "observations": 540 }
+    ]
+  },
+  "onRaster": { "raster": [640, 480], "focal": [545.0, 545.0], "principal": [319.5, 239.5], "focalSigma": 2.5, "rmsPx": 1.0 },
+  "held": { "id": "cam-a", "label": "Phone", "model": "brownConrady", "distortion": [0.1, 0.1, 0.02, 0.001, -0.001] },
+  "calibration": { "model": "brownConrady", "label": "Phone", "distortion": [-0.074, -0.007, 0.02, 0.001, -0.001] }
+}

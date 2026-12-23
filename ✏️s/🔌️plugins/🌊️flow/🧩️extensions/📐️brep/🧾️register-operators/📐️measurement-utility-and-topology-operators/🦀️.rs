@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// 📏 Registers the volume, area, length, center of mass, bounding box, distance, closest point, classify and validate operators.
+/// 📏 Registers the volume, area, length, center of mass, mass properties, bounding box, distance, closest point, classify and validate operators.
 pub(super) fn register_measurements(registry: &mut Registry, session: &Session) {
     register_typed(
         registry,
@@ -27,6 +27,28 @@ pub(super) fn register_measurements(registry: &mut Registry, session: &Session) 
         operator_info("brep.measure.centerOfMass", vec![geometry_channel("geometry", "brep.measure.centerOfMass")], vec![out_center()], &["Measure"]),
         Box::new(CenterOfMass(session.capture())),
         &["point"],
+    );
+    register_typed(
+        registry,
+        operator_info(
+            "brep.measure.massProperties",
+            vec![geometry_channel("geometry", "brep.measure.massProperties")],
+            vec![
+                ChannelSpec::named("V", "Vol", "volume", "Volume").with_value_types(&["number"]),
+                ChannelSpec::named("A", "Area", "area", "Area").with_value_types(&["number"]),
+                ChannelSpec::named("P", "CoM", "centroid", "Centroid").with_value_types(&["point"]),
+                ChannelSpec::named("XX", "Ixx", "ixx", "InertiaXX").with_value_types(&["number"]),
+                ChannelSpec::named("YY", "Iyy", "iyy", "InertiaYY").with_value_types(&["number"]),
+                ChannelSpec::named("ZZ", "Izz", "izz", "InertiaZZ").with_value_types(&["number"]),
+                ChannelSpec::named("XY", "Ixy", "ixy", "InertiaXY").with_value_types(&["number"]),
+                ChannelSpec::named("XZ", "Ixz", "ixz", "InertiaXZ").with_value_types(&["number"]),
+                ChannelSpec::named("YZ", "Iyz", "iyz", "InertiaYZ").with_value_types(&["number"]),
+                ChannelSpec::named("E", "Err", "errorEstimate", "ErrorEstimate").with_value_types(&["number"]),
+            ],
+            &["Measure"],
+        ),
+        Box::new(MassProperties(session.capture())),
+        &["number", "point"],
     );
     reg_geo(registry, "brep.measure.boundingBox", vec![geometry_channel("geometry", "brep.measure.boundingBox")], out_box(), &["Measure"], Box::new(BoundingBox(session.capture())));
     register_typed(

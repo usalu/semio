@@ -347,22 +347,32 @@ fn keeping_a_partial_result_pins_the_decided_pixels_in_one_edit() {
     close(&mut app);
 }
 
+fn dispatch_command(app: &mut BitmapApp, command_id: &str, args: serde_json::Value) -> Result<InvocationResult, impl std::fmt::Debug> {
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: block_on(app.app.app.instance_id()).to_string() }, command_id: command_id.into() };
+    let args = semio_framework_value::DslValue::from(&args);
+    let meta = input_meta();
+    block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.app, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close))
+}
+
+fn command(app: &mut BitmapApp, command_id: &str, args: serde_json::Value) -> InvocationResult {
+    let dispatched = dispatch_command(app, command_id, args);
+    settle(app, dispatched)
+}
+
 /// 🚧️ A pin the restriction excludes is refused as a whole and leaves the document as it is.
 #[test]
 fn a_pin_the_restriction_excludes_changes_nothing() {
     let mut app = app();
-    dispatch_input_action(&mut app, "restrict-cells", serde_json::json!({ "cells": ["0:0"], "colors": [0] }));
+    command(&mut app, "restrict-cells", serde_json::json!({ "cells": ["0:0"], "colors": [0] }));
     let restricted = app.snapshot().expect("projection");
     assert_eq!(restricted.restricted.len(), 1);
-    let meta = input_meta();
-    let args = semio_framework_value::DslValue::from(&serde_json::json!({ "cells": ["0:0", "1:0"], "color": 1 }));
-    let admitted = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "pin-cells", Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let admitted = dispatch_command(&mut app, "pin-cells", serde_json::json!({ "cells": ["0:0", "1:0"], "color": 1 }));
     if admitted.is_ok() {
         let settled = block_on(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.app, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx()));
         assert!(settled.map_or(true, |receipt| receipt.history_patches.iter().all(|patch| patch.upserts.is_empty())), "a refused pin is no history");
     }
     assert_eq!(app.snapshot().expect("projection"), restricted);
-    dispatch_input_action(&mut app, "pin-cells", serde_json::json!({ "cells": ["0:0"], "color": 0 }));
+    command(&mut app, "pin-cells", serde_json::json!({ "cells": ["0:0"], "color": 0 }));
     let pinned = app.snapshot().expect("projection");
     assert_eq!((pinned.pinned.len(), pinned.restricted), (1, restricted.restricted));
     close(&mut app);

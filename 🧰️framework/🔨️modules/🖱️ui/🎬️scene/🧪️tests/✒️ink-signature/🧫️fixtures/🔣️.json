@@ -1,0 +1,35 @@
+{
+  "documents": [
+    {
+      "name": "editable unsigned English",
+      "input": { "label": "Signature", "locale": "en", "disabled": false, "value": null, "commit": { "controllerId": "forms", "action": "setTryValue", "argument": "valueJsonChunks", "arguments": { "key": "q1", "windowId": "try-1", "windowKindId": "forms-try" } } },
+      "document": { "schema": "ink.signature", "label": "Signature", "locale": "en", "disabled": false, "reduced": false, "value": null, "commit": { "controllerId": "forms", "action": "setTryValue", "argument": "valueJsonChunks", "arguments": { "key": "q1", "windowId": "try-1", "windowKindId": "forms-try" } } },
+      "interactive": true
+    },
+    {
+      "name": "read-only German preview with characters that need escaping",
+      "input": { "label": "Unterschrift \"A\\B\"\n\u0001 Ü", "locale": "de", "disabled": false, "value": { "width": 600, "height": 200, "strokes": [[10, 20, 30, 40], [5, 5]] }, "commit": null },
+      "document": { "schema": "ink.signature", "label": "Unterschrift \"A\\B\"\n\u0001 Ü", "locale": "de", "disabled": false, "reduced": false, "value": { "width": 600, "height": 200, "strokes": [[10, 20, 30, 40], [5, 5]] } },
+      "interactive": false
+    },
+    {
+      "name": "disabled",
+      "input": { "label": "Signature", "locale": "en", "disabled": true, "value": null, "commit": null },
+      "document": { "schema": "ink.signature", "label": "Signature", "locale": "en", "disabled": true, "reduced": false, "value": null },
+      "interactive": false
+    }
+  ],
+  "simplify": [
+    { "name": "collinear", "tolerance": 1.2, "input": [0, 0, 5, 0, 10, 0], "output": [0, 0, 10, 0] },
+    { "name": "corner", "tolerance": 1.2, "input": [0, 0, 5, 0, 10, 0, 10, 5, 10, 10], "output": [0, 0, 10, 0, 10, 10] },
+    { "name": "jitter", "tolerance": 1.2, "input": [0, 0, 1, 1, 2, 0, 3, 1, 40, 0], "output": [0, 0, 40, 0] },
+    { "name": "closed", "tolerance": 1.2, "input": [0, 0, 10, 0, 10, 10, 0, 10, 0, 0], "output": [0, 0, 10, 0, 10, 10, 0, 10, 0, 0] },
+    { "name": "dot", "tolerance": 1.2, "input": [7, 7], "output": [7, 7] }
+  ],
+  "normalize": [
+    { "name": "rounds, clamps and drops repeats", "width": 600, "height": 200, "samples": [[-5, -5], [0.2, 0.4], [300.4, 40.5], [700, 300]], "stroke": [0, 0, 300, 41, 600, 200] }
+  ],
+  "typed": [
+    { "name": "Li", "text": "I", "width": 600, "height": 200, "strokes": [[283, 50, 317, 50], [300, 50, 300, 150], [283, 150, 317, 150]] }
+  ]
+}

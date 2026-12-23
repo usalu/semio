@@ -341,7 +341,7 @@
       "window": "blueprint",
       "command": "setWindowOption",
       "args": {
-        "option": "showRulers",
+        "option": "showFolios",
         "enabled": false
       },
       "code": "layout-window-option-unknown"

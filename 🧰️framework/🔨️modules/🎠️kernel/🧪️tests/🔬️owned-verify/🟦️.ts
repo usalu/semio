@@ -3,7 +3,7 @@ import { runCmd, runCargo } from "../../../🏃️process/📦️packages/🟦�
 import { runtimeExecutableV1 } from "../../../⚙️runtime/🏷️identity/🟦️.ts";
 import { join } from "node:path";
 
-/** 🧪️ Runs the verification lanes owned by the kernel domain: media-export-encoding, file-open-import, ui-dirty-scope, spawned-job-drive. */
+/** 🧪️ Runs the verification lanes owned by the kernel domain: media-export-encoding, file-open-import, media-frames-request, ui-dirty-scope, spawned-job-drive. */
 export class OwnedVerifyScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     if (segments[0] === "media-export-encoding") {
@@ -14,6 +14,11 @@ export class OwnedVerifyScript extends BundleScript {
         await runCargo(["test", "--manifest-path", "Cargo.toml", "-p", "semio-framework-io-base64", "--", "--nocapture"], this.repoRoot);
         await runCargo(["test", "--manifest-path", "Cargo.toml", "-p", "semio-framework", "--lib", "media_export_encoding", "--", "--nocapture"], this.repoRoot);
       }
+      return;
+    }
+    if (segments[0] === "media-frames-request") {
+      const { testMediaFramesRequestContract } = await import("../🎞️media-frames-request/🟦️.ts");
+      testMediaFramesRequestContract();
       return;
     }
     if (segments[0] === "file-open-import") {

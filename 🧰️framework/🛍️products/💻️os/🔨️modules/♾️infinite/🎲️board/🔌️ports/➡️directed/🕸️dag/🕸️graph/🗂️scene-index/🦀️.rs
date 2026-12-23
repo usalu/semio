@@ -32,6 +32,7 @@ struct RowKey {
     reduced_motion: bool,
     status: DagNodeEvalStatusKind,
     ghost: bool,
+    attention: bool,
 }
 
 pub(super) struct CachedRows {
@@ -277,17 +278,17 @@ impl DagGraphState {
 
     /// 🏷️ The rows of one node, laid out again only when something but its position changed.
     #[allow(clippy::too_many_arguments, reason = "one positional argument per input of a row layout")]
-    pub fn node_rows(&self, node: &DagNodeSpec, zoom: f64, pinned: Option<DagDrawLod>, reduced_motion: bool, status: DagNodeEvalStatusKind, ghost: bool) -> Vec<DagTextRow> {
+    pub fn node_rows(&self, node: &DagNodeSpec, zoom: f64, pinned: Option<DagDrawLod>, reduced_motion: bool, status: DagNodeEvalStatusKind, ghost: bool, attention: bool) -> Vec<DagTextRow> {
         let mut centred = node.clone();
         (centred.x, centred.y) = (0.0, 0.0);
-        let key = RowKey { node: centred, zoom: zoom.to_bits(), pinned, reduced_motion, status, ghost };
+        let key = RowKey { node: centred, zoom: zoom.to_bits(), pinned, reduced_motion, status, ghost, attention };
         let slot = if ghost { String::new() } else { node.id.clone() };
         let mut cache = self.scene.rows.borrow_mut();
         let found = match cache.get(&slot) {
             Some(found) if found.key == key => found,
             _ => {
                 self.scene.count(|work| work.layouts += 1);
-                let rows = dag_rows_at_zoom(DagRowInput { node: &key.node, facts: self.scene.facts.get(&node.id), level: DagDrawLod::Normal, zoom, status, ghost }, pinned, reduced_motion);
+                let rows = dag_rows_at_zoom(DagRowInput { node: &key.node, facts: self.scene.facts.get(&node.id), level: DagDrawLod::Normal, zoom, status, ghost, attention }, pinned, reduced_motion);
                 cache.insert(slot.clone(), CachedRows { key, rows });
                 &cache[&slot]
             }

@@ -61,6 +61,19 @@ pub fn create_forms_app() -> AppDefinition {
             .mutation("submit", LocalizedLabel::native("Submit", "Absenden"))
             .shell_command("exportSnapshot", LocalizedLabel::native("Export Form", "Formular exportieren"), "transfer")
             .shell_command("exportResponses", LocalizedLabel::native("Export Responses", "Antworten exportieren"), "transfer")
+            .shell_command("exportTable", LocalizedLabel::native("Export Table", "Tabelle exportieren"), "transfer")
+            .app_command("importTableRequest", LocalizedLabel::native("Import Table or Form…", "Tabelle oder Formular importieren…"), "transfer", ActionKind::Shell)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importTableFile", LocalizedLabel::native("Import Table File", "Tabellendatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .command_args("exportTable", vec![
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new("xlsx", LocalizedLabel::data("XLSX")), ActionArgOption::new("csv", LocalizedLabel::data("CSV")), ActionArgOption::new("tsv", LocalizedLabel::data("TSV")), ActionArgOption::new("json", LocalizedLabel::data("JSON")), ActionArgOption::new("zip", LocalizedLabel::data("ZIP"))]).default_value(&"xlsx"),
+                ActionArgDef::select("table", LocalizedLabel::native("Table (csv and tsv)", "Tabelle (csv und tsv)"), vec![ActionArgOption::new("definition", LocalizedLabel::native("Questions", "Fragen")), ActionArgOption::new("responses", LocalizedLabel::native("Responses", "Antworten"))]).default_value(&"definition"),
+            ])
+            .command_args("importTableFile", ActionArgDef::file_drop(&import_table_request::FORMS_TABLE_EXTENSIONS, import_table_request::FORMS_TABLE_FILE_RAW_BYTES))
+            .action_describe("exportTable", LocalizedLabel::native("Downloads the questions or the responses as a table, both as a spreadsheet, or the whole form as JSON or ZIP.", "Lädt die Fragen oder die Antworten als Tabelle, beide als Tabellenkalkulation oder das ganze Formular als JSON oder ZIP herunter."))
+            .action_describe("importTableRequest", LocalizedLabel::native("Opens the host's file picker for a CSV, TSV, XLSX, JSON or ZIP file, which is then merged into the form.", "Öffnet die Dateiauswahl des Hosts für eine CSV-, TSV-, XLSX-, JSON- oder ZIP-Datei, die dann in das Formular eingefügt wird."))
+            .action_describe("importTableFile", LocalizedLabel::native("Merges the questions and responses of a file into the form by id, as one undoable edit, and names every row it could not use.", "Fügt die Fragen und Antworten einer Datei anhand ihrer Id als eine rückgängig machbare Änderung in das Formular ein und nennt jede nicht verwendbare Zeile."))
+            .action_destructive("exportTable")
+            .action_destructive("importTableFile")
             .mutation_command("discardResponse", LocalizedLabel::native("Remove Response", "Antwort entfernen"), "document")
             .command_args("exportResponses", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new("json", LocalizedLabel::data("JSON")), ActionArgOption::new("csv", LocalizedLabel::data("CSV"))]).default_value(&"json")])
             .command_args("discardResponse", vec![ActionArgDef::text("id", LocalizedLabel::native("Response", "Antwort")).required().hidden()])
@@ -131,6 +144,9 @@ pub fn create_forms_app() -> AppDefinition {
             .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportResponses", InteractiveJobClassification::Migrated)
             .action_interactive_job("discardResponse", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportTable", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importTableRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importTableFile", InteractiveJobClassification::Migrated)
             .command_args("addBlock", vec![
                 ActionArgDef::select(
                     "kind",

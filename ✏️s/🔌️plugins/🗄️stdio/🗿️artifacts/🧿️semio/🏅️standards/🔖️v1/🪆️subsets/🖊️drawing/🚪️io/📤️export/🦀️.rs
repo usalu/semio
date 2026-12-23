@@ -14,6 +14,24 @@ mod png_raster_oracle;
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "."]
+                    pub mod image {
+                        #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🖼️image/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                    #[path = "."]
+                    pub mod document {
+                        #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod svg {
                 #[path = "."]
                 pub mod v1_1 {
@@ -61,6 +79,7 @@ mod png_raster_oracle;
     }
 
 use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+use semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed;
 use semio_s_artifact_stdio_semio_base::SemioConversion;
 use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
 
@@ -82,16 +101,53 @@ fn register() {
     register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
 }
 
-/// 📄️ The file bytes of `drawing` in `format` — the one call every domain artifact that projects
+/// 🌐️ The DXF or DWG bytes of a world drawing (y up, a map or model space), written with its coordinates as they are.
+pub fn encode_world_drawing(drawing: &semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
+    use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
+    match format {
+        SemioDrawingFormat::Dxf => Ok(semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&crate::serializers::artifacts::dxf::v_r12::any::dxf_from_drawing(drawing, DrawingAxis::World).map_err(|e| e.to_string())?).into_bytes()),
+        SemioDrawingFormat::Dwg => semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&crate::serializers::artifacts::dwg::v_ac1024::any::dwg_from_drawing(drawing, DrawingAxis::World).map_err(|e| e.to_string())?),
+        SemioDrawingFormat::Svg | SemioDrawingFormat::Png => Err("semio/drawing world export: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
+    }
+}
+
+/// 📄️ The file bytes of the page drawing `drawing` in `format` — the one call every domain artifact that projects
 /// into a drawing makes, so each standard format has exactly one writer in the repository.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_drawing(drawing: &semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
-    use {crate::serializers::artifacts::dwg::v_ac1024::any::SemioDrawingToDwg, crate::serializers::artifacts::dxf::v_r12::any::SemioDrawingToDxf, semio_s_artifact_stdio_semio_drawing_png_export::SemioDrawingToPng};
-    use semio_plugin::{ ArtifactSerializer};
+    Ok(encode_drawing_reporting(drawing, format)?.value)
+}
+
+/// 🩹️ [`encode_drawing`] with what had to be adjusted for the format.
+pub fn encode_drawing_reporting(drawing: &semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<Noticed<Vec<u8>>, String> {
+    use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
+    use semio_s_artifact_stdio_semio_drawing_png_export::{encode_raster_png, DrawingRasterizer};
     match format {
-        SemioDrawingFormat::Svg => semio_s_artifact_stdio_semio_drawing_svg_export::encode_svg(drawing),
-        SemioDrawingFormat::Dxf => Ok(semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&::semio_framework_async::poll::resolve_ready(SemioDrawingToDxf::serialize(drawing)).map_err(|e| e.to_string())?).into_bytes()),
-        SemioDrawingFormat::Dwg => semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&::semio_framework_async::poll::resolve_ready(SemioDrawingToDwg::serialize(drawing)).map_err(|e| e.to_string())?),
-        SemioDrawingFormat::Png => semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&::semio_framework_async::poll::resolve_ready(SemioDrawingToPng::serialize(drawing)).map_err(|e| e.to_string())?),
+        SemioDrawingFormat::Svg => {
+            let svg = semio_s_artifact_stdio_semio_drawing_svg_export::svg_from_drawing(drawing).map_err(|e| e.to_string())?;
+            Ok(Noticed { value: svg.value.export_utf8()?, notices: svg.notices })
+        }
+        SemioDrawingFormat::Dxf => {
+            let dxf = crate::serializers::artifacts::dxf::v_r12::any::dxf_from_drawing_reporting(drawing, DrawingAxis::Page).map_err(|e| e.to_string())?;
+            Ok(dxf.map(|dxf| semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&dxf).into_bytes()))
+        }
+        SemioDrawingFormat::Dwg => {
+            let dwg = crate::serializers::artifacts::dwg::v_ac1024::any::dwg_from_drawing_reporting(drawing, DrawingAxis::Page).map_err(|e| e.to_string())?;
+            Ok(Noticed { value: semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&dwg.value)?, notices: dwg.notices })
+        }
+        SemioDrawingFormat::Png => {
+            let mut rasterizer = DrawingRasterizer::new(drawing).map_err(|e| e.to_string())?;
+            while rasterizer.step().map_err(|e| e.to_string())? {}
+            let raster = rasterizer.finish();
+            Ok(Noticed { value: encode_raster_png(raster.value)?, notices: raster.notices })
+        }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod codec_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌉️hub-conversions/🦀️.rs"]
+mod hub_conversion_tests;

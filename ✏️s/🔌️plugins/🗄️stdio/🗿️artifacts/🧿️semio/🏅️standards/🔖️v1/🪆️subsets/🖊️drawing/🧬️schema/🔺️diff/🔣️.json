@@ -114,6 +114,16 @@
             "number",
             "null"
           ]
+        },
+        "paint": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/drawing/snapshot.json#/$defs/DrawPaint"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },

@@ -45,6 +45,13 @@
       "encoding": "json"
     },
     {
+      "lane": "marks",
+      "field": "marks",
+      "bodyKey": "framework.scene.nodeGraph.marks",
+      "optional": true,
+      "encoding": "json"
+    },
+    {
       "lane": "previewOff",
       "field": "previewOffJson",
       "bodyKey": "framework.scene.nodeGraph.previewOff",
@@ -172,6 +179,17 @@
     ],
     "highlighted": [
       "node@out"
+    ],
+    "marks": [
+      {
+        "target": "node",
+        "tone": "added",
+        "label": "Grüße 日本語 🌍"
+      },
+      {
+        "target": "wire",
+        "tone": "forbidden"
+      }
     ],
     "viewport": {
       "x": 1,

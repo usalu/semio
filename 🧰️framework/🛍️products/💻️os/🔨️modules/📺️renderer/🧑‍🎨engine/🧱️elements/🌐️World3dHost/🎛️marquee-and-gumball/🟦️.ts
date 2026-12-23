@@ -6,6 +6,7 @@ import { type WorldGumballEvent, worldGumballStep } from "../🧮️gumball-math
 import { mergeIdSet, mergeMarqueeInstanceIds, raycastWorldPlanePoint, resolveClickInstanceId, resolveMarqueeComponentIds, resolveMarqueeInstanceIds, mergeReferencedMarqueeComponents, resolveReferencedMarqueeComponents } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { clearWorldCatalogueDropPreview, clearWorldSelectionPreview, setWorldCatalogueDropPreview, setWorldSelectionPreview, world3dRelocateDispatchArgsV1, world3dRelocateDragTargetV1, type World3dRelocateSession } from "../🗂️catalogue-drop/🟦️.tsx";
 import type { WorldCore5 } from "../🔀️paint-and-projection/🟦️.ts";
+import { worldVisibleComponentsV1 } from "../🫥️occlusion/🧩️components/🟦️.ts";
 import { useWorldHandleDrag } from "../🧲️handle-drag/🪝️session/🟦️.ts";
 
 // #region World3dHost
@@ -26,9 +27,12 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     }
     const referenced = resolveReferencedMarqueeComponents(instances, meshes, selectionMode, path, rect, camera, method, coverage);
     if (referenced) return { mergedComponentIds: null, mergedInstanceIds: null, mergedComponentTargets: mergeReferencedMarqueeComponents(instances, meshes, selectionMode, mergeMode, selection.ids ?? [], referenced).map((component) => component.target) };
-    const hits = resolveMarqueeComponentIds(instances, meshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage);
+    let hits = resolveMarqueeComponentIds(instances, meshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage);
+    const active = selection.marqueeVisibleOnly ? instances.find((instance) => instance.id === selection.activeObjectId || instance.interactionId === selection.activeObjectId) : undefined;
+    const activeMesh = active ? meshes.find((mesh) => mesh.id === (active.meshId ?? active.id))?.data : undefined;
+    if (active && activeMesh) hits = worldVisibleComponentsV1(active, activeMesh, selectionMode, hits, camera, rect);
     return { mergedComponentIds: mergeIdSet(mergeMode, selection.componentIds ?? [], hits), mergedInstanceIds: null };
-  }, [cameraRef, hostRef, instances, meshes, method, selection.activeObjectId, selection.componentIds, selection.ids, selectionMode]);
+  }, [cameraRef, hostRef, instances, meshes, method, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode]);
   const marqueePreview = useMemo(() => marqueeDragActive
     ? projectMarqueeSelection(marqueePath, marqueeMergeMode, marqueeCoverage)
     : { mergedComponentIds: null, mergedInstanceIds: null },

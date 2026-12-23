@@ -17,6 +17,8 @@ pub struct VolumetricMass {
     pub inertia: [[f64; 3]; 3],
     pub principal: PrincipalInertia,
     pub error_estimate: f64,
+    /// 🙃️ At least one measured solid or closed shell is inside out.
+    pub inside_out: bool,
 }
 
 /// ⚖️ What a shape weighs: its boundary area, and its enclosed mass when it encloses volume.
@@ -30,7 +32,7 @@ pub struct ShapeMassProperties {
 
 fn volumetric(mass: &MassProperties) -> VolumetricMass {
     let centroid = [mass.centroid.x, mass.centroid.y, mass.centroid.z];
-    VolumetricMass { volume: mass.volume, centroid, inertia: mass.inertia, principal: principal_inertia(mass.inertia), error_estimate: mass.error_estimate }
+    VolumetricMass { volume: mass.volume, centroid, inertia: mass.inertia, principal: principal_inertia(mass.inertia), error_estimate: mass.error_estimate, inside_out: mass.inside_out }
 }
 
 /// 🏋️ Mass properties of `scope` integrated over its trimmed faces with relative tolerance `tolerance`.
@@ -45,8 +47,10 @@ pub fn mass_properties(body: &Body, scope: &ShapeScope, tolerance: f64) -> Resul
             let mut pieces = Vec::new();
             let (mut area, mut area_moment) = (0.0, [0.0; 3]);
             let mut error = 0.0;
+            let mut inside_out = false;
             for &solid in &members.solids {
                 let (mass, centroid) = solid_mass_with_area_centroid(body, solid, tolerance)?;
+                inside_out |= mass.inside_out;
                 area += mass.area;
                 area_moment = [area_moment[0] + mass.area * centroid.x, area_moment[1] + mass.area * centroid.y, area_moment[2] + mass.area * centroid.z];
                 error += mass.error_estimate * mass.volume;
@@ -54,7 +58,7 @@ pub fn mass_properties(body: &Body, scope: &ShapeScope, tolerance: f64) -> Resul
             }
             let whole = combine(&pieces).ok_or_else(|| KernelError::InvalidInput("shape has no volume".into()))?;
             let area_centroid = (area > 0.0).then(|| [area_moment[0] / area, area_moment[1] / area, area_moment[2] / area]);
-            let merged = VolumetricMass { volume: whole.mass, centroid: whole.centroid, inertia: whole.about_centroid, principal: principal_inertia(whole.about_centroid), error_estimate: error / whole.mass };
+            let merged = VolumetricMass { volume: whole.mass, centroid: whole.centroid, inertia: whole.about_centroid, principal: principal_inertia(whole.about_centroid), error_estimate: error / whole.mass, inside_out };
             Ok(ShapeMassProperties { area, area_centroid, volumetric: Some(merged) })
         }
         ShapeKind::Shell | ShapeKind::Face => {

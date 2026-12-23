@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")/../../../../../../.." || exit 2
 sources=${1:-$PWD}
-export SEMIO_OFFLOAD=off SEMIO_UNIT_CACHE_REMOTE=off
+export SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off
 before=none
 for attempt in $(seq 1 30); do
   log=$(mktemp)

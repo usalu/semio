@@ -1,0 +1,21 @@
+{
+  "description": "Views of one analytic texture. A view shows at pixel p the value gain * texture(m * (p - translation)) + bias, so the reference position appears at m^-1 * reference + translation. texture(q) = 0.5 + sum of amplitude * sin(fx * q.x + fy * q.y + phase).",
+  "width": 96,
+  "height": 96,
+  "texture": [
+    [0.13, 0.41, 0.09, 0.3],
+    [0.12, -0.17, 0.47, 1.1],
+    [0.11, 0.33, -0.29, 2.0],
+    [0.08, 0.71, 0.53, 0.7]
+  ],
+  "reference": [47.0, 45.0],
+  "reach": 4.0,
+  "tolerancePx": 0.05,
+  "views": [
+    { "name": "subpixel shift", "matrix": [1, 0, 0, 1], "translation": [0.37, -0.62], "gain": 1.0, "bias": 0.0, "start": [47, 45], "expected": [47.37, 44.38] },
+    { "name": "exposure change", "matrix": [1, 0, 0, 1], "translation": [-1.25, 0.8], "gain": 0.7, "bias": 0.12, "start": [47, 45], "expected": [45.75, 45.8] },
+    { "name": "scale and shear", "matrix": [1.08, 0.06, -0.04, 0.93], "translation": [5.47, -4.24], "gain": 1.0, "bias": 0.0, "start": [47, 45], "expected": [46.2030, 45.8991] },
+    { "name": "beyond reach", "matrix": [1, 0, 0, 1], "translation": [9.0, 0.0], "gain": 1.0, "bias": 0.0, "start": [47, 45], "expected": "rejected" },
+    { "name": "no texture", "matrix": [1, 0, 0, 1], "translation": [0.0, 0.0], "gain": 0.0, "bias": 0.5, "start": [47, 45], "expected": "rejected" }
+  ]
+}

@@ -93,9 +93,14 @@ fn group_row(labels: &Generation3dLabels, windows: &TreeWindows<'_>, section: &s
     tree_window_item(windows, item, &id, default_open, &section.items, |item| catalogue_row(labels, item))
 }
 
-pub fn render(labels: &Generation3dLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(labels: &Generation3dLabels, windows: &TreeWindows<'_>, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut sections = semio_os_flow::flow_palette_catalogue_sections();
     owning_exports(&mut sections);
+    let language = match locale {
+        semio_plugin::Locale::En => "en",
+        semio_plugin::Locale::De => "de",
+    };
+    semio_os_flow::catalogue::localize_flow_catalogue_sections(&mut sections, &semio_os_flow::catalogue::flow_text_surfaces(), language);
     let first_group = sections.first().map(|section| section.id.clone()).unwrap_or_default();
     PanelTreeBuilder::new("procedural-play-catalogue")?
         .window_section(windows, GENERATION_3D_PLAY_CATALOGUE_SECTION, Some(semio_s_procedural_core_semantic_ui::ui_label(labels.widgets.as_str())?), true, &sections, |section| group_row(labels, windows, section, section.id == first_group))?
@@ -109,8 +114,11 @@ pub fn catalogue() -> semio_os_flow::FlowAppCatalogue {
     catalogue
 }
 
-/// 📤️ One export roster is shared by the palette and retained catalogue projection.
+/// 📤️ One roster for the palette and retained catalogue projection: the artifact's own export formats, and no image input, which no 3D operator reads.
 fn owning_exports(sections: &mut [semio_os_flow::CatalogueSection]) {
+    for section in sections.iter_mut() {
+        section.items.retain(|item| item.kind != "inputImage");
+    }
     if let Some(outputs) = sections.iter_mut().find(|section| section.id == "outputs") {
         outputs.items.retain(|item| item.kind != "outputExport");
         outputs.items.extend(semio_s_artifact_procedural_3d_io::document_io::EXPORT_FORMATS.iter().map(|format| semio_os_flow::CatalogueItem { kind: "outputExport".into(), neuron_kind: None, action: None, format: Some(format.id.into()), name: format.label_en.into(), abbreviation: format.id.to_uppercase(), icon: "emoji:📤️".into(), summary: format.label_en.into() }));

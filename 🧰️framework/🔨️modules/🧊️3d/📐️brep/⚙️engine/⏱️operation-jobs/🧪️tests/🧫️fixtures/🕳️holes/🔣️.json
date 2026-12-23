@@ -1,0 +1,397 @@
+{
+ "tolerance": 1e-06,
+ "box": [
+  4,
+  3,
+  2
+ ],
+ "cases": [
+  {
+   "name": "through",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.607300918301277,
+   "notices": []
+  },
+  {
+   "name": "blind",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 1,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.80365045915064,
+   "notices": []
+  },
+  {
+   "name": "blind with a drill tip",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 1,
+   "tipAngle": 2.0594885173533086,
+   "head": null,
+   "volume": 23.79381890026226,
+   "notices": []
+  },
+  {
+   "name": "counterbore",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": {
+    "kind": "counterbore",
+    "diameter": 1.0,
+    "depth": 0.4
+   },
+   "volume": 23.37168146928204,
+   "notices": []
+  },
+  {
+   "name": "countersink",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": {
+    "kind": "countersink",
+    "diameter": 1.0,
+    "angle": 1.5707963267948966
+   },
+   "volume": 23.541851071351488,
+   "notices": []
+  },
+  {
+   "name": "two holes at once",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ],
+    [
+     3,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.21460183660255,
+   "notices": []
+  },
+  {
+   "name": "overlapping holes",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ],
+    [
+     1.3,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.326425641102954,
+   "notices": [
+    "hole.overlapping"
+   ]
+  },
+  {
+   "name": "repeated point",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ],
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.607300918301277,
+   "notices": [
+    "hole.repeated"
+   ]
+  },
+  {
+   "name": "deeper than the body",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 5,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.607300918301277,
+   "notices": [
+    "hole.through"
+   ]
+  },
+  {
+   "name": "tilted through",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0.49999999999999994,
+    0,
+    -0.8660254037844387
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.546550158941447,
+   "notices": []
+  },
+  {
+   "name": "point above the face",
+   "points": [
+    [
+     1,
+     1.5,
+     3
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.607300918301277,
+   "notices": [
+    "hole.pointMoved"
+   ]
+  },
+  {
+   "name": "direction out of the body",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.607300918301277,
+   "notices": [
+    "hole.directionFlipped"
+   ]
+  },
+  {
+   "name": "half beside the body",
+   "points": [
+    [
+     0,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 23.80365045915064,
+   "notices": [
+    "hole.leavesBody"
+   ]
+  },
+  {
+   "name": "beside the body",
+   "points": [
+    [
+     6,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": null,
+   "volume": 24.0,
+   "notices": [
+    "hole.missed"
+   ]
+  },
+  {
+   "name": "head deeper than the hole",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0.3,
+   "tipAngle": 0,
+   "head": {
+    "kind": "counterbore",
+    "diameter": 1.0,
+    "depth": 0.5
+   },
+   "volume": 23.764380550980764,
+   "notices": [
+    "hole.headDeeperThanHole"
+   ]
+  },
+  {
+   "name": "head narrower than the hole",
+   "points": [
+    [
+     1,
+     1.5,
+     2
+    ]
+   ],
+   "direction": [
+    0,
+    0,
+    0
+   ],
+   "diameter": 0.5,
+   "depth": 0,
+   "tipAngle": 0,
+   "head": {
+    "kind": "countersink",
+    "diameter": 0.4,
+    "angle": 1.5707963267948966
+   },
+   "volume": 23.607300918301277,
+   "notices": [
+    "hole.headIgnored"
+   ]
+  },
+  {"name": "blind exactly as deep as the body", "points": [[1, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 2, "tipAngle": 0, "head": null, "volume": 23.607300918301277, "notices": ["hole.through"]},
+  {"name": "seat deeper than the body", "points": [[1, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": {"kind": "counterbore", "diameter": 1.0, "depth": 5}, "volume": 22.4292036732051, "notices": []}
+ ]
+}

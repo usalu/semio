@@ -4,7 +4,7 @@ use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 //#region 🔎️QuickSearchPaletteKeyboard
 /// ⌨️ `mod+p`, as the browser delivers it: the platform accelerator is `meta` on macOS and `ctrl` elsewhere.
 fn palette_chord() -> (semio_ui_wgpu_input::KeyAction, PointerModifiers) {
-    (semio_ui_wgpu_input::KeyAction::Char("p".into()), { let meta = semio_renderer_wgpu_host_base::host_platform_uses_meta(); PointerModifiers { shift: false, ctrl: !meta, alt: false, meta, repeat: false } })
+    (semio_ui_wgpu_input::KeyAction::Char("p".into()), { let meta = semio_renderer_wgpu_host_base::host_platform_uses_meta(); PointerModifiers { shift: false, ctrl: !meta, alt: false, meta, repeat: false, physical: None } })
 }
 
 /// ⚖️ LAW: the shell's own overlay query fields are CHROME, not content.

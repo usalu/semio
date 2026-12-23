@@ -167,9 +167,9 @@ pub enum DeferredDocumentLoad {
 #[derive(Clone, Debug)]
 pub struct DeferredAction { pub action: ActionDescriptor, pub owner: Option<(String, u32)>, pub cause: Option<u64> }
 
-/// 📬️ Ordered shell actions, retaining guest ownership until dispatch.
+/// 📬️ Ordered shell actions, retaining guest ownership until dispatch; delayed ones wait apart until they are due.
 #[derive(Default)]
-pub struct DeferredActions(Vec<DeferredAction>);
+pub struct DeferredActions(Vec<DeferredAction>, Vec<(f64, DeferredAction)>);
 impl DeferredActions {
     pub fn push(&mut self, action: ActionDescriptor) { self.push_caused(action, None, None); }
     pub fn push_owned(&mut self, action: ActionDescriptor, owner: (String, u32)) { self.push_caused(action, Some(owner), None); }
@@ -177,7 +177,19 @@ impl DeferredActions {
     pub fn extend(&mut self, actions: impl IntoIterator<Item = ActionDescriptor>) { for action in actions { self.push(action); } }
     pub fn is_empty(&self) -> bool { self.0.is_empty() }
     pub fn len(&self) -> usize { self.0.len() }
-    pub fn clear(&mut self) { self.0.clear(); }
+    pub fn clear(&mut self) { self.0.clear(); self.1.clear(); }
+    /// ⏲️ Holds an action back until the wall clock reaches `due_ms`.
+    pub fn push_at(&mut self, due_ms: f64, action: ActionDescriptor, owner: Option<(String, u32)>, cause: Option<u64>) { self.1.push((due_ms, DeferredAction { action, owner, cause })); }
+    /// 📤️ Takes the queued actions for dispatch; delayed ones stay.
+    pub fn take_ready(&mut self) -> Vec<DeferredAction> { std::mem::take(&mut self.0) }
+    /// ⏰️ When the earliest delayed action is due.
+    pub fn next_due_ms(&self) -> Option<f64> { self.1.iter().map(|(due, _)| *due).min_by(f64::total_cmp) }
+    /// 🛎️ Queues every delayed action that is due at `now_ms`, in the order they were raised.
+    pub fn promote_due(&mut self, now_ms: f64) {
+        let (due, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.1).into_iter().partition(|(due, _)| *due <= now_ms);
+        self.0.extend(due.into_iter().map(|(_, action)| action));
+        self.1 = waiting;
+    }
     pub fn pop(&mut self) -> Option<DeferredAction> { self.0.pop() }
     pub fn first(&self) -> Option<&ActionDescriptor> { self.0.first().map(|entry| &entry.action) }
     pub fn last(&self) -> Option<&ActionDescriptor> { self.0.last().map(|entry| &entry.action) }

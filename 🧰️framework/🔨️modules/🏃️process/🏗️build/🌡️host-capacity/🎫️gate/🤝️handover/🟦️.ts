@@ -6,6 +6,7 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import type {HostCapacityOptionsV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "../📋️contract/🟦️.ts";
 import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 import {requireHostGrantV1} from "../../🧗️ladder/🟦️.ts";
+import {hostGrantBootFactsV1} from "../📖️status/🟦️.ts";
 
 /** 🪪️ The identity of the parent process, read from the system process table when no test replaces it. */
 const parentIdentityV1=async():Promise<HostProcessIdentityV1|undefined>=>{const row=(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1()[0];return row?{pid:row.pid,started:row.started}:undefined;};
@@ -24,7 +25,7 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
  const fence=ledger.fence(directory,pid);
  try{
   const id=offered.slice(0,offered.indexOf(".")),path=identifier.test(id)?grantPath(directory,id):undefined,at=now(),row=path===undefined?undefined:readJson(path),grant=isHostCapacityV1("Grant",row)?row as HostGrantV1:null;
-  const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,bootAtMs:bootAt(directory,at),modifiedAtMs:modified(path)},policy);
+  const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,...hostGrantBootFactsV1(grant,bootAt(directory,at)),modifiedAtMs:modified(path)},policy);
   const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:parent??null,nowMs:at});
   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
   const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,bootAtMs:bootAt(directory,at)});

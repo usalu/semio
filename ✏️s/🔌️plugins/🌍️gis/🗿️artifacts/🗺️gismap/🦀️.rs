@@ -37,7 +37,15 @@ mod map_window_ownership;
 #[cfg(test)]
 #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
 mod demo_example_contract;
+
+#[cfg(test)]
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🥾️hiking/🧪️tests/🧩️example/🦀️.rs"]
+mod hiking_example_contract;
 //#endregion 🔹Tests
+
+/// 🛤️ The io-graph edges to and from the semio hubs.
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs"]
+pub mod hubs;
 
 #[path = "."]
 pub mod standards {

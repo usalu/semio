@@ -15,5 +15,7 @@ message MapWindowConfig {
   // @state config
   map<string, double> layer_stroke_scale = 6;
   // @state config
+  repeated string layer_order = 7;
+  // @state config
 }
 //#endregion 🧬️Configuration

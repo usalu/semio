@@ -1,10 +1,10 @@
 #!/usr/bin/env repo
 import { receiveScriptProcessInvocation } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
-import { buildBudgetMs } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
+import { nativeCommandPolicyV1 } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { TEST_LEVEL_BUDGET_MS } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { runOwnedCommand, resolveTypescriptCompilerV1 } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import { runRepositoryCommand, runCmd, devToolingEnv } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import { runRepositoryCommand, devToolingEnv } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { resolve } from "node:path";
 import { runRepositoryCargoTests } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -50,6 +50,8 @@ class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const { rest } = resolveTestLevel(segments);
     await proveGisNativeCodecReceipts(this.repoRoot);
+    const laws = ["🧱️io-boundary/nontext-routes.test.ts", "🧱️io-boundary/text-export.test.ts", "🌉️component-cold-map-patch/🛂️admission/🧪️.test.ts"].map((law) => resolve(this.root, "../../🧪️tests", law));
+    await runOwnedCommand(process.execPath, ["test", ...laws], this.repoRoot, "gis-hub-source-laws", TEST_LEVEL_BUDGET_MS.long, { signal: this.invocation.control.signal });
     await runRepositoryCargoTests(["semio-hub-gis"], this.repoRoot, this.invocation, rest);
   }
 }
@@ -57,8 +59,8 @@ class TestScript extends BundleScript {
 /** 🧬️ Regenerates this plugin's committed native-codec projection `packSchemaHash` column from the live Rust
  * receipts (`pack::record::schema_hash`); the same test, run without the write mode, is the projection-equals-receipts law. */
 class NativeCodecProjectionScript extends BundleScript {
-  run(): void {
-    runCmd("cargo", ["test", "--manifest-path", resolve(this.root, "Cargo.toml"), "-p", "semio-hub-gis", "--test", "native_codecs", "--", "native_codec_projection_pack_schema_hashes_equal_live_receipts", "--exact"], { cwd: this.repoRoot, env: devToolingEnv({ SEMIO_NATIVE_CODEC_PROJECTION: "write", CARGO_INCREMENTAL: "0" }), budgetMs: buildBudgetMs() });
+  async run(): Promise<void> {
+    await runRepositoryCommand(this.invocation, "cargo", ["test", "--manifest-path", resolve(this.root, "Cargo.toml"), "-p", "semio-hub-gis", "--test", "native_codecs", "--", "native_codec_projection_pack_schema_hashes_equal_live_receipts", "--exact"], this.repoRoot, "gis-native-codec-projection", nativeCommandPolicyV1({ maximumBytes: 134217728, maximumLines: 65536 }), { env: devToolingEnv({ SEMIO_NATIVE_CODEC_PROJECTION: "write", CARGO_INCREMENTAL: "0" }) });
   }
 }
 

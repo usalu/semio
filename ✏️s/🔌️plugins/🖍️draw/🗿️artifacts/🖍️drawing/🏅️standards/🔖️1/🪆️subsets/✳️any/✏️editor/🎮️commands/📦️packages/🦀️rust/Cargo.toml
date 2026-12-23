@@ -22,6 +22,7 @@ testkit = ["semio-s-artifact-draw-drawing-editor-commands-2/testkit"]
 semio-s-artifact-draw-drawing-editor-commands-2 = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
+base64_codec = { workspace = true }
 semio-framework-hash = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }

@@ -1,7 +1,8 @@
 {
   "id": "wfc-grid2d-solve-spends-the-crossing-grant",
   "title": "A solve under a grant that covers it returns to the host a bounded number of times",
-  "width": 32,
-  "height": 32,
+  "source": "The limit of 48 round trips was set for bitmap's reference case of 24×24 cells; this grid has the same number of cells.",
+  "width": 24,
+  "height": 24,
   "wholeSolveGrant": { "fuel": 6000000000000, "maxCrossings": 48, "maxWallRatioToHeadlessNative": 2.0 }
 }

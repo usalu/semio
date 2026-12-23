@@ -19,6 +19,11 @@ fn painted_dash(stroke: &StrokeStyle) -> Option<String> {
 }
 // #endregion 🔖️Style
 
+/// 🕳️ Whether a node paints by the even-odd rule.
+fn evenodd(node: &SceneNode) -> bool {
+    node.fill_rule == Some(FillRule::Evenodd)
+}
+
 // #region 🔖️Svg
 fn color_css(color: [f64; 4]) -> String {
     let [r, g, b] = [0, 1, 2].map(|channel| (color[channel] * 255.0).round().clamp(0.0, 255.0) as u8);
@@ -86,6 +91,9 @@ fn svg_stroke(out: &mut String, node: &SceneNode) {
     let cap = match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" };
     let join = match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" };
     let _ = write!(out, r#" stroke="{}" stroke-width="{}" stroke-linecap="{cap}" stroke-linejoin="{join}""#, color_css(stroke.color), stroke.width);
+    if let Some(limit) = node.miter_limit {
+        let _ = write!(out, r#" stroke-miterlimit="{limit}""#);
+    }
     if let Some(dash) = painted_dash(stroke) {
         let _ = write!(out, r#" stroke-dasharray="{dash}""#);
     }
@@ -139,6 +147,9 @@ pub(super) fn serialize_svg(scene: &DrawingScene) -> String {
         let [a, b, c, d, e, f] = node.transform.0;
         let mut attributes = String::new();
         svg_stroke(&mut attributes, node);
+        if evenodd(node) && !matches!(node.node, DrawingNode::Text { .. }) {
+            attributes.push_str(r#" fill-rule="evenodd""#);
+        }
         if node.opacity != 1.0 {
             let _ = write!(attributes, r#" opacity="{}""#, node.opacity);
         }
@@ -267,10 +278,10 @@ fn pdf_text(out: &mut String, x: f64, y: f64, content: &str, size: f64, mode: u8
     out.push_str("ET\n");
 }
 
-fn pdf_stroke_state(out: &mut String, stroke: &StrokeStyle) {
+fn pdf_stroke_state(out: &mut String, stroke: &StrokeStyle, miter_limit: Option<f64>) {
     let cap = match stroke.cap { LineCap::Butt => 0, LineCap::Round => 1, LineCap::Square => 2 };
     let join = match stroke.join { LineJoin::Miter => 0, LineJoin::Round => 1, LineJoin::Bevel => 2 };
-    let _ = writeln!(out, "{} RG\n{} w\n{cap} J\n{join} j\n4 M", components(stroke.color, 0..3), stroke.width);
+    let _ = writeln!(out, "{} RG\n{} w\n{cap} J\n{join} j\n{} M", components(stroke.color, 0..3), stroke.width, miter_limit.unwrap_or(4.0));
     if let Some(dash) = painted_dash(stroke) {
         let _ = writeln!(out, "[{dash}] 0 d");
     }
@@ -342,14 +353,14 @@ impl PdfDocument {
                     Some((x, y, content, size)) => pdf_text(out, x, y, content, size, 7),
                     None => {
                         pdf_path(out, &segments);
-                        out.push_str("W n\n");
+                        out.push_str(if evenodd(node) { "W* n\n" } else { "W n\n" });
                     }
                 }
                 let _ = write!(self.shadings, " /S{index} {}", pdf_shading(gradient, "DeviceRGB", 0..3));
                 let _ = writeln!(out, "/S{index} sh\nQ");
                 if let Some(stroke) = stroke {
                     self.alpha(out, format_args!("H{index}"), 1.0, stroke_alpha);
-                    pdf_stroke_state(out, stroke);
+                    pdf_stroke_state(out, stroke, node.miter_limit);
                     match text {
                         Some((x, y, content, size)) => pdf_text(out, x, y, content, size, 1),
                         None => {
@@ -369,13 +380,13 @@ impl PdfDocument {
                     let _ = writeln!(out, "{} rg", components(color, 0..3));
                 }
                 if let Some(stroke) = stroke {
-                    pdf_stroke_state(out, stroke);
+                    pdf_stroke_state(out, stroke, node.miter_limit);
                 }
                 match text {
                     Some((x, y, content, size)) => pdf_text(out, x, y, content, size, match (color, stroke) { (Some(_), Some(_)) => 2, (None, _) => 1, _ => 0 }),
                     None => {
                         pdf_path(out, &segments);
-                        out.push_str(match (color, stroke) { (Some(_), Some(_)) => "B\n", (Some(_), None) => "f\n", _ => "S\n" });
+                        out.push_str(match (color, stroke) { (Some(_), Some(_)) if evenodd(node) => "B*\n", (Some(_), Some(_)) => "B\n", (Some(_), None) if evenodd(node) => "f*\n", (Some(_), None) => "f\n", _ => "S\n" });
                     }
                 }
             }

@@ -12,7 +12,7 @@
 //! bound to those bytes only when a module page or a trusted-catalog generation is materialized
 //! (ticket 26/09/23 wave A2).
 
-use semio_framework::{kernel, AppDefinition, AssetDeclaration, ComposerEntryDescriptor, ContributedInferenceMetadata, ContributionSet, ExecutionProtocol, FileTypeContribution, IoEntryDescriptor, IoEntryDirection, MediaClass, MediaForm, MediaType, PackageDescriptor, PackageRole, PanelTabDefinition, PluginManifest};
+use semio_framework::{kernel, AppDefinition, AssetDeclaration, ComposerEntryDescriptor, ContributedInferenceMetadata, ContributionSet, ExecutionProtocol, FileTypeContribution, IoEntryDescriptor, MediaClass, MediaForm, MediaType, PackageDescriptor, PackageRole, PanelTabDefinition, PluginManifest};
 use semio_os_kernel::io;
 
 /// 📚️ The largest example document body a descriptor still carries inline.
@@ -118,11 +118,10 @@ async fn plugin_inference_services<PA: semio_plugin_reactor_app::PluginApp>(runt
         .collect()
 }
 
-/// 🚪️ This plugin's own registered IO routes — `ContributionSet.io_entries`/`composer_entries` — from both registries: each
-/// composer row of `io::list_composer_entries()` (`writes.artifact_kind` owned by `plugin_id`) yields one
-/// `IoEntryDescriptor{owner: writes, counterpart: read, direction: Import}` per read dialect (`writes` is composed FROM `reads`), and
-/// each `io_mechanism` entry whose native side the plugin owns (`io_mechanism::io_native_routes()`) yields
-/// `IoEntryDescriptor{owner: native, counterpart: foreign, direction}` — a serializer exports, a deserializer imports.
+/// 🚪️ This plugin's own registered IO — `ContributionSet.io_entries`/`composer_entries`: each `io_mechanism` entry whose
+/// native side the plugin owns (`io_mechanism::io_native_entries()`) is one `io_entries` row `{from, into, fidelity, sniffs}`
+/// in registry order, and each composer row of `io::list_composer_entries()` (`writes.artifact_kind` owned by `plugin_id`) is
+/// one `composer_entries` row.
 ///
 /// ⚠️ `ContributionSet.mutation_services` has NO equivalent version-tracked registry to read from:
 /// the owner mutation roster (`crate::app::mutation_roster_entries`, `WireMutationRosterEntry`)
@@ -139,23 +138,13 @@ async fn plugin_io_contributions(plugin_id: &str) -> (Vec<IoEntryDescriptor>, Ve
         if !owns_artifact_kind(plugin_id, &writes.artifact_kind).await && !runtime_hosted.contains(&writes.artifact_kind) {
             continue;
         }
-        for read in &reads {
-            io_entries.push(IoEntryDescriptor { owner: writes.clone(), counterpart: read.clone(), direction: IoEntryDirection::Import });
-        }
         composer_entries.push(ComposerEntryDescriptor { writes, reads });
     }
-    for route in io::io_mechanism::io_native_routes() {
-        if !owns_artifact_kind(plugin_id, &route.native.artifact_kind).await && !runtime_hosted.contains(&route.native.artifact_kind) {
+    for (native, entry) in io::io_mechanism::io_native_entries() {
+        if !owns_artifact_kind(plugin_id, &native.artifact_kind).await && !runtime_hosted.contains(&native.artifact_kind) {
             continue;
         }
-        let direction = match route.direction {
-            io::io_mechanism::IoEntryDirection::Export => IoEntryDirection::Export,
-            io::io_mechanism::IoEntryDirection::Import => IoEntryDirection::Import,
-        };
-        let row = IoEntryDescriptor { owner: route.native, counterpart: route.foreign, direction };
-        if !io_entries.contains(&row) {
-            io_entries.push(row);
-        }
+        io_entries.push(entry);
     }
     (io_entries, composer_entries)
 }

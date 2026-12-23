@@ -885,6 +885,11 @@ pub fn runtime_assembly(artifact: &'static str, definition: ArtifactDefinition, 
     declaration(definition).map(|declaration| ArtifactAssembly::Runtime(Box::new(declaration))).map_err(PluginAssemblyError::definition)
 }
 
+/// 🛤️ Publishes the io mechanism rows one artifact owns; publishing the same rows again is accepted.
+pub fn register_io_entries(artifact: &'static str, entries: &'static [kernel::io::io_mechanism::IoEntry]) -> Result<(), PluginAssemblyError> {
+    kernel::io::io_mechanism::io_register(entries).map_err(|error| failure(format!("{artifact} io registration: {error}")))
+}
+
 /// 🧾 Preserves a schema-only artifact without fabricating runtime capabilities.
 pub fn definition_only_assembly(artifact: &'static str, definition: ArtifactDefinition) -> Result<ArtifactAssembly, PluginAssemblyError> {
     if definition.identity().as_str() != format!("s.stdio.{artifact}") {

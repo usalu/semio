@@ -12,6 +12,8 @@ pub mod editor_unit_tests {
 }
 #[path = "../../../🎮️commands/➕️curation-add/🧪️tests/🔬️unit/🦀️.rs"]
 mod curation_add_tests;
+#[path = "../../../🎮️commands/📤️files/🧪️tests/🔬️unit/🦀️.rs"]
+mod files_tests;
 #[path = "../../../🎮️commands/📥️load-document-json/🧪️tests/🔬️unit/🦀️.rs"]
 mod load_document_json_tests;
 #[path = "../../../🎮️commands/📉️set-filter-min-availability/🧪️tests/🔬️unit/🦀️.rs"]

@@ -1,0 +1,16 @@
+{
+  "page": { "x": 0, "y": 0, "width": 200, "height": 140 },
+  "stroke": { "x": 50, "y": 40, "width": 60, "height": 30, "color": [20, 220, 90, 255] },
+  "images": {
+    "ground": { "width": 200, "height": 140, "color": [120, 90, 200, 255] },
+    "paint": { "width": 160, "height": 120, "color": [200, 100, 40, 255] },
+    "mask": { "width": 160, "height": 120, "color": [128, 128, 128, 255] },
+    "over": { "width": 100, "height": 100, "color": [180, 180, 180, 255] },
+    "lifted": { "width": 80, "height": 60, "color": [90, 160, 30, 255] }
+  },
+  "cases": [
+    { "name": "masked layer in a group under a multiply layer and an adjustment", "oracle": true },
+    { "name": "clipped layer and rotated group over an opaque ground", "clipping": true, "turned": true },
+    { "name": "a see-through result composites the whole page", "ground": false, "replaces": true }
+  ]
+}

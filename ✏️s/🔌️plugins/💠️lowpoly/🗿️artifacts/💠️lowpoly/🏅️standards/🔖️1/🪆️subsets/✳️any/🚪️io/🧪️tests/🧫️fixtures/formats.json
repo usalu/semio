@@ -1,0 +1,22 @@
+{
+  "exportLosses": {
+    "glb": ["ngons"],
+    "obj": ["transforms"],
+    "ply": ["names", "transforms"],
+    "ply-binary": ["names", "transforms"],
+    "stl": ["ngons", "names", "transforms", "uvs", "paint", "smoothing"],
+    "stl-binary": ["ngons", "names", "transforms", "uvs", "paint", "smoothing"],
+    "dwg": ["ngons", "names", "transforms", "uvs", "paint", "smoothing"],
+    "dxf": ["ngons", "transforms", "uvs", "paint", "smoothing"],
+    "las": ["faces", "names", "transforms", "uvs", "paint", "smoothing"],
+    "json": [],
+    "txt": [],
+    "png": ["picture"]
+  },
+  "triangle": {
+    "positions": [[0, 0, 0], [2, 0, 0], [0, 3, 1]],
+    "obj": "v 0 0 0\nv 2 0 0\nv 0 3 1\nf 1 2 3\nl 1 2\n",
+    "ply": "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0\n2 0 0\n0 3 1\n3 0 1 2\n",
+    "stl": "solid t\nfacet normal 0 0 0\nouter loop\nvertex 0 0 0\nvertex 2 0 0\nvertex 0 3 1\nendloop\nendfacet\nendsolid t\n"
+  }
+}

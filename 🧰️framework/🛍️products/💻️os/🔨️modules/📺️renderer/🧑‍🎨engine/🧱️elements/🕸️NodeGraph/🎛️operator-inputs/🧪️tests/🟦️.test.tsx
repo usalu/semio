@@ -17,6 +17,21 @@ describe("operator inputs", () => {
     expect(editors().map(({ key, kind, name, value, choices, left, top, width, height }) => ({ key, kind, name, value, choices, left, top, width, height }))).toEqual(fixture.editors);
   });
 
+  it("offers a number field on a numeric input that declares no control", () => {
+    const { nodes, params, editor, typed, sent } = fixture.numeric;
+    const widgets = fixture.hostSnapshot.widgets.map((widget) => (widget.id === "n" ? { ...widget, params } : widget));
+    const found = operatorInputEditors(fixture.frame as never, fixture.size, JSON.stringify({ ...fixture.hostSnapshot, widgets }), undefined, "en", nodes as never);
+    expect(found.map(({ key, kind, name, value, choices, left, top, width, height }) => ({ key, kind, name, value, choices, left, top, width, height }))).toEqual([editor]);
+    const set: unknown[] = [];
+    const view = render(<OperatorInputEditors editors={found} labels={labels} onSet={(...row) => set.push(row)} />);
+    fireEvent.click(view.getByRole("button", { name: `${editor.name} bearbeiten: ${editor.value}` }));
+    const field = view.getByRole("textbox", { name: `${editor.name} bearbeiten` });
+    fireEvent.change(field, { target: { value: typed } });
+    fireEvent.submit(field.closest("form")!);
+    expect(set).toEqual([["n", "plain", sent]]);
+    expect(sent).toBe(Number.parseFloat(new Intl.NumberFormat("en-US").format(Number(typed.replace(",", ".")))));
+  });
+
   it.each(fixture.texts)("reads $text for a $kind", ({ kind, min, max, text, value, refused }) =>
     expect(operatorInputValue({ kind, min, max, choices: [{ value: "up", label: "Up" }] } as OperatorInputEditor, text)).toBe(refused ? undefined : value));
 

@@ -33,6 +33,8 @@ pub struct GeometryWidgetResult {
     pub quality: Quality,
     pub fault: Option<Generation3dFaultRecord>,
     pub outputs: Vec<Generation3dOutputRecord>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<semio_s_artifact_procedural_3d_geometry_value::Notice>,
 }
 
 /// 🔄️ A geometry result. Handing it back as `previous_state` resumes the run it describes.

@@ -1,4 +1,4 @@
-//! ✍️ Retained STEP Part 21 emission over one original solid boundary.
+//! ✍️ Retained STEP Part 21 emission over original solid boundaries, one product per solid.
 
 use std::fmt::{self, Write};
 use semio_framework_3d_brep_curve::Curve3;
@@ -47,6 +47,8 @@ const MAX_RECORD_BYTES: usize = 2048;
 const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
 const INDEX_SIZE: usize = 2048;
 const INDEX_PROBES: usize = 32;
+const MAX_MEMBERS: usize = 64;
+const MEMBER_IDS: u64 = 2_000_000_000;
 
 fn unsupported(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::UnsupportedOwner, message) }
 fn missing() -> ValueError { ValueError::invariant("certified STEP source lost its native boundary") }
@@ -94,6 +96,7 @@ enum Walk {
     LoopOpen(FaceId, usize),
     LoopMember { face: FaceId, index: usize, ring: LoopId, first: CoedgeId, current: CoedgeId, count: usize },
     LoopRecords { face: FaceId, index: usize, ring: LoopId, first: CoedgeId, current: CoedgeId },
+    Member,
     Suffix,
     Done,
 }
@@ -103,14 +106,16 @@ enum Walk {
 pub enum StepLengthUnit { Millimetres, Metres }
 
 impl StepLengthUnit {
+    /// 📏️ Millimetres per model unit.
+    pub fn millimetres(self)->f64 { match self { Self::Millimetres=>1.0, Self::Metres=>1000.0 } }
     fn prefix(self)->&'static str { match self { Self::Millimetres=>".MILLI.", Self::Metres=>"$" } }
 }
 
-/// 🆔 One certified original native solid borrowed under its session lock.
+/// 🆔 The certified original native solid, or the solids of one compound, borrowed under its session lock.
 #[derive(Clone, Copy)]
 pub struct StepWriteSource<'a> {
     pub body: &'a Body,
-    pub solid: SolidId,
+    pub solids: &'a [SolidId],
     pub revision: u64,
     pub handle: &'a str,
     pub depth: usize,
@@ -119,7 +124,11 @@ pub struct StepWriteSource<'a> {
 /// 🧾 Original STEP writer with exact source revision and reversible output custody.
 pub struct StepWrite {
     source: (usize, usize),
-    solid: SolidId,
+    members: [SolidId; MAX_MEMBERS],
+    count: usize,
+    member: usize,
+    authored: usize,
+    excess: bool,
     revision: u64,
     unit: StepLengthUnit,
     closing: bool,
@@ -136,11 +145,19 @@ pub struct StepWrite {
 }
 
 impl StepWrite {
-    /// 🧷 Binds one original Solid and the exact borrowed source handle to this cursor.
-    pub fn new(StepWriteSource { body, solid, revision, handle, .. }: StepWriteSource<'_>, unit: StepLengthUnit) -> Self {
+    /// 🧷 Binds the original solids, each taken once, and the exact borrowed source handle to this cursor.
+    pub fn new(StepWriteSource { body, solids, revision, handle, .. }: StepWriteSource<'_>, unit: StepLengthUnit) -> Self {
+        let mut members = [SolidId::from_raw(0, 0); MAX_MEMBERS];
+        let (mut count, mut excess) = (0, solids.is_empty());
+        for &solid in solids {
+            if members[..count].contains(&solid) { continue; }
+            if count == MAX_MEMBERS { excess = true; break; }
+            members[count] = solid;
+            count += 1;
+        }
         Self {
             source: (std::ptr::from_ref(body) as usize, handle.as_ptr() as usize),
-            solid, revision, unit, closing: false, terminal: false, pass: Pass::Measure, walk: Walk::Prefix, shell_index: 0,
+            members, count, member: 0, authored: solids.len(), excess, revision, unit, closing: false, terminal: false, pass: Pass::Measure, walk: Walk::Prefix, shell_index: 0,
             seen: [0; INDEX_SIZE], cylinder: None, piece: Piece { bytes: [0; MAX_RECORD_BYTES], len: 0 }, offset: 0, measured: 0, output: None,
         }
     }
@@ -215,8 +232,9 @@ impl StepWrite {
         self.output.take().ok_or_else(|| ValueError::invariant("STEP output was already transferred"))
     }
 
-    fn check(&self, StepWriteSource { body, solid, revision, handle, .. }: StepWriteSource<'_>) -> Result<(), ValueError> {
-        if self.solid != solid || self.revision != revision || handle.len() != 64
+    fn check(&self, StepWriteSource { body, solids, revision, handle, .. }: StepWriteSource<'_>) -> Result<(), ValueError> {
+        if self.excess { return Err(unsupported("STEP export retains between one and 64 solids")); }
+        if self.authored != solids.len() || solids.first() != Some(&self.members[0]) || self.revision != revision || handle.len() != 64
             || self.source != (std::ptr::from_ref(body) as usize, handle.as_ptr() as usize) {
             return Err(ValueError::invariant("original STEP export source changed"));
         }
@@ -238,6 +256,8 @@ impl StepWrite {
                 self.output = Some(output);
                 self.walk = Walk::Prefix;
                 self.shell_index = 0;
+                self.member = 0;
+                self.cylinder = None;
                 self.piece.len = 0;
                 self.pass = Pass::Write;
             }
@@ -263,7 +283,7 @@ impl StepWrite {
 
     fn source_copy_bytes(&self) -> usize {
         match self.walk {
-            Walk::Prefix => std::mem::size_of::<CylinderExchange>(),
+            Walk::Prefix | Walk::Member => std::mem::size_of::<CylinderExchange>(),
             Walk::Suffix | Walk::Done => 0,
             Walk::FaceOpen(_) | Walk::LoopRecords { .. } => 160,
             _ => 32,
@@ -278,7 +298,7 @@ impl StepWrite {
     }
 
     fn shell<'a>(&self, body: &'a Body) -> Result<(semio_framework_3d_brep_representation::arena::ShellId, &'a [FaceId]), ValueError> {
-        let solid = body.solids.get(self.solid).ok_or_else(missing)?;
+        let solid = body.solids.get(self.members[self.member]).ok_or_else(missing)?;
         if !solid.inners.is_empty() { return Err(unsupported("STEP export requires one outer solid shell")); }
         let shell = body.shells.get(solid.outer).ok_or_else(missing)?;
         if shell.faces.is_empty() || shell.faces.len() > MAX_FACES { return Err(unsupported("STEP shell exceeds its retained face limit")); }
@@ -286,13 +306,21 @@ impl StepWrite {
     }
 
     fn walk_depth(&self, body: &Body) -> Result<usize, ValueError> {
-        let mut depth = body.solids.next_remove_depth_demand(self.solid)?;
+        let mut depth = body.solids.next_remove_depth_demand(self.members[self.member])?;
         let (shell, faces) = self.shell(body)?;
         depth = depth.max(body.shells.next_remove_depth_demand(shell)?);
         macro_rules! include_depth { ($store:ident, $id:expr) => { depth = depth.max(body.$store.next_remove_depth_demand($id)?); }; }
         match self.walk {
             Walk::Prefix if faces.len() == 3 && self.cylinder.is_none() => {
                 depth = depth.max(CylinderExchange::read(body,faces)?.1);
+            }
+            Walk::Member => {
+                let id = self.members[self.member + 1];
+                depth = depth.max(body.solids.next_remove_depth_demand(id)?);
+                let shell = body.solids.get(id).ok_or_else(missing)?.outer;
+                depth = depth.max(body.shells.next_remove_depth_demand(shell)?);
+                let faces = &body.shells.get(shell).ok_or_else(missing)?.faces;
+                if faces.len() == 3 { depth = depth.max(CylinderExchange::read(body,faces)?.1); }
             }
             Walk::FaceOpen(index) => {
                 let id = faces[index];
@@ -406,7 +434,20 @@ impl StepWrite {
                     Walk::LoopOpen(face,index+1)
                 } else if self.shell_index + 1 < shell_faces.len() {
                     Walk::FaceOpen(self.shell_index+1)
-                } else { Walk::Suffix }
+                } else if self.member + 1 < self.count { Walk::Member }
+                else { Walk::Suffix }
+            }
+            Walk::Member => {
+                self.member += 1;
+                let (_, faces) = self.shell(body)?;
+                self.cylinder = if faces.len() == 3 { Some(CylinderExchange::read(body,faces)?.0) } else { None };
+                let base = MEMBER_IDS + self.member as u64 * 8;
+                let [product, formation, definition, shape, relation, representation, brep, shell] = std::array::from_fn(|field| base + field as u64);
+                let number = self.member + 1;
+                self.piece.put(format_args!("#{product} = PRODUCT('semio_solid_{number}','semio_solid_{number}','',(#7));\n#{formation} = PRODUCT_DEFINITION_FORMATION_WITH_SPECIFIED_SOURCE('','',#{product},.NOT_KNOWN.);\n#{definition} = PRODUCT_DEFINITION('design','',#{formation},#11);\n"))?;
+                self.piece.put(format_args!("#{shape} = PRODUCT_DEFINITION_SHAPE('','',#{definition});\n#{relation} = SHAPE_DEFINITION_REPRESENTATION(#{shape},#{representation});\n#{representation} = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#16,#{brep}),#5);\n"))?;
+                self.piece.put(format_args!("#{brep} = MANIFOLD_SOLID_BREP('',#{shell});\n#{shell} = CLOSED_SHELL('',("))?;
+                Walk::ShellFace(0)
             }
             Walk::Suffix => {
                 self.piece.put(format_args!("{SUFFIX}"))?;
@@ -483,7 +524,7 @@ fn sense(increasing: bool) -> &'static str { if increasing { ".T." } else { ".F.
 
 fn row(id: impl ArenaId, field: u64) -> Result<u64, ValueError> {
     let base = u64::from(id.raw_index()) * 24 + 100;
-    if base + 24 > i32::MAX as u64 { return Err(unsupported("STEP original arena exceeds the exchange identifier range")); }
+    if base + 24 > MEMBER_IDS { return Err(unsupported("STEP original arena exceeds the exchange identifier range")); }
     Ok(base + field)
 }
 

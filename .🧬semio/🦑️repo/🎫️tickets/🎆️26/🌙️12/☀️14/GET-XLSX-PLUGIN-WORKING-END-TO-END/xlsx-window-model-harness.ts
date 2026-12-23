@@ -13,9 +13,11 @@ export function verifyFile(path: string): string | null {
 }
 
 export const root = resolve(import.meta.dir, "../../../../../../..");
-const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
+/** 📦️ Where the test code of the repository is read from: `XLSX_HARNESS_SOURCES` names a frozen copy, so that a half-landed change in live does not stop a run. */
+const sources = process.env.XLSX_HARNESS_SOURCES ?? root;
+const osDev = join(sources, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
 export const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
-const {repoPlaywrightBrowsersPath} = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts"));
+const {repoPlaywrightBrowsersPath} = await import(join(sources, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts"));
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoPlaywrightBrowsersPath(root);
 const {chromium} = createRequire(join(osDev, "📦️packages/🟦️typescript/package.json"))("playwright") as typeof import("playwright");
 

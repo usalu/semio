@@ -54,7 +54,8 @@ pub struct Generation2dViewer;
 impl ArtifactViewer for Generation2dViewer {
     /// 📣️ The localized notices of the viewer's refusal codes (design §20.12): the document-level ones.
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
-        semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()
+        static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| semio_s_artifact_procedural_2d_preview_eval::preview_eval_fault_notices().iter().chain(semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()).cloned().collect());
+        NOTICES.as_slice()
     }
 
     /// 🧩️ The loaded-parent child projection every archive load and maintenance swap asks for before a

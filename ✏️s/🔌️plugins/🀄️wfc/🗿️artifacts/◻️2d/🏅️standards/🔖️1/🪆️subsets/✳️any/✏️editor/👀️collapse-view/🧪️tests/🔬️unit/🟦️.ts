@@ -17,8 +17,8 @@ const view = (slot: Slot, run: Run, solved: Record<string, string>) => {
     id: slot.id,
     state,
     ...(tile && !conflict ? { tile } : {}),
-    count: conflict ? 0 : tile ? 1 : (open?.count ?? authored.length),
-    candidates: conflict ? [] : tile ? [tile] : (open?.tiles ?? authored).slice(0, 8),
+    count: tile ? 1 : (open?.count ?? (conflict ? 0 : authored.length)),
+    candidates: tile ? [tile] : (open?.tiles ?? (conflict ? [] : authored)).slice(0, 8),
     ...(run?.activity.active === slot.id ? { active: true } : {}),
     ...(run?.activity.wave.includes(slot.id) ? { wave: true } : {}),
     ...(run?.activity.undone.includes(slot.id) ? { undone: true } : {}),
@@ -30,13 +30,14 @@ const fit = (text: string, room: number) => ([...text].length <= room ? text : [
 const caption = (slot: ReturnType<typeof view>) => {
   const signs = [slot.state === "contradiction" && "⚠", slot.active && "▶", slot.wave && "≈", slot.undone && "↶"].filter(Boolean).join("");
   const list = slot.candidates.join(",");
-  const body = { pinned: `📌${slot.tile}`, collapsed: `✓${slot.tile}`, contradiction: "∅", restricted: `⊂${slot.count}:${list}`, open: `${slot.count}:${list}` }[slot.state]!;
+  const body = { pinned: `📌${slot.tile}`, collapsed: `✓${slot.tile}`, contradiction: slot.count === 0 ? "∅" : `↶${slot.count}:${list}`, restricted: `⊂${slot.count}:${list}`, open: `${slot.count}:${list}` }[slot.state]!;
   return fit(`${signs ? `${signs} ` : ""}${slot.id} ${body}`, 40);
 };
 
 test("every collapse view case", () => {
   for (const row of fixture.cases) {
-    const run = row.live ? fixture.run : undefined;
+    const rewound = (row as { rewound?: object }).rewound;
+    const run = row.live ? ({ ...fixture.run, open: { ...fixture.run.open, ...rewound } } as typeof fixture.run) : undefined;
     const slots = (fixture.document.slots as Slot[]).map((slot) => view(slot, run, row.solved as Record<string, string>));
     expect(slots, row.name).toEqual(row.slots as never);
     const wave = new Set(run?.activity.wave ?? []);

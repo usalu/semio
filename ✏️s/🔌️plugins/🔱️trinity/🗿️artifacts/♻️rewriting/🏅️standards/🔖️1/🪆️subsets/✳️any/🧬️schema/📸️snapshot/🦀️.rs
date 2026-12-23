@@ -13,9 +13,7 @@ pub struct RewritingSnapshot {
     #[child(kind="s.stdio.semio")]
     pub working_graph: semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot,
     #[state(artifact)]
-    pub lhs: crate::standards::v1::subsets::any::schema::rule::Lhs,
-    #[state(artifact)]
-    pub rhs: crate::standards::v1::subsets::any::schema::rule::Rhs,
+    pub rule: crate::standards::v1::subsets::any::schema::rule::Rule,
     #[state(artifact)]
     #[value(default)]
     pub parameter_bindings: semio_framework_graph_manifest::PropertyBag,
@@ -41,7 +39,7 @@ pub struct RewritingSnapshot {
 
 /// 🔎️ Lists typed rule cardinalities, retained child identity and literal sorted map keys.
 pub fn rewrite_rule_summary(snapshot: &RewritingSnapshot) -> String {
-    format!("bindings[{}] layout[{}] graph={} lhs={}:{} rhs={}/{}/{}/{}/{}",snapshot.parameter_bindings.keys().cloned().collect::<Vec<_>>().join(" "),snapshot.rule_layout.keys().cloned().collect::<Vec<_>>().join(" "),snapshot.working_graph.content.child_id,snapshot.lhs.pattern.left_var,snapshot.lhs.pattern.left_kind,snapshot.rhs.create.len(),snapshot.rhs.delete.len(),snapshot.rhs.set.len(),snapshot.rhs.merge.len(),snapshot.rhs.parameters.len())
+    format!("bindings[{}] layout[{}] graph={} nodes[{}] edges[{}] condition={} assignments={} parameters={}", snapshot.parameter_bindings.keys().cloned().collect::<Vec<_>>().join(" "), snapshot.rule_layout.keys().cloned().collect::<Vec<_>>().join(" "), snapshot.working_graph.content.child_id, snapshot.rule.nodes.iter().map(|node| node.var.as_str()).collect::<Vec<_>>().join(" "), snapshot.rule.edges.iter().map(|edge| edge.var.as_str()).collect::<Vec<_>>().join(" "), snapshot.rule.condition.is_some(), snapshot.rule.assignments.len(), snapshot.rule.parameters.len())
 }
 //#endregion 🌉️ExternalCodecBridge
 
@@ -64,6 +62,6 @@ pub fn rewriting_child_restore_projection(snapshot: &RewritingSnapshot) -> Resul
 }
 //#endregion 🧬️ChildRestoreProjection
 
-semio_framework_value::artifact_retire_struct!(RewritingSnapshot { working_graph, lhs, rhs, parameter_bindings, rule_layout });
+semio_framework_value::artifact_retire_struct!(RewritingSnapshot { working_graph, rule, parameter_bindings, rule_layout });
 
 

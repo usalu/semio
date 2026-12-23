@@ -6,10 +6,10 @@ use semio_s_artifact_stdio_txt_schema::TxtSnapshot;
 pub fn register() {}
 
 pub fn deserialize(from: &TxtSnapshot) -> Result<GisMapSnapshot, semio_framework_diagnostic::TextError> {
-    <GisMapSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&from.to_body())
+    deserialize_bytes(from.to_body().as_bytes())
 }
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, semio_framework_diagnostic::TextError> {
-    let text = std::str::from_utf8(bytes).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gismap←txt: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
-    <GisMapSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text)
+    let text = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::utf8_source("gismap←txt", bytes)?;
+    crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::checked_import("gismap←txt", <GisMapSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text)?)
 }

@@ -17,6 +17,9 @@ pub struct ScaleSelection {
     pub vertex_ids: Vec<u32>,
     pub pivot: [f32; 3],
     pub factor: [f32; 3],
+    /// 🕸️ The mesh topology the vertex ids were named on ([`semio_s_artifact_lowpoly_lowpoly_model::snapshot::mesh_topology_id`]).
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub topology: Option<String>,
 }
 
 impl ScaleSelection {

@@ -1,0 +1,7 @@
+{
+  "code": "raster.paint.layer-hidden",
+  "cases": [
+    { "method": "all", "path": "[]", "width": 0, "height": 0 },
+    { "method": "rectangle", "path": "[[0,0],[4,4]]", "width": 8, "height": 8 }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "current": {
+    "schema": "vcs.demo",
+    "title": "Demo",
+    "counter": 3,
+    "notes": "kept",
+    "status": "open",
+    "tags": [
+      "a",
+      "b"
+    ]
+  },
+  "cases": [
+    {
+      "id": "columns-in-any-order",
+      "rows": [
+        [
+          "tags",
+          "title",
+          "counter"
+        ],
+        [
+          "b;a",
+          "New",
+          "9"
+        ]
+      ],
+      "expected": {
+        "schema": "vcs.demo",
+        "title": "New",
+        "counter": 9,
+        "notes": "kept",
+        "status": "open",
+        "tags": [
+          "b",
+          "a"
+        ]
+      },
+      "issues": []
+    },
+    {
+      "id": "unknown-column-and-extra-row",
+      "rows": [
+        [
+          "title",
+          "owner"
+        ],
+        [
+          "New",
+          "x"
+        ],
+        [
+          "Other",
+          "y"
+        ]
+      ],
+      "expected": {
+        "schema": "vcs.demo",
+        "title": "New",
+        "counter": 3,
+        "notes": "kept",
+        "status": "open",
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "issues": [
+        [
+          "vcs.table.unknown-column",
+          null
+        ],
+        [
+          "vcs.table.ignored-row",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "invalid-counter-keeps-current",
+      "rows": [
+        [
+          "counter",
+          "status"
+        ],
+        [
+          "many",
+          "done"
+        ]
+      ],
+      "expected": {
+        "schema": "vcs.demo",
+        "title": "Demo",
+        "counter": 3,
+        "notes": "kept",
+        "status": "done",
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "issues": [
+        [
+          "vcs.table.invalid-counter",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "fixed-schema-and-duplicate-tag",
+      "rows": [
+        [
+          "schema",
+          "tags"
+        ],
+        [
+          "other",
+          "c;c"
+        ]
+      ],
+      "expected": {
+        "schema": "vcs.demo",
+        "title": "Demo",
+        "counter": 3,
+        "notes": "kept",
+        "status": "open",
+        "tags": [
+          "c"
+        ]
+      },
+      "issues": [
+        [
+          "vcs.table.fixed-schema",
+          null
+        ],
+        [
+          "vcs.table.duplicate-tag",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "header-only",
+      "rows": [
+        [
+          "title"
+        ]
+      ],
+      "expected": {
+        "schema": "vcs.demo",
+        "title": "Demo",
+        "counter": 3,
+        "notes": "kept",
+        "status": "open",
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "issues": [
+        [
+          "vcs.table.no-value-row",
+          null
+        ]
+      ]
+    }
+  ]
+}

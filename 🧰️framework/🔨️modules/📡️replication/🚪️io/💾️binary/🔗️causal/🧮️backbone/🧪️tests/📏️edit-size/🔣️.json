@@ -8,8 +8,8 @@
     },
     {
       "name": "largest edit the store admits",
-      "operations": 192,
-      "payloadBytes": 983040,
+      "operations": 255,
+      "payloadBytes": 66846720,
       "accepted": true
     },
     {
@@ -33,7 +33,7 @@
     {
       "name": "an edit past one batch",
       "operations": 256,
-      "payloadBytes": 1048576,
+      "payloadBytes": 67108864,
       "accepted": false
     }
   ]

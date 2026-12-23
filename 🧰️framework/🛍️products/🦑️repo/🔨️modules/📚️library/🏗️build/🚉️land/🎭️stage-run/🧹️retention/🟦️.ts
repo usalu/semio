@@ -1,5 +1,7 @@
 import {lstatSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
+import {landOverlayMarkerV1} from "../../🪟️overlay/🟦️.ts";
+import {landOverlaySlotNamesV1} from "../../🪟️overlay/🎰️slots/🟦️.ts";
 import {physicalLockBackendV1,type PhysicalLockBackendV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {STAGE_SYNC_POLICY_V1} from "../🔁️change-sync/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -35,4 +37,14 @@ export function stageOverlayHolderV1(unit:string,probe:(lock:string)=>StageOverl
  if(state==="unknown")return "lock:unprobeable";
  if(removing&&parts.form!==undefined&&parts.form!==protocol.realSuffix&&lstatSync(join(directory,parts.stem),{throwIfNoEntry:false})!==undefined)return "overlay:"+parts.stem;
  return undefined;
+}
+
+/** 🪪️ Whether the land or stage tool made this entry of an overlay base, the only kind a cleanup may remove unnamed: a folder with a name the tool gives (a stage overlay, its set-aside folder or a warm slot) AND the tool's mark (the writer lock or sync manifest beside it, or the finished-clone marker inside), or a lock or manifest whose overlay is gone. A name alone or a mark alone proves nothing: a hand copy of an overlay carries its marker.
+ * @see ../../🪟️overlay/🟦️.ts landOverlayMarkerV1 */
+export function toolOverlayV1(base:string,name:string):boolean{
+ const found=lstatSync(join(base,name),{throwIfNoEntry:false}),parts=stageOverlayPartsV1(name);
+ if(found===undefined)return false;
+ if(!found.isDirectory())return found.isFile()&&parts?.form!==undefined&&parts.form!==protocol.realSuffix&&lstatSync(join(base,parts.stem),{throwIfNoEntry:false})===undefined;
+ const stem=parts!==undefined&&(parts.form===undefined||parts.form===protocol.realSuffix)?parts.stem:landOverlaySlotNamesV1().includes(name)?name:undefined;
+ return stem!==undefined&&[join(base,stem+protocol.writerLockSuffix),join(base,stem+STAGE_SYNC_POLICY_V1.manifestSuffix),join(base,name,landOverlayMarkerV1)].some(path=>lstatSync(path,{throwIfNoEntry:false})?.isFile()===true);
 }

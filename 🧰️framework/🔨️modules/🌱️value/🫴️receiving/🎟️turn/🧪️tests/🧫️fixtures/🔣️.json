@@ -86,32 +86,32 @@
       }
     },
     {
-      "id": "retained-address-space-refused",
+      "id": "retained-address-space-bounded",
       "receiving": true,
       "initialMaximumBytes": 32,
       "ownedBytes": 4,
       "scopeMaximumBytes": null,
       "turnCapacityBytes": "addressSpace",
       "expected": {
-        "outcome": "limit",
-        "maximumDuringBytes": 32,
-        "maximumAfterBytes": 32,
+        "outcome": "complete",
+        "maximumDuringBytes": "addressSpace",
+        "maximumAfterBytes": "addressSpace",
         "heapBornBytes": 0,
         "heapReleasedBytes": 0,
         "observerCalls": 0
       }
     },
     {
-      "id": "retained-unsigned-refused",
+      "id": "retained-unsigned-bounded",
       "receiving": true,
       "initialMaximumBytes": 32,
       "ownedBytes": 4,
       "scopeMaximumBytes": null,
       "turnCapacityBytes": "unsignedMaximum",
       "expected": {
-        "outcome": "limit",
-        "maximumDuringBytes": 32,
-        "maximumAfterBytes": 32,
+        "outcome": "complete",
+        "maximumDuringBytes": "addressSpace",
+        "maximumAfterBytes": "addressSpace",
         "heapBornBytes": 0,
         "heapReleasedBytes": 0,
         "observerCalls": 0
@@ -211,6 +211,88 @@
         "heapBornBytes": 0,
         "heapReleasedBytes": 0,
         "observerCalls": 0
+      }
+    }
+  ],
+  "boundedSpaces": [
+    {
+      "id": "wasm32-memory-grant-fits-an-empty-owner",
+      "spaceBytes": 2147483647,
+      "ownedBytes": 0,
+      "turnCapacityBytes": 2147483648,
+      "wholeMaximumBytes": null,
+      "expected": {
+        "maximumBytes": 2147483647
+      }
+    },
+    {
+      "id": "wasm32-memory-grant-over-earlier-ownership",
+      "spaceBytes": 2147483647,
+      "ownedBytes": 4096,
+      "turnCapacityBytes": 2147483648,
+      "wholeMaximumBytes": null,
+      "expected": {
+        "maximumBytes": 2147483647
+      }
+    },
+    {
+      "id": "wasm32-capacity-plus-ownership-past-the-space",
+      "spaceBytes": 2147483647,
+      "ownedBytes": 2147483584,
+      "turnCapacityBytes": 16777216,
+      "wholeMaximumBytes": null,
+      "expected": {
+        "maximumBytes": 2147483647
+      }
+    },
+    {
+      "id": "wasm32-whole-above-the-space",
+      "spaceBytes": 2147483647,
+      "ownedBytes": 128,
+      "turnCapacityBytes": 64,
+      "wholeMaximumBytes": 2147483648,
+      "expected": {
+        "maximumBytes": 192
+      }
+    },
+    {
+      "id": "small-turn-under-a-whole",
+      "spaceBytes": 2147483647,
+      "ownedBytes": 4,
+      "turnCapacityBytes": 3,
+      "wholeMaximumBytes": 32,
+      "expected": {
+        "maximumBytes": 7
+      }
+    },
+    {
+      "id": "ownership-above-the-whole",
+      "spaceBytes": 2147483647,
+      "ownedBytes": 40,
+      "turnCapacityBytes": 8,
+      "wholeMaximumBytes": 32,
+      "expected": {
+        "refusalNames": [
+          "40",
+          "whole maximum",
+          "32",
+          "8"
+        ]
+      }
+    },
+    {
+      "id": "ownership-above-the-space",
+      "spaceBytes": 1024,
+      "ownedBytes": 2048,
+      "turnCapacityBytes": 8,
+      "wholeMaximumBytes": null,
+      "expected": {
+        "refusalNames": [
+          "2048",
+          "address space",
+          "1024",
+          "8"
+        ]
       }
     }
   ]

@@ -350,7 +350,7 @@ async fn edit_story_and_create_link_obey_the_inverse_law() {
 #[semio_framework_async_macros::async_test]
 async fn semantic_kinds_cover_every_variant() {
     assert_eq!(LayoutMutation::kinds().len(), KINDS.len(), "one semantic descriptor per declared kind");
-    assert_eq!(KINDS.len(), 59, "the 59 leaves of the layout vocabulary");
+    assert_eq!(KINDS.len(), 60, "the 60 leaves of the layout vocabulary");
     let mutation = LayoutMutation::RenameLayout(semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout { new_name: "x".into() });
     assert_eq!(mutation.semantics().kind, "rename-layout");
     assert_eq!(mutation.semantics().record, "RenamedLayout");

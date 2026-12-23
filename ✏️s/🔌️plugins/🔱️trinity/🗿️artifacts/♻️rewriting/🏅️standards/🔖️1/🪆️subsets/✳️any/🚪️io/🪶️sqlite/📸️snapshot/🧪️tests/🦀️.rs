@@ -5,7 +5,7 @@ use semio_framework_test_original_snapshot_owners as original_owners;
 use ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot as _;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use semio_framework_graph_manifest::PropertyValue;
-use crate::standards::v1::subsets::any::schema::rule::{Assignment, Lhs, ParameterKind, ParameterSpec, Pattern, Rhs};
+use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, ParameterSpec, Rule};
 use crate::standards::v1::subsets::any::schema::model::LayoutPoint;
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
@@ -55,17 +55,12 @@ fn tagged_property(value:&serde_json::Value,word:u64)->PropertyValue{
   _=>panic!("neutral tagged property variant"),
  }
 }
-fn rhs_graph_snapshot(value:&serde_json::Value,word:u64)->crate::standards::v1::subsets::any::schema::rule::Rhs{
- use crate::standards::v1::subsets::any::schema::rule::{Assignment, ParameterKind, ParameterSpec, Pattern, Rhs};
+fn neutral_rule(value:&serde_json::Value,word:u64)->Rule{
  use semio_framework_value::FromValue;
- let pattern=|value:&serde_json::Value|Pattern::from_value(read_intrinsic(value)).unwrap();
- Rhs{
-  create:value["create"].as_array().unwrap().iter().map(pattern).collect(),
-  delete:value["delete"].as_array().unwrap().iter().map(|value|value.as_str().unwrap().into()).collect(),
-  set:value["set"].as_array().unwrap().iter().map(|value|Assignment{var:value["var"].as_str().unwrap().into(),prop:value["prop"].as_str().unwrap().into(),value:tagged_property(&value["value"],word)}).collect(),
-  merge:value["merge"].as_array().unwrap().iter().map(pattern).collect(),
-  parameters:value["parameters"].as_array().unwrap().iter().map(|value|ParameterSpec{name:value["name"].as_str().unwrap().into(),kind:match value["kind"].as_str().unwrap(){"string"=>ParameterKind::String,"number"=>ParameterKind::Number,"boolean"=>ParameterKind::Boolean,_=>panic!("neutral parameter family")},default:tagged_property(&value["default"],word)}).collect(),
- }
+ let mut plain=value.clone();plain["parameters"]=serde_json::json!([]);
+ let mut rule=Rule::from_value(read_intrinsic(&plain)).unwrap();
+ rule.parameters=value["parameters"].as_array().unwrap().iter().map(|value|ParameterSpec{name:value["name"].as_str().unwrap().into(),kind:match value["kind"].as_str().unwrap(){"string"=>ParameterKind::String,"number"=>ParameterKind::Number,"boolean"=>ParameterKind::Boolean,_=>panic!("neutral parameter family")},default:tagged_property(&value["default"],word)}).collect();
+ rule
 }
 
 fn full(word:u64)->RewritingSnapshot{
@@ -73,8 +68,7 @@ fn full(word:u64)->RewritingSnapshot{
  let l=laws();let c=&l["nativeCase"];
  RewritingSnapshot{
   working_graph:semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot::from_value(read_intrinsic(&c["workingGraph"])).unwrap(),
-  lhs:crate::standards::v1::subsets::any::schema::rule::Lhs::from_value(read_intrinsic(&c["lhs"])).unwrap(),
-  rhs:rhs_graph_snapshot(&c["rhs"],word),
+  rule:neutral_rule(&c["rule"],word),
   parameter_bindings:c["parameterBindings"].as_array().unwrap().iter().map(|v|(v["key"].as_str().unwrap().into(),property(&v["value"],word))).collect(),
   rule_layout:c["ruleLayout"].as_array().unwrap().iter().map(|v|(v["key"].as_str().unwrap().into(),LayoutPoint{x:f64::from_bits(word),y:f64::from_bits(word)})).collect(),
  }
@@ -123,8 +117,7 @@ fn assert_property(a: &PropertyValue, b: &PropertyValue) {
 }
 fn assert_full(a: &RewritingSnapshot, b: &RewritingSnapshot) {
     assert_eq!(view_intrinsic(&semio_framework_value::ToValue::to_value(&a.working_graph)),view_intrinsic(&semio_framework_value::ToValue::to_value(&b.working_graph)));
-    assert_eq!(view_intrinsic(&semio_framework_value::ToValue::to_value(&a.lhs)),view_intrinsic(&semio_framework_value::ToValue::to_value(&b.lhs)));
-    assert_eq!(view_intrinsic(&semio_framework_value::ToValue::to_value(&a.rhs)),view_intrinsic(&semio_framework_value::ToValue::to_value(&b.rhs)));
+    assert_eq!(view_intrinsic(&semio_framework_value::ToValue::to_value(&a.rule)),view_intrinsic(&semio_framework_value::ToValue::to_value(&b.rule)));
     assert_eq!(a.parameter_bindings.len(), b.parameter_bindings.len());
     for ((ka, a), (kb, b)) in a.parameter_bindings.iter().zip(&b.parameter_bindings) {
         assert_eq!(ka, kb);
@@ -188,15 +181,18 @@ fn sqlite_snapshot_rewriting_declared_json_retains_layout_words_and_all_property
     }
 }
 #[test]
-fn sqlite_snapshot_rewriting_independent_sqlite_interprets_all_thirty_domain_tables() {
-    let script = r#"import{Database}from'bun:sqlite';const d=new Database(':memory:',{safeIntegers:true});d.exec(process.argv[1]);const l=JSON.parse(process.argv[2]),s=l.nativeCase,tables=d.query("SELECT name FROM sqlite_schema WHERE type='table'").all();if(tables.length!==20)throw Error('table count');for(const{name}of tables)if(d.query('PRAGMA table_info('+name+')').all().length!==l.tableWidths[name])throw Error(name);
+fn sqlite_snapshot_rewriting_independent_sqlite_interprets_all_eighteen_domain_tables() {
+    let script = r#"import{Database}from'bun:sqlite';const d=new Database(':memory:',{safeIntegers:true});d.exec(process.argv[1]);const l=JSON.parse(process.argv[2]),s=l.nativeCase,tables=d.query("SELECT name FROM sqlite_schema WHERE type='table'").all();if(tables.length!==18)throw Error('table count');for(const{name}of tables)if(d.query('PRAGMA table_info('+name+')').all().length!==l.tableWidths[name])throw Error(name);
 const seq=new Map(),put=(table,...cells)=>{const id=(seq.get(table)||0)+1;seq.set(table,id);d.query('INSERT INTO '+table+' VALUES('+[id,...cells].map(()=>'?').join(',')+')').run(id,...cells);return id;};
 const num=hex=>{const bits=BigInt('0x'+hex),dv=new DataView(new ArrayBuffer(8));dv.setBigUint64(0,bits);const value=dv.getFloat64(0),kind=Number.isNaN(value)?'nan':value===Infinity?'positiveInfinity':value===-Infinity?'negativeInfinity':'finite';return[Number.isFinite(value)?value:null,BigInt.asIntN(64,bits),kind];};
 const property=v=>{const family=v.variant||v.kind,id=put('rewriting_value',family);if(family==='bool')put('rewriting_boolean',id,v.value?1:0);if(family==='number')put('rewriting_number',id,...num(v.bits||v.value.bits));if(family==='string')put('rewriting_string',id,v.value);if(family==='array')(v.elements||v.values).forEach((child,n)=>put('rewriting_array_element',id,n,property(child)));if(family==='object'){const entries=v.members?.map(row=>[row.key,row.value])||Object.entries(v.values);entries.sort((a,b)=>Buffer.compare(Buffer.from(a[0]),Buffer.from(b[0])));entries.forEach(([key,child],n)=>put('rewriting_object_member',id,n,key,property(child)));}return id;};
 const jack=s.workingGraph,jid=put('jack_document',jack.schema,jack.name,jack.manifestId??null,jack.rootNodeId??null,jack.query),cam=jack.camera,x=num(cam.x.bits),y=num(cam.y.bits),z=num(cam.zoom.bits);put('jack_camera',jid,x[0],y[0],z[0],...x.slice(1),...y.slice(1),...z.slice(1));const child=jack.content;put('jack_content_child',jid,child.childId,child.target.artifactId,child.target.dialect.artifactKind,child.target.dialect.standard,child.target.dialect.subset);
-const doc=put('rewriting_document',jid),pattern=v=>put('rewriting_pattern',v.leftVar,v.leftKind,v.edgeVar??null,v.edgeKind??null,v.rightVar??null,v.rightKind??null);put('rewriting_lhs',doc,pattern(s.lhs.pattern),s.lhs.whereClause??null);const rhs=put('rewriting_rhs',doc);for(const[role,table]of[['create','rewriting_create'],['merge','rewriting_merge']])s.rhs[role].forEach((value,n)=>put(table,rhs,n,pattern(value)));s.rhs.delete.forEach((value,n)=>put('rewriting_delete',rhs,n,value));s.rhs.set.forEach((value,n)=>put('rewriting_assignment',rhs,n,value.var,value.prop,property(value.value)));s.rhs.parameters.forEach((value,n)=>put('rewriting_parameter',rhs,n,value.name,value.kind,property(value.default)));
+const doc=put('rewriting_document',jid),r=s.rule,y_=r.strategy;const rid=put('rewriting_rule',doc,r.condition??null,y_.mode,y_.dangling,y_.injective?1:0,y_.limits.steps,y_.limits.elements,y_.limits.matches);
+r.nodes.forEach((node,n)=>{const nid=put('rewriting_node',rid,n,node.var,node.kind??null,node.role,node.group??null,node.ensure?1:0);node.ports.forEach((port,m)=>put('rewriting_port',nid,m,port.id,port.kind??null,port.direction??null));});
+r.edges.forEach((edge,n)=>put('rewriting_edge',rid,n,edge.var,edge.kind??null,edge.role,edge.group??null,edge.ensure?1:0,edge.directed?1:0,edge.source.node,edge.source.port??null,edge.target.node,edge.target.port??null));
+r.assignments.forEach((value,n)=>put('rewriting_assignment',rid,n,value.var,value.property,value.expression));r.parameters.forEach((value,n)=>put('rewriting_parameter',rid,n,value.name,value.kind,property(value.default)));
 s.parameterBindings.forEach(value=>put('rewriting_binding',doc,value.key,property(value.value)));s.ruleLayout.forEach(value=>{const x=num(value.xBits),y=num(value.yBits);put('rewriting_layout',doc,value.key,x[0],y[0],...x.slice(1),...y.slice(1));});
-if(d.query('SELECT left_var,edge_var,right_var FROM rewriting_pattern WHERE id=1').get().left_var!==s.lhs.pattern.leftVar)throw Error('typed pattern');if(d.query('SELECT query FROM jack_document').get().query!==jack.query)throw Error('literal query');if(d.query('SELECT count(*) AS n FROM rewriting_assignment').get().n!==BigInt(s.rhs.set.length))throw Error('assignments');
+if(d.query('SELECT var FROM rewriting_node WHERE id=1').get().var!==r.nodes[0].var)throw Error('typed node');if(d.query('SELECT query FROM jack_document').get().query!==jack.query)throw Error('literal query');if(d.query('SELECT count(*) AS n FROM rewriting_assignment').get().n!==BigInt(r.assignments.length))throw Error('assignments');
 for(const hex of l.binary64Bits){const word=BigInt('0x'+hex),v=num(hex);d.query('UPDATE rewriting_layout SET x=?,y=?,x_ieee754_bits=?,x_numeric_class=?,y_ieee754_bits=?,y_numeric_class=? WHERE id=1').run(v[0],v[0],v[1],v[2],v[1],v[2]);const row=d.query('SELECT x_ieee754_bits,x_numeric_class FROM rewriting_layout WHERE id=1').get();if(BigInt.asUintN(64,row.x_ieee754_bits).toString(16).padStart(16,'0')!==hex||row.x_numeric_class!==v[2])throw Error('word');}
 if(d.query('PRAGMA foreign_key_check').all().length)throw Error('fk');d.close();"#;
     let out = std::process::Command::new("bun").args(["-e", script, runtime_fixture_text("../../🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql"), &laws().to_string()]).output().unwrap();
@@ -235,14 +231,14 @@ fn sqlite_snapshot_rewriting_actual_erased_parent_queries_independent_authored_s
         let mut database = None;
         original_owners::with_decoding(|native_owner| (codec.export)(crate::standards::v1::subsets::any::schema::model::REWRITE_RULE_SCHEMA, &dialect, &payload, &mut database, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.unwrap();
         let database = database.expect("exported SQLite database").unwrap().value;
-        assert_eq!(database.tables.len(), 20);
+        assert_eq!(database.tables.len(), 18);
         let root = database.table("rewriting_document").unwrap().single_row().unwrap();
         let graph=database.table("jack_document").unwrap().single_row().unwrap();
         assert_eq!(root.integer(1).unwrap(),graph.rowid);
         assert_eq!(graph.text(2).unwrap(),expected.working_graph.name);
         assert_eq!(graph.text(5).unwrap(),expected.working_graph.query);
-        let lhs=database.table("rewriting_lhs").unwrap().single_row().unwrap();
-        assert_eq!(lhs.optional_text(3).unwrap(),expected.lhs.where_clause.as_deref());
+        let rule=database.table("rewriting_rule").unwrap().single_row().unwrap();
+        assert_eq!(rule.optional_text(2).unwrap(),expected.rule.condition.as_deref());
         let mut payload = None;
         original_owners::with_encoding(|native_owner| (codec.import)(crate::standards::v1::subsets::any::schema::model::REWRITE_RULE_SCHEMA, &dialect, &mut Some(database), encoding, &mut payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.unwrap();
         let payload = payload.expect("imported native payload").unwrap().value;
@@ -323,7 +319,7 @@ mod populated_public_owner {
         for word in words(){let expected=Owned::new(full(word));for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{
             let bytes=async{let original_file_dialect=&dialect;let original_file_input=&*expected;let original_file_encoding=encoding;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_decoding(store::io::testing::ORIGINAL_FILE_CALLER,original_file_limits,original_file_progress,async|sqlite_control,native_owner|io_export_sqlite_snapshot(original_file_dialect,original_file_input,original_file_encoding,sqlite_control,native_owner).await).await}.await.unwrap().value;
             let before=Owned::new(async{let original_file_dialect=&dialect;let original_file_input=&bytes;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_encoding(store::io::testing::ORIGINAL_FILE_CALLER,original_file_limits,original_file_progress,async|sqlite_control,native_owner|io_import_sqlite_snapshot::<RewritingSnapshot>(original_file_dialect,original_file_input,sqlite_control,native_owner).await).await}.await.unwrap().value);assert_full(&before,&expected);assert_eq!(before.encode_pack_with(&store::PackEncodeOptions::default()).unwrap(),expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap());assert_eq!(before.print_dsl(),expected.print_dsl());
-            let script=r#"import{Database}from'bun:sqlite';const c=JSON.parse(process.argv[1]);const d=Database.deserialize(await Bun.stdin.bytes(),{safeIntegers:true});if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');if(d.query('SELECT COUNT(*) AS n FROM sqlite_schema WHERE type=\'table\'').get().n!==21n)throw Error('all20domainTablesPlusMetadata');const row=d.query('SELECT g.name,g.query FROM rewriting_document r JOIN jack_document g ON g.id=r.working_graph_id').get();if(row.name!==c.workingGraph.name||row.query!==c.workingGraph.query)throw Error('literalRichChild');const m=d.query('SELECT * FROM semio_snapshot').get();if(JSON.stringify(Object.keys(m))!==JSON.stringify(['id','artifact_kind','standard','subset','schema_version','native_encoding'])||m.id!==1n||m.schema_version!==1n)throw Error('completePublicMetadata');if(m.artifact_kind!=='s.trinity.rewriting'||m.standard!=='1'||m.subset!=='*'||m.native_encoding!==process.argv[2])throw Error('metadata');d.query('UPDATE jack_document SET name=?').run('independent Ω\u0000graph');await Bun.write(Bun.stdout,d.serialize());d.close();"#;
+            let script=r#"import{Database}from'bun:sqlite';const c=JSON.parse(process.argv[1]);const d=Database.deserialize(await Bun.stdin.bytes(),{safeIntegers:true});if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');if(d.query('SELECT COUNT(*) AS n FROM sqlite_schema WHERE type=\'table\'').get().n!==19n)throw Error('all18domainTablesPlusMetadata');const row=d.query('SELECT g.name,g.query FROM rewriting_document r JOIN jack_document g ON g.id=r.working_graph_id').get();if(row.name!==c.workingGraph.name||row.query!==c.workingGraph.query)throw Error('literalRichChild');const m=d.query('SELECT * FROM semio_snapshot').get();if(JSON.stringify(Object.keys(m))!==JSON.stringify(['id','artifact_kind','standard','subset','schema_version','native_encoding'])||m.id!==1n||m.schema_version!==1n)throw Error('completePublicMetadata');if(m.artifact_kind!=='s.trinity.rewriting'||m.standard!=='1'||m.subset!=='*'||m.native_encoding!==process.argv[2])throw Error('metadata');d.query('UPDATE jack_document SET name=?').run('independent Ω\u0000graph');await Bun.write(Bun.stdout,d.serialize());d.close();"#;
             let mut child=Command::new("bun").args(["--eval",script,&laws()["nativeCase"].to_string(),encoding.as_str()]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(&bytes).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));let actual=Owned::new(async{let original_file_dialect=&dialect;let original_file_input=&output.stdout;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_encoding(store::io::testing::ORIGINAL_FILE_CALLER,original_file_limits,original_file_progress,async|sqlite_control,native_owner|io_import_sqlite_snapshot::<RewritingSnapshot>(original_file_dialect,original_file_input,sqlite_control,native_owner).await).await}.await.unwrap().value);let mut literal=full(word);literal.working_graph.name="independent Ω\0graph".into();let literal=Owned::new(literal);assert_full(&actual,&literal);assert_eq!(actual.encode_pack_with(&store::PackEncodeOptions::default()).unwrap(),literal.encode_pack_with(&store::PackEncodeOptions::default()).unwrap());assert_eq!(actual.print_dsl(),literal.print_dsl());
         }}
     }

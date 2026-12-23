@@ -8,6 +8,7 @@ use semio_framework::InteractiveJobClassification;
 use semio_plugin::{ArtifactToolPublicationLane, ArtifactView, ConfigView, NoConfig};
 use semio_s_artifact_fem_2d_editor::editor::fem2d::{create_fem2d_app, fem2d_io, modes::edit};
 use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::{gumball, result_animation_tick};
+use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::media::{export_media, import_media_file, load_media_request};
 use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::{
     add_area_load, add_bar, add_beam, add_combination, add_load_case, add_member_udl,
     add_nodal_load, add_node, add_region, add_section, add_support, patch_combination,
@@ -90,6 +91,9 @@ pub(super) fn every_command() -> Vec<Fem2dCommand> {
         Fem2dCommand::RotateSelection(gumball::rotate_selection::RotateSelection { ids: vec!["scope:1:4:node2:n1".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 0.1, phase: None, reason: None }),
         Fem2dCommand::ScaleSelection(gumball::scale_selection::ScaleSelection { ids: vec!["scope:1:4:node2:n1".into()], sx: 1.01, sy: 1.01, sz: 1.0, phase: None, reason: None }),
         Fem2dCommand::SetTransformGumballFlag(gumball::set_transform_gumball_flag::SetTransformGumballFlag { flag: "move".into(), pressed: None }),
+        Fem2dCommand::ExportMedia(export_media::ExportMedia { format: "xlsx".into() }),
+        Fem2dCommand::LoadMediaRequest(load_media_request::LoadMediaRequest {}),
+        Fem2dCommand::ImportMediaFile(import_media_file::ImportMediaFile { name: "a.csv".into(), payload: "id".into() }),
     ]
 }
 
@@ -104,7 +108,7 @@ async fn command_ids_are_unique_and_match_the_declared_manifest_actions() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 37, "every Fem2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 40, "every Fem2dCommand row must be covered by every_command()");
     let definition = create_fem2d_app();
     for id in ids {
         assert!(definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).any(|action| action.id == id) || definition.commands.iter().any(|command| command.id == id), "command_id {id} must be a declared action or command");

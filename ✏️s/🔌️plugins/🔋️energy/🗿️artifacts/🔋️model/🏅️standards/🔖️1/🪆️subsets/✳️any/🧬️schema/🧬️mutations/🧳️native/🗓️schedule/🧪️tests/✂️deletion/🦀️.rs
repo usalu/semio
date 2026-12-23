@@ -1,6 +1,6 @@
 //! ✂️ All schedule families retain every declared consumer guard and exact original recreation stack through bounded native closure.
 use crate::snapshot::original::EnergyModelSnapshot;
-#[path="../../../🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
+#[path="../../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]
 #[value(tag="mutation",rename_all="camelCase")]
 enum Operation{CreateConstantSchedule(crate::CreateConstantSchedule),DeleteConstantSchedule(crate::DeleteConstantSchedule),CreateDailySchedule(crate::CreateDailySchedule),DeleteDailySchedule(crate::DeleteDailySchedule),CreateWeeklySchedule(crate::CreateWeeklySchedule),DeleteWeeklySchedule(crate::DeleteWeeklySchedule),CreateAnnualSchedule(crate::CreateAnnualSchedule),DeleteAnnualSchedule(crate::DeleteAnnualSchedule),CreateTimeSeriesSchedule(crate::CreateTimeSeriesSchedule),DeleteTimeSeriesSchedule(crate::DeleteTimeSeriesSchedule),InsertAnnualScheduleRule(crate::InsertAnnualScheduleRule),AddAnnualScheduleHoliday(crate::AddAnnualScheduleHoliday),RemoveAnnualScheduleRule(crate::RemoveAnnualScheduleRule),RemoveAnnualScheduleHoliday(crate::RemoveAnnualScheduleHoliday)}

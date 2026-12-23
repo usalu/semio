@@ -7,6 +7,8 @@
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/diff.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/inference.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/lens-estimates.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/motion-paths.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🛤️motion-paths/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/add-gcp-observation/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔎add-gcp-observation/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/add-stream-frame/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕add-stream-frame/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/append-content/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦append-content/🧬️schema/🔣️.json",

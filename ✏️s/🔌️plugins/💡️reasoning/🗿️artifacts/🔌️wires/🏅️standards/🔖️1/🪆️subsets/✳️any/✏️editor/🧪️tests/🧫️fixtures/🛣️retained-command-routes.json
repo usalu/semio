@@ -67,6 +67,30 @@
         "WindowConfig"
       ],
       "reason": "The viewport publishes one scalar camera through the exact canvas WindowConfig owner."
+    },
+    {
+      "id": "exportGraph",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "reason": "The board is written to bytes and handed to the host as one download effect; nothing is published into a document lane."
+    },
+    {
+      "id": "importGraphRequest",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "reason": "The verb only asks the host to open a file picker."
+    },
+    {
+      "id": "importGraph",
+      "disposition": "Migrated",
+      "lanes": [
+        "Child"
+      ],
+      "reason": "The file replaces the board as one batch of graph leaves in the board child; its factory admits the larger file payload."
     }
   ]
 }

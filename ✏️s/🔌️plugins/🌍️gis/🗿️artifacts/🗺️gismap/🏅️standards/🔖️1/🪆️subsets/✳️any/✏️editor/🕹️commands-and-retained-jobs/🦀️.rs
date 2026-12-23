@@ -26,6 +26,18 @@ semio_plugin::app_commands! {
         "moveFeature" as "move-feature" => move_feature::MoveFeature,
         "renameFeature" as "rename-feature" => rename_feature::RenameFeature,
         "deleteFeature" as "delete-feature" => delete_feature::DeleteFeature,
+        "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection,
+        "setFeatureProperty" as "set-feature-property" => set_feature_property::SetFeatureProperty,
+        "importMapFile" as "import-map-file" => import_map_file::ImportMapFile,
+        "importMapFileContent" as "import-map-file-content" => import_map_file_content::ImportMapFileContent,
+        "exportMapFile" as "export-map-file" => export_map_file::ExportMapFile,
+        "drawFeature" as "draw-feature" => draw_feature::DrawFeature,
+        "editVertex" as "edit-vertex" => edit_vertex::EditVertex,
+        "setFeatureStyle" as "set-feature-style" => set_feature_style::SetFeatureStyle,
+        "duplicateSelection" as "duplicate-selection" => duplicate_selection::DuplicateSelection,
+        "goTo" as "go-to" => go_to::GoTo,
+        "fitSelection" as "fit-selection" => fit_selection::FitSelection,
+        "moveLayer" as "move-layer" => move_layer::MoveLayer,
     }
 }
 //#endregion 🔖️Commands
@@ -41,7 +53,7 @@ pub struct Gis2dPlayApp;
 
 //#region 🧵️RetainedCommands
 pub const GIS2D_RETAINED_TOOL_IDS: &[&str] =
-    &["setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "deleteFeature", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion"];
+    &["setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer"];
 
 const GIS2D_RETAINED_PAYLOAD_SCHEMA: &str = "gis.map.tool-command.v1";
 
@@ -57,7 +69,9 @@ pub const GIS2D_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "addFeature", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "moveFeature", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "renameFeature", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setFeatureProperty", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "deleteFeature", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "toggleLayerVisibility", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "fitWorld", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -68,14 +82,25 @@ pub const GIS2D_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "setLayerStrokeScale", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "openSource", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "proposeBoundsRegion", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importMapFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "drawFeature", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "editVertex", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setFeatureStyle", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "goTo", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "fitSelection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
 ];
 
 fn gis2d_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(GIS2D_RETAINED_RAW_BYTES, 64, GIS2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
 }
 
-pub(super) fn gis2d_map_window_mutation(command: &Gis2dCommand, document: &GisMapSnapshot, config: &MapWindowConfig) -> Option<MapWindowConfigMutation> {
+pub(super) fn gis2d_map_window_mutation(command: &Gis2dCommand, document: &GisMapSnapshot, config: &MapWindowConfig, selected: &[String]) -> Option<MapWindowConfigMutation> {
+    let camera = |camera_json: String| MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json });
     match command {
+        Gis2dCommand::GoTo(payload) => go_to::camera(payload, document, config).map(camera),
+        Gis2dCommand::FitSelection(_) => fit_selection::camera(document, config, selected).map(camera),
         Gis2dCommand::SetActiveExample(payload) if !payload.example_id.is_empty() => {
             let mut host = crate::editor::gis2d::maphost::map_host_from(&crate::standards::v1::subsets::any::io::text::snapshot::default_document(), config);
             host.fit_world_camera();
@@ -85,6 +110,7 @@ pub(super) fn gis2d_map_window_mutation(command: &Gis2dCommand, document: &GisMa
             let visible = !layer_visible(config, &payload.layer_id);
             Some(MapWindowConfigMutation::SetLayerVisibility(map_config_mutations::SetLayerVisibility { layer_id: payload.layer_id.clone(), visible: (!visible).then_some(false) }))
         }
+        Gis2dCommand::MoveLayer(payload) => move_layer::order(payload, document, config).map(|order| MapWindowConfigMutation::SetLayerOrder(map_config_mutations::SetLayerOrder { order })),
         Gis2dCommand::FitWorld(_) => {
             let mut host = crate::editor::gis2d::maphost::map_host_from(document, config);
             host.fit_world_camera();
@@ -147,8 +173,13 @@ impl ArtifactCommandWork<EditorApp<Gis2dPlayApp>> for GisMapWindowWork {
         let config = map_config::from_snapshot(window);
         let config_view = ConfigView { snapshot: input.config, window };
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
-        let mut emit = input.command.dispatch(&doc, &config_view)?;
-        if let Some(mutation) = gis2d_map_window_mutation(input.command, input.snapshot, &config) {
+        let selected = input.interaction.selection.get(GIS2D_INTERACTION_DOMAIN).map(|domain| domain.ids.clone()).unwrap_or_default();
+        let mut emit = match input.command {
+            Gis2dCommand::DeleteSelection(_) => delete_features(input.snapshot, &selected),
+            Gis2dCommand::DuplicateSelection(_) => duplicate_features(input.snapshot, &selected),
+            command => command.dispatch(&doc, &config_view)?,
+        };
+        if let Some(mutation) = gis2d_map_window_mutation(input.command, input.snapshot, &config, &selected) {
             let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("gis-map-window-view-required"))?;
             emit.window_config_mutations.push(map_config::addressed(view, mutation)?);
         }
@@ -199,6 +230,115 @@ impl ArtifactOwnedToolJobFactory for Gis2dRetainedCommandJobFactory {
     const TOOL_IDS: &'static [&'static str] = GIS2D_RETAINED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = GIS_MAP_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = GIS2D_RETAINED_PUBLICATION_CONTRACTS;
+}
+
+impl Gis2dRetainedCommandJobFactory {
+    pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        Self::bounded_first_step_tool_proofs()
+    }
+
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Gis2dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.gis.gismap@1/*#editor",
+        artifact_schema: "gis.map",
+        factory: "Gis2dRetainedCommandJobFactory",
+        factory_type: Gis2dRetainedCommandJobFactory,
+        contract: ToolExecutionContract::bounded_first_step(8_192, 64, 64, 16_384, 7_500),
+        tools: [
+            "setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer",
+        ]
+    }
+}
+
+pub struct MapFileImportJobFactory {
+    keys: [ToolFactoryKey; 1],
+}
+
+impl MapFileImportJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: [ToolFactoryKey::new(controller_id, transfer::FILE_ACTION)] }
+    }
+
+    pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        Self::bounded_first_step_tool_proofs()
+    }
+
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Gis2dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.gis.gismap@1/*#editor",
+        artifact_schema: "gis.map",
+        factory: "MapFileImportJobFactory",
+        factory_type: MapFileImportJobFactory,
+        contract: ToolExecutionContract::resumable(transfer::MAX_WIRE_BYTES, 32, 4096, transfer::MAX_IMPORT_DATA_BYTES, 7_500, 64, 1),
+        tools: ["importMapFileContent"]
+    }
+}
+
+impl ToolJobFactory for MapFileImportJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<Gis2dPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<Gis2dPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { "gis.map.local-file.tool-command.v1" }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract {
+        ToolExecutionContract::resumable(transfer::MAX_WIRE_BYTES, 32, 4096, transfer::MAX_IMPORT_DATA_BYTES, 7_500, 64, 1)
+    }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: transfer::MAX_WIRE_BYTES, checkpoint_resume: false);
+}
+
+impl ArtifactOwnedToolJobFactory for MapFileImportJobFactory {
+    type Owner = EditorApp<Gis2dPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = &[transfer::FILE_ACTION];
+    const DOCUMENT_SCHEMA: &'static str = GIS_MAP_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: transfer::FILE_ACTION, lanes: &[ArtifactToolPublicationLane::Artifact] }];
+}
+
+pub struct MapFileExportJobFactory {
+    keys: [ToolFactoryKey; 1],
+}
+
+impl MapFileExportJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: [ToolFactoryKey::new(controller_id, transfer::EXPORT_ACTION)] }
+    }
+
+    pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        Self::bounded_first_step_tool_proofs()
+    }
+
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Gis2dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.gis.gismap@1/*#editor",
+        artifact_schema: "gis.map",
+        factory: "MapFileExportJobFactory",
+        factory_type: MapFileExportJobFactory,
+        contract: ToolExecutionContract::resumable(GIS2D_RETAINED_RAW_BYTES, 32, 4096, transfer::MAX_EXPORT_BYTES, 7_500, 64, 1),
+        tools: ["exportMapFile"]
+    }
+}
+
+impl ToolJobFactory for MapFileExportJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<Gis2dPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<Gis2dPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { "gis.map.local-file-download.tool-command.v1" }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract {
+        ToolExecutionContract::resumable(GIS2D_RETAINED_RAW_BYTES, 32, 4096, transfer::MAX_EXPORT_BYTES, 7_500, 64, 1)
+    }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GIS2D_RETAINED_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl ArtifactOwnedToolJobFactory for MapFileExportJobFactory {
+    type Owner = EditorApp<Gis2dPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = &[transfer::EXPORT_ACTION];
+    const DOCUMENT_SCHEMA: &'static str = GIS_MAP_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: transfer::EXPORT_ACTION, lanes: &[ArtifactToolPublicationLane::HostOnly] }];
 }
 //#endregion 🧵️RetainedCommands
 //#endregion 🔖️Gis2dPlayApp

@@ -1,0 +1,9 @@
+{
+ "source": "A pass of three cold components (3072 MB each) whose forecast of three compiles at once is more than its machine can ever grant.",
+ "cases": [
+  { "name": "a machine that holds all three keeps three at once", "finals": [3072, 3072, 3072], "units": 5, "room": 12000, "grant": 768, "baseline": 0, "ceiling": 12000, "result": { "units": 5, "megabytes": 9216, "outcome": "completed", "asks": [8448] } },
+  { "name": "a machine that holds one runs one compile at once and completes", "finals": [3072, 3072, 3072], "units": 3, "room": 6000, "grant": 768, "baseline": 0, "ceiling": 6000, "result": { "units": 1, "megabytes": 3072, "outcome": "completed", "asks": [2304] } },
+  { "name": "a machine that holds two runs two", "finals": [3072, 3072, 3072], "units": 3, "room": 7000, "grant": 768, "baseline": 0, "ceiling": 7000, "result": { "units": 2, "megabytes": 6144, "outcome": "completed", "asks": [5376] } },
+  { "name": "not even one compile fits: refused at once, nothing asked", "finals": [3072, 3072, 3072], "units": 3, "room": 2000, "grant": 768, "baseline": 0, "ceiling": 2000, "result": { "units": 1, "megabytes": 3072, "outcome": "refused", "asks": [] } }
+ ]
+}

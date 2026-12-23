@@ -192,3 +192,42 @@ The shared form of loading an example, for all five editors. Reference implement
 
 grid2d is the example (`wfc.grid2d.…` notice, `pin-cell`, `assign-cells`). Quietly lifting or dropping a restriction, as wfc2d
 (`✋️manual-collapse`), wfc3d (`🧺️batch-commands`), bitmap (`✋️hand`) and grid3d (`🎯️cell-selection`) did, is a fault.
+
+## 👥️ Undo and merging with several users, final rule (23 December, 20:15; replaces the version of 20:10)
+
+Facts (`close-and-history.md`): undo and redo never apply inverses. They mark the edit as reverted and replay the log without it.
+The same replay happens when offline edits are merged. An operation sees only the document, so it cannot tell a replay from a new
+edit. An operation that fails with `Fatal` has no effect at all; its edit stays in the history and works again after redo.
+
+1. **Strict in the command.** Everything a user can correct is checked before the edit is written: an excluded tile, a masked cell, a
+   limit. One invalid target refuses the whole command, with a notice in English and German that gives the number affected.
+2. **Tolerant in the mutation.** `diff` applies every target that is still possible, skips the others, and emits one `Warning` that
+   names the count (and the first few targets). Stale targets are never `Fatal`: cell cut off or masked, slot, tile, color or edge
+   gone, tile excluded by a restriction. `Fatal` only for an invalid payload. If nothing can be
+   applied, the operation is a no-op with the same `Warning`.
+   A single-target operation whose target is gone is a no-op with a `Warning` (`mutation.partial`), even if nothing else is applied.
+3. **Only its own targets.** An operation names only the cells or slots it changes, never the whole list.
+4. **By id where it fits.** Operations of a selection name slots by id. Positions with a digest of the whole layout are only for edits
+   too large for that (keep solution, select all on very large documents). If such an edit no longer fits the layout, it is refused as
+   a whole with a notice that says what to do (solve or select again).
+5. **Never silent.** A pin or restriction that an operation releases as a consequence is named (`mutation.cascade`).
+6. **Inverses** restore exactly what the operation changed, with restrictions before pins. They are used for receipts and size limits.
+7. **Same result everywhere.** The decision depends on document and payload alone.
+
+Tests per editor, mutation level: a packed operation with one stale target among many applies the rest and warns with the number, for
+each kind of stale target; the same operation without stale targets behaves as before; the command refuses the same case strictly.
+Two users: B's edit below and above A's reverted step, delivered before and after the undo, undo and redo.
+
+### Packed pin and restriction operations: one form (wfc3d implemented 23 December; wfc2d to match)
+
+- `set-slot-pins { slots: [id], tiles: [id], pins, layout }` and `set-slot-restrictions { slots: [id], tiles: [id], tileSets, restrictions, layout }`. `pins`: one u16 per named slot, an index into `tiles` or `0xFFFF` to unpin. `tileSets`: every set as its length followed by its indices into `tiles`; `restrictions`: one set index per named slot.
+- By id: `layout` is `""`, `slots` names the changed slots. Used while the names (each id's bytes plus 7) total at most 196,608 bytes, three quarters of one sync message (258,048 bytes).
+- By position, only above that: `slots` is `[]`, `layout` is the digest, one word per slot of the document; `0xFFFE` (pins) or `0xFFFF` (restrictions) leaves a slot. A changed layout: nothing applied, `Warning` `mutation.partial`, text says to solve or select again.
+- Outcome codes have a fixed level (`outcome_code_level`): a skipped target is `Warning` **`mutation.partial`**, whether some or all were skipped, single-slot operations included. `mutation.target-missing` is fixed at `Error` and `mutation.invariant` at `Fatal`; neither may be used as a `Warning` or with another level.
+- A released pin: `Info` `mutation.cascade`, naming count and first slots. `restrict-slot` and `set-slot-restrictions` release it themselves, so the command writes no separate unpin; their inverses hold the pin too (`x-semio-inverse-rows: {bounded: 2}`), restrictions applied before pins.
+
+Scope for now (23 December, 20:35): the rule is mandatory for pins, restrictions, masks, release and keep, in every form, because
+collapsing by hand is what several people do at the same time. Adding must not collide either: an insert position is a hint, the
+order is settled the same way on every replica. All other kinds ("target is gone" as `Error`) behave like every other artifact in the
+repository; their right place is the store (blocker g1-m20-620), the list per editor is in `close-and-history.md`.
+Known limit in bitmap: colors are addressed by index, so an edit merged after a palette change can hit another color.

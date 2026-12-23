@@ -169,6 +169,12 @@
     "node-b",
     null
   ],
+  "near": [
+    { "at": [2, 2], "tolerance": 8, "picked": "node-b" },
+    { "at": [2, 2], "tolerance": 4, "picked": "node-a" },
+    { "at": [18, 10], "tolerance": 4, "picked": "node-b" },
+    { "at": [30, 30], "tolerance": 8, "picked": null }
+  ],
   "merges": [
     {
       "shift": false,

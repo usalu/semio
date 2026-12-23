@@ -73,3 +73,62 @@ fn a_scoped_collapse_needs_an_unmasked_selection_and_lists_row_major_indices() {
     assert_eq!(situation.cursor(&document), Some((1, 0)));
     assert!(scope(&document, &Situation::default()).is_err());
 }
+
+fn applied(state: &Grid2dSnapshot, steps: &[Grid2dMutation]) -> Grid2dSnapshot {
+    steps.iter().fold(state.clone(), |state, step| semio_os_kernel::os_vcs::apply_mutation(&state, step).map(|(next, _)| next).expect("the step applies"))
+}
+
+/// 👥️ A hand edit names only the cells it changes, so what a second user pins elsewhere survives its undo and redo.
+#[test]
+fn a_second_users_pins_survive_the_undo_and_redo_of_every_hand_edit() {
+    let base = Grid2dSnapshot {
+        width: 4,
+        height: 3,
+        cell_width: 1.0,
+        cell_height: 1.0,
+        tiles: ["a", "b", "c"].map(|id| WfcTile2d { id: id.into(), weight: 1.0, ..Default::default() }).to_vec(),
+        pinned: vec![WfcPinnedCell2d { x: 0, y: 0, tile_id: "a".into() }],
+        restricted: vec![WfcRestrictedCell2d { x: 1, y: 0, tile_ids: vec!["a".into(), "b".into()] }],
+        masked: vec![WfcCell2d { x: 3, y: 2 }],
+        ..Default::default()
+    };
+    let selected: Vec<(u32, u32)> = (0..2).flat_map(|y| (0..4).map(move |x| (x, y))).collect();
+    let run = Grid2dFillPayload::decided(&base, &[(0, 0, "a".into()), (1, 1, "b".into())], true);
+    let situation = Situation { run: Some(run), revision: Some([7; 32]), ..Default::default() };
+    let pin_at = |x, y, tile: &str| crate::mutations::pin_cell(x, y, tile.into());
+    let cases = [
+        ("pin", pin(&base, &selected, "a", "seed").expect("pins"), vec![pin_at(0, 2, "c"), pin_at(0, 0, "b")]),
+        ("restrict", restrict(&base, &selected, "c", "seed").expect("restricts"), vec![pin_at(0, 2, "c"), pin_at(2, 1, "c")]),
+        ("release", release(&base, &selected, "seed"), vec![pin_at(0, 2, "c"), pin_at(2, 1, "c")]),
+        ("mask", toggle_mask(&base, &selected, "seed"), vec![pin_at(0, 2, "c")]),
+        ("keep", keep(&base, &situation, "seed").expect("keeps"), vec![pin_at(2, 1, "c")]),
+    ];
+    for (name, emit, theirs) in cases {
+        let ours = emit.artifact_mutations;
+        assert_eq!(ours.len(), 1, "{name}");
+        let shared = applied(&applied(&base, &ours), &theirs);
+        let inverse: Vec<Grid2dMutation> = crate::mutations::inverse_grid2d_mutation(&base, &ours[0]).expect("inverts").into_iter().rev().collect();
+        let undone = applied(&shared, &inverse);
+        assert_eq!(undone, applied(&base, &theirs), "undo of {name}");
+        assert_eq!(applied(&undone, &ours), shared, "redo of {name}");
+    }
+}
+
+#[test]
+fn the_command_refuses_what_the_mutation_would_only_skip() {
+    let document = Grid2dSnapshot {
+        width: 2,
+        height: 1,
+        tiles: ["a", "b"].map(|id| WfcTile2d { id: id.into(), weight: 1.0, ..Default::default() }).to_vec(),
+        masked: vec![WfcCell2d { x: 1, y: 0 }],
+        ..Default::default()
+    };
+    let cell = |x, pinned: &str, allowed: &[&str]| WfcCellAssignment2d { x, y: 0, pinned: (!pinned.is_empty()).then(|| pinned.to_string()), allowed: allowed.iter().map(|id| id.to_string()).collect(), masked: None };
+    assert!(assignable(&document, vec![cell(0, "a", &[])]).is_ok());
+    for stale in [cell(5, "a", &[]), cell(1, "a", &[]), cell(0, "ghost", &[]), cell(0, "", &["a", "ghost"]), cell(0, "a", &["b"])] {
+        let fault = assignable(&document, vec![cell(0, "b", &[]), stale.clone()]).expect_err("refused");
+        assert_eq!(fault.code.0.as_str(), "wfc.grid2d.cell.unassignable", "{stale:?}");
+        assert_eq!(fault.params.as_ref().and_then(|params| params.get("count")), Some("1"), "{stale:?}");
+    }
+}
+

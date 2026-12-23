@@ -266,12 +266,12 @@
         "de": "Radius"
       },
       "start": {
-        "en": "Start angle",
-        "de": "Startwinkel"
+        "en": "Start angle (degrees)",
+        "de": "Startwinkel (Grad)"
       },
       "sweep": {
-        "en": "Sweep angle",
-        "de": "Öffnungswinkel"
+        "en": "Sweep angle (degrees)",
+        "de": "Öffnungswinkel (Grad)"
       },
       "draw.drawing": {
         "en": "Drawing",
@@ -596,12 +596,12 @@
         "de": "Radius"
       },
       "start": {
-        "en": "Start angle",
-        "de": "Startwinkel"
+        "en": "Start angle (degrees)",
+        "de": "Startwinkel (Grad)"
       },
       "sweep": {
-        "en": "Sweep angle",
-        "de": "Öffnungswinkel"
+        "en": "Sweep angle (degrees)",
+        "de": "Öffnungswinkel (Grad)"
       },
       "draw.drawing": {
         "en": "Drawing",
@@ -761,6 +761,154 @@
       "de": "Pfade"
     }
   },
+  "draw.path.move": {
+    "name": {
+      "en": "Start Path",
+      "de": "Pfad beginnen"
+    },
+    "summary": {
+      "en": "Starts a new contour at a point, alone or after a path",
+      "de": "Beginnt an einem Punkt eine neue Kontur, allein oder nach einem Pfad"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.lineTo": {
+    "name": {
+      "en": "Line To",
+      "de": "Linie bis"
+    },
+    "summary": {
+      "en": "Adds a straight segment to the end of a path",
+      "de": "Hängt eine gerade Strecke an das Ende eines Pfads an"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.curveTo": {
+    "name": {
+      "en": "Curve To",
+      "de": "Kurve bis"
+    },
+    "summary": {
+      "en": "Adds a cubic curve to the end of a path",
+      "de": "Hängt eine kubische Kurve an das Ende eines Pfads an"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "c1x": {
+        "en": "Control 1 X",
+        "de": "Kontrollpunkt 1 X"
+      },
+      "c1y": {
+        "en": "Control 1 Y",
+        "de": "Kontrollpunkt 1 Y"
+      },
+      "c2x": {
+        "en": "Control 2 X",
+        "de": "Kontrollpunkt 2 X"
+      },
+      "c2y": {
+        "en": "Control 2 Y",
+        "de": "Kontrollpunkt 2 Y"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.arcTo": {
+    "name": {
+      "en": "Arc To",
+      "de": "Bogen bis"
+    },
+    "summary": {
+      "en": "Adds a circular arc that turns by an angle, degrees counter-clockwise",
+      "de": "Hängt einen Kreisbogen mit gegebenem Drehwinkel an, in Grad gegen den Uhrzeigersinn"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "sweep": {
+        "en": "Sweep (degrees)",
+        "de": "Öffnungswinkel (Grad)"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
   "draw.path.close": {
     "name": {
       "en": "Close Path",
@@ -892,8 +1040,8 @@
         "de": "Tangente"
       },
       "direction": {
-        "en": "Tangent angle",
-        "de": "Tangentenwinkel"
+        "en": "Tangent angle (degrees)",
+        "de": "Tangentenwinkel (Grad)"
       },
       "length": {
         "en": "Length",
@@ -1035,6 +1183,10 @@
         "en": "Dash pattern",
         "de": "Strichmuster"
       },
+      "miterLimit": {
+        "en": "Miter limit",
+        "de": "Gehrungsgrenze"
+      },
       "draw.drawing": {
         "en": "Drawing",
         "de": "Zeichnung"
@@ -1093,6 +1245,44 @@
     "group": {
       "en": "Style",
       "de": "Stil"
+    }
+  },
+  "draw.style.fillRule": {
+    "name": {
+      "en": "Fill Rule",
+      "de": "Füllregel"
+    },
+    "summary": {
+      "en": "Chooses whether crossed or nested outlines leave holes",
+      "de": "Legt fest, ob gekreuzte oder verschachtelte Umrisse Löcher lassen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "rule": {
+        "en": "Rule",
+        "de": "Regel"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Style",
+      "de": "Stil"
+    },
+    "choices": {
+      "nonzero": {
+        "en": "Non-zero",
+        "de": "Nicht null"
+      },
+      "evenodd": {
+        "en": "Even-odd",
+        "de": "Gerade-ungerade"
+      }
     }
   },
   "draw.gradient.linear": {
@@ -1289,8 +1479,8 @@
       "de": "Drehen"
     },
     "summary": {
-      "en": "Rotates a drawing around the origin",
-      "de": "Dreht eine Zeichnung um den Ursprung"
+      "en": "Rotates a drawing around a pivot, degrees counter-clockwise",
+      "de": "Dreht eine Zeichnung um einen Drehpunkt, in Grad gegen den Uhrzeigersinn"
     },
     "channels": {
       "drawing": {
@@ -1298,12 +1488,20 @@
         "de": "Zeichnung"
       },
       "angle": {
-        "en": "Angle (radians)",
-        "de": "Winkel (Radiant)"
+        "en": "Angle (degrees)",
+        "de": "Winkel (Grad)"
       },
       "draw.drawing": {
         "en": "Drawing",
         "de": "Zeichnung"
+      },
+      "cx": {
+        "en": "Pivot X",
+        "de": "Drehpunkt X"
+      },
+      "cy": {
+        "en": "Pivot Y",
+        "de": "Drehpunkt Y"
       }
     },
     "group": {
@@ -1317,8 +1515,8 @@
       "de": "Skalieren"
     },
     "summary": {
-      "en": "Scales a drawing from the origin",
-      "de": "Skaliert eine Zeichnung vom Ursprung aus"
+      "en": "Scales a drawing from a pivot",
+      "de": "Skaliert eine Zeichnung von einem Bezugspunkt aus"
     },
     "channels": {
       "drawing": {
@@ -1336,6 +1534,14 @@
       "draw.drawing": {
         "en": "Drawing",
         "de": "Zeichnung"
+      },
+      "cx": {
+        "en": "Pivot X",
+        "de": "Bezugspunkt X"
+      },
+      "cy": {
+        "en": "Pivot Y",
+        "de": "Bezugspunkt Y"
       }
     },
     "group": {
@@ -1358,12 +1564,12 @@
         "de": "Zeichnung"
       },
       "ax": {
-        "en": "Skew X",
-        "de": "Scherung X"
+        "en": "Skew X (degrees)",
+        "de": "Scherung X (Grad)"
       },
       "ay": {
-        "en": "Skew Y",
-        "de": "Scherung Y"
+        "en": "Skew Y (degrees)",
+        "de": "Scherung Y (Grad)"
       },
       "draw.drawing": {
         "en": "Drawing",
@@ -1398,8 +1604,8 @@
         "de": "Y"
       },
       "angle": {
-        "en": "Angle (radians)",
-        "de": "Winkel (Radiant)"
+        "en": "Angle (degrees)",
+        "de": "Winkel (Grad)"
       },
       "draw.drawing": {
         "en": "Drawing",
@@ -1666,8 +1872,8 @@
         "de": "Mitte Y"
       },
       "sweep": {
-        "en": "Sweep angle",
-        "de": "Öffnungswinkel"
+        "en": "Sweep angle (degrees)",
+        "de": "Öffnungswinkel (Grad)"
       },
       "turn": {
         "en": "Turn copies",
@@ -1919,6 +2125,78 @@
       "de": "Boolesch"
     }
   },
+  "draw.bool.unionAll": {
+    "name": {
+      "en": "Union All",
+      "de": "Alle vereinen"
+    },
+    "summary": {
+      "en": "Area covered by any of the drawings",
+      "de": "Fläche, die irgendeine der Zeichnungen bedeckt"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
+  "draw.bool.differenceAll": {
+    "name": {
+      "en": "Difference All",
+      "de": "Alle abziehen"
+    },
+    "summary": {
+      "en": "First drawing without all the others",
+      "de": "Erste Zeichnung ohne alle anderen"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
+  "draw.bool.intersectionAll": {
+    "name": {
+      "en": "Intersection All",
+      "de": "Alle schneiden"
+    },
+    "summary": {
+      "en": "Area covered by every drawing",
+      "de": "Fläche, die jede Zeichnung bedeckt"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
   "draw.clip.apply": {
     "name": {
       "en": "Clip",
@@ -1982,8 +2260,8 @@
         "de": "Ausrichtung"
       },
       "angle": {
-        "en": "Angle (radians)",
-        "de": "Winkel (Radiant)"
+        "en": "Angle (degrees)",
+        "de": "Winkel (Grad)"
       },
       "draw.drawing": {
         "en": "Drawing",
@@ -2255,6 +2533,30 @@
     "group": {
       "en": "Inspect",
       "de": "Untersuchen"
+    }
+  },
+  "draw.io.scene": {
+    "name": {
+      "en": "Imported Drawing",
+      "de": "Importierte Zeichnung"
+    },
+    "summary": {
+      "en": "Drawing read from an imported file",
+      "de": "Aus einer Datei eingelesene Zeichnung"
+    },
+    "channels": {
+      "scene": {
+        "en": "Scene",
+        "de": "Szene"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Import",
+      "de": "Import"
     }
   },
   "draw.export.svg": {

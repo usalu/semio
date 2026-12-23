@@ -354,6 +354,44 @@ pub struct HistoryReprojection {
     pub fault: Option<String>,
 }
 
+/// 📌️ The artifact's head, stamped by every host as `headEditId`: the edit id of the newest applied edit row (highest
+/// `seq`), empty when no edit is applied. Rows are `(seq, edit_id, applied)`. TypeScript twin `historyHeadEditIdV1`.
+pub fn history_head_edit_id<'a>(rows: impl IntoIterator<Item = (u64, Option<&'a str>, bool)>) -> String {
+    rows.into_iter().filter_map(|(seq, edit_id, applied)| edit_id.filter(|_| applied).map(|edit_id| (seq, edit_id))).max_by_key(|(seq, _)| *seq).map(|(_, edit_id)| edit_id.to_string()).unwrap_or_default()
+}
+
+/// 🧬️ FNV-1a 64 of one committed id list, each id ended by a zero byte, carried forward as the list grows: only ids past the held position are
+/// read. A list that lost or replaced an id (a retraction, another document) no longer holds the last id at its place and is read from the start.
+#[derive(Clone, Debug, Default)]
+pub struct RunningIds {
+    count: usize,
+    last: String,
+    hash: u64,
+}
+
+impl RunningIds {
+    /// ⏩️ The digest of the first `count` ids `id_at` answers.
+    pub fn advance<'a>(&mut self, count: usize, id_at: impl Fn(usize) -> &'a str) -> u64 {
+        if self.count == 0 || self.count > count || id_at(self.count - 1) != self.last {
+            *self = Self { hash: 0xcbf29ce484222325, ..Self::default() };
+        }
+        while self.count < count {
+            self.hash = id_at(self.count).bytes().chain([0]).fold(self.hash, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
+            self.count += 1;
+        }
+        if count > 0 {
+            id_at(count - 1).clone_into(&mut self.last);
+        }
+        self.hash
+    }
+}
+
+/// 🧷️ A history's digest, the edit ids' then the transition ids': a guest and the store it saves into agree on every earlier record only when their
+/// digests agree.
+pub fn history_digest(edits: u64, transitions: u64) -> String {
+    format!("{edits:016x}{transitions:016x}")
+}
+
 /// 🩹️ Ordered history delta returned in the same response as an accepted interaction.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
@@ -397,10 +435,12 @@ pub struct HistoryPatch {
 }
 
 /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 14] = [
+pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 16] = [
     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
     ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
+    ("history.edit-not-applied", "The edit was recorded, but the document does not show it.", "Die Änderung wurde gespeichert, aber das Dokument zeigt sie nicht."),
+    ("history.redo-not-shown", "This change is not part of the checked-out checkpoint. Switch to its line to redo it.", "Diese Änderung gehört nicht zum ausgecheckten Prüfpunkt. Zum Wiederholen zur zugehörigen Linie wechseln."),
     ("history.replaying", "History is still replaying — wait for it or cancel it first.", "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen."),
     ("document.loading", "The document is still loading — wait for it or cancel it first.", "Das Dokument wird noch geladen — abwarten oder zuerst abbrechen."),
     ("pure.history-unavailable", "This is a head-only evaluation without history — open the document in a live instance to use its history.", "Dies ist eine Auswertung nur des aktuellen Stands ohne Verlauf — für den Verlauf das Dokument in einer laufenden Instanz öffnen."),
@@ -433,7 +473,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 124] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 125] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -456,6 +496,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 124] = [
     ("mutation.duplicate-id", "This id is already in use.", "Diese Kennung ist bereits vergeben."),
     ("mutation.cascade", "Related items were removed along with it.", "Zugehörige Elemente wurden mit entfernt."),
     ("mutation.limit", "Nothing was changed: this would exceed a size limit of the document.", "Nichts wurde geändert: Das würde eine Größenbegrenzung des Dokuments überschreiten."),
+    ("mutation.closed", "The form is closed and takes no more responses.", "Das Formular ist geschlossen und nimmt keine Antworten mehr an."),
     ("plugin.media.schema-mismatch", "This input is a {found} document, but only {expected} documents can be loaded here.", "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden."),
     ("plugin.channel-mismatch", "This plugin was built for app channel {guest}, but this app speaks app channel {host} — rebuild the plugin.", "Dieses Plugin wurde für App-Kanal {guest} gebaut, diese App spricht aber App-Kanal {host} — Plugin neu bauen."),
     ("plugin.original-stock-exhausted", "This app has used up its work budget and could not renew it — cancel its running tasks and try again, or reopen the app.", "Diese App hat ihr Arbeitsbudget aufgebraucht und konnte es nicht erneuern — laufende Aufgaben abbrechen und erneut versuchen oder die App neu öffnen."),

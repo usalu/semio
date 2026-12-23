@@ -1,4 +1,4 @@
-//! 🚪️ Drawing to DXF R12: bytes come only from the owned job-driven export (`DocumentVectorJob`, semio drawing projection, the one stdio DXF writer).
+//! 🚪️ Drawing to DXF R12: bytes come from the owned job-driven export, driven to completion here (`DocumentVectorJob`, semio drawing projection, the one stdio DXF writer).
 
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
@@ -13,7 +13,7 @@ impl Serializer<DrawingSnapshot> for DrawingIntoDxf {
     const INTO: Dialect = DXF_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     const OWNED_FACTORY: Option<semio_os_kernel::io::io_mechanism::OwnedSerializerFactory> = Some(crate::owned::DXF_FACTORY);
-    async fn serialize(_: &DrawingSnapshot, _: &ArchiveChildren, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        Err(crate::owned_only_refusal("s.stdio.dxf"))
+    async fn serialize(from: &DrawingSnapshot, _: &ArchiveChildren, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
+        crate::owned::export_inline(from, "dxf", control)
     }
 }

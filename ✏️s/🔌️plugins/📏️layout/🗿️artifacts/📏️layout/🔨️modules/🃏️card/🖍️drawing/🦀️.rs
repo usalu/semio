@@ -130,6 +130,20 @@ pub struct CardDrawing {
     pub nodes: Vec<CardNode>,
 }
 
+impl CardDrawing {
+    /// ⚖️ Retained heap bytes.
+    pub fn bytes(&self) -> usize {
+        fn nodes(list: &[CardNode]) -> usize {
+            list.iter().map(|node| std::mem::size_of::<CardNode>() + match node {
+                CardNode::Path(path) => std::mem::size_of_val(path.segments.as_slice()),
+                CardNode::Image(image) => image.pixels.len(),
+                CardNode::Group { clip, children, .. } => clip.as_ref().map_or(0, |clip| std::mem::size_of_val(clip.segments.as_slice())) + nodes(children),
+            }).sum()
+        }
+        nodes(&self.nodes)
+    }
+}
+
 /// 📍️ Maps one point.
 pub fn apply(map: &CardAffine, point: CardPoint) -> CardPoint {
     [map[0] * point[0] + map[2] * point[1] + map[4], map[1] * point[0] + map[3] * point[1] + map[5]]

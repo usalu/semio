@@ -1,0 +1,149 @@
+{
+ "cases": [
+  {
+   "name": "the reason before a wall of progress rows survives",
+   "stdout": [],
+   "stderr": [
+    "error: the grant is too small",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ],
+   "said": [
+    "error: the grant is too small"
+   ],
+   "silent": [
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ]
+  },
+  {
+   "name": "a reason on standard output survives progress on standard error",
+   "stdout": [
+    "refused: installed drift"
+   ],
+   "stderr": [
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ],
+   "said": [
+    "refused: installed drift"
+   ],
+   "silent": [
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ]
+  },
+  {
+   "name": "a failed progress row is a reason",
+   "stdout": [],
+   "stderr": [
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"failed\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ],
+   "said": [
+    "\"stage\":\"failed\""
+   ],
+   "silent": [
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ]
+  },
+  {
+   "name": "of a long reason the end is kept",
+   "stdout": [],
+   "stderr": [
+    "trace xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx disk is full",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ],
+   "said": [
+    "disk is full"
+   ],
+   "silent": [
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"running\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}",
+    "[repository:command] still running after 40 s",
+    "[script] cache:cargo-unit-hashes:3/9",
+    "    at /x/y.ts:1:2",
+    "[script] {\"owner\":\"repository:build\",\"command\":\"repository:command\",\"stage\":\"complete\",\"activity\":{\"resource\":\"native-journal:recheck\",\"mode\":\"exclusive\",\"elapsedMs\":40000}}"
+   ]
+  }
+ ]
+}

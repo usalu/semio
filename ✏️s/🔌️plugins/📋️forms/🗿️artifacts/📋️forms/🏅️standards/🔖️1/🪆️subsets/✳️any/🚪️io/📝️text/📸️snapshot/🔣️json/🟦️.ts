@@ -1,5 +1,5 @@
 /** 🔣️ Forms JSON transport projects literal intrinsic fields independently of snapshot storage. */
-import type { DslValue, FormExpr, FormQuestion } from "../../../../🧬️schema/🧱️form-model/🟦️.ts";
+import type { DslValue, FormExpr, FormQuestion, FormStep } from "../../../../🧬️schema/🧱️form-model/🟦️.ts";
 import{parseCondition,parseFormsDefinition,type FormsDefinition}from"../../../../🧬️schema/📝️definition/🟦️.ts";
 import{parseFormsResponse,type FormsResponse}from"../../../../🧬️schema/📨️response/🟦️.ts";
 import{parseFormsArtifact,type FormsArtifact}from"../../../../🧬️schema/🟦️.ts";
@@ -34,8 +34,8 @@ function mapCondition(input:unknown,map:(value:unknown)=>unknown):unknown{
  let result:unknown;const pending:({input:unknown;put:(value:unknown)=>void}|{close:object})[]=[{input,put:value=>{result=value}}],active=new Set<object>();
  while(pending.length){const frame=pending.pop()!;if("close"in frame){active.delete(frame.close);continue;}const source=frame.input;if(!source||typeof source!=="object"||Array.isArray(source)||active.has(source)||!("kind"in source))throw Error("invalid-condition");active.add(source);pending.push({close:source});const put=frame.put;
   switch(source.kind){case"const":{const row=parseSchemaRecord(source,["kind","value"]);put({kind:"const",value:map(row.value)});break;}case"var":put({...parseSchemaRecord(source,["kind","name"])});break;
-  case"eq":{const row=parseSchemaRecord(source,["kind","left","right"]),next:Record<string,unknown>={kind:"eq"};put(next);pending.push({input:row.right,put:value=>{next.right=value}},{input:row.left,put:value=>{next.left=value}});break;}
-  case"truthy":{const row=parseSchemaRecord(source,["kind","expr"]),next:Record<string,unknown>={kind:"truthy"};put(next);pending.push({input:row.expr,put:value=>{next.expr=value}});break;}
+  case"eq":case"greater":case"less":case"contains":{const row=parseSchemaRecord(source,["kind","left","right"]),next:Record<string,unknown>={kind:source.kind};put(next);pending.push({input:row.right,put:value=>{next.right=value}},{input:row.left,put:value=>{next.left=value}});break;}
+  case"truthy":case"not":{const row=parseSchemaRecord(source,["kind","expr"]),next:Record<string,unknown>={kind:source.kind};put(next);pending.push({input:row.expr,put:value=>{next.expr=value}});break;}
   case"and":case"or":{const row=parseSchemaRecord(source,["kind","items"]);if(!Array.isArray(row.items))throw Error("invalid-condition");const items:unknown[]=new Array(row.items.length);put({kind:source.kind,items});for(let i=row.items.length-1;i>=0;i--)pending.push({input:row.items[i],put:value=>{items[i]=value}});break;}default:throw Error("invalid-condition");
   }
  }return result;
@@ -57,10 +57,12 @@ export function parseFormsJsonQuestion(value:unknown):FormQuestion{return parseF
 export function formsQuestionJson(value:FormQuestion):Record<string,unknown>{return{...value,...(value.default===undefined?{}:{default:formsValueJsonProjection(value.default)}),...(value.params===undefined?{}:{params:formsValueJsonProjection(value.params)}),...(value.condition===undefined?{}:{condition:formsConditionJson(value.condition)})};}
 /** 📝️ Decode a declared JSON form definition. */
 export function parseFormsJsonDefinition(value:unknown):FormsDefinition{
- const row=parseSchemaRecord(value,["steps"]);if(!Array.isArray(row.steps))throw Error("invalid steps");return parseFormsDefinition({steps:row.steps.map(value=>{const step=parseSchemaRecord(value,["id","title","description","blocks"]);if(!Array.isArray(step.blocks))throw Error("invalid blocks");return{...step,blocks:step.blocks.map(decodeQuestion)};})});
+ const row=parseSchemaRecord(value,["steps","description","welcome","thanks","settings"]);if(!Array.isArray(row.steps))throw Error("invalid steps");return parseFormsDefinition({...row,steps:row.steps.map(value=>{const step=parseSchemaRecord(value,["id","title","description","blocks","condition"]);if(!Array.isArray(step.blocks))throw Error("invalid blocks");return{...step,...(Object.hasOwn(step,"condition")?{condition:parseFormsJsonCondition(step.condition)}:{}),blocks:step.blocks.map(decodeQuestion)};})});
 }
 /** 📝️ Project the definition's literal payloads into JSON. */
-export function formsDefinitionJson(value:FormsDefinition):unknown{return{steps:value.steps.map(step=>({...step,blocks:step.blocks.map(formsQuestionJson)}))};}
+export function formsDefinitionJson(value:FormsDefinition):unknown{return{...value,steps:value.steps.map(formsStepJson)};}
+/** 📄️ Project one page's literal payloads into JSON. */
+function formsStepJson(step:FormStep):unknown{return{...step,...(step.condition===undefined?{}:{condition:formsConditionJson(step.condition)}),blocks:step.blocks.map(formsQuestionJson)};}
 /** 📨️ Decode literal JSON answer payloads into intrinsic values. */
 export function parseFormsJsonResponse(value:unknown):FormsResponse{
  const row=parseSchemaRecord(value,["id","submittedAt","definitionVersion","answers"]);if(!Array.isArray(row.answers))throw Error("invalid answers");return parseFormsResponse({...row,answers:row.answers.map(value=>{const answer=parseSchemaRecord(value,["questionId","label","kind","value"]);return{...answer,value:parseFormsJsonValue(answer.value)};})});
@@ -81,4 +83,4 @@ function formsBlockFieldJson(change:BlockField):unknown{if(change.value===null)r
 /** 🔺️ Project the question rows and field changes of a durable question delta into JSON. */
 function formsQuestionsDeltaJson(delta:FormsQuestionsDelta):unknown{return{...delta,inserted:delta.inserted.map(({index,row})=>({index,row:formsQuestionJson(row)})),modified:delta.modified.map(({id,patch})=>({id,patch:{...patch,changes:patch.changes.map(formsBlockFieldJson)}}))};}
 /** 🔺️ Project the literal payloads of a durable Forms delta into JSON. */
-export function formsDiffJson(value:FormsDiff):unknown{return{...value,...(value.steps===undefined?{}:{steps:{...value.steps,inserted:value.steps.inserted.map(({index,row})=>({index,row:{...row,blocks:row.blocks.map(formsQuestionJson)}})),modified:value.steps.modified.map(({id,patch})=>({id,patch:{...patch,blocks:patch.blocks===null?null:formsQuestionsDeltaJson(patch.blocks)}}))}}),...(value.responses===undefined?{}:{responses:{...value.responses,inserted:value.responses.inserted.map(({index,row})=>({index,row:formsResponseJson(row)}))}})};}
+export function formsDiffJson(value:FormsDiff):unknown{return{...value,...(value.steps===undefined?{}:{steps:{...value.steps,inserted:value.steps.inserted.map(({index,row})=>({index,row:formsStepJson(row)})),modified:value.steps.modified.map(({id,patch})=>({id,patch:{...patch,condition:patch.condition===null?null:{value:patch.condition.value===null?null:formsConditionJson(patch.condition.value)},blocks:patch.blocks===null?null:formsQuestionsDeltaJson(patch.blocks)}}))}}),...(value.responses===undefined?{}:{responses:{...value.responses,inserted:value.responses.inserted.map(({index,row})=>({index,row:formsResponseJson(row)}))}})};}

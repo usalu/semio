@@ -54,9 +54,10 @@
     }
   ],
   "history": {
-    "archiveLimit": 16777216,
-    "historyAllocationLimit": 33554432,
-    "transportLimit": 25165824,
+    "archiveLimit": 83886080,
+    "historyAllocationLimit": 167772160,
+    "transportLimit": 8388608,
+    "ingressPageBytes": 4096,
     "cases": [
       {
         "name": "former payload limit plus one",
@@ -81,30 +82,30 @@
       },
       {
         "name": "within exact archive ceiling",
-        "archiveBytes": 16777216,
-        "frameBodyBytes": 16777184,
-        "binaryBytes": 16777152,
+        "archiveBytes": 83886080,
+        "frameBodyBytes": 83886048,
+        "binaryBytes": 83886016,
         "accepted": true
       },
       {
         "name": "archive too large",
-        "archiveBytes": 16777217,
+        "archiveBytes": 83886081,
         "frameBodyBytes": 2097152,
         "binaryBytes": 2097088,
         "accepted": false
       },
       {
         "name": "frame too large",
-        "archiveBytes": 16777216,
-        "frameBodyBytes": 16777217,
-        "binaryBytes": 16777152,
+        "archiveBytes": 83886080,
+        "frameBodyBytes": 83886081,
+        "binaryBytes": 83886016,
         "accepted": false
       },
       {
         "name": "binary payload too large",
-        "archiveBytes": 16777216,
-        "frameBodyBytes": 16777216,
-        "binaryBytes": 16777217,
+        "archiveBytes": 83886080,
+        "frameBodyBytes": 83886080,
+        "binaryBytes": 83886081,
         "accepted": false
       }
     ],

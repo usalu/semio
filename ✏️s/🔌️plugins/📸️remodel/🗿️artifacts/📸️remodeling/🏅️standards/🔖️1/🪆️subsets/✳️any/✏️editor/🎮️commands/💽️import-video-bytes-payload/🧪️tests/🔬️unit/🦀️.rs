@@ -54,7 +54,7 @@ fn a_video_payload_notifies_what_it_could_not_import() {
         for case in vectors["videos"].as_array().expect("videos") {
             let emit = import(format!("data:video/mp4;base64,{}", base64_codec::base64_standard_encode(write_mjpeg(&frames(case), 10.0))));
             let imported = case["imported"].as_u64().expect("imported") as usize;
-            assert_eq!(emit.artifact_mutations.len(), if imported == 0 { 0 } else { imported + 1 }, "{}", case["id"]);
+            assert_eq!(emit.artifact_mutations.len(), if imported == 0 { 0 } else { 2 * imported + 1 }, "{}", case["id"]);
             assert_eq!(notices(&emit.effects), expected(case, tag), "{}", case["id"]);
         }
     }
@@ -82,6 +82,24 @@ fn a_host_decoded_video_notifies_its_undecodable_frames_when_done() {
             let (emit, next) = import_video_done::handle_in_window(&done, &ArtifactView::new(&scene, &history), &window, Some(&view)).expect("done answers");
             assert_eq!(next, RemodelingWindowTransient::default());
             assert_eq!(scene.streams.iter().map(|stream| stream.frames.len() as u64).sum::<u64>(), case["imported"].as_u64().expect("imported"), "{}", case["id"]);
+            assert_eq!(notices(&emit.effects), expected(case, tag), "{}", case["id"]);
+        }
+    }
+}
+
+#[test]
+fn a_video_over_the_frame_limit_is_spread_and_says_so() {
+    let history = HistoryView::empty();
+    let vectors = vectors();
+    for case in vectors["limited"].as_array().expect("limited") {
+        let mut scene = RemodelingSnapshot::default();
+        scene.params.ingest.frame_sample_stride = case["stride"].as_u64().expect("stride") as u32;
+        scene.params.ingest.max_frames = case["maximum"].as_u64().expect("maximum") as u32;
+        for (locale, tag) in LOCALES {
+            let view = ViewModel::new(locale, Terminology::Native);
+            let video = base64_codec::base64_standard_encode(write_mjpeg(&frames(case), 10.0));
+            let emit = handle_viewed(&ImportVideoBytesPayload { payload: format!("data:video/mp4;base64,{video}"), name: "clip.mp4".into() }, &ArtifactView::new(&scene, &history), Some(&view)).expect("import answers");
+            assert_eq!(emit.artifact_mutations.len() as u64, 2 * case["imported"].as_u64().expect("imported") + 1, "{}", case["id"]);
             assert_eq!(notices(&emit.effects), expected(case, tag), "{}", case["id"]);
         }
     }

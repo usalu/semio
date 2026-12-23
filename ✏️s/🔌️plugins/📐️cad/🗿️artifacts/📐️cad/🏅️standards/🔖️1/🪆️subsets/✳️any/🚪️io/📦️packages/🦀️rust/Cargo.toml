@@ -37,18 +37,29 @@ semio-s-artifact-cad-cad-spatial-archive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-dwg-geometry = { workspace = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true }
+semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
 semio-s-artifact-stdio-semio-brep-export = { workspace = true }
 semio-s-artifact-stdio-semio-brep-import = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-import = { workspace = true }
 semio-s-artifact-stdio-semio-model = { workspace = true }
 semio-s-artifact-stdio-step = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 
 [dev-dependencies]
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+dxf = { workspace = true }
+gltf = { workspace = true }
+ply-rs = { workspace = true }
+png = { workspace = true }
+ruststep = { workspace = true }
+stl_io = { workspace = true }
+tobj = { workspace = true }
 serde_json = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }

@@ -160,3 +160,42 @@ fn a_compound_exports_as_step_with_every_solid() {
     let (_, exported) = run("brep.interchange.exportStep", vec![("shape", GeometryValue::Shape(shape))], usize::MAX);
     assert_eq!(text_of(&exported, "step").matches("MANIFOLD_SOLID_BREP").count(), 2);
 }
+
+#[test]
+fn a_step_text_with_several_solids_imports_every_one() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️multi-solid.json")).unwrap();
+    let mut session = KernelSession::new();
+    let solids: Vec<_> = fixture["boxes"].as_array().unwrap().iter().map(|entry| {
+        let size = entry["size"].as_f64().unwrap();
+        let solid = session.brep().box_prim_sync(size, size, size).expect("box");
+        session.brep().translate_sync(&solid, [entry["offset"].as_f64().unwrap(), 0.0, 0.0]).expect("move")
+    }).collect();
+    let compound = session.brep().compound_sync(&solids).expect("compound");
+    let shape = Arc::new(session.export(&compound).expect("export"));
+    let (_, exported) = run("brep.interchange.exportStep", vec![("shape", GeometryValue::Shape(shape))], usize::MAX);
+    let (_, imported) = run("brep.interchange.importStep", vec![("data", GeometryValue::Text(text_of(&exported, "step")))], 1);
+    let Some(GeometryValue::Shape(shape)) = imported.outputs.get("shape") else { panic!("shape output: {:?}", imported.fault) };
+    let (_, again) = run("brep.interchange.exportStep", vec![("shape", GeometryValue::Shape(shape.clone()))], usize::MAX);
+    assert_eq!(text_of(&again, "step").matches("MANIFOLD_SOLID_BREP").count(), fixture["solids"].as_u64().unwrap() as usize);
+}
+
+#[test]
+fn a_step_file_with_two_solids_imports_with_a_notice() {
+    let text = include_str!("../🧫️fixtures/🧫️two-boxes.step").to_string();
+    let (_, evaluation) = run("brep.interchange.importStep", vec![("data", GeometryValue::Text(text))], usize::MAX);
+    let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
+    assert_eq!(codes, ["step.import.solids-combined"], "{:?}", evaluation.fault);
+}
+
+#[test]
+fn an_export_that_misses_its_deflection_reports_it() {
+    let mut session = KernelSession::new();
+    let handle = session.brep().sphere_prim_sync(1.0).expect("sphere");
+    let sphere = Arc::new(session.export(&handle).expect("export"));
+    for (id, port) in [("brep.interchange.exportStl", "stl"), ("brep.interchange.exportObj", "obj"), ("brep.interchange.exportDwg", "dwg")] {
+        let (_, evaluation) = run(id, vec![("shape", GeometryValue::Shape(sphere.clone())), ("deflection", GeometryValue::Number(1e-12))], usize::MAX);
+        assert!(!text_of(&evaluation, port).is_empty());
+        let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
+        assert_eq!(codes, ["tessellation.deflection-not-reached"], "{id}");
+    }
+}

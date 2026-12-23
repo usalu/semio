@@ -108,6 +108,14 @@ macro_rules! impl_norm_artifact_record {
         }
     };
     (@binary $Snapshot:ty, extension=$extension:literal, envelope_id=$envelope_id:literal $(,sqlite=$sqlite:path)?) => {
+        impl pack::snapshot::ArtifactNativeSnapshot for $Snapshot {
+            fn decode_native_snapshot(payload: pack::snapshot::NativeSnapshotInput<'_>, control: &mut $crate::__value::NativeDecodeControl<'_>) -> Result<Self, $crate::__value::ValueError> {
+                $crate::__kernel::decode_native_snapshot_record(payload, $envelope_id, Self::__dsl_spec_producer(), |record, native| Self::__dsl_from_record_controlled(record, native), control)
+            }
+            fn encode_native_snapshot(&self, encoding: pack::snapshot::NativeSnapshotEncoding, control: &mut $crate::__value::NativeEncodeControl<'_>) -> Result<$crate::__kernel::io_schema::IoPayload, $crate::__value::ValueError> {
+                $crate::__kernel::encode_native_snapshot_record(encoding, $envelope_id, Self::__dsl_spec_producer(), |native| self.__dsl_to_record_controlled(native), control)
+            }
+        }
         impl pack::snapshot::ArtifactPack for $Snapshot {
             fn encode_pack_with(&self, options: &store::PackEncodeOptions) -> Result<Vec<u8>, store::PackError> {
                 $crate::norm_encode_pack(self, options)

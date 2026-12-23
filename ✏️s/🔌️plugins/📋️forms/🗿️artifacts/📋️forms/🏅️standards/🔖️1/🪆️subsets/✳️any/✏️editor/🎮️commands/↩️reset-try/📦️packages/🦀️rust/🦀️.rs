@@ -79,3 +79,4 @@ pub mod editor {
 }
 
 pub use semio_s_artifact_forms_forms_config::forms_config;
+pub use semio_s_artifact_forms_forms_tests_2::answering;

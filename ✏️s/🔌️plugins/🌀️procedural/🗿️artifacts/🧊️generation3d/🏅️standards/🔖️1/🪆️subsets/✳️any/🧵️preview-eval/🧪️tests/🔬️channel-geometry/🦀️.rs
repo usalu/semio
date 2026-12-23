@@ -107,6 +107,15 @@ fn preview_projections_share_the_same_evaluated_document() {
 }
 
 #[test]
+fn typed_scalars_read_out_as_one_bare_value_per_channel() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔢️typed-readout.json")).unwrap();
+    let text = fixture["eval"].to_string();
+    let evaluation = PreviewEvaluation::from_json(&text);
+    let rows: Vec<_> = preview_value_rows(&evaluation).into_iter().map(|row| (row.id.clone(), row.summary())).collect();
+    assert_eq!(serde_json::json!(rows), fixture["rows"]);
+}
+
+#[test]
 fn viewport_channels_cover_both_directions_while_export_keeps_its_source_selection() {
     use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget};
     use semio_framework_pack_json::{JsonMemberPolicy, parse};

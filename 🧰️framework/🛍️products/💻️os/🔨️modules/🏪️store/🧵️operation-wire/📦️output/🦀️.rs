@@ -34,6 +34,17 @@ impl ArtifactPreparedOperationOutput {
     pub(crate) fn maximum_payload_bytes(&self)->usize{self.maximum_payload_bytes}
     pub fn allocated_bytes(&self)->usize{self.bytes.allocated_bytes()+self.contiguous.as_ref().map_or(0,Vec::capacity)}
     pub fn byte_at(&self,index:usize)->Option<u8>{self.bytes.get(index).copied()}
+    /// 📖️ Copies the retained bytes from `offset` into `output`, whole page runs at a time, and returns how many it copied.
+    pub fn read(&self,offset:usize,output:&mut[u8])->usize{
+        let mut copied=0;
+        while copied<output.len(){
+            let Some(run)=self.bytes.contiguous_at(offset+copied)else{break};
+            let count=run.len().min(output.len()-copied);
+            output[copied..copied+count].copy_from_slice(&run[..count]);
+            copied+=count;
+        }
+        copied
+    }
     pub fn iter(&self)->impl ExactSizeIterator<Item=u8>+'_ {self.bytes.iter().copied()}
 
     /// 🚧️ Refuses a fragment that cannot fit the remaining payload extent, before any quote reads the exactly funded final page.
@@ -66,7 +77,7 @@ impl ArtifactPreparedOperationOutput {
         self.paged_demands()
     }
 
-    /// 🛂️ Admits one original page birth or at most sixty-four initialized octets.
+    /// 🛂️ Admits one original page birth, or as many initialized octets as the source, the copy grant and the reserved pages hold.
     #[track_caller]
     pub fn append(&mut self,source:&[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
         let grant=effect.grant();
@@ -89,14 +100,10 @@ impl ArtifactPreparedOperationOutput {
             if self.bytes.allocated_bytes()>self.maximum_capacity_bytes||!progress.fits(grant){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"operation output retained actual backing beyond supplied authority").with_retained_progress(progress));}
             return Ok(progress);
         }
-        let count=source.len().min(64).min(grant.maximum_copy_bytes).min(self.bytes.capacity()-self.bytes.len());
+        let count=source.len().min(grant.maximum_copy_bytes).min(self.bytes.capacity()-self.bytes.len());
         if count==0{return Ok(Default::default());}
-        let mut progress=RetainedCloneProgress{copied_items:1,..Default::default()};
-        for byte in &source[..count]{
-            self.bytes.push_reserved(*byte).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"operation output admitted slot rejected original octet").with_retained_progress(progress))?;
-            progress.copied_bytes+=1;
-        }
-        Ok(progress)
+        let written=self.bytes.extend_reserved_from_slice(&source[..count]);
+        Ok(RetainedCloneProgress{copied_items:1,copied_bytes:written,..Default::default()})
     }
 
     /// 🤝️ Moves the exact original byte backing into the canonical Value payload without allocation.
@@ -130,7 +137,7 @@ impl ArtifactPreparedOperationOutput {
         }
         if !self.contiguous_complete{
             let output=self.contiguous.as_mut().expect("contiguous transfer retains its actual buffer");
-            let count=(self.bytes.len()-output.len()).min(64).min(grant.maximum_copy_bytes);
+            let count=(self.bytes.len()-output.len()).min(grant.maximum_copy_bytes);
             if output.len()==self.bytes.len(){
                 if grant.maximum_copy_bytes<size_of::<bool>(){return Ok(RetainedCloneStep::Progress(Default::default()));}
                 self.contiguous_complete=true;
@@ -138,9 +145,10 @@ impl ArtifactPreparedOperationOutput {
             }
             if count==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
             let mut progress=RetainedCloneProgress{copied_items:1,..Default::default()};
-            for _ in 0..count{
-                let byte=self.bytes.get(output.len()).copied().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"contiguous operation lost its original initialized byte").with_retained_progress(progress))?;
-                output.push(byte);progress.copied_bytes+=1;
+            while progress.copied_bytes<count{
+                let run=self.bytes.contiguous_at(output.len()).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"contiguous operation lost its original initialized byte").with_retained_progress(progress))?;
+                let taken=run.len().min(count-progress.copied_bytes);
+                output.extend_from_slice(&run[..taken]);progress.copied_bytes+=taken;
             }
             return Ok(RetainedCloneStep::Progress(progress));
         }
@@ -172,7 +180,7 @@ impl ArtifactPreparedOperationOutput {
         let demand=self.paged_demands()?;
         if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(RetainedCloneStep::Progress(Default::default()));}
         let mut progress=RetainedCloneProgress{copied_items:1,..Default::default()};
-        if !self.bytes.is_empty(){self.bytes.pop();progress.copied_bytes=1;}
+        if !self.bytes.is_empty(){progress.copied_bytes=self.bytes.drop_page_tail(grant.maximum_copy_bytes);}
         else{match self.bytes.release_empty_page(effect).result{Ok(PagedListReleaseOutcome::Ready(step))=>{progress.copied_bytes=step.placed_bytes;progress.released_bytes=step.released_allocation_bytes;},Ok(PagedListReleaseOutcome::Denied)=>return Ok(RetainedCloneStep::Progress(Default::default())),Err(PagedListReleaseFailure::Work(error))=>return Err(error),Err(PagedListReleaseFailure::Release(error))=>return Err(refusal(error).with_retained_progress(progress))}}
         Ok(if self.bytes.terminal_is_empty(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
     }

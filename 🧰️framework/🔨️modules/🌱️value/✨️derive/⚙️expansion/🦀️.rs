@@ -282,7 +282,7 @@ impl FieldAttrs {
 
     /// 🧱️ The intrinsic octet codec is a plain `u8` sequence on every native original wire, so native receiving needs no custom port for it.
     pub(crate) fn native_octets(&self) -> bool {
-        self.deserialize_with.is_none() && self.with.as_deref().is_some_and(|path| path.ends_with("value::bytes") || path.ends_with("value::bytes::optional"))
+        self.deserialize_with.is_none() && self.with.as_deref().is_some_and(|path| path.ends_with("value::bytes") || path.ends_with("value::bytes::text") || path.ends_with("value::bytes::optional"))
     }
 }
 

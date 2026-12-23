@@ -90,7 +90,7 @@ pub fn stage_store_member<P:Send+Sync+'static,Mutation>(
 ) -> Result<(), (DurableOwnedGroupDecisionError, DurableStoreBoundOutcomeV1<P, Mutation>)>
 where
     P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState,
-    Mutation: StoreMutation<P> + ValueToValue + Send + 'static + Clone + ValueFromValue + semio_os_spr::ColdMutation<P> + semio_os_spr::OpBinary + semio_os_spr::OpText,
+    Mutation: StoreMutation<P> + ValueToValue + Send + 'static + Clone + ValueFromValue + semio_os_spr::ColdMutation<P> + semio_os_spr::OpBinary + semio_os_spr::OpText + semio_os_spr::StoreMutationFor<P>,
 {
     let reject = |reason, outcome| Err((reason, outcome));
     if !grant.permits_one() || grant.maximum_capacity_bytes < size_of::<StagedRootRetirement<P, Mutation>>() { return reject(DurableOwnedGroupDecisionError::InvalidFrontier, outcome); }
@@ -119,6 +119,9 @@ where
         || !store.log.applied_edit_ids.admits_one()
     {
         return reject(DurableOwnedGroupDecisionError::InvalidOutcome, outcome);
+    }
+    if store.replay.join_local_edit(store.log, store.owners, store.cursor, store.live, &outcome.prepared.edit().id, &outcome.prepared.edit().line).is_err() {
+        return reject(DurableOwnedGroupDecisionError::InvalidFrontier, outcome);
     }
     let group_id = outcome.prepared.authority().group_id().unwrap_or_default();
     if !valid_hash(group_id) || outcome.prepared.edit().mutation_meta.first().and_then(|meta| meta.group_id.as_deref()) != Some(group_id) {

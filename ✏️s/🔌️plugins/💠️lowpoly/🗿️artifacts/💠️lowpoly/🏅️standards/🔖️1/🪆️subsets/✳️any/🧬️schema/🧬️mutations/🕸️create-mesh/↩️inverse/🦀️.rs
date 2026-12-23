@@ -7,7 +7,7 @@ use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 //#region 🔖️Inverse
 pub fn inverse<Op: From<crate::create_mesh::CreateMesh> + From<crate::delete_mesh::DeleteMesh>>(payload: &CreateMesh, base: &LowpolySnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok((|| {
-    let Some(object) = base.objects.iter().find(|object| object.id == payload.id) else {
+    let Some(object) = base.objects.iter().find(|object| object.id == payload.id && !object.mesh_changed_since(payload.base.as_deref())) else {
         return Vec::new();
     };
     match &object.mesh {

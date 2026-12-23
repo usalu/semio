@@ -1,0 +1,13 @@
+{
+  "feature": "layout.editor.open-document",
+  "opens": [
+    { "name": "plan.svg", "mime": "image/svg+xml", "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"80\" viewBox=\"0 0 120 80\"><rect x=\"10\" y=\"10\" width=\"40\" height=\"30\" fill=\"#00ff00\"/><text x=\"15\" y=\"60\" font-size=\"10\">Door</text></svg>", "stories": ["Door"], "drawings": 1 },
+    { "name": "plan.DXF", "mime": "application/octet-stream", "source": "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nWalls\n10\n0.0\n20\n0.0\n30\n0.0\n11\n100.0\n21\n50.0\n31\n0.0\n0\nENDSEC\n0\nEOF\n", "stories": [], "drawings": 1 }
+  ],
+  "refusals": [
+    { "name": "notes.txt", "payload": "data:text/plain;base64,eA==", "code": "layout.card.media-unsupported" },
+    { "name": "plan.dxf", "payload": "https://example.invalid/plan.dxf", "code": "layout.card.media-unsupported" },
+    { "name": "plan.pdf", "payload": "data:application/pdf;base64,eA==", "code": "layout.import.failed" }
+  ],
+  "base64": "base64"
+}

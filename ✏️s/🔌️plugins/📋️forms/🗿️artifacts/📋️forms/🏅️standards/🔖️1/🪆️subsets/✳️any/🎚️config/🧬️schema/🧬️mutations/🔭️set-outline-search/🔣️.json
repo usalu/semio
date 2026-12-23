@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🎚️config/🧬️schema/🧬️mutations/🔭️set-outline-search",
+  "semanticKind": "set-outline-search",
+  "displayName": "Set Outline Search",
+  "emoji": "🔭️",
+  "aggregateVariant": "SetOutlineSearch",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-outline-search",
+  "binaryTag": 13,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

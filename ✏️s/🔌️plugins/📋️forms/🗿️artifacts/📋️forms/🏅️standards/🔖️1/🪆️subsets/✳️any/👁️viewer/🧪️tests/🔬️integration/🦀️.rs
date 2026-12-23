@@ -24,8 +24,28 @@ fn viewer_host_command_is_bounded_and_configuration_only() {
     let definition = create_forms_viewer();
     assert_eq!(definition.commands.iter().filter(|row| row.id == "setContributions").count(), 1);
     let proofs = FormsViewer::bounded_first_step_tool_proofs();
-    assert_eq!(proofs.len(), 1);
-    assert_eq!(proofs[0].tool_id(), "setContributions");
+    assert_eq!(proofs.iter().map(|proof| proof.tool_id()).collect::<Vec<_>>(), ["setContributions", "goToViewPage"]);
+}
+
+#[test]
+fn viewer_navigation_moves_only_its_configured_position() {
+    use crate::forms_config::{FormsConfig, FormsConfigMutation};
+    use semio_framework_value::DslValue;
+    use protocol::{ColdMutation, Mutation};
+    let args = DslValue::object([("screen".into(), DslValue::String("1".into())), ("page".into(), DslValue::String("last".into()))]);
+    let command = FormsViewer::command_from_action("goToViewPage", &mut Some(args), &mut None).unwrap();
+    let wire = protocol::OpBinary::encode_op(&command).unwrap();
+    let command = <FormsViewCommand as protocol::OpBinary>::decode_op(&wire).unwrap();
+    let snapshot = crate::schema::empty_forms_snapshot();
+    let history = semio_plugin::HistoryView::default();
+    let doc = semio_plugin::ArtifactView::new(&snapshot, &history);
+    let base = FormsConfig::default();
+    let emit = command.dispatch(&doc, &semio_plugin::ConfigView { snapshot: &base, window: None }).unwrap();
+    let FormsConfigMutation::SetViewPosition(position) = &emit.config_mutations[0] else { panic!("viewer position only"); };
+    assert_eq!((position.screen, position.page), (1, u32::MAX));
+    let next: FormsConfig = protocol::apply_diff_cold(emit.config_mutations[0].diff(&base).diff(), &base).unwrap();
+    assert_eq!((next.viewer_screen, next.viewer_page, next.contributions_json.as_str()), (1, u32::MAX, "[]"));
+    assert_eq!(create_forms_viewer().commands.iter().filter(|row| row.id == "goToViewPage").count(), 1);
 }
 
 #[test]
@@ -39,7 +59,7 @@ fn viewer_installs_and_mounts_every_contributed_question_kind_without_answer_aut
         let mut question = fixture["question"].clone();
         question["kind"] = route["kind"].clone();
         let question = semio_framework_pack_json::from_json_str(&question.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let snapshot = crate::forms_snapshot_with_state(crate::FORMS_DOCUMENT_SCHEMA.into(), "readonly-forms".into(), "1".into(), None, &[crate::FormStep { id: "step".into(), title: "Questions".into(), description: None, blocks: vec![question] }]);
+        let snapshot = crate::forms_snapshot_with_state(crate::FORMS_DOCUMENT_SCHEMA.into(), "readonly-forms".into(), "1".into(), None, &[crate::FormStep { id: "step".into(), title: "Questions".into(), description: None, blocks: vec![question], condition: None }]);
         let mut payload = metadata["payload"].clone();
         for key in ["questionKind", "paramsBodyKey", "previewBodyKey"] {
             payload[key] = route[if key == "questionKind" { "kind" } else { key }].clone();

@@ -771,7 +771,10 @@ export type HistoryGetOutput = {
         readonly "shape": { readonly [key: string]: JsonValue };
         readonly "totalBytes": number;
       };
-      readonly "entries": readonly ({ readonly [key: string]: JsonValue })[] | {
+      readonly "entries": readonly ({
+        readonly "editId"?: string | null;
+        readonly "entrySeq": number;
+      })[] | {
         readonly "pageBytes": number;
         readonly "pageCount": number;
         readonly "paged": true;

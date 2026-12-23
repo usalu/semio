@@ -1,3 +1,8 @@
 type FormsConfig {
   contributionsJson: String! @state(class: CONFIG)
+  importPreview: String @state(class: CONFIG)
+  importDocument: String @state(class: CONFIG)
+  viewerScreen: Int @state(class: CONFIG)
+  viewerPage: Int @state(class: CONFIG)
+  outlineSearch: String @state(class: CONFIG)
 }

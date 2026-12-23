@@ -542,6 +542,19 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref(),
             )
         };
+        let drag_key = match &action {
+            semio_ui_wgpu_input::KeyAction::Char(text) => Some(text.as_str()),
+            semio_ui_wgpu_input::KeyAction::Backspace => Some("Backspace"),
+            semio_ui_wgpu_input::KeyAction::Enter => Some("Enter"),
+            semio_ui_wgpu_input::KeyAction::Escape => Some("Escape"),
+            _ => None,
+        };
+        if let Some(key) = drag_key.filter(|_| !dialog_open && !modifiers.ctrl && !modifiers.meta && !modifiers.alt) {
+            if self.surfaces.world3d_states.values_mut().filter(|state| focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref()).any(|state| infinite_world::world::world3d_gumball_key(&mut state.authority, key, modifiers.shift)) {
+                self.settle.owe_settle();
+                return Ok(());
+            }
+        }
         if action == semio_ui_wgpu_input::KeyAction::Escape && self.surfaces.world3d_states.values().any(can_abort_world_gesture) {
             for state in self.surfaces.world3d_states.values_mut().filter(|state| can_abort_world_gesture(state)) {
                 if infinite_world::world::enqueue_world3d_events(&mut state.authority, [infinite_world::world::WorldInteractionIntent::cancel(infinite_world::world::WorldCancelReason::Blur)]).is_err() {
@@ -549,6 +562,16 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 }
             }
             return Ok(());
+        }
+        if action == semio_ui_wgpu_input::KeyAction::Escape && !dialog_open && input.focused_id.is_none() {
+            let escaped = self.surfaces.world3d_states.values().find(|state| {
+                focused_window.is_some() && state.session.window_instance_id.as_deref() == focused_window.as_deref() && infinite_world::world::world3d_escape_cancels_gesture(&state.session, &state.selection)
+            });
+            if let Some(state) = escaped {
+                self.settle.deferred_actions.push(ActionDescriptor { controller_id: state.session.controller_id.clone(), action: infinite_world::world::CANVAS_ESCAPE_ACTION_ID.into(), args: None });
+                self.settle.owe_settle();
+                return Ok(());
+            }
         }
         if self.chrome.chrome_build.dialog_open() {
             self.handle_keyboard(action, modifiers, input);
@@ -736,7 +759,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 .rev()
                 .find(|entry| entry.definition.in_palette && semio_renderer_wgpu_shell_chrome_state::command_active_chords(&entry.definition, platform, &self.chrome.chrome_build.preferences.keybinding_overrides).iter().any(|chord| key_event_matches_chord(&action, modifiers, chord)));
             if let Some(entry) = command {
-                if entry.definition.args.is_empty() {
+                if !semio_framework::args_require_staged_form(&entry.definition.args) {
                     if matches!(entry.address.owner, semio_framework::manifest::CommandOwnerAddress::Os) {
                         self.as_actions().apply_os_command(&entry.definition.id, None).await?;
                     } else {
@@ -811,6 +834,26 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                     let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
                     self.chrome.chrome_build.note_content_focus_commands(&commands);
                     return Ok(());
+                }
+            }
+        }
+        let navigation_key = match &action {
+            semio_ui_wgpu_input::KeyAction::Char(text) => Some(text.as_str()),
+            semio_ui_wgpu_input::KeyAction::ArrowLeft => Some("ArrowLeft"),
+            semio_ui_wgpu_input::KeyAction::ArrowRight => Some("ArrowRight"),
+            semio_ui_wgpu_input::KeyAction::ArrowUp => Some("ArrowUp"),
+            semio_ui_wgpu_input::KeyAction::ArrowDown => Some("ArrowDown"),
+            _ => None,
+        };
+        if let Some(key) = navigation_key.filter(|_| idle && !modifiers.ctrl && !modifiers.meta && !modifiers.alt && self.docs.match_app_keybinding(&action, modifiers, &self.chrome).is_none()) {
+            let focused = self.windows.active_window_id.as_deref();
+            if let Some(state) = self.surfaces.world3d_states.values_mut().find(|state| focused.is_some() && state.session.window_instance_id.as_deref() == focused) {
+                let bounds = state.session.bounds;
+                if let Some(intent) = infinite_world::world::world3d_keyboard_navigation(key, modifiers.shift, bounds.x + bounds.w * 0.5, bounds.y + bounds.h * 0.5) {
+                    if infinite_world::world::enqueue_world3d_events(&mut state.authority, [intent]).is_ok() {
+                        self.settle.owe_settle();
+                        return Ok(());
+                    }
                 }
             }
         }

@@ -25,7 +25,7 @@ pub const COMMAND_MAXIMUM_BYTES: usize = semio_framework_trace::GUEST_HOST_ANSWE
 /// among them (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 pub const COMMAND_MAXIMUM_PAGES: usize = COMMAND_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
 pub const COMMAND_BATCH_MAXIMUM_ITEMS: usize = 64;
-pub const INVOCATION_RESULT_PACK_MAXIMUM_BYTES: usize = COMMAND_MAXIMUM_BYTES;
+pub const INVOCATION_RESULT_PACK_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
 
 #[path = "📥️natural-source.rs"]
 mod natural_source;

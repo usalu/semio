@@ -1,0 +1,4 @@
+[
+  {"case": "undeclared journal custody is the borrowed operation", "custody": false, "route": "operation"},
+  {"case": "declared journal custody wraps the journal turn", "custody": true, "route": "journal"}
+]

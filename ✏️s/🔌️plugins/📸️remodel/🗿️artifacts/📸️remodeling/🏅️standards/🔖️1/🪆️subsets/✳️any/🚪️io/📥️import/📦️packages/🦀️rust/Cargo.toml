@@ -4,7 +4,7 @@ name = "semio-s-artifact-remodel-remodeling-read"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "remodeling import: deserializers from las, ply, png, json, txt, stl, gltf and obj."
+description = "remodeling import: deserializers from dwg, las, ply, png, json, txt, stl, gltf and obj."
 
 [package.metadata.semio]
 role = "library"
@@ -16,13 +16,14 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-async = { workspace = true }
-semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
-semio-plugin = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
 semio-s-artifact-remodel-remodeling-io = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
@@ -30,5 +31,7 @@ semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-las = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-ply = { workspace = true }
+semio-s-artifact-stdio-semio-image = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-import = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }

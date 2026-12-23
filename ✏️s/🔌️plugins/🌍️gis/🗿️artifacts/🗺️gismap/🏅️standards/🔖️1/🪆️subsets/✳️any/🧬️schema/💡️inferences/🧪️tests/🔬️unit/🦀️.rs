@@ -3,8 +3,6 @@ use semio_framework_test_fixtures::fixture_text;
 use semio_s_artifact_stdio_semio_drawing::schema::mutations::SemioDrawingMutation;
 use semio_s_artifact_stdio_semio_value_mutations::schema::mutations::SemioValueMutation;
 #[allow(unused_imports)]
-use crate::{standards::v1::subsets::any::schema::inferences::bounds::all_lon_lat_pairs, standards::v1::subsets::any::schema::inferences::bounds::lon_lat_bounds};
-#[allow(unused_imports)]
 use crate::{standards::v1::subsets::any::map_composition::GisMapDrawingChild, standards::v1::subsets::any::map_composition::GisMapValueChild};
 #[allow(unused_imports)]
 use ::semio_framework_schema::ArtifactSchema;

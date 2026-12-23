@@ -264,6 +264,7 @@ impl BoundedValidationPreparation {
             is_closed,
             is_two_manifold,
             is_watertight: is_closed && is_two_manifold && self.consistently_oriented,
+            filled_area_share: 0.0,
         }
     }
 }

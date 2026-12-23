@@ -84,7 +84,18 @@
     { "name": "two second interpreted turn", "turnRemainingUs": 2000000, "sliceUs": 125000 },
     { "name": "spent turn keeps the quiet slice", "turnRemainingUs": 0, "sliceUs": 8000 }
   ],
-  "archivePump": { "calls": 19030, "unitUs": 200, "limit": 32, "crossings": 595 },
+  "livePump": {
+    "$comment": "Live cleanup pumps of one turn. turnRemainingUs 31536000000000 is the original turn source of the browser host: the wall clock never ends such a turn, so only the pump limit returns it.",
+    "limit": 32,
+    "rows": [
+      { "name": "a year-long turn with a waiting command and a load that stays runnable returns", "pumps": 19030, "unitUs": 200, "turnRemainingUs": 31536000000000, "urgent": true, "funded": true, "turns": 595 },
+      { "name": "a year-long turn with a load that stays runnable returns", "pumps": 19030, "unitUs": 200, "turnRemainingUs": 31536000000000, "urgent": false, "funded": true, "turns": 595 },
+      { "name": "a frame-sized turn is bounded by the pumps before the slice", "pumps": 19030, "unitUs": 200, "turnRemainingUs": 8000, "urgent": false, "funded": true, "turns": 595 },
+      { "name": "a slow interpreted turn is bounded by the slice before the pumps", "pumps": 320, "unitUs": 1000, "turnRemainingUs": 8000, "urgent": false, "funded": true, "turns": 40 },
+      { "name": "urgent work without a load keeps its pumps", "pumps": 320, "unitUs": 200, "turnRemainingUs": 8000, "urgent": true, "funded": false, "turns": 10 },
+      { "name": "idle work without a load takes one pump", "pumps": 5, "unitUs": 200, "turnRemainingUs": 8000, "urgent": false, "funded": false, "turns": 5 }
+    ]
+  },
   "drain": [
     { "name": "microsecond units share one turn", "units": 10048, "unitUs": 50, "turns": 63 },
     { "name": "one and a half millisecond units share a slice of six", "units": 10048, "unitUs": 1500, "turns": 1675 },

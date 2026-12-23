@@ -73,9 +73,8 @@ fn original_skew_box_cut_keeps_exact_complements_cavities_and_sewn_recesses(){
         close_live_job(&mut job,&mut caller,&mut born,&mut free);
         let terminal=terminal.unwrap();
         if index>=cases.len(){
-            let error=terminal.err().unwrap();
-            assert!(error.contains(if kind=="empty"{"empty"}else{"UnsupportedOwner"}),"{error}");
-            assert_eq!(counts(),before);
+            assert_eq!(kind,"empty");
+            assert_empty_group(&session,&terminal.unwrap());
             caller.retire(stock());
             continue;
         }

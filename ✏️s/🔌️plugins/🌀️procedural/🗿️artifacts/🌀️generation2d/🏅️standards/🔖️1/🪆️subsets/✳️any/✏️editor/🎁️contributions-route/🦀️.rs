@@ -228,11 +228,8 @@ impl Generation2dBoundedCommandJobFactoryProofs {
             "renameGeneration",
             "updateGenerationValues",
             "selectGeneration",
-            "flowEvalTick",
-            "flowEvalResolve",
             "flowDrawTextResolve",
             "flowDrawTextScan",
-            "nodeGraphEdit",
             "moveMediaNode",
             "addWidget",
             "removeWidget",
@@ -240,7 +237,38 @@ impl Generation2dBoundedCommandJobFactoryProofs {
             "reorganize",
             "setEvalOutputs",
             "exportDocument",
+            "importDrawingRequest",
         ]
+    }
+}
+
+pub(super) struct Generation2dFlowEvalJobFactoryProofs;
+
+impl Generation2dFlowEvalJobFactoryProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Generation2dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.procedural.generation2d@1/*#editor",
+        artifact_schema: "generation.2d",
+        factory: "Generation2dFlowEvalJobFactory",
+        factory_type: Generation2dFlowEvalJobFactory,
+        contract: generation2d_flow_eval_contract(),
+        tools: ["flowEvalTick", "flowEvalResolve"]
+    }
+}
+
+pub(super) struct Generation2dGraphEditJobFactoryProofs;
+
+impl Generation2dGraphEditJobFactoryProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Generation2dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.procedural.generation2d@1/*#editor",
+        artifact_schema: "generation.2d",
+        factory: "Generation2dGraphEditJobFactory",
+        factory_type: Generation2dGraphEditJobFactory,
+        contract: generation2d_graph_edit_contract(),
+        tools: ["nodeGraphEdit"]
     }
 }
 
@@ -262,7 +290,10 @@ impl Generation2dContributionsJobFactoryProofs {
 
 pub(super) fn generation2d_bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
     let mut proofs = Generation2dBoundedCommandJobFactoryProofs::bounded_first_step_tool_proofs();
+    proofs.extend(Generation2dFlowEvalJobFactoryProofs::bounded_first_step_tool_proofs());
+    proofs.extend(Generation2dGraphEditJobFactoryProofs::bounded_first_step_tool_proofs());
     proofs.extend(Generation2dContributionsJobFactoryProofs::bounded_first_step_tool_proofs());
+    proofs.extend(Generation2dDrawingImportJobFactoryProofs::proofs());
     proofs
 }
 

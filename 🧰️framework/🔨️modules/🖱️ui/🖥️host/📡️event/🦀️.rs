@@ -125,7 +125,7 @@ pub fn decode_browser_host_event(event: &AbiEvent, canvas: CanvasId, listener: L
         BROWSER_EVENT_KEY_DOWN | BROWSER_EVENT_KEY_UP => {
             let bits = decoder.u8()?;
             let key = decoder.string()?;
-            BrowserHostEvent::Dispatch(key_dispatch_event(key, modifiers_from_bits(bits), event.event.get() == BROWSER_EVENT_KEY_DOWN, bits & KEY_REPEAT_BIT != 0))
+            BrowserHostEvent::Dispatch(key_dispatch_event(key, modifiers_from_bits(bits), event.event.get() == BROWSER_EVENT_KEY_DOWN, bits & KEY_REPEAT_BIT != 0, None))
         }
         BROWSER_EVENT_TEXT => BrowserHostEvent::Dispatch(DispatchEvent::TextInput { text: decoder.string()? }),
         BROWSER_EVENT_CLOSE => BrowserHostEvent::Closed,
@@ -677,10 +677,15 @@ pub fn logical_key_to_dispatch_string(key: &winit::keyboard::Key) -> String {
 
 /// 🔤️ The key a chord is matched against: with Command (meta) and Alt held, a composed symbol (Option on macOS)
 /// gives way to the letter, digit or bracket of the unmodified layout key, else of the physical key `code`
-/// (W3C `KeyboardEvent.code`). Every other key stays what the layout typed, so AltGr text is never rewritten.
+/// (W3C `KeyboardEvent.code`). With Command or Ctrl and no Alt, a bracket key that types no ASCII character
+/// (`ü`, `¨`, a dead key) gives its bracket. Every other key stays what the layout typed, so AltGr text is never rewritten.
 /// Twin of `chordKeyV1`; fixture: `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️chord-key/🔣️.json`.
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
-pub fn chord_key_v1(key: &str, unmodified: Option<&str>, code: &str, meta: bool, alt: bool) -> String {
+pub fn chord_key_v1(key: &str, unmodified: Option<&str>, code: &str, meta: bool, ctrl: bool, alt: bool) -> String {
+    let bracket = ui_render::chord_physical_v1(code).filter(|physical| matches!(physical, '[' | ']'));
+    if let Some(bracket) = bracket.filter(|_| (meta || ctrl) && !alt && !(key.len() == 1 && key.is_ascii())) {
+        return bracket.to_string();
+    }
     let spellable = |text: &str| text.len() == 1 && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'[' || byte == b']');
     if !(meta && alt) || spellable(key) {
         return key.to_string();
@@ -698,14 +703,19 @@ pub fn chord_key_v1(key: &str, unmodified: Option<&str>, code: &str, meta: bool,
 /// 🍎️ The dispatch string of one native key event, through [`chord_key_v1`].
 #[cfg(not(target_arch = "wasm32"))]
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
-pub fn key_event_dispatch_string(event: &winit::event::KeyEvent, meta: bool, alt: bool) -> String {
+pub fn key_event_dispatch_string(event: &winit::event::KeyEvent, modifiers: EventModifiers) -> String {
     use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
     let logical = logical_key_to_dispatch_string(&event.logical_key);
-    let code = match event.physical_key {
+    chord_key_v1(&logical, Some(&logical_key_to_dispatch_string(&event.key_without_modifiers())), &web_code_from_winit(event.physical_key), modifiers.meta, modifiers.ctrl, modifiers.alt)
+}
+
+/// ⌨️ The W3C `KeyboardEvent.code` of a winit physical key; empty when winit names none.
+// 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
+pub fn web_code_from_winit(key: winit::keyboard::PhysicalKey) -> String {
+    match key {
         winit::keyboard::PhysicalKey::Code(code) => format!("{code:?}"),
         winit::keyboard::PhysicalKey::Unidentified(_) => String::new(),
-    };
-    chord_key_v1(&logical, Some(&logical_key_to_dispatch_string(&event.key_without_modifiers())), &code, meta, alt)
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -778,9 +788,9 @@ pub fn ime_event_from_winit(event: winit::event::Ime) -> ImeEvent {
 /// 📥️ The small final step every normalized piece above feeds into — kept separate from the
 /// per-platform extraction so both native and web share this one assembly point.
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
-pub fn key_dispatch_event(logical: String, modifiers: EventModifiers, pressed: bool, repeat: bool) -> DispatchEvent {
+pub fn key_dispatch_event(logical: String, modifiers: EventModifiers, pressed: bool, repeat: bool, physical: Option<char>) -> DispatchEvent {
     if pressed {
-        DispatchEvent::KeyDown { key: logical, modifiers, repeat }
+        DispatchEvent::KeyDown { key: logical, modifiers, repeat, physical }
     } else {
         DispatchEvent::KeyUp { key: logical, modifiers }
     }

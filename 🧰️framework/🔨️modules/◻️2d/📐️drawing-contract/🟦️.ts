@@ -1,4 +1,5 @@
-/** 📐️ Drawing scene contracts: the vectors, path segments, nodes, fills, strokes and refs every 2D module (booleans, path, trace, text) and the canvas raster agree on; a leaf, so children never import the module index. */
+/** 📐️ Drawing scene contracts: the vectors, path segments, nodes, fills, strokes and refs every 2D module (booleans, path, trace, text) and the canvas raster agree on; a leaf, so children never import the module index.
+ * @see ./🧬️schema/🔣️.json */
 export type Vec2 = readonly [number, number];
 
 export type PathSegmentKind = "move" | "line" | "quad" | "cubic" | "arc" | "close";
@@ -25,7 +26,7 @@ export type DrawingNode =
   | { readonly kind: "line"; readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
   | { readonly kind: "polygon"; readonly points: readonly Vec2[] }
   | { readonly kind: "path"; readonly segments: readonly PathSegment[] }
-  | { readonly kind: "text"; readonly x: number; readonly y: number; readonly content: string; readonly size: number; readonly font?: string; readonly anchor?: "start" | "middle" | "end"; readonly baseline?: "alphabetic" | "middle" | "top" | "bottom" }
+  | { readonly kind: "text"; readonly x: number; readonly y: number; readonly content: string; readonly size: number; readonly family?: string; readonly anchor?: "start" | "middle" | "end"; readonly baseline?: "alphabetic" | "middle" | "top" | "bottom" }
   | { readonly kind: "group"; readonly children: readonly string[] };
 
 export type PathSegment =

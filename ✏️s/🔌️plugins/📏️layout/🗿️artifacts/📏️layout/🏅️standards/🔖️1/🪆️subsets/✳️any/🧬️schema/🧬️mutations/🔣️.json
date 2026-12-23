@@ -710,6 +710,18 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/update-card-frame/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "DeleteLayer"
+      ],
+      "properties": {
+        "DeleteLayer": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/delete-layer/schema.json"
+        }
+      }
     }
   ]
 }

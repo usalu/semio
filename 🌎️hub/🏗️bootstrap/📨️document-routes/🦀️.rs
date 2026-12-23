@@ -9,6 +9,9 @@ pub mod directory_events;
 #[path = "../🔌️document-socket/🦀️.rs"]
 pub mod document_socket;
 
+#[path = "../🫥️referenced-payload/🦀️.rs"]
+pub mod referenced_payload;
+
 #[path = "../📌️check-in/🦀️.rs"]
 pub mod check_in;
 

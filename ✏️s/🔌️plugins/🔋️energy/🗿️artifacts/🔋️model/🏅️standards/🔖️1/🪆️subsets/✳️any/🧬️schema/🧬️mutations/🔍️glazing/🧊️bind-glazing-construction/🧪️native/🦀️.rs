@@ -1,6 +1,6 @@
 use super::*;
 #[path="../../../🧳️native/🔢️scalar/🧩️transform/🧪️tests/🧰️leaf/🦀️.rs"]mod core_laws;
-#[path="../../../🧳️native/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod leaf_laws;
+#[path="../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod leaf_laws;
 use crate::snapshot::original::EnergyModelSnapshot;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]enum Operation{Bind(crate::BindFenestrationGlazingConstruction),Clear(crate::ClearFenestrationGlazingConstruction)}
 impl From<crate::BindFenestrationGlazingConstruction> for Operation{fn from(p:crate::BindFenestrationGlazingConstruction)->Self{Self::Bind(p)}}impl From<crate::ClearFenestrationGlazingConstruction> for Operation{fn from(p:crate::ClearFenestrationGlazingConstruction)->Self{Self::Clear(p)}}

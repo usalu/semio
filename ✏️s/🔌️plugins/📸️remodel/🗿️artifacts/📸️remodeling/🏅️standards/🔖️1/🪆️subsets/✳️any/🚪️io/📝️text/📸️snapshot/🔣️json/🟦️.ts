@@ -1,6 +1,7 @@
 /** 🔣️ Remodeling physical JSON scalars, defaults and text codec. */
 import {RemodelingCodecError,camelOf,REMODELING_SNAPSHOT_SPEC,type RemodelingSnapshot,type RecordSpec,type ValueSpec,type Float32Buffer} from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
 const fail=(path:string,message:string):never=>{throw new RemodelingCodecError(path,message)};
+import {base64StandardDecode,base64StandardEncode} from "@semio-tech/framework/io/base64";
 import {binary32,binary64,parseBinary32,parseBinary64,type Binary32,type Binary64} from "@semio-tech/framework/value/ieee754";
 const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const finiteNumber = (value: unknown, path: string): number => (typeof value === "number" && Number.isFinite(value) ? value : (fail(path, `expected a finite number, got ${JSON.stringify(value)}`) as never));
@@ -34,7 +35,7 @@ export function decodeValue(value:unknown,spec:ValueSpec,path:string):unknown {
  case "u64":return exactInteger(value,false,path);
  case "f64":return exactFloat(value,64,path);
  case "f32":return exactFloat(value,32,path);
- case "bytes":{if(!Array.isArray(value))return fail(path,"expected an octet array");return Uint8Array.from(value.map((v,i)=>{const n=wholeNumber(v,path+"["+i+"]",false);return n<=255?n:fail(path,"octet width exceeded")}))}
+ case "bytes":{if(typeof value!=="string")return fail(path,"expected a base64 string");try{return base64StandardDecode(value)}catch{return fail(path,"expected canonical base64")}}
  case "floatBuffer":{if(!isPlainObject(value))return fail(path,"expected a float buffer");if(value.kind==="inline"){if(Object.keys(value).length!==2||!Array.isArray(value.values))return fail(path,"expected inline values");return{kind:"inline",values:value.values.map((v,i)=>exactFloat(v,32,path+".values["+i+"]"))}}if(value.kind==="content"){if(Object.keys(value).length!==3||typeof value.contentId!=="string")return fail(path,"expected content reference");return{kind:"content",contentId:value.contentId,chunkCount:exactInteger(value.chunkCount,false,path+".chunkCount")}}return fail(path,"unknown buffer variant")}
  case "enum":return typeof value==="string"&&spec.of.includes(value)?value:fail(path,"unknown enum");
  case "tuple":{if(!Array.isArray(value)||value.length!==spec.len)return fail(path,"tuple width mismatch");return value.map((v,i)=>exactFloat(v,spec.w,path+"["+i+"]"))}
@@ -113,7 +114,7 @@ export function writeValueJson(value: unknown, spec: ValueSpec, depth: number): 
       return prettyJson({bits:parseBinary64(value).bits.toString(16).padStart(16,"0")},depth);
     case "f32":
       return prettyJson({bits:parseBinary32(value).bits.toString(16).padStart(8,"0")},depth);
-    case "bytes":return prettyJson(Array.from(value as Uint8Array),depth);
+    case "bytes":return prettyJson(base64StandardEncode(value as Uint8Array),depth);
     case "floatBuffer":{const v=value as Float32Buffer;return prettyJson(v.kind==="inline"?{kind:"inline",values:v.values.map(x=>({bits:parseBinary32(x).bits.toString(16).padStart(8,"0")}))}:{kind:"content",contentId:v.contentId,chunkCount:v.chunkCount.toString()},depth)}
     case "tuple":return prettyJson((value as unknown[]).map(v=>({bits:spec.w===32?parseBinary32(v).bits.toString(16).padStart(8,"0"):parseBinary64(v).bits.toString(16).padStart(16,"0")})),depth);
     case "list": {
@@ -144,7 +145,7 @@ export function writeValueJson(value: unknown, spec: ValueSpec, depth: number): 
 /** 🧱 Writes one record in Rust declaration order — the order `serde` emits. */
 export function writeRecordJson(value: Record<string, unknown>, spec: RecordSpec, depth: number): string {
   if (spec.fields.length === 0) return "{}";
-  const body = spec.fields.map((field) => {
+  const body = spec.fields.filter((field) => !field.omittedWhenNone || value[camelOf(field.name)] != null).map((field) => {
     const key = camelOf(field.name);
     return `${indentOf(depth + 1)}${JSON.stringify(key)}: ${writeValueJson(value[key], field.spec, depth + 1)}`;
   });

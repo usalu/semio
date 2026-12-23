@@ -129,7 +129,7 @@ fn arc(center: [f64; 2], radius: f64, start: f64, sweep: f64) -> Vec<[f64; 2]> {
 }
 
 /// 🌜️ The points after `from` up to and including `to` of a polyline segment with `bulge`, the tangent of a quarter of its sweep.
-fn bulged(from: [f64; 2], to: [f64; 2], bulge: f64) -> Vec<[f64; 2]> {
+pub fn bulged(from: [f64; 2], to: [f64; 2], bulge: f64) -> Vec<[f64; 2]> {
     let chord = [to[0] - from[0], to[1] - from[1]];
     if bulge == 0.0 || !bulge.is_finite() || chord == [0.0, 0.0] {
         return vec![to];
@@ -231,7 +231,7 @@ impl DxfDrawing {
                 }
             }
             DxfEntity::Text(_) => self.skip("TEXT"),
-            DxfEntity::Other(other) => self.skip(&other.kind),
+            other => self.skip(other.kind_name()),
         }
     }
 }

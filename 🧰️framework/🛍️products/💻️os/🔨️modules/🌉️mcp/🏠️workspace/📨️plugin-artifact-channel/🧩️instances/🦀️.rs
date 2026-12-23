@@ -54,6 +54,11 @@ impl PluginArtifactChannel {
     /// ♻️ Closes the guest within [`INSTANCE_CLOSE_WALL_BUDGET`] and abandons it when it does not settle, so the next command starts on a fresh instance.
     pub(super) fn discard_instance(&mut self, instance: u32) {
         self.spawned_jobs = Default::default();
+        self.previewed_tickets.retain(|(held, _, _)| *held != instance);
+        self.held_view_lanes.retain(|(held, _), _| *held != instance);
+        self.deferred_effects.clear();
+        self.unapplied_load = false;
+        self.local_inbox = None;
         if let Some(mut guest) = self.instances.remove(&instance) {
             self.closing_instances.insert(instance);
             if !close_poll(&mut guest) { abandon_poll(guest); }

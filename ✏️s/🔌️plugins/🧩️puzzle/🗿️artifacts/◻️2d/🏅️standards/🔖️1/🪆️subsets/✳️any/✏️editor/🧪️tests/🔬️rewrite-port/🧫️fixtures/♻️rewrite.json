@@ -1,0 +1,127 @@
+{
+  "connect": {
+    "rule": {
+      "nodes": [
+        {
+          "var": "new",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "create",
+          "ensure": false,
+          "ports": [
+            {
+              "id": "v0"
+            }
+          ]
+        },
+        {
+          "var": "seed",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "preserve",
+          "ensure": false,
+          "ports": [
+            {
+              "id": "v0"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "var": "link",
+          "role": "create",
+          "ensure": false,
+          "directed": true,
+          "source": {
+            "node": "seed",
+            "port": "v0"
+          },
+          "target": {
+            "node": "new",
+            "port": "v0"
+          }
+        }
+      ],
+      "assignments": [],
+      "parameters": [],
+      "strategy": {
+        "mode": "once",
+        "dangling": "delete",
+        "injective": true,
+        "limits": {
+          "steps": 1000,
+          "elements": 100000,
+          "matches": 10000
+        }
+      }
+    },
+    "bindings": {}
+  },
+  "grow": {
+    "rule": {
+      "nodes": [
+        {
+          "var": "new",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "create",
+          "ensure": false,
+          "ports": []
+        },
+        {
+          "var": "seed",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "preserve",
+          "ensure": false,
+          "ports": []
+        }
+      ],
+      "edges": [],
+      "assignments": [],
+      "parameters": [],
+      "strategy": {
+        "mode": "exhaustive",
+        "dangling": "delete",
+        "injective": true,
+        "limits": {
+          "steps": 4,
+          "elements": 100000,
+          "matches": 10000
+        }
+      }
+    },
+    "bindings": {}
+  },
+  "endless": {
+    "rule": {
+      "nodes": [
+        {
+          "var": "new",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "create",
+          "ensure": false,
+          "ports": []
+        },
+        {
+          "var": "seed",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "preserve",
+          "ensure": false,
+          "ports": []
+        }
+      ],
+      "edges": [],
+      "assignments": [],
+      "parameters": [],
+      "strategy": {
+        "mode": "exhaustive",
+        "dangling": "delete",
+        "injective": true,
+        "limits": {
+          "steps": 100000,
+          "elements": 100000,
+          "matches": 10000
+        }
+      }
+    },
+    "bindings": {}
+  }
+}

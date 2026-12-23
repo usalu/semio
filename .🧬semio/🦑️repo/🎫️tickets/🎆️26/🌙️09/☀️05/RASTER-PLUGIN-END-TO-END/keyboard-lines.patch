@@ -1,0 +1,2157 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx
+@@ -215,6 +215,7 @@
+   "ui.timeTravel.accept": "alt+enter",
+   "ui.timeTravel.discard": "alt+backspace",
+   "ui.timeTravel.exit": "alt+shift+backspace",
++  "ui.paint.straightLine": "shift+enter",
+ };
+ 
+ /** 🔀️ Merges shell defaults, app action bindings, and user overrides. */
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
+@@ -1,11 +1,22 @@
+ //! ⌨️ Keyboard operation of the pixel tools on the raster host: the cursor state, key handling and the overlay rectangle. The
+ //! vocabulary and pure functions are the `semio-framework-surface-paint-pixel-keys` crate.
+ use super::{cursor_announcement, gradient_announcement, keyboard_camera_step, keyboard_marquee, keyboard_stamp_path, source_announcement, step_keyboard_cursor};
+-use super::{gesture, Affine, PaintTarget, PixelCursor, PixelExtent, PixelKeyInput, PixelKeyOutcome, PixelKeyTool, PixelMarquee, RasterHost};
++use super::{gesture, Affine, Point, PaintTarget, PixelCursor, PixelExtent, PixelKeyInput, PixelKeyOutcome, PixelKeyTool, PixelMarquee, RasterHost};
+ 
+ const REPEAT_STRIDE: u32 = 8;
+ const CAMERA_SCREEN_STRIDE: f64 = 40.0;
+ 
++/// 🖌️ The stroke tool a pixel-key tool paints with, `None` for one that paints no stroke.
++fn stroke_name(tool: PixelKeyTool) -> Option<&'static str> {
++    match tool {
++        PixelKeyTool::Brush => Some("brush"),
++        PixelKeyTool::Pencil => Some("pencil"),
++        PixelKeyTool::Eraser => Some("eraser"),
++        PixelKeyTool::Sampled(name) | PixelKeyTool::Retouch(name) => Some(name),
++        _ => None,
++    }
++}
++
+ #[derive(Clone, Debug, Default)]
+ pub struct PixelKeyboard {
+     pub cursor: Option<PixelCursor>,
+@@ -54,7 +65,8 @@
+             return outcome;
+         }
+         let sourcing = input.alt && input.key == "Enter" && matches!(PixelKeyTool::from_utility(&self.active_utility), PixelKeyTool::Sampled(_));
+-        if input.ctrl || input.meta || (input.alt && !sourcing) {
++        let line = input.line && matches!(PixelKeyTool::from_utility(&self.active_utility), PixelKeyTool::Brush | PixelKeyTool::Pencil | PixelKeyTool::Eraser | PixelKeyTool::Sampled(_) | PixelKeyTool::Retouch(_));
++        if !line && (input.ctrl || input.meta || (input.alt && !sourcing)) {
+             return PixelKeyOutcome::Ignored;
+         }
+         self.sync_keyboard();
+@@ -72,7 +84,7 @@
+         }
+         let Some(extent) = self.keyboard.context.as_ref().map(|context| context.1) else { return PixelKeyOutcome::Ignored };
+         let origin = self.keyboard.cursor.unwrap_or(PixelCursor { x: extent.width / 2, y: extent.height / 2 });
+-        if let Some(moved) = step_keyboard_cursor(origin, input.key, extent, if input.repeat { REPEAT_STRIDE } else { 1 }) {
++        if let Some(moved) = step_keyboard_cursor(origin, input.key, extent, if input.repeat { REPEAT_STRIDE } else { 1 }).filter(|_| !line) {
+             if tool != PixelKeyTool::Gradient {
+                 self.keyboard.anchor = input.shift.then_some(self.keyboard.anchor.unwrap_or(origin));
+             }
+@@ -81,7 +93,7 @@
+             return PixelKeyOutcome::Consumed;
+         }
+         let brush = matches!(tool, PixelKeyTool::Brush | PixelKeyTool::Pencil | PixelKeyTool::Eraser);
+-        if input.key != "Enter" && !(input.space && brush) {
++        if !line && input.key != "Enter" && !(input.space && brush) {
+             return PixelKeyOutcome::Ignored;
+         }
+         if input.repeat || !ready {
+@@ -93,10 +105,16 @@
+             self.keyboard.announcement = cursor_announcement(locale, at, extent);
+         }
+         let center = [f64::from(at.x) + 0.5, f64::from(at.y) + 0.5];
++        if line {
++            if let Some(from) = stroke_name(tool).and_then(|name| self.stroke_end(name)).filter(|from| *from != center) {
++                return self.keyboard_line(tool, from, at, locale);
++            }
++        }
+         match tool {
+             PixelKeyTool::Brush | PixelKeyTool::Pencil | PixelKeyTool::Eraser => {
+                 let name = match tool { PixelKeyTool::Brush => "brush", PixelKeyTool::Pencil => "pencil", _ => "eraser" };
+                 if let Some(edit) = gesture::PaintGesture::keyboard_edit(self, name, keyboard_stamp_path(at).to_vec()) {
++                    self.remember_stroke_end(&edit.layer_id, name, center);
+                     self.paint_edit = Some(edit);
+                     return PixelKeyOutcome::Edit;
+                 }
+@@ -152,12 +170,50 @@
+                         *target = offset;
+                     }
+                 }
++                if let Some(layer) = edit.as_ref().map(|edit| edit.layer_id.clone()) {
++                    self.remember_stroke_end(&layer, name, center);
++                }
+                 self.queue_keyboard_edit(edit)
+             }
+             PixelKeyTool::Layers => PixelKeyOutcome::Ignored,
+         }
+     }
+ 
++    /// 📏️ One ordinary stroke from the last stroke end `from` to `to`, through the pointer stroke's gesture: its press, preview,
++    /// locked-layer edit and settling.
++    fn keyboard_line(&mut self, tool: PixelKeyTool, from: [f64; 2], to: PixelCursor, locale: &str) -> PixelKeyOutcome {
++        let Some(name) = stroke_name(tool) else { return PixelKeyOutcome::Consumed };
++        let Some((world, _)) = self.selected_ids.first().and_then(|id| gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true)) else { return PixelKeyOutcome::Consumed };
++        let start = world * Point::new(from[0], from[1]);
++        let mut target = [f64::from(to.x) + 0.5, f64::from(to.y) + 0.5];
++        if matches!(tool, PixelKeyTool::Sampled(_) | PixelKeyTool::Retouch(_)) {
++            target = gesture::straight_retouch_end(from, target, f64::from(self.brush_size));
++        }
++        let end = world * Point::new(target[0], target[1]);
++        if self.paint_gesture.is_some() {
++            return PixelKeyOutcome::Consumed;
++        }
++        self.set_pointer_pressure(None);
++        let Some(mut stroke) = gesture::PaintGesture::begin(self, start, name) else {
++            self.paint_edit = gesture::PaintGesture::locked_edit(self, start, name);
++            return if self.paint_edit.is_some() { PixelKeyOutcome::Edit } else { PixelKeyOutcome::Consumed };
++        };
++        if matches!(tool, PixelKeyTool::Sampled(_)) {
++            let Some(offset) = stroke.points.first().copied().and_then(|point| self.retouch_offset(&stroke.command.layer_id, point)) else {
++                self.keyboard.announcement = source_announcement(locale, None);
++                return PixelKeyOutcome::Consumed;
++            };
++            if let gesture::EditParams::Retouch { offset: target, .. } = &mut stroke.command.params {
++                *target = offset;
++            }
++        }
++        stroke.preview_retouch(self, name);
++        stroke.push(end, self.pointer_pressure);
++        self.paint_gesture = Some(stroke);
++        self.release_paint_gesture();
++        PixelKeyOutcome::Edit
++    }
++
+     fn queue_keyboard_edit(&mut self, edit: Option<gesture::PaintEditCommand>) -> PixelKeyOutcome {
+         let Some(edit) = edit else { return PixelKeyOutcome::Consumed };
+         self.paint_edit = Some(edit);
+@@ -184,3 +240,7 @@
+         Some((world, self.keyboard.anchor.map(|anchor| keyboard_marquee(anchor, cursor)), cursor))
+     }
+ }
++
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️unit/📏️keyboard-lines/🦀️.rs"]
++mod tests;
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+@@ -69,6 +69,23 @@
+     pub(super) retouch:Option<retouch_preview::RetouchPreview>,
+ }
+ 
++/// 🧱️ The farthest from the image's origin a retouch point lies, in pixels.
++const RETOUCH_COORDINATE_REACH:f64=32_767.0;
++
++/// 📏️ Where the straight retouch line from `from` towards `to` ends for a brush of `size` pixels: `to`, or the farthest point
++/// one edit still carries — inside the retouch coordinates and within [`MAXIMUM_DABS`](semio_framework_pixels_adjust::MAXIMUM_DABS)
++/// stamps at the kernel's spacing.
++pub(super) fn straight_retouch_end(from:[f64;2],to:[f64;2],size:f64)->[f64;2]{
++    let spacing=(size*16.0).round().clamp(16.0,16_384.0).div_euclid(8.0).max(16.0)/16.0;
++    let delta=[to[0]-from[0],to[1]-from[1]];
++    let length=delta[0].hypot(delta[1]);
++    let mut share=(spacing*(semio_framework_pixels_adjust::MAXIMUM_DABS-1) as f64/length).min(1.0);
++    for axis in 0..2{
++        if delta[axis].abs()>0.0{share=share.min(((RETOUCH_COORDINATE_REACH.copysign(delta[axis])-from[axis])/delta[axis]).max(0.0));}
++    }
++    [from[0]+delta[0]*share,from[1]+delta[1]*share]
++}
++
+ fn next_press()->String{format!("press:{}",STROKE_PRESS.fetch_add(1,Ordering::Relaxed))}
+ 
+ fn centered(world:Affine,width:u32,height:u32,extent:(u32,u32))->Affine {
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs
+@@ -183,6 +183,8 @@
+     pub ctrl: bool,
+     pub meta: bool,
+     pub repeat: bool,
++    /// 📏️ The press is the straight-line chord in force.
++    pub line: bool,
+ }
+ 
+ /// 🎹️ What one key press asks of the caller: nothing, a camera to publish, a published edit already queued on the host, or a pixel selection to compute.
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
+@@ -252,6 +252,10 @@
+     /// ⌥️ Whether Alt is held in the pointer gesture in flight.
+     pub(super) fn pointer_alt(&self) -> bool {
+         self.transform.modifiers.alt
++    }
++
++    pub(super) fn pointer_shift(&self) -> bool {
++        self.transform.modifiers.shift
+     }
+ 
+     /// ✂️ Whether the primary selected layer holds the pixel selection the move tool would drag.
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
+@@ -50,9 +50,47 @@
+     dither: bool,
+     pub(super) stops: Vec<(u32, [u8; 4])>,
+     tonal_range: &'static str,
++    ends: std::collections::HashMap<StrokeKey, [f64; 2]>,
++    hover: Option<Point>,
+ }
+ 
++/// 🔚️ Whose stroke an end belongs to: layer, tool, whether it painted the mask, and the pixel grid.
++type StrokeKey = (String, &'static str, bool, u32, u32);
++
+ impl RasterHost {
++    fn stroke_key(&self, id: &str, tool: &'static str) -> Option<StrokeKey> {
++        let (_, (width, height)) = gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true)?;
++        Some((id.to_owned(), tool, self.paint_target == PaintTarget::Mask, width, height))
++    }
++
++    /// 🔚️ Where the last stroke of `tool` on the selected layer's target ended, in its image pixels, whatever made it.
++    pub(super) fn stroke_end(&self, tool: &'static str) -> Option<[f64; 2]> {
++        self.pixel_tools.ends.get(&self.stroke_key(self.selected_ids.first()?, tool)?).copied()
++    }
++
++    pub(super) fn remember_stroke_end(&mut self, id: &str, tool: &'static str, point: [f64; 2]) {
++        if let Some(key) = self.stroke_key(id, tool) {
++            self.pixel_tools.ends.insert(key, point);
++        }
++    }
++
++    pub(super) fn hover_stroke(&mut self, world: Point) {
++        self.pixel_tools.hover = Some(world);
++    }
++
++    /// 📏️ The line a Shift+click would paint now: from the last stroke end to the hovered pixel, while Shift is held and no
++    /// stroke is in flight.
++    pub(super) fn straight_line_preview(&self) -> Option<([f64; 2], [f64; 2])> {
++        if !self.pointer_shift() || self.paint_gesture.is_some() {
++            return None;
++        }
++        let tool = stroke_tool(&self.active_utility).filter(|tool| *tool != "gradient")?;
++        let from = self.stroke_end(tool)?;
++        let (placement, _) = gesture::target(self, &self.document.layers, self.selected_ids.first()?, Affine::IDENTITY, true)?;
++        let to = placement.inverse() * self.pixel_tools.hover?;
++        Some((from, [to.x, to.y]))
++    }
++
+     /// 🎛️ The gradient shape, dithering and colour stops (`at` in 0..=65536) the next gradient paints and the tonal range
+     /// dodge and burn strokes act on; `true` when anything changed.
+     pub fn set_paint_tool_options(&mut self, radial: bool, dither: bool, stops: &[(u32, [u8; 4])], tonal_range: &str) -> bool {
+@@ -102,7 +140,12 @@
+             }
+             return;
+         }
+-        let Some(mut gesture) = PaintGesture::begin(self, world, tool) else {
++        let from = if self.pointer_shift() && tool != "gradient" { self.stroke_end(tool) } else { None };
++        let start = from.and_then(|from| {
++            let (placement, _) = gesture::target(self, &self.document.layers, self.selected_ids.first()?, Affine::IDENTITY, false)?;
++            Some(placement * Point::new(from[0], from[1]))
++        });
++        let Some(mut gesture) = PaintGesture::begin(self, start.unwrap_or(world), tool) else {
+             self.paint_edit = PaintGesture::locked_edit(self, world, tool);
+             return;
+         };
+@@ -114,6 +157,19 @@
+             }
+         }
+         gesture.preview_retouch(self, tool);
++        if let (Some(from), Some(start)) = (from, start) {
++            let mut end = world;
++            if matches!(gesture.command.params, EditParams::Retouch { .. }) {
++                if let Some((placement, _)) = gesture::target(self, &self.document.layers, &gesture.command.layer_id, Affine::IDENTITY, false) {
++                    let local = placement.inverse() * end;
++                    let [x, y] = gesture::straight_retouch_end(from, [local.x, local.y], f64::from(self.brush_size));
++                    end = placement * Point::new(x, y);
++                }
++            }
++            if end != start {
++                gesture.push(end, self.pointer_pressure);
++            }
++        }
+         self.paint_gesture = Some(gesture);
+     }
+ 
+@@ -182,6 +238,13 @@
+         let Some((placement, extent)) = gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true) else { return };
+         let world = camera * placement;
+         let zoom = self.camera.zoom.max(f64::EPSILON);
++        if let Some((from, to)) = self.straight_line_preview() {
++            let mut path = BezPath::new();
++            path.move_to((from[0], from[1]));
++            path.line_to((to[0], to[1]));
++            scene.stroke(&Stroke::new(3.0 / zoom), world, Color::from_rgba8(0, 0, 0, 200), None, &path);
++            scene.stroke(&Stroke::new(1.0 / zoom), world, Color::from_rgba8(255, 204, 0, 255), None, &path);
++        }
+         if tool == "gradient" {
+             let dragged = self.paint_gesture.as_ref().and_then(|gesture| Some((*gesture.points.first()?, *gesture.points.get(1)?)));
+             let keyed = self.keyboard.anchor.zip(self.keyboard.cursor).map(|(a, b)| ([f64::from(a.x) + 0.5, f64::from(a.y) + 0.5], [f64::from(b.x) + 0.5, f64::from(b.y) + 0.5]));
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -225,6 +225,7 @@
+         self.content_pointer_move(sx, sy);
+         self.zoom_pointer_move(sx, sy);
+         let world = self.screen_to_world(sx, sy);
++        self.hover_stroke(world);
+         if let Some(gesture) = self.paint_gesture.as_mut() {
+             if self.paint_edit.is_none() { self.paint_edit = gesture.rollover(); }
+             gesture.push(world, self.pointer_pressure);
+@@ -246,9 +247,12 @@
+     }
+ 
+     /// 🏁️ Ends the gesture in flight as its edit and holds its preview until the picture shows the result.
+-    fn release_paint_gesture(&mut self) {
++    pub(super) fn release_paint_gesture(&mut self) {
+         let Some(mut gesture) = self.paint_gesture.take() else { return };
+         let finished = gesture.finish();
++        if let (Some(_), Some(&end)) = (finished.as_ref(), gesture.points.last()) {
++            self.remember_stroke_end(&gesture.command.layer_id, gesture.command.tool, end);
++        }
+         if finished.is_some() { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
+         self.paint_edit = match (self.paint_edit.take(), finished) {
+             (Some(pending), Some(mut release)) if pending.phase == Some("stream") && pending.press == release.press => {
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📏️keyboard-lines/🦀️.rs
+@@ -0,0 +1,166 @@
++//! 🧪️ The straight line of the pixel keyboard over the neutral cases `🧫️fixtures/📏️keyboard-lines/🔣️.json`, shared with React.
++
++use super::super::{PixelKeyInput, PixelKeyOutcome, RasterHost};
++
++fn host(fixture: &serde_json::Value, utility: &str) -> RasterHost {
++    let document = &fixture["document"];
++    let id = document["layerId"].as_str().unwrap();
++    let json = serde_json::json!({"schema":"raster.document","id":"lines","camera":{"x":0,"y":0,"zoom":1},"layers":[{"kind":"pixel","id":id,"name":id,"visible":true,"opacity":1,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"width":document["width"],"height":document["height"]}]});
++    let mut host = RasterHost::new();
++    host.set_size(400, 400, 1.0);
++    host.sync_document_json(&json.to_string()).unwrap();
++    host.sync_interaction(&[id.into()], None);
++    host.set_active_utility(utility);
++    host
++}
++
++fn input(press: &serde_json::Value, line: bool) -> PixelKeyInput<'_> {
++    let held = |name: &str| press[name].as_bool().unwrap_or(false);
++    PixelKeyInput { key: press["key"].as_str().unwrap(), shift: held("shift"), alt: held("alt"), ctrl: held("ctrl"), repeat: held("repeat"), line, ..Default::default() }
++}
++
++#[test]
++fn shift_enter_paints_one_stroke_from_the_last_dab_to_the_cursor() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut host = host(&fixture, case["utility"].as_str().unwrap());
++        let mut presses = std::collections::HashSet::new();
++        for step in case["steps"].as_array().unwrap() {
++            if step["source"].as_bool() == Some(true) {
++                assert_eq!(host.pixel_key_down(&input(&fixture["source"]["native"], false), "en", true), PixelKeyOutcome::Consumed, "{name}");
++                continue;
++            }
++            let outcome = host.pixel_key_down(&input(&step["press"], step["line"].as_bool().unwrap_or(false)), "en", true);
++            let Some(expected) = step.get("stroke") else {
++                assert_eq!(outcome, PixelKeyOutcome::Consumed, "{name}");
++                assert!(host.take_paint_edit().is_none(), "{name}");
++                continue;
++            };
++            assert_eq!(outcome, PixelKeyOutcome::Edit, "{name}");
++            let edit = host.take_paint_edit().expect(name);
++            assert_eq!((edit.tool, edit.phase), (case["tool"].as_str().unwrap(), None), "{name}");
++            assert!(presses.insert(edit.press.clone()), "{name}: every stroke is its own undo step");
++            let mut points = edit.points.clone();
++            points.dedup();
++            assert_eq!(points, serde_json::from_value::<Vec<[f64; 2]>>(expected.clone()).unwrap(), "{name}");
++        }
++    }
++}
++
++#[test]
++fn a_selection_tool_reads_the_same_press_as_before() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    let mut host = host(&fixture, "selectMarquee");
++    let press = serde_json::json!({"key":"Enter","shift":true});
++    assert!(matches!(host.pixel_key_down(&input(&press, true), "en", true), PixelKeyOutcome::Select { method: "rectangle", .. }));
++}
++
++/// 🖥️ Where the layer pixel `at` of the selected layer shows on screen.
++fn screen(host: &RasterHost, at: &serde_json::Value) -> (f64, f64) {
++    let (placement, _) = super::super::gesture::target(host, &host.document.layers, &host.selected_ids[0], super::super::Affine::IDENTITY, true).unwrap();
++    let world = placement * super::super::Point::new(at[0].as_f64().unwrap(), at[1].as_f64().unwrap());
++    host.world_to_screen_point(world.x, world.y)
++}
++
++fn pointer(host: &mut RasterHost, pointer: &serde_json::Value) {
++    let held = |name: &str| pointer[name].as_bool().unwrap_or(false);
++    host.set_pointer_modifiers(held("shift"), false, held("alt"));
++    let (mut x, mut y) = screen(host, &pointer["down"]);
++    host.pointer_down_screen(x, y, 0);
++    for at in pointer["drag"].as_array().unwrap() {
++        (x, y) = screen(host, at);
++        host.pointer_move_screen(x, y);
++    }
++    host.pointer_up_screen(x, y);
++}
++
++#[test]
++fn shift_click_connects_the_end_of_the_last_stroke_of_the_same_tool_and_layer() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    for case in fixture["clicks"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut host = host(&fixture, case["utility"].as_str().unwrap());
++        let mut tool = case["tool"].as_str().unwrap();
++        for step in case["steps"].as_array().unwrap() {
++            if let Some(utility) = step["utility"].as_str() {
++                host.set_active_utility(utility);
++                tool = step["tool"].as_str().unwrap();
++                continue;
++            }
++            match step.get("pointer") {
++                Some(at) => pointer(&mut host, at),
++                None => assert_eq!(host.pixel_key_down(&input(&step["press"], true), "en", true), PixelKeyOutcome::Edit, "{name}"),
++            }
++            let Some(expected) = step.get("stroke") else {
++                assert!(host.take_paint_edit().is_none(), "{name}");
++                continue;
++            };
++            let edit = host.take_paint_edit().expect(name);
++            assert_eq!((edit.tool, edit.phase), (tool, None), "{name}");
++            let mut points = edit.points.clone();
++            points.dedup();
++            assert_eq!(points, serde_json::from_value::<Vec<[f64; 2]>>(expected.clone()).unwrap(), "{name}");
++        }
++    }
++}
++
++#[test]
++fn a_held_shift_previews_the_line_to_the_hovered_pixel() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    let preview = &fixture["preview"];
++    let mut host = host(&fixture, "paintBrush");
++    pointer(&mut host, &serde_json::json!({"down": preview["end"], "drag": []}));
++    let (x, y) = screen(&host, &preview["hover"]);
++    host.set_pointer_modifiers(true, false, false);
++    host.pointer_move_screen(x, y);
++    let points: [[f64; 2]; 2] = serde_json::from_value(serde_json::json!([preview["end"], preview["hover"]])).unwrap();
++    assert_eq!(host.straight_line_preview(), Some((points[0], points[1])));
++    host.set_pointer_modifiers(false, false, false);
++    assert_eq!(host.straight_line_preview(), None);
++}
++
++#[test]
++fn a_line_across_8000_pixels_is_one_two_point_stroke() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    let long = &fixture["long"];
++    let layer = serde_json::json!({"document": {"layerId": "p", "width": long["document"]["width"], "height": long["document"]["height"]}});
++    for case in long["cases"].as_array().unwrap() {
++        let mut host = host(&layer, case["utility"].as_str().unwrap());
++        pointer(&mut host, &serde_json::json!({"down": long["from"], "drag": []}));
++        host.take_paint_edit().unwrap();
++        pointer(&mut host, &serde_json::json!({"down": long["to"], "drag": [], "shift": true}));
++        let edit = host.take_paint_edit().expect(case["tool"].as_str().unwrap());
++        assert_eq!((edit.tool, edit.phase), (case["tool"].as_str().unwrap(), None));
++        let mut points = edit.points.clone();
++        points.dedup();
++        assert_eq!(points, serde_json::from_value::<Vec<[f64; 2]>>(serde_json::json!([long["from"], long["to"]])).unwrap());
++    }
++}
++
++#[test]
++fn a_retouch_line_past_what_one_edit_carries_is_painted_up_to_there() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    for row in fixture["reach"].as_array().unwrap() {
++        let at = |name: &str| serde_json::from_value::<[f64; 2]>(row[name].clone()).unwrap();
++        let end = super::super::gesture::straight_retouch_end(at("from"), at("to"), row["size"].as_f64().unwrap());
++        assert!((end[0] - at("end")[0]).abs() < 1e-6 && (end[1] - at("end")[1]).abs() < 1e-6, "{row}: {end:?}");
++    }
++}
++
++#[test]
++fn a_straight_line_takes_the_pressure_its_kind_of_input_has() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️keyboard-lines/🔣️.json")).unwrap();
++    let pen = &fixture["pressure"];
++    let mut host = host(&fixture, "paintBrush");
++    pointer(&mut host, &serde_json::json!({"down": pen["from"], "drag": []}));
++    host.take_paint_edit().unwrap();
++    host.set_pointer_pressure(Some(pen["pen"].as_f64().unwrap() as f32));
++    pointer(&mut host, &serde_json::json!({"down": pen["to"], "drag": [], "shift": true}));
++    let edit = host.take_paint_edit().unwrap();
++    assert!(edit.pressures.iter().all(|value| u64::from(*value) == pen["byte"].as_u64().unwrap()), "{:?}", edit.pressures);
++    assert_eq!(edit.pressures.len(), edit.points.len());
++    assert_eq!(host.pixel_key_down(&input(&serde_json::json!({"key": "Enter", "shift": true}), true), "en", true), PixelKeyOutcome::Edit);
++    let edit = host.take_paint_edit().unwrap();
++    assert!(edit.pressures.iter().all(|value| *value == 255), "{:?}", edit.pressures);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/📏️keyboard-lines/🔣️.json
+@@ -0,0 +1,1175 @@
++{
++ "control": "ui.paint.straightLine",
++ "keys": "shift+enter",
++ "names": {
++  "en": "Paint straight line",
++  "de": "Gerade Linie malen"
++ },
++ "document": {
++  "layerId": "p",
++  "width": 16,
++  "height": 16
++ },
++ "source": {
++  "react": {
++   "key": "s"
++  },
++  "native": {
++   "key": "Enter",
++   "alt": true
++  }
++ },
++ "cases": [
++  {
++   "name": "brush",
++   "utility": "paintBrush",
++   "action": "paintStroke",
++   "tool": "brush",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "pencil",
++   "utility": "paintPencil",
++   "action": "paintStroke",
++   "tool": "pencil",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "eraser",
++   "utility": "paintEraser",
++   "action": "paintStroke",
++   "tool": "eraser",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "smudge",
++   "utility": "retouchSmudge",
++   "action": "retouchStroke",
++   "tool": "smudge",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "dodge",
++   "utility": "retouchDodge",
++   "action": "retouchStroke",
++   "tool": "dodge",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "burn",
++   "utility": "retouchBurn",
++   "action": "retouchStroke",
++   "tool": "burn",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "clone",
++   "utility": "retouchClone",
++   "action": "retouchStroke",
++   "tool": "clone",
++   "steps": [
++    {
++     "source": true
++    },
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "heal",
++   "utility": "retouchHeal",
++   "action": "retouchStroke",
++   "tool": "heal",
++   "steps": [
++    {
++     "source": true
++    },
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowRight"
++     }
++    },
++    {
++     "press": {
++      "key": "ArrowDown"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       11.5,
++       9.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true,
++      "repeat": true
++     },
++     "line": true
++    },
++    {
++     "press": {
++      "key": "ArrowUp"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       11.5,
++       9.5
++      ],
++      [
++       11.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "no dab yet",
++   "utility": "paintBrush",
++   "action": "paintStroke",
++   "tool": "brush",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "ArrowLeft"
++     }
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ],
++      [
++       7.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "line on the last dab",
++   "utility": "paintBrush",
++   "action": "paintStroke",
++   "tool": "brush",
++   "steps": [
++    {
++     "press": {
++      "key": "Enter"
++     },
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    }
++   ]
++  }
++ ],
++ "overrides": [
++  {
++   "keys": null,
++   "press": {
++    "key": "Enter",
++    "shift": true
++   },
++   "line": true
++  },
++  {
++   "keys": null,
++   "press": {
++    "key": "Enter"
++   },
++   "line": false
++  },
++  {
++   "keys": "l",
++   "press": {
++    "key": "l"
++   },
++   "line": true
++  },
++  {
++   "keys": "l",
++   "press": {
++    "key": "Enter",
++    "shift": true
++   },
++   "line": false
++  },
++  {
++   "keys": "mod+l",
++   "press": {
++    "key": "l",
++    "ctrl": true
++   },
++   "line": true
++  }
++ ],
++ "clicks": [
++  {
++   "name": "mouse and keyboard share one end",
++   "utility": "paintBrush",
++   "action": "paintStroke",
++   "tool": "brush",
++   "steps": [
++    {
++     "pointer": {
++      "down": [
++       2.5,
++       2.5
++      ],
++      "drag": []
++     },
++     "stroke": [
++      [
++       2.5,
++       2.5
++      ]
++     ]
++    },
++    {
++     "pointer": {
++      "down": [
++       10.5,
++       2.5
++      ],
++      "drag": [],
++      "shift": true
++     },
++     "stroke": [
++      [
++       2.5,
++       2.5
++      ],
++      [
++       10.5,
++       2.5
++      ]
++     ]
++    },
++    {
++     "pointer": {
++      "down": [
++       10.5,
++       8.5
++      ],
++      "drag": [
++       [
++        4.5,
++        8.5
++       ]
++      ],
++      "shift": true
++     },
++     "stroke": [
++      [
++       10.5,
++       2.5
++      ],
++      [
++       10.5,
++       8.5
++      ],
++      [
++       4.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "press": {
++      "key": "Enter",
++      "shift": true
++     },
++     "line": true,
++     "stroke": [
++      [
++       4.5,
++       8.5
++      ],
++      [
++       8.5,
++       8.5
++      ]
++     ]
++    },
++    {
++     "pointer": {
++      "down": [
++       12.5,
++       12.5
++      ],
++      "drag": []
++     },
++     "stroke": [
++      [
++       12.5,
++       12.5
++      ]
++     ]
++    },
++    {
++     "pointer": {
++      "down": [
++       12.5,
++       4.5
++      ],
++      "drag": [],
++      "shift": true
++     },
++     "stroke": [
++      [
++       12.5,
++       12.5
++      ],
++      [
++       12.5,
++       4.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "no stroke yet",
++   "utility": "paintBrush",
++   "action": "paintStroke",
++   "tool": "brush",
++   "steps": [
++    {
++     "pointer": {
++      "down": [
++       4.5,
++       4.5
++      ],
++      "drag": [],
++      "shift": true
++     },
++     "stroke": [
++      [
++       4.5,
++       4.5
++      ]
++     ]
++    }
++   ]
++  },
++  {
++   "name": "each tool keeps its own end",
++   "utility": "paintBrush",
++   "action": "paintStroke",
++   "tool": "brush",
++   "steps": [
++    {
++     "pointer": {
++      "down": [
++       2.5,
++       2.5
++      ],
++      "drag": []
++     },
++     "stroke": [
++      [
++       2.5,
++       2.5
++      ]
++     ]
++    },
++    {
++     "utility": "paintEraser",
++     "tool": "eraser"
++    },
++    {
++     "pointer": {
++      "down": [
++       10.5,
++       2.5
++      ],
++      "drag": [],
++      "shift": true
++     },
++     "stroke": [
++      [
++       10.5,
++       2.5
++      ]
++     ]
++    },
++    {
++     "utility": "paintBrush",
++     "tool": "brush"
++    },
++    {
++     "pointer": {
++      "down": [
++       5.5,
++       12.5
++      ],
++      "drag": [],
++      "shift": true
++     },
++     "stroke": [
++      [
++       2.5,
++       2.5
++      ],
++      [
++       5.5,
++       12.5
++      ]
++     ]
++    }
++   ]
++  }
++ ],
++ "preview": {
++  "end": [
++   2.5,
++   2.5
++  ],
++  "hover": [
++   10.5,
++   6.5
++  ]
++ },
++ "long": {
++  "document": {
++   "width": 8192,
++   "height": 16
++  },
++  "from": [
++   2.5,
++   2.5
++  ],
++  "to": [
++   8002.5,
++   2.5
++  ],
++  "cases": [
++   {
++    "utility": "paintBrush",
++    "tool": "brush",
++    "action": "paintStroke"
++   },
++   {
++    "utility": "retouchSmudge",
++    "tool": "smudge",
++    "action": "retouchStroke"
++   }
++  ]
++ },
++ "reach": [
++  {
++   "from": [
++    2.5,
++    2.5
++   ],
++   "to": [
++    8002.5,
++    2.5
++   ],
++   "size": 4,
++   "end": [
++    8002.5,
++    2.5
++   ]
++  },
++  {
++   "from": [
++    2.5,
++    2.5
++   ],
++   "to": [
++    100000.0,
++    2.5
++   ],
++   "size": 4,
++   "end": [
++    32767.000000000004,
++    2.5
++   ]
++  },
++  {
++   "from": [
++    2.5,
++    2.5
++   ],
++   "to": [
++    2.5,
++    -100000.0
++   ],
++   "size": 4,
++   "end": [
++    2.5,
++    -32767.0
++   ]
++  },
++  {
++   "from": [
++    -32000.0,
++    -32000.0
++   ],
++   "to": [
++    32000.0,
++    32000.0
++   ],
++   "size": 4,
++   "end": [
++    14340.24290506039,
++    14340.24290506039
++   ]
++  },
++  {
++   "from": [
++    -32000.0,
++    -32000.0
++   ],
++   "to": [
++    32000.0,
++    32000.0
++   ],
++   "size": 64,
++   "end": [
++    32000.0,
++    32000.0
++   ]
++  }
++ ],
++ "pressure": {
++  "from": [
++   2.5,
++   2.5
++  ],
++  "to": [
++   10.5,
++   2.5
++  ],
++  "pen": 0.5,
++  "byte": 128
++ }
++}
+--- a/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json
+@@ -27,5 +27,6 @@
+   { "controlId": "playground.navbar.roles.viewer", "keys": "mod+alt+v", "yields": true },
+   { "controlId": "ui.timeTravel.accept", "keys": "alt+enter", "yields": false },
+   { "controlId": "ui.timeTravel.discard", "keys": "alt+backspace", "yields": false },
+-  { "controlId": "ui.timeTravel.exit", "keys": "alt+shift+backspace", "yields": false }
++  { "controlId": "ui.timeTravel.exit", "keys": "alt+shift+backspace", "yields": false },
++  { "controlId": "ui.paint.straightLine", "keys": "shift+enter", "yields": false }
+ ]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -54,6 +54,7 @@
+   engineSuite("🏛️space-administration", "tsx"),
+   engineSuite("👥️scoped-presence", "tsx"),
+   engineSuite("🎚️window-measure-controls", "tsx"),
++  elementSuite("🖌️Paint2dHost/✍️editing", "📏️keyboard-lines", "tsx"),
+   engineSuite("⌨️raster-keyboard-journey", "tsx"),
+   engineSuite("🖱️world3d-interaction", "tsx"),
+   engineSuite("🎥️world3d-camera-framing"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🎛️chips/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🎛️chips/🦀️.rs
+@@ -107,7 +107,7 @@
+ }
+ 
+ fn activate(scene: &UiComponentSceneNode, chip: TransformChip, locale: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+-    let key = PixelKeyInput { key: chip.key(), space: false, shift: false, alt: false, ctrl: false, meta: false, repeat: false };
++    let key = PixelKeyInput { key: chip.key(), space: false, shift: false, alt: false, ctrl: false, meta: false, repeat: false, line: false };
+     match with_raster_host_mut(&scene.host_id, |host| host.pixel_key_down(&key, locale, true)) {
+         Some(PixelKeyOutcome::Edit) => flush_paint2d_edit(scene, input).map(|_| true),
+         Some(PixelKeyOutcome::Ignored) | None => Ok(false),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🧰️window-actions-and-commands/🦀️.rs
+@@ -46,6 +46,17 @@
+     ("ui.timeTravel.exit", "alt+shift+backspace"),
+ ];
+ 
++/// 📏️ The control id of the straight line the keyboard paints on a focused paint-2d surface.
++pub const PAINT_STRAIGHT_LINE_CONTROL_ID: &str = "ui.paint.straightLine";
++
++/// 🖌️ Remappable chords a focused surface answers itself: no shell verb, never reserved against apps.
++pub const SURFACE_SHORTCUT_ROWS: &[(&str, &str)] = &[(PAINT_STRAIGHT_LINE_CONTROL_ID, "shift+enter")];
++
++/// 📏️ The chords in force for [`PAINT_STRAIGHT_LINE_CONTROL_ID`].
++pub fn paint_straight_line_keys(overrides: &HashMap<String, String>) -> &str {
++    keybinding_override(overrides, PAINT_STRAIGHT_LINE_CONTROL_ID).unwrap_or(SURFACE_SHORTCUT_ROWS[0].1)
++}
++
+ /// ⌨️ The REMAPPABLE shortcut table: [`SHELL_SHORTCUT_ROWS`] with the user's `keybindingOverrides`
+ /// applied per control id — the Rust twin of React's `composeControlKeybindings`
+ /// (`🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx`), whose precedence is
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -25,7 +25,7 @@
+         let (terminology, locale) = (prefs.active_terminology(), prefs.active_locale());
+         let overrides = &chrome.chrome_build.preferences.keybinding_overrides;
+         let mut shortcuts = app.map(app_shortcut_rows).unwrap_or_default();
+-        shortcuts.extend(SHELL_SHORTCUT_ROWS.iter().map(|(control_id, keys)| shell_shortcut_row(control_id, keys)));
++        shortcuts.extend(SHELL_SHORTCUT_ROWS.iter().chain(semio_renderer_wgpu_shell_chrome_state::SURFACE_SHORTCUT_ROWS).map(|(control_id, keys)| shell_shortcut_row(control_id, keys)));
+         for row in &mut shortcuts {
+             if let Some(keys) = keybinding_override(overrides, &row.control_id) {
+                 row.keys = keys.to_string();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs
+@@ -9,7 +9,11 @@
+ //#region ActionPanelAndUtilities
+ /// 📇️ One shell control as a shortcut-catalogue row.
+ pub fn shell_shortcut_row(control_id: &str, keys: &str) -> ShortcutRow {
+-    let label = if control_id == "ui.shortcuts.open" { LocalizedLabel::native("Keyboard shortcuts", "Tastenkürzel") } else { LocalizedLabel::data(humanize_control_id(control_id)) };
++    let label = match control_id {
++        "ui.shortcuts.open" => LocalizedLabel::native("Keyboard shortcuts", "Tastenkürzel"),
++        "ui.paint.straightLine" => LocalizedLabel::native("Paint straight line", "Gerade Linie malen"),
++        _ => LocalizedLabel::data(humanize_control_id(control_id)),
++    };
+     let yields = matches!(control_id, "ui.nav.back" | "ui.nav.forward" | "ui.nav.up" | "playground.navbar.roles.viewer");
+     ShortcutRow { control_id: control_id.to_string(), label, keys: keys.to_string(), topic: ShortcutTopic::Application, scope: ShortcutScope::Shell, yields, contexts: Default::default() }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
+@@ -296,7 +296,7 @@
+             if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+                 if let Some(target) = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node) {
+                     let locale = if format!("{:?}", self.prefs.active_locale()).eq_ignore_ascii_case("de") { "de" } else { "en" };
+-                    let pixel_key = semio_renderer_wgpu_engine_board::paint2d::PixelKeyInput { key: "Tab", space: false, shift: modifiers.shift, alt: modifiers.alt, ctrl: modifiers.ctrl, meta: modifiers.meta, repeat: modifiers.repeat };
++                    let pixel_key = semio_renderer_wgpu_engine_board::paint2d::PixelKeyInput { key: "Tab", space: false, shift: modifiers.shift, alt: modifiers.alt, ctrl: modifiers.ctrl, meta: modifiers.meta, repeat: modifiers.repeat, line: false };
+                     if matches!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_paint2d_key(&target, pixel_key, locale, input), Ok(true)) {
+                         self.settle.owe_settle();
+                         return;
+@@ -835,7 +835,7 @@
+                         return Ok(());
+                     }
+                     let locale = if format!("{:?}", self.prefs.active_locale()).eq_ignore_ascii_case("de") { "de" } else { "en" };
+-                    let pixel_key = semio_renderer_wgpu_engine_board::paint2d::PixelKeyInput { key, space, shift: modifiers.shift, alt: modifiers.alt, ctrl: modifiers.ctrl, meta: modifiers.meta, repeat: modifiers.repeat };
++                    let pixel_key = semio_renderer_wgpu_engine_board::paint2d::PixelKeyInput { key, space, shift: modifiers.shift, alt: modifiers.alt, ctrl: modifiers.ctrl, meta: modifiers.meta, repeat: modifiers.repeat, line: semio_renderer_wgpu_shell_chrome_state::paint_straight_line_keys(&self.chrome.chrome_build.preferences.keybinding_overrides).split(',').any(|chord| key_event_matches_chord(&action, modifiers, chord.trim())) };
+                     if !key.is_empty() && semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_paint2d_key(&target, pixel_key, locale, input).map_err(|fault| format!("paint2d key refused: {fault:?}"))? {
+                         self.settle.owe_settle();
+                         return Ok(());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs
+@@ -134,7 +134,7 @@
+     shell.chrome.chrome_build.preferences.keybinding_overrides.insert("ui.search.toggle".into(), "ctrl+j".into());
+     let UiNode::Stack(panel) = shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs, None) else { panic!("expected a stack root") };
+     let UiNode::Section(section) = panel.children.get(1).expect("the application section") else { panic!("expected a section") };
+-    assert_eq!(section.children.len(), SHELL_SHORTCUT_ROWS.len(), "⌨️ one row per declared shortcut");
++    assert_eq!(section.children.len(), SHELL_SHORTCUT_ROWS.len() + semio_renderer_wgpu_shell_chrome_state::SURFACE_SHORTCUT_ROWS.len(), "⌨️ one row per declared shortcut");
+     let ids: Vec<String> = section.children.iter().filter_map(|node| if let UiNode::Stack(row) = node { row.id.clone() } else { None }).collect();
+     assert!(ids.contains(&"framework.settings.keybindings.ui.search.toggle".to_string()));
+     let overridden_row = section.children.iter().find_map(|node| if let UiNode::Stack(row) = node { (row.id.as_deref() == Some("framework.settings.keybindings.ui.search.toggle")).then_some(row) } else { None }).expect("the remapped row");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx
+@@ -49,6 +49,7 @@
+ /** ⌨️ The names of shell controls the chrome bundles do not carry. */
+ const SHELL_CONTROL_NAMES: Readonly<Record<string, Readonly<Record<"en" | "de", string>>>> = {
+   "ui.shortcuts.open": { en: "Keyboard shortcuts", de: "Tastenkürzel" },
++  "ui.paint.straightLine": { en: "Paint straight line", de: "Gerade Linie malen" },
+ };
+ 
+ /** ⌨️ The localized name of one shell or otherwise app-less control. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/⌨️keyboard/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/⌨️keyboard/🟦️.ts
+@@ -27,6 +27,11 @@
+   return [point, point];
+ }
+ 
++/** 📏️ A straight line is a two-point stroke from the end of the last stroke to the pixel center of the cursor. */
++export function keyboardLinePath(from: PixelStrokePoint, to: PixelCursor): readonly [PixelStrokePoint, PixelStrokePoint] {
++  return [[from[0], from[1]], keyboardStampPath(to)[0]];
++}
++
+ /** ▭ The inclusive rectangle spanned by the anchor pixel and the cursor pixel. */
+ export function keyboardMarquee(anchor: PixelCursor, cursor: PixelCursor): { kind: "rectangle"; x: number; y: number; width: number; height: number } {
+   const x = Math.min(anchor.x, cursor.x), y = Math.min(anchor.y, cursor.y);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+@@ -95,6 +95,19 @@
+   return length / spacing <= MAXIMUM_DABS * share && (points.length <= RETOUCH_COLUMN_CAP || encodePath(points.map(sixteenths)).join("").length <= 49152 * share);
+ }
+ 
++/** 🧱️ The farthest from the image's origin a retouch point lies, in pixels. */
++export const RETOUCH_COORDINATE_REACH = 32767;
++
++/** 📏️ Where the straight retouch line from `from` towards `to` ends for a brush of `size` pixels: `to`, or the farthest point
++ * one edit still carries, inside the retouch coordinates and within `MAXIMUM_DABS` stamps at the kernel's spacing. */
++export function straightRetouchEnd(from: Point, to: Point, size: number): Point {
++  const spacing = Math.max(16, Math.floor(Math.max(16, Math.min(16384, Math.round(size * 16))) / 8)) / 16;
++  const delta: Point = [to[0] - from[0], to[1] - from[1]];
++  let share = Math.min(1, (spacing * (MAXIMUM_DABS - 1)) / Math.hypot(delta[0], delta[1]));
++  for (const axis of [0, 1] as const) if (delta[axis] !== 0) share = Math.min(share, Math.max(0, (Math.sign(delta[axis]) * RETOUCH_COORDINATE_REACH - from[axis]) / delta[axis]));
++  return [from[0] + delta[0] * share, from[1] + delta[1] * share];
++}
++
+ const sixteenths = (point: Point): [number, number] => [Math.round(point[0] * 16), Math.round(point[1] * 16)];
+ 
+ /** 🪢️ `points` without those within [`RETOUCH_TOLERANCE`] of the segment that replaces them (Ramer–Douglas–Peucker), ends
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -4,13 +4,14 @@
+ import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
+ import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
+ import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
+-import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
++import { useTranslation, sharedBorderlessBoxProps, SHELL_KEYBINDINGS, formatKeybindingShortcut, resolveControlKeybindingRaw, useUiKeybindingsByControlId } from "@semio-tech/ui-react";
++import { keyboardEventMatchesChord } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+ import { validateExtent, type PixelImage, type PixelPoint, type SelectionMerge } from "@semio-tech/framework/pixels/editing";
+-import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor } from "./⌨️keyboard/🟦️.ts";
++import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardLinePath, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor } from "./⌨️keyboard/🟦️.ts";
+ import { layerPoint, pixelLayers, maskLayers, pixelGestureRevision, restoreSelection, paintSelectionOverlay, type PixelLayer } from "./🟦️.ts";
+ import {preparePixelSourceBytes,prepareBlankPixelSource,pixelReadbackView} from "./📥️source/🟦️.ts";
+ import {parsePaint2dAssets} from "../🖼️images/🟦️.ts";
+-import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,retouchFits,simplifiedPath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
++import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,retouchFits,simplifiedPath,straightRetouchEnd,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
+ import {HeldPreviews,type PressLedger} from "./📌️held-previews/🟦️.ts";
+ import {gradientArgs,gradientKey,paintGradientPreview,type GradientDraft} from "./🌈️gradient/🟦️.ts";
+ import {LiveStroke} from "./🖌️live-stroke/🟦️.ts";
+@@ -26,7 +27,7 @@
+ const labels = {
+   en: {
+     imageEditor: "Image editor",
+-    keyboard: "Arrows move the pixel cursor. Shift and arrows extend a selection. Enter or Space paints, fills or selects. Plus, minus and 0 zoom. Middle mouse or Space pans. With the gradient tool, arrows move the start and after Enter the end, Shift by 10 pixels, Enter applies. S sets the clone or heal source. Escape cancels the current gesture or preparation.",
++    keyboard: "Arrows move the pixel cursor. Shift and arrows extend a selection. Enter or Space paints, fills or selects. Plus, minus and 0 zoom. Middle mouse or Space pans. With the gradient tool, arrows move the start and after Enter the end, Shift by 10 pixels, Enter applies. S sets the clone or heal source. Escape cancels the current gesture or preparation. {line} or Shift+click paints a straight line from the end of the last stroke (brush, pencil, eraser, retouching).",
+     busy: "Preparing edit",
+     submitted: "Edit submitted",
+     applied: "Edit applied",
+@@ -53,7 +54,7 @@
+   },
+   de: {
+     imageEditor: "Bildeditor",
+-    keyboard: "Pfeiltasten bewegen den Pixelcursor. Umschalt und Pfeiltasten erweitern die Auswahl. Eingabe oder Leertaste malt, füllt oder wählt aus. Plus, Minus und 0 zoomen. Mittlere Maustaste oder Leertaste verschiebt die Ansicht. Beim Verlaufswerkzeug bewegen die Pfeiltasten den Anfang und nach der Eingabetaste das Ende, mit Umschalt um 10 Pixel, die Eingabetaste wendet an. S setzt die Quelle für Kopieren und Reparieren. Escape bricht die aktuelle Geste oder Vorbereitung ab.",
++    keyboard: "Pfeiltasten bewegen den Pixelcursor. Umschalt und Pfeiltasten erweitern die Auswahl. Eingabe oder Leertaste malt, füllt oder wählt aus. Plus, Minus und 0 zoomen. Mittlere Maustaste oder Leertaste verschiebt die Ansicht. Beim Verlaufswerkzeug bewegen die Pfeiltasten den Anfang und nach der Eingabetaste das Ende, mit Umschalt um 10 Pixel, die Eingabetaste wendet an. S setzt die Quelle für Kopieren und Reparieren. Escape bricht die aktuelle Geste oder Vorbereitung ab. {line} oder Umschalt+Klick malt eine gerade Linie vom Ende des letzten Strichs (Pinsel, Stift, Radierer, Retusche).",
+     busy: "Bearbeitung vorbereiten",
+     submitted: "Bearbeitung übermittelt",
+     applied: "Bearbeitung angewendet",
+@@ -150,6 +151,11 @@
+   const [maskCanvas,setMaskCanvas]=useState<HTMLCanvasElement|null>(null);
+   const clip=useRef<HTMLCanvasElement|null>(null);
+   const retouchSource=useRef<RetouchSource|null>(null);
++  const strokeEnds=useRef(new Map<string,PixelPoint>());
++  const shiftHeld=useRef(false);
++  const lineGuide=useRef<SVGPathElement>(null);
++  const controlKeys=useUiKeybindingsByControlId();
++  const lineKeys=resolveControlKeybindingRaw("ui.paint.straightLine",controlKeys)??SHELL_KEYBINDINGS["ui.paint.straightLine"]!;
+   const strokeOffset=useRef<PixelPoint|null>(null);
+   const gradient=useRef<GradientDraft|null>(null);
+   const hover=useRef<PixelPoint|null>(null);
+@@ -419,6 +425,7 @@
+   const selected=useMemo(()=>{try{return JSON.parse(selectionJson) as string[];}catch{return [];}},[selectionJson]);
+   const active=layers.find(layer=>layer.id===selected[0]);
+   const gestureRevision=pixelGestureRevision(active);
++  const strokeKey=()=>active?JSON.stringify([active.id,tool,target,active.width,active.height]):"";
+   const selectionKey=JSON.stringify([pixelSelectionJson,active?.id,active?.width,active?.height,target]);
+   const source=useMemo(()=>{
+     if(!pixelSelectionJson||!active)return null;
+@@ -531,6 +538,8 @@
+     const group=guides.current,ring=brushOutline.current,cross=sourceCross.current,host=container.current,view=camera.current;
+     if(!group||!ring||!cross)return;
+     const shown=!!active&&!!host&&!!view&&isStrokeTool(tool);
++    const line=lineGuide.current,from=shown&&shiftHeld.current&&pointer.current===null&&hover.current?strokeEnds.current.get(strokeKey()):undefined;
++    if(line){line.style.display=from?"":"none";if(from)line.setAttribute("d",`M ${from[0]} ${from[1]} L ${hover.current![0]} ${hover.current![1]}`);}
+     const at:PixelPoint|null=hover.current??(cursor?[cursor.x+0.5,cursor.y+0.5]:null);
+     ring.style.display=shown&&at?"":"none";
+     const source=shown&&usesSource(tool)&&retouchSource.current?.layerId===active!.id?retouchSource.current:null;
+@@ -769,7 +778,8 @@
+   };
+   const keyboardExtent=active?{width:active.width,height:active.height}:null;
+   const keyboardPaint=(event:KeyboardEvent<HTMLDivElement>):boolean=>{
+-    if(event.ctrlKey||event.metaKey||event.altKey) return false;
++    const straight=isStrokeTool(tool)&&lineKeys.split(",").some(chord=>keyboardEventMatchesChord(event,chord.trim()));
++    if(!straight&&(event.ctrlKey||event.metaKey||event.altKey)) return false;
+     const view=camera.current;
+     const painting=tool!=="layers"&&tool!=="hand";
+     if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}}
+@@ -809,27 +819,38 @@
+       schedulePaint(true);return true;
+     }
+     const origin=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)};
+-    const moved=stepKeyboardCursor(origin,event.key,keyboardExtent,event.repeat?8:1);
++    const moved=straight?null:stepKeyboardCursor(origin,event.key,keyboardExtent,event.repeat?8:1);
+     if(moved){
+       event.preventDefault();event.stopPropagation();
+       setAnchor(event.shiftKey?(anchor??origin):null);setCursor(moved);
+       setAnnouncement(cursorAnnouncement(locale==="de"?"de":"en",moved,keyboardExtent));return true;
+     }
+-    if(event.key!=="Enter"&&!(event.code==="Space"&&isStrokeTool(tool))) return false;
++    if(!straight&&event.key!=="Enter"&&!(event.code==="Space"&&isStrokeTool(tool))) return false;
+     event.preventDefault();event.stopPropagation();
+     if(event.repeat||!ready) return true;
+     const at=cursor??origin;
+     if(!cursor){setCursor(at);setAnnouncement(cursorAnnouncement(locale==="de"?"de":"en",at,keyboardExtent));}
+     if(isStrokeTool(tool)) {
+       if(refused(at)) return true;
+-      const layerId=active.id,stroke=tool,path=keyboardStrokePath(stroke,at,anchor);
++      const end=straight?strokeEnds.current.get(strokeKey()):undefined;
++      const from=end&&(end[0]!==at.x+0.5||end[1]!==at.y+0.5)?end:null;
++      const layerId=active.id,stroke=tool,line=from?keyboardLinePath(from,at):null;
++      const path=line?(isRetouchTool(stroke)?[line[0],straightRetouchEnd(line[0],line[1],brushSize)] as const:line):keyboardStrokePath(stroke,at,anchor);
++      let offset:readonly [number,number]|null=null;
+       let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),gesture:nextPress()};
+       if(isRetouchTool(stroke)) {
+         const source=usesSource(stroke)?alignSource(retouchSource.current!,path[0]):null;
+         if(source)retouchSource.current=source;
+-        action="retouchStroke";payload={...retouchStrokeArgs(stroke,layerId,path,source?.offset??null,paintTools),press:nextPress()};
++        offset=source?.offset??null;
++        action="retouchStroke";payload={...retouchStrokeArgs(stroke,layerId,path,offset,paintTools),press:nextPress()};
+         setAnchor(null);
+       }
++      strokeEnds.current.set(strokeKey(),path[1]);
++      if(from) {
++        const press=String(payload.press??payload.gesture);
++        freeze();
++        if(drawHeld(press,finishedPaint(path,offset,null))){expire(press,5000);paintPending(false);}
++      }
+       void dispatchEdit(action,payload);
+       return true;
+     }
+@@ -844,6 +865,12 @@
+     }
+     return true;
+   };
++  useEffect(()=>{
++    const held=(event:globalThis.KeyboardEvent)=>{shiftHeld.current=event.shiftKey;placeGuides();};
++    const released=()=>{shiftHeld.current=false;placeGuides();};
++    window.addEventListener("keydown",held);window.addEventListener("keyup",held);window.addEventListener("blur",released);
++    return ()=>{window.removeEventListener("keydown",held);window.removeEventListener("keyup",held);window.removeEventListener("blur",released);};
++  });
+   const down=(event:PointerEvent<HTMLDivElement>)=>{
+     if(event.button!==0 && event.button!==1) return;
+     event.stopPropagation();event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);
+@@ -863,8 +890,12 @@
+     if(pointer.current!==null) {cancel();return;}
+     pointer.current=event.pointerId;
+     try {
+-      const point=localPoint(event);freeze();stopSettling();if(live.current||retouched.current)clearLive();settled.current=0;points.current=[point];strokePath.current=[point];schedulePaint(true);
+-      if(usesSource(tool)){const aligned=alignSource(retouchSource.current!,point);retouchSource.current=aligned;strokeOffset.current=aligned.offset;}
++      const pressed=localPoint(event),from=event.shiftKey&&isStrokeTool(tool)?strokeEnds.current.get(strokeKey()):undefined;
++      const point=from&&isRetouchTool(tool)?straightRetouchEnd(from,pressed,brushSize) as PixelPoint:pressed;
++      const start:PixelPoint|null=from?[from[0],from[1]]:null,held=samplePressure.get(pressed);
++      if(start&&held!==undefined)samplePressure.set(start,held);
++      freeze();stopSettling();if(live.current||retouched.current)clearLive();settled.current=0;points.current=start?[start,point]:[point];strokePath.current=[...points.current];schedulePaint(true);
++      if(usesSource(tool)){const aligned=alignSource(retouchSource.current!,points.current[0]!);retouchSource.current=aligned;strokeOffset.current=aligned.offset;}
+       if(tool==="gradient")gradient.current={start:point,end:point,stage:"drag"};else extendLive(point);
+       if(tool==="brush"||tool==="eraser"||tool==="pencil")streamed.current={gesture:nextPress(),sent:0,layerId:active.id,tool};
+       if(["wand","bucket","magicEraser","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];void run(signal=>pick(point,signal));}
+@@ -873,7 +904,7 @@
+   const move=(event:PointerEvent<HTMLDivElement>)=>{
+     if(gestureGeneration.current!==null&&utilityVersion()!==gestureGeneration.current){for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);pan.current=null;cancel();return;}
+     if(isStrokeTool(tool)&&active) {
+-      try {hover.current=localPoint(event);placeGuides();} catch(cause) {setError(String(cause));}
++      try {hover.current=localPoint(event);shiftHeld.current=event.shiftKey;placeGuides();} catch(cause) {setError(String(cause));}
+     }
+     const verdict=navigation.move({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
+     if(verdict.kind==="pinch") {
+@@ -947,6 +978,7 @@
+     if(surface.hasPointerCapture(pointerId)) surface.releasePointerCapture(pointerId);
+     if(!path.length) return;
+     const start=path[0]!,end=path[path.length-1]!;
++    if(isStrokeTool(tool)&&!active.locked)strokeEnds.current.set(strokeKey(),end);
+     if(tool==="gradient") {
+       const args=draft&&gradientArgs(active.id,{...draft,end},paintTools);
+       if(args){
+@@ -998,9 +1030,10 @@
+       <g ref={guides} fill="none" stroke="#ffcc00" strokeWidth={1.5}>
+         <circle ref={brushOutline} data-brush-cursor="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
+         <path ref={sourceCross} data-source-cursor="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
++        <path ref={lineGuide} data-line-preview="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
+       </g>
+     </svg>
+-    <div tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={text.keyboard} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none"+(tool==="layers"?" pointer-events-none":"")}
++    <div tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={text.keyboard.replace("{line}",formatKeybindingShortcut(lineKeys))} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none"+(tool==="layers"?" pointer-events-none":"")}
+       onPointerDown={down} onPointerMove={move} onPointerLeave={()=>{hover.current=null;placeGuides();}} onPointerUp={up} onPointerCancel={event=>{navigation.up(event.pointerId);pan.current=null;cancel();}} onLostPointerCapture={()=>{if(pointer.current!==null)cancel();}} onWheel={onWheel}
+       onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;schedulePaint(true);}}}
+       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx
+@@ -0,0 +1,164 @@
++/** 📏️ Shift+Enter and Shift+click paint one stroke from the end of the last stroke to the pixel cursor or the clicked pixel, through the stroke commands of the pointer,
++ * under the remappable chord. Neutral cases, shared with the native host: `🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/📏️keyboard-lines`. */
++import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
++import { SHELL_KEYBINDINGS, UiKeybindingsProvider, composeControlKeybindings } from "@semio-tech/ui-react";
++import Ajv2020 from "ajv/dist/2020.js";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { PixelEditingOverlay } from "../../🟦️.tsx";
++import { keyboardLinePath } from "../../⌨️keyboard/🟦️.ts";
++import { retouchFits, straightRetouchEnd } from "../../🖌️tools/🟦️.ts";
++import { strokeDabs } from "../../../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
++import fixture from "../../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/📏️keyboard-lines/🔣️.json";
++
++vi.mock("@semio-tech/ui-react", async (original) => ({ ...(await original<typeof import("@semio-tech/ui-react")>()), useTranslation: () => ({ i18n: { resolvedLanguage: "en" } }) }));
++afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
++
++type Press = { key: string; shift?: boolean; alt?: boolean; ctrl?: boolean; repeat?: boolean };
++type Pointer = { down: number[]; drag: number[][]; shift?: boolean; alt?: boolean };
++type Step = { press?: Press; line?: boolean; source?: boolean; stroke?: number[][]; pointer?: Pointer; utility?: string; tool?: string };
++const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 };
++
++/** 🖌️ Mounts the shipped overlay for one tool and answers its keyboard surface and the strokes it dispatches. */
++function surface(utility: string, override: string | null, size: { width: number; height: number } = fixture.document) {
++  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
++  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
++  const { layerId } = fixture.document, { width, height } = size;
++  const strokes: { action: string; args: Record<string, any> }[] = [];
++  const container = document.createElement("div");
++  container.getBoundingClientRect = () => ({ left: 0, top: 0, width, height }) as DOMRect;
++  const overlay = (active: string) => (
++    <UiKeybindingsProvider bindings={composeControlKeybindings(new Map(), override ? { [fixture.control]: override } : {})}>
++      <PixelEditingOverlay documentJson={JSON.stringify({ layers: [{ kind: "pixel", id: layerId, width, height }] })} assetsJson="{}" assetExtentsJson="{}" selectionJson={JSON.stringify([layerId])} activeUtility={active} brushSize={4} brushOpacity={1} brushColor="#000000" paintTarget="pixels" maskValue={255} camera={{ current: { x: 0, y: 0, zoom: 1 } }} container={{ current: container }} dispatch={(action, args) => { if (action === "paintStroke" || action === "retouchStroke") strokes.push({ action, args: args! }); }} onWheel={() => {}} onCameraChange={() => {}} />
++    </UiKeybindingsProvider>
++  );
++  const view = render(overlay(utility));
++  const canvas = view.getByRole("application", { name: "Image editor" });
++  canvas.setPointerCapture = () => {};
++  canvas.hasPointerCapture = () => false;
++  const pointer = async (type: "pointerdown" | "pointermove" | "pointerup", [x, y]: number[], shift = false, alt = false, pen?: number) => { await act(async () => { canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: x, clientY: y, shiftKey: shift, altKey: alt, ...(pen === undefined ? {} : { pointerType: "pen", pressure: pen }) })); }); };
++  const click = async (at: Pointer) => {
++    await pointer("pointerdown", at.down, at.shift, at.alt);
++    for (const next of at.drag) await pointer("pointermove", next, at.shift);
++    await pointer("pointerup", at.drag.at(-1) ?? at.down, at.shift, at.alt);
++  };
++  const use = (next: string) => view.rerender(overlay(next));
++  const press = async ({ key, shift, alt, ctrl, repeat }: Press) => { await act(async () => { fireEvent.keyDown(canvas, { key, code: key, shiftKey: !!shift, altKey: !!alt, ctrlKey: !!ctrl, repeat: !!repeat }); }); };
++  const points = (index: number) => strokes[index]!.args.xs.map((x: number, at: number) => [x, strokes[index]!.args.ys[at]]).filter((here: number[], at: number, all: number[][]) => at === 0 || here.join() !== all[at - 1]!.join());
++  return { canvas, press, strokes, points, pointer, click, use, view };
++}
++
++describe("📏️ keyboard straight lines", () => {
++  it("ajv admits the neutral cases and the shell table declares the chord", () => {
++    const validate = new Ajv2020().compile({ type: "object", required: ["control", "keys", "names", "document", "source", "cases", "overrides"], properties: { cases: { type: "array", minItems: 1, items: { type: "object", required: ["name", "utility", "action", "tool", "steps"], properties: { action: { enum: ["paintStroke", "retouchStroke"] }, steps: { type: "array", items: { type: "object", properties: { stroke: { type: "array", items: point, minItems: 1, maxItems: 2 } } } } } } } } });
++    expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++    expect(SHELL_KEYBINDINGS[fixture.control]).toBe(fixture.keys);
++    expect(keyboardLinePath([1.5, 2.5], { x: 4, y: 2 })).toEqual([[1.5, 2.5], [4.5, 2.5]]);
++  });
++
++  for (const test of fixture.cases) {
++    it(test.name, async () => {
++      const { press, strokes, points } = surface(test.utility, null);
++      for (const step of test.steps as Step[]) {
++        const before = strokes.length;
++        await press(step.source ? fixture.source.react : step.press!);
++        expect(strokes).toHaveLength(before + (step.stroke ? 1 : 0));
++        if (!step.stroke) continue;
++        expect(strokes[before]!.action).toBe(test.action);
++        expect(strokes[before]!.args.tool ?? strokes[before]!.args.kind).toBe(test.tool);
++        expect(points(before)).toEqual(step.stroke);
++      }
++      const ids = strokes.map((stroke) => stroke.args.press ?? stroke.args.gesture);
++      expect(new Set(ids).size).toBe(ids.length);
++      expect(strokes.every((stroke) => stroke.args.phase === undefined)).toBe(true);
++    });
++  }
++
++  for (const row of fixture.overrides) {
++    it(`chord ${row.keys ?? fixture.keys}, pressed ${JSON.stringify(row.press)}`, async () => {
++      const { press, strokes, points, canvas } = surface("paintBrush", row.keys);
++      await press({ key: "Enter" });
++      for (const key of ["ArrowRight", "ArrowRight"]) await press({ key });
++      await press(row.press);
++      expect(points(strokes.length - 1)).toEqual(row.line ? [[8.5, 8.5], [10.5, 8.5]] : [[10.5, 8.5]]);
++      expect(canvas.getAttribute("aria-description")).toContain("straight line");
++    });
++  }
++
++  for (const test of fixture.clicks) {
++    it(test.name, async () => {
++      const { press, click, use, strokes, points } = surface(test.utility, null);
++      let tool = test.tool;
++      for (const step of test.steps as Step[]) {
++        if (step.utility) { use(step.utility); tool = step.tool!; continue; }
++        const before = strokes.length;
++        if (step.pointer) await click(step.pointer);
++        else await press(step.press!);
++        expect(strokes).toHaveLength(before + (step.stroke ? 1 : 0));
++        if (!step.stroke) continue;
++        expect(strokes[before]!.args.tool ?? strokes[before]!.args.kind).toBe(tool);
++        expect(strokes[before]!.args.phase).toBeUndefined();
++        expect(points(before)).toEqual(step.stroke);
++      }
++    });
++  }
++
++  it("previews the line while Shift is held and hides it on release", async () => {
++    const { click, pointer, view } = surface("paintBrush", null);
++    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
++    await click({ down: fixture.preview.end, drag: [] });
++    const guide = () => view.container.querySelector<SVGPathElement>("[data-line-preview]")!;
++    await pointer("pointermove", fixture.preview.hover, true);
++    expect(guide().style.display).toBe("");
++    expect(guide().getAttribute("d")).toBe(`M ${fixture.preview.end.join(" ")} L ${fixture.preview.hover.join(" ")}`);
++    await act(async () => { fireEvent.keyUp(window, { key: "Shift", shiftKey: false }); });
++    expect(guide().style.display).toBe("none");
++    await act(async () => { fireEvent.keyDown(window, { key: "Shift", shiftKey: true }); });
++    expect(guide().style.display).toBe("");
++  });
++
++  it("leaves a selection tool's Shift+click to the selection", async () => {
++    const { click, strokes } = surface("selectMarquee", null);
++    await click({ down: [2.5, 2.5], drag: [[8.5, 8.5]], shift: true });
++    expect(strokes).toHaveLength(0);
++  });
++
++  for (const test of fixture.long.cases) {
++    it(`a line across 8000 pixels is one two-point ${test.tool} stroke`, async () => {
++      const { click, strokes, points } = surface(test.utility, null, fixture.long.document);
++      await click({ down: fixture.long.from, drag: [] });
++      await click({ down: fixture.long.to, drag: [], shift: true });
++      expect(strokes).toHaveLength(2);
++      expect(strokes[1]!.action).toBe(test.action);
++      expect(strokes[1]!.args.tool ?? strokes[1]!.args.kind).toBe(test.tool);
++      expect(points(1)).toEqual([fixture.long.from, fixture.long.to]);
++    });
++  }
++
++  it("paints a retouch line past what one edit carries up to there", () => {
++    for (const row of fixture.reach) {
++      const from = row.from as [number, number], end = straightRetouchEnd(from, row.to as [number, number], row.size);
++      expect(end[0]).toBeCloseTo(row.end[0]!, 6);
++      expect(end[1]).toBeCloseTo(row.end[1]!, 6);
++      expect(retouchFits([from, end], Math.max(1, row.size / 8), 1)).toBe(true);
++      const sixteenths = [from, end].map((here) => [Math.round(here[0] * 16), Math.round(here[1] * 16)] as [number, number]);
++      expect(() => strokeDabs({ points: sixteenths, size: row.size * 16, hardness: 255, strength: 255 })).not.toThrow();
++    }
++  });
++
++  it("gives a Shift+click line the pen's pressure, and a mouse or key line full strength", async () => {
++    const { pointer, press, strokes } = surface("paintBrush", null);
++    const { from, to, pen } = fixture.pressure;
++    const tap = async (at: number[], shift: boolean, held?: number) => {
++      await pointer("pointerdown", at, shift, false, held);
++      await pointer("pointerup", at, shift, false, held === undefined ? undefined : 0);
++    };
++    await tap(from, false, 1);
++    await tap(to, true, pen);
++    expect(strokes[1]!.args.ps.slice(0, 2)).toEqual([pen, pen]);
++    await tap(from, true);
++    expect(strokes[2]!.args.ps).toBeUndefined();
++    await tap(to, false, pen);
++    await press({ key: "Enter", shift: true });
++    expect(strokes[4]!.args.ps).toBeUndefined();
++  });
++});

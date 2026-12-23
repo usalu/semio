@@ -29,13 +29,16 @@ pub const COUNTED_4: [&str; 53] = [
 pub fn counted_in(schema: Schema) -> Vec<&'static str> {
     match schema {
         Schema::Ifc2x3 => COUNTED.to_vec(),
-        Schema::Ifc4 => COUNTED_4.to_vec(),
+        Schema::Ifc4 | Schema::Ifc4x3 => COUNTED_4.to_vec(),
     }
 }
 
 /// 🔖️ The schema a document declares in its `FILE_SCHEMA`.
 pub fn schema_of(document: &Part21Document) -> Schema {
-    if document.header.file_schema.iter().any(|value| value.as_list().is_some_and(|items| items.iter().any(|item| item.as_str() == Some("IFC4")))) {
+    let declares = |name: &str| document.header.file_schema.iter().any(|value| value.as_list().is_some_and(|items| items.iter().any(|item| item.as_str() == Some(name))));
+    if declares("IFC4X3_ADD2") {
+        Schema::Ifc4x3
+    } else if declares("IFC4") {
         Schema::Ifc4
     } else {
         Schema::Ifc2x3
@@ -204,7 +207,7 @@ pub fn classification_rows(document: &Part21Document) -> ClassificationRows {
     for instance in document.by_type("IFCCLASSIFICATIONREFERENCE") {
         let Some((system, code, title)) = cell(&Part21Value::Ref(instance.id)) else { continue };
         let args = instance.entity("IFCCLASSIFICATIONREFERENCE").map_or(&[][..], Vec::as_slice);
-        let parent = if schema_of(document) == Schema::Ifc4 { chained_parent(args) } else { parents.get(&format!("{system}|{code}")).cloned().unwrap_or_default() };
+        let parent = if schema_of(document).modern() { chained_parent(args) } else { parents.get(&format!("{system}|{code}")).cloned().unwrap_or_default() };
         found.push((system, plain(args, 5), format!("{code}|{title}|{parent}")));
     }
     found.sort_by(|a, b| a.1.cmp(&b.1));

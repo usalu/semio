@@ -328,7 +328,8 @@ def parse_shape(text: str) -> dict:
         return {"shapeKind": "picture", "frame": frame, "image": {"assetId": text_of_hex(image[0]), "mime": text_of_hex(image[1]), "bytes": list(bytes.fromhex(image[2]))}}
     if kind == "table":
         return {"shapeKind": "table", "frame": frame, "rows": [parse_table_row(entry) for entry in items_of(parts[1], "table rows")]}
-    return {"shapeKind": "placeholder", "frame": frame, "kind": parse_placeholder_kind(parts[1])}
+    content = items_of(parts[1], "a placeholder content")
+    return {"shapeKind": "placeholder", "frame": frame, "kind": parse_placeholder_kind(content[0]), "blocks": [parse_block(entry) for entry in items_of(content[1], "placeholder blocks")]}
 
 
 def parse_table_row(text: str) -> dict:
@@ -354,7 +355,7 @@ def print_shape(shape: dict) -> str:
     if kind == "table":
         return "T[%s,[%s]]" % (frame, ",".join(print_table_row(row) for row in shape.get("rows", [])))
     if kind == "placeholder":
-        return "H[%s,%s]" % (frame, print_placeholder_kind(shape["kind"]))
+        return "H[%s,[%s,[%s]]]" % (frame, print_placeholder_kind(shape["kind"]), ",".join(print_block(block) for block in shape.get("blocks", [])))
     raise AssertionError("%r is not one of the four shape kinds" % kind)
 
 

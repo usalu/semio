@@ -295,6 +295,10 @@
       "kind": "analysis.centroid"
     },
     {
+      "method": "mass_properties",
+      "kind": "analysis.massProperties"
+    },
+    {
       "method": "bounding_box",
       "kind": "analysis.boundingBox"
     },

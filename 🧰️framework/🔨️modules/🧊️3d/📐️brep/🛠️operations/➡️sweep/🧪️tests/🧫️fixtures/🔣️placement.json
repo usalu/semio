@@ -1,0 +1,452 @@
+{
+ "tolerance": 0.0001,
+ "helicalTolerance": 0.015,
+ "cases": [
+  {
+   "name": "a square off a straight one-edge path is translated by the path, not moved to it",
+   "profile": {
+    "polygon": [
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      1,
+      0
+     ],
+     [
+      4,
+      2,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
+   },
+   "path": [
+    [
+     10,
+     10,
+     10
+    ],
+    [
+     10,
+     10,
+     15
+    ]
+   ],
+   "faces": 6,
+   "volume": 5.0,
+   "bounds": [
+    [
+     3,
+     1,
+     0
+    ],
+    [
+     4,
+     2,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "a square off a straight two-edge path is translated by the path, not moved to it",
+   "profile": {
+    "polygon": [
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      1,
+      0
+     ],
+     [
+      4,
+      2,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
+   },
+   "path": [
+    [
+     10,
+     10,
+     10
+    ],
+    [
+     10,
+     10,
+     12
+    ],
+    [
+     10,
+     10,
+     15
+    ]
+   ],
+   "faces": 34,
+   "volume": 5.0,
+   "bounds": [
+    [
+     3,
+     1,
+     0
+    ],
+    [
+     4,
+     2,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "a circle along a two-edge path",
+   "profile": {
+    "circle": {
+     "center": [
+      3,
+      1,
+      0
+     ],
+     "radius": 0.5
+    }
+   },
+   "path": [
+    [
+     10,
+     10,
+     10
+    ],
+    [
+     10,
+     10,
+     12
+    ],
+    [
+     10,
+     10,
+     15
+    ]
+   ],
+   "faces": 10,
+   "volume": 3.9269908169872414,
+   "bounds": [
+    [
+     2.5,
+     0.5,
+     0
+    ],
+    [
+     3.5,
+     1.5,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "an ellipse along a two-edge path",
+   "profile": {
+    "ellipse": {
+     "center": [
+      -2,
+      0,
+      0
+     ],
+     "major": 0.75,
+     "minor": 0.25
+    }
+   },
+   "path": [
+    [
+     10,
+     10,
+     10
+    ],
+    [
+     10,
+     10,
+     12
+    ],
+    [
+     10,
+     10,
+     15
+    ]
+   ],
+   "faces": 10,
+   "volume": 2.945243112740431
+  },
+  {
+   "name": "a centred square along a bent path",
+   "profile": {
+    "polygon": [
+     [
+      -0.1,
+      -0.1,
+      0
+     ],
+     [
+      0.1,
+      -0.1,
+      0
+     ],
+     [
+      0.1,
+      0.1,
+      0
+     ],
+     [
+      -0.1,
+      0.1,
+      0
+     ]
+    ]
+   },
+   "path": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     1,
+     0,
+     2
+    ]
+   ],
+   "faces": 34,
+   "volume": 0.0944974746830583
+  },
+  {
+   "name": "a centred circle along a bent path",
+   "profile": {
+    "circle": {
+     "center": [
+      0,
+      0,
+      0
+     ],
+     "radius": 0.1
+    }
+   },
+   "path": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     1,
+     0,
+     2
+    ]
+   ],
+   "faces": 10,
+   "volume": 0.07421811395466694
+  }
+ ],
+ "helical": [
+  {
+   "name": "a hexagonal wire spring",
+   "profile": {
+    "regular": {
+     "radius": 0.2,
+     "sides": 6
+    }
+   },
+   "radius": 2,
+   "pitch": 1,
+   "turns": 3,
+   "volume": 3.9301919500927895
+  },
+  {
+   "name": "a round wire spring",
+   "profile": {
+    "circle": {
+     "center": [
+      0,
+      0,
+      0
+     ],
+     "radius": 0.2
+    }
+   },
+   "radius": 2,
+   "pitch": 1,
+   "turns": 3,
+   "volume": 4.7523864402644955
+  }
+ ],
+ "turned": [
+  {
+   "name": "a circle centred on the start of a path in its plane stays there",
+   "profile": {
+    "circle": {
+     "center": [
+      0,
+      0,
+      0
+     ],
+     "radius": 0.5
+    }
+   },
+   "path": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0
+    ]
+   ],
+   "faces": 3,
+   "volume": 3.141592653589793,
+   "bounds": [
+    [
+     0,
+     -0.5,
+     -0.5
+    ],
+    [
+     4,
+     0.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "a square beside a path in its plane turns about its centroid",
+   "profile": {
+    "polygon": [
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      1,
+      0
+     ],
+     [
+      4,
+      2,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
+   },
+   "path": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0
+    ]
+   ],
+   "faces": 6,
+   "volume": 2.0,
+   "bounds": [
+    [
+     0,
+     1,
+     -0.5
+    ],
+    [
+     2,
+     2,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "a square along a bent path starting in its plane",
+   "profile": {
+    "polygon": [
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      1,
+      0
+     ],
+     [
+      4,
+      2,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
+   },
+   "path": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0
+    ],
+    [
+     4,
+     1,
+     0
+    ]
+   ],
+   "faces": 34,
+   "volume": 3.5357390870623804
+  }
+ ],
+ "turnedArc": {
+  "name": "a circle on the start of an arc in its plane",
+  "radius": 0.2,
+  "pathRadius": 2,
+  "angle": 1.5707963267948966,
+  "faces": 3,
+  "volume": 0.39478417604357435
+ }
+}

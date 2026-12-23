@@ -320,6 +320,10 @@ pub struct InputProps {
     pub presentation: Option<semio_ui_contract::UiText>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub completion: Option<semio_ui_contract::UiText>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<u32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_bytes: Option<u32>,
 }
 }
 semio_framework_value::native_json_codec!{
@@ -727,6 +731,11 @@ pub enum InputKind {
     Date,
     Color,
     File,
+    Email,
+    Url,
+    Tel,
+    Time,
+    DateTime,
 }
 }
 semio_framework_value::native_json_codec!{

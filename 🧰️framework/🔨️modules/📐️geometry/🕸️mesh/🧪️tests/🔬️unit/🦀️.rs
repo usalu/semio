@@ -334,3 +334,16 @@ fn a_ramped_arc_sweep_climbs_with_the_arc_length() {
     assert!(mesh.volume() > level.volume(), "the sloping length is longer than the plan length");
     close(mesh.volume() / level.volume(), (arc.length().powi(2) + 1.2_f64.powi(2)).sqrt() / arc.length(), 5e-2, "volume scales about with the 3D length (the hanging section twists with the torsion of the helix)");
 }
+
+#[test]
+fn missing_normals_are_derived_from_the_adjacent_triangles() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧭️derived-normals/🔣️.json")).unwrap();
+    let mesh = TriMesh {
+        positions: case["positions"].as_array().unwrap().iter().map(xyz).collect(),
+        normals: Vec::new(),
+        indices: serde_json::from_value(case["indices"].clone()).unwrap(),
+    };
+    for (normal, expected) in mesh.welded().normals.iter().zip(case["normals"].as_array().unwrap()) {
+        assert!((0..3).all(|axis| (normal[axis] - expected[axis].as_f64().unwrap()).abs() < 1e-12), "{normal:?} vs {expected}");
+    }
+}

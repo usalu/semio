@@ -6,9 +6,9 @@
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
-import { useCallback, useRef, useState } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
-import { applyArtifactRequestEffect } from "./🗿️artifact-request-effect/🟦️.ts";
+import { applyArtifactRequestEffect, sweepArtifactWatchesV1 } from "./🗿️artifact-request-effect/🟦️.ts";
 import type { ShellPublicationV1 } from "../🛫️spawned-session/🟢️request-service-operation/🟦️.ts";
 import { createShellArtifactBridgeV1 } from "./🗿️artifact-request-effect/🌉️bridge/🟦️.ts";
 import { ARTIFACT_REQUEST_TOPIC_V1 } from "../../../../../🔌️plugin/🗿️artifact-access/🟦️.ts";
@@ -17,6 +17,7 @@ import { encodeEffectActionInvocation, type EffectInvocationSink } from "../../�
 import { logUnlessRetiredV1 } from "../🧱️built-node-stores/🟦️.ts";
 import { causalOrderKeyV1 } from "../🎯️input-ledger/🟦️.ts";
 // #region 🔌️Adapters
+import { EXTERNAL_LINK_NOTICES_V1, openExternalLinkV1 } from "../../../../../../../../🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
 import {
   LOCAL_CATALOG_ACTIONS_V1,
   localCatalogAdmissionV1,
@@ -99,7 +100,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
   } = core;
   const installPluginRef = useRef(core.installPlugin);
   installPluginRef.current = core.installPlugin;
-  const [artifactAccess] = useState(() => hostPorts?.artifactAccess?.(createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef: core.localCatalogRef, localDataDir: core.localDataDir, readLocalDocumentRef: core.readLocalDocumentRef, writeLocalDocumentRef: core.writeLocalDocumentRef, recordLocalCatalogRef: core.recordLocalCatalogRef, openDocumentRef: core.openDocumentRef, closeDocumentRef: core.closeDocumentRef, documentAttachmentLane: core.documentAttachmentLane, catalog: core.catalog, installPlugin: (pluginId, rebuiltAt, signal) => installPluginRef.current(pluginId, rebuiltAt, signal), pluginOpInFlightRef: core.pluginOpInFlightRef, refreshUiRef: core.refreshUiRef, uiTerminologyRef, uiLocaleRef })));
+  const [artifactAccess] = useState(() => hostPorts?.artifactAccess?.(createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef: core.localCatalogRef, localDataDir: core.localDataDir, readLocalDocumentRef: core.readLocalDocumentRef, writeLocalDocumentRef: core.writeLocalDocumentRef, recordLocalCatalogRef: core.recordLocalCatalogRef, openDocumentRef: core.openDocumentRef, closeDocumentRef: core.closeDocumentRef, documentAttachmentLane: core.documentAttachmentLane, catalog: core.catalog, installPlugin: (pluginId, rebuiltAt, signal) => installPluginRef.current(pluginId, rebuiltAt, signal), pluginOpInFlightRef: core.pluginOpInFlightRef, refreshUiRef: core.refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef: core.sharedSpaceAccessRef })));
   const [selectedFileOperations] = useState(() => new SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>());
   const applyHostEffects = useCallback(
     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
@@ -184,7 +185,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("openExternalUrl" in effect) {
-          window.open(effect.openExternalUrl.url, "_blank", "noopener,noreferrer");
+          if (!openExternalLinkV1(effect.openExternalUrl.url)) showTransientNoticeRef.current(EXTERNAL_LINK_NOTICES_V1.refused[uiLocaleRef.current], "warning");
           continue;
         }
         if ("downloadMediaExport" in effect) {
@@ -286,6 +287,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
   );
   core.applyHostEffects = applyHostEffects;
   applyHostEffectsRef.current = applyHostEffects;
+  useEffect(() => sweepArtifactWatchesV1({ loadedPluginsRef, sessionRef, spawnedAppsRef }), [session?.pluginId, session?.instanceId, spawnedRosterKey]);
 
   const contributorInstancesRef = core.contributorInstancesRef;
   const contributorRosterKey = JSON.stringify([...contributorInstancesRef.current].map(([key, entry]) => [key, entry.pluginId, entry.instanceId, entry.ownerId]));

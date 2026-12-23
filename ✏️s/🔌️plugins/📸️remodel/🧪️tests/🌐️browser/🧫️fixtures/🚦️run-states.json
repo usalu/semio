@@ -97,14 +97,14 @@
   },
   {
     "locale": "en",
-    "status": "Aborted, nothing was changed · Features (2/7) run 3",
+    "status": "Aborted, nothing was changed",
     "states": [
       "aborted"
     ]
   },
   {
     "locale": "de",
-    "status": "Abgebrochen, nichts wurde geändert · Features (2/7) run 3",
+    "status": "Abgebrochen, nichts wurde geändert",
     "states": [
       "aborted"
     ]

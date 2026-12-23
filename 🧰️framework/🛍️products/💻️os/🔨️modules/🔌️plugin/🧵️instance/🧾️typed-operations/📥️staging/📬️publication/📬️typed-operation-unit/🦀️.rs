@@ -261,6 +261,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     match pending_lane {
                         TypedOperationResultLane::Artifact => {
                             mounted.published_artifact = true;
+                            self.stores.note_document_publication(op, &mounted.verb);
                             if let Some(owner) = self.media.natural_source.as_mut().filter(|owner|
                                 owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
                                 owner.committed = true;
@@ -337,6 +338,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 PublicationPageIntent::Raw{lane:TypedOperationResultLane::Fault,reason:PublicationRawReason::Fault}
             }
             ArtifactToolCompletionValue::Download(Ok(download), ephemeral) => {
+                if !download.notices.is_empty() {
+                    let d=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Effect>()+std::mem::size_of::<semio_plugin_instance_jobs::jobs_components::OwnedHostEffect>()+std::mem::size_of::<Option<PublicationPagePlan>>()+2*std::mem::size_of::<bool>(),depth:1,..Default::default()};
+                    if !cx.retained_work_can_enter(d){note_publication_wait(op,"the download notice page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
+                    let Some(message)=download.notices.pop()else{unreachable!("the notice was just observed")};
+                    let owner=semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:mounted.mounted_origin,operation:token.operation,generation:token.generation,instance:token.receiver};
+                    if let Err(owned)=self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect:Effect::Notify{message},owner}){if let Effect::Notify{message}=owned.effect{download.notices.push(message)}return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
+                    mounted.page_publication.effect_handed_off=true;mounted.progress_pending=true;
+                    mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Effect,count:self.tools.typed_effect_outbox.len()as u64}});
+                    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
+                }
                 if (!ephemeral.presence.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Presence))
                     || (!ephemeral.transient.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Transient))
                     || (!ephemeral.window_transient.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::WindowTransient))
@@ -519,6 +530,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     return Ok(());
                 }
                 if !emit.config_mutations.is_empty() {
+                    self.stores.note_config_publication(op,&emit.config_mutations)?;
                     let revision=self.stores.config_store.content_revision_now();
                     mounted.config_generation=self.stores.config_store.generation();
                     let mut transaction=None;

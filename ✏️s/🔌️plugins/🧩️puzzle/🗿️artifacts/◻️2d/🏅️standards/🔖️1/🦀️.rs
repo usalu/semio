@@ -102,8 +102,7 @@ pub fn artifact<PA: ArtifactApps>() -> semio_plugin::app::declarations::Artifact
 }
 
 /// 🧩️ The declaration tree with `routes` as the subset's foreign-format routes: this subset's own
-/// (`io::routes::rows`) plus those a composition root adds, e.g. the pdf route of
-/// `semio-s-artifact-puzzle-2d-pdf-export`.
+/// (`io::routes::rows`) plus those a composition root adds.
 pub fn artifact_with<PA: ArtifactApps>(routes: &'static [semio_os_kernel::io::io_mechanism::IoEntry]) -> semio_plugin::app::declarations::ArtifactDeclaration<PA> {
     use semio_plugin::app::declarations::ArtifactDeclaration;
     use {semio_framework_artifact_reference::ArtifactKindId};

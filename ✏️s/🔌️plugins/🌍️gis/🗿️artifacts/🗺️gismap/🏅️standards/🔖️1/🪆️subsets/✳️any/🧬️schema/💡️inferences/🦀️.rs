@@ -4,7 +4,7 @@
 //! slug dirs directly — `🦀️.rs` is the sole mounting mechanism, same as mutations); each named
 //! inference gets its own `<emoji><slug>/` child (currently: `📦bounds/`).
 
-use super::bounds::{all_lon_lat_pairs, lon_lat_bounds};
+use super::bounds::gis_map_bounds;
 use crate::{GisMapSnapshot};
 use crate::standards::v1::subsets::any::map_composition::{GisMapDrawingChild, GisMapValueChild};
 use ::semio_framework_schema::ArtifactSchema;
@@ -56,7 +56,8 @@ pub struct GisMapCreateRegionGroupWorkV1 {
 }
 
 impl GisMapInference {
-    /// 🌐️ Produces one typed region mutation, without applying it or granting approval authority.
+    /// 🌐️ Produces one typed region mutation, without applying it or granting approval authority. A box crossing the
+    /// antimeridian has no planar ring and is refused as `Bounds`.
     pub fn bounds_proposal(&self, snapshot: &GisMapSnapshot, job_id: &str) -> Result<crate::mutations::GisMapMutation, GisMapProposalError> {
         use crate::{
             mutations::{create_region::CreateRegion, GisMapMutation},
@@ -152,7 +153,7 @@ use semio_framework_value::ToValue;
 impl protocol::Inference<GisMapSnapshot> for GisMapInference {
     fn infer(snapshot: &GisMapSnapshot) -> Result<Self, semio_framework_value::ValueError> {
         Ok({
-        Self { position_count: snapshot.positions.len(), route_count: snapshot.routes.len(), region_count: snapshot.regions.len(), bounds: lon_lat_bounds(&all_lon_lat_pairs(snapshot)) }
+        Self { position_count: snapshot.positions.len(), route_count: snapshot.routes.len(), region_count: snapshot.regions.len(), bounds: gis_map_bounds(snapshot) }
     
         })
     }

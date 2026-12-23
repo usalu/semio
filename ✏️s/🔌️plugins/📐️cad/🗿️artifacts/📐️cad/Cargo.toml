@@ -121,6 +121,12 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-stdio-semio-model]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🏛️model/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-gltf-model]
+path = "../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-mesh-import]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-step]
 path = "../../../🗄️stdio/🗿️artifacts/📐️step/📦️packages/🦀️rust"
 
@@ -130,6 +136,29 @@ path = "../../../🗄️stdio/🗿️artifacts/🔺️stl/📦️packages/🦀�
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]
+
+[workspace.dependencies.dxf]
+version = "0.6"
+
+[workspace.dependencies.gltf]
+version = "1.4"
+default-features = false
+features = ["import", "utils", "names"]
+
+[workspace.dependencies.ply-rs]
+version = "0.1"
+
+[workspace.dependencies.png]
+version = "0.18"
+
+[workspace.dependencies.ruststep]
+version = "0.4"
+
+[workspace.dependencies.stl_io]
+version = "0.8"
+
+[workspace.dependencies.tobj]
+version = "4"
 
 [workspace.dependencies.serde_json]
 version = "1.0.149"

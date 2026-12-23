@@ -58,12 +58,41 @@ impl LowpolyMeshState {
             textures:textures.into_iter().map(|(name,texture)|LowpolyMeshTexture{name,mime:texture.mime,bytes:texture.bytes}).collect(),
         }
     }
+    /// 🩺️ Refuses a topology the kernel cannot walk: an index outside its list, a face loop that never closes, or a
+    /// coordinate that is not a finite number.
+    pub fn check_topology(&self)->Result<(),semio_framework_value::ValueError>{
+        use semio_framework_value::{ValueError,ValueRefusalKind};
+        let refuse=|cause:&str,index:usize|Err(ValueError::new(ValueRefusalKind::InvalidValue,format!("damaged mesh: {cause} at {index}")));
+        let (vertices,halfedges,faces)=(self.vertices.len(),self.halfedges.len(),self.faces.len());
+        let within=|index:u32,length:usize|(index as usize)<length;
+        for (index,vertex) in self.vertices.iter().enumerate(){
+            if !vertex.position.iter().all(|value|value.is_finite()){return refuse("vertex position is not finite",index)}
+            if vertex.halfedge.is_some_and(|edge|!within(edge,halfedges)){return refuse("vertex half-edge is out of range",index)}
+        }
+        for (index,edge) in self.halfedges.iter().enumerate(){
+            if !within(edge.vertex,vertices)||!within(edge.next,halfedges)||edge.twin.is_some_and(|twin|!within(twin,halfedges))||edge.face.is_some_and(|face|!within(face,faces)){return refuse("half-edge reference is out of range",index)}
+            if !edge.uv.iter().all(|value|value.is_finite()){return refuse("half-edge UV is not finite",index)}
+        }
+        let mut walked=vec![false;halfedges];
+        for (index,face) in self.faces.iter().enumerate(){
+            if !within(face.halfedge,halfedges){return refuse("face half-edge is out of range",index)}
+            let mut edge=face.halfedge as usize;
+            loop{
+                if std::mem::replace(&mut walked[edge],true){return refuse("face loop does not close",index)}
+                edge=self.halfedges[edge].next as usize;
+                if edge==face.halfedge as usize{break}
+            }
+        }
+        if let Some(seam)=self.uv_seams.iter().find(|seam|!within(**seam,halfedges)){return refuse("seam is out of range",*seam as usize)}
+        Ok(())
+    }
     /// 🧊️ Editable topology stays literal while unique named owners enter the real kernel.
     pub fn into_mesh(self)->Result<semio_framework_3d::mesh::HalfedgeMesh,semio_framework_value::ValueError>{
         use semio_framework_3d::mesh::{HalfedgeMesh,MeshVertex,HalfEdge,MeshFace,MeshAttribute,MeshTexture};
         use semio_framework_value::{ValueError,ValueRefusalKind};
         let guard=semio_framework_value::DecodedValue::new(self,<Self as semio_framework_dsl_record::DslField>::retire_decoded);
         let state=guard.get();
+        state.check_topology()?;
         let unique=|names:Vec<&str>|->bool{let mut seen=std::collections::BTreeSet::new();names.into_iter().all(|name|seen.insert(name))};
         if !unique(state.attributes.iter().map(|value|value.name.as_str()).collect())||!unique(state.materials.iter().map(|value|value.name.as_str()).collect())||!unique(state.textures.iter().map(|value|value.name.as_str()).collect()){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"duplicate mesh namespace name"))}
         let mut seams=semio_framework_3d::mesh::HistoryFoldSet::new();for value in &state.uv_seams{if !seams.insert(*value){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"duplicate mesh seam identity"))}}
@@ -92,6 +121,9 @@ impl PartialEq for LowpolyMeshHalfedge{fn eq(&self,other:&Self)->bool{self.verte
 impl PartialEq for LowpolyMeshAttribute{fn eq(&self,other:&Self)->bool{self.name==other.name&&self.domain==other.domain&&self.semantic==other.semantic&&self.interpolation==other.interpolation&&self.indices==other.indices&&self.values.len()==other.values.len()&&self.values.iter().zip(&other.values).all(|(a,b)|intrinsic_words_equal(a,b))}}
 impl PartialEq for LowpolyMeshMaterial{fn eq(&self,other:&Self)->bool{self.name==other.name&&intrinsic_words_equal(&self.value,&other.value)}}
 
+#[path = "✂️delta/🦀️.rs"]
+mod delta;
+pub use delta::*;
 #[path="🔣️json/🦀️.rs"]
 pub mod json;
 #[path = "🌳️canonical/🦀️.rs"]
@@ -100,3 +132,6 @@ use semio_framework_value_schema::intrinsic_json;
 
 impl semio_framework_value::ToValue for LowpolyMeshState{fn to_value(&self)->DslValue{json::state_value(self)}}
 impl semio_framework_value::FromValue for LowpolyMeshState{fn from_value(value:DslValue)->Result<Self,semio_framework_value::ValueError>{json::from_value(value)?.ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"present managed mesh state requires seven fields"))}}
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

@@ -1,0 +1,5 @@
+{
+  "ifc4x3": { "schema": "IFC4X3_ADD2", "absent": ["IFCWALLSTANDARDCASE", "IFCPROXY"] },
+  "drawing": { "entities": ["POLYLINE", "TEXT"] },
+  "xlsx": { "lastSheet": "Diagnostics" }
+}

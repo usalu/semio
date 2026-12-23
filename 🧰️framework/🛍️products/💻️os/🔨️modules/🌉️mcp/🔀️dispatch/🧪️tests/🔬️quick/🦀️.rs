@@ -21,7 +21,7 @@ use semio_os_mcp_foundation::audit::{AgentAuditEvent, AuditDecision, AuditSinks,
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
 use semio_os_mcp_foundation::reports::{InvocationStatus, RevisionStamp};
-use semio_os_mcp_port::channel_port::{DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE, OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
+use semio_os_mcp_port::channel_port::{DOCUMENT_NOT_LOADABLE_FAULT_CODE, DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE, OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
 use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_wire::protocol::ClientFeatures;
@@ -1569,7 +1569,7 @@ fn an_idempotency_key_is_bound_to_its_arguments() {
 /// 🩹️ Every refusal that protects a saved history or reports an unrunnable job tells the agent what to do next, in both languages.
 #[test]
 fn history_protecting_refusals_carry_a_remedy() {
-    for code in [DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE] {
+    for code in [DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE, DOCUMENT_NOT_LOADABLE_FAULT_CODE] {
         let mapped = map_fault(&Fault { code: code.to_string(), message: "x".into() });
         assert_ne!(mapped.code, GatewayErrorCode::Internal, "{code}");
         let details = mapped.details;
@@ -1594,3 +1594,24 @@ fn an_app_channel_mismatch_is_a_typed_error_with_both_versions() {
         }
     }
 }
+
+/// ⏳️ One call has one instant for its document loads: a retry or reseed inside the same call never gets a fresh budget.
+#[test]
+fn the_loads_of_one_call_share_one_deadline() {
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let first = Instant::now() + Duration::from_secs(300);
+    assert_eq!(scope.load_deadline(first), first);
+    assert_eq!(scope.load_deadline(first + Duration::from_secs(300)), first);
+    let caller = Instant::now() + Duration::from_secs(5);
+    assert_eq!(semio_os_mcp_port::channel_port::ActivationScope::detached().with_deadline(caller).load_deadline(first), caller);
+}
+
+/// 🚦️ A command that finds the channel's one slot taken is told the gateway is busy and may call again, not that its budget is spent.
+#[test]
+fn a_taken_command_slot_is_a_typed_busy_answer() {
+    let mapped = map_fault(&Fault { code: "budget.exceeded".into(), message: "fixed pending command authority is saturated or collided".into() });
+    assert_eq!((mapped.code, mapped.retryable), (GatewayErrorCode::PreconditionFailed, true));
+    assert_eq!(mapped.details["faultCode"], "gateway.busy");
+    assert_ne!(mapped.details["remedy"]["en"], mapped.details["remedy"]["de"]);
+}
+

@@ -7,6 +7,7 @@ use flow::{FlowEvalSession,FlowEvalWindowKey,FlowEvalWindowKeyWork,FlowEvaluatio
 use semio_plugin::{EditorApp,Emit,NoConfigMutation,ExtensionInvocation,ArtifactInstanceOperationOwnerHandle,ArtifactInstanceOperationOwnerAliasRetirement,retained_command::{ArtifactCommandWork,ArtifactCommandInputs,ArtifactCommandWorkStep},app::ArtifactOwnedToolJobContext};
 use semio_framework_job::{OriginalDomainReservation,admit_original_domain_failure};
 type Output=Emit<FlowMutation,NoConfigMutation>;
+const SCENE_DEADLINE_REQUEST:u64=108;
 enum Child{Envelope(FlowReplyEnvelopeWork),Lookup(FlowOriginLookupWork),Pending(FlowPendingOriginWork),Resume(FlowExternalResumeRequestWork),Dispatch(FlowInvocationDispatchWork),Receiver(FlowEvaluationReplyReceiver),Effect(FlowTickEffectWork)}
 impl Child{
  fn begin_close(&mut self){match self{Self::Envelope(w)=>w.begin_close(),Self::Lookup(w)=>w.begin_close(),Self::Pending(w)=>w.begin_close(),Self::Resume(w)=>w.begin_close(),Self::Dispatch(w)=>w.begin_close(),Self::Receiver(w)=>w.begin_close(),Self::Effect(w)=>w.begin_close()}}
@@ -32,6 +33,13 @@ impl FlowResolveJobWork{
   if self.phase==0&&!self.intake.take_command(cx)?{return Ok(None)}
   if self.phase==3{if self.intake.take_native_reply_output(&mut self.fields.as_mut().ok_or_else(invalid)?.parsed,cx)?{if matches!(self.fields.as_ref().ok_or_else(invalid)?.parsed,None|Some(DslValue::Null)){self.give_up=true;self.phase=60}else{self.phase=6}}return Ok(None)}
   let FlowCommand::FlowEvalResolve(payload)=self.intake.owned_command()?else{return Err(invalid().into())};let owner=self.owner.as_ref().ok_or_else(invalid)?;
+  if self.phase==0{if let Some((output,handle))=payload.output.as_ref().and_then(|output|flow::drawing_scene_answer_of(output).map(|handle|(output,handle))){
+   if !Self::paid(cx,2*size_of::<Option<Output>>())?{return Ok(None)}
+   let Some(next)=session(owner,|same|Ok(flow::answer_drawing_scene_read(&handle,output,None,same.eval_json())))? else{return Ok(None)};
+   let mut emit=self.fields.as_mut().ok_or_else(invalid)?.emit.take().ok_or_else(invalid)?;
+   if let Some((handle,from))=next{let request=flow::drawing_scene_request_json(&payload.window_id,"",&handle,from);if let Some(args)=flow::drawing_scene_deadline(&request){emit.effects.push(semio_plugin::Effect::DispatchAction{req:semio_plugin::RequestId(SCENE_DEADLINE_REQUEST),action:"flowEvalResolve".into(),args:Some(args),delay_ms:flow::DRAWING_SCENE_PAGE_DEADLINE_MS})}emit.extension_invocations.push(ExtensionInvocation::new("flow-extension-draw","readScene",request,"flowEvalResolve"))}
+   self.completed=true;self.phase=255;return Ok(Some(emit))
+  }}
   match self.phase{
    0=>if Self::paid(cx,size_of::<Child>())?{self.child=Some(Child::Lookup(FlowOriginLookupWork::new(payload.node_hash)));self.phase=1},
    1=>{let Some(Child::Lookup(work))=self.child.as_mut()else{return Err(invalid().into())};let fields=self.fields.as_mut().ok_or_else(invalid)?;if session(owner,|same|{if let Some(output)=work.step(same,&payload.window_id,cx)?{fields.origin=output.source;return Ok(true)}Ok(false)})?.unwrap_or(false){if fields.origin.is_none(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original Flow reply has no matching invocation origin").into())}work.begin_close();self.phase=2}},

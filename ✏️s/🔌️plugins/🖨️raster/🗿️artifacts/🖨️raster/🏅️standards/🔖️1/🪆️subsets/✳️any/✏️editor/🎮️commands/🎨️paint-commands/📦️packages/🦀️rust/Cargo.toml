@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 semio-framework = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-pixels-adjust = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value = { workspace = true }
@@ -31,3 +32,6 @@ semio-s-artifact-raster-raster-editor-session = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
 semio-s-artifact-raster-raster-mutations = { workspace = true }
 semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

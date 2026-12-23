@@ -34,14 +34,7 @@
             }
           ]
         },
-        "colors": [
-          16,
-          32,
-          48,
-          64,
-          80,
-          96
-        ],
+        "colors": "ECAwQFBg",
         "confidence": {
           "kind": "inline",
           "values": [
@@ -53,10 +46,7 @@
             }
           ]
         },
-        "classification": [
-          2,
-          6
-        ]
+        "classification": "AgY="
       }
     },
     "mesh": null,

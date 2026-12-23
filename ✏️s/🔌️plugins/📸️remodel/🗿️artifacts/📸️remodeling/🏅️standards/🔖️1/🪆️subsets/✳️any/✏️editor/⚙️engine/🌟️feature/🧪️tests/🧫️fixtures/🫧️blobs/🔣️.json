@@ -1,0 +1,24 @@
+{
+ "width": 96,
+ "height": 64,
+ "background": 0.2,
+ "edgeThreshold": 10,
+ "blobs": [
+  {
+   "x": 24,
+   "y": 32,
+   "sigmaX": 3,
+   "sigmaY": 3,
+   "amplitude": 0.7,
+   "elongated": false
+  },
+  {
+   "x": 70,
+   "y": 32,
+   "sigmaX": 2,
+   "sigmaY": 14,
+   "amplitude": 0.7,
+   "elongated": true
+  }
+ ]
+}

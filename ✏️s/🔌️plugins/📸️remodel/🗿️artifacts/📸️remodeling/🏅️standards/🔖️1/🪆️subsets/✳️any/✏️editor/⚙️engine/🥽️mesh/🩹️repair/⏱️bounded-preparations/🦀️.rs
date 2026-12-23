@@ -301,6 +301,9 @@ pub struct BoundedRepairPreparation {
     /// 🧭️ Offenders (edges with more than two faces) in key order, and the next one to split.
     pub(super) offenders: Vec<(u32, u32)>,
     offender_cursor: usize,
+    /// 🔗️ Faces around every offender vertex, gathered before the splits.
+    incident: BTreeMap<u32, Vec<u32>>,
+    incident_cursor: usize,
     /// 🩹️ Vertex copies appended and the rewritten triangles, applied at `finish`.
     added_positions: Vec<[f64; 3]>,
     pub(super) triangles: Vec<[u32; 3]>,
@@ -308,7 +311,7 @@ pub struct BoundedRepairPreparation {
 
 impl BoundedRepairPreparation {
     pub fn new(mesh: &TriMesh) -> Self {
-        Self { phase: BoundedRepairPhase::Edges, edges: BoundedEdgePreparation::new(), components: None, union_cursor: None, offenders: Vec::new(), offender_cursor: 0, added_positions: Vec::new(), triangles: mesh.triangles.clone() }
+        Self { phase: BoundedRepairPhase::Edges, edges: BoundedEdgePreparation::new(), components: None, union_cursor: None, offenders: Vec::new(), offender_cursor: 0, incident: BTreeMap::new(), incident_cursor: 0, added_positions: Vec::new(), triangles: mesh.triangles.clone() }
     }
 
     pub fn advance(&mut self, mesh: &TriMesh, item_budget: usize) -> bool {
@@ -348,6 +351,21 @@ impl BoundedRepairPreparation {
             }
             BoundedRepairPhase::Split => {
                 let components = self.components.as_mut().expect("repair components");
+                if self.incident_cursor == 0 {
+                    self.incident = self.offenders.iter().flat_map(|&(a, b)| [(a, Vec::new()), (b, Vec::new())]).collect();
+                }
+                if self.incident_cursor < mesh.triangles.len() {
+                    let end = self.incident_cursor.saturating_add(item_budget.max(1)).min(mesh.triangles.len());
+                    for face in self.incident_cursor..end {
+                        for vertex in mesh.triangles[face] {
+                            if let Some(faces) = self.incident.get_mut(&vertex) {
+                                faces.push(face as u32);
+                            }
+                        }
+                    }
+                    self.incident_cursor = end;
+                    return false;
+                }
                 for _ in 0..item_budget.max(1) {
                     let Some(&(a, b)) = self.offenders.get(self.offender_cursor) else {
                         self.phase = BoundedRepairPhase::Done;
@@ -363,7 +381,8 @@ impl BoundedRepairPreparation {
                         self.added_positions.push(mesh.positions[a as usize]);
                         let new_b = (mesh.positions.len() + self.added_positions.len()) as u32;
                         self.added_positions.push(mesh.positions[b as usize]);
-                        for face in 0..self.triangles.len() {
+                        for &face in self.incident[&a].iter().chain(&self.incident[&b]) {
+                            let face = face as usize;
                             if components.find(face as u32) != root {
                                 continue;
                             }
@@ -576,7 +595,7 @@ impl BoundedHoleFillPreparation {
                         self.phase = if self.current.is_none() && self.remaining.is_empty() { BoundedHoleFillPhase::Done } else { BoundedHoleFillPhase::Walk };
                         continue;
                     };
-                    if mesh.triangles.len() >= 512 {
+                    if mesh.triangles.len() >= 1 << 20 {
                         self.exceeded = true;
                         self.phase = BoundedHoleFillPhase::Done;
                         continue;

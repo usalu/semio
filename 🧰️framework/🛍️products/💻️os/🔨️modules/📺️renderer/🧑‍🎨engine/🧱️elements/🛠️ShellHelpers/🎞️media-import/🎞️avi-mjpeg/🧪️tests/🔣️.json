@@ -13,12 +13,14 @@
       ]
     },
     {
-      "id": "stride",
+      "id": "short-clip-keeps-every-frame",
       "stride": 2,
       "maximum": 0,
       "expected": [
         0,
+        1,
         2,
+        3,
         4
       ]
     },
@@ -28,7 +30,7 @@
       "maximum": 2,
       "expected": [
         0,
-        2
+        4
       ]
     },
     {

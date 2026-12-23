@@ -17,7 +17,7 @@ import { abortArtifactBootstrap, artifactBootstrapFailure, clearArtifactBootstra
 import { ARTIFACT_BOOTSTRAP_DEADLINE_MS } from "../⚙️constants/🟦️.ts";
 import { type ExecutionTargetReadControl, emitExecutionTargetStatus, executionTargetHex, forgetMountedDocument, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
 import { VerifiedColdDocumentPair, verifiedColdDocumentPairMintToken } from "../🧊️cold-pair/🟦️.ts";
-import { documentBackboneMessageFromDomain, emitMutationEvent, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
+import { documentBackboneMessageFromDomain, emitLocalOnly, emitMutationEvent, localOnlyBackboneWithin, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
 import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
 import { folderBinding, setRemote } from "../🚦️document-status/🟦️.ts";
 import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
@@ -305,7 +305,8 @@ export async function installArtifactBootstrap(state: ArtifactState, owner: Docu
       coldOwner.assertCurrent();
       const reservation = state.browserActorReservation;
       if (reservation === null) throw new Error("artifact bootstrap missing browser actor reservation");
-      const retainedBackbone = [...(state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)]), ...atomicHubBackbone(state)];
+      const unsent = [...(state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)]), ...atomicHubBackbone(state)];
+      const retainedBackbone = [...localOnlyBackboneWithin(state, [...reservation.retainedBeforeBinding(), ...unsent]), ...unsent];
       await reservation.installColdPair(coldOwner, retainedBackbone);
       owner.assertCurrent();
       coldOwner.assertCurrent();
@@ -315,6 +316,7 @@ export async function installArtifactBootstrap(state: ArtifactState, owner: Docu
       emitEvent(state, { kind: "documentArchiveReplaced", archive });
     }
     owner.assertCurrent();
+    if (coldOwner === null) emitLocalOnly(state);
     if (state.outbox.length > 0 && coldOwner === null) {
       emitMutationEvent(state, [...state.outbox]);
       owner.assertCurrent();

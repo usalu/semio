@@ -41,8 +41,59 @@ pub fn contribution() -> semio_s_artifact_stdio_contract::ArtifactContribution {
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("pdf", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("pdf", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("pdf", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ A PDF up to version 1.4, read as pages with their size and shown text.
+pub struct Pdf14Carrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for Pdf14Carrier {
+    type Snapshot = standards::v1_4::subsets::base::schema::snapshot::PdfSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::PDF_14;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_BINARY;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Lossy;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<standards::v1_4::subsets::base::schema::snapshot::PdfSnapshot>, String> {
+        if !bytes[bytes.len().saturating_sub(1024)..].windows(5).any(|window| window == b"%%EOF") {
+            return Err("pdf: the file ends before its %%EOF marker".into());
+        }
+        let snapshot = standards::v1_4::subsets::base::io::decode_pdf(bytes)?;
+        let diagnostics = if standards::v1_4::subsets::base::io::encode_pdf(&snapshot)? == bytes { Vec::new() } else { vec![semio_s_artifact_stdio_contract::carrier::loss("stdio.pdf.page-model", "only page sizes and shown text are kept; fonts, images, graphics, annotations and metadata are dropped")] };
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: snapshot, diagnostics })
+    }
+    fn encode(snapshot: &standards::v1_4::subsets::base::schema::snapshot::PdfSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        standards::v1_4::subsets::base::io::encode_pdf(snapshot).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
+    }
+}
+
+/// 🚚️ A PDF of version 1.5 to 1.7.
+pub struct Pdf17Carrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for Pdf17Carrier {
+    type Snapshot = PdfSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::PDF_17;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_BINARY;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<PdfSnapshot>, String> {
+        if !bytes[bytes.len().saturating_sub(1024)..].windows(5).any(|window| window == b"%%EOF") {
+            return Err("pdf: the file ends before its %%EOF marker".into());
+        }
+        standards::v1_7::subsets::base::io::import::decode_pdf(bytes).map(semio_s_artifact_stdio_contract::carrier::Carried::clean).map_err(|error| error.to_string())
+    }
+    fn encode(snapshot: &PdfSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        standards::v1_7::subsets::base::io::export::encode_pdf(snapshot).map(semio_s_artifact_stdio_contract::carrier::Carried::clean).map_err(|error| error.to_string())
+    }
+}
+
+/// 🛤️ The edges between `.pdf` files and both page models.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(Pdf14Carrier, Pdf17Carrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {

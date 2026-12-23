@@ -488,6 +488,9 @@ fn newton_closest_point(curve: &Curve3, target: Pnt3, mut t: f64, domain: (f64, 
 
 // #region 🔖️Fit
 
+/// 📏️ Neighbouring data points no further apart than this are one point to a fitted curve.
+pub const COINCIDENT_POINTS: f64 = 1e-7;
+
 /// 📏️ Which parameter values [`interpolate_curve`]/[`interpolate_surface_grid`] assign to the
 /// input points before fitting a knot vector to them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

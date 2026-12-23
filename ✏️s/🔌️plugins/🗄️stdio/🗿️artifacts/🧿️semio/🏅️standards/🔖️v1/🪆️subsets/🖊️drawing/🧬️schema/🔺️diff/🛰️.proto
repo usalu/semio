@@ -16,6 +16,7 @@ message DrawStyleDiff {
   bool stroke_changed = 3; optional bytes stroke_wire = 4;
   bool stroke_width_changed = 5; optional double stroke_width = 6;
   bool opacity_changed = 7; optional float opacity = 8;
+  bool paint_changed = 9; optional bytes paint_wire = 10; // hex-JSON DrawPaint, absent = cleared
 }
 message StylesDiff {
   repeated string removed = 1;

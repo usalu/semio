@@ -1,4 +1,4 @@
-//! 🔎 Budgeted certification of a single authored planar solid in a STEP Part 21 document.
+//! 🔎 Budgeted certification of the authored solids of a STEP Part 21 document, one solid after the other.
 
 use std::mem::size_of;
 use semio_framework_3d_brep_construction::primitives::SolidPrimitive;
@@ -25,6 +25,8 @@ const MAX_ROWS: usize = 16_384;
 const MAX_ROW: usize = 1024;
 const MAX_PROBES: usize = 32;
 const MAX_FACES: usize = 64;
+const MAX_UNITS: usize = 8;
+const MAX_SOLIDS: usize = 64;
 
 #[derive(Clone, Copy, Default)]
 struct Span { id: u64, start: usize, end: usize }
@@ -61,6 +63,18 @@ pub enum StepSolid {
 }
 
 impl StepSolid {
+    fn scaled(self, factor: f64) -> Self {
+        let lengths = |values: [f64; 3]| values.map(|value| value * factor);
+        match self {
+            Self::Box((origin, size)) => Self::Box((lengths(origin), lengths(size))),
+            Self::NurbsCuboid((origin, size)) => Self::NurbsCuboid((lengths(origin), lengths(size))),
+            Self::Cylinder { base, axis, radial, radius, height } => Self::Cylinder { base: lengths(base), axis, radial, radius: radius * factor, height: height * factor },
+            Self::TriangularPrism { cap, extrusion } => Self::TriangularPrism { cap: cap.map(lengths), extrusion: lengths(extrusion) },
+            Self::Orthogonal { axes, cells } => Self::Orthogonal { axes: axes.map(|axis| axis.map(|value| value * factor)), cells },
+            Self::RoundedBox { origin, size, radius } => Self::RoundedBox { origin: lengths(origin), size: lengths(size), radius: radius * factor },
+        }
+    }
+
     /// 🧊 Converts a certified analytic STEP solid into its native construction recipe.
     pub fn analytic_primitive(self) -> Option<SolidPrimitive> {
         match self {
@@ -103,7 +117,10 @@ pub struct StepSolidDecode {
     section: u8,
     count: usize,
     table: Vec<Span>,
-    solid: u64,
+    solids: [u64; MAX_SOLIDS],
+    solid_count: usize,
+    solid: usize,
+    proofs: [Option<StepSolid>; MAX_SOLIDS],
     shell: [u64; MAX_FACES],
     face_count: usize,
     faces: [Face; MAX_FACES],
@@ -113,13 +130,16 @@ pub struct StepSolidDecode {
     spline: bool,
     charts: [Chart; 6],
     face: usize,
+    units: [u64; MAX_UNITS],
+    unit_count: usize,
     result: Option<StepSolid>,
+    converted: Option<(String, f64)>,
 }
 
 impl StepSolidDecode {
     /// 📎 Binds the decoder to the immutable original text.
     pub fn new(source: &str) -> Self {
-        Self { source: source_key(source), stage: Stage::Count, input: 0, statement: 0, quoted: false, comment: false, section: 0, count: 0, table: Vec::new(), solid: 0, shell: [0; MAX_FACES], face_count: 0, faces: [Face::default(); MAX_FACES], orthogonal: OrthogonalProof::new(), rounded: None, cylinder: [CylinderFace::Empty; 3], spline: false, charts: [Chart::default(); 6], face: 0, result: None }
+        Self { source: source_key(source), stage: Stage::Count, input: 0, statement: 0, quoted: false, comment: false, section: 0, count: 0, table: Vec::new(), solids: [0; MAX_SOLIDS], solid_count: 0, solid: 0, proofs: [None; MAX_SOLIDS], shell: [0; MAX_FACES], face_count: 0, faces: [Face::default(); MAX_FACES], orthogonal: OrthogonalProof::new(), rounded: None, cylinder: [CylinderFace::Empty; 3], spline: false, charts: [Chart::default(); 6], face: 0, units: [0; MAX_UNITS], unit_count: 0, result: None, converted: None }
     }
 
     /// 🪙 Quotes the next bounded read, index transition, or release.
@@ -135,6 +155,7 @@ impl StepSolidDecode {
             Stage::VerifySplineFace => (size_of::<Face>() + size_of::<Chart>(), 0, 0),
             Stage::Faces | Stage::Verify | Stage::OrthogonalFace => (size_of::<Face>(), 0, 0),
             Stage::OrthogonalRay | Stage::OrthogonalFinish => (size_of::<StepSolid>(), 0, 0),
+            Stage::Release if self.solid + 1 < self.solid_count => (size_of::<StepSolid>(), 0, 0),
             Stage::Release => (0, 0, self.retained_bytes()),
             Stage::Ready => (size_of::<StepSolid>().max(size_of::<SolidPrimitive>()), 0, 0),
         };
@@ -160,9 +181,20 @@ impl StepSolidDecode {
     /// ✅ Reports whether a certified solid can be read.
     pub fn is_ready(&self) -> bool { matches!(self.stage, Stage::Ready) }
 
-    /// 📤 Supplies the certificate after decoder storage has been retired.
-    pub fn ready(&self) -> Option<StepSolid> {
-        self.is_ready().then(|| self.result.unwrap())
+    /// 🔢 Counts the authored solids; final once the decoder is ready.
+    pub fn solid_count(&self) -> usize { self.solid_count }
+    /// 📤️ Moves the converted unit and its millimetres out, so that the receiving job retires the name.
+    pub fn take_converted(&mut self) -> Option<(String, f64)> { self.converted.take() }
+    /// 🧾️ What a ready decoder adjusted: converted lengths and several solids combined into one result.
+    pub fn adjustments(&self) -> Vec<super::StepAdjustment> {
+        let converted = self.converted.as_ref().map(|(unit, millimetres)| super::StepAdjustment::LengthUnitConverted { unit: unit.clone(), millimetres: *millimetres });
+        let combined = (self.solid_count > 1).then_some(super::StepAdjustment::SolidsCombined { count: self.solid_count });
+        converted.into_iter().chain(combined).collect()
+    }
+
+    /// 📤 Supplies the certificate of one solid, in ascending instance order, after decoder storage has been retired.
+    pub fn ready(&self, index: usize) -> Option<StepSolid> {
+        self.proofs.get(index).copied().flatten().filter(|_| self.is_ready())
     }
 
     /// ⏭️ Advances one bounded source or verification transition.
@@ -186,15 +218,7 @@ impl StepSolidDecode {
                         if self.count == 0 { return Err(unsupported("STEP DATA has no authored instances")); }
                         self.stage = Stage::Allocate;
                     } else {
-                        let [_, shell] = fields(self.row(source, self.solid, "MANIFOLD_SOLID_BREP")?)?;
-                        let [_, faces] = fields(self.row(source, reference(shell)?, "CLOSED_SHELL")?)?;
-                        self.face_count = list_references(faces, &mut self.shell)?;
-                        if self.face_count < 3 || self.face_count == 4 { return Err(unsupported("STEP import requires a supported closed planar shell")); }
-                        self.stage = match self.face_count {
-                            6 => Stage::ClassifyShell,
-                            26 => { self.rounded = Some(RoundedProof::new()); Stage::RoundedHeaders },
-                            _ => Stage::Faces,
-                        };
+                        self.open_solid(source)?;
                     }
                 } else if let Some((start, end)) = self.scan(source.as_bytes()) {
                     self.statement(source, start, end)?;
@@ -293,12 +317,42 @@ impl StepSolidDecode {
                 self.stage = Stage::Release;
             }
             Stage::Release => {
-                receipt.released_bytes = self.retained_bytes();
-                self.table = Vec::new();
-                self.stage = Stage::Ready;
+                self.proofs[self.solid] = self.result.take();
+                if self.solid + 1 < self.solid_count {
+                    self.solid += 1;
+                    self.open_solid(source)?;
+                } else {
+                    receipt.released_bytes = self.retained_bytes();
+                    let (millimetres, converted) = self.millimetres(source)?;
+                    self.converted = converted;
+                    self.table = Vec::new();
+                    for proof in &mut self.proofs[..=self.solid] { *proof = proof.map(|solid| solid.scaled(millimetres)); }
+                    self.stage = Stage::Ready;
+                }
             }
             Stage::Ready => return Err(invalid("STEP decoder is already complete")),
         }
+        Ok(())
+    }
+
+    /// 🚪 Resets the per-solid proof state and reads the closed shell of the current solid.
+    fn open_solid(&mut self, source: &str) -> Result<(), ValueError> {
+        let [_, shell] = fields(self.row(source, self.solids[self.solid], "MANIFOLD_SOLID_BREP")?)?;
+        let [_, faces] = fields(self.row(source, reference(shell)?, "CLOSED_SHELL")?)?;
+        self.face_count = list_references(faces, &mut self.shell)?;
+        if self.face_count < 3 || self.face_count == 4 { return Err(unsupported("STEP import requires a supported closed planar shell")); }
+        self.face = 0;
+        self.orthogonal = OrthogonalProof::new();
+        self.rounded = None;
+        self.cylinder = [CylinderFace::Empty; 3];
+        self.spline = false;
+        self.charts = [Chart::default(); 6];
+        self.result = None;
+        self.stage = match self.face_count {
+            6 => Stage::ClassifyShell,
+            26 => { self.rounded = Some(RoundedProof::new()); Stage::RoundedHeaders },
+            _ => Stage::Faces,
+        };
         Ok(())
     }
 
@@ -351,14 +405,22 @@ impl StepSolidDecode {
                     let (id, body) = row.split_once('=').ok_or_else(|| invalid("STEP instance has no definition"))?;
                     let id = reference(id)?;
                     let body = trivia(body)?;
+                    if body.starts_with('(') && super::import_contract::is_length_unit(body) {
+                        if self.unit_count == MAX_UNITS { return Err(unsupported("STEP length unit count exceeds the retained parser limit")); }
+                        self.units[self.unit_count] = id;
+                        self.unit_count += 1;
+                    }
                     if let Some((kind, _)) = body.split_once('(') {
                         let kind = kind.trim();
                         if kind.eq_ignore_ascii_case("MANIFOLD_SOLID_BREP") {
-                            if self.solid != 0 { return Err(unsupported("STEP import requires one authored manifold solid")); }
-                            self.solid = id;
+                            if self.solid_count == MAX_SOLIDS { return Err(unsupported(super::TOO_MANY_SOLIDS)); }
+                            let at = self.solids[..self.solid_count].partition_point(|&other| other < id);
+                            self.solids.copy_within(at..self.solid_count, at + 1);
+                            self.solids[at] = id;
+                            self.solid_count += 1;
                         } else if ["BREP_WITH_VOIDS", "FACETED_BREP", "SHELL_BASED_SURFACE_MODEL",
                             "MAPPED_ITEM", "NEXT_ASSEMBLY_USAGE_OCCURRENCE"].iter().any(|known| kind.eq_ignore_ascii_case(known)) {
-                            return Err(unsupported("STEP import requires a single direct planar solid representation"));
+                            return Err(unsupported("STEP import requires direct planar solid representations"));
                         }
                     }
                     let slot = self.slot(id)?;
@@ -369,6 +431,25 @@ impl StepSolidDecode {
             }
             _ => Err(invalid("unexpected STEP exchange statement")),
         }
+    }
+
+    fn millimetres(&self, source: &str) -> Result<(f64, Option<(String, f64)>), ValueError> {
+        let lookup = |id: u64| {
+            let span = self.table[self.slot(id).ok()?];
+            (span.id == id && id != 0).then(|| &source[span.start..span.end])
+        };
+        let units = &self.units[..self.unit_count];
+        let (mut known, mut converted) = (None, None);
+        for &id in units {
+            if units.iter().any(|&other| lookup(other).and_then(|instance| super::import_contract::conversion_base(instance, &lookup)) == Some(id)) { continue; }
+            let (name, millimetres) = lookup(id).and_then(|instance| super::import_contract::length_unit(instance, &lookup, 8)).ok_or_else(|| unsupported(super::UNSUPPORTED_LENGTH_UNIT))?;
+            if known.is_some_and(|previous| previous != millimetres) { return Err(unsupported(super::MIXED_LENGTH_UNITS)); }
+            known = Some(millimetres);
+            if millimetres != 1.0 {
+                converted = Some((name, millimetres));
+            }
+        }
+        Ok((known.unwrap_or(1.0), converted))
     }
 
     fn table_len(&self) -> usize { (self.count * 2).next_power_of_two() }

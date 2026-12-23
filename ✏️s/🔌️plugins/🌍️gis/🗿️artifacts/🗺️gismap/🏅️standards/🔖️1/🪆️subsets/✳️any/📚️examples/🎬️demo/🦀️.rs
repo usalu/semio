@@ -5,7 +5,7 @@ use semio_ui_locale::LocalizedLabel;
 
 pub const ID: &str = "demo";
 pub fn label() -> LocalizedLabel {
-    LocalizedLabel::native("Reuse Map", "Karte wiederverwenden")
+    LocalizedLabel::native("Reuse Map", "Wiederverwendungskarte")
 }
 pub const ICON: &str = "file";
 pub const PRIMARY_TEXT: &str = semio_s_artifact_gis_gismap_demo_asset::DEMO_DSL;

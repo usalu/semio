@@ -9,6 +9,12 @@ use semio_framework_actor::JobCheckpoint;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,DslValue};
 use semio_framework_manifest_media::*;
 
+mod octets {
+    use super::*;
+    pub fn borrow_json<'a>(value: &'a Vec<u8>, _: &'a dyn JsonBorrowContext) -> Result<JsonBorrowNode<'a>, JsonBorrowError> {
+        Ok(JsonBorrowNode::Scalar(JsonWriteNode::Octets(value.as_slice())))
+    }
+}
 mod completion_request_id {
     use super::*;
     pub fn borrow_json<'a>(value: &'a HostRequestCompletionId, context: &'a dyn JsonBorrowContext) -> Result<JsonBorrowNode<'a>, JsonBorrowError> {
@@ -189,6 +195,7 @@ pub enum Effect {
     },
     SendMessage {
         target: MessageEndpoint,
+        #[value(with = "octets")]
         payload: Vec<u8>,
     },
     PublishEvent {
@@ -254,6 +261,12 @@ pub enum Effect {
         req: RequestId,
         key: String,
         sources: Vec<String>,
+    },
+    IoRun {
+        req: RequestId,
+        source: String,
+        target: String,
+        payload: Vec<u8>,
     },
     CacheDerive {
         req: RequestId,

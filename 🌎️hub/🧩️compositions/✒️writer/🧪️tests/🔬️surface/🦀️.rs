@@ -23,6 +23,6 @@ async fn subset_dialect_is_the_canonical_writer_dialect() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn subset_declares_ten_io_entries() {
-    assert_eq!(crate::artifacts::writer::standards::v1::subsets::any::subset::<crate::plugin::WriterApps>().io.entries.len(), 10);
+async fn subset_declares_fourteen_io_entries() {
+    assert_eq!(crate::artifacts::writer::standards::v1::subsets::any::subset::<crate::plugin::WriterApps>().io.entries.len(), 14);
 }

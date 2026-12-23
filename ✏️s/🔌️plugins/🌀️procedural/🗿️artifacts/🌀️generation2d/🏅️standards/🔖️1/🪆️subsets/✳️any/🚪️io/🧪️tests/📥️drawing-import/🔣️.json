@@ -1,0 +1,52 @@
+[
+  {
+    "name": "shapes.svg",
+    "head": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">",
+    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"30\" height=\"20\" fill=\"#f00\"/><g transform=\"translate(50 10)\"><path d=\"M0 0L40 0L40 40Z\" fill=\"#00f\" fill-opacity=\"0.5\"/></g><circle cx=\"30\" cy=\"70\" r=\"20\" fill=\"none\" stroke=\"#000\" stroke-width=\"3\" stroke-dasharray=\"8 4\"/></svg>",
+    "notices": []
+  },
+  {
+    "name": "paint.svg",
+    "head": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">",
+    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"100\" y2=\"0\"><stop offset=\"0\" stop-color=\"#f00\"/><stop offset=\"1\" stop-color=\"#00f\"/></linearGradient><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"100\"/></clipPath></defs><path d=\"M10 10h80v30h-80z\" fill=\"url(#g)\" clip-path=\"url(#c)\"/><path fill-rule=\"evenodd\" d=\"M10 50h40v40h-40zM20 60h20v20h-20z\" fill=\"#080\"/></svg>",
+    "notices": []
+  },
+  {
+    "name": "plan.dxf",
+    "content": "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n10\n21\n10\n0\nCIRCLE\n8\n0\n10\n5\n20\n5\n40\n2\n0\nINSERT\n8\n0\n2\nblock\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n",
+    "notices": [
+      "import.drawing.dxf-entities-left-out",
+      "import.drawing.default-outline"
+    ],
+    "paths": [
+      "M0 10L10 0",
+      "M7 5A2 2 0 1 1 3 5A2 2 0 1 1 7 5Z"
+    ]
+  },
+  {
+    "name": "curves.dxf",
+    "content": "0\nSECTION\n2\nENTITIES\n0\nELLIPSE\n8\n0\n10\n5\n20\n5\n11\n4\n21\n0\n40\n0.5\n41\n0\n42\n6.283185307179586\n0\nSPLINE\n8\n0\n70\n8\n71\n3\n72\n8\n73\n4\n40\n0\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n40\n1\n10\n0\n20\n0\n10\n0\n20\n10\n10\n10\n20\n10\n10\n10\n20\n0\n0\nENDSEC\n0\nEOF\n",
+    "notices": [
+      "import.drawing.default-outline"
+    ],
+    "paths": [
+      "M9 5A4 2 0 0 0 1 5A4 2 0 0 0 9 5Z",
+      "M0 10C0 0 10 0 10 10"
+    ]
+  },
+  {
+    "name": "notes.txt",
+    "content": "hello",
+    "refuses": "generation2d.import.format"
+  },
+  {
+    "name": "empty.svg",
+    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"></svg>",
+    "refuses": "generation2d.import.empty"
+  },
+  {
+    "name": "broken.svg",
+    "content": "<svg",
+    "refuses": "generation2d.import.unreadable"
+  }
+]

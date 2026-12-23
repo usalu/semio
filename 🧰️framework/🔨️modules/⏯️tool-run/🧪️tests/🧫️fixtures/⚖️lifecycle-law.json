@@ -2029,9 +2029,19 @@
       "de": "Grenze von {0} vorläufigen Änderungen erreicht, Lauf abgeschlossen"
     },
     {
+      "key": "turnRefusedStep",
+      "en": "Stopped: a step needs more than the program can do at once",
+      "de": "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann"
+    },
+    {
       "key": "progressValueText",
       "en": "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)",
       "de": "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)"
+    },
+    {
+      "key": "savingValueText",
+      "en": "Saving … {pct} %",
+      "de": "Wird gespeichert … {pct} %"
     }
   ],
   "reservedReasons": [
@@ -2050,9 +2060,38 @@
     {
       "code": 65283,
       "label": "provisionalCapStep"
+    },
+    {
+      "code": 65284,
+      "label": "turnRefusedStep"
     }
   ],
   "templates": [
+    {
+      "template": "Match[ between frames {0} and {1}] accepted",
+      "values": {
+        "0": "3",
+        "1": "4"
+      },
+      "expected": "Match between frames 3 and 4 accepted"
+    },
+    {
+      "template": "Match[ between frames {0} and {1}] accepted",
+      "values": {},
+      "expected": "Match accepted"
+    },
+    {
+      "template": "Zuordnung[ zwischen Bild {0} und {1}] angenommen",
+      "values": {
+        "0": "3"
+      },
+      "expected": "Zuordnung angenommen"
+    },
+    {
+      "template": "Points [approx.] of [{0}]",
+      "values": {},
+      "expected": "Points [approx.] of "
+    },
     {
       "template": "{0} provisional changes conflict with the current artifact",
       "values": {

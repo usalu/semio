@@ -1,1 +1,159 @@
-{"nodes":[{"id":"a","label":"Source","outputs":[{"id":"a@out","label":"Output","valueType":"number"}],"inputs":[]},{"id":"b","label":"Target","outputs":[],"inputs":[{"id":"b@in","label":"Input","valueType":"number"},{"id":"b@text","label":"Text","valueType":"text"}]}],"expected":{"operation":"connect","sourceNodeId":"a","sourcePortId":"out","targetNodeId":"b","targetPortId":"in"}}
+{
+ "nodes": [
+  {
+   "id": "a",
+   "label": "Source",
+   "outputs": [
+    {
+     "id": "a@out",
+     "label": "Output",
+     "valueType": "number"
+    }
+   ],
+   "inputs": []
+  },
+  {
+   "id": "b",
+   "label": "Target",
+   "outputs": [],
+   "inputs": [
+    {
+     "id": "b@in",
+     "label": "Input",
+     "valueType": "number"
+    },
+    {
+     "id": "b@text",
+     "label": "Text",
+     "valueType": "text"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "operation": "connect",
+  "sourceNodeId": "a",
+  "sourcePortId": "out",
+  "targetNodeId": "b",
+  "targetPortId": "in"
+ },
+ "sinks": {
+  "nodes": [
+   {
+    "id": "up",
+    "label": "Upstream",
+    "outputs": [
+     {
+      "id": "up@out",
+      "label": "Value",
+      "valueType": "number"
+     }
+    ],
+    "inputs": [
+     {
+      "id": "up@in",
+      "label": "In",
+      "valueType": "number"
+     }
+    ]
+   },
+   {
+    "id": "a",
+    "label": "Source",
+    "outputs": [
+     {
+      "id": "a@out",
+      "label": "Output",
+      "valueType": "number"
+     }
+    ],
+    "inputs": [
+     {
+      "id": "a@in",
+      "label": "In",
+      "valueType": "number"
+     }
+    ]
+   },
+   {
+    "id": "preview",
+    "label": "Preview",
+    "outputs": [],
+    "inputs": [
+     {
+      "id": "preview@",
+      "label": ""
+     }
+    ]
+   },
+   {
+    "id": "export",
+    "label": "SVG",
+    "outputs": [],
+    "inputs": [
+     {
+      "id": "export@",
+      "label": ""
+     }
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "s1",
+    "sourceNodeId": "up",
+    "sourcePortId": "out",
+    "targetNodeId": "a",
+    "targetPortId": "in"
+   }
+  ],
+  "targets": [
+   [
+    "preview",
+    [
+     ""
+    ]
+   ],
+   [
+    "export",
+    [
+     ""
+    ]
+   ]
+  ],
+  "connect": {
+   "operation": "connect",
+   "sourceNodeId": "a",
+   "sourcePortId": "out",
+   "targetNodeId": "preview",
+   "targetPortId": ""
+  },
+  "wire": {
+   "id": "s2",
+   "sourceNodeId": "a",
+   "sourcePortId": "out",
+   "targetNodeId": "preview",
+   "targetPortId": ""
+  },
+  "disconnect": {
+   "operation": "disconnect",
+   "synapseId": "s2"
+  },
+  "texts": {
+   "en": {
+    "input": "input",
+    "connected": "Connected Source · Output → Preview · input",
+    "disconnect": "Disconnect Source · Output → Preview · input",
+    "disconnected": "Disconnected Source · Output → Preview · input",
+    "cancelled": "Connection cancelled"
+   },
+   "de": {
+    "input": "Eingang",
+    "connected": "Source · Output → Preview · Eingang verbunden",
+    "disconnect": "Source · Output → Preview · Eingang trennen",
+    "disconnected": "Source · Output → Preview · Eingang getrennt",
+    "cancelled": "Verbinden abgebrochen"
+   }
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "graceMs": 1000,
+  "collectableHolderPrefix": "guest:",
+  "pins": { "guest:remodel": ["kept", "dropped", "shared"], "edit-1": ["shared"] },
+  "steps": [
+    { "at": 0, "live": ["kept"], "marked": ["dropped"], "deleted": [] },
+    { "at": 999, "live": ["kept"], "marked": ["dropped"], "deleted": [] },
+    { "at": 1000, "live": ["kept", "dropped"], "marked": [], "deleted": [] },
+    { "at": 2000, "live": ["kept"], "marked": ["dropped"], "deleted": [] },
+    { "at": 3000, "live": ["kept"], "marked": [], "deleted": ["dropped"] },
+    { "at": 4000, "live": [], "marked": ["kept"], "deleted": [] },
+    { "at": 4500, "pin": "kept", "live": [], "marked": ["kept"], "deleted": [] },
+    { "at": 5499, "live": [], "marked": ["kept"], "deleted": [] },
+    { "at": 5500, "live": [], "marked": [], "deleted": ["kept"] }
+  ],
+  "remaining": ["shared"]
+}

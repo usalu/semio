@@ -634,6 +634,7 @@
         "pluginVerbs",
         "pluginArgs",
         "commandVerbs",
+        "viewerVerbs",
         "kindVerbs",
         "kindPre",
         "kindArgs",
@@ -685,6 +686,13 @@
           },
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)*\\.[A-Za-z][A-Za-z0-9-]*$"
+          }
+        },
+        "viewerVerbs": {
+          "description": "The verb an editor drives when a viewer must see the change on its canvas, for a plugin whose viewer renders no text; keyed by plugin.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
           }
         },
         "kindVerbs": {

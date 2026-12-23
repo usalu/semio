@@ -76,7 +76,9 @@
         "requestMs",
         "concurrency",
         "delayMs",
-        "templateTtlMs"
+        "templateTtlMs",
+        "attempts",
+        "retryDelayMs"
       ],
       "properties": {
         "tileBytes": {
@@ -96,6 +98,12 @@
         },
         "templateTtlMs": {
           "const": 604800000
+        },
+        "attempts": {
+          "const": 3
+        },
+        "retryDelayMs": {
+          "const": 500
         }
       },
       "default": {
@@ -104,7 +112,48 @@
         "requestMs": 30000,
         "concurrency": 32,
         "delayMs": 60000,
-        "templateTtlMs": 604800000
+        "templateTtlMs": 604800000,
+        "attempts": 3,
+        "retryDelayMs": 500
+      }
+    },
+    "TileFailures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "z",
+          "x",
+          "y",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "osm",
+              "vt"
+            ]
+          },
+          "z": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 19
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     }
   }

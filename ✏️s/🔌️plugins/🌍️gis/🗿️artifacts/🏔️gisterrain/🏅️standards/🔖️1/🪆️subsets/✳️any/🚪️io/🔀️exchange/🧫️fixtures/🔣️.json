@@ -1,0 +1,150 @@
+{
+  "terrain": {
+    "exaggeration": 2.0,
+    "bounds": [
+      11.0,
+      47.0,
+      11.001,
+      47.001
+    ],
+    "rowsMillimetres": [
+      [
+        1000,
+        2500,
+        3000
+      ],
+      [
+        4000,
+        5500,
+        6000
+      ],
+      [
+        7000,
+        8000,
+        9500
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "name": "a lattice of triangles keeps every height",
+      "format": "obj",
+      "file": "v -10 -10 1\nv 10 -10 2\nv -10 10 3\nv 10 10 4\nf 1 2 4\nf 1 4 3\n",
+      "rowsMillimetres": [
+        [
+          1000,
+          2000
+        ],
+        [
+          3000,
+          4000
+        ]
+      ],
+      "missing": [],
+      "notices": [
+        "PlacedAtZero"
+      ]
+    },
+    {
+      "name": "an overhang keeps the highest height",
+      "format": "obj",
+      "file": "v -5 -5 0\nv 5 -5 0\nv 5 5 0\nv -5 5 0\nv -5 -5 5\nv 5 -5 5\nv -5 5 5\nf 1 2 3\nf 1 3 4\nf 5 6 7\n",
+      "rowsMillimetres": [
+        [
+          5000,
+          5000
+        ],
+        [
+          5000,
+          0
+        ]
+      ],
+      "missing": [],
+      "notices": [
+        "PlacedAtZero",
+        "Overhangs"
+      ]
+    },
+    {
+      "name": "uncovered grid points are marked missing",
+      "format": "obj",
+      "file": "v -5 -5 1\nv 5 -5 1\nv -5 5 1\nf 1 2 3\n",
+      "rowsMillimetres": [
+        [
+          1000,
+          1000
+        ],
+        [
+          1000,
+          0
+        ]
+      ],
+      "missing": [
+        3
+      ],
+      "notices": [
+        "PlacedAtZero",
+        "Gaps"
+      ]
+    },
+    {
+      "name": "points on a lattice become samples",
+      "format": "ply",
+      "file": "ply\nformat ascii 1.0\nelement vertex 4\nproperty float x\nproperty float y\nproperty float z\nend_header\n-5 -5 1\n5 -5 2\n-5 5 3\n5 5 4\n",
+      "rowsMillimetres": [
+        [
+          1000,
+          2000
+        ],
+        [
+          3000,
+          4000
+        ]
+      ],
+      "missing": [],
+      "notices": [
+        "PlacedAtZero"
+      ]
+    },
+    {
+      "name": "projected coordinates are moved to the grid origin",
+      "format": "obj",
+      "file": "v 500000 5200000 1\nv 500010 5200000 1\nv 500000 5200010 1\nv 500010 5200010 1\nf 1 2 4\nf 1 4 3\n",
+      "rowsMillimetres": [
+        [
+          1000,
+          1000
+        ],
+        [
+          1000,
+          1000
+        ]
+      ],
+      "missing": [],
+      "notices": [
+        "Recentred",
+        "PlacedAtZero"
+      ]
+    }
+  ],
+  "refusals": [
+    {
+      "name": "a line has no extent",
+      "format": "obj",
+      "file": "v 0 0 0\nv 1 0 0\nv 2 0 0\nf 1 2 3\n",
+      "error": "Degenerate"
+    },
+    {
+      "name": "an empty file is unreadable",
+      "format": "stl",
+      "file": "",
+      "error": "Unreadable"
+    },
+    {
+      "name": "an unknown format is refused",
+      "format": "ifc",
+      "file": "x",
+      "error": "Format"
+    }
+  ]
+}

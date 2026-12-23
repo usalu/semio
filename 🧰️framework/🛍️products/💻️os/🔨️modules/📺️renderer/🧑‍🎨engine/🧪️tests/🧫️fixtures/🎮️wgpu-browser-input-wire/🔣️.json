@@ -432,6 +432,40 @@
       }
     },
     {
+      "id": "key-down-shifted-digit-names-its-physical-key",
+      "why": "Shift turns a digit key into a layout symbol (Swiss German Shift+1 types +), so the W3C code rides the wire and the dispatch names the physical digit.",
+      "dom": {
+        "type": "keydown",
+        "key": "+",
+        "code": "Digit1",
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": false,
+        "repeat": false
+      },
+      "wire": {
+        "kind": "key-down",
+        "key": "+",
+        "code": "Digit1",
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": false,
+        "repeat": false
+      },
+      "dispatch": {
+        "kind": "key-down",
+        "key": "+",
+        "physical": "1",
+        "shift": true,
+        "ctrl": false,
+        "alt": false,
+        "meta": false,
+        "repeat": false
+      }
+    },
+    {
       "id": "key-down-held-arrow-repeats",
       "why": "A held key reaches the shell as repeats of one key: the DOM KeyboardEvent.repeat flag rides the wire and the dispatch, so Paint2d keyboard strides see it.",
       "dom": {

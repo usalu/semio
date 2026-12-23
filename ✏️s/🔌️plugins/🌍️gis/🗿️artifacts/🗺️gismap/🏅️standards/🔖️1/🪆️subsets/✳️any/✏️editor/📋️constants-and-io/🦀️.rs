@@ -60,12 +60,12 @@ impl Gis2dInteractionSnapshot {
         (self.granularity == GIS2D_LAYER_GRANULARITY).then(|| self.ids.first().map(String::as_str)).flatten()
     }
 
-    /// 🗺️ Splits the selected feature ids into the `{positions, routes}` shape `TiledMapHost`'s
+    /// 🗺️ Splits the selected feature ids into the `{positions, routes, regions}` shape `TiledMapHost`'s
     /// `parseFeatureSelection` reads, by membership in the document itself — an id the document does
-    /// not carry belongs to neither bag and is dropped.
+    /// not carry belongs to no bag and is dropped.
     pub fn feature_selection_json(&self, document: &GisMapSnapshot) -> String {
         let bag = |features: &[MapFeature]| -> Vec<&str> { self.ids.iter().map(String::as_str).filter(|id| features.iter().any(|feature| feature.id == *id)).collect() };
-        serde_json::json!({ "positions": bag(&document.positions), "routes": bag(&document.routes) }).to_string()
+        serde_json::json!({ "positions": bag(&document.positions), "routes": bag(&document.routes), "regions": bag(&document.regions) }).to_string()
     }
 
     /// 🐁️ The `{kind, id}` hover shape `TiledMapHost`'s `parseMapHoveredFeature` reads, `"null"` when
@@ -76,6 +76,8 @@ impl Gis2dInteractionSnapshot {
             "route"
         } else if document.positions.iter().any(|position| &position.id == id) {
             "position"
+        } else if document.regions.iter().any(|region| &region.id == id) {
+            "region"
         } else {
             return "null".to_string();
         };

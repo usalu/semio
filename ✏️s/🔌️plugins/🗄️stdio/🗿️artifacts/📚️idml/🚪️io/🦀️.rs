@@ -94,3 +94,7 @@ impl protocol::DiffBinary for IdmlDiff {
 /// 🛂 Borrowed package admission with funded numeric metadata pages.
 #[path="🛂️admission/🦀️.rs"]
 pub mod admission;
+
+/// 🔀️ The binary carrier edges and the native snapshot bridge of the conversion graph.
+#[path="🔀️carrier/🦀️.rs"]
+pub mod carrier;

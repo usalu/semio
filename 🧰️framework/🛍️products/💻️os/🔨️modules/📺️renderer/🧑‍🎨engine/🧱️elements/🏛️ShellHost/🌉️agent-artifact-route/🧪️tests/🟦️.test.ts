@@ -440,7 +440,7 @@ describe("live artifact neutral contract", () => {
     const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
     const validate = new Ajv().compile(schema.$defs.ExportOperationPolicy);
     expect(validate(row.operationPolicy)).toBe(true);
-    expect(validate({ ...row.operationPolicy, maximumDurationMs: 0 })).toBe(false);
+    expect(validate({ ...row.operationPolicy, maximumStallMs: 0 })).toBe(false);
     const handle = { ...row.handle, base_revision: BigInt(row.handle.base_revision), operation_id: BigInt(row.handle.operation_id), generation: BigInt(row.handle.generation) };
     let now = 0, polls = 0, cancels = 0;
     const timing = { now: () => now, yieldTurn: async (delayMs: number) => {
@@ -467,7 +467,7 @@ describe("live artifact neutral contract", () => {
     const handle = { ...row.handle, base_revision: BigInt(row.handle.base_revision), operation_id: BigInt(row.handle.operation_id), generation: BigInt(row.handle.generation) };
     let now = 0, polls = 0;
     const cancelled: unknown[] = [];
-    const { send, ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }), { now: () => now, yieldTurn: async () => { now = row.operationPolicy.maximumDurationMs; } });
+    const { send, ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }), { now: () => now, yieldTurn: async () => { now = row.operationPolicy.maximumStallMs; } });
     Object.assign(ports.loadedPluginsRef.current[0]!.handle, {
       readAppDocumentIdentity: async () => ({ ...row.identity, base_revision: BigInt(row.identity.base_revision) }),
       submitMediaExport: async () => handle,

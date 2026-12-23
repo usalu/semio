@@ -299,6 +299,11 @@ pub fn generation3d_document_fault_notices() -> &'static [(&'static str, semio_u
 //#endregion 🔖️FaultNotices
 
 //#region 🔖️ArtifactKind
+/// 📥️ Every stdio format a generation3d document is imported from; `gltf` covers `.gltf` and `.glb`.
+pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"];
+/// 📤️ Every stdio format a generation3d document is exported to; `gltf` covers `.gltf` and `.glb`.
+pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
+
 /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
 /// `crate::editor::generation3d::create_generation3d_app`'s `🔖️Manifest` region.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -313,8 +318,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: "generation.3d".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.dwg".into(), "stdio.gltf".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.stl".into()],
-        import_stdio_kinds: vec!["stdio.dwg".into(), "stdio.gltf".into(), "stdio.json".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.stl".into()],
+        export_stdio_kinds: GENERATION3D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: GENERATION3D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind
@@ -341,24 +346,12 @@ pub use semio_framework_artifact_flow_flow::FlowHostSnapshot;
 pub use semio_framework_artifact_flow_flow::Widget;
 //#endregion 🔁️Re-exports
 
-#[path = "."]
-pub mod catalogue {
-    #[path = "🗂️catalogue/🦀️.rs"]
-    mod component;
-    pub use component::*;
-}
-#[path = "."]
-pub mod snapshot {
-    #[path = "📸️snapshot/🦀️.rs"]
-    mod component;
-    pub use component::*;
-}
-#[path = "."]
-pub mod diff {
-    #[path = "🔺️diff/🦀️.rs"]
-    mod component;
-    pub use component::*;
-}
+#[path = "🗂️catalogue/🦀️.rs"]
+pub mod catalogue;
+#[path = "📸️snapshot/🦀️.rs"]
+pub mod snapshot;
+#[path = "🔺️diff/🦀️.rs"]
+pub mod diff;
 
 //#region 🔖️AddressHelpers
 /// 🔎️ BASE-state widget index lookup by id — shared by every widget triad leaf's inverse.

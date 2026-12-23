@@ -41,5 +41,25 @@ async fn definition_declares_a_world3d_terrain_window() {
 #[semio_framework_async_macros::async_test]
 async fn render_produces_a_scene_node_for_the_default_document() {
     let document = semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::snapshot::default_terrain_document();
-    let _node = render(&document);
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let _node = render(&document, Default::default(), &view);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_viewer_window_config_mutation_applies_and_reverses() {
+    use semio_os_kernel::{ColdMutation, Mutation, OpBinary, OpText};
+
+    let base = config::GisTerrainViewerWindowConfig::default();
+    let display = config::TerrainDisplaySettings { mode: "aspect".into(), ramp: "grayscale".into(), sun_azimuth_degrees: 135, sun_altitude_degrees: 30 };
+    for operation in [
+        config::GisTerrainViewerWindowConfigMutation::SetTerrainDisplay(config::SetTerrainDisplay { display: display.clone() }),
+        config::GisTerrainViewerWindowConfigMutation::SetCamera(config::SetCamera { camera_json: r#"{"position":[1.0,2.0,3.0]}"#.into() }),
+    ] {
+        let next = semio_os_kernel::apply_diff_cold(operation.diff(&base).diff(), &base).expect("apply");
+        assert_ne!(next, base);
+        let backwards = operation.inverse(&base).expect("inverse");
+        assert_eq!(semio_os_kernel::apply_diff_cold(backwards[0].diff(&next).diff(), &next).expect("restore"), base);
+        assert_eq!(config::GisTerrainViewerWindowConfigMutation::parse_op(&operation.print_op()).unwrap(), operation);
+        assert_eq!(config::GisTerrainViewerWindowConfigMutation::decode_op(&operation.encode_op().unwrap()).unwrap(), operation);
+    }
 }

@@ -268,7 +268,7 @@ fn issue_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, labels: &BimLa
 /// 🚩️ Renders the issues panel: the new-issue, import and export rows, then a section per status with its issues; an empty-state row when the model has no issue.
 pub fn render_issues(snapshot: &ModelSnapshot, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let mut builder = PanelTreeBuilder::new(ISSUES_ROOT)?;
-    let export = tree_item_with_icon(format!("{ISSUES_ROOT}.export"), Label::data(labels.issue_export.as_str()), "download", bim_action("exportModel", Some(ui_value_map([("format", ui_value_text("bcf")?)])?)))?;
+    let export = tree_item_with_icon(format!("{ISSUES_ROOT}.export"), Label::data(labels.issue_export.as_str()), "download", bim_action("exportModel", Some(ui_value_map([("format", ui_value_text("bcf")?), ("locale", ui_value_text(labels.locale().as_str())?)])?)))?;
     let import = tree_item_with_icon(format!("{ISSUES_ROOT}.import"), Label::data(labels.issue_import.as_str()), "import", bim_action("importIssues", None))?;
     let create = tree_item_with_icon(format!("{ISSUES_ROOT}.new"), Label::data(labels.issue_new.as_str()), "flag", bim_action("createEntity", Some(ui_value_map([("kind", ui_value_text("issue")?), ("name", ui_value_text(labels.issue_new_title.as_str())?)])?)))?;
     builder = builder.section(format!("{ISSUES_ROOT}.job"), Some(ui_label(labels.panel_issues.as_str())?), true, semio_plugin::ui_node_list([Ok(create), Ok(import), Ok(export)])?)?;

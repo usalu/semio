@@ -343,6 +343,49 @@ path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/📦�
 [workspace.dependencies.semio-s-fem-sqlite]
 path = "../../🧩️sqlite/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-dxf]
+path = "../../../🗄️stdio/🗿️artifacts/🖋️dxf/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base]
+path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-model]
+path = "../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-zip]
+path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-dwg-geometry]
+path = "../../../🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🧮️geometry/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-dwg-read]
+path = "../../../🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-dwg-write]
+path = "../../../🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-ifc4x3-fem]
+path = "../../../🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🏗️fem/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-ifc4x3-step]
+path = "../../../🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧾️step/📦️packages/🦀️rust"
+
+[workspace.dependencies.base64_codec]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+package = "semio-framework-io-base64"
+
+[workspace.dependencies.calamine]
+version = "0.36.1"
+default-features = false
+
+[workspace.dependencies.zip]
+version = "6"
+default-features = false
+features = [ "deflate" ]
+
+[workspace.dependencies.dxf]
+version = "0.6"
+
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 unused_lifetimes = "warn"

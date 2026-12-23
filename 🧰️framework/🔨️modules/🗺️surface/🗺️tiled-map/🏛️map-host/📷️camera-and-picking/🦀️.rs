@@ -4,6 +4,9 @@
 
 use super::*;
 
+/// 🔬️ The deepest zoom focusing a line or area uses, about 1.4° of longitude across 800 px.
+const FOCUS_ZOOM_MAX: f64 = 100_000.0;
+
 // #region 🔖️CameraAndPicking
 // #region 🔖️MapContent
 impl MapHost {
@@ -274,41 +277,11 @@ impl MapHost {
     }
 
     pub(super) fn retain_tiles_for_keys(&mut self, pinned: &std::collections::BTreeSet<String>) {
-        if self.tiles.tile_images.len() <= MAX_MAP_TILE_CACHE_ENTRIES {
-            return;
-        }
-        self.tiles.raster_touch.borrow_mut().retain(|k, _| self.tiles.tile_images.contains_key(k));
-        while self.tiles.tile_images.len() > MAX_MAP_TILE_CACHE_ENTRIES {
-            let touch = self.tiles.raster_touch.borrow();
-            let victim = self.tiles.tile_images.keys().filter(|k| !pinned.contains(k.as_str())).min_by_key(|k| touch.get(k.as_str()).copied().unwrap_or(0)).cloned();
-            drop(touch);
-            match victim {
-                Some(k) => {
-                    self.tiles.tile_images.remove(&k);
-                    self.tiles.raster_touch.borrow_mut().remove(&k);
-                }
-                None => break,
-            }
-        }
+        retain_recent_tiles(&mut self.tiles.tile_images, self.tiles.raster_touch.get_mut(), pinned);
     }
 
     pub(super) fn retain_vector_tiles_for_keys(&mut self, pinned: &std::collections::BTreeSet<String>) {
-        if self.tiles.vector_tiles.len() <= MAX_MAP_TILE_CACHE_ENTRIES {
-            return;
-        }
-        self.tiles.vector_touch.borrow_mut().retain(|k, _| self.tiles.vector_tiles.contains_key(k));
-        while self.tiles.vector_tiles.len() > MAX_MAP_TILE_CACHE_ENTRIES {
-            let touch = self.tiles.vector_touch.borrow();
-            let victim = self.tiles.vector_tiles.keys().filter(|k| !pinned.contains(k.as_str())).min_by_key(|k| touch.get(k.as_str()).copied().unwrap_or(0)).cloned();
-            drop(touch);
-            match victim {
-                Some(k) => {
-                    self.tiles.vector_tiles.remove(&k);
-                    self.tiles.vector_touch.borrow_mut().remove(&k);
-                }
-                None => break,
-            }
-        }
+        retain_recent_tiles(&mut self.tiles.vector_tiles, self.tiles.vector_touch.get_mut(), pinned);
     }
 
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
@@ -430,7 +403,7 @@ impl MapHost {
         Ok(())
     }
 
-    /// 📨️ Mirrors the overlay features wholesale; a `policy` member that differs from the current policy replaces the extension with a [`DefaultMapExtension`] carrying it.
+    /// 📨️ Mirrors the overlay features, keeping the overlay caches when none changed; a `policy` member that differs from the current policy replaces the extension with a [`DefaultMapExtension`] carrying it.
     pub fn sync_map_json(&mut self, json: &str) -> Result<(), FrameworkSurfaceTiledMapError> {
         let sync: MapSyncJson = serde_json::from_str(json)?;
         if let Some(descriptor) = sync.policy {
@@ -438,7 +411,13 @@ impl MapHost {
                 self.set_extension(Arc::new(DefaultMapExtension::with_policy(DescribedMapPolicy::new(descriptor))));
             }
         }
-        self.overlays.layers = sync.overlays.into_iter().map(|(layer, features)| (layer, features.into_iter().map(|feature| (feature.id.clone(), feature)).collect())).collect();
+        self.edit.set_editing(sync.editing.unwrap_or_default());
+        let layers: std::collections::BTreeMap<String, std::collections::BTreeMap<String, MapOverlayFeature>> = sync.overlays.into_iter().map(|(layer, features)| (layer, features.into_iter().map(|feature| (feature.id.clone(), feature)).collect())).collect();
+        if layers != self.overlays.layers {
+            self.overlays.layers = layers;
+            self.overlay_index = std::cell::OnceCell::new();
+            self.overlay_revision = self.overlay_revision.wrapping_add(1);
+        }
         Ok(())
     }
 
@@ -484,26 +463,19 @@ impl MapHost {
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
     }
 
+    /// 🌐️ The place under screen point `(sx, sy)` as `[lon, lat]`, or `null` when the point lies off the projected world.
+    pub fn lon_lat_at_screen_json(&self, sx: f64, sy: f64) -> String {
+        let world = map_viewport::screen_to_world(&self.camera, &self.viewport, Point::new(sx, sy));
+        let (lon, lat) = projection::world_to_lonlat(world.x, world.y);
+        if !(-180.0..=180.0).contains(&lon) || !(-projection::MAX_LAT..=projection::MAX_LAT).contains(&lat) {
+            return "null".into();
+        }
+        serde_json::json!([lon, lat]).to_string()
+    }
+
     /// 🖥️ Screen points of one overlay feature's coordinates through the live camera.
     fn overlay_screen_points(&self, feature: &MapOverlayFeature) -> Vec<Point> {
         feature.coordinates.iter().map(|[lon, lat]| map_viewport::world_to_screen(&self.camera, &self.viewport, projection::lonlat_to_world(*lon, *lat))).collect()
-    }
-
-    /// 📏️ Screen distance from `(sx, sy)` to one overlay feature: the marker centre for a point, the nearest segment for a line, zero inside or the nearest edge of an area; `None` when the feature has too few coordinates.
-    fn overlay_screen_distance(&self, layer: &MapOverlayLayer, feature: &MapOverlayFeature, sx: f64, sy: f64) -> Option<f64> {
-        let points = self.overlay_screen_points(feature);
-        match layer.geometry {
-            MapOverlayGeometry::Point => points.first().map(|s| ((s.x - sx).powi(2) + (s.y - sy).powi(2)).sqrt()),
-            MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
-                if points.len() < 2 {
-                    return None;
-                }
-                if layer.geometry == MapOverlayGeometry::Area && map_point_in_polygon(sx, sy, &points) {
-                    return Some(0.0);
-                }
-                Some(points.windows(2).map(|pair| map_point_segment_distance(sx, sy, pair[0].x, pair[0].y, pair[1].x, pair[1].y)).fold(f64::INFINITY, f64::min))
-            }
-        }
     }
 
     /// 🎯️ The pickable overlay layers (those with a granularity), in declaration order.
@@ -511,39 +483,55 @@ impl MapHost {
         self.policy().overlay_layers().iter().filter(|layer| layer.granularity.is_some())
     }
 
-    /// 🎯️ The nearest pickable overlay feature within its layer's hit radius as `{ "kind": <granularity>, "id" }`, or `null`; the topmost (last declared) layer wins a tie.
+    /// 📍️ The grid over the current overlay features.
+    pub(crate) fn overlay_index(&self) -> &OverlayIndex {
+        self.overlay_index.get_or_init(|| OverlayIndex::build(&self.overlays))
+    }
+
+    /// 📦️ World bounds of the screen box around `points`, grown by `pad` pixels on every side.
+    pub(crate) fn world_bounds_of_screen(&self, points: &[Point], pad: f64) -> WorldBounds {
+        let (min, max) = points.iter().fold((Point::new(f64::INFINITY, f64::INFINITY), Point::new(f64::NEG_INFINITY, f64::NEG_INFINITY)), |(min, max), p| (Point::new(min.x.min(p.x), min.y.min(p.y)), Point::new(max.x.max(p.x), max.y.max(p.y))));
+        WorldBounds::of([Point::new(min.x - pad, min.y - pad), Point::new(max.x + pad, max.y + pad)].map(|corner| map_viewport::screen_to_world(&self.camera, &self.viewport, corner)))
+    }
+
+    /// 🎯️ The nearest pickable overlay feature within its layer's hit radius as `{ "kind": <granularity>, "id" }`, or `null`; markers, lines and area edges beat the interior of an area, and the topmost (last declared) layer wins a tie.
     pub fn hit_test_feature_json(&self, sx: f64, sy: f64) -> String {
-        let mut best: Option<(&str, &str, f64)> = None;
+        let mut best: Option<(&str, &str, (bool, f64))> = None;
         let layers: Vec<&MapOverlayLayer> = self.pickable_overlays().collect();
         for layer in layers.into_iter().rev() {
             let Some(granularity) = layer.granularity.as_deref() else {
                 continue;
             };
-            for feature in self.overlays.features(&layer.id) {
-                let Some(distance) = self.overlay_screen_distance(layer, feature, sx, sy) else {
+            let query = self.world_bounds_of_screen(&[Point::new(sx, sy)], layer.hit_radius_px.max(0.0) + 1.0);
+            for entry in self.overlay_index().candidates(&layer.id, query) {
+                let points: Vec<Point> = entry.world.iter().map(|world| map_viewport::world_to_screen(&self.camera, &self.viewport, *world)).collect();
+                let Some(distance) = map_overlay_distance(layer.geometry, &points, sx, sy) else {
                     continue;
                 };
-                if distance <= layer.hit_radius_px && best.is_none_or(|(_, _, best_distance)| distance < best_distance) {
-                    best = Some((granularity, feature.id.as_str(), distance));
+                let rank = (layer.geometry == MapOverlayGeometry::Area && distance == 0.0, distance);
+                if distance <= layer.hit_radius_px && best.is_none_or(|(_, _, best_rank)| rank < best_rank) {
+                    best = Some((granularity, entry.id.as_str(), rank));
                 }
             }
         }
         best.map_or_else(|| "null".into(), |(kind, id, _)| serde_json::json!({ "kind": kind, "id": id }).to_string())
     }
 
-    /// 🧺️ `{ "<pickable layer id>": [ids] }` with one (possibly empty) row per pickable overlay layer.
-    fn overlay_rows_json(&self, mut admits: impl FnMut(&MapOverlayLayer, &[Point]) -> bool) -> String {
+    /// 🧺️ `{ "<pickable layer id>": [ids] }` with one (possibly empty) row per pickable overlay layer, testing only the features near `region`.
+    fn overlay_rows_json(&self, region: &[Point], mut admits: impl FnMut(&MapOverlayLayer, &[Point]) -> bool) -> String {
+        let query = self.world_bounds_of_screen(region, 1.0);
         let mut rows = serde_json::Map::new();
         for layer in self.pickable_overlays() {
             let ids: Vec<serde_json::Value> = self
-                .overlays
-                .features(&layer.id)
-                .filter(|feature| {
-                    let points = self.overlay_screen_points(feature);
+                .overlay_index()
+                .candidates(&layer.id, query)
+                .into_iter()
+                .filter(|entry| {
+                    let points: Vec<Point> = entry.world.iter().map(|world| map_viewport::world_to_screen(&self.camera, &self.viewport, *world)).collect();
                     let enough = if layer.geometry == MapOverlayGeometry::Point { !points.is_empty() } else { points.len() >= 2 };
                     enough && admits(layer, &points)
                 })
-                .map(|feature| serde_json::Value::String(feature.id.clone()))
+                .map(|entry| serde_json::Value::String(entry.id.clone()))
                 .collect();
             rows.insert(layer.id.clone(), serde_json::Value::Array(ids));
         }
@@ -554,7 +542,7 @@ impl MapHost {
         let (min_x, max_x) = if x0 <= x1 { (x0, x1) } else { (x1, x0) };
         let (min_y, max_y) = if y0 <= y1 { (y0, y1) } else { (y1, y0) };
         let inside = |p: &Point| p.x >= min_x && p.x <= max_x && p.y >= min_y && p.y <= max_y;
-        self.overlay_rows_json(|layer, points| match layer.geometry {
+        self.overlay_rows_json(&[Point::new(min_x, min_y), Point::new(max_x, max_y)], |layer, points| match layer.geometry {
             MapOverlayGeometry::Point => inside(&points[0]),
             MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
                 if crossing {
@@ -569,9 +557,9 @@ impl MapHost {
     pub fn features_in_polygon_json(&self, points_json: &str, crossing: bool) -> String {
         let polygon: Vec<Point> = serde_json::from_str::<Vec<[f64; 2]>>(points_json).map(|rows| rows.into_iter().map(|[x, y]| Point::new(x, y)).collect()).unwrap_or_default();
         if polygon.len() < 3 {
-            return self.overlay_rows_json(|_, _| false);
+            return self.overlay_rows_json(&[], |_, _| false);
         }
-        self.overlay_rows_json(|layer, points| match layer.geometry {
+        self.overlay_rows_json(&polygon, |layer, points| match layer.geometry {
             MapOverlayGeometry::Point => map_point_in_polygon(points[0].x, points[0].y, &polygon),
             MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
                 if crossing {
@@ -612,11 +600,16 @@ impl MapHost {
     /// and tags the hover accordingly. Called at render time with the framework's `InteractionState`,
     /// not pushed arbitrarily by app code.
     pub fn sync_interaction(&mut self, granularity: &str, selected_ids: &[String], hovered_id: Option<&str>) {
-        self.selected.clear();
+        let mut selected = std::collections::BTreeMap::new();
         if !selected_ids.is_empty() {
-            self.selected.insert(granularity.to_string(), selected_ids.iter().cloned().collect());
+            selected.insert(granularity.to_string(), selected_ids.iter().cloned().collect());
         }
-        self.hovered_kind = hovered_id.map(|_| granularity.to_string());
+        let hovered_kind = hovered_id.map(|_| granularity.to_string());
+        if self.selected != selected || self.hovered_kind != hovered_kind || self.hovered_id.as_deref() != hovered_id {
+            self.marks_revision = self.marks_revision.wrapping_add(1);
+        }
+        self.selected = selected;
+        self.hovered_kind = hovered_kind;
         self.hovered_id = hovered_id.map(str::to_string);
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
     }
@@ -671,10 +664,10 @@ impl MapHost {
                 min_y = min_y.min(world.y);
                 max_y = max_y.max(world.y);
             }
-            let span = (max_x - min_x).max(max_y - min_y).max(64.0);
+            let fit = |pixels: f64, span: f64| pixels * 0.55 / span.max(f64::EPSILON);
             self.camera.x = (min_x + max_x) * 0.5;
             self.camera.y = (min_y + max_y) * 0.5;
-            self.camera.zoom = ((self.viewport.width as f64) * 0.55 / span).clamp(min_zoom, max_zoom);
+            self.camera.zoom = fit(self.viewport.width as f64, max_x - min_x).min(fit(self.viewport.height as f64, max_y - min_y)).min(FOCUS_ZOOM_MAX).clamp(min_zoom, max_zoom);
         }
         self.clamp_camera_to_world();
         self.push_event("camera", serde_json::json!({ "x": self.camera.x, "y": self.camera.y, "zoom": self.camera.zoom }));

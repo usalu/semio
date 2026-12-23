@@ -410,15 +410,16 @@ impl UiInputNode {
         self.icon_mode().is_some()
     }
 
-    /// 📎️ The shell verb (on the `framework` controller) a `file` input's press fires: it carries this input's own change action as `controllerId`/`action`/`args`, so the shell can open its file picker and answer with `{value}` — the picked file's NAME, as React's `InputView` commits `files[0].name` — on that action.
+    /// 📎️ The shell verb (on the `framework` controller) a `file` input's press fires: it carries this input's own change action as `controllerId`/`action`/`args`, so the shell can open its file picker and answer that action with the file answer React's `InputView` sends: `name`, `mediaType`, `size` and the base64 `payload` in the chunked import envelope.
     pub const PICK_FILE_ACTION: &'static str = "pickInputFile";
 
-    /// 📎️ [`Self::PICK_FILE_ACTION`] wrapping this input's change action and its `accept` filter; `None` for any kind but `file`.
+    /// 📎️ [`Self::PICK_FILE_ACTION`] wrapping this input's change action, its `accept` filter and its byte bound; `None` for any kind but `file`.
     pub fn pick_file_action(&self) -> Option<ActionDescriptor> {
         if self.input_kind != "file" {
             return None;
         }
         let mut fields = vec![("controllerId".to_string(), DslValue::String(self.on_change.controller_id.clone())), ("action".to_string(), DslValue::String(self.on_change.action.clone())), ("accept".to_string(), DslValue::String(self.accept.clone().unwrap_or_default()))];
+        fields.push(("maxBytes".to_string(), DslValue::Number(semio_framework_value::Number::UInt(u64::from(self.max_bytes.map_or(ui_contract::UI_INPUT_FILE_MAX_BYTES, |max| max.min(ui_contract::UI_INPUT_FILE_MAX_BYTES)))))));
         if let Some(args) = &self.on_change.args {
             fields.push(("args".to_string(), args.clone()));
         }

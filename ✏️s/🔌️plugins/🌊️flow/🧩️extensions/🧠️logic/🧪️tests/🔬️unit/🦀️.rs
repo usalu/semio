@@ -12,7 +12,7 @@ const STOCK: Grant = Grant { maximum_items: 32768, maximum_copy_bytes: 128 << 20
 const TURN: Grant = Grant { maximum_items: 1, maximum_copy_bytes: 4096, ..STOCK };
 const LIMIT: usize = 65_536;
 const FUEL: u64 = 4096;
-const SCANS: [&str; 6] = ["logic.equal", "logic.notEqual", "logic.all", "logic.any", "logic.none", "logic.countTrue"];
+const SCANS: [&str; 7] = ["logic.equal", "logic.notEqual", "logic.all", "logic.any", "logic.none", "logic.countTrue", "logic.firstTrue"];
 const ANY_SCHEMA: [&str; 8] = ["a", "b", "value", "whenTrue", "whenFalse", "default", "fallback", "result"];
 
 fn parse(source: &str) -> Json {
@@ -226,4 +226,10 @@ fn a_cancelled_scan_releases_everything() {
     drop(job);
     let stock = caller.stock();
     caller.retire(stock);
+}
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
 }

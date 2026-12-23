@@ -2,27 +2,107 @@
 //! [`BooleanFoldJob`] (compound cut and the three patterns). Their one-shot functions
 //! ([`section_solid_by_plane`], [`split_solid_by_plane`], [`compound_cut`]) are [`drive`] over these
 //! jobs, so each operation has exactly one implementation (ticket
-//! `26/09/09/PROCEDURAL-3D-END-TO-END`, lane J). A fold nests one [`BooleanStage`] per operand and
-//! reports their units as its own, so the boolean engine's phases stay visible through it.
+//! `26/09/09/PROCEDURAL-3D-END-TO-END`, lane J). Every nested [`BooleanStage`] reports its units as
+//! its job's own, so the boolean engine's phases stay visible through it.
 
 use super::*;
-use semio_framework_3d_brep_construction::primitives::ConvexHullJob;
 use super::BooleanStage;
-use semio_framework_3d_brep_construction::staged::{ChildLedger, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
-use semio_framework_3d_brep_tessellation::{TessellationJob, TessellationStep};
+use semio_framework_3d_brep_construction::staged::{ChildLedger, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+
+#[path = "🍃️sheets/🦀️.rs"]
+mod sheets;
+pub use sheets::{MemberSplitJob, SheetJob};
+#[path = "🧮️set/🦀️.rs"]
+mod set;
+pub use set::SetJob;
+
+// #region 🔖️HalfSpace
+
+/// ✂️ One side of the cutting plane being intersected with the solid, one boolean unit per advance.
+struct Clip {
+    stage: BooleanStage,
+    tool: SolidId,
+    ledger: ChildLedger,
+}
+
+impl Rung for Clip {
+    fn release(&mut self) -> bool {
+        !self.stage.close()
+    }
+}
+
+/// ✂️ What one advance of a [`Clip`] left behind.
+enum Clipped {
+    Working,
+    Solid(SolidId),
+    Empty,
+}
+
+/// 🧱 The box standing for the side of the plane `normal` points into: one face on the plane, wide and deep enough to cover `solid`.
+fn half_space(body: &mut Body, solid: SolidId, origin: Pnt3, normal: Vec3, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+    let bounds = solid_bounding_box(body, solid)?;
+    let center = Pnt3::new(0.5 * (bounds.min.x + bounds.max.x), 0.5 * (bounds.min.y + bounds.max.y), 0.5 * (bounds.min.z + bounds.max.z));
+    let diagonal = bounds.min.distance(bounds.max);
+    let offset = (center - origin).dot(normal);
+    let depth = diagonal + offset.abs();
+    let frame = Frame3::from_normal(center - normal * offset, normal).ok_or_else(|| KernelError::InvalidInput("plane normal must be non-zero".into()))?;
+    let local = make_box(body, 2.0 * diagonal, 2.0 * diagonal, depth, rec)?;
+    let corner = frame.origin - frame.x * diagonal - frame.y * diagonal;
+    let map = Affine3 { linear: Mat3::from_columns(frame.x, frame.y, frame.z), translation: Vec3::new(corner.x, corner.y, corner.z) };
+    let placed = transform_solid(body, local, &map, rec)?;
+    remove_solid_and_orphans(body, local, &HashSet::new(), rec);
+    Ok(placed)
+}
+
+impl Clip {
+    /// ✂️ Admits `solid ∩ side` into `plan`'s first phase; `None` when the fast paths already proved the side empty.
+    fn admit(body: &mut Body, solid: SolidId, (origin, normal, tol): (Pnt3, Vec3, f64), plan: &mut Plan, rec: &mut OpRecorder) -> Result<Option<Self>, KernelError> {
+        let tool = half_space(body, solid, origin, normal, rec)?;
+        match BooleanStage::new(body, solid, tool, BooleanOp::Intersect, tol, rec) {
+            Ok(stage) => {
+                let mut ledger = ChildLedger::default();
+                ledger.admit(plan, 0, &stage);
+                Ok(Some(Self { stage, tool, ledger }))
+            }
+            Err(KernelError::Boolean(BooleanError::EmptyResult)) => {
+                remove_solid_and_orphans(body, tool, &HashSet::new(), rec);
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    /// ⏱️ Advances the nested boolean by one unit.
+    fn advance(&mut self, body: &mut Body, plan: &mut Plan, rec: &mut OpRecorder) -> Result<Clipped, KernelError> {
+        let outcome = self.stage.advance(body, rec);
+        self.ledger.follow(plan, 0, &self.stage);
+        let clipped = match outcome {
+            Ok(StageStep::Done(StageOutput::Solid(solid))) => Clipped::Solid(solid),
+            Ok(_) => return Ok(Clipped::Working),
+            Err(KernelError::Boolean(BooleanError::EmptyResult)) => Clipped::Empty,
+            Err(error) => return Err(error),
+        };
+        remove_solid_and_orphans(body, self.tool, &HashSet::new(), rec);
+        Ok(clipped)
+    }
+}
+
+// #endregion 🔖️HalfSpace
 
 // #region 🔖️Section
 
-/// ✂️ Resumable [`section_solid_by_plane`]: one unit per solid face collects the in-plane vertices,
-/// one unit per solid edge samples its plane crossing, one unit builds the planar face.
+/// ✂️ Resumable [`section_solid_by_plane`]: the exact boolean of the solid with the half space in front of the plane (behind
+/// it when the solid only touches the plane from behind), then one unit that keeps the faces lying on the plane — one per
+/// connected material region, holes as inner loops.
 pub struct SectionJob {
+    solid: SolidId,
     origin: Pnt3,
     normal: Vec3,
     tol: f64,
-    faces: Vec<FaceId>,
-    edges: Vec<EdgeId>,
-    seen: HashSet<VertexId>,
-    points: Vec<Pnt3>,
+    behind: bool,
+    clip: Option<Clip>,
+    clipped: Option<SolidId>,
+    missed: bool,
     plan: Plan,
 }
 
@@ -32,11 +112,23 @@ impl SectionJob {
         require_tol(tol)?;
         require_solid(body, solid)?;
         let normal = plane_normal(normal)?;
-        let faces = body.solid_faces(solid);
-        let mut edges: Vec<EdgeId> = faces.iter().flat_map(|&face| body.face_coedges(face)).filter_map(|cid| body.coedges.get(cid).map(|co| co.edge)).collect::<HashSet<_>>().into_iter().collect();
-        edges.sort_unstable();
-        let plan = Plan::new(&[("vertices", faces.len()), ("edges", edges.len()), ("face", 1)]);
-        Ok(Self { origin, normal, tol, faces, edges, seen: HashSet::new(), points: Vec::new(), plan })
+        let plan = Plan::new(&[("section", 2)]);
+        Ok(Self { solid, origin, normal, tol, behind: false, clip: None, clipped: None, missed: false, plan })
+    }
+
+    /// ✂️ Copies the faces of `clipped` that lie on the plane and frees the rest of it.
+    fn faces_on_plane(&self, body: &mut Body, clipped: SolidId, rec: &mut OpRecorder) -> Result<Vec<FaceId>, KernelError> {
+        let on_plane: Vec<FaceId> = body
+            .solid_faces(clipped)
+            .into_iter()
+            .filter(|&face| {
+                matches!(body.faces.get(face).and_then(|face| body.surfaces.get(face.surface)), Some(Surface::Plane { frame })
+                    if frame.z.normalized().is_some_and(|z| z.cross(self.normal).norm_sq() <= 1e-12) && (frame.origin - self.origin).dot(self.normal).abs() <= self.tol * 10.0)
+            })
+            .collect();
+        let faces = on_plane.into_iter().map(|face| transform_face(body, face, &Affine3::IDENTITY, rec)).collect::<Result<Vec<_>, _>>()?;
+        remove_solid_and_orphans(body, clipped, &HashSet::new(), rec);
+        Ok(faces)
     }
 }
 
@@ -45,42 +137,48 @@ impl StagedOperation for SectionJob {
         self.plan.progress()
     }
 
+    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+        self.missed.then(|| BooleanAdjustment::PlaneBesideSolid.notice()).into_iter().collect()
+    }
+
+    fn close(&mut self) -> bool {
+        !self.clip.release()
+    }
+
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
-        let unit = self.plan.take().ok_or_else(|| KernelError::Operation("section job already finished".into()))?;
-        match unit.phase {
-            0 => {
-                for coedge in body.face_coedges(self.faces[unit.index]) {
-                    let Some((v0, _)) = body.coedge_endpoints(coedge) else { continue };
-                    if self.seen.insert(v0) {
-                        if let Some(vertex) = body.vertices.get(v0) {
-                            if ((vertex.position - self.origin).dot(self.normal)).abs() <= self.tol * 10.0 {
-                                self.points.push(vertex.position);
-                            }
-                        }
-                    }
-                }
+        self.plan.take().ok_or_else(|| KernelError::Operation("section job already finished".into()))?;
+        if let Some(clipped) = self.clipped {
+            let faces = self.faces_on_plane(body, clipped, rec)?;
+            self.missed = faces.is_empty();
+            self.plan.settle();
+            return Ok(StageStep::Done(StageOutput::Faces(faces)));
+        }
+        let mut clipped = Clipped::Working;
+        if self.clip.is_none() {
+            let normal = if self.behind { -self.normal } else { self.normal };
+            self.clip = Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?;
+            if self.clip.is_none() {
+                clipped = Clipped::Empty;
             }
-            1 => {
-                let Some(edge) = body.edges.get(self.edges[unit.index]) else { return Ok(StageStep::Working) };
-                let Some(v0) = body.vertices.get(edge.v0).map(|v| v.position) else { return Ok(StageStep::Working) };
-                let Some(v1) = body.vertices.get(edge.v1).map(|v| v.position) else { return Ok(StageStep::Working) };
-                let d0 = (v0 - self.origin).dot(self.normal);
-                let d1 = (v1 - self.origin).dot(self.normal);
-                if d0 * d1 > 0.0 {
-                    return Ok(StageStep::Working);
-                }
-                let denom = d0 - d1;
-                if denom.abs() <= 1e-15 {
-                    return Ok(StageStep::Working);
-                }
-                self.points.push(v0 + (v1 - v0) * (d0 / denom));
+        }
+        if let Some(clip) = self.clip.as_mut() {
+            clipped = clip.advance(body, &mut self.plan, rec)?;
+        }
+        match clipped {
+            Clipped::Working => {}
+            Clipped::Solid(solid) => {
+                self.clip = None;
+                self.clipped = Some(solid);
             }
-            _ => {
-                if self.points.len() < 3 {
-                    return Ok(StageStep::Done(StageOutput::Faces(Vec::new())));
-                }
-                let face = semio_framework_3d_brep_construction::primitives::make_planar_face_from_points(body, &self.points, rec)?;
-                return Ok(StageStep::Done(StageOutput::Faces(vec![face])));
+            Clipped::Empty if !self.behind => {
+                self.clip = None;
+                self.behind = true;
+                self.plan.grow(0, 1);
+            }
+            Clipped::Empty => {
+                self.missed = true;
+                self.plan.settle();
+                return Ok(StageStep::Done(StageOutput::Faces(Vec::new())));
             }
         }
         Ok(StageStep::Working)
@@ -91,39 +189,16 @@ impl StagedOperation for SectionJob {
 
 // #region 🔖️Split
 
-/// ✂️ Triangles classified per classification unit.
-const SPLIT_CHUNK: usize = 256;
-
-/// ✂️ Phase indices of a [`SplitJob`] plan.
-const TESSELLATE: usize = 0;
-const CLASSIFY: usize = 1;
-const POSITIVE: usize = 2;
-const NEGATIVE: usize = 3;
-
-/// ✂️ One side of a split under construction.
-#[derive(Default)]
-struct Side {
-    triangles: Vec<[Pnt3; 3]>,
-    points: Vec<Pnt3>,
-    hull: Option<ConvexHullJob>,
-    ledger: ChildLedger,
-}
-
-/// ✂️ Resumable [`split_solid_by_plane`]: a nested [`TessellationJob`]'s units, one unit per chunk of
-/// classified triangles, then one unit per side that builds its solid from the triangle soup — or,
-/// when the soup does not close or the tessellation did not straddle the plane, runs a nested
-/// [`ConvexHullJob`] over the side's points.
+/// ✂️ Resumable [`split_solid_by_plane`]: the exact boolean of the solid with the half space on each side of the plane. A side
+/// may hold several disjoint lumps; a plane that misses or only touches the solid leaves one side empty
+/// ([`BooleanAdjustment::PlaneBesideSolid`]).
 pub struct SplitJob {
     solid: SolidId,
     origin: Pnt3,
     normal: Vec3,
     tol: f64,
-    tessellation: Option<TessellationJob>,
-    mesh: Option<MeshTransfer>,
-    positive: Side,
-    negative: Side,
-    hull_only: bool,
-    first: Option<SolidId>,
+    clip: Option<Clip>,
+    sides: Vec<Option<SolidId>>,
     plan: Plan,
 }
 
@@ -133,57 +208,8 @@ impl SplitJob {
         require_tol(tol)?;
         require_solid(body, solid)?;
         let normal = plane_normal(normal)?;
-        let tessellation = TessellationJob::new(tol.max(1e-3));
-        let plan = Plan::new(&[("tessellate", tessellation.progress().units_total.max(1)), ("classify", 0), ("positive", 1), ("negative", 1)]);
-        Ok(Self { solid, origin, normal, tol, tessellation: Some(tessellation), mesh: None, positive: Side::default(), negative: Side::default(), hull_only: false, first: None, plan })
-    }
-
-    /// ✂️ Classifies one chunk of triangles by their centroid's side of the plane.
-    fn classify(&mut self, index: usize) -> Result<(), KernelError> {
-        let mesh = self.mesh.as_ref().ok_or_else(|| KernelError::Operation("split: tessellation did not finish".into()))?;
-        let npos = mesh.position.len() / 3;
-        let triangles = mesh.index.as_chunks::<3>().0;
-        for tri in &triangles[index * SPLIT_CHUNK..((index + 1) * SPLIT_CHUNK).min(triangles.len())] {
-            let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
-            if i0 >= npos || i1 >= npos || i2 >= npos {
-                return Err(KernelError::InvalidInput("mesh index out of range".into()));
-            }
-            let p0 = mesh_position(mesh, i0);
-            let p1 = mesh_position(mesh, i1);
-            let p2 = mesh_position(mesh, i2);
-            let c = Pnt3::new((p0.x + p1.x + p2.x) / 3.0, (p0.y + p1.y + p2.y) / 3.0, (p0.z + p1.z + p2.z) / 3.0);
-            let d = (c - self.origin).dot(self.normal);
-            if d >= -self.tol {
-                self.positive.triangles.push([p0, p1, p2]);
-                self.positive.points.extend([p0, p1, p2]);
-            }
-            if d <= self.tol {
-                self.negative.triangles.push([p0, p1, p2]);
-                self.negative.points.extend([p0, p1, p2]);
-            }
-        }
-        Ok(())
-    }
-
-    /// ✂️ Advances one side's solid by one unit; `Some` once its solid exists.
-    fn build_side(body: &mut Body, hull_only: bool, side: &mut Side, plan: &mut Plan, phase: usize, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
-        if side.hull.is_none() {
-            if !hull_only {
-                if let Ok(id) = solid_from_triangle_soup(body, &side.triangles, rec) {
-                    return Ok(Some(id));
-                }
-            }
-            let hull = ConvexHullJob::new(&side.points)?;
-            side.ledger.admit(plan, phase, &hull);
-            side.hull = Some(hull);
-        }
-        let hull = side.hull.as_mut().expect("hull admitted above");
-        let step = hull.advance(body, rec)?;
-        side.ledger.follow(plan, phase, hull);
-        match step {
-            StageStep::Done(StageOutput::Solid(id)) => Ok(Some(id)),
-            _ => Ok(None),
-        }
+        let plan = Plan::new(&[("split", 2)]);
+        Ok(Self { solid, origin, normal, tol, clip: None, sides: Vec::new(), plan })
     }
 }
 
@@ -192,49 +218,39 @@ impl StagedOperation for SplitJob {
         self.plan.progress()
     }
 
-    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
-        let unit = self.plan.take().ok_or_else(|| KernelError::Operation("split job already finished".into()))?;
-        match unit.phase {
-            TESSELLATE => {
-                let job = self.tessellation.as_mut().ok_or_else(|| KernelError::Operation("split: tessellation already finished".into()))?;
-                let step=job.step(body,semio_framework_3d_brep_tessellation::TessellationInput::Solid(self.solid),1)?;
-                if matches!(step,TessellationStep::Working(_)) {self.plan.grow(TESSELLATE,1);}
-                if let TessellationStep::Done(_) = step {
-                    let (mesh, _) = self.tessellation.take().and_then(TessellationJob::into_mesh).ok_or_else(|| KernelError::Operation("split: tessellation produced no mesh".into()))?;
-                    if mesh.index.len() % 3 != 0 {
-                        return Err(KernelError::InvalidInput("mesh index length must be a multiple of 3".into()));
-                    }
-                    self.plan.grow(CLASSIFY, (mesh.index.len() / 3).div_ceil(SPLIT_CHUNK));
-                    self.mesh = Some(mesh);
-                }
-            }
-            CLASSIFY => self.classify(unit.index)?,
-            POSITIVE => {
-                if unit.index == 0 {
-                    self.mesh = None;
-                    self.hull_only = self.positive.triangles.is_empty() || self.negative.triangles.is_empty();
-                    if self.hull_only {
-                        let (origin, normal, tol) = (self.origin, self.normal, self.tol);
-                        let vertices = solid_vertex_positions(body, self.solid);
-                        self.positive.points = vertices.iter().copied().filter(|p| (*p - origin).dot(normal) >= -tol).collect();
-                        self.negative.points = vertices.iter().copied().filter(|p| (*p - origin).dot(normal) <= tol).collect();
-                        if self.positive.points.len() < 4 || self.negative.points.len() < 4 {
-                            return Err(KernelError::Boolean(BooleanError::InvalidResult("split_solid_by_plane: one side has too few points".into())));
-                        }
-                    }
-                }
-                if let Some(solid) = Self::build_side(body, self.hull_only, &mut self.positive, &mut self.plan, POSITIVE, rec)? {
-                    self.first = Some(solid);
-                }
-            }
-            _ => {
-                let Some(positive) = self.first else { return Err(KernelError::Operation("split: the positive side was not built".into())) };
-                if let Some(negative) = Self::build_side(body, self.hull_only, &mut self.negative, &mut self.plan, NEGATIVE, rec)? {
-                    return Ok(StageStep::Done(StageOutput::Solids(vec![positive, negative])));
-                }
-            }
+    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+        match self.sides[..] {
+            [positive, negative] => BooleanAdjustment::of_sides(&positive, &negative).map(BooleanAdjustment::notice).into_iter().collect(),
+            _ => Vec::new(),
         }
-        Ok(StageStep::Working)
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.clip.release() || self.sides.release())
+    }
+
+    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+        self.plan.take().ok_or_else(|| KernelError::Operation("split job already finished".into()))?;
+        if self.clip.is_none() {
+            let normal = if self.sides.is_empty() { self.normal } else { -self.normal };
+            self.clip = Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?;
+        }
+        let side = match self.clip.as_mut() {
+            None => None,
+            Some(clip) => match clip.advance(body, &mut self.plan, rec)? {
+                Clipped::Working => return Ok(StageStep::Working),
+                Clipped::Empty => None,
+                Clipped::Solid(solid) => Some(solid),
+            },
+        };
+        self.clip = None;
+        self.sides.push(side);
+        let [positive, negative] = self.sides[..] else { return Ok(StageStep::Working) };
+        if positive.is_none() && negative.is_none() {
+            return Err(KernelError::Operation("split left neither side of the plane".into()));
+        }
+        self.plan.settle();
+        Ok(StageStep::Done(StageOutput::Sides([positive, negative])))
     }
 }
 
@@ -294,6 +310,20 @@ impl BooleanFoldJob {
 impl StagedOperation for BooleanFoldJob {
     fn progress(&self) -> StageProgress {
         self.plan.progress()
+    }
+
+    fn folded(&self) -> usize {
+        self.next_operand
+    }
+
+    fn close(&mut self) -> bool {
+        if let Some((stage, _)) = &mut self.child {
+            if stage.close() {
+                self.child = None;
+            }
+            return false;
+        }
+        !self.operands.release()
     }
 
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {

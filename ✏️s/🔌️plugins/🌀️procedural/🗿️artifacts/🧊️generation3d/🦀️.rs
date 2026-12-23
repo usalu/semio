@@ -38,6 +38,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "29:s.procedural.generation3d@1/*19:s.stdio.txt@utf-8/*")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation3d.composer.json")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.json@rfc8259/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "29:s.procedural.generation3d@1/*22:s.stdio.json@rfc8259/*")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.procedural.generation3d.codec.document")?, ArtifactCapabilityKind::codec())
                 .descriptor(b"generation.3d:generation3d")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::codec(), "generation.3d")?)?

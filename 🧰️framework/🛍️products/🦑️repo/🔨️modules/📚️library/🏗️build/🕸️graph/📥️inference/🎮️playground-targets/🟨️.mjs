@@ -1,6 +1,7 @@
 import{projectSourcePathV1}from"../../../📥️inputs/💾️storage/🟨️.mjs";
 import{isOpaqueSourcePathV1,opaqueSourceInputExclusionsV1}from"../../../📥️inputs/👻️opaque-source/🟨️.mjs";
 import {playgroundFactoryOwnersV1} from "./🧩️factory-owners.mjs";
+import { hostedPlaygroundOwnerV1, playgroundClosureRootsV1 } from "../../../../🕸️dependencies/🧩️runtime/🟨️.mjs";
 /** 🎮️ Projects playground catalog rows into session, preparation, activation, serving and site targets. */
 import { advanceScriptInvocation, checkScriptInvocation, requireIssuedResourceControlInvocationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -45,7 +46,7 @@ export function collectPlaygroundCatalog(configFiles, workspaceRoot,catalogContr
   }
   for (const {path,manifest,buildCatalog} of playgroundFactoryOwnersV1(candidates)) {
     const metadata = manifest.package.metadata, id = metadata.component.package.slice(6), root = buildPath(dirname(path));
-    for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
+    for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, ...hostedPlaygroundOwnerV1(row, id), cratePath: root,buildCatalog });
   }
   return playgrounds;
 }
@@ -113,12 +114,12 @@ export function playgroundSessionTargets(configFiles, workspaceRoot,catalogContr
     components.set(pluginId,{...metadata.semio,pluginId,ownerRoot:buildPath(join(root,"..","..")),project:existsSync(projectFile)?JSON.parse(readFileSync(projectFile,"utf8")).name:manifest.package.name,dependsOn:[...(metadata.semio.extends?[metadata.semio.extends]:[]),...(metadata.semio["depends-on"]??[])]});
     for(const row of metadata.semio.playground??[]) {
       if(typeof row.variant!=="string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.variant) || playgrounds.has(row.variant)) throw new Error("Invalid or duplicate playground variant in "+file);
-      playgrounds.set(row.variant,{...row,pluginId,buildCatalog});
+      playgrounds.set(row.variant,{...row,...hostedPlaygroundOwnerV1(row,pluginId),buildCatalog});
     }
   }
   return Object.fromEntries([...playgrounds].sort(([a],[b])=>a.localeCompare(b)).map(([variant,row])=>["session-"+variant,withCacheDecision(executionTargetV1("source",{
     cache:true,
-    inputs:["default",{dependentTasksOutputFiles:"**/*",transitive:true},...[...loaded.runtimeComponentClosure([...components.values()],[{id:row.pluginId,appScoped:row.app!==undefined}])].sort().flatMap(id=>["🛂️.descriptor.semio","🔣️.json"].map(name=>`{workspaceRoot}/${components.get(id).ownerRoot}/${name}`))],
+    inputs:["default",{dependentTasksOutputFiles:"**/*",transitive:true},...[...loaded.runtimeComponentClosure([...components.values()],playgroundClosureRootsV1(row))].sort().flatMap(id=>["🛂️.descriptor.semio","🔣️.json"].map(name=>`{workspaceRoot}/${components.get(id).ownerRoot}/${name}`))],
     dependsOn:[row.buildCatalog.project+":"+row.buildCatalog.generateTarget],
     outputs:["{workspaceRoot}/.cache/b/p/m/browser/{options.env.SEMIO_BUILD_MODE}/sessions/"+variant],
     options:{command:"repo ./📜️script.ts session "+variant,env:{SEMIO_PLUGIN_CATALOG:join(workspaceRoot,row.buildCatalog.publication.outputRoot)}},
@@ -165,7 +166,7 @@ async function scanPlaygroundComponentsV1(configFiles, workspaceRoot, catalogCon
   for (const {path,manifest,buildCatalog} of playgroundFactoryOwnersV1(candidates)) {
     const metadata = manifest.package.metadata, id = metadata.component.package.slice(6), root = buildPath(dirname(path));
     components.set(id, { ...metadata.semio, cratePath: root, project: projectAt(root)?.name ?? manifest.package.name });
-    for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
+    for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, ...hostedPlaygroundOwnerV1(row, id), cratePath: root,buildCatalog });
   }
   return { components, playgrounds, projectOwners };
 }
@@ -236,8 +237,8 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     if (!Number.isSafeInteger(wgpuPort) || wgpuPort < 1 || wgpuPort > 65535) throw Error("Invalid declared WGPU listener port");
     const componentRows = [...components].map(([pluginId,row])=>({...row,pluginId,dependsOn:[...(row.extends?[row.extends]:[]),...(row["depends-on"]??[])]}));
     const sources=[...(playground.engines??[]).map(path=>buildPath(relative(workspaceRoot,resolve(workspaceRoot,path,PROJECT_BASENAME)))),...[playground.nativeHost,playground.mcpHost].filter(Boolean).flatMap(host=>[`${host.cratePath}/Cargo.toml`,`${host.cratePath}/${PROJECT_BASENAME}`]),...(playground.devContribution?[playground.devContribution]:[]),...(composition===undefined?[]:[composition])];
-    const request={component:playground.pluginId,appScoped:playground.app!==undefined,sources};
-    let admission=loaded.runtimeInputAdmissionV1(componentRows,[{id:request.component,appScoped:request.appScoped}],sources,path=>existsSync(join(workspaceRoot,path)));
+    const request={component:playground.pluginId,appScoped:playground.app!==undefined||playground.guests!==undefined,...(playground.guests===undefined?{}:{guests:playground.guests}),sources};
+    let admission=loaded.runtimeInputAdmissionV1(componentRows,playgroundClosureRootsV1(playground),sources,path=>existsSync(join(workspaceRoot,path)));
     if(admission.status==="admitted")for(const id of admission.selected){try{await componentPrerequisites(id);}catch(error){if(error.code!=="NATIVE_INPUT_ADMISSION")throw error;const missing=buildPath(relative(workspaceRoot,error.manifest));sources.push(missing);admission={schemaVersion:1,status:"refused",missing:{kind:"source",value:missing}};break;}}
     if(admission.status==="refused") {
       const command=`repo ${JSON.stringify(join(workspaceRoot,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/📜️script.ts"))} runtime-input-check ${Buffer.from(JSON.stringify(request)).toString("base64")}`;
@@ -250,8 +251,8 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     const nativeHost=loaded.admitPlaygroundNativeHostV1(playground.nativeHost,nativeHostOwner,`playground ${playground.variant}, nativeHost`);
     const mcpHost=loaded.admitPlaygroundNativeHostV1(playground.mcpHost,nativeHostOwner,`playground ${playground.variant}, mcpHost`);
     if(mcpHost)for(const profile of ["prototype","release"])for(const transport of ["stdio","http"])result[gname("mcp",playground.variant,transport,profile)]=withCacheDecision({cache:false,continuous:true,outputs:[],dependsOn:[`${mcpHost.project}:${mcpHost.target}`],options:{command:`repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📜️script.ts mcp ${playground.variant} ${profile} ${transport}`,forwardAllArgs:true}},"continuous","serves-until-stopped");
-    const bootSelected = loaded.runtimeComponentClosure(componentRows, [{ id: playground.pluginId, appScoped: true }]);
-    const selected = loaded.runtimeComponentClosure(componentRows, [{ id: playground.pluginId, appScoped: playground.app !== undefined }]);
+    const bootSelected = loaded.runtimeComponentClosure(componentRows, playgroundClosureRootsV1(playground, "boot"));
+    const selected = loaded.runtimeComponentClosure(componentRows, playgroundClosureRootsV1(playground));
     const bootComponents=await componentTargetsOf(bootSelected),selectedComponents=await componentTargetsOf(selected);
     const engines = new Set([...new Set([...(playground.engines ?? []), ...loaded.declaredBrowserSessionEnginesV1(workspaceRoot, playground.devContribution)])].map((path) => {
       const root = buildPath(relative(workspaceRoot, resolve(workspaceRoot, path))), project = projectAt(root);

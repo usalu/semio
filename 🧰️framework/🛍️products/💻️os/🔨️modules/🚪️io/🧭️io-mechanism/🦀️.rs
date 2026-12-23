@@ -5,7 +5,7 @@
 pub use semio_framework_io_control::{IoRunControl, IoNativeDirection};
 use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
 use semio_framework_artifact_reference::{ArtifactDialect, Dialect};
-use semio_framework_io_schema::{Confidence, IoEntryDescriptor, IoError, IoFidelity, IoOutcome, IoPayload, IoResult, IoRoute, CARRIER_BINARY, CARRIER_TEXT, SQLITE_SNAPSHOT};
+use semio_framework_io_schema::{Confidence, IoEntryDescriptor, IoError, IoFidelity, IoOutcome, IoPayload, IoResult, IoRoute, SQLITE_SNAPSHOT, best_io_route, IO_ROUTE_MAX_HOPS};
 use semio_framework_io_sqlite_snapshot::{SnapshotEncoding, SqliteDatabase, SqliteDatabaseLimits, SqliteRow, SqliteTable, SqliteValue, SqliteSnapshotProgress, SqliteSnapshotControl, SqliteSnapshotPhase, export_sqlite_database, import_sqlite_database, export_sqlite_database_controlled, import_sqlite_database_controlled};
 use semio_framework_diagnostic::Diagnostic;
 use semio_os_store_space_history::io::sqlite::snapshot::settlement::TypedFileSettlement;
@@ -13,7 +13,7 @@ use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_framework_value::retirement::RetireOwned as _;
 use semio_os_store_codec_registry::lifted_sqlite_snapshot_workspace::staged;
 use semio_os_store_codec_registry::sqlite_snapshot_retirement::settle;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::RwLock;
 
 #[path="../📤️serialization/📦️owned/🦀️.rs"]
@@ -115,14 +115,6 @@ pub enum IoEntryDirection {
     Import,
 }
 
-/// 🛤️ One registered entry seen from its native side — the shape a package descriptor lists as an import/export row.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct IoNativeRoute {
-    pub native: ArtifactDialect,
-    pub foreign: ArtifactDialect,
-    pub direction: IoEntryDirection,
-}
-
 /// 🧾️ Type-erased io vtable row: one directed hop `from -> into` at a declared `fidelity`, its native side `direction`, an
 /// optional `sniff` (carrier-dialect identification), and the erased `run` this hop executes.
 pub struct IoEntry {
@@ -150,12 +142,12 @@ fn descriptor_of(entry: &IoEntry) -> IoEntryDescriptor {
 //#endregion 🔖️Entry
 
 //#region 🔖️Registry
-type EntryKey = (ArtifactDialect, ArtifactDialect);
-type EntryMap = BTreeMap<EntryKey, &'static IoEntry>;
+pub(super) type EntryKey = (ArtifactDialect, ArtifactDialect);
+pub(super) type EntryMap = BTreeMap<EntryKey, &'static IoEntry>;
 
 static IO_MECHANISM_REGISTRY: std::sync::OnceLock<RwLock<EntryMap>> = std::sync::OnceLock::new();
 
-fn io_mechanism_registry() -> &'static RwLock<EntryMap> {
+pub(super) fn io_mechanism_registry() -> &'static RwLock<EntryMap> {
     IO_MECHANISM_REGISTRY.get_or_init(|| RwLock::new(BTreeMap::new()))
 }
 
@@ -384,7 +376,7 @@ impl std::error::Error for IoRegistryError {}
 // helper, not a fn-pointer slot, so per R2's O1 it keeps the literal `async` keyword rather
 // than staying sync — restructured off the match guard so the `.await` has a plain expression
 // position to live in.
-fn build_proposed(entries: &[&'static IoEntry]) -> Result<EntryMap, IoRegistryError> {
+pub(super) fn build_proposed(entries: &[&'static IoEntry]) -> Result<EntryMap, IoRegistryError> {
     let mut proposed: EntryMap = BTreeMap::new();
     for entry in entries {
         let key = (ArtifactDialect::from(entry.from), ArtifactDialect::from(entry.into));
@@ -402,7 +394,7 @@ fn build_proposed(entries: &[&'static IoEntry]) -> Result<EntryMap, IoRegistryEr
     Ok(proposed)
 }
 
-fn validate_against(existing: &EntryMap, proposed: &EntryMap) -> Result<(), IoRegistryError> {
+pub(super) fn validate_against(existing: &EntryMap, proposed: &EntryMap) -> Result<(), IoRegistryError> {
     for (key, entry) in proposed {
         if let Some(current) = existing.get(key) {
             if !same_io_entry(current, entry) {
@@ -433,86 +425,11 @@ pub fn io_register(entries: &'static [IoEntry]) -> Result<(), IoRegistryError> {
 //#endregion 🔖️Registry
 
 //#region 🔖️Route
-// 🐛️ terra-io-thunks: recursive `async fn` needs its own recursive call boxed (E0733) — the
-// codemod added `async` to a self-recursive traversal without that step. `Box::pin(..).await`
-// is the standard idiom, not an E-class exception (nothing here is a fn-pointer slot).
-async fn walk_routes(registry: &EntryMap, current: &ArtifactDialect, into: &ArtifactDialect, remaining_hops: u8, path: &mut Vec<&'static IoEntry>, visited: &mut BTreeSet<ArtifactDialect>, candidates: &mut Vec<Vec<&'static IoEntry>>) {
-    if remaining_hops == 0 {
-        return;
-    }
-    for (key, entry) in registry.iter() {
-        if &key.0 != current || visited.contains(&key.1) {
-            continue;
-        }
-        let next = key.1.clone();
-        path.push(entry);
-        if &next == into {
-            candidates.push(path.clone());
-        } else {
-            visited.insert(next.clone());
-            Box::pin(walk_routes(registry, &next, into, remaining_hops - 1, path, visited, candidates)).await;
-            visited.remove(&next);
-        }
-        path.pop();
-    }
-}
-
-async fn route_rank(route: &[&'static IoEntry]) -> (std::cmp::Reverse<u8>, usize, String) {
-use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
-
-    let min_fidelity = route.iter().map(|entry| entry.fidelity.rank()).min().unwrap_or(0);
-    let joined = route.iter().map(|entry| ArtifactDialect::from(entry.into).to_coordinate()).collect::<Vec<_>>().join(",");
-    (std::cmp::Reverse(min_fidelity), route.len(), joined)
-}
-
-async fn rank_to_fidelity(rank: u8) -> IoFidelity {
-    match rank {
-        3 => IoFidelity::Exact,
-        2 => IoFidelity::Canonical,
-        1 => IoFidelity::Semantic,
-        _ => IoFidelity::Lossy,
-    }
-}
-
-/// 🌉️ Breadth-bounded, cycle-free enumeration of every simple path `from -> into` up to
-/// `max_hops` (clamped to ≤3), picking the best by (1) highest MINIMUM fidelity along the
-/// route, (2) fewest hops, (3) lexicographic order of the joined `to_coordinate()` strings of
-/// every dialect visited after `from`. Sorting the FULL candidate set at the end (rather than
-/// short-circuiting on the first hit) plus the registry already being a `BTreeMap` (whose
-/// iteration order never depends on insertion order) together give `route_is_deterministic`.
-// 🐛️ terra-io-thunks: `Vec::sort_by`'s comparator is a plain synchronous `FnMut` (std's fixed
-// signature, not ours to make async) so it can never itself call the now-`async`
-// `route_rank`/`rank_to_fidelity`/`descriptor_of` — those stay `async fn` per O1 (they are
-// regular helpers, not fn-pointer slots) and this function awaits them into plain values FIRST,
-// then sorts/maps over the already-resolved data synchronously.
-async fn resolve_route(registry: &EntryMap, from: &ArtifactDialect, into: &ArtifactDialect, max_hops: u8) -> IoResult<IoRoute> {
-use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
-
-    let max_hops = max_hops.min(3);
-    if max_hops == 0 {
-        return Err(IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, format!("io_route {} -> {}: max_hops clamped to 0", from.to_coordinate(), into.to_coordinate()))));
-    }
-    let mut candidates: Vec<Vec<&'static IoEntry>> = Vec::new();
-    let mut path: Vec<&'static IoEntry> = Vec::new();
-    let mut visited: BTreeSet<ArtifactDialect> = BTreeSet::new();
-    visited.insert(from.clone());
-    walk_routes(registry, from, into, max_hops, &mut path, &mut visited, &mut candidates).await;
-    if candidates.is_empty() {
-        return Err(IoError::from_value_error(ValueError::new(ValueRefusalKind::UnsupportedOwner, format!("no io route from {} to {} within {max_hops} hops", from.to_coordinate(), into.to_coordinate()))));
-    }
-    let mut ranked = Vec::with_capacity(candidates.len());
-    for route in candidates {
-        let rank = route_rank(&route).await;
-        ranked.push((rank, route));
-    }
-    ranked.sort_by(|a, b| a.0.cmp(&b.0));
-    let best = ranked.into_iter().next().expect("candidates checked non-empty above").1;
-    let fidelity = rank_to_fidelity(best.iter().map(|entry| entry.fidelity.rank()).min().expect("a route has at least one hop")).await;
-    let mut hops = Vec::with_capacity(best.len());
-    for entry in &best {
-        hops.push(descriptor_of(entry));
-    }
-    Ok(IoOutcome::clean(IoRoute { hops, fidelity }))
+/// 🌉️ [`best_io_route`] over one registry's entries.
+fn resolve_route(registry: &EntryMap, from: &ArtifactDialect, into: &ArtifactDialect, max_hops: u8) -> IoResult<IoRoute> {
+    best_io_route(registry.values().map(|entry| descriptor_of(entry)), from, into, max_hops).map(IoOutcome::clean).ok_or_else(|| {
+        IoError::from_value_error(ValueError::new(ValueRefusalKind::UnsupportedOwner, format!("no io route from {} to {} within {} hops", from.to_coordinate(), into.to_coordinate(), max_hops.min(IO_ROUTE_MAX_HOPS))))
+    })
 }
 
 /// 🌉️ `resolve_route` against the process-wide registry.
@@ -523,8 +440,8 @@ pub async fn io_route(from: &ArtifactDialect, into: &ArtifactDialect, max_hops: 
             return Ok(IoOutcome::clean(IoRoute { hops: vec![hop], fidelity: IoFidelity::Exact }));
         }
     }
-    let registry = io_mechanism_registry().read().map_err(|_| refusal(ValueRefusalKind::InvariantViolated, "io mechanism registry unavailable"))?.clone();
-    resolve_route(&registry, from, into, max_hops).await
+    let registry = io_mechanism_registry().read().map_err(|_| refusal(ValueRefusalKind::InvariantViolated, "io mechanism registry unavailable"))?;
+    resolve_route(&registry, from, into, max_hops)
 }
 
 fn typed_snapshot_codec<P:semio_os_store_space_history::lifted_serialization::ArtifactSqliteSnapshotHost+'static>(dialect:&ArtifactDialect)->Result<(),IoError>{
@@ -871,25 +788,29 @@ pub fn io_run_with_snapshot_control(route: &IoRoute, input: &mut Option<IoPayloa
 
 //#region 🔖️Identify
 async fn resolve_identify(registry: &EntryMap, payload: &IoPayload) -> Vec<(ArtifactDialect, Confidence)> {
-use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
-
-    let carrier = ArtifactDialect::from(match payload {
-        IoPayload::Binary(_) => CARRIER_BINARY,
-        IoPayload::Text(_) => CARRIER_TEXT,
-    });
-    let mut found: Vec<(ArtifactDialect, Confidence)> = registry
-        .values()
-        .filter(|entry| ArtifactDialect::from(entry.from) == carrier)
-        .filter_map(|entry| entry.sniff.map(|sniff| (ArtifactDialect::from(entry.into), sniff(payload))))
-        .filter(|(_, confidence)| *confidence != Confidence::None)
-        .collect();
-    found.sort_by(|a, b| b.1.rank().cmp(&a.1.rank()).then_with(|| a.0.to_coordinate().cmp(&b.0.to_coordinate())));
+    let mut best: BTreeMap<String, (ArtifactDialect, Confidence)> = BTreeMap::new();
+    for (carrier, payload) in payload.carriers() {
+        let carrier = ArtifactDialect::from(carrier);
+        for entry in registry.values().filter(|entry| ArtifactDialect::from(entry.from) == carrier) {
+            let confidence = entry.sniff.map_or(Confidence::None, |sniff| sniff(&payload));
+            if confidence == Confidence::None {
+                continue;
+            }
+            let into = ArtifactDialect::from(entry.into);
+            let found = best.entry(into.to_coordinate()).or_insert((into, confidence));
+            if confidence.rank() > found.1.rank() {
+                found.1 = confidence;
+            }
+        }
+    }
+    let mut found: Vec<(ArtifactDialect, Confidence)> = best.into_values().collect();
+    found.sort_by_key(|(_, confidence)| std::cmp::Reverse(confidence.rank()));
     found
 }
 
-/// 🔍️ Runs `sniff` of every entry whose `from` is the carrier dialect matching `payload`'s own
-/// variant (`CARRIER_BINARY` for `Binary`, `CARRIER_TEXT` for `Text` — never both), drops
-/// `Confidence::None`, sorts by confidence (descending) then coordinate (ascending).
+/// 🔍️ Runs `sniff` of every entry of each carrier that may identify `payload` (`IoPayload::carriers`: raw bytes that are UTF-8
+/// also ask the text carrier), drops `Confidence::None`, keeps each dialect once at its highest confidence and sorts by
+/// confidence (descending) then coordinate (ascending).
 pub async fn io_identify(payload: &IoPayload) -> Vec<(ArtifactDialect, Confidence)> {
     io_identify_with_snapshot_control(payload, SqliteDatabaseLimits::default(), &mut |_| true).await.unwrap_or_default()
 }
@@ -934,18 +855,18 @@ pub fn io_entries() -> Vec<IoEntryDescriptor> {
     }
 }
 
-/// 🛣️ Every registered entry from its native side ([`IoNativeRoute`], registry order) — what `describe` lists as a package's
-/// import/export rows. The synthesized native ↔ sqlite-snapshot hops of [`io_entries`] are generic, not registered entries.
-pub fn io_native_routes() -> Vec<IoNativeRoute> {
+/// 🛣️ Every registered entry paired with its native dialect, in registry order — what `describe` lists as a package's IO
+/// entries. The synthesized native ↔ sqlite-snapshot hops of [`io_entries`] are generic, not registered entries.
+pub fn io_native_entries() -> Vec<(ArtifactDialect, IoEntryDescriptor)> {
     let Ok(registry) = io_mechanism_registry().read() else { return Vec::new() };
     registry
         .values()
         .map(|entry| {
-            let (from, into) = (ArtifactDialect::from(entry.from), ArtifactDialect::from(entry.into));
-            match entry.direction {
-                IoEntryDirection::Export => IoNativeRoute { native: from, foreign: into, direction: entry.direction },
-                IoEntryDirection::Import => IoNativeRoute { native: into, foreign: from, direction: entry.direction },
-            }
+            let native = match entry.direction {
+                IoEntryDirection::Export => entry.from,
+                IoEntryDirection::Import => entry.into,
+            };
+            (ArtifactDialect::from(native), descriptor_of(entry))
         })
         .collect()
 }
@@ -1026,6 +947,146 @@ pub fn deserializer_entry_text<S: pack::snapshot::ArtifactDsl + pack::snapshot::
     IoEntry { owned_serializer: None, from: T::FROM, into: own, fidelity: T::FIDELITY, direction: IoEntryDirection::Import, sniff: Some(deserializer_sniff::<S, T>), run: run::<S, T> }
 }
 //#endregion 🔖️Constructors
+
+//#region 🔖️Composed
+/// 🧸️ One owned child of a composed import: the slot and child id the parent declares, the child's full reference, the document schema
+/// its envelope history is stamped with, and the child's own binary native pack.
+pub struct ComposedMember {
+    pub slot: String,
+    pub child_id: String,
+    pub reference: semio_framework_artifact_reference::ArtifactRef,
+    pub schema: String,
+    pub pack: Vec<u8>,
+}
+
+impl ComposedMember {
+    /// 🫄️ Packs `content` under the run's encode control for the child the parent declares at `slot`.
+    pub fn encode<C: pack::snapshot::ArtifactNativeSnapshot>(slot: &str, child_id: &str, reference: &semio_framework_artifact_reference::ArtifactRef, schema: &str, content: &C, control: &mut IoRunControl<'_, '_>) -> Result<Self, IoError> {
+        let encoded = content.encode_native_snapshot(pack::snapshot::NativeSnapshotEncoding::Binary, control.encode().map_err(IoError::from_value_error)?).map_err(IoError::from_value_error)?;
+        let IoPayload::Binary(pack) = encoded else { return Err(refusal(ValueRefusalKind::InvariantViolated, "a binary member encoding produced text")) };
+        Ok(Self { slot: slot.into(), child_id: child_id.into(), reference: reference.clone(), schema: schema.into(), pack })
+    }
+}
+
+/// 🧩️ The value a composed import yields: the parent document's id, its snapshot and one member for every child that snapshot declares.
+pub struct ComposedSnapshot<S> {
+    pub parent_id: String,
+    pub parent: S,
+    pub members: Vec<ComposedMember>,
+}
+
+/// 🎹️ [`Deserializer`]'s twin for a composed native: the content of the owned children is returned beside the parent.
+pub trait ComposedDeserializer<S> {
+    const FROM: Dialect;
+    /// 🪪️ The native dialect: the owner every member envelope is stamped with (a bare `fn` row cannot capture a runtime argument).
+    const INTO: Dialect;
+    const FIDELITY: IoFidelity;
+    const CONFORMANCE: Option<fn(&S) -> Vec<Diagnostic>> = None;
+    fn sniff(_payload: &IoPayload) -> impl std::future::Future<Output = Confidence> + Send {
+        std::future::ready(Confidence::None)
+    }
+    fn deserialize(payload: &IoPayload, control: &mut IoRunControl<'_ , '_>) -> impl std::future::Future<Output = IoResult<ComposedSnapshot<S>>>;
+}
+
+#[derive(Default)]
+struct DeclaredChildren<'a>(BTreeMap<(&'a str, &'a str), semio_framework_schema_composition::ChildRefFields<'a>>);
+
+impl<'a> semio_framework_schema_composition::ChildRefVisitor<'a> for DeclaredChildren<'a> {
+    type Error = std::convert::Infallible;
+    fn step(&mut self) -> Result<(), Self::Error> {
+        Ok(())
+    }
+    fn child(&mut self, slot: &'static str, fields: semio_framework_schema_composition::ChildRefFields<'a>) -> Result<(), Self::Error> {
+        self.0.insert((slot, fields.child_id), fields);
+        Ok(())
+    }
+}
+
+/// 🗃️ Frames a composed value as the head carrier [`native_carrier`] reads (parent pack, empty parent history, one genesis envelope
+/// per member), or as the plain parent pack when it owns no child. Members must be exactly the children the parent declares.
+fn composed_payload<S: pack::snapshot::ArtifactNativeSnapshot + semio_framework_schema_composition::ArtifactCompositionFields>(own: Dialect, value: &ComposedSnapshot<S>, control: &mut IoRunControl<'_, '_>) -> Result<Vec<u8>, IoError> {
+    let mut declared = DeclaredChildren::default();
+    let Ok(()) = value.parent.visit_child_refs(&mut declared);
+    let mut supplied = std::collections::BTreeSet::new();
+    for member in &value.members {
+        control.checkpoint().map_err(IoError::from_value_error)?;
+        let fields = declared.0.get(&(member.slot.as_str(), member.child_id.as_str())).ok_or_else(|| refusal(ValueRefusalKind::InvalidValue, "composed import supplies a member its parent does not declare"))?;
+        let dialect = &member.reference.dialect;
+        if (fields.artifact_id, fields.artifact_kind, fields.standard, fields.subset) != (member.reference.artifact_id.as_str(), dialect.artifact_kind.as_str(), dialect.standard.as_str(), dialect.subset.as_str()) {
+            return Err(refusal(ValueRefusalKind::InvalidValue, "composed import member reference differs from the declared child"));
+        }
+        if !supplied.insert((member.slot.as_str(), member.child_id.as_str())) {
+            return Err(refusal(ValueRefusalKind::InvalidValue, "composed import supplies one member twice"));
+        }
+    }
+    if supplied.len() != declared.0.len() {
+        return Err(refusal(ValueRefusalKind::InvalidValue, "composed import is missing a declared member"));
+    }
+    let encoded = value.parent.encode_native_snapshot(pack::snapshot::NativeSnapshotEncoding::Binary, control.encode().map_err(IoError::from_value_error)?).map_err(IoError::from_value_error)?;
+    let IoPayload::Binary(parent_pack) = encoded else { return Err(refusal(ValueRefusalKind::InvariantViolated, "a binary parent encoding produced text")) };
+    if value.members.is_empty() {
+        return Ok(parent_pack);
+    }
+    if value.parent_id.is_empty() {
+        return Err(refusal(ValueRefusalKind::InvalidValue, "composed import requires the parent document id"));
+    }
+    let parent = semio_framework_artifact_reference::ArtifactRef { artifact_id: value.parent_id.clone(), dialect: ArtifactDialect::from(own) };
+    let archived = |reference: &semio_framework_artifact_reference::ArtifactRef| semio_os_channel::DocumentArchiveArtifactRef { artifact_id: reference.artifact_id.clone(), artifact_kind: reference.dialect.artifact_kind.clone(), standard: reference.dialect.standard.clone(), subset: reference.dialect.subset.clone() };
+    let mut members = control.encode().map_err(IoError::from_value_error)?.allocate_vec(value.members.len()).map_err(IoError::from_value_error)?;
+    let mut total = parent_pack.len();
+    for (ordinal, member) in value.members.iter().enumerate() {
+        control.checkpoint().map_err(IoError::from_value_error)?;
+        let owner = semio_os_store_envelope::owner::OwnerRef { parent: parent.clone(), slot: member.slot.clone(), child_id: member.child_id.clone() };
+        let envelope_pack = ::semio_framework_async::poll::resolve_ready(semio_os_store_text_io::text_format::genesis_member_envelope_pack(&member.schema, &member.reference, &owner, &member.pack))
+            .map_err(|error| IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, error.to_string())))?;
+        control.encode().map_err(IoError::from_value_error)?.charge(envelope_pack.len()).map_err(IoError::from_value_error)?;
+        total = total.saturating_add(envelope_pack.len());
+        let ordinal = u32::try_from(ordinal).map_err(|_| refusal(ValueRefusalKind::OwnershipLimit, "composed import has too many members"))?;
+        members.push(semio_os_channel::OwnedDocumentMemberPackEntry { ordinal, reference: archived(&member.reference), owner: semio_os_channel::DocumentArchiveOwnerRef { parent: archived(&parent), slot: member.slot.clone(), child_id: member.child_id.clone() }, envelope_pack });
+    }
+    control.encode().map_err(IoError::from_value_error)?.charge(total).map_err(IoError::from_value_error)?;
+    semio_os_channel::encode_document_archive_bytes(&semio_os_channel::DocumentArchivePack { parent_pack, parent_spr: Vec::new(), members })
+        .map_err(|error| IoError::from_value_error(ValueError::new(ValueRefusalKind::OwnershipLimit, error.to_string())))
+}
+
+// 🚫️async: E4 fn-pointer slot — see `deserializer_sniff`.
+fn composed_sniff<S, T: ComposedDeserializer<S>>(payload: &IoPayload) -> Confidence {
+    ::semio_framework_async::poll::resolve_ready(T::sniff(payload))
+}
+
+/// 🎹️ [`deserializer_entry`] for a composed, binary-pack-native `S`: the row emits the composed head carrier (see `composed_payload`),
+/// or the plain pack of a parent without children, and runs `T::CONFORMANCE` over the parent.
+pub fn deserializer_entry_composed<S: pack::snapshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot + semio_framework_schema_composition::ArtifactCompositionFields, T: ComposedDeserializer<S>>() -> IoEntry {
+    fn run<S: pack::snapshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot + semio_framework_schema_composition::ArtifactCompositionFields, T: ComposedDeserializer<S>>(payload: &IoPayload, control: &mut IoRunControl<'_, '_>) -> IoResult<IoPayload> {
+        let outcome = ::semio_framework_async::poll::resolve_ready(T::deserialize(payload, control))?;
+        let mut diagnostics = outcome.diagnostics;
+        if let Some(conformance) = T::CONFORMANCE {
+            diagnostics.extend(conformance(&outcome.value.parent));
+        }
+        Ok(IoOutcome { value: IoPayload::Binary(composed_payload(T::INTO, &outcome.value, control)?), diagnostics })
+    }
+    IoEntry { owned_serializer: None, from: T::FROM, into: T::INTO, fidelity: T::FIDELITY, direction: IoEntryDirection::Import, sniff: Some(composed_sniff::<S, T>), run: run::<S, T> }
+}
+/// 📨️ Opens a payload an import route produced on a native dialect as the new document `document_id` with history `parent_spr`:
+/// the head carrier of a composed artifact keeps its members, rebound to that document (the importer names its parent before the
+/// document exists, and a load drops the members of any other parent); every other payload is the parent pack alone.
+pub async fn open_imported_document(payload: Vec<u8>, document_id: &str, parent_spr: Vec<u8>) -> Result<semio_os_channel::DocumentArchivePack, IoError> {
+    if payload.first() != Some(&semio_os_channel::DOCUMENT_ARCHIVE_VERSION) {
+        return Ok(semio_os_channel::DocumentArchivePack { parent_pack: payload, parent_spr, members: Vec::new() });
+    }
+    let malformed = |error: String| IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, error));
+    let mut archive = semio_os_channel::decode_document_archive_bytes(&payload).await.map_err(|error| malformed(error.to_string()))?;
+    let members: std::collections::BTreeSet<String> = archive.members.iter().map(|member| member.reference.artifact_id.clone()).collect();
+    for member in archive.members.iter_mut().filter(|member| !members.contains(&member.owner.parent.artifact_id)) {
+        member.owner.parent.artifact_id = document_id.to_string();
+        let parent = &member.owner.parent;
+        let parent = semio_framework_artifact_reference::ArtifactRef { artifact_id: parent.artifact_id.clone(), dialect: ArtifactDialect { artifact_kind: parent.artifact_kind.clone(), standard: parent.standard.clone(), subset: parent.subset.clone() } };
+        member.envelope_pack = semio_os_store_text_io::text_format::rebind_member_envelope_pack(&member.envelope_pack, &parent).await.map_err(|error| malformed(error.to_string()))?;
+    }
+    archive.parent_spr = parent_spr;
+    Ok(archive)
+}
+//#endregion 🔖️Composed
 
 //#region 🔖️Laws
 #[cfg(test)]

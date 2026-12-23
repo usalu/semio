@@ -13,3 +13,5 @@ semio-s-artifact-flow-flow-tests
 semio-s-artifact-flow-flow-unit-tests
 semio-s-artifact-flow-flow-unit-tests-2
 semio-s-artifact-flow-flow-viewer
+semio-s-artifact-flow-flow-view-commands
+semio-s-artifact-flow-flow-editor-panels

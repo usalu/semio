@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/tile-cover/component.json",
+  "title": "PixelTileCoverV1",
+  "description": "The 128x128 tiles of an image that share a pixel with one of the rectangles, once each, row major, clipped to the image.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width", "height", "rects", "tiles"],
+  "properties": {
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "rects": { "type": "array", "items": { "$ref": "#/$defs/RectV1" } },
+    "tiles": { "type": "array", "items": { "$ref": "#/$defs/RectV1" } }
+  },
+  "$defs": {
+    "RectV1": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 4, "maxItems": 4 }
+  }
+}

@@ -36,3 +36,5 @@ mod laws_8;
 mod laws_9;
 #[path="../../🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
 mod laws_10;
+#[path="🔗️original-link/🦀️.rs"]
+mod laws_11;

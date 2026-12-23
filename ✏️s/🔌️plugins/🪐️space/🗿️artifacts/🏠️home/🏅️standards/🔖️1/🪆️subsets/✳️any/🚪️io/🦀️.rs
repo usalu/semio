@@ -1,10 +1,12 @@
 //! 🚪️ IO s.home (1/✳️any) — registration now flows through 🎹️composer::register
 //! (called once from ⚙️engine::register), not per-leaf register().
+use semio_s_artifact_space_home_schema::standards::v1::subsets::any::schema::snapshot::{HOME_EXPORT_STDIO_KINDS, HOME_IMPORT_STDIO_KINDS};
+
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt", "stdio.zip"]
+    HOME_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt", "stdio.zip"]
+    HOME_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -45,7 +47,8 @@ pub mod derived_composition {
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
                     if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                        let diagnostics = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::ignored_members(&bytes).unwrap_or_default().into_iter().map(|member| semio_framework_diagnostic::Diagnostic::warning("s.home.import.ignored-member", semio_framework_diagnostic::TextSpan::at(1, 1), format!("`{member}` has no place in a launcher document and was not read"))).collect();
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                     }
                 }
                 if source.dialect == DEP_TXT {
@@ -63,7 +66,8 @@ pub mod derived_composition {
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
                     if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::zip::v2_0::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                        let diagnostics = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::zip::v2_0::any::ignored_members(&bytes).unwrap_or_default().into_iter().map(|member| semio_framework_diagnostic::Diagnostic::warning("s.home.import.ignored-member", semio_framework_diagnostic::TextSpan::at(1, 1), format!("`{member}` has no place in a launcher document and was not read"))).collect();
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                     }
                 }
             }
@@ -138,6 +142,14 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
+    const EXPORT_TXT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_TXT_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+        })
+    }
     //#endregion 🔖️ExportEntries
 
     pub fn entries() -> &'static [ComposerEntry] {
@@ -147,6 +159,7 @@ pub mod io_registry {
                     composer_entry_of::<SHomeAnyComposer>(),
                     ComposerEntry { writes: EXPORT_ZIP_DIALECT, reads: &[HOME_DIALECT], compose: compose_export_zip },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[HOME_DIALECT], compose: compose_export_json },
+                    ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[HOME_DIALECT], compose: compose_export_txt },
                 ]
             })
             .as_slice()

@@ -11,7 +11,7 @@
     "ActionReply": {"type": "object", "required": ["output"], "additionalProperties": false, "properties": {"output": {}}},
     "ExportOperationPolicy": {
       "const": {
-        "maximumDurationMs": 300000,
+        "maximumStallMs": 120000,
         "pollIntervalMs": 10,
         "maximumDescriptorBytes": 16384
       }

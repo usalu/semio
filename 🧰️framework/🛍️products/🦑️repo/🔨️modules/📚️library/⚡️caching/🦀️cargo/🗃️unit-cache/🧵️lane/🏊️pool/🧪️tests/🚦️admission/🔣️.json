@@ -322,7 +322,7 @@
         "crateKey": "k2",
         "owner": "s1|a1",
         "flavour": "prototype",
-        "share": true
+        "share": "workspace"
       },
       "bounds": {
         "maximumLanes": 16,
@@ -402,7 +402,7 @@
         "crateKey": "k2",
         "owner": "s1|a1",
         "flavour": "prototype",
-        "share": true
+        "share": "workspace"
       },
       "bounds": {
         "maximumLanes": 16,
@@ -473,7 +473,7 @@
         "crateKey": "k2",
         "owner": "s1|a1",
         "flavour": "prototype",
-        "share": true
+        "share": "workspace"
       },
       "bounds": {
         "maximumLanes": 16,
@@ -514,7 +514,7 @@
         "crateKey": "k2",
         "owner": "s1|a1",
         "flavour": "prototype",
-        "share": true
+        "share": "workspace"
       },
       "bounds": {
         "maximumLanes": 16,
@@ -555,7 +555,7 @@
         "crateKey": "k2",
         "owner": "s1|a1",
         "flavour": "prototype",
-        "share": true
+        "share": "workspace"
       },
       "bounds": {
         "maximumLanes": 1,
@@ -587,6 +587,320 @@
       "expect": {
         "kind": "kin",
         "id": "p000001"
+      }
+    },
+    {
+      "id": "a component takes the idle lane of the component its owner built before, the newest one, whatever its crate set",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 5,
+          "workspace": "ws1997",
+          "crateKey": "procedural",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1"
+        },
+        {
+          "id": "p000002",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1"
+        }
+      ],
+      "expect": {
+        "kind": "kin",
+        "id": "p000002"
+      }
+    },
+    {
+      "id": "a component takes the lane its owner holds after a failed component, so the finished units are not lost",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1",
+          "held": true
+        }
+      ],
+      "expect": {
+        "kind": "kin",
+        "id": "p000001"
+      }
+    },
+    {
+      "id": "a component keeps its own lane when its owner has a newer one of another component",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 5,
+          "workspace": "ws1997",
+          "crateKey": "bim",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1"
+        },
+        {
+          "id": "p000002",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1"
+        }
+      ],
+      "expect": {
+        "kind": "warm",
+        "id": "p000001"
+      }
+    },
+    {
+      "id": "a component never takes the lane of another owner",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s2|a2",
+          "flavour": "prototype",
+          "origin": "o1"
+        }
+      ],
+      "expect": {
+        "kind": "new"
+      }
+    },
+    {
+      "id": "a component never takes the lane of another source origin",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o2"
+        }
+      ],
+      "expect": {
+        "kind": "new"
+      }
+    },
+    {
+      "id": "a component never takes the lane of another build flavour",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "release",
+          "origin": "o1"
+        }
+      ],
+      "expect": {
+        "kind": "new"
+      }
+    },
+    {
+      "id": "a component never takes a lane a live process holds",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": true,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1"
+        }
+      ],
+      "expect": {
+        "kind": "new"
+      }
+    },
+    {
+      "id": "a component without an owner takes no lane of another component",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "owner"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1"
+        }
+      ],
+      "expect": {
+        "kind": "new"
+      }
+    },
+    {
+      "id": "a request that shares its workspace leaves a held lane to the restart it is held for",
+      "request": {
+        "workspace": "ws1997",
+        "crateKey": "bim",
+        "owner": "s1|a1",
+        "flavour": "prototype",
+        "origin": "o1",
+        "share": "workspace"
+      },
+      "bounds": {
+        "maximumLanes": 16,
+        "maximumLiveLanes": 32,
+        "quotaBytes": 1000
+      },
+      "lanes": [
+        {
+          "id": "p000001",
+          "claimed": false,
+          "lastUsedMs": 9,
+          "workspace": "ws1997",
+          "crateKey": "flow",
+          "bytes": null,
+          "owner": "s1|a1",
+          "flavour": "prototype",
+          "origin": "o1",
+          "held": true
+        }
+      ],
+      "expect": {
+        "kind": "new"
       }
     }
   ],

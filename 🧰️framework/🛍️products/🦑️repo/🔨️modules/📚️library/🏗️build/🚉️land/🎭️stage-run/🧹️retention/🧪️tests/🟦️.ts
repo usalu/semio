@@ -5,11 +5,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {preparePersistentPhysicalLockV1} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {stageOverlayNameV1,stageOverlayLockV1} from "../../🟦️.ts";
-import {stageOverlayHolderV1,stageOverlayLockStateV1,stageOverlayPartsV1} from "../🟦️.ts";
+import {stageOverlayHolderV1,stageOverlayLockStateV1,stageOverlayPartsV1,toolOverlayV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const scratch=(body:(directory:string)=>void)=>()=>{const directory=mkdtempSync(join(tmpdir(),"stage-retention-"));try{body(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
-const oracle=():{parts:readonly {stem:string|null;form:string|null}[];holders:readonly (string|null)[]}=>{
+const oracle=():{parts:readonly {stem:string|null;form:string|null}[];holders:readonly (string|null)[];owned:readonly boolean[]}=>{
  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8",cwd:tmpdir()});
  expect(run.status,run.stderr).toBe(0);
  return JSON.parse(run.stdout);
@@ -63,4 +63,18 @@ test("a host that cannot probe the lock keeps the overlay",scratch(directory=>{
  const lock=join(directory,"st-agent-0a1b2c.lock");writeFileSync(lock,"");
  expect(stageOverlayLockStateV1(lock,()=>{throw Error("no ffi");})).toBe("unknown");
  expect(stageOverlayLockStateV1(lock,()=>({retain:()=>{throw Error("identity");},tryLock:()=>true,verify:()=>{},close:()=>{}}))).toBe("unknown");
+}));
+
+test("only a folder with a tool-given name and the tool's mark counts as made by the tool",scratch(directory=>{
+ const python=oracle();
+ for(const [index,row] of fixture.owned.entries()){
+  const base=join(directory,String(index)),path=join(base,row.name),stem=stageOverlayPartsV1(row.name)?.stem??row.name;
+  mkdirSync(base,{recursive:true});
+  if(row.directory)mkdirSync(path);else writeFileSync(path,"x");
+  for(const suffix of row.beside)writeFileSync(join(base,stem+suffix),"x");
+  if(row.marker)writeFileSync(join(path,".land-overlay"),"x");
+  if(row.overlay)mkdirSync(join(base,stem),{recursive:true});
+  expect(toolOverlayV1(base,row.name),row.name+" "+index).toBe(row.owned);
+  expect(python.owned[index],row.name+" "+index).toBe(row.owned);
+ }
 }));

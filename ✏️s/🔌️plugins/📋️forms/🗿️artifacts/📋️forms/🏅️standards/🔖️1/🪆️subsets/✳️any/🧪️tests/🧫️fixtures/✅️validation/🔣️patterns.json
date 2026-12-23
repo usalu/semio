@@ -1,0 +1,426 @@
+{
+  "matches": [
+    {
+      "pattern": "abc",
+      "inputs": [
+        "abc",
+        "ab",
+        "abcd",
+        ""
+      ],
+      "expected": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "a.c",
+      "inputs": [
+        "abc",
+        "a\nc",
+        "a c",
+        "ac",
+        "a😀c"
+      ],
+      "expected": [
+        true,
+        false,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "pattern": "[a-c]+",
+      "inputs": [
+        "abccba",
+        "abd",
+        ""
+      ],
+      "expected": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "[^a-c]+",
+      "inputs": [
+        "def",
+        "da",
+        "😀"
+      ],
+      "expected": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "pattern": "a*b+c?",
+      "inputs": [
+        "b",
+        "aaabbbc",
+        "ac",
+        "bcc"
+      ],
+      "expected": [
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "a{2,3}",
+      "inputs": [
+        "a",
+        "aa",
+        "aaa",
+        "aaaa"
+      ],
+      "expected": [
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "a{2}",
+      "inputs": [
+        "aa",
+        "a"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "a{2,}",
+      "inputs": [
+        "a",
+        "aaaaa"
+      ],
+      "expected": [
+        false,
+        true
+      ]
+    },
+    {
+      "pattern": "(ab|cd)*",
+      "inputs": [
+        "",
+        "abcdab",
+        "abc"
+      ],
+      "expected": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "(?:x|y)z",
+      "inputs": [
+        "xz",
+        "yz",
+        "z",
+        "xyz"
+      ],
+      "expected": [
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "a|b|",
+      "inputs": [
+        "a",
+        "b",
+        "",
+        "c"
+      ],
+      "expected": [
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "\\d{3}-\\d{4}",
+      "inputs": [
+        "123-4567",
+        "12-4567",
+        "١٢٣-4567"
+      ],
+      "expected": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "\\w+",
+      "inputs": [
+        "a_9",
+        "a-b",
+        "é"
+      ],
+      "expected": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "\\s+",
+      "inputs": [
+        " \t  ﻿",
+        "a"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "\\S\\D\\W",
+      "inputs": [
+        "x a",
+        "1a!",
+        "ab!"
+      ],
+      "expected": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "^ab$",
+      "inputs": [
+        "ab",
+        "a"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "a^b",
+      "inputs": [
+        "ab"
+      ],
+      "expected": [
+        false
+      ]
+    },
+    {
+      "pattern": "a$b",
+      "inputs": [
+        "ab"
+      ],
+      "expected": [
+        false
+      ]
+    },
+    {
+      "pattern": "\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\^\\$\\\\\\/",
+      "inputs": [
+        ".*+?()[]{}|^$\\/",
+        "x"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[\\]\\-a]+",
+      "inputs": [
+        "]-a",
+        "b"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[-a]+",
+      "inputs": [
+        "-a-",
+        "b"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[a-]+",
+      "inputs": [
+        "a-",
+        "b"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[[]",
+      "inputs": [
+        "[",
+        "]"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[]",
+      "inputs": [
+        "",
+        "a"
+      ],
+      "expected": [
+        false,
+        false
+      ]
+    },
+    {
+      "pattern": "[^]",
+      "inputs": [
+        "a",
+        "\n",
+        ""
+      ],
+      "expected": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[\\d\\s]+",
+      "inputs": [
+        "1 2",
+        "a"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "(a*)*b",
+      "inputs": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaac",
+        "b"
+      ],
+      "expected": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "pattern": "(a|a)*c",
+      "inputs": [
+        "aaaaaaaaaaaaaaaaaaaaac",
+        "aaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "a+?b*?",
+      "inputs": [
+        "aab",
+        "b"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "()*x",
+      "inputs": [
+        "x",
+        "y"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "😀+",
+      "inputs": [
+        "😀😀",
+        "x"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "[😀-😂]",
+      "inputs": [
+        "😁",
+        "a"
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    }
+  ],
+  "refused": [
+    "(",
+    "a)",
+    "[a",
+    "*a",
+    "a**",
+    "a{",
+    "a{,2}",
+    "a{3,2}",
+    "a{1001}",
+    "\\",
+    "\\q",
+    "\\-",
+    "(?=a)",
+    "(?<n>a)",
+    "a]",
+    "}",
+    "^*",
+    "\\b",
+    "\\1",
+    "[z-a]",
+    "[a-\\d]",
+    "\\u0041",
+    "\\x41",
+    "\\p{L}",
+    "[\\b]"
+  ],
+  "overBounds": [
+    "(?:a{1000}){1000}",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "(((((((((((((((((((((((((((((((((())))))))))))))))))))))))))))))))))"
+  ]
+}

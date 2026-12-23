@@ -1,0 +1,6 @@
+[
+  { "core": "semio_hub_remodel_component.core.wasm", "speedComponents": [], "passes": "optimized" },
+  { "core": "semio_hub_remodel_component.core.wasm", "speedComponents": ["semio_hub_remodel_component"], "passes": "speed" },
+  { "core": "semio_hub_remodel_component.core2.wasm", "speedComponents": ["semio_hub_remodel_component"], "passes": "speed" },
+  { "core": "semio_hub_stdio_component.core.wasm", "speedComponents": ["semio_hub_remodel_component"], "passes": "optimized" }
+]

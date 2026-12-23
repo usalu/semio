@@ -850,3 +850,29 @@ fn the_preview_declares_the_selection_utilities() {
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Wfc3dEditor>>(create_wfc3d_editor).await;
 }
+
+/// 👥️ One person takes an edit back while another has made theirs: both replicas show the same document and history, a pin
+/// that depends on the lifted restriction is skipped with a warning, a pin elsewhere stays, and two slots added at the same
+/// time are both there.
+#[semio_framework_async_macros::async_test]
+async fn undo_beside_another_persons_edit_keeps_replicas_converged() {
+    let restrict = Wfc3dEditorCommand::RestrictSlots { ids: vec!["room-a".into()], tile_ids: vec!["corridor".into()] };
+    let lift = Wfc3dEditorCommand::ReleaseSlots { ids: vec!["room-a".into()] };
+    let pin = |id: &str| Wfc3dEditorCommand::PinSlot { id: id.into(), tile_id: "room".into() };
+    let slot = |id: &str, x: f64| Wfc3dEditorCommand::CreateSlot { id: id.into(), x, y: 0.0, z: 0.0, width: 1.0, height: 1.0, depth: 1.0 };
+    for (channel, setup, first, second) in [
+        ("mem://wfc3d-undo-dependent", vec![restrict.clone()], lift.clone(), pin("room-a")),
+        ("mem://wfc3d-undo-independent", vec![restrict], lift, pin("room-b")),
+        ("mem://wfc3d-undo-two-adds", Vec::new(), slot("room-c", 3.0), slot("room-d", 4.0)),
+    ] {
+        semio_plugin::artifact_app_laws::assert_undo_keeps_replicas_converged::<semio_plugin::EditorApp<Wfc3dEditor>, _, _, _>(
+            channel,
+            || std::future::ready(semio_plugin::App { definition: create_wfc3d_editor(), examples: Vec::new() }),
+            &semio_plugin::artifact_app_laws::UndoMergePair { setup, first, second },
+            |app| app.snapshot().expect("snapshot"),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut semio_plugin::artifact_app_laws::fixture_identity(),
+        )
+        .await;
+    }
+}

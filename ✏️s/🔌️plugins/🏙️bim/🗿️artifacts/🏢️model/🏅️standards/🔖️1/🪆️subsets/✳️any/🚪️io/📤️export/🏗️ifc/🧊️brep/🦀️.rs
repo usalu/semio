@@ -42,7 +42,7 @@ pub fn tessellation(ifc: &mut Ifc, mesh: &TriMesh) -> Option<u64> {
 pub fn mesh_item(ifc: &mut Ifc, mesh: &TriMesh) -> Option<u64> {
     match ifc.schema {
         Schema::Ifc2x3 => faceted_brep(ifc, mesh),
-        Schema::Ifc4 => tessellation(ifc, mesh),
+        Schema::Ifc4 | Schema::Ifc4x3 => tessellation(ifc, mesh),
     }
 }
 

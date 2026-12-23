@@ -5,6 +5,7 @@ resolver = "2"
 members = [
     "📦️packages/🦀️rust",
     "🗂️catalog/📦️packages/🦀️rust",
+    "🌉️hubs/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",

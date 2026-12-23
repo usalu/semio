@@ -41,6 +41,12 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/mutation/discard-response/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/mutation/change-step-condition/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/mutation/change-form-setting/schema.json"
     }
   ]
 }

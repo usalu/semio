@@ -82,6 +82,9 @@ semio_ui_locale::app_labels! {
         undo: native_en "Undo", native_de "Rückgängig", reuse_en "Undo", reuse_de "Rückgängig";
         redo: native_en "Redo", native_de "Wiederholen", reuse_en "Redo", reuse_de "Wiederholen";
         frames_locked: native_en "The selected frames are locked and stay where they are.", native_de "Die ausgewählten Rahmen sind gesperrt und bleiben, wo sie sind.", reuse_en "The selected frames are locked and stay where they are.", reuse_de "Die ausgewählten Rahmen sind gesperrt und bleiben, wo sie sind.";
+        frame_text: native_en "Frame text", native_de "Rahmentext", reuse_en "Frame text", reuse_de "Rahmentext";
+        frames_skipped: native_en "Locked or hidden frames were left unchanged.", native_de "Gesperrte oder ausgeblendete Rahmen wurden nicht verändert.", reuse_en "Locked or hidden frames were left unchanged.", reuse_de "Gesperrte oder ausgeblendete Rahmen wurden nicht verändert.";
+        page_drawing_not_copied: native_en "The page drawing was not copied.", native_de "Die Seitenzeichnung wurde nicht kopiert.", reuse_en "The page drawing was not copied.", reuse_de "Die Seitenzeichnung wurde nicht kopiert.";
         preflight_out_of_bounds: native_en "Object {} extends outside page bounds", native_de "Objekt {} liegt außerhalb der Seitengrenzen", reuse_en "Object {} extends outside page bounds", reuse_de "Objekt {} liegt außerhalb der Seitengrenzen";
         preflight_asset_missing: native_en "Linked asset missing for {}", native_de "Verknüpftes Element fehlt für {}", reuse_en "Linked asset missing for {}", reuse_de "Verknüpftes Element fehlt für {}";
         preflight_asset_modified: native_en "Linked asset modified for {}", native_de "Verknüpftes Element geändert für {}", reuse_en "Linked asset modified for {}", reuse_de "Verknüpftes Element geändert für {}";
@@ -172,6 +175,8 @@ semio_ui_locale::app_labels! {
         parent_frame_scope: native_en "Position and flags override this page. Parent-frame properties and story/link edits are shared.", native_de "Position und Status gelten für diese Seite. Vorlageneigenschaften und Text-/Verknüpfungsänderungen sind gemeinsam.", reuse_en "Position and flags override this page. Parent-frame properties and story/link edits are shared.", reuse_de "Position und Status gelten für diese Seite. Vorlageneigenschaften und Text-/Verknüpfungsänderungen sind gemeinsam.";
         guide: native_en "Guide", native_de "Hilfslinie", reuse_en "Guide", reuse_de "Hilfslinie";
         add_guide: native_en "Add Guide", native_de "Hilfslinie hinzufügen", reuse_en "Add Guide", reuse_de "Hilfslinie hinzufügen";
+        delete_unused_links: native_en "Delete Unused Links", native_de "Unbenutzte Verknüpfungen löschen", reuse_en "Delete Unused Links", reuse_de "Unbenutzte Verknüpfungen löschen";
+        delete_unused_link: native_en "Delete Unused Link", native_de "Unbenutzte Verknüpfung löschen", reuse_en "Delete Unused Link", reuse_de "Unbenutzte Verknüpfung löschen";
         delete_guide: native_en "Delete Guide", native_de "Hilfslinie löschen", reuse_en "Delete Guide", reuse_de "Hilfslinie löschen";
     }
 }

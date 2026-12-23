@@ -79,11 +79,26 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
     setShown(session.current.overlay);
   });
 
-  useEffect(() => end.current(session.current.sync(published)), [published]);
+  useEffect(() => {
+    end.current(session.current.sync(published));
+    const element = field.current, value = session.current.value;
+    if (!element || value === null || element.value === value || element.dataset.overlay !== published?.id) return;
+    const [anchor, head] = session.current.selection;
+    element.value = value;
+    element.setSelectionRange(Math.min(anchor, head), Math.max(anchor, head), head < anchor ? "backward" : "forward");
+    read();
+  }, [published]);
 
+  /** 🔦️ Records the field's selection for the drawn caret and for what the session reports. */
+  const track = (element: HTMLTextAreaElement) => {
+    const backward = element.selectionDirection === "backward";
+    session.current.select(backward ? element.selectionEnd : element.selectionStart, backward ? element.selectionStart : element.selectionEnd);
+  };
   const read = () => {
     const element = field.current;
-    if (element) setSelection([element.selectionStart, element.selectionEnd, element.selectionDirection === "backward"]);
+    if (!element) return;
+    track(element);
+    setSelection([element.selectionStart, element.selectionEnd, element.selectionDirection === "backward"]);
   };
 
   useEffect(() => {
@@ -97,7 +112,8 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
   useEffect(() => {
     if (!shown?.id) return;
     field.current?.focus({ preventScroll: true });
-    field.current?.select();
+    if (shown.live) field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
+    else field.current?.select();
     read();
     const onPointerDown = (event: PointerEvent) => {
       if (event.target === field.current || (event.target instanceof Node && hit.current?.contains(event.target))) return;
@@ -168,6 +184,7 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
   /** 📏️ Reports the typed value; one beyond the limit is put back as it was and reported as refused. */
   const report = (element: HTMLTextAreaElement) => {
     goal.current = null;
+    track(element);
     send.current(session.current.input(element.value));
     const kept = session.current.value;
     if (kept !== null && element.value !== kept) {
@@ -224,6 +241,7 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
         key={shown.id}
         ref={field}
         data-canvas-text-overlay=""
+        data-overlay={shown.id}
         aria-label={shown.label}
         defaultValue={session.current.value ?? shown.value}
         wrap="off"
@@ -269,6 +287,10 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
             event.preventDefault();
             end.current(session.current.commit());
             surface.current?.focus({ preventScroll: true });
+          } else if (event.key === "Tab" && shown.live && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            event.preventDefault();
+            event.currentTarget.setRangeText("\t", event.currentTarget.selectionStart, event.currentTarget.selectionEnd, "end");
+            report(event.currentTarget);
           } else {
             moveByLine(event);
           }

@@ -36,6 +36,29 @@ pub fn unpack_records(bytes: &[u8]) -> impl Iterator<Item = (u32, BitmapFillCell
     bytes.chunks_exact(RECORD_BYTES).map(|record| (u32::from_le_bytes([record[0], record[1], record[2], record[3]]), BitmapFillCell { decided: record[4] != 0, color: record[5], count: record[6], blend: [record[7], record[8], record[9]] }))
 }
 
+/// 🎨️ The palette colours one pixel can still take, one bit per palette index.
+pub type BitmapColorSet = [u64; 4];
+
+/// 🔎️ What the running search knows about one pixel and what its last step did to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BitmapSearchCell {
+    pub decided: Option<u8>,
+    /// 🎨️ `None` while the search has not reported the pixel or the output is too large to list colours.
+    pub colors: Option<Vec<u32>>,
+    pub active: bool,
+    pub narrowed: bool,
+    pub taken_back: bool,
+    pub contradicted: bool,
+}
+
+/// 🔭️ The addressed pixels of a running search and how far the whole output got.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BitmapSearchView {
+    pub cells: Vec<BitmapSearchCell>,
+    pub decided: usize,
+    pub total: usize,
+}
+
 /// 🧱️ The whole board a run's ticks add up to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BitmapFillBoard {
@@ -99,6 +122,7 @@ pub struct BitmapFillFold {
     pub revision: u64,
     pub head: BitmapFillPayload,
     pub board: BitmapFillBoard,
+    pub colors: BTreeMap<u32, BitmapColorSet>,
     held: Option<(BitmapFillPayload, Vec<u8>)>,
 }
 
@@ -126,6 +150,7 @@ impl BitmapFillFold {
         };
         if head.base == 0 {
             self.board = BitmapFillBoard::new((head.width as usize).saturating_mul(head.height as usize));
+            self.colors.clear();
         } else if head.base != self.revision {
             return false;
         }
@@ -135,6 +160,26 @@ impl BitmapFillFold {
         self.revision = head.revision;
         self.head = head;
         true
+    }
+
+    /// 🔎️ Reads only the pixels at `indices`.
+    pub fn inspect(&self, indices: &[u32]) -> BitmapSearchView {
+        let cells = indices
+            .iter()
+            .map(|index| {
+                let cell = self.board.cells.get(*index as usize).copied().unwrap_or_default();
+                let colors = self.colors.get(index).map(|set| (0..256u32).filter(|color| set[(*color / 64) as usize] >> (color % 64) & 1 == 1).collect::<Vec<_>>());
+                BitmapSearchCell {
+                    decided: cell.decided.then_some(cell.color),
+                    contradicted: self.head.conflict == Some(*index) || colors.as_ref().is_some_and(Vec::is_empty),
+                    colors,
+                    active: self.head.active == Some(*index),
+                    narrowed: self.head.wave.contains(index),
+                    taken_back: self.head.backtrack.contains(index),
+                }
+            })
+            .collect();
+        BitmapSearchView { cells, decided: self.board.decided(), total: self.board.cells.len() }
     }
 
     /// 🖼️ What the run shows after the last complete tick.
@@ -155,6 +200,20 @@ impl BitmapFillFolds {
             folds.retain(|held, _| held.0 != key.0 || held.1 == key.1);
             folds.entry(key).or_default().take(tick);
         }
+    }
+
+    /// 🎨️ Records the colour sets of the pixels the last complete tick changed.
+    pub fn paint(id: ToolRunId, colors: BTreeMap<u32, BitmapColorSet>) {
+        if let Ok(mut folds) = FOLDS.lock() {
+            if let Some(fold) = folds.get_mut(&(u64::from(id.app_instance_id), u64::from(id.run))) {
+                fold.colors.extend(colors);
+            }
+        }
+    }
+
+    /// 🔎️ The pixels at `indices` of the run `id`; `None` before its first complete tick.
+    pub fn inspect(id: ToolRunId, indices: &[u32]) -> Option<BitmapSearchView> {
+        FOLDS.lock().ok()?.get(&(u64::from(id.app_instance_id), u64::from(id.run))).filter(|fold| fold.revision != 0).map(|fold| fold.inspect(indices))
     }
 
     pub fn view(id: ToolRunId) -> Option<BitmapFillPayload> {

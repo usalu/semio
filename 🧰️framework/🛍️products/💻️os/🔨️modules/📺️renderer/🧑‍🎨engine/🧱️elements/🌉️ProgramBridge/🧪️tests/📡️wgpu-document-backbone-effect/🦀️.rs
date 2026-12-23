@@ -16,7 +16,7 @@ fn expected(host: &serde_json::Value) -> Effect {
     let message = &host["sendMessage"];
     Effect::SendMessage {
         target: MessageEndpoint::Backbone { uri: message["target"]["backbone"]["uri"].as_str().expect("fixture uri").to_string() },
-        payload: message["payload"].as_array().expect("fixture payload").iter().map(|byte| u8::try_from(byte.as_u64().expect("fixture byte")).expect("fixture byte fits u8")).collect(),
+        payload: semio_framework_value::bytes::decode_base64(message["payload"].as_str().expect("fixture payload")).expect("fixture base64"),
     }
 }
 
@@ -37,4 +37,15 @@ fn the_bridge_answer_carries_the_backbone_effect_to_the_shell() {
     let answer = &fixture["answer"]["json"];
     let parsed = semio_framework_pack_json::from_json_str::<InvocationResult>(&answer.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("bridge answer parses");
     assert_eq!(parsed.requested_effects, vec![expected(&answer["requestedEffects"][0])]);
+}
+
+#[test]
+fn a_payload_in_the_array_form_is_refused() {
+    let fixture = fixture();
+    let refused = fixture["refused"].as_array().expect("refused");
+    assert_eq!(refused.len(), 1);
+    for law in refused {
+        let error = semio_framework_pack_json::from_json_str::<Effect>(&law["host"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect_err("array form refused");
+        assert!(error.to_string().contains("an array of numbers is refused"), "{error}");
+    }
 }

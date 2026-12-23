@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["order", "compose", "bounds", "clips", "booleans", "refusals"],
+  "properties": {
+    "order": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["name", "rect", "steps", "points", "painted"], "properties": { "name": { "type": "string" }, "rect": { "$ref": "#/$defs/box" }, "steps": { "$ref": "#/$defs/ops", "minItems": 2 }, "points": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } }, "painted": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } } } } },
+    "compose": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["name", "shape", "matrix"], "properties": { "name": { "type": "string" }, "shape": { "$ref": "#/$defs/shape" }, "matrix": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } } } } },
+    "bounds": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["name", "shape", "page"], "properties": { "name": { "type": "string" }, "shape": { "$ref": "#/$defs/shape" }, "page": { "$ref": "#/$defs/point" } } } },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "target", "clips", "after", "nodes"],
+        "properties": {
+          "name": { "type": "string" },
+          "target": { "$ref": "#/$defs/shape" },
+          "clips": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/shape" } },
+          "after": { "$ref": "#/$defs/ops" },
+          "nodes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["local", "world", "area"], "properties": { "local": { "$ref": "#/$defs/box" }, "world": { "$ref": "#/$defs/box" }, "area": { "type": "number", "exclusiveMinimum": 0 } } } }
+        }
+      }
+    },
+    "booleans": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["name", "operation", "operands", "bounds", "area"], "properties": { "name": { "type": "string" }, "operation": { "enum": ["union", "difference", "intersection", "xor"] }, "operands": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/shape" } }, "bounds": { "$ref": "#/$defs/box" }, "area": { "type": "number", "exclusiveMinimum": 0 } } } },
+    "refusals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "shape", "code", "en", "de"],
+        "properties": {
+          "name": { "type": "string" },
+          "shape": { "$ref": "#/$defs/shape" },
+          "clip": { "$ref": "#/$defs/shape" },
+          "union": { "$ref": "#/$defs/shape" },
+          "stroke": { "$ref": "#/$defs/number" },
+          "code": { "enum": ["non-finite", "out-of-range", "not-positive", "negative", "text-outline"] },
+          "en": { "type": "string", "minLength": 1 },
+          "de": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "number": { "oneOf": [{ "type": "number" }, { "enum": ["NaN", "Infinity", "-Infinity"] }] },
+    "point": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/number" } },
+    "box": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } },
+    "numbers": { "type": "array", "items": { "$ref": "#/$defs/number" } },
+    "ops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1,
+        "properties": { "translate": { "$ref": "#/$defs/point" }, "scale": { "$ref": "#/$defs/point" }, "rotate": { "$ref": "#/$defs/number", "description": "radians, positive turns +x toward +y" } }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ops"],
+      "properties": {
+        "ops": { "$ref": "#/$defs/ops" },
+        "clip": { "$ref": "#/$defs/shape" },
+        "rect": { "$ref": "#/$defs/numbers", "minItems": 4, "maxItems": 4 },
+        "circle": { "$ref": "#/$defs/numbers", "minItems": 3, "maxItems": 3 },
+        "ellipse": { "$ref": "#/$defs/numbers", "minItems": 4, "maxItems": 4 },
+        "line": { "$ref": "#/$defs/numbers", "minItems": 4, "maxItems": 4 },
+        "polygon": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "polyline": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "text": { "type": "array", "minItems": 4, "maxItems": 4 },
+        "group": { "type": "array", "items": { "$ref": "#/$defs/shape" } }
+      }
+    }
+  }
+}

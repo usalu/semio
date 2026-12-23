@@ -45,7 +45,7 @@ async fn real_round_trip_through_relocated_dwg_codec() {
 #[semio_framework_async_macros::async_test]
 async fn styled_paths_keep_colour_and_width() {
     let mut drawing = sample_drawing();
-    drawing.styles = vec![DrawStyle { name: "line".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke_width: Some(1.5), opacity: None }];
+    drawing.styles = vec![DrawStyle { name: "line".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke_width: Some(1.5), opacity: None, paint: None }];
     let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
     let DrawNode::Path { style, .. } = &mut children[0] else { panic!("path") };
     *style = Some("line".into());
@@ -64,7 +64,7 @@ async fn styled_paths_keep_colour_and_width() {
 async fn filled_quadrilaterals_become_hidden_edge_faces() {
     let point = |x, y| SemioPoint2 { x, y };
     let mut drawing = sample_drawing();
-    drawing.styles = vec![DrawStyle { name: "area".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), stroke_width: None, opacity: None }];
+    drawing.styles = vec![DrawStyle { name: "area".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), stroke_width: None, opacity: None, paint: None }];
     let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
     let segments = vec![PathSegment::MoveTo { to: point(0.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 4.0) }, PathSegment::LineTo { to: point(0.0, 4.0) }, PathSegment::Close];
     *children = vec![DrawNode::Path { segments, style: Some("area".into()) }];
@@ -124,7 +124,7 @@ async fn the_top_of_the_page_is_the_top_of_the_file() {
     let bulge = expected["arc"]["bulge"].as_f64().expect("bulge");
     assert!((lines[1].vertices[0].bulge - bulge).abs() < 1e-9, "{:?}", lines[1].vertices);
     let bytes = semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&dwg).expect("encode");
-    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg).expect("import");
+    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg).expect("import").value;
     assert_eq!((back.canvas.width, back.canvas.height), (drawing.canvas.width, drawing.canvas.height));
     let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("group") };
     let ends: Vec<SemioPoint2> = children.iter().filter_map(|child| match child {

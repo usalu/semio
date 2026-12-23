@@ -1,7 +1,7 @@
 //! 📥️ Strict ISO 8601 readers: a text either has one meaning or is refused.
 
 use super::{calendar_day, days_from_civil, iso_week, span, weekday, Moment, Span, DAY};
-use crate::declaration::invalid;
+use super::super::declaration::invalid;
 use neural_engine::EvalError;
 
 fn fixed(text: &str, width: usize) -> Option<i64> {

@@ -90,7 +90,7 @@ fn project(i: &mut Import<'_>) -> f64 {
             i.model.project.organization = i.doc.follow_args(&account[1], "IFCORGANIZATION").map(|organization| text(organization, 1)).unwrap_or_default();
         }
     }
-    if i.schema == semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc4 {
+    if i.schema.modern() {
         let first = |at: usize| i.doc.document.header.file_name.get(at).and_then(Part21Value::as_list).and_then(|items| items.first()).and_then(Part21Value::as_str).unwrap_or_default().to_string();
         (i.model.project.author, i.model.project.organization) = (first(2), first(3));
     }

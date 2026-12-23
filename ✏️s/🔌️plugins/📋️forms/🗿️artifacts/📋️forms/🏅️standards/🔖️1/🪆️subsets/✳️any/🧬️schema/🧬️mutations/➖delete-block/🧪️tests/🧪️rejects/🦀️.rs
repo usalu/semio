@@ -41,7 +41,7 @@ fn before() -> FormsSnapshot {
     let FormMutation::DeleteBlock(payload) = mutation() else {
         panic!("rejects-deleting-a-block-missing-from-an-existing-step's committed mutation must be a delete-block");
     };
-    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.step_id.clone(), title: "Basics".into(), description: None, blocks: Vec::new() }]);
+    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.step_id.clone(), title: "Basics".into(), description: None, blocks: Vec::new(), condition: None }]);
     snapshot
 }
 

@@ -1,18 +1,23 @@
-import { useCallback, useMemo } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo } from "../⚛️react-port/🟦️.ts";
+import { registerSurfacePointV1 } from "../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
+import { screenToWorldLogical } from "./📷️camera-math/🟦️.ts";
 import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 import { Surface, useLabel } from "@semio-tech/ui-react";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { ContextMenuController } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { Canvas2dGumballOverlay } from "./🧭️gumball/🟦️.tsx";
-import { Canvas2dTextOverlay } from "./🔤️text-overlay/🟦️.tsx";
+import { CanvasTextEditV1Field, canvasTextEditV1 } from "./🔤️text-edit/🟦️.tsx";
+import { Canvas2dTextOverlay, parseCanvas2dTextOverlay } from "./🔤️text-overlay/🟦️.tsx";
 import { isEditableEventTarget } from "../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
-import { CanvasOutlineV1 } from "./🌳️outline/🟦️.tsx";
 import { CanvasPresenceOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
 import { useSceneState } from "./🔶️scene/🟦️.tsx";
-import { CanvasTextEditV1Field, canvasTextEditV1 } from "./🔤️text-edit/🟦️.tsx";
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
 import { canvasGestureFlagsV1 } from "./🧭️navigation/🟦️.ts";
+import { canvasCursorAtV1, canvasCursorZonesV1 } from "./🖱️cursors/🟦️.ts";
+import { CanvasOutlineV1 } from "./🌳️outline/🟦️.tsx";
+import { useCanvasKeyboardCursorV1 } from "./🎯️keyboard-cursor/🟦️.tsx";
+import { announceV1 } from "../📢️announce/🟦️.ts";
 import { usePublishCatalogueDragState } from "./🔸️publish-catalogue-drag/🟦️.tsx";
 import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
 
@@ -24,6 +29,34 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   const gestureFlags = useMemo(() => canvasGestureFlagsV1(scene?.layersJson, activeUtility), [scene?.layersJson, activeUtility]);
   const textEdit = useMemo(() => canvasTextEditV1(scene?.layersJson), [scene?.layersJson]);
   const onTextEditAction = useCallback((action: string, args?: { readonly value: string }) => void dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId }), [dispatch, windowInstanceId, node.surfaceId]);
+  const mounted = !!scene;
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!mounted || element === null) return undefined;
+    return registerSurfacePointV1(element, (clientX, clientY) => {
+      const box = element.getBoundingClientRect();
+      return screenToWorldLogical(clientX - box.left, clientY - box.top, cameraRef.current, box.width, box.height);
+    });
+  }, [mounted, containerRef, cameraRef]);
+  const cursorZones = useMemo(() => canvasCursorZonesV1(scene?.layersJson), [scene?.layersJson]);
+  const showCursor = (event: { readonly clientX: number; readonly clientY: number }) => {
+    const element = containerRef.current;
+    if (element === null) return;
+    const box = element.getBoundingClientRect();
+    const { x, y } = screenToWorldLogical(event.clientX - box.left, event.clientY - box.top, cameraRef.current, box.width, box.height);
+    element.style.cursor = canvasCursorAtV1(cursorZones, x, y);
+  };
+  const keyboardCursor = useCanvasKeyboardCursorV1({
+    layersJson: scene?.layersJson,
+    pointer: () => sessionRef.current,
+    onFinish: (action) => void dispatch(action),
+    onMoved: (cursor) => {
+      const box = containerRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const world = screenToWorldLogical(cursor.x, cursor.y, cameraRef.current, box.width, box.height);
+      announceV1(`x ${Math.round(world.x)}, y ${Math.round(world.y)}`);
+    },
+  });
   if (!scene) return <div className="semio-canvas-2d-empty">{emptySceneLabel}</div>;
   return (
     <Surface
@@ -41,15 +74,16 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onContextMenu={onContextMenu}
-      onKeyDown={onContextMenuKey}
-      onPointerMove={onPresencePointerMove}
+      onKeyDown={(event) => { if (!keyboardCursor.onKeyDown(event)) onContextMenuKey(event); }}
+      onPointerMove={(event) => { showCursor(event); onPresencePointerMove(event); }}
       onPointerLeave={onPresencePointerLeave}
     >
       <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
       <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
-      <GestureBarV1 windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />
+      {keyboardCursor.crosshair}
       {textEdit && <CanvasTextEditV1Field key={`${textEdit.name} ${textEdit.text}`} edit={textEdit} camera={cameraRef} surface={containerRef} onAction={onTextEditAction} />}
-      <Canvas2dGumballOverlay
+      <GestureBarV1 windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />
+      {parseCanvas2dTextOverlay(scene.layersJson) ? null : <Canvas2dGumballOverlay
         layersJson={scene.layersJson}
         activeUtility={activeUtility}
         camera={cameraRef.current}
@@ -57,7 +91,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         viewportHeight={viewportSize.height}
         onDispatch={(action, args) => dispatch(action, args)}
         onGhost={(shapes) => sessionRef.current?.setGestureGhost(shapes)}
-      />
+      />}
       <Canvas2dTextOverlay layersJson={scene.layersJson} camera={cameraRef.current} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} surface={containerRef} onDispatch={(action, args) => void dispatch(action, args)} />
       <CanvasPresenceOverlayV1
         runtimeKey={presenceRuntimeKey}

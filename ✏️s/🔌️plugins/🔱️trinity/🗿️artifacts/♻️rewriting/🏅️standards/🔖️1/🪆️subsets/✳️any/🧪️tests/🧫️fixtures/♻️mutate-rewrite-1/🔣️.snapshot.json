@@ -28,31 +28,46 @@
     "rootNodeId": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1",
     "query": ""
   },
-  "lhs": {
-    "pattern": {
-      "leftVar": "a",
-      "leftKind": "Piece",
-      "edgeVar": "r",
-      "edgeKind": "Connection",
-      "rightVar": "b",
-      "rightKind": "Piece"
-    },
-    "whereClause": "a.name = 'b'"
-  },
-  "rhs": {
-    "create": [],
-    "delete": [],
-    "set": [
+  "rule": {
+    "nodes": [
       {
         "var": "a",
-        "prop": "label",
-        "value": {
-          "kind": "string",
-          "value": "$label"
+        "kind": "Piece",
+        "role": "preserve",
+        "ensure": false,
+        "ports": []
+      },
+      {
+        "var": "b",
+        "kind": "Piece",
+        "role": "preserve",
+        "ensure": false,
+        "ports": []
+      }
+    ],
+    "edges": [
+      {
+        "var": "r",
+        "kind": "Connection",
+        "role": "preserve",
+        "ensure": false,
+        "directed": true,
+        "source": {
+          "node": "a"
+        },
+        "target": {
+          "node": "b"
         }
       }
     ],
-    "merge": [],
+    "condition": "a.name = 'b'",
+    "assignments": [
+      {
+        "var": "a",
+        "property": "label",
+        "expression": "$label"
+      }
+    ],
     "parameters": [
       {
         "name": "label",
@@ -62,7 +77,17 @@
           "value": "nakagin-core"
         }
       }
-    ]
+    ],
+    "strategy": {
+      "mode": "once",
+      "dangling": "delete",
+      "injective": true,
+      "limits": {
+        "steps": 1000,
+        "elements": 16384,
+        "matches": 4096
+      }
+    }
   },
   "parameterBindings": {
     "label": {

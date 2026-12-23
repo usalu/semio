@@ -49,7 +49,7 @@ export function generation3dWidgetInputSelfTests(): number {
     checks += 2;
   }
   for (const entry of fixture.facets) {
-    const edit = () => editWidgetFacet(entry.widget as Widget,entry.command,["number","text","boolean","point","vector"],["stl","obj","ply","gltf","las","dwg","txt"],entry.connectedTypes ?? []);
+    const edit = () => editWidgetFacet(entry.widget as Widget,entry.command,["number","text","boolean","point","vector"],["stl","obj","ply","gltf","glb","las","dwg","png","dxf","step","json","txt"],entry.connectedTypes ?? []);
     if ("error" in entry) assert.throws(edit,entry.id);
     else {
       assert.deepEqual(edit(),entry.expected,entry.id); assert.deepEqual(JSON.parse(JSON.stringify(edit())),entry.expected,entry.id); checks++;

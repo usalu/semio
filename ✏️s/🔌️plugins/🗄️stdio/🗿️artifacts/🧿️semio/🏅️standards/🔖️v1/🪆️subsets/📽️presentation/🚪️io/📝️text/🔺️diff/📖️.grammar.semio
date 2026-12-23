@@ -58,7 +58,7 @@ shape-added = INT ":" shape
 # `enc_shape_diff` — `X[...]`/`P[...]`/`T[...]`/`H[...]` mirror each `SlideShape` variant's own
 # fields (tri-state-wrapped); `R[shape]` is the whole-shape `Replace` fallback (a shape-KIND change,
 # reachable only through a real structural `between()`, never through any single mutation variant).
-shape-diff = "X" "[" option-frame-diff "," option-blocks-diff "]" | "P" "[" option-frame-diff "," option-image-diff "]" | "T" "[" option-frame-diff "," option-rows-diff "]" | "H" "[" option-frame-diff "," option-placeholder-kind "]" | "R" "[" shape "]"
+shape-diff = "X" "[" option-frame-diff "," option-blocks-diff "]" | "P" "[" option-frame-diff "," option-image-diff "]" | "T" "[" option-frame-diff "," option-rows-diff "]" | "H" "[" option-frame-diff "," option-placeholder-kind "," option-blocks-diff "]" | "R" "[" shape "]"
 
 option-frame-diff = "[" "0" "]" | "[" "1" "," frame-diff "]"
 frame-diff = "[" option-point2 "," option-num "," option-num "]"
@@ -106,7 +106,7 @@ master = "[" hex "," "[" shape-items? "]" "]"
 layout = "[" hex "," hex "," "[" shape-items? "]" "]"
 slide = "[" hex "," option-hex "," "[" shape-items? "]" "," "[" block-items? "]" "]"
 shape-items = shape {"," shape}*
-shape = "X" "[" frame "," "[" block-items? "]" "]" | "P" "[" frame "," image "]" | "T" "[" frame "," "[" row-items? "]" "]" | "H" "[" frame "," placeholder-kind "]"
+shape = "X" "[" frame "," "[" block-items? "]" "]" | "P" "[" frame "," image "]" | "T" "[" frame "," "[" row-items? "]" "]" | "H" "[" frame "," "[" placeholder-kind "," "[" block-items? "]" "]" "]"
 frame = "[" point2 "," INT "," INT "]"
 point2 = "[" INT "," INT "]"
 image = "[" hex "," hex "," hex "]"

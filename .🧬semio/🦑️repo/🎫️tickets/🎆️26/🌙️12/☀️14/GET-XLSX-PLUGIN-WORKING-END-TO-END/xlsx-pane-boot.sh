@@ -17,6 +17,9 @@ G=$T/🗑️generated/pane
 BUN=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
 CAT=${XLSX_PANE_CATALOG:-$R/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated}
 HUB=$R/🌎️hub
+# PANE_ROOT=<copy> publishes and activates with scripts and modules of that copy only (copies of the four pane scripts lie in $PANE_ROOT/.xlsx-pane)
+SCRIPTS_ROOT=${PANE_ROOT:-$R}
+SUPPORT_SCRIPT=${PANE_ROOT:+$PANE_ROOT/.xlsx-pane/claude-pane-support.ts} PUBLISH_SCRIPT=${PANE_ROOT:+$PANE_ROOT/.xlsx-pane/claude-pane-publish.ts} SESSION_SCRIPT=${PANE_ROOT:+$PANE_ROOT/.xlsx-pane/pane-session.ts} ACTIVATE_SCRIPT=${PANE_ROOT:+$PANE_ROOT/.xlsx-pane/pane-activate.ts}
 PORT=${PORT:-6272}
 JOBS=${JOBS:-2}
 DRY=${DRY:-0}
@@ -183,12 +186,12 @@ main() {
     say "boot: stdio wasm $STDIO_WASM"; say "boot: office wasm $OFFICE_WASM"
   fi
 
-  ( cd "$R" && step support "$BUN" "$PRIOR/claude-pane-support.ts" ) || { say "boot: support failed"; exit 40; }
-  ( cd "$R" && step component-catalog "$BUN" "$T/pane-session.ts" "$G/native-plugin-build-catalog.json" ) || { say "boot: component catalog failed"; exit 41; }
-  ( cd "$R" && heavy publish env SEMIO_NATIVE_COMPONENT_CATALOG="$G/native-plugin-build-catalog.json" "$BUN" "$PRIOR/claude-pane-publish.ts" stdio "$STDIO_WASM" stdio-office "$OFFICE_WASM" ) || { say "boot: publish failed"; exit 30; }
-  ( cd "$R" && step session "$BUN" "$T/pane-session.ts" ) || { say "boot: session failed"; exit 41; }
+  ( cd "$SCRIPTS_ROOT" && step support "$BUN" "${SUPPORT_SCRIPT:-$PRIOR/claude-pane-support.ts}" ) || { say "boot: support failed"; exit 40; }
+  ( cd "$SCRIPTS_ROOT" && step component-catalog "$BUN" "${SESSION_SCRIPT:-$T/pane-session.ts}" "$G/native-plugin-build-catalog.json" ) || { say "boot: component catalog failed"; exit 41; }
+  ( cd "$SCRIPTS_ROOT" && heavy publish env SEMIO_NATIVE_COMPONENT_CATALOG="$G/native-plugin-build-catalog.json" "$BUN" "${PUBLISH_SCRIPT:-$PRIOR/claude-pane-publish.ts}" $([ "${OFFICE_ONLY:-0}" = 1 ] || print -r -- stdio "$STDIO_WASM") stdio-office "$OFFICE_WASM" ) || { say "boot: publish failed"; exit 30; }
+  ( cd "$SCRIPTS_ROOT" && step session "$BUN" "${SESSION_SCRIPT:-$T/pane-session.ts}" ) || { say "boot: session failed"; exit 41; }
   export SEMIO_PLUGIN_CATALOG="$R/.cache/b/p/m/browser/prototype/sessions/stdio-xlsx"
-  ( cd "$R" && step activate "$BUN" "$T/pane-activate.ts" ) || { say "boot: activate failed"; exit 50; }
+  ( cd "$SCRIPTS_ROOT" && step activate "$BUN" "${ACTIVATE_SCRIPT:-$T/pane-activate.ts}" ) || { say "boot: activate failed"; exit 50; }
   [ "${NO_SERVE:-0}" != 1 ] || { say "boot: published and activated; start the server with pane-serve.sh"; return 0; }
   serve || exit 60
 

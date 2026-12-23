@@ -125,6 +125,7 @@ impl FlowHostClusters for FlowHost {
             }
         }
         kind_infos.retire_cold();
+        widgets.into_iter().for_each(Widget::retire_cold);
         channels.into_iter().for_each(|channels| channels.retire_cold());
         let (sum_x, sum_y, layout_count) = selected.iter().filter_map(|id| self.host_snapshot.layout.get(id)).fold((0.0, 0.0, 0usize), |(sx, sy, count), layout| (sx + layout.x, sy + layout.y, count + 1));
         let count = layout_count.max(1) as f64;
@@ -145,7 +146,9 @@ impl FlowHostClusters for FlowHost {
             params: Default::default(),
             flow: FlowGui { camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 }, nodes: inner_layout.into_iter().map(|(id, layout)| (id, FlowNodeGui { layout, chrome: NodeChrome::Plain { preview: true } })).collect(), previews: vec![] },
         };
-        self.host_snapshot.widgets.retain(|widget| !selected.contains(widget_id_for(widget)));
+        let (grouped, kept): (Vec<Widget>, Vec<Widget>) = std::mem::take(&mut self.host_snapshot.widgets).into_iter().partition(|widget| selected.contains(widget_id_for(widget)));
+        self.host_snapshot.widgets = kept;
+        grouped.into_iter().for_each(Widget::retire_cold);
         let clustered = FlowMutation::AddWidget(AddWidget { index: u32::try_from(self.host_snapshot.widgets.len()).unwrap_or(u32::MAX), widget: cluster.clone() });
         self.host_snapshot.widgets.push(cluster);
         for id in &selected {

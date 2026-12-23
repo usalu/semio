@@ -123,6 +123,14 @@ pub(super) fn headless_command_budget() -> semio_framework::kernel::Budget {
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) const COMMAND_RESUME_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
 
+#[cfg(not(target_arch = "wasm32"))]
+impl PluginArtifactChannel {
+    /// ⏱️ How long one command, a state read among them, may keep taking turns before the instance is discarded: [`COMMAND_RESUME_WALL_BUDGET`].
+    pub fn head_call_limit_milliseconds(&self) -> u64 {
+        u64::try_from(COMMAND_RESUME_WALL_BUDGET.as_millis()).unwrap_or(u64::MAX)
+    }
+}
+
 /// ⏱️ How long one whole-document load ([`PluginArtifactChannel::load_document_archive`]) may keep polling without
 /// further completed work before it cancels itself. A long history folds over many bounded polls (a BIM genesis is
 /// ready after about 190 s), so this is longer than one command's [`COMMAND_RESUME_WALL_BUDGET`]; a load that keeps

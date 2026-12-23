@@ -300,7 +300,7 @@ async fn every_graph_operation_route_is_admitted_by_its_own_retained_factory() {
         FlowCommand::RenameFlowWidget(rename_flow_widget::RenameFlowWidget { old_id: "preview".into(), value: "graph-operation-probe".into() }),
         FlowCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: crate::examples::demo::ID.into() }),
         FlowCommand::FlowArtifactSync(artifact_access::FlowArtifactSync { run: String::new() }),
-        FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer { request_id: "unknown".into(), ok: true, value: String::new(), code: String::new(), progress: String::new() }),
+        FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer { request_id: "unknown".into(), ok: true, value: String::new(), code: String::new(), reason: String::new(), progress: String::new() }),
         FlowCommand::FlowRunOutput(artifact_access::FlowRunOutput { widget_id: "absent".into() }),
         FlowCommand::FlowArtifactChoose(artifact_access::FlowArtifactChoose { widget_id: "absent".into(), field: "list".into(), value: String::new() }),
         FlowCommand::FlowArtifactRelease(artifact_access::FlowArtifactRelease { widget_id: "absent".into() }),

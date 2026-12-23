@@ -112,21 +112,21 @@ function patchedRule(row: Wfc2dRule, patch: Wfc2dRulePatch): Wfc2dRule {
 function applyRows<T extends { readonly id: string }, P>(base: readonly T[], rows: Wfc2dRows<T, P>, patched: (row: T, patch: P) => T): T[] {
   const taken = new Set<number>();
   for (const entry of [...rows.removed, ...rows.moved.map((move) => ({ id: move.id, index: move.from }))]) {
-    if (base[entry.index]?.id !== entry.id || taken.has(entry.index)) throw new RangeError(`${entry.id} is not at base index ${entry.index}`);
+    if (base[entry.index]?.id !== entry.id || taken.has(entry.index)) throw new RangeError(`${entry.id} is not at base index ${entry.index} / ${entry.id} steht nicht am Basisindex ${entry.index}`);
     taken.add(entry.index);
   }
   const slots: (T | undefined)[] = new Array(base.length - rows.removed.length + rows.inserted.length).fill(undefined);
   for (const entry of rows.inserted) {
-    if (entry.index >= slots.length || slots[entry.index] !== undefined) throw new RangeError(`inserted ${entry.row.id} has no free after slot ${entry.index}`);
+    if (entry.index >= slots.length || slots[entry.index] !== undefined) throw new RangeError(`inserted ${entry.row.id} has no free after slot ${entry.index} / eingefügtes ${entry.row.id} hat keinen freien Platz nach ${entry.index}`);
     slots[entry.index] = entry.row;
   }
   for (const move of rows.moved) slots[move.to] = base[move.from];
   const survivors = base.filter((_, index) => !taken.has(index));
   const items = slots.map((slot) => slot ?? survivors.shift()!);
-  if (new Set(items.map((item) => item.id)).size !== items.length) throw new RangeError("two rows of the after list carry the same id");
+  if (new Set(items.map((item) => item.id)).size !== items.length) throw new RangeError("two rows of the after list carry the same id / zwei Zeilen der Nachher-Liste tragen dieselbe Id");
   for (const entry of rows.modified) {
     const at = items.findIndex((item) => item.id === entry.id);
-    if (at === -1) throw new RangeError(`modified ${entry.id} does not exist`);
+    if (at === -1) throw new RangeError(`modified ${entry.id} does not exist / geändertes ${entry.id} existiert nicht`);
     items[at] = patched(items[at]!, entry.patch);
   }
   return items;

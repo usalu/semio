@@ -6,8 +6,7 @@
   "additionalProperties": false,
   "required": [
     "workingGraph",
-    "lhs",
-    "rhs",
+    "rule",
     "parameterBindings",
     "ruleLayout"
   ],
@@ -17,231 +16,8 @@
       "x-semio-state": "artifact",
       "x-semio-child-kind": "s.stdio.semio"
     },
-    "lhs": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "pattern"
-      ],
-      "properties": {
-        "pattern": {
-          "$ref": "#/$defs/Pattern",
-          "x-semio-ui": {
-            "label": {
-              "en": "Pattern",
-              "de": "Muster"
-            },
-            "description": {
-              "en": "The node, edge and node shape the rule looks for.",
-              "de": "Die Form aus Knoten, Kante und Knoten, nach der die Regel sucht."
-            }
-          }
-        },
-        "whereClause": {
-          "type": "string",
-          "x-semio-ui": {
-            "widget": "multiline",
-            "label": {
-              "en": "Where clause",
-              "de": "Where-Klausel"
-            },
-            "description": {
-              "en": "Condition over the pattern's variables a match must satisfy.",
-              "de": "Bedingung über die Variablen des Musters, die ein Treffer erfüllen muss."
-            }
-          }
-        }
-      },
-      "x-semio-state": "artifact"
-    },
-    "rhs": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "create",
-        "delete",
-        "set",
-        "merge",
-        "parameters"
-      ],
-      "properties": {
-        "create": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Pattern"
-          },
-          "x-semio-ui": {
-            "label": {
-              "en": "Create",
-              "de": "Erzeugen"
-            },
-            "description": {
-              "en": "Patterns the rule adds to the graph.",
-              "de": "Muster, die die Regel dem Graphen hinzufügt."
-            }
-          }
-        },
-        "delete": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "x-semio-ui": {
-            "label": {
-              "en": "Delete",
-              "de": "Löschen"
-            },
-            "description": {
-              "en": "Variables whose nodes or edges the rule removes.",
-              "de": "Variablen, deren Knoten oder Kanten die Regel entfernt."
-            }
-          }
-        },
-        "set": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "var",
-              "prop",
-              "value"
-            ],
-            "properties": {
-              "var": {
-                "type": "string",
-                "x-semio-ui": {
-                  "widget": "text",
-                  "label": {
-                    "en": "Variable",
-                    "de": "Variable"
-                  },
-                  "description": {
-                    "en": "Variable whose property is set.",
-                    "de": "Variable, deren Eigenschaft gesetzt wird."
-                  }
-                }
-              },
-              "prop": {
-                "type": "string",
-                "x-semio-ui": {
-                  "widget": "text",
-                  "label": {
-                    "en": "Property",
-                    "de": "Eigenschaft"
-                  },
-                  "description": {
-                    "en": "Name of the property that is set.",
-                    "de": "Name der Eigenschaft, die gesetzt wird."
-                  }
-                }
-              },
-              "value": {
-                "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json"
-              }
-            }
-          },
-          "x-semio-ui": {
-            "label": {
-              "en": "Set",
-              "de": "Setzen"
-            },
-            "description": {
-              "en": "Property assignments the rule performs.",
-              "de": "Eigenschaftszuweisungen, die die Regel ausführt."
-            }
-          }
-        },
-        "merge": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Pattern"
-          },
-          "x-semio-ui": {
-            "label": {
-              "en": "Merge",
-              "de": "Zusammenführen"
-            },
-            "description": {
-              "en": "Patterns the rule matches, or creates when they are absent.",
-              "de": "Muster, die die Regel abgleicht oder erzeugt, wenn sie fehlen."
-            }
-          }
-        },
-        "parameters": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "name",
-              "kind",
-              "default"
-            ],
-            "properties": {
-              "name": {
-                "type": "string",
-                "x-semio-ui": {
-                  "widget": "text",
-                  "label": {
-                    "en": "Name",
-                    "de": "Name"
-                  },
-                  "description": {
-                    "en": "Name the parameter is referenced by in the rule.",
-                    "de": "Name, über den der Parameter in der Regel referenziert wird."
-                  }
-                }
-              },
-              "kind": {
-                "enum": [
-                  "string",
-                  "number",
-                  "boolean"
-                ],
-                "x-semio-ui": {
-                  "widget": "segmented",
-                  "label": {
-                    "en": "Type",
-                    "de": "Typ"
-                  },
-                  "description": {
-                    "en": "Value type of the parameter.",
-                    "de": "Werttyp des Parameters."
-                  },
-                  "options": {
-                    "string": {
-                      "en": "Text",
-                      "de": "Text"
-                    },
-                    "number": {
-                      "en": "Number",
-                      "de": "Zahl"
-                    },
-                    "boolean": {
-                      "en": "Boolean",
-                      "de": "Wahrheitswert"
-                    }
-                  }
-                }
-              },
-              "default": {
-                "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json"
-              }
-            }
-          },
-          "x-semio-ui": {
-            "label": {
-              "en": "Parameters",
-              "de": "Parameter"
-            },
-            "description": {
-              "en": "Named values the rule takes when it is applied.",
-              "de": "Benannte Werte, die die Regel bei der Anwendung erhält."
-            }
-          }
-        }
-      },
+    "rule": {
+      "$ref": "#/$defs/Rule",
       "x-semio-state": "artifact"
     },
     "parameterBindings": {
@@ -260,97 +36,555 @@
     }
   },
   "$defs": {
-    "Pattern": {
+    "RuleRole": {
+      "enum": [
+        "preserve",
+        "delete",
+        "create",
+        "forbid"
+      ]
+    },
+    "RulePortDirection": {
+      "enum": [
+        "in",
+        "out",
+        "undirected"
+      ]
+    },
+    "RulePort": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "leftVar",
-        "leftKind"
+        "id"
       ],
       "properties": {
-        "leftVar": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Port",
+              "de": "Anschluss"
+            },
+            "widget": "text"
+          }
+        },
+        "kind": {
           "type": "string",
           "x-semio-ui": {
-            "widget": "text",
             "label": {
-              "en": "Left variable",
-              "de": "Linke Variable"
+              "en": "Kind",
+              "de": "Art"
             },
             "description": {
-              "en": "Name the left node is bound to.",
-              "de": "Name, an den der linke Knoten gebunden wird."
+              "en": "Kind the element has; empty matches any.",
+              "de": "Art des Elements; leer passt auf jede."
+            },
+            "widget": "text"
+          }
+        },
+        "direction": {
+          "$ref": "#/$defs/RulePortDirection",
+          "x-semio-ui": {
+            "label": {
+              "en": "Direction",
+              "de": "Richtung"
+            }
+          }
+        }
+      }
+    },
+    "RuleNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "role",
+        "ensure",
+        "ports"
+      ],
+      "properties": {
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Variable",
+              "de": "Variable"
+            },
+            "description": {
+              "en": "Name the element is referred to by.",
+              "de": "Name, unter dem das Element angesprochen wird."
+            },
+            "widget": "text"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Kind",
+              "de": "Art"
+            },
+            "description": {
+              "en": "Kind the element has; empty matches any.",
+              "de": "Art des Elements; leer passt auf jede."
+            },
+            "widget": "text"
+          }
+        },
+        "role": {
+          "$ref": "#/$defs/RuleRole",
+          "x-semio-ui": {
+            "label": {
+              "en": "Role",
+              "de": "Rolle"
+            },
+            "description": {
+              "en": "Which sides of the rule draw the element.",
+              "de": "Welche Regelseiten das Element zeigen."
             }
           }
         },
-        "leftKind": {
+        "group": {
           "type": "string",
           "x-semio-ui": {
-            "widget": "text",
             "label": {
-              "en": "Left node kind",
-              "de": "Linke Knotenart"
+              "en": "Forbidden group",
+              "de": "Verbotsgruppe"
             },
             "description": {
-              "en": "Kind the left node has.",
-              "de": "Art, die der linke Knoten hat."
+              "en": "Forbidden elements of one group form one pattern.",
+              "de": "Verbotene Elemente einer Gruppe bilden ein Muster."
+            },
+            "widget": "text"
+          }
+        },
+        "ensure": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Reuse existing",
+              "de": "Vorhandenes nutzen"
+            },
+            "description": {
+              "en": "Reuse an equal element instead of creating one.",
+              "de": "Ein gleiches Element nutzen statt eines zu erzeugen."
+            },
+            "widget": "toggle"
+          }
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RulePort"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Ports",
+              "de": "Anschlüsse"
+            }
+          }
+        }
+      }
+    },
+    "RuleEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node"
+      ],
+      "properties": {
+        "node": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Node",
+              "de": "Knoten"
+            },
+            "widget": "text"
+          }
+        },
+        "port": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Port",
+              "de": "Anschluss"
+            },
+            "widget": "text"
+          }
+        }
+      }
+    },
+    "RuleEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "role",
+        "ensure",
+        "directed",
+        "source",
+        "target"
+      ],
+      "properties": {
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Variable",
+              "de": "Variable"
+            },
+            "description": {
+              "en": "Name the element is referred to by.",
+              "de": "Name, unter dem das Element angesprochen wird."
+            },
+            "widget": "text"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Kind",
+              "de": "Art"
+            },
+            "description": {
+              "en": "Kind the element has; empty matches any.",
+              "de": "Art des Elements; leer passt auf jede."
+            },
+            "widget": "text"
+          }
+        },
+        "role": {
+          "$ref": "#/$defs/RuleRole",
+          "x-semio-ui": {
+            "label": {
+              "en": "Role",
+              "de": "Rolle"
+            },
+            "description": {
+              "en": "Which sides of the rule draw the element.",
+              "de": "Welche Regelseiten das Element zeigen."
             }
           }
         },
-        "edgeVar": {
+        "group": {
           "type": "string",
           "x-semio-ui": {
-            "widget": "text",
             "label": {
-              "en": "Edge variable",
-              "de": "Kantenvariable"
+              "en": "Forbidden group",
+              "de": "Verbotsgruppe"
             },
             "description": {
-              "en": "Name the edge is bound to; without one the pattern is a single node.",
-              "de": "Name, an den die Kante gebunden wird; ohne ihn ist das Muster ein einzelner Knoten."
+              "en": "Forbidden elements of one group form one pattern.",
+              "de": "Verbotene Elemente einer Gruppe bilden ein Muster."
+            },
+            "widget": "text"
+          }
+        },
+        "ensure": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Reuse existing",
+              "de": "Vorhandenes nutzen"
+            },
+            "description": {
+              "en": "Reuse an equal element instead of creating one.",
+              "de": "Ein gleiches Element nutzen statt eines zu erzeugen."
+            },
+            "widget": "toggle"
+          }
+        },
+        "directed": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Directed",
+              "de": "Gerichtet"
+            },
+            "description": {
+              "en": "Whether the edge only matches in its direction.",
+              "de": "Ob die Kante nur in ihrer Richtung passt."
+            },
+            "widget": "toggle"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/RuleEndpoint",
+          "x-semio-ui": {
+            "label": {
+              "en": "Source",
+              "de": "Start"
             }
           }
         },
-        "edgeKind": {
-          "type": "string",
+        "target": {
+          "$ref": "#/$defs/RuleEndpoint",
           "x-semio-ui": {
-            "widget": "text",
             "label": {
-              "en": "Edge kind",
-              "de": "Kantenart"
+              "en": "Target",
+              "de": "Ziel"
+            }
+          }
+        }
+      }
+    },
+    "RuleAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "property",
+        "expression"
+      ],
+      "properties": {
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Variable",
+              "de": "Variable"
             },
             "description": {
-              "en": "Kind the edge has.",
-              "de": "Art, die die Kante hat."
+              "en": "Name the element is referred to by.",
+              "de": "Name, unter dem das Element angesprochen wird."
+            },
+            "widget": "text"
+          }
+        },
+        "property": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Property",
+              "de": "Eigenschaft"
+            },
+            "widget": "text"
+          }
+        },
+        "expression": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Expression",
+              "de": "Ausdruck"
+            },
+            "description": {
+              "en": "Jack expression; $name reads a parameter.",
+              "de": "Jack-Ausdruck; $name liest einen Parameter."
+            },
+            "widget": "multiline"
+          }
+        }
+      }
+    },
+    "ParameterKind": {
+      "enum": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "ParameterSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "default"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            },
+            "widget": "text"
+          }
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind",
+          "x-semio-ui": {
+            "label": {
+              "en": "Type",
+              "de": "Typ"
             }
           }
         },
-        "rightVar": {
-          "type": "string",
+        "default": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json",
           "x-semio-ui": {
-            "widget": "text",
             "label": {
-              "en": "Right variable",
-              "de": "Rechte Variable"
+              "en": "Default",
+              "de": "Vorgabe"
+            }
+          }
+        }
+      }
+    },
+    "RuleMode": {
+      "enum": [
+        "once",
+        "all",
+        "exhaustive"
+      ]
+    },
+    "RuleDangling": {
+      "enum": [
+        "delete",
+        "refuse"
+      ]
+    },
+    "RuleLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "elements",
+        "matches"
+      ],
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Steps",
+              "de": "Schritte"
             },
-            "description": {
-              "en": "Name the right node is bound to.",
-              "de": "Name, an den der rechte Knoten gebunden wird."
+            "widget": "stepper"
+          }
+        },
+        "elements": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Elements",
+              "de": "Elemente"
+            },
+            "widget": "stepper"
+          }
+        },
+        "matches": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Matches",
+              "de": "Treffer"
+            },
+            "widget": "stepper"
+          }
+        }
+      }
+    },
+    "RuleStrategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "dangling",
+        "injective",
+        "limits"
+      ],
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/RuleMode",
+          "x-semio-ui": {
+            "label": {
+              "en": "Mode",
+              "de": "Modus"
             }
           }
         },
-        "rightKind": {
-          "type": "string",
+        "dangling": {
+          "$ref": "#/$defs/RuleDangling",
           "x-semio-ui": {
-            "widget": "text",
             "label": {
-              "en": "Right node kind",
-              "de": "Rechte Knotenart"
-            },
-            "description": {
-              "en": "Kind the right node has.",
-              "de": "Art, die der rechte Knoten hat."
+              "en": "Dangling edges",
+              "de": "Hängende Kanten"
             }
           }
+        },
+        "injective": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Injective",
+              "de": "Injektiv"
+            },
+            "description": {
+              "en": "Different variables match different elements.",
+              "de": "Verschiedene Variablen treffen verschiedene Elemente."
+            },
+            "widget": "toggle"
+          }
+        },
+        "limits": {
+          "$ref": "#/$defs/RuleLimits",
+          "x-semio-ui": {
+            "label": {
+              "en": "Limits",
+              "de": "Grenzen"
+            }
+          }
+        }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodes",
+        "edges",
+        "assignments",
+        "parameters",
+        "strategy"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleNode"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleEdge"
+          }
+        },
+        "condition": {
+          "type": "string"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleAssignment"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          }
+        },
+        "strategy": {
+          "$ref": "#/$defs/RuleStrategy"
         }
       }
     },

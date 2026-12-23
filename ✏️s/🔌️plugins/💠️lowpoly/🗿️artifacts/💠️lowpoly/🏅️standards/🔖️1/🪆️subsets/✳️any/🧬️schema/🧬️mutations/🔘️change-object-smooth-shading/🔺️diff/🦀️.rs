@@ -1,5 +1,5 @@
-//! 🔺️ `change-object-smooth-shading` — sparse diff construction: one-field object patch. Error
-//! `target-missing` when absent, Warning `no-op` when the flag is unchanged.
+//! 🔺️ `change-object-smooth-shading` — sparse diff construction: one-field object patch. Warning
+//! `no-op` when absent, Warning `no-op` when the flag is unchanged.
 
 use super::ChangeObjectSmoothShading;
 use semio_s_artifact_lowpoly_lowpoly_model_diff::diff_objects_patch;
@@ -9,7 +9,7 @@ use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObjectPatch, snaps
 //#region 🔖️Diff
 pub fn diff(payload: &ChangeObjectSmoothShading, base: &LowpolySnapshot) -> protocol::MutationOutcome<LowpolyDiff> {
     let Some(existing) = base.objects.iter().find(|object| object.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Object \"{}\" does not exist.", payload.id), [payload.id.clone()]);
+        return semio_s_artifact_lowpoly_lowpoly_model_diff::lowpoly_vanished_target(&payload.id, format!("Object \"{}\" does not exist.", payload.id));
     };
     if existing.smooth_shading == payload.new_smooth_shading {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Object \"{}\" smooth shading is already {}.", payload.id, payload.new_smooth_shading));

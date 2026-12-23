@@ -377,8 +377,7 @@ impl LayoutExportJob {
         if self.original_images && !self.cards_collected {
             if self.cards.is_busy() {
                 self.cards.advance()?;
-            } else if let Some((_, card)) = card_scene::cards(&request.snapshot).nth(self.card_cursor) {
-                self.card_cursor += 1;
+            } else if let Some(card) = card_scene::next_card(&request.snapshot, &mut self.card_cursor) {
                 self.cards.collect(card, &request.snapshot, true);
             } else {
                 self.cards_collected = true;

@@ -51,7 +51,9 @@ pub fn declaration(definition: ArtifactDefinition) -> Result<ArtifactDeclaration
 
 /// 🧩️ Returns a runtime declaration for a caller-selected artifact contribution.
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("idml", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("idml", definition()?, declaration)?;
+    semio_os_kernel::io::io_mechanism::io_register(crate::io::carrier::io_entries()).map_err(|error| PluginAssemblyError::new("idml.io-registration", error.to_string()))?;
+    Ok(assembly)
 }
 
 /// 📦️ Keeps package selection explicit while publishing all owned definition and codec factories.

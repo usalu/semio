@@ -1414,6 +1414,7 @@ name = "semio-framework-manifest-plugin"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
+ "semio-framework-io-schema",
  "semio-framework-kernel-identity",
  "semio-framework-manifest-actions",
  "semio-framework-manifest-app-surface",

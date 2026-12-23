@@ -37,6 +37,7 @@ path = "../../📤️serialization/📦️owned/🧪️tests/🦀️.rs"
 semio-framework-value-native-decoding = { path = "../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-channel = { path = "../../../📡️spr/🧵️channel/📦️packages/🦀️rust" }
 semio-os-store-codec-registry = { path = "../../../🏪️store/📦️codec/📦️packages/🦀️rust" }
+semio-os-store-envelope = { path = "../../../🏪️store/✉️envelope/📦️packages/🦀️rust" }
 semio-os-store-read = { path = "../../../🏪️store/🔗️read/📦️packages/🦀️rust" }
 semio-os-store-space-history = { path = "../../../🏪️store/📜️space-history/📦️packages/🦀️rust" }
 semio-os-store-text-io = { path = "../../../🏪️store/🚪️io/📦️packages/🦀️rust" }
@@ -51,6 +52,7 @@ semio-framework-io-sqlite-snapshot-physical = { path = "../../../../../../🔨�
 semio-framework-job = { workspace = true }
 semio-framework-pack = { path = "../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-schema-composition = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
 semio-ui-contract-validation = { path = "../../../../../../🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }

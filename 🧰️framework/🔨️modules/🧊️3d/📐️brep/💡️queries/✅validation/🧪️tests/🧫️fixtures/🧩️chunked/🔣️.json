@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "boxes": 40,
+  "boxFaces": 6,
+  "openSolid": 7,
+  "flippedSolid": 11,
+  "expected": {
+    "shellNotClosed": 4,
+    "orientationInconsistent": 4,
+    "coincidentFacePairs": 6,
+    "shells": 41,
+    "faces": 240,
+    "solidFaceCounts": { "5": 1, "6": 39, "12": 1 }
+  }
+}

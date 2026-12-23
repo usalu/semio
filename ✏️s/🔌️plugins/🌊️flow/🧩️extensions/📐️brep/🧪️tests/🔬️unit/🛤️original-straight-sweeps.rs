@@ -48,6 +48,8 @@ fn original_straight_sweeps_use_directed_displacement_and_keep_profile_placement
         let operator = row["operator"].as_str().unwrap();
         let copy_bytes = if row["guide"].is_array() { 192 } else { 128 };
         let result = retained_result_with_copy_grant(&registry, operator, request, copy_bytes, &mut caller, &mut born, &mut free);
+        let codes: Vec<String> = neural_engine::output_notices(&result).into_iter().map(|found| found.notice.code.as_str().to_string()).collect();
+        assert_eq!(codes, if row["turned"] == true { vec!["sweep.profile-turned-to-path".to_string()] } else { Vec::new() });
         let shape = read_geometry(&result, "solid").unwrap();
         session.with_kernel_read(|kernel| {
             let solid = kernel.geometry_solid(&shape).unwrap();

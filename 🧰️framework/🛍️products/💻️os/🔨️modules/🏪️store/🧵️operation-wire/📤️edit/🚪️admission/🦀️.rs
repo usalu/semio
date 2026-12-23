@@ -9,6 +9,7 @@ fn admit<M:RetireOwned+Send+Sync+'static>(edit:&mut Option<Box<Edit<M>>>,wire:Ar
 pub fn with_original_edit_message<M:RetireOwned+Send+Sync+'static>(wire:ArtifactOperationWire<M>)->ArtifactOperationWire<M>{wire.with_original_message(birth::<M>,admit::<M>)}
 impl<M:RetireOwned+Send+Sync+'static> ArtifactStoreBatchMessage<M> for NativeMessage<M>{
  fn next_message_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.original.demands(body)}
+ fn written(&self)->u64{self.original.written()}
  fn advance_message(&mut self,document:&str,schema:&str,observed:Option<&str>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.original.advance(OriginalEditWireHeaders{document,schema,observed},effect)}
  fn ready(&self)->bool{self.original.ready()}
  fn take_edit_message(&mut self,grant:RetainedCloneGrant)->Result<Option<(Box<Edit<M>>,PagedBytes<{isize::MAX as usize}>,RetainedCloneProgress)>,ValueError>{self.original.take(grant)}

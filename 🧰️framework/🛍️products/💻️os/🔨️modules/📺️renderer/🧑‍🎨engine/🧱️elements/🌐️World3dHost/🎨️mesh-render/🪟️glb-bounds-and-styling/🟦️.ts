@@ -6,7 +6,7 @@ import { type WorldMeshData } from "../../🔭️scene-schema/🟦️.ts";
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
 export function paintTextureUrl(base64: string): string {
-  return `data:image/png;base64,${base64}`;
+  return `data:image/${base64.startsWith("/9j/") ? "jpeg" : "png"};base64,${base64}`;
 }
 
 /** 🌡️ How much of the hover or selection emissive tint a heatmap keeps, so the analysis colours stay readable under it. */

@@ -4,7 +4,7 @@
 //! `CanvasPresenceOverlayV1`). Both shells speak the one presence wire (`protocol::PresencePeer`), and both
 //! pass the schema-first fixture `🧫️fixtures/👕️canvas-presence` (`🧬️schema/👕️canvas-presence`).
 
-use replication::{canvas_peer_viewport_rect, canvas_point_to_screen, peer_overlay_path, peers_for_window, PeerOverlayKind, PresencePeer, PresenceViewKind, PresenceWindowView};
+use replication::{canvas_peer_viewport_rect, canvas_point_to_screen, orbit_point_to_screen, peer_overlay_path, peers_for_window, PeerOverlayKind, PresencePeer, PresenceViewKind, PresenceWindowView};
 use semio_ui_locale::Locale;
 use semio_ui_theme::geometry::Rect;
 
@@ -94,8 +94,87 @@ pub fn board_peer_overlays(roster: &[PresencePeer], window_id: &str, bounds: Rec
             })
         })
         .collect();
-    let marks = spec
-        .marks
+    BoardPeerOverlays { cursors, marks: peer_marks(&spec, scene_path) }
+}
+
+/// 🌍️ The presence space every 3D world window publishes and paints in — React's `space: "world"`.
+pub const WORLD_PRESENCE_SPACE: &str = "world";
+
+/// 🎥️ One world window's own orbit camera, the field of view in degrees.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WorldPresenceCamera {
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    pub up: [f64; 3],
+    pub fov: f64,
+}
+
+fn difference(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+fn product(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+fn unit(v: [f64; 3]) -> [f64; 3] {
+    let length = v.iter().map(|part| part * part).sum::<f64>().sqrt();
+    if length > 0.0 { v.map(|part| part / length) } else { v }
+}
+
+/// 🖱️ The world point under `screen` (window-local pixels) on the plane through the camera target that faces the camera —
+/// the inverse of `orbit_point_to_screen` at the target's depth.
+pub fn world_pointer_on_target_plane(camera: WorldPresenceCamera, size_px: [f64; 2], screen: [f64; 2]) -> [f64; 3] {
+    let gaze = difference(camera.target, camera.position);
+    let depth = gaze.iter().map(|part| part * part).sum::<f64>().sqrt();
+    let forward = unit(gaze);
+    let right = unit(product(forward, camera.up));
+    let lift = product(right, forward);
+    let half = (camera.fov.to_radians() / 2.0).tan() * depth;
+    let x = (screen[0] / size_px[0] * 2.0 - 1.0) * half * size_px[0] / size_px[1];
+    let y = (1.0 - screen[1] / size_px[1] * 2.0) * half;
+    std::array::from_fn(|axis| camera.target[axis] + right[axis] * x + lift[axis] * y)
+}
+
+/// 📡️ One world window's presence view: its camera, its size and — while the pointer is over it — the point under it.
+pub fn world_presence_view(window_id: &str, bounds: Rect, camera: WorldPresenceCamera, pointer: Option<(f32, f32)>) -> PresenceWindowView {
+    let size = [f64::from(bounds.w.max(1.0)), f64::from(bounds.h.max(1.0))];
+    let pointer = pointer.filter(|(x, y)| bounds.contains(*x, *y)).map(|(x, y)| world_pointer_on_target_plane(camera, size, [f64::from(x - bounds.x), f64::from(y - bounds.y)]));
+    let kind = PresenceViewKind::Orbit { position: camera.position, target: camera.target, up: camera.up, fov: camera.fov };
+    PresenceWindowView { window_id: window_id.to_string(), space: WORLD_PRESENCE_SPACE.to_string(), kind, size, pointer, ray_origin: pointer.map(|_| camera.position) }
+}
+
+/// 👥️ Derives one world window's peer overlays from the verified roster: each other actor's pointer as a cursor, its camera
+/// as a framed spot, and its marks as chips. A point behind this window's camera is not painted.
+pub fn world_peer_overlays(roster: &[PresencePeer], window_id: &str, bounds: Rect, camera: WorldPresenceCamera, my_actor: &str, local_color: u8, scene_path: &str) -> BoardPeerOverlays {
+    let spec = peers_for_window(roster, window_id, WORLD_PRESENCE_SPACE, None, my_actor, local_color);
+    let size = [f64::from(bounds.w.max(1.0)), f64::from(bounds.h.max(1.0))];
+    let project = |point: [f64; 3]| orbit_point_to_screen(camera.position, camera.target, camera.up, camera.fov, size, point).map(|at| [at[0] + bounds.x, at[1] + bounds.y]);
+    let cursors = spec
+        .artifact_peers
+        .iter()
+        .enumerate()
+        .filter_map(|(index, peer)| {
+            let &PresenceViewKind::Orbit { position, .. } = &peer.view else { return None };
+            let eye = project(position);
+            let at = peer.pointer.and_then(project).or(eye)?;
+            Some(BoardPeerCursor {
+                actor: peer.actor.clone(),
+                label: peer.label.clone(),
+                color: peer.color.unwrap_or(0),
+                at,
+                viewport: eye.map_or([0.0; 4], |eye| [eye[0] - 8.0, eye[1] - 6.0, 16.0, 12.0]),
+                chip: peer.active_tool.as_deref().map_or_else(|| peer.label.clone(), |tool| peer_tool_chip(&peer.label, tool)),
+                cursor_path: peer_overlay_path(scene_path, PeerOverlayKind::Cursor, index, &peer.actor),
+                viewport_path: peer_overlay_path(scene_path, PeerOverlayKind::Camera, index, &peer.actor),
+            })
+        })
+        .collect();
+    BoardPeerOverlays { cursors, marks: peer_marks(&spec, scene_path) }
+}
+
+fn peer_marks(spec: &replication::PeerOverlaySpec, scene_path: &str) -> Vec<BoardPeerMark> {
+    spec.marks
         .iter()
         .flat_map(|(domain, by_id)| {
             by_id.iter().enumerate().flat_map(move |(row, (id, marks))| {
@@ -112,8 +191,7 @@ pub fn board_peer_overlays(roster: &[PresencePeer], window_id: &str, bounds: Rec
                 })
             })
         })
-        .collect();
-    BoardPeerOverlays { cursors, marks }
+        .collect()
 }
 
 /// 🏷️ The name chip of a peer with an active tool — React's `PEER_OVERLAY_LABELS.*.tool`, the same in every locale.

@@ -25,6 +25,7 @@ use semio_s_artifact_procedural_3d_geometry_value::body_fault;
 use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
 use semio_s_artifact_procedural_3d_geometry_value::outputs;
 use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
+use semio_s_artifact_procedural_3d_geometry_value::Notice;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
 use semio_framework_3d_brep_engine::{MeshImportCursor, ShapeTessellationJob, ShapeValue};
 use semio_framework_3d_brep_tessellation::TessellationStep;
@@ -35,6 +36,7 @@ const FACE_LIMIT: usize = 100_000;
 struct FromBrep {
     tessellation: Option<ShapeTessellationJob>,
     job: Option<MeshModelingJob>,
+    notices: Vec<Notice>,
 }
 
 impl Machine for FromBrep {
@@ -45,7 +47,8 @@ impl Machine for FromBrep {
                 TessellationStep::Working(progress) => Ok(Flow::Working(0.5 * progress.units_done as f32 / progress.units_total.max(1) as f32)),
                 TessellationStep::Cancelled(_) => Err(cancelled_fault()),
                 TessellationStep::Done(_) => {
-                    let Some((transfer, _)) = self.tessellation.take().and_then(ShapeTessellationJob::into_mesh) else { return Err(cancelled_fault()) };
+                    let Some((transfer, report)) = self.tessellation.take().and_then(ShapeTessellationJob::into_mesh) else { return Err(cancelled_fault()) };
+                    self.notices = report.adjustments().into_iter().map(|adjustment| adjustment.notice()).collect();
                     let triangles = transfer.index.len() / 3;
                     if triangles > FACE_LIMIT {
                         return Err(capacity_fault(("The tessellation", "Die Triangulierung"), triangles, FACE_LIMIT, "deflection"));
@@ -73,13 +76,17 @@ impl Machine for FromBrep {
         self.tessellation = None;
         self.job = None;
     }
+
+    fn notices(&self) -> Vec<Notice> {
+        self.notices.clone()
+    }
 }
 
 fn from_brep(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     run(kind, move || {
         let shape: &ShapeValue = inputs.shape("shape")?;
         let tessellation = shape.tessellate_job(inputs.number("deflection")?).map_err(|error| kernel_fault(&error))?;
-        Ok(Box::new(FromBrep { tessellation: Some(tessellation), job: None }) as Box<dyn Machine>)
+        Ok(Box::new(FromBrep { tessellation: Some(tessellation), job: None, notices: Vec::new() }) as Box<dyn Machine>)
     })
 }
 

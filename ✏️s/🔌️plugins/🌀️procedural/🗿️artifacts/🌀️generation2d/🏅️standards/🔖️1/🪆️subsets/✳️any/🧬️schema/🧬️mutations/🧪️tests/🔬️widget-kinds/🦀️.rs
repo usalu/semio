@@ -3,7 +3,7 @@
 extern crate semio_os_kernel as protocol;
 
 #[path = "../../🗑️delete-widget/🧪️tests/🚫️removes/🦀️.rs"]
-mod delete_widget_removes_note_a_and_flags_the_dangling_synapse;
+mod delete_widget_removes_note_a_with_its_synapse;
 #[path = "../../🗑️delete-widget/🧪️tests/📍️removes-a-middle-row/🦀️.rs"]
 mod delete_widget_removes_a_middle_row;
 #[path = "../../📍️move/🧪️tests/📍️repositions/🦀️.rs"]

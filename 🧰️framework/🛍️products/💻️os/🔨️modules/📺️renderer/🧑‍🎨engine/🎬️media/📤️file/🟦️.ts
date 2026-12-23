@@ -85,7 +85,7 @@ export async function downloadDeclaredMediaFileV1(operation: MediaFileExportOper
     const exported = await receiveMediaExportBytes({
       instanceId, parentDocumentId: identity.parent_document_id, revision: identity.base_revision,
       outputPort: declaration.outputPort, mediaType: declaration.mediaType, port, cancelled,
-      progress: status => operation.progress(Number(status.applied_progress > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : status.applied_progress), null),
+      progress: status => operation.progress(Number(status.applied_progress > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : status.applied_progress), status.total_bytes > 0n ? Number(status.total_bytes) : null),
       ...(operation.yieldTurn === undefined ? {} : { yieldTurn: operation.yieldTurn }),
     }, {
       begin: async descriptor => {

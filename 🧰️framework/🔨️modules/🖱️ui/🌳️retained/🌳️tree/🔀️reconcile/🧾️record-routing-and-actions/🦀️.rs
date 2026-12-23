@@ -220,6 +220,11 @@ pub(super) fn input_kind(kind: ui_contract::InputKind) -> String {
         ui_contract::InputKind::Date => "date",
         ui_contract::InputKind::Color => "color",
         ui_contract::InputKind::File => "file",
+        ui_contract::InputKind::Email => "email",
+        ui_contract::InputKind::Url => "url",
+        ui_contract::InputKind::Tel => "tel",
+        ui_contract::InputKind::Time => "time",
+        ui_contract::InputKind::DateTime => "dateTime",
     }
     .to_string()
 }
@@ -312,8 +317,36 @@ pub(super) fn merge_scene_lanes<T: ui_scene::SceneDoc>(document: &UiDocumentTree
 /// 🗺️ Hands a manifest canvas's publication to its content store; the scene then carries only the picture's name.
 pub(super) fn receive_manifest(document: &UiDocumentTree, record: &UiNodeRecord, window: &str, scene: &mut ui_scene::Canvas2dScene) {
     if !crate::canvas_content::is_canvas_manifest(&scene.layers_json) { return; }
-    let carrier = record.children.iter().filter_map(|id| document.record(*id)).find(|child| child.key.as_str() == ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY).and_then(|child| lane_payload(document, child));
-    scene.layers_json = crate::canvas_content::receive_canvas_manifest(window, record.key.as_str(), &scene.layers_json, carrier.as_deref());
+    scene.layers_json = crate::canvas_content::receive_canvas_manifest(window, record.key.as_str(), &scene.layers_json, content_carrier(document, record).as_deref());
+}
+
+fn content_carrier(document: &UiDocumentTree, record: &UiNodeRecord) -> Option<String> {
+    record.children.iter().filter_map(|id| document.record(*id)).find(|child| child.key.as_str() == ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY).and_then(|child| lane_payload(document, child))
+}
+
+fn paged_paint_lanes(document: &UiDocumentTree, record: &UiNodeRecord, declared: &[ui_scene::SceneLaneRef]) -> Vec<crate::paint_content::PagedPaintLane> {
+    let mut lanes = Vec::new();
+    for child in record.children.iter().filter_map(|id| document.record(*id)) {
+        let Some(lane) = ui_scene::Paint2dSceneLane::from_body_key(child.key.as_str()) else { continue };
+        let Some(reference) = declared.iter().find(|entry| entry.lane == lane.name()) else { continue };
+        let segments: Vec<_> = child.children.iter().filter_map(|id| document.record(*id)).collect();
+        if !segments.iter().any(|segment| ui_contract::window_resource::WindowResourcePage::parse(segment.key.as_str()).is_some()) { continue; }
+        let pages = segments.iter().map(|segment| (segment.key.as_str().to_owned(), lane_payload(document, segment).unwrap_or_default())).collect();
+        lanes.push(crate::paint_content::PagedPaintLane { body_key: lane.body_key(), hash: reference.hash.clone(), bytes: reference.bytes as usize, pages });
+    }
+    lanes
+}
+
+/// 🎨️ Hands a paint surface's publication to its content store: paged lanes are filled with their last whole text, the
+/// assets lane says which pictures arrived, and a `progress` lane changes exactly when the surface has to paint or ask again.
+pub(super) fn receive_paint(document: &UiDocumentTree, record: &UiNodeRecord, window: &str, scene: &mut ui_scene::Paint2dScene) {
+    let paged = paged_paint_lanes(document, record, &scene.lanes);
+    let carrier = content_carrier(document, record);
+    let fields = crate::paint_content::PaintFields { document: &mut scene.document_sync_json, assets: &mut scene.assets_json, selection: &mut scene.pixel_selection_json };
+    let revision = crate::paint_content::receive_paint_publication(window, record.key.as_str(), &paged, fields, carrier.as_deref());
+    if revision > 0 {
+        scene.lanes.push(ui_scene::SceneLaneRef { lane: "progress".into(), bytes: revision, hash: String::new() });
+    }
 }
 
 /// 🪪️ Addresses one mounted component independently of its owning document and sibling hosts.

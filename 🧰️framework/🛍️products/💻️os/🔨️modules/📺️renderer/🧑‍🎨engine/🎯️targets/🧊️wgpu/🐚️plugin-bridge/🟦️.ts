@@ -46,7 +46,7 @@ export interface WgpuJsBridge {
   /** 🤝️ Delivers one canonical host outcome to its guest; `true` once the guest's exact receipt page is acknowledged. */
   readonly acknowledgeHostDocumentOutcome: (instanceId: number, receipt: Uint8Array) => Promise<boolean>;
   readonly cancelOperationDocumentLoad: (instanceId: number, operation: string, generation: string) => boolean;
-  readonly readAppDocumentArchive: (instanceId: number) => Promise<Uint8Array>;
+  readonly readAppDocumentArchive: (instanceId: number, signal?: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<Uint8Array>;
   /** 📂️ The largest natural file the format's import command admits, the bound the shell reads a picked file under. */
   readonly naturalFileMaximumBytes: (formatKind: string) => number;
   /** 📂️ Imports one picked natural file's bytes into a fresh instance through the typed media door, the same `MediaIn` React's Open file sends. */
@@ -156,7 +156,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
     takeAttributedDocumentEffect: (instanceId) => handle.takeAttributedDocumentEffect(instanceId),
     acknowledgeHostDocumentOutcome: (instanceId, receipt) => handle.acknowledgeHostDocumentOutcome(instanceId, receipt),
     cancelOperationDocumentLoad: (instanceId, operation, generation) => { const pending = cancelPendingWgpuDocumentEffect(instanceId, operation, generation); const handoff = wgpuDocumentEffectHandoffs.cancel(instanceId, operation, generation); const load = operationLoads.cancel(instanceId, operation, generation); return pending || handoff || load; },
-    readAppDocumentArchive: (instanceId) => handle.readAppDocumentArchive(instanceId),
+    readAppDocumentArchive: (instanceId, signal, progress) => handle.readAppDocumentArchive(instanceId, signal, progress),
     naturalFileMaximumBytes: (formatKind) => naturalFileMediaInputV1(formatKind).maximumBytes,
     importNaturalFile: (instanceId, formatKind, bytes) => {
       const input = naturalFileMediaInputV1(formatKind);

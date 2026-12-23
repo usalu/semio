@@ -41,6 +41,7 @@ use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::patch_supp
 use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::remove_selection;
 use crate::editor::fem3d::commands::result_animation_tick;
 use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::set_active_example;
+use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::media::{export_media, import_media_file, load_media_request};
 use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::set_analysis_settings;
 use crate::editor::fem3d::commands::set_camera;
 use crate::editor::fem3d::commands::set_result_animation;
@@ -164,6 +165,9 @@ semio_plugin::app_commands! {
         "rotateSelection" as "rotate-selection" => rotate_selection::RotateSelection,
         "scaleSelection" as "scale-selection" => scale_selection::ScaleSelection,
         "setTransformGumballFlag" as "set-transform-gumball-flag" => set_transform_gumball_flag::SetTransformGumballFlag,
+        "exportMedia" as "export-media" => export_media::ExportMedia,
+        "loadMediaRequest" as "load-media-request" => load_media_request::LoadMediaRequest,
+        "importMediaFile" as "import-media-file" => import_media_file::ImportMediaFile,
     }
 }
 

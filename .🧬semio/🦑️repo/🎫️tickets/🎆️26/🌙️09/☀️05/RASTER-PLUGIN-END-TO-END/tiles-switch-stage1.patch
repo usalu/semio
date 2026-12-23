@@ -1,0 +1,584 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-23 17:05:58
+@@ -2741,6 +2741,17 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-pixels-materialize"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-hash",
++ "semio-framework-pixels",
++ "semio-framework-pixels-adjust",
++ "semio-framework-pixels-resample",
++ "semio-framework-pixels-tiles",
++]
++
++[[package]]
+ name = "semio-framework-pixels-png"
+ version = "0.1.0"
+ dependencies = [
+@@ -10535,6 +10546,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-materialize",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-23 17:05:59
+@@ -20,6 +20,7 @@
+ /// 🧱️ One image the document names by its tile root and whose pixels have not arrived.
+ pub struct StoredImage {
+     pub child_id: String,
++    pub reference: protocol::ImageReference,
+     pub tiles: Arc<RasterTileAsset>,
+ }
+ 
+@@ -70,7 +71,7 @@
+ const HASH_STEP_BYTES: usize = 32_768;
+ 
+ fn stored_reference(image: &StoredImage) -> TiledImageRef {
+-    let stored = image.tiles.image();
++    let stored = image.reference;
+     TiledImageRef { width: stored.width, height: stored.height, root: stored.root }
+ }
+ 
+@@ -157,7 +158,7 @@
+                 return Ok(Some(arrival));
+             }
+             let digest = hash.finish().ok_or_else(invalid)?;
+-            if !arrival.image.child_id.ends_with(&hex(&digest)) {
++            if arrival.image.child_id.starts_with("raster-asset-") && !arrival.image.child_id.ends_with(&hex(&digest)) {
+                 return Err(refused("raster.tiles.content-mismatch"));
+             }
+             arrival.image.tiles.arrive(image).map_err(|_| invalid())?;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 17:05:59
+@@ -56,7 +56,10 @@
+         .assets
+         .iter()
+         .filter(|(_, asset)| semio_s_artifact_raster_raster_model::asset_pixels(asset, &semio_s_artifact_raster_raster_model::InlineAssets).is_err())
+-        .filter_map(|(_, asset)| Some(StoredImage { child_id: semio_s_artifact_raster_raster_model::asset_id_of(asset).to_owned(), tiles: semio_s_artifact_raster_raster_model::asset_tiles(asset)? }))
++        .filter_map(|(_, asset)| {
++            let tiles = semio_s_artifact_raster_raster_model::asset_tiles(asset)?;
++            Some(StoredImage { child_id: semio_s_artifact_raster_raster_model::asset_id_of(asset).to_owned(), reference: tiles.image()?, tiles })
++        })
+         .collect()
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-23 17:05:59
+@@ -116,7 +116,8 @@
+     let root = encoding.result().unwrap().root;
+     let named = asset_from_pixels("layer", child_of.width, child_of.height, child_of.rgba.clone());
+     let asset = asset_from_tiles(named.child_id.clone(), named.target.clone(), protocol::ImageReference { root, width: source.width, height: source.height });
+-    let stored = StoredImage { child_id: asset.child_id.clone(), tiles: asset_tiles(&asset).unwrap() };
++    let tiles = asset_tiles(&asset).unwrap();
++    let stored = StoredImage { child_id: asset.child_id.clone(), reference: tiles.image().unwrap(), tiles };
+     (asset, stored)
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:05:59
+@@ -204,7 +204,7 @@
+          },
+          artifact_id: control.copy_text(&child.target.artifact_id)?,
+      };
+-     let tiles = crate::asset_tile_line(child).map(|line| control.copy_text(&line)).transpose()?;
++     let tiles = crate::asset_tile_line(child)?.map(|line| control.copy_text(&line)).transpose()?;
+      let image = match &tiles {
+          Some(_) => None,
+          None => crate::asset_carried(child).ok().map(|image| RasterNativeImage::from_snapshot(&image, control)).transpose()?,
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	2026-12-23 17:05:59
+@@ -3,7 +3,7 @@
+ CREATE TABLE raster_guide(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES raster_document(id), ordinal INTEGER NOT NULL, axis TEXT NOT NULL, position INTEGER NOT NULL REFERENCES raster_scalar64(id));
+ CREATE TABLE raster_scalar64(id INTEGER PRIMARY KEY, value REAL, bits INTEGER NOT NULL, class TEXT NOT NULL);
+ CREATE TABLE raster_scalar32(id INTEGER PRIMARY KEY, value REAL, bits INTEGER NOT NULL, class TEXT NOT NULL);
+-CREATE TABLE raster_asset(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES raster_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, child_id TEXT NOT NULL, artifact_kind TEXT NOT NULL, standard TEXT NOT NULL, subset TEXT NOT NULL, artifact_id TEXT NOT NULL);
++CREATE TABLE raster_asset(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES raster_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, child_id TEXT NOT NULL, artifact_kind TEXT NOT NULL, standard TEXT NOT NULL, subset TEXT NOT NULL, artifact_id TEXT NOT NULL, tiles TEXT);
+ CREATE TABLE raster_layer(id INTEGER PRIMARY KEY, document INTEGER REFERENCES raster_document(id), parent INTEGER REFERENCES raster_layer(id), ordinal INTEGER NOT NULL, kind TEXT NOT NULL, layer_id TEXT NOT NULL, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, clipping INTEGER NOT NULL, opacity INTEGER NOT NULL REFERENCES raster_scalar32(id), blend_mode TEXT NOT NULL);
+ CREATE TABLE raster_transform(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), x INTEGER NOT NULL REFERENCES raster_scalar64(id), y INTEGER NOT NULL REFERENCES raster_scalar64(id), a INTEGER NOT NULL REFERENCES raster_scalar64(id), b INTEGER NOT NULL REFERENCES raster_scalar64(id), c INTEGER NOT NULL REFERENCES raster_scalar64(id), d INTEGER NOT NULL REFERENCES raster_scalar64(id));
+ CREATE TABLE raster_mask(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), enabled INTEGER NOT NULL, linked INTEGER NOT NULL, invert INTEGER NOT NULL, width INTEGER, height INTEGER, image_key TEXT);
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	2026-12-23 17:05:59
+@@ -37,7 +37,7 @@
+  await put('document',[text(s.schema),text(s.id),s.title===undefined?null:text(s.title)],1n);
+  await put('canvas',[await scalar64(s.canvas.x),await scalar64(s.canvas.y),u32(s.canvas.width),u32(s.canvas.height)],1n);
+  const guides=s.guides??[];p.checkRowsAdditional(guides.length);for(let i=0;i<guides.length;i++)await put('guide',[1n,BigInt(i),text(guides[i]!.axis),await scalar64(guides[i]!.position)]);
+- const assets=Object.entries(s.assets);if(assets.length>64)throw Error("Raster map capacity");p.checkRowsAdditional(assets.length);await artifactSqliteOrderKeyEntries(assets,options);for(let i=0;i<assets.length;i++){const[key,h]=assets[i]!,t=h.target,d=t.dialect;await put('asset',[1n,BigInt(i),key,text(h.childId),text(d.artifactKind),text(d.standard),text(d.subset),text(t.artifactId)]);}
++ const assets=Object.entries(s.assets);if(assets.length>64)throw Error("Raster map capacity");p.checkRowsAdditional(assets.length);await artifactSqliteOrderKeyEntries(assets,options);for(let i=0;i<assets.length;i++){const[key,h]=assets[i]!,t=h.target,d=t.dialect;await put('asset',[1n,BigInt(i),key,text(h.childId),text(d.artifactKind),text(d.standard),text(d.subset),text(t.artifactId),h.tiles===undefined?null:text(h.tiles)]);}
+  type Pending={node:RasterLayerNode;parent:bigint|null;ordinal:number};p.checkRowsAdditional(s.layers.length);const pending:Pending[]=[];for(let i=s.layers.length-1;i>=0;i--)pending.push({node:s.layers[i]!,parent:null,ordinal:i});
+  while(pending.length){await p.checkpoint();const{node:v,parent,ordinal}=pending.pop()!;const id=await put('layer',[parent===null?1n:null,parent,BigInt(ordinal),text(v.kind),text(v.id),text(v.name),bool(v.visible),bool(v.locked),bool(v.clipping??false),await scalar32(v.opacity),text(v.blendMode)]);await transform('transform',id,v.transform);
+   const mask=(v.kind==='pixel'||v.kind==='group')?v.mask:undefined;if(mask!==undefined){await put('mask',[bool(mask.enabled),bool(mask.linked),bool(mask.invert),u32(mask.width),u32(mask.height),mask.imageKey===undefined?null:text(mask.imageKey)],id);await transform('mask_transform',id,mask.transform);}
+@@ -46,7 +46,7 @@
+ }
+ /** 📥️ Consume each declared entity once and reconstruct explicit ordered typed owners. */
+ export async function rasterSnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<RasterSnapshot>{
+- const names=['document','canvas','guide','scalar64','scalar32','asset','layer','transform','mask','mask_transform','pixel','text_content','shape_content','shape_number','group','adjustment','parameter','value','boolean','signed','unsigned','float','text','bytes','array','item','object','member'],widths=[4,5,5,4,4,9,12,7,7,7,4,10,5,4,1,2,5,2,2,2,3,2,2,2,1,4,1,5],source=await artifactSqliteTables(database,RASTER_SQLITE_SCHEMA,options),tables=new Map<string,Map<bigint,SqliteRow>>();
++ const names=['document','canvas','guide','scalar64','scalar32','asset','layer','transform','mask','mask_transform','pixel','text_content','shape_content','shape_number','group','adjustment','parameter','value','boolean','signed','unsigned','float','text','bytes','array','item','object','member'],widths=[4,5,5,4,4,10,12,7,7,7,4,10,5,4,1,2,5,2,2,2,3,2,2,2,1,4,1,5],source=await artifactSqliteTables(database,RASTER_SQLITE_SCHEMA,options),tables=new Map<string,Map<bigint,SqliteRow>>();
+  for(let i=0;i<names.length;i++){const rows=new Map<bigint,SqliteRow>();for(let j=0;j<source[i]!.length;j++){const row=source[i]![j]!;if(row.rowid<=0n||row.values.length!==widths[i]||artifactSqliteInteger(row,0)!==row.rowid||rows.has(row.rowid))throw Error("Raster row identity or columns");rows.set(row.rowid,row);if(j%256===0)await artifactSqliteCheckpoint(options,'reconstructSnapshot',j,source[i]!.length);}tables.set(names[i]!,rows);}
+  const table=(name:string)=>{const rows=tables.get(name);if(!rows)throw Error("Raster unknown table");return rows;},take=(name:string,id:bigint)=>{const rows=table(name),v=rows.get(id);if(v===undefined)throw Error("Raster dangling or multiply owned entity");rows.delete(id);return v;},has=(name:string,id:bigint)=>table(name).has(id),integer=artifactSqliteInteger,string=artifactSqliteText,boolean=artifactSqliteBoolean;
+  const scalar64=(row:SqliteRow,index:number)=>readBinary64(take('scalar64',integer(row,index)),1,[{index:1,width:64}]);
+@@ -75,7 +75,7 @@
+  const canvas=async()=>{const row=take('canvas',1n);return{x:real(row,1),y:real(row,2),width:unsigned(row,3),height:unsigned(row,4)};};
+  const document=take('document',1n),s:RasterSnapshot={schema:string(document,1),id:string(document,2),canvas:await canvas(),layers:[],assets:{}};if(document.values[3]!==null)s.title=string(document,3);
+  const guides:RasterGuide[]=[];for(const row of await list('guide',1n,1,2))guides.push({axis:rasterRasterArtifactGuardMember(string(row,3),"$.guides.axis",RASTER_GUIDE_AXES),position:real(row,4)});if(guides.length)s.guides=guides;
+- let previous:string|undefined;const assets=await list('asset',1n);if(assets.length>64)throw Error("Raster map capacity");for(const row of assets){const key=string(row,3);if(previous!==undefined&&await artifactSqliteCompareKeys(previous,key,options,'reconstructSnapshot')>=0)throw Error("Raster asset key order");previous=key;Object.defineProperty(s.assets,key,{enumerable:true,writable:true,configurable:true,value:{childId:string(row,4),target:{dialect:{artifactKind:string(row,5),standard:string(row,6),subset:string(row,7)},artifactId:string(row,8)}}});}
++ let previous:string|undefined;const assets=await list('asset',1n);if(assets.length>64)throw Error("Raster map capacity");for(const row of assets){const key=string(row,3);if(previous!==undefined&&await artifactSqliteCompareKeys(previous,key,options,'reconstructSnapshot')>=0)throw Error("Raster asset key order");previous=key;Object.defineProperty(s.assets,key,{enumerable:true,writable:true,configurable:true,value:{childId:string(row,4),target:{dialect:{artifactKind:string(row,5),standard:string(row,6),subset:string(row,7)},artifactId:string(row,8)},...(row.values[9]===null?{}:{tiles:string(row,9)})}});}
+  type Task={row:SqliteRow;output:RasterLayerNode[]};const pending:Task[]=[];for(const row of(await list('layer',1n,1,3)).reverse())pending.push({row,output:s.layers});
+  while(pending.length){const{row,output}=pending.pop()!;if((row.values[1]===null)===(row.values[2]===null))throw Error("Raster ambiguous forest owner");const id=row.rowid,kind=string(row,4),opacity=readBinary32(take('scalar32',integer(row,10)),1,[{index:1,width:32}]),common={id:string(row,5),name:string(row,6),visible:boolean(row,7),locked:boolean(row,8),...(boolean(row,9)?{clipping:true}:{}),opacity,blendMode:rasterRasterArtifactGuardMember(string(row,11),"$.blendMode",RASTER_BLEND_MODES),transform:transform('transform',id)};let mask:RasterLayerMask|undefined;if(has('mask',id)){const row=take('mask',id);mask={enabled:boolean(row,1),linked:boolean(row,2),invert:boolean(row,3),transform:transform('mask_transform',id)};const width=optionalUnsigned(row,4),height=optionalUnsigned(row,5),key=optionalText(row,6);if(width!==undefined)mask.width=width;if(height!==undefined)mask.height=height;if(key!==undefined)mask.imageKey=key;}
+   let node:RasterLayerNode;switch(kind){case'pixel':{const row=take('pixel',id);node={kind,...common};if(mask!==undefined)node.mask=mask;const width=optionalUnsigned(row,1),height=optionalUnsigned(row,2),key=optionalText(row,3);if(width!==undefined)node.width=width;if(height!==undefined)node.height=height;if(key!==undefined)node.imageKey=key;const held=await content(id);if(held!==undefined)node.content=held;break;}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	2026-12-23 17:05:59
+@@ -48,7 +48,7 @@
+  let mut p=Projection::new(SCHEMA,control)?;p.insert_key("raster_document",1,&[Cell::Text(&s.schema),Cell::Text(&s.id),s.title.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?;
+  let(x,y)=(scalar64(&mut p,s.canvas.x)?,scalar64(&mut p,s.canvas.y)?);p.insert_key("raster_canvas",1,&[Cell::Integer(x),Cell::Integer(y),Cell::Integer(i64::from(s.canvas.width)),Cell::Integer(i64::from(s.canvas.height))])?;
+  p.check_rows(s.guides.len())?;for(i,guide)in s.guides.iter().enumerate(){let axis=match guide.axis{RasterGuideAxis::Horizontal=>"horizontal",RasterGuideAxis::Vertical=>"vertical"};let position=scalar64(&mut p,guide.position)?;p.insert("raster_guide",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::Text(axis),Cell::Integer(position)])?;}
+- p.check_rows(s.assets.len())?;for(i,(key,child))in s.assets.iter().enumerate(){let target=&child.target;let dialect=&target.dialect;p.insert("raster_asset",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::Text(key),Cell::Text(&child.child_id),Cell::Text(&dialect.artifact_kind),Cell::Text(&dialect.standard),Cell::Text(&dialect.subset),Cell::Text(&target.artifact_id)])?;}
++ p.check_rows(s.assets.len())?;for(i,(key,child))in s.assets.iter().enumerate(){let target=&child.target;let dialect=&target.dialect;let tiles=crate::asset_tile_line(child)?;p.insert("raster_asset",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::Text(key),Cell::Text(&child.child_id),Cell::Text(&dialect.artifact_kind),Cell::Text(&dialect.standard),Cell::Text(&dialect.subset),Cell::Text(&target.artifact_id),tiles.as_deref().map(Cell::Text).unwrap_or(Cell::Null)])?;}
+  p.check_rows(s.layers.len())?;let mut pending=Vec::new();for(i,node)in s.layers.iter().enumerate().rev(){pending.push((node,None,i));}
+  while let Some((node,parent,i))=pending.pop(){p.checkpoint()?;let(kind,id,name,visible,locked,clipping,opacity,blend,t,mask)=match node{
+  RasterLayerNode::Pixel{id,name,visible,locked,clipping,opacity,blend_mode,transform,mask,..}=>("pixel",id,name,visible,locked,clipping,opacity,blend_mode,transform,mask.as_ref()),
+@@ -64,7 +64,7 @@
+  }p.finish()
+ }
+ 
+-const TABLES:[(&str,usize);28]=[("raster_text_content",10),("raster_shape_content",5),("raster_shape_number",4),("raster_document",4),("raster_canvas",5),("raster_guide",5),("raster_scalar64",4),("raster_scalar32",4),("raster_asset",9),("raster_layer",12),("raster_transform",7),("raster_mask",7),("raster_mask_transform",7),("raster_pixel",4),("raster_group",1),("raster_adjustment",2),("raster_parameter",5),("raster_value",2),("raster_boolean",2),("raster_signed",2),("raster_unsigned",3),("raster_float",2),("raster_text",2),("raster_bytes",2),("raster_array",1),("raster_item",4),("raster_object",1),("raster_member",5)];
++const TABLES:[(&str,usize);28]=[("raster_text_content",10),("raster_shape_content",5),("raster_shape_number",4),("raster_document",4),("raster_canvas",5),("raster_guide",5),("raster_scalar64",4),("raster_scalar32",4),("raster_asset",10),("raster_layer",12),("raster_transform",7),("raster_mask",7),("raster_mask_transform",7),("raster_pixel",4),("raster_group",1),("raster_adjustment",2),("raster_parameter",5),("raster_value",2),("raster_boolean",2),("raster_signed",2),("raster_unsigned",3),("raster_float",2),("raster_text",2),("raster_bytes",2),("raster_array",1),("raster_item",4),("raster_object",1),("raster_member",5)];
+ struct Reader<'a,'c,'p>{rows:BTreeMap<&'static str,BTreeMap<i64,&'a SqliteRow>>,groups:BTreeMap<(&'static str,usize),BTreeMap<i64,Vec<&'a SqliteRow>>>,control:&'c mut SqliteSnapshotControl<'p>}
+ impl<'a,'c,'p> Reader<'a,'c,'p>{
+  fn new(database:&'a SqliteDatabase,control:&'c mut SqliteSnapshotControl<'p>)->Result<Self,ValueError>{control.check_database(database,SqliteSnapshotPhase::ReconstructSnapshot)?;validate_sqlite_database_schema(database,SCHEMA,control.limits())?;let mut rows=BTreeMap::new();for(name,width)in TABLES{let mut values=BTreeMap::new();for(i,row)in database.table(name)?.rows.iter().enumerate(){if row.rowid<=0||row.values.len()!=width||row.integer(0)?!=row.rowid||values.insert(row.rowid,row).is_some(){return Err(invalid("Raster row identity or fields"));}if i%256==0{control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,i,0)?;}}rows.insert(name,values);}Ok(Self{rows,groups:BTreeMap::new(),control})}
+@@ -149,7 +149,7 @@
+  let row=r.take("raster_canvas",1)?;let canvas=RasterCanvas{x:r.real(row,1)?,y:r.real(row,2)?,width:Reader::unsigned(row,3)?,height:Reader::unsigned(row,4)?};canvas.validate().map_err(invalid)?;
+  let rows=r.list("raster_guide",1,1,2)?;if rows.len()>crate::RASTER_MAXIMUM_GUIDES{return Err(invalid("Raster guide capacity"))}let mut guides=Vec::new();for row in rows{let axis=match row.text(3)?{"horizontal"=>RasterGuideAxis::Horizontal,"vertical"=>RasterGuideAxis::Vertical,_=>return Err(invalid("Raster guide axis"))};guides.push(RasterGuide{axis,position:r.real(row,4)?});}crate::validate_raster_guides(&guides).map_err(invalid)?;
+  let mut owner=SnapshotOwned(Some(RasterSnapshot{schema:r.text(document,1)?,id:r.text(document,2)?,title:r.optional_text(document,3)?,canvas,guides,layers:Vec::new(),assets:RasterOwnedMap::new()}));
+- let assets=r.list("raster_asset",1,1,2)?;if assets.len()>64{return Err(invalid("Raster map capacity"))}let mut previous=None;for row in assets{let key=r.text(row,3)?;if let Some(previous)=previous{if !ordered_keys(previous,row.text(3)?,r.control)?{return Err(invalid("Raster asset key order"))}}previous=Some(row.text(3)?);let child=store::os_store::artifact_child::ArtifactChild::new(r.text(row,4)?,semio_framework_artifact_reference::ArtifactRef{dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:r.text(row,5)?,standard:r.text(row,6)?,subset:r.text(row,7)?},artifact_id:r.text(row,8)?});owner.0.as_mut().unwrap().assets.insert(key,child).map_err(|e|invalid(e.reason))?;}
++ let assets=r.list("raster_asset",1,1,2)?;if assets.len()>64{return Err(invalid("Raster map capacity"))}let mut previous=None;for row in assets{let key=r.text(row,3)?;if let Some(previous)=previous{if !ordered_keys(previous,row.text(3)?,r.control)?{return Err(invalid("Raster asset key order"))}}previous=Some(row.text(3)?);let mut child=store::os_store::artifact_child::ArtifactChild::new(r.text(row,4)?,semio_framework_artifact_reference::ArtifactRef{dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:r.text(row,5)?,standard:r.text(row,6)?,subset:r.text(row,7)?},artifact_id:r.text(row,8)?});if let Some(tiles)=r.optional_text(row,9)?{crate::set_asset_tiles(&mut child,&tiles)?;}owner.0.as_mut().unwrap().assets.insert(key,child).map_err(|e|invalid(e.reason))?;}
+  enum Task<'a>{Node(&'a SqliteRow),Group(i64,Vec<i64>)}
+  let roots=r.list("raster_layer",1,1,3)?;let root_ids=roots.iter().map(|v|v.rowid).collect::<Vec<_>>();let mut pending=Vec::new();for row in roots.into_iter().rev(){pending.push(Task::Node(row));}let mut forest=Forest(BTreeMap::new());
+  while let Some(task)=pending.pop(){r.control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,0,0)?;match task{
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	2026-12-23 17:05:59
+@@ -15,6 +15,7 @@
+ function snapshot():RasterSnapshot{const common={id:"",name:"literal name\0",visible:false,locked:true,clipping:true,opacity:binary32(0.5),blendMode:"luminosity",transform:{x:binary64(fixture.transform.x),y:binary64(fixture.transform.y),a:binary64(fixture.transform.a),b:binary64(fixture.transform.b),c:binary64(fixture.transform.c),d:binary64(fixture.transform.d)}};return{schema:fixture.schema,id:fixture.id,title:fixture.title,canvas:parseRasterCanvas({...fixture.canvas,x:binary64(fixture.canvas.x),y:binary64(fixture.canvas.y)}),guides:fixture.guides.map(guide=>parseRasterGuide({axis:guide.axis,position:binary64(guide.position)})),layers:[{kind:"pixel",...common,width:4294967295,height:0,imageKey:"",mask:{...fixture.mask,transform:{x:binary64(fixture.mask.transform.x),y:binary64(fixture.mask.transform.y),a:binary64(fixture.mask.transform.a),b:binary64(fixture.mask.transform.b),c:binary64(fixture.mask.transform.c),d:binary64(fixture.mask.transform.d)}}},{kind:"group",...common,children:[{kind:"group",...common,children:[]}]},{kind:"adjustment",...common,adjustmentKind:"private effect",params:{"":intrinsic(fixture.parameter)}}],assets:{"":structuredClone(fixture.child)}};}
+ test("Raster independent neutral schema and authored tables",()=>{const db=new Database(":memory:");db.exec(RASTER_SQLITE_SCHEMA);expect(db.query("SELECT count(*) AS n FROM sqlite_master WHERE type='table'").get()).toEqual({n:28});expect(db.query("PRAGMA foreign_key_list(raster_mask_transform)").all().length).toBe(7);db.close();});
+ test("Raster all three layers, mask, full integer intrinsic variants and literal child identity",async()=>{const s=snapshot(),bytes=await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT kind FROM raster_layer ORDER BY id").all()).toEqual(["pixel","group","group","adjustment"].map(kind=>({kind})));expect(db.query("SELECT high,low FROM raster_unsigned").get()).toEqual({high:4294967295,low:4294967295});expect(db.query("SELECT key FROM raster_member ORDER BY ordinal").all()).toEqual([{key:"duplicate"},{key:"duplicate"},{key:""}]);expect(db.query("SELECT hex(value) AS bytes FROM raster_bytes").get()).toEqual({bytes:"007FFF"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);db.close();expect(await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);});
++test("Raster keeps the tile root of an asset and leaves an inline asset without one",async()=>{const s=snapshot(),tiles="07".repeat(32)+":3x2";s.assets={...s.assets,"tiled":{childId:"raster-value-1",target:s.assets['']!.target,tiles}};const bytes=await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT key,tiles FROM raster_asset ORDER BY ordinal").all()).toEqual([{key:"",tiles:null},{key:"tiled",tiles}]);db.close();const restored=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes));expect(restored.assets["tiled"]!.tiles).toBe(tiles);expect("tiles" in restored.assets['']!).toBe(false);});
+ test("Raster independent SQL edits retain complete child strings",async()=>{const db=Database.deserialize(await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(snapshot())));db.exec("UPDATE raster_asset SET standard='SQL literal'; UPDATE raster_text SET value='SQL intrinsic text'");const s=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())));expect(s.assets['']!.target.dialect.standard).toBe("SQL literal");db.close();});
+ test("Raster row/value limits and interior typed intrinsic copy cancellation",async()=>{const s=snapshot();await expect(rasterSnapshotToSqliteDatabase(s,{maxRows:1})).rejects.toThrow();await expect(rasterSnapshotToSqliteDatabase(s,{maxValueBytes:1})).rejects.toThrow();const adjustment=s.layers[2]! as any;adjustment.params['']={kind:"bytes",value:new Uint8Array(fixture.intrinsicBytes)};let observed=false;const controller=new AbortController();await expect(rasterSnapshotToSqliteDatabase(s,{signal:controller.signal,onProgress:p=>{if(p.phase==='projectSnapshot'&&p.completed>=fixture.cancelAfter&&p.completed<p.total){observed=true;controller.abort();}}})).rejects.toThrow();expect(observed).toBe(true);});
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	2026-12-23 17:05:59
+@@ -17,6 +17,9 @@
+ }
+ #[test]
+ fn sqlite_snapshot_raster_both_native_encodings_and_literal_child_identity(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let child=&fixture["child"];let target=&child["target"];let dialect=&target["dialect"];s.assets.insert(String::new(),store::os_store::artifact_child::ArtifactChild::new(child["childId"].as_str().unwrap().into(),semio_framework_artifact_reference::ArtifactRef{artifact_id:target["artifactId"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:dialect["artifactKind"].as_str().unwrap().into(),standard:dialect["standard"].as_str().unwrap().into(),subset:dialect["subset"].as_str().unwrap().into()}})).map_err(|e|e.reason).unwrap();let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let result=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default()));retire_raster_snapshot(s);let database=result.unwrap().value;assert_eq!(database.table("raster_asset").unwrap().rows.len(),1);let result=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match result{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(restored.assets.iter().next().unwrap().1.target.artifact_id,"\0");retire_raster_snapshot(restored);}}
++/// 🧱️ A condition of the tile switch: a tile document must not lose its images in SQLite.
++#[test]
++fn sqlite_snapshot_raster_keeps_a_tile_root(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};let reference=::semio_os_kernel::ImageReference{root:[7;32],width:3,height:2};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let named=semio_s_artifact_raster_raster_model::asset_from_pixels("image-a",1,1,vec![0;4]);assert!(s.assets.insert("image-a".into(),semio_s_artifact_raster_raster_model::asset_from_tiles(named.child_id.clone(),named.target.clone(),reference)).is_ok());let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let database=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;retire_raster_snapshot(s);let restored=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match restored{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(semio_s_artifact_raster_raster_model::snapshot_image_references(&restored),vec![reference]);retire_raster_snapshot(restored);}}
+ #[test]
+ fn sqlite_snapshot_raster_controlled_owner_refusals(){let p=provider();let s=RasterSnapshot::default();let payload=store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s));retire_raster_snapshot(s);let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};assert!(original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|false,Default::default())).is_err());let foreign=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.draw.drawing".into(),..d};assert!(original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&foreign,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).is_err());}
+ fn fixture()->serde_json::Value{serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent/🔣️.json	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent/🔣️.json	2026-12-23 17:05:59
+@@ -284,7 +284,8 @@
+         "artifact_kind",
+         "standard",
+         "subset",
+-        "artifact_id"
++        "artifact_id",
++        "tiles"
+       ],
+       "rows": [
+         [
+@@ -296,7 +297,8 @@
+           "!@/",
+           "",
+           "?/#",
+-          "\u0000"
++          "\u0000",
++          null
+         ]
+       ],
+       "count": 1
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-23 17:05:59
+@@ -23,6 +23,9 @@
+     "raster-window-camera-requires-retained-work",
+     "raster-window-viewport-requires-retained-work",
+     "raster.asset-owner-unavailable",
++    "raster.asset.edit-refused",
++    "raster.asset.inline",
++    "raster.asset.witness-invalid",
+     "raster.bake-close-intent",
+     "raster.bake-command-invalid",
+     "raster.bake-destination-content-conflict",
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:05:59
+@@ -167,6 +167,7 @@
+             ("raster.stack.discovery-budget", LocalizedLabel::native("The document has too many layers to search (at most 4096). Merge or delete some layers.", "Das Dokument hat zu viele Ebenen zum Durchsuchen (höchstens 4096). Ebenen zusammenführen oder löschen.")),
+             ("raster.stack.asset-budget", LocalizedLabel::native("More than 64 different images would be rendered at once. Merge or delete some layers.", "Es müssten mehr als 64 verschiedene Bilder gleichzeitig gerendert werden. Ebenen zusammenführen oder löschen.")),
+             ("raster.stack.adjustment-invalid", LocalizedLabel::native("A setting of an adjustment layer is not valid. Set it again.", "Eine Einstellung einer Korrekturebene ist ungültig. Stellen Sie sie neu ein.")),
++            ("raster.asset.unsettled", LocalizedLabel::native("An image holds changes from two people that are not computed yet. Wait for it to finish, then save again.", "Ein Bild enthält noch nicht berechnete Änderungen von zwei Personen. Abwarten, bis es fertig ist, dann erneut speichern.")),
+             ("raster.asset.pending", LocalizedLabel::native("Waiting for parts of the image. Try again when the image has loaded.", "Warten auf Teile des Bildes. Nach dem Laden des Bildes erneut versuchen.")),
+             ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Delete that layer or import the image again.", "Eine Ebene verweist auf ein fehlendes Bild. Diese Ebene löschen oder das Bild erneut importieren.")),
+             ("raster.stack.image-extent", LocalizedLabel::native("A layer's image is too large (at most 16384 pixels per side and 16,777,216 pixels). Resize that layer.", "Das Bild einer Ebene ist zu groß (höchstens 16384 Pixel je Seite und 16.777.216 Pixel). Die Größe dieser Ebene ändern.")),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:05:59
+@@ -25,6 +25,7 @@
+ semio-framework-pack-json = { workspace = true }
+ semio-framework-pixels = { workspace = true }
+ semio-framework-pixels-adjust = { workspace = true }
++semio-framework-pixels-materialize = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true }
+ semio-framework-schema = { workspace = true }
+ semio-framework-schema-composition = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts	2026-12-23 17:05:59
+@@ -2,6 +2,9 @@
+ import { parseArtifactChild, type ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
+ import { parseRasterCanvas, parseRasterGuide, parseRasterLayerNode, type RasterCanvas, type RasterGuide, type RasterLayerNode } from "../🟦️.ts";
+ 
++/** 🧱️ One asset child; `tiles` is the reference line of its tile tree when the pixels are stored as blobs. */
++export type RasterAssetHandle = ArtifactChild & { readonly tiles?: string };
++
+ export interface RasterSnapshot {
+   /** 📐️ @state artifact */
+   schema: string;
+@@ -16,7 +19,7 @@
+   /** 🥞️ @state artifact */
+   layers: RasterLayerNode[];
+   /** 🎞️ @state artifact */
+-  assets: Record<string, ArtifactChild>;
++  assets: Record<string, RasterAssetHandle>;
+ }
+ 
+ //#region 🚪️Parsers
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:05:59
+@@ -59,19 +59,29 @@
+ /// 🧱️ An image a child names by the root of its tile tree: the snapshot stores the root and the load brings the pixels.
+ /// The pixels are a cache of content-addressed data, so every clone of the child sees them arrive.
+ pub struct RasterTileAsset {
+-    image: protocol::ImageReference,
++    value: LayerImage,
+     arrived: OnceLock<Arc<SemioImageSnapshot>>,
+ }
+ 
+ impl RasterTileAsset {
+-    /// 🌲️ The tile tree the asset names.
+-    pub fn image(&self) -> protocol::ImageReference {
+-        self.image
++    /// 🌱️ An asset holding `value`, its pixels not arrived.
++    pub fn new(value: LayerImage) -> Self {
++        Self { value, arrived: OnceLock::new() }
+     }
+ 
++    /// 🖼️ The layer value the asset holds: stored tiles, or an edit that is not settled yet.
++    pub fn value(&self) -> &LayerImage {
++        &self.value
++    }
++
++    /// 🌲️ The tile tree of a stored value.
++    pub fn image(&self) -> Option<protocol::ImageReference> {
++        self.value.stored().map(image_reference)
++    }
++
+     /// 📥️ Keeps the loaded pixels of the stored extent; the first arrival stays.
+     pub fn arrive(&self, pixels: Arc<SemioImageSnapshot>) -> Result<(), ValueError> {
+-        if (pixels.width, pixels.height) != (self.image.width, self.image.height) {
++        if (pixels.width, pixels.height) != self.value.extent() {
+             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Raster tile pixels disagree with the stored extent"));
+         }
+         let _ = self.arrived.set(pixels);
+@@ -81,7 +91,7 @@
+ 
+ /// 🔖️ The child `child_id` whose pixels are stored as the tile tree `image`.
+ pub fn asset_from_tiles(child_id: String, target: semio_framework_artifact_reference::ArtifactRef, image: protocol::ImageReference) -> RasterAsset {
+-    RasterAsset::new(child_id, target).with_local_owner(Arc::new(RasterTileAsset { image, arrived: OnceLock::new() }))
++    RasterAsset::new(child_id, target).with_local_owner(Arc::new(RasterTileAsset { value: LayerImage::Stored(tiled_image(image)), arrived: OnceLock::new() }))
+ }
+ 
+ /// 🧱️ The tile form of `asset`, `None` for an image that travels inline.
+@@ -89,9 +99,12 @@
+     asset.local_owner::<RasterTileAsset>()
+ }
+ 
+-/// ✍️ The stored form of a tile tree in a snapshot, `None` for an inline image.
+-pub fn asset_tile_line(asset: &RasterAsset) -> Option<String> {
+-    protocol::StoredReference::line(&[asset_tiles(asset)?.image.into()])
++/// ✍️ The stored form of a tile tree in a snapshot, `None` for an inline image. An unsettled value has no stored form
++/// yet, and writing the document without it would lose it.
++pub fn asset_tile_line(asset: &RasterAsset) -> Result<Option<String>, ValueError> {
++    let Some(tiles) = asset_tiles(asset) else { return Ok(None) };
++    let image = tiles.image().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "raster.asset.unsettled"))?;
++    Ok(protocol::StoredReference::line(&[image.into()]))
+ }
+ 
+ /// 👁️ The asset `child` names the tile tree `line` for.
+@@ -99,14 +112,17 @@
+     let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "Raster asset tile root is invalid");
+     let [protocol::StoredReference::Image(image)] = protocol::StoredReference::parse(line).ok_or_else(invalid)?[..] else { return Err(invalid()) };
+     semio_framework_pixels::editing::validate_extent(image.width, image.height).map_err(|_| invalid())?;
+-    child.set_local_owner(Arc::new(RasterTileAsset { image, arrived: OnceLock::new() }));
++    child.set_local_owner(Arc::new(RasterTileAsset { value: LayerImage::Stored(tiled_image(image)), arrived: OnceLock::new() }));
+     Ok(())
+ }
+ 
+ /// 📚️ The tile trees `snapshot` names, sorted and without repeats: what a copy, an archive export or a folder has to take
+ /// along. Inline images travel inside the document and are not listed.
+ pub fn snapshot_image_references(snapshot: &crate::snapshot::RasterSnapshot) -> Vec<protocol::ImageReference> {
+-    let mut references: Vec<_> = snapshot.assets.iter().filter_map(|(_, asset)| asset_tiles(asset).map(|tiles| tiles.image)).collect();
++    let mut references = Vec::new();
++    for tiles in snapshot.assets.iter().filter_map(|(_, asset)| asset_tiles(asset)) {
++        value_references(&tiles.value, &mut references);
++    }
+     references.sort_unstable();
+     references.dedup();
+     references
+@@ -127,7 +143,7 @@
+ 
+ /// 📐️ The `(width, height)` of `asset` in pixels.
+ pub fn asset_extent(asset: &RasterAsset) -> Result<(u32, u32), AssetPending> {
+-    inline(asset).map(|image| (image.width, image.height)).or_else(|| asset_tiles(asset).map(|tiles| (tiles.image.width, tiles.image.height))).ok_or_else(|| AssetPending::of(asset))
++    inline(asset).map(|image| (image.width, image.height)).or_else(|| asset_tiles(asset).map(|tiles| tiles.value.extent())).ok_or_else(|| AssetPending::of(asset))
+ }
+ 
+ /// 📥️ The asset `asset_id` holding `width × height` RGBA8 pixels.
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 17:05:59
+@@ -130,6 +130,10 @@
+ mod asset_pixels;
+ pub use asset_pixels::*;
+ 
++#[path = "🧱️tile-value/🦀️.rs"]
++mod tile_value;
++pub use tile_value::*;
++
+ #[path = "🔑️content-hash/🦀️.rs"]
+ mod content_hash;
+ pub use content_hash::*;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 17:05:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 17:05:59
+@@ -4,6 +4,8 @@
+ 
+ extern crate semio_os_kernel as protocol;
+ 
++#[path = "../🧱️tile-value/🦀️.rs"]
++mod tile_value_tests;
+ #[path = "../🚪️asset-door/🦀️.rs"]
+ mod asset_door_tests;
+ #[path = "../../🔑️content-hash/🧪️tests/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🟦️.ts	2026-12-23 17:05:59
+@@ -0,0 +1,11 @@
++/** 👁️ The witness schema judges the fixture the Rust law reads. Oracle: Ajv. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import schema from "../../🧱️tile-value/🔣️.json";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++test("the witness schema admits the witness and refuses the broken ones", () => {
++  const valid = new Ajv({ strict: false, validateSchema: false }).compile(schema);
++  expect(valid(fixture.witness)).toBe(true);
++  for (const row of fixture.refused) expect([row, valid(row)]).toEqual([row, false]);
++});
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🦀️.rs	2026-12-23 17:05:59
+@@ -0,0 +1,39 @@
++//! 🧱️ The fold of a tile edit and the roots it names.
++
++use semio_s_artifact_raster_raster_model::{asset_edit, asset_extent, asset_from_tiles, asset_tile_line, asset_value, value_references, Intent, LayerImage, PixelOperation, RasterWitness, TiledImageRef, Witness};
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn witness(row: &serde_json::Value) -> RasterWitness {
++    RasterWitness { input: row["input"].as_str().unwrap().into(), result: row["result"].as_str().unwrap().into(), from_blank: row["fromBlank"].as_bool().unwrap() }
++}
++
++#[test]
++fn a_witness_reads_back_and_a_broken_one_is_refused() {
++    let fixture = fixture();
++    let wire = witness(&fixture["witness"]);
++    assert_eq!(RasterWitness::of(&wire.witness().unwrap(), wire.from_blank), wire);
++    for row in fixture["refused"].as_array().unwrap() {
++        assert!(witness(row).witness().is_err(), "{row}");
++    }
++}
++
++#[test]
++fn a_seen_witness_stores_the_result_and_an_unseen_one_leaves_it_unsettled_with_every_root() {
++    let target = semio_s_artifact_raster_raster_model::asset_from_pixels("layer", 1, 1, vec![0; 4]).target.clone();
++    let base = asset_from_tiles("raster-value-base".into(), target, semio_os_kernel::ImageReference { root: [1; 32], width: 4, height: 4 });
++    let result = TiledImageRef { width: 4, height: 4, root: [2; 32] };
++    let intent = Intent::operation(PixelOperation::Invert);
++    let settled = asset_edit(&base, intent.clone(), Some(Witness { input: [1; 32], result })).unwrap();
++    assert_eq!(asset_value(&settled), Some(LayerImage::Stored(result)));
++    assert!(asset_tile_line(&settled).unwrap().is_some());
++    let unsettled = asset_edit(&base, intent, Some(Witness { input: [9; 32], result })).unwrap();
++    assert_eq!(asset_extent(&unsettled), Ok((4, 4)));
++    assert!(asset_tile_line(&unsettled).is_err(), "an unsettled value is never written without itself");
++    let mut references = Vec::new();
++    value_references(&asset_value(&unsettled).unwrap(), &mut references);
++    references.sort_unstable();
++    assert_eq!(references.iter().map(|reference| reference.root[0]).collect::<Vec<_>>(), [1, 2]);
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧱️tile-value/🧫️fixtures/🔣️.json	2026-12-23 17:05:59
+@@ -0,0 +1,7 @@
++{
++  "witness": { "input": "0101010101010101010101010101010101010101010101010101010101010101", "result": "0202020202020202020202020202020202020202020202020202020202020202:4x4", "fromBlank": false },
++  "refused": [
++    { "input": "01", "result": "0202020202020202020202020202020202020202020202020202020202020202:4x4", "fromBlank": false },
++    { "input": "0101010101010101010101010101010101010101010101010101010101010101", "result": "", "fromBlank": false }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🔣️.json	2026-12-23 17:05:59
+@@ -0,0 +1,13 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/tile-value/schema.json",
++  "title": "RasterWitness",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["input", "result", "fromBlank"],
++  "properties": {
++    "input": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
++    "result": { "type": "string", "pattern": "^[0-9a-f]{64}:[1-9][0-9]*x[1-9][0-9]*$" },
++    "fromBlank": { "type": "boolean" }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🟦️.ts	2026-12-23 17:05:59
+@@ -0,0 +1,6 @@
++/** 👁️ The wire form of what the author of a tile edit computed. */
++export interface RasterWitness {
++  readonly input: string;
++  readonly result: string;
++  readonly fromBlank: boolean;
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️tile-value/🦀️.rs	2026-12-23 17:05:59
+@@ -0,0 +1,92 @@
++//! 🧱️ What an image is once its pixels leave the document: the framework's layer value, the roots it names and the wire
++//! form of a witness. Everything here is pure, so a fold can use it; pixels are made outside the fold.
++
++use super::*;
++pub use semio_framework_pixels_materialize::{Action, BlobHost, Intent, LayerImage, MaterializeError, PixelOperation, Selection, TiledImageRef, ValueId, Witness};
++
++/// 🌲️ The envelope reference of a tile tree.
++pub fn image_reference(image: TiledImageRef) -> protocol::ImageReference {
++    protocol::ImageReference { root: image.root, width: image.width, height: image.height }
++}
++
++/// 🌳️ The tile tree an envelope reference names.
++pub fn tiled_image(reference: protocol::ImageReference) -> TiledImageRef {
++    TiledImageRef { width: reference.width, height: reference.height, root: reference.root }
++}
++
++/// 📚️ Every tile tree `value` names: its own, or the inputs, masks, originals and witnesses of its unsettled edits.
++pub fn value_references(value: &LayerImage, references: &mut Vec<protocol::ImageReference>) {
++    let mut pending = vec![value];
++    while let Some(value) = pending.pop() {
++        match value {
++            LayerImage::Stored(image) => references.push(image_reference(*image)),
++            LayerImage::Derived(node) => {
++                pending.push(&node.input);
++                references.extend(node.witness.map(|witness| image_reference(witness.result)));
++                if let Some(Selection::Mask(mask)) = &node.intent.selection {
++                    references.push(image_reference(*mask));
++                }
++                if let Action::StrokePart { original, .. } = &node.intent.action {
++                    pending.push(original);
++                }
++            }
++        }
++    }
++}
++
++/// 🏷️ The pool key a value is filed under.
++pub fn value_key(value: &LayerImage) -> String {
++    format!("image-{}", semio_framework_hash::hex_lower(&value.id()[..8]))
++}
++
++/// 🆔️ The child id of a value. It names the value, not its pixels: the tile hashes vouch for those.
++pub fn value_child_id(value: &LayerImage) -> String {
++    format!("raster-value-{}", semio_framework_hash::hex_lower(&value.id()))
++}
++
++/// 🖼️ The value `asset` holds, `None` for an image that travels inline.
++pub fn asset_value(asset: &RasterAsset) -> Option<LayerImage> {
++    asset_tiles(asset).map(|tiles| tiles.value().clone())
++}
++
++/// 📥️ The asset that holds `value`, filed under [`value_key`].
++pub fn asset_from_value(value: LayerImage) -> RasterAsset {
++    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "image".into() };
++    let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: format!("{}-image", value_key(&value)), dialect };
++    RasterAsset::new(value_child_id(&value), target).with_local_owner(std::sync::Arc::new(RasterTileAsset::new(value)))
++}
++
++/// ✍️ The asset `intent` makes of `asset` without pixels: stored when the witness saw this value, else unsettled.
++pub fn asset_edit(asset: &RasterAsset, intent: Intent, witness: Option<Witness>) -> Result<RasterAsset, ValueError> {
++    let value = asset_value(asset).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "raster.asset.inline"))?;
++    value.edit(intent, witness).map(asset_from_value).map_err(|_| ValueError::literal(ValueRefusalKind::InvalidValue, "raster.asset.edit-refused"))
++}
++
++/// 👁️ The wire form of what an author computed: the input value id and the reference line of the result. `from_blank`
++/// says the input was a blank of the result's extent, whose root the author stored with the edit.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[derive(semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
++pub struct RasterWitness {
++    pub input: String,
++    pub result: String,
++    pub from_blank: bool,
++}
++
++impl RasterWitness {
++    /// ✍️ The wire form of `witness`.
++    pub fn of(witness: &Witness, from_blank: bool) -> Self {
++        let result = protocol::StoredReference::line(&[image_reference(witness.result).into()]).unwrap_or_default();
++        Self { input: semio_framework_hash::hex_lower(&witness.input), result, from_blank }
++    }
++
++    /// 👁️ The witness the wire form states.
++    pub fn witness(&self) -> Result<Witness, ValueError> {
++        let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "raster.asset.witness-invalid");
++        let line = format!("{}:1x1", self.input);
++        let [protocol::StoredReference::Image(input)] = protocol::StoredReference::parse(&line).ok_or_else(invalid)?[..] else { return Err(invalid()) };
++        let [protocol::StoredReference::Image(result)] = protocol::StoredReference::parse(&self.result).ok_or_else(invalid)?[..] else { return Err(invalid()) };
++        Ok(Witness { input: input.root, result: tiled_image(result) })
++    }
++}

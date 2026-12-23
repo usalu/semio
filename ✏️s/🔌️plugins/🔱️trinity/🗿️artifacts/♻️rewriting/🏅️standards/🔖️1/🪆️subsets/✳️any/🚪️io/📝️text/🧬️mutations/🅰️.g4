@@ -7,10 +7,21 @@ grammar Trinity_rewriting_mutations;
 
 DOCUMENT: 'schema' [ ]+ 'trinity.rewriting.mutations' ;
 
-line: editBeforeFixture | editLhs | editRhs | changeParameterBinding | removeParameterBinding | changeRuleLayoutPoint | removeRuleLayoutPoint | dragRuleNodes | setRuleLayoutPoints ;
-editBeforeFixture: 'edit-before-fixture' SP text ;
-editLhs: 'edit-lhs' SP text ;
-editRhs: 'edit-rhs' SP text ;
+line: editWorkingGraph | createRuleNode | changeRuleNode | deleteRuleNode | createRuleEdge | changeRuleEdge | deleteRuleEdge | renameRuleVariable | editCondition | setAssignment | removeAssignment | setParameterSpec | removeParameterSpec | changeStrategy | changeParameterBinding | removeParameterBinding | changeRuleLayoutPoint | removeRuleLayoutPoint | dragRuleNodes | setRuleLayoutPoints ;
+editWorkingGraph: 'edit-working-graph' SP text ;
+createRuleNode: 'create-rule-node' SP text ;
+changeRuleNode: 'change-rule-node' SP text ;
+deleteRuleNode: 'delete-rule-node' SP text ;
+createRuleEdge: 'create-rule-edge' SP text ;
+changeRuleEdge: 'change-rule-edge' SP text ;
+deleteRuleEdge: 'delete-rule-edge' SP text ;
+renameRuleVariable: 'rename-rule-variable' SP text ;
+editCondition: 'edit-condition' SP text ;
+setAssignment: 'set-assignment' SP text ;
+removeAssignment: 'remove-assignment' SP text ;
+setParameterSpec: 'set-parameter-spec' SP text ;
+removeParameterSpec: 'remove-parameter-spec' SP text ;
+changeStrategy: 'change-strategy' SP text ;
 changeParameterBinding: 'change-parameter-binding' SP key SP value ;
 removeParameterBinding: 'remove-parameter-binding' SP key ;
 changeRuleLayoutPoint: 'change-rule-layout-point' SP key SP pointBlock ;

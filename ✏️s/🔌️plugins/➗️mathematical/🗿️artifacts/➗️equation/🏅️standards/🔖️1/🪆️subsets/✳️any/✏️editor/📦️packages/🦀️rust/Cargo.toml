@@ -48,6 +48,8 @@ semio-framework-value = { path = "../../../../../../../../../../../../🧰️fra
 semio-framework-value-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-mut-family = { path = "../../../../🕸️graph/🧬️schema/🧬️mutations/➕️create-node/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-examples = { path = "../../../📚️examples/🎬️demo/📦️packages/🦀️rust" }
+base64_codec = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
+semio-s-artifact-mathematical-equation-io = { path = "../../../🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-mutations = { path = "../../../🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-snapshot = { path = "../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }

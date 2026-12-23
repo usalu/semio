@@ -16,7 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["dep:serde", "semio-s-artifact-draw-drawing-model/testkit"]
+testkit = ["dep:serde", "semio-s-artifact-draw-drawing-model/testkit", "semio-s-artifact-draw-drawing-geometry-base/testkit"]
 
 [dependencies]
 semio-framework-value-native-owned = { workspace = true }
@@ -30,6 +30,7 @@ semio-framework-schema = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-persistent = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-s-artifact-draw-drawing-geometry-base = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
 serde = { workspace = true, optional = true }
 

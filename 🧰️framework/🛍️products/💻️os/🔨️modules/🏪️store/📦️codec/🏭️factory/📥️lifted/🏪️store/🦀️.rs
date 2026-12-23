@@ -1,6 +1,6 @@
 //! 📥️ Items of `store` that belong to `os-store-codec-factory` (PLAN-OS-KERNEL-CRATES.md, Appendix C): lifted out of `🏪️store/🦀️.rs`.
 use std::ops::ControlFlow;
-use semio_os_store_text_io::text_format::{parse_decoded_document_spr_observed, PairProgress, PairStage};
+use semio_os_store_text_io::text_format::{current_history_head, parse_decoded_document_spr_headed, PairProgress, PairStage};
 use semio_os_store_text_io::ArtifactStoreSnapshot as _;
 use semio_framework_value::retained_clone::RetainedCloneStep;
 use semio_framework_value::FromValue;
@@ -193,7 +193,7 @@ where
                 Err(error) => Err(error),
             };
             let printed = match &applied {
-                Ok(_) => print_document_pack(&store.log.envelope).await,
+                Ok(_) => store.snapshot_pack().await,
                 Err(_) => Err(VcsError::ValidationFailed("artifact codec apply skipped print after a failed reduction".into())),
             };
             let closed = close_codec_reduction_store(store);
@@ -356,11 +356,15 @@ where
     let ControlFlow::Continue(history) = semio_os_spr::decode_history_observed(spr, &semio_os_spr::DecodeOptions::default(), &mut |done, total| observe(PairProgress { stage: PairStage::History, done, total })).await.map_err(|error| VcsError::Deserialize(error.to_string()))? else {
         return Err(refused());
     };
-    let ControlFlow::Continue(parsed) = parse_decoded_document_spr_observed::<P, Mutation, ()>(pack, history, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer, observe).await.map_err(|error| VcsError::Deserialize(error.to_string()))? else {
+    let head = current_history_head(spr).await;
+    let ControlFlow::Continue((parsed, settled)) = parse_decoded_document_spr_headed::<P, Mutation, ()>(pack, history, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer, observe, head).await.map_err(|error| VcsError::Deserialize(error.to_string()))? else {
         return Err(refused());
     };
+    let snapshot = settled.then(|| parsed.snapshot.clone());
     let mut envelope = parsed.into_envelope();
-    project_envelope_history(&mut envelope)?;
+    if snapshot.is_none() {
+        project_envelope_history(&mut envelope)?;
+    }
     envelope.dialect = envelope.dialect.take().or(dialect);
     let (applied, redo) = match &envelope.cursor {
         Some(cursor) => (cursor.applied_edit_ids.clone(), cursor.redo_edit_ids.clone()),
@@ -372,7 +376,11 @@ where
         return Err(refused());
     }
     let owners = match owners() {Ok(owners)=>owners,Err(error)=>{envelope.retire_unadopted();return Err(VcsError::ValidationFailed(error.into_message()))}};
-    let mut store = match ArtifactStore::new::<semio_os_store_initialization_runtime::native_publication_producer::ArtifactSnapshotPublication>(envelope, actor).await {Ok(store)=>store,Err(error)=>{close_unscheduled_catalog(owners);return Err(error)}};
+    let opened = match snapshot {
+        Some(snapshot) => ArtifactStore::open_settled::<semio_os_store_initialization_runtime::native_publication_producer::ArtifactSnapshotPublication>(envelope, snapshot, actor).await,
+        None => ArtifactStore::new::<semio_os_store_initialization_runtime::native_publication_producer::ArtifactSnapshotPublication>(envelope, actor).await,
+    };
+    let mut store = match opened {Ok(store)=>store,Err(error)=>{close_unscheduled_catalog(owners);return Err(error)}};
     store.install_document_store_owners_exact(owners).map_err(|(error, owners)| { close_unscheduled_catalog(owners); VcsError::ValidationFailed(error.into_message()) })?;
     Ok(store)
 }
@@ -428,7 +436,7 @@ where
         folded = store.refuse_blocking_history();
     }
     let printed = match &folded {
-        Ok(()) => print_document_pack(&store.log.envelope).await,
+        Ok(()) => store.snapshot_pack().await,
         Err(_) => Err(VcsError::ValidationFailed("replay-envelopes skipped print after a refused fold".into())),
     };
     let closed = close_codec_reduction_store(store);

@@ -131,6 +131,19 @@ fn original_quoted_close_step<'a>(cx:&mut StepContext<'a>,loan:RetainedCloneGran
 mod quoted_close_tests;
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
+    /// 🪆️ Every composed child as a description lists it, addressed as a value transaction names it.
+    fn composed_members(&self) -> Vec<description::ComposedMemberV1> {
+        let children: Vec<_> = self.child_composition.children.keyed_entries().filter(|(key, _)| key.owner.is_empty()).collect();
+        children
+            .iter()
+            .map(|(key, entry)| {
+                let (descriptors, inputs) = entry.member.mutation_vocabulary();
+                let in_slot = children.iter().filter(|(other, _)| other.slot == key.slot).count();
+                description::ComposedMemberV1 { address: semio_plugin_instance_members::member_address_v1(key.slot, key.child_id, in_slot), kind: entry.reference.dialect.artifact_kind.to_string(), descriptors, inputs }
+            })
+            .collect()
+    }
+
     fn close_projection_capture_exact(&mut self, operation:u64, cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         if self.lifecycle_ref().owns_original_reserved_mount(cx) { self.lifecycle_ctx().close_original_reserved_mount(cx)?; return Ok(false); }
         if ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx) {
@@ -833,25 +846,27 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn transaction_undo(&mut self, group_id: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {
         if !self.child_composition.children.is_empty() {
-            return self.dispatch_ctx().transaction_group_history("undo", group_id, identity).await;
+            self.dispatch_ctx().transaction_group_history("undo", group_id, identity).await?;
+            return self.stores.follow_document_edits(identity).await;
         }
         if self.stores.store.tail_group_id().await.as_deref() != Some(group_id) {
             return Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.undo-foreign-tail"), format!("transaction_undo: this instance's tail edit does not belong to group {group_id:?}")));
         }
         self.stores.store.undo(identity).await.map_err(|error| Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.undo-failed"), format!("{error:?}")))?;
         self.history.invalidate_cache();
-        Ok(())
+        self.stores.follow_document_edits(identity).await
     }
 
     async fn transaction_redo(&mut self, group_id: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {
         if !self.child_composition.children.is_empty() {
-            return self.dispatch_ctx().transaction_group_history("redo", group_id, identity).await;
+            self.dispatch_ctx().transaction_group_history("redo", group_id, identity).await?;
+            return self.stores.follow_document_edits(identity).await;
         }
         match self.stores.store.redo_tail().await {
             Some((_, Some(tail_group))) if tail_group == group_id => {
                 self.stores.store.redo(identity).await.map_err(|error| Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.redo-failed"), format!("{error:?}")))?;
                 self.history.invalidate_cache();
-                Ok(())
+                self.stores.follow_document_edits(identity).await
             }
             _ => Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("transaction.redo-foreign-tail"), format!("transaction_redo: this instance's redo-tail edit does not belong to group {group_id:?}"))),
         }
@@ -989,7 +1004,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                 format!("{{\"headEditId\":{},\"cursor\":{cursor},\"canUndo\":{can_undo},\"canRedo\":{can_redo}}}", semio_framework_pack_json::to_json_string(&head)).into_bytes()
             }
             "config" => json(self.stores.config_store.snapshot_json())?.into_bytes(),
-            "schema" => semio_framework_pack_json::to_json_string(&description::describe_artifact_v1::<A::Snapshot, A::Mutation>(query.get("kind").and_then(DslValue::as_str).unwrap_or_default())).into_bytes(),
+            "schema" => semio_framework_pack_json::to_json_string(&description::describe_artifact_v1::<A::Snapshot, A::Mutation>(query.get("kind").and_then(DslValue::as_str).unwrap_or_default(), &self.composed_members())).into_bytes(),
             "draft" => json(self.stores.draft_store.snapshot_json())?.into_bytes(),
             "windowConfigs" => {
                 let rows = self.stores.window_config_store.values()?;

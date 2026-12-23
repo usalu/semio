@@ -12,9 +12,9 @@ use std::mem::ManuallyDrop;
 use std::sync::{Arc,Weak};
 
 pub use semio_s_spatial_kernel_semio_operator_registration::{
-    brep_schema, classify_number, domain_span, empty_list_value, geometry_channel, geometry_dict, geometry_schema, kind_label, list_channel, list_indices, map_kernel_error, number_channel, number_dictionary, operator_info_with_outputs, out_area,
+    brep_schema, classify_number, domain_span, empty_list_value, geometry_channel, geometry_dict, geometry_list, geometry_schema, kind_label, list_channel, list_indices, map_kernel_error, number_channel, number_dictionary, operator_info_with_outputs, out_area,
     out_box, out_center, out_classification, out_compound, out_curvature, out_curve, out_distance, out_face, out_face_result, out_geometry, out_geometry_result, out_length, out_normal, out_obj, out_point, out_point_result, out_report, out_solid,
-    out_span, out_stl, out_surface, out_vertex, out_volume, out_wire, point_channel, point_dictionary, points_to_grid, read_channel_number, read_geometry, read_geometry_list, read_geometry_list_or_empty, read_list, read_nested_point_lists,
+    out_span, out_stl, out_surface, out_vertex, out_volume, out_wire, point_channel, point_dictionary, points_to_grid, read_channel_number, read_geometry, read_geometry_list, read_geometry_list_or_empty, read_list, read_nested_point_lists, read_number_list_or_empty,
     read_optional_geometry, read_point_list, read_text, read_xyz, read_xyz_dict, reg_geo, register_typed, register_untyped, text_dictionary, text_schema, topology_element_schema, topology_list, topology_output, vector_channel, vector_dictionary,
     wire_from_points,
 };
@@ -47,7 +47,7 @@ use semio_s_spatial_kernel_semio_invoke::{arg_handle, arg_handles, invoke_args, 
 #[path = "🧠️session-core/🦀️.rs"]
 mod session_core;
 use session_core::{controlled, ownership_advance, ownership_busy, ownership_progress, record_shell, settled_poll, settled_step, shell_bytes, spend_event, SessionRetirement, SessionState, ShellAllocator, ShellArc};
-pub use session_core::{mesh_payload_bytes, GeometryOperations, Session, SessionCapture};
+pub use session_core::{created_since, mesh_payload_bytes, recording_created, GeometryOperations, Session, SessionCapture};
 pub use semio_s_spatial_kernel_semio_mesh_export::{CertifiedBrepPayload, NativeGlbExport, NativeMeshExport};
 
 /// 📤️ Exports tessellated shapes as one GLB mesh.

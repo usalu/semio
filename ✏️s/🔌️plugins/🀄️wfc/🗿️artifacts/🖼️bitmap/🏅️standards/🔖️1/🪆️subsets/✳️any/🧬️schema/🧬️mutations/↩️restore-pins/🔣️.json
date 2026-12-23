@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/↩️restore-pins",
   "semanticKind": "restore-pins",
-  "displayName": "Restore Pins",
+  "displayName": "Set Pins",
   "emoji": "↩️",
   "aggregateVariant": "RestorePins",
   "payloadSchema": "🧬️schema/🔣️.json",

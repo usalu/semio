@@ -8,6 +8,8 @@
 //! finalize. Source of record: `🔣️.json` beside this file.
 
 use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{stream_camera_id, LensEstimates, RadialEstimate, StreamLensEstimate, LENS_ESTIMATES_ASSET_ID, LENS_ESTIMATES_MIME};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::{MotionPath, MotionPathSample, MotionPaths, MOTION_PATHS_ASSET_ID, MOTION_PATHS_MIME};
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::BoundedDecodeProgress;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::BoundedStillDecoder;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::CompressedChunkRope;
@@ -15,25 +17,33 @@ use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::imag
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::EngineObservation;
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::EngineStage;
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::EngineStatus;
-use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::MotionTrack;
+use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::{MotionTrack, StreamLens};
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::{FrameAcceptance, FrameCapture};
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::ReconstructionEngine;
+use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::{FRAME_RESIDENT_BYTES, MAX_FRAME_LONG_EDGE_PX};
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::TerminalGeoPreparation;
 use semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::{build_engine_params, stream_intrinsics};
 use semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::camera_pose_preview;
 use semio_s_artifact_remodel_remodeling_geo::editor::remodeling::engine::geo as remodeling_geo;
+use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera as remodeling_camera;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_asset;
 use semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::watertight_snapshot;
 use semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::RasterPngPreparation;
 use semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::RasterPngProgress;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::append_content;
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::commit_reconstruction;
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_tracks::replace_tracks;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_sparse::replace_sparse;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_trajectory::replace_trajectory;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_dense::replace_dense;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::DenseCloud;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::append_content::AppendContent;
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::CommitReconstruction;
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::ReconstructionAssetCommit;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::mesh_is_within_resolution_envelope;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_mesh_content_handle;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_texture_layout, MeshPacking};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraPosePreview;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraTrajectory;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FrameRef;
@@ -48,6 +58,7 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingMesh;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::SparseCloud;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::WatertightReportSnapshot;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::REMODELING_DURABLE_CHUNK_RAW_BYTES;
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, StepContext};
@@ -57,9 +68,12 @@ use semio_framework_tool_run::{
     JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunReasonDefinition, ToolRunRebasePolicy, ToolRunReconfigurePolicy, ToolRunSettingsReads, ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunStepRing,
     ToolRunTickWriter, ToolRunTraceKind, ToolRunTraceSubject, ToolRunVerdict, TOOL_RUN_REASON_CONFLICT,
 };
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
+#[path = "🛰️provisional-view/🦀️.rs"]
+mod provisional_view;
+use provisional_view::*;
 #[path = "🧭️run-contract/🦀️.rs"]
 mod run_contract;
 pub use run_contract::*;

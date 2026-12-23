@@ -1,5 +1,9 @@
 {
   "list.empty": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Empty",
       "de": "Leere Liste"
@@ -16,6 +20,10 @@
     }
   },
   "list.pack": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Pack",
       "de": "Verpacken"
@@ -36,6 +44,10 @@
     }
   },
   "list.range": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Range",
       "de": "Bereich"
@@ -64,6 +76,10 @@
     }
   },
   "list.series": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Series",
       "de": "Reihe"
@@ -92,6 +108,10 @@
     }
   },
   "list.repeat": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Repeat",
       "de": "Wiederholen"
@@ -116,6 +136,10 @@
     }
   },
   "list.create": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Create List",
       "de": "Liste erstellen"
@@ -132,6 +156,10 @@
     }
   },
   "list.cross": {
+    "group": {
+      "en": "Create",
+      "de": "Erstellen"
+    },
     "name": {
       "en": "Cross",
       "de": "Kreuzen"
@@ -160,6 +188,10 @@
     }
   },
   "list.get": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Get",
       "de": "Lesen"
@@ -188,6 +220,10 @@
     }
   },
   "list.size": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Size",
       "de": "Länge"
@@ -208,6 +244,10 @@
     }
   },
   "list.first": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "First",
       "de": "Erstes"
@@ -228,6 +268,10 @@
     }
   },
   "list.last": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Last",
       "de": "Letztes"
@@ -248,6 +292,10 @@
     }
   },
   "list.slice": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Slice",
       "de": "Ausschnitt"
@@ -276,6 +324,10 @@
     }
   },
   "list.take": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Take",
       "de": "Nehmen"
@@ -300,6 +352,10 @@
     }
   },
   "list.drop": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Drop",
       "de": "Weglassen"
@@ -324,6 +380,10 @@
     }
   },
   "list.everyNth": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Every Nth",
       "de": "Jedes n-te"
@@ -352,6 +412,10 @@
     }
   },
   "list.split": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Split",
       "de": "Teilen"
@@ -380,6 +444,10 @@
     }
   },
   "list.chunk": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Chunk",
       "de": "Blöcke"
@@ -404,6 +472,10 @@
     }
   },
   "list.window": {
+    "group": {
+      "en": "Take",
+      "de": "Entnehmen"
+    },
     "name": {
       "en": "Window",
       "de": "Fenster"
@@ -432,6 +504,10 @@
     }
   },
   "list.set": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Set",
       "de": "Setzen"
@@ -460,6 +536,10 @@
     }
   },
   "list.append": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Append",
       "de": "Anhängen"
@@ -484,6 +564,10 @@
     }
   },
   "list.insert": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Insert",
       "de": "Einfügen"
@@ -512,6 +596,10 @@
     }
   },
   "list.remove": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Remove",
       "de": "Entfernen"
@@ -536,6 +624,10 @@
     }
   },
   "list.concatenate": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Concatenate",
       "de": "Verketten"
@@ -552,6 +644,10 @@
     }
   },
   "list.flatten": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Flatten",
       "de": "Abflachen"
@@ -576,6 +672,10 @@
     }
   },
   "list.reverse": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Reverse",
       "de": "Umkehren"
@@ -596,6 +696,10 @@
     }
   },
   "list.rotate": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Rotate",
       "de": "Rotieren"
@@ -619,7 +723,35 @@
       }
     }
   },
+  "list.cycle": {
+    "name": {
+      "en": "Cycle",
+      "de": "Zyklisch füllen"
+    },
+    "summary": {
+      "en": "Repeats the items of a list until there are enough",
+      "de": "Wiederholt die Elemente einer Liste, bis es genug sind"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "cycled": {
+        "en": "Cycled",
+        "de": "Aufgefüllt"
+      }
+    }
+  },
   "list.shuffle": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Shuffle",
       "de": "Mischen"
@@ -644,6 +776,10 @@
     }
   },
   "list.replaceAll": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Replace All",
       "de": "Alle ersetzen"
@@ -672,6 +808,10 @@
     }
   },
   "list.transpose": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Transpose",
       "de": "Transponieren"
@@ -692,6 +832,10 @@
     }
   },
   "list.interleave": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Interleave",
       "de": "Verschränken"
@@ -708,6 +852,10 @@
     }
   },
   "list.weave": {
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    },
     "name": {
       "en": "Weave",
       "de": "Verweben"
@@ -736,6 +884,10 @@
     }
   },
   "list.cull": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Cull",
       "de": "Aussieben"
@@ -760,6 +912,10 @@
     }
   },
   "list.partition": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Partition",
       "de": "Aufteilen"
@@ -788,6 +944,10 @@
     }
   },
   "list.dispatch": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Dispatch",
       "de": "Verteilen"
@@ -816,6 +976,10 @@
     }
   },
   "list.unique": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Unique",
       "de": "Eindeutig"
@@ -836,6 +1000,10 @@
     }
   },
   "list.union": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Union",
       "de": "Vereinigung"
@@ -860,6 +1028,10 @@
     }
   },
   "list.intersection": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Intersection",
       "de": "Schnittmenge"
@@ -884,6 +1056,10 @@
     }
   },
   "list.difference": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Difference",
       "de": "Differenz"
@@ -908,6 +1084,10 @@
     }
   },
   "list.indexOf": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Index Of",
       "de": "Index von"
@@ -931,7 +1111,35 @@
       }
     }
   },
+  "list.indicesOf": {
+    "name": {
+      "en": "Indices Of",
+      "de": "Alle Indizes von"
+    },
+    "summary": {
+      "en": "Every position at which a value is",
+      "de": "Alle Positionen, an denen ein Wert steht"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "positions": {
+        "en": "Positions",
+        "de": "Positionen"
+      }
+    }
+  },
   "list.contains": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Contains",
       "de": "Enthält"
@@ -956,6 +1164,10 @@
     }
   },
   "list.countOf": {
+    "group": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
     "name": {
       "en": "Count Of",
       "de": "Anzahl von"
@@ -980,6 +1192,10 @@
     }
   },
   "list.sort": {
+    "group": {
+      "en": "Order",
+      "de": "Ordnen"
+    },
     "name": {
       "en": "Sort",
       "de": "Sortieren"
@@ -1004,6 +1220,10 @@
     }
   },
   "list.sortBy": {
+    "group": {
+      "en": "Order",
+      "de": "Ordnen"
+    },
     "name": {
       "en": "Sort By",
       "de": "Sortieren nach"
@@ -1036,6 +1256,10 @@
     }
   },
   "list.groupBy": {
+    "group": {
+      "en": "Order",
+      "de": "Ordnen"
+    },
     "name": {
       "en": "Group By",
       "de": "Gruppieren nach"
@@ -1068,6 +1292,10 @@
     }
   },
   "list.zip": {
+    "group": {
+      "en": "Order",
+      "de": "Ordnen"
+    },
     "name": {
       "en": "Zip",
       "de": "Paaren"
@@ -1092,6 +1320,10 @@
     }
   },
   "list.unzip": {
+    "group": {
+      "en": "Order",
+      "de": "Ordnen"
+    },
     "name": {
       "en": "Unzip",
       "de": "Entpaaren"

@@ -1,7 +1,10 @@
-//! ◀️ Move one exact Forms Try window to its previous step.
+//! ◀️ Move one exact Forms Try window back, or to the step a review names.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::answering::Command;
+use crate::editor::forms::modes::blueprint::windows::try_wizard::navigate;
 use crate::editor::forms::modes::blueprint::windows::try_wizard::config::FormsTryWindowConfig;
+use crate::editor::forms::modes::blueprint::windows::try_wizard::transient::FormsTryWindowTransient;
 use crate::{op::FormMutation, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -12,15 +15,16 @@ use semio_framework_value_derive::{FromValue, ToValue};
 pub struct PreviousStep {
     pub window_id: String,
     pub window_kind_id: String,
+    pub step_id: Option<String>,
 }
 
-pub fn handle_window(payload: &PreviousStep, config: &FormsTryWindowConfig) -> Result<FormsTryWindowConfig, Fault> {
+pub fn handle_window(payload: &PreviousStep, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient) -> Result<FormsTryWindowConfig, Fault> {
     if payload.window_id.is_empty() || payload.window_kind_id != crate::editor::forms::support::FORMS_PLAY_WINDOW_TRY {
         return Err(Fault::from("forms-previous-step-window-required"));
     }
-    Ok(FormsTryWindowConfig { current_step_index: config.current_step_index.saturating_sub(1), ..config.clone() })
+    Ok(navigate(Command::Previous, payload.step_id.as_deref(), spec, config, transient).unwrap_or_else(|| config.clone()))
 }
 
 pub fn handle(_payload: &PreviousStep, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Ok(Emit::default())
+    Err(Fault::from("forms-previous-step-window-context-required"))
 }

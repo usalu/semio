@@ -57,6 +57,7 @@
           "hub"
         ],
         "packagesFlag": "--packages",
+"testPeopleFlag": "--test-people",
         "sourceCutFlag": "--source-cut",
         "profile": "release"
       }
@@ -125,7 +126,7 @@
           "maxLength": 2048,
           "pattern": "^[a-z0-9, -]+$"
         },
-        "sourceCut": {"const": true},
+        "testPeople": {"const": true},"sourceCut": {"const": true},
         "sourceCutDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
       }
     },

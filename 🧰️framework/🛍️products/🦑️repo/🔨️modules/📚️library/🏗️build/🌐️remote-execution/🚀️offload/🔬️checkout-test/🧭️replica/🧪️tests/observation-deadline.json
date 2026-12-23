@@ -1,5 +1,6 @@
 [
  {"name":"store settling occupies the deadline","hang":["store"],"started":["store"],"pending":["store"]},
  {"name":"an idle scheduler and divergence read proceed while readiness is stuck","hang":["reader"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["reader"]},
- {"name":"two missing observations are distinguished under the same deadline","hang":["scheduler","divergence"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["scheduler","divergence"]}
+ {"name":"a stalled divergence report is abandoned at its own limit and names nobody","hang":["divergence"],"started":["store","attestation","reader","scheduler","divergence"],"pending":[],"abandoned":["divergence"]},
+ {"name":"a stalled divergence report never names itself beside the missing observation","hang":["scheduler","divergence"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["scheduler"],"abandoned":["divergence"]}
 ]

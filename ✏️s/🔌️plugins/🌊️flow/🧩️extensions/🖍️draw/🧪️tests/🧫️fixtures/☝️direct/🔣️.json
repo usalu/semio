@@ -1,0 +1,6 @@
+[
+  { "operator": "draw.inspect.bounds", "input": { "drawing": { "$draw": "draw.shape.rect", "input": { "width": 4, "height": 3 } } } },
+  { "operator": "draw.inspect.perimeter", "input": { "drawing": { "$draw": "draw.shape.rect", "input": { "width": 4, "height": 3 } } } },
+  { "operator": "draw.inspect.count", "input": { "drawing": { "$draw": "draw.shape.circle" } } },
+  { "operator": "draw.text.size", "input": {} }
+]

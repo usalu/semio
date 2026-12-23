@@ -1,9 +1,14 @@
-//! ⚙️ Remodeling play app panel — the Parameters tab: a read-only dump of the 8 param sub-groups (editing
-//! happens via the per-group `setXParams` command-palette actions' typed arg forms, not inline fields).
+//! ⚙️ Remodeling play app panel — the Parameters tab: every reconstruction setting with its current value, edited in
+//! place; each control changes its one setting through the group's `setXParams` command.
 
-use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::{remodeling_action, ui_label, ui_value_text};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::params::{param_value, ParamControl, ParamField, ParamGroup, PARAM_GROUPS};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionParams;
+use semio_plugin::plugin_app_close_prelude::{Buildable, HasBase, HasChildren, InputKind};
+use semio_plugin::Trigger;
+use semio_ui_locale::{Locale, Terminology};
+use semio_ui_contract as ui;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
-use semio_plugin::tree_item;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -31,45 +36,53 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🪟️ One windowed section — the eight groups are a closed set today, but the section still reports
-/// its own `total` so the host paints one uniform scrollbar across every remodeling panel.
-pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let p = &scene.params;
-    let rows: Vec<(&str, String)> = vec![
-        (
-            "remodeling-parameters.ingest",
-            format!(
-                "{}: {} {}, {} {}, {} {}px, min sharpness {:.2}",
-                labels.params_ingest.as_str(),
-                labels.stride_short.as_str(),
-                p.ingest.frame_sample_stride,
-                labels.max_short.as_str(),
-                p.ingest.max_frames,
-                labels.downscale_short.as_str(),
-                p.ingest.downscale_long_edge_px,
-                p.ingest.min_sharpness
-            ),
-        ),
-        ("remodeling-parameters.feature", format!("{}: {:?}, {} {}, {} {}", labels.params_feature.as_str(), p.feature.detector, labels.target_short.as_str(), p.feature.target_count, labels.octaves_short.as_str(), p.feature.octaves)),
-        (
-            "remodeling-parameters.matching",
-            format!("{}: {:?}, {} {:.2}, {} {}", labels.params_matching.as_str(), p.matching.matcher, labels.ratio_short.as_str(), p.matching.ratio_test, labels.window_short.as_str(), p.matching.sequential_window),
-        ),
-        (
-            "remodeling-parameters.sfm",
-            format!("{}: {} {}, {} {}, {} {}", labels.params_sfm.as_str(), labels.ransac_short.as_str(), p.sfm.ransac_iterations, labels.min_track_short.as_str(), p.sfm.min_track_length, labels.ba_short.as_str(), p.sfm.ba_max_iterations),
-        ),
-        ("remodeling-parameters.dense", format!("{}: {:?}, {} {}px", labels.params_dense.as_str(), p.dense.resolution, labels.window_short.as_str(), p.dense.window_radius_px)),
-        (
-            "remodeling-parameters.mesh",
-            format!("{}: {} {:.1}mm, {} {}, watertight {}", labels.params_mesh.as_str(), labels.voxel_short.as_str(), p.mesh.tsdf_voxel_size_mm, labels.target_short.as_str(), p.mesh.decimate_target_triangles, p.mesh.guarantee_watertight),
-        ),
-        ("remodeling-parameters.motion", format!("{}: {}", labels.params_motion.as_str(), if p.motion.enabled { labels.enabled.as_str() } else { labels.disabled.as_str() })),
-        ("remodeling-parameters.geo", format!("{}: {}", labels.params_geo.as_str(), if p.geo.enabled { labels.enabled.as_str() } else { labels.disabled.as_str() })),
-    ];
-    PanelTreeBuilder::new("remodeling-parameters")?
-        .window_section(windows, "remodeling-parameters.groups", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_parameters.as_str())?), true, &rows, |(id, text)| tree_item(*id, text.as_str()))?
-        .build()
+/// 🎛️ The control of one setting, showing the document's value; a change sends exactly this setting to its command.
+fn control(params: &ReconstructionParams, group: &ParamGroup, field: &ParamField, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let row = format!("remodeling-parameters.{}.{}", group.record, field.id);
+    let label = localized(field.en, field.de, locale);
+    let value = param_value(params, group, field);
+    let number = value.as_f64().map(|number| number.to_string()).unwrap_or_default();
+    let mut args = semio_plugin::UiMapBuilder::try_new().ok_or_else(failed)?;
+    args.push("field".into(), ui_value_text(field.id)?).map_err(|_| failed())?;
+    let (action, args) = remodeling_action(group.action, Some(semio_plugin::UiValue::Map(args.finish())))?;
+    let args = args.ok_or_else(failed)?;
+    let id = format!("{row}.control");
+    let mut control = match field.control {
+        ParamControl::Number { min, max, step, .. } => ui::input(InputKind::Number).value(text(&number)?).min(min).max(max).step(step).try_id(id).map_err(|_| failed())?.try_on_with(Trigger::Change, action, args).map_err(|_| failed())?.try_build().map_err(|_| failed())?,
+        ParamControl::Toggle => ui::toggle(value.as_bool().unwrap_or(false)).text(ui_label(&label)?).try_id(id).map_err(|_| failed())?.try_on_with(Trigger::Change, action, args).map_err(|_| failed())?.try_build().map_err(|_| failed())?,
+        ParamControl::Choice(choices) => {
+            let current = value.as_str().map(str::to_string).unwrap_or(number);
+            let mut select = ui::select(text(&current)?).try_id(id).map_err(|_| failed())?;
+            for choice in choices {
+                select = select.try_item(text(choice.id)?, ui_label(&localized(choice.en, choice.de, locale))?).map_err(|_| failed())?;
+            }
+            select.try_on_with(Trigger::Change, action, args).map_err(|_| failed())?.try_build().map_err(|_| failed())?
+        }
+    };
+    control.accessibility.label = Some(ui_label(&label)?);
+    ui::tree_item(ui_label(&label)?).try_id(row).map_err(|_| failed())?.try_child(control).map_err(|_| failed())?.try_build().map_err(|_| failed())
+}
+
+fn localized(en: &str, de: &str, locale: Locale) -> String {
+    LocalizedLabel::native(en, de).resolve(Terminology::Native, locale).to_string()
+}
+
+fn failed() -> semio_plugin::PluginAssemblyError {
+    semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "the parameters panel exceeded a fixed UI capacity")
+}
+
+fn text(value: &str) -> UiAssemblyResult<semio_plugin::UiText> {
+    semio_plugin::UiText::try_from_str(value).ok_or_else(failed)
+}
+
+/// 🪟️ One windowed section per settings group, one labelled control per setting.
+pub fn render(scene: &RemodelingSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let mut tree = PanelTreeBuilder::new("remodeling-parameters")?;
+    for group in PARAM_GROUPS {
+        let title = ui_label(&localized(group.en, group.de, locale))?;
+        tree = tree.window_section(windows, &format!("remodeling-parameters.{}", group.record), Some(title), true, group.fields, |field| control(&scene.params, group, field, locale))?;
+    }
+    tree.build()
 }
 //#endregion 🔖️Render
 

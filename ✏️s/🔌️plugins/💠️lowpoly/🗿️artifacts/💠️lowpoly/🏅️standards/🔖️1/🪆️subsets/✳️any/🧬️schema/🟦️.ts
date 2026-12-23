@@ -12,6 +12,15 @@ export interface LowpolyArtifact {
   schema: string;
   /** 📦️ @state artifact */
   objects: LowpolyObject[];
+  /** 🗂️ @state artifact */
+  groups?: LowpolyGroup[];
+}
+
+/** 🗂️ A named group listing objects and groups by id. */
+export interface LowpolyGroup {
+  id: string;
+  name: string;
+  members: string[];
 }
 
 export interface LowpolySelectionTargets {
@@ -35,6 +44,8 @@ export interface LowpolyTransform {
 }
 
 export interface LowpolyPaintLayer {
+  /** 🪪️ Identity of the layer within its object; absent on the layer an object is born with. */
+  id?: string;
   name: string;
   visible: boolean;
   opacity: Binary32;
@@ -50,6 +61,8 @@ export interface LowpolyObject {
   /** 🔺️ `null` when the object owns no mesh yet — confirmed against the `create-object` mutation fixture. */
   mesh: ArtifactChild | null;
   paintLayers: LowpolyPaintLayer[];
+  /** 📏️ The side of the paint texture; absent is 256. */
+  textureSize?: number;
   /** 📄️ Independent authored source text remains literal even when no managed mesh exists. */
   meshContent: string;
   /** 🕸️ Complete managed mesh state is independent of source and child handles. */
@@ -111,11 +124,28 @@ export const lowpolyLowpolyArtifactGuardConstant = <T extends string | number | 
 //#endregion 🚪️Parsers
 
 export function parseLowpolyArtifact(value: unknown, at = "$"): LowpolyArtifact {
-  const row = lowpolyLowpolyArtifactGuardClosed(lowpolyLowpolyArtifactGuardObject(value, at), at, ["schema", "objects"]);
+  const row = lowpolyLowpolyArtifactGuardClosed(lowpolyLowpolyArtifactGuardObject(value, at), at, ["schema", "objects", "groups"]);
   return {
+    ...(row["groups"] === undefined ? {} : { groups: lowpolyLowpolyArtifactGuardArray(row["groups"], `${at}.groups`).map((item, index) => parseLowpolyGroup(item, `${at}.groups[${index}]`)) }),
     schema: lowpolyLowpolyArtifactGuardString(row["schema"], `${at}.schema`),
     objects: lowpolyLowpolyArtifactGuardArray(row["objects"], `${at}.objects`).map((item, index) => parseLowpolyObject(item, `${at}.objects[${index}]`)),
   };
+}
+
+/** 🗂️ One named group. */
+export function parseLowpolyGroup(value: unknown, at = "$"): LowpolyGroup {
+  const row = lowpolyLowpolyArtifactGuardClosed(lowpolyLowpolyArtifactGuardObject(value, at), at, ["id", "name", "members"]);
+  return {
+    id: lowpolyLowpolyArtifactGuardString(row["id"], `${at}.id`),
+    name: lowpolyLowpolyArtifactGuardString(row["name"], `${at}.name`),
+    members: lowpolyLowpolyArtifactGuardArray(row["members"], `${at}.members`).map((item, index) => lowpolyLowpolyArtifactGuardString(item, `${at}.members[${index}]`)),
+  };
+}
+
+/** 📏️ A declared texture side below the default. */
+export function parseLowpolyTextureSize(value: unknown, at = "$"): number {
+  if (value !== 16 && value !== 32 && value !== 64 && value !== 128) throw new Error(`${at}: not a paint texture side below 256`);
+  return value;
 }
 
 export function parseLowpolyObject(value: unknown, at = "$"): LowpolyObject {
@@ -129,6 +159,7 @@ export function parseLowpolyObject(value: unknown, at = "$"): LowpolyObject {
     paintLayers: lowpolyLowpolyArtifactGuardArray(row["paintLayers"], `${at}.paintLayers`).map((item, index) => parseLowpolyPaintLayer(item, `${at}.paintLayers[${index}]`)),
     meshContent: lowpolyLowpolyArtifactGuardString(row["meshContent"], `${at}.meshContent`),
     meshState: row["meshState"]===null?null:parseLowpolyMeshState(row["meshState"]),
+    ...(row["textureSize"] === undefined ? {} : { textureSize: parseLowpolyTextureSize(row["textureSize"], `${at}.textureSize`) }),
   };
 }
 
@@ -149,6 +180,7 @@ export function parseLowpolyTransform(value: unknown, at = "$"): LowpolyTransfor
 export function parseLowpolyPaintLayer(value: unknown, at = "$"): LowpolyPaintLayer {
   const row = lowpolyLowpolyArtifactGuardObject(value, at);
   return {
+    ...(row["id"] === undefined ? {} : { id: lowpolyLowpolyArtifactGuardString(row["id"], `${at}.id`) }),
     name: lowpolyLowpolyArtifactGuardString(row["name"], `${at}.name`),
     visible: lowpolyLowpolyArtifactGuardBoolean(row["visible"], `${at}.visible`),
     opacity: parseBinary32(row["opacity"]),

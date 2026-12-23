@@ -2,6 +2,7 @@
 
 use semio_plugin::Axis;
 use super::*;
+use semio_plugin::ActionArgOption;
 
 //#region 🔖️Fem2dPlayApp
 //#region 🔖️UiHelpers
@@ -143,6 +144,34 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
                     ActionArgDef::number("zoom", LocalizedLabel::native("Zoom", "Zoom")).default_value(&1.0),
                 ]).required().default_value(&semio_os_kernel::Viewport2d::default()),
             ])
+            .command(semio_plugin::CommandDefinition::new("exportMedia", LocalizedLabel::native("Export File", "Datei exportieren"), "transfer", "download", semio_plugin::ActionKind::View))
+            .command_args("exportMedia", vec![
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+                    ActionArgOption::new("csv", LocalizedLabel::native("Tables (CSV, zipped)", "Tabellen (CSV, gezippt)")),
+                    ActionArgOption::new("xlsx", LocalizedLabel::native("Tables (XLSX)", "Tabellen (XLSX)")),
+                    ActionArgOption::new("results-csv", LocalizedLabel::native("Results (CSV, zipped)", "Ergebnisse (CSV, gezippt)")),
+                    ActionArgOption::new("results-xlsx", LocalizedLabel::native("Results (XLSX)", "Ergebnisse (XLSX)")),
+                    ActionArgOption::new("svg", LocalizedLabel::native("SVG", "SVG")),
+                    ActionArgOption::new("pdf", LocalizedLabel::native("PDF", "PDF")),
+                    ActionArgOption::new("png", LocalizedLabel::native("PNG", "PNG")),
+                    ActionArgOption::new("dxf", LocalizedLabel::native("DXF", "DXF")),
+                    ActionArgOption::new("dwg", LocalizedLabel::native("DWG", "DWG")),
+                    ActionArgOption::new("stl", LocalizedLabel::native("STL", "STL")),
+                    ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),
+                    ActionArgOption::new("json", LocalizedLabel::native("JSON", "JSON")),
+                    ActionArgOption::new("txt", LocalizedLabel::native("Document text", "Dokumenttext")),
+                ]).required().default_value(&"xlsx"),
+            ])
+            .command(semio_plugin::CommandDefinition::new("loadMediaRequest", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", "upload", semio_plugin::ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importMediaFile", LocalizedLabel::native("Import Model File", "Modelldatei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command_args("importMediaFile", ActionArgDef::file_drop(&semio_s_artifact_fem_2d_io::standards::v1::subsets::any::io::exchange::IMPORT_EXTENSIONS, semio_s_artifact_fem_2d_io::files::IMPORT_FILE_RAW_BYTES))
+            .action_destructive("importMediaFile")
+            .action_interactive_job("exportMedia", InteractiveJobClassification::Migrated)
+            .action_interactive_job("loadMediaRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importMediaFile", InteractiveJobClassification::Migrated)
+            .action_describe("exportMedia", LocalizedLabel::native("Downloads the model, its drawing, mesh, input tables or computed results in the chosen format.", "Lädt das Modell, seine Zeichnung, sein Netz, die Eingabetabellen oder die berechneten Ergebnisse im gewählten Format herunter."))
+            .action_describe("loadMediaRequest", LocalizedLabel::native("Picks a file to import into the model.", "Wählt eine Datei, die in das Modell importiert wird."))
+            .action_describe("importMediaFile", LocalizedLabel::native("Replaces the model, or the tables a file names, with the content of an imported file.", "Ersetzt das Modell oder die in einer Datei genannten Tabellen durch den Inhalt der importierten Datei."))
             .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
             .action_destructive("setActiveExample")
             .command_args("setActiveExample", vec![

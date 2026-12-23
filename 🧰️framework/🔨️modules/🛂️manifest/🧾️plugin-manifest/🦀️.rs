@@ -2,6 +2,8 @@
 
 use replication::SchemaId;
 use semio_framework_artifact_reference::ArtifactDialect;
+pub use semio_framework_io_schema::IoEntryDescriptor;
+use semio_framework_io_schema::IoFidelity;
 use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
 use semio_ui_locale::Terminology;
@@ -507,33 +509,45 @@ pub struct FileTypeContribution {
     pub exports: bool,
 }
 
-/// 🚪️ Which side of an `IoEntryDescriptor` route this row is — owned mirror of `io::IoDirection`
-/// (`🚪️io/🦀️.rs`), the same "owned wire twin of a native type living in a sibling
-/// framework module" idiom `ContributedMutationMetadata`/`ContributedInferenceMetadata` already
-/// use for the os-kernel protocol crate.
-// 🚧️ Needed in serde form too: referenced (directly or transitively) by a `🚧️ BLOCKED` serde-only manifest type above/below — see that type's own docstring.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[serde(rename_all = "camelCase")]
-#[value(rename_all = "camelCase")]
-pub enum IoEntryDirection {
-    Import,
-    Export,
+/// 🪞️ Serde wire form of [`IoFidelity`], which derives only the first-party value codec.
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "IoFidelity")]
+enum IoFidelitySerde {
+    Exact,
+    Canonical,
+    Semantic,
+    Lossy,
 }
 
-/// ⛔️ One registered IO dialect route — the typed shape for `ContributionSet.io_entries`
-/// (`📓️design-abi.md` §2/§3's absorbed `io-dialects` routing table), an owned mirror of
-/// `io::IoKey`'s `(owner, counterpart, direction)` identity built from the already-in-scope
-/// `ArtifactDialect` (`🚪️io/🧬️schema/🦀️component.rs`) instead of `IoKey`'s seven flat fields —
-/// `IoKey` itself isn't `owned schema exporter`-derived and this crate must not add that derive to a module it
-/// doesn't own.
-// 🚧️ Needed in serde form too: referenced (directly or transitively) by a `🚧️ BLOCKED` serde-only manifest type above/below — see that type's own docstring.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[serde(rename_all = "camelCase")]
-#[value(rename_all = "camelCase")]
-pub struct IoEntryDescriptor {
-    pub owner: ArtifactDialect,
-    pub counterpart: ArtifactDialect,
-    pub direction: IoEntryDirection,
+/// 🪞️ Serde wire form of one `io_schema::IoEntryDescriptor`, the row of `ContributionSet.io_entries`.
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "IoEntryDescriptor", rename_all = "camelCase", deny_unknown_fields)]
+struct IoEntryDescriptorSerde {
+    from: ArtifactDialect,
+    into: ArtifactDialect,
+    #[serde(with = "IoFidelitySerde")]
+    fidelity: IoFidelity,
+    sniffs: bool,
+}
+
+/// 🚪️ Serde codec of the `ContributionSet.io_entries` rows.
+mod io_entry_rows {
+    use super::{IoEntryDescriptor, IoEntryDescriptorSerde};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize)]
+    struct Borrowed<'a>(#[serde(with = "IoEntryDescriptorSerde")] &'a IoEntryDescriptor);
+
+    #[derive(Deserialize)]
+    struct Owned(#[serde(with = "IoEntryDescriptorSerde")] IoEntryDescriptor);
+
+    pub(super) fn serialize<S: Serializer>(rows: &[IoEntryDescriptor], serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(rows.iter().map(Borrowed))
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<IoEntryDescriptor>, D::Error> {
+        Ok(Vec::<Owned>::deserialize(deserializer)?.into_iter().map(|row| row.0).collect())
+    }
 }
 
 /// 🎹️ One registered composer/serializer/deserializer route — the typed shape for
@@ -559,8 +573,8 @@ pub struct ComposerEntryDescriptor {
 /// package's OWN registered services on artifact kinds it owns, as opposed to
 /// `artifact_contributions`' services contributed onto a DEPENDENCY's kind — same wire shape
 /// either way, `contributor == owner` and `depends_on` empty for a self-owned row);
-/// `file_types`/`io_entries`/`composer_entries` are new types grounded in `AppIo`/`io::IoKey`/
-/// `io::ComposerEntry` — see each type's own doc. `menus`/`themes` stay `DescriptorEntry` — see
+/// `file_types`/`composer_entries` are new types grounded in `AppIo`/`io::ComposerEntry` — see each type's own doc —
+/// and `io_entries` rows are the io vocabulary's own `IoEntryDescriptor`. `menus`/`themes` stay `DescriptorEntry` — see
 /// its doc for why.
 // 🚧️ Kept additive: consumed outside this pass by 🛍️products/💻️os (plugin/renderer modules) and/or ✏️s/🔌️plugins/** while still serde-deriving; ToValue/FromValue added alongside, not replacing, Serialize/Deserialize. Ticket 26/09/01/RUNTIME-DEPENDENCY-ELIMINATION-FOR-S-PLUGINS-AND-ARTIFACTS.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -594,7 +608,7 @@ pub struct ContributionSet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub mutation_services: Vec<ContributedMutationMetadata>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty", with = "io_entry_rows")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub io_entries: Vec<IoEntryDescriptor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

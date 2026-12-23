@@ -169,3 +169,9 @@ async fn cut_frames_plans_one_patch_for_the_whole_frame_range_and_refuses_everyt
     assert_eq!(action.id, CUT_FRAMES_ACTION_ID);
     assert!(action.in_palette, "the cut must be reachable from the command palette");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Mp3Editor>>(create_mp3_editor).await;
+}

@@ -1,0 +1,13 @@
+[
+  { "id": "quiet-small-document", "events": [["enter"], ["record", 1, 1000, 5], ["next", 1000, null], ["leave", 1000], ["next", 1199, null], ["next", 1200, 1], ["settle", 1, 3], ["next", 2000, null]] },
+  { "id": "quiet-scales-with-the-size", "events": [["record", 1, 1000000, 5], ["leave", 10000], ["next", 19999, null], ["next", 20000, 1]] },
+  { "id": "a-measured-time-replaces-the-rate", "events": [["record", 1, 1000000, 5], ["settle", 1, 50], ["record", 2, 1000000, 5], ["leave", 1000], ["next", 1499, null], ["next", 1500, 2]] },
+  { "id": "busy-then-idle", "events": [["record", 1, 1000, 5], ["leave", 1000], ["next", 1200, 1], ["enter"], ["next", 1200, null], ["leave", 1210], ["next", 1300, null], ["next", 1410, 1]] },
+  { "id": "steady-traffic-gets-one-past-32-edits", "events": [["record", 1, 1000000, 32], ["leave", 1000], ["next", 3000, null], ["record", 2, 1000000, 33], ["leave", 4000], ["next", 5999, null], ["next", 6000, 2]] },
+  { "id": "closing-builds-without-quiet", "events": [["record", 1, 1000000, 5], ["leave", 1000], ["enter"], ["closing", 1]] },
+  { "id": "over-two-seconds-only-on-close", "events": [["record", 1, 3000000, 5], ["next", 100000000, null], ["closing", 1]] },
+  { "id": "closing-leaves-a-build-over-the-limit", "events": [["record", 1, 6000000, 5], ["closing", null]] },
+  { "id": "over-half-of-the-call-limit-counts-as-too-large", "events": [["record", 1, 600000, 5, 1000], ["next", 100000, null], ["record", 1, 600000, 5], ["next", 200000, null], ["record", 2, 400000, 5, 1000], ["next", 200000, 2]] },
+  { "id": "a-trapped-content-is-not-built-twice", "events": [["record", 1, 1000, 5], ["next", 5000, 1], ["refuse", 1], ["record", 1, 1000, 5], ["next", 9000, null], ["closing", null]] },
+  { "id": "a-refused-content-is-not-asked-again", "events": [["record", 1, 1000, 5], ["refuse", 1], ["record", 1, 1000, 5], ["next", 5000, null], ["record", 2, 1000, 6], ["next", 5000, 2]] }
+]

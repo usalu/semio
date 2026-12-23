@@ -9,7 +9,8 @@ use semio_s_artifact_procedural_2d_mutations::generation_mutation_to_generation2
 
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_framework_artifact_playbook_playbook::{apply_generation_mutation, generation_operations, select_generation, GenerationPlayState};
-use semio_os_flow::forms_bridge::flow_host_snapshot_to_form_spec;
+use semio_os_flow::forms::FlowFormProducer;
+use semio_os_flow::forms_bridge::{flow_host_snapshot_to_form_spec, flow_widget_form_field, variable_input_targets};
 use semio_framework_value::FromValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit};
 
@@ -19,8 +20,46 @@ pub struct Generation2dGenerationCommandResult {
 }
 
 pub fn handle_generation(action: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Generation2dGenerationCommandResult {
+    let spec = flow_host_snapshot_to_form_spec(&doc.snapshot.host_snapshot, &PlaybookFlowFormProducer);
+    handle_generation_with(action, args, &spec, doc, cfg)
+}
+
+/// 📏️ The most widgets one step of [`GenerationFormBuild`] reads.
+pub const GENERATION_FORM_WIDGETS_PER_STEP: usize = 64;
+
+type FormField = <PlaybookFlowFormProducer as FlowFormProducer>::Field;
+
+/// 🧱️ The generation form of a document of any size, built a few widgets per step so the caller can yield, report
+/// progress and cancel between them.
+#[derive(Default)]
+pub struct GenerationFormBuild {
+    next: usize,
+    fields: Vec<FormField>,
+}
+
+impl GenerationFormBuild {
+    /// ⏳️ Reads the next widgets; `true` once every widget was read. Actions that ask nothing of the form are done at once.
+    pub fn step(&mut self, action: &str, snapshot: &Generation2dSnapshot) -> bool {
+        if !matches!(action, "addGeneration" | "updateGenerationValues") {
+            return true;
+        }
+        let widgets = &snapshot.host_snapshot.widgets;
+        let end = widgets.len().min(self.next + GENERATION_FORM_WIDGETS_PER_STEP);
+        let targets = variable_input_targets(&snapshot.host_snapshot);
+        self.fields.extend(widgets[self.next..end].iter().filter_map(|widget| flow_widget_form_field(widget, &targets, &PlaybookFlowFormProducer)));
+        self.next = end;
+        end == widgets.len()
+    }
+
+    /// 🏁️ The command's result over the finished form.
+    pub fn finish(&mut self, action: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Generation2dGenerationCommandResult {
+        let spec = PlaybookFlowFormProducer.finish(std::mem::take(&mut self.fields));
+        handle_generation_with(action, args, &spec, doc, cfg)
+    }
+}
+
+fn handle_generation_with(action: &str, args: Option<&semio_framework_value::DslValue>, spec: &<PlaybookFlowFormProducer as FlowFormProducer>::Form, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Generation2dGenerationCommandResult {
     let projection = doc.snapshot;
-    let spec = flow_host_snapshot_to_form_spec(&projection.host_snapshot, &PlaybookFlowFormProducer);
     let mut state = projection.generation.as_state().clone();
     state.selected_generation_id = cfg.snapshot.selected_generation_id.clone();
     let result = (|| {
@@ -33,7 +72,7 @@ pub fn handle_generation(action: &str, args: Option<&semio_framework_value::DslV
                 publishes_preview: true,
             };
         }
-        let Some(operations) = generation_operations(action, args, &state, &spec) else {
+        let Some(operations) = generation_operations(action, args, &state, spec) else {
             return Generation2dGenerationCommandResult { emit: Emit::default(), publishes_preview: false };
         };
         for operation in &operations {

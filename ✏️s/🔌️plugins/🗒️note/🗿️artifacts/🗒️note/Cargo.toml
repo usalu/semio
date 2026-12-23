@@ -94,6 +94,22 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-stdio-svg]
 path = "../../../🗄️stdio/🗿️artifacts/🎨️svg/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-pdf-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-import]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-pdf-import]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-md]
+path = "../../../🗄️stdio/🗿️artifacts/📝️md/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-html-snapshot]
+path = "../../../🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-docx-base]
+path = "../../../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-docx-base-model]
+path = "../../../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]

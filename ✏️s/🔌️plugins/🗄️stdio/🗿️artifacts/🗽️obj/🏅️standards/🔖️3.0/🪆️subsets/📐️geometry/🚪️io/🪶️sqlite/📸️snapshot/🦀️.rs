@@ -162,12 +162,13 @@ impl ArtifactSqliteSnapshotHost for ObjSnapshot {
     fn decode_sqlite_snapshot_native(payload:&store::io_schema::IoPayload,control:&mut SqliteSnapshotControl<'_>,native_control: &mut semio_os_kernel::NativeSnapshotDecodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<Self>>)->store::os_store::serialization::SnapshotReceivingOutcome {let limits=control.limits();if let Err(error)=(||->Result<(),semio_framework_value::ValueError>{extent(limits)?;Ok(())})(){return semio_framework_value::RetainedWorkOutcome{result:Err(store::sqlite_snapshot::SqliteStageFailure::NotStarted(error)),work:0}}store::decode_sqlite_snapshot_record_native(payload,"stdio.obj",crate::standards::v3_0::subsets::any::io::binary::snapshot::native_pack::spec_producer(), &mut |record,snapshot_output,native| { let constructed: Result<_, ValueError> = (|| {semantic::admit_record(record,limits,native)?;crate::standards::v3_0::subsets::any::io::binary::snapshot::native_pack::reconstruct_record_controlled(record,native,limits.max_rows)})(); *snapshot_output = Some(constructed?); Ok(()) },control,native_control,output)}
     fn preflight_sqlite_snapshot_encoding(&self,_encoding:SnapshotEncoding,control:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{self.preflight_sqlite_encoding(_encoding,control)}
 
-    fn validate_sqlite_snapshot_subset(&self,_dialect:&semio_framework_artifact_reference::ArtifactDialect,_database:&SqliteDatabase,_control:&mut SqliteSnapshotControl<'_>)->store::io_schema::IoResult<()>{Err(store::io_schema::IoError::from_value_error(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"OBJ subset validation requires supplied directional owner")))}
-    
-
-    
-
-    
+    fn validate_sqlite_snapshot_subset(&self,dialect:&semio_framework_artifact_reference::ArtifactDialect,database:&SqliteDatabase,control:&mut SqliteSnapshotControl<'_>)->store::io_schema::IoResult<()>{(||->Result<store::io_schema::IoOutcome<()>,ValueError>{
+        control.checkpoint(SqliteSnapshotPhase::ProjectSnapshot,0,0)?;
+        if dialect.artifact_kind!="s.stdio.obj"||dialect.standard!="3.0"||dialect.subset!="*"{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"OBJ owned SQLite dialect differs"));}
+        let candidate=Self::reconstruct_sqlite_database(database,control)?;
+        if candidate.project_sqlite_database(control)?!=self.project_sqlite_database(control)?{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"OBJ document identity differs from its semantic projection"));}
+        Ok(store::io_schema::IoOutcome::clean(()))
+    })().map_err(store::io_schema::IoError::from_value_error)}
 }
 impl pack::snapshot::ArtifactSqliteSnapshot for ObjSnapshot {
 const SQLITE_SCHEMA: &'static str = include_str!("🗄️.sql");

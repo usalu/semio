@@ -22,7 +22,7 @@ export function testLayoutMutationTransport(schemaOracle: (mutation: unknown) =>
   }
   for (const vector of [...vectors.refusals,...pageDrawing.refusals]) throws(() => layoutMutationFromNativeJson(vector), 'malformed native command');
   throws(() => parseLayoutMutation({ ChangePageWidth: { id: 'p', newWidth: 1 } }), 'canonical float words are required');
-  throws(() => parseLayoutMutation({ CreateLayer: { pageId: 'p', id: 'l', name: 'L', index: null } }), 'canonical boolean presence is required');
+  throws(() => parseLayoutMutation({ SetStoryRuns: { id: 's' } }), 'canonical list presence is required');
   const nan = { ChangePageWidth: { id: 'p', newWidth: binary64(NaN) } };
   deepStrictEqual(parseLayoutMutation(nan), nan);
   throws(() => layoutMutationNativeJson(nan), 'finite JSON refuses NaN without corrupting canonical bits');

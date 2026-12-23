@@ -25,25 +25,21 @@ describe("paint-2d paint witness", () => {
     expect(witness.assetsJson.includes("iVBORw0KGgo")).toBe(false);
   });
 
-  /** ⚖️ LAW: the curated raster demo's committed media reads as a real image through the witness, and
-   * `pngjs` — a full decoder, not an IHDR peek — agrees on its extent. */
-  it.each(contract.committedAssets)("reads $path at its real extent", ({ path, mime, bytes, width, height }) => {
+  /** ⚖️ LAW: the curated raster demo's committed media is published at the extent its record declares, which `pngjs` — a
+   * full decoder — confirms. */
+  it.each(contract.committedAssets)("reads $path at its real extent", ({ path, mime, width, height }) => {
     const file = readFileSync(resolve(repoRoot, path));
     const decoded = PNG.sync.read(file);
-    const published = paint2dPaintWitnessDom("{\"layers\":[]}", JSON.stringify({ media: { mime, data: file.toString("base64") } })).assetsJson;
-    expect(JSON.parse(published).media).toEqual({ mime, bytes, width, height });
-    expect({ bytes: file.length, width: decoded.width, height: decoded.height }).toEqual({ bytes, width, height });
+    const published = paint2dPaintWitnessDom("{\"layers\":[]}", JSON.stringify({ media: { mime, width: decoded.width, height: decoded.height, data: file.toString("base64") } })).assetsJson;
+    expect(JSON.parse(published).media).toEqual({ mime, width, height, loaded: true });
+    expect({ width: decoded.width, height: decoded.height }).toEqual({ width, height });
     expect(published.length).toBeLessThan(128);
   });
 
-  /** ⚖️ LAW: the IHDR peek and `pngjs` agree for every fixture PNG, including the 2×2 placeholder. */
-  it("agrees with pngjs on every PNG payload the fixture carries", () => {
-    const payloads = contract.cases.flatMap((entry) => Object.values(JSON.parse(entry.assetsJson || "{}") ?? {}) as { mime?: string; data?: string }[]).filter((asset) => asset.mime === "image/png" && typeof asset.data === "string" && asset.data.startsWith("iVBOR"));
-    expect(payloads.length).toBeGreaterThan(0);
-    for (const asset of payloads) {
-      const decoded = PNG.sync.read(Buffer.from(asset.data!, "base64"));
-      expect(paint2dAssetExtent(asset as { mime: string; data: string })).toEqual({ mime: "image/png", bytes: Buffer.from(asset.data!, "base64").length, width: decoded.width, height: decoded.height });
-    }
+  /** ⚖️ LAW: the extent comes from the record alone, so no payload is read and another encoding needs no change here. */
+  it("reads nothing from the payload", () => {
+    expect(paint2dAssetExtent({ mime: "image/png", data: "iVBORw0KGgoAAAANSUhEUgAAAAIAAAAC" })).toEqual({ mime: "image/png", width: null, height: null, loaded: true });
+    expect(paint2dAssetExtent({ mime: "application/x-raw", width: 3, height: 2, data: "%%%" })).toEqual({ mime: "application/x-raw", width: 3, height: 2, loaded: true });
   });
 });
 //#endregion 🔬️PaintWitness

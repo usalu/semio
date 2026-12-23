@@ -20,7 +20,7 @@ export type SlideShape =
   | { shapeKind: "textBox"; frame: SlideFrame; blocks: DocBlock[] }
   | { shapeKind: "picture"; frame: SlideFrame; image: SlidePictureImage }
   | { shapeKind: "table"; frame: SlideFrame; rows: SlideTableRow[] }
-  | { shapeKind: "placeholder"; frame: SlideFrame; kind: PlaceholderKind };
+  | { shapeKind: "placeholder"; frame: SlideFrame; kind: PlaceholderKind; blocks: DocBlock[] };
 
 export interface SlideMaster { id: string; shapes: SlideShape[]; }
 export interface SlideLayout { id: string; masterId: string; shapes: SlideShape[]; }

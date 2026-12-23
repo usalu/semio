@@ -6,6 +6,7 @@
     "default": [
       "{workspaceRoot}/🧰️framework/🔨️modules/🏗️mesh-engine/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🌱️value/**/*",
+      "{workspaceRoot}/🧰️framework/🔨️modules/📐️geometry/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🎒️pack/**/*",
       "sharedGlobals"
     ],

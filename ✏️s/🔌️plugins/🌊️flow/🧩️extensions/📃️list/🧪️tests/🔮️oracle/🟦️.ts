@@ -76,7 +76,10 @@ function position(input: Inputs, items: Json[], inclusive = 0): number {
   return index >= 0 && index < items.length + inclusive ? index : fail("index out of range")
 }
 
-function order(input: Inputs, items: Json[], keys: Json[]): Json[] {
+const ordinal = (key: Json): Json => (kind(key) === "dictionary" && (key as Record<string, Json>).$schema === "date" ? (key as Record<string, Json>).value : key)
+
+function order(input: Inputs, items: Json[], sortKeys: Json[]): Json[] {
+  const keys = sortKeys.map(ordinal)
   if (keys.some((key) => !["number", "text", "boolean"].includes(kind(key)))) fail("only numbers, texts and booleans can be ordered")
   const direction = flag(input, "descending") ? -1 : 1
   const compare = (left: Json, right: Json): number => (typeof left === "string" ? Buffer.compare(Buffer.from(left), Buffer.from(right as string)) : Number(left) - Number(right))
@@ -115,7 +118,7 @@ function sequence(input: Inputs, fallback: number): number[] {
 
 const operators: Record<string, (input: Inputs) => Record<string, Json>> = {
   empty: () => ({ list: [] }),
-  pack: (input) => ({ list: "*" in input ? [input["*"]] : [] }),
+  pack: (input) => ({ list: homogeneous("*" in input ? [input["*"]] : lodash.sortBy(Object.entries(input), ([name]) => name).map(([, item]) => item)) }),
   range: (input) => ({ range: sequence(input, 1) }),
   series: (input) => ({ series: sequence(input, 10) }),
   repeat: (input) => ({ repeated: lodash.times(bounded(atLeast(input, "count", 3, 0)), () => value(input)) }),
@@ -183,7 +186,7 @@ const operators: Record<string, (input: Inputs) => Record<string, Json>> = {
   },
   append: (input) => {
     const items = list(input, "list")
-    return { listOut: "value" in input ? homogeneous([...items, input.value]) : fail("missing input: value") }
+    return { listOut: homogeneous([...items, value(input)]) }
   },
   insert: (input) => {
     const items = list(input, "list")
@@ -206,6 +209,12 @@ const operators: Record<string, (input: Inputs) => Record<string, Json>> = {
     const [items, amount] = [list(input, "list"), integer(input, "amount", 1)]
     const by = items.length ? ((amount % items.length) + items.length) % items.length : 0
     return { rotated: [...items.slice(by), ...items.slice(0, by)] }
+  },
+  cycle: (input) => {
+    const items = list(input, "list")
+    const count = bounded(atLeast(input, "count", 10, 0))
+    if (count) present(items)
+    return { cycled: lodash.times(count, (index) => items[index % items.length]) }
   },
   shuffle: (input) => {
     const items = list(input, "list")
@@ -260,6 +269,10 @@ const operators: Record<string, (input: Inputs) => Record<string, Json>> = {
   intersection: (input) => ({ common: lodash.intersectionWith(lodash.uniqWith(list(input, "list"), same), list(input, "other"), same) }),
   difference: (input) => ({ remaining: lodash.differenceWith(lodash.uniqWith(list(input, "list"), same), list(input, "other"), same) }),
   indexOf: (input) => ({ position: lodash.findIndex(list(input, "list"), (item) => same(item, value(input))) }),
+  indicesOf: (input) => {
+    const items = list(input, "list")
+    return { positions: lodash.range(items.length).filter((index) => same(items[index], value(input))) }
+  },
   contains: (input) => ({ found: list(input, "list").some((item) => same(item, value(input))) }),
   countOf: (input) => ({ occurrences: list(input, "list").filter((item) => same(item, value(input))).length }),
   sort: (input) => {

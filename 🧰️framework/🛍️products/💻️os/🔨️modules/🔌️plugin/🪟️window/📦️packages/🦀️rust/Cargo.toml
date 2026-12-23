@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 protocol-laws = []
 
 [dependencies]
+semio-framework-tool-run = { path = "../../../../../../../🔨️modules/⏯️tool-run/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }

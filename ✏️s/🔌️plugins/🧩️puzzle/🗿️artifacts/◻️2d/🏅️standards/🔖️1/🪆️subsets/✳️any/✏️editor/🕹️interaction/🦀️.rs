@@ -43,6 +43,8 @@ pub struct Puzzle2dActionCtx<'a> {
     /// 🗣️ The resolved locale×terminology label set an arm raises user-facing prose from — a refusal
     /// notice is a real sentence, never a fault code.
     pub labels: &'static crate::editor::puzzle2d::terminology::Puzzle2dLabels,
+    /// 🌐️ The caller's language code, for notices that carry their own words.
+    pub locale: &'static str,
     /// 🪪️ Exact public command authority retained by framework continuations.
     pub operation: Option<semio_plugin::AppOperationContext>,
     /// 🧬️ The typed document this action reads as its base — what the select tool yields against.

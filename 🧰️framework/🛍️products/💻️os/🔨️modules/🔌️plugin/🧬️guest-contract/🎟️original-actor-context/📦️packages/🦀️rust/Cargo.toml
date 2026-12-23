@@ -1,0 +1,45 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-plugin-original-actor-context"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Original actor context of plugin guests and hosts: the guest entry, the fixed call, job and failure receipts and the cold job frontier"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-original-actor-context"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-actor-receipt = { path = "../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/📦️packages/🦀️rust" }
+semio-framework-actor-job-state = { path = "../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/📦️packages/🦀️rust" }
+semio-framework-actor = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-job-fault-publication = { path = "../../../../../../../../🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust" }
+semio-framework-job-payload = { workspace = true }
+semio-framework-job-return-escrow-publication = { workspace = true }
+semio-framework-pack-record-encode-cursor = { path = "../../../../../../../../🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
+semio-plugin-original-turn-output = { path = "../../../../⚛️reactor/🎟️context/🌉️call/📤️turn-output/📦️packages/🦀️rust" }
+semio-ui-contract = { workspace = true }
+serde_json = { workspace = true }
+semio-framework-trace = { workspace = true, optional = true }
+
+[features]
+original-actor-context-testing = ["dep:semio-framework-trace"]
+
+[dev-dependencies]
+semio-os-pack = { path = "../../../../../🎒️pack/📦️packages/🦀️rust" }
+semio-ui-contract-values = { path = "../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-job-testing-caller = { path = "../../../../../../../../🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-trace = { workspace = true }

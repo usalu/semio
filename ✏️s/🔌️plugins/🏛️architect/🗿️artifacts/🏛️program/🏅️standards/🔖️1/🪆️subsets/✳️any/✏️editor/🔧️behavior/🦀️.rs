@@ -13,7 +13,6 @@ use crate::standards::v1::subsets::any::schema::kernel::{EntityHeader, EntityId,
 use crate::standards::v1::subsets::any::schema::mutations::ProgramMutation;
 use crate::standards::v1::subsets::any::schema::registers::{Activity, Adjacency, AdjacencyKind, AnalysisKind, AnalysisRecord, ConnectionKind, Equipment, Function, FunctionKind, Process, ProgramElement, ProgramElementKind, Relationship, RelationshipKind, ReportKind, ReportRecord, Requirement, RequirementKind, Risk, RiskLevel, Stakeholder, TemplateRecord, UserCategory, UserProfile, ValidationStatus};
 use crate::standards::v1::subsets::any::schema::inferences::{build_report, run_analysis};
-use crate::standards::v1::subsets::any::io::tables::RegisterCsvRow;
 use crate::standards::v1::subsets::any::schema::kernel::normalize_pair;
 use crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot;
 use semio_s_artifact_stdio_csv as stdio_csv;

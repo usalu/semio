@@ -3,26 +3,10 @@
   "$id": "semio:forms.visibilityEdit",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "path",
-    "field",
-    "value"
-  ],
+  "required": ["path", "action", "value"],
   "properties": {
-    "path": {
-      "type": "string",
-      "pattern": "^(\\d+(/\\d+)*)?$"
-    },
-    "field": {
-      "enum": [
-        "kind",
-        "name",
-        "value",
-        "valueType",
-        "add",
-        "remove"
-      ]
-    },
-    "value": {}
+    "path": { "type": "string", "pattern": "^(\\d+(/\\d+)*)?$" },
+    "action": { "enum": ["add", "addGroup", "remove", "mode", "question", "operator", "value", "repair", "clear"] },
+    "value": { "type": ["string", "number", "boolean"] }
   }
 }

@@ -1,0 +1,434 @@
+diff -ruN pa/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts pb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts
+--- pa/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts	1970-01-01 01:00:00
++++ pb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts	2026-12-23 05:21:13
+@@ -0,0 +1,91 @@
++/** 🫥️ Transport form of a large operation payload: the envelope carries its address, the bytes travel as one content-addressed
++ * blob. Twin of `🦀️.rs`; shared rows in `🧫️fixtures/🔣️.json`. */
++import { blake3Hex } from "../../../../../🔏️hash/🟦️.ts";
++import type { ExactWireMutationEnvelope } from "../../../../🔖️sync-protocol/🟦️.ts";
++
++export const REFERENCED_PAYLOAD_SCHEMA_PREFIX = "blob-ref/v1:";
++export const REFERENCED_PAYLOAD_BYTES = 40;
++export const REFERENCED_PAYLOAD_MINIMUM_BYTES = 1_024;
++export const REFERENCED_PAYLOAD_MAXIMUM_BYTES = 262_144;
++export const REFERENCED_PAYLOAD_CUT_BYTES = 262_144;
++const INLINE_SCHEMAS: readonly string[] = ["semio.history.transition", "db.pathmap.v1"];
++const SLOTS = ["diff", "inverse"] as const;
++
++export type PayloadSlot = (typeof SLOTS)[number];
++
++export type PayloadReference = Readonly<{ hash: string; length: number }>;
++
++export class PayloadReferenceRefusal extends Error {
++  readonly outcome: "malformed" | "length" | "hash";
++
++  constructor(outcome: "malformed" | "length" | "hash") {
++    super(`payload reference: ${outcome}`);
++    this.name = "PayloadReferenceRefusal";
++    this.outcome = outcome;
++  }
++}
++
++/** 🔢️ The 40 wire bytes of one reference. */
++export function payloadReferenceBytes(reference: PayloadReference): Uint8Array {
++  const bytes = new Uint8Array(REFERENCED_PAYLOAD_BYTES);
++  for (let index = 0; index < 32; index++) bytes[index] = Number.parseInt(reference.hash.slice(index * 2, index * 2 + 2), 16);
++  new DataView(bytes.buffer).setBigUint64(32, BigInt(reference.length), true);
++  return bytes;
++}
++
++/** 🔎️ The reference one payload carries; `null` for an inline payload. */
++export function payloadReference(envelope: ExactWireMutationEnvelope, slot: PayloadSlot): PayloadReference | null {
++  const { schema, payload } = envelope[slot];
++  if (!schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX)) return null;
++  if (payload.byteLength !== REFERENCED_PAYLOAD_BYTES) throw new PayloadReferenceRefusal("malformed");
++  const length = new DataView(payload.buffer, payload.byteOffset + 32, 8).getBigUint64(0, true);
++  if (length < 1n || length > BigInt(REFERENCED_PAYLOAD_MAXIMUM_BYTES)) throw new PayloadReferenceRefusal("length");
++  return { hash: Array.from(payload.subarray(0, 32), (byte) => byte.toString(16).padStart(2, "0")).join(""), length: Number(length) };
++}
++
++/** 🧾️ Every reference a batch names, one per distinct blob. */
++export function payloadReferences(envelopes: readonly ExactWireMutationEnvelope[]): PayloadReference[] {
++  const found = new Map<string, PayloadReference>();
++  for (const envelope of envelopes)
++    for (const slot of SLOTS) {
++      const reference = payloadReference(envelope, slot);
++      if (reference) found.set(reference.hash, reference);
++    }
++  return [...found.values()];
++}
++
++/** ✂️ The sender's rule: a batch of `encodedBytes` over the cut carries every payload of at least
++ * `REFERENCED_PAYLOAD_MINIMUM_BYTES` by reference. Answers the rewritten batch and the blobs to store before it is submitted. */
++export function referencePayloads(
++  envelopes: readonly ExactWireMutationEnvelope[],
++  encodedBytes: number,
++): Readonly<{ envelopes: readonly ExactWireMutationEnvelope[]; blobs: ReadonlyMap<string, Uint8Array> }> {
++  const blobs = new Map<string, Uint8Array>();
++  if (encodedBytes <= REFERENCED_PAYLOAD_CUT_BYTES) return { envelopes, blobs };
++  const referenced = envelopes.map((envelope) => {
++    let next = envelope;
++    for (const slot of SLOTS) {
++      const { schema, payload } = envelope[slot];
++      if (payload.byteLength < REFERENCED_PAYLOAD_MINIMUM_BYTES || schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX) || INLINE_SCHEMAS.includes(schema)) continue;
++      const hash = blake3Hex(payload);
++      blobs.set(hash, payload);
++      next = { ...next, [slot]: { schema: REFERENCED_PAYLOAD_SCHEMA_PREFIX + schema, payload: payloadReferenceBytes({ hash, length: payload.byteLength }) } };
++    }
++    return next;
++  });
++  return { envelopes: referenced, blobs };
++}
++
++/** 🧷️ Puts the fetched bytes back into one envelope once their length and hash agree. */
++export function restorePayloads(envelope: ExactWireMutationEnvelope, blobs: ReadonlyMap<string, Uint8Array>): ExactWireMutationEnvelope {
++  let next = envelope;
++  for (const slot of SLOTS) {
++    const reference = payloadReference(envelope, slot);
++    if (!reference) continue;
++    const bytes = blobs.get(reference.hash);
++    if (!bytes || bytes.byteLength !== reference.length) throw new PayloadReferenceRefusal("length");
++    if (blake3Hex(bytes) !== reference.hash) throw new PayloadReferenceRefusal("hash");
++    next = { ...next, [slot]: { schema: envelope[slot].schema.slice(REFERENCED_PAYLOAD_SCHEMA_PREFIX.length), payload: bytes } };
++  }
++  return next;
++}
+diff -ruN pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts
+--- pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts	2026-12-23 05:21:13
++++ pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts	2026-12-23 05:21:13
+@@ -17,6 +17,7 @@
+ import { activateDocumentBrowserActorAfterSession } from "../🎬️actor-activation/🟦️.ts";
+ import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setRemote } from "../🚦️document-status/🟦️.ts";
+ import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
++import { restoreServerBatch } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
+ 
+ export async function handleHubFrame(
+   state: ArtifactState,
+@@ -125,13 +126,15 @@
+       rejectArtifactBootstrap(state, new Error("tail arrived before artifact bootstrap completion"));
+       return;
+     }
++    const exact = commandBatch === null ? null : await restoreServerBatch(state, frame.Commands.envelopes, commandBatch);
++    if (exact === undefined) return;
+     settleCommittedEnvelopes(state, frame.Commands.envelopes.map(wireEnvelopeId));
+     const fresh = admitRemoteEnvelopes(state.ingestedMutationIds, frame.Commands.envelopes, wireEnvelopeId);
+-    if (fresh.length > 0 && commandBatch === null) throw new Error("document backbone: exact server command batch missing");
+-    if (fresh.length > 0 && commandBatch !== null) {
++    if (fresh.length > 0 && exact === null) throw new Error("document backbone: exact server command batch missing");
++    if (fresh.length > 0 && exact !== null) {
+       if (state.pendingMutations.length > 0) state.remoteFoldedOverLocal = true;
+       const admitted = new Set(fresh.map(wireEnvelopeId)),
+-        batch = fresh.length === frame.Commands.envelopes.length ? commandBatch : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(commandBatch).filter((envelope) => admitted.has(envelope.mutation_id))),
++        batch = fresh.length === frame.Commands.envelopes.length ? exact : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(exact).filter((envelope) => admitted.has(envelope.mutation_id))),
+         message = encodeBackboneMessage({ kind: "mutations", envelopes: batch }),
+         reservation = state.browserActorReservation;
+       if (reservation === null && documentAwaitsBrowserActor(state)) retainBackboneBeforeBrowserActor(state, message);
+diff -ruN pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/✂️batch-cut/🟦️.ts pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/✂️batch-cut/🟦️.ts
+--- pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/✂️batch-cut/🟦️.ts	1970-01-01 01:00:00
++++ pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/✂️batch-cut/🟦️.ts	2026-12-23 05:21:13
+@@ -0,0 +1,37 @@
++/** 📨️ One envelope waiting for the hub: `edit` is the transaction ref id its commit stamped, or null for an edit of one
++ * operation. `alone` marks a row whose edit shares its batch with no other; `held` marks a row that may not leave yet. */
++export type HubBatchRow = Readonly<{ edit: string | null; bytes: number; alone?: boolean; held?: boolean }>;
++
++/** 📏️ What one batch of several edits is filled up to. */
++export type HubBatchLimits = Readonly<{ envelopes: number; bytes: number }>;
++
++function* editsOf<Row extends HubBatchRow>(rows: Iterable<Row>): Generator<Row[]> {
++  let edit: Row[] = [];
++  for (const row of rows) {
++    if (edit.length > 0 && (row.edit === null || row.edit !== edit[0]!.edit)) {
++      yield edit;
++      edit = [];
++    }
++    edit.push(row);
++  }
++  if (edit.length > 0) yield edit;
++}
++
++/** ✂️ The leading rows of the next `Commands` batch. An edit is never cut, so the hub accepts or refuses all of its
++ * operations together: the first edit leaves whole whatever the limits say, a further one only if it fits them whole. The
++ * TS twin of the store's `document_backbone_batches`. */
++export function nextHubBatch<Row extends HubBatchRow>(rows: Iterable<Row>, limits: HubBatchLimits): Row[] {
++  const batch: Row[] = [];
++  let bytes = 0;
++  let closed = false;
++  for (const edit of editsOf(rows)) {
++    const size = edit.reduce((sum, row) => sum + row.bytes, 0);
++    const alone = edit.some((row) => row.alone === true);
++    if (edit.some((row) => row.held === true)) break;
++    if (batch.length > 0 && (closed || alone || batch.length + edit.length > limits.envelopes || bytes + size > limits.bytes)) break;
++    batch.push(...edit);
++    bytes += size;
++    closed = alone;
++  }
++  return batch;
++}
+diff -ruN pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+--- pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts	2026-12-23 05:21:13
++++ pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts	2026-12-23 05:21:13
+@@ -1,4 +1,4 @@
+-import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_CUT_BYTES, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
+ import type { CommandAckOutcome } from "../../../../🟦️";
+ import { localCommandRejectionV1 } from "../../../../🟦️";
+@@ -9,6 +9,8 @@
+ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+ import type { DurableWriter } from "./🗄️durable/🟦️.ts";
+ import { atomicHubRows, flushPendingAtomicHubGroup, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
++import { submitHubBatch } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
++import { nextHubBatch } from "./✂️batch-cut/🟦️.ts";
+ 
+ const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
+ /** 🔂️ Envelopes restored from disk: the hub may already hold any of them. */
+@@ -82,6 +84,16 @@
+  * than this still goes out alone. */
+ const HUB_OUTBOX_BATCH_BYTES = DOCUMENT_BACKBONE_CUT_BYTES / 2;
+ 
++/** 🧾️ The outbox as the batch cut reads it; an edit is the transaction ref its commit stamped. */
++function* outboxRows(state: ArtifactState, waiting: ReadonlySet<string>) {
++  for (const envelope of state.outbox) {
++    const held = (state.exactLocalEnvelopes.get(envelope)?.envelope.dependencies ?? envelope.deps ?? []).some((dependency) => waiting.has(dependency));
++    const wire = hubWireEnvelope(state, envelope);
++    const bytes = wire.mutation_id.length + wire.document_id.length + wire.actor.length + wire.diff.schema.length + wire.diff.payload.length + wire.inverse.schema.length + wire.inverse.payload.length + wire.dependencies.reduce((sum, dependency) => sum + dependency.length, 0) + wire.target.reduce((sum, segment) => sum + segment.length, 0);
++    yield { envelope, wire, edit: wire.transaction?.id ?? null, bytes, alone: restoredEnvelopes.has(envelope), held };
++  }
++}
++
+ /** 🚿️ Sends the outbox's next bounded batch once the socket is live, no batch awaits its `Ack` and no transient refusal is backing
+  * off. Called on every relay, `Ack`, authenticated `Session`, catch-up completion, link restore and refusal timer. An envelope
+  * restored from disk travels alone: the hub may hold it already, and it answers a whole batch from the receipt of the batch's last
+@@ -90,27 +102,16 @@
+   if (!documentBackboneRelayReady(state) || state.pendingBatches.size > 0 || state.transientRefusal?.timer != null) return;
+   if (flushPendingAtomicHubGroup(state) || state.outbox.length === 0) return;
+   const limit = state.transientRefusal?.batchLimit ?? HUB_OUTBOX_BATCH_ENVELOPES;
+-  const envelopes: MutationEnvelope[] = [];
+-  const wireEnvelopes: ExactWireMutationEnvelope[] = [];
+-  let bytes = 0;
+   const waiting = new Set(atomicHubRows(state).map((row) => operationId(state, row)));
+-  for (const envelope of state.outbox) {
+-    if (envelopes.length === limit) break;
+-    if ((state.exactLocalEnvelopes.get(envelope)?.envelope.dependencies ?? envelope.deps ?? []).some((dependency) => waiting.has(dependency))) break;
+-    if (envelopes.length > 0 && (restoredEnvelopes.has(envelope) || restoredEnvelopes.has(envelopes[0]!))) break;
+-    const wire = hubWireEnvelope(state, envelope);
+-    const size = wire.mutation_id.length + wire.document_id.length + wire.actor.length + wire.diff.schema.length + wire.diff.payload.length + wire.inverse.schema.length + wire.inverse.payload.length + wire.dependencies.reduce((sum, dependency) => sum + dependency.length, 0) + wire.target.reduce((sum, segment) => sum + segment.length, 0);
+-    if (envelopes.length > 0 && bytes + size > HUB_OUTBOX_BATCH_BYTES) break;
+-    bytes += size;
+-    envelopes.push(envelope);
+-    wireEnvelopes.push(wire);
+-  }
++  const batch = nextHubBatch(outboxRows(state, waiting), { envelopes: limit, bytes: HUB_OUTBOX_BATCH_BYTES });
++  const envelopes = batch.map((row) => row.envelope);
++  const wireEnvelopes = batch.map((row) => row.wire);
+   if (envelopes.length === 0) return;
+   state.outbox.splice(0, envelopes.length);
+   const batchId = state.nextBatchId;
+   state.nextBatchId += 1;
+   state.pendingBatches.set(batchId, envelopes);
+-  if (state.socket?.readyState === WebSocket.OPEN) state.socket.send(encodeClientCommandsFrameExact(batchId, wireEnvelopes, "command"));
++  submitHubBatch(state, batchId, wireEnvelopes, batch.reduce((sum, row) => sum + row.bytes, 0));
+ }
+ 
+ /** 🌉️ One outbound envelope as this socket's actor sends it: the exact causal envelope a bound port authored — its authored
+diff -ruN pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts
+--- pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts	1970-01-01 01:00:00
++++ pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts	2026-12-23 05:21:13
+@@ -0,0 +1,62 @@
++/** 🚚️ The document link's half of referenced payloads: what a `Commands` batch needs before it leaves and before it applies. */
++import { decodeDocumentBackboneEnvelopeBatchExact, encodeClientCommandsFrameExact, encodeDocumentBackboneEnvelopeBatchExact } from "@semio-tech/framework-replication";
++import {
++  referencePayloads,
++  REFERENCED_PAYLOAD_SCHEMA_PREFIX,
++} from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts";
++import type { ExactWireMutationEnvelope } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
++import type { ArtifactState } from "../../🧾️document-state/🟦️.ts";
++import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
++import { hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
++import { handleAck } from "../../🧮️hub-ack/🟦️.ts";
++import { hubPayloadStore, restoreReferencedBatch, uploadPayloads, type PayloadControl, type PayloadStore } from "../🟦️.ts";
++
++const PAYLOAD_REQUEST_TIMEOUT_MS = 30_000;
++
++function spaceStore(state: ArtifactState): PayloadStore {
++  const binding = hubBinding(state.config);
++  if (binding === null) throw new Error("payload transfer: document has no space");
++  return hubPayloadStore(binding.spaceId, (path, init) => hubSessionFetch(path, init, { timeoutMs: PAYLOAD_REQUEST_TIMEOUT_MS, signal: state.docAbort.signal }));
++}
++
++function linkControl(current: () => boolean): PayloadControl {
++  return {
++    current,
++    progress: (progress) => {
++      if (progress.waiting) console.warn("[backbone-worker] waiting for referenced payloads", progress.completed, progress.total);
++    },
++    pause: (milliseconds) => new Promise((resolve) => globalThis.setTimeout(resolve, milliseconds)),
++  };
++}
++
++/** 📤️ Sends one pending batch; a batch over the cut first stores its payloads, and leaves only if it is still the pending one. */
++export function submitHubBatch(state: ArtifactState, batchId: number, wire: readonly ExactWireMutationEnvelope[], encodedBytes: number): void {
++  const socket = state.socket;
++  const pending = state.pendingBatches.get(batchId);
++  const { envelopes, blobs } = referencePayloads(wire, encodedBytes);
++  const send = (): void => {
++    if (state.socket === socket && socket?.readyState === WebSocket.OPEN) socket.send(encodeClientCommandsFrameExact(batchId, envelopes, "command"));
++  };
++  if (blobs.size === 0) return send();
++  const current = (): boolean => state.socket === socket && state.pendingBatches.get(batchId) === pending;
++  void uploadPayloads(spaceStore(state), blobs, linkControl(current)).then(
++    (stored) => {
++      if (stored) send();
++    },
++    (error: unknown) => {
++      if (current()) void handleAck(state, batchId, [{ Applied: { outcome: { Rejected: { reason: String(error), messages: [] } } } }]);
++    },
++  );
++}
++
++/** 📥️ The server batch with its payloads inline; `undefined` when the socket was replaced while blobs were still missing. */
++export async function restoreServerBatch(
++  state: ArtifactState,
++  envelopes: readonly Readonly<{ diff: Readonly<{ schema: string }>; inverse: Readonly<{ schema: string }> }>[],
++  batch: Uint8Array,
++): Promise<Uint8Array | undefined> {
++  if (!envelopes.some((row) => row.diff.schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX) || row.inverse.schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX))) return batch;
++  const socket = state.socket;
++  const rows = await restoreReferencedBatch(spaceStore(state), decodeDocumentBackboneEnvelopeBatchExact(batch), (id) => state.ingestedMutationIds.has(id), linkControl(() => state.socket === socket));
++  return rows && encodeDocumentBackboneEnvelopeBatchExact(rows);
++}
+diff -ruN pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts
+--- pa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts	1970-01-01 01:00:00
++++ pb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts	2026-12-23 05:21:13
+@@ -0,0 +1,131 @@
++/** 🫥️ Moves the blobs of referenced payloads: stored in the space before the batch that names them is submitted, fetched and
++ * verified before a batch that names them is applied. Stored blobs are not sent again, so an interrupted upload resumes. */
++import {
++  payloadReferences,
++  PayloadReferenceRefusal,
++  restorePayloads,
++  type PayloadReference,
++} from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts";
++import type { ExactWireMutationEnvelope } from "../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
++import { blake3Hex } from "../../../../../../🔨️modules/🔏️hash/🟦️.ts";
++
++export const PAYLOAD_RETRY_MIN_MS = 500;
++export const PAYLOAD_RETRY_MAX_MS = 10_000;
++/** 🚫️ Answers that no retry can change. */
++const FINAL_STATUSES: readonly number[] = [400, 403, 413];
++
++export type PayloadStore = Readonly<{
++  holds(hash: string): Promise<boolean>;
++  store(hash: string, bytes: Uint8Array): Promise<void>;
++  load(hash: string): Promise<Uint8Array | undefined>;
++}>;
++
++export type PayloadProgress = Readonly<{ completed: number; total: number; bytes: number; waiting: boolean }>;
++
++export type PayloadControl = Readonly<{ current(): boolean; progress(progress: PayloadProgress): void; pause(milliseconds: number): Promise<void> }>;
++
++export class PayloadStoreRefusal extends Error {
++  constructor(readonly status: number) {
++    super(`payload store refused with status ${status}`);
++    this.name = "PayloadStoreRefusal";
++  }
++}
++
++export type PayloadResponse = Readonly<{ ok: boolean; status: number }>;
++
++/** 🛰️ The space's content-addressed blob routes behind one authenticated request function. */
++export function hubPayloadStore(spaceId: string, request: (path: string, init: RequestInit) => Promise<PayloadResponse>): PayloadStore {
++  const path = (hash: string): string => `/spaces/${encodeURIComponent(spaceId)}/blobs/${hash}`;
++  const refused = (status: number): Error => (FINAL_STATUSES.includes(status) ? new PayloadStoreRefusal(status) : new Error(`payload store status ${status}`));
++  return {
++    async holds(hash) {
++      const response = await request(path(hash), { method: "HEAD" });
++      if (response.ok) return true;
++      if (response.status === 404) return false;
++      throw refused(response.status);
++    },
++    async store(hash, bytes) {
++      const response = await request(path(hash), { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: bytes as BodyInit });
++      if (!response.ok) throw refused(response.status);
++    },
++    async load(hash) {
++      const response = await request(path(hash), { method: "GET" });
++      if (response.status === 404) return undefined;
++      if (!response.ok) throw refused(response.status);
++      return new Uint8Array(await (response as unknown as Response).arrayBuffer());
++    },
++  };
++}
++
++/** 🔁️ Repeats one step until it answers, the owner is retired (`undefined`) or the store refuses for good. */
++async function attempted<Value>(control: PayloadControl, waiting: () => void, step: () => Promise<Value | undefined>): Promise<Value | undefined> {
++  for (let delay = PAYLOAD_RETRY_MIN_MS; control.current(); delay = Math.min(delay * 2, PAYLOAD_RETRY_MAX_MS)) {
++    try {
++      const value = await step();
++      if (value !== undefined) return control.current() ? value : undefined;
++    } catch (error) {
++      if (error instanceof PayloadStoreRefusal || error instanceof PayloadReferenceRefusal) throw error;
++    }
++    waiting();
++    await control.pause(delay);
++  }
++  return undefined;
++}
++
++/** 📤️ Every blob durable in the store; `false` when the owner was retired before that. */
++export async function uploadPayloads(store: PayloadStore, blobs: ReadonlyMap<string, Uint8Array>, control: PayloadControl): Promise<boolean> {
++  let completed = 0;
++  let sent = 0;
++  const report = (waiting: boolean): void => control.progress({ completed, total: blobs.size, bytes: sent, waiting });
++  report(false);
++  for (const [hash, bytes] of blobs) {
++    const stored = await attempted(control, () => report(true), async () => {
++      if (!(await store.holds(hash))) {
++        await store.store(hash, bytes);
++        sent += bytes.byteLength;
++      }
++      return true;
++    });
++    if (stored === undefined) return false;
++    completed += 1;
++    report(false);
++  }
++  return true;
++}
++
++/** 📥️ The verified bytes of every reference; `undefined` when the owner was retired before that. A blob the store does not hold
++ * yet is waited for; bytes that are not the named ones are refused. */
++export async function fetchPayloads(store: PayloadStore, references: readonly PayloadReference[], control: PayloadControl): Promise<ReadonlyMap<string, Uint8Array> | undefined> {
++  const blobs = new Map<string, Uint8Array>();
++  let received = 0;
++  const report = (waiting: boolean): void => control.progress({ completed: blobs.size, total: references.length, bytes: received, waiting });
++  report(false);
++  for (const { hash, length } of references) {
++    const bytes = await attempted(control, () => report(true), async () => {
++      const loaded = await store.load(hash);
++      if (loaded === undefined) return undefined;
++      if (loaded.byteLength !== length) throw new PayloadReferenceRefusal("length");
++      if (blake3Hex(loaded) !== hash) throw new PayloadReferenceRefusal("hash");
++      return loaded;
++    });
++    if (bytes === undefined) return undefined;
++    blobs.set(hash, bytes);
++    received += bytes.byteLength;
++    report(false);
++  }
++  return blobs;
++}
++
++/** 🧷️ A received batch with every payload back inline, except in rows this replica already holds; `undefined` when the owner was
++ * retired while blobs were still missing, so nothing of the batch counts as received. */
++export async function restoreReferencedBatch(
++  store: PayloadStore,
++  rows: readonly ExactWireMutationEnvelope[],
++  held: (mutationId: string) => boolean,
++  control: PayloadControl,
++): Promise<readonly ExactWireMutationEnvelope[] | undefined> {
++  const fresh = rows.filter((row) => !held(row.mutation_id));
++  const blobs = await fetchPayloads(store, payloadReferences(fresh), control);
++  if (blobs === undefined) return undefined;
++  return rows.map((row) => (held(row.mutation_id) ? row : restorePayloads(row, blobs)));
++}

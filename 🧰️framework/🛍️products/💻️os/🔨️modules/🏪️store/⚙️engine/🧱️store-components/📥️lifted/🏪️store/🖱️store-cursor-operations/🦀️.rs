@@ -310,7 +310,7 @@ where
         let next_sequence_number=store_log.edit_sequence.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication original sequence is exhausted"))?;
         let mut next_clock=store_log.clock;next_clock.tick(now_ms());
         match factory.stamped_clock(){Some(stamped)if store_log.edit_sequence==0||(stamped.physical_ms,stamped.logical)>(store_log.clock.physical_ms,store_log.clock.logical)=>next_clock=stamped,Some(_)=>return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication original stamp does not follow the Store clock")),None=>{}}
-        let stamped=factory.stamped_mutation_id().map(|identity|identity.0.as_str());let line=store_log.envelope.active_alternative_id.as_deref();
+        let stamped=factory.stamped_mutation_id().map(|identity|identity.0.as_str());let authoring_line=store_log.authoring_line().map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"batched publication cannot name the line its edit continues"))?;let line=authoring_line.as_deref();
         if stamped.is_some_and(|text|text.is_empty()||text.len()>ARTIFACT_STORE_ONE_ITEM_ID_BYTES)||line.is_some_and(|text|text.len()>ARTIFACT_STORE_ONE_ITEM_ID_BYTES)||verb.is_some_and(|text|text.len()>ARTIFACT_STORE_ONE_ITEM_ID_BYTES){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication original metadata exceeds its admitted identity bound"));}
         if group.is_some_and(|text|text.is_empty()||text.len()>ARTIFACT_STORE_ONE_ITEM_ID_BYTES){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"batched publication original group exceeds its admitted identity bound"));}
         use protocol::mutation::transaction_admission::{admit_tool_transaction, tool_transaction_demand};
@@ -511,6 +511,10 @@ where
             None => None,
         };
         let admitted_items = source.inputs.len();
+        let line = match store_log.authoring_line() {
+            Ok(line) => line,
+            Err(error) => return Err(reject(error.to_string(), source)),
+        };
         let authority = Arc::new(ArtifactStoreOneItemLiveAuthority::mint_for_store(
             store_log.mint_witness(),
             operation,
@@ -520,7 +524,7 @@ where
             next_sequence_number,
             next_clock,
             actor,
-            store_log.envelope.active_alternative_id.clone(),
+            line,
             group_id,
             stamped_edit_id,
         ));

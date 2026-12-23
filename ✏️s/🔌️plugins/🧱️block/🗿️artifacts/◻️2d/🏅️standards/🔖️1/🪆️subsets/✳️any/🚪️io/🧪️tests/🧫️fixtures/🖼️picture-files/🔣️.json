@@ -1,0 +1,13 @@
+{
+  "nodeKind": "column",
+  "presentations": [
+    { "shape": "circle", "radius": 1.0 },
+    { "shape": "rectangle", "width": 2.4, "height": 1.2 }
+  ],
+  "handles": [
+    { "handleKind": "steel", "angle": 0.0, "radius": 1.0 },
+    { "handleKind": "timber", "angle": 1.5707963267948966, "radius": 0.8 },
+    { "handleKind": "glass", "angle": 3.141592653589793, "radius": 1.0 }
+  ],
+  "tolerance": 0.02
+}

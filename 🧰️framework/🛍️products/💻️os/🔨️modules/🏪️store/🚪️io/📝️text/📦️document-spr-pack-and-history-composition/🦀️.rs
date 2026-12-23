@@ -45,6 +45,19 @@ pub async fn genesis_member_envelope_pack(schema: &str, expected: &semio_framewo
     Ok(encode_document_pack_bytes(initial_pack, &spr).await)
 }
 
+/// 🪢️ Rebinds an owned member's envelope pack to `parent`, keeping its content, history, slot and child id.
+pub async fn rebind_member_envelope_pack(envelope_pack: &[u8], parent: &semio_framework_artifact_reference::ArtifactRef) -> Result<Vec<u8>, VcsError> {
+    use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
+
+    let (pack, spr) = decode_document_pack_bytes(envelope_pack).await?;
+    let mut log = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
+    let owner = log.composition.as_mut().and_then(|composition| composition.owner.as_mut()).ok_or_else(|| VcsError::Deserialize("an owned member envelope names no owner".to_string()))?;
+    owner.0 = parent.to_uri();
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+    let spr = semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+    Ok(encode_document_pack_bytes(&pack, &spr).await)
+}
+
 /// ➕️ Appends `edits` and `transitions` to an already-encoded `.spr` byte log — decode,
 /// extend, re-encode. The log holds events only, so an appended event is live for the next reader
 /// exactly as the fold orders it. O(history) per call — a caller appending many
@@ -54,10 +67,15 @@ pub async fn genesis_member_envelope_pack(schema: &str, expected: &semio_framewo
 /// replaces).
 pub async fn append_history_events_to_spr(spr: &[u8], edits: &[semio_os_spr::HistoryEdit], transitions: &[semio_os_spr::HistoryTransitionRecord]) -> Result<Vec<u8>, VcsError> {
     let mut log = semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
+    let head = semio_os_spr::history_head(spr).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
     log.edits.extend(edits.iter().cloned());
     log.transitions.extend(transitions.iter().cloned());
     let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
-    semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+    let seal = match &head {
+        semio_os_spr::HistoryHead::Current { state, edits, transitions, .. } => Some(semio_os_spr::HistorySeal { state, edits: *edits, transitions: *transitions }),
+        _ => None,
+    };
+    semio_os_spr::encode_history_sealed(&log, seal, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
 }
 
 /// 🧩️ Projects an envelope's composition facts (`owner`, `dialect`) into the durable
@@ -97,6 +115,14 @@ pub async fn print_document_spr<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P
 where
     Mutation: OpBinary,
 {
+    print_document_spr_sealed(envelope, None).await
+}
+
+/// 📇️ [`print_document_spr`] closed by the head state of exactly this envelope, when the caller has one.
+async fn print_document_spr_sealed<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<Vec<u8>, VcsError>
+where
+    Mutation: OpBinary,
+{
     validate_persisted_conflicts(envelope).await?;
     let mut message_ledger = BTreeMap::new();
     for entry in envelope.edit_messages.iter().filter(|entry| envelope.holds_committed_edit(&entry.edit_id)) {
@@ -118,22 +144,9 @@ where
     for edit in envelope.vcs.edits.iter().filter(|edit| envelope.holds_committed_edit(&edit.id)) {
         edits.push(history_edit_from_edit::<Mutation>(edit, message_ledger.get(edit.id.as_str()).copied().unwrap_or(&[]), envelope.lanes.get(&edit.id).copied()).await?);
     }
-    let mut conflicts = Vec::with_capacity(envelope.conflicts.len());
-    for conflict in &envelope.conflicts {
-        conflicts.push(history_conflict_from_conflict(conflict).await);
-    }
-    let log = semio_os_spr::HistoryLog {
-        doc_id: envelope.id.clone(),
-        schema: envelope.schema.clone(),
-        edits,
-        transitions: envelope.transitions.iter().map(semio_os_spr::HistoryTransitionRecord::from_envelope).collect(),
-        composition: history_composition_from_envelope(envelope).await,
-        conflicts,
-        viewer_line: envelope.active_alternative_id.clone().filter(|line| line != &semio_os_spr::trunk_alternative_id(&ArtifactId(envelope.id.clone()))),
-        viewer_checkpoint: envelope.viewer_checkpoint_id.clone(),
-    };
+    let log = history_log_of(envelope, edits, 0).await;
     let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
-    semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+    semio_os_spr::encode_history_sealed(&log, head, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
 }
 
 /// 🎯️ Inverse of [`print_document_spr`]: rebuilds an envelope's event log — `edits` (with
@@ -168,7 +181,20 @@ where
 }
 
 /// 🔭️ [`parse_decoded_document_spr`] that reports every decoded edit and replay slice and stops when `observe` breaks.
-pub async fn parse_decoded_document_spr_observed<P, Mutation, B>(pack: &[u8], mut log: semio_os_spr::HistoryLog, producer:&(impl ArtifactGenesisProducer<P> + Sync), observe: &mut impl FnMut(PairProgress) -> ControlFlow<B>) -> Result<ControlFlow<B, ParsedDocumentText<P, Mutation>>, TextError>
+pub async fn parse_decoded_document_spr_observed<P, Mutation, B>(pack: &[u8], log: semio_os_spr::HistoryLog, producer:&(impl ArtifactGenesisProducer<P> + Sync), observe: &mut impl FnMut(PairProgress) -> ControlFlow<B>) -> Result<ControlFlow<B, ParsedDocumentText<P, Mutation>>, TextError>
+where
+    P: Clone + 'static,
+    Mutation: OpText + OpBinary + super::Mutation<P> + semio_os_spr::ColdMutation<P> + 'static,
+{
+    Ok(match parse_decoded_document_spr_headed(pack, log, producer, observe, None).await? {
+        ControlFlow::Continue((parsed, _)) => ControlFlow::Continue(parsed),
+        ControlFlow::Break(reason) => ControlFlow::Break(reason),
+    })
+}
+
+/// 📇️ [`parse_decoded_document_spr_observed`] that opens by the head the log was sealed with: the head's position and
+/// snapshot stand in for the fold and the replay, and the answered flag says so. A head this build cannot read replays.
+pub async fn parse_decoded_document_spr_headed<P, Mutation, B>(pack: &[u8], mut log: semio_os_spr::HistoryLog, producer:&(impl ArtifactGenesisProducer<P> + Sync), observe: &mut impl FnMut(PairProgress) -> ControlFlow<B>, head: Option<CurrentHistoryHead>) -> Result<ControlFlow<B, (ParsedDocumentText<P, Mutation>, bool)>, TextError>
 where
     P: Clone + 'static,
     Mutation: OpText + OpBinary + super::Mutation<P> + semio_os_spr::ColdMutation<P> + 'static,
@@ -274,13 +300,87 @@ where
         Some(composition) => apply_history_composition(&mut envelope, composition).await.map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(1, 1))),
         None => Ok(()),
     };
+    let head = head.and_then(|head| {
+        let snapshot = producer.decode_genesis_pack(&head.state.snapshot).ok()?;
+        let redo_is_empty = head.state.position.redo.is_empty();
+        let applied = head.state.applied(envelope.vcs.edits.iter().map(|edit| edit.id.as_str()));
+        let later = envelope.vcs.edits.iter().skip(head.edits).map(|edit| edit.id.clone()).collect::<Vec<_>>();
+        let tip = envelope.viewer_checkpoint_id.is_none() && envelope.vcs.edits.iter().skip(head.edits).all(|edit| edit.line.is_none() || edit.line == head.state.position.alternative);
+        (later.is_empty() || redo_is_empty && tip).then_some((head.state.position, applied, snapshot, later))
+    });
     match composed {
-        Ok(()) => settle_parsed_envelope_observed(envelope, observe).await,
+        Ok(()) => match head {
+            Some((position, applied, snapshot, later)) => match open_from_head(&mut envelope, position, applied, snapshot, later).await {
+                Ok(snapshot) => Ok(ControlFlow::Continue((ParsedDocumentText { envelope, snapshot }, true))),
+                Err(error) => {
+                    discard_parsed_envelope(envelope);
+                    Err(TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(1, 1)))
+                }
+            },
+            None => Ok(match settle_parsed_envelope_observed(envelope, observe).await? {
+                ControlFlow::Continue(parsed) => ControlFlow::Continue((parsed, false)),
+                ControlFlow::Break(reason) => ControlFlow::Break(reason),
+            }),
+        },
         Err(error) => {
             discard_parsed_envelope(envelope);
             Err(error)
         }
     }
+}
+
+/// 📇️ The position and snapshot of a parsed envelope from its head: the head's own, plus the plain edits saved after it,
+/// which alone are replayed.
+async fn open_from_head<P, Mutation>(envelope: &mut ArtifactEnvelope<P, Mutation>, position: HistoryHeadPosition, mut applied: Vec<String>, snapshot: P, later: Vec<String>) -> Result<Arc<P>, VcsError>
+where
+    P: Clone + 'static,
+    Mutation: super::Mutation<P> + semio_os_spr::ColdMutation<P> + OpBinary + 'static,
+{
+    validate_durable_history(envelope).await?;
+    applied.extend(later.iter().cloned());
+    adopt_history_head(envelope, position, applied)?;
+    if later.is_empty() {
+        return Ok(Arc::new(snapshot));
+    }
+    let replay = EditReplay::new(ReplayMode::Report, Arc::new(snapshot), later, 0, &envelope.schema, EffectiveSupersessions::default(), &envelope.vcs.edits)?;
+    let result = replay.run(&envelope.vcs.edits)?;
+    adopt_loaded_replay(envelope, result)
+}
+
+/// 📚️ The history log of `envelope` holding the given edit records and its transitions from `transitions` on.
+async fn history_log_of<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, edits: semio_os_spr::history::HistoryEdits, transitions: usize) -> semio_os_spr::HistoryLog {
+    let mut conflicts = Vec::with_capacity(envelope.conflicts.len());
+    for conflict in &envelope.conflicts {
+        conflicts.push(history_conflict_from_conflict(conflict).await);
+    }
+    semio_os_spr::HistoryLog {
+        doc_id: envelope.id.clone(),
+        schema: envelope.schema.clone(),
+        edits,
+        transitions: envelope.transitions.iter().skip(transitions).map(semio_os_spr::HistoryTransitionRecord::from_envelope).collect(),
+        composition: history_composition_from_envelope(envelope).await,
+        conflicts,
+        viewer_line: envelope.active_alternative_id.clone().filter(|line| line != &semio_os_spr::trunk_alternative_id(&ArtifactId(envelope.id.clone()))),
+        viewer_checkpoint: envelope.viewer_checkpoint_id.clone(),
+    }
+}
+
+/// ✂️ The `.spr` of only the records from committed edit `edits - 1` and transition `transitions - 1` on — one of each
+/// overlaps what the caller holds, so it can check that they continue it. Composition, conflicts and viewer are whole, no
+/// head is written, and only the selected edits are encoded.
+pub async fn print_history_records_from<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, edits: usize, transitions: usize) -> Result<Vec<u8>, VcsError>
+where
+    Mutation: OpBinary,
+{
+    validate_persisted_conflicts(envelope).await?;
+    let mut selected = semio_os_spr::history::HistoryEdits::empty();
+    for edit in envelope.vcs.edits.iter().filter(|edit| envelope.holds_committed_edit(&edit.id)).skip(edits.saturating_sub(1)) {
+        let messages = envelope.edit_messages.iter().find(|entry| entry.edit_id == edit.id).map_or(&[][..], |entry| entry.messages.as_slice());
+        selected.push(history_edit_from_edit::<Mutation>(edit, messages, envelope.lanes.get(&edit.id).copied()).await?);
+    }
+    let log = history_log_of(envelope, selected, transitions.saturating_sub(1)).await;
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+    semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
 }
 
 /// 📤️ Pack counterpart of `print_document_text`: identical op-log TEXT body (`print_ops_log`)
@@ -291,8 +391,16 @@ pub async fn print_document_pack<P, Mutation>(envelope: &ArtifactEnvelopeOwners<
 where
     Mutation: OpText + OpBinary,
 {
+    print_document_pack_sealed(envelope, None).await
+}
+
+/// 📇️ [`print_document_pack`] whose `.spr` closes with the head state of exactly this envelope, when the caller has one.
+pub async fn print_document_pack_sealed<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<ArtifactPackFiles, VcsError>
+where
+    Mutation: OpText + OpBinary,
+{
     let pack = envelope.vcs.genesis.pack().to_vec();
-    let spr = print_document_spr(envelope).await?;
+    let spr = print_document_spr_sealed(envelope, head).await?;
     let ops = print_ops_log(envelope).await?;
     Ok(ArtifactPackFiles { pack, spr, ops })
 }

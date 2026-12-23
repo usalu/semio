@@ -22,10 +22,9 @@ Feature: Apply every typed generation2d mutation twice — once in Rust, once in
 
   Four things only the committed vectors state, and both implementations take them from there. This
   subset tags its mutations EXTERNALLY — a payload is `{"CreateWidget": {…}}`, a PascalCase variant
-  name as the single key. `delete-widget` does NOT cascade: it removes the widget and DELIBERATELY
-  leaves both the synapse that named it and its layout entry standing, which is why the layout map has
-  its own `clear-widget-layout` verb and why the reference's own document validator refuses to require live
-  endpoints. `create-generation` appends AND selects. `delete-generation` falls back to the first
+  name as the single key. `delete-widget` removes the widget and every synapse it carries but leaves
+  its layout entry standing, which is why the layout map has its own `clear-widget-layout` verb and why
+  the reference's own document validator requires live endpoints. `create-generation` appends AND selects. `delete-generation` falls back to the first
   remaining generation when the one it removed was selected.
 
   ✅️ ALL FOURTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED: this document holds no composed child,

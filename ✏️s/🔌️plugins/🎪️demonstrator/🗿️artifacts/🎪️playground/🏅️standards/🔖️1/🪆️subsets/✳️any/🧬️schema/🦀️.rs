@@ -112,6 +112,10 @@ fn no_package_assets(_name: &str) -> Option<&'static [u8]> {
 //#region 🧩️ArtifactItems
 pub mod artifact_items {
 pub const PLAYGROUND_DOCUMENT_SCHEMA: &str = "playground.playground";
+/// 📥️ The stdio kinds a playground document is read from, one mounted `🚪️io` leaf each.
+pub const PLAYGROUND_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.zip"];
+/// 📤️ The stdio kinds a playground document is written to, one mounted `🚪️io` leaf each.
+pub const PLAYGROUND_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.zip"];
 }
 //#endregion 🧩️ArtifactItems
 

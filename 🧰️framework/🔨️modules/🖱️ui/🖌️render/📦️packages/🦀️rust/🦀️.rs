@@ -38,7 +38,7 @@ pub use surface::{
 };
 
 pub use semio_ui_render_interaction::{
-    hit_test, node_bounds, AccessibilityEvent, AccessibilityTarget, Bounds, CursorRequest, Deadline, DeadlineKey, DispatchEvent, DispatchFlags, DispatchOutcome, DispatchTree, Dispatcher, ElementId, EventModifiers, FrameNodeId, FrameScheduler,
+    hit_test, node_bounds, AccessibilityEvent, AccessibilityTarget, Bounds, CursorRequest, chord_physical_v1, Deadline, DeadlineKey, DispatchEvent, DispatchFlags, DispatchOutcome, DispatchTree, Dispatcher, ElementId, EventModifiers, FrameNodeId, FrameScheduler,
     Hitbox, ImeDirective, ImeEvent, InvalidationReason, ListenerSet, PointerButton, PointerId, PointerInfo, PointerKind, ReconciliationKey, TextEditTarget,
 };
 #[cfg(feature = "backend-testing")]

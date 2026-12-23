@@ -11,3 +11,5 @@ mod mutation_unit_tests;
 mod gesture_leaves_tests;
 #[path = "../🔬️document-round-trips/🦀️.rs"]
 mod document_round_trip_tests;
+#[path = "../🕸️graph-laws/🦀️.rs"]
+mod graph_laws_tests;

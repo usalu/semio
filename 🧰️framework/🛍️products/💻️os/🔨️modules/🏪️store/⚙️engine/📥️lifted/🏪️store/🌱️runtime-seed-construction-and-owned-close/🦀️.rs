@@ -90,6 +90,23 @@ where
 
     pub async fn construct<C:ArtifactStorePublication<P>>(candidate: &mut Option<ArtifactEnvelope<P, Mutation>>, actor: ActorId) -> Result<Self, VcsError>
     where Mutation: semio_os_spr::ColdMutation<P> {
+        Self::construct_settled::<C>(candidate, actor, None).await
+    }
+
+    /// 📇️ [`Self::new`] for an envelope opened by its history head: its cursor and ledgers already are the fold and `head`
+    /// already is the replayed snapshot.
+    pub async fn open_settled<C:ArtifactStorePublication<P>>(envelope: ArtifactEnvelope<P, Mutation>, head: Arc<P>, actor: ActorId) -> Result<Self, VcsError>
+    where Mutation: semio_os_spr::ColdMutation<P> {
+        let mut candidate = Some(envelope);
+        let constructed = Self::construct_settled::<C>(&mut candidate, actor, Some(head)).await;
+        if let Some(rejected) = candidate {
+            rejected.retire_unadopted();
+        }
+        constructed
+    }
+
+    async fn construct_settled<C:ArtifactStorePublication<P>>(candidate: &mut Option<ArtifactEnvelope<P, Mutation>>, actor: ActorId, settled: Option<Arc<P>>) -> Result<Self, VcsError>
+    where Mutation: semio_os_spr::ColdMutation<P> {
         #[cfg(target_os = "macos")] #[repr(C)] struct DebugMstats { total: usize, chunks: usize, used: usize, free_chunks: usize, free: usize }
         #[cfg(target_os = "macos")] extern "C" { fn mstats() -> DebugMstats; }
         #[cfg(target_os = "macos")] let debug_h = || unsafe { mstats().used };
@@ -98,10 +115,23 @@ where
         let envelope = candidate.as_mut().expect("artifact store construction holds its candidate envelope");
         if actor.0.trim().is_empty() { return Err(VcsError::ValidationFailed("opened actor identity cannot be empty".into())); }
         validate_durable_history(envelope).await?;
-        let semio_os_spr::HistoryFold { applied: loaded_applied_edit_ids, redo: loaded_redo_edit_ids, checkpoint: current_checkpoint_id, alternative, supersessions, .. } = fold_envelope_history(envelope)?;
+        let (loaded_applied_edit_ids, loaded_redo_edit_ids, current_checkpoint_id, alternative, supersessions) = match &settled {
+            Some(_) => {
+                let cursor = envelope.cursor.as_ref().ok_or_else(|| VcsError::ValidationFailed("a settled envelope carries its cursor".into()))?;
+                (cursor.applied_edit_ids.iter().cloned().collect::<Vec<_>>(), cursor.redo_edit_ids.iter().cloned().collect::<Vec<_>>(), cursor.checkpoint_id.clone(), envelope.active_alternative_id.clone(), Default::default())
+            }
+            None => {
+                let semio_os_spr::HistoryFold { applied, redo, checkpoint, alternative, supersessions, .. } = fold_envelope_history(envelope)?;
+                (applied, redo, checkpoint, alternative, supersessions)
+            }
+        };
         envelope.active_alternative_id = alternative;
         validate_history_lanes(envelope, &loaded_applied_edit_ids, &loaded_redo_edit_ids).await?;
-        let current = if loaded_applied_edit_ids.is_empty() { envelope.vcs.genesis.facts().share_snapshot() } else { Arc::new(Self::fold_history(envelope, &loaded_applied_edit_ids, &supersessions).await?) };
+        let current = match settled {
+            Some(head) => head,
+            None if loaded_applied_edit_ids.is_empty() => envelope.vcs.genesis.facts().share_snapshot(),
+            None => Arc::new(Self::fold_history(envelope, &loaded_applied_edit_ids, &supersessions).await?),
+        };
         let initial_digest = envelope.vcs.genesis.facts().digest();
         let debug_a = debug_h();
         let catalog = ArtifactStoreInitializationOwnerCatalog::try_new().map_err(|reason| VcsError::ValidationFailed(reason.into()))?;
@@ -198,6 +228,7 @@ where
                 pending_reprojection: None,
                 pending_report: std::mem::ManuallyDrop::new(PendingCommandReport::default()),
             },
+            head: Default::default(),
         })
     }
 

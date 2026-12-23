@@ -48,6 +48,7 @@ type SemioDrawingMutation {
   newSegments: [PathSegment!]
   styleName: String
   newFill: Rgba
+  newGradient: DrawGradient
   newColor: Rgba
   newWidth: Float
 }

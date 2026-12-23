@@ -13,8 +13,28 @@ pub const PREVIEW_EVAL_SESSION_CLOSING: &str = "generation2d.preview.session-clo
 
 /// 📣️ The localized notices of the preview evaluation's refusals (design §20.12), declared by the editor.
 pub fn preview_eval_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| [(PREVIEW_EVAL_SESSION_CLOSING, LocalizedLabel::native("The preview is closing; try again.", "Die Vorschau wird geschlossen; bitte erneut versuchen."))]);
+    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 2]> = std::sync::LazyLock::new(|| {
+        [
+            (PREVIEW_EVAL_SESSION_CLOSING, LocalizedLabel::native("The preview is closing; try again.", "Die Vorschau wird geschlossen; bitte erneut versuchen.")),
+            (PREVIEW_EVAL_OPERATOR_FAULT, LocalizedLabel::native("An operator failed: {en}", "Ein Operator ist fehlgeschlagen: {de}")),
+        ]
+    });
     &*NOTICES
+}
+
+/// 💥️ The refusal code of a preview evaluation that an operator answered with a fault.
+pub const PREVIEW_EVAL_OPERATOR_FAULT: &str = "generation2d.preview.operator-fault";
+
+/// 🗣️ The refusal a faulted `evaluate` reply raises: the operator's own message, its `english / german` halves filling the
+/// notice's `{en}` and `{de}`; a message in one language fills both.
+pub fn preview_eval_operator_fault(reply: &semio_framework_value::DslValue) -> Fault {
+    let message = reply.get("message").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().trim_start_matches("invalid input: ");
+    let (english, german) = match message.split(" / ").collect::<Vec<_>>()[..] {
+        [""] => ("no message", "ohne Meldung"),
+        [english, german] => (english, german),
+        _ => (message, message),
+    };
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(PREVIEW_EVAL_OPERATOR_FAULT), message).with_param("en", english).with_param("de", german)
 }
 
 fn preview_eval_session_closing() -> Fault {

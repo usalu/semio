@@ -16,6 +16,11 @@ pub(super) const FEM2D_RETAINED_TOOL_IDS: &[&str] = &[
     "addNodalLoad",
     "addMemberUdl",
     "addAreaLoad",
+    "addEdgeLoad",
+    "addPointLoad",
+    "addThermalLoad",
+    "addPrescribedDisplacement",
+    "addEdgeSupport",
     "addRegion",
     "addLoadCase",
     "addCombination",
@@ -44,6 +49,21 @@ pub(super) const FEM2D_RETAINED_TOOL_IDS: &[&str] = &[
     "rotateSelection",
     "scaleSelection",
     "setTransformGumballFlag",
+    "setMeshSettings",
+    "addMeshSize",
+    "patchMeshSize",
+    "removeMeshSize",
+    "resetWindowSettings",
+    "setSupportNodePair",
+    "requestSupportNodePair",
+    "requestEdgeLoad",
+    "requestEntityLoad",
+    "requestNodeSupport",
+    "requestEdgeSupport",
+    "commitCanvasBoundary",
+    "exportMedia",
+    "loadMediaRequest",
+    "importMediaFile",
 ];
 
 pub(super) const FEM2D_RETAINED_PAYLOAD_SCHEMA: &str = "fem.2d.tool-command.v1";
@@ -69,6 +89,11 @@ pub(super) const FEM2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "addNodalLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addMemberUdl", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addAreaLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addEdgeLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addPointLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addThermalLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addPrescribedDisplacement", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addEdgeSupport", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addRegion", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addLoadCase", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addCombination", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -97,6 +122,21 @@ pub(super) const FEM2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Transient] },
     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Transient] },
     ArtifactToolPublicationContract { tool_id: "setTransformGumballFlag", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setMeshSettings", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addMeshSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "patchMeshSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "removeMeshSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "resetWindowSettings", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setSupportNodePair", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "requestSupportNodePair", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestEdgeLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestEntityLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestNodeSupport", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestEdgeSupport", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "commitCanvasBoundary", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "exportMedia", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "loadMediaRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importMediaFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
 
 pub(super) fn fem2d_retained_contract() -> ToolExecutionContract {
@@ -114,6 +154,11 @@ pub(super) const FEM2D_ONE_SHOT_TOOL_IDS: &[&str] = &[
     "addNodalLoad",
     "addMemberUdl",
     "addAreaLoad",
+    "addEdgeLoad",
+    "addPointLoad",
+    "addThermalLoad",
+    "addPrescribedDisplacement",
+    "addEdgeSupport",
     "addRegion",
     "addLoadCase",
     "addCombination",
@@ -133,10 +178,26 @@ pub(super) const FEM2D_ONE_SHOT_TOOL_IDS: &[&str] = &[
     "setResultDisplay",
     "focusEntity",
     "setTransformGumballFlag",
+    "setMeshSettings",
+    "addMeshSize",
+    "patchMeshSize",
+    "removeMeshSize",
+    "resetWindowSettings",
+    "setSupportNodePair",
+    "commitCanvasBoundary",
 ];
+
+/// 📥️ The largest `importMediaFile` command: the file as a data url beside its name.
+pub(super) const FEM2D_IMPORT_RAW_BYTES: usize = semio_s_artifact_fem_2d_io::files::IMPORT_FILE_BYTES + 4_096;
+/// 📤️ The largest answer of a media tool: a whole exported file or an imported document.
+const FEM2D_MEDIA_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
 
 /// 🎯️ The declared contract of one fem2d tool: the one-shot shape for the bounded document edits, the first-step worker shape for every other row.
 pub(super) fn fem2d_tool_contract(tool_id: &str) -> ToolExecutionContract {
+    if matches!(tool_id, "exportMedia" | "loadMediaRequest" | "importMediaFile") {
+        let raw = if tool_id == "importMediaFile" { FEM2D_IMPORT_RAW_BYTES } else { FEM2D_RETAINED_RAW_BYTES };
+        return ToolExecutionContract::bounded_first_step(raw, FEM2D_RETAINED_WORK_ITEMS, 1, FEM2D_MEDIA_OUTPUT_BYTES, 7_500);
+    }
     if FEM2D_ONE_SHOT_TOOL_IDS.contains(&tool_id) {
         ToolExecutionContract::bounded_one_shot(FEM2D_RETAINED_RAW_BYTES, FEM2D_RETAINED_WORK_ITEMS, 1, 262_144, 7_500)
     } else {
@@ -182,7 +243,10 @@ fn fem2d_retained_reduce(
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
     let cfg = ConfigView { snapshot: config, window };
     match command {
+        Fem2dCommand::ExportMedia(payload) => export_media::handle_in_view(payload, &doc, view),
+        Fem2dCommand::ImportMediaFile(payload) => import_media_file::handle_in_view(payload, &doc, view),
         Fem2dCommand::SetCamera(payload) => set_camera::handle_window(payload, &cfg, view.ok_or_else(|| Fault::from("fem2d.camera.window-context-required"))?),
+        Fem2dCommand::ResetWindowSettings(payload) => reset_window_settings::handle_window(payload, view),
         Fem2dCommand::SetResultDisplay(payload) => set_result_display::handle_window(&set_result_display::resolved(payload, &doc), &cfg, view.ok_or_else(|| Fault::from("fem2d.results.window-context-required"))?),
         Fem2dCommand::SetResultAnimation(payload) => set_result_animation::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.results.window-context-required"))?),
         Fem2dCommand::ResultAnimationTick(payload) => result_animation_tick::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.results.window-context-required"))?),
@@ -252,7 +316,8 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<Fem2dPlayApp>
             Fem2dCommand::SetResultAnimation(payload) => {
                 let cfg = ConfigView { snapshot: config, window: context.and_then(|context| context.window_config.as_ref()) };
                 let view = context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("fem2d.result-animation.window-context-required"))?;
-                let clock = payload.window_id.as_deref().filter(|id| !id.is_empty()).and_then(|id| context.and_then(|context| results_window::transient::captured_clock::<results_window::transient::Fem2dResultsWindowTransientOwner>(context.window_transient.as_ref(), id)));
+                let window_id = <set_result_animation::Fem2dResultsPlayback as set_result_animation::FemPlaybackTransport>::addressed_window_id(&cfg, view, payload.window_id.as_deref())?;
+                let clock = results_window::transient::captured_clock::<results_window::transient::Fem2dResultsWindowTransientOwner>(context.and_then(|context| context.window_transient.as_ref()), &window_id);
                 let step = set_result_animation::set_result_animation_step::<set_result_animation::Fem2dResultsPlayback>(payload, &cfg, view, clock)?;
                 Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit: step.emit, ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: step.window_transient } })
             }

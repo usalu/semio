@@ -1,0 +1,151 @@
+/** 📊️ Readable answers, column layout, timestamps and incrementally computed statistics over stored responses, on their JSON transport. */
+
+import { FORM_BUILTIN_KINDS } from "../../🧱️form-model/🟦️.ts";
+
+export const LATEST_TEXTS = 5;
+export const BAR_LIMIT = 64;
+
+export interface ReportWords { yes: string; no: string; signature: string; dayFirst: boolean }
+export interface ReportColumn { id: string; label: string; kind: string; options: [string, string][]; rows: [string, string][]; minimum?: number; maximum?: number }
+export interface ReportQuery { search: string; sort: string; descending: boolean }
+export interface ReportResponse { id: string; submittedAt: number; answers: { questionId: string; label: string; kind: string; value: unknown }[] }
+export interface ReportDefinition { steps: { blocks: { id: string; label: string; kind: string; options?: { value: string; label: string }[]; rows?: { value: string; label: string }[]; min?: number; max?: number }[] }[] }
+export interface QuestionSummary { id: string; label: string; kind: string; answered: number; bars: { label: string; count: number }[]; number: { average: number; median: number; min: number; max: number } | null; latest: string[] }
+export interface ResponseReport { total: number; matched: number[]; questions: QuestionSummary[] }
+
+const NUMERIC = new Set(["number", "slider", "rating", "scale"]);
+const COUNTED = new Set(["single", "multi", "boolean", "ranking", "matrix", "rating", "scale", "number", "slider"]);
+
+/** 🏛️ The answerable questions of the current definition in form order. */
+export function definitionColumns(definition: ReportDefinition): ReportColumn[] {
+  const pairs = (list: { value: string; label: string }[] | undefined) => (list ?? []).map(option => [option.value, option.label] as [string, string]);
+  return definition.steps.flatMap(step => step.blocks).filter(question => question.kind !== "note" && question.kind !== "image")
+    .map(question => ({ id: question.id, label: question.label, kind: question.kind, options: pairs(question.options), rows: pairs(question.rows), minimum: question.min, maximum: question.max }));
+}
+
+/** ➕️ Appends the questions a response answered that the current definition no longer has. */
+export function extendColumns(columns: ReportColumn[], index: Map<string, number>, response: ReportResponse): void {
+  for (const answer of response.answers) {
+    if (index.has(answer.questionId)) continue;
+    index.set(answer.questionId, columns.length);
+    columns.push({ id: answer.questionId, label: answer.label, kind: answer.kind, options: [], rows: [] });
+  }
+}
+
+function dateText(value: string, dayFirst: boolean): string {
+  const [date = "", time] = value.split("T");
+  const parts = date.split("-");
+  const shown = dayFirst && parts.length === 3 && parts[0]!.length === 4 ? `${parts[2]}.${parts[1]}.${parts[0]}` : date;
+  return time === undefined ? shown : `${shown} ${time}`;
+}
+
+const lookup = (pairs: [string, string][], value: string) => pairs.find(pair => pair[0] === value)?.[1] ?? value;
+
+/** 🔤️ One answer as a person reads it; empty when unanswered. */
+export function answerText(column: ReportColumn, value: unknown, words: ReportWords): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "boolean") return value ? words.yes : words.no;
+  if (typeof value === "string") return column.kind === "date" || column.kind === "dateTime" ? dateText(value, words.dayFirst) : lookup(column.options, value);
+  if (typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map(item => answerText(column, item, words)).filter(Boolean).join(column.kind === "ranking" ? " > " : column.kind === "vector" ? ", " : "; ");
+  const entry = value as Record<string, unknown>;
+  const pairs = () => Object.entries(entry).map(([row, choice]) => `${lookup(column.rows, row)}: ${answerText(column, choice, words)}`).join("; ");
+  if (column.kind === "matrix") return pairs();
+  if (!(FORM_BUILTIN_KINDS as readonly string[]).includes(column.kind)) return Object.entries(entry).filter(([key]) => !key.startsWith("__")).map(([key, member]) => `${key}: ${answerText(column, member, words)}`).join("; ");
+  if (typeof entry.other === "string") return entry.other;
+  if ("strokes" in entry) return words.signature;
+  if (typeof entry.name === "string") return typeof entry.size === "number" ? `${entry.name} (${entry.size} B)` : entry.name;
+  return "";
+}
+
+/** 🕰️ ISO 8601 UTC with milliseconds. */
+export const isoTimestamp = (milliseconds: number): string => new Date(milliseconds).toISOString();
+
+/** 📅️ The same instant for reading. */
+export function readableTimestamp(milliseconds: number, dayFirst: boolean): string {
+  return `${dateText(isoTimestamp(milliseconds).slice(0, 16), dayFirst)} UTC`;
+}
+
+interface Tally { answered: number; bars: { label: string; count: number }[]; numbers: number[]; latest: [number, string][] }
+
+function seeded(column: ReportColumn, words: ReportWords): Tally {
+  let labels: string[] = [];
+  if (column.kind === "single" || column.kind === "multi" || column.kind === "ranking") labels = column.options.map(pair => pair[1]);
+  if (column.kind === "boolean") labels = [words.yes, words.no];
+  if (column.kind === "rating") labels = Array.from({ length: Math.min(10, Math.max(1, column.maximum ?? 5)) }, (_, index) => String(index + 1));
+  if (column.kind === "scale") {
+    const low = column.minimum ?? 0;
+    labels = Array.from({ length: Math.max(0, Math.min(BAR_LIMIT, (column.maximum ?? 10) - low + 1)) }, (_, index) => String(low + index));
+  }
+  return { answered: 0, bars: labels.slice(0, BAR_LIMIT).map(label => ({ label, count: 0 })), numbers: [], latest: [] };
+}
+
+function count(tally: Tally, label: string): void {
+  if (!label) return;
+  const bar = tally.bars.find(item => item.label === label);
+  if (bar) bar.count++;
+  else if (tally.bars.length < BAR_LIMIT) tally.bars.push({ label, count: 1 });
+}
+
+function add(tally: Tally, column: ReportColumn, value: unknown, text: string, submittedAt: number, words: ReportWords): void {
+  if (!text) return;
+  tally.answered++;
+  if (NUMERIC.has(column.kind) && typeof value === "number") tally.numbers.push(value);
+  const kind = column.kind;
+  if (kind === "single" || kind === "boolean" || kind === "rating" || kind === "scale") count(tally, text);
+  else if ((kind === "multi" || kind === "ranking") && Array.isArray(value)) for (const item of kind === "multi" ? value : value.slice(0, 1)) count(tally, answerText(column, item, words));
+  else if (kind === "matrix" && value && typeof value === "object") for (const [row, choice] of Object.entries(value)) count(tally, `${lookup(column.rows, row)}: ${answerText(column, choice, words)}`);
+  else if (!COUNTED.has(kind)) {
+    let at = tally.latest.findIndex(([stamp]) => stamp < submittedAt);
+    if (at < 0) at = tally.latest.length;
+    if (at < LATEST_TEXTS) {
+      tally.latest.splice(at, 0, [submittedAt, text]);
+      tally.latest.length = Math.min(tally.latest.length, LATEST_TEXTS);
+    }
+  }
+}
+
+function summary(tally: Tally, column: ReportColumn): QuestionSummary {
+  const numbers = tally.numbers.sort((left, right) => left - right), size = numbers.length;
+  const number = size ? { average: numbers.reduce((sum, value) => sum + value, 0) / size, median: (numbers[Math.floor((size - 1) / 2)]! + numbers[Math.floor(size / 2)]!) / 2, min: numbers[0]!, max: numbers[size - 1]! } : null;
+  return { id: column.id, label: column.label, kind: column.kind, answered: tally.answered, bars: tally.bars, number, latest: tally.latest.map(item => item[1]) };
+}
+
+type SortKey = number | string | undefined;
+
+function compareKeys(left: SortKey, right: SortKey, descending: boolean): number {
+  if (left === undefined || right === undefined) return left === right ? 0 : left === undefined ? 1 : -1;
+  const ordered = typeof left !== typeof right ? (typeof left === "number" ? -1 : 1) : left < right ? -1 : left > right ? 1 : 0;
+  return descending ? -ordered : ordered;
+}
+
+/** 🧵️ Yields the number of folded responses after each one and returns the finished report; a caller may stop between any two. */
+export function* reportSteps(definition: ReportDefinition, responses: readonly ReportResponse[], query: ReportQuery, words: ReportWords): Generator<number, ResponseReport, unknown> {
+  const columns = definitionColumns(definition), index = new Map(columns.map((column, position) => [column.id, position]));
+  const tallies = columns.map(column => seeded(column, words)), order: [SortKey, number][] = [], search = query.search.toLowerCase();
+  for (let cursor = 0; cursor < responses.length; cursor++) {
+    const response = responses[cursor]!, known = columns.length;
+    extendColumns(columns, index, response);
+    for (const column of columns.slice(known)) tallies.push(seeded(column, words));
+    const texts = response.answers.map(answer => { const position = index.get(answer.questionId)!; return { position, value: answer.value, text: answerText(columns[position]!, answer.value, words) }; });
+    if (!search || response.id.toLowerCase().includes(search) || texts.some(item => item.text.toLowerCase().includes(search))) {
+      let key: SortKey = response.submittedAt;
+      if (query.sort) {
+        const found = texts.find(item => columns[item.position]!.id === query.sort && item.text);
+        const kind = found && columns[found.position]!.kind;
+        key = !found ? undefined : typeof found.value === "number" ? found.value : (kind === "date" || kind === "dateTime") && typeof found.value === "string" ? found.value : found.text.toLowerCase();
+      }
+      order.push([key, cursor]);
+      for (const item of texts) add(tallies[item.position]!, columns[item.position]!, item.value, item.text, response.submittedAt, words);
+    }
+    yield cursor + 1;
+  }
+  order.sort((left, right) => compareKeys(left[0], right[0], query.descending) || left[1] - right[1]);
+  return { total: responses.length, matched: order.map(item => item[1]), questions: tallies.map((tally, position) => summary(tally, columns[position]!)) };
+}
+
+/** 📊️ The whole report at once. */
+export function responseReport(definition: ReportDefinition, responses: readonly ReportResponse[], query: ReportQuery, words: ReportWords): ResponseReport {
+  const steps = reportSteps(definition, responses, query, words);
+  for (;;) { const step = steps.next(); if (step.done) return step.value; }
+}

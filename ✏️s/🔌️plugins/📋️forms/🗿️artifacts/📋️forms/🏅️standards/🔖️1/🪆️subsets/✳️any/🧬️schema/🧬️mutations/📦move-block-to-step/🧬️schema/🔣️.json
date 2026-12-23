@@ -7,7 +7,7 @@
   "required": [
     "mutation",
     "blockId",
-    "index",
+    "beforeId",
     "stepId",
     "toStepId"
   ],
@@ -81,22 +81,27 @@
         "order": 30
       }
     },
-    "index": {
-      "type": "integer",
-      "minimum": 0,
+    "beforeId": {
+      "type": [
+        "string",
+        "null"
+      ],
       "x-semio-ui": {
-        "widget": "stepper",
+        "widget": "reference",
         "role": "value",
         "label": {
-          "en": "Index",
-          "de": "Index"
+          "en": "Before question",
+          "de": "Vor Frage"
         },
         "description": {
-          "en": "Position in the target step.",
-          "de": "Position im Zielschritt."
+          "en": "The question it lands in front of; empty puts it at the end.",
+          "de": "Die Frage, vor der sie landet; leer setzt sie ans Ende."
         },
-        "step": 1,
-        "precision": 0,
+        "ref": {
+          "kind": "question",
+          "domain": "fields",
+          "granularity": "field"
+        },
         "group": "placement",
         "order": 40
       }

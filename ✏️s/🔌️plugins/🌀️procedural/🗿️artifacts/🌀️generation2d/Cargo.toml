@@ -8,6 +8,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust",
@@ -135,6 +136,12 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-stdio-semio-drawing-png-export]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/📦️packages/🦀️rust"
 
+[workspace.dependencies.hayro]
+version = "0.4.0"
+
+[workspace.dependencies.resvg]
+version = "0.45.1"
+
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]
@@ -190,6 +197,9 @@ path = "🔨️modules/🏠️host/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-procedural-2d-viewer]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-procedural-2d-editor-dispatch]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-procedural-2d-editor-config]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust"

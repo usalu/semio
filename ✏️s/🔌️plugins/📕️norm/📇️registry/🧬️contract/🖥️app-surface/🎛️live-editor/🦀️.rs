@@ -34,6 +34,10 @@ pub use evaluation_request::*;
 mod evaluation_selection;
 pub use evaluation_selection::*;
 
+#[path = "../📤️exchange-commands/🦀️.rs"]
+mod exchange_commands;
+pub use exchange_commands::*;
+
 #[path = "../👁️viewer-surface/🦀️.rs"]
 mod viewer_surface;
 pub use viewer_surface::*;

@@ -18,7 +18,9 @@
     "gradeTerrainRegion",
     "importGeoJson",
     "generateTerrainContours",
-    "configureTerrainBrush"
+    "configureTerrainBrush",
+    "configureTerrainDisplay",
+    "fitTerrainView"
   ],
   "publicationLanes": {
     "setExaggeration": ["artifact", "ui", "terminal"],
@@ -37,6 +39,8 @@
     "importGeoJson": ["terminal"],
     "exportGeoJson": ["terminal"],
     "generateTerrainContours": ["artifact", "ui", "terminal"],
-    "configureTerrainBrush": ["window-config", "ui", "terminal"]
+    "configureTerrainBrush": ["window-config", "ui", "terminal"],
+    "configureTerrainDisplay": ["window-config", "ui", "terminal"],
+    "fitTerrainView": ["window-config", "ui", "terminal"]
   }
 }

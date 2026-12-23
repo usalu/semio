@@ -6,9 +6,14 @@ import { decodePackValue } from "@semio-tech/framework/packs";
 import type { DocumentTransferDetailV1 } from "../../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 
 /** 📚️ What an import action declares about the file it takes; declaring it is the capability for the paged route. */
-export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaType: string; maximumBytes: number }>;
+/** 🧺️ With `maximumCount` one operation takes several files: `maximumBytes` then bounds their total. */
+export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaType: string; maximumBytes: number; maximumCount?: number }>;
+/** 🧾️ One file of a several-file operation, in the order its bytes follow each other. */
+export type NaturalFileEntryV1 = Readonly<{ name: string; mediaType: string; byteLength: number }>;
 
-/** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType` and `fileMaximumBytes`. */
+const EXTENSIONS: Readonly<Record<string, readonly string[]>> = { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/gif": [".gif"], "image/webp": [".webp"], "image/svg+xml": [".svg"], "application/pdf": [".pdf"] };
+
+/** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType`, `fileMaximumBytes` and `fileMaximumCount`. */
 export function naturalFileActionV1(app: AppDefinition, actionId: string): NaturalFileActionV1 | null {
   const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
   const defaults = new Map((verbs.find((candidate) => candidate.id === actionId)?.args ?? []).map((argument) => [argument.id, argument.default]));
@@ -17,7 +22,8 @@ export function naturalFileActionV1(app: AppDefinition, actionId: string): Natur
   const maximumBytes = defaults.get("fileMaximumBytes");
   if (typeof accept !== "string" || typeof mediaType !== "string" || typeof maximumBytes !== "number" || maximumBytes < 1) return null;
   const extensions = accept.split(",").map((entry) => entry.trim().toLowerCase()).filter((entry) => /^\.[a-z0-9]+$/u.test(entry));
-  return extensions.length === 0 ? null : { accept: extensions, mediaType, maximumBytes };
+  const maximumCount = defaults.get("fileMaximumCount");
+  return extensions.length === 0 ? null : { accept: extensions, mediaType, maximumBytes, ...(typeof maximumCount === "number" && maximumCount > 1 ? { maximumCount } : {}) };
 }
 
 export type NaturalFileActionTaskV1 = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void; finish: () => void }>;
@@ -52,30 +58,48 @@ function failureNotice(error: unknown): NaturalFileActionNoticeV1 {
   return INTERRUPTED.test(message) ? "import-interrupted" : "action-file-failed";
 }
 
-export async function sendNaturalFilesToActionV1({ spec, actionId, args, instanceId, send, files, track, notify, word, show, current }: Readonly<{
+/** 📚️ Sends the files one after the other, or all as one operation when the action declares `maximumCount`: their bytes joined,
+ * listed by `batchArgs`. A file the declaration refuses is left out and named. */
+export async function sendNaturalFilesToActionV1({ spec, actionId, args, batchArgs, instanceId, send, files, track, notify, word, show, current }: Readonly<{
   spec: NaturalFileActionV1;
   actionId: string;
   args: Uint8Array;
+  batchArgs?: (files: readonly NaturalFileEntryV1[]) => Uint8Array;
   instanceId: number;
   send: NonNullable<PluginWasmHandle["sendNaturalSourceAction"]>;
-  files: readonly (Pick<File, "name" | "size" | "slice">)[];
+  files: readonly (Pick<File, "name" | "size" | "slice"> & Partial<Pick<File, "type">>)[];
   track: (name: string) => NaturalFileActionTaskV1;
   notify: (notice: NaturalFileActionNoticeV1, name: string, options?: DocumentTransferDetailV1) => void;
   word: (told: NaturalFileToldV1) => ShellNoticeV1;
   show: (words: ShellNoticeV1) => void;
   current: () => boolean;
 }>): Promise<void> {
+  const batch = spec.maximumCount !== undefined && batchArgs !== undefined;
+  const admitted: { file: Blob | (typeof files)[number]; name: string; extension: string; size: number; mediaType: string }[] = [];
+  let total = 0;
   for (const file of files) {
-    if (!current()) return;
-    const extension = /\.[^.]*$/u.exec(file.name)?.[0].toLowerCase() ?? "";
-    if (file.size < 1 || file.size > spec.maximumBytes || !spec.accept.includes(extension)) {
-      if (file.size > spec.maximumBytes) notify("import-size-limit", file.name, { maximumBytes: spec.maximumBytes });
+    const named = /\.[^.]*$/u.exec(file.name)?.[0].toLowerCase() ?? "";
+    const extension = spec.accept.includes(named) ? named : EXTENSIONS[file.type ?? ""]?.find((entry) => spec.accept.includes(entry));
+    const tooLarge = (batch ? total + file.size : file.size) > spec.maximumBytes;
+    if (file.size < 1 || tooLarge || extension === undefined || (batch && admitted.length >= spec.maximumCount!)) {
+      if (tooLarge) notify("import-size-limit", file.name, { maximumBytes: spec.maximumBytes });
       else notify("action-file-failed", file.name);
       continue;
     }
-    const task = track(file.name);
+    total += file.size;
+    admitted.push({ file, name: file.name, extension, size: file.size, mediaType: file.type ?? "" });
+  }
+  const operations = !batch ? admitted.map((entry) => ({ ...entry, args })) : admitted.length === 0 ? [] : [{
+    file: new Blob(admitted.map((entry) => entry.file as Blob)),
+    name: admitted.map((entry) => entry.name).join(", "),
+    extension: admitted[0]!.extension,
+    args: batchArgs(admitted.map((entry) => ({ name: entry.name, mediaType: entry.mediaType, byteLength: entry.size }))),
+  }];
+  for (const { file, name, extension, args: operationArgs } of operations) {
+    if (!current()) return;
+    const task = track(name);
     try {
-      await send(instanceId, { formatKind: actionId, extension, mediaType: spec.mediaType, binary: true }, { id: actionId, args }, file, {
+      await send(instanceId, { formatKind: actionId, extension, mediaType: spec.mediaType, binary: true }, { id: actionId, args: operationArgs }, file, {
         signal: task.signal,
         progress: task.progress,
         notice: (packed) => {
@@ -84,11 +108,11 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, instanc
         },
       });
     } catch (error) {
-      if (!task.signal.aborted) console.warn(`[os-shell] ${actionId} could not take ${file.name}`, error);
-      if (task.signal.aborted) notify("import-cancelled", file.name);
+      if (!task.signal.aborted) console.warn(`[os-shell] ${actionId} could not take ${name}`, error);
+      if (task.signal.aborted) notify("import-cancelled", name);
       else {
         const told = refusalTold(error);
-        notify(failureNotice(error), file.name, told ? { detail: word(told).text } : undefined);
+        notify(failureNotice(error), name, told ? { detail: word(told).text } : undefined);
       }
       if (task.signal.aborted) return;
     } finally {

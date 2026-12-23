@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔴️delete-rule-node",
+  "semanticKind": "delete-rule-node",
+  "displayName": "Delete Rule Node",
+  "emoji": "🔴️",
+  "aggregateVariant": "DeleteRuleNode",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "delete-rule-node",
+  "binaryTag": 3,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "typescript",
+    "graphql",
+    "protobuf",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

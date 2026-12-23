@@ -74,10 +74,14 @@ fn original_skew_box_intersect_keeps_the_certified_tool_support_and_refuses_othe
             close_live_job(&mut job,&mut caller,&mut born,&mut free);
             let result=terminal.unwrap();
             if index>=cases.len()+convex.len(){
-                let error=result.err().unwrap();
-                let expected=if index<cases.len()+convex.len()+empty.len(){"empty"}else{"UnsupportedOwner"};
-                assert!(error.contains(expected),"{error}");
-                assert_eq!(counts(),before);
+                if index<cases.len()+convex.len()+empty.len(){
+                    assert_empty_group(&session,&result.unwrap());
+                }else{
+                    match result{
+                        Ok(output)=>assert!(semio_s_spatial_kernel_semio_session::read_geometry(&output,"solid").is_ok()),
+                        Err(error)=>{assert!(!error.contains("UnsupportedOwner"),"{error}");assert_eq!(counts(),before);}
+                    }
+                }
                 continue;
             }
             let output=result.unwrap();

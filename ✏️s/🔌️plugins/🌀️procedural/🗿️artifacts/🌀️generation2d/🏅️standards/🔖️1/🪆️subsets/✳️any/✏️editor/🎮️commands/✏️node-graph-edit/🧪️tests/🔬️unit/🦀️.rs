@@ -4,6 +4,7 @@
 //! cancel, and every gesture row is labelled from its leaf in English and German.
 
 use semio_s_artifact_procedural_2d_node_graph_edit::*;
+use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
 use crate::app_fixture::{app, close, dispatch, snapshot_read, Generation2dApp};
 use semio_s_artifact_procedural_2d_editor::Generation2dCommand;
 use semio_framework::kernel::{HistoryEntry, UiDirtyScope};
@@ -215,3 +216,223 @@ fn node_graph_edit_admits_the_renderer_surface_batch() {
         }
     }
 }
+
+/// ⚖️ LAW: `setNodeParam` stores the typed literal on the operator input it names, as one edit.
+#[semio_framework_async_macros::async_test]
+async fn set_node_param_types_one_operator_input() {
+    let mut app = app().await;
+    let (node_id, key) = snapshot_read(&app).host_snapshot.widgets.iter().find_map(|widget| match widget {
+        semio_framework_artifact_flow_flow::Widget::Neuron { id, .. } => Some((id.clone(), "angle".to_string())),
+        _ => None,
+    }).expect("the demo holds a neuron");
+    send(&mut app, serde_json::json!({ "operations": [{ "operation": "setNodeParam", "nodeId": node_id, "key": key, "value": 30.0 }] })).await;
+    let stored = snapshot_read(&app).host_snapshot.widgets.iter().any(|widget| matches!(widget, semio_framework_artifact_flow_flow::Widget::Neuron { id, params, .. } if *id == node_id && params.get(&key).is_some()));
+    assert!(stored, "the typed input is in the document");
+    assert_eq!(edit_rows(&mut app).await.len(), 1);
+    close(app);
+}
+
+//#region 🧩️Authoring
+/// ⚖️ LAW (language-agnostic `🧫️graph-authoring`, independently modelled by `🔬️oracle`): every authoring row, at the top level
+/// and inside a cluster, gives the nodes, wires and notices the case names, every leaf applies, and the leaves' inverses
+/// replayed backwards restore the document exactly.
+#[test]
+fn authoring_rows_edit_and_undo_as_the_fixture_says() {
+    use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+    use semio_s_artifact_procedural_2d_mutations::{central_apply::apply_generation2d_mutation, inverse_generation2d_mutation};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️graph-authoring/🔣️.json")).expect("graph authoring fixture");
+    let wires = |synapses: &[semio_framework_artifact_flow_flow::SynapseSpec]| {
+        let mut rows: Vec<String> = synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
+        rows.sort();
+        rows
+    };
+    let expected = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|row| row.as_str().expect("text").to_string()).collect::<Vec<_>>();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let id = case["id"].as_str().expect("case id");
+        let decode = || semio_framework_pack_json::from_json_str::<FlowHostSnapshot>(&case["before"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case document");
+        let path = case.get("path").map(|path| expected(path)).unwrap_or_default();
+        let batch = serde_json::json!({ "path": path, "operations": case["operations"] });
+        let payload = NodeGraphEdit { operations_json: if path.is_empty() { case["operations"].to_string() } else { batch.to_string() } };
+        let (path, rows) = semio_s_artifact_procedural_2d_node_graph_edit::batch(&payload).expect("rows decode");
+        let before = decode();
+        let authored = author(&before, &path, &rows);
+        if case["refused"].as_bool() == Some(true) {
+            assert!(authored.is_err(), "{id}");
+            before.retire_cold();
+            continue;
+        }
+        let authored = authored.unwrap_or_else(|reason| panic!("{id}: {reason}"));
+        let mut snapshot = Generation2dSnapshot { host_snapshot: decode(), generation: Default::default() };
+        let mut inverses = Vec::new();
+        for leaf in &authored.leaves {
+            inverses.push(inverse_generation2d_mutation(&snapshot, leaf).expect("inverse"));
+            apply_generation2d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
+        }
+        let expect = &case["expect"];
+        let mut nodes: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget).to_string()).collect();
+        nodes.sort();
+        assert_eq!(nodes, expected(&expect["nodes"]), "{id}: nodes");
+        assert_eq!(wires(&snapshot.host_snapshot.synapses), expected(&expect["wires"]), "{id}: wires");
+        assert_eq!(authored.notices.iter().map(|notice| notice.code.0.to_string()).collect::<Vec<_>>(), expected(&expect["notices"]), "{id}: notices");
+        assert!(authored.notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()), "{id}: both languages");
+        if let Some(inner) = expect.get("inner") {
+            let tree = snapshot.host_snapshot.widgets.iter().find_map(|widget| match widget {
+                semio_framework_artifact_flow_flow::Widget::Cluster { id, tree, .. } if inner["cluster"] == id.as_str() => Some(tree),
+                _ => None,
+            }).expect("cluster");
+            let mut held: Vec<String> = tree.neurons.iter().map(|neuron| neuron.id.clone()).collect();
+            held.sort();
+            assert_eq!(held, expected(&inner["nodes"]), "{id}: inner nodes");
+            let mut drawn: Vec<String> = tree.synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
+            drawn.sort();
+            assert_eq!(drawn, expected(&inner["wires"]), "{id}: inner wires");
+        }
+        for inverse in inverses.into_iter().rev() {
+            for leaf in &inverse {
+                apply_generation2d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: undo {messages:?}"));
+            }
+            inverse.into_iter().for_each(Generation2dMutation::retire_cold);
+        }
+        assert!(snapshot.host_snapshot.widgets == before.widgets && snapshot.host_snapshot.synapses == before.synapses && snapshot.host_snapshot.layout == before.layout, "{id}: undo restores the document");
+        authored.leaves.into_iter().for_each(Generation2dMutation::retire_cold);
+        snapshot.retire_cold();
+        before.retire_cold();
+    }
+}
+//#endregion 🧩️Authoring
+
+/// ⚖️ LAW: two operators holding typed inputs group into one cluster and the cluster dissolves back into both, under their ids
+/// and with every wire.
+#[test]
+fn group_and_dissolve_return_the_grouped_operators() {
+    use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+    use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️graph-authoring/🔣️.json")).expect("graph authoring fixture");
+    let mut document = fixture["cases"][0]["before"].clone();
+    document["widgets"][3]["params"] = serde_json::json!({ "b": 2 });
+    let mut snapshot = Generation2dSnapshot { host_snapshot: semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document"), generation: Default::default() };
+    let ids = |snapshot: &Generation2dSnapshot| {
+        let mut ids: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget).to_string()).collect();
+        ids.sort();
+        ids
+    };
+    let (before, wired) = (ids(&snapshot), snapshot.host_snapshot.synapses.len());
+    let edit = |snapshot: &mut Generation2dSnapshot, row: serde_json::Value| {
+        let (path, rows) = semio_s_artifact_procedural_2d_node_graph_edit::batch(&NodeGraphEdit { operations_json: serde_json::json!([row]).to_string() }).expect("rows decode");
+        for leaf in author(&snapshot.host_snapshot, &path, &rows).unwrap_or_else(|reason| panic!("{reason}")).leaves {
+            apply_generation2d_mutation(snapshot, &leaf).unwrap_or_else(|messages| panic!("{messages:?}"));
+            leaf.retire_cold();
+        }
+    };
+    edit(&mut snapshot, serde_json::json!({ "operation": "makeCluster", "nodeIds": ["add", "mul"], "name": "Frame" }));
+    let cluster = snapshot.host_snapshot.widgets.iter().find_map(|widget| match widget {
+        semio_framework_artifact_flow_flow::Widget::Cluster { id, name, .. } => Some((id.clone(), name.clone())),
+        _ => None,
+    });
+    let (cluster, name) = cluster.expect("a cluster");
+    assert_eq!(name, "Frame");
+    edit(&mut snapshot, serde_json::json!({ "operation": "dissolveCluster", "nodeId": cluster }));
+    assert_eq!(ids(&snapshot), before);
+    assert_eq!(snapshot.host_snapshot.synapses.len(), wired);
+    snapshot.retire_cold();
+}
+
+/// ⚖️ LAW: a document of over a hundred inputs still takes a generation: no step of the route grows with the document.
+#[semio_framework_async_macros::async_test]
+async fn a_document_of_a_hundred_inputs_takes_a_generation() {
+    let mut app = app().await;
+    let widgets = snapshot_read(&app).host_snapshot.widgets.len();
+    let rows: Vec<serde_json::Value> = (0..100).map(|_| serde_json::json!({ "operation": "duplicate", "nodeIds": ["slider"] })).collect();
+    edit(&mut app, rows.into()).await;
+    dispatch(&mut app, Generation2dCommand::AddGeneration(semio_s_artifact_procedural_2d_editor_commands::add_generation::AddGeneration {})).await;
+    let read = snapshot_read(&app);
+    assert_eq!(read.host_snapshot.widgets.len(), widgets + 100);
+    let state = read.generation.as_state();
+    assert_eq!(state.generations.len(), 1);
+    assert!(state.generations[0].values.len() > 100, "every input is seeded: {}", state.generations[0].values.len());
+    drop(read);
+    close(app);
+}
+
+//#region 📋️Clipboard
+/// ⚖️ LAW (language-agnostic `🧫️clipboard`, independently modelled by `🔬️oracle`): copy takes the selected nodes and the wires
+/// between them, paste adds them under free ids, cut removes them, and the inverses of either edit restore the document.
+#[test]
+fn copy_cut_and_paste_edit_and_undo_as_the_fixture_says() {
+    use semio_framework::kernel::{PasteAnchor, PastePlacement};
+    use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+    use semio_s_artifact_procedural_2d_mutations::central_apply::{apply_generation2d_mutation, inverse_generation2d_mutation};
+    use semio_s_artifact_procedural_2d_node_graph_edit::clipboard::{copy, cut, paste, Pasted};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️clipboard/🔣️.json")).expect("clipboard fixture");
+    let decode = || semio_framework_pack_json::from_json_str::<FlowHostSnapshot>(&fixture["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document");
+    let strings = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|row| row.as_str().expect("text").to_string()).collect::<Vec<_>>();
+    let check = |id: &str, leaves: Vec<Generation2dMutation>, expect: &serde_json::Value| {
+        let before = decode();
+        let mut snapshot = Generation2dSnapshot { host_snapshot: decode(), generation: Default::default() };
+        let mut inverses = Vec::new();
+        for leaf in &leaves {
+            inverses.push(inverse_generation2d_mutation(&snapshot, leaf).expect("inverse"));
+            apply_generation2d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
+        }
+        let mut nodes: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget).to_string()).collect();
+        nodes.sort();
+        let mut wires: Vec<String> = snapshot.host_snapshot.synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
+        wires.sort();
+        assert_eq!(nodes, strings(&expect["nodes"]), "{id}: nodes");
+        assert_eq!(wires, strings(&expect["wires"]), "{id}: wires");
+        for inverse in inverses.into_iter().rev() {
+            for leaf in &inverse {
+                apply_generation2d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: undo {messages:?}"));
+            }
+            inverse.into_iter().for_each(Generation2dMutation::retire_cold);
+        }
+        assert!(snapshot.host_snapshot.widgets == before.widgets && snapshot.host_snapshot.synapses == before.synapses && snapshot.host_snapshot.layout == before.layout, "{id}: undo restores the document");
+        leaves.into_iter().for_each(Generation2dMutation::retire_cold);
+        snapshot.retire_cold();
+        before.retire_cold();
+    };
+    for case in fixture["cases"].as_array().expect("cases") {
+        let id = case["id"].as_str().expect("case id");
+        let document = decode();
+        let selected = strings(&case["selected"]);
+        let copied = copy(&document, &selected);
+        assert_eq!(copied.is_some(), !case["copy"].is_null(), "{id}: copy");
+        if let Some(copied) = copied {
+            assert_eq!(copied.nodes, strings(&case["copy"]["nodes"]).len(), "{id}: copied nodes");
+            let placement = PastePlacement { anchor: PasteAnchor::Original, position: None };
+            let Ok(Pasted::Now(authored)) = paste(&document, &copied.text, &placement) else { panic!("{id}: a small paste lands at once") };
+            check(id, authored.leaves, &case["paste"]);
+        }
+        check(id, cut(&document, &selected).expect("cut"), &case["cut"]);
+        document.retire_cold();
+    }
+}
+
+/// ⚖️ LAW: a paste beyond the inline bound is handed over in bounded pages that give the text back, places its widgets in
+/// steps to the same graph as the one-step paste, and leaves nothing behind when dropped half way.
+#[test]
+fn a_large_paste_is_paged_and_built_in_steps() {
+    use semio_framework::kernel::{PasteAnchor, PastePlacement};
+    use semio_s_artifact_procedural_2d_node_graph_edit::clipboard::{paste, Pasted, PASTE_INLINE_BYTES, PASTE_PAGE_BYTES};
+    let widgets: Vec<serde_json::Value> = (0..150).map(|row| serde_json::json!({ "kind": "inputSlider", "id": format!("n{row}"), "label": "slider", "value": 1, "min": 0, "max": 10, "step": 1 })).collect();
+    let text = serde_json::json!({ "schema": "flow.host_snapshot", "camera": { "x": 0, "y": 0, "zoom": 1 }, "widgets": widgets, "synapses": [], "layout": {} }).to_string();
+    assert!(text.len() > PASTE_INLINE_BYTES);
+    let document = FlowHostSnapshot::default();
+    let Ok(Pasted::Stepped { pages, at }) = paste(&document, &text, &PastePlacement { anchor: PasteAnchor::Original, position: None }) else { panic!("a large paste is stepped") };
+    assert!(pages.iter().all(|page| page.len() <= PASTE_PAGE_BYTES));
+    assert_eq!(pages.concat(), text);
+    let mut dropped = PasteBuild::begin(&document, &text, at).expect("fragment");
+    assert!(!dropped.step());
+    drop(dropped);
+    let mut build = PasteBuild::begin(&document, &text, at).expect("fragment");
+    let mut steps = 1;
+    while !build.step() {
+        steps += 1;
+    }
+    assert_eq!(steps, 150usize.div_ceil(PASTE_WIDGETS_PER_STEP));
+    let authored = build.finish(&document);
+    assert_eq!(authored.leaves.iter().filter(|leaf| matches!(leaf, Generation2dMutation::CreateWidget(_))).count(), 150);
+    authored.leaves.into_iter().for_each(Generation2dMutation::retire_cold);
+    document.retire_cold();
+}
+//#endregion 📋️Clipboard

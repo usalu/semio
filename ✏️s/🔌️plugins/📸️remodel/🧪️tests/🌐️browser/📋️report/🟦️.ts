@@ -111,12 +111,12 @@ export function independentControlsV1(before: readonly (string | null)[], after:
   return before.length !== 2 || after.length !== 2 || [...before, ...after].includes(null) ? null : before[0] !== after[0] && before[1] === after[1];
 }
 
-/** 👁️ What the four windows-and-viewer conditions were observed to be; `null` is not observed. */
-export type RemodelViewerObservationV1 = Readonly<{ windows: readonly Readonly<{ mode: string; independent: boolean | null; persisted: boolean | null }>[]; bound: boolean | null; rendered: boolean | null; archivesEqual: boolean | null }>;
+/** 👁️ What the windows-and-viewer conditions were observed to be; `null` is not observed. */
+export type RemodelViewerObservationV1 = Readonly<{ windows: readonly Readonly<{ mode: string; independent: boolean | null; persisted: boolean | null }>[]; bound: boolean | null; rendered: boolean | null; archivesEqual: boolean | null; readOnly: boolean | null }>;
 
 /** 👁️ Fails on any condition observed not to hold, and passes only when every condition of every declared mode was observed to hold. */
 export function windowsViewerStatusV1(modes: readonly string[], observed: RemodelViewerObservationV1): "passed" | "failed" | "unexecuted" {
-  const values = [observed.bound, observed.rendered, observed.archivesEqual, ...modes.flatMap(mode => {
+  const values = [observed.bound, observed.rendered, observed.archivesEqual, observed.readOnly, ...modes.flatMap(mode => {
     const rows = observed.windows.filter(row => row.mode === mode);
     return rows.length === 1 ? [rows[0]!.independent, rows[0]!.persisted] : [null];
   })];

@@ -132,7 +132,7 @@ impl MeshTessellationJob {
     }
     pub(super) fn reject_ear(&mut self) {
         self.candidates += 1; self.ear = self.links[self.ear].1;
-        self.phase = if self.candidates == self.remaining { self.cursor = self.links[self.head].1; 10 } else { 8 };
+        self.phase = if self.candidates == self.remaining { self.cursor = 0; self.probe = 0; 13 } else { 8 };
     }
 
 }

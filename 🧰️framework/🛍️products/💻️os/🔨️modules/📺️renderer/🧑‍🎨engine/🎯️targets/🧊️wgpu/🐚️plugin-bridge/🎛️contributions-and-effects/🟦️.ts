@@ -3,6 +3,7 @@ import { decodeAppFrame } from "@semio-tech/framework/app-channel";
 import { decodePackWire, encodePackValue, viewContextWireValue } from "@semio-tech/framework/packs";
 import { wireCancelJob, wireEffectToFriendly, wireSpawnJob } from "@semio-tech/framework-actor/wire-turn";
 import { coerceWireBytes, shellFrameBytes, type WireTurnResult, type WireVariant } from "../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+import { base64StandardEncode } from "../../../../../../../../../🔨️modules/🚪️io/🔤️base64/🟦️.ts";
 import { wgpuDocumentEffectOriginMatches } from "../📥️operation-document-load/🟦️.ts";
 
 /** 🧭️ Posts a nested `boot-phase` when the frame worker installed the helper. Parent `shell-boot` stays declared. */
@@ -130,7 +131,7 @@ export function jsonEffects(effects: readonly Effect[]): unknown[] {
 export function wgpuBackboneMessageEffect(effect: WireVariant): Effect | null {
   const value = effect.val as { readonly target?: WireVariant; readonly payload?: unknown } | undefined;
   if (effect.tag !== "send-message" || value?.target?.tag !== "backbone" || typeof value.target.val !== "string") return null;
-  return { sendMessage: { target: { backbone: { uri: value.target.val } }, payload: Array.from(coerceWireBytes(value.payload)) } };
+  return { sendMessage: { target: { backbone: { uri: value.target.val } }, payload: base64StandardEncode(coerceWireBytes(value.payload)) } };
 }
 
 /** 🔀️ The ONE wire→host effect projection of this bridge: document-backbone messages cross as

@@ -253,7 +253,7 @@ fn the_footer_speaks_its_live_sync_pill_and_names_its_status_chips() {
     let pill = shell_sync_pill_text(shell.sync.sync_pill(), false);
     shell.dock.dock_tabs.tabs_mut(PanelAnchor::BottomLeft).push(DockTabNode::leaf(FRAMEWORK_SYNC_PANEL_TAB_ID, pill, "refresh-cw", 0));
     let detached = shell.dock.dock_tabs.tabs(PanelAnchor::BottomLeft)[0].label.clone();
-    shell.sync.sync_status = Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None });
+    shell.sync.sync_status = Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None });
     shell.dock.relabel_sync_tab(&shell.prefs, &shell.sync);
     let live = shell.dock.dock_tabs.tabs(PanelAnchor::BottomLeft)[0].label.clone();
     assert_ne!(live, detached, "a live document never keeps the detached pill");

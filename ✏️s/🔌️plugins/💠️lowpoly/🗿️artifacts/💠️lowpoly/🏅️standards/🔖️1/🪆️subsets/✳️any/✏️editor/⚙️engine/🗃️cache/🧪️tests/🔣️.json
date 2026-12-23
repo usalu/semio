@@ -1,0 +1,17 @@
+{
+  "objects": ["box", "cylinder", "cone"],
+  "stroke": {
+    "radius": 9.0,
+    "hardness": 0.5,
+    "opacity": 0.75,
+    "spacing": 0.1,
+    "color": [200, 30, 30],
+    "ticks": [[[0.2, 0.2]], [[0.3, 0.25], [0.35, 0.3]], [[0.5, 0.5]], [[0.51, 0.52]]]
+  },
+  "steps": [
+    { "step": "first-render", "rebuilt": { "meshes": 3, "tessellations": 3, "textures": 3 } },
+    { "step": "render-again", "rebuilt": { "meshes": 0, "tessellations": 0, "textures": 0 } },
+    { "step": "move-vertex", "object": 1, "rebuilt": { "meshes": 1, "tessellations": 1, "textures": 0 } },
+    { "step": "paint-pixel", "object": 2, "rebuilt": { "meshes": 0, "tessellations": 0, "textures": 1 } }
+  ]
+}

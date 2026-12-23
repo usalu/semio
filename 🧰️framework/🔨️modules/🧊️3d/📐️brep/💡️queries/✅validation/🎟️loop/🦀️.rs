@@ -161,7 +161,7 @@ pub(super) struct ShellClosureCursor {
     face: FaceCoedgeCursor,
     testing_edges: bool,
     edge_slot: usize,
-    uses: Vec<(usize, usize)>,
+    pub(super) uses: Vec<(usize, usize)>,
 }
 semio_framework_value::artifact_retire_struct!(ShellClosureCursor {shell_slot, face_index, face, testing_edges, edge_slot, uses});
 
@@ -265,7 +265,7 @@ pub(super) struct WindingCursor {
     previous_u: Option<f64>,
     pole: bool,
     twice_area: f64,
-    face_areas: Vec<f64>,
+    pub(super) face_areas: Vec<f64>,
     outer_volume: Option<f64>,
 }
 semio_framework_value::artifact_retire_struct!(WindingCursor {faces,pair,sample,count,first,previous,before_last,previous_u,pole,twice_area,face_areas,outer_volume});

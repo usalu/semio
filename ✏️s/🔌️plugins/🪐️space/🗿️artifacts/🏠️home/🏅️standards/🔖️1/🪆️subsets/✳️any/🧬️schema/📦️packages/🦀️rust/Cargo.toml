@@ -47,9 +47,6 @@ semio-s-artifact-space-home-examples = { path = "../../../📚️examples/🎬�
 semio-s-artifact-space-home-inferences = { path = "../../💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-space-home-operations = { path = "../../⚙️operations/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-csv = { workspace = true }
-semio-s-artifact-stdio-json = { workspace = true }
-semio-s-artifact-stdio-txt = { workspace = true }
-semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-space-core = { path = "../../../../../../../../../🫀️catalog-documents/📦️packages/🦀️rust" }
 
 [dev-dependencies]

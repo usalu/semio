@@ -150,7 +150,7 @@ fn artifact_panel_holds_only_layers_and_the_empty_hint() {
         assert!(matches!(layers_rows(&empty).as_slice(), [LayersRow::Empty]));
         let text = rendered_json(&empty, labels, 11).to_string();
         assert!(text.contains(labels.empty_state.as_str()), "{text}");
-        for absent in ["drawing-play-layers.add", "addLayer", "combineBoolean", "importSvg"] {
+        for absent in ["drawing-play-layers.add", "addLayer", "combineBoolean", "importDocument"] {
             assert!(!text.contains(absent), "{absent} is not an artifact row: {text}");
         }
         let document = oversized_document(3, 2);

@@ -51,12 +51,33 @@ message DrawNode {
   optional DrawingSourceTextMetadata metadata = 12;
 }
 
+message DrawAffine { double a = 1; double b = 2; double c = 3; double d = 4; double e = 5; double f = 6; }
+message DrawGradientStop { double offset = 1; Rgba color = 2; }
+message DrawGradient {
+  string kind = 1; // linear | radial
+  SemioPoint2 start = 2;
+  SemioPoint2 end = 3;
+  double radius = 4;
+  repeated DrawGradientStop stops = 5;
+  optional DrawAffine transform = 6;
+}
+message DrawPaint {
+  optional DrawGradient gradient = 1;
+  optional string cap = 2; // butt | round | square
+  optional string join = 3; // miter | round | bevel
+  optional double miter_limit = 4; // miterLimit
+  repeated double dash = 5;
+  repeated PathSegment clip = 6;
+  optional string fill_rule = 7; // fillRule: nonzero | evenodd
+}
+
 message DrawStyle {
   string name = 1;
   optional Rgba fill = 2;
   optional Rgba stroke = 3;
   optional double stroke_width = 4; // strokeWidth
   optional float opacity = 5;
+  optional DrawPaint paint = 6;
 }
 
 message DrawLayer {

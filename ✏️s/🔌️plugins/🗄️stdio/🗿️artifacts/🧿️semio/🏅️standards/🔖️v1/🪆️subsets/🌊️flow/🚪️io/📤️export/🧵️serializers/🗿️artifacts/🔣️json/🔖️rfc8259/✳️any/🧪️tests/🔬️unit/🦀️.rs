@@ -37,3 +37,14 @@ async fn serialized_json_round_trips_through_the_real_json_text_codec() {
     let reparsed = semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::parse_json_text(&text).expect("re-parse emitted json text");
     assert_eq!(reparsed, json1.value);
 }
+
+/// 🔮️ `serde_json` reads the exported text with every node and edge.
+#[semio_framework_async_macros::async_test]
+async fn exported_json_is_read_by_the_third_party_serde_json_crate() {
+    let json = ::semio_framework_async::poll::resolve_ready(SemioFlowToJson::serialize(&sample_semio())).expect("serialize");
+    let text = semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::write_json_text(&json.value);
+    let read: serde_json::Value = serde_json::from_str(&text).expect("json");
+    assert_eq!(read["nodes"][0]["params"][0], serde_json::json!({ "key": "count", "value": "3" }));
+    assert_eq!(read["nodes"][1]["position"]["x"].as_f64(), Some(100.0));
+    assert_eq!(read["edges"][0]["from"], serde_json::json!({ "node": "n1", "port": "out" }));
+}

@@ -1,25 +1,10 @@
 {
   "workingGraph": null,
-  "lhs": null,
-  "rhs": null,
+  "rule": null,
   "parameterBindings": null,
   "ruleLayout": {
     "entries": {
-      "lhs-match": {
-        "precondition": "any",
-        "operation": {
-          "kind": "set",
-          "value": {
-            "x": {
-              "bits": "403e000000000000"
-            },
-            "y": {
-              "bits": "4044000000000000"
-            }
-          }
-        }
-      },
-      "rhs-set-0": {
+      "a": {
         "precondition": "any",
         "operation": {
           "kind": "set",
@@ -28,7 +13,21 @@
               "bits": "4034000000000000"
             },
             "y": {
-              "bits": "4069000000000000"
+              "bits": "4044000000000000"
+            }
+          }
+        }
+      },
+      "n": {
+        "precondition": "any",
+        "operation": {
+          "kind": "set",
+          "value": {
+            "x": {
+              "bits": "407cc00000000000"
+            },
+            "y": {
+              "bits": "4044000000000000"
             }
           }
         }

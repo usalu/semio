@@ -1,0 +1,10 @@
+[
+  { "device": "desktop", "wantedBytes": null, "minimumBytes": null, "grantedBytes": 536870912 },
+  { "device": "desktop", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 2147483648 },
+  { "device": "desktop", "wantedBytes": 4294967296, "minimumBytes": null, "grantedBytes": 2147483648 },
+  { "device": "tablet", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 1073741824 },
+  { "device": "mobile", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 536870912 },
+  { "device": "mobile", "wantedBytes": 268435456, "minimumBytes": null, "grantedBytes": 268435456 },
+  { "device": "desktop", "wantedBytes": 600000000, "minimumBytes": null, "grantedBytes": 599982080 },
+  { "device": "mobile", "wantedBytes": 2147483648, "minimumBytes": 1073741824, "grantedBytes": null }
+]

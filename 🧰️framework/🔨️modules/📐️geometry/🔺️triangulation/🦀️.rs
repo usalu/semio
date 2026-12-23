@@ -3,15 +3,65 @@
 //! Deterministic, exact on the input vertices (no Steiner points): every triangle corner is an input vertex, so the triangle areas sum to the polygon area minus the hole areas.
 //! Collinear boundary vertices are kept (a vertex lying on a boundary edge splits the adjacent triangle), so the boundary of the triangulation equals the input rings vertex for vertex; this keeps developed curved faces crack-free.
 //! Rings may come in either orientation; the outer ring is normalised to counter-clockwise and holes to clockwise internally. Output triangles are counter-clockwise.
+//! A ring set that no triangulation can cover exactly is refused with a [`TriangulationRefusal`] and no triangle at all.
 
 use crate::vector::cross;
 use crate::Point;
 
-/// 🔺️ Vertices (outer ring followed by every hole, in input order) and triangle index triples into them.
+const DISTANCE_TOLERANCE: f64 = 1e-9;
+
+/// 🚫️ Why no triangulation of a ring set can be exact.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TriangulationRefusal {
+    Degenerate,
+    SelfIntersecting,
+    HoleOutside,
+    OverlappingHoles,
+    Stalled,
+}
+
+impl TriangulationRefusal {
+    /// 🗂️ Every refusal.
+    pub const ALL: [Self; 5] = [Self::Degenerate, Self::SelfIntersecting, Self::HoleOutside, Self::OverlappingHoles, Self::Stalled];
+
+    /// 🏷️ The language-neutral identifier.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Degenerate => "degenerate",
+            Self::SelfIntersecting => "selfIntersecting",
+            Self::HoleOutside => "holeOutside",
+            Self::OverlappingHoles => "overlappingHoles",
+            Self::Stalled => "stalled",
+        }
+    }
+
+    /// 🌐️ The English and German text.
+    pub fn messages(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Degenerate => ("the polygon encloses no area", "Das Polygon umschließt keine Fläche"),
+            Self::SelfIntersecting => ("the polygon outline intersects itself", "Der Umriss des Polygons schneidet sich selbst"),
+            Self::HoleOutside => ("a hole crosses or lies outside the polygon outline", "Ein Loch schneidet den Umriss des Polygons oder liegt außerhalb"),
+            Self::OverlappingHoles => ("two holes of the polygon overlap", "Zwei Löcher des Polygons überlappen sich"),
+            Self::Stalled => ("the polygon cannot be split into triangles that cover it exactly", "Das Polygon lässt sich nicht in Dreiecke zerlegen, die es genau bedecken"),
+        }
+    }
+}
+
+impl std::fmt::Display for TriangulationRefusal {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.messages().0)
+    }
+}
+
+impl std::error::Error for TriangulationRefusal {}
+
+/// 🔺️ Vertices (outer ring followed by every hole, in input order) and triangle index triples into them; a refused ring set has a
+/// `refusal` and no triangles.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Triangulation {
     pub vertices: Vec<Point>,
     pub triangles: Vec<[u32; 3]>,
+    pub refusal: Option<TriangulationRefusal>,
 }
 
 impl Triangulation {
@@ -27,7 +77,119 @@ fn cross2(a: Point, b: Point, c: Point) -> f64 {
 
 fn ring_area(points: &[Point], ring: &[usize]) -> f64 {
     let n = ring.len();
-    (0..n).map(|i| cross(points[ring[i]] - Point::ZERO, points[ring[(i + 1) % n]] - Point::ZERO)).sum::<f64>() / 2.0
+    let origin = points[ring[0]];
+    (0..n).map(|i| cross(points[ring[i]] - origin, points[ring[(i + 1) % n]] - origin)).sum::<f64>() / 2.0
+}
+
+fn enclosed_area(ring: &[Point]) -> f64 {
+    let n = ring.len();
+    (0..n).map(|i| cross2(ring[0], ring[i], ring[(i + 1) % n])).sum::<f64>().abs() / 2.0
+}
+
+fn extent(rings: &[&[Point]]) -> f64 {
+    let mut low = (f64::INFINITY, f64::INFINITY);
+    let mut high = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for p in rings.iter().flat_map(|ring| ring.iter()) {
+        low = (low.0.min(p.x), low.1.min(p.y));
+        high = (high.0.max(p.x), high.1.max(p.y));
+    }
+    (high.0 - low.0).max(high.1 - low.1).max(0.0)
+}
+
+fn side(a: Point, b: Point, p: Point, tolerance: f64) -> i8 {
+    let distance = cross2(a, b, p) / (b - a).hypot();
+    if distance > tolerance {
+        1
+    } else if distance < -tolerance {
+        -1
+    } else {
+        0
+    }
+}
+
+fn first_crossing(rings: &[&[Point]], tolerance: f64) -> Option<(usize, usize)> {
+    let mut edges: Vec<(f64, f64, Point, Point, usize)> = Vec::new();
+    for (id, ring) in rings.iter().enumerate() {
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            if (b - a).hypot() > tolerance {
+                edges.push((a.x.min(b.x), a.x.max(b.x), a, b, id));
+            }
+        }
+    }
+    edges.sort_by(|left, right| left.0.total_cmp(&right.0));
+    for (i, &(_, high, a, b, ring)) in edges.iter().enumerate() {
+        for &(low, _, c, d, other) in &edges[i + 1..] {
+            if low > high {
+                break;
+            }
+            if side(a, b, c, tolerance) * side(a, b, d, tolerance) < 0 && side(c, d, a, tolerance) * side(c, d, b, tolerance) < 0 {
+                return Some((ring.min(other), ring.max(other)));
+            }
+        }
+    }
+    None
+}
+
+fn on_boundary(ring: &[Point], p: Point, tolerance: f64) -> bool {
+    (0..ring.len()).any(|i| {
+        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+        let edge = b - a;
+        let length = edge.x * edge.x + edge.y * edge.y;
+        let t = if length > 0.0 { (((p.x - a.x) * edge.x + (p.y - a.y) * edge.y) / length).clamp(0.0, 1.0) } else { 0.0 };
+        (p.x - a.x - edge.x * t).hypot(p.y - a.y - edge.y * t) <= tolerance
+    })
+}
+
+fn inside(ring: &[Point], p: Point) -> bool {
+    (0..ring.len()).fold(false, |odd, i| {
+        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+        if (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x) {
+            !odd
+        } else {
+            odd
+        }
+    })
+}
+
+/// 🔎️ The defect that keeps `outer` with `holes` from being triangulated exactly, `None` for a simple outline whose simple holes lie
+/// inside it and apart from each other. Holes with fewer than three vertices are ignored.
+pub fn ring_defect(outer: &[Point], holes: &[Vec<Point>]) -> Option<TriangulationRefusal> {
+    if outer.len() < 3 {
+        return Some(TriangulationRefusal::Degenerate);
+    }
+    let rings: Vec<&[Point]> = std::iter::once(outer).chain(holes.iter().map(Vec::as_slice).filter(|hole| hole.len() >= 3)).collect();
+    if rings.iter().flat_map(|ring| ring.iter()).any(|p| !p.x.is_finite() || !p.y.is_finite()) {
+        return Some(TriangulationRefusal::Degenerate);
+    }
+    let size = extent(&rings);
+    let tolerance = DISTANCE_TOLERANCE * size;
+    if let Some((first, second)) = first_crossing(&rings, tolerance) {
+        return Some(if first == second {
+            TriangulationRefusal::SelfIntersecting
+        } else if first == 0 {
+            TriangulationRefusal::HoleOutside
+        } else {
+            TriangulationRefusal::OverlappingHoles
+        });
+    }
+    if enclosed_area(outer) <= tolerance * size {
+        return Some(TriangulationRefusal::Degenerate);
+    }
+    for (index, hole) in rings.iter().enumerate().skip(1) {
+        for i in 0..hole.len() {
+            let (a, b) = (hole[i], hole[(i + 1) % hole.len()]);
+            for probe in [a, Point::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)] {
+                if !on_boundary(outer, probe, tolerance) && !inside(outer, probe) {
+                    return Some(TriangulationRefusal::HoleOutside);
+                }
+                if rings.iter().enumerate().skip(1).any(|(other, ring)| other != index && !on_boundary(ring, probe, tolerance) && inside(ring, probe)) {
+                    return Some(TriangulationRefusal::OverlappingHoles);
+                }
+            }
+        }
+    }
+    None
 }
 
 struct Nodes {
@@ -147,7 +309,7 @@ fn unlink(nodes: &mut Nodes, node: usize) -> usize {
     n
 }
 
-/// 🔻️ Triangulates `outer` with `holes`; degenerate rings (fewer than three vertices) are ignored.
+/// 🔻️ Triangulates `outer` with `holes`, exactly or not at all; holes with fewer than three vertices are ignored. See [`ring_defect`].
 pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
     let mut vertices: Vec<Point> = outer.to_vec();
     let mut offsets = vec![0usize];
@@ -155,8 +317,8 @@ pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
         offsets.push(vertices.len());
         vertices.extend_from_slice(hole);
     }
-    let mut result = Triangulation { vertices, triangles: Vec::new() };
-    if outer.len() < 3 {
+    let mut result = Triangulation { vertices, triangles: Vec::new(), refusal: ring_defect(outer, holes) };
+    if result.refusal.is_some() {
         return result;
     }
     let points = result.vertices.clone();
@@ -226,6 +388,13 @@ pub fn triangulate(outer: &[Point], holes: &[Vec<Point>]) -> Triangulation {
             result.triangles[i] = [a as u32, v as u32, c];
             result.triangles.push([v as u32, b as u32, c]);
         }
+    }
+    let rings: Vec<&[Point]> = std::iter::once(outer).chain(holes.iter().map(Vec::as_slice).filter(|hole| hole.len() >= 3)).collect();
+    let expected = enclosed_area(outer) - rings[1..].iter().map(|hole| enclosed_area(hole)).sum::<f64>();
+    let size = extent(&rings);
+    if (result.area() - expected).abs() > DISTANCE_TOLERANCE * size * size {
+        result.triangles.clear();
+        result.refusal = Some(TriangulationRefusal::Stalled);
     }
     result
 }

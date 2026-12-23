@@ -85,6 +85,7 @@ fn an_unknown_kind_and_bad_content_paint_a_placeholder() {
 fn eviction_keeps_the_bytes_bounded_and_the_latest_drawing() {
     let mut host = CardHost::new(entry, 2000);
     for width in 0..100 {
+        host.begin_pass();
         let key = CardKey::preview("shape", "{}", 0, [100.0 + f64::from(width), 80.0], 1.0);
         assert!(host.settle(&key, || None, 8, &BoxServices).status.done());
         assert!(host.bytes() <= 2000, "{}", host.bytes());
@@ -219,15 +220,17 @@ fn a_translucent_group_reaches_the_canvas_and_the_encoders_as_one_unit() {
 }
 
 #[test]
-fn peeking_lends_a_finished_drawing_without_running_a_job() {
-    let mut host = CardHost::new(slow, CARD_CACHE_BYTES);
+fn findings_are_read_without_running_a_job_and_outlive_the_drawing() {
+    let mut host = CardHost::new(slow, 0);
     let key = CardKey::preview("slow", "{}", 0, [10.0, 10.0], 1.0);
     host.advance(&key, || None, 1, &BoxServices);
-    assert!(host.peek("slow", "{}", 0, [10.0, 10.0]).is_none());
-    let finished = host.settle(&key, || None, 8, &BoxServices).finished.expect("drawn");
-    assert!(Rc::ptr_eq(&finished, &host.peek("slow", "{}", 0, [10.0, 10.0]).expect("peeked")));
-    assert!(host.peek("slow", "{}", 1, [10.0, 10.0]).is_none());
-    assert_eq!(host.opens(), 1);
+    assert!(host.findings("slow", "{}", 0, [10.0, 10.0]).is_none());
+    assert!(host.settle(&key, || None, 8, &BoxServices).status.done());
+    host.begin_pass();
+    host.settle(&CardKey::preview("slow", "{}", 0, [20.0, 10.0], 1.0), || None, 8, &BoxServices);
+    assert_eq!(host.findings("slow", "{}", 0, [10.0, 10.0]), Some(Vec::new()));
+    assert!(host.findings("slow", "{}", 1, [10.0, 10.0]).is_none());
+    assert_eq!(host.opens(), 2);
 }
 
 fn area(pieces: &[Vec<[f64; 2]>]) -> f64 {
@@ -255,4 +258,168 @@ fn trapezoids_fill_concave_outlines_holes_and_clips_exactly() {
     assert!((area(&paint::trapezoids(&[(vec![concave], false), (vec![clip], false)])) - 900.0).abs() < 1e-6);
     let square = ring(&[[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]);
     assert_eq!(paint::trapezoids(&[(vec![square], false)]).len(), 1);
+}
+
+thread_local! {
+    static PNG_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn counted_png(_: u32, _: u32, pixels: &[u8]) -> Option<Vec<u8>> {
+    PNG_CALLS.set(PNG_CALLS.get() + 1);
+    Some(pixels.to_vec())
+}
+
+/// 🖼️ A job with the same picture as partial for three turns.
+struct Picture(usize);
+
+fn picture_drawing() -> CardDrawing {
+    CardDrawing { size: [10.0, 10.0], nodes: vec![CardNode::Image(CardImage { at: [0.0, 0.0], size: [10.0, 10.0], columns: 8, rows: 8, pixels: vec![7; 256] })] }
+}
+
+impl CardJob for Picture {
+    fn step(&mut self, _: CardBudget, _: &dyn CardServices) -> CardTurn {
+        self.0 -= 1;
+        match self.0 {
+            0 => CardTurn::Ready { drawing: picture_drawing(), issues: Vec::new() },
+            left => CardTurn::Pending { progress: CardProgress { done: 4 - left, total: 4 }, partial: Some(picture_drawing()) },
+        }
+    }
+}
+
+static PICTURE: CardEntry = CardEntry { descriptor: &SLOW_DESCRIPTOR, open: |_| Box::new(Picture(4)) };
+
+fn picture(kind: &str) -> Option<&'static CardEntry> {
+    (kind == "slow").then_some(&PICTURE)
+}
+
+#[test]
+fn a_continuous_resize_keeps_making_progress() {
+    let mut host = CardHost::new(slow, CARD_CACHE_BYTES);
+    let shown = (0..30).filter(|step| host.advance(&CardKey::preview("slow", "{}", 0, [10.0 + f64::from(*step), 10.0], 1.0), || None, 1, &BoxServices).finished.is_some()).count();
+    assert!(shown >= 27, "only {shown} of 30 resize steps showed a picture");
+    assert!(host.opens() <= 11, "{} jobs for 30 steps", host.opens());
+}
+
+#[test]
+fn an_unchanged_partial_is_encoded_once() {
+    let mut host = CardHost::new(picture, CARD_CACHE_BYTES);
+    let key = CardKey::preview("slow", "{}", 0, [10.0, 10.0], 1.0);
+    PNG_CALLS.set(0);
+    for _ in 0..3 {
+        let finished = host.advance(&key, || None, 1, &BoxServices).finished.expect("partial");
+        canvas::layers("card", &finished, [0.0, 0.0, 10.0, 10.0], 0.0, counted_png);
+    }
+    assert_eq!(PNG_CALLS.get(), 1);
+}
+
+#[test]
+fn the_preview_resolution_follows_the_visible_size() {
+    let step = |size: f64, pixels_per_unit: f64| CardKey::preview("shape", "{}", 0, [size, size * 0.5], pixels_per_unit).step;
+    assert_eq!(step(10.0, 100.0), Some(7));
+    assert_eq!(step(100.0, 100.0), Some(5));
+    assert_eq!(step(1000.0, 100.0), Some(2));
+    assert_eq!(step(10_000.0, 100.0), Some(-2));
+    assert_eq!(step(100.0, 1.0), Some(0));
+}
+
+thread_local! {
+    static CANCELLED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 🐘️ A job that never finishes and holds 100 MB.
+struct Huge;
+
+impl CardJob for Huge {
+    fn step(&mut self, _: CardBudget, _: &dyn CardServices) -> CardTurn {
+        CardTurn::Pending { progress: CardProgress::default(), partial: None }
+    }
+
+    fn bytes(&self) -> usize {
+        100 << 20
+    }
+}
+
+impl Drop for Huge {
+    fn drop(&mut self) {
+        CANCELLED.set(CANCELLED.get() + 1);
+    }
+}
+
+static HUGE: CardEntry = CardEntry { descriptor: &SLOW_DESCRIPTOR, open: |_| Box::new(Huge) };
+
+fn huge(kind: &str) -> Option<&'static CardEntry> {
+    (kind == "slow").then_some(&HUGE)
+}
+
+fn sized(width: u32) -> CardKey {
+    CardKey::preview("slow", &format!("{{\"n\":{width}}}"), 0, [10.0, 10.0], 1.0)
+}
+
+#[test]
+fn running_jobs_are_counted_bounded_and_swept() {
+    let mut host = CardHost::new(huge, CARD_CACHE_BYTES).with_pending_capacity(250 << 20);
+    host.begin_pass();
+    (0..8).for_each(|card| {
+        host.advance(&sized(card), || None, 1, &BoxServices);
+    });
+    assert_eq!((host.opens(), host.pending_bytes()), (3, 300 << 20), "further cards queue");
+    host.begin_pass();
+    host.advance(&sized(7), || None, 1, &BoxServices);
+    assert_eq!((host.opens(), CANCELLED.get()), (4, 1), "a job no render asked for makes room");
+    (0..20).for_each(|_| host.begin_pass());
+    assert_eq!((host.pending_bytes(), CANCELLED.get()), (0, 4));
+}
+
+#[test]
+fn bytes_count_pixels_and_everything_encoded_from_them() {
+    let mut host = CardHost::new(picture, CARD_CACHE_BYTES);
+    let key = CardKey::preview("slow", "{}", 0, [10.0, 10.0], 1.0);
+    let finished = host.settle(&key, || None, 8, &BoxServices).finished.expect("drawn");
+    let drawn = finished.bytes();
+    assert_eq!(drawn, std::mem::size_of::<CardNode>() + 256);
+    let nodes = canvas::layers("card", &finished, [0.0, 0.0, 10.0, 10.0], 0.0, counted_png);
+    assert_eq!(finished.bytes(), drawn + nodes[0].len() + "data:image/png;base64,".len() + 344);
+    host.advance(&key, || None, 1, &BoxServices);
+    assert_eq!(host.bytes(), finished.bytes());
+}
+
+#[test]
+fn dragging_one_of_200_cards_serialises_only_that_card() {
+    let mut host = host();
+    let keys: Vec<CardKey> = (0..200).map(|card| CardKey::preview("shape", "{}", 0, [40.0 + f64::from(card % 3), 30.0], 1.0)).collect();
+    let ids: Vec<String> = (0..200).map(|card| format!("card-{card}")).collect();
+    let mut render = |dragged: f64| {
+        for (card, key) in keys.iter().enumerate() {
+            let finished = host.settle(key, || None, 8, &BoxServices).finished.expect("drawn");
+            canvas::layers(&ids[card], &finished, [if card == 0 { dragged } else { card as f64 }, 0.0, 40.0, 30.0], 0.0, png);
+        }
+    };
+    render(0.0);
+    let before = canvas::encodes();
+    (1..=10).for_each(|step| render(f64::from(step)));
+    assert_eq!(canvas::encodes() - before, 10);
+}
+
+#[test]
+fn a_picture_or_geometry_that_cannot_reach_the_canvas_is_a_card_issue() {
+    let mut host = CardHost::new(picture, CARD_CACHE_BYTES);
+    let finished = host.settle(&CardKey::preview("slow", "{}", 0, [10.0, 10.0], 1.0), || None, 8, &BoxServices).finished.expect("drawn");
+    let nodes = canvas::layers("card", &finished, [0.0, 0.0, 10.0, 10.0], 0.0, |_, _, _| None);
+    assert!(nodes.len() == 1 && nodes[0].contains("card.card.broken0"), "{nodes:?}");
+    let codes: Vec<&str> = host.findings("slow", "{}", 0, [10.0, 10.0]).expect("findings").iter().map(|issue| issue.code).collect();
+    assert_eq!(codes, ["card.picture"]);
+    let path = CardPath { segments: rectangle(f64::NAN, 0.0, 1.0, 1.0), fill: Some([0.0; 4]), ..CardPath::default() };
+    let finished = CardFinished::new(CardDrawing { size: [10.0, 10.0], nodes: vec![CardNode::Path(path)] }, Vec::new(), false);
+    let nodes = canvas::layers("card", &finished, [0.0, 0.0, 10.0, 10.0], 0.0, png);
+    assert!(nodes[0].contains("broken0") && !nodes[0].contains("NaN"), "{nodes:?}");
+    assert_eq!(fault_issues(finished.faults.get()).map(|issue| issue.code).collect::<Vec<_>>(), ["card.geometry"]);
+}
+
+#[test]
+fn an_unreadable_source_refuses_the_card_with_its_own_issue() {
+    let mut host = host();
+    let damaged = || Err(CardIssue { code: "card.asset-broken", severity: CardSeverity::Error, en: "Damaged".into(), de: "Beschädigt".into() });
+    let view = host.settle_from(&CardKey::preview("shape", "{}", 1, [10.0, 10.0], 1.0), damaged, 8, &BoxServices);
+    assert_eq!((view.status, view.finished.expect("placeholder").issues[0].code), (CardStatus::Refused, "card.asset-broken"));
+    assert_eq!(host.opens(), 0);
 }

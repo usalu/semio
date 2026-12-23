@@ -10,7 +10,7 @@ extern crate semio_framework_schema as framework_schema;
 use semio_s_artifact_stdio_semio_document::schema::snapshot::{DocBlock, SemioDocumentSnapshot};
 use std::sync::Arc;
 
-pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_SCHEMA};
+pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_SCHEMA, WRITER_EXPORT_STDIO_KINDS, WRITER_IMPORT_STDIO_KINDS};
 
 pub use semio_s_artifact_writer_writer_schema::{default_uri};
 
@@ -100,6 +100,7 @@ pub mod standards {
                 #[path = "."]
                 pub mod io {
                     pub use semio_s_artifact_writer_writer_v1::standards::v1::subsets::any::io::*;
+pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::exchange;
 pub mod binary {
     pub use semio_s_artifact_writer_writer_v1::standards::v1::subsets::any::io::binary::*;
     pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::binary::diff;
@@ -124,6 +125,7 @@ pub mod text {
                             pub mod artifacts {
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
+                                pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::html;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::docx;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
@@ -138,6 +140,7 @@ pub mod text {
                             pub mod artifacts {
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
+                                pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::html;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::docx;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::md;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
@@ -189,6 +192,7 @@ pub use semio_s_artifact_writer_writer_tests::editor::writer::demo_session;
             pub use semio_s_artifact_writer_writer_operations::editor::writer::commands::engagement_input;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::engagement_submit;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::format_document;
+            pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::media;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::lint_document;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::open_document;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::request_completions;

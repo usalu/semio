@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "cubeLevels": 3,
+  "rawObj": "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n",
+  "coveredElsewhere": ["packUvIslands", "averageUvScale"],
+  "cases": [
+    { "tool": "subdivide", "fuel": 2 },
+    { "tool": "decimate", "fuel": 2 },
+    { "tool": "triangulate", "fuel": 1 },
+    { "tool": "unwrapActive", "fuel": 1 },
+    { "tool": "joinObjects", "fuel": 2 },
+    { "tool": "paintFill", "fuel": 4096 },
+    { "tool": "fillBucket", "fuel": 4096 },
+    { "tool": "importMeshFile", "fuel": 1 }
+  ]
+}

@@ -1,5 +1,8 @@
 //! 📨️ An immutable submission keeps the labels and kinds that accompanied its answers.
 
+#[path = "📊️report/🦀️.rs"]
+pub mod report;
+
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -31,7 +34,7 @@ impl FormsResponse {
     }
 }
 
-/// ✅️ Validates all visible answers before atomically admitting an immutable response.
+/// ✅️ Validates all shown answers before atomically admitting an immutable response.
 pub fn prepare_response(
     definition: &crate::schema::definition::FormsDefinition,
     values: &crate::playbook::PlaybookValues,
@@ -39,15 +42,51 @@ pub fn prepare_response(
     submitted_at: u64,
     definition_version: String,
 ) -> Result<FormsResponse, Vec<crate::schema::validation::FormsAnswerError>> {
-    let errors: Vec<_> = definition.steps.iter().flat_map(|step| crate::schema::validation::step_errors(step, values)).collect();
+    let effective = crate::playbook::effective_values(&definition.steps, values);
+    let errors: Vec<_> = definition.steps.iter().flat_map(|step| crate::schema::validation::step_errors(step, &effective)).collect();
     if !errors.is_empty() { return Err(errors); }
-    let answers = definition.steps.iter().flat_map(|step| crate::playbook::visible_blocks(step, values)).filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(|question| FormsAnswer {
+    let answers = definition.steps.iter().flat_map(|step| crate::playbook::visible_blocks(step, &effective)).filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(|question| FormsAnswer {
         question_id: question.id.clone(),
         label: question.label.clone(),
         kind: question.kind.clone(),
-        value: values.get(&question.id).cloned().unwrap_or(semio_framework_value::DslValue::Null),
+        value: effective.get(&question.id).cloned().unwrap_or(semio_framework_value::DslValue::Null),
     }).collect();
     Ok(FormsResponse { id, submitted_at, definition_version, answers })
 }
 
+/// 🔀️ One way the form differs from the one the respondent filled in: `removed`, `changed` or `added`.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct FormsAnswerDrift {
+    pub question_id: String,
+    pub label: String,
+    pub change: String,
+}
 
+/// 🧭️ What to tell the respondent before submitting against `current` what was answered on `seen`: answers whose question
+/// is gone or now hidden, answered questions that ask something else, and questions that are new.
+pub fn answer_drift(seen: &crate::schema::definition::FormsDefinition, current: &crate::schema::definition::FormsDefinition, values: &crate::playbook::PlaybookValues) -> Vec<FormsAnswerDrift> {
+    let effective = crate::playbook::effective_values(&current.steps, values);
+    let answerable = |definition: &'_ crate::schema::definition::FormsDefinition| -> Vec<crate::FormQuestion> { definition.steps.iter().flat_map(|step| &step.blocks).filter(|question| !matches!(question.kind.as_str(), "note" | "image")).cloned().collect() };
+    let before = answerable(seen);
+    let after = answerable(current);
+    let shown: std::collections::HashSet<&str> = current.steps.iter().flat_map(|step| crate::playbook::visible_blocks(step, &effective)).map(|question| question.id.as_str()).collect();
+    let now: std::collections::HashMap<&str, &crate::FormQuestion> = after.iter().map(|question| (question.id.as_str(), question)).collect();
+    let known: std::collections::HashSet<&str> = before.iter().map(|question| question.id.as_str()).collect();
+    let drift = |question: &crate::FormQuestion, change: &str| FormsAnswerDrift { question_id: question.id.clone(), label: question.label.clone(), change: change.into() };
+    let mut drifts = Vec::new();
+    for question in &before {
+        if values.get(&question.id).is_none_or(|value| crate::schema::validation::is_unanswered(question, value)) { continue; }
+        match now.get(question.id.as_str()) {
+            Some(next) if shown.contains(question.id.as_str()) => if asks_something_else(question, next) { drifts.push(drift(next, "changed")); },
+            _ => drifts.push(drift(question, "removed")),
+        }
+    }
+    drifts.extend(after.iter().filter(|question| !known.contains(question.id.as_str()) && shown.contains(question.id.as_str())).map(|question| drift(question, "added")));
+    drifts
+}
+
+/// ⚖️ Whether an answer to `before` may mean something else as an answer to `after`.
+fn asks_something_else(before: &crate::FormQuestion, after: &crate::FormQuestion) -> bool {
+    before.kind != after.kind || before.label != after.label || before.required != after.required || before.options != after.options || before.rows != after.rows || before.rules != after.rules || before.allow_other != after.allow_other || before.min != after.min || before.max != after.max || before.step != after.step || before.unit != after.unit || before.fields != after.fields
+}

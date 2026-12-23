@@ -120,10 +120,60 @@ pub mod standards {
                     pub mod import {
                         #[path = "."]
                         pub mod deserializers {
+                            #[path = "../../../../../../../🚪️io/📥️import/🧩️deserializers/🕸️board/🦀️.rs"]
+                            pub mod board;
                             #[path = "."]
                             pub mod artifacts {
                                 pub use semio_s_artifact_puzzle_2d_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_puzzle_2d_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                #[path = "."]
+                                pub mod svg {
+                                    #[path = "."]
+                                    pub mod v1_1 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dxf {
+                                    #[path = "."]
+                                    pub mod v_r12 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📐️dxf/🔖️r12/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dwg {
+                                    #[path = "."]
+                                    pub mod v_ac1024 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod pdf {
+                                    #[path = "."]
+                                    pub mod v1_4 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -159,6 +209,18 @@ pub mod standards {
                                     }
                                 }
                                 pub use semio_s_artifact_puzzle_2d_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                #[path = "."]
+                                pub mod pdf {
+                                    #[path = "."]
+                                    pub mod v1_4 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 #[path = "."]
                                 pub mod dwg {
                                     #[path = "."]

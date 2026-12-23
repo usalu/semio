@@ -32,6 +32,7 @@ semio-ui-locale = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-s-artifact-draw-drawing-model = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
@@ -49,7 +50,11 @@ semio-framework-io-ports = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 
 semio-s-artifact-stdio-semio-base = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-document = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📑️document/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-image = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-presentation = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📽️presentation/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-drawing = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-drawing-import = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-drawing-export = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/📖️pdf/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-step-snapshot = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
@@ -82,3 +87,5 @@ semio-repo-test-host = { path = "../../../../../../../../../../../../🧰️fram
 semio-s-artifact-stdio-svg = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🎨️svg/📦️packages/🦀️rust" }
 
 lopdf = { version = "0.44", default-features = false }
+png = "0.18"
+roxmltree = "0.21"

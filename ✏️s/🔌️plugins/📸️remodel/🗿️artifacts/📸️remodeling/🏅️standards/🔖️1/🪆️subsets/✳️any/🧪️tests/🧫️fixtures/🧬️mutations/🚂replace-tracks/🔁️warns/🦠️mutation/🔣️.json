@@ -5,19 +5,19 @@
       "id": "orbit-track-a",
       "length": 9,
       "class": "static",
-      "meanSpeedMS": 0.0
+      "meanSpeed": 0.0
     },
     {
       "id": "orbit-track-b",
       "length": 7,
       "class": "moving",
-      "meanSpeedMS": 0.75
+      "meanSpeed": 0.75
     },
     {
       "id": "orbit-track-c",
       "length": 4,
       "class": "moving",
-      "meanSpeedMS": 0.125
+      "meanSpeed": 0.125
     }
   ]
 }

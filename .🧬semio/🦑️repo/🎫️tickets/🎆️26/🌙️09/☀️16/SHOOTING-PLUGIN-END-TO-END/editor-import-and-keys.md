@@ -21,7 +21,7 @@ Nothing was tried in the running app.
 
 ## 2. Large models
 
-The tightest limit is sync, not the picker: one operation carries at most 262,144 bytes, so an import above 193,512 bytes stays on the machine it was made on. The app now says so in English and German. The colleague's blob transfer has arrived, but it carries images only. What it needs for models, and what Shooting has to do, is in section 4 of the design.
+The tightest limit is sync, not the picker: one operation carries at most 262,144 bytes, so an import above 193,512 bytes stays on the machine it was made on. The app now says so in English and German. The framework now has a reference for stored files, but upload, download and the hub still handle images only and ignore a file reference without an error. The calls Shooting will use and what blocks them are in sections 3 and 4 of the design.
 
 ## 3. Keys
 

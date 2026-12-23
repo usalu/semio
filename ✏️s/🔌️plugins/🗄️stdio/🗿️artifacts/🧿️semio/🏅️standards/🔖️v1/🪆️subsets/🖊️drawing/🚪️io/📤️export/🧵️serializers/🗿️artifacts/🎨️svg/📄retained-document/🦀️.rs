@@ -17,9 +17,9 @@ pub struct RetainedSvgStroke<'a> { pub color: &'a SemioRgba, pub width: f64 }
 pub struct RetainedSvgInput<'a> { pub canvas: &'a DrawCanvas, pub layer_id: &'a str, pub group_translation: &'a SemioPoint2, pub stroke: Option<RetainedSvgStroke<'a>>, pub segments: &'a [PathSegment] }
 
 #[derive(Clone, Copy)]
-enum NumberKind { Transform, ViewBox, Width, Height, StrokeColor, StrokeWidth }
+enum NumberKind { Transform, ViewBox, Width, Height, StrokeColor, StrokeWidth, StrokeOpacity }
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum AttributeKind { Path, Fill, Stroke, StrokeWidth, Id, Transform, ViewBox, Width, Height, Xmlns }
+enum AttributeKind { Path, Fill, Stroke, StrokeWidth, StrokeOpacity, Id, Transform, ViewBox, Width, Height, Xmlns }
 struct NumberBuffer { bytes: [u8; 720], length: usize }
 impl Default for NumberBuffer { fn default() -> Self { Self { bytes: [0; 720], length: 0 } } }
 impl NumberBuffer {
@@ -31,6 +31,7 @@ impl NumberBuffer {
             NumberKind::ViewBox => write!(self, "0 0 {} {}", canvas.width, canvas.height), NumberKind::Width => write!(self, "{}", canvas.width), NumberKind::Height => write!(self, "{}", canvas.height),
             NumberKind::StrokeColor => super::v1_1::write_draw_color(self, stroke.ok_or(std::fmt::Error)?.color),
             NumberKind::StrokeWidth => write!(self, "{}", stroke.ok_or(std::fmt::Error)?.width),
+            NumberKind::StrokeOpacity => write!(self, "{}", stroke.ok_or(std::fmt::Error)?.color.a),
         }
     }
     fn source(&self) -> &str { std::str::from_utf8(&self.bytes[..self.length]).expect("format writes UTF-8") }
@@ -79,20 +80,21 @@ impl RetainedSvgWriter {
         Ok(())
     }
     fn translated(input: &RetainedSvgInput<'_>) -> bool { input.group_translation.x != 0.0 || input.group_translation.y != 0.0 }
+    fn stroke_attributes(input: &RetainedSvgInput<'_>) -> usize { input.stroke.map_or(0, |stroke| 3 + usize::from(stroke.color.a < 1.0)) }
     fn attribute_kind(&self, input: &RetainedSvgInput<'_>) -> Option<AttributeKind> {
-        let stroke = usize::from(input.stroke.is_some()) * 3;
+        let stroke = Self::stroke_attributes(input);
         let translated = usize::from(Self::translated(input));
         match self.attribute_index {
-            0 => Some(AttributeKind::Path), 1 if stroke != 0 => Some(AttributeKind::Fill), 2 if stroke != 0 => Some(AttributeKind::Stroke), 3 if stroke != 0 => Some(AttributeKind::StrokeWidth),
+            0 => Some(AttributeKind::Path), 1 if stroke != 0 => Some(AttributeKind::Fill), 2 if stroke != 0 => Some(AttributeKind::Stroke), 3 if stroke != 0 => Some(AttributeKind::StrokeWidth), 4 if stroke == 4 => Some(AttributeKind::StrokeOpacity),
             index if index == 1 + stroke => Some(AttributeKind::Id), index if translated != 0 && index == 2 + stroke => Some(AttributeKind::Transform),
             index if index == 2 + stroke + translated => Some(AttributeKind::ViewBox), index if index == 3 + stroke + translated => Some(AttributeKind::Width),
             index if index == 4 + stroke + translated => Some(AttributeKind::Height), index if index == 5 + stroke + translated => Some(AttributeKind::Xmlns), _ => None,
         }
     }
-    fn attribute_name(&self, input: &RetainedSvgInput<'_>) -> &'static str { match self.attribute_kind(input) { Some(AttributeKind::Path) => "d", Some(AttributeKind::Fill) => "fill", Some(AttributeKind::Stroke) => "stroke", Some(AttributeKind::StrokeWidth) => "stroke-width", Some(AttributeKind::Id) => "id", Some(AttributeKind::Transform) => "transform", Some(AttributeKind::ViewBox) => "viewBox", Some(AttributeKind::Width) => "width", Some(AttributeKind::Height) => "height", Some(AttributeKind::Xmlns) => "xmlns", None => "" } }
+    fn attribute_name(&self, input: &RetainedSvgInput<'_>) -> &'static str { match self.attribute_kind(input) { Some(AttributeKind::Path) => "d", Some(AttributeKind::Fill) => "fill", Some(AttributeKind::Stroke) => "stroke", Some(AttributeKind::StrokeWidth) => "stroke-width", Some(AttributeKind::StrokeOpacity) => "stroke-opacity", Some(AttributeKind::Id) => "id", Some(AttributeKind::Transform) => "transform", Some(AttributeKind::ViewBox) => "viewBox", Some(AttributeKind::Width) => "width", Some(AttributeKind::Height) => "height", Some(AttributeKind::Xmlns) => "xmlns", None => "" } }
     fn node_name(&self) -> &'static str { match self.node_index { 0 => "path", 1 => "g", 2 => "svg", _ => "" } }
     fn value<'a>(&'a self, input: &'a RetainedSvgInput<'_>) -> &'a str {
-        match self.attribute_kind(input) { Some(AttributeKind::Fill) => "none", Some(AttributeKind::Id) if self.value_part == 0 => "layer-", Some(AttributeKind::Id) => input.layer_id, Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height) => self.number.source(), Some(AttributeKind::Xmlns) => "http://www.w3.org/2000/svg", _ => "" }
+        match self.attribute_kind(input) { Some(AttributeKind::Fill) => "none", Some(AttributeKind::Id) if self.value_part == 0 => "layer-", Some(AttributeKind::Id) => input.layer_id, Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::StrokeOpacity | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height) => self.number.source(), Some(AttributeKind::Xmlns) => "http://www.w3.org/2000/svg", _ => "" }
     }
     fn attribute_text(&self, name: bool) -> Result<&RetainedXmlText, ValueError> { let attribute = self.attribute.as_ref().ok_or_else(|| ValueError::invariant("SVG attribute disappeared"))?; Ok(if name { &attribute.name } else { &attribute.value }) }
     fn node_text(&self) -> Result<&RetainedXmlText, ValueError> { match &self.node.as_ref().ok_or_else(|| ValueError::invariant("SVG node disappeared"))?.value { RetainedXmlNodeKind::Element { name, .. } => Ok(name), _ => Err(ValueError::invariant("SVG node changed")) } }
@@ -118,7 +120,7 @@ impl RetainedSvgWriter {
             Phase::NameClose | Phase::ValueClose | Phase::NodeNameClose if this.append.terminal_is_empty() => header(std::mem::size_of::<Phase>()),
             Phase::NameClose | Phase::ValueClose | Phase::NodeNameClose => (ErasedSnapshotRetirement::next_demand(&this.append, body)?, this.append.next_computational_work(body)?),
             Phase::NameReset | Phase::ValueReset | Phase::NodeNameReset => header(std::mem::size_of::<PagedUtf8AppendCursor>() + std::mem::size_of::<Phase>() + std::mem::size_of::<u8>()),
-            Phase::ValueFormat if matches!(this.attribute_kind(input), Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height)) => (RetirementDemand { copy_bytes: 720 + std::mem::size_of::<usize>() + std::mem::size_of::<Phase>(), depth: 1, ..Default::default() }, 7),
+            Phase::ValueFormat if matches!(this.attribute_kind(input), Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::StrokeOpacity | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height)) => (RetirementDemand { copy_bytes: 720 + std::mem::size_of::<usize>() + std::mem::size_of::<Phase>(), depth: 1, ..Default::default() }, 7),
             Phase::ValueFormat => header(std::mem::size_of::<Phase>()),
             Phase::SegmentCheck => (RetirementDemand { copy_bytes: std::mem::size_of::<Phase>(), depth: 1, ..Default::default() }, 8),
             Phase::SegmentStart if this.path.terminal_is_empty() && this.segment_index < input.segments.len() => (this.path.next_demand(this.attribute_text(false)?, body)?, this.path.next_work_demand(this.attribute_text(false)?, body)?),
@@ -170,7 +172,7 @@ impl RetainedSvgWriter {
             }
             match this.phase {
                 Phase::NameWrite | Phase::ValueWrite | Phase::NodeNameWrite if !this.append.complete => {
-                    let source = match this.phase { Phase::NameWrite => this.attribute_name(input), Phase::NodeNameWrite => this.node_name(), _ => match this.attribute_kind(input) { Some(AttributeKind::Fill) => "none", Some(AttributeKind::Id) if this.value_part == 0 => "layer-", Some(AttributeKind::Id) => input.layer_id, Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height) => this.number.source(), Some(AttributeKind::Xmlns) => "http://www.w3.org/2000/svg", _ => "" } };
+                    let source = match this.phase { Phase::NameWrite => this.attribute_name(input), Phase::NodeNameWrite => this.node_name(), _ => match this.attribute_kind(input) { Some(AttributeKind::Fill) => "none", Some(AttributeKind::Id) if this.value_part == 0 => "layer-", Some(AttributeKind::Id) => input.layer_id, Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::StrokeOpacity | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height) => this.number.source(), Some(AttributeKind::Xmlns) => "http://www.w3.org/2000/svg", _ => "" } };
                     let destination = match this.phase {
                         Phase::NameWrite => &mut this.attribute.as_mut().ok_or_else(|| ValueError::invariant("SVG attribute disappeared"))?.name,
                         Phase::ValueWrite => &mut this.attribute.as_mut().ok_or_else(|| ValueError::invariant("SVG attribute disappeared"))?.value,
@@ -208,8 +210,8 @@ impl RetainedSvgWriter {
             }
             if !effect.performed(work - INPUT_WORK)? { return Err(ValueError::invariant("SVG construction Work was refused")); }
             let copied = match this.phase {
-                Phase::ValueFormat if matches!(this.attribute_kind(input), Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height)) => {
-                    let kind = match this.attribute_kind(input) { Some(AttributeKind::Stroke) => NumberKind::StrokeColor, Some(AttributeKind::StrokeWidth) => NumberKind::StrokeWidth, Some(AttributeKind::Transform) => NumberKind::Transform, Some(AttributeKind::ViewBox) => NumberKind::ViewBox, Some(AttributeKind::Width) => NumberKind::Width, _ => NumberKind::Height };
+                Phase::ValueFormat if matches!(this.attribute_kind(input), Some(AttributeKind::Stroke | AttributeKind::StrokeWidth | AttributeKind::StrokeOpacity | AttributeKind::Transform | AttributeKind::ViewBox | AttributeKind::Width | AttributeKind::Height)) => {
+                    let kind = match this.attribute_kind(input) { Some(AttributeKind::Stroke) => NumberKind::StrokeColor, Some(AttributeKind::StrokeWidth) => NumberKind::StrokeWidth, Some(AttributeKind::StrokeOpacity) => NumberKind::StrokeOpacity, Some(AttributeKind::Transform) => NumberKind::Transform, Some(AttributeKind::ViewBox) => NumberKind::ViewBox, Some(AttributeKind::Width) => NumberKind::Width, _ => NumberKind::Height };
                     this.number.format(input.canvas, input.group_translation, input.stroke, kind).map_err(|_| ValueError::invariant("SVG numeric metadata exceeded its bounded buffer").with_retained_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: this.number.length + std::mem::size_of::<usize>(), ..Default::default() }))?;
                     this.number.length + std::mem::size_of::<usize>() + std::mem::size_of::<Phase>()
                 }
@@ -238,7 +240,7 @@ impl RetainedSvgWriter {
                 Phase::AttributeDonate => { this.attribute_index += 1; Phase::AttributeBirth },
                 Phase::NodeBirth if this.node_index < 3 => {
                     let translated = usize::from(Self::translated(input));
-                    let stroke = usize::from(input.stroke.is_some()) * 3;
+                    let stroke = Self::stroke_attributes(input);
                     let (first_attribute, attribute_count, first_child) = match this.node_index { 0 => (0, 1 + stroke, None), 1 => (1 + stroke, 1 + translated, Some(0)), _ => (2 + stroke + translated, 4, Some(1)) };
                     this.node = Some(RetainedXmlNode { next_sibling: None, value: RetainedXmlNodeKind::Element { name: RetainedXmlText::default(), first_attribute, attribute_count, first_child } });
                     Phase::NodeNameWrite

@@ -30,3 +30,7 @@ include!("🧲️marquee-and-navigator-laws/🦀️.rs");
 include!("🪣️host-retirement-fill-and-stroke-laws/🦀️.rs");
 
 include!("📜️editor-scene-document-laws/🦀️.rs");
+
+include!("🧹️asset-release-laws/🦀️.rs");
+
+include!("🚚️image-content-laws/🦀️.rs");

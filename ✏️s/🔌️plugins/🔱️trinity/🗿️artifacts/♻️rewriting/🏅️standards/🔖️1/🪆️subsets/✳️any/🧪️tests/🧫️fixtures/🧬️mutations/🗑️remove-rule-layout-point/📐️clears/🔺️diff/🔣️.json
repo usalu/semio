@@ -1,11 +1,10 @@
 {
   "workingGraph": null,
-  "lhs": null,
-  "rhs": null,
+  "rule": null,
   "parameterBindings": null,
   "ruleLayout": {
     "entries": {
-      "shaft": {
+      "b": {
         "precondition": "present",
         "operation": {
           "kind": "remove"

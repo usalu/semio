@@ -6,6 +6,7 @@ members = [
     "🎮️commands/📤️jobs/📦️packages/🦀️rust",
     "🎮️commands/🧵️retained/📦️packages/🦀️rust",
     "🔨️modules/🎲️board/🎬️scene/📦️packages/🦀️rust",
+    "🔨️modules/🧩️assembly/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",
@@ -33,6 +34,9 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
   version = "0.1.0"
   edition = "2021"
   rust-version = "1.95"
+
+    [workspace.dependencies.semio-framework-hash]
+    path = "../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust"
 
     [workspace.dependencies.semio-framework]
     path = "../../../🧰️framework/📦️packages/🦀️rust"
@@ -68,6 +72,24 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
 
     [workspace.dependencies.semio-s-plugin-puzzle-jobs]
     path = "🎮️commands/📤️jobs/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async]
+    path = "../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-s-artifact-stdio-gltf-model]
+    path = "../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-s-artifact-stdio-semio-base]
+    path = "../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-s-artifact-stdio-semio-mesh]
+    path = "../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-s-artifact-stdio-semio-mesh-import]
+    path = "../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-s-artifact-stdio-semio-mesh-export]
+    path = "../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"

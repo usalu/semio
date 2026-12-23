@@ -15,3 +15,7 @@ mod primitives_topology_reachability_tests;
 mod primitives_topology_compaction_tests;
 #[path = "../../🧵️sew/🧪️tests/🔬️heal/🦀️.rs"]
 mod sew_heal_tests;
+#[path = "../../✏️editors/🔺️euler/🧪️tests/🔬️planar-split/🦀️.rs"]
+mod euler_planar_split_tests;
+#[path = "../../✏️editors/🔁️transform/🧪️tests/🔬️unit/🦀️.rs"]
+mod transform_tests;

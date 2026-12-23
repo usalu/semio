@@ -5,11 +5,6 @@
       "variant": "PinSolution",
       "kind": "pin-solution",
       "tag": 11
-    },
-    {
-      "variant": "RestorePins",
-      "kind": "restore-pins",
-      "tag": 12
     }
   ],
   "cases": [
@@ -431,49 +426,7 @@
       "fault": "mutation.invariant"
     },
     {
-      "id": "duplicate-restore",
-      "beforePins": [
-        {
-          "x": 0,
-          "y": 0,
-          "color": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "color": 1
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "color": 1
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "color": 0
-        }
-      ],
-      "mutation": {
-        "RestorePins": {
-          "pins": [
-            {
-              "x": 0,
-              "y": 0,
-              "color": 0
-            },
-            {
-              "x": 0,
-              "y": 0,
-              "color": 1
-            }
-          ]
-        }
-      },
-      "fault": "mutation.invariant"
-    },
-    {
-      "id": "unknown-palette-index",
+      "id": "gone-solution-colour-is-skipped",
       "beforePins": [],
       "mutation": {
         "PinSolution": {
@@ -501,72 +454,9 @@
           ]
         }
       },
-      "fault": "mutation.invariant"
-    },
-    {
-      "id": "exact-prior-order",
-      "beforePins": [
-        {
-          "x": 0,
-          "y": 0,
-          "color": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "color": 1
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "color": 1
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "color": 0
-        }
-      ],
-      "mutation": {
-        "RestorePins": {
-          "pins": [
-            {
-              "x": 1,
-              "y": 1,
-              "color": 1
-            },
-            {
-              "x": 0,
-              "y": 0,
-              "color": 0
-            }
-          ]
-        }
-      },
       "afterPins": [
         {
           "x": 1,
-          "y": 1,
-          "color": 1
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "color": 0
-        }
-      ],
-      "messages": []
-    },
-    {
-      "id": "empty-prior-assignment",
-      "beforePins": [
-        {
-          "x": 0,
-          "y": 0,
-          "color": 0
-        },
-        {
-          "x": 1,
           "y": 0,
           "color": 1
         },
@@ -581,13 +471,9 @@
           "color": 0
         }
       ],
-      "mutation": {
-        "RestorePins": {
-          "pins": []
-        }
-      },
-      "afterPins": [],
-      "messages": []
+      "messages": [
+        "mutation.partial"
+      ]
     },
     {
       "id": "duplicate-complete-event",
@@ -619,6 +505,326 @@
         }
       },
       "fault": "mutation.invariant"
+    },
+    {
+      "id": "partial-pin-edit",
+      "beforePins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "color": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "mutation": {
+        "RestorePins": {
+          "x": 1,
+          "y": 0,
+          "width": 1,
+          "height": 2,
+          "pins": "AP4="
+        }
+      },
+      "afterPins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "color": 1
+        }
+      ],
+      "messages": []
+    },
+    {
+      "id": "kept-words-touch-nothing",
+      "beforePins": [
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "mutation": {
+        "RestorePins": {
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 2,
+          "pins": "Af///w=="
+        }
+      },
+      "afterPins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "messages": []
+    },
+    {
+      "id": "release-every-pin",
+      "beforePins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "color": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "mutation": {
+        "RestorePins": {
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 2,
+          "pins": "/v7+/g=="
+        }
+      },
+      "afterPins": [],
+      "messages": []
+    },
+    {
+      "id": "identical-pin-edit",
+      "beforePins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "color": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "mutation": {
+        "RestorePins": {
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 1,
+          "pins": "AP8="
+        }
+      },
+      "afterPins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "color": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "messages": [
+        "mutation.no-op"
+      ]
+    },
+    {
+      "id": "pixel-outside-the-output-is-skipped",
+      "beforePins": [],
+      "mutation": {
+        "RestorePins": {
+          "x": 1,
+          "y": 1,
+          "width": 2,
+          "height": 1,
+          "pins": "AAA="
+        }
+      },
+      "afterPins": [
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "messages": [
+        "mutation.partial"
+      ]
+    },
+    {
+      "id": "gone-colour-is-skipped",
+      "beforePins": [],
+      "mutation": {
+        "RestorePins": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "pins": "Ag=="
+        }
+      },
+      "afterPins": [],
+      "messages": [
+        "mutation.partial"
+      ]
+    }
+  ],
+  "rectCases": [
+    {
+      "id": "narrow-words",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 1,
+        "height": 2,
+        "pins": "AQE="
+      },
+      "valid": true
+    },
+    {
+      "id": "wide-words",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 1,
+        "height": 2,
+        "pins": "/wD+/w=="
+      },
+      "valid": true
+    },
+    {
+      "id": "missing-pins",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 1,
+        "height": 2
+      },
+      "valid": false
+    },
+    {
+      "id": "extra-field",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 1,
+        "height": 2,
+        "pins": "AQE=",
+        "extra": true
+      },
+      "valid": false
+    },
+    {
+      "id": "empty-rectangle",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 0,
+        "height": 2,
+        "pins": "AQE="
+      },
+      "valid": false
+    },
+    {
+      "id": "oversized-column",
+      "payload": {
+        "x": 512,
+        "y": 0,
+        "width": 1,
+        "height": 2,
+        "pins": "AQE="
+      },
+      "valid": false
+    },
+    {
+      "id": "fractional-row",
+      "payload": {
+        "x": 1,
+        "y": 0.5,
+        "width": 1,
+        "height": 2,
+        "pins": "AQE="
+      },
+      "valid": false
+    },
+    {
+      "id": "not-base64",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 1,
+        "height": 2,
+        "pins": "A*=="
+      },
+      "valid": false
+    },
+    {
+      "id": "pin-list",
+      "payload": {
+        "x": 1,
+        "y": 0,
+        "width": 1,
+        "height": 2,
+        "pins": []
+      },
+      "valid": false
     }
   ]
 }

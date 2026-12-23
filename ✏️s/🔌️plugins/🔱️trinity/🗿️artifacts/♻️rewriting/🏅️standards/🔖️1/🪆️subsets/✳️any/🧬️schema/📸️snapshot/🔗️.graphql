@@ -1,3 +1,3 @@
 # 📸️ The snapshot owns the identical complete typed artifact fields.
-# import Lhs, Rhs, LayoutPointEntry, PropertyValueEntry, JackSnapshot from "../🔗️.graphql"
-type RewritingSnapshot { workingGraph: JackSnapshot!, lhs: Lhs!, rhs: Rhs!, parameterBindings: [PropertyValueEntry!]!, ruleLayout: [LayoutPointEntry!]! }
+# import Rule, LayoutPointEntry, PropertyValueEntry, JackSnapshot from "../🔗️.graphql"
+type RewritingSnapshot { workingGraph: JackSnapshot!, rule: Rule!, parameterBindings: [PropertyValueEntry!]!, ruleLayout: [LayoutPointEntry!]! }

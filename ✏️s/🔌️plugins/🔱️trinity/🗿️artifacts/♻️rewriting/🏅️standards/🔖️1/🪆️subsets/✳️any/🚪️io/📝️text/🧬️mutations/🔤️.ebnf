@@ -6,18 +6,40 @@
 document = header, body ;
 header = 'schema', space, 'trinity.rewriting.mutations', newline ;
 
-line = edit before fixture
-     | edit lhs
-     | edit rhs
+line = edit working graph
+     | create rule node
+     | change rule node
+     | delete rule node
+     | create rule edge
+     | change rule edge
+     | delete rule edge
+     | rename rule variable
+     | edit condition
+     | set assignment
+     | remove assignment
+     | set parameter spec
+     | remove parameter spec
+     | change strategy
      | change parameter binding
      | remove parameter binding
      | change rule layout point
      | remove rule layout point
      | drag rule nodes
      | set rule layout points ;
-edit before fixture = 'edit-before-fixture', space, text ;
-edit lhs = 'edit-lhs', space, text ;
-edit rhs = 'edit-rhs', space, text ;
+edit working graph = 'edit-working-graph', space, text ;
+create rule node = 'create-rule-node', space, text ;
+change rule node = 'change-rule-node', space, text ;
+delete rule node = 'delete-rule-node', space, text ;
+create rule edge = 'create-rule-edge', space, text ;
+change rule edge = 'change-rule-edge', space, text ;
+delete rule edge = 'delete-rule-edge', space, text ;
+rename rule variable = 'rename-rule-variable', space, text ;
+edit condition = 'edit-condition', space, text ;
+set assignment = 'set-assignment', space, text ;
+remove assignment = 'remove-assignment', space, text ;
+set parameter spec = 'set-parameter-spec', space, text ;
+remove parameter spec = 'remove-parameter-spec', space, text ;
+change strategy = 'change-strategy', space, text ;
 change parameter binding = 'change-parameter-binding', space, key, space, value ;
 remove parameter binding = 'remove-parameter-binding', space, key ;
 change rule layout point = 'change-rule-layout-point', space, key, space, point block ;

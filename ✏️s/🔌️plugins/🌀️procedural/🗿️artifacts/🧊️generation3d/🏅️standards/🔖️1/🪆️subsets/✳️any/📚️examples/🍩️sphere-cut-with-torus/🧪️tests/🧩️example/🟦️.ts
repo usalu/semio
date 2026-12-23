@@ -1,6 +1,8 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "bun:test";
+import { Box3, Mesh, SphereGeometry } from "three";
+import wiring from "../🧫️fixtures/🎚️sliders.json";
 import { assertExpectedBoundingBox, assertExpectedPerimeter, assertExpectedVolume, assertFixtureContract, assertOpChainDeclared, loadExample, simpson, sliders } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,6 +16,16 @@ describe("sphere-cut-with-torus", () => {
 
   it("commits a well-formed expected-geometry fixture", () => {
     assertFixtureContract(fixture, "sphere-cut-with-torus");
+  });
+
+  it("labels every slider after the port it drives", () => {
+    for (const slider of wiring.sliders) {
+      expect(dsl).toContain(`input-slider id="${slider.id}" label="${slider.label}"`);
+      expect([...dsl.matchAll(new RegExp(`${slider.id}@number->(\\S+)`, "g"))].map((match) => match[1])).toEqual([slider.drives]);
+    }
+    const reach = new Box3().setFromObject(new Mesh(new SphereGeometry(knob.slider_2, 64, 64)));
+    expect(reach.max.z).toBeCloseTo(fixture.expect.boundingBoxMax![2], 6);
+    expect(reach.min.z).toBeCloseTo(fixture.expect.boundingBoxMin![2], 6);
   });
 
   it("declares exactly the op chain its dsl wires", () => {

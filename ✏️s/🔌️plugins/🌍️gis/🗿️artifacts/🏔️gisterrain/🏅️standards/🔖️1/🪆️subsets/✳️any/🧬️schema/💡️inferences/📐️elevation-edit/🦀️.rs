@@ -1,6 +1,6 @@
 //! 📐️ Operations on the authored elevation samples of a GIS Terrain artifact.
 
-use crate::schema::snapshot::{ELEVATION_MAX_SIDE, ElevationSource};
+use crate::schema::snapshot::{ELEVATION_MAX_SAMPLES, ELEVATION_MAX_SIDE, ElevationSource};
 use semio_framework_surface::terrain::missing_samples::{is_missing, MissingSamples};
 use semio_framework_value::{ValueError, ValueRefusalKind};
 
@@ -16,9 +16,10 @@ pub fn metres_to_millimetres(metres: f64) -> Option<i32> {
 
 pub const LAST_SAMPLE: u32 = ELEVATION_MAX_SIDE as u32 - 1;
 pub const MAX_STROKE_SAMPLES: usize = 64;
-const GRID_WIDTH: u64 = LAST_SAMPLE as u64 + 1;
-const STAMP_WORK: u64 = GRID_WIDTH * GRID_WIDTH * 10;
-pub const MAX_STROKE_WORK: u64 = MAX_STROKE_SAMPLES as u64 * STAMP_WORK + 1;
+/// 🖌️ Widest stamp a stroke of full length stays within one step for: the configured brush radius cap of 32.
+const BUDGETED_STAMP_SAMPLES: u64 = (2 * 32 + 1) * (2 * 32 + 1);
+const SMOOTH_WORK: u64 = 10;
+pub const MAX_STROKE_WORK: u64 = ELEVATION_MAX_SAMPLES as u64 + MAX_STROKE_SAMPLES as u64 * BUDGETED_STAMP_SAMPLES * SMOOTH_WORK + 1;
 pub const MIN_ELEVATION: i32 = i32::MIN;
 pub const MAX_ELEVATION: i32 = i32::MAX;
 
@@ -30,6 +31,7 @@ pub enum ElevationEditMode {
     Smooth,
     Offset,
     FillMissing,
+    Level,
 }
 
 #[derive(Clone, Copy)]
@@ -60,7 +62,7 @@ impl ElevationEdit {
     /// 🛰️ Applies one edit in signed millimetres with quadratic falloff for circular brushes.
     pub fn apply(self, source: &ElevationSource) -> Result<ElevationSource, ValueError> {
         source.validate()?;
-        let edit = self.validate()?;
+        let edit = self.validate()?.anchored(source)?;
         let (width, height) = source.dimensions().ok_or_else(|| invalid("gis-terrain-elevation-edit-out-of-range"))?;
         if edit.mode != ElevationEditMode::Offset && (edit.column as usize >= width || edit.row as usize >= height) {
             return Err(invalid("gis-terrain-elevation-edit-out-of-range"));
@@ -74,12 +76,12 @@ impl ElevationEdit {
         if edit.mode == ElevationEditMode::FillMissing {
             edit.fill_missing(&mut next)?;
         } else {
-            edit.write(source, &mut next)?;
+            edit.write(&mut next, &mut Vec::new())?;
         }
         Ok(next)
     }
 
-    /// 🖌️ Applies ordered brush stamps to one private grid, with a second grid for smoothing.
+    /// 🖌️ Applies ordered brush stamps in place to one private grid.
     pub fn apply_stroke(self, source: &ElevationSource, samples: &[[u32; 2]]) -> Result<ElevationSource, ValueError> {
         self.apply_stroke_with(source, samples, || true)
     }
@@ -89,16 +91,16 @@ impl ElevationEdit {
         source.validate()?;
         self.validate_stroke_source(source, samples)?;
         let stamps = self.stroke_stamps(samples)?;
-        let mut current = source.clone();
         let mut next = source.clone();
+        let edit = self.anchored(source)?;
+        let mut window = Vec::new();
         for [column, row] in stamps {
             if !active() {
                 return Err(invalid("gis-terrain-elevation-stroke-cancelled"));
             }
-            Self { column, row, ..self }.write(&current, &mut next)?;
-            std::mem::swap(&mut current, &mut next);
+            Self { column, row, ..edit }.write(&mut next, &mut window)?;
         }
-        Ok(current)
+        Ok(next)
     }
 
     /// 📏️ Expands contiguous picked sample anchors at no more than half-radius spacing.
@@ -121,7 +123,7 @@ impl ElevationEdit {
     /// 🎟️ Admits the bounded number of brush stamps without allocating a working grid.
     pub fn validate_stroke(self, samples: &[[u32; 2]]) -> Result<usize, ValueError> {
         self.validate()?;
-        if !matches!(self.mode, ElevationEditMode::RaiseLower | ElevationEditMode::Smooth)
+        if !matches!(self.mode, ElevationEditMode::RaiseLower | ElevationEditMode::Smooth | ElevationEditMode::Level)
             || samples.first() != Some(&[self.column, self.row])
             || samples.len() > MAX_STROKE_SAMPLES
             || samples.iter().flatten().any(|coordinate| *coordinate > LAST_SAMPLE)
@@ -136,6 +138,20 @@ impl ElevationEdit {
         Ok(count)
     }
 
+    /// ⚓️ Gives a level edit the stored height under its first sample as the value every stamp writes.
+    fn anchored(self, source: &ElevationSource) -> Result<Self, ValueError> {
+        if self.mode != ElevationEditMode::Level {
+            return Ok(self);
+        }
+        let (column, row) = (self.column as usize, self.row as usize);
+        let value = source.rows_millimetres.get(row).and_then(|heights| heights.get(column)).copied()
+            .ok_or_else(|| invalid("gis-terrain-elevation-edit-out-of-range"))?;
+        if is_missing(source.missing_samples.as_deref(), row * source.rows_millimetres[0].len() + column) {
+            return Err(invalid("gis-terrain-elevation-sample-is-missing"));
+        }
+        Ok(Self { value, ..self })
+    }
+
     fn validate_stroke_source(self, source: &ElevationSource, samples: &[[u32; 2]]) -> Result<(usize, usize), ValueError> {
         let (width, height) = source.dimensions().ok_or_else(|| invalid("gis-terrain-elevation-stroke-invalid"))?;
         if samples.iter().any(|[column, row]| *column as usize >= width || *row as usize >= height) {
@@ -144,18 +160,26 @@ impl ElevationEdit {
         Ok((width, height))
     }
 
-    /// 🧮️ Quotes one visit per grid sample plus the maximum smoothing neighbors within each brush.
+    /// 🧮️ Quotes the one private grid copy plus each stamp's footprint, ten visits per smoothed sample.
     pub fn stroke_work(self, source: &ElevationSource, samples: &[[u32; 2]]) -> Result<u64, ValueError> {
         let count = self.validate_stroke(samples)? as u64;
         let (width, height) = self.validate_stroke_source(source, samples)?;
-        let cells = (width * height) as u64;
-        let visits = if self.mode == ElevationEditMode::Smooth {
-            let span = u64::from(self.radius) * 2 + 1;
-            cells + 9 * cells.min(span * span)
-        } else {
-            cells
+        let span = u64::from(self.radius) * 2 + 1;
+        let footprint = span.min(width as u64) * span.min(height as u64);
+        let visits = if self.mode == ElevationEditMode::Smooth { SMOOTH_WORK } else { 1 };
+        Ok((width * height) as u64 + count * footprint * visits)
+    }
+
+    /// 🔲️ Columns and rows a single edit can change, clipped to the grid.
+    fn footprint(self, width: usize, height: usize) -> [std::ops::Range<usize>; 2] {
+        let radius = match self.mode {
+            ElevationEditMode::Offset => return [0..width, 0..height],
+            ElevationEditMode::SetSample => 0,
+            _ => self.radius as usize,
         };
-        Ok(count * visits)
+        [(self.column, width), (self.row, height)].map(|(center, extent)| {
+            (center as usize).saturating_sub(radius).min(extent)..(center as usize + radius + 1).min(extent)
+        })
     }
 
     fn stroke_spacing(self) -> u32 {
@@ -198,29 +222,43 @@ impl ElevationEdit {
         Ok(())
     }
 
-    fn write(self, source: &ElevationSource, next: &mut ElevationSource) -> Result<(), ValueError> {
-        let edit = self;
-        let limit = edit.footprint_limit();
-        let value = i64::from(edit.value);
-        let mask = source.missing_samples.as_deref();
-        for (y, row) in next.rows_millimetres.iter_mut().enumerate() {
-            let row_start = y * row.len();
-            for (x, height) in row.iter_mut().enumerate() {
-                if is_missing(mask, row_start + x) {
+    /// ✍️ Edits the footprint in place; smoothing reads the pre-stamp heights kept in `window`.
+    fn write(self, grid: &mut ElevationSource, window: &mut Vec<i32>) -> Result<(), ValueError> {
+        let limit = self.footprint_limit();
+        let value = i64::from(self.value);
+        let width = grid.rows_millimetres[0].len();
+        let height = grid.rows_millimetres.len();
+        let [columns, rows] = self.footprint(width, height);
+        let around = [&columns, &rows].map(|range| range.start.saturating_sub(1)..range.end + 1);
+        let around = [around[0].start..around[0].end.min(width), around[1].start..around[1].end.min(height)];
+        if self.mode == ElevationEditMode::Smooth {
+            window.clear();
+            for row in &grid.rows_millimetres[around[1].clone()] {
+                window.extend_from_slice(&row[around[0].clone()]);
+            }
+        }
+        let mask = grid.missing_samples.as_deref();
+        for y in rows {
+            for x in columns.clone() {
+                if is_missing(mask, y * width + x) {
                     continue;
                 }
-                let distance = edit.squared_distance(x, y);
+                let distance = self.squared_distance(x, y);
                 let weight = limit - distance;
-                let current = i64::from(source.rows_millimetres[y][x]);
-                let updated = match edit.mode {
+                let current = i64::from(grid.rows_millimetres[y][x]);
+                let updated = match self.mode {
                     ElevationEditMode::SetSample if distance == 0 => value,
                     ElevationEditMode::Offset => current + value,
+                    ElevationEditMode::Level if weight > 0 => value,
                     ElevationEditMode::RaiseLower if weight > 0 => current + rounded_ratio(value * weight, limit),
                     ElevationEditMode::Flatten if weight > 0 => current + rounded_ratio((value - current) * weight, limit),
-                    ElevationEditMode::Smooth if weight > 0 => current + smooth_delta(&source.rows_millimetres, mask, x, y, current, value * weight, limit),
+                    ElevationEditMode::Smooth if weight > 0 => {
+                        let neighbors = smooth_neighbors(window, &around, mask, width, x, y);
+                        current + smooth_delta(neighbors, current, value * weight, limit)
+                    }
                     _ => current,
                 };
-                *height = i32::try_from(updated).map_err(|_| invalid("gis-terrain-elevation-sample-overflow"))?;
+                grid.rows_millimetres[y][x] = i32::try_from(updated).map_err(|_| invalid("gis-terrain-elevation-sample-overflow"))?;
             }
         }
         Ok(())
@@ -231,17 +269,25 @@ fn rounded_ratio(numerator: i64, denominator: i64) -> i64 {
     (numerator.abs() + denominator / 2) / denominator * numerator.signum()
 }
 
-fn smooth_delta(rows: &[Vec<i32>], mask: Option<&str>, x: usize, y: usize, current: i64, weight: i64, limit: i64) -> i64 {
+/// 🫧️ Sums the present pre-stamp heights of the closed 3×3 neighborhood and counts them.
+fn smooth_neighbors(window: &[i32], [columns, rows]: &[std::ops::Range<usize>; 2], mask: Option<&str>, width: usize, x: usize, y: usize) -> (i64, i64) {
     let mut sum = 0;
     let mut count = 0;
-    for neighbor_y in y.saturating_sub(1)..=(y + 1).min(rows.len() - 1) {
-        let row = &rows[neighbor_y];
-        for neighbor_x in x.saturating_sub(1)..=(x + 1).min(row.len() - 1) {
-            if !is_missing(mask, neighbor_y * row.len() + neighbor_x) {
-                sum += i64::from(row[neighbor_x]);
+    for neighbor_y in y.saturating_sub(1).max(rows.start)..(y + 2).min(rows.end) {
+        for neighbor_x in x.saturating_sub(1).max(columns.start)..(x + 2).min(columns.end) {
+            if !is_missing(mask, neighbor_y * width + neighbor_x) {
+                sum += i64::from(window[(neighbor_y - rows.start) * columns.len() + neighbor_x - columns.start]);
                 count += 1;
             }
         }
     }
+    (sum, count)
+}
+
+fn smooth_delta((sum, count): (i64, i64), current: i64, weight: i64, limit: i64) -> i64 {
     rounded_ratio((sum - count * current) * weight, count * limit * 100)
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

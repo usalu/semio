@@ -113,6 +113,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
         .schema(crate::cad_artifact_schema_descriptor())
         .snapshot_inference::<semio_s_artifact_cad_cad_inferences::CadInference, _>(semio_s_artifact_cad_cad_inferences::cad_artifact_inference_descriptor())
         .composers(semio_s_artifact_cad_cad_io::io_registry::entries())
+        .io_entries(semio_s_artifact_cad_cad_io::hubs::io_entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::app::EditorApp<semio_s_artifact_cad_cad_editor::CadPlayApp>>()
         .try_build()

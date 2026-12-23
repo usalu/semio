@@ -467,10 +467,10 @@ fn a_run_cancelled_while_the_model_is_compiled_ends_as_cancelled() {
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     let compiling = (0..64).any(|_| {
         driver.step(&mut job, 1, |_| ());
-        job.cursor > 0
+        job.position().1 > 0
     });
-    assert!(compiling && job.child.is_none() && job.restore.is_none(), "the model is still being compiled");
-    let reached = (job.stage, job.cursor);
+    assert!(compiling && !job.has_engine_job(), "the model is still being compiled");
+    let reached = job.position();
     semio_framework_job::InteractiveJob::begin_close(&mut job);
     let cancelled = (0..16).any(|_| {
         driver.step(&mut job, 64, |outcome| match outcome {
@@ -480,8 +480,8 @@ fn a_run_cancelled_while_the_model_is_compiled_ends_as_cancelled() {
         })
     });
     assert!(cancelled, "the solve runs on");
-    assert_eq!((job.stage, job.cursor), reached, "a cancelled run compiles no further");
-    assert!(job.child.is_none(), "a cancelled run starts no engine job");
+    assert_eq!(job.position(), reached, "a cancelled run compiles no further");
+    assert!(!job.has_engine_job(), "a cancelled run starts no engine job");
     driver.close(&mut job);
 }
 
@@ -530,7 +530,7 @@ fn a_whole_solve_grant_settles_the_inference_in_a_bounded_state_walk() {
     let native = native_started.elapsed();
     let operation = operation_of(&snapshot);
     let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).expect("admitted");
-    job.publish_intermediate = false;
+    job.without_intermediate_results();
     let fuel = grant["fuel"].as_u64().expect("fuel");
     let ceiling = grant["maxCrossings"].as_u64().expect("crossing ceiling");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::with_work_stock(operation.operation, operation.generation, fuel);

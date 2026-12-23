@@ -14,6 +14,7 @@ pub fn standard<PA: crate::ArtifactApps>() -> StandardDeclaration<PA> {
 //#region 🧩️ArtifactItems2
 pub mod artifact_items_2 {
 pub use crate::schema::snapshot::WFC_2D_DOCUMENT_SCHEMA;
+use crate::schema::snapshot::{WFC_2D_EXPORT_STDIO_KINDS, WFC_2D_IMPORT_STDIO_KINDS};
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 
 //#region 🔖️ArtifactKind
@@ -32,8 +33,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: WFC_2D_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: WFC_2D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: WFC_2D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

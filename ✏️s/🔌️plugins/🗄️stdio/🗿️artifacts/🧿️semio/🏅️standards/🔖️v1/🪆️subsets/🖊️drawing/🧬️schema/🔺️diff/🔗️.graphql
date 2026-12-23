@@ -18,6 +18,8 @@ type DrawStyleDiff {
   strokeWidth: Float
   opacityChanged: Boolean!
   opacity: Float
+  paintChanged: Boolean!
+  paint: DrawPaint
 }
 type StylesDiff {
   removed: [String!]!

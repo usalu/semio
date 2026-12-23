@@ -40,6 +40,8 @@ export async function proveGisControlledProposal(repoRoot: string): Promise<void
     const first = fixture.checkpoints.indexOf(row.at);
     if (first < 0 || first + 1 !== row.calls) throw new Error("GIS interruption trace permits later work");
   }
+  const { polls, cancellations } = fixture.currentParent;
+  if (JSON.stringify(cancellations.map((row: { at: number }) => row.at)) !== JSON.stringify(Array.from({ length: polls }, (_, index) => index + 1))) throw new Error("GIS current parent read leaves a stage without cancellation");
   console.log("gis-controlled-proposal-oracle: literal=1 bounds=1 interruption=3 rejection=7 ajv=1; no hub approval authority");
 }
 

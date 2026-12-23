@@ -43,6 +43,26 @@
           "de": "Füllfarbe"
         }
       }
+    },
+    "new_gradient": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DrawGradient"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Fill gradient",
+          "de": "Füllverlauf"
+        },
+        "description": {
+          "en": "Gradient painted in place of the fill colour.",
+          "de": "Verlauf, der anstelle der Füllfarbe gezeichnet wird."
+        }
+      }
     }
   },
   "$defs": {
@@ -101,6 +121,9 @@
           }
         }
       }
+    },
+    "DrawGradient": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/drawing/snapshot.json#/$defs/DrawGradient"
     }
   }
 }

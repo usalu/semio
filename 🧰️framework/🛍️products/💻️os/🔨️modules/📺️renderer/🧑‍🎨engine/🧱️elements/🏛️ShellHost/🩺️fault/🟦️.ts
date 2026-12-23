@@ -3,6 +3,8 @@
  * (`🔌️plugin/🩺️runtime-fault-vectors.json`); this is the client half that stops throwing that code
  * away and turns it into a small typed set a smoke harness can read straight off the DOM. */
 
+import { turnRefusalNoticeV1 } from "../../🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts";
+
 export type WindowFaultClass = "abi-mismatch" | "interactive-ceiling" | "clock" | "plugin-internal" | "install-failed" | "unknown";
 
 /** 🩺 `data-semio-window-fault` — the DOM attribute a catalog smoke reads to name the cause. */
@@ -56,7 +58,7 @@ export function windowFaultFromError(error: unknown, supervisor?: string): Windo
   const code = typeof fault.code === "string" ? fault.code : undefined;
   const origin = typeof fault.origin === "string" ? fault.origin : undefined;
   const message = typeof candidate.message === "string" ? candidate.message : typeof fault.message === "string" ? fault.message : String(error);
-  const notice = windowFaultNotice(candidate.notice);
+  const notice = windowFaultNotice(candidate.notice) ?? turnRefusalNoticeV1(code);
   return { class: classifyWindowFault(code, supervisor), code, origin, message, ...(notice ? { notice } : {}) };
 }
 

@@ -1,29 +1,28 @@
 //! 💠️ lowpoly -> png — a shaded isometric picture of the model: every object's world-space n-gons
-//! (`world_parts`, fan-triangulated) become one `s.stdio.semio/v1/mesh` painted by that subset's own
+//! (`export_objects`, triangulated) become one `s.stdio.semio/v1/mesh` painted by that subset's own
 //! view leaf. Lowpoly is y-up and the view is z-up, so `(x, y, z)` is drawn as `(x, -z, y)`.
 //!
 //! 🔖 `IoFidelity::Lossy`: a picture, not the model — there is no png import.
-use crate::mesh_geometry::world_parts;
+use crate::scene::{export_objects, text_error, triangles_of, ExportOptions, UpAxis};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use {semio_s_artifact_stdio_semio_mesh_export::encode_mesh, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology};
 
-pub fn register() {}
-
 pub fn serialize_bytes(snapshot: &LowpolySnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
-    let meshes = world_parts("png", snapshot)?
+    let meshes = export_objects(snapshot, &ExportOptions { apply_transforms: true, up_axis: UpAxis::Z, ..Default::default() })
+        .map_err(text_error)?
         .into_iter()
-        .map(|part| SemioMesh {
-            id: part.name.clone(),
+        .map(|object| SemioMesh {
+            id: object.name.clone(),
             primitives: vec![SemioPrimitive {
-                id: part.name,
+                id: object.name.clone(),
                 topology: SemioTopology::Triangles,
-                positions: part.positions.iter().map(|p| SemioPoint3 { x: p[0], y: -p[2], z: p[1] }).collect(),
+                positions: object.positions.iter().map(|p| SemioPoint3 { x: f64::from(p[0]), y: f64::from(p[1]), z: f64::from(p[2]) }).collect(),
                 normals: Vec::new(),
                 uvs: Vec::new(),
                 colors: Vec::new(),
-                indices: part.faces.iter().filter(|face| face.len() >= 3).flat_map(|face| (1..face.len() - 1).flat_map(move |i| [face[0], face[i], face[i + 1]])).collect(),
+                indices: object.faces.iter().flat_map(|face| triangles_of(&object.positions, face).into_iter().flat_map(|triple| triple.map(|i| face.corners[i].vertex))).collect(),
                 material_id: None,
             }],
         })

@@ -16,15 +16,10 @@ extern crate semio_framework_schema as framework_schema;
 pub mod booleans;
 #[path = "🎀️decoration/🦀️.rs"]
 pub mod decoration;
-#[path = "🪪️identity/🦀️.rs"]
-pub mod identity;
-#[path = "🔑️keys/🦀️.rs"]
-pub mod keys;
-#[path = "📋️prepare/🦀️.rs"]
+#[path = "📋️prepare/🧵️jobs/🦀️.rs"]
 pub mod preparation;
+pub use semio_s_artifact_draw_drawing_scene_core::{identity, keys, retirement, text};
 pub use semio_s_artifact_draw_drawing_scene_support::raster;
-#[path = "🧹️retire/🦀️.rs"]
-pub mod retirement;
 #[cfg(test)]
 #[allow(dead_code)]
 #[path = "🧱️paged-nodes/🦀️.rs"]
@@ -37,8 +32,6 @@ mod id_index;
 #[allow(dead_code)]
 #[path = "🧩️tiles/🦀️.rs"]
 mod tiles;
-#[path = "🔤️text/🦀️.rs"]
-pub mod text;
 #[path = "🔍️trace/🦀️.rs"]
 pub mod trace;
 #[path = "👁️view/🦀️.rs"]

@@ -18,3 +18,20 @@ Known and harmless: until 2 is applied, the packed round trip of 65,536 cells fa
 State on 23 December, 11:45: 1, 2 and 3 are applied in the frozen copy, where the editors' tests run. 2b is proven in the store agent's
 private copy only. Before the shared build, 2b goes into the frozen copy, then all of them into the shared tree.
 Then: `shared-build-store.md` decides how the build runs without replacing the build store.
+
+## Added on 23 December, 15:00
+
+- `instance-delta-transport.patch` (in work): a solve tick sends only changed 3D instances instead of the whole list (about 35 MiB per tick at 64³ cells today). Goes in before the shared build if its tests pass by then; otherwise right after the first browser check.
+- `wgpu-instance-batches.patch`: only after picking works in batched scenes (step D); not part of the web build.
+- Fetch the two data files missing in the shared tree: `🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/{forked-log.json,forked-log.semio}`, if they have not arrived by then.
+- After each editor is green: remove its build folder below `.cache/b/r/m/u/l`, until 30 GB are free.
+
+## Order for the 3D transport (decided 23 December, 15:50)
+
+`instance-delta-transport.patch` is complete (82 files, TypeScript tests pass, no Rust compiled). It does not go into the first shared build:
+
+1. First shared build and browser check of all five editors without it. Measure one solve step at 16³, 32³ and 64³ there: bytes, guest time, frame time. That is the comparison value.
+2. Then apply it to the frozen copy, `check` of `semio-ui-scene`, window kit, native host, grid3d, wfc3d and puzzle3d, then their tests.
+3. Then into the shared tree, with native host and plugins in the same build: a new native host shows nothing for an old guest.
+4. Second browser check for grid3d and wfc3d with the same measurement; also spawned windows, web and native.
+5. After it: `wgpu-instance-batches.after-delta.patch` instead of the original wgpu patch.

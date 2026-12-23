@@ -1,12 +1,19 @@
 use super::*;
 fn oracle(source:&impl JsonWriteSource,path:&mut Vec<usize>)->serde_json::Value{
  let(node,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||source.node_at_path(path));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
- match node.unwrap(){JsonWriteNode::Null=>serde_json::Value::Null,JsonWriteNode::Bool(v)=>v.into(),JsonWriteNode::Number(Number::UInt(v))=>v.into(),JsonWriteNode::QuotedUnsigned(v)=>v.to_string().into(),JsonWriteNode::String(v)=>v.into(),JsonWriteNode::Array(len)=>serde_json::Value::Array((0..len).map(|index|{path.push(index);let value=oracle(source,path);path.pop();value}).collect()),JsonWriteNode::Object(len)=>{let mut object=serde_json::Map::new();for index in 0..len{let(key,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||source.object_key_at_path(path,index));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let key=key.unwrap().to_owned();path.push(index);let value=oracle(source,path);path.pop();assert!(object.insert(key,value).is_none());}serde_json::Value::Object(object)},_=>panic!("unexpected Event scalar")}
+ match node.unwrap(){JsonWriteNode::Null=>serde_json::Value::Null,JsonWriteNode::Bool(v)=>v.into(),JsonWriteNode::Number(Number::UInt(v))=>v.into(),JsonWriteNode::QuotedUnsigned(v)=>v.to_string().into(),JsonWriteNode::String(v)=>v.into(),JsonWriteNode::Octets(v)=>semio_framework_value::bytes::encode_base64(v).into(),JsonWriteNode::Array(len)=>serde_json::Value::Array((0..len).map(|index|{path.push(index);let value=oracle(source,path);path.pop();value}).collect()),JsonWriteNode::Object(len)=>{let mut object=serde_json::Map::new();for index in 0..len{let(key,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||source.object_key_at_path(path,index));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let key=key.unwrap().to_owned();path.push(index);let value=oracle(source,path);path.pop();assert!(object.insert(key,value).is_none());}serde_json::Value::Object(object)},_=>panic!("unexpected Event scalar")}
+}
+/// 📡️ An event as the host writes it into a guest: the byte payload of a message or request is one base64 text, encoded here by a third-party codec.
+fn transport_form(event:&serde_json::Value)->serde_json::Value{
+ use base64::Engine;
+ let mut wire=event.clone();
+ for kind in ["message","request"]{let Some(payload)=wire.get_mut(kind).and_then(|body|body.get_mut("payload"))else{continue};let bytes=payload.as_array().unwrap().iter().map(|byte|u8::try_from(byte.as_u64().unwrap()).unwrap()).collect::<Vec<_>>();*payload=base64::engine::general_purpose::STANDARD.encode(bytes).into();}
+ wire
 }
 #[test]
 fn borrowed_events_match_shared_serde_oracle_without_projection_allocations(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🎠️kernel/📥️events/🧪️tests/🔣️.json")).unwrap();
- for row in fixture["cases"].as_array().unwrap(){let event:Event=serde_json::from_value(row["input"].clone()).unwrap();let events=[event];let source=EventJsonSource(&events);let expected=serde_json::json!([row["input"]]);assert_eq!(serde_json::to_value(&events).unwrap(),expected);assert_eq!(oracle(&source,&mut Vec::new()),expected);}
+ for row in fixture["cases"].as_array().unwrap(){let event:Event=serde_json::from_value(row["input"].clone()).unwrap();let events=[event];let source=EventJsonSource(&events);let expected=serde_json::json!([row["input"]]);assert_eq!(serde_json::to_value(&events).unwrap(),expected);assert_eq!(oracle(&source,&mut Vec::new()),serde_json::Value::Array(vec![transport_form(&row["input"])]));}
  let variants=[ActivationEvent::OnCommand{id:"a".into()},ActivationEvent::OnViewVisible{id:"v".into()},ActivationEvent::OnFileType{ext:"json".into()},ActivationEvent::OnArtifactKind{kind:"doc".into()},ActivationEvent::OnExtensionRequest{point:"x".into()},ActivationEvent::OnStartupFinished];
  for reason in variants{let events=[Event::Activate{reason}];assert_eq!(oracle(&EventJsonSource(&events),&mut Vec::new()),serde_json::to_value(&events).unwrap());}
 }

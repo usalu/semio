@@ -1,0 +1,614 @@
+{
+ "schema": "stdio.semio.presentation",
+ "masters": [],
+ "layouts": [],
+ "slides": [
+  {
+   "id": "slide1",
+   "layoutId": null,
+   "shapes": [
+    {
+     "shapeKind": "textBox",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 365125
+      },
+      "width": 10515600,
+      "height": 1325563
+     },
+     "blocks": [
+      {
+       "kind": "heading",
+       "level": 1,
+       "styleId": null,
+       "runs": [
+        {
+         "text": "Project Aurora",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "shapeKind": "textBox",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 1825625
+      },
+      "width": 5181600,
+      "height": 4351338
+     },
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "Plain ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "bold",
+         "style": {
+          "bold": true,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": " and ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "italic",
+         "style": {
+          "bold": false,
+          "italic": true,
+          "underline": false,
+          "size": 24.0,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      },
+      {
+       "kind": "list",
+       "ordered": false,
+       "items": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "First point",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          },
+          {
+           "kind": "list",
+           "ordered": true,
+           "items": [
+            {
+             "blocks": [
+              {
+               "kind": "paragraph",
+               "styleId": null,
+               "runs": [
+                {
+                 "text": "Nested step one",
+                 "style": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "size": null,
+                  "font": null,
+                  "color": null,
+                  "link": null
+                 }
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "blocks": [
+              {
+               "kind": "paragraph",
+               "styleId": null,
+               "runs": [
+                {
+                 "text": "Nested step two",
+                 "style": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "size": null,
+                  "font": null,
+                  "color": null,
+                  "link": null
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Second point",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          },
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "continued text",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "underlined",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": true,
+          "size": null,
+          "font": "Arial",
+          "color": "#C0504D",
+          "link": null
+         }
+        },
+        {
+         "text": " ",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        },
+        {
+         "text": "linked",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": "https://example.org/a?b=1&c=2"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "shapeKind": "picture",
+     "frame": {
+      "origin": {
+       "x": 6400800,
+       "y": 1825625
+      },
+      "width": 1828800,
+      "height": 1828800
+     },
+     "image": {
+      "assetId": "logo",
+      "mime": "image/png",
+      "bytes": [
+       137,
+       80,
+       78,
+       71,
+       13,
+       10,
+       26,
+       10,
+       0,
+       0,
+       0,
+       13,
+       73,
+       72,
+       68,
+       82,
+       0,
+       0,
+       0,
+       2,
+       0,
+       0,
+       0,
+       2,
+       8,
+       6,
+       0,
+       0,
+       0,
+       114,
+       182,
+       13,
+       36,
+       0,
+       0,
+       0,
+       19,
+       73,
+       68,
+       65,
+       84,
+       120,
+       156,
+       99,
+       248,
+       207,
+       192,
+       240,
+       31,
+       12,
+       129,
+       52,
+       136,
+       104,
+       0,
+       0,
+       64,
+       82,
+       6,
+       123,
+       236,
+       4,
+       147,
+       0,
+       0,
+       0,
+       0,
+       0,
+       73,
+       69,
+       78,
+       68,
+       174,
+       66,
+       96,
+       130
+      ]
+     }
+    },
+    {
+     "shapeKind": "table",
+     "frame": {
+      "origin": {
+       "x": 6400800,
+       "y": 3900000
+      },
+      "width": 4572000,
+      "height": 741680
+     },
+     "rows": [
+      {
+       "cells": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Metric",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Value",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "Area <m²>",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "42 & more",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "kind": "paragraph",
+     "styleId": null,
+     "runs": [
+      {
+       "text": "Remember the demo",
+       "style": {
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "size": null,
+        "font": null,
+        "color": null,
+        "link": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "paragraph",
+     "styleId": null,
+     "runs": [
+      {
+       "text": "Second note line",
+       "style": {
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "size": null,
+        "font": null,
+        "color": null,
+        "link": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "slide2",
+   "layoutId": null,
+   "shapes": [
+    {
+     "shapeKind": "placeholder",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 365125
+      },
+      "width": 10515600,
+      "height": 1325563
+     },
+     "kind": {
+      "kind": "subtitle"
+     }
+    },
+    {
+     "shapeKind": "textBox",
+     "frame": {
+      "origin": {
+       "x": 838200,
+       "y": 1825625
+      },
+      "width": 5181600,
+      "height": 4351338
+     },
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "styleId": null,
+       "runs": [
+        {
+         "text": "Grüße aus Zürich",
+         "style": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "size": null,
+          "font": null,
+          "color": null,
+          "link": null
+         }
+        }
+       ]
+      },
+      {
+       "kind": "list",
+       "ordered": true,
+       "items": [
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "eins",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "blocks": [
+          {
+           "kind": "paragraph",
+           "styleId": null,
+           "runs": [
+            {
+             "text": "zwei",
+             "style": {
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "size": null,
+              "font": null,
+              "color": null,
+              "link": null
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": []
+  }
+ ]
+}

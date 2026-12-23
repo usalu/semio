@@ -1,0 +1,91 @@
+/** ⌨️ The interpreted input kinds, the file answer field and the unselected segmented choice, driven through the real
+ * document store: the DOM the person gets and the intents the guest receives, with `@testing-library/user-event` as the
+ * third-party oracle of what typing and arrow keys do, over the shared `🧫️input-constraints` fixture. */
+import userEvent from "@testing-library/user-event";
+import fixture from "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🧫️input-constraints/🔣️.json" with { type: "json" };
+
+type TestSource = { readonly url: string };
+
+export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: Pick<typeof import("../../../📃️UiDocumentStore/🟦️.tsx"), "UiDocumentStore"> & Pick<typeof import("../../🧱️node-tree/🟦️.tsx"), "UiNodeView">, _source: TestSource): Promise<void> {
+  const { UiDocumentStore, UiNodeView } = dependencies;
+  type UiIntent = import("@semio-tech/framework-manifest/ui-contract-and-canvas-types").UiIntent;
+  type UiNodeRecord = import("@semio-tech/framework-manifest/ui-contract-and-canvas-types").UiNodeRecord;
+
+  const { describe, expect, it } = vitest;
+  const BASE = { layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, activity: "idle", disabled: false, transition: null, menu: null, children: [] };
+
+  const record = (component: object, trigger: "change" | "commit"): UiNodeRecord =>
+    ({ ...BASE, id: 0, key: "field", component, accessibility: { label: "Answer", description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger, action: "setValue", args: null, capability: null }] }) as unknown as UiNodeRecord;
+  const input = (kind: string, extra: object = {}, trigger: "change" | "commit" = "commit") => record({ type: "input", kind, value: "", placeholder: null, commit: trigger === "commit" ? "blur" : null, accept: null, min: null, max: null, step: null, precision: null, snaps: [], ...extra }, trigger);
+
+  async function mount(node: UiNodeRecord) {
+    const { render } = await import("@semio-tech/ui-react/test");
+    const store = new UiDocumentStore("input-kind-law");
+    store.loadSnapshot({ surface: "input-kind-law", revision: 0, root: 0, nodes: [node], layoutEpoch: 0n });
+    const intents: UiIntent[] = [];
+    const view = render(<UiNodeView store={store} id={0} context={{ store, onAction: () => {}, onIntent: (intent) => void intents.push(intent) }} />);
+    return { view, received: () => intents.map((intent) => intent.input) };
+  }
+
+  describe("⌨️ interpreted input kinds", () => {
+    it("moves focus to a text the guest marks, once per token", async () => {
+      const title = (token: string, value: string) => ({ ...BASE, id: 0, key: "title", component: { type: "text", value, emphasize: true, dataAttributes: { focusToken: token } }, accessibility: { label: null, description: null, live: "off", shortcut: null, hidden: false }, bindings: [] }) as unknown as UiNodeRecord;
+      const { view } = await mount(title("step-1", "Page one"));
+      const node = view.getByText("Page one");
+      expect(document.activeElement).toBe(node);
+      expect(node.getAttribute("tabindex")).toBe("-1");
+    });
+    it("renders every kind of the fixture as the platform control of that kind", async () => {
+      const types: Record<string, string> = { text: "text", number: "number", date: "date", color: "color", file: "file", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
+      for (const kind of fixture.kinds) {
+        const { view } = await mount(input(kind));
+        const element = view.container.querySelector<HTMLInputElement>("input, textarea")!;
+        expect([kind, element.tagName === "TEXTAREA" ? "longText" : element.type]).toEqual([kind, kind === "longText" ? "longText" : types[kind]]);
+        view.unmount();
+      }
+    });
+
+    it("keeps a bounded field within its length of Unicode scalar values", async () => {
+      const user = userEvent.setup();
+      const { view, received } = await mount(input("text", { maxLength: 2 }));
+      const field = view.container.querySelector("input")!;
+      await user.type(field, "🧊🧊🧊");
+      expect(field.value).toBe("🧊🧊");
+      await user.tab();
+      expect(received()).toEqual(["🧊🧊"]);
+      view.unmount();
+    });
+
+    it("sends a picked file as its envelope, shows the bound, and refuses an oversized one visibly", async () => {
+      const user = userEvent.setup();
+      const { waitFor } = await import("@semio-tech/ui-react/test");
+      const { view, received } = await mount(input("file", { maxBytes: 4 }, "change"));
+      const picker = view.container.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const hint = view.container.querySelector(`[id="${picker.getAttribute("aria-describedby")!.split(" ")[0]!}"]`);
+      expect(hint?.textContent).toContain("KiB");
+      await user.upload(picker, new File(["abcd"], "a.txt", { type: "text/plain" }));
+      await waitFor(() => expect(received()).toHaveLength(1));
+      expect(received()[0]).toEqual({ payload: btoa("abcd"), name: "a.txt", chunk: 0, chunkCount: 1, mediaType: "text/plain", size: 4 });
+      await user.upload(picker, new File(["abcde"], "big.txt", { type: "text/plain" }));
+      await waitFor(() => expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("big.txt"));
+      expect(received()).toHaveLength(1);
+      expect(picker.getAttribute("aria-invalid")).toBe("true");
+      view.unmount();
+    });
+
+    it("starts a segmented choice unselected, names its options and moves the choice with both arrow axes", async () => {
+      const user = userEvent.setup();
+      const { view, received } = await mount(record({ type: "select", value: "", items: ["1", "2", "3"].map((value) => ({ value, label: `Star ${value}` })), placeholder: null, appearance: "segmented" }, "change"));
+      const radios = [...view.container.querySelectorAll<HTMLElement>('[role="radio"]')];
+      expect(view.container.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")).toBe("Answer");
+      expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["false", "false", "false"]);
+      expect(radios.map((radio) => radio.getAttribute("aria-label") ?? radio.textContent)).toEqual(["Star 1", "Star 2", "Star 3"]);
+      expect(radios.map((radio) => radio.tabIndex)).toEqual([0, -1, -1]);
+      await user.tab();
+      await user.keyboard("{ArrowDown}");
+      await user.keyboard("{ArrowRight}");
+      expect(received()).toEqual(["2", "3"]);
+      view.unmount();
+    });
+  });
+}

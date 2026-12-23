@@ -160,7 +160,13 @@
         "ledgerMaximumRows": 16,
         "ledgerQuantile": 0.9,
         "provisionalWaitMilliseconds": 60000,
-        "staleRunMinimumAgeMilliseconds": 600000
+        "staleRunMinimumAgeMilliseconds": 600000,
+        "retainedFile": "semio-retained-units.json",
+        "stageLedgerFile": "stage-growth.jsonl",
+        "stageMinimumRows": 1,
+        "stageMaximumRows": 16,
+        "stageMarginBasisPoints": 5000,
+        "stageFloorBytes": 536870912
       }
     },
     "Messages": {

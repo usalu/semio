@@ -24,7 +24,7 @@ pub fn draft_preview(selected: &[String], document: &RasterSnapshot, config: &Ra
     let RasterLayerNode::Pixel { image_key: Some(key), .. } = find_layer(&document.layers, layer_id)? else { return None };
     let image = document.assets.get(key)?.local_owner::<SemioImageSnapshot>()?;
     let factor = preview_factor(image.width, image.height);
-    let payload = ApplyFilter { layer_id: layer_id.clone(), filter: config.filter_kind.clone(), params: config.filter_params().clone() };
+    let payload = ApplyFilter { layer_id: layer_id.clone(), filter: config.filter_kind.clone(), params: config.filter_params().clone(), press: None };
     let RasterMutation::ApplyFilter(leaf) = apply_filter_leaf(&payload, document, config).ok()? else { return None };
     let outcome = if factor == 1 { leaf_kind::diff(&leaf, document) } else { proxy_diff(leaf, factor, document)? };
     semio_os_kernel::apply_diff_cold(outcome.diff(), document).ok()

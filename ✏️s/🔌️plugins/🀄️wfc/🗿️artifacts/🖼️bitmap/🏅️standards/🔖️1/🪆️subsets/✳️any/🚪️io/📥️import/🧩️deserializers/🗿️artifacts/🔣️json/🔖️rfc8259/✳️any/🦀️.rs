@@ -20,7 +20,7 @@ impl Deserializer<BitmapSnapshot> for JsonIntoBitmap {
     async fn deserialize(payload: &IoPayload, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<BitmapSnapshot> {
         let text = match payload {
             IoPayload::Text(text) => text.clone(),
-            IoPayload::Binary(bytes) => String::from_utf8(bytes.clone()).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("bitmap←json: not valid utf-8: {error}"))))?,
+            IoPayload::Binary(bytes) => String::from_utf8(bytes.clone()).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("bitmap←json: not valid utf-8 / kein gültiges UTF-8: {error}"))))?,
         };
         deserialize(&text).map(IoOutcome::clean).map_err(IoError::from_value_error)
     }

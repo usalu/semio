@@ -4,14 +4,80 @@
 use super::*;
 use semio_s_artifact_layout_card_host::contract::{CardAsset, CardIssue, CardOutline, CardSegment, CardServices, CardSeverity};
 use semio_s_artifact_layout_card_host::{canvas, shared, CardFinished, CardKey, CardView, CARD_TURN_UNITS};
-use std::cell::RefCell;
+use semio_framework_value::retirement::arc_custody::ArcLease;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::Arc;
 use ui_render::GlyphStep;
 
 pub use semio_s_artifact_layout_card_host as host;
 
 /// 🧮️ Job turns a surface that cannot yield spends on one card before it lends what it has.
 const SYNCHRONOUS_TURNS: usize = 8;
+
+/// 🔗️ The links of one snapshot by id, indexed once for all its cards; the first of two equal ids wins.
+pub struct CardLinks<'a> {
+    doc: &'a LayoutSnapshot,
+    rows: HashMap<&'a str, usize>,
+}
+
+impl<'a> CardLinks<'a> {
+    /// 🏗️ Indexes every link of `doc`.
+    pub fn new(doc: &'a LayoutSnapshot) -> Self {
+        let mut rows = HashMap::with_capacity(doc.links.len());
+        for (index, link) in doc.links.iter().enumerate() {
+            rows.entry(link.id.as_str()).or_insert(index);
+        }
+        Self { doc, rows }
+    }
+}
+
+thread_local! {
+    static SOURCES: RefCell<HashMap<u64, (Arc<String>, u64)>> = RefCell::default();
+    static PASS: Cell<u64> = const { Cell::new(0) };
+    static REQUESTED: Cell<bool> = const { Cell::new(false) };
+    static REFRESH: RefCell<BTreeSet<u32>> = RefCell::default();
+}
+
+/// 🎬️ Starts one render: idle card jobs are cancelled and data no display list holds any more is dropped.
+pub fn begin_pass() {
+    let pass = PASS.get() + 1;
+    PASS.set(pass);
+    SOURCES.with_borrow_mut(|sources| sources.retain(|_, (source, used)| Arc::strong_count(source) > 1 || pass - *used < 3));
+    shared(|host| host.begin_pass());
+}
+
+/// 📎️ The one shared copy of the linked data `hash`, copied out of the snapshot only when it is new.
+fn source(hash: u64, url: &str) -> Arc<String> {
+    SOURCES.with_borrow_mut(|sources| {
+        let (source, used) = sources.entry(hash).or_insert_with(|| (Arc::new(url.to_owned()), 0));
+        *used = PASS.get();
+        source.clone()
+    })
+}
+
+/// 🔔️ Notes that a render lent an unfinished card, so it has to be repeated without user input.
+pub fn request_refresh() {
+    REQUESTED.set(true);
+}
+
+/// 📮️ Hands the noted request to the app `instance` whose render made it.
+pub fn assign_refresh(instance: u32) {
+    if REQUESTED.replace(false) {
+        REFRESH.with_borrow_mut(|instances| instances.insert(instance));
+    }
+}
+
+/// ⏳️ Whether `instance` still has to be rendered again.
+pub fn refresh_pending(instance: u32) -> bool {
+    REFRESH.with_borrow(|instances| instances.contains(&instance))
+}
+
+/// 📬️ Acknowledges the refresh of `instance`.
+pub fn take_refresh(instance: u32) -> bool {
+    REFRESH.with_borrow_mut(|instances| instances.remove(&instance))
+}
 
 /// 🃏️ One placed card: what decides its drawing, and the frame that only places it.
 #[derive(Clone, Debug, semio_framework_value::RetireOwned)]
@@ -20,7 +86,7 @@ pub struct DisplayCard {
     pub bounds: [f64; 5],
     pub kind: String,
     pub content: String,
-    pub asset: Option<String>,
+    pub asset: Option<ArcLease<String>>,
     pub asset_hash: u64,
     pub pixels_per_unit: f32,
     pub stack: u32,
@@ -28,12 +94,18 @@ pub struct DisplayCard {
 }
 
 impl DisplayCard {
-    /// 🏗️ The record of the card frame `id` showing `link`.
+    /// 🏗️ The record of the card frame `id` showing `link`; many cards of one snapshot share a [`CardLinks`] instead.
     pub fn new(doc: &LayoutSnapshot, id: &str, bounds: &LayoutBounds, kind: &str, content: &str, link_id: Option<&str>) -> Self {
-        let link_index = link_id.and_then(|id| doc.links.iter().position(|link| link.id == id));
-        let link = link_index.map(|index| &doc.links[index]);
-        let asset = link.and_then(|link| link.proxy_data_url.as_ref()).filter(|url| !url.is_empty()).cloned();
-        let asset_hash = link.zip(asset.as_ref()).map_or(0, |(link, url)| fingerprint(link.hash.bytes().chain(url.len().to_le_bytes()).chain(url.bytes().rev().take(64))));
+        let rows = link_id.and_then(|id| doc.links.iter().position(|link| link.id == id).map(|index| (doc.links[index].id.as_str(), index))).into_iter().collect();
+        Self::linked(&CardLinks { doc, rows }, id, bounds, kind, content, link_id)
+    }
+
+    /// 🔗️ [`Self::new`] looking the link up in the snapshot's index.
+    pub fn linked(links: &CardLinks<'_>, id: &str, bounds: &LayoutBounds, kind: &str, content: &str, link_id: Option<&str>) -> Self {
+        let link_index = link_id.and_then(|id| links.rows.get(id).copied());
+        let linked = link_index.and_then(|index| links.doc.links.get(index)).and_then(|link| Some((link, link.proxy_data_url.as_deref().filter(|url| !url.is_empty())?)));
+        let asset_hash = linked.map_or(0, |(link, url)| fingerprint(link.hash.bytes().chain(url.len().to_le_bytes()).chain(url.bytes().rev().take(64))));
+        let asset = linked.map(|(_, url)| ArcLease::new(source(asset_hash, url)));
         Self { object_id: id.into(), bounds: [bounds.x, bounds.y, bounds.width, bounds.height, bounds.rotation], kind: kind.into(), content: content.into(), asset, asset_hash, pixels_per_unit: 2.0, stack: 0, link_index }
     }
 
@@ -54,9 +126,16 @@ impl DisplayCard {
 
     /// 📎️ The linked bytes, decoded only when a job opens.
     pub fn asset_bytes(&self) -> Option<CardAsset> {
-        let (header, payload) = self.asset.as_deref()?.split_once(',')?;
+        let (header, payload) = self.asset.as_ref()?.get().ok()?.split_once(',')?;
         let mime = header.strip_prefix("data:")?.strip_suffix(";base64")?;
         Some(CardAsset { mime: mime.into(), bytes: semio_framework_io_base64::base64_standard_decode(payload).ok()? })
+    }
+}
+
+fn readable(card: &DisplayCard, bytes: Option<CardAsset>) -> Result<Option<CardAsset>, CardIssue> {
+    match bytes {
+        None if card.asset.is_some() => Err(CardIssue { code: "card.asset-broken", severity: CardSeverity::Error, en: "The linked file is damaged and cannot be read.".into(), de: "Die verknüpfte Datei ist beschädigt und kann nicht gelesen werden.".into() }),
+        bytes => Ok(bytes),
     }
 }
 
@@ -112,7 +191,7 @@ pub fn services<R>(run: impl FnOnce(&LayoutCardServices) -> R) -> R {
 
 /// 👣️ One job turn for the preview of `card` in the shared host.
 pub fn advance(card: &DisplayCard) -> CardView {
-    services(|services| shared(|host| host.advance(&card.key(), || card.asset_bytes(), CARD_TURN_UNITS, services)))
+    services(|services| shared(|host| host.advance_from(&card.key(), || readable(card, card.asset_bytes()), CARD_TURN_UNITS, services)))
 }
 
 fn png(width: u32, height: u32, pixels: &[u8]) -> Option<Vec<u8>> {
@@ -120,7 +199,7 @@ fn png(width: u32, height: u32, pixels: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// 🖼️ The canvas nodes of what `view` can show, a neutral placeholder while it can show nothing.
-pub fn view_layers(card: &DisplayCard, view: &CardView) -> Vec<String> {
+pub fn view_layers(card: &DisplayCard, view: &CardView) -> Rc<[String]> {
     let [x, y, width, height, rotation] = card.bounds;
     let finished = view.finished.clone().unwrap_or_else(|| pending_placeholder([width, height]));
     canvas::layers(&card.object_id, &finished, [x, y, width, height], rotation, png)
@@ -131,8 +210,11 @@ fn pending_placeholder(size: [f64; 2]) -> Rc<CardFinished> {
 }
 
 /// 🖼️ The canvas nodes of `card` for a surface that cannot yield.
-pub fn layers(card: &DisplayCard) -> Vec<String> {
-    let view = services(|services| shared(|host| host.settle(&card.key(), || card.asset_bytes(), SYNCHRONOUS_TURNS, services)));
+pub fn layers(card: &DisplayCard) -> Rc<[String]> {
+    let view = services(|services| shared(|host| host.settle_from(&card.key(), || readable(card, card.asset_bytes()), SYNCHRONOUS_TURNS, services)));
+    if !view.status.done() {
+        request_refresh();
+    }
     view_layers(card, &view)
 }
 
@@ -143,7 +225,7 @@ pub fn advance_exact(card: &DisplayCard) -> Option<Rc<CardFinished>> {
 
 /// 📀️ [`advance_exact`] with the bytes `asset` lends when the job opens.
 pub fn advance_exact_with(card: &DisplayCard, asset: impl FnOnce() -> Option<CardAsset>) -> Option<Rc<CardFinished>> {
-    let view = services(|services| shared(|host| host.advance(&card.exact_key(), asset, CARD_TURN_UNITS, services)));
+    let view = services(|services| shared(|host| host.advance_from(&card.exact_key(), || readable(card, asset()), CARD_TURN_UNITS, services)));
     view.status.done().then_some(view.finished).flatten()
 }
 

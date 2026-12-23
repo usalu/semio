@@ -54,6 +54,13 @@ pub fn space_index_topic_contribution() -> semio_plugin::TopicContribution {
 }
 //#endregion 🔖️Dialect
 
+//#region 🔖️StdioKinds
+/// 📥️ No stdio kind is read: rows are created only by the host's creation saga, so an imported row would have no document.
+pub const SPACE_IMPORT_STDIO_KINDS: &[&str] = &[];
+/// 📤️ The stdio kinds a space index is written to, one mounted `🚪️io` leaf each.
+pub const SPACE_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.zip"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️ArtifactKind
 /// 🗂️ OS artifact kind for this document.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -68,8 +75,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: S_SPACE_INDEX_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: SPACE_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: SPACE_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

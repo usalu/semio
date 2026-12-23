@@ -35,6 +35,9 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 
 /// 🔌️ Composes map and terrain editors, viewers and native media capabilities.
 pub fn plugin() -> Result<Plugin<GisApps>, PluginAssemblyError> {
+    for edges in [semio_s_artifact_gis_gismap::hubs::entries(), semio_s_artifact_gis_gisterrain::hubs::entries()] {
+        semio_os_kernel::io::io_mechanism::io_register(edges).map_err(|error| PluginAssemblyError::new("plugin-assembly.hub-edges", error.to_string()))?;
+    }
     let dependency = semio_hub_stdio_catalog_definition::native_artifact_catalog_dependency()?;
     let catalog = semio_hub_stdio_catalog_definition::native_artifact_catalog_contribution()?;
     PluginBuilder::<_, GisApps>::new("gis")
@@ -66,7 +69,7 @@ pub fn plugin() -> Result<Plugin<GisApps>, PluginAssemblyError> {
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_gis_gismap::artifact_kind().id })
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_gis_gisterrain::artifact_kind().id })
         .execution(ExecutionMode::Isolated)
-        .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist gis2d/gis3d editor edits (map features, terrain) to the open gismap document".into(), optional: false })
+        .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist gis2d map feature edits to the open gismap document and gis3d terrain edits to the open gisterrain document".into(), optional: false })
         .requests(CapabilityRequest { id: CapabilityId("shell.navigate".into()), scope: "plugin".into(), reason: "the `shell` command opens an external basemap/attribution URL (Effect::OpenExternalUrl)".into(), optional: false })
         .try_build()
 }

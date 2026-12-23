@@ -32,6 +32,7 @@ use tokio::sync::broadcast;
 use semio_hub_runtime::support::now_ms;
 use semio_hub_runtime::presence::{db_artifact_id, db_core_document_id};
 use semio_hub_state::HubState;
+use crate::referenced_payload::{restored_payload_bytes, CommittedReplay};
 use semio_hub_ledgers::socket_grants::{SocketAudienceV1, SocketSubjectV1, SocketBindingValidityV1};
 use semio_hub_session_routes::guard::access_permits_in_space;
 use semio_hub_ledgers::access_grants::socket_issue_bearer;
@@ -42,7 +43,9 @@ use server::storage::SessionStore as _;
 use semio_hub_route_models::check_in::{CheckInClaimGuardV1, CheckInEndV1, AuthorityPairControlV1, check_in_ledger_point, check_in_refusal_of_ledger_error, check_in_status_response, ledger_artifact_frontier};
 
 #[path = "📥️ordinary/🦀️.rs"]
-mod ordinary;
+pub(crate) mod ordinary;
+
+
 
 //#region 🔖️Rest
 //#region 📌️CheckIn
@@ -115,7 +118,7 @@ impl VerifiedCheckpointPublisher for FencedCheckInPublisherV1 {
 /// 📌️ Tallies one committed batch for the checkpoint policy and, when it reaches the policy, starts the policy Check In
 /// of the document on behalf of `subject` in the background.
 pub(crate) fn observe_checkpoint_policy(state: &HubState, scope: &DocumentScope, subject: &SocketSubjectV1, handle: &db::ArtifactHandle, envelopes: &[MutationEnvelope]) {
-    let payload_bytes = envelopes.iter().map(|envelope| (envelope.diff.payload.len() + envelope.inverse.payload.len()) as u64).sum();
+    let payload_bytes = envelopes.iter().map(restored_payload_bytes).sum();
     if state.checkpoint_policy.observe(scope, envelopes.len() as u64, payload_bytes, state.readiness.features.checkpoint_policy) {
         tokio::spawn(run_policy_check_in(state.clone(), subject.clone(), scope.clone(), handle.clone()));
     }
@@ -316,27 +319,19 @@ async fn materialize_check_in_candidate(
     };
     drop(wal);
     drop(storage);
-    let envelopes = if commits.iter().any(|commit| commit.original_edit.is_some()) {
-        let mut commits = commits;
-        for commit in &mut commits {
-            for row in &mut commit.envelopes {
-                row.document_id = protocol::ArtifactId(scope.document_id.as_str().to_owned());
+    let grouped = commits.iter().any(|commit| commit.original_edit.is_some());
+    let commits = commits
+        .into_iter()
+        .map(|mut commit| {
+            if grouped {
+                for row in &mut commit.envelopes {
+                    row.document_id = protocol::ArtifactId(scope.document_id.as_str().to_owned());
+                }
             }
-        }
-        directory::os_spr::atomic_hub::encode_checkpoint_replay(
-            commits.iter().map(|commit| (commit.original_edit.as_ref(), commit.envelopes.as_slice()))
-        ).map_err(|error| CheckInEndV1 { refusal: Some(DocumentCheckInRefusalV1::CodecRefused), cause: Some(error.into()) })?
-    } else {
-        let count = commits.iter().map(|commit| commit.envelopes.len()).sum();
-        ordinary::encode_flattened(
-            commits.into_iter().map(|commit| commit.envelopes),
-            count,
-            |output, count| directory::os_spr::write_varint_u64(output, count as u64),
-            directory::os_spr::encode_envelope,
-            || context.checkpoint().map_err(refuse),
-            semio_framework_async::yield_once,
-        ).await?
-    };
+            (commit.original_edit, commit.envelopes)
+        })
+        .collect();
+    let envelopes = CommittedReplay::new(state.clone(), commits);
     materializing(2);
     let candidate = authority
         .materialize_check_in(

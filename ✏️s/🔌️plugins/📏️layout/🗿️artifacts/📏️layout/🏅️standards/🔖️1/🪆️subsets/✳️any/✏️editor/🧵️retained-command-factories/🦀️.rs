@@ -10,7 +10,7 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{bluep
 /// that stayed `BatchOnlyPendingRewrite` (`addFrame`/`addPage`/`patchPage`/`patchFrame` and the pointer
 /// down/move gestures) were dead in the running app. Exports keep their own resumable factory.
 pub const LAYOUT_RETAINED_TOOL_IDS: &[&str] = &[
-    "setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing",
+    "setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing", "importDocumentRequest", "exportJson",
 ];
 
 const LAYOUT_RETAINED_PAYLOAD_SCHEMA: &str = "layout.layout.tool-command.v1";
@@ -19,7 +19,7 @@ const LAYOUT_RETAINED_PAYLOAD_SCHEMA: &str = "layout.layout.tool-command.v1";
 pub(super) const CANVAS_VERBS: &[&str] = &["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "canvasDrop", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform"];
 
 /// ✍️ The authoring verbs: app-wide commands that change the document and are refused when addressed to a read-only Preview window.
-pub(super) const AUTHORING_VERBS: &[&str] = &["addPage", "importFile", "addFrame", "patchPage", "patchFrame", "patchDocument", "deleteSelection", "translateSelection", "rotateSelection", "scaleSelection", "clearPageDrawing", "createPageDrawing"];
+pub(super) const AUTHORING_VERBS: &[&str] = &["addPage", "importFile", "importDocument", "importDocumentRequest", "addFrame", "patchPage", "patchFrame", "patchDocument", "deleteSelection", "translateSelection", "rotateSelection", "scaleSelection", "clearPageDrawing", "createPageDrawing"];
 
 /// 🎯️ The verbs that act on a selection and are refused when addressed to a Preview window, which has none.
 pub(super) const SELECTION_VERBS: &[&str] = &["zoomToSelection"];
@@ -62,6 +62,8 @@ pub(super) const LAYOUT_RETAINED_WORK_ITEMS: usize = 1;
 
 pub(super) const LAYOUT_FILE_TOOL: &str = "importFile";
 
+pub(super) const LAYOUT_DOCUMENT_FILE_TOOL: &str = "importDocument";
+
 /// 📦️ A staged file command: the data URL of the largest admitted file beside its name and drop point.
 pub(super) const LAYOUT_FILE_RAW_BYTES: usize = import_file::MAX_PAYLOAD_BYTES + 65_536;
 
@@ -77,10 +79,30 @@ pub(super) struct LayoutWindowWork {
     pub(super) tool_id: &'static str,
     pub(super) completed: bool,
     page_drawing:page_drawing::PageDrawingWork,
+    document_bytes:Option<Vec<u8>>,
 }
 
 impl LayoutWindowWork {
-    pub(super) fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false,page_drawing:page_drawing::PageDrawingWork::new() } }
+    pub(super) fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false,page_drawing:page_drawing::PageDrawingWork::new(),document_bytes:None } }
+}
+
+impl LayoutWindowWork {
+    /// 📂️ Opens a file in two visible steps, decoding then reading, each of which a cancellation stops before anything is published.
+    fn document_import(&mut self,payload:&str,name:&str,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,EditorApp<LayoutPlayApp>>,cx:&mut StepContext<'_>)->Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<LayoutPlayApp>>,Fault>{
+        use semio_plugin::retained_command::ArtifactCommandWorkStep;
+        if self.completed||input.command.command_id()!=self.tool_id{return Err(Fault::from("layout-window-work-terminal"))}
+        let window=input.context.and_then(|context|context.view_state.as_deref());
+        if window_refuses(self.tool_id,addressed_window_kind(window)){self.completed=true;return Err(blueprint_required_fault())}
+        let Some(bytes)=self.document_bytes.take()else{
+            self.document_bytes=Some(import_document::payload_bytes(payload)?);
+            return Ok(ArtifactCommandWorkStep::Pending{stage:"layout.import.decoded",preview:b""})
+        };
+        let doc=ArtifactView::with_operation(input.snapshot,input.history,input.operation.clone());
+        let(mut emit,notices)=import_document::publication(name,&bytes,&doc,&mut |_,_|!cx.is_cancelled())?;
+        emit.effects.extend(import_document::notice_effect(name,&notices,window));
+        self.completed=true;
+        Ok(ArtifactCommandWorkStep::Complete(emit))
+    }
 }
 
 impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp>> for LayoutWindowWork {
@@ -121,6 +143,14 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
         if self.page_drawing.active(){
             if let Some(emit)=self.page_drawing.step(input,cx)?{self.completed=true;return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(emit))}
             return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Pending{stage:"layout.page.drawing.artboard",preview:b""});
+        }
+        let document=match input.command{
+            LayoutCommand::ImportDocument(command)=>Some((&command.payload,&command.name)),
+            LayoutCommand::ImportFile(command) if import_file::opens_document(&command.name,&command.payload)=>Some((&command.payload,&command.name)),
+            _=>None,
+        };
+        if let Some((payload,name))=document{
+            return self.document_import(payload,name,input,cx).map_err(semio_framework_job::OriginalTurnFailure::from)
         }
         let original: Result<_, Fault> = (|| {
         use semio_plugin::retained_command::ArtifactCommandWorkStep;
@@ -212,7 +242,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
                     window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
                 }
             }
-            LayoutCommand::AddFrame(_) | LayoutCommand::ImportFile(_) | LayoutCommand::PatchPage(_) | LayoutCommand::PatchFrame(_) | LayoutCommand::PatchDocument(_) | LayoutCommand::DeleteSelection(_) | LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) => {}
+            LayoutCommand::AddFrame(_) | LayoutCommand::ImportFile(_) | LayoutCommand::ImportDocumentRequest(_) | LayoutCommand::ExportJson(_) | LayoutCommand::PatchPage(_) | LayoutCommand::PatchFrame(_) | LayoutCommand::PatchDocument(_) | LayoutCommand::DeleteSelection(_) | LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) => {}
             _ => return Err(Fault::from("layout-window-work-route-rejected")),
         }
         if let Some(mutation) = window_config { emit.window_config_mutations.push(mutation); }
@@ -297,16 +327,18 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutRetainedCommandJobFacto
         ArtifactToolPublicationContract { tool_id: "setTransformHandle", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "clearPageDrawing", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "createPageDrawing", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] },
+        ArtifactToolPublicationContract { tool_id: "importDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "exportJson", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
 }
 
 pub(super) struct LayoutFileJobFactory {
-    keys: [ToolFactoryKey; 1],
+    keys: [ToolFactoryKey; 2],
 }
 
 impl LayoutFileJobFactory {
     pub(super) fn new(controller_id: &str) -> Self {
-        Self { keys: [ToolFactoryKey::new(controller_id, LAYOUT_FILE_TOOL)] }
+        Self { keys: [ToolFactoryKey::new(controller_id, LAYOUT_FILE_TOOL), ToolFactoryKey::new(controller_id, LAYOUT_DOCUMENT_FILE_TOOL)] }
     }
 }
 
@@ -335,9 +367,12 @@ impl semio_framework::ToolJobFactory for LayoutFileJobFactory {
 
 impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutFileJobFactory {
     type Owner = EditorApp<LayoutPlayApp>;
-    const TOOL_IDS: &'static [&'static str] = &[LAYOUT_FILE_TOOL];
+    const TOOL_IDS: &'static [&'static str] = &[LAYOUT_FILE_TOOL, LAYOUT_DOCUMENT_FILE_TOOL];
     const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: LAYOUT_FILE_TOOL, lanes: &[ArtifactToolPublicationLane::Artifact] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: LAYOUT_FILE_TOOL, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] },
+        ArtifactToolPublicationContract { tool_id: LAYOUT_DOCUMENT_FILE_TOOL, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] },
+    ];
 }
 
 //#region 🧾️ProofCatalogs
@@ -352,7 +387,7 @@ impl LayoutFileProofs {
         factory: "LayoutFileJobFactory",
         factory_type: LayoutFileJobFactory,
         contract: layout_file_contract(),
-        tools: ["importFile"]
+        tools: ["importFile", "importDocument"]
     }
 }
 pub(super) struct LayoutRetainedProofs;
@@ -366,7 +401,7 @@ impl LayoutRetainedProofs {
         factory: "LayoutRetainedCommandJobFactory",
         factory_type: LayoutRetainedCommandJobFactory,
         contract: layout_retained_contract(),
-        tools: ["setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing"]
+        tools: ["setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing", "importDocumentRequest", "exportJson"]
     }
 }
 

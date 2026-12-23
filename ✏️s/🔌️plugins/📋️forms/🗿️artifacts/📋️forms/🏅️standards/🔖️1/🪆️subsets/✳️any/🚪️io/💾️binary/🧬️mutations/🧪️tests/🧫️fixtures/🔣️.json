@@ -1,0 +1,4490 @@
+{
+ "cases": [
+  {
+   "mutation": "createStep",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "step",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "id",
+         "value": {
+          "kind": "text",
+          "value": "s1"
+         }
+        },
+        {
+         "name": "title",
+         "value": {
+          "kind": "text",
+          "value": "Step"
+         }
+        },
+        {
+         "name": "description",
+         "value": {
+          "kind": "text",
+          "value": "d"
+         }
+        },
+        {
+         "name": "blocks",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "id",
+              "value": {
+               "kind": "text",
+               "value": "q1"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Pick 世界"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "matrix"
+              }
+             },
+             {
+              "name": "description",
+              "value": {
+               "kind": "text",
+               "value": ""
+              }
+             },
+             {
+              "name": "required",
+              "value": {
+               "kind": "boolean",
+               "value": true
+              }
+             },
+             {
+              "name": "placeholder",
+              "value": {
+               "kind": "text",
+               "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+             },
+             {
+              "name": "default",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "z",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "1"
+                 }
+                },
+                {
+                 "name": "a",
+                 "value": {
+                  "kind": "bytes",
+                  "octets": [
+                   0,
+                   255
+                  ]
+                 }
+                },
+                {
+                 "name": "n",
+                 "value": {
+                  "kind": "null"
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "min",
+              "value": {
+               "kind": "float",
+               "bits": "0000000000000000"
+              }
+             },
+             {
+              "name": "max",
+              "value": {
+               "kind": "float",
+               "bits": "4024000000000000"
+              }
+             },
+             {
+              "name": "step",
+              "value": {
+               "kind": "float",
+               "bits": "3fe0000000000000"
+              }
+             },
+             {
+              "name": "unit",
+              "value": {
+               "kind": "text",
+               "value": "m"
+              }
+             },
+             {
+              "name": "text",
+              "value": {
+               "kind": "text",
+               "value": "t"
+              }
+             },
+             {
+              "name": "options",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "value",
+                   "value": {
+                    "kind": "text",
+                    "value": "a"
+                   }
+                  },
+                  {
+                   "name": "label",
+                   "value": {
+                    "kind": "text",
+                    "value": "A"
+                   }
+                  },
+                  {
+                   "name": "src",
+                   "value": {
+                    "kind": "text",
+                    "value": "a.png"
+                   }
+                  }
+                 ]
+                },
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "value",
+                   "value": {
+                    "kind": "text",
+                    "value": "b"
+                   }
+                  },
+                  {
+                   "name": "label",
+                   "value": {
+                    "kind": "text",
+                    "value": "B"
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             },
+             {
+              "name": "fields",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "key",
+                   "value": {
+                    "kind": "text",
+                    "value": "x"
+                   }
+                  },
+                  {
+                   "name": "label",
+                   "value": {
+                    "kind": "text",
+                    "value": "X"
+                   }
+                  },
+                  {
+                   "name": "value",
+                   "value": {
+                    "kind": "float",
+                    "bits": "8000000000000000"
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             },
+             {
+              "name": "schema",
+              "value": {
+               "kind": "text",
+               "value": "s"
+              }
+             },
+             {
+              "name": "src",
+              "value": {
+               "kind": "text",
+               "value": "i.png"
+              }
+             },
+             {
+              "name": "accept",
+              "value": {
+               "kind": "text",
+               "value": "image/*"
+              }
+             },
+             {
+              "name": "exampleId",
+              "value": {
+               "kind": "text",
+               "value": "e"
+              }
+             },
+             {
+              "name": "params",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "depth",
+                 "value": {
+                  "kind": "array",
+                  "items": [
+                   {
+                    "kind": "unsigned",
+                    "value": "1"
+                   },
+                   {
+                    "kind": "signed",
+                    "value": "-1"
+                   },
+                   {
+                    "kind": "float",
+                    "bits": "3ff8000000000000"
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "condition",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "and"
+                 }
+                },
+                {
+                 "name": "items",
+                 "value": {
+                  "kind": "array",
+                  "items": [
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "not"
+                      }
+                     },
+                     {
+                      "name": "expr",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "contains"
+                         }
+                        },
+                        {
+                         "name": "left",
+                         "value": {
+                          "kind": "object",
+                          "members": [
+                           {
+                            "name": "kind",
+                            "value": {
+                             "kind": "text",
+                             "value": "var"
+                            }
+                           },
+                           {
+                            "name": "name",
+                            "value": {
+                             "kind": "text",
+                             "value": "tags"
+                            }
+                           }
+                          ]
+                         }
+                        },
+                        {
+                         "name": "right",
+                         "value": {
+                          "kind": "object",
+                          "members": [
+                           {
+                            "name": "kind",
+                            "value": {
+                             "kind": "text",
+                             "value": "const"
+                            }
+                           },
+                           {
+                            "name": "value",
+                            "value": {
+                             "kind": "text",
+                             "value": "世界 🧾️"
+                            }
+                           }
+                          ]
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "greater"
+                      }
+                     },
+                     {
+                      "name": "left",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "age"
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     {
+                      "name": "right",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "const"
+                         }
+                        },
+                        {
+                         "name": "value",
+                         "value": {
+                          "kind": "unsigned",
+                          "value": "18"
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "less"
+                      }
+                     },
+                     {
+                      "name": "left",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "const"
+                         }
+                        },
+                        {
+                         "name": "value",
+                         "value": {
+                          "kind": "signed",
+                          "value": "-5"
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     {
+                      "name": "right",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "const"
+                         }
+                        },
+                        {
+                         "name": "value",
+                         "value": {
+                          "kind": "float",
+                          "bits": "4004000000000000"
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "or"
+                      }
+                     },
+                     {
+                      "name": "items",
+                      "value": {
+                       "kind": "array",
+                       "items": [
+                        {
+                         "kind": "object",
+                         "members": [
+                          {
+                           "name": "kind",
+                           "value": {
+                            "kind": "text",
+                            "value": "eq"
+                           }
+                          },
+                          {
+                           "name": "left",
+                           "value": {
+                            "kind": "object",
+                            "members": [
+                             {
+                              "name": "kind",
+                              "value": {
+                               "kind": "text",
+                               "value": "var"
+                              }
+                             },
+                             {
+                              "name": "name",
+                              "value": {
+                               "kind": "text",
+                               "value": "a"
+                              }
+                             }
+                            ]
+                           }
+                          },
+                          {
+                           "name": "right",
+                           "value": {
+                            "kind": "object",
+                            "members": [
+                             {
+                              "name": "kind",
+                              "value": {
+                               "kind": "text",
+                               "value": "const"
+                              }
+                             },
+                             {
+                              "name": "value",
+                              "value": {
+                               "kind": "boolean",
+                               "value": true
+                              }
+                             }
+                            ]
+                           }
+                          }
+                         ]
+                        },
+                        {
+                         "kind": "object",
+                         "members": [
+                          {
+                           "name": "kind",
+                           "value": {
+                            "kind": "text",
+                            "value": "truthy"
+                           }
+                          },
+                          {
+                           "name": "expr",
+                           "value": {
+                            "kind": "object",
+                            "members": [
+                             {
+                              "name": "kind",
+                              "value": {
+                               "kind": "text",
+                               "value": "var"
+                              }
+                             },
+                             {
+                              "name": "name",
+                              "value": {
+                               "kind": "text",
+                               "value": "b"
+                              }
+                             }
+                            ]
+                           }
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "rules",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "minLength",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "0"
+                 }
+                },
+                {
+                 "name": "maxLength",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "4294967295"
+                 }
+                },
+                {
+                 "name": "pattern",
+                 "value": {
+                  "kind": "text",
+                  "value": "[a-z]+"
+                 }
+                },
+                {
+                 "name": "minSelected",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "1"
+                 }
+                },
+                {
+                 "name": "maxSelected",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "2"
+                 }
+                },
+                {
+                 "name": "earliest",
+                 "value": {
+                  "kind": "text",
+                  "value": "2026-01-01"
+                 }
+                },
+                {
+                 "name": "latest",
+                 "value": {
+                  "kind": "text",
+                  "value": "2026-12-31"
+                 }
+                },
+                {
+                 "name": "message",
+                 "value": {
+                  "kind": "text",
+                  "value": "no"
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "appearance",
+              "value": {
+               "kind": "text",
+               "value": "images"
+              }
+             },
+             {
+              "name": "allowOther",
+              "value": {
+               "kind": "boolean",
+               "value": true
+              }
+             },
+             {
+              "name": "rows",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "value",
+                   "value": {
+                    "kind": "text",
+                    "value": "r1"
+                   }
+                  },
+                  {
+                   "name": "label",
+                   "value": {
+                    "kind": "text",
+                    "value": "Row"
+                   }
+                  },
+                  {
+                   "name": "src",
+                   "value": {
+                    "kind": "text",
+                    "value": ""
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             },
+             {
+              "name": "alt",
+              "value": {
+               "kind": "text",
+               "value": "alternative"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "condition",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "kind",
+            "value": {
+             "kind": "text",
+             "value": "and"
+            }
+           },
+           {
+            "name": "items",
+            "value": {
+             "kind": "array",
+             "items": [
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "not"
+                 }
+                },
+                {
+                 "name": "expr",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "contains"
+                    }
+                   },
+                   {
+                    "name": "left",
+                    "value": {
+                     "kind": "object",
+                     "members": [
+                      {
+                       "name": "kind",
+                       "value": {
+                        "kind": "text",
+                        "value": "var"
+                       }
+                      },
+                      {
+                       "name": "name",
+                       "value": {
+                        "kind": "text",
+                        "value": "tags"
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   {
+                    "name": "right",
+                    "value": {
+                     "kind": "object",
+                     "members": [
+                      {
+                       "name": "kind",
+                       "value": {
+                        "kind": "text",
+                        "value": "const"
+                       }
+                      },
+                      {
+                       "name": "value",
+                       "value": {
+                        "kind": "text",
+                        "value": "世界 🧾️"
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "greater"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "var"
+                    }
+                   },
+                   {
+                    "name": "name",
+                    "value": {
+                     "kind": "text",
+                     "value": "age"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "unsigned",
+                     "value": "18"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "less"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "signed",
+                     "value": "-5"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "float",
+                     "bits": "4004000000000000"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "or"
+                 }
+                },
+                {
+                 "name": "items",
+                 "value": {
+                  "kind": "array",
+                  "items": [
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "eq"
+                      }
+                     },
+                     {
+                      "name": "left",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "a"
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     {
+                      "name": "right",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "const"
+                         }
+                        },
+                        {
+                         "name": "value",
+                         "value": {
+                          "kind": "boolean",
+                          "value": true
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "truthy"
+                      }
+                     },
+                     {
+                      "name": "expr",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "b"
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "index",
+      "value": {
+       "kind": "unsigned",
+       "value": "0"
+      }
+     }
+    ]
+   },
+   "hex": "010029000a323032362d30312d30310a323032362d31322d3331014101420b5069636b20e4b896e7958c03526f7704537465700158065b612d7a5d2b016105612e706e67036167650b616c7465726e617469766503616e64016205636f6e737408636f6e7461696e7301640165026571076772656174657205692e706e6707696d6167652f2a06696d61676573046c657373016d066d6174726978026e6f036e6f74026f72027131027231017302733101740474616773067472757468790376617201780ee4b896e7958c20f09fa7beefb88f0101111002070473746570100507026964062207057469746c650607070b6465736372697074696f6e06120706626c6f636b730c01101907026964061f07056c6162656c060507046b696e64061b070b6465736372697074696f6e06000708726571756972656402070b706c616365686f6c64657207820178787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878070764656661756c74100307017a0401070161080200ff07016e1207036d696e05000000000000000007036d617805000000000000244007047374657005000000000000e03f0704756e6974061a070474657874062307076f7074696f6e730c021003070576616c7565060a07056c6162656c06030703737263060b1002070576616c7565060f07056c6162656c060407066669656c64730c01100307036b6579062707056c6162656c0608070576616c75650500000000000000800706736368656d610621070373726306160706616363657074061707096578616d706c65496406130706706172616d731001070564657074680c030401030105000000000000f83f0709636f6e646974696f6e100207046b696e64060e07056974656d730c04100207046b696e64061d070465787072100307046b696e64061107046c656674100207046b696e64062607046e616d65062407057269676874100207046b696e640610070576616c75650628100307046b696e64061507046c656674100207046b696e64062607046e616d65060c07057269676874100207046b696e640610070576616c75650412100307046b696e64061907046c656674100207046b696e640610070576616c7565030907057269676874100207046b696e640610070576616c7565050000000000000440100207046b696e64061e07056974656d730c02100307046b696e64061407046c656674100207046b696e64062607046e616d65060a07057269676874100207046b696e640610070576616c756502100207046b696e640625070465787072100207046b696e64062607046e616d65060f070572756c6573100807096d696e4c656e677468040007096d61784c656e67746804ffffffff0f07077061747465726e0609070b6d696e53656c65637465640401070b6d617853656c6563746564040207086561726c69657374060107066c6174657374060207076d657373616765061c070a617070656172616e63650618070a616c6c6f774f74686572020704726f77730c011003070576616c7565062007056c6162656c0606070373726306000703616c74060d0709636f6e646974696f6e100207046b696e64060e07056974656d730c04100207046b696e64061d070465787072100307046b696e64061107046c656674100207046b696e64062607046e616d65062407057269676874100207046b696e640610070576616c75650628100307046b696e64061507046c656674100207046b696e64062607046e616d65060c07057269676874100207046b696e640610070576616c75650412100307046b696e64061907046c656674100207046b696e640610070576616c7565030907057269676874100207046b696e640610070576616c7565050000000000000440100207046b696e64061e07056974656d730c02100307046b696e64061407046c656674100207046b696e64062607046e616d65060a07057269676874100207046b696e640610070576616c756502100207046b696e640625070465787072100207046b696e64062607046e616d65060f0705696e6465780400"
+  },
+  {
+   "mutation": "deleteStep",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     }
+    ]
+   },
+   "hex": "0101010273310101111001070269640600"
+  },
+  {
+   "mutation": "reorderStep",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "beforeId",
+      "value": {
+       "kind": "text",
+       "value": "s2"
+      }
+     }
+    ]
+   },
+   "hex": "010202027331027332010111100207026964060007086265666f726549640601"
+  },
+  {
+   "mutation": "renameStep",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "newTitle",
+      "value": {
+       "kind": "text",
+       "value": "New"
+      }
+     }
+    ]
+   },
+   "hex": "010302034e6577027331010111100207026964060107086e65775469746c650600"
+  },
+  {
+   "mutation": "changeStepDescription",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "newDescription",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "0104010273310101111002070269640600070e6e65774465736372697074696f6e12"
+  },
+  {
+   "mutation": "createBlock",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "stepId",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "block",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "id",
+         "value": {
+          "kind": "text",
+          "value": "q1"
+         }
+        },
+        {
+         "name": "label",
+         "value": {
+          "kind": "text",
+          "value": "Pick 世界"
+         }
+        },
+        {
+         "name": "kind",
+         "value": {
+          "kind": "text",
+          "value": "matrix"
+         }
+        },
+        {
+         "name": "description",
+         "value": {
+          "kind": "text",
+          "value": ""
+         }
+        },
+        {
+         "name": "required",
+         "value": {
+          "kind": "boolean",
+          "value": true
+         }
+        },
+        {
+         "name": "placeholder",
+         "value": {
+          "kind": "text",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+         }
+        },
+        {
+         "name": "default",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "z",
+            "value": {
+             "kind": "unsigned",
+             "value": "1"
+            }
+           },
+           {
+            "name": "a",
+            "value": {
+             "kind": "bytes",
+             "octets": [
+              0,
+              255
+             ]
+            }
+           },
+           {
+            "name": "n",
+            "value": {
+             "kind": "null"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "min",
+         "value": {
+          "kind": "float",
+          "bits": "0000000000000000"
+         }
+        },
+        {
+         "name": "max",
+         "value": {
+          "kind": "float",
+          "bits": "4024000000000000"
+         }
+        },
+        {
+         "name": "step",
+         "value": {
+          "kind": "float",
+          "bits": "3fe0000000000000"
+         }
+        },
+        {
+         "name": "unit",
+         "value": {
+          "kind": "text",
+          "value": "m"
+         }
+        },
+        {
+         "name": "text",
+         "value": {
+          "kind": "text",
+          "value": "t"
+         }
+        },
+        {
+         "name": "options",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "value",
+              "value": {
+               "kind": "text",
+               "value": "a"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "A"
+              }
+             },
+             {
+              "name": "src",
+              "value": {
+               "kind": "text",
+               "value": "a.png"
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "value",
+              "value": {
+               "kind": "text",
+               "value": "b"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "B"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "fields",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "key",
+              "value": {
+               "kind": "text",
+               "value": "x"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "X"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "float",
+               "bits": "8000000000000000"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "schema",
+         "value": {
+          "kind": "text",
+          "value": "s"
+         }
+        },
+        {
+         "name": "src",
+         "value": {
+          "kind": "text",
+          "value": "i.png"
+         }
+        },
+        {
+         "name": "accept",
+         "value": {
+          "kind": "text",
+          "value": "image/*"
+         }
+        },
+        {
+         "name": "exampleId",
+         "value": {
+          "kind": "text",
+          "value": "e"
+         }
+        },
+        {
+         "name": "params",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "depth",
+            "value": {
+             "kind": "array",
+             "items": [
+              {
+               "kind": "unsigned",
+               "value": "1"
+              },
+              {
+               "kind": "signed",
+               "value": "-1"
+              },
+              {
+               "kind": "float",
+               "bits": "3ff8000000000000"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "condition",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "kind",
+            "value": {
+             "kind": "text",
+             "value": "and"
+            }
+           },
+           {
+            "name": "items",
+            "value": {
+             "kind": "array",
+             "items": [
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "not"
+                 }
+                },
+                {
+                 "name": "expr",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "contains"
+                    }
+                   },
+                   {
+                    "name": "left",
+                    "value": {
+                     "kind": "object",
+                     "members": [
+                      {
+                       "name": "kind",
+                       "value": {
+                        "kind": "text",
+                        "value": "var"
+                       }
+                      },
+                      {
+                       "name": "name",
+                       "value": {
+                        "kind": "text",
+                        "value": "tags"
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   {
+                    "name": "right",
+                    "value": {
+                     "kind": "object",
+                     "members": [
+                      {
+                       "name": "kind",
+                       "value": {
+                        "kind": "text",
+                        "value": "const"
+                       }
+                      },
+                      {
+                       "name": "value",
+                       "value": {
+                        "kind": "text",
+                        "value": "世界 🧾️"
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "greater"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "var"
+                    }
+                   },
+                   {
+                    "name": "name",
+                    "value": {
+                     "kind": "text",
+                     "value": "age"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "unsigned",
+                     "value": "18"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "less"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "signed",
+                     "value": "-5"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "float",
+                     "bits": "4004000000000000"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "or"
+                 }
+                },
+                {
+                 "name": "items",
+                 "value": {
+                  "kind": "array",
+                  "items": [
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "eq"
+                      }
+                     },
+                     {
+                      "name": "left",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "a"
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     {
+                      "name": "right",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "const"
+                         }
+                        },
+                        {
+                         "name": "value",
+                         "value": {
+                          "kind": "boolean",
+                          "value": true
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "truthy"
+                      }
+                     },
+                     {
+                      "name": "expr",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "b"
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "rules",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "minLength",
+            "value": {
+             "kind": "unsigned",
+             "value": "0"
+            }
+           },
+           {
+            "name": "maxLength",
+            "value": {
+             "kind": "unsigned",
+             "value": "4294967295"
+            }
+           },
+           {
+            "name": "pattern",
+            "value": {
+             "kind": "text",
+             "value": "[a-z]+"
+            }
+           },
+           {
+            "name": "minSelected",
+            "value": {
+             "kind": "unsigned",
+             "value": "1"
+            }
+           },
+           {
+            "name": "maxSelected",
+            "value": {
+             "kind": "unsigned",
+             "value": "2"
+            }
+           },
+           {
+            "name": "earliest",
+            "value": {
+             "kind": "text",
+             "value": "2026-01-01"
+            }
+           },
+           {
+            "name": "latest",
+            "value": {
+             "kind": "text",
+             "value": "2026-12-31"
+            }
+           },
+           {
+            "name": "message",
+            "value": {
+             "kind": "text",
+             "value": "no"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "appearance",
+         "value": {
+          "kind": "text",
+          "value": "images"
+         }
+        },
+        {
+         "name": "allowOther",
+         "value": {
+          "kind": "boolean",
+          "value": true
+         }
+        },
+        {
+         "name": "rows",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "value",
+              "value": {
+               "kind": "text",
+               "value": "r1"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Row"
+              }
+             },
+             {
+              "name": "src",
+              "value": {
+               "kind": "text",
+               "value": ""
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "alt",
+         "value": {
+          "kind": "text",
+          "value": "alternative"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "index",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "010527000a323032362d30312d30310a323032362d31322d3331014101420b5069636b20e4b896e7958c03526f770158065b612d7a5d2b016105612e706e67036167650b616c7465726e617469766503616e64016205636f6e737408636f6e7461696e730165026571076772656174657205692e706e6707696d6167652f2a06696d61676573046c657373016d066d6174726978026e6f036e6f74026f72027131027231017302733101740474616773067472757468790376617201780ee4b896e7958c20f09fa7beefb88f0101111003070673746570496406200705626c6f636b101907026964061d07056c6162656c060507046b696e640619070b6465736372697074696f6e06000708726571756972656402070b706c616365686f6c64657207820178787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878070764656661756c74100307017a0401070161080200ff07016e1207036d696e05000000000000000007036d617805000000000000244007047374657005000000000000e03f0704756e69740618070474657874062107076f7074696f6e730c021003070576616c7565060907056c6162656c06030703737263060a1002070576616c7565060e07056c6162656c060407066669656c64730c01100307036b6579062507056c6162656c0607070576616c75650500000000000000800706736368656d61061f070373726306140706616363657074061507096578616d706c65496406110706706172616d731001070564657074680c030401030105000000000000f83f0709636f6e646974696f6e100207046b696e64060d07056974656d730c04100207046b696e64061b070465787072100307046b696e64061007046c656674100207046b696e64062407046e616d65062207057269676874100207046b696e64060f070576616c75650626100307046b696e64061307046c656674100207046b696e64062407046e616d65060b07057269676874100207046b696e64060f070576616c75650412100307046b696e64061707046c656674100207046b696e64060f070576616c7565030907057269676874100207046b696e64060f070576616c7565050000000000000440100207046b696e64061c07056974656d730c02100307046b696e64061207046c656674100207046b696e64062407046e616d65060907057269676874100207046b696e64060f070576616c756502100207046b696e640623070465787072100207046b696e64062407046e616d65060e070572756c6573100807096d696e4c656e677468040007096d61784c656e67746804ffffffff0f07077061747465726e0608070b6d696e53656c65637465640401070b6d617853656c6563746564040207086561726c69657374060107066c6174657374060207076d657373616765061a070a617070656172616e63650616070a616c6c6f774f74686572020704726f77730c011003070576616c7565061e07056c6162656c0606070373726306000703616c74060c0705696e64657812"
+  },
+  {
+   "mutation": "deleteBlock",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "stepId",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     }
+    ]
+   },
+   "hex": "010602027131027331010111100207067374657049640601070269640600"
+  },
+  {
+   "mutation": "moveBlockToStep",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "stepId",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "toStepId",
+      "value": {
+       "kind": "text",
+       "value": "s2"
+      }
+     },
+     {
+      "name": "beforeId",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "0107030271310273310273320101111004070673746570496406010707626c6f636b496406000708746f537465704964060207086265666f7265496412"
+  },
+  {
+   "mutation": "replaceBlock",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "stepId",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "block",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "id",
+         "value": {
+          "kind": "text",
+          "value": "q1"
+         }
+        },
+        {
+         "name": "label",
+         "value": {
+          "kind": "text",
+          "value": "Pick 世界"
+         }
+        },
+        {
+         "name": "kind",
+         "value": {
+          "kind": "text",
+          "value": "matrix"
+         }
+        },
+        {
+         "name": "description",
+         "value": {
+          "kind": "text",
+          "value": ""
+         }
+        },
+        {
+         "name": "required",
+         "value": {
+          "kind": "boolean",
+          "value": true
+         }
+        },
+        {
+         "name": "placeholder",
+         "value": {
+          "kind": "text",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+         }
+        },
+        {
+         "name": "default",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "z",
+            "value": {
+             "kind": "unsigned",
+             "value": "1"
+            }
+           },
+           {
+            "name": "a",
+            "value": {
+             "kind": "bytes",
+             "octets": [
+              0,
+              255
+             ]
+            }
+           },
+           {
+            "name": "n",
+            "value": {
+             "kind": "null"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "min",
+         "value": {
+          "kind": "float",
+          "bits": "0000000000000000"
+         }
+        },
+        {
+         "name": "max",
+         "value": {
+          "kind": "float",
+          "bits": "4024000000000000"
+         }
+        },
+        {
+         "name": "step",
+         "value": {
+          "kind": "float",
+          "bits": "3fe0000000000000"
+         }
+        },
+        {
+         "name": "unit",
+         "value": {
+          "kind": "text",
+          "value": "m"
+         }
+        },
+        {
+         "name": "text",
+         "value": {
+          "kind": "text",
+          "value": "t"
+         }
+        },
+        {
+         "name": "options",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "value",
+              "value": {
+               "kind": "text",
+               "value": "a"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "A"
+              }
+             },
+             {
+              "name": "src",
+              "value": {
+               "kind": "text",
+               "value": "a.png"
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "value",
+              "value": {
+               "kind": "text",
+               "value": "b"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "B"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "fields",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "key",
+              "value": {
+               "kind": "text",
+               "value": "x"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "X"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "float",
+               "bits": "8000000000000000"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "schema",
+         "value": {
+          "kind": "text",
+          "value": "s"
+         }
+        },
+        {
+         "name": "src",
+         "value": {
+          "kind": "text",
+          "value": "i.png"
+         }
+        },
+        {
+         "name": "accept",
+         "value": {
+          "kind": "text",
+          "value": "image/*"
+         }
+        },
+        {
+         "name": "exampleId",
+         "value": {
+          "kind": "text",
+          "value": "e"
+         }
+        },
+        {
+         "name": "params",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "depth",
+            "value": {
+             "kind": "array",
+             "items": [
+              {
+               "kind": "unsigned",
+               "value": "1"
+              },
+              {
+               "kind": "signed",
+               "value": "-1"
+              },
+              {
+               "kind": "float",
+               "bits": "3ff8000000000000"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "condition",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "kind",
+            "value": {
+             "kind": "text",
+             "value": "and"
+            }
+           },
+           {
+            "name": "items",
+            "value": {
+             "kind": "array",
+             "items": [
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "not"
+                 }
+                },
+                {
+                 "name": "expr",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "contains"
+                    }
+                   },
+                   {
+                    "name": "left",
+                    "value": {
+                     "kind": "object",
+                     "members": [
+                      {
+                       "name": "kind",
+                       "value": {
+                        "kind": "text",
+                        "value": "var"
+                       }
+                      },
+                      {
+                       "name": "name",
+                       "value": {
+                        "kind": "text",
+                        "value": "tags"
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   {
+                    "name": "right",
+                    "value": {
+                     "kind": "object",
+                     "members": [
+                      {
+                       "name": "kind",
+                       "value": {
+                        "kind": "text",
+                        "value": "const"
+                       }
+                      },
+                      {
+                       "name": "value",
+                       "value": {
+                        "kind": "text",
+                        "value": "世界 🧾️"
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "greater"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "var"
+                    }
+                   },
+                   {
+                    "name": "name",
+                    "value": {
+                     "kind": "text",
+                     "value": "age"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "unsigned",
+                     "value": "18"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "less"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "signed",
+                     "value": "-5"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "float",
+                     "bits": "4004000000000000"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "or"
+                 }
+                },
+                {
+                 "name": "items",
+                 "value": {
+                  "kind": "array",
+                  "items": [
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "eq"
+                      }
+                     },
+                     {
+                      "name": "left",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "a"
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     {
+                      "name": "right",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "const"
+                         }
+                        },
+                        {
+                         "name": "value",
+                         "value": {
+                          "kind": "boolean",
+                          "value": true
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "truthy"
+                      }
+                     },
+                     {
+                      "name": "expr",
+                      "value": {
+                       "kind": "object",
+                       "members": [
+                        {
+                         "name": "kind",
+                         "value": {
+                          "kind": "text",
+                          "value": "var"
+                         }
+                        },
+                        {
+                         "name": "name",
+                         "value": {
+                          "kind": "text",
+                          "value": "b"
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "rules",
+         "value": {
+          "kind": "object",
+          "members": [
+           {
+            "name": "minLength",
+            "value": {
+             "kind": "unsigned",
+             "value": "0"
+            }
+           },
+           {
+            "name": "maxLength",
+            "value": {
+             "kind": "unsigned",
+             "value": "4294967295"
+            }
+           },
+           {
+            "name": "pattern",
+            "value": {
+             "kind": "text",
+             "value": "[a-z]+"
+            }
+           },
+           {
+            "name": "minSelected",
+            "value": {
+             "kind": "unsigned",
+             "value": "1"
+            }
+           },
+           {
+            "name": "maxSelected",
+            "value": {
+             "kind": "unsigned",
+             "value": "2"
+            }
+           },
+           {
+            "name": "earliest",
+            "value": {
+             "kind": "text",
+             "value": "2026-01-01"
+            }
+           },
+           {
+            "name": "latest",
+            "value": {
+             "kind": "text",
+             "value": "2026-12-31"
+            }
+           },
+           {
+            "name": "message",
+            "value": {
+             "kind": "text",
+             "value": "no"
+            }
+           }
+          ]
+         }
+        },
+        {
+         "name": "appearance",
+         "value": {
+          "kind": "text",
+          "value": "images"
+         }
+        },
+        {
+         "name": "allowOther",
+         "value": {
+          "kind": "boolean",
+          "value": true
+         }
+        },
+        {
+         "name": "rows",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "value",
+              "value": {
+               "kind": "text",
+               "value": "r1"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Row"
+              }
+             },
+             {
+              "name": "src",
+              "value": {
+               "kind": "text",
+               "value": ""
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "name": "alt",
+         "value": {
+          "kind": "text",
+          "value": "alternative"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "010827000a323032362d30312d30310a323032362d31322d3331014101420b5069636b20e4b896e7958c03526f770158065b612d7a5d2b016105612e706e67036167650b616c7465726e617469766503616e64016205636f6e737408636f6e7461696e730165026571076772656174657205692e706e6707696d6167652f2a06696d61676573046c657373016d066d6174726978026e6f036e6f74026f72027131027231017302733101740474616773067472757468790376617201780ee4b896e7958c20f09fa7beefb88f0101111002070673746570496406200705626c6f636b101907026964061d07056c6162656c060507046b696e640619070b6465736372697074696f6e06000708726571756972656402070b706c616365686f6c64657207820178787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878070764656661756c74100307017a0401070161080200ff07016e1207036d696e05000000000000000007036d617805000000000000244007047374657005000000000000e03f0704756e69740618070474657874062107076f7074696f6e730c021003070576616c7565060907056c6162656c06030703737263060a1002070576616c7565060e07056c6162656c060407066669656c64730c01100307036b6579062507056c6162656c0607070576616c75650500000000000000800706736368656d61061f070373726306140706616363657074061507096578616d706c65496406110706706172616d731001070564657074680c030401030105000000000000f83f0709636f6e646974696f6e100207046b696e64060d07056974656d730c04100207046b696e64061b070465787072100307046b696e64061007046c656674100207046b696e64062407046e616d65062207057269676874100207046b696e64060f070576616c75650626100307046b696e64061307046c656674100207046b696e64062407046e616d65060b07057269676874100207046b696e64060f070576616c75650412100307046b696e64061707046c656674100207046b696e64060f070576616c7565030907057269676874100207046b696e64060f070576616c7565050000000000000440100207046b696e64061c07056974656d730c02100307046b696e64061207046c656674100207046b696e64062407046e616d65060907057269676874100207046b696e64060f070576616c756502100207046b696e640623070465787072100207046b696e64062407046e616d65060e070572756c6573100807096d696e4c656e677468040007096d61784c656e67746804ffffffff0f07077061747465726e0608070b6d696e53656c65637465640401070b6d617853656c6563746564040207086561726c69657374060107066c6174657374060207076d657373616765061a070a617070656172616e63650616070a616c6c6f774f74686572020704726f77730c011003070576616c7565061e07056c6162656c0606070373726306000703616c74060c"
+  },
+  {
+   "mutation": "changeFormTitle",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "newTitle",
+      "value": {
+       "kind": "text",
+       "value": "Title"
+      }
+     }
+    ]
+   },
+   "hex": "010a01055469746c65010111100107086e65775469746c650600"
+  },
+  {
+   "mutation": "commitResponse",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "response",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "id",
+         "value": {
+          "kind": "text",
+          "value": "r1"
+         }
+        },
+        {
+         "name": "submittedAt",
+         "value": {
+          "kind": "unsigned",
+          "value": "9007199254740991"
+         }
+        },
+        {
+         "name": "definitionVersion",
+         "value": {
+          "kind": "text",
+          "value": "1"
+         }
+        },
+        {
+         "name": "answers",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "file"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "File"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "file"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "name",
+                 "value": {
+                  "kind": "text",
+                  "value": "a.bin"
+                 }
+                },
+                {
+                 "name": "mediaType",
+                 "value": {
+                  "kind": "text",
+                  "value": "application/octet-stream"
+                 }
+                },
+                {
+                 "name": "size",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "6"
+                 }
+                },
+                {
+                 "name": "content",
+                 "value": {
+                  "kind": "bytes",
+                  "octets": [
+                   0,
+                   1,
+                   10,
+                   13,
+                   128,
+                   255
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "q1"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Pick"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "matrix"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "r2",
+                 "value": {
+                  "kind": "text",
+                  "value": "b"
+                 }
+                },
+                {
+                 "name": "r1",
+                 "value": {
+                  "kind": "text",
+                  "value": "a"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "o"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Other"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "multi"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "text",
+                 "value": "a"
+                },
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "other",
+                   "value": {
+                    "kind": "text",
+                    "value": "something"
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "n"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Number"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "number"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "signed",
+               "value": "-9223372036854775808"
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "u"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Unsigned"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "number"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "unsigned",
+               "value": "18446744073709551615"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "index",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "010b1401310446696c65064e756d626572054f74686572045069636b08556e7369676e6564016105612e62696e186170706c69636174696f6e2f6f637465742d73747265616d01620466696c65066d6174726978056d756c7469016e066e756d626572016f02713102723109736f6d657468696e67017501011110020708726573706f6e73651004070269640611070b7375626d6974746564417404ffffffffffffff0f0711646566696e6974696f6e56657273696f6e06000707616e73776572730c051004070a7175657374696f6e4964060a07056c6162656c060107046b696e64060a070576616c7565100407046e616d65060707096d65646961547970650608070473697a6504060707636f6e74656e74080600010a0d80ff1004070a7175657374696f6e4964061007056c6162656c060407046b696e64060b070576616c756510020702723206090702723106061004070a7175657374696f6e4964060f07056c6162656c060307046b696e64060c070576616c75650c020606100107056f7468657206121004070a7175657374696f6e4964060d07056c6162656c060207046b696e64060e070576616c756503ffffffffffffffffff011004070a7175657374696f6e4964061307056c6162656c060507046b696e64060e070576616c756504ffffffffffffffffff010705696e64657812"
+  },
+  {
+   "mutation": "commitResponse",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "response",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "id",
+         "value": {
+          "kind": "text",
+          "value": "r1"
+         }
+        },
+        {
+         "name": "submittedAt",
+         "value": {
+          "kind": "unsigned",
+          "value": "9007199254740991"
+         }
+        },
+        {
+         "name": "definitionVersion",
+         "value": {
+          "kind": "text",
+          "value": "1"
+         }
+        },
+        {
+         "name": "answers",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "file"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "File"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "file"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "name",
+                 "value": {
+                  "kind": "text",
+                  "value": "a.bin"
+                 }
+                },
+                {
+                 "name": "mediaType",
+                 "value": {
+                  "kind": "text",
+                  "value": "application/octet-stream"
+                 }
+                },
+                {
+                 "name": "size",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "6"
+                 }
+                },
+                {
+                 "name": "content",
+                 "value": {
+                  "kind": "bytes",
+                  "octets": [
+                   0,
+                   1,
+                   10,
+                   13,
+                   128,
+                   255
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "q1"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Pick"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "matrix"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "r2",
+                 "value": {
+                  "kind": "text",
+                  "value": "b"
+                 }
+                },
+                {
+                 "name": "r1",
+                 "value": {
+                  "kind": "text",
+                  "value": "a"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "o"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Other"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "multi"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "text",
+                 "value": "a"
+                },
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "other",
+                   "value": {
+                    "kind": "text",
+                    "value": "something"
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "n"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Number"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "number"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "signed",
+               "value": "-9223372036854775808"
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "questionId",
+              "value": {
+               "kind": "text",
+               "value": "u"
+              }
+             },
+             {
+              "name": "label",
+              "value": {
+               "kind": "text",
+               "value": "Unsigned"
+              }
+             },
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "number"
+              }
+             },
+             {
+              "name": "value",
+              "value": {
+               "kind": "unsigned",
+               "value": "18446744073709551615"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "index",
+      "value": {
+       "kind": "unsigned",
+       "value": "3"
+      }
+     },
+     {
+      "name": "restore",
+      "value": {
+       "kind": "boolean",
+       "value": true
+      }
+     }
+    ]
+   },
+   "hex": "010b1401310446696c65064e756d626572054f74686572045069636b08556e7369676e6564016105612e62696e186170706c69636174696f6e2f6f637465742d73747265616d01620466696c65066d6174726978056d756c7469016e066e756d626572016f02713102723109736f6d657468696e67017501011110030708726573706f6e73651004070269640611070b7375626d6974746564417404ffffffffffffff0f0711646566696e6974696f6e56657273696f6e06000707616e73776572730c051004070a7175657374696f6e4964060a07056c6162656c060107046b696e64060a070576616c7565100407046e616d65060707096d65646961547970650608070473697a6504060707636f6e74656e74080600010a0d80ff1004070a7175657374696f6e4964061007056c6162656c060407046b696e64060b070576616c756510020702723206090702723106061004070a7175657374696f6e4964060f07056c6162656c060307046b696e64060c070576616c75650c020606100107056f7468657206121004070a7175657374696f6e4964060d07056c6162656c060207046b696e64060e070576616c756503ffffffffffffffffff011004070a7175657374696f6e4964061307056c6162656c060507046b696e64060e070576616c756504ffffffffffffffffff010705696e64657804030707726573746f726502"
+  },
+  {
+   "mutation": "discardResponse",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "r1"
+      }
+     }
+    ]
+   },
+   "hex": "010c010272310101111001070269640600"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "rules"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "minLength",
+         "value": {
+          "kind": "unsigned",
+          "value": "0"
+         }
+        },
+        {
+         "name": "maxLength",
+         "value": {
+          "kind": "unsigned",
+          "value": "4294967295"
+         }
+        },
+        {
+         "name": "pattern",
+         "value": {
+          "kind": "text",
+          "value": "[a-z]+"
+         }
+        },
+        {
+         "name": "minSelected",
+         "value": {
+          "kind": "unsigned",
+          "value": "1"
+         }
+        },
+        {
+         "name": "maxSelected",
+         "value": {
+          "kind": "unsigned",
+          "value": "2"
+         }
+        },
+        {
+         "name": "earliest",
+         "value": {
+          "kind": "text",
+          "value": "2026-01-01"
+         }
+        },
+        {
+         "name": "latest",
+         "value": {
+          "kind": "text",
+          "value": "2026-12-31"
+         }
+        },
+        {
+         "name": "message",
+         "value": {
+          "kind": "text",
+          "value": "no"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "0109060a323032362d30312d30310a323032362d31322d3331065b612d7a5d2b026e6f0271310572756c657301011110030707626c6f636b4964060407056669656c640605070576616c7565100807096d696e4c656e677468040007096d61784c656e67746804ffffffff0f07077061747465726e0602070b6d696e53656c65637465640401070b6d617853656c6563746564040207086561726c69657374060007066c6174657374060107076d6573736167650603"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "appearance"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "text",
+       "value": "list"
+      }
+     }
+    ]
+   },
+   "hex": "0109030a617070656172616e6365046c69737402713101011110030707626c6f636b4964060207056669656c640600070576616c75650601"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "allowOther"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "boolean",
+       "value": false
+      }
+     }
+    ]
+   },
+   "hex": "0109020a616c6c6f774f7468657202713101011110030707626c6f636b4964060107056669656c640600070576616c756501"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "rows"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "array",
+       "items": [
+        {
+         "kind": "object",
+         "members": [
+          {
+           "name": "value",
+           "value": {
+            "kind": "text",
+            "value": "r1"
+           }
+          },
+          {
+           "name": "label",
+           "value": {
+            "kind": "text",
+            "value": "Row"
+           }
+          },
+          {
+           "name": "src",
+           "value": {
+            "kind": "text",
+            "value": ""
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "0109050003526f7702713102723104726f777301011110030707626c6f636b4964060207056669656c640604070576616c75650c011003070576616c7565060307056c6162656c060107037372630600"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "alt"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "01090203616c7402713101011110030707626c6f636b4964060107056669656c640600070576616c756512"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "options"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "array",
+       "items": [
+        {
+         "kind": "object",
+         "members": [
+          {
+           "name": "value",
+           "value": {
+            "kind": "text",
+            "value": "a"
+           }
+          },
+          {
+           "name": "label",
+           "value": {
+            "kind": "text",
+            "value": "A"
+           }
+          },
+          {
+           "name": "src",
+           "value": {
+            "kind": "text",
+            "value": "a.png"
+           }
+          }
+         ]
+        },
+        {
+         "kind": "object",
+         "members": [
+          {
+           "name": "value",
+           "value": {
+            "kind": "text",
+            "value": "b"
+           }
+          },
+          {
+           "name": "label",
+           "value": {
+            "kind": "text",
+            "value": "B"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "01090701410142016105612e706e670162076f7074696f6e7302713101011110030707626c6f636b4964060607056669656c640605070576616c75650c021003070576616c7565060207056c6162656c0600070373726306031002070576616c7565060407056c6162656c0601"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "condition"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "kind",
+         "value": {
+          "kind": "text",
+          "value": "and"
+         }
+        },
+        {
+         "name": "items",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "not"
+              }
+             },
+             {
+              "name": "expr",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "contains"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "var"
+                    }
+                   },
+                   {
+                    "name": "name",
+                    "value": {
+                     "kind": "text",
+                     "value": "tags"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "text",
+                     "value": "世界 🧾️"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "greater"
+              }
+             },
+             {
+              "name": "left",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "var"
+                 }
+                },
+                {
+                 "name": "name",
+                 "value": {
+                  "kind": "text",
+                  "value": "age"
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "right",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "const"
+                 }
+                },
+                {
+                 "name": "value",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "18"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "less"
+              }
+             },
+             {
+              "name": "left",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "const"
+                 }
+                },
+                {
+                 "name": "value",
+                 "value": {
+                  "kind": "signed",
+                  "value": "-5"
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "right",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "const"
+                 }
+                },
+                {
+                 "name": "value",
+                 "value": {
+                  "kind": "float",
+                  "bits": "4004000000000000"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "or"
+              }
+             },
+             {
+              "name": "items",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "kind",
+                   "value": {
+                    "kind": "text",
+                    "value": "eq"
+                   }
+                  },
+                  {
+                   "name": "left",
+                   "value": {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "var"
+                      }
+                     },
+                     {
+                      "name": "name",
+                      "value": {
+                       "kind": "text",
+                       "value": "a"
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  {
+                   "name": "right",
+                   "value": {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "const"
+                      }
+                     },
+                     {
+                      "name": "value",
+                      "value": {
+                       "kind": "boolean",
+                       "value": true
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                },
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "kind",
+                   "value": {
+                    "kind": "text",
+                    "value": "truthy"
+                   }
+                  },
+                  {
+                   "name": "expr",
+                   "value": {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "var"
+                      }
+                     },
+                     {
+                      "name": "name",
+                      "value": {
+                       "kind": "text",
+                       "value": "b"
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "01091101610361676503616e64016209636f6e646974696f6e05636f6e737408636f6e7461696e730265710767726561746572046c657373036e6f74026f72027131047461677306747275746879037661720ee4b896e7958c20f09fa7beefb88f01011110030707626c6f636b4964060c07056669656c640604070576616c7565100207046b696e64060207056974656d730c04100207046b696e64060a070465787072100307046b696e64060607046c656674100207046b696e64060f07046e616d65060d07057269676874100207046b696e640605070576616c75650610100307046b696e64060807046c656674100207046b696e64060f07046e616d65060107057269676874100207046b696e640605070576616c75650412100307046b696e64060907046c656674100207046b696e640605070576616c7565030907057269676874100207046b696e640605070576616c7565050000000000000440100207046b696e64060b07056974656d730c02100307046b696e64060707046c656674100207046b696e64060f07046e616d65060007057269676874100207046b696e640605070576616c756502100207046b696e64060e070465787072100207046b696e64060f07046e616d650603"
+  },
+  {
+   "mutation": "changeBlockField",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "blockId",
+      "value": {
+       "kind": "text",
+       "value": "q1"
+      }
+     },
+     {
+      "name": "field",
+      "value": {
+       "kind": "text",
+       "value": "default"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "bytes",
+       "octets": [
+        7
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "0109020764656661756c7402713101011110030707626c6f636b4964060107056669656c640600070576616c7565080107"
+  },
+  {
+   "mutation": "changeStepCondition",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "newCondition",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "kind",
+         "value": {
+          "kind": "text",
+          "value": "and"
+         }
+        },
+        {
+         "name": "items",
+         "value": {
+          "kind": "array",
+          "items": [
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "not"
+              }
+             },
+             {
+              "name": "expr",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "contains"
+                 }
+                },
+                {
+                 "name": "left",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "var"
+                    }
+                   },
+                   {
+                    "name": "name",
+                    "value": {
+                     "kind": "text",
+                     "value": "tags"
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "name": "right",
+                 "value": {
+                  "kind": "object",
+                  "members": [
+                   {
+                    "name": "kind",
+                    "value": {
+                     "kind": "text",
+                     "value": "const"
+                    }
+                   },
+                   {
+                    "name": "value",
+                    "value": {
+                     "kind": "text",
+                     "value": "世界 🧾️"
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "greater"
+              }
+             },
+             {
+              "name": "left",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "var"
+                 }
+                },
+                {
+                 "name": "name",
+                 "value": {
+                  "kind": "text",
+                  "value": "age"
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "right",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "const"
+                 }
+                },
+                {
+                 "name": "value",
+                 "value": {
+                  "kind": "unsigned",
+                  "value": "18"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "less"
+              }
+             },
+             {
+              "name": "left",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "const"
+                 }
+                },
+                {
+                 "name": "value",
+                 "value": {
+                  "kind": "signed",
+                  "value": "-5"
+                 }
+                }
+               ]
+              }
+             },
+             {
+              "name": "right",
+              "value": {
+               "kind": "object",
+               "members": [
+                {
+                 "name": "kind",
+                 "value": {
+                  "kind": "text",
+                  "value": "const"
+                 }
+                },
+                {
+                 "name": "value",
+                 "value": {
+                  "kind": "float",
+                  "bits": "4004000000000000"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "kind": "object",
+            "members": [
+             {
+              "name": "kind",
+              "value": {
+               "kind": "text",
+               "value": "or"
+              }
+             },
+             {
+              "name": "items",
+              "value": {
+               "kind": "array",
+               "items": [
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "kind",
+                   "value": {
+                    "kind": "text",
+                    "value": "eq"
+                   }
+                  },
+                  {
+                   "name": "left",
+                   "value": {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "var"
+                      }
+                     },
+                     {
+                      "name": "name",
+                      "value": {
+                       "kind": "text",
+                       "value": "a"
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  {
+                   "name": "right",
+                   "value": {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "const"
+                      }
+                     },
+                     {
+                      "name": "value",
+                      "value": {
+                       "kind": "boolean",
+                       "value": true
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                },
+                {
+                 "kind": "object",
+                 "members": [
+                  {
+                   "name": "kind",
+                   "value": {
+                    "kind": "text",
+                    "value": "truthy"
+                   }
+                  },
+                  {
+                   "name": "expr",
+                   "value": {
+                    "kind": "object",
+                    "members": [
+                     {
+                      "name": "kind",
+                      "value": {
+                       "kind": "text",
+                       "value": "var"
+                      }
+                     },
+                     {
+                      "name": "name",
+                      "value": {
+                       "kind": "text",
+                       "value": "b"
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "010d1001610361676503616e64016205636f6e737408636f6e7461696e730265710767726561746572046c657373036e6f74026f72027331047461677306747275746879037661720ee4b896e7958c20f09fa7beefb88f010111100207026964060b070c6e6577436f6e646974696f6e100207046b696e64060207056974656d730c04100207046b696e640609070465787072100307046b696e64060507046c656674100207046b696e64060e07046e616d65060c07057269676874100207046b696e640604070576616c7565060f100307046b696e64060707046c656674100207046b696e64060e07046e616d65060107057269676874100207046b696e640604070576616c75650412100307046b696e64060807046c656674100207046b696e640604070576616c7565030907057269676874100207046b696e640604070576616c7565050000000000000440100207046b696e64060a07056974656d730c02100307046b696e64060607046c656674100207046b696e64060e07046e616d65060007057269676874100207046b696e640604070576616c756502100207046b696e64060d070465787072100207046b696e64060e07046e616d650603"
+  },
+  {
+   "mutation": "changeStepCondition",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "id",
+      "value": {
+       "kind": "text",
+       "value": "s1"
+      }
+     },
+     {
+      "name": "newCondition",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "010d010273310101111002070269640600070c6e6577436f6e646974696f6e12"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "description"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "text",
+       "value": "Intro"
+      }
+     }
+    ]
+   },
+   "hex": "010e0205496e74726f0b6465736372697074696f6e0101111002070773657474696e670601070576616c75650600"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "welcome"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "title",
+         "value": {
+          "kind": "text",
+          "value": "Welcome"
+         }
+        },
+        {
+         "name": "text",
+         "value": {
+          "kind": "text",
+          "value": ""
+         }
+        },
+        {
+         "name": "button",
+         "value": {
+          "kind": "text",
+          "value": "Start"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "010e04000553746172740757656c636f6d650777656c636f6d650101111002070773657474696e670603070576616c7565100307057469746c65060207047465787406000706627574746f6e0601"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "thanks"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "object",
+       "members": [
+        {
+         "name": "title",
+         "value": {
+          "kind": "text",
+          "value": "Thanks"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "hex": "010e02065468616e6b73067468616e6b730101111002070773657474696e670601070576616c7565100107057469746c650600"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "submitLabel"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "text",
+       "value": "Senden"
+      }
+     }
+    ]
+   },
+   "hex": "010e020653656e64656e0b7375626d69744c6162656c0101111002070773657474696e670601070576616c75650600"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "showProgress"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "boolean",
+       "value": true
+      }
+     }
+    ]
+   },
+   "hex": "010e010c73686f7750726f67726573730101111002070773657474696e670600070576616c756502"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "review"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "boolean",
+       "value": false
+      }
+     }
+    ]
+   },
+   "hex": "010e01067265766965770101111002070773657474696e670600070576616c756501"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "closed"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "null"
+      }
+     }
+    ]
+   },
+   "hex": "010e0106636c6f7365640101111002070773657474696e670600070576616c756512"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "payload": {
+    "kind": "object",
+    "members": [
+     {
+      "name": "setting",
+      "value": {
+       "kind": "text",
+       "value": "responseLimit"
+      }
+     },
+     {
+      "name": "value",
+      "value": {
+       "kind": "unsigned",
+       "value": "4294967295"
+      }
+     }
+    ]
+   },
+   "hex": "010e010d726573706f6e73654c696d69740101111002070773657474696e670600070576616c756504ffffffff0f"
+  }
+ ]
+}

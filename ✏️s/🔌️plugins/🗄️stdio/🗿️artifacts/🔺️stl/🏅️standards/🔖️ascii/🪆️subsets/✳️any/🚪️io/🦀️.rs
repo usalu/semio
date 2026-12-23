@@ -24,8 +24,10 @@ pub fn decode_stl_ascii(text: &str) -> Result<StlSnapshot, String> {
     let mut verts: [Option<[f64; 3]>; 3] = [None, None, None];
     let mut slot = 0usize;
     let mut in_loop = false;
+    let mut ended = false;
     for line in lines {
         let line = line.trim();
+        ended |= line.starts_with("endsolid");
         if let Some(rest) = line.strip_prefix("facet normal") {
             let coords: Vec<f64> = rest.split_whitespace().map(|s| s.parse::<f64>().map_err(|e| e.to_string())).collect::<Result<Vec<_>, _>>()?;
             if coords.len() < 3 {
@@ -54,6 +56,9 @@ pub fn decode_stl_ascii(text: &str) -> Result<StlSnapshot, String> {
             verts[slot] = Some([coords[0], coords[1], coords[2]]);
             slot += 1;
         }
+    }
+    if !ended || in_loop {
+        return Err("stl ascii: the file ends before 'endsolid'".into());
     }
     Ok(StlSnapshot { schema: STDIO_STL_DOCUMENT_SCHEMA.into(), solid_name, triangles })
 }
@@ -359,6 +364,9 @@ pub fn decode_stl_binary(bytes: &[u8]) -> Result<StlSnapshot, String> {
     }
     let solid_name = String::from_utf8_lossy(&bytes[0..80]).trim_end_matches('\0').trim().to_string();
     let count = u32::from_le_bytes(bytes[80..84].try_into().unwrap()) as usize;
+    if count > (bytes.len() - 84) / 50 {
+        return Err(format!("stl binary: truncated, {count} facets declared"));
+    }
     let mut triangles = Vec::with_capacity(count);
     let mut off = 84usize;
     for _ in 0..count {

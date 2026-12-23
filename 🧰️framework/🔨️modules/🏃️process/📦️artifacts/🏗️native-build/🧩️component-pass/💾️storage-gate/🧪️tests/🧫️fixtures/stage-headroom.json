@@ -1,0 +1,63 @@
+{
+ "allocationMiB": 4096,
+ "cases": [
+  {
+   "name": "a stage without a measurement keeps the whole allocation",
+   "inputMiB": 200,
+   "samples": [],
+   "expectedMiB": 4096
+  },
+  {
+   "name": "a small input is held at the floor",
+   "inputMiB": 10,
+   "samples": [
+    [
+     40,
+     20
+    ]
+   ],
+   "expectedMiB": 512
+  },
+  {
+   "name": "the need follows the input by the greatest measured growth per input byte plus the margin",
+   "inputMiB": 200,
+   "samples": [
+    [
+     100,
+     100
+    ],
+    [
+     300,
+     100
+    ],
+    [
+     150,
+     150
+    ]
+   ],
+   "expectedMiB": 900
+  },
+  {
+   "name": "a stage never asks for more than the allocation",
+   "inputMiB": 400,
+   "samples": [
+    [
+     900,
+     100
+    ]
+   ],
+   "expectedMiB": 4096
+  },
+  {
+   "name": "an empty input cannot be judged and keeps the allocation",
+   "inputMiB": 0,
+   "samples": [
+    [
+     900,
+     100
+    ]
+   ],
+   "expectedMiB": 4096
+  }
+ ]
+}

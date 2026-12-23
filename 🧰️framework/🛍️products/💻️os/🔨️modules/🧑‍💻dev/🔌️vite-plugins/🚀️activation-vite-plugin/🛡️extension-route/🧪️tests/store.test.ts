@@ -20,7 +20,7 @@ test("explicit store replacements share the route generation owner", async () =>
     mkdirSync(directory);
     writeFileSync(artifactMarker, JSON.stringify({ owner: "development-extension:fixture" }));
     writeFileSync(join(directory, "📥️install.json"), JSON.stringify({ ...manifest, moduleUrl, packageHash: "0".repeat(64), installedAt: 1 }));
-    const bytes = packExtensionPackage({ manifest, componentWasm: new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]) });
+    const bytes = packExtensionPackage({ manifest, descriptor: { manifest: { pluginId: manifest.extensionId, version: manifest.version } }, componentWasm: new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]) });
     const release = await gate.read();
     const pending = store.installFromBytes(bytes);
     await new Promise(resolve => setTimeout(resolve,10));

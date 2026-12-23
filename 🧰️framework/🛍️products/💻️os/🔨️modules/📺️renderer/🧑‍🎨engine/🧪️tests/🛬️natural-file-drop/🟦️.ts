@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { carriesOsFilesV1, installNaturalFileDropV1 } from "../../🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
+import { carriesOsFilesV1, FILE_DROP_TARGET_ATTRIBUTE, installNaturalFileDropV1 } from "../../🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
 
 type Transfer = { types: string[]; files: File[]; dropEffect?: string };
 const fire = (target: EventTarget, type: "dragover" | "drop", dataTransfer: Transfer | null): Event => {
@@ -12,6 +12,41 @@ const fire = (target: EventTarget, type: "dragover" | "drop", dataTransfer: Tran
 const files = (...names: string[]): File[] => names.map((name) => new File(["x"], name));
 
 describe("OS file drop onto the shell", () => {
+  it("marks only the window under the files and clears the mark on leave, drop, foreign drags and uninstall", () => {
+    const target = new EventTarget();
+    const uninstall = installNaturalFileDropV1(target, async () => undefined);
+    const element = (windowed: boolean) => {
+      const attributes = new Set<string>();
+      const self = { attributes, setAttribute: (name: string) => { attributes.add(name); }, removeAttribute: (name: string) => { attributes.delete(name); } };
+      return { ...self, closest: (selector: string) => (selector === (windowed ? '[data-slot="window"]' : "canvas") ? self : null) };
+    };
+    const send = (type: string, under: unknown, extra: Record<string, unknown> = {}): void => {
+      const event = new Event(type, { cancelable: true });
+      Object.assign(event, { dataTransfer: { types: ["Files"], files: [] }, ...extra });
+      Object.defineProperty(event, "target", { value: under });
+      target.dispatchEvent(event);
+    };
+    const [map, canvas] = [element(true), element(false)];
+    const marks = (): boolean[] => [map, canvas].map(({ attributes }) => attributes.has(FILE_DROP_TARGET_ATTRIBUTE));
+    send("dragover", map);
+    expect(marks()).toEqual([true, false]);
+    send("dragleave", map, { relatedTarget: canvas });
+    expect(marks()).toEqual([true, false]);
+    send("dragover", canvas);
+    expect(marks()).toEqual([false, true]);
+    send("dragleave", canvas, { relatedTarget: null });
+    expect(marks()).toEqual([false, false]);
+    send("dragover", map);
+    send("drop", map);
+    expect(marks()).toEqual([false, false]);
+    send("dragover", map);
+    send("dragover", map, { dataTransfer: { types: ["text/plain"] } });
+    expect(marks()).toEqual([false, false]);
+    send("dragover", map);
+    uninstall();
+    expect(marks()).toEqual([false, false]);
+  });
+
   it("accepts a drag that carries files and announces a copy", () => {
     const target = new EventTarget();
     installNaturalFileDropV1(target, async () => undefined);

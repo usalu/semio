@@ -1,8 +1,10 @@
 //! ➕️ Arithmetic, comparison, rounding and trigonometry on numbers, points and vectors, with their ordered folds.
 
 use super::declaration::{channel, coordinates, list, number, register_signatures, Declaration, ADDABLE, NUMBER};
+use super::functions::{fraction_between, lerp, power, refused};
 use super::output;
 use super::retained::{retained_operator, Kernel};
+use super::statistics::Compensated;
 use super::vector::{add, subtract};
 use flow_extension_sdk::authoring::read_number;
 use neural_engine::{ChannelSpec, Dictionary, EvalError, Registry, Value, VariadicSpec};
@@ -108,7 +110,7 @@ fn compute(action: Action, input: &Dictionary) -> Result<DslValue, EvalError> {
             }
             binary("quotient", |a, b| a / b)
         }
-        Action::Power => binary("power", f64::powf),
+        Action::Power => one("power", power(read_number(input, "a")?, read_number(input, "b")?).map_err(refused)?),
         Action::Modulo => {
             if read_number(input, "b")? == 0.0 {
                 return Err(EvalError::InvalidInput("modulo by zero".into()));
@@ -138,7 +140,7 @@ fn compute(action: Action, input: &Dictionary) -> Result<DslValue, EvalError> {
             if from_max == from_min {
                 return Err(EvalError::InvalidInput("remap span is zero".into()));
             }
-            one("remapped", to_min + ((value - from_min) / (from_max - from_min)) * (to_max - to_min))
+            one("remapped", lerp(to_min, to_max, fraction_between(value, from_min, from_max)))
         }
         Action::Random => {
             let (min, max) = (read_number(input, "min")?, read_number(input, "max")?);
@@ -178,7 +180,7 @@ enum Order {
 
 #[derive(Clone, Copy)]
 enum Total {
-    Number(f64),
+    Number(Compensated),
     Coordinates(&'static str, [f64; 3]),
 }
 
@@ -271,10 +273,13 @@ impl ListFold {
         let total = self.total.unwrap_or_else(|| match value.as_dictionary().and_then(Dictionary::schema).filter(|_| structured) {
             Some("point") => Total::Coordinates("point", [0.0; 3]),
             Some("vector") => Total::Coordinates("vector", [0.0; 3]),
-            _ => Total::Number(0.0),
+            _ => Total::Number(Compensated::default()),
         });
         self.total = Some(match total {
-            Total::Number(total) => Total::Number(total + output::item_number(value, key)?),
+            Total::Number(mut total) => {
+                total.add(output::item_number(value, key)?);
+                Total::Number(total)
+            }
             Total::Coordinates(schema, total) => {
                 let (_, value) = output::read_coordinates(list, key)?;
                 Total::Coordinates(schema, add(total, value))
@@ -285,7 +290,7 @@ impl ListFold {
 
     fn finish(&self, structured: bool) -> Result<DslValue, EvalError> {
         let value = match self.total {
-            Some(Total::Number(total)) => output::number(total)?,
+            Some(Total::Number(total)) => output::number(total.value())?,
             Some(Total::Coordinates(schema, total)) => output::coordinates(schema, total)?,
             None if structured => return Err(EvalError::MissingInput("items".into())),
             None => output::number(0.0)?,

@@ -1,4 +1,4 @@
-use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::{example, features, view};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::{example, features, transfer, view};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::panels::{artifact as document_panel, catalogue as catalogue_panel, inspection as inspection_panel};
 use semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::schema::mutations::GisMapMutation;
@@ -20,10 +20,11 @@ use semio_plugin::MediaType;
 use semio_plugin::WindowMeasure;
 use pack::snapshot::ArtifactPack;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::example::set_active_example;
-use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{patch_positions, patch_route, patch_routes};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{add_feature, delete_feature, delete_selection, draw_feature, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::inference::propose_bounds_region;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::transfer::{export_map_file, import_map_file, import_map_file_content};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::shell::open_source;
-use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::{fit_world, focus_feature, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::*;
 use semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::{default_document, empty_gis_map_snapshot};
 
@@ -274,13 +275,28 @@ fn every_command() -> Vec<Gis2dCommand> {
         Gis2dCommand::SetLayerStrokeScale(set_layer_stroke_scale::SetLayerStrokeScale { layer_id: "roads".into(), value: 1.5 }),
         Gis2dCommand::OpenSource(open_source::OpenSource { feature_id: "p1".into() }),
         Gis2dCommand::ProposeBoundsRegion(propose_bounds_region::ProposeBoundsRegion {}),
+        Gis2dCommand::AddFeature(add_feature::AddFeature { collection: "positions".into(), label: "Depot".into(), lon: 1.0, lat: 2.0, span: 0.01 }),
+        Gis2dCommand::MoveFeature(move_feature::MoveFeature { collection: "positions".into(), feature_id: "p1".into(), lon: 1.0, lat: 2.0 }),
+        Gis2dCommand::RenameFeature(rename_feature::RenameFeature { collection: "positions".into(), feature_id: "p1".into(), label: "Home".into() }),
+        Gis2dCommand::DeleteFeature(delete_feature::DeleteFeature { collection: "positions".into(), feature_id: "p1".into() }),
+        Gis2dCommand::DeleteSelection(delete_selection::DeleteSelection {}),
+        Gis2dCommand::SetFeatureProperty(set_feature_property::SetFeatureProperty { collection: "positions".into(), feature_id: "p1".into(), key: "kind".into(), value: "pin".into() }),
+        Gis2dCommand::ImportMapFile(import_map_file::ImportMapFile {}),
+        Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent { name: "stops.csv".into(), payload: "lat,lon".into() }),
+        Gis2dCommand::ExportMapFile(export_map_file::ExportMapFile { format: "gpx".into() }),
+        Gis2dCommand::DrawFeature(draw_feature::DrawFeature { collection: "routes".into(), coordinates: "[[1.0,2.0],[3.0,4.0]]".into(), label: "Path".into() }),
+        Gis2dCommand::EditVertex(edit_vertex::EditVertex { collection: "routes".into(), feature_id: "r1".into(), operation: "move".into(), index: 1, lon: 1.0, lat: 2.0 }),
+        Gis2dCommand::SetFeatureStyle(set_feature_style::SetFeatureStyle { collection: "routes".into(), feature_id: "r1".into(), key: "color".into(), value: "#ff0000".into() }),
+        Gis2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {}),
+        Gis2dCommand::GoTo(go_to::GoTo { query: "p1".into() }),
+        Gis2dCommand::FitSelection(fit_selection::FitSelection {}),
     ]
 }
 
 /// 🏷️ The wire keyword each row prints under — the kebab `as` literal, independent of the camelCase
 /// manifest action id. Pinned so a reordered/renamed row is caught here, not in production.
 const WIRE_KEYWORDS: &[&str] =
-    &["active-example", "patch-positions", "patch-routes", "patch-route", "toggle-layer-visibility", "fit-world", "camera", "render-mode", "vector-style", "lod-mode", "focus-feature", "layer-stroke-scale", "open-source", "propose-bounds-region"];
+    &["active-example", "patch-positions", "patch-routes", "patch-route", "toggle-layer-visibility", "fit-world", "camera", "render-mode", "vector-style", "lod-mode", "focus-feature", "layer-stroke-scale", "open-source", "propose-bounds-region", "add-feature", "move-feature", "rename-feature", "delete-feature", "delete-selection", "set-feature-property", "import-map-file", "import-map-file-content", "export-map-file", "draw-feature", "edit-vertex", "set-feature-style", "duplicate-selection", "go-to", "fit-selection", "move-layer"];
 
 #[semio_framework_async_macros::async_test]
 async fn command_ids_are_unique_and_cover_every_row() {
@@ -290,7 +306,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 14, "every Gis2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 29, "every Gis2dCommand row must be covered by every_command()");
 }
 
 #[test]
@@ -487,6 +503,22 @@ async fn context_menu_stays_within_budget_and_keeps_clear_selection_destructive_
     drop(menu);
     close(&mut app);
 }
+
+/// 📍️ A right-click that reports the place under the pointer offers one add per collection, seeded with that place.
+#[semio_framework_async_macros::async_test]
+async fn context_menu_offers_adding_at_the_reported_coordinate() {
+    let mut app = app().await;
+    let surface = semio_plugin::ContextMenuSurfaceTarget { surface_id: "map".into(), kind: "tiledMap".into(), hits: vec![semio_plugin::ContextMenuHit { domain: "coordinate".into(), id: "8.54,47.37".into(), label: None }], selection: Vec::new(), text: None };
+    let request = ContextMenuRequest { menu: semio_plugin::UiMenuRef { id: "gis2dMap".into(), args: None }, surface: Some(surface), window_instance_id: None, point: None };
+    let menu = app.context_menu(&request, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native)).await;
+    let submenu = menu.iter().find(|item| item.id == "addFeatureHere").unwrap_or_else(|| panic!("add-here submenu: {menu:?}"));
+    assert_eq!(submenu.label.as_deref(), Some("Hier hinzufügen"));
+    let rows = submenu.children.as_ref().expect("add-here rows");
+    assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["addPositionHere", "addRouteHere", "addRegionHere"]);
+    assert!(rows.iter().all(|row| row.action.as_deref() == Some("addFeature")), "every row dispatches addFeature: {rows:?}");
+    drop(menu);
+    close(&mut app);
+}
 //#endregion 🔖️ContextMenu
 
 //#region 🎬️StageableActionVocabulary
@@ -506,7 +538,7 @@ fn declared_action(definition: &semio_plugin::AppDefinition, id: &str) -> Action
 #[semio_framework_async_macros::async_test]
 async fn every_feature_editing_verb_is_a_fully_defaulted_stageable_mutation() {
     let definition = create_gis2d_app();
-    for id in ["addFeature", "moveFeature", "renameFeature", "deleteFeature"] {
+    for id in ["addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature"] {
         let action = declared_command(&definition, id);
         assert_eq!(action.kind, ActionKind::Mutation, "{id} writes the document");
         assert!(action.in_palette, "{id} is reachable from the command palette");
@@ -556,7 +588,8 @@ async fn the_retained_tool_surface_proofs_and_publication_contracts_cover_every_
     let published: BTreeSet<String> = GIS2D_RETAINED_PUBLICATION_CONTRACTS.iter().map(|contract| contract.tool_id.to_string()).collect();
     assert_eq!(retained, published, "every retained tool declares its publication lanes");
     let proofs: BTreeSet<String> = <Gis2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().into_iter().map(|proof| proof.tool_id().to_string()).collect();
-    assert_eq!(proofs, retained, "every retained tool carries its owner-local bounded reducer proof");
+    let proven: BTreeSet<String> = retained.into_iter().chain(["importMapFileContent", "exportMapFile"].map(String::from)).collect();
+    assert_eq!(proofs, proven, "every retained and file transfer tool carries its owner-local bounded reducer proof");
 }
 //#endregion 🎬️StageableActionVocabulary
 

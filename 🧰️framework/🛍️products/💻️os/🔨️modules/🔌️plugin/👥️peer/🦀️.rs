@@ -320,7 +320,7 @@ mod peer_root_retirement_laws {
                 text.push_str(actor.as_str().unwrap());
                 let mut surface = String::with_capacity(256);
                 surface.push_str("original surface");
-                root.insert(text, PeerPresence { label: None, color: Some(3), surface: Some(surface), interaction: Some(protocol::PresenceInteraction { app_id: "original-app".into(), domains: vec![protocol::PresenceDomain { domain: "original-domain".into(), granularity: "item".into(), selected: vec!["original-selected".into()], hovered: vec!["original-hovered".into()] }] }) }).unwrap();
+                root.insert(text, PeerPresence { label: None, color: Some(3), surface: Some(surface), interaction: Some(protocol::PresenceInteraction { app_id: "original-app".into(), domains: vec![protocol::PresenceDomain { domain: "original-domain".into(), granularity: "item".into(), selected: vec!["original-selected".into()], hovered: vec!["original-hovered".into()] }] }), presence_pack: Some(vec![7; 64]) }).unwrap();
             }
             std::sync::Arc::new(root)
         });
@@ -669,7 +669,7 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
                             .candidate
                             .as_mut()
                             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.peer-roster-candidate"), "peer roster candidate was already transferred"))?
-                            .insert(actor, PeerPresence { color, surface, interaction, label })
+                            .insert(actor, PeerPresence { color, surface, interaction, label, presence_pack: presence_pack.clone().filter(|pack| pack.len() <= protocol::PRESENCE_PEER_WIRE_LIMITS_V1.maximum_presence_pack_bytes) })
                         {
                             return Ok(PeerRosterTurn::Failed(self.fail(fault)));
                         }

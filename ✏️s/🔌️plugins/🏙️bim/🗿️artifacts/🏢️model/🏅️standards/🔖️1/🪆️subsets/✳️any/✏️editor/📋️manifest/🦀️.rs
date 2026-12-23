@@ -95,7 +95,7 @@ pub const ARTIFACT_COMMAND_CATEGORIES: &[(&str, &str)] = &[
     ("createEntity", "document"), ("deleteSelection", "document"), ("renameEntity", "document"), ("setField", "document"), ("editFamily", "document"), ("editSchedule", "document"), ("setOverride", "document"),
     ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("groupSelection", "document"), ("ungroupSelection", "document"), ("removeFromGroup", "document"), ("copyToStoreys", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
     ("setClassification", "document"), ("removeClassification", "document"), ("applyTemplate", "document"), ("editTemplate", "document"), ("editClassification", "document"), ("placeElements", "document"),
-    ("raiseIssue", "document"), ("importIssues", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
+    ("raiseIssue", "document"), ("importIssues", "transfer"), ("importModel", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
 ];
 
 /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.

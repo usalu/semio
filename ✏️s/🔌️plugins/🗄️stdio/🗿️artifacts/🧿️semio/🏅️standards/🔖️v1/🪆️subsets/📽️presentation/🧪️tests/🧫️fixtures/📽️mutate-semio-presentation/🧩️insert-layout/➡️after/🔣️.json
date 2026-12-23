@@ -16,7 +16,8 @@
           },
           "kind": {
             "kind": "title"
-          }
+          },
+          "blocks": []
         }
       ]
     }
@@ -38,7 +39,8 @@
           },
           "kind": {
             "kind": "subtitle"
-          }
+          },
+          "blocks": []
         }
       ]
     },
@@ -58,7 +60,8 @@
           },
           "kind": {
             "kind": "body"
-          }
+          },
+          "blocks": []
         }
       ]
     }
@@ -171,7 +174,8 @@
           "kind": {
             "kind": "other",
             "value": "custom"
-          }
+          },
+          "blocks": []
         }
       ],
       "notes": [

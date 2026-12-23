@@ -12,6 +12,8 @@ use super::*;
 pub enum ShellBoardPresencePaint {
     Cursor { bounds: Rect, peer: semio_renderer_wgpu_hub_workspace::canvas_presence::BoardPeerCursor },
     Mark { bounds: Rect, rect: Rect, mark: semio_renderer_wgpu_hub_workspace::canvas_presence::BoardPeerMark },
+    /// 💬️ The live readout of a held gumball drag, at the top of its world window.
+    Readout { bounds: Rect, rect: Rect, text: String },
 }
 
 /// 👥️🖼️ A presence chip's width for its text — the same estimate the status pills use.

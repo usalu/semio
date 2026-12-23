@@ -9,7 +9,7 @@ use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structur
 use std::collections::{HashMap, HashSet};
 
 fn block(id: &str, [x0, y0, x1, y1]: [f64; 4], base_z: f64, height: f64, layers: usize, mesh_size: f64) -> FemSolid {
-    FemSolid { id: id.into(), name: id.into(), outline: vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]], holes: vec![], base_z, height, layers, mesh_size: Some(mesh_size), material_id: "m".into(), axis: FemAxis::Z }
+    FemSolid { id: id.into(), name: id.into(), outline: vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]], holes: vec![], base_z, height, layers, mesh_size: mesh_size, material_id: "m".into(), axis: FemAxis::Z }
 }
 
 fn node(id: &str, x: f64, y: f64, z: f64) -> FemNodeValue {
@@ -17,7 +17,7 @@ fn node(id: &str, x: f64, y: f64, z: f64) -> FemNodeValue {
 }
 
 fn fixed(id: &str, node_id: &str) -> FemSupport {
-    FemSupport { id: id.into(), node_id: node_id.into(), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }
+    FemSupport { id: id.into(), node_id: node_id.into(), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz], spring: Default::default(), face: Default::default() }
 }
 
 fn document_value(solids: Vec<FemSolid>, nodes: Vec<FemNodeValue>, supports: Vec<FemSupport>, loads: Vec<FemLoad>) -> Fem3dSnapshotValue {
@@ -109,9 +109,9 @@ fn blocks_side_by_side_with_different_layers_share_every_interface_node() {
 fn stretched(solids: Vec<FemSolid>, force: f64) -> Persisted {
     let corners = [("a", 0.0, 0.0, 0.0), ("b", 0.0, 1.0, 0.0), ("c", 0.0, 0.0, 0.5), ("d", 0.0, 1.0, 0.5), ("e", 2.0, 0.0, 0.0), ("f", 2.0, 1.0, 0.0), ("g", 2.0, 0.0, 0.5), ("h", 2.0, 1.0, 0.5)];
     let nodes: Vec<FemNodeValue> = corners.iter().map(|&(id, x, y, z)| node(id, x, y, z)).collect();
-    let mut supports: Vec<FemSupport> = ["a", "b", "c", "d"].into_iter().map(|id| FemSupport { id: format!("tx{id}"), node_id: id.into(), fixed: vec![FemDof::Tx] }).collect();
-    supports.push(FemSupport { id: "ya".into(), node_id: "a".into(), fixed: vec![FemDof::Ty, FemDof::Tz] });
-    supports.push(FemSupport { id: "yc".into(), node_id: "c".into(), fixed: vec![FemDof::Ty] });
+    let mut supports: Vec<FemSupport> = ["a", "b", "c", "d"].into_iter().map(|id| FemSupport { id: format!("tx{id}"), node_id: id.into(), fixed: vec![FemDof::Tx], spring: Default::default(), face: Default::default() }).collect();
+    supports.push(FemSupport { id: "ya".into(), node_id: "a".into(), fixed: vec![FemDof::Ty, FemDof::Tz], spring: Default::default(), face: Default::default() });
+    supports.push(FemSupport { id: "yc".into(), node_id: "c".into(), fixed: vec![FemDof::Ty], spring: Default::default(), face: Default::default() });
     let boundary_only = |mut value: Fem3dSnapshotValue| {
         value.mesh = Some(FemMeshSettings { min_angle: 0.0, singularities: FemSingularitySettings { mode: FemSingularityMode::Off, ..Default::default() }, ..Default::default() });
         persist(value)
@@ -138,7 +138,7 @@ fn stretched(solids: Vec<FemSolid>, force: f64) -> Persisted {
 fn halves_side_by_side_stretch_exactly_like_the_block_of_their_union() {
     let force = 1.0e6;
     let analytic = force / 0.5 * 2.0 / 1.0e9;
-    let coarse = |solid: FemSolid| FemSolid { mesh_size: Some(10.0), ..solid };
+    let coarse = |solid: FemSolid| FemSolid { mesh_size: 10.0, ..solid };
     let halves = stretched(vec![coarse(block("a", [0.0, 0.0, 1.0, 1.0], 0.0, 0.5, 1, 10.0)), coarse(block("b", [1.0, 0.0, 2.0, 1.0], 0.0, 0.5, 1, 10.0))], force);
     let whole = stretched(vec![coarse(block("w", [0.0, 0.0, 2.0, 1.0], 0.0, 0.5, 1, 10.0))], force);
     for tip in ["e", "f", "g", "h"] {
@@ -167,7 +167,7 @@ fn solids_group_by_touching_along_the_same_axis_only() {
 
 #[test]
 fn a_wall_of_another_axis_standing_on_a_slab_meets_it_in_every_node_of_its_base() {
-    let wall = FemSolid { id: "wall".into(), name: "wall".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.5, height: 0.5, layers: 1, mesh_size: Some(0.3), material_id: "m".into(), axis: FemAxis::X };
+    let wall = FemSolid { id: "wall".into(), name: "wall".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.5, height: 0.5, layers: 1, mesh_size: 0.3, material_id: "m".into(), axis: FemAxis::X };
     let doc = document(vec![block("slab", [0.0, 0.0, 2.0, 1.0], -0.5, 0.5, 1, 0.3), wall], vec![], vec![], vec![]);
     let (nodes, meshes) = meshing::mesh_solids(&doc).unwrap();
     let ticks = |mesh: &SolidMesh| -> HashSet<String> { mesh.points.iter().zip(&mesh.node_ids).filter(|(p, _)| p[2].abs() < 1e-9 && p[0] >= 0.5 - 1e-9 && p[0] <= 1.0 + 1e-9 && (p[1] * 4.0 - (p[1] * 4.0).round()).abs() < 1e-9).map(|(_, id)| id.clone()).collect() };
@@ -180,7 +180,7 @@ fn a_wall_of_another_axis_standing_on_a_slab_meets_it_in_every_node_of_its_base(
 
 #[test]
 fn a_slab_end_on_the_face_of_a_wall_of_another_axis_takes_the_levels_of_the_contact() {
-    let wall = FemSolid { id: "wall".into(), name: "wall".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.5, layers: 1, mesh_size: Some(0.5), material_id: "m".into(), axis: FemAxis::X };
+    let wall = FemSolid { id: "wall".into(), name: "wall".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.5, layers: 1, mesh_size: 0.5, material_id: "m".into(), axis: FemAxis::X };
     let doc = document(vec![block("floor", [0.5, 0.0, 2.0, 1.0], 0.4, 0.2, 1, 0.5), wall], vec![], vec![], vec![]);
     let (_, meshes) = meshing::mesh_solids(&doc).unwrap();
     assert!(meshes[1].levels.contains(&0.0) && meshes[1].levels.contains(&0.5), "the wall keeps its own extent {:?}", meshes[1].levels);

@@ -1,4 +1,4 @@
-//! 🎭️ The guest runtime of the plugin host: the `GuestRuntime` trait, the scripted mock, the recording double, the owned interpreter runtime, the wasmtime runtime, snapshot calls and the component document codec.
+//! 🎭️ The guest runtime of the plugin host: the `GuestRuntime` trait, the scripted mock, the recording double, the owned interpreter runtime, the wasmtime runtime, and snapshot calls.
 
 #![allow(async_fn_in_trait)]
 
@@ -9,9 +9,6 @@ extern crate semio_os_kernel as store;
 #[path = "../🚪️io/🪶️snapshot/🦀️.rs"]
 mod snapshot_call;
 pub use snapshot_call::{SnapshotCall, SnapshotCallOutput, SnapshotCallStatus, SnapshotComponentReceipt};
-#[path = "../🧬️component-codec/🦀️.rs"]
-mod component_codec;
-pub use component_codec::{OwnedComponentDocumentCodec, GUEST_CODEC_BUDGET, issued_codec_budget};
 
 //#region 🎭️GuestRuntime
 
@@ -28,7 +25,8 @@ pub use mock_guest_runtime::{MockGuestRuntime, MockJobStepGate};
 
 #[path = "🧠️owned-runtime-adapter/🦀️.rs"]
 mod owned_runtime_adapter;
-use owned_runtime_adapter::{owned_compiled, snapshot_component_transport};
+pub use owned_runtime_adapter::owned_compiled;
+use owned_runtime_adapter::snapshot_component_transport;
 
 #[path = "🏠️wasmtime-host-state-and-wit-hosts/🦀️.rs"]
 mod wasmtime_host_state_and_wit_hosts;

@@ -4,12 +4,43 @@
   "title": "FormsConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["contributionsJson"],
+  "required": [
+    "contributionsJson"
+  ],
   "properties": {
     "contributionsJson": {
       "type": "string",
       "x-semio-state": "config",
       "description": "Host contribution projection."
+    },
+    "importPreview": {
+      "type": "string",
+      "x-semio-state": "config",
+      "description": "Summary of the file waiting to be imported."
+    },
+    "importDocument": {
+      "type": "string",
+      "x-semio-state": "config",
+      "description": "Read content of the file waiting to be imported."
+    },
+    "viewerScreen": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-state": "config",
+      "description": "Screen the read-only viewer shows."
+    },
+    "viewerPage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-state": "config",
+      "description": "Part of that screen."
+    },
+    "outlineSearch": {
+      "type": "string",
+      "x-semio-state": "config",
+      "description": "Text the document tree is filtered by."
     }
   }
 }

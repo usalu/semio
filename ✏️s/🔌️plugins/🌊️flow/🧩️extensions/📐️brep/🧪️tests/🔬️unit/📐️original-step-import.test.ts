@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
 import { BoxGeometry, Triangle, Vector3 } from "three";
+import loadManifold from "manifold-3d";
 import fixture from "./🔣️original-step-import.json";
 
 test("Three.js agrees with the original STEP box extents, boundary and measures", () => {
@@ -42,4 +43,14 @@ test("Three.js agrees with the original STEP box extents, boundary and measures"
     expect(area).toBe(row.area);
     expect(volume).toBeCloseTo(row.volume, 10);
   }
+});
+
+test("Manifold agrees that the two-box STEP document is one group of both boxes", async () => {
+  const wasm = await loadManifold();
+  wasm.setup();
+  const source = readFileSync(new URL("./🧫️two-boxes.step", import.meta.url), "utf8");
+  expect(source.match(/=\s*MANIFOLD_SOLID_BREP\(/g)).toHaveLength(fixture.cases.length);
+  const group = wasm.Manifold.compose(fixture.cases.map((row) => wasm.Manifold.cube(row.size as [number, number, number]).translate(row.origin as [number, number, number])));
+  expect(group.decompose()).toHaveLength(fixture.cases.length);
+  expect(group.volume()).toBeCloseTo(fixture.cases.reduce((total, row) => total + row.volume, 0), 9);
 });

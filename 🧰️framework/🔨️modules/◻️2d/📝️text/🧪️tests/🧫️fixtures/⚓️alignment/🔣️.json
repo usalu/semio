@@ -3,34 +3,62 @@
     {
       "anchor": "start",
       "baseline": "alphabetic",
-      "text": "Print & data"
+      "text": "Print & data",
+      "x": 90,
+      "y": 45
     },
     {
       "anchor": "middle",
       "baseline": "middle",
-      "text": "Diagramm"
+      "text": "Diagramm",
+      "x": 90,
+      "y": 45
     },
     {
       "anchor": "end",
       "baseline": "top",
-      "text": "Label"
+      "text": "Label",
+      "x": 90,
+      "y": 45
     },
     {
       "anchor": "middle",
       "baseline": "bottom",
-      "text": "Text\nZeile"
+      "text": "Text\nZeile",
+      "x": 90,
+      "y": 45
+    },
+    {
+      "anchor": "start",
+      "baseline": "alphabetic",
+      "text": "Print & data",
+      "family": "Anta",
+      "x": 12,
+      "y": 45
+    },
+    {
+      "anchor": "start",
+      "baseline": "alphabetic",
+      "text": "Diagramm",
+      "family": "Kelly Slab",
+      "x": 12,
+      "y": 45
+    },
+    {
+      "anchor": "start",
+      "baseline": "alphabetic",
+      "text": "Text\nZeile",
+      "family": "Anta",
+      "x": 12,
+      "y": 30
     },
     {
       "anchor": "start",
       "baseline": "alphabetic",
       "text": "Wide iii MMM",
-      "font": "monospace"
-    },
-    {
-      "anchor": "middle",
-      "baseline": "middle",
-      "text": "Serif Schrift",
-      "font": "serif"
+      "family": "Share Tech Mono",
+      "x": 12,
+      "y": 45
     }
   ]
 }

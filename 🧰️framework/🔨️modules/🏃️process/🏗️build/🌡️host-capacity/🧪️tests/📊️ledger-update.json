@@ -57,8 +57,17 @@
    "megabytes": 6144
   },
   {
-   "name": "known prior boot",
+   "name": "live owner seen with its start time across a boot mismatch",
    "live": true,
+   "boot": "prior",
+   "shape": "extend",
+   "age": "fresh",
+   "held": true,
+   "megabytes": 6144
+  },
+  {
+   "name": "dead owner of a prior boot",
+   "live": false,
    "boot": "prior",
    "shape": "extend",
    "age": "fresh",

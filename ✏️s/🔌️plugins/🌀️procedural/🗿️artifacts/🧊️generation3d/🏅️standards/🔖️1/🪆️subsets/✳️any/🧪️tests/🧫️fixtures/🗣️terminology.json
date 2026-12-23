@@ -919,6 +919,24 @@
       "reuseEn": "Draft",
       "reuseDe": "Formschräge"
     },
+    "catalogue_brep_solid_hole": {
+      "nativeEn": "Hole",
+      "nativeDe": "Bohrung",
+      "reuseEn": "Hole",
+      "reuseDe": "Bohrung"
+    },
+    "catalogue_brep_solid_counterbore": {
+      "nativeEn": "Counterbore",
+      "nativeDe": "Zylindersenkung",
+      "reuseEn": "Counterbore",
+      "reuseDe": "Zylindersenkung"
+    },
+    "catalogue_brep_solid_countersink": {
+      "nativeEn": "Countersink",
+      "nativeDe": "Kegelsenkung",
+      "reuseEn": "Countersink",
+      "reuseDe": "Kegelsenkung"
+    },
     "catalogue_brep_solid_extrude": {
       "nativeEn": "Extrude Curve",
       "nativeDe": "Kurve extrudieren",
@@ -1326,6 +1344,36 @@
       "nativeDe": "Tiefe",
       "reuseEn": "Depth",
       "reuseDe": "Tiefe"
+    },
+    "input_name_diameter": {
+      "nativeEn": "Diameter",
+      "nativeDe": "Durchmesser",
+      "reuseEn": "Diameter",
+      "reuseDe": "Durchmesser"
+    },
+    "input_name_tip_angle": {
+      "nativeEn": "Tip Angle",
+      "nativeDe": "Spitzenwinkel",
+      "reuseEn": "Tip Angle",
+      "reuseDe": "Spitzenwinkel"
+    },
+    "input_name_head_diameter": {
+      "nativeEn": "Seat Diameter",
+      "nativeDe": "Senkdurchmesser",
+      "reuseEn": "Seat Diameter",
+      "reuseDe": "Senkdurchmesser"
+    },
+    "input_name_head_depth": {
+      "nativeEn": "Seat Depth",
+      "nativeDe": "Senktiefe",
+      "reuseEn": "Seat Depth",
+      "reuseDe": "Senktiefe"
+    },
+    "input_name_head_angle": {
+      "nativeEn": "Seat Angle",
+      "nativeDe": "Senkwinkel",
+      "reuseEn": "Seat Angle",
+      "reuseDe": "Senkwinkel"
     },
     "input_name_dir_x": {
       "nativeEn": "X Direction",
@@ -2172,6 +2220,12 @@
       "nativeDe": "Auswertung fehlgeschlagen",
       "reuseEn": "Evaluation failed",
       "reuseDe": "Auswertung fehlgeschlagen"
+    },
+    "mesh_output_adjusted": {
+      "nativeEn": "Adjusted",
+      "nativeDe": "Angepasst",
+      "reuseEn": "Adjusted",
+      "reuseDe": "Angepasst"
     },
     "mesh_import_texture": {
       "nativeEn": "Import texture",

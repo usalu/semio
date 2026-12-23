@@ -6,6 +6,7 @@ use semio_framework_value::shared_issuance::SealedShared;
 use semio_framework_tool_machine::GesturePhase;
 use semio_framework_tool_machine::GestureState;
 use semio_framework_tool_machine::GestureTool;
+use protocol::TransactionRef;
 
 //#endregion 🔖️Tag
 
@@ -79,7 +80,7 @@ impl<M> GestureSlot<M> {
     /// `gesture` argument; `None`: none): a dispatch of the press the window last closed is dropped with zero trace, a
     /// dispatch of another press interrupts the open gesture first. A tool that is not base-bound pins its gesture to no revision. A
     /// refused start or tick is the dispatch's fault (`toolTransaction.closed` | `toolTransaction.unclosed`) and decides nothing.
-    pub fn drive<T: GestureTool<Gesture = GestureState<M>, Mutation = M>>(&self, press: Option<&str>, verb: &str, phase: GesturePhase, tick: Option<T::Tick>, authoring_seed: &str) -> Result<Option<(protocol::TransactionRef, Vec<M>)>, Fault>
+    pub fn drive<T: GestureTool<Gesture = GestureState<M>, Mutation = M>>(&self, press: Option<&str>, verb: &str, phase: GesturePhase, tick: Option<T::Tick>, authoring_seed: &str) -> Result<Option<(TransactionRef, Vec<M>)>, Fault>
     where
         M: PartialEq,
     {

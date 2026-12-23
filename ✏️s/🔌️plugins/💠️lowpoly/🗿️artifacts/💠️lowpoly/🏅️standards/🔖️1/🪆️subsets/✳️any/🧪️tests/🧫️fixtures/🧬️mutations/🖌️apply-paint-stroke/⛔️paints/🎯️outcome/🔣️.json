@@ -1,7 +1,9 @@
 {
-  "status": "rejected",
-  "code": "mutation.target-missing",
-  "path": [
-    "obj-hull"
+  "status": "applied",
+  "messages": [
+    {
+      "level": "warning",
+      "code": "mutation.no-op"
+    }
   ]
 }

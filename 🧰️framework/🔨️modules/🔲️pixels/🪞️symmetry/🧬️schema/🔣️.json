@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/symmetry/component.json",
+  "title": "SymmetryV1",
+  "description": "How a brush stroke is repeated around a centre in image pixels. The stroke keeps the symmetry as intent, never its copies. Copies are turns by exact fractions of a full turn (clockwise on screen) or reflections, rounded half up to the 1/64 pixel grid; a pixel takes the strongest coverage of any copy.",
+  "x-semio-operation": { "verb": "paint", "entity": "stroke", "kind": "paint-stroke", "record": "PaintedStroke", "field": "symmetry" },
+  "x-semio-tiles": { "neighbourhood": 0, "touched": "tiles the box of a segment of any copy reaches" },
+  "x-semio-label": { "en": "Symmetry", "de": "Symmetrie" },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "x-semio-label": { "en": "Off", "de": "Aus" },
+      "properties": { "kind": { "const": "none" } }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "axis", "center"],
+      "x-semio-label": { "en": "Mirror", "de": "Spiegeln" },
+      "properties": {
+        "kind": { "const": "mirror" },
+        "axis": { "enum": ["vertical", "horizontal", "both"], "x-semio-ui": { "label": { "en": "Mirror axis", "de": "Spiegelachse" }, "options": { "vertical": { "en": "Vertical", "de": "Senkrecht" }, "horizontal": { "en": "Horizontal", "de": "Waagerecht" }, "both": { "en": "Both", "de": "Beide" } } } },
+        "center": { "$ref": "#/$defs/CenterV1" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "count", "mirrored", "center"],
+      "x-semio-label": { "en": "Radial", "de": "Radial" },
+      "properties": {
+        "kind": { "const": "radial" },
+        "count": { "type": "integer", "minimum": 2, "maximum": 32, "x-semio-ui": { "label": { "en": "Segments", "de": "Segmente" } } },
+        "mirrored": { "type": "boolean", "x-semio-ui": { "label": { "en": "Mirror each segment", "de": "Jedes Segment spiegeln" } } },
+        "center": { "$ref": "#/$defs/CenterV1" }
+      }
+    }
+  ],
+  "$defs": {
+    "CenterV1": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "x-semio-ui": { "label": { "en": "Centre", "de": "Mittelpunkt" } } }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "note": "📮️ Images by content: what one paint surface names and pushes across an edit sequence. A step lists the image every asset shows, the asset whose layer it moves and the assets whose images the publication sends without being asked: those never published to the window, within the remembered number. Unasked images of hidden layers come last. The entry schema fixes neither an encoding nor that every entry has a digest or content.",
+  "window": "raster-composite-1",
+  "surface": "raster.play.composite",
+  "images": {
+    "red": { "width": 2, "height": 2, "rgba": [220, 20, 20, 255] },
+    "green": { "width": 2, "height": 2, "rgba": [20, 180, 40, 255] },
+    "blue": { "width": 2, "height": 2, "rgba": [30, 60, 210, 255] }
+  },
+  "steps": [
+    { "name": "first publication", "assets": { "a": "red", "b": "green" }, "moved": null, "pushed": ["a", "b"] },
+    { "name": "moving a layer", "assets": { "a": "red", "b": "green" }, "moved": "a", "pushed": [] },
+    { "name": "painting one layer", "assets": { "a": "blue", "b": "green" }, "moved": "a", "pushed": ["a"] },
+    { "name": "undo", "assets": { "a": "red", "b": "green" }, "moved": "a", "pushed": [] },
+    { "name": "rendering again", "assets": { "a": "red", "b": "green" }, "moved": "a", "pushed": [] }
+  ],
+  "remembered": 256,
+  "memory": { "capacity": 2, "publications": [["a"], ["b"], ["c"], ["b"], ["a"]], "fresh": [["a"], ["b"], ["c"], [], ["a"]] },
+  "hiddenLast": { "assets": { "a": "red", "b": "green", "c": "blue" }, "hidden": ["a"], "order": ["b", "c", "a"] },
+  "unknownReference": "0000000000000001.5",
+  "entry": {
+    "type": "object",
+    "properties": {
+      "digest": { "type": "string", "minLength": 1 },
+      "mime": { "type": "string", "pattern": "^image/" },
+      "width": { "type": "integer", "minimum": 1 },
+      "height": { "type": "integer", "minimum": 1 },
+      "content": { "type": "string", "pattern": "^[0-9a-f]{16}\\.[1-9][0-9]*(\\+[0-9a-f]{16}\\.[1-9][0-9]*)*$" },
+      "data": { "type": "string", "minLength": 1 }
+    },
+    "not": { "required": ["content", "data"] }
+  }
+}

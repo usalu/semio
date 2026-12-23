@@ -1,6 +1,7 @@
 import {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
 export {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {readWindowsProcessStartNativeV1} from "../🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
@@ -52,6 +53,26 @@ export function readDarwinBootTimeV1(platform:NodeJS.Platform=process.platform):
   }catch{darwinBootInfo=null;}
  }
  try{return darwinBootInfo?.();}catch{return undefined;}
+}
+
+let darwinBootSessionInfo:(()=>string|undefined)|null|undefined;
+/** 🆔️ The identity of the running boot session, `undefined` where none is readable (Windows, macOS without Bun): equal between the processes of one boot, different after every reboot, unmoved by the wall clock.
+ * @see ./🧬️schema/🔣️.json `BootSession` */
+export function readBootSessionV1(platform:NodeJS.Platform=process.platform):string|undefined{
+ if(platform!==process.platform)return undefined;
+ const identity=(text:string|undefined):string|undefined=>{const value=text?.trim().toLowerCase();return value!==undefined&&new RegExp(schema.definitions.BootSession.pattern,"u").test(value)?value:undefined;};
+ try{
+  if(platform==="linux")return identity(readFileSync("/proc/sys/kernel/random/boot_id","utf8"));
+  if(platform!=="darwin"||!process.versions.bun)return undefined;
+  if(darwinBootSessionInfo===undefined){
+   try{
+    const {dlopen,FFIType,ptr}=createRequire(import.meta.url)("bun:ffi");
+    const lib=dlopen("/usr/lib/libSystem.B.dylib",{sysctlbyname:{args:[FFIType.ptr,FFIType.ptr,FFIType.ptr,FFIType.ptr,FFIType.u64],returns:FFIType.i32}});
+    darwinBootSessionInfo=()=>{const name=Buffer.from("kern.bootsessionuuid\0"),value=new Uint8Array(64),size=new BigUint64Array([64n]);if(lib.symbols.sysctlbyname(ptr(name),ptr(value),ptr(size),null,0n)!==0||size[0]!<1n||size[0]!>64n)return undefined;return Buffer.from(value.subarray(0,Number(size[0])-1)).toString("ascii");};
+   }catch{darwinBootSessionInfo=null;}
+  }
+  return identity(darwinBootSessionInfo?.());
+ }catch{return undefined;}
 }
 
 let darwinProcessInfo: ((pid: number) => number | undefined) | null | undefined;

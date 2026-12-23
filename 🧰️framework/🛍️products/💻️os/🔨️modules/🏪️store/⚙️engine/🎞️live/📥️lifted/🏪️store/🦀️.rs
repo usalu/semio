@@ -54,6 +54,7 @@ use semio_os_store_engine_core::lifted_store::MIRROR_ORACLE_STRIDE;
 use semio_os_store_initialization_runtime::lifted_store::ArtifactStoreInitializationOwnerCatalog;
 use semio_os_store_initialization_runtime::lifted_store::bound_edit_messages;
 use semio_os_store_engine_core::lifted_store::StoreLog;
+use semio_os_store_engine_core::lifted_store::CheckoutRelease;
 use semio_os_store_engine_core::lifted_store::StoreOwners;
 use semio_os_store_engine_core::lifted_store::StoreWire;
 use semio_os_store_engine_core::lifted_store::StoreCursor;

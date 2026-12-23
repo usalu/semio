@@ -435,6 +435,8 @@ pub struct Generation3dWidgetRecord {
     pub quality: Quality,
     pub fault: Option<Generation3dFaultRecord>,
     pub outputs: Vec<Generation3dOutputRecord>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<semio_s_artifact_procedural_3d_geometry_value::Notice>,
 }
 
 /// 🏷️ `geometry` — the evaluation of every widget, summarised: quality, fault and the kind and detail of each output.
@@ -455,6 +457,7 @@ impl Generation3dWidgetRecord {
                 let summary = value.summary();
                 Generation3dOutputRecord { port: port.clone(), kind: summary.kind, detail: summary.detail }
             }).collect(),
+            notices: evaluation.notices.0.clone(),
         }
     }
 }

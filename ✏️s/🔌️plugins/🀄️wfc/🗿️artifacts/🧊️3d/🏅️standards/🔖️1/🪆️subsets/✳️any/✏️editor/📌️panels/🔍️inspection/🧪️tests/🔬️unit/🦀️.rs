@@ -55,3 +55,80 @@ fn an_excluded_candidate_is_unavailable_instead_of_pinnable() {
     assert_eq!(narrowed.matches("pin-slots").count(), free.matches("pin-slots").count() - (document.tiles.len() - 1));
     assert!(inspect(&document, &["slot:room-a"], Locale::De).contains("Nicht verfügbar: durch die Einschränkung ausgeschlossen"));
 }
+
+/// 🗝️ With nothing selected the inspector explains every shape and sign of the 3D views, in both languages.
+#[test]
+fn the_summary_explains_the_three_d_encoding_in_both_languages() {
+    let document = crate::examples::two_room_corridor::snapshot();
+    let en = inspect(&document, &[], Locale::En);
+    let de = inspect(&document, &[], Locale::De);
+    for (english, german) in [("Reading the graph", "Den Graphen lesen"), ("Cube in a wire cage", "Würfel im Drahtkäfig"), ("Dot above the box", "Punkt über dem Kasten"), ("Cross and ✕ ↶", "Kreuz und ✕ ↶"), ("Thick bar", "Dicker Balken")] {
+        assert!(en.contains(english), "{english}");
+        assert!(de.contains(german), "{german}");
+    }
+}
+
+/// 🧭️ The candidate list says that it is the propagated domain before any search.
+#[test]
+fn the_candidate_list_states_its_basis() {
+    let document = crate::examples::two_room_corridor::snapshot();
+    assert!(inspect(&document, &["slot:room-a"], Locale::En).contains("after propagation, before any search"));
+    assert!(inspect(&document, &["slot:room-a"], Locale::De).contains("nach der Propagation übrig lassen, vor jeder Suche"));
+}
+
+/// 🌊️ A slot the running search narrowed is named as such on its neighbours.
+#[test]
+fn a_narrowed_neighbour_is_marked() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let document = crate::examples::two_room_corridor::snapshot();
+    let live = Wfc3dFillTickPayload { wave: document.slots.iter().map(|slot| slot.id.clone()).collect(), ..Wfc3dFillTickPayload::default() };
+    let transient = Wfc3dTransient::default();
+    let selected = vec!["slot:room-a".to_owned()];
+    let view = ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
+    let node = render(&document, &view, &Wfc3dInspection { transient: &transient, live: Some(&live), selected: &selected, view_mode: "all", neighbour_depth: 1 }).expect("the inspector renders");
+    let body = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the fixture tree projects");
+    assert!(body.contains("narrowed just now"));
+}
+
+/// ➕️ More candidates than one row names: the rest is counted, and none of them reads as ruled out.
+#[test]
+fn candidates_beyond_the_named_ones_are_counted_never_ruled_out() {
+    let mut document = crate::examples::two_room_corridor::snapshot();
+    let tile = document.tiles[0].clone();
+    let ids: Vec<String> = (0..12).map(|index| format!("tile-{index:02}")).collect();
+    document.tiles = ids.iter().map(|id| crate::schema::snapshot::Tile { id: id.clone(), label: None, ..tile.clone() }).collect();
+    document.rules = ids.iter().enumerate().flat_map(|(first, a)| ids[first..].iter().map(move |b| GraphRule { id: format!("{a}+{b}"), tile_a_id: a.clone(), tile_b_id: b.clone(), relation: None, allowed: true })).collect();
+    for slot in &mut document.slots {
+        slot.pinned_tile_id = None;
+        slot.restricted_tile_ids = Vec::new();
+    }
+    for (locale, rest) in [(Locale::En, "tile-07, and 4 more"), (Locale::De, "tile-07, und 4 weitere")] {
+        let body = inspect(&document, &["slot:room-a"], locale);
+        assert!(body.contains(rest), "{rest}");
+        assert!(ids.iter().all(|id| body.contains(id.as_str())), "every tile has its own candidate row");
+        for excluded in ["Excluded by", "Unavailable", "ausgeschlossen"] {
+            assert!(!body.contains(excluded), "{excluded}");
+        }
+    }
+}
+
+/// ↩️ A slot the search contradicted and already rewound never reads as contradicted beside a count as if nothing fit.
+#[test]
+fn a_rewound_contradiction_reads_with_its_count() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let document = crate::examples::two_room_corridor::snapshot();
+    let transient = Wfc3dTransient::default();
+    let selected = vec!["slot:room-a".to_owned()];
+    for (count, locale, expected, absent) in [
+        (2, Locale::En, "Contradicted, taken back · 2 possible again", "Contradiction at"),
+        (2, Locale::De, "Widerspruch, zurückgenommen · 2 wieder möglich", "Widerspruch bei"),
+        (0, Locale::En, "Contradiction", "possible again"),
+    ] {
+        let live = Wfc3dFillTickPayload { conflict: Some("room-a".into()), counts: [("room-a".to_owned(), count)].into(), ..Wfc3dFillTickPayload::default() };
+        let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        let node = render(&document, &view, &Wfc3dInspection { transient: &transient, live: Some(&live), selected: &selected, view_mode: "all", neighbour_depth: 1 }).expect("the inspector renders");
+        let body = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the fixture tree projects");
+        assert!(body.contains(expected), "{expected}");
+        assert!(!body.contains(absent), "{absent}");
+    }
+}

@@ -3,19 +3,22 @@ package semio.s.forms.forms.mutation;
 import "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️definition/🛰️.proto";
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 import "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🛰️.proto";
+import "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto";
 message CreateStep { semio.s.forms.forms.definition.FormStep step = 1; optional uint32 index = 2; }
 message DeleteStep { string id = 1; }
-message ReorderStep { string id = 1; uint32 to_index = 2; }
-message RenameStep { string id = 1; string new_title = 2; }
-message ChangeStepDescription { string id = 1; optional string new_description = 2; }
+message ReorderStep { string id = 1; optional string before_id = 2; }
+message RenameStep { string id = 1; string new_title = 2; optional string expected = 3; }
+message ChangeStepDescription { string id = 1; optional string new_description = 2; semio.s.forms.forms.diff.FormsOptionalText expected = 3; }
 message CreateBlock { string step_id = 1; semio.s.forms.forms.definition.FormQuestion block = 2; optional uint32 index = 3; }
 message DeleteBlock { string step_id = 1; string id = 2; }
-message MoveBlockToStep { string step_id = 1; string block_id = 2; string to_step_id = 3; uint32 index = 4; }
-message ReplaceBlock { string step_id = 1; semio.s.forms.forms.definition.FormQuestion block = 2; }
-message ChangeBlockField { string block_id = 1; string field = 2; semio.framework.value.DslValue value = 3; }
-message ChangeFormTitle { optional string new_title = 1; }
-message CommitResponse { semio.s.forms.forms.response.FormsResponse response = 1; optional uint32 index = 2; }
+message MoveBlockToStep { string step_id = 1; string block_id = 2; string to_step_id = 3; optional string before_id = 4; }
+message ReplaceBlock { string step_id = 1; semio.s.forms.forms.definition.FormQuestion block = 2; semio.s.forms.forms.definition.FormQuestion expected = 3; }
+message ChangeBlockField { string block_id = 1; string field = 2; semio.framework.value.DslValue value = 3; semio.framework.value.DslValue expected = 4; }
+message ChangeFormTitle { optional string new_title = 1; semio.s.forms.forms.diff.FormsOptionalText expected = 2; }
+message CommitResponse { semio.s.forms.forms.response.FormsResponse response = 1; optional uint32 index = 2; optional bool restore = 3; }
 message DiscardResponse { string id = 1; }
+message ChangeStepCondition { string id = 1; semio.s.forms.forms.definition.FormExpr new_condition = 2; semio.s.forms.forms.diff.FormsOptionalExpr expected = 3; }
+message ChangeFormSetting { string setting = 1; semio.framework.value.DslValue value = 2; semio.framework.value.DslValue expected = 3; }
 message FormsMutation {
   oneof mutation {
     CreateStep create_step = 1;
@@ -31,5 +34,7 @@ message FormsMutation {
     CommitResponse commit_response = 11;
     DiscardResponse discard_response = 12;
     ChangeBlockField change_block_field = 13;
+    ChangeStepCondition change_step_condition = 14;
+    ChangeFormSetting change_form_setting = 15;
   }
 }

@@ -23,7 +23,8 @@ test("every manual collapse case", () => {
       if (picked && (row.action === "release" || row.action === "restrict")) {
         const unique = [...new Set(row.tiles ?? [])].sort();
         const kept = row.action === "release" || tiles.every((tile) => unique.includes(tile)) ? [] : unique;
-        if (next.pinnedTileId) delete next.pinnedTileId, steps++;
+        if (row.action === "release" && next.pinnedTileId) delete next.pinnedTileId, steps++;
+        if (kept.length && next.pinnedTileId && !kept.includes(next.pinnedTileId)) delete next.pinnedTileId;
         if ((next.allowedTileIds ?? []).join() !== kept.join()) (next.allowedTileIds = kept), steps++;
       }
       after[slot.id] = held(next);

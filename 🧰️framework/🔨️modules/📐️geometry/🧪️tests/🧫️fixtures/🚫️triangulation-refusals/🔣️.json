@@ -1,0 +1,9 @@
+[
+ {"name": "symmetric bowtie", "outer": [[0, 0], [2, 2], [2, 0], [0, 2]], "holes": [], "refusal": "selfIntersecting"},
+ {"name": "lopsided bowtie with a nonzero signed area", "outer": [[0, 0], [4, 4], [4, 0], [0, 1]], "holes": [], "refusal": "selfIntersecting"},
+ {"name": "collinear ring", "outer": [[0, 0], [1, 1], [2, 2]], "holes": [], "refusal": "degenerate"},
+ {"name": "hole beside the outer ring", "outer": [[0, 0], [4, 0], [4, 4], [0, 4]], "holes": [[[6, 1], [7, 1], [7, 2], [6, 2]]], "refusal": "holeOutside"},
+ {"name": "hole across the outer ring", "outer": [[0, 0], [4, 0], [4, 4], [0, 4]], "holes": [[[3, 1], [5, 1], [5, 3], [3, 3]]], "refusal": "holeOutside"},
+ {"name": "crossing holes", "outer": [[0, 0], [8, 0], [8, 8], [0, 8]], "holes": [[[1, 1], [4, 1], [4, 4], [1, 4]], [[2, 2], [5, 2], [5, 5], [2, 5]]], "refusal": "overlappingHoles"},
+ {"name": "hole inside a hole", "outer": [[0, 0], [8, 0], [8, 8], [0, 8]], "holes": [[[1, 1], [6, 1], [6, 6], [1, 6]], [[2, 2], [3, 2], [3, 3], [2, 3]]], "refusal": "overlappingHoles"}
+]

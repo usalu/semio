@@ -10,11 +10,13 @@
   "properties": {
     "newExaggeration": {
       "type": "number",
+      "minimum": 0.5,
+      "maximum": 5,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "New Vertical Exaggeration",
+          "en": "New vertical exaggeration",
           "de": "Neue Überhöhung"
         },
         "description": {

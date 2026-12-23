@@ -198,6 +198,10 @@ members = [
     "🏅️standards/🔖️v1/🪆️subsets/🧰️kit/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
     "👥️members/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
+    "🔁️exchange/🕸️graph/📦️packages/🦀️rust",
+    "🔁️exchange/📊️table/📦️packages/🦀️rust",
+    "🔁️exchange/📑️document/📦️packages/🦀️rust",
+    "🔁️exchange/📽️deck/📦️packages/🦀️rust",
     "🧩️composition/📦️packages/🦀️rust",
     "🧪️tests/🥣️inverts-tests/📦️packages/🦀️rust",
     "🧪️tests/🪶️sqlite/🧫️subset-laws-1/📦️packages/🦀️rust",
@@ -239,9 +243,21 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
   edition = "2021"
   rust-version = "1.95"
 
+[workspace.dependencies.gif]
+version = "0.13"
+
+[workspace.dependencies.id3]
+version = "1.17"
+
+[workspace.dependencies.mp4]
+version = "0.14"
+
 [workspace.dependencies.pack]
 path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust"
 package = "semio-framework-pack"
+
+[workspace.dependencies.riff]
+version = "2.0"
 
 [workspace.dependencies.semio-framework]
 path = "../../../../../🧰️framework/📦️packages/🦀️rust"
@@ -428,6 +444,9 @@ path = "../📽️pptx/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-pptx-base-model]
 path = "../📽️pptx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-semio-graph-snapshot]
+path = "🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-step]
 path = "../📐️step/📦️packages/🦀️rust"
 
@@ -460,6 +479,21 @@ path = "../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/
 
 [workspace.dependencies.semio-framework-2d-compute]
 path = "../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-2d-engine]
+path = "../../../../../🧰️framework/🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-2d-text-font]
+path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-2d-text-font-catalog]
+path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-2d-text-font-run]
+path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-2d-text-font-shape-unicode]
+path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-framework-async]
 path = "../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust"
@@ -732,6 +766,54 @@ features = [ "derive" ]
 [workspace.dependencies.serde_json]
 version = "1.0.149"
 features = [ "raw_value" ]
+
+[workspace.dependencies.semio-s-artifact-stdio-tsv-snapshot]
+path = "../📑️tsv/🏅️standards/🔖️iana/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-html-snapshot]
+path = "../🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-model]
+path = "../📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-io]
+path = "../📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-number-format]
+path = "../📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🔢️number-format/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-graph]
+path = "🔁️exchange/🕸️graph/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-table]
+path = "🔁️exchange/📊️table/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-document-snapshot]
+path = "🏅️standards/🔖️v1/🪆️subsets/📑️document/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-md-snapshot]
+path = "../📝️md/🏅️standards/🔖️commonmark/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-txt-schema]
+path = "../🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base]
+path = "../📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-document]
+path = "🔁️exchange/📑️document/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-io-base64]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-presentation-snapshot]
+path = "🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pptx-base]
+path = "../📽️pptx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-deck]
+path = "🔁️exchange/📽️deck/📦️packages/🦀️rust"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"

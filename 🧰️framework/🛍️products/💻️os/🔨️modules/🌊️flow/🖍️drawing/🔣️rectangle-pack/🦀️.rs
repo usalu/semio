@@ -51,7 +51,7 @@ impl RectanglePack {
             return Err(ValueError::invariant("rectangle encoding work was refused after preflight"));
         }
         let [x, y, width, height] = self.rect;
-        let node = StoredNode { kind: DrawingKind::Rect, node: DrawingNode::Rect { x, y, width, height }, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0 };
+        let node = StoredNode { kind: DrawingKind::Rect, node: DrawingNode::Rect { x, y, width, height }, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None };
         let mut output = Buffer { bytes: &mut self.bytes, len: 0 };
         serde_json::to_writer(&mut output, &node).map_err(|_| ValueError::invariant("rectangle pack exceeded fixed wire bound"))?;
         self.len = output.len;

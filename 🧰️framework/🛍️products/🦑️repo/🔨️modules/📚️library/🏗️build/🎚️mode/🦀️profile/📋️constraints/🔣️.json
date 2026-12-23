@@ -1042,6 +1042,10 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-s-artifact-draw-drawing-scene-core",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-s-artifact-draw-drawing-scene-mounted",
           "optLevel": "3"
         },
@@ -2069,6 +2073,10 @@
         },
         {
           "package": "semio-s-artifact-draw-drawing-scene",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-core",
           "optLevel": "3"
         },
         {
@@ -3187,6 +3195,10 @@
         },
         {
           "package": "semio-s-artifact-draw-drawing-scene",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-s-artifact-draw-drawing-scene-core",
           "optLevel": "3"
         },
         {

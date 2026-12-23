@@ -23,7 +23,18 @@ const digest = (slots: readonly string[], tiles: readonly string[]): string => {
   return hash.digest("hex");
 };
 
+const stale = JSON.parse(readFileSync(new URL("../🧫️fixtures/👥️stale-slots.json", import.meta.url), "utf8"));
+
 describe("wfc3d set-slot-pins", () => {
+  test("skips exactly the slots that no longer take the pin", () => {
+    for (const item of stale.cases) {
+      const slots = (stale.slots as string[]).filter((id) => !(item.change === "delete-slot" && id === item.target));
+      const pinned = slots.filter((id) => !(item.change === "delete-tile") && !(item.change === "restrict" && id === item.target && !item.allowed.includes(stale.tile)));
+      expect(pinned).toEqual(item.pinned);
+      expect(stale.slots.length - pinned.length).toBe(item.skipped);
+    }
+  });
+
   test("packs one little-endian word per slot", () => {
     expect(pack(law.words)).toBe(law.packed);
   });

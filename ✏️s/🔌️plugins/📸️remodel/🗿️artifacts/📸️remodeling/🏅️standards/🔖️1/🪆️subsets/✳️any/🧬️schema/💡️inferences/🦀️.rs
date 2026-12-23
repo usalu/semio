@@ -14,6 +14,7 @@
 
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 use framework_schema::ArtifactSchema;
+use protocol::Inference as _;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh;
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;

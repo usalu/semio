@@ -46,6 +46,12 @@ pub mod editor {
                 pub use component::*;
             }
             #[path = "."]
+            pub mod import_model {
+                #[path = "../../../🎮️commands/📥️import-model/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
             pub mod export_model {
                 #[path = "../../../🎮️commands/📤️export-model/🦀️.rs"]
                 mod component;

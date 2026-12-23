@@ -5,9 +5,41 @@ use super::*;
 //#region 🔖️Protocol
 pub fn decode_document_backbone_message_exact(message: &[u8]) -> Result<Vec<MutationEnvelope>, String> {
     match decode_hot_backbone_message_exact(message).map_err(|error| error.to_string())? {
-        BackboneMessage::Mutations { envelopes } => decode_document_backbone_envelopes_exact(&envelopes).map_err(|error| error.to_string()),
+        BackboneMessage::Mutations { envelopes } => decode_envelopes(&envelopes).map_err(|error| error.to_string()),
         BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } | BackboneMessage::Member { .. } | BackboneMessage::Retract { .. } => Err("document backbone requires a canonical mutation message".into()),
     }
+}
+
+/// 📡️ Whether one operation is small enough for other people to receive it.
+pub fn is_shareable_operation(envelope: &MutationEnvelope) -> bool {
+    envelope.diff.payload.len() + envelope.inverse.payload.len() <= semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES
+}
+
+/// 🏠️ Takes out of `envelopes` what other people cannot receive (an operation too large to be shared, or one that depends
+/// on such an operation), keeps each once in `local_only` and answers what the hub gets. TS twin: `withholdUnshareable`.
+pub fn withhold_unshareable<'a>(local_only: &mut Vec<MutationEnvelope>, envelopes: &'a [MutationEnvelope]) -> std::borrow::Cow<'a, [MutationEnvelope]> {
+    let mut shared = Vec::with_capacity(envelopes.len());
+    for envelope in envelopes {
+        if is_shareable_operation(envelope) && !envelope.dependencies.iter().any(|dependency| local_only.iter().any(|held| held.mutation_id == *dependency)) {
+            shared.push(envelope.clone());
+        } else if !local_only.iter().any(|held| held.mutation_id == envelope.mutation_id) {
+            local_only.push(envelope.clone());
+        }
+    }
+    if shared.len() == envelopes.len() { std::borrow::Cow::Borrowed(envelopes) } else { std::borrow::Cow::Owned(shared) }
+}
+
+/// 🧺️ [`withhold_unshareable`] for one authored batch: a batch is one edit, so all of it is kept once any operation of it is.
+pub fn withhold_unshareable_edit<'a>(local_only: &mut Vec<MutationEnvelope>, envelopes: &'a [MutationEnvelope]) -> std::borrow::Cow<'a, [MutationEnvelope]> {
+    if envelopes.iter().all(|envelope| is_shareable_operation(envelope) && !envelope.dependencies.iter().any(|dependency| local_only.iter().any(|held| held.mutation_id == *dependency))) {
+        return std::borrow::Cow::Borrowed(envelopes);
+    }
+    for envelope in envelopes {
+        if !local_only.iter().any(|held| held.mutation_id == envelope.mutation_id) {
+            local_only.push(envelope.clone());
+        }
+    }
+    std::borrow::Cow::Owned(Vec::new())
 }
 
 #[derive(Default)]

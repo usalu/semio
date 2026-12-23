@@ -19,6 +19,31 @@
         "null"
       ],
       "x-semio-state": "window-config"
+    },
+    "currentPage": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-state": "window-config"
+    },
+    "started": {
+      "type": "boolean",
+      "x-semio-state": "window-config"
+    },
+    "reviewing": {
+      "type": "boolean",
+      "x-semio-state": "window-config"
+    },
+    "attempted": {
+      "type": "boolean",
+      "x-semio-state": "window-config"
+    },
+    "seenJson": {
+      "type": "string",
+      "x-semio-state": "window-config"
+    },
+    "answersJson": {
+      "type": "string",
+      "x-semio-state": "window-config"
     }
   }
 }

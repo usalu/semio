@@ -3,6 +3,13 @@
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::FromValue;
 use semio_framework_value_derive::ToValue;
+//#region 🔖️StdioKinds
+/// 📥️ The stdio artifacts a 2D model is read from.
+pub const FEM2D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.dxf", "stdio.json", "stdio.txt", "stdio.xlsx"];
+/// 📤️ The stdio artifacts a 2D model is written to.
+pub const FEM2D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.dwg", "stdio.dxf", "stdio.json", "stdio.obj", "stdio.pdf", "stdio.png", "stdio.stl", "stdio.svg", "stdio.txt", "stdio.xlsx"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️Artifact
 /// 🧬️ fem2d document artifact state.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]

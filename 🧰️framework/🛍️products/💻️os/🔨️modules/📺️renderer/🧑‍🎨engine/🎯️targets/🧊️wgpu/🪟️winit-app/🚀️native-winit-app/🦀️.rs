@@ -328,11 +328,12 @@ pub(super) mod native {
                 })
             }
             WindowEvent::KeyboardInput { event, .. } => {
+                let code = ui_host::web_code_from_winit(event.physical_key);
                 #[cfg(not(target_arch = "wasm32"))]
-                let logical = ui_host::key_event_dispatch_string(event, app.modifiers.meta, app.modifiers.alt);
+                let logical = ui_host::key_event_dispatch_string(event, app.modifiers);
                 #[cfg(target_arch = "wasm32")]
-                let logical = ui_host::chord_key_v1(&logical_key_to_dispatch_string(&event.logical_key), None, &match event.physical_key { winit::keyboard::PhysicalKey::Code(code) => format!("{code:?}"), winit::keyboard::PhysicalKey::Unidentified(_) => String::new() }, app.modifiers.meta, app.modifiers.alt);
-                Some(ui_host::key_dispatch_event(logical, app.modifiers, event.state == ElementState::Pressed, event.repeat))
+                let logical = ui_host::chord_key_v1(&logical_key_to_dispatch_string(&event.logical_key), None, &code, app.modifiers.meta, app.modifiers.ctrl, app.modifiers.alt);
+                Some(ui_host::key_dispatch_event(logical, app.modifiers, event.state == ElementState::Pressed, event.repeat, ui_render::chord_physical_v1(&code)))
             }
             WindowEvent::Ime(ime) => Some(DispatchEvent::Ime(ime_event_from_winit(ime))),
             WindowEvent::ModifiersChanged(modifiers) => {

@@ -10,6 +10,7 @@
 //! Sampler settings, alternate UV sets, normal scale, occlusion strength and scene hierarchy
 //! remain outside the owned Semio mesh material contract.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::encode_data_uri;
@@ -86,6 +87,14 @@ impl ArtifactSerializer for SemioMeshToGltf {
     type Into = GltfSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::serialize(from).await?);
+        let primitives: Vec<_> = from.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+        out = dropped(out, "semio.mesh-gltf.precision", primitives.iter().flat_map(|primitive| &primitive.positions).filter(|p| [p.x, p.y, p.z].iter().any(|v| f64::from(*v as f32) != *v)).count(), "points were rounded to single precision.", "Punkte wurden auf einfache Genauigkeit gerundet.");
+        Ok(out)
+    }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let mut buf: Vec<u8> = Vec::new();

@@ -51,8 +51,39 @@ pub fn contribution() -> semio_s_artifact_stdio_contract::ArtifactContribution {
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("step", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("step", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("step", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ An ISO 10303-21 file of any application protocol that is not IFC.
+pub struct StepCarrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for StepCarrier {
+    type Snapshot = crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::STEP;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot>, String> {
+        semio_s_artifact_stdio_contract::carrier::bounded_nesting(bytes, b'\'', None, 256)?;
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        let document = semio_s_artifact_stdio_contract::part21::parse_part21(text).map_err(|error| error.to_string())?;
+        let (header, entities) = crate::standards::v_ap214::subsets::base::schema::snapshot::step_snapshot_from_part21(&document);
+        let diagnostics = if text.contains("/*") { vec![semio_s_artifact_stdio_contract::carrier::loss("stdio.part21.comments", "comments are dropped")] } else { Vec::new() };
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot { header, entities, ..Default::default() }, diagnostics })
+    }
+    fn encode(snapshot: &crate::standards::v_ap214::subsets::base::schema::snapshot::StepSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(semio_s_artifact_stdio_contract::part21::write_part21(&crate::standards::v_ap214::subsets::base::schema::snapshot::step_snapshot_to_part21(&snapshot.header, &snapshot.entities)).into_bytes()))
+    }
+}
+
+/// 🛤️ The edges between STEP files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(StepCarrier)
+}
+//#endregion 🚚️Carrier
 
 /// 🔖️ This artifact's declaration: a headless library artifact whose `.composers(...)` are the `ap214` composer union of
 /// [`io_registry::composers`] and whose `.subset_validators(...)` register each conformance class's snapshot validator, which the
@@ -240,9 +271,12 @@ pub mod io_registry {
 
 
 
-#[path = "🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs"]
-pub mod geometry;
+pub use semio_s_artifact_stdio_step_geometry::geometry;
 
 #[cfg(test)]
 #[path = "🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
 mod base_sqlite_snapshot_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

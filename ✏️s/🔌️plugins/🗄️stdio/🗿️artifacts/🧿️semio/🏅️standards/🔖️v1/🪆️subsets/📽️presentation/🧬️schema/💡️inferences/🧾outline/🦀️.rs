@@ -83,12 +83,12 @@ fn walk_block(block: &DocBlock, headings: &mut Vec<SemioPresentationHeadingEntry
     }
 }
 
-/// 🧩️ Walks every shape's own text-bearing content (`TextBox.blocks`, `Table` cell blocks) —
-/// `Picture`/`Placeholder` carry no block content, only a `frame` + non-textual payload.
+/// 🧩️ Walks every shape's own text-bearing content (`TextBox` and `Placeholder` blocks, `Table` cell blocks) —
+/// `Picture` carries no block content.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn walk_shape(shape: &SlideShape, headings: &mut Vec<SemioPresentationHeadingEntry>, block_count: &mut u32, word_source: &mut String) {
     match shape {
-        SlideShape::TextBox { blocks, .. } => {
+        SlideShape::TextBox { blocks, .. } | SlideShape::Placeholder { blocks, .. } => {
             for block in blocks {
                 walk_block(block, headings, block_count, word_source);
             }
@@ -102,7 +102,7 @@ fn walk_shape(shape: &SlideShape, headings: &mut Vec<SemioPresentationHeadingEnt
                 }
             }
         }
-        SlideShape::Picture { .. } | SlideShape::Placeholder { .. } => {}
+        SlideShape::Picture { .. } => {}
     }
 }
 

@@ -1,0 +1,523 @@
+{
+ "$schema": "./🧬️schema/🔣️.json",
+ "schemaVersion": 1,
+ "pane": "forms",
+ "locales": [
+  {
+   "browser": "en-US",
+   "language": "en"
+  },
+  {
+   "browser": "de-DE",
+   "language": "de"
+  }
+ ],
+ "surfaces": {
+  "builder": "forms.play.blueprint"
+ },
+ "panels": {
+  "artifact": "framework.panel.artifact",
+  "catalogue": "framework.panel.catalogue",
+  "inspection": "framework.panel.inspection"
+ },
+ "modes": {
+  "design": "playground.navbar.modes.blueprint",
+  "fill": "playground.navbar.modes.fill",
+  "responses": "playground.navbar.modes.responses"
+ },
+ "introductionSkip": "ui.introduction.skip",
+ "labels": {
+  "actions": {
+   "en": "Actions",
+   "de": "Aktionen"
+  },
+  "required": {
+   "en": "Required",
+   "de": "Erforderlich"
+  },
+  "addStep": {
+   "en": "Add Step",
+   "de": "Schritt hinzufügen"
+  },
+  "delete": {
+   "en": "Delete",
+   "de": "Löschen"
+  },
+  "submitted": {
+   "en": "Your response was saved.",
+   "de": "Ihre Antwort wurde gespeichert."
+  },
+  "importApplyAgain": {
+   "en": "Choose the File Again to Apply",
+   "de": "Datei zum Übernehmen erneut auswählen"
+  },
+  "errorRequired": {
+   "en": "An answer is required.",
+   "de": "Eine Antwort ist erforderlich."
+  },
+  "closed": {
+   "en": "This form no longer accepts responses.",
+   "de": "Dieses Formular nimmt keine Antworten mehr an."
+  },
+  "limit": {
+   "en": "The response limit has been reached.",
+   "de": "Die Höchstzahl an Antworten ist erreicht."
+  },
+  "review": {
+   "en": "Review your answers",
+   "de": "Antworten prüfen"
+  }
+ },
+ "labelSources": [
+  "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+  "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs",
+  "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🖼️render/🦀️.rs",
+  "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts",
+  "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧭️shell-chrome/🟦️.ts"
+ ],
+ "assumed": {
+  "why": "Authoring controls the production plan requires that were not in the sources when these journeys were written.",
+  "welcomeTitle": "forms-play-inspector.welcome.title.control",
+  "welcomeText": "forms-play-inspector.welcome.text.control",
+  "ruleMinLength": "forms-play-inspector.question.minLength.control"
+ },
+ "questionKinds": [
+  "text",
+  "longText",
+  "number",
+  "slider",
+  "boolean",
+  "single",
+  "multi",
+  "date",
+  "color",
+  "vector",
+  "note",
+  "image",
+  "file",
+  "email",
+  "url",
+  "phone",
+  "time",
+  "dateTime",
+  "rating",
+  "scale",
+  "ranking",
+  "matrix",
+  "signature"
+ ],
+ "templates": [
+  "contact",
+  "event-registration",
+  "customer-feedback",
+  "job-application",
+  "quiz",
+  "consent",
+  "custom-box"
+ ],
+ "templateRoot": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates",
+ "templateFolders": {
+  "contact": "📇️contact",
+  "event-registration": "🎟️event-registration",
+  "customer-feedback": "⭐️customer-feedback",
+  "job-application": "💼️job-application",
+  "quiz": "❓️quiz",
+  "consent": "✍️consent",
+  "custom-box": "📦️custom-box"
+ },
+ "form": {
+  "id": "journey",
+  "title": {
+   "en": "Pet survey",
+   "de": "Haustierumfrage"
+  },
+  "definition": {
+   "description": {
+    "en": "A short survey.",
+    "de": "Eine kurze Umfrage."
+   },
+   "welcome": {
+    "title": {
+     "en": "Welcome",
+     "de": "Willkommen"
+    },
+    "text": {
+     "en": "Two minutes of your time.",
+     "de": "Zwei Minuten deiner Zeit."
+    },
+    "button": {
+     "en": "Begin",
+     "de": "Los"
+    }
+   },
+   "thanks": {
+    "title": {
+     "en": "Thank you",
+     "de": "Danke"
+    },
+    "text": {
+     "en": "Your answers are in.",
+     "de": "Deine Antworten sind da."
+    }
+   },
+   "settings": {
+    "review": true
+   },
+   "steps": [
+    {
+     "id": "about",
+     "title": {
+      "en": "About you",
+      "de": "Über dich"
+     },
+     "blocks": [
+      {
+       "id": "name",
+       "label": {
+        "en": "Your name",
+        "de": "Dein Name"
+       },
+       "kind": "text",
+       "required": true
+      },
+      {
+       "id": "pet",
+       "label": {
+        "en": "Do you have a pet?",
+        "de": "Hast du ein Haustier?"
+       },
+       "kind": "single",
+       "required": true,
+       "appearance": "buttons",
+       "options": [
+        {
+         "value": "yes",
+         "label": {
+          "en": "I do",
+          "de": "Ja, habe ich"
+         }
+        },
+        {
+         "value": "no",
+         "label": {
+          "en": "I do not",
+          "de": "Nein, keines"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "animal",
+     "title": {
+      "en": "Your pet",
+      "de": "Dein Haustier"
+     },
+     "condition": {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "yes"
+      }
+     },
+     "blocks": [
+      {
+       "id": "pet-name",
+       "label": {
+        "en": "Pet name",
+        "de": "Name des Tiers"
+       },
+       "kind": "text",
+       "required": true
+      }
+     ]
+    },
+    {
+     "id": "finish",
+     "title": {
+      "en": "Finish",
+      "de": "Abschluss"
+     },
+     "blocks": [
+      {
+       "id": "stars",
+       "label": {
+        "en": "Rating",
+        "de": "Bewertung"
+       },
+       "kind": "rating",
+       "required": true
+      },
+      {
+       "id": "comment",
+       "label": {
+        "en": "Comment",
+        "de": "Kommentar"
+       },
+       "kind": "text"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "responses": [
+  {
+   "id": "response-1",
+   "submittedAt": 1700000000000,
+   "definitionVersion": "1",
+   "answers": [
+    {
+     "questionId": "name",
+     "label": {
+      "en": "Your name",
+      "de": "Dein Name"
+     },
+     "kind": "text",
+     "value": "Ada"
+    },
+    {
+     "questionId": "pet",
+     "label": {
+      "en": "Do you have a pet?",
+      "de": "Hast du ein Haustier?"
+     },
+     "kind": "single",
+     "value": "yes"
+    },
+    {
+     "questionId": "pet-name",
+     "label": {
+      "en": "Pet name",
+      "de": "Name des Tiers"
+     },
+     "kind": "text",
+     "value": "Momo"
+    },
+    {
+     "questionId": "stars",
+     "label": {
+      "en": "Rating",
+      "de": "Bewertung"
+     },
+     "kind": "rating",
+     "value": 5
+    },
+    {
+     "questionId": "comment",
+     "label": {
+      "en": "Comment",
+      "de": "Kommentar"
+     },
+     "kind": "text",
+     "value": "=1+1"
+    }
+   ]
+  },
+  {
+   "id": "response-2",
+   "submittedAt": 1700000060000,
+   "definitionVersion": "1",
+   "answers": [
+    {
+     "questionId": "name",
+     "label": {
+      "en": "Your name",
+      "de": "Dein Name"
+     },
+     "kind": "text",
+     "value": "Grace"
+    },
+    {
+     "questionId": "pet",
+     "label": {
+      "en": "Do you have a pet?",
+      "de": "Hast du ein Haustier?"
+     },
+     "kind": "single",
+     "value": "no"
+    },
+    {
+     "questionId": "stars",
+     "label": {
+      "en": "Rating",
+      "de": "Bewertung"
+     },
+     "kind": "rating",
+     "value": 3
+    },
+    {
+     "questionId": "comment",
+     "label": {
+      "en": "Comment",
+      "de": "Kommentar"
+     },
+     "kind": "text",
+     "value": "Fine, thanks"
+    }
+   ]
+  },
+  {
+   "id": "response-3",
+   "submittedAt": 1700000120000,
+   "definitionVersion": "1",
+   "answers": [
+    {
+     "questionId": "name",
+     "label": {
+      "en": "Your name",
+      "de": "Dein Name"
+     },
+     "kind": "text",
+     "value": "Linus"
+    },
+    {
+     "questionId": "pet",
+     "label": {
+      "en": "Do you have a pet?",
+      "de": "Hast du ein Haustier?"
+     },
+     "kind": "single",
+     "value": "no"
+    },
+    {
+     "questionId": "stars",
+     "label": {
+      "en": "Rating",
+      "de": "Bewertung"
+     },
+     "kind": "rating",
+     "value": 4
+    },
+    {
+     "questionId": "comment",
+     "label": {
+      "en": "Comment",
+      "de": "Kommentar"
+     },
+     "kind": "text",
+     "value": ""
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "csv": {
+   "en": [
+    [
+     "responseId",
+     "submittedAt",
+     "Your name",
+     "Do you have a pet?",
+     "Pet name",
+     "Rating",
+     "Comment"
+    ],
+    [
+     "response-1",
+     "2023-11-14T22:13:20.000Z",
+     "Ada",
+     "I do",
+     "Momo",
+     "5",
+     "'=1+1"
+    ],
+    [
+     "response-2",
+     "2023-11-14T22:14:20.000Z",
+     "Grace",
+     "I do not",
+     "",
+     "3",
+     "Fine, thanks"
+    ],
+    [
+     "response-3",
+     "2023-11-14T22:15:20.000Z",
+     "Linus",
+     "I do not",
+     "",
+     "4",
+     ""
+    ]
+   ],
+   "de": [
+    [
+     "responseId",
+     "submittedAt",
+     "Dein Name",
+     "Hast du ein Haustier?",
+     "Name des Tiers",
+     "Bewertung",
+     "Kommentar"
+    ],
+    [
+     "response-1",
+     "2023-11-14T22:13:20.000Z",
+     "Ada",
+     "Ja, habe ich",
+     "Momo",
+     "5",
+     "'=1+1"
+    ],
+    [
+     "response-2",
+     "2023-11-14T22:14:20.000Z",
+     "Grace",
+     "Nein, keines",
+     "",
+     "3",
+     "Fine, thanks"
+    ],
+    [
+     "response-3",
+     "2023-11-14T22:15:20.000Z",
+     "Linus",
+     "Nein, keines",
+     "",
+     "4",
+     ""
+    ]
+   ]
+  },
+  "search": {
+   "query": "Grace",
+   "matches": 1
+  }
+ },
+ "viewports": [
+  {
+   "id": "phone",
+   "width": 390,
+   "height": 844
+  },
+  {
+   "id": "tablet",
+   "width": 820,
+   "height": 1180
+  },
+  {
+   "id": "desktop",
+   "width": 1440,
+   "height": 900
+  }
+ ],
+ "accessibilityTags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa"
+ ],
+ "budgets": {
+  "keystrokeP95Ms": 200,
+  "frameP95Ms": 100,
+  "longestFrameMs": 500,
+  "openLargeMs": 60000
+ },
+ "scaleFixture": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🐘️scale/🧫️fixtures/🔣️.json"
+}

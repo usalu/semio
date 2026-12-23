@@ -52,6 +52,11 @@ export const ENERGY_MODEL_AUTHORED_TOOL_IDS = [
   "set-gas-material-property",
   "setCamera",
   "set-construction-property",
+  "select-weather-file",
+  "clear-weather-file",
+  "export-model",
+  "export-results",
+  "import-model",
 ] as const;
 
 /** 📬️ The verbs that publish a semantic mutation into the document store. `setActiveExample`
@@ -59,7 +64,7 @@ export const ENERGY_MODEL_AUTHORED_TOOL_IDS = [
  * vocabulary, so it emits a `LoadDocument` effect (the host's `ArtifactStore::reset` route, outside
  * undo history) and declares the `HostOnly` publication lane; `set-simulation-settings` publishes to the config lane. */
 export const ENERGY_MODEL_AUTHORED_DOCUMENT_TOOL_IDS = ENERGY_MODEL_AUTHORED_TOOL_IDS.filter(
-  (id) => id !== "setActiveExample" && id !== "set-simulation-settings" && id !== "set-result-field" && id !== "setCamera",
+  (id) => id !== "setActiveExample" && id !== "set-simulation-settings" && id !== "set-result-field" && id !== "setCamera" && id !== "export-model" && id !== "export-results" && id !== "import-model",
 );
 
 /** 📌️ The two dock panels the editor contributes: the artifact tree and the inspector. Their body

@@ -1,0 +1,14 @@
+{
+  "width": 5,
+  "height": 4,
+  "coverage": [
+    [0, 255, 255, 255, 0],
+    [255, 255, 255, 255, 0],
+    [0, 255, 255, 255, 128],
+    [0, 0, 255, 0, 0]
+  ],
+  "edge": [255, 255, 255, 220],
+  "tint": [40, 120, 220],
+  "tintAlphaPerCoverage": 0.2,
+  "grant": { "pixels": 98304, "width": 512, "spans": [{ "start": 32000, "length": 34000, "coverage": 255 }, { "start": 70000, "length": 5, "coverage": 9 }] }
+}

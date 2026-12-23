@@ -1,13 +1,14 @@
 //! 🚪️ IO s.wfc.grid2d (1/✳️any) — `io() -> IoDeclaration`: the native codec plus every foreign hop,
 //! aggregated from the typed `Serializer<Grid2dSnapshot>`/`Deserializer<Grid2dSnapshot>` leaves
 //! under `📥️import/🧩️deserializers` / `📤️export/🧵️serializers`. All io goes exclusively through the
-//! `io_mechanism` registry — the retired `ArtifactComposition`/`ComposerEntry` chain is never used.
+//! `io_mechanism` registry — the retired `ArtifactComposition`/`ComposerEntry` chain is never used. json and txt carry the whole
+//! problem both ways; svg, png, pdf, dxf and dwg write the grid's picture and are never read back.
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    crate::schema::snapshot::WFC_GRID2D_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    crate::schema::snapshot::WFC_GRID2D_EXPORT_STDIO_KINDS
 }
 
 //#region 🔖️IoDeclaration
@@ -80,6 +81,11 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<Grid2dSnapshot, import::json::v_rfc8259::any::JsonIntoGrid2d>(WFC_GRID2D_DIALECT),
                     serializer_entry::<Grid2dSnapshot, export::txt::v_utf_8::any::Grid2dIntoTxt>(WFC_GRID2D_DIALECT),
                     deserializer_entry::<Grid2dSnapshot, import::txt::v_utf_8::any::TxtIntoGrid2d>(WFC_GRID2D_DIALECT),
+                    serializer_entry::<Grid2dSnapshot, export::svg::v_1_1::any::Grid2dIntoSvg>(WFC_GRID2D_DIALECT),
+                    serializer_entry::<Grid2dSnapshot, export::png::v_1_2::any::Grid2dIntoPng>(WFC_GRID2D_DIALECT),
+                    serializer_entry::<Grid2dSnapshot, export::pdf::v_1_4::any::Grid2dIntoPdf>(WFC_GRID2D_DIALECT),
+                    serializer_entry::<Grid2dSnapshot, export::dxf::v_r12::any::Grid2dIntoDxf>(WFC_GRID2D_DIALECT),
+                    serializer_entry::<Grid2dSnapshot, export::dwg::v_ac1024::any::Grid2dIntoDwg>(WFC_GRID2D_DIALECT),
                 ]
             })
             .as_slice()
@@ -105,4 +111,8 @@ pub mod binary;
 #[path = "📝️text/🦀️.rs"]
 pub mod text;
 
+#[path = "🖼️picture/🦀️.rs"]
+pub mod picture;
 
+#[path = "🔀️exchange/🦀️.rs"]
+pub mod exchange;

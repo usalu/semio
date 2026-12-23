@@ -51,7 +51,7 @@ pub use overlays_drag_and_commands::{
     TooltipStep, UiCommand, CARET_BLINK_SECONDS,
 };
 use overlays_drag_and_commands::{
-    insert_at_caret, line_end, line_start, word_range_at, nearest_scrollable_ancestor, next_char_boundary, prev_char_boundary,
+    admitted_insertion, insert_at_caret, line_end, line_start, word_range_at, nearest_scrollable_ancestor, next_char_boundary, prev_char_boundary,
     selection_bounds, vertical_target, word_end_after, word_start_after, word_start_before, CaretClock, ClickChain, PendingTextPress, RetiringDragPayload, StepperRepeat, TextDrag, DOUBLE_CLICK_SECONDS, DOUBLE_CLICK_SLOP_PX, DRAG_PROMOTE_THRESHOLD_SQ,
     SLIDER_DOUBLE_CLICK_SECONDS, STEPPER_REPEAT_CLOCK_EPSILON_SECONDS, STEPPER_REPEAT_DELAY_SECONDS,
     STEPPER_REPEAT_INTERVAL_SECONDS,

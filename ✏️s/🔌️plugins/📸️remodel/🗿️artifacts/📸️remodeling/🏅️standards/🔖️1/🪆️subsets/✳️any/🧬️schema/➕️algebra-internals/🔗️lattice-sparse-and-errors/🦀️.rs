@@ -96,10 +96,12 @@ impl CsrMatrix {
         Self { rows, cols, row_ptr, col_idx, values }
     }
 
+    #[inline]
     pub fn nnz(&self) -> usize {
         self.values.len()
     }
 
+    #[inline]
     pub fn row(&self, r: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
         let start = self.row_ptr[r];
         let end = self.row_ptr[r + 1];
@@ -107,6 +109,7 @@ impl CsrMatrix {
     }
 
     /// 🕸️ Sparse matrix-vector product `A x`.
+    #[inline]
     pub fn spmv(&self, x: &VecD) -> VecD {
         assert_eq!(self.cols, x.len(), "spmv dimension mismatch");
         let mut out = VecD::zeros(self.rows);
@@ -120,6 +123,7 @@ impl CsrMatrix {
         out
     }
 
+    #[inline]
     pub fn transpose(&self) -> Self {
         let mut triplets = Vec::with_capacity(self.nnz());
         for row in 0..self.rows {
@@ -130,6 +134,7 @@ impl CsrMatrix {
         Self::from_triplets(self.cols, self.rows, &triplets)
     }
 
+    #[inline]
     pub fn to_dense(&self) -> MatD {
         let mut out = MatD::zeros(self.rows, self.cols);
         for row in 0..self.rows {
@@ -154,6 +159,7 @@ pub enum AlgebraError {
 }
 
 impl std::fmt::Display for AlgebraError {
+    #[inline]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NotPositiveDefinite => write!(f, "matrix is not positive definite"),

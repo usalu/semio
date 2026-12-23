@@ -16,10 +16,11 @@ afterEach(() => {
 function recordingCanvas(painted: string[]): HTMLCanvasElement {
   const context = new Proxy({
     drawImage(image: HTMLImageElement) { painted.push(image.src); },
+    getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
   }, {
     get: (target, key) => Reflect.get(target, key) ?? (() => {}),
   });
-  return { width: 100, height: 100, getContext: () => context } as unknown as HTMLCanvasElement;
+  return { width: 100, height: 100, ownerDocument: { defaultView: null }, getContext: () => context } as unknown as HTMLCanvasElement;
 }
 
 test("the active scene retains one decode per source and abandons superseded images", async () => {

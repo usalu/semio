@@ -10,7 +10,7 @@ export type Progress = { completed: number; total: number; done: boolean };
 
 export const TILE_SIDE = 128;
 export const MAXIMUM_SIDE = 16384;
-export const MAXIMUM_STROKE_POINTS = 2048;
+export const MAXIMUM_STROKE_POINTS = 8192;
 export const MAXIMUM_DABS = 65536;
 const ONE = 16777216;
 const FULL = 65025;
@@ -260,7 +260,11 @@ export class EffectJob {
   private readonly pixels: Uint8Array;
   private readonly total: number;
   private at = 0;
-  constructor(effect: Effect, private readonly rect: PixelRect, pixels: Uint8Array, private readonly coverage?: Uint8Array) {
+  private readonly rect: PixelRect;
+  private readonly coverage?: Uint8Array;
+  constructor(effect: Effect, rect: PixelRect, pixels: Uint8Array, coverage?: Uint8Array) {
+    this.rect = rect;
+    this.coverage = coverage;
     this.total = checkWindow(rect, pixels, coverage);
     this.write = writer(effect);
     this.pixels = pixels.slice();
@@ -303,28 +307,44 @@ type Dab = readonly [number, number];
 /** 🖌️ The stamp centres of a stroke in sixteenths of a pixel: one at the first point, then every `max(1 px, size / 8)` along the path. */
 export function strokeDabs(stroke: Stroke): Dab[] {
   const { points, size, hardness, strength } = stroke;
-  check(points.length >= 1 && points.length <= MAXIMUM_STROKE_POINTS, "A stroke takes 1 to 2048 points");
+  check(points.length >= 1 && points.length <= MAXIMUM_STROKE_POINTS, "A stroke takes 1 to 8192 points");
   points.forEach(point => point.forEach(v => whole(v, -524288, 524287, "Stroke point out of range")));
   whole(size, 16, 16384, "Brush size out of range");
   whole(hardness, 0, 255, "Hardness out of range");
   whole(strength, 0, 255, "Strength out of range");
-  const spacing = Math.max(16, floorDiv(size, 8));
-  const dabs: Dab[] = [[points[0]![0], points[0]![1]]];
-  let carry = 0;
-  for (let at = 1; at < points.length; at++) {
-    const [x0, y0] = points[at - 1]!, [x1, y1] = points[at]!;
-    const dx = x1 - x0, dy = y1 - y0, length = root(dx * dx + dy * dy);
-    let position = spacing - carry;
-    for (; position <= length; position += spacing) {
-      check(dabs.length < MAXIMUM_DABS, "The stroke is too long for its brush size");
-      dabs.push([x0 + roundDiv(dx * position, length), y0 + roundDiv(dy * position, length)]);
-    }
-    carry = length - (position - spacing);
-  }
+  const trail = new DabTrail(size), dabs: Dab[] = [];
+  for (const point of points) for (const dab of trail.extend(point, MAXIMUM_DABS - dabs.length)) dabs.push(dab);
   return dabs;
 }
 
-function dabBox(dab: Dab, size: number, width: number, height: number): PixelRect | null {
+/** 🐾️ The stamp walk one point at a time, in sixteenths of a pixel: the stamps of a longer stroke start with those of every prefix. */
+export class DabTrail {
+  private readonly spacing: number;
+  private last: Dab | null = null;
+  private carry = 0;
+
+  constructor(size: number) {
+    this.spacing = Math.max(16, floorDiv(size, 8));
+  }
+
+  /** 👣️ The stamps `point` adds, at most `room`. */
+  extend(point: Dab, room = Infinity): Dab[] {
+    const from = this.last;
+    this.last = [point[0], point[1]];
+    if (!from) return [this.last];
+    const [x0, y0] = from, dx = point[0] - x0, dy = point[1] - y0, length = root(dx * dx + dy * dy), dabs: Dab[] = [];
+    let position = this.spacing - this.carry;
+    for (; position <= length; position += this.spacing) {
+      check(dabs.length < room, "The stroke is too long for its brush size");
+      dabs.push([x0 + roundDiv(dx * position, length), y0 + roundDiv(dy * position, length)]);
+    }
+    this.carry = length - (position - this.spacing);
+    return dabs;
+  }
+}
+
+/** 🔲️ The pixels a stamp can reach on a `width × height` image. */
+export function dabBox(dab: Dab, size: number, width: number, height: number): PixelRect | null {
   const half = floorDiv(size + 1, 2);
   const left = Math.max(0, floorDiv(dab[0] - half - 8 + 15, 16)), right = Math.min(width - 1, floorDiv(dab[0] + half - 8, 16));
   const top = Math.max(0, floorDiv(dab[1] - half - 8 + 15, 16)), bottom = Math.min(height - 1, floorDiv(dab[1] + half - 8, 16));
@@ -341,7 +361,8 @@ const union = (a: PixelRect, b: PixelRect): PixelRect => {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 };
 
-function dabCoverage(dab: Dab, size: number, hardness: number, x: number, y: number): number {
+/** 🔘️ The coverage byte a stamp lays at the centre of pixel `x`, `y`. */
+export function dabCoverage(dab: Dab, size: number, hardness: number, x: number, y: number): number {
   const px = 16 * x + 8 - dab[0], py = 16 * y + 8 - dab[1];
   const distance = root((px * px + py * py) * 256), radius = size * 8, core = floorDiv(radius * hardness, 255);
   if (distance > radius) return 0;
@@ -387,7 +408,17 @@ class Tone {
   private top: number;
   private bottom: number;
   private row = -1;
-  constructor(private readonly offset: readonly [number, number], private readonly radius: number, private readonly reach: PixelRect, private readonly context: Uint8Array, private readonly image: { width: number; height: number }) {
+  private readonly offset: readonly [number, number];
+  private readonly radius: number;
+  private readonly reach: PixelRect;
+  private readonly context: Uint8Array;
+  private readonly image: { width: number; height: number };
+  constructor(offset: readonly [number, number], radius: number, reach: PixelRect, context: Uint8Array, image: { width: number; height: number }) {
+    this.offset = offset;
+    this.radius = radius;
+    this.reach = reach;
+    this.context = context;
+    this.image = image;
     this.columns = new Float64Array(reach.width * 4);
     this.prefix = new Float64Array((reach.width + 1) * 4);
     this.top = this.bottom = reach.y;
@@ -437,11 +468,24 @@ export class BrushJob {
   private readonly dabs: Dab[];
   private readonly mask: Uint8Array;
   private readonly pixels: Uint8Array;
+  private readonly original: Uint8Array;
   private readonly total: number;
   private readonly tone?: Tone;
   private dab = 0;
   private at = 0;
-  constructor(private readonly retouch: Exclude<Retouch, { kind: "smudge" }>, private readonly stroke: Stroke, private readonly image: { width: number; height: number }, private readonly rect: PixelRect, pixels: Uint8Array, private readonly source?: Uint8Array, private readonly selection?: Uint8Array) {
+  private readonly retouch: Exclude<Retouch, { kind: "smudge" }>;
+  private readonly stroke: Stroke;
+  private readonly image: { width: number; height: number };
+  private readonly rect: PixelRect;
+  private readonly source?: Uint8Array;
+  private readonly selection?: Uint8Array;
+  constructor(retouch: Exclude<Retouch, { kind: "smudge" }>, stroke: Stroke, image: { width: number; height: number }, rect: PixelRect, pixels: Uint8Array, source?: Uint8Array, selection?: Uint8Array) {
+    this.retouch = retouch;
+    this.stroke = stroke;
+    this.image = image;
+    this.rect = rect;
+    this.source = source;
+    this.selection = selection;
     let own = pixels;
     if (retouch.kind === "heal") {
       checkWindow(rect, new Uint8Array(Math.max(0, rect.width * rect.height * 4)));
@@ -465,6 +509,7 @@ export class BrushJob {
     }
     this.dabs = strokeDabs(stroke);
     this.mask = new Uint8Array(this.total);
+    this.original = own;
     this.pixels = own.slice();
   }
   private stamp(dab: Dab): void {
@@ -478,7 +523,7 @@ export class BrushJob {
       }
     }
   }
-  private paint(at: number): void {
+  private paint(at: number, healing?: { tone: Tone; source: Uint8Array }): void {
     const coverage = this.mask[at]!;
     if (coverage === 0) return;
     const selected = this.selection === undefined ? 255 : this.selection[at]!;
@@ -490,7 +535,7 @@ export class BrushJob {
       return;
     }
     if (this.retouch.kind === "heal") {
-      const healed = this.tone!.heal(this.source!, this.rect.x + (at % this.rect.width), this.rect.y + floorDiv(at, this.rect.width));
+      const healed = (healing?.tone ?? this.tone!).heal(healing?.source ?? this.source!, this.rect.x + (at % this.rect.width), this.rect.y + floorDiv(at, this.rect.width));
       if (healed) blendPixel(this.pixels, index, healed, 0, weight);
       return;
     }
@@ -500,6 +545,44 @@ export class BrushJob {
       const v = this.pixels[index + c]!;
       this.pixels[index + c] = this.retouch.kind === "dodge" ? v + roundDiv((255 - v) * weight * share, FULL * 255) : v - roundDiv(v * weight * share, FULL * 255);
     }
+  }
+  /** 👣️ Stamps one further dab of a stroke in flight and repaints from the original pixels what it raised: the samples then
+   * equal those of a job over every dab stamped so far, for a job over the whole image. A heal reads only the surroundings
+   * of the stamp. `null` when it raised nothing. */
+  extend(dab: Dab): PixelRect | null {
+    const box = dabBox(dab, this.stroke.size, this.image.width, this.image.height);
+    const area = box && intersect(box, this.rect);
+    if (!area) return null;
+    let healing: { tone: Tone; source: Uint8Array } | undefined;
+    if (this.retouch.kind === "heal") {
+      const reach = brushReach(this.retouch, this.stroke.size, this.image, area);
+      healing = { tone: new Tone(this.retouch.offset, healRadius(this.stroke.size), reach, cut(this.original, this.image.width, reach), this.image), source: cut(this.source!, this.image.width, reach) };
+    }
+    let left = Infinity, top = Infinity, right = -1, bottom = -1;
+    for (let y = area.y; y < area.y + area.height; y++) {
+      for (let x = area.x; x < area.x + area.width; x++) {
+        const at = (y - this.rect.y) * this.rect.width + x - this.rect.x;
+        const coverage = dabCoverage(dab, this.stroke.size, this.stroke.hardness, x, y);
+        if (coverage <= this.mask[at]!) continue;
+        this.mask[at] = coverage;
+        for (let c = at * 4; c < at * 4 + 4; c++) this.pixels[c] = this.original[c]!;
+        this.paint(at, healing);
+        left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y);
+      }
+    }
+    return right < 0 ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+  }
+  /** ↩️ Forgets the stamps over `rect`, a part of this job's window. */
+  forget(rect: PixelRect): void {
+    for (let y = rect.y; y < rect.y + rect.height; y++) {
+      const from = (y - this.rect.y) * this.rect.width + rect.x - this.rect.x;
+      this.mask.fill(0, from, from + rect.width);
+      this.pixels.set(this.original.subarray(from * 4, (from + rect.width) * 4), from * 4);
+    }
+  }
+  /** 🪟️ The samples as painted so far. */
+  current(): Uint8Array {
+    return this.pixels;
   }
   advance(maximumPixels = TILE_SIDE * TILE_SIDE): Progress {
     if (this.dab < this.dabs.length) {
@@ -531,10 +614,16 @@ export function cloneSource(rect: PixelRect, offset: readonly [number, number]):
  * from the current pixels, changed and written back before the next dab is asked for. */
 export class SmudgeStroke {
   private readonly dabs: Dab[];
-  constructor(private readonly stroke: Stroke, private readonly image: { width: number; height: number }) {
+  private readonly stroke: Stroke;
+  private readonly image: { width: number; height: number };
+  constructor(stroke: Stroke, image: { width: number; height: number }) {
+    this.stroke = stroke;
+    this.image = image;
     this.dabs = strokeDabs(stroke);
   }
   get steps(): number { return this.dabs.length - 1; }
+  /** ➕️ The next stamp of a stroke in flight. */
+  follow(dab: Dab): void { this.dabs.push(dab); }
   private offset(step: number): readonly [number, number] {
     return [roundDiv(this.dabs[step + 1]![0], 16) - roundDiv(this.dabs[step]![0], 16), roundDiv(this.dabs[step + 1]![1], 16) - roundDiv(this.dabs[step]![1], 16)];
   }
@@ -566,4 +655,122 @@ export class SmudgeStroke {
       }
     }
   }
+}
+
+/** 👣️ A retouch stroke in flight over a whole layer, one point at a time, by the released kernels themselves: `pixels`
+ * holds what releasing the stroke now would write, and a point costs its own stamps. */
+export class LiveRetouch {
+  readonly pixels: Uint8Array;
+  private readonly brush: Omit<Stroke, "points">;
+  private readonly image: { width: number; height: number };
+  private readonly original: Uint8Array;
+  private readonly selection?: Uint8Array;
+  private readonly job?: BrushJob;
+  private trail: DabTrail;
+  private smudge?: SmudgeStroke;
+  private touched: PixelRect | null = null;
+
+  constructor(retouch: Retouch, brush: Omit<Stroke, "points">, image: { width: number; height: number }, original: Uint8Array, selection?: Uint8Array) {
+    this.brush = brush;
+    this.image = image;
+    this.original = original;
+    this.selection = selection;
+    this.trail = new DabTrail(brush.size);
+    if (retouch.kind === "smudge") {
+      this.pixels = original.slice();
+      return;
+    }
+    const full = { x: 0, y: 0, width: image.width, height: image.height };
+    const source = retouch.kind === "clone" || retouch.kind === "heal" ? moved(original, image, retouch.offset) : undefined;
+    this.job = new BrushJob(retouch, { ...brush, points: [[0, 0]] }, image, full, original, source, selection);
+    this.pixels = this.job.current();
+  }
+
+  /** ✍️ Appends a point in sixteenths of a pixel; answers the rectangle whose pixels may have changed, or `null`. */
+  extend(point: readonly [number, number]): PixelRect | null {
+    let changed: PixelRect | null = null;
+    for (const dab of this.trail.extend(point)) {
+      const rect = this.job ? this.job.extend(dab) : this.drag(dab);
+      if (rect) changed = changed ? union(changed, rect) : rect;
+    }
+    if (changed) this.touched = this.touched ? union(this.touched, changed) : changed;
+    return changed;
+  }
+
+  /** ↩️ Returns every pixel to the original; answers the rectangle that changed back. */
+  reset(): PixelRect | null {
+    const touched = this.touched;
+    this.trail = new DabTrail(this.brush.size);
+    this.smudge = undefined;
+    this.touched = null;
+    if (!touched) return null;
+    if (this.job) this.job.forget(touched);
+    else paste(this.pixels, this.image.width, touched, cut(this.original, this.image.width, touched));
+    return touched;
+  }
+
+  private drag(dab: Dab): PixelRect | null {
+    if (!this.smudge) {
+      this.smudge = new SmudgeStroke({ ...this.brush, points: [[dab[0], dab[1]]] }, this.image);
+      return null;
+    }
+    this.smudge.follow(dab);
+    const step = this.smudge.steps - 1, rect = this.smudge.window(step);
+    if (!rect) return null;
+    const window = cut(this.pixels, this.image.width, rect);
+    this.smudge.apply(step, window, this.selection && cut(this.selection, this.image.width, rect, 1));
+    paste(this.pixels, this.image.width, rect, window);
+    return rect;
+  }
+}
+
+function cut(samples: Uint8Array, width: number, rect: PixelRect, channels = 4): Uint8Array {
+  const out = new Uint8Array(rect.width * rect.height * channels);
+  for (let row = 0; row < rect.height; row++) {
+    const from = ((rect.y + row) * width + rect.x) * channels;
+    out.set(samples.subarray(from, from + rect.width * channels), row * rect.width * channels);
+  }
+  return out;
+}
+
+function paste(samples: Uint8Array, width: number, rect: PixelRect, window: Uint8Array): void {
+  for (let row = 0; row < rect.height; row++) samples.set(window.subarray(row * rect.width * 4, (row + 1) * rect.width * 4), ((rect.y + row) * width + rect.x) * 4);
+}
+
+/** 📤️ [`cloneSource`] of a whole image: the samples `offset` away from each pixel, zero outside. */
+function moved(samples: Uint8Array, image: { width: number; height: number }, offset: readonly [number, number]): Uint8Array {
+  const out = new Uint8Array(samples.length), [dx, dy] = offset;
+  const left = Math.max(0, -dx), right = Math.min(image.width, image.width - dx);
+  if (right <= left) return out;
+  for (let y = Math.max(0, -dy); y < Math.min(image.height, image.height - dy); y++) {
+    const from = ((y + dy) * image.width + left + dx) * 4;
+    out.set(samples.subarray(from, from + (right - left) * 4), (y * image.width + left) * 4);
+  }
+  return out;
+}
+
+/** ✉️ The characters one page of a stroke path holds. */
+export const PATH_PAGE_BYTES = 4096;
+const PATH_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/** 🧵️ `points` in sixteenths of a pixel as text pages: each coordinate the difference to the point before as a source map
+ * variable-length quantity. Twin of the Rust `encode_path`. */
+export function encodePath(points: readonly (readonly [number, number])[]): string[] {
+  let text = "";
+  let last: readonly [number, number] = [0, 0];
+  for (const point of points) {
+    for (let axis = 0; axis < 2; axis++) {
+      const difference = point[axis]! - last[axis]!;
+      let rest = Math.abs(difference) * 2 + (difference < 0 ? 1 : 0);
+      do {
+        const digit = rest % 32;
+        rest = Math.floor(rest / 32);
+        text += PATH_DIGITS[digit + (rest > 0 ? 32 : 0)];
+      } while (rest > 0);
+    }
+    last = point;
+  }
+  const pages: string[] = [];
+  for (let at = 0; at < text.length; at += PATH_PAGE_BYTES) pages.push(text.slice(at, at + PATH_PAGE_BYTES));
+  return pages;
 }

@@ -41,6 +41,24 @@ use semio_plugin_instance_docs::docs_maintenance_ladder::removed;
 
 impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> DispatchCtx<'ctx, A, M, X> {
     pub async fn dispatch_typed_command_inner(&mut self,source:&mut semio_plugin_command::command_admission::original_typed_command::OriginalTypedCommandSource<A>,tool_tag:&mut Option<semio_plugin_tool_machine::ToolTag>,metadata:&mut Option<ActionMeta>,commit_witness:bool,_identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
+        let result=self.admit_typed_command_inner(source,tool_tag,metadata,commit_witness,_identity,cx).await;
+        if result.is_err()||cx.is_cancelled(){self.report_unadmitted_command(source);}
+        result
+    }
+
+    /// 📭️ Tells the app, or the watcher of the operation already reserved for it, that a command still held here never
+    /// became a mounted operation.
+    fn report_unadmitted_command(&mut self,source:&semio_plugin_command::command_admission::original_typed_command::OriginalTypedCommandSource<A>){
+        let (Some(command),Ok(meta))=(source.command.as_ref(),source.metadata())else{return};
+        let learns=match source.operation{
+            Some(operation)=>semio_plugin_retained_command_operation::typed_operation::operation_retired(meta.instance_id,operation.operation.0),
+            None=>A::command_admitted(command,meta.instance_id,meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()),None),
+        };
+        if learns{let _=self.tools.typed_ui_outbox.push(semio_framework::kernel::UiDirtyScope::Full);}
+    }
+
+    /// 🎫️ One funded step of admitting a typed command and handing it to its pending owner.
+    async fn admit_typed_command_inner(&mut self,source:&mut semio_plugin_command::command_admission::original_typed_command::OriginalTypedCommandSource<A>,tool_tag:&mut Option<semio_plugin_tool_machine::ToolTag>,metadata:&mut Option<ActionMeta>,commit_witness:bool,_identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
         if !source.admit(cx)?{cx.note_silent_gate("typed-dispatch#source-admit-pending",None);return Ok(None)}
         if source.receipt.is_some(){let advanced=source.advance_receipt(cx)?;if advanced.is_none(){cx.note_silent_gate("typed-dispatch#receipt-advance-pending",None);}return Ok(advanced)}
         if !source.capture_metadata(metadata,cx)?{cx.note_silent_gate("typed-dispatch#metadata-capture-pending",None);return Ok(None)}
@@ -59,7 +77,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             let Some(operation_id)=self.media.admit_typed_operation_slot(&*self.pending,&*self.tools)else{cx.note_silent_gate("typed-dispatch#operation-slot-unavailable",None);return Ok(None)};
             let revision=self.stores.store.content_revision_now();let generation=semio_framework_job::Generation(self.stores.store.generation_now());let base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));let operation=semio_framework_job::Operation::new(operation_id,base_revision,generation,operation_id.0);
             let bytes=size_of::<semio_framework_job::Operation>()+size_of::<Option<u64>>()+if source.host_event{size_of::<Option<u64>>()}else{0};let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};
-            if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);source.operation=Some(operation);if source.host_event{self.host_events.host_event_operations.insert(operation_id.0);}self.tools.typed_operation_reservations[operation_id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]=Some(operation_id.0);}else{cx.note_silent_gate("typed-dispatch#operation-capture-unpaid",None);}return Ok(None)
+            if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);source.operation=Some(operation);if source.host_event{self.host_events.host_event_operations.insert(operation_id.0);}self.tools.typed_operation_reservations[operation_id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]=Some(operation_id.0);let meta=source.metadata()?;if A::command_admitted(command,meta.instance_id,meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()),Some(operation_id.0)){semio_plugin_retained_command_operation::typed_operation::watch_operation(meta.instance_id,operation_id.0);}}else{cx.note_silent_gate("typed-dispatch#operation-capture-unpaid",None);}return Ok(None)
         }
         let operation=source.operation.unwrap();let id=operation.operation.0;
         if !self.tools.latest_wins_commands.can_insert(id)||self.tools.typed_operation_reservations[id as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]!=Some(id){return Err(plugin_sdk_fault("typed pending source lost its original fixed registry reservation").into())}

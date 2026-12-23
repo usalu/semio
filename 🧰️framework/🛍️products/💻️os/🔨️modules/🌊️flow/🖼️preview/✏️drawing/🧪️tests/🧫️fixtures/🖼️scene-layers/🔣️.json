@@ -1,0 +1,580 @@
+{
+  "schema": "semio.procedural.generation2d.scene-layers",
+  "scene": [
+    {
+      "name": "fill-rule-follows-the-kernel",
+      "node": {
+        "node": {
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                4
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                0,
+                4
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "opacity": 1
+      },
+      "layer": {
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "stroke": null,
+        "opacity": 1,
+        "fillRule": "nonzero",
+        "clipPaths": null
+      }
+    },
+    {
+      "name": "clip-is-placed-like-its-node",
+      "node": {
+        "node": {
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                4
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                0,
+                4
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        "transform": [
+          2,
+          0,
+          0,
+          3,
+          10,
+          20
+        ],
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "opacity": 1,
+        "clip": [
+          {
+            "kind": "move",
+            "to": [
+              0,
+              0
+            ]
+          },
+          {
+            "kind": "line",
+            "to": [
+              2,
+              0
+            ]
+          },
+          {
+            "kind": "cubic",
+            "ctrl1": [
+              2,
+              1
+            ],
+            "ctrl2": [
+              1,
+              2
+            ],
+            "to": [
+              0,
+              2
+            ]
+          },
+          {
+            "kind": "close"
+          }
+        ]
+      },
+      "layer": {
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "stroke": null,
+        "opacity": 1,
+        "fillRule": "nonzero",
+        "clipPaths": [
+          {
+            "fillRule": "nonzero",
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  10,
+                  20
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  14,
+                  20
+                ]
+              },
+              {
+                "kind": "cubic",
+                "ctrl1": [
+                  14,
+                  23
+                ],
+                "ctrl2": [
+                  12,
+                  26
+                ],
+                "to": [
+                  10,
+                  26
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "opacity-and-stroke-survive",
+      "node": {
+        "node": {
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                4
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                0,
+                4
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "stroke": {
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "cap": "round",
+          "join": "bevel",
+          "dash": [
+            3,
+            1
+          ]
+        },
+        "opacity": 0.25
+      },
+      "layer": {
+        "fill": null,
+        "stroke": {
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "cap": "round",
+          "join": "bevel",
+          "dash": [
+            3,
+            1
+          ],
+          "miterLimit": 4
+        },
+        "opacity": 0.25,
+        "fillRule": "nonzero",
+        "clipPaths": null
+      }
+    },
+    {
+      "name": "text-without-fill-paints-no-fill",
+      "node": {
+        "node": {
+          "kind": "text",
+          "x": 2,
+          "y": 20,
+          "content": "A",
+          "size": 12,
+          "family": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "stroke": {
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "cap": "round",
+          "join": "bevel",
+          "dash": [
+            3,
+            1
+          ]
+        },
+        "opacity": 1
+      },
+      "layer": {
+        "fill": null,
+        "stroke": {
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "cap": "round",
+          "join": "bevel",
+          "dash": [
+            3,
+            1
+          ],
+          "miterLimit": 4
+        },
+        "opacity": 1,
+        "fillRule": "nonzero",
+        "clipPaths": null
+      }
+    },
+    {
+      "name": "evenodd-and-miter-limit-survive",
+      "node": {
+        "node": {
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                4
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                0,
+                4
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "opacity": 1,
+        "fillRule": "evenodd",
+        "miterLimit": 10,
+        "stroke": {
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "cap": "butt",
+          "join": "miter"
+        }
+      },
+      "layer": {
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "stroke": {
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "cap": "butt",
+          "join": "miter",
+          "miterLimit": 10
+        },
+        "opacity": 1,
+        "fillRule": "evenodd",
+        "clipPaths": null
+      }
+    }
+  ],
+  "replies": [
+    {
+      "name": "round-stroke-keeps-the-text",
+      "body": {
+        "content": "A",
+        "family": "Anta",
+        "fill": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "opacity": 0.5,
+        "size": 12,
+        "stroke": {
+          "cap": "round",
+          "join": "round",
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "x": 2,
+        "y": 20
+      },
+      "layer": {
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "stroke": {
+          "cap": "round",
+          "join": "round",
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "dash": [],
+          "miterLimit": 4
+        },
+        "opacity": 0.5
+      }
+    },
+    {
+      "name": "square-bevel-without-fill",
+      "body": {
+        "content": "A",
+        "family": "Anta",
+        "fill": null,
+        "opacity": 0.5,
+        "size": 12,
+        "stroke": {
+          "cap": "square",
+          "join": "bevel",
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "x": 2,
+        "y": 20
+      },
+      "layer": {
+        "fill": null,
+        "stroke": {
+          "cap": "square",
+          "join": "bevel",
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "width": 2,
+          "dash": [],
+          "miterLimit": 4
+        },
+        "opacity": 0.5
+      }
+    }
+  ]
+}

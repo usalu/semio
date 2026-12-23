@@ -110,3 +110,7 @@ path = "../../🌳️value/🧪️tests/source-custody.rs"
 [[test]]
 name = "refusal"
 path = "../../🌳️value/⚠️refusal/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "native_quote_walks"
+path = "../../🌳️value/🧪️tests/quote-walks.rs"

@@ -276,3 +276,36 @@ fn direct_store_fixture_lossy_oracle() {
         assert!(serde_json::from_str::<LossyMutation>(json).is_err());
     }
 }
+
+/// 🔓️ The member lane of a composed document keeps the checkout rule: an edit on an older checkpoint stages and adopts under
+/// its group decision and is shown on a new line.
+#[semio_framework_async_macros::async_test]
+async fn a_member_group_edit_after_a_checkout_starts_a_new_line_and_is_shown() {
+    let mut store = ArtifactStore::new(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "checkout-member", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<DemoMutation>::new()).await;
+    for n in [1, 2] {
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n })], transaction: None }).await.expect("an edit");
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitCheckpoint { message: None, authors: Vec::new() }).await.expect("a checkpoint");
+    }
+    let first = store.envelope().vcs.checkpoints[0].id.clone();
+    test_support::dispatch_test_command(&mut store, ArtifactCommand::CheckoutCheckpoint { checkpoint_id: first }).await.expect("checkout");
+    let mut publication = store.begin_member_apply_batch(semio_framework_job::OperationId(920), store.generation(), store.content_revision_now(), store.local_actor_id().0.clone(), vec![DemoMutation::SetN(SetN { n: 3 })]).unwrap_or_else(|rejected| panic!("member admission: {}", rejected.reason));
+    let grant = batch_turn_grant();
+    let mut receiving = FixtureStoreReceiving::new(physical_test_close_grant());
+    for _ in 0..1_048_576 {
+        if publication.phase() == ArtifactStoreOneItemPublicationPhase::Publishing {
+            break;
+        }
+        receiving.receive_with_work(|receiving| store.advance_apply_batch(&mut publication, 4096, grant, receiving)).expect("member preparation");
+    }
+    let mut publisher = semio_os_vcs::ArtifactGroupVisibilityOwner::new();
+    let visibility = publisher.view();
+    publication.group_preparation = Some(semio_framework_os_store_one_item_batch::lifted_member_group::MemberGroupPreparation::new(&visibility, None, None));
+    assert!((0..1_048_576).any(|_| matches!(store.parts().stage_apply_batch_group(&mut publication, &visibility, grant).expect("member stage"), ArtifactStoreOneItemPreparationStep::Prepared(..))));
+    assert!(publisher.commit());
+    assert!((0..1_048_576).any(|_| matches!(store.parts().adopt_apply_batch_group(&mut publication, &visibility, grant).expect("member adoption"), ArtifactStoreOneItemPreparationStep::Prepared(..))));
+    let shown = (store.snapshot_ref().n, store.envelope().viewer_checkpoint_id.clone(), store.applied_edit_ids().len(), store.envelope().active_alternative_id.is_some());
+    assert!(publication.acknowledge());
+    close_durable_publication(&mut publication);
+    close_demo_artifact_store(&mut store);
+    assert_eq!(shown, (Some(3), None, 2, true));
+}

@@ -24,7 +24,9 @@ semio-framework-value = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-document = { workspace = true }
 semio-s-artifact-stdio-semio-presentation = { workspace = true }
+semio-s-artifact-stdio-exchange-deck = { workspace = true }
 # 🧩️ Capability Dependencies
+semio-s-artifact-stdio-pdf = { workspace = true }
 semio-s-artifact-stdio-pptx-base-model = { workspace = true }
 # /🧩️ Capability Dependencies
 

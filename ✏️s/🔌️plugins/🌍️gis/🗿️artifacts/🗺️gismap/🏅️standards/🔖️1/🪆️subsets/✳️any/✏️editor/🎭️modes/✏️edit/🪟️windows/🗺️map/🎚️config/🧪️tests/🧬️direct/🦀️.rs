@@ -46,7 +46,7 @@ where
 #[test]
 fn neutral_envelopes_share_json_text_binary_and_inverse_contracts() {
     let fixture = fixture();
-    assert_eq!(MapWindowConfigMutation::DESCRIPTORS.len(), 6);
+    assert_eq!(MapWindowConfigMutation::DESCRIPTORS.len(), 7);
     for row in fixture["valid"].as_array().unwrap() {
         let operation: MapWindowConfigMutation = semio_framework_pack_json::from_json_str(&(row["payload"].clone()).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&operation)).unwrap(), row["payload"]);

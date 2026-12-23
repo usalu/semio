@@ -227,6 +227,7 @@ pub fn svd(a: &MatD) -> Result<(MatD, Vec<f64>, MatD), AlgebraError> {
 }
 
 /// 🌀️ Right-singular vector for the smallest singular value of `A` — the homogeneous least-squares (DLT) minimizer of `‖A x‖` over unit vectors `x`.
+#[inline]
 pub fn svd_nullvector(a: &MatD) -> Result<VecD, AlgebraError> {
     let (_, _, v) = svd(a)?;
     if v.cols == 0 {
@@ -265,6 +266,7 @@ pub fn solve_llsq(a: &MatD, b: &VecD) -> Result<VecD, AlgebraError> {
 }
 
 /// 📐️ Moore-Penrose pseudo-inverse `A⁺ = V Σ⁺ Uᵀ` via `svd`, zeroing the reciprocal of every singular value at or below `tol · σ_max`.
+#[inline]
 pub fn pseudo_inverse(a: &MatD, tol: f64) -> Result<MatD, AlgebraError> {
     let (u, sigma, v) = svd(a)?;
     let sigma_max = sigma.first().copied().unwrap_or(0.0);

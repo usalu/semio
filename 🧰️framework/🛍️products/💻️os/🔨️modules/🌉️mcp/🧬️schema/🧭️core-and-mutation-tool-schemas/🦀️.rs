@@ -60,7 +60,7 @@ pub fn capabilities_search_input_schema() -> serde_json::Value {
 /// (caught live running `repo run @semio-tech/framework-os-mcp:test -- quick`, not read off the spec).
 /// The hits themselves are therefore wrapped under a `results` property.
 pub fn capabilities_search_output_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "results": { "type": "array" }, "total": { "type": "integer" }, "nextCursor": { "type": ["string", "null"] } } })
+    serde_json::json!({ "type": "object", "properties": { "results": { "type": "array" }, "total": { "type": "integer" }, "nextCursor": { "type": ["string", "null"] }, "frameworkActions": { "type": "array", "items": { "type": "string" }, "description": "With `owner` naming a plugin: the framework actions matching the same query, which run on that plugin's artifacts too (pass `target.artifactRef`). — Nennt `owner` ein Plugin: die zur selben Suche passenden Framework-Aktionen, die auch auf dessen Artefakten laufen (`target.artifactRef` angeben)." } } })
 }
 
 pub fn capabilities_search_output_schema() -> serde_json::Value {

@@ -1,7 +1,7 @@
 //! 🧱️ Element constructors: every element is a tagged record with a stable id, named like the BIM model artifact where it has an equivalent.
 
 use super::model::{derived_id, Data};
-use super::operator::{Arguments, Definition, Outputs, Type};
+use super::operator::{Arguments, Definition, Outputs, Run, Type};
 use Type::{Number, Optional, Text};
 
 pub const MATERIAL: &[&str] = &["material"];
@@ -152,7 +152,7 @@ fn stair(args: &Arguments) -> Outputs {
 
 fn railing(args: &Arguments) -> Outputs {
     let mut fields = sizes(args, &["length", "height", "postSpacing"])?;
-    let posts = (args.positive("length")? / args.positive("postSpacing")? - 1e-9).ceil() + 1.0;
+    let posts = (args.positive("length")? / args.positive("postSpacing")? - 1e-9).ceil().max(1.0) + 1.0;
     fields.push(("posts", posts));
     fields.extend(placement(args)?);
     element(args, "railing", fields)
@@ -160,7 +160,8 @@ fn railing(args: &Arguments) -> Outputs {
 
 fn curtain_wall(args: &Arguments) -> Outputs {
     let mut fields = sizes(args, &["length", "height", "thickness", "uSpacing", "vSpacing"])?;
-    let panels = (args.positive("length")? / args.positive("uSpacing")? - 1e-9).ceil() * (args.positive("height")? / args.positive("vSpacing")? - 1e-9).ceil();
+    let bays = |extent: &str, spacing: &str| Ok::<f64, String>((args.positive(extent)? / args.positive(spacing)? - 1e-9).ceil().max(1.0));
+    let panels = bays("length", "uSpacing")? * bays("height", "vSpacing")?;
     fields.push(("panels", panels));
     fields.extend(placement(args)?);
     element(args, "curtainWall", fields)
@@ -183,7 +184,7 @@ fn furniture(args: &Arguments) -> Outputs {
 
 macro_rules! element_definition {
     ($kind:literal, $name:literal, $abbreviation:literal, $icon:literal, $summary:literal, $run:ident, [$($input:tt)*]) => {
-        Definition { id: concat!("bim.element.", $kind), name: $name, abbreviation: $abbreviation, icon: $icon, summary: $summary, group: "Elements", inputs: &[$($input)*], outputs: &[($kind, &[$kind])], run: $run }
+        Definition { id: concat!("bim.element.", $kind), name: $name, abbreviation: $abbreviation, icon: $icon, summary: $summary, group: "Elements", inputs: &[$($input)*], outputs: &[($kind, &[$kind])], run: Run::Bounded($run) }
     };
 }
 
@@ -198,7 +199,7 @@ pub static DEFINITIONS: &[Definition] = &[
     element_definition!("door", "Door", "Door", "emoji:🚪️", "Defines a door by size and offset in its host", door, [("width", Number(0.9)), ("height", Number(2.1)), ("offset", Number(0.5)), ("leaves", Text("Single")), ("name", Text("")), ("id", Text(""))]),
     element_definition!("opening", "Opening", "Open", "emoji:🕳️", "Defines a void in a wall, slab or roof", opening, [("width", Number(1.0)), ("height", Number(1.0)), ("sill", Number(0.0)), ("offset", Number(0.5)), ("name", Text("")), ("id", Text(""))]),
     element_definition!("roof", "Roof", "Roof", "emoji:🔺️", "Defines a flat, gable or hip roof over a rectangle", roof, [("width", Number(10.0)), ("depth", Number(8.0)), ("thickness", Number(0.3)), ("shape", Text("gable")), ("pitch", Number(30.0)), ("overhang", Number(0.5)), ("x", Number(0.0)), ("y", Number(0.0)), ("z", Number(3.0)), ("angle", Number(0.0)), ("material", Optional(MATERIAL)), ("name", Text("")), ("id", Text(""))]),
-    element_definition!("stair", "Stair", "Stai", "emoji:🪜️", "Defines a straight stair with risers below the maximum", stair, [("width", Number(1.2)), ("rise", Number(3.0)), ("maxRiser", Number(0.19)), ("tread", Number(0.28)), ("x", Number(0.0)), ("y", Number(0.0)), ("angle", Number(0.0)), ("name", Text("")), ("id", Text(""))]),
+    element_definition!("stair", "Stair", "Step", "emoji:🪜️", "Defines a straight stair with risers below the maximum", stair, [("width", Number(1.2)), ("rise", Number(3.0)), ("maxRiser", Number(0.19)), ("tread", Number(0.28)), ("x", Number(0.0)), ("y", Number(0.0)), ("angle", Number(0.0)), ("name", Text("")), ("id", Text(""))]),
     element_definition!("railing", "Railing", "Rail", "emoji:🚧️", "Defines a railing with posts at most one spacing apart", railing, [("length", Number(4.0)), ("height", Number(1.1)), ("postSpacing", Number(1.2)), ("x", Number(0.0)), ("y", Number(0.0)), ("angle", Number(0.0)), ("name", Text("")), ("id", Text(""))]),
     element_definition!("curtainWall", "Curtain Wall", "CWal", "emoji:🔲️", "Defines a glazed curtain wall with a panel grid", curtain_wall, [("length", Number(6.0)), ("height", Number(3.0)), ("thickness", Number(0.1)), ("uSpacing", Number(1.5)), ("vSpacing", Number(3.0)), ("x", Number(0.0)), ("y", Number(0.0)), ("angle", Number(0.0)), ("material", Optional(MATERIAL)), ("name", Text("")), ("id", Text(""))]),
     element_definition!("foundation", "Foundation", "Fdn", "emoji:⚓️", "Defines a rectangular foundation pad", foundation, [("width", Number(1.5)), ("depth", Number(1.5)), ("thickness", Number(0.5)), ("x", Number(0.0)), ("y", Number(0.0)), ("z", Number(-0.5)), ("angle", Number(0.0)), ("material", Optional(MATERIAL)), ("name", Text("")), ("id", Text(""))]),

@@ -484,6 +484,7 @@ type SolidShape {
   [object Object]: SolidShapeRevolution
   [object Object]: SolidShapeSweep
   [object Object]: SolidShapeCuboid
+  [object Object]: SolidShapeMesh
 }
 
 type SolidShapeExtrusion {
@@ -510,6 +511,11 @@ type SolidShapeCuboid {
   width: String!
   depth: String!
   height: String!
+}
+
+type SolidShapeMesh {
+  points: [Point3!]!
+  indices: [Int!]!
 }
 
 # externally tagged: exactly one member is present

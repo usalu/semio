@@ -1,0 +1,586 @@
+  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1015
+  9
+$HANDSEED
+  5
+200
+  0
+ENDSEC
+  0
+SECTION
+  2
+CLASSES
+  0
+CLASS
+  1
+ACDBDICTIONARYWDFLT
+  2
+AcDbDictionaryWithDefault
+  3
+ObjectDBX Classes
+ 90
+0
+280
+0
+281
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+TABLES
+  0
+TABLE
+  2
+LAYER
+  5
+2
+330
+0
+100
+AcDbSymbolTable
+ 70
+1
+  0
+LAYER
+  5
+10
+330
+2
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+walls
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+370
+25
+  0
+ENDTAB
+  0
+ENDSEC
+  0
+SECTION
+  2
+BLOCKS
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+LWPOLYLINE
+  5
+20
+102
+{ACAD_REACTORS
+330
+1F
+102
+}
+330
+1F
+100
+AcDbEntity
+  8
+walls
+ 62
+3
+100
+AcDbPolyline
+ 90
+3
+ 70
+1
+ 38
+2.5
+ 10
+0.0
+ 20
+0.0
+ 42
+1.0
+ 10
+10.0
+ 20
+0.0
+ 10
+10.0
+ 20
+5.0
+1001
+SEMIO
+1000
+keep me
+1040
+2.0
+  0
+ELLIPSE
+  5
+21
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbEllipse
+ 10
+1.0
+ 20
+2.0
+ 30
+0.0
+ 11
+4.0
+ 21
+0.0
+ 31
+0.0
+ 40
+0.5
+ 41
+0.0
+ 42
+3.141592653589793
+  0
+SPLINE
+  5
+22
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbSpline
+210
+0.0
+220
+0.0
+230
+1.0
+ 70
+8
+ 71
+2
+ 72
+6
+ 73
+3
+ 74
+0
+ 40
+0.0
+ 40
+0.0
+ 40
+0.0
+ 40
+1.0
+ 40
+1.0
+ 40
+1.0
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 10
+5.0
+ 20
+10.0
+ 30
+0.0
+ 10
+10.0
+ 20
+0.0
+ 30
+0.0
+  0
+MTEXT
+  5
+23
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbMText
+ 10
+3.0
+ 20
+4.0
+ 30
+0.0
+ 40
+2.0
+ 41
+20.0
+ 71
+1
+  1
+{\fArial|b0;K\U+00FCche}\P\H0.7x;Fl\U+00E4che \S1^2; %%d
+ 50
+30.0
+  0
+3DFACE
+  5
+24
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbFace
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 11
+1.0
+ 21
+0.0
+ 31
+0.0
+ 12
+1.0
+ 22
+1.0
+ 32
+0.0
+ 13
+0.0
+ 23
+1.0
+ 33
+2.0
+ 70
+1
+  0
+POINT
+  5
+25
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbPoint
+ 10
+7.0
+ 20
+8.0
+ 30
+9.0
+  0
+MESH
+  5
+26
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbSubDMesh
+ 71
+2
+ 72
+0
+ 91
+0
+ 92
+4
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 10
+1.0
+ 20
+0.0
+ 30
+0.0
+ 10
+1.0
+ 20
+1.0
+ 30
+0.0
+ 10
+0.0
+ 20
+1.0
+ 30
+0.0
+ 93
+5
+ 90
+4
+ 90
+0
+ 90
+1
+ 90
+2
+ 90
+3
+ 94
+1
+ 90
+0
+ 90
+1
+ 95
+1
+140
+2.0
+ 90
+0
+  0
+POLYLINE
+  5
+27
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbPolyFaceMesh
+ 66
+1
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 70
+64
+ 71
+4
+ 72
+2
+  0
+VERTEX
+  5
+30
+100
+AcDbEntity
+  8
+walls
+100
+AcDbVertex
+100
+AcDbPolyFaceMeshVertex
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 70
+192
+  0
+VERTEX
+  5
+31
+100
+AcDbEntity
+  8
+walls
+100
+AcDbVertex
+100
+AcDbPolyFaceMeshVertex
+ 10
+1.0
+ 20
+0.0
+ 30
+0.0
+ 70
+192
+  0
+VERTEX
+  5
+32
+100
+AcDbEntity
+  8
+walls
+100
+AcDbVertex
+100
+AcDbPolyFaceMeshVertex
+ 10
+1.0
+ 20
+1.0
+ 30
+0.0
+ 70
+192
+  0
+VERTEX
+  5
+33
+100
+AcDbEntity
+  8
+walls
+100
+AcDbVertex
+100
+AcDbPolyFaceMeshVertex
+ 10
+0.0
+ 20
+1.0
+ 30
+0.0
+ 70
+192
+  0
+VERTEX
+  5
+35
+100
+AcDbEntity
+  8
+walls
+100
+AcDbFaceRecord
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 70
+128
+ 71
+1
+ 72
+2
+ 73
+-3
+  0
+VERTEX
+  5
+36
+100
+AcDbEntity
+  8
+walls
+100
+AcDbFaceRecord
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+ 70
+128
+ 71
+1
+ 72
+3
+ 73
+4
+  0
+SEQEND
+  5
+37
+100
+AcDbEntity
+  8
+walls
+  0
+HATCH
+  5
+28
+330
+1F
+100
+AcDbEntity
+  8
+walls
+100
+AcDbHatch
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  2
+SOLID
+ 70
+1
+ 91
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+OBJECTS
+  0
+DICTIONARY
+  5
+C
+330
+0
+100
+AcDbDictionary
+281
+1
+  0
+ENDSEC
+  0
+SECTION
+  2
+THUMBNAILIMAGE
+ 90
+4
+310
+00000000
+  0
+ENDSEC
+  0
+EOF

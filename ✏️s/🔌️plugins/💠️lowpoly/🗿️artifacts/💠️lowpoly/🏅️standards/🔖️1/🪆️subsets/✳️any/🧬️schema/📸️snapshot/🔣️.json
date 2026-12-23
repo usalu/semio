@@ -19,6 +19,13 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/artifact.json#/$defs/LowpolyObject"
       },
       "x-semio-state": "artifact"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/artifact.json#/$defs/LowpolyGroup"
+      },
+      "x-semio-state": "artifact"
     }
   }
 }

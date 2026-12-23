@@ -1,0 +1,63 @@
+{
+  "cube": 2,
+  "cases": [
+    {
+      "kind": "brep.feature.fillet",
+      "numbers": {
+        "radius": 10
+      },
+      "edge": false,
+      "code": "blend.amount-clamped"
+    },
+    {
+      "kind": "brep.feature.filletEdges",
+      "numbers": {
+        "radius": 10
+      },
+      "edge": true,
+      "code": "blend.amount-clamped"
+    },
+    {
+      "kind": "brep.feature.filletVariable",
+      "numbers": {
+        "radiusStart": 10,
+        "radiusEnd": 10
+      },
+      "edge": true,
+      "code": "blend.amount-clamped"
+    },
+    {
+      "kind": "brep.feature.chamfer",
+      "numbers": {
+        "distance": 10
+      },
+      "edge": false,
+      "code": "blend.amount-clamped"
+    },
+    {
+      "kind": "brep.feature.chamferEdges",
+      "numbers": {
+        "distance": 10
+      },
+      "edge": true,
+      "code": "blend.amount-clamped"
+    },
+    {
+      "kind": "brep.feature.chamferAsymmetric",
+      "numbers": {
+        "d1": 10,
+        "d2": 5
+      },
+      "edge": false,
+      "code": "blend.amount-clamped"
+    },
+    {
+      "kind": "brep.feature.offsetSolid",
+      "numbers": {
+        "distance": 0
+      },
+      "edge": false,
+      "code": "offset.amount-zero"
+    }
+  ]
+}

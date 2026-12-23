@@ -7,7 +7,6 @@ use semio_s_artifact_remodel_remodeling_algebra::standards::v1::subsets::any::sc
 use semio_s_artifact_remodel_remodeling_algebra::standards::v1::subsets::any::schema::algebra_internals::MatD;
 use semio_s_artifact_remodel_remodeling_algebra::standards::v1::subsets::any::schema::algebra_internals::VecD;
 use geometry::random::Rng;
-use std::collections::HashMap;
 
 #[path = "🧮️problem-and-robust-losses/🦀️.rs"]
 mod problem_and_robust_losses;

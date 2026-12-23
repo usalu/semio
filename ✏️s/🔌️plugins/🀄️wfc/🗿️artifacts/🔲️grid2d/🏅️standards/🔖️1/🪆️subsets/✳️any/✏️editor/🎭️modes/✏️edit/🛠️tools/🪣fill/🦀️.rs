@@ -143,6 +143,16 @@ pub struct Grid2dFillPayload {
     pub done: bool,
 }
 
+/// 🔭️ What one tick says about one cell: its candidates and what the last step of the search did to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Grid2dSearchCell {
+    pub domain: cells::CellDomain,
+    pub active: bool,
+    pub narrowed: bool,
+    pub taken_back: bool,
+    pub contradicted: bool,
+}
+
 /// 🕳️ The cached tile index of a cell the solve left open or masked.
 const OPEN_CELL: u16 = u16::MAX;
 const _: () = assert!(crate::schema::inferences::MAX_GRID2D_TILES < OPEN_CELL as usize);
@@ -194,6 +204,25 @@ impl Grid2dFillPayload {
         let narrowed = cells::decode_domains(&self.encoding, self.tiles.len(), &self.cells);
         let full = cells::CellDomain::full(self.tiles.len());
         (0..self.width.saturating_mul(self.height)).map(|index| narrowed.get(&index).unwrap_or(&full).clone()).collect()
+    }
+
+    /// 🔭️ The row-major `selected` cells in their order, read like the board reads the same tick.
+    pub fn search_cells(&self, selected: &[u32]) -> Vec<Grid2dSearchCell> {
+        let wanted: std::collections::HashSet<u32> = selected.iter().copied().collect();
+        let narrowed = cells::decode_domains_where(&self.encoding, self.tiles.len(), &self.cells, |index| wanted.contains(&index));
+        let full = cells::CellDomain::full(self.tiles.len());
+        let wave: std::collections::HashSet<u32> = self.wave.iter().copied().collect();
+        let undone: std::collections::HashSet<u32> = self.undone.iter().filter(|_| !self.done).map(|undone| undone.cell).collect();
+        selected
+            .iter()
+            .map(|index| Grid2dSearchCell {
+                domain: narrowed.get(index).unwrap_or(&full).clone(),
+                active: self.active == Some(*index),
+                narrowed: wave.contains(index),
+                taken_back: undone.contains(index),
+                contradicted: self.contradiction_cell == Some(*index),
+            })
+            .collect()
     }
 
     /// 🧩️ The decided cells as `(x, y, tile id)`, in row-major order.

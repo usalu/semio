@@ -1,6 +1,7 @@
 /** 🧪️ The neutral placement rows against Sharp's affine transform of a probe pixel, and the command schema. */
 import Ajv from "ajv";
 import { expect, test } from "bun:test";
+import _ from "lodash";
 import sharp from "sharp";
 
 import { compose, type TransformControlsV1 } from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🔁️resample/🟦️.ts";
@@ -33,5 +34,14 @@ test("Sharp's affine maps a probe pixel where the expected linear part sends it"
     const left = Math.min(...corners.map(corner => corner[0]!)), top = Math.min(...corners.map(corner => corner[1]!));
     expect(Math.abs((at % info.width) + 0.5 - (a * 4.5 + c * 2.5 - left))).toBeLessThanOrEqual(1);
     expect(Math.abs(Math.floor(at / info.width) + 0.5 - (b * 4.5 + d * 2.5 - top))).toBeLessThanOrEqual(1);
+  }
+});
+
+test("lodash derives the refused group rows, and composing the move gives the accepted placement", () => {
+  const [{ controls }] = fixture.cases as [(typeof fixture.cases)[number]];
+  const [, , , , moveX, moveY] = compose(controls as TransformControlsV1);
+  for (const { name, groupLocked, childLocked, expected } of fixture.groupCases) {
+    expect(_.some([groupLocked, childLocked]), name).toBe(expected === "raster-layer-locked");
+    if (typeof expected === "object") expect(expected, name).toEqual({ x: fixture.placement.x + moveX, y: fixture.placement.y + moveY });
   }
 });

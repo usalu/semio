@@ -590,3 +590,7 @@ impl ArtifactEditor for BimModelApp {
     }
 }
 //#endregion 🔖️BimModelApp
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

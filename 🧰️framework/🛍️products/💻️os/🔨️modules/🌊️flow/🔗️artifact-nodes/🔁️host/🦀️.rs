@@ -89,7 +89,7 @@ pub fn pending(applied: &Applied) -> Vec<Outgoing> {
         .slots
         .iter()
         .filter_map(|((node, item), slot)| {
-            slot.pending.as_ref().map(|pending| Outgoing { node: node.clone(), item: item.clone(), op: if pending.creating { Op::Create } else { Op::Update }, mutation_id: pending.mutation_id.clone(), inputs: DslValue::Null, kind: None, name: None, artifact_id: None, mutation: None })
+            slot.pending.as_ref().map(|pending| Outgoing { node: node.clone(), item: item.clone(), op: if pending.creating { Op::Create } else { Op::Update }, mutation_id: pending.mutation_id.clone(), inputs: DslValue::Null, kind: None, name: None, space_id: None, artifact_id: None, mutation: None })
         })
         .collect()
 }
@@ -130,7 +130,7 @@ pub fn describe_request(request_id: &str, response_action: &str, wanted: &DslVal
 
 /// 👀️ The watching `read` request of one read node.
 pub fn read_request(request_id: &str, response_action: &str, artifact: &DslValue) -> String {
-    request(request_id, response_action, "read", vec![("artifact".to_string(), artifact.clone()), ("watch".to_string(), DslValue::Bool(true))])
+    request(request_id, response_action, "read", vec![("artifact".to_string(), artifact.clone()), ("watch".to_string(), DslValue::Bool(true)), ("progress".to_string(), DslValue::Bool(true))])
 }
 
 /// 👀️ The artifacts the read and update nodes look at, as node id to reference.

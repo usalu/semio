@@ -1,0 +1,141 @@
+{
+  "note": "A unit cube without its face at z = 1. Closing it adds that face: one sixth of the closed surface was never observed.",
+  "positions": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      0,
+      1,
+      1
+    ]
+  ],
+  "triangles": [
+    [
+      0,
+      2,
+      1
+    ],
+    [
+      0,
+      3,
+      2
+    ],
+    [
+      0,
+      1,
+      5
+    ],
+    [
+      0,
+      5,
+      4
+    ],
+    [
+      1,
+      2,
+      6
+    ],
+    [
+      1,
+      6,
+      5
+    ],
+    [
+      2,
+      3,
+      7
+    ],
+    [
+      2,
+      7,
+      6
+    ],
+    [
+      3,
+      0,
+      4
+    ],
+    [
+      3,
+      4,
+      7
+    ]
+  ],
+  "filledPlaneZ": 1.0,
+  "expected": {
+    "filledTriangles": 2,
+    "filledAreaShare": 0.1666667,
+    "neutralTexel": [
+      128,
+      128,
+      128
+    ]
+  },
+  "observedGray": 200,
+  "cameraEyes": [
+    [
+      0.5,
+      0.5,
+      4.0
+    ],
+    [
+      0.5,
+      0.5,
+      -3.0
+    ],
+    [
+      4.0,
+      0.5,
+      0.5
+    ],
+    [
+      -3.0,
+      0.5,
+      0.5
+    ],
+    [
+      0.5,
+      4.0,
+      0.5
+    ],
+    [
+      0.5,
+      -3.0,
+      0.5
+    ]
+  ],
+  "untexturedAbsentStages": ["unwrap", "texture_bake", "interchange"]
+}

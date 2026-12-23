@@ -1,7 +1,7 @@
 //! ↔️ Domains: a range from one number to another, its division, remapping and membership.
 
 use super::declaration::{channel, domain, list, number, Declaration, NUMBER};
-use super::functions::lerp;
+use super::functions::{fraction_between, lerp};
 use super::output::{self, read_domain};
 use super::retained::{retained_operator, Kernel};
 use super::statistics::{MAXIMUM_ITEMS, SLICE};
@@ -59,7 +59,7 @@ immediate_operator!(
         if from == to {
             return Err(EvalError::InvalidInput("the source domain has no extent".into()));
         }
-        let mapped = lerp(target_from, target_to, (value - from) / (to - from));
+        let mapped = lerp(target_from, target_to, fraction_between(value, from, to));
         Ok(outputs([("mapped", scalar(mapped)?)]))
     }
 );

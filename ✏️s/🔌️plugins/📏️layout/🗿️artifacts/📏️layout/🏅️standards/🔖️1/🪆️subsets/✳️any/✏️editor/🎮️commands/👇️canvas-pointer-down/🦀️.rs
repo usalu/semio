@@ -1,13 +1,13 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-pointer-down`.
 
+use crate::canvas::gesture::PointerSample;
 use crate::canvas::page_or_first;
+use semio_framework_surface_paint_snapping::GuideAxis;
 use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
 use crate::config::LayoutConfig;
 use crate::config::LayoutConfigMutation;
 use semio_s_artifact_layout_layout_engine::scene::display_list_and_hit_testing::hit_test_page_frames;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
-#[cfg(test)]
-#[cfg(test)] use semio_s_artifact_layout_layout_model::LayoutCamera;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -48,7 +48,7 @@ fn hit_test_at(doc: &LayoutSnapshot, config: &LayoutWindowConfig, sx: f64, sy: f
 
 
 
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "canvas-pointer-down")]
 pub struct CanvasPointerDown {
     pub surface_id: Option<String>,
@@ -58,6 +58,32 @@ pub struct CanvasPointerDown {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    #[value(default)]
+    pub world_x: Option<f64>,
+    #[value(default)]
+    pub world_y: Option<f64>,
+    #[value(default)]
+    pub alt: bool,
+    #[value(default)]
+    pub ctrl: bool,
+    #[value(default)]
+    pub meta: bool,
+    /// 📏️ The axis of the guide a press on a ruler pulls out (`horizontal` from the top ruler, `vertical` from the left).
+    #[value(default)]
+    pub ruler: Option<String>,
+}
+
+impl CanvasPointerDown {
+    /// 🖱️ The gesture sample of a primary press on the Blueprint surface; `None` for any other surface or button.
+    pub fn sample(&self, config: &LayoutWindowConfig) -> Option<PointerSample> {
+        (surface_is_blueprint(self.surface_id.as_deref()) && self.button == 0).then(|| PointerSample {
+            extend: self.extend,
+            duplicate: self.alt,
+            free: self.ctrl || self.meta,
+            ruler: self.ruler.as_deref().and_then(GuideAxis::from_name),
+            ..PointerSample::at(config, [self.x, self.y], [self.width, self.height], [self.world_x, self.world_y])
+        })
+    }
 }
 
 pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {

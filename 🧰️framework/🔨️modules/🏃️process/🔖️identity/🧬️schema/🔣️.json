@@ -15,6 +15,7 @@
         "startMs": {"type": "integer", "minimum": 1}
       }
     },
+    "BootSession": {"description": "The identity the kernel gives one boot session: macOS kern.bootsessionuuid, Linux /proc/sys/kernel/random/boot_id, in lower case. Another boot has another identity and a step of the wall clock changes none; Windows offers none.", "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
     "OwnerObservation": {
       "type": "object",
       "required": ["pid", "startMs", "bootAtMs", "nowMs"],

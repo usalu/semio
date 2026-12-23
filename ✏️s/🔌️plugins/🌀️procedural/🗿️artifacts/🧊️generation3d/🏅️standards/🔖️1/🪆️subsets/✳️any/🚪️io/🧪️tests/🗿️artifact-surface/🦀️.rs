@@ -101,6 +101,15 @@ fn rows(value: &serde_json::Value, key: &str) -> Vec<serde_json::Value> {
 fn text(row: &serde_json::Value, key: &str) -> String {
     row[key].as_str().unwrap_or_else(|| panic!("fixture row has a `{key}` string, got {row}")).to_string()
 }
+
+/// 🗂️ The stdio artifacts a picker's rows belong to; several rows (gltf, glb) may share one.
+fn offered_artifacts(rows: &[document_io::Generation3dFormatRow]) -> std::collections::BTreeSet<String> {
+    rows.iter().map(|row| row.kind_id.split('.').nth(2).expect("a representation id names its artifact").to_string()).collect()
+}
+
+fn claimed_artifacts(kinds: &[&str]) -> std::collections::BTreeSet<String> {
+    kinds.iter().map(|kind| kind.trim_start_matches("stdio.").to_string()).collect()
+}
 //#endregion 🧫️Fixture
 
 //#region 📤️ExportRoster
@@ -112,11 +121,7 @@ fn export_roster_is_exactly_this_artifacts_export_claim() {
     let expected: Vec<String> = rows(&fixture(), "exportFormats").iter().map(|row| text(row, "id")).collect();
     let declared: Vec<String> = document_io::EXPORT_FORMATS.iter().map(|row| row.id.to_string()).collect();
     assert_eq!(declared, expected, "the export roster drifted from the fixture");
-    let mut claimed: Vec<String> = export_stdio_kinds().iter().map(|kind| kind.trim_start_matches("stdio.").to_string()).collect();
-    claimed.sort_unstable();
-    let mut offered = declared.clone();
-    offered.sort_unstable();
-    assert_eq!(offered, claimed, "the picker and `export_stdio_kinds` must name the same formats");
+    assert_eq!(offered_artifacts(&document_io::EXPORT_FORMATS), claimed_artifacts(export_stdio_kinds()), "the picker and `export_stdio_kinds` must name the same formats");
 }
 
 /// ⚖️ LAW: the per-format `geometry:<id>` OUT ports are generated from the one export table — exactly the fixture's textual geometry rows, in table order — and the generic `geometry:out` names no format row.
@@ -171,9 +176,9 @@ fn a_textual_export_refuses_bytes_that_are_not_utf8() {
 /// does claim — the difference between a dead menu row and an answerable one.
 #[test]
 fn an_unclaimed_export_format_is_refused_by_name() {
-    let error = document_io::export_geometry(&unit_cube_semio_mesh(), "step").expect_err("`step` is not one of this artifact's formats");
+    let error = document_io::export_geometry(&unit_cube_semio_mesh(), "ifc").expect_err("`ifc` is not one of this artifact's formats");
     let message = error.to_string();
-    assert!(message.contains("step"), "the refusal names the format, got {message}");
+    assert!(message.contains("ifc"), "the refusal names the format, got {message}");
     assert!(message.contains("stl"), "the refusal lists what IS offered, got {message}");
 }
 
@@ -190,13 +195,16 @@ fn every_geometry_export_format_moves_the_committed_cube_past_the_oracle() {
         let id = text(&row, "id");
         let bytes = document_io::export_mesh_bytes(&mesh, &id).unwrap_or_else(|error| panic!("{id}: the unit cube exports ({error})"));
         assert!(!bytes.is_empty(), "{id}: an export must write bytes");
+        if id == "png" {
+            continue;
+        }
         let back = match id.as_str() {
             "stl" => import_leaves::stl::v_ascii::any::mesh_from_bytes(&bytes),
             "obj" => import_leaves::obj::v3_0::any::mesh_from_bytes(&bytes),
             "ply" => import_leaves::ply::v1_0::any::mesh_from_bytes(&bytes),
-            "gltf" => import_leaves::gltf::v2_0::any::mesh_from_bytes(&bytes),
+            "gltf" | "glb" => import_leaves::gltf::v2_0::any::mesh_from_bytes(&bytes),
             "las" => semio_s_artifact_stdio_semio_mesh_import::decode_mesh(&bytes, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Las).map_err(|error| mesh_bridge::io_error(error.to_string())),
-            "dwg" => import_leaves::dwg::v_ac1018::any::mesh_from_bytes(&bytes),
+            "dwg" => import_leaves::dwg::v_ac1024::any::mesh_from_bytes(&bytes),
             other => panic!("{other}: the fixture calls this a geometry row but no import leaf is named"),
         }
         .unwrap_or_else(|error| panic!("{id}: our own bytes re-import ({error})"));
@@ -230,11 +238,7 @@ fn the_import_picker_offers_exactly_the_declared_import_dialects() {
     let expected: Vec<String> = rows(&fixture, "importFormats").iter().map(|row| text(row, "id")).collect();
     let declared: Vec<String> = document_io::IMPORT_FORMATS.iter().map(|row| row.id.to_string()).collect();
     assert_eq!(declared, expected, "the import roster drifted from the fixture");
-    let mut offered = declared;
-    offered.sort_unstable();
-    let mut registry: Vec<String> = import_stdio_kinds().iter().map(|kind| kind.trim_start_matches("stdio.").to_string()).collect();
-    registry.sort_unstable();
-    assert_eq!(offered, registry, "offered must be exactly `import_stdio_kinds`");
+    assert_eq!(offered_artifacts(&document_io::IMPORT_FORMATS), claimed_artifacts(import_stdio_kinds()), "offered must be exactly `import_stdio_kinds`");
 }
 
 /// ⚖️ LAW: the `accept` filter the picker is opened with is every importable extension, taken from
@@ -262,8 +266,8 @@ fn a_picked_files_name_resolves_by_the_owning_artifacts_extension() {
         assert_eq!(document_io::import_row_for_name(&format!("model{extension}")).expect("lower case resolves").id, id);
         assert_eq!(document_io::import_row_for_name(&format!("MODEL{}", extension.to_uppercase())).expect("upper case resolves").id, id, "{id}: extensions match case-insensitively");
     }
-    let error = document_io::import_row_for_name("model.step").expect_err("`.step` is not importable here").to_string();
-    assert!(error.contains("model.step"), "the refusal names the file, got {error}");
+    let error = document_io::import_row_for_name("model.ifc").expect_err("`.ifc` is not importable here").to_string();
+    assert!(error.contains("model.ifc"), "the refusal names the file, got {error}");
 }
 
 /// ⚖️ LAW: the payload shapes a shell can answer with all decode to the same bytes.
@@ -304,7 +308,7 @@ fn geometry_exports_require_prepared_geometry_and_document_exports_preserve_text
     }
     assert!(document_io::export_geometry(&mesh, fixture["exportInputs"]["rejectDocumentAsGeometry"].as_str().unwrap()).is_err());
     let document = semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot::default();
-    let export = document_io::export_document(&document).expect("document exports without geometry");
+    let export = document_io::export_document(&document, "txt").expect("document exports without geometry");
     assert_eq!(export.filename, "generation3d.txt");
     assert!(!export.data.is_empty());
     retire_document(document);
@@ -390,7 +394,7 @@ fn graph_registry_does_not_claim_geometry_materialization() {
     let exports: Vec<_> = semio_s_artifact_procedural_3d_io::io_registry::entries().iter()
         .filter(|entry| entry.writes.artifact_kind != "s.procedural.generation3d")
         .map(|entry| entry.writes.artifact_kind).collect();
-    assert_eq!(exports, vec!["s.stdio.txt"]);
+    assert_eq!(exports, vec!["s.stdio.txt", "s.stdio.json"]);
 }
 
 /// 🎨️ The editable import retains every declared channel and rejects malformed buffers.

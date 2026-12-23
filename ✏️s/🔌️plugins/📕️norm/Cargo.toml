@@ -22,6 +22,7 @@ members = [
     "⚖️compliance/🧰️design-case/📦️packages/🦀️rust",
     "⚖️compliance/🧱️core/📦️packages/🦀️rust",
     "🎬️structural-scene/📦️packages/🦀️rust",
+    "🚪️io/📦️packages/🦀️rust",
     "🎬️structural-scene/🧊️meshing/📦️packages/🦀️rust",
     "🎬️structural-scene/🧰️projection-kit/🧱️case-kit/📦️packages/🦀️rust",
     "🎬️structural-scene/🧱️foundation/📦️packages/🦀️rust",
@@ -119,6 +120,36 @@ path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌�
 
 [workspace.dependencies.semio-framework-schema]
 path = "../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-csv]
+path = "../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base]
+path = "../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base-model]
+path = "../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf-inferences]
+path = "../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/💡️inferences/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf-io-export]
+path = "../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf-snapshot-2]
+path = "../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-tsv]
+path = "../🗄️stdio/🗿️artifacts/📑️tsv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base]
+path = "../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-model]
+path = "../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-exchange]
+path = "📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-ui-contract]
 path = "../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"

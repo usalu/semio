@@ -4,6 +4,7 @@ type RemodelingLayerVisibility {
   sparse: Boolean! @state(class: CONFIG)
   cameras: Boolean! @state(class: CONFIG)
   gcps: Boolean! @state(class: CONFIG)
+  motion: Boolean! @state(class: CONFIG)
 }
 
 type RemodelingModelWindowConfig {

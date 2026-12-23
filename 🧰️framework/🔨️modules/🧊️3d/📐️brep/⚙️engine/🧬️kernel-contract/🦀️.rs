@@ -66,6 +66,17 @@ pub struct ClosestPoint {
     pub uv: Option<[f64; 2]>,
 }
 
+/// ⚖️ Mass properties of a solid or compound at unit density; the inertia tensor is taken about the centroid.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[value(crate = "::semio_framework_value")]
+pub struct SolidMassProperties {
+    pub volume: f64,
+    pub area: f64,
+    pub centroid: Vec3,
+    pub inertia: [[f64; 3]; 3],
+    pub error_estimate: f64,
+}
+
 // #endregion 🔖️ContractTypes
 
 // #region ⚠️ Errors
@@ -198,7 +209,7 @@ pub trait BrepKernel {
 
     // #region Features
     fn fillet(&mut self, shape: &GeometryHandle, radius: f64) -> Result<GeometryHandle, BrepError>;
-    fn fillet_variable(&mut self, shape: &GeometryHandle, radius_start: f64, radius_end: f64) -> Result<GeometryHandle, BrepError>;
+    fn fillet_variable(&mut self, shape: &GeometryHandle, edges: &[GeometryHandle], radius_start: f64, radius_end: f64) -> Result<GeometryHandle, BrepError>;
     /// 🎯️ Fillets only the given edges instead of every edge of the solid — avoids paying the
     /// cost of a full-solid fillet when only a handful of edges are actually selected.
     fn fillet_edges(&mut self, shape: &GeometryHandle, edges: &[GeometryHandle], radius: f64) -> Result<GeometryHandle, BrepError>;
@@ -215,18 +226,18 @@ pub trait BrepKernel {
     // #region Intersect
     fn section(&mut self, solid: &GeometryHandle, plane_origin: Vec3, plane_normal: Vec3) -> Result<Vec<GeometryHandle>, BrepError>;
     fn split(&mut self, solid: &GeometryHandle, plane_origin: Vec3, plane_normal: Vec3) -> Result<(GeometryHandle, GeometryHandle), BrepError>;
-    fn curve_curve_intersect(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<Vec<Vec3>, BrepError>;
+    fn curve_curve_intersect(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<CurveCurveReport, BrepError>;
     fn curve_surface_intersect(&mut self, curve: &GeometryHandle, surface: &GeometryHandle, tolerance: f64) -> Result<Vec<Vec3>, BrepError>;
     fn surface_surface_intersect(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<Vec<GeometryHandle>, BrepError>;
     // #endregion Intersect
 
     // #region Evaluate
-    fn curve_point(&self, curve: &GeometryHandle, parameter: f64) -> Result<Vec3, BrepError>;
-    fn curve_tangent(&self, curve: &GeometryHandle, parameter: f64) -> Result<Vec3, BrepError>;
+    fn curve_point(&self, curve: &GeometryHandle, parameter: f64) -> Result<(Vec3, Option<EvaluationAdjustment>), BrepError>;
+    fn curve_tangent(&self, curve: &GeometryHandle, parameter: f64) -> Result<(Vec3, Option<EvaluationAdjustment>), BrepError>;
     fn curve_domain(&self, curve: &GeometryHandle) -> Result<ParamDomain, BrepError>;
-    fn curve_curvature(&self, curve: &GeometryHandle, parameter: f64) -> Result<f64, BrepError>;
-    fn surface_point(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<Vec3, BrepError>;
-    fn surface_normal(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<Vec3, BrepError>;
+    fn curve_curvature(&self, curve: &GeometryHandle, parameter: f64) -> Result<(f64, Option<EvaluationAdjustment>), BrepError>;
+    fn surface_point(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<(Vec3, Option<EvaluationAdjustment>), BrepError>;
+    fn surface_normal(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<(Vec3, Option<EvaluationAdjustment>), BrepError>;
     /// 🧭️ Certified closest parameter on `curve` to `point`: `(t, point, distance)`. Analytic
     /// closed forms for line/circle/ellipse, Bézier-span subdivision + Newton for NURBS.
     fn curve_closest_parameter(&self, curve: &GeometryHandle, point: Vec3) -> Result<(f64, Vec3, f64), BrepError>;
@@ -241,6 +252,7 @@ pub trait BrepKernel {
     fn area(&self, shape: &GeometryHandle) -> Result<f64, BrepError>;
     fn length(&self, shape: &GeometryHandle) -> Result<f64, BrepError>;
     fn center_of_mass(&self, shape: &GeometryHandle) -> Result<Vec3, BrepError>;
+    fn mass_properties(&self, shape: &GeometryHandle) -> Result<SolidMassProperties, BrepError>;
     fn bounding_box(&mut self, shape: &GeometryHandle) -> Result<GeometryHandle, BrepError>;
     fn distance(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<f64, BrepError>;
     fn closest_point(&self, shape: &GeometryHandle, point: Vec3) -> Result<ClosestPoint, BrepError>;
@@ -311,4 +323,4 @@ mod tests;
 
 #[path = "🧭️operation/🦀️.rs"]
 mod operation;
-pub use operation::BrepOperation;
+pub use operation::{BrepOperation, HoleHead};

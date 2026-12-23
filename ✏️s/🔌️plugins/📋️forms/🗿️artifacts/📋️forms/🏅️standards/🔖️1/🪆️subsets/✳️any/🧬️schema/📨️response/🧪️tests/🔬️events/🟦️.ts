@@ -5,18 +5,19 @@ import fixture from "../../../../🧪️tests/🧫️fixtures/📨️response/�
 import timestamps from "../../../../🧪️tests/🧫️fixtures/📨️response/🔣️timestamps.json";
 import responseSchema from "../../🔣️.json";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
-import { parseFormsResponse, applyResponseEvent, inverseResponseEvent, type FormsResponseEvent } from "../../🟦️.ts";
+import driftFixture from "../../../../🧪️tests/🧫️fixtures/📨️response/🔣️drift.json";
+import { parseFormsResponse, applyResponseEvent, inverseResponseEvent, answerDrift, type FormsResponseEvent } from "../../🟦️.ts";
 
 /** 📨️ Submission, retraction and undo share fixtures and independent JSON Patch outcomes. */
 export function testFormsResponses(): void {
   for (const item of fixture.cases) {
-    const raw=item.event;const event:FormsResponseEvent=raw.mutation==="commitResponse"?{...raw,response:parseFormsJsonResponse(raw.response)}as FormsResponseEvent:raw as FormsResponseEvent;const before=item.before.map(parseFormsJsonResponse);
-    if ("error" in item) assert.throws(() => applyResponseEvent(before, event), { message: item.error }, item.name);
+    const raw=item.event,settings=(item as {settings?:{closed?:boolean;responseLimit?:number}}).settings;const event:FormsResponseEvent=raw.mutation==="commitResponse"?{...raw,response:parseFormsJsonResponse(raw.response)}as FormsResponseEvent:raw as FormsResponseEvent;const before=item.before.map(parseFormsJsonResponse);
+    if ("error" in item) assert.throws(() => applyResponseEvent(before, event, settings), { message: item.error }, item.name);
     else {
-      const actual = applyResponseEvent(before, event);
+      const actual = applyResponseEvent(before, event, settings);
       assert.deepEqual(actual.map(formsResponseJson), item.after, item.name);
       assert.deepEqual(actual.map(formsResponseJson), applyPatch(structuredClone(item.before), compare(item.before, item.after)).newDocument, item.name);
-      assert.deepEqual(inverseResponseEvent(before, event).reduce(applyResponseEvent, actual).map(formsResponseJson), item.before, item.name);
+      assert.deepEqual(inverseResponseEvent(before, event).reduce((rows, undo) => applyResponseEvent(rows, undo, settings), actual).map(formsResponseJson), item.before, item.name);
     }
   }
   const validate = semioSchemaAjvV1().compile(responseSchema);
@@ -25,6 +26,14 @@ export function testFormsResponses(): void {
     assert.equal(validate(response), item.valid, item.name);
     if (item.valid) assert.deepEqual(parseFormsResponse(response), response, item.name);
     else assert.throws(() => parseFormsResponse(response), item.name);
+  }
+}
+
+/** 🧭️ A form that moved while it was filled in is reported before submitting. */
+export function testFormsAnswerDrift(): void {
+  for (const item of driftFixture.cases) {
+    const values = Object.fromEntries(Object.entries(item.values).map(([key, value]) => [key, parseFormsJsonValue(value)]));
+    assert.deepEqual(answerDrift(parseFormsJsonDefinition(item.seen), parseFormsJsonDefinition(item.current), values), item.drift, item.name);
   }
 }
 

@@ -501,7 +501,7 @@ impl FromValue for EventFeedScene {
 //#region 🔖️BlockListScene
 #[path = "../../🧬️schema/🧩️block-list/🦀️.rs"]
 mod block_list;
-pub use block_list::{BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep};
+pub use block_list::{BlockListBadge, BlockListBlock, BlockListPaletteEntry, BlockListPreview, BlockListScene, BlockListSelectionTarget, BlockListStep, block_list_window_slices, BLOCK_LIST_COMMANDS, BLOCK_LIST_PREVIEW_CONTROLS, BLOCK_LIST_WINDOW_ROWS};
 //#endregion 🔖️BlockListScene
 
 #[cfg(test)]

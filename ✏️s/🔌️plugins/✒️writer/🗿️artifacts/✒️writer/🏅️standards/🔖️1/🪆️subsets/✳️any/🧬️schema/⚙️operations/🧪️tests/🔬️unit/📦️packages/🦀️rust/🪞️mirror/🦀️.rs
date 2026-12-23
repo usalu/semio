@@ -76,6 +76,8 @@ pub mod editor {
             pub mod engagement_submit;
             #[path = "../../../../../../../✏️editor/🎮️commands/🧹️format-document/🦀️.rs"]
             pub mod format_document;
+            #[path = "../../../../../../../✏️editor/🎮️commands/📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "../../../../../../../✏️editor/🎮️commands/🔍️lint-document/🦀️.rs"]
             pub mod lint_document;
             #[path = "../../../../../../../✏️editor/🎮️commands/📖️open-document/🦀️.rs"]

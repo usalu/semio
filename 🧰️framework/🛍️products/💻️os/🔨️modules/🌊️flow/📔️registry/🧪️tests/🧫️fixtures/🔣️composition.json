@@ -10,7 +10,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -53,7 +53,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -250,7 +250,7 @@
             "schema": "flow.extension",
             "id": "broken",
             "name": "Broken",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ]
@@ -262,7 +262,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -330,7 +330,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -436,7 +436,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -666,7 +666,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -709,7 +709,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -779,7 +779,7 @@
             "schema": "flow.extension",
             "id": "gamma",
             "name": "Gamma",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -987,6 +987,180 @@
           }
         ]
       }
+    },
+    {
+      "id": "broken-versions-converters-and-built-in-ids",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-delta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "delta",
+            "name": "Delta",
+            "version": "latest",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "delta.copy",
+                  "extension": "delta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "R",
+                      "abbreviation": "res",
+                      "name": "result",
+                      "fullName": "Result",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-epsilon",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "epsilon",
+            "name": "Epsilon",
+            "version": "1.2",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "epsilon.make",
+                  "extension": "epsilon",
+                  "name": "Make",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "R",
+                      "abbreviation": "res",
+                      "name": "result",
+                      "fullName": "Result",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "artifact.read",
+                  "extension": "epsilon",
+                  "name": "Read",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "R",
+                      "abbreviation": "res",
+                      "name": "result",
+                      "fullName": "Result",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "epsilon.make"
+                },
+                {
+                  "from": "number",
+                  "to": "text",
+                  "operator": "epsilon.make"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "loaded": [
+          "epsilon"
+        ],
+        "operators": {
+          "epsilon.make": "epsilon"
+        },
+        "conversions": {
+          "number>text": "epsilon.make"
+        },
+        "controls": [],
+        "displays": [],
+        "templates": [],
+        "diagnostics": [
+          {
+            "extensionId": "delta",
+            "pluginId": "flow-extension-delta",
+            "code": "invalidVersion",
+            "member": "version",
+            "subject": "latest"
+          },
+          {
+            "extensionId": "epsilon",
+            "pluginId": "flow-extension-epsilon",
+            "code": "duplicateOperator",
+            "member": "operators",
+            "subject": "artifact.read",
+            "other": "flow"
+          },
+          {
+            "extensionId": "epsilon",
+            "pluginId": "flow-extension-epsilon",
+            "code": "invalidConversion",
+            "member": "conversions",
+            "subject": "text → number",
+            "other": "epsilon.make"
+          }
+        ]
+      }
     }
   ],
   "steps": [
@@ -999,7 +1173,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1174,7 +1348,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1340,7 +1514,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1391,7 +1565,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "2",
+            "version": "2.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1557,7 +1731,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1609,7 +1783,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "2",
+            "version": "2.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1783,7 +1957,7 @@
             "schema": "flow.extension",
             "id": "alpha",
             "name": "Alpha",
-            "version": "2",
+            "version": "2.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -1949,7 +2123,7 @@
             "schema": "flow.extension",
             "id": "beta",
             "name": "Beta",
-            "version": "1",
+            "version": "1.0.0",
             "activationEvents": [
               "onStartup"
             ],
@@ -2000,7 +2174,7 @@
       "params": {
         "$extension": {
           "id": "alpha",
-          "version": "1",
+          "version": "1.0.0",
           "label": "Pick"
         }
       },
@@ -2073,5 +2247,10 @@
         ]
       }
     ]
-  }
+  },
+  "builtIn": [
+    "artifact.create",
+    "artifact.read",
+    "artifact.update"
+  ]
 }

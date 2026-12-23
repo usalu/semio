@@ -103,14 +103,14 @@ use semio_plugin::PluginApp;
 #[semio_framework_async_macros::async_test]
 async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
-    assert_eq!(BLOCK2D_RETAINED_TOOL_IDS.len(), 9);
-    assert_eq!(<Block2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 9);
-    assert_eq!(Block2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 9);
-    assert_eq!(block2d_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+    assert_eq!(BLOCK2D_RETAINED_TOOL_IDS.len(), 12);
+    assert_eq!(<Block2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 12);
+    assert_eq!(Block2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 12);
+    assert_eq!(block2d_retained_contract().shape, ToolExecutionShape::Resumable);
     assert_eq!(block2d_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
     for tool_id in BLOCK2D_RETAINED_TOOL_IDS {
         let contract = Block2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == *tool_id).unwrap_or_else(|| panic!("publication contract for {tool_id}"));
-        let lane = if matches!(*tool_id, "setActiveExample" | "edit") { ArtifactToolPublicationLane::HostOnly } else { ArtifactToolPublicationLane::Artifact };
+        let lane = if matches!(*tool_id, "setActiveExample" | "edit" | "exportSnapshot" | "openImportSnapshot" | "importSnapshot") { ArtifactToolPublicationLane::HostOnly } else { ArtifactToolPublicationLane::Artifact };
         assert_eq!(contract.lanes, [lane].as_slice(), "every block2d handler emits document mutations only, except the two whole-document loads (host-only)");
     }
     let definition = create_block2d_app();
@@ -134,6 +134,9 @@ fn every_command() -> Vec<Block2dCommand> {
         Block2dCommand::RemoveCompatibilityRule(remove_compatibility_rule::RemoveCompatibilityRule { id: "c0".into() }),
         Block2dCommand::SetActiveExample(set_active_example::SetActiveExample { id: "left".into() }),
         Block2dCommand::Edit(edit::Edit { text: "{}".into() }),
+        Block2dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "svg".into() }),
+        Block2dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
+        Block2dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "a.svg".into(), payload: "<svg/>".into() }),
     ]
 }
 
@@ -145,7 +148,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 9, "every Block2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 12, "every Block2dCommand row must be covered by every_command()");
 }
 
 #[semio_framework_async_macros::async_test]

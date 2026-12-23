@@ -47,6 +47,8 @@ pub struct RasterHost {
     /// [`RasterHost::sync_interaction`].
     pub(super) selected_ids: Vec<String>,
     pub(super) paint_gesture: Option<gesture::PaintGesture>,
+    /// ⏳️ (c) Preview/Effect — the released strokes the pictures do not contain yet, and what each buffer shows of them.
+    pub(super) held: gesture::settling::HeldStrokes,
     pub(super) paint_edit: Option<PaintEditCommand>,
     pub(super) keyboard: PixelKeyboard,
     /// 🖌️ (c) Preview/Effect — gradient and retouch settings and the host-local clone and heal source point.
@@ -123,6 +125,7 @@ impl RasterHost {
             paint_target: PaintTarget::Pixels,
             mask_value: 255,
             paint_gesture: None,
+            held: Default::default(),
             paint_edit: None,
             keyboard: PixelKeyboard::default(),
             pixel_tools: Default::default(),
@@ -216,22 +219,32 @@ impl RasterHost {
             gesture.push(world);
             if self.paint_edit.is_none() { self.paint_edit = gesture.stream(); }
         }
+        if self.paint_gesture.as_ref().is_some_and(|gesture| gesture.full) { self.release_paint_gesture(); }
     }
 
     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64) {
         if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); }
         self.panning = false;
         self.pan_last = None;
-        if let Some(mut gesture) = self.paint_gesture.take() {
-            gesture.push(self.screen_to_world(sx, sy));
-            self.paint_edit = match (self.paint_edit.take(), gesture.finish()) {
-                (Some(pending), Some(mut release)) if pending.phase == Some("stream") && pending.gesture == release.gesture => {
-                    release.points.splice(0..0, pending.points);
-                    Some(release)
-                }
-                (pending, release) => release.or(pending),
-            };
+        let world = self.screen_to_world(sx, sy);
+        if let Some(gesture) = self.paint_gesture.as_mut() {
+            gesture.push(world);
+            self.release_paint_gesture();
         }
+    }
+
+    /// 🏁️ Ends the gesture in flight as its edit and holds its preview until the picture shows the result.
+    fn release_paint_gesture(&mut self) {
+        let Some(mut gesture) = self.paint_gesture.take() else { return };
+        let finished = gesture.finish();
+        if finished.is_some() { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
+        self.paint_edit = match (self.paint_edit.take(), finished) {
+            (Some(pending), Some(mut release)) if pending.phase == Some("stream") && pending.press == release.press => {
+                release.points.splice(0..0, pending.points);
+                Some(release)
+            }
+            (pending, release) => release.or(pending),
+        };
     }
 
     pub fn pointer_cancel_screen(&mut self) {
@@ -244,13 +257,19 @@ impl RasterHost {
 
     /// 🧯️ Drops the gesture in flight; one that already streamed leaves the abort of its press to publish.
     fn abandon_paint_gesture(&mut self) {
-        if let Some(abort) = self.paint_gesture.take().and_then(gesture::PaintGesture::abandon) {
+        let Some(gesture) = self.paint_gesture.take() else { return };
+        self.restore_retouch_preview(gesture.retouch.as_ref());
+        if let Some(abort) = gesture.abandon() {
             self.paint_edit.get_or_insert(abort);
         }
     }
 
     pub fn paint_edit(&self) -> Option<&PaintEditCommand> { self.paint_edit.as_ref() }
-    pub fn take_paint_edit(&mut self) -> Option<PaintEditCommand> { self.paint_edit.take() }
+    pub fn take_paint_edit(&mut self) -> Option<PaintEditCommand> {
+        let edit = self.paint_edit.take();
+        if let Some(edit) = &edit { self.press_dispatched(edit); }
+        edit
+    }
     pub fn set_paint_target(&mut self,target:PaintTarget){if self.paint_target!=target{self.paint_target=target;self.invalidate_paint_gesture();}}
     pub fn set_mask_value(&mut self,value:u8){self.mask_value=value;}
     pub fn set_brush_color(&mut self, color: [u8; 4]) { self.brush_color = color; }
@@ -267,6 +286,7 @@ impl RasterHost {
         self.refresh_image_extents();
         self.invalidate_paint_gesture();
         self.invalidate_composite();
+        self.publish_presses(json);
         Ok(())
     }
 
@@ -353,7 +373,11 @@ impl RasterHost {
     }
 
     pub fn build_current_scene(&mut self)->Scene {
+        if !self.composite.pending {
+            if let Some(buffer)=self.paint_gesture.as_mut().and_then(|gesture|gesture.retouch.as_mut()).and_then(gesture::retouch_preview::RetouchPreview::take_shown){self.show_preview_buffer(buffer);}
+        }
         self.advance_scene_work();
+        self.advance_held();
         let mut scene=Scene::new();
         let cam=camera::camera_content_affine(&self.camera,&self.viewport);
         if let (Some(output),Some(image))=(&self.composite.output,&self.composite.image) {
@@ -369,11 +393,17 @@ impl RasterHost {
         if !matches!(self.composite.view,compositing::View::Mask(_)){self.append_selection_chrome(&mut scene,cam,&self.document.layers);}
         self.sync_keyboard();
         let isolated=match &self.composite.view{compositing::View::Layer(id)|compositing::View::Mask(id)=>Some(id.as_str()),compositing::View::Composite=>None};
-        if let Some(gesture) = &self.paint_gesture {
+        self.held.draw(&self.document.layers, &mut scene, cam, isolated);
+        let tint = self.paint_gesture.as_ref().filter(|gesture| gesture.live.is_none()).and_then(|gesture| self.stroke_preview_color(gesture.command.tool));
+        if let Some(gesture) = &mut self.paint_gesture {
             if isolated.is_none_or(|id| id == gesture.command.layer_id) {
                 let world = cam * gesture.world;
-                let mut path = BezPath::new();
-                if let (Some(color), Some(point)) = (self.stroke_preview_color(gesture.command.tool), gesture.points.first()) {
+                if let Some(live) = gesture.live.as_mut() {
+                    for (origin, image) in live.images() {
+                        raster::draw_image_arc(&mut scene, image, world * Affine::IDENTITY.translate(Vec2::new(origin[0], origin[1])));
+                    }
+                } else if let (Some(color), Some(point)) = (tint, gesture.points.first()) {
+                    let mut path = BezPath::new();
                     path.move_to((point[0], point[1]));
                     for point in &gesture.points[1..] { path.line_to((point[0], point[1])); }
                     scene.stroke(&Stroke::new(f64::from(self.brush_size)), world, color, None, &path);

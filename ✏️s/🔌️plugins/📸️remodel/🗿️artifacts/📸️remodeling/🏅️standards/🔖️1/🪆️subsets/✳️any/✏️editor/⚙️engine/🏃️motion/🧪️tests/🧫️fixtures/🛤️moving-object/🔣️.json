@@ -4,6 +4,7 @@
   "intrinsics": { "fx": 200, "fy": 200, "cx": 160, "cy": 120 },
   "frames": 12,
   "frameIntervalMs": 100,
+  "pathTolerancePx": 1.0,
   "cameraStep": [0.12, 0, 0],
   "points": [
     { "start": [1.2, -0.2, 4.0], "velocity": [0, 0.8, 0] },
@@ -17,5 +18,5 @@
     { "start": [1.2, 0.9, 4.0], "velocity": [0, 0, 0] }
   ],
   "config": { "maxTracks": 64, "windowPx": 15, "minQuality": 0, "minLength": 5, "staticThresholdPx": 2 },
-  "expected": { "tracks": 9, "moving": 1, "length": 12, "meanSpeed": 0.560603, "staticRmsPx": 13.841294 }
+  "expected": { "tracks": 9, "moving": 1, "length": 12, "meanSpeed": 0.560603, "staticRmsPx": 13.841294, "movingPath": [[220, 110], [214, 114], [208, 118], [202, 122], [196, 126], [190, 130], [184, 134], [178, 138], [172, 142], [166, 146], [160, 150], [154, 154]] }
 }

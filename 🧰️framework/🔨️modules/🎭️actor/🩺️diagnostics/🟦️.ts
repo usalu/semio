@@ -54,3 +54,17 @@ export function stampShardWorkerDiagnostics(url: string, armed = shardRuntimeDia
   return `${url}${url.includes("?") ? "&" : "?"}${SHARD_WORKER_DIAGNOSTICS_PARAM}=1`;
 }
 //#endregion 🔖️Switch
+
+//#region 🔖️Counters
+/** 🧮️ The host-side counter names; guests report `ui.render <body key>` as `[TRACE] count` lines instead.
+ * - `canvas.frame`: one Canvas2d repaint.
+ * - `canvas.path`: one `Path2D` rebuilt from scene segments.
+ * - `scene.page.read`: one `readScene` extension call dispatched. */
+export type RuntimeCounterName = "canvas.frame" | "canvas.path" | "scene.page.read";
+
+/** 🔢️ Adds one to `name` when a harness installed `globalThis.__semioCounters`; without that object nothing is counted or allocated. */
+export function countRuntime(name: RuntimeCounterName): void {
+  const counters = (globalThis as { __semioCounters?: Record<string, number> }).__semioCounters;
+  if (counters) counters[name] = (counters[name] ?? 0) + 1;
+}
+//#endregion 🔖️Counters

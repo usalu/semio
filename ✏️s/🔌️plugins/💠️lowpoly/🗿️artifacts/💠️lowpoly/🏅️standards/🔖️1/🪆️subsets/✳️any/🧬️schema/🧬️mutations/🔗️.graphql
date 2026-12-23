@@ -1,4 +1,4 @@
-# import LowpolyMeshState,LowpolyMeshStateInput,LowpolyMeshAttribute,LowpolyMeshAttributeInput from "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🔗️.graphql"
+# import LowpolyMeshState,LowpolyMeshStateInput,LowpolyMeshAttribute,LowpolyMeshAttributeInput,LowpolyMeshDeltaInput from "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🔗️.graphql"
 # 🧬️ LowpolyMutation dispatch — real facet mirror of the Rust `🦀️.rs` sibling's
 # `LowpolyMutation` enum (`dsl::Mutations`-derived, seventeen variants: nine object-lane verbs, a
 # create/delete pair for the `mesh` CHILD slot, and six paint-layer verbs plus one pixel edit).
@@ -19,6 +19,7 @@ input LowpolyTransformInput {
 }
 
 input LowpolyPaintLayerInput {
+  id: String
   name: String!
   visible: Boolean!
   opacity: Float!
@@ -103,6 +104,7 @@ input CreateMeshInput {
   target: ArtifactRefInput!
   meshWorkspace: String!
   meshState: LowpolyMeshStateInput
+  base: String
 }
 
 input DeleteMeshInput {
@@ -118,36 +120,57 @@ input InsertPaintLayerInput {
 input RemovePaintLayerInput {
   objectId: String!
   index: Int!
+  layerId: String
+}
+
+input ReorderPaintLayerInput {
+  objectId: String!
+  index: Int!
+  newIndex: Int!
+  layerId: String
+}
+
+input DuplicatePaintLayerInput {
+  objectId: String!
+  index: Int!
+  newName: String!
+  layerId: String
+  newId: String
 }
 
 input RenamePaintLayerInput {
   objectId: String!
   index: Int!
   newName: String!
+  layerId: String
 }
 
 input ChangePaintLayerVisibleInput {
   objectId: String!
   index: Int!
   newVisible: Boolean!
+  layerId: String
 }
 
 input ChangePaintLayerOpacityInput {
   objectId: String!
   index: Int!
   newOpacity: Float!
+  layerId: String
 }
 
 input ChangePaintLayerBlendModeInput {
   objectId: String!
   index: Int!
   newBlendMode: String!
+  layerId: String
 }
 
 input EditPaintLayerInput {
   objectId: String!
   layerIndex: Int!
   runs: [PixelRunInput!]!
+  layerId: String
 }
 
 input ApplyPaintStrokeInput {
@@ -158,13 +181,18 @@ input ApplyPaintStrokeInput {
   radius: Float!
   hardness: Float!
   opacity: Float!
+  spacing: Float!
+  square: Boolean!
   points: [[Float!]!]!
+  layerId: String
+  surface: Boolean
 }
 
 input MoveSelectionInput {
   objectId: String!
   vertexIds: [Int!]!
   offset: [Float!]!
+  topology: String
 }
 
 input RotateSelectionInput {
@@ -173,6 +201,7 @@ input RotateSelectionInput {
   pivot: [Float!]!
   axis: [Float!]!
   angle: Float!
+  topology: String
 }
 
 input ScaleSelectionInput {
@@ -180,6 +209,7 @@ input ScaleSelectionInput {
   vertexIds: [Int!]!
   pivot: [Float!]!
   factor: [Float!]!
+  topology: String
 }
 
 input LowpolyVertexPositionInput {
@@ -191,6 +221,38 @@ input SetVertexPositionsInput {
   objectId: String!
   positions: [LowpolyVertexPositionInput!]!
   channels: [LowpolyMeshAttributeInput!]!
+  topology: String
+}
+
+input LowpolyGroupInput {
+  id: String!
+  name: String!
+  members: [String!]!
+}
+
+input CreateGroupInput {
+  index: Int!
+  group: LowpolyGroupInput!
+}
+
+input DeleteGroupInput {
+  id: String!
+}
+
+input RenameGroupInput {
+  id: String!
+  newName: String!
+}
+
+input ChangeGroupMembersInput {
+  id: String!
+  members: [String!]!
+}
+
+input SpliceMeshInput {
+  objectId: String!
+  delta: LowpolyMeshDeltaInput!
+  base: String
 }
 
 "Kebab-case spelling of every LowpolyMutation variant — mirrors the Rust `KINDS` catalog."
@@ -213,10 +275,17 @@ enum LowpolyMutationKind {
   CHANGE_PAINT_LAYER_BLEND_MODE
   EDIT_PAINT_LAYER
   APPLY_PAINT_STROKE
+  REORDER_PAINT_LAYER
+  DUPLICATE_PAINT_LAYER
   MOVE_SELECTION
   ROTATE_SELECTION
   SCALE_SELECTION
   SET_VERTEX_POSITIONS
+  CREATE_GROUP
+  DELETE_GROUP
+  RENAME_GROUP
+  CHANGE_GROUP_MEMBERS
+  SPLICE_MESH
 }
 
 "Dispatch envelope input — exactly one payload field is set, selected by `kind`."
@@ -240,10 +309,17 @@ input LowpolyMutationInput {
   changePaintLayerBlendMode: ChangePaintLayerBlendModeInput
   editPaintLayer: EditPaintLayerInput
   applyPaintStroke: ApplyPaintStrokeInput
+  reorderPaintLayer: ReorderPaintLayerInput
+  duplicatePaintLayer: DuplicatePaintLayerInput
   moveSelection: MoveSelectionInput
   rotateSelection: RotateSelectionInput
   scaleSelection: ScaleSelectionInput
   setVertexPositions: SetVertexPositionsInput
+  createGroup: CreateGroupInput
+  deleteGroup: DeleteGroupInput
+  renameGroup: RenameGroupInput
+  changeGroupMembers: ChangeGroupMembersInput
+  spliceMesh: SpliceMeshInput
 }
 
 "Output-side dispatch union — one member type per LowpolyMutation variant."
@@ -258,6 +334,8 @@ union LowpolyMutation =
   | ScaleObjectMutation
   | CreateMeshMutation
   | DeleteMeshMutation
+  | ReorderPaintLayerMutation
+  | DuplicatePaintLayerMutation
   | InsertPaintLayerMutation
   | RemovePaintLayerMutation
   | RenamePaintLayerMutation
@@ -270,6 +348,10 @@ union LowpolyMutation =
   | RotateSelectionMutation
   | ScaleSelectionMutation
   | SetVertexPositionsMutation
+  | CreateGroupMutation
+  | DeleteGroupMutation
+  | RenameGroupMutation
+  | ChangeGroupMembersMutation
 
 type CreateObjectMutation {
   mutation: LowpolyMutationKind!
@@ -381,6 +463,26 @@ type RemovePaintLayerPayload {
   index: Int!
 }
 
+type ReorderPaintLayerMutation {
+  mutation: LowpolyMutationKind!
+  payload: ReorderPaintLayerPayload!
+}
+type ReorderPaintLayerPayload {
+  objectId: String!
+  index: Int!
+  newIndex: Int!
+}
+
+type DuplicatePaintLayerMutation {
+  mutation: LowpolyMutationKind!
+  payload: DuplicatePaintLayerPayload!
+}
+type DuplicatePaintLayerPayload {
+  objectId: String!
+  index: Int!
+  newName: String!
+}
+
 type RenamePaintLayerMutation {
   mutation: LowpolyMutationKind!
   payload: RenamePaintLayerPayload!
@@ -443,7 +545,10 @@ type ApplyPaintStrokePayload {
   radius: Float!
   hardness: Float!
   opacity: Float!
+  spacing: Float!
+  square: Boolean!
   points: [[Float!]!]!
+  surface: Boolean
 }
 
 type MoveSelectionMutation {
@@ -492,4 +597,39 @@ type SetVertexPositionsPayload {
   objectId: String!
   positions: [LowpolyVertexPositionPayload!]!
   channels: [LowpolyMeshAttribute!]!
+}
+
+type CreateGroupMutation {
+  mutation: LowpolyMutationKind!
+  payload: CreateGroupPayload!
+}
+type CreateGroupPayload {
+  index: Int!
+  group: LowpolyGroup!
+}
+
+type DeleteGroupMutation {
+  mutation: LowpolyMutationKind!
+  payload: DeleteGroupPayload!
+}
+type DeleteGroupPayload {
+  id: String!
+}
+
+type RenameGroupMutation {
+  mutation: LowpolyMutationKind!
+  payload: RenameGroupPayload!
+}
+type RenameGroupPayload {
+  id: String!
+  newName: String!
+}
+
+type ChangeGroupMembersMutation {
+  mutation: LowpolyMutationKind!
+  payload: ChangeGroupMembersPayload!
+}
+type ChangeGroupMembersPayload {
+  id: String!
+  members: [String!]!
 }

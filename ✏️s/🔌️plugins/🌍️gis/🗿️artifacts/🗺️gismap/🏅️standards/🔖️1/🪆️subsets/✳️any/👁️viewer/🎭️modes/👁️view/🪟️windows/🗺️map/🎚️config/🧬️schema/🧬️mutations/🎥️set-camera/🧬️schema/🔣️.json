@@ -4,7 +4,10 @@
   "title": "SetCamera",
   "type": "object",
   "additionalProperties": false,
-  "required": ["kind","camera"],
+  "required": [
+    "kind",
+    "camera"
+  ],
   "properties": {
     "kind": {
       "const": "set-camera"
@@ -12,11 +15,22 @@
     "camera": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y", "zoom"],
+      "required": [
+        "x",
+        "y",
+        "zoom"
+      ],
       "properties": {
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "zoom": { "type": "number", "exclusiveMinimum": 0 }
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       }
     }
   }

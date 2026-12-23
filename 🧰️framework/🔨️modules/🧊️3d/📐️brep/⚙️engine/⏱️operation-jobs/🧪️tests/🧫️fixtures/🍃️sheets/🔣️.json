@@ -1,0 +1,512 @@
+{
+ "sheets": {
+  "square": {
+   "kind": "face",
+   "points": [
+    [
+     -2,
+     -2,
+     1
+    ],
+    [
+     2,
+     -2,
+     1
+    ],
+    [
+     2,
+     2,
+     1
+    ],
+    [
+     -2,
+     2,
+     1
+    ]
+   ]
+  },
+  "walls": {
+   "kind": "walls",
+   "size": [
+    2,
+    2
+   ],
+   "height": 2
+  }
+ },
+ "cases": [
+  {
+   "name": "cut-corner",
+   "op": "cut",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     3,
+     3,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    12
+   ],
+   "notices": []
+  },
+  {
+   "name": "intersect-corner",
+   "op": "intersect",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     3,
+     3,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    4
+   ],
+   "notices": []
+  },
+  {
+   "name": "cut-drum",
+   "op": "cut",
+   "sheet": "square",
+   "tool": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    12.858407346410207
+   ],
+   "notices": []
+  },
+  {
+   "name": "intersect-drum",
+   "op": "intersect",
+   "sheet": "square",
+   "tool": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    3.141592653589793
+   ],
+   "notices": []
+  },
+  {
+   "name": "cut-enclosed",
+   "op": "cut",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     10,
+     10,
+     2
+    ],
+    "at": [
+     -5,
+     -5,
+     0
+    ]
+   },
+   "areas": [
+    0
+   ],
+   "notices": [
+    "boolean.sheet-trimmed-away"
+   ]
+  },
+  {
+   "name": "intersect-enclosed",
+   "op": "intersect",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     10,
+     10,
+     2
+    ],
+    "at": [
+     -5,
+     -5,
+     0
+    ]
+   },
+   "areas": [
+    16
+   ],
+   "notices": []
+  },
+  {
+   "name": "cut-away",
+   "op": "cut",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     3,
+     3,
+     2
+    ],
+    "at": [
+     10,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    16
+   ],
+   "notices": []
+  },
+  {
+   "name": "intersect-away",
+   "op": "intersect",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     3,
+     3,
+     2
+    ],
+    "at": [
+     10,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    0
+   ],
+   "notices": [
+    "boolean.sheet-trimmed-away"
+   ]
+  },
+  {
+   "name": "cut-on-boundary",
+   "op": "cut",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     3,
+     3,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    12
+   ],
+   "notices": []
+  },
+  {
+   "name": "intersect-on-boundary",
+   "op": "intersect",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     3,
+     3,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "areas": [
+    4
+   ],
+   "notices": []
+  },
+  {
+   "name": "walls-cut-slab",
+   "op": "cut",
+   "sheet": "walls",
+   "tool": {
+    "kind": "box",
+    "size": [
+     20,
+     20,
+     10
+    ],
+    "at": [
+     -10,
+     -10,
+     0.5
+    ]
+   },
+   "areas": [
+    4
+   ],
+   "notices": []
+  },
+  {
+   "name": "walls-intersect-slab",
+   "op": "intersect",
+   "sheet": "walls",
+   "tool": {
+    "kind": "box",
+    "size": [
+     20,
+     20,
+     10
+    ],
+    "at": [
+     -10,
+     -10,
+     0.5
+    ]
+   },
+   "areas": [
+    12
+   ],
+   "notices": []
+  },
+  {
+   "name": "split-square",
+   "op": "split",
+   "sheet": "square",
+   "origin": [
+    1,
+    0,
+    0
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "areas": [
+    4,
+    12
+   ],
+   "notices": []
+  },
+  {
+   "name": "split-square-miss",
+   "op": "split",
+   "sheet": "square",
+   "origin": [
+    5,
+    0,
+    0
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "areas": [
+    0,
+    16
+   ],
+   "notices": [
+    "split.plane-beside-solid"
+   ]
+  },
+  {
+   "name": "split-walls",
+   "op": "split",
+   "sheet": "walls",
+   "origin": [
+    0,
+    0,
+    0.5
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "areas": [
+    12,
+    4
+   ],
+   "notices": []
+  },
+  {
+   "name": "cut-flush",
+   "op": "cut",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     4,
+     4,
+     1
+    ],
+    "at": [
+     -2,
+     -2,
+     0
+    ]
+   },
+   "areas": [
+    0
+   ],
+   "notices": [
+    "boolean.sheet-trimmed-away"
+   ]
+  },
+  {
+   "name": "intersect-flush",
+   "op": "intersect",
+   "sheet": "square",
+   "tool": {
+    "kind": "box",
+    "size": [
+     4,
+     4,
+     1
+    ],
+    "at": [
+     -2,
+     -2,
+     0
+    ]
+   },
+   "areas": [
+    16
+   ],
+   "notices": []
+  }
+ ],
+ "refused": [
+  [
+   "fuse",
+   "sheet",
+   "solid"
+  ],
+  [
+   "fuse",
+   "solid",
+   "sheet"
+  ],
+  [
+   "cut",
+   "solid",
+   "sheet"
+  ],
+  [
+   "fuse",
+   "sheet",
+   "sheet"
+  ],
+  [
+   "cut",
+   "sheet",
+   "sheet"
+  ],
+  [
+   "intersect",
+   "sheet",
+   "sheet"
+  ]
+ ],
+ "refusal": "boolean.sheet-operand",
+ "compound": {
+  "boxes": [
+   {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     3,
+     0,
+     0
+    ]
+   }
+  ],
+  "cases": [
+   {
+    "name": "members",
+    "origin": [
+     0,
+     0,
+     0.25
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "volumes": [
+     1.5,
+     0.5
+    ],
+    "notices": []
+   },
+   {
+    "name": "members-miss",
+    "origin": [
+     0,
+     0,
+     5
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "volumes": [
+     0,
+     2
+    ],
+    "notices": [
+     "split.plane-beside-solid"
+    ]
+   }
+  ]
+ }
+}

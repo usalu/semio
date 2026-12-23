@@ -22,7 +22,7 @@ impl SurfaceState {
     }
 
     pub async fn handle_world3d_input(&mut self, x: f32, y: f32, down: bool, button: i16, shift: bool, ctrl: bool, alt: bool, meta: bool, wheel_delta: f32, drag_dx: f32, drag_dy: f32) -> Result<(), String> {
-        let modifiers = PointerModifiers { shift, ctrl, alt, meta, repeat: false };
+        let modifiers = PointerModifiers { shift, ctrl, alt, meta, repeat: false, physical: None };
         for state in self.world3d_states.values_mut() {
             if !state.session.bounds.contains(x, y) {
                 continue;

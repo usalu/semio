@@ -581,6 +581,7 @@ semio-s-artifact-bim-model = { path = "../✏️s/🔌️plugins/🏙️bim/🗿
 semio-s-artifact-process-process3d = { path = "../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/📦️packages/🦀️rust" }
 semio-s-artifact-process-process3d-model = { path = "../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-process-process3d-editor = { path = "../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
+semio-s-artifact-process-process3d-host = { path = "../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📦️packages/🦀️rust" }
 semio-s-artifact-process-process3d-viewer = { path = "../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust" }
 semio-s-artifact-lowpoly-lowpoly = { path = "../✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/📦️packages/🦀️rust" }
 semio-s-artifact-lowpoly-lowpoly-viewer = { path = "../✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust" }
@@ -619,7 +620,6 @@ semio-s-artifact-raster-raster-viewer = { path = "../✏️s/🔌️plugins/🖨
 semio-s-artifact-note-note = { path = "../✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/📦️packages/🦀️rust" }
 semio-s-artifact-sourcing-curation = { path = "../✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-generation2d = { path = "../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/📦️packages/🦀️rust" }
-semio-s-artifact-procedural-generation2d-pdf-export = { path = "../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-generation3d = { path = "../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain = { path = "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gismap = { path = "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust" }
@@ -638,7 +638,7 @@ semio-s-artifact-fem-3d-viewer = { path = "../✏️s/🔌️plugins/🏗️fem/
 semio-s-artifact-trinity-rewriting = { path = "../✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/📦️packages/🦀️rust" }
 semio-s-artifact-trinity-jack = { path = "../✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d = { path = "../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/📦️packages/🦀️rust" }
-semio-s-artifact-puzzle-2d-pdf-export = { path = "../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust" }
+semio-s-plugin-puzzle-assembly = { path = "../✏️s/🔌️plugins/🧩️puzzle/🔨️modules/🧩️assembly/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-3d = { path = "../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-5d = { path = "../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-bitmap = { path = "../✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/📦️packages/🦀️rust" }

@@ -6,4 +6,4 @@ def lost(entry, present):
     refs = [o["sha256"] for o in outs] + [entry[k] for k in ("stdout", "stderr") if isinstance(entry.get(k), str)]
     return any(not re.fullmatch(r"[0-9a-f]{64}", r) or r not in present for r in refs)
 data = json.load(sys.stdin)
-print(json.dumps([lost(c["entry"], set(c["present"])) for c in data["cases"]]))
+print(json.dumps([lost(c["entry"], set(c["present"]) | set(c.get("packed", []))) for c in data["cases"]]))

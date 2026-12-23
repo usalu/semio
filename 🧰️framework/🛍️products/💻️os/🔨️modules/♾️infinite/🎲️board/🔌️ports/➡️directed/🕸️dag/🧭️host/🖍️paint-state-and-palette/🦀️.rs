@@ -1,12 +1,23 @@
 //! 🖍️ Paint state and palette of the DAG host: the paint state methods, the canvas palette setter and the label overlay rows of a node spec. See [`super`].
 
 use super::*;
+use semio_os_infinite_board_dag_model::dag_level_mix;
 
 /// 🔭️ The level a gesture, a forced choice or manual mode holds the frame at; `None` while the zoom decides.
 fn pinned_level(viewport: &DagViewportState, graph: &DagGraphState) -> Option<DagDrawLod> {
     let lod = draw_lod_for_frame(viewport, graph);
     let automatic = DagDrawLod::from_scale_index(dag_lod_index(graph.host_snapshot.camera.zoom));
     (viewport.wheel_zoom_active || lod != automatic).then_some(lod)
+}
+
+/// 🌗️ The levels this frame draws with their opacities.
+pub(super) fn frame_mix(viewport: &DagViewportState, graph: &DagGraphState) -> Vec<(DagDrawLod, f64)> {
+    pinned_level(viewport, graph).map_or_else(|| dag_level_mix(graph.host_snapshot.camera.zoom, viewport.reduced_motion), |level| vec![(level, 1.0)])
+}
+
+/// ⚖️ The share of a frame drawn by levels for which `holds`.
+pub(super) fn level_share(mix: &[(DagDrawLod, f64)], holds: impl Fn(DagDrawLod) -> bool) -> f64 {
+    mix.iter().filter(|(level, _)| holds(*level)).map(|(_, opacity)| opacity).sum::<f64>().min(1.0)
 }
 
 /// 🌍️ The world rect a viewport shows, with a margin for what reaches over its rim.
@@ -20,8 +31,10 @@ pub(super) fn visible_world_rect(viewport: &DagViewportState, graph: &DagGraphSt
 
 /// 🏷️ The rows of one node as this frame draws them.
 pub(super) fn node_frame_rows(viewport: &DagViewportState, graph: &DagGraphState, paint: &DagPaintState, node: &DagNodeSpec, ghost: bool) -> Vec<DagTextRow> {
-    let status = graph.node_id_for_widget_id_hint(&node.id).and_then(|nid| paint.node_eval_status.get(&nid).copied()).unwrap_or(DagNodeEvalStatusKind::Ok);
-    let mut rows = graph.node_rows(node, graph.host_snapshot.camera.zoom, pinned_level(viewport, graph), viewport.reduced_motion, status, ghost);
+    let engine = graph.node_id_for_widget_id_hint(&node.id);
+    let status = engine.and_then(|nid| paint.node_eval_status.get(&nid).copied()).unwrap_or(DagNodeEvalStatusKind::Ok);
+    let attention = engine.is_some_and(|nid| graph.node_interaction_chrome(nid).2);
+    let mut rows = graph.node_rows(node, graph.host_snapshot.camera.zoom, pinned_level(viewport, graph), viewport.reduced_motion, status, ghost, attention);
     for row in &mut rows {
         if row.role == DagRowRole::Port && row.input && !row.text.is_empty() {
             let unresolved = graph.node_id_for_widget_id_hint(&node.id).zip(node.inputs().iter().position(|port| Some(&port.id) == row.port.as_ref())).is_some_and(|key| paint.unresolved_input_ports.contains(&key));

@@ -36,10 +36,10 @@ semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model-diff = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-geometry = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-objects = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-mut-paint = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mutations = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
-semio-s-artifact-lowpoly-lowpoly-mut-paint = { workspace = true }

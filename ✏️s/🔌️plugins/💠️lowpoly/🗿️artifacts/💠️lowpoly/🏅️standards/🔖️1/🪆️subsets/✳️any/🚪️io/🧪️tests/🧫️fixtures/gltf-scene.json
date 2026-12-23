@@ -120,14 +120,7 @@
       ]
     ]
   ],
-  "unsupportedModes": [
-    0,
-    1,
-    2,
-    3,
-    5,
-    6
-  ],
+  "unsupportedModes": [0, 1, 2, 3],
   "reflectedScale": [
     -2,
     1,

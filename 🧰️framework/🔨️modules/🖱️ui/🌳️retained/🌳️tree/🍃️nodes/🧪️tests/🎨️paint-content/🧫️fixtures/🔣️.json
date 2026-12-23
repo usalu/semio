@@ -1,0 +1,49 @@
+{
+ "status": {
+  "en": {
+   "loading": "Loading images…",
+   "cancelled": "Loading cancelled",
+   "unavailable": "Image unavailable",
+   "cancel": "Cancel",
+   "retry": "Retry"
+  },
+  "de": {
+   "loading": "Bilder werden geladen …",
+   "cancelled": "Laden abgebrochen",
+   "unavailable": "Bild nicht verfügbar",
+   "cancel": "Abbrechen",
+   "retry": "Erneut laden"
+  }
+ },
+ "window": "paint-window",
+ "surface": "composite",
+ "pictures": {
+  "under": "aGlkZGVu",
+  "over": "c2hvd24=",
+  "pushed": "cHVzaGVk"
+ },
+ "lane": {
+  "filler": "x",
+  "fillerBytes": 300000,
+  "pages": 3
+ },
+ "repaint": {
+  "layer": "ink",
+  "bytes": 300000,
+  "pages": 3,
+  "pictures": [
+   {
+    "digest": "first",
+    "filler": "A"
+   },
+   {
+    "digest": "second",
+    "filler": "B"
+   },
+   {
+    "digest": "third",
+    "filler": "C"
+   }
+  ]
+ }
+}

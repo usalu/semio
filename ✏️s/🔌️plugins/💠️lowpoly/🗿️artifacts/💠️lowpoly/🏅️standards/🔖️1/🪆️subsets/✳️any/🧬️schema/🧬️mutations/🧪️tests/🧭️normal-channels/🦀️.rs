@@ -54,7 +54,7 @@ fn assert_matches_kernel(motion: LowpolySelectionMotion, edit: impl Fn(&mut semi
     assert_eq!(channels.len(), 1, "exactly the one authored Normal channel is rewritten");
     assert_eq!(Some(&channels[0]), expected.attributes.iter().find(|held| held.name == "authored"), "the emitted channel equals the kernel's own rewrite");
     assert_ne!(Some(&channels[0]), state.attributes.iter().find(|held| held.name == "authored"), "the motion really changed the channel");
-    let raised = lowpoly_selection_motion_diff(&snapshot, id, &SELECTED, &motion);
+    let raised = lowpoly_selection_motion_diff(&snapshot, id, &SELECTED, None, &motion);
     assert!(raised.messages().iter().all(|message| message.code.0 != "mutation.invariant"), "the motion is clean");
     let after = protocol::apply_diff_cold(raised.diff(), &snapshot).expect("the diff applies");
     let applied = after.objects.iter().find(|object| object.id == id).and_then(|object| object.mesh_state.clone());
@@ -88,8 +88,8 @@ fn an_offset_leaves_the_normal_channels_alone() {
 async fn the_inverse_restores_the_normal_channels_and_sums_to_the_negative_diff() {
     let snapshot = base();
     let (id, _) = meshed(&snapshot);
-    let rotate = LowpolyMutation::RotateSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::rotate_selection::RotateSelection { object_id: id.into(), vertex_ids: SELECTED.to_vec(), pivot: [0.0; 3], axis: [1.0, 0.0, 0.0], angle: 0.7 });
-    let scale = LowpolyMutation::ScaleSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::scale_selection::ScaleSelection { object_id: id.into(), vertex_ids: SELECTED.to_vec(), pivot: [0.0; 3], factor: [2.0, 1.0, 0.5] });
+    let rotate = LowpolyMutation::RotateSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::rotate_selection::RotateSelection { topology: None, object_id: id.into(), vertex_ids: SELECTED.to_vec(), pivot: [0.0; 3], axis: [1.0, 0.0, 0.0], angle: 0.7 });
+    let scale = LowpolyMutation::ScaleSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::scale_selection::ScaleSelection { topology: None, object_id: id.into(), vertex_ids: SELECTED.to_vec(), pivot: [0.0; 3], factor: [2.0, 1.0, 0.5] });
     for mutation in [rotate, scale] {
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &snapshot).await;
         let forward = protocol::apply_diff_cold(<LowpolyMutation as protocol::ColdMutation<LowpolySnapshot>>::diff(&mutation, &snapshot).diff(), &snapshot).expect("forward applies");

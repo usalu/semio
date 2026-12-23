@@ -39,10 +39,10 @@ slide = "[" hex "," option-hex "," "[" shape-items? "]" "," "[" block-items? "]"
 
 shape-items = shape {"," shape}*
 # `enc_shape`: `X[frame,blocks]` (TextBox) / `P[frame,image]` (Picture) / `T[frame,[row,...]]`
-# (Table) / `H[frame,kind]` (Placeholder) — tag is NOT `shapeKind`'s own serde tag letter-for-letter
+# (Table) / `H[frame,[kind,blocks]]` (Placeholder) — tag is NOT `shapeKind`'s own serde tag letter-for-letter
 # (that's the serde JSON tag name), it is this facet's own single-uppercase-letter hex/bracket
 # convention, same as every other hand-rolled semio subset.
-shape = "X" "[" frame "," "[" block-items? "]" "]" | "P" "[" frame "," image "]" | "T" "[" frame "," "[" row-items? "]" "]" | "H" "[" frame "," placeholder-kind "]"
+shape = "X" "[" frame "," "[" block-items? "]" "]" | "P" "[" frame "," image "]" | "T" "[" frame "," "[" row-items? "]" "]" | "H" "[" frame "," "[" placeholder-kind "," "[" block-items? "]" "]" "]"
 
 # `enc_frame` — `[point2,width,height]`, width/height plain (non-optional) `f64` leaves.
 frame = "[" point2 "," INT "," INT "]"

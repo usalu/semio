@@ -4,9 +4,9 @@
 #[path = "⚙️engine/🦀️.rs"]
 pub mod engine;
 
-use crate::parts::Pieces;
-use crate::segments::Segmented;
-use crate::work::{boolean_or, boolean_value, list_value, number_value, output, refuse, text_input, text_or, text_value, Tick, Work, LIST_LIMIT, TEXT_LIMIT};
+use super::parts::Pieces;
+use super::segments::Segmented;
+use super::work::{boolean_or, boolean_value, list_value, number_value, output, refuse, text_input, text_or, text_value, Tick, Work, LIST_LIMIT, TEXT_LIMIT};
 use engine::{Pattern, UNSET};
 use neural_engine::{Dictionary, EvalError, SCHEMA_KEY};
 use semio_framework_value::DslValue;

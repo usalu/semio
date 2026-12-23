@@ -1,0 +1,14 @@
+{
+  "comment": "📇️ A head stays current while the records it covers are unchanged; later edits and transitions are replayed on it.",
+  "state": [1, 2, 3, 4, 5, 6, 7, 8],
+  "rows": [
+    { "change": "none", "outcome": "current", "laterEdits": 0, "laterTransitions": 0 },
+    { "change": "append-edit", "outcome": "current", "laterEdits": 1, "laterTransitions": 0 },
+    { "change": "append-transition", "outcome": "current", "laterEdits": 0, "laterTransitions": 1 },
+    { "change": "append-viewer", "outcome": "stale" },
+    { "change": "alter-earlier-record", "outcome": "stale" },
+    { "change": "alter-state", "outcome": "corrupt" },
+    { "change": "truncate-head", "outcome": "corrupt" },
+    { "change": "remove-head", "outcome": "absent" }
+  ]
+}

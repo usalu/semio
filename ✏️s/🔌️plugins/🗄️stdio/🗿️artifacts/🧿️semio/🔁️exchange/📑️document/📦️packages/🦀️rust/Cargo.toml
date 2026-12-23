@@ -1,0 +1,43 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-stdio-exchange-document"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🔁️ Documents (md, docx, html, pdf, txt) to bytes and back, composed from the stdio codecs."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-stdio-exchange-table = { workspace = true }
+semio-s-artifact-stdio-semio-document-snapshot = { workspace = true }
+semio-s-artifact-stdio-md-snapshot = { workspace = true }
+semio-s-artifact-stdio-txt-schema = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
+semio-s-artifact-stdio-docx-base = { workspace = true }
+semio-s-artifact-stdio-docx-base-model = { workspace = true }
+semio-s-artifact-stdio-pdf = { workspace = true }
+semio-s-artifact-stdio-png = { workspace = true }
+semio-s-artifact-stdio-jpg = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
+semio-s-artifact-stdio-zip = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-io-base64 = { workspace = true }
+
+[dev-dependencies]
+semio-framework-pack-json = { workspace = true }
+html5ever = "0.39"
+markup5ever_rcdom = "0.39"
+pulldown-cmark = { version = "0.13", default-features = false }
+lopdf = { version = "0.44", default-features = false }
+docx-rs = "0.4"
+zip = { version = "6", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
+serde_json = "1"

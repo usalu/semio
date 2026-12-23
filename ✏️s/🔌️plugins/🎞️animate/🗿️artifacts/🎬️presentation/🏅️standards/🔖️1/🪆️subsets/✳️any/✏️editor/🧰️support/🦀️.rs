@@ -67,6 +67,8 @@ pub const PRESENTATION_INTERACTION_GRANULARITY: &str = "tile";
 /// `app_commands!`'s generated `dispatch` has no way to thread `InteractionView` itself.
 pub struct PresentationDispatchCtx {
     pub selected_ids: Vec<String>,
+    /// 🗣️ The view that dispatched, for the language of the messages.
+    pub view_state: Option<semio_plugin::ViewModel>,
 }
 
 /// 🕹️ JSON-encodes `ids` as the `Vec<InteractionTarget>` string the framework's `interactionSelect`

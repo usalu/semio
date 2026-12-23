@@ -1,0 +1,420 @@
+{
+ "id": "custom-box",
+ "title": {
+  "en": "Made-to-measure box",
+  "de": "Kiste nach Maß"
+ },
+ "definition": {
+  "description": {
+   "en": "Configure a storage box and ask for a quote.",
+   "de": "Stellen Sie eine Aufbewahrungskiste zusammen und fragen Sie ein Angebot an."
+  },
+  "welcome": {
+   "title": {
+    "en": "Build your box",
+    "de": "Bauen Sie Ihre Kiste"
+   },
+   "text": {
+    "en": "Set the size, pick a material and ask for a free quote.",
+    "de": "Legen Sie die Größe fest, wählen Sie das Material und fordern Sie ein kostenloses Angebot an."
+   },
+   "button": {
+    "en": "Configure",
+    "de": "Zusammenstellen"
+   }
+  },
+  "thanks": {
+   "title": {
+    "en": "Request sent",
+    "de": "Anfrage gesendet"
+   },
+   "text": {
+    "en": "You will receive your quote by email.",
+    "de": "Sie erhalten Ihr Angebot per E-Mail."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Request a quote",
+    "de": "Angebot anfordern"
+   },
+   "showProgress": true
+  },
+  "steps": [
+   {
+    "id": "box",
+    "title": {
+     "en": "Your box",
+     "de": "Ihre Kiste"
+    },
+    "blocks": [
+     {
+      "id": "drawing",
+      "label": {
+       "en": "Box",
+       "de": "Kiste"
+      },
+      "kind": "image",
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgOTAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMTgwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0NjgiIHN0cm9rZS13aWR0aD0iMyI+PHBhdGggZD0iTTEwIDMwaDcwdjUwSDEwek0xMCAzMGwzMC0yMGg3MEw4MCAzME0xMTAgMTB2NTBMODAgODAiLz48L3N2Zz4=",
+      "alt": {
+       "en": "Line drawing of an open box showing width, depth and height.",
+       "de": "Strichzeichnung einer offenen Kiste mit Breite, Tiefe und Höhe."
+      }
+     },
+     {
+      "id": "hint",
+      "label": {
+       "en": "How it works",
+       "de": "So geht es"
+      },
+      "kind": "note",
+      "text": {
+       "en": "Move the sliders to set the size. The 3D preview shows your box.",
+       "de": "Stellen Sie die Größe mit den Schiebereglern ein. Die 3D-Vorschau zeigt Ihre Kiste."
+      }
+     },
+     {
+      "id": "shape",
+      "label": {
+       "en": "Size of the box",
+       "de": "Größe der Kiste"
+      },
+      "kind": "procedural3d",
+      "params": {
+       "__flow": {
+        "schema": "flow.host_snapshot",
+        "camera": {
+         "x": 0,
+         "y": 0,
+         "zoom": 1
+        },
+        "widgets": [
+         {
+          "kind": "inputSlider",
+          "id": "width",
+          "label": {
+           "en": "Width (cm)",
+           "de": "Breite (cm)"
+          },
+          "value": 40,
+          "min": 10,
+          "max": 120,
+          "step": 5
+         },
+         {
+          "kind": "inputSlider",
+          "id": "depth",
+          "label": {
+           "en": "Depth (cm)",
+           "de": "Tiefe (cm)"
+          },
+          "value": 30,
+          "min": 10,
+          "max": 80,
+          "step": 5
+         },
+         {
+          "kind": "inputSlider",
+          "id": "height",
+          "label": {
+           "en": "Height (cm)",
+           "de": "Höhe (cm)"
+          },
+          "value": 25,
+          "min": 10,
+          "max": 80,
+          "step": 5
+         },
+         {
+          "kind": "neuron",
+          "id": "box",
+          "neuronKind": "brep.prim3d.box",
+          "params": {},
+          "inputPorts": [
+           "width",
+           "depth",
+           "height"
+          ],
+          "outputPorts": [],
+          "preview": false
+         },
+         {
+          "kind": "outputPreview",
+          "id": "model",
+          "preview": {},
+          "expanded": []
+         }
+        ],
+        "synapses": [
+         {
+          "id": "w",
+          "from": "width",
+          "to": "box",
+          "fromPort": "number",
+          "toPort": "width"
+         },
+         {
+          "id": "d",
+          "from": "depth",
+          "to": "box",
+          "fromPort": "number",
+          "toPort": "depth"
+         },
+         {
+          "id": "h",
+          "from": "height",
+          "to": "box",
+          "fromPort": "number",
+          "toPort": "height"
+         },
+         {
+          "id": "m",
+          "from": "box",
+          "to": "model",
+          "fromPort": "solid",
+          "toPort": ""
+         }
+        ],
+        "layout": {}
+       }
+      }
+     },
+     {
+      "id": "wall",
+      "label": {
+       "en": "Wall thickness",
+       "de": "Wandstärke"
+      },
+      "kind": "slider",
+      "description": {
+       "en": "Thicker walls carry more weight.",
+       "de": "Dickere Wände tragen mehr Gewicht."
+      },
+      "min": 4,
+      "max": 20,
+      "step": 2,
+      "unit": {
+       "en": "mm",
+       "de": "mm"
+      }
+     },
+     {
+      "id": "material",
+      "label": {
+       "en": "Material",
+       "de": "Material"
+      },
+      "kind": "single",
+      "required": true,
+      "appearance": "buttons",
+      "options": [
+       {
+        "value": "birch",
+        "label": {
+         "en": "Birch plywood",
+         "de": "Birkensperrholz"
+        }
+       },
+       {
+        "value": "spruce",
+        "label": {
+         "en": "Spruce",
+         "de": "Fichte"
+        }
+       },
+       {
+        "value": "oak",
+        "label": {
+         "en": "Oak",
+         "de": "Eiche"
+        }
+       }
+      ]
+     },
+     {
+      "id": "colour",
+      "label": {
+       "en": "Colour of the finish",
+       "de": "Farbe der Oberfläche"
+      },
+      "kind": "color",
+      "description": {
+       "en": "Leave it unset for natural wood.",
+       "de": "Ohne Auswahl bleibt das Holz natur."
+      }
+     }
+    ]
+   },
+   {
+    "id": "order",
+    "title": {
+     "en": "Your order",
+     "de": "Ihre Anfrage"
+    },
+    "blocks": [
+     {
+      "id": "contents",
+      "label": {
+       "en": "Largest item you want to store (cm)",
+       "de": "Größter Gegenstand, den Sie verstauen (cm)"
+      },
+      "kind": "vector",
+      "min": 0,
+      "max": 200,
+      "step": 1,
+      "fields": [
+       {
+        "key": "width",
+        "label": {
+         "en": "Width",
+         "de": "Breite"
+        }
+       },
+       {
+        "key": "depth",
+        "label": {
+         "en": "Depth",
+         "de": "Tiefe"
+        }
+       },
+       {
+        "key": "height",
+        "label": {
+         "en": "Height",
+         "de": "Höhe"
+        }
+       }
+      ]
+     },
+     {
+      "id": "shelf",
+      "label": {
+       "en": "Shelf length you need (cm)",
+       "de": "Benötigte Regallänge (cm)"
+      },
+      "kind": "flow",
+      "description": {
+       "en": "Works out how much shelf your boxes take.",
+       "de": "Berechnet, wie viel Regalplatz Ihre Kisten brauchen."
+      },
+      "params": {
+       "__flow": {
+        "schema": "flow.host_snapshot",
+        "camera": {
+         "x": 0,
+         "y": 0,
+         "zoom": 1
+        },
+        "widgets": [
+         {
+          "kind": "inputSlider",
+          "id": "boxes",
+          "label": {
+           "en": "Boxes side by side",
+           "de": "Kisten nebeneinander"
+          },
+          "value": 2,
+          "min": 1,
+          "max": 10,
+          "step": 1
+         },
+         {
+          "kind": "inputSlider",
+          "id": "width",
+          "label": {
+           "en": "Width of one box (cm)",
+           "de": "Breite einer Kiste (cm)"
+          },
+          "value": 40,
+          "min": 10,
+          "max": 120,
+          "step": 5
+         },
+         {
+          "kind": "neuron",
+          "id": "total",
+          "neuronKind": "math.multiply",
+          "params": {},
+          "inputPorts": [
+           "a",
+           "b"
+          ],
+          "outputPorts": [],
+          "preview": false
+         },
+         {
+          "kind": "outputPreview",
+          "id": "centimetres",
+          "preview": {},
+          "expanded": []
+         }
+        ],
+        "synapses": [
+         {
+          "id": "a",
+          "from": "boxes",
+          "to": "total",
+          "fromPort": "number",
+          "toPort": "a"
+         },
+         {
+          "id": "b",
+          "from": "width",
+          "to": "total",
+          "fromPort": "number",
+          "toPort": "b"
+         },
+         {
+          "id": "o",
+          "from": "total",
+          "to": "centimetres",
+          "fromPort": "product",
+          "toPort": ""
+         }
+        ],
+        "layout": {}
+       }
+      }
+     },
+     {
+      "id": "quantity",
+      "label": {
+       "en": "How many boxes?",
+       "de": "Wie viele Kisten?"
+      },
+      "kind": "number",
+      "required": true,
+      "min": 1,
+      "max": 50,
+      "step": 1
+     },
+     {
+      "id": "name",
+      "label": {
+       "en": "Your name",
+       "de": "Ihr Name"
+      },
+      "kind": "text",
+      "required": true,
+      "rules": {
+       "maxLength": 100,
+       "message": {
+        "en": "Please use at most 100 characters.",
+        "de": "Bitte höchstens 100 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email address",
+       "de": "E-Mail-Adresse"
+      },
+      "kind": "email",
+      "required": true
+     }
+    ]
+   }
+  ]
+ }
+}

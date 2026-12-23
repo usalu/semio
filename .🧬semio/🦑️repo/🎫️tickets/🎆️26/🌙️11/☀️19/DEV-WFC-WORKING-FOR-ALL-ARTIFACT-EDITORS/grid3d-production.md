@@ -18,16 +18,21 @@ All paths are under `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️g
 
 ## Open
 
-- The run payload replaces the whole state each tick (compact codes); only changed cells are **not** sent separately to the renderer.
-- Inspector candidates prune one step to the six neighbours, not to a full propagation fixpoint.
+- The run payload replaces the whole state each tick (compact codes). The preview window hands the changed cells to the renderer as an instance delta; the grid window does not.
+- Inspector candidates check the six neighbours only, and say so.
 - Selection runs through the host (`domain_id`, `domain_granularity_id`, `selection_json`) in both windows; an armed pin or mask utility takes clicks through the editor's own pick command instead.
-- The candidate count is drawn as size; numbers are in instance labels, not in a `World3dAnnotationLayer`. Whether the host paints instance labels is unchecked.
+- The candidate count is drawn as cube size. Instance labels are not painted on the canvas (see the follow-up section below).
 - Checkpoint restore: only the host solver restores, always with the whole grid as scope (`with_scope(None)`). No `grid3d` caller passes a checkpoint and the editor's runs never resume, so there is no user-facing refusal notice and no selection-mismatch test here; a refusal surfaces as the inference fault with the engine's `wfc-checkpoint-*` code.
 - No browser acceptance here: the coordinator builds and serves the component.
 
 ## Checks
 
-To be filled from the final runs.
+Final runs, 23 December 2026:
+
+- Rust (frozen framework copy, `wfc-frozen.sh`, run `20261223T162923872Z-77256-qqmqd7`): **379 passed, 0 failed, 2 ignored**. No compile check against the live shared tree yet.
+- TypeScript (`repo test-file`): schema suite 25, host inference 4, SQLite 6, fill 4; all pass.
+- Python mutation oracle: 22 vectors / 22 kinds, 0 problems (not rerun after the last Rust changes; no mutation data changed since).
+- No browser acceptance and no component build here.
 
 ## Files
 
@@ -89,9 +94,80 @@ Patch: `grid3d-replace-content.patch`.
 
 ## Pins beside restrictions, first test results (2026-12-23)
 
-- A cell may carry a pin and a restriction when the restriction allows the pinned tile. `pin-cell` refuses a tile the restriction lacks, `restrict-cell` refuses a row that lacks the pinned tile, and `set-cell-pins` neither lifts nor restores restrictions: its inverse is one packed row. Keeping a solution stays one undo step however many cells are restricted (test: all 262,144 restricted; keep, undo, redo). Manual pinning of a selection still releases restrictions first.
+- A cell may carry a pin and a restriction when the restriction allows the pinned tile. Superseded in part by the pin rule below: pinning never changes a restriction. Keeping a solution stays one undo step however many cells are restricted (test: all 262,144 restricted; keep, undo, redo).
 - The `delete-tile` inverse restores restrictions before pins.
 - First full Rust run: 349 passed, 16 failed. Fixed: fixture paths, the commit envelope size (+40 bytes), expected cell codes, a masked-cell test on a pinned cell, the inspector panel test without a restricted cell (empty section), and missing `x-semio-ui` labels in the `replace-content` and `change-solver` schemas. Four "UI arena descendants remain borrowed" failures are assumed to follow from the empty section; a rerun has to confirm it.
 - After the fixes: TypeScript schema suite 25 pass, fill 4 pass; Python mutation oracle 22 vectors / 22 kinds, 0 problems.
 - Not yet compiled or run: the Rust test fixes and the pin/restriction change. The full run failed in `semio-framework-replication-history` (another edit in progress), then waited for memory, then was stopped at the coordinator's request until the new build tool and engine are in.
 - The `.patch` files of this ticket are older than the tree.
+
+## Final state (23 December 2026)
+
+Replaces the older "not yet compiled or run" remarks above.
+
+- **Pin rule** (shared by the five editors): a pin never changes or lifts a restriction, and releasing it leaves the restriction as it was. Pinning an excluded tile (click, digit key, pin commands, several cells) refuses the whole edit with `wfc.grid3d.pin.excluded`, which names the number of affected cells in English and German. The inspector lists an excluded tile as unavailable and offers no pin button. Restricting a pinned cell to other tiles still releases the pin; the rule does not cover that direction.
+- **Host solve** (`s.wfc.grid3d.solve`): runs as a retained job over the document pack, names decided cells while it runs (partial result capped at 512 KiB of JSON; cells beyond the cap are not named), publishes checkpoints and can be cancelled at every stage, compiling included.
+- **Headless solve**: publishes no previews or checkpoints and encodes result rows in chunks of about 8 KiB. The 8×8×8 law (at most 48 returns to the host) passes.
+- **Panel tests** retire their UI trees; that, not the empty section, caused the "UI arena descendants remain borrowed" failures.
+
+## Open beyond the list above
+
+- The TypeScript, GraphQL and Protobuf mirrors describe the in-process request (`snapshot`, `checkpoint`), not the host request (`seed`, `checkpoint`).
+- Ticks are capped, not split. Render cost of a large grid is not measured. A renderer without resource pages cannot hold a large grid. The 16 MiB edit limit bounds undo of very large documents.
+
+## Follow-up (23 December, evening): tested
+
+- **Checkpoints**: the engine now binds a checkpoint to the problem, not to the operation, so a later run may resume it. The resume test does (`later_run()`).
+- **SQLite refusal**: `Cell x:y:z needs at least one allowed tile. / Zelle x:y:z braucht mindestens eine erlaubte Kachel.` in Rust and TypeScript (TypeScript file: 6 pass). Only `grid3d` has this message.
+- **Candidate counts on the canvas**: by reading the code, the React world host uses an instance label only as the name in its keyboard instance list, and nothing in the native world renderer draws it. No label is relied on. The count shows as cube size, as a number in the inspector for a selected cell, and a new legend section "Reading the grid / Das Raster lesen" (shown with nothing selected) explains the shapes. Annotations were not used: they are capped at 512, a grid has up to 262,144 cells.
+- **Inspector candidates**: the run payload stores a state and a count per cell, not the remaining tiles, and full propagation is a job over the whole grid, so it is not run for the panel. The list now says "possible next to its neighbours / neben den Nachbarn möglich"; during or after a collapse an extra row "Left in the collapse / Im Kollaps übrig" shows the search's propagated count.
+- **Ignored tests**: `debug_emit_mutation_fixtures` and `debug_emit_example_assets` are generators that overwrite the committed fixtures and example assets; they are run by hand only, so a normal run cannot rewrite what it checks against.
+
+Changed: `S/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs`, `🟦️.ts` and both tests; `E/📌️panels/🔍️inspection/🦀️.rs` and its fixture.
+
+## German for every refusal, and the last step of a solve (tested)
+
+- Refusal and error texts in the snapshot schema, diff, text, binary, SQLite, mutation, transient, panel, fill and inference code now read "English / German" (184 places). Positional `{}` holes became `{0}`, `{1}` so both halves use the same arguments.
+- Left English on purpose: the editor's own fault messages (each code has a localized notice) and the developer tools in `🏭️bridge`.
+- Notices added for `wfc.grid3d.retained.route` and `app.command.unsupported` (21 → 23).
+- Last step of a solve: marks use cell indices throughout, the same order as the solver's node ids. One gap fixed: the stored result dropped `conflict`, the cell the search failed at; it is kept now (new test `the_stored_result_names_the_cell_the_search_failed_at`). The wave, active and undone marks are still cleared on purpose once the run ends. The grid window shows the document only; the preview and the inspector show the collapse.
+- After these edits: TypeScript host inference 4, SQLite 6, schema suite 25 pass. The mutation feature case reports "not exercised" without a Rust subject, so it did not run here.
+
+## Bounded candidate lists (tested)
+
+Checked after the wfc2d finding: the fill run stores a state and the full candidate count per cell (`domain_counts`), never a list, and the inspector computes candidates from all tiles. No tile is shown as ruled out because a list was cut. The one bounded list, a neighbour's "still supports" names (8), now ends "and n more / und n weitere"; a test covers a cell with 12 candidates in both languages.
+
+## Contradiction taken back (tested)
+
+A published step can carry the engine's contradiction mark after the cell already has candidates again. The inspector then read "Contradiction" next to a count, and the preview drew the three bars. Now `shown_states` splits the mark: bars and "Contradiction: no tile fits / Widerspruch: keine Kachel passt" only when none is left; otherwise the cell shows its state with the taken-back pyramid and "Contradicted, taken back · n possible again / Widerspruch, zurückgenommen · wieder n möglich". The carried cell window now centres on the failed cell first, so its count is always the collapse's. Two tests: every published step of an odd ring (always contradicts, for any seed) keeps mark and count consistent; the inspector wording in both cases and languages.
+
+## Pins and restrictions under undo (tested)
+
+Read every inverse. Delete tile restores restrictions before pins (the returned list is applied in reverse), and the mutations for resize, mask and restrict refuse instead of dropping. No pin-losing inverse found. (The editor's restrict and mask actions did drop pins before applying those mutations; see below.)
+
+- Gap fixed: content replacement accepted a pin its own restriction excludes; it is now refused as a whole.
+- Deleting a tile removes its pins and lifts single-tile restrictions (undo restores both); the tile's delete row now states both counts.
+- New tests: delete/undo/redo of a tile pinned and restricted in many cells, whole-document compare; refused replacement.
+- Open, not fixable inside grid3d: an inverse carries no expected current pin. If a second user re-pins a cell after my edit and I undo, my old value replaces theirs (or unpins it) without notice. A restriction of theirs that excludes my old pin does make that step refuse.
+
+## Hand edits name only their cells (tested)
+
+- Pin, restrict, release, mask and unmask emit one mutation per changed cell (at most 2048 cells); keep preview emits packed rows whose untouched cells are "keep", and their inverse names only the cells that moved. No hand edit writes the pin list. Keep solution stores the transient only.
+- Fixed: restrict unpinned every target first, and mask unpinned and unrestricted it. Restrict now keeps an allowed pin and refuses the whole edit when a pin would be excluded (`wfc.grid3d.restrict.pinned`); mask refuses pinned or restricted cells (`wfc.grid3d.mask.held`). Release is the one action that lifts them.
+- Test: A pins a selection (by hand and by keep preview), B pins elsewhere, A undoes and redoes; B's pins stay.
+- Loading an example replaces the whole content on purpose; undoing it restores the whole earlier document, so a second user's later pins go with it. No narrower inverse is possible with `replace-content`.
+
+## Undo and merging with several users, final rule (tested)
+
+- Pin, unpin, restrict, unrestrict, mask and unmask: a stale target changes nothing and warns (`mutation.partial`, "1 of 1 cells skipped"), never `Error`, so no replica quarantines the edit; `Fatal` only for an invalid payload. A selection is many such operations, so the rest always applies.
+- A restriction that names a deleted tile among known ones applies the known ones and warns.
+- Packed pins (`set-cell-pins`): masked or excluded cells are skipped with one warning and the count; all of them stale is the same warning. A changed grid size or tile list skips the row as a whole and says to solve or select again.
+- Keep preview writes one pin per cell (by position) up to 2048 changed cells, packed rows only beyond that.
+- Strict in the command: pin and restrict refuse a selection with masked cells (`wfc.grid3d.cell.masked`), besides excluded tiles, pinned cells on restrict or mask, and the 2048 limit. Selections that include masked cells (select all, a layer) must leave them out now.
+- Delete tile reports released pins and restrictions as `mutation.cascade`.
+- Tests: packed row with each kind of stale cell and with resize, new tile and deleted tile; a second user's edits below and above a reverted step, undone and redone; the strict command. Delivery order does not enter: the result depends on log order only.
+- Shared law `assert_undo_keeps_replicas_converged` is called for a dependent pair (lift a restriction, pin the freed cell) and an independent one.
+
+## Final full run (23 December, 20:49 UTC)
+
+`wfc-frozen.sh … 🧱️grid3d test --workspace --no-fail-fast`, run `20261223T204930387Z-58889-9ezomd`: 390 passed, 0 failed, 2 ignored (the two fixture emitters) in 22 test binaries. `lost-tests.py`: no test absent.

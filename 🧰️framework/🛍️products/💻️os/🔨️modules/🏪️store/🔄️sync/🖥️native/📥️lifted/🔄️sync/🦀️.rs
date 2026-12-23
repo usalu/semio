@@ -1,7 +1,7 @@
-//! 📥️ Items of `sync` that belong to `os-store-sync-native` (PLAN-OS-KERNEL-CRATES.md, Appendix C): lifted out of `🏪️store/🔄️sync/🦀️.rs`.
+//! 📂️ The folder a native Store sync actor persists into: its append-only event log, text mirror and archives.
 use semio_os_store_text_io::ArtifactPackFiles;
 use semio_os_store_text_io::text_format::ArtifactTextFiles;
-#[cfg(any(test, feature = "testing"))]
+#[cfg(test)]
 use semio_os_store_sync::fixtures::*;
 use semio_os_store_sync::is_repository_root;
 use semio_os_store_sync::now_ms;

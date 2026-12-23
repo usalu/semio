@@ -9,6 +9,7 @@ role = "artifact"
 [lib]
 path = "../../🦀️.rs"
 [dependencies]
+semio-framework-value-native-owned = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-idml-schema = { path = "../../🧬️schema/📇️descriptor/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-zip = { path = "../../../🎒️zip/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xml = { path = "../../../📰️xml/📦️packages/🦀️rust" }

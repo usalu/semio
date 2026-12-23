@@ -1,5 +1,6 @@
 /** 🔌️ The shard worker reply, runtime diagnostics and actor loading text. */
-import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM } from "../../🧾️contract/🟦️.ts";
+import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
+import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
 
 /** 📦 Returns the worker text of the reply helpers, the runtime diagnostics and the actor loading and closing. */
@@ -86,11 +87,14 @@ let guestRuntimeDiagnostics = null;
 async function armGuestRuntimeDiagnostics() {
   if (guestRuntimeDiagnostics !== null) return guestRuntimeDiagnostics;
   guestRuntimeDiagnostics = (async () => {
-    if (new URL(self.location.href).searchParams.get("${SHARD_WORKER_DIAGNOSTICS_PARAM}") !== "1") return false;
+    const params = new URL(self.location.href).searchParams;
+    const armed = params.get("${SHARD_WORKER_DIAGNOSTICS_PARAM}") === "1";
+    const injection = params.get("${SHARD_WORKER_FAULT_INJECTION_PARAM}");
+    if (!armed && !injection) return false;
     try {
       const { _setEnv } = await import(/* @vite-ignore */ "../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/cli.js");
-      _setEnv({ "${SHARD_RUNTIME_DIAGNOSTICS_KEY}": "1" });
-      return true;
+      _setEnv({ ...(armed ? { "${SHARD_RUNTIME_DIAGNOSTICS_KEY}": "1" } : {}), ...(injection ? { "${SHARD_FAULT_INJECTION_KEY}": injection } : {}) });
+      return armed;
     } catch {
       return false;
     }
@@ -121,25 +125,30 @@ function settleSuccession(msg) {
 // every hold so it can seed later activations on other workers, and a closed activation releases its
 // holds, so the module and every closure of its instance become collectable.
 ${ShardCoreModules.toString()}
+const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
+const coreMemoryGrants = new Map();
 const coreModules = new ShardCoreModules(async (url) => {
   const response = await fetch(url);
-  if (!new URL(url).pathname.endsWith(".wasm.gz.bin")) return WebAssembly.compileStreaming(response);
+  const gzipped = new URL(url).pathname.endsWith(".wasm.gz.bin"), memoryBytes = coreMemoryGrants.get(url);
+  if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
   if (!response.ok || !response.body) throw new Error("Component core fetch failed (" + response.status + "): " + url);
-  const bytes = response.body.pipeThrough(new DecompressionStream("gzip"));
-  return WebAssembly.compileStreaming(new Response(bytes, { headers: { "Content-Type": "application/wasm" } }));
+  const bytes = new Response(gzipped ? response.body.pipeThrough(new DecompressionStream("gzip")) : response.body, { headers: { "Content-Type": "application/wasm" } });
+  if (memoryBytes === undefined) return WebAssembly.compileStreaming(bytes);
+  return WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
 });
 const coreModuleHolder = (actorId, activationGeneration) => actorId + "#" + activationGeneration;
-function actorCoreModules(actorId, activationGeneration, seeds) {
+function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes) {
   const holder = coreModuleHolder(actorId, activationGeneration);
   const seeded = new Map(Array.isArray(seeds) ? seeds : []);
   return async (url) => {
+    if (typeof memoryBytes === "number") coreMemoryGrants.set(url, memoryBytes);
     const module = await coreModules.acquire(holder, url, seeded.get(url));
     self.postMessage({ kind: "core-module", actorId, activationGeneration, url, module });
     return module;
   };
 }
 
-async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace) {
+async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace, memoryBytes) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= lastActivationGeneration || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
   if (actors.has(actorId) || activatingActors.has(actorId)) throw new Error("actor-close.activation-already-owned");
   lastActivationGeneration = activationGeneration;
@@ -156,7 +165,7 @@ async function loadActor(actorId, activationGeneration, moduleUrl, component, or
     const bridge = await import(/* @vite-ignore */ moduleUrl);
     faultPhase = "instantiate";
     postBeat("module-ready");
-    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds), component, guestTrace);
+    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds, memoryBytes), component, guestTrace);
     faultPhase = "actor-ready";
     postBeat("actor-ready");
     const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };

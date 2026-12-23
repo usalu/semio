@@ -8,7 +8,7 @@ import {
 } from "../🟦️.ts";
 import { captureSystemMediaPaste, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { documentTransferNoticeTextV1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
+import { documentTransferNoticeTextV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📋️media-clipboard-port.json";
 
 const PIXELS = Buffer.from([255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 9, 8, 7, 255]);
@@ -120,5 +120,15 @@ describe("🖼️ media clipboard port", () => {
     expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-denied" });
     vi.stubGlobal("navigator", { clipboard: {} });
     expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-unsupported" });
+  });
+});
+
+describe("failed export notices", () => {
+  it("name the file in every language, tell a stalled export apart and offer a retry", () => {
+    expect(documentExportFailureNoticeV1(new Error("media-export.deadline"))).toBe("export-stalled");
+    expect(documentExportFailureNoticeV1(new Error("media-export.length"))).toBe("export-failed");
+    for (const notice of ["export-failed", "export-stalled", "export-cancelled"] as const)
+      for (const locale of ["en", "de"]) expect(documentTransferNoticeTextV1(notice, "mesh.glb", locale)).toContain("mesh.glb");
+    expect(DOCUMENT_TRANSFER_RETRY_LABEL_V1).toEqual({ en: "Try again", de: "Erneut versuchen" });
   });
 });

@@ -3,6 +3,7 @@
 #![allow(unused_imports)]
 use crate::schema::snapshot::{DxfBlock, DxfEntity, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfHeaderVar, DxfLayer, DxfLinetype, DxfOtherTable, DxfStyle, DxfTables, DxfTag, DxfValue, DxfVertex};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use super::modern_entities::{modern_entity, modern_entity_codes};
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn hex_encode(bytes: &[u8]) -> String {
@@ -198,7 +199,7 @@ pub fn dec_vertices(s: &str) -> Result<Vec<DxfVertex>, String> {
 }
 
 /// 📐️ `DxfEntity` (data-carrying enum, the whole entity — not its diff): tag prefix per kind,
-/// `L`=Line, `C`=Circle, `A`=Arc, `W`=Polyline, `T`=Text, `S`=Solid, `I`=Insert, `O`=Other.
+/// `L`=Line, `C`=Circle, `A`=Arc, `W`=Polyline, `T`=Text, `S`=Solid, `I`=Insert, `O`=Other, `G`=the entities added after R12, by their canonical group codes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn enc_dxf_entity(e: &DxfEntity) -> String {
     match e {
@@ -220,6 +221,10 @@ pub fn enc_dxf_entity(e: &DxfEntity) -> String {
             format!("I[{},{},{},{},{},{}]", enc_str(block_name), enc_point3(position), enc_point3(scale), enc_f64(*rotation), enc_str(layer), enc_group_codes(unknown_group_codes))
         }
         DxfEntity::Other(DxfOther { kind, group_codes }) => format!("O[{},{}]", enc_str(kind), enc_group_codes(group_codes)),
+        modern => {
+            let (kind, codes) = modern_entity_codes(modern).expect("every other variant is a modern entity");
+            format!("G[{},{}]", enc_str(kind), enc_group_codes(&codes))
+        }
     }
 }
 
@@ -267,6 +272,12 @@ pub fn dec_dxf_entity(s: &str) -> Result<DxfEntity, String> {
             let parts = split_top_level(inner, ',');
             let [kind, group_codes] = parts.as_slice() else { return Err(format!("entity other: expected 2 fields, got {}", parts.len())) };
             Ok(DxfEntity::Other(DxfOther { kind: dec_str(kind)?, group_codes: dec_group_codes(group_codes)? }))
+        }
+        "G" => {
+            let parts = split_top_level(inner, ',');
+            let [kind, group_codes] = parts.as_slice() else { return Err(format!("entity modern: expected 2 fields, got {}", parts.len())) };
+            let kind = dec_str(kind)?;
+            modern_entity(&kind, &dec_group_codes(group_codes)?).ok_or_else(|| format!("dxf entity: unknown kind {kind:?}"))
         }
         other => Err(format!("dxf entity: unknown tag {other:?}")),
     }

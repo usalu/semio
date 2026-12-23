@@ -106,5 +106,21 @@
     "en": "Rename Note"
    }
   }
+ ],
+ "addresses": [
+  {
+   "slot": "content",
+   "childId": "c1",
+   "inSlot": 1,
+   "kind": "set-node-param",
+   "address": "content"
+  },
+  {
+   "slot": "sheets",
+   "childId": "a1",
+   "inSlot": 2,
+   "kind": "rename",
+   "address": "sheets:a1"
+  }
  ]
 }

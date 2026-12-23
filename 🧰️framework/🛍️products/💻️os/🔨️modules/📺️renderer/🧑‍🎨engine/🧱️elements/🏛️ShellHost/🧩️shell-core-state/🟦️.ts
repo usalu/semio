@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useShellCoreState` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import type { TransientNotice } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { type DocumentCheckInStatusV1 } from "@semio-tech/framework/document/check-in";
 import { OwnedTutorialRunV1, type TutorialInverseV1 } from "../🗨️dialog-origin/🎥️tutorial/🟦️.ts";
@@ -168,7 +169,7 @@ export type ShellForwardSlots = {
   tutorialClockRef: RefObject<TutorialClock | null>;
   isViewerReadOnlyFault: (error: unknown) => boolean;
   isMutationRejectedFault: (error: unknown) => boolean;
-  showTransientNotice: (message: string, kind?: Severity, code?: string) => void;
+  showTransientNotice: (message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void;
   showMutationRejectedNotice: (fault: Fault) => void;
 };
 

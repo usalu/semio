@@ -23,7 +23,77 @@ impl Descriptor256 {
 /// 📏️ Hamming distance between two descriptors: population count of the XOR of each of the 4 words, summed.
 /// <https://en.wikipedia.org/wiki/Hamming_distance>
 pub fn hamming(a: &Descriptor256, b: &Descriptor256) -> u32 {
-    a.0.iter().zip(b.0.iter()).map(|(&x, &y)| (x ^ y).count_ones()).sum()
+    (a.0[0] ^ b.0[0]).count_ones() + (a.0[1] ^ b.0[1]).count_ones() + (a.0[2] ^ b.0[2]).count_ones() + (a.0[3] ^ b.0[3]).count_ones()
+}
+
+/// 🎯️ Nearest and second-nearest candidate of one descriptor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub struct NearestPair {
+    pub index: u32,
+    pub distance: u32,
+    pub second_distance: u32,
+}
+
+impl NearestPair {
+    const NONE: Self = Self { index: u32::MAX, distance: u32::MAX, second_distance: u32::MAX };
+
+    fn offer(&mut self, index: u32, distance: u32) {
+        if distance < self.distance {
+            self.second_distance = self.distance;
+            self.distance = distance;
+            self.index = index;
+        } else if distance < self.second_distance {
+            self.second_distance = distance;
+        }
+    }
+}
+
+/// 🤝️ Resumable brute-force matching of two descriptor sets that compares every pair exactly once,
+/// keeping the nearest neighbours of both directions, so a cross check costs no second pass.
+/// Ties go to the lower index in either direction.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct PairMatcher {
+    forward: Vec<NearestPair>,
+    backward: Vec<NearestPair>,
+}
+
+impl PairMatcher {
+    pub fn new(query: usize, train: usize) -> Self {
+        Self { forward: Vec::with_capacity(query), backward: vec![NearestPair::NONE; train] }
+    }
+
+    /// ⏳️ Compares whole query rows until `comparison_budget` is spent; `true` once every row is done.
+    pub fn advance(&mut self, query: &[Descriptor256], train: &[Descriptor256], comparison_budget: usize) -> bool {
+        let mut spent = 0usize;
+        while self.forward.len() < query.len() && spent < comparison_budget.max(1) {
+            let row = self.forward.len() as u32;
+            let descriptor = &query[row as usize];
+            let mut nearest = NearestPair::NONE;
+            for (column, (candidate, back)) in train.iter().zip(self.backward.iter_mut()).enumerate() {
+                let distance = hamming(descriptor, candidate);
+                nearest.offer(column as u32, distance);
+                back.offer(row, distance);
+            }
+            self.forward.push(nearest);
+            spent += train.len().max(1);
+        }
+        self.forward.len() == query.len()
+    }
+
+    /// 📶️ Query rows compared so far.
+    pub fn completed_rows(&self) -> usize {
+        self.forward.len()
+    }
+
+    /// ➡️ The nearest train descriptors of every completed query row.
+    pub fn forward(&self) -> &[NearestPair] {
+        &self.forward
+    }
+
+    /// ⬅️ The nearest query descriptors of every train row.
+    pub fn backward(&self) -> &[NearestPair] {
+        &self.backward
+    }
 }
 
 type BriefOffsetPair = ((i32, i32), (i32, i32));
@@ -343,3 +413,71 @@ pub fn forward_backward_prune(pyr_a: &Pyramid, pyr_b: &Pyramid, points: &[(f32, 
     }
 }
 // #endregion 🔖️Flow
+
+/// 🗂️ Words of the picture index's vocabulary.
+const PICTURE_WORDS: usize = 256;
+
+/// 🗂️ Descriptors of one picture that vote for its words.
+const PICTURE_SAMPLES: usize = 256;
+
+/// 🗂️ A compact appearance index over the pictures of one capture: a vocabulary taken evenly from the capture's own
+/// descriptors, one word histogram per picture, and tf-idf cosine similarity between them.
+#[derive(Default, semio_framework_value::RetireOwned)]
+pub struct PictureIndex {
+    vocabulary: Vec<Descriptor256>,
+    histograms: Vec<Vec<u32>>,
+    occurrences: Vec<u32>,
+}
+
+/// 🎯️ Up to `count` items spread evenly over `items`.
+fn evenly<T: Copy>(items: &[T], count: usize) -> impl Iterator<Item = T> + '_ {
+    let count = count.min(items.len());
+    (0..count).map(move |index| items[index * items.len() / count])
+}
+
+impl PictureIndex {
+    /// 🔢️ Pictures already indexed.
+    pub fn len(&self) -> usize {
+        self.histograms.len()
+    }
+
+    /// 🕳️ Whether no picture is indexed.
+    pub fn is_empty(&self) -> bool {
+        self.histograms.is_empty()
+    }
+
+    /// ➕️ Indexes the next picture of `capture`, the descriptors of every picture of it in capture order.
+    pub fn add(&mut self, capture: &[Vec<Descriptor256>]) {
+        if self.vocabulary.is_empty() {
+            let share = PICTURE_WORDS.div_ceil(capture.len().max(1));
+            let pool: Vec<Descriptor256> = capture.iter().flat_map(|picture| evenly(picture, share)).collect();
+            self.vocabulary = evenly(&pool, PICTURE_WORDS).collect();
+            self.occurrences = vec![0; self.vocabulary.len()];
+        }
+        let mut histogram = vec![0_u32; self.vocabulary.len()];
+        for descriptor in evenly(&capture[self.histograms.len()], PICTURE_SAMPLES) {
+            if let Some(word) = (0..self.vocabulary.len()).min_by_key(|&word| hamming(&descriptor, &self.vocabulary[word])) {
+                histogram[word] += 1;
+            }
+        }
+        for (total, &count) in self.occurrences.iter_mut().zip(&histogram) {
+            *total += u32::from(count > 0);
+        }
+        self.histograms.push(histogram);
+    }
+
+    /// 🔍️ The `count` indexed pictures most alike `picture` that lie more than `beyond` places from it in capture order.
+    pub fn most_alike(&self, picture: usize, beyond: usize, count: usize) -> Vec<usize> {
+        let pictures = self.histograms.len() as f64;
+        let rarity: Vec<f64> = self.occurrences.iter().map(|&seen| (1.0 + pictures / f64::from(seen.max(1))).ln()).collect();
+        let weigh = |histogram: &[u32]| -> Vec<f64> {
+            let weighted: Vec<f64> = histogram.iter().zip(&rarity).map(|(&count, rarity)| f64::from(count) * rarity).collect();
+            let length = weighted.iter().map(|value| value * value).sum::<f64>().sqrt().max(f64::MIN_POSITIVE);
+            weighted.into_iter().map(|value| value / length).collect()
+        };
+        let own = weigh(&self.histograms[picture]);
+        let mut scored: Vec<(f64, usize)> = (0..self.histograms.len()).filter(|&other| other.abs_diff(picture) > beyond).map(|other| (weigh(&self.histograms[other]).iter().zip(&own).map(|(a, b)| a * b).sum(), other)).collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        scored.into_iter().take(count).map(|(_, other)| other).collect()
+    }
+}

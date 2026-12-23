@@ -24,6 +24,39 @@
     },
     "domainId": {
       "type": "string"
+    },
+    "selectedIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "renameBlock",
+          "renameStep",
+          "removeBlocks",
+          "moveBlocks",
+          "duplicateBlocks",
+          "duplicateStep",
+          "copyBlocks",
+          "cutBlocks",
+          "pasteBlocks",
+          "addBlockAt"
+        ]
+      }
+    },
+    "rowExtent": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "selectedCount": {
+      "type": "integer",
+      "minimum": 0
     }
   },
   "required": [
@@ -69,6 +102,18 @@
         },
         "target": {
           "$ref": "#/definitions/target"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "badges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/badge"
+          }
+        },
+        "preview": {
+          "$ref": "#/definitions/preview"
         }
       },
       "required": [
@@ -99,6 +144,14 @@
         },
         "target": {
           "$ref": "#/definitions/target"
+        },
+        "blockOffset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blockCount": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -120,12 +173,75 @@
         },
         "iconId": {
           "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
         "blockKind",
         "label",
         "iconId"
+      ]
+    },
+    "badge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "iconId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ]
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "type": "string",
+          "enum": [
+            "line",
+            "paragraph",
+            "number",
+            "choice",
+            "choices",
+            "menu",
+            "toggle",
+            "slider",
+            "date",
+            "time",
+            "color",
+            "file",
+            "scale",
+            "media",
+            "signature",
+            "grid"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "placeholder": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "control"
       ]
     }
   }

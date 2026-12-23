@@ -1,14 +1,14 @@
-//! 🧵️ Rewriting retained document commands: the document tool ids and limits, the bounded document job factory and the document tool job builder.
+//! 🧵️ Rewriting retained commands: the tool ids and limits, the one bounded work of every document and preview verb, its job
+//! factory and the document tool job builder.
 
 use super::*;
+use crate::editor::rewriting::commands;
+use crate::editor::rewriting::preview::owner::RewritingInstanceOwner;
+use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
 
 //#region 🧵️RetainedDocumentCommands
-/// 🧾️ Document verbs as bounded first-step tools (ticket 26/09/17/TRINITY-PLUGIN-END-TO-END): the framework
-/// refuses UI dispatch of every command not classified `Migrated`, which left every rule edit dead in the
-/// shell. Each verb publishes granular `RewriteRuleMutation`s on the artifact lane — the working-graph verbs (`patchNodes`,
-/// `addWorkingNode`, a working-canvas `nodeGraphEdit`) ONE edit of the composed `workingGraph` child (design §20.15) — except
-/// `resetRule`, a host-applied `Effect::LoadDocument`.
-pub const REWRITING_DOCUMENT_TOOL_IDS: &[&str] = &["addRuleClause", "resetRule", "setActiveExample", "setParameter", "patchNodes", "nodeGraphEdit", "setLhsJson", "setRhsJson", "reorganize", "addWorkingNode"];
+/// 🧾️ Every verb that edits the document or moves through the preview, as bounded first-step tools.
+pub const REWRITING_DOCUMENT_TOOL_IDS: &[&str] = &["resetRule", "setActiveExample", "reorganize", "patchNodes", "nodeGraphEdit", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setAssignment", "removeAssignment", "setCondition", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite"];
 
 const REWRITING_DOCUMENT_PAYLOAD_SCHEMA: &str = "trinity.rewriting.document-command.v1";
 
@@ -19,46 +19,89 @@ fn rewriting_document_contract() -> semio_framework::ToolExecutionContract {
 }
 
 fn rewriting_document_extent(command: &TrinityRewritingCommand, _snapshot: &RewritingSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
-    let bytes = match command {
-        TrinityRewritingCommand::NodeGraphEdit { surface_id, operations_json } => surface_id.len().checked_add(operations_json.len())?,
-        TrinityRewritingCommand::SetLhsJson { value } | TrinityRewritingCommand::SetRhsJson { value } => value.len(),
-        TrinityRewritingCommand::SetParameter { name, value } => name.len().checked_add(value.len())?,
-        TrinityRewritingCommand::AddRuleClause { kind } => kind.len(),
-        TrinityRewritingCommand::SetActiveExample { example_id } => example_id.len(),
-        TrinityRewritingCommand::PatchNodes { node_ids, field, value } => node_ids.iter().map(String::len).try_fold(field.len().checked_add(value.len())?, usize::checked_add)?,
-        TrinityRewritingCommand::AddWorkingNode { kind, name, .. } => kind.as_ref().map_or(0, String::len).checked_add(name.as_ref().map_or(0, String::len))?.checked_add(16)?,
-        TrinityRewritingCommand::ResetRule | TrinityRewritingCommand::Reorganize => 1,
-        _ => return None,
-    };
+    let bytes = <TrinityRewritingCommand as protocol::OpText>::print_op(command).len();
     (bytes <= REWRITING_DOCUMENT_RAW_BYTES).then_some(1)
 }
 
-#[expect(clippy::too_many_arguments, reason = "The retained command reducer implements the framework's eight-argument callback contract.")]
-fn rewriting_document_reduce(
+fn selection<'a>(interaction: &'a protocol::InteractionState, domain: &str) -> &'a [String] {
+    interaction.selection.get(domain).map_or(&[], |selection| selection.ids.as_slice())
+}
+
+/// 🧮️ What a command edits; preview verbs change the instance's preview state and emit nothing, except `applyRewrite`.
+pub fn reduce(
     command: &TrinityRewritingCommand,
     state: &RewritingSnapshot,
-    _config: &NoConfig,
-    _history: &semio_plugin::HistoryView,
     interaction: &protocol::InteractionState,
-    _hover: &semio_plugin::app::InteractionHoverState,
-    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<TrinityRewritingPlayApp>>>,
-    operation: &semio_plugin::AppOperationContext,
+    children: Option<&semio_plugin::app::ChildContentView>,
+    owner: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>,
+    authoring_seed: &str,
 ) -> Result<Emit<RewriteRuleMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    use crate::editor::rewriting::commands;
-    let children = || context.map(|context| context.children.as_ref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("trinity.rewriting.child-refused"), "the retained document command carries no child view"));
+    use TrinityRewritingCommand as Command;
+    let children = || children.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("trinity.rewriting.child-refused"), "the retained command carries no child view"));
+    let instance = || owner.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("trinity.rewriting.child-refused"), "the preview verb carries no instance owner"));
+    let rules = selection(interaction, RULE_DOMAIN);
+    let graph = selection(interaction, GRAPH_DOMAIN);
     Ok(match command {
-        TrinityRewritingCommand::NodeGraphEdit { surface_id, operations_json } => commands::node_graph_edit::node_graph_edit(state, children()?, surface_id, operations_json, &operation.authoring_seed)?,
-        TrinityRewritingCommand::SetLhsJson { value } => commands::set_lhs::set_lhs(state, value)?,
-        TrinityRewritingCommand::SetRhsJson { value } => commands::set_rhs::set_rhs(state, value)?,
-        TrinityRewritingCommand::SetParameter { name, value } => commands::set_parameter::set_parameter(state, name, value),
-        TrinityRewritingCommand::AddRuleClause { kind } => commands::add_rule_clause_command::add_rule_clause_command(state, kind)?,
-        TrinityRewritingCommand::ResetRule => commands::reset_rule::reset_rule(state),
-        TrinityRewritingCommand::SetActiveExample { example_id } => commands::set_active_example::set_active_example(example_id),
-        TrinityRewritingCommand::PatchNodes { node_ids, field, value } => commands::patch_nodes::patch_nodes(state, children()?, node_ids, interaction.selection.get("graph").map_or(&[][..], |selection| selection.ids.as_slice()), field, value)?,
-        TrinityRewritingCommand::Reorganize => commands::reorganize::reorganize(state),
-        TrinityRewritingCommand::AddWorkingNode { kind, name, x, y } => commands::add_working_node_command::add_working_node_command(state, children()?, kind.as_deref(), name.as_deref(), *x, *y)?,
-        _ => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("app.command.tool-mismatch"), "the rewriting document reducer received a command outside its tool roster")),
+        Command::NodeGraphEdit { surface_id, operations_json } => commands::node_graph_edit::node_graph_edit(state, children()?, surface_id, operations_json, authoring_seed)?,
+        Command::ResetRule => commands::reset_rule::reset_rule(state),
+        Command::SetActiveExample { example_id } => commands::set_active_example::set_active_example(example_id),
+        Command::PatchNodes { node_ids, field, value } => commands::patch_nodes::patch_nodes(state, children()?, node_ids, graph, field, value)?,
+        Command::Reorganize => commands::reorganize::reorganize(state),
+        Command::AddWorkingNode { kind, name, x, y } => commands::add_working_node_command::add_working_node_command(state, children()?, kind.as_deref(), name.as_deref(), *x, *y)?,
+        Command::RuleFromSelection { ids } => commands::rule_edits::rule_from_selection(state, children()?, ids, graph)?,
+        Command::SelectMatch { .. } | Command::ScrubStep { .. } | Command::CancelPreview | Command::RestartPreview | Command::SetParameter { commit: false, .. } => {
+            instance()?.with_mut::<RewritingInstanceOwner, _>(|held| {
+                commands::preview_controls::navigate(&mut held.preview, command);
+                held.wake();
+                Ok(())
+            })?;
+            Emit::default()
+        }
+        Command::ApplyRewrite { confirmed } => {
+            let children = children()?;
+            instance()?.with_mut::<RewritingInstanceOwner, _>(|held| commands::preview_controls::apply(&held.preview, state, children, *confirmed))?
+        }
+        _ => commands::rule_edits::emit(state, command, rules)?,
     })
+}
+
+struct RewritingWork {
+    tool_id: &'static str,
+    consumed: bool,
+}
+
+impl ArtifactCommandWork<EditorApp<TrinityRewritingPlayApp>> for RewritingWork {
+    fn tool_id(&self) -> &'static str {
+        self.tool_id
+    }
+
+    fn extent(&self, command: &TrinityRewritingCommand, snapshot: &RewritingSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<TrinityRewritingPlayApp>>>) -> Option<usize> {
+        rewriting_document_extent(command, snapshot, interaction)
+    }
+
+    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<TrinityRewritingPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() })
+    }
+
+    fn terminal_frame_release_bytes(&self) -> Option<usize> {
+        Some(size_of::<Self>())
+    }
+
+    fn reports_progress(&self) -> bool {
+        false
+    }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<TrinityRewritingPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<TrinityRewritingPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        self.step_with_instance_owner(input, None, cx)
+    }
+
+    fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<TrinityRewritingPlayApp>>, owner: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<TrinityRewritingPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        if std::mem::replace(&mut self.consumed, true) {
+            return Err(Fault::from("retained-command-bounded-work-repeated").into());
+        }
+        let children = input.context.map(|context| context.children.as_ref());
+        reduce(input.command, input.snapshot, input.interaction, children, owner, &input.operation.authoring_seed).map(ArtifactCommandWorkStep::Complete).map_err(Into::into)
+    }
 }
 
 pub(super) struct RewritingDocumentJobFactory {
@@ -90,27 +133,55 @@ impl semio_framework::ToolJobFactory for RewritingDocumentJobFactory {
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: REWRITING_DOCUMENT_RAW_BYTES, checkpoint_resume: false);
 }
 
+const fn lanes(tool: &'static str, lanes: &'static [semio_plugin::ArtifactToolPublicationLane]) -> semio_plugin::ArtifactToolPublicationContract {
+    semio_plugin::ArtifactToolPublicationContract { tool_id: tool, lanes }
+}
+
+const RULE: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact];
+const CHILD: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Child];
+const BOTH: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Child];
+const HOST: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::HostOnly];
+
 impl semio_plugin::ArtifactOwnedToolJobFactory for RewritingDocumentJobFactory {
     type Owner = EditorApp<TrinityRewritingPlayApp>;
     const TOOL_IDS: &'static [&'static str] = REWRITING_DOCUMENT_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = REWRITE_RULE_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "addRuleClause", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "resetRule", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "setParameter", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "patchNodes", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Child] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "setLhsJson", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "setRhsJson", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "reorganize", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "addWorkingNode", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        lanes("resetRule", HOST),
+        lanes("setActiveExample", HOST),
+        lanes("reorganize", RULE),
+        lanes("patchNodes", CHILD),
+        lanes("nodeGraphEdit", BOTH),
+        lanes("addWorkingNode", CHILD),
+        lanes("addRuleNode", RULE),
+        lanes("addConnectedNode", RULE),
+        lanes("connectSelected", RULE),
+        lanes("setRole", RULE),
+        lanes("deleteRuleElements", RULE),
+        lanes("renameVariable", RULE),
+        lanes("changeKind", RULE),
+        lanes("toggleDirected", RULE),
+        lanes("toggleEnsure", RULE),
+        lanes("addPort", RULE),
+        lanes("removePort", RULE),
+        lanes("setAssignment", RULE),
+        lanes("removeAssignment", RULE),
+        lanes("setCondition", RULE),
+        lanes("setStrategy", RULE),
+        lanes("setParameter", RULE),
+        lanes("addParameter", RULE),
+        lanes("removeParameter", RULE),
+        lanes("ruleFromSelection", RULE),
+        lanes("selectMatch", HOST),
+        lanes("scrubStep", HOST),
+        lanes("cancelPreview", HOST),
+        lanes("restartPreview", HOST),
+        lanes("applyRewrite", CHILD),
     ];
 }
 
 pub(super) fn rewriting_build_document_tool_job(request: &mut Option<semio_plugin::app::ArtifactOwnedToolJobRequest<EditorApp<TrinityRewritingPlayApp>>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
     let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-    use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
     let tool_id = TrinityRewritingPlayApp::command_id(&original.command);
     if tool_id != original.tool_id {
         return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Rewriting command does not match its exact registered tool").into());
@@ -118,6 +189,6 @@ pub(super) fn rewriting_build_document_tool_job(request: &mut Option<semio_plugi
     if rewriting_document_extent(&original.command, &original.snapshot, &original.interaction_state) != Some(1) {
         return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "the rewriting command exceeds the capacity of one bounded edit").into());
     }
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, TrinityRewritingPlayApp::command_id, REWRITING_DOCUMENT_RAW_BYTES, 1, false, |_| BoundedArtifactCommandWork::new(tool_id, rewriting_document_reduce, rewriting_document_extent))
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, TrinityRewritingPlayApp::command_id, REWRITING_DOCUMENT_RAW_BYTES, 1, false, |_| RewritingWork { tool_id, consumed: false })
 }
 //#endregion 🧵️RetainedDocumentCommands

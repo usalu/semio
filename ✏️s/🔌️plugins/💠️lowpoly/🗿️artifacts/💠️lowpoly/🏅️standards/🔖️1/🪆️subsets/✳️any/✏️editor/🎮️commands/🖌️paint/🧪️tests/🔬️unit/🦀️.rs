@@ -11,7 +11,7 @@ use semio_s_artifact_lowpoly_lowpoly_editor::LowpolyCommand;
 use semio_plugin::PluginApp;
 
 fn pixels(a: &LowpolyApp) -> Vec<u8> {
-    a.snapshot().expect("projection").objects[0].paint_layers[0].materialized_pixels().expect("canonical paint layer")
+    a.snapshot().expect("projection").objects[0].paint_layers[0].materialized_pixels(256).expect("canonical paint layer")
 }
 
 fn at(object_id: &str, u: f32, phase: Option<&str>) -> LowpolyCommand {
@@ -86,7 +86,7 @@ async fn a_uv_canvas_stroke_is_one_edit_and_a_stray_move_is_nothing() {
     dispatch(&mut a, LowpolyCommand::CanvasPointerDown(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_down::CanvasPointerDown { object_id: None, u: None, v: None, x: Some(0.0), y: Some(0.0) })).await;
     dispatch(&mut a, LowpolyCommand::CanvasPointerMove(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_move::CanvasPointerMove { object_id: None, u: None, v: None, x: Some(20.0), y: Some(0.0), samples: Some(vec![[10.0, 0.0], [20.0, 0.0]]) })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before, "mid-stroke canvas moves are no edits");
-    dispatch(&mut a, LowpolyCommand::CanvasPointerUp(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_up::CanvasPointerUp { cancelled: Some(false) })).await;
+    dispatch(&mut a, LowpolyCommand::CanvasPointerUp(semio_s_artifact_lowpoly_lowpoly_commands::paint::canvas_pointer_up::CanvasPointerUp { cancelled: Some(false), shift: None, ctrl: None })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before + 1, "the release commits one edit");
     let row = last_row(&mut a).await;
     assert!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string().starts_with("Paint a stroke of 3 dabs"), "the press dab and both samples: {:?}", row.label);
@@ -124,13 +124,13 @@ async fn terminal_paint_phase_settles_after_switching_to_eyedropper() {
     let operation = semio_plugin::AppOperationContext { app_instance_id: 7, parent_document_id: "paint-terminal-test".into(), operation_id: 11, generation: 13, canonical_base_revision: [17; 32], retained: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance, authoring_seed: "paint-terminal-test".into() };
     for case in fixture["cases"].as_array().unwrap() {
         let brush = LowpolyConfig { paint_utility: fixture["initialUtility"].as_str().unwrap().into(), ..Default::default() };
-        let started = lowpoly_paint_step(Some("stream"), None, None, &point, true, &snapshot, &brush, &paint_context(LowpolyTransient::default()), &operation).unwrap();
+        let started = lowpoly_paint_step(Some("stream"), None, None, &point, true, false, &snapshot, &brush, &paint_context(LowpolyTransient::default()), &operation).unwrap();
         let ArtifactCommandWorkStep::CompleteWithEphemeral { emit, mut ephemeral } = started else { panic!("press opens a retained gesture") };
         assert!(emit.artifact_mutations.is_empty());
         let LowpolyTransientMutation::Snapshot { transient } = ephemeral.transient.remove(0);
         assert!(transient.paint("").is_some());
         let sampled = LowpolyConfig { paint_utility: fixture["terminalUtility"].as_str().unwrap().into(), ..brush };
-        let terminal = lowpoly_paint_step(case["phase"].as_str(), case["reason"].as_str(), None, &point, false, &snapshot, &sampled, &paint_context(transient), &operation).unwrap();
+        let terminal = lowpoly_paint_step(case["phase"].as_str(), case["reason"].as_str(), None, &point, false, false, &snapshot, &sampled, &paint_context(transient), &operation).unwrap();
         let ArtifactCommandWorkStep::CompleteWithEphemeral { emit, mut ephemeral } = terminal else { panic!("terminal phase closes the retained gesture") };
         let LowpolyTransientMutation::Snapshot { transient } = ephemeral.transient.remove(0);
         assert!(transient.paint("").is_none());
@@ -139,5 +139,70 @@ async fn terminal_paint_phase_settles_after_switching_to_eyedropper() {
         if let Some(semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation::ApplyPaintStroke(stroke)) = emit.artifact_mutations.first() {
             assert_eq!(stroke.points.len(), 1, "terminal eyedropper coordinates do not add a brush dab");
         }
+    }
+}
+
+fn layer_op(op: &str, index: u32, value: Option<&str>) -> LowpolyCommand {
+    LowpolyCommand::PaintLayer(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_layer::PaintLayer { object_id: None, op: op.into(), index: Some(index), value_json: value.map(str::to_string) })
+}
+
+fn stack(a: &LowpolyApp) -> Vec<(String, String, f32)> {
+    a.snapshot().expect("projection").objects[0].paint_layers.iter().map(|layer| (layer.name.clone(), layer.blend_mode.clone(), layer.opacity)).collect()
+}
+
+/// 🗂️ The layer stack is edited through `paintLayer`: duplicate, rename, blend, opacity, move, merge and delete.
+#[semio_framework_async_macros::async_test]
+async fn the_layer_stack_is_editable() {
+    let mut a = app().await;
+    let base = stack(&a)[0].0.clone();
+    dispatch(&mut a, layer_op("duplicate", 0, None)).await;
+    dispatch(&mut a, layer_op("rename", 1, Some("\"Shade\""))).await;
+    dispatch(&mut a, layer_op("blend", 1, Some("\"multiply\""))).await;
+    dispatch(&mut a, layer_op("opacity", 1, Some("0.5"))).await;
+    assert_eq!(stack(&a)[1], ("Shade".to_string(), "multiply".to_string(), 0.5));
+    dispatch(&mut a, layer_op("move", 1, Some("0"))).await;
+    assert_eq!(stack(&a)[0].0, "Shade");
+    assert_eq!(stack(&a)[1].0, base);
+    dispatch(&mut a, layer_op("mergeDown", 1, None)).await;
+    assert_eq!(stack(&a).len(), 1);
+    dispatch(&mut a, layer_op("duplicate", 0, None)).await;
+    dispatch(&mut a, layer_op("delete", 1, None)).await;
+    assert_eq!(stack(&a).len(), 1);
+}
+
+/// 🗂️ Duplicate and move are their own mutations: one edit each, the copy directly above its source, undone exactly.
+#[semio_framework_async_macros::async_test]
+async fn duplicating_and_moving_a_layer_are_one_edit_each_and_undo_exactly() {
+    let layer_op = |op: &str, index: u32, value: Option<&str>| LowpolyCommand::PaintLayer(semio_s_artifact_lowpoly_lowpoly_commands::paint::paint_layer::PaintLayer { object_id: None, op: op.into(), index: Some(index), value_json: value.map(str::to_string) });
+    let names = |a: &LowpolyApp| a.snapshot().expect("projection").objects[0].paint_layers.iter().map(|layer| layer.name.clone()).collect::<Vec<_>>();
+    let mut a = app().await;
+    let original = names(&a);
+    let edits = committed_edits(&mut a).await;
+    dispatch(&mut a, layer_op("duplicate", 0, None)).await;
+    let copied = names(&a);
+    assert_eq!(copied[1], format!("{} 2", original[0]));
+    assert_eq!(committed_edits(&mut a).await, edits + 1);
+    dispatch(&mut a, layer_op("move", 1, Some("0"))).await;
+    assert_eq!(names(&a)[0], copied[1]);
+    assert_eq!(committed_edits(&mut a).await, edits + 2);
+    act(&mut a, "undo", serde_json::json!({})).await;
+    assert_eq!(names(&a), copied);
+    act(&mut a, "undo", serde_json::json!({})).await;
+    assert_eq!(names(&a), original);
+}
+
+/// 🫳️ A layer row dropped before or after another one lands on that side of it, as one `reorder-paint-layer`; a drop beside
+/// itself changes nothing. The arguments are the host's: the dragged row's payload, the target row and the edge.
+#[semio_framework_async_macros::async_test]
+async fn a_dropped_layer_row_lands_beside_the_target() {
+    let names = |a: &LowpolyApp| a.snapshot().expect("projection").objects[0].paint_layers.iter().map(|layer| layer.name.clone()).collect::<Vec<_>>();
+    let mut a = app().await;
+    for name in ["B", "C"] {
+        dispatch(&mut a, LowpolyCommand::AddPaintLayer(semio_s_artifact_lowpoly_lowpoly_commands::paint::add_paint_layer::AddPaintLayer { object_id: None, name: Some(name.into()) })).await;
+    }
+    let first = names(&a)[0].clone();
+    for (index, target, position, expected) in [(0, 2, "after", ["B", "C", first.as_str()]), (2, 0, "before", [first.as_str(), "B", "C"]), (2, 0, "after", [first.as_str(), "C", "B"]), (1, 2, "before", [first.as_str(), "C", "B"])] {
+        act(&mut a, "paintLayer", serde_json::json!({ "op": "drop", "index": index, "targetId": format!("lowpoly-layer:{target}"), "dropPosition": position })).await;
+        assert_eq!(names(&a), expected, "drag {index} {position} {target}");
     }
 }

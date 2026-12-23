@@ -1,12 +1,47 @@
 //! 🧰️ Bim domain model: the engine-independent data tree, stable ids, containment and the face rules shared by all operators.
 
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 
 pub const NODE_LIMIT: usize = 20_000;
 pub const DEPTH_LIMIT: usize = 32;
 pub const TOLERANCE: f64 = 1e-9;
+/// 🍰️ Items processed between two yields of a job.
+pub const SLICE: usize = 256;
 pub const OPENINGS: [&str; 3] = ["window", "door", "opening"];
 const CHILD_KEYS: [&str; 6] = ["buildings", "stories", "slab", "elements", "spaces", "hosted"];
+
+/// ⏸️ Yields after every slice of work so a job can report progress and observe cancellation.
+#[derive(Default)]
+pub struct Pace {
+    used: usize,
+}
+
+struct Yield(bool);
+
+impl Future for Yield {
+    type Output = ();
+    fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> {
+        if self.0 {
+            return Poll::Ready(());
+        }
+        self.0 = true;
+        Poll::Pending
+    }
+}
+
+impl Pace {
+    /// 👣️ Counts one item of work.
+    pub async fn tick(&mut self) {
+        self.used += 1;
+        if self.used >= SLICE {
+            self.used = 0;
+            Yield(false).await;
+        }
+    }
+}
 
 /// 🌳️ One value of a model, free of engine ownership rules.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -93,6 +128,32 @@ impl Data {
     pub fn list_at(&self, key: &str) -> Vec<&Data> {
         self.get(key).map(Data::items).unwrap_or_default()
     }
+
+    /// 🪞️ A deep copy that yields between values.
+    pub fn copy<'a>(&'a self, pace: &'a mut Pace) -> Pin<Box<dyn Future<Output = Data> + Send + 'a>> {
+        Box::pin(async move {
+            pace.tick().await;
+            match self {
+                Self::Map(map) => {
+                    let mut copied = BTreeMap::new();
+                    for (key, value) in map {
+                        copied.insert(key.clone(), value.copy(pace).await);
+                    }
+                    Self::Map(copied)
+                }
+                atom => atom.clone(),
+            }
+        })
+    }
+}
+
+/// 🪞️ Copies borrowed values into an owned list, yielding between values.
+pub async fn copies(values: Vec<&Data>, pace: &mut Pace) -> Vec<Data> {
+    let mut out = Vec::with_capacity(values.len());
+    for value in values {
+        out.push(value.copy(pace).await);
+    }
+    out
 }
 
 /// 📏️ Writes a length for a message with at most three decimals.
@@ -152,13 +213,14 @@ pub struct Visit<'a> {
 }
 
 /// 🚶️ Lists a model depth first, parents before children; refuses models beyond the size limits.
-pub fn walk(root: &Data) -> Result<Vec<Visit<'_>>, String> {
+pub async fn walk<'a>(root: &'a Data, pace: &mut Pace) -> Result<Vec<Visit<'a>>, String> {
     let mut out = Vec::new();
     let mut pending = vec![(root, None, 0)];
     while let Some((node, parent, depth)) = pending.pop() {
         if out.len() >= NODE_LIMIT || depth > DEPTH_LIMIT {
             return Err(format!("the model has more than {NODE_LIMIT} elements or {DEPTH_LIMIT} levels"));
         }
+        pace.tick().await;
         let index = out.len();
         out.push(Visit { node, parent, depth });
         pending.extend(children(node).into_iter().rev().map(|child| (child, Some(index), depth + 1)));
@@ -216,13 +278,28 @@ pub fn overlap(a: [f64; 4], b: [f64; 4]) -> bool {
     a[2].min(b[2]) - a[0].max(b[0]) > TOLERANCE && a[3].min(b[3]) - a[1].max(b[1]) > TOLERANCE
 }
 
-/// 🚫️ Why an opening does not lie within its host, if it does not.
-pub fn outside(opening: &Data, host: &Data) -> Option<String> {
+/// 🚫️ The extent of an opening that leaves its host face, along it or across it.
+pub struct Overrun {
+    pub across: bool,
+    pub from: f64,
+    pub to: f64,
+    pub limit: f64,
+}
+
+impl Overrun {
+    /// 💬️ The English sentence of this overrun for an opening and a host of the given kinds.
+    pub fn sentence(&self, opening: &str, host: &str) -> String {
+        let (way, extent) = if self.across { ("across", "height") } else { ("along", "length") };
+        format!("{opening} does not fit in {host}: it spans {} to {} m {way} a {extent} of {} m", shown(self.from), shown(self.to), shown(self.limit))
+    }
+}
+
+/// 🚫️ How an opening leaves its host, if it does.
+pub fn outside(opening: &Data, host: &Data) -> Option<Overrun> {
     let (length, height) = face(host)?;
     let [from, low, to, high] = rectangle(opening);
-    let (kind, host_kind) = (opening.kind(), host.kind());
     if from < -TOLERANCE || to > length + TOLERANCE {
-        return Some(format!("{kind} does not fit in {host_kind}: it spans {} to {} m along a length of {} m", shown(from), shown(to), shown(length)));
+        return Some(Overrun { across: false, from, to, limit: length });
     }
-    (low < -TOLERANCE || high > height + TOLERANCE).then(|| format!("{kind} does not fit in {host_kind}: it spans {} to {} m across a height of {} m", shown(low), shown(high), shown(height)))
+    (low < -TOLERANCE || high > height + TOLERANCE).then_some(Overrun { across: true, from: low, to: high, limit: height })
 }

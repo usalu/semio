@@ -1,0 +1,169 @@
+[
+  {
+    "id": "a-clean-edit-commits",
+    "sessions": [
+      null,
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "reviewing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": true
+      },
+      null
+    ],
+    "ran": [
+      "Begin",
+      "Input",
+      "Accept",
+      "Finalize",
+      "Commit"
+    ],
+    "reason": null
+  },
+  {
+    "id": "a-refused-input-exits",
+    "sessions": [
+      null,
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": {
+            "code": "x",
+            "message": "y"
+          }
+        },
+        "canFinalize": false
+      }
+    ],
+    "ran": [
+      "Begin",
+      "Input",
+      "Exit"
+    ],
+    "reason": "input-refused"
+  },
+  {
+    "id": "a-blocked-replay-exits",
+    "sessions": [
+      null,
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "reviewing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      }
+    ],
+    "ran": [
+      "Begin",
+      "Input",
+      "Accept",
+      "Exit"
+    ],
+    "reason": "replay-blocked"
+  },
+  {
+    "id": "an-open-session-is-left-alone",
+    "sessions": [
+      {
+        "stage": "reviewing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      }
+    ],
+    "ran": [],
+    "reason": "session-open"
+  },
+  {
+    "id": "an-operation-that-does-not-open",
+    "sessions": [
+      null,
+      null
+    ],
+    "ran": [
+      "Begin"
+    ],
+    "reason": "not-editable"
+  },
+  {
+    "id": "a-commit-that-stops-is-exited",
+    "sessions": [
+      null,
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "editing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      },
+      {
+        "stage": "reviewing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": true
+      },
+      {
+        "stage": "choosing",
+        "draft": {
+          "refused": null
+        },
+        "canFinalize": false
+      }
+    ],
+    "ran": [
+      "Begin",
+      "Input",
+      "Accept",
+      "Finalize",
+      "Commit",
+      "Exit"
+    ],
+    "reason": "not-committed"
+  }
+]

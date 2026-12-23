@@ -15,3 +15,7 @@ pub mod standards {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🖊️drawing/🦀️.rs"]
+mod drawing_reader;

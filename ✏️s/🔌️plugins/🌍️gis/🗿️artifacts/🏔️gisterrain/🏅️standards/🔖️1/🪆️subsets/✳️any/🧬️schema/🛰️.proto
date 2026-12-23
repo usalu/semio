@@ -4,6 +4,7 @@ import "🗺️imported-map/🏔️elevation/🛰️.proto";
 package semio.s.gis.gisterrain;
 import "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🛰️.proto";
 message GisTerrainArtifact {
+  // Vertical exaggeration, 0.5 to 5.
   double exaggeration = 1;
   optional ImportedMap imported_map = 2;
   optional semio.framework.schema.artifact_child.ArtifactChild mesh = 3;

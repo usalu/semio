@@ -32,6 +32,7 @@ semio-framework-3d-brep-boolean.workspace = true
 semio-framework-3d-brep-engine.workspace = true
 semio-framework-3d-brep-queries.workspace = true
 semio-framework-3d-brep-representation.workspace = true
+semio-framework-3d-brep-shape-value.workspace = true
 semio-framework-3d-brep-tessellation.workspace = true
 semio-framework-async-macros.workspace = true
 semio-framework-job.workspace = true

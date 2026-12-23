@@ -100,6 +100,18 @@ store::field_set_mutations! {
         held_rows: Vec<String> => SetHeldRows "set-held-rows",
     },
 }
+
+dsl::original_pack_value_operation_receiving!(FlowPresenceMutation);
+
+/// 🚧️ The most held control rows one peer publishes, and the most bytes they take together.
+pub const HELD_ROWS_MAXIMUM: (usize, usize) = (256, 65_536);
+/// 🚧️ Why a longer list of held rows is refused, in English and German.
+pub const HELD_ROWS_REFUSAL: &str = "Too many controls are held at once · Zu viele Regler werden gleichzeitig gehalten";
+
+/// 🚧️ Whether `rows` fit [`HELD_ROWS_MAXIMUM`].
+pub fn held_rows_admitted(rows: &[String]) -> bool {
+    rows.len() <= HELD_ROWS_MAXIMUM.0 && rows.iter().map(String::len).sum::<usize>() <= HELD_ROWS_MAXIMUM.1
+}
 //#endregion 🔖️PresenceMutation
 
 

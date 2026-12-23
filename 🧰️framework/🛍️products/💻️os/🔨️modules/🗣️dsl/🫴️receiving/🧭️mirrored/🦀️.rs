@@ -24,6 +24,7 @@ impl<M:OriginalMirroredOperation+OpBinaryReceiving<DomainFailure=<M::Mirror as O
  fn step_work_demand(&self,source:&[u8],body:usize)->Result<u64,ValueError>{self.inner.step_work_demand(source,body)}
  fn step_item_demand(&self,source:&[u8],body:usize)->Result<usize,ValueError>{self.inner.step_item_demand(source,body)}
  fn step(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.inner.step(source,native,body,grant)}
+ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.inner.step_batched(source,native,body,grant,maximum_work_units)}
  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.inner.step_in(source,native,body,effect)}
  fn domain_failure(&self)->Option<&<M::Mirror as OpBinaryReceiving>::DomainFailure>{self.inner.domain_failure()}
  fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{self.inner.domain_failure_demand()}

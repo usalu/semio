@@ -12,7 +12,7 @@ import laws from "./🔣️.json" with {type:"json"};
 import {ReservationSession} from "../../🗃️state/🟦️.ts";
 import {DocumentBrowserActorReservation} from "../../🟦️.ts";
 import {WorkerWitnessReceiversV1} from "../🟦️.ts";
-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:26 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
 const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
 
 test("reservation facade settles and cancels only exact witness custody",async()=>{

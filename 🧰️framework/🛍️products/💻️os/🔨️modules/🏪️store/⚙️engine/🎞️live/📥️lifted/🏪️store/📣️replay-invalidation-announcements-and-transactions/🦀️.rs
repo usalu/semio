@@ -328,7 +328,7 @@ where
         store_cursor.revision_accumulator.unit_flags.extend(unit_flags.into_iter().map(|(index, flag)| ((digest, offset as usize + index), flag)));
         self.bump(store_log, store_owners, store_cursor, store_live)?;
         self.continue_pending_replay_across_append(store_cursor, before, &open.edit_id, appended);
-        Ok(())
+        store_log.ensure_edit_shown(&open.edit_id)
     }
 
     /// 🧵️ A tick appended to the open transaction's edit — the applied tail — changes nothing a waiting replay already
@@ -351,6 +351,7 @@ where
         let (forwards, inverse, mutation_meta, post, messages, unit_flags) = store_owners.replay_mutations(store_log, &pre_snapshot, mutations, Some(&transaction), identity).await?;
         let actor = edit_actor_from_meta(&mutation_meta).await;
 
+        self.release_checkout(store_log, store_owners, store_cursor, store_live)?;
         store_log.edit_sequence += 1;
         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
         let edit_id = match transaction.requested_edit_id() {
@@ -378,11 +379,13 @@ where
         store_live.replace_current_retained(store_log, store_owners, Arc::new(post.adopt()))?;
         let digest = CursorRevisionAccumulator::hash_record(b"edit-id", &[edit_id.as_bytes()]);
         store_cursor.revision_accumulator.unit_flags.extend(unit_flags.into_iter().map(|(index, flag)| ((digest, index), flag)));
+        let shown_edit_id = edit_id.clone();
         store_log.envelope.open_transaction = Some(OpenToolTransaction { transaction, edit_id });
         match tail {
             Some(key) => store_live.adopt_folded_tail(store_log, store_owners, store_cursor, actor.as_deref(), key)?,
             None => drop(store_live.reproject(store_log, store_owners, store_cursor).await?),
         }
+        store_log.ensure_edit_shown(&shown_edit_id)?;
         self.bump(store_log, store_owners, store_cursor, store_live)
     }
 

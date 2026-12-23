@@ -120,7 +120,7 @@ geo-products-block = "{" geo-product-field+ "}"
 geo-product-field = "dsm-asset-id" "=" name | "dtm-asset-id" "=" name | "ortho-asset-id" "=" name
 qc-block = "{" qc-part* "}"
 qc-part = "reprojection-rms-px" "=" num | "gcp-checkpoint-rmse" "=" num | "mean-track-length" "=" num | "registered-frame-ratio" "=" num | "dense-coverage-ratio" "=" num | watertight-block | "warnings" "=" text-list
-track-record = "id" "=" name "length" "=" INT "class" "=" track-class "mean-speed-m-s" "=" quantity
+track-record = "id" "=" name "length" "=" INT "class" "=" track-class "mean-speed" "=" num
 asset-commit-header = "[" "id" ":" "TEXT" "content-id" ":" "TEXT" "]"
 asset-commit-row = name {name | cell}
 

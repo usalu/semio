@@ -162,7 +162,9 @@ impl RasterHost {
     pub fn cancel_keyboard_marquee(&mut self) -> bool {
         let dragged = self.paint_gesture.as_ref().is_some_and(|gesture| gesture.command.params != gesture::EditParams::None);
         if dragged {
-            self.paint_gesture = None;
+            if let Some(gesture) = self.paint_gesture.take() {
+                self.restore_retouch_preview(gesture.retouch.as_ref());
+            }
         }
         let content = self.content_cancel();
         self.keyboard.anchor.take().is_some() || dragged || content

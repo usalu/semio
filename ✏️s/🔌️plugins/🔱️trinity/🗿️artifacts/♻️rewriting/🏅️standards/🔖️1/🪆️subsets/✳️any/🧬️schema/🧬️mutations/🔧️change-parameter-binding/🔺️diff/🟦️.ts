@@ -1,7 +1,9 @@
-/** 🔺️ rewriting change-parameter-binding/🔺️diff — mirror of the per-key upsert delta builder. */
-import type { ChangeParameterBinding } from "../🟦️.ts";
-import type {PropertyValue} from "../../../🟦️.ts";
+/** 🪛️ Sparse diff of `change-parameter-binding`. */
+import type {ChangeParameterBinding} from "../🟦️.ts";
+import type { RewritingArtifact } from "../../../🟦️.ts";
+import { applied, same, setEntries, unchanged, type MutationOutcome } from "../../🧰️support/🟦️.ts";
 
-export function diff(payload: ChangeParameterBinding): { parameterBindings: Record<string, PropertyValue> } {
-  return { parameterBindings: { [payload.key]: payload.newValue } };
+export function diff(payload: ChangeParameterBinding, base: RewritingArtifact): MutationOutcome {
+  if (same(base.parameterBindings[payload.key], payload.newValue)) return unchanged();
+  return applied({ parameterBindings: setEntries([[payload.key, payload.newValue]]) });
 }

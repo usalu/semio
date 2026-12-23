@@ -122,3 +122,33 @@ fn preflight_reports_card_problems_in_both_languages() {
         }
     }
 }
+
+#[test]
+fn preflight_checks_cards_no_canvas_has_drawn_in_bounded_turns() {
+    use semio_s_artifact_layout_layout_engine::scene::cards;
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let bounds = semio_s_artifact_layout_layout_model::LayoutBounds { x: 1.0, y: 1.0, width: 200.0, height: 4_000.0, rotation: 0.0 };
+    let card = |id: &str, kind: &str, content: String, link_id: Option<String>| Frame::Card { id: id.into(), layer_id: "layer-1".into(), bounds: bounds.clone(), locked: None, visible: None, card_kind: kind.into(), content, link_id };
+    let mut link = document.links[0].clone();
+    (link.id, link.state, link.dpi, link.path, link.hash, link.proxy_data_url) = ("damaged".into(), Some("ready".into()), 300, "a.png".into(), "sha256:damaged".into(), Some("data:image/png;base64,%%%%".into()));
+    document.links.push(link);
+    let slow = format!("{{\"markdown\":\"{}\"}}", "a\\n\\n".repeat(12_000));
+    document.pages[0].frames = vec![card("card-slow", "text", slow, None), card("card-damaged", "image", "{}".into(), Some("damaged".into()))];
+    let labels = LayoutLabels::labels(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
+    let first = run_layout_preflight(&document, labels);
+    let checking = first.iter().find(|issue| issue.code == "card.checking").expect("the slow card reports its progress");
+    assert!(checking.object_id.as_deref() == Some("card-slow") && checking.message.contains("geprüft"), "{}", checking.message);
+    assert!(first.iter().any(|issue| issue.object_id.as_deref() == Some("card-damaged")), "a card behind a slow one is still listed");
+    let mut runs = 1;
+    let last = loop {
+        let issues = run_layout_preflight(&document, labels);
+        runs += 1;
+        if !issues.iter().any(|issue| issue.code == "card.checking") {
+            break issues;
+        }
+        assert!(runs < 1_000, "preflight never finished");
+    };
+    assert!(last.iter().any(|issue| issue.object_id.as_deref() == Some("card-damaged") && issue.code == "card.asset-broken"));
+    cards::assign_refresh(3);
+    assert!(cards::take_refresh(3), "an unfinished check asks to be repeated");
+}

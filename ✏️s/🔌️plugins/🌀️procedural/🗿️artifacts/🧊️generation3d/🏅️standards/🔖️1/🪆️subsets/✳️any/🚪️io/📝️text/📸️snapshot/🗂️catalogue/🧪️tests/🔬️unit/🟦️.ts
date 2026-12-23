@@ -78,7 +78,7 @@ test("every exposed kernel method and mesh operation has exactly one kind", () =
     if (claimed.has(kind)) throw new Error(`${kind} claimed twice`);
     claimed.set(kind, operation);
   }
-  expect(fixture.kernelCoverage.length).toBe(93);
+  expect(fixture.kernelCoverage.length).toBe(94);
   const packaged = JSON.parse(readFileSync(new URL("../../../../../../../../../../../../../🌊️flow/🧩️extensions/📐️brep/🧩️component/🔣️.json", import.meta.url), "utf8"));
   const operations = fixture.meshCoverage.map(({ operation }) => "brep.mesh." + operation).sort();
   for (const topic of packaged.manifest.topicContributions) {

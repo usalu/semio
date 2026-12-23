@@ -3,6 +3,7 @@
 
 use semio_s_artifact_procedural_3d_geometry_inputs::WidgetInputs;
 use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
+use semio_s_artifact_procedural_3d_geometry_value::Notice;
 use semio_s_artifact_procedural_3d_geometry_value::Outputs;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetEvaluation;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
@@ -115,6 +116,14 @@ impl WidgetJob for ReadyJob {
 /// 💼️ An already-finished job from a compute result, at the catalogue quality of `kind`.
 pub fn finish(kind: &Kind, result: Result<Outputs, WidgetFault>) -> Box<dyn WidgetJob> {
     finish_with_quality(kind, result.map(|outputs| (outputs, kind.quality)))
+}
+
+/// 📣️ [`finish`] for a compute that also says what it adjusted.
+pub fn finish_noticed(kind: &Kind, result: Result<(Outputs, Vec<Notice>), WidgetFault>) -> Box<dyn WidgetJob> {
+    Box::new(ReadyJob::new(match result {
+        Ok((outputs, notices)) => WidgetEvaluation::ok(outputs, kind.quality).with_notices(notices),
+        Err(fault) => WidgetEvaluation::faulted(fault, kind.quality),
+    }))
 }
 
 /// 🌀️ An already-finished job whose quality the compute decided itself.

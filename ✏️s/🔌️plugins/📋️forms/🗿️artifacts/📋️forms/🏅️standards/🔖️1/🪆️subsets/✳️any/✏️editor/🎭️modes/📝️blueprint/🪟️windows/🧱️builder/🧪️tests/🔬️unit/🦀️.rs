@@ -44,7 +44,7 @@ async fn block_list_gestures_reach_mounted_document_commands() {
 async fn renders_blueprint_builder_cards() {
     let spec = FormsSnapshot::default();
     let config = FormsConfig::default();
-    let node = render(&spec, &config, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), None).expect("blueprint surface");
+    let node = render(&spec, &config, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &[], &Default::default()).expect("blueprint surface");
     let semio_ui_contract::Component::Surface(props) = node.component else { panic!("blueprint must render a semantic surface") };
     let scene: semio_ui_scene::BlockListScene = semio_ui_scene::decode(&props).expect("block-list payload");
     let expected = crate::as_playbook_spec(&spec);
@@ -67,7 +67,7 @@ async fn definition_declares_the_block_list_surface_and_body_key() {
 #[test]
 fn blueprint_cards_publish_exact_forms_selection_targets() {
     let spec = crate::standards::v1::subsets::any::io::text::snapshot::default_example_spec();
-    let node = render(&spec, &FormsConfig::default(), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), Some("name")).unwrap();
+    let node = render(&spec, &FormsConfig::default(), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &["name".to_string()], &Default::default()).unwrap();
     let semio_ui_contract::Component::Surface(props) = node.component else { panic!("blueprint surface") };
     let scene: semio_ui_scene::BlockListScene = semio_ui_scene::decode(&props).unwrap();
     assert_eq!(scene.domain_id.as_deref(), Some(crate::editor::forms::support::FORMS_INTERACTION_FIELDS));
@@ -75,4 +75,20 @@ fn blueprint_cards_publish_exact_forms_selection_targets() {
     assert_eq!(steps[0]["target"], serde_json::json!({ "granularity": "section", "id": "step:contact" }));
     assert_eq!(steps[0]["blocks"][0]["target"], serde_json::json!({ "granularity": "field", "id": "name" }));
     assert_eq!(scene.selected_id.as_deref(), Some("name"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn only_the_requested_rows_are_delivered_with_their_badges_and_previews() {
+    let spec = crate::standards::v1::subsets::any::io::text::snapshot::default_example_spec();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
+    let window = transient::FormsBuilderWindowTransient::showing(2, 1);
+    let node = render(&spec, &FormsConfig::default(), &view, &[], &window).unwrap();
+    let semio_ui_contract::Component::Surface(props) = node.component else { panic!("blueprint surface") };
+    let scene: semio_ui_scene::BlockListScene = semio_ui_scene::decode(&props).unwrap();
+    assert_eq!(scene.steps.iter().map(|step| step.blocks.len()).sum::<usize>(), 1);
+    assert_eq!(scene.steps[0].block_offset, Some(1));
+    assert_eq!(scene.steps[0].block_count, Some(spec.definition.steps[0].blocks.len() as u32));
+    assert!(scene.steps[0].blocks[0].preview.is_some());
+    assert!(scene.commands.iter().flatten().any(|command| command == "moveBlocks"));
+    assert!(scene.palette.iter().all(|entry| entry.group.is_some()));
 }

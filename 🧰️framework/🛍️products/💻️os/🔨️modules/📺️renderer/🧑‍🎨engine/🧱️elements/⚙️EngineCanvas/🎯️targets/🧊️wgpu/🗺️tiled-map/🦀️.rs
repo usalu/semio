@@ -8,7 +8,7 @@ use semio_renderer_wgpu_engine_registry::engine_surface_registry::{
 use crate::element_contracts::{ScenePointerTarget, WorkerCell};
 use std::collections::HashMap;
 use infinite_world::world::{WorldAssetFault, WorldAssetMetadataId, WorldAssetRequestKind};
-use semio_framework_surface::tiled_map::{tiles as map_tiles, MapHost, MapInteractionIntent};
+use semio_framework_surface::tiled_map::{map_credits, map_legend_text, map_scale_text, tiles as map_tiles, MapEditInput, MapEditKey, MapEditOutcome, MapHost, MapInteractionIntent, MapTileStatus, MapTool};
 use serde_json::Value;
 use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_theme::geometry::Rect;
@@ -231,13 +231,233 @@ pub fn apply_map_tile_bytes(kind: WorldAssetRequestKind, bytes: &[u8]) {
         let Some(host) = entry.map_host.as_mut() else {
             return;
         };
-        let uploaded = if vector { host.upload_vector_tile(z, x, y, bytes) } else { host.upload_tile(z, x, y, bytes) };
-        if uploaded.is_err() {
+        let refused = bytes.is_empty() || if vector { host.upload_vector_tile(z, x, y, bytes) } else { host.upload_tile(z, x, y, bytes) }.is_err();
+        if refused {
             entry.map_sync_cache.tile_misses.insert(slot);
-            return;
         }
         entry.scene_revision = entry.scene_revision.wrapping_add(1);
     });
+}
+
+/// ⏳️ How many visible tiles of the drawn lanes are in place, wanted and given up.
+pub fn map_tile_status(surface_id: &str) -> MapTileStatus {
+    ENGINE_SURFACES.with(|cell| {
+        let map = cell.borrow();
+        let mut status = MapTileStatus::default();
+        let Some(entry) = map.get(surface_id) else { return status };
+        let Some(host) = entry.map_host.as_ref() else { return status };
+        let mode = host.render_mode_str();
+        let raster = matches!(mode, "image" | "combined").then(|| (false, host.visible_raster_tile_cursor()));
+        let vector = matches!(mode, "vector" | "combined").then(|| host.visible_vector_tile_cursor()).flatten().map(|cursor| (true, cursor));
+        for (vector, mut cursor) in raster.into_iter().chain(vector) {
+            while let Some(tile) = cursor.peek() {
+                let key = map_tiles::tile_key(tile.z, tile.x, tile.y);
+                status.total += 1;
+                if if vector { host.has_vector_tile(&key) } else { host.has_tile(&key) } {
+                    status.done += 1;
+                } else if entry.map_sync_cache.tile_misses.contains(&(vector, tile.z, tile.x, tile.y)) {
+                    status.failed += 1;
+                }
+                cursor.advance();
+            }
+        }
+        status
+    })
+}
+
+/// 🔁️ Forgets every given-up tile so the next scene sync asks for it again; `true` when there was one.
+pub fn retry_map_tiles(surface_id: &str) -> bool {
+    ENGINE_SURFACES.with(|cell| {
+        let mut map = cell.borrow_mut();
+        let Some(entry) = map.get_mut(surface_id).filter(|entry| !entry.map_sync_cache.tile_misses.is_empty()) else { return false };
+        entry.map_sync_cache.tile_misses.clear();
+        entry.scene_revision = entry.scene_revision.wrapping_add(1);
+        true
+    })
+}
+
+/// 🎭️ What one painted chrome element is to assistive technology.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapChromeRole {
+    Status,
+    Text,
+    Button,
+    Link,
+}
+
+/// ♿️ One painted chrome element: its key part, role, localized name, attribution URL and painted rect.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MapChromeNode {
+    pub part: String,
+    pub role: MapChromeRole,
+    pub label: String,
+    pub url: Option<&'static str>,
+    pub rect: Rect,
+}
+
+static MAP_CHROME_NODES: WorkerCell<HashMap<String, Vec<MapChromeNode>>> = WorkerCell::new(Default::default);
+static MAP_OPEN_URL: WorkerCell<Option<&'static str>> = WorkerCell::new(Default::default);
+
+/// 🖌️ Records the chrome elements the latest paint drew for `surface_id`.
+pub fn stage_map_chrome_nodes(surface_id: &str, nodes: Vec<MapChromeNode>) {
+    MAP_CHROME_NODES.with(|cell| {
+        if nodes.is_empty() {
+            cell.borrow_mut().remove(surface_id);
+        } else {
+            cell.borrow_mut().insert(surface_id.to_string(), nodes);
+        }
+    });
+}
+
+/// ♿️ The chrome elements currently painted over a drawing map, none once it gave up.
+pub fn map_chrome_nodes(surface_id: &str) -> Vec<MapChromeNode> {
+    if tiled_map_unavailable(surface_id) {
+        return Vec::new();
+    }
+    MAP_CHROME_NODES.with(|cell| cell.borrow().get(surface_id).cloned().unwrap_or_default())
+}
+
+fn activate_map_chrome(surface_id: &str, node: &MapChromeNode) -> bool {
+    match (node.role, node.url) {
+        (MapChromeRole::Button, _) => retry_map_tiles(surface_id),
+        (MapChromeRole::Link, Some(url)) if url.starts_with("https://") && map_credits("combined", false).iter().any(|(_, credit)| *credit == url) => {
+            MAP_OPEN_URL.with(|cell| *cell.borrow_mut() = Some(url));
+            true
+        }
+        _ => false,
+    }
+}
+
+/// 🔘️ Activates the staged element `part`: the Retry button retries given-up tiles, a credit link requests its URL.
+pub fn activate_map_chrome_node(surface_id: &str, part: &str) -> bool {
+    map_chrome_nodes(surface_id).iter().find(|node| node.part == part).is_some_and(|node| activate_map_chrome(surface_id, node))
+}
+
+/// 👆️ Activates the staged button or link under `(x, y)`.
+pub fn activate_map_chrome_at(surface_id: &str, x: f32, y: f32) -> bool {
+    map_chrome_nodes(surface_id).iter().find(|node| matches!(node.role, MapChromeRole::Button | MapChromeRole::Link) && node.rect.contains(x, y)).is_some_and(|node| activate_map_chrome(surface_id, node))
+}
+
+/// 🔗️ The attribution URL an activated credit link asks the host to open, once; the shell's frame pump hands it to its link opener.
+pub fn take_map_open_url() -> Option<String> {
+    MAP_OPEN_URL.with(|cell| cell.borrow_mut().take()).map(str::to_string)
+}
+
+/// 🧾️ Every text and swatch of the map's always visible chrome, in the label language.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MapChrome {
+    pub credits: Vec<(&'static str, &'static str)>,
+    pub tiles: MapTileStatus,
+    pub scale: Option<(String, f32)>,
+    pub readout: Option<String>,
+    pub measure: Option<String>,
+    pub handle: Option<String>,
+    pub legend: Vec<(&'static str, [f32; 4])>,
+}
+
+/// 🧾️ The chrome of one map surface drawing under `render_mode`.
+pub fn map_chrome(surface_id: &str, render_mode: &str, german: bool) -> Option<MapChrome> {
+    let tiles = map_tile_status(surface_id);
+    with_map_host(surface_id, |host| MapChrome {
+        credits: map_credits(render_mode, german),
+        tiles,
+        scale: host.scale_bar(100.0).map(|(metres, pixels)| (map_scale_text(metres, german), pixels as f32)),
+        readout: host.edit_readout(german),
+        measure: host.edit_measure_text(german),
+        handle: host.edit_session().focus().map(|handle| handle.name(german)),
+        legend: host
+            .legend()
+            .into_iter()
+            .map(|(geometry, color)| {
+                let rgba = color.to_rgba8();
+                (map_legend_text(geometry, german), [rgba.r, rgba.g, rgba.b, rgba.a].map(|channel| f32::from(channel) / 255.0))
+            })
+            .collect(),
+    })
+}
+
+/// 🕰️ The clock double clicks are measured on.
+pub fn map_edit_now_ms() -> f64 {
+    semio_framework_job::default_now_ms().unwrap_or_default() as f64
+}
+
+/// 🧰️ The active map tool of one surface.
+pub fn tiled_map_tool(surface_id: &str) -> MapTool {
+    with_map_host(surface_id, |host| host.edit_session().tool()).unwrap_or_default()
+}
+
+/// 🤏️ Whether the active tool would take `input`, leaving it unapplied.
+pub fn tiled_map_edit_claims(surface_id: &str, input: MapEditInput) -> bool {
+    with_map_host(surface_id, |host| host.plan_edit(input).1.consumed).unwrap_or(false)
+}
+
+fn write_map_edit_action(input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>, surface_id: &str, controller_id: &str, outcome: &MapEditOutcome) -> Result<(), semio_ui_action::BoundedActionFault> {
+    let Some(command) = &outcome.command else { return Ok(()) };
+    let mut strings = vec![controller_id, command.name, "surfaceId", surface_id];
+    for (key, value) in &command.args {
+        strings.push(key.as_str());
+        strings.extend(value.as_str());
+    }
+    let bytes = semio_ui_action::checked_action_string_bytes(&strings)?;
+    let mut reservation = input.reserve_actions(1, semio_ui_action::ACTION_ITEM_BYTE_CAPACITY)?;
+    reservation.action(controller_id, command.name, bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("surfaceId"), surface_id)?;
+        for (key, value) in &command.args {
+            match value.as_str() {
+                Some(text) => builder.string(Some(key.as_str()), text)?,
+                None => builder.number(Some(key.as_str()), value.as_f64().unwrap_or_default())?,
+            }
+        }
+        builder.end_container()
+    })?;
+    reservation.publish()?;
+    Ok(())
+}
+
+/// ✏️ Feeds one input to the surface's map tool and publishes its command; the tool advances only once the command is admitted. `true` when the tool took the input.
+pub fn tiled_map_edit_into(surface_id: &str, controller_id: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>, event: MapEditInput) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some((next, outcome)) = with_map_host(surface_id, |host| host.plan_edit(event)) else { return Ok(false) };
+    if outcome.command.is_some() {
+        let Some(wire_surface_id) = engine_surface_wire_id(surface_id) else { return Ok(false) };
+        write_map_edit_action(input, wire_surface_id.as_str(), controller_id, &outcome)?;
+    }
+    ENGINE_SURFACES.with(|cell| {
+        let mut map = cell.borrow_mut();
+        let Some(entry) = map.get_mut(surface_id) else { return };
+        let Some(host) = entry.map_host.as_mut() else { return };
+        if *host.edit_session() == next {
+            return;
+        }
+        let repaint = next.tool() != MapTool::Select;
+        host.commit_edit(next);
+        if repaint {
+            entry.scene_revision = entry.scene_revision.wrapping_add(1);
+        }
+    });
+    Ok(outcome.consumed)
+}
+
+/// ⌨️ Offers one key press to the map tool of a focused map; Enter or Space otherwise retries given-up tiles. `true` when the map took the key.
+pub fn tiled_map_key_into(host_id: &str, controller_id: &str, action: &semio_ui_wgpu_input::KeyAction, shift: bool, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    use semio_ui_wgpu_input::KeyAction;
+    let key = match action {
+        KeyAction::Enter => MapEditKey::Enter,
+        KeyAction::Escape => MapEditKey::Escape,
+        KeyAction::Backspace => MapEditKey::Backspace,
+        KeyAction::Delete => MapEditKey::Delete,
+        KeyAction::Space(true) => MapEditKey::Space,
+        KeyAction::Tab => MapEditKey::Tab,
+        KeyAction::ArrowLeft => MapEditKey::Left,
+        KeyAction::ArrowRight => MapEditKey::Right,
+        KeyAction::ArrowUp => MapEditKey::Up,
+        KeyAction::ArrowDown => MapEditKey::Down,
+        _ => return Ok(false),
+    };
+    if tiled_map_edit_into(host_id, controller_id, input, MapEditInput::Key { key, shift })? {
+        return Ok(true);
+    }
+    Ok(matches!(key, MapEditKey::Enter | MapEditKey::Space) && retry_map_tiles(host_id))
 }
 
 pub fn with_map_host_mut<R>(surface_id: &str, f: impl FnOnce(&mut MapHost) -> R) -> Option<R> {

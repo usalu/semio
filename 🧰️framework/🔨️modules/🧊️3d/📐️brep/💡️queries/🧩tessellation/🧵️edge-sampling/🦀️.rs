@@ -13,12 +13,12 @@ pub(super) fn sample_edge_points(body: &Body, edge_id: EdgeId, deflection: f64) 
     let mut points = match curve {
         Curve3::Line { .. } => vec![(t0, v0), (t1, v1)],
         Curve3::Circle { radius, .. } => {
-            let n = segments_for_chord_deviation(*radius, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL);
+            let n = segments_for_chord_deviation(*radius, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL).min(MAX_CURVE_SEGMENTS);
             sample_uniform(curve, t0, t1, n + 1)
         }
         Curve3::Ellipse { major_radius, minor_radius, .. } => {
             let curv_r = (*major_radius * *major_radius) / minor_radius.max(1e-12);
-            let n = segments_for_chord_deviation(curv_r, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL);
+            let n = segments_for_chord_deviation(curv_r, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL).min(MAX_CURVE_SEGMENTS);
             sample_uniform(curve, t0, t1, n + 1)
         }
         Curve3::Nurbs { .. } => sample_curve_adaptive(curve, t0, t1, deflection, DEFAULT_ANGULAR_TOL),
@@ -56,9 +56,37 @@ fn sample_curve_adaptive(curve: &Curve3, t0: f64, t1: f64, deflection: f64, angu
     out
 }
 
+/// 📐️ The worst distance from a sampled chord's midpoint to the curve at the middle parameter of its span.
+pub(super) fn chord_deviation(curve: &Curve3, points: &[(f64, Pnt3)]) -> f64 {
+    points.windows(2).map(|w| curve.eval(0.5 * (w[0].0 + w[1].0)).distance(w[0].1.lerp(w[1].1, 0.5))).fold(0.0, f64::max)
+}
+
+/// 📦️ The largest axis extent of sampled curve points.
+fn extent(points: impl Iterator<Item = Pnt3>) -> f64 {
+    let (low, high) = points.map(|p| [p.x, p.y, p.z]).fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(low, high), p| (std::array::from_fn(|i| low[i].min(p[i])), std::array::from_fn(|i| high[i].max(p[i]))));
+    (0..3).map(|i| high[i] - low[i]).fold(0.0, f64::max)
+}
+
+/// 📦️ The largest axis extent of `curve` over `t0..t1`.
+fn samples(curve: &Curve3, t0: f64, t1: f64) -> impl Iterator<Item = Pnt3> + '_ {
+    (0..=16).map(move |i| curve.eval(t0 + (t1 - t0) * f64::from(i) / 16.0))
+}
+
+/// 📦️ The size of a standalone curve: a periodic one over its full period.
+pub(super) fn curve_extent(curve: &Curve3) -> f64 {
+    let (low, high) = curve.domain();
+    let (start, end) = if low.is_finite() && high.is_finite() { (low, high) } else { (0.0, 1.0) };
+    extent(samples(curve, start, end))
+}
+
+/// 📦️ The size of the geometry spanned by `edges`, from which the default deflection follows.
+pub(super) fn edges_extent(body: &Body, edges: &[EdgeId]) -> f64 {
+    extent(edges.iter().filter_map(|&id| body.edges.get(id)).filter_map(|edge| body.curves3.get(edge.curve).map(|curve| (curve, edge.range))).flat_map(|(curve, (t0, t1))| samples(curve, t0, t1)))
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn subdivide_curve_segment(curve: &Curve3, ta: f64, tb: f64, deflection: f64, angular_tol: f64, depth: u32, out: &mut Vec<(f64, Pnt3)>) {
-    if depth >= MAX_CURVE_SUBDIV_DEPTH {
+    if depth >= MAX_CURVE_SUBDIV_DEPTH || out.len() > MAX_CURVE_SEGMENTS {
         return;
     }
     let pa = curve.eval(ta);
@@ -89,10 +117,7 @@ pub(super) fn segments_for_chord_deviation(radius: f64, arc_range: f64, deflecti
     let ratio = (1.0 - d / radius).clamp(-1.0, 1.0);
     let theta_chord = 2.0 * ratio.acos();
     let theta_step = if angular_tol > 0.0 { theta_chord.min(angular_tol) } else { theta_chord };
-    if theta_step <= 1e-9 {
-        return ((arc_range / 1e-9).ceil() as usize).clamp(1, 200_000);
-    }
-    ((arc_range / theta_step).ceil() as usize).max(1)
+    ((arc_range / theta_step.max(1e-9)).ceil() as usize).max(1)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

@@ -1,0 +1,2 @@
+# 🧬️ ChangeRuleNodeInput owns its declared typed payload.
+input ChangeRuleNodeInput { node: RuleNodeInput! }

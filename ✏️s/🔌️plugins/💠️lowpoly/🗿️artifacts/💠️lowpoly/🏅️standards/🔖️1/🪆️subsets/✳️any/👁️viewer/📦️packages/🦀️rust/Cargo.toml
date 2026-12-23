@@ -22,6 +22,9 @@ semio-plugin = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-inferences = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-io = { workspace = true }
+semio-framework-pixels = { workspace = true }
+base64_codec = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mutations = { workspace = true }
 serde_json = { workspace = true }

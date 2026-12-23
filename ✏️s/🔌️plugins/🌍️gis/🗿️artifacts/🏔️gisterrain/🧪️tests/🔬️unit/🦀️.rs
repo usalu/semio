@@ -3,7 +3,7 @@ use super::*;
 #[semio_framework_async_macros::async_test]
 async fn the_terrain_snapshot_defaults_to_an_unpopulated_terrain() {
     let document = GisTerrainSnapshot::default();
-    assert_eq!(document.exaggeration, 0.0);
+    assert_eq!(document.exaggeration, 1.0);
     assert!(document.imported_map.is_none());
     assert!(document.elevation_source.is_none());
     assert!(gis_terrain_mesh_from_snapshot(&document).is_err());

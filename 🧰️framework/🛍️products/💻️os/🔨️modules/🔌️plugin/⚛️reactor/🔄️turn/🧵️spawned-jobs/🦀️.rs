@@ -93,7 +93,7 @@ fn step_front_job(cx: &mut semio_framework_job::StepContext<'_>) -> Option<(u64,
             },
             SpawnedJobStage::Running => {
                 let cancelling = if withdrawn { abi::cancel(job, cx).map(|_| ()) } else { Ok(()) };
-                match cancelling.map_err(Into::into).and_then(|()| abi::step_coarse(job, cx)) {
+                match cancelling.map_err(Into::into).and_then(|()| abi::step(job, cx)) {
                     Ok(None | Some(JobStep::Running(_))) => None,
                     Ok(Some(JobStep::Done(output))) => Some(RequestOutcome::Ok(output)),
                     Ok(Some(JobStep::Failed(error))) => Some(RequestOutcome::Err(error)),

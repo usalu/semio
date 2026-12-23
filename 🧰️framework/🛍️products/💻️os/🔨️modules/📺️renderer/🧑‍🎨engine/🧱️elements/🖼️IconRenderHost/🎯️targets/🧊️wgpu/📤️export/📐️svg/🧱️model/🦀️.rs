@@ -3,12 +3,13 @@
 use std::collections::BTreeMap;
 
 use infinite_world::world::World3dMeshAsset;
-use ui_scene::math::{Mesh3dField, Mesh3dLease, Mesh3dPageCursor};
+use ui_scene::math::{Mesh3dField, Mesh3dLease, Mesh3dPageCursor, SceneTextureSampler3d, SceneTextureWrap3d};
 
 use semio_renderer_projected_linework::{
     brep::{decode_payload, Edge},
     intersections::{IntersectionStep, Intersections},
     section::{Body, Frame as PlaneFrame, Plane, SectionCut},
+    texture_mean::{TextureMean, TextureReduction, TextureWrap},
     topology::{MeshTopology, MeshTopologyBuilder},
     union::Area,
 };
@@ -178,6 +179,26 @@ pub(super) struct Extraction {
     edge: u32,
     lanes: Vec<(Mesh3dPageCursor, Vec<u8>)>,
     loaded: usize,
+    colors: Option<usize>,
+    uvs: Option<usize>,
+    texture: Option<Texture>,
+}
+
+/// 🧵️ The base colour texture of the primitive being copied: first reduced row by row, then summed over its triangles.
+enum Texture {
+    Reducing { reduction: TextureReduction, row: u32, sampler: SceneTextureSampler3d },
+    Summing(TextureMean),
+}
+
+/// 🪜️ Texel bytes reduced by one step.
+const TEXEL_BYTES: usize = 1 << 16;
+
+fn wrap(mode: SceneTextureWrap3d) -> TextureWrap {
+    match mode {
+        SceneTextureWrap3d::Repeat => TextureWrap::Repeat,
+        SceneTextureWrap3d::ClampToEdge => TextureWrap::Clamp,
+        SceneTextureWrap3d::MirrorRepeat => TextureWrap::Mirror,
+    }
 }
 
 /// 🔢️ The little-endian scalars of one mesh item inside a copied lane.
@@ -210,14 +231,35 @@ impl Extraction {
                 model.curves.push((edge, layer));
             }
         }
+        let textured = schema.uvs == schema.vertices && asset.appearance.primitives().iter().any(|primitive| primitive.material.base_color_texture.is_some());
+        let colored = schema.colors == schema.vertices;
         let mut lanes = Vec::new();
-        for field in [Mesh3dField::Indices, Mesh3dField::Positions].into_iter().chain((schema.colors == schema.vertices).then_some(Mesh3dField::Colors)) {
+        for field in [Mesh3dField::Indices, Mesh3dField::Positions].into_iter().chain(colored.then_some(Mesh3dField::Colors)).chain(textured.then_some(Mesh3dField::Uvs)) {
             lanes.push((mesh.page_cursor(field).map_err(|fault| format!("icon SVG mesh pages were unavailable: {fault:?}"))?, Vec::new()));
         }
-        Ok(Self { model, mesh, primitive: 0, index: 0, edge: 0, lanes, loaded: 0 })
+        let (colors, uvs) = (colored.then_some(2), textured.then(|| lanes.len() - 1));
+        Ok(Self { model, mesh, primitive: 0, index: 0, edge: 0, lanes, loaded: 0, colors, uvs, texture: None })
     }
 
-    /// 🪜️ Copies one triangle or authored edge; true once nothing is left.
+    /// 🔎️ The texture of a primitive about to be copied, if its texels are at hand.
+    fn texture(&self, asset: &World3dMeshAsset, primitive: usize) -> Option<Texture> {
+        self.uvs?;
+        let material = &asset.appearance.primitives().get(primitive)?.material;
+        let (width, height) = asset.appearance.texture_extent(material.base_color_texture.as_deref()?)?;
+        Some(Texture::Reducing { reduction: TextureReduction::new(width as usize, height as usize)?, row: 0, sampler: material.texture_sampler })
+    }
+
+    /// 🖌️ Tints the finished primitive with the mean of its texture.
+    fn paint(&mut self) {
+        let Some(Texture::Summing(sum)) = self.texture.take() else { return };
+        if let (Some(mean), Some(primitive)) = (sum.mean(), self.model.primitives.get_mut(self.primitive)) {
+            for (channel, value) in primitive.surface.color.iter_mut().zip(mean) {
+                *channel *= value as f32;
+            }
+        }
+    }
+
+    /// 🪜️ Copies one triangle or authored edge, or reduces a few texture rows; true once nothing is left.
     pub(super) fn step(&mut self, asset: &World3dMeshAsset) -> Result<bool, String> {
         if let Some((cursor, bytes)) = self.lanes.get_mut(self.loaded) {
             if cursor.next(|page| bytes.extend_from_slice(page)).map_err(|fault| format!("icon SVG mesh page read failed: {fault:?}"))?.is_none() {
@@ -227,7 +269,27 @@ impl Extraction {
         }
         let schema = self.mesh.schema().map_err(|fault| format!("icon SVG mesh schema became unavailable: {fault:?}"))?;
         if let Some(range) = asset.appearance.primitives().get(self.primitive) {
+            if self.index == 0 && self.texture.is_none() {
+                self.texture = self.texture(asset, self.primitive);
+            }
+            if let Some(Texture::Reducing { reduction, row, sampler }) = self.texture.as_mut() {
+                let key = range.material.base_color_texture.as_deref().unwrap_or_default();
+                let mut taken = 0;
+                while taken < TEXEL_BYTES {
+                    let Some(complete) = asset.appearance.texture_rows(key, *row, |texels| (reduction.row(texels), texels.len())) else { return Ok(false) };
+                    *row += 1;
+                    taken += complete.1;
+                    if complete.0 {
+                        let (wrap_u, wrap_v) = (wrap(sampler.wrap_u), wrap(sampler.wrap_v));
+                        let Some(Texture::Reducing { reduction, .. }) = self.texture.take() else { break };
+                        self.texture = Some(Texture::Summing(reduction.finish(wrap_u, wrap_v)));
+                        break;
+                    }
+                }
+                return Ok(false);
+            }
             if self.index + 2 >= range.index_count {
+                self.paint();
                 self.primitive += 1;
                 self.index = 0;
                 return Ok(false);
@@ -246,7 +308,14 @@ impl Extraction {
             for (point, index) in points.iter_mut().zip(indices) {
                 *point = item::<3>(&self.lanes[1].1, index).ok_or("icon SVG position read failed")?.map(f32::from_le_bytes);
             }
-            if let Some((_, colors)) = self.lanes.get(2) {
+            if let (Some(Texture::Summing(sum)), Some(lane)) = (self.texture.as_mut(), self.uvs) {
+                let mut corners = [[0.0; 2]; 3];
+                for (corner, index) in corners.iter_mut().zip(indices) {
+                    *corner = item::<2>(&self.lanes[lane].1, index).ok_or("icon SVG texture coordinate read failed")?.map(|value| f64::from(f32::from_le_bytes(value)));
+                }
+                sum.add(corners);
+            }
+            if let Some((_, colors)) = self.colors.map(|lane| &self.lanes[lane]) {
                 tint = [0.0; 4];
                 for index in indices {
                     let color = item::<4>(colors, index).ok_or("icon SVG vertex color read failed")?.map(f32::from_le_bytes);

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Imported drawing scene of draw.io.scene",
+  "type": "object",
+  "required": ["drawing", "nodes"],
+  "properties": { "drawing": { "const": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } } },
+  "$defs": {
+    "node": {
+      "oneOf": [
+        { "type": "object", "required": ["group"], "properties": { "group": { "type": "array", "items": { "$ref": "#/$defs/node" } }, "matrix": { "$ref": "#/$defs/matrix" } } },
+        { "type": "object", "required": ["path"], "properties": { "path": { "type": "string" }, "fill": { "$ref": "#/$defs/paint" }, "rule": { "enum": ["nonzero", "evenodd"] }, "stroke": { "$ref": "#/$defs/stroke" }, "opacity": { "type": "number" }, "clip": { "type": "string" } } },
+        { "type": "object", "required": ["text", "at", "size", "family"], "properties": { "text": { "type": "string" }, "at": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "size": { "type": "number", "exclusiveMinimum": 0 }, "family": { "enum": ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"] }, "fill": { "$ref": "#/$defs/paint" }, "stroke": { "$ref": "#/$defs/stroke" }, "opacity": { "type": "number" }, "clip": { "type": "string" }, "matrix": { "$ref": "#/$defs/matrix" } } }
+      ]
+    },
+    "matrix": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 },
+    "color": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 4, "maxItems": 4 },
+    "stops": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 5, "maxItems": 5 } },
+    "paint": {
+      "oneOf": [
+        { "type": "object", "required": ["color"], "properties": { "color": { "$ref": "#/$defs/color" } } },
+        { "type": "object", "required": ["linear", "stops"], "properties": { "linear": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "stops": { "$ref": "#/$defs/stops" } } },
+        { "type": "object", "required": ["radial", "stops"], "properties": { "radial": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "stops": { "$ref": "#/$defs/stops" } } }
+      ]
+    },
+    "stroke": {
+      "type": "object",
+      "required": ["color", "width"],
+      "properties": { "color": { "$ref": "#/$defs/color" }, "width": { "type": "number", "minimum": 0 }, "cap": { "enum": ["butt", "round", "square"] }, "join": { "enum": ["miter", "round", "bevel"] }, "miter": { "type": "number", "minimum": 1 }, "dash": { "type": "array", "items": { "type": "number", "minimum": 0 } } }
+    }
+  }
+}

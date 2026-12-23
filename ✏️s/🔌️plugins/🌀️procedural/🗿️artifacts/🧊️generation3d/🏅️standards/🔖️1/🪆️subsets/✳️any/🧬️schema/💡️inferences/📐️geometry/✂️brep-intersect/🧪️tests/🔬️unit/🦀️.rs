@@ -87,3 +87,15 @@ fn the_wire_of_a_surface_intersection_is_a_consistent_value_the_kernel_can_impor
         KernelSession::new().import(wire).expect("importable");
     }
 }
+
+#[test]
+fn a_plane_beside_the_solid_is_reported_and_a_cutting_plane_is_not() {
+    for (offset, expected) in [(5.0, vec!["split.plane-beside-solid"]), (1.0, vec![])] {
+        let plane = GeometryValue::Plane(PlaneValue { origin: [offset, 0.0, 0.0], normal: [1.0, 0.0, 0.0] });
+        for id in ["brep.intersect.section", "brep.intersect.split"] {
+            let (_, evaluation) = run(id, vec![("solid", GeometryValue::Shape(cube(2.0))), ("plane", plane.clone())], usize::MAX);
+            let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
+            assert_eq!(codes, expected, "{id} at {offset}: {:?}", evaluation.fault);
+        }
+    }
+}

@@ -632,22 +632,10 @@ pub fn table_json(model: &ModelSnapshot) -> String {
 }
 //#endregion 🔖️Table
 
-//#region 🔖️Serializer
 fn refused(leaf: &str, message: impl std::fmt::Display) -> IoError {
     IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("{leaf}: {message}")))
 }
 
-/// 💬️ The BCF 2.1 serializer of the issues of the BIM model.
-pub struct ModelIntoBcf;
-
-impl Serializer<ModelSnapshot> for ModelIntoBcf {
-    const INTO: Dialect = BCF_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Lossy;
-    async fn serialize(from: &ModelSnapshot, _: &ArchiveChildren, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let bytes = export_bcf(from).map_err(|message| refused("ModelIntoBcf", message))?;
-        Ok(IoOutcome::clean(IoPayload::Binary(bytes)))
-    }
-}
 
 /// 📥️ Imports BCF without a model and reports unresolved selected components.
 pub fn import_standalone(bytes: &[u8]) -> IoResult<ModelSnapshot> {
@@ -657,25 +645,8 @@ pub fn import_standalone(bytes: &[u8]) -> IoResult<ModelSnapshot> {
     Ok(IoOutcome { value: model, diagnostics })
 }
 
-/// 💬️ The BCF 2.1 deserializer into the BIM model: a model that holds only the issues and comments of the container (elements cannot be resolved without a model, so the references are dropped and counted).
-pub struct BcfIntoModel;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/💬️bcf/🔖️2.1/✳️any/🦀️.rs"]
+pub mod serializer;
 
-impl Deserializer<ModelSnapshot> for BcfIntoModel {
-    const FROM: Dialect = BCF_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Lossy;
-
-    async fn sniff(payload: &IoPayload) -> Confidence {
-        match payload {
-            IoPayload::Binary(bytes) if bytes.starts_with(b"PK") && read_document(bytes).is_ok() => Confidence::High,
-            _ => Confidence::None,
-        }
-    }
-
-    async fn deserialize(payload: &IoPayload, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<ModelSnapshot> {
-        let IoPayload::Binary(bytes) = payload else { return Err(refused("BcfIntoModel", "a BCF container is binary")) };
-        import_standalone(bytes)
-    }
-}
-//#endregion 🔖️Serializer
-
-
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/💬️bcf/🔖️2.1/✳️any/🦀️.rs"]
+pub mod deserializer;

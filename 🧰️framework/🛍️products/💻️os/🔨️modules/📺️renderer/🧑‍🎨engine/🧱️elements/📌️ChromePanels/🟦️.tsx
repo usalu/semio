@@ -173,11 +173,11 @@ export function PluginRecoveryPanel({
 }) {
   const message = quarantined ? shellLabel("ui.plugins.recovery.quarantined") : shellLabel("ui.plugins.recovery.crashed");
   return (
-    <div className="flex h-full min-h-0 flex-col gap-double p-double" data-plugin-recovery={pluginId}>
+    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-plugin-recovery={pluginId}>
       <p className="text-sm font-medium">{shellLabel("ui.plugins.recovery.title")}</p>
       <p className="text-sm text-muted-foreground">{message}</p>
       <SharedBorderRow className="w-fit max-w-full">
-        <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.restartApp")} onClick={onRestart} />
+        <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.restartPlugin")} onClick={onRestart} />
         <Button icon="eye-off" text={shellLabel("ui.plugins.recovery.disablePlugin")} onClick={onDisable} />
       </SharedBorderRow>
     </div>

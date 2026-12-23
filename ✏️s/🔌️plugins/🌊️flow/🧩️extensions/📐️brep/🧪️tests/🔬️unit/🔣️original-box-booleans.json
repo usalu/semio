@@ -143,11 +143,6 @@
       }
     ]
   },
-  "acquisition": {
-    "boxFaces": 6,
-    "cylinderFaces": 3,
-    "operator": "brep.bool.cut"
-  },
   "cavity": {
     "a": {
       "size": [

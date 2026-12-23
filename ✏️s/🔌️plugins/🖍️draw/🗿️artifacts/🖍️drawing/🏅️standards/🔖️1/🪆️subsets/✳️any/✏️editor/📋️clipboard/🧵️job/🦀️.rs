@@ -11,7 +11,7 @@ use semio_s_artifact_draw_drawing_editor_interaction::clipboard::decode;
 use semio_s_artifact_draw_drawing_editor_interaction::clipboard::encode;
 use semio_s_artifact_draw_drawing_editor_interaction::clipboard::invert;
 use semio_s_artifact_draw_drawing_editor_interaction::clipboard::stack_prefers;
-use semio_plugin::{ArtifactReservedToolJobRequest,ArtifactReservedToolInput,EditorApp,Emit,Effect,EphemeralEmit};
+use semio_plugin::{ArtifactReservedToolJobRequest,ArtifactReservedToolInput,Emit,Effect,EphemeralEmit};
 use semio_s_artifact_draw_drawing_host::outcome::DrawingJobTurn;
 use semio_framework_job::{InteractiveJobCloseStep,JobOutcomeBorrow,JobOutcomeDescriptor,JobOutcomeView,StepContext};
 use semio_framework_value::{
@@ -24,7 +24,7 @@ use semio_framework_value::retirement::RetireOwned as RetireAuthority;
 use semio_s_artifact_draw_drawing_read::deserializers::artifacts::svg::v1_1::any::document::{SvgImportJob,report::{svg_import_notice,SvgDropped}};
 #[path="🎨️svg/🦀️.rs"]
 mod svg;
-type App=EditorApp<crate::DrawingPlayApp>;
+use semio_s_artifact_draw_drawing_editor_interaction::DrawingApp;
 type Clone<T>=semio_s_artifact_draw_drawing_host_arena::DrawingNativeCloneAuthority<T>;
 type NativeText=semio_framework_value::paged::PagedUtf8<{usize::MAX}>;
 type NativeRetired=semio_framework_value_persistent::list::PagedList<NativeText,{MAX_NODES*MAX_NODES+MAX_TASKS}>;
@@ -80,7 +80,7 @@ impl Workspace{
     /// 📤️ A source whose publication is half done can neither be read nor retired until its staging hands over the last fields.
     fn publishing_source(&self)->bool{self.source.as_ref().is_some_and(RetainedCloneSource::publication_pending)}
 }
-pub struct DrawingClipboardJob{texts:Vec<String>,documents:Vec<DrawingSnapshot>,dropped:SvgDropped,svg:Option<Box<SvgImportJob>>,bulk:Option<Box<svg::SvgBulk>>,notice:String,owner:Option<Workspace>,retirement:RetainedCloneClose,outcomes:DrawingJobOutcomes,layer_clone:Option<Clone<DrawingLayerNode>>,asset_clone:Option<Clone<DrawingImageAsset>>,encoding:Option<NativeEncodeContinuation>,decoding:Option<NativeDecodeContinuation>,placement:PastePlacement,phase:u8,at:usize,closing:bool,complete:bool,locator:Option<DrawingLayerLocator>,footprint:Option<DrawingLayerCloneWorkAuthority>,source_root:Option<DrawingLayerAddress>,path:[usize;MAX_DEPTH],children:[usize;MAX_DEPTH],depth:usize,entered:bool,reference:usize,admitted_bytes:usize,normalize_other:usize,asset_append:usize,tree:Option<TreeCursor>,asset_search:usize,located_asset:Option<usize>,ordinal:usize,destination:[f64;6],inverse:[f64;6],offset:[f64;2],insertion:usize,scratch:[u8;MAX_ID_BYTES],material:[u8;MAX_ID_BYTES*2+64],mapped:[u8;76],order:Option<bool>,resume:u8,stacked:Option<DrawingLayerAddress>,stack:Option<usize>}
+pub struct DrawingClipboardJob<A>{app:std::marker::PhantomData<fn()->A>,texts:Vec<String>,documents:Vec<DrawingSnapshot>,dropped:SvgDropped,svg:Option<Box<SvgImportJob>>,bulk:Option<Box<svg::SvgBulk>>,notice:String,owner:Option<Workspace>,retirement:RetainedCloneClose,outcomes:DrawingJobOutcomes,layer_clone:Option<Clone<DrawingLayerNode>>,asset_clone:Option<Clone<DrawingImageAsset>>,encoding:Option<NativeEncodeContinuation>,decoding:Option<NativeDecodeContinuation>,placement:PastePlacement,phase:u8,at:usize,closing:bool,complete:bool,locator:Option<DrawingLayerLocator>,footprint:Option<DrawingLayerCloneWorkAuthority>,source_root:Option<DrawingLayerAddress>,path:[usize;MAX_DEPTH],children:[usize;MAX_DEPTH],depth:usize,entered:bool,reference:usize,admitted_bytes:usize,normalize_other:usize,asset_append:usize,tree:Option<TreeCursor>,asset_search:usize,located_asset:Option<usize>,ordinal:usize,destination:[f64;6],inverse:[f64;6],offset:[f64;2],insertion:usize,scratch:[u8;MAX_ID_BYTES],material:[u8;MAX_ID_BYTES*2+64],mapped:[u8;76],order:Option<bool>,resume:u8,stacked:Option<DrawingLayerAddress>,stack:Option<usize>}
 fn fault(error:impl std::fmt::Display)->semio_framework::Fault{semio_s_artifact_draw_drawing_model::drawing_fault(error)}
 fn refused()->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"drawing.clipboard.invalid-drawing-clipboard-input")}
 fn property<'a>(value:&'a mut DslValue,key:&str)->Option<&'a mut DslValue>{let DslValue::Object(entries)=value else{return None;};entries.iter_mut().find(|(name,_)|name==key).map(|(_,value)|value)}
@@ -106,11 +106,11 @@ fn fresh_identity<'a>(kind:DrawingIdentityKind,document:&NativeText,id:&str,ordi
 fn canonical_operation(value:&NativeText)->bool{value.len()<=16&&["union","difference","intersection","xor"].iter().any(|candidate|value==*candidate)}
 fn initial_vec<T>(target:&mut Vec<T>,count:usize,admitted:&mut usize,cx:&mut StepContext<'_>)->Result<(),semio_framework::Fault>{if !target.is_empty()||target.capacity()!=0{return Err(fault(refused()));}let mut accepted=|_|!cx.is_cancelled();let mut control=NativeDecodeControl::new(MAX_NATIVE_BYTES.checked_sub(*admitted).ok_or_else(||fault(refused()))?,&mut accepted);let result=control.allocate_vec(count).map_err(fault);*admitted=(*admitted).checked_add(control.owned_bytes()).ok_or_else(||fault(refused()))?;*target=result?;Ok(())}
 fn copy_identity(source:&str,admitted:&mut usize,cx:&mut StepContext<'_>)->Result<String,semio_framework::Fault>{if source.is_empty()||source.len()>MAX_ID_BYTES{return Err(fault(refused()));}let mut accepted=|_|!cx.is_cancelled();let mut control=NativeDecodeControl::new(MAX_NATIVE_BYTES.checked_sub(*admitted).ok_or_else(||fault(refused()))?,&mut accepted);let result=control.copy_text(source).map_err(fault);*admitted=(*admitted).checked_add(control.owned_bytes()).ok_or_else(||fault(refused()))?;result}
-impl DrawingClipboardJob{
+impl<A:DrawingApp> DrawingClipboardJob<A>{
     fn vacant()->Self{
-        Self{texts:Vec::new(),documents:Vec::new(),dropped:SvgDropped::new(),svg:None,bulk:None,notice:String::new(),owner:Some(Workspace{source:None,unsealed:None,sealing:Default::default(),input:None,input_captured:false,packet:None,encoder:None,parser:None,hydration:None,placement:None,text:String::new(),buffer_admitted:0,roots:Vec::new(),retired_ids:Vec::new(),selected:Vec::new(),assets:Vec::new(),mutations:Vec::new(),effects:Vec::new(),interaction_writes:Vec::new(),interaction_targets:Vec::new(),fragment:None,pending_asset:None,rejected_completion:None,parent:None,addresses:metadata::Table::new(),visited:metadata::Table::new(),removed:metadata::Table::new(),identities:metadata::Table::new(),asset_identities:metadata::Table::new(),cycle_active:metadata::Table::new(),cycle_done:metadata::Table::new(),cycle_stack:Vec::new(),pending_native:Default::default(),rejected_native:None,retired_native:Default::default(),target:Default::default()}),retirement:RetainedCloneClose::default(),outcomes:DrawingJobOutcomes::new(),layer_clone:None,asset_clone:None,encoding:None,decoding:None,placement:Default::default(),phase:0,at:0,closing:false,complete:false,locator:None,footprint:None,source_root:None,path:[0;MAX_DEPTH],children:[0;MAX_DEPTH],depth:0,entered:false,reference:0,admitted_bytes:0,normalize_other:0,asset_append:0,tree:None,asset_search:0,located_asset:None,ordinal:0,destination:[1.0,0.0,0.0,1.0,0.0,0.0],inverse:[1.0,0.0,0.0,1.0,0.0,0.0],offset:[0.0;2],insertion:0,scratch:[0;MAX_ID_BYTES],material:[0;MAX_ID_BYTES*2+64],mapped:[0;76],order:None,resume:0,stacked:None,stack:None}
+        Self{app:std::marker::PhantomData,texts:Vec::new(),documents:Vec::new(),dropped:SvgDropped::new(),svg:None,bulk:None,notice:String::new(),owner:Some(Workspace{source:None,unsealed:None,sealing:Default::default(),input:None,input_captured:false,packet:None,encoder:None,parser:None,hydration:None,placement:None,text:String::new(),buffer_admitted:0,roots:Vec::new(),retired_ids:Vec::new(),selected:Vec::new(),assets:Vec::new(),mutations:Vec::new(),effects:Vec::new(),interaction_writes:Vec::new(),interaction_targets:Vec::new(),fragment:None,pending_asset:None,rejected_completion:None,parent:None,addresses:metadata::Table::new(),visited:metadata::Table::new(),removed:metadata::Table::new(),identities:metadata::Table::new(),asset_identities:metadata::Table::new(),cycle_active:metadata::Table::new(),cycle_done:metadata::Table::new(),cycle_stack:Vec::new(),pending_native:Default::default(),rejected_native:None,retired_native:Default::default(),target:Default::default()}),retirement:RetainedCloneClose::default(),outcomes:DrawingJobOutcomes::new(),layer_clone:None,asset_clone:None,encoding:None,decoding:None,placement:Default::default(),phase:0,at:0,closing:false,complete:false,locator:None,footprint:None,source_root:None,path:[0;MAX_DEPTH],children:[0;MAX_DEPTH],depth:0,entered:false,reference:0,admitted_bytes:0,normalize_other:0,asset_append:0,tree:None,asset_search:0,located_asset:None,ordinal:0,destination:[1.0,0.0,0.0,1.0,0.0,0.0],inverse:[1.0,0.0,0.0,1.0,0.0,0.0],offset:[0.0;2],insertion:0,scratch:[0;MAX_ID_BYTES],material:[0;MAX_ID_BYTES*2+64],mapped:[0;76],order:None,resume:0,stacked:None,stack:None}
     }
-    fn prepare(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<(),semio_framework::Fault>{
+    fn prepare(&mut self,request:&mut ArtifactReservedToolJobRequest<A>,cx:&mut StepContext<'_>)->Result<(),semio_framework::Fault>{
         let workspace=self.owner.as_mut().ok_or_else(||fault("Clipboard owner is closing"))?;
         if request.tool_id=="paste"{
             let Some(ArtifactReservedToolInput::Action{args:Some(args),..})=workspace.input.as_mut()else{return Err(fault(refused()));};
@@ -142,7 +142,7 @@ impl DrawingClipboardJob{
         Ok(())
     }
     /// 🧬️ Seals the captured snapshot read as the original clone source before any layer or asset is copied; true while the seal is still owed.
-    fn seal_source(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    fn seal_source(&mut self,request:&mut ArtifactReservedToolJobRequest<A>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let workspace=self.owner.as_mut().ok_or_else(||ValueError::invariant("Clipboard owner is closing"))?;
         if workspace.source.is_some()&&workspace.sealing.terminal_is_empty(){return Ok(false);}
         if workspace.source.is_none()&&workspace.unsealed.is_none()&&workspace.sealing.terminal_is_empty(){
@@ -175,7 +175,7 @@ impl DrawingClipboardJob{
         }
         Ok(true)
     }
-    fn advance(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<bool,semio_framework::Fault>{
+    fn advance(&mut self,request:&mut ArtifactReservedToolJobRequest<A>,cx:&mut StepContext<'_>)->Result<bool,semio_framework::Fault>{
         if self.phase==0{self.prepare(request,cx)?;if self.order.is_some()&&self.owner.as_ref().is_some_and(|owner|owner.parent.is_none()){self.resume=self.phase;self.phase=28;}return Ok(false);}
         let workspace=self.owner.as_mut().ok_or_else(||fault("Clipboard owner is closing"))?;
         match self.phase{
@@ -442,7 +442,7 @@ impl DrawingClipboardJob{
             _=>return Err(fault(refused()))
         };Ok(false)
     }
-    fn publish(&mut self,request:&ArtifactReservedToolJobRequest<App>,result:Result<(),semio_framework::Fault>)->DrawingJobTurn{
+    fn publish(&mut self,request:&ArtifactReservedToolJobRequest<A>,result:Result<(),semio_framework::Fault>)->DrawingJobTurn{
         let workspace=self.owner.as_mut().unwrap();let emit=result.map(|()|{
             let mut emit=Emit::mutations(std::mem::take(&mut workspace.mutations));
             emit.effects=std::mem::take(&mut workspace.effects);emit.interaction_writes=std::mem::take(&mut workspace.interaction_writes);emit
@@ -488,26 +488,26 @@ impl DrawingClipboardJob{
         self.retirement.next_owner_demands::<Workspace>(self.owner.is_some(), &None, body)
     }
 }
-impl DrawingClipboardJob{
+impl<A:DrawingApp> DrawingClipboardJob<A>{
     /// ⛽️ A step that charged nothing of its own costs one unit, so no step ever charges past the fuel it was entered with.
-    fn turn(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->DrawingJobTurn{
+    fn turn(&mut self,request:&mut ArtifactReservedToolJobRequest<A>,cx:&mut StepContext<'_>)->DrawingJobTurn{
         if self.outcomes.faulted(){return DrawingJobTurn::Fault;}
         if self.closing||cx.is_cancelled(){return DrawingJobTurn::Cancelled;}if self.complete{return DrawingJobTurn::Complete;}
         while !cx.should_yield(){if cx.is_cancelled(){return DrawingJobTurn::Cancelled;}let effect_turn=matches!(self.phase,5|34);let fuel_before=cx.fuel_remaining();let result=self.advance(request,cx);if cx.fuel_remaining()==fuel_before{if effect_turn&&matches!(&result,Ok(false)){return DrawingJobTurn::Yield;}cx.consume_fuel(1);}match result{Ok(true)=>return self.publish(request,Ok(())),Ok(false)=>{},Err(error)=>return self.publish(request,Err(error))}}
         DrawingJobTurn::Yield
     }
 }
-impl DrawingClipboardJob{
+impl<A:DrawingApp> DrawingClipboardJob<A>{
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
-    fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->semio_framework_job::InteractiveJobStep<'a>{
+    fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<A>,cx:&mut StepContext<'_>)->semio_framework_job::InteractiveJobStep<'a>{
         if !self.closing&&!self.complete&&!cx.is_cancelled(){match self.seal_source(request,cx){Ok(true)=>return semio_framework_job::InteractiveJobStep::Outcome(None),Ok(false)=>{},Err(error)=>return semio_framework_job::InteractiveJobStep::Continuation(error)}}
         let turn=self.turn(request,cx);self.outcomes.lend(turn,cx)
     }
 }
 
-impl Default for DrawingClipboardJob{fn default()->Self{Self::vacant()}}
-impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<App> for DrawingClipboardJob{
-    fn step<'a>(&'a mut self,request:&'a mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>,_claim:&mut semio_framework_job::OriginalJobReturnClaim)->semio_framework_job::InteractiveJobStep<'a>{
+impl<A:DrawingApp> Default for DrawingClipboardJob<A>{fn default()->Self{Self::vacant()}}
+impl<A:DrawingApp> semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<A> for DrawingClipboardJob<A>{
+    fn step<'a>(&'a mut self,request:&'a mut ArtifactReservedToolJobRequest<A>,cx:&mut StepContext<'_>,_claim:&mut semio_framework_job::OriginalJobReturnClaim)->semio_framework_job::InteractiveJobStep<'a>{
         if !self.owner.as_ref().is_some_and(|owner|owner.input_captured){
             let bytes=2*size_of::<Option<ArtifactReservedToolInput>>();
             if cx.fuel_remaining()==0||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_copy_bytes<bytes{return semio_framework_job::InteractiveJobStep::Outcome(None);}
@@ -535,7 +535,7 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<App> for Drawi
     }
     fn terminal_is_empty(&self)->bool{self.closing&&self.owner.is_none()&&self.retirement.is_empty()&&self.layer_clone.is_none()&&self.asset_clone.is_none()&&self.encoding.is_none()&&self.decoding.is_none()&&self.locator.is_none()&&self.footprint.is_none()&&self.tree.is_none()&&self.outcomes.terminal_is_empty()}
 }
-impl DrawingClipboardJob{
+impl<A:DrawingApp> DrawingClipboardJob<A>{
     fn close_one(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
         let completed = |step| RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Ok(step), work: 0 });
         if !self.closing {

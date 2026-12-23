@@ -20,6 +20,8 @@ layout_window_config! {
         show_guides: bool = true,
         show_margins: bool = true,
         show_inherited_frames: bool = true,
+        show_rulers: bool = true,
+        snapping: bool = true,
     }
 }
 
@@ -33,12 +35,14 @@ pub struct LayoutWindowSet {
     pub show_guides: Option<bool>,
     pub show_margins: Option<bool>,
     pub show_inherited_frames: Option<bool>,
+    pub show_rulers: Option<bool>,
+    pub snapping: Option<bool>,
 }
 
 impl LayoutWindowSet {
     /// 🩹 The set that writes every field of `config`.
     pub fn replacing(config: &LayoutWindowConfig) -> Self {
-        Self { active_page_id: Some(config.active_page_id.clone()), camera: Some(config.camera.clone()), framing: Some(config.framing.clone()), show_guides: Some(config.show_guides), show_margins: Some(config.show_margins), show_inherited_frames: Some(config.show_inherited_frames) }
+        Self { active_page_id: Some(config.active_page_id.clone()), camera: Some(config.camera.clone()), framing: Some(config.framing.clone()), show_guides: Some(config.show_guides), show_margins: Some(config.show_margins), show_inherited_frames: Some(config.show_inherited_frames), show_rulers: Some(config.show_rulers), snapping: Some(config.snapping) }
     }
 
     pub fn page(page_id: impl Into<String>) -> Self {
@@ -58,7 +62,7 @@ impl LayoutWindowSet {
     }
 
     fn chrome(&self) -> bool {
-        self.show_guides.is_some() || self.show_margins.is_some() || self.show_inherited_frames.is_some()
+        self.show_guides.is_some() || self.show_margins.is_some() || self.show_inherited_frames.is_some() || self.show_rulers.is_some() || self.snapping.is_some()
     }
 }
 
@@ -74,7 +78,7 @@ impl LayoutWindowConfig {
 
     /// 🪟️ The minimal inputs the shared canvas helpers read from this window.
     pub fn canvas(&self) -> CanvasWindow<'_> {
-        CanvasWindow { page_id: &self.active_page_id, camera: &self.camera, chrome: self.chrome(), framing: &self.framing, notice: &[] }
+        CanvasWindow { page_id: &self.active_page_id, camera: &self.camera, chrome: self.chrome(), rulers: self.show_rulers, framing: &self.framing, notice: &[] }
     }
 }
 
@@ -94,7 +98,7 @@ pub fn addressed_set(view: &semio_plugin::ViewModel, set: LayoutWindowSet) -> Re
     let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| crate::faults::WINDOW_STALE.fault())?;
     match kind {
         super::LAYOUT_PLAY_WINDOW_BLUEPRINT => {
-            let patch = LayoutWindowConfigPatch { active_page_id: set.active_page_id, camera: set.camera, framing: set.framing, show_guides: set.show_guides, show_margins: set.show_margins, show_inherited_frames: set.show_inherited_frames };
+            let patch = LayoutWindowConfigPatch { active_page_id: set.active_page_id, camera: set.camera, framing: set.framing, show_guides: set.show_guides, show_margins: set.show_margins, show_inherited_frames: set.show_inherited_frames, show_rulers: set.show_rulers, snapping: set.snapping };
             Ok(semio_plugin::WindowConfigMutation::of::<LayoutBlueprintWindowConfigOwner>(id, LayoutWindowConfigMutation::Update { patch }))
         }
         crate::modes::edit::windows::preview::LAYOUT_PLAY_WINDOW_PREVIEW if !set.chrome() => {

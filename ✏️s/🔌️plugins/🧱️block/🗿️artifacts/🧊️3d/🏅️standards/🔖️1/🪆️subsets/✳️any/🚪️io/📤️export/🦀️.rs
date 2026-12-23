@@ -41,4 +41,6 @@ pub mod serializers {
         }
     }
 }
+#[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🦀️.rs"]
+pub mod semio_hubs;
 //#endregion 🪢️Mounts

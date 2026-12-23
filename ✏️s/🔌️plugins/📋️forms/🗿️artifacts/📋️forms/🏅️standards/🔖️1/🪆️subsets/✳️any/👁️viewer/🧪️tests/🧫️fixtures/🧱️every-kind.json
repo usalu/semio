@@ -1,0 +1,311 @@
+{
+  "description": "About this form.",
+  "welcome": {
+    "title": "Welcome aboard",
+    "text": "Read this first.",
+    "button": "Begin"
+  },
+  "thanks": {
+    "title": "All done",
+    "text": "See you."
+  },
+  "settings": {
+    "submitLabel": "Send it",
+    "review": true
+  },
+  "steps": [
+    {
+      "id": "typed",
+      "title": "Typed answers",
+      "description": "Fill these in.",
+      "blocks": [
+        {
+          "id": "text",
+          "label": "Label text",
+          "kind": "text",
+          "required": true,
+          "description": "Your name.",
+          "default": "Ada"
+        },
+        {
+          "id": "longText",
+          "label": "Label longText",
+          "kind": "longText"
+        },
+        {
+          "id": "email",
+          "label": "Label email",
+          "kind": "email"
+        },
+        {
+          "id": "url",
+          "label": "Label url",
+          "kind": "url"
+        },
+        {
+          "id": "phone",
+          "label": "Label phone",
+          "kind": "phone"
+        },
+        {
+          "id": "number",
+          "label": "Label number",
+          "kind": "number",
+          "default": 3
+        },
+        {
+          "id": "slider",
+          "label": "Label slider",
+          "kind": "slider",
+          "min": 0,
+          "max": 10,
+          "unit": "m"
+        },
+        {
+          "id": "boolean",
+          "label": "Label boolean",
+          "kind": "boolean"
+        },
+        {
+          "id": "date",
+          "label": "Label date",
+          "kind": "date"
+        },
+        {
+          "id": "time",
+          "label": "Label time",
+          "kind": "time"
+        },
+        {
+          "id": "dateTime",
+          "label": "Label dateTime",
+          "kind": "dateTime"
+        },
+        {
+          "id": "color",
+          "label": "Label color",
+          "kind": "color"
+        },
+        {
+          "id": "file",
+          "label": "Label file",
+          "kind": "file",
+          "accept": ".pdf"
+        }
+      ]
+    },
+    {
+      "id": "chosen",
+      "title": "Choices",
+      "condition": {
+        "kind": "eq",
+        "left": {
+          "kind": "var",
+          "name": "boolean"
+        },
+        "right": {
+          "kind": "const",
+          "value": true
+        }
+      },
+      "blocks": [
+        {
+          "id": "single",
+          "label": "Label single",
+          "kind": "single",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ],
+          "allowOther": true
+        },
+        {
+          "id": "listed",
+          "label": "Label listed",
+          "kind": "single",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ],
+          "appearance": "list"
+        },
+        {
+          "id": "buttoned",
+          "label": "Label buttoned",
+          "kind": "single",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ],
+          "appearance": "buttons"
+        },
+        {
+          "id": "pictured",
+          "label": "Label pictured",
+          "kind": "single",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha",
+              "src": "iVBORw0KGgo="
+            },
+            {
+              "value": "b",
+              "label": "Beta",
+              "src": "iVBORw0KGgo="
+            }
+          ],
+          "appearance": "images"
+        },
+        {
+          "id": "multi",
+          "label": "Label multi",
+          "kind": "multi",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ]
+        },
+        {
+          "id": "rating",
+          "label": "Label rating",
+          "kind": "rating"
+        },
+        {
+          "id": "scale",
+          "label": "Label scale",
+          "kind": "scale",
+          "options": [
+            {
+              "value": "0",
+              "label": "Never"
+            },
+            {
+              "value": "10",
+              "label": "Always"
+            }
+          ]
+        },
+        {
+          "id": "ranking",
+          "label": "Label ranking",
+          "kind": "ranking",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ]
+        },
+        {
+          "id": "matrix",
+          "label": "Label matrix",
+          "kind": "matrix",
+          "options": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ],
+          "rows": [
+            {
+              "value": "a",
+              "label": "Alpha"
+            },
+            {
+              "value": "b",
+              "label": "Beta"
+            }
+          ]
+        },
+        {
+          "id": "signature",
+          "label": "Label signature",
+          "kind": "signature"
+        },
+        {
+          "id": "vector",
+          "label": "Label vector",
+          "kind": "vector",
+          "fields": [
+            {
+              "key": "x",
+              "label": "Width"
+            }
+          ]
+        },
+        {
+          "id": "note",
+          "label": "Label note",
+          "kind": "note",
+          "text": "Just so you know.",
+          "condition": {
+            "kind": "truthy",
+            "expr": {
+              "kind": "var",
+              "name": "text"
+            }
+          }
+        },
+        {
+          "id": "image",
+          "label": "Label image",
+          "kind": "image",
+          "src": "iVBORw0KGgo=",
+          "alt": "A floor plan"
+        },
+        {
+          "id": "blank",
+          "label": "Label blank",
+          "kind": "image",
+          "alt": "A missing plan"
+        },
+        {
+          "id": "bare",
+          "label": "Label bare",
+          "kind": "single"
+        },
+        {
+          "id": "flow",
+          "label": "Label flow",
+          "kind": "flow",
+          "params": {
+            "quantity": 2
+          }
+        }
+      ]
+    }
+  ]
+}

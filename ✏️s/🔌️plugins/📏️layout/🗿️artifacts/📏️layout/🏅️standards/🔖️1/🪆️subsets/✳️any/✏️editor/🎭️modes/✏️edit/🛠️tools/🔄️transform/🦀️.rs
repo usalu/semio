@@ -14,6 +14,7 @@ use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use machine::Command;
 use crate::config::{LayoutConfig, LayoutConfigMutation, TransformHandle};
+use crate::canvas::gesture::sane;
 use crate::LAYOUT_PLAY_APP_ID;
 use semio_framework_value::DslValue;
 use semio_plugin::{ActionDescriptor, Emit, Locale, WindowMeasure};
@@ -448,9 +449,9 @@ pub fn layout_transform_tool_preview(document: &LayoutSnapshot, state: &LayoutTr
     let staged = state.entries.iter().find(|entry| entry.key == LAYOUT_TRANSFORM_TOOL_LEAF_KEY)?;
     let mutation: LayoutMutation = semio_framework_value::FromValue::from_value(staged.mutation.clone()).ok()?;
     match mutation {
-        LayoutMutation::DragFrames(payload) => FrameBoundsPreview::for_transform(document, &payload.page_id, &payload.targets, |bounds| payload.moved(bounds)),
-        LayoutMutation::RotateFrames(payload) => FrameBoundsPreview::for_transform(document, &payload.page_id, &payload.targets, |bounds| payload.turned(bounds)),
-        LayoutMutation::ScaleFrames(payload) if payload.sx > 0.0 && payload.sy > 0.0 => FrameBoundsPreview::for_transform(document, &payload.page_id, &payload.targets, |bounds| payload.scaled(bounds)),
+        LayoutMutation::DragFrames(payload) => FrameBoundsPreview::for_transform(document, &payload.page_id, &payload.targets, |bounds| sane(payload.moved(bounds), bounds)),
+        LayoutMutation::RotateFrames(payload) => FrameBoundsPreview::for_transform(document, &payload.page_id, &payload.targets, |bounds| sane(payload.turned(bounds), bounds)),
+        LayoutMutation::ScaleFrames(payload) if payload.sx > 0.0 && payload.sy > 0.0 => FrameBoundsPreview::for_transform(document, &payload.page_id, &payload.targets, |bounds| sane(payload.scaled(bounds), bounds)),
         _ => None,
     }
 }

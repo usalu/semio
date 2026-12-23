@@ -82,8 +82,8 @@ trait ContributionRow {
     fn row_title(&self) -> String;
     /// 💬️ One sentence naming what this contribution does.
     fn row_description(&self) -> String;
-    /// 🗿️ Artifact kind this row acts on, when the shape names one.
-    fn row_artifact_kind(&self) -> Option<String> {
+    /// 🗿️ Artifact kind this row of `plugin_id` acts on, when the shape names one.
+    fn row_artifact_kind(&self, _plugin_id: &str) -> Option<String> {
         None
     }
 }
@@ -101,7 +101,7 @@ impl ContributionRow for manifest::ContributedInferenceMetadata {
         format!("Infers {} on {} artifacts (schema {} v{}).", self.inference_schema, self.artifact_kind, self.artifact_schema, self.inference_schema_version)
     }
 
-    fn row_artifact_kind(&self) -> Option<String> {
+    fn row_artifact_kind(&self, _plugin_id: &str) -> Option<String> {
         Some(self.artifact_kind.clone())
     }
 }
@@ -122,33 +122,19 @@ impl ContributionRow for manifest::ContributedMutationMetadata {
 
 impl ContributionRow for manifest::IoEntryDescriptor {
     fn row_id(&self) -> String {
-        format!("{}:{}:{}", self.owner.to_coordinate(), direction_word(&self.direction), self.counterpart.to_coordinate())
+        format!("{}:{}", self.from.to_coordinate(), self.into.to_coordinate())
     }
 
     fn row_title(&self) -> String {
-        match self.direction {
-            manifest::IoEntryDirection::Import => format!("Import {} as {}", self.counterpart.to_coordinate(), self.owner.to_coordinate()),
-            manifest::IoEntryDirection::Export => format!("Export {} as {}", self.owner.to_coordinate(), self.counterpart.to_coordinate()),
-        }
+        format!("Convert {} to {}", self.from.to_coordinate(), self.into.to_coordinate())
     }
 
     fn row_description(&self) -> String {
-        match self.direction {
-            manifest::IoEntryDirection::Import => format!("Reads {} into the {} artifact kind.", self.counterpart.to_coordinate(), self.owner.to_coordinate()),
-            manifest::IoEntryDirection::Export => format!("Writes the {} artifact kind out as {}.", self.owner.to_coordinate(), self.counterpart.to_coordinate()),
-        }
+        format!("Converts {} to {} at {:?} fidelity.", self.from.to_coordinate(), self.into.to_coordinate(), self.fidelity)
     }
 
-    fn row_artifact_kind(&self) -> Option<String> {
-        Some(self.owner.artifact_kind.clone())
-    }
-}
-
-/// 🧭️ `Import`/`Export` as the lowercase word used inside a contributed io capability id.
-fn direction_word(direction: &manifest::IoEntryDirection) -> &'static str {
-    match direction {
-        manifest::IoEntryDirection::Import => "import",
-        manifest::IoEntryDirection::Export => "export",
+    fn row_artifact_kind(&self, plugin_id: &str) -> Option<String> {
+        [&self.from, &self.into].into_iter().find(|dialect| dialect.artifact_kind.split('.').nth(1) == Some(plugin_id)).map(|dialect| dialect.artifact_kind.clone())
     }
 }
 
@@ -169,7 +155,7 @@ impl ContributionRow for manifest::ComposerEntryDescriptor {
         }
     }
 
-    fn row_artifact_kind(&self) -> Option<String> {
+    fn row_artifact_kind(&self, _plugin_id: &str) -> Option<String> {
         Some(self.writes.artifact_kind.clone())
     }
 }
@@ -188,7 +174,7 @@ pub(super) fn capability_from_contribution<Row: ContributionRow>(plugin_id: &str
         audience: CapabilityAudience::Agent,
         title: entry.row_title(),
         description: entry.row_description(),
-        artifact_kind: entry.row_artifact_kind(),
+        artifact_kind: entry.row_artifact_kind(plugin_id),
         use_when: Vec::new(),
         input_schema: capability_generic_input_schema(&id),
         output_schema: capability_generic_output_schema(&id),

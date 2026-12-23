@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
+import { fileDropPortV1 } from "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import schema from "../🔣️.json";
+import drop from "./🧫️fixtures/🛬️file-drop.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const validate = new Ajv().compile(schema);
@@ -18,8 +20,18 @@ test("a callback is accepted when the picker schema holds and the payload fits t
   }
 });
 
-test("the wire envelope holds two elevation files and the elevation limit exceeds the GeoJSON limit", () => {
-  expect(fixture.limits.wireBytes).toBe(2 * fixture.limits.elevationBytes + 4096);
-  expect(fixture.limits.geoJsonBytes).toBeLessThan(fixture.limits.elevationBytes);
+test("the wire envelope holds two files of the larger limit", () => {
+  expect(fixture.limits.wireBytes).toBe(2 * Math.max(fixture.limits.elevationBytes, fixture.limits.geoJsonBytes) + 4096);
   expect(new Set(fixture.fileActions).size).toBe(fixture.fileActions.length);
+});
+
+const dropApp = {
+  commands: drop.ports.map((port) => ({ id: port.command, args: [{ id: "fileDrop", schema: { options: port.accept.map((value) => ({ value })) } }, { id: "fileDropBytes", schema: { max: port.maximumBytes } }, { id: "fileDropText", schema: {} }] })),
+} as unknown as Parameters<typeof fileDropPortV1>[0];
+
+test("each dropped file goes to the command that imports its format", () => {
+  for (const file of drop.files) {
+    const port = drop.ports.find((entry) => entry.command === file.command);
+    expect(fileDropPortV1(dropApp, { name: file.name, type: "" })).toEqual(port && { action: port.command, accept: port.accept, maximumBytes: port.maximumBytes, readAs: "text" });
+  }
 });

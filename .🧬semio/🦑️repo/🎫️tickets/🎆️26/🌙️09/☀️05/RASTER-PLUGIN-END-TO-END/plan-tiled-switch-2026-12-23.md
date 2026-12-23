@@ -7,7 +7,7 @@ Read-only pass. Nothing built or run except `patch --dry-run` (and an apply into
 ## 0. What changed since the old plan
 
 - Done: A (derived inverses off wire and log, `stroke-history` law), B (`image-storage` admission), C (materializer kernels). S4a/S3 folder blobs and native and React guest hosts built (folder notes). Not done: D, the switch, client upload.
-- The limit that binds today is not 16.7 MP. `IMAGE_BYTES_BUDGET` is 3/4 of the 16 MiB archive, in base64: **about 2.3 MP for all images of a document together**. An image over about 261,000 pixels does not sync.
+- The limit that binds is not 16.7 MP. `IMAGE_BYTES_BUDGET` is 3/4 of the document archive, counted in base64. The archive was raised on 2026-12-23 to 80 MiB (`EDIT_MAXIMUM_BYTES` 64 MiB + 16 MiB), so the budget is 60 MiB: **about 11.8 MP for all images of a document together** (first written here as 2.3 MP). Sync is bounded separately: one operation carries 262,144 bytes, so an image above about 64,500 pixels does not sync.
 - Three findings change the order: (1) a raster command cannot await a blob write (section 4); (2) a shared space refuses every batch with `references`, so switching before client upload would break painting there, which works today; (3) the materializer does not yet cover five things raster does (section 2).
 
 ## 1. Where image bytes are read or written (non-test)
@@ -128,14 +128,14 @@ Build rounds: 3 planned. Round 2 will not be one build: cargo stops at the first
 
 ## 7. Smaller alternative above 16.7 MP
 
-No smaller route exists that lets a user **edit** above 16.7 MP. Raising `MAX_IMAGE_PIXELS` with inline pixels is useless (2.3 MP budget) and, even with pixels out of the log, a 32 MP layer is 128 MiB per copy while a fold holds several: too much for 512 MiB (estimate). Splitting a photo into several layers hits the same budget.
+No smaller route exists that lets a user **edit** above 16.7 MP. Raising `MAX_IMAGE_PIXELS` with inline pixels is useless (60 MiB budget, about 11.8 MP for all images together) and, even with pixels out of the log, a 32 MP layer is 128 MiB per copy while a fold holds several: too much for 512 MiB (estimate). Splitting a photo into several layers hits the same budget.
 
 The one smaller thing that works is a **read-only large picture layer**: a new layer kind holding a `TiledImageRef`, imported band by band (S8a), composited and exported by bands for that layer only, shown through a small proxy. It can be moved, masked by layer transform, hidden, exported, not painted or filtered; "make editable" scales it to 16.7 MP.
 
 | | Switch (recommended) | Read-only large layer |
 | --- | --- | --- |
 | Above 16.7 MP | only after S8a/b/c (the switch alone stops at 16.7 MP) | yes, view and export only |
-| 2.3 MP document budget | gone | stays for all editable layers |
+| 11.8 MP document budget | gone | stays for all editable layers |
 | Stroke cost, undo, sync size | tiles | unchanged |
 | Needs P2, P3 | yes | yes |
 | Needs materializer, atomic window | yes | no, additive |
@@ -146,3 +146,23 @@ The one smaller thing that works is a **read-only large picture layer**: a new l
 ## Not verified
 
 Nothing compiled or run. Not traced: how a retained command obtains an instance-scoped host; whether task effects raised in a turn outside `exchange` reach `settle_guest_blobs`; whether a load or remote-apply hook exists under another name; `AlphaFill` in the flood kernel; that the actor mounts the folder blobs for `guest_read`; TypeScript readers; current build state of the raster and hub crates. Crate headroom is taken from `notes-build-phase3-2026-12-23.md`.
+
+
+## Addendum 2026-12-23: condition for the switch
+
+**SQLite keeps the tile root.** A SQLite snapshot stores the child handle only. Once a document holds tile roots, that is data loss. The switch does not ship without the `tiles` column of `raster_asset` and its two tests (`sqlite_snapshot_raster_keeps_a_tile_root` in `🚪️io/🪶️sqlite/📸️snapshot/🧪️tests`, and "Raster keeps the tile root of an asset…" in its TypeScript twin). Written in `tiles-switch-stage1.patch`; the Rust test has not run.
+
+## Addendum 2026-12-23: the sync limit, verified by reading
+
+**Where.** `DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES = 262_144` (`🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs:160`): the most diff and inverse payload bytes one operation of a backbone batch carries **together** (lines 335-339; TypeScript twin `🧮️backbone/🟦️.ts:24` and line 198). Raster takes 4,096 for the envelope (`X/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs:12-14`).
+
+**Calculation.** 262,144 - 4,096 = 258,048 raw bytes; / 4 bytes per RGBA pixel = **64,512 pixels** (about 254 x 254). The 261,000 pixels written above earlier were wrong.
+
+**What happens above it.**
+- At admission the image enters the document and the person is told it "stays on this device and will not sync" (`image-storage`, `admit_exchange`). The editor does not know whether the document is shared.
+- The document actor cannot decode the batch and rejects it before anything is relayed: **the other person sees the old state** and gets no message.
+- The rejected edit is **not withdrawn** from the author's document (`reject_document_backbone` only publishes the outcome, unlike `refuse_oversized_batch`), so the two copies differ from then on.
+- The author's message is the framework's, not raster's, and says the change was not applied although it stays on screen. Browser worker (`👷️worker/♻️artifact-lifecycle/🟦️.ts:175-179`): `local.backbone-capacity`, "Change not applied: too many changes are waiting to be saved" / "Änderung nicht übernommen: Zu viele Änderungen warten aufs Speichern" (`🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts:146, 401`). Native actor (`🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs`, `DocumentBackbone`): `local.backbone-malformed`, "it could not be read". Both are misleading.
+- Native only: the rejection returns before `persist_operations`, so the folder log does not get the edit either.
+
+**Not traced:** whether the guest's own encoder refuses first; what a later edit that builds on the missing one does on the other side; whether the folder archive saves the edit anyway. Nothing was run with two users. The switch removes the case for images (references are small); strokes and pixel writes stay bounded by the same figure.

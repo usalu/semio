@@ -9,7 +9,10 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
+#[path = "."]
 pub mod io {
+    #[path = "🚪️io/🚫️refusal/🦀️.rs"]
+    pub mod refusal;
     pub use semio_s_artifact_stdio_semio_drawing_io::io::*;
     pub mod sqlite {
         pub use semio_s_artifact_stdio_semio_drawing_inferences::io::sqlite::*;

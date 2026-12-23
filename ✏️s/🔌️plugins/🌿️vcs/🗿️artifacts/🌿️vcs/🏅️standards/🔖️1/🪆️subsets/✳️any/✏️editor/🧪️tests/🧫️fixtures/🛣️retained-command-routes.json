@@ -104,6 +104,30 @@
         "Artifact"
       ],
       "reason": "checkpointed item-bounded projection diff"
+    },
+    {
+      "id": "exportFile",
+      "execution": "bounded-first-step",
+      "lanes": [
+        "HostOnly"
+      ],
+      "reason": "host download, no persisted publication"
+    },
+    {
+      "id": "importFileRequest",
+      "execution": "bounded-first-step",
+      "lanes": [
+        "HostOnly"
+      ],
+      "reason": "host file picker, no persisted publication"
+    },
+    {
+      "id": "importFile",
+      "execution": "bounded-first-step",
+      "lanes": [
+        "Artifact"
+      ],
+      "reason": "one bounded file as one edit"
     }
   ]
 }

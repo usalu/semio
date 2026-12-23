@@ -57,6 +57,7 @@ pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schem
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::gltf;
                                 pub use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
                                 pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
@@ -69,6 +70,7 @@ pub use semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::schem
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::export::serializers::artifacts::{gltf, obj, ply, stl};
                                 pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
                                 pub use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 #[path = "."]

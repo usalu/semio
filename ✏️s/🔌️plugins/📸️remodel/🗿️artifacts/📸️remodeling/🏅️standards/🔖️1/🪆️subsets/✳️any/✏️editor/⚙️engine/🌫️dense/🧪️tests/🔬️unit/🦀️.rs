@@ -69,8 +69,8 @@ fn fill_plane_depth_map(width: u32, height: u32, intr: &remodeling_camera::Intri
             if let Some((depth, _)) = plane_camera_depth(intr, pose, plane_z, f64::from(x), f64::from(y)) {
                 let idx = depthmap_index(width, x, y);
                 dm.depth[idx] = depth as f32;
-                dm.normal[idx] = [0.0, 0.0, -1.0];
-                dm.confidence[idx] = 1.0;
+                dm.normal[idx] = pack_normal([0.0, 0.0, -1.0]);
+                dm.confidence[idx] = 255;
             }
         }
     }
@@ -155,8 +155,8 @@ fn fill_sphere_depth_map(width: u32, height: u32, intr: &remodeling_camera::Intr
                 let p_cam = pose.0.act(world_point);
                 let n_cam = pose.0.act([world_point[0] + normal_world[0], world_point[1] + normal_world[1], world_point[2] + normal_world[2]]);
                 let ncam_dir = [n_cam[0] - p_cam[0], n_cam[1] - p_cam[1], n_cam[2] - p_cam[2]];
-                dm.normal[idx] = [ncam_dir[0] as f32, ncam_dir[1] as f32, ncam_dir[2] as f32];
-                dm.confidence[idx] = 1.0;
+                dm.normal[idx] = pack_normal([ncam_dir[0] as f32, ncam_dir[1] as f32, ncam_dir[2] as f32]);
+                dm.confidence[idx] = 255;
             }
         }
     }
@@ -245,17 +245,38 @@ fn maximum_patchmatch_allocation_and_one_pixel_step_stay_below_hard_ceiling_in_e
     let mut preparation = PatchMatchPreparation::new(width, height);
     step_ceiling::admit_step(started.elapsed(), format_args!("maximum PatchMatch fixed-envelope buffer reservation exceeded 8 ms"));
     assert_eq!(preparation.depths.capacity(), pixels);
+    assert!(preparation.rays.extend(&intrinsics, usize::MAX));
     preparation.phase = PatchMatchPhase::Initialize;
     preparation.depths.push(0.0);
     preparation.normals.push([0.0, 0.0, -1.0]);
     preparation.costs.push(-1.0);
     preparation.output.depth.push(0.0);
-    preparation.output.normal.push([0.0; 3]);
-    preparation.output.confidence.push(0.0);
+    preparation.output.normal.push([0; 3]);
+    preparation.output.confidence.push(0);
     let config = PatchMatchConfig { window_radius: 4, iterations: 1, depth_min: 0.1, depth_max: 100.0, seed: u64::MAX, best_k: 4, confidence_floor: None };
     let started = std::time::Instant::now();
     assert!(!preparation.advance(&reference, &(pose, intrinsics), &sources, &config, 1));
     step_ceiling::admit_step(started.elapsed(), format_args!("maximum-source/radius PatchMatch pixel step exceeded 8 ms"));
+}
+/// ⏳️ A dense view reports where it stands while it runs, so a run can show it and be cancelled.
+#[test]
+fn a_patch_match_view_reports_progress_from_nothing_to_all_without_going_back() {
+    let (width, height) = (24u32, 16u32);
+    let reference = remodeling_image::ImageGray { width, height, data: (0..width * height).map(|index| (index * 37 % 101) as f32 / 100.0).collect() };
+    let intrinsics = intrinsics_for(width, height);
+    let pose = remodeling_camera::CameraPose(semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Se3::identity());
+    let sources = vec![(reference.clone(), translated_pose(0.1, 0.0, 0.0), intrinsics)];
+    let config = PatchMatchConfig { window_radius: 2, iterations: 2, depth_min: 1.0, depth_max: 5.0, seed: 7, best_k: 1, confidence_floor: None };
+    let mut preparation = PatchMatchPreparation::new(width, height);
+    let total = u64::from(width * height) * 5;
+    let mut reported = vec![preparation.progress(config.iterations)];
+    while !preparation.advance(&reference, &(pose, intrinsics), &sources, &config, 8) {
+        reported.push(preparation.progress(config.iterations));
+    }
+    reported.push(preparation.progress(config.iterations));
+    assert_eq!((reported[0], *reported.last().unwrap()), ((0, total), (total, total)));
+    assert!(reported.windows(2).all(|pair| pair[0].0 <= pair[1].0), "progress went back: {reported:?}");
+    assert!(reported.iter().map(|report| report.0).collect::<std::collections::BTreeSet<_>>().len() > 100);
 }
 // #endregion 🔖️PatchMatchTests
 
@@ -305,9 +326,9 @@ fn left_right_check_invalidates_planted_inconsistency() {
         for x in 0..width {
             let idx = depthmap_index(width, x, y);
             ref_dm.depth[idx] = true_depth;
-            ref_dm.confidence[idx] = 1.0;
+            ref_dm.confidence[idx] = 255;
             other_dm.depth[idx] = true_depth;
-            other_dm.confidence[idx] = 1.0;
+            other_dm.confidence[idx] = 255;
         }
     }
     let bad_idx = depthmap_index(width, 10, 10);
@@ -327,13 +348,13 @@ fn speckle_filter_removes_small_isolated_components() {
         for x in 0..8u32 {
             let idx = depthmap_index(width, x, y);
             dm.depth[idx] = 5.0;
-            dm.confidence[idx] = 1.0;
+            dm.confidence[idx] = 255;
         }
     }
     for y in 0..2u32 {
         let idx = depthmap_index(width, 9, y);
         dm.depth[idx] = 5.0;
-        dm.confidence[idx] = 1.0;
+        dm.confidence[idx] = 255;
     }
     let filtered = speckle_filter(&dm, 5, 0.1);
     assert!(filtered.get(9, 0).is_none());
@@ -376,7 +397,7 @@ fn margin_confidence_rewards_well_textured_high_margin() {
     for y in 4..(height - 4) {
         for x in 4..(width - 4) {
             if scored.get(x, y).is_some() {
-                confidences.push(scored.confidence[depthmap_index(width, x, y)]);
+                confidences.push(unpack_confidence(scored.confidence[depthmap_index(width, x, y)]));
             }
         }
     }
@@ -391,7 +412,7 @@ fn margin_confidence_rewards_well_textured_high_margin() {
     for y in 4..(height - 4) {
         for x in 4..(width - 4) {
             if blank_scored.get(x, y).is_some() {
-                let c = blank_scored.confidence[depthmap_index(width, x, y)];
+                let c = unpack_confidence(blank_scored.confidence[depthmap_index(width, x, y)]);
                 assert!(c < 1e-6, "expected zero margin on blank content, got {c}");
             }
         }
@@ -400,6 +421,31 @@ fn margin_confidence_rewards_well_textured_high_margin() {
 // #endregion 🔖️DepthFilterTests
 
 // #region 🔖️FusionTests
+/// 🛰️ A camera four units from the origin, turned `angle` radians about the vertical axis.
+fn orbiting_pose(angle: f64) -> remodeling_camera::CameraPose {
+    let mut pose = semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Se3::identity();
+    pose.r = semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::So3::exp([0.0, angle, 0.0]);
+    pose.t = [0.0, 0.0, 4.0];
+    remodeling_camera::CameraPose(pose)
+}
+
+#[test]
+fn fusion_compares_the_normals_of_views_forty_degrees_apart_in_the_world_frame() {
+    let (width, height) = (48u32, 48u32);
+    let intr = intrinsics_for(width, height);
+    let poses = [orbiting_pose(0.0), orbiting_pose(40.0_f64.to_radians())];
+    let depth_maps: Vec<DepthMap> = poses.iter().map(|pose| fill_sphere_depth_map(width, height, &intr, pose, [0.0; 3], 1.0)).collect();
+    let views: Vec<(remodeling_camera::CameraPose, remodeling_camera::Intrinsics)> = poses.iter().map(|&pose| (pose, intr)).collect();
+    let cfg = FusionConfig { max_relative_depth_diff: 0.05, max_normal_angle_deg: 30.0, min_consistent_views: 2 };
+    let cloud = fuse_depth_maps(&views, &depth_maps, &cfg);
+    let covered = depth_maps[0].depth.iter().filter(|depth| **depth > 0.0).count();
+    assert!(cloud.positions.len() * 3 > covered, "only {} of {covered} pixels of one view are consistent", cloud.positions.len());
+    for (position, normal) in cloud.positions.iter().zip(&cloud.normals) {
+        let outward: f64 = (0..3).map(|axis| position[axis] * f64::from(normal[axis])).sum();
+        assert!(outward > 0.9, "normal {normal:?} at {position:?} does not point out of the sphere");
+    }
+}
+
 #[test]
 fn fuse_depth_maps_recovers_plane_points() {
     let (width, height) = (16u32, 16u32);
@@ -418,24 +464,39 @@ fn fuse_depth_maps_recovers_plane_points() {
 
 #[test]
 fn maximum_fusion_reservation_and_comparison_step_stay_below_hard_ceiling_in_each_build_profile() {
+    const MAX_POINTS: usize = 500_000;
     let started = std::time::Instant::now();
-    let mut preparation = FusionPreparation::new(usize::MAX);
+    let mut preparation = FusionPreparation::new(usize::MAX, MAX_POINTS);
     step_ceiling::admit_step(started.elapsed(), format_args!("bounded fused-cloud reservation exceeded 8 ms"));
-    assert_eq!(preparation.output.positions.capacity(), MAX_INTERACTIVE_FUSED_POINTS);
+    assert_eq!(preparation.output.positions.capacity(), MAX_POINTS);
 
     let intrinsics = intrinsics_for(1, 1);
     let views = (0..12).map(|index| (translated_pose(index as f64 * 0.001, 0.0, 0.0), intrinsics)).collect::<Vec<_>>();
-    let depth_maps = (0..12).map(|_| DepthMap { width: 1, height: 1, depth: vec![4.0], normal: vec![[0.0, 0.0, -1.0]], confidence: vec![1.0] }).collect::<Vec<_>>();
+    let depth_maps = (0..12).map(|_| DepthMap { width: 1, height: 1, depth: vec![4.0], normal: vec![pack_normal([0.0, 0.0, -1.0])], confidence: vec![255] }).collect::<Vec<_>>();
     let started = std::time::Instant::now();
     let _ = preparation.advance(&views, &depth_maps, &FusionConfig::default(), 256);
     step_ceiling::admit_step(started.elapsed(), format_args!("12-view/256-comparison fusion worker step exceeded 8 ms"));
+}
 
-    preparation.output.positions.resize(MAX_INTERACTIVE_FUSED_POINTS, [0.0; 3]);
-    preparation.output.normals.resize(MAX_INTERACTIVE_FUSED_POINTS, [0.0; 3]);
-    preparation.output.confidence.resize(MAX_INTERACTIVE_FUSED_POINTS, 0.0);
-    preparation.agreeing_count = 12;
-    preparation.finish_pixel(2);
-    assert_eq!(preparation.output.positions.len(), MAX_INTERACTIVE_FUSED_POINTS, "fusion must not grow past the interactive output envelope");
+#[test]
+fn a_cloud_beyond_its_maximum_is_thinned_evenly_and_counts_what_it_saw() {
+    let (width, height) = (64u32, 48u32);
+    let intrinsics = intrinsics_for(width, height);
+    let poses: Vec<_> = (0..3).map(|index| translated_pose(f64::from(index) * 0.01, 0.0, 0.0)).collect();
+    let views: Vec<_> = poses.iter().map(|pose| (*pose, intrinsics)).collect();
+    let depth_maps: Vec<DepthMap> = poses.iter().map(|pose| fill_plane_depth_map(width, height, &intrinsics, pose, 4.0)).collect();
+    let fused = |max_points: usize| {
+        let mut preparation = FusionPreparation::new(depth_maps.iter().map(|map| map.depth.len()).sum(), max_points);
+        while !preparation.advance(&views, &depth_maps, &FusionConfig::default(), 4_096) {}
+        (preparation.consistent_points(), preparation.finish().expect("fused"))
+    };
+    let (all, whole) = fused(usize::MAX);
+    assert_eq!(whole.positions.len(), all);
+    let (seen, thinned) = fused(500);
+    assert_eq!(seen, all, "thinning does not change which pixels agree");
+    assert!((250..=500).contains(&thinned.positions.len()), "{}", thinned.positions.len());
+    let stride = (all.div_ceil(500)).next_power_of_two();
+    assert_eq!(thinned.positions, whole.positions.iter().copied().step_by(stride).collect::<Vec<_>>(), "every {stride}th point of the whole cloud");
 }
 // #endregion 🔖️FusionTests
 
@@ -475,7 +536,7 @@ fn tsdf_integrate_zero_crossing_near_true_surface() {
 fn maximum_tsdf_sample_and_malformed_parameter_steps_stay_below_hard_ceiling_in_each_build_profile() {
     let intrinsics = intrinsics_for(1, 1);
     let pose = remodeling_camera::CameraPose(semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Se3::identity());
-    let depth = DepthMap { width: 1, height: 1, depth: vec![4.0], normal: vec![[0.0, 0.0, -1.0]], confidence: vec![1.0] };
+    let depth = DepthMap { width: 1, height: 1, depth: vec![4.0], normal: vec![pack_normal([0.0, 0.0, -1.0])], confidence: vec![255] };
     let mut volume = TsdfVolume::new(0.001, 1.0);
     let mut preparation = TsdfIntegrationPreparation::new();
     let started = std::time::Instant::now();
@@ -762,3 +823,75 @@ fn cloud_distance_and_m3c2_measure_planted_offset() {
     assert!(checked > 20, "expected enough interior m3c2 results, got {checked}");
 }
 // #endregion 🔖️ChangeTests
+
+/// 🔍️ A view large enough to start at half size: most published depths lie within one percent of the truth, and the reported progress only ever rises to its total.
+#[test]
+fn a_view_that_starts_at_half_size_recovers_the_sphere_and_reports_both_levels() {
+    let (width, height) = (512u32, 384u32);
+    let intr = remodeling_camera::Intrinsics { fx: 0.85 * f64::from(width), fy: 0.85 * f64::from(width), cx: f64::from(width) / 2.0, cy: f64::from(height) / 2.0, skew: 0.0, distortion: remodeling_camera::Distortion::None };
+    let surface = |pose: &remodeling_camera::CameraPose, x: f64, y: f64| sphere_camera_depth(&intr, pose, [0.0; 3], 1.0, x, y).map(|(depth, world, _)| (depth, world)).or_else(|| plane_camera_depth(&intr, pose, 1.5, x, y));
+    let render = |pose: &remodeling_camera::CameraPose| {
+        let mut image = remodeling_image::ImageGray::new(width, height);
+        for y in 0..height {
+            for x in 0..width {
+                image.set(x, y, surface(pose, f64::from(x), f64::from(y)).map_or(0.5, |(_, p)| noise_texture3(p[0], p[1], p[2])));
+            }
+        }
+        image
+    };
+    let pose = orbiting_pose(0.0);
+    let reference = render(&pose);
+    let sources: Vec<_> = [-0.4, -0.2, 0.2].iter().map(|&angle| { let other = orbiting_pose(angle); (render(&other), other, intr) }).collect();
+    let cfg = PatchMatchConfig { window_radius: 3, iterations: 4, depth_min: 1.5, depth_max: 7.0, seed: 3, best_k: 4, confidence_floor: Some(0.75) };
+    let mut preparation = PatchMatchPreparation::new(width, height);
+    let (mut last, total) = preparation.progress(cfg.iterations);
+    while !preparation.advance(&reference, &(pose, intr), &sources, &cfg, 512) {
+        let (done, now) = preparation.progress(cfg.iterations);
+        assert!(done >= last && now == total, "progress went from {last} to {done} of {now}, first {total}");
+        last = done;
+    }
+    assert_eq!(preparation.progress(cfg.iterations), (total, total));
+    let map = preparation.finish().expect("map");
+    let (mut published, mut close) = (0usize, 0usize);
+    for y in 0..height {
+        for x in 0..width {
+            let found = map.depth[depthmap_index(width, x, y)];
+            if let (true, Some((depth, _))) = (found > 0.0, surface(&pose, f64::from(x), f64::from(y))) {
+                published += 1;
+                close += usize::from((f64::from(found) - depth).abs() < 0.01 * depth);
+            }
+        }
+    }
+    assert!(published * 2 > (width * height) as usize && close * 10 >= published * 9, "{close} of {published} published depths within one percent");
+}
+
+/// ⏱️ Times one 320×240 view against three sources in engine-sized turns and reports how many depths are within one percent.
+#[test]
+#[ignore = "timing probe, run explicitly"]
+fn probe_the_time_of_one_small_view() {
+    let (width, height) = (320u32, 240u32);
+    let intrinsics = intrinsics_for(width, height);
+    let poses = [translated_pose(0.0, 0.0, 0.0), translated_pose(0.35, 0.0, 0.0), translated_pose(-0.35, 0.0, 0.0), translated_pose(0.0, 0.3, 0.0)];
+    let render = |pose: &remodeling_camera::CameraPose| render_sphere_image(width, height, &intrinsics, pose, [0.0, 0.0, 4.0], 1.6);
+    let reference = render(&poses[0]);
+    let sources: Vec<_> = poses[1..].iter().map(|pose| (render(pose), *pose, intrinsics)).collect();
+    let config = PatchMatchConfig { depth_min: 2.0, depth_max: 6.0, confidence_floor: Some(0.75), ..PatchMatchConfig::default() };
+    let truth = fill_sphere_depth_map(width, height, &intrinsics, &poses[0], [0.0, 0.0, 4.0], 1.6);
+    for budget in [4usize, 341] {
+        let mut preparation = PatchMatchPreparation::new(width, height);
+        let (started, mut units) = (std::time::Instant::now(), 0u32);
+        while !preparation.advance(&reference, &(poses[0], intrinsics), &sources, &config, budget) {
+            units += 1;
+        }
+        let elapsed = started.elapsed();
+        let map = preparation.finish().expect("map");
+        let (mut published, mut close) = (0, 0);
+        for (index, &depth) in map.depth.iter().enumerate() {
+            if depth > 0.0 && truth.depth[index] > 0.0 {
+                published += 1;
+                close += usize::from((depth - truth.depth[index]).abs() < 0.01 * truth.depth[index]);
+            }
+        }
+        println!("[PROBE] budget {budget}: {units} units, {:.2} s, {published} published, {close} within 1%", elapsed.as_secs_f64());
+    }
+}

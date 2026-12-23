@@ -213,6 +213,24 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️p
 [workspace.dependencies.semio-s-artifact-block-3d-editor-terminology]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-plugin-block-hubs]
+path = "../../🌉️hubs/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-mesh]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-graph]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-table]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-base]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-io-base64]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 unused_lifetimes = "warn"

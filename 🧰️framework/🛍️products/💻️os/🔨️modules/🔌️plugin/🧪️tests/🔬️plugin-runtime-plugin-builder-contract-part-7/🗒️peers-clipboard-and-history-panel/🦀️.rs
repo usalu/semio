@@ -9,9 +9,9 @@
                 domains: vec![PresenceDomain { domain: "items".to_string(), granularity: "item".to_string(), selected: selected.iter().map(|id| id.to_string()).collect(), hovered: hovered.iter().map(|id| id.to_string()).collect() }],
             })
         };
-        peers.insert("user:zed#s1".to_string(), PeerPresence { label: None, color: Some(7), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("zed peer");
-        peers.insert("user:alice#s1".to_string(), PeerPresence { label: None, color: Some(2), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("alice peer");
-        peers.insert("user:bob#s1".to_string(), PeerPresence { label: None, color: Some(4), surface: None, interaction: mark_interaction(&[], &["item-1"]) }).expect("bob peer");
+        peers.insert("user:zed#s1".to_string(), PeerPresence { presence_pack: None, label: None, color: Some(7), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("zed peer");
+        peers.insert("user:alice#s1".to_string(), PeerPresence { presence_pack: None, label: None, color: Some(2), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("alice peer");
+        peers.insert("user:bob#s1".to_string(), PeerPresence { presence_pack: None, label: None, color: Some(4), surface: None, interaction: mark_interaction(&[], &["item-1"]) }).expect("bob peer");
 
         let state = InteractionState::default();
         let hover = InteractionHoverState::new();

@@ -13,7 +13,7 @@
  * previously declared. None of the leaf structs carry `#[serde(rename_all = ...)]` (confirmed by
  * this artifact's own `🦀️.rs` doc comment), so every leaf's own field names are the literal Rust
  * snake_case names verbatim. */
-import type { DrawLayer, DrawNode, DrawStyle, PathSegment, Rgba, SemioPoint2 } from "../📸️snapshot/🟦️";
+import type { DrawGradient, DrawLayer, DrawNode, DrawStyle, PathSegment, Rgba, SemioPoint2 } from "../📸️snapshot/🟦️";
 
 import type {SemioPoint3,SemioQuaternion,SemioTransform} from "../../../✉️base/🧬️schema/🧮️geometry/🟦️.ts";
 export type {SemioPoint3,SemioQuaternion,SemioTransform} from "../../../✉️base/🧬️schema/🧮️geometry/🟦️.ts";
@@ -95,6 +95,7 @@ export interface ReplacePath {
 export interface ReplaceFill {
   style_name: string;
   new_fill: Rgba | null;
+  new_gradient: DrawGradient | null;
 }
 
 export interface ChangeStrokeColor {

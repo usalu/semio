@@ -1,0 +1,17 @@
+{
+  "why": "A raster surface names its images by content instead of carrying them. A guest publishes {digest, mime, width, height, content}; the host asks only for the digests its page does not hold, visible layers first. digest is an opaque key that changes exactly when the visible pixels change. Each step names the images of the scene's asset ids, which layers are hidden, what the host must ask for (in that order) and what the paint host must read afterwards.",
+  "window": "raster-edit",
+  "surface": "raster.play.composite",
+  "images": {
+    "red": { "width": 3, "height": 2, "rgba": [220, 30, 40, 255] },
+    "green": { "width": 4, "height": 4, "rgba": [20, 200, 60, 255] },
+    "blue": { "width": 3, "height": 2, "rgba": [10, 40, 230, 128] },
+    "white": { "width": 2, "height": 2, "rgba": [255, 255, 255, 255] }
+  },
+  "steps": [
+    { "name": "a first load asks for every image, visible layers first", "assets": { "a": "red", "b": "green" }, "hidden": ["a"], "asks": ["green", "red"] },
+    { "name": "moving a layer asks for nothing", "assets": { "a": "red", "b": "green" }, "hidden": [], "moved": 40, "asks": [] },
+    { "name": "painting a layer asks for that image alone", "assets": { "a": "blue", "b": "green" }, "hidden": [], "asks": ["blue"] },
+    { "name": "undo reuses the cached image", "assets": { "a": "red", "b": "green" }, "hidden": [], "asks": [] }
+  ]
+}

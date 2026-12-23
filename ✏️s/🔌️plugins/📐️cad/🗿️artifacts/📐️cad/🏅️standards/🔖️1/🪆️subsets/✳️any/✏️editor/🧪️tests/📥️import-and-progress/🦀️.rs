@@ -197,7 +197,7 @@ fn import_admission_follows_the_fixture() {
     for case in fixture["slices"].as_array().unwrap() {
         assert_eq!(cad_import_slices(case["bytes"].as_u64().unwrap() as usize), case["slices"].as_u64().unwrap() as usize);
     }
-    assert_eq!(CadImportFormat::ALL.map(CadImportFormat::id), ["step", "obj", "stl", "glb", "scene", "dwg"]);
+    assert_eq!(CadImportFormat::ALL.map(CadImportFormat::id), ["step", "obj", "stl", "glb", "gltf", "ply", "dxf", "scene", "dwg"]);
 }
 
 #[test]
@@ -379,9 +379,11 @@ fn open_file_accepts_exactly_the_declared_stdio_kinds_one_fixture_case_per_kind(
     let fixture = fixture();
     let mut offered: Vec<&str> = CadImportFormat::ALL.iter().map(|format| format.stdio_kind()).collect();
     offered.sort_unstable();
-    assert_eq!(offered, semio_s_artifact_cad_cad_model::snapshot::CAD_IMPORT_STDIO_KINDS, "Open File offers what the artifact declares");
+    offered.dedup();
+    let declared = semio_s_artifact_cad_cad_model::snapshot::cad_import_stdio_kinds();
+    assert_eq!(offered, declared, "Open File offers what the artifact declares");
     let kinds = fixture["kinds"].as_object().unwrap();
-    assert_eq!(kinds.keys().map(String::as_str).collect::<Vec<_>>(), semio_s_artifact_cad_cad_model::snapshot::CAD_IMPORT_STDIO_KINDS, "the fixture has a case set per declared kind");
+    assert_eq!(kinds.keys().map(String::as_str).collect::<Vec<_>>(), declared, "the fixture has a case set per declared kind");
     for (kind, names) in kinds {
         assert!(!names.as_array().unwrap().is_empty(), "{kind} has at least one name");
         for name in names.as_array().unwrap() {
@@ -430,7 +432,7 @@ fn spatial_import_refuses_before_replacing_document_without_child_archive() {
 #[test]
 fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing() {
     use semio_s_artifact_cad_cad_io::import_admission::decode_cad_import_dwg;
-    use semio_s_artifact_cad_cad_io::{export_solids_as, CAD_SOLID_EXPORT_DIALECT_DWG};
+    use semio_s_artifact_cad_cad_io::{export_solids_as};
     for case in fixture()["dwgPayloads"].as_array().unwrap() {
         let result = decode_cad_import_dwg(&semio_framework_value::DslValue::String(case["text"].as_str().unwrap().into()));
         assert_eq!(result.is_ok(), case["readable"].as_bool().unwrap());
@@ -441,7 +443,7 @@ fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing
     use semio_framework_3d_brep_engine::BrepKernel as _;
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
     let solid = kernel.box_prim(1.0, 1.0, 1.0).expect("box");
-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_DWG, "box").expect("dwg export");
+    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "dwg", "box").expect("dwg export");
     let semio_framework_value::DslValue::String(encoded) = export.data else { panic!("base64 text") };
     let drawing = base64_codec::base64_standard_decode(&encoded).expect("base64 drawing");
     assert_eq!(CadImportFormat::sniff(&drawing[..drawing.len().min(CAD_IMPORT_SNIFF_BYTES)], drawing.len()), Some(CadImportFormat::Dwg), "a real exported drawing is recognised from its leading bytes");

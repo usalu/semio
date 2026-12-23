@@ -12,6 +12,8 @@ impl GuestRelayDriverTreasury{
  pub fn policy(&self)->GuestRelayDriverPolicy{self.policy}
  pub fn original_remaining(&self)->RetainedCloneGrant{self.original_remaining}
  pub fn terminal_is_empty(&self)->bool{self.held.is_none()}
+ /// 🔁️ Returns the whole operation stock between two commands; a held turn keeps it as it is.
+ pub fn renew(&mut self)->Result<(),ValueError>{if self.held.is_some(){return Err(refusal("original driver currencies cannot renew under a held turn"))}self.original_remaining=self.policy.operation;Ok(())}
  pub fn record_admission(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{if self.held.is_some(){return Err(refusal("original driver admission cannot overlap its held turn"))}if !progress.fits(self.policy.admission){return Err(refusal("original driver admission receipt exceeds independently supplied admission policy"))}self.debit(progress)}
  pub fn begin_turn(&mut self)->Result<Option<GuestRelayDriverTurnGrant>,ValueError>{self.begin_policy_turn(self.policy.wake)}
  pub fn begin_drive_turn(&mut self)->Result<Option<GuestRelayDriverTurnGrant>,ValueError>{self.begin_policy_turn(self.policy.drive)}

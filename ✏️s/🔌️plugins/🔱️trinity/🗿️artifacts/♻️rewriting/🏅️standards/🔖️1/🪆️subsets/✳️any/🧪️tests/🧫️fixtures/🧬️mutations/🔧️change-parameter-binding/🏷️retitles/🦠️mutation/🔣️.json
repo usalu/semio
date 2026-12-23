@@ -1,5 +1,8 @@
 {
   "mutation": "changeParameterBinding",
   "key": "caption",
-  "newValue": {"kind": "string", "value": "Capsule Tower"}
+  "newValue": {
+    "kind": "string",
+    "value": "Capsule Tower"
+  }
 }

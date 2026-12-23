@@ -32,7 +32,7 @@ where
     fn diff(&self, base: &Grid3dTransient) -> protocol::MutationOutcome<Grid3dTransientDiff> {
         let diff = Grid3dTransientDiff { payload_json: (base.payload_json != self.payload_json).then(||self.payload_json.clone()) };
         if protocol::DiffAlgebra::<Grid3dTransient>::is_empty(&diff) {
-            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solve already holds that result.");
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solve already holds that result. / Die Lösung hält dieses Ergebnis bereits.");
         }
         protocol::MutationOutcome::new(diff)
     }

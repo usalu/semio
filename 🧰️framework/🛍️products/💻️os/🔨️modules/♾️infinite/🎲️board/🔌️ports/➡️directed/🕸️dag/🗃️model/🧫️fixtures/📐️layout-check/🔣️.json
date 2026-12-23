@@ -409,7 +409,8 @@
        "typed": true,
        "name": "Text"
       }
-     }
+     },
+     "shape": "call"
     },
     "de": {
      "title": "Funktion Fassadenraster aufrufen",
@@ -421,7 +422,8 @@
        "typed": true,
        "name": "Zeichenkette"
       }
-     }
+     },
+     "shape": "call"
     }
    }
   },
@@ -471,7 +473,8 @@
        "cardinality": "*",
        "name": "Items"
       }
-     }
+     },
+     "shape": "loop"
     },
     "de": {
      "title": "Wiederholen",
@@ -484,7 +487,8 @@
        "cardinality": "*",
        "name": "Einträge"
       }
-     }
+     },
+     "shape": "loop"
     }
    }
   },
@@ -511,6 +515,7 @@
    },
    "facts": {
     "en": {
+     "shape": "artifactRead",
      "control": {
       "kind": "text",
       "value": "drawings/ground-floor.plan"
@@ -519,6 +524,7 @@
     "de": {
      "title": "Artefakt lesen",
      "fullTitle": "Artefakt lesen",
+     "shape": "artifactRead",
      "control": {
       "kind": "text",
       "value": "drawings/ground-floor.plan"
@@ -563,10 +569,13 @@
     ]
    },
    "facts": {
-    "en": {},
+    "en": {
+     "shape": "artifactCreate"
+    },
     "de": {
      "title": "Artefakt erstellen",
-     "fullTitle": "Artefakt erstellen"
+     "fullTitle": "Artefakt erstellen",
+     "shape": "artifactCreate"
     }
    }
   },
@@ -599,10 +608,13 @@
     "outputs": []
    },
    "facts": {
-    "en": {},
+    "en": {
+     "shape": "artifactUpdate"
+    },
     "de": {
      "title": "Artefakt aktualisieren",
-     "fullTitle": "Artefakt aktualisieren"
+     "fullTitle": "Artefakt aktualisieren",
+     "shape": "artifactUpdate"
     }
    }
   },
@@ -645,6 +657,7 @@
        "default": "0"
       }
      },
+     "shape": "variable",
      "control": {
       "kind": "text",
       "value": "storeys"
@@ -661,6 +674,7 @@
        "default": "0"
       }
      },
+     "shape": "variable",
      "control": {
       "kind": "text",
       "value": "storeys"

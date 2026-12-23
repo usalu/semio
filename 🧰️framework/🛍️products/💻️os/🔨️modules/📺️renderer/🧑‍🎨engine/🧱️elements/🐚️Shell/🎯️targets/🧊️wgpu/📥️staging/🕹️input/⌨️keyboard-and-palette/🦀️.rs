@@ -179,6 +179,13 @@ impl ShellInputState {
         self.retained_context_menu_window(point.0, point.1).is_some_and(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::canvas_keyboard_key_at(&window_id, point.0 - body.x, point.1 - body.y, key, shift, input))
     }
 
+    /// 📍️ The `x`/`y` drop position arguments of the canvas under `point`, in the surface's world units.
+    pub fn canvas_drop_position(&self, point: (f32, f32)) -> Option<semio_framework::DslValue> {
+        let (window_id, body) = self.retained_context_menu_window(point.0, point.1)?;
+        let (x, y) = semio_renderer_wgpu_ui_engine::scene_interaction::canvas_world_at(&window_id, point.0 - body.x, point.1 - body.y)?;
+        Some(semio_framework::DslValue::object([("x".to_string(), semio_framework::DslValue::from(&serde_json::json!(x))), ("y".to_string(), semio_framework::DslValue::from(&serde_json::json!(y)))]))
+    }
+
     /// 🔍️ Fits the canvas under `point` to all of its layers or to the selection. `false` when no canvas is there or nothing is to be framed.
     pub fn fit_canvas_under(&self, point: (f32, f32), selection_only: bool) -> bool {
         self.retained_context_menu_window(point.0, point.1).is_some_and(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::fit_canvas_at(&window_id, point.0 - body.x, point.1 - body.y, selection_only))

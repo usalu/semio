@@ -59,3 +59,10 @@ The framework is the live state of 04:29. Draw and Forms are the state of 01:32 
 
 ## 🩹 Overlay, 23 Dec 13:48
 Live `🧬️schema/📸️snapshot/🦀️.rs` derives `DslOwnedReceiving` since 13:42, but the nested types do not have it yet (another worker). `scratchpad/frozen.overlay` holds that file without the derive and the `receiving` module; `layout-cargo.sh` lays it over the clone only.
+
+## 🧊 Frozen clone, 23 Dec 15:40
+A refresh at 15:08 took a half-delivered live wave (about 60 missing modules in brep, flow and procedural, plus the crate `original-actor-context`). Restored to the state before: framework 10:10, Draw and Forms 01:32, Layout live with the overlay. Final test results count for that state, not for live. Before the next refresh run `mods.py` and `crates.py` and sync only when both are clean.
+- 15:50: overlay also holds Layout's `🚪️io/📤️export/📐️vector-scene/🦀️.rs` without `paint: None`; that field belongs to the newer Draw.
+
+## 🧠 Git scans of the Claude app (23 Dec, 19:00)
+The desktop app runs `git diff --numstat -M --raw <base>` and `git ls-files --others` for the open session; on this repository each diff grows to 2.7 to 3.4 GB. No setting or open pane controls it. It seems to follow session activity, so use one long background job with one result instead of many short turns while a build waits for memory.

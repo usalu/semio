@@ -23,20 +23,18 @@ use semio_framework_3d_brep_vector::matrix::Affine3;
 use semio_framework_3d_brep_vector::Pnt3;
 use std::collections::HashMap;
 use semio_framework_3d_brep_offset::blend::BlendJob;
-use semio_framework_3d_brep_boolean::{BooleanFoldJob, SectionJob, SplitJob};
+use semio_framework_3d_brep_boolean::{boolean_solid, model_tolerance, BooleanFoldJob, BooleanOp, BooleanRefusal, SectionJob, SplitJob};
 use semio_framework_3d_brep_offset::{DraftJob, OffsetFaceJob, OffsetSolidJob, ShellJob, ThickenJob};
 use semio_framework_3d_brep_construction::primitives::{make_curve_wire, make_planar_face_from_wire, planar_wire_support, ConvexHullJob};
 use semio_framework_3d_brep_construction::sew::DefeatureJob;
-use semio_framework_3d_brep_construction::staged::{StageOutput, StageProgress, StageStep, StagedOperation};
+use semio_framework_3d_brep_construction::staged::{Plan, StageOutput, StageProgress, StageStep, StagedOperation};
 use semio_framework_3d_brep_sweep::{ExtrudeJob, ExtrudeWireJob, LoftJob, RevolveJob, SweepJob};
 use semio_framework_3d_brep_representation::topology::{EntityRef, MergeMap};
 
-/// 🧭️ The tolerance every plane operation and fold of the engine runs at.
-const KERNEL_TOLERANCE: f64 = 1e-6;
 /// 🧮️ Largest pattern instance count admitted before any transform is built; larger requests are typed refusals.
 const PATTERN_INSTANCE_LIMIT: usize = 4096;
 fn pattern_instances(count: usize) -> Result<usize, BrepError> {
-    if count > PATTERN_INSTANCE_LIMIT { return Err(BrepError::InvalidInput(format!("pattern instance count {count} exceeds {PATTERN_INSTANCE_LIMIT}"))); }
+    if count == 0 || count > PATTERN_INSTANCE_LIMIT { return Err(BrepError::InvalidInput(BooleanRefusal::PatternCount.to_string())); }
     Ok(count)
 }
 
@@ -60,7 +58,7 @@ impl From<StageProgress> for BrepOperationProgress {
 
 /// 🔀️ What [`BrepRegistry::operation_job_sync`] admitted.
 pub enum BrepOperationAdmission {
-    /// ⚡️ The operation is the identity (a one-instance pattern): these handles answer it, nothing to resume.
+    /// ⚡️ The operation needs no work: these handles answer it, nothing to resume.
     Answered(Vec<GeometryHandle>),
     /// ⏱️ The operation as a budgetable job.
     Job(BrepOperationJob),
@@ -82,6 +80,7 @@ struct Running {
     rec: OpRecorder,
     stage: Box<dyn StagedOperation>,
     base: u64,
+    compound: bool,
 }
 
 /// 🏁 How a job ended, if it has.
@@ -243,6 +242,27 @@ impl BrepRegistry {
 
 // #region 🔖️Admission
 
+/// 🔂️ A one-instance pattern: the working copy of the source already is the only instance.
+struct SingleInstance {
+    solid: SolidId,
+    plan: Plan,
+}
+
+impl StagedOperation for SingleInstance {
+    fn progress(&self) -> StageProgress {
+        self.plan.progress()
+    }
+
+    fn close(&mut self) -> bool {
+        true
+    }
+
+    fn advance(&mut self, _: &mut Body, _: &mut OpRecorder) -> Result<StageStep, KernelError> {
+        self.plan.take().ok_or_else(|| KernelError::Operation("pattern job already finished".into()))?;
+        Ok(StageStep::Done(StageOutput::Solid(self.solid)))
+    }
+}
+
 /// 🧭️ A planned operation: its working copy and the staged job over it.
 struct Planned {
     extraction: Extraction,
@@ -266,34 +286,47 @@ impl BrepRegistry {
                 let stage = kernel(BlendJob::fillet(&x.body, solid, &edges, *radius))?;
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
-            BrepOperation::FilletVariable { shape, radius_start, radius_end } => {
-                let solid = self.solid_id(shape)?;
-                let x = self.extraction(&[shape])?;
-                let solid = x.solid(solid)?;
-                let edge = *all_edges(&x.body, solid).first().ok_or_else(|| BrepError::InvalidInput("no edges".into()))?;
-                let stage = kernel(BlendJob::variable_fillet(&x.body, solid, edge, *radius_start, *radius_end))?;
-                Ok(Planned { extraction: x, stage: Box::new(stage) })
-            }
-            BrepOperation::FilletEdges { shape, edges, radius } => {
-                require_positive_size("fillet radius", *radius)?;
+            BrepOperation::FilletVariable { shape, edges, radius_start, radius_end } => {
                 let solid = self.solid_id(shape)?;
                 let selected = self.scoped_solid_edges(solid, edges)?;
                 let x = self.extraction(&[shape])?;
-                let stage = kernel(BlendJob::fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius))?;
+                let stage = kernel(BlendJob::variable_fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius_start, *radius_end))?;
+                Ok(Planned { extraction: x, stage: Box::new(stage) })
+            }
+            BrepOperation::FilletEdges { shape, edges, radius, tangent_chain, radii } => {
+                let solid = self.solid_id(shape)?;
+                let selected = self.scoped_solid_edges(solid, edges)?;
+                let x = self.extraction(&[shape])?;
+                let scope = x.solid(solid)?;
+                let ids = x.edges(&selected)?;
+                let stage = if radii.is_empty() {
+                    kernel(BlendJob::chained(&x.body, scope, &ids, *tangent_chain, |edges| BlendJob::fillet(&x.body, scope, edges, *radius)))?
+                } else if radii.len() == edges.len() && !*tangent_chain {
+                    let mut pairs: Vec<_> = Vec::with_capacity(edges.len());
+                    for (handle, &radius) in edges.iter().zip(radii) {
+                        let id = x.edges(&self.scoped_solid_edges(solid, std::slice::from_ref(handle))?)?[0];
+                        if pairs.iter().any(|&(other, taken)| other == id && taken != radius) {
+                            return Err(BrepError::InvalidInput("an edge was given two different radii / eine Kante erhielt zwei verschiedene Radien".into()));
+                        }
+                        pairs.push((id, radius));
+                    }
+                    kernel(BlendJob::fillet_radii(&x.body, scope, &pairs))?
+                } else {
+                    return Err(BrepError::InvalidInput("one radius per edge is needed, without a tangent chain / je Kante wird ein Radius gebraucht, ohne Tangentenkette".into()));
+                };
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
             BrepOperation::Chamfer { shape, distance } => self.plan_chamfer_all(shape, *distance, *distance),
             BrepOperation::ChamferAsymmetric { shape, first, second } => self.plan_chamfer_all(shape, *first, *second),
-            BrepOperation::ChamferEdges { shape, edges, distance } => {
-                require_positive_size("chamfer distance", *distance)?;
+            BrepOperation::ChamferEdges { shape, edges, distance, tangent_chain } => {
                 let solid = self.solid_id(shape)?;
                 let selected = self.scoped_solid_edges(solid, edges)?;
                 let x = self.extraction(&[shape])?;
-                let stage = kernel(BlendJob::chamfer(&x.body, x.solid(solid)?, &x.edges(&selected)?, *distance, *distance))?;
+                let scope = x.solid(solid)?;
+                let stage = kernel(BlendJob::chained(&x.body, scope, &x.edges(&selected)?, *tangent_chain, |edges| BlendJob::chamfer(&x.body, scope, edges, *distance, *distance)))?;
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
             BrepOperation::Shell { shape, thickness, open_faces } => {
-                require_positive_size("shell thickness", *thickness)?;
                 let solid = self.solid_id(shape)?;
                 let scope: std::collections::BTreeSet<_> = self.body.solid_faces(solid).into_iter().collect();
                 let mut open_ids = std::collections::BTreeSet::new();
@@ -319,7 +352,7 @@ impl BrepRegistry {
                 handles.extend(faces.iter());
                 let x = self.extraction(&handles)?;
                 let solid = x.solid(solid)?;
-                let faces = if selected.is_empty() { x.body.solid_faces(solid) } else { x.faces(&selected)? };
+                let faces = x.faces(&selected)?;
                 let stage = kernel(DraftJob::new(&x.body, solid, &faces, vec3(*pull_direction), (pnt(*neutral_point), vec3(*pull_direction)), *angle))?;
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
@@ -384,28 +417,40 @@ impl BrepRegistry {
             BrepOperation::Section { solid, plane_origin, plane_normal } => {
                 let id = self.solid_id(solid)?;
                 let x = self.extraction(&[solid])?;
-                let stage = kernel(SectionJob::new(&x.body, x.solid(id)?, pnt(*plane_origin), vec3(*plane_normal), KERNEL_TOLERANCE))?;
+                let operand = x.solid(id)?;
+                let tolerance = kernel(model_tolerance(&x.body, &[operand]))?;
+                let stage = kernel(SectionJob::new(&x.body, operand, pnt(*plane_origin), vec3(*plane_normal), tolerance))?;
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
             BrepOperation::Split { solid, plane_origin, plane_normal } => {
                 let id = self.solid_id(solid)?;
                 let x = self.extraction(&[solid])?;
-                let stage = kernel(SplitJob::new(&x.body, x.solid(id)?, pnt(*plane_origin), vec3(*plane_normal), KERNEL_TOLERANCE))?;
+                let operand = x.solid(id)?;
+                let tolerance = kernel(model_tolerance(&x.body, &[operand]))?;
+                let stage = kernel(SplitJob::new(&x.body, operand, pnt(*plane_origin), vec3(*plane_normal), tolerance))?;
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
             BrepOperation::CompoundCut { target, tools } => {
-                let target_id = self.solid_id(target)?;
-                let tool_ids = tools.iter().map(|tool| self.solid_id(tool)).collect::<Result<Vec<_>, _>>()?;
                 let mut handles = vec![target];
                 handles.extend(tools.iter());
-                let x = self.extraction(&handles)?;
-                let tool_ids = tool_ids.iter().map(|&tool| x.solid(tool)).collect::<Result<Vec<_>, _>>()?;
-                let stage = kernel(BooleanFoldJob::compound_cut(&x.body, x.solid(target_id)?, &tool_ids, KERNEL_TOLERANCE))?;
+                let mut x = self.extraction(&handles)?;
+                let target = self.united_operand(&mut x, target)?;
+                let mut tool_ids = Vec::new();
+                for tool in tools {
+                    for member in self.operand_members(tool)? {
+                        tool_ids.push(x.solid(member)?);
+                    }
+                }
+                let mut operands = vec![target];
+                operands.extend(&tool_ids);
+                let tolerance = kernel(model_tolerance(&x.body, &operands))?;
+                let stage = kernel(BooleanFoldJob::compound_cut(&x.body, target, &tool_ids, tolerance))?;
                 Ok(Planned { extraction: x, stage: Box::new(stage) })
             }
             BrepOperation::LinearPattern { shape, direction, spacing, count } => {
-                let mut transforms = Vec::with_capacity(pattern_instances(*count)?.saturating_sub(1));
-                for i in 1..(*count).max(1) {
+                require_direction("linear pattern direction", *direction)?;
+                let mut transforms = Vec::with_capacity(pattern_instances(*count)? - 1);
+                for i in 1..*count {
                     let offset = [direction[0] * spacing * i as f64, direction[1] * spacing * i as f64, direction[2] * spacing * i as f64];
                     require_finite_vector("translate offset", offset)?;
                     transforms.push(Affine3::translation(vec3(offset)));
@@ -413,10 +458,10 @@ impl BrepRegistry {
                 self.plan_pattern(shape, transforms)
             }
             BrepOperation::CircularPattern { shape, axis, count } => {
-                let n = pattern_instances(*count)?.max(1);
+                require_direction("rotate axis", *axis)?;
+                let n = pattern_instances(*count)?;
                 let mut transforms = Vec::with_capacity(n - 1);
                 for i in 1..n {
-                    require_direction("rotate axis", *axis)?;
                     let angle = std::f64::consts::TAU * i as f64 / n as f64;
                     require_finite_scalar("rotate angle", angle)?;
                     transforms.push(Affine3::rotation_axis_angle(vec3(*axis), angle));
@@ -424,10 +469,12 @@ impl BrepRegistry {
                 self.plan_pattern(shape, transforms)
             }
             BrepOperation::GridPattern { shape, dir_x, dir_y, spacing_x, spacing_y, count_x, count_y } => {
-                pattern_instances((*count_x).max(1).checked_mul((*count_y).max(1)).unwrap_or(usize::MAX))?;
+                require_direction("grid pattern direction x", *dir_x)?;
+                require_direction("grid pattern direction y", *dir_y)?;
+                pattern_instances(count_x.checked_mul(*count_y).unwrap_or(usize::MAX))?;
                 let mut transforms = Vec::new();
-                for i in 0..(*count_x).max(1) {
-                    for j in 0..(*count_y).max(1) {
+                for i in 0..*count_x {
+                    for j in 0..*count_y {
                         if i == 0 && j == 0 {
                             continue;
                         }
@@ -461,40 +508,65 @@ impl BrepRegistry {
     /// ➡️ Plans a sweep of `profile` along `path` with an optional `guide`.
     fn plan_pipe(&self, profile: &GeometryHandle, path: &GeometryHandle, guide: Option<&GeometryHandle>) -> Result<Planned, BrepError> {
         let face = self.face_id(profile)?;
-        let path_wire = self.wire_ref(path)?.clone();
-        let guide_wire = match guide {
-            Some(handle) => Some(self.wire_ref(handle)?.clone()),
-            None => None,
-        };
         let mut handles = vec![profile, path];
         handles.extend(guide);
-        let x = self.extraction(&handles)?;
-        let guide_wire = guide_wire.as_ref().map(|wire| x.wire(wire)).transpose()?;
-        let stage = kernel(SweepJob::pipe(&x.body, x.face(face)?, &x.wire(&path_wire)?, guide_wire.as_ref()))?;
+        let mut x = self.extraction(&handles)?;
+        let path_wire = x.boundary(self.entity(path)?)?;
+        let guide_wire = guide.map(|handle| x.boundary(self.entity(handle)?)).transpose()?;
+        let stage = kernel(SweepJob::pipe(&x.body, x.face(face)?, &path_wire, guide_wire.as_ref()))?;
         Ok(Planned { extraction: x, stage: Box::new(stage) })
     }
 
-    /// 🔂️ Plans a pattern of `shape` under `transforms`; no transform means the pattern is `shape` itself.
-    fn plan_pattern(&self, shape: &GeometryHandle, transforms: Vec<Affine3>) -> Result<Planned, BrepError> {
-        let solid = self.solid_id(shape)?;
-        let x = self.extraction(&[shape])?;
-        let stage = kernel(BooleanFoldJob::pattern(&x.body, x.solid(solid)?, transforms, KERNEL_TOLERANCE))?;
-        Ok(Planned { extraction: x, stage: Box::new(stage) })
-    }
-
-    /// ⏱️ Admits `operation`: resolves its handles, validates it and returns it as a budgetable job —
-    /// or answers at once when the operation is the identity (a pattern of fewer than two instances).
-    /// Nothing in the session changes, whatever happens to the job afterwards.
-    pub fn operation_job_sync(&self, operation: BrepOperation) -> Result<BrepOperationAdmission, BrepError> {
-        match &operation {
-            BrepOperation::LinearPattern { shape, count, .. } if *count <= 1 => return Ok(BrepOperationAdmission::Answered(vec![shape.clone()])),
-            BrepOperation::CircularPattern { shape, count, .. } if *count <= 1 => return Ok(BrepOperationAdmission::Answered(vec![shape.clone()])),
-            BrepOperation::GridPattern { shape, count_x, count_y, .. } if (*count_x).max(1).saturating_mul((*count_y).max(1)) <= 1 => return Ok(BrepOperationAdmission::Answered(vec![shape.clone()])),
-            _ => {}
+    /// 🔗️ The solids an operand stands for: a solid itself, or every member of a compound.
+    fn operand_members(&self, shape: &GeometryHandle) -> Result<Vec<SolidId>, BrepError> {
+        match self.entity(shape)? {
+            Entity::Solid(id, _) => Ok(vec![*id]),
+            Entity::Compound(members, _) if !members.is_empty() => Ok(members.clone()),
+            _ => Err(BrepError::InvalidInput(format!("{} is not a solid or a compound of solids", shape.as_str()))),
         }
-        let Planned { extraction, stage } = self.plan_operation(&operation)?;
+    }
+
+    /// 🔗️ One working solid for an operand: a compound's members are united inside the private copy.
+    fn united_operand(&self, x: &mut Extraction, shape: &GeometryHandle) -> Result<SolidId, BrepError> {
+        let mut members = self.operand_members(shape)?.into_iter();
+        let mut fused = x.solid(members.next().ok_or_else(|| BrepError::InvalidInput(format!("{} is an empty compound", shape.as_str())))?)?;
+        let mut rec = OpRecorder::new();
+        for member in members {
+            let member = x.solid(member)?;
+            let tolerance = kernel(model_tolerance(&x.body, &[fused, member]))?;
+            fused = kernel(boolean_solid(&mut x.body, fused, member, BooleanOp::Unite, tolerance, &mut rec))?;
+        }
+        Ok(fused)
+    }
+
+    /// 🔂️ Plans a pattern of `shape` (a solid, or a compound united first) under `transforms`; no transform means one new instance.
+    fn plan_pattern(&self, shape: &GeometryHandle, transforms: Vec<Affine3>) -> Result<Planned, BrepError> {
+        let mut x = self.extraction(&[shape])?;
+        let solid = self.united_operand(&mut x, shape)?;
+        let stage: Box<dyn StagedOperation> = if transforms.is_empty() {
+            Box::new(SingleInstance { solid, plan: Plan::new(&[("instance", 1)]) })
+        } else {
+            Box::new(kernel(BooleanFoldJob::pattern(&x.body, solid, transforms, kernel(model_tolerance(&x.body, &[solid]))?))?)
+        };
+        Ok(Planned { extraction: x, stage })
+    }
+
+    /// ⏱️ Admits `operation`: resolves its handles, validates it and returns it as a budgetable job.
+    /// Nothing in the session changes, whatever happens to the job afterwards. A pattern of fewer than
+    /// two instances answers a new one-member compound, and zero instances are refused.
+    pub fn operation_job_sync(&self, operation: BrepOperation) -> Result<BrepOperationAdmission, BrepError> {
+        let compound = match &operation {
+            BrepOperation::LinearPattern { count, .. } | BrepOperation::CircularPattern { count, .. } => *count <= 1,
+            BrepOperation::GridPattern { count_x, count_y, .. } => (*count_x).max(1).saturating_mul((*count_y).max(1)) <= 1,
+            _ => false,
+        };
+        Ok(BrepOperationAdmission::Job(Self::admit(self.plan_operation(&operation)?, compound)))
+    }
+
+    /// 🎫️ Retains a planned operation as a job.
+    fn admit(Planned { extraction, stage }: Planned, compound: bool) -> BrepOperationJob {
         let last = stage.progress().into();
-        Ok(BrepOperationAdmission::Job(BrepOperationJob { running: Some(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base }), outcome: Outcome::Pending, last }))
+        BrepOperationJob { running: Some(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base, compound }), outcome: Outcome::Pending, last }
     }
 }
 
@@ -513,6 +585,7 @@ impl BrepRegistry {
         };
         let map = self.body.absorb(&running.scratch, &roots, running.base);
         match output {
+            StageOutput::Solid(solid) if running.compound => vec![self.register_compound(vec![map.solids[&solid]])],
             StageOutput::Solid(solid) => vec![self.register_solid(map.solids[&solid])],
             StageOutput::Face(face) => vec![self.register_face(map.faces[&face])],
             StageOutput::Faces(faces) => faces.into_iter().map(|face| self.register_face(map.faces[&face])).collect(),

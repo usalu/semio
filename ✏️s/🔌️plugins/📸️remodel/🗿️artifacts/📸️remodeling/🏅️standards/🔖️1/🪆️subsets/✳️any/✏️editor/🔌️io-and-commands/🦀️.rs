@@ -111,6 +111,7 @@ semio_plugin::app_commands! {
         "exportQcReport" as "export-qc-report" => export_qc_report::ExportQcReport,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
         "importAbort" as "import-abort" => import_abort::ImportAbort,
+        "playFrames" as "play-frames" => play_frames::PlayFrames,
     }
 }
 

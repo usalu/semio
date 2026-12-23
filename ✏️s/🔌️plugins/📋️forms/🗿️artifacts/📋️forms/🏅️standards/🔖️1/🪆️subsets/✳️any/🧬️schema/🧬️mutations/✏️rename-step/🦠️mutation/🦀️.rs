@@ -15,6 +15,9 @@ use protocol::{MutationKind, SemanticDescriptor};
 pub struct RenameStep {
     pub id: String,
     pub new_title: String,
+    /// 🔒️ The value an undo expects to still hold; a different one refuses the event instead of overwriting it.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub expected: Option<String>,
 }
 
 impl<Op> MutationKind<FormsSnapshot, Op> for RenameStep

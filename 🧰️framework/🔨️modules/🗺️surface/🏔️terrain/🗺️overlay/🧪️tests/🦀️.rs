@@ -95,3 +95,71 @@ fn authored_polar_overlays_use_exact_grid_bounds_and_local_mesh_triangles() {
     near(region.segments.first().unwrap()[0], &expected["regionStart"]);
     near(region.segments.last().unwrap()[1], &expected["regionStart"]);
 }
+
+#[derive(Deserialize)]
+struct LabelFixture<'a> {
+    #[serde(borrow)]
+    declutter: Vec<DeclutterCase<'a>>,
+    occlusion: OcclusionFixture,
+    anchors: Vec<AnchorCase>,
+    texts: Vec<TextCase>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AnchorCase {
+    tile_width: f32,
+    segments: Vec<[[f32; 3]; 2]>,
+    anchor: Option<[f32; 3]>,
+}
+
+#[derive(Deserialize)]
+struct TextCase {
+    elevation: f64,
+    en: String,
+    de: String,
+}
+
+#[derive(Deserialize)]
+struct DeclutterCase<'a> {
+    #[serde(borrow)]
+    candidates: Vec<ContourLabelCandidate<'a>>,
+    kept: Vec<usize>,
+}
+
+#[derive(Deserialize)]
+struct OcclusionFixture {
+    cases: Vec<OcclusionCase>,
+}
+
+#[derive(Deserialize)]
+struct OcclusionCase {
+    camera: [f64; 3],
+    anchor: [f64; 3],
+    hit: Option<[f64; 3]>,
+    hidden: bool,
+}
+
+#[test]
+fn contour_labels_hide_behind_terrain_and_drop_overlaps_by_line_length() {
+    let fixture: LabelFixture = serde_json::from_str(include_str!("🧫️fixtures/🏷️contour-labels.json")).unwrap();
+    for case in fixture.declutter {
+        assert_eq!(declutter_contour_labels(&case.candidates), case.kept);
+    }
+    for case in fixture.occlusion.cases {
+        assert_eq!(contour_label_occluded(case.camera, case.anchor, case.hit), case.hidden);
+    }
+}
+
+#[test]
+fn contour_labels_sit_at_the_arc_midpoint_and_read_in_each_language() {
+    let fixture: LabelFixture = serde_json::from_str(include_str!("🧫️fixtures/🏷️contour-labels.json")).unwrap();
+    for case in fixture.anchors {
+        assert_eq!(TerrainContourLabel::anchor(&case.segments, case.tile_width), case.anchor);
+    }
+    for case in fixture.texts {
+        let label = TerrainContourLabel { elevation: case.elevation, point: [0.0; 3] };
+        assert_eq!(label.text("en"), case.en);
+        assert_eq!(label.text("de-CH"), case.de);
+    }
+}

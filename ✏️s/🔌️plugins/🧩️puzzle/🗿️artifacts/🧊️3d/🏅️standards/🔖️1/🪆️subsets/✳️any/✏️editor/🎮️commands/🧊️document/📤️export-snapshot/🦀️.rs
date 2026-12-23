@@ -2,6 +2,11 @@
 
 use {semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_projection_value, semio_s_artifact_puzzle_3d_editor_session::Puzzle3dActionCtx, semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dSceneSnapshot};
 use semio_s_plugin_puzzle_retained::PUZZLE_COMMAND_OUTPUT_BYTES;
+use semio_framework_io_base64::base64_standard_encode;
+use semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot;
+use semio_s_plugin_puzzle_assembly::delivery::{download, language, loss_notice};
+use semio_s_plugin_puzzle_assembly::{AssemblyFormat, Loss};
+use semio_framework_pack_json::Value;
 use semio_framework_pack_json::to_json_string;
 use semio_plugin::app::ArtifactDownloadOutput;
 use semio_plugin::app::ArtifactOutputChunks;
@@ -84,28 +89,67 @@ pub fn puzzle3d_export_refusal(filename: &str, bytes: usize, budget: usize) -> S
     format!("{filename} is {bytes} B, over the {budget} B one export may stream — export fewer objects")
 }
 
-/// 📤 What one `exportSnapshot` publishes: the inline effect for a payload that fits one wire page, the
-/// segmented output for anything larger, and a NOTICE for a payload above what one segmented download
-/// may carry.
+/// 📤 What one `exportSnapshot` publishes: inline effects for a payload that fits one wire page, the segmented output for
+/// anything larger, and a NOTICE for a payload above what one segmented download may carry.
 pub enum Puzzle3dExportPublication {
-    Inline(Effect),
+    Inline(Vec<Effect>),
     Segmented(ArtifactDownloadOutput),
     Refused(String),
 }
 
-/// 📤 Resolves the publication for one scene_snapshot without touching any emission lane — the one place the
-/// budget decision lives, so the interactive job and the leftover reducer arm cannot disagree about it.
-pub fn puzzle3d_export_publication(scene_snapshot: &Puzzle3dSceneSnapshot, active_example_id: &str) -> Result<Puzzle3dExportPublication, Fault> {
+/// 🗂️ The format an `exportSnapshot` call asks for; `json` when it names none.
+pub fn puzzle3d_export_format(args: Option<&Value>) -> String {
+    args.and_then(|value| value.get("format")).and_then(Value::as_str).filter(|format| !format.is_empty()).unwrap_or("json").to_ascii_lowercase()
+}
+
+/// 📤 Resolves the publication of one document in `format` — the one place the budget decision lives.
+/// An inline publication names the losses in a notification, a segmented one on its download.
+pub fn puzzle3d_export_publication(document: &Puzzle3dSnapshot, scene_snapshot: &Puzzle3dSceneSnapshot, active_example_id: &str, format: &str, locale: &str) -> Result<Puzzle3dExportPublication, Fault> {
     let filename = puzzle3d_export_filename(active_example_id);
-    let data = puzzle3d_export_json(scene_snapshot);
-    if data.len() <= puzzle3d_export_inline_budget_bytes() {
-        return Ok(Puzzle3dExportPublication::Inline(puzzle3d_export_inline_effect(filename, data)));
+    if format == "json" {
+        let data = puzzle3d_export_json(scene_snapshot);
+        if data.len() <= puzzle3d_export_inline_budget_bytes() {
+            return Ok(Puzzle3dExportPublication::Inline(vec![puzzle3d_export_inline_effect(filename, data)]));
+        }
+        let budget = puzzle3d_export_segmented_budget_bytes()?;
+        if data.len() > budget {
+            return Ok(Puzzle3dExportPublication::Refused(puzzle3d_export_refusal(&filename, data.len(), budget)));
+        }
+        return puzzle3d_export_segmented(filename, &data).map(Puzzle3dExportPublication::Segmented);
     }
-    let budget = puzzle3d_export_segmented_budget_bytes()?;
-    if data.len() > budget {
-        return Ok(Puzzle3dExportPublication::Refused(puzzle3d_export_refusal(&filename, data.len(), budget)));
+    let filename = format!("{}.{format}", filename.trim_end_matches(".json"));
+    let (bytes, media_type, losses) = match puzzle3d_export_bytes(document, format) {
+        Ok(file) => file,
+        Err(message) => return Ok(Puzzle3dExportPublication::Refused(format!("{filename}: {message}"))),
+    };
+    let notice = language(locale).and_then(|language| loss_notice(&losses, if AssemblyFormat::from_extension(format).is_some() { document.target_volumes.len() + document.references.len() } else { 0 }, language));
+    if bytes.len().div_ceil(3) * 4 <= puzzle3d_export_inline_budget_bytes() {
+        let mut effects = vec![Effect::DownloadMediaExport { filename, mime_type: media_type.into(), data: base64_standard_encode(&bytes), encoding: Some("base64".into()) }];
+        effects.extend(notice.map(|message| Effect::Notify { message }));
+        return Ok(Puzzle3dExportPublication::Inline(effects));
     }
-    puzzle3d_export_segmented(filename, &data).map(Puzzle3dExportPublication::Segmented)
+    if bytes.len() > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES {
+        return Ok(Puzzle3dExportPublication::Refused(puzzle3d_export_refusal(&filename, bytes.len(), ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES)));
+    }
+    download(filename, media_type, &bytes, notice).map(Puzzle3dExportPublication::Segmented)
+}
+
+/// 📤 The bytes, media type and losses of one non-JSON format, through the artifact's own export leaves.
+pub fn puzzle3d_export_bytes(document: &Puzzle3dSnapshot, format: &str) -> Result<(Vec<u8>, &'static str, Vec<Loss>), String> {
+    use semio_s_artifact_puzzle_3d_io::export::serializers::artifacts::{gltf::v2_0::any as gltf, obj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8::any as txt, zip::v2_0::any as zip};
+    let file = match format {
+        "glb" => gltf::serialize_bytes(document),
+        "gltf" => gltf::serialize_document(document),
+        "obj" => obj::serialize_bytes(document),
+        "stl" => stl::serialize_bytes(document),
+        "ply" => ply::serialize_bytes(document),
+        "png" => png::serialize_bytes(document),
+        "txt" => return txt::serialize_bytes(document).map(|bytes| (bytes, "text/plain", Vec::new())).map_err(|error| error.to_string()),
+        "zip" => return zip::serialize_bytes(document).map(|bytes| (bytes, "application/zip", Vec::new())).map_err(|error| error.to_string()),
+        other => return Err(format!("unknown export format {other}")),
+    }?;
+    let media_type = AssemblyFormat::from_extension(format).map_or("application/octet-stream", AssemblyFormat::media_type);
+    Ok((file.bytes, media_type, file.losses))
 }
 
 /// 📤 Emits a host download of the current scene_snapshot JSON.

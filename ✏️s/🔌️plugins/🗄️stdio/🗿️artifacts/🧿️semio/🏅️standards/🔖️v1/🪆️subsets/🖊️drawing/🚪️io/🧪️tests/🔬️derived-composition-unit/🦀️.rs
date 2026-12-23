@@ -7,7 +7,7 @@ mod tests {
     #[semio_framework_async_macros::async_test]
     async fn dangling_style_ref_and_duplicate_layer_id_are_both_reported() {
         let snapshot = SemioDrawingSnapshot {
-            styles: vec![DrawStyle { name: "ok".into(), fill: None, stroke: None, stroke_width: None, opacity: None }],
+            styles: vec![DrawStyle { name: "ok".into(), fill: None, stroke: None, stroke_width: None, opacity: None, paint: None }],
             layers: vec![
                 DrawLayer { id: "dup".into(), name: "a".into(), visible: true, root: DrawNode::Path { segments: vec![], style: Some("missing".into()) } },
                 DrawLayer { id: "dup".into(), name: "b".into(), visible: true, root: DrawNode::Text { metadata: None, value: "t".into(), at: SemioPoint2::default(), style: Some("ok".into()) } },
@@ -22,7 +22,7 @@ mod tests {
     #[semio_framework_async_macros::async_test]
     async fn clean_snapshot_reports_no_diagnostics() {
         let snapshot = SemioDrawingSnapshot {
-            styles: vec![DrawStyle { name: "ok".into(), fill: None, stroke: None, stroke_width: None, opacity: None }],
+            styles: vec![DrawStyle { name: "ok".into(), fill: None, stroke: None, stroke_width: None, opacity: None, paint: None }],
             layers: vec![DrawLayer { id: "l0".into(), name: "a".into(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Path { segments: vec![], style: Some("ok".into()) }] } }],
             ..SemioDrawingSnapshot::default()
         };

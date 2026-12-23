@@ -6,10 +6,19 @@
     {"name": "the anchor of this boot stays", "stored": {"bootAtMs": 1796345071000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null},
     {"name": "a boot instant that the anchor and its own uptime explain stays", "stored": {"bootAtMs": 1796344871000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null},
     {"name": "an uptime that ran backwards is a new boot", "stored": {"bootAtMs": 1796345071000, "uptimeMs": 500000}, "bootAtMs": 1796349071476, "uptimeMs": 30000, "expected": {"bootAtMs": 1796349071000, "uptimeMs": 30000}},
-    {"name": "an anchor that is later than the physical boot stays", "stored": {"bootAtMs": 1796345171000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null}
+    {"name": "an anchor that is later than the physical boot stays", "stored": {"bootAtMs": 1796345171000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null},
+    {"name": "a second reboot 140 seconds after the first is another boot session, whatever the uptimes explain", "stored": {"bootAtMs": 1798050256000, "uptimeMs": 74000, "bootSession": "11111111-1111-4111-8111-111111111111"}, "bootAtMs": 1798050396325, "uptimeMs": 90000, "session": "22222222-2222-4222-8222-222222222222", "expected": {"bootAtMs": 1798050396000, "uptimeMs": 90000, "bootSession": "22222222-2222-4222-8222-222222222222"}},
+    {"name": "an anchor that names no boot session is replaced when this boot has an identity", "stored": {"bootAtMs": 1798050256000, "uptimeMs": 74000}, "bootAtMs": 1798050396325, "uptimeMs": 90000, "session": "22222222-2222-4222-8222-222222222222", "expected": {"bootAtMs": 1798050396000, "uptimeMs": 90000, "bootSession": "22222222-2222-4222-8222-222222222222"}},
+    {"name": "without a readable identity the same quick reboot is not told apart", "stored": {"bootAtMs": 1798050256000, "uptimeMs": 74000}, "bootAtMs": 1798050396325, "uptimeMs": 90000, "expected": null},
+    {"name": "the same boot session stays however far the wall clock was stepped forward", "stored": {"bootAtMs": 1798050256000, "uptimeMs": 74000, "bootSession": "11111111-1111-4111-8111-111111111111"}, "bootAtMs": 1798086256000, "uptimeMs": 90000, "session": "11111111-1111-4111-8111-111111111111", "expected": null},
+    {"name": "the same boot session stays however far the wall clock was stepped back", "stored": {"bootAtMs": 1798050256000, "uptimeMs": 74000, "bootSession": "11111111-1111-4111-8111-111111111111"}, "bootAtMs": 1797964256000, "uptimeMs": 90000, "session": "11111111-1111-4111-8111-111111111111", "expected": null},
+    {"name": "a missing anchor is taken with the identity of this boot", "stored": null, "bootAtMs": 1798050396325, "uptimeMs": 90000, "session": "22222222-2222-4222-8222-222222222222", "expected": {"bootAtMs": 1798050396000, "uptimeMs": 90000, "bootSession": "22222222-2222-4222-8222-222222222222"}},
+    {"name": "a reader without an identity keeps an anchor that names one by the present rule", "stored": {"bootAtMs": 1798050256000, "uptimeMs": 74000, "bootSession": "11111111-1111-4111-8111-111111111111"}, "bootAtMs": 1798050256000, "uptimeMs": 90000, "expected": null}
   ],
   "current": [
     {"name": "a grant of this physical boot is not current under the anchor of an earlier boot", "grantBootAtMs": 1796345071476, "anchorBootAtMs": 1795358027000, "current": false},
-    {"name": "the same grant is current under the reconciled anchor", "grantBootAtMs": 1796345071476, "anchorBootAtMs": 1796345071000, "current": true}
+    {"name": "the same grant is current under the reconciled anchor", "grantBootAtMs": 1796345071476, "anchorBootAtMs": 1796345071000, "current": true},
+    {"name": "a holder seen with its start time keeps its grant under the anchor of an earlier boot", "grantBootAtMs": 1798050396325, "anchorBootAtMs": 1798050256000, "startSeen": true, "current": true},
+    {"name": "a holder not seen with its start time is judged by the boot instant", "grantBootAtMs": 1798050396325, "anchorBootAtMs": 1798050256000, "startSeen": false, "current": false}
   ]
 }

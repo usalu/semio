@@ -55,9 +55,12 @@ fn assigning_every_cell_of_the_largest_grid_inverts() {
 
 #[test]
 fn a_refused_assignment_changes_nothing() {
-    for cells in [vec![allow(3, 0, &["a"])], vec![allow(1, 0, &["ghost"])], vec![pin(2, 1, "a")], vec![pin(1, 0, "a"), pin(1, 0, "c")], vec![WfcCellAssignment2d { x: 1, y: 0, pinned: Some("a".into()), allowed: vec!["c".into()], masked: None }]] {
-        let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&assign_cells(cells), &scene());
-        assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"));
+    let code = |cells| <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&assign_cells(cells), &scene()).messages().iter().map(|message| message.code.0.clone()).collect::<Vec<_>>();
+    for cells in [vec![pin(1, 0, "a"), pin(1, 0, "c")], vec![WfcCellAssignment2d { x: 1, y: 0, pinned: Some("a".into()), allowed: vec!["c".into()], masked: None }]] {
+        assert_eq!(code(cells), ["mutation.invariant"]);
+    }
+    for cells in [vec![allow(3, 0, &["a"])], vec![allow(1, 0, &["ghost"])], vec![pin(2, 1, "a")]] {
+        assert_eq!(code(cells), ["mutation.partial"]);
     }
 }
 
@@ -67,9 +70,9 @@ fn pinning_a_restricted_cell_keeps_the_restriction_and_inverts() {
 }
 
 #[test]
-fn a_pin_the_restriction_excludes_is_refused() {
+fn a_pin_the_restriction_excludes_is_skipped_with_a_warning() {
     let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&pin_cell(2, 0, "a".into()), &narrowed_scene());
-    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"));
+    assert_eq!(outcome.messages().iter().map(|message| message.code.0.as_str()).collect::<Vec<_>>(), ["mutation.partial"]);
 }
 
 #[test]
@@ -221,9 +224,9 @@ fn masking_a_pinned_cell_cascades_its_pin_and_the_inverse_restores_it() {
 }
 
 #[test]
-fn a_pin_on_a_masked_cell_is_refused_outright() {
+fn a_pin_on_a_masked_cell_is_skipped_with_a_warning() {
     let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&pin_cell(2, 1, "a".into()), &scene());
-    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"));
+    assert_eq!(outcome.messages().iter().map(|message| message.code.0.as_str()).collect::<Vec<_>>(), ["mutation.partial"]);
 }
 
 #[test]
@@ -269,3 +272,130 @@ mod committed_tree {
     }
 }
 //#endregion 🌳️CommittedTree
+
+/// 📌️ Cells pinned to `a` under a restriction, restriction-only cells and a hole on a 4×4 grid.
+fn held_scene() -> Grid2dSnapshot {
+    let pinned: Vec<(u32, u32)> = (0..2).flat_map(|y| (0..4).map(move |x| (x, y))).collect();
+    let mut restricted: Vec<WfcRestrictedCell2d> = pinned.iter().map(|&(x, y)| restriction(x, y, &["a", "c"])).collect();
+    restricted.extend([restriction(0, 2, &["b", "c"]), restriction(2, 2, &["a"])]);
+    Grid2dSnapshot {
+        width: 4,
+        height: 4,
+        tiles: vec![tile("a"), tile("b"), tile("c")],
+        rules: vec![WfcAdjacencyRule2d { id: "r-a-c".into(), tile_a_id: "a".into(), tile_b_id: "c".into(), direction: WfcDirection2d::Right, allowed: true }],
+        pinned: pinned.iter().map(|&(x, y)| WfcPinnedCell2d { x, y, tile_id: "a".into() }).collect(),
+        masked: vec![WfcCell2d { x: 3, y: 3 }],
+        restricted,
+        ..Default::default()
+    }
+}
+
+fn applied(state: &Grid2dSnapshot, mutation: &Grid2dMutation) -> Grid2dSnapshot {
+    let next = vcs::apply_mutation(state, mutation).map(|(next, _)| next).expect("the mutation applies");
+    for pin in &next.pinned {
+        assert!(pin.x < next.width && pin.y < next.height && next.tiles.iter().any(|tile| tile.id == pin.tile_id), "{pin:?}");
+        assert!(!next.masked.iter().any(|cell| (cell.x, cell.y) == (pin.x, pin.y)), "{pin:?} lies in a hole");
+        assert!(next.restricted.iter().filter(|cell| (cell.x, cell.y) == (pin.x, pin.y)).all(|cell| cell.tile_ids.contains(&pin.tile_id)), "{pin:?} is excluded");
+    }
+    next
+}
+
+fn undone(state: &Grid2dSnapshot, base: &Grid2dSnapshot, mutation: &Grid2dMutation) -> Grid2dSnapshot {
+    inverse_grid2d_mutation(base, mutation).expect("inverse builds").iter().rev().fold(state.clone(), |state, step| applied(&state, step))
+}
+
+fn reports_cascade(state: &Grid2dSnapshot, mutation: &Grid2dMutation) -> bool {
+    <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(mutation, state).messages().iter().any(|message| message.code.0 == "mutation.cascade")
+}
+
+/// ✂️ Edits that take pins away: a tile deletion, a shrink, a mask and a restriction over a pinned cell.
+fn pin_taking_edits() -> [Grid2dMutation; 4] {
+    [delete_tile("a".into()), resize_grid(2, 3), mask_cell(0, 0), assign_cells(vec![allow(1, 0, &["b", "c"])])]
+}
+
+#[test]
+fn an_edit_that_takes_pins_says_so_and_undoes_and_redoes_the_whole_document() {
+    let base = held_scene();
+    for edit in pin_taking_edits() {
+        assert!(reports_cascade(&base, &edit), "{edit:?}");
+        let after = applied(&base, &edit);
+        assert!(after.pinned.len() < base.pinned.len(), "{edit:?}");
+        for _ in 0..2 {
+            assert_eq!(applied(&base, &edit), after, "{edit:?}");
+            assert_eq!(undone(&after, &base, &edit), base, "{edit:?}");
+        }
+    }
+    let replacement = Grid2dSnapshot { width: 2, pinned: vec![WfcPinnedCell2d { x: 1, y: 1, tile_id: "c".into() }], restricted: vec![restriction(1, 1, &["c"])], masked: Vec::new(), ..base.clone() };
+    let replace = replace_content(crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent::of(&replacement));
+    let after = applied(&base, &replace);
+    assert_eq!(after, replacement);
+    assert_eq!(undone(&after, &base, &replace), base);
+}
+
+#[test]
+fn a_chain_of_pin_taking_edits_undoes_and_redoes_step_by_step() {
+    let mut states = vec![held_scene()];
+    let edits = [assign_cells(vec![allow(1, 0, &["b", "c"])]), mask_cell(0, 0), delete_tile("a".into()), resize_grid(2, 3)];
+    for edit in &edits {
+        states.push(applied(states.last().expect("a state"), edit));
+    }
+    for _ in 0..2 {
+        for (step, edit) in edits.iter().enumerate().rev() {
+            assert_eq!(undone(&states[step + 1], &states[step], edit), states[step], "undo of {edit:?}");
+        }
+        for (step, edit) in edits.iter().enumerate() {
+            assert_eq!(applied(&states[step], edit), states[step + 1], "redo of {edit:?}");
+        }
+    }
+}
+
+#[test]
+fn undo_keeps_a_second_users_pin_on_another_cell() {
+    let base = held_scene();
+    let theirs = pin_cell(1, 2, "c".into());
+    for edit in pin_taking_edits() {
+        let shared = applied(&applied(&base, &edit), &theirs);
+        assert_eq!(undone(&shared, &base, &edit), applied(&base, &theirs), "{edit:?}");
+    }
+}
+
+/// ⏭️ One stale target of each kind among good ones: the good ones apply and one warning names the number.
+#[test]
+fn a_stale_cell_is_skipped_and_counted_and_the_others_apply() {
+    let base = held_scene();
+    let good = [pin(2, 3, "c"), allow(0, 3, &["b"])];
+    for (kind, stale) in [("cut off", pin(9, 0, "a")), ("masked", pin(3, 3, "a")), ("tile gone", pin(1, 3, "ghost")), ("restriction without a tile", allow(1, 3, &["ghost"]))] {
+        let all = assign_cells(good.iter().cloned().chain([stale]).collect());
+        let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&all, &base);
+        let warnings: Vec<_> = outcome.messages().iter().filter(|message| message.code.0 == "mutation.partial").collect();
+        assert_eq!(warnings.len(), 1, "{kind}");
+        assert!(warnings[0].message.starts_with("1 of 3 cell(s) skipped") && warnings[0].message.contains("1 von 3 Zelle(n) übersprungen"), "{kind}: {}", warnings[0].message);
+        assert_eq!(applied(&base, &all), applied(&base, &assign_cells(good.to_vec())), "{kind}");
+    }
+    let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&assign_cells(good.to_vec()), &base);
+    assert!(outcome.messages().iter().all(|message| message.code.0 != "mutation.partial"));
+    let nothing = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&assign_cells(vec![pin(9, 0, "a"), pin(3, 3, "a")]), &base);
+    assert_eq!(nothing.messages().iter().map(|message| message.code.0.as_str()).collect::<Vec<_>>(), ["mutation.partial"], "nothing applies");
+    for stale in [pin_cell(9, 0, "a".into()), pin_cell(1, 3, "ghost".into()), pin_cell(3, 3, "a".into()), pin_cell(2, 2, "c".into()), unpin_cell(2, 3), unmask_cell(0, 0), mask_cell(9, 9)] {
+        assert_eq!(applied(&base, &stale), base, "{stale:?}");
+        assert_eq!(<Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&stale, &base).messages().iter().map(|message| message.code.0.as_str()).collect::<Vec<_>>(), ["mutation.partial"], "{stale:?}");
+    }
+}
+
+/// 👥️ Undo and merge replay the log: a second user's edit below or above an undone tile delete, then redone.
+#[test]
+fn replaying_the_log_around_an_undone_step_keeps_the_second_users_edit() {
+    let base = held_scene();
+    let ours = delete_tile("a".into());
+    for theirs in [mask_cell(0, 0), assign_cells(vec![pin(1, 2, "c"), pin(2, 3, "b")]), resize_grid(2, 3)] {
+        let undone = applied(&base, &theirs);
+        assert_eq!(applied(&applied(&base, &ours), &theirs).tiles, applied(&undone, &ours).tiles);
+        let below = applied(&applied(&base, &theirs), &ours);
+        assert!(below.pinned.iter().all(|pin| pin.tile_id != "a"), "{theirs:?}");
+        let above = applied(&applied(&base, &ours), &theirs);
+        assert!(above.tiles.iter().all(|tile| tile.id != "a"), "{theirs:?}");
+    }
+    let keep = assign_cells(vec![pin(0, 0, "c"), pin(0, 3, "b")]);
+    let merged = applied(&applied(&base, &mask_cell(0, 0)), &keep);
+    assert!(merged.pinned.iter().any(|pin| (pin.x, pin.y) == (0, 3)) && !merged.pinned.iter().any(|pin| (pin.x, pin.y) == (0, 0)));
+}

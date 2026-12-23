@@ -5,6 +5,28 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "workingGraph": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/jack/diff.json"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "rule": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/RulePatch"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
     "parameterBindings": {
       "anyOf": [
         {
@@ -98,55 +120,93 @@
         }
       ],
       "x-semio-state": "artifact"
-    },
-    "workingGraph": {
-      "anyOf": [
-        {
-          "type": "null"
-        },
-        {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/jack/diff.json"
-        }
-      ],
-      "x-semio-state": "artifact"
-    },
-    "lhs": {
-      "anyOf": [
-        {
-          "type": "null"
-        },
-        {
-          "$ref": "#/$defs/LhsPatch"
-        }
-      ],
-      "x-semio-state": "artifact"
-    },
-    "rhs": {
-      "anyOf": [
-        {
-          "type": "null"
-        },
-        {
-          "$ref": "#/$defs/RhsPatch"
-        }
-      ],
-      "x-semio-state": "artifact"
     }
   },
   "$defs": {
-    "PatternPatch": {
-      "title": "PatternPatch",
+    "RulePatch": {
+      "title": "RulePatch",
       "type": "object",
       "additionalProperties": false,
-      "required": [],
       "properties": {
-        "leftVar": {
-          "type": "string"
+        "nodes": {
+          "allOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/map/schema.json"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "operation": {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "set"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/RuleNode"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         },
-        "leftKind": {
-          "type": "string"
+        "edges": {
+          "allOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/map/schema.json"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "operation": {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "set"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/RuleEdge"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         },
-        "edgeVar": {
+        "condition": {
           "anyOf": [
             {
               "type": "string"
@@ -156,79 +216,86 @@
             }
           ]
         },
-        "edgeKind": {
-          "anyOf": [
+        "assignments": {
+          "allOf": [
             {
-              "type": "string"
+              "$ref": "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/map/schema.json"
             },
             {
-              "type": "null"
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "operation": {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "set"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/RuleAssignment"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
             }
           ]
-        },
-        "rightVar": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "rightKind": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      }
-    },
-    "LhsPatch": {
-      "title": "LhsPatch",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {
-        "pattern": {
-          "$ref": "#/$defs/PatternPatch"
-        },
-        "whereClause": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      }
-    },
-    "RhsPatch": {
-      "title": "RhsPatch",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {
-        "create": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/properties/rhs/properties/create"
-        },
-        "delete": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/properties/rhs/properties/delete"
-        },
-        "set": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/properties/rhs/properties/set"
-        },
-        "merge": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/properties/rhs/properties/merge"
         },
         "parameters": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/properties/rhs/properties/parameters"
+          "allOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/map/schema.json"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "operation": {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "set"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/ParameterSpec"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "strategy": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/artifact.json#/$defs/RuleStrategy"
         }
       }
     }

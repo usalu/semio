@@ -1,0 +1,6 @@
+{
+  "flows": [
+    { "kind": "extrude", "granularity": "face", "id": 0, "value": 0.5, "addedFaces": 4 },
+    { "kind": "inset", "granularity": "face", "id": 0, "value": 0.2, "addedFaces": 4 }
+  ]
+}

@@ -27,7 +27,7 @@ fn sample_dxf_text() -> String {
         "0\nSOLID\n8\n0\n10\n0\n20\n0\n30\n0\n11\n1\n21\n0\n31\n0\n12\n1\n22\n1\n32\n0\n13\n0\n23\n1\n33\n0\n",
         "0\nINSERT\n8\n0\n2\nMYBLOCK\n10\n5\n20\n5\n30\n0\n41\n1\n42\n1\n43\n1\n50\n0\n",
         "0\nPOLYLINE\n8\n0\n66\n1\n70\n1\n0\nVERTEX\n8\n0\n10\n0\n20\n0\n30\n0\n0\nVERTEX\n8\n0\n10\n1\n20\n0\n30\n0\n0\nSEQEND\n",
-        "0\n3DFACE\n8\n0\n10\n0\n20\n0\n30\n0\n",
+        "0\nHATCH\n8\n0\n10\n0\n20\n0\n30\n0\n",
         "0\nENDSEC\n0\nEOF\n",
     )
     .to_string()
@@ -68,8 +68,8 @@ async fn parses_every_section_and_entity_kind() {
         other => panic!("expected Polyline, got {other:?}"),
     }
     match &snap.entities[7] {
-        DxfEntity::Other(DxfOther { kind, .. }) => assert_eq!(kind, "3DFACE"),
-        other => panic!("expected Other(3DFACE), got {other:?}"),
+        DxfEntity::Other(DxfOther { kind, .. }) => assert_eq!(kind, "HATCH"),
+        other => panic!("expected Other(HATCH), got {other:?}"),
     }
 }
 

@@ -4,8 +4,10 @@
 
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{MeshSource, RemodelingSnapshot};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{MediaKind, MeshSource, RemodelingSnapshot};
+use crate::editor::remodeling::panels::media::stream_title;
 use semio_plugin::tree_item;
+use semio_plugin::tree_item_desc;
 use semio_plugin::ui_node_list;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -48,7 +50,13 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
     }
     let mut builder = builder;
     if !scene.streams.is_empty() {
-        builder = builder.window_section(windows, "remodeling-document.streams", Some(ui_label(labels.panel_media.as_str())?), true, &scene.streams, |stream| tree_item(format!("remodeling-document.stream.{}", stream.id), stream.name.as_str()))?;
+        builder = builder.window_section(windows, "remodeling-document.streams", Some(ui_label(labels.panel_media.as_str())?), true, &scene.streams, |stream| {
+            let (title, detail) = match stream.kind {
+                MediaKind::ImageSequence => (stream_title(stream, None, labels), Some(stream.name.clone())),
+                MediaKind::Video => (stream.name.clone(), None),
+            };
+            tree_item_desc(format!("remodeling-document.stream.{}", stream.id), title, detail)
+        })?;
     }
     if !cameras.is_empty() {
         builder = builder.window_section(windows, "remodeling-document.cameras", Some(ui_label(labels.cameras.as_str())?), true, cameras, |pose| tree_item(format!("remodeling-document.camera.{}", pose.camera_id), pose.camera_id.as_str()))?;

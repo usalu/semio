@@ -787,20 +787,20 @@ export type CommandGrammar = { variants: Array<CommandVariantSpec>, };"####,
 export type FileTypeContribution = { formatKind: string, mediaType: MediaType, imports: boolean, exports: boolean, };"####,
         },
         SchemaMetadata {
-            name: "IoEntryDirection",
+            name: "IoFidelity",
             version: 1,
             typescript: r####"/**
- * 🚪️ Direction of one registered IO dialect route.
+ * ⚖️ Declared strongest IO fidelity one conversion hop achieves (`framework.io`).
  */
-export type IoEntryDirection = "import" | "export";"####,
+export type IoFidelity = "Exact" | "Canonical" | "Semantic" | "Lossy";"####,
         },
         SchemaMetadata {
             name: "IoEntryDescriptor",
             version: 1,
             typescript: r####"/**
- * 🚪️ One registered route between owned artifact dialects.
+ * 📇️ One registered directed conversion hop between two dialects (`framework.io`).
  */
-export type IoEntryDescriptor = { owner: ArtifactDialect, counterpart: ArtifactDialect, direction: IoEntryDirection, };"####,
+export type IoEntryDescriptor = { from: ArtifactDialect, into: ArtifactDialect, fidelity: IoFidelity, sniffs: boolean, };"####,
         },
         SchemaMetadata {
             name: "TopicContribution",

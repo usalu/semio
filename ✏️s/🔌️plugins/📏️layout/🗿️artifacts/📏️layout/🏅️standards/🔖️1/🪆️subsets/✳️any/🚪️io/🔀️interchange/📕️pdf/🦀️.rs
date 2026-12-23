@@ -28,16 +28,26 @@ pub(super) fn import(bytes: &[u8], name: &str, control: &mut InterchangeControl<
     finish_document(&mut doc);
     Ok(InterchangeResult { value: doc, fidelity: "editable-subset", diagnostics })
 }
+/// 👁️ The frames a page shows in paint order: those of its parent page with the page's overrides applied, then its own.
+fn shown_frames(doc: &LayoutSnapshot, page: &Page) -> Vec<Frame> {
+    let parent = page.parent_page_id.as_ref().and_then(|id| doc.parent_pages.iter().find(|parent| &parent.id == id));
+    semio_s_artifact_layout_layout_model::resolve_page(doc, page).into_iter().filter(|entry| {
+        let layers = if entry.parent { parent.map_or(&[][..], |parent| &parent.layers) } else { &page.layers };
+        entry.frame.visible() && !layers.iter().any(|layer| layer.id == entry.frame.layer_id() && !layer.visible)
+    }).map(|entry| entry.frame).collect()
+}
 pub(super) fn export(doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<Vec<u8>>, String> {
     let mut pdf = PdfSnapshot::default();
     let content = doc.stories.iter().map(|story| story.content.as_str()).collect::<Vec<_>>().join("\n");
     let font = io::export::embedded_map_label_font(&mut pdf, "F1", Some(&content))?;
     let mut diagnostics = Vec::new();
+    let total = doc.pages.len() + doc.pages.iter().map(|page| shown_frames(doc, page).iter().filter(|frame| matches!(frame, Frame::Card { .. })).count()).sum::<usize>();
+    let mut completed = 0;
     for (index, source) in doc.pages.iter().enumerate() {
-        checkpoint(control, index, doc.pages.len())?;
+        checkpoint(control, completed, total)?;
+        completed += 1;
         let mut page = PdfPage::new(source.width, source.height);
-        for frame in &source.frames {
-            if !frame.visible() || source.layers.iter().any(|layer| layer.id == frame.layer_id() && !layer.visible) { continue; }
+        for frame in &shown_frames(doc, source) {
             let b = frame.bounds();
             let angle = b.rotation;
             let (sin, cos) = angle.sin_cos();
@@ -69,7 +79,10 @@ pub(super) fn export(doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>)
                     page.content.push(PdfOp::EndText);
                 },
                 Frame::Card { .. } => {
-                    for contour in crate::card_scene::card_contours(doc, frame, &Default::default())? {
+                    let mut drawings = Default::default();
+                    crate::card_scene::draw_checked(doc, frame, &mut drawings, || checkpoint(control, completed, total))?;
+                    completed += 1;
+                    for contour in crate::card_scene::card_contours(doc, frame, &drawings)? {
                         for (index, [x, y]) in contour.points.iter().copied().enumerate() {
                             page.content.push(if index == 0 { PdfOp::MoveTo { x, y: -y } } else { PdfOp::LineTo { x, y: -y } });
                         }
@@ -261,3 +274,7 @@ fn show_text(pdf:&PdfSnapshot,doc:&mut LayoutSnapshot,page:&mut Page,graphics:&G
     }
     state.advance(advance);semantic_scope.record_promotion(editable);Ok(())
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🧬️parent-frames/🦀️.rs"]
+mod parent_frames;

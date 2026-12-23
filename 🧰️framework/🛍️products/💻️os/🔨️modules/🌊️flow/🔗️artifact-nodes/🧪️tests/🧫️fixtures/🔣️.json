@@ -551,7 +551,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -598,7 +600,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [],
@@ -685,7 +689,9 @@
         "mutation": "set",
         "inputs": {
          "v": 2
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -993,7 +999,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1049,7 +1057,9 @@
         "mutation": "set",
         "inputs": {
          "v": 2
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1105,7 +1115,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1158,7 +1170,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1289,7 +1303,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1379,7 +1395,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1475,7 +1493,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1562,7 +1582,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [],
@@ -1609,7 +1631,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1745,7 +1769,9 @@
         "mutation": "set",
         "inputs": {
          "v": 3
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1798,7 +1824,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -1854,7 +1882,9 @@
         "mutation": "set",
         "inputs": {
          "v": 1
-        }
+        },
+        "kind": "k",
+        "spaceId": "s"
        }
       ],
       "events": [
@@ -2076,7 +2106,25 @@
   }
  ],
  "cycles": [
-  {"name": "a flow never writes its own document", "document": "f", "wires": [], "reads": [], "writes": [{"node": "u", "artifactId": "f"}, {"node": "v", "artifactId": "x"}], "refused": ["u"]},
+  {
+   "name": "a flow never writes its own document",
+   "document": "f",
+   "wires": [],
+   "reads": [],
+   "writes": [
+    {
+     "node": "u",
+     "artifactId": "f"
+    },
+    {
+     "node": "v",
+     "artifactId": "x"
+    }
+   ],
+   "refused": [
+    "u"
+   ]
+  },
   {
    "name": "reading and writing different artifacts is fine",
    "wires": [
@@ -2581,43 +2629,569 @@
   }
  ],
  "outputs": [
-    {"name":"json export","export":{"format":"json","name":"data","value":{"b":[1,2.5,true,null],"a":"q\"\n"}},"file":{"filename":"data.json","mimeType":"application/json","data":"{\"a\":\"q\\\"\\n\",\"b\":[1,2.5,true,null]}"}},
-    {"name":"csv export of records","export":{"format":"csv","name":"table","value":[{"n":"a,b","v":1},{"v":2,"n":"say \"x\""}]},"file":{"filename":"table.csv","mimeType":"text/csv","data":"n,v\r\n\"a,b\",1\r\n\"say \"\"x\"\"\",2\r\n"}},
-    {"name":"csv export of rows keeps their order","export":{"format":"csv","name":"t","value":[[1,2],[3,null]]},"file":{"filename":"t.csv","mimeType":"text/csv","data":"1,2\r\n3,\r\n"}},
-    {"name":"text export","export":{"format":"txt","name":"a/b:c","value":"hi"},"file":{"filename":"a_b_c.txt","mimeType":"text/plain","data":"hi"}},
-    {"name":"unknown format","export":{"format":"step","name":"x","value":1},"error":"unsupported-format"},
-    {"name":"wired number and list wrappers are not exported","export":{"format":"json","name":"out","value":{"n":{"$schema":"number","value":2},"l":{"0":{"$schema":"text","value":"a"},"1":{"$schema":"boolean","value":false},"$schema":"list"}}},"file":{"filename":"out.json","mimeType":"application/json","data":"{\"l\":[\"a\",false],\"n\":2}"}},
-    {"name":"svg export of svg text","export":{"format":"svg","name":"out","value":{"$schema":"text","value":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"1\"><rect width=\"2\" height=\"1\"/></svg>"}},"file":{"filename":"out.svg","mimeType":"image/svg+xml","data":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"1\"><rect width=\"2\" height=\"1\"/></svg>"}},
-    {"name":"svg export refuses other text","export":{"format":"svg","name":"out","value":{"$schema":"text","value":"hello"}},"error":"unfit-value"},
-    {"name":"svg export refuses a drawing handle","export":{"format":"svg","name":"out","value":{"$schema":"draw.drawing","handle":"d1"}},"error":"unfit-value"},
-    {"name":"png export of an image","export":{"format":"png","name":"out","value":{"$schema":"image","dataUrl":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4AWP4z8Dwn4Hh/38AD/kD/dtv74kAAAAASUVORK5CYII="}},"file":{"filename":"out.png","mimeType":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4AWP4z8Dwn4Hh/38AD/kD/dtv74kAAAAASUVORK5CYII=","encoding":"base64"},"pixels":[255,0,0,255,0,0,255,255]},
-    {"name":"png export refuses another picture format","export":{"format":"png","name":"out","value":{"$schema":"image","dataUrl":"data:image/jpeg;base64,/9j/4AAQ"}},"error":"unfit-value"},
-    {"name":"png export refuses bytes that are no png","export":{"format":"png","name":"out","value":{"$schema":"text","value":"data:image/png;base64,aGVsbG8="}},"error":"unfit-value"},
-    {"name":"obj export of a mesh","export":{"format":"obj","name":"out","value":{"$schema":"mesh","data":"{\"vertices\":[[0,0,0],[1,0,0],[1,0.5,0],[0,0.5,0]],\"faces\":[[0,1,2,3]]}","preview":""}},"file":{"filename":"out.obj","mimeType":"model/obj","data":"o mesh\nv 0 0 0\nv 1 0 0\nv 1 0.5 0\nv 0 0.5 0\nf 1 2 3\nf 1 3 4\n"},"triangles":[[[0,0,0],[1,0,0],[1,0.5,0]],[[0,0,0],[1,0.5,0],[0,0.5,0]]]},
-    {"name":"obj export of obj text","export":{"format":"obj","name":"out","value":{"$schema":"text","value":"o mesh\nv 0 0 0\nv 1 0 0\nv 1 0.5 0\nv 0 0.5 0\nf 1 2 3\nf 1 3 4\n"}},"file":{"filename":"out.obj","mimeType":"model/obj","data":"o mesh\nv 0 0 0\nv 1 0 0\nv 1 0.5 0\nv 0 0.5 0\nf 1 2 3\nf 1 3 4\n"},"triangles":[[[0,0,0],[1,0,0],[1,0.5,0]],[[0,0,0],[1,0.5,0],[0,0.5,0]]]},
-    {"name":"obj export refuses a number","export":{"format":"obj","name":"out","value":{"$schema":"number","value":1}},"error":"unfit-value"},
-    {"name":"glb export of a mesh","export":{"format":"glb","name":"out","value":{"$schema":"mesh","data":"{\"vertices\":[[0,0,0],[1,0,0],[1,0.5,0],[0,0.5,0]],\"faces\":[[0,1,2,3]]}","preview":""}},"binary":{"filename":"out.glb","mimeType":"model/gltf-binary","encoding":"base64"},"triangles":[[[0,0,0],[1,0,0],[1,0.5,0]],[[0,0,0],[1,0.5,0],[0,0.5,0]]]},
-    {"name":"glb export refuses text that is no glb","export":{"format":"glb","name":"out","value":{"$schema":"text","value":"aGVsbG8="}},"error":"unfit-value"},
-    {"name":"an action without arguments needs no wire","action":{"action":"evaluate"},"request":{"action":"evaluate","args":{}}},
-    {"name":"a wired dictionary names the arguments","action":{"action":"setGridVisible","value":{"$schema":"dictionary","pressed":{"$schema":"boolean","value":true},"other":1}},"request":{"action":"setGridVisible","args":{"pressed":true}}},
-    {"name":"a single value fills the only argument","action":{"action":"removeWidget","value":{"$schema":"text","value":"n1"}},"request":{"action":"removeWidget","args":{"widgetId":"n1"}}},
-    {"name":"a single value fills the only required argument","action":{"action":"addWidget","value":{"$schema":"text","value":"inputNote"}},"request":{"action":"addWidget","args":{"kind":"inputNote"}}},
-    {"name":"texts are read as the argument types","action":{"action":"patchFlowWidgets","value":{"widgetIds":"a, b","field":"text","value":{"$schema":"number","value":3}}},"request":{"action":"patchFlowWidgets","args":{"widgetIds":["a","b"],"field":"text","value":"3"}}},
-    {"name":"a single value cannot fill two required arguments","action":{"action":"setPreviewOff","value":{"$schema":"text","value":"a"}},"error":"missing-argument"},
-    {"name":"a required argument without a wire","action":{"action":"removeWidget"},"error":"missing-argument"},
-    {"name":"an action that does not exist","action":{"action":"log","value":{"$schema":"text","value":"x"}},"error":"unknown-action"},
-    {"name":"action without a name","action":{"action":"","value":{"$schema":"text","value":"x"}},"error":"no-action"}
-  ],
-  "arguments": [
-    {"type":"number","value":" 2.5 ","result":2.5},
-    {"type":"number","value":"two","result":null},
-    {"type":"boolean","value":"true","result":true},
-    {"type":"boolean","value":"yes","result":null},
-    {"type":"list","value":"a, b,,c","result":["a","b","c"]},
-    {"type":"list","value":"","result":null},
-    {"type":"text","value":"","result":null},
-    {"type":"text","value":"hi","result":"hi"}
-  ],
+  {
+   "name": "json export",
+   "export": {
+    "format": "json",
+    "name": "data",
+    "value": {
+     "b": [
+      1,
+      2.5,
+      true,
+      null
+     ],
+     "a": "q\"\n"
+    }
+   },
+   "file": {
+    "filename": "data.json",
+    "mimeType": "application/json",
+    "data": "{\"a\":\"q\\\"\\n\",\"b\":[1,2.5,true,null]}"
+   }
+  },
+  {
+   "name": "csv export of records",
+   "export": {
+    "format": "csv",
+    "name": "table",
+    "value": [
+     {
+      "n": "a,b",
+      "v": 1
+     },
+     {
+      "v": 2,
+      "n": "say \"x\""
+     }
+    ]
+   },
+   "file": {
+    "filename": "table.csv",
+    "mimeType": "text/csv",
+    "data": "n,v\r\n\"a,b\",1\r\n\"say \"\"x\"\"\",2\r\n"
+   }
+  },
+  {
+   "name": "csv export of rows keeps their order",
+   "export": {
+    "format": "csv",
+    "name": "t",
+    "value": [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      null
+     ]
+    ]
+   },
+   "file": {
+    "filename": "t.csv",
+    "mimeType": "text/csv",
+    "data": "1,2\r\n3,\r\n"
+   }
+  },
+  {
+   "name": "text export",
+   "export": {
+    "format": "txt",
+    "name": "a/b:c",
+    "value": "hi"
+   },
+   "file": {
+    "filename": "a_b_c.txt",
+    "mimeType": "text/plain",
+    "data": "hi"
+   }
+  },
+  {
+   "name": "unknown format",
+   "export": {
+    "format": "step",
+    "name": "x",
+    "value": 1
+   },
+   "error": "unsupported-format"
+  },
+  {
+   "name": "wired number and list wrappers are not exported",
+   "export": {
+    "format": "json",
+    "name": "out",
+    "value": {
+     "n": {
+      "$schema": "number",
+      "value": 2
+     },
+     "l": {
+      "0": {
+       "$schema": "text",
+       "value": "a"
+      },
+      "1": {
+       "$schema": "boolean",
+       "value": false
+      },
+      "$schema": "list"
+     }
+    }
+   },
+   "file": {
+    "filename": "out.json",
+    "mimeType": "application/json",
+    "data": "{\"l\":[\"a\",false],\"n\":2}"
+   }
+  },
+  {
+   "name": "svg export of svg text",
+   "export": {
+    "format": "svg",
+    "name": "out",
+    "value": {
+     "$schema": "text",
+     "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"1\"><rect width=\"2\" height=\"1\"/></svg>"
+    }
+   },
+   "file": {
+    "filename": "out.svg",
+    "mimeType": "image/svg+xml",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"1\"><rect width=\"2\" height=\"1\"/></svg>"
+   }
+  },
+  {
+   "name": "svg export refuses other text",
+   "export": {
+    "format": "svg",
+    "name": "out",
+    "value": {
+     "$schema": "text",
+     "value": "hello"
+    }
+   },
+   "error": "unfit-value"
+  },
+  {
+   "name": "svg export refuses a drawing handle",
+   "export": {
+    "format": "svg",
+    "name": "out",
+    "value": {
+     "$schema": "draw.drawing",
+     "handle": "d1"
+    }
+   },
+   "error": "unfit-value"
+  },
+  {
+   "name": "png export of an image",
+   "export": {
+    "format": "png",
+    "name": "out",
+    "value": {
+     "$schema": "image",
+     "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4AWP4z8Dwn4Hh/38AD/kD/dtv74kAAAAASUVORK5CYII="
+    }
+   },
+   "file": {
+    "filename": "out.png",
+    "mimeType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4AWP4z8Dwn4Hh/38AD/kD/dtv74kAAAAASUVORK5CYII=",
+    "encoding": "base64"
+   },
+   "pixels": [
+    255,
+    0,
+    0,
+    255,
+    0,
+    0,
+    255,
+    255
+   ]
+  },
+  {
+   "name": "png export refuses another picture format",
+   "export": {
+    "format": "png",
+    "name": "out",
+    "value": {
+     "$schema": "image",
+     "dataUrl": "data:image/jpeg;base64,/9j/4AAQ"
+    }
+   },
+   "error": "unfit-value"
+  },
+  {
+   "name": "png export refuses bytes that are no png",
+   "export": {
+    "format": "png",
+    "name": "out",
+    "value": {
+     "$schema": "text",
+     "value": "data:image/png;base64,aGVsbG8="
+    }
+   },
+   "error": "unfit-value"
+  },
+  {
+   "name": "obj export of a mesh",
+   "export": {
+    "format": "obj",
+    "name": "out",
+    "value": {
+     "$schema": "mesh",
+     "data": "{\"vertices\":[[0,0,0],[1,0,0],[1,0.5,0],[0,0.5,0]],\"faces\":[[0,1,2,3]]}",
+     "preview": ""
+    }
+   },
+   "file": {
+    "filename": "out.obj",
+    "mimeType": "model/obj",
+    "data": "o mesh\nv 0 0 0\nv 1 0 0\nv 1 0.5 0\nv 0 0.5 0\nf 1 2 3\nf 1 3 4\n"
+   },
+   "triangles": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0.5,
+      0
+     ]
+    ],
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0.5,
+      0
+     ],
+     [
+      0,
+      0.5,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "obj export of obj text",
+   "export": {
+    "format": "obj",
+    "name": "out",
+    "value": {
+     "$schema": "text",
+     "value": "o mesh\nv 0 0 0\nv 1 0 0\nv 1 0.5 0\nv 0 0.5 0\nf 1 2 3\nf 1 3 4\n"
+    }
+   },
+   "file": {
+    "filename": "out.obj",
+    "mimeType": "model/obj",
+    "data": "o mesh\nv 0 0 0\nv 1 0 0\nv 1 0.5 0\nv 0 0.5 0\nf 1 2 3\nf 1 3 4\n"
+   },
+   "triangles": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0.5,
+      0
+     ]
+    ],
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0.5,
+      0
+     ],
+     [
+      0,
+      0.5,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "obj export refuses a number",
+   "export": {
+    "format": "obj",
+    "name": "out",
+    "value": {
+     "$schema": "number",
+     "value": 1
+    }
+   },
+   "error": "unfit-value"
+  },
+  {
+   "name": "glb export of a mesh",
+   "export": {
+    "format": "glb",
+    "name": "out",
+    "value": {
+     "$schema": "mesh",
+     "data": "{\"vertices\":[[0,0,0],[1,0,0],[1,0.5,0],[0,0.5,0]],\"faces\":[[0,1,2,3]]}",
+     "preview": ""
+    }
+   },
+   "binary": {
+    "filename": "out.glb",
+    "mimeType": "model/gltf-binary",
+    "encoding": "base64"
+   },
+   "triangles": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0.5,
+      0
+     ]
+    ],
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0.5,
+      0
+     ],
+     [
+      0,
+      0.5,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "glb export refuses text that is no glb",
+   "export": {
+    "format": "glb",
+    "name": "out",
+    "value": {
+     "$schema": "text",
+     "value": "aGVsbG8="
+    }
+   },
+   "error": "unfit-value"
+  },
+  {
+   "name": "an action without arguments needs no wire",
+   "action": {
+    "action": "evaluate"
+   },
+   "request": {
+    "action": "evaluate",
+    "args": {}
+   }
+  },
+  {
+   "name": "a wired dictionary names the arguments",
+   "action": {
+    "action": "setGridVisible",
+    "value": {
+     "$schema": "dictionary",
+     "pressed": {
+      "$schema": "boolean",
+      "value": true
+     },
+     "other": 1
+    }
+   },
+   "request": {
+    "action": "setGridVisible",
+    "args": {
+     "pressed": true
+    }
+   }
+  },
+  {
+   "name": "a single value fills the only argument",
+   "action": {
+    "action": "removeWidget",
+    "value": {
+     "$schema": "text",
+     "value": "n1"
+    }
+   },
+   "request": {
+    "action": "removeWidget",
+    "args": {
+     "widgetId": "n1"
+    }
+   }
+  },
+  {
+   "name": "a single value fills the only required argument",
+   "action": {
+    "action": "addWidget",
+    "value": {
+     "$schema": "text",
+     "value": "inputNote"
+    }
+   },
+   "request": {
+    "action": "addWidget",
+    "args": {
+     "kind": "inputNote"
+    }
+   }
+  },
+  {
+   "name": "texts are read as the argument types",
+   "action": {
+    "action": "patchFlowWidgets",
+    "value": {
+     "widgetIds": "a, b",
+     "field": "text",
+     "value": {
+      "$schema": "number",
+      "value": 3
+     }
+    }
+   },
+   "request": {
+    "action": "patchFlowWidgets",
+    "args": {
+     "widgetIds": [
+      "a",
+      "b"
+     ],
+     "field": "text",
+     "value": "3"
+    }
+   }
+  },
+  {
+   "name": "a single value cannot fill two required arguments",
+   "action": {
+    "action": "setPreviewOff",
+    "value": {
+     "$schema": "text",
+     "value": "a"
+    }
+   },
+   "error": "missing-argument"
+  },
+  {
+   "name": "a required argument without a wire",
+   "action": {
+    "action": "removeWidget"
+   },
+   "error": "missing-argument"
+  },
+  {
+   "name": "an action that does not exist",
+   "action": {
+    "action": "log",
+    "value": {
+     "$schema": "text",
+     "value": "x"
+    }
+   },
+   "error": "unknown-action"
+  },
+  {
+   "name": "action without a name",
+   "action": {
+    "action": "",
+    "value": {
+     "$schema": "text",
+     "value": "x"
+    }
+   },
+   "error": "no-action"
+  }
+ ],
+ "arguments": [
+  {
+   "type": "number",
+   "value": " 2.5 ",
+   "result": 2.5
+  },
+  {
+   "type": "number",
+   "value": "two",
+   "result": null
+  },
+  {
+   "type": "boolean",
+   "value": "true",
+   "result": true
+  },
+  {
+   "type": "boolean",
+   "value": "yes",
+   "result": null
+  },
+  {
+   "type": "list",
+   "value": "a, b,,c",
+   "result": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "type": "list",
+   "value": "",
+   "result": null
+  },
+  {
+   "type": "text",
+   "value": "",
+   "result": null
+  },
+  {
+   "type": "text",
+   "value": "hi",
+   "result": "hi"
+  }
+ ],
  "settle": [
   {
    "name": "an applied answer is recorded",
@@ -2826,6 +3400,36 @@
     "events": [],
     "refused": {}
    }
+  },
+  {
+   "name": "why an artifact is unavailable stays with this device",
+   "sends": [
+    {
+     "node": "u",
+     "item": [],
+     "op": "update",
+     "mutationId": "i1",
+     "spaceId": "h",
+     "artifactId": "x",
+     "kind": "s.note",
+     "mutation": "set",
+     "inputs": {}
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "i1",
+     "artifactId": "x",
+     "code": "unavailable",
+     "reason": "offline"
+    }
+   ],
+   "settlement": {
+    "events": [],
+    "refused": {
+     "i1": "unavailable"
+    }
+   }
   }
  ],
  "operators": [
@@ -2989,25 +3593,2279 @@
   }
  ],
  "controls": [
-  {"name": "a create node says that no kind can be created yet", "node": "c", "kind": "artifact.create", "params": {"@kind": "s.note", "@apply": "live"}, "kinds": [], "listing": [{"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}, "name": "Plan", "writable": true}, {"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}, "name": "Costs", "writable": false}], "owns": true, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "kinds:none", "label": {"en": "No artifact kind can be created yet — load again", "de": "Noch keine Artefaktart erstellbar — erneut laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "name", "label": {"en": "Name", "de": "Name"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "name"}, "active": false, "input": ""}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "apply", "value": "manual"}, "active": true}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "c"}, "active": false}, {"key": "release", "label": {"en": "Release created artifacts", "de": "Erzeugte Artefakte freigeben"}, "action": "flowArtifactRelease", "args": {"widgetId": "c"}, "active": false}]},
-    {"name": "a read node picks any listed artifact", "node": "r", "kind": "artifact.read", "params": {"@artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}}, "listing": [{"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}, "name": "Plan", "writable": true}, {"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}, "name": "Costs", "writable": false}], "owns": false, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "r", "field": "list", "value": ""}, "active": false}, {"key": "artifact:a1", "label": {"en": "Plan · s.note", "de": "Plan · s.note"}, "action": "flowArtifactChoose", "args": {"widgetId": "r", "field": "artifact", "value": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}}, "active": false}, {"key": "artifact:a2", "label": {"en": "Costs · s.table", "de": "Costs · s.table"}, "action": "flowArtifactChoose", "args": {"widgetId": "r", "field": "artifact", "value": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}}, "active": true}]},
-    {"name": "an update node offers only writable artifacts and runs on a button", "node": "u", "kind": "artifact.update", "params": {}, "listing": [{"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}, "name": "Plan", "writable": true}, {"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}, "name": "Costs", "writable": false}], "owns": false, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "list", "value": ""}, "active": false}, {"key": "artifact:a1", "label": {"en": "Plan · s.note", "de": "Plan · s.note"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "artifact", "value": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}}, "active": false}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "apply", "value": "live"}, "active": false}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "u"}, "active": false}]},
-    {"name": "a create node picks a kind and releases what it made", "node": "c", "kind": "artifact.create", "params": {"@kind": "s.note", "@apply": "live"}, "kinds": ["s.note", "s.table"], "listing": [{"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}, "name": "Plan", "writable": true}, {"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}, "name": "Costs", "writable": false}], "owns": true, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "kind:s.note", "label": {"en": "New artifact of kind s.note", "de": "Neues Artefakt der Art s.note"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "kind", "value": "s.note"}, "active": true}, {"key": "kind:s.table", "label": {"en": "New artifact of kind s.table", "de": "Neues Artefakt der Art s.table"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "kind", "value": "s.table"}, "active": false}, {"key": "name", "label": {"en": "Name", "de": "Name"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "name"}, "active": false, "input": ""}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "apply", "value": "manual"}, "active": true}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "c"}, "active": false}, {"key": "release", "label": {"en": "Release created artifacts", "de": "Erzeugte Artefakte freigeben"}, "action": "flowArtifactRelease", "args": {"widgetId": "c"}, "active": false}]},
-    {"name": "other nodes have no rows", "node": "x", "kind": "math.add", "params": {}, "listing": [{"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a1", "kind": "s.note", "pin": "live"}, "name": "Plan", "writable": true}, {"artifact": {"$schema": "artifact", "spaceId": "s1", "artifactId": "a2", "kind": "s.table", "pin": "live"}, "name": "Costs", "writable": false}], "owns": false, "rows": []},
-    {"name": "an update node chooses its mutation and shows a write under way", "node": "u", "kind": "artifact.update", "params": {"@mutation": "rename"}, "listing": [], "descriptor": {"kind": "s.note", "fields": [{"id": "title", "type": "text", "label": {"en": "Title", "de": "Titel"}, "required": false}], "initial": [{"id": "body", "type": "text", "label": {"en": "Body", "de": "Text"}, "required": false}], "mutations": [{"id": "rename", "args": [{"id": "title", "type": "text", "label": {"en": "Title", "de": "Titel"}, "required": true}], "label": {"en": "Rename", "de": "Umbenennen"}}, {"id": "clear", "args": [], "label": {"en": "Clear", "de": "Leeren"}}]}, "owns": false, "writing": true, "progress": [1, 3], "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "list", "value": ""}, "active": false}, {"key": "mutation:rename", "label": {"en": "Rename", "de": "Umbenennen"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "mutation", "value": "rename"}, "active": true}, {"key": "mutation:clear", "label": {"en": "Clear", "de": "Leeren"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "mutation", "value": "clear"}, "active": false}, {"key": "field:title", "label": {"en": "Title", "de": "Titel"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["u"], "field": "param:text:title"}, "active": false, "input": ""}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "apply", "value": "live"}, "active": false}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "u"}, "active": false}, {"key": "cancel", "label": {"en": "Writing 1/3 — cancel", "de": "Schreibt 1/3 — abbrechen"}, "action": "flowArtifactChoose", "args": {"widgetId": "u", "field": "cancel", "value": ""}, "active": false}]},
-    {"name": "a write without progress yet can already be cancelled", "node": "c", "kind": "artifact.create", "params": {"@name": "Plan"}, "kinds": [], "listing": [], "owns": false, "writing": true, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "kinds:none", "label": {"en": "No artifact kind can be created yet — load again", "de": "Noch keine Artefaktart erstellbar — erneut laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "name", "label": {"en": "Name", "de": "Name"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "name"}, "active": false, "input": "Plan"}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "apply", "value": "live"}, "active": false}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "c"}, "active": false}, {"key": "cancel", "label": {"en": "Writing — cancel", "de": "Schreibt — abbrechen"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "cancel", "value": ""}, "active": false}]},
-    {"name": "a create node chooses its first change and can drop it again", "node": "c", "kind": "artifact.create", "params": {"@name": "Plan", "@mutation": "rename"}, "kinds": [], "listing": [], "descriptor": {"kind": "s.note", "fields": [{"id": "title", "type": "text", "label": {"en": "Title", "de": "Titel"}, "required": false}], "initial": [{"id": "body", "type": "text", "label": {"en": "Body", "de": "Text"}, "required": false}], "mutations": [{"id": "rename", "args": [{"id": "title", "type": "text", "label": {"en": "Title", "de": "Titel"}, "required": true}], "label": {"en": "Rename", "de": "Umbenennen"}}, {"id": "clear", "args": [], "label": {"en": "Clear", "de": "Leeren"}}]}, "owns": false, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "kinds:none", "label": {"en": "No artifact kind can be created yet — load again", "de": "Noch keine Artefaktart erstellbar — erneut laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "name", "label": {"en": "Name", "de": "Name"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "name"}, "active": false, "input": "Plan"}, {"key": "mutation:rename", "label": {"en": "Rename", "de": "Umbenennen"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "mutation", "value": ""}, "active": true}, {"key": "mutation:clear", "label": {"en": "Clear", "de": "Leeren"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "mutation", "value": "clear"}, "active": false}, {"key": "field:body", "label": {"en": "Body", "de": "Text"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["c"], "field": "param:text:body"}, "active": false, "input": ""}, {"key": "field:title", "label": {"en": "Title", "de": "Titel"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["c"], "field": "param:text:title"}, "active": false, "input": ""}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "apply", "value": "live"}, "active": false}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "c"}, "active": false}]},
-    {"name": "a create node in an empty space offers every kind that can be created", "node": "c", "kind": "artifact.create", "params": {}, "kinds": ["s.draw.drawing", "s.note.note"], "listing": [], "owns": false, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "kind:s.draw.drawing", "label": {"en": "New artifact of kind s.draw.drawing", "de": "Neues Artefakt der Art s.draw.drawing"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "kind", "value": "s.draw.drawing"}, "active": false}, {"key": "kind:s.note.note", "label": {"en": "New artifact of kind s.note.note", "de": "Neues Artefakt der Art s.note.note"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "kind", "value": "s.note.note"}, "active": false}, {"key": "name", "label": {"en": "Name", "de": "Name"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "name"}, "active": false, "input": ""}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "apply", "value": "live"}, "active": false}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "c"}, "active": false}]},
-    {"name": "a create node offers no kind when nothing can be created", "node": "c", "kind": "artifact.create", "params": {}, "kinds": [], "listing": [], "owns": false, "rows": [{"key": "list", "label": {"en": "Load artifacts", "de": "Artefakte laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "kinds:none", "label": {"en": "No artifact kind can be created yet — load again", "de": "Noch keine Artefaktart erstellbar — erneut laden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "list", "value": ""}, "active": false}, {"key": "name", "label": {"en": "Name", "de": "Name"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "name"}, "active": false, "input": ""}, {"key": "live", "label": {"en": "Apply live", "de": "Sofort anwenden"}, "action": "flowArtifactChoose", "args": {"widgetId": "c", "field": "apply", "value": "live"}, "active": false}, {"key": "run", "label": {"en": "Run", "de": "Ausführen"}, "action": "flowArtifactSync", "args": {"run": "c"}, "active": false}]},
-    {"name": "an export node chooses its format and exports", "node": "e", "kind": "outputExport", "params": {"format": "svg"}, "listing": [], "owns": false, "rows": [{"key": "format:json", "label": {"en": "Export JSON", "de": "JSON exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "json"}, "active": false}, {"key": "format:csv", "label": {"en": "Export CSV", "de": "CSV exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "csv"}, "active": false}, {"key": "format:txt", "label": {"en": "Export text", "de": "Text exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "txt"}, "active": false}, {"key": "format:svg", "label": {"en": "Export SVG", "de": "SVG exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "svg"}, "active": true}, {"key": "format:png", "label": {"en": "Export PNG", "de": "PNG exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "png"}, "active": false}, {"key": "format:obj", "label": {"en": "Export OBJ", "de": "OBJ exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "obj"}, "active": false}, {"key": "format:glb", "label": {"en": "Export GLB", "de": "GLB exportieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["e"], "field": "format", "value": "glb"}, "active": false}, {"key": "export", "label": {"en": "Export", "de": "Exportieren"}, "action": "flowRunOutput", "args": {"widgetId": "e"}, "active": false}]},
-    {"name": "an action node chooses an action and names its input", "node": "a", "kind": "outputAction", "params": {"action": "removeWidget"}, "listing": [], "owns": false, "rows": [{"key": "action:evaluate", "label": {"en": "Evaluate", "de": "Auswerten"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "evaluate"}, "active": false}, {"key": "action:flowEvalCancel", "label": {"en": "Cancel evaluation", "de": "Auswertung abbrechen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "flowEvalCancel"}, "active": false}, {"key": "action:reorganize", "label": {"en": "Arrange nodes", "de": "Knoten anordnen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "reorganize"}, "active": false}, {"key": "action:focusSelection", "label": {"en": "Focus selection", "de": "Auswahl fokussieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "focusSelection"}, "active": false}, {"key": "action:addWidget", "label": {"en": "Add node", "de": "Knoten hinzufügen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "addWidget"}, "active": false}, {"key": "action:removeWidget", "label": {"en": "Remove node", "de": "Knoten entfernen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "removeWidget"}, "active": true}, {"key": "action:duplicateWidget", "label": {"en": "Duplicate node", "de": "Knoten duplizieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "duplicateWidget"}, "active": false}, {"key": "action:renameFlowWidget", "label": {"en": "Rename node", "de": "Knoten umbenennen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "renameFlowWidget"}, "active": false}, {"key": "action:patchFlowWidgets", "label": {"en": "Change node values", "de": "Knotenwerte ändern"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "patchFlowWidgets"}, "active": false}, {"key": "action:setGridVisible", "label": {"en": "Show grid", "de": "Raster anzeigen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "setGridVisible"}, "active": false}, {"key": "action:setPreviewOff", "label": {"en": "Hide previews", "de": "Vorschauen ausblenden"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "setPreviewOff"}, "active": false}, {"key": "action", "label": {"en": "Run action (input: Node)", "de": "Aktion ausführen (Eingang: Knoten)"}, "action": "flowRunOutput", "args": {"widgetId": "a"}, "active": false}]},
-    {"name": "an action without arguments only runs", "node": "a", "kind": "outputAction", "params": {"action": "evaluate"}, "listing": [], "owns": false, "rows": [{"key": "action:evaluate", "label": {"en": "Evaluate", "de": "Auswerten"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "evaluate"}, "active": true}, {"key": "action:flowEvalCancel", "label": {"en": "Cancel evaluation", "de": "Auswertung abbrechen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "flowEvalCancel"}, "active": false}, {"key": "action:reorganize", "label": {"en": "Arrange nodes", "de": "Knoten anordnen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "reorganize"}, "active": false}, {"key": "action:focusSelection", "label": {"en": "Focus selection", "de": "Auswahl fokussieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "focusSelection"}, "active": false}, {"key": "action:addWidget", "label": {"en": "Add node", "de": "Knoten hinzufügen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "addWidget"}, "active": false}, {"key": "action:removeWidget", "label": {"en": "Remove node", "de": "Knoten entfernen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "removeWidget"}, "active": false}, {"key": "action:duplicateWidget", "label": {"en": "Duplicate node", "de": "Knoten duplizieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "duplicateWidget"}, "active": false}, {"key": "action:renameFlowWidget", "label": {"en": "Rename node", "de": "Knoten umbenennen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "renameFlowWidget"}, "active": false}, {"key": "action:patchFlowWidgets", "label": {"en": "Change node values", "de": "Knotenwerte ändern"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "patchFlowWidgets"}, "active": false}, {"key": "action:setGridVisible", "label": {"en": "Show grid", "de": "Raster anzeigen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "setGridVisible"}, "active": false}, {"key": "action:setPreviewOff", "label": {"en": "Hide previews", "de": "Vorschauen ausblenden"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "setPreviewOff"}, "active": false}, {"key": "action", "label": {"en": "Run action", "de": "Aktion ausführen"}, "action": "flowRunOutput", "args": {"widgetId": "a"}, "active": false}]},
-    {"name": "an unknown action is said at the node", "node": "a", "kind": "outputAction", "params": {"action": "log"}, "listing": [], "owns": false, "rows": [{"key": "action:evaluate", "label": {"en": "Evaluate", "de": "Auswerten"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "evaluate"}, "active": false}, {"key": "action:flowEvalCancel", "label": {"en": "Cancel evaluation", "de": "Auswertung abbrechen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "flowEvalCancel"}, "active": false}, {"key": "action:reorganize", "label": {"en": "Arrange nodes", "de": "Knoten anordnen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "reorganize"}, "active": false}, {"key": "action:focusSelection", "label": {"en": "Focus selection", "de": "Auswahl fokussieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "focusSelection"}, "active": false}, {"key": "action:addWidget", "label": {"en": "Add node", "de": "Knoten hinzufügen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "addWidget"}, "active": false}, {"key": "action:removeWidget", "label": {"en": "Remove node", "de": "Knoten entfernen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "removeWidget"}, "active": false}, {"key": "action:duplicateWidget", "label": {"en": "Duplicate node", "de": "Knoten duplizieren"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "duplicateWidget"}, "active": false}, {"key": "action:renameFlowWidget", "label": {"en": "Rename node", "de": "Knoten umbenennen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "renameFlowWidget"}, "active": false}, {"key": "action:patchFlowWidgets", "label": {"en": "Change node values", "de": "Knotenwerte ändern"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "patchFlowWidgets"}, "active": false}, {"key": "action:setGridVisible", "label": {"en": "Show grid", "de": "Raster anzeigen"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "setGridVisible"}, "active": false}, {"key": "action:setPreviewOff", "label": {"en": "Hide previews", "de": "Vorschauen ausblenden"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["a"], "field": "action", "value": "setPreviewOff"}, "active": false}, {"key": "action", "label": {"en": "Unknown action “log” — choose one above", "de": "Unbekannte Aktion „log“ — oben eine wählen"}, "action": "flowRunOutput", "args": {"widgetId": "a"}, "active": false}]},
-    {"name": "a slider edits its name, value and range", "node": "s", "kind": "inputSlider", "params": {"label": "Width", "value": 2.5, "min": 0, "max": 10, "step": 0.5}, "listing": [], "owns": false, "rows": [{"key": "field:label", "label": {"en": "Name", "de": "Name"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["s"], "field": "label"}, "active": false, "input": "Width"}, {"key": "live:value", "label": {"en": "Value", "de": "Wert"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["s"], "field": "value"}, "active": false, "input": "2.5"}, {"key": "number:min", "label": {"en": "Minimum", "de": "Minimum"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["s"], "field": "min"}, "active": false, "input": "0"}, {"key": "number:max", "label": {"en": "Maximum", "de": "Maximum"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["s"], "field": "max"}, "active": false, "input": "10"}, {"key": "number:step", "label": {"en": "Step", "de": "Schrittweite"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["s"], "field": "step"}, "active": false, "input": "0.5"}]},
-    {"name": "a note edits its text", "node": "n", "kind": "inputNote", "params": {"text": "hi"}, "listing": [], "owns": false, "rows": [{"key": "field:text", "label": {"en": "Note text", "de": "Notiztext"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["n"], "field": "text"}, "active": false, "input": "hi"}]},
-    {"name": "an image edits its address and can be chosen", "node": "i", "kind": "inputImage", "params": {"src": ""}, "listing": [], "owns": false, "rows": [{"key": "field:src", "label": {"en": "Image address", "de": "Bildadresse"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["i"], "field": "src"}, "active": false, "input": ""}, {"key": "image", "label": {"en": "Choose image", "de": "Bild wählen"}, "action": "replaceImage", "args": {"id": "i"}, "active": false}]},
-    {"name": "a variable edits its name and value type", "node": "v", "kind": "variable", "params": {"name": "x", "schema": "number"}, "listing": [], "owns": false, "rows": [{"key": "field:name", "label": {"en": "Variable name", "de": "Variablenname"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["v"], "field": "name"}, "active": false, "input": "x"}, {"key": "field:schema", "label": {"en": "Value type", "de": "Werttyp"}, "action": "patchFlowWidgets", "args": {"widgetIds": ["v"], "field": "schema"}, "active": false, "input": "number"}]}
-  ],
+  {
+   "name": "a create node says that no kind can be created yet",
+   "node": "c",
+   "kind": "artifact.create",
+   "params": {
+    "@kind": "s.note",
+    "@apply": "live"
+   },
+   "kinds": [],
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": true,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "kinds:none",
+     "label": {
+      "en": "No artifact kind can be created yet — load again",
+      "de": "Noch keine Artefaktart erstellbar — erneut laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "name"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "apply",
+      "value": "manual"
+     },
+     "active": true
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "c"
+     },
+     "active": false
+    },
+    {
+     "key": "release",
+     "label": {
+      "en": "Release created artifacts",
+      "de": "Erzeugte Artefakte freigeben"
+     },
+     "action": "flowArtifactRelease",
+     "args": {
+      "widgetId": "c"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a read node picks any listed artifact",
+   "node": "r",
+   "kind": "artifact.read",
+   "params": {
+    "@artifact": {
+     "$schema": "artifact",
+     "spaceId": "s1",
+     "artifactId": "a2",
+     "kind": "s.table",
+     "pin": "live"
+    }
+   },
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "r",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "artifact:a1",
+     "label": {
+      "en": "Plan · s.note",
+      "de": "Plan · s.note"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "r",
+      "field": "artifact",
+      "value": {
+       "$schema": "artifact",
+       "spaceId": "s1",
+       "artifactId": "a1",
+       "kind": "s.note",
+       "pin": "live"
+      }
+     },
+     "active": false
+    },
+    {
+     "key": "artifact:a2",
+     "label": {
+      "en": "Costs · s.table",
+      "de": "Costs · s.table"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "r",
+      "field": "artifact",
+      "value": {
+       "$schema": "artifact",
+       "spaceId": "s1",
+       "artifactId": "a2",
+       "kind": "s.table",
+       "pin": "live"
+      }
+     },
+     "active": true
+    }
+   ]
+  },
+  {
+   "name": "an update node offers only writable artifacts and runs on a button",
+   "node": "u",
+   "kind": "artifact.update",
+   "params": {},
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "artifact:a1",
+     "label": {
+      "en": "Plan · s.note",
+      "de": "Plan · s.note"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "artifact",
+      "value": {
+       "$schema": "artifact",
+       "spaceId": "s1",
+       "artifactId": "a1",
+       "kind": "s.note",
+       "pin": "live"
+      }
+     },
+     "active": false
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "u"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a create node picks a kind and releases what it made",
+   "node": "c",
+   "kind": "artifact.create",
+   "params": {
+    "@kind": "s.note",
+    "@apply": "live"
+   },
+   "kinds": [
+    "s.note",
+    "s.table"
+   ],
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": true,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "kind:s.note",
+     "label": {
+      "en": "New artifact of kind s.note",
+      "de": "Neues Artefakt der Art s.note"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "kind",
+      "value": "s.note"
+     },
+     "active": true
+    },
+    {
+     "key": "kind:s.table",
+     "label": {
+      "en": "New artifact of kind s.table",
+      "de": "Neues Artefakt der Art s.table"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "kind",
+      "value": "s.table"
+     },
+     "active": false
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "name"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "apply",
+      "value": "manual"
+     },
+     "active": true
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "c"
+     },
+     "active": false
+    },
+    {
+     "key": "release",
+     "label": {
+      "en": "Release created artifacts",
+      "de": "Erzeugte Artefakte freigeben"
+     },
+     "action": "flowArtifactRelease",
+     "args": {
+      "widgetId": "c"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "other nodes have no rows",
+   "node": "x",
+   "kind": "math.add",
+   "params": {},
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": false,
+   "rows": []
+  },
+  {
+   "name": "an update node chooses its mutation and shows a write under way",
+   "node": "u",
+   "kind": "artifact.update",
+   "params": {
+    "@mutation": "rename"
+   },
+   "listing": [],
+   "descriptor": {
+    "kind": "s.note",
+    "fields": [
+     {
+      "id": "title",
+      "type": "text",
+      "label": {
+       "en": "Title",
+       "de": "Titel"
+      },
+      "required": false
+     }
+    ],
+    "initial": [
+     {
+      "id": "body",
+      "type": "text",
+      "label": {
+       "en": "Body",
+       "de": "Text"
+      },
+      "required": false
+     }
+    ],
+    "mutations": [
+     {
+      "id": "rename",
+      "args": [
+       {
+        "id": "title",
+        "type": "text",
+        "label": {
+         "en": "Title",
+         "de": "Titel"
+        },
+        "required": true
+       }
+      ],
+      "label": {
+       "en": "Rename",
+       "de": "Umbenennen"
+      }
+     },
+     {
+      "id": "clear",
+      "args": [],
+      "label": {
+       "en": "Clear",
+       "de": "Leeren"
+      }
+     }
+    ]
+   },
+   "owns": false,
+   "writing": true,
+   "progress": [
+    1,
+    3
+   ],
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "mutation:rename",
+     "label": {
+      "en": "Rename",
+      "de": "Umbenennen"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "mutation",
+      "value": "rename"
+     },
+     "active": true
+    },
+    {
+     "key": "mutation:clear",
+     "label": {
+      "en": "Clear",
+      "de": "Leeren"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "mutation",
+      "value": "clear"
+     },
+     "active": false
+    },
+    {
+     "key": "field:title",
+     "label": {
+      "en": "Title",
+      "de": "Titel"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "u"
+      ],
+      "field": "param:text:title"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "u"
+     },
+     "active": false
+    },
+    {
+     "key": "cancel",
+     "label": {
+      "en": "Writing 1/3 — cancel",
+      "de": "Schreibt 1/3 — abbrechen"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "cancel",
+      "value": ""
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a write without progress yet can already be cancelled",
+   "node": "c",
+   "kind": "artifact.create",
+   "params": {
+    "@name": "Plan"
+   },
+   "kinds": [],
+   "listing": [],
+   "owns": false,
+   "writing": true,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "kinds:none",
+     "label": {
+      "en": "No artifact kind can be created yet — load again",
+      "de": "Noch keine Artefaktart erstellbar — erneut laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "name"
+     },
+     "active": false,
+     "input": "Plan"
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "c"
+     },
+     "active": false
+    },
+    {
+     "key": "cancel",
+     "label": {
+      "en": "Writing — cancel",
+      "de": "Schreibt — abbrechen"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "cancel",
+      "value": ""
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a create node chooses its first change and can drop it again",
+   "node": "c",
+   "kind": "artifact.create",
+   "params": {
+    "@name": "Plan",
+    "@mutation": "rename"
+   },
+   "kinds": [],
+   "listing": [],
+   "descriptor": {
+    "kind": "s.note",
+    "fields": [
+     {
+      "id": "title",
+      "type": "text",
+      "label": {
+       "en": "Title",
+       "de": "Titel"
+      },
+      "required": false
+     }
+    ],
+    "initial": [
+     {
+      "id": "body",
+      "type": "text",
+      "label": {
+       "en": "Body",
+       "de": "Text"
+      },
+      "required": false
+     }
+    ],
+    "mutations": [
+     {
+      "id": "rename",
+      "args": [
+       {
+        "id": "title",
+        "type": "text",
+        "label": {
+         "en": "Title",
+         "de": "Titel"
+        },
+        "required": true
+       }
+      ],
+      "label": {
+       "en": "Rename",
+       "de": "Umbenennen"
+      }
+     },
+     {
+      "id": "clear",
+      "args": [],
+      "label": {
+       "en": "Clear",
+       "de": "Leeren"
+      }
+     }
+    ]
+   },
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "kinds:none",
+     "label": {
+      "en": "No artifact kind can be created yet — load again",
+      "de": "Noch keine Artefaktart erstellbar — erneut laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "name"
+     },
+     "active": false,
+     "input": "Plan"
+    },
+    {
+     "key": "mutation:rename",
+     "label": {
+      "en": "Rename",
+      "de": "Umbenennen"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "mutation",
+      "value": ""
+     },
+     "active": true
+    },
+    {
+     "key": "mutation:clear",
+     "label": {
+      "en": "Clear",
+      "de": "Leeren"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "mutation",
+      "value": "clear"
+     },
+     "active": false
+    },
+    {
+     "key": "field:body",
+     "label": {
+      "en": "Body",
+      "de": "Text"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "c"
+      ],
+      "field": "param:text:body"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "field:title",
+     "label": {
+      "en": "Title",
+      "de": "Titel"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "c"
+      ],
+      "field": "param:text:title"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "c"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a create node in an empty space offers every kind that can be created",
+   "node": "c",
+   "kind": "artifact.create",
+   "params": {},
+   "kinds": [
+    "s.draw.drawing",
+    "s.note.note"
+   ],
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "kind:s.draw.drawing",
+     "label": {
+      "en": "New artifact of kind s.draw.drawing",
+      "de": "Neues Artefakt der Art s.draw.drawing"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "kind",
+      "value": "s.draw.drawing"
+     },
+     "active": false
+    },
+    {
+     "key": "kind:s.note.note",
+     "label": {
+      "en": "New artifact of kind s.note.note",
+      "de": "Neues Artefakt der Art s.note.note"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "kind",
+      "value": "s.note.note"
+     },
+     "active": false
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "name"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "c"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a create node offers no kind when nothing can be created",
+   "node": "c",
+   "kind": "artifact.create",
+   "params": {},
+   "kinds": [],
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "kinds:none",
+     "label": {
+      "en": "No artifact kind can be created yet — load again",
+      "de": "Noch keine Artefaktart erstellbar — erneut laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "name",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "name"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "c",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "c"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "an export node chooses its format and exports",
+   "node": "e",
+   "kind": "outputExport",
+   "params": {
+    "format": "svg"
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "format:json",
+     "label": {
+      "en": "Export JSON",
+      "de": "JSON exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "json"
+     },
+     "active": false
+    },
+    {
+     "key": "format:csv",
+     "label": {
+      "en": "Export CSV",
+      "de": "CSV exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "csv"
+     },
+     "active": false
+    },
+    {
+     "key": "format:txt",
+     "label": {
+      "en": "Export text",
+      "de": "Text exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "txt"
+     },
+     "active": false
+    },
+    {
+     "key": "format:svg",
+     "label": {
+      "en": "Export SVG",
+      "de": "SVG exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "svg"
+     },
+     "active": true
+    },
+    {
+     "key": "format:png",
+     "label": {
+      "en": "Export PNG",
+      "de": "PNG exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "png"
+     },
+     "active": false
+    },
+    {
+     "key": "format:obj",
+     "label": {
+      "en": "Export OBJ",
+      "de": "OBJ exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "obj"
+     },
+     "active": false
+    },
+    {
+     "key": "format:glb",
+     "label": {
+      "en": "Export GLB",
+      "de": "GLB exportieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "e"
+      ],
+      "field": "format",
+      "value": "glb"
+     },
+     "active": false
+    },
+    {
+     "key": "export",
+     "label": {
+      "en": "Export",
+      "de": "Exportieren"
+     },
+     "action": "flowRunOutput",
+     "args": {
+      "widgetId": "e"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "an action node chooses an action and names its input",
+   "node": "a",
+   "kind": "outputAction",
+   "params": {
+    "action": "removeWidget"
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "action:evaluate",
+     "label": {
+      "en": "Evaluate",
+      "de": "Auswerten"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "evaluate"
+     },
+     "active": false
+    },
+    {
+     "key": "action:flowEvalCancel",
+     "label": {
+      "en": "Cancel evaluation",
+      "de": "Auswertung abbrechen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "flowEvalCancel"
+     },
+     "active": false
+    },
+    {
+     "key": "action:reorganize",
+     "label": {
+      "en": "Arrange nodes",
+      "de": "Knoten anordnen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "reorganize"
+     },
+     "active": false
+    },
+    {
+     "key": "action:focusSelection",
+     "label": {
+      "en": "Focus selection",
+      "de": "Auswahl fokussieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "focusSelection"
+     },
+     "active": false
+    },
+    {
+     "key": "action:addWidget",
+     "label": {
+      "en": "Add node",
+      "de": "Knoten hinzufügen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "addWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:removeWidget",
+     "label": {
+      "en": "Remove node",
+      "de": "Knoten entfernen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "removeWidget"
+     },
+     "active": true
+    },
+    {
+     "key": "action:duplicateWidget",
+     "label": {
+      "en": "Duplicate node",
+      "de": "Knoten duplizieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "duplicateWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:renameFlowWidget",
+     "label": {
+      "en": "Rename node",
+      "de": "Knoten umbenennen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "renameFlowWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:patchFlowWidgets",
+     "label": {
+      "en": "Change node values",
+      "de": "Knotenwerte ändern"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "patchFlowWidgets"
+     },
+     "active": false
+    },
+    {
+     "key": "action:setGridVisible",
+     "label": {
+      "en": "Show grid",
+      "de": "Raster anzeigen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "setGridVisible"
+     },
+     "active": false
+    },
+    {
+     "key": "action:setPreviewOff",
+     "label": {
+      "en": "Hide previews",
+      "de": "Vorschauen ausblenden"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "setPreviewOff"
+     },
+     "active": false
+    },
+    {
+     "key": "action",
+     "label": {
+      "en": "Run action (input: Node)",
+      "de": "Aktion ausführen (Eingang: Knoten)"
+     },
+     "action": "flowRunOutput",
+     "args": {
+      "widgetId": "a"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "an action without arguments only runs",
+   "node": "a",
+   "kind": "outputAction",
+   "params": {
+    "action": "evaluate"
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "action:evaluate",
+     "label": {
+      "en": "Evaluate",
+      "de": "Auswerten"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "evaluate"
+     },
+     "active": true
+    },
+    {
+     "key": "action:flowEvalCancel",
+     "label": {
+      "en": "Cancel evaluation",
+      "de": "Auswertung abbrechen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "flowEvalCancel"
+     },
+     "active": false
+    },
+    {
+     "key": "action:reorganize",
+     "label": {
+      "en": "Arrange nodes",
+      "de": "Knoten anordnen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "reorganize"
+     },
+     "active": false
+    },
+    {
+     "key": "action:focusSelection",
+     "label": {
+      "en": "Focus selection",
+      "de": "Auswahl fokussieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "focusSelection"
+     },
+     "active": false
+    },
+    {
+     "key": "action:addWidget",
+     "label": {
+      "en": "Add node",
+      "de": "Knoten hinzufügen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "addWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:removeWidget",
+     "label": {
+      "en": "Remove node",
+      "de": "Knoten entfernen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "removeWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:duplicateWidget",
+     "label": {
+      "en": "Duplicate node",
+      "de": "Knoten duplizieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "duplicateWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:renameFlowWidget",
+     "label": {
+      "en": "Rename node",
+      "de": "Knoten umbenennen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "renameFlowWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:patchFlowWidgets",
+     "label": {
+      "en": "Change node values",
+      "de": "Knotenwerte ändern"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "patchFlowWidgets"
+     },
+     "active": false
+    },
+    {
+     "key": "action:setGridVisible",
+     "label": {
+      "en": "Show grid",
+      "de": "Raster anzeigen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "setGridVisible"
+     },
+     "active": false
+    },
+    {
+     "key": "action:setPreviewOff",
+     "label": {
+      "en": "Hide previews",
+      "de": "Vorschauen ausblenden"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "setPreviewOff"
+     },
+     "active": false
+    },
+    {
+     "key": "action",
+     "label": {
+      "en": "Run action",
+      "de": "Aktion ausführen"
+     },
+     "action": "flowRunOutput",
+     "args": {
+      "widgetId": "a"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "an unknown action is said at the node",
+   "node": "a",
+   "kind": "outputAction",
+   "params": {
+    "action": "log"
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "action:evaluate",
+     "label": {
+      "en": "Evaluate",
+      "de": "Auswerten"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "evaluate"
+     },
+     "active": false
+    },
+    {
+     "key": "action:flowEvalCancel",
+     "label": {
+      "en": "Cancel evaluation",
+      "de": "Auswertung abbrechen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "flowEvalCancel"
+     },
+     "active": false
+    },
+    {
+     "key": "action:reorganize",
+     "label": {
+      "en": "Arrange nodes",
+      "de": "Knoten anordnen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "reorganize"
+     },
+     "active": false
+    },
+    {
+     "key": "action:focusSelection",
+     "label": {
+      "en": "Focus selection",
+      "de": "Auswahl fokussieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "focusSelection"
+     },
+     "active": false
+    },
+    {
+     "key": "action:addWidget",
+     "label": {
+      "en": "Add node",
+      "de": "Knoten hinzufügen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "addWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:removeWidget",
+     "label": {
+      "en": "Remove node",
+      "de": "Knoten entfernen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "removeWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:duplicateWidget",
+     "label": {
+      "en": "Duplicate node",
+      "de": "Knoten duplizieren"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "duplicateWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:renameFlowWidget",
+     "label": {
+      "en": "Rename node",
+      "de": "Knoten umbenennen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "renameFlowWidget"
+     },
+     "active": false
+    },
+    {
+     "key": "action:patchFlowWidgets",
+     "label": {
+      "en": "Change node values",
+      "de": "Knotenwerte ändern"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "patchFlowWidgets"
+     },
+     "active": false
+    },
+    {
+     "key": "action:setGridVisible",
+     "label": {
+      "en": "Show grid",
+      "de": "Raster anzeigen"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "setGridVisible"
+     },
+     "active": false
+    },
+    {
+     "key": "action:setPreviewOff",
+     "label": {
+      "en": "Hide previews",
+      "de": "Vorschauen ausblenden"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "a"
+      ],
+      "field": "action",
+      "value": "setPreviewOff"
+     },
+     "active": false
+    },
+    {
+     "key": "action",
+     "label": {
+      "en": "Unknown action “log” — choose one above",
+      "de": "Unbekannte Aktion „log“ — oben eine wählen"
+     },
+     "action": "flowRunOutput",
+     "args": {
+      "widgetId": "a"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a slider edits its name, value and range",
+   "node": "s",
+   "kind": "inputSlider",
+   "params": {
+    "label": "Width",
+    "value": 2.5,
+    "min": 0,
+    "max": 10,
+    "step": 0.5
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "field:label",
+     "label": {
+      "en": "Name",
+      "de": "Name"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "s"
+      ],
+      "field": "label"
+     },
+     "active": false,
+     "input": "Width"
+    },
+    {
+     "key": "live:value",
+     "label": {
+      "en": "Value",
+      "de": "Wert"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "s"
+      ],
+      "field": "value"
+     },
+     "active": false,
+     "input": "2.5"
+    },
+    {
+     "key": "number:min",
+     "label": {
+      "en": "Minimum",
+      "de": "Minimum"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "s"
+      ],
+      "field": "min"
+     },
+     "active": false,
+     "input": "0"
+    },
+    {
+     "key": "number:max",
+     "label": {
+      "en": "Maximum",
+      "de": "Maximum"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "s"
+      ],
+      "field": "max"
+     },
+     "active": false,
+     "input": "10"
+    },
+    {
+     "key": "number:step",
+     "label": {
+      "en": "Step",
+      "de": "Schrittweite"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "s"
+      ],
+      "field": "step"
+     },
+     "active": false,
+     "input": "0.5"
+    }
+   ]
+  },
+  {
+   "name": "a note edits its text",
+   "node": "n",
+   "kind": "inputNote",
+   "params": {
+    "text": "hi"
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "field:text",
+     "label": {
+      "en": "Note text",
+      "de": "Notiztext"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "n"
+      ],
+      "field": "text"
+     },
+     "active": false,
+     "input": "hi"
+    }
+   ]
+  },
+  {
+   "name": "an image edits its address and can be chosen",
+   "node": "i",
+   "kind": "inputImage",
+   "params": {
+    "src": ""
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "field:src",
+     "label": {
+      "en": "Image address",
+      "de": "Bildadresse"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "i"
+      ],
+      "field": "src"
+     },
+     "active": false,
+     "input": ""
+    },
+    {
+     "key": "image",
+     "label": {
+      "en": "Choose image",
+      "de": "Bild wählen"
+     },
+     "action": "replaceImage",
+     "args": {
+      "id": "i"
+     },
+     "active": false
+    }
+   ]
+  },
+  {
+   "name": "a variable edits its name and value type",
+   "node": "v",
+   "kind": "variable",
+   "params": {
+    "name": "x",
+    "schema": "number"
+   },
+   "listing": [],
+   "owns": false,
+   "rows": [
+    {
+     "key": "field:name",
+     "label": {
+      "en": "Variable name",
+      "de": "Variablenname"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "v"
+      ],
+      "field": "name"
+     },
+     "active": false,
+     "input": "x"
+    },
+    {
+     "key": "field:schema",
+     "label": {
+      "en": "Value type",
+      "de": "Werttyp"
+     },
+     "action": "patchFlowWidgets",
+     "args": {
+      "widgetIds": [
+       "v"
+      ],
+      "field": "schema"
+     },
+     "active": false,
+     "input": "number"
+    }
+   ]
+  },
+  {
+   "name": "a node whose target is being opened offers to cancel",
+   "node": "u",
+   "kind": "artifact.update",
+   "params": {},
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "artifact:a1",
+     "label": {
+      "en": "Plan · s.note",
+      "de": "Plan · s.note"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "artifact",
+      "value": {
+       "$schema": "artifact",
+       "spaceId": "s1",
+       "artifactId": "a1",
+       "kind": "s.note",
+       "pin": "live"
+      }
+     },
+     "active": false
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "u"
+     },
+     "active": false
+    },
+    {
+     "key": "cancel-read",
+     "label": {
+      "en": "Opening the artifact — cancel",
+      "de": "Artefakt wird geöffnet — abbrechen"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "cancel-read",
+      "value": ""
+     },
+     "active": false
+    }
+   ],
+   "opening": true,
+   "writing": false
+  },
+  {
+   "name": "a write waiting for its artifact to open says so",
+   "node": "u",
+   "kind": "artifact.update",
+   "params": {},
+   "listing": [
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a1",
+      "kind": "s.note",
+      "pin": "live"
+     },
+     "name": "Plan",
+     "writable": true
+    },
+    {
+     "artifact": {
+      "$schema": "artifact",
+      "spaceId": "s1",
+      "artifactId": "a2",
+      "kind": "s.table",
+      "pin": "live"
+     },
+     "name": "Costs",
+     "writable": false
+    }
+   ],
+   "owns": false,
+   "rows": [
+    {
+     "key": "list",
+     "label": {
+      "en": "Load artifacts",
+      "de": "Artefakte laden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "list",
+      "value": ""
+     },
+     "active": false
+    },
+    {
+     "key": "artifact:a1",
+     "label": {
+      "en": "Plan · s.note",
+      "de": "Plan · s.note"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "artifact",
+      "value": {
+       "$schema": "artifact",
+       "spaceId": "s1",
+       "artifactId": "a1",
+       "kind": "s.note",
+       "pin": "live"
+      }
+     },
+     "active": false
+    },
+    {
+     "key": "live",
+     "label": {
+      "en": "Apply live",
+      "de": "Sofort anwenden"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "apply",
+      "value": "live"
+     },
+     "active": false
+    },
+    {
+     "key": "run",
+     "label": {
+      "en": "Run",
+      "de": "Ausführen"
+     },
+     "action": "flowArtifactSync",
+     "args": {
+      "run": "u"
+     },
+     "active": false
+    },
+    {
+     "key": "cancel",
+     "label": {
+      "en": "Opening to write 0/1 — cancel",
+      "de": "Öffnet zum Schreiben 0/1 — abbrechen"
+     },
+     "action": "flowArtifactChoose",
+     "args": {
+      "widgetId": "u",
+      "field": "cancel",
+      "value": ""
+     },
+     "active": false
+    }
+   ],
+   "opening": true,
+   "writing": true,
+   "progress": [
+    0,
+    1
+   ]
+  }
+ ],
  "watch": [
   {
    "name": "read and update nodes with a target are watched",

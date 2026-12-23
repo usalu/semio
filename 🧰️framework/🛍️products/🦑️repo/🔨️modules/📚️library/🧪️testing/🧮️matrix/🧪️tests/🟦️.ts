@@ -1,4 +1,4 @@
-/** 🧮️ The interaction matrix without a browser: the schema admits only role targets with a stable schema id and/or a label reference into the product catalogue (Ajv and the in-repo validator agree, selector fields and spelled labels are refused), a renamed label follows its catalogue, a row runs its steps in order and stops at the first failing one with an English and German reason, and expectations poll until they hold. */
+/** 🧮️ The interaction matrix without a browser: the schema admits only role targets with a stable schema id, a row key and/or a label reference into the product catalogue (Ajv and the in-repo validator agree, selector fields and spelled labels are refused), a renamed label follows its catalogue, a row runs its steps in order and stops at the first failing one with an English and German reason, and expectations poll until they hold. */
 import Ajv2020 from "ajv/dist/2020.js";
 import {describe,expect,test} from "bun:test";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -15,9 +15,9 @@ const run=(language:LabelLanguageV1,tree=texts):MatrixRunV1=>({language,labels:c
 const matrix=(extra:object={}):MatrixV1=>parseMatrixV1({$schema:"x",version:1,app:"forms",mount:{phases:[{id:"landmarks",budgetMs:500}],landmarks:[{role:"region",name:"forms:design"}]},rows:[{id:"submit",description:name("Submit a response","Eine Antwort absenden"),budgetMs:400,steps:[{do:"fill",target:{role:"textbox",name:"forms:name"},text:name("Ada","Ada")},{do:"click",target:{role:"button",id:"forms-try.submit",name:"forms:submit"}},{do:"expect",target:{role:"status",name:"forms:saved"},state:{text:"forms:savedText"}}]}],...extra});
 
 /** 🧪️ A page whose elements are rows of role, name and state; `later` elements appear after a delay. */
-function fakePage(elements:{role:string;name:string;id?:string;text?:string;appearsAfterMs?:number}[],faults:string[]=[],file:{filename:string;bytes:number}={filename:"export.stl",bytes:2048}):MatrixPageV1&{log:string[]}{
+function fakePage(elements:{role:string;name:string;id?:string;rowKey?:string;text?:string;appearsAfterMs?:number}[],faults:string[]=[],file:{filename:string;bytes:number}={filename:"export.stl",bytes:2048}):MatrixPageV1&{log:string[]}{
  const started=Date.now(),log:string[]=[];
- const visible=(target:AccessibleTargetV1)=>elements.filter(row=>row.role===target.role&&(target.id===undefined||row.id===target.id)&&(target.name===undefined||(target.exact===false?row.name.toLowerCase().includes(target.name.toLowerCase()):row.name===target.name))&&(target.pattern===undefined||new RegExp(target.pattern,"u").test(row.name))&&Date.now()-started>=(row.appearsAfterMs??0));
+ const visible=(target:AccessibleTargetV1)=>elements.filter(row=>row.role===target.role&&(target.id===undefined||row.id===target.id)&&(target.rowKey===undefined||row.rowKey===target.rowKey)&&(target.name===undefined||(target.exact===false?row.name.toLowerCase().includes(target.name.toLowerCase()):row.name===target.name))&&(target.pattern===undefined||new RegExp(target.pattern,"u").test(row.name))&&Date.now()-started>=(row.appearsAfterMs??0));
  return{
   log,
   async goto(){},
@@ -25,6 +25,7 @@ function fakePage(elements:{role:string;name:string;id?:string;text?:string;appe
   async act(target,action){log.push(`${action.kind} ${describeAccessibleTargetV1(target)}`);},
   async read(target):Promise<MatrixObservedV1>{const row=visible(target)[0]!;return{pressed:null,selected:null,expanded:null,checked:null,disabled:false,busy:null,value:"",text:row.text??""};},
   async download(target,key){log.push(`download ${key} ${describeAccessibleTargetV1(target)}`);return file;},
+  async upload(target,key,given){log.push(`upload ${key} ${describeAccessibleTargetV1(target)} ${given.filename} ${given.content.length}`);},
   async probe(){return undefined as never;},
   faults:()=>faults,
   async close(){},
@@ -114,6 +115,31 @@ describe("matrix pattern targets",()=>{
  });
 });
 
+describe("matrix row key targets",()=>{
+ const ajv=new Ajv2020({strict:false}).compile({...schema,$ref:"#/definitions/Matrix"});
+ const picked=(target:object)=>({...matrix(),rows:[{id:"pick",description:name("Pick a row","Eine Zeile wählen"),budgetMs:400,steps:[{do:"click",target}]}]}) as MatrixV1;
+ test("a row key alone is a target, keeps its spaces and slashes and is not localized",()=>{
+  for(const rowKey of ["procedural-play-catalogue.brep/Primitives 3D","procedural-play-catalogue.neuron.brep.prim3d.box","n:size"]){
+   const target={role:"treeitem",rowKey};
+   expect(ajv(picked(target))).toBe(true);
+   expect(()=>parseMatrixV1(picked(target))).not.toThrow();
+   for(const language of ["en","de"] as const)expect(localizeTargetV1(target,run(language))).toEqual(target);
+  }
+ });
+ test("an empty, padded, multi-line or oversized row key is refused by both validators",()=>{
+  for(const rowKey of [""," n:size","n:size ","n:\nsize","x".repeat(257)]){
+   const value=picked({role:"treeitem",rowKey});
+   expect(ajv(value),JSON.stringify(rowKey)).toBe(false);
+   expect(()=>parseMatrixV1(value)).toThrow("Invalid interaction matrix");
+  }
+ });
+ test("a click finds the one row of the key, whatever it is named",async()=>{
+  const page=fakePage([{role:"treeitem",name:"Quader",rowKey:"catalogue.box"},{role:"treeitem",name:"Quader",rowKey:"catalogue.box.open"}]);
+  expect((await runMatrixRowV1(parseMatrixV1(picked({role:"treeitem",rowKey:"catalogue.box"})),"pick",run("de"),page)).passed).toBe(true);
+  expect(page.log).toEqual(["click treeitem {catalogue.box}"]);
+ });
+});
+
 describe("matrix verification steps",()=>{
  const value=()=>({ ...matrix(), rows:[{id:"paint",description:name("Paint preview","Vorschau zeichnen"),budgetMs:350,steps:[{do:"verify",id:"painted-preview"}]}] });
  const ajv=new Ajv2020({strict:false}).compile({...schema,$ref:"#/definitions/Matrix"});
@@ -181,6 +207,23 @@ describe("matrix download steps",()=>{
   expect(wrong.failure?.en).toContain('has {"filename":"export.obj","bytes":2048}, expected {"extension":".stl","minBytes":1000}');
   const empty=await runMatrixRowV1(download(),"export",run("de"),fakePage(canvas("de"),[],{filename:"export.stl",bytes:0}));
   expect(empty.failure?.de).toContain('hat {"filename":"export.stl","bytes":0}, erwartet');
+ });
+});
+
+describe("matrix upload steps",()=>{
+ const step={do:"upload",target:{role:"application",name:"forms:design"},key:"Enter",filename:"part.svg",content:"<svg/>"};
+ const upload=()=>matrix({rows:[{id:"import",description:name("Import","Import"),budgetMs:400,steps:[step]}]});
+ const ajv=new Ajv2020({strict:false}).compile({...schema,$ref:"#/definitions/Matrix"});
+ test("an upload step is admitted by both validators and a path in the file name by neither",()=>{
+  expect(ajv(upload())).toBe(true);
+  const bad={...upload(),rows:[{...upload().rows[0]!,steps:[{...step,filename:"../part.svg"}]}]};
+  expect(ajv(bad)).toBe(false);
+  expect(()=>parseMatrixV1(bad)).toThrow();
+ });
+ test("an upload answers the file chooser of the target with the authored file",async()=>{
+  const page=fakePage([{role:"application",name:texts.design.de}]);
+  expect((await runMatrixRowV1(upload(),"import",run("de"),page)).passed).toBe(true);
+  expect(page.log).toEqual(['upload Enter application "Entwurf" part.svg 6']);
  });
 });
 

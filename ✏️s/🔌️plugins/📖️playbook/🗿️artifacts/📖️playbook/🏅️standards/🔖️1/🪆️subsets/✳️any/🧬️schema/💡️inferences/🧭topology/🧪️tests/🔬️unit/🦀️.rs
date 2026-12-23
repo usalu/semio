@@ -24,11 +24,16 @@ fn block(id: &str, condition: Option<PlaybookExpr>) -> PlaybookBlock {
         example_id: None,
         params: None,
         condition,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
 fn step(id: &str, blocks: Vec<PlaybookBlock>) -> PlaybookStep {
-    PlaybookStep { id: id.into(), title: id.into(), description: None, blocks }
+    PlaybookStep { id: id.into(), title: id.into(), description: None, blocks, condition: None }
 }
 
 //#region 🧪️TopologyLaws

@@ -23,6 +23,8 @@ semio-plugin = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-document = { workspace = true }
 # 🧩️ Capability Dependencies
+semio-s-artifact-stdio-exchange-document = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
 semio-s-artifact-stdio-docx-base-model = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-pdf = { workspace = true }

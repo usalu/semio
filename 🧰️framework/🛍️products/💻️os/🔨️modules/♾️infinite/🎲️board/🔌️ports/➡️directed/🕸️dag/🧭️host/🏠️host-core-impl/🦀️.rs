@@ -1,7 +1,8 @@
 //! 🏠️ Host core impl of the DAG host: the large host method block with construction, loading and graph access. See [`super`].
 
 use super::*;
-use crate::paint_state_and_palette::{node_frame_rows, visible_world_rect};
+use crate::node_visual_paint::faded;
+use crate::paint_state_and_palette::{frame_mix, level_share, node_frame_rows, visible_world_rect};
 
 // #region 🔖️DagHost
 impl DagHost {
@@ -187,9 +188,10 @@ impl DagHost {
         let viewport = Viewport { width: viewport_w.max(1), height: viewport_h.max(1), dpr: dpr.max(1.0) };
         let aff = camera_content_affine(&cam, &viewport);
         let lod = draw_lod_for_frame(&self.viewport, &self.graph);
+        let mix = frame_mix(&self.viewport, &self.graph);
         self.viewport.paint_lod_grid(scene, &cam, &viewport, lod);
         let rect = visible_world_rect(&self.viewport, &self.graph, viewport_w, viewport_h);
-        let edge_stroke = dag_world_stroke(lod.edge_stroke_screen_px(), cam.zoom);
+        let edge_stroke = dag_world_stroke(mix.iter().map(|(level, opacity)| level.edge_stroke_screen_px() * opacity).sum(), cam.zoom);
         let mut edges = Vec::new();
         self.graph.visible_edges(rect, &mut edges);
         for edge_index in edges {
@@ -232,13 +234,14 @@ impl DagHost {
             paint_node_visual(&self.viewport, &self.graph, &self.paint, &self.notes, scene, &aff, &cam, &viewport, lod, ghost, &rows, DagNodePaintChrome::ghost_preview());
         }
         let handle_stroke_px = dag_world_stroke(DAG_CHROME_STROKE_SCREEN_PX, cam.zoom);
+        let handled = level_share(&mix, DagDrawLod::shows_handles);
         for &idx in &visible {
             for &hid in self.graph.node_handles(idx) {
                 if self.graph.handle_port_visible.get(&hid) == Some(&false) {
                     continue;
                 }
                 let shape = self.graph.handle_port_shape.get(&hid).copied().unwrap_or_default();
-                if !lod.shows_handles() && shape != PortShape::Triangle {
+                if handled <= 0.0 && shape != PortShape::Triangle {
                     continue;
                 }
                 let Some(handle) = self.graph.engine.handles.get(&hid) else {
@@ -250,14 +253,15 @@ impl DagHost {
                 let center = handle_position(node, handle);
                 let is_dimmed = self.paint.dimmed.contains(&handle.node_id);
                 let (is_selected, is_highlighted, is_hovered) = self.graph.handle_interaction_chrome(hid);
-                let fill = dag_handle_body_fill(theme, is_dimmed, is_selected, is_highlighted, is_hovered);
+                let presence = if shape == PortShape::Triangle { 1.0 } else { handled };
+                let fill = faded(dag_handle_body_fill(theme, is_dimmed, is_selected, is_highlighted, is_hovered), presence);
                 let unresolved = self.graph.handle_key_map.get(&hid).and_then(|key| parse_dag_endpoint(key)).is_some_and(|(_, port)| {
                     let spec = &self.graph.host_snapshot.nodes[idx];
                     spec.inputs().iter().chain(spec.outputs()).any(|other| other.id == *port && other.resolved == Some(false))
                 });
-                let stroke_c = if unresolved { theme.node_stroke_error } else { dag_handle_body_stroke(theme, is_dimmed, is_selected, is_highlighted, is_hovered) };
+                let stroke_c = faded(if unresolved { theme.node_stroke_error } else { dag_handle_body_stroke(theme, is_dimmed, is_selected, is_highlighted, is_hovered) }, presence);
                 if unresolved {
-                    let reach = DAG_HANDLE_WORLD_RADIUS * 1.4;
+                    let reach = DAG_HANDLE_WORLD_RADIUS;
                     let mut cross = canvas::BezPath::new();
                     for side in [1.0, -1.0] {
                         cross.move_to(canvas::Point::new(center.x - reach, center.y - reach * side));

@@ -9,6 +9,9 @@ use protocol::{MutationKind, SemanticDescriptor};
 pub struct CommitResponse {
     pub response: crate::schema::response::FormsResponse,
     pub index: Option<usize>,
+    /// ♻️ A response that was admitted before, as the undo of a discard or an import restores it; closing and limits do not apply.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub restore: Option<bool>,
 }
 
 impl<Op> MutationKind<FormsSnapshot, Op> for CommitResponse

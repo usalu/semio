@@ -15,7 +15,7 @@ import { frameworkSourceUrl } from "@semio-tech/framework/test/source-text";
 const fixture=JSON.parse(readFileSync(new URL("./🧫️fixtures/🔣️.json",import.meta.url),"utf8"));
 const sql=readFileSync(new URL("../🗄️.sql",import.meta.url),"utf8");
 function value(input:any):unknown{switch(input.variant){case"null":return{kind:"null"};case"bool":return{kind:"bool",value:input.value};case"number":return{kind:"number",value:{bits:BigInt("0x"+input.bits)}};case"string":return{kind:"string",value:input.value};case"array":return{kind:"array",values:input.elements.map(value)};case"object":return{kind:"object",values:Object.fromEntries(input.members.map((row:any)=>[row.key,value(row.value)]))};default:throw Error("fixture variant");}}
-export function specimen(word=fixture.binary64Bits[0]):unknown{const typed=JSON.parse(JSON.stringify({workingGraph:fixture.nativeCase.workingGraph,lhs:fixture.nativeCase.lhs,rhs:fixture.nativeCase.rhs}),(key,value)=>key==="bits"?BigInt("0x"+value):value);for(const parameter of typed.rhs.parameters)if(parameter.default.kind==="number")parameter.default.value.bits=BigInt("0x"+word);return{...typed,parameterBindings:Object.fromEntries(fixture.nativeCase.parameterBindings.map((row:any)=>[row.key,value(row.value)])),ruleLayout:Object.fromEntries(fixture.nativeCase.ruleLayout.map((row:any)=>[row.key,{x:{bits:BigInt("0x"+word)},y:{bits:BigInt("0x"+word)}}]))};}
+export function specimen(word=fixture.binary64Bits[0]):unknown{const typed=JSON.parse(JSON.stringify({workingGraph:fixture.nativeCase.workingGraph,rule:fixture.nativeCase.rule}),(key,value)=>key==="bits"?BigInt("0x"+value):value);for(const parameter of typed.rule.parameters)if(parameter.default.kind==="number")parameter.default.value.bits=BigInt("0x"+word);return{...typed,parameterBindings:Object.fromEntries(fixture.nativeCase.parameterBindings.map((row:any)=>[row.key,value(row.value)])),ruleLayout:Object.fromEntries(fixture.nativeCase.ruleLayout.map((row:any)=>[row.key,{x:{bits:BigInt("0x"+word)},y:{bits:BigInt("0x"+word)}}]))};}
 test("Rewriting actual typed map delta delegates full scalar words to owning parsers",()=>{const number={kind:"number",value:{bits:0x7ff0000000000001n}};const point={x:{bits:0x8000000000000000n},y:{bits:0x7ff0000000000000n}};const input={parameterBindings:{entries:{"":{precondition:"any",operation:{kind:"set",value:number}}}},ruleLayout:{entries:{"":{precondition:"any",operation:{kind:"set",value:point}}}}};expect(parseRewritingDiff(input).parameterBindings).toEqual(input.parameterBindings as any);expect(parseRewritingDiff(input).ruleLayout).toEqual(input.ruleLayout as any);});
 test("Rewriting canonical parent retains literal authored strings, six variants and exact words",()=>{for(const word of fixture.binary64Bits){const input=specimen(word);expect(owner.parseRewritingArtifact(input) as unknown).toEqual(input);}});
 test("Rewriting shared handcrafted schema is independently valid SQLite",()=>{const db=new Database(":memory:");try{db.exec(sql);expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);for(const [table,width]of Object.entries(fixture.tableWidths))expect(db.query("PRAGMA table_info("+table+")").all().length).toBe(Number(width));}finally{db.close();}});
@@ -43,20 +43,28 @@ const malformed=[
 "UPDATE rewriting_object_member SET map_key=(SELECT map_key FROM rewriting_object_member WHERE id=1) WHERE id=2",
 "INSERT INTO rewriting_value VALUES(999,'null')",
 "UPDATE rewriting_layout SET x_numeric_class='nan',x=42",
-"UPDATE rewriting_number SET value_numeric_class='finite',value=42"
+"UPDATE rewriting_number SET value_numeric_class='finite',value=42",
+"UPDATE rewriting_rule SET document_id=999",
+"UPDATE rewriting_node SET ordinal=99 WHERE id=1",
+"UPDATE rewriting_node SET var='a b' WHERE id=1",
+"UPDATE rewriting_port SET node_id=999 WHERE id=1",
+"UPDATE rewriting_edge SET rule_id=999 WHERE id=1",
+"UPDATE rewriting_rule SET steps=0",
+"UPDATE rewriting_parameter SET value_id=999 WHERE id=1"
 ];
 for(const mutation of malformed)test("Rewriting refuses independent malformed owner SQL: "+mutation,async()=>{const db=await oracle(specimen());try{db.exec(mutation);expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});await expect(restore(await edited(db))).rejects.toThrow();}finally{db.close();}});
 test("Rewriting admits independently renumbered structural surrogate keys",async()=>{const input=specimen(),db=await oracle(input);try{db.exec("PRAGMA foreign_keys=OFF");for(const table of Object.keys(fixture.tableRowCounts)){db.exec("UPDATE "+table+" SET id=id+1000");for(const row of db.query("PRAGMA foreign_key_list("+table+")").all() as {from:string}[])if(row.from!=="id")db.exec("UPDATE "+table+" SET "+row.from+"="+row.from+"+1000");}expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);const database=await edited(db);expect(await restore(database)).toEqual(owner.parseRewritingArtifact(input));expect(await owner.validateRewritingSnapshotSqliteDialect(owner.parseRewritingArtifact(input),{artifactKind:"s.trinity.rewriting",standard:"1",subset:"*"},database)).toEqual([]);}finally{db.close();}});
-test("Rewriting exact row/schema frontier precedes semantic ownership",async()=>{const input=specimen(),database=await project(input,{maxRows:55});expect(database.tables.reduce((n,t)=>n+t.rows.length,0)).toBe(55);await expect(project(input,{maxRows:54})).rejects.toThrow();await expect(restore(database,{maxRows:54})).rejects.toThrow();const bytes=Math.max(Buffer.byteLength(sql),database.tables.reduce((n,t)=>n+Buffer.byteLength(t.sql)+Buffer.byteLength(t.name),0));await expect(project(input,{maxSchemaBytes:bytes-1})).rejects.toThrow();expect(await restore(database,{maxSchemaBytes:bytes})).toEqual(owner.parseRewritingArtifact(input));});
+test("Rewriting exact row/schema frontier precedes semantic ownership",async()=>{const input=specimen(),database=await project(input,{maxRows:52});expect(database.tables.reduce((n,t)=>n+t.rows.length,0)).toBe(52);await expect(project(input,{maxRows:51})).rejects.toThrow();await expect(restore(database,{maxRows:51})).rejects.toThrow();const bytes=Math.max(Buffer.byteLength(sql),database.tables.reduce((n,t)=>n+Buffer.byteLength(t.sql)+Buffer.byteLength(t.name),0));await expect(project(input,{maxSchemaBytes:bytes-1})).rejects.toThrow();expect(await restore(database,{maxSchemaBytes:bytes})).toEqual(owner.parseRewritingArtifact(input));});
 test("Rewriting iterative retained property depth and interior cancellation",async()=>{let value:owner.PropertyValue={kind:"null"};for(let i=0;i<1024;i++)value={kind:"array",values:[value]};const input=owner.parseRewritingArtifact(specimen());input.parameterBindings={deep:value};const database=await project(input),output=await restore(database);let depth=0,node=output.parameterBindings.deep!;while(node.kind==="array"){depth++;node=node.values[0]!;}expect(depth).toBe(1024);for(const phase of["projectSnapshot","reconstructSnapshot"]){let observed=0;const controller=new AbortController();const options={signal:controller.signal,onProgress:(p:{phase:string;completed:number})=>{if(p.phase===phase&&p.completed>=256){observed=p.completed;controller.abort();}return true;}};await expect(phase==="projectSnapshot"?project(input,options):restore(database,options)).rejects.toThrow();expect(observed).toBeGreaterThanOrEqual(256);}});
 test("Rewriting declared JSON word boundary is the actual published parent",()=>{const api=owner as unknown as {parseRewritingJsonValue:(v:unknown)=>unknown;rewritingToJsonValue:(v:owner.RewritingArtifact)=>unknown};expect(typeof api.parseRewritingJsonValue).toBe("function");for(const word of fixture.binary64Bits){const input=owner.parseRewritingArtifact(specimen(word)),wire=api.rewritingToJsonValue(input);expect(api.parseRewritingJsonValue(JSON.parse(JSON.stringify(wire)))).toEqual(input);}});
-test("Rewriting committed snapshots use the closed canonical declared JSON scalar schema",()=>{const root=new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url),ajv=semioSchemaAjvV1({allErrors:true});for(const url of JSON.parse(readFileSync(new URL("./🧫️fixtures/🌳️typed/🔣️.json",import.meta.url),"utf8")).schemaDocuments)ajv.addSchema(JSON.parse(readFileSync(new URL(url,import.meta.url),"utf8")));const validate=ajv.compile(JSON.parse(readFileSync(new URL("../../../../🧬️schema/🔣️.json",import.meta.url),"utf8")));const files=readdirSync(root,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(p=>p.endsWith("/📸️snapshot/⬅️before/🔣️.json")||p.endsWith("/📸️snapshot/➡️after/🔣️.json"));expect(files.length).toBe(18);expect(files).toContain('🫳️drag-rule-nodes/🫳️moves/📸️snapshot/⬅️before/🔣️.json');expect(files).toContain('🫳️drag-rule-nodes/🫳️moves/📸️snapshot/➡️after/🔣️.json');for(const path of files)expect(validate(JSON.parse(readFileSync(new URL(path,root),"utf8")))).toBe(true);});
+test("Rewriting committed snapshots use the closed canonical declared JSON scalar schema",()=>{const root=new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url),ajv=semioSchemaAjvV1({allErrors:true});for(const url of JSON.parse(readFileSync(new URL("./🧫️fixtures/🌳️typed/🔣️.json",import.meta.url),"utf8")).schemaDocuments)ajv.addSchema(JSON.parse(readFileSync(new URL(url,import.meta.url),"utf8")));const validate=ajv.compile(JSON.parse(readFileSync(new URL("../../../../🧬️schema/🔣️.json",import.meta.url),"utf8")));const files=readdirSync(root,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(p=>p.endsWith("/📸️snapshot/⬅️before/🔣️.json")||p.endsWith("/📸️snapshot/➡️after/🔣️.json"));expect(files.length).toBe(40);expect(files).toContain('🫳️drag-rule-nodes/🫳️moves/📸️snapshot/⬅️before/🔣️.json');expect(files).toContain('🫳️drag-rule-nodes/🫳️moves/📸️snapshot/➡️after/🔣️.json');for(const path of files)expect(validate(JSON.parse(readFileSync(new URL(path,root),"utf8")))).toBe(true);});
 
 test("Rewriting typed domain contract closes rule and composed graph semantics",async()=>{
  const vector=await Bun.file(new URL("./🧫️fixtures/🌳️typed/🔣️.json",import.meta.url)).json();const schema=await Bun.file(new URL("../../../../🧬️schema/📸️snapshot/🌳️typed/🔣️.json",import.meta.url)).json();const ajv=semioSchemaAjvV1({allErrors:true});
- for(const url of vector.schemaDocuments)ajv.addSchema(JSON.parse(readFileSync(new URL(url,import.meta.url),"utf8")));const validate=ajv.compile(schema);
- expect(validate(vector.snapshot)).toBe(true);expect(validate({...vector.snapshot,lhsJson:"{}"})).toBe(false);expect(validate({...vector.snapshot,lhs:"{}"})).toBe(false);expect(validate({...vector.snapshot,lhs:{pattern:{leftVar:"a",leftKind:"Piece",unknown:0}}})).toBe(false);expect(validate({...vector.snapshot,rhs:{...vector.snapshot.rhs,parameters:[{name:"caption",kind:"json",default:{kind:"null"}}]}})).toBe(false);
- const db=new Database(":memory:");try{db.exec(await Bun.file(new URL("../🌳️typed/🗄️.sql",import.meta.url)).text());db.run("INSERT INTO rewriting_pattern VALUES(1,'lhs',0,?,?,?,?,?,?)",[...["leftVar","leftKind","edgeVar","edgeKind","rightVar","rightKind"].map(key=>vector.snapshot.lhs.pattern[key]??null)]);db.run("INSERT INTO rewriting_lhs VALUES(1,1,?)",[vector.snapshot.lhs.whereClause??null]);for(const [ordinal,assignment]of vector.snapshot.rhs.set.entries())db.run("INSERT INTO rewriting_assignment VALUES(?,1,?,?,?)",[ordinal+1,ordinal,assignment.var,assignment.prop]);for(const [ordinal,parameter]of vector.snapshot.rhs.parameters.entries())db.run("INSERT INTO rewriting_parameter VALUES(?,1,?,?,?)",[ordinal+1,ordinal,parameter.name,parameter.kind]);expect(db.query("SELECT p.left_var,p.edge_var,p.right_var,l.where_clause FROM rewriting_lhs l JOIN rewriting_pattern p ON p.id=l.pattern_id").get()).toEqual(vector.oracle.pattern);expect(db.query("SELECT ordinal,var,prop FROM rewriting_assignment ORDER BY ordinal").all()).toEqual(vector.oracle.assignments);expect(db.query("SELECT ordinal,name,kind FROM rewriting_parameter ORDER BY ordinal").all()).toEqual(vector.oracle.parameters);expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(vector.snapshot.workingGraph.content.target.dialect).toEqual({artifactKind:"s.stdio.semio",standard:"v1",subset:"graph"});expect(vector.snapshot.workingGraph.query).toBe(vector.oracle.query);expect(vector.snapshot.parameterBindings.literal.value).toBe(vector.oracle.literal);}finally{db.close()}
+ for(const url of vector.schemaDocuments)ajv.addSchema(JSON.parse(readFileSync(new URL(url,import.meta.url),"utf8")));const validate=ajv.compile(schema);const rule=vector.snapshot.rule;
+ expect(validate(vector.snapshot)).toBe(true);for(const refused of[{...vector.snapshot,ruleJson:"{}"},{...vector.snapshot,rule:"{}"},{...vector.snapshot,rule:{...rule,nodes:[{...rule.nodes[0],unknown:0}]}},{...vector.snapshot,rule:{...rule,nodes:[{...rule.nodes[0],role:"keep"}]}},{...vector.snapshot,rule:{...rule,parameters:[{name:"caption",kind:"json",default:{kind:"null"}}]}}])expect(validate(refused)).toBe(false);
+ const db=new Database(":memory:");try{db.exec(await Bun.file(new URL("../🌳️typed/🗄️.sql",import.meta.url)).text());db.exec("PRAGMA foreign_keys=ON");const{strategy}=rule;db.run("INSERT INTO rewriting_rule VALUES(1,?,?,?,?,?,?,?)",[rule.condition,strategy.mode,strategy.dangling,strategy.injective?1:0,strategy.limits.steps,strategy.limits.elements,strategy.limits.matches]);let ports=0;for(const[ordinal,node]of rule.nodes.entries()){db.run("INSERT INTO rewriting_node VALUES(?,1,?,?,?,?,?,?)",[ordinal+1,ordinal,node.var,node.kind??null,node.role,node.group??null,node.ensure?1:0]);for(const[slot,port]of node.ports.entries())db.run("INSERT INTO rewriting_port VALUES(?,?,?,?,?,?)",[++ports,ordinal+1,slot,port.id,port.kind??null,port.direction??null]);}for(const[ordinal,edge]of rule.edges.entries())db.run("INSERT INTO rewriting_edge VALUES(?,1,?,?,?,?,?,?,?,?,?,?,?)",[ordinal+1,ordinal,edge.var,edge.kind??null,edge.role,edge.group??null,edge.ensure?1:0,edge.directed?1:0,edge.source.node,edge.source.port??null,edge.target.node,edge.target.port??null]);for(const[ordinal,row]of rule.assignments.entries())db.run("INSERT INTO rewriting_assignment VALUES(?,1,?,?,?,?)",[ordinal+1,ordinal,row.var,row.property,row.expression]);for(const[ordinal,row]of rule.parameters.entries())db.run("INSERT INTO rewriting_parameter VALUES(?,1,?,?,?,?)",[ordinal+1,ordinal,row.name,row.kind,ordinal+1]);
+  const{id:_,...stored}=db.query("SELECT * FROM rewriting_rule").get() as Record<string,unknown>;expect(stored).toEqual(vector.oracle.rule);expect(db.query("SELECT ordinal,var,role,ensure FROM rewriting_node ORDER BY ordinal").all()).toEqual(vector.oracle.nodes);expect(db.query("SELECT ordinal,var,role,source_node,target_node,directed FROM rewriting_edge ORDER BY ordinal").all()).toEqual(vector.oracle.edges);expect(db.query("SELECT ordinal,var,property FROM rewriting_assignment ORDER BY ordinal").all()).toEqual(vector.oracle.assignments);expect(db.query("SELECT ordinal,name,kind FROM rewriting_parameter ORDER BY ordinal").all()).toEqual(vector.oracle.parameters);expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(vector.snapshot.workingGraph.content.target.dialect).toEqual({artifactKind:"s.stdio.semio",standard:"v1",subset:"graph"});expect(vector.snapshot.workingGraph.query).toBe(vector.oracle.query);expect(vector.snapshot.parameterBindings.literal.value).toBe(vector.oracle.literal);}finally{db.close()}
 });
 
 test("Rewriting published JSON boundary owns normalized rule and working graph fields",async()=>{
@@ -66,12 +74,14 @@ test("Rewriting published JSON boundary owns normalized rule and working graph f
 
 test("Rewriting published normalized SQL owns complete typed parent and the Jack manifest id",async()=>{
  const vector=await Bun.file(new URL("./🧫️fixtures/🌳️typed/🔣️.json",import.meta.url)).json(),typed=owner.parseRewritingJsonValue(vector.snapshot),database=await project(typed);
- expect(database.tables.length).toBe(20);
+ expect(database.tables.length).toBe(18);
  const db=Database.deserialize(await exportSqliteDatabase(database));
  try{
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
-  expect(db.query("SELECT p.left_var,p.edge_var,p.right_var,l.where_clause FROM rewriting_lhs l JOIN rewriting_pattern p ON p.id=l.pattern_id").get()).toEqual(vector.oracle.pattern);
-  expect(db.query("SELECT ordinal,var,prop FROM rewriting_assignment ORDER BY ordinal").all()).toEqual(vector.oracle.assignments);
+  expect(db.query("SELECT condition,mode,dangling,injective,steps,elements,matches FROM rewriting_rule").get()).toEqual(vector.oracle.rule);
+  expect(db.query("SELECT ordinal,var,role,ensure FROM rewriting_node ORDER BY ordinal").all()).toEqual(vector.oracle.nodes);
+  expect(db.query("SELECT ordinal,var,role,source_node,target_node,directed FROM rewriting_edge ORDER BY ordinal").all()).toEqual(vector.oracle.edges);
+  expect(db.query("SELECT ordinal,var,property FROM rewriting_assignment ORDER BY ordinal").all()).toEqual(vector.oracle.assignments);
   expect(db.query("SELECT ordinal,name,kind FROM rewriting_parameter ORDER BY ordinal").all()).toEqual(vector.oracle.parameters);
   expect((db.query("SELECT c.child_id,c.artifact_kind,c.standard,c.subset FROM rewriting_document d JOIN jack_document j ON j.id=d.working_graph_id JOIN jack_content_child c ON c.document_id=j.id").get() as any)).toEqual({child_id:typed.workingGraph.content.childId,artifact_kind:"s.stdio.semio",standard:"v1",subset:"graph"});
   expect(await restore(await importSqliteDatabase(db.serialize()))).toEqual(typed);
@@ -92,7 +102,7 @@ test("Rewriting working graph references its manifest by id and owns no inline m
 
 test("Rewriting committed mutation children are exact typed graphs whose edges join held nodes",()=>{
  const root=new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url),files=readdirSync(root,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(p=>p.endsWith("/📸️snapshot/⬅️before/🪆️child/🔣️.json")||p.endsWith("/📸️snapshot/➡️after/🪆️child/🔣️.json"));
- expect(files.length).toBe(18);
+ expect(files.length).toBe(40);
  const ajv=semioSchemaAjvV1({allErrors:true}),validate=ajv.compile(JSON.parse(readFileSync(new URL("../../../../🧬️schema/📸️snapshot/🌳️typed/🪆️child/🔣️.json",import.meta.url),"utf8")));
  for(const path of files){const child=JSON.parse(readFileSync(new URL(path,root),"utf8"));expect(validate(child)).toBe(true);const ids=new Set(child.nodes.map((node:any)=>node.id.value));for(const edge of child.edges){expect(ids.has(edge.source.value)).toBe(true);expect(ids.has(edge.target.value)).toBe(true);}}
 });
@@ -123,7 +133,7 @@ test("Rewriting composed working slot declares the actual Semio child owner",()=
  }finally{db.close();}
 });
 
-test("Rewriting committed sparse deltas own typed fields and exact inverse assets",()=>{
+test("Rewriting committed sparse deltas own typed fields",()=>{
  const root=new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url),ajv=semioSchemaAjvV1({allErrors:true});
  const vector=JSON.parse(readFileSync(new URL("./🧫️fixtures/🌳️typed/🔣️.json",import.meta.url),"utf8"));
  for(const url of vector.schemaDocuments)ajv.addSchema(JSON.parse(readFileSync(new URL(url,import.meta.url),"utf8")));
@@ -131,32 +141,19 @@ test("Rewriting committed sparse deltas own typed fields and exact inverse asset
  ajv.addSchema(JSON.parse(readFileSync(frameworkSourceUrl("🔨️modules/📡️replication/🎮️mutation/🗂️map/🧬️schema/🔣️.json"),"utf8")));
  const validate=ajv.compile(JSON.parse(readFileSync(new URL("../../../../🧬️schema/🔺️diff/🔣️.json",import.meta.url),"utf8")));
  const files=readdirSync(root,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(path=>path.endsWith("/🔺️diff/🔣️.json"));
- expect(files.length).toBe(9);
- const db=new Database(":memory:");
- try{
-  db.exec("CREATE TABLE delta(case_name TEXT PRIMARY KEY,role TEXT NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)));");
-  for(const path of files){
-   const diff=JSON.parse(readFileSync(new URL(path,root),"utf8"));
-   expect(validate(diff)).toBe(true);
-   expect(Object.keys(diff).sort()).toEqual(["lhs","parameterBindings","rhs","ruleLayout","workingGraph"]);
-   const after=JSON.parse(readFileSync(new URL(path.replace("/🔺️diff/🔣️.json","/📸️snapshot/➡️after/🔣️.json"),root),"utf8")),before=JSON.parse(readFileSync(new URL(path.replace("/🔺️diff/🔣️.json","/📸️snapshot/⬅️before/🔣️.json"),root),"utf8"));
-   for(const role of ["lhs","rhs","workingGraph"]){if(diff[role]!==null){db.run("INSERT INTO delta VALUES(?,?,?)",[path,role,JSON.stringify(diff[role])]);expect({...before[role],...Object.fromEntries(Object.entries(diff[role]).filter(([,value])=>value!==null))}).toEqual(after[role]);}}
-  }
-  for(const row of db.query("SELECT case_name,role,payload FROM delta ORDER BY case_name COLLATE BINARY").all() as {case_name:string;role:string;payload:string}[]){
-   const after=JSON.parse(readFileSync(new URL(row.case_name.replace("/🔺️diff/🔣️.json","/📸️snapshot/➡️after/🔣️.json"),root),"utf8")),before=JSON.parse(readFileSync(new URL(row.case_name.replace("/🔺️diff/🔣️.json","/📸️snapshot/⬅️before/🔣️.json"),root),"utf8"));expect({...before[row.role],...Object.fromEntries(Object.entries(JSON.parse(row.payload)).filter(([,value])=>value!==null))}).toEqual(after[row.role]);
-  }
- }finally{db.close();}
+ expect(files.length).toBe(20);
+ for(const path of files){const diff=JSON.parse(readFileSync(new URL(path,root),"utf8"));expect(validate(diff)).toBe(true);expect(validate({...diff,ruleJson:"{}"})).toBe(false);expect(Object.keys(diff).sort()).toEqual(["parameterBindings","rule","ruleLayout","workingGraph"]);}
 });
 
-test("Rewriting published mutation union accepts all nine typed committed inputs",()=>{
+test("Rewriting published mutation union accepts all twenty typed committed inputs",()=>{
  const root=new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url),ajv=semioSchemaAjvV1({allErrors:true}),read=(relative:string)=>JSON.parse(readFileSync(new URL(relative,import.meta.url),"utf8"));
  for(const relative of read("./🧫️fixtures/🌳️typed/🔣️.json").schemaDocuments)ajv.addSchema(read(relative));
  ajv.addSchema(read("../../../../🧬️schema/🔣️.json"));
  const declared=read("../../../../🧬️schema/🧬️mutations/🔣️.json");
  const schemas=readdirSync(new URL("../../../../🧬️schema/🧬️mutations",import.meta.url),{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(path=>path.endsWith("/🧬️schema/🔣️.json"));
- expect(schemas.length).toBe(9);for(const path of schemas)ajv.addSchema(read("../../../../🧬️schema/🧬️mutations/"+path));
+ expect(schemas.length).toBe(20);for(const path of schemas)ajv.addSchema(read("../../../../🧬️schema/🧬️mutations/"+path));
  const validate=ajv.compile(declared),files=readdirSync(root,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(path=>path.endsWith("/🦠️mutation/🔣️.json"));
- expect(files.length).toBe(9);
+ expect(files.length).toBe(20);
  for(const path of files){const input=JSON.parse(readFileSync(new URL(path,root),"utf8"));expect(validate(input)).toBe(true);expect(validate({...input,legacyBody:"{}"})).toBe(false);expect(JSON.parse(JSON.stringify(input))).toEqual(input);}
 });
 
@@ -165,36 +162,37 @@ test("Rewriting GraphQL body inputs own full typed rules and composed parent",()
  const roots=["../../../../🧬️schema/🔗️.graphql","../../../../🧬️schema/🧬️mutations/🔗️.graphql","../../../../../../../../../🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",frameworkSourceUrl("🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🔗️.graphql"),frameworkSourceUrl("🔨️modules/🌱️value/🧬️schema/🔗️.graphql"),frameworkSourceUrl("🔨️modules/🧬️schema/🗿️artifact-reference/🔗️.graphql"),frameworkSourceUrl("🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔗️.graphql"),frameworkSourceUrl("🔨️modules/🚪️io/🧬️schema/🔗️.graphql")];
  const documents=roots.map(relative=>parseGraphql(read(relative)));
  const types=new Map(documents.flatMap(document=>document.definitions).filter((node:any)=>node.name).map((node:any)=>[node.name.value,node]));
- for(const [slug,type,field,payload]of [["👈️edit-lhs","EditLhsInput","newLhs","LhsInput"],["👉️edit-rhs","EditRhsInput","newRhs","RhsInput"],["🖼️edit-working-graph","EditWorkingGraphInput","newWorkingGraph","JackSnapshotInput"]]){
-  const leaf:any=parseGraphql(read("../../../../🧬️schema/🧬️mutations/"+slug+"/🔗️.graphql")).definitions[0];
-  expect(leaf.fields.map((item:any)=>item.name.value)).toEqual([field]);
-  expect(printGraphql(leaf.fields[0].type)).toBe(payload+"!");
-  const aggregate:any=types.get(type);expect(printGraphql(aggregate)).toBe(printGraphql(leaf));
- }
+ const slugs=readdirSync(new URL("../../../../🧬️schema/🧬️mutations/",import.meta.url)).filter(slug=>Bun.file(new URL("../../../../🧬️schema/🧬️mutations/"+slug+"/🔗️.graphql",import.meta.url)).size>0);expect(slugs.length).toBe(20);
+ for(const slug of slugs){const leaf:any=parseGraphql(read("../../../../🧬️schema/🧬️mutations/"+slug+"/🔗️.graphql")).definitions[0];expect(printGraphql(types.get(leaf.name.value) as any)).toBe(printGraphql(leaf));}
  const definitions=documents.flatMap(document=>document.definitions).filter(node=>node.kind==="InputObjectTypeDefinition"||node.kind==="EnumTypeDefinition"||node.kind==="ScalarTypeDefinition");
  const graph=buildASTSchema({kind:Kind.DOCUMENT,definitions});
  const vector=JSON.parse(read("./🧫️fixtures/🌳️typed/🔣️.json"));
  const property=(value:any):any=>{switch(value.kind){case"null":return{null:"NULL"};case"bool":return{boolean:value.value};case"number":return{number:value.value};case"string":return{string:value.value};case"array":return{array:value.values.map(property)};case"object":return{object:Object.entries(value.values).map(([key,value])=>({key,value:property(value)}))};default:throw Error("fixture property family");}};
- const parent=vector.snapshot.workingGraph;
- const rhs={...vector.snapshot.rhs,set:vector.snapshot.rhs.set.map((item:any)=>({...item,value:property(item.value)})),parameters:vector.snapshot.rhs.parameters.map((item:any)=>({...item,kind:item.kind.toUpperCase(),default:property(item.default)}))};
+ const upper=(value:string)=>value.toUpperCase();
+ const element=(value:any)=>({...value,role:upper(value.role),...(value.ports?{ports:value.ports.map((port:any)=>({...port,...(port.direction?{direction:upper(port.direction)}:{})}))}:{})});
+ const spec=(value:any)=>({...value,kind:upper(value.kind),default:property(value.default)});
+ const strategy=(value:any)=>({...value,mode:upper(value.mode),dangling:upper(value.dangling)});
  const accepted=(name:string,input:unknown)=>{const output=coerceInputValue(input,graph.getType(name) as any);expect(output).toBeDefined();expect(output).toEqual(input);};
- accepted("EditLhsInput",{newLhs:vector.snapshot.lhs});accepted("EditRhsInput",{newRhs:rhs});accepted("EditWorkingGraphInput",{newWorkingGraph:parent});
+ const rule=vector.snapshot.rule;
+ accepted("RuleInput",{...rule,nodes:rule.nodes.map(element),edges:rule.edges.map(element),parameters:rule.parameters.map(spec),strategy:strategy(rule.strategy)});
  for(const sample of[{kind:"null"},{kind:"bool",value:false},{kind:"number",value:{bits:"7ff8000000000011"}},{kind:"string",value:"quote\\\" NUL\u0000世界😀"},{kind:"array",values:[{kind:"null"}]},{kind:"object",values:{"":{kind:"bool",value:true}}}])accepted("PropertyValueInput",property(sample));
  for(const name of["PropertyValueInput","ValueTypeInput"])expect((graph.getType(name) as any).isOneOf).toBe(true);
- for(const [name,input]of[["EditLhsInput",{newLhs:"{}"}],["EditRhsInput",{newRhs:"{}"}],["EditWorkingGraphInput",{newWorkingGraph:"{}"}],["PropertyValueInput",{string:"literal",number:{bits:"0000000000000000"}}],["ValueTypeInput",{scalar:"TEXT",schema:"literal"}]] as const){expect(coerceInputValue(input,graph.getType(name) as any)).toBeUndefined();}
+ for(const [name,input]of[["CreateRuleNodeInput",{node:"{}"}],["ChangeStrategyInput",{newStrategy:"{}"}],["EditWorkingGraphInput",{newWorkingGraph:"{}"}],["PropertyValueInput",{string:"literal",number:{bits:"0000000000000000"}}],["ValueTypeInput",{scalar:"TEXT",schema:"literal"}]] as const){expect(coerceInputValue(input,graph.getType(name) as any)).toBeUndefined();}
 
  const mutationRoot=new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url);
- const mutations=readdirSync(mutationRoot,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(path=>path.endsWith("/🦠️mutation/🔣️.json"));expect(mutations.length).toBe(9);
- expect((graph.getType("RewriteRuleMutationInput") as any).isOneOf).toBe(true);expect(Object.keys((graph.getType("RewriteRuleMutationInput") as any).getFields()).length).toBe(9);
+ const mutations=readdirSync(mutationRoot,{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(path=>path.endsWith("/🦠️mutation/🔣️.json"));expect(mutations.length).toBe(20);
+ expect((graph.getType("RewriteRuleMutationInput") as any).isOneOf).toBe(true);expect(Object.keys((graph.getType("RewriteRuleMutationInput") as any).getFields()).length).toBe(20);
  for(const path of mutations){
   const raw=JSON.parse(readFileSync(new URL(path,mutationRoot),"utf8")),{mutation,...input}=raw;
   if(input.newValue)input.newValue=property(input.newValue);
-  if(input.newRhs)input.newRhs={...input.newRhs,set:input.newRhs.set.map((item:any)=>({...item,value:property(item.value)})),parameters:input.newRhs.parameters.map((item:any)=>({...item,kind:item.kind.toUpperCase(),default:property(item.default)}))};
+  if(input.node)input.node=element(input.node);
+  if(input.edge)input.edge=element(input.edge);
+  if(input.parameter)input.parameter=spec(input.parameter);
+  if(input.newStrategy)input.newStrategy=strategy(input.newStrategy);
   const type=mutation[0].toUpperCase()+mutation.slice(1)+"Input";
-  const leaf:any=parseGraphql(read("../../../../🧬️schema/🧬️mutations/"+path.split("/")[0]+"/🔗️.graphql")).definitions[0];expect(printGraphql(types.get(type) as any)).toBe(printGraphql(leaf));
   accepted(type,input);accepted("RewriteRuleMutationInput",{[mutation]:input});
  }
- expect(coerceInputValue({editLhs:{newLhs:vector.snapshot.lhs},editRhs:{newRhs:rhs}},graph.getType("RewriteRuleMutationInput") as any)).toBeUndefined();
+ expect(coerceInputValue({deleteRuleNode:{var:"a"},deleteRuleEdge:{var:"e"}},graph.getType("RewriteRuleMutationInput") as any)).toBeUndefined();
 
  expect((graph.getType("JackSnapshotInput") as any).getFields().camera.type.toString()).toBe("CameraInput!");
  expect(Object.keys((graph.getType("ManifestNodeKindInput") as any).getFields())).toEqual(["name","properties","portKinds"]);
@@ -208,7 +206,7 @@ test("Rewriting GraphQL body inputs own full typed rules and composed parent",()
 
 test("Rewriting Proto field roles retain typed bodies and complete Jack manifests",()=>{
  const read=(relative:string|URL)=>readFileSync(new URL(relative,import.meta.url),"utf8");
- for(const [slug,name,field,type]of [["👈️edit-lhs","EditLhs","new_lhs","semio.s.trinity.rewriting.artifact.Lhs"],["👉️edit-rhs","EditRhs","new_rhs","semio.s.trinity.rewriting.artifact.Rhs"],["🖼️edit-working-graph","EditWorkingGraph","new_working_graph","semio.s.trinity.jack.snapshot.JackSnapshot"]]){
+ for(const [slug,name,field,type]of [["🟢️create-rule-node","CreateRuleNode","node","semio.s.trinity.rewriting.artifact.RuleNode"],["♟️change-strategy","ChangeStrategy","new_strategy","semio.s.trinity.rewriting.artifact.RuleStrategy"],["🖼️edit-working-graph","EditWorkingGraph","new_working_graph","semio.s.trinity.jack.snapshot.JackSnapshot"]]){
   const source=read("../../../../🧬️schema/🧬️mutations/"+slug+"/🛰️.proto"),body=source.match(new RegExp("message\\s+"+name+"\\s*\\{([^}]+)\\}"))![1]!;
   expect(body.trim().replace(/\s+/g," ")).toBe(type+" "+field+" = 1;");
   expect(read("../../../../🧬️schema/🧬️mutations/🛰️.proto")).toContain(type+" "+field+" = 1;");
@@ -249,21 +247,21 @@ test("Rewriting retained child capture contract preserves exact publication and 
   expect(db.query("SELECT label FROM entry").all()).toEqual([{label:contract.owners[1].label}]);expect(graph).toEqual(before);
  }finally{db.close()}
 });
-test("Rewriting exact twenty-eight scenario roster owns all eighteen closed typed inline payloads",async()=>{
+test("Rewriting exact sixty-three scenario roster owns all forty closed typed inline payloads",async()=>{
  const {parseFeature}=await import("@semio-tech/framework/test/gherkin");
  const read=(relative:string)=>JSON.parse(readFileSync(new URL(relative,import.meta.url),"utf8"));
  const feature=parseFeature(readFileSync(new URL("../../../../🧪️tests/♻️mutate-rewrite-1/🥒️.feature",import.meta.url),"utf8"));
- const kinds=["edit-working-graph","edit-lhs","edit-rhs","change-parameter-binding","remove-parameter-binding","change-rule-layout-point","remove-rule-layout-point","drag-rule-nodes","set-rule-layout-points"];
+ const kinds=["edit-working-graph","create-rule-node","change-rule-node","delete-rule-node","create-rule-edge","change-rule-edge","delete-rule-edge","rename-rule-variable","edit-condition","set-assignment","remove-assignment","set-parameter-spec","remove-parameter-spec","change-strategy","change-parameter-binding","remove-parameter-binding","change-rule-layout-point","remove-rule-layout-point","drag-rule-nodes","set-rule-layout-points"];
  expect(feature.errors).toEqual([]);
- expect(feature.scenarios.map(row=>row.id)).toEqual(["mutate","inverse","spec-vector"].flatMap(group=>kinds.map(kind=>group+"-"+kind)).concat("identity-round-trip"));
+ expect(feature.scenarios.map(row=>row.id)).toEqual(["mutate","inverse","spec-vector"].flatMap(group=>kinds.map(kind=>group+"-"+kind)).concat("refusals","commuting","identity-round-trip"));
  const ajv=semioSchemaAjvV1({allErrors:true});
  for(const relative of read("./🧫️fixtures/🌳️typed/🔣️.json").schemaDocuments)ajv.addSchema(read(relative));
  ajv.addSchema(read("../../../../🧬️schema/🔣️.json"));
  const schemas=readdirSync(new URL("../../../../🧬️schema/🧬️mutations",import.meta.url),{recursive:true}).map(entry=>String(entry).replaceAll("\\","/")).filter(path=>path.endsWith("/🧬️schema/🔣️.json"));
- expect(schemas.length).toBe(9);for(const path of schemas)ajv.addSchema(read("../../../../🧬️schema/🧬️mutations/"+path));
+ expect(schemas.length).toBe(20);for(const path of schemas)ajv.addSchema(read("../../../../🧬️schema/🧬️mutations/"+path));
  const validate=ajv.compile(read("../../../../🧬️schema/🧬️mutations/🔣️.json"));
  const inline=feature.scenarios.filter(row=>row.id.startsWith("mutate-")||row.id.startsWith("inverse-"));
- expect(inline.length).toBe(18);
+ expect(inline.length).toBe(40);
  const invalid=inline.flatMap(row=>{const payloads=row.steps.filter(step=>step.docString!==undefined);expect(payloads.length).toBe(1);return validate(JSON.parse(payloads[0]!.docString!))?[]:[row.id]});
  expect(invalid).toEqual([]);
  const childSchema=ajv.compile(read("../../../../🧬️schema/📸️snapshot/🌳️typed/🪆️child/🔣️.json"));

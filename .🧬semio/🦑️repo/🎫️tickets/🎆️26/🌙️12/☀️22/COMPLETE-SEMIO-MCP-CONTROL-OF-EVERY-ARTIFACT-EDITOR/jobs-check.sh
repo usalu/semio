@@ -4,7 +4,7 @@
 # Queue it as: NATIVE_FIRST=1 NATIVE_NEXT=2 NATIVE_MEMORY=2600 sh "$T/native-cargo.sh" --hold sh "$T/jobs-check.sh"
 cd /Users/ueli/Documents/semio || exit 1
 T="$(ls -d .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE*)"; G="$PWD/$T/🗑️generated/jobs"; mkdir -p "$G"
-B="$PWD/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun"
+B="$HOME/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun"
 python3 "$T/sync-mcp.py" || exit 1
 python3 "$T/runtime-guard/apply.py" copy || exit 1
 export NATIVE_FIRST=1 NATIVE_MEMORY=2600
@@ -22,11 +22,11 @@ echo GATEWAY-OK
 sh "$T/native-cargo.sh" --hold "$B" "$T/native-models.mjs" local --again note || { echo "error: note model"; exit 1; }
 echo MODEL-OK
 (cd .cache/native-mcp/src && "$B" test "./🧰️framework/🔨️modules/🎠️kernel/📥️events/🧪️tests/🟦️.ts" "./🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🧪️tests/🟦️.ts")
-"$B" "$T/jobs-live.mjs" "$G/ws" "$PWD/.cache/native-mcp/local-models/note/location.local-test.json" "$PWD/.cache/native-mcp/src/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" "$PWD/.cache/native-mcp/gateway-built" 2>&1 | tee "$G/live.txt"
+sh "$T/jobs-live.sh" "$G/ws" "$PWD/.cache/native-mcp/local-models/note/location.local-test.json" "$PWD/.cache/native-mcp/src/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" "$PWD/.cache/native-mcp/gateway-built" 2>&1 | tee "$G/live.txt"
 echo LIVE-DONE
 # Freeze set 1 while this turn still holds the queue: a later turn may rebuild gateway-built.
 sh "$T/take-set.sh" 1 || echo "error: take set 1"
 # the laws run after the set is frozen: test-each gives the queue back once its binaries are built
-SEMIO_MCP_COMPONENT_MODELS="$(cat "$PWD/.cache/native-mcp/local-models/note/location.local-test.json")" sh "$T/native-cargo.sh" test --offline -p semio-os-mcp --lib -- --ignored history_verbs_run_as_guest_jobs > "$G/component-law.log" 2>&1
+sh "$T/component-law.sh" > "$G/component-law.log" 2>&1
 echo "component law exit $?"
 python3 "$T/test-each.py" jobs-reactor semio-plugin-reactor-turn

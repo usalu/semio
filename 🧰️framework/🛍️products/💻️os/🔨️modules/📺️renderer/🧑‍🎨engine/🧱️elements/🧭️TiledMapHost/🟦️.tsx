@@ -8,11 +8,20 @@ import { Surface } from "@semio-tech/ui-react";
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { useId, useMemo } from "../⚛️react-port/🟦️.ts";
 import { Button, cn, floatingMenuSurfaceClass, Icon, ContextMenuController, SelectionMarquee, useLabel } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { useMapState } from "./🧰️map-state/🟦️.ts";
 import { useMapRenderEffects } from "./🎞️map-render-effects/🟦️.ts";
 import { useMapPointer, type MapCore3 } from "./👆️map-pointer/🟦️.ts";
+import { MAP_KEY_SHORTCUTS, useMapKeyboard } from "./⌨️map-keyboard/🟦️.ts";
+import { MapAttribution } from "./🧾️map-attribution/🟦️.tsx";
+import { MapTileNotice } from "./🚦️tile-notice/🟦️.tsx";
+import { MapPlaceFinder } from "./🔍️place-finder/🟦️.tsx";
+import { MapEditingLayer } from "./🛠️map-editing/🟦️.tsx";
+import { MAP_CHIP_CONTRAST_CLASS, MAP_LINE_CONTRAST_CLASS } from "./🫵️map-input/🟦️.ts";
+import { isMapPathTool } from "./🖊️map-draw/🟦️.ts";
+import { parseMapEditing, type MapRenderMode } from "./📐️map-parsing/🟦️.ts";
 // #endregion 🔌️Adapters
 
 //#region 🔖️TiledMapHost
@@ -22,16 +31,25 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
   Object.assign(core, useMapState(props));
   Object.assign(core, useMapRenderEffects(core));
   Object.assign(core, useMapPointer(core));
-  const { canvasRef, containerRef, contextMenu, contextMenuTitleLabel, emptySceneLabel, marqueeOverlay, node, onMapKeyDown, overlayIndex, popupFeature, popupRef, renderAttempt, rendererFailure, rendererUnavailable, retryRenderer, scene, setContextMenu, sourceAvailableLabel } = core;
-  const mapLabel = useLabel("ui.surfaceContextMenu.map");
+  const { canvasRef, containerRef, contextMenu, contextMenuTitleLabel, dispatch, editingRef, emitFeatureSelection, emptySceneLabel, marqueeOverlay, movePreview, node, overlayIndex, popupFeature, popupRef, renderAttempt, rendererFailure, rendererUnavailable, retryRenderer, retryTiles, scene, setContextMenu, sourceAvailableLabel, tileStatus } = core;
+  const { announcement, onKeyDown } = useMapKeyboard(core);
+  const keyboardHelpId = useId();
+  const mapLabel = useLabel("ui.map.surface");
+  const keyboardHelpLabel = useLabel("ui.map.keyboardHelp");
   const canvasUnavailableLabel = useLabel("ui.host.canvasUnavailable");
   const retryLabel = useLabel("ui.common.retry");
+  const drawHelpLabel = useLabel("ui.map.drawHelp");
+  const places = useMemo(() => [...overlayIndex.meta].flatMap(([kind, rows]) => [...rows].map(([id, meta]) => ({ id, kind, captions: meta.label ? [meta.label] : [] }))), [overlayIndex]);
 
   if (!scene) return <div className="semio-tiled-map-empty text-muted-foreground p-2 text-xs">{emptySceneLabel}</div>;
 
+  const drawing = isMapPathTool(parseMapEditing(scene.mapDescriptorJson).tool);
+
   return (
     <div ref={containerRef} className="semio-tiled-map-host absolute inset-0 box-border min-h-0 min-w-0 overflow-hidden select-none" data-surface-id={node.surfaceId} style={{ touchAction: "none" }}>
-      <canvas key={renderAttempt} ref={canvasRef} role="application" aria-label={mapLabel} aria-hidden={rendererUnavailable || undefined} tabIndex={rendererUnavailable ? -1 : 0} onKeyDown={onMapKeyDown} style={rendererUnavailable ? { visibility: "hidden" } : undefined} className="absolute inset-0 block size-full touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
+      <canvas key={renderAttempt} ref={canvasRef} role="application" aria-label={mapLabel} aria-describedby={keyboardHelpId} aria-keyshortcuts={drawing ? `${MAP_KEY_SHORTCUTS} Space Backspace` : MAP_KEY_SHORTCUTS} aria-hidden={rendererUnavailable || undefined} tabIndex={rendererUnavailable ? -1 : 0} onKeyDown={(event) => { if (!editingRef.current?.key(event)) onKeyDown(event); }} style={rendererUnavailable ? { visibility: "hidden" } : undefined} className="absolute inset-0 block size-full touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
+      <p id={keyboardHelpId} className="sr-only">{keyboardHelpLabel}{drawing ? <> · {drawHelpLabel}</> : null}</p>
+      <p role="status" aria-live="polite" data-map-announcement="" className="sr-only">{announcement}</p>
       {rendererUnavailable ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 p-2 text-center">
           <p role="alert" data-map-renderer-failure={rendererFailure} className="text-sm text-muted-foreground">{canvasUnavailableLabel}</p>
@@ -40,9 +58,29 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
       ) : null}
       {marqueeOverlay?.shape === "rect" ? <SelectionMarquee coverage={marqueeOverlay.coverage} shape="rect" rect={marqueeOverlay.rect} /> : null}
       {marqueeOverlay?.shape === "polygon" ? <SelectionMarquee coverage={marqueeOverlay.coverage} shape="polygon" points={marqueeOverlay.points} /> : null}
+      {movePreview ? (
+        <svg aria-hidden="true" data-map-move-preview="" className={`pointer-events-none absolute inset-0 z-10 size-full overflow-visible ${MAP_LINE_CONTRAST_CLASS}`} fill="none" stroke="var(--color-active-base)" strokeWidth={3} strokeDasharray="6 4">
+          <g transform={`translate(${movePreview.offset.x} ${movePreview.offset.y})`}>
+            {movePreview.points.length === 1 ? <circle cx={movePreview.points[0][0]} cy={movePreview.points[0][1]} r={8} /> : <polyline points={movePreview.points.map((point) => point.join(",")).join(" ")} />}
+          </g>
+        </svg>
+      ) : null}
+      {rendererUnavailable ? null : (
+        <>
+          <MapEditingLayer core={core} control={editingRef} />
+          <MapTileNotice status={tileStatus} onRetry={retryTiles} />
+          <MapAttribution renderMode={scene.renderMode as MapRenderMode} />
+          {places.length > 0 ? (
+            <MapPlaceFinder places={places} onPick={({ id, kind }) => {
+              emitFeatureSelection([id], "replace", "pick");
+              dispatch("focusFeature", { featureId: id, featureKind: kind });
+            }} />
+          ) : null}
+        </>
+      )}
       <ContextMenuController title={contextMenuTitleLabel} open={contextMenu.open} position={contextMenu.position} items={contextMenu.items} onOpenChange={(open) => setContextMenu((prev) => ({ ...prev, open }))} />
       {popupFeature && !rendererUnavailable ? (
-        <Surface overlay level="menu" fill="glass" ref={popupRef} className={cn("pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 -translate-y-full px-2 py-1.5", floatingMenuSurfaceClass)} data-border-probe-art="" style={{ left: 0, top: 0 }}>
+        <Surface overlay level="menu" fill="glass" ref={popupRef} className={cn("pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 -translate-y-full px-2 py-1.5", MAP_CHIP_CONTRAST_CLASS, floatingMenuSurfaceClass)} data-glass-chip="" data-border-probe-art="" style={{ left: 0, top: 0 }}>
           {(() => {
             const meta = overlayIndex.meta.get(popupFeature.kind)?.get(popupFeature.id);
             const title = meta?.label ?? popupFeature.id;

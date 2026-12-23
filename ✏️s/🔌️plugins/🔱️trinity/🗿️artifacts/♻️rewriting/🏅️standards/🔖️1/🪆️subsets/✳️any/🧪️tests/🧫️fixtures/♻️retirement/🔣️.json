@@ -42,18 +42,21 @@
           },
           "query": ""
         },
-        "lhs": {
-          "pattern": {
-            "leftVar": "",
-            "leftKind": ""
+        "rule": {
+          "nodes": [],
+          "edges": [],
+          "assignments": [],
+          "parameters": [],
+          "strategy": {
+            "mode": "once",
+            "dangling": "delete",
+            "injective": true,
+            "limits": {
+              "steps": 1000,
+              "elements": 16384,
+              "matches": 4096
+            }
           }
-        },
-        "rhs": {
-          "create": [],
-          "delete": [],
-          "set": [],
-          "merge": [],
-          "parameters": []
         },
         "parameterBindings": {},
         "ruleLayout": {}
@@ -91,27 +94,40 @@
           },
           "query": ""
         },
-        "lhs": {
-          "pattern": {
-            "leftVar": "L",
-            "leftKind": ""
-          }
-        },
-        "rhs": {
-          "create": [],
-          "delete": [],
-          "set": [
+        "rule": {
+          "nodes": [
+            {
+              "var": "L",
+              "role": "preserve",
+              "ensure": false,
+              "ports": []
+            },
             {
               "var": "R",
-              "prop": "label",
-              "value": {
-                "kind": "string",
-                "value": "😀"
-              }
+              "role": "preserve",
+              "ensure": false,
+              "ports": []
             }
           ],
-          "merge": [],
-          "parameters": []
+          "edges": [],
+          "assignments": [
+            {
+              "var": "R",
+              "property": "label",
+              "expression": "😀"
+            }
+          ],
+          "parameters": [],
+          "strategy": {
+            "mode": "once",
+            "dangling": "delete",
+            "injective": true,
+            "limits": {
+              "steps": 1000,
+              "elements": 16384,
+              "matches": 4096
+            }
+          }
         },
         "parameterBindings": {
           "a": {
@@ -157,7 +173,7 @@
           }
         }
       },
-      "bytes": 120
+      "bytes": 121
     }
   ],
   "mutations": [
@@ -197,37 +213,170 @@
     },
     {
       "value": {
-        "mutation": "editLhs",
-        "newLhs": {
-          "pattern": {
-            "leftVar": "abc",
-            "leftKind": ""
-          }
+        "mutation": "createRuleNode",
+        "node": {
+          "var": "n",
+          "kind": "Ü",
+          "role": "create",
+          "group": "g",
+          "ensure": false,
+          "ports": [
+            {
+              "id": "in",
+              "kind": "x",
+              "direction": "in"
+            }
+          ]
         }
+      },
+      "bytes": 7
+    },
+    {
+      "value": {
+        "mutation": "changeRuleNode",
+        "node": {
+          "var": "n",
+          "kind": "Ü",
+          "role": "create",
+          "group": "g",
+          "ensure": false,
+          "ports": [
+            {
+              "id": "in",
+              "kind": "x",
+              "direction": "in"
+            }
+          ]
+        }
+      },
+      "bytes": 7
+    },
+    {
+      "value": {
+        "mutation": "deleteRuleNode",
+        "var": "abc"
       },
       "bytes": 3
     },
     {
       "value": {
-        "mutation": "editRhs",
-        "newRhs": {
-          "create": [],
-          "delete": [],
-          "set": [
-            {
-              "var": "",
-              "prop": "",
-              "value": {
-                "kind": "string",
-                "value": "😀"
-              }
-            }
-          ],
-          "merge": [],
-          "parameters": []
+        "mutation": "createRuleEdge",
+        "edge": {
+          "var": "e",
+          "kind": "Link",
+          "role": "create",
+          "ensure": false,
+          "directed": true,
+          "source": {
+            "node": "a",
+            "port": "out"
+          },
+          "target": {
+            "node": "n",
+            "port": "in"
+          }
         }
       },
-      "bytes": 4
+      "bytes": 12
+    },
+    {
+      "value": {
+        "mutation": "changeRuleEdge",
+        "edge": {
+          "var": "e",
+          "kind": "Link",
+          "role": "create",
+          "ensure": false,
+          "directed": true,
+          "source": {
+            "node": "a",
+            "port": "out"
+          },
+          "target": {
+            "node": "n",
+            "port": "in"
+          }
+        }
+      },
+      "bytes": 12
+    },
+    {
+      "value": {
+        "mutation": "deleteRuleEdge",
+        "var": "abc"
+      },
+      "bytes": 3
+    },
+    {
+      "value": {
+        "mutation": "renameRuleVariable",
+        "from": "abc",
+        "to": "de"
+      },
+      "bytes": 5
+    },
+    {
+      "value": {
+        "mutation": "editCondition",
+        "newCondition": "a.name = \"Ü\""
+      },
+      "bytes": 13
+    },
+    {
+      "value": {
+        "mutation": "setAssignment",
+        "assignment": {
+          "var": "a",
+          "property": "label",
+          "expression": "\"😀\""
+        }
+      },
+      "bytes": 12
+    },
+    {
+      "value": {
+        "mutation": "removeAssignment",
+        "var": "a",
+        "property": "label"
+      },
+      "bytes": 6
+    },
+    {
+      "value": {
+        "mutation": "setParameterSpec",
+        "parameter": {
+          "name": "label",
+          "kind": "string",
+          "default": {
+            "kind": "string",
+            "value": "Ü"
+          }
+        }
+      },
+      "bytes": 7
+    },
+    {
+      "value": {
+        "mutation": "removeParameterSpec",
+        "name": "label"
+      },
+      "bytes": 5
+    },
+    {
+      "value": {
+        "mutation": "changeStrategy",
+        "newStrategy": {
+          "mode": "exhaustive",
+          "dangling": "refuse",
+          "injective": false,
+          "limits": {
+            "steps": 8,
+            "elements": 64,
+            "matches": 16
+          }
+        }
+      },
+      "bytes": 0
     },
     {
       "value": {
@@ -300,7 +449,7 @@
       "value": {
         "mutation": "dragRuleNodes",
         "targets": [
-          "rhs-set-0"
+          "node"
         ],
         "dx": {
           "bits": "0000000000000000"
@@ -309,14 +458,14 @@
           "bits": "4054000000000000"
         }
       },
-      "bytes": 25
+      "bytes": 20
     },
     {
       "value": {
         "mutation": "setRuleLayoutPoints",
         "points": [
           {
-            "key": "lhs-match",
+            "key": "L",
             "x": {
               "bits": "3ff0000000000000"
             },
@@ -329,7 +478,7 @@
           "node"
         ]
       },
-      "bytes": 29
+      "bytes": 21
     }
   ]
 }

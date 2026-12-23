@@ -42,7 +42,7 @@ export function openedPhasesPassV1(required: readonly Readonly<{ id: string; pha
 }
 
 /** 🔗 The exact shared document opened by both real sessions. */
-export type OpenedArtifactV1 = Readonly<{ spaceId: string; documentId: string; locale: "en" | "de"; signal: AbortSignal; a: OpenedUiV1; b: OpenedUiV1; reload?(actor: OpenedActorV1): Promise<void> }>;
+export type OpenedArtifactV1 = Readonly<{ spaceId: string; documentId: string; locale: "en" | "de"; signal: AbortSignal; a: OpenedUiV1; b: OpenedUiV1; reload?(actor: OpenedActorV1): Promise<void>; capture?(name: string): Promise<void> }>;
 
 /** 🧍️ One of the two humans of the opened artifact. */
 export type OpenedActorV1 = "a" | "b";
@@ -85,6 +85,11 @@ export async function runOpenedChecksV1(opened: OpenedArtifactChecksV1, context:
   } catch (error) {
     return opened.required.map(id => ({ id, status: "unexecuted" as const, evidence: [String(error).slice(0, 500)] }));
   }
+}
+
+/** 🛑 Names the first check that did not pass, so a run ends there instead of building on a broken state. */
+export function firstFailureV1(checks: Readonly<Record<string, Readonly<{ pass: boolean }>>>): string | null {
+  return Object.entries(checks).find(([, check]) => !check.pass)?.[0] ?? null;
 }
 
 /** 🏷️ Separates a product check from the framework's overall receipt. */

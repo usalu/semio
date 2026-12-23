@@ -79,7 +79,7 @@ fn retire_once(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructi
 }
 
 fn release_funded(context:&OriginalJobNativeTurnContext<'_,'_,'_>,demand:RetirementDemand)->Result<bool,ValueError>{
- context.with_source(|cx|Ok(retained_clone_grant_admits(cx.retained_grant(),demand)&&cx.fuel_remaining()>=RETIRE_WORK&&cx.original_source_parent()?.recorded_clock_allows(cx)?))
+ context.with_source(|cx|Ok(retained_clone_grant_admits(cx.retained_grant(),demand)&&cx.fuel_remaining()>=RETIRE_WORK))
 }
 /// 📤️ Hands the producer's original refusal back with a paid release of its published completion.
 fn handback(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,park:&mut Park<'_>)->Result<OriginalTurnFailure,ValueError>{
@@ -262,7 +262,9 @@ impl OriginalJobReturnBirth{
  /// 🌱️ Installs the Source clock, runs the per-turn clock protocol, then advances admission and, once affordable, the whole birth chain of this Source turn.
  pub fn advance(&mut self,cx:&mut StepContext<'_>)->Result<OriginalJobReturnBirthTurn,OriginalTurnFailure>{
   if cx.original_source_parent()?.recorded_clock_demand(cx).is_err(){Self::paid_step::<()>(cx,|cx,e|{let mut host=None;match cx.original_source_parent(){Ok(parent)=>parent.admit_system_clock(cx,&mut host,e),Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0}}},Default::default())?;}
-  if !self.clock_begin(cx)?{let parent=cx.original_source_parent()?;let _=parent.cancel_unstarted_recorded_clock_decision(cx);let _=parent.cancel_unstarted_recorded_clock(cx);return Ok(OriginalJobReturnBirthTurn::ClockPending)}let result=self.advance_inner(cx);let ended=Self::clock_end(cx);let step=result?;ended?;Ok(step)
+  if !self.clock_begin(cx)?{let parent=cx.original_source_parent()?;let _=parent.cancel_unstarted_recorded_clock_decision(cx);let _=parent.cancel_unstarted_recorded_clock(cx);return Ok(OriginalJobReturnBirthTurn::ClockPending)}
+  if cx.original_turn_fuel_remaining()!=0&&!cx.original_source_parent()?.recorded_clock_allows(cx)?{Self::clock_end(cx)?;return Ok(OriginalJobReturnBirthTurn::ClockPending)}
+  let result=self.advance_inner(cx);let ended=Self::clock_end(cx);let step=result?;ended?;Ok(step)
  }
  /// 🔗️ Lends the resident Work and construction authorities, the Source context and the completion stash to one closure of this turn.
  fn with_chain<T>(&mut self,cx:&mut StepContext<'_>,run:impl FnOnce(&OriginalJobNativeTurnContext<'_,'_,'_>,&mut OriginalWorkBorrow<'_>,&mut OriginalConstructionLoan<'_>,&std::cell::RefCell<Stash>)->Result<T,OriginalTurnFailure>)->Result<Result<T,OriginalTurnFailure>,OriginalTurnFailure>{

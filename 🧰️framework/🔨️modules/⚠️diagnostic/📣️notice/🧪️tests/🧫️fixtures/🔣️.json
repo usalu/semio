@@ -1,0 +1,373 @@
+{
+  "cases": [
+    {
+      "id": "plain",
+      "output": {
+        "out": {
+          "$schema": "number",
+          "value": 1
+        }
+      },
+      "expected": [],
+      "line": {
+        "en": null,
+        "de": null
+      }
+    },
+    {
+      "id": "one",
+      "output": {
+        "out": {
+          "$schema": "number",
+          "value": 0
+        },
+        "$notices": {
+          "$schema": "notices",
+          "0": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-2",
+              "used": "0"
+            },
+            "text": {
+              "en": "-2 was raised to 0.",
+              "de": "-2 wurde auf 0 angehoben."
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "item": [],
+          "notice": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-2",
+              "used": "0"
+            },
+            "text": {
+              "en": "-2 was raised to 0.",
+              "de": "-2 wurde auf 0 angehoben."
+            }
+          }
+        }
+      ],
+      "line": {
+        "en": "-2 was raised to 0.",
+        "de": "-2 wurde auf 0 angehoben."
+      }
+    },
+    {
+      "id": "two",
+      "output": {
+        "$notices": {
+          "$schema": "notices",
+          "0": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-2",
+              "used": "0"
+            },
+            "text": {
+              "en": "-2 was raised to 0.",
+              "de": "-2 wurde auf 0 angehoben."
+            }
+          },
+          "1": {
+            "code": "export.textSkipped",
+            "params": {
+              "count": "3"
+            },
+            "text": {
+              "en": "3 texts were left out of the export.",
+              "de": "3 Texte fehlen im Export."
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "item": [],
+          "notice": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-2",
+              "used": "0"
+            },
+            "text": {
+              "en": "-2 was raised to 0.",
+              "de": "-2 wurde auf 0 angehoben."
+            }
+          }
+        },
+        {
+          "item": [],
+          "notice": {
+            "code": "export.textSkipped",
+            "params": {
+              "count": "3"
+            },
+            "text": {
+              "en": "3 texts were left out of the export.",
+              "de": "3 Texte fehlen im Export."
+            }
+          }
+        }
+      ],
+      "line": {
+        "en": "-2 was raised to 0. · 3 texts were left out of the export.",
+        "de": "-2 wurde auf 0 angehoben. · 3 Texte fehlen im Export."
+      }
+    },
+    {
+      "id": "mapped-in-item-order",
+      "output": {
+        "$notices": {
+          "$schema": "list",
+          "0": null,
+          "1": null,
+          "2": {
+            "$schema": "notices",
+            "0": {
+              "code": "number.clamped",
+              "params": {
+                "given": "-2",
+                "used": "0"
+              },
+              "text": {
+                "en": "-2 was raised to 0.",
+                "de": "-2 wurde auf 0 angehoben."
+              }
+            }
+          },
+          "3": null,
+          "4": null,
+          "5": null,
+          "6": null,
+          "7": null,
+          "8": null,
+          "9": null,
+          "10": {
+            "$schema": "notices",
+            "0": {
+              "code": "number.clamped",
+              "params": {
+                "given": "-10",
+                "used": "0"
+              },
+              "text": {
+                "en": "-10 was raised to 0.",
+                "de": "-10 wurde auf 0 angehoben."
+              }
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "item": [
+            2
+          ],
+          "notice": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-2",
+              "used": "0"
+            },
+            "text": {
+              "en": "-2 was raised to 0.",
+              "de": "-2 wurde auf 0 angehoben."
+            }
+          }
+        },
+        {
+          "item": [
+            10
+          ],
+          "notice": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-10",
+              "used": "0"
+            },
+            "text": {
+              "en": "-10 was raised to 0.",
+              "de": "-10 wurde auf 0 angehoben."
+            }
+          }
+        }
+      ],
+      "line": {
+        "en": "[2] -2 was raised to 0. · [10] -10 was raised to 0.",
+        "de": "[2] -2 wurde auf 0 angehoben. · [10] -10 wurde auf 0 angehoben."
+      }
+    },
+    {
+      "id": "mapped-nested",
+      "output": {
+        "$notices": {
+          "$schema": "list",
+          "0": null,
+          "1": {
+            "$schema": "list",
+            "0": {
+              "$schema": "notices",
+              "0": {
+                "code": "export.textSkipped",
+                "params": {
+                  "count": "3"
+                },
+                "text": {
+                  "en": "3 texts were left out of the export.",
+                  "de": "3 Texte fehlen im Export."
+                }
+              }
+            },
+            "1": {
+              "$schema": "notices",
+              "0": {
+                "code": "number.clamped",
+                "params": {
+                  "given": "-1",
+                  "used": "0"
+                },
+                "text": {
+                  "en": "-1 was raised to 0.",
+                  "de": "-1 wurde auf 0 angehoben."
+                }
+              }
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "item": [
+            1,
+            0
+          ],
+          "notice": {
+            "code": "export.textSkipped",
+            "params": {
+              "count": "3"
+            },
+            "text": {
+              "en": "3 texts were left out of the export.",
+              "de": "3 Texte fehlen im Export."
+            }
+          }
+        },
+        {
+          "item": [
+            1,
+            1
+          ],
+          "notice": {
+            "code": "number.clamped",
+            "params": {
+              "given": "-1",
+              "used": "0"
+            },
+            "text": {
+              "en": "-1 was raised to 0.",
+              "de": "-1 wurde auf 0 angehoben."
+            }
+          }
+        }
+      ],
+      "line": {
+        "en": "[1][0] 3 texts were left out of the export. · [1][1] -1 was raised to 0.",
+        "de": "[1][0] 3 Texte fehlen im Export. · [1][1] -1 wurde auf 0 angehoben."
+      }
+    }
+  ],
+  "appends": [
+    {
+      "id": "none",
+      "before": [],
+      "add": [],
+      "after": null
+    },
+    {
+      "id": "first",
+      "before": [],
+      "add": [
+        {
+          "code": "export.textSkipped",
+          "params": {
+            "count": "3"
+          },
+          "text": {
+            "en": "3 texts were left out of the export.",
+            "de": "3 Texte fehlen im Export."
+          }
+        }
+      ],
+      "after": {
+        "$schema": "notices",
+        "0": {
+          "code": "export.textSkipped",
+          "params": {
+            "count": "3"
+          },
+          "text": {
+            "en": "3 texts were left out of the export.",
+            "de": "3 Texte fehlen im Export."
+          }
+        }
+      }
+    },
+    {
+      "id": "appended",
+      "before": [
+        {
+          "code": "number.clamped",
+          "params": {
+            "given": "-2",
+            "used": "0"
+          },
+          "text": {
+            "en": "-2 was raised to 0.",
+            "de": "-2 wurde auf 0 angehoben."
+          }
+        }
+      ],
+      "add": [
+        {
+          "code": "export.textSkipped",
+          "params": {
+            "count": "3"
+          },
+          "text": {
+            "en": "3 texts were left out of the export.",
+            "de": "3 Texte fehlen im Export."
+          }
+        }
+      ],
+      "after": {
+        "$schema": "notices",
+        "0": {
+          "code": "number.clamped",
+          "params": {
+            "given": "-2",
+            "used": "0"
+          },
+          "text": {
+            "en": "-2 was raised to 0.",
+            "de": "-2 wurde auf 0 angehoben."
+          }
+        },
+        "1": {
+          "code": "export.textSkipped",
+          "params": {
+            "count": "3"
+          },
+          "text": {
+            "en": "3 texts were left out of the export.",
+            "de": "3 Texte fehlen im Export."
+          }
+        }
+      }
+    }
+  ]
+}

@@ -14,17 +14,18 @@
 //! `semio_plugin::derive_artifact_facets!` requires in the sibling `🧬️schema/🦀️.rs`, and
 //! every foreign-format branch it used to carry now lives in a typed leaf instead.
 //!
-//! Format coverage — IDENTICAL in `◻️2d`, `🧊️3d` and `🖐️5d` (full decision table in the ticket's
-//! `📓️w3-io.md`):
+//! Format coverage:
 //!
 //! | foreign dialect | direction | fidelity | behaviour |
 //! |---|---|---|---|
 //! | `s.stdio.txt@utf-8/*` | both | `Exact` | this subset's own `.semio` DSL snapshot text — the exact bytes `📚️examples/**/🗣️.dsl.semio` carry |
 //! | `s.stdio.json@rfc8259/*` | both | `Exact` | the `dsl::ToValue` record tree as compact rfc8259 |
 //! | `s.stdio.zip@2.0/*` | both | `Exact` | a real zip 2.0 container: `snapshot.block3d.semio` + `snapshot.json` |
+//! | `s.stdio.semio@v1/mesh` | both | `Lossy` | embedded glTF representation and vortex points |
+//! | `s.stdio.semio@v1/kit` | both | `Lossy` | the object kind and its vortex kinds as types |
+//! | `s.stdio.semio@v1/table`, `/graph` | export | `Lossy` | vortex rows; kind, vortex kinds and compatibility links |
 //!
-//! No stl, obj or png hop is declared: a node kind definition carries no geometry and no raster, so
-//! those formats are not claimed at all (a declared hop that can only refuse is a stub).
+//! Other file formats are reached through these hubs.
 
 #![allow(async_fn_in_trait)]
 
@@ -36,12 +37,14 @@ extern crate semio_framework_value_derive as value_derive;
 
 //#region 🔖️IoDeclaration
 /// 🚪️ This subset's complete io declaration — the native `LanguagePair`s and `ArtifactCodec` plus
-/// the twelve typed foreign entries. `pilot_languages()` indices are fixed by that function's own
+/// the typed foreign and hub entries. `pilot_languages()` indices are fixed by that function's own
 /// literal `vec![document, op, diff, pack, spr]` order, the same role→slot mapping `🗒️note`'s
 /// `io()` uses.
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use semio_s_artifact_block_3d_io_write::serializers::artifacts as export;
     use semio_s_artifact_block_3d_io_read::deserializers::artifacts as import;
+    use semio_s_artifact_block_3d_io_write::semio_hubs as export_hubs;
+    use semio_s_artifact_block_3d_io_read::semio_hubs as import_hubs;
     use semio_s_artifact_block_3d_model::{Block3dSnapshot, BLOCK3D_DIALECT, BLOCK_3D_SCHEMA};
     use semio_s_artifact_block_3d_mutations::Block3dMutation;
     use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
@@ -61,6 +64,12 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<Block3dSnapshot, import::json::v_rfc8259::any::JsonIntoBlock3d>(BLOCK3D_DIALECT),
                     serializer_entry::<Block3dSnapshot, export::zip::v2_0::any::Block3dIntoZip>(BLOCK3D_DIALECT),
                     deserializer_entry::<Block3dSnapshot, import::zip::v2_0::any::ZipIntoBlock3d>(BLOCK3D_DIALECT),
+                    serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoMesh>(BLOCK3D_DIALECT),
+                    serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoTable>(BLOCK3D_DIALECT),
+                    serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoGraph>(BLOCK3D_DIALECT),
+                    serializer_entry::<Block3dSnapshot, export_hubs::Block3dIntoKit>(BLOCK3D_DIALECT),
+                    deserializer_entry::<Block3dSnapshot, import_hubs::MeshIntoBlock3d>(BLOCK3D_DIALECT),
+                    deserializer_entry::<Block3dSnapshot, import_hubs::KitIntoBlock3d>(BLOCK3D_DIALECT),
                 ]
             })
             .as_slice()

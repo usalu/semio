@@ -17,7 +17,7 @@ export type SlideShapeDiff =
   | { shapeKind: "textBox"; frame?: SlideFrameDiff; blocks?: DocBlocksDiff }
   | { shapeKind: "picture"; frame?: SlideFrameDiff; image?: SlidePictureImageDiff }
   | { shapeKind: "table"; frame?: SlideFrameDiff; rows?: IndexedTripleDiff<SlideTableRowDiff, SlideTableRow> }
-  | { shapeKind: "placeholder"; frame?: SlideFrameDiff; kind?: PlaceholderKind }
+  | { shapeKind: "placeholder"; frame?: SlideFrameDiff; kind?: PlaceholderKind; blocks?: DocBlocksDiff }
   | { shapeKind: "replace"; shape: SlideShape };
 
 export interface SlideTableCellDiff { blocks?: DocBlocksDiff; }

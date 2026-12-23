@@ -235,3 +235,8 @@ pub mod terminology;
 #[path = "../📋️clipboard/🦀️.rs"]
 pub mod clipboard;
 //#endregion 🪢️TaxonomyMounts
+
+/// 🧩️ Any app over the Drawing editor's own document, presence and lane types; the editor's job crates are generic over it.
+pub trait DrawingApp: semio_plugin::ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation, Config = semio_plugin::NoConfig, ConfigMutation = semio_plugin::NoConfigMutation, Draft = semio_plugin::NoDraft, DraftMutation = semio_plugin::NoDraftMutation, Presence = presence::DrawingPresence, PresenceMutation = presence::DrawingPresenceMutation, Transient = semio_plugin::NoTransient, TransientMutation = semio_plugin::NoTransientMutation> {}
+
+impl<A: semio_plugin::ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation, Config = semio_plugin::NoConfig, ConfigMutation = semio_plugin::NoConfigMutation, Draft = semio_plugin::NoDraft, DraftMutation = semio_plugin::NoDraftMutation, Presence = presence::DrawingPresence, PresenceMutation = presence::DrawingPresenceMutation, Transient = semio_plugin::NoTransient, TransientMutation = semio_plugin::NoTransientMutation>> DrawingApp for A {}

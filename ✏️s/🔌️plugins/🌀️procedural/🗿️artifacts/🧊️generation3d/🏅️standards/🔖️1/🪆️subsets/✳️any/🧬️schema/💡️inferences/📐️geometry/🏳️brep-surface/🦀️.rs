@@ -17,6 +17,7 @@ use semio_s_artifact_procedural_3d_brep_curve::refusal;
 use semio_s_artifact_procedural_3d_phased_job::Pipeline;
 use semio_s_artifact_procedural_3d_phased_job::Work;
 use semio_s_artifact_procedural_3d_geometry_compute::finish;
+use semio_s_artifact_procedural_3d_geometry_compute::finish_noticed;
 use semio_s_artifact_procedural_3d_geometry_compute::ComputeEntry;
 use semio_s_artifact_procedural_3d_geometry_compute::KernelSession;
 use semio_s_artifact_procedural_3d_geometry_compute::WidgetJob;
@@ -24,6 +25,7 @@ use semio_s_artifact_procedural_3d_geometry_inputs::WidgetInputs;
 use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
 use semio_s_artifact_procedural_3d_geometry_value::outputs;
 use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
+use semio_s_artifact_procedural_3d_geometry_value::Notice;
 use semio_s_artifact_procedural_3d_geometry_value::Outputs;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
 use semio_framework_3d_brep_engine::{BrepOperation, GeometryHandle, ShapeRoot, ShapeValue};
@@ -135,7 +137,7 @@ fn plane_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
     export(&session, &handle)
 }
 
-fn planar_face_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
+fn planar_face_outputs(inputs: &WidgetInputs) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
     let mut corners = points(inputs, "points")?;
     if corners.len() >= 4 && coincide(corners[0], corners[corners.len() - 1]) {
         corners.pop();
@@ -148,8 +150,8 @@ fn planar_face_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
     }
     fit_plane(&corners, POINTS).map_err(|fault| fault.at("points"))?;
     let mut session = KernelSession::new();
-    let handle = session.brep().planar_face_from_points_sync(&corners).map_err(|error| kernel_fault(&error))?;
-    export(&session, &handle)
+    let (handle, adjustments) = session.brep().planar_face_from_points_fit_sync(&corners).map_err(|error| kernel_fault(&error))?;
+    Ok((export(&session, &handle)?, adjustments.into_iter().map(|adjustment| adjustment.notice()).collect()))
 }
 
 fn nurbs_grid_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
@@ -231,9 +233,12 @@ macro_rules! cheap {
 
 cheap! {
     plane => plane_outputs,
-    planar_face => planar_face_outputs,
     nurbs_grid => nurbs_grid_outputs,
     coons => coons_outputs,
+}
+
+fn planar_face(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+    finish_noticed(kind, planar_face_outputs(&inputs))
 }
 
 /// 📚️ This facet's catalogue category: its slug and its schema-first definition.

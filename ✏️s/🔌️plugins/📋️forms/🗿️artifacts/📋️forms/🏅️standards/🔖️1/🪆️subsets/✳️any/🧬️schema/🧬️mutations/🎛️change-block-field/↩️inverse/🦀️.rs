@@ -13,7 +13,7 @@ where
         .iter()
         .flat_map(|step| step.blocks.iter())
         .find(|block| block.id == payload.block_id)
-        .map(|original| Op::from(ChangeBlockField { block_id: payload.block_id.clone(), change: payload.change.read(original) }))
+        .map(|original| Op::from(ChangeBlockField { block_id: payload.block_id.clone(), change: payload.change.read(original), expected: Some(payload.change.clone()) }))
         .into_iter()
         .collect()
 

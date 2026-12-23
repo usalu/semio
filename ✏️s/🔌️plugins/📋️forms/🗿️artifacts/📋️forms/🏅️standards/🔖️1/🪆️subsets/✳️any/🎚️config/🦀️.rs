@@ -9,7 +9,24 @@
 pub struct FormsConfig {
     /// 🧩️ Host-declared plugin contributions projected into this app.
     pub contributions_json: String,
+    /// 🔍️ The summary of the file picked for import, waiting for a decision; empty when none waits.
+    #[value(skip_serializing_if = "String::is_empty")]
+    pub import_preview: String,
+    /// 📥️ The read content of that file; empty when it is too large to hold and is picked again to apply.
+    #[value(skip_serializing_if = "String::is_empty")]
+    pub import_document: String,
+    /// 🧭️ The screen the read-only viewer shows: welcome, one page or the thank-you page.
+    #[value(skip_serializing_if = "is_zero")]
+    pub viewer_screen: u32,
+    /// 📄️ The part of that screen when it does not fit one document.
+    #[value(skip_serializing_if = "is_zero")]
+    pub viewer_page: u32,
+    /// 🔭️ The text the document tree is filtered by.
+    #[value(skip_serializing_if = "String::is_empty")]
+    pub outline_search: String,
 }
+
+fn is_zero(value: &u32) -> bool { *value == 0 }
 
 impl pack::snapshot::ArtifactDsl for FormsConfig {
     const EXTENSION: &'static str = Self::__DSL_EXTENSION;
@@ -57,10 +74,10 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Forms
 }
 
 impl Default for FormsConfig {
-    fn default() -> Self { Self { contributions_json: "[]".into() } }
+    fn default() -> Self { Self { contributions_json: "[]".into(), import_preview: String::new(), import_document: String::new(), viewer_screen: 0, viewer_page: 0, outline_search: String::new() } }
 }
 
-store::config_diff! { record: FormsConfig, diff: FormsConfigDiff, fields: { contributions_json: String } }
+store::config_diff! { record: FormsConfig, diff: FormsConfigDiff, fields: { contributions_json: String, import_preview: String, import_document: String, viewer_screen: u32, viewer_page: u32, outline_search: String } }
 
 #[path = "🧬️schema/🧬️mutations/🦀️.rs"]
 mod mutations;

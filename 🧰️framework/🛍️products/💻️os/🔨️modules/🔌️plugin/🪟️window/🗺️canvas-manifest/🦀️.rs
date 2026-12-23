@@ -74,7 +74,7 @@ pub struct CanvasManifest {
     chunks: Vec<Chunk>,
     content: SceneContent,
     lane: String,
-    fresh: Vec<Arc<str>>,
+    fresh: Vec<String>,
     census: CanvasManifestCensus,
 }
 
@@ -86,8 +86,9 @@ impl CanvasManifest {
             Some(reference) => { self.content.insert_keyed(reference.clone(), text.clone())?; reference.clone() }
             None => {
                 self.census.bytes += text.len() as u64;
-                self.fresh.push(text.clone());
-                self.content.insert(text.clone())?
+                let reference = self.content.insert(text.clone())?;
+                self.fresh.push(reference.clone());
+                reference
             }
         };
         let name = name_digest(groups.first().map_or("", |group| group.name.as_str()));
@@ -171,20 +172,6 @@ impl CanvasManifest {
     }
 }
 
-/// 📮️ `requests` with a first-page request for every chunk the last change made, so it arrives with its manifest.
-fn pushed_requests(id: &str, manifest: &CanvasManifest, requests: &WindowResourceRequests<'_>) -> Vec<semio_framework::TreeWindowRequest> {
-    let owner = format!("{id}/{}", window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY);
-    let mut asked = requests.requests.to_vec();
-    for text in &manifest.fresh {
-        let Some(resource) = window_resource::WindowResource::new(requests.window_id, &owner, text) else { continue };
-        let node_key = resource.request_key();
-        if !asked.iter().any(|request| request.node_key == node_key) {
-            asked.push(semio_framework::TreeWindowRequest { body_key: requests.body_key.to_owned(), node_key, open: None, offset: 1, rows: 1 });
-        }
-    }
-    asked
-}
-
 /// 🚚️ Publishes a canvas whose layers are `manifest`. A receiver that asks for content gets the manifest, the chunks it
 /// asks for and, unasked, the chunks the last change made; `overlay` records ride along in full. A receiver that does
 /// not ask for content (the native wgpu shell) gets the plain record array.
@@ -194,7 +181,7 @@ pub fn canvas_manifest_surface(id: &str, mut scene: semio_ui_scene::Canvas2dScen
         return scene_surface(id, SurfaceKind::Canvas2d, &scene, name, None);
     };
     scene.layers_json = manifest.lane.clone();
-    let asked = pushed_requests(id, manifest, requests);
+    let asked = requests.with_content_pushed(id, manifest.fresh.iter().map(String::as_str));
     let pushed = WindowResourceRequests { window_id: requests.window_id, body_key: requests.body_key, requests: &asked };
     let pages = prepare_scene_pages_with_content(id, scene, manifest.content.clone(), requests.window_id)?;
     scene_surface_from_pages(id, SurfaceKind::Canvas2d, &pages, name, None, &pushed)
@@ -209,7 +196,7 @@ pub fn canvas_manifest_raster_surface<S: ScenePageSegment, P: ScenePageSource + 
         return borrowed_canvas_surface(id, scene, lane, payload, digest, segments, name, None, requests, None);
     }
     scene.layers_json = manifest.lane.clone();
-    let asked = pushed_requests(id, manifest, requests);
+    let asked = requests.with_content_pushed(id, manifest.fresh.iter().map(String::as_str));
     let pushed = WindowResourceRequests { window_id: requests.window_id, body_key: requests.body_key, requests: &asked };
     borrowed_canvas_surface(id, scene, lane, payload, digest, segments, name, None, &pushed, Some(&manifest.content))
 }

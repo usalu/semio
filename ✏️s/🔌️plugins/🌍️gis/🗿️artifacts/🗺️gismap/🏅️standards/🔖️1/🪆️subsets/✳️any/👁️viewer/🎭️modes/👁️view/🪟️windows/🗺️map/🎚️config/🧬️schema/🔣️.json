@@ -4,17 +4,78 @@
   "title": "GisMapViewerWindowConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["camera"],
+  "required": [
+    "camera",
+    "hiddenLayers",
+    "renderMode",
+    "vectorStyle",
+    "lodMode",
+    "layerOrder"
+  ],
   "properties": {
     "camera": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y", "zoom"],
+      "required": [
+        "x",
+        "y",
+        "zoom"
+      ],
       "properties": {
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "zoom": { "type": "number", "exclusiveMinimum": 0 }
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       },
+      "x-semio-state": "config",
+      "x-semio-owner": "window"
+    },
+    "hiddenLayers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "x-semio-state": "config",
+      "x-semio-owner": "window"
+    },
+    "renderMode": {
+      "type": "string",
+      "enum": [
+        "image",
+        "vector",
+        "combined"
+      ],
+      "x-semio-state": "config",
+      "x-semio-owner": "window"
+    },
+    "vectorStyle": {
+      "type": "string",
+      "enum": [
+        "colored",
+        "figureGround",
+        "invertedFigure"
+      ],
+      "x-semio-state": "config",
+      "x-semio-owner": "window"
+    },
+    "lodMode": {
+      "type": "string",
+      "x-semio-state": "config",
+      "x-semio-owner": "window"
+    },
+    "layerOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
       "x-semio-state": "config",
       "x-semio-owner": "window"
     }

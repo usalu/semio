@@ -48,8 +48,8 @@ pub fn emit(
     doc: &ArtifactView<'_, Generation3dSnapshot>,
     meshes: Option<&[semio_plugin::MeshData]>,
 ) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
-    let export = (if payload.format == "txt" {
-        document_io::export_document(doc.snapshot)
+    let export = (if document_io::is_document_format(&payload.format) {
+        document_io::export_document(doc.snapshot, &payload.format)
     } else {
         meshes.ok_or_else(|| semio_s_artifact_procedural_3d_mesh_bridge::io_error("generation3d geometry export requires prepared geometry from the retained evaluation"))
             .and_then(|meshes| document_io::export_prepared_geometry(meshes, &payload.format))
@@ -65,7 +65,7 @@ pub fn handle(
     cfg: &ConfigView<'_, Generation3dConfig>,
     session: &mut FlowEvalSession,
 ) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
-    let meshes = if payload.format == "txt" { None } else { retained_meshes(doc, cfg, session, payload.widget_id.as_deref())? };
+    let meshes = if document_io::is_document_format(&payload.format) { None } else { retained_meshes(doc, cfg, session, payload.widget_id.as_deref())? };
     emit(payload, doc, meshes.as_deref())
 }
 

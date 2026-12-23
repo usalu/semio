@@ -1,8 +1,8 @@
-//! 🔬️ Unit tests of os-store-sync-native; the work package moves the tests of its sources here.
+//! 🔬️ Folder golden frame and archive image reference laws of the native actor.
 
 #[cfg(not(target_arch = "wasm32"))]
 mod folder_golden {
-    use crate::FolderEventLogStorage;
+    use semio_os_store_sync_native::FolderEventLogStorage;
 
     struct TestDirectory(std::path::PathBuf);
 
@@ -40,7 +40,7 @@ mod folder_golden {
 
 #[cfg(not(target_arch = "wasm32"))]
 mod archive_images {
-    use crate::native_actor::ArtifactActor;
+    use semio_os_store_sync_native::native_actor::ArtifactActor;
     use semio_framework_blob_folder::BlobFolder;
     use semio_framework_pixels_tiles::EncodeJob;
     use semio_os_spr::ImageReference;

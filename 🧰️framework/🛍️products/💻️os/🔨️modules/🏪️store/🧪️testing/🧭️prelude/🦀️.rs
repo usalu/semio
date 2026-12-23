@@ -72,7 +72,7 @@ pub use semio_os_store_composition::owned_document_closure::OwnedDocumentClosure
 pub use semio_os_store_envelope::owner::OwnerRef;
 pub use semio_os_pack::{PackDecodeOptions, PackEncodeOptions, pack_rt, PackError, PackRefusal, VerificationLevel as PackVerificationLevel};
 pub use semio_os_store_one_item_batch::paged_one_item::PagedOneItemEdit as _;
-pub use semio_os_store_document::persisted_document_hydration::{PersistedDocumentHydrationIdentity, PersistedDocumentHydrationOutput, PersistedDocumentHydrationStep, PersistedDocumentHydrationTarget, PersistedDocumentStoreHydrationStep, RetainedPersistedDocumentHydration};
+pub use semio_os_store_document::persisted_document_hydration::{HydrationHead, PersistedDocumentHydrationIdentity, PersistedDocumentHydrationOutput, PersistedDocumentHydrationStep, PersistedDocumentHydrationTarget, PersistedDocumentStoreHydrationStep, RetainedPersistedDocumentHydration};
 pub use std::marker::PhantomData;
 pub use semio_framework_dsl_record::RecordSpecProducer;
 pub use semio_framework_value::retained_clone::{RetainedCloneBirthDemand, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};

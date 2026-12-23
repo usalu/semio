@@ -1,0 +1,204 @@
+{
+  "$schema": "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧬️schema/🔣️.json",
+  "version": 1,
+  "app": "generation3d",
+  "variant": "generation3d",
+  "profile": "prototype",
+  "matrix": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧮️matrix/🔣️.json",
+  "catalogues": {
+    "ui": {
+      "kind": "ui-chrome"
+    },
+    "g3d-terms": {
+      "kind": "rust-terminology",
+      "file": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs"
+    },
+    "g3d-examples": {
+      "kind": "rust-examples",
+      "directory": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples"
+    }
+  },
+  "mount": {
+    "settleMs": 1000,
+    "introduction": {
+      "role": "button",
+      "id": "ui.introduction.skip",
+      "name": "ui:introduction.skip"
+    }
+  },
+  "shared": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏔️mount",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/♿️accessible",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell",
+    "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows"
+  ],
+  "journeys": [
+    {
+      "id": "mount",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🏔️mount/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🚀️entry",
+        "🌎️hub/🧩️compositions/🌀️procedural"
+      ]
+    },
+    {
+      "id": "solid-chain",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🔗️solid-chain/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves",
+        "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine"
+      ]
+    },
+    {
+      "id": "section-split",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🍰️section-split/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🗺️planes"
+      ]
+    },
+    {
+      "id": "extrude-ellipse",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🥚️extrude-ellipse/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route"
+      ]
+    },
+    {
+      "id": "sweep-arc",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🌈️sweep-arc/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route",
+        "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine"
+      ]
+    },
+    {
+      "id": "corner-radii",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🧭️corner-radii/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology",
+        "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine"
+      ]
+    },
+    {
+      "id": "holes",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🕳️holes/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🕳️holes",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🧲️selection",
+        "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine"
+      ]
+    },
+    {
+      "id": "curve-edits",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/➰️curve-edits/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/〽️paths"
+      ]
+    },
+    {
+      "id": "curved-distance",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📏️curved-distance/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves"
+      ]
+    },
+    {
+      "id": "step-composite",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📦️step-composite/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route",
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry"
+      ]
+    },
+    {
+      "id": "linear-pattern",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🔁️linear-pattern/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route"
+      ]
+    },
+    {
+      "id": "cancel-long",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/⏹️cancel-long/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost"
+      ]
+    },
+    {
+      "id": "graph-gestures",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🕸️graph-gestures/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit"
+      ]
+    },
+    {
+      "id": "catalogue-measure",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🛍️catalogue-measure/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph"
+      ]
+    }
+  ]
+}

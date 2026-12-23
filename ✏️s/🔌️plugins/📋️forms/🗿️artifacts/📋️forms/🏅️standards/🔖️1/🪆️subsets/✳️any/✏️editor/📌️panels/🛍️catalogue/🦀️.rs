@@ -10,7 +10,7 @@
 //! drag payload and stamp no `granularity`.
 
 use crate::forms_config::FormsConfig;
-use crate::editor::forms::contributions::{catalogue_kinds, parse_contributions};
+use crate::editor::forms::contributions::{catalogue_kinds, grouped_catalogue, parse_contributions, question_kind_problem_lines};
 use crate::editor::forms::support::forms_action;
 use semio_framework_pack_json::{object, Value};
 use semio_plugin::tree_item_with_action;
@@ -25,11 +25,16 @@ use semio_plugin::TreeWindows;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
+#[path = "🧩️templates/🦀️.rs"]
+mod templates;
+
 //#region 🔖️Constants
+pub const FORMS_PLAY_CATALOGUE_TEMPLATES: &str = "forms-play-catalogue.templates";
 pub const FORMS_PLAY_BODY_CATALOGUE: &str = "forms.play.catalogue";
 pub const FORMS_PLAY_CATALOGUE_ROOT: &str = "forms-play-catalogue";
 pub const FORMS_PLAY_CATALOGUE_KINDS: &str = "forms-play-catalogue.kinds";
 pub const FORMS_PLAY_CATALOGUE_ACTIONS: &str = "forms-play-catalogue.actions";
+pub const FORMS_PLAY_CATALOGUE_PROBLEMS: &str = "forms-play-catalogue.problems";
 pub const FORMS_QUESTION_DRAG_MIME: &str = "application/x-semio-forms-question-kind";
 //#endregion 🔖️Constants
 
@@ -57,6 +62,14 @@ fn kind_row(kind: &str, label: &str, icon: &semio_plugin::IconName) -> semio_plu
     Ok(item)
 }
 
+/// 🚨️ A refused contribution; it carries no command.
+fn problem_row(position: usize, line: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    use semio_ui_contract::{Buildable, HasBase};
+    let admit = |_| semio_plugin::PluginAssemblyError::new("ui.catalogue.problem", "question extension problem admission failed");
+    let item = semio_ui_contract::tree_item(crate::editor::forms::support::ui_label(line)?).try_id(format!("{FORMS_PLAY_CATALOGUE_PROBLEMS}.{position}")).map_err(admit)?;
+    item.try_build().map_err(|_| semio_plugin::PluginAssemblyError::new("ui.catalogue.problem", "question extension problem admission failed"))
+}
+
 fn action_row(id: &str, label: &str, icon: &str, action: (semio_plugin::ActionId, Option<semio_plugin::UiValue>)) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut item = tree_item_with_action(id, label, None, action)?;
     if let semio_plugin::Component::TreeItem(props) = &mut item.component {
@@ -65,7 +78,7 @@ fn action_row(id: &str, label: &str, icon: &str, action: (semio_plugin::ActionId
     Ok(item)
 }
 
-pub fn render(config: &FormsConfig, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(spec: &crate::FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let labels = crate::editor::forms::terminology::forms_play_labels(view);
     let contributions = parse_contributions(config);
     let kinds = catalogue_kinds(&contributions, view);
@@ -74,8 +87,19 @@ pub fn render(config: &FormsConfig, view: &semio_plugin::ViewModel, windows: &Tr
         action_row("forms-play-catalogue.add-step", labels.add_step.as_str(), "plus", forms_action("addStep", None)?),
         action_row("forms-play-catalogue.add-question", labels.add_text_question.as_str(), "type", forms_action("addBlock", Some(text_args))?),
     ])?;
-    PanelTreeBuilder::new(FORMS_PLAY_CATALOGUE_ROOT)?
-        .window_section(windows, FORMS_PLAY_CATALOGUE_KINDS, Some(crate::editor::forms::support::ui_label(definition().label.resolve(view.terminology, view.locale))?), true, &kinds, |(kind, label, icon)| kind_row(kind, label, icon))?
+    let problems = question_kind_problem_lines(&contributions, labels, None);
+    let problem_items = ui_node_list(problems.iter().enumerate().map(|(position, line)| problem_row(position, line)))?;
+    let mut panel = PanelTreeBuilder::new(FORMS_PLAY_CATALOGUE_ROOT)?;
+    if !problems.is_empty() {
+        panel = panel.section(FORMS_PLAY_CATALOGUE_PROBLEMS, Some(crate::editor::forms::support::ui_label(labels.extension_problems.as_str())?), true, problem_items)?;
+    }
+    let has_questions = spec.definition.steps.iter().any(|step| !step.blocks.is_empty());
+    let template_rows = templates::TemplateRows { view, windows, labels, kinds: &kinds, has_questions };
+    for (group, name, members) in grouped_catalogue(&contributions, view) {
+        panel = panel.window_section(windows, &format!("{FORMS_PLAY_CATALOGUE_KINDS}.{group}"), Some(crate::editor::forms::support::ui_label(&name)?), true, &members, |(kind, label, icon)| kind_row(kind, label, icon))?;
+    }
+    panel
+        .window_section(windows, FORMS_PLAY_CATALOGUE_TEMPLATES, Some(crate::editor::forms::support::ui_label(labels.templates.as_str())?), true, &crate::templates::TEMPLATE_SOURCES, |(id, _)| template_rows.row(crate::templates::forms_template(id, view.locale).ok_or_else(|| semio_plugin::PluginAssemblyError::new("ui.catalogue.template", "bundled template is missing"))?))?
         .section(FORMS_PLAY_CATALOGUE_ACTIONS, Some(crate::editor::forms::support::ui_label(labels.actions.as_str())?), true, action_items)?
         .build()
 }

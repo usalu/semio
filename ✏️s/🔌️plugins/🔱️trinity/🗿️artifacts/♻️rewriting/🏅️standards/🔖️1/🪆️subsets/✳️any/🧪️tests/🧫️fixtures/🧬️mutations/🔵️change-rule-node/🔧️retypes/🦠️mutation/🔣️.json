@@ -1,0 +1,15 @@
+{
+  "mutation": "changeRuleNode",
+  "node": {
+    "var": "a",
+    "kind": "Core",
+    "role": "preserve",
+    "ensure": false,
+    "ports": [
+      {
+        "id": "out",
+        "direction": "out"
+      }
+    ]
+  }
+}

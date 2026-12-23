@@ -70,6 +70,8 @@ pub mod standards {
                         pub mod inferences;
                         #[path = "../../../../🚪️io/💾️binary/🧬️mutations/🦀️.rs"]
                         pub mod mutations;
+                        #[path = "../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
+                        pub mod diff;
                     }
                     #[path = "."]
                     pub mod text {

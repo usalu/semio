@@ -260,8 +260,12 @@ impl<'ctx> PointerCtx<'ctx> {
 
     pub async fn dispatch_gesture_action(&mut self, action: ActionDescriptor) -> Result<(), String> {
         self.chrome.dispatch_origin = SHELL_DISPATCH_ORIGIN_GESTURE;
+        let press = semio_renderer_wgpu_engine_board::paint2d::paint2d_decided_press(&action);
         let outcome = self.as_actions().dispatch_action(action).await;
         self.chrome.dispatch_origin = SHELL_DISPATCH_ORIGIN_USER;
+        if let (Err(_), Some(press)) = (&outcome, press) {
+            semio_renderer_wgpu_engine_board::paint2d::reject_paint2d_press(&press);
+        }
         outcome
     }
 }

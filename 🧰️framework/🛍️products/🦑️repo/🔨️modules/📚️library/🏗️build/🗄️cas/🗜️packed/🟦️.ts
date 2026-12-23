@@ -1,7 +1,8 @@
-import {createReadStream,createWriteStream} from "node:fs";
+import {createHash} from "node:crypto";
+import {createReadStream,createWriteStream,readFileSync,rmSync} from "node:fs";
 import {lstat,open,stat,unlink} from "node:fs/promises";
 import {pipeline} from "node:stream/promises";
-import {constants as zlibConstants,createDeflateRaw,createInflateRaw} from "node:zlib";
+import {constants as zlibConstants,createDeflateRaw,createInflateRaw,deflateRawSync,inflateRawSync} from "node:zlib";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
 
@@ -63,6 +64,24 @@ export async function* inflateCasFileV1(path:string):AsyncGenerator<Uint8Array>{
  catch(error){if((error as NodeJS.ErrnoException).code?.startsWith("Z_"))await damaged();throw error;}
  finally{source.destroy();inflate.destroy();}
  if(seen!==size)await damaged();
+}
+
+/** 🗜️ The packed form of `bytes` for callers that cannot await; `undefined` when packing does not save enough to be worth it, by the same thresholds as {@link packCasFileV1}. */
+export function packCasBytesSyncV1(bytes:Uint8Array):Buffer|undefined{
+ if(bytes.byteLength<CAS_PACKED_POLICY_V1.minimumBytes)return undefined;
+ const header=Buffer.alloc(CAS_PACKED_POLICY_V1.headerBytes);header.write(CAS_PACKED_POLICY_V1.magic,"latin1");header.writeBigUInt64LE(BigInt(bytes.byteLength),4);
+ const packed=Buffer.concat([header,deflateRawSync(bytes,{level:CAS_PACKED_POLICY_V1.fileLevel})]);
+ return packed.byteLength*100>bytes.byteLength*CAS_PACKED_POLICY_V1.maximumPercent?undefined:packed;
+}
+
+/** 📖️ The whole content of a packed file for callers that cannot await, checked against the digest `hash` it is stored under: a flipped bit often still inflates to the declared length. `undefined` when the file is absent or damaged, a damaged file removing itself so that the next reader sees a miss. */
+export function readCasPackedSyncV1(path:string,hash:string):Buffer|undefined{
+ let file:Buffer;try{file=readFileSync(path);}catch{return undefined;}
+ try{
+  if(file.toString("latin1",0,4)===CAS_PACKED_POLICY_V1.magic){const size=Number(file.readBigUInt64LE(4)),bytes=inflateRawSync(file.subarray(CAS_PACKED_POLICY_V1.headerBytes),{maxOutputLength:Math.max(1,size)});if(bytes.byteLength===size&&createHash("sha256").update(bytes).digest("hex")===hash)return bytes;}
+ }catch{}
+ try{rmSync(path,{force:true});}catch{}
+ return undefined;
 }
 
 /** 📖️ The whole content of a packed file. */

@@ -653,6 +653,22 @@ impl World3dMeshAppearance {
         raster.pending.lock().ok()?.take().or_else(|| pool.acquire(raster.identity).ok())
     }
 
+    /// 📏️ The width and height of a texture whose texels are still leased here.
+    pub fn texture_extent(&self, key: &str) -> Option<(u32, u32)> {
+        let (_, raster) = self.textures.iter().find(|(candidate, _)| candidate == key)?;
+        raster.pending.lock().ok()?.as_ref()?;
+        let descriptor = raster.identity.descriptor();
+        Some((descriptor.width, descriptor.height))
+    }
+
+    /// 🧵️ Reads one row of straight-alpha texels; nothing while the pool is busy or once the texels moved to the GPU.
+    pub fn texture_rows<R>(&self, key: &str, row: u32, read: impl FnOnce(&[u8]) -> R) -> Option<R> {
+        let (_, raster) = self.textures.iter().find(|(candidate, _)| candidate == key)?;
+        let pending = raster.pending.lock().ok()?;
+        let bytes = usize::try_from(raster.identity.descriptor().width).ok()?.checked_mul(4)?;
+        pending.as_ref()?.with_rows(row, bytes, |texels, _| read(texels)).ok()
+    }
+
     /// 📐️ Transfers bounded curve source bytes alongside the mesh whose triangles occlude them.
     pub fn retain_projected_curve_source(&mut self, bytes: Vec<u8>) {
         self.projected_curve_source = bytes;
@@ -732,7 +748,11 @@ impl World3dMeshAsset {
 
     /// 🤝️ A second read view of the same decoded mesh for one consumer that finishes before the owner retires it; closing the view releases only its own appearance copy.
     pub fn lend(&self) -> Self {
-        let appearance = World3dMeshAppearance { primitives: self.appearance.primitives.clone(), textures: Vec::new(), projected_curve_source: self.appearance.projected_curve_source.clone(), source_layers: self.appearance.source_layers.clone(), borrowed_mesh: true };
+        let textures = self.appearance.textures.iter().filter_map(|(key, raster)| {
+            let lease = world_scene_raster_pool().acquire(raster.identity).ok()?;
+            Some((key.clone(), WorldSceneRaster { identity: raster.identity, pending: Mutex::new(Some(lease)) }))
+        }).collect();
+        let appearance = World3dMeshAppearance { primitives: self.appearance.primitives.clone(), textures, projected_curve_source: self.appearance.projected_curve_source.clone(), source_layers: self.appearance.source_layers.clone(), borrowed_mesh: true };
         Self { mesh: self.mesh, appearance }
     }
 }

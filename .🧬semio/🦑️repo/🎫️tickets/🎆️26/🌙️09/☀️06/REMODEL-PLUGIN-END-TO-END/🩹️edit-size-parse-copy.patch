@@ -1,0 +1,42 @@
+diff -ruN a/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts b/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts
+--- a/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 07:55:19
++++ b/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 07:55:19
+@@ -171,13 +171,14 @@
+ 
+ export type DocumentBackboneMessage = Readonly<{ message: Uint8Array; envelopes: readonly ExactWireMutationEnvelope[] }>;
+ 
+-/** 🪢 Admits one canonical hot mutation message and its exact bounded causal batch. */
++/** 🪢 Admits one canonical hot mutation message and its exact bounded causal batch. The admitted `message` is the caller's own
++ * array, held once; the envelopes own their payloads. */
+ export function parseDocumentBackboneMessage(message: Uint8Array): DocumentBackboneMessage {
+   if (!(message instanceof Uint8Array) || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("document backbone: hot byte limit");
+   const parsed = borrowBackboneMessage(message);
+   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
+   const envelopes = decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes);
+-  return { message: message.slice(), envelopes };
++  return { message, envelopes };
+ }
+ 
+ export type DocumentBackboneTransportMessage =
+@@ -189,17 +190,17 @@
+   const parsed = borrowBackboneMessage(message);
+   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
+   if (atomicBackbonePart(parsed.envelopes) !== undefined) {
+-    return { kind: "atomic-part", message: message.slice(), part: parsed.envelopes.slice() };
++    return { kind: "atomic-part", message, part: parsed.envelopes.slice() };
+   }
+-  return { kind: "batch", message: message.slice(), envelopes: decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes) };
++  return { kind: "batch", message, envelopes: decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes) };
+ }
+ 
+ /** 🔙️ Admits one canonical hot message an actor hands its store: a mutation batch, exactly as
+  * {@link parseDocumentBackboneMessage} admits it, or the retraction of history transitions the hub refused. */
+ export function parseInboundDocumentBackboneMessage(message: Uint8Array): Uint8Array {
+   if (!(message instanceof Uint8Array) || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("document backbone: hot byte limit");
+-  if (borrowBackboneMessage(message).kind === "retract") return message.slice();
+-  return parseDocumentBackboneTransportMessage(message).message;
++  if (borrowBackboneMessage(message).kind !== "retract") parseDocumentBackboneTransportMessage(message);
++  return message.slice();
+ }
+ //#endregion 🔀️BackboneMessage
+ //#endregion 🔖️Backbone

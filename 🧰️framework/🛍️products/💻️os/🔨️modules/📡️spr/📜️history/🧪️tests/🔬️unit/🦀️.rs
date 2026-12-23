@@ -116,6 +116,8 @@ include!("🔐️codec-and-append/🦀️.rs");
 include!("🧮️fold-scan-frontier-and-index/🦀️.rs");
 
 include!("⏳️native-fold-law/🦀️.rs");
+include!("📇️head-record/🦀️.rs");
+include!("➕️history-tail/🦀️.rs");
 
 #[test]
 fn original_history_receipt_mismatch_retains_primary_without_allocating_a_failure_frame(){

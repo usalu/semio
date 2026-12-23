@@ -31,3 +31,11 @@ The operations catalog declares `run-record show` with the handler `run_record_c
 
 ## Stale launcher seed (`~/.local/share/semio/launcher/bin/repo`)
 With `SEMIO_MACHINE_STATE_DIRECTORY` set, the native `repo` does not serve a script itself and hands over to the retained launcher. That launcher dated from Dec 6, built for an older registry pin, so it refused the handoff. Its identity line (`repo launcher seed (contract 1)`) predates the marker `, seed, runtime ` that the installer requires, so the hinted rebuild refused to replace it ("Owned bootstrap executable required"). The file was renamed to `repo.stale-2026-12-06` and the rebuild then succeeded.
+
+## Stale data found by the tests
+- `🏃️process/🧰️tools/🗜️runtime/🔣️.json` lagged the tool registry (changed Dec 20), so the native planner declined every table suite that does not declare Python. Rewritten with its generator `🟦️.ts`.
+- Open: `🔒️leases/📁️physical/🧪️tests/🔐️descriptors/🐍️oracle/🐍️.py` has no `__main__` entry point and no oracle above it, so an affected plan of that folder is refused (`oracle.orphan`, also from the installed CLI). `🎯️affected/🧪️tests/nested-suite.json` expects one planned file and two members there. Adding an entry point gives two planned files, so the script is unchanged; the oracle has to be owned by its case, or the fixture changed. This is the one failing test of the test-file-plan crate.
+
+## State at hand-over (14:15)
+- Open: `🚦️ready/🩺️workers/🦀️.rs` (written 05:52, after the successful install of 05:40) imports `super::readiness::unanswered` and `super::store::read_parallel_within`, which no file defines. `repo-dashboard-fleet` does not compile, so `repo-cli` and the next install fail until its author lands them.
+- Not rerun after the last edits: `repo-cli` tests (blocked by the above), `filesystem-workspace` tests with `SEMIO_TEST_ARTIFACT_DIR` set, the resident status test, host-capacity tests.

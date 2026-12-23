@@ -123,9 +123,9 @@ pub fn create_raster_app() -> AppDefinition {
                 schema: "2d.image".into(),
                 export_formats: vec![],
                 import_formats: vec![],
-                    export_stdio_kinds: vec!["stdio.png".into()],
-        import_stdio_kinds: vec!["stdio.bmp".into(), "stdio.gif".into(), "stdio.jpg".into(), "stdio.png".into(), "stdio.tiff".into()],
-    })
+                    export_stdio_kinds: semio_s_artifact_raster_raster_model::snapshot::RASTER_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect(),
+                import_stdio_kinds: semio_s_artifact_raster_raster_model::snapshot::RASTER_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect(),
+            })
             .icon_id("raster")
             .mode_def(edit::definition())
             .default_mode_id(edit::RASTER_PLAY_MODE_EDIT)

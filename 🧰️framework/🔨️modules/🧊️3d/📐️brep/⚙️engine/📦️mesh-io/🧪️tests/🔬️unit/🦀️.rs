@@ -6,7 +6,7 @@ async fn export_box_mesh_stl_nonempty() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
-    let bytes = export_solid_stl(&body, solid, 0.1).unwrap();
+    let bytes = export_solid_stl(&body, &[solid], 0.1).unwrap();
     assert!(bytes.len() > 84, "binary STL must include header and triangles");
     let tri_count = u32::from_le_bytes(bytes[80..84].try_into().unwrap());
     assert!(tri_count > 0);
@@ -17,7 +17,7 @@ async fn import_stl_produces_faces() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
-    let bytes = export_solid_stl(&body, solid, 0.1).unwrap();
+    let bytes = export_solid_stl(&body, &[solid], 0.1).unwrap();
     let mut imported_body = Body::new();
     let EntityRef::Solid(imported) = import_stl_to_body(&mut imported_body, &bytes, 1e-4).unwrap() else {panic!("closed STL requires solid")};
     assert!(!imported_body.solid_faces(imported).is_empty());
@@ -28,7 +28,7 @@ async fn obj_export_import_round_trip() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
-    let text = export_solid_obj(&body, solid, 0.1).unwrap();
+    let text = export_solid_obj(&body, &[solid], 0.1).unwrap();
     assert!(text.contains("v "));
     let mesh = import_obj(&text).unwrap();
     assert!(mesh.indices.len() >= 3);
@@ -63,7 +63,7 @@ async fn glb_export_import_round_trip() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
-    let bytes = export_solid_glb(&body, solid, 0.1).unwrap();
+    let bytes = export_solid_glb(&body, &[solid], 0.1).unwrap();
     assert!(!bytes.is_empty());
     let mesh = import_glb(&bytes).unwrap();
     assert!(mesh.triangle_count() >= 1);
@@ -74,7 +74,7 @@ async fn import_glb_to_body_has_faces() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
-    let bytes = export_solid_glb(&body, solid, 0.1).unwrap();
+    let bytes = export_solid_glb(&body, &[solid], 0.1).unwrap();
     let mut imported = Body::new();
     let EntityRef::Solid(imported_solid) = import_glb_to_body(&mut imported, &bytes, 1e-4).unwrap() else {panic!("closed GLB requires solid")};
     assert!(!imported.solid_faces(imported_solid).is_empty());
@@ -121,7 +121,7 @@ fn synchronous_import_rollback_preserves_the_callers_live_geometry() {
     let solid = make_box(&mut body, 1.0, 2.0, 3.0, &mut OpRecorder::new()).unwrap();
     let entity_counts = body.entity_counts();
     let faces = body.solid_faces(solid);
-    let obj = export_solid_obj(&body, solid, 0.1).unwrap();
+    let obj = export_solid_obj(&body, &[solid], 0.1).unwrap();
 
     assert_eq!(
         import_triangle_mesh_to_body(&mut body, &mesh, 1e-6),
@@ -129,7 +129,7 @@ fn synchronous_import_rollback_preserves_the_callers_live_geometry() {
     );
     assert_eq!(body.entity_counts(), entity_counts);
     assert_eq!(body.solid_faces(solid), faces);
-    assert_eq!(export_solid_obj(&body, solid, 0.1).unwrap(), obj);
+    assert_eq!(export_solid_obj(&body, &[solid], 0.1).unwrap(), obj);
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn original_import_rollback_debits_each_caller_funded_body_turn() {
     let other = pending.open();
     assert_eq!(pending.count(), fixture["pendingDuringInterleaving"].as_u64().unwrap() as usize);
     let mut body = Body::new();
-    for _ in 0..20 {
+    for _ in 0..200 {
         if body.faces.len() == before { break; }
         assert!(matches!(cursor.step(&mut body, 1).unwrap(), MeshImportStep::Working));
     }
@@ -187,6 +187,130 @@ fn original_import_rollback_debits_each_caller_funded_body_turn() {
     assert!(cursor.retirement_complete());
     assert_eq!(removed_faces, fixture["rollbackFaceDelta"].as_u64().unwrap() as usize);
     assert!(body.vertices.is_empty() && body.edges.is_empty() && body.faces.is_empty());
+}
+
+fn weld_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("🔣️weld.json")).unwrap()
+}
+
+fn weld_points(value: &serde_json::Value) -> Vec<Pnt3> {
+    serde_json::from_value::<Vec<[f64; 3]>>(value.clone()).unwrap().into_iter().map(|[x, y, z]| Pnt3::new(x, y, z)).collect()
+}
+
+fn jittered_cube(fixture: &serde_json::Value) -> TriangleMesh {
+    let corners = weld_points(&fixture["corners"]);
+    let offsets = weld_points(&fixture["offsets"]);
+    let triangles: Vec<[usize; 3]> = serde_json::from_value(fixture["triangles"].clone()).unwrap();
+    let mut positions: Vec<Pnt3> = triangles.into_iter().flatten().enumerate().map(|(i, corner)| corners[corner] + offsets[i % offsets.len()].to_vec()).collect();
+    positions.extend(weld_points(&fixture["collapsedTriangle"]));
+    let indices = (0..positions.len() as u32).collect();
+    TriangleMesh { positions, normals: Vec::new(), indices }
+}
+
+#[test]
+fn the_weld_tolerance_closes_a_jittered_cube() {
+    let fixture = weld_fixture();
+    let mesh = jittered_cube(&fixture);
+    let coarse = &fixture["coarse"];
+    let mut body = Body::new();
+    let EntityRef::Solid(solid) = import_triangle_mesh_to_body(&mut body, &mesh, coarse["tolerance"].as_f64().unwrap()).unwrap() else {
+        panic!("a welded cube is closed");
+    };
+    let count = |name: &str| coarse[name].as_u64().unwrap() as usize;
+    assert_eq!(body.vertices.len(), count("vertices"));
+    assert_eq!(body.edges.len(), count("edges"));
+    assert_eq!(body.solid_faces(solid).len(), count("faces"));
+    let welded = triangle_mesh_from_transfer(&semio_framework_3d_brep_tessellation::tessellate_solid(&body, solid, 0.1).unwrap());
+    let volume: f64 = welded.indices.chunks_exact(3).map(|t| {
+        let [a, b, c] = [welded.positions[t[0] as usize], welded.positions[t[1] as usize], welded.positions[t[2] as usize]];
+        a.to_vec().dot(b.to_vec().cross(c.to_vec())) / 6.0
+    }).sum();
+    assert!((volume - coarse["volume"].as_f64().unwrap()).abs() < 0.005, "volume {volume}");
+}
+
+fn enclosed_volume(body: &Body, solid: SolidId) -> f64 {
+    let mesh = triangle_mesh_from_transfer(&semio_framework_3d_brep_tessellation::tessellate_solid(body, solid, 0.1).unwrap());
+    mesh.indices.chunks_exact(3).map(|t| {
+        let [a, b, c] = [mesh.positions[t[0] as usize], mesh.positions[t[1] as usize], mesh.positions[t[2] as usize]];
+        a.to_vec().dot(b.to_vec().cross(c.to_vec())) / 6.0
+    }).sum()
+}
+
+#[test]
+fn the_automatic_tolerance_closes_a_finely_jittered_cube() {
+    let mut fixture = weld_fixture();
+    let expected = fixture["automatic"].clone();
+    let scale = expected["jitterScale"].as_f64().unwrap();
+    for offset in fixture["offsets"].as_array_mut().unwrap() {
+        for axis in offset.as_array_mut().unwrap() {
+            *axis = (axis.as_f64().unwrap() * scale).into();
+        }
+    }
+    let mesh = jittered_cube(&fixture);
+    let mut body = Body::new();
+    let (EntityRef::Solid(solid), report) = import_triangle_mesh_welded(&mut body, &mesh, AUTOMATIC_WELD).unwrap() else {
+        panic!("a welded cube is closed");
+    };
+    assert_eq!(body.vertices.len() as u64, expected["vertices"].as_u64().unwrap());
+    assert_eq!(body.solid_faces(solid).len() as u64, expected["faces"].as_u64().unwrap());
+    assert_eq!(report.dropped as u64, expected["dropped"].as_u64().unwrap());
+    assert_eq!(report.unwelded, 0);
+    assert!((enclosed_volume(&body, solid) - expected["volume"].as_f64().unwrap()).abs() < 1e-5);
+}
+
+#[test]
+fn welding_never_tears_or_collapses_a_mesh() {
+    for case in weld_fixture()["protected"].as_array().unwrap() {
+        let indices: Vec<[u32; 3]> = serde_json::from_value(case["triangles"].clone()).unwrap();
+        let mesh = TriangleMesh { positions: weld_points(&case["points"]), normals: Vec::new(), indices: indices.into_iter().flatten().collect() };
+        let mut body = Body::new();
+        let (EntityRef::Solid(solid), report) = import_triangle_mesh_welded(&mut body, &mesh, case["tolerance"].as_f64().unwrap()).unwrap() else {
+            panic!("{}: the mesh stays closed", case["name"]);
+        };
+        assert_eq!(body.vertices.len() as u64, case["vertices"].as_u64().unwrap(), "{}", case["name"]);
+        assert_eq!(body.solid_faces(solid).len() as u64, case["faces"].as_u64().unwrap(), "{}", case["name"]);
+        assert_eq!(report.unwelded as u64, case["unwelded"].as_u64().unwrap(), "{}", case["name"]);
+        let volume = case["volume"].as_f64().unwrap();
+        assert!((enclosed_volume(&body, solid) - volume).abs() < volume * 1e-3, "{}", case["name"]);
+    }
+}
+
+#[test]
+fn a_finer_tolerance_keeps_the_jittered_cube_open() {
+    let fixture = weld_fixture();
+    let mut mesh = jittered_cube(&fixture);
+    mesh.positions.truncate(36);
+    mesh.indices.truncate(36);
+    let mut body = Body::new();
+    let EntityRef::Shell(shell) = import_triangle_mesh_to_body(&mut body, &mesh, fixture["fine"]["tolerance"].as_f64().unwrap()).unwrap() else {
+        panic!("unwelded jitter leaves an open shell");
+    };
+    assert_eq!(body.shells.get(shell).unwrap().faces.len(), fixture["fine"]["faces"].as_u64().unwrap() as usize);
+}
+
+#[test]
+fn a_third_face_on_one_edge_is_refused_in_both_languages() {
+    let fixture = weld_fixture();
+    let fin = &fixture["fin"];
+    let indices: Vec<[u32; 3]> = serde_json::from_value(fin["triangles"].clone()).unwrap();
+    let mesh = TriangleMesh { positions: weld_points(&fin["points"]), normals: Vec::new(), indices: indices.into_iter().flatten().collect() };
+    let mut body = Body::new();
+    let message = import_triangle_mesh_to_body(&mut body, &mesh, 1e-6).unwrap_err().to_string();
+    for language in ["english", "german"] {
+        assert!(message.contains(fin[language].as_str().unwrap()), "{message}");
+    }
+    assert!(body.faces.is_empty() && body.vertices.is_empty());
+}
+
+#[test]
+fn every_listed_solid_is_exported() {
+    let fixture = weld_fixture();
+    let export = &fixture["export"];
+    let boxes: Vec<[f64; 3]> = serde_json::from_value(export["boxes"].clone()).unwrap();
+    let mut body = Body::new();
+    let solids: Vec<_> = boxes.into_iter().map(|[w, d, h]| make_box(&mut body, w, d, h, &mut OpRecorder::new()).unwrap()).collect();
+    let bytes = export_solid_stl(&body, &solids, 0.1).unwrap();
+    assert_eq!(u64::from(u32::from_le_bytes(bytes[80..84].try_into().unwrap())), export["triangles"].as_u64().unwrap());
 }
 
 #[test]

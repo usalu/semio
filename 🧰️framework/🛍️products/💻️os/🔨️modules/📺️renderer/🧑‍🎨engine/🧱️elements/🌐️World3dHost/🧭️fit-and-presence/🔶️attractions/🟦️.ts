@@ -65,6 +65,7 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
         instance.position ??
         ([instance.x ?? 0, instance.y ?? 0, instance.z ?? 0] as [number, number, number]);
       map[instance.id] = position;
+      if (instance.interactionId) map[instance.interactionId] = position;
     }
     return map;
   }, [instances]);

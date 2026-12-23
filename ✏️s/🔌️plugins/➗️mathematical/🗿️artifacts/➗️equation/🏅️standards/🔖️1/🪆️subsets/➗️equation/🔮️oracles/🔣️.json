@@ -57,10 +57,22 @@
               "directoryName": "🧪️raises"
             }
           ]
+        },
+        {
+          "mutationId": "change-expression",
+          "sourceMutationDirectoryName": "🌳️change-expression",
+          "mutationDirectoryName": "🌳️change-expression",
+          "scenarios": [
+            {
+              "id": "replaces-the-polynomial-by-a-quotient",
+              "directoryName": "🧪️replaces"
+            }
+          ]
         }
       ],
       "kinds": [
-        "change-coefficient"
+        "change-coefficient",
+        "change-expression"
       ]
     }
   ],

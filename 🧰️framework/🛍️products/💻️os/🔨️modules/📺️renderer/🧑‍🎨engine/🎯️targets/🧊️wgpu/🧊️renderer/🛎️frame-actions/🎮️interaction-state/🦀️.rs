@@ -85,9 +85,9 @@ impl AppInteractionState {
         }
     }
 
-    /// ⏰️ The wake-up deadline of the shell on the monotonic clock: `chrome` (the chrome and tutorial deadline) or the moment a held finger turns into a long press, whichever is earlier, so an idle app wakes exactly when the menu is due and never polls.
+    /// ⏰️ The wake-up deadline of the shell on the monotonic clock: `chrome` (the chrome and tutorial deadline) or the moment a held finger turns into a long press or an awaited paint picture gets a flat one, whichever is earlier, so an idle app wakes exactly when the menu is due and never polls.
     pub fn wake_deadline(chrome: Option<f64>, monotonic_now_seconds: f64, wall_now_ms: f64) -> Option<f64> {
-        let touch_ms = [world_touch::next_deadline_ms(), text_touch::next_deadline_ms()].into_iter().flatten().min_by(f64::total_cmp);
+        let touch_ms = [world_touch::next_deadline_ms(), text_touch::next_deadline_ms(), semio_renderer_wgpu_engine_attach::engine_surface_attach::paint2d_placeholder_deadline_ms()].into_iter().flatten().min_by(f64::total_cmp);
         world_touch::merge_wake(chrome, monotonic_now_seconds, wall_now_ms, touch_ms)
     }
 
@@ -495,7 +495,16 @@ impl AppInteractionState {
                     let steps = world_touch::feed(host_id, touch_profile, app_now_ms(), contact);
                     world_touch::apply(state, &steps, &modifiers, &mut touch_gestures)
                 } else {
-                    enqueue_world3d_event(&mut state.selection, &mut state.authority, WorldInteractionIntent::pointer_button(x, y, down, button, &modifiers)).map(|_| ()).map_err(|_| semio_ui_action::BoundedActionFault::ItemCredits)
+                    let plain = button == 0 && !(modifiers.shift || modifiers.ctrl || modifiers.alt || modifiers.meta);
+                    match if plain { infinite_world::world::world3d_click_step(&mut state.selection, down, app_now_ms(), x, y) } else { infinite_world::world::WorldClickStep::Pass } {
+                        infinite_world::world::WorldClickStep::Pass => enqueue_world3d_event(&mut state.selection, &mut state.authority, WorldInteractionIntent::pointer_button(x, y, down, button, &modifiers)).map(|_| ()).map_err(|_| semio_ui_action::BoundedActionFault::ItemCredits),
+                        infinite_world::world::WorldClickStep::Swallow => Ok(()),
+                        infinite_world::world::WorldClickStep::DoubleClick(action) => {
+                            self.shell.settle.deferred_actions.push(ActionDescriptor { controller_id: state.session.controller_id.clone(), action, args: None });
+                            self.shell.settle.owe_settle();
+                            Ok(())
+                        }
+                    }
                 }
             }),
             SurfaceKind::NodeGraph => {
@@ -779,7 +788,7 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
         DispatchEvent::Scroll { x, y, delta_x, delta_y, modifiers } => {
             app.handle_pointer_wheel(*x, *y, *delta_x, *delta_y, event_modifiers_to_pointer(*modifiers));
         }
-        DispatchEvent::KeyDown { key, modifiers, repeat } => {
+        DispatchEvent::KeyDown { key, modifiers, repeat, physical } => {
             app.modifiers = event_modifiers_to_pointer(*modifiers);
             if (modifiers.ctrl || modifiers.meta) && key.eq_ignore_ascii_case("z") && !semio_renderer_wgpu_scene_state::canvas_text_active() && app.undo_text_operation() {
                 return;
@@ -788,7 +797,7 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
                 app.cancel_text_operations();
             }
             if let Some(action) = key_action_from_dispatch(key, true) {
-                app.handle_key(action, PointerModifiers { repeat: *repeat, ..event_modifiers_to_pointer(*modifiers) }).await;
+                app.handle_key(action, PointerModifiers { repeat: *repeat, physical: *physical, ..event_modifiers_to_pointer(*modifiers) }).await;
             }
         }
         DispatchEvent::KeyUp { key, modifiers } => {

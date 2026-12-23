@@ -1,0 +1,131 @@
+{
+  "graph": {
+    "directed": true,
+    "nodes": [
+      {
+        "id": "a",
+        "label": "Start & <1>",
+        "x": 40.0,
+        "y": 60.0
+      },
+      {
+        "id": "b",
+        "label": "Ende",
+        "x": 240.0,
+        "y": 20.0
+      },
+      {
+        "id": "c",
+        "label": "C",
+        "x": 240.0,
+        "y": 180.0
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "a",
+        "target": "b"
+      },
+      {
+        "id": "e2",
+        "source": "a",
+        "target": "c"
+      }
+    ],
+    "algorithm": "topo",
+    "algorithmSeed": null
+  },
+  "geometry": {
+    "points": [
+      {
+        "x": 40.0,
+        "y": 220.0
+      },
+      {
+        "x": 260.5,
+        "y": 40.0
+      },
+      {
+        "x": 300.0,
+        "y": 260.0
+      }
+    ]
+  },
+  "equation": {
+    "expr": {
+      "label": 0,
+      "kind": {
+        "kind": "add",
+        "terms": [
+          {
+            "label": 1,
+            "kind": {
+              "kind": "mul",
+              "factors": [
+                {
+                  "label": 2,
+                  "kind": {
+                    "kind": "integer",
+                    "lexeme": "2"
+                  }
+                },
+                {
+                  "label": 3,
+                  "kind": {
+                    "kind": "pow",
+                    "base": {
+                      "label": 4,
+                      "kind": {
+                        "kind": "symbol",
+                        "name": "x"
+                      }
+                    },
+                    "exponent": {
+                      "label": 5,
+                      "kind": {
+                        "kind": "integer",
+                        "lexeme": "2"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": 6,
+            "kind": {
+              "kind": "mul",
+              "factors": [
+                {
+                  "label": 7,
+                  "kind": {
+                    "kind": "integer",
+                    "lexeme": "-3"
+                  }
+                },
+                {
+                  "label": 8,
+                  "kind": {
+                    "kind": "symbol",
+                    "name": "x"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "label": 9,
+            "kind": {
+              "kind": "rational",
+              "numer": "1",
+              "denom": "2"
+            }
+          }
+        ]
+      }
+    },
+    "nextLabel": 10
+  }
+}

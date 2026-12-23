@@ -90,8 +90,8 @@ export function wireBrowserKeyboard(root: HTMLElement, canvas: HTMLCanvasElement
       if (!modifier) event.preventDefault();
     }
     heldModifiers = [["Shift", event.shiftKey], ["Control", event.ctrlKey], ["Alt", event.altKey], ["Meta", event.metaKey]].filter(([, held]) => held).map(([key]) => key as string);
-    const fields = { key: chordKeyV1(event.key, event.code, event.metaKey, event.altKey), shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey };
-    admit(type === "keydown" ? { type, ...fields, repeat: event.repeat } : { type, ...fields });
+    const fields = { key: chordKeyV1(event.key, event.code, event.metaKey, event.ctrlKey, event.altKey), shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey };
+    admit(type === "keydown" ? { type, ...fields, repeat: event.repeat, ...(event.code ? { code: event.code } : {}) } : { type, ...fields });
   };
   const down = (event: KeyboardEvent) => key(event, "keydown");
   const up = (event: KeyboardEvent) => key(event, "keyup");

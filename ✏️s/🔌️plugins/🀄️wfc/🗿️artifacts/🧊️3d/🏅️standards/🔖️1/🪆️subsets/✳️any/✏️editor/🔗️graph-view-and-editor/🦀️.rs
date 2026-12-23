@@ -51,17 +51,24 @@ impl ArtifactEditor for Wfc3dEditor {
         use semio_ui_locale::LocalizedLabel;
         static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
             let mut notices = vec![
+            ("wfc3d.media.format", LocalizedLabel::native("This file format is not supported here.", "Dieses Dateiformat wird hier nicht unterstützt.")),
+            ("wfc3d.media.nothing-placed", LocalizedLabel::native("Nothing is placed yet: solve or pin first.", "Noch ist nichts platziert: zuerst lösen oder anheften.")),
+            ("wfc3d.media.unreadable", LocalizedLabel::native("The file could not be read as a problem of this document.", "Die Datei konnte nicht als Problem dieses Dokuments gelesen werden.")),
+            ("wfc3d.media.too-large", LocalizedLabel::native("The export is too large for one download; choose glb, stl or ply.", "Der Export ist für einen Download zu groß; glb, stl oder ply wählen.")),
             ("wfc3d.tile.unknown-pin", LocalizedLabel::native("This pin does not exist.", "Diese angeheftete Kachel existiert nicht.")),
             ("wfc3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
             ("wfc3d.action.unknown", LocalizedLabel::native("This action is not known.", "Diese Aktion ist unbekannt.")),
             ("wfc3d.args.missing", LocalizedLabel::native("A required argument is missing.", "Ein erforderliches Argument fehlt.")),
             ("wfc3d.solver.invalid", LocalizedLabel::native("These solver settings are not valid: the attempts must be at least 1, a restart needs a base of at least 1 and a geometric restart a factor above 1.", "Diese Solver-Einstellungen sind ungültig: es braucht mindestens 1 Versuch, ein Neustart eine Basis von mindestens 1 und ein geometrischer Neustart einen Faktor über 1.")),
             ("wfc3d.args.invalid", LocalizedLabel::native("An argument has an invalid value.", "Ein Argument hat einen ungültigen Wert.")),
+            ("wfc3d.slot.unknown", LocalizedLabel::native("{count} named slot(s) are not in this document. Select again.", "{count} benannte Slot(s) sind nicht in diesem Dokument. Erneut auswählen.")),
             ("wfc3d.slot.tile-excluded", LocalizedLabel::native("{count} slot(s) do not allow this tile. Change or lift the restriction first.", "{count} Slot(s) erlauben diese Kachel nicht. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc3d.selection.empty", LocalizedLabel::native("Select at least one slot first.", "Wählen Sie zuerst mindestens einen Slot aus.")),
             ("wfc3d.preview.nothing-shown", LocalizedLabel::native("There is nothing to keep yet: solve first.", "Es gibt noch nichts zu übernehmen: zuerst lösen.")),
             ("wfc3d.preview.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
             ("wfc3d.window.required", LocalizedLabel::native("Open a window of this document to run the solver.", "Öffnen Sie ein Fenster dieses Dokuments, um den Löser zu starten.")),
+            ("wfc3d.retained.route", LocalizedLabel::native("This action cannot run now. Try again.", "Diese Aktion kann gerade nicht ausgeführt werden. Versuchen Sie es erneut.")),
+            ("wfc3d.node-graph.row", LocalizedLabel::native("The graph view cannot make this change.", "Die Graphansicht kann diese Änderung nicht vornehmen.")),
             ("wfc3d.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
             ];
             notices.extend(crate::editor::wfc3d::modes::edit::tools::fill::WFC_3D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
@@ -210,7 +217,7 @@ impl ArtifactEditor for Wfc3dEditor {
         tools: [
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
             "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge", "change-solver",
-            "change-camera", "change-orbit", "change-active-tile", "solve", "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected", "change-view", "commit-fill", "setActiveExample", "nodeGraphEdit", "nodeGraphViewport"
+            "change-camera", "change-orbit", "change-active-tile", "solve", "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected", "change-view", "exportMedia", "loadMediaRequest", "importMediaFile", "commit-fill", "setActiveExample", "nodeGraphEdit", "nodeGraphViewport"
         ]
     }
 
@@ -309,6 +316,9 @@ impl ArtifactEditor for Wfc3dEditor {
             }),
             "change-active-tile" => Ok(Wfc3dEditorCommand::ChangeActiveTile { tile_id: need_text("tileId")? }),
             "solve" => Ok(Wfc3dEditorCommand::Solve),
+            "exportMedia" => Ok(Wfc3dEditorCommand::ExportMedia { format: need_text("format")? }),
+            "loadMediaRequest" => Ok(Wfc3dEditorCommand::LoadMediaRequest {}),
+            "importMediaFile" => Ok(Wfc3dEditorCommand::ImportMediaFile { name: text("name").unwrap_or_default(), payload: text("payload").unwrap_or_default() }),
             "pin-slots" => Ok(Wfc3dEditorCommand::PinSlots { ids: list("ids"), tile_id: text("tileId").unwrap_or_default() }),
             "restrict-slots" => Ok(Wfc3dEditorCommand::RestrictSlots { ids: list("ids"), tile_ids: list("tileIds") }),
             "release-slots" => Ok(Wfc3dEditorCommand::ReleaseSlots { ids: list("ids") }),
@@ -409,6 +419,9 @@ pub fn command_emit_scoped(command: &Wfc3dEditorCommand, document: &Wfc3dSnapsho
             | Wfc3dEditorCommand::SelectNeighbours { .. }
             | Wfc3dEditorCommand::SelectConnected { .. }
             | Wfc3dEditorCommand::ChangeView { .. } => unreachable!("batch_emit answers every multi-slot command"),
+            Wfc3dEditorCommand::ExportMedia { format } => return media::export(document, &scope.shown, format),
+            Wfc3dEditorCommand::LoadMediaRequest {} => return Ok(media::request()),
+            Wfc3dEditorCommand::ImportMediaFile { name, payload } => return media::import(document, name, payload),
             Wfc3dEditorCommand::CommitFill { .. } => {
                 return Ok(Emit::default());
             }
@@ -449,12 +462,23 @@ pub fn command_emit_scoped(command: &Wfc3dEditorCommand, document: &Wfc3dSnapsho
             Wfc3dEditorCommand::PinSlot { id, tile_id } => {
                 let tile = if tile_id.is_empty() { wfc3d_active_tile_id(config, document) } else { Some(tile_id.clone()) };
                 let Some(tile) = tile else { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc3d.tile.unknown-pin"), "No tile is armed and the document declares none.")) };
+                if !document.slots.iter().any(|slot| &slot.id == id) {
+                    return Err(unknown_slot(1));
+                }
+                if !document.tiles.iter().any(|declared| declared.id == tile) {
+                    return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc3d.tile.unknown-pin"), "No tile is armed or the named tile is not declared."));
+                }
                 if document.slots.iter().any(|slot| &slot.id == id && !slot.restricted_tile_ids.is_empty() && !slot.restricted_tile_ids.contains(&tile)) {
                     return Err(excluded_tile(1));
                 }
                 pin_slot(id.clone(), tile.clone())
             }
-            Wfc3dEditorCommand::UnpinSlot { id } => unpin_slot(id.clone()),
+            Wfc3dEditorCommand::UnpinSlot { id } => {
+                if !document.slots.iter().any(|slot| &slot.id == id) {
+                    return Err(unknown_slot(1));
+                }
+                unpin_slot(id.clone())
+            }
             Wfc3dEditorCommand::CreateTile { id, label, weight } => create_tile(canonical_tile_index(document, id), Tile { id: id.clone(), label: label.clone(), weight: positive_or(*weight), media: TileMedia3d::default() }),
             Wfc3dEditorCommand::DeleteTile { id } => delete_tile(id.clone()),
             Wfc3dEditorCommand::ChangeTileWeight { tile_id, weight } => change_tile_weight(tile_id.clone(), positive_or(*weight)),

@@ -12,13 +12,8 @@
 //! forging a value out of `std`'s deliberately unspecified default hasher. The guard below returns
 //! before that call, so nothing is minted and `➡️after == ⬅️before`.
 //!
-//! 🔀 `reorder-step` is the only forms verb whose guard compares a payload INDEX rather than a
-//! value: `to_index` is a FINAL-state index, so the builder first drops the step from the order
-//! list and only then clamps and compares against the step's original position. Pinning index 1 of
-//! a three-step scene (rather than a degenerate single-step one) is what makes that ordering
-//! semantics observable; the two sibling steps are this case's own fixture scene, the addressed
-//! `step-photos` is the committed payload's own id.
-
+//! 🔀 The neighbour guard compares the step's current position with the one in front of `before_id`:
+//! `step-photos` already sits in front of `step-summary`.
 use crate::mutations::{inverse_form_mutation, FormMutation};
 use crate::{forms_steps, replace_forms_steps, FormStep, FormsDiff, FormsSnapshot};
 use crate::mutations::apply::{apply_form_edit_mutation};
@@ -37,7 +32,7 @@ fn expected_after() -> FormsSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn step(id: &str, title: &str) -> FormStep {
-    FormStep { id: id.into(), title: title.into(), description: None, blocks: Vec::new() }
+    FormStep { id: id.into(), title: title.into(), description: None, blocks: Vec::new(), condition: None }
 }
 
 /// 🌱 The committed `⬅️before`, with its composed children resolved to the three-step survey this
@@ -70,7 +65,7 @@ async fn inverse_restores_before() {
     let FormMutation::ReorderStep(undo) = &inverse[0] else {
         panic!("reorder-step's inverse must be another reorder-step, got {:?}", inverse[0]);
     };
-    assert_eq!((undo.id.as_str(), undo.to_index), ("step-photos", 1), "the inverse sends the step back to the index it held in BASE");
+    assert_eq!((undo.id.as_str(), undo.before_id.as_deref()), ("step-photos", Some("step-summary")), "the inverse sends the step back in front of its BASE neighbour");
     let mut snapshot = apply_form_edit_mutation(&base, &mutation).expect("forward applies");
     for step in &inverse {
         snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
@@ -79,7 +74,7 @@ async fn inverse_restores_before() {
 }
 
 /// 🔣️ Both committed snapshots and the committed mutation are already canonical. `ReorderStep`
-/// declares `rename_all = "camelCase"` like its enum tag, so the wire spells `toIndex` beside
+/// declares `rename_all = "camelCase"` like its enum tag, so the wire spells `beforeId` beside
 /// `reorderStep`.
 #[semio_framework_async_macros::async_test]
 async fn committed_json_is_canonical() {

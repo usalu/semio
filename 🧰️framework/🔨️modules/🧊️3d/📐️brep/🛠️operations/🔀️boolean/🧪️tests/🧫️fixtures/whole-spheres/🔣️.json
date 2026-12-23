@@ -1,0 +1,575 @@
+{
+ "tolerance": {
+  "relative": 0.005
+ },
+ "circularSegments": 256,
+ "cases": [
+  {
+   "id": "coincident",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   },
+   "cut": null,
+   "intersect": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   }
+  },
+  {
+   "id": "coincident-turned-seams",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   },
+   "cut": null,
+   "intersect": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   }
+  },
+  {
+   "id": "concentric",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "radius": 0.5,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   },
+   "cut": {
+    "volume": 3.665191429188092,
+    "area": 15.707963267948966
+   },
+   "intersect": {
+    "volume": 0.5235987755982988,
+    "area": 3.141592653589793
+   }
+  },
+  {
+   "id": "concentric-inverted",
+   "a": {
+    "radius": 0.5,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   },
+   "cut": null,
+   "intersect": {
+    "volume": 0.5235987755982988,
+    "area": 3.141592653589793
+   }
+  },
+  {
+   "id": "contained",
+   "a": {
+    "radius": 2,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 0.5,
+    "centre": [
+     0.3,
+     -0.4,
+     0.6
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 33.510321638291124,
+    "area": 50.26548245743669
+   },
+   "cut": {
+    "volume": 32.98672286269282,
+    "area": 53.40707511102649
+   },
+   "intersect": {
+    "volume": 0.5235987755982988,
+    "area": 3.141592653589793
+   }
+  },
+  {
+   "id": "touching-inside",
+   "a": {
+    "radius": 2,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     0.6,
+     0,
+     0.8
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 33.510321638291124,
+    "area": 50.26548245743669
+   },
+   "cut": {
+    "volume": 29.321531433504735,
+    "area": 62.83185307179586
+   },
+   "intersect": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   }
+  },
+  {
+   "id": "touching-inside-inverted",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "b": {
+    "radius": 2,
+    "centre": [
+     0,
+     0,
+     1
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 33.510321638291124,
+    "area": 50.26548245743669
+   },
+   "cut": null,
+   "intersect": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   }
+  },
+  {
+   "id": "touching-outside",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     2,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 8.377580409572781,
+    "area": 25.132741228718345
+   },
+   "cut": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   },
+   "intersect": null
+  },
+  {
+   "id": "touching-outside-unequal",
+   "a": {
+    "radius": 1.5,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 0.5,
+    "centre": [
+     0,
+     1.2,
+     1.6
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 14.660765716752366,
+    "area": 31.41592653589793
+   },
+   "cut": {
+    "volume": 14.137166941154067,
+    "area": 28.274333882308138
+   },
+   "intersect": null
+  },
+  {
+   "id": "overlapping-along-z",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     1.2
+    ],
+    "turnDegrees": [
+     0,
+     0,
+     0
+    ]
+   },
+   "crossing": true,
+   "fuse": {
+    "volume": 7.506312046977212,
+    "area": 20.106192982974676
+   },
+   "cut": {
+    "volume": 3.3175218421908212,
+    "area": 12.566370614359172
+   },
+   "intersect": {
+    "volume": 0.8712683625955694,
+    "area": 5.026548245743669
+   }
+  },
+  {
+   "id": "overlapping-turned-seams",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     1.2,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": true,
+   "fuse": {
+    "volume": 7.506312046977212,
+    "area": 20.106192982974676
+   },
+   "cut": {
+    "volume": 3.3175218421908212,
+    "area": 12.566370614359172
+   },
+   "intersect": {
+    "volume": 0.8712683625955694,
+    "area": 5.026548245743669
+   }
+  },
+  {
+   "id": "overlapping-unequal",
+   "a": {
+    "radius": 2,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "b": {
+    "radius": 1,
+    "centre": [
+     1.2,
+     -0.9,
+     2.0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "crossing": true,
+   "fuse": {
+    "volume": 37.22132796034407,
+    "area": 58.74778262212914
+   },
+   "cut": {
+    "volume": 33.03253775555768,
+    "area": 50.57964172279567
+   },
+   "intersect": {
+    "volume": 0.4777838827334477,
+    "area": 4.08407044966673
+   }
+  },
+  {
+   "id": "overlapping-deep",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 1.5,
+    "centre": [
+     -0.4,
+     0.2,
+     0.4
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": true,
+   "fuse": {
+    "volume": 14.214790459636514,
+    "area": 28.405233576207713
+   },
+   "cut": {
+    "volume": 0.07762351848244808,
+    "area": 3.115412714809881
+   },
+   "intersect": {
+    "volume": 4.111166686303942,
+    "area": 12.435470920459597
+   }
+  },
+  {
+   "id": "disjoint",
+   "a": {
+    "radius": 1,
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     37,
+     58,
+     0
+    ]
+   },
+   "b": {
+    "radius": 0.5,
+    "centre": [
+     3,
+     0,
+     0
+    ],
+    "turnDegrees": [
+     -71,
+     13,
+     29
+    ]
+   },
+   "crossing": false,
+   "fuse": {
+    "volume": 4.71238898038469,
+    "area": 15.707963267948966
+   },
+   "cut": {
+    "volume": 4.1887902047863905,
+    "area": 12.566370614359172
+   },
+   "intersect": null
+  }
+ ]
+}

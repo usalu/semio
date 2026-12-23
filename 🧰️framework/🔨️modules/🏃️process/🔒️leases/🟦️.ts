@@ -13,7 +13,7 @@ import type {AcceptedPhysicalCleanupV1} from "../🧭️routing/📥️invocatio
 import { appendFileSync, closeSync, fstatSync, lstatSync, openSync, statSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statfsSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
-import {readLeaseQueueTicketV1,leaseDatabaseReplacedV1,leaseDatabaseUnopenableBusyV1,leaseFileBusyV1,leaseFilePortsV1,leaseRemovalOptionsV1,leaseUnopenablePausesV1,settleLeaseFileV1,type LeaseFilePortsV1} from "./🪟️windows/🟦️.ts";
+import {readLeaseQueueTicketV1,leaseDatabaseReacquirableV1,leaseDatabaseReplacedV1,leaseDatabaseUnopenableBusyV1,leaseFileBusyV1,leaseFilePortsV1,leaseRemovalOptionsV1,leaseUnopenablePausesV1,settleLeaseFileV1,type LeaseFilePortsV1} from "./🪟️windows/🟦️.ts";
 
 /** 🛑️ The refusal texts load when a refusal happens, never at startup: every entry that takes a lease stays inside its module budget. */
 const refuseProcessV1 = (...input: Parameters<typeof import("../📖️texts/🟦️.ts").refuseProcessV1>): ReturnType<typeof import("../📖️texts/🟦️.ts").refuseProcessV1> => (createRequire(import.meta.url)("../📖️texts/🟦️.ts") as typeof import("../📖️texts/🟦️.ts")).refuseProcessV1(...input);
@@ -230,7 +230,7 @@ async function openLeaseDatabaseWaitingV1(path:string,options:LeaseOptions,start
  for(let attempt=0;;attempt++){
   try{return await openDatabase(path,false,create);}
   catch(error){
-   const replaced=leaseDatabaseReplacedV1(error);
+   const replaced=leaseDatabaseReacquirableV1(error);
    if(!replaced&&!leaseDatabaseUnopenableBusyV1(error))throw error;
    if(attempt>=leaseUnopenablePausesV1.length)throw replaced?explainReplacedLeaseV1(error,path,attempt):explainUnopenableLeaseV1(error,path);
    const budget=remaining(options,started,cleanup);
@@ -359,7 +359,7 @@ async function acquireUngatedResourceLease(options: LeaseOptions,started:number,
       } catch (error) {
         try { database.exec("ROLLBACK"); } catch {}
         const code = error as { code?: string; errcode?: number; errno?: number };
-        if (leaseDatabaseReplacedV1(error)) { if (++replaced > leaseUnopenablePausesV1.length) throw explainReplacedLeaseV1(error, path, replaced - 1); try { database.close(); } catch {} await delay(Math.max(1, Math.min(leaseUnopenablePausesV1[replaced - 1]!, remaining(options, started, cleanup))), undefined, { signal: options.signal }).catch(failure => { options.signal.throwIfAborted(); throw failure; }); database = await openLeaseDatabaseWaitingV1(path, options, started, cleanup,!options[publishedOrFreshLeaseV1]); configured = false; continue; }
+        if (leaseDatabaseReacquirableV1(error)) { if (++replaced > leaseUnopenablePausesV1.length) throw explainReplacedLeaseV1(error, path, replaced - 1); try { database.close(); } catch {} await delay(Math.max(1, Math.min(leaseUnopenablePausesV1[replaced - 1]!, remaining(options, started, cleanup))), undefined, { signal: options.signal }).catch(failure => { options.signal.throwIfAborted(); throw failure; }); database = await openLeaseDatabaseWaitingV1(path, options, started, cleanup,!options[publishedOrFreshLeaseV1]); configured = false; continue; }
         if (code.code !== "SQLITE_BUSY" && code.errcode !== 5 && code.errno !== 5 && !(leaseDatabaseUnopenableBusyV1(error) && ++unopenable <= leaseUnopenablePausesV1.length)) throw code.code === "SQLITE_CANTOPEN" ? explainUnopenableLeaseV1(error, path) : error;
       }
       const elapsedMs = Date.now() - started;

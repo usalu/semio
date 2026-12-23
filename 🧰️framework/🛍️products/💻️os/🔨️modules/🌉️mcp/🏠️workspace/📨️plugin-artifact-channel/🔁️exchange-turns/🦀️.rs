@@ -38,7 +38,7 @@ impl PluginArtifactChannel {
 
     /// 🪆️ The inference dependencies a composed artifact's readers compose on read (design §20.15): one
     /// `child:<slot>/<childId>` → HEAD snapshot pack per owned member, read with `ReadChildHeads` from the guest that holds the document.
-    pub(super) fn read_child_heads(&mut self, instance: u32, scope: &ActivationScope) -> Result<Vec<(String, Vec<u8>)>, Fault> {
+    pub(crate) fn read_child_heads(&mut self, instance: u32, scope: &ActivationScope) -> Result<Vec<(String, Vec<u8>)>, Fault> {
         let seq = self.take_seq();
         match self.exchange_sequenced_scoped(instance, &store::AppCommand::ReadChildHeads { seq }, seq, scope)? {
             store::AppFrame::ChildHeads { entries, .. } => Ok(child_head_dependencies(entries)),
@@ -104,6 +104,11 @@ impl PluginArtifactChannel {
             self.rejected_command_builds.close_step(semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES);
             return Ok(CommandTurn::MoreWork);
         }
+        let left_behind = self.pending_exchanges.slots.iter().flatten().find(|pending| pending.instance != instance).map(|pending| (pending.instance, pending.seq));
+        if let Some((other, abandoned)) = left_behind {
+            self.retire_cancelled_command(other, abandoned)?;
+            return Ok(CommandTurn::MoreWork);
+        }
         begin_closing_abandoned_exchange(&self.pending_exchanges, &mut self.pending_command_closes, instance, seq)?;
         if let Some(seq) = self.pending_exchanges.get(instance).map(|pending| pending.seq) {
             if !self.pending_command_closes.is_active(u64::from(instance), seq) {
@@ -123,6 +128,15 @@ impl PluginArtifactChannel {
             return Err(Self::not_wired("AppCommand", "persistent command completion submit/poll/cancel authority is not admitted"));
         }
         if self.pending_exchanges.get(instance).is_none() {
+            if let Some(guest) = self.instances.get(&instance) {
+                if std::env::var_os("SEMIO_ESCROW_TRACE").is_some() {
+                    eprintln!("[semio-os-mcp] command spent={:?} (items, copy bytes, release bytes)", guest.spent_currencies());
+                }
+                guest.renew_command_currencies().map_err(|error| Self::not_wired("command currencies", format!("{error:?}")))?;
+                if std::env::var_os("SEMIO_ESCROW_TRACE").is_some() {
+                    eprintln!("[semio-os-mcp] escrow instance={instance} held={:?}", guest.held_escrow());
+                }
+            }
             if !self.pending_exchanges.can_insert(instance) || !self.pending_command_closes.can_insert(u64::from(instance)) || !self.rejected_command_builds.can_insert(u64::from(instance)) {
                 return Err(Fault { code: "budget.exceeded".to_string(), message: "fixed pending command authority is saturated or collided".to_string() });
             }

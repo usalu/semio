@@ -2,6 +2,9 @@
 
 use super::*;
 use crate::editor::rewriting::modes::edit;
+use crate::editor::rewriting::messages::Message;
+use crate::editor::rewriting::preview::run;
+use crate::editor::rewriting::retained_document_commands::REWRITING_DOCUMENT_TOOL_IDS;
 
 //#region 🔖️Manifest
 /// 🎯️ `create_rewriting_app` → `Editor::builder(TRINITY_REWRITING_DIALECT)…build_definition()` (contract
@@ -13,7 +16,7 @@ use crate::editor::rewriting::modes::edit;
 /// can supply (it was refused `missing operationsJson`), so it stays out of all three. `patchNodes`'
 /// `nodeIds` is optional: left empty, the verb patches the selected nodes.
 pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
-    Editor::builder(TRINITY_REWRITING_DIALECT).document(["semio", "trinity", "rewriting"])
+    let editor = Editor::builder(TRINITY_REWRITING_DIALECT).document(["semio", "trinity", "rewriting"])
             .artifact_kind(crate::standards::v1::subsets::any::schema::model::artifact_kind())
             .icon_id("trinity-rewriting")
             .mode_def(edit::definition())
@@ -49,69 +52,38 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 PanelGroup::Details,
                 TRINITY_REWRITING_PLAY_BODY_INSPECTION,
             )
-            .mutation_command("addRuleClause", LocalizedLabel::native("Add Rule Clause", "Regelklausel hinzufügen"), "document")
+            .tool(run::tool_definition())
             .mutation_command("resetRule", LocalizedLabel::native("Reset Rule", "Regel zurücksetzen"), "document")
-            .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document")
+            .action_destructive("resetRule")
+            .mutation_command("setActiveExample", Message::Examples.label(), "document")
             .action_destructive("setActiveExample")
-            .mutation_command("setParameter", LocalizedLabel::native("Set Parameter", "Parameter festlegen"), "document")
             .mutation_command("patchNodes", LocalizedLabel::native("Patch Nodes", "Knoten aktualisieren"), "document")
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("nodeGraphEdit", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"), ActionKind::Mutation).with_category("transform") })
-            .command(semio_plugin::CommandDefinition::bounded_catalog("setLhsJson", LocalizedLabel::native("Set LHS Json", "LHS-JSON festlegen"), "document", ActionKind::Mutation).with_in_palette(false))
-            .command(semio_plugin::CommandDefinition::bounded_catalog("setRhsJson", LocalizedLabel::native("Set RHS Json", "RHS-JSON festlegen"), "document", ActionKind::Mutation).with_in_palette(false))
             .action_with(semio_plugin::ActionDefinition::bounded_catalog("nodeGraphViewport", LocalizedLabel::native("Set Graph Viewport", "Graph-Ansicht festlegen"), ActionKind::View).with_category("view"))
             .mutation_command("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document")
+            .action_destructive("reorganize")
             .action_with(semio_plugin::ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers").with_category("mode"))
-            .action_interactive_job("nodeGraphViewport", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("setLodMode", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("addRuleClause", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("setActiveExample", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("resetRule", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_destructive("resetRule")
-            .action_interactive_job("setParameter", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("patchNodes", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("nodeGraphEdit", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("setLhsJson", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("setRhsJson", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_interactive_job("reorganize", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("addWorkingNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), ActionKind::Mutation).with_category("create"))
-            .action_interactive_job("addWorkingNode", semio_plugin::InteractiveJobClassification::Migrated)
-            .interaction(InteractionDefinition {
-                id: "graph".into(),
-                label: LocalizedLabel::native("Nodes", "Knoten"),
-                granularities: vec![GranularityDefinition { id: "node".into(), label: LocalizedLabel::native("Node", "Knoten"), icon_id: "circle".into() }],
-                hierarchy: HierarchyProvider::Topology,
-                hover: HoverSpec { transitive: true, ..HoverSpec::default() },
-                selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: true, broadcast: true },
-            })
-            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, vec![InteractionRef::new("graph")])
-            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_AFTER, vec![InteractionRef::new("graph")])
-            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_LHS, vec![InteractionRef::new("graph")])
-            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_RHS, vec![InteractionRef::new("graph")])
+            .action_with(semio_plugin::ActionDefinition::bounded_catalog("addWorkingNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), ActionKind::Mutation).with_category("create"));
+    let editor = VERBS.iter().fold(editor, |editor, verb| editor.action_with(semio_plugin::ActionDefinition::bounded_catalog(verb.id, verb.message.label(), if verb.mutation { ActionKind::Mutation } else { ActionKind::View }).with_category(verb.category)));
+    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(&["nodeGraphViewport", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
+    let editor = VERBS.iter().filter_map(|verb| verb.key.map(|key| (key, verb.id))).fold(editor, |editor, (key, id)| editor.keybinding(key, id));
+    let editor = SHORTCUTS.iter().fold(editor, |editor, (key, action, name, value)| editor.keybinding_with_args(*key, *action, semio_framework_value::DslValue::object([((*name).to_owned(), semio_framework_value::DslValue::String((*value).to_owned()))])));
+    editor
+            .interaction(graph_interaction(GRAPH_DOMAIN, LocalizedLabel::native("Graph", "Graph")))
+            .interaction(graph_interaction(RULE_DOMAIN, LocalizedLabel::native("Rule", "Regel")))
+            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, vec![InteractionRef::new(GRAPH_DOMAIN)])
+            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_AFTER, vec![InteractionRef::new(GRAPH_DOMAIN)])
+            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_LHS, vec![InteractionRef::new(RULE_DOMAIN)])
+            .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_RHS, vec![InteractionRef::new(RULE_DOMAIN)])
             .command_args("setActiveExample", vec![
-                ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
-                    ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label()),
-                ]).required(),
-            ])
-            .command_args("addRuleClause", vec![
-                ActionArgDef::select("kind", LocalizedLabel::native("Clause", "Klausel"), vec![
-                    ActionArgOption::new("where", LocalizedLabel::native("Where", "Wo")),
-                    ActionArgOption::new("create", LocalizedLabel::native("Create", "Erstellen")),
-                    ActionArgOption::new("merge", LocalizedLabel::native("Merge", "Zusammenführen")),
-                    ActionArgOption::new("set", LocalizedLabel::native("Set", "Setzen")),
-                    ActionArgOption::new("delete", LocalizedLabel::native("Delete", "Löschen")),
-                    ActionArgOption::new("parameter", LocalizedLabel::native("Parameter", "Parameter")),
-                ]).required(),
+                ActionArgDef::select("exampleId", Message::Examples.label(), crate::editor::rewriting::examples::all().into_iter().map(|example| ActionArgOption::new(example.id, example.label)).collect()).required(),
             ])
             .command_args("patchNodes", vec![
-                ActionArgDef::entity_ids("nodeIds", LocalizedLabel::native("Nodes (empty: selection)", "Knoten (leer: Auswahl)"), "graph", "node"),
+                ActionArgDef::entity_ids("nodeIds", LocalizedLabel::native("Nodes (empty: selection)", "Knoten (leer: Auswahl)"), GRAPH_DOMAIN, "node"),
                 ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![
-                    ActionArgOption::new("name", LocalizedLabel::native("Name", "Name")),
-                    ActionArgOption::new("kind", LocalizedLabel::native("Kind", "Art")),
+                    ActionArgOption::new("name", Message::Name.label()),
+                    ActionArgOption::new("kind", Message::Kind.label()),
                 ]).required(),
-                ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required(),
-            ])
-            .command_args("setParameter", vec![
-                ActionArgDef::text("name", LocalizedLabel::native("Parameter", "Parameter")).required(),
                 ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required(),
             ])
             .action_args("addWorkingNode", vec![
@@ -120,27 +92,87 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
             ])
-            .command_args("setLhsJson", vec![ActionArgDef::text("value", LocalizedLabel::native("LHS JSON", "LHS-JSON")).required()])
-            .command_args("setRhsJson", vec![ActionArgDef::text("value", LocalizedLabel::native("RHS JSON", "RHS-JSON")).required()])
+            .action_args("addRuleNode", vec![ActionArgDef::text("kind", Message::Kind.label())])
+            .action_args("addConnectedNode", vec![ActionArgDef::text("kind", Message::Kind.label())])
+            .action_args("renameVariable", vec![ActionArgDef::text("name", Message::Name.label()).required()])
+            .action_args("changeKind", vec![ActionArgDef::text("kind", Message::Kind.label())])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .keybinding("mod+alt+s", "commitCheckpoint")
             .io(rewriting_io())
             .action_describe("setLodMode", LocalizedLabel::native("Sets the level of detail the rule's graph window draws with; only that window's view changes.", "Legt die Detailstufe fest, mit der das Graphfenster der Regel zeichnet; nur die Ansicht dieses Fensters ändert sich."))
             .action_describe("patchNodes", LocalizedLabel::native("Sets the name or kind of the given nodes in the rule's example graph.", "Setzt Name oder Art der angegebenen Knoten im Beispielgraphen der Regel."))
-            .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole rewriting rule with the bundled demo rule, or with the blank default rule, by example id.", "Ersetzt die gesamte Umschreiberegel durch die mitgelieferte Demo-Regel oder die leere Standardregel, anhand der Beispiel-Id."))
-            .action_describe("addRuleClause", LocalizedLabel::native("Adds a clause of the given kind (where, create, merge, set, delete or parameter) to the rewriting rule; a where clause is only added once.", "Fügt der Umschreiberegel eine Klausel der angegebenen Art hinzu (where, create, merge, set, delete oder parameter); eine where-Klausel wird nur einmal hinzugefügt."))
-            .action_describe("resetRule", LocalizedLabel::native("Resets the rewriting rule to the blank default rule, discarding its pattern, clauses and parameters.", "Setzt die Umschreiberegel auf die leere Standardregel zurück und verwirft Muster, Klauseln und Parameter."))
-            .action_describe("setParameter", LocalizedLabel::native("Sets the bound value of one named rule parameter, parsed as a number, boolean or string according to its declared kind.", "Setzt den gebundenen Wert eines benannten Regelparameters, gelesen als Zahl, Wahrheitswert oder Zeichenkette gemäß seiner deklarierten Art."))
-            .action_describe("setLhsJson", LocalizedLabel::native("Replaces the rule's left-hand side, the graph pattern it matches, with the given JSON.", "Ersetzt die linke Seite der Regel, das Graphmuster, das sie erkennt, durch das angegebene JSON."))
-            .action_describe("setRhsJson", LocalizedLabel::native("Replaces the rule's right-hand side, what it writes for each match, with the given JSON and resets the parameter bindings to their defaults.", "Ersetzt die rechte Seite der Regel, was sie für jeden Treffer schreibt, durch das angegebene JSON und setzt die Parameterbindungen auf ihre Standardwerte zurück."))
+            .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole rewriting rule with a shipped example, by example id.", "Ersetzt die gesamte Umschreiberegel durch ein mitgeliefertes Beispiel, anhand der Beispiel-Id."))
+            .action_describe("resetRule", LocalizedLabel::native("Resets the rewriting rule to the blank default rule.", "Setzt die Umschreiberegel auf die leere Standardregel zurück."))
             .action_describe("reorganize", LocalizedLabel::native("Drops every manual node position of the rule graph so it is laid out automatically again.", "Verwirft alle manuellen Knotenpositionen des Regelgraphen, sodass er wieder automatisch angeordnet wird."))
             .action_describe("addWorkingNode", LocalizedLabel::native("Adds one node to the rule's example graph at x, y, named with the first free id unless a name is given.", "Fügt dem Beispielgraphen der Regel einen Knoten an x, y hinzu, benannt mit der ersten freien Id, sofern kein Name angegeben ist."))
             .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
             .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
-            .action_destructive("setLhsJson")
-            .action_destructive("setRhsJson")
-            .action_destructive("reorganize")
             .build_definition()
 }
+
+/// 🕹️ One flat pick domain.
+fn graph_interaction(id: &str, label: LocalizedLabel) -> InteractionDefinition {
+    InteractionDefinition {
+        id: id.into(),
+        label,
+        granularities: vec![GranularityDefinition { id: "node".into(), label: LocalizedLabel::native("Node", "Knoten"), icon_id: "circle".into() }],
+        hierarchy: HierarchyProvider::Topology,
+        hover: HoverSpec::default(),
+        selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
+    }
+}
+
+/// 🔣️ One rewriting verb of the palette, with its key.
+pub struct Verb {
+    pub id: &'static str,
+    pub message: Message,
+    pub mutation: bool,
+    pub category: &'static str,
+    pub key: Option<&'static str>,
+}
+
+const fn verb(id: &'static str, message: Message, mutation: bool, category: &'static str, key: Option<&'static str>) -> Verb {
+    Verb { id, message, mutation, category, key }
+}
+
+/// 🗂️ Every rewriting verb. Verbs with arguments keep their argument forms; keys cover the gestures without arguments.
+pub const VERBS: &[Verb] = &[
+    verb("addRuleNode", Message::AddNode, true, "create", Some("shift+n")),
+    verb("addConnectedNode", Message::AddConnected, true, "create", Some("shift+e")),
+    verb("connectSelected", Message::ConnectSelected, true, "create", Some("shift+w")),
+    verb("setRole", Message::Role, true, "transform", None),
+    verb("deleteRuleElements", Message::Delete, true, "transform", None),
+    verb("renameVariable", Message::Name, true, "transform", None),
+    verb("changeKind", Message::Kind, true, "transform", None),
+    verb("toggleDirected", Message::Directed, true, "transform", None),
+    verb("toggleEnsure", Message::Ensure, true, "transform", None),
+    verb("addPort", Message::AddPort, true, "transform", None),
+    verb("removePort", Message::RemovePort, true, "transform", None),
+    verb("setAssignment", Message::AddAssignment, true, "transform", None),
+    verb("removeAssignment", Message::RemoveAssignment, true, "transform", None),
+    verb("setCondition", Message::Condition, true, "transform", None),
+    verb("setStrategy", Message::Strategy, true, "settings", None),
+    verb("setParameter", Message::Parameters, true, "settings", None),
+    verb("addParameter", Message::NewParameter, true, "settings", None),
+    verb("removeParameter", Message::RemoveParameter, true, "settings", None),
+    verb("ruleFromSelection", Message::RuleFromSelection, true, "create", Some("shift+r")),
+    verb("selectMatch", Message::NextMatch, false, "view", None),
+    verb("scrubStep", Message::NextStep, false, "view", None),
+    verb("cancelPreview", Message::Cancel, false, "view", Some("shift+x")),
+    verb("restartPreview", Message::Restart, false, "view", None),
+    verb("applyRewrite", Message::Apply, true, "transform", Some("mod+enter")),
+];
+
+/// ⌨️ Keys of the verbs that carry one fixed argument: the four roles, the match and the step.
+pub const SHORTCUTS: &[(&str, &str, &str, &str)] = &[
+    ("shift+p", "setRole", "role", "preserve"),
+    ("shift+d", "setRole", "role", "delete"),
+    ("shift+c", "setRole", "role", "create"),
+    ("shift+f", "setRole", "role", "forbid"),
+    ("alt+left", "selectMatch", "to", "previous"),
+    ("alt+right", "selectMatch", "to", "next"),
+    ("alt+up", "scrubStep", "to", "next"),
+    ("alt+down", "scrubStep", "to", "previous"),
+];
 //#endregion 🔖️Manifest

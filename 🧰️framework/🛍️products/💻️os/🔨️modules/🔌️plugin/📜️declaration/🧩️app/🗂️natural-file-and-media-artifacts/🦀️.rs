@@ -17,6 +17,9 @@ use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_ui_locale::LocalizedLabel;
 use std::mem::size_of;
 
+#[path = "♻️retirement/🦀️.rs"]
+pub mod natural_file_retirement;
+
 /// 📄️ One editor-owned natural-file codec, matched exactly to its declared representation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NaturalFileCodec {

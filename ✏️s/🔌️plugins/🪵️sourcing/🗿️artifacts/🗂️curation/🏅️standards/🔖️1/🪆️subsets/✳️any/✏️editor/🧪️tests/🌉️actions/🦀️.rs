@@ -6,6 +6,8 @@ use crate::{CurationSnapshot, SOURCING_CURATION_SCHEMA};
 use crate::editor::sourcing::config::{SetContributionsEdit, ToggleFilterModuleEdit, SetFilterQueryEdit, SourcingCurationConfig, SourcingCurationConfigMutation};
 use crate::editor::sourcing::modes::edit::windows::{curated, grid, pool, preview};
 use crate::editor::sourcing::commands::{curation_add, curation_remove, curation_set_count, drop_on_curated, drop_on_pool, load_document_json, set_active_example, set_contributions, set_filter_min_availability, set_filter_module, set_filter_query, set_filter_typology, sort_table, stock_from_catalogue};
+use crate::editor::sourcing::commands::files::{export_curation_file, import_curation_file, open_curation_file};
+use crate::editor::sourcing::{SourcingCurationFileJobFactory, SOURCING_CURATION_FILE_TOOL_IDS};
 use crate::editor::sourcing::modes::edit;
 use crate::editor::sourcing::{SOURCING_CURATION_BOUNDED_TOOL_IDS, SOURCING_CURATION_CONFIG_GRANT_BYTES, SOURCING_CURATION_CONFIG_STORE_MAXIMUM_BYTES, SOURCING_CURATION_CONFIG_STORE_MAXIMUM_ITEMS, SOURCING_CURATION_RETAINED_RAW_BYTES, SourcingCurationApp, SourcingCurationBoundedCommandJobFactory, SourcingCurationCommand, SourcingCurationStockJobFactory, SOURCING_CURATION_STOCK_TOOL_IDS, create_sourcing_curation_app, prepare_sourcing_curation_config, sourcing_curation_config_mutation_retained_bytes};
 use crate::editor::sourcing::editor_vocabulary::{sourcing_curation_io, DEMO_STOCK_EXAMPLE_ID, EMPTY_EXAMPLE_ID, SOURCING_CURATION_CONFIG_CONTRIBUTIONS_BYTES, SOURCING_CURATION_CONFIG_TEXT_BYTES};
@@ -32,7 +34,7 @@ async fn command_ids_are_unique_and_match_the_declared_manifest_actions() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 14, "every SourcingCurationCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 17, "every SourcingCurationCommand row must be covered by every_command()");
 }
 
 /// 🌉️ LAW: the PRODUCTION action bridge covers every declared row. `ArtifactEditor`'s default
@@ -134,6 +136,9 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "setFilterMinAvailability" => "filter-min-availability",
             "sortTable" => "sort-table",
             "setContributions" => "contributions",
+            "exportCurationFile" => "export-curation-file",
+            "openCurationFile" => "open-curation-file",
+            "importCurationFile" => "import-curation-file",
             other => panic!("expected_wire_key: unhandled command id {other}"),
         }
     }
@@ -187,6 +192,9 @@ fn every_command() -> Vec<SourcingCurationCommand> {
         SourcingCurationCommand::SetFilterMinAvailability(set_filter_min_availability::SetFilterMinAvailability { delta: Some(1.0), value: None }),
         SourcingCurationCommand::SortTable(sort_table::SortTable { column_id: "availability".into(), direction: "desc".into() }),
         SourcingCurationCommand::SetContributions(set_contributions::SetContributions { json: "[]".into() }),
+        SourcingCurationCommand::ExportCurationFile(export_curation_file::ExportCurationFile { format: "csv".into() }),
+        SourcingCurationCommand::OpenCurationFile(open_curation_file::OpenCurationFile {}),
+        SourcingCurationCommand::ImportCurationFile(import_curation_file::ImportCurationFile { name: "curation.csv".into(), payload: "objectId,count".into() }),
     ]
 }
 //#endregion 🔖️CommandSurface
@@ -236,6 +244,9 @@ fn retained_factories_declare_every_publication_lane() {
         assert_eq!(lane_of(tool_id), [ArtifactToolPublicationLane::Config], "{tool_id} publishes view state only");
     }
     assert_eq!(lane_of("setGridInstanceDisplay"), [ArtifactToolPublicationLane::WindowConfig], "grid display mode is per-window config");
+    let files = <SourcingCurationFileJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
+    assert_eq!(files.iter().map(|contract| contract.tool_id).collect::<Vec<_>>(), SOURCING_CURATION_FILE_TOOL_IDS);
+    assert_eq!(files.iter().map(|contract| contract.lanes).collect::<Vec<_>>(), [&[ArtifactToolPublicationLane::HostOnly][..], &[ArtifactToolPublicationLane::HostOnly][..], &[ArtifactToolPublicationLane::Artifact][..]], "export and picker answer effects, an import publishes curated-selection mutations");
     let stock = <SourcingCurationStockJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
     assert_eq!(stock.iter().map(|contract| (contract.tool_id, contract.lanes)).collect::<Vec<_>>(), [("stockFromCatalogue", &[ArtifactToolPublicationLane::HostOnly][..])], "the resumable restock replaces the whole document through an effect");
     assert_eq!(<SourcingCurationStockJobFactory as semio_framework::ToolJobFactory>::execution_contract(&SourcingCurationStockJobFactory::new("c")).shape, semio_framework::ToolExecutionShape::Resumable, "restock checkpoints, so its progress and Cancel control are visible");
@@ -292,12 +303,12 @@ async fn sourcing_curation_io_and_catalog_export_round_trip() {
 /// route, and it is the ONLY command of this app that is not a retained tool.
 #[test]
 fn retained_route_catalog_covers_every_ui_reachable_command() {
-    let mut routes = SOURCING_CURATION_BOUNDED_TOOL_IDS.iter().chain(SOURCING_CURATION_STOCK_TOOL_IDS).copied().collect::<Vec<_>>();
+    let mut routes = SOURCING_CURATION_BOUNDED_TOOL_IDS.iter().chain(SOURCING_CURATION_STOCK_TOOL_IDS).chain(SOURCING_CURATION_FILE_TOOL_IDS).copied().collect::<Vec<_>>();
     let declared = routes.len();
     routes.sort_unstable();
     routes.dedup();
     assert_eq!(routes.len(), declared, "no route is declared twice");
-    assert_eq!(routes.len(), 15);
+    assert_eq!(routes.len(), 18);
 }
 
 #[semio_framework_async_macros::async_test]

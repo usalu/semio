@@ -170,21 +170,21 @@ pub fn canvas_picks_on_click(meta: &[serde_json::Value]) -> bool {
 }
 
 /// 🎯️ The `interactionSelect` domain and targets JSON of a primary click at `screen`: the topmost target there by `pickId`
-/// (else its own id), no target over empty canvas; `None` when the host does not select on this canvas.
-pub fn canvas_pick_select(layers_json: &str, camera: &Affine, screen: [f64; 2]) -> Option<(String, String)> {
-    pick_select_of(&serde_json::from_str::<Vec<ContextLayer>>(layers_json).unwrap_or_default(), camera, screen)
+/// (else its own id), no target over empty canvas; `None` when the host does not select on this canvas. `tolerance` is in screen pixels.
+pub fn canvas_pick_select(layers_json: &str, camera: &Affine, screen: [f64; 2], tolerance: f64) -> Option<(String, String)> {
+    pick_select_of(&serde_json::from_str::<Vec<ContextLayer>>(layers_json).unwrap_or_default(), camera, screen, tolerance)
 }
 
 /// 🎥️ [`canvas_pick_select`] for a surface painted at `bounds` under the camera `(x, y, zoom)`.
 pub fn canvas_pick_select_at(canvas: &ui_scene::Canvas2dScene, (x, y, zoom): (f64, f64, f64), bounds: Rect, point: [f64; 2]) -> Option<(String, String)> {
     let camera = Affine::camera(x, y, zoom, f64::from(bounds.x), f64::from(bounds.y), f64::from(bounds.w), f64::from(bounds.h));
-    pick_select_of(&semio_renderer_wgpu_scene_state::canvas_layers::<ContextLayer>(canvas), &camera, point)
+    pick_select_of(&semio_renderer_wgpu_scene_state::canvas_layers::<ContextLayer>(canvas), &camera, point, CANVAS_PICK_TOLERANCE_PX)
 }
 
-fn pick_select_of(layers: &[ContextLayer], camera: &Affine, screen: [f64; 2]) -> Option<(String, String)> {
+fn pick_select_of(layers: &[ContextLayer], camera: &Affine, screen: [f64; 2], tolerance: f64) -> Option<(String, String)> {
     let meta = layers.iter().find(|layer| layer.role.as_deref() == Some("meta")).filter(|meta| meta.pick_select == Some(true))?;
     let pick = meta.pick.as_ref()?;
-    let hit = context_target_of(layers, camera, screen, CANVAS_PICK_TOLERANCE_PX).hit;
+    let hit = context_target_of(layers, camera, screen, tolerance).hit;
     let id = hit.map(|hit| layers.iter().find(|layer| layer.id.as_deref() == Some(hit.as_str())).and_then(|layer| layer.pick_id.clone()).unwrap_or(hit));
     let targets: Vec<serde_json::Value> = id.iter().map(|id| serde_json::json!({ "granularity": pick.granularity, "id": id })).collect();
     Some((pick.domain_id.clone(), serde_json::Value::Array(targets).to_string()))

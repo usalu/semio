@@ -348,7 +348,14 @@ fn the_source_size_equals_the_corpus_of_the_typescript_and_python_implementation
         let root = scratch("tree");
         for file in tree["files"].as_array().unwrap() {
             let (path, lines, mods) = (file[0].as_str().unwrap(), file[1].as_u64().unwrap() as usize, file[2].as_array().unwrap());
-            let text = if path.ends_with(".rs") { mods.iter().map(|module| format!("mod {};\n", module.as_str().unwrap())).collect::<String>() + &"\n".repeat(lines - mods.len()) } else { "x".to_owned() };
+            let mut declared = mods.iter().map(|module| format!("mod {};\n", module.as_str().unwrap())).collect::<String>();
+            for mount in file[3].as_array().into_iter().flatten() {
+                let inline = mount["inline"].as_array().unwrap();
+                for module in inline { declared += &format!("#[path = \"{}\"]\nmod {} {{\n", module[1].as_str().unwrap(), module[0].as_str().unwrap()); }
+                declared += &format!("#[path = \"{}\"]\nmod {};\n{}", mount["path"].as_str().unwrap(), mount["name"].as_str().unwrap(), "}\n".repeat(inline.len()));
+            }
+            let padding = lines.saturating_sub(declared.matches('\n').count());
+            let text = if path.ends_with(".rs") { declared + &"\n".repeat(padding) } else { "x".to_owned() };
             plant(&root, &[(path, &text)]);
         }
         assert_eq!(broker::source_lines(root.join("lib.rs").to_str().unwrap()), tree["lines"].as_u64().unwrap(), "{}", tree["id"]);

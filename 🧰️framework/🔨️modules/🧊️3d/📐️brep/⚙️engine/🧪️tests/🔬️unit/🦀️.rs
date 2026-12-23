@@ -13,10 +13,10 @@ async fn control_point_curves_are_clamped_or_periodic_b_splines() {
     let corner = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 2.0, 0.0]];
     let (open, breaks) = kernel.control_point_curve_sync(&corner, 2, false).expect("open spline");
     assert_eq!(breaks, vec![0.0, 1.0]);
-    let middle = kernel.curve_point_sync(&open, 0.5).expect("mid point");
+    let middle = kernel.curve_point_sync(&open, 0.5).expect("mid point").0;
     assert!((middle[0] - 1.5).abs() < 1e-12 && (middle[1] - 0.5).abs() < 1e-12, "{middle:?}");
     let (ring, breaks) = kernel.control_point_curve_sync(&corner, 2, true).expect("closed spline");
-    let (start, end) = (kernel.curve_point_sync(&ring, breaks[0]).expect("start"), kernel.curve_point_sync(&ring, breaks[breaks.len() - 1]).expect("end"));
+    let (start, end) = (kernel.curve_point_sync(&ring, breaks[0]).expect("start").0, kernel.curve_point_sync(&ring, breaks[breaks.len() - 1]).expect("end").0);
     assert!((0..3).all(|axis| (start[axis] - end[axis]).abs() < 1e-12), "{start:?} {end:?}");
     assert!(kernel.control_point_curve_sync(&corner, 3, false).is_err(), "degree 3 needs four points");
 }
@@ -30,7 +30,7 @@ async fn smooth_curves_pass_through_every_point_open_and_closed() {
         let (curve, breaks) = kernel.smooth_curve_sync(&points, closed).expect("smooth curve");
         assert_eq!(breaks.len(), points.len() + usize::from(closed));
         for (index, parameter) in breaks.iter().enumerate() {
-            let found = kernel.curve_point_sync(&curve, *parameter).expect("point");
+            let found = kernel.curve_point_sync(&curve, *parameter).expect("point").0;
             let wanted = points[index % points.len()];
             assert!((0..3).all(|axis| (found[axis] - wanted[axis]).abs() < 1e-6), "closed {closed}, point {index}: {found:?}");
         }

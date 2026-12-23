@@ -3,12 +3,75 @@
 use super::*;
 
 // #region 🔖️Pipeline
-/// 🧊️ Coarsest-needed TSDF voxel in the normalised reconstruction frame; see
-/// [`ReconstructionEngine::meshing_voxel`].
-const MIN_MESHING_VOXEL: f64 = 0.2;
+/// 🧊️ Finest voxel in dense-image pixel footprints: below it the lattice samples depth noise.
+const VOXEL_PIXEL_FOOTPRINTS: f64 = 2.0;
 
-/// 🧊️ Truncation floor in voxels: a band thinner than this leaves the observed sheet full of gaps.
-const MIN_TRUNCATION_VOXELS: f64 = 2.0;
+/// 🧊️ Truncation band in voxels: a thinner band leaves the observed sheet full of gaps, a wider one
+/// thickens it.
+const TRUNCATION_VOXELS: (f64, f64) = (3.0, 6.0);
+
+/// 🔎️ Long edge of the images dense stereo matches and of the depth maps it keeps.
+const DENSE_LONG_EDGE_PX: u32 = 640;
+
+/// 🧠️ Most pixels all depth maps of a run hold together, at 8 bytes each.
+const DENSE_DEPTH_PIXELS_MAX: usize = 14_000_000;
+
+/// 🔎️ Integer factor by which dense stereo reduces a `width`×`height` frame when `views` frames get a depth map: down to
+/// [`DENSE_LONG_EDGE_PX`], and further until all depth maps fit [`DENSE_DEPTH_PIXELS_MAX`].
+pub(super) fn dense_factor(width: u32, height: u32, views: usize) -> u32 {
+    let edge = width.max(height).div_ceil(DENSE_LONG_EDGE_PX).max(1);
+    let pixels = |factor: u32| (width / factor) as usize * (height / factor) as usize * views;
+    (edge..width.min(height).max(edge)).find(|&factor| pixels(factor) <= DENSE_DEPTH_PIXELS_MAX).unwrap_or(edge)
+}
+
+/// 🧠️ Pixel bytes all texture views of one mesh may take together.
+const TEXTURE_VIEW_BYTES: usize = 64 * 1024 * 1024;
+
+/// 🔎️ Least integer factor by which `views` frames of `width`×`height` fit [`TEXTURE_VIEW_BYTES`].
+pub(super) fn texture_factor(width: u32, height: u32, views: usize) -> u32 {
+    let bytes = |factor: u32| (width / factor) as usize * (height / factor) as usize * 4 * views;
+    (1..width.min(height).max(1)).find(|&factor| bytes(factor) <= TEXTURE_VIEW_BYTES).unwrap_or(1)
+}
+
+/// 🟫️ The mean colour of the `factor`×`factor` block at `column`, `row` of the reduced image.
+/// 🌫️ Appends at most `share` world points of `map`, taken evenly from the pixels at least as confident as the average one. It
+/// looks at about four pixels per point, so its cost does not grow with the map.
+pub(super) fn sample_depth_map(map: &remodeling_dense::DepthMap, camera: &(remodeling_camera::CameraPose, remodeling_camera::Intrinsics), share: usize, into: &mut Vec<[f64; 3]>) {
+    let stride = (map.depth.len() / share.max(1).saturating_mul(4)) | 1;
+    let seen = || (0..map.depth.len()).step_by(stride).filter(|&index| map.depth[index] > 0.0);
+    let (count, sum) = seen().fold((0u64, 0u64), |(count, sum), index| (count + 1, sum + u64::from(map.confidence[index])));
+    if count == 0 || share == 0 {
+        return;
+    }
+    let confident = |index: &usize| u64::from(map.confidence[*index]) * count >= sum;
+    let total = seen().filter(confident).count();
+    let world = camera.0 .0.inverse();
+    let chosen = seen().filter(confident).step_by(total.div_ceil(share).max(1));
+    into.extend(chosen.map(|index| {
+        let (x, y) = (index % map.width as usize, index / map.width as usize);
+        let ray = camera.1.unproject_ray([x as f64, y as f64]);
+        let depth = f64::from(map.depth[index]) / ray[2];
+        world.act([ray[0] * depth, ray[1] * depth, ray[2] * depth])
+    }));
+}
+
+fn block_average(image: &remodeling_image::ImageRgba8, factor: u32, column: usize, row: usize) -> [u8; 4] {
+    let factor = factor as usize;
+    let mut sum = [0u32; 4];
+    for y in row * factor..(row + 1) * factor {
+        let start = (y * image.width as usize + column * factor) * 4;
+        for pixel in image.data[start..start + factor * 4].chunks_exact(4) {
+            sum.iter_mut().zip(pixel).for_each(|(sum, &value)| *sum += u32::from(value));
+        }
+    }
+    sum.map(|sum| ((sum + (factor * factor) as u32 / 2) / (factor * factor) as u32) as u8)
+}
+
+/// 📷️ Intrinsics of the image reduced by block averaging `factor`×`factor` pixels.
+pub(super) fn reduced_intrinsics(intrinsics: remodeling_camera::Intrinsics, factor: u32) -> remodeling_camera::Intrinsics {
+    let scale = 1.0 / f64::from(factor.max(1));
+    remodeling_camera::Intrinsics { fx: intrinsics.fx * scale, fy: intrinsics.fy * scale, cx: (intrinsics.cx + 0.5) * scale - 0.5, cy: (intrinsics.cy + 0.5) * scale - 0.5, skew: intrinsics.skew * scale, distortion: intrinsics.distortion }
+}
 
 /// ✅️ Relative depth agreement two views' pixels need to count as one surface point. PatchMatch at
 /// the interactive iteration counts is ~1.5 % noisy in depth, so the batch default of 1 % rejected
@@ -16,14 +79,14 @@ const MIN_TRUNCATION_VOXELS: f64 = 2.0;
 const FUSION_MAX_RELATIVE_DEPTH_DIFF: f32 = 0.03;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
-enum DenseStereoPhase {
+pub enum DenseStereoPhase {
     ReferenceLuma,
     SourceLuma,
     PatchMatch,
 }
 
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct DenseStereoPreparation {
+pub struct DenseStereoPreparation {
     pub(super) phase: DenseStereoPhase,
     reference_frame: usize,
     reference_camera: (remodeling_camera::CameraPose, remodeling_camera::Intrinsics),
@@ -32,6 +95,7 @@ pub(super) struct DenseStereoPreparation {
     pub source_grays: Vec<(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)>,
     pub(super) source: usize,
     pub(super) pixel: usize,
+    factor: u32,
     /// 🌫️ The run's PatchMatch configuration with this view's own depth range (see
     /// [`sparse_depth_range`]).
     pub(super) dense: remodeling_dense::PatchMatchConfig,
@@ -39,7 +103,7 @@ pub(super) struct DenseStereoPreparation {
 }
 
 #[derive(semio_framework_value::RetireOwned)]
-struct TextureViewPreparation {
+pub struct TextureViewPreparation {
     pub(super) pose: remodeling_camera::CameraPose,
     pub(super) intrinsics: remodeling_camera::Intrinsics,
     pub image: remodeling_image::ImageRgba8,
@@ -47,9 +111,9 @@ struct TextureViewPreparation {
 }
 
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct MeshingPreparation {
-    sparse_cursor: usize,
+pub struct MeshingPreparation {
     dense_cursor: usize,
+    reach: ([f64; 3], [f64; 3]),
     pub bounds_min: [f64; 3],
     pub bounds_max: [f64; 3],
     view_cursor: usize,
@@ -78,12 +142,18 @@ pub(super) struct FinalizationPreparation {
 }
 
 impl MeshingPreparation {
-    pub(super) fn new() -> Self {
-        Self { sparse_cursor: 0, dense_cursor: 0, bounds_min: [f64::INFINITY; 3], bounds_max: [f64::NEG_INFINITY; 3], view_cursor: 0, active_view: None, views: Vec::new() }
+    /// 🆕️ A walk seeded with the sparse points' robust box; dense points widen it by at most a quarter
+    /// of its longest side.
+    pub(super) fn new(sparse: &[[f64; 3]]) -> Self {
+        let (bounds_min, bounds_max) = robust_bounds(sparse).unwrap_or(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]));
+        let margin = (0..3).map(|axis| bounds_max[axis] - bounds_min[axis]).fold(0.0, f64::max) * 0.25;
+        let reach = if margin > 0.0 { (bounds_min.map(|value| value - margin), bounds_max.map(|value| value + margin)) } else { ([f64::NEG_INFINITY; 3], [f64::INFINITY; 3]) };
+        Self { dense_cursor: 0, bounds_min, bounds_max, reach, view_cursor: 0, active_view: None, views: Vec::new() }
     }
 
     fn include(&mut self, point: [f64; 3]) {
         for (axis, coordinate) in point.into_iter().enumerate() {
+            let coordinate = coordinate.clamp(self.reach.0[axis], self.reach.1[axis]);
             self.bounds_min[axis] = self.bounds_min[axis].min(coordinate);
             self.bounds_max[axis] = self.bounds_max[axis].max(coordinate);
         }
@@ -113,6 +183,9 @@ impl ReconstructionEngine {
                     normalize_reconstruction_frame(&mut reconstruction);
                     self.reconstruction = Some(reconstruction);
                     preparation.phase = FinalizationPhase::CameraIndex;
+                    if let Some(recorded) = self.recorded.as_mut() {
+                        recorded.push(EngineObservation::FrameNormalized);
+                    }
                 }
             }
             FinalizationPhase::CameraIndex => {
@@ -156,16 +229,30 @@ impl ReconstructionEngine {
             }
             FinalizationPhase::DenseCameras => {
                 let cameras = self.reconstruction.as_ref().map_or(0, |reconstruction| reconstruction.cameras.len());
-                let dense_count = if self.params.max_dense_cameras == 0 { cameras.min(12) } else { cameras.min(self.params.max_dense_cameras).min(12) };
-                if preparation.dense_cursor < dense_count {
-                    let index = if dense_count <= 1 { 0 } else { preparation.dense_cursor * cameras.saturating_sub(1) / dense_count.saturating_sub(1) };
-                    self.dense_camera_indices.push(index);
-                    preparation.dense_cursor += 1;
-                } else {
-                    self.depth_maps = Vec::with_capacity(self.dense_camera_indices.len());
-                    self.stage_cursor = 0;
-                    preparation.phase = FinalizationPhase::Done;
+                if let Some(reconstruction) = &self.reconstruction {
+                    let max = if self.params.max_dense_cameras == 0 { DENSE_VIEWS_MAX } else { self.params.max_dense_cameras.min(DENSE_VIEWS_MAX) };
+                    let centres: Vec<[f64; 3]> = reconstruction.cameras.iter().map(|(_, pose)| pose.0.inverse().act([0.0; 3])).collect();
+                    let axes: Vec<[f64; 3]> = reconstruction.cameras.iter().zip(&centres).map(|((_, pose), centre)| {
+                        let ahead = pose.0.inverse().act([0.0, 0.0, 1.0]);
+                        std::array::from_fn(|axis| ahead[axis] - centre[axis])
+                    }).collect();
+                    let mut seen = vec![Vec::new(); cameras];
+                    for &(camera, point, _) in &self.observations {
+                        seen[camera].push(point);
+                    }
+                    let mut depths: Vec<f64> = self.observations.iter().step_by(self.observations.len().div_ceil(256).max(1)).map(|&(camera, point, _)| reconstruction.cameras[camera].1 .0.act(reconstruction.points[point])[2]).filter(|depth| *depth > 0.0).collect();
+                    depths.sort_by(f64::total_cmp);
+                    let depth = depths.get(depths.len() / 2).copied().unwrap_or(0.0);
+                    self.dense_camera_indices = dense_view_indices(&centres, &axes, &seen, reconstruction.points.len(), depth, max);
                 }
+                let views = self.dense_camera_indices.len();
+                self.depth_maps = Vec::with_capacity(views);
+                self.stage_cursor = 0;
+                preparation.phase = FinalizationPhase::Done;
+                if views < cameras {
+                    self.record(EngineObservation::DenseViewsChosen { views, cameras });
+                }
+                return true;
             }
             FinalizationPhase::Done => return true,
         }
@@ -176,10 +263,10 @@ impl ReconstructionEngine {
     /// registered neighbors; returns whether more cameras remain.
     pub(super) fn step_dense_stereo(&mut self) -> bool {
         const LUMA_PIXELS_PER_STEP: usize = 2_048;
-        const PATCH_SAMPLES_PER_STEP: usize = 648;
-        let patch_side = 2 * self.params.dense.window_radius.clamp(1, 4) as usize + 1;
+        const PATCH_SAMPLES_PER_STEP: usize = 4_096;
+        let window_samples = remodeling_dense::window_offsets(self.params.dense.window_radius.clamp(1, 4)).count();
         let patch_sources = self.params.dense_source_views.clamp(1, 8);
-        let patch_pixels_per_step = (PATCH_SAMPLES_PER_STEP / (patch_side * patch_side * patch_sources)).max(1);
+        let patch_pixels_per_step = (PATCH_SAMPLES_PER_STEP / (window_samples * patch_sources)).max(1);
         let n_dense = self.dense_camera_indices.len();
         if n_dense == 0 {
             return false;
@@ -192,31 +279,45 @@ impl ReconstructionEngine {
             let ci = self.dense_camera_indices[slot];
             let reconstruction = self.reconstruction.as_ref().expect("dense requires reconstruction");
             let (reference_frame, pose) = reconstruction.cameras[ci];
-            let intrinsics = reconstruction.intrinsics[&reference_frame];
-            let source_frames = neighbor_camera_indices(ci, reconstruction.cameras.len(), self.params.dense_source_views.min(8)).into_iter().map(|neighbor| {
-                let (frame, pose) = reconstruction.cameras[neighbor];
-                (frame, pose, reconstruction.intrinsics[&frame])
-            }).collect();
             let reference = &self.frames[reference_frame].image;
-            let (depth_min, depth_max) = sparse_depth_range(&reconstruction.points, &pose, &self.params.dense);
+            let factor = dense_factor(reference.width, reference.height, n_dense);
+            let intrinsics = reduced_intrinsics(reconstruction.intrinsics[&reference_frame], factor);
+            let (depth_min, depth_max) = sparse_depth_range(&reconstruction.points, &self.observations, ci, &pose, &self.params.dense);
+            let centres: Vec<[f64; 3]> = reconstruction.cameras.iter().map(|(_, pose)| pose.0.inverse().act([0.0; 3])).collect();
+            let min_baseline = MIN_SOURCE_BASELINE_SHARE * f64::from(depth_min * depth_max).sqrt();
+            let source_frames = source_camera_indices(ci, &centres, min_baseline, self.params.dense_source_views.min(8)).into_iter().map(|neighbor| {
+                let (frame, pose) = reconstruction.cameras[neighbor];
+                (frame, pose, reduced_intrinsics(reconstruction.intrinsics[&frame], factor))
+            }).collect();
+            let (width, height) = (reference.width / factor, reference.height / factor);
             let dense = remodeling_dense::PatchMatchConfig { depth_min, depth_max, ..self.params.dense };
             self.dense_preparation = Some(DenseStereoPreparation {
                 phase: DenseStereoPhase::ReferenceLuma,
                 reference_frame,
                 reference_camera: (pose, intrinsics),
                 source_frames,
-                reference_gray: remodeling_image::ImageGray { width: reference.width, height: reference.height, data: Vec::with_capacity(reference.width as usize * reference.height as usize) },
+                reference_gray: remodeling_image::ImageGray { width, height, data: Vec::with_capacity(width as usize * height as usize) },
                 source_grays: Vec::new(),
                 source: 0,
                 pixel: 0,
+                factor,
                 dense,
                 patch_match: None,
             });
         }
+        let preparation = self.dense_preparation.as_ref().expect("dense preparation");
+        let reads = match preparation.phase {
+            DenseStereoPhase::ReferenceLuma => Some(preparation.reference_frame),
+            DenseStereoPhase::SourceLuma => preparation.source_frames.get(preparation.source).map(|&(frame, _, _)| frame),
+            DenseStereoPhase::PatchMatch => None,
+        };
+        if reads.is_some_and(|frame| self.lacks_frame(frame)) {
+            return true;
+        }
         let preparation = self.dense_preparation.as_mut().expect("dense preparation");
         match preparation.phase {
             DenseStereoPhase::ReferenceLuma => {
-                if append_luma_slice(&self.frames[preparation.reference_frame].image, &mut preparation.reference_gray, &mut preparation.pixel, LUMA_PIXELS_PER_STEP) {
+                if append_luma_slice(&self.frames[preparation.reference_frame].image, &mut preparation.reference_gray, &mut preparation.pixel, LUMA_PIXELS_PER_STEP, preparation.factor) {
                     preparation.pixel = 0;
                     preparation.phase = DenseStereoPhase::SourceLuma;
                 }
@@ -228,9 +329,10 @@ impl ReconstructionEngine {
                     let (frame, pose, intrinsics) = preparation.source_frames[preparation.source];
                     if preparation.source_grays.len() == preparation.source {
                         let image = &self.frames[frame].image;
-                        preparation.source_grays.push((remodeling_image::ImageGray { width: image.width, height: image.height, data: Vec::with_capacity(image.width as usize * image.height as usize) }, pose, intrinsics));
+                        let (width, height) = (image.width / preparation.factor, image.height / preparation.factor);
+                        preparation.source_grays.push((remodeling_image::ImageGray { width, height, data: Vec::with_capacity(width as usize * height as usize) }, pose, intrinsics));
                     }
-                    let complete = append_luma_slice(&self.frames[frame].image, &mut preparation.source_grays[preparation.source].0, &mut preparation.pixel, LUMA_PIXELS_PER_STEP);
+                    let complete = append_luma_slice(&self.frames[frame].image, &mut preparation.source_grays[preparation.source].0, &mut preparation.pixel, LUMA_PIXELS_PER_STEP, preparation.factor);
                     if complete {
                         preparation.source += 1;
                         preparation.pixel = 0;
@@ -242,6 +344,7 @@ impl ReconstructionEngine {
                 if patch_match.advance(&preparation.reference_gray, &preparation.reference_camera, &preparation.source_grays, &preparation.dense, patch_pixels_per_step) {
                     let complete = self.dense_preparation.take().expect("completed dense preparation");
                     let map = complete.patch_match.expect("completed patch match").finish().expect("finished depth map");
+                    sample_depth_map(&map, &complete.reference_camera, DENSE_PREVIEW_MAX / n_dense.max(1), &mut self.dense_preview);
                     self.record(EngineObservation::DepthMapEstimated { view: slot, samples: map.depth.iter().filter(|depth| depth.is_finite() && **depth > 0.0).count() });
                     self.fusion_capacity = self.fusion_capacity.saturating_add(map.depth.len());
                     self.depth_maps.push(map);
@@ -258,17 +361,8 @@ impl ReconstructionEngine {
     /// rather than each performing their own.
     fn step_meshing_bounds(&mut self) -> bool {
         const POINTS_PER_STEP: usize = 2_048;
-        let preparation = self.meshing_preparation.get_or_insert_with(MeshingPreparation::new);
-        if let Some(reconstruction) = &self.reconstruction {
-            if preparation.sparse_cursor < reconstruction.points.len() {
-                let end = preparation.sparse_cursor.saturating_add(POINTS_PER_STEP).min(reconstruction.points.len());
-                for &point in &reconstruction.points[preparation.sparse_cursor..end] {
-                    preparation.include(point);
-                }
-                preparation.sparse_cursor = end;
-                return false;
-            }
-        }
+        let sparse = self.reconstruction.as_ref().map_or(&[][..], |reconstruction| reconstruction.points.as_slice());
+        let preparation = self.meshing_preparation.get_or_insert_with(|| MeshingPreparation::new(sparse));
         if let Some(cloud) = &self.dense_cloud {
             if preparation.dense_cursor < cloud.positions.len() {
                 let end = preparation.dense_cursor.saturating_add(POINTS_PER_STEP).min(cloud.positions.len());
@@ -297,23 +391,28 @@ impl ReconstructionEngine {
     /// plus one voxel past each face, so every voxel it can read is still integrated bit-identically
     /// while nothing is allocated beyond the margin.
     pub(super) fn step_fusing_volume(&mut self) -> bool {
-        const TSDF_SAMPLES_PER_STEP: usize = 256;
-        const FUSION_COMPARISONS_PER_STEP: usize = 256;
+        const TSDF_SAMPLES_PER_STEP: usize = 2_048;
+        const FUSION_COMPARISONS_PER_STEP: usize = 2_048;
         /// 🧱️ Voxels of slack around the meshing lattice: the surface net reads one voxel past each
         /// face through its cube corners, two keeps that provably inside the integrated region.
         const TSDF_INTEGRATION_MARGIN_VOXELS: i32 = 2;
         let n_dense = self.dense_camera_indices.len();
         if !self.fusion_finalized {
+            if self.fusion_views.is_empty() {
+                self.release_frames(usize::MAX);
+            }
             let recon = self.reconstruction.as_ref().expect("fusion requires reconstruction");
             if self.fusion_views.len() < n_dense {
                 let camera = self.dense_camera_indices[self.fusion_views.len()];
                 let (frame, pose) = recon.cameras[camera];
-                self.fusion_views.push((pose, recon.intrinsics[&frame]));
+                let image = &self.frames[frame].image;
+                self.fusion_views.push((pose, reduced_intrinsics(recon.intrinsics[&frame], dense_factor(image.width, image.height, n_dense))));
                 return true;
             }
             let config = self.fusion_config();
-            let preparation = self.fusion_preparation.get_or_insert_with(|| remodeling_dense::FusionPreparation::new(self.fusion_capacity));
+            let preparation = self.fusion_preparation.get_or_insert_with(|| remodeling_dense::FusionPreparation::new(self.fusion_capacity, self.params.dense_max_points));
             if preparation.advance(&self.fusion_views, &self.depth_maps, &config, FUSION_COMPARISONS_PER_STEP) {
+                let consistent = preparation.consistent_points();
                 if let Some((cloud, masks)) = self.fusion_preparation.take().and_then(remodeling_dense::FusionPreparation::finish_with_consistency) {
                     self.dense_cloud = Some(cloud);
                     self.consistency_masks = masks;
@@ -321,6 +420,9 @@ impl ReconstructionEngine {
                 self.fusion_finalized = true;
                 let points = self.dense_positions().len();
                 self.record(EngineObservation::DenseCloudFused { points });
+                if points < consistent {
+                    self.record(EngineObservation::DenseCloudThinned { kept: points, consistent });
+                }
             }
             return true;
         }
@@ -329,24 +431,36 @@ impl ReconstructionEngine {
         }
         if self.tsdf.is_none() {
             let preparation = self.meshing_preparation.as_ref().expect("walked meshing preparation");
-            let (voxel_size, truncation) = self.meshing_voxel();
+            let (voxel_size, truncation, extent) = self.choose_lattice();
+            self.lattice = Some((voxel_size, truncation));
             let (lattice_min, lattice_max) = compute_voxel_bounds_from_extrema(preparation.bounds_min, preparation.bounds_max, voxel_size);
             self.tsdf = Some(
                 remodeling_dense::TsdfVolume::new(voxel_size, truncation)
                     .with_voxel_bounds(lattice_min.map(|coordinate| coordinate.saturating_sub(TSDF_INTEGRATION_MARGIN_VOXELS)), lattice_max.map(|coordinate| coordinate.saturating_add(TSDF_INTEGRATION_MARGIN_VOXELS))),
             );
+            if extent > 0.0 {
+                let cells = |voxel: f64| (extent / voxel.max(f64::MIN_POSITIVE)).round().clamp(0.0, f64::from(u32::MAX)) as u32;
+                self.record(EngineObservation::LatticeChosen { cells: cells(voxel_size), requested_cells: cells(self.params.tsdf_voxel_size) });
+            }
         }
-        if self.stage_cursor < n_dense {
-            let slot = self.stage_cursor;
+        let reserving = self.reserved_views < n_dense;
+        let slot = if reserving { self.reserved_views } else { self.stage_cursor };
+        if slot < n_dense {
             let ci = self.dense_camera_indices[slot];
-            let (pose, intrinsics) = {
+            let (pose, intrinsics) = self.fusion_views.get(slot).copied().unwrap_or_else(|| {
                 let recon = self.reconstruction.as_ref().expect("fusion requires reconstruction");
                 let (frame, pose) = recon.cameras[ci];
                 (pose, recon.intrinsics[&frame])
-            };
-            let preparation = self.tsdf_preparation.get_or_insert_with(remodeling_dense::TsdfIntegrationPreparation::new);
+            });
+            let preparation = self.tsdf_preparation.get_or_insert_with(if reserving { remodeling_dense::TsdfIntegrationPreparation::new } else { remodeling_dense::TsdfIntegrationPreparation::observing });
             let mask = self.consistency_masks.get(slot).map(Vec::as_slice);
-            if preparation.advance_masked(self.tsdf.as_mut().expect("just ensured"), &self.depth_maps[slot], mask, &(pose, intrinsics), true, TSDF_SAMPLES_PER_STEP) {
+            let volume = self.tsdf.as_mut().expect("just ensured");
+            if reserving {
+                if preparation.reserve(volume, &self.depth_maps[slot], mask, &(pose, intrinsics), TSDF_SAMPLES_PER_STEP) {
+                    self.tsdf_preparation = None;
+                    self.reserved_views += 1;
+                }
+            } else if preparation.advance_masked(volume, &self.depth_maps[slot], mask, &(pose, intrinsics), true, TSDF_SAMPLES_PER_STEP) {
                 self.tsdf_preparation = None;
                 self.depth_maps[slot] = remodeling_dense::DepthMap::new(0, 0);
                 if let Some(mask) = self.consistency_masks.get_mut(slot) {
@@ -359,14 +473,6 @@ impl ReconstructionEngine {
         false
     }
 
-    /// 🧊️ The TSDF voxel size and truncation the meshing stage uses: the configured ones, floored
-    /// at [`MIN_MESHING_VOXEL`] and [`MIN_TRUNCATION_VOXELS`] voxels. The reconstruction is meshed in
-    /// its normalised frame (points' RMS radius one unit, see `normalize_reconstruction_frame`), so a
-    /// configured size is a fraction of the scene there, not millimetres; and the interactive surface
-    /// is capped at 512 elements, which a closed surface of unit RMS radius (area ~13–16) only fits
-    /// at about a fifth of a unit per net cell. Finer voxels are not more detail: the extraction then
-    /// reads every second or fourth sample of a volume whose observed band has more gaps per
-    /// sample, and on the synthetic orbit a 0.1 lattice covered half the cube where 0.2 covered 90 %.
     /// ✅️ Cross-view agreement the fusion stage demands of a depth pixel before the TSDF takes it:
     /// [`FUSION_MAX_RELATIVE_DEPTH_DIFF`] and the document's `min-view-consistency` views (counting
     /// the pixel's own). Two views are not enough: a background pixel beside the object's silhouette
@@ -376,20 +482,51 @@ impl ReconstructionEngine {
         remodeling_dense::FusionConfig { max_relative_depth_diff: FUSION_MAX_RELATIVE_DEPTH_DIFF, min_consistent_views: self.params.dense_source_views.max(2), ..remodeling_dense::FusionConfig::default() }
     }
 
+    /// 🧊️ Voxel size, truncation and object extent of the surface lattice. A monocular reconstruction
+    /// has no metric scale, so the lattice follows its own geometry: the document's voxel size, held
+    /// between the finest voxel the dense images resolve ([`VOXEL_PIXEL_FOOTPRINTS`] footprints at the
+    /// median viewing depth, at most [`MAX_OBJECT_CELLS`] across the object) and the coarsest useful
+    /// one ([`MIN_OBJECT_CELLS`] across it).
+    pub(super) fn choose_lattice(&self) -> (f64, f64, f64) {
+        let requested = self.params.tsdf_voxel_size;
+        let points = self.reconstruction.as_ref().map_or(&[][..], |reconstruction| reconstruction.points.as_slice());
+        let extent = robust_bounds(points).map_or(0.0, |(low, high)| (0..3).map(|axis| high[axis] - low[axis]).fold(0.0, f64::max));
+        let stride = points.len().div_ceil(256).max(1);
+        let mut footprints: Vec<f64> = self.fusion_views.iter().flat_map(|(pose, intrinsics)| points.iter().step_by(stride).map(move |&point| pose.0.act(point)[2] / intrinsics.fx)).filter(|footprint| footprint.is_finite() && *footprint > 0.0).collect();
+        footprints.sort_by(f64::total_cmp);
+        let footprint = footprints.get(footprints.len() / 2).copied().unwrap_or(0.0);
+        let voxel = if extent > 0.0 {
+            let finest = (VOXEL_PIXEL_FOOTPRINTS * footprint).max(extent / MAX_OBJECT_CELLS);
+            requested.max(finest).min((extent / MIN_OBJECT_CELLS).max(finest))
+        } else {
+            requested.max(1e-3)
+        };
+        (voxel, self.params.tsdf_truncation.clamp(TRUNCATION_VOXELS.0 * voxel, TRUNCATION_VOXELS.1 * voxel), extent)
+    }
+
+    /// 📏️ The chosen lattice's voxel size and truncation; before the fusion stage chose one, the
+    /// document's own.
     pub fn meshing_voxel(&self) -> (f64, f64) {
-        let voxel_size = self.params.tsdf_voxel_size.max(MIN_MESHING_VOXEL);
-        (voxel_size, self.params.tsdf_truncation.max(MIN_TRUNCATION_VOXELS * voxel_size))
+        self.lattice.unwrap_or((self.params.tsdf_voxel_size, self.params.tsdf_truncation))
     }
 
     /// 🏗️ Advances the shared extrema walk, texture-view copying and pipeline creation with finite
     /// point/byte fuel.
     pub(super) fn step_begin_meshing(&mut self) -> bool {
-        const IMAGE_BYTES_PER_STEP: usize = 4_096;
+        const PIXELS_PER_STEP: usize = 1_024;
         if self.tsdf.is_none() {
             return true;
         }
         if !self.step_meshing_bounds() {
             return false;
+        }
+        let view = self.meshing_preparation.as_ref().map_or(0, |preparation| preparation.view_cursor);
+        if self.params.texture_enabled {
+            if let Some(frame) = self.dense_camera_indices.get(view).and_then(|&camera| Some(self.reconstruction.as_ref()?.cameras[camera].0)) {
+                if self.lacks_frame(frame) {
+                    return false;
+                }
+            }
         }
         let preparation = self.meshing_preparation.as_mut().expect("walked meshing preparation");
         if self.params.texture_enabled {
@@ -397,17 +534,21 @@ impl ReconstructionEngine {
                 if preparation.view_cursor < self.dense_camera_indices.len() {
                     let camera = self.dense_camera_indices[preparation.view_cursor];
                     let (frame, pose) = reconstruction.cameras[camera];
+                    let source = &self.frames[frame].image;
+                    let factor = texture_factor(source.width, source.height, self.dense_camera_indices.len());
+                    let (width, height) = (source.width / factor, source.height / factor);
                     if preparation.active_view.is_none() {
-                        let source = &self.frames[frame].image;
                         preparation.active_view =
-                            Some(TextureViewPreparation { pose, intrinsics: reconstruction.intrinsics[&frame], image: remodeling_image::ImageRgba8 { width: source.width, height: source.height, data: Vec::with_capacity(source.data.len()) }, cursor: 0 });
+                            Some(TextureViewPreparation { pose, intrinsics: reduced_intrinsics(reconstruction.intrinsics[&frame], factor), image: remodeling_image::ImageRgba8 { width, height, data: Vec::with_capacity(width as usize * height as usize * 4) }, cursor: 0 });
                     }
                     let active = preparation.active_view.as_mut().expect("active texture view");
-                    let source = &self.frames[frame].image.data;
-                    let end = active.cursor.saturating_add(IMAGE_BYTES_PER_STEP).min(source.len());
-                    active.image.data.extend_from_slice(&source[active.cursor..end]);
+                    let total = width as usize * height as usize;
+                    let end = active.cursor.saturating_add(PIXELS_PER_STEP).min(total);
+                    for pixel in active.cursor..end {
+                        active.image.data.extend_from_slice(&block_average(source, factor, pixel % width as usize, pixel / width as usize));
+                    }
                     active.cursor = end;
-                    if end == source.len() {
+                    if end == total {
                         let complete = preparation.active_view.take().expect("completed texture view");
                         preparation.views.push(semio_s_artifact_remodel_remodeling_mesh_atlas::editor::remodeling::engine::mesh::atlas::TextureView { pose: complete.pose, intrinsics: complete.intrinsics, image: complete.image });
                         preparation.view_cursor += 1;
@@ -419,7 +560,7 @@ impl ReconstructionEngine {
         let preparation = self.meshing_preparation.take().expect("completed meshing preparation");
         let (bounds_min, bounds_max) = compute_voxel_bounds_from_extrema(preparation.bounds_min, preparation.bounds_max, self.meshing_voxel().0);
         let volume = self.tsdf.take().expect("meshing volume");
-        self.mesh_pipeline = Some(semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshPipeline::new_bounded(volume, 0.0, bounds_min, bounds_max, self.params.mesh.clone()).with_observed_only_surface().with_views(preparation.views));
+        self.mesh_pipeline = Some(semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshPipeline::new_bounded(volume, 0.0, bounds_min, bounds_max, semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshParams { textured: self.params.texture_enabled, ..self.params.mesh.clone() }).with_observed_only_surface().with_views(preparation.views));
         for frame in &mut self.frames {
             frame.image = remodeling_image::ImageRgba8 { width: 0, height: 0, data: Vec::new() };
         }

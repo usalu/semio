@@ -1,4 +1,5 @@
-//! 🔺️ Sparse diff builder for `CreateSlot` — a real id-keyed upsert into `slots`.
+//! 🔺️ Sparse diff builder for `CreateSlot` — a real id-keyed upsert into `slots`, placed by id: the position in the payload is a
+//! hint, so two people can add different rows at the same time.
 
 use crate::diff::{Wfc3dDiff, Wfc3dRow, Wfc3dSlotsDelta};
 use crate::schema::snapshot::Wfc3dSnapshot;
@@ -20,10 +21,6 @@ pub fn diff(payload: &super::CreateSlot, base: &Wfc3dSnapshot) -> protocol::Muta
     }
     if let Some(unknown) = payload.slot.restricted_tile_ids.iter().find(|id| !base.tiles.iter().any(|tile| &tile.id == *id)) {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Slot \"{}\" is restricted to unknown tile \"{}\".", payload.slot.id, unknown), [unknown.clone()]);
-    }
-    let canonical = crate::schema::snapshot::canonical_slot_index(base, &payload.slot.id);
-    if payload.index != canonical {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Slot \"{}\" must be inserted at its canonical position {canonical}, not {}.", payload.slot.id, payload.index), [payload.slot.id.clone()]);
     }
     protocol::MutationOutcome::new(Wfc3dDiff { slots: Wfc3dSlotsDelta::insertion(Wfc3dRow::insert_at(&base.slots, &payload.slot), payload.slot.clone()), ..Default::default() })
 }

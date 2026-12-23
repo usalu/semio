@@ -12,7 +12,7 @@ use crate::editor::architect::commands::adjacency::{set_adjacency_field, set_adj
 use crate::editor::architect::commands::analysis::{run_analysis, run_report, run_validation};
 use crate::editor::architect::commands::element::{add_element, remove_element};
 use crate::editor::architect::commands::example::set_active_example;
-use crate::editor::architect::commands::exchange::{export_program, export_registers_csv, import_program, import_program_request, import_registers_csv, import_registers_csv_request};
+use crate::editor::architect::commands::exchange::{export_program, import_program, import_program_request, ARCHITECT_EXPORT_FORMATS, ARCHITECT_IMPORT_EXTENSIONS, ARCHITECT_TABLE_FILE_BYTES, ARCHITECT_TABLE_FILE_RAW_BYTES};
 use crate::editor::architect::commands::graph::{node_graph_edit, node_graph_viewport};
 use crate::editor::architect::commands::register::{add_register_item, patch_register_item, remove_register_item, select_register};
 use crate::editor::architect::commands::search::query;
@@ -95,8 +95,6 @@ semio_plugin::app_commands! {
         "patchRegisterItem" as "patch-register-item" => patch_register_item::PatchRegisterItem,
         "setAdjacencyField" as "set-adjacency-field" => set_adjacency_field::SetAdjacencyField,
         "applyTemplate" as "apply-template" => apply::ApplyTemplate,
-        "exportRegistersCsv" as "export-registers-csv" => export_registers_csv::ExportRegistersCsv,
-        "importRegistersCsv" as "import-registers-csv" => import_registers_csv::ImportRegistersCsv,
         "addElement" as "add-element" => add_element::AddElement,
         "removeElement" as "remove-element" => remove_element::RemoveElement,
         "runValidation" as "run-validation" => run_validation::RunValidation,
@@ -111,7 +109,6 @@ semio_plugin::app_commands! {
         "search" as "search" => query::Search,
         "setAdjacencyFilter" as "set-adjacency-filter" => set_adjacency_filter::SetAdjacencyFilter,
         "setActiveExample" as "set-active-example" => set_active_example::SetActiveExample,
-        "importRegistersCsvRequest" as "import-registers-csv-request" => import_registers_csv_request::ImportRegistersCsvRequest,
     }
 }
 //#endregion 🔖️Commands
@@ -314,9 +311,9 @@ impl ArchitectWindowCommandJobFactoryProofs {
 /// 🧵️ The analysis and exchange verbs. Imports carry a whole CSV or ProgramSnapshot DSL body and exports,
 /// analyses and reports publish whole records, so they run on their own factory with the public
 /// invocation wire budget instead of the 4 KiB window budget. Every verb here is one bounded step.
-pub(crate) const ARCHITECT_EXCHANGE_TOOL_IDS: &[&str] = &["runValidation", "runAnalysis", "runReport", "search", "exportProgram", "exportRegistersCsv", "importProgramRequest", "importProgram", "importRegistersCsvRequest", "importRegistersCsv"];
+pub(crate) const ARCHITECT_EXCHANGE_TOOL_IDS: &[&str] = &["runValidation", "runAnalysis", "runReport", "search", "exportProgram", "importProgramRequest", "importProgram"];
 const ARCHITECT_EXCHANGE_PAYLOAD_SCHEMA: &str = "architect.program.exchange-command.v1";
-const ARCHITECT_EXCHANGE_RAW_BYTES: usize = semio_plugin::PUBLIC_INVOCATION_BODY_BYTES;
+const ARCHITECT_EXCHANGE_RAW_BYTES: usize = ARCHITECT_TABLE_FILE_BYTES;
 
 fn architect_exchange_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(ARCHITECT_EXCHANGE_RAW_BYTES, 32, 1, ARCHITECT_EXCHANGE_RAW_BYTES, 7_500)
@@ -329,11 +326,8 @@ fn architect_exchange_extent(command: &ArchitectCommand, _snapshot: &ProgramSnap
         | ArchitectCommand::RunReport(_)
         | ArchitectCommand::Search(_)
         | ArchitectCommand::ExportProgram(_)
-        | ArchitectCommand::ExportRegistersCsv(_)
-        | ArchitectCommand::ImportProgramRequest(_)
-        | ArchitectCommand::ImportRegistersCsvRequest(_) => Some(1),
-        ArchitectCommand::ImportProgram(payload) if payload.payload.len() <= ARCHITECT_EXCHANGE_RAW_BYTES => Some(1),
-        ArchitectCommand::ImportRegistersCsv(payload) if payload.payload.len() <= ARCHITECT_EXCHANGE_RAW_BYTES => Some(1),
+        | ArchitectCommand::ImportProgramRequest(_) => Some(1),
+        ArchitectCommand::ImportProgram(payload) if payload.name.len() + payload.payload.len() <= ARCHITECT_EXCHANGE_RAW_BYTES => Some(1),
         _ => None,
     }
 }
@@ -354,6 +348,8 @@ fn architect_exchange_reduce(
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
     match command {
         ArchitectCommand::RunReport(payload) => run_report::handle_with_view(payload, &doc, context.and_then(|context| context.view_state.as_deref())),
+        ArchitectCommand::ExportProgram(payload) => export_program::handle_with_view(payload, &doc, context.and_then(|context| context.view_state.as_deref())),
+        ArchitectCommand::ImportProgram(payload) => import_program::handle_with_view(payload, &doc, context.and_then(|context| context.view_state.as_deref())),
         _ => command.dispatch(&doc, &ConfigView { snapshot: config, window: None }),
     }
 }
@@ -398,19 +394,16 @@ impl ArtifactOwnedToolJobFactory for ArchitectExchangeCommandJobFactory {
     const DOCUMENT_SCHEMA: &'static str = ARCHITECT_PROGRAM_SCHEMA;
     /// 📤️ Validation and search publish their result on the Config lane; an analysis stores its record
     /// in the program and its result in the config; a report stores its record and opens it in the
-    /// invoking report window; the exports, the file request and the imports hand the host a download,
-    /// a file picker or the replacement document.
+    /// invoking report window; the exports, the file request and the imports hand the host a download
+    /// or a file picker, and the file import publishes its mutations as one edit.
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "runValidation", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "runAnalysis", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "runReport", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: "search", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "exportProgram", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "exportRegistersCsv", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "importProgramRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "importProgram", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "importRegistersCsvRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "importRegistersCsv", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "importProgram", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ];
 }
 
@@ -425,7 +418,7 @@ impl ArchitectExchangeCommandJobFactoryProofs {
         factory: "ArchitectExchangeCommandJobFactory",
         factory_type: ArchitectExchangeCommandJobFactory,
         contract: architect_exchange_contract(),
-        tools: ["runValidation", "runAnalysis", "runReport", "search", "exportProgram", "exportRegistersCsv", "importProgramRequest", "importProgram", "importRegistersCsvRequest", "importRegistersCsv"]
+        tools: ["runValidation", "runAnalysis", "runReport", "search", "exportProgram", "importProgramRequest", "importProgram"]
     }
 }
 //#endregion 🧵️RetainedExchangeCommands
@@ -437,6 +430,11 @@ impl ArchitectExchangeCommandJobFactoryProofs {
 pub struct ArchitectPlayApp;
 
 impl ArtifactEditor for ArchitectPlayApp {
+    /// 📏️ A program file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importProgram" { ARCHITECT_TABLE_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![crate::examples::demo::source()]
@@ -613,17 +611,14 @@ impl ArtifactEditor for ArchitectPlayApp {
                 value_json: args.and_then(|value| value.get("value")).map_or_else(|| "null".into(), semio_framework_pack_json::to_json_string),
             })),
             "applyTemplate" => Ok(ArchitectCommand::ApplyTemplate(apply::ApplyTemplate { template_id: parse_entity_id_from_args(args, "templateId").map(|id| id.0).unwrap_or_default() })),
-            "exportRegistersCsv" => Ok(ArchitectCommand::ExportRegistersCsv(export_registers_csv::ExportRegistersCsv {})),
-            "importRegistersCsv" => Ok(ArchitectCommand::ImportRegistersCsv(import_registers_csv::ImportRegistersCsv { payload: str_field("payload").unwrap_or_default(), strategy: str_field("strategy").unwrap_or_else(|| "upsert".into()) })),
-            "importRegistersCsvRequest" => Ok(ArchitectCommand::ImportRegistersCsvRequest(import_registers_csv_request::ImportRegistersCsvRequest {})),
             "addElement" => Ok(ArchitectCommand::AddElement(add_element::AddElement { name: str_field("name").unwrap_or_else(|| "New Room".into()) })),
             "removeElement" => Ok(ArchitectCommand::RemoveElement(remove_element::RemoveElement { element_id: str_field("elementId").or_else(|| str_field("id")).unwrap_or_default() })),
             "runValidation" => Ok(ArchitectCommand::RunValidation(run_validation::RunValidation {})),
             "runAnalysis" => Ok(ArchitectCommand::RunAnalysis(run_analysis::RunAnalysis { analysis_kind: str_field("analysisKind").unwrap_or_default() })),
             "runReport" => Ok(ArchitectCommand::RunReport(run_report::RunReport { report_kind: str_field("reportKind").unwrap_or_default() })),
-            "exportProgram" => Ok(ArchitectCommand::ExportProgram(export_program::ExportProgram {})),
+            "exportProgram" => Ok(ArchitectCommand::ExportProgram(export_program::ExportProgram { format: str_field("format").unwrap_or_else(|| "xlsx".into()) })),
             "importProgramRequest" => Ok(ArchitectCommand::ImportProgramRequest(import_program_request::ImportProgramRequest {})),
-            "importProgram" => Ok(ArchitectCommand::ImportProgram(import_program::ImportProgram { payload: str_field("payload").or_else(|| str_field("dsl")).unwrap_or_default() })),
+            "importProgram" => Ok(ArchitectCommand::ImportProgram(import_program::ImportProgram { name: str_field("name").or_else(|| str_field("filename")).unwrap_or_default(), payload: str_field("payload").or_else(|| str_field("contents")).unwrap_or_default() })),
             "nodeGraphEdit" => {
                 let args = args.ok_or_else(|| Fault::from("nodeGraphEdit needs its operation rows"))?;
                 semio_framework_tool_machine::node_graph_edit_rows(args).map_err(Fault::from)?;
@@ -671,6 +666,8 @@ impl ArtifactEditor for ArchitectPlayApp {
         }
         match command {
             ArchitectCommand::RunReport(payload) => run_report::handle_with_view(payload, doc, view_state),
+            ArchitectCommand::ExportProgram(payload) => export_program::handle_with_view(payload, doc, view_state),
+            ArchitectCommand::ImportProgram(payload) => import_program::handle_with_view(payload, doc, view_state),
             _ => command.dispatch(doc, cfg),
         }
     }
@@ -694,6 +691,18 @@ impl ArtifactEditor for ArchitectPlayApp {
 //#endregion 🔖️ArchitectPlayApp
 
 //#region 🔖️Manifest
+/// 🏷️ How one export format reads in the format picker.
+fn export_format_label(format: &str) -> LocalizedLabel {
+    match format {
+        "csv" => LocalizedLabel::native("CSV register sheet", "CSV-Registertabelle"),
+        "tsv" => LocalizedLabel::native("TSV register sheet", "TSV-Registertabelle"),
+        "xlsx" => LocalizedLabel::native("Excel workbook", "Excel-Arbeitsmappe"),
+        "json" => LocalizedLabel::native("JSON program", "JSON-Programm"),
+        "zip" => LocalizedLabel::native("ZIP of tables", "ZIP mit Tabellen"),
+        _ => LocalizedLabel::native("Architect text", "Architect-Text"),
+    }
+}
+
 pub fn create_architect_app() -> semio_plugin::AppDefinition {
     Editor::builder(crate::standards::v1::subsets::any::schema::ARCHITECT_DIALECT)
             .document(["semio", "architect"])
@@ -716,8 +725,7 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .app_command("removeRegisterItem", LocalizedLabel::native("Remove Register Item", "Registereintrag entfernen"), "document", ActionKind::Mutation)
             .action_destructive("removeRegisterItem")
             .app_command("patchRegisterItem", LocalizedLabel::native("Patch Register Item", "Registereintrag patchen"), "document", ActionKind::Mutation)
-            .app_command("importProgram", LocalizedLabel::native("Import ProgramSnapshot", "Programm importieren"), "document", ActionKind::Mutation)
-            .app_command("importRegistersCsv", LocalizedLabel::native("Import Registers CSV", "Register CSV importieren"), "document", ActionKind::Mutation)
+            .app_command("importProgram", LocalizedLabel::native("Import Program", "Programm importieren"), "document", ActionKind::Mutation)
             .app_command("applyTemplate", LocalizedLabel::native("Apply Template", "Vorlage anwenden"), "document", ActionKind::Mutation)
             .mutation("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"))
             .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), ActionKind::View, "camera"))
@@ -732,24 +740,17 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .command(CommandDefinition::new("search", LocalizedLabel::native("Search", "Suchen"), "document", "search", ActionKind::View))
             .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .command(CommandDefinition::new("exportProgram", LocalizedLabel::native("Export ProgramSnapshot", "Programm exportieren"), "transfer", "download", ActionKind::Shell))
-            .command(CommandDefinition::new("exportRegistersCsv", LocalizedLabel::native("Export Registers CSV", "Register CSV exportieren"), "transfer", "download", ActionKind::Shell))
+            .command(CommandDefinition::new("exportProgram", LocalizedLabel::native("Export Program", "Programm exportieren"), "transfer", "download", ActionKind::Shell))
             .command(CommandDefinition::new("importProgramRequest", LocalizedLabel::native("Import Program File", "Programmdatei importieren"), "transfer", "upload", ActionKind::Shell))
-            .command(CommandDefinition::new("importRegistersCsvRequest", LocalizedLabel::native("Import Registers CSV File", "Register-CSV-Datei importieren"), "transfer", "upload", ActionKind::Shell))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setAdjacencyFilter", LocalizedLabel::native("Set Adjacency Filter", "Adjazenzfilter setzen"), ActionKind::View) })
             .action_interactive_job("addElement", InteractiveJobClassification::Migrated)
             .action_interactive_job("addRegisterItem", InteractiveJobClassification::Migrated)
             .action_interactive_job("applyTemplate", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportProgram", InteractiveJobClassification::Migrated)
             .action_destructive("exportProgram")
-            .action_interactive_job("exportRegistersCsv", InteractiveJobClassification::Migrated)
-            .action_destructive("exportRegistersCsv")
             .action_interactive_job("importProgram", InteractiveJobClassification::Migrated)
             .action_destructive("importProgram")
             .action_interactive_job("importProgramRequest", InteractiveJobClassification::Migrated)
-            .action_interactive_job("importRegistersCsvRequest", InteractiveJobClassification::Migrated)
-            .action_interactive_job("importRegistersCsv", InteractiveJobClassification::Migrated)
-            .action_destructive("importRegistersCsv")
             .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
             .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
             .action_interactive_job("patchRegisterItem", InteractiveJobClassification::Migrated)
@@ -800,21 +801,6 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
                 ],
             )
             .command_args(
-                "importRegistersCsv",
-                vec![
-                    ActionArgDef::text("payload", LocalizedLabel::native("CSV Text", "CSV-Text")),
-                    ActionArgDef::select(
-                        "strategy",
-                        LocalizedLabel::native("Strategy", "Strategie"),
-                        vec![
-                            ActionArgOption::new("upsert", LocalizedLabel::native("Upsert", "Upsert")),
-                            ActionArgOption::new("replace", LocalizedLabel::native("Replace", "Ersetzen")),
-                            ActionArgOption::new("skipDuplicates", LocalizedLabel::native("Skip Duplicates", "Duplikate überspringen")),
-                        ],
-                    ),
-                ],
-            )
-            .command_args(
                 "setAdjacencyKind",
                 vec![
                     ActionArgDef::text("elementAId", LocalizedLabel::native("First Element Id", "Erste Element-ID")),
@@ -836,7 +822,8 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .action_args("runReport", vec![ActionArgDef::select("reportKind", LocalizedLabel::native("Report", "Bericht"), report_kind_picker_options()).required()])
             .command_args("search", vec![ActionArgDef::text("query", LocalizedLabel::native("Query", "Suchanfrage"))])
             .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])])
-            .command_args("importProgram", vec![ActionArgDef::text("payload", LocalizedLabel::native("ProgramSnapshot DSL", "Programm-DSL"))])
+            .command_args("importProgram", ActionArgDef::file_drop(&ARCHITECT_IMPORT_EXTENSIONS, ARCHITECT_TABLE_FILE_RAW_BYTES))
+            .command_args("exportProgram", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), ARCHITECT_EXPORT_FORMATS.iter().map(|format| ActionArgOption::new(*format, export_format_label(format))).collect()).required()])
             .interaction(InteractionDefinition {
                 id: ARCHITECT_INTERACTION_PROGRAM.into(),
                 label: LocalizedLabel::native("Program", "Programm"),
@@ -851,8 +838,7 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .action_describe("addRegisterItem", LocalizedLabel::native("Adds a new row with the given name to one register of the program (such as users, activities or elements), or applies the named template instead.", "Fügt einem Register des Programms (etwa Nutzer, Aktivitäten oder Elemente) eine neue Zeile mit dem angegebenen Namen hinzu oder wendet stattdessen die genannte Vorlage an."))
             .action_describe("removeRegisterItem", LocalizedLabel::native("Deletes one row by id from a register of the program; its data is gone unless the edit is undone.", "Löscht eine Zeile anhand ihrer Id aus einem Register des Programms; ihre Daten sind fort, sofern die Änderung nicht rückgängig gemacht wird."))
             .action_describe("patchRegisterItem", LocalizedLabel::native("Merges the fields of a JSON patch into one row of a register, leaving fields the patch does not name unchanged.", "Übernimmt die Felder eines JSON-Patches in eine Registerzeile; nicht genannte Felder bleiben unverändert."))
-            .action_describe("importProgram", LocalizedLabel::native("Replaces the whole architectural program with one parsed from the given ProgramSnapshot DSL text; everything not in the text is discarded.", "Ersetzt das gesamte Raumprogramm durch eines, das aus dem angegebenen ProgramSnapshot-DSL-Text gelesen wird; alles, was nicht im Text steht, wird verworfen."))
-            .action_describe("importRegistersCsv", LocalizedLabel::native("Reads register rows from CSV text into the program by upsert, skipping duplicates, or replacing the existing rows, and reloads the resulting program.", "Liest Registerzeilen aus CSV-Text in das Programm, per Upsert, unter Überspringen von Duplikaten oder unter Ersetzen der vorhandenen Zeilen, und lädt das Ergebnis neu."))
+            .action_describe("importProgram", LocalizedLabel::native("Merges a csv, tsv, xlsx, json, zip or .architect file into the program by id as one undoable edit and reports every skipped row.", "Führt eine csv-, tsv-, xlsx-, json-, zip- oder .architect-Datei anhand der Kennungen als eine rückgängig machbare Änderung in das Programm ein und meldet jede übersprungene Zeile."))
             .action_describe("applyTemplate", LocalizedLabel::native("Applies one of the program's sector or project templates by id, adding the rows the template defines to the registers.", "Wendet eine Branchen- oder Projektvorlage des Programms anhand ihrer Id an und fügt die von ihr definierten Zeilen den Registern hinzu."))
             .action_describe("selectRegister", LocalizedLabel::native("Shows the given register (for example stakeholders, users or activities) in the register window; only that window's view changes.", "Zeigt das angegebene Register (etwa Beteiligte, Nutzer oder Aktivitäten) im Registerfenster an; nur die Ansicht dieses Fensters ändert sich."))
             .action_describe("addElement", LocalizedLabel::native("Adds a new room-like program element with the given name to the program's elements register.", "Fügt dem Elementregister des Programms ein neues raumartiges Programmelement mit dem angegebenen Namen hinzu."))
@@ -863,15 +849,12 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .action_describe("runReport", LocalizedLabel::native("Builds one report (such as executive summary, requirements matrix or adjacency matrix) from the current program, stores it as a report record and opens it in the report window.", "Erstellt einen Bericht (etwa Management-Zusammenfassung, Anforderungsmatrix oder Adjazenzmatrix) aus dem aktuellen Programm, speichert ihn als Berichtseintrag und öffnet ihn im Berichtsfenster."))
             .action_describe("search", LocalizedLabel::native("Searches every register of the program for a keyword, selects the best matches and remembers the query in the search history.", "Durchsucht alle Register des Programms nach einem Stichwort, wählt die besten Treffer aus und merkt sich die Anfrage im Suchverlauf."))
             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole program with one of the plugin's bundled example programs, by example id.", "Ersetzt das gesamte Programm durch eines der mitgelieferten Beispielprogramme, anhand der Beispiel-Id."))
-            .action_describe("exportProgram", LocalizedLabel::native("Writes the whole program as ProgramSnapshot DSL text to a downloaded .architect.dsl file on the user's machine.", "Schreibt das gesamte Programm als ProgramSnapshot-DSL-Text in eine heruntergeladene .architect.dsl-Datei auf dem Rechner des Nutzers."))
-            .action_describe("importProgramRequest", LocalizedLabel::native("Asks the user to pick a ProgramSnapshot DSL file and then imports it with Import Program, replacing the whole program.", "Lässt den Nutzer eine ProgramSnapshot-DSL-Datei wählen und importiert sie dann mit Programm importieren, wobei das gesamte Programm ersetzt wird."))
-            .action_describe("importRegistersCsvRequest", LocalizedLabel::native("Asks the user to pick a CSV file of register rows and then imports it with Import Registers CSV by upsert.", "Lässt den Nutzer eine CSV-Datei mit Registerzeilen wählen und importiert sie dann mit Register CSV importieren per Upsert."))
-            .action_describe("exportRegistersCsv", LocalizedLabel::native("Writes every register of the program as CSV to a downloaded .registers.csv file on the user's machine.", "Schreibt alle Register des Programms als CSV in eine heruntergeladene .registers.csv-Datei auf dem Rechner des Nutzers."))
+            .action_describe("exportProgram", LocalizedLabel::native("Downloads the program as csv or tsv register sheet, xlsx, json, zip or .architect text and reports what the format cannot hold.", "Lädt das Programm als csv- oder tsv-Registertabelle, xlsx, json, zip oder .architect-Text herunter und meldet, was das Format nicht aufnehmen kann."))
+            .action_describe("importProgramRequest", LocalizedLabel::native("Asks the user to pick a program file and then imports it with Import Program.", "Lässt den Nutzer eine Programmdatei wählen und importiert sie dann mit Programm importieren."))
             .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
             .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
             .action_audience("selectRegister", semio_plugin::CapabilityAudience::Chrome)
             .action_destructive("importProgram")
-            .action_destructive("importRegistersCsv")
             .build_definition()
 }
 //#endregion 🔖️Manifest

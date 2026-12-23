@@ -34,13 +34,14 @@ pub fn kind_label(labels: &BimLabels, kind: ParameterKind) -> String {
     label.as_str().to_string()
 }
 
-/// 🏷️ The name of a solid shape token (`Cuboid`, `Extrusion`, `Revolution`, `Sweep`).
+/// 🏷️ The name of a solid shape token (`Cuboid`, `Extrusion`, `Revolution`, `Sweep`, `Mesh`).
 pub fn shape_label(labels: &BimLabels, token: &str) -> String {
     match token {
         "Cuboid" => labels.fam_shape_cuboid,
         "Extrusion" => labels.fam_shape_extrusion,
         "Revolution" => labels.fam_shape_revolution,
-        _ => labels.fam_shape_sweep,
+        "Sweep" => labels.fam_shape_sweep,
+        _ => labels.fam_shape_mesh,
     }
     .as_str()
     .to_string()

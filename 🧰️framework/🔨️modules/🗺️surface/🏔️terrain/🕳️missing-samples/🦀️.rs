@@ -1,7 +1,9 @@
 //! 🕳️ Encodes canonical absent sample ordinals for rectangular terrain grids.
 
+/// 📏️ Most samples per axis of a bounded terrain grid.
+pub const MAX_GRID_SIDE: usize = 129;
 /// 📦️ Largest encoded mask at the maximum supported grid size.
-pub const MAX_MASK_BYTES: usize = (65_usize * 65).div_ceil(8);
+pub const MAX_MASK_BYTES: usize = (MAX_GRID_SIDE * MAX_GRID_SIDE).div_ceil(8);
 pub const MAX_MASK_HEX_BYTES: usize = MAX_MASK_BYTES * 2;
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -28,7 +30,7 @@ pub struct MissingSamples {
 impl MissingSamples {
     /// ➕️ Creates an entirely present bounded grid.
     pub fn new(sample_count: usize) -> Option<Self> {
-        (sample_count <= 65 * 65).then_some(Self { bytes: [0; MAX_MASK_BYTES], sample_count })
+        (sample_count <= MAX_GRID_SIDE * MAX_GRID_SIDE).then_some(Self { bytes: [0; MAX_MASK_BYTES], sample_count })
     }
 
     /// 🪫 Marks one south-first sample ordinal as missing.

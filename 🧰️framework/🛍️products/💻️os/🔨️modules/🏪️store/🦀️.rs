@@ -109,7 +109,7 @@ pub use semio_os_store_member_open::decoder::{MemberSnapshotDecoder, ArtifactPac
 pub use semio_os_store_space_member::lifted_operation::{UnsupportedMemberFactoryOpen, UnsupportedMemberSnapshotOpen};
 
 use semio_os_store_document::persisted_document_hydration;
-pub use semio_os_store_document::persisted_document_hydration::{PersistedDocumentHydrationIdentity,PersistedDocumentHydrationOutput, PersistedDocumentHydrationProgress, PersistedDocumentHydrationStep, PersistedDocumentStoreHydrationStep, PersistedDocumentHydrationTarget, RetainedPersistedDocumentHydration};
+pub use semio_os_store_document::persisted_document_hydration::{HydrationHead, PersistedDocumentHydrationIdentity,PersistedDocumentHydrationOutput, PersistedDocumentHydrationProgress, PersistedDocumentHydrationStep, PersistedDocumentStoreHydrationStep, PersistedDocumentHydrationTarget, RetainedPersistedDocumentHydration};
 
 use semio_os_store_document::mounted_pack_session;
 

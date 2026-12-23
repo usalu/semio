@@ -180,7 +180,7 @@ export type PluginWasmHandle = {
   /** 📥️ Takes one bounded media page and its explicit terminal marker. */
   readonly takeMediaExportChunk: (instanceId: number, handle: MediaExportHandle) => Promise<{ readonly handle: MediaExportHandle; readonly data: Uint8Array; readonly terminal: boolean }>;
   /** 🗃️ Complete root plus recursive owned-member closure for durable document persistence. */
-  readonly readAppDocumentArchive?: (instanceId: number) => Promise<DocumentArchivePack>;
+  readonly readAppDocumentArchive?: (instanceId: number, signal?: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<DocumentArchivePack>;
   /** 🪪️ The instance's own document identity — the id its store stamps on every envelope it publishes — without exporting
    * its bytes; `parent_document_id` is `null` for an app without a document. */
   readonly readAppDocumentIdentity: (instanceId: number) => Promise<AppDocumentIdentity>;

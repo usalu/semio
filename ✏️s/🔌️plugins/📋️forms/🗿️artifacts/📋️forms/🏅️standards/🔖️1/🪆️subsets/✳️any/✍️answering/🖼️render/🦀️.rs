@@ -1,0 +1,552 @@
+//! 🖼️ One question of an answered form as a semantic UI subtree, for the Try window (with action bindings) and the viewer (read-only).
+
+use super::{is_other, OTHER};
+use crate::question_extensions::{render_extension_question, ExtensionSurface};
+use crate::FormQuestion;
+use semio_framework_manifest_contribution::ProgramContributionEntry;
+use semio_framework_pack_json::Value;
+use semio_plugin::{PluginAssemblyError, UiAssemblyResult};
+use semio_ui_contract as ui;
+use ui::{Buildable, HasBase, HasChildren};
+
+/// 🔢️ Choices one control shows; longer lists are searched.
+pub const SHOWN_CHOICES: usize = 30;
+/// 🔢️ Ranking items or matrix rows one window shows; longer lists are stepped through.
+pub const SHOWN_ROWS: usize = 16;
+const TEXT_BYTES: usize = 512;
+
+pub type Bind<'a> = dyn Fn(&str, Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<(semio_plugin::ActionId, Option<ui::UiValue>)> + 'a;
+
+/// 📝️ Where the multi-line editor commits its text.
+#[derive(Clone, Copy)]
+pub struct TextRoute<'a> {
+    pub controller_id: &'a str,
+    pub window_id: &'a str,
+    pub window_kind_id: &'a str,
+}
+
+pub struct Form<'a> {
+    pub prefix: &'a str,
+    pub german: bool,
+    pub bind: Option<&'a Bind<'a>>,
+    pub text_route: Option<TextRoute<'a>>,
+    pub contributions: &'a [ProgramContributionEntry],
+    pub extension: ExtensionSurface<'a>,
+    pub controller_id: &'a str,
+}
+
+/// 🧾️ What one question currently holds: its value, its error text, the choice search and the first shown row.
+pub struct Answer<'a> {
+    pub value: &'a Value,
+    pub error: Option<&'a str>,
+    pub filter: &'a str,
+    pub offset: usize,
+}
+
+//#region 🔖️Texts
+/// 💬️ The text for one error code; an authored message replaces every text except `required` and the local size bounds.
+pub fn error_text(german: bool, code: &str, kind: &str, bound: Option<&str>, message: Option<&str>) -> String {
+    if let Some(message) = message {
+        if !matches!(code, "required" | "answerBytes" | "totalBytes") { return message.to_string(); }
+    }
+    let (plain, bounded): ((&str, &str), Option<(&str, &str)>) = match (code, kind) {
+        ("required", _) => (("An answer is required.", "Eine Antwort ist erforderlich."), None),
+        ("range", _) => (("Enter a value within the allowed range.", "Geben Sie einen Wert im erlaubten Bereich ein."), Some(("The value is outside the allowed range (limit {bound}).", "Der Wert liegt außerhalb des erlaubten Bereichs (Grenze {bound})."))),
+        ("step", _) => (("Use the configured increment.", "Verwenden Sie die festgelegte Schrittweite."), Some(("Use steps of {bound}.", "Verwenden Sie Schritte von {bound}."))),
+        ("option", _) => (("Choose from the available options.", "Wählen Sie aus den verfügbaren Optionen."), None),
+        ("date", _) => (("Enter a valid date.", "Geben Sie ein gültiges Datum ein."), None),
+        ("color", _) => (("Enter a color as #RRGGBB.", "Geben Sie eine Farbe als #RRGGBB ein."), None),
+        ("vector", _) => (("Enter a number for every vector component.", "Geben Sie für jede Vektorkomponente eine Zahl ein."), None),
+        ("format", "email") => (("Enter a valid email address.", "Geben Sie eine gültige E-Mail-Adresse ein."), None),
+        ("format", "url") => (("Enter a valid web address.", "Geben Sie eine gültige Webadresse ein."), None),
+        ("format", "phone") => (("Enter a valid phone number.", "Geben Sie eine gültige Telefonnummer ein."), None),
+        ("format", "time") => (("Enter a time as HH:MM.", "Geben Sie eine Uhrzeit als HH:MM ein."), None),
+        ("format", "dateTime") => (("Enter a date and time.", "Geben Sie Datum und Uhrzeit ein."), None),
+        ("format", _) => (("Enter a value in the expected format.", "Geben Sie einen Wert im erwarteten Format ein."), None),
+        ("tooShort", _) => (("The text is too short.", "Der Text ist zu kurz."), Some(("Enter at least {bound} characters.", "Geben Sie mindestens {bound} Zeichen ein."))),
+        ("tooLong", _) => (("The text is too long.", "Der Text ist zu lang."), Some(("Enter at most {bound} characters.", "Geben Sie höchstens {bound} Zeichen ein."))),
+        ("pattern", _) => (("The text does not match the required pattern.", "Der Text entspricht nicht dem verlangten Muster."), None),
+        ("tooFew", _) => (("Choose more options.", "Wählen Sie mehr Optionen."), Some(("Choose at least {bound}.", "Wählen Sie mindestens {bound}."))),
+        ("tooMany", _) => (("Choose fewer options.", "Wählen Sie weniger Optionen."), Some(("Choose at most {bound}.", "Wählen Sie höchstens {bound}."))),
+        ("tooEarly", _) => (("The value is too early.", "Der Wert ist zu früh."), Some(("Choose {bound} or later.", "Wählen Sie {bound} oder später."))),
+        ("tooLate", _) => (("The value is too late.", "Der Wert ist zu spät."), Some(("Choose {bound} or earlier.", "Wählen Sie {bound} oder früher."))),
+        ("ranking", _) => (("Rank every option.", "Ordnen Sie jede Option ein."), None),
+        ("matrix", _) => (("Answer every row.", "Beantworten Sie jede Zeile."), None),
+        ("signature", _) => (("Sign in the box.", "Unterschreiben Sie im Feld."), None),
+        ("file", _) => (("Choose a valid file.", "Wählen Sie eine gültige Datei."), Some(("Choose a file of at most {bound} bytes.", "Wählen Sie eine Datei von höchstens {bound} Bytes."))),
+        ("totalBytes", _) => (("All answers together are too large.", "Alle Antworten zusammen sind zu groß."), Some(("All answers together are too large (limit {bound} bytes). Remove a file or shorten a text.", "Alle Antworten zusammen sind zu groß (Grenze {bound} Bytes). Entfernen Sie eine Datei oder kürzen Sie einen Text."))),
+        ("answerBytes", _) => (("This answer is too large.", "Diese Antwort ist zu groß."), Some(("This answer is too large (limit {bound} bytes).", "Diese Antwort ist zu groß (Grenze {bound} Bytes)."))),
+        _ => (("Enter a value of the expected type.", "Geben Sie einen Wert des erwarteten Typs ein."), None),
+    };
+    let pick = |pair: (&str, &str)| if german { pair.1.to_string() } else { pair.0.to_string() };
+    match (bound, bounded) {
+        (Some(bound), Some(template)) => pick(template).replace("{bound}", bound),
+        _ => pick(plain),
+    }
+}
+//#endregion 🔖️Texts
+
+//#region 🔖️Nodes
+fn admit<T, E>(value: Result<T, E>) -> UiAssemblyResult<T> {
+    value.map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "forms answering admission failed"))
+}
+
+/// ✂️ The longest whole-character prefix one UI text carries.
+pub fn clipped(value: &str) -> String {
+    if value.len() <= TEXT_BYTES { return value.to_string(); }
+    let mut end = TEXT_BYTES - '…'.len_utf8();
+    while !value.is_char_boundary(end) { end -= 1; }
+    format!("{}…", &value[..end])
+}
+
+pub fn label(value: &str) -> UiAssemblyResult<ui::Label> {
+    admit(ui::Label::try_from(clipped(value).as_str()))
+}
+
+pub fn ui_text(value: &str) -> UiAssemblyResult<ui::UiText> {
+    ui::UiText::try_from_str(&clipped(value)).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "forms answering text admission failed"))
+}
+
+pub fn value_text(value: &str) -> UiAssemblyResult<ui::UiValue> {
+    Ok(ui::UiValue::Text(ui_text(value)?))
+}
+
+pub fn text_node(key: &str, value: &str, emphasize: bool) -> UiAssemblyResult<ui::BuiltNode> {
+    let mut node: ui::BuiltNode = ui::text(label(value)?).emphasize(emphasize).into();
+    node.key = ui_text(key)?;
+    Ok(node)
+}
+
+/// 🎯️ A heading the renderer moves focus to once per `token`: the title of a new page, or the first problem.
+pub fn focus_node(key: &str, value: &str, token: &str) -> UiAssemblyResult<ui::BuiltNode> {
+    let mut node = text_node(key, value, true)?;
+    if let ui::Component::Text(props) = &mut node.component {
+        let mut attributes = ui::UiFixedMap::default();
+        admit(attributes.try_push(ui_text("focusToken")?, ui_text(token)?))?;
+        props.data_attributes = Some(attributes);
+    }
+    Ok(node)
+}
+
+/// 📚️ Long prose as consecutive text nodes, none cut.
+pub fn paragraphs(key: &str, value: &str) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+    let mut nodes = Vec::new();
+    let mut rest = value;
+    while !rest.is_empty() {
+        let mut end = rest.len().min(TEXT_BYTES);
+        while !rest.is_char_boundary(end) { end -= 1; }
+        nodes.push(text_node(&format!("{key}.{}", nodes.len()), &rest[..end], false)?);
+        rest = &rest[end..];
+    }
+    Ok(nodes)
+}
+
+pub fn stack(key: &str, axis: ui::Axis, children: Vec<ui::BuiltNode>) -> UiAssemblyResult<ui::BuiltNode> {
+    let mut node = admit(admit(ui::stack(axis).try_children(children))?.try_build())?;
+    node.key = ui_text(key)?;
+    Ok(node)
+}
+
+fn bound(form: &Form<'_>, mut node: ui::BuiltNode, key: &str, accessible: &str, trigger: ui::Trigger, command: &str, args: Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<ui::BuiltNode> {
+    node.key = ui_text(key)?;
+    node.accessibility.label = Some(label(accessible)?);
+    match form.bind {
+        Some(bind) => {
+            let (action, args) = bind(command, args)?;
+            admit(node.bindings.try_push(ui::ActionBinding { trigger, action, args, capability: None }))?;
+        }
+        None => node.disabled = true,
+    }
+    Ok(node)
+}
+
+fn change(form: &Form<'_>, builder: impl Into<ui::BuiltNode>, key: &str, accessible: &str, args: Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<ui::BuiltNode> {
+    bound(form, builder.into(), key, accessible, ui::Trigger::Change, "setTryValue", args)
+}
+
+pub fn button(form: &Form<'_>, key: &str, text: &str, icon: &str, command: &str, args: Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<ui::BuiltNode> {
+    bound(form, ui::button(label(text)?).icon(ui_text(icon)?).into(), key, text, ui::Trigger::Activate, command, args)
+}
+
+fn key_args(question: &FormQuestion) -> UiAssemblyResult<(&'static str, ui::UiValue)> {
+    Ok(("key", value_text(&question.id)?))
+}
+
+/// 🧱️ The control alone, or stacked with what belongs under it.
+fn with(key: &str, control: ui::BuiltNode, extras: Vec<ui::BuiltNode>) -> UiAssemblyResult<ui::BuiltNode> {
+    if extras.is_empty() { return Ok(control); }
+    let mut children = vec![control];
+    children.extend(extras);
+    stack(key, ui::Axis::Vertical, children)
+}
+
+fn say(form: &Form<'_>, english: &'static str, german: &'static str) -> &'static str {
+    if form.german { german } else { english }
+}
+
+fn shown_text(value: &Value) -> String {
+    match value {
+        Value::Null => String::new(),
+        Value::String(text) => text.clone(),
+        other => semio_framework_pack_json::to_string(other),
+    }
+}
+//#endregion 🔖️Nodes
+
+//#region 🔖️Choices
+struct Choice<'a> {
+    value: &'a str,
+    label: &'a str,
+    src: Option<&'a str>,
+}
+
+/// 🔎️ The offered choices: everything when short, otherwise the selected ones plus the first matches of the search.
+fn choices<'a>(question: &'a FormQuestion, selected: &dyn Fn(&str) -> bool, filter: &str, read_only_offset: Option<usize>) -> Vec<Choice<'a>> {
+    let all = question.options.as_deref().unwrap_or(&[]);
+    let choice = |option: &'a crate::FormQuestionOption| Choice { value: &option.value, label: &option.label, src: option.src.as_deref() };
+    if all.len() <= SHOWN_CHOICES { return all.iter().map(choice).collect(); }
+    if let Some(offset) = read_only_offset { return all.iter().skip(offset).take(SHOWN_CHOICES).map(choice).collect(); }
+    let needle = filter.to_lowercase();
+    let mut shown: Vec<Choice<'a>> = all.iter().filter(|option| selected(&option.value)).take(SHOWN_CHOICES).map(choice).collect();
+    let room = SHOWN_CHOICES - shown.len();
+    shown.extend(all.iter().filter(|option| !selected(&option.value) && option.label.to_lowercase().contains(&needle)).take(room).map(choice));
+    shown
+}
+
+fn search(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, shown: usize) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
+    let total = question.options.as_ref().map_or(0, Vec::len);
+    if total <= SHOWN_CHOICES { return Ok(Vec::new()); }
+    let id = format!("{}.{}", form.prefix, question.id);
+    if form.bind.is_none() {
+        return Ok(vec![text_node(&format!("{id}.shown"), &format!("{}–{} / {total}", answer.offset + 1, answer.offset + shown), false)?]);
+    }
+    let input = ui::input(ui::InputKind::Text).value(ui_text(answer.filter)?).placeholder(label(say(form, "Search choices", "Auswahl durchsuchen"))?);
+    let note = if form.german { format!("{shown} von {total} werden angezeigt. Tippen Sie, um die Auswahl einzugrenzen.") } else { format!("Showing {shown} of {total}. Type to narrow the choices.") };
+    Ok(vec![
+        change(form, input, &format!("{id}.filter"), say(form, "Search choices", "Auswahl durchsuchen"), vec![("key", value_text(&format!("{}#filter", question.id))?)])?,
+        text_node(&format!("{id}.shown"), &note, false)?,
+    ])
+}
+
+fn image_source(source: &str) -> String {
+    if source.starts_with("data:") || source.starts_with("http") || source.starts_with('/') || source.ends_with(".svg") { source.to_string() } else { format!("data:image/png;base64,{source}") }
+}
+
+fn picture(key: &str, source: &str, alt: &str) -> UiAssemblyResult<ui::BuiltNode> {
+    admit(admit(ui::image(ui_text(&image_source(source))?).alt(label(alt)?).try_id(key))?.try_build())
+}
+
+/// 🔘️ Single and multiple choice in their four appearances.
+fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let multi = question.kind == "multi";
+    let id = format!("{}.{}", form.prefix, question.id);
+    let items = answer.value.as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let chosen_other = if multi { items.iter().find(|item| is_other(item)) } else { Some(answer.value).filter(|value| is_other(value)) };
+    let selected = |value: &str| if multi { items.iter().any(|item| item.as_str() == Some(value)) } else { answer.value.as_str() == Some(value) };
+    let read_only_offset = form.bind.is_none().then_some(answer.offset);
+    let shown = choices(question, &selected, answer.filter, read_only_offset);
+    let appearance = question.appearance.as_deref().unwrap_or(if multi { "list" } else { "menu" });
+    let other_label = say(form, "Other", "Sonstiges");
+    let allow_other = question.allow_other == Some(true) && read_only_offset.is_none_or(|offset| offset + SHOWN_CHOICES >= question.options.as_ref().map_or(0, Vec::len));
+    let mut children = search(form, question, answer, shown.len())?;
+    let toggle = |value: &str, text: &str, on: bool| -> UiAssemblyResult<ui::BuiltNode> {
+        let mut builder = ui::toggle(on).icon(ui_text(if multi { "check" } else { "circle-dot" })?).text(label(text)?);
+        if appearance == "list" { builder = builder.appearance(ui::ToggleAppearance::Checkbox); }
+        let mut args = vec![key_args(question)?, ("optionValue", value_text(value)?)];
+        if !multi { args.push(("operation", value_text("choose")?)); }
+        change(form, builder, &format!("{id}.{value}.toggle"), text, args)
+    };
+    if !multi && (appearance == "menu" || appearance == "buttons") {
+        let current = if chosen_other.is_some() { OTHER } else { answer.value.as_str().unwrap_or("") };
+        let mut select = ui::select(ui_text(current)?);
+        if appearance == "buttons" { select = select.appearance(ui::SelectAppearance::Segmented); } else { select = select.placeholder(label(say(form, "Choose…", "Auswählen…"))?); }
+        for choice in &shown {
+            select = admit(select.try_item(ui_text(choice.value)?, label(choice.label)?))?;
+        }
+        if allow_other { select = admit(select.try_item(ui_text(OTHER)?, label(other_label)?))?; }
+        children.push(change(form, select, &format!("{id}.select"), &question.label, vec![key_args(question)?])?);
+    } else {
+        let mut toggles = Vec::new();
+        for choice in &shown {
+            let control = toggle(choice.value, choice.label, selected(choice.value))?;
+            if appearance == "images" {
+                let mut tile = Vec::new();
+                if let Some(source) = choice.src { tile.push(picture(&format!("{id}.{}.image", choice.value), source, choice.label)?); }
+                tile.push(control);
+                toggles.push(stack(&format!("{id}.{}.tile", choice.value), ui::Axis::Vertical, tile)?);
+            } else {
+                toggles.push(control);
+            }
+        }
+        if allow_other { toggles.push(toggle(OTHER, other_label, chosen_other.is_some())?); }
+        children.push(stack(&format!("{id}.choices"), if appearance == "list" { ui::Axis::Vertical } else { ui::Axis::Horizontal }, toggles)?);
+    }
+    if let Some(other) = chosen_other {
+        let typed = other.as_object().and_then(|object| object.get("other")).and_then(Value::as_str).unwrap_or("");
+        children.push(text_field(form, &format!("{id}.other"), other_label, ui::InputKind::Text, typed, Some(say(form, "Please specify", "Bitte angeben")), crate::schema::validation::FORMS_TEXT_MAX_LENGTH, vec![key_args(question)?, ("operation", value_text("other")?)])?);
+    }
+    if form.bind.is_some() && !multi && !answer.value.is_null() && question.required != Some(true) { children.push(clear(form, question)?); }
+    if children.len() == 1 { return Ok(children.remove(0)); }
+    stack(&format!("{id}.control"), ui::Axis::Vertical, children)
+}
+//#endregion 🔖️Choices
+
+//#region 🔖️Controls
+fn clear(form: &Form<'_>, question: &FormQuestion) -> UiAssemblyResult<ui::BuiltNode> {
+    button(form, &format!("{}.{}.clear", form.prefix, question.id), say(form, "Clear answer", "Antwort löschen"), "x", "setTryValue", vec![key_args(question)?, ("operation", value_text("clear")?)])
+}
+
+fn segmented(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, items: Vec<(String, String)>) -> UiAssemblyResult<ui::BuiltNode> {
+    let id = format!("{}.{}", form.prefix, question.id);
+    let mut select = ui::select(ui_text(&shown_text(answer.value))?).appearance(ui::SelectAppearance::Segmented);
+    for (value, text) in items {
+        select = admit(select.try_item(ui_text(&value)?, label(&text)?))?;
+    }
+    let control = change(form, select, &format!("{id}.select"), &question.label, vec![key_args(question)?])?;
+    let extras = if form.bind.is_some() && !answer.value.is_null() && question.required != Some(true) { vec![clear(form, question)?] } else { Vec::new() };
+    with(&format!("{id}.control"), control, extras)
+}
+
+fn scale_bounds(question: &FormQuestion) -> (i64, i64) {
+    let minimum = question.min.unwrap_or(crate::schema::validation::FORMS_SCALE_DEFAULT_MIN).round() as i64;
+    (minimum, (question.max.unwrap_or(crate::schema::validation::FORMS_SCALE_DEFAULT_MAX).round() as i64).max(minimum))
+}
+
+fn input_kind(kind: &str) -> ui::InputKind {
+    match kind {
+        "longText" => ui::InputKind::LongText,
+        "number" => ui::InputKind::Number,
+        "date" => ui::InputKind::Date,
+        "color" => ui::InputKind::Color,
+        "file" => ui::InputKind::File,
+        "email" => ui::InputKind::Email,
+        "url" => ui::InputKind::Url,
+        "phone" => ui::InputKind::Tel,
+        "time" => ui::InputKind::Time,
+        "dateTime" => ui::InputKind::DateTime,
+        _ => ui::InputKind::Text,
+    }
+}
+
+fn typed_input(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let key = format!("{}.{}.input", form.prefix, question.id);
+    if matches!(question.kind.as_str(), "text" | "longText" | "email" | "url" | "phone") {
+        let limit = crate::schema::validation::FORMS_TEXT_MAX_LENGTH;
+        let limit = question.rules.as_ref().and_then(|rules| rules.max_length).map_or(limit, |maximum| maximum.min(limit));
+        return text_field(form, &key, &question.label, input_kind(&question.kind), &shown_text(answer.value), question.placeholder.as_deref(), limit, vec![key_args(question)?]);
+    }
+    let mut input = ui::input(input_kind(&question.kind)).value(ui_text(&shown_text(answer.value))?);
+    if let Some(placeholder) = &question.placeholder { input = input.placeholder(label(placeholder)?); }
+    if let Some(minimum) = question.min { input = input.min(minimum); }
+    if let Some(maximum) = question.max { input = input.max(maximum); }
+    if let Some(step) = question.step { input = input.step(step); }
+    change(form, input, &key, &question.label, vec![key_args(question)?])
+}
+
+/// ⌨️ A native text field or text area: it commits when left or confirmed, and carries text longer than one UI value in a paged body.
+#[allow(clippy::too_many_arguments)]
+fn text_field(form: &Form<'_>, key: &str, accessible: &str, kind: ui::InputKind, value: &str, placeholder: Option<&str>, limit: u32, args: Vec<(&'static str, ui::UiValue)>) -> UiAssemblyResult<ui::BuiltNode> {
+    let inline = ui::UiText::try_from_str(value);
+    let body = inline.is_none().then(|| semio_plugin::input_value_body_key(value));
+    let authored = match &body { Some(body) => ui_text(body)?, None => inline.unwrap_or_default() };
+    let mut input = ui::input(kind).value(authored).max_length(limit).commit(ui_text(if body.is_some() { "blurRetainedBody" } else { "blurRetained" })?);
+    if let Some(placeholder) = placeholder { input = input.placeholder(label(placeholder)?); }
+    let node = bound(form, input.into(), key, accessible, ui::Trigger::Commit, "setTryValue", args)?;
+    match body {
+        Some(body) => admit(node.try_with_children([semio_plugin::paged_text_carrier(&body, value)?])),
+        None => Ok(node),
+    }
+}
+
+fn file_bytes() -> u32 {
+    super::MAX_FILE_BYTES.min(ui::UI_INPUT_FILE_MAX_BYTES)
+}
+
+fn file_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let id = format!("{}.{}", form.prefix, question.id);
+    let name = answer.value.as_object().and_then(|file| file.get("name")).and_then(Value::as_str).unwrap_or("");
+    let mut input = ui::input(ui::InputKind::File).value(ui_text(name)?).max_bytes(file_bytes());
+    if let Some(accept) = &question.accept { input = input.accept(ui_text(accept)?); }
+    change(form, input, &format!("{id}.input"), &question.label, vec![key_args(question)?])
+}
+
+/// 🪟️ The visible slice of a long list and the buttons that move it.
+fn window(form: &Form<'_>, question: &FormQuestion, total: usize, offset: usize) -> UiAssemblyResult<(std::ops::Range<usize>, Option<ui::BuiltNode>)> {
+    if total <= SHOWN_ROWS { return Ok((0..total, None)); }
+    let start = offset.min((total - 1) / SHOWN_ROWS * SHOWN_ROWS);
+    let end = (start + SHOWN_ROWS).min(total);
+    let id = format!("{}.{}", form.prefix, question.id);
+    let key = format!("{}#offset", question.id);
+    let step = |name: &str, text: &str, to: usize| -> UiAssemblyResult<ui::BuiltNode> { button(form, &format!("{id}.{name}"), text, "list", "setTryValue", vec![("key", value_text(&key)?), ("operation", value_text("offset")?), ("optionValue", value_text(&to.to_string())?)]) };
+    let mut children = vec![text_node(&format!("{id}.range"), &format!("{}–{} / {total}", start + 1, end), false)?];
+    if form.bind.is_some() && start > 0 { children.push(step("earlier", say(form, "Show earlier", "Vorherige anzeigen"), start - SHOWN_ROWS)?); }
+    if form.bind.is_some() && end < total { children.push(step("later", say(form, "Show more", "Weitere anzeigen"), end)?); }
+    Ok((start..end, Some(stack(&format!("{id}.window"), ui::Axis::Horizontal, children)?)))
+}
+
+fn ranking_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let id = format!("{}.{}", form.prefix, question.id);
+    let options = question.options.as_deref().unwrap_or(&[]);
+    let ranked = answer.value.as_array().filter(|items| items.len() == options.len());
+    let order: Vec<&crate::FormQuestionOption> = match ranked {
+        Some(items) => items.iter().filter_map(|item| options.iter().find(|option| item.as_str() == Some(option.value.as_str()))).collect(),
+        None => options.iter().collect(),
+    };
+    let (range, pager) = window(form, question, order.len(), answer.offset)?;
+    let mut children = Vec::new();
+    if form.bind.is_some() && ranked.is_none() { children.push(text_node(&format!("{id}.unranked"), say(form, "Not ranked yet. Move an item to rank.", "Noch nicht geordnet. Verschieben Sie einen Eintrag."), false)?); }
+    for index in range {
+        let option = order[index];
+        let row = format!("{id}.{}", option.value);
+        let move_button = |name: &str, operation: &str, text: String, icon: &str| -> UiAssemblyResult<ui::BuiltNode> { button(form, &format!("{row}.{name}"), &text, icon, "setTryValue", vec![key_args(question)?, ("operation", value_text(operation)?), ("optionValue", value_text(&option.value)?)]) };
+        let up = if form.german { format!("{} nach oben", option.label) } else { format!("Move {} up", option.label) };
+        let down = if form.german { format!("{} nach unten", option.label) } else { format!("Move {} down", option.label) };
+        children.push(stack(&row, ui::Axis::Horizontal, vec![text_node(&format!("{row}.label"), &format!("{}. {}", index + 1, option.label), false)?, move_button("up", "rankUp", up, "arrow-up")?, move_button("down", "rankDown", down, "arrow-down")?])?);
+    }
+    children.extend(pager);
+    if form.bind.is_some() && ranked.is_none() {
+        if let Some(first) = order.first() {
+            children.push(button(form, &format!("{id}.keep"), say(form, "Keep this order", "Diese Reihenfolge übernehmen"), "check", "setTryValue", vec![key_args(question)?, ("operation", value_text("rankUp")?), ("optionValue", value_text(&first.value)?)])?);
+        }
+    }
+    stack(&format!("{id}.control"), ui::Axis::Vertical, children)
+}
+
+fn matrix_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let id = format!("{}.{}", form.prefix, question.id);
+    let rows = question.rows.as_deref().unwrap_or(&[]);
+    let columns = question.options.as_deref().unwrap_or(&[]);
+    let (range, pager) = window(form, question, rows.len(), answer.offset)?;
+    let mut children = Vec::new();
+    for row in &rows[range] {
+        let chosen = answer.value.as_object().and_then(|cells| cells.get(row.value.as_str())).and_then(Value::as_str).unwrap_or("");
+        let mut select = ui::select(ui_text(chosen)?);
+        if columns.len() <= 7 { select = select.appearance(ui::SelectAppearance::Segmented); }
+        for column in columns.iter().take(SHOWN_CHOICES) {
+            select = admit(select.try_item(ui_text(&column.value)?, label(&column.label)?))?;
+        }
+        let control = change(form, select, &format!("{id}.{}.select", row.value), &row.label, vec![key_args(question)?, ("paramKey", value_text(&row.value)?)])?;
+        let field = admit(ui::field(label(&row.label)?).try_id(format!("{id}.{}", row.value)))?;
+        children.push(admit(admit(field.try_child(control))?.try_build())?);
+    }
+    children.extend(pager);
+    stack(&format!("{id}.control"), ui::Axis::Vertical, children)
+}
+
+fn slider_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, minimum: f64, maximum: f64) -> UiAssemblyResult<ui::BuiltNode> {
+    let id = format!("{}.{}", form.prefix, question.id);
+    let mut slider = ui::slider(answer.value.as_f64().unwrap_or(minimum)).min(minimum).max(maximum).step(question.step.unwrap_or(1.0));
+    if let Some(unit) = &question.unit { slider = slider.unit(ui_text(unit)?); }
+    let control = change(form, slider, &format!("{id}.slider"), &question.label, vec![key_args(question)?])?;
+    let extras = if form.bind.is_some() && !answer.value.is_null() && question.required != Some(true) { vec![clear(form, question)?] } else { Vec::new() };
+    with(&format!("{id}.control"), control, extras)
+}
+
+/// ✍️ The ink signature control: editable where answers are bound, else its read-only preview.
+fn signature_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let number = |value: Option<&Value>| value.and_then(Value::as_f64).map_or(0, |number| number as u32);
+    let value = answer.value.as_object().and_then(|signature| {
+        let strokes = signature.get("strokes")?.as_array()?.iter().filter_map(Value::as_array).map(|stroke| stroke.iter().map(|point| number(Some(point))).collect()).collect();
+        Some(semio_plugin::InkSignatureValue { width: number(signature.get("width")), height: number(signature.get("height")), strokes })
+    });
+    let commit = form.text_route.filter(|_| form.bind.is_some()).map(|route| semio_plugin::InkSignatureCommit {
+        controller_id: route.controller_id.to_string(),
+        action: "setTryValue".to_string(),
+        argument: "valueJsonChunks".to_string(),
+        arguments: vec![("key".to_string(), question.id.clone()), ("windowId".to_string(), route.window_id.to_string()), ("windowKindId".to_string(), route.window_kind_id.to_string())],
+    });
+    let scene = semio_plugin::InkCanvasScene::signature(&semio_plugin::InkSignature { label: clipped(&question.label), locale: say(form, "en", "de").to_string(), disabled: form.bind.is_none(), value, commit });
+    semio_plugin::scene_surface(&format!("{}.{}.control", form.prefix, question.id), ui::SurfaceKind::InkCanvas, &scene, &clipped(&question.label), None)
+}
+
+fn vector_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let mut children = Vec::new();
+    for (index, field) in question.fields.iter().flatten().enumerate() {
+        let value = answer.value.as_array().and_then(|array| array.get(index)).and_then(Value::as_f64).unwrap_or(field.value.unwrap_or(0.0));
+        let name = field.label.as_deref().unwrap_or(&field.key);
+        let id = format!("{}.{}.{}", form.prefix, question.id, field.key);
+        let args = || -> UiAssemblyResult<Vec<(&'static str, ui::UiValue)>> { Ok(vec![key_args(question)?, ("vectorIndex", ui::UiValue::Number(index as f64))]) };
+        let stepper = admit(ui::BuiltNode::try_new(&format!("{id}.stepper"), ui::Component::NumberStepper(ui::NumberStepperProps { value, step: question.step.unwrap_or(0.1), uniform: true, min: question.min, max: question.max, ..Default::default() })))?;
+        let mut node = change(form, stepper, &format!("{id}.stepper"), name, args()?)?;
+        if let Some(bind) = form.bind {
+            let (action, args) = bind("setTryValue", args()?)?;
+            admit(node.bindings.try_push(ui::ActionBinding { trigger: ui::Trigger::Delta, action, args, capability: None }))?;
+        }
+        let wrapper = admit(ui::field(label(name)?).try_id(id))?;
+        children.push(admit(admit(wrapper.try_child(node))?.try_build())?);
+    }
+    stack(&format!("{}.{}.control", form.prefix, question.id), ui::Axis::Horizontal, children)
+}
+//#endregion 🔖️Controls
+
+//#region 🔖️Question
+/// 📏️ An upper bound of the UI nodes one question occupies, so that a page never exceeds one document.
+pub fn node_cost(question: &FormQuestion) -> usize {
+    let options = question.options.as_ref().map_or(0, Vec::len);
+    let rows = question.rows.as_ref().map_or(0, Vec::len);
+    match question.kind.as_str() {
+        "note" => question.text.as_deref().map_or(1, |text| text.len() / TEXT_BYTES + 1),
+        "image" => 1,
+        "single" | "multi" => {
+            let shown = options.min(SHOWN_CHOICES) + 1;
+            let per = match question.appearance.as_deref() { Some("images") => 3, None | Some("menu") if question.kind == "single" => 0, Some("buttons") if question.kind == "single" => 0, _ => 1 };
+            7 + shown * per
+        }
+        "ranking" => 7 + options.min(SHOWN_ROWS) * 4,
+        "matrix" => 6 + rows.min(SHOWN_ROWS) * 2,
+        "vector" => 2 + question.fields.as_ref().map_or(0, Vec::len) * 2,
+        "longText" => 4,
+        "file" => 6,
+        "scale" => 5,
+        "slider" | "boolean" | "rating" | "signature" => 5,
+        "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => 2,
+        _ => 8,
+    }
+}
+
+pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    let id = format!("{}.{}", form.prefix, question.id);
+    let control = match question.kind.as_str() {
+        "note" => return stack(&format!("{id}.note"), ui::Axis::Vertical, paragraphs(&format!("{id}.note"), question.text.as_deref().unwrap_or(&question.label))?),
+        "image" => return picture(&format!("{id}.image"), question.src.as_deref().unwrap_or(""), question.alt.as_deref().unwrap_or(&question.label)),
+        "longText" | "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => typed_input(form, question, answer)?,
+        "file" => file_control(form, question, answer)?,
+        "single" | "multi" => choice_control(form, question, answer)?,
+        "boolean" => segmented(form, question, answer, vec![("true".into(), say(form, "Yes", "Ja").into()), ("false".into(), say(form, "No", "Nein").into())])?,
+        "rating" => {
+            let symbol = match question.appearance.as_deref() { Some("number") => "", Some("heart") => " ♥", _ => " ★" };
+            segmented(form, question, answer, (1..=crate::schema::validation::rating_maximum(question)).map(|value| (value.to_string(), format!("{value}{symbol}"))).collect())?
+        }
+        "scale" => {
+            let (minimum, maximum) = scale_bounds(question);
+            let control = if maximum - minimum < SHOWN_CHOICES as i64 { segmented(form, question, answer, (minimum..=maximum).map(|value| (value.to_string(), value.to_string())).collect())? } else { slider_control(form, question, answer, minimum as f64, maximum as f64)? };
+            let options = question.options.as_deref().unwrap_or(&[]);
+            match (options.first(), options.last()) {
+                (Some(low), Some(high)) => stack(&format!("{id}.scale"), ui::Axis::Vertical, vec![text_node(&format!("{id}.ends"), &format!("{minimum}: {} · {maximum}: {}", low.label, high.label), false)?, control])?,
+                _ => control,
+            }
+        }
+        "slider" => slider_control(form, question, answer, question.min.unwrap_or(0.0), question.max.unwrap_or(100.0))?,
+        "ranking" => ranking_control(form, question, answer)?,
+        "matrix" => matrix_control(form, question, answer)?,
+        "signature" => signature_control(form, question, answer)?,
+        "vector" => vector_control(form, question, answer)?,
+        kind if crate::playbook::is_extension_block_kind(kind) => {
+            let mut values = semio_framework_pack_json::Object::new();
+            if !answer.value.is_null() { values.insert(question.id.clone(), answer.value.clone()); }
+            render_extension_question(question, &values, form.contributions, form.controller_id, form.extension, form.bind.is_some(), say(form, "Extension unavailable", "Erweiterung nicht verfügbar"))?
+        }
+        kind => return text_node(&format!("{id}.unsupported"), &format!("{}: {kind}", say(form, "Unsupported kind", "Nicht unterstützte Art")), false),
+    };
+    let mut field = admit(ui::field(label(&question.label)?).try_id(id))?.required(question.required == Some(true));
+    let mut description = question.description.clone().unwrap_or_default();
+    if question.kind == "file" {
+        let kilobytes = file_bytes() / 1024;
+        let bound = if form.german { format!("Höchstens {kilobytes} KB. Die Datei bleibt beim Neuladen der Seite nicht erhalten.") } else { format!("At most {kilobytes} KB. The file is not kept when the page is reloaded.") };
+        description = if description.is_empty() { bound } else { format!("{description} {bound}") };
+    }
+    if !description.is_empty() { field = field.description(ui_text(&description)?); }
+    if let Some(error) = answer.error { field = field.error(ui_text(error)?); }
+    admit(admit(field.try_child(control))?.try_build())
+}
+//#endregion 🔖️Question

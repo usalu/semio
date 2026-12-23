@@ -1,0 +1,872 @@
+{
+ "schemaVersion": 1,
+ "steps": [
+  {
+   "id": "one",
+   "title": "ONE",
+   "blocks": [
+    {
+     "id": "a",
+     "label": "A",
+     "kind": "text"
+    },
+    {
+     "id": "b",
+     "label": "B",
+     "kind": "text"
+    },
+    {
+     "id": "c",
+     "label": "C",
+     "kind": "text"
+    }
+   ]
+  },
+  {
+   "id": "two",
+   "title": "TWO",
+   "blocks": [
+    {
+     "id": "d",
+     "label": "D",
+     "kind": "text"
+    },
+    {
+     "id": "e",
+     "label": "E",
+     "kind": "text"
+    }
+   ]
+  },
+  {
+   "id": "three",
+   "title": "THREE",
+   "blocks": []
+  }
+ ],
+ "moves": [
+  {
+   "name": "up-inside",
+   "ids": [
+    "b"
+   ],
+   "direction": "up",
+   "target": {
+    "toStepId": "one",
+    "index": 0
+   },
+   "layout": [
+    [
+     "b",
+     "a",
+     "c"
+    ],
+    [
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "down-inside",
+   "ids": [
+    "b"
+   ],
+   "direction": "down",
+   "target": {
+    "toStepId": "one",
+    "index": 2
+   },
+   "layout": [
+    [
+     "a",
+     "c",
+     "b"
+    ],
+    [
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "up-at-document-top",
+   "ids": [
+    "a"
+   ],
+   "direction": "up",
+   "target": null,
+   "layout": [
+    [
+     "a",
+     "b",
+     "c"
+    ],
+    [
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "up-across-steps",
+   "ids": [
+    "d"
+   ],
+   "direction": "up",
+   "target": {
+    "toStepId": "one",
+    "index": 3
+   },
+   "layout": [
+    [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    [
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "down-across-steps",
+   "ids": [
+    "c"
+   ],
+   "direction": "down",
+   "target": {
+    "toStepId": "two",
+    "index": 0
+   },
+   "layout": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "c",
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "down-into-empty-step",
+   "ids": [
+    "e"
+   ],
+   "direction": "down",
+   "target": {
+    "toStepId": "three",
+    "index": 0
+   },
+   "layout": [
+    [
+     "a",
+     "b",
+     "c"
+    ],
+    [
+     "d"
+    ],
+    [
+     "e"
+    ]
+   ]
+  },
+  {
+   "name": "down-at-document-end",
+   "ids": [
+    "e"
+   ],
+   "direction": "nextStep",
+   "target": {
+    "toStepId": "three",
+    "index": 0
+   },
+   "layout": [
+    [
+     "a",
+     "b",
+     "c"
+    ],
+    [
+     "d"
+    ],
+    [
+     "e"
+    ]
+   ]
+  },
+  {
+   "name": "previous-step",
+   "ids": [
+    "e"
+   ],
+   "direction": "previousStep",
+   "target": {
+    "toStepId": "one",
+    "index": 3
+   },
+   "layout": [
+    [
+     "a",
+     "b",
+     "c",
+     "e"
+    ],
+    [
+     "d"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "next-step",
+   "ids": [
+    "a"
+   ],
+   "direction": "nextStep",
+   "target": {
+    "toStepId": "two",
+    "index": 0
+   },
+   "layout": [
+    [
+     "b",
+     "c"
+    ],
+    [
+     "a",
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "no-previous-step",
+   "ids": [
+    "a"
+   ],
+   "direction": "previousStep",
+   "target": null,
+   "layout": [
+    [
+     "a",
+     "b",
+     "c"
+    ],
+    [
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "pair-down",
+   "ids": [
+    "a",
+    "b"
+   ],
+   "direction": "down",
+   "target": {
+    "toStepId": "one",
+    "index": 1
+   },
+   "layout": [
+    [
+     "c",
+     "a",
+     "b"
+    ],
+    [
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "pair-up",
+   "ids": [
+    "b",
+    "c"
+   ],
+   "direction": "up",
+   "target": {
+    "toStepId": "one",
+    "index": 0
+   },
+   "layout": [
+    [
+     "b",
+     "c",
+     "a"
+    ],
+    [
+     "d",
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "scattered-gathers-up",
+   "ids": [
+    "b",
+    "d"
+   ],
+   "direction": "up",
+   "target": {
+    "toStepId": "one",
+    "index": 0
+   },
+   "layout": [
+    [
+     "b",
+     "d",
+     "a",
+     "c"
+    ],
+    [
+     "e"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "pair-next-step",
+   "ids": [
+    "a",
+    "c"
+   ],
+   "direction": "nextStep",
+   "target": {
+    "toStepId": "two",
+    "index": 0
+   },
+   "layout": [
+    [
+     "b"
+    ],
+    [
+     "a",
+     "c",
+     "d",
+     "e"
+    ],
+    []
+   ]
+  }
+ ],
+ "picks": [
+  {
+   "name": "plain",
+   "selected": [],
+   "id": "b",
+   "modifiers": {},
+   "expected": [
+    "b"
+   ],
+   "merge": "replace",
+   "targets": [
+    "b"
+   ],
+   "anchorAfter": "b"
+  },
+  {
+   "name": "toggle-adds",
+   "selected": [
+    "b"
+   ],
+   "anchor": "b",
+   "id": "d",
+   "modifiers": {
+    "toggle": true
+   },
+   "expected": [
+    "b",
+    "d"
+   ],
+   "anchorAfter": "d",
+   "merge": "invertive",
+   "targets": [
+    "d"
+   ]
+  },
+  {
+   "name": "toggle-removes",
+   "selected": [
+    "b",
+    "d"
+   ],
+   "anchor": "d",
+   "id": "b",
+   "modifiers": {
+    "toggle": true
+   },
+   "expected": [
+    "d"
+   ],
+   "anchorAfter": "b",
+   "merge": "invertive",
+   "targets": [
+    "b"
+   ]
+  },
+  {
+   "name": "range-forward",
+   "selected": [
+    "b"
+   ],
+   "anchor": "b",
+   "id": "d",
+   "modifiers": {
+    "shift": true
+   },
+   "expected": [
+    "b",
+    "c",
+    "d"
+   ],
+   "anchorAfter": "b",
+   "merge": "replace",
+   "targets": [
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "range-backward",
+   "selected": [
+    "d"
+   ],
+   "anchor": "d",
+   "id": "a",
+   "modifiers": {
+    "shift": true
+   },
+   "expected": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "anchorAfter": "d",
+   "merge": "replace",
+   "targets": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "range-without-anchor",
+   "selected": [],
+   "id": "c",
+   "modifiers": {
+    "shift": true
+   },
+   "expected": [
+    "c"
+   ],
+   "anchorAfter": "c",
+   "merge": "replace",
+   "targets": [
+    "c"
+   ]
+  }
+ ],
+ "keys": [
+  {
+   "key": "Enter",
+   "modifiers": {},
+   "intent": "rename"
+  },
+  {
+   "key": "F2",
+   "modifiers": {},
+   "intent": "rename"
+  },
+  {
+   "key": "ArrowDown",
+   "modifiers": {},
+   "intent": "focusNext"
+  },
+  {
+   "key": "ArrowUp",
+   "modifiers": {},
+   "intent": "focusPrevious"
+  },
+  {
+   "key": "Home",
+   "modifiers": {},
+   "intent": "focusFirst"
+  },
+  {
+   "key": "End",
+   "modifiers": {},
+   "intent": "focusLast"
+  },
+  {
+   "key": "ArrowDown",
+   "modifiers": {
+    "shiftKey": true
+   },
+   "intent": "extendNext"
+  },
+  {
+   "key": "ArrowUp",
+   "modifiers": {
+    "shiftKey": true
+   },
+   "intent": "extendPrevious"
+  },
+  {
+   "key": " ",
+   "modifiers": {},
+   "intent": "toggle"
+  },
+  {
+   "key": "a",
+   "modifiers": {
+    "ctrlKey": true
+   },
+   "intent": "selectAll"
+  },
+  {
+   "key": "a",
+   "modifiers": {
+    "metaKey": true
+   },
+   "intent": "selectAll"
+  },
+  {
+   "key": "ArrowUp",
+   "modifiers": {
+    "altKey": true
+   },
+   "intent": "moveUp"
+  },
+  {
+   "key": "ArrowDown",
+   "modifiers": {
+    "altKey": true
+   },
+   "intent": "moveDown"
+  },
+  {
+   "key": "PageUp",
+   "modifiers": {
+    "altKey": true
+   },
+   "intent": "movePreviousStep"
+  },
+  {
+   "key": "PageDown",
+   "modifiers": {
+    "altKey": true
+   },
+   "intent": "moveNextStep"
+  },
+  {
+   "key": "Delete",
+   "modifiers": {},
+   "intent": "remove"
+  },
+  {
+   "key": "Backspace",
+   "modifiers": {},
+   "intent": "remove"
+  },
+  {
+   "key": "d",
+   "modifiers": {
+    "metaKey": true
+   },
+   "intent": "duplicate"
+  },
+  {
+   "key": "c",
+   "modifiers": {
+    "ctrlKey": true
+   },
+   "intent": "copy"
+  },
+  {
+   "key": "x",
+   "modifiers": {
+    "metaKey": true
+   },
+   "intent": "cut"
+  },
+  {
+   "key": "v",
+   "modifiers": {
+    "ctrlKey": true
+   },
+   "intent": "paste"
+  },
+  {
+   "key": "Escape",
+   "modifiers": {},
+   "intent": "clear"
+  },
+  {
+   "key": "F10",
+   "modifiers": {
+    "shiftKey": true
+   },
+   "intent": "menu"
+  },
+  {
+   "key": "ContextMenu",
+   "modifiers": {},
+   "intent": "menu"
+  },
+  {
+   "key": "q",
+   "modifiers": {},
+   "intent": null
+  },
+  {
+   "key": "Delete",
+   "modifiers": {
+    "ctrlKey": true
+   },
+   "intent": null
+  }
+ ],
+ "dropItems": [
+  {
+   "kind": "step",
+   "stepId": "one",
+   "index": 0,
+   "top": 0,
+   "bottom": 40
+  },
+  {
+   "kind": "block",
+   "stepId": "one",
+   "index": 0,
+   "top": 40,
+   "bottom": 80
+  },
+  {
+   "kind": "block",
+   "stepId": "one",
+   "index": 1,
+   "top": 80,
+   "bottom": 120
+  },
+  {
+   "kind": "block",
+   "stepId": "one",
+   "index": 2,
+   "top": 120,
+   "bottom": 160
+  },
+  {
+   "kind": "step",
+   "stepId": "two",
+   "index": 1,
+   "top": 160,
+   "bottom": 200
+  },
+  {
+   "kind": "block",
+   "stepId": "two",
+   "index": 0,
+   "top": 200,
+   "bottom": 240
+  },
+  {
+   "kind": "block",
+   "stepId": "two",
+   "index": 1,
+   "top": 240,
+   "bottom": 280
+  },
+  {
+   "kind": "step",
+   "stepId": "three",
+   "index": 2,
+   "top": 280,
+   "bottom": 320
+  },
+  {
+   "kind": "empty",
+   "stepId": "three",
+   "index": 0,
+   "top": 320,
+   "bottom": 360
+  }
+ ],
+ "drops": [
+  {
+   "name": "before-block",
+   "ids": [
+    "c"
+   ],
+   "y": 45,
+   "stepId": "one",
+   "index": 0,
+   "line": 40
+  },
+  {
+   "name": "after-block",
+   "ids": [
+    "a"
+   ],
+   "y": 110,
+   "stepId": "one",
+   "index": 1,
+   "line": 120
+  },
+  {
+   "name": "step-header-is-start",
+   "ids": [
+    "a"
+   ],
+   "y": 170,
+   "stepId": "two",
+   "index": 0,
+   "line": 200
+  },
+  {
+   "name": "end-of-other-step",
+   "ids": [
+    "a"
+   ],
+   "y": 275,
+   "stepId": "two",
+   "index": 2,
+   "line": 280
+  },
+  {
+   "name": "empty-step",
+   "ids": [
+    "a"
+   ],
+   "y": 340,
+   "stepId": "three",
+   "index": 0,
+   "line": 320
+  },
+  {
+   "name": "below-everything",
+   "ids": [
+    "a"
+   ],
+   "y": 900,
+   "stepId": "three",
+   "index": 0,
+   "line": 360
+  },
+  {
+   "name": "above-everything",
+   "ids": [
+    "c"
+   ],
+   "y": -50,
+   "stepId": "one",
+   "index": 0,
+   "line": 40
+  }
+ ],
+ "windows": [
+  {
+   "name": "top",
+   "count": 2000,
+   "height": 40,
+   "scrollTop": 0,
+   "viewport": 400,
+   "overscan": 2,
+   "start": 0,
+   "end": 12
+  },
+  {
+   "name": "middle",
+   "count": 2000,
+   "height": 40,
+   "scrollTop": 4000,
+   "viewport": 400,
+   "overscan": 2,
+   "start": 98,
+   "end": 112
+  },
+  {
+   "name": "end",
+   "count": 2000,
+   "height": 40,
+   "scrollTop": 79600,
+   "viewport": 400,
+   "overscan": 2,
+   "start": 1988,
+   "end": 2000
+  },
+  {
+   "name": "short",
+   "count": 3,
+   "height": 40,
+   "scrollTop": 0,
+   "viewport": 400,
+   "overscan": 2,
+   "start": 0,
+   "end": 3
+  },
+  {
+   "name": "none",
+   "count": 0,
+   "height": 40,
+   "scrollTop": 0,
+   "viewport": 400,
+   "overscan": 2,
+   "start": 0,
+   "end": 0
+  }
+ ],
+ "autoScroll": [
+  {
+   "y": 100,
+   "top": 0,
+   "bottom": 400,
+   "expected": "none"
+  },
+  {
+   "y": 10,
+   "top": 0,
+   "bottom": 400,
+   "expected": "up"
+  },
+  {
+   "y": 395,
+   "top": 0,
+   "bottom": 400,
+   "expected": "down"
+  },
+  {
+   "y": -100,
+   "top": 0,
+   "bottom": 400,
+   "expected": "up"
+  },
+  {
+   "y": 20,
+   "top": 0,
+   "bottom": 60,
+   "expected": "up"
+  }
+ ]
+}

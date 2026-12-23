@@ -128,3 +128,36 @@ fn the_window_owners_register_once_and_address_the_views_own_window() {
     }
     assert!(registry.terminal_is_empty());
 }
+/// ⚖️ LAW: a close that only waits for a held window snapshot reports that wait instead of progress for ever, and completes once the snapshot returns.
+#[test]
+fn a_held_window_snapshot_blocks_the_registry_close_until_it_returns() {
+    use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
+    let mut registry = semio_plugin_window_transient::window_transient::WindowTransientOwnerRegistry::default();
+    register(&mut registry).expect("every owner registers");
+    let view = semio_framework::ViewModel {
+        window_id: Some("w-main".into()),
+        window_instances: vec![semio_framework::ViewWindowInstance { id: "w-main".into(), window_kind_id: "probe.main".into() }],
+        ..semio_framework::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    let held = registry.capture(Some(&view)).expect("capture").expect("a declared window");
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 65_536, maximum_release_bytes: 65_536, maximum_depth: 64 };
+    let turn = |registry: &mut semio_plugin_window_transient::window_transient::WindowTransientOwnerRegistry| {
+        crate::window_mutation_tests::tests::original_step_turn(grant, |effect| {
+            let before = effect.performed_work();
+            let step = registry.close_step(effect).unwrap();
+            let receipt = semio_framework_value::RetainedCloneStep::Progress(step.progress().unwrap_or_default());
+            (step, receipt, effect.performed_work() - before)
+        })
+        .expect("the quoted grant admits the registry close turn")
+    };
+    assert!((0..4_096).any(|_| matches!(turn(&mut registry), PluginLifecycleStep::Blocked { .. })), "a held read must be reported as a wait");
+    assert!(!registry.terminal_is_empty());
+    crate::window_mutation_tests::tests::close_with(held, || {});
+    for _ in 0..65_536 {
+        if registry.terminal_is_empty() {
+            break;
+        }
+        turn(&mut registry);
+    }
+    assert!(registry.terminal_is_empty());
+}

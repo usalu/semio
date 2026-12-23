@@ -1,6 +1,8 @@
 //! 🧩 Shared, catalog-independent contracts for one stdio artifact package: the facade over the producer crates carved from the former single crate.
 
 pub use pack;
+#[path = "🚚️carrier/🦀️.rs"]
+pub mod carrier;
 pub use semio_framework_diagnostic as diagnostic;
 pub use semio_os_kernel as kernel;
 pub use semio_ui_locale as locale;
@@ -8,7 +10,7 @@ pub use semio_framework_value as value;
 
 pub use semio_s_artifact_stdio_contract_assembly::{
     artifact_definition_lookup_count, artifact_definition_parse_count, capability_ledger, definition_from_schema, definition_from_schema_with_executables, definition_hierarchy, definition_only_assembly, format_descriptors, native_codec_executables,
-    native_codec_factory_receipts, native_codec_hash, registry, runtime_assembly, schema_summary, validate_definition_constraint, ArtifactAssembly, ArtifactContribution, ArtifactExecutable, ArtifactRepresentationClaims, ArtifactSchemaSummary,
+    native_codec_factory_receipts, native_codec_hash, register_io_entries, registry, runtime_assembly, schema_summary, validate_definition_constraint, ArtifactAssembly, ArtifactContribution, ArtifactExecutable, ArtifactRepresentationClaims, ArtifactSchemaSummary,
     CapabilityCounts, CapabilityLedger, NativeCodecFactory, NativeCodecFactoryReceipt, STDIO_REGISTRY_SCHEMA_DOCUMENTS,
 };
 pub use semio_s_artifact_stdio_contract_editing::{bounded_native_editing_editor, snapshot_details_editor_support, snapshot_editing_bounded_first_step_tool_proofs, snapshot_editing_command_roster, snapshot_editing_publication_authority};

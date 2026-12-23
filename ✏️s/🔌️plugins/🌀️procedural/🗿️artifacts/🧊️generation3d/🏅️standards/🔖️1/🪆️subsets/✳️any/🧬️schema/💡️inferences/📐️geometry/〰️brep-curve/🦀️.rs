@@ -6,6 +6,7 @@
 use semio_s_artifact_procedural_3d_model::catalogue::Kind;
 use semio_s_artifact_procedural_3d_geometry_compute::failed;
 use semio_s_artifact_procedural_3d_geometry_compute::finish;
+use semio_s_artifact_procedural_3d_geometry_compute::finish_noticed;
 use semio_s_artifact_procedural_3d_geometry_compute::ComputeEntry;
 use semio_s_artifact_procedural_3d_geometry_compute::KernelSession;
 use semio_s_artifact_procedural_3d_geometry_compute::WidgetJob;
@@ -13,6 +14,7 @@ use semio_s_artifact_procedural_3d_geometry_inputs::WidgetInputs;
 use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
 use semio_s_artifact_procedural_3d_geometry_value::outputs;
 use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
+use semio_s_artifact_procedural_3d_geometry_value::Notice;
 use semio_s_artifact_procedural_3d_geometry_value::Outputs;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
 use semio_s_artifact_procedural_3d_geometry_value::FAULT_PREFIX;
@@ -122,6 +124,17 @@ fn build(make: impl FnOnce(&mut Brep) -> Result<GeometryHandle, BrepError>) -> R
     let mut session = KernelSession::new();
     let handle = make(session.brep()).map_err(|error| kernel_fault(&error))?;
     export_shape(&session, &handle)
+}
+
+/// 📣️ [`build`] for a constructor that also says what it adjusted.
+fn build_noticed(make: impl FnOnce(&mut Brep) -> Result<(GeometryHandle, Vec<Notice>), BrepError>) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
+    let mut notices = Vec::new();
+    let outputs = build(|brep| {
+        let (handle, found) = make(brep)?;
+        notices = found;
+        Ok(handle)
+    })?;
+    Ok((outputs, notices))
 }
 //#endregion 🔖️Vocabulary
 
@@ -257,13 +270,13 @@ fn distinct_points(inputs: &WidgetInputs, minimum: usize) -> Result<Vec<[f64; 3]
     Ok(fitted)
 }
 
-fn interpolate_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
+fn interpolate_outputs(inputs: &WidgetInputs) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
     let degree = inputs.integer("degree")?;
     let fitted = distinct_points(inputs, 2)?;
     if degree < 1 || degree as usize >= fitted.len() {
         return Err(refusal("degree-points", format!("A spline of degree {degree} needs at least {} points.", degree.max(1) + 1), format!("Ein Spline vom Grad {degree} braucht mindestens {} Punkte.", degree.max(1) + 1)).at("degree"));
     }
-    build(|brep| brep.interpolate_curve_sync(&fitted, degree as usize))
+    build_noticed(|brep| brep.interpolate_curve_fit_sync(&fitted, degree as usize).map(|(handle, adjustments)| (handle, adjustments.into_iter().map(|adjustment| adjustment.notice()).collect())))
 }
 
 fn approximate_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
@@ -275,7 +288,7 @@ fn approximate_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
     build(|brep| brep.approximate_curve_sync(&fitted, degree as usize, controls as usize))
 }
 
-fn helix_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
+fn helix_outputs(inputs: &WidgetInputs) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
     let (origin, axis) = (inputs.point("origin")?, direction(inputs.vector("axis")?, "axis", "axis", "Die Achse")?);
     let radius = positive(inputs.number("radius")?, "radius", "radius", "Der Radius")?;
     let pitch = positive(inputs.number("pitch")?, "pitch", "pitch", "Die Steigung")?;
@@ -283,7 +296,7 @@ fn helix_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
     if turns > 1000.0 {
         return Err(refusal("degenerate-size", "A helix has at most 1000 turns.", "Eine Schraubenlinie hat höchstens 1000 Windungen.").at("turns"));
     }
-    build(|brep| brep.helix_curve_sync(origin, axis, radius, pitch, turns))
+    build_noticed(|brep| brep.helix_curve_fit_sync(origin, axis, radius, pitch, turns).map(|(handle, adjustments)| (handle, adjustments.into_iter().map(|adjustment| adjustment.notice()).collect())))
 }
 
 macro_rules! cheap {
@@ -302,9 +315,27 @@ cheap! {
     polyline => polyline_outputs,
     rectangle => rectangle_outputs,
     polygon => polygon_outputs,
-    interpolate => interpolate_outputs,
     approximate => approximate_outputs,
-    helix => helix_outputs,
+}
+
+fn interpolate(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+    noticed(kind, || interpolate_outputs(&inputs))
+}
+
+fn helix(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+    noticed(kind, || helix_outputs(&inputs))
+}
+
+/// 🛡️ A noticed compute behind the same panic guard as [`unwound`].
+fn noticed(kind: &Kind, compute: impl FnOnce() -> Result<(Outputs, Vec<Notice>), WidgetFault>) -> Box<dyn WidgetJob> {
+    let mut notices = Vec::new();
+    match unwound(|| compute().map(|(outputs, found)| {
+        notices = found;
+        outputs
+    })) {
+        Ok(outputs) => finish_noticed(kind, Ok((outputs, notices))),
+        Err(fault) => finish(kind, Err(fault)),
+    }
 }
 
 /// 📚️ This facet's catalogue category: its slug and its schema-first definition.

@@ -42,6 +42,8 @@ export type CanvasPointerExtra = {
   /** 📦️ The press opened a drag the host previews itself (the meta layer's `localDrag`): `begin` sends nothing and the one `end` carries the whole `path`. */
   readonly local?: boolean;
   readonly path?: readonly (readonly [number, number])[];
+  /** 📏️ The ruler strip under the pointer at a press or release, named by the guide axis it pulls out. */
+  readonly ruler?: "horizontal" | "vertical";
 };
 
 /** 📦️ What a local drag of `shape` sends on release: a rectangle only its two corners, a lasso its whole polyline, every ordered sample. */
@@ -105,7 +107,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         case "begin": {
           const { sample, extra } = item;
           if (extra.local) return undefined;
-          return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, ...(extra.pressure === undefined ? {} : { pressure: extra.pressure }), ...(extra.pointerType === undefined ? {} : { pointerType: extra.pointerType }) });
+          return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, ...(extra.pressure === undefined ? {} : { pressure: extra.pressure }), ...(extra.pointerType === undefined ? {} : { pointerType: extra.pointerType }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
         }
         case "live": {
           const last = item.samples[item.samples.length - 1];
@@ -115,7 +117,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         }
         case "end": {
           const { sample, extra } = item;
-          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }) });
+          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
         }
         case "cancel": {
           const viewport = size();

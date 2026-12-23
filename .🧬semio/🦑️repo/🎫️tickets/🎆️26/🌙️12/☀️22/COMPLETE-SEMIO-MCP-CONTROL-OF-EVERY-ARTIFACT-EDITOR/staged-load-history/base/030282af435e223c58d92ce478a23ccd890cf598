@@ -1,0 +1,306 @@
+{
+  "packs": {
+    "beispiel": {
+      "entries": [
+        "Wand",
+        "Tür"
+      ],
+      "packHex": "57616e640a54c3bc72",
+      "digest": "389499151a3adbc2ef1b06276f6830c717b86976239e8041cc7985ea1afe9a46"
+    },
+    "leer": {
+      "entries": [],
+      "packHex": "",
+      "digest": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+    }
+  },
+  "cases": [
+    {
+      "id": "load-on-trunk",
+      "payloadHex": "07403338393439393135316133616462633265663162303632373666363833306337313762383639373632333965383034316363373938356561316166653961343600",
+      "load": {
+        "packDigest": "389499151a3adbc2ef1b06276f6830c717b86976239e8041cc7985ea1afe9a46",
+        "lineId": null
+      }
+    },
+    {
+      "id": "load-on-alternative",
+      "payloadHex": "074061663133343962396635663961316136613034303464656133366463633934393962636232356339616463313132623763633961393363616534316633323632010e616c7465726e61746976652dc3a4",
+      "load": {
+        "packDigest": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+        "lineId": "alternative-ä"
+      }
+    },
+    {
+      "id": "another-tag",
+      "payloadHex": "06403338393439393135316133616462633265663162303632373666363833306337313762383639373632333965383034316363373938356561316166653961343600",
+      "malformed": "not a load tag"
+    },
+    {
+      "id": "short-digest",
+      "payloadHex": "0702616200",
+      "malformed": "pack digest"
+    },
+    {
+      "id": "trailing-byte",
+      "payloadHex": "0740333839343939313531613361646263326566316230363237366636383330633731376238363937363233396538303431636337393835656131616665396134360000",
+      "malformed": "trailing bytes"
+    },
+    {
+      "id": "line-flag",
+      "payloadHex": "07403338393439393135316133616462633265663162303632373666363833306337313762383639373632333965383034316363373938356561316166653961343602",
+      "malformed": "invalid line flag"
+    }
+  ],
+  "genesis": [
+    "Boden"
+  ],
+  "edits": {
+    "e1": "Decke",
+    "e2": "Fenster",
+    "e3": "Dach",
+    "e4": "Treppe"
+  },
+  "loads": {
+    "l1": "beispiel",
+    "l2": "leer"
+  },
+  "lines": [
+    {
+      "step": "edits",
+      "applied": [
+        "e1",
+        "e2"
+      ],
+      "base": null,
+      "replay": [
+        "e1",
+        "e2"
+      ],
+      "document": [
+        "Boden",
+        "Decke",
+        "Fenster"
+      ]
+    },
+    {
+      "step": "load",
+      "applied": [
+        "e1",
+        "e2",
+        "l1"
+      ],
+      "base": "l1",
+      "replay": [],
+      "document": [
+        "Wand",
+        "Tür"
+      ]
+    },
+    {
+      "step": "edits after the load",
+      "applied": [
+        "e1",
+        "e2",
+        "l1",
+        "e3",
+        "e4"
+      ],
+      "base": "l1",
+      "replay": [
+        "e3",
+        "e4"
+      ],
+      "document": [
+        "Wand",
+        "Tür",
+        "Dach",
+        "Treppe"
+      ]
+    },
+    {
+      "step": "undo past the load",
+      "applied": [
+        "e1",
+        "e2"
+      ],
+      "base": null,
+      "replay": [
+        "e1",
+        "e2"
+      ],
+      "document": [
+        "Boden",
+        "Decke",
+        "Fenster"
+      ]
+    },
+    {
+      "step": "checkout before the load",
+      "applied": [
+        "e1"
+      ],
+      "base": null,
+      "replay": [
+        "e1"
+      ],
+      "document": [
+        "Boden",
+        "Decke"
+      ]
+    },
+    {
+      "step": "redo",
+      "applied": [
+        "e1",
+        "e2",
+        "l1",
+        "e3"
+      ],
+      "base": "l1",
+      "replay": [
+        "e3"
+      ],
+      "document": [
+        "Wand",
+        "Tür",
+        "Dach"
+      ]
+    },
+    {
+      "step": "a second load",
+      "applied": [
+        "e1",
+        "l1",
+        "e3",
+        "l2",
+        "e4"
+      ],
+      "base": "l2",
+      "replay": [
+        "e4"
+      ],
+      "document": [
+        "Treppe"
+      ]
+    }
+  ],
+  "history": {
+    "checkpoint": {
+      "after": "commit",
+      "applied": [
+        "e1"
+      ],
+      "document": [
+        "Boden",
+        "Decke"
+      ]
+    },
+    "events": [
+      {
+        "step": "edit",
+        "kind": "edit",
+        "target": "e1",
+        "applied": [
+          "e1"
+        ],
+        "redo": [],
+        "document": [
+          "Boden",
+          "Decke"
+        ]
+      },
+      {
+        "step": "commit",
+        "kind": "commit",
+        "target": "e1",
+        "applied": [
+          "e1"
+        ],
+        "redo": [],
+        "document": [
+          "Boden",
+          "Decke"
+        ]
+      },
+      {
+        "step": "load",
+        "kind": "load",
+        "target": "l1",
+        "applied": [
+          "e1",
+          "l1"
+        ],
+        "redo": [],
+        "document": [
+          "Wand",
+          "Tür"
+        ]
+      },
+      {
+        "step": "edit on the load",
+        "kind": "edit",
+        "target": "e2",
+        "applied": [
+          "e1",
+          "l1",
+          "e2"
+        ],
+        "redo": [],
+        "document": [
+          "Wand",
+          "Tür",
+          "Fenster"
+        ]
+      },
+      {
+        "step": "undo the edit",
+        "kind": "revert",
+        "target": "e2",
+        "applied": [
+          "e1",
+          "l1"
+        ],
+        "redo": [
+          "e2"
+        ],
+        "document": [
+          "Wand",
+          "Tür"
+        ]
+      },
+      {
+        "step": "undo the load",
+        "kind": "revert",
+        "target": "l1",
+        "applied": [
+          "e1"
+        ],
+        "redo": [
+          "e2",
+          "l1"
+        ],
+        "document": [
+          "Boden",
+          "Decke"
+        ]
+      },
+      {
+        "step": "redo the load",
+        "kind": "reinstate",
+        "target": "l1",
+        "applied": [
+          "e1",
+          "l1"
+        ],
+        "redo": [
+          "e2"
+        ],
+        "document": [
+          "Wand",
+          "Tür"
+        ]
+      }
+    ]
+  }
+}

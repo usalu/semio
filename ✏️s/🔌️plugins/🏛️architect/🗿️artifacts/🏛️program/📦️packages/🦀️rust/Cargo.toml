@@ -55,6 +55,10 @@ semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-table-model = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-document-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-graph-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-model-snapshot = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
 semio-s-artifact-stdio-tsv = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }

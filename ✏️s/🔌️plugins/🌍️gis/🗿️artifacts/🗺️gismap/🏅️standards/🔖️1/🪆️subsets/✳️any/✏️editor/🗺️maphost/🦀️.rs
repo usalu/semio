@@ -7,6 +7,7 @@
 use crate::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
 use crate::tile_coordinates::gis_policy::{gis_map_extension, gis_map_overlays_value};
 use crate::GisMapSnapshot;
+use semio_framework_surface::tiled_map::projection::lonlat_to_world;
 use semio_framework_surface::tiled_map::MapHost;
 use serde_json::Value;
 
@@ -26,6 +27,29 @@ pub fn map_host_from(document: &GisMapSnapshot, cfg: &MapWindowConfig) -> MapHos
     host.set_vector_style(&cfg.vector_style);
     host.set_lod_mode(&cfg.lod_mode);
     host
+}
+
+/// 🔭️ The closest zoom a framing uses, about 1.4° of longitude across 800 px.
+const FRAMED_ZOOM_MAX: f64 = 100_000.0;
+
+/// 🖼️ The camera JSON that shows every `[lon, lat]` of `points` with a margin, `None` without points.
+pub fn framed_camera(document: &GisMapSnapshot, cfg: &MapWindowConfig, points: &[[f64; 2]]) -> Option<String> {
+    let world: Vec<_> = points.iter().map(|[lon, lat]| lonlat_to_world(*lon, *lat)).collect();
+    let first = world.first()?;
+    let (mut min_x, mut max_x, mut min_y, mut max_y) = (first.x, first.x, first.y, first.y);
+    for point in &world {
+        min_x = min_x.min(point.x);
+        max_x = max_x.max(point.x);
+        min_y = min_y.min(point.y);
+        max_y = max_y.max(point.y);
+    }
+    let mut host = map_host_from(document, cfg);
+    let [center_x, center_y, _] = host.camera();
+    let (half_width, half_height) = host.world_to_screen_point(center_x, center_y);
+    let zoom = (half_width * 1.6 / (max_x - min_x)).min(half_height * 1.6 / (max_y - min_y)).min(FRAMED_ZOOM_MAX);
+    host.set_camera((min_x + max_x) * 0.5, (min_y + max_y) * 0.5, zoom);
+    host.clamp_camera_to_world();
+    Some(host.camera_json())
 }
 //#endregion 🔖️MapHost
 

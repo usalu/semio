@@ -4,6 +4,7 @@ use semio_s_artifact_layout_layout_model::{snapshot::LayoutSnapshot, Frame, Grid
 pub use pdf::PDF_LAYOUT_TEXT_TAG;
 #[path = "📐️step/🦀️.rs"] mod step;
 #[path = "📦️idml/🦀️.rs"] mod idml;
+#[path = "🗜️package/🦀️.rs"] mod package;
 
 /// 📦️ Cold syntax analysis retains every drawing source beside an unpublished parent draft.
 #[derive(Debug,PartialEq)]
@@ -72,6 +73,7 @@ pub fn import_document(format: &str, bytes: &[u8], name: &str, control: &mut Int
             let value = crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_text(text).map_err(|error| error.to_string())?;
             Ok(InterchangeResult { value, fidelity: "native", diagnostics: Vec::new() })
         },
+        "zip" => package::import(bytes, control),
         _ => Err(format!("layout.interchange.unknown-format:{format}")),
     }?;
     admit_document(&result.value)?;
@@ -82,10 +84,10 @@ pub fn import_document(format: &str, bytes: &[u8], name: &str, control: &mut Int
 pub fn export_losses(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagnostic> {
     use semio_s_artifact_layout_layout_model::snapshot::page_projection::{linked_picture, placeholder_links};
     let mut losses = crate::card_scene::card_diagnostics(doc, format);
-    if matches!(format, "svg" | "png" | "dxf" | "dwg") {
+    if matches!(format, "svg" | "png" | "dxf" | "dwg" | "step" | "stp") {
         losses.extend(placeholder_links(doc).iter().map(|link| loss("layout.export.image-placeholder", Some(link))));
     }
-    if matches!(format, "dxf" | "dwg") {
+    if matches!(format, "dxf" | "dwg" | "step" | "stp") {
         let shown = |id: &str| doc.parent_pages.iter().flat_map(|parent| &parent.frames).chain(doc.pages.iter().flat_map(|page| &page.frames)).any(|frame| matches!(frame, semio_s_artifact_layout_layout_model::Frame::Image { link_id, .. } if link_id == id));
         losses.extend(doc.links.iter().filter(|link| linked_picture(Some(link)).is_some() && shown(&link.id)).map(|link| loss("layout.export.image-dropped", Some(&link.id))));
     }

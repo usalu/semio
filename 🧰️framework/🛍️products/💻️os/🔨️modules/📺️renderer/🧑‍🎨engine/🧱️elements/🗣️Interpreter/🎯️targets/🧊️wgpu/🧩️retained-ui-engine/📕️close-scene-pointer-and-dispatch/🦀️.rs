@@ -129,6 +129,20 @@ pub fn retained_map_retry_key(target: &ScenePointerTarget, key: &str) -> bool {
     target.kind == semio_ui_declaration::ui::SurfaceKind::TiledMap && matches!(key, "Enter" | " ") && scene_pointer_target_is_live(target) && semio_renderer_wgpu_engine_board::tiled_map::retry_tiled_map(&target.host_id)
 }
 
+/// 🗺️ Offers one key press to the live tiled-map scene that owns the keyboard; `true` when its map tool or its tile retry took it.
+pub fn retained_map_key(target: &ScenePointerTarget, key: &semio_ui_wgpu_input::KeyAction, shift: bool, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    if target.kind != semio_ui_declaration::ui::SurfaceKind::TiledMap || !scene_pointer_target_is_live(target) {
+        return Ok(false);
+    }
+    let controller_id = UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let UiNode::ComponentScene(scene) = &engine.tree(&target.window_id)?.node(target.node)?.spec.0 else { return None };
+        Some(scene.controller_id.clone())
+    });
+    let Some(controller_id) = controller_id else { return Ok(false) };
+    semio_renderer_wgpu_engine_board::tiled_map::tiled_map_key_into(&target.host_id, &controller_id, key, shift, input)
+}
+
 /// ⌨️ Offers one key press to the live paint-2d scene that owns the keyboard; `true` when the pixel keyboard took it.
 pub fn retained_paint2d_key(target:&ScenePointerTarget,key:semio_renderer_wgpu_engine_board::paint2d::PixelKeyInput<'_>,locale:&str,input:&mut semio_ui_wgpu_input::InputState<ActionDescriptor>)->Result<bool,semio_ui_action::BoundedActionFault>{
     if target.kind!=semio_ui_declaration::ui::SurfaceKind::Paint2d||!scene_pointer_target_is_live(target){return Ok(false);}
@@ -136,6 +150,9 @@ pub fn retained_paint2d_key(target:&ScenePointerTarget,key:semio_renderer_wgpu_e
         let engine=cell.borrow();
         let Some(retained)=engine.tree(&target.window_id).and_then(|tree|tree.node(target.node)) else{return Ok(false);};
         let UiNode::ComponentScene(scene)=&retained.spec.0 else{return Ok(false);};
+        if key.key=="Escape"&&scene.pane_id.as_deref().and_then(|surface_key|semio_renderer_wgpu_scene_state::paint_loading(&scene.surface_id,surface_key)).is_some_and(|loading|loading.running&&!loading.cancelled){
+            return Ok(crate::scene_interaction::press_paint_loading(input,&scene.surface_id,target.window_generation,scene.pane_id.as_deref().unwrap_or_default()));
+        }
         semio_renderer_wgpu_engine_board::paint2d::paint2d_key_into(scene,&target.window_id,key,locale,input)
     })
 }

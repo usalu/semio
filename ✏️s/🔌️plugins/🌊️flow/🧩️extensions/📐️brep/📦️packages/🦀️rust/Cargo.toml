@@ -16,14 +16,9 @@ role = "extension"
 path = "🦀️.rs"
 
 [features]
-testkit = []
+testkit = ["semio-s-plugin-flow-brep-operators/testkit"]
 
 [dependencies]
-semio-framework-3d-brep-vector = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust" }
-semio-framework-3d-brep-curve = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust" }
-semio-framework-3d-brep-surface = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/📦️packages/🦀️rust" }
-semio-framework-3d-brep-tessellation = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust" }
-semio-framework-3d-brep-tolerance = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📏️tolerance/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
@@ -31,21 +26,15 @@ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️m
 semio-s-artifact-stdio-step.workspace = true
 semio-s-spatial-kernel-semio-session.workspace = true
 semio-framework-mesh-engine.workspace = true
-semio-framework-3d = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📦️packages/🦀️rust" }
-semio-framework-3d-brep-analysis = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️packages/🦀️rust" }
-semio-framework-3d-brep-engine = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust" }
-semio-framework-3d-brep-boolean = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust" }
 semio-framework-3d-brep-representation = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-semio-brep-export = { workspace = true }
-semio-s-artifact-stdio-semio-brep-import = { workspace = true }
 flow_extension_sdk = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/📦️packages/🦀️rust", package = "semio-os-flow-extensions" }
 semio-os-flow-mesh = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎒️mesh/📦️packages/🦀️rust" }
 neural_engine = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
 semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-step-geometry = { workspace = true }
 semio-s-plugin-flow-brep-mesh = { path = "../../🥽️mesh/📦️packages/🦀️rust" }
-semio-s-plugin-flow-brep-original-jobs = { path = "../../〰️analytic-curves/📦️packages/🦀️rust" }
+semio-s-plugin-flow-brep-modelling = { path = "../../🧭️modelling/📦️packages/🦀️rust" }
+semio-s-plugin-flow-brep-operators = { path = "../../🛠️operators/📦️packages/🦀️rust" }
 semio-s-plugin-flow-brep-tessellation = { path = "../../📐️tessellate/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }

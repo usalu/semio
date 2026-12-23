@@ -158,6 +158,19 @@ fn check(world: &mut World, output: &Dictionary, expected: &serde_json::Value, t
                 }
                 (close_to(sum, wanted.as_f64().unwrap(), tolerance), sum.to_string())
             }
+            "onEllipse" => {
+                let input = Dictionary::new().insert("curve", value.clone()).insert("count", Value::Dictionary(number_dictionary(32.0)));
+                let output = world.registry.dispatch_cold("brep.curve.divide", input).map_err(|error| format!("{error:?}"))?;
+                let points: Vec<[f64; 3]> = items(output.get("points").ok_or("no points")?).iter().filter_map(triple).collect();
+                let (a, b) = (wanted[0].as_f64().unwrap(), wanted[1].as_f64().unwrap());
+                let [x, y] = [points[0][0] / a, points[0][1] / a];
+                let off = points.iter().map(|point| (((point[0] * x + point[1] * y) / a).powi(2) + ((point[1] * x - point[0] * y) / b).powi(2) - 1.0).abs()).fold(0.0, f64::max);
+                (points.len() > 32 && off <= tolerance, off.to_string())
+            }
+            "joints" => {
+                let count = scalar(&world.measured("brep.topology.vertices", "count", &value)?);
+                (count == wanted.as_f64(), format!("{count:?}"))
+            }
             "centroid" => {
                 let center = world.measured("brep.measure.centerOfMass", "center", &value)?;
                 (matches(triple(&center)), format!("{:?}", triple(&center)))
@@ -183,6 +196,12 @@ async fn every_case_answers_its_expected_values_or_refusal() {
         eprintln!("case: {name}");
         match (world.run(operator, &case["input"]), case["refusal"].as_str()) {
             (Ok(output), None) => {
+                if let Some(wanted) = case["notices"].as_array() {
+                    let codes: Vec<String> = neural_engine::output_notices(&output).iter().map(|found| found.notice.code.to_string()).collect();
+                    if !codes.iter().map(String::as_str).eq(wanted.iter().filter_map(serde_json::Value::as_str)) {
+                        failures.push(format!("{name} [{operator}]: expected the notices {wanted:?}, got {codes:?}"));
+                    }
+                }
                 for expected in case["expect"].as_array().into_iter().flatten() {
                     if let Err(failure) = check(&mut world, &output, expected, tolerance) {
                         failures.push(format!("{name} [{operator}]: {failure}"));

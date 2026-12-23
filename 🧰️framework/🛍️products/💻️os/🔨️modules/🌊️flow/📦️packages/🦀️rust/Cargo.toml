@@ -38,7 +38,7 @@ semio-os-flow-host-invocation = { path = "../../🖥️host/📤️publication/�
 semio-os-flow-host-receiving = { path = "../../🖥️host/📥️receiving/📦️packages/🦀️rust" }
 semio-os-flow-host = { path = "../../🖥️host/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../📦️packages/🦀️rust" }
-semio-os-infinite = { path = "../../../♾️infinite/📦️packages/🦀️rust" }
+semio-os-infinite = { path = "../../../♾️infinite/🎲️board/📦️packages/🦀️rust", package = "semio-os-infinite-board" }
 semio-framework-canvas = { path = "../../../../../../🔨️modules/🖼️canvas/📦️packages/🦀️rust" }
 neural_engine = { path = "../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
 

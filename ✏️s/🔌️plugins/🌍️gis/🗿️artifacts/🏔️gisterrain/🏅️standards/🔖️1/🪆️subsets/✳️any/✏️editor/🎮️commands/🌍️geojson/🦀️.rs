@@ -58,7 +58,7 @@ pub mod export {
     use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 
     pub const ACTION: &str = "exportGeoJson";
-    pub(crate) const MAX_BYTES: usize = 256 * 1024;
+    pub(crate) const MAX_BYTES: usize = codec::MAX_DOCUMENT_BYTES;
     const MAX_RAW_BYTES: usize = 8_192;
     const FILE_NAME: &str = "terrain-overlays.geojson";
     const MIME_TYPE: &str = "application/geo+json";
@@ -356,11 +356,11 @@ trait ErrorNotice {
 impl ErrorNotice for Error {
     fn details(&self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Self::File => ("gis.terrain.geojson.file", "Choose a complete GeoJSON file of 24 KiB or smaller.", "Wähle eine vollständige GeoJSON-Datei mit höchstens 24 KiB."),
+            Self::File => ("gis.terrain.geojson.file", "Choose a complete GeoJSON file of 256 KiB or smaller.", "Wähle eine vollständige GeoJSON-Datei mit höchstens 256 KiB."),
             Self::Collection => ("gis.terrain.geojson.collection", "Choose a GeoJSON FeatureCollection.", "Wähle eine GeoJSON-FeatureCollection."),
-            Self::Detail(_) => ("gis.terrain.geojson.invalid", "GeoJSON cannot be exchanged because its structure or coordinates are invalid. {detail}", "Die GeoJSON-Struktur oder Koordinaten sind ungültig. {detail}"),
+            Self::Detail(_) => ("gis.terrain.geojson.invalid", "GeoJSON cannot be exchanged because its structure or coordinates are invalid. {detail}", "Die GeoJSON-Struktur oder Koordinaten sind ungültig."),
             Self::Geometry => ("gis.terrain.geojson.geometry", "Use Point, LineString or Polygon features with two or three coordinate values per position.", "Verwende Punkte, Linien oder Polygone mit zwei oder drei Koordinatenwerten pro Position."),
-            Self::Extent => ("gis.terrain.geojson.extent", "The feature data exceeds the local GeoJSON exchange limit.", "Die Objektdaten überschreiten die Grenze für den lokalen GeoJSON-Austausch."),
+            Self::Extent => ("gis.terrain.geojson.extent", "The feature data exceeds the GeoJSON exchange limit of 256 KiB, 48 KiB per feature.", "Die Objektdaten überschreiten die GeoJSON-Austauschgrenze von 256 KiB, 48 KiB je Objekt."),
         }
     }
 
@@ -384,10 +384,12 @@ pub(crate) fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     NOTICES.as_slice()
 }
 
+/// 🛂️ Refuses a workflow map that the GeoJSON export could not carry back in.
+pub(crate) fn admit(map: &ImportedMap) -> Result<(), Fault> {
+    codec::admit(map).map_err(Error::fault)
+}
+
 mod codec {
-    pub(super) use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::geojson::{Error, FeatureCursor, FOOTER, HEADER, encode};
-    pub(super) fn decode(text: &str) -> Result<super::ImportedMap, Error> {
-        semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::geojson::decode(text, super::local_file::MAX_FILE_BYTES as usize)
-    }
+    pub(super) use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::geojson::{Error, FeatureCursor, FOOTER, HEADER, MAX_DOCUMENT_BYTES, admit, decode, encode};
 }
 

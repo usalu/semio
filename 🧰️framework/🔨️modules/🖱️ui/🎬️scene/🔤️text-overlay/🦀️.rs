@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 #[path = "📍️caret/🦀️.rs"]
 mod caret;
+#[path = "📏️lines/🦀️.rs"]
+mod lines;
+pub use lines::{text_overlay_carry, text_overlay_lines, TextOverlayCluster};
 #[path = "✍️field/🦀️.rs"]
 mod field;
 pub use caret::{text_overlay_caret, text_overlay_caret_segment, text_overlay_distance, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_selection_pieces, text_overlay_vertical, TextOverlayCaret};
@@ -100,6 +103,14 @@ pub struct TextOverlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
+    /// ⌨️ Every input is one typed edit of a typing run named by `id`, and events carry the selection.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
+    /// 🔁️ A new revision says the application changed `value` itself; the host adopts it and carries its selection across.
+    #[serde(default, skip_serializing_if = "text_overlay_unrevised")]
+    #[value(default, skip_serializing_if = "text_overlay_unrevised")]
+    pub revision: u32,
     pub actions: TextOverlayActions,
 }
 
@@ -116,6 +127,20 @@ pub struct TextOverlayEvent {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[value(default, skip_serializing_if = "std::ops::Not::not")]
     pub refused: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub typing: Option<String>,
+    /// 🔦️ `[anchor, head]` in UTF-16 code units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<[u32; 2]>,
+    #[serde(default, skip_serializing_if = "text_overlay_unrevised")]
+    #[value(default, skip_serializing_if = "text_overlay_unrevised")]
+    pub revision: u32,
+}
+
+fn text_overlay_unrevised(revision: &u32) -> bool {
+    *revision == 0
 }
 
 impl TextOverlay {
@@ -137,6 +162,7 @@ impl TextOverlay {
 pub struct TextOverlaySession {
     open: Option<(TextOverlay, String, String)>,
     closed: Option<String>,
+    selection: [u32; 2],
 }
 
 impl TextOverlaySession {
@@ -146,6 +172,20 @@ impl TextOverlaySession {
 
     pub fn value(&self) -> Option<&str> {
         self.open.as_ref().map(|(_, value, _)| value.as_str())
+    }
+
+    /// 🔦️ `[anchor, head]` of the open field in UTF-16 code units.
+    pub fn selection(&self) -> [u32; 2] {
+        self.selection
+    }
+
+    /// 🔦️ Records the field's selection, which the events of a live overlay carry.
+    pub fn select(&mut self, anchor: u32, head: u32) {
+        self.selection = [anchor, head];
+    }
+
+    fn event(&self, overlay: &TextOverlay, action: String, value: Option<String>, refused: bool) -> TextOverlayEvent {
+        TextOverlayEvent { action, id: overlay.id.clone(), value, refused, typing: (overlay.live && !refused).then(|| overlay.id.clone()), selection: overlay.live.then_some(self.selection), revision: overlay.revision }
     }
 
     /// 🔄️ Adopts the latest published overlay. Echoed values of the open session are ignored so native undo and composition survive.
@@ -162,8 +202,19 @@ impl TextOverlaySession {
             return events;
         }
         match &mut self.open {
-            Some((open, ..)) => *open = next.clone(),
-            None => self.open = Some((next.clone(), next.value.clone(), next.value.clone())),
+            Some((open, value, sent)) => {
+                if open.revision != next.revision {
+                    self.selection = self.selection.map(|offset| text_overlay_carry(value, &next.value, offset));
+                    value.clone_from(&next.value);
+                    sent.clone_from(&next.value);
+                }
+                *open = next.clone();
+            }
+            None => {
+                let end = next.value.encode_utf16().count() as u32;
+                self.selection = [if next.live { end } else { 0 }, end];
+                self.open = Some((next.clone(), next.value.clone(), next.value.clone()));
+            }
         }
         if next.closing {
             events.extend(self.commit());
@@ -183,25 +234,26 @@ impl TextOverlaySession {
             return None;
         }
         sent.clone_from(current);
-        Some(TextOverlayEvent { action: overlay.actions.input.clone(), id: overlay.id.clone(), value: Some(current.clone()), refused: false })
+        let (overlay, current, _) = self.open.as_ref()?;
+        Some(self.event(overlay, overlay.actions.input.clone(), Some(current.clone()), false))
     }
 
     /// 🚫️ Tells the application that typed or pasted text did not fit, with the value that stays.
     pub fn refuse(&mut self) -> Option<TextOverlayEvent> {
         let (overlay, current, _) = self.open.as_ref()?;
-        Some(TextOverlayEvent { action: overlay.actions.input.clone(), id: overlay.id.clone(), value: Some(current.clone()), refused: true })
+        Some(self.event(overlay, overlay.actions.input.clone(), Some(current.clone()), true))
     }
 
     pub fn commit(&mut self) -> Option<TextOverlayEvent> {
         let (overlay, value, _) = self.open.take()?;
         self.closed = Some(overlay.id.clone());
-        Some(TextOverlayEvent { action: overlay.actions.commit, id: overlay.id, value: Some(value), refused: false })
+        Some(TextOverlayEvent { typing: None, ..self.event(&overlay, overlay.actions.commit.clone(), Some(value), false) })
     }
 
     pub fn cancel(&mut self) -> Option<TextOverlayEvent> {
         let (overlay, ..) = self.open.take()?;
         self.closed = Some(overlay.id.clone());
-        Some(TextOverlayEvent { action: overlay.actions.cancel, id: overlay.id, value: None, refused: false })
+        Some(TextOverlayEvent { typing: None, selection: None, ..self.event(&overlay, overlay.actions.cancel.clone(), None, false) })
     }
 
     pub fn escape(&mut self) -> Option<TextOverlayEvent> {

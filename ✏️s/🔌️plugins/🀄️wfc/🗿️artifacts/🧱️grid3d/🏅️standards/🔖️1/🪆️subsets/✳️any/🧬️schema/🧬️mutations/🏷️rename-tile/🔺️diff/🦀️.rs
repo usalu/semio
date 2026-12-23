@@ -5,16 +5,16 @@ use crate::schema::snapshot::*;
 
 pub fn diff(payload: &super::RenameTile, base: &Grid3dSnapshot) -> protocol::MutationOutcome<Grid3dDiff> {
     let Some(index) = tile_index(base, &payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("No tile with id \"{}\" exists.", payload.id), [payload.id.clone()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("No tile with id \"{0}\" exists. / Es gibt keine Kachel mit der Id „{0}“.", payload.id), [payload.id.clone()]);
     };
     if payload.new_id.is_empty() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "A tile id cannot be empty.", [String::new()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", "A tile id cannot be empty. / Eine Kachel-Id darf nicht leer sein.", [String::new()]);
     }
     if payload.new_id == payload.id {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Tile \"{}\" already has this id.", payload.id));
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Tile \"{0}\" already has this id. / Die Kachel „{0}“ hat diese Id bereits.", payload.id));
     }
     if tile_index(base, &payload.new_id).is_some() {
-        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("A tile with id \"{}\" already exists.", payload.new_id), [payload.new_id.clone()]);
+        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("A tile with id \"{0}\" already exists. / Eine Kachel mit der Id „{0}“ existiert bereits.", payload.new_id), [payload.new_id.clone()]);
     }
     let renamed = Grid3dTile { id: payload.new_id.clone(), ..base.tiles[index].clone() };
     let landing = base.tiles.iter().filter(|tile| tile.id != payload.id).position(|tile| tile.id >= renamed.id).unwrap_or(base.tiles.len() - 1);

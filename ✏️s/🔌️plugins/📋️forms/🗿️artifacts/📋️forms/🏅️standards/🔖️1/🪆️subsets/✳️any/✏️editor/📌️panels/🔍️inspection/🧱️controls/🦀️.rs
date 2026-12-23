@@ -2,7 +2,7 @@
 use crate::editor::forms::support::{forms_action, ui_admit, ui_label, ui_text_value, ui_value_list, ui_value_map, ui_value_text};
 use crate::editor::forms::terminology::FormsLabels;
 use crate::FormQuestion;
-use semio_plugin::{tree_item_with_action, BuiltNode, UiAssemblyResult, UiValue};
+use semio_plugin::{tree_item_desc, tree_item_with_action, BuiltNode, UiAssemblyResult, UiValue};
 use semio_ui_contract as ui;
 use ui::{Buildable, HasBase, HasChildren};
 
@@ -57,7 +57,14 @@ fn property_label<'a>(field: &str, labels: &'a FormsLabels) -> &'a str {
         "default" => labels.default.as_str(), "min" => labels.min.as_str(), "max" => labels.max.as_str(),
         "step" => labels.step_field.as_str(), "unit" => labels.unit.as_str(), "schema" => labels.schema.as_str(),
         "text" => labels.text.as_str(), "src" => labels.src.as_str(), "accept" => labels.accept.as_str(),
-        "exampleId" => labels.example_id.as_str(), _ => labels.label.as_str(),
+        "exampleId" => labels.example_id.as_str(),
+        "appearance" => labels.appearance.as_str(), "allowOther" => labels.allow_other.as_str(),
+        "optionLines" => labels.option_lines.as_str(), "rowLines" => labels.matrix_rows.as_str(), "alt" => labels.alt_text.as_str(),
+        "rules.minLength" => labels.rule_min_length.as_str(), "rules.maxLength" => labels.rule_max_length.as_str(),
+        "rules.pattern" => labels.rule_pattern.as_str(), "rules.minSelected" => labels.rule_min_selected.as_str(),
+        "rules.maxSelected" => labels.rule_max_selected.as_str(), "rules.earliest" => labels.rule_earliest.as_str(),
+        "rules.latest" => labels.rule_latest.as_str(), "rules.message" => labels.rule_message.as_str(),
+        _ => labels.label.as_str(),
     }
 }
 
@@ -72,7 +79,37 @@ fn property_value(question: &FormQuestion, field: &str) -> String {
         "unit" => question.unit.clone().unwrap_or_default(), "schema" => question.schema.clone().unwrap_or_default(),
         "text" => question.text.clone().unwrap_or_default(), "src" => question.src.clone().unwrap_or_default(),
         "accept" => question.accept.clone().unwrap_or_default(), "exampleId" => question.example_id.clone().unwrap_or_default(),
+        "alt" => question.alt.clone().unwrap_or_default(),
+        "optionLines" => lines(question.options.as_deref()), "rowLines" => lines(question.rows.as_deref()),
+        rule if rule.starts_with("rules.") => rule_value(question, &rule["rules.".len()..]),
         _ => String::new(),
+    }
+}
+
+fn lines(options: Option<&[crate::FormQuestionOption]>) -> String {
+    options.unwrap_or_default().iter().map(|option| option.label.as_str()).collect::<Vec<_>>().join("\n")
+}
+
+fn rule_value(question: &FormQuestion, field: &str) -> String {
+    let Some(rules) = question.rules.as_ref() else { return String::new(); };
+    let count = |value: Option<u32>| value.map(|value| value.to_string()).unwrap_or_default();
+    match field {
+        "minLength" => count(rules.min_length), "maxLength" => count(rules.max_length),
+        "minSelected" => count(rules.min_selected), "maxSelected" => count(rules.max_selected),
+        "pattern" => rules.pattern.clone().unwrap_or_default(), "earliest" => rules.earliest.clone().unwrap_or_default(),
+        "latest" => rules.latest.clone().unwrap_or_default(), "message" => rules.message.clone().unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// 📏️ Whether one input can hold the whole value; a longer text is never offered clipped, so a commit cannot shorten it.
+pub fn fits(value: &str) -> bool { value.len() <= ui::UI_TEXT_MAX_BYTES }
+
+fn appearance_label<'a>(appearance: &str, labels: &'a FormsLabels) -> &'a str {
+    match appearance {
+        "menu" => labels.appearance_menu.as_str(), "list" => labels.appearance_list.as_str(), "buttons" => labels.appearance_buttons.as_str(),
+        "images" => labels.appearance_images.as_str(), "star" => labels.appearance_star.as_str(), "heart" => labels.appearance_heart.as_str(),
+        _ => labels.appearance_numbers.as_str(),
     }
 }
 
@@ -90,6 +127,15 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
         }
         for (kind, label, _) in kinds { select = ui_admit(select.try_item(ui_text_value(kind)?, ui_label(label)?))?; }
         return row(&id, label, select, "patchQuestions", args);
+    }
+    if field == "appearance" {
+        let offered = crate::editor::forms::support::appearances(&question.kind);
+        let mut select = ui::select(ui_text_value(question.appearance.as_deref().unwrap_or(offered.first().copied().unwrap_or_default()))?);
+        for appearance in offered { select = ui_admit(select.try_item(ui_text_value(appearance)?, ui_label(appearance_label(appearance, labels))?))?; }
+        return row(&id, label, select, "patchQuestions", args);
+    }
+    if field == "allowOther" {
+        return row(&id, label, ui::toggle(question.allow_other == Some(true)).text(ui_label(label)?), "patchQuestions", args);
     }
     if field == "required" || field == "default" && question.kind == "boolean" {
         let on = if field == "required" { question.required.unwrap_or(false) } else { question.default.as_ref().is_some_and(|value| *value == semio_framework_value::DslValue::Bool(true)) };
@@ -111,15 +157,18 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
         return row(&id, label, select, "patchQuestions", args);
     }
     let kind = match field {
-        "min" | "max" | "step" => ui::InputKind::Number,
-        "description" | "text" => ui::InputKind::LongText,
+        "min" | "max" | "step" | "rules.minLength" | "rules.maxLength" | "rules.minSelected" | "rules.maxSelected" => ui::InputKind::Number,
+        "rules.earliest" | "rules.latest" if question.kind == "date" => ui::InputKind::Date,
+        "description" | "text" | "optionLines" | "rowLines" => ui::InputKind::LongText,
         "default" => match question.kind.as_str() {
-            "number" | "slider" => ui::InputKind::Number, "date" => ui::InputKind::Date,
+            "number" | "slider" | "rating" | "scale" => ui::InputKind::Number, "date" => ui::InputKind::Date,
             "color" => ui::InputKind::Color, "longText" => ui::InputKind::LongText, _ => ui::InputKind::Text,
         },
         _ => ui::InputKind::Text,
     };
-    input_row(&id, label, kind, property_value(question, field), "patchQuestions", args)
+    let value = property_value(question, field);
+    if !fits(&value) { return tree_item_desc(id, label, Some(ui::UI_TEXT_CLIP_MARK.to_string())); }
+    input_row(&id, label, kind, value, "patchQuestions", args)
 }
 
 pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {
@@ -128,6 +177,9 @@ pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, l
     group(&id, &option.value, vec![
         text_row(&format!("{id}.value"), labels.value.as_str(), &option.value, "patchQuestionOptions", arguments(vec![("field", ui_value_text("value")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
         text_row(&format!("{id}.label"), labels.label.as_str(), &option.label, "patchQuestionOptions", arguments(vec![("field", ui_value_text("label")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
+        text_row(&format!("{id}.src"), labels.option_image.as_str(), option.src.as_deref().filter(|src| fits(src)).unwrap_or(""), "patchQuestionOptions", arguments(vec![("field", ui_value_text("src")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?)])?)?,
+        button(&format!("{id}.up"), labels.move_up.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("up")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?,
+        button(&format!("{id}.down"), labels.move_down.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("down")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?,
         button(&format!("{id}.remove"), labels.remove_option.as_str(), "removeQuestionOption", arguments(vec![("optionValue", ui_value_text(&option.value)?), ("questionId", ui_value_text(&question.id)?)])?)?,
     ])
 }

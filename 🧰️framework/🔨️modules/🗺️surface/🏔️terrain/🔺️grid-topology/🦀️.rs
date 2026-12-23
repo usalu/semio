@@ -1,6 +1,6 @@
 //! 🔺️ Shared north-first triangle topology for authored and streamed terrain.
 
-use super::missing_samples::is_missing;
+use super::missing_samples::{is_missing, MAX_GRID_SIDE};
 
 /// 🧩 Bounded grid geometry with optional canonical south-first missing ordinals.
 #[derive(Clone, Copy)]
@@ -31,7 +31,8 @@ impl TerrainGridFace {
 impl<'a> TerrainGridTopology<'a> {
     /// 🗺️ Uses admitted dimensions and a validated authored mask.
     pub fn new([width, height]: [u32; 2], missing_samples: Option<&'a str>) -> Self {
-        assert!((2..=65).contains(&width) && (2..=65).contains(&height));
+        let sides = 2..=MAX_GRID_SIDE as u32;
+        assert!(sides.contains(&width) && sides.contains(&height));
         Self { width, height, missing_samples }
     }
 
@@ -105,3 +106,7 @@ impl<'a> TerrainGridTopology<'a> {
         None
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

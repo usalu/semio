@@ -1,6 +1,9 @@
-/** 🔺️ rewriting remove-parameter-binding/🔺️diff — mirror of the per-key clear delta builder. */
-import type { RemoveParameterBinding } from "../🟦️.ts";
+/** 🪣️ Sparse diff of `remove-parameter-binding`. */
+import type {RemoveParameterBinding} from "../🟦️.ts";
+import type { RewritingArtifact } from "../../../🟦️.ts";
+import { applied, removeEntries, unchanged, type MutationOutcome } from "../../🧰️support/🟦️.ts";
 
-export function diff(payload: RemoveParameterBinding): { parameterBindings: Record<string, null> } {
-  return { parameterBindings: { [payload.key]: null } };
+export function diff(payload: RemoveParameterBinding, base: RewritingArtifact): MutationOutcome {
+  if (!Object.hasOwn(base.parameterBindings, payload.key)) return unchanged();
+  return applied({ parameterBindings: removeEntries([payload.key]) });
 }

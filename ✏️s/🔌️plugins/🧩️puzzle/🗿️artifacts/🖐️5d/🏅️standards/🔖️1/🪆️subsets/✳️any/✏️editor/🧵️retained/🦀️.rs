@@ -223,19 +223,21 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         let original = (|| -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
 
         let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { command: _command, snapshot, config: _config, interaction: _interaction, hover: _hover, context, .. } = *input;
+        let semio_plugin::retained_command::ArtifactCommandInputs { command, snapshot, config: _config, interaction: _interaction, hover: _hover, context, .. } = *input;
         let view_state = context.and_then(|context| context.view_state.as_deref());
         if self.consumed {
             return Err(Fault::from("puzzle5d-export-work-repeated"));
         }
         self.consumed = true;
         let document: Puzzle5dDocument = puzzle5d_document_from_snapshot(snapshot.typed()).map_err(|_| Fault::from("puzzle5d-export-document-malformed"))?;
-        Ok(match export_snapshot::puzzle5d_export_publication(&document)? {
-            export_snapshot::Puzzle5dExportPublication::Inline(effect) => {
-                semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], ui_scope: UiDirtyScope::None, ..Default::default() })
+        let locale = view_state.map(|view| view.locale.as_str()).unwrap_or_default();
+        Ok(match export_snapshot::puzzle5d_export_publication(&document, &export_snapshot::puzzle5d_export_format(command.args()), locale)? {
+            export_snapshot::Puzzle5dExportPublication::Inline(effects) => {
+                semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects, ui_scope: UiDirtyScope::None, ..Default::default() })
             }
             export_snapshot::Puzzle5dExportPublication::Segmented(download) => semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteDownload { download: download, ephemeral: Default::default() },
             export_snapshot::Puzzle5dExportPublication::Refused(_) => semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(puzzle5d_notice_emit(view_state, |labels| labels.export_too_large.as_str())),
+            export_snapshot::Puzzle5dExportPublication::Failed(message) => semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects: vec![semio_plugin::kernel::Effect::Notify { message }], ui_scope: UiDirtyScope::None, ..Default::default() }),
         })
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)

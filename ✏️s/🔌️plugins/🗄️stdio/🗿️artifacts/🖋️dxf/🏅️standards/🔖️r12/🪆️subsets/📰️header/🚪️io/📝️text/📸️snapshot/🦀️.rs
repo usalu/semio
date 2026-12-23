@@ -71,6 +71,8 @@ pub(crate) fn from_record_controlled(record:&semio_framework_dsl_record::RecordV
 #[allow(unused_imports)]
 #[path="🏷️entity-codec/🦀️.rs"]
 pub mod entity_codec;
+#[path="🧬️modern-entities/🦀️.rs"]
+pub mod modern_entities;
 #[path="🖼️preview/🦀️.rs"]
 pub mod preview;
 #[path="📐️drawing/🦀️.rs"]
@@ -116,7 +118,7 @@ use crate::standards::v_r12::subsets::any::schema::snapshot::*;
 use crate::STDIO_DXF_DOCUMENT_SCHEMA;
 use framework_schema::ArtifactSchema;
 use crate::standards::v_r12::subsets::any::io::text::snapshot as snapshot_text;
-use crate::standards::v_r12::subsets::any::io::text::snapshot::entity_codec::{dec_block, dec_dxf_entities, dec_header_var, dec_list, dec_str, enc_block, enc_dxf_entities, enc_header_var, enc_list, enc_str, split_top_level, strip_brackets};
+use crate::standards::v_r12::subsets::any::io::text::snapshot::modern_entities::{self, decode_characters, encode_characters, modern_entity, needs_r2000, normalized, record_parts, split_record};
 
 /// 🧭️ Simplification of the DXF group-code value-type table (spec appendix) into the four
 /// `DxfValue` kinds — good enough for every code this codec reads generically (unknown-group-code
@@ -166,7 +168,7 @@ pub(crate) fn format_f64(v: f64) -> String {
 /// truth (contrast with the pre-overhaul model).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn tokenize_dxf(text: &str) -> Result<Vec<DxfTag>, String> {
-    let raw: Vec<&str> = text.lines().map(|l| l.trim_end_matches('\r')).collect();
+    let raw: Vec<&str> = text.trim_start_matches('\u{feff}').lines().map(|l| l.trim_end_matches('\r')).collect();
     let mut tags = Vec::new();
     let mut i = 0usize;
     while i < raw.len() {
@@ -177,7 +179,11 @@ pub fn tokenize_dxf(text: &str) -> Result<Vec<DxfTag>, String> {
         }
         let value = raw.get(i + 1).ok_or_else(|| format!("dxf: group code {code_line:?} missing its value line"))?;
         let code: i32 = code_line.parse().map_err(|e| format!("dxf: invalid group code {code_line:?}: {e}"))?;
-        tags.push(DxfTag { code, value: value.trim().to_string() });
+        let value = if matches!(code, 1 | 3) { value } else { value.trim() };
+        let value = if matches!(code, 1..=4 | 6..=8 | 300..=309 | 1000..=1009) && value.contains("\\U+") { decode_characters(value) } else { value.to_string() };
+        if code != 999 {
+            tags.push(DxfTag { code, value });
+        }
         i += 2;
     }
     Ok(tags)
@@ -272,6 +278,7 @@ pub(crate) fn build_layer(body: &[DxfTag]) -> DxfLayer {
             _ => layer.unknown_group_codes.push((t.code, classify_group_code_value(t.code, &t.value))),
         }
     }
+    layer.unknown_group_codes = normalized(layer.unknown_group_codes);
     layer
 }
 
@@ -286,6 +293,7 @@ pub(crate) fn build_style(body: &[DxfTag]) -> DxfStyle {
             _ => style.unknown_group_codes.push((t.code, classify_group_code_value(t.code, &t.value))),
         }
     }
+    style.unknown_group_codes = normalized(style.unknown_group_codes);
     style
 }
 
@@ -300,6 +308,7 @@ pub(crate) fn build_linetype(body: &[DxfTag]) -> DxfLinetype {
             _ => lt.unknown_group_codes.push((t.code, classify_group_code_value(t.code, &t.value))),
         }
     }
+    lt.unknown_group_codes = normalized(lt.unknown_group_codes);
     lt
 }
 
@@ -375,36 +384,60 @@ pub(crate) fn parse_tables_section(tags: &[DxfTag]) -> (DxfTables, Vec<DxfOtherT
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_layer(out: &mut String, l: &DxfLayer) {
+pub(crate) fn print_layer(out: &mut String, l: &DxfLayer, modern: bool) {
     push_tag(out, 0, "LAYER");
+    let [prefix, common, body, extended] = split_record(&l.unknown_group_codes);
+    if modern {
+        print_unknown(out, &prefix);
+        push_tag(out, 100, "AcDbSymbolTableRecord");
+        push_tag(out, 100, "AcDbLayerTableRecord");
+    }
     push_tag(out, 2, &l.name);
     push_tag(out, 70, &l.flags.to_string());
     push_tag(out, 62, &l.color.to_string());
     push_tag(out, 6, &l.linetype);
-    for (code, v) in &l.unknown_group_codes {
-        push_tag(out, *code, &format_dxf_value(v));
+    if modern {
+        print_unknown(out, &[common, body, extended].concat());
+    } else {
+        print_unknown(out, &l.unknown_group_codes);
     }
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_style(out: &mut String, s: &DxfStyle) {
+pub(crate) fn print_style(out: &mut String, s: &DxfStyle, modern: bool) {
     push_tag(out, 0, "STYLE");
+    let [prefix, common, body, extended] = split_record(&s.unknown_group_codes);
+    if modern {
+        print_unknown(out, &prefix);
+        push_tag(out, 100, "AcDbSymbolTableRecord");
+        push_tag(out, 100, "AcDbTextStyleTableRecord");
+    }
     push_tag(out, 2, &s.name);
     push_tag(out, 70, &s.flags.to_string());
     push_tag(out, 3, &s.font_name);
-    for (code, v) in &s.unknown_group_codes {
-        push_tag(out, *code, &format_dxf_value(v));
+    if modern {
+        print_unknown(out, &[common, body, extended].concat());
+    } else {
+        print_unknown(out, &s.unknown_group_codes);
     }
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_linetype(out: &mut String, l: &DxfLinetype) {
+pub(crate) fn print_linetype(out: &mut String, l: &DxfLinetype, modern: bool) {
     push_tag(out, 0, "LTYPE");
+    let [prefix, common, body, extended] = split_record(&l.unknown_group_codes);
+    if modern {
+        print_unknown(out, &prefix);
+        push_tag(out, 100, "AcDbSymbolTableRecord");
+        push_tag(out, 100, "AcDbLinetypeTableRecord");
+    }
     push_tag(out, 2, &l.name);
     push_tag(out, 70, &l.flags.to_string());
     push_tag(out, 3, &l.description);
-    for (code, v) in &l.unknown_group_codes {
-        push_tag(out, *code, &format_dxf_value(v));
+    if modern {
+        print_unknown(out, &[common, body, extended].concat());
+    } else {
+        print_unknown(out, &l.unknown_group_codes);
     }
 }
 
@@ -418,22 +451,22 @@ pub(crate) fn print_table_block(out: &mut String, name: &str, count: usize, mut 
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_tables_section(tables: &DxfTables, others: &[DxfOtherTable], out: &mut String) {
+pub(crate) fn print_tables_section(tables: &DxfTables, others: &[DxfOtherTable], modern: bool, out: &mut String) {
     push_tag(out, 0, "SECTION");
     push_tag(out, 2, "TABLES");
     print_table_block(out, "LTYPE", tables.linetypes.len(), |out| {
         for l in &tables.linetypes {
-            print_linetype(out, l);
+            print_linetype(out, l, modern);
         }
     });
     print_table_block(out, "LAYER", tables.layers.len(), |out| {
         for l in &tables.layers {
-            print_layer(out, l);
+            print_layer(out, l, modern);
         }
     });
     print_table_block(out, "STYLE", tables.styles.len(), |out| {
         for s in &tables.styles {
-            print_style(out, s);
+            print_style(out, s, modern);
         }
     });
     for t in others {
@@ -456,6 +489,7 @@ pub(crate) fn build_vertex(body: &[DxfTag]) -> DxfVertex {
             20 => v.y = parse_f64(&t.value),
             30 => v.z = parse_f64(&t.value),
             42 => v.bulge = parse_f64(&t.value),
+            100 => {}
             _ => v.unknown_group_codes.push((t.code, classify_group_code_value(t.code, &t.value))),
         }
     }
@@ -464,7 +498,7 @@ pub(crate) fn build_vertex(body: &[DxfTag]) -> DxfVertex {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn build_entity(kind: &str, body: &[DxfTag]) -> DxfEntity {
-    match kind {
+    let mut entity = match kind {
         "LINE" => {
             let (mut start, mut end, mut layer, mut unknown) = ([0.0; 3], [0.0; 3], String::new(), Vec::new());
             for t in body {
@@ -566,8 +600,41 @@ pub(crate) fn build_entity(kind: &str, body: &[DxfTag]) -> DxfEntity {
             }
             DxfEntity::Insert(DxfInsert { block_name, position, scale, rotation, layer, unknown_group_codes: unknown })
         }
-        _ => DxfEntity::Other(DxfOther { kind: kind.to_string(), group_codes: body.iter().map(|t| (t.code, classify_group_code_value(t.code, &t.value))).collect() }),
-    }
+        _ => {
+            let codes: Vec<(i32, DxfValue)> = body.iter().map(|t| (t.code, classify_group_code_value(t.code, &t.value))).collect();
+            match modern_entity(kind, &codes) {
+                Some(mut entity) => {
+                    normalize_entity(&mut entity);
+                    return entity;
+                }
+                None => return DxfEntity::Other(DxfOther { kind: kind.to_string(), group_codes: codes }),
+            }
+        }
+    };
+    normalize_entity(&mut entity);
+    entity
+}
+
+fn normalize_entity(entity: &mut DxfEntity) {
+    let codes = match entity {
+        DxfEntity::Line(e) => &mut e.unknown_group_codes,
+        DxfEntity::Circle(e) => &mut e.unknown_group_codes,
+        DxfEntity::Arc(e) => &mut e.unknown_group_codes,
+        DxfEntity::Polyline(e) => &mut e.unknown_group_codes,
+        DxfEntity::Text(e) => &mut e.unknown_group_codes,
+        DxfEntity::Solid(e) => &mut e.unknown_group_codes,
+        DxfEntity::Insert(e) => &mut e.unknown_group_codes,
+        DxfEntity::LwPolyline(e) => &mut e.unknown_group_codes,
+        DxfEntity::Ellipse(e) => &mut e.unknown_group_codes,
+        DxfEntity::Spline(e) => &mut e.unknown_group_codes,
+        DxfEntity::MText(e) => &mut e.unknown_group_codes,
+        DxfEntity::Face3d(e) => &mut e.unknown_group_codes,
+        DxfEntity::Point(e) => &mut e.unknown_group_codes,
+        DxfEntity::Mesh(e) => &mut e.unknown_group_codes,
+        DxfEntity::PolyfaceMesh(e) => &mut e.unknown_group_codes,
+        DxfEntity::Other(_) => return,
+    };
+    *codes = normalized(std::mem::take(codes));
 }
 
 /// 📥️ Parses the real R12 `POLYLINE`/`VERTEX`.../`SEQEND` record group. `i` points just past
@@ -575,39 +642,42 @@ pub(crate) fn build_entity(kind: &str, body: &[DxfTag]) -> DxfEntity {
 /// own (usually empty) body.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn parse_polyline(tags: &[DxfTag], mut i: usize) -> (DxfEntity, usize) {
-    let header_start = i;
-    let mut header_end = header_start;
-    while header_end < tags.len() && tags[header_end].code != 0 {
-        header_end += 1;
-    }
-    let (mut layer, mut closed, mut unknown) = (String::new(), false, Vec::new());
-    for t in &tags[header_start..header_end] {
-        match t.code {
-            8 => layer = t.value.clone(),
-            70 => closed = parse_i64(&t.value) & 1 == 1,
-            66 => {}
-            _ => unknown.push((t.code, classify_group_code_value(t.code, &t.value))),
-        }
-    }
-    i = header_end;
-    let mut vertices = Vec::new();
+    let body_end = |from: usize| tags[from..].iter().position(|t| t.code == 0).map_or(tags.len(), |at| from + at);
+    let header = &tags[i..body_end(i)];
+    let flags = header.iter().find(|t| t.code == 70).map_or(0, |t| parse_i64(&t.value));
+    i += header.len();
+    let mut records = Vec::new();
     while i < tags.len() && tags[i].code == 0 && tags[i].value == "VERTEX" {
-        i += 1;
-        let vstart = i;
-        let mut vend = vstart;
-        while vend < tags.len() && tags[vend].code != 0 {
-            vend += 1;
-        }
-        vertices.push(build_vertex(&tags[vstart..vend]));
-        i = vend;
+        records.push(&tags[i + 1..body_end(i + 1)]);
+        i = body_end(i + 1);
     }
     if i < tags.len() && tags[i].code == 0 && tags[i].value == "SEQEND" {
-        i += 1;
-        while i < tags.len() && tags[i].code != 0 {
-            i += 1;
+        i = body_end(i + 1);
+    }
+    let classify = |t: &DxfTag| (t.code, classify_group_code_value(t.code, &t.value));
+    if flags & 64 != 0 {
+        let mut codes: Vec<(i32, DxfValue)> = header.iter().filter(|t| !matches!(t.code, 10 | 20 | 30 | 66 | 70..=72)).map(classify).collect();
+        for record in records {
+            let kind = record.iter().find(|t| t.code == 70).map_or(0, |t| parse_i64(&t.value));
+            let face = kind & 128 != 0 && kind & 64 == 0;
+            codes.push((0, DxfValue::Str { value: if face { "FACE" } else { "VERTEX" }.into() }));
+            codes.extend(record.iter().filter(|t| if face { matches!(t.code, 71..=74) } else { matches!(t.code, 10 | 20 | 30) }).map(classify));
+        }
+        let mut entity = modern_entity("POLYFACE", &codes).expect("POLYFACE is a modern entity");
+        normalize_entity(&mut entity);
+        return (entity, i);
+    }
+    let (mut layer, mut unknown) = (String::new(), Vec::new());
+    for t in header {
+        match t.code {
+            8 => layer = t.value.clone(),
+            66 => {}
+            70 if flags & !1 == 0 => {}
+            _ => unknown.push(classify(t)),
         }
     }
-    (DxfEntity::Polyline(DxfPolyline { vertices, closed, layer, unknown_group_codes: unknown }), i)
+    let vertices = records.into_iter().map(build_vertex).collect();
+    (DxfEntity::Polyline(DxfPolyline { vertices, closed: flags & 1 == 1, layer, unknown_group_codes: normalized(unknown) }), i)
 }
 
 /// 📥️ Consumes entities from `i` until `(0, stop_kind)` (exclusive) or end of `tags`. Used both
@@ -652,101 +722,111 @@ pub(crate) fn print_unknown(out: &mut String, codes: &[(i32, DxfValue)]) {
     }
 }
 
+/// 🖨️ One record: in a modern file the handle and owner codes, the common entity codes after `AcDbEntity`, the geometry with its
+/// subclass markers, the retained subclass codes and the extended data; in an R12 file the layer, the geometry and the retained codes.
+fn print_record(out: &mut String, modern: bool, kind: &str, layer: &str, geometry: &[(i32, DxfValue)], unknown: &[(i32, DxfValue)]) {
+    push_tag(out, 0, kind);
+    if !modern {
+        push_tag(out, 8, layer);
+        for (code, value) in geometry.iter().filter(|(code, _)| *code != 100) {
+            push_tag(out, *code, &format_dxf_value(value));
+        }
+        print_unknown(out, unknown);
+        return;
+    }
+    let [prefix, common, body, extended] = split_record(unknown);
+    print_unknown(out, &prefix);
+    push_tag(out, 100, "AcDbEntity");
+    let own = common.iter().any(|(code, _)| *code == 8);
+    if !own {
+        push_tag(out, 8, layer);
+    }
+    print_unknown(out, &common);
+    print_unknown(out, geometry);
+    print_unknown(out, &body);
+    print_unknown(out, &extended);
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_entity(e: &DxfEntity, out: &mut String) {
-    match e {
-        DxfEntity::Line(DxfLine { start, end, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "LINE");
-            push_tag(out, 8, layer);
-            push_tag(out, 10, &format_f64(start[0]));
-            push_tag(out, 20, &format_f64(start[1]));
-            push_tag(out, 30, &format_f64(start[2]));
-            push_tag(out, 11, &format_f64(end[0]));
-            push_tag(out, 21, &format_f64(end[1]));
-            push_tag(out, 31, &format_f64(end[2]));
-            print_unknown(out, unknown_group_codes);
-        }
-        DxfEntity::Circle(DxfCircle { center, radius, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "CIRCLE");
-            push_tag(out, 8, layer);
-            push_tag(out, 10, &format_f64(center[0]));
-            push_tag(out, 20, &format_f64(center[1]));
-            push_tag(out, 30, &format_f64(center[2]));
-            push_tag(out, 40, &format_f64(*radius));
-            print_unknown(out, unknown_group_codes);
-        }
-        DxfEntity::Arc(DxfArc { center, radius, start_angle, end_angle, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "ARC");
-            push_tag(out, 8, layer);
-            push_tag(out, 10, &format_f64(center[0]));
-            push_tag(out, 20, &format_f64(center[1]));
-            push_tag(out, 30, &format_f64(center[2]));
-            push_tag(out, 40, &format_f64(*radius));
-            push_tag(out, 50, &format_f64(*start_angle));
-            push_tag(out, 51, &format_f64(*end_angle));
-            print_unknown(out, unknown_group_codes);
-        }
-        DxfEntity::Polyline(DxfPolyline { vertices, closed, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "POLYLINE");
-            push_tag(out, 8, layer);
-            push_tag(out, 66, "1");
-            push_tag(out, 70, if *closed { "1" } else { "0" });
-            print_unknown(out, unknown_group_codes);
-            for v in vertices {
-                push_tag(out, 0, "VERTEX");
-                push_tag(out, 10, &format_f64(v.x));
-                push_tag(out, 20, &format_f64(v.y));
-                push_tag(out, 30, &format_f64(v.z));
-                push_tag(out, 42, &format_f64(v.bulge));
-                print_unknown(out, &v.unknown_group_codes);
-            }
+pub(crate) fn print_entity(e: &DxfEntity, modern: bool, out: &mut String) {
+    let int = |value: i64| DxfValue::Int { value };
+    let real = |value: f64| DxfValue::Double { value };
+    let marker = |name: &str| (100, DxfValue::Str { value: name.into() });
+    let at = |p: [f64; 3]| [(10, real(p[0])), (20, real(p[1])), (30, real(p[2]))];
+    let end = |out: &mut String, layer: &str| {
+        if modern {
+            print_record(out, modern, "SEQEND", layer, &[], &[]);
+        } else {
             push_tag(out, 0, "SEQEND");
         }
-        DxfEntity::Text(DxfText { position, height, value, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "TEXT");
-            push_tag(out, 8, layer);
-            push_tag(out, 10, &format_f64(position[0]));
-            push_tag(out, 20, &format_f64(position[1]));
-            push_tag(out, 30, &format_f64(position[2]));
-            push_tag(out, 40, &format_f64(*height));
-            push_tag(out, 1, value);
-            print_unknown(out, unknown_group_codes);
-        }
-        DxfEntity::Solid(DxfSolid { points, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "SOLID");
-            push_tag(out, 8, layer);
-            let codes: [(i32, i32, i32); 4] = [(10, 20, 30), (11, 21, 31), (12, 22, 32), (13, 23, 33)];
-            for (idx, (cx, cy, cz)) in codes.iter().enumerate() {
-                push_tag(out, *cx, &format_f64(points[idx][0]));
-                push_tag(out, *cy, &format_f64(points[idx][1]));
-                push_tag(out, *cz, &format_f64(points[idx][2]));
+    };
+    match e {
+        DxfEntity::Polyline(DxfPolyline { vertices, closed, layer, unknown_group_codes }) => {
+            let stated = unknown_group_codes.iter().find(|(code, _)| *code == 70).map_or(0, |(_, value)| modern_entities::number(value) as i64);
+            let flags = stated & !1 | i64::from(*closed);
+            let solid = flags & 8 != 0;
+            let geometry = [marker(if solid { "AcDb3dPolyline" } else { "AcDb2dPolyline" }), (66, int(1)), (70, int(flags))];
+            let unknown: Vec<(i32, DxfValue)> = unknown_group_codes.iter().filter(|(code, _)| *code != 70).cloned().collect();
+            print_record(out, modern, "POLYLINE", layer, &geometry, &unknown);
+            for v in vertices {
+                let mut geometry = vec![marker("AcDbVertex"), marker(if solid { "AcDb3dPolylineVertex" } else { "AcDb2dVertex" })];
+                geometry.extend(at([v.x, v.y, v.z]));
+                geometry.push((42, real(v.bulge)));
+                if modern {
+                    print_record(out, modern, "VERTEX", layer, &geometry, &v.unknown_group_codes);
+                } else {
+                    push_tag(out, 0, "VERTEX");
+                    print_unknown(out, &geometry[2..]);
+                    print_unknown(out, &v.unknown_group_codes);
+                }
             }
-            print_unknown(out, unknown_group_codes);
+            end(out, layer);
         }
-        DxfEntity::Insert(DxfInsert { block_name, position, scale, rotation, layer, unknown_group_codes }) => {
-            push_tag(out, 0, "INSERT");
-            push_tag(out, 8, layer);
-            push_tag(out, 2, block_name);
-            push_tag(out, 10, &format_f64(position[0]));
-            push_tag(out, 20, &format_f64(position[1]));
-            push_tag(out, 30, &format_f64(position[2]));
-            push_tag(out, 41, &format_f64(scale[0]));
-            push_tag(out, 42, &format_f64(scale[1]));
-            push_tag(out, 43, &format_f64(scale[2]));
-            push_tag(out, 50, &format_f64(*rotation));
-            print_unknown(out, unknown_group_codes);
+        DxfEntity::PolyfaceMesh(mesh) => {
+            let faces: Vec<(Vec<usize>, u32)> = mesh.faces.iter().enumerate().flat_map(|(at, face)| {
+                let hidden = mesh.hidden_edges.get(at).copied().unwrap_or(0);
+                if face.len() <= 4 {
+                    vec![(face.clone(), hidden)]
+                } else {
+                    face.windows(2).skip(1).map(|pair| (vec![face[0], pair[0], pair[1]], 0)).collect()
+                }
+            }).collect();
+            let mut geometry = vec![marker("AcDbPolyFaceMesh"), (66, int(1))];
+            geometry.extend(at([0.0; 3]));
+            geometry.extend([(70, int(64)), (71, int(mesh.vertices.len() as i64)), (72, int(faces.len() as i64))]);
+            print_record(out, modern, "POLYLINE", &mesh.layer, &geometry, &mesh.unknown_group_codes);
+            for vertex in &mesh.vertices {
+                let mut geometry = vec![marker("AcDbVertex"), marker("AcDbPolyFaceMeshVertex")];
+                geometry.extend(at(*vertex));
+                geometry.push((70, int(192)));
+                print_record(out, modern, "VERTEX", &mesh.layer, &geometry, &[]);
+            }
+            for (face, hidden) in faces {
+                let mut geometry = vec![marker("AcDbFaceRecord")];
+                geometry.extend(at([0.0; 3]));
+                geometry.push((70, int(128)));
+                geometry.extend(face.iter().enumerate().map(|(edge, index)| (71 + edge as i32, int((*index as i64 + 1) * if hidden >> edge & 1 == 1 { -1 } else { 1 }))));
+                print_record(out, modern, "VERTEX", &mesh.layer, &geometry, &[]);
+            }
+            end(out, &mesh.layer);
         }
         DxfEntity::Other(DxfOther { kind, group_codes }) => {
             push_tag(out, 0, kind);
             print_unknown(out, group_codes);
         }
+        typed => {
+            if let Some((kind, layer, geometry, unknown)) = record_parts(typed) {
+                let unknown: Vec<(i32, DxfValue)> = unknown.iter().filter(|(code, _)| *code != 70 || kind != "LWPOLYLINE").cloned().collect();
+                print_record(out, modern, kind, layer, &geometry, &unknown);
+            }
+        }
     }
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_entities(entities: &[DxfEntity], out: &mut String) {
+pub(crate) fn print_entities(entities: &[DxfEntity], modern: bool, out: &mut String) {
     for e in entities {
-        print_entity(e, out);
+        print_entity(e, modern, out);
     }
 }
 
@@ -772,6 +852,7 @@ pub(crate) fn parse_blocks_section(tags: &[DxfTag]) -> Vec<DxfBlock> {
                     _ => unknown.push((t.code, classify_group_code_value(t.code, &t.value))),
                 }
             }
+            let unknown = normalized(unknown);
             i = header_end;
             let (entities, next_i) = parse_entities_until(tags, i, "ENDBLK");
             i = next_i;
@@ -790,18 +871,34 @@ pub(crate) fn parse_blocks_section(tags: &[DxfTag]) -> Vec<DxfBlock> {
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn print_blocks_section(blocks: &[DxfBlock], out: &mut String) {
+pub(crate) fn print_blocks_section(blocks: &[DxfBlock], modern: bool, out: &mut String) {
     push_tag(out, 0, "SECTION");
     push_tag(out, 2, "BLOCKS");
     for b in blocks {
         push_tag(out, 0, "BLOCK");
+        let [prefix, common, body, extended] = split_record(&b.unknown_group_codes);
+        if modern {
+            print_unknown(out, &prefix);
+            push_tag(out, 100, "AcDbEntity");
+            print_unknown(out, &common);
+            push_tag(out, 100, "AcDbBlockBegin");
+        }
         push_tag(out, 2, &b.name);
         push_tag(out, 10, &format_f64(b.base_point[0]));
         push_tag(out, 20, &format_f64(b.base_point[1]));
         push_tag(out, 30, &format_f64(b.base_point[2]));
-        print_unknown(out, &b.unknown_group_codes);
-        print_entities(&b.entities, out);
+        if modern {
+            print_unknown(out, &body);
+            print_unknown(out, &extended);
+        } else {
+            print_unknown(out, &b.unknown_group_codes);
+        }
+        print_entities(&b.entities, modern, out);
         push_tag(out, 0, "ENDBLK");
+        if modern {
+            push_tag(out, 100, "AcDbEntity");
+            push_tag(out, 100, "AcDbBlockEnd");
+        }
     }
     push_tag(out, 0, "ENDSEC");
 }
@@ -860,15 +957,26 @@ pub fn parse_dxf_document(text: &str) -> Result<DxfSnapshot, String> {
 /// (see module docs): semantic content is fully preserved; incidental source formatting is not.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn print_dxf_document(snap: &DxfSnapshot) -> String {
+    let mut header = snap.header_vars.clone();
+    let needed = snap.entities.iter().chain(snap.blocks.iter().flat_map(|block| &block.entities)).any(needs_r2000);
+    if needed && modern_entities::version(&header).is_none_or(|version| version < "AC1015") {
+        header.retain(|var| var.name != "$ACADVER");
+        header.insert(0, DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: "AC1015".into() }, extra_group_codes: Vec::new() });
+    }
+    let version = modern_entities::version(&header);
+    let modern = version.is_some_and(|version| version >= "AC1012");
     let mut out = String::new();
-    print_header_section(&snap.header_vars, &mut out);
-    print_tables_section(&snap.tables, &snap.other_tables, &mut out);
-    print_blocks_section(&snap.blocks, &mut out);
+    print_header_section(&header, &mut out);
+    print_tables_section(&snap.tables, &snap.other_tables, modern, &mut out);
+    print_blocks_section(&snap.blocks, modern, &mut out);
     push_tag(&mut out, 0, "SECTION");
     push_tag(&mut out, 2, "ENTITIES");
-    print_entities(&snap.entities, &mut out);
+    print_entities(&snap.entities, modern, &mut out);
     push_tag(&mut out, 0, "ENDSEC");
     push_tag(&mut out, 0, "EOF");
+    if version.is_some_and(|version| version < "AC1021") {
+        return encode_characters(&out);
+    }
     out
 }
 }

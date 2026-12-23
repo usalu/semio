@@ -29,6 +29,7 @@ semio-framework-manifest-contribution = { path = "../../../🧩️contribution/�
 semio-framework-manifest-media = { path = "../../../🎞️media/📦️packages/🦀️rust" }
 replication = { package = "semio-framework-replication", path = "../../../../📡️replication/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-io-schema = { path = "../../../../🚪️io/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }

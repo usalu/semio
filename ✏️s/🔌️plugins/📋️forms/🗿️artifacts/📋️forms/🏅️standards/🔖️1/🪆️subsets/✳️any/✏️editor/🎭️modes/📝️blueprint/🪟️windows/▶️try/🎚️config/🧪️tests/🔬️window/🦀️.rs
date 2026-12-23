@@ -210,8 +210,8 @@ fn document() -> crate::FormsSnapshot {
         "1".into(),
         None,
         &[
-            FormStep { id: "first".into(), title: "First".into(), description: None, blocks: Vec::new() },
-            FormStep { id: "second".into(), title: "Second".into(), description: None, blocks: Vec::new() },
+            FormStep { id: "first".into(), title: "First".into(), description: None, blocks: Vec::new(), condition: None },
+            FormStep { id: "second".into(), title: "Second".into(), description: None, blocks: Vec::new(), condition: None },
         ],
     )
 }
@@ -223,7 +223,7 @@ fn forms_try_window_ownership_keeps_same_kind_windows_and_document_bytes_isolate
     let right_lease = lease("forms-try-right", 11);
     let document = document();
     let document_before = document.encode_pack();
-    let app_config = crate::forms_config::FormsConfig { contributions_json: "[{\"pluginId\":\"host\"}]".into() };
+    let app_config = crate::forms_config::FormsConfig { contributions_json: "[{\"pluginId\":\"host\"}]".into(), ..Default::default() };
     let app_config_reloaded = crate::forms_config::FormsConfig::decode_pack(&app_config.encode_pack()).expect("Forms app config reload");
     assert_eq!(app_config_reloaded, app_config);
 
@@ -318,7 +318,7 @@ fn forms_try_window_parameter_defaults_match_shared_vectors_and_submit() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let question = semio_framework_pack_json::from_json_str(&case["question"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question] }]);
+        let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question], condition: None }]);
         let mut transient = FormsTryWindowTransient::default();
         if let Some(before) = case.get("before") {
             let raw = before.to_string();
@@ -345,7 +345,7 @@ fn forms_try_window_parameter_defaults_match_shared_vectors_and_submit() {
 fn forms_try_window_parameter_defaults_obey_complete_answer_byte_limit() {
     let raw = serde_json::json!({"id":"building","kind":"cad.parameter","label":"Building","params":{"width":2,"padding":"ä".repeat(8192)}});
     let question = semio_framework_pack_json::from_json_str(&raw.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question] }]);
+    let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question], condition: None }]);
     let transient = FormsTryWindowTransient::default();
     let operation = operation();
     let lease = lease("forms-try-large-parameters", 1);
@@ -365,7 +365,7 @@ fn forms_try_window_parameter_defaults_obey_complete_answer_byte_limit() {
 fn forms_try_window_parameter_initial_value_refusals_match_shared_vectors() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let question = semio_framework_pack_json::from_json_str(&fixture["cases"][0]["question"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question] }]);
+    let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question], condition: None }]);
     for case in fixture["invalid"].as_array().unwrap() {
         let transient = FormsTryWindowTransient::default();
         let operation = operation();
@@ -381,7 +381,7 @@ fn forms_try_window_parameter_initial_value_refusals_match_shared_vectors() {
 fn forms_try_window_complete_text_chunks_match_neutral_vectors() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️text-source.json")).unwrap();
     let question = crate::editor::forms::questions::question_shell("text".into(), "Text".into(), "longText".into());
-    let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Text".into(), description: None, blocks: vec![question] }]);
+    let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Text".into(), description: None, blocks: vec![question], condition: None }]);
     for row in fixture["cases"].as_array().unwrap() {
         let text = row["unit"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap() as usize);
         let raw = serde_json::to_string(&text).unwrap();
@@ -435,7 +435,7 @@ fn forms_try_window_partial_edits_preserve_displayed_defaults_and_submit() {
     for case in fixture["cases"].as_array().unwrap() {
         let key = case["question"]["id"].as_str().unwrap();
         let question = semio_framework_pack_json::from_json_str(&case["question"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Controls".into(), description: None, blocks: vec![question] }]);
+        let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Controls".into(), description: None, blocks: vec![question], condition: None }]);
         let mut transient = FormsTryWindowTransient::default();
         if let Some(before) = case.get("before") {
             let chunks = vec![semio_framework_value::SharedUtf8::from(before.to_string())];
@@ -490,7 +490,7 @@ fn forms_try_window_target_metadata_matches_shared_byte_vectors() {
         let operation = operation();
         let result = set_try_value::start_window(&payload, &operation, &FormsTryWindowTransient::default(), &lease);
         assert_eq!(result.is_ok(), row["valid"].as_bool().unwrap(), "{}", row["name"]);
-        set_try_value::cancel_pending_generations(&operation, &lease);
+        set_try_value::cancel_pending_generations(&operation, &lease).expect("cancel pending answers");
     }
 }
 
@@ -510,6 +510,18 @@ fn forms_try_window_near_bound_answer_sources_keep_complete_chunks() {
         let lease = lease("near-bound-answer", 1);
         let payload = set_try_value::SetTryValue { key: "answer".into(), value_json_chunks: Some(answer_chunks), initial_value_json_chunks: Some(baseline_chunks), window_id: lease.window_id.clone(), window_kind_id: lease.window_kind_id.clone(), ..Default::default() };
         assert!(set_try_value::start_window(&payload, &operation, &FormsTryWindowTransient::default(), &lease).is_ok(), "{}", row["name"]);
-        set_try_value::cancel_pending_generations(&operation, &lease);
+        set_try_value::cancel_pending_generations(&operation, &lease).expect("cancel pending answers");
     }
+}
+
+#[test]
+fn forms_try_window_typing_survives_a_commit_by_someone_else() {
+    let document = document();
+    let transient = FormsTryWindowTransient::default();
+    let lease = lease("forms-try-concurrent", 1);
+    let payload = set_try_value::SetTryValue { key: "answer".into(), value_json: Some("\"Ada\"".into()), window_id: lease.window_id.clone(), window_kind_id: lease.window_kind_id.clone(), ..Default::default() };
+    let start = set_try_value::start_window(&payload, &operation(), &transient, &lease).unwrap();
+    let after_commit = semio_plugin::AppOperationContext { canonical_base_revision: [7; 32], ..operation() };
+    let output = set_try_value::advance_window(&document, &step(&start), &after_commit, &transient, &lease).expect("another commit does not invalidate an answer");
+    assert_eq!(output.transient.unwrap().try_values.value("answer"), Some(semio_framework_pack_json::Value::String("Ada".into())));
 }

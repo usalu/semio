@@ -10,8 +10,16 @@ message LowpolyArtifact {
   string schema = 1;
   // @state artifact
   repeated LowpolyObject objects = 2;
+  // @state artifact
+  repeated LowpolyGroup groups = 3;
   // @state presence
   // @state config
+}
+
+message LowpolyGroup {
+  string id = 1;
+  string name = 2;
+  repeated string members = 3;
 }
 
 message LowpolySelectionTargets {
@@ -40,6 +48,7 @@ message LowpolyPaintLayer {
   float opacity = 3;
   string blend_mode = 4;
   bytes pixels = 5;
+  string id = 6;
 }
 
 message LowpolyObject {
@@ -53,4 +62,6 @@ message LowpolyObject {
   // 🧱️ Independent source text preserves legal literal intermediate states.
   string mesh_content = 7;
   optional LowpolyMeshState mesh_state = 8;
+  // paint texture side; absent is 256.
+  optional uint32 texture_size = 9;
 }

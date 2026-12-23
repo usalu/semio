@@ -17,6 +17,15 @@ use semio_ui_contract as ui_contract;
 use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_turn_mut};
 #[path="staged.rs"]
 pub mod staged_context;
+/// 🔢️ Reports one app render of `body_key` as a `[TRACE] count ui.render` line under runtime diagnostics.
+fn count_render(body_key:&str){
+    if !semio_framework_trace::runtime_diagnostics_enabled(){return}
+    let line=format!("[TRACE] count ui.render {body_key}");
+    #[cfg(all(target_arch="wasm32",target_env="p2"))]
+    ::semio_framework_async::poll::resolve_ready(semio_plugin_abi::wasip2::log("debug",&line));
+    #[cfg(not(all(target_arch="wasm32",target_env="p2")))]
+    eprintln!("{line}");
+}
 /// 📏️ Both bounds are DERIVED from the one language-neutral view-context contract
 /// (`🛂️manifest/🪟️view-context/🧬️schema/🔣️.json`), not borrowed from the DFF public-action
 /// admission caps this used to reuse: `MAX_PUBLIC_ACTION_BODY_BYTES` (256 KiB) is smaller
@@ -115,6 +124,7 @@ pub async fn plugin_render_surface<PA:PluginApp>(runtime:&PluginRuntime<PA>,inst
         let is_window = {
             let original=&mut *instance;
             let context=original.surface_contexts.borrow(surface).ok_or_else(||plugin_internal_fault(format!("surface {surface} has no host context")))?;
+            count_render(context.body_key);
             let original_render_result=::semio_framework_async::poll::resolve_ready(original.app.render(context.body_key,None,context.view_state,cx));
             let Some(())=original_render_result? else{return Ok(None)};
             context.view_state.window_id.is_some()
@@ -153,6 +163,7 @@ pub async fn plugin_render_with_document<PA:PluginApp>(runtime:&PluginRuntime<PA
     let rendered=with_instances_turn_mut(runtime,|list|{
         let mut instance=find_instance(list,instance_id)?;
         instance.surface_contexts.update_view(&view_state);instance.surface_contexts.retire_displaced_step(cx)?;
+        count_render(&resolved_body_key);
         ::semio_framework_async::poll::resolve_ready(instance.app.render(&resolved_body_key,override_snapshot.as_deref(),&view_state,cx))
     }).await;
     retire_decoded_view_state(view_state);
@@ -324,6 +335,7 @@ pub async fn plugin_refresh_ui<PA: PluginApp>(runtime: &PluginRuntime<PA>, insta
         let mut response = RefreshResponse { requested_effects: polled.unwrap_or_default(), ..RefreshResponse::default() };
         for entry in &request.windows {
             let window_view_state = request.view_state.scope_window_instance(&entry.key).ok_or_else(|| plugin_internal_fault(format!("unknown render window instance {}", entry.key)))?;
+            count_render(&entry.body_key);
             let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&*window_view_state,cx))? else{return Ok(None)};
             let node=instance.app.original_render_tree_source(cx)?.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"ready window source has no original tree"))?;
             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));
@@ -331,6 +343,7 @@ pub async fn plugin_refresh_ui<PA: PluginApp>(runtime: &PluginRuntime<PA>, insta
         }
         let panel_view_state = request.view_state.scope_panel();
         for entry in &request.panels {
+            count_render(&entry.body_key);
             let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&*panel_view_state,cx))? else{return Ok(None)};
             let node=instance.app.original_render_tree_source(cx)?.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"ready panel source has no original tree"))?;
             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));

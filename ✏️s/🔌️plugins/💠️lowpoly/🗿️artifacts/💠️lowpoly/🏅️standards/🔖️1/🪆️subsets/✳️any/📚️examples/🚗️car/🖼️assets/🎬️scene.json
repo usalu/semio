@@ -1,0 +1,10 @@
+{
+  "objects": [
+    { "name": "Body", "color": "#2f6fc4", "shape": { "kind": "box", "size": [3.2, 0.7, 1.6], "taper": [0.96, 0.9] }, "position": [0, 0.75, 0] },
+    { "name": "Cabin", "color": "#cfe6f2", "shape": { "kind": "box", "size": [1.8, 0.7, 1.4], "taper": [0.65, 0.85] }, "position": [-0.2, 1.45, 0] },
+    { "name": "Wheel Front Left", "color": "#2b2b30", "shape": { "kind": "frustum", "sides": 10, "bottom": 0.42, "top": 0.42, "height": 0.3 }, "position": [1.05, 0.42, 0.85], "rotation": [90, 0, 0] },
+    { "name": "Wheel Front Right", "color": "#2b2b30", "shape": { "kind": "frustum", "sides": 10, "bottom": 0.42, "top": 0.42, "height": 0.3 }, "position": [1.05, 0.42, -0.85], "rotation": [90, 0, 0] },
+    { "name": "Wheel Rear Left", "color": "#2b2b30", "shape": { "kind": "frustum", "sides": 10, "bottom": 0.42, "top": 0.42, "height": 0.3 }, "position": [-1.05, 0.42, 0.85], "rotation": [90, 0, 0] },
+    { "name": "Wheel Rear Right", "color": "#2b2b30", "shape": { "kind": "frustum", "sides": 10, "bottom": 0.42, "top": 0.42, "height": 0.3 }, "position": [-1.05, 0.42, -0.85], "rotation": [90, 0, 0] }
+  ]
+}

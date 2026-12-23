@@ -6,6 +6,13 @@ impl ArtifactActor {
     //#region 🔖️Hub
     /// 🪙️ Command-lane credit-based flow control: no client-side backpressure See [design notes](README.md).
     pub(super) async fn on_hub_frame(&mut self, frame: ServerFrame) {
+        if let Some(frame) = self.hold_for_payloads(frame) {
+            self.apply_hub_frame(frame).await;
+        }
+    }
+
+    /// 📬️ Applies one hub frame whose payloads are all present.
+    pub(super) async fn apply_hub_frame(&mut self, frame: ServerFrame) {
         match frame {
             ServerFrame::Welcome { session_id: _, resume_token, server_frontier, bootstrap } => {
                 self.requeue_pending_batches();
@@ -193,11 +200,22 @@ impl ArtifactActor {
             return;
         }
         note_authored_envelopes(&mut self.applied_op_ids, envelopes);
+        let shared = if self.hub_base_url.is_some() { withhold_unshareable_edit(&mut self.local_only, envelopes) } else { std::borrow::Cow::Borrowed(envelopes) };
+        self.document_backbone_retention.release(&self.local_only);
+        let envelopes = shared.as_ref();
+        if envelopes.is_empty() {
+            self.emit_status_if_changed().await;
+            return;
+        }
         let Some(socket_actor) = self.socket_actor.as_ref() else {
             self.queue_outbox(envelopes.iter().cloned());
             return;
         };
         if !self.socket_actor_confirmed || self.semio_hub.is_none() || self.artifact_bootstrap.is_some() || self.required_tail_frontier.is_some() {
+            self.queue_outbox(envelopes.iter().cloned());
+            return;
+        }
+        if self.awaits_payload_upload() {
             self.queue_outbox(envelopes.iter().cloned());
             return;
         }
@@ -211,6 +229,12 @@ impl ArtifactActor {
         self.next_batch_id = self.next_batch_id.wrapping_add(1);
         let(wire_envelopes,identity_receipt)=match actor_identity_turn(envelopes.len(),self.actor_identity_grant,|effect|wire_envelopes_with_original_actor(envelopes,socket_actor,effect)){Ok(result)=>result,Err(_)=>{self.queue_outbox(envelopes.iter().cloned());return;}};
         add_actor_identity_progress(&mut self.actor_identity_progress,identity_receipt);
+        let mut wire_envelopes = wire_envelopes;
+        if self.defer_for_payloads(&mut wire_envelopes) {
+            self.queue_outbox(envelopes.iter().cloned());
+            self.emit_status_if_changed().await;
+            return;
+        }
         self.pending_batches.insert(batch_id, envelopes.to_vec());
         self.send_client_frame(ClientFrame::Commands { batch_id, envelopes: wire_envelopes }, Lane::Command).await;
         self.emit_status_if_changed().await;
@@ -303,7 +327,8 @@ impl ArtifactActor {
             None
         };
         let awaiting_hub = self.hub_base_url.is_some() && (pending_mutations > 0 || !self.outbox.is_empty());
-        ArtifactSyncStatus { persisted: !awaiting_hub && (folder_acknowledged || hub_acknowledged), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.blob_upload_status() }
+        let local_only = (!self.local_only.is_empty()).then_some(self.local_only.len());
+        ArtifactSyncStatus { local_only, persisted: !awaiting_hub && (folder_acknowledged || (hub_acknowledged && local_only.is_none())), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.payload_upload_status().or_else(|| self.blob_upload_status()), blob_download: self.payload_download_status() }
     }
 
     pub async fn set_remote_state(&mut self, state: RemoteState) {

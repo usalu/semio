@@ -239,10 +239,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     });
                     return;
                 }
-                semio_framework::kernel::Effect::DispatchAction { action: dispatch_action_id, args, .. } => {
+                semio_framework::kernel::Effect::DispatchAction { action: dispatch_action_id, args, delay_ms, .. } => {
                     let action = ActionDescriptor { controller_id: controller_id.to_string(), action: dispatch_action_id, args };
                     let cause = self.chrome.chrome_build.agent.replacement_guard.current();
-                    self.settle.deferred_actions.push_caused(action, action_owner.clone(), cause);
+                    if delay_ms > 0 { self.settle.deferred_actions.push_at(semio_renderer_wgpu_shell_async::chrome_now_ms() + delay_ms as f64, action, action_owner.clone(), cause); }
+                    else { self.settle.deferred_actions.push_caused(action, action_owner.clone(), cause); }
                 }
                 semio_framework::kernel::Effect::RequestMediaFrames { accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args, .. } => {
                     for action in [&frame_action, &done_action, &fallback_action] {
@@ -287,10 +288,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 semio_framework::kernel::Effect::IconRenderExport { items } => {
                     self.opening.enqueue_icon_export(items);
                 }
-                semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == crate::artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
+                semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == semio_os_artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
                     let (owner, instance) = action_owner.clone().or_else(|| self.document_effect_session()).unwrap_or_else(|| (controller_id.to_string(), 0));
                     let capabilities = semio_renderer_wgpu_host_base::plugin_catalog::plugin_catalog_v1().plugins.iter().find(|row| row.plugin_id == owner).map(|row| row.capabilities.clone()).unwrap_or_default();
-                    for reply in crate::artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None) {
+                    let mut replies = Vec::new();
+                    semio_framework_async::poll::resolve_ready(semio_os_artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None::<&mut semio_os_artifact_access::NoArtifactPortV1>, &mut |reply| {
+                        replies.push(reply);
+                        true
+                    }, &|_| false));
+                    for reply in replies {
                         let action = ActionDescriptor { controller_id: controller_id.to_string(), action: reply.action, args: Some(reply.args) };
                         if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
                     }

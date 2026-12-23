@@ -79,6 +79,12 @@ where
         if !expected.matches(&history.doc_id,dialect) || history.schema != *schema || history_owner.as_ref() != self.owner.as_ref() {
             return self.reject(MemberOpenDiagnostic::Identity);
         }
+        if self.head.is_some() {
+            if self.target!=PersistedDocumentHydrationTarget::Envelope&&semio_os_io::publish_native_snapshot::<P>().is_err() { return self.reject(MemberOpenDiagnostic::Initialization); }
+            self.phase = Phase::SeedHead;
+            cx.consume_fuel(1);
+            return PersistedDocumentHydrationStep::Pending(self.progress());
+        }
         if self.target==PersistedDocumentHydrationTarget::Envelope{return self.begin_original_fold(cx)}
         if semio_os_io::publish_native_snapshot::<P>().is_err() { return self.reject(MemberOpenDiagnostic::Initialization); }
         *self.fold_job = Some(semio_os_spr::HistoryLog::fold_job(history.clone(), semio_os_spr::HistoryShape::Document));

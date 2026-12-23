@@ -149,7 +149,7 @@ impl DrawList {
 
     fn open_group(&mut self, level: usize, group: GroupAlpha) -> GroupAlphaMark {
         self.group_stack[level] = Some(group);
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: Some(GroupAlpha { begin: true, ..group }), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: Some(GroupAlpha { begin: true, ..group }), space: self.paint_space(), ..DrawLayer::default() });
         GroupAlphaMark(true)
     }
 
@@ -180,6 +180,6 @@ impl DrawList {
         if !self.claim_retained_output(1, size_of::<DrawLayer>()) {
             return;
         }
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group().map(GroupAlpha::continued), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group().map(GroupAlpha::continued), space: self.paint_space(), ..DrawLayer::default() });
     }
 }

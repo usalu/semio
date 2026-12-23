@@ -1,0 +1,1287 @@
+{
+  "version": 2,
+  "colors": {
+    "primary": "#ff344f",
+    "secondary": "#34d1bf",
+    "tertiary": "#fa9500",
+    "danger": "#a60009",
+    "danger-bright": "#ff8a90",
+    "danger-deep": "#8c0007",
+    "warning-deep": "#544300",
+    "success-deep": "#2d452d",
+    "success-bright": "#93c294",
+    "info-deep": "#483d32",
+    "warning": "#fccf05",
+    "info": "#dbbea1",
+    "success": "#7eb77f",
+    "diff-added": "#00d492",
+    "dark": "#001117",
+    "gray-100": "#06171c",
+    "dark-8-9": "#07181d",
+    "d-d-d-g": "#091a1f",
+    "dark-6-7": "#0c1c21",
+    "dark-dark-gray": "#112025",
+    "gray-200": "#18272a",
+    "dark-7-9": "#1d2b2f",
+    "dark-gray": "#243235",
+    "dark-5-7": "#2e3c3d",
+    "gray-300": "#334041",
+    "dark-dark-gray-2": "#3e494a",
+    "d-g-g-g": "#4c5756",
+    "gray-400": "#555f5d",
+    "dark-4-7": "#606966",
+    "dark-5-9": "#666e6b",
+    "gray": "#7b827d",
+    "light-5-9": "#91968f",
+    "light-4-7": "#979b94",
+    "gray-600": "#a2a59d",
+    "l-g-g-g": "#abada4",
+    "light-gray-gray": "#b9bbb0",
+    "gray-700": "#c4c4b9",
+    "light-5-7": "#c9c8bd",
+    "light-gray": "#d3d2c5",
+    "light-7-9": "#dad9cb",
+    "gray-800": "#dfddd0",
+    "light-light-gray": "#e6e4d5",
+    "light-6-7": "#ebe8d9",
+    "l-l-l-g": "#eeeadb",
+    "light-8-9": "#f0ecdd",
+    "gray-900": "#f1edde",
+    "light": "#f7f3e3",
+    "black": "#000000",
+    "white": "#ffffff",
+    "indirect-handle": "#c4e4d5"
+  },
+  "spacing": {
+    "compact": "0.2rem",
+    "touch": "0.275rem"
+  },
+  "fontStacks": {
+    "sans": "Anta, \"Anta Extended\", \"Anta Math\", \"Anta Symbols\", \"Noto Emoji\"",
+    "serif": "\"Kelly Slab\", \"Kelly Slab Extended\", \"Kelly Slab Cyrillic\", \"Noto Emoji\"",
+    "mono": "\"Share Tech Mono\", \"Noto Emoji\""
+  },
+  "fontFaces": [
+    {
+      "family": "Anta",
+      "src": "🔤️fonts/🚀️anta/🏛️latin/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Anta Extended",
+      "src": "🔤️fonts/🚀️anta/➕️latin-ext/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Anta Math",
+      "src": "🔤️fonts/🚀️anta/🧮️math/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Anta Symbols",
+      "src": "🔤️fonts/🚀️anta/🔣️symbols/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Kelly Slab",
+      "src": "🔤️fonts/🧱️kelly-slab/🏛️latin/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Kelly Slab Extended",
+      "src": "🔤️fonts/🧱️kelly-slab/➕️latin-ext/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Kelly Slab Cyrillic",
+      "src": "🔤️fonts/🧱️kelly-slab/🪆️cyrillic/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Share Tech Mono",
+      "src": "🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji",
+      "src": "🔤️fonts/😀️noto-emoji/🌐️complete/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 0",
+      "src": "🔤️fonts/😀️noto-emoji/🌍️regions/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 1",
+      "src": "🔤️fonts/😀️noto-emoji/🚩️flags/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 2",
+      "src": "🔤️fonts/😀️noto-emoji/🔣️symbols/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 3",
+      "src": "🔤️fonts/😀️noto-emoji/🧰️objects/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 4",
+      "src": "🔤️fonts/😀️noto-emoji/🎯️activities/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 5",
+      "src": "🔤️fonts/😀️noto-emoji/🧳️travel/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 6",
+      "src": "🔤️fonts/😀️noto-emoji/🍽️food/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 7",
+      "src": "🔤️fonts/😀️noto-emoji/🌿️nature/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 8",
+      "src": "🔤️fonts/😀️noto-emoji/🧑️people/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 9",
+      "src": "🔤️fonts/😀️noto-emoji/😀️faces/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 10",
+      "src": "🔤️fonts/😀️noto-emoji/🔗️joined-forms/📖️regular/🗜️compressed.woff2"
+    },
+    {
+      "family": "Noto Emoji 11",
+      "src": "🔤️fonts/😀️noto-emoji/🪉️supplement/📖️regular/🗜️compressed.woff2"
+    }
+  ],
+  "canvasFonts": {
+    "mapLabelSansFallback": "sans-serif",
+    "notoColorEmoji": "Noto Color Emoji"
+  },
+  "strokes": {
+    "edgeBase": 2.0,
+    "edgeSelectedMult": 1.35,
+    "edgeHoveredMult": 1.2,
+    "edgeMinimap": 1.12,
+    "edgeOverview": 2.75,
+    "edgeDashLongMult": 3.0,
+    "edgeDashLongGapMult": 2.0,
+    "edgeDashDotMult": 0.35,
+    "edgeDashDotGapMult": 1.65,
+    "edgeTipMin": 1.25,
+    "edgeTipOutlineMult": 0.9,
+    "edgeArrowHalfMult": 1.25,
+    "nodeBody": 2.0,
+    "wireHighlight": 2.85,
+    "handle": 2.0,
+    "selectionPreview": 1.5,
+    "selectionPreviewDash": [
+      5.0,
+      4.0
+    ],
+    "gridLarge": 1.0,
+    "gridMedium": 0.72,
+    "gridSmall": 0.48,
+    "gridMicro": 0.32,
+    "dagNode": 1.5,
+    "dagNodeSelected": 2.25,
+    "dagNodeHovered": 2.0,
+    "dagEdge": 2.0,
+    "dagEdgeMinimap": 1.0,
+    "dagMinimapWidgetPanel": 1.25,
+    "dagMinimapWidgetViewport": 1.5,
+    "dagChrome": 1.25,
+    "puzzle3dOutline": 4.0,
+    "cadConstruction": 1.0,
+    "cadGuide": 1.5,
+    "cadDimension": 2.0,
+    "cadPick": 4.0,
+    "cadHighlight": 5.0,
+    "cadEmphasis": 7.0,
+    "cadEmphasisStrong": 8.0,
+    "cadEmphasisMax": 9.0,
+    "cadEmphasisLine": 12.0,
+    "chromeBorderHairline": 1.0,
+    "chromeBorderDefault": 2.0,
+    "chromeBorderFocus": 3.0
+  },
+  "radii": {
+    "nodeDefault": 24.0,
+    "nodeMin": 28.0,
+    "handleDefault": 8.0,
+    "handleMinHalfExtent": 8.0,
+    "nodeRectDefault": 40.0,
+    "dagHandleWorld": 5.0,
+    "chrome": 0.0
+  },
+  "opacities": {
+    "gridMinorAlpha": 0.22,
+    "dimStrokeAlpha": 110,
+    "dimLabelAlpha": 110,
+    "disabledFillAlpha": 120,
+    "disabledStrokeAlpha": 120,
+    "kindHintAlpha": 140,
+    "nodeSelectedFillAlpha": 0.35,
+    "selectionPreviewFillAlpha": 0.12,
+    "mapLandStrokeAlpha": 0.42,
+    "mapLabelHaloAlpha": 0.92,
+    "mapBuildingFillWeight": 220,
+    "mapParkFillWeight": 90,
+    "disabledMixAlpha": 96,
+    "disabledPanelMixAlpha": 128,
+    "labelHaloAlpha": 200,
+    "selectionPreviewStrokeAlpha": 180,
+    "chromeFocusRingAlpha": 0.6,
+    "handleFillTransparent": 0
+  },
+  "metrics": {
+    "camera": {
+      "zoomMin": 0.05,
+      "zoomMax": 32.0,
+      "flowZoomMax": 8.0,
+      "wheelZoomInFactor": 1.1,
+      "wheelZoomOutFactor": 0.9,
+      "lodZoomFloor": 0.05,
+      "contentFitPaddingPx": 24.0,
+      "contentFramedMinCoverage": 0.85,
+      "contentRefitMaxCoverage": 0.05
+    },
+    "label": {
+      "minPx": 4.0,
+      "legibleMinPx": 8.0,
+      "padRatio": 0.35,
+      "charWidthRatio": 0.62,
+      "heightRatio": 1.6,
+      "widthMin": 32.0,
+      "widthMax": 2048.0,
+      "heightMin": 16.0,
+      "heightMax": 256.0,
+      "haloStrokeRatio": 0.12,
+      "haloStrokeMin": 1.0,
+      "scaleRatio": 0.9,
+      "scaleMax": 2.5,
+      "verticalOffsetRatio": 0.85,
+      "mapWidthMin": 24.0,
+      "mapWidthMax": 420.0,
+      "mapHeightMin": 14.0,
+      "mapHeightMax": 96.0,
+      "declutterCellRatio": 1.75,
+      "declutterCellMin": 18.0,
+      "declutterCellMax": 44.0,
+      "dagCompactPx": 10.0,
+      "dagDefaultPx": 11.0,
+      "dagLabelScaleMult": 1.05,
+      "dagLabelGapRatio": 0.35,
+      "dagLabelGapCompactRatio": 0.2,
+      "dagKindHintGapRatio": 0.85,
+      "handleOffsetPx": 10.0,
+      "puzzle2dDefaultPx": 14.0
+    },
+    "icon": {
+      "fitInset": 0.76,
+      "clipInset": 0.88
+    },
+    "math": {
+      "iconFontSizePt": 28.0,
+      "iconMarginPt": 3.0,
+      "emojiFontSizePt": 44.0,
+      "emojiMarginPt": 2.0,
+      "textFontSizePt": 28.0,
+      "textMarginPt": 3.0
+    },
+    "board": {
+      "gridWorldLarge": 10.0,
+      "gridWorldMedium": 2.5,
+      "gridWorldSmall": 0.5,
+      "gridWorldMicro": 0.1,
+      "gridFactorDefault": 10.0,
+      "worldClipTileWorld": 256.0,
+      "maxWorldClipTiles": 768,
+      "edgeHitTolerancePx": 8.0,
+      "handleHitTolerancePx": 10.0,
+      "indirectHandleMarkerScale": 0.8,
+      "indirectHandleRingGapScale": 0.7,
+      "linkDragMinDistancePx": 5.0,
+      "linkHandleSnapExtraPx": 22.0,
+      "linkCommitSnapTightPx": 2.0,
+      "suggestionOffset": 80.0,
+      "brushNodeSize": 40.0,
+      "selectionLassoMinPointDistancePx": 3.0,
+      "selectionClickMaxDistancePx": 4.0,
+      "selectionMarqueeMaxDistancePx": 4.0,
+      "selectionDragDirectionPx": 2.0,
+      "boundedDragHitPadPx": 8.0,
+      "transformRingGapPx": 26.0,
+      "transformRingMinRadiusPx": 44.0,
+      "transformRingHitTolerancePx": 10.0,
+      "transformRotateSnapDegrees": 15.0,
+      "regionGripPx": 9.0,
+      "regionHitTolerancePx": 6.0,
+      "regionMinExtentWorld": 4.0,
+      "regionLabelInsetPx": 6.0,
+      "proximityDistanceWorld": 48.0,
+      "handleCapMarginMult": 2.5,
+      "handleCapMarginMin": 4.0,
+      "layoutLayerSpacing": 120.0,
+      "layoutSiblingGap": 40.0
+    },
+    "dag": {
+      "channelRowHeight": 14.0,
+      "nodeEdgeInset": 2.0,
+      "nodeColumnGap": 2.0,
+      "ioColumnWidth": 20.0,
+      "ioWidgetHeight": 28.0,
+      "sliderKnobScreenPx": 8.0,
+      "previewPad": 4.0,
+      "previewRowHeight": 14.0,
+      "previewTreeIndent": 12.0,
+      "previewToggleWidth": 10.0,
+      "previewMaxImage": 200.0,
+      "previewMinSize": 20.0,
+      "variadicPlusZoomThreshold": 1.5,
+      "lodZoomShift": 0.25,
+      "lodBandFloorZoom": [
+        0.05,
+        0.15,
+        0.35,
+        0.55,
+        1.25,
+        2.5
+      ],
+      "minimapWidgetWidth": 160.0,
+      "minimapWidgetHeight": 120.0,
+      "minimapWidgetMargin": 12.0,
+      "minimapWidgetRadius": 6.0,
+      "minimapWidgetNodeMinSize": 2.0,
+      "minimapWidgetMaxContentRatio": 0.82,
+      "minimapWidgetContentPad": 32.0,
+      "nodeTitleWidthFactor": 2.0
+    },
+    "map": {
+      "labelMaxMin": 48,
+      "labelMaxMax": 140,
+      "layerWeightMin": 0.25,
+      "layerWeightMax": 3.0,
+      "layerWeightDefault": 1.0,
+      "layerWeightStep": 0.05,
+      "tileBleed": 1.0,
+      "wheelZoomFactor": 1.12,
+      "wheelDeltaMult": 2.5
+    },
+    "cad": {
+      "dimensionFontWorld": 0.22,
+      "dragPlaneOffset": 0.06,
+      "meshFaceOpacity": 0.72,
+      "cameraFitPadding": 1.25,
+      "cameraFitMinDistance": 2.0,
+      "hatchSpacing": 0.4,
+      "hatchLineWidth": 0.02,
+      "hatchDirectionDeg": 30.0,
+      "chunkSize": 256.0,
+      "chunkMaxDistance": 8000.0
+    },
+    "puzzle3d": {
+      "outlineThickness": 4.0,
+      "vortexDragThresholdPx": 6.0,
+      "lineWidthSelected": 3.0,
+      "lineWidthDefault": 2.0
+    },
+    "toolRun": {
+      "testingOpacity": 0.6,
+      "fadeFloorOpacity": 0.25,
+      "fadeRecords": 256.0,
+      "testingOutlineWidth": 2.0,
+      "testingPulseMs": 900.0,
+      "provisionalOpacity": 1.0,
+      "provisionalOutlineWidth": 2.0,
+      "provisionalDash": [
+        6.0,
+        4.0
+      ],
+      "provisionalDashPeriodMs": 1200.0
+    },
+    "chrome": {
+      "navbarHeightUiSpacing": 9.0,
+      "footerHeightUiSpacing": 9.0,
+      "controlHeightUiSpacing": 7.0,
+      "controlHeightSmallUiSpacing": 5.0,
+      "iconInlineUiSpacing": 5.0,
+      "sizeTinyUiSpacing": 3.0,
+      "panelHeaderHeightUiSpacing": 7.0,
+      "gapStandardUiSpacing": 1.0,
+      "paddingStandardUiSpacing": 1.0,
+      "panelInsetUiSpacing": 1.0,
+      "celebrateBorderDurationSeconds": 1.2,
+      "loadingBorderDurationSeconds": 1.6,
+      "waitingBorderDurationSeconds": 3.2,
+      "introducedBorderDurationSeconds": 1.6,
+      "transitionDurationMs": 150.0,
+      "transitionEasing": [
+        0.4,
+        0.0,
+        0.2,
+        1.0
+      ],
+      "dialogEnterDurationMs": 200.0,
+      "dialogEnterEasing": [
+        0.25,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "dialogEnterScaleFrom": 0.95
+    },
+    "typography": {
+      "text2xsPx": 9.6,
+      "textXsPx": 11.2,
+      "textSmPx": 12.8,
+      "textBasePx": 14.4,
+      "textLgPx": 16.0,
+      "text2xlPx": 21.6,
+      "text2xsLineHeightPx": 14.4,
+      "textXsLineHeightPx": 16.0,
+      "textSmLineHeightPx": 19.2,
+      "textBaseLineHeightPx": 22.4,
+      "textLgLineHeightPx": 25.6,
+      "text2xlLineHeightPx": 30.4
+    },
+    "dom": {
+      "rootRemPx": 16.0,
+      "iconTinyUiSpacing": 3.75,
+      "iconSmallUiSpacing": 6.25,
+      "iconBaseUiSpacing": 7.5,
+      "iconLargeUiSpacing": 10.0,
+      "treeRowUiSpacing": 7.5,
+      "treeToggleUiSpacing": 4.375,
+      "treeIndentPerLevelUiSpacing": 3.125,
+      "treeIndentLineExtraUiSpacing": 2.1875,
+      "propertyLabelColumnUiSpacing": 30.0,
+      "propertyInlineGapUiSpacing": 2.5,
+      "propertyStackedGapUiSpacing": 1.25,
+      "propertyStackedHysteresisUiSpacing": 7.5,
+      "controlValueColumnUiSpacing": 50.0,
+      "windowMeasureValueColumnUiSpacing": 32.5,
+      "resizableCornerGrabUiSpacing": 7.5,
+      "layoutPanelRailUiSpacing": 93.75,
+      "layoutPanelMinUiSpacing": 46.875,
+      "layoutPanelMaxUiSpacing": 150.0,
+      "layoutEngagementMaxUiSpacing": 140.0,
+      "controlTreeRowMinUiSpacing": 6.25,
+      "windowMeasureRowMinUiSpacing": 5.625
+    }
+  },
+  "levels": {
+    "names": [
+      "base",
+      "window",
+      "pane",
+      "panel",
+      "dialog",
+      "menu"
+    ],
+    "shadeStepPercent": 3.5,
+    "elementStepPercent": 6,
+    "hoverStepPercent": 10,
+    "glassAlphaStep": 0.03,
+    "glassBlurStepPx": 10,
+    "glassSaturate": 1.45,
+    "veilAlphaExtraSteps": 1,
+    "veilAlpha": 0.86,
+    "veilBlurPx": 24,
+    "chipTintPercent": 10,
+    "zStep": 10
+  },
+  "presence": {
+    "hues": [
+      0,
+      210,
+      120,
+      30,
+      270,
+      180,
+      330,
+      60,
+      240,
+      150,
+      300,
+      90
+    ],
+    "light": {
+      "s": 0.68,
+      "l": 0.32
+    },
+    "dark": {
+      "s": 0.72,
+      "l": 0.62
+    }
+  },
+  "appearances": {
+    "light": {
+      "board": {
+        "rasterClear": {
+          "token": "light-8-9"
+        },
+        "gridMinorStroke": {
+          "token": "gray",
+          "alpha": 0.22
+        },
+        "edgeStroke": {
+          "token": "gray"
+        },
+        "edgeStrokeHovered": {
+          "token": "dark"
+        },
+        "edgeStrokeSelected": {
+          "token": "primary"
+        },
+        "edgeStrokeSelectionExit": {
+          "token": "secondary"
+        },
+        "edgeStrokeDisabled": {
+          "mix": [
+            "gray",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "nodeFill": {
+          "token": "l-l-l-g"
+        },
+        "nodeStroke": {
+          "token": "gray"
+        },
+        "nodeFillHovered": {
+          "token": "gray"
+        },
+        "nodeStrokeHovered": {
+          "token": "dark"
+        },
+        "nodeFillSelected": {
+          "token": "primary"
+        },
+        "nodeStrokeSelected": {
+          "token": "primary"
+        },
+        "nodeFillSelectionExit": {
+          "mix": [
+            "secondary",
+            "light-5-7",
+            0.24
+          ]
+        },
+        "nodeStrokeSelectionExit": {
+          "token": "secondary"
+        },
+        "nodeFillDisabled": {
+          "mix": [
+            "light-5-7",
+            "transparent",
+            0.5
+          ],
+          "alpha": 0.5
+        },
+        "nodeStrokeDisabled": {
+          "mix": [
+            "gray",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "nodeStrokeComputing": {
+          "token": "secondary"
+        },
+        "nodeStrokeStale": {
+          "mix": [
+            "warning",
+            "gray",
+            0.35
+          ],
+          "alpha": 0.9
+        },
+        "nodeStrokeError": {
+          "token": "danger"
+        },
+        "nodeStrokeBlocked": {
+          "token": "gray"
+        },
+        "indirectHandleFill": {
+          "token": "indirect-handle"
+        },
+        "indirectHandleStroke": {
+          "token": "secondary"
+        },
+        "handleFill": {
+          "token": "light",
+          "alpha": 0
+        },
+        "handleStroke": {
+          "token": "gray"
+        },
+        "handleFillHovered": {
+          "token": "gray"
+        },
+        "handleStrokeHovered": {
+          "token": "gray"
+        },
+        "handleFillSelected": {
+          "token": "primary"
+        },
+        "handleStrokeSelected": {
+          "token": "primary"
+        },
+        "handleFillSelectionExit": {
+          "mix": [
+            "secondary",
+            "light-5-7",
+            0.24
+          ]
+        },
+        "handleStrokeSelectionExit": {
+          "token": "secondary"
+        },
+        "handleFillDisabled": {
+          "mix": [
+            "light-5-7",
+            "transparent",
+            0.5
+          ],
+          "alpha": 0.5
+        },
+        "handleStrokeDisabled": {
+          "mix": [
+            "gray",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "wireStroke": {
+          "token": "gray"
+        },
+        "wireStrokeHovered": {
+          "token": "dark"
+        },
+        "wireStrokeSelected": {
+          "token": "primary"
+        },
+        "wireStrokeHighlighted": {
+          "token": "secondary"
+        },
+        "wireStrokeDisabled": {
+          "mix": [
+            "gray",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "selectionPreviewFill": {
+          "mix": [
+            "primary",
+            "transparent",
+            0.12
+          ],
+          "alpha": 0.12
+        },
+        "selectionPreviewStroke": {
+          "token": "primary",
+          "alpha": 0.7
+        },
+        "labelFill": {
+          "token": "gray"
+        },
+        "labelFillHovered": {
+          "token": "dark"
+        },
+        "labelHalo": {
+          "token": "light-8-9",
+          "alpha": 0.78
+        },
+        "minimapWidgetPanelFill": {
+          "mix": [
+            "light-8-9",
+            "gray",
+            0.12
+          ],
+          "alpha": 0.92
+        },
+        "minimapWidgetPanelStroke": {
+          "token": "gray",
+          "alpha": 0.65
+        },
+        "minimapWidgetViewportFill": {
+          "mix": [
+            "primary",
+            "transparent",
+            0.08
+          ],
+          "alpha": 0.08
+        },
+        "minimapWidgetViewportStroke": {
+          "token": "primary",
+          "alpha": 0.85
+        },
+        "minimapWidgetViewportStrokeHovered": {
+          "token": "primary"
+        }
+      },
+      "map": {
+        "surfaceClear": {
+          "token": "dark-6-7"
+        },
+        "landFill": {
+          "token": "dark-5-7"
+        },
+        "landStroke": {
+          "token": "gray-300",
+          "alpha": 0.42
+        },
+        "labelFill": {
+          "token": "light"
+        },
+        "labelHalo": {
+          "token": "dark-6-7",
+          "alpha": 0.92
+        },
+        "regionFill": {
+          "token": "secondary",
+          "alpha": 0.22
+        },
+        "regionStroke": {
+          "token": "secondary",
+          "alpha": 0.9
+        },
+        "routeStroke": {
+          "token": "tertiary",
+          "alpha": 0.92
+        },
+        "positionFill": {
+          "token": "primary"
+        },
+        "positionStroke": {
+          "token": "light"
+        }
+      },
+      "canvas": {
+        "rasterClear": {
+          "token": "light-8-9"
+        },
+        "iconFg": {
+          "token": "black"
+        },
+        "iconBg": {
+          "token": "white"
+        },
+        "labelFill": {
+          "token": "dark"
+        },
+        "labelHalo": {
+          "token": "light"
+        }
+      },
+      "chrome": {
+        "base": {
+          "token": "light"
+        },
+        "panel": {
+          "token": "light-5-7"
+        },
+        "foreground": {
+          "token": "dark"
+        },
+        "muted": {
+          "token": "light-8-9"
+        },
+        "mutedForeground": {
+          "token": "dark-dark-gray-2"
+        },
+        "accent": {
+          "token": "primary"
+        },
+        "accentForeground": {
+          "token": "dark"
+        },
+        "activeBase": {
+          "token": "primary"
+        },
+        "activeForeground": {
+          "token": "dark"
+        },
+        "activeHover": {
+          "mix": [
+            "primary",
+            "light",
+            0.8
+          ]
+        },
+        "hoverInteractiveFill": {
+          "token": "gray"
+        },
+        "borderNormal": {
+          "token": "gray"
+        },
+        "borderEmphasized": {
+          "token": "dark"
+        },
+        "borderElement": {
+          "token": "gray"
+        }
+      },
+      "outcome": {
+        "error": {
+          "token": "danger"
+        },
+        "warning": {
+          "token": "warning"
+        },
+        "success": {
+          "token": "success"
+        },
+        "progress": {
+          "token": "secondary"
+        },
+        "errorInk": {
+          "token": "danger-deep"
+        },
+        "warningInk": {
+          "token": "warning-deep"
+        },
+        "successInk": {
+          "token": "success-deep"
+        },
+        "infoInk": {
+          "token": "info-deep"
+        }
+      },
+      "diagram": {
+        "checkerLight": {
+          "token": "gray-900"
+        },
+        "checkerDark": {
+          "token": "gray-700"
+        },
+        "stroke": {
+          "token": "secondary",
+          "alpha": 0.95
+        },
+        "seam": {
+          "token": "tertiary",
+          "alpha": 0.95
+        },
+        "accent": {
+          "mix": [
+            "secondary",
+            "gray",
+            0.55
+          ],
+          "alpha": 0.9
+        },
+        "accentFill": {
+          "mix": [
+            "secondary",
+            "gray",
+            0.35
+          ],
+          "alpha": 0.8
+        },
+        "shapeOutline": {
+          "token": "gray",
+          "alpha": 0.9
+        },
+        "fieldResidual": {
+          "token": "warning"
+        },
+        "fieldReaction": {
+          "token": "primary"
+        },
+        "fieldDisplacement": {
+          "token": "success"
+        }
+      }
+    },
+    "dark": {
+      "board": {
+        "rasterClear": {
+          "token": "dark-6-7"
+        },
+        "gridMinorStroke": {
+          "token": "gray-400",
+          "alpha": 0.22
+        },
+        "edgeStroke": {
+          "token": "gray-600"
+        },
+        "edgeStrokeHovered": {
+          "token": "light"
+        },
+        "edgeStrokeSelected": {
+          "token": "primary"
+        },
+        "edgeStrokeSelectionExit": {
+          "token": "secondary"
+        },
+        "edgeStrokeDisabled": {
+          "mix": [
+            "gray-400",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "nodeFill": {
+          "token": "dark-5-7"
+        },
+        "nodeStroke": {
+          "token": "gray-600"
+        },
+        "nodeFillHovered": {
+          "token": "gray-400"
+        },
+        "nodeStrokeHovered": {
+          "token": "light"
+        },
+        "nodeFillSelected": {
+          "token": "primary"
+        },
+        "nodeStrokeSelected": {
+          "token": "primary"
+        },
+        "nodeFillSelectionExit": {
+          "mix": [
+            "secondary",
+            "dark-5-7",
+            0.24
+          ]
+        },
+        "nodeStrokeSelectionExit": {
+          "token": "secondary"
+        },
+        "nodeFillDisabled": {
+          "mix": [
+            "dark-5-7",
+            "transparent",
+            0.5
+          ],
+          "alpha": 0.5
+        },
+        "nodeStrokeDisabled": {
+          "mix": [
+            "gray-400",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "nodeStrokeComputing": {
+          "token": "secondary"
+        },
+        "nodeStrokeStale": {
+          "mix": [
+            "warning",
+            "gray-600",
+            0.35
+          ],
+          "alpha": 0.9
+        },
+        "nodeStrokeError": {
+          "token": "danger"
+        },
+        "nodeStrokeBlocked": {
+          "token": "gray-600"
+        },
+        "indirectHandleFill": {
+          "mix": [
+            "secondary",
+            "dark-5-7",
+            0.24
+          ]
+        },
+        "indirectHandleStroke": {
+          "token": "secondary"
+        },
+        "handleFill": {
+          "token": "dark-6-7",
+          "alpha": 0
+        },
+        "handleStroke": {
+          "token": "gray-600"
+        },
+        "handleFillHovered": {
+          "token": "gray-400"
+        },
+        "handleStrokeHovered": {
+          "token": "gray-600"
+        },
+        "handleFillSelected": {
+          "token": "primary"
+        },
+        "handleStrokeSelected": {
+          "token": "primary"
+        },
+        "handleFillSelectionExit": {
+          "mix": [
+            "secondary",
+            "dark-5-7",
+            0.24
+          ]
+        },
+        "handleStrokeSelectionExit": {
+          "token": "secondary"
+        },
+        "handleFillDisabled": {
+          "mix": [
+            "dark-5-7",
+            "transparent",
+            0.5
+          ],
+          "alpha": 0.5
+        },
+        "handleStrokeDisabled": {
+          "mix": [
+            "gray-400",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "wireStroke": {
+          "token": "gray-600"
+        },
+        "wireStrokeHovered": {
+          "token": "light"
+        },
+        "wireStrokeSelected": {
+          "token": "primary"
+        },
+        "wireStrokeHighlighted": {
+          "token": "secondary"
+        },
+        "wireStrokeDisabled": {
+          "mix": [
+            "gray-400",
+            "transparent",
+            0.38
+          ],
+          "alpha": 0.38
+        },
+        "selectionPreviewFill": {
+          "mix": [
+            "primary",
+            "transparent",
+            0.12
+          ],
+          "alpha": 0.12
+        },
+        "selectionPreviewStroke": {
+          "token": "primary",
+          "alpha": 0.7
+        },
+        "labelFill": {
+          "token": "light-gray"
+        },
+        "labelFillHovered": {
+          "token": "light"
+        },
+        "labelHalo": {
+          "token": "dark-6-7",
+          "alpha": 0.78
+        },
+        "minimapWidgetPanelFill": {
+          "mix": [
+            "dark-6-7",
+            "gray-400",
+            0.18
+          ],
+          "alpha": 0.94
+        },
+        "minimapWidgetPanelStroke": {
+          "token": "gray-600",
+          "alpha": 0.75
+        },
+        "minimapWidgetViewportFill": {
+          "mix": [
+            "primary",
+            "transparent",
+            0.1
+          ],
+          "alpha": 0.1
+        },
+        "minimapWidgetViewportStroke": {
+          "token": "primary",
+          "alpha": 0.9
+        },
+        "minimapWidgetViewportStrokeHovered": {
+          "token": "primary"
+        }
+      },
+      "map": {
+        "surfaceClear": {
+          "token": "gray-100"
+        },
+        "landFill": {
+          "token": "dark-6-7"
+        },
+        "landStroke": {
+          "token": "gray-300",
+          "alpha": 0.42
+        },
+        "labelFill": {
+          "token": "light"
+        },
+        "labelHalo": {
+          "token": "gray-100",
+          "alpha": 0.92
+        },
+        "regionFill": {
+          "token": "secondary",
+          "alpha": 0.22
+        },
+        "regionStroke": {
+          "token": "secondary",
+          "alpha": 0.9
+        },
+        "routeStroke": {
+          "token": "tertiary",
+          "alpha": 0.92
+        },
+        "positionFill": {
+          "token": "primary"
+        },
+        "positionStroke": {
+          "token": "light"
+        }
+      },
+      "canvas": {
+        "rasterClear": {
+          "token": "dark-6-7"
+        },
+        "iconFg": {
+          "token": "light"
+        },
+        "iconBg": {
+          "token": "dark"
+        },
+        "labelFill": {
+          "token": "light"
+        },
+        "labelHalo": {
+          "token": "dark-6-7"
+        }
+      },
+      "chrome": {
+        "base": {
+          "token": "dark"
+        },
+        "panel": {
+          "token": "dark-7-9"
+        },
+        "foreground": {
+          "token": "light"
+        },
+        "muted": {
+          "token": "dark-8-9"
+        },
+        "mutedForeground": {
+          "token": "light-5-9"
+        },
+        "accent": {
+          "token": "primary"
+        },
+        "accentForeground": {
+          "token": "dark"
+        },
+        "activeBase": {
+          "token": "primary"
+        },
+        "activeForeground": {
+          "token": "dark"
+        },
+        "activeHover": {
+          "mix": [
+            "primary",
+            "light",
+            0.8
+          ]
+        },
+        "hoverInteractiveFill": {
+          "token": "dark-4-7"
+        },
+        "borderNormal": {
+          "token": "gray"
+        },
+        "borderEmphasized": {
+          "token": "light"
+        },
+        "borderElement": {
+          "token": "gray"
+        }
+      },
+      "outcome": {
+        "error": {
+          "token": "danger"
+        },
+        "warning": {
+          "token": "warning"
+        },
+        "success": {
+          "token": "success"
+        },
+        "progress": {
+          "token": "secondary"
+        },
+        "errorInk": {
+          "token": "danger-bright"
+        },
+        "warningInk": {
+          "token": "warning"
+        },
+        "successInk": {
+          "token": "success-bright"
+        },
+        "infoInk": {
+          "token": "info"
+        }
+      },
+      "diagram": {
+        "checkerLight": {
+          "token": "dark-gray"
+        },
+        "checkerDark": {
+          "token": "dark-dark-gray"
+        },
+        "stroke": {
+          "token": "secondary",
+          "alpha": 0.95
+        },
+        "seam": {
+          "token": "tertiary",
+          "alpha": 0.95
+        },
+        "accent": {
+          "mix": [
+            "secondary",
+            "gray",
+            0.55
+          ],
+          "alpha": 0.9
+        },
+        "accentFill": {
+          "mix": [
+            "secondary",
+            "gray",
+            0.35
+          ],
+          "alpha": 0.8
+        },
+        "shapeOutline": {
+          "token": "gray",
+          "alpha": 0.9
+        },
+        "fieldResidual": {
+          "token": "warning"
+        },
+        "fieldReaction": {
+          "token": "primary"
+        },
+        "fieldDisplacement": {
+          "token": "success"
+        }
+      }
+    }
+  }
+}

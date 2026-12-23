@@ -1,7 +1,8 @@
 syntax = "proto3";
 package semio.s.forms.forms.definition;
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
-message FormQuestionOption { string value = 1; string label = 2; }
+message FormQuestionOption { string value = 1; string label = 2; optional string src = 3; }
+message FormQuestionRules { optional uint32 min_length = 1; optional uint32 max_length = 2; optional string pattern = 3; optional uint32 min_selected = 4; optional uint32 max_selected = 5; optional string earliest = 6; optional string latest = 7; optional string message = 8; }
 message FormVectorField { string key = 1; optional string label = 2; optional double value = 3; }
 message FormExprPair { FormExpr left = 1; FormExpr right = 2; }
 message FormExprGroup { repeated FormExpr items = 1; }
@@ -13,6 +14,10 @@ message FormExpr {
     FormExprGroup all = 4;
     FormExprGroup any = 5;
     FormExpr truthy = 6;
+    FormExpr not = 7;
+    FormExprPair greater = 8;
+    FormExprPair less = 9;
+    FormExprPair contains = 10;
   }
 }
 message FormQuestion {
@@ -36,6 +41,14 @@ message FormQuestion {
   optional string example_id = 18;
   semio.framework.value.DslValue params = 19;
   FormExpr condition = 20;
+  FormQuestionRules rules = 21;
+  optional string appearance = 22;
+  optional bool allow_other = 23;
+  repeated FormQuestionOption rows = 24;
+  optional string alt = 25;
 }
-message FormStep { string id = 1; string title = 2; optional string description = 3; repeated FormQuestion blocks = 4; }
-message FormsDefinition { repeated FormStep steps = 1; }
+message FormStep { string id = 1; string title = 2; optional string description = 3; repeated FormQuestion blocks = 4; FormExpr condition = 5; }
+message FormsWelcome { optional string title = 1; optional string text = 2; optional string button = 3; }
+message FormsThanks { optional string title = 1; optional string text = 2; }
+message FormsSettings { optional string submit_label = 1; optional bool show_progress = 2; optional bool review = 3; optional bool closed = 4; optional uint32 response_limit = 5; }
+message FormsDefinition { repeated FormStep steps = 1; optional string description = 2; FormsWelcome welcome = 3; FormsThanks thanks = 4; FormsSettings settings = 5; }

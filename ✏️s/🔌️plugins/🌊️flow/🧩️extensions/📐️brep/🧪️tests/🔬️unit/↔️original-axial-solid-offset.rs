@@ -63,13 +63,12 @@ fn original_axial_solid_offset_displaces_exact_cylinder_and_cone_supports(){
             assert_eq!(counts(),before);
         }
         if index>=cases.len(){
-            let mut refused=Some(admit_live_job(&registry,operator,input));
-            run(&mut caller,grant,&mut born,&mut free,|cx|{
-                assert!(refused.as_mut().unwrap().step(cx).is_err());
-                Ok(())
-            });
-            close_live_job(&mut refused,&mut caller,&mut born,&mut free);
-            assert_eq!(counts(),before);
+            if row["distance"].as_f64()==Some(0.0){
+                let (radius,height)=(spec["radius"].as_f64().unwrap(),spec["height"].as_f64().unwrap());
+                assert_adjusted(&registry,operator,input,&["offset.amount-zero"],std::f64::consts::PI*radius*radius*height,&mut caller,&mut born,&mut free);
+            }else{
+                assert_follows_direct(&registry,operator,input,&mut caller,&mut born,&mut free);
+            }
             caller.retire(stock());
             continue;
         }

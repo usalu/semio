@@ -1,6 +1,6 @@
 /** 🔬️ A large workbook on the final component: guest memory and notices after opening, after one edit, after saving and after a reload; the whole console with
  * times and full stacks (for resolving wasm frames against the raw component). Usage: `bun probe-memory.ts rows` (10 columns). */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { editorId, inBrowser } from "../xlsx-user-grid.ts";
 import { rowCells, workbook } from "../xlsx-user-workbook.ts";
@@ -42,7 +42,17 @@ await inBrowser(async (j) => {
   await j.s.download(async () => { await j.s.clickAction("saveArtifactFile"); }, join(out, "saved.xlsx"), 90_000).then((result) => say(result.ok ? "saved" : `no save: ${JSON.stringify(result.notes)}`), (error) => say(`save failed: ${String(error).slice(0, 200)}`));
   await phase("after save");
   await j.page.reload();
-  await j.grid("Data").waitFor({ timeout: 90_000 }).catch(() => say("no grid within 90 s of the reload"));
+  await j.grid("Data").waitFor({ timeout: 20_000 }).catch(() => say("the opened workbook is not restored within 20 s of the reload"));
   await j.page.waitForTimeout(10_000);
   await phase("after reload");
 })("en", `memory-${rows * 10}`, out).catch((error) => say(`stopped: ${String(error).slice(0, 300)}`));
+
+if (existsSync(join(out, "saved.xlsx")))
+  await inBrowser(async (j) => {
+    j.page.on("console", (message) => { const text = message.text(); if (!text.startsWith("[stallprobe]")) note(`again ${message.type()} ${text.slice(0, 20_000)}`); });
+    await j.s.boot();
+    await j.s.openViaPicker(new Uint8Array(readFileSync(join(out, "saved.xlsx"))), "Large.xlsx", 1, editorId);
+    await j.grid("Data").waitFor({ timeout: 120_000 });
+    await j.expectCells("Data", { B2: "7" }, "the saved edit", 30_000);
+    say(`closed and opened again: B2 reads 7; notices ${JSON.stringify((await j.s.notices()).slice(-2))}`);
+  })("en", `memory-again-${rows * 10}`, out).catch((error) => say(`open again: ${String(error).slice(0, 300)}`));

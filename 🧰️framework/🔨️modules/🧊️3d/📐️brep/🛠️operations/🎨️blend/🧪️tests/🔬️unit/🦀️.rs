@@ -2,7 +2,7 @@ use super::*;
 use std::f64::consts::PI;
 
 use semio_framework_3d_brep_construction::primitives::{make_box, make_cylinder};
-use semio_framework_3d_brep_queries::mass_properties::{solid_signed_volume, solid_surface_area, solid_volume};
+use semio_framework_3d_brep_queries::mass_properties::{edge_length, solid_signed_volume, solid_surface_area, solid_volume};
 use semio_framework_3d_brep_validation::validate_body;
 
 /// 🧪 Chord tolerance for a solid whose boundary is a FULL circle: the mass-properties integrator
@@ -171,7 +171,7 @@ async fn variable_fillet_is_monotone_in_radius() {
         let mut rec = OpRecorder::new();
         let solid = make_box(&mut body, 2.0, 2.0, 2.0, &mut rec).unwrap();
         let edge = box_edges(&body, solid)[0];
-        let out = fillet_variable(&mut body, solid, edge, 0.1, far, &mut rec).unwrap();
+        let out = fillet_variable(&mut body, solid, &[edge], 0.1, far, &mut rec).unwrap();
         assert_well_formed(&body, out);
         volumes.push(solid_volume(&body, out, 1e-5).unwrap());
     }
@@ -200,9 +200,10 @@ async fn reject_zero_radius_and_empty_edges() {
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
     let edge = box_edges(&body, solid)[0];
-    assert!(fillet_edges(&mut body, solid, &[edge], 0.0, &mut rec).is_err());
-    assert!(chamfer_edges(&mut body, solid, &[edge], 0.0, 0.1, &mut rec).is_err());
-    assert!(fillet_variable(&mut body, solid, edge, 0.0, 0.1, &mut rec).is_err());
+    assert_eq!(fillet_edges(&mut body, solid, &[edge], 0.0, &mut rec).unwrap(), solid);
+    assert_eq!(chamfer_edges(&mut body, solid, &[edge], 0.0, 0.1, &mut rec).unwrap(), solid);
+    assert!(fillet_edges(&mut body, solid, &[edge], -0.1, &mut rec).is_err());
+    assert!(fillet_variable(&mut body, solid, &[edge], 0.0, 0.1, &mut rec).is_err());
     assert!(fillet_edges(&mut body, solid, &[], 0.1, &mut rec).is_err());
     assert!(chamfer_edges(&mut body, solid, &[], 0.1, 0.1, &mut rec).is_err());
 }

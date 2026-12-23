@@ -7,7 +7,7 @@ use crate::ports::Descriptor;
 use crate::Context;
 use neural_engine::{Atom, Dictionary, Tree, Value};
 use semio_framework_value::{DslValue, FromValue};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// 🧠️ What the host loop of one instance remembers between two answers.
@@ -18,6 +18,8 @@ pub struct Memory {
     pub watching: BTreeMap<String, DslValue>,
     pub described: BTreeMap<String, String>,
     pub progress: Option<(u64, u64)>,
+    pub opening_write: bool,
+    pub opening: BTreeSet<String>,
     pub cancelled: bool,
     pub selection: Vec<String>,
     pub provisional_generation: u64,

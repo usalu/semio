@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { maximumTerrainBrowserRaster } from "./terrain-browser-fixtures.mjs";
 import { requireTerrainBrokerOfferV1 } from "./terrain-broker-preflight.mjs";
 import { paintedMapFrame } from "./map-frame-acceptance.mjs";
+import { executeMapFeatureCommand, stageMapFeatureCommand } from "../../../🌙️08/☀️29/GIS-MAP-END-TO-END/map-command.mjs";
 
 const cliArgs = process.argv.slice(2);
 const requested = new URL(cliArgs.find((argument) => !argument.startsWith("--")) ?? "http://127.0.0.1:6070/");
@@ -427,7 +428,6 @@ try {
   const mapToggle = mapOverlay.locator('button[id$=".engagement.toggle"]');
   await mapToggle.waitFor();
   if (await mapOverlay.getAttribute("data-folded") === "true") await mapToggle.click();
-  const mapPane = mapOverlay.locator('[data-slot="window-action-pane"]');
   const positions = shell.locator('[data-slot="tree-item-row"][id="gis2d-play-inspector.positions-count"]');
   const inspectMap = async () => {
     const tab = shell.getByRole("tab", { name: "Inspection", exact: true });
@@ -451,10 +451,9 @@ try {
   await inspectMap();
   const originalPositions = await positionCount();
   const beforeMapEdit = await history();
-  await mapPane.locator('[data-slot="tree-item-row"][id="action.addFeature"]').click();
   const label = "Map E2E " + crypto.randomUUID();
-  await mapPane.getByRole("textbox", { name: "Label", exact: true }).fill(label);
-  await mapPane.getByRole("button", { name: "Execute", exact: true }).click();
+  await stageMapFeatureCommand(page, label);
+  await executeMapFeatureCommand(page);
   await waitForAction(beforeMapEdit, "addFeature");
   const afterMapEdit = await history();
   assert.equal(afterMapEdit.entries, beforeMapEdit.entries + 1, "Add Feature commits one Map history entry");

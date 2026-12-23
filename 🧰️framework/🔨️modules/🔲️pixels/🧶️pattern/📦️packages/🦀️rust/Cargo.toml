@@ -1,0 +1,28 @@
+[workspace]
+
+[package]
+name = "semio-framework-pixels-pattern"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+description = "Filling coverage with a repeating pattern, one tile at a time"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-pattern"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-pixels-tile-cover = { path = "../../../🧭️tile-cover/📦️packages/🦀️rust" }
+semio-framework-pixels-tiles = { path = "../../../🧱️tiles/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { version = "1.0.149", features = ["float_roundtrip"] }

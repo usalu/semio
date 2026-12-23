@@ -210,7 +210,7 @@ fn every_control_case_names_the_same_rows() {
         let descriptor = case.get("descriptor").map(typed::<semio_os_flow_artifact_nodes::ports::Descriptor>);
         let flag = |key: &str| case.get(key).and_then(DslValue::as_bool).unwrap_or(false);
         let progress = case.get("progress").map(|pair| (pair[0].as_f64().expect("done") as u64, pair[1].as_f64().expect("total") as u64));
-        let facts = semio_os_flow_artifact_nodes::controls::Facts { listing: &listing, kinds: &kinds, descriptor: descriptor.as_ref(), owns: flag("owns"), writing: flag("writing"), progress };
+        let facts = semio_os_flow_artifact_nodes::controls::Facts { listing: &listing, kinds: &kinds, descriptor: descriptor.as_ref(), owns: flag("owns"), writing: flag("writing"), progress, opening: flag("opening") };
         let rows = semio_os_flow_artifact_nodes::controls::rows(&word(&case["node"]), &word(&case["kind"]), &case["params"], facts);
         assert_eq!(canonical(&semio_os_flow_artifact_nodes::controls::values(&rows)), canonical(&case["rows"]), "{}", word(&case["name"]));
     }

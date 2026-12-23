@@ -86,7 +86,8 @@ pub fn puzzle2d_board_drawing(snapshot: &crate::Puzzle2dSnapshot) -> semio_s_art
             SemioDiagramNode { id: node.id.to_string_owner(), x: node.x, y: node.y, shape, label: node.text.as_ref().filter(|text| !text.is_empty()).map(|text|text.to_string_owner()) }
         })
         .collect();
-    let links = snapshot.edges.iter().filter(|edge| edge.visible != Some(false)).map(|edge| SemioDiagramLink { from: edge.source.to_string_owner(), to: edge.target.to_string_owner(), label: None }).collect();
+    let node_of = |endpoint: String| snapshot.nodes.iter().find(|node| node.handles.iter().any(|handle| handle.id.eq_str(&endpoint))).map_or(endpoint, |node| node.id.to_string_owner());
+    let links = snapshot.edges.iter().filter(|edge| edge.visible != Some(false)).map(|edge| SemioDiagramLink { from: node_of(edge.source.to_string_owner()), to: node_of(edge.target.to_string_owner()), label: None }).collect();
     let frames = snapshot.target_regions.iter().filter(|region| !region.hidden).map(|region| SemioDiagramFrame { x: region.x, y: region.y, width: region.width, height: region.height, label: region.label.as_ref().map(|text|text.to_string_owner()) }).collect();
     diagram_drawing(&SemioDiagram { nodes, links, frames })
 }

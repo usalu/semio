@@ -1,0 +1,9 @@
+{
+  "ringCapacity": 64,
+  "cases": [
+    { "id": "below", "steps": 63, "firstSequence": 0, "kept": 63 },
+    { "id": "full", "steps": 64, "firstSequence": 0, "kept": 64 },
+    { "id": "one-over", "steps": 65, "firstSequence": 1, "kept": 64 },
+    { "id": "burst", "steps": 500, "firstSequence": 436, "kept": 64 }
+  ]
+}

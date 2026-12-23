@@ -1,0 +1,12 @@
+[
+  {"id": "one-more-edit", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["a", ["1"], "undo"], ["b", ["2"], "undo"], ["c", ["3"], "undo"]], "kept": true},
+  {"id": "the-last-edit-grew", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["a", ["1"], "undo"], ["b", ["2", "3"], "undo"]], "kept": true},
+  {"id": "the-last-edit-lost-an-operation", "stored": [["a", ["1"], "undo"], ["b", ["2", "3"], "undo"]], "print": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "kept": false},
+  {"id": "the-last-edit-changed-an-operation", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["a", ["1"], "undo"], ["b", ["4", "2"], "undo"]], "kept": false},
+  {"id": "an-older-edit-grew", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["a", ["1", "9"], "undo"], ["b", ["2"], "undo"]], "kept": false},
+  {"id": "same-count-one-other-id", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["x", ["1"], "undo"], ["b", ["2"], "undo"]], "kept": false},
+  {"id": "another-order", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["b", ["2"], "undo"], ["a", ["1"], "undo"]], "kept": false},
+  {"id": "a-shorter-print", "stored": [["a", ["1"], "undo"], ["b", ["2"], "undo"]], "print": [["a", ["1"], "undo"]], "kept": false},
+  {"id": "only-an-inverse-differs", "stored": [["a", ["1"], "undo-1"], ["b", ["2"], "undo-2"]], "print": [["a", ["1"], "undo-1-rebased"], ["b", ["2"], "undo-2"], ["c", ["3"], "undo-3"]], "kept": true},
+  {"id": "an-inverse-and-an-operation-differ", "stored": [["a", ["1"], "undo-1"], ["b", ["2"], "undo-2"]], "print": [["a", ["7"], "undo-1-rebased"], ["b", ["2"], "undo-2"]], "kept": false}
+]

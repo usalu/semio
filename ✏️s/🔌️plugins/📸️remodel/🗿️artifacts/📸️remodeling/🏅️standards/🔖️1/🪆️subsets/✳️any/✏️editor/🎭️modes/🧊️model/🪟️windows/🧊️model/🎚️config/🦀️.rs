@@ -13,10 +13,11 @@ pub struct RemodelingLayerVisibility {
     pub sparse: bool,
     pub cameras: bool,
     pub gcps: bool,
+    pub motion: bool,
 }
 
 impl Default for RemodelingLayerVisibility {
-    fn default() -> Self { Self { mesh: true, dense: true, sparse: true, cameras: true, gcps: true } }
+    fn default() -> Self { Self { mesh: true, dense: true, sparse: true, cameras: true, gcps: true, motion: true } }
 }
 
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]

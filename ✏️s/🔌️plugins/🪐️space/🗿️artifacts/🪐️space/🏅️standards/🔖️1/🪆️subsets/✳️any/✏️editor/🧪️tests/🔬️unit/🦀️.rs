@@ -181,6 +181,7 @@ async fn every_declared_mutation_action_is_registered() {
         "removeMember",
         "setVisibility",
         "copyInviteLink",
+        "exportDocument",
         "foldDirectoryEvents",
         "presenceHeartbeat",
     ] {
@@ -257,6 +258,7 @@ async fn command_from_action_covers_every_declared_action_and_rejects_unknown_on
         ("setVisibility", semio_framework_pack_json::json!({ "visibility": "public" })),
         ("copyInviteLink", semio_framework_pack_json::json!({ "role": "spectator", "ttlSecs": 604800u64 })),
         ("requestInviteMember", semio_framework_pack_json::json!({})),
+        ("exportDocument", semio_framework_pack_json::json!({ "format": "zip" })),
     ];
     for (action, args) in cases {
         let args = semio_framework_pack_json::to_dsl_value(&args);

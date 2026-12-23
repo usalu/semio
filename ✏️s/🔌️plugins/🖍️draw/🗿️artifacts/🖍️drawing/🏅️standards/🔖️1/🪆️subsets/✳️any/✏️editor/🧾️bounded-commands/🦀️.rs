@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_s_artifact_draw_drawing_editor_store_preparation::DRAWING_BOUNDED_WORK_ITEMS;
-pub use semio_s_artifact_draw_drawing_editor_io_commands::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_EXPORT_PUBLICATION_CONTRACTS, DRAWING_EXPORT_TOOL_IDS, DRAWING_SVG_PUBLICATION_CONTRACTS, DRAWING_SVG_RAW_BYTES, DRAWING_SVG_TOOL_IDS};
+pub use semio_s_artifact_draw_drawing_editor_io_commands::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_EXPORT_PUBLICATION_CONTRACTS, DRAWING_EXPORT_TOOL_IDS, DRAWING_IMPORT_PUBLICATION_CONTRACTS, DRAWING_IMPORT_RAW_BYTES, DRAWING_IMPORT_TOOL_IDS};
 
 //#region 🧵️BoundedCommands
 /// 🧵️ Every non-gesture `DrawingCommand` row, each reducing in one bounded first step through
@@ -75,19 +75,7 @@ pub const DRAWING_IMAGE_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPubli
     semio_plugin::ArtifactToolPublicationContract { tool_id: "importImage", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] },
 ];
 
-pub const DRAWING_REGION_TOOL_IDS: &[&str] = &["erasePaths", "simplifyPaths", "outlineStroke", "flattenBoolean", "offsetPath", "previewPathOperation", "editSelection", "fitArtboardToDrawing", "setArtboardSize"];
-
-pub const DRAWING_REGION_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "outlineStroke", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "flattenBoolean", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "offsetPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "erasePaths", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "simplifyPaths", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "previewPathOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "editSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "fitArtboardToDrawing", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "setArtboardSize", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-];
+pub use semio_s_artifact_draw_drawing_editor_region_jobs::{DRAWING_REGION_PUBLICATION_CONTRACTS, DRAWING_REGION_TOOL_IDS};
 
 const DRAWING_BOUNDED_RAW_BYTES: usize = 65_536;
 

@@ -6,6 +6,7 @@ use crate::editor::grid2d::modes::edit::tools::fill::Grid2dFillPayload;
 use crate::editor::grid2d::window::{effective_camera, Grid2dWindowConfig};
 use crate::editor::grid2d::board;
 use crate::mutations::assign_cells;
+use crate::standards::v1::subsets::any::schema::mutations::assign_cells::applicable;
 use crate::schema::snapshot::{Grid2dSnapshot, WfcCellAssignment2d, WfcDirection2d};
 use crate::Grid2dMutation;
 use semio_plugin::{Emit, Fault, InteractionWrite};
@@ -78,6 +79,41 @@ pub fn changes(document: &Grid2dSnapshot, assignments: Vec<WfcCellAssignment2d>)
             hand.pinned.get(&key).copied() != cell.pinned.as_deref() || restricted != cell.allowed.as_slice() || cell.masked.is_some_and(|masked| masked != hand.masked.contains(&key))
         })
         .collect()
+}
+
+/// 🚧️ Refuses the whole command when a cell cannot take its assignment as written; the mutation itself only skips such cells on replay.
+pub fn assignable(document: &Grid2dSnapshot, assignments: Vec<WfcCellAssignment2d>) -> Result<Vec<WfcCellAssignment2d>, Fault> {
+    let tiles = document.tiles.iter().map(|tile| tile.id.as_str()).collect();
+    let holes = Hand::of(document).masked;
+    let refused = assignments
+        .iter()
+        .filter(|cell| {
+            let excluded = cell.pinned.as_ref().is_some_and(|pin| !cell.allowed.is_empty() && !cell.allowed.contains(pin));
+            excluded || applicable(document, &tiles, &holes, cell).as_ref() != Some(*cell)
+        })
+        .count();
+    if refused > 0 {
+        return Err(refusal("wfc.grid2d.cell.unassignable").with_param("count", refused.to_string()));
+    }
+    Ok(assignments)
+}
+
+/// 🚧️ Refuses a single-cell command whose cell cannot take it; the mutation itself only skips such a cell on replay.
+pub fn strict(document: &Grid2dSnapshot, mutation: Grid2dMutation) -> Result<Grid2dMutation, Fault> {
+    let inside = |x: u32, y: u32| x < document.width && y < document.height;
+    let hand = Hand::of(document);
+    let outside = || refusal("wfc.grid2d.cell.unassignable").with_param("count", "1".to_string());
+    match &mutation {
+        Grid2dMutation::PinCell(cell) => {
+            let allowed = hand.restricted.get(&(cell.x, cell.y)).copied().unwrap_or_default().to_vec();
+            assignable(document, vec![WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: Some(cell.tile_id.clone()), allowed, masked: None }])?;
+        }
+        Grid2dMutation::UnpinCell(cell) if !hand.pinned.contains_key(&(cell.x, cell.y)) => return Err(refusal("wfc.grid2d.cell.not-pinned")),
+        Grid2dMutation::UnmaskCell(cell) if !hand.masked.contains(&(cell.x, cell.y)) => return Err(refusal("wfc.grid2d.cell.not-masked")),
+        Grid2dMutation::MaskCell(cell) if !inside(cell.x, cell.y) => return Err(outside()),
+        _ => {}
+    }
+    Ok(mutation)
 }
 
 /// 🧩️ One `assign-cells` of the assignments that change something.

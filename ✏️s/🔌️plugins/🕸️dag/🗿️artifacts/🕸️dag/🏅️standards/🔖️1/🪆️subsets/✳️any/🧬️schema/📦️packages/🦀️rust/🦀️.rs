@@ -68,6 +68,7 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 pub use semio_s_artifact_dag_dag_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
+                                pub use semio_s_artifact_dag_dag_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::semio;
                                 pub use semio_s_artifact_dag_dag_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
                         }
@@ -79,6 +80,7 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 pub use semio_s_artifact_dag_dag_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+                                pub use semio_s_artifact_dag_dag_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::semio;
                                 pub use semio_s_artifact_dag_dag_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                             }
                         }

@@ -1,15 +1,15 @@
-//! ➰ Curve/curve intersection (analytic + Bézier clipping).
+//! ➰ Curve/curve intersection (analytic + Bézier branch-and-bound).
 //!
-//! Analytic fast paths cover lines, circles and ellipses.
-//! Other combinations fall
-//! through to a NURBS representation clipped with control-hull subdivision (the same convergence
-//! guarantee a fat-line band gives, without the extra band-distance bookkeeping) and refined by
-//! Newton, with tangential contact reported via `tangent`/`multiplicity` on the hit itself.
+//! Analytic fast paths cover lines, circles and ellipses. Every other combination subdivides the
+//! Bézier spans of both NURBS forms until they are flat within the tolerance, refines each surviving
+//! pair with a damped Gauss-Newton closest-point iteration (defined at tangential contacts), and joins
+//! the samples that stay within tolerance of each other into one contact.
 //!
 //! See ticket `26/07/26/NATIVE-BREP-KERNEL-AND-VCS-BREP-DOCUMENT`, upgraded in
 //! `26/09/03/BREP-KERNEL-DEPENDENCY-FREE-RUNTIME` wave 2 (W2-A).
 
 use super::LineIntersectionRefusal;
+use semio_framework_3d_brep_representation::contract::CurveStretch;
 use semio_framework_3d_brep_curve::bezier::RationalBezier3;
 use semio_framework_3d_brep_curve::{Curve3, NurbsCurve3};
 use semio_framework_3d_brep_representation::error::IntersectError;
@@ -25,8 +25,8 @@ pub(super) use original::conic_parameter;
 
 /// ➰ An isolated curve/curve intersection: world point, parameters on each operand, whether the
 /// curves are tangent (rather than transversal) there, and how many raw samples the general path
-/// collapsed into this one hit (always `1` for the analytic branches, which detect tangency
-/// directly instead of via merge counting).
+/// joined into this one contact (always `1` for the analytic branches, which detect tangency
+/// directly).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CurveCurveHit {
     pub point: Pnt3,
@@ -36,10 +36,18 @@ pub struct CurveCurveHit {
     pub multiplicity: u32,
 }
 
+/// ➰ Everything two curves share: isolated hits, overlapping stretches, and stretches the bounded search left open.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CurveContacts {
+    pub hits: Vec<CurveCurveHit>,
+    pub overlaps: Vec<CurveStretch>,
+    pub unresolved: Vec<CurveStretch>,
+}
+
 /// ➰ Intersects two 3D curves. Supported original line and conic pairs use fixed analytic equations.
-pub fn intersect_curve_curve(a: &Curve3, b: &Curve3, tol: f64) -> Result<Vec<CurveCurveHit>, IntersectError> {
+pub fn intersect_curve_curve(a: &Curve3, b: &Curve3, tol: f64) -> Result<CurveContacts, IntersectError> {
     if let Some(hits) = intersect_original_curve_curve((a, None), (b, None), tol)? {
-        return Ok(hits.into_iter().flatten().collect());
+        return Ok(CurveContacts { hits: hits.into_iter().flatten().collect(), ..CurveContacts::default() });
     }
     intersect_general(a, b, tol)
 }
@@ -93,22 +101,23 @@ fn pack_hit(point: Pnt3, t_line: f64, t_circle: f64, swap: bool, tangent: bool) 
 // #region 🔖️General
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn intersect_general(a: &Curve3, b: &Curve3, tol: f64) -> Result<Vec<CurveCurveHit>, IntersectError> {
-    let (dom_a, nurbs_a) = curve_as_nurbs(a, b, tol)?;
+fn intersect_general(a: &Curve3, b: &Curve3, tol: f64) -> Result<CurveContacts, IntersectError> {
+    let (_, nurbs_a) = curve_as_nurbs(a, b, tol)?;
     let (dom_b, nurbs_b) = curve_as_nurbs(b, a, tol)?;
     let segs_a = nurbs_to_bezier_segments(&nurbs_a)?;
     let segs_b = nurbs_to_bezier_segments(&nurbs_b)?;
-    let mut hits = Vec::new();
+    let full_a = Curve3::Nurbs { knots: nurbs_a.knots, controls: nurbs_a.controls, weights: nurbs_a.weights };
+    let full_b = Curve3::Nurbs { knots: nurbs_b.knots, controls: nurbs_b.controls, weights: nurbs_b.weights };
+    let mut isolation = Isolation { a: &full_a, b: &full_b, tol, visits: 0, samples: Vec::new(), open: Vec::new() };
     for (bez_a, a0, a1) in &segs_a {
         for (bez_b, b0, b1) in &segs_b {
-            clip_pair((bez_a, *a0, *a1), (bez_b, *b0, *b1), a, b, tol, 0, &mut hits)?;
+            isolation.isolate((bez_a, *a0, *a1), (bez_b, *b0, *b1), 0);
         }
     }
-    if hits.is_empty() {
-        sample_newton(a, dom_a, b, dom_b, tol, &mut hits);
-    }
-    merge_hits(&mut hits, tol);
-    Ok(hits)
+    let Isolation { samples, open, .. } = isolation;
+    let mut contacts = cluster_contacts((a, &full_a), (b, &full_b), dom_b, tol, samples);
+    contacts.unresolved = join_open((a, &full_a), (b, &full_b), open);
+    Ok(contacts)
 }
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
@@ -223,116 +232,261 @@ fn boxes_overlap3(a: (Pnt3, Pnt3), b: (Pnt3, Pnt3), tol: f64) -> bool {
     a.0.x - tol <= b.1.x && b.0.x - tol <= a.1.x && a.0.y - tol <= b.1.y && b.0.y - tol <= a.1.y && a.0.z - tol <= b.1.z && b.0.z - tol <= a.1.z
 }
 
+/// ➰ Subdivision depth after which a pair of spans is refined as it stands.
+const MAX_DEPTH: u32 = 48;
+/// ➰ Span pairs one intersection may visit; the pairs beyond are reported as unresolved.
+const MAX_VISITS: usize = 200_000;
+
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn clip_pair((bez_a, a0, a1): (&RationalBezier3, f64, f64), (bez_b, b0, b1): (&RationalBezier3, f64, f64), curve_a: &Curve3, curve_b: &Curve3, tol: f64, depth: u32, hits: &mut Vec<CurveCurveHit>) -> Result<(), IntersectError> {
-    if !boxes_overlap3(bez_a.control_hull_box(), bez_b.control_hull_box(), tol) {
-        return Ok(());
+fn chord(bez: &RationalBezier3) -> (Pnt3, Pnt3) {
+    (bez.controls[0], bez.controls[bez.controls.len() - 1])
+}
+
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn along((from, to): (Pnt3, Pnt3), fraction: f64) -> Pnt3 {
+    from + (to - from) * fraction
+}
+
+/// ➰ Largest distance of a control point from the span's chord, which bounds the curve's own deviation from it.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn flatness(bez: &RationalBezier3) -> f64 {
+    let (from, to) = chord(bez);
+    let edge = to - from;
+    let length = edge.dot(edge);
+    bez.controls.iter().map(|&point| {
+        let fraction = if length > 0.0 { ((point - from).dot(edge) / length).clamp(0.0, 1.0) } else { 0.0 };
+        point.distance(along((from, to), fraction))
+    }).fold(0.0, f64::max)
+}
+
+/// ➰ Fractions of the closest points of two segments.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn segment_fractions(first: (Pnt3, Pnt3), second: (Pnt3, Pnt3)) -> (f64, f64) {
+    let (d1, d2, r) = (first.1 - first.0, second.1 - second.0, first.0 - second.0);
+    let (a, e, f) = (d1.dot(d1), d2.dot(d2), d2.dot(r));
+    if a <= 0.0 {
+        return (0.0, if e > 0.0 { (f / e).clamp(0.0, 1.0) } else { 0.0 });
     }
-    let span_a = (a1 - a0).abs();
-    let span_b = (b1 - b0).abs();
-    let (lo_a, hi_a) = bez_a.control_hull_box();
-    let (lo_b, hi_b) = bez_b.control_hull_box();
-    let size_a = (hi_a.x - lo_a.x).max(hi_a.y - lo_a.y).max(hi_a.z - lo_a.z);
-    let size_b = (hi_b.x - lo_b.x).max(hi_b.y - lo_b.y).max(hi_b.z - lo_b.z);
-    if (size_a <= tol && size_b <= tol) || depth >= 32 || (span_a <= tol && span_b <= tol) {
-        let t_a = 0.5 * (a0 + a1);
-        let t_b = 0.5 * (b0 + b1);
-        if let Some(hit) = newton_refine(curve_a, curve_b, t_a, t_b, tol) {
-            hits.push(hit);
-        }
-        return Ok(());
+    let c = d1.dot(r);
+    if e <= 0.0 {
+        return ((-c / a).clamp(0.0, 1.0), 0.0);
     }
-    if span_a >= span_b {
-        let (left, right) = bez_a.subdivide(0.5);
-        let mid = 0.5 * (a0 + a1);
-        clip_pair((&left, a0, mid), (bez_b, b0, b1), curve_a, curve_b, tol, depth + 1, hits)?;
-        clip_pair((&right, mid, a1), (bez_b, b0, b1), curve_a, curve_b, tol, depth + 1, hits)?;
+    let b = d1.dot(d2);
+    let denom = a * e - b * b;
+    let s = if denom > 1e-12 * a * e { ((b * f - c * e) / denom).clamp(0.0, 1.0) } else { 0.0 };
+    let t = (b * s + f) / e;
+    if t < 0.0 {
+        ((-c / a).clamp(0.0, 1.0), 0.0)
+    } else if t > 1.0 {
+        (((b - c) / a).clamp(0.0, 1.0), 1.0)
     } else {
-        let (left, right) = bez_b.subdivide(0.5);
-        let mid = 0.5 * (b0 + b1);
-        clip_pair((bez_a, a0, a1), (&left, b0, mid), curve_a, curve_b, tol, depth + 1, hits)?;
-        clip_pair((bez_a, a0, a1), (&right, mid, b1), curve_a, curve_b, tol, depth + 1, hits)?;
-    }
-    Ok(())
-}
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn sample_newton(a: &Curve3, dom_a: (f64, f64), b: &Curve3, dom_b: (f64, f64), tol: f64, hits: &mut Vec<CurveCurveHit>) {
-    const N: usize = 24;
-    for i in 0..=N {
-        let t_a = dom_a.0 + (dom_a.1 - dom_a.0) * (i as f64 / N as f64);
-        let pa = a.eval(t_a);
-        let mut best_t = dom_b.0;
-        let mut best_d = f64::INFINITY;
-        for j in 0..=N {
-            let t_b = dom_b.0 + (dom_b.1 - dom_b.0) * (j as f64 / N as f64);
-            let d = pa.distance(b.eval(t_b));
-            if d < best_d {
-                best_d = d;
-                best_t = t_b;
-            }
-        }
-        if best_d <= tol * 50.0 {
-            if let Some(hit) = newton_refine(a, b, t_a, best_t, tol) {
-                if hits.iter().all(|h| h.point.distance(hit.point) > tol) {
-                    hits.push(hit);
-                }
-            }
-        }
+        (s, t)
     }
 }
 
+/// ➰ Damped Gauss-Newton minimisation of `|a(s) − b(t)|` inside both parameter intervals, which stays defined where the curves are tangent.
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn newton_refine(a: &Curve3, b: &Curve3, mut t_a: f64, mut t_b: f64, tol: f64) -> Option<CurveCurveHit> {
-    for _ in 0..12 {
-        let pa = a.eval(t_a);
-        let pb = b.eval(t_b);
-        let f = pa - pb;
-        if f.norm() <= tol {
-            let tangent = a.d1(t_a).cross(b.d1(t_b)).norm() <= tol.max(1e-12) * (a.d1(t_a).norm() * b.d1(t_b).norm()).max(1.0);
-            return Some(CurveCurveHit { point: pa, t_a, t_b, tangent, multiplicity: 1 });
+fn closest_pair(a: &Curve3, (a0, a1): (f64, f64), b: &Curve3, (b0, b1): (f64, f64), mut s: f64, mut t: f64) -> (f64, f64, f64) {
+    let mut residual = a.eval(s) - b.eval(t);
+    let mut distance = residual.norm();
+    let mut damping = 1e-6;
+    for _ in 0..64 {
+        let (da, db) = (a.d1(s), b.d1(t));
+        let scale = da.dot(da) + db.dot(db);
+        if distance == 0.0 || !(scale > 0.0) {
+            break;
         }
-        let da = a.d1(t_a);
-        let db = b.d1(t_b);
-        let j11 = da.dot(da);
+        let j11 = da.dot(da) + damping * scale;
+        let j22 = db.dot(db) + damping * scale;
         let j12 = -da.dot(db);
-        let j22 = db.dot(db);
-        let r1 = -da.dot(f);
-        let r2 = db.dot(f);
+        let r1 = -da.dot(residual);
+        let r2 = db.dot(residual);
         let det = j11 * j22 - j12 * j12;
-        if det.abs() <= 1e-30 {
-            return None;
+        if det > 0.0 {
+            let next_s = (s + (j22 * r1 - j12 * r2) / det).clamp(a0, a1);
+            let next_t = (t + (j11 * r2 - j12 * r1) / det).clamp(b0, b1);
+            let next = a.eval(next_s) - b.eval(next_t);
+            let next_distance = next.norm();
+            if next_distance < distance {
+                (s, t, residual, distance) = (next_s, next_t, next, next_distance);
+                damping = (damping * 0.1).max(1e-12);
+                continue;
+            }
         }
-        let du1 = (j22 * r1 - j12 * r2) / det;
-        let du2 = (j11 * r2 - j12 * r1) / det;
-        t_a += du1;
-        t_b += du2;
+        damping *= 10.0;
+        if damping > 1e6 {
+            break;
+        }
     }
-    let pa = a.eval(t_a);
-    let pb = b.eval(t_b);
-    if pa.distance(pb) <= tol * 10.0 {
-        let tangent = a.d1(t_a).cross(b.d1(t_b)).norm() <= tol.max(1e-12) * (a.d1(t_a).norm() * b.d1(t_b).norm()).max(1.0);
-        Some(CurveCurveHit { point: Pnt3::new((pa.x + pb.x) * 0.5, (pa.y + pb.y) * 0.5, (pa.z + pb.z) * 0.5), t_a, t_b, tangent, multiplicity: 1 })
-    } else {
-        None
+    (s, t, distance)
+}
+
+/// ➰ One raw contact sample: the parameters on both curves and their gap.
+type Sample = (f64, f64, f64);
+
+/// ➰ Branch-and-bound over Bézier span pairs: a pair is discarded only when its chords are farther apart than both deviations plus the tolerance.
+struct Isolation<'a> {
+    a: &'a Curve3,
+    b: &'a Curve3,
+    tol: f64,
+    visits: usize,
+    samples: Vec<Sample>,
+    open: Vec<OpenPair>,
+}
+
+/// ➰ A span pair the search left unexamined: both parameter intervals and the bound of the gap between them.
+type OpenPair = ((f64, f64), (f64, f64), f64);
+
+impl Isolation<'_> {
+    // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+    fn isolate(&mut self, (bez_a, a0, a1): (&RationalBezier3, f64, f64), (bez_b, b0, b1): (&RationalBezier3, f64, f64), depth: u32) {
+        if !boxes_overlap3(bez_a.control_hull_box(), bez_b.control_hull_box(), self.tol) {
+            return;
+        }
+        self.visits += 1;
+        let (flat_a, flat_b) = (flatness(bez_a), flatness(bez_b));
+        let (chord_a, chord_b) = (chord(bez_a), chord(bez_b));
+        let (u, v) = segment_fractions(chord_a, chord_b);
+        let gap = along(chord_a, u).distance(along(chord_b, v));
+        if gap > flat_a + flat_b + self.tol {
+            return;
+        }
+        if self.visits > MAX_VISITS {
+            self.open.push(((a0, a1), (b0, b1), gap + flat_a + flat_b));
+            return;
+        }
+        let flat = 0.5 * self.tol;
+        if (flat_a <= flat && flat_b <= flat) || depth >= MAX_DEPTH {
+            let (s, t, distance) = closest_pair(self.a, (a0, a1), self.b, (b0, b1), a0 + (a1 - a0) * u, b0 + (b1 - b0) * v);
+            if distance <= self.tol {
+                self.samples.push((s, t, distance));
+            }
+            return;
+        }
+        if flat_a >= flat_b {
+            let (left, right) = bez_a.subdivide(0.5);
+            let mid = 0.5 * (a0 + a1);
+            self.isolate((&left, a0, mid), (bez_b, b0, b1), depth + 1);
+            self.isolate((&right, mid, a1), (bez_b, b0, b1), depth + 1);
+        } else {
+            let (left, right) = bez_b.subdivide(0.5);
+            let mid = 0.5 * (b0 + b1);
+            self.isolate((bez_a, a0, a1), (&left, b0, mid), depth + 1);
+            self.isolate((bez_a, a0, a1), (&right, mid, b1), depth + 1);
+        }
     }
 }
 
-/// ➰ Collapses near-duplicate raw hits (adjacent Bézier leaves, or clip + sample-Newton both
-/// finding the same root) into one, accumulating a `multiplicity` count and OR-ing `tangent`.
+/// ➰ Whether the curves stay within `bound` of each other at the quarter points between two samples.
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn merge_hits(hits: &mut Vec<CurveCurveHit>, tol: f64) {
-    hits.sort_by(|x, y| x.t_a.partial_cmp(&y.t_a).unwrap_or(std::cmp::Ordering::Equal));
-    let mut out: Vec<CurveCurveHit> = Vec::new();
-    for hit in hits.drain(..) {
-        if let Some(existing) = out.iter_mut().find(|h: &&mut CurveCurveHit| h.point.distance(hit.point) <= tol) {
-            existing.multiplicity += 1;
-            existing.tangent = existing.tangent || hit.tangent;
-        } else {
-            out.push(hit);
+fn within_between(a: &Curve3, b: &Curve3, domain_b: (f64, f64), from: Sample, to: Sample, bound: f64) -> bool {
+    [0.25, 0.5, 0.75].into_iter().all(|fraction| {
+        let s = from.0 + (to.0 - from.0) * fraction;
+        let t = from.1 + (to.1 - from.1) * fraction;
+        closest_pair(a, (s, s), b, domain_b, s, t).2 <= bound
+    })
+}
+
+/// ➰ The parameter of `point` on the authored curve; conics are refined on their NURBS form, whose parameter is not the angle.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn source_parameter(curve: &Curve3, point: Pnt3, fitted: f64) -> f64 {
+    let angle = |frame: &Frame3, major: f64, minor: f64| {
+        let local = frame.to_local(point);
+        (local.y / minor).atan2(local.x / major).rem_euclid(std::f64::consts::TAU)
+    };
+    match curve {
+        Curve3::Circle { frame, radius } => angle(frame, *radius, *radius),
+        Curve3::Ellipse { frame, major_radius, minor_radius } => angle(frame, *major_radius, *minor_radius),
+        Curve3::Line { .. } | Curve3::Nurbs { .. } => fitted,
+    }
+}
+
+/// ➰ One isolated contact: the span of samples it covers, its closest sample and how many samples met it.
+struct Contact {
+    first: Sample,
+    last: Sample,
+    best: Sample,
+    count: u32,
+}
+
+/// ➰ Joins the unexamined span pairs whose intervals on the first curve touch.
+fn join_open((source_a, a): (&Curve3, &Curve3), (source_b, b): (&Curve3, &Curve3), mut open: Vec<OpenPair>) -> Vec<CurveStretch> {
+    open.sort_by(|left, right| left.0 .0.total_cmp(&right.0 .0));
+    let mut joined: Vec<OpenPair> = Vec::new();
+    for (on_a, on_b, bound) in open {
+        match joined.last_mut().filter(|last| on_a.0 <= last.0 .1) {
+            Some(last) => {
+                last.0 .1 = last.0 .1.max(on_a.1);
+                last.1 = (last.1 .0.min(on_b.0), last.1 .1.max(on_b.1));
+                last.2 = last.2.max(bound);
+            }
+            None => joined.push((on_a, on_b, bound)),
         }
     }
-    *hits = out;
+    joined.into_iter().map(|(on_a, on_b, bound)| stretch((source_a, a), (source_b, b), on_a, on_b, bound)).collect()
+}
+
+/// ➰ A stretch given on the NURBS forms, expressed in the parameters of the authored curves.
+fn stretch((source_a, a): (&Curve3, &Curve3), (source_b, b): (&Curve3, &Curve3), (s0, s1): (f64, f64), (t0, t1): (f64, f64), tolerance: f64) -> CurveStretch {
+    let (start, end) = (a.eval(s0), a.eval(s1));
+    CurveStretch {
+        a: source_interval(source_a, a, (s0, s1), (s0, s1)),
+        b: source_interval(source_b, a, (s0, s1), (t0, t1)),
+        start: [start.x, start.y, start.z],
+        end: [end.x, end.y, end.z],
+        tolerance,
+    }
+}
+
+/// ➰ The parameters of `source` over the stretch `along` runs from `s0` to `s1`. A conic's angles are followed through its
+/// seam, so a whole turn spans `2π`; any other curve keeps the parameters `fitted` of its NURBS form.
+fn source_interval(source: &Curve3, along: &Curve3, (s0, s1): (f64, f64), fitted: (f64, f64)) -> (f64, f64) {
+    if !matches!(source, Curve3::Circle { .. } | Curve3::Ellipse { .. }) {
+        return fitted;
+    }
+    let at = |step: u32| source_parameter(source, along.eval(s0 + (s1 - s0) * f64::from(step) / 8.0), fitted.0);
+    let first = at(0);
+    let last = (1..=8).fold(first, |near, step| {
+        let angle = at(step);
+        angle + std::f64::consts::TAU * ((near - angle) / std::f64::consts::TAU).round()
+    });
+    (first, last)
+}
+
+/// ➰ Joins samples that stay within tolerance of each other into one contact; a contact that coincides along a stretch is an overlap.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn cluster_contacts((source_a, a): (&Curve3, &Curve3), (source_b, b): (&Curve3, &Curve3), domain_b: (f64, f64), tol: f64, mut samples: Vec<Sample>) -> CurveContacts {
+    samples.sort_by(|left, right| left.0.total_cmp(&right.0));
+    let mut contacts: Vec<Contact> = Vec::new();
+    for sample in samples {
+        let point = a.eval(sample.0);
+        let near = contacts.iter_mut().rev().find(|contact| a.eval(contact.best.0).distance(point) <= tol || within_between(a, b, domain_b, contact.last, sample, tol));
+        if let Some(contact) = near {
+            contact.last = sample;
+            contact.count += 1;
+            if sample.2 < contact.best.2 {
+                contact.best = sample;
+            }
+        } else {
+            contacts.push(Contact { first: sample, last: sample, best: sample, count: 1 });
+        }
+    }
+    let mut found = CurveContacts::default();
+    for contact in contacts {
+        let start = a.eval(contact.first.0);
+        let extent = start.distance(a.eval(contact.last.0)).max(start.distance(a.eval(0.5 * (contact.first.0 + contact.last.0))));
+        if extent > tol.sqrt().max(100.0 * tol) && within_between(a, b, domain_b, contact.first, contact.last, 0.01 * tol) {
+            let gap = contact.first.2.max(contact.last.2).max(contact.best.2);
+            found.overlaps.push(stretch((source_a, a), (source_b, b), (contact.first.0, contact.last.0), (contact.first.1, contact.last.1), gap));
+            continue;
+        }
+        let (s, t, _) = contact.best;
+        let (on_a, on_b) = (a.eval(s), b.eval(t));
+        let (da, db) = (a.d1(s), b.d1(t));
+        let tangent = da.cross(db).norm() <= 1e-5 * da.norm() * db.norm();
+        found.hits.push(CurveCurveHit { point: along((on_a, on_b), 0.5), t_a: source_parameter(source_a, on_a, s), t_b: source_parameter(source_b, on_b, t), tangent, multiplicity: contact.count });
+    }
+    found
 }
 
 // #endregion 🔖️General

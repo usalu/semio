@@ -1,1 +1,19 @@
-{"actor":"energy-original-actor","instanceId":71,"view":{"activeModeId":"author","locale":"de","terminology":"native","activeUtilityByWindowId":{"energy-window":"inspect","other-window":"other-utility"},"toolRunTraceCursorByWindowId":{"energy-window":{"generation":3,"page":2,"run":17}},"windowInstances":[{"id":"other-window","windowKindId":"other-main"},{"id":"energy-window","windowKindId":"energy-main"}],"windowId":"other-window","activeWindowKindId":"other-main","activeUtilityId":"other-utility"},"cancelCuts":[0,1,8,32,128,1024],"cancelAtSourceHandoff":true,"wideRepeat":8197,"appActionWindowKind":"*","foreignActionWindowKind":"foreign-main"}
+{"actor":"energy-original-actor","instanceId":71,"view":{"activeModeId":"author","locale":"de","terminology":"native","activeUtilityByWindowId":{"energy-window":"inspect","other-window":"other-utility"},"toolRunTraceCursorByWindowId":{"energy-window":{"generation":3,"page":2,"run":17}},"windowInstances":[{"id":"other-window","windowKindId":"other-main"},{"id":"energy-window","windowKindId":"energy-main"}],"windowId":"other-window","activeWindowKindId":"other-main","activeUtilityId":"other-utility"},"cancelCuts":[0,1,8,32,128,1024],"cancelAtSourceHandoff":true,"wideRepeat":8197,"appActionWindowKind":"*","foreignActionWindowKind":"foreign-main",
+  "importedViews": {
+    "photos": 36,
+    "consecutiveCommands": 100,
+    "photo": { "name": "IMG_4032x3024.jpg", "mime": "image/jpeg", "width": 4032, "height": 3024, "focalLengthMm": 6.86, "status": "imported", "label": "Südfassade — 南" },
+    "turnFuel": [8192, 16384, 65536, 1048576],
+    "turnCapacityBytes": [16777216, 1048576]
+  },
+  "burst": {
+    "seed": 20261223,
+    "commands": 32,
+    "photoBatches": [0, 6, 12, 36],
+    "fullTurnEvery": 8,
+    "minimumGrantPercent": 2,
+    "maximumTurnFuel": 65536,
+    "maximumDeadlineReads": 96,
+    "surfaceRefreshEvery": 8
+  }
+}

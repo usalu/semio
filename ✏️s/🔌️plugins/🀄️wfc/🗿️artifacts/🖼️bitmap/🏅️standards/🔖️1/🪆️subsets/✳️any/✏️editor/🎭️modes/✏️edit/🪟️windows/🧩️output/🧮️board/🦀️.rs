@@ -7,6 +7,31 @@ const COUNT_MINIMUM_ZOOM: f64 = 18.0;
 /// 🔢️ And only while this few pixels are open.
 const COUNT_MAXIMUM_CELLS: usize = 1_024;
 
+/// 🗝️ One mark of the output window: the layers that draw it (`out-#` are the painted runs), its shape and its meaning, English then German.
+pub struct LegendRow {
+    pub key: &'static str,
+    pub layers: &'static [&'static str],
+    pub shape: [&'static str; 2],
+    pub meaning: [&'static str; 2],
+}
+
+/// 🗝️ Every mark the output window draws.
+pub const LEGEND: &[LegendRow] = &[
+    LegendRow { key: "empty", layers: &["out-extent"], shape: ["Dark pixel", "Dunkles Pixel"], meaning: ["Nothing decided and nothing painted here", "Hier ist nichts entschieden und nichts gemalt"] },
+    LegendRow { key: "decided", layers: &["out-#"], shape: ["Pixel in a plain palette colour", "Pixel in reiner Palettenfarbe"], meaning: ["Decided", "Entschieden"] },
+    LegendRow { key: "preview", layers: &[], shape: ["Plain colour without a small square", "Reine Farbe ohne kleines Quadrat"], meaning: ["Preview of the solve until you keep or pin it", "Vorschau der Lösung, bis Sie sie übernehmen oder anheften"] },
+    LegendRow { key: "pinned", layers: &["out-pin"], shape: ["Small square in the middle", "Kleines Quadrat in der Mitte"], meaning: ["Pinned to that colour", "Auf diese Farbe angeheftet"] },
+    LegendRow { key: "open", layers: &["out-blend", "out-hatch", "out-count"], shape: ["Mixed colour with stripes and a number", "Mischfarbe mit Streifen und Zahl"], meaning: ["Open: one stripe for two or three colours, a cross for more", "Offen: ein Streifen bei zwei oder drei Farben, ein Kreuz bei mehr"] },
+    LegendRow { key: "restricted", layers: &["out-restricted"], shape: ["Small white diamond at the top right", "Kleine weiße Raute oben rechts"], meaning: ["Restricted to some colours", "Auf einige Farben eingeschränkt"] },
+    LegendRow { key: "active", layers: &["out-active"], shape: ["Thick yellow frame", "Dicker gelber Rahmen"], meaning: ["The search is deciding this pixel", "Die Suche entscheidet gerade dieses Pixel"] },
+    LegendRow { key: "wave", layers: &["out-wave"], shape: ["Dashed blue square", "Gestricheltes blaues Quadrat"], meaning: ["Colours were just narrowed", "Farben wurden gerade eingegrenzt"] },
+    LegendRow { key: "backtrack", layers: &["out-backtrack"], shape: ["Orange corner at the bottom right", "Orange Ecke unten rechts"], meaning: ["A choice was just taken back", "Eine Wahl wurde gerade zurückgenommen"] },
+    LegendRow { key: "tried", layers: &[], shape: ["Small pink square", "Kleines rosa Quadrat"], meaning: ["A colour tried here was taken back", "Eine hier versuchte Farbe wurde zurückgenommen"] },
+    LegendRow { key: "conflict", layers: &["out-conflict", "out-contradiction"], shape: ["Red frame with a cross, or a red wash", "Roter Rahmen mit Kreuz oder rote Tönung"], meaning: ["Contradiction: the search ran out of colours", "Widerspruch: der Suche gingen die Farben aus"] },
+    LegendRow { key: "linked", layers: &["out-linked"], shape: ["Dashed purple square", "Gestricheltes violettes Quadrat"], meaning: ["Comes from the selected sample pixel or colour", "Stammt vom gewählten Vorlagenpixel oder der Farbe"] },
+    LegendRow { key: "selected", layers: &["out-selected"], shape: ["White frame", "Weißer Rahmen"], meaning: ["Selected", "Ausgewählt"] },
+];
+
 /// 🧩️ One output pixel: how many palette colours it can still take and their weighted blend.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BoardCell {

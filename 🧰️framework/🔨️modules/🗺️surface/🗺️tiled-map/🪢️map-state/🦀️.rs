@@ -61,6 +61,52 @@ pub struct MapOverlayFeature {
     pub icon: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
+    /// `#rrggbb`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    /// 0..1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
+}
+
+/// ✏️ The `editing` member of the map descriptor: the active map tool and whether vertices snap.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MapEditing {
+    pub tool: String,
+    pub snap: bool,
+}
+
+impl Default for MapEditing {
+    fn default() -> Self {
+        Self { tool: "select".into(), snap: true }
+    }
+}
+
+/// 🧰️ The map tool an [`MapEditing::tool`] name selects; an unknown name selects.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MapTool {
+    #[default]
+    Select,
+    DrawPoint,
+    DrawLine,
+    DrawPolygon,
+    EditVertices,
+    Measure,
+}
+
+impl MapEditing {
+    /// 🧰️ The selected tool.
+    pub fn map_tool(&self) -> MapTool {
+        match self.tool.as_str() {
+            "drawPoint" => MapTool::DrawPoint,
+            "drawLine" => MapTool::DrawLine,
+            "drawPolygon" => MapTool::DrawPolygon,
+            "editVertices" => MapTool::EditVertices,
+            "measure" => MapTool::Measure,
+            _ => MapTool::Select,
+        }
+    }
 }
 
 /// 📨️ What `MapHost::sync_map_json` reads: the overlay features per overlay layer id, plus an optional [`MapPolicyDescriptor`] that replaces the host's policy when it differs.
@@ -71,6 +117,8 @@ pub struct MapSyncJson {
     pub overlays: std::collections::BTreeMap<String, Vec<MapOverlayFeature>>,
     #[serde(default)]
     pub policy: Option<MapPolicyDescriptor>,
+    #[serde(default)]
+    pub editing: Option<MapEditing>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

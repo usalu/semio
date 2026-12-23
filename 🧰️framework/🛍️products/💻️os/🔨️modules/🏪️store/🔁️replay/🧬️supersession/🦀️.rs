@@ -32,7 +32,7 @@ fn build<O>(cx:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut Origina
  match status{
   OriginalConstructionStatus::Ready=>admission.reset_step(cx),
   OriginalConstructionStatus::Pending=>Ok(false),
-  OriginalConstructionStatus::Failed=>{if !admission.take_failure_into_step(refusal,cx)?{return Ok(false)}Err(invalid("original supersession construction was refused").into())}
+  OriginalConstructionStatus::Failed=>{let cause=admission.failure_refusal("supersession");if !admission.take_failure_into_step(refusal,cx)?{return Ok(false)}Err(cause.into())}
  }
 }
 /// 🔁️ Finishes a construction whose constructor already ran; its output was placed before the first resume.

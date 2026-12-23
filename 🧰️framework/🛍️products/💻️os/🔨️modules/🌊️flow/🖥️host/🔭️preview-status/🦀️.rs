@@ -116,6 +116,8 @@ pub enum PreviewEvalPhase {
     Stitching,
     /// 🩺 Validating the result.
     Validating,
+    /// ☎️ One uninterruptible kernel call, which reports no progress.
+    Running,
     Complete,
     Cancelled,
 }
@@ -131,6 +133,7 @@ impl PreviewEvalPhase {
             Self::Classifying => "classifying",
             Self::Stitching => "stitching",
             Self::Validating => "validating",
+            Self::Running => neural::RUNNING_PHASE,
             Self::Complete => "complete",
             Self::Cancelled => "cancelled",
         }
@@ -146,6 +149,7 @@ impl PreviewEvalPhase {
             "classifyA" | "classifyB" => Self::Classifying,
             "stitch" => Self::Stitching,
             "validate" => Self::Validating,
+            neural::RUNNING_PHASE => Self::Running,
             "complete" => Self::Complete,
             "cancelled" => Self::Cancelled,
             "idle" => Self::Idle,
@@ -155,7 +159,7 @@ impl PreviewEvalPhase {
 
     /// 🛑 True while a cancel can still retire the evaluation.
     pub fn is_cancellable(self) -> bool {
-        matches!(self, Self::Computing | Self::Imprinting | Self::Splitting | Self::Classifying | Self::Stitching | Self::Validating)
+        matches!(self, Self::Computing | Self::Imprinting | Self::Splitting | Self::Classifying | Self::Stitching | Self::Validating | Self::Running)
     }
 
     /// 🌍 English and German labels — the UI carries both, with no default language.
@@ -168,9 +172,35 @@ impl PreviewEvalPhase {
             Self::Classifying => ("Classifying faces", "Flächen werden klassifiziert"),
             Self::Stitching => ("Stitching shells", "Schalen werden vernäht"),
             Self::Validating => ("Validating solid", "Körper wird geprüft"),
+            Self::Running => ("Running, no progress available", "Läuft, kein Fortschritt verfügbar"),
             Self::Complete => ("Complete", "Fertig"),
             Self::Cancelled => ("Cancelled", "Abgebrochen"),
         }
+    }
+}
+
+/// 📣️ The notices of a node whose operator is inside one uninterruptible call, as its output carries them.
+pub fn running_notices(operator: &str) -> semio_framework_pack_json::Value {
+    use semio_framework_pack_json::{object, Value};
+    let [english, german] = neural::running_announcement(operator).map(|(locale, line)| (locale.to_string(), Value::String(line)));
+    let notice = object([
+        ("code".to_string(), Value::String("evaluation.running".to_string())),
+        ("params".to_string(), object([("operator".to_string(), Value::String(operator.to_string()))])),
+        ("text".to_string(), object([english, german])),
+    ]);
+    object([("$schema".to_string(), Value::String("notices".to_string())), ("0".to_string(), notice)])
+}
+
+#[cfg(test)]
+mod running_laws {
+    use super::*;
+
+    #[test]
+    fn a_running_call_is_named_in_both_languages() {
+        assert_eq!(PreviewEvalPhase::from_job_tag(neural::RUNNING_PHASE), PreviewEvalPhase::Running);
+        assert!(PreviewEvalPhase::Running.is_cancellable());
+        let expected = r#"{"$schema":"notices","0":{"code":"evaluation.running","params":{"operator":"brep.x"},"text":{"en":"brep.x is running, no progress available","de":"brep.x läuft, kein Fortschritt verfügbar"}}}"#;
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_string(&running_notices("brep.x"))).unwrap(), serde_json::from_str::<serde_json::Value>(expected).unwrap());
     }
 }
 

@@ -1,0 +1,144 @@
+{
+ "reclaim": [
+  {
+   "name": "nothing goes while the next writer keeps the reserve free",
+   "headroom": 60,
+   "remaining": 30,
+   "stage": 40,
+   "reserve": 20,
+   "files": [
+    [
+     "app.wasm",
+     10
+    ],
+    [
+     "libapp.rlib",
+     5
+    ]
+   ],
+   "removed": []
+  },
+  {
+   "name": "only as many files go as the next writer needs, dependants first",
+   "headroom": 48,
+   "remaining": 30,
+   "stage": 40,
+   "reserve": 20,
+   "files": [
+    [
+     "app.wasm",
+     10
+    ],
+    [
+     "libapp.rlib",
+     5
+    ],
+    [
+     "libbase.rlib",
+     30
+    ]
+   ],
+   "removed": [
+    "app.wasm",
+    "libapp.rlib"
+   ]
+  },
+  {
+   "name": "every file goes when all of them are not enough",
+   "headroom": 0,
+   "remaining": 30,
+   "stage": 40,
+   "reserve": 20,
+   "files": [
+    [
+     "app.wasm",
+     10
+    ],
+    [
+     "libbase.rlib",
+     30
+    ]
+   ],
+   "removed": [
+    "app.wasm",
+    "libbase.rlib"
+   ]
+  }
+ ],
+ "order": {
+  "target": "wasm32-wasip2",
+  "units": [
+   [
+    "zbase",
+    []
+   ],
+   [
+    "mid",
+    [
+     0
+    ]
+   ],
+   [
+    "app",
+    [
+     1,
+     0
+    ]
+   ],
+   [
+    "side",
+    [
+     0
+    ]
+   ]
+  ],
+  "announced": [
+   "zbase",
+   "mid",
+   "side",
+   "app"
+  ],
+  "live": [],
+  "expected": [
+   "app",
+   "mid",
+   "side",
+   "zbase"
+  ]
+ },
+ "ledger": {
+  "first": [
+   [
+    "core@core|wasm32-wasip2|prototype+cgu-16|lib",
+    "libcore-1.rlib",
+    700
+   ],
+   [
+    "gone@gone|wasm32-wasip2|prototype+cgu-16|lib",
+    "libgone-2.rlib",
+    300
+   ]
+  ],
+  "removed": [
+   "libgone-2.rlib"
+  ],
+  "charges": [
+   [
+    "core@core|wasm32-wasip2|prototype+cgu-16|lib",
+    900
+   ],
+   [
+    "gone@gone|wasm32-wasip2|prototype+cgu-16|lib",
+    900
+   ],
+   [
+    "own@own|wasm32-wasip2|prototype+cgu-16|lib",
+    500
+   ]
+  ],
+  "source": "a",
+  "otherSource": "b",
+  "toolchain": "t",
+  "credit": 700
+ }
+}

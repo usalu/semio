@@ -450,6 +450,570 @@
         },
         {
           "type": "object",
+          "properties": {
+            "lwPolyline": {
+              "type": "object",
+              "properties": {
+                "vertices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      },
+                      "bulge": {
+                        "type": "number"
+                      },
+                      "unknownGroupCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": [
+                            {
+                              "type": "integer",
+                              "minimum": -2147483648,
+                              "maximum": 2147483647
+                            },
+                            {
+                              "$ref": "#/$defs/DxfValue"
+                            }
+                          ],
+                          "additionalItems": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "bulge"
+                    ]
+                  }
+                },
+                "closed": {
+                  "type": "boolean"
+                },
+                "elevation": {
+                  "type": "number"
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "vertices",
+                "closed",
+                "elevation",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "lwPolyline"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ellipse": {
+              "type": "object",
+              "properties": {
+                "center": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "majorAxis": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "ratio": {
+                  "type": "number"
+                },
+                "startParam": {
+                  "type": "number"
+                },
+                "endParam": {
+                  "type": "number"
+                },
+                "normal": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "center",
+                "majorAxis",
+                "ratio",
+                "startParam",
+                "endParam",
+                "normal",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "ellipse"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "spline": {
+              "type": "object",
+              "properties": {
+                "degree": {
+                  "type": "integer"
+                },
+                "flags": {
+                  "type": "integer"
+                },
+                "knots": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "controlPoints": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "weights": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "fitPoints": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "degree",
+                "flags",
+                "knots",
+                "controlPoints",
+                "weights",
+                "fitPoints",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "spline"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mText": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "height": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "rotation": {
+                  "type": "number"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "position",
+                "height",
+                "width",
+                "rotation",
+                "value",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "mText"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "face3d": {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "invisibleEdges": {
+                  "type": "integer"
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "points",
+                "invisibleEdges",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "face3d"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "point": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "position",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "point"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mesh": {
+              "type": "object",
+              "properties": {
+                "vertices": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "faces": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "edges": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "creases": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "subdivisionLevel": {
+                  "type": "integer"
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "vertices",
+                "faces",
+                "edges",
+                "creases",
+                "subdivisionLevel",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "mesh"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "polyfaceMesh": {
+              "type": "object",
+              "properties": {
+                "vertices": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "faces": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "hiddenEdges": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "unknownGroupCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                      },
+                      {
+                        "$ref": "#/$defs/DxfValue"
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": [
+                "vertices",
+                "faces",
+                "layer"
+              ]
+            }
+          },
+          "required": [
+            "polyfaceMesh"
+          ]
+        },
+        {
+          "type": "object",
           "additionalProperties": false,
           "required": [
             "other"

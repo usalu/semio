@@ -1,0 +1,63 @@
+{
+ "1": [
+  "🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📤️wire/🦀️.rs",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📥️load/🦀️.rs",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📥️load/🧬️schema/🔣️.json",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🦀️.rs",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🦀️.rs",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🧪️tests/🥣️companion/🔬️unit/🦀️.rs",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json",
+  "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧫️history-transition/🔣️.json",
+  "🧰️framework/🔨️modules/📡️replication/🟦️.ts",
+  "🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️history-load/🟦️.ts",
+  "🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️history-transition/🐍️.py",
+  "🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️history-transition/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/📜️ops-header-lines/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🔁️replay-ops-and-document-parsing/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🗒️text-files-parsed-document-and-ops-log/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🧪️tests/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🧪️tests/🧫️fixtures/🔣️.json",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🧬️schema/🔣️.json",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📚️archive-and-pack-codecs/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🚦️engine-submit-pipeline/🦀️.rs"
+ ],
+ "2": [
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📥️kept-document/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/📦️packages/🦀️rust/Cargo.toml",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🧪️tests/📥️kept-document/🐍️.py",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🧪️tests/📥️kept-document/🔣️.json",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🧪️tests/📥️kept-document/🦀️.rs"
+ ],
+ "3": [
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📥️document-load-undo/🔣️.json",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📥️document-load-undo/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧵️instance-root/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/📨️dispatch/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🎞️media-transfer/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/🦀️.rs",
+  "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs"
+ ],
+ "4": [
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🕰️artifact-history/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/history-load.json"
+ ]
+}

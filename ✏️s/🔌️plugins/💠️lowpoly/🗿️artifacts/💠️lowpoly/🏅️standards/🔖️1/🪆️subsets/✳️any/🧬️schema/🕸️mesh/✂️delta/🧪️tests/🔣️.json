@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "grow", "before": "box", "after": "cylinder", "budget": 600 },
+    { "name": "shrink", "before": "cylinder", "after": "box", "budget": 600 },
+    { "name": "same", "before": "box", "after": "box", "budget": 600 }
+  ]
+}

@@ -6,7 +6,7 @@ import {declareBuildTestEnvelopeV1,withBuildTestInvocationV1} from "../../../�
 import {createIssuedResourceControlV1} from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import * as leases from "../../🟦️.ts";
 import {withResourceLeaseOpenPortV1} from "../../♻️retirement/🟦️.ts";
-import {leaseDatabaseReplacedV1,leaseUnopenablePausesV1} from "../../🪟️windows/🟦️.ts";
+import {leaseDatabaseReacquirableV1,leaseDatabaseReplacedV1,leaseUnopenablePausesV1} from "../../🪟️windows/🟦️.ts";
 import {SqliteDatabaseV1} from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 declareBuildTestEnvelopeV1({owner:"lease-replaced-file",maximumElapsedMilliseconds:60000,capabilities:{artifacts:true}});
 /** 🔁️ Pins that a waiter whose lease database was unlinked and recreated under it reopens the path and acquires instead of failing with a vnode I/O error. */
@@ -38,6 +38,26 @@ test("a vnode I/O error reopens the lease connection a bounded number of times a
   await expect(withResourceLeaseOpenPortV1((path,options)=>{if(path===stuckTarget){stuck.opened++;throw vnode();}return new SqliteDatabaseV1(path,{...options});},()=>leases.acquireResourceLease({directory,resource:"fixture:vnode-open-persistent",mode:"shared",signal:control.signal,control,timeoutMs:20000}))).rejects.toThrow(/replaced under its connection/u);
   expect(stuck.opened).toBe(leaseUnopenablePausesV1.length+1);
   expect(leaseDatabaseReplacedV1(vnode())).toBe(true);expect(leaseDatabaseReplacedV1({errcode:6922})).toBe(true);expect(leaseDatabaseReplacedV1({code:"SQLITE_BUSY",errcode:5})).toBe(false);expect(leaseDatabaseReplacedV1(null)).toBe(false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+}),60000);
+
+/** 🔂️ Pins that `SQLITE_IOERR_LOCK` raised while acquiring (a statement read or the transaction) takes the same bounded reopen: a transient fault settles, a persistent one is refused with the explanation, and no lease is issued by a failed attempt. */
+test("a lock I/O error reacquires a bounded number of times and then explains itself",()=>withBuildTestInvocationV1(async original=>{
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR!;mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"lease-lock-")),control=createIssuedResourceControlV1(original,"lease:lock",0);
+ const fault=()=>Object.assign(new Error("disk I/O error"),{code:"SQLITE_IOERR_LOCK",errno:3850,errcode:3850});
+ const faulty=(budget:{left:number},opened:{count:number},method:"exec"|"prepare",match:string,target:string)=>(path:string,options:Readonly<{readonly:boolean;readwrite:boolean;create:boolean}>)=>{const real=new SqliteDatabaseV1(path,{...options});if(path!==target)return real;opened.count++;return new Proxy(real,{get:(self,key)=>{const value=(self as never as Record<PropertyKey,unknown>)[key];if(typeof value!=="function")return value;const bound=(value as (...args:unknown[])=>unknown).bind(self);return key!==method?bound:(sql:string)=>{if(sql.includes(match)&&budget.left-->0)throw fault();return bound(sql);};}});};
+ try{
+  for(const [name,method,match] of [["statement","prepare","journal_mode"],["transaction","exec","BEGIN"]] as const){
+   const budget={left:2},opened={count:0},resource="fixture:lock-"+name;
+   const lease=await withResourceLeaseOpenPortV1(faulty(budget,opened,method,match,leases.resourceLeasePathV1(directory,resource)),()=>leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:control.signal,control,timeoutMs:20000}));
+   expect(lease.mode).toBe("exclusive");expect(opened.count).toBe(3);lease.release();
+   (await leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:control.signal,control,timeoutMs:0})).release();
+  }
+  const budget={left:1000},opened={count:0},target=leases.resourceLeasePathV1(directory,"fixture:lock-persistent");
+  await expect(withResourceLeaseOpenPortV1(faulty(budget,opened,"prepare","journal_mode",target),()=>leases.acquireResourceLease({directory,resource:"fixture:lock-persistent",mode:"exclusive",signal:control.signal,control,timeoutMs:20000}))).rejects.toThrow(/replaced under its connection .*SQLITE_IOERR_LOCK/u);
+  expect(opened.count).toBe(leaseUnopenablePausesV1.length+1);
+  (await leases.acquireResourceLease({directory,resource:"fixture:lock-persistent",mode:"exclusive",signal:control.signal,control,timeoutMs:0})).release();
+  expect(leaseDatabaseReacquirableV1(fault())).toBe(true);expect(leaseDatabaseReacquirableV1({errcode:3850})).toBe(true);expect(leaseDatabaseReacquirableV1({errcode:6922})).toBe(true);expect(leaseDatabaseReacquirableV1({code:"SQLITE_BUSY",errcode:5})).toBe(false);expect(leaseDatabaseReplacedV1(fault())).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 }),60000);
 

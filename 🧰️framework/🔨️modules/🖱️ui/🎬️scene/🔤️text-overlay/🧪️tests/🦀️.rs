@@ -40,11 +40,31 @@ fn text_overlay_session_shared_fixtures() {
                 events.extend(session.input(value));
             } else if step.get("escape").is_some() {
                 events.extend(session.escape());
+            } else if let Some(selection) = step.get("select") {
+                let [anchor, head] = numbers::<2>(selection);
+                session.select(anchor as u32, head as u32);
             } else {
                 events.extend(session.commit());
             }
         }
         assert_eq!(serde_json::to_value(events).unwrap(), case["expected"], "{}", case["name"]);
+    }
+}
+
+#[test]
+fn text_overlay_line_builder_shared_fixtures() {
+    let corpus = corpus();
+    let number = |value: &Value| value.as_f64().unwrap();
+    let cluster = |row: &Value| TextOverlayCluster { start: number(&row["start"]) as usize, end: number(&row["end"]) as usize, line: (0, number(&row["line"]) as usize), x: number(&row["x"]), advance: number(&row["advance"]), top: number(&row["top"]), height: number(&row["height"]), frame: row.get("frame").map(numbers::<4>) };
+    let home = TextOverlayCluster { start: 0, end: 0, line: (0, 0), x: 0.0, advance: 0.0, top: 0.0, height: 20.0, frame: None };
+    for case in corpus["builds"].as_array().unwrap() {
+        let clusters: Vec<_> = case["clusters"].as_array().unwrap().iter().map(cluster).collect();
+        let lines = text_overlay_lines(case["value"].as_str().unwrap(), &clusters, home);
+        let expected: Vec<TextOverlayLine> = serde_json::from_value(case["lines"].clone()).unwrap();
+        assert_eq!(lines, expected, "{}", case["name"]);
+    }
+    for case in corpus["carries"].as_array().unwrap() {
+        assert_eq!(f64::from(text_overlay_carry(case["before"].as_str().unwrap(), case["after"].as_str().unwrap(), number(&case["offset"]) as u32)), number(&case["expected"]), "{case}");
     }
 }
 

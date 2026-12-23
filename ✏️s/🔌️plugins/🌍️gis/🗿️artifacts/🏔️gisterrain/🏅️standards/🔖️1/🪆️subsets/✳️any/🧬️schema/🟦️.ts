@@ -10,6 +10,9 @@ export {parseImportedMap} from "./🗺️imported-map/🟦️.ts";
 export type {ImportedMap,ImportedFeature} from "./🗺️imported-map/🟦️.ts";
 import { parseElevationSource, type ElevationSource } from "./🗺️imported-map/🏔️elevation/🟦️.ts";
 export { parseElevationSource, type ElevationSource } from "./🗺️imported-map/🏔️elevation/🟦️.ts";
+/** ↔️ The vertical exaggeration range every edit path shares. */
+export const EXAGGERATION_MINIMUM = 0.5;
+export const EXAGGERATION_MAXIMUM = 5;
 export interface GisTerrainArtifact {
   /** 📐️ @state artifact */ exaggeration: Binary64;
   /** 📜️ @state artifact */ importedMap?: ImportedMap;

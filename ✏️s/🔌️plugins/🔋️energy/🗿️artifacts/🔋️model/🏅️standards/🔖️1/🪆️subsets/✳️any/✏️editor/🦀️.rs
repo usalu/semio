@@ -141,6 +141,9 @@ use retained_commands::*;
 mod store_preparation;
 use store_preparation::*;
 
+#[path = "🔀️file-transfer/🦀️.rs"]
+pub mod file_transfer;
+
 #[path = "🖥️editor-impl/🦀️.rs"]
 mod editor_impl;
 pub use editor_impl::*;

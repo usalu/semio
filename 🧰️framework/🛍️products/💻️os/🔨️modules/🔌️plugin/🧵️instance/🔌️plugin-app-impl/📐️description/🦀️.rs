@@ -59,25 +59,56 @@ pub fn creatable_members_v1(snapshot_schema: &str, resolve: &dyn Fn(&str) -> Opt
     DslValue::Array(initial.unwrap_or_default())
 }
 
-/// 📖️ The description of the artifact kind `kind` whose program takes `Mu`.
-pub fn describe_artifact_v1<P, Mu: protocol::SemanticMutation<P>>(kind: &str) -> DslValue {
+/// 🪆️ One composed child a description lists: its address in the parent, its kind and its mutation vocabulary.
+pub struct ComposedMemberV1 {
+    pub address: String,
+    pub kind: String,
+    pub descriptors: &'static [protocol::MutationLeafDescriptor],
+    pub inputs: &'static [&'static str],
+}
+
+fn declared_members(kind: &str) -> (Vec<DslValue>, Vec<DslValue>) {
     let facets = semio_framework_schema_registry::with_artifact_schema_catalog(|all| all.iter().find(|descriptor| descriptor.id == kind).map(|descriptor| (descriptor.artifact.json_schema, descriptor.snapshot.json_schema)));
-    let (members, initial) = facets.map_or((DslValue::Array(Vec::new()), DslValue::Array(Vec::new())), |(artifact, snapshot)| {
+    let rows = |value: DslValue| value.as_array().map(<[DslValue]>::to_vec).unwrap_or_default();
+    facets.map_or_else(Default::default, |(artifact, snapshot)| {
         let owner = parse(artifact);
         let resolve = |id: &str| owner.clone().filter(|owner| owner.get("$id").and_then(DslValue::as_str) == Some(id)).or_else(|| semio_framework::registered_input_schema_document(id));
-        (snapshot_members_v1(snapshot, &resolve), creatable_members_v1(snapshot, &resolve))
+        (rows(snapshot_members_v1(snapshot, &resolve)), rows(creatable_members_v1(snapshot, &resolve)))
+    })
+}
+
+fn mutation_row(id: &str, display_name: &str, schema: Option<&str>) -> DslValue {
+    let args = schema.and_then(|schema| semio_framework::mutation_input_defs(schema, &semio_framework::registered_input_schema_document).ok()).unwrap_or_default();
+    object([("id", text(id)), ("label", mutation_label_v1(schema, display_name)), ("args", ToValue::to_value(&args))])
+}
+
+fn addressed(row: DslValue, address: &str, keys: &[&str]) -> DslValue {
+    let entries = row.as_object().unwrap_or_default().iter().map(|(key, value)| match value.as_str().filter(|_| keys.contains(&key.as_str())) {
+        Some(value) => (key.clone(), text(&format!("{address}/{value}"))),
+        None => (key.clone(), value.clone()),
     });
-    let mutations = Mu::kinds()
+    DslValue::object(entries)
+}
+
+/// 📖️ The description of the artifact kind `kind` whose program takes `Mu`, with every composed child's snapshot members
+/// and mutations listed under its address.
+pub fn describe_artifact_v1<P, Mu: protocol::SemanticMutation<P>>(kind: &str, composed: &[ComposedMemberV1]) -> DslValue {
+    let (mut members, mut initial) = declared_members(kind);
+    let mut mutations: Vec<DslValue> = Mu::kinds()
         .iter()
         .enumerate()
         .map(|(index, semantics)| {
             let name = Mu::DESCRIPTORS.iter().find(|descriptor| descriptor.semantic_kind == semantics.kind).map_or(semantics.kind, |descriptor| descriptor.display_name);
-            let schema = Mu::INPUT_SCHEMAS.get(index).copied();
-            let args = schema.and_then(|schema| semio_framework::mutation_input_defs(schema, &semio_framework::registered_input_schema_document).ok()).unwrap_or_default();
-            object([("id", text(semantics.kind)), ("label", mutation_label_v1(schema, name)), ("args", ToValue::to_value(&args))])
+            mutation_row(semantics.kind, name, Mu::INPUT_SCHEMAS.get(index).copied())
         })
         .collect();
-    object([("members", members), ("initial", initial), ("mutations", DslValue::Array(mutations))])
+    for child in composed {
+        let (child_members, child_initial) = declared_members(&child.kind);
+        members.extend(child_members.into_iter().map(|row| addressed(row, &child.address, &["name"])));
+        initial.extend(child_initial.into_iter().map(|row| addressed(row, &child.address, &["name", "mutation"])));
+        mutations.extend(child.descriptors.iter().enumerate().map(|(index, descriptor)| mutation_row(&format!("{}/{}", child.address, descriptor.semantic_kind), descriptor.display_name, child.inputs.get(index).copied())));
+    }
+    object([("members", DslValue::Array(members)), ("initial", DslValue::Array(initial)), ("mutations", DslValue::Array(mutations))])
 }
 
 #[cfg(test)]

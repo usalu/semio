@@ -1,12 +1,13 @@
 /** 🔺️ Forms sparse durable delta: scalar slots, positional step and response row deltas (steps carry nested positional question deltas); the derived child handles are re-derived by the central applier, and omitted slots are untouched. */
 import { parseSchemaRecord } from "@semio-tech/framework/schema/record";
 import { parseFormsArtifact, type FormsArtifact } from "../🟦️.ts";
-import { parseFormsDefinition } from "../📝️definition/🟦️.ts";
+import { parseCondition, parseFormsDefinition, parseSettings, parseThanks, parseWelcome, type FormsSettings, type FormsThanks, type FormsWelcome } from "../📝️definition/🟦️.ts";
 import { parseFormsResponse, type FormsResponse } from "../📨️response/🟦️.ts";
-import type { FormQuestion, FormStep } from "../🧱️form-model/🟦️.ts";
+import type { FormExpr, FormQuestion, FormStep } from "../🧱️form-model/🟦️.ts";
 import { applyBlockField, parseChangeBlockField, type BlockField } from "../🧬️mutations/🎛️change-block-field/🦠️mutation/🟦️.ts";
 
-export interface FormsOptionalText { value: string | null }
+export interface FormsOptional<Value> { value: Value | null }
+export type FormsOptionalText = FormsOptional<string>;
 export interface RowRemoval { id: string; index: number }
 export interface RowInsertion<Row> { index: number; row: Row }
 export interface RowRelocation { id: string; from: number; to: number }
@@ -14,7 +15,7 @@ export interface RowModification<Patch> { id: string; patch: Patch }
 export interface RowDelta<Row, Patch> { removed: RowRemoval[]; inserted: RowInsertion<Row>[]; moved: RowRelocation[]; modified: RowModification<Patch>[] }
 export interface FormsQuestionPatch { kind: string | null; changes: BlockField[] }
 export type FormsQuestionsDelta = RowDelta<FormQuestion, FormsQuestionPatch>;
-export interface FormsStepPatch { title: string | null; description: FormsOptionalText | null; blocks: FormsQuestionsDelta | null }
+export interface FormsStepPatch { title: string | null; description: FormsOptionalText | null; condition: FormsOptional<FormExpr> | null; blocks: FormsQuestionsDelta | null }
 export type FormsStepsDelta = RowDelta<FormStep, FormsStepPatch>;
 export type FormsResponsesDelta = Omit<RowDelta<FormsResponse, never>, "modified">;
 
@@ -24,6 +25,10 @@ export interface FormsDiff {
   /** 🔖️ @state artifact */ version?: string;
   /** 📛️ @state artifact */ title?: FormsOptionalText;
   /** 🪜️ @state artifact */ steps?: FormsStepsDelta;
+  /** 🗒️ @state artifact */ description?: FormsOptionalText;
+  /** 👋️ @state artifact */ welcome?: FormsOptional<FormsWelcome>;
+  /** 🙏️ @state artifact */ thanks?: FormsOptional<FormsThanks>;
+  /** ⚙️ @state artifact */ settings?: FormsOptional<FormsSettings>;
   /** 📬️ @state artifact */ responses?: FormsResponsesDelta;
 }
 
@@ -69,10 +74,12 @@ const delta = <Row, Patch>(value: unknown, at: string, row: (value: unknown, at:
   };
 };
 
-const optionalText = (value: unknown, at: string): FormsOptionalText => {
+const optionalSlot = <Value>(value: unknown, at: string, read: (item: unknown) => Value): FormsOptional<Value> => {
   const slot = record(value, at, ["value"]);
-  return { value: slot.value == null ? null : text(slot.value, `${at}.value`) };
+  return { value: slot.value == null ? null : read(slot.value) };
 };
+const optionalText = (value: unknown, at: string): FormsOptionalText => optionalSlot(value, at, (item) => text(item, `${at}.value`));
+const settingSlots = { description: (item: unknown) => text(item, "$.description.value"), welcome: parseWelcome, thanks: parseThanks, settings: parseSettings } as const;
 
 export function parseFormsQuestionPatch(value: unknown, at = "$"): FormsQuestionPatch {
   const row = record(value, at, ["kind", "changes"]);
@@ -95,10 +102,11 @@ export function parseFormsQuestionsDelta(value: unknown, at = "$"): FormsQuestio
 }
 
 export function parseFormsStepPatch(value: unknown, at = "$"): FormsStepPatch {
-  const row = record(value, at, ["title", "description", "blocks"]);
+  const row = record(value, at, ["title", "description", "condition", "blocks"]);
   return {
     title: row.title == null ? null : text(row.title, `${at}.title`),
     description: optional(row.description, (description) => optionalText(description, `${at}.description`)),
+    condition: optional(row.condition, (condition) => optionalSlot(condition, `${at}.condition`, parseCondition)),
     blocks: optional(row.blocks, (blocks) => parseFormsQuestionsDelta(blocks, `${at}.blocks`)),
   };
 }
@@ -113,7 +121,7 @@ export function parseFormsResponsesDelta(value: unknown, at = "$"): FormsRespons
 
 /** 🔎️ Keeps absent, set and clear operations distinct at the wire boundary. */
 export function parseFormsDiff(value: unknown, at = "$"): FormsDiff {
-  const row = parseSchemaRecord(value, ["schema", "id", "version", "title", "steps", "responses"], at);
+  const row = parseSchemaRecord(value, ["schema", "id", "version", "title", "steps", "responses", "description", "welcome", "thanks", "settings"], at);
   const diff: FormsDiff = {};
   if (Object.hasOwn(row, "schema")) {
     if (row.schema !== "forms.form") throw new Error(`${at}.schema: invalid Forms marker`);
@@ -123,6 +131,7 @@ export function parseFormsDiff(value: unknown, at = "$"): FormsDiff {
   if (Object.hasOwn(row, "title")) diff.title = optionalText(row.title, `${at}.title`);
   if (Object.hasOwn(row, "steps")) diff.steps = parseFormsStepsDelta(row.steps, `${at}.steps`);
   if (Object.hasOwn(row, "responses")) diff.responses = parseFormsResponsesDelta(row.responses, `${at}.responses`);
+  for (const field of ["description", "welcome", "thanks", "settings"] as const) if (Object.hasOwn(row, field)) Object.assign(diff, { [field]: optionalSlot<unknown>(row[field], `${at}.${field}`, settingSlots[field]) });
   return diff;
 }
 
@@ -155,22 +164,30 @@ function applyRows<Row extends { id: string }, Patch>(rows: readonly Row[], rowD
 
 const foldQuestion = (question: FormQuestion, patch: FormsQuestionPatch): FormQuestion => patch.changes.reduce<FormQuestion>((current, change) => applyBlockField(current, change), patch.kind === null ? question : { ...question, kind: patch.kind });
 const foldStep = (step: FormStep, patch: FormsStepPatch): FormStep => {
-  const { description: _description, ...rest } = step;
+  const { description: _description, condition: _condition, ...rest } = step;
   const description = patch.description === null ? step.description : (patch.description.value ?? undefined);
-  return { ...rest, ...(description === undefined ? {} : { description }), title: patch.title ?? step.title, blocks: patch.blocks === null ? step.blocks : applyRows(step.blocks, patch.blocks, foldQuestion) };
+  const condition = patch.condition === null ? step.condition : (patch.condition.value ?? undefined);
+  return { ...rest, ...(description === undefined ? {} : { description }), ...(condition === undefined ? {} : { condition }), title: patch.title ?? step.title, blocks: patch.blocks === null ? step.blocks : applyRows(step.blocks, patch.blocks, foldQuestion) };
 };
 
 /** 🩹️ Applies only the declared document edits and preserves untouched child references. */
 export function applyFormsDiff(base: FormsArtifact, value: unknown): FormsArtifact {
   parseFormsArtifact(base);
   const diff = parseFormsDiff(value);
-  const { steps, responses, title, ...fields } = diff;
+  const { steps, responses, title, description, welcome, thanks, settings, ...fields } = diff;
   const next: FormsArtifact = { ...base, ...fields };
   if (title !== undefined) {
     if (title.value === null) delete next.title;
     else next.title = title.value;
   }
   if (steps !== undefined) next.definition = { ...base.definition, steps: applyRows(base.definition.steps, steps, foldStep) };
+  for (const [field, slot] of Object.entries({ description, welcome, thanks, settings })) {
+    if (slot === undefined) continue;
+    const definition: Record<string, unknown> = { ...next.definition };
+    if (slot.value === null) delete definition[field];
+    else definition[field] = slot.value;
+    next.definition = definition as unknown as FormsArtifact["definition"];
+  }
   if (responses !== undefined) next.responses = applyRows(base.responses, responses, (row: FormsResponse) => row);
   return parseFormsArtifact(next);
 }

@@ -25,7 +25,7 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 //#region 🔌️Registration
 /// 🔌️ Composes the three artifact declarations with their mutation rosters and activation events.
 pub fn plugin() -> Result<Plugin<BlockApps>, PluginAssemblyError> {
-    PluginBuilder::<NeedsLabel, BlockApps>::new("block")
+    let builder = PluginBuilder::<NeedsLabel, BlockApps>::new("block")
         .label(semio_plugin::LocalizedLabel::native("Block", "Block"))
         .version("0.1.0")
         .package_id("semio:block")
@@ -42,8 +42,8 @@ pub fn plugin() -> Result<Plugin<BlockApps>, PluginAssemblyError> {
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_block_3d_model::artifact_kind().id })
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_block_5d_model::artifact_kind().id })
         .execution(ExecutionMode::Isolated)
-        .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist block2d/block3d/block5d edits to the open document".into(), optional: false })
-        .try_build()
+        .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist block2d/block3d/block5d edits to the open document".into(), optional: false });
+    semio_s_plugin_puzzle_assembly::delivery::mesh_asset_declarations().into_iter().fold(builder, |builder, asset| builder.asset(asset)).try_build()
 }
 //#endregion 🔌️Registration
 

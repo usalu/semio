@@ -11,6 +11,16 @@ fn oracle(text: &str) -> json::JsonValue {
     json::parse(text).expect("independent json-rust oracle")
 }
 
+/// 🔁️ One registered export hop and its import hop rebuild the steps and edges without a warning.
+fn table_hop<S: Serializer<SequenceSnapshot>, D: Deserializer<SequenceSnapshot>>(snapshot: &SequenceSnapshot) {
+    let exported = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(S::serialize(snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("export");
+    assert!(exported.diagnostics.is_empty(), "{:?}", exported.diagnostics);
+    let imported = semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(D::deserialize(&exported.value, &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("import");
+    assert!(imported.diagnostics.is_empty(), "{:?}", imported.diagnostics);
+    let restored = neural_engine::ColdOwner::new(imported.value);
+    assert_eq!(neural_engine::ColdOwner::new(restored.to_host_snapshot()), neural_engine::ColdOwner::new(snapshot.to_host_snapshot()));
+}
+
 #[semio_framework_async_macros::async_test]
 async fn sequence_carrier_contracts_match_the_json_oracle() {
     let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🚪️io/🧪️tests/🧫️fixtures/🔁️carrier-contracts.json")).expect("neutral carrier vectors");
@@ -29,15 +39,18 @@ async fn sequence_carrier_contracts_match_the_json_oracle() {
         let csv_payload = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(export::csv::v_rfc4180::any::SequenceIntoCsv::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("csv export").value;
         let IoPayload::Binary(bytes) = &csv_payload else { panic!("binary csv snapshot") };
         let csv = <CsvSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).expect("csv snapshot codec");
-        assert!(csv.has_header, "raw CSV carrier decoding applies its default header metadata");
-        assert_eq!(csv.records.len(), row["fixture"]["steps"].as_array().expect("steps").len());
-        for (record, step) in csv.records.iter().zip(row["fixture"]["steps"].as_array().expect("steps")) {
-            assert_eq!(record.fields.len(), 3);
+        assert!(csv.has_header, "the step table has a header record");
+        let steps = row["fixture"]["steps"].as_array().expect("steps");
+        assert_eq!(csv.records.len(), steps.len() + 1);
+        for (record, step) in csv.records.iter().skip(1).zip(steps) {
+            assert_eq!(record.fields.len(), crate::standards::v1::subsets::any::io::exchange::COLUMNS.len());
             assert_eq!(record.fields[0].value, step["id"].as_str().expect("step id"));
             assert_eq!(record.fields[1].value, step["kind"].as_str().expect("step kind"));
-            assert!(record.fields[2].quoted);
             assert_eq!(oracle(&record.fields[2].value), oracle(&step["params"].to_string()));
         }
+        table_hop::<export::csv::v_rfc4180::any::SequenceIntoCsv, import::csv::v_rfc4180::any::CsvIntoSequence>(&snapshot);
+        table_hop::<export::tsv::v_iana::any::SequenceIntoTsv, import::tsv::v_iana::any::TsvIntoSequence>(&snapshot);
+        table_hop::<export::xlsx::v_ecma_376::any::SequenceIntoXlsx, import::xlsx::v_ecma_376::any::XlsxIntoSequence>(&snapshot);
         let inferred = <crate::schema::inferences::SequenceInference as protocol::Inference<SequenceSnapshot>>::infer(&snapshot).expect("valid materialized inference fixture");
         let inferred_json = oracle(&semio_framework_pack_json::to_json_string(&inferred));
         assert_eq!(inferred_json["topology"], oracle(&row["topology"].to_string()));

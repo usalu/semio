@@ -68,7 +68,14 @@ type DxfVertex {
   unknownGroupCodes: [DxfGroupCode!]
 }
 
-enum DxfEntityKind { LINE CIRCLE ARC POLYLINE TEXT SOLID INSERT OTHER }
+enum DxfEntityKind { LINE CIRCLE ARC POLYLINE TEXT SOLID INSERT LWPOLYLINE ELLIPSE SPLINE MTEXT FACE3D POINT MESH POLYFACE_MESH OTHER }
+
+type DxfLwVertex {
+  x: Float!
+  y: Float!
+  bulge: Float!
+  unknownGroupCodes: [DxfGroupCode!]
+}
 
 """📐️ Discriminated on `kind`; fields relevant to other kinds are null."""
 type DxfEntity {
@@ -90,6 +97,27 @@ type DxfEntity {
   rotation: Float
   layer: String
   otherKind: String
+  lwVertices: [DxfLwVertex!]
+  elevation: Float
+  majorAxis: [Float!]
+  ratio: Float
+  startParam: Float
+  endParam: Float
+  normal: [Float!]
+  degree: Int
+  flags: Int
+  knots: [Float!]
+  controlPoints: [[Float!]!]
+  weights: [Float!]
+  fitPoints: [[Float!]!]
+  width: Float
+  invisibleEdges: Int
+  meshVertices: [[Float!]!]
+  faces: [[Int!]!]
+  edges: [[Int!]!]
+  creases: [Float!]
+  subdivisionLevel: Int
+  hiddenEdges: [Int!]
   groupCodes: [DxfGroupCode!]
   unknownGroupCodes: [DxfGroupCode!]
 }

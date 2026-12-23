@@ -1,7 +1,10 @@
 import Ajv from "ajv";
+import { XMLValidator } from "fast-xml-parser";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PNG } from "pngjs";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { describe, expect, it } from "bun:test";
 import { resolveBootQueryExampleId } from "../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔗️boot-query/🟦️.ts";
 import { examplesForApp } from "../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🗣️contributions-and-examples/🟦️.ts";
@@ -21,7 +24,7 @@ describe("layout examples", () => {
     expect(id ?? null).toBe(row.resolved);
     expect(examplesForApp(manifestExamples, { dialect }).some((e: { id: string }) => e.id === id)).toBe(row.offered);
   });
-  it("offers exactly the three ids to the layout dialect and none to another", () => {
+  it("offers every shipped id to the layout dialect and none to another", () => {
     expect(examplesForApp(manifestExamples, { dialect }).map((e: { id: string }) => e.id)).toEqual(["demo", "demo-session", "linked-asset"]);
     expect(examplesForApp(manifestExamples, { dialect: otherDialect })).toEqual([]);
   });
@@ -43,5 +46,21 @@ describe("layout examples", () => {
     expect(validate.errors?.map((err) => err.params.missingProperty)).not.toContain("printTarget");
     expect(validate({ ...Object.fromEntries(sections.map((k) => [k, 0])), schema: "layout.layout", printTarget: null })).toBe(true);
     expect(validate({ ...Object.fromEntries(sections.map((k) => [k, 0])), schema: "layout.layout", printTarget: 7 })).toBe(false);
+  });
+  it.each(cases.documents)("ships $id with real card content and decodable assets", (e: { fixture: string; pages: number; frames: number; cardKinds: string[] }) => {
+    const text = readFileSync(join(subset, e.fixture), "utf8");
+    const pages = text.slice(text.search(/\spages=\[/));
+    const cards = [...pages.matchAll(/card id=\S+ layer-id=\S+ card-kind=(\S+) content=("(?:\\.|[^"\\])*")/g)];
+    expect([...pages.matchAll(/spread-id=/g)].length).toBe(e.pages);
+    expect([...pages.matchAll(/(?:rect|text|image|card) id=\S+ layer-id=/g)].length).toBe(e.frames);
+    expect([...new Set(cards.map((card) => card[1]))].sort()).toEqual(e.cardKinds);
+    const filled = new Ajv({ strict: false }).compile({ type: "object", minProperties: 1, additionalProperties: { type: ["string", "number", "boolean"] } });
+    for (const card of cards) expect(filled(JSON.parse(JSON.parse(card[2])))).toBe(true);
+    for (const link of text.matchAll(/width=(\d+) height=(\d+)[^{}]*?proxy-data-url="data:([^;]+);base64,([^"]+)"/g)) {
+      const bytes = Buffer.from(link[4], "base64");
+      if (link[3] === "image/png") expect(PNG.sync.read(bytes)).toMatchObject({ width: Number(link[1]), height: Number(link[2]) });
+      else if (link[3] === "image/svg+xml") expect(XMLValidator.validate(bytes.toString("utf8"))).toBe(true);
+      else expect(new OBJLoader().parse(bytes.toString("utf8")).children.length).toBeGreaterThan(0);
+    }
   });
 });

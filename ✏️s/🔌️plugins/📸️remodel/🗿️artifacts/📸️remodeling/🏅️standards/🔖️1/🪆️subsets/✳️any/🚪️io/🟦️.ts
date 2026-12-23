@@ -21,6 +21,12 @@ export { REMODELING_DSL_ENVELOPE, RemodelingDslError, lexDsl, remodelingSnapshot
 export { RemodelingCodecError, RemodelingDecodeError, decodeRemodelingDiff, decodeRemodelingMutation, decodeRemodelingSnapshot, remodelingSnapshotFromJsonText } from "./📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🟦️.ts";
 export { encodeRemodelingDiff, encodeRemodelingSnapshot, floatLexeme, remodelingDiffToJsonText, remodelingSnapshotToJsonText } from "./📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🟦️.ts";
 
+/** 🛰️ The hub rows the Rust `io()` publishes, mirrored in its order: surface and point cloud through `mesh`, source frames through `image`. */
+export const REMODELING_HUB_IO_ENTRIES: readonly { from: string; into: string; fidelity: "Lossy"; sniffs: boolean }[] = (["s.stdio.semio@v1/mesh", "s.stdio.semio@v1/image"] as const).flatMap((hub) => [
+  { from: "s.remodel.remodeling@1/*", into: hub, fidelity: "Lossy" as const, sniffs: false },
+  { from: hub, into: "s.remodel.remodeling@1/*", fidelity: "Lossy" as const, sniffs: true },
+]);
+
 /** 🚧 The foreign dialects this subset can only refuse, with the reason each refusal carries. */
 export const REMODELING_UNIMPLEMENTED_IO: readonly { dialect: string; direction: "import" | "export"; reason: string }[] = [
   { dialect: "framework.io.text@utf-8", direction: "export", reason: "no TypeScript DSL printer exists; dsl::print has no TS twin" },

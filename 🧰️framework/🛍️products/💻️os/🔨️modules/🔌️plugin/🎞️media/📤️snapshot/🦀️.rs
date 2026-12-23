@@ -21,13 +21,14 @@ pub const SNAPSHOT_PACK_SCHEMA:&str="semio.snapshot.pack.v1";
 pub fn snapshot_pack_output_port() -> semio_framework::MediaPortSpec {
  semio_framework::MediaPortSpec { id: SNAPSHOT_PACK_PORT.into(), label: crate::LocalizedLabel::native("Snapshot", "Momentaufnahme"), direction: semio_framework::MediaPortDirection::Out, media_type: MediaType { class: MediaClass::Data, form: MediaForm::Document }, kind_id: None, required: false, multiplicity: semio_framework::PortMultiplicity::Many }
 }
-pub const SNAPSHOT_PACK_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,4096,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1);
+pub const SNAPSHOT_PACK_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,262_144,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,4000,64,1);
+const BATCH_EVENTS:usize=4096;
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
 fn demand(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
 fn construction(d:RetirementDemand)->OriginalConstructionDemand{OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:d.release_bytes,depth:d.depth}}
 type Outputs=(ArtifactMediaExportCredit,Option<ArtifactOutputChunks>,ArtifactMediaExportCompletion);
 type Metadata=(String,String,String);
-type Stash=(u8,usize,RetainedCloneProgress,bool,Option<ValueError>);
+type Stash=(usize,usize,RetainedCloneProgress,bool,Option<ValueError>);
 #[derive(Clone,Copy,PartialEq,Eq)]
 enum ConstructionTarget{Cursor,Page,Pending,Unit(RetirementDemand)}
 pub struct NativeSnapshotPackExportJob<A:ArtifactApp> where A::Snapshot:BorrowedDslRecord+FieldProjectionSource{
@@ -57,7 +58,7 @@ impl<A:ArtifactApp> NativeSnapshotPackExportJob<A> where A::Snapshot:BorrowedDsl
  }
  fn advance(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
   if self.binding.is_none(){self.binding=Some(OriginalSourceBinding::borrow(cx));}if !self.binding.unwrap().matches(cx)||self.source_identity!=(cx.operation(),cx.generation()){return Err(invalid("native Pack writer lost its original operation source").into())}
-  if self.target.is_none()&&self.unit.is_some(){let d=demand(size_of::<Option<()>>()+size_of::<u64>()+size_of::<bool>());let grant=cx.retained_grant();if grant.maximum_items==0||!plugin_grant_funds(d,grant){return Ok(())}self.unit=None;self.units+=1;self.publish_progress=self.units.is_multiple_of(4096);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())}
+  if self.target.is_none()&&self.unit.is_some(){let d=demand(size_of::<Option<()>>()+size_of::<u64>()+size_of::<bool>());let grant=cx.retained_grant();if grant.maximum_items==0||!plugin_grant_funds(d,grant){return Ok(())}self.unit=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())}
   if self.target.is_none()&&(self.pending.is_some()||self.published){self.completed=self.outputs.as_ref().unwrap().2.complete_original(&mut self.pending,&mut self.published,cx)?;return Ok(())}
   if self.cursor.is_none()||self.target==Some(ConstructionTarget::Cursor){if self.target.is_none(){self.select_target(cx,ConstructionTarget::Cursor)?;return Ok(())}let prefix=store::os_store::semio_format::declared_envelope_prefix_len(store::os_store::serialization::ArtifactStoreSnapshot::native_pack_source(self.snapshot.as_deref().ok_or_else(||invalid("native Pack writer lost its original snapshot"))?).ok_or_else(||invalid("native Pack writer snapshot declares no Pack source"))?.envelope,store::os_store::semio_format::Component::Pack,1)?;let maximum=ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES.checked_sub(SNAPSHOT_PACK_SCHEMA.len()).and_then(|maximum|maximum.checked_sub(prefix)).ok_or_else(||invalid("native snapshot prefix exceeds output authority"))?;let bytes=size_of::<BorrowedPackDocumentCursor>();let ready=self.construction.built(cx,&mut self.cursor,construction(RetirementDemand{capacity_bytes:bytes,..demand(bytes)}),||Ok((Box::new(BorrowedPackDocumentCursor::with_maximum_file_len(maximum)),RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()})))?;if ready{self.finish_target(cx)?;}return Ok(())}
   if self.target.is_none()&&self.page.as_ref().is_some_and(|page|page.len()==ArtifactOutputChunks::CHUNK_BYTES||(self.encoded&&!page.is_empty())){let outputs=self.outputs.as_ref().unwrap();outputs.1.as_ref().unwrap().push_original(&mut self.page,Some(&outputs.0),cx)?;return Ok(())}
@@ -72,18 +73,23 @@ impl<A:ArtifactApp> NativeSnapshotPackExportJob<A> where A::Snapshot:BorrowedDsl
   let cursor=self.cursor.as_ref().unwrap();let d=match self.target{Some(ConstructionTarget::Unit(d))=>d,None=>RetirementDemand{copy_bytes:cursor.next_copy_byte_demand()?.checked_add(1).ok_or_else(||invalid("native Pack copy quote overflow"))?,capacity_bytes:cursor.next_capacity_byte_demand()?,depth:cursor.next_depth_demand()?+1,..Default::default()},_=>return Err(invalid("native Pack construction target changed").into())};if self.target.is_none(){self.select_target(cx,ConstructionTarget::Unit(d))?;return Ok(())}let grant=cx.retained_grant();
   if self.stash.is_none()&&self.unit.is_none(){
    if grant.maximum_items==0||grant.maximum_copy_bytes==0||grant.maximum_depth==0{return Ok(())}
-   let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-1,maximum_depth:grant.maximum_depth-1,..grant};let mut byte=[0u8];
+   let page=self.page.as_mut().ok_or_else(||invalid("native Pack writer lost its original page"))?;let from=page.len();
+   let room=(grant.maximum_copy_bytes+1).saturating_sub(d.copy_bytes).min(grant.maximum_copy_bytes/2).min(ArtifactOutputChunks::CHUNK_BYTES-from).max(1);
+   let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(room),maximum_depth:grant.maximum_depth-1,..grant};page.resize(from+room,0);
    let snapshot=self.snapshot.as_deref().ok_or_else(||invalid("native Pack writer lost its original snapshot"))?;let cursor=self.cursor.as_mut().ok_or_else(||invalid("native Pack writer lost its original cursor"))?;
-   match cx.with_original_effect(child,|_,effect|cursor.advance(snapshot,<A::Snapshot as BorrowedDslRecord>::RECORD,&mut byte,effect))?{
-    Some((result,performed))=>{cx.consume_work(performed);*self.stash=Some(match result{Ok(step)=>(byte[0],step.written_bytes,step.progress,step.complete,None),Err(failure)=>(byte[0],failure.written_bytes,failure.reason.retained_progress(),false,Some(failure.reason))});},
+   let advanced=cx.with_original_effect(child,|_,effect|cursor.advance_batch(snapshot,<A::Snapshot as BorrowedDslRecord>::RECORD,&mut page[from..],effect,BATCH_EVENTS,||false));
+   let written=match &advanced{Ok(Some((Ok(step),_)))=>step.written_bytes,Ok(Some((Err(failure),_)))=>failure.written_bytes,_=>0};page.truncate(from+written.min(room));
+   let events=usize::try_from(cursor.last_turn_work()).unwrap_or(usize::MAX);
+   match advanced?{
+    Some((result,performed))=>{cx.consume_work(performed);*self.stash=Some(match result{Ok(step)=>(step.written_bytes,events,step.progress,step.complete,None),Err(failure)=>(failure.written_bytes,events,failure.reason.retained_progress(),false,Some(failure.reason))});},
     None=>return Ok(()),
    }
   }
+  let d=match self.stash.as_ref(){Some((written,_,progress,_,_))=>RetirementDemand{copy_bytes:progress.copied_bytes.saturating_add(*written),capacity_bytes:progress.retained_capacity_bytes,release_bytes:progress.released_bytes,depth:d.depth},None=>d};
   let mut stashed=self.stash.take();
   let ready=self.construction.built(cx,&mut self.unit,construction(d),||{
-   let(byte,written,mut progress,complete,error)=stashed.take().ok_or_else(||invalid("native Pack writer lost its cursor step"))?;
-   if written>1{return Err(invalid("native Pack refusal exposed an invalid output prefix").with_retained_progress(progress))}
-   if written==1{self.page.as_mut().ok_or_else(||invalid("native Pack writer lost its original page"))?.push(byte);progress.copied_bytes+=1;}
+   let(written,events,mut progress,complete,error)=stashed.take().ok_or_else(||invalid("native Pack writer lost its cursor step"))?;
+   progress.copied_bytes+=written;let units=self.units;self.units=units.saturating_add(events as u64);self.publish_progress=units/65_536!=self.units/65_536;
    if let Some(error)=error{return Err(error.with_retained_progress(progress))}
    self.encoded=complete;Ok(((),progress))
   });

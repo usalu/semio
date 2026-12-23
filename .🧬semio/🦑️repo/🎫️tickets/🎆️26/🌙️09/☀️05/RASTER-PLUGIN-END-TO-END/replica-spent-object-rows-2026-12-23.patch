@@ -1,0 +1,190 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs	2026-12-23 19:09:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs	2026-12-23 19:09:49
+@@ -46,6 +46,10 @@
+     StatePaths { checkpoint: base.join("state.ckp"), log: base.join("state.wal"), checkpoint_previous: base.join("state.ckp.prev"), log_previous: base.join("state.wal.prev"), checkpoint_corrupt: base.join("state.ckp.corrupt") }
+ }
+ 
++/// 🪦️ Whether a row is spent: the delete of a loose git object. Objects are named by their content, so no later event can change what such a path holds; the row is dropped at load unless the queue still holds it.
++/// @see ./🧪️tests/🔣️.json
++pub fn spent(path: &str, operation: &StateOperation) -> bool { path.starts_with(".git/objects/") && matches!(operation, StateOperation::Delete) }
++
+ /// 📥️ Loads the state of a worktree: `Ok(None)` when it has none yet. When the newest checkpoint is corrupt or missing (a torn or failed write, a lost rename) the previous good checkpoint is read with the logs that extend it and `recovered` carries the reason; only when both fail is it an error text.
+ pub fn load_state(worktree: &Path) -> Result<Option<Loaded>, String> {
+     let paths = state_paths(worktree);
+@@ -69,13 +73,14 @@
+     if previous { replay_previous(&paths.log_previous, &paths.log, loaded.generation, &mut tables, &mut memo) } else { replay_log(&paths.log, loaded.generation, &mut tables, &mut memo).map(|_| ()) }.map_err(|error| format!("{error:?}"))?;
+     let held: std::collections::HashSet<u32> = tables.queue.held_snapshot().into_iter().map(|id| id as u32).collect();
+     tables.manifest.mirror(&tables.files, &|id| held.contains(&id));
+-    let rows: Vec<(String, Known)> = tables.files.ids().into_iter().map(|id| {
++    let dropped: std::collections::HashSet<u32> = tables.files.ids().into_iter().filter(|id| !held.contains(id) && spent(&tables.book.name(*id), &tables.files.entry_at(&tables.book, *id).operation)).collect();
++    let rows: Vec<(String, Known)> = tables.files.ids().into_iter().filter(|id| !dropped.contains(id)).map(|id| {
+         let entry = tables.files.entry_at(&tables.book, id);
+         (tables.book.name(id), Known { entry: from_state(&entry), mtime_ms: entry.mtime_ms.unwrap_or(0.0), seen_ms: entry.seen_ms, unverified: entry.unverified })
+     }).collect();
+     let files: BTreeMap<String, Known> = rows.into_iter().collect();
+     let mut manifest = HashMap::with_capacity(files.len());
+-    for id in tables.manifest.ids() { manifest.insert(tables.book.name(id), from_state(&tables.manifest.entry_at(&tables.book, id))); }
++    for id in tables.manifest.ids().into_iter().filter(|id| !dropped.contains(id)) { manifest.insert(tables.book.name(id), from_state(&tables.manifest.entry_at(&tables.book, id))); }
+     let json = |name: &str| memo.get(name).and_then(|bytes| serde_json::from_slice::<serde_json::Value>(bytes).ok());
+     let cursors = json("cursors").and_then(|value| value.as_object().cloned()).map(|map| map.iter().filter_map(|(origin, cursor)| Some((origin.clone(), Cursor { segment: cursor["segment"].as_u64()?, bytes: cursor["bytes"].as_u64()? }))).collect()).unwrap_or_default();
+     let clock = json("clock").map_or(Clock { ms: 0, counter: 0 }, |value| Clock { ms: value["ms"].as_u64().unwrap_or(0), counter: value["counter"].as_u64().unwrap_or(0) });
+@@ -133,3 +138,7 @@
+         Ok(self.generation)
+     }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🐍️.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🐍️.py	2026-12-23 19:09:49
+@@ -0,0 +1,23 @@
++"""🧮️ Reference answer of `replica-memory-rows-fixture.json`. Usage: python3 -I 🐍️.py 🔣️.json"""
++import json, sys
++
++fixture = json.load(open(sys.argv[1], encoding="utf-8"))
++rule = fixture["drop"]
++
++def dropped(path, register, manifest, queued):
++    return path.startswith(rule["prefix"]) and register == manifest == rule["operation"] and not queued
++
++for case in fixture["cases"]:
++    assert dropped(case["path"], case["register"], case["manifest"], case["queued"]) == case["dropped"], case
++
++churn = fixture["churn"]
++rows = {f"src/{n}.rs": "put" for n in range(churn["sources"])}
++bounded = dict(rows)
++for turn in range(churn["rounds"]):
++    for n in range(churn["objects"]):
++        path = f".git/objects/{turn:04x}/{n:04x}"
++        rows[path] = bounded[path] = "delete"
++    bounded = {path: op for path, op in bounded.items() if not dropped(path, op, op, False)}
++assert len(rows) == fixture["expected"]["rowsWithoutDrop"], len(rows)
++assert len(bounded) == fixture["expected"]["rowsWithDrop"], len(bounded)
++print("ok", len(rows), "->", len(bounded))
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🔣️.json	2026-12-23 19:09:49
+@@ -0,0 +1,14 @@
++{
++  "description": {"en": "Replica rows under object churn: each round puts and then deletes `objects` loose objects and keeps one source file. Retained rows must not depend on the number of rounds.", "de": "Replika-Zeilen bei Objekt-Umschlag: jede Runde legt `objects` lose Objekte an, loescht sie und behaelt eine Quelldatei. Die gehaltenen Zeilen duerfen nicht von der Zahl der Runden abhaengen."},
++  "drop": {"prefix": ".git/objects/", "operation": "delete", "requires": ["register and manifest hold the same delete", "path not queued"]},
++  "churn": {"rounds": 200, "objects": 50, "sources": 3},
++  "expected": {"rowsWithoutDrop": 10003, "rowsWithDrop": 3},
++  "cases": [
++    {"path": ".git/objects/ab/cd", "register": "delete", "manifest": "delete", "queued": false, "dropped": true},
++    {"path": ".git/objects/ab/cd", "register": "put", "manifest": "delete", "queued": true, "dropped": false},
++    {"path": ".git/objects/ab/cd", "register": "delete", "manifest": "put", "queued": true, "dropped": false},
++    {"path": ".git/objects/ab/cd", "register": "put", "manifest": "put", "queued": false, "dropped": false},
++    {"path": ".git/refs/heads/main", "register": "delete", "manifest": "delete", "queued": false, "dropped": false},
++    {"path": "src/a.rs", "register": "delete", "manifest": "delete", "queued": false, "dropped": false}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🟦️.ts	2026-12-23 19:09:49
+@@ -0,0 +1,26 @@
++import {expect,test} from "bun:test";
++import {expireSpentObjectsV1,tablesV1} from "../../🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++const row=(operation:string)=>operation==="delete"
++ ?{hlc:"1000-000000-g1-a",operation:"delete" as const,mtimeMs:0}
++ :{hlc:"1000-000000-g1-a",operation:"put" as const,sha256:"07".repeat(32),bytes:1,executable:false,mtimeMs:0};
++
++test("expiry drops exactly the spent rows of the cases",()=>{
++ for(const [index,entry] of fixture.cases.entries()){
++  const tables=tablesV1(),id=tables.book.intern(entry.path);
++  tables.files.write(id,row(entry.register));tables.manifest.write(id,row(entry.manifest));
++  if(entry.queued)tables.queue.addId(id);
++  expect([expireSpentObjectsV1(tables),tables.files.operationAt(id)===undefined],`case ${index}`).toEqual([entry.dropped?1:0,entry.dropped]);
++ }
++});
++
++test("the rows left after object churn do not grow with the rounds",()=>{
++ const tables=tablesV1(),{sources,rounds,objects}=fixture.churn;
++ const add=(path:string,operation:string)=>{const id=tables.book.intern(path);tables.files.write(id,row(operation));tables.manifest.write(id,row(operation));};
++ for(let n=0;n<sources;n++)add(`src/${n}.rs`,"put");
++ for(let round=0;round<rounds;round++)for(let n=0;n<objects;n++)add(`.git/objects/${round}/${n}`,"delete");
++ expect(tables.files.ids().length).toBe(fixture.expected.rowsWithoutDrop);
++ expireSpentObjectsV1(tables);
++ expect([tables.files.ids().length,tables.manifest.ids().length]).toEqual([fixture.expected.rowsWithDrop,fixture.expected.rowsWithDrop]);
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🧪️tests/🦀️.rs	2026-12-23 19:09:49
+@@ -0,0 +1,42 @@
++use super::*;
++use serde_json::Value;
++
++fn row(operation: &str) -> StateEntry {
++    let operation = if operation == "delete" { StateOperation::Delete } else { StateOperation::Put { sha256: [7; 32], bytes: 1.0, executable: false } };
++    StateEntry { hlc: "1000-000000-g1-a".into(), operation, mtime_ms: Some(0.0), seen_ms: None, unverified: false }
++}
++
++fn reload(name: &str, files: Vec<(String, StateEntry)>, queue: Vec<(String, StateEntry)>) -> Loaded {
++    let root = std::env::temp_dir().join(format!("replica-spent-{name}-{}", std::process::id()));
++    let _ = fs::remove_dir_all(&root);
++    let snapshot = Snapshot { paths: state_paths(&root), good: Arc::new(AtomicBool::new(false)), refresh: false, files, queue, clock: Clock { ms: 1, counter: 0 }, cursors: BTreeMap::new(), memos: BTreeMap::new(), generation: 1, basis: "save", uncounted: Default::default() };
++    snapshot.write(&|| false).unwrap();
++    let loaded = load_state(&root).unwrap().unwrap();
++    fs::remove_dir_all(&root).unwrap();
++    loaded
++}
++
++#[test]
++fn a_load_drops_exactly_the_spent_rows_of_the_cases() {
++    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
++        let path = case["path"].as_str().unwrap().to_owned();
++        let queue = if case["queued"] == true { vec![(path.clone(), row(case["manifest"].as_str().unwrap()))] } else { Vec::new() };
++        let loaded = reload(&index.to_string(), vec![(path.clone(), row(case["register"].as_str().unwrap()))], queue);
++        let dropped = case["dropped"].as_bool().unwrap();
++        assert_eq!((loaded.files.contains_key(&path), loaded.manifest.contains_key(&path)), (!dropped, !dropped), "case {index}");
++    }
++}
++
++#[test]
++fn the_rows_left_after_object_churn_do_not_grow_with_the_rounds() {
++    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let count = |value: &Value| value.as_u64().unwrap() as usize;
++    let mut files: Vec<(String, StateEntry)> = (0..count(&fixture["churn"]["sources"])).map(|n| (format!("src/{n}.rs"), row("put"))).collect();
++    for round in 0..count(&fixture["churn"]["rounds"]) {
++        files.extend((0..count(&fixture["churn"]["objects"])).map(|n| (format!(".git/objects/{round:04x}/{n:04x}"), row("delete"))));
++    }
++    assert_eq!(files.len(), count(&fixture["expected"]["rowsWithoutDrop"]));
++    let loaded = reload("churn", files, Vec::new());
++    assert_eq!((loaded.files.len(), loaded.manifest.len()), (count(&fixture["expected"]["rowsWithDrop"]), count(&fixture["expected"]["rowsWithDrop"])));
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 19:09:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 19:09:49
+@@ -736,6 +736,18 @@
+ export type Tables=Readonly<{book:ReplicaBookV1;files:CompactTableV1;manifest:CompactTableV1;queue:ReplicaQueueV1;folds:ReplicaFoldsV1;dirs:DirectoryTableV1}>;
+ export type Local=Readonly<{machine:Machine|undefined;cursors:Record<string,FleetCursorV1>;clock:FleetClockV1;generation:number;log:Readonly<{size:number;good:number}>;source:"checkpoint"|"takeover"|"empty";memo:Map<string,Uint8Array>;checkpointBytes:number;mixed:boolean;recovered?:string}>;
+ 
++/** 🪦️ Drops the rows of deleted loose git objects (`spent`): objects are named by their content, so no later event can change what such a path holds. Queued rows stay. Returns how many ids were dropped.
++ * @see ./💽️engine-persist/🧪️tests/🔣️.json */
++export function expireSpentObjectsV1(tables:Tables):number{
++ let dropped=0;
++ for(const id of tables.files.ids()){
++  const held=tables.manifest.operationAt(id);
++  if(tables.queue.hasId(id)||tables.files.operationAt(id)!=="delete"||held!==undefined&&held!=="delete"||!tables.book.name(id).startsWith(".git/objects/"))continue;
++  tables.files.clearId(id);tables.manifest.clearId(id);dropped++;
++ }
++ return dropped;
++}
++
+ export function tablesV1():Tables{
+  const book=new ReplicaBookV1(),manifest=new CompactTableV1(book,false);
+  return {book,files:new CompactTableV1(book,true),manifest,queue:new ReplicaQueueV1(book,manifest),folds:new ReplicaFoldsV1(book),dirs:new DirectoryTableV1(book)};
+@@ -987,6 +999,7 @@
+   if(mode==="open"&&source==="empty"&&machine!==undefined)throw new StateCorruptV1("state missing");
+  }
+  tables.manifest.mirror(tables.files,tables.queue);
++ expireSpentObjectsV1(tables);
+  let cursors:unknown,clock:unknown;
+  if(source==="checkpoint"){
+   cursors=memoJson(memo,"cursors");clock=memoJson(memo,"clock");

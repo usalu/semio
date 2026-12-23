@@ -1,0 +1,41 @@
+{
+  "tolerance": 1e-9,
+  "antimeridianBounds": { "points": [[179, -1], [-179, 2]], "lonMin": 179, "latMin": -1, "lonMax": -179, "latMax": 2 },
+  "features": [
+    {
+      "id": "position",
+      "collection": "positions",
+      "data": { "lon": 8.5, "lat": 47.4 },
+      "vertices": 1,
+      "lengthMetres": 0,
+      "areaSquareMetres": 0
+    },
+    {
+      "id": "route",
+      "collection": "routes",
+      "data": { "points": [[8.5, 47.4], [8.6, 47.5], [8.8, 47.5]] },
+      "vertices": 3,
+      "lengthMetres": 28447.739069418694,
+      "areaSquareMetres": 0
+    },
+    {
+      "id": "region-with-hole",
+      "collection": "regions",
+      "data": {
+        "ring": [[8.0, 47.0], [8.1, 47.0], [8.1, 47.1], [8.0, 47.1], [8.0, 47.0]],
+        "holes": [[[8.02, 47.02], [8.04, 47.02], [8.04, 47.04], [8.02, 47.04], [8.02, 47.02]]]
+      },
+      "vertices": 8,
+      "lengthMetres": 0,
+      "areaSquareMetres": 81055663.89650354
+    }
+  ],
+  "lengthTexts": [
+    { "metres": 950, "en": "950 m", "de": "950 m" },
+    { "metres": 12345.6, "en": "12.35 km", "de": "12,35 km" }
+  ],
+  "areaTexts": [
+    { "squareMetres": 2500, "en": "2500 m²", "de": "2500 m²" },
+    { "squareMetres": 81055663.9, "en": "81.06 km²", "de": "81,06 km²" }
+  ]
+}

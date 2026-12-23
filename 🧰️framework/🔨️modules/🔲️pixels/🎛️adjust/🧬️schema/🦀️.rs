@@ -1,7 +1,7 @@
 //! 🧬️ The effects, retouch brushes and refusals of `🔣️.json`.
 
 /// 🖊️ The most points of one stroke.
-pub const MAXIMUM_STROKE_POINTS: usize = 2048;
+pub const MAXIMUM_STROKE_POINTS: usize = 8192;
 /// 🔘️ The most stamps of one stroke.
 pub const MAXIMUM_DABS: usize = 65_536;
 

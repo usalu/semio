@@ -45,6 +45,27 @@ pub fn sourcing_curation_retained_raw_bytes(tool_id: &str) -> usize {
 }
 pub const SOURCING_CURATION_RETAINED_WORK_ITEMS: usize = 1;
 
+/// 📁️ The file commands: they carry a whole file in or out, so they own a factory with a larger envelope than a gesture.
+pub const SOURCING_CURATION_FILE_TOOL_IDS: &[&str] = &["exportCurationFile", "openCurationFile", "importCurationFile"];
+/// 📏️ The wire ceiling of `importCurationFile`: the file payload, its name and the record framing.
+pub const SOURCING_CURATION_IMPORT_RAW_BYTES: usize = crate::editor::sourcing::commands::files::CURATION_FILE_BYTES + 4_096 + 32;
+/// 📏️ The output ceiling of one file command: the largest written file.
+pub const SOURCING_CURATION_FILE_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
+
+/// 📏️ The raw-wire ceiling one file tool id is admitted against.
+pub fn sourcing_curation_file_raw_bytes(tool_id: &str) -> usize {
+    if tool_id == "importCurationFile" {
+        SOURCING_CURATION_IMPORT_RAW_BYTES
+    } else {
+        SOURCING_CURATION_RETAINED_RAW_BYTES
+    }
+}
+
+/// 🧾️ The execution contract of the file tools.
+pub fn sourcing_curation_file_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(SOURCING_CURATION_IMPORT_RAW_BYTES, 4_096, 1, SOURCING_CURATION_FILE_OUTPUT_BYTES, 7_500)
+}
+
 /// 🧾️ The ONE execution contract every retained sourcing tool is admitted under. Its wire ceiling is
 /// the contributions pack, because one of those tools carries a host pack rather than a gesture and a
 /// factory declares one contract for every tool it serves, which the proof catalogue must join
@@ -59,7 +80,8 @@ pub const SOURCING_CURATION_STOCK_TOOL_IDS: &[&str] = STOCK_FROM_CATALOGUE_TOOL_
 pub const SOURCING_CURATION_STOCK_CONTRACT: ToolExecutionContract = stock_from_catalogue_contract();
 
 pub fn sourcing_curation_bounded_extent(command: &SourcingCurationCommand, _snapshot: &CurationSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
-    SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&command.command_id()).then_some(1)
+    let command = command.command_id();
+    (SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&command) || SOURCING_CURATION_FILE_TOOL_IDS.contains(&command)).then_some(1)
 }
 
 /// 🧵️ Admits one resumable Restock job: the framework lists it as visible progress, with its Cancel control, from its first checkpoint on.
@@ -82,12 +104,12 @@ pub fn sourcing_curation_retained_reduce(
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<SourcingCurationApp>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<SourcingMutation, SourcingCurationConfigMutation, NoDraftMutation>, Fault> {
-    if !SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&command.command_id()) { return Err(Fault::from("sourcing-curation-retained-route-mismatch")); }
+    if !SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&command.command_id()) && !SOURCING_CURATION_FILE_TOOL_IDS.contains(&command.command_id()) { return Err(Fault::from("sourcing-curation-retained-route-mismatch")); }
     let window = _context.and_then(|context| context.window_config.as_ref());
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
     let cfg = ConfigView { snapshot: config, window };
-    let emit = command.dispatch(&doc, &cfg)?;
     let view = _context.and_then(|context| context.view_state.as_deref());
+    let emit = sourcing_curation_dispatch(command, &doc, &cfg, view.map(|view| view.locale))?;
     sourcing_curation_finish_emit(command, emit, window, view)
 }
 
@@ -148,6 +170,51 @@ impl ArtifactOwnedToolJobFactory for SourcingCurationBoundedCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "sortTable", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "setContributions", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "setGridInstanceDisplay", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ];
+}
+
+pub struct SourcingCurationFileJobFactory {
+    keys: Vec<ToolFactoryKey>,
+}
+
+impl SourcingCurationFileJobFactory {
+    pub fn new(controller_id: &str) -> Self {
+        Self { keys: SOURCING_CURATION_FILE_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for SourcingCurationFileJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<SourcingCurationApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<SourcingCurationApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        SOURCING_CURATION_RETAINED_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        sourcing_curation_file_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: |payload| payload.maximum_raw_bytes, checkpoint_resume: false);
+}
+
+impl ArtifactOwnedToolJobFactory for SourcingCurationFileJobFactory {
+    type Owner = EditorApp<SourcingCurationApp>;
+    const TOOL_IDS: &'static [&'static str] = SOURCING_CURATION_FILE_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = SOURCING_CURATION_SCHEMA;
+    /// 🛤️ Export and the file picker only answer host effects; an import is curated-selection mutations.
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: "exportCurationFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "openCurationFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "importCurationFile", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ];
 }
 

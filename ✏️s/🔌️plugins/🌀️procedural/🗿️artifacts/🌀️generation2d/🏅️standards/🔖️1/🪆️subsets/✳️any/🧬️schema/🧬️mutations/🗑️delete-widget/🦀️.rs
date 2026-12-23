@@ -8,7 +8,7 @@ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️DeleteWidget
-/// 🗑️ `delete-widget` payload — removes the widget with `id`.
+/// 🗑️ `delete-widget` payload — removes the widget with `id` and every synapse it carries.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[value(native_owned = "semio_framework_value_native_owned")]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -25,7 +25,7 @@ pub fn delete_widget<Op: From<DeleteWidget>>(id: String) -> Op {
 
 impl<Op> MutationKind<Generation2dSnapshot, Op> for DeleteWidget
 where
-    Op: protocol::Mutation<Generation2dSnapshot, Diff = Generation2dDiff> + From<crate::create_widget::CreateWidget>,
+    Op: protocol::Mutation<Generation2dSnapshot, Diff = Generation2dDiff> + From<crate::create_widget::CreateWidget> + From<semio_s_artifact_procedural_2d_mut_synapses::connect_synapse::ConnectSynapse>,
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "delete", entity: "widget", kind: "delete-widget", record: "DeletedWidget" };
 
@@ -39,7 +39,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<Generation2dSnapshot, Op> for DeleteWidget
 where
-    Op: protocol::ColdMutation<Generation2dSnapshot, ReferenceDiff = Generation2dDiff> + From<crate::create_widget::CreateWidget>,
+    Op: protocol::ColdMutation<Generation2dSnapshot, ReferenceDiff = Generation2dDiff> + From<crate::create_widget::CreateWidget> + From<semio_s_artifact_procedural_2d_mut_synapses::connect_synapse::ConnectSynapse>,
 {
     fn diff(&self, base: &Generation2dSnapshot) -> protocol::MutationOutcome<Generation2dDiff> {
         crate::delete_widget::diff::diff(self, base)

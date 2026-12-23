@@ -1,0 +1,135 @@
+{
+  "model": {
+    "nodes": [
+      {
+        "id": "n1",
+        "x": 0.0,
+        "y": 0.0
+      },
+      {
+        "id": "n2",
+        "x": 4.0,
+        "y": 0.0
+      }
+    ],
+    "elements": [
+      {
+        "kind": "beam",
+        "id": "e1",
+        "start": "n1",
+        "end": "n2",
+        "materialId": "m1",
+        "sectionId": "s1"
+      }
+    ],
+    "materials": [
+      {
+        "id": "m1",
+        "name": "S235",
+        "e": 210000000000.0,
+        "nu": 0.3,
+        "rho": 7850.0
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "name": "IPE300",
+        "area": 0.00538,
+        "iy": 8.36e-05
+      }
+    ],
+    "supports": [
+      {
+        "id": "sup1",
+        "nodeId": "n1",
+        "fixed": [
+          "Tx",
+          "Ty",
+          "Rz"
+        ]
+      }
+    ],
+    "loadCases": [
+      {
+        "id": "lc1",
+        "name": "dead",
+        "selfWeight": false,
+        "loads": [
+          {
+            "kind": "nodal",
+            "id": "l1",
+            "nodeId": "n2",
+            "dof": "Ty",
+            "value": -12000.0
+          }
+        ]
+      }
+    ],
+    "combinations": [
+      {
+        "id": "c1",
+        "name": "ULS",
+        "terms": [
+          {
+            "caseId": "lc1",
+            "factor": 2.0
+          }
+        ]
+      }
+    ],
+    "analysis": {
+      "modalCount": 1,
+      "bucklingCount": 1,
+      "deformationScale": 50.0
+    },
+    "regions": []
+  },
+  "expected": {
+    "tables": {
+      "nodes": 2,
+      "elements": 1,
+      "materials": 1,
+      "sections": 1,
+      "supports": 1,
+      "loadCases": 1,
+      "loads": 1,
+      "combinations": 1
+    },
+    "results": {
+      "displacementRows": 4,
+      "tipDisplacement": -0.014581909318751423,
+      "supportForce": {
+        "lc1": 12000.0,
+        "c1": 24000.0
+      },
+      "dof": "Ty"
+    },
+    "lines": [
+      [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          4.0,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          3.0,
+          0.0
+        ]
+      ]
+    ]
+  }
+}

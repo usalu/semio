@@ -43,6 +43,8 @@ pub struct MapWindowConfig {
     /// 👁️ Per-layer stroke-weight multiplier; a missing entry defaults to `1.0`.
     #[dsl(block)]
     pub layer_stroke_scale: LayerMap<f64>,
+    /// ↕️ Overlay layer ids bottom to top; empty keeps the map policy's declared order.
+    pub layer_order: Vec<String>,
 }
 
 //#region 🔖️ArtifactCodec
@@ -123,6 +125,7 @@ impl Default for MapWindowConfig {
             vector_style: default_gis2d_vector_style(),
             lod_mode: "automatic".into(),
             layer_stroke_scale: LayerMap::new(),
+            layer_order: Vec::new(),
         }
     }
 }

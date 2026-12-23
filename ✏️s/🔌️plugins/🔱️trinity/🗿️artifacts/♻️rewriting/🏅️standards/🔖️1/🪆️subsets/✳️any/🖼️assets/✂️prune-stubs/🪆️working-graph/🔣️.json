@@ -1,0 +1,199 @@
+{
+  "schema": "stdio.semio.graph",
+  "nodes": [
+    {
+      "id": {
+        "value": "hub"
+      },
+      "kind": "Piece",
+      "label": "hub",
+      "position": {
+        "x": {
+          "bits": "0000000000000000"
+        },
+        "y": {
+          "bits": "0000000000000000"
+        }
+      },
+      "width": {
+        "bits": "4058000000000000"
+      },
+      "height": {
+        "bits": "4048000000000000"
+      },
+      "ports": [
+        {
+          "name": "in",
+          "kind": "in",
+          "category": "Connector",
+          "properties": []
+        },
+        {
+          "name": "out",
+          "kind": "out",
+          "category": "Connector",
+          "properties": []
+        }
+      ],
+      "properties": []
+    },
+    {
+      "id": {
+        "value": "stub-1"
+      },
+      "kind": "Stub",
+      "label": "stub-1",
+      "position": {
+        "x": {
+          "bits": "4064000000000000"
+        },
+        "y": {
+          "bits": "c054000000000000"
+        }
+      },
+      "width": {
+        "bits": "4058000000000000"
+      },
+      "height": {
+        "bits": "4048000000000000"
+      },
+      "ports": [
+        {
+          "name": "in",
+          "kind": "in",
+          "category": "Connector",
+          "properties": []
+        },
+        {
+          "name": "out",
+          "kind": "out",
+          "category": "Connector",
+          "properties": []
+        }
+      ],
+      "properties": []
+    },
+    {
+      "id": {
+        "value": "stub-2"
+      },
+      "kind": "Stub",
+      "label": "stub-2",
+      "position": {
+        "x": {
+          "bits": "4064000000000000"
+        },
+        "y": {
+          "bits": "0000000000000000"
+        }
+      },
+      "width": {
+        "bits": "4058000000000000"
+      },
+      "height": {
+        "bits": "4048000000000000"
+      },
+      "ports": [
+        {
+          "name": "in",
+          "kind": "in",
+          "category": "Connector",
+          "properties": []
+        },
+        {
+          "name": "out",
+          "kind": "out",
+          "category": "Connector",
+          "properties": []
+        }
+      ],
+      "properties": []
+    },
+    {
+      "id": {
+        "value": "stub-3"
+      },
+      "kind": "Stub",
+      "label": "stub-3",
+      "position": {
+        "x": {
+          "bits": "4064000000000000"
+        },
+        "y": {
+          "bits": "4054000000000000"
+        }
+      },
+      "width": {
+        "bits": "4058000000000000"
+      },
+      "height": {
+        "bits": "4048000000000000"
+      },
+      "ports": [
+        {
+          "name": "in",
+          "kind": "in",
+          "category": "Connector",
+          "properties": []
+        },
+        {
+          "name": "out",
+          "kind": "out",
+          "category": "Connector",
+          "properties": []
+        }
+      ],
+      "properties": []
+    }
+  ],
+  "edges": [
+    {
+      "id": {
+        "value": "w1"
+      },
+      "source": {
+        "value": "hub"
+      },
+      "target": {
+        "value": "stub-1"
+      },
+      "sourcePort": "out",
+      "targetPort": "in",
+      "kind": "Connection",
+      "label": "",
+      "properties": []
+    },
+    {
+      "id": {
+        "value": "w2"
+      },
+      "source": {
+        "value": "hub"
+      },
+      "target": {
+        "value": "stub-2"
+      },
+      "sourcePort": "out",
+      "targetPort": "in",
+      "kind": "Connection",
+      "label": "",
+      "properties": []
+    },
+    {
+      "id": {
+        "value": "w3"
+      },
+      "source": {
+        "value": "hub"
+      },
+      "target": {
+        "value": "stub-3"
+      },
+      "sourcePort": "out",
+      "targetPort": "in",
+      "kind": "Connection",
+      "label": "",
+      "properties": []
+    }
+  ]
+}

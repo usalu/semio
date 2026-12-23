@@ -1,0 +1,10 @@
+{
+  "description": "Operand pairs and the analytic length of the curve in which their surfaces meet. Boxes are [min]+[size]; a cylinder of `height` starts at `at` and runs along `axis`; a sphere is centred on `at`.",
+  "tolerance": 0.001,
+  "circularSegments": 512,
+  "cases": [
+    {"id": "overlapping-boxes", "a": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "b": {"kind": "box", "at": [1, 1, 1], "size": [2, 2, 2]}, "length": 6},
+    {"id": "box-and-sphere-at-its-corner", "a": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "b": {"kind": "sphere", "at": [0, 0, 0], "radius": 1}, "length": 4.71238898038469},
+    {"id": "crossing-equal-cylinders", "a": {"kind": "cylinder", "at": [0, 0, -2], "axis": "z", "radius": 1, "height": 4}, "b": {"kind": "cylinder", "at": [-2, 0, 0], "axis": "x", "radius": 1, "height": 4}, "length": 15.280791156}
+  ]
+}

@@ -36,3 +36,59 @@ fn every_selection_shows_its_sections_in_english_and_german() {
         }
     }
 }
+
+#[test]
+fn a_cell_with_more_candidates_than_a_row_lists_counts_the_rest_and_rules_none_out() {
+    use crate::schema::snapshot::{Grid3dDirection, Grid3dRule, Grid3dTile};
+    let mut document = crate::examples::blocks::snapshot();
+    (document.width, document.height, document.depth) = (2, 1, 1);
+    (document.cell_sizes_x, document.cell_sizes_y, document.cell_sizes_z) = (vec![1.0; 2], vec![1.0], vec![1.0]);
+    (document.periodic_x, document.periodic_y, document.periodic_z) = (false, false, false);
+    document.tiles = (0..LISTED + 4).map(|at| Grid3dTile { id: format!("t{at:02}"), label: None, weight: 1.0, media: Default::default() }).collect();
+    let ids: Vec<String> = document.tiles.iter().map(|tile| tile.id.clone()).collect();
+    document.rules = ids.iter().flat_map(|a| ids.iter().map(move |b| Grid3dRule { id: format!("{a}-{b}"), tile_a_id: a.clone(), tile_b_id: b.clone(), direction: Grid3dDirection::Right, allowed: true })).collect();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    for (locale, rest, excluded) in [(Locale::En, "and 4 more", "Excluded"), (Locale::De, "und 4 weitere", "Ausgeschlossen")] {
+        let states = crate::schema::scene_internals::volume::document_states(&document);
+        let facts = Facts { document: &document, states, marks: Marks::default(), searched: 0..0, locale };
+        let candidates = candidate_rows(&facts, &[(0, 0, 0)]);
+        assert_eq!(candidates.len(), ids.len(), "every tile has its own row");
+        assert!(candidates.iter().all(|row| !row.value.contains(excluded)));
+        let neighbours = neighbour_rows(&facts, (0, 0, 0));
+        assert!(neighbours.iter().any(|row| row.value.ends_with(rest)), "{:?}", neighbours.iter().map(|row| &row.value).collect::<Vec<_>>());
+    }
+}
+
+#[test]
+fn a_taken_back_contradiction_says_how_many_are_possible_again_and_a_real_one_that_none_fits() {
+    use crate::editor::grid3d::modes::edit::tools::fill::{cell_code, code_width, pack_codes};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    let tiles = document.tiles.len();
+    let cells = document.width as usize * document.height as usize * document.depth as usize;
+    for (locale, taken_back, none) in [(Locale::En, "Contradicted, taken back · 2 possible again", "Contradiction: no tile fits"), (Locale::De, "Widerspruch, zurückgenommen · wieder 2 möglich", "Widerspruch: keine Kachel passt")] {
+        for (left, state) in [(CellState::Open(2), None), (CellState::Contradiction, Some(none))] {
+            let mut codes = vec![cell_code(tiles, CellState::Open(tiles as u32)); cells];
+            codes[0] = cell_code(tiles, left);
+            let payload = Grid3dFillPayload { tiles: document.tiles.iter().map(|tile| tile.id.clone()).collect(), count: cells as u32, cells: pack_codes(codes, code_width(tiles)), conflict: Some(0), ..Default::default() };
+            let (states, marks) = preview::shown_states(&document, Some(&payload));
+            let facts = Facts { document: &document, states, marks, searched: 0..cells, locale };
+            let identity = cell_sections(&facts, &[(0, 0, 0)]).remove(0).2;
+            let value = |key: &str| identity.iter().find(|row| row.key.ends_with(key)).map(|row| row.value.clone());
+            assert_eq!(value(".retracted"), state.is_none().then(|| taken_back.to_owned()));
+            match state {
+                Some(state) => {
+                    assert_eq!(value(".state").as_deref(), Some(state));
+                    assert_eq!(value(".count").as_deref(), Some("0"));
+                    assert_eq!(value(".searched"), None);
+                }
+                None => assert_eq!(value(".searched").as_deref(), Some("2")),
+            }
+        }
+    }
+}
+

@@ -16,30 +16,36 @@ fn view() -> ViewModel {
     view.for_window_instance("preview-1").unwrap()
 }
 
-struct DrawHost { resources:semio_os_flow::ExtensionEvaluationResources, caller:OriginalJobFixtureCaller, evaluations:usize }
+struct DrawHost { bundle:semio_plugin::ExtensionBundle, caller:OriginalJobFixtureCaller, evaluations:usize, pages:usize }
 impl DrawHost {
- fn new()->Self {let mut registry=semio_os_flow::neural::Registry::new();semio_s_plugin_flow_draw::register(&mut registry);Self {resources:semio_os_flow::ExtensionEvaluationResources::new(registry),caller:OriginalJobFixtureCaller::admit(allocate_operation_id(),Generation(1),STOCK,||Some(1000),1500,50_000_000),evaluations:0}}
+ fn new()->Self {
+  let mut caller=OriginalJobFixtureCaller::admit(allocate_operation_id(),Generation(1),STOCK,||Some(1000),1500,50_000_000);
+  caller.bind_source_epoch(1); caller.retain_dispatch().expect("original Draw Source dispatch");
+  Self {bundle:semio_s_plugin_flow_draw::extension_guest::bundle(),caller, evaluations:0, pages:0}
+ }
  fn serve(&mut self,invocation:&PendingExtensionInvocation)->Result<Vec<u8>,semio_plugin::Fault>{
-  assert_eq!(invocation.extension_id,"flow-extension-draw"); assert_eq!(invocation.capability,"evaluate");
+  assert_eq!(invocation.extension_id,"flow-extension-draw"); assert!(matches!(invocation.capability.as_str(),"evaluate"|"readScene"),"unexpected Draw capability: {}",invocation.capability);
   for _ in 0..250_000 {
-   let step=self.caller.refreshed_turn(TURN,|cx|semio_os_flow::evaluate_invoke_json(&mut self.resources,invocation.request_json.as_bytes(),cx).map_err(Into::into)).expect("original Draw turn");
+   let step=self.caller.refreshed_turn(TURN,|cx|self.bundle.invoke(&invocation.capability,invocation.request_json.as_bytes(),cx).map_err(Into::into)).expect("original registered Draw turn");
    if let Some(failure)=step.refusal {panic!("Draw extension refused: {failure:?}")}
-   if let Some(bytes)=step.payload{self.evaluations += 1;return Ok(bytes)}
+   if let Some(bytes)=step.payload{
+    if invocation.capability=="evaluate" { self.evaluations += 1; } else { self.pages += 1; }
+    return Ok(bytes)
+   }
   }
   panic!("Draw extension failed to publish its canonical reply")
  }
- fn close(mut self){
-  self.resources.begin_close();
-  for _ in 0..250_000 {
-   if self.resources.terminal_is_empty(){break}
-   let demand=self.resources.retirement_demands(TURN.maximum_copy_bytes).expect("Draw resource close quote");
-   let grant=RetainedCloneGrant {maximum_copy_bytes:demand.copy_bytes.max(TURN.maximum_copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1),..TURN};
-   self.caller.turn(grant,|cx|self.resources.close_step(cx)).expect("Draw resource close");
-  }
-  assert!(self.resources.terminal_is_empty()); let stock=self.caller.stock(); self.caller.retire(stock);
- }
+    fn close(mut self) {
+        self.bundle.begin_close();
+        for _ in 0..250_000 {
+            if self.bundle.terminal_is_empty() { break; }
+            let demand = self.bundle.retirement_demands(TURN.maximum_copy_bytes).expect("Draw bundle close quote");
+            let grant = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes.max(TURN.maximum_copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1), ..TURN };
+            self.caller.turn(grant, |cx| self.bundle.close_step(cx)).expect("Draw bundle close");
+        }
+        assert!(self.bundle.terminal_is_empty()); let stock = self.caller.stock(); self.caller.retire(stock);
+    }
 }
-
 async fn drive(app:&mut Mounted,view:&ViewModel,cx:&mut semio_framework_job::StepContext<'_>,draw:&mut DrawHost,initial:Vec<semio_plugin::Effect>){
  let meta=semio_plugin::ActionMeta {view_state:Some(Arc::new(view.clone())),..laws::meta("local")}; let mut effects=initial;
  for _ in 0..100_000 {
@@ -48,7 +54,7 @@ async fn drive(app:&mut Mounted,view:&ViewModel,cx:&mut semio_framework_job::Ste
   if app.has_pending_typed_operations(){effects.extend(laws::settle_registered_typed_operation(app,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut laws::fixture_identity(),cx).await.expect("settle typed operation").effects);}
   let settled=laws::settle_extension_invocations(app,meta.instance_id,&meta,&mut |pending|draw.serve(pending),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut laws::fixture_identity(),cx).await.expect("Draw extension round trip");
   effects.extend(settled.effects);
-  let actions:Vec<_>=std::mem::take(&mut effects).into_iter().filter_map(|effect|match effect {semio_plugin::Effect::DispatchAction{action,args,..}=>Some((action,args)),_=>None}).collect();
+  let actions:Vec<_>=std::mem::take(&mut effects).into_iter().filter_map(|effect|match effect {semio_plugin::Effect::DispatchAction{action,args,delay_ms:0,..}=>Some((action,args)),_=>None}).collect();
   let state=app.tool_run_presence().map(|presence|presence.state.wire_name().to_owned());
   if actions.is_empty() && settled.answered==0 && !app.has_pending_typed_operations() && state.as_deref().is_none_or(|s|matches!(s,"complete"|"aborted"|"faulted"|"finalized")){
    assert!(!matches!(state.as_deref(), Some("aborted" | "faulted")), "viewer preview run ended {state:?}");
@@ -89,6 +95,7 @@ async fn mounted_demo_viewer_evaluates_draws_and_closes() {
     let mut draw = DrawHost::new();
     drive(&mut app, &view, scope.cx(), &mut draw, Vec::new()).await;
     assert!(draw.evaluations > 0, "viewer must invoke the registered Draw operator");
+    assert!(draw.pages > 0, "the viewer reads the drawing in pages from the Draw extension");
     let rendered = laws::render_registered_fixture_app(&mut app, "generation2d.view.preview", &view, scope.cx()).await.expect("mounted viewer render");
     let scene: semio_plugin::Canvas2dScene = laws::decode_fixture_scene_with_lanes(&rendered).expect("canvas scene");
     let layers: serde_json::Value = serde_json::from_str(&scene.layers_json).expect("drawing layers");

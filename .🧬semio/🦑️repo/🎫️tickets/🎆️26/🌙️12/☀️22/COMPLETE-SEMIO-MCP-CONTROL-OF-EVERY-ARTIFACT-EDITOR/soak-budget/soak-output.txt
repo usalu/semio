@@ -1,0 +1,16 @@
+tools action_cancel action_invoke action_prepare artifact_create artifact_export artifact_open artifact_snapshot artifact_state artifact_validate capabilities_describe capabilities_search conflict_resolve context_resolve conversation_reply history_apply history_get history_redo history_undo inference_approve inference_cancel inference_events inference_get inference_list inference_run inference_submit job_cancel job_get transaction_begin transaction_commit transaction_rollback ui_command ui_dialog_open ui_focus ui_reveal ui_state view_apply view_get
+after create  MB
+edit 1 prepare 41.5 invoke 2.5 failed 0  MB
+edit 5 prepare 5.8 invoke 2.4 failed 0  MB
+edit 10 prepare 6.9 invoke 3.1 failed 0  MB
+edit 15 prepare 9 invoke 3.5 failed 0  MB
+edit 20 prepare 8 invoke 5 failed 0  MB
+edit 25 prepare 8.3 invoke 5 failed 0  MB
+edit 30 prepare 8.4 invoke 5.6 failed 0  MB
+edit 35 prepare 11.1 invoke 7.9 failed 0  MB
+edit 40 prepare 9.4 invoke 7.7 failed 0  MB
+ERROR action_invoke 5.5 {"code":"BUDGET_EXCEEDED","details":{"remedy":{"de":"Den Aufruf eingrenzen oder später wiederholen.","en":"Narrow the call or repeat it later."},"summary":{"de":"Der Aufruf braucht mehr, als sein Budget erlaubt.","en":"The call needs more than its budget."}},"message":"guest poll: guest Core wire reserve exceeds its actual grant: purpose=Infrastructure, scope=purpose, headerBytes=144; required ite
+STOPPED at edit 42 not acknowledged; workspace kept at /Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-SEMIO-MCP-CONTROL-OF-EVERY-ARTIFACT-EDITOR/🗑️generated/runtime/soak/run2
+ERROR action_prepare 0.7 {"code":"BUDGET_EXCEEDED","details":{"remedy":{"de":"Den Aufruf eingrenzen oder später wiederholen.","en":"Narrow the call or repeat it later."},"summary":{"de":"Der Aufruf braucht mehr, als sein Budget erlaubt.","en":"The call needs more than its budget."}},"message":"fixed pending command authority is saturated or collided","retryable":true}
+open 1 create 1.5 prepare 0.7 invoke null   MB
+STOPPED at open 1 ; workspace kept at /Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-SEMIO-MCP-CONTROL-OF-EVERY-ARTIFACT-EDITOR/🗑️generated/runtime/soak/run2

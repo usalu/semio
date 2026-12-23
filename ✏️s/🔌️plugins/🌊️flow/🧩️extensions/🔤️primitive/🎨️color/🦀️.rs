@@ -2,7 +2,7 @@
 //! @see https://www.w3.org/TR/css-color-4/#the-hsl-notation
 //! @see https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio
 
-use crate::declaration::{declare, invalid, number_default, port, tagged, text_default};
+use super::declaration::{declare, invalid, number_default, port, tagged, text_default};
 use flow_extension_sdk::authoring::{number, outputs, read_number, read_text, text};
 use neural_engine::{Atom, ChannelSpec, Dictionary, EvalError, Registry, Value};
 

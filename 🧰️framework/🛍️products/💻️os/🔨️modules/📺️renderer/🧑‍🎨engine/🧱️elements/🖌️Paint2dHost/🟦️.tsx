@@ -30,7 +30,9 @@ import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { createDemandFrameScheduler, frameDemandingSessionV1 } from "@semio-tech/framework/canvas/react-renderer";
 import { GestureRecognizer, type ComponentSceneHostProps, type Paint2dScene, type ActionDispatchLifecycleV1, type MergeMode, type UiComponentSceneNode, type PluginContextMenuRequest, type ContextMenuItemSpec } from "@semio-tech/framework";
 import { type RasterWasmSession, createRasterSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
-import { Paint2dImageLedger, parsePaint2dAssets, type Paint2dAssetRecord } from "./🖼️images/🟦️.ts";
+import { Paint2dImageLedger, paint2dAssetAwaited, paint2dImageSlots, parsePaint2dAssets, type Paint2dAssetRecord } from "./🖼️images/🟦️.ts";
+import { Paint2dImagePlaceholders } from "./⏳️image-loading/🟦️.tsx";
+import { pixelLayers } from "./✍️editing/🟦️.ts";
 import { PixelEditingOverlay } from "./✍️editing/🟦️.tsx";
 import { ContentEditingOverlay } from "./✍️editing/🔤️content/🟦️.tsx";
 import { contentTools } from "./✍️editing/🔤️content/🟦️.ts";
@@ -104,33 +106,18 @@ export function base64ToBytes(base64: string): Uint8Array {
 //#endregion Paint2dParsing
 
 //#region Paint2dPaintWitness
-/** 📐️ What one scene asset would hand the compositor, without the pixels: decoded byte length and,
- * for a PNG, the extent its own IHDR declares (`null` when the payload is not a readable PNG). */
-export type Paint2dAssetExtent = { readonly mime: string | null; readonly bytes: number; readonly width: number | null; readonly height: number | null };
+/** 📐️ What one scene asset would hand the compositor, without the pixels: how it is encoded, the extent its record declares
+ * (`null` when it declares none) and whether the picture is here. Nothing is read from the payload. */
+export type Paint2dAssetExtent = { readonly mime: string | null; readonly width: number | null; readonly height: number | null; readonly loaded: boolean };
 
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
-const PNG_IHDR_BASE64_PREFIX_CHARS = 32;
-
-/** 📐️ Reads an asset's extent from the first 24 bytes of its base64 payload (signature + IHDR), so a
- * multi-megabyte texture costs the same as a swatch.
- * @see https://www.w3.org/TR/png-3/#11IHDR */
-export function paint2dAssetExtent(asset: Partial<Paint2dAssetRecord> | undefined): Paint2dAssetExtent {
-  const data = typeof asset?.data === "string" ? asset.data : "";
-  const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
-  const extent = { mime: typeof asset?.mime === "string" ? asset.mime : null, bytes: Math.max(0, Math.floor((data.length * 3) / 4) - padding), width: null, height: null };
-  try {
-    const head = atob(data.slice(0, PNG_IHDR_BASE64_PREFIX_CHARS));
-    if (head.length < 24 || PNG_SIGNATURE.some((byte, index) => head.charCodeAt(index) !== byte) || head.slice(12, 16) !== "IHDR") return extent;
-    const read = (offset: number): number => ((head.charCodeAt(offset) << 24) | (head.charCodeAt(offset + 1) << 16) | (head.charCodeAt(offset + 2) << 8) | head.charCodeAt(offset + 3)) >>> 0;
-    return { ...extent, width: read(16), height: read(20) };
-  } catch {
-    return extent;
-  }
+export function paint2dAssetExtent(asset: Partial<Paint2dAssetRecord> | null | undefined): Paint2dAssetExtent {
+  const size = (value: unknown): number | null => (typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null);
+  return { mime: typeof asset?.mime === "string" ? asset.mime : null, width: size(asset?.width), height: size(asset?.height), loaded: typeof asset?.data === "string" };
 }
 
 /** 🔬️ The paint witness a raster surface publishes on its own element, the `paint-2d` twin of
  * `World3dHost`'s `data-meshes-json`/`data-instances-json`: `layersJson` is the layer forest the
- * compositor draws, `assetsJson` maps every image key to its {@link Paint2dAssetExtent}. The raw base64
+ * compositor draws, `assetsJson` maps every image key to its {@link Paint2dAssetExtent}. The raw payload
  * never reaches the DOM — only its extent — so a real texture adds a few dozen bytes, not megabytes.
  * Unparseable input publishes `[]`/`{}`, the same verdict the compositor reaches. */
 export function paint2dPaintWitnessDom(documentSyncJson: string | undefined, assetsJson: string | undefined): { readonly layersJson: string; readonly assetsJson: string } {
@@ -247,7 +234,9 @@ function Paint2dCanvasSurface({
   const [cameraRef] = useState(() => observedCameraRefV1(parsePaint2dCameraJson(scene.cameraJson)));
   const documentSyncRef = useRef<string | null>(null);
   const assetsRef = useRef<string | null>(null);
+  const slotsRef = useRef<string | null>(null);
   const [images] = useState(() => new Paint2dImageLedger(base64ToBytes));
+  const [blankImages, setBlankImages] = useState("");
   const cameraHeldRef = useRef(false);
   const cameraFrameRef = useRef<number | null>(null);
   const marqueeRef = useRef<{ tracking: boolean; active: boolean; start: { x: number; y: number }; points: { x: number; y: number }[] }>({
@@ -270,7 +259,18 @@ function Paint2dCanvasSurface({
   const canvasUnavailableLabel = useLabel("ui.host.canvasUnavailable");
   const paintWitness = useMemo(() => paint2dPaintWitnessDom(scene.documentSyncJson, scene.assetsJson), [scene.documentSyncJson, scene.assetsJson]);
   const viewSnap = useViewSnap(scene.documentSyncJson, paintWitness.assetsJson, scene.selectionJson, scene.editingOptions.viewAids, cameraRef);
+  const placeholderLayers = useMemo(() => {
+    const blank = new Set(blankImages ? (JSON.parse(blankImages) as string[]) : []);
+    if (blank.size === 0) return [];
+    try {
+      return pixelLayers(scene.documentSyncJson, paintWitness.assetsJson).filter((layer) => layer.visible && layer.imageKey !== null && blank.has(layer.imageKey));
+    } catch {
+      return [];
+    }
+  }, [blankImages, scene.documentSyncJson, paintWitness.assetsJson]);
   const showPreview = useTransformPreview(sessionRef, scene.documentSyncJson, documentSyncRef);
+  const showRetouchPreview = useTransformPreview(sessionRef, scene.documentSyncJson, documentSyncRef);
+  const composited = useCallback(() => !sessionRef.current || (JSON.parse(sessionRef.current.renderProgressJson()) as { pending: boolean }).pending === false, []);
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>, lifecycle?: ActionDispatchLifecycleV1) => {
@@ -401,9 +401,12 @@ function Paint2dCanvasSurface({
         return;
       }
     }
-    if (assetsRef.current !== scene.assetsJson) {
-      images.sync(session, parsePaint2dAssets(scene.assetsJson));
+    if (assetsRef.current !== scene.assetsJson || slotsRef.current !== scene.documentSyncJson) {
+      const assets = parsePaint2dAssets(scene.assetsJson);
+      images.sync(session, assets, paint2dImageSlots(scene.documentSyncJson));
       assetsRef.current = scene.assetsJson;
+      slotsRef.current = scene.documentSyncJson;
+      setBlankImages(JSON.stringify(Object.keys(assets).filter((key) => paint2dAssetAwaited(assets[key]) && !images.shows(key) && !images.first(key))));
     }
     session.setActiveUtility(scene.activeUtility);
     session.setBrushSize(scene.brushSize);
@@ -849,6 +852,7 @@ function Paint2dCanvasSurface({
           {canvasUnavailableLabel}: {attachError}
         </div>
       ) : null}
+      <Paint2dImagePlaceholders layers={placeholderLayers} camera={cameraRef} />
       {marqueeOverlay?.shape === "rect" ? <SelectionMarquee coverage={marqueeOverlay.coverage} shape="rect" rect={marqueeOverlay.rect} /> : null}
       {marqueeOverlay?.shape === "polygon" ? <SelectionMarquee coverage={marqueeOverlay.coverage} shape="polygon" points={marqueeOverlay.points} /> : null}
       {isNavigator && overlayRect ? <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: overlayRect.x, top: overlayRect.y, width: overlayRect.width, height: overlayRect.height }} /> : null}
@@ -871,7 +875,7 @@ function Paint2dCanvasSurface({
       {!isNavigator && !isViewer ? (
         <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
       ) : null}
-      {!isNavigator && !isViewer && !contentTools.has(scene.activeUtility) && <PixelEditingOverlay documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} />}
+      {!isNavigator && !isViewer && <PixelEditingOverlay suspended={contentTools.has(scene.activeUtility)} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
       {!isNavigator && !isViewer && <ContentEditingOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} activeUtility={scene.activeUtility} shapeKind={scene.editingOptions.paintTools?.shapeKind ?? "rectangle"} shapeSides={scene.editingOptions.paintTools?.shapeSides ?? 3} textEdit={scene.textEdit} camera={cameraRef} container={containerRef} dispatch={dispatch} />}
       {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} />}
       {!isNavigator && !isViewer && <ViewAidsOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} aids={scene.editingOptions.viewAids} grabGuides={scene.activeUtility === "selectLayers"} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} />}

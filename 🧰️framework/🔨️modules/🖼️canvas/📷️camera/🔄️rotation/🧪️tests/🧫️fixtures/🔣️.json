@@ -1,0 +1,20 @@
+{
+  "viewport": [800, 600],
+  "points": [
+    { "camera": { "x": 100, "y": 50, "zoom": 2, "degrees": 0 }, "document": [110, 70], "screen": [420, 340] },
+    { "camera": { "x": 100, "y": 50, "zoom": 2, "degrees": 90 }, "document": [110, 70], "screen": [360, 320] },
+    { "camera": { "x": 100, "y": 50, "zoom": 2, "degrees": 180 }, "document": [110, 70], "screen": [380, 260] },
+    { "camera": { "x": 100, "y": 50, "zoom": 2, "degrees": 270 }, "document": [110, 70], "screen": [440, 280] },
+    { "camera": { "x": 0, "y": 0, "zoom": 1, "degrees": 45 }, "document": [100, 100], "screen": [400, 441.4213562373095] },
+    { "camera": { "x": -20, "y": 30, "zoom": 0.5, "degrees": 30 }, "document": [180, 30], "screen": [486.60254037844385, 350] }
+  ],
+  "visible": [
+    { "camera": { "x": 100, "y": 50, "zoom": 2, "degrees": 0 }, "bounds": [-100, -100, 400, 300] },
+    { "camera": { "x": 100, "y": 50, "zoom": 2, "degrees": 90 }, "bounds": [-50, -150, 300, 400] }
+  ],
+  "fit": [
+    { "content": [0, 0, 2000, 1000], "padding": 20, "degrees": 0, "limits": [0.05, 32], "camera": { "x": 1000, "y": 500, "zoom": 0.38, "degrees": 0 } },
+    { "content": [0, 0, 2000, 1000], "padding": 20, "degrees": -270, "limits": [0.05, 32], "camera": { "x": 1000, "y": 500, "zoom": 0.28, "degrees": 90 } },
+    { "content": [10, 10, 0, 0], "padding": 20, "degrees": 12, "limits": [0.05, 32], "camera": { "x": 10, "y": 10, "zoom": 1, "degrees": 12 } }
+  ]
+}

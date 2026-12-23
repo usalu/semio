@@ -36,6 +36,7 @@ line = rename layout
      | set frame flags
      | update paragraph style
      | update text frame
+     | update card frame
      | update layer
      | create character style
      | delete character style
@@ -52,7 +53,19 @@ line = rename layout
      | reorder frame
      | drag frames
      | rotate frames
-     | scale frames ;
+     | scale frames
+     | create paragraph style
+     | delete paragraph style
+     | create parent page
+     | delete parent page
+     | create spread
+     | delete spread
+     | set page spread
+     | reorder layer
+     | set parent page content
+     | replace document
+     | set page background drawing
+     | delete layer ;
 rename layout = 'rename-layout', space, text ;
 change print target = 'change-print-target', space, [ text ] ;
 change data fields = 'change-data-fields', space, [ text ] ;
@@ -107,9 +120,21 @@ set page guides = 'set-page-guides', space, id, space, block ;
 set story runs = 'set-story-runs', space, id, space, block ;
 update link = 'update-link', space, id, space, number, space, number, space, number, space, [ text ] ;
 set page overrides = 'set-page-overrides', space, id, space, block ;
-create layer = 'create-layer', space, id, space, id, space, text, space, [ number ], space, [ boolean ] ;
+create layer = 'create-layer', space, id, space, id, space, text, space, [ number ] ;
 set frame layer = 'set-frame-layer', space, id, space, id, space, id ;
-reorder frame = 'reorder-frame', space, id, space, id, space, boolean ;
+reorder frame = 'reorder-frame', space, id, space, id, space, number ;
 drag frames = 'drag-frames', space, id, space, block, space, number, space, number ;
 rotate frames = 'rotate-frames', space, id, space, block, space, number, space, number, space, number ;
 scale frames = 'scale-frames', space, id, space, block, space, number, space, number, space, number, space, number ;
+create paragraph style = 'create-paragraph-style', space, block, space, [ number ] ;
+delete paragraph style = 'delete-paragraph-style', space, id ;
+create parent page = 'create-parent-page', space, block, space, [ number ] ;
+delete parent page = 'delete-parent-page', space, id ;
+create spread = 'create-spread', space, block, space, [ number ] ;
+delete spread = 'delete-spread', space, id ;
+set page spread = 'set-page-spread', space, id, space, id, space, [ number ] ;
+reorder layer = 'reorder-layer', space, id, space, id, space, number ;
+set parent page content = 'set-parent-page-content', space, id, space, block, space, block ;
+replace document = 'replace-document', space, block ;
+set page background drawing = 'set-page-background-drawing', space, id, space, [ block ] ;
+delete layer = 'delete-layer', space, id, space, id ;

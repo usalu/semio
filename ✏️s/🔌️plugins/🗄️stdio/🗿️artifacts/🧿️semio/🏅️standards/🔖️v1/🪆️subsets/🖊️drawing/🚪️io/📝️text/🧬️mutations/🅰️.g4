@@ -21,7 +21,7 @@ ungroup: 'ungroup' ':' nodePath;
 flatten: 'flatten' ':' nodePath;
 unflatten: 'unflatten' ':' nodePath ',' node;
 replacePath: 'replacePath' ':' nodePath ',' segmentList;
-replaceFill: 'replaceFill' ':' HEX ',' optionRgba;
+replaceFill: 'replaceFill' ':' HEX ',' optionRgba ',' optionHex;
 changeStrokeColor: 'changeStrokeColor' ':' HEX ',' optionRgba;
 changeStrokeWidth: 'changeStrokeWidth' ':' HEX ',' optionNumber;
 

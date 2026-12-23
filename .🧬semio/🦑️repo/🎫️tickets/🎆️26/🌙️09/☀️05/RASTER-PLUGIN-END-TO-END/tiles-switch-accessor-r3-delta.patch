@@ -1,0 +1,115 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs	2026-12-23 17:03:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs	2026-12-23 17:03:06
+@@ -69,26 +69,39 @@
+ 
+ /// 🧩️ Names every materialized image of `document.assets` by the content digest of its child handle, as
+ /// `{ assetId: { digest, mime, width, height, data } }`. The bytes of a digest are PNG-encoded once and
+-/// reused until no snapshot owns that content any more; a handle without materialized content is omitted.
++/// reused until no snapshot owns that content any more. An image whose pixels are not here yet keeps its record, marked
++/// `pending` and without `data`: the host keeps what it shows for that key, and nobody takes the image for removed.
+ ///
+ /// @see the paint host's image ledger (`🖌️Paint2dHost/🖼️images`), which decodes a digest only when its canvas lacks it
+ pub fn assets_json_from_document(document: &RasterSnapshot) -> String {
+     ENCODED_IMAGES.with_borrow_mut(|memo| {
+-        let resolved: BTreeMap<&str, (&str, (u32, u32), Rc<str>)> = document.assets.keys().filter_map(|asset_id| {
++        let resolved: BTreeMap<&str, (&str, Option<(u32, u32)>, Option<Rc<str>>)> = document.assets.keys().filter_map(|asset_id| {
+             let handle = document.assets.get(asset_id)?;
+-            let (width, height) = asset_extent(handle).ok()?;
+-            let data = encoded_image(memo, handle, width, height)?;
+-            Some((asset_id.as_str(), (handle.child_id.as_str(), (width, height), data)))
++            let extent = asset_extent(handle).ok();
++            let data = if asset_pixels(handle, &InlineAssets).is_err() {
++                None
++            } else {
++                let (width, height) = extent?;
++                Some(encoded_image(memo, handle, width, height)?)
++            };
++            Some((asset_id.as_str(), (handle.child_id.as_str(), extent, data)))
+         }).collect();
+         memo.retain(|_, entry| entry.owner.strong_count() > 0);
+         let quoted = |text: &str| semio_framework_pack_json::to_string(&Value::String(text.to_owned()));
+-        let mut json = String::with_capacity(2 + resolved.values().map(|(_, _, data)| data.len() + 192).sum::<usize>());
++        let mut json = String::with_capacity(2 + resolved.values().map(|(_, _, data)| data.as_ref().map_or(0, |data| data.len()) + 192).sum::<usize>());
+         json.push('{');
+-        for (asset_id, (digest, (width, height), data)) in resolved {
++        for (asset_id, (digest, extent, data)) in resolved {
+             if json.len() > 1 {
+                 json.push(',');
+             }
+-            let _ = write!(json, "{}:{{\"digest\":{},\"mime\":\"image/png\",\"width\":{},\"height\":{},\"data\":\"{data}\"}}", quoted(asset_id), quoted(digest), width, height);
++            let _ = write!(json, "{}:{{\"digest\":{},\"mime\":\"image/png\"", quoted(asset_id), quoted(digest));
++            if let Some((width, height)) = extent {
++                let _ = write!(json, ",\"width\":{width},\"height\":{height}");
++            }
++            let _ = match data {
++                Some(data) => write!(json, ",\"data\":\"{data}\"}}"),
++                None => write!(json, ",\"pending\":true}}"),
++            };
+         }
+         json.push('}');
+         json
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:03:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:03:06
+@@ -56,3 +56,18 @@
+     assert_eq!(scene_image_census().1, 0);
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(empty);
+ }
++
++/// ⏳️ An image whose pixels are not here keeps its record, so that no host releases it as removed.
++#[test]
++fn a_pending_image_keeps_its_record_without_data() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json")).unwrap();
++    let expected = &fixture["manifest"]["pending"];
++    let present = semio_s_artifact_raster_raster_model::asset_from_pixels("present", 1, 1, vec![1, 2, 3, 255]);
++    let absent = semio_s_artifact_raster_raster_model::RasterAssetChild::new(expected["digest"].as_str().unwrap().into(), present.target.clone());
++    let mut document = empty_raster_document();
++    assert!(document.assets.insert("absent".into(), absent).is_ok());
++    assert!(document.assets.insert("present".into(), present).is_ok());
++    let manifest: serde_json::Value = serde_json::from_str(&assets_json_from_document(&document)).unwrap();
++    assert_eq!(&manifest["absent"], expected);
++    assert!(manifest["present"]["data"].is_string() && manifest["present"].get("pending").is_none());
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts	2026-12-23 17:03:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts	2026-12-23 17:03:06
+@@ -6,6 +6,7 @@
+ import { resolve } from "node:path";
+ import sharp from "sharp";
+ import fixture from "./🧫️fixtures/🔣️.json";
++import { Paint2dImageLedger } from "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️images/🟦️.ts";
+ import { rustLex } from "../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/📋️orchestration/🦀️rust-tokens/🟦️.ts";
+ 
+ const root = resolve(import.meta.dir, "../../../../../../../../../../../..");
+@@ -42,6 +43,16 @@
+     expect(at).toBeGreaterThan(-1);
+     const sentences = table.slice(at, at + 16).filter((text) => text.startsWith('"')).slice(1, 3);
+     expect(sentences.map((text) => JSON.parse(text))).toEqual([fixture.pending.en, fixture.pending.de]);
++  });
++
++  test("a paint host keeps the picture of a pending image and releases only a removed one", () => {
++    const calls: string[] = [];
++    const sink = { uploadRasterImageKey: (key: string) => void calls.push(`upload ${key}`), shareRasterImageKey: () => false, releaseRasterImageKey: (key: string) => void calls.push(`release ${key}`), holdsRasterImageKey: () => true };
++    const ledger = new Paint2dImageLedger(() => new Uint8Array(1));
++    ledger.sync(sink, { layer: fixture.manifest.present });
++    ledger.sync(sink, { layer: fixture.manifest.pending });
++    ledger.sync(sink, {});
++    expect(calls).toEqual(["upload layer", "release layer"]);
+   });
+ 
+   test("sharp keeps every fixture image byte for byte", async () => {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	2026-12-23 17:03:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	2026-12-23 17:03:06
+@@ -8,6 +8,10 @@
+     "en": "Waiting for parts of the image. Try again when the image has loaded.",
+     "de": "Warten auf Teile des Bildes. Nach dem Laden des Bildes erneut versuchen."
+   },
++  "manifest": {
++    "present": { "digest": "raster-asset-1111111111111111", "mime": "image/png", "width": 1, "height": 1, "data": "iVBORw0KGgo=" },
++    "pending": { "digest": "raster-asset-0000000000000000", "mime": "image/png", "pending": true }
++  },
+   "law": {
+     "door": "🧬️schema/🖼️asset-pixels/🦀️.rs",
+     "doors": ["local_owner", "into_typed_retained_parts", "asset_carried", "raster_image"],

@@ -1,10 +1,9 @@
 //! 🖼️ Raster play app — the composite window: the main paintable 2D surface.
 
 use crate::config::RasterConfig;
-use crate::{raster_scene, text_overlay};
+use crate::{publish_raster_scene, raster_spine, text_overlay};
+use semio_s_artifact_raster_raster_editor_session::press_ledger::publish_presses;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot as RasterDocument;
-use semio_plugin::plugin_app_close_prelude::SurfaceKind as ContractSurfaceKind;
-use semio_plugin::scene_surface;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
@@ -56,13 +55,29 @@ pub fn window_measures(selection_merge: &str, labels: &crate::terminology::Raste
 //#region 🔖️Render
 /// 🎬️ Encodes the shared `Paint2dScene` behind the semantic surface contract — the app's controller is
 /// resolved by the host from the owning app instance now, so the surface node carries only the scene.
-pub fn render(document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, active_utility: &str, selection_merge: &str, selected_ids: &[String], hovered_id: Option<&str>, cancellation:Option<semio_plugin::Paint2dSelectionCancellation>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    let mut scene=raster_scene(document, config, active_utility, "composite", selected_ids, hovered_id);
+pub fn render(document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, active_utility: &str, selection_merge: &str, selected_ids: &[String], hovered_id: Option<&str>, cancellation:Option<semio_plugin::Paint2dSelectionCancellation>, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+    let scene = raster_spine(document, config, active_utility, "composite", selected_ids, hovered_id);
+    publish(scene, document, config, window, selection_merge, cancellation, locale, requests)
+}
+
+/// 🖊️ [`render`] for a live window: its `documentSyncJson` also names the presses of this person that `history`, the
+/// history of the painted document, contains.
+#[expect(clippy::too_many_arguments, reason = "The render inputs of render plus the press authority.")]
+pub fn render_with_presses(document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, active_utility: &str, selection_merge: &str, selected_ids: &[String], hovered_id: Option<&str>, cancellation: Option<semio_plugin::Paint2dSelectionCancellation>, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>, press_window: Option<(u32, &str)>, history: &semio_plugin::HistoryView) -> UiAssemblyResult<BuiltNode> {
+    let mut scene = raster_spine(document, config, active_utility, "composite", selected_ids, hovered_id);
+    if let Some((instance, window_id)) = press_window {
+        publish_presses(&mut scene.document_sync_json, instance, window_id, history);
+    }
+    publish(scene, document, config, window, selection_merge, cancellation, locale, requests)
+}
+
+#[expect(clippy::too_many_arguments, reason = "The render inputs of render after its spine.")]
+fn publish(mut scene: semio_plugin::Paint2dScene, document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, selection_merge: &str, cancellation: Option<semio_plugin::Paint2dSelectionCancellation>, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
     scene.camera_json = window.map(|window| semio_framework_pack_json::to_json_string(&window.viewport)).unwrap_or_else(|| semio_framework_pack_json::to_json_string(&semio_s_artifact_raster_raster_model::RasterCamera::default()));
     scene.selection_cancellation=cancellation;
     scene.selection_merge=Some(selection_merge.into());
     scene.text_edit=text_overlay(document, config);
-    scene_surface(RASTER_PLAY_SURFACE_COMPOSITE, ContractSurfaceKind::Paint2d, &scene, semio_plugin::surface_name(locale, "Raster canvas", "Rasterfläche"), None)
+    publish_raster_scene(RASTER_PLAY_SURFACE_COMPOSITE, scene, document, semio_plugin::surface_name(locale, "Raster canvas", "Rasterfläche"), semio_s_artifact_raster_raster_fault_notices::raster_surface_too_large(locale), requests)
 }
 //#endregion 🔖️Render
 

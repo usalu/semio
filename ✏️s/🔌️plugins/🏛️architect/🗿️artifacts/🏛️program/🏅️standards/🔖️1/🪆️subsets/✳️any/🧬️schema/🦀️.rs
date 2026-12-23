@@ -33,8 +33,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: ARCHITECT_PROGRAM_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.xlsx".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into()],
+        export_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.semio".into(), "stdio.tsv".into(), "stdio.txt".into(), "stdio.xlsx".into(), "stdio.zip".into()],
+        import_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.semio".into(), "stdio.txt".into()],
     }
 }
 //#endregion 🔖️ArtifactKind

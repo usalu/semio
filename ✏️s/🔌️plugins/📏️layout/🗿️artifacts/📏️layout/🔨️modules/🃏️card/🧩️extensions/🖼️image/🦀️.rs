@@ -467,6 +467,14 @@ impl ImageJob {
 }
 
 impl CardJob for ImageJob {
+    fn bytes(&self) -> usize {
+        match &self.stage {
+            Stage::Decode { plan, .. } => plan.stored[0] * plan.stored[1] * 4 + plan.out[0] * plan.out[1] * 4,
+            Stage::Sample { image, out, .. } => image.len() + out.capacity(),
+            Stage::Open | Stage::Finished(_) => 0,
+        }
+    }
+
     fn step(&mut self, budget: CardBudget, _: &dyn CardServices) -> CardTurn {
         if let Err(issue) = self.advance(budget.units.max(1)) {
             self.stage = Stage::Finished(CardTurn::Refused { issue });

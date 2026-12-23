@@ -2,13 +2,13 @@
 import { treeDataActivation } from "@semio-tech/ui-react";
 import { createContinuationScheduler } from "@semio-tech/framework-async";
 import { createVirtualContinuationHost } from "@semio-tech/framework-async/continuation/testing/oracle";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { Blob as NodeBlob } from "node:buffer";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SemioFaultError, actionSemanticsForKind, type Fault, type InvocationResponse } from "@semio-tech/framework";
 import { buildCommandCategoryTree, buildCommandCategoryTabs, encodeEffectActionInvocation, encodeEffectCommandInvocation, resolveEffectCommandV1, type ResolvedCommand, type ResolvedActionArgDef, dispatchOpenedFiles, IMPORT_CHUNK_BYTES, importPayloadChunks, scheduleDispatchAction, sampleMediaFrameTimestampsMs, runTier2VideoFrames, requestMediaFramesSourceV1, runMediaFramesV1 } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import "../🧰️engine-contract-helpers/🟦️.ts";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
 import { applyDispatchActionEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts";
-import { decodeOneMp4Frame } from "../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import documentLoad from "./🔣️document-load.json" with { type: "json" };
 
 describe("a dispatched host effect and its document load", () => {
@@ -227,8 +227,10 @@ describe("buildCommandCategoryTree / buildCommandCategoryTabs (command palette a
 });
 
 describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, D5 RequestMediaFrames)", () => {
+  beforeEach(() => vi.stubGlobal("Blob", NodeBlob));
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("encodes recursive host-effect actions as fully scoped JSON at the runtime boundary", () => {
@@ -378,10 +380,10 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     ]);
   });
 
-  it("sampleMediaFrameTimestampsMs (D5): steps by sampleStride/fpsHint seconds, capped at maxFrames", () => {
+  it("sampleMediaFrameTimestampsMs (D5): steps by sampleStride/fpsHint seconds, spread over the whole clip at maxFrames", () => {
     const stepAt5_30 = (5 / 30) * 1000;
-    expect(sampleMediaFrameTimestampsMs(1000, 5, 0, 30)).toEqual([0, 1, 2, 3, 4, 5].map((k) => k * stepAt5_30));
-    expect(sampleMediaFrameTimestampsMs(1000, 5, 2, 30)).toEqual([0, stepAt5_30]);
+    expect(sampleMediaFrameTimestampsMs(1000, 5, 0, 30)).toEqual([0, 1, 2, 3, 4, 5].map((k) => (k * 5 * 1000) / 30));
+    expect(sampleMediaFrameTimestampsMs(1000, 5, 2, 30)).toEqual([0, (29 * 1000) / 30]);
     const stepAt1_30 = (1 / 30) * 1000;
     expect(sampleMediaFrameTimestampsMs(100, 0, 0, 0)).toEqual([0, 1, 2].map((k) => k * stepAt1_30));
     expect(sampleMediaFrameTimestampsMs(0, 5, 10, 30)).toEqual([]);
@@ -454,6 +456,7 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     expect(dispatchOne).toHaveBeenCalledTimes(1);
     const [action, args] = dispatchOne.mock.calls[0]! as [string, Record<string, unknown>];
     expect(action).toBe("fallback");
+    expect(args).toMatchObject({ chunk: 0, chunkCount: 1 });
     expect(args.name).toBe("video");
     expect(String(args.payload)).toMatch(/^data:video\/mp4;base64,/);
   });
@@ -521,33 +524,4 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     }
   });
 
-  it("decodeOneMp4Frame (D5): every VideoDecoder is closed, after a captured frame and after a configure, decode or flush failure", async () => {
-    mockCanvasCapture();
-    const decoders: { closed: boolean }[] = [];
-    const install = (fail: "none" | "configure" | "decode" | "flush") => {
-      (window as unknown as Record<string, unknown>).EncodedVideoChunk = class { readonly init: unknown;constructor(init: unknown) {this.init=init;} };
-      (window as unknown as Record<string, unknown>).VideoDecoder = class {
-        readonly record = { closed: false };
-        readonly init: { output: (frame: unknown) => void; error: (error: unknown) => void };
-        constructor(init: { output: (frame: unknown) => void; error: (error: unknown) => void }) {this.init=init; decoders.push(this.record); }
-        configure() { if (fail === "configure") throw new Error("configure failed"); }
-        decode() { if (fail === "decode") throw new Error("decode failed"); this.init.output({ codedWidth: 2, codedHeight: 2, close: () => {} }); }
-        flush() { return fail === "flush" ? Promise.reject(new Error("flush failed")) : Promise.resolve(); }
-        close() { if (this.record.closed) throw new Error("closed twice"); this.record.closed = true; }
-      };
-    };
-    const track = { width: 2, height: 2, codec: "avc1" as const, description: new Uint8Array([1, 0x42, 0, 0x1e]), samples: [{ offset: 0, size: 1, timestampMs: 0, isSync: true }, { offset: 1, size: 1, timestampMs: 33, isSync: false }] };
-    try {
-      install("none");
-      expect(await decodeOneMp4Frame(track, new Uint8Array(2), 1)).toMatchObject({ width: 2, height: 2 });
-      for (const fail of ["configure", "decode", "flush"] as const) {
-        install(fail);
-        await expect(decodeOneMp4Frame(track, new Uint8Array(2), 1)).rejects.toThrow(`${fail} failed`);
-      }
-      expect(decoders.map((decoder) => decoder.closed)).toEqual([true, true, true, true]);
-    } finally {
-      delete (window as unknown as Record<string, unknown>).VideoDecoder;
-      delete (window as unknown as Record<string, unknown>).EncodedVideoChunk;
-    }
-  });
 });

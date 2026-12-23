@@ -42,6 +42,8 @@ pub(super) fn input_node(document: &UiDocumentTree, record: &UiNodeRecord, contr
         max: props.max,
         step: props.step.or_else(|| props.precision.filter(|_| props.kind == ui_contract::InputKind::Number).map(|precision| 10_f64.powi(-i32::from(precision.min(ui_contract::UI_NUMBER_PRECISION_MAX))) / props.display_factor.unwrap_or(1.0))),
         accept: props.accept.as_ref().map(|value| value.as_str().to_string()),
+        max_length: props.max_length,
+        max_bytes: props.max_bytes,
         precision: props.precision.filter(|_| props.kind == ui_contract::InputKind::Number),
         snaps: if props.kind == ui_contract::InputKind::Number { props.snaps.iter().copied().collect() } else { Vec::new() },
         display_factor: props.display_factor.filter(|_| props.kind == ui_contract::InputKind::Number),

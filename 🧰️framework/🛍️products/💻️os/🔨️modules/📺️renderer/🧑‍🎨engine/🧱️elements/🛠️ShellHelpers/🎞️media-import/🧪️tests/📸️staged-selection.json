@@ -1,0 +1,30 @@
+{
+  "law": "A selection keeps every file whose data URL one staged import holds and names the others.",
+  "files": [
+    {
+      "name": "small.jpg",
+      "bytes": 3
+    },
+    {
+      "name": "limit.jpg",
+      "bytes": "maximum"
+    },
+    {
+      "name": "huge.jpg",
+      "bytes": "maximum+200"
+    },
+    {
+      "name": "after.jpg",
+      "bytes": 5
+    }
+  ],
+  "admitted": [
+    "small.jpg",
+    "limit.jpg",
+    "after.jpg"
+  ],
+  "refused": [
+    "huge.jpg"
+  ],
+  "admittedFileBytes": 41943040
+}

@@ -1,0 +1,10 @@
+{
+  "columns": 318,
+  "rows": 318,
+  "textureEdge": 1024,
+  "checkerEdge": 64,
+  "vertices": 101761,
+  "triangles": 202248,
+  "previewMaximumTriangles": 30000,
+  "previewMaximumTextureEdge": 512
+}

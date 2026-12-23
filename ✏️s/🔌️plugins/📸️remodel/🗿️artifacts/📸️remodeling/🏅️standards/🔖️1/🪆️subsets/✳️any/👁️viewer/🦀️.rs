@@ -90,7 +90,7 @@ impl ArtifactViewer for RemodelingViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> UiAssemblyResult<ComponentTree> {
         match body_key {
-            model::BODY_KEY => model::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            model::BODY_KEY => model::render_with_resources(doc.snapshot, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref()).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -115,3 +115,12 @@ pub fn create_remodeling_viewer() -> semio_plugin::AppDefinition {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::RemodelingViewer>>(super::create_remodeling_viewer).await;
+    }
+}

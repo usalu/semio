@@ -488,6 +488,9 @@ pub mod binary;
 #[path = "📝️text/🦀️.rs"]
 pub mod text;
 
+#[path = "🛰️hubs/🦀️.rs"]
+pub mod hubs;
+
 
 pub mod derived_construction {
     use semio_s_artifact_process_process3d_model_diff::Process3dDiff;

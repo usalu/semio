@@ -1,0 +1,21 @@
+{
+  "names": [
+    {"name": "x", "protected": true},
+    {"name": "X", "protected": true},
+    {"name": "x-old", "protected": false},
+    {"name": "xp", "protected": false},
+    {"name": "p", "protected": false}
+  ],
+  "fillers": ["new-1", "new-2"],
+  "entries": [
+    {"name": "lane-stale", "files": [{"path": "a.bin", "bytes": 5000, "ageHours": 100}], "verdict": "aged"},
+    {"name": "lane-fresh-image", "files": [{"path": "p/inner/image.sparseimage", "bytes": 8192, "ageHours": 1}], "verdict": "young"},
+    {"name": "lane-sparse", "files": [{"path": "image.sparseimage", "bytes": 67108864, "sparse": true, "ageHours": 100}], "verdict": "aged"},
+    {"name": "lane-link", "files": [{"path": "a.bin", "bytes": 100, "ageHours": 100}], "link": "outside", "verdict": "aged"},
+    {"name": "x", "files": [{"path": "p/cache.sparseimage", "bytes": 4096, "ageHours": 100}], "verdict": "protected"},
+    {"name": "lane-held", "files": [{"path": "a.bin", "bytes": 100, "ageHours": 100}], "held": true, "verdict": "open-handle"},
+    {"name": "lane-holds-mount", "files": [{"path": "m/volume.bin", "bytes": 40000, "ageHours": 100}, {"path": "own.bin", "bytes": 100, "ageHours": 100}], "mounts": ["m"], "verdict": "mounted"},
+    {"name": "lane-is-mount", "files": [{"path": "volume.bin", "bytes": 40000, "ageHours": 100}], "mounts": ["."], "verdict": "mounted"}
+  ],
+  "folderAgeHours": 100
+}

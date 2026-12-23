@@ -86,6 +86,8 @@ pub enum SlideShapeDiff {
         frame: Option<SlideFrameDiff>,
         #[value(default, skip_serializing_if = "Option::is_none")]
         kind: Option<PlaceholderKind>,
+        #[value(default, skip_serializing_if = "Option::is_none")]
+        blocks: Option<DocBlocksDiff>,
     },
     Replace {
         shape: SlideShape,

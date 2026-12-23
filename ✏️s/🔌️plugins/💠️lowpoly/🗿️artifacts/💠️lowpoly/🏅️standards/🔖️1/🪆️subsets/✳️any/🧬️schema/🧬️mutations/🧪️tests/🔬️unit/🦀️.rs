@@ -6,7 +6,7 @@ use protocol::{ColdMutation, Mutation};
 
 fn tiny_object(id: &str, name: &str) -> LowpolyObject {
     let mesh = default_snapshot().objects[0].mesh.clone();
-    LowpolyObject { mesh_state:None, id: id.into(), name: name.into(), transform: Default::default(), smooth_shading: false, mesh, paint_layers: Vec::new(), mesh_content: String::new() }
+    LowpolyObject { texture_size: None, mesh_state:None, id: id.into(), name: name.into(), transform: Default::default(), smooth_shading: false, mesh, paint_layers: Vec::new(), mesh_content: String::new() }
 }
 
 //#region ⚖️SemanticLaws
@@ -44,29 +44,7 @@ async fn move_object_obeys_the_inverse_law() {
 
 //#region 🔖️OutcomeLaws
 /// ✅️ 26/08/16 MUTATION-OUTCOMES-MERGE-POLICIES-AND-FIRST-CLASS-CONFLICTS §C2 laws — one per
-/// representative verb family: `assert_missing_target_is_error`/`assert_fatal_never_applies`
-/// above, `assert_outcome_policy_matrix` below (create, delete, move, rename).
-#[semio_framework_async_macros::async_test]
-async fn delete_object_missing_target_is_an_error() {
-    let base = default_snapshot();
-    let mutation = LowpolyMutation::DeleteObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::delete_object::DeleteObject { id: "does-not-exist".into() });
-    protocol::os_spr::protocol_laws::assert_missing_target_is_error(&base, &mutation).await;
-}
-
-#[semio_framework_async_macros::async_test]
-async fn move_object_missing_target_is_an_error() {
-    let base = default_snapshot();
-    let mutation = LowpolyMutation::MoveObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::move_object::MoveObject { id: "does-not-exist".into(), new_position: [1.0, 2.0, 3.0] });
-    protocol::os_spr::protocol_laws::assert_missing_target_is_error(&base, &mutation).await;
-}
-
-#[semio_framework_async_macros::async_test]
-async fn rename_object_missing_target_is_an_error() {
-    let base = default_snapshot();
-    let mutation = LowpolyMutation::RenameObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::rename_object::RenameObject { id: "does-not-exist".into(), new_name: "X".into() });
-    protocol::os_spr::protocol_laws::assert_missing_target_is_error(&base, &mutation).await;
-}
-
+/// representative verb family: [`every_kind_folds_as_a_warned_no_op_when_its_target_is_gone_or_changed`] and `assert_fatal_never_applies`, `assert_outcome_policy_matrix` below (create, delete, move, rename).
 #[semio_framework_async_macros::async_test]
 async fn create_object_duplicate_id_is_fatal_and_never_applies() {
     let base = default_snapshot();
@@ -108,6 +86,33 @@ async fn rename_object_outcome_obeys_the_policy_matrix() {
     protocol::os_spr::protocol_laws::assert_outcome_policy_matrix(&base, &mutation).await;
 }
 //#endregion 🔖️OutcomeLaws
+
+//#region 👻️NoOpFolds
+/// ⚖️ LAW over every mutation kind (`🧫️fixtures/👻️no-op-folds`): a leaf whose target is gone, or whose mesh changed since it
+/// was made, folds as one warning with an empty diff and an empty inverse, never as an error. An error would drop the edit on
+/// the replica that receives it late and keep it on its author's. A new kind fails here until the fixture names it.
+#[semio_framework_async_macros::async_test]
+async fn every_kind_folds_as_a_warned_no_op_when_its_target_is_gone_or_changed() {
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../../../🧪️tests/🧫️fixtures/👻️no-op-folds/🔣️.json")).expect("the no-op fold cases")).expect("the no-op fold cases parse");
+    let base: LowpolySnapshot = fixture_json_decode(&std::fs::read_to_string(fixture_path!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🚚️move-selection/🚚️moves/📸️snapshot/⬅️before/🔣️.json")).expect("the base document"));
+    let state = base.objects[0].mesh_state.as_ref().expect("the base object carries a mesh");
+    assert_eq!(semio_s_artifact_lowpoly_lowpoly_model::snapshot::mesh_topology_id(state), fixture["topology"].as_str().expect("topology"), "the topology identity agrees with the independent implementation");
+    let cases = fixture["cases"].as_array().expect("cases");
+    let named: std::collections::BTreeSet<&str> = cases.iter().map(|case| case["kind"].as_str().expect("kind")).chain(fixture["creators"].as_array().expect("creators").iter().filter_map(|kind| kind.as_str())).collect();
+    for kind in KINDS {
+        assert!(named.contains(kind), "{kind:?} has no case in the no-op fold fixture: state what it does when its target is gone");
+    }
+    for case in cases {
+        let at = format!("{} {}", case["kind"].as_str().expect("kind"), case["name"].as_str().expect("name"));
+        let mutation: LowpolyMutation = fixture_json_decode(&case["mutation"].to_string());
+        let outcome = <LowpolyMutation as ColdMutation<LowpolySnapshot>>::diff(&mutation, &base);
+        let raised: Vec<(String, semio_framework_diagnostic::Severity)> = outcome.messages().iter().map(|message| (message.code.0.to_string(), message.level)).collect();
+        assert_eq!(raised, vec![(case["code"].as_str().expect("code").to_string(), semio_framework_diagnostic::Severity::Warning)], "{at}");
+        assert_eq!(outcome.diff(), &LowpolyDiff::default(), "{at}: a folded leaf changes nothing");
+        assert!(mutation.inverse(&base).expect("inverse").is_empty(), "{at}: a folded leaf has nothing to undo");
+    }
+}
+//#endregion 👻️NoOpFolds
 
 //#region 🧪️KindsCatalog
 /// 🏷️ [`KINDS`] must name every declared variant, in the exact order and spelling
@@ -190,7 +195,7 @@ async fn middle_row_edits_restore_their_original_index() {
         LowpolyMutation::CreateObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::create_object::CreateObject { index: 2, object: tiny_object("n", "New") }),
         LowpolyMutation::ReorderObjects(semio_s_artifact_lowpoly_lowpoly_mut_objects::reorder_objects::ReorderObjects { id: "b".into(), to_index: 3 }),
         LowpolyMutation::ReorderObjects(semio_s_artifact_lowpoly_lowpoly_mut_objects::reorder_objects::ReorderObjects { id: "c".into(), to_index: 0 }),
-        LowpolyMutation::RemovePaintLayer(semio_s_artifact_lowpoly_lowpoly_mut_paint::remove_paint_layer::RemovePaintLayer { object_id: "b".into(), index: 1 }),
+        LowpolyMutation::RemovePaintLayer(semio_s_artifact_lowpoly_lowpoly_mut_paint::remove_paint_layer::RemovePaintLayer { layer_id: None, object_id: "b".into(), index: 1 }),
         LowpolyMutation::InsertPaintLayer(semio_s_artifact_lowpoly_lowpoly_mut_paint::insert_paint_layer::InsertPaintLayer { object_id: "b".into(), index: 1, layer: semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyPaintLayer::new("new") }),
     ];
     for mutation in mutations {

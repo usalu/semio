@@ -590,6 +590,21 @@
     "de": "Formschräge"
   },
   {
+    "id": "brep.solid.hole",
+    "en": "Hole",
+    "de": "Bohrung"
+  },
+  {
+    "id": "brep.solid.counterbore",
+    "en": "Counterbore",
+    "de": "Zylindersenkung"
+  },
+  {
+    "id": "brep.solid.countersink",
+    "en": "Countersink",
+    "de": "Kegelsenkung"
+  },
+  {
     "id": "brep.solid.extrude",
     "en": "Extrude Curve",
     "de": "Kurve extrudieren"

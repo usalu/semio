@@ -228,11 +228,12 @@ pub(crate) struct FlowComposedRegistry {
 fn build_flow_extension_registry(contributed: &BTreeMap<String, ContributedFlowExtension>) -> FlowComposedRegistry {
     let mut registry = neural::ColdOwner::new(neural::Registry::new());
     semio_os_flow_artifact_nodes::operators::register(&mut registry);
+    let mut ledger = FlowAdmissionLedger::default();
+    ledger.reserve(registry.operator_infos().map(|info| info.id.clone()));
     let linked = LINKED_FLOW_EXTENSION_INSTALLERS.lock().expect("linked flow extension installers").clone();
     for install in linked.values() {
         install(&mut registry);
     }
-    let mut ledger = FlowAdmissionLedger::default();
     for (id, entry) in contributed {
         for shadowed in &entry.shadowed {
             ledger.refuse(id, shadowed, FlowDiagnosticCode::DuplicateExtension, "id", id, Some(&entry.plugin_id));
@@ -479,7 +480,7 @@ pub fn install_flow_extension_manifest(plugin_id: &str, manifest_json: &str) -> 
     let mut contributed = admission.state.contributed.clone();
     contributed.insert(manifest.id.clone(), ContributedFlowExtension { plugin_id: plugin_id.to_string(), manifest_json: manifest_json.to_string(), shadowed: Vec::new() });
     let composed = build_flow_extension_registry(&contributed);
-    if composed.composition.diagnostics.iter().any(|diagnostic| diagnostic.extension_id == manifest.id && diagnostic.code == FlowDiagnosticCode::Unreadable) {
+    if composed.composition.diagnostics.iter().any(|diagnostic| diagnostic.extension_id == manifest.id && matches!(diagnostic.code, FlowDiagnosticCode::Unreadable | FlowDiagnosticCode::InvalidVersion)) {
         composed.registry.retire_cold();
         return Err(FlowExtensionManifestRejection::CODE);
     }
@@ -526,8 +527,20 @@ pub fn flow_conversion_between(output: &neural::ChannelSpec, input: &neural::Cha
     if neural::Registry::channel_compatible(output, input) {
         return None;
     }
+    flow_conversion_for_types(&output.value_types, &input.value_types)
+}
+
+/// 🔌️ The declared converter from one of the `source` value types to one of the `target` ones: what lets a person wire two
+/// operators whose types differ.
+pub fn flow_conversion_for_types(source: &[String], target: &[String]) -> Option<String> {
     let state = flow_extension_state().lock().expect("flow extension registry");
-    output.value_types.iter().flat_map(|from| input.value_types.iter().map(move |to| (from.clone(), to.clone()))).find_map(|pair| state.composition.conversions.get(&pair).cloned())
+    source.iter().flat_map(|from| target.iter().map(move |to| (from.clone(), to.clone()))).find_map(|pair| state.composition.conversions.get(&pair).cloned())
+}
+
+/// 🔀️ [`flow_conversion_for_types`] for a wire between two operator nodes; evaluation converts nothing that any other node feeds or takes.
+pub fn flow_conversion_between_nodes(widgets: &[Widget], from: &str, to: &str, source: &[String], target: &[String]) -> Option<String> {
+    let operator = |id: &str| widgets.iter().any(|widget| matches!(widget, Widget::Neuron { id: held, .. } if held == id));
+    if operator(from) && operator(to) { flow_conversion_for_types(source, target) } else { None }
 }
 
 /// 🪪️ The extension, version and label a node of `operator_id` records in its document.

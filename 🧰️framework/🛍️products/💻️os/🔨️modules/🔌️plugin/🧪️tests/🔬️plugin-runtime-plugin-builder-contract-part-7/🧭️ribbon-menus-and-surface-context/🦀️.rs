@@ -204,7 +204,7 @@
         let cx = &mut context;
         let mut app = interaction_app_raw(mounted_policy, &mut identity).await;
         let mut peers = PeerPresenceRoot::empty();
-        peers.insert(fixture["presence"]["actor"].as_str().unwrap().into(), PeerPresence { label: None,
+        peers.insert(fixture["presence"]["actor"].as_str().unwrap().into(), PeerPresence { presence_pack: None, label: None,
             color: Some(3), surface: None,
             interaction: Some(PresenceInteraction {
                 app_id: "s.test.synthetic@1/*#editor".into(),

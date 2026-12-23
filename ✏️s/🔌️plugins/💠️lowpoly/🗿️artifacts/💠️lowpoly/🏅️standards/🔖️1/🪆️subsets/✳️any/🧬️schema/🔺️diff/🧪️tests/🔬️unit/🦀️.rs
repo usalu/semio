@@ -1,4 +1,5 @@
 use super::*;
+use protocol::ColdMutationDiff;
 
 fn layer(name: &str) -> LowpolyPaintLayer {
     LowpolyPaintLayer::new(name)
@@ -22,9 +23,9 @@ async fn paint_edits_fold_and_invert() {
     assert_eq!(remove_then_insert, vec![LowpolyPaintEdit::Replace { index: 1, layer: layer("x") }]);
     assert!(canonical_paint_edits(vec![LowpolyPaintEdit::Insert { index: 2, layer: layer("x") }, LowpolyPaintEdit::Remove { index: 2 }]).is_empty());
     let edits = vec![LowpolyPaintEdit::Remove { index: 1 }, LowpolyPaintEdit::Patch { index: 0, patch: LowpolyPaintLayerPatch { opacity: Some(0.5), ..Default::default() } }];
-    let after = paint_edits_after(&base, &edits).expect("edits apply");
+    let after = paint_edits_after(&base, &edits, 256).expect("edits apply");
     assert_eq!(after.iter().map(|layer| layer.name.as_str()).collect::<Vec<_>>(), ["a", "c"]);
-    let restored = paint_edits_after(&after, &paint_edits_inverse(&base, &edits)).expect("negative edits apply");
+    let restored = paint_edits_after(&after, &paint_edits_inverse(&base, &edits), 256).expect("negative edits apply");
     assert_eq!(restored, base);
 }
 
@@ -33,9 +34,9 @@ async fn paint_edits_fold_and_invert() {
 async fn a_stroke_on_a_sparse_layer_inverts_to_the_sparse_layer() {
     let base = layers(&["a"]);
     let edits = vec![LowpolyPaintEdit::Stroke { index: 0, runs: vec![PixelRun { offset: 4, bytes: vec![1, 2, 3, 4] }] }];
-    let after = paint_edits_after(&base, &edits).expect("stroke applies");
+    let after = paint_edits_after(&base, &edits, 256).expect("stroke applies");
     assert!(!after[0].pixels.is_empty());
-    let restored = paint_edits_after(&after, &paint_edits_inverse(&base, &edits)).expect("negative stroke applies");
+    let restored = paint_edits_after(&after, &paint_edits_inverse(&base, &edits), 256).expect("negative stroke applies");
     assert_eq!(restored, base);
 }
 
@@ -45,11 +46,42 @@ async fn a_stroke_on_a_sparse_layer_inverts_to_the_sparse_layer() {
 async fn paint_edit_inverse_reads_each_base_layer_by_origin() {
     let base = layers(&["a", "b", "c"]);
     let inserted_then_patched = vec![LowpolyPaintEdit::Insert { index: 1, layer: layer("x") }, LowpolyPaintEdit::Patch { index: 1, patch: LowpolyPaintLayerPatch { name: Some("y".into()), ..Default::default() } }];
-    let after = paint_edits_after(&base, &inserted_then_patched).expect("edits apply");
-    assert_eq!(paint_edits_after(&after, &paint_edits_inverse(&base, &inserted_then_patched)).expect("negative edits apply"), base);
+    let after = paint_edits_after(&base, &inserted_then_patched, 256).expect("edits apply");
+    assert_eq!(paint_edits_after(&after, &paint_edits_inverse(&base, &inserted_then_patched), 256).expect("negative edits apply"), base);
     let replaced_then_removed = vec![LowpolyPaintEdit::Replace { index: 1, layer: layer("z") }, LowpolyPaintEdit::Remove { index: 1 }, LowpolyPaintEdit::Insert { index: 0, layer: layer("n") }];
-    let after = paint_edits_after(&base, &replaced_then_removed).expect("edits apply");
-    assert_eq!(paint_edits_after(&after, &paint_edits_inverse(&base, &replaced_then_removed)).expect("negative edits apply"), base);
+    let after = paint_edits_after(&base, &replaced_then_removed, 256).expect("edits apply");
+    assert_eq!(paint_edits_after(&after, &paint_edits_inverse(&base, &replaced_then_removed), 256).expect("negative edits apply"), base);
+}
+
+/// ⚖️ LAW: every single move of a layer is applied like a list move and undone by exactly one move.
+#[test]
+fn every_layer_move_is_undone_by_one_move() {
+    let base = layers(&["a", "b", "c", "d"]);
+    for from in 0..4_u32 {
+        for to in (0..4_u32).filter(|to| *to != from) {
+            let edits = vec![LowpolyPaintEdit::Move { index: from, to }];
+            let mut expected = base.clone();
+            let moved = expected.remove(from as usize);
+            expected.insert(to as usize, moved);
+            let after = paint_edits_after(&base, &edits, 256).expect("move applies");
+            assert_eq!(after, expected);
+            let negative = paint_edits_inverse(&base, &edits);
+            assert_eq!(negative.len(), 1, "move {from} to {to}");
+            assert_eq!(paint_edits_after(&after, &negative, 256).expect("negative move applies"), base);
+        }
+    }
+}
+
+/// ⚖️ LAW: moves mixed with removals, insertions and patches invert to the base, and two moves of one layer compose.
+#[test]
+fn layer_moves_invert_among_other_edits_and_compose() {
+    let base = layers(&["a", "b", "c", "d"]);
+    let edits = vec![LowpolyPaintEdit::Move { index: 3, to: 0 }, LowpolyPaintEdit::Remove { index: 2 }, LowpolyPaintEdit::Insert { index: 1, layer: layer("x") }, LowpolyPaintEdit::Move { index: 0, to: 3 }, LowpolyPaintEdit::Patch { index: 0, patch: LowpolyPaintLayerPatch { opacity: Some(0.5), ..Default::default() } }];
+    let after = paint_edits_after(&base, &edits, 256).expect("edits apply");
+    assert_eq!(paint_edits_after(&after, &paint_edits_inverse(&base, &edits), 256).expect("negative edits apply"), base);
+    assert_eq!(canonical_paint_edits(vec![LowpolyPaintEdit::Move { index: 0, to: 2 }, LowpolyPaintEdit::Move { index: 2, to: 3 }]), vec![LowpolyPaintEdit::Move { index: 0, to: 3 }]);
+    assert!(canonical_paint_edits(vec![LowpolyPaintEdit::Move { index: 0, to: 2 }, LowpolyPaintEdit::Move { index: 2, to: 0 }]).is_empty());
+    assert!(paint_edits_after(&base, &[LowpolyPaintEdit::Move { index: 0, to: 4 }], 256).is_err());
 }
 
 /// ⚖️ LAW: vertex rows compose by vertex id, the later position winning, and the negative rows are the base positions.
@@ -77,7 +109,7 @@ fn mesh_attribute_channels_compose_by_name() {
 /// ⚖️ LAW: a positional object delta inserts, moves and removes at middle rows, sums, and inverts row by row.
 #[test]
 fn positional_object_delta_sums_and_inverts_at_middle_rows() {
-    let object = |id: &str| LowpolyObject { id: id.into(), name: id.into(), transform: semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTransform::default(), smooth_shading: false, mesh: None, paint_layers: Vec::new(), mesh_content: String::new(), mesh_state: None };
+    let object = |id: &str| LowpolyObject { texture_size: None, id: id.into(), name: id.into(), transform: semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTransform::default(), smooth_shading: false, mesh: None, paint_layers: Vec::new(), mesh_content: String::new(), mesh_state: None };
     let mut base = LowpolySnapshot::default();
     base.objects = vec![object("a"), object("b"), object("c")];
     let order = |snapshot: &LowpolySnapshot| snapshot.objects.iter().map(|row| row.id.clone()).collect::<Vec<_>>();
@@ -90,5 +122,5 @@ fn positional_object_delta_sums_and_inverts_at_middle_rows() {
     let mut sum = insert;
     sum.absorb(relocate);
     assert_eq!(protocol::apply_diff_cold(&sum, &base).expect("valid sum"), moved);
-    assert_eq!(protocol::apply_diff_cold(&protocol::DiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
+    assert_eq!(protocol::apply_diff_cold(&protocol::ColdDiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
 }

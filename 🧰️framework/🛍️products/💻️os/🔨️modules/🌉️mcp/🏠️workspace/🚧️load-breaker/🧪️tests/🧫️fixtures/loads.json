@@ -1,0 +1,10 @@
+[
+  { "id": "three failures block the content", "events": [
+    ["failed", "a", 1, 0], ["failed", "a", 1, 10], ["admit", "a", 1, 10, null], ["failed", "a", 1, 20], ["admit", "a", 1, 20, 60000], ["admit", "a", 1, 30020, 30000] ] },
+  { "id": "another document and other content go on", "events": [
+    ["failed", "a", 1, 0], ["failed", "a", 1, 0], ["failed", "a", 1, 0], ["admit", "b", 1, 0, null], ["admit", "a", 2, 0, null], ["failed", "a", 2, 0], ["admit", "a", 2, 0, null] ] },
+  { "id": "one more try after the block, and its failure blocks again", "events": [
+    ["failed", "a", 1, 0], ["failed", "a", 1, 0], ["failed", "a", 1, 0], ["admit", "a", 1, 60000, null], ["failed", "a", 1, 60000], ["admit", "a", 1, 60001, 59999] ] },
+  { "id": "a success clears the count", "events": [
+    ["failed", "a", 1, 0], ["failed", "a", 1, 0], ["succeeded", "a", 1, 0], ["failed", "a", 1, 0], ["admit", "a", 1, 0, null] ] }
+]

@@ -117,6 +117,14 @@
     8,
     8
   ],
+  "currentParent": {
+    "polls": 3,
+    "cancellations": [
+      { "name": "before-history", "at": 1 },
+      { "name": "before-replay", "at": 2 },
+      { "name": "after-replay", "at": 3 }
+    ]
+  },
   "interruptions": [
     {
       "name": "cancel-before-decode",

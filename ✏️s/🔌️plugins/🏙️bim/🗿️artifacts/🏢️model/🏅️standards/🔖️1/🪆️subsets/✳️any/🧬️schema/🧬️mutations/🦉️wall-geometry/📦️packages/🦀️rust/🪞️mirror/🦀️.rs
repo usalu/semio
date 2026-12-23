@@ -20,7 +20,7 @@ pub mod standards {
                     }
                     #[path = "."]
                     pub mod export {
-                        #[path = "../../../../../../🚪️io/📤️export/🧾️json/🦀️.rs"]
+                        #[path = "../../../../../../🚪️io/📤️export/⚠️diagnostics/🦀️.rs"]
                         pub mod json;
                         #[path = "."]
                         pub mod sheets {

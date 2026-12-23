@@ -72,7 +72,7 @@ async fn a_bucket_click_is_one_transaction_whose_seed_tolerance_and_colour_time_
     let rows_before = document_rows(&mut app).await.len();
     dispatch(&mut app, RasterCommand::SetFillTolerance(semio_s_artifact_raster_raster_editor::commands::set_fill_tolerance::SetFillTolerance { value: 7 })).await;
     assert_eq!(document_rows(&mut app).await.len(), rows_before, "the session tolerance is never a history row");
-    dispatch(&mut app, RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: layer.clone(), x: 1.25, y: 2.75 })).await;
+    dispatch(&mut app, RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: layer.clone(), x: 1.25, y: 2.75, press: None })).await;
     let rows = document_rows(&mut app).await;
     assert_eq!(rows.len(), rows_before + 1, "one click, one row");
     let row = rows.last().expect("the bucket row");

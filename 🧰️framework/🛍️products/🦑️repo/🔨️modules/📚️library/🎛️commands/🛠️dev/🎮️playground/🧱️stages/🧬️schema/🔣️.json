@@ -73,6 +73,7 @@
         "root": { "type": "string", "minLength": 1 },
         "refreshed": { "type": "boolean" },
         "restaged": { "type": "boolean" },
+        "sourceRoot": { "type": "string", "minLength": 1 },
         "componentIds": { "type": "array", "items": { "type": "string" } },
         "generated": {
           "type": "array",

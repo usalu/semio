@@ -1,69 +1,55 @@
-//! 🔷️ Lowpoly artifact aggregator — the `s.lowpoly.lowpoly` definition and its declaration (schema descriptor
-//! assembled from the facet-owned leaves, inferences, composers, languages and the editor document codec). Every domain
-//! facet lives in its own family crate (`semio-s-artifact-lowpoly-lowpoly-*`).
+//! 🔷️ Lowpoly artifact aggregator: the `s.lowpoly.lowpoly` declaration tree (schema descriptor assembled from the facet-owned leaves,
+//! inferences, io rows, languages, editor and viewer). Every domain facet lives in its own family crate (`semio-s-artifact-lowpoly-lowpoly-*`).
+
+use semio_framework_artifact_reference::ArtifactKindId;
+use semio_plugin::app::declarations::{editor_surface, viewer_surface, ArtifactDeclaration, IoDeclaration, LanguagePair, MediaDeclaration, NativeCodecs, SchemaDeclaration, StandardDeclaration, SubsetDeclaration};
+use semio_plugin::app::{EditorApp, VcsArtifactApp, ViewerApp};
+use semio_s_artifact_lowpoly_lowpoly_editor::LowpolyPlayApp;
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolySnapshot, LOWPOLY_DIALECT, LOWPOLY_DOCUMENT_SCHEMA};
+use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
+use semio_s_artifact_lowpoly_lowpoly_viewer::LowpolyViewer;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 
 //#region 🔖️Declaration
-/// 🪪️ The artifact definition: identity, standard/profile, schema/inference/composer/grammar/codec capabilities and
-/// localizations.
-pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::ArtifactDefinitionError> {
-    use semio_plugin::{ArtifactCapability, ArtifactCapabilityKind, ArtifactDefinition, ArtifactIdentity, ArtifactIdentityClaim, ArtifactIdentityNamespace, ArtifactLocale, ArtifactLocalization};
+/// 🗃️ The plugin app fleet this artifact's surfaces can join.
+pub trait ArtifactApps: semio_plugin::PluginApp + From<VcsArtifactApp<EditorApp<LowpolyPlayApp>>> + From<VcsArtifactApp<ViewerApp<LowpolyViewer>>> {}
 
-    let rows: &[semio_plugin::ArtifactCapabilityRow<'_>] = &[
-        ("s.lowpoly.lowpoly.standard.v1", "standard", "1", &[], None),
-        ("s.lowpoly.lowpoly.standard.v1.profile.any", "profile", "any", &[], None),
-        ("s.lowpoly.lowpoly.schema.artifact", "schema", "s.lowpoly.lowpoly", &[("schema", "s.lowpoly.lowpoly")], None),
-        ("s.lowpoly.lowpoly.inference.artifact", "inference", "s.lowpoly.lowpoly.inference", &[("schema", "s.lowpoly.lowpoly.inference")], None),
-        ("s.lowpoly.lowpoly.composer.native", "composer", "s.lowpoly.lowpoly@1/*", &[("dialect", "s.lowpoly.lowpoly@1/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-1", "composer", "s.stdio.las@1.0/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*17:s.stdio.las@1.0/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-2", "composer", "s.stdio.ply@1.0/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*17:s.stdio.ply@1.0/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-3", "composer", "s.stdio.png@1.2/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*17:s.stdio.png@1.2/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-4", "composer", "s.stdio.json@rfc8259/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*22:s.stdio.json@rfc8259/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-5", "composer", "s.stdio.dwg@ac1018/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*20:s.stdio.dwg@ac1018/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-6", "composer", "s.stdio.stl@ascii/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*19:s.stdio.stl@ascii/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-7", "composer", "s.stdio.gltf@2.0/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*18:s.stdio.gltf@2.0/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-8", "composer", "s.stdio.obj@3.0/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*17:s.stdio.obj@3.0/*")], None),
-        ("s.lowpoly.lowpoly.composer.format-9", "composer", "s.stdio.txt@utf-8/*", &[("composition-route", "21:s.lowpoly.lowpoly@1/*19:s.stdio.txt@utf-8/*")], None),
-        ("s.lowpoly.lowpoly.grammar.1", "grammar", "lowpoly.document", &[("grammar", "lowpoly.document")], None),
-        ("s.lowpoly.lowpoly.grammar.2", "grammar", "lowpoly.op", &[("grammar", "lowpoly.op")], None),
-        ("s.lowpoly.lowpoly.grammar.3", "grammar", "lowpoly.diff", &[("grammar", "lowpoly.diff")], None),
-        ("s.lowpoly.lowpoly.grammar.4", "grammar", "lowpoly.pack", &[("grammar", "lowpoly.pack")], None),
-        ("s.lowpoly.lowpoly.grammar.5", "grammar", "lowpoly.spr", &[("grammar", "lowpoly.spr")], None),
-        ("s.lowpoly.lowpoly.codec.document-1", "codec", "lowpoly.document:lowpoly", &[("codec", "lowpoly.document"), ("codec-extension", "16:lowpoly.document:lowpoly")], None),
-        ("s.lowpoly.lowpoly.localization.en", "localization", "Lowpoly", &[], Some(("en", "Lowpoly"))),
-        ("s.lowpoly.lowpoly.localization.de", "localization", "Niedrigpolygon", &[], Some(("de", "Niedrigpolygon"))),
-    ];
-    let mut definition = ArtifactDefinition::new(ArtifactIdentity::parse("s.lowpoly.lowpoly")?);
-    for (identity, kind, descriptor, claims, localization) in rows {
-        let mut capability = ArtifactCapability::new(ArtifactIdentity::parse(*identity)?, ArtifactCapabilityKind::parse(*kind)?).descriptor(descriptor.as_bytes())?;
-        for (namespace, value) in *claims {
-            capability = capability.claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::parse(*namespace)?, *value)?)?;
-        }
-        if let Some((locale, text)) = localization {
-            capability = capability.localization(ArtifactLocalization::new(ArtifactLocale::parse(*locale)?, *text)?)?;
-        }
-        definition = definition.capability(capability)?;
+impl<PA> ArtifactApps for PA where PA: semio_plugin::PluginApp + From<VcsArtifactApp<EditorApp<LowpolyPlayApp>>> + From<VcsArtifactApp<ViewerApp<LowpolyViewer>>> {}
+
+/// 🌳️ This artifact's declaration tree: the one subset with its schema, io rows ([`semio_s_artifact_lowpoly_lowpoly_io::routes`]), editor and viewer.
+pub fn artifact<PA: ArtifactApps>() -> ArtifactDeclaration<PA> {
+    static INFERENCES: std::sync::OnceLock<Vec<semio_framework_schema_registry::ArtifactInferenceDescriptor>> = std::sync::OnceLock::new();
+    let inferences = INFERENCES.get_or_init(|| vec![semio_s_artifact_lowpoly_lowpoly_inferences::lowpoly_artifact_inference_descriptor()]);
+    let languages = pilot_languages();
+    let subset = SubsetDeclaration {
+        dialect: LOWPOLY_DIALECT,
+        schema: SchemaDeclaration::snapshot_inference::<semio_s_artifact_lowpoly_lowpoly_inferences::LowpolyInference, _>(LOWPOLY_DIALECT.artifact_kind, lowpoly_artifact_schema_descriptor(), inferences),
+        io: IoDeclaration {
+            native: NativeCodecs {
+                snapshot: LanguagePair { text: Some(&languages[0]), binary: Some(&languages[3]) },
+                diff: LanguagePair { text: Some(&languages[2]), binary: None },
+                mutations: LanguagePair { text: Some(&languages[1]), binary: Some(&languages[4]) },
+                inferences: None,
+                codec: semio_os_kernel::bare_artifact_codec::<LowpolySnapshot, LowpolyMutation>(LOWPOLY_DOCUMENT_SCHEMA.to_string()),
+            },
+            entries: semio_s_artifact_lowpoly_lowpoly_io::routes::entries(),
+        },
+        viewer: viewer_surface::<LowpolyViewer, PA>(semio_s_artifact_lowpoly_lowpoly_viewer::create_lowpoly_viewer()),
+        editor: editor_surface::<LowpolyPlayApp, PA>(semio_s_artifact_lowpoly_lowpoly_editor::create_lowpoly_app()),
+        examples: &[],
+    };
+    ArtifactDeclaration {
+        kind: ArtifactKindId::parse(LOWPOLY_DIALECT.artifact_kind).expect("canonical lowpoly kind"),
+        localization: &[],
+        standards: vec![StandardDeclaration { id: LOWPOLY_DIALECT.standard, media: MediaDeclaration { mimes: &["application/vnd.semio.lowpoly"], extensions: &["lowpoly"] }, subsets: vec![subset] }],
     }
-    Ok(definition)
-}
-
-/// 📜️ This artifact's declaration — mesh/DWG/stdio format handling flows entirely through `.composers(...)`.
-pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
-    semio_plugin::ArtifactDeclaration::builder(definition()?)
-        .schema(crate::lowpoly_artifact_schema_descriptor())
-        .snapshot_inference::<semio_s_artifact_lowpoly_lowpoly_inferences::LowpolyInference, _>(semio_s_artifact_lowpoly_lowpoly_inferences::lowpoly_artifact_inference_descriptor())
-        .composers(semio_s_artifact_lowpoly_lowpoly_io::io_registry::entries())
-        .languages(pilot_languages())
-        .document_codec::<semio_plugin::EditorApp<semio_s_artifact_lowpoly_lowpoly_editor::LowpolyPlayApp>>()
-        .try_build()
 }
 
 /// 📌️ Handcrafted facet grammars (text) and protocols (binary) for in-process execution — built once
-/// and leaked to a `&'static` slice since `dsl::passthrough_hooks` isn't `const fn`, mirroring the
-/// `OnceLock`-backed `io_registry::entries()` convention.
+/// and leaked to a `&'static` slice since `dsl::passthrough_hooks` isn't `const fn`, behind a `OnceLock`.
 fn pilot_languages() -> &'static [semio_framework_dsl::LanguageSpec] {
     static LANGUAGES: std::sync::OnceLock<Vec<semio_framework_dsl::LanguageSpec>> = std::sync::OnceLock::new();
     LANGUAGES

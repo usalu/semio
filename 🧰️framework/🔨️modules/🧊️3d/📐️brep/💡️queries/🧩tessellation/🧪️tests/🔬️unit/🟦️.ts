@@ -1,6 +1,7 @@
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
-import { BoxGeometry, EllipseCurve, Line3, Matrix4, Path, PlaneGeometry, Ray, Shape, ShapeGeometry, Triangle, Vector2, Vector3 } from "three";
+import Module from "manifold-3d";
+import { BoxGeometry, CylinderGeometry, EllipseCurve, Line3, Matrix4, Path, PlaneGeometry, Ray, Shape, ShapeGeometry, Triangle, Vector2, Vector3 } from "three";
 
 /** 🎟️ Independent geometry oracle for the original retained tessellation laws. */
 test("original tessellation grants and unit-box parity agree with Three", () => {
@@ -134,4 +135,36 @@ test("analytic preview pick domains agree with Three curve and surface features"
   const normal=new Vector3(1,0,0).transformDirection(reflection).cross(new Vector3(0,1,0).transformDirection(reflection));
   expect(normal.toArray().map(n=>n||0)).toEqual(f.reflectedSphere.normal);
   expect(new Vector3(0,0,f.reflectedSphere.radius).applyMatrix4(reflection).toArray()).toEqual(f.reflectedSphere.pole);
+});
+
+/** 💧️ manifold-3d and Three build the same analytic solids: each is watertight and matches the fixture volume within deflection × area. */
+test("third-party solids agree with the watertight fixture's volume and segment bounds", async () => {
+  const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/💧️watertight/🔣️.json", import.meta.url), "utf8"));
+  const wasm = await Module();
+  wasm.setup();
+  for (const row of fixture.shapes) {
+    const solid = row.kind === "box" ? wasm.Manifold.cube(row.size)
+      : row.kind === "sphere" ? wasm.Manifold.sphere(row.radius, 4 * row.segments)
+      : wasm.Manifold.cylinder(row.height, row.radius, row.kind === "cone" ? 0 : row.radius, row.segments);
+    expect(solid.status()).toBe("NoError");
+    expect(Math.abs(solid.volume() - row.volume)).toBeLessThanOrEqual(row.deflection * row.area);
+    if (row.kind === "cylinder" || row.kind === "cone") {
+      expect(row.segments).toBe(Math.ceil(2 * Math.PI / Math.min(2 * Math.acos(1 - row.deflection / row.radius), 1.4)));
+      const ring = new CylinderGeometry(row.radius, row.radius, 1, row.segments, 1, true).getAttribute("position");
+      const chord = new Vector3().fromBufferAttribute(ring, 0).add(new Vector3().fromBufferAttribute(ring, 1)).multiplyScalar(0.5);
+      expect(row.radius - Math.hypot(chord.x, chord.z)).toBeLessThanOrEqual(row.deflection);
+    }
+    solid.delete();
+  }
+});
+
+test("Three.js circle polylines confirm the adjusted deflection segments and sagitta", () => {
+  const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🩹️adjustments/🔣️.json", import.meta.url), "utf8"));
+  for (const row of fixture.cases) {
+    const step = Math.min(2 * Math.acos(1 - row.used / row.radius), 1.4);
+    expect(Math.min(Math.ceil((2 * Math.PI) / step), 200000), row.name).toBe(row.segments);
+    const curve = new EllipseCurve(0, 0, row.radius, row.radius, 0, 2 * Math.PI);
+    const chord = curve.getPoint(0).add(curve.getPoint(1 / row.segments)).multiplyScalar(0.5);
+    expect(Math.abs(curve.getPoint(0.5 / row.segments).distanceTo(chord) / row.achieved - 1), row.name).toBeLessThan(1e-3);
+  }
 });

@@ -20,6 +20,7 @@ semio-os-command = { path = "../../../../../../../🧰️framework/🛍️produc
 semio-s-artifact-mathematical-equation-examples = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-snapshot = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-schema = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
+semio-s-artifact-mathematical-equation-io = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-inferences = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-update-graph = { path = "../../🏅️standards/🔖️1/🪆️subsets/🕸️graph/🧬️schema/🧬️mutations/🧮️update-graph-algorithm/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-mut-family = { path = "../../🏅️standards/🔖️1/🪆️subsets/🕸️graph/🧬️schema/🧬️mutations/➕️create-node/📦️packages/🦀️rust" }

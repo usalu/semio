@@ -1,5 +1,5 @@
 use super::*;
-#[path="../../../🧳️native/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
+#[path="../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
 use crate::snapshot::original::EnergyModelSnapshot;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned,semio_s_artifact_energy_model_native_derive::EnergyNativeTargets)]enum Operation{Delete(DeleteSurface),Surface(crate::CreateSurface),Fenestration(crate::CreateFenestration),Vertices(crate::ReplaceFenestrationVertices),Pair(crate::ConnectSurfaces)}
 impl From<DeleteSurface> for Operation{fn from(p:DeleteSurface)->Self{Self::Delete(p)}}impl From<crate::CreateSurface> for Operation{fn from(p:crate::CreateSurface)->Self{Self::Surface(p)}}impl From<crate::CreateFenestration> for Operation{fn from(p:crate::CreateFenestration)->Self{Self::Fenestration(p)}}impl From<crate::ReplaceFenestrationVertices> for Operation{fn from(p:crate::ReplaceFenestrationVertices)->Self{Self::Vertices(p)}}impl From<crate::ConnectSurfaces> for Operation{fn from(p:crate::ConnectSurfaces)->Self{Self::Pair(p)}}

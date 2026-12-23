@@ -1,11 +1,12 @@
-import { useContext, useEffect, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { type SceneLane, type SceneLaneRef, type UiNodeRecord } from "@semio-tech/framework";
 import { WINDOW_RESOURCE, windowResourceTextDigest, type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
 import { type UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
 import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
 import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
 import { retainedTextBody, surfaceSceneLaneText, utf8ByteLength } from "../🟦️.ts";
-import { SceneContentStore, sceneContentText } from "../🧊️content/🟦️.ts";
+import { SceneContentStore, sceneContentKeys, sceneContentText } from "../🧊️content/🟦️.ts";
+import { SCENE_IMAGE_CLAIM_MILLISECONDS, sceneImageCache } from "../🗃️images/🟦️.ts";
 import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
 
 type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
@@ -170,4 +171,106 @@ export function useSceneContent(record: UiNodeRecord, store: UiDocumentStore, re
 
   const waiting = !complete && references !== undefined && (content?.batch().length ?? 0) > 0;
   return { content, complete, progress: waiting ? content!.progress() : undefined };
+}
+
+/** 🪪️ One image a scene names: the key that changes with its pixels and the address it has in this surface's guest. */
+export type SceneImageReference = Readonly<{ digest: string; content: string; slot?: string }>;
+
+type ImageOwner = { readonly store: UiDocumentStore; readonly windowId: string; readonly key: string; readonly content: SceneContentStore; readonly holder: object; carrier: string; readonly fetching: Map<string, SceneImageReference>; readonly interim: Map<string, string> };
+
+/** 🖼️ Receives the images the newest scene names and this page lacks into the page's image cache, in the given order, one batch at a time and only those no other surface is asking for. Pages the guest pushed unasked are taken too. `images` is `undefined` while the newest scene's lane is still arriving, which leaves the open requests alone. `cancel` stops asking until `resume` or until the named images change. */
+export function useSceneImages(record: UiNodeRecord, store: UiDocumentStore, raster: boolean, images: readonly SceneImageReference[] | undefined, scene: unknown) {
+  const windowId = useContext(GuestDocumentWindowContext);
+  const setFormPage = useTreeWindowContext()?.setFormPage;
+  const owner = useRef<ImageOwner | undefined>(undefined);
+  const [, setRetry] = useState(0);
+  useSyncExternalStore(sceneImageCache.subscribe, sceneImageCache.revision, sceneImageCache.revision);
+  if (!windowId || !raster) owner.current = undefined;
+  else if (owner.current?.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) owner.current = { store, windowId, key: record.key, content: new SceneContentStore(windowId, record.key), holder: {}, carrier: "", fetching: new Map(), interim: new Map() };
+  const active = owner.current;
+  const interim = new Map<string, string>();
+  const fetched = (images ?? []).map((image) => {
+    if (!active || image.slot === undefined) return image;
+    const previous = active.fetching.get(image.slot);
+    const superseded = previous !== undefined && previous.content !== image.content;
+    const next = superseded && !sceneImageCache.has(previous.digest) && active.content.started(previous.content) && active.content.pending(previous.content) ? previous : image;
+    if (superseded && sceneImageCache.has(previous.digest)) active.interim.set(image.slot, previous.digest);
+    if (sceneImageCache.has(image.digest)) active.interim.delete(image.slot);
+    const stand = active.interim.get(image.slot);
+    if (stand !== undefined) interim.set(image.digest, stand);
+    active.fetching.set(image.slot, next);
+    return next;
+  });
+  const digests = new Map([...fetched, ...(images ?? [])].map(({ content, digest }) => [content, digest]));
+  const asked = new Set(fetched.map(({ content }) => content));
+  const kept = [...new Set([...digests.values(), ...interim.values()])];
+  const held = (reference: string) => sceneImageCache.has(digests.get(reference)!);
+  if (active) {
+    if (images) {
+      sceneImageCache.name(active.holder, kept);
+      active.content.want([...digests.keys()], scene);
+    }
+    const carrier = sceneContentText(store.getState(), record) ?? "";
+    if (carrier !== active.carrier) sceneImageCache.answered(active.holder);
+    active.carrier = carrier;
+    active.content.accept(carrier, new Set([...digests.keys()].filter(held).flatMap(sceneContentKeys)));
+    for (const [reference, digest] of digests) {
+      const data = active.content.contents.get(reference);
+      if (typeof data === "string") sceneImageCache.put(digest, data);
+    }
+    if (images) active.content.retain([]);
+  }
+  const issued = useRef(new Map<string, number>());
+  const named = images && images.map((image) => image.digest).sort().join("\n");
+  const previous = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (named === undefined) return;
+    if (previous.current !== undefined && previous.current !== named) sceneImageCache.resume([...digests.values()]);
+    previous.current = named;
+  }, [named]);
+
+  useEffect(() => {
+    if (!active || !setFormPage || !images) return;
+    sceneImageCache.name(active.holder, kept);
+    const admitted = new Set<string>();
+    const wanted = new Map(active.content.batch((reference) => {
+      const digest = digests.get(reference)!;
+      if (!asked.has(reference) || held(reference) || !sceneImageCache.claim(active.holder, digest)) return false;
+      admitted.add(digest);
+      return true;
+    }).map(({ key, page }) => [key, page]));
+    sceneImageCache.unclaim(active.holder, admitted);
+    for (const key of [...issued.current.keys()].reverse()) {
+      if (wanted.has(key)) continue;
+      issued.current.delete(key);
+      setFormPage(key, 0);
+    }
+    for (const [key, page] of wanted) {
+      if (issued.current.get(key) === page) continue;
+      issued.current.set(key, page);
+      setFormPage(key, page);
+    }
+    if (wanted.size > 0 || !missing.some((reference) => !sceneImageCache.cancelled(digests.get(reference)!))) return;
+    const timer = setTimeout(() => setRetry((retry) => retry + 1), SCENE_IMAGE_CLAIM_MILLISECONDS);
+    return () => clearTimeout(timer);
+  });
+
+  useEffect(() => {
+    const holder = owner.current?.holder;
+    return () => {
+      for (const key of [...issued.current.keys()].reverse()) setFormPage?.(key, 0);
+      issued.current.clear();
+      if (holder) sceneImageCache.forget(holder);
+    };
+  }, [store, windowId, record.key]);
+
+  const missing = active ? [...digests.keys()].filter((reference) => !held(reference) && active.content.pending(reference)) : [];
+  return {
+    interim,
+    progress: missing.length > 0 ? active!.content.progress(held) : undefined,
+    cancelled: missing.length > 0 && missing.every((reference) => sceneImageCache.cancelled(digests.get(reference)!)),
+    cancel: () => sceneImageCache.cancel(missing.map((reference) => digests.get(reference)!)),
+    resume: () => sceneImageCache.resume([...digests.values()]),
+  };
 }

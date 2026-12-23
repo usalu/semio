@@ -292,6 +292,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 if HISTORY_ACTION_IDS.contains(&action.as_str()) {
                     let generation = self.stores.store.generation();
                     let outcome=self.commit_framework_history_route(&action,commit.args.as_ref(),commit.meta.get(),&commit.permit,!pins.is_empty(),identity).await;
+                    let outcome=match outcome{Ok(route)=>self.stores.follow_document_edits(identity).await.map(|()|route),refused=>refused};
                     let result=match outcome{Ok(FrameworkHistoryRouteOutcome::Complete(result))=>result,Ok(FrameworkHistoryRouteOutcome::Pins{changed})=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed,closing:!changed};return Ok(None)},Err(error)=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed:false,closing:true};return Err(error.into())}};
                     if matches!(action.as_str(), "undo" | "redo") && self.stores.store.generation() != generation {
                         commit.stage = FrameworkReservedCommitStage::RevalidateHistory { result };
@@ -334,6 +335,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     Some(false)=>{
                         self.history.invalidate_cache();
                         self.tools.record_command(&mut *self.history,REVERT_TO_COMMAND_ACTION_ID,ActionKind::History,None,None,Vec::new(),None);
+                        self.stores.follow_document_edits(identity).await?;
                         Ok(Some(ToolOperations::<A>::empty_result(REVERT_TO_COMMAND_ACTION_ID,commit.meta.get(),Vec::new(),vec![history_changed_event().await],UiDirtyScope::Full).await))
                     }
                 }

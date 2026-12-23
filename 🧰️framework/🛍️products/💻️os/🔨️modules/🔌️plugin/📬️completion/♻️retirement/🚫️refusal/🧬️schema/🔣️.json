@@ -150,6 +150,7 @@
         "DocumentOriginalUploadCancel",
         "RegistryQuery",
         "IoCompose",
+        "IoRun",
         "CacheDerive",
         "CacheRead",
         "SetTimer",

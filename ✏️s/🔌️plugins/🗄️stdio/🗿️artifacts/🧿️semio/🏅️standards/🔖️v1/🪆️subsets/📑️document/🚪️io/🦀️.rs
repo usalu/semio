@@ -135,7 +135,7 @@ pub mod derived_composition {
 
     //#region 🔖️Register
     /// 📌️ Registers this subset's schema descriptor, document codec, SubsetValidator, and the
-    /// document<->{docx,md,txt,pdf} io bridge rows. Called from this artifact's standard-level
+    /// document<->{docx,html,md,txt,pdf} io bridge rows. Called from this artifact's standard-level
     /// `engine::register()`.
     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
     pub fn register() {

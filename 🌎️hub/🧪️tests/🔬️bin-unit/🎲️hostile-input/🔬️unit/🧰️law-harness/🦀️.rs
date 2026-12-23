@@ -59,10 +59,15 @@ struct CheckInFixture {
 /// genesis checkpoint published, one Author, one Spectator and a separate owner.
 #[cfg(feature = "integration-fixtures")]
 async fn check_in_fixture(label: &str) -> CheckInFixture {
+    check_in_fixture_on(label, test_state().await).await
+}
+
+/// 🗄️ [`check_in_fixture`] on a given hub state, e.g. one whose stores outlive a restart.
+#[cfg(feature = "integration-fixtures")]
+async fn check_in_fixture_on(label: &str, mut state: HubState) -> CheckInFixture {
     use semio_hub_trusted_catalog_fixtures as trusted_catalog_fixture;
     let profile = trusted_catalog_fixture::verified_gis_map_integration_profile(&trusted_catalog_fixture::unique_profile_root(&format!("check-in-{label}"))).await.expect("verified GIS Map check-in profile");
     let selection = profile.binding().selection().clone();
-    let mut state = test_state().await;
     let author_email = format!("check-in-{label}-author@example.test");
     let author = issue_test_session(&state, &author_email).await;
     let spectator = issue_test_session(&state, &format!("check-in-{label}-spectator@example.test")).await;

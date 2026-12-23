@@ -66,8 +66,9 @@ pub trait MapInferenceProposalBindingV1: Send + Sync {
     /// 🧾️ The exact member ids a fixed-three commit requires, in stable-member order.
     fn commit_members(&self) -> [&'static str; 2];
     /// 📸️ The parent pack at the head of one checkpoint pair. The pair's `pack` is the genesis snapshot and every edit
-    /// lives in `spr`, so nothing may compute over `pack` alone.
-    fn current_parent(&self, pack: &[u8], spr: &[u8]) -> Result<Vec<u8>, MapBindingRefusalV1>;
+    /// lives in `spr`, so nothing may compute over `pack` alone. Replaying the log blocks, so call it off the async
+    /// runtime; `cancelled` stops it between stages.
+    fn current_parent(&self, pack: &[u8], spr: &[u8], cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, MapBindingRefusalV1>;
     /// 🕸️ The composed child members one canonical parent pack owns, in stable-member order.
     fn composed_children(&self, pack: &[u8]) -> Result<Vec<String>, MapBindingRefusalV1>;
     /// ⚙️ Runs the native executable under `checkpoint` and derives its sole canonical proposal.

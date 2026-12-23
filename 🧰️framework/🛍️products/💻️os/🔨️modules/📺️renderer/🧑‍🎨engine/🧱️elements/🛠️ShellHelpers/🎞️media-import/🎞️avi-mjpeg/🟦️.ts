@@ -1,4 +1,5 @@
 /** 🎞️ Bounded RIFF/MJPEG video recognition and ordered frame delivery. */
+import { planFramesV1 } from "../🎞️frame-plan/🟦️.ts";
 import type { EffectDispatchOne } from "../../🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import type { MediaFramesRunV1, RequestMediaFramesArgs } from "../🟦️.ts";
 
@@ -88,9 +89,7 @@ export async function probeAviMjpeg(source: Blob, signal: AbortSignal): Promise<
 
 /** 🔢️ Selects actual frame indices under the requested stride and cap. */
 export function selectAviFrames(track: AviMjpegTrack, stride: number, maximum: number): readonly AviFrame[] {
-  const step = Math.max(1, Math.floor(stride)), cap = Math.max(0, Math.floor(maximum));
-  const frames = track.frames.filter(frame => frame.index % step === 0);
-  return cap ? frames.slice(0, cap) : frames;
+  return planFramesV1(track.frames.length, stride, Math.max(0, Math.floor(maximum))).indexes.map(index => track.frames[index]!);
 }
 
 async function capture(frame: Blob, maximum: number): Promise<{ dataUrl: string; width: number; height: number }> {
@@ -110,6 +109,8 @@ async function capture(frame: Blob, maximum: number): Promise<{ dataUrl: string;
 /** 📤️ Sends one decoded JPEG at a time through the existing video transaction. */
 export async function runAviMjpegFrames(track: AviMjpegTrack, effect: RequestMediaFramesArgs, name: string, dispatch: EffectDispatchOne, run: MediaFramesRunV1, decode: Capture = capture): Promise<void> {
   const selected = selectAviFrames(track, effect.sampleStride, effect.maxFrames);
+  const plan = planFramesV1(track.frames.length, effect.sampleStride, Math.max(0, Math.floor(effect.maxFrames)));
+  if (plan.spread) run.notify?.({ code: "frames-spread", file: name, kept: selected.length, eligible: plan.eligible, seconds: Math.round(track.frames.length * track.scale / track.rate) });
   for (const [index, frame] of selected.entries()) {
     run.signal.throwIfAborted();
     const image = await decode(track.source.slice(frame.offset, frame.offset + frame.size, "image/jpeg"), effect.maxLongEdgePx);

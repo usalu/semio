@@ -180,6 +180,7 @@ export const taskManagerUiLabel = registerUiTranslationBundles({
               toolRun: { label: { normal: "Tool run", beginner: "Tool at work" } },
               documentTransfer: { label: { normal: "Document import", beginner: "Opening a file" } },
               export: { label: { normal: "Media export", beginner: "Exporting" } },
+              documentExport: { label: { normal: "Document export", beginner: "Saving a file" } },
             },
             running: { label: { normal: "Running", beginner: "Working" } },
             suspended: { label: { normal: "Suspended", beginner: "Paused" } },
@@ -251,6 +252,7 @@ export const taskManagerUiLabel = registerUiTranslationBundles({
               toolRun: { label: { normal: "Werkzeuglauf", beginner: "Werkzeug arbeitet" } },
               documentTransfer: { label: { normal: "Dokumentimport", beginner: "Datei wird geöffnet" } },
               export: { label: { normal: "Medienexport", beginner: "Wird exportiert" } },
+              documentExport: { label: { normal: "Dokumentexport", beginner: "Datei wird gespeichert" } },
             },
             running: { label: { normal: "Läuft", beginner: "In Arbeit" } },
             suspended: { label: { normal: "Angehalten", beginner: "Pausiert" } },
@@ -531,7 +533,7 @@ export function useRuntimeMetricsRows(registry: ActivationRegistry | null | unde
 /** 🛣️ Where a running task comes from: a guest's spawned job, a plugin installation, a tool call the connected agent
  * is executing, a program's tool run (Fill, Generate, Reconstruct…), a document archive the shell is importing, or a
  * host media export (a rendered video). */
-export type TaskManagerTaskLaneV1 = "operation" | "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "export";
+export type TaskManagerTaskLaneV1 = "operation" | "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "documentExport" | "export";
 
 /** 📈️ Progress a task states itself: `completed` of `total` (`null` = open-ended) in its own words. */
 export interface TaskManagerTaskProgressV1 {
@@ -628,12 +630,13 @@ export interface TaskManagerDocumentTransferV1 {
   readonly startedAtMs: number;
   readonly progress: TaskManagerTaskProgressV1 | null;
   readonly cancelling: boolean;
+  readonly lane?: "documentTransfer" | "documentExport";
   readonly archiveLoad?: TaskManagerArchiveLoadV1;
 }
 
 /** 📥️ Every document import in flight as a cancellable task. */
 export function documentTransferTasksV1(transfers: readonly TaskManagerDocumentTransferV1[]): readonly TaskManagerTaskV1[] {
-  return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running", ...(transfer.archiveLoad ? { archiveLoad: transfer.archiveLoad } : {}) }));
+  return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: transfer.lane ?? "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running", ...(transfer.archiveLoad ? { archiveLoad: transfer.archiveLoad } : {}) }));
 }
 
 /** ⏯️ One live tool run of a program, as its ToolRun panel states it (`toolRunPanelTasksV1` in `🛠️ShellHelpers`). */
@@ -680,6 +683,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
     toolCall: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolCall")),
     toolRun: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolRun")),
     documentTransfer: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.documentTransfer")),
+    documentExport: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.documentExport")),
     export: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.export")),
   };
   const seconds = String(taskManagerElapsedSecondsV1(task.startedAtMs, nowMs));

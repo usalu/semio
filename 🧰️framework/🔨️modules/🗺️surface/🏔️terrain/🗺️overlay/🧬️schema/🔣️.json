@@ -30,7 +30,8 @@
             "type": "object",
             "required": ["coordinates"],
             "properties": {
-              "coordinates": { "$ref": "#/$defs/path" }
+              "coordinates": { "$ref": "#/$defs/path" },
+              "elevation": { "type": "number", "description": "Elevation in meters of a contour line. Its value is labelled on the line." }
             }
           }
         ]

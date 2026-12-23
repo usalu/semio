@@ -93,7 +93,7 @@ async fn dwg_crc16_matches_seed_on_empty_input() {
 #[semio_framework_async_macros::async_test]
 async fn every_written_drawing_wears_the_one_owned_dialect_stamp() {
     use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::schema::snapshot::WRITTEN_VERSION;
-    let dialect: serde_json::Value = serde_json::from_slice(include_bytes!("../🧫️fixtures/🏷️written-dialect/🔣️.json")).unwrap();
+    let dialect: serde_json::Value = serde_json::from_slice(include_bytes!("../../../../🧪️tests/🧫️fixtures/🏷️written-dialect/🔣️.json")).unwrap();
     let stamp = dialect["stamp"].as_str().unwrap();
     assert_eq!(WRITTEN_VERSION, stamp);
     let mut drawing = DwgDrawing::default();

@@ -1,0 +1,20 @@
+{
+  "idleLimit": 64,
+  "verdicts": [
+    { "name": "fits the turn", "need": [4096, 0, 0, 1], "turn": [1, 4096, 0, 0, 1], "idle": 0, "verdict": "wait" },
+    { "name": "one byte over", "need": [4097, 0, 0, 1], "turn": [1, 4096, 0, 0, 1], "idle": 0, "verdict": "turn.demand-exceeds-turn" },
+    { "name": "too deep", "need": [0, 0, 0, 3], "turn": [1, 4096, 0, 0, 2], "idle": 0, "verdict": "turn.demand-exceeds-turn" },
+    { "name": "no item", "need": [0, 0, 0, 1], "turn": [0, 4096, 0, 0, 1], "idle": 0, "verdict": "turn.demand-exceeds-turn" },
+    { "name": "last patient turn", "need": [1, 1, 1, 1], "turn": [1, 1, 1, 1, 1], "idle": 63, "verdict": "wait" },
+    { "name": "patience spent", "need": [1, 1, 1, 1], "turn": [1, 1, 1, 1, 1], "idle": 64, "verdict": "turn.stalled" }
+  ],
+  "containment": [
+    { "cause": "workLimit", "code": "turn.demand-exceeds-turn" },
+    { "cause": "ownershipLimit", "code": "turn.demand-exceeds-turn" },
+    { "cause": "depthLimit", "code": "turn.demand-exceeds-turn" },
+    { "cause": "allocationFailed", "code": "turn.out-of-memory" },
+    { "cause": "invalidValue", "code": "turn.operation-refused" },
+    { "cause": "unsupportedOwner", "code": "turn.operation-refused" },
+    { "cause": "invariantViolated", "code": null }
+  ]
+}

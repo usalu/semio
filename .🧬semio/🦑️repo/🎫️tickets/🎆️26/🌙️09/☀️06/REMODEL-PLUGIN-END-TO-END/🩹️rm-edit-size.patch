@@ -1,0 +1,107 @@
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
+@@ -136,13 +136,18 @@
+ #[path = "🏪️atomic-hub.rs"]
+ pub mod atomic_hub;
+ 
+-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = 262_144;
++/// 📦️ The most bytes of one document-backbone batch, hence of one committed edit: as large in transit as it may be in storage.
++pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = 16 * 1024 * 1024;
++/// ✂️ The bytes a sender fills a batch of several edits up to; one edit larger than this travels in a batch of its own.
++pub const DOCUMENT_BACKBONE_CUT_BYTES: usize = 262_144;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES: usize = 8_192;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES: usize = 8_192;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS: usize = 8_192;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES: usize = 256;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES: usize = 256;
+-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
++pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES;
++/// 📏️ The most diff and inverse payload bytes one operation of a batch carries together.
++pub const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct DocumentBackboneBatchLimitsV1 {
+@@ -317,7 +322,7 @@
+             target.push(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?);
+         }
+         let diff_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
+-        let operation_limit = DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
++        let operation_limit = DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
+         let diff_payload = read_document_backbone_payload(bytes, &mut position, operation_limit)?;
+         total_payload_bytes += diff_payload.len();
+         let inverse_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs
+@@ -18,7 +18,7 @@
+ 
+ /// 📡️ The most bytes one operation may encode to and still sync: one document backbone message, less 4 KiB kept
+ /// for its envelope headers.
+-pub const ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES - 4_096;
++pub const ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES - 4_096;
+ 
+ /// 🧮 Exact capacity declaration checked before a retained one-item preparation receives
+ /// the immutable base root or mutation owner.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🗑️store-wire-scratch-owner-and-fold-history/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🗑️store-wire-scratch-owner-and-fold-history/🦀️.rs
+@@ -139,7 +139,7 @@
+         for event in store_log.event_log()? {
+             let mut encoded = Vec::new();
+             semio_os_spr::encode_envelope(&event, &mut encoded);
+-            if !batch.is_empty() && batch_bytes + encoded.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES / 2 {
++            if !batch.is_empty() && batch_bytes + encoded.len() > semio_os_spr::DOCUMENT_BACKBONE_CUT_BYTES / 2 {
+                 messages.push(BackboneMessage::from_envelopes(&std::mem::take(&mut batch)));
+                 batch_bytes = 0;
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🟰️convergence-early-exit-and-applied-mutation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🟰️convergence-early-exit-and-applied-mutation/🦀️.rs
+@@ -132,7 +132,7 @@
+     for envelope in envelopes {
+         let mut encoded = Vec::new();
+         semio_os_spr::encode_envelope(&envelope, &mut encoded);
+-        let full = bytes + encoded.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES
++        let full = bytes + encoded.len() > semio_os_spr::DOCUMENT_BACKBONE_CUT_BYTES
+             || batch.len() == semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES
+             || dependencies + envelope.dependencies.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES
+             || segments + envelope.target.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS;
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -18,7 +18,7 @@
+ pub use semio_framework_replication_command_ingress::{COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
+ pub use semio_framework_replication_format::{COMMIT_FRAME_LEN, COMMIT_PAYLOAD_LEN, CommitPayload, FORMAT_VERSION_MAJOR, FORMAT_VERSION_MINOR, FrameCursor, HEADER_SIZE, Header, MAGIC, RecordFrame, RecordSlice, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions, build_header_bytes, extract_range, parse_commit_payload, parse_header_bytes, read_header, recover, verify_slice, write_commit_payload};
+ pub use semio_framework_replication_conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ProtocolConflictRetirement, ReplayReport};
+-pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
++pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+ #[cfg(feature = "deflate")]
+ pub use semio_framework_replication_codec::{DeflateCodec, DeflateRetainedCursor};
+ pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, next_hover, next_selection, validate_state};
+@@ -140,7 +140,7 @@
+             pub use semio_framework_replication_causal::binary::{
+                 atomic_group, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, VerifiedAtomicEdit,
+             };
+-            pub use semio_framework_replication_causal::binary::{atomic_hub, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
++            pub use semio_framework_replication_causal::binary::{atomic_hub, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+         }
+ 
+         pub mod operation_bytes {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -68,7 +68,7 @@
+ pub use protocol::{ProtocolError, RetainedWireByteSource};
+ pub use crate::wire::{ProtocolLimits, RecordHasher, SignatureVerifier, Signer};
+ 
+-pub use crate::io::binary::causal::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
++pub use crate::io::binary::causal::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
+ pub use crate::causal::{
+     frontier_delta as runtime_frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_ids_for_edit, mutation_id_for_edit_operation, CausalPayload, ArtifactDiff, FrontierComparison as RuntimeFrontierComparison, FrontierSummary as RuntimeFrontierSummary, InsertResult,
+     InverseMutation, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES,
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
+@@ -856,7 +856,7 @@
+ }
+ //#endregion 🔖️Bridge
+ 
+-pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 1_048_576;
++pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 32 * 1024 * 1024;
+ pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES: usize = 64;
+ 
+ 

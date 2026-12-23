@@ -1,7 +1,7 @@
 {
   "schema": "manifest",
-  "id": "rewrite-lhs",
-  "name": "Rewrite LHS",
+  "id": "rewrite-rule",
+  "name": "Rewrite Rule",
   "axes": {
     "portModel": "ported",
     "directedness": "directed"
@@ -16,55 +16,178 @@
   ],
   "wireKinds": [
     {
-      "id": "wire.flow",
-      "name": "Flow",
+      "id": "wire.rule",
+      "name": "Rule wire",
       "presentation": {
-        "defaultEdgeKind": "edge.flow"
+        "defaultEdgeKind": "edge.preserve"
       }
     }
   ],
   "edgeKinds": [
     {
-      "id": "edge.flow",
-      "name": "Flow",
+      "id": "edge.preserve",
+      "name": "Preserve",
       "presentation": {
         "directed": true,
-        "targetTip": "filled-arrow"
+        "targetTip": "filled-arrow",
+        "color": "hsl(210 20% 52%)",
+        "icon": "emoji:⚪️"
       }
     },
     {
-      "id": "edge.pattern",
-      "name": "Pattern",
+      "id": "edge.delete",
+      "name": "Delete",
       "presentation": {
         "directed": true,
-        "targetTip": "filled-arrow"
+        "targetTip": "filled-arrow",
+        "color": "hsl(4 70% 50%)",
+        "icon": "emoji:➖️"
+      }
+    },
+    {
+      "id": "edge.create",
+      "name": "Create",
+      "presentation": {
+        "directed": true,
+        "targetTip": "filled-arrow",
+        "color": "hsl(140 55% 38%)",
+        "icon": "emoji:➕️"
+      }
+    },
+    {
+      "id": "edge.forbid",
+      "name": "Forbid",
+      "presentation": {
+        "directed": true,
+        "targetTip": "filled-arrow",
+        "color": "hsl(32 90% 48%)",
+        "icon": "emoji:⛔️"
+      }
+    },
+    {
+      "id": "edge.match",
+      "name": "Match",
+      "presentation": {
+        "directed": true,
+        "targetTip": "filled-arrow",
+        "color": "hsl(265 55% 55%)",
+        "icon": "emoji:🎯️"
       }
     }
   ],
   "nodeKinds": [
     {
-      "id": "rewrite.match",
-      "name": "Match",
-      "ports": ["port"],
+      "id": "rule.preserve",
+      "name": "Preserve",
+      "ports": [
+        "port"
+      ],
       "presentation": {
-        "color": "hsl(210 58% 48%)",
-        "icon": "emoji:🎯️",
+        "color": "hsl(210 20% 52%)",
+        "icon": "emoji:⚪️",
         "handles": [
-          { "handleKind": "port", "angle": 0, "radius": 3 },
-          { "handleKind": "port", "angle": 3.141592653589793, "radius": 3 }
+          {
+            "handleKind": "port",
+            "angle": 0,
+            "radius": 3
+          },
+          {
+            "handleKind": "port",
+            "angle": 3.141592653589793,
+            "radius": 3
+          }
         ]
       }
     },
     {
-      "id": "rewrite.where",
-      "name": "Where",
-      "ports": ["port"],
+      "id": "rule.delete",
+      "name": "Delete",
+      "ports": [
+        "port"
+      ],
       "presentation": {
-        "color": "hsl(42 58% 48%)",
-        "icon": "emoji:🔍️",
+        "color": "hsl(4 70% 50%)",
+        "icon": "emoji:➖️",
         "handles": [
-          { "handleKind": "port", "angle": 3.141592653589793, "radius": 3 },
-          { "handleKind": "port", "angle": 0, "radius": 3 }
+          {
+            "handleKind": "port",
+            "angle": 0,
+            "radius": 3
+          },
+          {
+            "handleKind": "port",
+            "angle": 3.141592653589793,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "rule.create",
+      "name": "Create",
+      "ports": [
+        "port"
+      ],
+      "presentation": {
+        "color": "hsl(140 55% 38%)",
+        "icon": "emoji:➕️",
+        "handles": [
+          {
+            "handleKind": "port",
+            "angle": 0,
+            "radius": 3
+          },
+          {
+            "handleKind": "port",
+            "angle": 3.141592653589793,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "rule.forbid",
+      "name": "Forbid",
+      "ports": [
+        "port"
+      ],
+      "presentation": {
+        "color": "hsl(32 90% 48%)",
+        "icon": "emoji:⛔️",
+        "handles": [
+          {
+            "handleKind": "port",
+            "angle": 0,
+            "radius": 3
+          },
+          {
+            "handleKind": "port",
+            "angle": 3.141592653589793,
+            "radius": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "rule.match",
+      "name": "Match",
+      "ports": [
+        "port"
+      ],
+      "presentation": {
+        "color": "hsl(265 55% 55%)",
+        "icon": "emoji:🎯️",
+        "handles": [
+          {
+            "handleKind": "port",
+            "angle": 0,
+            "radius": 3
+          },
+          {
+            "handleKind": "port",
+            "angle": 3.141592653589793,
+            "radius": 3
+          }
         ]
       }
     }

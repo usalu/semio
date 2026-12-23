@@ -448,7 +448,7 @@ impl #impl_generics ::protocol::Mutation<#snapshot_ty> for #aggregate_ty #where_
                 let _ = <Self as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
                 match self { #(#target_arms),* }
             }
-            fn references(&self) -> Vec<::protocol::ImageReference> {
+            fn references(&self) -> Vec<::protocol::StoredReference> {
                 let _ = <Self as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
                 match self { #(#references_arms),* }
             }
@@ -655,7 +655,7 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
             }
             fn timestamp(&self) -> Option<::protocol::HybridLogicalTimestamp> { #timestamp }
             fn conflict_target(&self) -> Vec<String> { #conflict_target }
-            fn references(&self) -> Vec<::protocol::ImageReference> { #references }
+            fn references(&self) -> Vec<::protocol::StoredReference> { #references }
             fn may_emit_foreign_steps(&self) -> bool { #may_emit }
             fn foreign_step_source<'a>(&'a self, base: &'a #snapshot_ty, index: usize) -> Result<Option<::protocol::ForeignStepSource<'a>>, ::semio_framework_value::ValueError> { #foreign }
             fn inverse_rows(&self) -> usize { #inverse_rows }

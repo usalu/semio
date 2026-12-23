@@ -60,7 +60,7 @@ fn invalid() -> ValueError {
 impl StlDecode {
     /// 🎟️ Opens a decoder bound to one borrowed text owner.
     pub fn new(source: &str, tolerance: f64) -> Result<Self, ValueError> {
-        if source.is_empty() || !tolerance.is_finite() || tolerance <= 0.0 { return Err(invalid()); }
+        if source.is_empty() || !tolerance.is_finite() || tolerance < 0.0 { return Err(invalid()); }
         Ok(Self { phase: Phase::Leading, address: source.as_ptr() as usize, length: source.len(), span: 0..source.len(),
             tolerance, group: 0, decoded_length: 0, header: [0; 84], prefix: StlPrefix::default(), ascii: Ascii::default(), is_ascii: false,
             vertices: 0, mesh: TriangleMesh::default() })

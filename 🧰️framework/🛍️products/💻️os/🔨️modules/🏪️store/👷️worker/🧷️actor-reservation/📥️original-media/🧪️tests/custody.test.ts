@@ -21,7 +21,7 @@ test("exact native Picker page and ACK bind the issued action to the media owner
 test("foreign action and replaced child cannot register a Picker",async()=>{for(const configure of [(f:ReturnType<typeof fixture>)=>f.setForeignSequence(),(f:ReturnType<typeof fixture>)=>f.replaceChild()]){const f=fixture();configure(f);await expect(registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step)).rejects.toThrow("picker-custody.foreign-action");expect(f.sent).toEqual(["custody-page"]);expect(()=>f.owner.verify(loan)).toThrow("signed-original-media.stale-owner")}});
 
 test("signed media request and receipt use the authored action schema",()=>{
- const owner={scope:{spaceId:"s",documentId:loan.loan.documentId},verifiedSurfaceId:"surface",appChannelVersion:26,activationGeneration:"12",instanceId:0,surfaceRevision:1,actionSequence:9};
+ const owner={scope:{spaceId:"s",documentId:loan.loan.documentId},verifiedSurfaceId:"surface",appChannelVersion:27,activationGeneration:"12",instanceId:0,surfaceRevision:1,actionSequence:9};
  const input={kind:"browser-actor-action",...owner,payload:{kind:"original-media",issued:loan,frame:{phase:"cancel"}}};
  const ajv=new Ajv({strict:true});ajv.addSchema(schema);expect(ajv.getSchema(schema.$id+"#/definitions/request")!(input)).toBe(true);expect(parseBrowserActorActionRequestV1(input).payload.kind).toBe("original-media");
  const output={kind:"browser-actor-action-result",...owner,outcome:"guest-applied",mutationCount:0,commit:null,hostEffects:[],historyPatches:[],originalMediaReceipt:{operationId:loan.loan.operationId,phase:"cancel",result:"accepted"}};

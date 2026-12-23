@@ -110,6 +110,12 @@ pub mod editor {
             pub mod export_snapshot;
             #[path = "../../../../📤️export-responses/🦀️.rs"]
             pub mod export_responses;
+            #[path = "../../../../📤️export-table/🦀️.rs"]
+            pub mod export_table;
+            #[path = "../../../../📥️import-table-request/🦀️.rs"]
+            pub mod import_table_request;
+            #[path = "../../../../📥️import-table-file/🦀️.rs"]
+            pub mod import_table_file;
             #[path = "../../../../↩️discard-response/🦀️.rs"]
             pub mod discard_response;
             #[path = "../../../../🚚️move-question/🦀️.rs"]

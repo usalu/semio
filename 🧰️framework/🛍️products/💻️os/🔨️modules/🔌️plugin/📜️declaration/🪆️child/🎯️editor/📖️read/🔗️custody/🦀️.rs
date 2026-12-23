@@ -15,6 +15,8 @@ impl<S:RetireOwned+Sync,Q:RetireOwned+Sync+Copy+Eq+ChildAdmissionQualificationV1
  const HEADER:usize=2*std::mem::size_of::<Self>();
  pub fn new()->Self{Self{original:None,sealing:Default::default(),issued:None,stamp:None,closing:false}}
  pub fn next_admit_demand(&self)->Result<RetirementDemand,ValueError>{if self.closing{return Err(refusal("child original read custody is closing"))}if self.ready(){return Ok(RetirementDemand{copy_bytes:Self::HEADER,depth:1,..Default::default()})}let d=if self.sealing.is_staged(){self.sealing.next_demand()?}else if self.original.is_some(){RetirementDemand{depth:0,..Default::default()}}else{ErasedSnapshotRead::prepared_read_demands()};Ok(RetirementDemand{copy_bytes:d.copy_bytes.checked_add(Self::HEADER).ok_or_else(||refusal("child source custody copy extent overflow"))?,depth:d.depth.checked_add(1).ok_or_else(||refusal("child source custody depth overflow"))?,..d})}
+ /// 🪙️ Work units the next admission turn needs at once: a staged source projection quotes its own, every other turn costs one.
+ pub fn next_admit_work_demand(&self)->Result<u64,ValueError>{Ok(if self.sealing.is_staged(){self.sealing.next_advance_work_demand()?.max(1)}else{1})}
  pub fn source(&self)->Result<RetainedCloneRef<'_,S>,ValueError>{if self.closing{return Err(refusal("child original read custody is closing"))}self.issued.as_ref().ok_or_else(||refusal("child original source is not issued"))?.try_borrow()}
  pub fn opaque_source(&self)->Result<semio_framework_io_ports::ChildAdmissionSource<'_>,ValueError>{Ok(semio_framework_io_ports::erase_child_admission_source(self.source()?,0x4348494c))}
  pub fn stamp(&self)->Option<&Q>{self.stamp.as_ref()}

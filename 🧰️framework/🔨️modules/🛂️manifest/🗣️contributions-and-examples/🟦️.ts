@@ -158,6 +158,8 @@ export type PluginManifest = {
   readonly examples: readonly ManifestExample[];
   /** 🔌️ Open plugin contributions — see `TopicContribution`. */
   readonly topicContributions?: readonly TopicContribution[];
+  /** 🔗️ The plugins this one needs, each pinned as `=X.Y.Z`. */
+  readonly dependencies?: readonly { readonly pluginId: string; readonly version?: string }[];
   /** 🎛️ Plugin-scope commands this plugin exposes — apply whenever any of its apps is focused. */
   readonly commands?: readonly CommandDefinition[];
 };

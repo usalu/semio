@@ -1,0 +1,12 @@
+{
+  "appId": "app.demo",
+  "actor": "actor-hub",
+  "cases": [
+    { "name": "commit publishes the successor before the predecessor goes", "under": null, "stale": "never", "settle": ["commit", "rollback"], "result": 2, "steps": ["create:2:actor-hub", "adopt:2", "publish", "destroy:1"] },
+    { "name": "rollback restores the predecessor and destroys the successor", "under": null, "stale": "never", "settle": ["rollback", "commit"], "result": 2, "steps": ["create:2:actor-hub", "adopt:2", "adopt:1", "destroy:2"] },
+    { "name": "an instance under the same actor stays", "under": "actor-hub", "stale": "never", "settle": [], "result": null, "steps": [] },
+    { "name": "an instance under another actor is replaced", "under": "actor-old", "stale": "never", "settle": ["commit"], "result": 2, "steps": ["create:2:actor-hub", "adopt:2", "publish", "destroy:1"] },
+    { "name": "a stale opening creates nothing", "under": null, "stale": "before", "settle": [], "result": "hub-actor.predecessor-stale", "steps": [] },
+    { "name": "an opening that goes stale destroys its successor", "under": null, "stale": "during", "settle": [], "result": "hub-actor.predecessor-stale", "steps": ["create:2:actor-hub", "destroy:2"] }
+  ]
+}

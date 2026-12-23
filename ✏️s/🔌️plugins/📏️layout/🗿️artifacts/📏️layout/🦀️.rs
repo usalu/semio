@@ -120,12 +120,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.layout.layout.inference.artifact", "inference", "s.layout.layout.inference", &[("schema", "s.layout.layout.inference")], None),
         ("s.layout.layout.composer.layout", "composer", "s.layout.layout@1/*", &[("dialect", "s.layout.layout@1/*")], None),
         ("s.layout.layout.composer.svg", "composer", "s.stdio.svg@1.1/*", &[("composition-route", "19:s.layout.layout@1/*17:s.stdio.svg@1.1/*")], None),
-        ("s.layout.layout.composer.json", "composer", "s.stdio.json@rfc8259/*", &[("composition-route", "19:s.layout.layout@1/*22:s.stdio.json@rfc8259/*")], None),
         ("s.layout.layout.composer.png", "composer", "s.stdio.png@1.2/*", &[("composition-route", "19:s.layout.layout@1/*17:s.stdio.png@1.2/*")], None),
         ("s.layout.layout.composer.dxf", "composer", "s.stdio.dxf@r12/*", &[("composition-route", "19:s.layout.layout@1/*17:s.stdio.dxf@r12/*")], None),
-        ("s.layout.layout.composer.pdf", "composer", "s.stdio.pdf@1.7/*", &[("composition-route", "19:s.layout.layout@1/*17:s.stdio.pdf@1.7/*")], None),
-        ("s.layout.layout.composer.step", "composer", "s.stdio.step@ap214/*", &[("composition-route", "19:s.layout.layout@1/*20:s.stdio.step@ap214/*")], None),
-        ("s.layout.layout.composer.idml", "composer", "s.stdio.idml@8.0/*", &[("composition-route", "19:s.layout.layout@1/*18:s.stdio.idml@8.0/*")], None),
         ("s.layout.layout.composer.dwg", "composer", "s.stdio.dwg@ac1024/*", &[("composition-route", "19:s.layout.layout@1/*20:s.stdio.dwg@ac1024/*")], None),
         ("s.layout.layout.grammar.document", "grammar", "layout.document", &[("grammar", "layout.document")], None),
         ("s.layout.layout.grammar.op", "grammar", "layout.op", &[("grammar", "layout.op")], None),
@@ -156,6 +152,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
         .composition::<semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot>()
         .snapshot_inference::<semio_s_artifact_layout_layout_model::inferences::LayoutInference, _>(semio_s_artifact_layout_layout_model::inferences::layout_artifact_inference_descriptor())
         .composers(semio_s_artifact_layout_layout_io::io_registry::entries())
+        .io_entries(semio_s_artifact_layout_layout_io::routes::entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_layout_layout_editor::LayoutPlayApp>>()
         .try_build()

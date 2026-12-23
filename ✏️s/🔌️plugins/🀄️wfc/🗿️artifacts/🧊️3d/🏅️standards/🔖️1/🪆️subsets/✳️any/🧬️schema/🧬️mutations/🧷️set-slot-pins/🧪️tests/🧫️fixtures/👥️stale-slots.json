@@ -1,0 +1,51 @@
+{
+  "slots": [
+    "slot-0",
+    "slot-1",
+    "slot-2",
+    "slot-3"
+  ],
+  "tile": "room",
+  "cases": [
+    {
+      "change": "none",
+      "target": "",
+      "skipped": 0,
+      "pinned": [
+        "slot-0",
+        "slot-1",
+        "slot-2",
+        "slot-3"
+      ]
+    },
+    {
+      "change": "delete-slot",
+      "target": "slot-1",
+      "skipped": 1,
+      "pinned": [
+        "slot-0",
+        "slot-2",
+        "slot-3"
+      ]
+    },
+    {
+      "change": "restrict",
+      "target": "slot-2",
+      "allowed": [
+        "corridor"
+      ],
+      "skipped": 1,
+      "pinned": [
+        "slot-0",
+        "slot-1",
+        "slot-3"
+      ]
+    },
+    {
+      "change": "delete-tile",
+      "target": "room",
+      "skipped": 4,
+      "pinned": []
+    }
+  ]
+}

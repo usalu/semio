@@ -82,6 +82,9 @@ pub mod standards {
                             #[cfg(test)]
                             #[path = "../../🧬️mutations/🖐️assign-cells/🧪️tests/🖐️assigns/🦀️.rs"]
                             pub mod tests_assigns_a_pin_a_restriction_and_a_release;
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/🖐️assign-cells/🧪️tests/⏭️skips-a-masked-cell/🦀️.rs"]
+                            pub mod tests_skips_a_masked_cell;
                         }
                         #[path = "."]
                         pub mod replace_content {

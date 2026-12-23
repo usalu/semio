@@ -1,0 +1,28 @@
+{
+  "modes": [
+    {
+      "id": "shaded",
+      "en": "shaded",
+      "de": "schattiert"
+    },
+    {
+      "id": "shaded+edges",
+      "en": "shaded + edges",
+      "de": "schattiert + kanten"
+    },
+    {
+      "id": "wireframe",
+      "en": "wireframe",
+      "de": "drahtgitter"
+    },
+    {
+      "id": "points",
+      "en": "points",
+      "de": "punkte"
+    }
+  ],
+  "actions": [
+    "setShowMode",
+    "cycleShowMode"
+  ]
+}

@@ -17,6 +17,7 @@ pub struct RasterHostRetirement {
     pub(super) hovered_id: Option<String>,
     pub(super) selected_ids: Vec<String>,
     pub(super) paint_gesture: Option<gesture::PaintGesture>,
+    pub(super) held: gesture::settling::HeldStrokes,
     pub(super) paint_edit: Option<PaintEditCommand>,
     pub(super) content: content_tool::ContentToolState,
     released: bool,
@@ -44,6 +45,7 @@ impl RasterHostRetirement {
             paint_target: _,
             mask_value: _,
             paint_gesture,
+            held,
             paint_edit,
             keyboard: _,
             pixel_tools: _,
@@ -56,7 +58,7 @@ impl RasterHostRetirement {
             view_aids: _,
             content,
         } = host;
-        Self { layers,stack,composite,uploads,paint,active_utility,hovered_id,selected_ids,paint_gesture,paint_edit,content,released:false }
+        Self { layers,stack,composite,uploads,paint,active_utility,hovered_id,selected_ids,paint_gesture,held,paint_edit,content,released:false }
     }
 
     fn close_layer_step(&mut self) -> bool {
@@ -85,6 +87,7 @@ impl RasterHostRetirement {
         }
         if !self.content.close_step() { return false; }
         if self.paint_gesture.as_mut().is_some_and(|gesture| !gesture.close_step()) || self.paint_edit.as_mut().is_some_and(|command| !command.close_step()) { return false; }
+        if !self.held.close_step() { return false; }
         self.paint_gesture = None;
         self.paint_edit = None;
         if self.active_utility.pop().is_some() || self.hovered_id.as_mut().is_some_and(|id| id.pop().is_some()) { return false; }
@@ -94,7 +97,7 @@ impl RasterHostRetirement {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.released && self.content.is_empty() && self.uploads.is_empty() && self.layers.is_empty() && self.stack.is_empty() && self.paint.is_empty() && self.selected_ids.is_empty() && self.active_utility.is_empty() && self.hovered_id.is_none() && self.paint_gesture.is_none() && self.paint_edit.is_none()
+        self.released && self.content.is_empty() && self.uploads.is_empty() && self.layers.is_empty() && self.stack.is_empty() && self.paint.is_empty() && self.selected_ids.is_empty() && self.active_utility.is_empty() && self.hovered_id.is_none() && self.paint_gesture.is_none() && self.held.is_empty() && self.paint_edit.is_none()
     }
 }
 

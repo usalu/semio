@@ -10,7 +10,7 @@ pub use crate::standards::v1::subsets::any::schema::snapshot::WriterSnapshot;
 pub use crate::editor::writer::modes::edit::windows::main::config::WriterCamera;
 #[cfg(test)]
 pub use crate::editor::writer::modes::edit::windows::main::transient::WriterEditorSelection;
-pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_SCHEMA};
+pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_SCHEMA, WRITER_EXPORT_STDIO_KINDS, WRITER_IMPORT_STDIO_KINDS};
 pub use crate::standards::v1::artifact_items_6::{WriterApplication, artifact, definition};
 
 #[path = "."]
@@ -42,6 +42,7 @@ pub mod standards {
                     #[path = "../../🪆️subsets/✳️any/🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
+                    pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::exchange;
                     #[path = "."]
                     pub mod import {
                         #[path = "."]
@@ -50,6 +51,7 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
+                                pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::html;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::docx;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
@@ -64,6 +66,7 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
+                                pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::html;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::docx;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::md;
                                 pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
@@ -84,6 +87,7 @@ pub mod editor {
         #[path = "."]
         pub mod commands {
             pub use semio_s_artifact_writer_writer_operations::editor::writer::commands::engagement_input;
+            pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::media;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::lint_document;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::set_camera;
             pub use semio_s_artifact_writer_writer_tests_2::editor::writer::commands::set_editor_selection;

@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "a stage's allocation alone calls for a reclaim", "headroomBytes": 4187593113, "remainingBytes": 0, "stageBytes": 4294967296, "reserveBytes": 2147483648, "reclaims": true },
+    { "name": "room for the stage and the reserve keeps the outputs", "headroomBytes": 6442450944, "remainingBytes": 0, "stageBytes": 4294967296, "reserveBytes": 2147483648, "reclaims": false },
+    { "name": "one byte less gives them up", "headroomBytes": 6442450943, "remainingBytes": 0, "stageBytes": 4294967296, "reserveBytes": 2147483648, "reclaims": true },
+    { "name": "a larger remaining pass decides", "headroomBytes": 7516192768, "remainingBytes": 6442450944, "stageBytes": 4294967296, "reserveBytes": 2147483648, "reclaims": true },
+    { "name": "a smaller remaining pass does not add to the stage", "headroomBytes": 6442450944, "remainingBytes": 1073741824, "stageBytes": 4294967296, "reserveBytes": 2147483648, "reclaims": false }
+  ]
+}

@@ -42,7 +42,7 @@ fn before() -> FormsSnapshot {
     let FormMutation::RenameStep(payload) = mutation() else {
         panic!("no-ops-when-the-step-already-carries-that-title's committed mutation must be a rename-step");
     };
-    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.id.clone(), title: payload.new_title.clone(), description: None, blocks: Vec::new() }]);
+    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.id.clone(), title: payload.new_title.clone(), description: None, blocks: Vec::new(), condition: None }]);
     snapshot
 }
 

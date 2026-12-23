@@ -18,7 +18,7 @@ test("retained SVG fixture preserves viewport, layer and path", () => {
   expect(rows[1].attrs.transform).toBe(`matrix(1,0,0,1,${fixture.groupTranslation.x},${fixture.groupTranslation.y})`);
   expect(rows[2].attrs.d).toBe("M 0 0 L 30 0 L 30 20 Z");
   expect(rows[2].attrs.fill).toBe("none");
-  expect(rows[2].attrs.stroke).toBe("rgba(0,0,0,1)");
+  expect(rows[2].attrs.stroke).toBe("#000000");
   expect(rows[2].attrs["stroke-width"]).toBe(String(fixture.stroke.width));
   const openRows: Array<{ name: string; attrs: Record<string, unknown> }> = [];
   const openParser = new SaxesParser();

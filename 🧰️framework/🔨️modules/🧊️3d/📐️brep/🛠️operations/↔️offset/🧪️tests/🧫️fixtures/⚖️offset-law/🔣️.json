@@ -1,0 +1,120 @@
+{
+  "schema": "brep.offset-law.v1",
+  "offset": [
+    {"id": "sphere-grow", "solid": {"kind": "sphere", "radius": 1.6}, "distance": 0.35, "volume": 31.059355769715484},
+    {"id": "sphere-shrink", "solid": {"kind": "sphere", "radius": 1.6}, "distance": -0.6, "volume": 4.1887902047863905},
+    {"id": "mirrored-sphere-grow", "solid": {"kind": "sphere", "radius": 1.6}, "mirror": true, "distance": 0.35, "volume": 31.059355769715484},
+    {"id": "torus-grow", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "distance": 0.3, "volume": 35.175270085482474},
+    {"id": "torus-shrink", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "distance": -0.25, "volume": 5.319716772187164},
+    {"id": "cone-shrink-sharp", "solid": {"kind": "cone", "radius": 1, "height": 2}, "distance": -0.1, "volume": 1.233378290822764},
+    {"id": "cylinder-shrink-sharp", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "distance": -0.1, "volume": 4.580442088933919}
+  ],
+  "shell": [
+    {"id": "cylinder-closed", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "thickness": 0.1, "open": [], "volume": 1.7027432182456677},
+    {"id": "moved-cylinder-open-top", "solid": {"kind": "cylinder", "radius": 1, "height": 2, "origin": [3, 4, 5]}, "thickness": 0.1, "open": [[0, 0, 1]], "volume": 1.4482742133048943},
+    {"id": "sphere-closed", "solid": {"kind": "sphere", "radius": 1.6}, "thickness": 0.6, "open": [], "volume": 12.96849447401867},
+    {"id": "torus-closed", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "thickness": 0.25, "open": [], "volume": 10.313736599138377},
+    {"id": "cone-closed", "solid": {"kind": "cone", "radius": 1, "height": 2}, "thickness": 0.1, "open": [], "volume": 0.8610168115704313}
+  ],
+  "blended": [
+    {"id": "filleted-box-grow", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": 0.2, "volume": 21.264742796224716},
+    {"id": "filleted-box-shrink", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": -0.2, "volume": 8.53039522297061},
+    {"id": "filleted-box-closed-shell", "operation": "shell", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "thickness": 0.2, "open": [], "volume": 5.525226955464991},
+    {"id": "filleted-box-open-top", "operation": "shell", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "thickness": 0.2, "open": [[0, 0, 1]], "volume": 4.77722695546499},
+    {"id": "filleted-rim-grow-sharp", "operation": "offset", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "fillet", "edges": "top", "amount": 0.4}, "distance": 0.1, "corner": "sharp", "volume": 8.029762483961221},
+    {"id": "filleted-rim-shrink", "operation": "offset", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "fillet", "edges": "top", "amount": 0.4}, "distance": -0.1, "volume": 4.4793550672933256},
+    {"id": "filleted-cup", "operation": "shell", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "fillet", "edges": "bottom", "amount": 0.4}, "thickness": 0.1, "open": [[0, 0, 1]], "volume": 1.3528958134319549},
+    {"id": "chamfered-rim-shrink", "operation": "offset", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "chamfer", "edges": "top", "amount": 0.3}, "distance": -0.1, "volume": 4.43038238215545}
+  ],
+  "draft": [
+    {"id": "right-along-z", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "volume": 7.598661311658198},
+    {"id": "right-against-z", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, -1], "neutralPoint": [0, 0, 0], "angle": 0.1, "volume": 8.401338688341802},
+    {"id": "left-along-z", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [-1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "volume": 7.598661311658198},
+    {"id": "back-along-z-negative-angle", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [0, 1, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": -0.1, "volume": 8.401338688341802},
+    {"id": "front-neutral-mid-height", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [0, -1, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 1], "angle": 0.2, "volume": 8.0},
+    {"id": "right-neutral-top", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 2], "angle": 0.1, "volume": 8.401338688341802}
+  ],
+  "coneOpenBase": {"id": "cone-open-base", "solid": {"kind": "cone", "radius": 1, "height": 2}, "thickness": 0.1, "open": [[0, 0, -1]], "volume": 0.6268686629022613},
+  "curvedDrafts": [
+    {"id": "boss-neutral-base", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "face": "lateral", "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones"], "volume": 5.10668012317497},
+    {"id": "boss-neutral-mid", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "face": "lateral", "pull": [0, 0, 1], "neutralPoint": [0, 0, 1], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones"], "volume": 6.304269679902425},
+    {"id": "boss-against-pull", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "face": "lateral", "pull": [0, 0, -1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones"], "volume": 7.628365472966908},
+    {"id": "box-with-rounded-uprights", "solid": {"kind": "box", "size": [3, 2, 2]}, "blend": {"kind": "fillet", "edges": "upright", "amount": 0.4}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones", "draft.tangent-faces-drafted"], "volume": 9.94075853},
+    {"id": "box-rounded-everywhere-stays", "solid": {"kind": "box", "size": [3, 2, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.faces-left-undrafted"], "volume": 11.124294766148417}
+  ],
+  "reshaped": [
+    {"id": "hollow-box-keeps-its-cavity", "operation": "offset", "solid": {"kind": "hollow-box", "outer": 4, "void": 2}, "distance": 0.2, "adjusted": [], "volume": 81.08800000000002},
+    {"id": "offset-zero", "operation": "offset", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "distance": 0, "adjusted": ["offset.amount-zero"], "volume": 3.0},
+    {"id": "hollow-offset-zero", "operation": "offset", "solid": {"kind": "hollow-box", "outer": 4, "void": 2}, "distance": 0, "adjusted": ["offset.amount-zero"], "volume": 56.0},
+    {"id": "shell-zero", "operation": "shell", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "thickness": 0, "open": [], "adjusted": ["offset.amount-zero"], "volume": 3.0},
+    {"id": "cone-grows-sharp", "operation": "offset", "solid": {"kind": "cone", "radius": 1, "height": 2}, "distance": 0.1, "corner": "round", "adjusted": ["offset.corner-kept-sharp"], "volume": 3.2844037677998292},
+    {"id": "torus-grows-past-its-ring", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "distance": 1.9, "adjusted": ["offset.self-intersection-trimmed"], "volume": 271.7787069},
+    {"id": "fillets-run-out", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": -0.5, "adjusted": ["offset.faces-removed"], "volume": 3.0},
+    {"id": "hole-closes-up", "operation": "offset", "solid": {"kind": "drilled-box", "size": [4, 3, 2], "radius": 0.15}, "distance": 0.2, "corner": "sharp", "adjusted": ["offset.faces-removed"], "volume": 35.904},
+    {"id": "pyramid-apex-grows", "operation": "offset", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1.2, 1, 2]], "faces": [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]}, "distance": 0.3, "adjusted": ["offset.edges-added"], "volume": 21.236470370115654},
+    {"id": "pyramid-apex-shrinks", "operation": "offset", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1.2, 1, 2]], "faces": [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]}, "distance": -0.3, "adjusted": ["offset.edges-added"], "volume": 1.8572413514912494},
+    {"id": "pyramid-shell-splits-apex", "operation": "shell", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1.2, 1, 2]], "faces": [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]}, "thickness": 0.3, "open": [], "adjusted": ["offset.edges-added"], "volume": 6.142758648508749},
+    {"id": "frustum-top-runs-out", "operation": "offset", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1, 1.35, 1.2], [3, 1.35, 1.2], [3, 1.65, 1.2], [1, 1.65, 1.2]], "faces": [[0, 3, 2, 1], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]}, "distance": -0.45, "adjusted": ["offset.edges-added", "offset.edges-removed", "offset.faces-removed"], "volume": 0.17106047427180876},
+    {"id": "frustum-shell-top-runs-out", "operation": "shell", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1, 1.35, 1.2], [3, 1.35, 1.2], [3, 1.65, 1.2], [1, 1.65, 1.2]], "faces": [[0, 3, 2, 1], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]}, "thickness": 0.45, "open": [], "adjusted": ["offset.edges-added", "offset.edges-removed", "offset.faces-removed"], "volume": 6.308939525728191},
+    {"id": "box-walls-meet", "operation": "shell", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "thickness": 0.6, "open": [], "adjusted": ["shell.no-cavity-left"], "volume": 3.0},
+    {"id": "open-box-walls-meet", "operation": "shell", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "thickness": 1.2, "open": [[0, 0, 1]], "adjusted": ["shell.no-cavity-left"], "volume": 3.0},
+    {"id": "cylinder-walls-meet", "operation": "shell", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "thickness": 1.2, "open": [], "adjusted": ["shell.no-cavity-left"], "volume": 6.283185307179586},
+    {"id": "sphere-walls-meet", "operation": "shell", "solid": {"kind": "sphere", "radius": 1.6}, "thickness": 2, "open": [], "adjusted": ["shell.no-cavity-left"], "volume": 17.15728467880506}
+  ],
+  "refusals": [
+    {"id": "box-consumed", "operation": "offset", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "refusal": "offset.solid-vanishes", "distance": -0.6},
+    {"id": "sphere-collapse", "operation": "offset", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "offset.radius-collapses", "distance": -1.6},
+    {"id": "torus-collapse", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "refusal": "offset.radius-collapses", "distance": -0.6},
+    {"id": "sphere-opened", "operation": "shell", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "shell.no-face-kept", "thickness": 0.1, "open": "all"},
+    {"id": "draft-parallel-face", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.face-parallel-to-neutral", "face": [0, 0, 1], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1},
+    {"id": "draft-pull-in-face", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.pull-does-not-taper", "face": [1, 0, 0], "pull": [0, 1, 0], "neutralPoint": [0, 0, 0], "angle": 0.1},
+    {"id": "draft-collapse", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "offset.edge-collapses", "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 1.0},
+    {"id": "draft-right-angle", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.angle-range", "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 1.5707963267948966}
+  ],
+  "texts": {
+    "offset.radius-collapses": {
+        "en": "The distance reduces a radius or height to zero",
+        "de": "Der Abstand reduziert einen Radius oder eine Höhe auf null"
+    },
+    "offset.torus-self-intersects": {
+        "en": "The offset torus would intersect itself",
+        "de": "Der versetzte Torus würde sich selbst durchdringen"
+    },
+    "offset.nurbs-normal-undefined": {
+        "en": "The freeform surface has a point without a normal",
+        "de": "Die Freiformfläche hat einen Punkt ohne Normale"
+    },
+    "offset.edge-collapses": {
+        "en": "The distance or angle removes or reverses an edge",
+        "de": "Der Abstand oder Winkel entfernt eine Kante oder kehrt sie um"
+    },
+    "offset.corner-splits": {
+        "en": "The faces at a corner no longer meet in one point",
+        "de": "Die Flächen an einer Ecke treffen sich nicht mehr in einem Punkt"
+    },
+    "offset.solid-vanishes": {
+        "en": "The distance consumes the whole solid",
+        "de": "Der Abstand zehrt den gesamten Körper auf"
+    },
+    "shell.open-boundary": {
+        "en": "An open face has an edge without a neighbouring face",
+        "de": "Eine offene Fläche hat eine Kante ohne Nachbarfläche"
+    },
+    "shell.no-face-kept": {
+        "en": "Shelling must keep at least one face",
+        "de": "Beim Aushöhlen muss mindestens eine Fläche erhalten bleiben"
+    },
+    "draft.face-parallel-to-neutral": {
+        "en": "A face parallel to the neutral plane cannot be drafted",
+        "de": "Eine zur neutralen Ebene parallele Fläche kann nicht abgeschrägt werden"
+    },
+    "draft.pull-does-not-taper": {
+        "en": "The pull direction does not taper this face",
+        "de": "Die Entformungsrichtung ergibt für diese Fläche keine Schräge"
+    },
+    "draft.angle-range": {
+        "en": "The draft angle must be below 90 degrees",
+        "de": "Der Schrägungswinkel muss kleiner als 90 Grad sein"
+    }
+}
+}

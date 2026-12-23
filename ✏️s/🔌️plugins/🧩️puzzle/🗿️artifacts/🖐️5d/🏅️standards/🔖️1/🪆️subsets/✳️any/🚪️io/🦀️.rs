@@ -99,7 +99,8 @@ pub fn puzzle5d_board_drawing(snapshot: &crate::Puzzle5dSnapshot) -> semio_s_art
             SemioDiagramNode { id: part.id.clone(), x: board.x, y: board.y, shape, label: board.text.clone().filter(|text| !text.is_empty()) }
         })
         .collect();
-    let links = snapshot.fasteners.iter().map(|fastener| SemioDiagramLink { from: fastener.source.clone(), to: fastener.target.clone(), label: None }).collect();
+    let part_of = |endpoint: &str| endpoint.split_once(':').map_or(endpoint, |(part, _)| part).to_string();
+    let links = snapshot.fasteners.iter().map(|fastener| SemioDiagramLink { from: part_of(&fastener.source), to: part_of(&fastener.target), label: None }).collect();
     diagram_drawing(&SemioDiagram { nodes, links, frames: Vec::new() })
 }
 //#endregion 🕸️BoardDrawing

@@ -1,0 +1,46 @@
+{
+  "contributions": [
+    { "pluginId": "zz-rival", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "s.rival@1/*#editor", "questionKind": "flow", "label": { "native": { "en": "Rival Flow", "de": "Fremder Flow" }, "reuse": { "en": "Rival Flow", "de": "Fremder Flow" } }, "iconId": "workflow", "paramsBodyKey": "rivalParams", "previewBodyKey": "rivalPreview" } } },
+    { "pluginId": "playbook-module-procedural", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "s.playbook.procedural@1/*#editor", "questionKind": "buildingComponent", "label": { "native": { "en": "Building Component", "de": "Bauteil" }, "reuse": { "en": "Building Component", "de": "Bauteil" } }, "iconId": "building", "defaultValueJson": "{\"height\":6,\"radius\":0.5,\"sides\":6}", "paramsBodyKey": "params", "previewBodyKey": "preview" } } },
+    { "pluginId": "playbook-module-procedural", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "s.playbook.procedural@1/*#editor", "questionKind": "flow", "label": { "native": { "en": "Flow", "de": "Flow" }, "reuse": { "en": "Flow", "de": "Flow" } }, "iconId": "workflow", "paramsBodyKey": "flowParams", "previewBodyKey": "flowPreview" } } },
+    { "pluginId": "playbook-module-procedural", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "s.playbook.procedural@1/*#editor", "questionKind": "procedural3d", "label": { "native": { "en": "Procedural 3D", "de": "Prozedurales 3D" }, "reuse": { "en": "Procedural 3D", "de": "Prozedurales 3D" } }, "iconId": "box", "paramsBodyKey": "proceduralParams", "previewBodyKey": "proceduralPreview" } } },
+    { "pluginId": "playbook-module-procedural", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "s.playbook.procedural@1/*#editor", "questionKind": "procedural3d", "label": { "native": { "en": "Procedural 3D", "de": "Prozedurales 3D" }, "reuse": { "en": "Procedural 3D", "de": "Prozedurales 3D" } }, "iconId": "box", "paramsBodyKey": "proceduralParams", "previewBodyKey": "proceduralPreview" } } },
+    { "pluginId": "broken-missing", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "a", "questionKind": "missingBody", "label": { "native": { "en": "x", "de": "x" }, "reuse": { "en": "x", "de": "x" } }, "iconId": "box", "paramsBodyKey": "p" } } },
+    { "pluginId": "broken-extra", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "a", "questionKind": "extraField", "label": { "native": { "en": "x", "de": "x" }, "reuse": { "en": "x", "de": "x" } }, "iconId": "box", "paramsBodyKey": "p", "previewBodyKey": "q", "colour": "red" } } },
+    { "pluginId": "broken-empty", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "a", "questionKind": "emptyIcon", "label": { "native": { "en": "x", "de": "x" }, "reuse": { "en": "x", "de": "x" } }, "iconId": "", "paramsBodyKey": "p", "previewBodyKey": "q" } } },
+    { "pluginId": "broken-label", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "a", "questionKind": "englishOnly", "label": { "native": { "en": "x" }, "reuse": { "en": "x", "de": "x" } }, "iconId": "box", "paramsBodyKey": "p", "previewBodyKey": "q" } } },
+    { "pluginId": "broken-default", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "a", "questionKind": "listDefault", "label": { "native": { "en": "x", "de": "x" }, "reuse": { "en": "x", "de": "x" } }, "iconId": "box", "defaultValueJson": "[1]", "paramsBodyKey": "p", "previewBodyKey": "q" } } },
+    { "pluginId": "broken-shapeless", "topicContribution": { "topic": "forms.questionKind", "payload": "flow" } },
+    { "pluginId": "shadow", "topicContribution": { "topic": "forms.questionKind", "payload": { "appId": "a", "questionKind": "text", "label": { "native": { "en": "x", "de": "x" }, "reuse": { "en": "x", "de": "x" } }, "iconId": "box", "paramsBodyKey": "p", "previewBodyKey": "q" } } },
+    { "pluginId": "unrelated", "topicContribution": { "topic": "playbook.blockKind", "payload": {} } }
+  ],
+  "expected": {
+    "kinds": [
+      { "pluginId": "playbook-module-procedural", "questionKind": "buildingComponent" },
+      { "pluginId": "playbook-module-procedural", "questionKind": "flow" },
+      { "pluginId": "playbook-module-procedural", "questionKind": "procedural3d" }
+    ],
+    "problems": [
+      { "code": "invalid", "pluginId": "broken-default", "questionKind": "listDefault" },
+      { "code": "invalid", "pluginId": "broken-empty", "questionKind": "emptyIcon" },
+      { "code": "invalid", "pluginId": "broken-extra", "questionKind": "extraField" },
+      { "code": "invalid", "pluginId": "broken-label", "questionKind": "englishOnly" },
+      { "code": "invalid", "pluginId": "broken-missing", "questionKind": "missingBody" },
+      { "code": "invalid", "pluginId": "broken-shapeless" },
+      { "code": "reserved", "pluginId": "shadow", "questionKind": "text" },
+      { "code": "duplicate", "pluginId": "zz-rival", "questionKind": "flow", "winner": "playbook-module-procedural" }
+    ]
+  },
+  "answers": [
+    { "name": "parameters", "kind": "buildingComponent", "required": true, "value": { "height": 7, "radius": 0.5 }, "code": null },
+    { "name": "untouched optional", "kind": "flow", "required": false, "value": null, "code": null },
+    { "name": "untouched required", "kind": "flow", "required": true, "value": null, "code": "required" },
+    { "name": "empty required", "kind": "procedural3d", "required": true, "value": {}, "code": "required" },
+    { "name": "not an object", "kind": "procedural3d", "required": false, "value": "tall", "code": "type" }
+  ],
+  "texts": [
+    { "name": "parameters", "kind": "buildingComponent", "value": { "height": 7, "radius": 0.5, "name": "North", "open": true }, "expected": "height: 7; radius: 0.5; name: North; open: Yes" },
+    { "name": "authored document hidden", "kind": "flow", "value": { "__flow": "{}", "width": 2 }, "expected": "width: 2" },
+    { "name": "nothing", "kind": "flow", "value": {}, "expected": "" }
+  ]
+}

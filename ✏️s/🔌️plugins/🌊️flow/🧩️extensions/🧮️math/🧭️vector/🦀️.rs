@@ -33,11 +33,13 @@ fn length(a: [f64; 3]) -> f64 {
 }
 
 fn unit(a: [f64; 3], name: &str) -> Result<[f64; 3], EvalError> {
-    let length = length(a);
-    if length == 0.0 || !length.is_finite() {
+    let largest = a.iter().fold(0.0_f64, |largest, component| largest.max(component.abs()));
+    if largest == 0.0 {
         return Err(EvalError::InvalidInput(format!("{name} has no direction")));
     }
-    Ok(a.map(|component| component / length))
+    let scaled = a.map(|component| component / largest);
+    let length = length(scaled);
+    Ok(scaled.map(|component| component / length))
 }
 
 fn rotate(vector: [f64; 3], axis: [f64; 3], angle: f64) -> [f64; 3] {

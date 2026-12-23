@@ -6,6 +6,7 @@
 
 /// <reference types="vitest/importMeta" />
 export { encodeScopedIdentity, decodeScopedIdentity, SCOPED_IDENTITY_MAX_BYTES, SCOPED_IDENTITY_MAX_SEGMENTS } from "./🧾️wire/🪪️scoped-identity/🟦️.ts";
+import { EDIT_MAXIMUM_BYTES } from "./🆔️ids/🟦️.ts";
 import { artifactBootstrapSha256, artifactBootstrapAggregateHash, ArtifactBootstrapAssembler } from "./🚪️io/📥️bootstrap/🟦️.ts";
 export { ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS, artifactBootstrapSha256, artifactBootstrapAggregateHash, ArtifactBootstrapAssembler } from "./🚪️io/📥️bootstrap/🟦️.ts";
 export type { ArtifactBootstrapLimits, ArtifactBootstrapProgress, ArtifactBootstrapControl } from "./🚪️io/📥️bootstrap/🟦️.ts";
@@ -14,7 +15,7 @@ export { encodeClientFrame, encodeClientCommandsFrameExact, decodeClientFrame, e
 export { BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM } from "./🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
 export type { WireBlobEncoding, WireBlobReply, WireBlobRequest } from "./🔖️sync-protocol/🟦️.ts";
 import { DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
-export { DOCUMENT_BACKBONE_BATCH_LIMITS, DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact, readDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
+export { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DocumentBackboneBatchError, decodeLocalDocumentBackboneBatch, isShareableOperation, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact, readDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
 export type { DocumentBackboneBatchLimits } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
 import { writeVecEnvelope, readVecEnvelope } from "./🚪️io/💾️binary/🔗️causal/🟦️.ts";
 export { writeVecStr, readVecStr, writeVecEnvelope, readVecEnvelope, decodeCausalEnvelopeBatch, encodeCausalEnvelopeBatch, mutationEnvelopeToWire, mutationEnvelopeFromWire } from "./🚪️io/💾️binary/🔗️causal/🟦️.ts";
@@ -257,7 +258,7 @@ export function replayReportBlocksFinalize(report: ReplayReport): boolean {
 //#endregion 🔖️HistoryEditing
 
 export const DOCUMENT_BACKBONE_RETENTION_LIMITS = {
-  maximumBytes: 1_048_576,
+  maximumBytes: 2 * EDIT_MAXIMUM_BYTES,
   maximumMessages: 64,
 } as const;
 /** 🗃️ A durable place a document synchronizes with — mirrors Rust `PersistenceBinding`. `surface`

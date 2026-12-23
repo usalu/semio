@@ -42,7 +42,7 @@ impl StructuredMediaSource for TerrainMedia {
         ArtifactToolPublicationContract { tool_id: TOOLS[0], lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: TOOLS[1], lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
-    const MAX_BYTES: usize = 1_048_576;
+    const MAX_BYTES: usize = 4 * 1_048_576;
     const PREPARATION_COPY_BYTES: usize = TerrainSceneRange::ROW_COPY_BYTES;
 
     fn descriptor(port: &str) -> Option<(MediaType, &'static str)> {

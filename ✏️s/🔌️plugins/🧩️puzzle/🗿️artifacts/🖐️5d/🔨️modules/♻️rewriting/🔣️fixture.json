@@ -1,17 +1,7 @@
 {
-  "rule": {
-    "name": "Move and rename one part and extend its fastener",
-    "lhs": {"pattern":{"leftVar":"a","leftKind":"Part","edgeVar":"f","edgeKind":"Fastener","rightVar":"b","rightKind":"Part"}},
-    "rhs": {"create":[],"delete":[],"merge":[],"parameters":[{"name":"gap","kind":"number","default":7}],
-      "set":[{"var":"a","prop":"name","value":"Renamed"},{"var":"a","prop":"x","value":3},{"var":"a","prop":"y","value":4},{"var":"f","prop":"gap","value":"$gap"}]}
-  },
-  "createRule": {
-    "name": "Replace a fastener with a connection to a newly labelled part",
-    "lhs": {"pattern":{"leftVar":"a","leftKind":"Part","edgeVar":"f","edgeKind":"Fastener","rightVar":"b","rightKind":"Part"}},
-    "rhs": {"create":[{"leftVar":"a","leftKind":"Part","edgeVar":"new","edgeKind":"Fastener","rightVar":"c","rightKind":"Part"}],
-      "delete":["f"],"merge":[],"parameters":[],
-      "set":[{"var":"c","prop":"label","value":"New world part"},{"var":"new","prop":"gap","value":2}]}
-  },
+  "rule": {"left":{"nodes":[{"var":"a","kind":"Part"},{"var":"b","kind":"Part"}],"edges":[{"var":"f","kind":"Fastener","source":{"node":"a"},"target":{"node":"b"}}]},"right":{"nodes":[{"var":"a","kind":"Part"},{"var":"b","kind":"Part"}],"edges":[{"var":"f","kind":"Fastener","source":{"node":"a"},"target":{"node":"b"}}]},"assignments":[{"var":"a","property":"name","value":{"literal":"Renamed"}},{"var":"a","property":"x","value":{"literal":3}},{"var":"a","property":"y","value":{"literal":4}},{"var":"f","property":"gap","value":{"parameter":"gap"}}]},
+  "bindings": {"gap":7},
+  "createRule": {"left":{"nodes":[{"var":"a","kind":"Part"},{"var":"b","kind":"Part"}],"edges":[{"var":"f","kind":"Fastener","source":{"node":"a"},"target":{"node":"b"}}]},"right":{"nodes":[{"var":"a","kind":"Part","ports":[{"id":"rim"}]},{"var":"b","kind":"Part"},{"var":"c","kind":"Part","ports":[{"id":"in","kind":"port"}]}],"edges":[{"var":"new","kind":"Fastener","source":{"node":"a","port":"rim"},"target":{"node":"c","port":"in"}}]},"assignments":[{"var":"c","property":"label","value":{"literal":"New world part"}},{"var":"new","property":"gap","value":{"literal":2}}]},
   "before": {
     "schema": "puzzle.5d",
     "domain": "architecture",

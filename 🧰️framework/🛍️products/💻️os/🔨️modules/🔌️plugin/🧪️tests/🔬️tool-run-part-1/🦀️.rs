@@ -102,6 +102,7 @@ include!("🎯️base-change-chords-and-retarget/🦀️.rs");
 include!("🪟️trace-requests-and-window-config/🦀️.rs");
 include!("📖️reader-windows-and-panel-fixtures/🦀️.rs");
 include!("🛑️terminal-run-and-retained-config-close/🦀️.rs");
+include!("💉️injected-failure/🦀️.rs");
 #[doc(hidden)]
 #[path = "../🧪️tool-run-member/🦀️.rs"]
 pub mod member;

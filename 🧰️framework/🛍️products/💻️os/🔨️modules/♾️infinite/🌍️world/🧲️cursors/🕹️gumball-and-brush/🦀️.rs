@@ -123,6 +123,14 @@ pub struct WorldGumballGesture {
     pub sent_translate: Vec3,
     pub sent_angle: f32,
     pub sent_scale: Vec3,
+    pub lock: WorldGumballLock,
+    pub frame: [f32; 4],
+    /// 🧮️ The motion of the pointer alone, before the lock and the typed value.
+    pub raw: WorldGumballMotion,
+    pub turn_axis: Vec3,
+    pub pointer: [f32; 2],
+    /// ⌨️ Enter released this drag, so the press that is still held is swallowed.
+    pub keyed_release: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -130,6 +138,7 @@ pub struct WorldGumballUpdate {
     pub generation: u64,
     pub x: f32,
     pub y: f32,
+    pub shift: bool,
 }
 
 /// 🎚️ The verb one gumball handle commits as — the single handle→action mapping, read by the pick
@@ -300,14 +309,17 @@ impl WorldGumballPickCursor {
             return WorldInteractionStep::Pending;
         }
         let pivot = self.pivot.expect("gumball pivot resolved");
+        let frame = gumball_state.gumball_frame;
         let pick_radius = self.extent * 0.08;
         let candidate = if handle.is_translate() && handle.axis_dir().is_some() {
-            let axis = handle.axis_dir().expect("translation axis");
+            let axis = gumball_turned(frame, handle.axis_dir().expect("translation axis"));
             ray_segment_distance(self.origin, self.direction, pivot, pivot.add(axis.scale(self.extent))).filter(|distance| *distance <= pick_radius)
         } else if matches!(handle, GumballHandle::MoveXY | GumballHandle::MoveYZ | GumballHandle::MoveXZ) {
-            let normal = handle.plane_normal().expect("translation plane");
+            let local = handle.plane_normal().expect("translation plane");
+            let normal = gumball_turned(frame, local);
             ray_plane_point(self.origin, self.direction, pivot, normal).and_then(|hit| {
-                let offset = hit.sub(pivot);
+                let offset = gumball_turned([-frame[0], -frame[1], -frame[2], frame[3]], hit.sub(pivot));
+                let normal = local;
                 let u = if normal.z.abs() > 0.9 {
                     offset.x.abs()
                 } else if normal.x.abs() > 0.9 {
@@ -319,13 +331,13 @@ impl WorldGumballPickCursor {
                 (u <= self.extent * 0.35 && v <= self.extent * 0.35).then_some(self.origin.sub(hit).length())
             })
         } else if handle.is_rotate() {
-            let normal = handle.plane_normal().expect("rotation plane");
+            let normal = gumball_turned(frame, handle.plane_normal().expect("rotation plane"));
             ray_plane_point(self.origin, self.direction, pivot, normal).and_then(|hit| {
                 let distance = (hit.sub(pivot).length() - self.extent * 0.85).abs();
                 (distance <= pick_radius * 2.0).then_some(distance)
             })
         } else if handle.is_scale() {
-            let axis = handle.axis_dir().expect("scale axis");
+            let axis = gumball_turned(frame, handle.axis_dir().expect("scale axis"));
             ray_segment_distance(self.origin, self.direction, pivot, pivot.add(axis.scale(self.extent * 1.1))).filter(|distance| *distance <= pick_radius)
         } else {
             None
@@ -351,8 +363,9 @@ impl WorldGumballPickCursor {
             return Ok(None);
         };
         let pivot = self.pivot.expect("gumball terminal pivot");
-        let anchor = handle.axis_dir().and_then(|axis| gumball_project_ray_onto_axis(self.origin, self.direction, pivot, axis, self.eye)).unwrap_or(0.0);
-        let start = handle.plane_normal().and_then(|normal| ray_plane_point(self.origin, self.direction, pivot, normal)).map_or(pivot, |point| if handle.is_rotate() { point.sub(pivot) } else { point });
+        let frame = gumball_state.gumball_frame;
+        let anchor = handle.axis_dir().map(|axis| gumball_turned(frame, axis)).and_then(|axis| gumball_project_ray_onto_axis(self.origin, self.direction, pivot, axis, self.eye)).unwrap_or(0.0);
+        let start = handle.plane_normal().map(|normal| gumball_turned(frame, normal)).and_then(|normal| ray_plane_point(self.origin, self.direction, pivot, normal)).map_or(pivot, |point| if handle.is_rotate() { point.sub(pivot) } else { point });
         Ok(Some(WorldGumballGesture {
             revision: self.revision,
             start_generation: self.generation,
@@ -374,6 +387,12 @@ impl WorldGumballPickCursor {
             sent_translate: Vec3::ZERO,
             sent_angle: 0.0,
             sent_scale: Vec3::new(1.0, 1.0, 1.0),
+            lock: WorldGumballLock::default(),
+            frame,
+            raw: world_gumball_identity_motion(),
+            turn_axis: gumball_turned(frame, handle.axis_dir().unwrap_or(Vec3::new(0.0, 0.0, 1.0))),
+            pointer: [self.x, self.y],
+            keyed_release: false,
         }))
     }
 
@@ -502,22 +521,73 @@ impl WorldGumballGesture {
             sent_translate: self.sent_translate,
             sent_angle: self.sent_angle,
             sent_scale: self.sent_scale,
+            lock: self.lock,
+            frame: self.frame,
+            raw: self.raw,
+            turn_axis: self.turn_axis,
+            pointer: self.pointer,
+            keyed_release: self.keyed_release,
         }
     }
 
     pub fn begin_update(&mut self, generation: u64, x: f32, y: f32) -> WorldInteractionStep {
+        self.begin_snapped_update(generation, x, y, false)
+    }
+
+    /// 🧲️ [`Self::begin_update`] with the Shift snap modifier of the pointer.
+    pub fn begin_snapped_update(&mut self, generation: u64, x: f32, y: f32, shift: bool) -> WorldInteractionStep {
         if generation <= self.start_generation {
             return WorldInteractionStep::Stale;
         }
         match self.pending {
             None => {
-                self.pending = Some(WorldGumballUpdate { generation, x, y });
+                self.pending = Some(WorldGumballUpdate { generation, x, y, shift });
                 self.validation = 0;
                 WorldInteractionStep::Pending
             }
             Some(pending) if pending.generation == generation && pending.x == x && pending.y == y => WorldInteractionStep::Pending,
             Some(_) => WorldInteractionStep::Fault,
         }
+    }
+
+    /// 🏷️ Which motion this gesture's handle makes, carrying `motion`'s share of it.
+    pub fn drag_motion(&self, (translate, angle, scale): WorldGumballMotion) -> WorldGumballDragMotion {
+        if self.handle.is_translate() {
+            WorldGumballDragMotion::Translate(translate)
+        } else if self.handle.is_rotate() {
+            let axis = gumball_turned(self.frame, self.handle.axis_dir().unwrap_or(Vec3::new(0.0, 0.0, 1.0)));
+            WorldGumballDragMotion::Rotate { axis, angle }
+        } else {
+            WorldGumballDragMotion::Scale(scale)
+        }
+    }
+
+    /// 🔒️ Derives the gesture's motion from the pointer's, under the lock and the typed value.
+    pub fn apply_lock(&mut self) {
+        (self.translate, self.angle, self.scale) = world_gumball_identity_motion();
+        match self.lock.constrain(self.drag_motion(self.raw), self.frame) {
+            WorldGumballDragMotion::Translate(translate) => self.translate = translate,
+            WorldGumballDragMotion::Rotate { axis, angle } => (self.turn_axis, self.angle) = (axis, angle),
+            WorldGumballDragMotion::Scale(scale) => self.scale = scale,
+        }
+    }
+
+    /// ⌨️ One key of a running local drag; a drag that already streamed keeps its handle's motion.
+    pub fn lock_key(&mut self, key: &str, shift: bool) -> bool {
+        if self.streamed || !self.lock.key(key, shift) {
+            return false;
+        }
+        self.apply_lock();
+        true
+    }
+
+    /// 💬️ The readout of the motion as it stands.
+    pub fn readout(&self, german: bool) -> String {
+        let motion = match self.drag_motion((self.translate, self.angle, self.scale)) {
+            WorldGumballDragMotion::Rotate { angle, .. } => WorldGumballDragMotion::Rotate { axis: self.turn_axis, angle },
+            motion => motion,
+        };
+        self.lock.readout(motion, self.frame, german)
     }
 
     pub fn update_step(&mut self, session_state: &WorldSessionState, camera_state: &WorldCameraState, gumball_state: &WorldGumballState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState) -> WorldInteractionStep {
@@ -540,36 +610,46 @@ impl WorldGumballGesture {
         let camera = camera_state.orbit.to_camera();
         let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&camera, camera_state.projection_spec, local_x, local_y, viewport.w, viewport.h);
         let eye = gumball_eye(&camera, self.pivot);
-        self.translate = Vec3::ZERO;
-        self.angle = 0.0;
-        self.scale = Vec3::new(1.0, 1.0, 1.0);
+        let mut translate = Vec3::ZERO;
+        let mut angle = 0.0;
+        let mut scaled = Vec3::new(1.0, 1.0, 1.0);
+        let [translation, rotation, scale] = world3d_gumball_config(gumball_state).drag_snaps(pending.shift);
+        let snapped = |value: f32, step: Option<f64>| step.map_or(value, |step| ((f64::from(value) / step).round() * step) as f32);
+        let frame = self.frame;
+        let held_axis = self.handle.axis_dir().map(|axis| gumball_turned(frame, axis));
+        let held_normal = self.handle.plane_normal().map(|normal| gumball_turned(frame, normal));
         if self.handle.is_translate() {
-            if let Some(axis) = self.handle.axis_dir() {
+            if let Some(axis) = held_axis {
                 if let Some(current) = gumball_project_ray_onto_axis(origin, direction, self.pivot, axis, eye) {
-                    self.translate = axis.normalize().scale(current - self.anchor);
+                    translate = axis.normalize().scale(snapped(current - self.anchor, translation));
                 }
-            } else if let Some(normal) = self.handle.plane_normal() {
+            } else if let Some(normal) = held_normal {
                 if let Some(current) = ray_plane_point(origin, direction, self.pivot, normal) {
-                    self.translate = current.sub(self.start);
+                    let delta = current.sub(self.start);
+                    translate = Vec3::new(snapped(delta.x, translation), snapped(delta.y, translation), snapped(delta.z, translation));
                 }
             }
         } else if self.handle.is_rotate() {
-            if let Some(normal) = self.handle.plane_normal() {
+            if let Some(normal) = held_normal {
                 if let Some(current) = ray_plane_point(origin, direction, self.pivot, normal) {
-                    self.angle = axis_rotate_angle(self.start, current.sub(self.pivot), normal);
+                    angle = snapped(axis_rotate_angle(self.start, current.sub(self.pivot), normal), rotation);
                 }
             }
-        } else if let Some(axis) = self.handle.axis_dir() {
+        } else if let Some(axis) = held_axis {
             if let Some(current) = gumball_project_ray_onto_axis(origin, direction, self.pivot, axis, eye) {
                 let factor = if self.anchor.abs() > 1e-4 { (current / self.anchor).clamp(0.05, 20.0) } else { 1.0 };
+                let factor = snapped(factor, scale);
                 match self.handle {
-                    GumballHandle::ScaleX => self.scale.x = factor,
-                    GumballHandle::ScaleY => self.scale.y = factor,
-                    GumballHandle::ScaleZ => self.scale.z = factor,
+                    GumballHandle::ScaleX => scaled.x = factor,
+                    GumballHandle::ScaleY => scaled.y = factor,
+                    GumballHandle::ScaleZ => scaled.z = factor,
                     _ => {}
                 }
             }
         }
+        self.raw = (translate, angle, scaled);
+        self.pointer = [pending.x, pending.y];
+        self.apply_lock();
         self.pending = None;
         self.validation = 0;
         WorldInteractionStep::Complete
@@ -855,7 +935,7 @@ impl WorldGumballCommitJob {
         if self.gesture.handle.is_translate() {
             [("dx", self.gesture.translate.x as f64), ("dy", self.gesture.translate.y as f64), ("dz", self.gesture.translate.z as f64)].get(index).copied()
         } else if self.gesture.handle.is_rotate() {
-            let axis = self.gesture.handle.axis_dir().unwrap_or(Vec3::ZERO);
+            let axis = self.gesture.turn_axis;
             [("ax", axis.x as f64), ("ay", axis.y as f64), ("az", axis.z as f64), ("angle", self.gesture.angle as f64)].get(index).copied()
         } else {
             [("sx", self.gesture.scale.x as f64), ("sy", self.gesture.scale.y as f64), ("sz", self.gesture.scale.z as f64)].get(index).copied()

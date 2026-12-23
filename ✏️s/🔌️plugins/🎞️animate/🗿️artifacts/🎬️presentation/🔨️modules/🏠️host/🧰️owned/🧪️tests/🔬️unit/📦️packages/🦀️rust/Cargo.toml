@@ -47,6 +47,8 @@ semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework
 semio-ui-scene = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+base64_codec = { workspace = true }
+semio-s-artifact-animate-presentation-viewer = { path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/👥️presence/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-animate-presentation-inferences = { path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-animate-presentation-mutations = { path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
 semio-s-artifact-animate-presentation-mut-family = { path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔲resize-source-frame/📦️packages/🦀️rust" }

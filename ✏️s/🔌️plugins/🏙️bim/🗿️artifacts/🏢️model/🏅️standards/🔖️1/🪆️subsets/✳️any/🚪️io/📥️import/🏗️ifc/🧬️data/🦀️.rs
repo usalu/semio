@@ -199,7 +199,7 @@ pub fn read_types(i: &mut Import<'_>) {
         let value = |name: &str, default: f64| number(&rows, name).unwrap_or(default);
         i.model.window_types.cold_insert(
             id.clone(),
-            WindowType { name: text(args, 2), width: value("Width", 1.0), height: value("Height", 1.2), sill: value("Sill", 0.9), frame_width: value("FrameWidth", 0.05), frame_depth: value("FrameDepth", 0.08), panes: value("Panes", panes_of(args.get(10).and_then(Part21Value::as_enum).filter(|_| i.schema == Schema::Ifc4))) as u32, material: label(&rows, "Material").unwrap_or_default(), u_value: thermal.u_value, g_value: thermal.g_value, frame_fraction: thermal.frame_fraction },
+            WindowType { name: text(args, 2), width: value("Width", 1.0), height: value("Height", 1.2), sill: value("Sill", 0.9), frame_width: value("FrameWidth", 0.05), frame_depth: value("FrameDepth", 0.08), panes: value("Panes", panes_of(args.get(10).and_then(Part21Value::as_enum).filter(|_| i.schema.modern()))) as u32, material: label(&rows, "Material").unwrap_or_default(), u_value: thermal.u_value, g_value: thermal.g_value, frame_fraction: thermal.frame_fraction },
         );
         i.type_ids.insert(instance.id, id);
     }
@@ -208,7 +208,7 @@ pub fn read_types(i: &mut Import<'_>) {
         let rows = type_authoring(&i.doc, args);
         let thermal = crate::standards::v1::subsets::any::io::import::ifc::energy::type_thermal(&i.doc, args, false);
         let value = |name: &str, default: f64| number(&rows, name).unwrap_or(default);
-        let (leaves, swing) = door_operation(args.get(if i.schema == Schema::Ifc4 { 10 } else { 8 }).and_then(Part21Value::as_enum).unwrap_or_default());
+        let (leaves, swing) = door_operation(args.get(if i.schema.modern() { 10 } else { 8 }).and_then(Part21Value::as_enum).unwrap_or_default());
         let leaves = match label(&rows, "Leaves").as_deref() {
             Some("Double") => DoorLeaves::Double,
             Some("Single") => DoorLeaves::Single,
@@ -367,13 +367,13 @@ pub fn read_classifications(i: &mut Import<'_>) {
     let mut systems: BTreeMap<u64, String> = BTreeMap::new();
     for (instance, args) in i.doc.rows("IFCCLASSIFICATION") {
         let name = text(args, 3);
-        let id = opt_text(args, 4).filter(|id| i.schema == Schema::Ifc4 && !i.model.classification_systems.contains_key(id)).unwrap_or_else(|| Import::unused(&format!("cs-{}", Import::slug(&name)), |candidate| i.model.classification_systems.contains_key(candidate)));
+        let id = opt_text(args, 4).filter(|id| i.schema.modern() && !i.model.classification_systems.contains_key(id)).unwrap_or_else(|| Import::unused(&format!("cs-{}", Import::slug(&name)), |candidate| i.model.classification_systems.contains_key(candidate)));
         i.model.classification_systems.cold_insert(id.clone(), ClassificationSystem { name, edition: text(args, 1), source: opt_text(args, 0), entries: Vec::new() });
         systems.insert(instance.id, id);
     }
     let mut codes: BTreeMap<u64, (String, String)> = BTreeMap::new();
     let mut references = i.doc.rows("IFCCLASSIFICATIONREFERENCE");
-    if i.schema == Schema::Ifc4 {
+    if i.schema.modern() {
         references.sort_by_key(|(instance, args)| (text(args, 5), instance.id));
     }
     for (instance, args) in references {

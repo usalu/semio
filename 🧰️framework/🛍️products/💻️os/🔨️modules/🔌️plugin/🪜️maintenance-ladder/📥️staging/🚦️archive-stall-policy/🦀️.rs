@@ -119,7 +119,7 @@ mod archive_stall_policy_laws{
     fn cases()->serde_json::Value{serde_json::from_str(include_str!("🔣️.json")).expect("stall policy cases")}
     fn phase(name:&str)->ActiveDocumentArchiveLoadPhase{
         use ActiveDocumentArchiveLoadPhase as Phase;
-        match name{"DecodeParent"=>Phase::DecodeParent,"MergeParent"=>Phase::MergeParent,"HydrateParent"=>Phase::HydrateParent,"AwaitingMembers"=>Phase::AwaitingMembers,"BeginMember"=>Phase::BeginMember,"FillMember"=>Phase::FillMember,"RetireMemberSource"=>Phase::RetireMemberSource,"AdmitMember"=>Phase::AdmitMember,"SealMembers"=>Phase::SealMembers,"AwaitReplacement"=>Phase::AwaitReplacement,"Terminal"=>Phase::Terminal,other=>panic!("unknown phase {other}")}
+        match name{"DecodeParent"=>Phase::DecodeParent,"DecodeHead"=>Phase::DecodeHead,"MergeParent"=>Phase::MergeParent,"HydrateParent"=>Phase::HydrateParent,"AwaitingMembers"=>Phase::AwaitingMembers,"BeginMember"=>Phase::BeginMember,"FillMember"=>Phase::FillMember,"RetireMemberSource"=>Phase::RetireMemberSource,"AdmitMember"=>Phase::AdmitMember,"SealMembers"=>Phase::SealMembers,"AwaitReplacement"=>Phase::AwaitReplacement,"Terminal"=>Phase::Terminal,other=>panic!("unknown phase {other}")}
     }
     fn owner(name:&str)->ArchiveWaitOwner{match name{"host"=>ArchiveWaitOwner::Host,"replacement"=>ArchiveWaitOwner::ReplacementOwner,"decoder"=>ArchiveWaitOwner::HistoryDecoder,"guest"=>ArchiveWaitOwner::Guest,other=>panic!("unknown owner {other}")}}
 

@@ -12,7 +12,7 @@ pub fn inverse<Op: From<EditPaintLayer>>(payload: &ApplyPaintStroke, base: &Lowp
     let Some(runs) = payload.runs(base)?.filter(|runs| !runs.is_empty() && payload.invariant_violation().is_none()) else {
         return Ok(Vec::new());
     };
-    crate::edit_paint_layer::inverse::inverse(&EditPaintLayer { object_id: payload.object_id.clone(), layer_index: payload.layer_index, runs }, base)?
+    crate::edit_paint_layer::inverse::inverse(&EditPaintLayer { object_id: payload.object_id.clone(), layer_index: payload.layer_index, runs, layer_id: payload.layer_id.clone() }, base)?
 
     })
 }

@@ -3,6 +3,7 @@ export interface GisTerrainWindowConfig {
   /** 📷️ @state config @owner window */
   cameraJson: string;
   brush?: TerrainBrushSettings;
+  display?: TerrainDisplaySettings;
 }
 
 /** 🖌️ Brush radius in samples, elevation step in millimetres, and smoothing percent. */
@@ -10,6 +11,14 @@ export interface TerrainBrushSettings {
   radius: number;
   elevationStepMillimetres: number;
   smoothStrength: number;
+}
+
+/** 🖥️ Terrain display mode, colour ramp and hillshade sun in whole degrees. */
+export interface TerrainDisplaySettings {
+  mode: "elevation" | "slope" | "aspect" | "hillshade";
+  ramp: "hypsometric" | "grayscale" | "viridis";
+  sunAzimuthDegrees: number;
+  sunAltitudeDegrees: number;
 }
 
 //#region 🚪️Parsers
@@ -66,13 +75,24 @@ export const gisGisTerrainWindowConfigGuardConstant = <T extends string | number
   value === expected ? expected : gisGisTerrainWindowConfigGuardReject(at, `value is not ${String(expected)}`);
 //#endregion 🚪️Parsers
 
+export function parseTerrainDisplaySettings(value: unknown, at = "$"): TerrainDisplaySettings {
+  const row = gisGisTerrainWindowConfigGuardClosed(gisGisTerrainWindowConfigGuardObject(value, at), at, ["mode", "ramp", "sunAzimuthDegrees", "sunAltitudeDegrees"]);
+  return {
+    mode: gisGisTerrainWindowConfigGuardMember(row["mode"], `${at}.mode`, ["elevation", "slope", "aspect", "hillshade"] as const),
+    ramp: gisGisTerrainWindowConfigGuardMember(row["ramp"], `${at}.ramp`, ["hypsometric", "grayscale", "viridis"] as const),
+    sunAzimuthDegrees: gisGisTerrainWindowConfigGuardInteger(row["sunAzimuthDegrees"], `${at}.sunAzimuthDegrees`, { minimum: 0, maximum: 360 }),
+    sunAltitudeDegrees: gisGisTerrainWindowConfigGuardInteger(row["sunAltitudeDegrees"], `${at}.sunAltitudeDegrees`, { minimum: 0, maximum: 90 }),
+  };
+}
+
 export function parseGisTerrainWindowConfig(value: unknown, at = "$"): GisTerrainWindowConfig {
-  const row = gisGisTerrainWindowConfigGuardClosed(gisGisTerrainWindowConfigGuardObject(value, at), at, ["cameraJson", "brush"]);
+  const row = gisGisTerrainWindowConfigGuardClosed(gisGisTerrainWindowConfigGuardObject(value, at), at, ["cameraJson", "brush", "display"]);
   const cameraJson = gisGisTerrainWindowConfigGuardString(row["cameraJson"], `${at}.cameraJson`);
-  if (row["brush"] === undefined || row["brush"] === null) return { cameraJson };
+  const display = row["display"] === undefined || row["display"] === null ? {} : { display: parseTerrainDisplaySettings(row["display"], `${at}.display`) };
+  if (row["brush"] === undefined || row["brush"] === null) return { cameraJson, ...display };
   const atBrush = `${at}.brush`;
   const brush = gisGisTerrainWindowConfigGuardClosed(gisGisTerrainWindowConfigGuardObject(row["brush"], atBrush), atBrush, ["radius", "elevationStepMillimetres", "smoothStrength"]);
-  return { cameraJson, brush: {
+  return { cameraJson, ...display, brush: {
     radius: gisGisTerrainWindowConfigGuardInteger(brush["radius"], `${atBrush}.radius`, { minimum: 0, maximum: 32 }),
     elevationStepMillimetres: gisGisTerrainWindowConfigGuardInteger(brush["elevationStepMillimetres"], `${atBrush}.elevationStepMillimetres`, { minimum: 1, maximum: 32767000 }),
     smoothStrength: gisGisTerrainWindowConfigGuardInteger(brush["smoothStrength"], `${atBrush}.smoothStrength`, { minimum: 0, maximum: 100 }),

@@ -1,6 +1,7 @@
 //! ❓️ ❓️ Forms play app commands command — `move-question`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::schema::{locate_question, forms_play_step_tree_id};
 use crate::editor::forms::questions::placement::question_insert_index;
 use crate::{op::FormMutation, FormsSnapshot};
@@ -19,20 +20,13 @@ pub struct MoveQuestion {
 
 pub fn handle(payload: &MoveQuestion, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     let spec = doc.snapshot;
-    let source = locate_question(spec, &payload.question_id).ok_or_else(|| Fault::from("forms.question.missing"))?;
-    let destination = spec.definition.steps.iter().find(|step| step.id == payload.to_step_id).ok_or_else(|| Fault::from("forms.question.missing-step"))?;
+    let source = locate_question(spec, &payload.question_id).ok_or_else(|| forms_fault("forms.question.missing"))?;
+    let destination = spec.definition.steps.iter().find(|step| step.id == payload.to_step_id).ok_or_else(|| forms_fault("forms.question.missing-step"))?;
     let target = payload.target_id.clone().unwrap_or_else(|| forms_play_step_tree_id(&payload.to_step_id));
     let resolved_index = match payload.index {
         Some(index) => index.min(destination.blocks.len().saturating_sub(usize::from(source.step_id == payload.to_step_id)) as u64) as usize,
-        None => question_insert_index(&spec.definition, &payload.to_step_id, &target, &payload.position, Some(&payload.question_id)).map_err(|error| Fault::from(format!("forms.question.{error}")))?,
+        None => question_insert_index(&spec.definition, &payload.to_step_id, &target, &payload.position, Some(&payload.question_id)).map_err(|error| forms_fault(format!("forms.question.{error}")))?,
     };
-    Ok(Emit {
-        artifact_mutations: vec![FormMutation::MoveBlockToStep(crate::mutations::move_block_to_step::mutation::MoveBlockToStep {
-            step_id: source.step_id,
-            block_id: payload.question_id.clone(),
-            to_step_id: payload.to_step_id.clone(),
-            index: resolved_index,
-        })],
-        ..Default::default()
-    })
+    let artifact_mutations = crate::editor::forms::questions::placement::edits::relocation(&spec.definition.steps, std::slice::from_ref(&payload.question_id), &payload.to_step_id, resolved_index).map_err(forms_fault)?;
+    Ok(Emit { artifact_mutations, ..Default::default() })
 }

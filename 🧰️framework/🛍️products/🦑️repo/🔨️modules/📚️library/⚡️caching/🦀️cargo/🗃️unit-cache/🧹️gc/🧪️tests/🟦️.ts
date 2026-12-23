@@ -179,6 +179,18 @@ test("the real background collector starts detached, takes the claim, collects a
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("the background collector judges the entries against the store and with the program of its build, and inherits nothing else",async()=>{
+ const root=scratch();
+ try{
+  const script=join(root,"report.ts"),told=join(root,"told.json");writeFileSync(script,`import {writeFileSync} from "node:fs";writeFileSync(${JSON.stringify(told)},JSON.stringify(process.env));`);
+  const environment={PATH:process.env.PATH,HOME:process.env.HOME,SEMIO_CAS_ROOT:join(root,"cas"),SEMIO_REPO_BINARY:join(root,"repo"),SEMIO_REMOTE_CACHE_TOKEN:"secret"};
+  expect(startUnitCacheCollectorV1({root,capacityBytes:1000,environment,script})).toEqual({state:"started"});
+  for(let attempt=0;attempt<100&&!existsSync(told);attempt++)await new Promise(done=>setTimeout(done,30));
+  await new Promise(done=>setTimeout(done,50));const seen=JSON.parse(readFileSync(told,"utf8")) as Record<string,string>;
+  expect(seen).toMatchObject({SEMIO_CAS_ROOT:environment.SEMIO_CAS_ROOT,SEMIO_REPO_BINARY:environment.SEMIO_REPO_BINARY});expect(seen.SEMIO_REMOTE_CACHE_TOKEN).toBeUndefined();
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("a command that ran out of space is repeated exactly once after the cleanup, and only then is the image reported as still full",async()=>{
  for(const[name,outcomes,runs,collected,reported]of[["succeeds",[false],1,0,0],["recovers",[true,false],2,1,0],["stays full",[true,true],2,1,1],["fails otherwise",[false],1,0,0]] as const){
   let run=0,collect=0,full=0;

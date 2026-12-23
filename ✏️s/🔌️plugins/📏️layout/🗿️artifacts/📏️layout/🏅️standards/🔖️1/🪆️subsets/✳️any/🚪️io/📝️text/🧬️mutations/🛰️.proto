@@ -216,8 +216,7 @@ message CreateLayer {
   string page_id = 1;
   string id = 2;
   string name = 3;
-  bool remove = 4;
-  optional uint32 index = 5;
+  optional uint32 index = 4;
 }
 message SetFrameLayer {
   string page_id = 1;
@@ -227,7 +226,7 @@ message SetFrameLayer {
 message ReorderFrame {
   string page_id = 1;
   string frame_id = 2;
-  bool forward = 3;
+  uint32 to_index = 3;
 }
 message DragFrames {
   string page_id = 1;
@@ -249,6 +248,53 @@ message ScaleFrames {
   double pivot_y = 4;
   double sx = 5;
   double sy = 6;
+}
+message CreateParagraphStyle {
+  bytes style = 1;
+  optional uint32 index = 2;
+}
+message DeleteParagraphStyle {
+  string id = 1;
+}
+message CreateParentPage {
+  bytes page = 1;
+  optional uint32 index = 2;
+}
+message DeleteParentPage {
+  string id = 1;
+}
+message CreateSpread {
+  bytes spread = 1;
+  optional uint32 index = 2;
+}
+message DeleteSpread {
+  string id = 1;
+}
+message SetPageSpread {
+  string id = 1;
+  string spread_id = 2;
+  optional uint32 index = 3;
+}
+message ReorderLayer {
+  string page_id = 1;
+  string layer_id = 2;
+  uint32 to_index = 3;
+}
+message SetParentPageContent {
+  string id = 1;
+  bytes layers = 2;
+  bytes frames = 3;
+}
+message ReplaceDocument {
+  bytes document = 1;
+}
+message SetPageBackgroundDrawing {
+  string page_id = 1;
+  optional bytes drawing = 2;
+}
+message DeleteLayer {
+  string page_id = 1;
+  string id = 2;
 }
 
 message LayoutMutation {
@@ -300,6 +346,18 @@ message LayoutMutation {
     DragFrames drag_frames = 46;
     RotateFrames rotate_frames = 47;
     ScaleFrames scale_frames = 48;
+    CreateParagraphStyle create_paragraph_style = 49;
+    DeleteParagraphStyle delete_paragraph_style = 50;
+    CreateParentPage create_parent_page = 51;
+    DeleteParentPage delete_parent_page = 52;
+    CreateSpread create_spread = 53;
+    DeleteSpread delete_spread = 54;
+    SetPageSpread set_page_spread = 55;
+    ReorderLayer reorder_layer = 56;
+    SetParentPageContent set_parent_page_content = 57;
+    ReplaceDocument replace_document = 58;
+    SetPageBackgroundDrawing set_page_background_drawing = 59;
     UpdateCardFrame update_card_frame = 60;
+    DeleteLayer delete_layer = 61;
   }
 }

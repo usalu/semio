@@ -16,6 +16,13 @@ pub const WFC_GRID2D_DOCUMENT_SCHEMA: &str = "s.wfc.grid2d";
 pub const WFC_GRID2D_MAX_EXTENT: u32 = 128;
 //#endregion 🔖️Ids
 
+//#region 🔖️StdioKinds
+/// 📥️ The stdio formats the grid2d document is read from.
+pub const WFC_GRID2D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt"];
+/// 📤️ The stdio formats the grid2d picture and document are written as.
+pub const WFC_GRID2D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️Media
 /// 🎨️ One 8-bit-per-channel colour — the single colour vocabulary every `wfc` artifact defines
 /// locally (never imported across artifact crates: app-to-app coupling is audited and forbidden).

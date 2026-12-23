@@ -10,15 +10,34 @@ use semio_repo_test_host::{parse_json, Adapter, Context, Outcome};
 use semio_repo_test_host::law::vector::Vector;
 
 //#region 🔖️Vectors
-/// 🧫️ The committed applied vector of one kind, read literally from `👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧫️fixtures`.
+/// 🧫️ Reads one committed case folder of `👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧫️fixtures` literally.
+macro_rules! committed {
+    ($case:literal, $observable:literal) => {
+        Vector {
+            before: include_str!(concat!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/", $case, "/📸️snapshot/⬅️before/🔣️.json")),
+            mutation: include_str!(concat!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/", $case, "/🦠️mutation/🔣️.json")),
+            after: include_str!(concat!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/", $case, "/📸️snapshot/➡️after/🔣️.json")),
+            diff: include_str!(concat!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/", $case, "/🔺️diff/🔣️.json")),
+            outcome: include_str!(concat!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/", $case, "/🎯️outcome/🔣️.json")),
+            observable: $observable,
+        }
+    };
+}
+
+/// 🧫️ The committed applied vector of one kind.
 fn vector(kind: &str) -> Result<Vector, String> {
     Ok(match kind {
-        "set-camera" => Vector {
-            before: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/📸️snapshot/⬅️before/🔣️.json"),
-            mutation: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/🦠️mutation/🔣️.json"),
-            after: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/📸️snapshot/➡️after/🔣️.json"),
-            diff: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/🔺️diff/🔣️.json"),
-            outcome: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/🎯️outcome/🔣️.json"),
+        "set-camera" => committed!("🎥️set-camera/✅️ok", true),
+        "set-layer-visibility" => committed!("👁️set-layer-visibility/✅️ok", true),
+        "set-render-mode" => committed!("🖼️set-render-mode/✅️ok", true),
+        "set-vector-style" => committed!("🎨️set-vector-style/✅️ok", true),
+        "set-lod-mode" => committed!("🔽️set-lod-mode/✅️ok", true),
+        "set-layer-order" => Vector {
+            before: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/📸️snapshot/⬅️before/🔣️.json"),
+            mutation: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🦠️mutation/🔣️.json"),
+            after: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/📸️snapshot/➡️after/🔣️.json"),
+            diff: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🔺️diff/🔣️.json"),
+            outcome: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🎯️outcome/🔣️.json"),
             observable: true,
         },
         other => return Err(format!("no committed vector for {other:?}")),
@@ -28,12 +47,17 @@ fn vector(kind: &str) -> Result<Vector, String> {
 /// 🟰️ The committed no-op vector of one kind: its before-snapshot already holds the value the mutation sets.
 fn kept(kind: &str) -> Result<Vector, String> {
     Ok(match kind {
-        "set-camera" => Vector {
-            before: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/📸️snapshot/⬅️before/🔣️.json"),
-            mutation: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/🦠️mutation/🔣️.json"),
-            after: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/📸️snapshot/➡️after/🔣️.json"),
-            diff: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/🔺️diff/🔣️.json"),
-            outcome: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/🎯️outcome/🔣️.json"),
+        "set-camera" => committed!("🎥️set-camera/🟰️nop", false),
+        "set-layer-visibility" => committed!("👁️set-layer-visibility/🟰️nop", false),
+        "set-render-mode" => committed!("🖼️set-render-mode/🟰️nop", false),
+        "set-vector-style" => committed!("🎨️set-vector-style/🟰️nop", false),
+        "set-lod-mode" => committed!("🔽️set-lod-mode/🟰️nop", false),
+        "set-layer-order" => Vector {
+            before: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/⬅️before/🔣️.json"),
+            mutation: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🦠️mutation/🔣️.json"),
+            after: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/➡️after/🔣️.json"),
+            diff: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🔺️diff/🔣️.json"),
+            outcome: include_str!("../../👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🎯️outcome/🔣️.json"),
             observable: false,
         },
         other => return Err(format!("no committed no-op vector for {other:?}")),

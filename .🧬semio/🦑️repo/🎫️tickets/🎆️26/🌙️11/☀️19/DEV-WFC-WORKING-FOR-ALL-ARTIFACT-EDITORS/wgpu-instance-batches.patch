@@ -1,11 +1,328 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎞️pass/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🎞️pass/🦀️.rs
+@@ -22,6 +22,16 @@
+     pub shadow_role: SceneShadowRole3d,
+ }
+ 
++/// 🧱️ One instanced draw of a retained instance batch: the mesh once, the instance records from the GPU buffer of `batch`.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct SceneBatchDraw3d {
++    pub mesh_key: String,
++    pub mesh_version: u64,
++    pub batch: String,
++    pub translucent: bool,
++    pub instances: u32,
++}
++
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum SceneMaterialKind3d {
+     Standard,
+@@ -222,6 +232,7 @@
+     pub procedural_grid: Option<ProceduralGrid3d>,
+     pub shadow_draws: Vec<SceneDraw3d>,
+     pub draws: Vec<SceneDraw3d>,
++    pub batch_draws: Vec<SceneBatchDraw3d>,
+     pub line_draws: Vec<LineDraw3d>,
+     pub point_draws: Vec<PointDraw3d>,
+     pub translucent_draws: Vec<SceneDraw3d>,
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📋️draw-list-and-retained-output/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📋️draw-list-and-retained-output/🦀️.rs
+@@ -227,6 +227,11 @@
+         for instance in &draw.instances {
+             include(instance.id.len(), instance.id.capacity())?;
+         }
++    }
++    include(pass.batch_draws.len(), pass.batch_draws.capacity().checked_mul(size_of::<semio_ui_scene_pass::SceneBatchDraw3d>())?)?;
++    for draw in &pass.batch_draws {
++        include(draw.mesh_key.len(), draw.mesh_key.capacity())?;
++        include(draw.batch.len(), draw.batch.capacity())?;
+     }
+     include(pass.line_draws.len(), pass.line_draws.capacity().checked_mul(size_of::<semio_ui_scene_pass::LineDraw3d>())?)?;
+     for draw in &pass.line_draws {
+@@ -440,9 +445,10 @@
+             if let Some(draw)=pass.translucent_draws.last(){if let Some(instance)=draw.instances.last(){return Ok(text(&instance.id))}if draw.instances.capacity()!=0{return bytes(&draw.instances)}return Ok(text(&draw.mesh_key))}
+             if let Some(draw)=pass.point_draws.last(){return if !draw.vertices.is_empty(){Ok(0)}else{bytes(&draw.vertices)}}
+             if let Some(draw)=pass.line_draws.last(){return if !draw.vertices.is_empty(){Ok(0)}else{bytes(&draw.vertices)}}
++            if let Some(draw)=pass.batch_draws.last(){return Ok(text(if !draw.batch.is_empty()||draw.batch.capacity()!=0{&draw.batch}else{&draw.mesh_key}))}
+             if let Some(draw)=pass.draws.last(){if let Some(instance)=draw.instances.last(){return Ok(text(&instance.id))}if draw.instances.capacity()!=0{return bytes(&draw.instances)}return Ok(text(&draw.mesh_key))}
+             if let Some(draw)=pass.shadow_draws.last(){if let Some(instance)=draw.instances.last(){return Ok(text(&instance.id))}if draw.instances.capacity()!=0{return bytes(&draw.instances)}return Ok(text(&draw.mesh_key))}
+-            if pass.textured_draws.capacity()!=0{return bytes(&pass.textured_draws)}if pass.material_draws.capacity()!=0{return bytes(&pass.material_draws)}if pass.translucent_draws.capacity()!=0{return bytes(&pass.translucent_draws)}if pass.point_draws.capacity()!=0{return bytes(&pass.point_draws)}if pass.line_draws.capacity()!=0{return bytes(&pass.line_draws)}if pass.draws.capacity()!=0{return bytes(&pass.draws)}if pass.shadow_draws.capacity()!=0{return bytes(&pass.shadow_draws)}return Ok(0)
++            if pass.textured_draws.capacity()!=0{return bytes(&pass.textured_draws)}if pass.material_draws.capacity()!=0{return bytes(&pass.material_draws)}if pass.translucent_draws.capacity()!=0{return bytes(&pass.translucent_draws)}if pass.point_draws.capacity()!=0{return bytes(&pass.point_draws)}if pass.line_draws.capacity()!=0{return bytes(&pass.line_draws)}if pass.batch_draws.capacity()!=0{return bytes(&pass.batch_draws)}if pass.draws.capacity()!=0{return bytes(&pass.draws)}if pass.shadow_draws.capacity()!=0{return bytes(&pass.shadow_draws)}return Ok(0)
+         }
+         if !self.shared_borders.is_empty(){return Ok(0)}
+         if !self.shared_borders.terminal_is_empty(){return page(&self.shared_borders)}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🗑️retained-retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🗑️retained-retirement/🦀️.rs
+@@ -116,6 +116,24 @@
+                     return Ok(false);
+                 }
+                 pass.line_draws.pop();
++                return Ok(false);
++            }
++            if let Some(draw) = pass.batch_draws.last_mut() {
++                if draw.batch.pop().is_some() {
++                    return Ok(false);
++                }
++                if draw.batch.capacity() > 0 {
++                    draw.batch = String::new();
++                    return Ok(false);
++                }
++                if draw.mesh_key.pop().is_some() {
++                    return Ok(false);
++                }
++                if draw.mesh_key.capacity() > 0 {
++                    draw.mesh_key = String::new();
++                    return Ok(false);
++                }
++                pass.batch_draws.pop();
+                 return Ok(false);
+             }
+             if let Some(draw) = pass.draws.last_mut() {
+@@ -190,6 +208,10 @@
+                 pass.line_draws = Vec::new();
+                 return Ok(false);
+             }
++            if pass.batch_draws.capacity() > 0 {
++                pass.batch_draws = Vec::new();
++                return Ok(false);
++            }
+             if pass.draws.capacity() > 0 {
+                 pass.draws = Vec::new();
+                 return Ok(false);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📏️draw-usage-measuring/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📏️draw-usage-measuring/🦀️.rs
+@@ -110,6 +110,12 @@
+                 let key = &draws[draw_index].instances[instance].id;
+                 let next = if byte + 1 < key.len() { DrawMeasureCursor::PassInstanceKey { pass, draw: draw_index, instance, byte: byte + 1, translucent } } else { Self::next_pass_instance(draw, pass, draw_index, instance, translucent) };
+                 (PreparedRenderUsage { draw_items: 1, draw_bytes: 1, ..PreparedRenderUsage::default() }, next)
++            }
++            DrawMeasureCursor::PassBatch { pass, draw: draw_index, translucent } => {
++                let value = &draw.scene_passes[pass].batch_draws[draw_index];
++                let draw_bytes = size_of::<semio_ui_scene_pass::SceneBatchDraw3d>() + value.mesh_key.len() + value.batch.len();
++                let next = Self::first_batch(draw, pass, draw_index + 1, translucent).unwrap_or_else(|| if translucent { Self::next_after_translucent_batches(draw, pass) } else { Self::next_after_batches(draw, pass) });
++                (PreparedRenderUsage { draw_items: 1, draw_bytes, ..PreparedRenderUsage::default() }, next)
+             }
+             DrawMeasureCursor::PassLine { pass, draw: draw_index } => {
+                 let pass_value = &draw.scene_passes[pass];
+@@ -400,6 +406,14 @@
+     }
+ 
+     fn next_after_opaque(draw: &DrawList, pass: usize) -> DrawMeasureCursor {
++        Self::first_batch(draw, pass, 0, false).unwrap_or_else(|| Self::next_after_batches(draw, pass))
++    }
++
++    fn first_batch(draw: &DrawList, pass: usize, from: usize, translucent: bool) -> Option<DrawMeasureCursor> {
++        draw.scene_passes[pass].batch_draws.iter().enumerate().skip(from).find(|(_, value)| value.translucent == translucent).map(|(index, _)| DrawMeasureCursor::PassBatch { pass, draw: index, translucent })
++    }
++
++    fn next_after_batches(draw: &DrawList, pass: usize) -> DrawMeasureCursor {
+         let value = &draw.scene_passes[pass];
+         if !value.line_draws.is_empty() {
+             DrawMeasureCursor::PassLine { pass, draw: 0 }
+@@ -425,7 +439,7 @@
+         }
+     }
+ 
+-    /// 🖼️ A scene pass is measured — and therefore encoded — TEXTURED → opaque → lines → points → translucent.
++    /// 🖼️ A scene pass is measured — and therefore encoded — TEXTURED → opaque → opaque batches → lines → points → translucent → translucent batches.
+     ///
+     /// 🩸️ The textured underlay used to come last, so the world reference plane composited OVER the
+     /// grid and the model and tinted everything it covered. React draws the same plane at
+@@ -452,6 +466,10 @@
+     }
+ 
+     fn next_after_translucent(draw: &DrawList, pass: usize) -> DrawMeasureCursor {
++        Self::first_batch(draw, pass, 0, true).unwrap_or_else(|| Self::next_after_translucent_batches(draw, pass))
++    }
++
++    fn next_after_translucent_batches(draw: &DrawList, pass: usize) -> DrawMeasureCursor {
+         Self::first_material(draw, pass, true).unwrap_or_else(|| Self::next_after_scene_pass(draw, pass))
+     }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🔧️render-job-state-and-close/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🔧️render-job-state-and-close/🦀️.rs
+@@ -70,6 +70,7 @@
+     PassDrawKey { pass: usize, draw: usize, byte: usize, translucent: bool },
+     PassInstance { pass: usize, draw: usize, instance: usize, translucent: bool },
+     PassInstanceKey { pass: usize, draw: usize, instance: usize, byte: usize, translucent: bool },
++    PassBatch { pass: usize, draw: usize, translucent: bool },
+     PassLine { pass: usize, draw: usize },
+     PassLineVertex { pass: usize, draw: usize, vertex: usize },
+     PassPoint { pass: usize, draw: usize },
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🖍️draw-scalar-encoding-and-raster-delegates/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🖍️draw-scalar-encoding-and-raster-delegates/🦀️.rs
+@@ -175,6 +175,22 @@
+                         width,
+                         height,
+                     )
++                    .map_err(str::to_owned)?;
++                if !drawn {
++                    self.missing_world_mesh = Some((draw_owner.mesh_key.clone(), draw_owner.mesh_version));
++                    return Ok(());
++                }
++                self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
++            }
++            DrawMeasureCursor::PassBatch { pass, draw: draw_index, translucent } => {
++                let scissor = scissor.ok_or_else(|| "prepared world batch clip piece was missing".to_string())?;
++                let pass_owner = draw.scene_passes.get(pass).ok_or_else(|| "prepared batch pass cursor was stale".to_string())?;
++                let draw_owner = pass_owner.batch_draws.get(draw_index).ok_or_else(|| "prepared batch draw cursor was stale".to_string())?;
++                let batch = self.instance_batches.get(&draw_owner.batch).ok_or_else(|| "prepared world batch was never uploaded".to_string())?;
++                let mut encoder = self.roots.device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("prepared_world_batch") });
++                let drawn = self
++                    .pipelines
++                    .encode_prepared_world_batch(&self.roots.device, &self.roots.queue, &mut encoder, color_view, depth, &self.mesh_store, pass_owner, &draw_owner.mesh_key, draw_owner.mesh_version, batch, translucent, scissor, width, height)
+                     .map_err(str::to_owned)?;
+                 if !drawn {
+                     self.missing_world_mesh = Some((draw_owner.mesh_key.clone(), draw_owner.mesh_version));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🧪️tests/🔬️unit/🦀️.rs
+@@ -628,14 +628,13 @@
+ #[test]
+ fn a_batch_picks_marquees_and_marks_each_instance_as_the_fixture_states() {
+     let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧱️instance-batch.json")).expect("instance batch fixture");
+-    let mut batch = semio_os_infinite_world_model::WorldInstanceBatch::new("cube");
+-    for row in law["instances"].as_array().unwrap() {
+-        batch.push(row["id"].as_str().unwrap(), batch_floats(&row["position"]), batch_floats(&row["rotation"]), batch_floats(&row["scale"]), [255; 4]).expect("admitted");
+-    }
+-    let (min, max, centre) = (batch_floats::<3>(&law["mesh"]["min"]), batch_floats(&law["mesh"]["max"]), batch_floats(&law["mesh"]["centre"]));
+-    let named = |index: u32| batch.id(index).expect("id").to_string();
++    let mut store = semio_os_infinite_world_model::WorldInstanceStore::default();
++    let records = law["instances"].as_array().unwrap().iter().map(|row| batch_record(row["id"].as_str().unwrap(), "cube", batch_floats(&row["position"]), batch_floats(&row["rotation"]), batch_floats(&row["scale"]))).collect();
++    store.replace(records).expect("admitted");
++    let (min, max, centre) = (batch_floats::<3>(&law["mesh"]["min"]), batch_floats(&law["mesh"]["max"]), batch_floats::<3>(&law["mesh"]["centre"]));
++    let named = |index: u32| store.record(index).expect("record").id.clone();
+     for ray in law["rays"].as_array().unwrap() {
+-        let hit = batch.pick(batch_vector(&ray["origin"]), batch_vector(&ray["direction"]), min, max);
++        let hit = store.pick(batch_vector(&ray["origin"]), batch_vector(&ray["direction"]), |_| Some((min, max)));
+         assert_eq!(hit.map(|(index, _)| named(index)), ray["hit"].as_str().map(str::to_string), "{ray}");
+         if let Some((_, distance)) = hit {
+             assert!((f64::from(distance) - ray["distance"].as_f64().unwrap()).abs() < 1e-4, "{ray}");
+@@ -644,48 +643,91 @@
+     let flat: [f32; 16] = batch_floats(&law["viewProjection"]);
+     let view_projection = Mat4 { cols: std::array::from_fn(|column| std::array::from_fn(|row| flat[column * 4 + row])) };
+     for marquee in law["marquees"].as_array().unwrap() {
+-        let inside: Vec<String> = batch.marquee(view_projection, centre, batch_floats(&law["viewport"]), batch_floats(&marquee["rectangle"])).into_iter().map(named).collect();
++        let inside: Vec<String> = store.marquee(view_projection, |_| Some(centre), batch_floats(&law["viewport"]), batch_floats(&marquee["rectangle"])).into_iter().map(named).collect();
+         assert_eq!(serde_json::json!(inside), marquee["inside"], "{marquee}");
+     }
+     for mark in law["marks"].as_array().unwrap() {
+-        let ids = mark["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect();
+-        assert_eq!(serde_json::json!(batch.mark(semio_os_infinite_world_model::WORLD_BATCH_SELECTED, &ids)), mark["changed"], "{mark}");
++        let marks = mark["ids"].as_array().unwrap().iter().map(|id| (id.as_str().unwrap().to_string(), semio_os_infinite_world_model::WORLD_BATCH_SELECTED)).collect();
++        assert_eq!(serde_json::json!(store.mark(marks)), mark["changed"], "{mark}");
+     }
+ }
+ 
+-/// ⏱️ Prints what 262,144 cells cost to admit, pick, marquee and mark; the bounds are the capacity and the right answers.
+-#[test]
+-fn a_full_batch_holds_262144_instances_and_refuses_the_next() {
+-    use semio_os_infinite_world_model::{WorldBatchFault, WorldInstanceBatch, WORLD_BATCH_INSTANCE_CAPACITY, WORLD_BATCH_SELECTED};
+-    let started = std::time::Instant::now();
+-    let mut batch = WorldInstanceBatch::new("cube");
+-    for index in 0..WORLD_BATCH_INSTANCE_CAPACITY {
+-        let at = [(index % 64) as f32 * 2.0, (index / 64 % 64) as f32 * 2.0, (index / 4096) as f32 * 2.0];
+-        batch.push(&format!("cell:{index}"), at, [0.0, 0.0, 0.0, 1.0], [1.0; 3], [200; 4]).expect("admitted");
++fn batch_record(id: &str, mesh_key: &str, position: [f32; 3], rotation: [f32; 4], scale: [f32; 3]) -> semio_os_infinite_world_model::WorldInstanceRecord {
++    semio_os_infinite_world_model::WorldInstanceRecord { id: id.into(), mesh_key: mesh_key.into(), target: None, position, rotation, scale, color: [0.5, 0.5, 0.5, 1.0], color_source: ui_scene::math::SceneColorSource3d::Authored, highlighted: false, disabled: false, provisional: false, celebrating: false }
++}
++
++fn batch_style(record: &semio_os_infinite_world_model::WorldInstanceRecord, marks: u8) -> semio_os_infinite_world_model::WorldBatchStyle {
++    let mut bytes = [0; 128];
++    for (slot, value) in record.color.iter().chain(record.position.iter()).enumerate() {
++        bytes[slot * 4..slot * 4 + 4].copy_from_slice(&value.to_le_bytes());
+     }
+-    let admitted = started.elapsed();
+-    assert_eq!(batch.push("one-more", [0.0; 3], [0.0, 0.0, 0.0, 1.0], [1.0; 3], [0; 4]), Err(WorldBatchFault::Capacity));
+-    let started = std::time::Instant::now();
+-    let hit = batch.pick(ui_scene::math::Vec3::new(0.5, 0.5, 1000.0), ui_scene::math::Vec3::new(0.0, 0.0, -1.0), [0.0; 3], [1.0; 3]);
+-    let picked = started.elapsed();
+-    assert_eq!(hit.and_then(|(index, _)| batch.id(index)), Some("cell:258048"));
+-    let started = std::time::Instant::now();
+-    let inside = batch.marquee(Mat4::identity(), [0.5; 3], [0.0, 0.0, 2.0, 2.0], [1.0, 0.0, 2.0, 1.0]);
+-    let marqueed = started.elapsed();
+-    let started = std::time::Instant::now();
+-    assert_eq!(batch.mark(WORLD_BATCH_SELECTED, &std::collections::HashSet::from(["cell:7"])), vec![7]);
+-    println!("instance batch of {}: admit {admitted:?}, pick {picked:?}, marquee {marqueed:?} ({} inside), mark {:?}", batch.len(), inside.len(), started.elapsed());
++    bytes[127] = marks + 1;
++    semio_os_infinite_world_model::WorldBatchStyle { translucent: record.color[3] < 1.0, record: bytes }
++}
++
++fn batch_written(store: &mut semio_os_infinite_world_model::WorldInstanceStore, held: &mut std::collections::HashMap<u64, u64>) -> u64 {
++    store.settle(batch_style);
++    store.draws().into_iter().map(|draw| {
++        let origin = draw.batch.origin;
++        let runs = draw.batch.runs_after(held.get(&origin).map(|&revision| (origin, revision)));
++        held.insert(origin, draw.batch.revision);
++        runs.iter().map(|run| u64::from(run.end - run.start)).sum::<u64>()
++    }).sum()
+ }
++
++/// ⚖️ LAW: the bytes a tick uploads are bounded by the changed cells, at every grid size.
+ #[test]
++fn a_tick_uploads_bytes_in_proportion_to_its_changed_cells_at_every_grid_size() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧱️instance-store.json")).unwrap();
++    let cell = |index: usize| batch_record(&format!("cell:{index:06}"), "open", [index as f32, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], [1.0; 3]);
++    for grid in law["grids"].as_array().unwrap().iter().map(|grid| grid.as_u64().unwrap() as usize) {
++        for case in law["cases"].as_array().unwrap() {
++            let mut records: Vec<_> = (0..grid - 2).map(cell).collect();
++            records.push(batch_record("z-tile", "tile", [0.0; 3], [0.0, 0.0, 0.0, 1.0], [1.0; 3]));
++            records.push(semio_os_infinite_world_model::WorldInstanceRecord { color: [0.5, 0.5, 0.5, 0.5], ..batch_record("z-faded", "open", [0.0; 3], [0.0, 0.0, 0.0, 1.0], [1.0; 3]) });
++            let mut store = semio_os_infinite_world_model::WorldInstanceStore::default();
++            store.replace(records).expect("admitted");
++            let mut held = std::collections::HashMap::new();
++            assert_eq!(batch_written(&mut store, &mut held), grid as u64);
++            let (changed, stride) = (case["changed"].as_u64().unwrap() as usize, case["stride"].as_u64().unwrap() as usize);
++            let updates = (0..changed).map(|step| {
++                let mut record = cell(step * stride);
++                match case["kind"].as_str().unwrap() {
++                    "move" => record.mesh_key = "tile".into(),
++                    "fade" => record.color[3] = 0.5,
++                    _ => record.color[0] = 1.0,
++                }
++                record
++            }).collect();
++            assert!(store.update(updates));
++            let written = batch_written(&mut store, &mut held);
++            assert_eq!(written, case["written"].as_u64().unwrap(), "{grid} {case}");
++            assert!(written * law["recordBytes"].as_u64().unwrap() <= changed as u64 * law["bytesPerChangedRecord"].as_u64().unwrap(), "{grid} {case}");
++        }
++    }
++}
++
++/// 🧱️ A store holds its capacity and refuses one more.
++#[test]
++fn a_full_store_holds_262144_instances_and_refuses_the_next() {
++    use semio_os_infinite_world_model::{WorldBatchFault, WorldInstanceStore, WORLD_BATCH_INSTANCE_CAPACITY};
++    let cell = |index: usize| batch_record(&format!("cell:{index:06}"), "cube", [index as f32, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], [1.0; 3]);
++    let mut store = WorldInstanceStore::default();
++    store.replace((0..WORLD_BATCH_INSTANCE_CAPACITY).map(cell).collect()).expect("admitted");
++    assert_eq!(store.replace((0..=WORLD_BATCH_INSTANCE_CAPACITY).map(cell).collect()), Err(WorldBatchFault::Capacity));
++    assert_eq!(store.len(), WORLD_BATCH_INSTANCE_CAPACITY);
++}
++
++#[test]
+ fn batch_upload_runs_match_the_fixture_and_stay_within_one_upload() {
+     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧱️instance-runs.json")).unwrap();
+     for case in law["cases"].as_array().unwrap() {
+         let changed: Vec<u32> = serde_json::from_value(case["changed"].clone()).unwrap();
+         let expected: Vec<[u32; 2]> = serde_json::from_value(case["runs"].clone()).unwrap();
+-        let runs: Vec<[u32; 2]> = world_instance_batch_runs(&changed, case["count"].as_u64().unwrap() as u32).into_iter().map(|run| [run.start, run.end]).collect();
++        let runs: Vec<[u32; 2]> = semio_ui_prepared::prepared_batch_runs(&changed, case["count"].as_u64().unwrap() as u32).into_iter().map(|run| [run.start, run.end]).collect();
+         assert_eq!(runs, expected, "{}", case["id"]);
+     }
+     let everything: Vec<u32> = (0..10_000).collect();
+-    assert_eq!(world_instance_batch_runs(&everything, 10_000), [0..4_096, 4_096..8_192, 8_192..10_000]);
++    assert_eq!(semio_ui_prepared::prepared_batch_runs(&everything, 10_000), [0..4_096, 4_096..8_192, 8_192..10_000]);
+ }
+ //#endregion 🧱️InstanceBatch
 --- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs
 +++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs
 @@ -82,6 +82,10 @@
                  self.ensure_raster_texture_step(key, RasterUploadPixels::Scene(lease), descriptor.width, descriptor.height, candidate, expected).map_err(str::to_owned)?
              }
              PreparedRenderUpload::Mesh { key, version, lease } => self.ensure_mesh_step(key, *version, *lease).map_err(str::to_owned)?,
-+            PreparedRenderUpload::InstanceRecords { key, count, first, records } => {
-+                self.write_instance_records(key, *count, *first, records).map_err(str::to_owned)?;
++            PreparedRenderUpload::InstanceBatch { key, batch } => {
++                self.sync_instance_batch(key, batch).map_err(str::to_owned)?;
 +                true
 +            }
              #[allow(unreachable_patterns)]
@@ -52,26 +369,22 @@
              raster_store,
              scene_color: None,
              composite_color: None,
-@@ -192,7 +195,24 @@
- 
+@@ -193,6 +196,20 @@
      pub fn mesh_index_count(&self,key:&str,version:u64)->Option<u32>{self.mesh_store.get_versioned(key,version).map(|mesh|mesh.index_count)}
      pub fn mesh_observation(&self,key:&str,version:u64)->Option<crate::MeshGpuObservation>{self.mesh_store.get_versioned(key,version).map(|mesh|crate::MeshGpuObservation{source:mesh.original_source_lease(),index_count:mesh.index_count,index_bytes:mesh.index_buffer.as_ref().map_or(0,gpu_device::Buffer::size),vertex_bytes:mesh.vertex_buffer.as_ref().map_or(0,gpu_device::Buffer::size)})}
-+
-+    /// 🧱️ Writes one changed run of a batch into its retained buffer; a count of zero drops the batch.
-+    pub fn write_instance_records(&mut self, key: &str, count: u32, first: u32, records: &[u8]) -> Result<(), &'static str> {
-+        if count == 0 {
-+            self.instance_batches.remove(key);
-+            return Ok(());
-+        }
+ 
++    /// 🧱️ Brings the retained buffer of a batch to the state its producer published and answers how many records it wrote. Buffers whose producer lapsed are dropped.
++    pub fn sync_instance_batch(&mut self, key: &str, batch: &semio_ui_prepared::PreparedInstanceBatch) -> Result<u32, &'static str> {
++        self.instance_batches.retain(|_, held| held.alive());
 +        if !self.instance_batches.contains_key(key) {
 +            self.instance_batches.insert(key.to_owned(), RetainedInstanceBuffer::default());
 +        }
-+        self.instance_batches.get_mut(key).map_or(Ok(()), |batch| batch.write(&self.roots.device, &self.roots.queue, count, first, records))
++        self.instance_batches.get_mut(key).map_or(Ok(0), |held| held.sync(&self.roots.device, &self.roots.queue, batch))
 +    }
- 
-+    /// 🔢️ The filled records of a retained batch, or `None` for a batch this context does not hold.
-+    pub fn instance_batch_filled(&self, key: &str) -> Option<u32> {
-+        self.instance_batches.get(key).map(RetainedInstanceBuffer::filled)
++
++    /// 🔢️ The records of a retained batch, or `None` for a batch this context does not hold.
++    pub fn instance_batch_count(&self, key: &str) -> Option<u32> {
++        self.instance_batches.get(key).map(RetainedInstanceBuffer::count)
 +    }
 +
      pub fn ensure_mesh_step(&mut self, key: &str, version: u64, lease: crate::kernel_3d_scene::Mesh3dLease) -> Result<bool, &'static str> {
@@ -79,213 +392,1840 @@
      }
 --- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/🧱️retained-instance-batches/🦀️.rs
 +++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/🧱️retained-instance-batches/🦀️.rs
-@@ -15,12 +15,15 @@
+@@ -1,46 +1,74 @@
+-//! 🧱️ Retained instance batches: one GPU instance buffer per batch, filled run by run and rewritten only where an instance changed, drawn with one instanced call. See [`super`].
++//! 🧱️ Retained instance batches: one GPU instance buffer per batch, holding what the producer's batch holds and written only where it changed, drawn with one instanced call. See [`super`].
+ 
+ use super::*;
++use semio_ui_prepared::{PreparedInstanceBatch, PREPARED_BATCH_RECORD_BYTES};
++use std::sync::Weak;
+ 
+ /// 🔢️ Instances one retained batch buffer holds at most.
+ pub const RETAINED_INSTANCE_CAPACITY: u32 = 262_144;
+ 
+-/// 🧱️ The instance records of one batch as they stay on the GPU between frames; only the runs that changed are written again.
++/// 🧱️ The instance records of one batch as they stay on the GPU between frames.
+ #[derive(Default)]
+ pub struct RetainedInstanceBuffer {
+     buffer: Option<gpu_device::Buffer>,
+     capacity: u32,
+     count: u32,
+-    filled: u32,
++    held: Option<(u64, u64)>,
++    owner: Weak<()>,
  }
  
  impl RetainedInstanceBuffer {
 -    /// 🩹️ Writes `records` from index `first` of a batch of `count` instances. A new count starts the batch over; runs beyond the filled prefix must continue it, so that the prefix stays drawable while the rest arrives.
 -    pub fn write(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, count: u32, first: u32, records: &[World3dGpuInstance]) -> Result<(), &'static str> {
-+    /// 🩹️ Writes the [`World3dGpuInstance`] bytes `records` from index `first` of a batch of `count` instances. A new count starts the batch over; runs beyond the filled prefix must continue it, so that the prefix stays drawable while the rest arrives.
-+    pub fn write(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, count: u32, first: u32, records: &[u8]) -> Result<(), &'static str> {
-         if count > RETAINED_INSTANCE_CAPACITY {
+-        if count > RETAINED_INSTANCE_CAPACITY {
++    /// 🩹️ Brings the buffer to the state of `batch` and answers how many records it wrote. Growing copies the held records on the GPU, so that only changed records cross to it.
++    pub fn sync(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, batch: &PreparedInstanceBatch) -> Result<u32, &'static str> {
++        if batch.count > RETAINED_INSTANCE_CAPACITY {
              return Err("retained instance batch exceeds its capacity");
          }
 -        let end = u32::try_from(records.len()).ok().and_then(|length| first.checked_add(length)).filter(|end| *end <= count).ok_or("retained instance run leaves its batch")?;
-+        if records.len() % size_of::<World3dGpuInstance>() != 0 {
-+            return Err("retained instance run ends inside a record");
-+        }
-+        let end = u32::try_from(records.len() / size_of::<World3dGpuInstance>()).ok().and_then(|length| first.checked_add(length)).filter(|end| *end <= count).ok_or("retained instance run leaves its batch")?;
-         let filled = if count == self.count { self.filled } else { 0 };
-         if first > filled {
-             return Err("retained instance run skips records that were never written");
-@@ -33,11 +36,16 @@
-         self.count = count;
-         self.filled = filled.max(end);
-         if let Some(buffer) = self.buffer.as_ref().filter(|_| !records.is_empty()) {
--            queue.write_buffer(buffer, u64::from(first) * size_of::<World3dGpuInstance>() as u64, bytemuck::cast_slice(records));
-+            queue.write_buffer(buffer, u64::from(first) * size_of::<World3dGpuInstance>() as u64, records);
+-        let filled = if count == self.count { self.filled } else { 0 };
+-        if first > filled {
+-            return Err("retained instance run skips records that were never written");
++        let record = PREPARED_BATCH_RECORD_BYTES as u64;
++        if self.held.is_some_and(|(origin, _)| origin != batch.origin) {
++            self.held = None;
          }
-         Ok(())
+-        if count > self.capacity {
+-            self.capacity = count.next_power_of_two();
+-            let size = u64::from(self.capacity) * size_of::<World3dGpuInstance>() as u64;
+-            self.buffer = Some(device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_retained_instances"), size, usage: gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, mapped_at_creation: false }));
++        if batch.count > self.capacity {
++            let capacity = batch.count.next_power_of_two();
++            let usage = gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST | gpu_device::BufferUsages::COPY_SRC;
++            let grown = device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_retained_instances"), size: u64::from(capacity) * record, usage, mapped_at_creation: false });
++            if let Some(buffer) = self.buffer.as_ref().filter(|_| self.held.is_some() && self.count > 0) {
++                let mut encoder = device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("world3d_retained_instances_grow") });
++                encoder.copy_buffer_to_buffer(buffer, 0, &grown, 0, u64::from(self.count) * record);
++                queue.submit(Some(encoder.finish()));
++            } else {
++                self.held = None;
++            }
++            self.buffer = Some(grown);
++            self.capacity = capacity;
+         }
+-        self.count = count;
+-        self.filled = filled.max(end);
+-        if let Some(buffer) = self.buffer.as_ref().filter(|_| !records.is_empty()) {
+-            queue.write_buffer(buffer, u64::from(first) * size_of::<World3dGpuInstance>() as u64, bytemuck::cast_slice(records));
++        let mut written = 0;
++        if let Some(buffer) = self.buffer.as_ref() {
++            for run in batch.runs_after(self.held) {
++                for (slot, bytes) in batch.records(run) {
++                    queue.write_buffer(buffer, u64::from(slot) * record, bytes);
++                    written += (bytes.len() / PREPARED_BATCH_RECORD_BYTES) as u32;
++                }
++            }
+         }
+-        Ok(())
++        self.count = batch.count;
++        self.held = Some((batch.origin, batch.revision));
++        self.owner = batch.owner.clone();
++        Ok(written)
      }
  
-+    /// 🔢️ The number of filled records.
-+    pub fn filled(&self) -> u32 {
-+        self.filled
+-    /// 🖼️ The filled records and their number, or `None` while nothing is drawable.
++    /// ♻️ Whether the producer of the batch still exists.
++    pub fn alive(&self) -> bool {
++        self.owner.strong_count() > 0
 +    }
 +
-     /// 🖼️ The filled records and their number, or `None` while nothing is drawable.
++    /// 🔢️ The number of records.
++    pub fn count(&self) -> u32 {
++        self.count
++    }
++
++    /// 🖼️ The records and their number, or `None` while nothing is drawable.
      pub fn drawable(&self) -> Option<(gpu_device::BufferSlice<'_>, u32)> {
-         let buffer = self.buffer.as_ref().filter(|_| self.filled > 0)?;
+-        let buffer = self.buffer.as_ref().filter(|_| self.filled > 0)?;
+-        Some((buffer.slice(0..u64::from(self.filled) * size_of::<World3dGpuInstance>() as u64), self.filled))
++        let buffer = self.buffer.as_ref().filter(|_| self.count > 0)?;
++        Some((buffer.slice(0..u64::from(self.count) * PREPARED_BATCH_RECORD_BYTES as u64), self.count))
+     }
+ }
 --- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🛫️render-upload-and-eviction/🦀️.rs
 +++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🛫️render-upload-and-eviction/🦀️.rs
-@@ -51,6 +51,13 @@
+@@ -51,6 +51,11 @@
          version: u64,
          lease: Mesh3dLease,
      },
-+    /// 🧱️ One changed run of a retained instance batch: the records from index `first` of `count` instances; a count of zero drops the batch.
-+    InstanceRecords {
++    /// 🧱️ One retained instance batch as it stands; the presenter writes what it does not hold yet.
++    InstanceBatch {
 +        key: String,
-+        count: u32,
-+        first: u32,
-+        records: Vec<u8>,
++        batch: std::sync::Arc<crate::PreparedInstanceBatch>,
 +    },
  }
  
  /// 🧹️ UI-thread GPU cache invalidation selected during worker preparation.
-@@ -85,6 +92,7 @@
-             #[cfg(any(test, feature = "testkit"))]
-             Self::GlyphAtlas { pixels, .. } | Self::IconAtlas { pixels, .. } | Self::Raster { pixels, .. } => Ok(usize::from(!pixels.is_empty())),
-             Self::GlyphAtlasPages { pixels } | Self::IconAtlasPages { pixels } => pixels.next_close_copy_byte_demand(),
-+            Self::InstanceRecords { records, .. } => Ok(usize::from(!records.is_empty())),
-             _ => Ok(0),
-         }
-     }
-@@ -99,6 +107,7 @@
+@@ -99,6 +104,7 @@
              Self::RasterPages { key, pixels } => pixels.terminal_is_empty() && key.capacity() == 0,
              Self::SceneRaster { key, lease } => key.capacity() == 0 && lease.terminal_is_empty(),
              Self::Mesh { key, .. } => key.capacity() == 0,
-+            Self::InstanceRecords { key, records, .. } => records.capacity() == 0 && key.capacity() == 0,
++            Self::InstanceBatch { key, .. } => key.capacity() == 0,
          }
      }
  
-@@ -112,6 +121,7 @@
+@@ -112,6 +118,7 @@
              Self::RasterPages { key, pixels } => pixels.next_close_release_byte_demand(key),
              Self::SceneRaster { key, lease } => if key.capacity() != 0 { Ok(if key.is_empty() { key.capacity() } else { 0 }) } else { lease.next_close_demand(0).map(|demand| demand.release_bytes) },
              Self::Mesh { key, .. } => Ok(if key.is_empty() { key.capacity() } else { 0 }),
-+            Self::InstanceRecords { key, records, .. } => if !records.is_empty() { Ok(0) } else if records.capacity() != 0 { prepared_vec_bytes(records) } else { Ok(if key.is_empty() { key.capacity() } else { 0 }) },
++            Self::InstanceBatch { key, .. } => Ok(if key.is_empty() { key.capacity() } else { 0 }),
          }
      }
  
-@@ -131,6 +141,7 @@
+@@ -131,6 +138,7 @@
                  else { return prepared_close_poll(lease.close_step(grant.maximum_copy_bytes, effect)); }
              }
              Self::Mesh { key, .. } => { prepared_close_text(key); }
-+            Self::InstanceRecords { key, records, .. } => { if !records.is_empty() || records.capacity() != 0 { return prepared_close_bytes(records, grant).map_err(Into::into); } else { prepared_close_text(key); } }
++            Self::InstanceBatch { key, .. } => { prepared_close_text(key); }
          }
          prepared_close_progress(demand.unwrap_or(0))
      }
-@@ -144,6 +155,7 @@
+@@ -144,6 +152,7 @@
              Self::Raster { key, pixels, .. } => key.len().checked_add(pixels.len()),
              Self::RasterPages { key, pixels } => key.len().checked_add(pixels.byte_len()),
              Self::SceneRaster { key, .. } => key.len().checked_add(size_of::<semio_ui_raster_owner::SceneRasterLease>()),
-+            Self::InstanceRecords { key, records, .. } => key.len().checked_add(records.len()),
++            Self::InstanceBatch { key, .. } => key.len().checked_add(size_of::<crate::PreparedInstanceBatch>()),
              Self::Mesh { key, lease, .. } => {
                  let Ok(schema) = lease.schema() else { return Some(key.len()) };
                  let bytes = usize::try_from(schema.vertices)
 --- /dev/null
 +++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🧱️retained-batches/🦀️.rs
-@@ -0,0 +1,26 @@
-+//! 🧱️ Retained instance batches on a headless device: which runs a batch admits and how far it is drawable afterwards.
+@@ -0,0 +1,32 @@
++//! 🧱️ Retained instance batches: which records a presenter writes to reach each state of a batch, law and headless device.
 +
 +use super::*;
++use semio_ui_prepared::{PreparedInstanceBatch, PREPARED_BATCH_PAGE_RECORDS, PREPARED_BATCH_RECORD_BYTES};
++use std::sync::Arc;
 +
 +#[cfg(not(target_arch = "wasm32"))]
 +#[test]
 +fn retained_batch_writes_match_the_fixture() {
 +    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-+    let record = fixture["recordBytes"].as_u64().unwrap() as usize;
-+    assert_eq!(record, size_of::<semio_ui_wgpu_draw_execution::World3dGpuInstance>());
-+    let mut gpu = match semio_framework_async::block_on(GpuContext::headless(1, 1)) {
-+        Ok(gpu) => gpu,
-+        Err(reason) => {
-+            eprintln!("skipped: no headless device: {reason}");
-+            return;
++    assert_eq!(fixture["recordBytes"].as_u64().unwrap() as usize, PREPARED_BATCH_RECORD_BYTES);
++    assert_eq!(PREPARED_BATCH_RECORD_BYTES, size_of::<semio_ui_wgpu_draw_execution::World3dGpuInstance>());
++    let mut gpu = semio_framework_async::block_on(GpuContext::headless(1, 1)).map_err(|reason| eprintln!("skipped: no headless device: {reason}")).ok();
++    let owner = Arc::new(());
++    let mut held = None;
++    let mut journal: Vec<(u64, u32)> = Vec::new();
++    for row in fixture["states"].as_array().unwrap() {
++        let number = |key: &str| row[key].as_u64().unwrap();
++        let (origin, revision, since, count) = (number("origin"), number("revision"), number("since"), number("count") as u32);
++        journal.extend(row["changed"].as_array().unwrap().iter().map(|slot| (revision, slot.as_u64().unwrap() as u32)));
++        let page = PREPARED_BATCH_PAGE_RECORDS as usize * PREPARED_BATCH_RECORD_BYTES;
++        let pages = (0..count.div_ceil(PREPARED_BATCH_PAGE_RECORDS)).map(|_| Arc::new(vec![0; page])).collect();
++        let batch = PreparedInstanceBatch { origin, revision, since, count, pages, journal: Arc::new(journal.clone()), owner: Arc::downgrade(&owner) };
++        let written: u32 = batch.runs_after(held).iter().map(|run| run.end - run.start).sum();
++        assert_eq!(u64::from(written), number("written"), "{row}");
++        held = Some((origin, revision));
++        if let Some(gpu) = gpu.as_mut() {
++            assert_eq!(gpu.sync_instance_batch("batch", &batch).map(u64::from), Ok(number("written")), "{row}");
++            assert_eq!(gpu.instance_batch_count("batch"), Some(count), "{row}");
 +        }
-+    };
-+    for row in fixture["writes"].as_array().unwrap() {
-+        let number = |key: &str| row[key].as_u64().unwrap() as u32;
-+        let records = vec![0; number("records") as usize * record];
-+        let accepted = gpu.write_instance_records("batch", number("count"), number("first"), &records).is_ok();
-+        assert_eq!(accepted, row["accepted"].as_bool().unwrap(), "{row}");
-+        assert_eq!(gpu.instance_batch_filled("batch"), row["filled"].as_u64().map(|filled| filled as u32), "{row}");
 +    }
-+    assert!(gpu.write_instance_records("batch", 1, 0, &vec![0; record - 1]).is_err());
 +}
 --- /dev/null
 +++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🧱️retained-batches/🔣️.json
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,102 @@
 +{
 +  "recordBytes": 128,
-+  "writes": [
++  "states": [
 +    {
-+      "id": "first run of a new batch",
-+      "count": 12,
-+      "first": 0,
-+      "records": 4,
-+      "accepted": true,
-+      "filled": 4
++      "id": "a new batch is written whole",
++      "origin": 1,
++      "revision": 1,
++      "since": 0,
++      "count": 600,
++      "changed": [],
++      "written": 600
 +    },
 +    {
-+      "id": "next run continues the prefix",
-+      "count": 12,
-+      "first": 4,
-+      "records": 4,
-+      "accepted": true,
-+      "filled": 8
++      "id": "one changed record is one write",
++      "origin": 1,
++      "revision": 2,
++      "since": 0,
++      "count": 600,
++      "changed": [
++        5
++      ],
++      "written": 1
 +    },
 +    {
-+      "id": "a run that skips records is refused",
-+      "count": 12,
-+      "first": 9,
-+      "records": 1,
-+      "accepted": false,
-+      "filled": 8
++      "id": "the same state writes nothing",
++      "origin": 1,
++      "revision": 2,
++      "since": 0,
++      "count": 600,
++      "changed": [],
++      "written": 0
 +    },
 +    {
-+      "id": "a changed run rewrites inside the prefix",
-+      "count": 12,
-+      "first": 2,
-+      "records": 2,
-+      "accepted": true,
-+      "filled": 8
++      "id": "neighbours one apart share a run",
++      "origin": 1,
++      "revision": 3,
++      "since": 0,
++      "count": 600,
++      "changed": [
++        10,
++        11,
++        13
++      ],
++      "written": 4
 +    },
 +    {
-+      "id": "a run past the batch is refused",
-+      "count": 12,
-+      "first": 8,
-+      "records": 5,
-+      "accepted": false,
-+      "filled": 8
++      "id": "appended records are written alone",
++      "origin": 1,
++      "revision": 4,
++      "since": 0,
++      "count": 602,
++      "changed": [
++        600,
++        601
++      ],
++      "written": 2
 +    },
 +    {
-+      "id": "the last run fills the batch",
-+      "count": 12,
-+      "first": 8,
-+      "records": 4,
-+      "accepted": true,
-+      "filled": 12
++      "id": "a grown buffer keeps its records",
++      "origin": 1,
++      "revision": 5,
++      "since": 0,
++      "count": 1100,
++      "changed": [
++        1099
++      ],
++      "written": 1
 +    },
 +    {
-+      "id": "a new count starts over",
-+      "count": 16,
-+      "first": 0,
-+      "records": 4,
-+      "accepted": true,
-+      "filled": 4
++      "id": "a run across a page boundary",
++      "origin": 1,
++      "revision": 6,
++      "since": 0,
++      "count": 1100,
++      "changed": [
++        255,
++        256
++      ],
++      "written": 2
 +    },
 +    {
-+      "id": "a new count cannot start in the middle",
-+      "count": 20,
-+      "first": 4,
-+      "records": 1,
-+      "accepted": false,
-+      "filled": 4
++      "id": "a journal that no longer reaches back writes the whole batch",
++      "origin": 1,
++      "revision": 9,
++      "since": 8,
++      "count": 1100,
++      "changed": [
++        7
++      ],
++      "written": 1100
 +    },
 +    {
-+      "id": "more instances than a batch holds are refused",
-+      "count": 262145,
-+      "first": 0,
-+      "records": 1,
-+      "accepted": false,
-+      "filled": 4
-+    },
-+    {
-+      "id": "a count of zero drops the batch",
-+      "count": 0,
-+      "first": 0,
-+      "records": 0,
-+      "accepted": true,
-+      "filled": null
++      "id": "another producer writes the whole batch",
++      "origin": 2,
++      "revision": 1,
++      "since": 0,
++      "count": 40,
++      "changed": [],
++      "written": 40
 +    }
 +  ]
 +}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🎚️present-cursor-and-helpers/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🎚️present-cursor-and-helpers/🦀️.rs
+@@ -92,7 +92,7 @@
+ static PREPARED_GPU_ABANDONMENT_OWNER: [AtomicPtr<PreparedGpuPresentCursor>; PREPARED_GPU_ABANDONMENT_SLOTS] = [const { AtomicPtr::new(std::ptr::null_mut()) }; PREPARED_GPU_ABANDONMENT_SLOTS];
+ 
+ pub(super) fn prepared_draw_scalar_uses_world_encoded_attachment(cursor: DrawMeasureCursor) -> bool {
+-    matches!(cursor, DrawMeasureCursor::PassSceneClear { .. } | DrawMeasureCursor::PassInstance { .. } | DrawMeasureCursor::PassMaterialInstance { .. } | DrawMeasureCursor::PassTexturedInstance { .. } | DrawMeasureCursor::PassGrid { .. } | DrawMeasureCursor::PassLineVertex { .. } | DrawMeasureCursor::PassPointChunk { .. } | DrawMeasureCursor::PassPostprocess { .. })
++    matches!(cursor, DrawMeasureCursor::PassSceneClear { .. } | DrawMeasureCursor::PassInstance { .. } | DrawMeasureCursor::PassBatch { .. } | DrawMeasureCursor::PassMaterialInstance { .. } | DrawMeasureCursor::PassTexturedInstance { .. } | DrawMeasureCursor::PassGrid { .. } | DrawMeasureCursor::PassLineVertex { .. } | DrawMeasureCursor::PassPointChunk { .. } | DrawMeasureCursor::PassPostprocess { .. })
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -107,7 +107,7 @@
+     let layer = match cursor {
+         DrawMeasureCursor::LayerUi { layer, .. } | DrawMeasureCursor::LayerRaster { layer, .. } => Some((layer, None)),
+         DrawMeasureCursor::LayerVector { layer, item, .. } if item % 3 == 2 => Some((layer, None)),
+-        DrawMeasureCursor::PassSceneClear { pass } | DrawMeasureCursor::PassInstance { pass, .. } | DrawMeasureCursor::PassMaterialInstance { pass, .. } | DrawMeasureCursor::PassTexturedInstance { pass, .. } | DrawMeasureCursor::PassGrid { pass } | DrawMeasureCursor::PassPostprocess { pass } => {
++        DrawMeasureCursor::PassSceneClear { pass } | DrawMeasureCursor::PassInstance { pass, .. } | DrawMeasureCursor::PassBatch { pass, .. } | DrawMeasureCursor::PassMaterialInstance { pass, .. } | DrawMeasureCursor::PassTexturedInstance { pass, .. } | DrawMeasureCursor::PassGrid { pass } | DrawMeasureCursor::PassPostprocess { pass } => {
+             let pass = draw.scene_passes.get(pass).ok_or_else(|| "prepared scene pass clip owner was stale".to_string())?;
+             Some((pass.layer_index, Some(pass.viewport)))
+         }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-engine-unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-engine-unit/🦀️.rs
+@@ -365,3 +365,114 @@
+ 
+     close_caller.retire(semio_ui_prepared::testing::close_source::STOCK);
+ }
++
++/// 🧱️ LAW: one retained batch paints the same pixels as one draw per instance, and both cover exactly the squares tiny-skia fills.
++#[cfg(not(target_arch = "wasm32"))]
++#[test]
++fn a_retained_batch_paints_the_pixels_of_its_instances() {
++    let _guard = prepared_process_guard();
++    use ui_scene::math::*;
++    use semio_framework_value::retained_clone::RetainedCloneGrant;
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🖼️batch-pixels.json")).unwrap();
++    let number = |key: &str| fixture[key].as_u64().unwrap();
++    let width = fixture["size"][0].as_u64().unwrap() as u32;
++    let height = fixture["size"][1].as_u64().unwrap() as u32;
++    let half = fixture["half"].as_f64().unwrap() as f32;
++    let depth = fixture["depth"].as_f64().unwrap() as f32;
++    let (revision, generation) = (number("revision"), number("generation"));
++    let key = fixture["meshKey"].as_str().unwrap();
++    let batch = fixture["batch"].as_str().unwrap();
++    let limit = 100_000;
++    let mut gpu = match semio_framework_async::block_on(semio_ui_wgpu_render::GpuContext::headless(width, height)) {
++        Ok(gpu) => gpu,
++        Err(error) => { assert!(error.starts_with("offscreen adapter:"), "{error}"); return; }
++    };
++    let mut close_caller = semio_ui_prepared::testing::close_source::caller(1, 3);
++    let grant = |capacity, release, work, item_depth| RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: work, maximum_capacity_bytes: capacity, maximum_release_bytes: release, maximum_depth: item_depth };
++
++    let (token, _) = mesh3d_begin(generation, revision, Mesh3dSchema::triangle_mesh(4, 6), grant(mesh3d_begin_capacity_byte_demand(), 0, 0, 1)).unwrap();
++    for _ in 0..limit { if mesh3d_allocate_step(token, grant(mesh3d_allocate_capacity_byte_demand(token).unwrap(), 0, 0, 1)).unwrap().complete { break; } }
++    for corner in [[-half, -half], [half, -half], [half, half], [-half, half]] {
++        mesh3d_write_vec3(token, Mesh3dField::Positions, [corner[0], corner[1], depth]).unwrap();
++        mesh3d_write_vec3(token, Mesh3dField::Normals, [0.0, 0.0, 1.0]).unwrap();
++    }
++    for index in [0, 1, 2, 0, 2, 3] { mesh3d_write_u32(token, Mesh3dField::Indices, index).unwrap(); }
++    let lease = mesh3d_seal(token).unwrap();
++    let mut uploaded = false;
++    for _ in 0..limit { if gpu.ensure_mesh_step(key, revision, lease).unwrap() { uploaded = true; break; } }
++    assert!(uploaded);
++
++    let instances: Vec<Instance3d> = fixture["instances"].as_array().unwrap().iter().enumerate().map(|(index, row)| {
++        let at = |axis: usize| row["translate"][axis].as_f64().unwrap() as f32;
++        Instance3d { component_source: None, id: index.to_string(), model: mat4_translation_m(vec3_from_array_m([at(0), at(1), 0.0])), color: serde_json::from_value(row["color"].clone()).unwrap(), selected: false, hovered: false, material: Default::default() }
++    }).collect();
++    let receives = SceneShadowRole3d::default().receives;
++    let records: Vec<_> = instances.iter().map(|instance| semio_ui_wgpu_render::World3dGpuInstance::from_instance(instance.model.to_cols_array_m(), instance.color, instance.material.preserve_vertex_color, instance.material.emissive_intensity, instance.material.metalness, instance.material.roughness, receives).with_section(instance.material.section)).collect();
++    let owner = std::sync::Arc::new(());
++    let mut page = vec![0; semio_ui_prepared::PREPARED_BATCH_PAGE_RECORDS as usize * semio_ui_prepared::PREPARED_BATCH_RECORD_BYTES];
++    let bytes: &[u8] = bytemuck::cast_slice(&records);
++    page[..bytes.len()].copy_from_slice(bytes);
++    let published = semio_ui_prepared::PreparedInstanceBatch { origin: 1, revision: 1, since: 0, count: records.len() as u32, pages: vec![std::sync::Arc::new(page)], journal: Default::default(), owner: std::sync::Arc::downgrade(&owner) };
++    assert_eq!(gpu.sync_instance_batch(batch, &published), Ok(records.len() as u32));
++
++    let mut operation = 0;
++    let mut render = |gpu: &mut semio_ui_wgpu_render::GpuContext, draws: Vec<SceneDraw3d>, batch_draws: Vec<SceneBatchDraw3d>| {
++        operation += 1;
++        let mut draw = DrawList::default();
++        draw.push_scene_pass(ScenePass3d { viewport: [0.0, 0.0, width as f32, height as f32], view_proj: Mat4::identity().to_cols_array_m(), draws, batch_draws, ..Default::default() });
++        let mut job = PreparedRenderJob::new(PreparedRenderInput::new(revision, generation, draw, None, 0.0), 1);
++        assert!(matches!(drive_preparation_until_terminal(&mut job), Some(semio_framework_job::JobOutcomeKind::Complete)));
++        let mut packet = job.take_packet().unwrap();
++        let mut counts = [0u64; 2];
++        for index in 0..packet.command_pages().len() { match packet.command_pages().get(index).and_then(|command| command.draw_cursor()) { Some(DrawMeasureCursor::PassInstance { .. }) => counts[0] += 1, Some(DrawMeasureCursor::PassBatch { .. }) => counts[1] += 1, _ => {} } }
++        let witness = semio_ui_wgpu_render::RasterTextureWitness { scene_revision: revision, preview_generation: generation, operation };
++        gpu.begin_raster_ownership(witness).unwrap();
++        gpu.seal_raster_ownership(witness).unwrap();
++        let mut cursor = gpu.begin_prepared_present(&packet, witness).unwrap();
++        let mut complete = false;
++        for _ in 0..limit { if gpu.prepared_present_step(&packet, &mut cursor).unwrap() { complete = true; break; } }
++        assert!(complete);
++        let mut readback = gpu.begin_prepared_readback(&cursor).unwrap();
++        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
++        let pixels = loop {
++            if gpu.prepared_readback_step(&mut readback).unwrap() { break readback.take_rgba().unwrap(); }
++            assert!(std::time::Instant::now() < deadline, "GPU readback deadline expired");
++            std::thread::yield_now();
++        };
++        assert_eq!(gpu.take_missing_world_mesh(), None);
++        for _ in 0..limit { if gpu.commit_presented_rasters_step(witness).unwrap() { break; } }
++        for _ in 0..limit { if cursor.close_step() { break; } }
++        assert!(cursor.terminal_is_empty());
++        for _ in 0..limit { if close_packet_step(&mut packet) { break; } }
++        for _ in 0..limit { if close_job_step(&mut job, &mut close_caller) { break; } }
++        assert!(job.terminal_is_empty());
++        (pixels, counts)
++    };
++
++    let (empty, _) = render(&mut gpu, Vec::new(), Vec::new());
++    let (single, single_counts) = render(&mut gpu, vec![SceneDraw3d { mesh_key: key.into(), mesh_version: revision, instances: instances.clone(), ..Default::default() }], Vec::new());
++    let (batched, batched_counts) = render(&mut gpu, Vec::new(), vec![SceneBatchDraw3d { mesh_key: key.into(), mesh_version: revision, batch: batch.into(), translucent: false, instances: records.len() as u32 }]);
++    assert_eq!(single_counts, [fixture["expected"]["instanceDraws"].as_u64().unwrap(), 0]);
++    assert_eq!(batched_counts, [0, fixture["expected"]["batchDraws"].as_u64().unwrap()]);
++    assert_eq!(batched, single);
++    let mut reference = tiny_skia::Pixmap::new(width, height).unwrap();
++    let mut paint = tiny_skia::Paint::default();
++    paint.set_color_rgba8(255, 255, 255, 255);
++    paint.anti_alias = false;
++    for row in fixture["instances"].as_array().unwrap() {
++        let at = |index: usize| row["pixels"][index].as_u64().unwrap() as f32;
++        reference.fill_rect(tiny_skia::Rect::from_xywh(at(0), at(1), at(2), at(3)).unwrap(), &paint, tiny_skia::Transform::identity(), None);
++    }
++    let covered: Vec<bool> = batched.chunks_exact(4).zip(empty.chunks_exact(4)).map(|(painted, clear)| painted != clear).collect();
++    let expected: Vec<bool> = reference.data().chunks_exact(4).map(|pixel| pixel[3] != 0).collect();
++    assert_eq!(covered, expected);
++
++    for _ in 0..limit { if gpu.close_mesh_upload_step() { break; } }
++    for _ in 0..limit { if gpu.retire_mesh_exact_step(key, revision).unwrap() { break; } }
++    mesh3d_begin_close(lease).unwrap();
++    for _ in 0..limit { let demand = mesh3d_close_demands(lease, MESH3D_PAGE_BYTES).unwrap(); if mesh3d_close_step(lease, grant(demand.capacity_bytes, demand.release_bytes, MESH3D_PAGE_BYTES, demand.depth)).unwrap().complete { break; } }
++    assert!(mesh3d_terminal_is_empty(lease));
++    for _ in 0..limit { if gpu.close_mesh_table_step() { break; } }
++    for _ in 0..limit { if gpu.close_raster_table_step().unwrap() { break; } }
++    close_caller.retire(semio_ui_prepared::testing::close_source::STOCK);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-engine-unit/🖼️batch-pixels.json
+@@ -0,0 +1,90 @@
++{
++  "size": [
++    64,
++    64
++  ],
++  "half": 0.125,
++  "depth": 0.5,
++  "revision": 1,
++  "generation": 1,
++  "meshKey": "batch-quad",
++  "batch": "batch-quad/0",
++  "instances": [
++    {
++      "translate": [
++        -0.5,
++        -0.5
++      ],
++      "color": [
++        1.0,
++        0.0,
++        0.0,
++        1.0
++      ],
++      "pixels": [
++        12,
++        44,
++        8,
++        8
++      ]
++    },
++    {
++      "translate": [
++        0.5,
++        -0.5
++      ],
++      "color": [
++        0.0,
++        1.0,
++        0.0,
++        1.0
++      ],
++      "pixels": [
++        44,
++        44,
++        8,
++        8
++      ]
++    },
++    {
++      "translate": [
++        -0.5,
++        0.5
++      ],
++      "color": [
++        0.0,
++        0.0,
++        1.0,
++        1.0
++      ],
++      "pixels": [
++        12,
++        12,
++        8,
++        8
++      ]
++    },
++    {
++      "translate": [
++        0.5,
++        0.5
++      ],
++      "color": [
++        1.0,
++        1.0,
++        1.0,
++        1.0
++      ],
++      "pixels": [
++        44,
++        12,
++        8,
++        8
++      ]
++    }
++  ],
++  "expected": {
++    "instanceDraws": 4,
++    "batchDraws": 1
++  }
++}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🦀️.rs
+@@ -8,7 +8,7 @@
+     pub use semio_ui_scene_pass::*;
+ }
+ pub use semio_ui_theme::geometry;
+-pub use semio_ui_wgpu_draw_execution::{MeshGpuTable,MeshGpuSourceReturn,RasterKeepSetV1,RasterResidencyLedger,RasterTextureCleanupStep,RasterTextureWitness,World3dGridUniforms,physical_scissor_rect,physical_viewport_rect,MESH_GPU_KEEP_VERSION_CAPACITY};
++pub use semio_ui_wgpu_draw_execution::{MeshGpuTable,MeshGpuSourceReturn,RasterKeepSetV1,RasterResidencyLedger,RasterTextureCleanupStep,RasterTextureWitness,World3dGpuInstance,World3dGridUniforms,physical_scissor_rect,physical_viewport_rect,MESH_GPU_KEEP_VERSION_CAPACITY};
+ pub use gpu::{GpuContext,PreparedGpuPresentCursor,PreparedGpuReadback};
+ 
+ #[cfg(any(test,feature="testkit"))]
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🕸️mesh/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🕸️mesh/🦀️.rs
+@@ -145,6 +145,11 @@
+ }
+ 
+ impl World3dGpuInstance {
++    /// 🧱️ The record as a retained batch holds it.
++    pub fn to_bytes(self) -> [u8; 128] {
++        bytemuck::cast(self)
++    }
++
+     pub fn from_instance(model: [f32; 16], color: [f32; 4], preserve_vertex_color: bool, emissive_intensity: f32, metalness: f32, roughness: f32, receives_shadow: bool) -> Self {
+         let policy = (if preserve_vertex_color { 1 } else { 0 }) | (if receives_shadow { 2 } else { 0 });
+         Self {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🦀️.rs
+@@ -49,9 +49,9 @@
+ mod registries;
+ pub use registries::*;
+ 
+-#[path = "🧱️instance-batch/🦀️.rs"]
+-mod instance_batch;
+-pub use instance_batch::*;
++#[path = "🧱️instance-store/🦀️.rs"]
++mod instance_store;
++pub use instance_store::*;
+ 
+ #[path = "🖍️tool-run-trace-layer/🦀️.rs"]
+ mod tool_run_trace_layer;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🧱️instance-batch/🦀️.rs
++++ /dev/null
+@@ -1,151 +0,0 @@
+-//! 🧱️ One batch of instances of one mesh: packed transforms, colors, highlight flags and ids, every instance addressed by its index in the batch.
+-
+-use super::*;
+-use ui_scene::math::Vec3;
+-
+-/// 📦️ The most instances one batch holds.
+-pub const WORLD_BATCH_INSTANCE_CAPACITY: usize = 262_144;
+-
+-/// ✅️ The instance is selected.
+-pub const WORLD_BATCH_SELECTED: u8 = 1;
+-
+-/// 🖱️ The pointer is over the instance.
+-pub const WORLD_BATCH_HOVERED: u8 = 2;
+-
+-/// 🚰️ Records one run holds at most, so that one upload stays small.
+-pub const WORLD_BATCH_RUN_CAPACITY: u32 = 4_096;
+-
+-/// 🧵️ The record runs to upload again for `changed` (ascending instance indices) of a batch of `count`: neighbours at most one unchanged record apart share a run of at most [`WORLD_BATCH_RUN_CAPACITY`].
+-/// 📎️ <https://github.com/mrdoob/three.js/blob/r182/src/renderers/webgl/WebGLAttributes.js> merges update ranges by the same rule and is the oracle.
+-pub fn world_instance_batch_runs(changed: &[u32], count: u32) -> Vec<std::ops::Range<u32>> {
+-    let mut runs: Vec<std::ops::Range<u32>> = Vec::new();
+-    for &index in changed.iter().filter(|&&index| index < count) {
+-        match runs.last_mut() {
+-            Some(last) if index <= last.end + 1 && index < last.start + WORLD_BATCH_RUN_CAPACITY => last.end = last.end.max(index + 1),
+-            _ => runs.push(index..index + 1),
+-        }
+-    }
+-    runs
+-}
+-
+-/// 🚨️ Why an instance was not admitted into a batch.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum WorldBatchFault {
+-    Capacity,
+-    IdCapacity,
+-}
+-
+-/// 🧱️ Instances of one mesh in struct-of-arrays form: 40 bytes of transform, 4 of color, 1 of flags and the id text per instance.
+-#[derive(Clone, Debug, Default)]
+-pub struct WorldInstanceBatch {
+-    pub mesh_key: String,
+-    id_text: String,
+-    id_ends: Vec<u32>,
+-    transforms: Vec<[f32; 10]>,
+-    colors: Vec<[u8; 4]>,
+-    flags: Vec<u8>,
+-}
+-
+-impl WorldInstanceBatch {
+-    pub fn new(mesh_key: &str) -> Self {
+-        Self { mesh_key: mesh_key.to_string(), ..Self::default() }
+-    }
+-
+-    pub fn len(&self) -> usize {
+-        self.transforms.len()
+-    }
+-
+-    pub fn is_empty(&self) -> bool {
+-        self.transforms.is_empty()
+-    }
+-
+-    /// ➕️ Appends one instance and returns its index.
+-    pub fn push(&mut self, id: &str, position: [f32; 3], rotation: [f32; 4], scale: [f32; 3], color: [u8; 4]) -> Result<u32, WorldBatchFault> {
+-        if self.len() == WORLD_BATCH_INSTANCE_CAPACITY {
+-            return Err(WorldBatchFault::Capacity);
+-        }
+-        if id.len() > WORLD_INTERACTION_ID_BYTE_CAPACITY {
+-            return Err(WorldBatchFault::IdCapacity);
+-        }
+-        let index = self.len() as u32;
+-        self.id_text.push_str(id);
+-        self.id_ends.push(self.id_text.len() as u32);
+-        self.transforms.push([position[0], position[1], position[2], rotation[0], rotation[1], rotation[2], rotation[3], scale[0], scale[1], scale[2]]);
+-        self.colors.push(color);
+-        self.flags.push(0);
+-        Ok(index)
+-    }
+-
+-    pub fn id(&self, index: u32) -> Option<&str> {
+-        let index = index as usize;
+-        let end = *self.id_ends.get(index)? as usize;
+-        let start = index.checked_sub(1).map_or(0, |previous| self.id_ends[previous] as usize);
+-        self.id_text.get(start..end)
+-    }
+-
+-    /// 📐️ Translation times rotation times scale, as the single-instance path composes it.
+-    pub fn model(&self, index: u32) -> Option<Mat4> {
+-        let [px, py, pz, qx, qy, qz, qw, sx, sy, sz] = *self.transforms.get(index as usize)?;
+-        Some(Mat4::translation(Vec3::new(px, py, pz)).mul(Mat4::from_quat(qx, qy, qz, qw).mul(Mat4::scale_vec(Vec3::new(sx, sy, sz)))))
+-    }
+-
+-    pub fn color(&self, index: u32) -> Option<[u8; 4]> {
+-        self.colors.get(index as usize).copied()
+-    }
+-
+-    pub fn flags(&self) -> &[u8] {
+-        &self.flags
+-    }
+-
+-    /// 🎯️ The nearest instance whose mesh box the ray hits, with the ray parameter of the hit; the ray is taken into each instance's own frame.
+-    pub fn pick(&self, origin: Vec3, direction: Vec3, min: [f32; 3], max: [f32; 3]) -> Option<(u32, f32)> {
+-        let mut nearest: Option<(u32, f32)> = None;
+-        for index in 0..self.len() as u32 {
+-            let inverse = self.model(index)?.inverse();
+-            let local = inverse.transform_point(origin);
+-            let along = inverse.transform_point(origin.add(direction)).sub(local);
+-            if let Some(distance) = ray_aabb_slab(local, along, min, max) {
+-                if nearest.is_none_or(|(_, held)| distance < held) {
+-                    nearest = Some((index, distance));
+-                }
+-            }
+-        }
+-        nearest
+-    }
+-
+-    /// 🔲️ The instances whose projected mesh centre lies in the rectangle `[x0, y0, x1, y1]` of a viewport `[x, y, width, height]`.
+-    pub fn marquee(&self, view_projection: Mat4, centre: [f32; 3], viewport: [f32; 4], rectangle: [f32; 4]) -> Vec<u32> {
+-        let columns = view_projection.cols;
+-        (0..self.len() as u32)
+-            .filter(|index| {
+-                let Some(model) = self.model(*index) else { return false };
+-                let point = model.transform_point(Vec3::new(centre[0], centre[1], centre[2]));
+-                let world = [point.x, point.y, point.z];
+-                let clip = |row: usize| columns[0][row] * world[0] + columns[1][row] * world[1] + columns[2][row] * world[2] + columns[3][row];
+-                let w = clip(3);
+-                if w <= 0.0 {
+-                    return false;
+-                }
+-                let x = viewport[0] + (clip(0) / w + 1.0) * 0.5 * viewport[2];
+-                let y = viewport[1] + (1.0 - clip(1) / w) * 0.5 * viewport[3];
+-                x >= rectangle[0] && x <= rectangle[2] && y >= rectangle[1] && y <= rectangle[3]
+-            })
+-            .collect()
+-    }
+-
+-    /// 🖍️ Sets `flag` on exactly the instances named in `ids` and returns the indices whose flags changed.
+-    pub fn mark(&mut self, flag: u8, ids: &std::collections::HashSet<&str>) -> Vec<u32> {
+-        let mut changed = Vec::new();
+-        let mut start = 0;
+-        for (index, end) in self.id_ends.iter().enumerate() {
+-            let id = &self.id_text[start..*end as usize];
+-            start = *end as usize;
+-            let next = if ids.contains(id) { self.flags[index] | flag } else { self.flags[index] & !flag };
+-            if next != self.flags[index] {
+-                self.flags[index] = next;
+-                changed.push(index as u32);
+-            }
+-        }
+-        changed
+-    }
+-}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🧱️instance-store/🦀️.rs
+@@ -0,0 +1,370 @@
++//! 🧱️ The retained instances of a large scene: one slot per instance in the batch of its mesh and pipeline, rewritten only where an instance changed. See [`super`].
++
++use super::*;
++use semio_ui_prepared::{PreparedInstanceBatch, PREPARED_BATCH_PAGE_RECORDS, PREPARED_BATCH_RECORD_BYTES};
++use std::collections::{BTreeSet, HashSet};
++use std::sync::atomic::{AtomicU64, Ordering};
++use std::sync::Arc;
++
++/// 📦️ The most instances one store holds.
++pub const WORLD_BATCH_INSTANCE_CAPACITY: usize = 262_144;
++
++/// 📓️ The most written slots a batch remembers for presenters that lag behind; the newest revision is always kept whole.
++pub const WORLD_BATCH_JOURNAL_CAPACITY: usize = 8_192;
++
++/// ✅️ The instance is selected.
++pub const WORLD_BATCH_SELECTED: u8 = 1;
++
++/// 🖱️ The pointer is over the instance.
++pub const WORLD_BATCH_HOVERED: u8 = 2;
++
++static WORLD_BATCH_ORIGIN: AtomicU64 = AtomicU64::new(1);
++
++/// 🚨️ Why a scene was not admitted into a store.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum WorldBatchFault {
++    Capacity,
++    IdCapacity,
++}
++
++/// 🧾️ One instance as the scene declares it.
++#[derive(Clone, Debug, PartialEq)]
++pub struct WorldInstanceRecord {
++    pub id: String,
++    pub mesh_key: String,
++    pub target: Option<String>,
++    pub position: [f32; 3],
++    pub rotation: [f32; 4],
++    pub scale: [f32; 3],
++    pub color: [f32; 4],
++    pub color_source: SceneColorSource3d,
++    pub highlighted: bool,
++    pub disabled: bool,
++    pub provisional: bool,
++    pub celebrating: bool,
++}
++
++/// 🎨️ How one instance is painted: the pipeline it needs and its record bytes.
++#[derive(Clone, Copy, Debug)]
++pub struct WorldBatchStyle {
++    pub translucent: bool,
++    pub record: [u8; PREPARED_BATCH_RECORD_BYTES],
++}
++
++/// 🖼️ One batch a frame draws, with the box of its instance origins and their largest scale for view culling.
++#[derive(Clone, Debug)]
++pub struct WorldBatchDraw {
++    pub mesh_key: String,
++    pub translucent: bool,
++    pub instances: u32,
++    pub lower: [f32; 3],
++    pub upper: [f32; 3],
++    pub largest_scale: f32,
++    pub batch: Arc<PreparedInstanceBatch>,
++}
++
++struct Bucket {
++    mesh_key: String,
++    translucent: bool,
++    owner: Arc<()>,
++    origin: u64,
++    revision: u64,
++    since: u64,
++    count: u32,
++    free: Vec<u32>,
++    pages: Vec<Arc<Vec<u8>>>,
++    written: Vec<u32>,
++    journal: Arc<Vec<(u64, u32)>>,
++    published: Option<Arc<PreparedInstanceBatch>>,
++    lower: [f32; 3],
++    upper: [f32; 3],
++    largest_scale: f32,
++}
++
++impl Bucket {
++    fn new(mesh_key: &str, translucent: bool) -> Self {
++        let origin = WORLD_BATCH_ORIGIN.fetch_add(1, Ordering::Relaxed);
++        Self { mesh_key: mesh_key.to_owned(), translucent, owner: Arc::new(()), origin, revision: 0, since: 0, count: 0, free: Vec::new(), pages: Vec::new(), written: Vec::new(), journal: Arc::default(), published: None, lower: [f32::INFINITY; 3], upper: [f32::NEG_INFINITY; 3], largest_scale: 0.0 }
++    }
++
++    fn allocate(&mut self) -> u32 {
++        self.free.pop().unwrap_or_else(|| {
++            self.count += 1;
++            self.count - 1
++        })
++    }
++
++    fn write(&mut self, slot: u32, record: &[u8; PREPARED_BATCH_RECORD_BYTES]) {
++        let page = (slot / PREPARED_BATCH_PAGE_RECORDS) as usize;
++        while self.pages.len() <= page {
++            self.pages.push(Arc::new(vec![0; PREPARED_BATCH_PAGE_RECORDS as usize * PREPARED_BATCH_RECORD_BYTES]));
++        }
++        let start = (slot % PREPARED_BATCH_PAGE_RECORDS) as usize * PREPARED_BATCH_RECORD_BYTES;
++        if self.pages[page][start..start + PREPARED_BATCH_RECORD_BYTES] != record[..] {
++            Arc::make_mut(&mut self.pages[page])[start..start + PREPARED_BATCH_RECORD_BYTES].copy_from_slice(record);
++            self.written.push(slot);
++        }
++    }
++
++    fn hide(&mut self, slot: u32) {
++        self.write(slot, &[0; PREPARED_BATCH_RECORD_BYTES]);
++        self.free.push(slot);
++    }
++
++    fn live(&self) -> u32 {
++        self.count - self.free.len() as u32
++    }
++
++    fn publish(&mut self) {
++        if self.written.is_empty() {
++            return;
++        }
++        self.published = None;
++        self.revision += 1;
++        let revision = self.revision;
++        let journal = Arc::make_mut(&mut self.journal);
++        journal.extend(self.written.drain(..).map(|slot| (revision, slot)));
++        if journal.len() > WORLD_BATCH_JOURNAL_CAPACITY {
++            let last_dropped = journal[journal.len() - WORLD_BATCH_JOURNAL_CAPACITY - 1].0.min(revision - 1);
++            let dropped = journal.partition_point(|(written, _)| *written <= last_dropped);
++            journal.drain(..dropped);
++            self.since = last_dropped;
++        }
++    }
++
++    fn snapshot(&mut self) -> Arc<PreparedInstanceBatch> {
++        self.published
++            .get_or_insert_with(|| Arc::new(PreparedInstanceBatch { origin: self.origin, revision: self.revision, since: self.since, count: self.count, pages: self.pages.clone(), journal: Arc::clone(&self.journal), owner: Arc::downgrade(&self.owner) }))
++            .clone()
++    }
++}
++
++/// 🧱️ The instances of one large scene and their slots. A change costs as much as the instances it names, never the scene.
++#[derive(Default)]
++pub struct WorldInstanceStore {
++    records: Vec<(WorldInstanceRecord, Option<(usize, u32)>)>,
++    index: HashMap<String, u32>,
++    targets: HashMap<String, Vec<String>>,
++    marks: HashMap<String, u8>,
++    dirty: BTreeSet<String>,
++    buckets: Vec<Bucket>,
++    style_key: u64,
++    delta_revision: Option<u64>,
++}
++
++impl WorldInstanceStore {
++    pub fn len(&self) -> usize {
++        self.records.len()
++    }
++
++    pub fn is_empty(&self) -> bool {
++        self.records.is_empty()
++    }
++
++    pub fn record(&self, index: u32) -> Option<&WorldInstanceRecord> {
++        self.records.get(index as usize).map(|(record, _)| record)
++    }
++
++    /// 🚚️ The delta revision the records stand at, if the producer publishes deltas.
++    pub fn delta_revision(&self) -> Option<u64> {
++        self.delta_revision
++    }
++
++    pub fn set_delta_revision(&mut self, revision: Option<u64>) {
++        self.delta_revision = revision;
++    }
++
++    /// 🔁️ Takes a whole scene; only records that differ from the held ones are painted again.
++    pub fn replace(&mut self, records: Vec<WorldInstanceRecord>) -> Result<(), WorldBatchFault> {
++        if records.len() > WORLD_BATCH_INSTANCE_CAPACITY {
++            return Err(WorldBatchFault::Capacity);
++        }
++        if records.iter().any(|record| record.id.len() > WORLD_INTERACTION_ID_BYTE_CAPACITY) {
++            return Err(WorldBatchFault::IdCapacity);
++        }
++        let gone: Vec<String> = {
++            let named: HashSet<&str> = records.iter().map(|record| record.id.as_str()).collect();
++            self.records.iter().filter(|(record, _)| !named.contains(record.id.as_str())).map(|(record, _)| record.id.clone()).collect()
++        };
++        for id in gone {
++            self.remove(&id);
++        }
++        for record in records {
++            self.upsert(record);
++        }
++        Ok(())
++    }
++
++    /// 🩹️ Takes only changed records; answers `false`, taking none, when one names an instance the store does not hold.
++    pub fn update(&mut self, records: Vec<WorldInstanceRecord>) -> bool {
++        if !records.iter().all(|record| self.index.contains_key(&record.id)) {
++            return false;
++        }
++        for record in records {
++            self.upsert(record);
++        }
++        true
++    }
++
++    fn upsert(&mut self, record: WorldInstanceRecord) {
++        let held = self.index.get(&record.id).map(|&index| index as usize);
++        if held.is_some_and(|index| self.records[index].0 == record) {
++            return;
++        }
++        if let Some(index) = held {
++            let previous = self.records[index].0.target.clone();
++            self.unlink(previous.as_deref(), &record.id);
++        }
++        if let Some(target) = record.target.as_ref() {
++            self.targets.entry(target.clone()).or_default().push(record.id.clone());
++        }
++        self.dirty.insert(record.id.clone());
++        match held {
++            Some(index) => self.records[index].0 = record,
++            None => {
++                self.index.insert(record.id.clone(), self.records.len() as u32);
++                self.records.push((record, None));
++            }
++        }
++    }
++
++    fn unlink(&mut self, target: Option<&str>, id: &str) {
++        let Some(target) = target else { return };
++        if let Some(ids) = self.targets.get_mut(target) {
++            ids.retain(|held| held != id);
++            if ids.is_empty() {
++                self.targets.remove(target);
++            }
++        }
++    }
++
++    fn remove(&mut self, id: &str) {
++        let Some(index) = self.index.remove(id) else { return };
++        let (record, placed) = self.records.swap_remove(index as usize);
++        if let Some((moved, _)) = self.records.get(index as usize) {
++            self.index.insert(moved.id.clone(), index);
++        }
++        if let Some((bucket, slot)) = placed {
++            self.buckets[bucket].hide(slot);
++        }
++        self.unlink(record.target.as_deref(), id);
++        self.dirty.remove(id);
++    }
++
++    /// 🖍️ Takes the marks of every instance or interaction target that is selected or hovered and answers the indices of the instances whose marks changed.
++    pub fn mark(&mut self, marks: HashMap<String, u8>) -> Vec<u32> {
++        let named: HashSet<&String> = self.marks.keys().chain(marks.keys()).filter(|name| self.marks.get(*name) != marks.get(*name)).collect();
++        let mut changed = Vec::new();
++        for name in named {
++            for id in std::iter::once(name).chain(self.targets.get(name).into_iter().flatten()) {
++                if let Some(&index) = self.index.get(id) {
++                    changed.push(index);
++                    self.dirty.insert(id.clone());
++                }
++            }
++        }
++        self.marks = marks;
++        changed.sort_unstable();
++        changed.dedup();
++        changed
++    }
++
++    /// 🎨️ Paints every instance again when what paint depends on besides the records changed.
++    pub fn restyle(&mut self, key: u64) {
++        if self.style_key != key {
++            self.style_key = key;
++            self.dirty.extend(self.records.iter().map(|(record, _)| record.id.clone()));
++        }
++    }
++
++    /// 🖌️ Paints the changed instances into their slots. An instance whose mesh or pipeline changed leaves its slot hidden and takes one in the other batch.
++    pub fn settle(&mut self, mut style: impl FnMut(&WorldInstanceRecord, u8) -> WorldBatchStyle) {
++        for id in std::mem::take(&mut self.dirty) {
++            let Some(&index) = self.index.get(&id) else { continue };
++            let (record, placed) = &mut self.records[index as usize];
++            let marks = self.marks.get(&record.id).copied().unwrap_or(0) | record.target.as_ref().and_then(|target| self.marks.get(target)).copied().unwrap_or(0);
++            let painted = style(record, marks);
++            let bucket = match self.buckets.iter().position(|bucket| bucket.translucent == painted.translucent && bucket.mesh_key == record.mesh_key) {
++                Some(bucket) => bucket,
++                None => {
++                    self.buckets.push(Bucket::new(&record.mesh_key, painted.translucent));
++                    self.buckets.len() - 1
++                }
++            };
++            let slot = match *placed {
++                Some((held, slot)) if held == bucket => slot,
++                previous => {
++                    if let Some((held, slot)) = previous {
++                        self.buckets[held].hide(slot);
++                    }
++                    self.buckets[bucket].allocate()
++                }
++            };
++            *placed = Some((bucket, slot));
++            let target = &mut self.buckets[bucket];
++            target.write(slot, &painted.record);
++            for axis in 0..3 {
++                target.lower[axis] = target.lower[axis].min(record.position[axis]);
++                target.upper[axis] = target.upper[axis].max(record.position[axis]);
++                target.largest_scale = target.largest_scale.max(record.scale[axis].abs());
++            }
++        }
++        self.buckets.iter_mut().for_each(Bucket::publish);
++    }
++
++    /// 🖼️ The batches that hold a visible instance.
++    pub fn draws(&mut self) -> Vec<WorldBatchDraw> {
++        self.buckets
++            .iter_mut()
++            .filter(|bucket| bucket.live() > 0)
++            .map(|bucket| WorldBatchDraw { mesh_key: bucket.mesh_key.clone(), translucent: bucket.translucent, instances: bucket.live(), lower: bucket.lower, upper: bucket.upper, largest_scale: bucket.largest_scale, batch: bucket.snapshot() })
++            .collect()
++    }
++
++    /// 📦️ The box of all instance origins.
++    pub fn bounds(&self) -> Option<([f32; 3], [f32; 3])> {
++        self.buckets.iter().filter(|bucket| bucket.live() > 0).map(|bucket| (bucket.lower, bucket.upper)).reduce(|(lower, upper), (next_lower, next_upper)| (std::array::from_fn(|axis| lower[axis].min(next_lower[axis])), std::array::from_fn(|axis| upper[axis].max(next_upper[axis]))))
++    }
++
++    /// 📐️ Translation times rotation times scale, as the single-instance path composes it.
++    pub fn model(&self, index: u32) -> Option<Mat4> {
++        self.record(index).map(|record| Instance3d::model_from_trs(record.position, record.rotation, record.scale))
++    }
++
++    /// 🎯️ The nearest instance whose mesh box the ray hits, with the ray parameter of the hit; the ray is taken into each instance's own frame.
++    pub fn pick(&self, origin: Vec3, direction: Vec3, mesh_box: impl Fn(&str) -> Option<([f32; 3], [f32; 3])>) -> Option<(u32, f32)> {
++        let mut nearest: Option<(u32, f32)> = None;
++        for index in 0..self.len() as u32 {
++            let Some((min, max)) = self.record(index).and_then(|record| mesh_box(&record.mesh_key)) else { continue };
++            let inverse = self.model(index)?.inverse();
++            let local = inverse.transform_point(origin);
++            let along = inverse.transform_point(origin.add(direction)).sub(local);
++            if let Some(distance) = ray_aabb_slab(local, along, min, max) {
++                if nearest.is_none_or(|(_, held)| distance < held) {
++                    nearest = Some((index, distance));
++                }
++            }
++        }
++        nearest
++    }
++
++    /// 🔲️ The instances whose projected mesh centre lies in the rectangle `[x0, y0, x1, y1]` of a viewport `[x, y, width, height]`.
++    pub fn marquee(&self, view_projection: Mat4, mesh_centre: impl Fn(&str) -> Option<[f32; 3]>, viewport: [f32; 4], rectangle: [f32; 4]) -> Vec<u32> {
++        let columns = view_projection.cols;
++        (0..self.len() as u32)
++            .filter(|&index| {
++                let (Some(model), Some(centre)) = (self.model(index), self.record(index).and_then(|record| mesh_centre(&record.mesh_key))) else { return false };
++                let point = model.transform_point(Vec3::new(centre[0], centre[1], centre[2]));
++                let world = [point.x, point.y, point.z];
++                let clip = |row: usize| columns[0][row] * world[0] + columns[1][row] * world[1] + columns[2][row] * world[2] + columns[3][row];
++                let w = clip(3);
++                if w <= 0.0 {
++                    return false;
++                }
++                let x = viewport[0] + (clip(0) / w + 1.0) * 0.5 * viewport[2];
++                let y = viewport[1] + (1.0 - clip(1) / w) * 0.5 * viewport[3];
++                x >= rectangle[0] && x <= rectangle[2] && y >= rectangle[1] && y <= rectangle[3]
++            })
++            .collect()
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🧪️tests/🧫️fixtures/🧱️instance-store.json
+@@ -0,0 +1,60 @@
++{
++  "recordBytes": 128,
++  "bytesPerChangedRecord": 512,
++  "grids": [
++    2048,
++    65536,
++    262144
++  ],
++  "cases": [
++    {
++      "id": "nothing changes",
++      "kind": "recolour",
++      "changed": 0,
++      "stride": 97,
++      "written": 0
++    },
++    {
++      "id": "one cell changes colour",
++      "kind": "recolour",
++      "changed": 1,
++      "stride": 97,
++      "written": 1
++    },
++    {
++      "id": "scattered cells change colour",
++      "kind": "recolour",
++      "changed": 16,
++      "stride": 97,
++      "written": 16
++    },
++    {
++      "id": "cells two apart share one run",
++      "kind": "recolour",
++      "changed": 16,
++      "stride": 2,
++      "written": 31
++    },
++    {
++      "id": "a block of cells changes colour",
++      "kind": "recolour",
++      "changed": 64,
++      "stride": 1,
++      "written": 64
++    },
++    {
++      "id": "scattered cells take another tile",
++      "kind": "move",
++      "changed": 16,
++      "stride": 97,
++      "written": 32
++    },
++    {
++      "id": "scattered cells turn transparent",
++      "kind": "fade",
++      "changed": 8,
++      "stride": 97,
++      "written": 16
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🗂️registries/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🗂️registries/🦀️.rs
+@@ -844,6 +844,9 @@
+     pub surface_id: String,
+ 
+     pub controller_id: String,
++
++    /// 🧱️ Whether the renderer of this surface draws retained instance batches.
++    pub draws_instance_batches: bool,
+ 
+     /// 🪟️ The window instance hosting this surface.
+     pub window_instance_id: Option<String>,
+@@ -925,6 +928,7 @@
+         Self {
+             surface_id,
+             controller_id,
++            draws_instance_batches: false,
+             window_instance_id: None,
+             bounds: Rect::default(),
+             pick_bounds: Rect::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🎒️prepared-resources/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/🎒️prepared-resources/🦀️.rs
+@@ -66,6 +66,8 @@
+ /// 📦️ Worker-owned World3d resource requests. It contains only CPU buffers and cache keys; device,
+ /// queue, texture, and surface authority remain in the prepared renderer presenter.
+ pub struct World3dBuildContext {
++    /// 🧱️ Set by a renderer that draws retained instance batches; without it large scenes stay refused.
++    pub draws_instance_batches: bool,
+     pub uploads: WorldSlots<PreparedRenderUpload>,
+     upload_len: usize,
+     pub raster_producers: WorldSlots<PreparedRasterProducer>,
+@@ -189,6 +191,7 @@
+ impl World3dBuildContext {
+     pub fn new(cursor_wake: WorldCursorWakeAuthority) -> Self {
+         Self {
++            draws_instance_batches: false,
+             uploads: WorldSlots::new(),
+             upload_len: 0,
+             raster_producers: WorldSlots::new(),
+@@ -236,6 +239,20 @@
+         self.upload_len += 1;
+     }
+ 
++    /// 🧱️ Admits the state of one instance batch into this frame's uploads and answers whether it was admitted.
++    pub fn ensure_instance_batch(&mut self, key: &str, batch: std::sync::Arc<semio_ui_prepared::PreparedInstanceBatch>) -> bool {
++        let upload = PreparedRenderUpload::InstanceBatch { key: key.to_string(), batch };
++        if self.upload_len >= WORLD3D_FRAME_RESOURCE_CAPACITY {
++            if self.rejected.is_none() {
++                self.rejected = Some(World3dBuildRejected::Upload(upload));
++            }
++            return false;
++        }
++        self.uploads[self.upload_len] = Some(upload);
++        self.upload_len += 1;
++        true
++    }
++
+     /// 🧷️ Whether this frame's uploads already carry that exact mesh identity.
+     ///
+     /// The predicate [`retain_ensured_world_draws`] enforces the residency law with.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/🦀️.rs
+@@ -311,6 +311,9 @@
+     pub mesh_url_fallback: HashMap<String, String>,
+ 
+     pub instance_positions: HashMap<String, [f64; 3]>,
++
++    /// 🧱️ The instances of a scene too large for the single-instance draws; empty otherwise.
++    pub instance_store: semio_os_infinite_world_model::WorldInstanceStore,
+ 
+     pub mesh_pool: RefCountPool<String>,
+ 
+@@ -557,6 +560,7 @@
+             #[cfg(any(test, feature = "testkit"))]
+                         mesh_url_fallback: HashMap::new(),
+             instance_positions: HashMap::new(),
++            instance_store: Default::default(),
+             mesh_pool: RefCountPool::new(),
+             mesh_source_urls: HashMap::new(),
+             mesh_layer_tokens: HashMap::new(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
+@@ -480,6 +480,9 @@
+ /// blocks a frame.
+ #[derive(semio_framework_value_derive::RetireOwned)]
+ pub struct World3dSceneBridgeCursor {
++    /// 🚚️ The delta to apply to the instance store in place of the full lane, when it continues the held revision.
++    pub delta_json: Option<String>,
++    pub delta_revision: Option<u64>,
+     pub digest: u64,
+     pub camera_digest: u64,
+     pub meshes_json: String,
+@@ -496,6 +499,52 @@
+     pub retiring_mesh: bool,
+     pub mesh_digest:Option<WorldMeshDigestCursor>,
+     pub scalar_field: Option<semio_ui_declaration::ui::World3dScalarField>,
++}
++
++/// 🚚️ The revisions of an `instancesDeltaJson` lane, read without its records.
++#[derive(Deserialize)]
++pub struct World3dSceneDeltaHeader {
++    pub base: u64,
++    pub revision: u64,
++    #[serde(default)]
++    pub removed: Vec<serde::de::IgnoredAny>,
++}
++
++/// 🚚️ The changed records of an `instancesDeltaJson` lane and the number of instances it continues.
++#[derive(Deserialize)]
++pub struct World3dSceneInstanceDelta {
++    pub revision: u64,
++    pub count: usize,
++    #[serde(default)]
++    pub changed: Vec<World3dSceneInstanceEntry>,
++}
++
++/// 🧱️ The instance records a store retains, with the colour the snapshot path would publish.
++pub fn world3d_batch_records(scene_state: &WorldSceneState, instances: &[World3dSceneInstanceEntry]) -> Vec<WorldInstanceRecord> {
++    let (neutral, neutral_source) = scene_bridge_neutral_color(scene_state);
++    instances
++        .iter()
++        .map(|instance| {
++            let (mut color, color_source) = instance.color.as_deref().map_or((neutral, neutral_source), |color| (parse_color(color), SceneColorSource3d::Authored));
++            if let Some(opacity) = instance.opacity {
++                color[3] *= (opacity as f32).clamp(0.0, 1.0);
++            }
++            WorldInstanceRecord {
++                id: instance.id.clone(),
++                mesh_key: instance.mesh_id.clone(),
++                target: instance.interaction_id.clone().filter(|target| *target != instance.id),
++                position: instance.position.unwrap_or([0.0; 3]).map(|value| value as f32),
++                rotation: instance.rotation.unwrap_or([0.0, 0.0, 0.0, 1.0]).map(|value| value as f32),
++                scale: instance.scale.unwrap_or([1.0; 3]).map(|value| value as f32),
++                color,
++                color_source,
++                highlighted: instance.highlighted,
++                disabled: instance.disabled,
++                provisional: instance.provisional,
++                celebrating: instance.celebrating,
++            }
++        })
++        .collect()
+ }
+ 
+ /// 🎯️ The plain-JSON instance lane may retain at most the objects and identifier bytes the
+@@ -522,21 +571,26 @@
+ /// 🌉️ Notes a scene whose producer published no typed snapshot of its own, so the next
+ /// [`step_world3d_scene_bridge`] turns its plain-JSON mesh/instance lanes into one. Cheap and
+ /// idempotent: an unchanged payload re-stages nothing.
+-pub fn stage_world3d_scene_bridge(camera_state: &mut WorldCameraState, bridge_state: &mut WorldBridgeState, world: &semio_ui_declaration::ui::World3dScene) {
++pub fn stage_world3d_scene_bridge(camera_state: &mut WorldCameraState, bridge_state: &mut WorldBridgeState, world: &semio_ui_declaration::ui::World3dScene, held_revision: Option<u64>) {
+     let camera_digest = world3d_scene_digest(&[&world.camera_json]);
+     let field_key = world.scalar_field.as_ref().map(|field| world.lanes.iter().find(|lane| lane.lane == "scalarField").map_or_else(|| semio_ui_declaration::ui::scene_lane_hash(&semio_ui_declaration::ui::world3d_modelling_lane_text(field)), |lane| lane.hash.clone())).unwrap_or_default();
+-    let digest = world3d_scene_digest(&[&world.meshes_json, &world.instances_json, &world.camera_json, &field_key]);
++    let lane_key = |name: &str, payload: &str| world.lanes.iter().find(|lane| lane.lane == name).map_or_else(|| semio_ui_declaration::ui::scene_lane_hash(payload), |lane| lane.hash.clone());
++    let digest = world3d_scene_digest(&[&lane_key("meshes", &world.meshes_json), &lane_key("instances", &world.instances_json), &world.camera_json, &field_key]);
+     if bridge_state.scene_bridge_digest == Some(digest) || bridge_state.scene_bridge.as_ref().is_some_and(|cursor| cursor.digest == digest) {
+         return;
+     }
+     if bridge_state.scene_bridge.is_some() || bridge_state.scene_bridge_close.is_some() {
+         return;
+     }
++    let header = world.instances_delta_json.as_deref().and_then(|delta| serde_json::from_str::<World3dSceneDeltaHeader>(delta).ok());
++    let delta_json = header.as_ref().zip(held_revision).filter(|(header, held)| header.base == *held && header.removed.is_empty()).and_then(|_| world.instances_delta_json.clone());
+     bridge_state.scene_bridge = Some(World3dSceneBridgeCursor {
++        instances_json: if delta_json.is_some() { String::new() } else { world.instances_json.clone() },
++        delta_json,
++        delta_revision: header.map(|header| header.revision),
+         digest,
+         camera_digest,
+         meshes_json: world.meshes_json.clone(),
+-        instances_json: world.instances_json.clone(),
+         camera_json: world.camera_json.clone(),
+         camera_changed: camera_state.scene_camera_digest != Some(camera_digest),
+         phase: World3dSceneBridgePhase::Parse,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs
+@@ -42,6 +42,9 @@
+             return World3dCameraFitStep::Stale;
+         }
+     }
++    if let Some((minimum, maximum)) = world3d_instance_store_box(&mut state.scene) {
++        return apply_world3d_camera_fit(&mut state.session, &mut state.camera, &mut state.scene, key, request, minimum, maximum);
++    }
+     if usize::from(cursor.draw) >= usize::from(state.scene.draws.len) {
+         if cursor.any {
+             return apply_world3d_camera_fit(&mut state.session, &mut state.camera, &mut state.scene, key, request, cursor.minimum, cursor.maximum);
+@@ -137,6 +140,7 @@
+                 cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Fault;
+             }
+             cursor.meshes = semio_framework_pack_json::from_json_str::<Vec<World3dSceneMeshEntry>>(&cursor.meshes_json,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default();
++            let delta_json = cursor.delta_json.take();
+             cursor.instances = serde_json::from_str::<Vec<World3dSceneInstanceEntry>>(&cursor.instances_json).unwrap_or_default();
+             cursor.camera = serde_json::from_str::<World3dSceneCameraRecord>(&cursor.camera_json).ok();
+             if let Some(camera) = cursor.camera.as_ref().filter(|_| !state.camera.projection_selected) {
+@@ -165,15 +169,38 @@
+                     mesh.data.compute_normals();
+                 }
+             }
+-            state.overlay.refused_instance_count = Some(cursor.instances.len()).filter(|count| *count > semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY);
+-            if state.overlay.refused_instance_count.is_some() {
+-                state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
+-                state.bridge.scene_bridge_digest = Some(cursor.digest);
+-                cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Complete;
+-            }
+-            if !world3d_scene_instance_interactions_are_bounded(&cursor.instances) {
+-                state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
+-                cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Fault;
++            let batching = state.session.draws_instance_batches;
++            if let Some(delta_json) = delta_json {
++                let applied = serde_json::from_str::<World3dSceneInstanceDelta>(&delta_json).ok().filter(|delta| delta.count == state.scene.instance_store.len()).and_then(|delta| {
++                    let records = world3d_batch_records(&state.scene, &delta.changed);
++                    state.scene.instance_store.update(records).then_some(delta.revision)
++                });
++                state.scene.instance_store.set_delta_revision(applied);
++                if applied.is_none() {
++                    cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Complete;
++                }
++            } else {
++                let capacity = world3d_instance_capacity(batching);
++                state.overlay.refused_instance_count = Some(cursor.instances.len()).filter(|count| *count > capacity);
++                if state.overlay.refused_instance_count.is_some() {
++                    state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
++                    state.bridge.scene_bridge_digest = Some(cursor.digest);
++                    cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Complete;
++                }
++                if batching && cursor.instances.len() > semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY {
++                    let records = world3d_batch_records(&state.scene, &std::mem::take(&mut cursor.instances));
++                    if state.scene.instance_store.replace(records).is_err() {
++                        state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
++                        cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Fault;
++                    }
++                    state.scene.instance_store.set_delta_revision(cursor.delta_revision);
++                } else {
++                    state.scene.instance_store = Default::default();
++                    if !world3d_scene_instance_interactions_are_bounded(&cursor.instances) {
++                        state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
++                        cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Fault;
++                    }
++                }
+             }
+             cursor.instances.retain(|instance| cursor.meshes.iter().any(|mesh| mesh.id == instance.mesh_id));
+             state.overlay.scalar_field_status=if cursor.scalar_field.is_some(){World3dScalarFieldStatus::Missing}else{World3dScalarFieldStatus::None};
+@@ -329,11 +356,15 @@
+     sync_world3d_scene_document_lanes(&mut state.session, &mut state.selection, &mut state.scene, &mut state.bridge, &mut state.assets, world);
+     sync_world3d_brush_mesh_feedback(&mut state.assets, world.interaction_json.as_deref());
+     let lease = match world.snapshot {
+-        Some(lease) => lease,
+-        None => {
+-            stage_world3d_scene_bridge(&mut state.camera, &mut state.bridge, world);
++        Some(lease) => {
++            state.scene.instance_store = Default::default();
++            lease
++        }
++        None => {
++            let held_revision = state.scene.instance_store.delta_revision().filter(|_| !state.scene.instance_store.is_empty());
++            stage_world3d_scene_bridge(&mut state.camera, &mut state.bridge, world, held_revision);
+             let Some(lease) = state.bridge.scene_bridge_lease else {
+-                if state.bridge.scene_bridge.is_none() {
++                if state.bridge.scene_bridge.is_none() && state.scene.instance_store.is_empty() {
+                     state.session.snapshot_fault = Some(World3dSnapshotFault::Unavailable);
+                 }
+                 return;
+@@ -685,9 +716,13 @@
+     semio_ui_wgpu_widget_kit::draw_text_overlay(ctx, text, rect[0] + WORLD_OVERLAY_LEGEND_PADDING_PX, rect[1] + WORLD_OVERLAY_LEGEND_PADDING_PX + size, size, theme.error);
+ }
+ 
+-/// 🚧️ What the window says instead of drawing a scene with more instances than the interaction registry addresses; `None` within that capacity.
+-pub fn world3d_instance_refusal_lines(locale: &str, instances: usize) -> Option<[String; 2]> {
+-    let capacity = semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY;
++/// 🔢️ The most instances a surface draws: the interaction registry's for single-instance draws, the store's where the renderer draws batches.
++pub fn world3d_instance_capacity(batching: bool) -> usize {
++    if batching { semio_os_infinite_world_model::WORLD_BATCH_INSTANCE_CAPACITY } else { semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY }
++}
++
++/// 🚧️ What the window says instead of drawing a scene with more instances than `capacity`; `None` within it.
++pub fn world3d_instance_refusal_lines(locale: &str, instances: usize, capacity: usize) -> Option<[String; 2]> {
+     (instances > capacity).then(|| {
+         if locale == "de" {
+             [format!("Zu viele Objekte zum Zeichnen: {instances} (höchstens {capacity})."), "Diese Ansicht ist nicht aktuell.".to_string()]
+@@ -729,7 +764,7 @@
+     let host = scene.host_id.as_str();
+     let entry = |key: String, role: &'static str, label: String, depth: u8, polite: bool| World3dAccessibilityEntry { key, role, label, depth, polite };
+     let mut entries = Vec::new();
+-    if let Some(lines) = overlay_state.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(locale, count)) {
++    if let Some(lines) = overlay_state.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(locale, count, world3d_instance_capacity(session_state.draws_instance_batches))) {
+         entries.push(entry(format!("{host}::instance-refusal"), "status", lines.join(" "), 0, true));
+     }
+     if let Some(layer) = world.annotations.as_ref().filter(|layer| !layer.items.is_empty()) {
+@@ -754,3 +789,82 @@
+     entries
+ }
+ //#endregion 📏️Modelling overlay
++
++/// 📦️ The box of one batch: its instance origins widened by the largest reach of its mesh.
++pub(super) fn world3d_batch_box(scene_state: &WorldSceneState, draw: &semio_os_infinite_world_model::WorldBatchDraw) -> Option<([f32; 3], [f32; 3])> {
++    let (minimum, maximum) = scene_state.meshes.get(&draw.mesh_key)?.aabb().ok()?;
++    let reach = (0..3).map(|axis| minimum[axis].abs().max(maximum[axis].abs()).powi(2)).sum::<f32>().sqrt() * draw.largest_scale;
++    Some((draw.lower.map(|value| value - reach), draw.upper.map(|value| value + reach)))
++}
++
++fn world3d_instance_store_box(scene_state: &mut WorldSceneState) -> Option<([f32; 3], [f32; 3])> {
++    let draws = scene_state.instance_store.draws();
++    draws.iter().filter_map(|draw| world3d_batch_box(scene_state, draw)).reduce(|(lower, upper), (next_lower, next_upper)| (std::array::from_fn(|axis| lower[axis].min(next_lower[axis])), std::array::from_fn(|axis| upper[axis].max(next_upper[axis]))))
++}
++
++/// 🖌️ Paints the changed instances of the store and emits one upload and one batch draw per batch in view. Selection, hover, highlight and disabled travel in the record; a transparent instance takes a slot of the translucent batch of its mesh.
++#[allow(clippy::too_many_arguments, reason = "the paint inputs of one frame")]
++pub(super) fn append_world3d_instance_batches(state: &mut World3dState, gpu: &mut World3dBuildContext, theme: &semio_ui_theme::Theme, sectioned: bool, receives_shadow: bool, neutral: ui_scene::math::SceneMaterial3d, visible: impl Fn([f32; 3], [f32; 3]) -> bool, needed_mesh_keys: &mut HashSet<String>) -> Vec<ui_scene::math::SceneBatchDraw3d> {
++    if state.scene.instance_store.is_empty() {
++        return Vec::new();
++    }
++    let selection = &state.selection;
++    let mut marks: HashMap<String, u8> = HashMap::new();
++    for id in &selection.selected_ids {
++        *marks.entry(id.clone()).or_default() |= semio_os_infinite_world_model::WORLD_BATCH_SELECTED;
++    }
++    if !component_mode_active(selection) {
++        match selection.projected_instance_hovers() {
++            Some(ids) => ids.iter().for_each(|id| *marks.entry(id.clone()).or_default() |= semio_os_infinite_world_model::WORLD_BATCH_HOVERED),
++            None => selection.local_hover_id.iter().for_each(|id| *marks.entry(id.clone()).or_default() |= semio_os_infinite_world_model::WORLD_BATCH_HOVERED),
++        }
++    }
++    let mut key = std::collections::hash_map::DefaultHasher::new();
++    let paints = [MeshStyleKind::Disabled, MeshStyleKind::Provisional, MeshStyleKind::Celebrated, MeshStyleKind::Selected, MeshStyleKind::Highlighted, MeshStyleKind::Hovered].map(|kind| mesh_style_paint(theme, kind));
++    for value in paints.iter().flat_map(|paint| [paint.fill[0], paint.fill[1], paint.fill[2], paint.opacity, paint.emissive_intensity]).chain([theme.panel.r, theme.panel.g, theme.panel.b, neutral.metalness, neutral.roughness]) {
++        std::hash::Hash::hash(&value.to_bits(), &mut key);
++    }
++    std::hash::Hash::hash(&(sectioned, receives_shadow, state.scene.geometry_generation), &mut key);
++    let mut store = std::mem::take(&mut state.scene.instance_store);
++    store.mark(marks);
++    store.restyle(std::hash::Hasher::finish(&key));
++    let mut meshes: HashMap<String, (bool, [f32; 2])> = HashMap::new();
++    let scene_state = &state.scene;
++    store.settle(|record, marks| {
++        let (has_vertex_colors, [metalness, roughness]) = match meshes.get(&record.mesh_key) {
++            Some(held) => *held,
++            None => {
++                let colors = scene_state.meshes.get(&record.mesh_key).and_then(|mesh| mesh.schema().ok()).is_some_and(|schema| schema.colors > 0);
++                let paint = (colors, world3d_standard_material_for_mesh(scene_state, &record.mesh_key, neutral));
++                meshes.insert(record.mesh_key.clone(), paint);
++                paint
++            }
++        };
++        let selected = marks & semio_os_infinite_world_model::WORLD_BATCH_SELECTED != 0;
++        let hovered = marks & semio_os_infinite_world_model::WORLD_BATCH_HOVERED != 0;
++        let source = Instance3d { component_source: None, id: String::new(), model: Instance3d::model_from_trs(record.position, record.rotation, record.scale), color: record.color, selected, hovered, material: SceneInstanceMaterial3d { color_source: record.color_source, ..Default::default() } };
++        let style = MeshStyleState { disabled: record.disabled, provisional: record.provisional, celebrating: record.celebrating, selected: selected && !record.provisional, highlighted: record.highlighted, hovered: hovered && !record.provisional };
++        let mut instance = world3d_style_paint(theme, style, has_vertex_colors, source);
++        if sectioned {
++            instance.material.section = SceneSectionRole3d::Clipped;
++        }
++        let record = ui_gpu::World3dGpuInstance::from_instance(instance.model.to_cols_array(), instance.color, instance.material.preserve_vertex_color, instance.material.emissive_intensity, metalness, roughness, receives_shadow).with_section(instance.material.section);
++        semio_os_infinite_world_model::WorldBatchStyle { translucent: instance.color[3] < 1.0, record: record.to_bytes() }
++    });
++    let mut batches = Vec::new();
++    for draw in store.draws() {
++        let Some(&mesh) = state.scene.meshes.get(&draw.mesh_key) else { continue };
++        if world3d_batch_box(&state.scene, &draw).is_some_and(|(minimum, maximum)| !visible(minimum, maximum)) {
++            continue;
++        }
++        let mesh_version = live_world3d_mesh_version(&state.scene, &draw.mesh_key);
++        needed_mesh_keys.insert(draw.mesh_key.clone());
++        gpu.ensure_mesh(&draw.mesh_key, mesh_version, mesh);
++        let batch = format!("{}/{}/{}", state.session.surface_id, draw.mesh_key, u8::from(draw.translucent));
++        if gpu.has_mesh_request(&draw.mesh_key, mesh_version) && gpu.ensure_instance_batch(&batch, draw.batch) {
++            batches.push(ui_scene::math::SceneBatchDraw3d { mesh_key: draw.mesh_key, mesh_version, batch, translucent: draw.translucent, instances: draw.instances });
++        }
++    }
++    state.scene.instance_store = store;
++    batches
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs
+@@ -57,6 +57,7 @@
+     }
+     pump_world_placeholder_mesh(&mut state.session, &mut state.interaction, &mut state.authority, &mut state.scene);
+     state.session.pick_bounds = ctx.pick_clip.unwrap_or(bounds);
++    state.session.draws_instance_batches = gpu.draws_instance_batches;
+     sync_world3d_state(state, scene, bounds);
+     let _ = step_world3d_camera_fit(state);
+     apply_terrain_style_if_changed(&mut state.session, &mut state.scene, &mut state.terrain, gpu);
+@@ -106,7 +107,8 @@
+     let mut culled_count = 0u32;
+     let mut needed_mesh_keys = HashSet::new();
+     offer_missing_mesh_fetches(&mut state.session, &mut state.scene, &mut state.assets);
+-    for (draw_index, draw) in state.scene.draws.iter().enumerate() {
++    let batched = !state.scene.instance_store.is_empty();
++    for (draw_index, draw) in state.scene.draws.iter().enumerate().filter(|_| !batched) {
+         let Some(&mesh) = state.scene.meshes.get(&draw.mesh_key) else {
+             continue;
+         };
+@@ -222,6 +224,8 @@
+             }
+         }
+     }
++    let receives_shadow = world3d_shadow_role(World3dShadowGeometry::Glb, shadow.enabled).receives;
++    let batch_draws = append_world3d_instance_batches(state, gpu, theme, section.is_some(), receives_shadow, neutral_material, |minimum, maximum| aabb_intersects_frustum(&planes, Vec3::new(minimum[0], minimum[1], minimum[2]), Vec3::new(maximum[0], maximum[1], maximum[2])), &mut needed_mesh_keys);
+     sync_mesh_pool(&mut state.scene, &mut state.assets, &needed_mesh_keys, gpu);
+     let procedural_grid = if state.session.presentation.show_grid && state.scene.lod.show_grid {
+         let datum = state.scene.lod.grid_datum.unwrap_or([0.0, 0.0, 0.0]);
+@@ -407,6 +411,7 @@
+         procedural_grid,
+         shadow_draws,
+         draws: culled_draws,
++        batch_draws,
+         line_draws: if line_vertices.is_empty() { Vec::new() } else { vec![LineDraw3d { vertices: line_vertices }] },
+         point_draws: state.scene.point_draws.clone(),
+         translucent_draws,
+@@ -437,7 +442,7 @@
+             ctx.draw.pop_scissor();
+         }
+     }
+-    if let Some(lines) = state.overlay.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(state.session.modelling_locale, count)) {
++    if let Some(lines) = state.overlay.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(state.session.modelling_locale, count, world3d_instance_capacity(state.session.draws_instance_batches))) {
+         ctx.draw.push_scissor(inner);
+         paint_world3d_instance_refusal(ctx, inner, &lines);
+         ctx.draw.pop_scissor();
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧱️world3d-store-uploads/🟦️.ts
+@@ -0,0 +1,36 @@
++/** 🧱️ Oracle for the upload law of the retained instance store: a slot model written here, with three.js merging the update ranges it uploads. */
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import { BufferAttribute } from "three";
++import { WebGLAttributes } from "three/src/renderers/webgl/WebGLAttributes.js";
++import { describe, expect, it } from "vitest";
++
++const model = resolve(import.meta.dirname, "../../../../♾️infinite/🌍️world/🗃️model");
++const law = JSON.parse(readFileSync(resolve(model, "🧪️tests/🧫️fixtures/🧱️instance-store.json"), "utf8")) as { recordBytes: number; bytesPerChangedRecord: number; grids: number[]; cases: { id: string; kind: "recolour" | "move" | "fade"; changed: number; stride: number; written: number }[] };
++
++function threeRecords(slots: number[], count: number): number {
++  let written = 0;
++  const gl = { createBuffer: () => ({}), bindBuffer: () => {}, bufferData: () => {}, bufferSubData: (_target: number, _offset: number, _array: unknown, _start: number, length: number) => (written += length), FLOAT: 0 };
++  const attributes = (WebGLAttributes as unknown as (context: unknown) => { update(attribute: BufferAttribute, type: number): void })(gl);
++  const attribute = new BufferAttribute(new Float32Array(count), 1);
++  attributes.update(attribute, 0);
++  if (slots.length === 0) return written;
++  for (const slot of slots) attribute.addUpdateRange(slot, 1);
++  attribute.needsUpdate = true;
++  attributes.update(attribute, 0);
++  return written;
++}
++
++describe("retained instance store uploads", () => {
++  it("are bounded by the changed cells at every grid size", () => {
++    for (const grid of law.grids) {
++      for (const row of law.cases) {
++        const changed = Array.from({ length: row.changed }, (_, step) => step * row.stride);
++        const appended = row.kind === "recolour" ? [] : changed.map((_, position) => position + 1);
++        const written = threeRecords(changed, grid - 2) + threeRecords(appended, appended.length + 1);
++        expect(written, `${grid} ${row.id}`).toBe(row.written);
++        expect(written * law.recordBytes, `${grid} ${row.id}`).toBeLessThanOrEqual(row.changed * law.bytesPerChangedRecord);
++      }
++    }
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -79,7 +79,7 @@
+   engineSuite("🧩️world3d-instance-batches"),
+   engineSuite("🧊️world3d-instance-batch-layer", "tsx"),
+   engineSuite("🚧️world3d-instance-refusal"),
+-  engineSuite("🧱️world3d-batch-picking"), engineSuite("🧱️world3d-batch-writes"),
++  engineSuite("🧱️world3d-batch-picking"), engineSuite("🧱️world3d-batch-writes"), engineSuite("🧱️world3d-store-uploads"),
+   engineSuite("🧊️world3d-mesh-residency"),
+   engineSuite("⏱️frame-latency"),
+   engineSuite("🧱️retained-frame-progress"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🔬️introspection/📤️editor-accessibility-frame-stats-and-exports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🔬️introspection/📤️editor-accessibility-frame-stats-and-exports/🦀️.rs
+@@ -194,7 +194,7 @@
+         }
+     }
+     let scene_passes = draw.scene_passes.len();
+-    let scene_draws = draw.scene_passes.iter().map(|pass| pass.draws.len() + pass.translucent_draws.len() + pass.material_draws.len() + pass.textured_draws.len() + pass.line_draws.len() + pass.point_draws.len()).sum();
++    let scene_draws = draw.scene_passes.iter().map(|pass| pass.draws.len() + pass.translucent_draws.len() + pass.material_draws.len() + pass.textured_draws.len() + pass.batch_draws.len() + pass.line_draws.len() + pass.point_draws.len()).sum();
+     let scene_instances = draw
+         .scene_passes
+         .iter()
+@@ -202,6 +202,7 @@
+             pass.draws.iter().chain(pass.translucent_draws.iter()).map(|scene_draw| scene_draw.instances.len()).sum::<usize>()
+                 + pass.material_draws.iter().map(|scene_draw| scene_draw.instances.len()).sum::<usize>()
+                 + pass.textured_draws.iter().map(|scene_draw| scene_draw.instances.len()).sum::<usize>()
++                + pass.batch_draws.iter().map(|batch| batch.instances as usize).sum::<usize>()
+         })
+         .sum();
+     DumpFrameStats { window_id: Some(window_id), window_ids, draw_calls, quad_count, glyph_count, scene_passes, scene_draws, scene_instances, frame_latency: semio_renderer_wgpu_host_base::frame_latency::snapshot() }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎨️scene-render-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎨️scene-render-entry/🦀️.rs
+@@ -688,11 +688,12 @@
+     };
+     let geometry = match ctx.draw.scene_passes.last() {
+         Some(pass) => format!(
+-            "draws={} translucent={} materials={} instances={} lines={} textured={} passes={}",
++            "draws={} translucent={} materials={} batches={} instances={} lines={} textured={} passes={}",
+             pass.draws.len(),
+             pass.translucent_draws.len(),
+             pass.material_draws.len(),
+-            pass.draws.iter().chain(pass.translucent_draws.iter()).map(|draw| draw.instances.len()).sum::<usize>() + pass.material_draws.iter().map(|draw| draw.instances.len()).sum::<usize>(),
++            pass.batch_draws.len(),
++            pass.draws.iter().chain(pass.translucent_draws.iter()).map(|draw| draw.instances.len()).sum::<usize>() + pass.material_draws.iter().map(|draw| draw.instances.len()).sum::<usize>() + pass.batch_draws.iter().map(|draw| draw.instances as usize).sum::<usize>(),
+             pass.line_draws.len(),
+             pass.textured_draws.len(),
+             ctx.draw.scene_passes.len()
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚶️retained-paint-walk-and-hits/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚶️retained-paint-walk-and-hits/🦀️.rs
+@@ -205,10 +205,11 @@
+         }
+         census.scene_passes = draw.scene_passes.len();
+         for pass in &draw.scene_passes {
+-            census.scene_draws += pass.shadow_draws.len() + pass.draws.len() + pass.translucent_draws.len() + pass.material_draws.len() + pass.textured_draws.len() + pass.line_draws.len() + pass.point_draws.len();
++            census.scene_draws += pass.shadow_draws.len() + pass.draws.len() + pass.translucent_draws.len() + pass.material_draws.len() + pass.textured_draws.len() + pass.batch_draws.len() + pass.line_draws.len() + pass.point_draws.len();
+             census.scene_instances += pass.shadow_draws.iter().chain(pass.draws.iter()).chain(pass.translucent_draws.iter()).map(|draw| draw.instances.len()).sum::<usize>()
+                 + pass.material_draws.iter().map(|draw| draw.instances.len()).sum::<usize>()
+-                + pass.textured_draws.iter().map(|draw| draw.instances.len()).sum::<usize>();
++                + pass.textured_draws.iter().map(|draw| draw.instances.len()).sum::<usize>()
++                + pass.batch_draws.iter().map(|draw| draw.instances as usize).sum::<usize>();
+         }
+         census
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🦀️.rs
+@@ -63,6 +63,10 @@
+ mod render_upload_and_eviction;
+ pub use render_upload_and_eviction::{PreparedRenderEviction, PreparedRenderUpload, RenderDirective};
+ 
++#[path = "🧱️instance-batch/🦀️.rs"]
++mod instance_batch;
++pub use instance_batch::{prepared_batch_runs, PreparedInstanceBatch, PREPARED_BATCH_PAGE_RECORDS, PREPARED_BATCH_RECORD_BYTES, PREPARED_BATCH_RUN_CAPACITY};
++
+ //#endregion 🧩️PagedRasterProducer
+ 
+ #[cfg(test)]
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🧱️instance-batch/🦀️.rs
+@@ -0,0 +1,78 @@
++//! 🧱️ The retained instance batch a producer hands to the presenter: the records in pages and the slots every revision changed, so that a presenter writes exactly what it does not hold yet. See [`super`].
++
++use std::ops::Range;
++use std::sync::{Arc, Weak};
++
++/// 📏️ Bytes of one instance record.
++pub const PREPARED_BATCH_RECORD_BYTES: usize = 128;
++
++/// 📄️ Records per page; a change copies only the page that holds it.
++pub const PREPARED_BATCH_PAGE_RECORDS: u32 = 256;
++
++/// 🚰️ Records one buffer write holds at most.
++pub const PREPARED_BATCH_RUN_CAPACITY: u32 = 4_096;
++
++/// 🧵️ The record runs to write for `changed` (ascending slots) of a batch of `count`: neighbours at most one unchanged record apart share a run of at most [`PREPARED_BATCH_RUN_CAPACITY`].
++/// 📎️ <https://github.com/mrdoob/three.js/blob/r182/src/renderers/webgl/WebGLAttributes.js> merges update ranges by the same rule and is the oracle.
++pub fn prepared_batch_runs(changed: &[u32], count: u32) -> Vec<Range<u32>> {
++    let mut runs: Vec<Range<u32>> = Vec::new();
++    for &index in changed.iter().filter(|&&index| index < count) {
++        match runs.last_mut() {
++            Some(last) if index <= last.end + 1 && index < last.start + PREPARED_BATCH_RUN_CAPACITY => last.end = last.end.max(index + 1),
++            _ => runs.push(index..index + 1),
++        }
++    }
++    runs
++}
++
++/// 📸️ One state of a batch. `origin` names the producing store, `journal` lists `(revision, slot)` of every slot written after revision `since`, and `owner` lapses with the producer.
++#[derive(Debug)]
++pub struct PreparedInstanceBatch {
++    pub origin: u64,
++    pub revision: u64,
++    pub since: u64,
++    pub count: u32,
++    pub pages: Vec<Arc<Vec<u8>>>,
++    pub journal: Arc<Vec<(u64, u32)>>,
++    pub owner: Weak<()>,
++}
++
++impl PartialEq for PreparedInstanceBatch {
++    fn eq(&self, other: &Self) -> bool {
++        (self.origin, self.revision, self.count) == (other.origin, other.revision, other.count)
++    }
++}
++
++impl Eq for PreparedInstanceBatch {}
++
++impl PreparedInstanceBatch {
++    /// 🩹️ The runs a presenter holding `(origin, revision)` still has to write: the journalled slots, or everything when it holds nothing the journal reaches back to.
++    pub fn runs_after(&self, held: Option<(u64, u64)>) -> Vec<Range<u32>> {
++        match held {
++            Some((origin, revision)) if origin == self.origin && revision >= self.since && revision <= self.revision => {
++                let start = self.journal.partition_point(|(written, _)| *written <= revision);
++                let mut slots: Vec<u32> = self.journal[start..].iter().map(|(_, slot)| *slot).collect();
++                slots.sort_unstable();
++                slots.dedup();
++                prepared_batch_runs(&slots, self.count)
++            }
++            _ => (0..self.count).step_by(PREPARED_BATCH_RUN_CAPACITY as usize).map(|start| start..self.count.min(start + PREPARED_BATCH_RUN_CAPACITY)).collect(),
++        }
++    }
++
++    /// 📄️ The bytes of `run`, one slice per page with the slot it starts at.
++    pub fn records(&self, run: Range<u32>) -> impl Iterator<Item = (u32, &[u8])> {
++        let mut first = run.start;
++        std::iter::from_fn(move || {
++            if first >= run.end {
++                return None;
++            }
++            let page = self.pages.get((first / PREPARED_BATCH_PAGE_RECORDS) as usize)?;
++            let inside = first % PREPARED_BATCH_PAGE_RECORDS;
++            let length = (PREPARED_BATCH_PAGE_RECORDS - inside).min(run.end - first);
++            let slot = first;
++            first += length;
++            page.get(inside as usize * PREPARED_BATCH_RECORD_BYTES..(inside + length) as usize * PREPARED_BATCH_RECORD_BYTES).map(|bytes| (slot, bytes))
++        })
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🦀️.rs
+@@ -4,7 +4,7 @@
+ 
+ #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
+ 
+-use semio_os_infinite_world_model::{world_point_cloud_draws, quarantine_world_owner, World3dBuildContext, world_close_string, WORLD_DYNAMIC_ID_BYTE_CAPACITY, WORLD_DYNAMIC_MESH_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_bounds, world_pick_targets_from_json, world_reference_width, world_scene_raster_pool, WorldDrawRebuildCursor, WorldDrawRebuildDescriptor, WorldDynamicFault, WorldDynamicRegistry, WorldDynamicRejected, WorldInteractionId, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionPlan, WorldInteractionRegistryBuildPhase, WorldInteractionState, WorldInteractionStep, WorldMeshRegistry, WorldMeshSource, WorldNativeMeshAdmission, WorldNativeMeshFailure, WorldNativeMeshSource, WorldOpaqueOwner, WorldReferenceRecord, WorldSelectionTargets, WorldSessionState, WorldSubElementPaint};
++use semio_os_infinite_world_model::{WorldInstanceRecord, world_point_cloud_draws, quarantine_world_owner, World3dBuildContext, world_close_string, WORLD_DYNAMIC_ID_BYTE_CAPACITY, WORLD_DYNAMIC_MESH_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, world_pick_target_bounds, world_pick_targets_from_json, world_reference_width, world_scene_raster_pool, WorldDrawRebuildCursor, WorldDrawRebuildDescriptor, WorldDynamicFault, WorldDynamicRegistry, WorldDynamicRejected, WorldInteractionId, WorldInteractionMeshRegistry, WorldInteractionMeshToken, WorldInteractionObjectKind, WorldInteractionPlan, WorldInteractionRegistryBuildPhase, WorldInteractionState, WorldInteractionStep, WorldMeshRegistry, WorldMeshSource, WorldNativeMeshAdmission, WorldNativeMeshFailure, WorldNativeMeshSource, WorldOpaqueOwner, WorldReferenceRecord, WorldSelectionTargets, WorldSessionState, WorldSubElementPaint};
+ use semio_os_infinite_world_components::{GumballHandle, mesh_vertex, pick_targets_instance, World3dCameraFitOwner, World3dCameraFitRequest, World3dSceneGumballConfigRecord, World3dSnapshotApplyCursor, world_component_preview_target, world_mesh_component_id, world_mesh_triangle, WorldCameraState, WorldGumballState, WorldMeshBuffers, WorldNavigationSnapshot, WorldOverlayState, WorldSceneState, WorldSelectionState};
+ use semio_os_infinite_world_cursors::{CLICK_DRAG_THRESHOLD_PX, live_world3d_mesh_version, pointer_in_pick_rect, world3d_gumball_config, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldGumballCommitJob, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldRayPickCursor};
+ use semio_os_infinite_world_scene::{environment_outline_color, GUMBALL_PLANE_MESH, mesh_id_from_url, mesh_style_paint, parse_color, publish_world3d_mesh_lease, resolve_mesh_style, retire_world_pixels, scene_lod, settle_world3d_mesh_source, world3d_scene_digest, world_instance_style, WorldAssetsState};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs
+@@ -15,6 +15,9 @@
+ use semio_os_infinite_world_bridge::{gumball_commit_action, is_click_gesture, pick_gumball_handle_at, reset_gumball_preview};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ use semio_os_infinite_world_bridge::world3d_standard_material_for_mesh;
++use semio_os_infinite_world_bridge::{world3d_batch_records, World3dSceneInstanceDelta};
++use semio_os_infinite_world_scene::MeshStyleState;
++use ui_scene::math::Mat4Math;
+ use semio_os_infinite_world_interaction::{append_box_wireframe, append_vortex_arrow_draws, begin_world_placeholder_mesh, brush_preview_mesh_id, declare_scene_mesh_layers, declare_scene_mesh_source, environment_authored_material, environment_clear_color, environment_explicit_clear_color, environment_scene_lighting, ghost_mesh_id, mark_world_dynamic_fault, preview_scale, retained_gumball_preview_model, pump_world_placeholder_mesh, step_world_placeholder_mesh_batch, sync_terrain, world_interaction_active_census, world_marquee_overlay_points, WorldAuthorityState};
+ use semio_os_infinite_world_handle_drag::WorldHandleBindings;
+ #[cfg(any(test, feature = "testkit"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🧪️unit-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🧪️unit-3/🦀️.rs
+@@ -654,7 +654,7 @@
+     let(cursor,birth)=observe(||{
+         let mut mesh=WorldMeshBuffers::default();
+         mesh.attributes.insert("original-color".into(),semio_framework::MeshAttribute{domain:semio_framework::MeshAttributeDomain::Vertex,semantic:semio_framework::MeshAttributeSemantic::Color,interpolation:semio_framework::MeshAttributeInterpolation::Linear,values:vec![semio_framework_value::DslValue::String("original native payload".into())],indices:Some(vec![0])});
+-        World3dSceneBridgeCursor{digest:1,camera_digest:1,meshes_json:"original wire".into(),instances_json:"[]".into(),camera_json:"{}".into(),camera_changed:false,phase:World3dSceneBridgePhase::ScalarAttributes,meshes:vec![World3dSceneMeshEntry{id:"mesh".into(),data:mesh,url:None,kind:None, layers_token: None }],instances:Vec::new(),camera:None,mesh_cursor:0,scalar_mesh_cursor:0,scalar_slot_cursor:0,retiring_mesh:false,mesh_digest:None,scalar_field:None}
++        World3dSceneBridgeCursor{delta_json:None,delta_revision:None,digest:1,camera_digest:1,meshes_json:"original wire".into(),instances_json:"[]".into(),camera_json:"{}".into(),camera_changed:false,phase:World3dSceneBridgePhase::ScalarAttributes,meshes:vec![World3dSceneMeshEntry{id:"mesh".into(),data:mesh,url:None,kind:None, layers_token: None }],instances:Vec::new(),camera:None,mesh_cursor:0,scalar_mesh_cursor:0,scalar_slot_cursor:0,retiring_mesh:false,mesh_digest:None,scalar_field:None}
+     });
+     assert_eq!(birth.released_bytes,0);
+     assert!(birth.requested_bytes<=world_original_fixture_grant().maximum_capacity_bytes);
+@@ -699,7 +699,7 @@
+     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🚧️instance-refusal.json")).expect("instance refusal fixture");
+     for row in fixture["cases"].as_array().unwrap() {
+         for locale in ["en", "de"] {
+-            let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(locale, row["instances"].as_u64().unwrap() as usize);
++            let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(locale, row["instances"].as_u64().unwrap() as usize, fixture["capacity"].as_u64().unwrap() as usize);
+             assert_eq!(serde_json::to_value(lines).unwrap(), row[locale], "{} {locale}", row["instances"]);
+         }
+     }
+@@ -720,7 +720,7 @@
+         assert_eq!(state.overlay.refused_instance_count, Some(1025));
+         let (draw, _) = paint_world(&scene, &mut state, &mut gpu, &theme, bounds);
+         assert!(state.bridge.scene_bridge.is_none(), "the refused payload is not staged again");
+-        let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(if german { "de" } else { "en" }, 1025).expect("above the capacity");
++        let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(if german { "de" } else { "en" }, 1025, 1024).expect("above the capacity");
+         assert_eq!(overlay_glyphs(&draw), lines.iter().map(|line| line.chars().count()).sum::<usize>());
+         let entries = world3d_modelling_accessibility(&state.session, &state.overlay, &scene);
+         assert_eq!((entries[0].role, entries[0].label.clone(), entries[0].polite), ("status", lines.join(" "), true));
+@@ -734,4 +734,27 @@
+         retire_bridged_surface(&mut state);
+     }
+ }
++/// ⚖️ LAW: a surface whose renderer draws batches keeps a large scene instead of announcing it, and a smaller scene leaves the store again.
++#[test]
++fn a_batching_surface_retains_a_scene_above_the_registry_capacity_in_its_store() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let theme = semio_ui_theme::Theme::default();
++    let bounds = Rect::new(0.0, 0.0, 640.0, 480.0);
++    let mut scene = modelling_cube_scene(None);
++    scene.world_3d.as_mut().unwrap().instances_json = cubes(2048);
++    let mut state = World3dState::new("surface-1".into(), "controller-1".into());
++    state.session.draws_instance_batches = true;
++    let mut gpu = semio_os_infinite_world_host::prepared_world_build_context();
++    gpu.draws_instance_batches = true;
++    drive_scene_bridge(&mut state, &scene, bounds);
++    assert_eq!((state.overlay.refused_instance_count, state.scene.instance_store.len()), (None, 2048));
++    let (draw, _) = paint_world(&scene, &mut state, &mut gpu, &theme, bounds);
++    assert_eq!(overlay_glyphs(&draw), 0);
++    let mut smaller = scene.clone();
++    smaller.world_3d.as_mut().unwrap().instances_json = cubes(1);
++    drive_scene_bridge(&mut state, &smaller, bounds);
++    assert!(state.scene.instance_store.is_empty());
++    semio_os_infinite_world_host::retire_world_build_context(gpu);
++    retire_bridged_surface(&mut state);
++}
+ //#endregion 🚧️InstanceRefusal

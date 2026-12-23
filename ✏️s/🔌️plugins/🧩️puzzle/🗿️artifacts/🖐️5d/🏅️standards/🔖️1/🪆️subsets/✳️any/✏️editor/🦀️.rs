@@ -234,8 +234,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: PUZZLE_5D_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.png".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
+        export_stdio_kinds: semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::schema::snapshot::PUZZLE5D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::schema::snapshot::PUZZLE5D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

@@ -38,6 +38,7 @@ impl ArtifactActor {
         self.socket_actor_confirmed = false;
         self.session_color = None;
         self.resume_blob_transfers();
+        self.drop_payload_frames();
     }
 
     pub async fn fail_artifact_bootstrap(&mut self, detail: impl Into<String>) {
@@ -348,10 +349,18 @@ impl ArtifactActor {
             self.last_written_hash = Some(document_archive_hash(&archive_bytes));
         }
         self.emit(ArtifactEvent::DocumentArchiveReplaced { archive: archive_bytes });
+        if !self.local_only.is_empty() {
+            if let Some(folder) = self.folder.as_ref() {
+                if let Ok(Some(written)) = folder.read_archive().await {
+                    self.folder_held_hash = Some(document_archive_hash(&written));
+                }
+            }
+            self.keep_local_only().await;
+        }
         self.server_frontier = Some(pending.baseline_frontier);
         self.pending_resume_token = Some(pending.resume_token);
         self.required_tail_frontier = Some(pending.required_tail_frontier);
-        if !self.outbox.is_empty() && self.replay_local_outbox_after_bootstrap().await.is_err() {
+        if (!self.outbox.is_empty() || !self.local_only.is_empty()) && self.replay_local_outbox_after_bootstrap().await.is_err() {
             self.emit(ArtifactEvent::Conflict(MutationMessage {
                 level: semio_framework_diagnostic::Severity::Error,
                 code: semio_framework_diagnostic::FaultCode::new("artifactBootstrapLocalReplay"),
@@ -372,6 +381,12 @@ impl ArtifactActor {
         #[cfg(any(test, feature = "testing"))]
         if std::mem::take(&mut self.fail_bootstrap_local_replay_once) {
             return Err(semio_os_vcs::VcsError::Backbone("injected bootstrap local replay failure".into()));
+        }
+        if !self.local_only.is_empty() {
+            self.remote.push(BackboneMessage::from_envelopes(&self.local_only)).await?;
+        }
+        if self.outbox.is_empty() {
+            return Ok(());
         }
         self.remote.push(BackboneMessage::from_envelopes(&self.outbox)).await
     }

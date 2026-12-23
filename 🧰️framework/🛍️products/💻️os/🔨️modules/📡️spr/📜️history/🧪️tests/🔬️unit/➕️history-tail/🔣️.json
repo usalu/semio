@@ -1,0 +1,10 @@
+{
+  "comment": "➕️ Each step saves the history with `edits` more edits and `transitions` more transitions; the file is kept by appending tails only.",
+  "steps": [
+    { "edits": 1, "transitions": 0 },
+    { "edits": 0, "transitions": 0 },
+    { "edits": 2, "transitions": 1 },
+    { "edits": 0, "transitions": 1 },
+    { "edits": 1, "transitions": 0 }
+  ]
+}

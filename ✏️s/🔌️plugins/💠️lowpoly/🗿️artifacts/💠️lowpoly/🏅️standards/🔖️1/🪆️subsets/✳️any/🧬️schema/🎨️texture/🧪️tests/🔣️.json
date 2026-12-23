@@ -3,8 +3,13 @@
   "refusal": "lowpoly.paint.invalid-texture",
   "cases": [
     {
-      "id": "empty-white",
+      "id": "empty-transparent",
       "bytes": 0,
+      "valid": true
+    },
+    {
+      "id": "smallest-canvas",
+      "bytes": 1024,
       "valid": true
     },
     {

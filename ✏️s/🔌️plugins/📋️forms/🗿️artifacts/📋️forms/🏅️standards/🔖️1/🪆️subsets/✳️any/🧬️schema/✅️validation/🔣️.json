@@ -21,7 +21,25 @@
         "option",
         "date",
         "color",
-        "vector"
+        "vector",
+        "format",
+        "tooShort",
+        "tooLong",
+        "pattern",
+        "tooFew",
+        "tooMany",
+        "tooEarly",
+        "tooLate",
+        "ranking",
+        "matrix",
+        "signature",
+        "file"
+      ]
+    },
+    "bound": {
+      "type": [
+        "number",
+        "string"
       ]
     }
   }

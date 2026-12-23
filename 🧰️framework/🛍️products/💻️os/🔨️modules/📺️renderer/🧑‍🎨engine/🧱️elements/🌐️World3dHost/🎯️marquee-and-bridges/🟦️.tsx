@@ -378,7 +378,7 @@ function pointsSatisfyMarquee(points: readonly (readonly [number, number])[], me
   return coverage === "full" ? points.every(test) : points.some(test);
 }
 
-function projectWorldPoint(point: readonly [number, number, number], offset: readonly [number, number, number], camera: ThreeCamera, rect: DOMRect): { readonly x: number; readonly y: number } {
+export function projectWorldPoint(point: readonly [number, number, number], offset: readonly [number, number, number], camera: ThreeCamera, rect: DOMRect): { readonly x: number; readonly y: number } {
   const projected = new Vector3(point[0] + offset[0], point[1] + offset[1], point[2] + offset[2]).project(camera);
   return {
     x: ((projected.x + 1) / 2) * rect.width,

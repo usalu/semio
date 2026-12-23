@@ -4,15 +4,6 @@ use semio_framework_3d_brep_queries::mass_properties::solid_volume;
 use std::f64::consts::PI;
 
 #[semio_framework_async_macros::async_test]
-async fn debug_plain_cylinder_volume() {
-    let mut body = Body::new();
-    let mut rec = OpRecorder::new();
-    let solid = make_cylinder(&mut body, 1.0, 2.0, &mut rec).unwrap();
-    let v = solid_volume(&body, solid, 1e-4).unwrap();
-    let expected = PI * 1.0 * 1.0 * 2.0;
-}
-
-#[semio_framework_async_macros::async_test]
 async fn offset_solid_box_sharp_matches_closed_form() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
@@ -144,43 +135,20 @@ async fn draft_box_side_face_matches_trapezoid_magnitude() {
     let v_minus = solid_volume(&body_minus, drafted_minus, 1e-6).unwrap();
 
     let expected_delta = b * c * c * angle.tan() / 2.0;
-    assert!(v_plus != v_minus, "draft should change volume asymmetrically: {v_plus} vs {v_minus}");
+    assert!(v_plus < v0 && v_minus > v0, "positive draft removes material along the pull: {v_plus} {v0} {v_minus}");
     assert!(((v_plus - v0).abs() - expected_delta).abs() < 1e-4, "v_plus={v_plus} v0={v0} expected_delta={expected_delta}");
     assert!(((v_minus - v0).abs() - expected_delta).abs() < 1e-4, "v_minus={v_minus} v0={v0} expected_delta={expected_delta}");
     assert!((v_plus + v_minus - 2.0 * v0).abs() < 1e-6, "draft should be symmetric around the undrafted volume");
 }
 
 #[semio_framework_async_macros::async_test]
-async fn draft_zero_angle_errors() {
+async fn draft_zero_angle_returns_the_solid_unchanged() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
     let face = body.solid_faces(solid)[0];
-    let err = draft_angle(&mut body, solid, &[face], Vec3::Z, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), 0.0, &mut rec).unwrap_err();
-    assert!(matches!(err, KernelError::Operation(_)));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn debug_offset_cylinder2() {
-    let mut body = Body::new();
-    let mut rec = OpRecorder::new();
-    let (r, h, d) = (1.0, 2.0, 0.25);
-    let solid = make_cylinder(&mut body, r, h, &mut rec).unwrap();
-    let grown = offset_solid_with_corner(&mut body, solid, d, OffsetCorner::Sharp, &mut rec).unwrap();
-    use semio_framework_3d_brep_queries::mass_properties::face_area;
-    for f in body.solid_faces(grown) {
-        let fd = body.faces.get(f).unwrap();
-        println!("face {f:?} flipped={} area={:?} surface={:?}", fd.flipped, face_area(&body, f, 1e-4), body.surfaces.get(fd.surface));
-        if let Some(o) = fd.outer {
-            for cid in body.loop_coedges(o) {
-                let c = body.coedges.get(cid).unwrap();
-                let e = body.edges.get(c.edge).unwrap();
-                println!("  coedge edge={:?} forward={} range={:?} v0={:?} v1={:?} curve={:?}", c.edge, c.forward, e.range, e.v0, e.v1, body.curves3.get(e.curve));
-            }
-        }
-    }
-    let v = solid_volume(&body, grown, 1e-4);
-    println!("volume={v:?}");
+    let same = draft_angle(&mut body, solid, &[face], Vec3::Z, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), 0.0, &mut rec).unwrap();
+    assert!((semio_framework_3d_brep_queries::mass_properties::solid_volume(&body, same, 1e-4).unwrap() - 1.0).abs() < 1e-9);
 }
 
 #[semio_framework_async_macros::async_test]

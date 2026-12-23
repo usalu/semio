@@ -204,7 +204,7 @@ impl SnapshotPreflight {
                     self.inner = 0;
                     return Ok(false);
                 };
-                let identity_bytes = protocol::wire::validate_scoped_identity_segments(&["load", load_id(load)]).map_err(|_| ())?;
+                let identity_bytes = protocol::wire::validate_scoped_identity_segments(&["load", &case.id, load_id(load)]).map_err(|_| ())?;
                 self.charge(8, 1, identity_bytes, 1, identity_bytes)?;
                 self.inner += 1;
             }

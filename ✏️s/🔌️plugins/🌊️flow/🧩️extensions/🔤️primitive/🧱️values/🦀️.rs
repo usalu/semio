@@ -1,6 +1,6 @@
 //! 🧱️ Value operators: number, integer, text, boolean, image, empty and the named variable relay.
 
-use crate::declaration::{declare, invalid, number_default, port, tagged, text_default};
+use super::declaration::{declare, invalid, number_default, port, tagged, text_default};
 use flow_extension_sdk::authoring::{boolean, number, outputs, read_boolean, read_integer, read_number, read_text, text};
 use neural_engine::{channel_output, Atom, ChannelSpec, Dictionary, EvalError, OperatorImpl, OperatorInfo, Registry, Value};
 

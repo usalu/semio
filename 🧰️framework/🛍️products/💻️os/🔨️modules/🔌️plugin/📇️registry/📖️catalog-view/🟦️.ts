@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
+import { playgroundClosureRootsV1, runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
 import type { ComponentSourceOwnerV1, DeployedRegistryEntryV1 } from "../🔎️discovery/🧬️schema/🟦️.ts";
 import {parsePluginBuildTargetV1, parseDeployedRegistryEntryV1 } from "../🔎️discovery/🧬️schema/🟦️.ts";
 import type { PlaygroundEntry } from "../🎮️playground/📋️contract/🟦️.ts";
@@ -53,20 +53,22 @@ export function projectedHostPluginFilter(projection: CatalogSelection<Component
 /** 🎯️ Applies registry filter semantics to already projected rows. */
 export function filterProjectedPluginRegistry<T extends ComponentSourceOwnerV1>(projection: CatalogSelection<T>, filterPlaygroundPlugin?: string): T[] {
   const entries = [...projection.entries].sort((a, b) => a.pluginId.localeCompare(b.pluginId));
-  if (!filterPlaygroundPlugin || projectedHostPluginFilter(projection, filterPlaygroundPlugin)) return entries;
+  if (!filterPlaygroundPlugin) return entries;
+  const hosted = projection.playgrounds.some((row) => (row.variant === filterPlaygroundPlugin || row.aliases.includes(filterPlaygroundPlugin)) && row.guests !== undefined);
+  if (!hosted && projectedHostPluginFilter(projection, filterPlaygroundPlugin)) return entries;
   const ids = new Set(resolveProjectedPluginIdsV1(filterPlaygroundPlugin, projection.entries, projection.playgrounds));
   return entries.filter((entry) => ids.has(entry.pluginId));
 }
 
 /** 🎯️ Resolves one filter within the supplied rows alone; the playground row decides the target and whether it is app scoped. */
-export function resolveProjectedPluginIdsV1(filter: string, entries: readonly ComponentSourceOwnerV1[], playgrounds: readonly { readonly variant: string; readonly aliases: readonly string[]; readonly pluginId: string; readonly app?: string }[]): readonly string[] {
+export function resolveProjectedPluginIdsV1(filter: string, entries: readonly ComponentSourceOwnerV1[], playgrounds: readonly { readonly variant: string; readonly aliases: readonly string[]; readonly pluginId: string; readonly app?: string; readonly guests?: readonly string[] }[]): readonly string[] {
   return closeProjectedPluginV1(filter, entries, playgrounds.find((p) => p.variant === filter || p.aliases.includes(filter)));
 }
 
 /** 🧮️ The runtime closure of one target plugin: empty when the rows do not declare it. */
-export function closeProjectedPluginV1(filter: string, entries: readonly ComponentSourceOwnerV1[], row: { readonly pluginId: string; readonly app?: string } | undefined): readonly string[] {
-  const target = row?.pluginId ?? filter;
-  return entries.some((entry) => entry.pluginId === target) ? runtimeComponentClosure(entries, [{ id: target, appScoped: row?.app !== undefined }]) : [];
+export function closeProjectedPluginV1(filter: string, entries: readonly ComponentSourceOwnerV1[], row: { readonly pluginId: string; readonly app?: string; readonly guests?: readonly string[] } | undefined): readonly string[] {
+  const roots = playgroundClosureRootsV1(row ?? { pluginId: filter });
+  return roots.every((root) => entries.some((entry) => entry.pluginId === root.id)) ? runtimeComponentClosure(entries, roots) : [];
 }
 
 
@@ -112,13 +114,14 @@ export type PlaygroundBuildTarget=PlaygroundEntry;
 /** 🎮️ Rejects malformed configured playground rows before a host resolves them. */
 export function parseProjectedPlaygroundV1(value:unknown):PlaygroundEntry{
   if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Malformed projected playground");
-  const row=value as Record<string,unknown>,keys=["variant","pluginId","cratePath","catalogDefault","app","brand","devContribution","compositionConfigPath","nativeLaunchPolicy","nativeHost","mcpHost","distDir","aliases","ports","userPorts","hub","dataDir","userDataDir","localOnly","viewerPath","examples","engines","assets"];
+  const row=value as Record<string,unknown>,keys=["variant","pluginId","guests","cratePath","catalogDefault","app","brand","devContribution","compositionConfigPath","nativeLaunchPolicy","nativeHost","mcpHost","distDir","aliases","ports","userPorts","hub","dataDir","userDataDir","localOnly","viewerPath","examples","engines","assets"];
   if(Object.keys(row).some(key=>!keys.includes(key)))throw Error("Unknown projected playground field");
   for(const key of ["variant","pluginId","cratePath"])if(typeof row[key]!=="string"||!row[key])throw Error("Invalid projected playground "+key);
   for(const key of ["aliases","examples","engines"])if(!Array.isArray(row[key])||(row[key] as unknown[]).some(item=>typeof item!=="string"))throw Error("Invalid projected playground "+key);
   const ports=row.ports as Record<string,unknown>|undefined;
   if(!ports||typeof ports!=="object"||Array.isArray(ports)||Object.keys(ports).some(key=>!["react","wgpu"].includes(key))||![ports.react,ports.wgpu].every(port=>Number.isInteger(port)&&Number(port)>0&&Number(port)<=65535))throw Error("Invalid projected playground ports");
   if(!Array.isArray(row.assets))throw Error("Invalid projected playground assets");
+  if(row.guests!==undefined&&(!Array.isArray(row.guests)||!row.guests.length||row.guests.some(item=>typeof item!=="string"||!item)))throw Error("Invalid projected playground guests");
   for(const key of ["catalogDefault","localOnly"])if(row[key]!==undefined&&typeof row[key]!=="boolean")throw Error("Invalid projected playground "+key);
   for(const key of ["app","brand","devContribution","compositionConfigPath","nativeLaunchPolicy","distDir","hub","dataDir","userDataDir","viewerPath"])if(row[key]!==undefined&&typeof row[key]!=="string")throw Error("Invalid projected playground "+key);
   return row as unknown as PlaygroundEntry;

@@ -13,7 +13,7 @@ pub mod mutations {
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use semio_s_artifact_forms_forms_snapshot::{forms_steps};
+pub use semio_s_artifact_forms_forms_snapshot::{forms_results_child, forms_steps, FormQuestion};
 
 #[path = "🪞️mirror/🦀️.rs"]
 mod mirror;

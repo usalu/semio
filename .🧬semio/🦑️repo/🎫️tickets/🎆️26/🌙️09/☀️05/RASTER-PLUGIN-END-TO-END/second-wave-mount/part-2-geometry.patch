@@ -1,0 +1,2240 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -11326,16 +11326,26 @@
+  "semio-framework-canvas",
+  "semio-framework-pixels",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-auto-pick",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+  "semio-framework-surface-paint-snapping",
+  "semio-framework-surface-paint-transform-gesture",
++ "semio-framework-surface-paint-zoom",
+  "semio-framework-value",
+  "semio-ui-styling",
+  "serde",
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-auto-pick"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels",
++ "serde_json",
+ ]
+ 
+ [[package]]
+@@ -11361,6 +11371,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-resample",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-zoom"
++version = "0.1.0"
++dependencies = [
++ "serde_json",
+ ]
+ 
+ [[package]]
+@@ -21649,6 +21666,7 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++ "serde_json",
+ ]
+ 
+ [[package]]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -7894,6 +7894,7 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++ "serde_json",
+ ]
+ 
+ [[package]]
+@@ -9651,6 +9652,8 @@
+  "semio-s-artifact-raster-raster-editor-modes",
+  "semio-s-artifact-raster-raster-editor-panels",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-stroke",
++ "semio-s-artifact-raster-raster-editor-stroke-work",
+  "semio-s-artifact-raster-raster-editor-view",
+  "semio-s-artifact-raster-raster-examples",
+  "semio-s-artifact-raster-raster-fault-notices",
+@@ -9681,6 +9684,7 @@
+  "semio-s-artifact-raster-raster-editor-modes",
+  "semio-s-artifact-raster-raster-editor-panels",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-stroke",
+  "semio-s-artifact-raster-raster-editor-view",
+  "semio-s-artifact-raster-raster-editor-view-aids",
+  "semio-s-artifact-raster-raster-io",
+@@ -9740,6 +9744,7 @@
+  "semio-s-artifact-raster-raster-editor-geometry",
+  "semio-s-artifact-raster-raster-editor-modes",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-stroke",
+  "semio-s-artifact-raster-raster-editor-view",
+  "semio-s-artifact-raster-raster-editor-view-aids",
+  "semio-s-artifact-raster-raster-examples",
+@@ -9866,6 +9871,7 @@
+  "semio-s-artifact-raster-raster-editor-commands",
+  "semio-s-artifact-raster-raster-editor-content",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-stroke",
+  "semio-s-artifact-raster-raster-import-ingress",
+  "semio-s-artifact-raster-raster-model",
+  "semio-s-artifact-raster-raster-mutations",
+@@ -10159,6 +10165,45 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-raster-raster-editor-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-pixels",
++ "semio-framework-schema",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-editor-content",
++ "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-model",
++ "semio-s-artifact-raster-raster-mutations",
++ "semio-s-artifact-raster-raster-selection",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-s-artifact-raster-raster-editor-stroke-work"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-editor-commands",
++ "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-stroke",
++ "semio-s-artifact-raster-raster-import-ingress",
++ "semio-s-artifact-raster-raster-model",
++ "semio-s-artifact-raster-raster-mutations",
++ "semio-s-artifact-raster-raster-mutations-pixels",
++]
++
++[[package]]
+ name = "semio-s-artifact-raster-raster-editor-tests"
+ version = "0.1.0"
+ dependencies = [
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+@@ -9,6 +9,8 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/🧵️work/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust",
+@@ -393,7 +395,13 @@
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-editor-geometry-work]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/🧵️work/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-raster-raster-editor-stroke]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-s-artifact-raster-raster-editor-stroke-work]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-pixels-resample]
+ path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust"
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
+@@ -10,6 +10,9 @@
+ /// 🌈️ The most colour stops a gradient holds.
+ pub const RASTER_GRADIENT_STOPS_MAXIMUM: usize = 16;
+ 
++/// 📏️ Widest stroke outline the options hold.
++pub const RASTER_STROKE_OPTION_WIDTH_MAXIMUM: u32 = 256;
++
+ /// 📏️ The longest identity an on-canvas text edit carries.
+ const TEXT_EDIT_MAXIMUM_BYTES: usize = 4096;
+ 
+@@ -43,10 +46,16 @@
+     pub pressure_opacity: bool,
+     #[state(config)]
+     pub brush_presets: String,
++    #[state(config)]
++    pub stroke_width: u32,
++    #[state(config)]
++    pub stroke_position: String,
++    #[state(config)]
++    pub stroke_opacity: u32,
+ }
+ 
+ impl Default for RasterPaintTools {
+-    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), pressure_size: true, pressure_opacity: false, brush_presets: String::new(), magic_contiguous: true } }
++    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), pressure_size: true, pressure_opacity: false, brush_presets: String::new(), magic_contiguous: true, stroke_width: 4, stroke_position: "center".into(), stroke_opacity: 100 } }
+ }
+ 
+ semio_s_artifact_raster_raster_model::raster_native_default!(RasterPaintTools);
+@@ -57,6 +66,9 @@
+             && matches!(self.tonal_range.as_str(), "shadows" | "midtones" | "highlights" | "all")
+             && matches!(self.shape_kind.as_str(), "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon")
+             && (3..=64).contains(&self.shape_sides)
++            && (1..=RASTER_STROKE_OPTION_WIDTH_MAXIMUM).contains(&self.stroke_width)
++            && matches!(self.stroke_position.as_str(), "inside" | "center" | "outside")
++            && (1..=100).contains(&self.stroke_opacity)
+             && (self.text_edit.is_empty() || (self.text_edit.len() <= TEXT_EDIT_MAXIMUM_BYTES && (self.text_edit.starts_with("new:") || self.text_edit.starts_with("layer:"))))
+             && parse_brush_presets(&self.brush_presets).is_some()
+             && (self.gradient_stops.is_empty() || parse_gradient_stops(&self.gradient_stops).is_some())
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"pressureSize":{"type":"boolean"},"pressureOpacity":{"type":"boolean"},"brushPresets":{"type":"string","pattern":"^$|^(\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40})(\\n\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40}){0,23}$"},"magicContiguous":{"type":"boolean"}}}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous","strokeWidth","strokePosition","strokeOpacity"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"pressureSize":{"type":"boolean"},"pressureOpacity":{"type":"boolean"},"brushPresets":{"type":"string","pattern":"^$|^(\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40})(\\n\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40}){0,23}$"},"magicContiguous":{"type":"boolean"},"strokeWidth":{"type":"integer","minimum":1,"maximum":256},"strokePosition":{"enum":["inside","center","outside"]},"strokeOpacity":{"type":"integer","minimum":1,"maximum":100}}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
+@@ -358,10 +358,12 @@
+     pub guides: bool,
+     #[state(config)]
+     pub snapping: bool,
++    #[state(config)]
++    pub auto_select: bool,
+ }
+ 
+ impl Default for RasterViewAids {
+-    fn default() -> Self { Self { rulers: true, grid: false, grid_spacing: 32, guides: true, snapping: true } }
++    fn default() -> Self { Self { rulers: true, grid: false, grid_spacing: 32, guides: true, snapping: true, auto_select: true } }
+ }
+ 
+ semio_s_artifact_raster_raster_model::raster_native_default!(RasterViewAids);
+@@ -1007,7 +1009,7 @@
+ //#region 🪢️TaxonomyMounts
+ #[path = "🖌️paint-tools/🦀️.rs"]
+ mod paint_tools;
+-pub use paint_tools::{brush_preset_edits, current_brush, all_brush_presets, automatic_preset_name, delete_brush_preset, save_brush_preset, stepped_brush_preset, BrushPreset, gradient_stops_text, parse_gradient_stops, resolved_gradient_stops, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
++pub use paint_tools::{brush_preset_edits, current_brush, all_brush_presets, automatic_preset_name, delete_brush_preset, save_brush_preset, stepped_brush_preset, BrushPreset, gradient_stops_text, parse_gradient_stops, resolved_gradient_stops, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM, RASTER_STROKE_OPTION_WIDTH_MAXIMUM};
+ #[path = "🧬️schema/🦀️.rs"]
+ pub mod schema;
+ //#endregion 🪢️TaxonomyMounts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
+@@ -18,7 +18,7 @@
+   for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
+ });
+ const paintTarget=(value:string):"mask"|"pixels"=>{if(value==="mask"||value==="pixels")return value;throw new Error(`Unknown paint target ${JSON.stringify(value)}`);};
+-const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",pressureSize:true,pressureOpacity:false,brushPresets:"",magicContiguous:true}});
++const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true,autoSelect:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",pressureSize:true,pressureOpacity:false,brushPresets:"",magicContiguous:true,strokeWidth:4,strokePosition:"center" as const,strokeOpacity:100}});
+ for(const row of fixture.cases) test(`brush style ${row.color} at hardness ${row.hardness}`,async()=>{
+   const value=config(row.color,row.hardness);
+   expect(validate(value)).toBe(true);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
+@@ -26,6 +26,9 @@
+   shapeKind: String! @state(class: CONFIG)
+   shapeSides: Int! @state(class: CONFIG)
+   textEdit: String! @state(class: CONFIG)
++  strokeWidth: Int! @state(class: CONFIG)
++  strokePosition: String! @state(class: CONFIG)
++  strokeOpacity: Int! @state(class: CONFIG)
+   magicContiguous: Boolean! @state(class: CONFIG)
+   pressureSize: Boolean! @state(class: CONFIG)
+   pressureOpacity: Boolean! @state(class: CONFIG)
+@@ -52,6 +55,7 @@
+   gridSpacing: Int! @state(class: CONFIG)
+   guides: Boolean! @state(class: CONFIG)
+   snapping: Boolean! @state(class: CONFIG)
++  autoSelect: Boolean! @state(class: CONFIG)
+ }
+ 
+ type RasterPixelSelection {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
+@@ -648,7 +648,7 @@
+     "RasterPaintTools": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "pressureSize", "pressureOpacity", "brushPresets", "magicContiguous"],
++      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "pressureSize", "pressureOpacity", "brushPresets", "magicContiguous", "strokeWidth", "strokePosition", "strokeOpacity"],
+       "properties": {
+         "gradientShape": { "type": "string", "enum": ["linear", "radial"] },
+         "gradientDither": { "type": "boolean" },
+@@ -656,6 +656,9 @@
+         "tonalRange": { "type": "string", "enum": ["shadows", "midtones", "highlights", "all"] },
+         "shapeKind": { "type": "string", "enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"] },
+         "shapeSides": { "type": "integer", "minimum": 3, "maximum": 64 },
++        "strokeWidth": { "type": "integer", "minimum": 1, "maximum": 256 },
++        "strokePosition": { "enum": ["inside", "center", "outside"] },
++        "strokeOpacity": { "type": "integer", "minimum": 1, "maximum": 100 },
+         "textEdit": { "type": "string", "pattern": "^$|^(new|layer):" },
+         "magicContiguous": { "type": "boolean" },
+         "pressureSize": { "type": "boolean" },
+@@ -689,7 +692,7 @@
+         "grid",
+         "gridSpacing",
+         "guides",
+-        "snapping"
++        "snapping", "autoSelect"
+       ],
+       "properties": {
+         "rulers": {
+@@ -708,7 +711,7 @@
+         },
+         "snapping": {
+           "type": "boolean"
+-        }
++        }, "autoSelect": {"type": "boolean"}
+       }
+     },
+     "RasterImageGrid": {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
+@@ -48,6 +48,9 @@
+   bool pressure_opacity = 9;
+   string brush_presets = 10;
+   bool magic_contiguous = 11;
++  uint32 stroke_width = 12;
++  string stroke_position = 13;
++  uint32 stroke_opacity = 14;
+ }
+ 
+ message RasterSizeOptions {
+@@ -70,6 +73,7 @@
+   uint32 grid_spacing = 3;
+   bool guides = 4;
+   bool snapping = 5;
++  bool auto_select = 6;
+ }
+ 
+ message RasterPixelSelection {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
+@@ -142,12 +142,12 @@
+ }
+ 
+ /** 🧭️ Which view aids an editing window shows and whether gestures snap. */
+-export interface RasterViewAids {rulers:boolean;grid:boolean;gridSpacing:number;guides:boolean;snapping:boolean}
++export interface RasterViewAids {rulers:boolean;grid:boolean;gridSpacing:number;guides:boolean;snapping:boolean;autoSelect:boolean}
+ 
+ /** 🧮️ Validates the view switches of a window. */
+ export function parseRasterViewAids(value:unknown,at="$"):RasterViewAids {
+-  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["rulers","grid","gridSpacing","guides","snapping"]);
+-  return {rulers:rasterRasterConfigGuardBoolean(row.rulers,`${at}.rulers`),grid:rasterRasterConfigGuardBoolean(row.grid,`${at}.grid`),gridSpacing:rasterRasterConfigGuardInteger(row.gridSpacing,`${at}.gridSpacing`,{minimum:1,maximum:16384}),guides:rasterRasterConfigGuardBoolean(row.guides,`${at}.guides`),snapping:rasterRasterConfigGuardBoolean(row.snapping,`${at}.snapping`)};
++  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["rulers","grid","gridSpacing","guides","snapping","autoSelect"]);
++  return {autoSelect:rasterRasterConfigGuardBoolean(row.autoSelect,`${at}.autoSelect`),rulers:rasterRasterConfigGuardBoolean(row.rulers,`${at}.rulers`),grid:rasterRasterConfigGuardBoolean(row.grid,`${at}.grid`),gridSpacing:rasterRasterConfigGuardInteger(row.gridSpacing,`${at}.gridSpacing`,{minimum:1,maximum:16384}),guides:rasterRasterConfigGuardBoolean(row.guides,`${at}.guides`),snapping:rasterRasterConfigGuardBoolean(row.snapping,`${at}.snapping`)};
+ }
+ 
+ /** 📐️ The Canvas Size and Image Size forms before they are applied. */
+@@ -161,10 +161,10 @@
+ }
+ 
+ /** 🖌️ Gradient shape, dithering and custom stops, and the tonal range of dodge and burn. */
+-export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;pressureSize:boolean;pressureOpacity:boolean;brushPresets:string;magicContiguous:boolean}
++export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;pressureSize:boolean;pressureOpacity:boolean;brushPresets:string;magicContiguous:boolean;strokeWidth:number;strokePosition:"inside"|"center"|"outside";strokeOpacity:number}
+ 
+ /** 🧮️ Validates the gradient and retouch settings. */
+ export function parseRasterPaintTools(value:unknown,at="$"):RasterPaintTools {
+-  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous"]);
+-  return {magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),pressureSize:rasterRasterConfigGuardBoolean(row.pressureSize,`${at}.pressureSize`),pressureOpacity:rasterRasterConfigGuardBoolean(row.pressureOpacity,`${at}.pressureOpacity`),brushPresets:rasterRasterConfigGuardString(row.brushPresets,`${at}.brushPresets`)};
++  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous","strokeWidth","strokePosition","strokeOpacity"]);
++  return {strokeWidth:rasterRasterConfigGuardInteger(row.strokeWidth,`${at}.strokeWidth`,{minimum:1,maximum:256}),strokePosition:rasterRasterConfigGuardMember(row.strokePosition,`${at}.strokePosition`,["inside","center","outside"]),strokeOpacity:rasterRasterConfigGuardInteger(row.strokeOpacity,`${at}.strokeOpacity`,{minimum:1,maximum:100}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),pressureSize:rasterRasterConfigGuardBoolean(row.pressureSize,`${at}.pressureSize`),pressureOpacity:rasterRasterConfigGuardBoolean(row.pressureOpacity,`${at}.pressureOpacity`),brushPresets:rasterRasterConfigGuardString(row.brushPresets,`${at}.brushPresets`)};
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧭️view-aids/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧭️view-aids/🧬️schema/🔣️.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set View Aids","type":"object","additionalProperties":false,"required":["rulers","grid","gridSpacing","guides","snapping"],"properties":{"rulers":{"type":"boolean"},"grid":{"type":"boolean"},"gridSpacing":{"type":"integer","minimum":1,"maximum":16384},"guides":{"type":"boolean"},"snapping":{"type":"boolean"}}}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set View Aids","type":"object","additionalProperties":false,"required":["rulers","grid","gridSpacing","guides","snapping", "autoSelect"],"properties":{"rulers":{"type":"boolean"},"grid":{"type":"boolean"},"gridSpacing":{"type":"integer","minimum":1,"maximum":16384},"guides":{"type":"boolean"},"snapping":{"type":"boolean"}, "autoSelect": {"type": "boolean"}}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_plugin::WindowLayout;
+ 
+ pub const RASTER_PLAY_MODE_EDIT: &str = "edit";
+-pub const RASTER_TOOLS: [&str; 22] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintMagicEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape"];
++pub const RASTER_TOOLS: [&str; 23] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintMagicEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape", "zoomCanvas"];
+ 
+ /// 🧰️ `(id, [English, German] name, icon, key)` of every tool in [`RASTER_TOOLS`], in the same order.
+ pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
+@@ -34,6 +34,7 @@
+     ("sampleColor", ["Sample Color", "Farbe aufnehmen"], "pipette", "i"),
+     ("addText", ["Text", "Text"], "type", "t"),
+     ("addShape", ["Shape", "Form"], "shapes", "u"),
++    ("zoomCanvas", ["Zoom", "Zoom"], "zoom-in", "z"),
+ ];
+ 
+ //#region 🔖️Definition
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json
+@@ -20,5 +20,6 @@
+   "retouchBurn",
+   "sampleColor",
+   "addText",
+-  "addShape"
+-]
+\ No newline at end of file
++  "addShape",
++  "zoomCanvas"
++]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️edit-layer-content/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️edit-layer-content/🦀️.rs
+@@ -30,6 +30,7 @@
+     pub fill: Option<String>,
+     pub stroke: Option<String>,
+     pub stroke_width: Option<f64>,
++    pub stroke_position: Option<String>,
+     pub weight: Option<u32>,
+     pub shape: Option<String>,
+     pub sides: Option<u32>,
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+ semio-s-artifact-raster-raster-editor-commands-2 = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🟦️.ts
+@@ -6,7 +6,7 @@
+ 
+ export type AddShapeLayer = { shape: string; x1: number; y1: number; x2: number; y2: number; xs: number[]; ys: number[]; fill?: string; stroke?: string; strokeWidth?: number; radius?: number; sides?: number };
+ 
+-export type EditLayerContent = { layerId: string; text?: string; fontFamily?: string; size?: number; italic?: boolean; alignment?: string; color?: string; lineHeight?: number; boxWidth?: number; x?: number; y?: number; width?: number; height?: number; radius?: number; x2?: number; y2?: number; fill?: string; stroke?: string; strokeWidth?: number; weight?: number; shape?: string; sides?: number };
++export type EditLayerContent = { layerId: string; text?: string; fontFamily?: string; size?: number; italic?: boolean; alignment?: string; color?: string; lineHeight?: number; boxWidth?: number; x?: number; y?: number; width?: number; height?: number; radius?: number; x2?: number; y2?: number; fill?: string; stroke?: string; strokeWidth?: number; strokePosition?: "inside" | "center" | "outside"; weight?: number; shape?: string; sides?: number };
+ 
+ export type RasterizeLayer = { layerId: string };
+ 
+@@ -24,7 +24,7 @@
+ const FAMILIES = ["anta", "kellySlab", "shareTechMono", "notoEmoji", "libertinusSerif"];
+ const ALIGNMENTS = ["left", "center", "right"];
+ const TEXT_MEMBERS = ["text", "fontFamily", "size", "italic", "alignment", "color", "lineHeight", "boxWidth", "weight"] as const;
+-const SHAPE_MEMBERS = ["x", "y", "width", "height", "radius", "x2", "y2", "fill", "stroke", "strokeWidth", "shape", "sides"] as const;
++const SHAPE_MEMBERS = ["x", "y", "width", "height", "radius", "x2", "y2", "fill", "stroke", "strokeWidth", "strokePosition", "shape", "sides"] as const;
+ 
+ function refuse(code: string): never {
+   throw new RangeError(code);
+@@ -128,7 +128,8 @@
+   const fill = payload.fill === undefined ? current.fill : payload.fill || undefined;
+   const color = payload.stroke === undefined ? (current.stroke?.color ?? (payload.shape === "line" ? fill : undefined)) : payload.stroke || undefined;
+   const width = payload.strokeWidth ?? current.stroke?.width ?? DEFAULT_STROKE_WIDTH;
+-  return admitted({ kind: "shape", shape: shape as RasterShape, ...(fill ? { fill } : {}), ...(color ? { stroke: { color, width } } : {}) });
++  const position = payload.strokePosition ?? current.stroke?.position;
++  return admitted({ kind: "shape", shape: shape as RasterShape, ...(fill ? { fill } : {}), ...(color ? { stroke: { color, width, ...(position ? { position } : {}) } } : {}) });
+ }
+ 
+ const center = (extent: ContentExtent): [number, number] => [extent.offset[0] + extent.size[0] / 2, extent.offset[1] + extent.size[1] / 2];
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🦀️.rs
+@@ -23,7 +23,7 @@
+ use add_text_layer::AddTextLayer;
+ use commit_text_edit::CommitTextEdit;
+ use edit_layer_content::EditLayerContent;
+-use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterPoint, RasterShape, RasterStroke, RasterTextAlignment, DEFAULT_POLYGON_SIDES, REGULAR_FONT_WEIGHT};
++use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterPoint, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment, DEFAULT_POLYGON_SIDES, REGULAR_FONT_WEIGHT};
+ use semio_s_artifact_raster_raster_model::RasterTransform;
+ 
+ /// 📏️ Side of a shape created by a click instead of a drag, in canvas pixels.
+@@ -137,7 +137,7 @@
+             Some(fill) => Some(fill).filter(|fill| !fill.is_empty()),
+             None => Some(opaque(paint)),
+         },
+-        stroke: stroke_color.map(|color| RasterStroke { color, width: payload.stroke_width.unwrap_or(DEFAULT_STROKE_WIDTH) }),
++        stroke: stroke_color.map(|color| RasterStroke { color, width: payload.stroke_width.unwrap_or(DEFAULT_STROKE_WIDTH), position: Default::default() }),
+         shape,
+     };
+     Ok(PlannedContent { content: admitted(content)?, anchor })
+@@ -146,7 +146,7 @@
+ /// ✏️ `current` with the members `payload` names replaced; members the content kind does not have are refused.
+ pub fn edited_content(payload: &EditLayerContent, current: &RasterLayerContent) -> Result<RasterLayerContent, &'static str> {
+     let text_members = payload.text.is_some() || payload.font_family.is_some() || payload.size.is_some() || payload.italic.is_some() || payload.alignment.is_some() || payload.color.is_some() || payload.line_height.is_some() || payload.box_width.is_some() || payload.weight.is_some();
+-    let shape_members = payload.x.is_some() || payload.y.is_some() || payload.width.is_some() || payload.height.is_some() || payload.radius.is_some() || payload.x2.is_some() || payload.y2.is_some() || payload.fill.is_some() || payload.stroke.is_some() || payload.stroke_width.is_some() || payload.shape.is_some() || payload.sides.is_some();
++    let shape_members = payload.x.is_some() || payload.y.is_some() || payload.width.is_some() || payload.height.is_some() || payload.radius.is_some() || payload.x2.is_some() || payload.y2.is_some() || payload.fill.is_some() || payload.stroke.is_some() || payload.stroke_width.is_some() || payload.stroke_position.is_some() || payload.shape.is_some() || payload.sides.is_some();
+     let next = match current.clone() {
+         RasterLayerContent::Text { text, font_family, size, weight, italic, alignment: placed, color, line_height, box_width } => {
+             if shape_members {
+@@ -182,11 +182,15 @@
+                 None => fill,
+             };
+             let width = payload.stroke_width.unwrap_or_else(|| stroke.as_ref().map_or(DEFAULT_STROKE_WIDTH, |stroke| stroke.width));
++            let position = match &payload.stroke_position {
++                Some(name) => RasterStrokePosition::ALL.into_iter().find(|row| row.name() == name).ok_or("raster.content.stroke-position-invalid")?,
++                None => stroke.as_ref().map_or_else(Default::default, |stroke| stroke.position),
++            };
+             let color = match &payload.stroke {
+                 Some(color) => Some(color.clone()).filter(|color| !color.is_empty()),
+                 None => stroke.map(|stroke| stroke.color).or_else(|| fill.clone().filter(|_| payload.shape.is_some() && matches!(shape, RasterShape::Line { .. }))),
+             };
+-            RasterLayerContent::Shape { shape, fill, stroke: color.map(|color| RasterStroke { color, width }) }
++            RasterLayerContent::Shape { shape, fill, stroke: color.map(|color| RasterStroke { color, width, position }) }
+         }
+     };
+     admitted(next)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧬️schema/🔣️.json
+@@ -231,6 +231,20 @@
+             "label": {
+               "en": "Stroke",
+               "de": "Kontur"
++            }
++          }
++        },
++        "strokePosition": {
++          "type": "string",
++          "enum": [
++            "inside",
++            "center",
++            "outside"
++          ],
++          "x-semio-ui": {
++            "label": {
++              "en": "Stroke position",
++              "de": "Konturlage"
+             }
+           }
+         },
+@@ -446,6 +460,20 @@
+             }
+           }
+         },
++        "strokePosition": {
++          "type": "string",
++          "enum": [
++            "inside",
++            "center",
++            "outside"
++          ],
++          "x-semio-ui": {
++            "label": {
++              "en": "Stroke position",
++              "de": "Konturlage"
++            }
++          }
++        },
+         "strokeWidth": {
+           "type": "number",
+           "x-semio-ui": {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/🦀️.rs
+@@ -17,6 +17,7 @@
+ use semio_s_artifact_raster_raster_editor_content::{edited_content, new_placement, replaced_placement, shape_content, text_commit, text_content, ContentExtent, PlannedContent, TextCommit};
+ use semio_s_artifact_raster_raster_editor_session::config::{RasterConfigMutation, RasterPaintTools};
+ use semio_s_artifact_raster_raster_editor_session::layer_selection::select_layer_effect;
++use semio_s_artifact_raster_raster_editor_stroke::StrokeSettings;
+ use semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_model::{create_raster_id, find_layer, layer_node_id, raster_image_key, require_layer_edit, semio_image_from_rgba8, RasterBlendMode, RasterImageContentHash, RasterImagePayload, RasterLayerNode, RasterPixelContent, RasterTransform};
+@@ -139,6 +140,11 @@
+                 let (_, image_key, [width, height], _) = content_layer(input.snapshot, &command.layer_id)?;
+                 let change = ChangeLayerContent { layer_id: command.layer_id.clone(), expected_image_key: image_key.clone(), content: None, pixels: RasterPixelContent { image_key, width: Some(width), height: Some(height) }, transform: None };
+                 published(input, vec![RasterMutation::ChangeLayerContent(change)], None).map(Some)
++            }
++            RasterCommand::StrokeShape(command) => {
++                let settings = StrokeSettings::from_config(input.config).map_err(fault)?;
++                let planned = command.planned(settings, &input.config.brush_color).map_err(fault)?;
++                self.edit(input, &planned)
+             }
+             _ => Err(fault("raster.internal.invariant").into()),
+         }
+@@ -249,7 +255,7 @@
+     }
+ 
+     fn extent(&self, command: &RasterCommand, _snapshot: &RasterSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
+-        matches!(command, RasterCommand::AddTextLayer(_) | RasterCommand::AddShapeLayer(_) | RasterCommand::EditLayerContent(_) | RasterCommand::RasterizeLayer(_) | RasterCommand::CommitTextEdit(_)).then_some(1)
++        matches!(command, RasterCommand::AddTextLayer(_) | RasterCommand::AddShapeLayer(_) | RasterCommand::EditLayerContent(_) | RasterCommand::RasterizeLayer(_) | RasterCommand::CommitTextEdit(_) | RasterCommand::StrokeShape(_)).then_some(1)
+     }
+ 
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs
+@@ -169,6 +169,6 @@
+     ("zoomOut", ["Zoom Out", "Verkleinern"], ["Shrinks the view by one step.", "Verkleinert die Ansicht um eine Stufe."], "view", "mod+-"),
+     ("zoomToActualSize", ["Actual Size", "Originalgröße"], ["Shows one image pixel per screen pixel.", "Zeigt ein Bildpixel je Bildschirmpixel."], "view", "shift+0"),
+     ("zoomToFit", ["Fit to Window", "In Fenster einpassen"], ["Shows the whole canvas in the window.", "Zeigt die ganze Arbeitsfläche im Fenster."], "view", "mod+0,shift+1"),
+-    ("nextBrushPreset", ["Next Brush Preset", "Nächste Pinselvorgabe"], ["Sets the brush to the next saved or built-in preset.", "Stellt den Pinsel auf die nächste gespeicherte oder mitgelieferte Vorgabe."], "painting", "."),
+-    ("previousBrushPreset", ["Previous Brush Preset", "Vorherige Pinselvorgabe"], ["Sets the brush to the previous saved or built-in preset.", "Stellt den Pinsel auf die vorherige gespeicherte oder mitgelieferte Vorgabe."], "painting", ","),
++    ("nextBrushPreset", ["Next Brush Preset", "Nächste Pinselvorgabe"], ["Sets the brush to the next saved or built-in preset.", "Stellt den Pinsel auf die nächste gespeicherte oder mitgelieferte Vorgabe."], "painting", "n"),
++    ("previousBrushPreset", ["Previous Brush Preset", "Vorherige Pinselvorgabe"], ["Sets the brush to the previous saved or built-in preset.", "Stellt den Pinsel auf die vorherige gespeicherte oder mitgelieferte Vorgabe."], "painting", "shift+n"),
+ ];
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,35 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-stroke"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster stroke outline commands and the resumable selection stroke kernel"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-dsl-record = { workspace = true }
++semio-framework-dsl-record-derive = { workspace = true }
++semio-framework-pixels = { workspace = true }
++semio-framework-schema = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-framework-value-derive = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-plugin = { workspace = true }
++semio-s-artifact-raster-raster-editor-content = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-selection = { workspace = true }
++
++[dev-dependencies]
++semio-framework-pack-json = { workspace = true }
++serde_json = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml.staged
++++ /dev/null
+@@ -1,35 +0,0 @@
+-[package]
+-workspace = "../../../../../../../../.."
+-name = "semio-s-artifact-raster-raster-editor-stroke"
+-version.workspace = true
+-edition.workspace = true
+-rust-version.workspace = true
+-description = "Raster stroke outline commands and the resumable selection stroke kernel"
+-
+-[package.metadata.semio]
+-role = "library"
+-
+-[lints]
+-workspace = true
+-
+-[lib]
+-path = "../../🦀️.rs"
+-
+-[dependencies]
+-semio-framework-dsl-record = { workspace = true }
+-semio-framework-dsl-record-derive = { workspace = true }
+-semio-framework-pixels = { workspace = true }
+-semio-framework-schema = { workspace = true }
+-semio-framework-value = { workspace = true }
+-semio-framework-value-derive = { workspace = true }
+-semio-os-kernel = { workspace = true }
+-semio-plugin = { workspace = true }
+-semio-s-artifact-raster-raster-editor-content = { workspace = true }
+-semio-s-artifact-raster-raster-editor-session = { workspace = true }
+-semio-s-artifact-raster-raster-model = { workspace = true }
+-semio-s-artifact-raster-raster-mutations = { workspace = true }
+-semio-s-artifact-raster-raster-selection = { workspace = true }
+-
+-[dev-dependencies]
+-semio-framework-pack-json = { workspace = true }
+-serde_json = { workspace = true }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,30 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-stroke-work"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster retained selection stroke"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-plugin = { workspace = true }
++semio-s-artifact-raster-raster-editor-commands = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
++semio-s-artifact-raster-raster-import-ingress = { workspace = true }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml.staged
++++ /dev/null
+@@ -1,30 +0,0 @@
+-[package]
+-workspace = "../../../../../../../../../.."
+-name = "semio-s-artifact-raster-raster-editor-stroke-work"
+-version.workspace = true
+-edition.workspace = true
+-rust-version.workspace = true
+-description = "Raster retained selection stroke"
+-
+-[package.metadata.semio]
+-role = "library"
+-
+-[lints]
+-workspace = true
+-
+-[lib]
+-path = "../../🦀️.rs"
+-
+-[dependencies]
+-semio-framework = { workspace = true }
+-semio-framework-job = { workspace = true }
+-semio-framework-value = { workspace = true }
+-semio-os-kernel = { workspace = true }
+-semio-plugin = { workspace = true }
+-semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+-semio-s-artifact-raster-raster-editor-session = { workspace = true }
+-semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
+-semio-s-artifact-raster-raster-import-ingress = { workspace = true }
+-semio-s-artifact-raster-raster-model = { workspace = true }
+-semio-s-artifact-raster-raster-mutations = { workspace = true }
+-semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+@@ -62,6 +62,11 @@
+     })
+ }
+ 
++/// 🔢️ A whole number typed or sent as a number.
++fn whole(value: &DslValue) -> Option<u32> {
++    value.as_f64().or_else(|| value.as_str()?.trim().parse().ok()).filter(|number| number.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(number)).map(|number| number as u32)
++}
++
+ /// 🧮️ The settings after `payload`, `None` when it names no setting or carries an unusable value.
+ pub fn stage(payload: &SetPaintTool, config: &RasterConfig) -> Option<RasterPaintTools> {
+     let mut tools = config.paint_tools.clone();
+@@ -87,6 +92,9 @@
+             tools.brush_presets = delete_brush_preset(&tools.brush_presets, &name)?;
+         }
+         "shapeSides" => tools.shape_sides = payload.value.as_f64().filter(|sides| sides.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(sides))? as u32,
++        "strokeWidth" => tools.stroke_width = whole(&payload.value)?,
++        "strokePosition" => tools.stroke_position = payload.value.as_str()?.to_string(),
++        "strokeOpacity" => tools.stroke_opacity = whole(&payload.value)?,
+         _ => tools.gradient_stops = edit_stops(payload, config)?,
+     }
+     tools.valid().then_some(tools)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -44,6 +44,7 @@
+     pub use semio_s_artifact_raster_raster_editor_view::commands::{decrease_brush_hardness, increase_brush_hardness, next_brush_preset, previous_brush_preset, reset_colors, set_brush_color, set_brush_opacity, set_composite_viewport, set_fill_tolerance, set_image_grid, set_mask_value, set_selection_merge, set_selection_radius, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
+     pub use semio_s_artifact_raster_raster_editor_view_aids::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+     pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
++    pub use semio_s_artifact_raster_raster_editor_stroke::{stroke_selection, stroke_shape};
+     pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{magic_erase, paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit};
+     pub use semio_s_artifact_raster_raster_editor_content::{add_shape_layer, add_text_layer, commit_text_edit, edit_layer_content, rasterize_layer};
+     pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_bmp, export_tiff, export_gif, export_webp, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
+@@ -52,13 +53,8 @@
+ 
+ //#region 🔖️Commands
+ semio_plugin::app_commands! {
+-    /// 🎯️ `RasterPlayApp::Command` — the SOLE dispatch surface for raster's own behavior, assembled from
+-    /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+-    /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+-    /// `#[dsl(key = ..)]` the binary/text codec uses) — different vocabularies, copied verbatim off the
+-    /// old `raster_protocol::RasterCommand` enum's `#[dsl(key)]` attributes and
+-    /// `RasterPlayApp::command_id` match arms respectively. **Row order is the binary variant ordinal:
+-    /// appending is safe, reordering is a wire-format break.**
++    /// 🎯️ The sole dispatch surface of the raster app. Each row states the manifest action id and the `dsl` wire keyword.
++    /// Row order is the binary variant ordinal: append only, reordering breaks the wire format.
+     pub enum RasterCommand for RasterSnapshot, RasterMutation, RasterConfig, RasterConfigMutation {
+         "addLayer" as "add-layer" => add_layer::AddLayer,
+         "dropLayerKind" as "drop-layer-kind" => drop_layer_kind::DropLayerKind,
+@@ -156,6 +152,8 @@
+         "setShapeKind" as "shape-kind" => set_shape_kind::SetShapeKind,
+         "beginTextEdit" as "begin-text-edit" => begin_text_edit::BeginTextEdit,
+         "cancelTextEdit" as "cancel-text-edit" => cancel_text_edit::CancelTextEdit,
++        "strokeSelection" as "stroke-selection" => stroke_selection::StrokeSelection,
++        "strokeShape" as "stroke-shape" => stroke_shape::StrokeShape,
+     }
+ }
+ 
+@@ -179,6 +177,7 @@
+ use crate::commands::merge_layers;
+ use crate::commands::{export_bmp, export_tiff, export_gif, export_webp};
+ use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
++use crate::commands::{stroke_selection, stroke_shape};
+ use crate::commands::arrange_layers::{group_layers, ungroup_layers, raise_layers, lower_layers, layers_to_top, layers_to_bottom, select_layer_above, select_layer_below, extend_layers_above, extend_layers_below};
+ 
+ //#endregion 🔖️Commands
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🦀️.rs
+@@ -14,7 +14,7 @@
+ 
+ /// 🗂️ `(id, [English, German] name, [English, German] description, category)` of the commands `app-assembly` declares.
+ pub const RASTER_VIEW_AID_COMMANDS: &[(&str, [&str; 2], [&str; 2], &str)] = &[
+-    ("setViewAid", ["Set View Aid", "Ansichtshilfe festlegen"], ["Switches rulers, grid, guides or snapping, or sets the grid spacing, for this session.", "Schaltet Lineale, Raster, Hilfslinien oder Einrasten um oder legt den Rasterabstand fest, für diese Sitzung."], "view"),
++    ("setViewAid", ["Set View Aid", "Ansichtshilfe festlegen"], ["Switches rulers, grid, guides, snapping or auto-select, or sets the grid spacing, for this session.", "Schaltet Lineale, Raster, Hilfslinien, Einrasten oder die automatische Ebenenwahl um oder legt den Rasterabstand fest, für diese Sitzung."], "view"),
+     ("addGuide", ["Add Guide", "Hilfslinie hinzufügen"], ["Adds a horizontal or vertical guide at a position in pixels. Undo removes it.", "Legt eine horizontale oder vertikale Hilfslinie an einer Pixelposition an. Rückgängig entfernt sie."], "document"),
+     ("moveGuide", ["Move Guide", "Hilfslinie verschieben"], ["Moves a guide to another position. Undo restores it.", "Verschiebt eine Hilfslinie an eine andere Position. Rückgängig stellt sie wieder her."], "document"),
+     ("removeGuide", ["Remove Guide", "Hilfslinie entfernen"], ["Removes one guide. Undo restores it.", "Entfernt eine Hilfslinie. Rückgängig stellt sie wieder her."], "document"),
+@@ -176,6 +176,7 @@
+                 "grid" => &mut next.grid,
+                 "guides" => &mut next.guides,
+                 "snapping" => &mut next.snapping,
++                "autoSelect" => &mut next.auto_select,
+                 _ => return None,
+             };
+             *switch = match value {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🔬️unit/🦀️.rs
+@@ -3,7 +3,7 @@
+ use serde_json::Value;
+ 
+ fn aids(row: &Value) -> RasterViewAids {
+-    RasterViewAids { rulers: row["rulers"].as_bool().unwrap(), grid: row["grid"].as_bool().unwrap(), grid_spacing: row["gridSpacing"].as_u64().unwrap() as u32, guides: row["guides"].as_bool().unwrap(), snapping: row["snapping"].as_bool().unwrap() }
++    RasterViewAids { rulers: row["rulers"].as_bool().unwrap(), grid: row["grid"].as_bool().unwrap(), grid_spacing: row["gridSpacing"].as_u64().unwrap() as u32, guides: row["guides"].as_bool().unwrap(), snapping: row["snapping"].as_bool().unwrap(), auto_select: row["autoSelect"].as_bool().unwrap() }
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🧫️fixtures/🔣️.json
+@@ -4,7 +4,8 @@
+   "grid": false,
+   "gridSpacing": 32,
+   "guides": true,
+-  "snapping": true
++  "snapping": true,
++  "autoSelect": true
+  },
+  "accepted": [
+   {
+@@ -15,7 +16,8 @@
+     "grid": false,
+     "gridSpacing": 32,
+     "guides": true,
+-    "snapping": true
++    "snapping": true,
++    "autoSelect": true
+    }
+   },
+   {
+@@ -26,7 +28,8 @@
+     "grid": true,
+     "gridSpacing": 32,
+     "guides": true,
+-    "snapping": true
++    "snapping": true,
++    "autoSelect": true
+    }
+   },
+   {
+@@ -37,7 +40,8 @@
+     "grid": false,
+     "gridSpacing": 32,
+     "guides": false,
+-    "snapping": true
++    "snapping": true,
++    "autoSelect": true
+    }
+   },
+   {
+@@ -48,7 +52,8 @@
+     "grid": false,
+     "gridSpacing": 32,
+     "guides": true,
+-    "snapping": false
++    "snapping": false,
++    "autoSelect": true
+    }
+   },
+   {
+@@ -59,7 +64,8 @@
+     "grid": false,
+     "gridSpacing": 8,
+     "guides": true,
+-    "snapping": true
++    "snapping": true,
++    "autoSelect": true
+    }
+   },
+   {
+@@ -70,7 +76,8 @@
+     "grid": false,
+     "gridSpacing": 16384,
+     "guides": true,
+-    "snapping": true
++    "snapping": true,
++    "autoSelect": true
+    }
+   }
+  ],
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🔤️content/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🔤️content/🦀️.rs
+@@ -126,6 +126,10 @@
+             }
+             rows.push(builder.row("stroke", labels.shape_stroke.clone(), Control::Text(stroke.as_ref().map_or("", |stroke| stroke.color.as_str())))?);
+             rows.push(builder.row("strokeWidth", labels.stroke_width.clone(), Control::Number(stroke.as_ref().map_or(4.0, |stroke| stroke.width), 0.1, 1024.0))?);
++            if !matches!(shape, RasterShape::Line { .. }) {
++                let position = stroke.as_ref().map_or("center", |stroke| stroke.position.name());
++                rows.push(builder.row("strokePosition", labels.stroke_position.clone(), Control::Choice(position, vec![("inside", labels.stroke_inside.as_str()), ("center", labels.stroke_center.as_str()), ("outside", labels.stroke_outside.as_str())]))?);
++            }
+         }
+     }
+     rows.push(builder.rasterize()?);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -37,6 +37,8 @@
+ mod size;
+ #[path = "🔤️content/🦀️.rs"]
+ mod content;
++#[path = "🖊️stroke/🦀️.rs"]
++mod stroke;
+ 
+ pub fn definition() -> PanelTabDefinition {
+     PanelTabDefinition { kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_INSPECTION_ID.into()), label: LocalizedLabel::native("Inspection", "Inspektion"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_PROPERTIES.into()), children: Vec::new() }
+@@ -234,6 +236,7 @@
+     }
+     if selected.len()==1 {
+         operation_rows = operations::render(document, runtime, selected[0], labels)?;
++        operation_rows.extend(stroke::render(document, runtime, selected[0], labels)?);
+         if !painting_mask {
+             filter_rows = operations::filter(document, runtime, selected[0], labels)?;
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs
+@@ -26,7 +26,7 @@
+ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let aids = &config.view_aids;
+     let mut rows = Vec::new();
+-    for (key, field, label, on) in [("view-rulers", "rulers", labels.rulers, aids.rulers), ("view-grid", "grid", labels.grid, aids.grid), ("view-guides", "guides", labels.show_guides, aids.guides), ("view-snapping", "snapping", labels.snapping, aids.snapping)] {
++    for (key, field, label, on) in [("view-rulers", "rulers", labels.rulers, aids.rulers), ("view-grid", "grid", labels.grid, aids.grid), ("view-guides", "guides", labels.show_guides, aids.guides), ("view-snapping", "snapping", labels.snapping, aids.snapping), ("view-auto-select", "autoSelect", labels.auto_select, aids.auto_select)] {
+         let (action, args) = raster_action("setViewAid", Some(ui_value_map([("field", ui_value_text(field)?)])?))?;
+         let input = ui::toggle(on).try_id(format!("{ROOT}.{key}.input")).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Change, action, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
+         rows.push(row(key, label, input)?);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,8 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-raster-raster-editor-stroke-work = { workspace = true }
++semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ pack = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
+@@ -192,6 +192,8 @@
+         "setPaintTool" => RasterCommand::SetPaintTool(decode(action, parameter_input(Some(&fold(args, &[("pressed", "value")]))))?),
+         "transformImage" => RasterCommand::TransformImage(decode(action, layer())?),
+         "fillSelection" => RasterCommand::FillSelection(decode(action, layer())?),
++        "strokeSelection" => RasterCommand::StrokeSelection(decode(action, layer())?),
++        "strokeShape" => RasterCommand::StrokeShape(decode(action, layer())?),
+         "maskFromSelection" => RasterCommand::MaskFromSelection(decode(action, mask_selection_args(args)?)?),
+         "dropLayerKind" => RasterCommand::DropLayerKind(decode(action, plain())?),
+         "setLayerVisible" => RasterCommand::SetLayerVisible(decode(action, layer())?),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-io-base64 = { workspace = true }
+ semio-framework-value = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -153,6 +153,9 @@
+     let builder = crate::commands::export_formats::EXPORT_FORMAT_COMMANDS.iter().fold(builder, |builder, (id, name, text)| {
+         builder.shell_command(*id, LocalizedLabel::native(name[0], name[1]), "transfer").action_describe(*id, LocalizedLabel::native(text[0], text[1])).action_interactive_job(*id, InteractiveJobClassification::Migrated)
+     });
++    let builder = semio_s_artifact_raster_raster_editor_stroke::RASTER_STROKE_COMMANDS.iter().fold(builder, |builder, (id, name, text)| {
++        builder.command(raster_internal_command(id, LocalizedLabel::native(name[0], name[1]), "document", ActionKind::Mutation)).action_describe(*id, LocalizedLabel::native(text[0], text[1])).action_interactive_job(*id, InteractiveJobClassification::Migrated)
++    });
+     let builder = semio_s_artifact_raster_raster_editor_geometry::RASTER_GEOMETRY_COMMANDS.iter().fold(builder, |builder, (id, name, text)| {
+         let kind = if *id == "setSizeOption" { ActionKind::View } else { ActionKind::Mutation };
+         builder.command(raster_internal_command(id, LocalizedLabel::native(name[0], name[1]), "document", kind)).action_describe(*id, LocalizedLabel::native(text[0], text[1])).action_interactive_job(*id, InteractiveJobClassification::Migrated)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
+@@ -26,8 +26,8 @@
+     { "keys": "mod+-", "action": "zoomOut", "en": "Zoom Out", "de": "Verkleinern" },
+     { "keys": "shift+0", "action": "zoomToActualSize", "en": "Actual Size", "de": "Originalgröße" },
+     { "keys": "mod+0,shift+1", "action": "zoomToFit", "en": "Fit to Window", "de": "In Fenster einpassen" },
+-    { "keys": ".", "action": "nextBrushPreset", "en": "Next Brush Preset", "de": "Nächste Pinselvorgabe" },
+-    { "keys": ",", "action": "previousBrushPreset", "en": "Previous Brush Preset", "de": "Vorherige Pinselvorgabe" }
++    { "keys": "n", "action": "nextBrushPreset", "en": "Next Brush Preset", "de": "Nächste Pinselvorgabe" },
++    { "keys": "shift+n", "action": "previousBrushPreset", "en": "Previous Brush Preset", "de": "Vorherige Pinselvorgabe" }
+   ],
+   "framework": [
+     { "keys": "mod+c", "action": "copy" },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -83,6 +83,18 @@
+ 
+ pub(super) struct RasterSelectionProofs;
+ pub(super) struct RasterMaskSelectionProofs;
++pub(super) struct RasterStrokeProofs;
++impl RasterStrokeProofs {
++    semio_plugin::bounded_first_step_tool_proofs! {
++        owner:EditorApp<RasterPlayApp>,
++        owner_file:"✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
++        controller:"s.raster.raster@1/*#editor",
++        artifact_schema:"raster.document",
++        factory:"RasterStrokeJobFactory",
++        factory_type:RasterStrokeJobFactory,
++        tools:{"strokeSelection"=>raster_stroke_contract()}
++    }
++}
+ pub(super) struct RasterLayerBakeProofs;
+ pub(super) struct RasterPixelEditProofs;
+ impl RasterPixelEditProofs{
+@@ -110,7 +122,7 @@
+         artifact_schema:"raster.document",
+         factory:"RasterLayerBakeJobFactory",
+         factory_type:RasterLayerBakeJobFactory,
+-        tools:{"flattenLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeDown"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addTextLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addShapeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"editLayerContent"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"rasterizeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"commitTextEdit"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
++        tools:{"flattenLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeDown"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addTextLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addShapeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"editLayerContent"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"rasterizeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"commitTextEdit"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"strokeShape"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+     }
+ }
+ impl RasterMaskSelectionProofs {
+@@ -212,7 +224,7 @@
+     }
+ 
+     fn bounded_first_step_tool_proofs()->Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+-        RasterCommandProofs::bounded_first_step_tool_proofs().into_iter().chain(RasterPixelEditProofs::bounded_first_step_tool_proofs()).chain(RasterDownloadProofs::bounded_first_step_tool_proofs()).chain(RasterSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterMaskSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterLayerBakeProofs::bounded_first_step_tool_proofs()).chain(RasterGeometryProofs::bounded_first_step_tool_proofs()).chain(file_import::proofs()).collect()
++        RasterCommandProofs::bounded_first_step_tool_proofs().into_iter().chain(RasterPixelEditProofs::bounded_first_step_tool_proofs()).chain(RasterDownloadProofs::bounded_first_step_tool_proofs()).chain(RasterSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterStrokeProofs::bounded_first_step_tool_proofs()).chain(RasterMaskSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterLayerBakeProofs::bounded_first_step_tool_proofs()).chain(RasterGeometryProofs::bounded_first_step_tool_proofs()).chain(file_import::proofs()).collect()
+     }
+ 
+     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
+@@ -224,6 +236,7 @@
+         registry.register(RasterMaskSelectionJobFactory::new(&controller_id))?;
+         registry.register(RasterLayerBakeJobFactory::new(&controller_id))?;
+         registry.register(RasterGeometryJobFactory::new(&controller_id))?;
++        registry.register(RasterStrokeJobFactory::new(&controller_id))?;
+         registry.register(media_export::RasterMediaExportJobFactory::new(&controller_id))?;
+         registry.register(media_export::RasterDownloadJobFactory::new(&controller_id))
+     }
+@@ -260,6 +273,9 @@
+         let tool_id = original.command.command_id();
+         if RASTER_GEOMETRY_TOOL_IDS.contains(&tool_id) {
+             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| semio_s_artifact_raster_raster_editor_geometry_work::GeometryWork::new(tool_id));
++        }
++        if RASTER_STROKE_TOOL_IDS.contains(&tool_id) {
++            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| semio_s_artifact_raster_raster_editor_stroke_work::StrokeSelectionWork::default());
+         }
+         if tool_id == "flattenLayers" {
+             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| flatten_layers::LayerBakeWork::<false>::default());
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -73,6 +73,7 @@
+         grid_spacing: native_en "Grid spacing", native_de "Rasterabstand", reuse_en "Grid spacing", reuse_de "Rasterabstand";
+         show_guides: native_en "Guides", native_de "Hilfslinien", reuse_en "Guides", reuse_de "Hilfslinien";
+         snapping: native_en "Snapping", native_de "Einrasten", reuse_en "Snapping", reuse_de "Einrasten";
++        auto_select: native_en "Auto-select layer", native_de "Ebene automatisch wählen", reuse_en "Auto-select layer", reuse_de "Ebene automatisch wählen";
+         add_horizontal_guide: native_en "Add horizontal guide at", native_de "Horizontale Hilfslinie anlegen bei", reuse_en "Add horizontal guide at", reuse_de "Horizontale Hilfslinie anlegen bei";
+         add_vertical_guide: native_en "Add vertical guide at", native_de "Vertikale Hilfslinie anlegen bei", reuse_en "Add vertical guide at", reuse_de "Vertikale Hilfslinie anlegen bei";
+         horizontal_guide: native_en "Horizontal guide", native_de "Horizontale Hilfslinie", reuse_en "Horizontal guide", reuse_de "Horizontale Hilfslinie";
+@@ -289,6 +290,13 @@
+         stroke_width: native_en "Stroke width", native_de "Konturstärke", reuse_en "Stroke width", reuse_de "Konturstärke";
+         turn_into_pixels: native_en "Turn into pixels", native_de "In Pixel umwandeln", reuse_en "Turn into pixels", reuse_de "In Pixel umwandeln";
+         shape_kind: native_en "Shape", native_de "Form", reuse_en "Shape", reuse_de "Form";
++        stroke_selection: native_en "Stroke Selection", native_de "Auswahl nachziehen", reuse_en "Stroke Selection", reuse_de "Auswahl nachziehen";
++        stroke_shape: native_en "Stroke Shape", native_de "Form nachziehen", reuse_en "Stroke Shape", reuse_de "Form nachziehen";
++        stroke_position: native_en "Stroke position", native_de "Konturlage", reuse_en "Stroke position", reuse_de "Konturlage";
++        stroke_opacity: native_en "Stroke opacity", native_de "Konturdeckkraft", reuse_en "Stroke opacity", reuse_de "Konturdeckkraft";
++        stroke_inside: native_en "Inside", native_de "Innen", reuse_en "Inside", reuse_de "Innen";
++        stroke_center: native_en "Centre", native_de "Mittig", reuse_en "Centre", reuse_de "Mittig";
++        stroke_outside: native_en "Outside", native_de "Außen", reuse_en "Outside", reuse_de "Außen";
+         shape_rectangle: native_en "Rectangle", native_de "Rechteck", reuse_en "Rectangle", reuse_de "Rechteck";
+         shape_rounded_rectangle: native_en "Rounded rectangle", native_de "Abgerundetes Rechteck", reuse_en "Rounded rectangle", reuse_de "Abgerundetes Rechteck";
+         shape_ellipse: native_en "Ellipse", native_de "Ellipse", reuse_en "Ellipse", reuse_de "Ellipse";
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+@@ -119,6 +119,8 @@
+         RasterCommand::SetShapeKind(semio_s_artifact_raster_raster_editor::commands::set_shape_kind::SetShapeKind { value: "ellipse".into() }),
+         RasterCommand::BeginTextEdit(semio_s_artifact_raster_raster_editor::commands::begin_text_edit::BeginTextEdit { id: "layer:l1".into() }),
+         RasterCommand::CancelTextEdit(semio_s_artifact_raster_raster_editor::commands::cancel_text_edit::CancelTextEdit {}),
++        RasterCommand::StrokeSelection(semio_s_artifact_raster_raster_editor::commands::stroke_selection::StrokeSelection { layer_id: "l1".into() }),
++        RasterCommand::StrokeShape(semio_s_artifact_raster_raster_editor::commands::stroke_shape::StrokeShape { layer_id: "l1".into() }),
+     ]
+ }
+ 
+@@ -129,19 +131,19 @@
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     use std::collections::BTreeSet;
+     assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 65);
+-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 93);
++    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 95);
+     assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 65);
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+ 
+-    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","selectPixels","maskFromSelection","importPngFile"]).collect();
++    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(RASTER_STROKE_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","selectPixels","maskFromSelection","importPngFile"]).collect();
+     let pixels=RasterPixelEditJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();assert_eq!(pixels.shape,ToolExecutionShape::Resumable);assert_eq!(pixels,raster_pixel_edit_contract());assert_eq!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.len(),5);for id in RASTER_PIXEL_EDIT_TOOL_IDS{assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));let lanes=match *id{"paintStroke"=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config,ArtifactToolPublicationLane::WindowTransient][..],_=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]};assert!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==lanes));}
+     let bake_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🥞️flatten-layers/🧪️tests/execution.json")).unwrap();let bake=RasterLayerBakeJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();
+     assert_eq!(bake.shape,ToolExecutionShape::Resumable);assert_eq!(bake.max_raw_wire_bytes,bake_fixture["maximumRawBytes"].as_u64().unwrap() as usize);assert_eq!(bake.max_work_units_per_step,bake_fixture["maximumWorkUnitsPerStep"].as_u64().unwrap());assert_eq!(bake.max_output_bytes,bake_fixture["maximumOutputBytes"].as_u64().unwrap() as usize);
+     let bound=bake_fixture["maximumPixels"].as_u64().unwrap()*bake_fixture["channels"].as_u64().unwrap()*bake_fixture["maximumEncodedBytesPerSample"].as_u64().unwrap()+bake_fixture["maximumLayerNodes"].as_u64().unwrap()*(bake_fixture["maximumIdentifierUtf8Bytes"].as_u64().unwrap()*bake_fixture["maximumEscapedBytesPerUtf8Byte"].as_u64().unwrap()+bake_fixture["maximumLayerRowSyntaxBytes"].as_u64().unwrap())+bake_fixture["maximumAssetEntries"].as_u64().unwrap()*(bake_fixture["maximumIdentifierUtf8Bytes"].as_u64().unwrap()*bake_fixture["maximumEscapedBytesPerUtf8Byte"].as_u64().unwrap()+bake_fixture["maximumAssetRowSyntaxBytes"].as_u64().unwrap())+bake_fixture["fixedHeaderBytes"].as_u64().unwrap();assert_eq!(bake.max_output_bytes,bound as usize);
+     assert_eq!(bake_fixture["maximumSelectedLayerNodes"],1024);assert_eq!(bake_fixture["maximumLayerNodes"],4096);
+     assert_eq!(RasterGeometryJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract(),raster_geometry_contract());assert_eq!(RasterGeometryJobFactory::PUBLICATION_CONTRACTS.len(),RASTER_GEOMETRY_TOOL_IDS.len());for id in RASTER_GEOMETRY_TOOL_IDS{let expected:&[ArtifactToolPublicationLane]=if ["transformSelection","nudgeLayer"].contains(id){&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]}else{&[ArtifactToolPublicationLane::Artifact]};assert!(RasterGeometryJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==expected),"{id} publication lanes");assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));}
+-    assert_eq!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.len(),8);for id in RASTER_LAYER_BAKE_TOOL_IDS{assert!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==if *id=="commitTextEdit"{&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]}else{&[ArtifactToolPublicationLane::Artifact][..]}));assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));}
++    assert_eq!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.len(),9);for id in RASTER_LAYER_BAKE_TOOL_IDS{assert!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==if *id=="commitTextEdit"{&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]}else{&[ArtifactToolPublicationLane::Artifact][..]}));assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));}
+     let selection=RasterSelectPixelsJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();assert_eq!(selection.shape,ToolExecutionShape::Resumable);assert!(selection.max_raw_wire_bytes>1024*1024);assert_eq!(RasterSelectPixelsJobFactory::PUBLICATION_CONTRACTS[0].lanes,&[ArtifactToolPublicationLane::Config]);
+     let selection_execution:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🎯️select-pixels/🧪️tests/execution.json")).unwrap();assert_eq!(selection.max_raw_wire_bytes,selection_execution["maximumRawBytes"].as_u64().unwrap()as usize);assert_eq!(selection.max_work_units_per_step,selection_execution["maximumWorkUnitsPerStep"].as_u64().unwrap());assert_eq!(selection.max_output_bytes,selection_execution["maximumOutputBytes"].as_u64().unwrap()as usize);assert_eq!(selection.max_step_micros,selection_execution["maximumStepMicros"].as_u64().unwrap()as u32);
+     let mask_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🎭️mask-from-selection/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let metadata=&mask_fixture["execution"];
+@@ -220,7 +222,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn command_wire_keywords_are_unique_across_every_row() {
+     let commands = every_command();
+-    assert_eq!(commands.len(), 93, "every RasterCommand row must be covered by every_command()");
++    assert_eq!(commands.len(), 95, "every RasterCommand row must be covered by every_command()");
+     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
+     keywords.sort();
+     keywords.dedup();
+@@ -327,6 +329,8 @@
+                 RasterCommand::SetShapeKind(_) => "shape-kind",
+                 RasterCommand::BeginTextEdit(_) => "begin-text-edit",
+                 RasterCommand::CancelTextEdit(_) => "cancel-text-edit",
++                RasterCommand::StrokeSelection(_) => "stroke-selection",
++                RasterCommand::StrokeShape(_) => "stroke-shape",
+             };
+             (keyword, command)
+         })
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs
+@@ -106,7 +106,7 @@
+         paint_target:runtime.paint_target.clone(),
+         mask_value:runtime.mask_value,
+         fill_tolerance:runtime.fill_tolerance,
+-        editing_options:semio_plugin::Paint2dEditingOptions {filter_kind:runtime.filter_kind.clone(),filter_amount:runtime.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0),image_grid:semio_plugin::Paint2dImageGrid {x:runtime.image_grid.x,y:runtime.image_grid.y,width:runtime.image_grid.width,height:runtime.image_grid.height,bilinear:runtime.image_grid.bilinear},view_aids:semio_plugin::Paint2dViewAids {rulers:runtime.view_aids.rulers,grid:runtime.view_aids.grid,grid_spacing:runtime.view_aids.grid_spacing,guides:runtime.view_aids.guides,snapping:runtime.view_aids.snapping},paint_tools:paint_tools(runtime)},
++        editing_options:semio_plugin::Paint2dEditingOptions {filter_kind:runtime.filter_kind.clone(),filter_amount:runtime.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0),image_grid:semio_plugin::Paint2dImageGrid {x:runtime.image_grid.x,y:runtime.image_grid.y,width:runtime.image_grid.width,height:runtime.image_grid.height,bilinear:runtime.image_grid.bilinear},view_aids:semio_plugin::Paint2dViewAids {rulers:runtime.view_aids.rulers,grid:runtime.view_aids.grid,grid_spacing:runtime.view_aids.grid_spacing,guides:runtime.view_aids.guides,snapping:runtime.view_aids.snapping,auto_select:runtime.view_aids.auto_select},paint_tools:paint_tools(runtime)},
+         pixel_selection_json:runtime.pixel_selection.as_ref().map(semio_framework_pack_json::to_json_string),
+         view_mode: view_mode.into(),
+         composite_viewport_json: None,
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -28,6 +28,10 @@
+ /// 📐️ The geometry factory of the raster editor.
+ pub type RasterGeometryJobFactory = semio_s_artifact_raster_raster_editor_geometry_work::RasterGeometryJobFactory<EditorApp<RasterPlayApp>>;
+ 
++pub use semio_s_artifact_raster_raster_editor_stroke_work::{raster_stroke_contract, RASTER_STROKE_TOOL_IDS};
++/// 🖊️ The selection stroke factory of the raster editor.
++pub type RasterStrokeJobFactory = semio_s_artifact_raster_raster_editor_stroke_work::RasterStrokeJobFactory<EditorApp<RasterPlayApp>>;
++
+ pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","applyFilter","transformImage","fillSelection"];
+ const PIXEL_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
+ const PIXEL_LEAF_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_LEAF_POINTS;
+@@ -49,7 +53,7 @@
+     let work=1+semio_s_artifact_raster_raster_model::RasterImagePayload::owned_birth_work();
+     ToolExecutionContract::resumable(RASTER_MASK_SELECTION_RAW_BYTES,4096,work,RASTER_MASK_SELECTION_OUTPUT_BYTES,7500,64,1)
+ }
+-pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit"];
++pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit","strokeShape"];
+ pub const RASTER_LAYER_BAKE_OUTPUT_BYTES:usize=16_777_216*4*4+4096*(4096*6+512)+64*(4096*6+128)+65_536;
+ pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+ 
+@@ -60,7 +64,7 @@
+     ToolExecutionContract::bounded_first_step(RASTER_RETAINED_RAW_BYTES, 4_096, 1, 262_144, 7_500)
+ }
+ 
+-pub(super) fn raster_retained_accepts(tool:&str)->bool{RASTER_RETAINED_TOOL_IDS.contains(&tool)||RASTER_LAYER_BAKE_TOOL_IDS.contains(&tool)||RASTER_PIXEL_EDIT_TOOL_IDS.contains(&tool)||RASTER_GEOMETRY_TOOL_IDS.contains(&tool)}
++pub(super) fn raster_retained_accepts(tool:&str)->bool{RASTER_RETAINED_TOOL_IDS.contains(&tool)||RASTER_LAYER_BAKE_TOOL_IDS.contains(&tool)||RASTER_PIXEL_EDIT_TOOL_IDS.contains(&tool)||RASTER_GEOMETRY_TOOL_IDS.contains(&tool)||RASTER_STROKE_TOOL_IDS.contains(&tool)}
+ 
+ /// 📏️ One bounded first step per retained route, admitted only while the WHOLE layer tree (groups and
+ /// their nested children, via `flatten_raster_layers`) plus the asset pool plus this edit fit inside
+@@ -335,6 +339,7 @@
+         ArtifactToolPublicationContract{tool_id:"editLayerContent",lanes:&[ArtifactToolPublicationLane::Artifact]},
+         ArtifactToolPublicationContract{tool_id:"rasterizeLayer",lanes:&[ArtifactToolPublicationLane::Artifact]},
+         ArtifactToolPublicationContract{tool_id:"commitTextEdit",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
++        ArtifactToolPublicationContract{tool_id:"strokeShape",lanes:&[ArtifactToolPublicationLane::Artifact]},
+     ];
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/🦀️.rs
+@@ -16,7 +16,7 @@
+ use semio_framework_pixels::RasterImage;
+ use semio_framework_value::work::RetainedWorkLedger;
+ use semio_framework_value::{AuthoringWallet, RetainedAllocationEffect as Effect, RetainedCloneGrant};
+-use semio_s_artifact_raster_raster_content::{parse_content_color, RasterLayerContent, RasterShape, RasterTextAlignment, BOLD_FONT_WEIGHT, MAX_CONTENT_EXTENT, MAX_CONTENT_PIXELS, REGULAR_FONT_WEIGHT};
++use semio_s_artifact_raster_raster_content::{parse_content_color, RasterLayerContent, RasterShape, RasterStrokePosition, RasterTextAlignment, BOLD_FONT_WEIGHT, MAX_CONTENT_EXTENT, MAX_CONTENT_PIXELS, REGULAR_FONT_WEIGHT};
+ pub use semio_s_artifact_raster_raster_content::RasterContentFault;
+ use std::sync::{Arc, Mutex, OnceLock};
+ 
+@@ -91,18 +91,20 @@
+     stroke: Option<f64>,
+     filled: bool,
+     shift: f64,
++    clip: bool,
+ }
+ 
+ struct Outline {
+     paint: usize,
++    clip: bool,
+     contours: Vec<Vec<[f64; 2]>>,
+     bounds: [f64; 4],
+ }
+ 
+ impl Outline {
+-    fn new(paint: usize, contours: Vec<Vec<[f64; 2]>>) -> Option<Self> {
++    fn new(paint: usize, clip: bool, contours: Vec<Vec<[f64; 2]>>) -> Option<Self> {
+         let bounds = contours.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |[a, b, c, d], [x, y]| [a.min(*x), b.min(*y), c.max(*x), d.max(*y)]);
+-        (bounds[0] < bounds[2] && bounds[1] < bounds[3]).then_some(Self { paint, contours, bounds })
++        (bounds[0] < bounds[2] && bounds[1] < bounds[3]).then_some(Self { paint, clip, contours, bounds })
+     }
+ }
+ 
+@@ -122,6 +124,7 @@
+     width: usize,
+     pixels: Vec<u8>,
+     mask: Vec<u8>,
++    clip: Vec<u8>,
+ }
+ 
+ enum Stage {
+@@ -156,6 +159,7 @@
+     outline: usize,
+     paint: usize,
+     fault: Option<RasterContentFault>,
++    position: RasterStrokePosition,
+ }
+ 
+ fn rectangle_segments([x, y, width, height]: [f64; 4], radius: f64) -> Vec<PathSegment> {
+@@ -209,6 +213,7 @@
+         let mut items = Vec::new();
+         let mut text: Box<str> = Box::default();
+         let mut face = "";
++        let mut position = RasterStrokePosition::Center;
+         let stage = match content {
+             RasterLayerContent::Text { text: authored, font_family, italic, color, .. } => {
+                 paints.push(parse_content_color(color)?);
+@@ -221,17 +226,22 @@
+             }
+             RasterLayerContent::Shape { shape, fill, stroke } => {
+                 if let Some(fill) = fill.as_ref().filter(|_| !matches!(shape, RasterShape::Line { .. })) {
+-                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: None, filled: true, shift: 0.0 });
++                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: None, filled: true, shift: 0.0, clip: false });
+                     paints.push(parse_content_color(fill)?);
+                 }
+                 if let Some(stroke) = stroke {
+-                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: Some(stroke.width), filled: false, shift: 0.0 });
++                    position = stroke.position;
++                    let centred = position == RasterStrokePosition::Center;
++                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: Some(if centred { stroke.width } else { 2.0 * stroke.width }), filled: false, shift: 0.0, clip: false });
++                    if !centred {
++                        items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: None, filled: true, shift: 0.0, clip: true });
++                    }
+                     paints.push(parse_content_color(&stroke.color)?);
+                 }
+                 Stage::Outline
+             }
+         };
+-        Ok(Self { content: content.clone(), text, face, fonts: None, paints, items, outlines: Vec::new(), canvas: None, stage: Some(stage), item: 0, outline: 0, paint: 0, fault: None })
++        Ok(Self { content: content.clone(), text, face, fonts: None, paints, items, outlines: Vec::new(), canvas: None, stage: Some(stage), item: 0, outline: 0, paint: 0, fault: None, position })
+     }
+ 
+     /// ⏭️ Runs at most `budget` bounded turns.
+@@ -342,7 +352,7 @@
+                 if glyph.segment_count > 0 {
+                     let segments = (glyph.segment_start..glyph.segment_start + glyph.segment_count).map(|index| paragraph.segments.get(index).cloned().ok_or(RasterContentFault::Render)).collect::<Result<Vec<_>, _>>()?;
+                     let bold = self.bold();
+-                    self.items.push(Item { segments, paint: 0, stroke: bold, filled: true, shift: bold.map_or(0.0, |width| width / 2.0) });
++                    self.items.push(Item { segments, paint: 0, stroke: bold, filled: true, shift: bold.map_or(0.0, |width| width / 2.0), clip: false });
+                 }
+                 Stage::Glyphs(paragraph, at + 1)
+             }
+@@ -364,7 +374,7 @@
+                         Stage::Stroke(Box::new(StrokeOutlineJob::new(StrokeOutlineInput { contours, transform: IDENTITY, tolerance: TOLERANCE, style })), filled)
+                     }
+                     None => {
+-                        self.outlines.extend(Outline::new(item.paint, contours.iter().map(|contour| contour.points.clone()).collect()));
++                        self.outlines.extend(Outline::new(item.paint, item.clip, contours.iter().map(|contour| contour.points.clone()).collect()));
+                         self.item += 1;
+                         Stage::Outline
+                     }
+@@ -375,7 +385,7 @@
+                     return Ok(Stage::Stroke(job, filled));
+                 }
+                 filled.extend(job.result().map_err(|_| RasterContentFault::Render)?.iter().cloned());
+-                self.outlines.extend(Outline::new(self.items[self.item].paint, filled));
++                self.outlines.extend(Outline::new(self.items[self.item].paint, false, filled));
+                 self.item += 1;
+                 Stage::Outline
+             }
+@@ -390,7 +400,7 @@
+                     return Err(RasterContentFault::CanvasTooLarge);
+                 }
+                 let count = validate_extent(width as u32, height as u32).map_err(|_| RasterContentFault::CanvasTooLarge)?;
+-                self.canvas = Some(Canvas { left: left as i32, top: top as i32, width: width as usize, pixels: vec![0; count * 4], mask: vec![0; count] });
++                self.canvas = Some(Canvas { left: left as i32, top: top as i32, width: width as usize, pixels: vec![0; count * 4], mask: vec![0; count], clip: if self.position == RasterStrokePosition::Center { Vec::new() } else { vec![0; count] } });
+                 Stage::Cover
+             }
+             Stage::Cover => {
+@@ -416,14 +426,16 @@
+                 Stage::Merge(job.result().map_err(|_| RasterContentFault::Render)?.clone(), origin, 0)
+             }
+             Stage::Merge(mask, [dx, dy], at) => {
++                let clip = self.outlines[self.outline].clip;
+                 let canvas = self.canvas.as_mut().ok_or(RasterContentFault::Render)?;
+                 let end = mask.coverage.len().min(at + PIXEL_STEPS);
++                let plane = if clip { &mut canvas.clip } else { &mut canvas.mask };
+                 for index in at..end {
+                     let coverage = u32::from(mask.coverage[index]);
+                     if coverage > 0 {
+                         let x = index % mask.width as usize + dx as usize;
+                         let y = index / mask.width as usize + dy as usize;
+-                        let target = &mut canvas.mask[y * canvas.width + x];
++                        let target = &mut plane[y * canvas.width + x];
+                         let united = u32::from(*target) + coverage - (u32::from(*target) * coverage + 127) / 255;
+                         *target = united as u8;
+                     }
+@@ -439,8 +451,14 @@
+                 let color = self.paints[self.paint];
+                 let canvas = self.canvas.as_mut().ok_or(RasterContentFault::Render)?;
+                 let end = canvas.mask.len().min(at + PIXEL_STEPS);
++                let clipped = !canvas.clip.is_empty() && self.paint + 1 == self.paints.len();
+                 for index in at..end {
+-                    composite(&mut canvas.pixels[index * 4..index * 4 + 4], color, std::mem::take(&mut canvas.mask[index]));
++                    let mut coverage = std::mem::take(&mut canvas.mask[index]);
++                    if clipped {
++                        let inside = if self.position == RasterStrokePosition::Inside { canvas.clip[index] } else { 255 - canvas.clip[index] };
++                        coverage = ((u32::from(coverage) * u32::from(inside) + 127) / 255) as u8;
++                    }
++                    composite(&mut canvas.pixels[index * 4..index * 4 + 4], color, coverage);
+                 }
+                 if end < canvas.mask.len() {
+                     Stage::Composite(end)
+@@ -506,3 +524,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "🧪️tests/🖊️stroke-position/🦀️.rs"]
++mod stroke_position_tests;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -10,7 +10,7 @@
+ CREATE TABLE raster_mask_transform(id INTEGER PRIMARY KEY REFERENCES raster_mask(id), x INTEGER NOT NULL REFERENCES raster_scalar64(id), y INTEGER NOT NULL REFERENCES raster_scalar64(id), a INTEGER NOT NULL REFERENCES raster_scalar64(id), b INTEGER NOT NULL REFERENCES raster_scalar64(id), c INTEGER NOT NULL REFERENCES raster_scalar64(id), d INTEGER NOT NULL REFERENCES raster_scalar64(id));
+ CREATE TABLE raster_pixel(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), width INTEGER, height INTEGER, image_key TEXT, alpha_locked INTEGER NOT NULL);
+ CREATE TABLE raster_text_content(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), text TEXT NOT NULL, font_family TEXT NOT NULL, size INTEGER NOT NULL REFERENCES raster_scalar64(id), weight INTEGER NOT NULL, italic INTEGER NOT NULL, alignment TEXT NOT NULL, color TEXT NOT NULL, line_height INTEGER NOT NULL REFERENCES raster_scalar64(id), box_width INTEGER REFERENCES raster_scalar64(id));
+-CREATE TABLE raster_shape_content(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), kind TEXT NOT NULL, fill TEXT, stroke_color TEXT, stroke_width INTEGER REFERENCES raster_scalar64(id));
++CREATE TABLE raster_shape_content(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), kind TEXT NOT NULL, fill TEXT, stroke_color TEXT, stroke_width INTEGER REFERENCES raster_scalar64(id), stroke_position TEXT);
+ CREATE TABLE raster_shape_number(id INTEGER PRIMARY KEY, shape INTEGER NOT NULL REFERENCES raster_shape_content(id), ordinal INTEGER NOT NULL, value INTEGER NOT NULL REFERENCES raster_scalar64(id));
+ CREATE TABLE raster_group(id INTEGER PRIMARY KEY REFERENCES raster_layer(id));
+ CREATE TABLE raster_adjustment(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), adjustment_kind TEXT NOT NULL);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -2,7 +2,7 @@
+ import sql from "./🗄️.sql" with {type:"text"};
+ import type {RasterSnapshot} from "../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import {RASTER_BLEND_MODES,rasterRasterArtifactGuardMember,RASTER_GUIDE_AXES,type RasterGuide,type RasterLayerNode,type RasterLayerMask,type RasterTransform} from "../../../🧬️schema/🟦️.ts";
+-import type {RasterLayerContent,RasterFontFamily,RasterTextAlignment,RasterShape} from "../../../🧬️schema/🔤️content/🟦️.ts";
++import type {RasterLayerContent,RasterFontFamily,RasterTextAlignment,RasterShape, RasterStrokePosition } from "../../../🧬️schema/🔤️content/🟦️.ts";
+ import {shapeParts,shapeFromParts} from "../../../🧬️schema/🔤️content/🟦️.ts";
+ import type {IntrinsicValue} from "@semio-tech/framework/value/schema";
+ import type {SqliteDatabase,SqliteValue,SqliteRow} from "@semio-tech/framework/io/sqlite-snapshot";
+@@ -31,7 +31,7 @@
+  };
+  const content=async(id:bigint,v:RasterLayerContent)=>{
+   if(v.kind==='text'){await put('text_content',[text(v.text),text(v.fontFamily),await scalar64(binary64(v.size)),u32(v.weight),bool(v.italic),text(v.alignment),text(v.color),await scalar64(binary64(v.lineHeight)),v.boxWidth===undefined?null:await scalar64(binary64(v.boxWidth))],id);return;}
+-  const{kind,numbers}=shapeParts(v.shape);await put('shape_content',[text(kind),v.fill===undefined?null:text(v.fill),v.stroke===undefined?null:text(v.stroke.color),v.stroke===undefined?null:await scalar64(binary64(v.stroke.width))],id);
++  const{kind,numbers}=shapeParts(v.shape);await put('shape_content',[text(kind),v.fill===undefined?null:text(v.fill),v.stroke===undefined?null:text(v.stroke.color),v.stroke===undefined?null:await scalar64(binary64(v.stroke.width)),v.stroke===undefined?null:text(v.stroke.position??'center')],id);
+   p.checkRowsAdditional(numbers.length);for(let i=0;i<numbers.length;i++)await put('shape_number',[id,BigInt(i),await scalar64(binary64(numbers[i]!))]);
+  };
+  await put('document',[text(s.schema),text(s.id),s.title===undefined?null:text(s.title)],1n);
+@@ -46,7 +46,7 @@
+ }
+ /** 📥️ Consume each declared entity once and reconstruct explicit ordered typed owners. */
+ export async function rasterSnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<RasterSnapshot>{
+- const names=['document','canvas','guide','scalar64','scalar32','asset','layer','transform','mask','mask_transform','pixel','text_content','shape_content','shape_number','group','adjustment','parameter','value','boolean','signed','unsigned','float','text','bytes','array','item','object','member'],widths=[4,5,5,4,4,9,12,7,7,7,5,10,5,4,1,2,5,2,2,2,3,2,2,2,1,4,1,5],source=await artifactSqliteTables(database,RASTER_SQLITE_SCHEMA,options),tables=new Map<string,Map<bigint,SqliteRow>>();
++ const names=['document','canvas','guide','scalar64','scalar32','asset','layer','transform','mask','mask_transform','pixel','text_content','shape_content','shape_number','group','adjustment','parameter','value','boolean','signed','unsigned','float','text','bytes','array','item','object','member'],widths=[4,5,5,4,4,9,12,7,7,7,5,10,6,4,1,2,5,2,2,2,3,2,2,2,1,4,1,5],source=await artifactSqliteTables(database,RASTER_SQLITE_SCHEMA,options),tables=new Map<string,Map<bigint,SqliteRow>>();
+  for(let i=0;i<names.length;i++){const rows=new Map<bigint,SqliteRow>();for(let j=0;j<source[i]!.length;j++){const row=source[i]![j]!;if(row.rowid<=0n||row.values.length!==widths[i]||artifactSqliteInteger(row,0)!==row.rowid||rows.has(row.rowid))throw Error("Raster row identity or columns");rows.set(row.rowid,row);if(j%256===0)await artifactSqliteCheckpoint(options,'reconstructSnapshot',j,source[i]!.length);}tables.set(names[i]!,rows);}
+  const table=(name:string)=>{const rows=tables.get(name);if(!rows)throw Error("Raster unknown table");return rows;},take=(name:string,id:bigint)=>{const rows=table(name),v=rows.get(id);if(v===undefined)throw Error("Raster dangling or multiply owned entity");rows.delete(id);return v;},has=(name:string,id:bigint)=>table(name).has(id),integer=artifactSqliteInteger,string=artifactSqliteText,boolean=artifactSqliteBoolean;
+  const scalar64=(row:SqliteRow,index:number)=>readBinary64(take('scalar64',integer(row,index)),1,[{index:1,width:64}]);
+@@ -63,7 +63,7 @@
+   if(!has('shape_content',id))return undefined;
+   const v=take('shape_content',id),fill=optionalText(v,2),color=optionalText(v,3);if((color===undefined)!==(v.values[4]===null))throw Error("Raster shape stroke");
+   const numbers=(await list('shape_number',id)).map(row=>number(row,3)),shape:RasterShape=shapeFromParts(string(v,1),numbers);
+-  return{kind:'shape',shape,...(fill===undefined?{}:{fill}),...(color===undefined?{}:{stroke:{color,width:number(v,4)}})};
++  return{kind:'shape',shape,...(fill===undefined?{}:{fill}),...(color===undefined?{}:{stroke:{color,width:number(v,4),position:string(v,5) as RasterStrokePosition}})};
+  };
+  const intrinsic=async(root:bigint):Promise<IntrinsicValue>=>{type Task={id:bigint;put:(v:IntrinsicValue)=>void};let result:IntrinsicValue|undefined;const pending:Task[]=[{id:root,put:v=>{result=v}}];while(pending.length){const task=pending.pop()!,row=take('value',task.id),kind=string(row,1);let value:IntrinsicValue;
+   switch(kind){case'null':value={kind};break;case'boolean':value={kind,value:boolean(take('boolean',task.id),1)};break;case'signed':value={kind,value:integer(take('signed',task.id),1)};break;case'unsigned':{const v=take('unsigned',task.id);value={kind,value:(BigInt(unsigned(v,1))<<32n)|BigInt(unsigned(v,2))};break;}case'float':value={kind,value:scalar64(take('float',task.id),1)};break;case'text':value={kind,value:string(take('text',task.id),1)};break;case'bytes':{const v=take('bytes',task.id).values[1];if(!(v instanceof Uint8Array))throw Error("Raster intrinsic blob required");const bytes=new Uint8Array(v.length);if(v.length>65536)await artifactSqliteCheckpoint(options,'reconstructSnapshot',0,v.length);for(let i=0;i<v.length;i+=65536){bytes.set(v.subarray(i,Math.min(v.length,i+65536)),i);if(v.length>65536)await artifactSqliteCheckpoint(options,'reconstructSnapshot',Math.min(v.length,i+65536),v.length);}value={kind,value:bytes};break;}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🖨️ Authored Raster layers, masks, intrinsic variants and literal child relationships.
+ use pack::snapshot::ArtifactSqliteSnapshot as _;
+-use crate::{RasterCanvas, RasterFontFamily, RasterGuide, RasterGuideAxis, RasterLayerContent, RasterLayerMask, RasterLayerNode, RasterOwnedMap, RasterShape, RasterStroke, RasterTextAlignment, RasterTransform};
++use crate::{RasterCanvas, RasterFontFamily, RasterGuide, RasterGuideAxis, RasterLayerContent, RasterLayerMask, RasterLayerNode, RasterOwnedMap, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment, RasterTransform};
+ use crate::snapshot::RasterSnapshot;
+ use store::sqlite_snapshot::{SqliteDatabase,SqliteRow,SqliteValue,SqliteSnapshotControl,SqliteSnapshotPhase,validate_sqlite_database_schema,artifact::{Projection,Cell,FloatColumn,FloatRow,Reconstruction,insert_ieee754}};
+ use std::collections::BTreeMap;
+@@ -38,7 +38,7 @@
+   }
+   RasterLayerContent::Shape{shape,fill,stroke}=>{
+    let(kind,numbers)=shape.parts();let width=match stroke{Some(stroke)=>Cell::Integer(scalar64(p,stroke.width)?),None=>Cell::Null};
+-   p.insert_key("raster_shape_content",id,&[Cell::Text(kind),fill.as_deref().map(Cell::Text).unwrap_or(Cell::Null),stroke.as_ref().map(|stroke|Cell::Text(&stroke.color)).unwrap_or(Cell::Null),width])?;
++   p.insert_key("raster_shape_content",id,&[Cell::Text(kind),fill.as_deref().map(Cell::Text).unwrap_or(Cell::Null),stroke.as_ref().map(|stroke|Cell::Text(&stroke.color)).unwrap_or(Cell::Null),width,stroke.as_ref().map(|stroke|Cell::Text(stroke.position.name())).unwrap_or(Cell::Null)])?;
+    p.check_rows(numbers.len())?;for(i,value)in numbers.into_iter().enumerate(){let value=scalar64(p,value)?;p.insert("raster_shape_number",&[Cell::Integer(id),Cell::Integer(ordinal(i)?),Cell::Integer(value)])?;}
+   }
+  }
+@@ -64,7 +64,7 @@
+  }p.finish()
+ }
+ 
+-const TABLES:[(&str,usize);28]=[("raster_text_content",10),("raster_shape_content",5),("raster_shape_number",4),("raster_document",4),("raster_canvas",5),("raster_guide",5),("raster_scalar64",4),("raster_scalar32",4),("raster_asset",9),("raster_layer",12),("raster_transform",7),("raster_mask",7),("raster_mask_transform",7),("raster_pixel",5),("raster_group",1),("raster_adjustment",2),("raster_parameter",5),("raster_value",2),("raster_boolean",2),("raster_signed",2),("raster_unsigned",3),("raster_float",2),("raster_text",2),("raster_bytes",2),("raster_array",1),("raster_item",4),("raster_object",1),("raster_member",5)];
++const TABLES:[(&str,usize);28]=[("raster_text_content",10),("raster_shape_content",6),("raster_shape_number",4),("raster_document",4),("raster_canvas",5),("raster_guide",5),("raster_scalar64",4),("raster_scalar32",4),("raster_asset",9),("raster_layer",12),("raster_transform",7),("raster_mask",7),("raster_mask_transform",7),("raster_pixel",5),("raster_group",1),("raster_adjustment",2),("raster_parameter",5),("raster_value",2),("raster_boolean",2),("raster_signed",2),("raster_unsigned",3),("raster_float",2),("raster_text",2),("raster_bytes",2),("raster_array",1),("raster_item",4),("raster_object",1),("raster_member",5)];
+ struct Reader<'a,'c,'p>{rows:BTreeMap<&'static str,BTreeMap<i64,&'a SqliteRow>>,groups:BTreeMap<(&'static str,usize),BTreeMap<i64,Vec<&'a SqliteRow>>>,control:&'c mut SqliteSnapshotControl<'p>}
+ impl<'a,'c,'p> Reader<'a,'c,'p>{
+  fn new(database:&'a SqliteDatabase,control:&'c mut SqliteSnapshotControl<'p>)->Result<Self,ValueError>{control.check_database(database,SqliteSnapshotPhase::ReconstructSnapshot)?;validate_sqlite_database_schema(database,SCHEMA,control.limits())?;let mut rows=BTreeMap::new();for(name,width)in TABLES{let mut values=BTreeMap::new();for(i,row)in database.table(name)?.rows.iter().enumerate(){if row.rowid<=0||row.values.len()!=width||row.integer(0)?!=row.rowid||values.insert(row.rowid,row).is_some(){return Err(invalid("Raster row identity or fields"));}if i%256==0{control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,i,0)?;}}rows.insert(name,values);}Ok(Self{rows,groups:BTreeMap::new(),control})}
+@@ -88,7 +88,7 @@
+   }
+   if !self.has("raster_shape_content",id){return Ok(None)}
+   let v=self.take("raster_shape_content",id)?;let kind=self.text(v,1)?;let fill=self.optional_text(v,2)?;
+-  let stroke=match(self.optional_text(v,3)?,Self::null(v,4)?){(None,true)=>None,(Some(color),false)=>Some(RasterStroke{color,width:self.real(v,4)?}),_=>return Err(invalid("Raster shape stroke"))};
++  let stroke=match(self.optional_text(v,3)?,Self::null(v,4)?){(None,true)=>None,(Some(color),false)=>{let name=self.text(v,5)?;let position=RasterStrokePosition::ALL.into_iter().find(|row|row.name()==name).ok_or_else(||invalid("Raster stroke position"))?;Some(RasterStroke{color,width:self.real(v,4)?,position})},_=>return Err(invalid("Raster shape stroke"))};
+   let rows=self.list("raster_shape_number",id,1,2)?;let mut numbers=Vec::new();for row in rows{numbers.push(self.real(row,3)?);}
+   Ok(Some(RasterLayerContent::Shape{shape:RasterShape::from_parts(&kind,&numbers).ok_or_else(||invalid("Raster shape geometry"))?,fill,stroke}))
+  }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -6,6 +6,8 @@
+     "raster-map."
+   ],
+   "internal": [
++    "raster.stroke-selection-requires-retained-work",
++    "raster.stroke-shape-requires-retained-work",
+     "raster-recenter-requires-retained-work",
+     "raster-select-pixels-requires-retained-work",
+     "raster-selection-job-missing",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️layer-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️layer-model/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 📐️ Viewport, camera, transform, mask and the layer node tree of the raster document.
+ 
+-pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterTextAlignment};
++pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment};
+ use super::*;
+ 
+ pub fn default_one() -> f64 {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -224,6 +224,9 @@
+             ("raster.mask.layer-depth", LocalizedLabel::native("Groups are nested too deeply for a mask (at most 32 levels). Move the layer up a few levels.", "Die Gruppen sind für eine Maske zu tief verschachtelt (höchstens 32 Stufen). Die Ebene einige Stufen nach oben verschieben.")),
+             ("raster.blend.mode-unknown", LocalizedLabel::native("This blend mode is not known. Choose a blend mode from the list.", "Dieser Mischmodus ist unbekannt. Einen Mischmodus aus der Liste wählen.")),
+             ("raster.view.action-invalid", LocalizedLabel::native("This view cannot carry out the action. Use it in the editor instead.", "Diese Ansicht kann die Aktion nicht ausführen. Stattdessen im Editor verwenden.")),
++            ("raster.outline.settings-invalid", LocalizedLabel::native("A stroke needs a width from 1 to 256 pixels, an opacity from 1 to 100 percent and the position inside, centre or outside.", "Eine Kontur braucht eine Breite von 1 bis 256 Pixeln, eine Deckkraft von 1 bis 100 Prozent und die Lage innen, mittig oder außen.")),
++            ("raster.outline.nothing-to-stroke", LocalizedLabel::native("There is no outline to stroke on this layer. Select an area on the layer and try again.", "Auf dieser Ebene gibt es keinen Umriss für eine Kontur. Einen Bereich der Ebene auswählen und erneut versuchen.")),
++            ("raster.content.stroke-position-invalid", LocalizedLabel::native("A line has no inside or outside. Choose the centre position.", "Eine Linie hat kein Innen und kein Außen. Die Lage Mitte wählen.")),
+             ("raster.internal.invariant", LocalizedLabel::native("Something went wrong inside the raster editor, so the action was not carried out. Try again; if it keeps happening, reload the document and report it.", "Im Rastereditor ist intern etwas schiefgelaufen, die Aktion wurde nicht ausgeführt. Erneut versuchen; tritt es wieder auf, das Dokument neu laden und den Fehler melden.")),
+         ]
+     });
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔗️.graphql
+@@ -1,7 +1,7 @@
+ enum RasterFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif }
+ enum RasterTextAlignment { left center right }
+ type RasterPoint { x: Float! y: Float! }
+-type RasterStroke { color: String! width: Float! }
++type RasterStroke { color: String! width: Float! position: String! }
+ type RasterRectangle { kind: String! x: Float! y: Float! width: Float! height: Float! }
+ type RasterRoundedRectangle { kind: String! x: Float! y: Float! width: Float! height: Float! radius: Float! }
+ type RasterEllipse { kind: String! x: Float! y: Float! width: Float! height: Float! }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔣️.json
+@@ -304,6 +304,13 @@
+             "width"
+           ],
+           "properties": {
++            "position": {
++              "enum": [
++                "inside",
++                "center",
++                "outside"
++              ]
++            },
+             "color": {
+               "type": "string",
+               "pattern": "^#[0-9a-fA-F]{8}$"
+@@ -335,7 +342,7 @@
+           "stroke"
+         ],
+         "properties": {
+-          "stroke": true
++          "stroke": { "type": "object", "properties": { "position": { "const": "center" } } }
+         }
+       },
+       "else": {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto
+@@ -4,7 +4,7 @@
+ enum RasterFontFamily { RASTER_FONT_ANTA = 0; RASTER_FONT_KELLY_SLAB = 1; RASTER_FONT_SHARE_TECH_MONO = 2; RASTER_FONT_NOTO_EMOJI = 3; RASTER_FONT_LIBERTINUS_SERIF = 4; }
+ enum RasterTextAlignment { RASTER_TEXT_ALIGN_LEFT = 0; RASTER_TEXT_ALIGN_CENTER = 1; RASTER_TEXT_ALIGN_RIGHT = 2; }
+ message RasterPoint { double x = 1; double y = 2; }
+-message RasterStroke { string color = 1; double width = 2; }
++message RasterStroke { string color = 1; double width = 2; string position = 3; }
+ message RasterRectangle { double x = 1; double y = 2; double width = 3; double height = 4; }
+ message RasterRoundedRectangle { double x = 1; double y = 2; double width = 3; double height = 4; double radius = 5; }
+ message RasterEllipse { double x = 1; double y = 2; double width = 3; double height = 4; }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🟦️.ts
+@@ -19,6 +19,7 @@
+ 
+ export type RasterFontFamily = "anta" | "kellySlab" | "shareTechMono" | "notoEmoji" | "libertinusSerif";
+ export type RasterTextAlignment = "left" | "center" | "right";
++export type RasterStrokePosition = "inside" | "center" | "outside";
+ 
+ export interface RasterPoint {
+   x: number;
+@@ -28,6 +29,7 @@
+ export interface RasterStroke {
+   color: string;
+   width: number;
++  position?: RasterStrokePosition;
+ }
+ 
+ export type RasterShape =
+@@ -140,8 +142,10 @@
+   if (content.stroke !== undefined) {
+     if (!COLOR.test(content.stroke.color)) return "raster.content.color-invalid";
+     if (!(content.stroke.width > 0 && content.stroke.width <= MAX_STROKE_WIDTH)) return "raster.content.stroke-width-invalid";
++    const position = content.stroke.position ?? "center";
++    if (!["inside", "center", "outside"].includes(position) || (position !== "center" && content.shape.kind === "line")) return "raster.content.stroke-position-invalid";
+   }
+-  const half = (content.stroke?.width ?? 0) / 2;
++  const half = (content.stroke?.width ?? 0) * ({ inside: 0, center: 0.5, outside: 1 }[content.stroke?.position ?? "center"]);
+   const [left, top, right, bottom] = shapeBounds(content.shape);
+   const width = Math.ceil(right + half) - Math.floor(left - half);
+   const height = Math.ceil(bottom + half) - Math.floor(top - half);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🦀️.rs
+@@ -126,7 +126,32 @@
+     pub y: f64,
+ }
+ 
+-/// 🖊️ A centred outline: colour `#rrggbbaa` and width in layer pixels; butt caps and miter joins (limit 4).
++/// 🧭️ Where a stroke lies against the shape outline.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub enum RasterStrokePosition {
++    Inside,
++    #[default]
++    Center,
++    Outside,
++}
++
++impl RasterStrokePosition {
++    /// 📇️ Every position in the order pickers offer them.
++    pub const ALL: [Self; 3] = [Self::Inside, Self::Center, Self::Outside];
++
++    /// 🏷️ The wire name shared by every encoding.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Inside => "inside",
++            Self::Center => "center",
++            Self::Outside => "outside",
++        }
++    }
++}
++
++/// 🖊️ An outline: colour `#rrggbbaa`, width in layer pixels and position against the shape; butt caps and miter joins (limit 4).
+ #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+@@ -134,6 +159,8 @@
+ pub struct RasterStroke {
+     pub color: String,
+     pub width: f64,
++    #[value(default)]
++    pub position: RasterStrokePosition,
+ }
+ 
+ /// 🔷️ Shape geometry in layer-local pixels.
+@@ -260,6 +287,7 @@
+     Geometry,
+     PointCount,
+     StrokeWidth,
++    StrokePosition,
+     PaintMissing,
+     CanvasTooLarge,
+     NothingVisible,
+@@ -283,6 +311,7 @@
+             Self::Geometry => "raster.content.geometry-invalid",
+             Self::PointCount => "raster.content.point-count-invalid",
+             Self::StrokeWidth => "raster.content.stroke-width-invalid",
++            Self::StrokePosition => "raster.content.stroke-position-invalid",
+             Self::PaintMissing => "raster.content.paint-missing",
+             Self::CanvasTooLarge => "raster.content.canvas-too-large",
+             Self::NothingVisible => "raster.content.nothing-visible",
+@@ -371,8 +400,15 @@
+                     if !(stroke.width > 0.0 && stroke.width <= MAX_STROKE_WIDTH) {
+                         return Err(RasterContentFault::StrokeWidth);
+                     }
++                    if stroke.position != RasterStrokePosition::Center && matches!(shape, RasterShape::Line { .. }) {
++                        return Err(RasterContentFault::StrokePosition);
++                    }
+                 }
+-                let half = stroke.as_ref().map_or(0.0, |stroke| stroke.width / 2.0);
++                let half = stroke.as_ref().map_or(0.0, |stroke| match stroke.position {
++                    RasterStrokePosition::Inside => 0.0,
++                    RasterStrokePosition::Center => stroke.width / 2.0,
++                    RasterStrokePosition::Outside => stroke.width,
++                });
+                 let [left, top, right, bottom] = shape.bounds();
+                 let width = (right + half).ceil() - (left - half).floor();
+                 let height = (bottom + half).ceil() - (top - half).floor();
+--- a/✏️s/🔌️plugins/🖨️raster/🧪️tests/🧫️fixtures/🔏️publication-authority/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🧪️tests/🧫️fixtures/🔏️publication-authority/🔣️.json
+@@ -12,7 +12,7 @@
+             "artifact"
+           ],
+           "routes": [
+-            "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "mergeLayers", "addTextLayer", "addShapeLayer", "editLayerContent", "rasterizeLayer",
++            "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "mergeLayers", "strokeSelection", "strokeShape", "addTextLayer", "addShapeLayer", "editLayerContent", "rasterizeLayer",
+             "addLayer",
+             "applyFilter",
+             "deleteLayer", "deleteSelection", "duplicateSelection",
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -2464,6 +2464,18 @@
+       "name": "@semio-tech/framework-surface-paint-pixel-keys-rs",
+       "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "@semio-tech/framework-surface-paint-auto-pick-rs",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "@semio-tech/framework-surface-paint-zoom-rs",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/📋️project.json",
+       "packages": []
+     },
+     {
+@@ -28957,6 +28969,18 @@
+       "name": "semio-s-artifact-raster-raster-editor-geometry-work",
+       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/🧵️work/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/🧵️work/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-stroke",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-stroke-work",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {
+--- a/🧰️framework/Cargo.lock
++++ b/🧰️framework/Cargo.lock
+@@ -8966,6 +8966,8 @@
+  "semio-framework-canvas",
+  "semio-framework-pixels",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-auto-pick",
++ "semio-framework-surface-paint-zoom",
+  "semio-framework-value",
+  "semio-ui-styling",
+  "serde",
+@@ -8975,6 +8977,21 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-auto-pick"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-zoom"
++version = "0.1.0"
++dependencies = [
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -422,6 +422,8 @@
+     "🔨️modules/🗣️dsl/🧬️schema/🪆️binding/🏛️ownership/🧪️tests/📦️packages/🦀️rust",
+     "🔨️modules/🗣️dsl/🧬️schema/🫳️borrowed/🧵️cursor/📦️packages/🦀️rust",
+     "🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
+@@ -54,10 +54,11 @@
+     pub grid_spacing:u32,
+     pub guides:bool,
+     pub snapping:bool,
++    pub auto_select:bool,
+ }
+ 
+ impl Default for Paint2dViewAids {
+-    fn default()->Self{Self{rulers:false,grid:false,grid_spacing:32,guides:true,snapping:true}}
++    fn default()->Self{Self{rulers:false,grid:false,grid_spacing:32,guides:true,snapping:true,auto_select:true}}
+ }
+ 
+ impl Paint2dViewAids {
+@@ -66,13 +67,13 @@
+ 
+ impl ToValue for Paint2dViewAids {
+     fn to_value(&self)->DslValue{
+-        let mut entries=Vec::new();value_push(&mut entries,"rulers",&self.rulers);value_push(&mut entries,"grid",&self.grid);value_push(&mut entries,"gridSpacing",&self.grid_spacing);value_push(&mut entries,"guides",&self.guides);value_push(&mut entries,"snapping",&self.snapping);DslValue::Object(entries)
++        let mut entries=Vec::new();value_push(&mut entries,"rulers",&self.rulers);value_push(&mut entries,"grid",&self.grid);value_push(&mut entries,"gridSpacing",&self.grid_spacing);value_push(&mut entries,"guides",&self.guides);value_push(&mut entries,"snapping",&self.snapping);value_push(&mut entries,"autoSelect",&self.auto_select);DslValue::Object(entries)
+     }
+ }
+ impl FromValue for Paint2dViewAids {
+     fn from_value(value:DslValue)->Result<Self,ValueError>{
+-        let entries=value.into_object()?;editing_fields(&entries,&["rulers","grid","gridSpacing","guides","snapping"])?;
+-        let aids=Self{rulers:value_decode(&entries,"rulers")?,grid:value_decode(&entries,"grid")?,grid_spacing:value_decode(&entries,"gridSpacing")?,guides:value_decode(&entries,"guides")?,snapping:value_decode(&entries,"snapping")?};
++        let entries=value.into_object()?;editing_fields(&entries,&["rulers","grid","gridSpacing","guides","snapping","autoSelect"])?;
++        let aids=Self{rulers:value_decode(&entries,"rulers")?,grid:value_decode(&entries,"grid")?,grid_spacing:value_decode(&entries,"gridSpacing")?,guides:value_decode(&entries,"guides")?,snapping:value_decode(&entries,"snapping")?,auto_select:value_decode(&entries,"autoSelect")?};
+         if !(1..=16384).contains(&aids.grid_spacing){return Err(editing_error("grid spacing exceeds its bounds"));}
+         Ok(aids)
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
+@@ -42,7 +42,7 @@
+ 
+ /** 🖌️ A 2D paint surface scene payload — mirrors the wasm `componentScene` node's `paint2d` field. */
+ export type Paint2dImageGrid={readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly bilinear:boolean};
+-export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean}};
++export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean;readonly autoSelect:boolean}};
+ export type Paint2dScene = {
+   readonly documentSyncJson: string;
+   readonly assetsJson: string;
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
+@@ -41,6 +41,12 @@
+ 
+     /// ⌨️ One key press of the pixel keyboard, the port of `keyboardPaint` in `🖌️Paint2dHost/✍️editing/🟦️.tsx`; `ready` is whether no selection or edit work is in flight, `locale` the announcement language and `merge` the selection merge the `selectPixels` of a marquee carries.
+     pub fn pixel_key_down(&mut self, input: &PixelKeyInput<'_>, locale: &str, ready: bool) -> PixelKeyOutcome {
++        if let Some(outcome) = self.zoom_key(input, locale) {
++            return outcome;
++        }
++        if let Some(outcome) = self.auto_pick_key(input, locale) {
++            return outcome;
++        }
+         if let Some(outcome) = self.transform_key(input, locale) {
+             return outcome;
+         }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+@@ -245,6 +245,11 @@
+         self.state.borrow().host.pick_targets_at_screen_json(sx, sy)
+     }
+ 
++    #[wasm_bindgen(js_name = pickLayerAtScreenJson)]
++    pub fn pick_layer_at_screen_json(&self, sx: f64, sy: f64) -> String {
++        self.state.borrow().host.pick_layer_at_screen(sx, sy).map_or_else(|| "null".into(), |hit| serde_json::json!({ "id": hit.id, "groups": hit.groups }).to_string())
++    }
++
+     #[wasm_bindgen(js_name = marqueeHitsJson)]
+     pub fn marquee_hits_json(&self, query_json: &str) -> Result<String, JsValue> {
+         self.state.borrow().host.marquee_hits_json(query_json).map_err(|e| JsValue::from_str(&e.to_string()))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-auto-pick"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: the topmost layer with pixels under a point"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-auto-pick"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-auto-pick-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,8 @@
+ semio-framework-surface-paint-snapping = { path = "../../🧲️snapping/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-rulers = { path = "../../📏️rulers/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-pixel-keys = { path = "../../🎹️pixel-keys/📦️packages/🦀️rust" }
++semio-framework-surface-paint-auto-pick = { path = "../../👆️auto-pick/📦️packages/🦀️rust" }
++semio-framework-surface-paint-zoom = { path = "../../🔍️zoom/📦️packages/🦀️rust" }
+ 
+ [target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
+ semio-framework-async = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,20 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-zoom"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: the zoom tool"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-zoom"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dev-dependencies]
++serde_json = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-zoom-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
+@@ -91,6 +91,12 @@
+     (right > left && bottom > top).then(|| PixelSelection { layer_id: value.layer_id, target: value.target, width: value.width, height: value.height, spans, bounds: [left as u32, top as u32, (right - left) as u32, (bottom - top) as u32] })
+ }
+ 
++impl TransformTool {
++    pub(super) fn modifiers(&self) -> Modifiers {
++        self.modifiers
++    }
++}
++
+ #[derive(Clone, PartialEq)]
+ struct Subject {
+     layer_id: String,
+@@ -237,6 +243,17 @@
+         self.transform.modifiers.alt
+     }
+ 
++    /// ✂️ Whether the primary selected layer holds the pixel selection the move tool would drag.
++    pub(super) fn transform_selects_pixels(&self) -> bool {
++        self.transform.selection.as_ref().is_some_and(|selection| self.selected_ids.first() == Some(&selection.layer_id))
++    }
++
++    /// 👁️ Puts every previewed layer back before the picture is read.
++    pub(super) fn transform_show(&mut self) {
++        self.transform_hide(Vec::new());
++        self.transform_punch(None);
++    }
++
+     pub fn transform_edit(&self) -> Option<&TransformEdit> {
+         self.transform.edit.as_ref()
+     }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -74,6 +74,7 @@
+     pub(super) view_aids: ViewAidState,
+     /// 🔤️ (c) Preview/Effect — the text and shape gesture in flight, see [`content_tool`].
+     pub(super) content: content_tool::ContentToolState,
++    pub(super) navigation: navigation_tool::NavigationTool,
+ }
+ 
+ impl Default for RasterHost {
+@@ -136,6 +137,7 @@
+             checkerboard_dark_cell,
+             view_aids: ViewAidState::default(),
+             content: Default::default(),
++            navigation: Default::default(),
+         }
+     }
+ 
+@@ -193,7 +195,12 @@
+                 }
+                 "paintMagicEraser" => self.paint_edit = gesture::PaintGesture::magic_click(self, self.screen_to_world(sx, sy)),
+                 "paintBucket" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy)),
+-                "transformMove" | "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
++                "transformMove" => {
++                    self.auto_pick_pointer_down(sx, sy);
++                    self.transform_pointer_down(sx, sy);
++                }
++                "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
++                "zoomCanvas" => self.zoom_pointer_down(sx, sy),
+                 "addText" | "addShape" => self.content_pointer_down(sx, sy),
+                 _ => {}
+             }
+@@ -213,6 +220,7 @@
+         }
+         self.transform_pointer_move(sx, sy);
+         self.content_pointer_move(sx, sy);
++        self.zoom_pointer_move(sx, sy);
+         let world = self.screen_to_world(sx, sy);
+         if let Some(gesture) = self.paint_gesture.as_mut() {
+             if self.paint_edit.is_none() { self.paint_edit = gesture.rollover(); }
+@@ -222,7 +230,7 @@
+     }
+ 
+     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64) {
+-        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); }
++        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); self.zoom_pointer_up(sx, sy); }
+         self.panning = false;
+         self.pan_last = None;
+         if let Some(mut gesture) = self.paint_gesture.take() {
+@@ -245,6 +253,7 @@
+         self.abandon_paint_gesture();
+         self.transform_pointer_cancel();
+         self.content_cancel();
++        self.zoom_cancel();
+     }
+ 
+     /// 🧯️ Drops the gesture in flight; one that already streamed leaves the abort of its press to publish.
+@@ -298,7 +307,7 @@
+     }
+ 
+     pub fn set_active_utility(&mut self, utility: &str) {
+-        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();}
++        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();self.zoom_cancel();}
+         self.active_utility = utility.to_string();
+     }
+ 
+@@ -314,7 +323,7 @@
+     /// framework's current `DomainSelection.ids`/`DomainHover.ids.first()` for this domain, called at
+     /// render time instead of pushed arbitrarily by app code.
+     pub fn sync_interaction(&mut self, selected_ids: &[String], hovered_id: Option<&str>) {
+-        self.selected_ids = selected_ids.to_vec();
++        self.selected_ids = self.resolved_selection(selected_ids);
+         self.invalidate_paint_gesture();
+         self.hovered_id = hovered_id.map(str::to_string);
+     }
+@@ -404,6 +413,7 @@
+         if transforming { self.transform_overlay(&mut scene); }
+         if whole { self.append_content_preview(&mut scene, cam); }
+         self.append_view_aids(&mut scene);
++        self.zoom_overlay(&mut scene);
+         scene
+     }
+ 
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
+@@ -72,6 +72,10 @@
+ mod content_tool;
+ pub use content_tool::ContentEdit;
+ 
++#[path = "🕹️navigation-tool/🦀️.rs"]
++mod navigation_tool;
++pub use semio_framework_surface_paint_auto_pick::PickHit;
++
+ #[path = "🎯️picking/🦀️.rs"]
+ mod picking;
+ #[cfg(test)]
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
+@@ -49,6 +49,7 @@
+             keyboard: _,
+             pixel_tools: _,
+             transform: _,
++            navigation: _,
+             pan_last: _,
+             show_selection_chrome: _,
+             theme_clear: _,
+--- a/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/📜️script.ts
++++ b/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/📜️script.ts
+@@ -17,7 +17,7 @@
+ import { runtimeTestArgumentsV1 } from "../../../⚙️runtime/🚀️process/🟦️.ts";
+ 
+ /** 🗺️ Every surface producer crate, bottom up; the facade last. */
+-const SURFACE_PACKAGES = ["semio-framework-surface-terrain", "semio-framework-surface-paint-snapping", "semio-framework-surface-paint-rulers", "semio-framework-surface-paint-transform-gesture", "semio-framework-surface-paint-pixel-keys", "semio-framework-surface-paint", "semio-framework-surface-node-graph", "semio-framework-surface"];
++const SURFACE_PACKAGES = ["semio-framework-surface-terrain", "semio-framework-surface-paint-snapping", "semio-framework-surface-paint-rulers", "semio-framework-surface-paint-transform-gesture", "semio-framework-surface-paint-pixel-keys", "semio-framework-surface-paint-auto-pick", "semio-framework-surface-paint-zoom", "semio-framework-surface-paint", "semio-framework-surface-node-graph", "semio-framework-surface"];
+ 
+ export class WasmScript extends BundleScript {
+   async run(): Promise<void> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+@@ -643,11 +643,26 @@
+     Ok(true)
+ }
+ 
++/** 👆️ Publishes the selection a move-tool pick asks for, and takes it. */
++fn flush_paint2d_selection(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
++    let Some(ids) = with_raster_host_mut(&scene.host_id, |host| host.selection_edit().map(<[String]>::to_vec)).flatten() else {
++        return Ok(false);
++    };
++    let merge = paint2d_merge_mode(false, false);
++    let targets = interaction_targets_json(PAINT2D_LAYER_GRANULARITY, &ids);
++    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "interactionSelect", "domainId", PAINT2D_INTERACTION_DOMAIN, "targets", &targets, "merge", merge, "method", "pick"])?;
++    let mut batch = input.reserve_actions(1, bytes)?;
++    write_interaction_select(&mut batch, &scene.controller_id, PAINT2D_INTERACTION_DOMAIN, &targets, merge)?;
++    batch.publish()?;
++    with_raster_host_mut(&scene.host_id, |host| host.take_selection_edit());
++    Ok(true)
++}
++
+ /** 🖌️ Publishes the raster host's pending paint-2d edit, if any, and takes it: `true` when one was published.
+  *
+  * @see [`write_paint2d_edit`] */
+ fn flush_paint2d_edit(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+-    let transformed = flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)?;
++    let transformed = flush_paint2d_selection(scene, input)? | flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)?;
+     let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.paint_edit().cloned()).flatten() else {
+         return Ok(transformed);
+     };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
+@@ -97,6 +97,7 @@
+     let aids = &paint.editing_options.view_aids;
+     let chrome = paint.view_mode != "navigator" && paint.view_mode != "viewer";
+     changed |= host.set_view_aids(semio_framework_surface::paint::RasterViewAids { rulers: chrome && aids.rulers, grid: chrome && aids.grid, grid_spacing: aids.grid_spacing, guides: chrome && aids.guides, snapping: aids.snapping });
++    changed |= host.set_auto_select(aids.auto_select);
+     let navigator = paint.view_mode == "navigator";
+     if cache.view_mode.as_deref() != Some(paint.view_mode.as_str()) {
+         host.set_show_selection_chrome(paint.view_mode != "navigator" && paint.view_mode != "viewer");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx
+@@ -8,13 +8,15 @@
+ import { preparePixelSourceBytes } from "../📥️source/🟦️.ts";
+ import type { ObservedCameraRefV1 } from "../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
+ import { documentCanvas, hidePreviewed, punchPreviewed, REMAINDER_KEY, spanBounds, transformSubjects, type SelectionSpans, type Subject, type TransformPreview, type TransformTool } from "./🟦️.ts";
++import { autoSelectArmed, pickedSelection, resolveSelection, type PendingSelection, type PickHit } from "../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/🟦️.ts";
++import { world3dSelectionActionArgs } from "../../../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
+ 
+ const labels = {
+   en: {
+     transformMove: "Move", transformFree: "Free Transform", transformCrop: "Crop", flipHorizontal: "Flip Horizontal", flipVertical: "Flip Vertical", apply: "Apply", cancel: "Cancel",
+     applied: "Applied", cancelled: "Cancelled", refused: "The change could not be applied. Try again.", none: "Select an editable layer",
+     keys: {
+-      transformMove: "Drag to move the layer or the selected pixels. Arrows move 1 pixel, Shift and arrows 10.",
++      transformMove: "Drag to move the layer or the selected pixels. Arrows move 1 pixel, Shift and arrows 10. Enter selects the layer at the view centre, Shift and Enter add or remove it.",
+       transformFree: "Drag handles to scale, outside a corner to rotate, Control-drag an edge to skew. Tab cycles handles and pivot, arrows move, Alt and arrows resize, comma and period rotate, h and v flip, Enter applies, Escape cancels.",
+       transformCrop: "Drag a rectangle or its handles. Arrows move it, Alt and arrows resize, Enter crops the canvas, Escape cancels.",
+     },
+@@ -23,7 +25,7 @@
+     transformMove: "Verschieben", transformFree: "Frei transformieren", transformCrop: "Zuschneiden", flipHorizontal: "Horizontal spiegeln", flipVertical: "Vertikal spiegeln", apply: "Anwenden", cancel: "Abbrechen",
+     applied: "Angewendet", cancelled: "Abgebrochen", refused: "Die Änderung konnte nicht angewendet werden. Erneut versuchen.", none: "Eine bearbeitbare Ebene auswählen",
+     keys: {
+-      transformMove: "Ziehen verschiebt die Ebene oder die ausgewählten Pixel. Pfeiltasten verschieben um 1 Pixel, Umschalt und Pfeiltasten um 10.",
++      transformMove: "Ziehen verschiebt die Ebene oder die ausgewählten Pixel. Pfeiltasten verschieben um 1 Pixel, Umschalt und Pfeiltasten um 10. Eingabe wählt die Ebene in der Ansichtsmitte, Umschalt und Eingabe fügen sie hinzu oder entfernen sie.",
+       transformFree: "Anfasser ziehen skaliert, außerhalb einer Ecke ziehen dreht, Strg-Ziehen an einer Kante neigt. Tabulator wechselt Anfasser und Drehpunkt, Pfeiltasten verschieben, Alt und Pfeiltasten ändern die Größe, Komma und Punkt drehen, h und v spiegeln, Eingabe wendet an, Escape bricht ab.",
+       transformCrop: "Ein Rechteck oder seine Anfasser ziehen. Pfeiltasten verschieben es, Alt und Pfeiltasten ändern die Größe, Eingabe schneidet die Leinwand zu, Escape bricht ab.",
+     },
+@@ -98,7 +100,7 @@
+   }, [session, synced]);
+ }
+ 
+-export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJson, selectionJson, pixelSelectionJson, paintTarget, camera, container, dispatch, onWheel, onPreview, snap = point => point }: {
++export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJson, selectionJson, pixelSelectionJson, paintTarget, camera, container, dispatch, onWheel, onPreview, snap = point => point, autoSelect, pick }: {
+   readonly tool: TransformTool;
+   readonly documentJson: string;
+   readonly assetsJson: string;
+@@ -113,6 +115,9 @@
+   readonly onPreview: (preview: TransformPreview) => void;
+   /** 🧲️ Snaps a point in document coordinates to the view's grid and guides. */
+   readonly snap?: Snap;
++  readonly autoSelect: boolean;
++  /** 👆️ The topmost layer with pixels under a point of the view. */
++  readonly pick: (at: Point) => PickHit | null;
+ }) {
+   const { i18n } = useTranslation();
+   const language = i18n.resolvedLanguage?.split("-")[0];
+@@ -121,7 +126,13 @@
+   const selection = useMemo<SelectionSpans | null>(() => {
+     try { return pixelSelectionJson ? (parsePixelLayerSelectionV1(JSON.parse(pixelSelectionJson)) as SelectionSpans) : null; } catch { return null; }
+   }, [pixelSelectionJson]);
+-  const selectedIds = useMemo(() => { try { return JSON.parse(selectionJson) as string[]; } catch { return []; } }, [selectionJson]);
++  const incoming = useMemo<readonly string[]>(() => { try { return JSON.parse(selectionJson) as string[]; } catch { return []; } }, [selectionJson]);
++  const [pending, setPending] = useState<PendingSelection | null>(null);
++  const resolved = resolveSelection(pending, incoming);
++  const resolvedKey = JSON.stringify(resolved.ids);
++  const selectedIds = useMemo(() => JSON.parse(resolvedKey) as string[], [resolvedKey]);
++  const picking = useRef(false);
++  useEffect(() => { if (pending && !resolved.pending) setPending(null); });
+   const subjects = useMemo(() => transformSubjects(documentJson, assetExtentsJson, selectedIds, tool, paintTarget, selection), [documentJson, assetExtentsJson, selectedIds, tool, paintTarget, selection]);
+   const page = useMemo(() => documentCanvas(documentJson), [documentJson]);
+   const bounds = tool === "transformCrop" ? page : null;
+@@ -142,7 +153,7 @@
+   useEffect(() => camera.subscribe(() => setRedraw(value => value + 1)), [camera]);
+   const moved = !!current.state && !isIdentity(current.state);
+ 
+-  useEffect(() => { setFocus(0); gesture.current = null; }, [subjectKey]);
++  useEffect(() => { setFocus(0); if (picking.current) picking.current = false; else gesture.current = null; }, [subjectKey]);
+   useEffect(() => {
+     const host = container.current;
+     if (!host) return;
+@@ -279,6 +290,10 @@
+     else send("transformLayer", { layerId: subject.layerId, controls: value });
+   };
+ 
++  const select = (ids: string[]) => {
++    setPending({ previous: pending?.previous ?? incoming, ids });
++    void dispatch("interactionSelect", world3dSelectionActionArgs("layers", "layer", ids, "replace"));
++  };
+   const down = (event: PointerEvent<HTMLDivElement>) => {
+     const screen = view();
+     if (event.button !== 0 || !screen) return;
+@@ -290,10 +305,21 @@
+       if (now.crop) gesture.current = { pointerId: event.pointerId, from: world, crop: cropHit(now.crop, screen, at), start: now.crop };
+       return;
+     }
+-    const subject = subjects[0], inverse = subject && invert2d(subject.world);
+-    if (!subject || !inverse || !now.state) { setAnnouncement(text?.none ?? ""); return; }
+-    const handle = tool === "transformMove" ? ({ kind: "move" } as const) : hitTest(subject.frame, now.state, multiply(screen, subject.world), at, event.ctrlKey || event.metaKey);
+-    if (handle) gesture.current = { pointerId: event.pointerId, from: apply(inverse, world), handle, start: now.state };
++    let subject = subjects[0], state = now.state;
++    const pixels = !!selection && selection.layerId === selectedIds[0];
++    if (tool === "transformMove" && !pixels && autoSelectArmed(autoSelect, event.ctrlKey || event.metaKey)) {
++      const ids = pickedSelection(selectedIds, pick(at), event.shiftKey);
++      if (ids) {
++        picking.current = true;
++        select(ids);
++        subject = transformSubjects(documentJson, assetExtentsJson, ids, tool, paintTarget, null)[0];
++        state = subject ? initialState(subject.frame) : null;
++      }
++    }
++    const inverse = subject && invert2d(subject.world);
++    if (!subject || !inverse || !state) { setAnnouncement(text?.none ?? ""); return; }
++    const handle = tool === "transformMove" ? ({ kind: "move" } as const) : hitTest(subject.frame, state, multiply(screen, subject.world), at, event.ctrlKey || event.metaKey);
++    if (handle) gesture.current = { pointerId: event.pointerId, from: apply(inverse, world), handle, start: state };
+   };
+   const move = (event: PointerEvent<HTMLDivElement>) => {
+     const active = gesture.current, screen = view();
+@@ -341,6 +367,13 @@
+       handled(); cancel(); setAnnouncement(text?.cancelled ?? "");
+       return;
+     }
++    if (key === "Enter" && tool === "transformMove") {
++      handled();
++      const area = container.current?.getBoundingClientRect();
++      const ids = area && !event.repeat ? pickedSelection(selectedIds, pick([area.width / 2, area.height / 2]), event.shiftKey) : null;
++      if (ids) select(ids);
++      return;
++    }
+     if (key === "Enter") { handled(); if (!event.repeat) commit(); return; }
+     if (tool === "transformCrop") {
+       const next = now.crop && cropKeyStep(now.crop, key, modifiers);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx
+@@ -8,9 +8,9 @@
+ import { pixelLayers } from "../✍️editing/🟦️.ts";
+ import { hidePreviewed } from "../✍️editing/🔄️transform/🟦️.ts";
+ 
+-export type ViewAids = Readonly<{ rulers: boolean; grid: boolean; gridSpacing: number; guides: boolean; snapping: boolean }>;
++export type ViewAids = Readonly<{ rulers: boolean; grid: boolean; gridSpacing: number; guides: boolean; snapping: boolean; autoSelect: boolean }>;
+ 
+-const DEFAULT_VIEW_AIDS: ViewAids = { rulers: false, grid: false, gridSpacing: 32, guides: true, snapping: true };
++const DEFAULT_VIEW_AIDS: ViewAids = { rulers: false, grid: false, gridSpacing: 32, guides: true, snapping: true, autoSelect: true };
+ 
+ const labels = {
+   en: {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🧪️tests/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🧪️tests/🟦️.tsx
+@@ -7,7 +7,7 @@
+ 
+ const documentJson = JSON.stringify({ canvas: { x: 0, y: 0, width: 512, height: 512 }, guides: fixture.picks[0]!.guides, layers: [] });
+ const render = (rulers: boolean, guides: boolean) => renderToStaticMarkup(
+-  <ViewAidsOverlay documentJson={documentJson} assetExtentsJson="{}" aids={{ rulers, grid: false, gridSpacing: 32, guides, snapping: true }} grabGuides camera={observedCameraRefV1({ x: 0, y: 0, zoom: 1 })} container={{ current: null }} dispatch={() => {}} onWheel={() => {}} />,
++  <ViewAidsOverlay documentJson={documentJson} assetExtentsJson="{}" aids={{ rulers, grid: false, gridSpacing: 32, guides, snapping: true, autoSelect: true }} grabGuides camera={observedCameraRefV1({ x: 0, y: 0, zoom: 1 })} container={{ current: null }} dispatch={() => {}} onWheel={() => {}} />,
+ );
+ 
+ test("shown rulers and guides are reachable controls", () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -35,6 +35,7 @@
+ import { ContentEditingOverlay } from "./✍️editing/🔤️content/🟦️.tsx";
+ import { contentTools } from "./✍️editing/🔤️content/🟦️.ts";
+ import { TransformOverlay, useTransformPreview } from "./✍️editing/🔄️transform/🟦️.tsx";
++import { ZoomOverlay } from "./✍️editing/🔍️zoom/🟦️.tsx";
+ import { isTransformTool } from "./✍️editing/🔄️transform/🟦️.ts";
+ import { keyboardCameraStep } from "./✍️editing/⌨️keyboard/🟦️.ts";
+ import { useViewSnap, ViewAidsOverlay } from "./📏️view-aids/🟦️.tsx";
+@@ -195,6 +196,7 @@
+     cameraJson: () => '{"x":0,"y":0,"zoom":1}',
+     setViewMode: () => {},
+     pickTargetsAtScreenJson: () => "[]",
++    pickLayerAtScreenJson: () => "null",
+     marqueeHitsJson: () => "[]",
+     navigatorFitCameraJson: () => '{"x":0,"y":0,"zoom":1}',
+     navigatorViewportOverlayJson: () => '{"x":0,"y":0,"width":0,"height":0}',
+@@ -878,9 +880,10 @@
+       {!isNavigator && !isViewer ? (
+         <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
+       ) : null}
+-      {!isNavigator && !isViewer && !contentTools.has(scene.activeUtility) && <PixelEditingOverlay documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} />}
++      {!isNavigator && !isViewer && !contentTools.has(scene.activeUtility) && scene.activeUtility !== "zoomCanvas" && <PixelEditingOverlay documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} />}
+       {!isNavigator && !isViewer && <ContentEditingOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} activeUtility={scene.activeUtility} shapeKind={scene.editingOptions.paintTools?.shapeKind ?? "rectangle"} shapeSides={scene.editingOptions.paintTools?.shapeSides ?? 3} textEdit={scene.textEdit} camera={cameraRef} container={containerRef} dispatch={dispatch} />}
+-      {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} />}
++      {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} autoSelect={scene.editingOptions.viewAids?.autoSelect ?? true} pick={at => JSON.parse(sessionRef.current?.pickLayerAtScreenJson(at[0], at[1]) ?? "null")} />}
++      {!isNavigator && !isViewer && scene.activeUtility === "zoomCanvas" && <ZoomOverlay camera={cameraRef} container={containerRef} onCameraChange={(next, ended) => { previewCamera(next); if (ended) dispatchCamera(); }} onWheel={onWheel} />}
+       {!isNavigator && !isViewer && <ViewAidsOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} aids={scene.editingOptions.viewAids} grabGuides={scene.activeUtility === "selectLayers"} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} />}
+       <ContextMenuController
+         title={contextMenuTitleLabel}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
+@@ -187,6 +187,7 @@
+   cameraJson(): string;
+   setViewMode(mode: string, layerId?: string | null): void;
+   pickTargetsAtScreenJson(sx: number, sy: number): string;
++  pickLayerAtScreenJson(sx: number, sy: number): string;
+   marqueeHitsJson(queryJson: string): string;
+   navigatorFitCameraJson(viewportW: number, viewportH: number): string;
+   navigatorViewportOverlayJson(contentCameraJson: string, contentViewportJson: string): string;

@@ -31,5 +31,9 @@
     "sum": 5.0,
     "halfExtents": [1.0, 1.5, 2.0],
     "limitedTo": { "neuronId": "volume", "neurons": ["box", "depth", "height", "volume", "width"] }
-  }
+  },
+  "documentRefusals": [
+    { "name": "no bound document", "pack": null, "code": "artifact-inference.document-missing" },
+    { "name": "undecodable document", "pack": [0, 1, 2], "code": "flow.evaluation.document" }
+  ]
 }

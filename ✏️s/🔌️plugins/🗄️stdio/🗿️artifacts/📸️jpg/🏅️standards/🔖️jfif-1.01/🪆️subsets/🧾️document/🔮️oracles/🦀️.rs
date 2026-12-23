@@ -9,6 +9,12 @@ pub fn oracle_decode_luma(input: &[u8]) -> Result<(u32,u32,Vec<u8>),String> {
 }
 
 
+/// 🎨️ Independent JPEG RGB output through the existing image test interface.
+pub fn oracle_decode_rgb(input: &[u8]) -> Result<(u32,u32,Vec<u8>),String> {
+    let image=image::load_from_memory_with_format(input,image::ImageFormat::Jpeg).map_err(|error|error.to_string())?.into_rgb8();
+    Ok((image.width(),image.height(),image.into_raw()))
+}
+
 /// 🎚️ Independent image encoder controlled by an explicit physical export request.
 pub fn oracle_encode_rgba(width:u32,height:u32,pixels:&[u8],quality:u8)->Result<Vec<u8>,String> {
     use image::ImageEncoder;

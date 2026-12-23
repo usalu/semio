@@ -14,6 +14,8 @@
     "escape": { "enum": ["commit", "cancel"] },
     "closing": { "type": "boolean" },
     "limit": { "type": "integer", "minimum": 1 },
+    "live": { "type": "boolean" },
+    "revision": { "type": "integer", "minimum": 0 },
     "lines": {
       "type": "array",
       "items": {

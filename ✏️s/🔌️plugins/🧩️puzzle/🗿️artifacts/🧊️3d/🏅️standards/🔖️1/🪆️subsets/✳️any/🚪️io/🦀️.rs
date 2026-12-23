@@ -8,10 +8,10 @@ extern crate semio_os_kernel as vcs;
 extern crate semio_framework_value_derive as value_derive;
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_puzzle_3d_model::PUZZLE3D_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_puzzle_3d_model::PUZZLE3D_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -21,6 +21,8 @@ pub mod derived_composition {
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.puzzle.puzzle3d", standard: StandardId("1"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
+    const DEP_GLTF: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") };
+    const DEP_ZIP: Dialect = Dialect { artifact_kind: "s.stdio.zip", standard: StandardId("2.0"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
 
     pub struct Puzzle3dComposerComposition;
@@ -30,7 +32,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            &[DIALECT, DEP_JSON, DEP_TXT, DEP_GLTF, DEP_ZIP]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -63,6 +65,24 @@ pub mod derived_composition {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
                     }
                 }
+                if source.dialect == DEP_GLTF {
+                    let bytes: Vec<u8> = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
+                        AnalyzeSource::Binary(b) => b.to_vec(),
+                    };
+                    if let Ok(snapshot) = crate::import::deserializers::artifacts::gltf::v2_0::any::deserialize_bytes(&bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Low, diagnostics: Vec::new() });
+                    }
+                }
+                if source.dialect == DEP_ZIP {
+                    let bytes: Vec<u8> = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
+                        AnalyzeSource::Binary(b) => b.to_vec(),
+                    };
+                    if let Ok(snapshot) = crate::import::deserializers::artifacts::zip::v2_0::any::deserialize_bytes(&bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    }
+                }
             }
             Err(ComposeError { message: "Puzzle3dComposerComposition: no source in a known read dialect".into(), diagnostics: Vec::new() })
         }
@@ -73,6 +93,9 @@ pub use derived_composition::*;
 
 
 #[path="🔣️json/🦀️.rs"] pub mod json_native;
+
+#[path = "🧊️assembly/🦀️.rs"]
+pub mod assembly;
 
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
@@ -199,6 +222,78 @@ pub mod export {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod gltf {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod obj {
+                #[path = "."]
+                pub mod v3_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🗽️obj/🔖️3.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod stl {
+                #[path = "."]
+                pub mod v_ascii {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod ply {
+                #[path = "."]
+                pub mod v1_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod png {
+                #[path = "."]
+                pub mod v1_2 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod zip {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod json {
                 #[path = "."]
                 pub mod v_rfc8259 {
@@ -231,6 +326,30 @@ pub mod import {
     pub mod deserializers {
         #[path = "."]
         pub mod artifacts {
+            #[path = "."]
+            pub mod gltf {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod zip {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
             #[path = "."]
             pub mod json {
                 #[path = "."]

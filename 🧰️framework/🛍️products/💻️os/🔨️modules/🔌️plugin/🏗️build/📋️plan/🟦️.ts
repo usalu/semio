@@ -88,6 +88,7 @@ function resolvePlaygroundFilter(filterPlugin: string): ResolvedPlaygroundFilter
 
 /** 🎯️ Resolves a raw filter to the crate pluginId `generatePluginRegistry`'s `filterPlaygroundPlugin` option expects, or `undefined` for the unfiltered/studio case. */
 function resolveCatalogFilterPluginId(filterPlugin?: string, catalog: CatalogSelection<ComponentSourceOwnerV1> = readGeneratedCatalogProjection()): string | undefined {
+  if (filterPlugin && catalog.playgrounds.some((row) => row.variant === filterPlugin && row.guests !== undefined)) return filterPlugin;
   return filterPlugin && !projectedHostPluginFilter(catalog, filterPlugin) ? resolvePlaygroundFilter(filterPlugin).pluginId : undefined;
 }
 

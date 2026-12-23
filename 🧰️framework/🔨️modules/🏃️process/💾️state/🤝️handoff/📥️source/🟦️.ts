@@ -68,7 +68,7 @@ export async function recheckNativePersistentStateReleaseProofV1(token:NativePer
  const port=parent.port;
  const check=port.check?.bind(port);
  if(maintenance&&!check)throw Error("Actual old State journal check required");
- const current=maintenance&&check?(await observeNativeStorageMaintenanceJournalV1({...options,port:{withOperation:port.withOperation.bind(port),observe:port.observe.bind(port),recheck:port.recheck.bind(port),check}})).state:await observeNativeStorageStateV1(options);
+ const current=maintenance&&check?(await observeNativeStorageMaintenanceJournalV1({...options,port:{withJournal:port.withJournal.bind(port),withOperation:port.withOperation.bind(port),observe:port.observe.bind(port),recheck:port.recheck.bind(port),check}})).state:await observeNativeStorageStateV1(options);
  if(current.allocations.some(row=>row.id===scope.record.allocation||row.owner===policy.owner||row.owner.startsWith(policy.owner+":")))throw Error("Original State allocation remains in Products");
  if(!scope.live)throw Error("Old State release proof ended");
 }

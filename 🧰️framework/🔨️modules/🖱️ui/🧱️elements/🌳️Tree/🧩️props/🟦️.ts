@@ -53,6 +53,8 @@ export interface TreeSectionProps {
  **/
 export interface SortableTreeItemProps {
   id: string;
+  /** 🗝️ The authored node key of the row, stamped as `data-ui-node-key`: what a scripted or assistive reader finds the row by when its name is model data or changes with the language. */
+  nodeKey?: string;
   label?: React.ReactNode;
   ariaLabel?: string;
   icon?: React.ReactNode;
@@ -84,6 +86,8 @@ export interface TreeItemProps {
   label?: React.ReactNode;
   ariaLabel?: string;
   id?: string;
+  /** 🗝️ The authored node key of the row, stamped as `data-ui-node-key`: what a scripted or assistive reader finds the row by when its name is model data or changes with the language. */
+  nodeKey?: string;
   icon?: React.ReactNode;
   children?: React.ReactNode;
   onClick?: (event: React.MouseEvent) => void;

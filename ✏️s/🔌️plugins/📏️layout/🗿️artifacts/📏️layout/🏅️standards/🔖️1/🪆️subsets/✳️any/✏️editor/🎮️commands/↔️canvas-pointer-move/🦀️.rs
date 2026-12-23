@@ -2,9 +2,9 @@
 //!
 //! 🎯️ Batched (design L4 / §2 D): the host folds every DOM `pointermove` of one turn into ONE
 //! command whose `samples` carry every canvas-pixel position oldest-first; `x`/`y` stay the LAST
-//! sample. Layout has no drag gesture on this surface — a move is a hover hit-test only — so the
-//! batch collapses to its last sample (intermediate hovers are moot once a newer one exists).
+//! sample. A hover and a drag both read only the last sample: intermediate positions are moot once a newer one exists.
 
+use crate::canvas::gesture::PointerSample;
 use crate::canvas::page_or_first;
 use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
 use crate::config::LayoutConfig;
@@ -38,28 +38,7 @@ fn hit_test_at(doc: &LayoutSnapshot, config: &LayoutWindowConfig, sx: f64, sy: f
 }
 //#endregion 🔖️Shared
 
-//#region 🔖️CanvasPointerDown
-//#endregion 🔖️CanvasPointerDown
-
-//#region 🔖️CanvasPointerMove
-//#endregion 🔖️CanvasPointerMove
-
-//#region 🔖️CanvasPointerUp
-//#endregion 🔖️CanvasPointerUp
-
-//#region 🔖️CanvasDragOver
-//#endregion 🔖️CanvasDragOver
-
-//#region 🔖️CanvasDragLeave
-//#endregion 🔖️CanvasDragLeave
-
-//#region 🔖️SetCamera
-//#endregion 🔖️SetCamera
-
-//#region 🔖️CanvasDrop
-//#endregion 🔖️CanvasDrop
-
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 pub struct CanvasPointerMove {
     pub surface_id: Option<String>,
     pub x: f64,
@@ -70,6 +49,18 @@ pub struct CanvasPointerMove {
     /// (unbatched) wire — [`CanvasPointerMove::last_sample`] then yields `[x, y]`.
     #[value(default)]
     pub samples: Vec<[f64; 2]>,
+    #[value(default)]
+    pub world_x: Option<f64>,
+    #[value(default)]
+    pub world_y: Option<f64>,
+    #[value(default)]
+    pub shift: bool,
+    #[value(default)]
+    pub alt: bool,
+    #[value(default)]
+    pub ctrl: bool,
+    #[value(default)]
+    pub meta: bool,
 }
 
 impl CanvasPointerMove {
@@ -86,6 +77,16 @@ impl CanvasPointerMove {
     /// 🧵️ The newest sample of the batch (`[x, y]` on a legacy wire).
     pub fn last_sample(&self) -> [f64; 2] {
         self.samples.last().copied().unwrap_or([self.x, self.y])
+    }
+
+    /// 🖱️ The gesture sample of the newest position on the Blueprint surface; `None` for any other surface.
+    pub fn sample(&self, config: &LayoutWindowConfig) -> Option<PointerSample> {
+        surface_is_blueprint(self.surface_id.as_deref()).then(|| PointerSample {
+            extend: self.shift,
+            duplicate: self.alt,
+            free: self.ctrl || self.meta,
+            ..PointerSample::at(config, self.last_sample(), [self.width, self.height], [self.world_x, self.world_y])
+        })
     }
 }
 

@@ -1,0 +1,12 @@
+# Change groups, engine part: hand-over (23 December, night)
+
+**Stage:** `~/.local/share/semio/change-groups-engine-stage`, after `history-paths-port-stage`. Do not land: no Rust in it has been compiled or tested.
+
+**Written:** one holds read per publish pass (A1); one refused member holds its set until the set is 300 s old (A2, with a changed engine test); one write per conflict row (B2); a row that holds nothing never displaces one that holds (B1); a group hold ends after 20 minutes; a daemon start rolls back interrupted sets (B4). TypeScript twin and the set simulation (Python oracle) are green.
+
+**Missing:**
+1. Compile and test. Workers refused all three crates (memory, headroom). Refresh the port's files in `change-groups-engine-check` if that stage changed, then on a free hub: `repo stage cargo ~/.local/share/semio/change-groups-engine-check -- test -p semio-framework-replica-engine-sets -p semio-framework-replica-engine-follow`, then `-- build -p semio-framework-replica-daemon`. The engine test crate (changed for A2) needs a run too.
+2. The TypeScript twin of B1 in `openConflictsV1`; the TypeScript gate twin of A2.
+3. **Edits dropped on one base.** `hold_stale_puts` (`⚙️engine/🦀️.rs`) holds a put as `stale-writer` when its base is older than the head, and records it only in `.cache/f/held-stale.jsonl`: no conflict row, the author is not told. Vectors: `🌊️flow/Cargo.toml` m17 `0085334487` (hlc 1798058990581, base `fca9b8fd16`) against m21 `5ddc340d34` (1798060565012, same base); `🏔️gisterrain/Cargo.toml` m17 `7e8a53ee39` (1798059189353, base `0ac9f40fac`) against m21 `a152c17537` (1798060574019, same base). Proposed: (a) `note_held` also appends `conflict-detected`, `held:false`, reason `stale-base`, naming both; (b) author side in TypeScript, no rollout needed: from the journals, another origin's version older than my put by the grace time, which is neither my content nor my base, means mine was held; write a row and one notice line. A later save by that author on top of their own text may be admitted over the other version (inferred from the code, not tested), so the notice must say: take theirs in first. Three-way merge only after that, on the author's machine. Neither the guard nor `repo land change publish` notices this today.
+
+**Watching:** a background wait wakes this session 60 minutes after the guard file appears in live; criteria in `change-groups-state-2026-12-23.md`.

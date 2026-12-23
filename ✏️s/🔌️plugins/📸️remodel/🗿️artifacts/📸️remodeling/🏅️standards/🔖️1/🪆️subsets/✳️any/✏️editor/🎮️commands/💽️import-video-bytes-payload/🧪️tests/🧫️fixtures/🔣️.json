@@ -17,6 +17,19 @@
       }
     }
   ],
+  "limited": [
+    {
+      "id": "over-the-limit",
+      "frames": ["jpeg", "jpeg", "jpeg", "jpeg", "jpeg"],
+      "stride": 1,
+      "maximum": 2,
+      "imported": 2,
+      "notice": {
+        "en": "2 frames are spread over the whole video clip.mp4: the frame limit is reached, the sampling step would keep 5.",
+        "de": "2 Frames werden über das gesamte Video „clip.mp4“ verteilt: Das Frame-Limit ist erreicht, die Abtastschrittweite ergäbe 5."
+      }
+    }
+  ],
   "videos": [
     {
       "id": "all-decodable",

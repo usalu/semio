@@ -1,0 +1,915 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/quoted-ask.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/quoted-ask.rs
+index 81760065b..f879bead6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/quoted-ask.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/quoted-ask.rs
+@@ -10,7 +10,7 @@ fn quoted(history: bool) -> u64 {
+     let directory = std::env::temp_dir().join(format!("quoted-ask-{}-{history}", std::process::id()));
+     let _ = fs::remove_dir_all(&directory);
+     fs::create_dir_all(directory.join("cargo-peak-hints/metadata")).unwrap();
+-    fs::write(directory.join("cargo-peak-hints/metadata").join(format!("{package}.json")), json!({"version":1,"megabytes":quote["closureHintMegabytes"]}).to_string()).unwrap();
++    fs::write(directory.join("cargo-peak-hints/metadata").join(format!("{package}.json")), json!({"version":2,"megabytes":quote["closureHintMegabytes"]}).to_string()).unwrap();
+     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+     if history {
+         let samples: Vec<Value> = (0..quote["samples"].as_u64().unwrap()).map(|index| json!({"atMs":now-index*1000,"ratioBasisPoints":10000,"activeMilliseconds":1000,"peakAtMilliseconds":500,"peakMegabytes":quote["peakMegabytes"]})).collect();
+@@ -39,7 +39,7 @@ fn fetch_keeps_its_own_measured_peak_but_not_an_unrelated_compiler_peak() {
+     let directory = std::env::temp_dir().join(format!("fetch-quoted-{}", std::process::id()));
+     let _ = fs::remove_dir_all(&directory);
+     fs::create_dir_all(directory.join("cargo-peak-hints/linked")).unwrap();
+-    fs::write(directory.join("cargo-peak-hints/linked/unrelated.json"), json!({"version":1,"megabytes":quote["compilerHintMegabytes"]}).to_string()).unwrap();
++    fs::write(directory.join("cargo-peak-hints/linked/unrelated.json"), json!({"version":2,"megabytes":quote["compilerHintMegabytes"]}).to_string()).unwrap();
+     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+     let samples: Vec<Value> = (0..quote["samples"].as_u64().unwrap()).map(|index| json!({"atMs":now-index*1000,"ratioBasisPoints":10000,"activeMilliseconds":1000,"peakAtMilliseconds":500,"peakMegabytes":quote["peakMegabytes"]})).collect();
+     fs::write(directory.join("estimates.json"), json!({"version":1,"measure":"footprint","classes":{"cargo:fetch":{"samples":samples}}}).to_string()).unwrap();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json
+index 16008b865..0546caa11 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json
+@@ -40,7 +40,7 @@
+         "typicalUnitMegabytes": 1088,
+         "subcommandUnitMegabytes": {"check": 640},
+         "subcommandUnitSource": "Tree peaks of the 16 learned `cargo:check` runs of the host capacity estimates (ticket REPO-RUST-CONTROL-PLANE-END-TO-END, capacity-queue.md): median 300 MB, 15 of 16 at most 795 MB, the five `semio-framework-repo-cli` runs 470 to 795 MB including the orchestrating process; a check emits metadata only. 640 MB prices a check unit at the largest of those minus the learned orchestrator, with the supplemental unit growth covering a larger unit.",
+-        "peakHints": {"directory": "cargo-peak-hints", "version": 1, "maximumMegabytes": 9007199254740991, "packagePattern": "^[A-Za-z0-9_-]{1,120}$", "reasoning": "A broker that grows its grant or refuses a unit above it leaves the predicted peak of that unit here, one record per package and unit kind (`<directory>/<metadata|linked>/<package>.json`, `{version, megabytes}`, the largest wins): a metadata unit (`check`, `clippy`) peaks far below a linked one. A sizing never asks for such a record before its first unit: a Cargo invocation requires the orchestrating process and one unit of its subcommand to start, and each further unit asks for its own peak when it is due. A reader of the records reads the kind of its subcommand. A class naming one package reads at the largest record over that package and its dependency closure; every other class (a workspace, a whole subcommand) the largest record over the packages of the `Cargo.lock` of its own workspace (read from the directory of `--manifest-path`, else the working directory, upwards), never at a package outside it; without a record the default unit of the subcommand applies. / Ein Eintrag je Paket und Einheitenart (`metadata` fuer `check`/`clippy`, sonst `linked`). Keine Bemessung verlangt einen solchen Eintrag vor der ersten Einheit: ein Cargo-Aufruf braucht zum Start den Orchestrierungsprozess und eine Einheit seines Unterbefehls, jede weitere Einheit fragt ihre Spitze an, wenn sie dran ist. Eine Klasse mit einem Paket liest den groessten Eintrag ueber das Paket und seine Abhaengigkeitshuelle, jede andere den groessten Eintrag ueber die Pakete der `Cargo.lock` des eigenen Workspace (vom Verzeichnis des `--manifest-path`, sonst vom Arbeitsverzeichnis aufwaerts); ohne Eintrag gilt die Standardeinheit des Unterbefehls.", "metadataSubcommands": ["check", "clippy"], "unitlessSubcommands": ["fetch"], "unnamedPackage": "manifest-lock",  "namedPackage": "dependency-closure"},
++        "peakHints": {"directory": "cargo-peak-hints", "version": 2, "maximumMegabytes": 9007199254740991, "packagePattern": "^[A-Za-z0-9_-]{1,120}$", "reasoning": "A broker that grows its grant or refuses a unit above it leaves the predicted peak of that unit here, one record per package and unit kind (`<directory>/<metadata|linked>/<package>.json`, `{version, megabytes}`, the largest wins): a metadata unit (`check`, `clippy`) peaks far below a linked one. A sizing never asks for such a record before its first unit: a Cargo invocation requires the orchestrating process and one unit of its subcommand to start, and each further unit asks for its own peak when it is due. A reader of the records reads the kind of its subcommand. A class naming one package reads at the largest record over that package and its dependency closure; every other class (a workspace, a whole subcommand) the largest record over the packages of the `Cargo.lock` of its own workspace (read from the directory of `--manifest-path`, else the working directory, upwards), never at a package outside it; without a record the default unit of the subcommand applies. / Ein Eintrag je Paket und Einheitenart (`metadata` fuer `check`/`clippy`, sonst `linked`). Keine Bemessung verlangt einen solchen Eintrag vor der ersten Einheit: ein Cargo-Aufruf braucht zum Start den Orchestrierungsprozess und eine Einheit seines Unterbefehls, jede weitere Einheit fragt ihre Spitze an, wenn sie dran ist. Eine Klasse mit einem Paket liest den groessten Eintrag ueber das Paket und seine Abhaengigkeitshuelle, jede andere den groessten Eintrag ueber die Pakete der `Cargo.lock` des eigenen Workspace (vom Verzeichnis des `--manifest-path`, sonst vom Arbeitsverzeichnis aufwaerts); ohne Eintrag gilt die Standardeinheit des Unterbefehls.", "metadataSubcommands": ["check", "clippy"], "unitlessSubcommands": ["fetch"], "unnamedPackage": "manifest-lock",  "namedPackage": "dependency-closure"},
+         "orchestration": {"floorMegabytes": 1024, "floorSource": "phys_footprint (peak) of three live `repo cargo --store=shared` drivers on the 16 GiB Mac, 2026-12-05: 836 MB, 847 MB and 762 MB, 617-638 MB held while idle (ticket GET-NORM-PLUGIN-WORKING-END-TO-END, orchestrator-memory-2026-12-05.md); the held source-snapshot cut of ~180k files was ~300 MB of JS objects and is now one byte buffer plus 24 bytes of index per file (about 45 MB), so 1024 MB covers the highest observed peak of the former layout", "baseMegabytes": 300, "perUnitKilobytes": 1024, "marginBasisPoints": 1500, "hintDirectory": "cargo-units", "floorEnvironment": "SEMIO_CARGO_ORCHESTRATION_FLOOR", "source": "ps rss of the orchestrating process killed by the warden at 1960 MB for a graph of about 1660 units (semio-s-composition-laws, test generation3d-app-laws-editor-unit): base 300 MB plus 1 MB per unit"},
+         "unitPeakSource": "ps rss of the largest process per rustc crate over every build of 2026-11-27 (ticket PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES, unit-peaks.md section 2.3): 2006 MB for the test crate kernel_event_receiving (class 2150 MB), 1445 MB for semio_framework_kernel (class 1450 MB), 33 to 1064 MB for the other 129 of 131 units (class 1088 MB). The macOS release build ec245d93531f measured the Repo CLI library at 1429.3 MiB and the executable at 1355.7 MiB (classes 1536 MiB and 1450 MiB)."
+       }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-record.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-record.json
+index 4f946e20e..60a9d265a 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-record.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-record.json
+@@ -2,7 +2,7 @@
+   {
+     "name": "largest exactly portable JavaScript integer remains a valid written hint",
+     "stored": {
+-      "version": 1,
++      "version": 2,
+       "megabytes": 9007199254740990
+     },
+     "candidate": 9007199254740991,
+@@ -12,7 +12,7 @@
+   {
+     "name": "an excessive stored integer is ignored and can be replaced",
+     "stored": {
+-      "version": 1,
++      "version": 2,
+       "megabytes": 9007199254740992
+     },
+     "candidate": 1668,
+@@ -22,7 +22,7 @@
+   {
+     "name": "an excessive writer value leaves a valid stored estimate intact",
+     "stored": {
+-      "version": 1,
++      "version": 2,
+       "megabytes": 1668
+     },
+     "candidate": 9007199254740992,
+@@ -30,9 +30,9 @@
+     "afterWrite": 1668
+   },
+   {
+-    "name": "wrong record version is ignored and can be replaced",
++    "name": "a record of the older resident measurement is dropped and can be replaced",
+     "stored": {
+-      "version": 2,
++      "version": 1,
+       "megabytes": 5000
+     },
+     "candidate": 1668,
+@@ -42,7 +42,7 @@
+   {
+     "name": "a quoted estimate is ignored and can be replaced",
+     "stored": {
+-      "version": 1,
++      "version": 2,
+       "megabytes": "5000"
+     },
+     "candidate": 1668,
+@@ -52,7 +52,7 @@
+   {
+     "name": "a zero estimate is ignored and an excessive writer value cannot replace it",
+     "stored": {
+-      "version": 1,
++      "version": 2,
+       "megabytes": 0
+     },
+     "candidate": 9007199254740992,
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🦀️.rs
+new file mode 100644
+index 000000000..ac0ca5f13
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🦀️.rs
+@@ -0,0 +1,231 @@
++//! 🌳️ The memory one compiler and every process below it (its linker) hold: resident pages, the live pressure charge and the owned part the host cannot drop.
++//! @see ./🧬️schema/🔣️.json
++
++/// 📐️ `OwnedPeakPolicyV1` of the schema; a test holds both together.
++const SAMPLE_MILLISECONDS: u64 = 100;
++const COVERAGE_BASIS_POINTS: u64 = 8000;
++const MAXIMUM_PROCESSES: usize = 4096;
++
++/// ⏲️ The pause between two samples of a running tree.
++pub(super) fn sample_interval() -> std::time::Duration { std::time::Duration::from_millis(SAMPLE_MILLISECONDS) }
++
++/// 🌳️ One sample of a process tree, in bytes.
++#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
++pub(super) struct TreeSample {
++    pub resident: u64,
++    pub charged: u64,
++    pub owned: u64,
++    pub largest_resident: u64,
++}
++
++/// 📈️ The peaks over every sample of one compiler run.
++#[derive(Debug, Clone, Copy, Default)]
++pub(super) struct TreePeak {
++    owned: u64,
++    largest_resident: u64,
++}
++
++impl TreePeak {
++    pub(super) fn observe(&mut self, sample: TreeSample) {
++        self.owned = self.owned.max(sample.owned);
++        self.largest_resident = self.largest_resident.max(sample.largest_resident);
++    }
++
++    /// ⚖️ The owned peak when the samples covered the reaped peak, else zero: an unmeasured unit is charged its resident peak.
++    pub(super) fn owned_peak(&self, reaped_peak: u64) -> u64 { covered_owned(self.largest_resident, self.owned, reaped_peak) }
++}
++
++fn covered_owned(largest_resident: u64, owned: u64, reaped_peak: u64) -> u64 {
++    if reaped_peak == 0 || u128::from(largest_resident) * 10_000 < u128::from(reaped_peak) * u128::from(COVERAGE_BASIS_POINTS) { 0 } else { owned }
++}
++
++#[cfg(target_os = "macos")]
++mod host {
++    use super::TreeSample;
++
++    /// 🍎️ `struct rusage_info_v4` (`<sys/resource.h>`): the identity and 35 counters.
++    #[repr(C)]
++    struct RusageInfoV4 {
++        uuid: [u8; 16],
++        counters: [u64; 35],
++    }
++
++    const RESIDENT: usize = 6;
++    const FOOTPRINT: usize = 7;
++    const LIFETIME_FOOTPRINT: usize = 28;
++
++    unsafe extern "C" {
++        fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut RusageInfoV4) -> i32;
++        fn proc_listchildpids(parent: i32, buffer: *mut i32, size: i32) -> i32;
++    }
++
++    pub(super) fn sample(root: u32, maximum: usize) -> Option<TreeSample> {
++        let mut pending = vec![i32::try_from(root).ok()?];
++        let mut seen = 0;
++        let mut total = TreeSample::default();
++        while let Some(pid) = pending.pop() {
++            seen += 1;
++            if seen > maximum { return None; }
++            let mut info = std::mem::MaybeUninit::<RusageInfoV4>::zeroed();
++            if unsafe { proc_pid_rusage(pid, 4, info.as_mut_ptr()) } != 0 { continue; }
++            let info = unsafe { info.assume_init() };
++            total.resident += info.counters[RESIDENT];
++            total.charged += info.counters[FOOTPRINT];
++            total.owned += info.counters[LIFETIME_FOOTPRINT].max(info.counters[FOOTPRINT]);
++            total.largest_resident = total.largest_resident.max(info.counters[RESIDENT]);
++            let mut children = [0i32; 256];
++            if unsafe { proc_listchildpids(pid, children.as_mut_ptr(), std::mem::size_of_val(&children) as i32) } > 0 {
++                pending.extend(children.iter().copied().filter(|&child| child > 0 && child != pid));
++            }
++        }
++        (total.resident > 0).then_some(total)
++    }
++}
++
++#[cfg(target_os = "linux")]
++mod host {
++    use super::TreeSample;
++
++    fn parent_of(stat: &str) -> Option<u32> { stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok() }
++
++    fn field(status: &str, name: &str) -> u64 {
++        status.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix(':')).and_then(|rest| rest.split_whitespace().next()?.parse::<u64>().ok()).map_or(0, |kib| kib * 1024)
++    }
++
++    pub(super) fn sample(root: u32, maximum: usize) -> Option<TreeSample> {
++        let mut children: std::collections::HashMap<u32, Vec<u32>> = std::collections::HashMap::new();
++        for entry in std::fs::read_dir("/proc").ok()?.flatten() {
++            let Some(pid) = entry.file_name().to_str().and_then(|name| name.parse::<u32>().ok()) else { continue };
++            let Some(parent) = std::fs::read_to_string(entry.path().join("stat")).ok().and_then(|stat| parent_of(&stat)) else { continue };
++            children.entry(parent).or_default().push(pid);
++        }
++        let mut pending = vec![root];
++        let mut seen = 0;
++        let mut total = TreeSample::default();
++        while let Some(pid) = pending.pop() {
++            seen += 1;
++            if seen > maximum { return None; }
++            if let Ok(status) = std::fs::read_to_string(format!("/proc/{pid}/status")) {
++                let resident = field(&status, "VmRSS");
++                let owned = field(&status, "RssAnon") + field(&status, "RssShmem") + field(&status, "VmSwap");
++                total.resident += resident;
++                total.owned += owned;
++                total.charged += resident.max(owned);
++                total.largest_resident = total.largest_resident.max(resident);
++            }
++            pending.extend(children.get(&pid).into_iter().flatten().copied());
++        }
++        (total.resident > 0).then_some(total)
++    }
++}
++
++#[cfg(not(any(target_os = "macos", target_os = "linux")))]
++mod host {
++    pub(super) fn sample(_root: u32, _maximum: usize) -> Option<super::TreeSample> { None }
++}
++
++/// 📸️ Samples the tree below `root` now, `None` where the platform measures no tree this way.
++pub(super) fn sample(root: u32) -> Option<TreeSample> { host::sample(root, MAXIMUM_PROCESSES) }
++
++/// 🪟️ A job object holding one compiler and every process it starts: Windows measures the committed peak of the whole tree itself.
++#[cfg(windows)]
++pub(super) struct Job(isize);
++
++#[cfg(windows)]
++mod job {
++    #[repr(C)]
++    #[derive(Default)]
++    pub struct BasicLimits {
++        pub per_process_user_time: i64,
++        pub per_job_user_time: i64,
++        pub limit_flags: u32,
++        pub minimum_working_set: usize,
++        pub maximum_working_set: usize,
++        pub active_process_limit: u32,
++        pub affinity: usize,
++        pub priority_class: u32,
++        pub scheduling_class: u32,
++    }
++
++    #[repr(C)]
++    #[derive(Default)]
++    pub struct ExtendedLimits {
++        pub basic: BasicLimits,
++        pub io: [u64; 6],
++        pub process_memory_limit: usize,
++        pub job_memory_limit: usize,
++        pub peak_process_memory_used: usize,
++        pub peak_job_memory_used: usize,
++    }
++
++    #[link(name = "kernel32")]
++    unsafe extern "system" {
++        pub fn CreateJobObjectW(attributes: *const std::ffi::c_void, name: *const u16) -> isize;
++        pub fn AssignProcessToJobObject(job: isize, process: isize) -> i32;
++        pub fn QueryInformationJobObject(job: isize, class: i32, information: *mut ExtendedLimits, length: u32, returned: *mut u32) -> i32;
++        pub fn CloseHandle(handle: isize) -> i32;
++    }
++}
++
++#[cfg(windows)]
++impl Job {
++    pub(super) fn holding(process: isize) -> Option<Self> {
++        let handle = unsafe { job::CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
++        if handle == 0 { return None; }
++        let job = Self(handle);
++        (unsafe { job::AssignProcessToJobObject(job.0, process) } != 0).then_some(job)
++    }
++
++    /// 📈️ The peak committed bytes of every process of the job together, zero when Windows refuses the query.
++    pub(super) fn peak_committed(&self) -> u64 {
++        let mut limits = job::ExtendedLimits::default();
++        let length = std::mem::size_of::<job::ExtendedLimits>() as u32;
++        if unsafe { job::QueryInformationJobObject(self.0, 9, &mut limits, length, std::ptr::null_mut()) } == 0 { return 0; }
++        limits.peak_job_memory_used as u64
++    }
++}
++
++#[cfg(windows)]
++impl Drop for Job {
++    fn drop(&mut self) { unsafe { job::CloseHandle(self.0) }; }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_tree_measurement_counts_only_when_it_saw_the_peak() {
++        for row in include_str!("🧪️tests/🔣️coverage.tsv").lines() {
++            let mut cells = row.split('\t');
++            let name = cells.next().expect("name");
++            let mut number = || cells.next().expect("cell").parse::<u64>().expect("number");
++            let mut peak = TreePeak::default();
++            peak.observe(TreeSample { largest_resident: number(), owned: number(), ..TreeSample::default() });
++            assert_eq!(peak.owned_peak(number()), number(), "{name}");
++        }
++    }
++
++    #[test]
++    fn the_constants_equal_the_policy_of_the_schema() {
++        let schema = include_str!("🧬️schema/🔣️.json");
++        for (name, value) in [("sampleMilliseconds", SAMPLE_MILLISECONDS), ("coverageBasisPoints", COVERAGE_BASIS_POINTS), ("maximumProcesses", MAXIMUM_PROCESSES as u64)] {
++            assert!(schema.contains(&format!("\"{name}\": {value}")), "{name}");
++        }
++    }
++
++    #[cfg(any(target_os = "macos", target_os = "linux"))]
++    #[test]
++    fn the_sample_of_a_tree_counts_its_children() {
++        let alone = sample(std::process::id()).expect("own tree");
++        let mut child = std::process::Command::new("sh").args(["-c", "sleep 5"]).spawn().expect("child");
++        std::thread::sleep(std::time::Duration::from_millis(300));
++        let with_child = sample(std::process::id()).expect("own tree with a child");
++        let below = sample(child.id()).expect("child tree");
++        child.kill().expect("kill");
++        child.wait().expect("reap");
++        assert!(alone.resident > 0 && alone.owned > 0);
++        assert!(below.resident > 0 && below.resident < with_child.resident);
++        assert!(with_child.resident >= with_child.largest_resident);
++    }
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🧪️tests/🔣️coverage.tsv b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🧪️tests/🔣️coverage.tsv
+new file mode 100644
+index 000000000..61ac85696
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🧪️tests/🔣️coverage.tsv
+@@ -0,0 +1,6 @@
++the linker was seen at its peak	4500000000	2100000000	4618960896	2100000000
++exactly the coverage	800	300	1000	300
++the short peak was missed	799	300	1000	0
++only the compiler was sampled, the linker never	300000000	250000000	4618960896	0
++nothing was sampled	0	0	1000	0
++no reaped peak	10	10	0	0
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🧬️schema/🔣️.json
+new file mode 100644
+index 000000000..adad11055
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌳️owned-peak/🧬️schema/🔣️.json
+@@ -0,0 +1,10 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Owned peak of a compiler process tree",
++  "definitions": {
++    "OwnedPeakPolicyV1": {
++      "description": "A tree measurement counts only when its samples saw one process at coverageBasisPoints of the peak resident size the operating system reports for the reaped compiler; otherwise the unit stays unmeasured and is charged its resident peak.",
++      "const": { "sampleMilliseconds": 100, "coverageBasisPoints": 8000, "maximumProcesses": 4096 }
++    }
++  }
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
+index 37b7f25a8..be1506ecb 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
+@@ -35,6 +35,13 @@ export function unitPressuredV1(peak: Readonly<{ peakRssBytes: number; peakCharg
+   return peak.swapped || peak.peakChargedBytes - peak.peakRssBytes >= pressureChargedMinimumBytes && peak.peakChargedBytes > pressureChargedFactor * peak.peakRssBytes;
+ }
+ 
++/** 🪙️ What a measured unit is charged: the memory it owns (`peakOwnedBytes`, footprint on macOS, anonymous and shared pages on Linux, private commit on Windows, summed over the compiler and its linker) plus `mappedShareBasisPoints` of the resident pages above it, which are mapped input files the host can drop. `null` for a unit whose owned peak was never measured: it is measured again, never derived from its resident peak.
++ * @see ./🧪️tests/🪙️charged-estimate/🟦️.ts */
++export function chargedPeakBytesV1(peak: Readonly<{ peakRssBytes: number; peakOwnedBytes?: number }>): number | null {
++  if (!peak.peakOwnedBytes) return null;
++  return peak.peakOwnedBytes + Math.ceil(Math.max(0, peak.peakRssBytes - peak.peakOwnedBytes) * LEARNED_PEAKS_POLICY_V1.mappedShareBasisPoints / 10000);
++}
++
+ /** 🚦️ The estimate a unit is admitted with: its prediction, unless that exceeds what this host can ever carry (`capacityBytes`) while its trusted history fits, then the trusted estimate. A unit is never held for ever by an inflated forecast (a cancellation record, a link floor, a conservative fallback) that its own trusted measurements contradict.
+  * @see ./🧪️tests/🚦️forward-progress/🟦️.ts */
+ export function forwardProgressBytesV1(input: Readonly<{ predictedBytes: number; trustedBytes: number | null; capacityBytes: number }>): number {
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json
+new file mode 100644
+index 000000000..b41260685
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json
+@@ -0,0 +1,9 @@
++[
++ {"name": "near real test link, 4.30 GiB resident", "peakRssBytes": 4618960896, "peakOwnedBytes": 2167771960, "chargedBytes": 2780569194},
++ {"name": "complete relink of one test closure", "peakRssBytes": 2081144832, "peakOwnedBytes": 1215826008, "chargedBytes": 1432155714},
++ {"name": "complete relink, small", "peakRssBytes": 902545408, "peakOwnedBytes": 364512552, "chargedBytes": 499020766},
++ {"name": "owned above resident counts in full", "peakRssBytes": 268435456, "peakOwnedBytes": 1073741824, "chargedBytes": 1073741824},
++ {"name": "nothing mapped", "peakRssBytes": 1048576, "peakOwnedBytes": 1048576, "chargedBytes": 1048576},
++ {"name": "row stored before the owned peak was measured", "peakRssBytes": 6719291392, "chargedBytes": null},
++ {"name": "owned peak never sampled", "peakRssBytes": 6719291392, "peakOwnedBytes": 0, "chargedBytes": null}
++]
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts
+new file mode 100644
+index 000000000..5361d1273
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts
+@@ -0,0 +1,9 @@
++import{expect,test}from"bun:test";
++import{Database}from"bun:sqlite";
++import{LEARNED_PEAKS_POLICY_V1,chargedPeakBytesV1}from"../../🟦️.ts";
++import rows from"./🔣️.json" with{type:"json"};
++
++test("a unit is charged its owned memory plus a share of the mapped pages, and an unmeasured one nothing derived",()=>{
++ using db=new Database(":memory:");const oracle=db.query("SELECT CASE WHEN COALESCE(?2,0)=0 THEN NULL ELSE ?2+(MAX(0,?1-?2)*?3+9999)/10000 END AS charged");
++ for(const row of rows){const owned=(row as{peakOwnedBytes?:number}).peakOwnedBytes;expect(chargedPeakBytesV1({peakRssBytes:row.peakRssBytes,peakOwnedBytes:owned}),row.name).toBe(row.chargedBytes);expect((oracle.get(row.peakRssBytes,owned??null,LEARNED_PEAKS_POLICY_V1.mappedShareBasisPoints) as{charged:number|null}).charged,row.name).toBe(row.chargedBytes);}
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json
+index ed73382d5..d484414d3 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json
+@@ -16,7 +16,11 @@
+         "unitHistoryGrowthFactor": 1.1,
+         "forecastSizeToleranceBasisPoints": 2500,
+     "pressureChargedFactor": 2,
+-    "pressureChargedMinimumBytes": 268435456
++    "pressureChargedMinimumBytes": 268435456,
++        "mappedShareBasisPoints": 2500,
++        "largeResidentBytes": 1610612736,
++        "ownedStorePrefix": "tree-units",
++        "largeLinkLockFile": "large-link.lock"
+       }
+     },
+     "ObservationV1": {
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml
+index 43c0d6fab..69937ce4a 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml
+@@ -19,7 +19,7 @@ path = "../../../🎰️jobserver/🔮️oracles/🦀️.rs"
+ jobserver = "=0.1.35"
+ 
+ [package.metadata.semio.admission]
+-protocol = "437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66"
++protocol = "90b56a1e5d1365dc134a8fbfa7bfae7f2ed72b0bd68dedb4b7fd2fe188ccb9d9"
+ 
+ [workspace]
+ members = ["."]
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json
+index cef4102cf..c1dcfa913 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json
+@@ -1 +1 @@
+-{"withoutGrowthDigest":"9dc0003d115f0f66fe43e9dc8a7f1ac15261aa00ed17708f24b62bc374cc9e12","currentDigest":"437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66","definition":"HeadroomV1","addedProperty":"growthRequired","addedConstraint":"allOf"}
++{"withoutGrowthDigest":"1bc75d7e06937cfb1381ff72d5de840ebb35427c991334aacd1d799d2e405e88","currentDigest":"90b56a1e5d1365dc134a8fbfa7bfae7f2ed72b0bd68dedb4b7fd2fe188ccb9d9","definition":"HeadroomV1","addedProperty":"growthRequired","addedConstraint":"allOf"}
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+index 9dea3abd3..d938c0581 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+@@ -99,7 +99,7 @@ export function parentCompilerMemoryAllowanceBytesV1(environment:Readonly<Record
+ export type AdmitRequestV1 = Readonly<{ alone?: boolean; v: 1; op: "admit"; pass: string; pid: number; crate: string; package: string; version: string; target: string; crateTypes: readonly string[]; outDir: string; extraFilename: string; source: string; manifestDir: string; primary: boolean; emitsLink: boolean; buildScriptOutDir: string | null; externs: readonly string[]; localInputKey?: string; codegenUnits?: number; lto?: "off" | "thin" | "other" }>;
+ 
+ /** 🏁️ The wrapper's completion report (`DoneReportV1`). */
+-export type DoneReportV1 = Readonly<{ v: 1; op: "done"; exit: number; peakRssBytes: number; userMs: number; sysMs: number; startMs: number; endMs: number; rmetaMs: number | null }>;
++export type DoneReportV1 = Readonly<{ v: 1; op: "done"; exit: number; peakRssBytes: number; peakOwnedBytes?: number; userMs: number; sysMs: number; startMs: number; endMs: number; rmetaMs: number | null }>;
+ 
+ /** 📦️ The measurements recorded when a cached unit was first built (`ProvenanceV1`). */
+ export type CachedProvenanceV1 = Readonly<{ peakRssBytes: number; userMs: number; sysMs: number; wallMs: number; rmetaOffsetMs: number | null }>;
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
+index d9ab6144c..7d8ff19dc 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
+@@ -16,6 +16,8 @@
+ mod admitted;
+ #[path = "🔖️owned-growth/🦀️.rs"]
+ mod owned_growth;
++#[path = "🌳️owned-peak/🦀️.rs"]
++mod owned_peak;
+ pub(crate) use owned_growth::Capability as VerifiedOwnedCompilerInput;
+ 
+ /// 🧬️ Session ownership inside the rustc wrapper: rustc inherits the owner token Cargo's owning `repo` session tagged, and that session's sentinel and sweep already cover it.
+@@ -263,6 +265,7 @@ fn now_ms() -> u64 {
+ struct Usage {
+     exit: i32,
+     peak_rss: u64,
++    peak_owned: u64,
+     user_ms: u64,
+     sys_ms: u64,
+ }
+@@ -418,13 +421,13 @@ fn reap(child: &mut std::process::Child) -> Usage {
+     {
+         let (mut status, mut usage) = (0i32, unix::Rusage::default());
+         while unsafe { unix::wait4(child.id() as i32, &mut status, 0, &mut usage) } < 0 {
+-            if std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted { return Usage { exit: 1, peak_rss: 0, user_ms: 0, sys_ms: 0 }; }
++            if std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted { return Usage { exit: 1, peak_rss: 0, peak_owned: 0, user_ms: 0, sys_ms: 0 }; }
+         }
+         let signal = status & 0x7f;
+         let exit = if signal == 0 { (status >> 8) & 0xff } else { 128 + signal };
+         let scale = if cfg!(target_os = "macos") { 1 } else { 1024 };
+         let millis = |time: &unix::Timeval| (time.sec as u64) * 1000 + (time.usec as u64) / 1000;
+-        Usage { exit, peak_rss: usage.maxrss.max(0) as u64 * scale, user_ms: millis(&usage.utime), sys_ms: millis(&usage.stime) }
++        Usage { exit, peak_rss: usage.maxrss.max(0) as u64 * scale, peak_owned: 0, user_ms: millis(&usage.utime), sys_ms: millis(&usage.stime) }
+     }
+     #[cfg(windows)]
+     {
+@@ -436,7 +439,7 @@ fn reap(child: &mut std::process::Child) -> Usage {
+         let (mut creation, mut ended, mut kernel, mut user) = Default::default();
+         unsafe { windows::GetProcessTimes(handle, &mut creation, &mut ended, &mut kernel, &mut user) };
+         let millis = |time: windows::FileTime| (((time.high as u64) << 32) | time.low as u64) / 10_000;
+-        Usage { exit, peak_rss: counters.peak_working_set_size as u64, user_ms: millis(user), sys_ms: millis(kernel) }
++        Usage { exit, peak_rss: counters.peak_working_set_size as u64, peak_owned: 0, user_ms: millis(user), sys_ms: millis(kernel) }
+     }
+ }
+ 
+@@ -1127,6 +1130,9 @@ fn observe_compiler(rustc: &OsString, args: &[OsString], broker: &Arc<Broker>, s
+     let finished = Arc::new(AtomicBool::new(false));
+     let mut forwarder = None;
+     let sampler = std::cell::RefCell::new(None);
++    let tree = Arc::new(Mutex::new(owned_peak::TreePeak::default()));
++    #[cfg(windows)]
++    let job = std::cell::RefCell::new(None);
+     let mut start = |child: &mut std::process::Child| {
+         let stderr = child.stderr.take().expect("piped compiler stderr");
+         let observed_rmeta = Arc::clone(rmeta_ms);
+@@ -1142,16 +1148,28 @@ fn observe_compiler(rustc: &OsString, args: &[OsString], broker: &Arc<Broker>, s
+                 line.clear();
+             }
+         }));
+-        let (broker, finished, probe) = (Arc::clone(broker), Arc::clone(&finished), ProcessProbe::of(child));
++        let (broker, finished, probe, tree, root) = (Arc::clone(broker), Arc::clone(&finished), ProcessProbe::of(child), Arc::clone(&tree), child.id());
++        #[cfg(windows)]
++        {
++            use std::os::windows::io::AsRawHandle;
++            *job.borrow_mut() = owned_peak::Job::holding(child.as_raw_handle() as isize);
++        }
+         *sampler.borrow_mut() = Some(std::thread::spawn(move || {
++            let observe = || {
++                let sample = owned_peak::sample(root);
++                if let Some(sample) = sample { tree.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).observe(sample); }
++                sample.map(|sample| ProcessMemorySample { resident_bytes: sample.resident, charged_bytes: sample.charged })
++            };
+             while !finished.load(Ordering::Acquire) {
+-                if broker.send(&running_progress(probe.memory())).is_err() { return; }
++                let progress = observe().or_else(|| probe.memory());
++                if broker.send(&running_progress(progress)).is_err() { return; }
+                 for _ in 0..10 {
+                     if finished.load(Ordering::Acquire) { return; }
+                     #[cfg(windows)]
+                     broker.observe_pipe();
+                     if broker.lost.load(Ordering::Acquire) { return; }
+-                    std::thread::sleep(Duration::from_millis(100));
++                    std::thread::sleep(owned_peak::sample_interval());
++                    observe();
+                 }
+             }
+         }));
+@@ -1162,7 +1180,17 @@ fn observe_compiler(rustc: &OsString, args: &[OsString], broker: &Arc<Broker>, s
+     };
+     let outcome = admitted::run_observed(command, stop, &mut start, |child| {
+         stop_sampling();
+-        Ok(reap(child))
++        let mut usage = reap(child);
++        #[cfg(not(windows))]
++        {
++            usage.peak_owned = tree.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).owned_peak(usage.peak_rss);
++        }
++        #[cfg(windows)]
++        {
++            let committed = job.borrow().as_ref().map_or(0, owned_peak::Job::peak_committed);
++            usage.peak_owned = if committed == 0 { 0 } else { committed.max(usage.peak_rss) };
++        }
++        Ok(usage)
+     });
+     stop_sampling();
+     if let Some(forwarder) = forwarder { let _ = forwarder.join(); }
+@@ -1217,6 +1245,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path,
+             Ok(Observed::Reaped { reason: stop, observation }) => {
+                 reason = stop;
+                 usage.exit = observation.exit;
++                usage.peak_owned = if usage.peak_owned == 0 || observation.peak_owned == 0 { 0 } else { usage.peak_owned.max(observation.peak_owned) };
+                 usage.peak_rss = usage.peak_rss.max(observation.peak_rss);
+                 usage.user_ms = usage.user_ms.saturating_add(observation.user_ms);
+                 usage.sys_ms = usage.sys_ms.saturating_add(observation.sys_ms);
+@@ -1228,7 +1257,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path,
+     if broker.lost.load(Ordering::Acquire) && reason.is_none() { return Err(lost()); }
+     let end_ms = now_ms();
+     let rmeta = rmeta_ms.lock().ok().and_then(|slot| *slot).map(|at| at.to_string()).unwrap_or_else(|| "null".to_string());
+-    let report = broker.send(&format!("{{\"v\":1,\"op\":\"done\",\"exit\":{},\"peakRssBytes\":{},\"userMs\":{},\"sysMs\":{},\"startMs\":{},\"endMs\":{},\"rmetaMs\":{}}}\n", usage.exit, usage.peak_rss, usage.user_ms, usage.sys_ms, start_ms, end_ms, rmeta));
++    let report = broker.send(&format!("{{\"v\":1,\"op\":\"done\",\"exit\":{},\"peakRssBytes\":{},\"peakOwnedBytes\":{},\"userMs\":{},\"sysMs\":{},\"startMs\":{},\"endMs\":{},\"rmetaMs\":{}}}\n", usage.exit, usage.peak_rss, usage.peak_owned, usage.user_ms, usage.sys_ms, start_ms, end_ms, rmeta));
+     if reason.is_none() { report.map_err(|error| format!("broker report failed: {error}"))?; }
+     if let Some(error) = link_error { return Err(error); }
+     Ok(exit_code(usage.exit))
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+index 4ed699b90..254022f7b 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+@@ -785,6 +785,10 @@
+           "type": "integer",
+           "minimum": 0
+         },
++        "peakOwnedBytes": {
++          "type": "integer",
++          "minimum": 0
++        },
+         "userMs": {
+           "type": "integer",
+           "minimum": 0
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+index 7e11639d3..93058f74e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+@@ -79,9 +79,34 @@ pub fn component_final_key(key: &str, profile: &str, target: Option<&str>) -> bo
+     key_parts(key).is_some_and(|[_, key_target, key_profile, types]| key_target != "host" && target.is_none_or(|wanted| wanted == key_target) && key_profile == profile && types.split(',').any(|kind| kind == "cdylib"))
+ }
+ 
++/// 🪙️ What a measured peak is charged: the owned bytes plus `mappedShareBasisPoints` of the resident pages above them (mapped input files the host can drop); the whole resident peak when the owned one was not measured.
++/// @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts
++pub fn charged_peak(resident_bytes: u64, owned_bytes: u64) -> u64 {
++    if owned_bytes == 0 { return resident_bytes; }
++    let share = number("mappedShareBasisPoints") as u128;
++    let mapped = u128::from(resident_bytes.saturating_sub(owned_bytes));
++    owned_bytes.saturating_add(u64::try_from((mapped * share).div_ceil(10_000)).unwrap_or(u64::MAX))
++}
++
++/// 🏋️ Whether a unit is a large link that runs alone among the large ones: a carved unit, a unit whose resident peak reaches `largeResidentBytes`, or a linked final that was never measured.
++pub fn large_link(carved: bool, resident_bytes: u64, unmeasured_final: bool) -> bool {
++    carved || unmeasured_final || resident_bytes >= number("largeResidentBytes") as u64
++}
++
++/// 🔒️ The host-wide lock of the one large link, held while this broker runs one: `Ok(None)` while another process holds it.
++fn hold_large_link(directory: &Path) -> std::io::Result<Option<std::fs::File>> {
++    std::fs::create_dir_all(directory)?;
++    let file = std::fs::OpenOptions::new().create(true).truncate(false).read(true).write(true).open(directory.join(policy()["largeLinkLockFile"].as_str().expect("large link lock file")))?;
++    match file.try_lock() {
++        Ok(()) => Ok(Some(file)),
++        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
++        Err(std::fs::TryLockError::Error(error)) => Err(error),
++    }
++}
++
+ /// 🗂️ Every recorded peak of the component finals of `profile`: the evidence the cold component model reads.
+ pub fn component_final_peaks(history: &BTreeMap<String, Vec<Observation>>, profile: &str, target: Option<&str>) -> Vec<f64> {
+-    history.iter().filter(|(key, _)| component_final_key(key, profile, target)).flat_map(|(_, rows)| rows.iter().map(|row| row.peak_rss_bytes as f64)).collect()
++    history.iter().filter(|(key, _)| component_final_key(key, profile, target)).flat_map(|(_, rows)| rows.iter().map(|row| charged_peak(row.peak_rss_bytes, row.peak_owned_bytes) as f64)).collect()
+ }
+ 
+ /// 🧬️ The rows recorded for a source of comparable size: the forecast follows the unit's inputs, rows without a recorded size are stale.
+@@ -269,6 +294,9 @@ pub struct Observation {
+     pub v: u8,
+     pub key: String,
+     pub peak_rss_bytes: u64,
++    /// 🪙️ The peak memory the compiler and its linker owned, zero when the tree was not measured.
++    #[serde(default)]
++    pub peak_owned_bytes: u64,
+     pub output_bytes: u64,
+     pub wall_ms: u64,
+     pub cpu_ms: u64,
+@@ -308,7 +336,7 @@ pub fn read_history(path: &Path) -> BTreeMap<String, Vec<Observation>> {
+ pub fn history_path(store: &Path) -> PathBuf {
+     let os = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other };
+     let arch = match std::env::consts::ARCH { "aarch64" => "arm64", "x86_64" => "x64", other => other };
+-    store.join(policy()["storeDirectory"].as_str().expect("store directory")).join(format!("units-{os}-{arch}.jsonl"))
++    store.join(policy()["storeDirectory"].as_str().expect("store directory")).join(format!("{}-{os}-{arch}.jsonl", policy()["ownedStorePrefix"].as_str().expect("store prefix")))
+ }
+ 
+ /// 📥️ Appends one observation as a single line.
+@@ -513,7 +541,7 @@ struct Rss { charged_bytes: u64 }
+ 
+ #[derive(Deserialize)]
+ #[serde(rename_all = "camelCase")]
+-struct Done { exit: i64, peak_rss_bytes: u64, user_ms: u64, sys_ms: u64, start_ms: u64, end_ms: u64 }
++struct Done { exit: i64, peak_rss_bytes: u64, #[serde(default)] peak_owned_bytes: u64, user_ms: u64, sys_ms: u64, start_ms: u64, end_ms: u64 }
+ 
+ struct Entry {
+     waiter: Waiter,
+@@ -531,7 +559,7 @@ struct Entry {
+ }
+ 
+ #[derive(Default)]
+-struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor, unit_pressure: Option<warden::Pressure> }
++struct Book { entries: BTreeMap<u64, Entry>, large: Option<std::fs::File>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor, unit_pressure: Option<warden::Pressure> }
+ 
+ /// ⚙️ What a broker needs to start.
+ pub struct Config {
+@@ -615,6 +643,7 @@ impl Shared {
+         } else {
+             self.allowance()
+         };
++        if !book.entries.values().any(|entry| entry.running && entry.heavy) { book.large = None; }
+         let budget = budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), allowance, 0);
+         let charged: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.charged_bytes).sum();
+         book.frozen = admission_frozen(book.frozen, charged, budget, None);
+@@ -652,6 +681,15 @@ impl Shared {
+                 })
+             } else { (true, "fits") };
+             if !verdict.0 { entry.held = Some(verdict.1); continue; }
++            if entry.heavy && book.large.is_none() {
++                if let Some(directory) = self.config.hint_directory.as_deref().or(self.config.warden_directory.as_deref()) {
++                    match hold_large_link(directory) {
++                        Ok(Some(lock)) => book.large = Some(lock),
++                        Ok(None) => { entry.held = Some("large-link"); continue; }
++                        Err(_) => {}
++                    }
++                }
++            }
+             entry.held = None;
+             entry.running = true;
+             started = true;
+@@ -690,7 +728,8 @@ fn estimate(shared: &Shared, request: &AdmitRequest) -> (String, Waiter, u64, bo
+     let component = component_final.then(|| component_final_peaks(&history, &profile, Some(&request.target)));
+     let own = if component_final && exact.is_empty() { history.get(&key).cloned().unwrap_or_default() } else { Vec::new() };
+     let used = if !exact.is_empty() { &exact } else if !sibling.is_empty() { &sibling } else { &own };
+-    let peaks: Vec<f64> = used.iter().map(|row| row.peak_rss_bytes as f64).collect();
++    let peaks: Vec<f64> = used.iter().map(|row| charged_peak(row.peak_rss_bytes, row.peak_owned_bytes) as f64).collect();
++    let residents: Vec<f64> = used.iter().map(|row| row.peak_rss_bytes as f64).collect();
+     let cold_unit = exact.is_empty() && sibling.is_empty() && !component_final;
+     let lean = key_parts(&key).and_then(|parts| lto_of_profile(parts[2])).is_some_and(|name| name == "off" || name == "false");
+     let predicted = predict_peak_bytes(&peaks, &Cold { kloc: if cold_unit { lines as f64 / 1000.0 } else { 0.0 }, component: component.as_deref(), external, budget_bytes: if cold_unit { unit_ceiling::budget_bytes(&key).map(|bytes| bytes as f64) } else { None }, lean });
+@@ -698,7 +737,9 @@ fn estimate(shared: &Shared, request: &AdmitRequest) -> (String, Waiter, u64, bo
+         let recorded = semio_framework_capacity_run_request::cargo::recorded_peak_megabytes(&request.package, &request.crate_name, &request.crate_types).map(|megabytes| (megabytes << 20) as f64);
+         predicted.max(recorded.map_or_else(|| unit_ceiling::budget_bytes(&key).unwrap_or(0), |peak| predict_peak_bytes(&[peak], &Cold::default())))
+     } else { predicted };
+-    let heavy = key_parts(&key).is_some_and(|parts| parts[0].split_once('@').is_some_and(|(_, name)| unit_ceiling::carved(name, parts[1])));
++    let carved = key_parts(&key).is_some_and(|parts| parts[0].split_once('@').is_some_and(|(_, name)| unit_ceiling::carved(name, parts[1])));
++    let resident = if residents.is_empty() { predicted } else { predict_peak_bytes(&residents, &Cold::default()) };
++    let heavy = large_link(carved, resident, exact.is_empty() && sibling.is_empty() && (strict_native_link(request) || strict_wasm_link(request)));
+     let walls: Vec<f64> = used.iter().map(|row| row.wall_ms as f64).collect();
+     (key, Waiter { predicted_bytes: predicted, expected_wall_ms: expected_wall_ms(&walls), remaining_ms: used.last().map_or(0, |row| row.remaining_ms), arrival: 0, serial: false, heavy }, lines, cold_unit)
+ }
+@@ -904,7 +945,7 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
+             }
+             book = shared.lock();
+         }
+-        if shared.config.holds || shared.owned_port.get().is_some() { book = shared.reschedule(book).0; }
++        if shared.config.holds || shared.owned_port.get().is_some() || waiter.heavy { book = shared.reschedule(book).0; }
+     }
+     drop(book);
+     if !owned_live() || !funded_live() {
+@@ -1015,7 +1056,7 @@ fn record(shared: &Shared, request: &AdmitRequest, key: &str, lines: u64, done:
+     let entries: Vec<String> = std::fs::read_dir(&request.out_dir).map(|list| list.flatten().filter_map(|entry| entry.file_name().into_string().ok()).collect()).unwrap_or_default();
+     let output = unit_output_bytes(&artifact, &entries, &|name| std::fs::metadata(Path::new(&request.out_dir).join(name)).map_or(0, |meta| meta.len()));
+     let wall = done.end_ms.saturating_sub(done.start_ms);
+-    let row = Observation { v: 1, key: key.to_owned(), peak_rss_bytes: done.peak_rss_bytes, output_bytes: output, wall_ms: wall, cpu_ms: done.user_ms + done.sys_ms, remaining_ms: wall, at_ms: done.end_ms, lines: Some(lines) };
++    let row = Observation { v: 1, key: key.to_owned(), peak_rss_bytes: done.peak_rss_bytes, peak_owned_bytes: done.peak_owned_bytes, output_bytes: output, wall_ms: wall, cpu_ms: done.user_ms + done.sys_ms, remaining_ms: wall, at_ms: done.end_ms, lines: Some(lines) };
+     append_observation(&history_path(&shared.config.store), &row);
+     let mut history = shared.history.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+     let rows = history.entry(key.to_owned()).or_default();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
+index 85add586c..bd520adbb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
+@@ -79,7 +79,7 @@ fn start(name: &str, fake: Arc<Fake>, parent: Option<u64>, peak: u64, policy: gr
+     let directory = scratch(name);
+     let admit: broker::AdmitRequest = serde_json::from_value(request("big")).unwrap();
+     let key = broker::unit_key(&admit.package, &admit.crate_name, &admit.version, &admit.target, &admit.crate_types, "dev", admit.codegen_units, admit.lto.as_deref(), admit.emits_link);
+-    for at in 1..=3 { broker::append_observation(&broker::history_path(&directory), &Observation { v: 1, key: key.clone(), peak_rss_bytes: peak, output_bytes: 0, wall_ms: 1000, cpu_ms: 1000, remaining_ms: 0, at_ms: at, lines: Some(0) }); }
++    for at in 1..=3 { broker::append_observation(&broker::history_path(&directory), &Observation { v: 1, key: key.clone(), peak_rss_bytes: peak, peak_owned_bytes: 0, output_bytes: 0, wall_ms: 1000, cpu_ms: 1000, remaining_ms: 0, at_ms: at, lines: Some(0) }); }
+     let (logs, revoked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
+     let (sink, notes, gate) = (logs.clone(), revoked.clone(), fake.clone());
+     let growth = wired.then(|| growth::Growth::new(Arc::new(Wrapper(fake.clone()))).with_policy(policy).with_log(move |line| sink.lock().unwrap().push(line.to_owned())).on_revoked(move |reason| { notes.lock().unwrap().push(reason.to_owned()); while gate.hold.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(10)); } }));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
+index eb55dd82a..47d3816e8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
+@@ -39,7 +39,7 @@ fn the_broker_laws_equal_the_typescript_vectors() {
+         assert_eq!(serde_json::json!(kept), row["kept"], "{}", row["name"]);
+     }
+     for row in fixture["componentPools"].as_array().unwrap() {
+-        let history: std::collections::BTreeMap<String, Vec<Observation>> = row["history"].as_object().unwrap().iter().map(|(key, peaks)| (key.clone(), list::<f64>(peaks).into_iter().map(|peak| Observation { v: 1, key: key.clone(), peak_rss_bytes: peak as u64, output_bytes: 0, wall_ms: 0, cpu_ms: 0, remaining_ms: 0, at_ms: 0, lines: None }).collect())).collect();
++        let history: std::collections::BTreeMap<String, Vec<Observation>> = row["history"].as_object().unwrap().iter().map(|(key, peaks)| (key.clone(), list::<f64>(peaks).into_iter().map(|peak| Observation { v: 1, key: key.clone(), peak_rss_bytes: peak as u64, peak_owned_bytes: 0, output_bytes: 0, wall_ms: 0, cpu_ms: 0, remaining_ms: 0, at_ms: 0, lines: None }).collect())).collect();
+         let mut peaks = broker::component_final_peaks(&history, row["profile"].as_str().unwrap(), None);
+         peaks.sort_by(f64::total_cmp);
+         let mut expected: Vec<f64> = list(&row["peaks"]);
+@@ -90,7 +90,7 @@ fn a_metadata_unit_is_never_forecast_from_codegen_units() {
+         assert_eq!(key, row["key"].as_str().unwrap(), "{}", row["name"]);
+         key
+     }).collect();
+-    let codegen = Observation { v: 1, key: keys[1].clone(), peak_rss_bytes: fixture["codegenPeakMegabytes"].as_u64().unwrap() << 20, output_bytes: 1, wall_ms: 1, cpu_ms: 1, remaining_ms: 0, at_ms: 1, lines: Some(1000) };
++    let codegen = Observation { v: 1, key: keys[1].clone(), peak_rss_bytes: fixture["codegenPeakMegabytes"].as_u64().unwrap() << 20, peak_owned_bytes: 0, output_bytes: 1, wall_ms: 1, cpu_ms: 1, remaining_ms: 0, at_ms: 1, lines: Some(1000) };
+     let history = std::collections::BTreeMap::from([(keys[1].clone(), vec![codegen])]);
+     assert!(broker::sibling_history(&keys[0], 1000, &history, false).is_empty());
+     assert!(!broker::component_final_key(&keys[2], profile, None));
+@@ -115,7 +115,7 @@ fn the_unit_history_keeps_a_window_per_key_and_drops_torn_lines() {
+     assert_eq!(kept["p@k|host|dev|lib"].len(), 8);
+     let directory = scratch("history");
+     let path = broker::history_path(&directory);
+-    let row = Observation { v: 1, key: "p@k|host|dev|lib".into(), peak_rss_bytes: 7, output_bytes: 1, wall_ms: 2, cpu_ms: 3, remaining_ms: 4, at_ms: 5, lines: None };
++    let row = Observation { v: 1, key: "p@k|host|dev|lib".into(), peak_rss_bytes: 7, peak_owned_bytes: 0, output_bytes: 1, wall_ms: 2, cpu_ms: 3, remaining_ms: 4, at_ms: 5, lines: None };
+     broker::append_observation(&path, &row);
+     let mut text = std::fs::read_to_string(&path).unwrap();
+     text.push_str("{\"v\":1,\"key\":\"torn");
+@@ -267,6 +267,119 @@ mod socket {
+     }
+ }
+ 
++#[test]
++fn the_charged_peak_equals_the_typescript_vectors_and_an_unmeasured_unit_keeps_its_resident_peak() {
++    let rows = json(&disk("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json"));
++    for row in rows.as_array().expect("charged vectors") {
++        let resident = row["peakRssBytes"].as_u64().expect("resident peak");
++        let expected = row["chargedBytes"].as_u64().unwrap_or(resident);
++        assert_eq!(broker::charged_peak(resident, row["peakOwnedBytes"].as_u64().unwrap_or(0)), expected, "{}", row["name"]);
++    }
++}
++
++#[test]
++fn a_unit_is_large_by_its_resident_peak_its_carving_or_as_an_unmeasured_final() {
++    let threshold = 1610612736;
++    assert!(!broker::large_link(false, threshold - 1, false));
++    assert!(broker::large_link(false, threshold, false));
++    assert!(broker::large_link(true, 0, false));
++    assert!(broker::large_link(false, 0, true));
++}
++
++#[cfg(unix)]
++mod large {
++    use super::*;
++    use std::io::{BufRead, BufReader, Write};
++    use std::os::unix::net::UnixStream;
++    use std::time::Duration;
++
++    fn start(directory: &std::path::Path, name: &str, physical_bytes: u64) -> (broker::Broker, std::path::PathBuf) {
++        let endpoint = directory.join(name);
++        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes, parent_allowance_bytes: None, store: directory.join(format!("{name}-store")), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: Some(directory.join("capacity")) }).unwrap();
++        (broker, endpoint)
++    }
++
++    fn ask(endpoint: &std::path::Path, crate_name: &str, final_link: bool) -> (UnixStream, BufReader<UnixStream>) {
++        let mut request = json(&ADMISSION)["requests"]["valid"][0].clone();
++        request["crate"] = crate_name.into();
++        request["source"] = "/nowhere/lib.rs".into();
++        request["outDir"] = "/nowhere".into();
++        request["crateTypes"] = serde_json::json!([if final_link { "bin" } else { "rlib" }]);
++        request["primary"] = final_link.into();
++        request["emitsLink"] = true.into();
++        request["target"] = "host".into();
++        let mut stream = UnixStream::connect(endpoint).unwrap();
++        stream.set_read_timeout(Some(Duration::from_millis(300))).unwrap();
++        writeln!(stream, "{request}").unwrap();
++        let reader = BufReader::new(stream.try_clone().unwrap());
++        (stream, reader)
++    }
++
++    fn admitted(reader: &mut BufReader<UnixStream>, reads: u32) -> bool {
++        for _ in 0..reads {
++            let mut line = String::new();
++            if reader.read_line(&mut line).unwrap_or(0) > 0 && serde_json::from_str::<Value>(&line).is_ok_and(|row| row["admitted"] == true) { return true; }
++        }
++        false
++    }
++
++    fn finish(stream: &mut UnixStream, resident: u64, owned: u64, ended_at: u64) {
++        writeln!(stream, r#"{{"v":1,"op":"done","exit":0,"peakRssBytes":{resident},"peakOwnedBytes":{owned},"userMs":1,"sysMs":1,"startMs":1000,"endMs":{ended_at},"rmetaMs":null}}"#).unwrap();
++    }
++
++    #[test]
++    fn two_unmeasured_links_run_one_after_the_other_within_a_broker_and_across_brokers() {
++        let directory = scratch("large");
++        let (first_broker, first) = start(&directory, "a.sock", 64 << 30);
++        let (second_broker, second) = start(&directory, "b.sock", 64 << 30);
++        let mut one = ask(&first, "one", true);
++        assert!(admitted(&mut one.1, 20));
++        let mut two = ask(&first, "two", true);
++        let mut three = ask(&second, "three", true);
++        assert!(!admitted(&mut two.1, 4), "a second large link of the same broker waits");
++        assert!(!admitted(&mut three.1, 4), "a large link of another broker waits for the same host lock");
++        let mut small = ask(&second, "small", false);
++        assert!(admitted(&mut small.1, 20), "a small unit does not wait for the large link");
++        finish(&mut one.0, 4 << 30, 2 << 30, 1500);
++        let (first_next, other_next) = (admitted(&mut two.1, 10), admitted(&mut three.1, 10));
++        assert!(first_next != other_next, "exactly one of the two waiting large links starts");
++        drop((first_broker, second_broker));
++    }
++
++    #[test]
++    fn a_stored_value_that_is_too_small_is_overtaken_by_the_live_charge_and_then_replaced() {
++        let directory = scratch("too-small");
++        let (broker, endpoint) = start(&directory, "c.sock", 4 << 30);
++        let mut first = ask(&endpoint, "grows", false);
++        assert!(admitted(&mut first.1, 20));
++        finish(&mut first.0, 200 << 20, 100 << 20, 1500);
++        while broker.stats().completed < 1 { std::thread::sleep(Duration::from_millis(10)); }
++        let mut again = ask(&endpoint, "grows", false);
++        assert!(admitted(&mut again.1, 20));
++        writeln!(again.0, r#"{{"v":1,"op":"rss","bytes":3758096384,"chargedBytes":3758096384}}"#).unwrap();
++        std::thread::sleep(Duration::from_millis(200));
++        let mut beside = ask(&endpoint, "beside", false);
++        assert!(!admitted(&mut beside.1, 4), "nothing starts beside a unit that holds more than it was admitted with");
++        finish(&mut again.0, 3 << 30, 2 << 30, 2500);
++        assert!(admitted(&mut beside.1, 20));
++        while broker.stats().completed < 2 { std::thread::sleep(Duration::from_millis(10)); }
++        let history = broker::read_history(&broker::history_path(&directory.join("c.sock-store")));
++        let rows = history.iter().find(|(key, _)| key.contains("@grows|")).expect("recorded unit").1;
++        assert_eq!((rows[1].peak_rss_bytes, rows[1].peak_owned_bytes), (3 << 30, 2 << 30));
++        assert!(broker::large_link(false, broker::predict_peak_bytes(&[rows[1].peak_rss_bytes as f64], &broker::Cold::default()), false));
++        drop(broker);
++    }
++
++    #[test]
++    fn a_row_of_the_older_ledger_is_not_read() {
++        let directory = scratch("older");
++        std::fs::create_dir_all(directory.join("build-telemetry")).unwrap();
++        let older = broker::history_path(&directory).file_name().unwrap().to_string_lossy().replacen("tree-units", "units", 1);
++        std::fs::write(directory.join("build-telemetry").join(older), "{\"v\":1,\"key\":\"p@k|host|dev|lib\",\"peakRssBytes\":7,\"outputBytes\":1,\"wallMs\":2,\"cpuMs\":3,\"remainingMs\":4,\"atMs\":5}\n").unwrap();
++        assert!(broker::read_history(&broker::history_path(&directory)).is_empty());
++    }
++}
++
+ #[cfg(unix)]
+ #[path = "🌱️growth/🦀️.rs"]
+ mod growing;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json
+index 7f1e8e4e9..282a51692 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json
+@@ -206,7 +206,7 @@
+         "placementEnvironment": "SEMIO_BUILD_PASS_PLACEMENT",
+         "storeNamespace": "semio.build-telemetry/v1",
+         "storeDirectory": "build-telemetry",
+-        "storeFile": "units.jsonl",
++        "storeFile": "units.jsonl", "mappedShareBasisPoints": 2500, "largeResidentBytes": 1610612736, "ownedStorePrefix": "tree-units", "largeLinkLockFile": "large-link.lock",
+         "unitHistoryReadMaximumBytes": 16777216,
+         "unitHistoryReadMaximumLineBytes": 4096,
+         "unitHistoryGrowthFactor": 1.1,

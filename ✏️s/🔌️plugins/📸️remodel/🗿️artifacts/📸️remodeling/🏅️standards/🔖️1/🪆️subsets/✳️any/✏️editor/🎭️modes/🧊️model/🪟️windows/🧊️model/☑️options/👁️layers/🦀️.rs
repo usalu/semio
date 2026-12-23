@@ -38,6 +38,7 @@ pub fn measure(layers: &RemodelingLayerVisibility, labels: &RemodelingLabels) ->
             toggle("sparse", "sparkles", labels.layer_sparse, layers.sparse, "sparse"),
             toggle("cameras", "camera", labels.layer_cameras, layers.cameras, "cameras"),
             toggle("gcps", "crosshair", labels.layer_gcps, layers.gcps, "gcps"),
+            toggle("motion", "activity", labels.layer_motion, layers.motion, "motion"),
         ],
     }
 }

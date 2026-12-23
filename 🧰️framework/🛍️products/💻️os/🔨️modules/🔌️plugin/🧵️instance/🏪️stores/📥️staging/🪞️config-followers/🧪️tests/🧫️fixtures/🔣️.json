@@ -1,0 +1,321 @@
+{
+  "people": [
+    "ada",
+    "ben"
+  ],
+  "initial": {
+    "selection": "none",
+    "brush": "24"
+  },
+  "scenarios": [
+    {
+      "name": "undo restores the selection and redo applies it again",
+      "steps": [
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ada",
+          "edit": "crop",
+          "sets": {
+            "selection": "cropped"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "crop",
+          "expect": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "crop",
+          "expect": {
+            "selection": "cropped"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a newer selection stays through undo and redo",
+      "steps": [
+        {
+          "who": "ada",
+          "edit": "turn",
+          "sets": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "lasso"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "turn",
+          "expect": {
+            "selection": "lasso"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "turn",
+          "expect": {
+            "selection": "lasso"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a selection made after the undo stays through redo",
+      "steps": [
+        {
+          "who": "ada",
+          "edit": "turn",
+          "sets": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "turn",
+          "expect": {
+            "selection": "none"
+          }
+        },
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "wand"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "turn",
+          "expect": {
+            "selection": "wand"
+          }
+        }
+      ]
+    },
+    {
+      "name": "another setting changed in between does not count",
+      "steps": [
+        {
+          "who": "ada",
+          "edit": "turn",
+          "sets": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "choose": {
+            "brush": "80"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "turn",
+          "expect": {
+            "selection": "none",
+            "brush": "80"
+          }
+        }
+      ]
+    },
+    {
+      "name": "several edits step back and forth in order",
+      "steps": [
+        {
+          "who": "ada",
+          "edit": "turn",
+          "sets": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "edit": "nudge",
+          "sets": {
+            "selection": "moved"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "nudge",
+          "expect": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "turn",
+          "expect": {
+            "selection": "none"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "turn",
+          "expect": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "nudge",
+          "expect": {
+            "selection": "moved"
+          }
+        }
+      ]
+    },
+    {
+      "name": "each person only gets their own selection back",
+      "steps": [
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ada",
+          "edit": "turn",
+          "sets": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ben",
+          "choose": {
+            "selection": "ellipse"
+          }
+        },
+        {
+          "who": "ben",
+          "edit": "nudge",
+          "sets": {
+            "selection": "shifted"
+          }
+        },
+        {
+          "who": "ben",
+          "undo": "nudge",
+          "expect": {
+            "selection": "ellipse"
+          }
+        },
+        {
+          "who": "ada",
+          "expect": {
+            "selection": "turned"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "turn",
+          "expect": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ben",
+          "expect": {
+            "selection": "ellipse"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a second publication into the same edit keeps the value from before it",
+      "steps": [
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ada",
+          "edit": "drag",
+          "sets": {
+            "selection": "halfway"
+          }
+        },
+        {
+          "who": "ada",
+          "edit": "drag",
+          "sets": {
+            "selection": "dropped"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "drag",
+          "expect": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "drag",
+          "expect": {
+            "selection": "dropped"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a setting changed and changed back still counts as changed",
+      "steps": [
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "square"
+          }
+        },
+        {
+          "who": "ada",
+          "edit": "crop",
+          "sets": {
+            "selection": "none"
+          }
+        },
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "lasso"
+          }
+        },
+        {
+          "who": "ada",
+          "choose": {
+            "selection": "none"
+          }
+        },
+        {
+          "who": "ada",
+          "undo": "crop",
+          "expect": {
+            "selection": "none"
+          }
+        },
+        {
+          "who": "ada",
+          "redo": "crop",
+          "expect": {
+            "selection": "none"
+          }
+        }
+      ]
+    }
+  ]
+}

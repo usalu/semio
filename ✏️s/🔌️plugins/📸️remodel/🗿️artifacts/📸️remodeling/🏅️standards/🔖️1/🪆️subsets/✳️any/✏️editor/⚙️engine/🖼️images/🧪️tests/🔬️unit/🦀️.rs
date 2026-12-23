@@ -361,6 +361,16 @@ fn psnr_rgba8(a: &ImageRgba8, b: &ImageRgba8) -> f64 {
 }
 
 #[test]
+fn a_transparent_image_encodes_with_its_stored_colors() {
+    let mut image = ImageRgba8::new(16, 16);
+    image.data.chunks_exact_mut(4).for_each(|pixel| pixel.copy_from_slice(&[200, 200, 200, 0]));
+    let decoded = decode_jpeg(&encode_jpeg(&image, 100)).expect("decode succeeds");
+    let pixel = decoded.get_rgba(8, 8);
+    assert_eq!(pixel[3], 255);
+    assert!(pixel[..3].iter().all(|channel| channel.abs_diff(200) <= 2), "{pixel:?}");
+}
+
+#[test]
 fn jpeg_round_trip_gradient_meets_psnr_floor() {
     let img = gradient_rgba8(64, 48);
     let bytes = encode_jpeg(&img, 90);
@@ -429,9 +439,23 @@ fn jpeg_single_mcu_cosine_pattern_recovers_within_quantization_error() {
 }
 
 #[test]
-fn jpeg_progressive_marker_is_unsupported() {
-    let bytes = [0xFFu8, 0xD8, 0xFF, 0xC2, 0x00, 0x0B, 0x08, 0x00, 0x10, 0x00, 0x10, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01];
+fn jpeg_lossless_marker_is_unsupported() {
+    let bytes = [0xFFu8, 0xD8, 0xFF, 0xC3, 0x00, 0x0B, 0x08, 0x00, 0x10, 0x00, 0x10, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01];
     assert!(matches!(decode_jpeg(&bytes), Err(ImageError::UnsupportedJpeg(_))));
+}
+
+/// 📈️ The progressive files of the shared JPEG decoder decode through the remodel image path too.
+#[test]
+fn progressive_jpeg_decodes_like_its_baseline_twin() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🧪️tests/🧫️fixtures/📈️progressive/🔣️.json")).expect("fixture");
+    let bytes = |value: &serde_json::Value| {
+        let hex = value.as_str().expect("hex");
+        (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex byte")).collect::<Vec<u8>>()
+    };
+    for case in fixture["cases"].as_array().expect("cases") {
+        let progressive = decode_jpeg(&bytes(&case["progressive"])).expect("progressive");
+        assert_eq!(progressive.data, decode_jpeg(&bytes(&case["baseline"])).expect("baseline").data, "{}", case["name"]);
+    }
 }
 
 #[test]
@@ -512,7 +536,7 @@ fn maximum_admitted_png_scanline_stays_below_the_worker_ceiling() {
     }
 
     let mut oversized = encoded;
-    oversized[20..24].copy_from_slice(&65u32.to_be_bytes());
+    oversized[20..24].copy_from_slice(&(u32::try_from(MAX_STILL_PIXELS).expect("fits") / width + 1).to_be_bytes());
     let mut decoder = BoundedStillDecoder::new("image/png", compressed_rope(&oversized, 1_114_112));
     loop {
         let started = std::time::Instant::now();
@@ -647,4 +671,151 @@ fn accepted_worst_envelope_jpeg_and_malformed_entropy_steps_are_timed() {
             BoundedDecodeProgress::Complete(_) => panic!("malformed JPEG decoded"),
         }
     }
+}
+
+fn hex_bytes(value: &serde_json::Value) -> Vec<u8> {
+    let text = value.as_str().expect("hex text");
+    (0..text.len()).step_by(2).map(|at| u8::from_str_radix(&text[at..at + 2], 16).expect("hex byte")).collect()
+}
+
+fn photo_fixture(text: &str) -> serde_json::Value {
+    serde_json::from_str(text).expect("photo fixture")
+}
+
+fn mean_error(image: &ImageRgba8, rgb: &[u8]) -> f64 {
+    assert_eq!(image.data.len() / 4 * 3, rgb.len());
+    let total: u64 = image.data.chunks_exact(4).zip(rgb.chunks_exact(3)).flat_map(|(ours, theirs)| ours[..3].iter().zip(theirs)).map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
+    total as f64 / rgb.len() as f64
+}
+
+#[test]
+fn exif_written_by_libvips_is_read_back() {
+    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"))["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let metadata = read_jpeg_metadata(&hex_bytes(&case["jpeg"]));
+        assert_eq!(u64::from(metadata.orientation), case["orientation"].as_u64().unwrap(), "{name}");
+        assert_eq!(metadata.make.as_deref(), case["make"].as_str(), "{name}");
+        assert_eq!(metadata.model.as_deref(), case["model"].as_str(), "{name}");
+        let rational = |value: &serde_json::Value| value.as_array().map(|pair| pair[0].as_f64().unwrap() / pair[1].as_f64().unwrap());
+        assert_eq!(metadata.focal_length_mm, rational(&case["focalLength"]), "{name}");
+        assert_eq!(metadata.focal_length_35mm, case["focalLength35mm"].as_f64(), "{name}");
+        let (width, height) = (case["width"].as_u64().unwrap() as u32, case["height"].as_u64().unwrap() as u32);
+        let focal = metadata.focal_length_pixels((width, height), (width, height));
+        match case["focalPixels"].as_f64() {
+            Some(expected) => assert!((focal.unwrap() - expected).abs() < 1e-6, "{name}: {focal:?} != {expected}"),
+            None => assert_eq!(focal, None, "{name}"),
+        }
+    }
+}
+
+#[test]
+fn damaged_exif_yields_the_default_without_panicking() {
+    let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
+    let bytes = hex_bytes(&cases["cases"][0]["jpeg"]);
+    for end in 0..400.min(bytes.len()) {
+        let _ = read_jpeg_metadata(&bytes[..end]);
+    }
+    for at in 0..300.min(bytes.len()) {
+        let mut damaged = bytes.clone();
+        damaged[at] ^= 0xFF;
+        let _ = read_jpeg_metadata(&damaged);
+    }
+    assert_eq!(read_jpeg_metadata(b"not a photo"), PhotoMetadata::default());
+}
+
+#[test]
+fn every_orientation_turns_upright_like_libvips() {
+    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️orientation.json"))["cases"].as_array().unwrap() {
+        let orientation = case["orientation"].as_u64().unwrap() as u8;
+        let bytes = hex_bytes(&case["jpeg"]);
+        assert_eq!(read_jpeg_metadata(&bytes).orientation, orientation);
+        let upright = apply_orientation(decode_jpeg(&bytes).unwrap(), orientation);
+        assert_eq!((u64::from(upright.width), u64::from(upright.height)), (case["upright"]["width"].as_u64().unwrap(), case["upright"]["height"].as_u64().unwrap()), "orientation {orientation}");
+        let error = mean_error(&upright, &hex_bytes(&case["upright"]["rgb"]));
+        assert!(error < 3.0, "orientation {orientation}: mean error {error}");
+    }
+}
+
+#[test]
+fn area_resize_stays_close_to_libvips_and_fits_the_limits() {
+    let fixture = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️downscale.json"));
+    let source = decode_png(&hex_bytes(&fixture["png"])).unwrap();
+    let (width, height) = (fixture["width"].as_u64().unwrap() as u32, fixture["height"].as_u64().unwrap() as u32);
+    assert_eq!(fitted_size(source.width, source.height, width, usize::MAX), (width, height));
+    let error = mean_error(&resize_area(&source, width, height), &hex_bytes(&fixture["rgb"]));
+    assert!(error < 4.0, "mean error {error}");
+    assert_eq!(fitted_size(4032, 3024, 1600, 262_144), (591, 443));
+    assert_eq!(fitted_size(640, 480, 1600, 327_680), (640, 480));
+    let (bytes, out_width, _) = encode_jpeg_within(source.clone(), 2_000);
+    assert!(bytes.len() <= 2_000 && out_width <= source.width);
+}
+
+#[test]
+fn a_prepared_photo_is_upright_within_the_limits_and_keeps_an_admissible_file_verbatim() {
+    let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
+    let by_name = |name: &str| hex_bytes(&cases["cases"].as_array().unwrap().iter().find(|case| case["name"] == name).unwrap()["jpeg"]);
+    let turned = prepare_photo(by_name("phone"), "image/jpeg", 1600, 262_144).unwrap();
+    assert_eq!((turned.width, turned.height), (48, 64));
+    assert_eq!(turned.camera_name.as_deref(), Some("Acme Phone 7"));
+    assert!((turned.focal_pixels.unwrap() - 26.0 / 36f64.hypot(24.0) * 80.0).abs() < 1e-6);
+    assert_eq!(read_jpeg_metadata(&turned.bytes).orientation, 1);
+    let kept = prepare_photo(by_name("no-exif"), "image/jpeg", 1600, 262_144).unwrap();
+    assert_eq!((kept.bytes.clone(), kept.focal_pixels, kept.camera_name.clone()), (by_name("no-exif"), None, None));
+    let shrunk = prepare_photo(by_name("sensor-resolution"), "image/jpeg", 32, 262_144).unwrap();
+    assert_eq!((shrunk.width, shrunk.height), (32, 24));
+    assert!(shrunk.reduced_from.is_some_and(|(width, height)| width > 32 && height > 24));
+    assert_eq!((kept.reduced_from, turned.reduced_from), (None, None));
+    assert!((shrunk.focal_pixels.unwrap() - 64.0).abs() < 1e-6);
+    assert!(prepare_photo(b"nonsense".to_vec(), "image/jpeg", 1600, 262_144).is_err());
+}
+
+#[test]
+fn a_photo_far_above_the_kept_size_is_decoded_reduced_and_keeps_the_focal_length_of_the_stored_raster() {
+    let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
+    let phone = hex_bytes(&cases["cases"].as_array().unwrap().iter().find(|case| case["name"] == "phone").unwrap()["jpeg"]);
+    assert_eq!(jpeg_size(&phone).unwrap(), (64, 48));
+    let reduced = decode_jpeg_covering(&phone, (64, 48), (16, 12)).unwrap();
+    assert_eq!((reduced.width, reduced.height), (16, 12));
+    let photo = prepare_photo(phone, "image/jpeg", 16, 262_144).unwrap();
+    assert_eq!((photo.width, photo.height, photo.reduced_from), (12, 16, Some((48, 64))));
+    assert!((photo.focal_pixels.unwrap() - 26.0 / 36f64.hypot(24.0) * 20.0).abs() < 1e-6);
+}
+
+#[test]
+fn the_bounded_decoder_admits_the_largest_still_the_importers_keep_as_png_and_a_1600_pixel_jpeg() {
+    assert_eq!(3_200u64 * 2_400, MAX_STILL_PIXELS);
+    let flat = |width: u32, height: u32| ImageRgba8 { width, height, data: vec![96; width as usize * height as usize * 4] };
+    for (mime, bytes, width) in [("image/png", encode_png(&flat(3_200, 2_400)).expect("encodes"), 3_200), ("image/jpeg", encode_jpeg(&flat(1_600, 1_200), 65), 1_600)] {
+        let mut decoder = BoundedStillDecoder::new(mime, compressed_rope(&bytes, 1_114_112));
+        let decoded = loop {
+            match decoder.advance() {
+                BoundedDecodeProgress::Working => {}
+                BoundedDecodeProgress::Complete(image) => break image,
+                BoundedDecodeProgress::Failed(error) => panic!("{mime} of {width} pixels: {error:?}"),
+            }
+        };
+        assert_eq!(decoded.width, width);
+    }
+}
+
+/// 🖼️ A still of noise that stays above the stored-file bound as a PNG is stored as a JPEG within it, at its own size,
+/// and reads back in an independent decoder.
+#[test]
+fn a_png_above_the_stored_bound_is_stored_as_a_jpeg_within_it() {
+    let (width, height) = (900u32, 700u32);
+    let mut state = 7u32;
+    let pixels: Vec<u8> = (0..width * height).flat_map(|_| [(lcg_next(&mut state) * 255.0) as u8, (lcg_next(&mut state) * 255.0) as u8, (lcg_next(&mut state) * 255.0) as u8, 255]).collect();
+    let mut source = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut source, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().expect("independent header").write_image_data(&pixels).expect("independent pixels");
+    }
+    assert!(source.len() > MAX_JPEG_COMPRESSED_BYTES, "noise of {} bytes", source.len());
+    let photo = prepare_photo(source, "image/png", 3200, MAX_STILL_PIXELS as usize).expect("large PNG");
+    assert_eq!(photo.mime, "image/jpeg");
+    assert!(photo.bytes.len() <= MAX_JPEG_COMPRESSED_BYTES, "stored {} bytes", photo.bytes.len());
+    let decoded = decode_jpeg(&photo.bytes).expect("stored JPEG");
+    assert_eq!((decoded.width, decoded.height), (photo.width, photo.height));
 }

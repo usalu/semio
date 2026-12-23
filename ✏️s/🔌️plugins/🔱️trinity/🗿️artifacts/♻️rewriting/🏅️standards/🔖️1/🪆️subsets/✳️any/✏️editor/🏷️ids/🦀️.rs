@@ -27,5 +27,11 @@ pub const TRINITY_REWRITING_PLAY_WINDOW_PARAMETERS: &str = "trinity-rewriting-pa
 pub const TRINITY_REWRITING_PLAY_RULE_NAME: &str = "label-core";
 
 
+/// ⏯️ The tool id of the preview run.
+pub const TRINITY_REWRITING_PREVIEW_TOOL: &str = "rewritePreview";
 pub const TRINITY_LOD_MODE_AUTOMATIC: &str = "automatic";
+/// 🕹️ The interaction domain of rule variables.
+pub const RULE_DOMAIN: &str = "rule";
+/// 🕹️ The interaction domain of working graph ids.
+pub const GRAPH_DOMAIN: &str = "graph";
 //#endregion 🔖️Constants

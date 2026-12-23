@@ -909,3 +909,25 @@ const INTENTIONALLY_UNEXPOSED: &[(&str, &str)] = &[
     ("registry_len", "internal diagnostic counter, not a graph node"),
     ("export_gltf", "glTF/GLB leaves the extension only via the tessellation mesh bridge (export_solid_json \"glb\"), never this trait method directly"),
 ];
+
+/// 🧺️ The port contract of the neural engine over every registered operator: each input declares its value types, and exactly the
+/// inputs of the language-agnostic fixture take a list whole.
+#[test]
+fn every_registered_input_declares_its_values_and_only_fixture_ports_take_a_list_whole() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧺️whole-ports/🔣️.json")).unwrap();
+    let expected: std::collections::BTreeSet<String> = fixture["wholePorts"].as_array().unwrap().iter().map(|port| port.as_str().unwrap().to_owned()).collect();
+    let registry = neural_engine::ColdOwner::new(module_registry(geometry_session()));
+    let mut whole = std::collections::BTreeSet::new();
+    for info in registry.operator_infos().filter(|info| info.id.starts_with("brep.")) {
+        for input in info.inputs.iter().filter(|input| input.name != "*") {
+            assert!(!input.value_types.is_empty(), "{}.{} declares no value types", info.id, input.name);
+            if input.cardinality.is_collection() || input.value_types.iter().any(|value_type| value_type == "list") {
+                whole.insert(format!("{}.{}", info.id, input.name));
+            }
+        }
+    }
+    assert_eq!(whole, expected);
+}
+
+#[path = "📣️wired-notices.rs"]
+mod wired_notices;

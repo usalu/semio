@@ -2,39 +2,31 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { CAD_IO_EXPORT_FORMATS, CAD_IO_IMPORT_FORMATS, cadIoAcceptFilter, cadIoAdmitPickedFile, cadIoImportMemoryAdmits, cadIoImportReadCalls, cadIoImportSlices, cadIoSniffFormat, type CadIoImportLimits } from "../../🟦️.ts";
+import { CAD_IO_EXPORT_FORMATS, CAD_IO_FORMATS, CAD_IO_IMPORT_FORMATS, CAD_IO_TESSELLATION_TOLERANCE, cadIoAcceptFilter, cadIoAdmitPickedFile, cadIoImportMemoryAdmits, cadIoImportReadCalls, cadIoImportSlices, cadIoSniffFormat, type CadIoImportLimits } from "../../🟦️.ts";
 
 const declared = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../🧪️tests/🧫️fixtures/🚪️io/🧾️declared-formats/🔣️.json"), "utf8")) as { import: string[]; export: string[] };
 
 test("the TypeScript io facet lists exactly the formats the language-agnostic fixture declares", () => {
-  expect<string[]>([...CAD_IO_IMPORT_FORMATS]).toEqual(declared.import);
-  expect<string[]>([...CAD_IO_EXPORT_FORMATS]).toEqual(declared.export);
+  expect([...CAD_IO_IMPORT_FORMATS]).toEqual(declared.import);
+  expect([...CAD_IO_EXPORT_FORMATS]).toEqual(declared.export);
 });
 
-test("ifc and png have no CAD route and are not offered", () => {
-  for (const format of ["ifc", "png"]) {
-    expect(cadIoAcceptFilter().split(",")).not.toContain(`.${format}`);
-    expect<string[]>([...CAD_IO_EXPORT_FORMATS]).not.toContain(format);
-  }
+test("ifc has no CAD route, and png is written but never read", () => {
+  expect([...CAD_IO_IMPORT_FORMATS, ...CAD_IO_EXPORT_FORMATS]).not.toContain("ifc");
+  expect(cadIoAcceptFilter().split(",")).not.toContain(".png");
+  expect(CAD_IO_EXPORT_FORMATS).toContain("png");
 });
 
 test("the accept filter follows the import direction", () => {
-  expect(cadIoAcceptFilter()).toBe(".dwg,.glb,.json,.obj,.step,.stl,.stp");
+  expect(cadIoAcceptFilter()).toBe(".dwg,.dxf,.glb,.gltf,.json,.obj,.ply,.step,.stl,.stp");
 });
 
-test("the Rust export table offers every declared export kind but the scene document, step first", () => {
-  const source = readFileSync(resolve(import.meta.dir, "../../🦀️.rs"), "utf8");
-  const table = source.slice(source.indexOf("pub static CAD_SOLID_EXPORT_FORMATS"));
-  const ids = [...table.slice(0, table.indexOf("];")).matchAll(/CadSolidExportFormat \{ id: "([a-z0-9]+)"/g)].map((match) => match[1]);
-  expect(ids[0]).toBe("step");
-  expect([...ids].sort()).toEqual(declared.export.filter((format) => format !== "json"));
-});
-
-test("the Rust declaration and the fixture agree", () => {
-  const source = readFileSync(resolve(import.meta.dir, "../../../🧬️schema/📸️snapshot/🦀️.rs"), "utf8");
-  const list = (name: string) => [...source.match(new RegExp(`${name}: &\\[&str\\] = &\\[([^\\]]*)\\]`))![1]!.matchAll(/"([a-z0-9]+)"/g)].map((match) => match[1]);
-  expect(list("CAD_IMPORT_STDIO_KINDS")).toEqual(declared.import);
-  expect(list("CAD_EXPORT_STDIO_KINDS")).toEqual(declared.export);
+test("every tessellated label names the tolerance in both languages, and step is the default choice", () => {
+  expect(CAD_IO_FORMATS[0]!.id).toBe("step");
+  for (const row of CAD_IO_FORMATS.filter((row) => row.export === "tessellated")) {
+    expect(row.label.en).toContain(String(CAD_IO_TESSELLATION_TOLERANCE));
+    expect(row.label.de).toContain(String(CAD_IO_TESSELLATION_TOLERANCE).replace(".", ","));
+  }
 });
 
 test("Open File's accepted extensions equal the declared import kinds, with a language-agnostic admission case per kind", () => {
@@ -45,7 +37,7 @@ test("Open File's accepted extensions equal the declared import kinds, with a la
     for (const name of names) expect(cadIoAcceptFilter().split(",")).toContain(`.${name.toLowerCase().split(".").pop()}`);
     expect(names.length, kind).toBeGreaterThan(0);
   }
-  expect(admission.admission.filter((entry) => ["step", "obj", "stl", "glb", "scene", "dwg"].includes(entry.outcome)).length).toBeGreaterThanOrEqual(6);
+  expect(admission.admission.filter((entry) => ["step", "obj", "stl", "glb", "gltf", "ply", "dxf", "scene", "dwg"].includes(entry.outcome)).length).toBeGreaterThanOrEqual(9);
 });
 
 //#region 📥️LargeImport

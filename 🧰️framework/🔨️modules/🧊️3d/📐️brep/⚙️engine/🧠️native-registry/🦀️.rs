@@ -83,4 +83,4 @@ pub use solid_publication::{SolidExchangeBoundary,SolidPublication};
 
 #[path="🧺️compound-publication/🦀️.rs"]
 mod compound_publication;
-pub use compound_publication::CompoundPublication;
+pub use compound_publication::{CompoundPublication,SolidGroupPublication};

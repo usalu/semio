@@ -1,0 +1,516 @@
+{
+  "pointTolerance": 1e-06,
+  "cases": [
+    {
+      "name": "a parabola touching a line between samples is one tangent hit",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "b": {
+        "line": [
+          [
+            -2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ]
+      },
+      "tolerance": 1e-09,
+      "hits": [
+        {
+          "point": [
+            0.3125,
+            0,
+            0
+          ],
+          "tangent": true
+        }
+      ]
+    },
+    {
+      "name": "two crossings two thousandths apart stay separate",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.7226552963256836,
+            0
+          ],
+          [
+            0,
+            -0.9023447036743164,
+            0
+          ],
+          [
+            1,
+            0.4726552963256836,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          -9.5367431640625e-07
+        ],
+        "sign": 1
+      },
+      "b": {
+        "line": [
+          [
+            -2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ]
+      },
+      "tolerance": 1e-09,
+      "hits": [
+        {
+          "point": [
+            0.3115234375,
+            0,
+            0
+          ],
+          "tangent": false
+        },
+        {
+          "point": [
+            0.3134765625,
+            0,
+            0
+          ],
+          "tangent": false
+        }
+      ]
+    },
+    {
+      "name": "a parabola a thousandth above a line misses it",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.72365625,
+            0
+          ],
+          [
+            0,
+            -0.90134375,
+            0
+          ],
+          [
+            1,
+            0.47365625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0.001
+        ],
+        "sign": 1
+      },
+      "b": {
+        "line": [
+          [
+            -2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ]
+      },
+      "tolerance": 1e-09,
+      "hits": []
+    },
+    {
+      "name": "opposed parabolas touch once",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "b": {
+        "quadratic": [
+          [
+            -1,
+            -1.72265625,
+            0
+          ],
+          [
+            0,
+            0.90234375,
+            0
+          ],
+          [
+            1,
+            -0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": -1
+      },
+      "tolerance": 1e-09,
+      "hits": [
+        {
+          "point": [
+            0.3125,
+            0,
+            0
+          ],
+          "tangent": true
+        }
+      ]
+    },
+    {
+      "name": "a parabola crosses a line twice",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.47265625,
+            0
+          ],
+          [
+            0,
+            -1.15234375,
+            0
+          ],
+          [
+            1,
+            0.22265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          -0.25
+        ],
+        "sign": 1
+      },
+      "b": {
+        "line": [
+          [
+            -2,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ]
+        ]
+      },
+      "tolerance": 1e-09,
+      "hits": [
+        {
+          "point": [
+            -0.1875,
+            0,
+            0
+          ],
+          "tangent": false
+        },
+        {
+          "point": [
+            0.8125,
+            0,
+            0
+          ],
+          "tangent": false
+        }
+      ]
+    },
+    {
+      "name": "a spline crosses a circle and reports the circle angle",
+      "a": {
+        "quadratic": [
+          [
+            -2,
+            0.5,
+            0
+          ],
+          [
+            0,
+            0.5,
+            0
+          ],
+          [
+            2,
+            0.5,
+            0
+          ]
+        ],
+        "vertex": [
+          0,
+          0.5
+        ],
+        "sign": 0
+      },
+      "b": {
+        "circle": 1
+      },
+      "tolerance": 1e-09,
+      "hits": [
+        {
+          "point": [
+            -0.8660254037844386,
+            0.5,
+            0
+          ],
+          "tangent": false,
+          "parameterB": 2.6179938779914944
+        },
+        {
+          "point": [
+            0.8660254037844386,
+            0.5,
+            0
+          ],
+          "tangent": false,
+          "parameterB": 0.5235987755982988
+        }
+      ]
+    },
+    {
+      "name": "identical parabolas overlap along their whole domain",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "b": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "tolerance": 1e-06,
+      "hits": [],
+      "overlaps": [
+        {
+          "a": [
+            0,
+            1
+          ],
+          "b": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a parabola and its own first half overlap over that half",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "b": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            -0.5,
+            0.41015625,
+            0
+          ],
+          [
+            0,
+            0.09765625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "tolerance": 1e-06,
+      "hits": [],
+      "overlaps": [
+        {
+          "a": [
+            0,
+            0.5
+          ],
+          "b": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "identical parabolas at a tolerance below the search budget are incomplete",
+      "a": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "b": {
+        "quadratic": [
+          [
+            -1,
+            1.72265625,
+            0
+          ],
+          [
+            0,
+            -0.90234375,
+            0
+          ],
+          [
+            1,
+            0.47265625,
+            0
+          ]
+        ],
+        "vertex": [
+          0.3125,
+          0
+        ],
+        "sign": 1
+      },
+      "tolerance": 1e-11,
+      "incomplete": true
+    }
+  ]
+}

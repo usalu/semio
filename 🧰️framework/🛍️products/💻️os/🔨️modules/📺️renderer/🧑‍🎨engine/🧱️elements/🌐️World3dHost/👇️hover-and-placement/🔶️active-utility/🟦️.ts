@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { isContextMenuPointerTarget } from "@semio-tech/ui-react";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
-import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dComponentInteractionTarget, world3dInstanceHoverTargetsJson, world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, type World3dSuggestionsRightDownRoute, world3dSuggestionsRightDownRoutes } from "../../🔗️instance-selection/🟦️.ts";
+import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dComponentInteractionTarget, world3dInstanceHoverTargetsJson, world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, type World3dSuggestionsRightDownRoute, registerWorld3dSuggestionsRoute } from "../../🔗️instance-selection/🟦️.ts";
 import { world3dGumballSelectionArgsV1 } from "../../🧮️gumball-math/🟦️.ts";
 import { resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { world3dHoverActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
@@ -44,10 +44,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
         return allowOrbit;
       },
     };
-    world3dSuggestionsRightDownRoutes.add(route);
-    return () => {
-      world3dSuggestionsRightDownRoutes.delete(route);
-    };
+    return registerWorld3dSuggestionsRoute(route);
   }, [handleWorldOrbitRightPointerDown]);
 
   const handleSuggestionClose = useCallback(() => {

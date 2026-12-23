@@ -9,7 +9,7 @@
     "structure",
     "results"
   ],
-  "tableCount": 30,
+  "tableCount": 38,
   "phases": [
     "projectSnapshot",
     "reconstructSnapshot"
@@ -48,6 +48,10 @@
     "eq",
     "and",
     "or",
-    "truthy"
+    "truthy",
+    "not",
+    "greater",
+    "less",
+    "contains"
   ]
 }

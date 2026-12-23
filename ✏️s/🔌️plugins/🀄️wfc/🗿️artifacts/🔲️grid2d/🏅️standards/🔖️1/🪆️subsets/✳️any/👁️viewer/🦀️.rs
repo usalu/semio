@@ -151,15 +151,15 @@ impl ArtifactCommandWork<ViewerApp<Grid2dViewer>> for Grid2dViewCommandWork {
     fn step(&mut self, input: &ArtifactCommandInputs<'_, ViewerApp<Grid2dViewer>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<ViewerApp<Grid2dViewer>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
         if self.consumed {
-            return Err(Fault::from("wfc-grid2d-view-retained-work-repeated"));
+            return Err(refused("wfc.grid2d.view.work-repeated"));
         }
         self.consumed = true;
         if grid2d_view_command_id(input.command) != self.tool_id {
-            return Err(Fault::from("wfc-grid2d-view-retained-route-mismatch"));
+            return Err(refused("wfc.grid2d.view.route"));
         }
         if let Grid2dViewCommand::SetActiveExample { example_id } = input.command {
             if !example_id.is_empty() && view_example_document(example_id).is_none() {
-                return Err(Fault::from(format!("wfc-grid2d-view-unknown-example:{example_id}")));
+                return Err(refused("wfc.grid2d.view.unknown-example").with_param("example", example_id.to_string()));
             }
         }
         Ok(ArtifactCommandWorkStep::Complete(Emit::default()))
@@ -215,7 +215,26 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Grid2dViewCommandJobFactory {
 #[derive(Default, Clone, Copy)]
 pub struct Grid2dViewer;
 
+/// 🚫️ A refusal the shell words by its notice.
+fn refused(code: &'static str) -> Fault {
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), code)
+}
+
 impl ArtifactViewer for Grid2dViewer {
+    /// 📢️ The localized notices of this viewer's refusals.
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        use semio_ui_locale::LocalizedLabel;
+        static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+            vec![
+                ("wfc.grid2d.view.work-repeated", LocalizedLabel::native("This step already ran. Repeat the action.", "Dieser Schritt lief bereits. Die Aktion wiederholen.")),
+                ("wfc.grid2d.view.route", LocalizedLabel::native("This step belongs to another action. Repeat the action.", "Dieser Schritt gehört zu einer anderen Aktion. Die Aktion wiederholen.")),
+                ("wfc.grid2d.view.unknown-example", LocalizedLabel::native("There is no example named {example}.", "Es gibt kein Beispiel namens {example}.")),
+                ("wfc.grid2d.view.unknown-action", LocalizedLabel::native("This viewer has no action named {action}.", "Dieser Betrachter hat keine Aktion namens {action}.")),
+            ]
+        });
+        &*NOTICES
+    }
+
     type Snapshot = Grid2dSnapshot;
     type Mutation = Grid2dMutation;
     type Config = NoConfig;
@@ -313,7 +332,7 @@ impl ArtifactViewer for Grid2dViewer {
             "canvasPointerUp" => Grid2dViewCommand::CanvasPointerUp,
             "canvasDoubleClick" => Grid2dViewCommand::CanvasDoubleClick,
             "setCamera" => Grid2dViewCommand::SetCamera,
-            other => return Err(Fault::from(format!("wfc-grid2d-viewer-unknown-action:{other}"))),
+            other => return Err(refused("wfc.grid2d.view.unknown-action").with_param("action", other.to_string())),
         })
     }
 

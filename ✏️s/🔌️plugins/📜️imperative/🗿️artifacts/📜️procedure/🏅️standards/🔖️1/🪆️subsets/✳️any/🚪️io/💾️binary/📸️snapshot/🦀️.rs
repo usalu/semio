@@ -71,6 +71,15 @@ impl pack::snapshot::ArtifactPack for ProcedureSnapshot {
         Some(ProcedurePackRecord::__dsl_spec())
     }
 }
+/// 🫴️ Declares this owner's controlled native record factories.
+impl pack::snapshot::ArtifactNativeSnapshot for ProcedureSnapshot {
+    fn decode_native_snapshot(payload: pack::snapshot::NativeSnapshotInput<'_>, control: &mut semio_framework_value::NativeDecodeControl<'_>) -> Result<Self, semio_framework_value::ValueError> {
+        store::decode_native_snapshot_record(payload, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), ProcedurePackRecord::__dsl_spec_producer(), |record, native| ProcedurePackRecord::__dsl_from_record_controlled(record, native)?.into_snapshot_controlled(native), control)
+    }
+    fn encode_native_snapshot(&self, encoding: pack::snapshot::NativeSnapshotEncoding, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<store::io_schema::IoPayload, semio_framework_value::ValueError> {
+        store::encode_native_snapshot_record(encoding, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), ProcedurePackRecord::__dsl_spec_producer(), |native| ProcedurePackRecord::snapshot_record_controlled(self, native), control)
+    }
+}
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for ProcedureSnapshot {
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 

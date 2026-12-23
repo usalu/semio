@@ -17,6 +17,7 @@ pub struct ScenePreview {
 pub struct TerminalSparseChunk {
     pub camera_poses: Vec<(u64, remodeling_camera::CameraPose)>,
     pub packed_points: Vec<f32>,
+    pub packed_colors: Vec<u8>,
     pub next_camera: usize,
     pub next_point: usize,
     pub complete: bool,
@@ -52,7 +53,7 @@ impl ReconstructionEngine {
     /// 🔭️ Snapshots whichever reconstruction state is currently available: the finalized
     /// `Reconstruction` once bundle adjustment has run, else the in-progress `IncrementalSfm`'s own
     /// snapshot, else empty (before `EstimatingPoses` has produced anything).
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub fn sparse_preview(&self) -> ScenePreview {
         if let Some(r) = &self.reconstruction {
             return pack_reconstruction(r);
@@ -78,10 +79,17 @@ impl ReconstructionEngine {
         ScenePreview { camera_poses: Vec::new(), packed_points: Vec::new() }
     }
 
+    /// 🎨️ The median colour of a track over its observations in registered frames, mid grey without any.
+    fn point_color(&self, track: Option<usize>, registered: &std::collections::BTreeSet<usize>) -> [u8; 3] {
+        let observed = track.and_then(|track| self.tracks.as_ref()?.tracks.get(track)).map_or(&[][..], |track| track.as_slice());
+        let mut colors: Vec<[u8; 3]> = observed.iter().filter(|(frame, _)| registered.contains(frame)).filter_map(|&(frame, keypoint)| self.keypoint_colors_per_frame.get(frame)?.get(keypoint as usize).copied()).collect();
+        median_color(&mut colors).unwrap_or([128; 3])
+    }
+
     /// ⏱️ Copies at most the requested camera and point counts from finished reconstruction state.
     pub fn terminal_sparse_chunk(&self, camera_cursor: usize, point_cursor: usize, max_cameras: usize, max_points: usize) -> TerminalSparseChunk {
         let Some(reconstruction) = &self.reconstruction else {
-            return TerminalSparseChunk { camera_poses: Vec::new(), packed_points: Vec::new(), next_camera: camera_cursor, next_point: point_cursor, complete: true };
+            return TerminalSparseChunk { camera_poses: Vec::new(), packed_points: Vec::new(), packed_colors: Vec::new(), next_camera: camera_cursor, next_point: point_cursor, complete: true };
         };
         let camera_start = camera_cursor.min(reconstruction.cameras.len());
         let camera_end = bounded_terminal_end(camera_start, reconstruction.cameras.len(), max_cameras);
@@ -92,7 +100,13 @@ impl ReconstructionEngine {
             (FrameCapture::entity(source.capture.stream, source.index), pose)
         }).collect();
         let packed_points = reconstruction.points[point_start..point_end].iter().flat_map(|point| point.iter().map(|&coordinate| coordinate as f32)).collect();
-        TerminalSparseChunk { camera_poses, packed_points, next_camera: camera_end, next_point: point_end, complete: camera_end == reconstruction.cameras.len() && point_end == reconstruction.points.len() }
+        let registered: std::collections::BTreeSet<usize> = reconstruction.cameras.iter().map(|&(frame, _)| frame).collect();
+        let packed_colors = if self.keypoint_colors_per_frame.is_empty() {
+            Vec::new()
+        } else {
+            (point_start..point_end).flat_map(|point| self.point_color(reconstruction.point_track_ids.get(point).copied(), &registered)).collect()
+        };
+        TerminalSparseChunk { camera_poses, packed_points, packed_colors, next_camera: camera_end, next_point: point_end, complete: camera_end == reconstruction.cameras.len() && point_end == reconstruction.points.len() }
     }
 
     /// ⏱️ Reduces at most `max_observations` terminal reprojection rows for incremental QC.
@@ -196,7 +210,7 @@ impl ReconstructionEngine {
 }
 
 /// 📦️ Packs a `Reconstruction`'s camera poses and points into a [`ScenePreview`].
-#[cfg(test)]
+#[cfg(any(test, feature = "testkit"))]
 fn pack_reconstruction(r: &semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::Reconstruction) -> ScenePreview {
     ScenePreview { camera_poses: r.cameras.iter().map(|&(_, p)| p).collect(), packed_points: r.points.iter().flat_map(|p| p.iter().map(|&c| c as f32)).collect() }
 }
@@ -218,7 +232,7 @@ pub struct GeoProducts {
 }
 
 /// 📦️ World-space `(x, y)`/`(z)` bounding box of a point cloud's positions, or `None` when empty.
-#[cfg(test)]
+#[cfg(any(test, feature = "testkit"))]
 fn point_cloud_bbox(cloud: &remodeling_dense::PointCloud) -> Option<([f64; 3], [f64; 3])> {
     let mut it = cloud.positions.iter();
     let first = *it.next()?;
@@ -245,7 +259,7 @@ impl ReconstructionEngine {
     /// uncertainty, and (once the mesh pipeline has run) the watertight report — available as soon as
     /// bundle adjustment has produced a `Reconstruction`, not only at `Done`, since it's cheap to
     /// recompute from already-finished data.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub fn take_quality(&mut self) -> Option<remodeling_geo::QualityReport> {
         let recon = self.reconstruction.as_ref()?;
         Some(remodeling_geo::build_quality_report(recon, &self.observations, None, None, None, self.watertight_report.clone()))
@@ -253,7 +267,7 @@ impl ReconstructionEngine {
 
     /// 🌍️ DSM/DTM rasters derived from the fused dense point cloud, when `EngineParams::geo_enabled`.
     /// `None` when geo products weren't requested, or there's no (or an empty) dense cloud yet.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub fn take_geo_products(&mut self) -> Option<GeoProducts> {
         if !self.params.geo_enabled {
             return None;
@@ -273,3 +287,20 @@ impl ReconstructionEngine {
     }
 }
 // #endregion 🔖️Products
+
+/// 🎨️ Per channel the median of `colors`; an even count rounds the mean of the two middle values half up.
+pub(super) fn median_color(colors: &mut [[u8; 3]]) -> Option<[u8; 3]> {
+    let count = colors.len();
+    (count > 0).then(|| std::array::from_fn(|channel| {
+        colors.sort_unstable_by_key(|color| color[channel]);
+        (u16::from(colors[(count - 1) / 2][channel]) + u16::from(colors[count / 2][channel])).div_ceil(2) as u8
+    }))
+}
+
+/// 🎨️ The image colour under one keypoint: its nearest pixel.
+pub(super) fn keypoint_color(image: &remodeling_image::ImageRgba8, x: f32, y: f32) -> [u8; 3] {
+    let column = (x.round().max(0.0) as usize).min((image.width as usize).saturating_sub(1));
+    let row = (y.round().max(0.0) as usize).min((image.height as usize).saturating_sub(1));
+    let at = (row * image.width as usize + column) * 4;
+    image.data.get(at..at + 3).map_or([128; 3], |rgb| [rgb[0], rgb[1], rgb[2]])
+}

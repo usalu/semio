@@ -14,6 +14,7 @@ fn step_with_conditional_block() -> Vec<crate::PlaybookStep> {
         title: "Step 1".into(),
         description: None,
         blocks: vec![block("material", "single", None), block("finish", "text", Some(crate::PlaybookExpr::Truthy { expr: Box::new(crate::PlaybookExpr::Var { name: "material".into() }) }))],
+        condition: None,
     }]
 }
 //#endregion 🧸️Fixtures

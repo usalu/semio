@@ -5,6 +5,8 @@ use super::*;
 // #region ⏱️EvaluationJobs
 #[derive(Default)]
 pub struct EvaluationJobRegistry {
+    /// 🫀️ Counts the calls into a retained job's advance, the only steps of an invocation that may take milliseconds.
+    pub(super) advances:u64,
     pub jobs:protocol::HistoryFoldIndex<(neural_engine::RegistryIdentity,String,u64),RetainedEvaluation>,
     retiring_key:Option<semio_framework_value::retirement::controlled::ControlledRetirement<(neural_engine::RegistryIdentity,String,u64)>>,
     retiring_backing:Option<semio_framework_value::retirement::controlled::ControlledRetirement<protocol::HistoryFoldIndex<(neural_engine::RegistryIdentity,String,u64),RetainedEvaluation>>>,

@@ -1,16 +1,11 @@
 //! 🗃️ Native LAS bytes depend only on the typed snapshot owner.
 //#region 🔖️Codec
-// Real las codec. Decode reads the full LAS 1.0 public header block (§2.3: version, system
-// identifier, generating software, creation date, header size, offset to point data, VLR count,
-// point data format id + record length, point record count, points-by-return histogram,
-// scale/offset, max/min bounds), walks `number_of_vlrs` Variable Length Records starting at
-// `header_size` (payload retained byte-verbatim), then decodes point data record formats 0-3
-// (§LAS 1.2). Trusts the header's own `offset_to_point_data`/`header_size` fields as ground
-// truth for where VLRs/point data start (no hardcoded 227-byte clamp), and falls back to the
-// LAS 1.4 extended point count (offset 247, u64) when the legacy count field (offset 107) is
-// zero. Encode always emits a fixed 227-byte header — see 🚫️EncodeScopeNote below.
+// Real las codec for LAS 1.0-1.4: the public header block (227, 235 or 375 bytes), VLRs, EVLRs
+// and point data record formats 0-10. The point records hold what `LasPoint` models; everything
+// else a source carries is named in a notice. LAZ is refused.
 use crate::schema::snapshot::{LasHeader, LasPoint, LasVlr};
 use crate::{LasSnapshot, STDIO_LAS_DOCUMENT_SCHEMA};
+use semio_framework_diagnostic::notice::{Notice, Noticed};
 
 //#region 🔖️ByteHelpers
 /// 🔍 Reads a null/space-padded fixed-width ASCII field, trimmed of trailing padding.
@@ -48,25 +43,22 @@ fn read_f64(bytes: &[u8], off: usize) -> Result<f64, String> {
 //#endregion 🔖️ByteHelpers
 
 //#region 🔖️RecordLayout
-/// 📏 Fixed byte width of point data record formats 0-3 (§LAS 1.2). `0` marks an
-/// unsupported format.
+/// 📏 Fixed byte width of point data record formats 0-10 (LAS 1.4 R15, tables 7-17), without extra bytes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn point_record_min_len(fmt: u8) -> usize {
-    match fmt {
-        0 => 20,
-        1 => 28,
-        2 => 26,
-        3 => 34,
-        _ => 0,
-    }
+    [20, 28, 26, 34, 57, 63, 30, 36, 38, 59, 67].get(usize::from(fmt)).copied().unwrap_or(0)
 }
+
+/// 📐 Degrees per step of the 16-bit scan angle of formats 6-10.
+const SCAN_ANGLE_STEP: f64 = 0.006;
 //#endregion 🔖️RecordLayout
 
 //#region 🔖️HeaderLayout
-/// 📐 Public header block byte offsets (§LAS 1.0/1.2, 227-byte header). The 20-byte span
-/// [4..24) (file source id, global encoding, project id GUID) is spec-real but out of this
-/// wave's contracted field list — skipped on decode (never indexed), left zero on encode.
+/// 📐 Public header block byte offsets (LAS 1.4 R15, table 3). The span [4..24) (file source id,
+/// global encoding, project id GUID) has no place in `LasHeader`.
 mod off {
+    pub const IDENTIFIERS: std::ops::Range<usize> = 4..24;
+    pub const GLOBAL_ENCODING: usize = 6;
     pub const VERSION_MAJOR: usize = 24;
     pub const VERSION_MINOR: usize = 25;
     pub const SYSTEM_IDENTIFIER: std::ops::Range<usize> = 26..58;
@@ -93,7 +85,12 @@ mod off {
     pub const MAX_Z: usize = 211;
     pub const MIN_Z: usize = 219;
     pub const FIXED_HEADER_LEN: usize = 227;
-    pub const EXTENDED_POINT_COUNT: usize = 247; // LAS 1.4 only, u64
+    pub const WAVEFORM_HEADER_LEN: usize = 235;
+    pub const EVLR_START: usize = 235;
+    pub const EVLR_COUNT: usize = 243;
+    pub const EXTENDED_POINT_COUNT: usize = 247;
+    pub const EXTENDED_POINTS_BY_RETURN: usize = 255; // 15x u64, 255..375
+    pub const EXTENDED_HEADER_LEN: usize = 375;
 }
 
 /// 📐 VLR header byte layout (§2.4, 54-byte header + `record_length_after_header` data bytes).
@@ -103,93 +100,113 @@ mod vlr_off {
     pub const RECORD_ID: usize = 18;
     pub const RECORD_LENGTH: usize = 20;
     pub const DESCRIPTION: std::ops::Range<usize> = 22..54;
+    pub const DESCRIPTION_LEN: usize = 32;
     pub const HEADER_LEN: usize = 54;
+    pub const EXTENDED_HEADER_LEN: usize = 60;
 }
 //#endregion 🔖️HeaderLayout
 
 //#region 🔖️Decode
+/// 🕳️ What a source holds beyond the snapshot, counted while its points are read.
+#[derive(Default)]
+struct Dropped {
+    scanner_channel: bool,
+    classification_flags: bool,
+    scan_angle: bool,
+    near_infrared: bool,
+    waveform: bool,
+}
+
 /// 🔍 Decodes one point record at fixed byte offsets for the given point data format,
 /// applying the header's scale/offset to reconstruct real-world `x/y/z`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_point(rec: &[u8], fmt: u8, scale: (f64, f64, f64), offset: (f64, f64, f64)) -> Result<LasPoint, String> {
-    let min_len = point_record_min_len(fmt);
-    if min_len == 0 {
-        return Err(format!("las: unsupported point data format {fmt}"));
-    }
-    if rec.len() < min_len {
-        return Err("las: truncated point record".into());
-    }
-    let xi = i32::from_le_bytes(rec[0..4].try_into().unwrap());
-    let yi = i32::from_le_bytes(rec[4..8].try_into().unwrap());
-    let zi = i32::from_le_bytes(rec[8..12].try_into().unwrap());
-    let intensity = u16::from_le_bytes(rec[12..14].try_into().unwrap());
+fn decode_point(rec: &[u8], fmt: u8, scale: (f64, f64, f64), offset: (f64, f64, f64), dropped: &mut Dropped) -> LasPoint {
+    let word = |at: usize| u16::from_le_bytes([rec[at], rec[at + 1]]);
+    let long = |at: usize| i32::from_le_bytes([rec[at], rec[at + 1], rec[at + 2], rec[at + 3]]);
+    let time = |at: usize| f64::from_le_bytes(std::array::from_fn(|i| rec[at + i]));
+    let color = |at: usize| (word(at), word(at + 2), word(at + 4));
     let flags = rec[14];
-    let classification = rec[15];
-    let scan_angle_rank = rec[16] as i8;
-    let user_data = rec[17];
-    let point_source_id = u16::from_le_bytes(rec[18..20].try_into().unwrap());
-    let (gps_time, rgb) = match fmt {
-        0 => (None, None),
-        1 => (Some(f64::from_le_bytes(rec[20..28].try_into().unwrap())), None),
-        2 => (None, Some((u16::from_le_bytes(rec[20..22].try_into().unwrap()), u16::from_le_bytes(rec[22..24].try_into().unwrap()), u16::from_le_bytes(rec[24..26].try_into().unwrap())))),
-        3 => (Some(f64::from_le_bytes(rec[20..28].try_into().unwrap())), Some((u16::from_le_bytes(rec[28..30].try_into().unwrap()), u16::from_le_bytes(rec[30..32].try_into().unwrap()), u16::from_le_bytes(rec[32..34].try_into().unwrap())))),
-        _ => unreachable!("validated by point_record_min_len"),
+    let mut point = LasPoint {
+        x: f64::from(long(0)) * scale.0 + offset.0,
+        y: f64::from(long(4)) * scale.1 + offset.1,
+        z: f64::from(long(8)) * scale.2 + offset.2,
+        intensity: word(12),
+        ..LasPoint::default()
     };
-    Ok(LasPoint {
-        x: xi as f64 * scale.0 + offset.0,
-        y: yi as f64 * scale.1 + offset.1,
-        z: zi as f64 * scale.2 + offset.2,
-        intensity,
-        return_number: flags & 0x07,
-        number_of_returns: (flags >> 3) & 0x07,
-        scan_direction_flag: (flags >> 6) & 0x01 != 0,
-        edge_of_flight_line: (flags >> 7) & 0x01 != 0,
-        classification,
-        scan_angle_rank,
-        user_data,
-        point_source_id,
-        gps_time,
-        rgb,
-    })
-}
-
-/// 🔍 Decodes `number_of_vlrs` Variable Length Records starting at `header_size`, bounded by
-/// `point_offset` (graceful truncation — never reads past either boundary or `bytes.len()`).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn decode_vlrs(bytes: &[u8], header_size: usize, point_offset: usize, number_of_vlrs: u32) -> Vec<LasVlr> {
-    let mut vlrs = Vec::with_capacity((number_of_vlrs as usize).min(10_000));
-    let mut pos = header_size;
-    for _ in 0..number_of_vlrs {
-        if pos + vlr_off::HEADER_LEN > bytes.len() || pos + vlr_off::HEADER_LEN > point_offset {
-            break;
-        }
-        let user_id = read_fixed_str(&bytes[pos + vlr_off::USER_ID.start..pos + vlr_off::USER_ID.end]);
-        let record_id = match read_u16(bytes, pos + vlr_off::RECORD_ID) {
-            Ok(v) => v,
-            Err(_) => break,
+    if fmt < 6 {
+        point.return_number = flags & 0x07;
+        point.number_of_returns = (flags >> 3) & 0x07;
+        point.scan_direction_flag = flags & 0x40 != 0;
+        point.edge_of_flight_line = flags & 0x80 != 0;
+        point.classification = rec[15];
+        point.scan_angle_rank = rec[16] as i8;
+        point.user_data = rec[17];
+        point.point_source_id = word(18);
+        point.gps_time = matches!(fmt, 1 | 3 | 4 | 5).then(|| time(20));
+        point.rgb = match fmt {
+            2 => Some(color(20)),
+            3 | 5 => Some(color(28)),
+            _ => None,
         };
-        let data_len = match read_u16(bytes, pos + vlr_off::RECORD_LENGTH) {
-            Ok(v) => v as usize,
-            Err(_) => break,
-        };
-        let description = read_fixed_str(&bytes[pos + vlr_off::DESCRIPTION.start..pos + vlr_off::DESCRIPTION.end]);
-        let data_start = pos + vlr_off::HEADER_LEN;
-        let data_end = data_start + data_len;
-        if data_end > bytes.len() || data_end > point_offset {
-            break;
-        }
-        let data = bytes[data_start..data_end].to_vec();
-        vlrs.push(LasVlr { user_id, record_id, description, data });
-        pos = data_end;
+    } else {
+        point.return_number = flags & 0x0F;
+        point.number_of_returns = flags >> 4;
+        point.scan_direction_flag = rec[15] & 0x40 != 0;
+        point.edge_of_flight_line = rec[15] & 0x80 != 0;
+        point.classification = rec[16];
+        point.user_data = rec[17];
+        let angle = word(18) as i16;
+        point.scan_angle_rank = (f64::from(angle) * SCAN_ANGLE_STEP).round().clamp(-128.0, 127.0) as i8;
+        point.point_source_id = word(20);
+        point.gps_time = Some(time(22));
+        point.rgb = matches!(fmt, 7 | 8 | 10).then(|| color(30));
+        dropped.classification_flags |= rec[15] & 0x0F != 0;
+        dropped.scanner_channel |= rec[15] & 0x30 != 0;
+        dropped.scan_angle |= scan_angle_units(point.scan_angle_rank) != angle;
     }
-    vlrs
+    dropped.near_infrared |= matches!(fmt, 8 | 10);
+    dropped.waveform |= matches!(fmt, 4 | 5 | 9 | 10);
+    point
 }
 
-/// 🔍 Decodes a full LAS binary buffer: header fields (trusting `offset_to_point_data` and
-/// `header_size` rather than a hardcoded 227 constant) + VLRs + all point records for whichever
-/// of formats 0-3 the header declares.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn scan_angle_units(degrees: i8) -> i16 {
+    (f64::from(degrees) / SCAN_ANGLE_STEP).round() as i16
+}
+
+/// 🔍 Reads one VLR (`wide` false) or EVLR (`wide` true) at `pos`, ending no later than `end`.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn decode_vlr(bytes: &[u8], pos: usize, end: usize, wide: bool) -> Option<(LasVlr, usize)> {
+    let header_len = if wide { vlr_off::EXTENDED_HEADER_LEN } else { vlr_off::HEADER_LEN };
+    let data_start = pos.checked_add(header_len).filter(|at| *at <= end)?;
+    let data_len = if wide { usize::try_from(read_u64(bytes, pos + vlr_off::RECORD_LENGTH).ok()?).ok()? } else { usize::from(read_u16(bytes, pos + vlr_off::RECORD_LENGTH).ok()?) };
+    let data_end = data_start.checked_add(data_len).filter(|at| *at <= end)?;
+    let user_id = read_fixed_str(&bytes[pos + vlr_off::USER_ID.start..pos + vlr_off::USER_ID.end]);
+    let record_id = read_u16(bytes, pos + vlr_off::RECORD_ID).ok()?;
+    let description = read_fixed_str(&bytes[data_start - vlr_off::DESCRIPTION_LEN..data_start]);
+    Some((LasVlr { user_id, record_id, description, data: bytes[data_start..data_end].to_vec() }, data_end))
+}
+
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn decode_vlrs(bytes: &[u8], mut pos: usize, end: usize, count: u32, wide: bool, vlrs: &mut Vec<LasVlr>) {
+    let end = end.min(bytes.len());
+    for _ in 0..count {
+        let Some((vlr, next)) = decode_vlr(bytes, pos, end, wide) else { break };
+        vlrs.push(vlr);
+        pos = next;
+    }
+}
+
+/// 🔍 Decodes a full LAS 1.0-1.4 buffer; [`decode_las_noticed`] also names what was not held.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_las(bytes: &[u8]) -> Result<LasSnapshot, String> {
+    decode_las_noticed(bytes).map(|noticed| noticed.value)
+}
+
+/// 🔍 Decodes a full LAS 1.0-1.4 buffer (point data formats 0-10, EVLRs, 64-bit point counts),
+/// trusting `offset_to_point_data`/`header_size`, and reports every part the snapshot cannot hold.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn decode_las_noticed(bytes: &[u8]) -> Result<Noticed<LasSnapshot>, String> {
     if bytes.len() < 4 || &bytes[0..4] != b"LASF" {
         return Err("las: signature missing".into());
     }
@@ -210,23 +227,28 @@ pub fn decode_las(bytes: &[u8]) -> Result<LasSnapshot, String> {
         return Err(format!("las: offset_to_point_data {point_offset} precedes declared header_size {header_size}"));
     }
     let number_of_vlrs = read_u32(bytes, off::NUMBER_OF_VLRS)?;
-    let point_format = bytes[off::POINT_DATA_FORMAT_ID] & 0x7F;
+    let point_format = bytes[off::POINT_DATA_FORMAT_ID];
+    if point_format & 0x80 != 0 {
+        return Err("las: LAZ (LASzip compressed) point data is not supported; decompress the file to LAS first".into());
+    }
     let record_len = read_u16(bytes, off::POINT_DATA_RECORD_LENGTH)? as usize;
     if record_len == 0 {
         return Err("las: point data record length is zero".into());
     }
-    let legacy_count = read_u32(bytes, off::NUMBER_OF_POINT_RECORDS)?;
-    let mut point_count = legacy_count as u64;
-    if point_count == 0 && version_minor >= 4 && bytes.len() >= off::EXTENDED_POINT_COUNT + 8 {
-        // 🔖 LAS 1.4: legacy count of 0 means "see the extended 64-bit count".
-        let extended = read_u64(bytes, off::EXTENDED_POINT_COUNT)?;
-        if extended != 0 {
-            point_count = extended;
-        }
+    let extended = version_minor >= 4 && header_size >= off::EXTENDED_HEADER_LEN && bytes.len() >= off::EXTENDED_HEADER_LEN;
+    let mut point_count = u64::from(read_u32(bytes, off::NUMBER_OF_POINT_RECORDS)?);
+    let mut by_return = [0u64; 15];
+    for (i, slot) in by_return.iter_mut().take(5).enumerate() {
+        *slot = u64::from(read_u32(bytes, off::POINTS_BY_RETURN + i * 4)?);
     }
-    let mut points_by_return = [0u32; 5];
-    for (i, slot) in points_by_return.iter_mut().enumerate() {
-        *slot = read_u32(bytes, off::POINTS_BY_RETURN + i * 4)?;
+    if extended {
+        let count = read_u64(bytes, off::EXTENDED_POINT_COUNT)?;
+        if count != 0 {
+            point_count = count;
+            for (i, slot) in by_return.iter_mut().enumerate() {
+                *slot = read_u64(bytes, off::EXTENDED_POINTS_BY_RETURN + i * 8)?;
+            }
+        }
     }
     let x_scale = read_f64(bytes, off::X_SCALE)?;
     let y_scale = read_f64(bytes, off::Y_SCALE)?;
@@ -249,17 +271,64 @@ pub fn decode_las(bytes: &[u8]) -> Result<LasSnapshot, String> {
         return Err(format!("las: record length {record_len} too small for point data format {point_format} (needs >= {min_len})"));
     }
 
-    let vlrs = decode_vlrs(bytes, header_size, point_offset, number_of_vlrs);
-
-    let mut points = Vec::with_capacity((point_count as usize).min(1_000_000));
-    let mut pos = point_offset;
-    for _ in 0..point_count {
-        if pos + record_len > bytes.len() {
-            break;
+    let mut vlrs = Vec::new();
+    decode_vlrs(bytes, header_size, point_offset, number_of_vlrs, false, &mut vlrs);
+    if vlrs.iter().any(|vlr| vlr.user_id == "laszip encoded" && vlr.record_id == 22204) {
+        return Err("las: LAZ (LASzip compressed) point data is not supported; decompress the file to LAS first".into());
+    }
+    let mut extended_vlrs = 0;
+    if extended {
+        let start = usize::try_from(read_u64(bytes, off::EVLR_START)?).map_err(|_| "las: extended VLR offset exceeds address space")?;
+        let count = read_u32(bytes, off::EVLR_COUNT)?;
+        if start != 0 {
+            let before = vlrs.len();
+            decode_vlrs(bytes, start, bytes.len(), count, true, &mut vlrs);
+            extended_vlrs = vlrs.len() - before;
         }
-        let rec = &bytes[pos..pos + record_len];
-        points.push(decode_point(rec, point_format, (x_scale, y_scale, z_scale), (x_offset, y_offset, z_offset))?);
-        pos += record_len;
+    }
+
+    let mut notices = Vec::new();
+    let mut dropped = Dropped::default();
+    let stored = (bytes.len().saturating_sub(point_offset) / record_len) as u64;
+    if stored < point_count {
+        notices.push(Notice::new("las.points.truncated", &[("declared", point_count.to_string()), ("read", stored.to_string())], format!("The file declares {point_count} points but holds only {stored}."), format!("Die Datei nennt {point_count} Punkte, enthält aber nur {stored}.")));
+    }
+    let count = point_count.min(stored);
+    let mut points = Vec::with_capacity(count as usize);
+    for index in 0..count as usize {
+        let pos = point_offset + index * record_len;
+        points.push(decode_point(&bytes[pos..pos + record_len], point_format, (x_scale, y_scale, z_scale), (x_offset, y_offset, z_offset), &mut dropped));
+    }
+
+    if record_len > min_len {
+        let extra = record_len - min_len;
+        vlrs.retain(|vlr| !(vlr.user_id == "LASF_Spec" && vlr.record_id == 4));
+        notices.push(Notice::new("las.points.extraBytes", &[("bytes", extra.to_string())], format!("{extra} extra bytes per point and their description were not imported."), format!("{extra} zusätzliche Bytes je Punkt und ihre Beschreibung wurden nicht importiert.")));
+    }
+    if dropped.near_infrared {
+        notices.push(Notice::new("las.points.nearInfrared", &[], "Near-infrared values were not imported.", "Nahinfrarotwerte wurden nicht importiert."));
+    }
+    if dropped.waveform {
+        notices.push(Notice::new("las.points.waveform", &[], "Waveform packets were not imported.", "Wellenformpakete wurden nicht importiert."));
+    }
+    if dropped.scanner_channel {
+        notices.push(Notice::new("las.points.scannerChannel", &[], "Scanner channels were not imported.", "Scannerkanäle wurden nicht importiert."));
+    }
+    if dropped.classification_flags {
+        notices.push(Notice::new("las.points.classificationFlags", &[], "Classification flags (synthetic, key point, withheld, overlap) were not imported.", "Klassifikationsmarken (synthetisch, Schlüsselpunkt, zurückgehalten, Überlappung) wurden nicht importiert."));
+    }
+    if dropped.scan_angle {
+        notices.push(Notice::new("las.points.scanAngle", &[], "Scan angles were rounded to whole degrees.", "Scanwinkel wurden auf ganze Grad gerundet."));
+    }
+    let wkt = if point_format >= 6 { 16 } else { 0 };
+    if bytes[off::IDENTIFIERS].iter().enumerate().any(|(i, byte)| if off::IDENTIFIERS.start + i == off::GLOBAL_ENCODING { *byte & !wkt != 0 } else { *byte != 0 }) {
+        notices.push(Notice::new("las.header.identifiers", &[], "File source ID, global encoding and project ID were not imported.", "Dateiquellen-ID, globale Kodierung und Projekt-ID wurden nicht importiert."));
+    }
+    if extended_vlrs != 0 {
+        notices.push(Notice::new("las.vlr.extended", &[("count", extended_vlrs.to_string())], format!("{extended_vlrs} extended variable length records became ordinary ones."), format!("{extended_vlrs} erweiterte Datensätze variabler Länge wurden zu gewöhnlichen.")));
+    }
+    if by_return[5..].iter().any(|value| *value != 0) || by_return[..5].iter().any(|value| *value > u64::from(u32::MAX)) || point_count > u64::from(u32::MAX) {
+        notices.push(Notice::new("las.header.counts", &[], "Point counts beyond five returns or 32 bits were not imported.", "Punktanzahlen jenseits von fünf Rückläufen oder 32 Bit wurden nicht importiert."));
     }
 
     let header = LasHeader {
@@ -274,8 +343,8 @@ pub fn decode_las(bytes: &[u8]) -> Result<LasSnapshot, String> {
         number_of_vlrs,
         point_data_format_id: point_format,
         point_data_record_length: record_len as u16,
-        number_of_point_records: point_count.min(u32::MAX as u64) as u32,
-        points_by_return,
+        number_of_point_records: point_count.min(u64::from(u32::MAX)) as u32,
+        points_by_return: std::array::from_fn(|i| by_return[i].min(u64::from(u32::MAX)) as u32),
         x_scale,
         y_scale,
         z_scale,
@@ -290,18 +359,15 @@ pub fn decode_las(bytes: &[u8]) -> Result<LasSnapshot, String> {
         min_z,
     };
 
-    Ok(LasSnapshot { schema: STDIO_LAS_DOCUMENT_SCHEMA.into(), header, vlrs, points })
+    Ok(Noticed { value: LasSnapshot { schema: STDIO_LAS_DOCUMENT_SCHEMA.into(), header, vlrs, points }, notices })
 }
 //#endregion 🔖️Decode
 
 //#region 🔖️Encode
-/// 🚫 EncodeScopeNote: always emits a fixed 227-byte public header block (no LAS 1.3/1.4
-/// extensions), with `header_size`, `offset_to_point_data` (`227 + Σ(54 + vlr.data.len())`),
-/// `number_of_vlrs` (`== vlrs.len()`), `point_data_format_id` (chosen per-encode from which
-/// optional point fields any point carries — see `choose_point_format`), `point_data_record_length`
-/// and `number_of_point_records` (`== points.len()`) ALWAYS recomputed from the real `vlrs`/
-/// `points` content — never trusted verbatim from `snap.header`, since these six fields are
-/// structural. Every other header field is written verbatim from `snap.header`.
+/// 🎯️ Writes the header its version declares (227 bytes, 235 for 1.3, 375 for 1.4), the VLRs and
+/// the points. Header size, offsets, counts, point format and record length are recomputed from the
+/// content; every other header field is written verbatim. LAS 1.4 uses point formats 6 and 7 when the
+/// snapshot was read from them or needs more than seven returns, else the legacy formats 0-3.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn choose_point_format(points: &[LasPoint]) -> u8 {
     let has_gps = points.iter().any(|p| p.gps_time.is_some());
@@ -314,18 +380,32 @@ fn choose_point_format(points: &[LasPoint]) -> u8 {
     }
 }
 
-/// 🏗️ Encodes `snap` into a real LAS binary buffer: header + VLRs + point records, point data
-/// format 0-3 chosen automatically (see `choose_point_format`).
+/// 🏗️ Encodes `snap` into a real LAS binary buffer: header + VLRs + point records.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_las(snap: &LasSnapshot) -> Result<Vec<u8>, String> {
-    let format = choose_point_format(&snap.points);
-    let record_len = point_record_min_len(format) as u16;
-    let header_size = off::FIXED_HEADER_LEN;
-    let point_count = snap.points.len();
-    if point_count as u64 > u32::MAX as u64 {
-        return Err("las: point count exceeds legacy u32 header field (LAS 1.4 extended count not implemented for encode)".into());
+    let header_size = match snap.header.version_minor {
+        3 => off::WAVEFORM_HEADER_LEN,
+        4.. => off::EXTENDED_HEADER_LEN,
+        _ => off::FIXED_HEADER_LEN,
+    };
+    let many_returns = snap.points.iter().any(|p| p.return_number > 7 || p.number_of_returns > 7);
+    if snap.points.iter().any(|p| p.return_number > 15 || p.number_of_returns > 15) {
+        return Err("las: more than 15 returns per pulse cannot be written".into());
     }
-    if snap.vlrs.len() as u64 > u32::MAX as u64 {
+    let extended = header_size == off::EXTENDED_HEADER_LEN;
+    if many_returns && !extended {
+        return Err("las: more than 7 returns per pulse need LAS 1.4".into());
+    }
+    let format = match extended && (snap.header.point_data_format_id >= 6 || many_returns) {
+        true => 6 + u8::from(snap.points.iter().any(|p| p.rgb.is_some())),
+        false => choose_point_format(&snap.points),
+    };
+    let record_len = point_record_min_len(format) as u16;
+    let point_count = snap.points.len();
+    if point_count as u64 > u64::from(u32::MAX) && !extended {
+        return Err("las: more than 4294967295 points need LAS 1.4".into());
+    }
+    if snap.vlrs.len() as u64 > u64::from(u32::MAX) {
         return Err("las: vlr count exceeds u32 header field".into());
     }
     for v in &snap.vlrs {
@@ -343,33 +423,35 @@ pub fn encode_las(snap: &LasSnapshot) -> Result<Vec<u8>, String> {
     out[off::VERSION_MINOR] = snap.header.version_minor;
     write_fixed_str(&mut out[off::SYSTEM_IDENTIFIER], &snap.header.system_identifier);
     write_fixed_str(&mut out[off::GENERATING_SOFTWARE], &snap.header.generating_software);
-    out[off::CREATION_DAY..off::CREATION_DAY + 2].copy_from_slice(&snap.header.creation_day_of_year.to_le_bytes());
-    out[off::CREATION_YEAR..off::CREATION_YEAR + 2].copy_from_slice(&snap.header.creation_year.to_le_bytes());
-    out[off::HEADER_SIZE..off::HEADER_SIZE + 2].copy_from_slice(&(header_size as u16).to_le_bytes());
-    out[off::OFFSET_TO_POINT_DATA..off::OFFSET_TO_POINT_DATA + 4].copy_from_slice(&(offset_to_point_data as u32).to_le_bytes());
-    out[off::NUMBER_OF_VLRS..off::NUMBER_OF_VLRS + 4].copy_from_slice(&(snap.vlrs.len() as u32).to_le_bytes());
-    out[off::POINT_DATA_FORMAT_ID] = format;
-    out[off::POINT_DATA_RECORD_LENGTH..off::POINT_DATA_RECORD_LENGTH + 2].copy_from_slice(&record_len.to_le_bytes());
-    out[off::NUMBER_OF_POINT_RECORDS..off::NUMBER_OF_POINT_RECORDS + 4].copy_from_slice(&(point_count as u32).to_le_bytes());
-    for (i, count) in snap.header.points_by_return.iter().enumerate() {
-        out[off::POINTS_BY_RETURN + i * 4..off::POINTS_BY_RETURN + i * 4 + 4].copy_from_slice(&count.to_le_bytes());
+    let mut put = |at: usize, bytes: &[u8]| out[at..at + bytes.len()].copy_from_slice(bytes);
+    put(off::CREATION_DAY, &snap.header.creation_day_of_year.to_le_bytes());
+    put(off::CREATION_YEAR, &snap.header.creation_year.to_le_bytes());
+    put(off::HEADER_SIZE, &(header_size as u16).to_le_bytes());
+    put(off::OFFSET_TO_POINT_DATA, &(offset_to_point_data as u32).to_le_bytes());
+    put(off::NUMBER_OF_VLRS, &(snap.vlrs.len() as u32).to_le_bytes());
+    put(off::POINT_DATA_FORMAT_ID, &[format]);
+    put(off::POINT_DATA_RECORD_LENGTH, &record_len.to_le_bytes());
+    if format < 6 {
+        put(off::NUMBER_OF_POINT_RECORDS, &u32::try_from(point_count).unwrap_or(0).to_le_bytes());
+        for (i, count) in snap.header.points_by_return.iter().enumerate() {
+            put(off::POINTS_BY_RETURN + i * 4, &count.to_le_bytes());
+        }
+    } else {
+        put(off::GLOBAL_ENCODING, &16u16.to_le_bytes());
     }
-    out[off::X_SCALE..off::X_SCALE + 8].copy_from_slice(&snap.header.x_scale.to_le_bytes());
-    out[off::Y_SCALE..off::Y_SCALE + 8].copy_from_slice(&snap.header.y_scale.to_le_bytes());
-    out[off::Z_SCALE..off::Z_SCALE + 8].copy_from_slice(&snap.header.z_scale.to_le_bytes());
-    out[off::X_OFFSET..off::X_OFFSET + 8].copy_from_slice(&snap.header.x_offset.to_le_bytes());
-    out[off::Y_OFFSET..off::Y_OFFSET + 8].copy_from_slice(&snap.header.y_offset.to_le_bytes());
-    out[off::Z_OFFSET..off::Z_OFFSET + 8].copy_from_slice(&snap.header.z_offset.to_le_bytes());
-    out[off::MAX_X..off::MAX_X + 8].copy_from_slice(&snap.header.max_x.to_le_bytes());
-    out[off::MIN_X..off::MIN_X + 8].copy_from_slice(&snap.header.min_x.to_le_bytes());
-    out[off::MAX_Y..off::MAX_Y + 8].copy_from_slice(&snap.header.max_y.to_le_bytes());
-    out[off::MIN_Y..off::MIN_Y + 8].copy_from_slice(&snap.header.min_y.to_le_bytes());
-    out[off::MAX_Z..off::MAX_Z + 8].copy_from_slice(&snap.header.max_z.to_le_bytes());
-    out[off::MIN_Z..off::MIN_Z + 8].copy_from_slice(&snap.header.min_z.to_le_bytes());
+    if extended {
+        put(off::EXTENDED_POINT_COUNT, &(point_count as u64).to_le_bytes());
+        for (i, count) in snap.header.points_by_return.iter().enumerate() {
+            put(off::EXTENDED_POINTS_BY_RETURN + i * 8, &u64::from(*count).to_le_bytes());
+        }
+    }
+    let bounds = [snap.header.x_scale, snap.header.y_scale, snap.header.z_scale, snap.header.x_offset, snap.header.y_offset, snap.header.z_offset, snap.header.max_x, snap.header.min_x, snap.header.max_y, snap.header.min_y, snap.header.max_z, snap.header.min_z];
+    for (i, value) in bounds.iter().enumerate() {
+        put(off::X_SCALE + i * 8, &value.to_le_bytes());
+    }
 
     let mut pos = header_size;
     for v in &snap.vlrs {
-        out[pos + vlr_off::RESERVED..pos + vlr_off::RESERVED + 2].copy_from_slice(&0u16.to_le_bytes());
         write_fixed_str(&mut out[pos + vlr_off::USER_ID.start..pos + vlr_off::USER_ID.end], &v.user_id);
         out[pos + vlr_off::RECORD_ID..pos + vlr_off::RECORD_ID + 2].copy_from_slice(&v.record_id.to_le_bytes());
         out[pos + vlr_off::RECORD_LENGTH..pos + vlr_off::RECORD_LENGTH + 2].copy_from_slice(&(v.data.len() as u16).to_le_bytes());
@@ -380,42 +462,51 @@ pub fn encode_las(snap: &LasSnapshot) -> Result<Vec<u8>, String> {
     }
     debug_assert_eq!(pos, offset_to_point_data, "vlr walk must land exactly on offset_to_point_data");
 
-    let mut pos = offset_to_point_data;
-    for p in &snap.points {
-        let xi = ((p.x - snap.header.x_offset) / snap.header.x_scale).round() as i32;
-        let yi = ((p.y - snap.header.y_offset) / snap.header.y_scale).round() as i32;
-        let zi = ((p.z - snap.header.z_offset) / snap.header.z_scale).round() as i32;
-        out[pos..pos + 4].copy_from_slice(&xi.to_le_bytes());
-        out[pos + 4..pos + 8].copy_from_slice(&yi.to_le_bytes());
-        out[pos + 8..pos + 12].copy_from_slice(&zi.to_le_bytes());
-        out[pos + 12..pos + 14].copy_from_slice(&p.intensity.to_le_bytes());
-        let flags = (p.return_number & 0x07) | ((p.number_of_returns & 0x07) << 3) | ((p.scan_direction_flag as u8) << 6) | ((p.edge_of_flight_line as u8) << 7);
-        out[pos + 14] = flags;
-        out[pos + 15] = p.classification;
-        out[pos + 16] = p.scan_angle_rank as u8;
-        out[pos + 17] = p.user_data;
-        out[pos + 18..pos + 20].copy_from_slice(&p.point_source_id.to_le_bytes());
-        match format {
-            0 => {}
-            1 => out[pos + 20..pos + 28].copy_from_slice(&p.gps_time.unwrap_or(0.0).to_le_bytes()),
-            2 => {
-                let (r, g, b) = p.rgb.unwrap_or((0, 0, 0));
-                out[pos + 20..pos + 22].copy_from_slice(&r.to_le_bytes());
-                out[pos + 22..pos + 24].copy_from_slice(&g.to_le_bytes());
-                out[pos + 24..pos + 26].copy_from_slice(&b.to_le_bytes());
-            }
-            3 => {
-                out[pos + 20..pos + 28].copy_from_slice(&p.gps_time.unwrap_or(0.0).to_le_bytes());
-                let (r, g, b) = p.rgb.unwrap_or((0, 0, 0));
-                out[pos + 28..pos + 30].copy_from_slice(&r.to_le_bytes());
-                out[pos + 30..pos + 32].copy_from_slice(&g.to_le_bytes());
-                out[pos + 32..pos + 34].copy_from_slice(&b.to_le_bytes());
-            }
-            _ => unreachable!("choose_point_format only returns 0..=3"),
-        }
-        pos += record_len as usize;
+    for (rec, p) in out[offset_to_point_data..].chunks_exact_mut(usize::from(record_len)).zip(&snap.points) {
+        encode_point(rec, p, format, &snap.header);
     }
     Ok(out)
 }
+
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn encode_point(rec: &mut [u8], p: &LasPoint, format: u8, header: &LasHeader) {
+    let mut put = |at: usize, bytes: &[u8]| rec[at..at + bytes.len()].copy_from_slice(bytes);
+    for (i, (value, offset, scale)) in [(p.x, header.x_offset, header.x_scale), (p.y, header.y_offset, header.y_scale), (p.z, header.z_offset, header.z_scale)].into_iter().enumerate() {
+        put(i * 4, &(((value - offset) / scale).round() as i32).to_le_bytes());
+    }
+    put(12, &p.intensity.to_le_bytes());
+    let line = (u8::from(p.scan_direction_flag) << 6) | (u8::from(p.edge_of_flight_line) << 7);
+    let time = p.gps_time.unwrap_or(0.0).to_le_bytes();
+    let color = |put: &mut dyn FnMut(usize, &[u8]), at: usize| {
+        let (r, g, b) = p.rgb.unwrap_or((0, 0, 0));
+        for (i, channel) in [r, g, b].into_iter().enumerate() {
+            put(at + i * 2, &channel.to_le_bytes());
+        }
+    };
+    if format < 6 {
+        put(14, &[(p.return_number & 0x07) | ((p.number_of_returns & 0x07) << 3) | line, p.classification, p.scan_angle_rank as u8, p.user_data]);
+        put(18, &p.point_source_id.to_le_bytes());
+        if matches!(format, 1 | 3) {
+            put(20, &time);
+        }
+        if format >= 2 {
+            color(&mut put, if format == 2 { 20 } else { 28 });
+        }
+    } else {
+        put(14, &[p.return_number | (p.number_of_returns << 4), line, p.classification, p.user_data]);
+        put(18, &scan_angle_units(p.scan_angle_rank).to_le_bytes());
+        put(20, &p.point_source_id.to_le_bytes());
+        put(22, &time);
+        if format == 7 {
+            color(&mut put, 30);
+        }
+    }
+}
 //#endregion 🔖️Encode
 //#endregion 🔖️Codec
+
+//#region 🧪️Tests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+//#endregion 🧪️Tests

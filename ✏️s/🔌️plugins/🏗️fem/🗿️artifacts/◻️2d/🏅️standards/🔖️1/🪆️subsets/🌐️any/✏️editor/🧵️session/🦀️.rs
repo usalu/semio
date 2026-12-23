@@ -206,7 +206,8 @@ impl MountedLoadBuild {
                         FemLoad::Nodal { node_id, dof, value, .. } => self.add(assembly, node_id, (*dof).into(), value * self.factors[self.case])?,
                         FemLoad::MemberUdl { element_id, .. } if !snapshot.elements.iter().any(|element| semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::element_id(element) == element_id) => return Err(b"fem2d.load-member-missing".to_vec()),
                         FemLoad::Area { region_id, .. } if !snapshot.regions.iter().any(|region| region.id == *region_id) => return Err(b"fem2d.load-region-missing".to_vec()),
-                        _ => {}
+                        FemLoad::MemberUdl { .. } | FemLoad::Area { .. } => {}
+                        FemLoad::Edge { .. } | FemLoad::Point { .. } | FemLoad::Thermal { .. } | FemLoad::MemberThermal { .. } | FemLoad::Prescribed { .. } => return Err(b"fem2d.numerical-load-unsupported".to_vec()),
                     }
                     self.load += 1;
                 } else { self.element = 0; self.stage = LoadBuildStage::Element; }

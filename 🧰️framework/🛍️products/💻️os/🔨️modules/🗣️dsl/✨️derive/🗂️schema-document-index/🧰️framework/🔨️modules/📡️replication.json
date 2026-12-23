@@ -11,6 +11,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/replication/wire/local-interaction/root/retirement/schema.json": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🌳️root/♻️retirement/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/replication/wire/local-interaction/schema.json": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/replication/wire/local-interaction/transport/schema.json": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📡️transport/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/replication/mutation/byte-reference.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/replication/mutation/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/replication/outcome-code.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧬️schema/🔣️outcome-code/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/replication/replay-report.json": "🧰️framework/🔨️modules/📡️replication/⚔️conflict/🧬️schema/🔣️replay-report/🔣️.json",
@@ -19,6 +20,7 @@
     "semio.history.invariants.v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧬️schema/🪪️history-invariants/🔣️.json",
     "semio.history.load.v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📥️load/🧬️schema/🔣️.json",
     "semio.protocol.original-history-read-limits.v1": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🎟️history-limits/🧬️schema/🔣️.json",
+    "semio.replication.payload-reference/v1": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧬️schema/🔣️.json",
     "semio:original-wire-bytes": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🛬️retained/📦️bytes/🧬️schema/🔣️.json"
   }
 }

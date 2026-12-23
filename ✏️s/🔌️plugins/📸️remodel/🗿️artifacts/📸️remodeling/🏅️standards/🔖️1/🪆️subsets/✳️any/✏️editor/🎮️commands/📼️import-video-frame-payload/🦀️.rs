@@ -7,6 +7,7 @@
 
 #[cfg(test)]
 use crate::editor::remodeling::commands::import_frame_payload;
+use crate::editor::remodeling::commands::import_frame_payload::stored_asset_mutations;
 use semio_plugin::{NoConfig, NoConfigMutation};
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
 use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::blur_gate_admits;
@@ -16,7 +17,6 @@ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::pay
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingImport;
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingWindowTransient;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::add_stream_frame::add_stream_frame;
-use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_asset::create_asset;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_stream::create_stream;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
 use semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::mint_remodeling_id;
@@ -68,7 +68,10 @@ pub fn handle_in_window(payload: &ImportVideoFramePayload, doc: &ArtifactView<'_
         return Ok((Emit::default(), RemodelingWindowTransient::default()));
     }
     import.done = import.done.saturating_add(1);
-    let accepted = payload_from_data_url(&payload.payload).and_then(|(_mime, bytes)| remodeling_image::decode_jpeg(&bytes).ok().map(|image| (bytes, image)));
+    let accepted = payload_from_data_url(&payload.payload).and_then(|(_mime, bytes)| {
+        let prepared = remodeling_image::prepare_photo(bytes, "image/jpeg", scene.params.ingest.downscale_long_edge_px, remodeling_image::MAX_STILL_PIXELS as usize).ok()?;
+        remodeling_image::decode_jpeg(&prepared.bytes).ok().map(|image| (prepared.bytes, image))
+    });
     let Some((bytes, image)) = accepted else {
         import.undecodable = import.undecodable.saturating_add(1);
         return Ok((Emit::default(), RemodelingWindowTransient { import: Some(import) }));
@@ -80,7 +83,7 @@ pub fn handle_in_window(payload: &ImportVideoFramePayload, doc: &ArtifactView<'_
     let asset_key = format!("{stream_id}-frame-{}", payload.frame_index);
     let asset = ImageAsset { mime: "image/jpeg".into(), data: base64_codec::base64_standard_encode(&bytes), width: image.width, height: image.height };
     let frame = FrameRef { index: payload.frame_index, timestamp_ms: payload.timestamp_ms, asset_id: asset_key.clone() };
-    let mut mutations = vec![create_asset(asset_key, asset)];
+    let mut mutations = stored_asset_mutations(scene, &asset_key, &asset);
     match scene.streams.iter().any(|stream| stream.id == stream_id) {
         true => mutations.push(add_stream_frame(stream_id.clone(), frame, MediaKind::Video)),
         false => mutations.push(create_stream(MediaStream { id: stream_id.clone(), name: payload.name.clone(), kind: MediaKind::Video, camera_id: None, sync_offset_ms: 0.0, fps_hint: 0.0, frames: vec![frame], source: None })),

@@ -1,0 +1,9 @@
+[
+  { "name": "the top layer", "layers": [{ "kind": "pixel", "id": "a", "imageKey": "a" }, { "kind": "pixel", "id": "b", "imageKey": "b", "opacity": 0.5, "blendMode": "multiply" }], "edit": "b", "expected": { "opacity": 0.5, "blend": "multiply", "above": [], "hidden": ["b"] } },
+  { "name": "layers above with blend modes", "layers": [{ "kind": "pixel", "id": "a", "imageKey": "a" }, { "kind": "pixel", "id": "b", "imageKey": "b", "opacity": 0.25, "blendMode": "colorDodge" }, { "kind": "adjustment", "id": "off", "visible": false }, { "kind": "pixel", "id": "blank" }], "edit": "a", "expected": { "opacity": 1, "blend": "normal", "above": [{ "id": "b", "imageKey": "b", "opacity": 0.25, "blend": "color-dodge" }], "hidden": ["a", "b", "blank"] } },
+  { "name": "a clipping layer above", "layers": [{ "kind": "pixel", "id": "a", "imageKey": "a" }, { "kind": "pixel", "id": "b", "imageKey": "b", "clipping": true }], "edit": "a", "expected": null },
+  { "name": "an adjustment above", "layers": [{ "kind": "pixel", "id": "a", "imageKey": "a" }, { "kind": "adjustment", "id": "b" }], "edit": "a", "expected": null },
+  { "name": "a masked edited layer", "layers": [{ "kind": "pixel", "id": "a", "imageKey": "a", "mask": { "enabled": true } }], "edit": "a", "expected": null },
+  { "name": "an edited layer inside a group", "layers": [{ "kind": "group", "id": "g", "children": [{ "kind": "pixel", "id": "a", "imageKey": "a" }] }], "edit": "a", "expected": null },
+  { "name": "masked and adjusted layers below", "layers": [{ "kind": "adjustment", "id": "below" }, { "kind": "group", "id": "g", "children": [] }, { "kind": "pixel", "id": "a", "imageKey": "a" }], "edit": "a", "expected": { "opacity": 1, "blend": "normal", "above": [], "hidden": ["a"] } }
+]

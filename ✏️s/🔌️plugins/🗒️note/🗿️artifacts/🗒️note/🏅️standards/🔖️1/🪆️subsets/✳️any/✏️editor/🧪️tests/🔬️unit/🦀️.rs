@@ -735,3 +735,9 @@ async fn ingest_operations_is_idempotent_for_note() {
     .await;
 }
 //#endregion 🔖️CrossCutting
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<NotePlayApp>>(create_note_app).await;
+}

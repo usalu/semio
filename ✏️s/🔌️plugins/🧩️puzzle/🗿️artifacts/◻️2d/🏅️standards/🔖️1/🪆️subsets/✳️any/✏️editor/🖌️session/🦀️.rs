@@ -21,6 +21,10 @@ use crate::editor::puzzle2d::{Puzzle2dPlayApp, interaction, snapshot};
 use semio_plugin::component::ArtifactReservedToolInput;
 use semio_framework_job::InteractiveJob;
 use semio_plugin::component::ArtifactReservedJob;
+use semio_framework_value::{DslValue, bounded_clone::DSL_VALUE_CLONE_MAXIMUM_DEPTH};
+use semio_s_artifact_puzzle_2d_rewriting::{Puzzle2dRewrite, Puzzle2dTurn};
+use semio_s_artifact_trinity_rewriting_inferences::{compile_rule, effective_bindings};
+use semio_s_artifact_trinity_rewriting_inferences::rule_media::{REWRITE_MEDIA_MAX_BYTES, REWRITE_MEDIA_SCHEMA, REWRITE_MEDIA_TYPE, decode_invocation, decode_invocation_value};
 
 //#region 🔖️PlayApp
 //#region 🧵️ReservedJobs
@@ -34,6 +38,10 @@ const PUZZLE2D_IMPORT_DECODED_ITEMS: usize = 4_096;
 const PUZZLE2D_IMPORT_MUTATION_ITEMS: usize = PUZZLE2D_IMPORT_SEMANTIC_ITEMS + 1;
 pub const PUZZLE2D_IMPORT_TOOL_ID: &str = "import-media";
 pub const PUZZLE2D_IMPORT_PORT: &str = "kit:in";
+/// 🕸️ The port a `trinity.rewrite.invocation` rewrites the board through.
+pub const PUZZLE2D_REWRITE_INPUT_PORT: &str = "rewrite:in";
+/// ⏱️ Engine work units one rewrite turn may spend.
+const PUZZLE2D_REWRITE_TURN_BUDGET: u32 = 256;
 /// 🗂️ The exact root keys a `kit.catalog` fragment may carry — the shape
 /// `Block2dPlayApp::export_media("catalog:out")` produces via
 /// `crate::standards::v1::subsets::any::schema::inferences::puzzle2d_manifest_fragment`, which is puzzle2d's
@@ -174,6 +182,51 @@ fn puzzle2d_upsert_catalog_row<T: PartialEq>(rows: &mut semio_framework_value_pe
     }
 }
 
+fn puzzle2d_rewrite_value_fits(value: &DslValue, depth: usize, remaining: &mut usize) -> Option<()> {
+    if depth == 0 {
+        return None;
+    }
+    *remaining = remaining.checked_sub(size_of::<DslValue>())?;
+    match value {
+        DslValue::String(text) => *remaining = remaining.checked_sub(text.len())?,
+        DslValue::Bytes(_) => return None,
+        DslValue::Array(items) => {
+            for item in items {
+                puzzle2d_rewrite_value_fits(item, depth - 1, remaining)?;
+            }
+        }
+        DslValue::Object(fields) => {
+            for (key, item) in fields.iter() {
+                *remaining = remaining.checked_sub(size_of::<String>().saturating_add(key.len()))?;
+                puzzle2d_rewrite_value_fits(item, depth - 1, remaining)?;
+            }
+        }
+        DslValue::Null | DslValue::Bool(_) | DslValue::Number(_) => {}
+    }
+    Some(())
+}
+
+/// 📥️ Admits one bounded rule invocation and starts the rewrite of the board it arrived on.
+fn puzzle2d_rewrite_import(snapshot: &crate::standards::v1::subsets::any::schema::snapshot::Puzzle2dSnapshot, media: &Media) -> Result<Puzzle2dRewrite, String> {
+    let foreign = || "puzzle2d rewrite:in requires trinity.rewrite.invocation media".to_string();
+    if media.media_type != REWRITE_MEDIA_TYPE {
+        return Err(foreign());
+    }
+    let invocation = match &media.payload {
+        MediaPayload::Structured { schema, json } if schema == REWRITE_MEDIA_SCHEMA => decode_invocation(json),
+        MediaPayload::Intrinsic { schema, value } if schema == REWRITE_MEDIA_SCHEMA => {
+            let mut remaining = REWRITE_MEDIA_MAX_BYTES;
+            puzzle2d_rewrite_value_fits(value, DSL_VALUE_CLONE_MAXIMUM_DEPTH, &mut remaining).ok_or("puzzle2d rewrite:in payload exceeds its predecode cap")?;
+            decode_invocation_value(value)
+        }
+        _ => return Err(foreign()),
+    }
+    .map_err(|error| format!("puzzle2d rewrite:in: {error}"))?;
+    let rule = compile_rule(&invocation.rule).map_err(|diagnostics| format!("puzzle2d rewrite:in: rule: {diagnostics:?}"))?;
+    let bindings = effective_bindings(&invocation.rule, &invocation.bindings);
+    Puzzle2dRewrite::new(snapshot, rule, bindings).map_err(|refusal| format!("puzzle2d rewrite:in: {refusal}"))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Puzzle2dImportStage {
     Decode,
@@ -184,9 +237,10 @@ enum Puzzle2dImportStage {
     Compatibility,
     CatalogMutation,
     Complete,
+    Rewrite,
 }
 
-/// 🎞️ `kit:in`'s concrete resumable importer: it normalizes one `kit.catalog` manifest fragment
+/// 🎞️ The concrete resumable importer of `kit:in` and `rewrite:in`. For `kit:in` it normalizes one `kit.catalog` manifest fragment
 /// (`portKinds`/`wireKinds`/`edgeKinds`/`nodeKinds`/`kindCompatibility`) into puzzle2d's own typed
 /// `meta.kindCatalogs` vocabulary (`handles`/`wires`/`edges`/`nodes`) and its `meta.kindCompatibility`
 /// table, one row per bounded step, and publishes the result as real undoable `Puzzle2dMutation`s —
@@ -202,6 +256,7 @@ pub struct Puzzle2dImportJob {
     pub cursor: usize,
     decoded_items: usize,
     pub progress: u64,
+    rewrite: Option<Puzzle2dRewrite>,
     catalog_changed: bool,
     pending_completion_rejection: Option<ArtifactToolCompletionRejection<EditorApp<Puzzle2dPlayApp>>>,
     completed: bool,
@@ -233,6 +288,7 @@ impl Default for Puzzle2dImportJob {
             cursor: 0,
             decoded_items: 0,
             progress: 0,
+            rewrite: None,
             catalog_changed: false,
             pending_completion_rejection: None,
             completed: false,
@@ -268,8 +324,17 @@ impl Puzzle2dImportJob {
 
     pub fn decode(&mut self,request:&ArtifactReservedToolJobRequest<EditorApp<Puzzle2dPlayApp>>)->Option<crate::puzzle_job::JobTurn>{
         let Some(ArtifactReservedToolInput::Media{port,media})=request.input.as_ref()else{return Some(puzzle2d_job_fault("puzzle2d import lost its original media owner"))};
+        if port == PUZZLE2D_REWRITE_INPUT_PORT {
+            return match puzzle2d_rewrite_import(&request.snapshot.typed, media) {
+                Ok(rewrite) => {
+                    self.rewrite = Some(rewrite);
+                    None
+                }
+                Err(error) => Some(puzzle2d_job_fault(&error)),
+            };
+        }
         if port != PUZZLE2D_IMPORT_PORT {
-            return Some(puzzle2d_job_fault("puzzle2d import only implements kit:in"));
+            return Some(puzzle2d_job_fault("puzzle2d import requires kit:in or rewrite:in"));
         }
         let encoded;
         let media_json=match &media.payload{
@@ -336,8 +401,23 @@ impl Puzzle2dImportJob {
                 if let Some(outcome) = self.decode(request) {
                     return outcome;
                 }
-                self.stage = Puzzle2dImportStage::HandleKinds;
+                self.stage = if self.rewrite.is_some() { Puzzle2dImportStage::Rewrite } else { Puzzle2dImportStage::HandleKinds };
                 self.cursor = 0;
+            }
+            Puzzle2dImportStage::Rewrite => {
+                cx.set_stage("puzzle2d-rewrite");
+                let Some(rewrite) = self.rewrite.as_mut() else {
+                    return puzzle2d_job_fault("puzzle2d rewrite:in lost its rewrite run");
+                };
+                match rewrite.advance(PUZZLE2D_REWRITE_TURN_BUDGET) {
+                    Ok(Puzzle2dTurn::Running { changes, .. }) => self.cursor = changes,
+                    Ok(Puzzle2dTurn::Done(mutations)) => {
+                        self.mutations = mutations;
+                        self.rewrite = None;
+                        self.stage = Puzzle2dImportStage::Complete;
+                    }
+                    Err(refusal) => return puzzle2d_job_fault(&format!("puzzle2d rewrite:in: {refusal}")),
+                }
             }
             Puzzle2dImportStage::HandleKinds => {
                 cx.set_stage("puzzle2d-import-handle-kind");
@@ -631,3 +711,7 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<Puzz
 }
 //#endregion 🧵️ReservedJobs
 //#endregion 🔖️PlayApp
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️rewrite-port/🦀️.rs"]
+mod rewrite_port_tests;

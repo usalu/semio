@@ -3,9 +3,9 @@
 use super::{BitmapOperationDsl, COMPONENT_PROTOCOL_SEMIO, operation_from_dsl};
 use crate::schema::mutations::{
     BitmapMutation, paint_input_stroke::{BitmapStrokePoint, PaintInputStroke},
-    pin_solution::PinSolution, restore_pins::RestorePins, restrict_pixels::RestrictPixels, set_input_pixels::SetInputPixels,
+    pin_solution::PinSolution, set_input_pixels::SetInputPixels,
 };
-use crate::schema::snapshot::{BitmapPinnedPixel, BitmapPixel, BitmapRestrictedPixel};
+use crate::schema::snapshot::BitmapPinnedPixel;
 use dsl::original_receiving::converted::OriginalConvertedOperation;
 use semio_framework_value::{
     NativeDecodeControl, RetainedAllocationEffect, RetainedCloneProgress, RetireOwned,
@@ -20,13 +20,11 @@ pub struct Conversion {
     pixels: Vec<u8>,
     points: Vec<BitmapStrokePoint>,
     pins: Vec<BitmapPinnedPixel>,
-    cells: Vec<BitmapPixel>,
-    allowed: Vec<BitmapRestrictedPixel>,
     source_offset: usize,
 }
 
 fn invalid_pixels() -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, "Bitmap pixels require canonical base64")
+    ValueError::literal(ValueRefusalKind::InvalidValue, "Bitmap pixels require canonical base64 / Bitmap-Pixel brauchen kanonisches Base64")
 }
 
 fn decoded_word(bytes: &[u8], offset: usize) -> Result<([u8; 3], usize), ValueError> {
@@ -48,14 +46,14 @@ fn pixel_count(encoded: &str) -> Result<usize, ValueError> {
 
 fn pin_count(xs: &[u32], ys: &[u32], colors: &[u32], limit: usize) -> Result<usize, ValueError> {
     if xs.len() != ys.len() || xs.len() != colors.len() || xs.len() > limit {
-        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "pin batch columns differ or exceed the schema capacity"));
+        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "pin batch columns differ or exceed the schema capacity / Die Spalten des Anheftungsstapels weichen ab oder überschreiten die Schemagrenze"));
     }
     Ok(xs.len())
 }
 
 fn rows_demand<T>(rows: &Vec<T>, total: usize) -> Result<RetirementDemand, ValueError> {
     let capacity_bytes = if rows.capacity() == 0 {
-        total.checked_mul(size_of::<T>()).ok_or_else(|| ValueError::invariant("Bitmap conversion row capacity overflow"))?
+        total.checked_mul(size_of::<T>()).ok_or_else(|| ValueError::invariant("Bitmap conversion row capacity overflow / Die Zeilenkapazität der Bitmap-Umwandlung läuft über"))?
     } else {
         0
     };
@@ -71,7 +69,7 @@ fn rows_demand<T>(rows: &Vec<T>, total: usize) -> Result<RetirementDemand, Value
 
 fn reserve<T>(rows: &mut Vec<T>, count: usize, effect: &mut RetainedAllocationEffect<'_>) -> Result<usize, ValueError> {
     *effect.actual() = Some(0);
-    rows.try_reserve_exact(count).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Bitmap conversion row allocation refused"))?;
+    rows.try_reserve_exact(count).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Bitmap conversion row allocation refused / Speicher für die Zeilen der Bitmap-Umwandlung wurde verweigert"))?;
     let capacity = rows.capacity() * size_of::<T>();
     *effect.actual() = Some(capacity);
     Ok(capacity)
@@ -92,23 +90,12 @@ impl OriginalConvertedOperation for BitmapMutation {
                 Ok(demand)
             }
             Some(PaintInputStroke { xs, ys, .. }) => rows_demand(&state.points, xs.len().min(ys.len())),
-            Some(PinSolution { xs, ys, colors } | RestorePins { xs, ys, colors }) => rows_demand(&state.pins, pin_count(xs, ys, colors, 512 * 512)?),
-            Some(RestrictPixels { cell_xs, cell_ys, xs, ys, colors }) => {
-                if cell_xs.len() != cell_ys.len() || cell_xs.len() > 512 * 512 {
-                    return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "cell columns differ or exceed the schema capacity"));
-                }
-                let rows = pin_count(xs, ys, colors, crate::standards::v1::subsets::any::io::text::mutations::RESTRICTION_ROWS_MAXIMUM)?;
-                if state.cells.len() < cell_xs.len() || state.cells.capacity() == 0 && !cell_xs.is_empty() {
-                    rows_demand(&state.cells, cell_xs.len())
-                } else {
-                    rows_demand(&state.allowed, rows)
-                }
-            }
+            Some(PinSolution { xs, ys, colors }) => rows_demand(&state.pins, pin_count(xs, ys, colors, 512 * 512)?),
             Some(_) => Ok(RetirementDemand {
                 copy_bytes: size_of::<Option<BitmapOperationDsl>>() + size_of::<Option<Self>>(), depth: 1,
                 ..Default::default()
             }),
-            None => Err(ValueError::invariant("Bitmap conversion input is absent")),
+            None => Err(ValueError::invariant("Bitmap conversion input is absent / Die Eingabe der Bitmap-Umwandlung fehlt")),
         }
     }
 
@@ -144,35 +131,14 @@ impl OriginalConvertedOperation for BitmapMutation {
                     *output = Some(Self::PaintInputStroke(PaintInputStroke { color: *color, points: take(&mut state.points) }));
                 }
             }
-            BitmapOperationDsl::PinSolution { xs, ys, colors } | BitmapOperationDsl::RestorePins { xs, ys, colors } => {
+            BitmapOperationDsl::PinSolution { xs, ys, colors } => {
                 let index = state.pins.len();
                 if demand.capacity_bytes != 0 {
                     progress.retained_capacity_bytes = reserve(&mut state.pins, xs.len(), effect)?;
                 } else if index < xs.len() {
                     state.pins.push(BitmapPinnedPixel { x: xs[index], y: ys[index], color: colors[index] });
                 } else {
-                    let pins = take(&mut state.pins);
-                    *output = Some(if matches!(input, Some(BitmapOperationDsl::PinSolution { .. })) {
-                        Self::PinSolution(PinSolution { pins })
-                    } else {
-                        Self::RestorePins(RestorePins { pins })
-                    });
-                }
-            }
-            BitmapOperationDsl::RestrictPixels { cell_xs, cell_ys, xs, ys, colors } => {
-                let (cell, row) = (state.cells.len(), state.allowed.len());
-                if cell < cell_xs.len() {
-                    if demand.capacity_bytes != 0 {
-                        progress.retained_capacity_bytes = reserve(&mut state.cells, cell_xs.len(), effect)?;
-                    } else {
-                        state.cells.push(BitmapPixel { x: cell_xs[cell], y: cell_ys[cell] });
-                    }
-                } else if demand.capacity_bytes != 0 {
-                    progress.retained_capacity_bytes = reserve(&mut state.allowed, xs.len(), effect)?;
-                } else if row < xs.len() {
-                    state.allowed.push(BitmapRestrictedPixel { x: xs[row], y: ys[row], color: colors[row] });
-                } else {
-                    *output = Some(Self::RestrictPixels(RestrictPixels { cells: take(&mut state.cells), allowed: take(&mut state.allowed) }));
+                    *output = Some(Self::PinSolution(PinSolution { pins: take(&mut state.pins) }));
                 }
             }
             _ => *output = Some(operation_from_dsl(input.take().expect("validated Bitmap conversion input"))?),

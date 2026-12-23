@@ -43,7 +43,7 @@ impl ClipboardFaultStage {
         match step {
             OriginalConstructionStatus::Ready => Ok(true),
             OriginalConstructionStatus::Pending => Ok(false),
-            OriginalConstructionStatus::Failed => Err(ValueError::invariant("clipboard fault scope construction failed; causes remain retained").into()),
+            OriginalConstructionStatus::Failed => Err(self.scope_admission.failure_refusal("clipboard fault scope").into()),
         }
     }
 

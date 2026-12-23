@@ -62,6 +62,8 @@ type SyncAttachCardProps = {
   readonly onAttach: (target: SyncAttachTargetV1) => void;
   readonly onDetach: () => void;
   readonly onBrowsePath?: () => void | Promise<void>;
+  readonly uiLocale: string;
+  readonly onPayloadTransferPaused: (paused: boolean) => void;
   /** ⏯️ Cancels (`true`) or resumes the upload of the images that waiting edits name. */
   readonly onBlobUploadPaused?: (paused: boolean) => void;
 };
@@ -116,7 +118,29 @@ export function useSyncStatusLabel(status: ArtifactSyncStatus | null): string | 
   return syncStatusLabelV1(status, useSyncStatusTexts(status));
 }
 
-export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, status, quarantinedConflicts, onAction, onDraftPathChange, onClose, onAttach, onDetach, onBrowsePath, onBlobUploadPaused }: SyncAttachCardProps): ReactElement {
+/** 🚚️ The progress of a large change on its way to or from the space, in megabytes, with cancel and retry. */
+export function PayloadTransferRow({ transfer, uiLocale, onPaused }: { readonly transfer: NonNullable<ArtifactSyncStatus["payloadTransfer"]>; readonly uiLocale: string; readonly onPaused: (paused: boolean) => void }): ReactElement {
+  const megabytes = new Intl.NumberFormat(uiLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const counts = { done: megabytes.format(transfer.completedBytes / 1_000_000), total: megabytes.format(transfer.totalBytes / 1_000_000) };
+  const uploading = useLabel("ui.sync.payloadUploading", counts);
+  const fetching = useLabel("ui.sync.payloadFetching", counts);
+  const uploadStopped = useLabel("ui.sync.payloadUploadStopped", counts);
+  const fetchStopped = useLabel("ui.sync.payloadFetchStopped", counts);
+  const cancel = useLabel("ui.sync.payloadCancel");
+  const retry = useLabel("ui.sync.payloadRetry");
+  const label = transfer.direction === "fetch" ? (transfer.paused ? fetchStopped : fetching) : transfer.paused ? uploadStopped : uploading;
+  return (
+    <SharedBorderRow framed={false}>
+      <progress aria-label={label} value={transfer.completedBytes} max={Math.max(1, transfer.totalBytes)} className="min-w-0 flex-1" />
+      <span role="status" aria-live="polite" data-semio-sync-payload="" className="text-xs text-muted-foreground">
+        {label}
+      </span>
+      <Button icon={transfer.paused ? "rotate-ccw" : "x"} type="button" data-semio-sync-payload-toggle="" text={transfer.paused ? retry : cancel} onClick={() => onPaused(!transfer.paused)} />
+    </SharedBorderRow>
+  );
+}
+
+export function SyncAttachCard({ uiLocale, onPayloadTransferPaused, activeUri, cardKind, draftPath, syncUtilities, status, quarantinedConflicts, onAction, onDraftPathChange, onClose, onAttach, onDetach, onBrowsePath, onBlobUploadPaused }: SyncAttachCardProps): ReactElement {
   const open = cardKind != null;
   const attachLabel = useLabel("ui.sync.attach");
   const detachLabel = useLabel("ui.sync.detach");
@@ -168,6 +192,7 @@ export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, 
                 </p>
               ) : null}
             </SharedBorderRowCell>
+            {status?.payloadTransfer ? <PayloadTransferRow transfer={status.payloadTransfer} uiLocale={uiLocale} onPaused={onPayloadTransferPaused} /> : null}
             {upload !== undefined ? (
               <SharedBorderRow framed={false}>
                 <progress aria-label={uploadLabel} value={upload.completed} max={Math.max(1, upload.total)} className="min-w-0 flex-1" />

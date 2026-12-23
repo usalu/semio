@@ -13,6 +13,8 @@ pub mod config;
 pub mod actions;
 #[path = "🧲️interaction/🦀️.rs"]
 pub mod interaction;
+#[path = "../👥️presence/🦀️.rs"]
+pub mod presence;
 #[path = "🛍️native/🦀️.rs"]
 pub mod native;
 #[path = "🃏️cards/🦀️.rs"]
@@ -22,8 +24,6 @@ pub use interaction::{LAYOUT_INTERACTION_ELEMENTS, LAYOUT_GRANULARITY_ELEMENT, L
 pub use native::{NATIVE_PLACEMENTS, native_artifact_kind, NATIVE_OPEN, native_open};
 #[path = "../🎮️commands/🚪️canvas-drag-leave/🦀️.rs"]
 pub mod canvas_drag_leave;
-#[path = "../🎮️commands/👆️canvas-pointer-up/🦀️.rs"]
-pub mod canvas_pointer_up;
 #[path = "../🎮️commands/🗑️delete-selection/🦀️.rs"]
 pub mod delete_selection;
 #[path = "../🎮️commands/🧹️clear-page-drawing/🦀️.rs"]

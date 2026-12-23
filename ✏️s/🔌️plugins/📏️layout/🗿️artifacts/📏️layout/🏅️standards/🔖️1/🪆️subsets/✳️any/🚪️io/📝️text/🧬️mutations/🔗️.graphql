@@ -1,4 +1,4 @@
-# layout.layout mutations — one input type per semantic mutation slug (`📡️.protocol.semio` owns the wire tags 0..27).
+# layout.layout mutations — one input type per semantic mutation slug (`📡️.protocol.semio` owns the wire tags).
 scalar Bytes
 
 input RenameLayout { newName: String! }
@@ -43,11 +43,23 @@ input SetPageGuides { id: String! guides: Bytes! }
 input SetStoryRuns { id: String! runs: Bytes! }
 input UpdateLink { id: String! width: Float! height: Float! dpi: Float! colorProfile: String }
 input SetPageOverrides { id: String! overrides: Bytes! }
-input CreateLayer { pageId: String! id: String! name: String! index: Int remove: Boolean! }
+input CreateLayer { pageId: String! id: String! name: String! index: Int }
 input SetFrameLayer { pageId: String! frameId: String! layerId: String! }
-input ReorderFrame { pageId: String! frameId: String! forward: Boolean! }
+input ReorderFrame { pageId: String! frameId: String! toIndex: Int! }
 input DragFrames { pageId: String! targets: [String!]! dx: Float! dy: Float! }
 input RotateFrames { pageId: String! targets: [String!]! pivotX: Float! pivotY: Float! angle: Float! }
 input ScaleFrames { pageId: String! targets: [String!]! pivotX: Float! pivotY: Float! sx: Float! sy: Float! }
+input CreateParagraphStyle { style: Bytes! index: Int }
+input DeleteParagraphStyle { id: String! }
+input CreateParentPage { page: Bytes! index: Int }
+input DeleteParentPage { id: String! }
+input CreateSpread { spread: Bytes! index: Int }
+input DeleteSpread { id: String! }
+input SetPageSpread { id: String! spreadId: String! index: Int }
+input ReorderLayer { pageId: String! layerId: String! toIndex: Int! }
+input SetParentPageContent { id: String! layers: Bytes! frames: Bytes! }
+input ReplaceDocument { document: Bytes! }
+input SetPageBackgroundDrawing { pageId: String! drawing: Bytes }
+input DeleteLayer { pageId: String! id: String! }
 
-union LayoutMutation = RenameLayout | ChangePrintTarget | ChangeDataFields | CreatePage | DeletePage | RenamePage | ChangePageWidth | ChangePageHeight | UpdatePageMargins | UpdatePageColumns | ReorderPages | CreateStory | DeleteStory | EditStory | CreateLink | DeleteLink | ChangeLinkPath | CreateFrame | DeleteFrame | MoveFrame | ResizeFrame | RotateFrame | ChangeFrameFill | ChangeFrameStroke | ChangeFrameWrapMode | ChangeFrameColumns | UpdateGrid | SetFrameFlags | UpdateParagraphStyle | UpdateTextFrame | UpdateCardFrame | UpdateLayer | CreateCharacterStyle | DeleteCharacterStyle | UpdateCharacterStyle | UpdateParentPage | UpdateSpread | SetPageParent | SetPageGuides | SetStoryRuns | UpdateLink | SetPageOverrides | CreateLayer | SetFrameLayer | ReorderFrame | DragFrames | RotateFrames | ScaleFrames
+union LayoutMutation = RenameLayout | ChangePrintTarget | ChangeDataFields | CreatePage | DeletePage | RenamePage | ChangePageWidth | ChangePageHeight | UpdatePageMargins | UpdatePageColumns | ReorderPages | CreateStory | DeleteStory | EditStory | CreateLink | DeleteLink | ChangeLinkPath | CreateFrame | DeleteFrame | MoveFrame | ResizeFrame | RotateFrame | ChangeFrameFill | ChangeFrameStroke | ChangeFrameWrapMode | ChangeFrameColumns | UpdateGrid | SetFrameFlags | UpdateParagraphStyle | UpdateTextFrame | UpdateCardFrame | UpdateLayer | CreateCharacterStyle | DeleteCharacterStyle | UpdateCharacterStyle | UpdateParentPage | UpdateSpread | SetPageParent | SetPageGuides | SetStoryRuns | UpdateLink | SetPageOverrides | CreateLayer | SetFrameLayer | ReorderFrame | DragFrames | RotateFrames | ScaleFrames | CreateParagraphStyle | DeleteParagraphStyle | CreateParentPage | DeleteParentPage | CreateSpread | DeleteSpread | SetPageSpread | ReorderLayer | SetParentPageContent | ReplaceDocument | SetPageBackgroundDrawing | DeleteLayer

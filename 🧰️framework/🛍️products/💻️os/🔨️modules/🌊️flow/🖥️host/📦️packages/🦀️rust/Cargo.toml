@@ -40,7 +40,7 @@ semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️val
 semio-framework-value-ordered = { path = "../../../../../../../🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust" }
 semio-framework-artifact-flow-flow = { workspace = true }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
-semio-os-infinite = { path = "../../../../♾️infinite/📦️packages/🦀️rust" }
+semio-os-infinite = { path = "../../../../♾️infinite/🎲️board/📦️packages/🦀️rust", package = "semio-os-infinite-board" }
 semio-framework-replication = { workspace = true }
 neural_engine = { path = "../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
 semio-framework-graph-manifest = { path = "../../../../../../../🔨️modules/🕸️graph/🛂️manifest/📦️packages/🦀️rust" }

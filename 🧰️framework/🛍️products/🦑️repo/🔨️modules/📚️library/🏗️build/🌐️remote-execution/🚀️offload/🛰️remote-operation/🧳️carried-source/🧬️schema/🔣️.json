@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/remote-operation/carried-source/v1",
+  "title": "Carried source",
+  "description": "EN: A source folder of the requester, described by content and carried to a fleet worker: a manifest names every file by path, sha256 and size, and packs hold the contents in the order of the manifest. Manifest and packs are blobs of the shared content store, so only what the store lacks is sent. The worker keeps one lane, brings it to the state of the manifest, checks the sha256 of every file it writes and runs one Cargo command in it. DE: Ein Quellordner des Anfragenden, nach Inhalt beschrieben und zu einem Flotten-Worker getragen: Ein Manifest nennt jede Datei mit Pfad, sha256 und Größe, Pakete halten die Inhalte in der Reihenfolge des Manifests. Manifest und Pakete sind Blobs des gemeinsamen Inhaltsspeichers, gesendet wird nur, was dem Speicher fehlt. Der Worker hält eine Lane, bringt sie auf den Stand des Manifests, prüft den sha256 jeder geschriebenen Datei und führt darin einen Cargo-Befehl aus.",
+  "definitions": {
+    "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "Request": {
+      "type": "object", "additionalProperties": false, "required": ["version", "manifest", "bytes", "files"],
+      "properties": {
+        "version": {"const": 1},
+        "manifest": {"$ref": "#/definitions/Sha256"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 134217728},
+        "files": {"type": "integer", "minimum": 1, "maximum": 1000000}
+      }
+    },
+    "Pack": {
+      "type": "object", "additionalProperties": false, "required": ["sha256", "bytes", "files", "content"],
+      "properties": {
+        "sha256": {"$ref": "#/definitions/Sha256"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "files": {"type": "integer", "minimum": 1},
+        "content": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Sent": {
+      "type": "object", "additionalProperties": false, "required": ["version", "source", "request", "packs"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"type": "string", "minLength": 1},
+        "request": {"$ref": "#/definitions/Request"},
+        "packs": {"type": "array", "minItems": 1, "maxItems": 65536, "items": {"type": "object", "additionalProperties": false, "required": ["hash", "size"], "properties": {"hash": {"$ref": "#/definitions/Sha256"}, "size": {"type": "integer", "minimum": 1}}}}
+      }
+    },
+    "Header": {
+      "type": "object", "additionalProperties": false, "required": ["version", "files", "content", "packs"],
+      "properties": {
+        "version": {"const": 1},
+        "files": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "content": {"type": "integer", "minimum": 0},
+        "packs": {"type": "array", "minItems": 1, "maxItems": 65536, "items": {"$ref": "#/definitions/Pack"}}
+      }
+    }
+  },
+  "policy": {
+    "version": 1,
+    "limits": {"files": 1000000, "content": 8589934592, "manifest": 134217728, "file": 1073741824, "path": 1024},
+    "pack": {"minimum": 2097152, "maximum": 16777216, "boundary": "00", "level": 3},
+    "exclude": {"names": [".git", ".cache", "node_modules", "target", ".DS_Store"], "paths": [".🧬semio/🦑️repo/🎫️tickets"]},
+    "lane": {"directory": "f/w/0", "tree": "t", "state": "state.json", "lock": "lock", "log": "cargo.log"},
+    "sent": {"directory": "f/remote-operations/carried", "packs": "packs.json", "maximumPacks": 16384},
+    "racyMilliseconds": 2000,
+    "concurrency": {"files": 32, "packs": 4},
+    "timeouts": {"uploadMilliseconds": 1800000, "leaseRefreshMilliseconds": 600000},
+    "environment": {"SEMIO_OFFLOAD": "never"}
+  },
+  "flag": "--source",
+  "registration": {
+    "id": "cargo carried", "prefix": ["cargo", "carried"],
+    "spec": {
+      "mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 2048, "seconds": 14400,
+      "arguments": [
+        {"name": "action", "kind": "choice", "flag": "--action", "values": ["check", "build", "test"]},
+        {"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]},
+        {"name": "parallelism", "kind": "token", "flag": "--parallelism", "pattern": "^[1-9][0-9]?$"},
+        {"name": "target", "kind": "choice", "flag": "--target", "values": ["wasm32-wasip2", "wasm32-unknown-unknown"]},
+        {"name": "packages", "kind": "token", "flag": "--packages", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}(,[A-Za-z0-9][A-Za-z0-9_-]{0,99}){0,63}$"},
+        {"name": "lib", "kind": "flag", "flag": "--lib"},
+        {"name": "tests", "kind": "flag", "flag": "--tests"},
+        {"name": "filter", "kind": "token", "flag": "--filter", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:]{0,199}$"},
+        {"name": "output", "kind": "output", "flag": "--output"},
+        {"name": "workspace", "kind": "paths", "min": 1, "max": 1}
+      ]
+    }
+  },
+  "messages": {
+    "en": {
+      "missing-source": "the operation needs --source=<folder> or --source=<manifest digest of a sent source>",
+      "unknown": "no source {manifest} was sent from this machine",
+      "sent": "source: sent, name it again with --source={manifest}",
+      "missing-argument": "the operation needs --{name}",
+      "unreadable": "the source folder cannot be read: {detail}",
+      "unsupported": "the source holds an entry that is neither a file nor a folder: {path}",
+      "limit": "the source exceeds the limit {name}: {value} of {maximum}",
+      "manifest": "the manifest of the carried source is invalid: {detail}",
+      "blob": "the content store lacks or changed the blob {sha256}",
+      "content": "the content of {path} does not match the manifest",
+      "busy": "the source lane of this machine is in use",
+      "space": "the carried source needs {need} MB, {free} MB are free",
+      "scan": "source: {files} files, {bytes} MB, {packs} packs",
+      "upload": "source: pack {done} of {total} sent, {bytes} MB"
+    },
+    "de": {
+      "missing-source": "die Operation braucht --source=<Ordner> oder --source=<Manifest-Digest einer gesendeten Quelle>",
+      "unknown": "von dieser Maschine wurde keine Quelle {manifest} gesendet",
+      "sent": "Quelle: gesendet, erneut benennbar mit --source={manifest}",
+      "missing-argument": "die Operation braucht --{name}",
+      "unreadable": "der Quellordner ist nicht lesbar: {detail}",
+      "unsupported": "die Quelle enthält einen Eintrag, der weder Datei noch Ordner ist: {path}",
+      "limit": "die Quelle überschreitet die Grenze {name}: {value} von {maximum}",
+      "manifest": "das Manifest der getragenen Quelle ist ungültig: {detail}",
+      "blob": "dem Inhaltsspeicher fehlt der Blob {sha256} oder er wurde verändert",
+      "content": "der Inhalt von {path} passt nicht zum Manifest",
+      "busy": "die Quell-Lane dieser Maschine ist belegt",
+      "space": "die getragene Quelle braucht {need} MB, frei sind {free} MB",
+      "scan": "Quelle: {files} Dateien, {bytes} MB, {packs} Pakete",
+      "upload": "Quelle: Paket {done} von {total} gesendet, {bytes} MB"
+    }
+  }
+}

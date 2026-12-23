@@ -14,6 +14,8 @@
 //! `pilot_languages()`) — `NativeCodecs` below wires them in for real rather than deferring to
 //! `LanguagePair{None,None}`.
 //!
+//! `semio_hubs` holds the edges to and from the semio document and drawing hubs.
+//!
 //! `note_document_bounds`/`note_document_to_svg`/`note_document_json_from_dwg` and friends below
 //! (unchanged, relocated nowhere) are real domain-mapping helpers the foreign leaves in
 //! `📥️import`/`📤️export` call — `note_document_to_svg` still bridges through the OLD
@@ -23,17 +25,13 @@
 //! documented cross-plugin limitation, not an oversight (see `## openQuestions`).
 
 use crate::{NoteBlockNode, NoteTextParagraph, NoteTextRun};
+use semio_hubs::note_to_drawing;
 use semio_s_artifact_note_note_schema::NoteSnapshot;
 use {semio_plugin::app::io_dispatch,semio_framework_artifact_reference::Dialect,semio_plugin::app::ErasedComposeSource,semio_plugin::app::IoDirection,semio_plugin::app::IoKey,semio_plugin::app::IoPayload,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgDrawing;
 use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgGeometry;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioQuaternion;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
 use semio_s_artifact_stdio_semio_drawing::io as semio_drawing_composer;
-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
 use semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::write_svg_xml;
 use serde_json::Value;
 
@@ -43,6 +41,9 @@ pub fn import_stdio_kinds() -> &'static [&'static str] {
 pub fn export_stdio_kinds() -> &'static [&'static str] {
     &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg"]
 }
+
+#[path = "🧿️semio-hubs/🦀️.rs"]
+pub mod semio_hubs;
 
 //#region 🔖️MediaExport
 pub fn note_document_bounds(document: &NoteSnapshot) -> (u32, u32) {
@@ -66,130 +67,6 @@ pub fn note_document_bounds(document: &NoteSnapshot) -> (u32, u32) {
     (max_x.max(1.0).round() as u32, max_y.max(1.0).round() as u32)
 }
 
-/// 🧭️ Position/rotation of any block variant, lifted into a semio `SemioTransform` (Z-axis-only
-/// rotation, matching the drawing subset's own svg-bridge convention — see its `matrix_to_semio_transform`).
-fn note_block_transform(block: &NoteBlockNode) -> SemioTransform {
-    let (x, y, rotation) = match block {
-        NoteBlockNode::Text { x, y, rotation, .. }
-        | NoteBlockNode::Image { x, y, rotation, .. }
-        | NoteBlockNode::Table { x, y, rotation, .. }
-        | NoteBlockNode::Math { x, y, rotation, .. }
-        | NoteBlockNode::Ink { x, y, rotation, .. }
-        | NoteBlockNode::Group { x, y, rotation, .. } => (*x, *y, *rotation),
-    };
-    let theta = rotation.to_radians();
-    SemioTransform { translation: SemioPoint3 { x, y, z: 0.0 }, rotation: SemioQuaternion { x: 0.0, y: 0.0, z: (theta / 2.0).sin(), w: (theta / 2.0).cos() }, scale: SemioPoint3 { x: 1.0, y: 1.0, z: 1.0 } }
-}
-
-/// ▭ The outline-rectangle `PathSegment`s the deleted `note_block_to_svg` drew for its
-/// image-without-asset and Table/Math/Group catch-all cases.
-fn note_outline_rect_segments(width: f64, height: f64) -> Vec<PathSegment> {
-    vec![
-        PathSegment::MoveTo { to: SemioPoint2 { x: 0.0, y: 0.0 } },
-        PathSegment::LineTo { to: SemioPoint2 { x: width, y: 0.0 } },
-        PathSegment::LineTo { to: SemioPoint2 { x: width, y: height } },
-        PathSegment::LineTo { to: SemioPoint2 { x: 0.0, y: height } },
-        PathSegment::Close,
-    ]
-}
-
-/// 🎨️ Always-append style intern, mirroring semio/drawing's own svg-import `intern_style`
-/// convention (see that bridge's module doc) — one named `DrawStyle` per call, referenced back by name.
-fn note_intern_style(styles: &mut Vec<DrawStyle>, fill: Option<SemioRgba>, stroke: Option<SemioRgba>, stroke_width: Option<f64>) -> String {
-    let name = format!("note-style-{}", styles.len());
-    styles.push(DrawStyle { name: name.clone(), fill, stroke, stroke_width, opacity: None });
-    name
-}
-
-/// 🔤️ Minimal, dependency-free base64 decoder (this repo's "no external libraries for runtime
-/// purposes" rule — mirrors semio/drawing's own svg-import `base64_decode`) — unwraps a
-/// `NoteImageAsset.data` `data:<mime>;base64,<payload>` URI into the raw bytes `DrawNode::Image`
-/// needs.
-fn note_asset_data_uri_bytes(data_uri: &str) -> Vec<u8> {
-    fn val(c: u8) -> Option<u8> {
-        match c {
-            b'A'..=b'Z' => Some(c - b'A'),
-            b'a'..=b'z' => Some(c - b'a' + 26),
-            b'0'..=b'9' => Some(c - b'0' + 52),
-            b'+' => Some(62),
-            b'/' => Some(63),
-            _ => None,
-        }
-    }
-    let payload = data_uri.split_once(',').map_or(data_uri, |(_, rest)| rest);
-    let clean: Vec<u8> = payload.bytes().filter(|&b| b != b'=' && !b.is_ascii_whitespace()).collect();
-    let mut out = Vec::with_capacity(clean.len() * 3 / 4);
-    for chunk in clean.chunks(4) {
-        let vals: Vec<u8> = match chunk.iter().map(|&b| val(b)).collect::<Option<Vec<u8>>>() {
-            Some(vals) => vals,
-            None => return out,
-        };
-        let n = vals.len();
-        let combined = vals.iter().fold(0u32, |acc, &v| (acc << 6) | v as u32) << ((4 - n) * 6);
-        out.push((combined >> 16) as u8);
-        if n > 2 {
-            out.push((combined >> 8) as u8);
-        }
-        if n > 3 {
-            out.push(combined as u8);
-        }
-    }
-    out
-}
-
-/// 🖍️ Maps one note block into a `DrawNode` (wrapped in a `Group` carrying its position/rotation
-/// `SemioTransform`) — the real per-block domain mapping that replaces the deleted hand-rolled
-/// `note_block_to_svg` SVG string emission. Text/Image/Ink map onto their natural `DrawNode`
-/// counterpart; Table/Math/Group (no scene-graph equivalent in this subset) fall back to the same
-/// plain outline rectangle the deleted code drew for its catch-all case.
-fn draw_node_from_note_block(block: &NoteBlockNode, document: &NoteSnapshot, styles: &mut Vec<DrawStyle>) -> Option<DrawNode> {
-    let transform = note_block_transform(block);
-    let inner = match block {
-        NoteBlockNode::Text { content, font_size, .. } => {
-            let paragraphs = crate::note_block_text(content);
-            let text = paragraphs.iter().map(|paragraph| paragraph.runs.iter().map(|run| run.text.as_str()).collect::<Vec<_>>().join("")).collect::<Vec<_>>().join("\n");
-            DrawNode::Text { value: text, at: SemioPoint2 { x: 0.0, y: *font_size }, style: None, metadata: Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingSourceTextMetadata { family: None, size: Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingSourceTextSize::unitless(*font_size).ok()?), transform: None }) }
-        }
-        NoteBlockNode::Image { image_key, width, height, .. } => match document.assets.get(image_key) {
-            Some(asset) => DrawNode::Image { at: SemioPoint2::default(), width: *width, height: *height, mime: asset.mime.clone(), bytes: note_asset_data_uri_bytes(&asset.data) },
-            None => {
-                let style = note_intern_style(styles, None, Some(SemioRgba { r: 0.53, g: 0.53, b: 0.53, a: 1.0 }), Some(1.0));
-                DrawNode::Path { segments: note_outline_rect_segments(*width, *height), style: Some(style) }
-            }
-        },
-        NoteBlockNode::Ink { points, stroke_width, color, .. } => {
-            if points.len() < 2 {
-                return None;
-            }
-            let mut segments = vec![PathSegment::MoveTo { to: SemioPoint2 { x: points[0][0], y: points[0][1] } }];
-            segments.extend(points.iter().skip(1).map(|point| PathSegment::LineTo { to: SemioPoint2 { x: point[0], y: point[1] } }));
-            let stroke = SemioRgba { r: color[0] as f32, g: color[1] as f32, b: color[2] as f32, a: color[3] as f32 };
-            let style = note_intern_style(styles, None, Some(stroke), Some(*stroke_width));
-            DrawNode::Path { segments, style: Some(style) }
-        }
-        NoteBlockNode::Table { width, height, .. } | NoteBlockNode::Math { width, height, .. } | NoteBlockNode::Group { width, height, .. } => {
-            let style = note_intern_style(styles, None, Some(SemioRgba { r: 0.53, g: 0.53, b: 0.53, a: 1.0 }), Some(1.0));
-            DrawNode::Path { segments: note_outline_rect_segments(*width, *height), style: Some(style) }
-        }
-    };
-    Some(DrawNode::Group { transform, children: vec![inner] })
-}
-
-/// 🧿️ Builds this document's `SemioDrawingSnapshot` — one flattened, visible-only layer whose
-/// children are each block's `draw_node_from_note_block` mapping. This is the real snapshot
-/// `note_document_to_svg` hands to `io_dispatch` (never a hand-rolled SVG string).
-pub fn note_document_to_drawing_snapshot(document: &NoteSnapshot) -> SemioDrawingSnapshot {
-    let (width, height) = note_document_bounds(document);
-    let mut styles = Vec::new();
-    let children: Vec<DrawNode> = crate::schema::flatten_blocks(&document.blocks).into_iter().filter(|block| crate::schema::block_visible(block)).filter_map(|block| draw_node_from_note_block(block, document, &mut styles)).collect();
-    SemioDrawingSnapshot {
-        schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
-        canvas: DrawCanvas { width: width as f64, height: height as f64, background: None },
-        styles,
-        layers: vec![DrawLayer { id: "0".into(), name: "note".into(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } }],
-    }
-}
-
 const NOTE_DRAWING_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("drawing") };
 const NOTE_SVG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.svg", standard: StandardId("1.1"), subset: SubsetId::ANY };
 
@@ -209,7 +86,7 @@ fn ensure_semio_drawing_bridge_registered() {
 pub fn note_document_to_svg(document: &NoteSnapshot) -> Result<(String, u32, u32), String> {
     ensure_semio_drawing_bridge_registered();
     let (width, height) = note_document_bounds(document);
-    let drawing = note_document_to_drawing_snapshot(document);
+    let drawing = note_to_drawing(document).0;
     let drawing_bytes = <SemioDrawingSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&drawing);
     let key = IoKey {
         artifact_kind: NOTE_DRAWING_DIALECT.artifact_kind.to_string(),
@@ -333,6 +210,7 @@ mod media_tests;
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
     use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
+    use crate::standards::v1::subsets::any::io::semio_hubs as hubs;
     #[cfg(test)] use crate::standards::v1::subsets::any::io::binary::{diff, mutations, snapshot};
     use crate::{NoteMutation, NoteSnapshot, NOTE_DIALECT, NOTE_DOCUMENT_SCHEMA};
     use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
@@ -418,6 +296,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<NoteSnapshot, import::dwg::v_ac1018::any::DwgIntoNote>(NOTE_DIALECT),
                     serializer_entry::<NoteSnapshot, export::dxf::v_r12::any::NoteIntoDxf>(NOTE_DIALECT),
                     deserializer_entry::<NoteSnapshot, import::dxf::v_r12::any::DxfIntoNote>(NOTE_DIALECT),
+                    serializer_entry::<NoteSnapshot, hubs::NoteIntoDocument>(NOTE_DIALECT),
+                    deserializer_entry::<NoteSnapshot, hubs::DocumentIntoNote>(NOTE_DIALECT),
+                    serializer_entry::<NoteSnapshot, hubs::NoteIntoDrawing>(NOTE_DIALECT),
+                    deserializer_entry::<NoteSnapshot, hubs::DrawingIntoNote>(NOTE_DIALECT),
                 ]
             })
             .as_slice()
@@ -452,3 +334,7 @@ pub mod text {
 }
 
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️descriptor-parity/🦀️.rs"]
+mod descriptor_parity;

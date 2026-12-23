@@ -44,6 +44,34 @@ pub const FEM3D_RETAINED_TOOL_IDS: &[&str] = &[
     "rotateSelection",
     "scaleSelection",
     "setTransformGumballFlag",
+    "addFaceLoad",
+    "addFaceSupport",
+    "addPointLoad",
+    "addThermalLoad",
+    "addPrescribedDisplacement",
+    "setMeshSettings",
+    "addMeshSize",
+    "patchMeshSize",
+    "removeMeshSize",
+    "resetWindowSettings",
+    "requestFaceLoad",
+    "requestNodalLoad",
+    "requestMemberUdl",
+    "requestPointLoad",
+    "requestThermalLoad",
+    "requestMemberThermalLoad",
+    "requestPrescribedDisplacement",
+    "requestNodeSupport",
+    "requestAreaLoad",
+    "requestFaceSupport",
+    "worldPointerDown",
+    "worldPointerCancel",
+    "finishSolidRing",
+    "finishDrawnSolid",
+    "setSolidDraftPlane",
+    "exportMedia",
+    "loadMediaRequest",
+    "importMediaFile",
 ];
 
 const FEM3D_RETAINED_PAYLOAD_SCHEMA: &str = "fem.3d.tool-command.v1";
@@ -107,6 +135,34 @@ pub const FEM3D_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Transient] },
     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Transient] },
     ArtifactToolPublicationContract { tool_id: "setTransformGumballFlag", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "addFaceLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addFaceSupport", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addPointLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addThermalLoad", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addPrescribedDisplacement", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setMeshSettings", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addMeshSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "patchMeshSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "removeMeshSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "resetWindowSettings", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "requestFaceLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestNodalLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestMemberUdl", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestPointLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestThermalLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestMemberThermalLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestPrescribedDisplacement", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestNodeSupport", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestAreaLoad", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestFaceSupport", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "worldPointerCancel", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "finishSolidRing", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "finishDrawnSolid", lanes: &[ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "setSolidDraftPlane", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "exportMedia", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "loadMediaRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importMediaFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
 
 /// 🎯️ The document and window config tools whose work is one bounded reducer pass over one entity or one window record: the typed `ToolExecutionShape::BoundedOneShot` declaration the host runs inline and publishes as a direct emission instead of a worker job.
@@ -139,6 +195,16 @@ pub const FEM3D_ONE_SHOT_TOOL_IDS: &[&str] = &[
     "setResultDisplay",
     "focusEntity",
     "setTransformGumballFlag",
+    "addFaceLoad",
+    "addFaceSupport",
+    "addPointLoad",
+    "addThermalLoad",
+    "addPrescribedDisplacement",
+    "setMeshSettings",
+    "addMeshSize",
+    "patchMeshSize",
+    "removeMeshSize",
+    "resetWindowSettings",
 ];
 
 /// 🧷️ The single source of truth for this app's tool execution contract — `bounded_first_step_tool_proofs!`
@@ -149,8 +215,17 @@ pub fn fem3d_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FEM3D_RETAINED_RAW_BYTES, FEM3D_RETAINED_DECODED_ITEMS, 1, FEM3D_RETAINED_OUTPUT_BYTES, FEM3D_RETAINED_STEP_MICROS)
 }
 
+/// 📥️ The largest `importMediaFile` command: the file as a data url beside its name.
+pub const FEM3D_IMPORT_RAW_BYTES: usize = semio_s_artifact_fem_3d_io::files::IMPORT_FILE_BYTES + 4_096;
+/// 📤️ The largest answer of a media tool: a whole exported file or an imported document.
+const FEM3D_MEDIA_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
+
 /// 🎯️ The declared contract of one fem3d tool: the one-shot shape for the bounded document edits, the first-step worker shape for every other row.
 pub fn fem3d_tool_contract(tool_id: &str) -> ToolExecutionContract {
+    if matches!(tool_id, "exportMedia" | "loadMediaRequest" | "importMediaFile") {
+        let raw = if tool_id == "importMediaFile" { FEM3D_IMPORT_RAW_BYTES } else { FEM3D_RETAINED_RAW_BYTES };
+        return ToolExecutionContract::bounded_first_step(raw, FEM3D_RETAINED_DECODED_ITEMS, 1, FEM3D_MEDIA_OUTPUT_BYTES, 7_500);
+    }
     if FEM3D_ONE_SHOT_TOOL_IDS.contains(&tool_id) {
         ToolExecutionContract::bounded_one_shot(FEM3D_RETAINED_RAW_BYTES, FEM3D_RETAINED_DECODED_ITEMS, 1, FEM3D_RETAINED_OUTPUT_BYTES, FEM3D_RETAINED_STEP_MICROS)
     } else {
@@ -181,7 +256,10 @@ fn fem3d_interaction_selection_ids(interaction: &protocol::InteractionState) -> 
 pub fn fem3d_route(command: &Fem3dCommand, doc: &ArtifactView<'_, Fem3dSnapshot>, cfg: &ConfigView<'_, NoConfig>, selection: impl FnOnce() -> Vec<String>, view: Option<&ViewModel>) -> Result<Emit<Fem3dMutation, NoConfigMutation>, Fault> {
     let window = |fault: &str| view.ok_or_else(|| Fault::from(format!("fem3d.{fault}.window-context-required")));
     match command {
+        Fem3dCommand::ExportMedia(payload) => export_media::handle_in_view(payload, doc, view),
+        Fem3dCommand::ImportMediaFile(payload) => import_media_file::handle_in_view(payload, doc, view),
         Fem3dCommand::SetCamera(payload) => set_camera::handle_window(payload, cfg, window("camera")?),
+        Fem3dCommand::ResetWindowSettings(payload) => reset_window_settings::handle_window(payload, view),
         Fem3dCommand::SetResultDisplay(payload) => set_result_display::handle_window(&set_result_display::resolved(payload, doc), cfg, window("results")?),
         Fem3dCommand::SetResultAnimation(payload) => set_result_animation::handle_window(payload, doc, cfg, window("results")?),
         Fem3dCommand::ResultAnimationTick(payload) => result_animation_tick::handle_window(payload, doc, cfg, window("results")?),
@@ -192,6 +270,18 @@ pub fn fem3d_route(command: &Fem3dCommand, doc: &ArtifactView<'_, Fem3dSnapshot>
         Fem3dCommand::RotateSelection(payload) if payload.ids.is_empty() => rotate_selection::handle(&rotate_selection::RotateSelection { ids: selection(), ..payload.clone() }, doc, cfg),
         Fem3dCommand::ScaleSelection(payload) if payload.ids.is_empty() => scale_selection::handle(&scale_selection::ScaleSelection { ids: selection(), ..payload.clone() }, doc, cfg),
         _ => command.dispatch(doc, cfg),
+    }
+}
+
+/// ✏️ The drawing gesture a command carries; these reduce against the window draft instead of the document.
+pub(crate) fn draft_edit(command: &Fem3dCommand) -> Option<draw_solid_command::Edit<'_>> {
+    match command {
+        Fem3dCommand::DrawSolidPoint(payload) => Some(draw_solid_command::Edit::Point(payload)),
+        Fem3dCommand::CancelSolidDraft(payload) => Some(draw_solid_command::Edit::Cancel(payload)),
+        Fem3dCommand::FinishSolidRing(payload) => Some(draw_solid_command::Edit::Ring(payload)),
+        Fem3dCommand::FinishDrawnSolid(payload) => Some(draw_solid_command::Edit::Solid(payload)),
+        Fem3dCommand::SetSolidDraftPlane(payload) => Some(draw_solid_command::Edit::Plane(payload)),
+        _ => None,
     }
 }
 
@@ -269,6 +359,11 @@ impl ArtifactCommandWork<EditorApp<Fem3dPlayApp>> for Fem3dCommandWork {
         self.consumed = true;
         let ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command, snapshot, config, history, interaction, hover, context, operation } = *input;
         let selected = || fem3d_interaction_selection_ids(interaction);
+        if let Some(edit) = draft_edit(command) {
+            let view = context.and_then(|context| context.view_state.as_deref());
+            let reduction = draw_solid_command::reduce(edit, view, context.and_then(|context| context.window_transient.as_ref()))?;
+            return Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit: reduction.emit, ephemeral: EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: reduction.transient } });
+        }
         match command {
             Fem3dCommand::TranslateSelection(payload) => {
                 return crate::editor::fem3d::commands::gumball::gumball_step("translateSelection", Fem3dGumballMotion::Translate { dx: payload.dx, dy: payload.dy, dz: payload.dz }, &payload.ids, payload.phase.as_deref(), payload.reason.as_deref(), snapshot, &selected(), context, operation);
@@ -291,7 +386,8 @@ impl ArtifactCommandWork<EditorApp<Fem3dPlayApp>> for Fem3dCommandWork {
             Fem3dCommand::SetResultAnimation(payload) => {
                 let cfg = ConfigView { snapshot: config, window: context.and_then(|context| context.window_config.as_ref()) };
                 let view = context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("fem3d.result-animation.window-context-required"))?;
-                let clock = payload.window_id.as_deref().filter(|id| !id.is_empty()).and_then(|id| context.and_then(|context| semio_s_artifact_fem_2d_results_state::transient::captured_clock::<window_results::transient::Fem3dResultsWindowTransientOwner>(context.window_transient.as_ref(), id)));
+                let window_id = <set_result_animation::Fem3dResultsPlayback as set_result_animation::FemPlaybackTransport>::addressed_window_id(&cfg, view, payload.window_id.as_deref())?;
+                let clock = semio_s_artifact_fem_2d_results_state::transient::captured_clock::<window_results::transient::Fem3dResultsWindowTransientOwner>(context.and_then(|context| context.window_transient.as_ref()), &window_id);
                 Some(set_result_animation::set_result_animation_step::<set_result_animation::Fem3dResultsPlayback>(payload, &cfg, view, clock)?)
             }
             _ => None,
@@ -340,7 +436,7 @@ impl ToolJobFactory for Fem3dRetainedCommandJobFactory {
         fem3d_tool_contract(&key.tool_id)
     }
 
-    semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: FEM3D_RETAINED_RAW_BYTES, checkpoint_resume: true);
+    semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: FEM3D_IMPORT_RAW_BYTES, checkpoint_resume: true);
 
     
 }

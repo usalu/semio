@@ -1,0 +1,565 @@
+{
+ "budget": 100,
+ "cases": [
+  {
+   "name": "an image being fetched stays while twenty newer ones supersede it",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v0.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v1.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v2.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v3.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v4.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v5.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v6.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v7.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v8.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v9.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v10.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v11.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v12.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v13.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v14.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v15.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v16.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v17.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v18.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v19.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v20.8"
+     },
+     "asked": [
+      "v0.8"
+     ],
+     "served": [
+      "v0.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "v20.8"
+     },
+     "asked": [
+      "v20.8"
+     ],
+     "served": []
+    }
+   ]
+  },
+  {
+   "name": "after the held image the newest one is held while the host fetches it",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.8"
+     },
+     "asked": [
+      "a.8"
+     ],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "c.8"
+     },
+     "asked": [
+      "a.8"
+     ],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "c.8"
+     },
+     "asked": [
+      "c.8"
+     ],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "d.8"
+     },
+     "asked": [
+      "c.8"
+     ],
+     "served": [
+      "c.8"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an image pushed and not yet asked for stays until the host asks",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.8"
+     },
+     "asked": [],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "c.8"
+     },
+     "asked": [],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "c.8"
+     },
+     "asked": [
+      "a.8"
+     ],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "c.8"
+     },
+     "asked": [
+      "c.8"
+     ],
+     "served": []
+    }
+   ]
+  },
+  {
+   "name": "an image nobody is fetching is not kept",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.8"
+     },
+     "asked": [
+      "other.8"
+     ],
+     "served": []
+    }
+   ]
+  },
+  {
+   "name": "undo back to the held image holds nothing",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.8"
+     },
+     "asked": [
+      "a.8"
+     ],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [
+      "a.8"
+     ],
+     "served": []
+    }
+   ]
+  },
+  {
+   "name": "one image per layer and mask, a part of a split reference naming it",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8+b.8",
+      "mask:ink": "m.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "c.8",
+      "mask:ink": "n.8"
+     },
+     "asked": [
+      "b.8",
+      "m.8"
+     ],
+     "served": [
+      "m.8",
+      "a.8+b.8"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "windows are apart",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "v",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.8"
+     },
+     "asked": [
+      "a.8"
+     ],
+     "served": [
+      "a.8"
+     ]
+    },
+    {
+     "window": "v",
+     "current": {
+      "pixels:ink": "a.8"
+     },
+     "asked": [],
+     "served": []
+    }
+   ]
+  },
+  {
+   "name": "held images stay within the budget, the oldest surface giving up first",
+   "steps": [
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "a.60"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.60"
+     },
+     "asked": [
+      "a.60"
+     ],
+     "served": [
+      "a.60"
+     ]
+    },
+    {
+     "window": "v",
+     "current": {
+      "pixels:ink": "c.60"
+     },
+     "asked": [],
+     "served": []
+    },
+    {
+     "window": "v",
+     "current": {
+      "pixels:ink": "d.60"
+     },
+     "asked": [
+      "c.60"
+     ],
+     "served": [
+      "c.60"
+     ]
+    },
+    {
+     "window": "w",
+     "current": {
+      "pixels:ink": "b.60"
+     },
+     "asked": [
+      "a.60"
+     ],
+     "served": []
+    }
+   ]
+  }
+ ]
+}

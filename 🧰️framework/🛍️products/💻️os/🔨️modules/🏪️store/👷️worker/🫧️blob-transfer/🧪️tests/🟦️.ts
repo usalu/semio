@@ -2,11 +2,12 @@
  * blob frames of the shared wire fixture. */
 import { describe, expect, test } from "bun:test";
 import { blake3 } from "@noble/hashes/blake3.js";
+import byteFiles from "../../../🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures/🧱️byte-files/🔣️.json";
 import fixture from "../../../🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures/🔣️.json";
 import { EncodeJob, imageLink, unwrapBlob, type TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
 import { decodeClientFrame, decodeServerFrame, encodeClientFrame, encodeServerFrame } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🟦️.ts";
 import type { WireBlobReply, WireBlobRequest } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
-import { BlobFetch, BlobTransferFault, BlobUpload } from "../🟦️.ts";
+import { BlobFetch, BlobTransferFault, BlobUpload, referenceLineLinks } from "../🟦️.ts";
 
 type Blobs = Map<string, Uint8Array>;
 const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -182,5 +183,54 @@ describe("blob transfer", () => {
       expect(hex(encodeServerFrame(decoded, "command"))).toBe(row.hex);
       expect(Object.keys((decoded as { Blob: object }).Blob)).toEqual([row.kind]);
     }
+  });
+});
+
+/** 🧱️ One fixture file and its byte tree, built here with `@noble/hashes` alone. */
+function byteFile(row: (typeof byteFiles.files)[number]): { bytes: Uint8Array; blobs: Blobs } {
+  const bytes = Uint8Array.from({ length: row.byteSize }, (_, at) => (at + row.seed + Math.floor(at / 65_536) * 7) % 251);
+  const blobs: Blobs = new Map(), chunks: Uint8Array[] = [];
+  for (let at = 0; at < bytes.length; at += 65_536) {
+    const chunk = bytes.subarray(at, at + 65_536);
+    chunks.push(blake3(chunk));
+    blobs.set(hex(blake3(chunk)), chunk);
+  }
+  if (chunks.length > 1) {
+    const node = new Uint8Array(chunks.length * 32);
+    chunks.forEach((chunk, at) => node.set(chunk, at * 32));
+    blobs.set(address(node), node);
+  }
+  return { bytes, blobs };
+}
+
+describe("byte files named by an edit", () => {
+  for (const row of byteFiles.files) {
+    test(`${row.name} reaches the hub and a second device whole, over a lost socket`, async () => {
+      const { bytes, blobs: local } = byteFile(row);
+      expect(local.size).toBe(row.blobs);
+      expect(local.has(row.root)).toBe(true);
+      const hub = new Hub(), author = new BlobUpload();
+      author.add(referenceLineLinks([row.line]));
+      await upload(author, hub, local, Math.min(3, row.blobs));
+      expect(hub.held.size).toBe(row.blobs);
+      expect(author.status(false)).toMatchObject({ completed: row.blobs, total: row.blobs });
+      const reader = new BlobFetch(), received: Blobs = new Map();
+      reader.add(referenceLineLinks([row.line]));
+      await download(reader, hub, received, Math.min(2, row.blobs));
+      expect(received.size).toBe(row.blobs);
+      const [length, chunks] = [row.byteSize, row.blobs === 1 ? [row.root] : Array.from({ length: row.blobs - 1 }, (_, at) => hex(received.get(row.root)!.subarray(at * 32, at * 32 + 32)))];
+      const whole = new Uint8Array(length);
+      chunks.forEach((hash, at) => whole.set(received.get(hash)!, at * 65_536));
+      expect(Buffer.compare(whole, bytes)).toBe(0);
+    }, 120_000);
+  }
+
+  test("a damaged node is never walked", async () => {
+    const row = byteFiles.files[1]!;
+    const { blobs: local } = byteFile(row);
+    local.set(row.root, flipped(local.get(row.root)!));
+    const author = new BlobUpload();
+    author.add(referenceLineLinks([row.line]));
+    expect(await faultCode(upload(author, new Hub(), local))).toBe("blob.hash-mismatch");
   });
 });

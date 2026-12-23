@@ -304,8 +304,37 @@ pub use crate::schema::snapshot::JsonSnapshot;
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("json", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("json", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("json", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ A `.json` file; nesting is bounded before the recursive parser sees it.
+pub struct JsonCarrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for JsonCarrier {
+    type Snapshot = crate::schema::snapshot::JsonSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::JSON;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Canonical;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<crate::schema::snapshot::JsonSnapshot>, String> {
+        semio_s_artifact_stdio_contract::carrier::bounded_nesting(bytes, b'"', Some(b'\\'), 256)?;
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        let value = crate::standards::v_rfc8259::subsets::base::io::text::snapshot::parse_json_text(text).map_err(|error| error.to_string())?;
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(crate::schema::snapshot::JsonSnapshot { value, ..Default::default() }))
+    }
+    fn encode(snapshot: &crate::schema::snapshot::JsonSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(crate::standards::v_rfc8259::subsets::base::io::text::snapshot::write_json_pretty(&snapshot.value).into_bytes()))
+    }
+}
+
+/// 🛤️ The edges between `.json` files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(JsonCarrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {

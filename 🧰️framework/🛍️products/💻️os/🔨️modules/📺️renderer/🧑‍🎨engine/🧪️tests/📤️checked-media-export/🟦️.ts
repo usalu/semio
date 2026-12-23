@@ -66,7 +66,7 @@ describe("checked media export lifecycle", () => {
       },
       submitMediaExport: async () => handle,
       pollMediaExport: async (): Promise<MediaExportStatus> => ({ handle, state: "complete", applied_progress: 4n, checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: 4n, detail: "", descriptor: [...encodePackValue(descriptor)] }),
-      cancelMediaExport: async () => {},
+      cancelMediaExport: async () => { transport.push("cancel"); },
       takeMediaExportChunk: async () => { transport.push("take"); return { handle, data: Uint8Array.from(fixture.chunks[pages++] ?? []), terminal: pages > fixture.chunks.length }; },
     };
     let delivered = false, failure: unknown;
@@ -115,8 +115,9 @@ describe("checked media export lifecycle", () => {
         record("poll"); authorities.push(authority); polls += 1;
         if (row.fault === "poll-fault") throw new Error("fixture-fault");
         if (row.fault === "cancel-running") cancelled = true;
-        if (row.fault === "deadline") clock = MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs;
-        const status: MediaExportStatus = { handle: row.fault === "foreign-status" ? { ...handle, operation_id: 10n } : handle, state: row.fault === "producer-cancelled" ? "cancelled" : polls === 1 || row.fault === "progress-regression" ? "running" : "complete", applied_progress: row.fault === "progress-regression" && polls === 2 ? 0n : BigInt(polls), checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: row.fault === "wrong-length" ? 5n : 4n, detail: "", descriptor: row.fault === "descriptor-empty" ? [] : row.fault === "descriptor-too-large" ? Array(MEDIA_EXPORT_OPERATION_POLICY.maximumDescriptorBytes + 1).fill(0) : [1, 2] };
+        if (row.fault === "deadline") clock = MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs;
+        if (row.fault === "slow-progress") clock += MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs - 1;
+        const status: MediaExportStatus = { handle: row.fault === "foreign-status" ? { ...handle, operation_id: 10n } : handle, state: row.fault === "producer-cancelled" ? "cancelled" : polls === 1 || row.fault === "progress-regression" || (row.fault === "slow-progress" && polls < 3) ? "running" : "complete", applied_progress: row.fault === "progress-regression" && polls === 2 ? 0n : BigInt(polls), checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: row.fault === "wrong-length" ? 5n : 4n, detail: "", descriptor: row.fault === "descriptor-empty" ? [] : row.fault === "descriptor-too-large" ? Array(MEDIA_EXPORT_OPERATION_POLICY.maximumDescriptorBytes + 1).fill(0) : [1, 2] };
         return status;
       },
       cancelMediaExport: async (_instanceId, authority) => { record("cancel"); authorities.push(authority); },
@@ -139,7 +140,7 @@ describe("checked media export lifecycle", () => {
       expect(result.descriptor).toEqual([1, 2]);
     }
     expect(failure instanceof Error ? failure.message : null).toBe(row.error);
-    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs, reason: "deadline" });
+    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs, reason: "deadline" });
     expect(transitions.every(Boolean)).toBe(true);
     for (const authority of authorities) expect(authority).toEqual(handle);
     for (const submission of submissions) expect(submission).toEqual([fixture.instanceId, fixture.outputPort, fixture.documentId, handle.base_revision]);

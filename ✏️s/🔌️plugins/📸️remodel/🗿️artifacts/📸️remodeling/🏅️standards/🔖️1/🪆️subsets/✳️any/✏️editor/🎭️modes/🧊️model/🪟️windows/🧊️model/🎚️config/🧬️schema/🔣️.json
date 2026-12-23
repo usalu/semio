@@ -27,7 +27,8 @@
         "dense",
         "sparse",
         "cameras",
-        "gcps"
+        "gcps",
+        "motion"
       ],
       "properties": {
         "mesh": {
@@ -47,6 +48,10 @@
           "x-semio-state": "config"
         },
         "gcps": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "motion": {
           "type": "boolean",
           "x-semio-state": "config"
         }

@@ -265,6 +265,15 @@ fn document_socket_frame_deadline(state: &HubState) -> std::time::Duration {
     DOCUMENT_SOCKET_FRAME_DEADLINE
 }
 
+/// 🚫️ The reason and messages of a batch refused over what it names.
+fn reference_refusal(refusal: blob::ReferenceRefusal) -> (String, Vec<u8>) {
+    match refusal {
+        blob::ReferenceRefusal::Missing(reason) => (reason.clone(), encode_messages(&[protocol::MutationMessage::warning(protocol::BLOB_MISSING_REFUSAL_CODE, reason)])),
+        blob::ReferenceRefusal::Invalid(reason) => (reason.clone(), encode_messages(&[protocol::MutationMessage::error("sync.blob-invalid", reason)])),
+        blob::ReferenceRefusal::Store(reason) => (reason.clone(), transient_apply_refusal_messages(&reason)),
+    }
+}
+
 /// 📨️ Handles one decoded `ClientFrame` for an already-authenticated v1 socket session within the frame
 /// deadline: every frame but an admitted `Commands` batch completes here; an admitted batch leaves holding its
 /// document's write gate as [`ClientFrameStepV1::Commit`] for [`commit_admitted_commands`].
@@ -316,11 +325,7 @@ async fn handle_client_frame(
                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
             }
             if let Err(refusal) = blobs.admit_references(state, &envelopes).await {
-                let (reason, messages) = match refusal {
-                    blob::ReferenceRefusal::Missing(reason) => (reason.clone(), encode_messages(&[protocol::MutationMessage::warning(protocol::BLOB_MISSING_REFUSAL_CODE, reason)])),
-                    blob::ReferenceRefusal::Invalid(reason) => (reason.clone(), encode_messages(&[protocol::MutationMessage::error("sync.blob-invalid", reason)])),
-                    blob::ReferenceRefusal::Store(reason) => (reason.clone(), transient_apply_refusal_messages(&reason)),
-                };
+                let (reason, messages) = reference_refusal(refusal);
                 let frontier = best_effort_frontier(handle).await;
                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
@@ -860,6 +865,13 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                                 }
                                 Err(_) => break,
                             };
+                            if let Err(refusal) = blobs.admit_references(&state, &batch.envelopes).await {
+                                let (reason, messages) = reference_refusal(refusal);
+                                let frontier = best_effort_frontier(&handle).await;
+                                let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
+                                if sender.send(encode(&ack, &document_id).await).await.is_err() { break; }
+                                continue;
+                            }
                             let (ack, relay) = submit_admitted_batch(&handle, &actor, batch_id, batch, state.merge_policy).await;
                             if let Some(frame) = relay {
                                 if let ServerFrame::Commands { envelopes, .. } = &frame {

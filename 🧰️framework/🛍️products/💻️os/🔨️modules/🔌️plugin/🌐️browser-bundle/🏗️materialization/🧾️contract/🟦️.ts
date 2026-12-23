@@ -31,6 +31,10 @@ export const SEGMENTED_DOWNLOAD_CHUNK_BYTES = 4096;
  * kernel/ui/resident graph into config loading. Held equal by the `🛡️runtime-admission` suite. */
 export const SHARD_RUNTIME_DIAGNOSTICS_KEY = "SEMIO_RUNTIME_DIAGNOSTICS";
 export const SHARD_WORKER_DIAGNOSTICS_PARAM = "diagnostics";
+/** 🌱️ Mirrors `SHARD_FAULT_INJECTION_KEY` of `🎭️actor/🩺️diagnostics/🟦️.ts`. */
+export const SHARD_FAULT_INJECTION_KEY = "SEMIO_FAULT_INJECTION";
+/** 💉️ Mirrors `SHARD_WORKER_FAULT_INJECTION_PARAM` of `🎭️actor/🩺️diagnostics/🟦️.ts`. */
+export const SHARD_WORKER_FAULT_INJECTION_PARAM = "faultInjection";
 
 /** 🚚️ What ONE whole reactor turn costs on the renderer this drive was measured against, in
  * milliseconds — the `worker.guest` mean of `🐍️react-hop-cost-probe.mjs` over a 10-step run of the

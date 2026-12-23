@@ -71,7 +71,7 @@ impl DslField for Grid2dWireMedia {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected Grid2d media".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected Grid2d media / Grid2d-Medium erwartet".into()); };
         <Option<WfcTileMedia2d> as FromValue>::from_value(value.clone())
             .map(NativeReceiveMap::from_native)
             .map_err(ValueError::into_message)
@@ -128,7 +128,7 @@ impl DslField for Grid2dWireContent {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected Grid2d document content".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected Grid2d document content / Inhalt eines Grid2d-Dokuments erwartet".into()); };
         <Option<Grid2dContent> as FromValue>::from_value(value.clone())
             .map(NativeReceiveMap::from_native)
             .map_err(ValueError::into_message)

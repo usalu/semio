@@ -204,8 +204,12 @@ impl BrepRegistry {
             _ => None,
         };
         let Some(Curve3::Circle { frame, radius }) = curve else { return Ok(None); };
-        let mut frame = *frame;
-        let radius = *radius;
+        let (frame, radius) = (*frame, *radius);
+        self.plan_cylinder_extrusion(frame, radius, extrusion).map(Some)
+    }
+
+    /// 🛢️ Stages the exact cylinder a circle in `frame` extrudes to along its normal.
+    pub(super) fn plan_cylinder_extrusion(&mut self, mut frame: Frame3, radius: f64, extrusion: EVec3) -> Result<SolidPublication, ValueError> {
         let length = extrusion[0].hypot(extrusion[1]).hypot(extrusion[2]);
         let invalid_vector = || ValueError::literal(ValueRefusalKind::InvalidValue, "circular extrusion requires a finite nonzero vector parallel to the profile normal");
         if !length.is_finite() || length <= Tol::DEFAULT.value() { return Err(invalid_vector()); }
@@ -213,7 +217,7 @@ impl BrepRegistry {
         if frame.z.cross(direction).norm() > 1e-9 { return Err(invalid_vector()); }
         let height = vec3(extrusion).dot(frame.z);
         if height < 0.0 { frame.y = -frame.y; frame.z = -frame.z; }
-        self.plan_solid_primitive(SolidPrimitive::Cylinder { frame, radius, height: height.abs() }).map(Some)
+        self.plan_solid_primitive(SolidPrimitive::Cylinder { frame, radius, height: height.abs() })
     }
 
     pub fn full_turn_curve(&self, id: EdgeId) -> Option<&Curve3> {
@@ -266,20 +270,30 @@ impl BrepRegistry {
         Ok(receipt)
     }
 
-    /// 🪓️ Admits both analytic halves without changing the live index.
-    pub fn plan_plane_split(&mut self, source: &str, origin: EVec3, normal: EVec3) -> Result<[SolidPublication; 2], ValueError> {
-        let (_,solid)=self.preview_provenance(source).ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original Split requires a certified analytic or box-derived solid"))?;
-        let [positive,negative]=match solid {
-            SolidProvenance::Primitive(PrimitiveProvenance{primitive:SolidPrimitive::Sphere{frame,radius},..})=>
-                split_spherical_support(*frame,*radius,None,origin,normal)?.map(SolidBoundary::SphericalCaps),
-            SolidProvenance::SphericalCaps(shape,_) if shape.is_disk(1)=>
-                split_spherical_support(shape.frame(0),shape.radius(0),spherical_axial_span(*shape),origin,normal)?.map(SolidBoundary::SphericalCaps),
-            _=>solid.split_by_plane(origin,normal)?,
+    /// 🪓️ Admits both analytic halves without changing the live index. With `whole` naming the side of a plane that misses or only touches the solid, that side is a copy of it and the other side is empty.
+    pub fn plan_plane_split(&mut self, source: &str, origin: EVec3, normal: EVec3, whole: Option<usize>) -> Result<[SolidPublication; 2], ValueError> {
+        let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original Split requires a certified analytic or box-derived solid");
+        let (_,solid)=self.preview_provenance(source).ok_or_else(unsupported)?;
+        let [positive,negative]=match (whole,solid) {
+            (Some(_),_)=>{
+                let map=AnalyticTransform::Copy.map()?;
+                let image=||solid.affine_image(&map,true).ok_or_else(unsupported);
+                [image()?,image()?]
+            }
+            (None,SolidProvenance::Primitive(PrimitiveProvenance{primitive:SolidPrimitive::Sphere{frame,radius},..}))=>
+                split_spherical_support(*frame,*radius,None,origin,normal)?.map(|shape|(SolidBoundary::SphericalCaps(shape),false)),
+            (None,SolidProvenance::SphericalCaps(shape,_)) if shape.is_disk(1)=>
+                split_spherical_support(shape.frame(0),shape.radius(0),spherical_axial_span(*shape),origin,normal)?.map(|shape|(SolidBoundary::SphericalCaps(shape),false)),
+            (None,_)=>solid.split_by_plane(origin,normal)?.map(|shape|(shape,false)),
         };
         let owner = std::ptr::from_ref(&*self) as usize;
         let mut labels = semio_framework_3d_brep_representation::topology::history::LabelSource::from_next(self.body.labels.next());
-        let mut admit = |shape| SolidPublication::begin(owner, shape, &mut labels, |label| primitive_handle(b"Solid:", label));
-        let pair = [admit(positive)?, admit(negative)?];
+        let mut admit = |index: usize, (shape, nurbs): (SolidBoundary, bool)| match (whole.is_some_and(|side| side != index), nurbs, shape) {
+            (true, _, shape) => SolidPublication::begin_empty(owner, shape, &mut labels, |label| primitive_handle(b"Compound:", label)),
+            (false, true, SolidBoundary::Analytic(primitive)) => SolidPublication::begin_nurbs_cuboid(owner, primitive, &mut labels, |label| primitive_handle(b"Solid:", label)),
+            (false, _, shape) => SolidPublication::begin(owner, shape, &mut labels, |label| primitive_handle(b"Solid:", label)),
+        };
+        let pair = [admit(0, positive)?, admit(1, negative)?];
         self.body.labels = labels;
         self.unpublished_topology += 2;
         Ok(pair)
@@ -288,7 +302,11 @@ impl BrepRegistry {
     /// 🤝️ Places both complete primitive roots in one admitted live-index step.
     pub fn publish_solid_pair(&mut self, pair: &mut [SolidPublication; 2], keys: &mut [String; 2], grant: Grant) -> Result<Progress, ValueError> {
         if !pair.iter().zip(keys.iter()).all(|(solid, key)| solid.is_open() && solid.handle() == key.as_str()) { return Err(ValueError::invariant("split publication keys changed")); }
-        let product = |solid: &SolidPublication| solid.product(std::ptr::from_ref(&*self) as usize).map(|(id, provenance)| Entity::Solid(id, provenance));
+        let owner = std::ptr::from_ref(&*self) as usize;
+        let product = |solid: &SolidPublication| match solid.empty_label() {
+            Some(label) => solid.check_owner(owner).map(|()| Entity::Compound(Vec::new(), label)),
+            None => solid.product(owner).map(|(id, provenance)| Entity::Solid(id, provenance)),
+        };
         let [positive, negative] = [product(&pair[0])?, product(&pair[1])?];
         let [positive_key, negative_key] = std::mem::take(keys);
         let receipt = self.live.insert_vacant_pair_reserved([(positive_key, positive), (negative_key, negative)], grant)

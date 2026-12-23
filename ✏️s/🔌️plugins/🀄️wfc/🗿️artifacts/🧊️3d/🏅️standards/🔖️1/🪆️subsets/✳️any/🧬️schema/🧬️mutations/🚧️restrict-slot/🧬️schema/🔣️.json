@@ -3,6 +3,7 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/restrict-slot/schema.json",
   "title": "RestrictSlot",
   "type": "object",
+  "x-semio-inverse-rows": { "bounded": 2 },
   "additionalProperties": false,
   "required": [
     "id",

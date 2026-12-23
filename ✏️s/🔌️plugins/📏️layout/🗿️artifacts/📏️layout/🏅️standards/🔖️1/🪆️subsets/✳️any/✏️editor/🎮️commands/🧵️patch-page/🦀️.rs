@@ -1,7 +1,7 @@
 //! ✏️ ✏️ Layout play app commands command — `patch-page`.
 
 use crate::config::{LayoutConfigMutation, LayoutConfig};
-use crate::faults::{PAGE_REQUIRED, PAGE_UNKNOWN};
+use crate::faults::{at_least, number, positive, whole, DRAWING_CHILD_ROUTE, PAGE_REQUIRED, PAGE_UNKNOWN, PARENT_UNKNOWN};
 use semio_s_artifact_layout_layout_mutations_content::change_page_height::ChangePageHeight;
 use semio_s_artifact_layout_layout_mutations_content::change_page_width::ChangePageWidth;
 use semio_s_artifact_layout_layout_mutations_content::delete_page::DeletePage;
@@ -10,6 +10,7 @@ use semio_s_artifact_layout_layout_mutations_content::set_page_spread::SetPageSp
 use semio_s_artifact_layout_layout_mutations_content::reorder_layer::ReorderLayer;
 use semio_s_artifact_layout_layout_mutations_content::reorder_pages::ReorderPages;
 use semio_s_artifact_layout_layout_mutations_frames::create_layer::CreateLayer;
+use semio_s_artifact_layout_layout_mutations_frames::delete_layer::DeleteLayer;
 use semio_s_artifact_layout_layout_mutations_content::set_page_guides::SetPageGuides;
 use semio_s_artifact_layout_layout_mutations_content::set_page_parent::SetPageParent;
 use semio_s_artifact_layout_layout_model::LayoutRect;
@@ -61,7 +62,7 @@ fn page_field_mutation(document: &LayoutSnapshot, page: &Page, field: &str, valu
             };
             let trimmed = value.trim();
             let name = if trimmed.is_empty() { "Layer".to_string() } else { trimmed.to_string() };
-            Some(LayoutMutation::CreateLayer(CreateLayer { page_id: id, id: layer_id, name, remove: false, index: None }))
+            Some(LayoutMutation::CreateLayer(CreateLayer { page_id: id, id: layer_id, name, index: None }))
         }
         "spreadId" => Some(LayoutMutation::SetPageSpread(SetPageSpread { id, spread_id: value.into(), index: None })),
         "parentPageId" => {
@@ -93,6 +94,12 @@ fn guide_mutation(page: &Page, field: &str, value: &str) -> Option<LayoutMutatio
             return None;
         }
         guides.remove(index);
+    } else if matches!(key, "moveEarlier" | "moveLater") {
+        let to = if key == "moveEarlier" { index.checked_sub(1)? } else { index + 1 };
+        if index >= guides.len() || to >= guides.len() {
+            return None;
+        }
+        guides.swap(index, to);
     } else {
         let guide = guides.get_mut(index)?;
         let number = value.parse::<f64>().ok()?;
@@ -114,7 +121,7 @@ fn layer_mutation(page: &Page, field: &str, value: &str) -> Option<LayoutMutatio
     }
     let layer = page.layers.iter().find(|layer| layer.id == layer_id)?;
     if key == "delete" {
-        return Some(LayoutMutation::CreateLayer(CreateLayer { page_id: page.id.clone(), id: layer.id.clone(), name: layer.name.clone(), index: None, remove: true }));
+        return Some(LayoutMutation::DeleteLayer(DeleteLayer { page_id: page.id.clone(), id: layer.id.clone() }));
     }
     if matches!(key, "moveEarlier" | "moveLater") {
         let index = page.layers.iter().position(|item| item.id == layer_id)?;
@@ -154,10 +161,24 @@ pub struct PatchPage {
     pub value: String,
 }
 
+/// 🛂️ Refuses text a numeric page or guide field cannot hold and a parent page the document lacks.
+fn check_value(document: &LayoutSnapshot, field: &str, value: &str) -> Result<(), Fault> {
+    let guide = field.strip_prefix("guide.").and_then(|rest| rest.split_once('.')).map(|(_, key)| key);
+    match (field, guide) {
+        ("width" | "height", _) => positive(value).map(drop),
+        ("marginTop" | "marginRight" | "marginBottom" | "marginLeft", _) | (_, Some("x" | "y")) => number(value).map(drop),
+        ("columnsCount", _) => whole(value, 1).map(drop),
+        ("columnsGutter", _) | (_, Some("width" | "height")) => at_least(value, 0.0).map(drop),
+        ("parentPageId", _) if !value.trim().is_empty() && document.parent_pages.iter().all(|parent| parent.id != value.trim()) => Err(PARENT_UNKNOWN.fault()),
+        _ => Ok(()),
+    }
+}
+
 pub fn handle(payload: &PatchPage, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
-    if matches!(payload.field.as_str(),"pageDrawingWidth"|"pageDrawingHeight"|"copyDocumentDrawing") { return Err(Fault::from("Drawing child changes require their original retained child command route")); }
+    if matches!(payload.field.as_str(),"pageDrawingWidth"|"pageDrawingHeight"|"copyDocumentDrawing") { return Err(DRAWING_CHILD_ROUTE.fault()); }
     let page_id = payload.page_id.as_deref().filter(|id| !id.is_empty()).ok_or_else(|| PAGE_REQUIRED.fault())?;
     let page = doc.snapshot.pages.iter().find(|page| page.id == page_id).ok_or_else(|| PAGE_UNKNOWN.fault())?;
+    check_value(doc.snapshot, &payload.field, &payload.value)?;
     match page_field_mutation(doc.snapshot, page, &payload.field, &payload.value) {
         Some(mutation) => Ok(Emit::mutations(vec![mutation])),
         None => Ok(Emit::default()),

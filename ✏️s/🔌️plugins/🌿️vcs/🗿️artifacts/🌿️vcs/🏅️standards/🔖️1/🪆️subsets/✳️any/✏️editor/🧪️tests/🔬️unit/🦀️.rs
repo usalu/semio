@@ -1,4 +1,5 @@
 use semio_s_artifact_vcs_vcs_editor::editor::vcs::commands::edit as edit_command;
+use semio_s_artifact_vcs_vcs_editor::editor::vcs::commands::exchange::{export_file, import_file, import_file_request};
 use semio_s_artifact_vcs_vcs_editor::editor::vcs::commands::example::set_active_example;
 use semio_s_artifact_vcs_vcs_editor::{editor::vcs::commands::change_counter, editor::vcs::commands::change_notes, editor::vcs::commands::change_status, editor::vcs::commands::canvas_pointer_down, editor::vcs::commands::canvas_pointer_move, editor::vcs::commands::canvas_pointer_up, editor::vcs::commands::canvas_wheel, editor::vcs::commands::increment_counter, editor::vcs::commands::no_operation, editor::vcs::commands::rename_vcs, editor::vcs::commands::text_edit};
 use semio_s_artifact_vcs_vcs_editor::{editor::vcs::config::VcsDemoConfig, editor::vcs::config::VcsDemoConfigMutation};
@@ -428,6 +429,9 @@ pub(crate) fn every_command() -> Vec<VcsCommand> {
         VcsCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { cancelled: false }),
         VcsCommand::CanvasWheel(canvas_wheel::CanvasWheel {}),
         VcsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_vcs_vcs_editor::examples::demo::ID.into() }),
+        VcsCommand::ExportFile(export_file::ExportFile { format: "csv".into() }),
+        VcsCommand::ImportFileRequest(import_file_request::ImportFileRequest {}),
+        VcsCommand::ImportFile(import_file::ImportFile { name: "vcs.csv".into(), payload: "title\nImported\n".into() }),
     ]
 }
 
@@ -457,13 +461,14 @@ fn retained_factories_publish_only_their_exact_declared_lanes() {
     use semio_plugin::ArtifactOwnedToolJobFactory;
     let fixture: Value = parse((*RETAINED_ROUTES)).expect("VCS retained route fixture decodes");
     let routes = fixture.get("routes").and_then(Value::as_array).expect("routes");
-    assert_eq!(routes.len(), VCS_BOUNDED_PUBLICATION_CONTRACTS.len() + VCS_RESUMABLE_PUBLICATION_CONTRACTS.len());
+    assert_eq!(routes.len(), VCS_BOUNDED_PUBLICATION_CONTRACTS.len() + VCS_RESUMABLE_PUBLICATION_CONTRACTS.len() + VCS_FILE_PUBLICATION_CONTRACTS.len());
+    assert_eq!(<VcsFileCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS, VCS_FILE_PUBLICATION_CONTRACTS);
     assert_eq!(<VcsBoundedCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS, VCS_BOUNDED_PUBLICATION_CONTRACTS);
     assert_eq!(<VcsResumableCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS, VCS_RESUMABLE_PUBLICATION_CONTRACTS);
     for route in routes {
         let id = route.get("id").and_then(Value::as_str).expect("route id");
         let lane = route.get("lanes").and_then(Value::as_array).and_then(|lanes| lanes.first()).and_then(Value::as_str).expect("route lane");
-        let contract = VCS_BOUNDED_PUBLICATION_CONTRACTS.iter().chain(VCS_RESUMABLE_PUBLICATION_CONTRACTS).find(|row| row.tool_id == id).expect("route contract");
+        let contract = VCS_BOUNDED_PUBLICATION_CONTRACTS.iter().chain(VCS_RESUMABLE_PUBLICATION_CONTRACTS).chain(VCS_FILE_PUBLICATION_CONTRACTS).find(|row| row.tool_id == id).expect("route contract");
         let expected = match lane {
             "Artifact" => ArtifactToolPublicationLane::Artifact,
             "Config" => ArtifactToolPublicationLane::Config,
@@ -504,6 +509,9 @@ fn action_bridge_covers_all_vcs_owned_commands_and_rejects_unknown_actions() {
         ("canvasPointerUp", semio_framework_value::DslValue::Object(vec![("cancelled".into(), semio_framework_value::DslValue::Bool(false))])),
         ("canvasWheel", no_args()),
         ("setActiveExample", action_args([("exampleId", semio_s_artifact_vcs_vcs_editor::examples::demo::ID.to_string())])),
+        ("exportFile", action_args([("format", "csv".to_string())])),
+        ("importFileRequest", no_args()),
+        ("importFile", action_args([("name", "vcs.csv".to_string()), ("payload", "title\nImported\n".to_string())])),
     ];
     let mut bridged: Vec<&str> = rows.iter().map(|(id, _)| *id).collect();
     bridged.sort_unstable();
@@ -839,4 +847,21 @@ async fn the_one_item_preflight_declares_room_for_a_point_inverse() {
 fn runtime_fixture_text(relative: &str) -> &'static str {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
     Box::leak(std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display())).into_boxed_str())
+}
+
+/// ⚖️ LAW: one imported file is one edit of document mutations — tag order survives, what the table lacks stays, and one undo reverts it.
+#[semio_framework_async_macros::async_test]
+async fn importing_a_file_is_one_undoable_edit() {
+    let mut instance = app().await;
+    let before = instance.snapshot().expect("snapshot");
+    let edits = instance.edit_transactions().len();
+    let payload = "title,counter,tags\nImported,7,b;a\n".to_string();
+    assert!(dispatch(&mut instance, VcsCommand::ImportFile(import_file::ImportFile { name: "vcs.csv".into(), payload })).await.edited_document());
+    let after = instance.snapshot().expect("snapshot");
+    assert_eq!((after.title.as_str(), after.counter, after.tags.clone()), ("Imported", 7, vec!["b".to_string(), "a".to_string()]));
+    assert_eq!((after.notes, after.status), (before.notes.clone(), before.status.clone()));
+    assert_eq!(instance.edit_transactions().len(), edits + 1);
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance.0, "undo", None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), instance.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("undo");
+    settle_action(&mut instance, admitted).await;
+    assert_eq!(instance.snapshot().expect("snapshot"), before);
 }

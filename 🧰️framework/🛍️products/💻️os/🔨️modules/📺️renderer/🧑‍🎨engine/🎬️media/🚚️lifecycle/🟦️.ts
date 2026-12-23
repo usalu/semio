@@ -91,6 +91,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   const now = operation.now ?? (() => globalThis.performance.now());
   const started = now();
   let latest = started;
+  let advanced = started;
   let phase = "submit", state = "pending", polls = 0, pollAwaitMs = 0, pollAwaitTotalMs = 0, pollAwaitMaxMs = 0;
   let observedProgress = "0", lastSample = started, lastSignature = "";
   let deliveryPages = 0, bytes = 0n;
@@ -103,7 +104,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
     const current = now();
     if (!Number.isFinite(started) || started < 0 || !Number.isFinite(current) || current < latest) throw new Error("media-export.clock");
     latest = current;
-    if (current - started >= MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs) {
+    if (current - advanced >= MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs) {
       sample(current, "deadline");
       throw new Error("media-export.deadline", { cause: detail(current, "deadline") });
     }
@@ -144,6 +145,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       if (!sameHandle(status.handle, handle)) throw new Error("media-export.status-owner");
       if (status.state !== "running") break;
       if (status.applied_progress < progress) throw new Error("media-export.progress-regression");
+      if (status.applied_progress > progress) advanced = latest;
       progress = status.applied_progress;
       if (operation.cancelled()) {
         sample(now(), "caller-cancelled");
@@ -171,6 +173,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   let deliveryRefusal: { reason: unknown } | undefined;
   let drained = false;
   phase = "delivery";
+  advanced = latest;
   sample(now(), "delivery-start");
   try {
     if (!operation.cancelled() && refusal === null) {
@@ -183,6 +186,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       const chunk = await operation.port.takeMediaExportChunk(operation.instanceId, handle);
       checkpoint();
       deliveryPages = page;
+      if (chunk.data.byteLength > 0) advanced = latest;
       if (!sameHandle(chunk.handle, handle)) refusal ??= new Error("media-export.chunk-owner");
       if (page > maximumPages && (!chunk.terminal || chunk.data.byteLength !== 0)) refusal ??= new Error("media-export.pages");
       bytes += BigInt(chunk.data.byteLength);
@@ -196,8 +200,12 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
         try { await receiver.page(chunk.data, Number(bytes), total); }
         catch (reason) { deliveryRefusal = { reason }; }
       }
+      if (operation.cancelled()) {
+        sample(now(), "caller-cancelled");
+        if (!chunk.terminal) await cancelRunning(operation, handle);
+        return null;
+      }
       if (chunk.terminal) {
-        if (operation.cancelled()) { sample(now(), "caller-cancelled"); return null; }
         if (refusal) throw refusal;
         if (deliveryRefusal !== undefined) throw deliveryRefusal.reason;
         sample(now(), "delivery-complete");
@@ -206,7 +214,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       if (chunk.data.byteLength === 0) refusal ??= new Error("media-export.empty-page");
       const current = now();
       if (current - lastSample >= 10_000) sample(current, "delivery-interval");
-      await yieldTurn();
+      await operation.yieldTurn?.();
     }
     throw refusal ?? new Error("media-export.pages");
   } catch (error) {
@@ -221,7 +229,7 @@ async function collectExport(operation: MediaExportOperation, generation?: bigin
   return status === null ? null : { chunks, mediaType: status.mime_type, descriptor: status.descriptor };
 }
 
-/** 🚚️ Delivers one authenticated page per awaited turn and drains to terminal after a refusal. */
+/** 🚚️ Delivers one authenticated page per port round trip (itself a task boundary), drains to terminal after a refusal and retires the export as soon as the caller cancels. */
 export async function receiveMediaExportBytes(operation: MediaExportOperation, receiver: MediaExportReceiverV1): Promise<boolean> {
   return await receiveExport(operation, receiver) !== null;
 }

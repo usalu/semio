@@ -24,6 +24,17 @@ pub mod optional{
     pub fn from_value(value:DslValue)->Result<Option<Vec<u8>>,ValueError>{if value.is_null(){Ok(None)}else{super::from_value(value).map(Some)}}
 }
 
+/// 🔠️ The one-form field mapping: octets or their base64 text, never an array of numbers. A field that left the array
+/// form behind names this module, so a writer still producing the old form is refused instead of read.
+pub mod text{
+    use super::*;
+    pub use super::{to_value,to_value_controlled};
+    fn refused()->ValueError{ValueError::new(crate::ValueRefusalKind::InvalidValue,"expected one base64 text of intrinsic octets; an array of numbers is refused")}
+    pub fn from_value(value:DslValue)->Result<Vec<u8>,ValueError>{if matches!(value,DslValue::Array(_)){return Err(refused())}super::from_value(value)}
+    /// 🛬️ Reads the text form under the caller's construction budget.
+    pub fn from_value_controlled(value:&DslValue,control:&mut super::super::NativeDecodeControl<'_>)->Result<Vec<u8>,ValueError>{if matches!(value,DslValue::Array(_)){return Err(refused())}super::from_value_controlled(value,control)}
+}
+
 /// 🧩️ Borrows the framework codec’s allocation-free padded octet fragment.
 pub fn base64_word(bytes:&[u8])->[u8;4]{semio_framework_io_base64::base64_standard_word(bytes)}
 

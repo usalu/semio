@@ -20,7 +20,7 @@ fn semantic_question_controls_match_the_language_neutral_vectors() {
         assert_eq!(actual["component"]["type"], vector["component"], "{}", question.kind);
         if vector["interactive"].as_bool().unwrap() {
             assert_eq!(actual["accessibility"]["label"], vector["question"]["label"]);
-            assert_eq!(actual["bindings"][0]["trigger"], "change");
+            assert_eq!(actual["bindings"][0]["trigger"], vector["trigger"].as_str().unwrap_or("change"));
             assert_eq!(actual["bindings"][0]["args"]["key"], vector["question"]["id"]);
             assert_eq!(actual["bindings"][0]["args"]["windowId"], "try-a");
         }

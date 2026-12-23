@@ -1,0 +1,8 @@
+{
+ "steps": [
+  { "name": "a run without a declared step is its own", "environment": {}, "pid": 4711, "additions": { "SEMIO_SOURCE_SNAPSHOT_STEP": "playground-run-4711", "SEMIO_SOURCE_SNAPSHOT_OWNER": "4711" } },
+  { "name": "a declared step and owner are kept", "environment": { "SEMIO_SOURCE_SNAPSHOT_STEP": "component-build-9-1", "SEMIO_SOURCE_SNAPSHOT_OWNER": "9" }, "pid": 4711, "additions": {} },
+  { "name": "a step without its owner is no declared step", "environment": { "SEMIO_SOURCE_SNAPSHOT_STEP": "orphan" }, "pid": 12, "additions": { "SEMIO_SOURCE_SNAPSHOT_STEP": "playground-run-12", "SEMIO_SOURCE_SNAPSHOT_OWNER": "12" } }
+ ],
+ "describe": [["flow"], ["flow", "procedural"]]
+}

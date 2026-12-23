@@ -1,0 +1,152 @@
+{
+  "schema": "semio.procedural.generation2d.evaluation-lists",
+  "cases": [
+    {
+      "name": "list-per-output-in-index-order",
+      "evaluation": {
+        "rect": {
+          "out": {
+            "D": {
+              "$schema": "list",
+              "0": {
+                "$schema": "draw.drawing",
+                "handle": "h0",
+                "kind": "rect",
+                "projection": "unsupported"
+              },
+              "10": {
+                "$schema": "draw.drawing",
+                "handle": "h10",
+                "kind": "rect",
+                "projection": "unsupported"
+              },
+              "2": {
+                "$schema": "draw.drawing",
+                "handle": "h2",
+                "kind": "rect",
+                "projection": "unsupported"
+              }
+            }
+          }
+        }
+      },
+      "drawings": [
+        "h0",
+        "h2",
+        "h10"
+      ],
+      "faults": []
+    },
+    {
+      "name": "nested-lists",
+      "evaluation": {
+        "rect": {
+          "out": {
+            "D": {
+              "$schema": "list",
+              "0": {
+                "$schema": "list",
+                "0": {
+                  "$schema": "draw.drawing",
+                  "handle": "h00",
+                  "kind": "rect",
+                  "projection": "unsupported"
+                },
+                "1": {
+                  "$schema": "draw.drawing",
+                  "handle": "h01",
+                  "kind": "rect",
+                  "projection": "unsupported"
+                }
+              },
+              "1": {
+                "$schema": "list",
+                "0": {
+                  "$schema": "draw.drawing",
+                  "handle": "h10",
+                  "kind": "rect",
+                  "projection": "unsupported"
+                }
+              }
+            }
+          }
+        }
+      },
+      "drawings": [
+        "h00",
+        "h01",
+        "h10"
+      ],
+      "faults": []
+    },
+    {
+      "name": "node-fault-reported-once-at-its-origin",
+      "evaluation": {
+        "add": {
+          "out": {
+            "error": "item 1: missing input"
+          },
+          "error": "item 1: missing input"
+        },
+        "fill": {
+          "out": {
+            "error": "item 1: missing input",
+            "errorSource": "add"
+          },
+          "error": "item 1: missing input"
+        },
+        "rect": {
+          "out": {
+            "D": {
+              "$schema": "draw.drawing",
+              "handle": "h0",
+              "kind": "rect",
+              "projection": "unsupported"
+            }
+          }
+        }
+      },
+      "drawings": [
+        "h0"
+      ],
+      "faults": [
+        {
+          "node": "add",
+          "message": "item 1: missing input"
+        }
+      ]
+    },
+    {
+      "name": "whole-program-fault",
+      "evaluation": {
+        "error": "the graph has a cycle"
+      },
+      "drawings": [],
+      "faults": [
+        {
+          "node": "",
+          "message": "the graph has a cycle"
+        }
+      ]
+    },
+    {
+      "name": "widget-named-error-is-not-a-program-fault",
+      "evaluation": {
+        "error": {
+          "out": {
+            "D": {
+              "$schema": "draw.drawing",
+              "handle": "h0",
+              "kind": "rect",
+              "projection": "unsupported"
+            }
+          }
+        }
+      },
+      "drawings": [
+        "h0"
+      ],
+      "faults": []
+    }
+  ]
+}

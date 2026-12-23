@@ -1,0 +1,18 @@
+{
+  "cases": [
+    { "name": "polyline with a doubled joint", "operator": "brep.curve.polyline", "output": "wire", "inputs": { "points": [[0, 0, 0], [3, 4, 0], [3, 4, 0], [3, 4, 12]] }, "length": 17, "notices": { "curve.repeated-points-merged": { "count": "1" } } },
+    { "name": "closed polyline with a doubled start", "operator": "brep.curve.polyline", "output": "wire", "inputs": { "points": [[0, 0, 0], [3, 0, 0], [3, 4, 0], [0, 4, 0], [0, 0, 0], [0, 0, 0]] }, "length": 14, "notices": { "curve.repeated-points-merged": { "count": "1" } } },
+    { "name": "hexagon", "operator": "brep.curve.polygon", "output": "wire", "inputs": { "radius": 2, "sides": 6 }, "length": 12, "notices": {} },
+    { "name": "interpolation of two points", "operator": "brep.curve.interpolate", "output": "curve", "inputs": { "points": [[0, 0, 0], [3, 4, 0]], "degree": 3 }, "length": 5, "notices": { "curve.spline-degree-reduced": { "degree": "1" } } },
+    { "name": "flat helix of three turns", "operator": "brep.curve.helix", "output": "curve", "kind": "curve", "inputs": { "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1, "pitch": 0, "turns": 3 }, "length": 6.283185307179586, "notices": { "curve.helix-single-turn": {} } },
+    { "name": "oversized fillet", "operator": "brep.solid.fillet", "output": "solid", "box": [2, 3, 4], "inputs": { "radius": 5 } },
+    { "name": "shell thicker than the box", "operator": "brep.solid.shell", "output": "solid", "box": [2, 3, 4], "inputs": { "thickness": 3 } },
+    { "name": "oversized chamfer", "operator": "brep.solid.chamfer", "output": "solid", "box": [2, 3, 4], "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
+    { "name": "oversized edge fillet", "operator": "brep.solid.filletEdges", "output": "solid", "box": [2, 3, 4], "select": { "port": "edges", "indices": [8] }, "inputs": { "radius": 5 }, "codes": ["blend.amount-clamped"] },
+    { "name": "oversized edge chamfer", "operator": "brep.solid.chamferEdges", "output": "solid", "box": [2, 3, 4], "select": { "port": "edges", "indices": [8] }, "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
+    { "name": "fillet of a cylinder", "operator": "brep.solid.fillet", "output": "solid", "cylinder": [1, 2], "inputs": { "radius": 0.25 }, "codes": [] },
+    { "name": "offset of a cylinder", "operator": "brep.solid.offsetSolid", "output": "solid", "cylinder": [1, 2], "inputs": { "distance": 0.5 }, "codes": [] },
+    { "name": "draft of all four sides", "operator": "brep.solid.draft", "output": "solid", "box": [2, 3, 4], "select": { "port": "faces", "indices": [2, 3, 4, 5] }, "inputs": { "pullDirection": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1 } },
+    { "name": "warped face loop", "operator": "brep.surf.planarFace", "output": "face", "inputs": { "points": [[0, 0, 0], [2, 0, 0], [2, 2, 1], [0, 2, 0]] }, "codes": ["surface.face-bilinear"] }
+  ]
+}

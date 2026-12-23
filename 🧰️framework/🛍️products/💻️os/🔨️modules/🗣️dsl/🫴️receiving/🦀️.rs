@@ -260,25 +260,28 @@ fn spend(stock:&mut ReceivingStock,progress:RetainedCloneProgress,work:u128){deb
 fn stalled(text:&'static str)->OriginalReceivingPrimary{ValueError::literal(ValueRefusalKind::WorkLimit,text).into()}
 fn stalled_at(text:&str,quote:Result<RetirementDemand,ValueError>,grant:RetainedCloneGrant)->OriginalReceivingPrimary{ValueError::new(ValueRefusalKind::WorkLimit,format!("{text}: quote {quote:?} against grant {grant:?}")).into()}
 /// 🧪️ Drives one stored operation through its own original receiving cursor, paying every turn and the paid close from the explicit stock. A close that the stock cannot pay refuses with `WorkLimit` and abandons the unpaid cursor without running its terminal-empty drop assertions.
-pub fn receive_to_completion<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),mut stock:ReceivingStock)->Result<M,OriginalReceivingPrimary>{
+pub fn receive_to_completion<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),stock:ReceivingStock)->Result<M,OriginalReceivingPrimary>{receive_in_turns(source,range,stock,0,&mut |_|true).map(|(output,_)|output)}
+/// 🧪️ Like [`receive_to_completion`], offering each turn `batch` Work and asking `proceed` before every turn, as cancellation does; also returns the turns spent.
+pub fn receive_in_turns<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),mut stock:ReceivingStock,batch:u64,proceed:&mut dyn FnMut(usize)->bool)->Result<(M,usize),OriginalReceivingPrimary>{
  let body=stock.quantum.maximum_copy_bytes;
  let issuer=semio_framework_value_native_owned::OriginalSourceTurnIssuer::new();
  let dispatch=issuer.issue().map_err(|_|ValueError::invariant("original receiving fixture could not issue its Source"))?;
  let mut work_issuer=OriginalWorkAuthority::new(TurnWorkDriver);
  let mut physical_issuer=OriginalConstructionAuthority::new(TurnPhysicalDriver);
  let turn=M::admit_receiving(source,range,quantum_of(&stock));let admitted=turn.result?;let Some((mut cursor,progress))=admitted else{return Err(stalled("original receiving was denied admission"))};spend(&mut stock,progress,turn.work);
- let mut callback=|_|true;let mut native=NativeDecodeControl::new(stock.stock.maximum_capacity_bytes,&mut callback);let mut failure=None;
+ let turns=std::cell::Cell::new(0usize);let proceeding=std::cell::RefCell::new(proceed);let mut callback=|_|(*proceeding.borrow_mut())(turns.get());let mut native=NativeDecodeControl::new(stock.stock.maximum_capacity_bytes,&mut callback);let mut failure=None;
  while !cursor.is_ready()&&failure.is_none(){
   if stock.fuel==0{failure=Some(stalled("original receiving exhausted its work"));break}
   let items=match cursor.step_item_demand(source,body){Ok(items)=>items,Err(error)=>{failure=Some(error.into());break}};
   let mut grant=quantum_of(&stock);grant.maximum_items=grant.maximum_items.max(items).min(stock.stock.maximum_items);
   let requested=match cursor.step_work_demand(source,body){Ok(work)=>work,Err(error)=>{failure=Some(error.into());break}};
-  let (_,turn_work)=match semio_framework_value::invocation_extent(grant,requested){Ok(extent)=>extent,Err(error)=>{failure=Some(error.into());break}};
+  turns.set(turns.get()+1);
+  let (_,turn_work)=match semio_framework_value::invocation_extent(grant,requested.max(batch)){Ok(extent)=>extent,Err(error)=>{failure=Some(error.into());break}};
   let mut work=TurnWork(turn_work.min(stock.fuel),dispatch.identity());let mut physical=TurnPhysical(grant,dispatch.identity(),Default::default());
   let prior_work=native.actual_work();
   let prior_transitions=NativeDecodeControl::transitions();
   let turn=native.with_source_witness(Some(dispatch.witness()),|native|work_issuer.with_loan(&mut work,|work|native.with_work_recipient(work,|native|{
-   physical_issuer.with_loan(&mut physical,|physical|native.with_construction_recipient(physical,|native|Ok::<_,ValueError>(cursor.step(source,native,body,grant))))?
+   physical_issuer.with_loan(&mut physical,|physical|native.with_construction_recipient(physical,|native|Ok::<_,ValueError>(if batch==0{cursor.step(source,native,body,grant)}else{cursor.step_batched(source,native,body,grant,batch)})))?
   }))).and_then(|turn|turn);
   let turn=match turn{Ok(turn)=>turn,Err(error)=>{failure=Some(error.into());break}};
   let actual_work=native.actual_work().saturating_sub(prior_work);
@@ -308,7 +311,7 @@ pub fn receive_to_completion<M:OpBinaryReceiving>(source:&[u8],range:(usize,usiz
   }
  }
  if !cursor.terminal_is_empty(){failure.get_or_insert(stalled("original receiving close exhausted its work"));std::mem::forget(cursor)}
- match(failure,output){(Some(error),_)=>Err(error),(None,Some(output))=>Ok(output),(None,None)=>Err(stalled("original receiving produced no operation"))}
+ match(failure,output){(Some(error),_)=>Err(error),(None,Some(output))=>Ok((output,turns.get())),(None,None)=>Err(stalled("original receiving produced no operation"))}
 }
 /// ⚖️ Law: each value's own `encode_op` bytes, embedded in a larger source, are received by its original cursor into the value that the `decode_op` oracle returns.
 pub fn check_receiving_round_trip<M:OpBinaryReceiving+PartialEq+std::fmt::Debug>(values:&[M])->Result<(),String>{

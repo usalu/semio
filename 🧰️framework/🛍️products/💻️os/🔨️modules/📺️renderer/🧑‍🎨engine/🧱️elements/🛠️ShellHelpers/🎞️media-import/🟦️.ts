@@ -10,9 +10,15 @@ import { encodeAppCommand } from "@semio-tech/framework/app-channel";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { type ContinuationCancel, type ContinuationScheduler, hostContinuations } from "@semio-tech/framework/async/continuation";
-import { importChunkArguments, importPayloadChunks } from "@semio-tech/framework";
+import { IMPORT_CHUNK_BYTES, importChunkArguments, importPayloadChunks } from "@semio-tech/framework";
 import { requestFileSelectionV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { probeAviMjpeg, runAviMjpegFrames } from "./🎞️avi-mjpeg/🟦️.ts";
+import { probeMp4VideoV1, type Mp4VideoTrackV1 } from "./🎞️bmff/🟦️.ts";
+import { planFramesV1 } from "./🎞️frame-plan/🟦️.ts";
+import { decodeMp4FramesV1, encodeStillV1, webCodecsSupportsV1 } from "./🎞️webcodecs/🟦️.ts";
+import { type MediaImportNoticeV1 } from "./📣️notices/🟦️.ts";
+
+export { mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, type MediaImportNoticeV1 } from "./📣️notices/🟦️.ts";
 import { type EffectDispatchOne } from "../🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 
 //#region ShellHelpers
@@ -113,416 +119,23 @@ export function scheduleDispatchAction(
 }
 
 //#region RequestMediaFrames
-//#region Bmff
-/** 🧱️ One parsed ISO-BMFF box: `[type, payloadStart, payloadEnd)` — enough to recurse into containers
- * and slice leaf payloads without copying. */
-type BmffBox = { readonly type: string; readonly start: number; readonly end: number };
-
-/** 🧱️ Walks sibling boxes in `[start, end)` — handles 64-bit extended sizes (`size===1`) and to-end
- * boxes (`size===0`); malformed/truncated input just stops early rather than throwing, since MP4
- * probing here is best-effort — the Tier-2 `<video>` fallback covers anything this can't parse. */
-function walkBmffBoxes(view: DataView, start: number, end: number): BmffBox[] {
-  const boxes: BmffBox[] = [];
-  let offset = start;
-  while (offset + 8 <= end) {
-    const size32 = view.getUint32(offset);
-    const type = String.fromCharCode(view.getUint8(offset + 4), view.getUint8(offset + 5), view.getUint8(offset + 6), view.getUint8(offset + 7));
-    let headerSize = 8;
-    let boxSize = size32;
-    if (size32 === 1) {
-      if (offset + 16 > end) break;
-      boxSize = Number(view.getBigUint64(offset + 8));
-      headerSize = 16;
-    } else if (size32 === 0) {
-      boxSize = end - offset;
-    }
-    if (boxSize < headerSize || offset + boxSize > end) break;
-    boxes.push({ type, start: offset + headerSize, end: offset + boxSize });
-    offset += boxSize;
-  }
-  return boxes;
-}
-
-function findBmffBox(boxes: readonly BmffBox[], type: string): BmffBox | undefined {
-  return boxes.find((box) => box.type === type);
-}
-//#endregion Bmff
-
-//#region Tier1
-type Mp4Sample = { readonly offset: number; readonly size: number; readonly timestampMs: number; readonly isSync: boolean };
-type Mp4Track = {
-  readonly width: number;
-  readonly height: number;
-  readonly codec: "avc1" | "hvc1";
-  readonly description: Uint8Array;
-  readonly samples: readonly Mp4Sample[];
-};
-
-/** 🎞️ Minimal MP4 sample-table extraction — `moov > trak[] > mdia > {mdhd, hdlr, minf > stbl}` for the
- * first video track (`hdlr`'s handler-type `"vide"`), enough to feed `VideoDecoder`: sample byte ranges
- * from `stsc` + `stco`/`co64` + `stsz`, decode timestamps from `stts`, sync flags from `stss` (absent
- * `stss` ⇒ every sample is sync per spec), and the AVC/HEVC decoder config from `stsd`'s `avcC`/`hvcC`.
- * Returns `null` for anything unrecognized (non-AVC/HEVC, missing boxes, malformed tables) so the
- * caller falls back to Tier 2 rather than guessing. */
-function probeMp4VideoTrack(bytes: Uint8Array): Mp4Track | null {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const moov = findBmffBox(walkBmffBoxes(view, 0, bytes.byteLength), "moov");
-  if (!moov) return null;
-  for (const trak of walkBmffBoxes(view, moov.start, moov.end).filter((box) => box.type === "trak")) {
-    const mdia = findBmffBox(walkBmffBoxes(view, trak.start, trak.end), "mdia");
-    if (!mdia) continue;
-    const mdiaBoxes = walkBmffBoxes(view, mdia.start, mdia.end);
-    const hdlr = findBmffBox(mdiaBoxes, "hdlr");
-    if (!hdlr || hdlr.end - hdlr.start < 12) continue;
-    const handlerType = String.fromCharCode(view.getUint8(hdlr.start + 8), view.getUint8(hdlr.start + 9), view.getUint8(hdlr.start + 10), view.getUint8(hdlr.start + 11));
-    if (handlerType !== "vide") continue;
-    const mdhd = findBmffBox(mdiaBoxes, "mdhd");
-    const minf = findBmffBox(mdiaBoxes, "minf");
-    if (!mdhd || !minf) continue;
-    const timescale = view.getUint8(mdhd.start) === 1 ? view.getUint32(mdhd.start + 20) : view.getUint32(mdhd.start + 12);
-    if (timescale <= 0) continue;
-    const stbl = findBmffBox(walkBmffBoxes(view, minf.start, minf.end), "stbl");
-    if (!stbl) continue;
-    const track = probeSampleTable(view, walkBmffBoxes(view, stbl.start, stbl.end), timescale);
-    if (track) return track;
-  }
-  return null;
-}
-
-function parseStsd(view: DataView, stsd: BmffBox): { width: number; height: number; codec: "avc1" | "hvc1"; description: Uint8Array } | null {
-  if (view.getUint32(stsd.start + 4) < 1) return null;
-  const entryOffset = stsd.start + 8;
-  const entrySize = view.getUint32(entryOffset);
-  const format = String.fromCharCode(
-    view.getUint8(entryOffset + 4),
-    view.getUint8(entryOffset + 5),
-    view.getUint8(entryOffset + 6),
-    view.getUint8(entryOffset + 7),
-  );
-  if (format !== "avc1" && format !== "hvc1" && format !== "hev1") return null;
-  const codec = format === "avc1" ? "avc1" : "hvc1";
-  const visualEntryStart = entryOffset + 8;
-  const width = view.getUint16(visualEntryStart + 24);
-  const height = view.getUint16(visualEntryStart + 26);
-  const inner = walkBmffBoxes(view, visualEntryStart + 78, entryOffset + entrySize);
-  const config = findBmffBox(inner, codec === "avc1" ? "avcC" : "hvcC");
-  if (!config) return null;
-  return { width, height, codec, description: new Uint8Array(view.buffer.slice(config.start, config.end)) };
-}
-
-function parseStsz(view: DataView, box: BmffBox): number[] {
-  const uniformSize = view.getUint32(box.start + 4);
-  const sampleCount = view.getUint32(box.start + 8);
-  if (uniformSize !== 0) return new Array(sampleCount).fill(uniformSize) as number[];
-  const sizes: number[] = [];
-  for (let i = 0; i < sampleCount; i += 1) sizes.push(view.getUint32(box.start + 12 + i * 4));
-  return sizes;
-}
-
-function parseChunkOffsets(view: DataView, box: BmffBox, is64: boolean): number[] {
-  const count = view.getUint32(box.start + 4);
-  const offsets: number[] = [];
-  for (let i = 0; i < count; i += 1) {
-    offsets.push(is64 ? Number(view.getBigUint64(box.start + 8 + i * 8)) : view.getUint32(box.start + 8 + i * 4));
-  }
-  return offsets;
-}
-
-function parseChunkOfSample(view: DataView, box: BmffBox, sampleCount: number, chunkCount: number): number[] | null {
-  const entryCount = view.getUint32(box.start + 4);
-  const entries: { firstChunk: number; samplesPerChunk: number }[] = [];
-  for (let i = 0; i < entryCount; i += 1) {
-    entries.push({ firstChunk: view.getUint32(box.start + 8 + i * 12), samplesPerChunk: view.getUint32(box.start + 12 + i * 12) });
-  }
-  const chunkOfSample: number[] = [];
-  for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
-    const entry = entries[entryIndex]!;
-    const nextFirstChunk = entries[entryIndex + 1]?.firstChunk ?? chunkCount + 1;
-    for (let chunk = entry.firstChunk; chunk < nextFirstChunk; chunk += 1) {
-      for (let inChunk = 0; inChunk < entry.samplesPerChunk; inChunk += 1) chunkOfSample.push(chunk);
-    }
-  }
-  return chunkOfSample.length >= sampleCount ? chunkOfSample : null;
-}
-
-function computeSampleOffsets(chunkOfSample: readonly number[], chunkOffsets: readonly number[], sizes: readonly number[]): number[] {
-  const offsets: number[] = [];
-  const cursorByChunk = new Map<number, number>();
-  for (let i = 0; i < sizes.length; i += 1) {
-    const chunk = chunkOfSample[i]!;
-    const base = cursorByChunk.get(chunk) ?? chunkOffsets[chunk - 1] ?? 0;
-    offsets.push(base);
-    cursorByChunk.set(chunk, base + sizes[i]!);
-  }
-  return offsets;
-}
-
-function accumulateTimestampsMs(view: DataView, stts: BmffBox, sampleCount: number, timescale: number): number[] {
-  const entryCount = view.getUint32(stts.start + 4);
-  const timestamps: number[] = [];
-  let ticks = 0;
-  for (let entryIndex = 0; entryIndex < entryCount && timestamps.length < sampleCount; entryIndex += 1) {
-    const count = view.getUint32(stts.start + 8 + entryIndex * 8);
-    const delta = view.getUint32(stts.start + 12 + entryIndex * 8);
-    for (let i = 0; i < count && timestamps.length < sampleCount; i += 1) {
-      timestamps.push((ticks / timescale) * 1000);
-      ticks += delta;
-    }
-  }
-  return timestamps;
-}
-
-function parseSyncSamples(view: DataView, box: BmffBox): Set<number> {
-  const count = view.getUint32(box.start + 4);
-  const sync = new Set<number>();
-  for (let i = 0; i < count; i += 1) sync.add(view.getUint32(box.start + 8 + i * 4));
-  return sync;
-}
-
-function probeSampleTable(view: DataView, stblBoxes: readonly BmffBox[], timescale: number): Mp4Track | null {
-  const stsd = findBmffBox(stblBoxes, "stsd");
-  const stts = findBmffBox(stblBoxes, "stts");
-  const stsc = findBmffBox(stblBoxes, "stsc");
-  const stsz = findBmffBox(stblBoxes, "stsz");
-  const stco = findBmffBox(stblBoxes, "stco") ?? findBmffBox(stblBoxes, "co64");
-  if (!stsd || !stts || !stsc || !stsz || !stco) return null;
-  const entry = parseStsd(view, stsd);
-  if (!entry) return null;
-  const sizes = parseStsz(view, stsz);
-  const offsets = parseChunkOffsets(view, stco, stco.type === "co64");
-  const chunkOfSample = parseChunkOfSample(view, stsc, sizes.length, offsets.length);
-  if (!chunkOfSample) return null;
-  const sampleOffsets = computeSampleOffsets(chunkOfSample, offsets, sizes);
-  const timestampsMs = accumulateTimestampsMs(view, stts, sizes.length, timescale);
-  const stss = findBmffBox(stblBoxes, "stss");
-  const syncSamples = stss ? parseSyncSamples(view, stss) : null;
-  const samples: Mp4Sample[] = sizes.map((size, index) => ({
-    offset: sampleOffsets[index]!,
-    size,
-    timestampMs: timestampsMs[index] ?? 0,
-    isSync: syncSamples ? syncSamples.has(index + 1) : true,
-  }));
-  return { width: entry.width, height: entry.height, codec: entry.codec, description: entry.description, samples };
-}
-
-/** 🌐️ Feature-detects the WebCodecs `VideoDecoder`/`EncodedVideoChunk` globals (Tier 1's prerequisite;
- * absent in most JS test environments and in browsers that only support WebM/VP9 without an AVC path). */
-function webCodecsAvailable(): boolean {
-  const scope = window as unknown as { VideoDecoder?: unknown; EncodedVideoChunk?: unknown };
-  return typeof scope.VideoDecoder === "function" && typeof scope.EncodedVideoChunk === "function";
-}
-
-/** 🔢️ Derives a WebCodecs `avc1.PPCCLL` codec string from an `avcC` box's profile/compat/level bytes
- * (offsets 1/2/3 — version is byte 0). */
-function avcCodecString(description: Uint8Array): string {
-  const hex = (byte: number | undefined) => (byte ?? 0).toString(16).padStart(2, "0");
-  return `avc1.${hex(description[1])}${hex(description[2])}${hex(description[3])}`;
-}
-
-type WebCodecsVideoFrame = { readonly codedWidth: number; readonly codedHeight: number; close: () => void };
-type WebCodecsVideoDecoderCtor = new (init: { output: (frame: WebCodecsVideoFrame) => void; error: (error: unknown) => void }) => {
-  configure: (config: { codec: string; codedWidth: number; codedHeight: number; description: Uint8Array }) => void;
-  decode: (chunk: unknown) => void;
-  flush: () => Promise<void>;
-  close: () => void;
-  readonly state?: "unconfigured" | "configured" | "closed";
-};
-type WebCodecsEncodedVideoChunkCtor = new (init: { type: "key" | "delta"; timestamp: number; data: Uint8Array }) => unknown;
-
-function jpegDataUrlFromFrame(frame: WebCodecsVideoFrame): { readonly dataUrl: string; readonly width: number; readonly height: number } {
-  const canvas = document.createElement("canvas");
-  canvas.width = frame.codedWidth;
-  canvas.height = frame.codedHeight;
-  canvas.getContext("2d")?.drawImage(frame as unknown as CanvasImageSource, 0, 0);
-  return { dataUrl: canvas.toDataURL("image/jpeg", 0.9), width: frame.codedWidth, height: frame.codedHeight };
-}
-
-/** 🎞️ Decodes exactly the samples needed for one target frame — from its nearest preceding sync sample
- * through the target — via a fresh `VideoDecoder`, capturing only the last output frame. Simplification:
- * each target frame re-decodes its GOP prefix from scratch instead of streaming continuously across
- * targets and demuxing outputs by timestamp; acceptable because sampled ingestion (`sampleStride`/
- * `maxFrames`) keeps GOP prefixes short between targets, and Tier 2's `<video>` element is always the
- * correctness fallback if Tier 1 fails or the codec isn't baseline-friendly. The decoder is closed on every outcome: an
- * unclosed `VideoDecoder` keeps its platform decoder session (macOS `VTDecoderXPCService`) alive. */
-export async function decodeOneMp4Frame(track: Mp4Track, bytes: Uint8Array, targetIndex: number): Promise<{ dataUrl: string; width: number; height: number } | null> {
-  const scope = window as unknown as { VideoDecoder: WebCodecsVideoDecoderCtor; EncodedVideoChunk: WebCodecsEncodedVideoChunkCtor };
-  let syncIndex = targetIndex;
-  while (syncIndex > 0 && !track.samples[syncIndex]!.isSync) syncIndex -= 1;
-  let captured: { dataUrl: string; width: number; height: number } | null = null;
-  let failed: (error: unknown) => void = () => {};
-  const failure = new Promise<never>((_, reject) => {
-    failed = reject;
-  });
-  const decoder = new scope.VideoDecoder({
-    output: (frame) => {
-      try {
-        captured = jpegDataUrlFromFrame(frame);
-      } finally {
-        frame.close();
-      }
-    },
-    error: (error) => failed(error),
-  });
-  try {
-    decoder.configure({ codec: avcCodecString(track.description), codedWidth: track.width, codedHeight: track.height, description: track.description });
-    for (let i = syncIndex; i <= targetIndex; i += 1) {
-      const sample = track.samples[i]!;
-      decoder.decode(
-        new scope.EncodedVideoChunk({ type: sample.isSync ? "key" : "delta", timestamp: sample.timestampMs * 1000, data: bytes.subarray(sample.offset, sample.offset + sample.size) }),
-      );
-    }
-    await Promise.race([decoder.flush(), failure]);
-  } finally {
-    failed = () => {};
-    if (decoder.state !== "closed") decoder.close();
-  }
-  return captured;
-}
-
-/** 🎞️ Tier 1 orchestration: demuxes `bytes` as MP4/AVC, decodes one frame per sampled timestamp, and
- * dispatches `frameAction` per frame + `doneAction` once, reporting each dispatched frame to `run` and stopping with
- * `run.signal`'s reason before the next frame once it is aborted. Returns `false` (no dispatch performed at all) when the
- * demux can't find a usable AVC video track, so the caller falls through to Tier 2. */
-async function runTier1VideoFrames(bytes: Uint8Array, effect: RequestMediaFramesArgs, name: string, dispatchOne: EffectDispatchOne, run: MediaFramesRunV1): Promise<boolean> {
-  const track = probeMp4VideoTrack(bytes);
-  if (!track || track.samples.length === 0) return false;
-  const durationMs = track.samples[track.samples.length - 1]!.timestampMs;
-  const timestamps = sampleMediaFrameTimestampsMs(durationMs, effect.sampleStride, effect.maxFrames, effect.fpsHint);
-  let sampledCount = 0;
-  for (let index = 0; index < timestamps.length; index += 1) {
-    run.signal.throwIfAborted();
-    const targetMs = timestamps[index]!;
-    let targetSampleIndex = 0;
-    for (let i = 0; i < track.samples.length; i += 1) if (track.samples[i]!.timestampMs <= targetMs) targetSampleIndex = i;
-    const frame = await decodeOneMp4Frame(track, bytes, targetSampleIndex);
-    if (!frame) continue;
-    sampledCount += 1;
-    await dispatchOne(effect.frameAction, {
-      payload: frame.dataUrl,
-      name,
-      frameIndex: index,
-      timestampMs: targetMs,
-      index,
-      total: timestamps.length,
-      width: frame.width,
-      height: frame.height,
-      ...effect.args,
-    });
-    run.frame(index + 1, timestamps.length);
-  }
-  run.signal.throwIfAborted();
-  await dispatchOne(effect.doneAction, {
-    name,
-    durationMs,
-    frameCount: track.samples.length,
-    sampledCount,
-    width: track.width,
-    height: track.height,
-    codec: track.codec,
-    ...effect.args,
-  });
-  return true;
-}
-//#endregion Tier1
-
-//#region Tier2
-/** ⏱️ Tier-2 (`<video>` seek-and-capture) target timestamps, ms — one every `sampleStride /
- * (fpsHint || 30)` seconds starting at 0, capped at `maxFrames` (0 ⇒ unlimited, bounded only by
- * `durationMs`). Pure/deterministic so it's unit-testable without any DOM or media APIs. Computes each
- * timestamp as `k * stepMs` rather than an accumulating `ts += stepMs` loop — repeated float addition
- * drifts enough over dozens of steps to occasionally land just under an exact multiple of `durationMs`,
- * sneaking in one extra timestamp; multiplying from the loop index is exact per-step and deterministic. */
+/** ⏱️ Target times for a video without a sample table: the {@link planFramesV1 | plan} over its duration at `fpsHint`
+ * (`0` = 30) frames per second. */
 export function sampleMediaFrameTimestampsMs(durationMs: number, sampleStride: number, maxFrames: number, fpsHint: number): number[] {
-  const stride = sampleStride > 0 ? sampleStride : 1;
   const fps = fpsHint > 0 ? fpsHint : 30;
-  const stepMs = (stride / fps) * 1000;
-  const timestamps: number[] = [];
-  if (durationMs <= 0 || stepMs <= 0) return timestamps;
-  for (let k = 0; ; k += 1) {
-    if (maxFrames > 0 && timestamps.length >= maxFrames) break;
-    const ts = k * stepMs;
-    if (ts >= durationMs) break;
-    timestamps.push(ts);
-  }
-  return timestamps;
+  if (!(durationMs > 0)) return [];
+  return planFramesV1(Math.ceil((durationMs * fps) / 1000 - 1e-6), sampleStride, maxFrames).indexes.map((index) => (index * 1000) / fps);
 }
 
-function captureCanvasFrame(video: HTMLVideoElement, maxLongEdgePx: number): { readonly dataUrl: string; readonly width: number; readonly height: number } {
-  const sourceWidth = video.videoWidth || 0;
-  const sourceHeight = video.videoHeight || 0;
-  const scale = maxLongEdgePx > 0 ? Math.min(1, maxLongEdgePx / Math.max(sourceWidth, sourceHeight, 1)) : 1;
-  const width = Math.max(1, Math.round(sourceWidth * scale));
-  const height = Math.max(1, Math.round(sourceHeight * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d")?.drawImage(video, 0, 0, width, height);
-  return { dataUrl: canvas.toDataURL("image/jpeg", 0.9), width, height };
-}
-
-function waitForVideoEvent(video: HTMLVideoElement, type: string, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
-    const abort = () => {
-      video.removeEventListener(type, handler);
-      reject(signal!.reason);
-    };
-    const handler = () => {
-      video.removeEventListener(type, handler);
-      signal?.removeEventListener("abort", abort);
-      resolve();
-    };
-    video.addEventListener(type, handler);
-    signal?.addEventListener("abort", abort, { once: true });
-  });
-}
-
-/** 🎞️ Tier 2 orchestration: waits for `loadedmetadata` (if not already available), seeks `video`
- * through {@link sampleMediaFrameTimestampsMs}'s schedule, captures each landed frame to a scaled JPEG
- * data URL, dispatches `frameAction` per frame, then `doneAction` once. Used both as the WebM/no-
- * WebCodecs fallback and directly by tests (which inject a real `<video>` element with overridden
- * `duration`/`videoWidth`/`videoHeight`/`readyState` and manually dispatch `loadedmetadata`/`seeked`,
- * since headless test environments have no real media decoder). */
-export async function runTier2VideoFrames(video: HTMLVideoElement, effect: RequestMediaFramesArgs, name: string, dispatchOne: EffectDispatchOne, run: MediaFramesRunV1 = MEDIA_FRAMES_UNCANCELLABLE_RUN_V1): Promise<void> {
-  if (video.readyState < 1) await waitForVideoEvent(video, "loadedmetadata", run.signal);
-  const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : 0;
-  const width = video.videoWidth || 0;
-  const height = video.videoHeight || 0;
-  const timestamps = sampleMediaFrameTimestampsMs(durationMs, effect.sampleStride, effect.maxFrames, effect.fpsHint);
-  const total = timestamps.length;
-  for (let index = 0; index < total; index += 1) {
-    run.signal.throwIfAborted();
-    const timestampMs = timestamps[index]!;
-    video.currentTime = timestampMs / 1000;
-    await waitForVideoEvent(video, "seeked", run.signal);
-    const frame = captureCanvasFrame(video, effect.maxLongEdgePx);
-    await dispatchOne(effect.frameAction, {
-      payload: frame.dataUrl,
-      name,
-      frameIndex: index,
-      timestampMs,
-      index,
-      total,
-      width: frame.width,
-      height: frame.height,
-      ...effect.args,
-    });
-    run.frame(index + 1, total);
-  }
-  run.signal.throwIfAborted();
-  await dispatchOne(effect.doneAction, { name, durationMs, frameCount: total, sampledCount: total, width, height, codec: "unknown", ...effect.args });
-}
-//#endregion Tier2
-
-/** ⏹️ What a media-frames decode reports and obeys while it runs: each dispatched frame (`completed` of `total`) and the
- * signal that stops it before the next frame. */
-export type MediaFramesRunV1 = { readonly signal: AbortSignal; readonly frame: (completed: number, total: number) => void };
+/** ⏹️ What a media-frames decode reports and obeys while it runs: each dispatched frame (`completed` of `total`), the
+ * signal that stops it before the next frame and the notices a person should see. */
+export type MediaFramesRunV1 = { readonly signal: AbortSignal; readonly frame: (completed: number, total: number) => void; readonly notify?: (notice: MediaImportNoticeV1) => void };
 
 /** ⏹️ A run nothing cancels — a decode driven directly (tests, a tier on its own). */
 const MEDIA_FRAMES_UNCANCELLABLE_RUN_V1: MediaFramesRunV1 = { signal: new AbortController().signal, frame: () => {} };
 
 /** 🎞️ D5 `RequestMediaFrames` fields the decode tiers need, decoupled from the raw `Effect`
- * union member shape so orchestration functions above take a plain, easily-constructed-in-tests object. */
+ * union member shape so orchestration functions take a plain, easily-constructed-in-tests object. */
 export type RequestMediaFramesArgs = {
   readonly frameAction: string;
   readonly doneAction: string;
@@ -534,6 +147,117 @@ export type RequestMediaFramesArgs = {
   readonly args?: Record<string, unknown>;
 };
 
+/** 🧳️ The most data-URL characters one import may stage — TS twin of Rust `kernel::IMPORT_STAGING_MAXIMUM_BYTES`. */
+export const MEDIA_IMPORT_STAGED_MAXIMUM_BYTES = 1792 * IMPORT_CHUNK_BYTES;
+
+/** 📸️ The largest file whose data URL one staged import holds: base64 spends four characters on three bytes, and the
+ * `data:…;base64,` head takes at most 128. */
+export const MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES = Math.floor((MEDIA_IMPORT_STAGED_MAXIMUM_BYTES - 128) / 4) * 3;
+
+/** 🚧️ Splits a selection into the files one staged import can carry and the names of those it cannot, so that one
+ * oversized photo never costs the rest of the selection. */
+export function stagedImportSelectionV1<File extends { readonly contents: string; readonly name: string }>(opened: readonly File[]): { readonly admitted: readonly File[]; readonly refused: readonly string[] } {
+  return {
+    admitted: opened.filter((file) => file.contents.length <= MEDIA_IMPORT_STAGED_MAXIMUM_BYTES),
+    refused: opened.filter((file) => file.contents.length > MEDIA_IMPORT_STAGED_MAXIMUM_BYTES).map((file) => file.name),
+  };
+}
+
+/** 🍕️ Sends an action whose string `payload` outgrows one request in {@link importPayloadChunks} pieces; the program's
+ * framework staging reassembles them before the action runs. */
+function chunkedDispatchV1(dispatchOne: EffectDispatchOne, signal: AbortSignal): EffectDispatchOne {
+  return async (action, args) => {
+    const payload = args?.payload;
+    if (typeof payload !== "string") return dispatchOne(action, args);
+    for (const page of importPayloadChunks(payload)) {
+      signal.throwIfAborted();
+      await dispatchOne(action, { ...args, ...importChunkArguments(String(args!.name), page) });
+    }
+  };
+}
+
+const codecLabel = (track: Mp4VideoTrackV1 | null): string => (track === null ? "unknown" : track.family === "other" ? track.fourcc : track.family);
+
+/** 🎯️ Plans a probed track and says so when the frame limit changed the sampling. */
+function planTrack(track: Mp4VideoTrackV1, effect: RequestMediaFramesArgs, name: string, run: MediaFramesRunV1): number[] {
+  const plan = planFramesV1(track.shownInTimeOrder.length, effect.sampleStride, effect.maxFrames);
+  if (plan.spread) run.notify?.({ code: "frames-spread", file: name, kept: plan.indexes.length, eligible: plan.eligible, seconds: Math.round(track.durationMs / 1000) });
+  return plan.indexes.map((index) => track.shownInTimeOrder[index]!);
+}
+
+/** ⚡️ Tier 1: one {@link decodeMp4FramesV1} pass over the planned samples, then `doneAction`. */
+async function runWebCodecsFrames(track: Mp4VideoTrackV1, blob: Blob, effect: RequestMediaFramesArgs, name: string, dispatchOne: EffectDispatchOne, run: MediaFramesRunV1): Promise<void> {
+  const targets = planTrack(track, effect, name, run);
+  let sampledCount = 0;
+  await decodeMp4FramesV1(track, blob, targets, effect.maxLongEdgePx, run.signal, async (still, sample) => {
+    await dispatchOne(effect.frameAction, { payload: still.dataUrl, name, frameIndex: sampledCount, timestampMs: track.samples[sample]!.timeMs, index: sampledCount, total: targets.length, width: still.width, height: still.height, ...effect.args });
+    sampledCount += 1;
+    run.frame(sampledCount, targets.length);
+  });
+  if (sampledCount === 0) throw new Error("media-frames.no-picture-decoded");
+  run.signal.throwIfAborted();
+  await dispatchOne(effect.doneAction, { name, durationMs: track.durationMs, frameCount: track.shownInTimeOrder.length, sampledCount, width: track.width, height: track.height, codec: codecLabel(track), ...effect.args });
+}
+
+function waitForVideoEvent(video: HTMLVideoElement, type: string, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const settle = (outcome: () => void) => {
+      video.removeEventListener(type, done);
+      video.removeEventListener("error", broken);
+      signal?.removeEventListener("abort", abort);
+      outcome();
+    };
+    const done = () => settle(resolve);
+    const broken = () => settle(() => reject(new Error("media-frames.video-element-refused")));
+    const abort = () => settle(() => reject(signal!.reason));
+    video.addEventListener(type, done);
+    video.addEventListener("error", broken);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+}
+
+/** 🎞️ Tier 2: seeks `video` to each planned time, captures the landed picture and dispatches it, then `doneAction`. With a
+ * probed `track` the times are the file's real frame times (aimed at the middle of each frame); without one they come from
+ * {@link sampleMediaFrameTimestampsMs}. A video without pictures (audio only, or a codec the element cannot decode) throws. */
+export async function runTier2VideoFrames(video: HTMLVideoElement, effect: RequestMediaFramesArgs, name: string, dispatchOne: EffectDispatchOne, run: MediaFramesRunV1 = MEDIA_FRAMES_UNCANCELLABLE_RUN_V1, track: Mp4VideoTrackV1 | null = null): Promise<void> {
+  if (video.readyState < 1) await waitForVideoEvent(video, "loadedmetadata", run.signal);
+  if (!Number.isFinite(video.duration)) {
+    video.currentTime = Number.MAX_SAFE_INTEGER;
+    await waitForVideoEvent(video, "seeked", run.signal);
+  }
+  const width = video.videoWidth || 0;
+  const height = video.videoHeight || 0;
+  if (width === 0 || height === 0) throw new Error("media-frames.no-picture-decoded");
+  const timed = track !== null && track.shownInTimeOrder.length > 0;
+  const durationMs = timed ? track.durationMs : Number.isFinite(video.duration) ? video.duration * 1000 : 0;
+  const targets = timed
+    ? planTrack(track, effect, name, run).map((sample) => {
+        const timeMs = track.samples[sample]!.timeMs;
+        const next = track.shownInTimeOrder[track.shownInTimeOrder.indexOf(sample) + 1];
+        return { timeMs, seekMs: (timeMs + (next === undefined ? durationMs : track.samples[next]!.timeMs)) / 2 };
+      })
+    : sampleMediaFrameTimestampsMs(durationMs, effect.sampleStride, effect.maxFrames, effect.fpsHint).map((timeMs) => ({ timeMs, seekMs: timeMs }));
+  if (!timed) {
+    const fps = effect.fpsHint > 0 ? effect.fpsHint : 30;
+    const eligible = Math.ceil((durationMs * fps) / 1000 / Math.max(1, effect.sampleStride));
+    if (effect.maxFrames > 0 && eligible > effect.maxFrames) run.notify?.({ code: "frames-spread", file: name, kept: targets.length, eligible, seconds: Math.round(durationMs / 1000) });
+  }
+  const total = targets.length;
+  if (total === 0) throw new Error("media-frames.no-duration");
+  for (let index = 0; index < total; index += 1) {
+    run.signal.throwIfAborted();
+    const { timeMs, seekMs } = targets[index]!;
+    video.currentTime = seekMs / 1000;
+    await waitForVideoEvent(video, "seeked", run.signal);
+    const still = encodeStillV1(video, width, height, 0, effect.maxLongEdgePx);
+    await dispatchOne(effect.frameAction, { payload: still.dataUrl, name, frameIndex: index, timestampMs: timeMs, index, total, width: still.width, height: still.height, ...effect.args });
+    run.frame(index + 1, total);
+  }
+  run.signal.throwIfAborted();
+  await dispatchOne(effect.doneAction, { name, durationMs, frameCount: timed ? track.shownInTimeOrder.length : total, sampledCount: total, width, height, codec: codecLabel(track), ...effect.args });
+}
+
 function bytesFromDataUrl(dataUrl: string): Uint8Array {
   const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
   const bytes = new Uint8Array(binary.length);
@@ -543,7 +267,7 @@ function bytesFromDataUrl(dataUrl: string): Uint8Array {
 
 function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
   let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]!);
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
@@ -556,12 +280,11 @@ export async function requestMediaFramesSourceV1(accept: string, payload: string
   return opened.length === 0 ? null : { blob: opened[0]!, name: opened[0]!.name };
 }
 
-/** 🎞️ D5 as one cancellable task: handles AVI/MJPEG directly, then tries Tier 1 when WebCodecs is available and the demux finds a usable AVC track, otherwise
- * Tier 2's `<video>` seek-and-capture, reporting each dispatched frame to `progress`; on total failure (can't demux AND Tier 2
- * also throws, e.g. a corrupt file) dispatches `fallbackAction` once with the raw original bytes as a data URL. `signal` stops it
- * before the next frame: `"cancelled"`, no done or fallback dispatch, and — when a frame already reached the guest and the app
- * declares {@link IMPORT_ABORT_ACTION_ID} — that abort, so the streamed import transaction leaves zero trace. Tier 2's `<video>`
- * drops its source and reloads afterwards, so its platform decoder ends with the task instead of with garbage collection. */
+/** 🎞️ D5 as one cancellable task. The one video path of every import: AVI/MJPEG directly; else the container's video track
+ * through `VideoDecoder` when the browser supports its codec; else the `<video>` element; else the program's own decoder
+ * (`fallbackAction` with the file, only for codecs it can read and files it can stage); else a `notify` naming why.
+ * `signal` stops it before the next frame: `"cancelled"`, no done or fallback dispatch, and — when a frame already reached
+ * the guest and the app declares {@link IMPORT_ABORT_ACTION_ID} — that abort, so the streamed import leaves zero trace. */
 export async function runMediaFramesV1(
   effect: RequestMediaFramesArgs,
   source: MediaFramesSource,
@@ -570,20 +293,17 @@ export async function runMediaFramesV1(
   signal: AbortSignal,
   progress?: (completed: number, total: number) => void,
   createVideoElement: () => HTMLVideoElement = () => document.createElement("video"),
-): Promise<"done" | "cancelled"> {
+  notify?: (notice: MediaImportNoticeV1) => void,
+): Promise<"done" | "cancelled" | "failed"> {
   const { name } = source;
   const blob = "blob" in source ? source.blob : new Blob([new Uint8Array(source.bytes)], { type: "video/mp4" });
-  let ownedBytes = "bytes" in source ? source.bytes : undefined;
-  const bytes = async () => ownedBytes ??= new Uint8Array(await blob.arrayBuffer());
   let submitted = false;
+  const chunked = chunkedDispatchV1(dispatchOne, signal);
   const dispatch: EffectDispatchOne = (action, args) => {
     submitted = true;
-    return dispatchOne(action, args);
+    return chunked(action, args);
   };
-  const run: MediaFramesRunV1 = {
-    signal,
-    frame: (completed, total) => progress?.(completed, total),
-  };
+  const run: MediaFramesRunV1 = { signal, frame: (completed, total) => progress?.(completed, total), notify };
   const abortPartial = async () => {
     if (submitted && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) await dispatchOne(IMPORT_ABORT_ACTION_ID, {});
   };
@@ -591,48 +311,104 @@ export async function runMediaFramesV1(
     await abortPartial();
     return "cancelled";
   };
-  let avi;
-  try { avi = await probeAviMjpeg(blob, signal); }
-  catch (error) { if (signal.aborted) return cancelled(); throw error; }
-  if (avi) {
+  const attempt = async (tier: () => Promise<void>): Promise<boolean> => {
     try {
-      await runAviMjpegFrames(avi, effect, name, dispatch, run);
-      return "done";
+      signal.throwIfAborted();
+      await tier();
+      return true;
     } catch (error) {
-      if (signal.aborted) return cancelled();
+      if (signal.aborted) throw error;
       if (submitted) {
         await abortPartial();
         throw error;
       }
+      console.warn(`[os-shell] requestMediaFrames: a decode tier refused "${name}"`, error);
+      return false;
     }
-  }
+  };
   try {
-    signal.throwIfAborted();
-    if (webCodecsAvailable() && (await runTier1VideoFrames(await bytes(), effect, name, dispatch, run))) return "done";
-    const url = URL.createObjectURL(blob);
-    const video = createVideoElement();
-    video.muted = true;
-    video.playsInline = true;
-    video.src = url;
-    try {
-      await runTier2VideoFrames(video, effect, name, dispatch, run);
-    } finally {
-      video.removeAttribute("src");
-      video.load();
-      URL.revokeObjectURL(url);
+    const avi = await probeAviMjpeg(blob, signal);
+    if (avi && (await attempt(() => runAviMjpegFrames(avi, effect, name, dispatch, run)))) return "done";
+    const track = avi ? null : await probeMp4VideoV1(blob, signal);
+    if (track && track.shownInTimeOrder.length > 0 && (await webCodecsSupportsV1(track)) && (await attempt(() => runWebCodecsFrames(track, blob, effect, name, dispatch, run)))) return "done";
+    const played = await attempt(async () => {
+      const url = URL.createObjectURL(blob.type === "video/quicktime" ? blob.slice(0, blob.size, "video/mp4") : blob);
+      const video = createVideoElement();
+      video.muted = true;
+      video.playsInline = true;
+      video.src = url;
+      try {
+        await runTier2VideoFrames(video, effect, name, dispatch, run, track);
+      } finally {
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(url);
+      }
+    });
+    if (played) return "done";
+    const readable = track === null || track.family === "avc" || track.family === "mjpeg";
+    if (readable && blob.size * 4 < MEDIA_IMPORT_STAGED_MAXIMUM_BYTES * 3 - 1024) {
+      await chunked(effect.fallbackAction, { payload: bytesToDataUrl(new Uint8Array(await blob.arrayBuffer()), "video/mp4"), name, ...effect.args });
+      return "done";
     }
-    return "done";
+    notify?.(track === null ? { code: "unreadable", file: name } : { code: "codec-unsupported", file: name, codec: track.codec ?? track.fourcc });
+    return "failed";
   } catch (error) {
     if (signal.aborted) return cancelled();
-    if (submitted) {
-      await abortPartial();
-      throw error;
-    }
-    console.error("[os-shell] requestMediaFrames: decode failed, falling back to raw bytes", error);
-    await dispatchOne(effect.fallbackAction, { payload: bytesToDataUrl(await bytes(), "video/mp4"), name, ...effect.args });
-    return "done";
+    throw error;
   }
 }
+
+/** 🎥️ The video import an app's still-file picker declares in its retained arguments, so a picked video takes the same path
+ * as a video import. */
+export const VIDEO_IMPORT_ARGUMENT = "videoImport";
+
+/** 🎥️ The {@link RequestMediaFramesArgs} a `requestFileOpen` declares under {@link VIDEO_IMPORT_ARGUMENT}, with the retained
+ * arguments without it; `null` when it declares none. */
+export function declaredVideoImportV1(args: unknown): { readonly video: RequestMediaFramesArgs; readonly retained: Readonly<Record<string, unknown>> } | null {
+  if (typeof args !== "object" || args === null || !(VIDEO_IMPORT_ARGUMENT in args)) return null;
+  const { [VIDEO_IMPORT_ARGUMENT]: declared, ...retained } = args as Record<string, unknown>;
+  const field = declared as Partial<Record<keyof RequestMediaFramesArgs, unknown>> | null;
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const number = (value: unknown) => (typeof value === "number" || typeof value === "bigint" ? Number(value) : 0);
+  if (!field || !text(field.frameAction) || !text(field.doneAction) || !text(field.fallbackAction)) return null;
+  return { retained, video: { frameAction: text(field.frameAction), doneAction: text(field.doneAction), fallbackAction: text(field.fallbackAction), sampleStride: number(field.sampleStride), maxFrames: number(field.maxFrames), maxLongEdgePx: number(field.maxLongEdgePx), fpsHint: number(field.fpsHint) } };
+}
+
+/** 🎥️ Whether a picked file is a video, by its media type or its extension. */
+export function isPickedVideoV1(file: { readonly name: string; readonly type?: string }): boolean {
+  return Boolean(file.type?.startsWith("video/")) || /\.(mp4|m4v|mov|webm|avi)$/i.test(file.name);
+}
+
+/** 📤️ How the shell shows what one video import tells the person. */
+export type MediaImportNotifyV1 = (notice: MediaImportNoticeV1) => void;
+
+/** 🎥️ Every picked video, one after another and each as its own import, through {@link runMediaFramesV1}; a video that
+ * fails is named to the person and does not stop the next one. */
+export async function importPickedVideosV1(
+  videos: readonly File[],
+  effect: RequestMediaFramesArgs,
+  dispatchOne: EffectDispatchOne,
+  app: Pick<AppDefinition, "actions">,
+  signal: AbortSignal,
+  notify: MediaImportNotifyV1,
+  progress?: (completed: number, total: number) => void,
+): Promise<"done" | "cancelled" | "failed"> {
+  let outcome: "done" | "failed" = "done";
+  for (const video of videos) {
+    try {
+      const result = await runMediaFramesV1(effect, { blob: video, name: video.name }, dispatchOne, app, signal, progress, undefined, notify);
+      if (result === "cancelled") return result;
+      if (result === "failed") outcome = result;
+    } catch (error) {
+      console.error(`[os-shell] video import of "${video.name}" stopped`, error);
+      notify({ code: "interrupted", file: video.name });
+      outcome = "failed";
+    }
+  }
+  return outcome;
+}
+
 //#endregion RequestMediaFrames
 //#endregion ShellHelpers
 

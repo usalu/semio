@@ -32,23 +32,43 @@ pub const DOCUMENT_CHECK_IN_MAX_RETAINED: usize = 1024;
 /// 📥️ Owned authority input of one Check In: the active checkpoint's own pair, its id as the parent,
 /// and the committed ledger stream between that checkpoint's baseline and `head`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CheckInMaterialization {
+pub struct CheckInMaterialization<L = Vec<u8>> {
     pub descriptor: DocumentDescriptor,
     pub scope: DocumentScope,
     pub parent_checkpoint_id: ArtifactHash,
     pub base_pair: ArtifactPair,
     pub head: ArtifactFrontier,
-    pub envelopes: Vec<u8>,
+    pub envelopes: L,
+}
+
+/// 📚️ The ledger stream of one Check In as successive replay batches, so only one batch is ever held.
+pub trait CheckInReplaySource: Send {
+    /// ⏭️ The next encoded batch in ledger order; `None` once the head is reached.
+    async fn next_batch(&mut self, context: &OperationContext<'_>) -> Result<Option<Vec<u8>>, AuthorityError>;
+}
+
+impl CheckInReplaySource for Vec<u8> {
+    async fn next_batch(&mut self, _context: &OperationContext<'_>) -> Result<Option<Vec<u8>>, AuthorityError> {
+        Ok(Some(std::mem::take(self)).filter(|batch| !batch.is_empty()))
+    }
+}
+
+fn validate_batch(batch: Option<Vec<u8>>, context: &OperationContext<'_>) -> Result<Vec<u8>, AuthorityError> {
+    let batch = batch.filter(|batch| !batch.is_empty()).ok_or(AuthorityError::InvalidOperationOrder)?;
+    if u64::try_from(batch.len()).map_or(true, |length| length > AUTHORITY_MAX_OPERATION_BYTES.min(context.limits().max_operation_bytes)) {
+        return Err(AuthorityError::ResourceLimit("operation byte"));
+    }
+    Ok(batch)
 }
 
 /// 🏗️ The Check In half of the hub's canonical authority.
 pub trait ReplayingArtifactAuthority {
     /// 📌️ Folds the ledger stream onto the base pair, validates both sides, and transfers one
     /// checkpoint candidate whose baseline is exactly `head`.
-    async fn materialize_check_in(&self, request: CheckInMaterialization, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError>;
+    async fn materialize_check_in<L: CheckInReplaySource>(&self, request: CheckInMaterialization<L>, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError>;
 }
 
-fn validate_check_in(request: &CheckInMaterialization, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
+fn validate_check_in<L>(request: &CheckInMaterialization<L>, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
     if request.scope.space_id != request.descriptor.space_id || request.scope.document_id != request.descriptor.document_id {
         return Err(AuthorityError::InvalidScope);
     }
@@ -61,12 +81,6 @@ fn validate_check_in(request: &CheckInMaterialization, context: &OperationContex
     if request.base_pair.pack.is_empty() || request.base_pair.spr.is_empty() {
         return Err(AuthorityError::Codec { stage: ArtifactValidationStage::Input, message: "pack and SPR must both be nonempty".to_string() });
     }
-    if request.envelopes.is_empty() {
-        return Err(AuthorityError::InvalidOperationOrder);
-    }
-    if u64::try_from(request.envelopes.len()).map_or(true, |length| length > AUTHORITY_MAX_OPERATION_BYTES.min(context.limits().max_operation_bytes)) {
-        return Err(AuthorityError::ResourceLimit("operation byte"));
-    }
     validate_pair_budget(&request.base_pair, context.limits(), ArtifactValidationStage::Input)
 }
 
@@ -75,9 +89,10 @@ where
     C: TrustedArtifactCatalog,
     C::Codec: TrustedArtifactReplayCodec,
 {
-    async fn materialize_check_in(&self, request: CheckInMaterialization, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError> {
+    async fn materialize_check_in<L: CheckInReplaySource>(&self, mut request: CheckInMaterialization<L>, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError> {
         context.checkpoint()?;
         validate_check_in(&request, context)?;
+        let mut batch = validate_batch(request.envelopes.next_batch(context).await?, context)?;
         let descriptor_digest = descriptor_digest_v1(&request.descriptor).map_err(|error| AuthorityError::InvalidDescriptor(error.to_string()))?;
         let required_identity = TrustedArtifactIdentity::from_descriptor(&request.descriptor);
         let codec = self.catalog.resolve(&required_identity).await?;
@@ -91,7 +106,12 @@ where
         if !canonical_line.starts_with("trunk-") {
             return Err(AuthorityError::InvalidScope);
         }
-        let pair = codec.replay_envelopes(request.base_pair, &request.envelopes, context).await?;
+        let mut pair = request.base_pair;
+        loop {
+            pair = codec.replay_envelopes(pair, &batch, context).await?;
+            let Some(next) = request.envelopes.next_batch(context).await? else { break };
+            batch = validate_batch(Some(next), context)?;
+        }
         validate_pair_budget(&pair, context.limits(), ArtifactValidationStage::Output)?;
         codec.validate_pair(&pair, ArtifactValidationStage::Output, context).await?;
         if pair.pack.is_empty() || pair.spr.is_empty() {

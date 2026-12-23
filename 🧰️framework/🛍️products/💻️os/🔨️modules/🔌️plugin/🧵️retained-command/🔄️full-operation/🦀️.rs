@@ -54,6 +54,51 @@ pub enum ToolSettlementUnit { Complete, Advanced, Waiting(PublicationWait) }
 
 thread_local! { static LAST_PUBLICATION_WAIT: std::cell::Cell<Option<(u64, PublicationWait)>> = const { std::cell::Cell::new(None) }; }
 
+/// 🔭️ Watched operations remembered at once; the oldest go first.
+const WATCHED_OPERATIONS: usize = 1024;
+
+thread_local! { static WATCHED: std::cell::RefCell<std::collections::VecDeque<(u32, u64, bool)>> = const { std::cell::RefCell::new(std::collections::VecDeque::new()) }; }
+
+/// 👁️ Asks to learn whether `operation` of `instance` ends without publishing its result.
+pub fn watch_operation(instance: u32, operation: u64) {
+    WATCHED.with_borrow_mut(|watched| {
+        if watched.len() == WATCHED_OPERATIONS { watched.pop_front(); }
+        watched.push_back((instance, operation, false));
+    });
+}
+
+/// ✅️ Stops watching an operation whose whole result was published.
+pub fn operation_published(instance: u32, operation: u64) {
+    WATCHED.with_borrow_mut(|watched| watched.retain(|row| (row.0, row.1) != (instance, operation)));
+}
+
+/// 🪦️ Notes that the mounted owner of `operation` was released; `true` when a watcher now learns it published nothing.
+pub fn operation_retired(instance: u32, operation: u64) -> bool {
+    WATCHED.with_borrow_mut(|watched| watched.iter_mut().find(|row| (row.0, row.1) == (instance, operation)).map(|row| row.2 = true).is_some())
+}
+
+/// 📭️ Whether a watched operation ended without publishing: cancelled, faulted or torn down.
+pub fn operation_ended_unpublished(instance: u32, operation: u64) -> bool {
+    WATCHED.with_borrow(|watched| watched.contains(&(instance, operation, true)))
+}
+
+#[cfg(test)]
+mod watched_operation_tests {
+    use super::{operation_ended_unpublished, operation_published, operation_retired, watch_operation};
+
+    #[test]
+    fn only_a_watched_operation_that_published_nothing_is_reported() {
+        for operation in [1, 2] {
+            watch_operation(u32::MAX, operation);
+            assert!(!operation_ended_unpublished(u32::MAX, operation));
+        }
+        operation_published(u32::MAX, 1);
+        assert!(!operation_retired(u32::MAX, 1) && !operation_retired(u32::MAX, 3));
+        assert!(operation_retired(u32::MAX, 2) && operation_ended_unpublished(u32::MAX, 2));
+        assert!(!operation_ended_unpublished(u32::MAX, 1) && !operation_ended_unpublished(u32::MAX - 1, 2));
+    }
+}
+
 type WorkerStepDiagnostic = (
     u32,
     u64,
@@ -163,7 +208,7 @@ pub enum OriginalToolSettlementStage{Capture,Plain,Scrub,Typing,Complete}
 pub struct OriginalPublicationFailure{pub inner:semio_plugin_composition_publication::group::member_publication_failure::OriginalMemberPublicationFailure}
 impl OriginalPublicationFailure{pub fn new(source:store::VcsError,effects:RetainedCloneProgress,receipt_refusal:Option<ValueError>)->Self{Self{inner:semio_plugin_composition_publication::group::member_publication_failure::OriginalMemberPublicationFailure{source,effects,receipt_refusal}}}}
 impl semio_framework_job::OriginalDomainFailure for OriginalPublicationFailure{
-    fn domain_code(&self)->&str{match &self.inner.source{store::VcsError::Rejected{messages,..} if !messages.is_empty()=>&*messages.iter().max_by_key(|message|message.level).expect("a rejection carries a message").code.0,store::VcsError::TransactionOpen{..}=>"toolTransaction.open",store::VcsError::UnknownTransaction(_)=>"toolTransaction.unknown",store::VcsError::HistoryFull{..}=>"history.full",store::VcsError::TooLarge{..}=>"mutation.too-large",_=>"member.publication"}}
+    fn domain_code(&self)->&str{match &self.inner.source{store::VcsError::Rejected{messages,..} if !messages.is_empty()=>&*messages.iter().max_by_key(|message|message.level).expect("a rejection carries a message").code.0,store::VcsError::TransactionOpen{..}=>"toolTransaction.open",store::VcsError::UnknownTransaction(_)=>"toolTransaction.unknown",store::VcsError::HistoryFull{..}=>"history.full",store::VcsError::TooLarge{..}=>"mutation.too-large",store::VcsError::EditNotApplied{..}=>"history.edit-not-applied",store::VcsError::RedoNotShown{..}=>"history.redo-not-shown",_=>"member.publication"}}
     fn domain_message(&self)->&str{semio_framework_job::OriginalDomainFailure::domain_message(&self.inner)}
     fn domain_retained_progress(&self)->RetainedCloneProgress{self.inner.effects}
 }
@@ -245,7 +290,7 @@ mod publication_failure_tests{
     #[test]
     fn publication_failure_preserves_specific_store_codes(){
         use semio_framework_job::OriginalDomainFailure;
-        for (source,code) in [(store::VcsError::TransactionOpen{transaction_id:"t".into()},"toolTransaction.open"),(store::VcsError::UnknownTransaction("t".into()),"toolTransaction.unknown"),(store::VcsError::HistoryFull{capacity:2},"history.full"),(store::VcsError::TooLarge{rows:3,capacity:2},"mutation.too-large")]{let owner=OriginalPublicationFailure::new(source,Default::default(),None);assert_eq!(owner.domain_code(),code);let mut custody=PublicationFailureCustody{original:Some(owner),..Default::default()};let(mut caller,mut decoder)=fixture();drain(&mut custody,&mut caller,&mut decoder);finish(caller,decoder);assert!(custody.terminal_is_empty());}
+        for (source,code) in [(store::VcsError::EditNotApplied{edit_id:"e".into()},"history.edit-not-applied"),(store::VcsError::RedoNotShown{edit_id:"e".into()},"history.redo-not-shown"),(store::VcsError::TransactionOpen{transaction_id:"t".into()},"toolTransaction.open"),(store::VcsError::UnknownTransaction("t".into()),"toolTransaction.unknown"),(store::VcsError::HistoryFull{capacity:2},"history.full"),(store::VcsError::TooLarge{rows:3,capacity:2},"mutation.too-large")]{let owner=OriginalPublicationFailure::new(source,Default::default(),None);assert_eq!(owner.domain_code(),code);let mut custody=PublicationFailureCustody{original:Some(owner),..Default::default()};let(mut caller,mut decoder)=fixture();drain(&mut custody,&mut caller,&mut decoder);finish(caller,decoder);assert!(custody.terminal_is_empty());}
     }
     #[test]
     fn worker_continuation_fault_carries_its_cause(){
@@ -813,6 +858,9 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
             return Err(plugin_sdk_fault("diagnostic result ACK lost its exact original source authority"));
         }
         if lane == TypedOperationResultLane::Child && self.owned_child_committed { self.owned_child_result_pending = false; }
+        if matches!(lane, TypedOperationResultLane::Terminal | TypedOperationResultLane::Download) && !self.user_cancel_requested && self.terminal_fault.is_none() && !self.cancellation_lease.as_ref().is_some_and(ToolCancellationLease::publication_is_cancelled) {
+            operation_published(self.meta.instance_id, self.operation.operation.0);
+        }
         self.result_sequence = self.result_sequence.checked_add(1).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.result-sequence"), "typed-operation result sequence exhausted"))?;
         self.stage = if matches!(lane, TypedOperationResultLane::Terminal | TypedOperationResultLane::Fault | TypedOperationResultLane::Download) {
             MountedTypedCommandFullOperationStage::Retiring

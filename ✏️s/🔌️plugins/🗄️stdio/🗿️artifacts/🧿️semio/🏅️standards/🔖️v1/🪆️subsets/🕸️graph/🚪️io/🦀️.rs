@@ -5,6 +5,33 @@
 //! ⚠️ OUT OF SCOPE for this wave (deliberately, per `🔤️text`'s own precedent): any format-bridge
 //! `📥️import`/`📤️export` leaves. That is hub routing, a separate concern for a later wave —
 //! `io_entries()` below is empty and `reads()` only advertises this subset's own native dialect.
+//#region 🌉️Conversions
+#[path = "."]
+pub mod conversions {
+    #[path = "."]
+    pub mod table {
+        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs"]
+        mod to;
+        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs"]
+        mod from;
+        pub use from::*;
+        pub use to::*;
+    }
+    #[path = "."]
+    pub mod json {
+        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧾️json/🔖️rfc8259/🦀️.rs"]
+        mod to;
+        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧾️json/🔖️rfc8259/🦀️.rs"]
+        mod from;
+        pub use from::*;
+        pub use to::*;
+    }
+    #[cfg(test)]
+    #[path = "🧪️tests/🌉️hub-conversions/🦀️.rs"]
+    mod hub_conversion_tests;
+}
+//#endregion 🌉️Conversions
+
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::schema::snapshot::SemioGraphSnapshot;

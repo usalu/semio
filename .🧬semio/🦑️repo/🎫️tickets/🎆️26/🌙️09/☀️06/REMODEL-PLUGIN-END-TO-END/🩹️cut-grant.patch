@@ -1,0 +1,301 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts
+@@ -11,7 +11,7 @@
+   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
+ 
+   /** 🧩️ `component` names the deployable component of the module the actor runs (the package descriptor's `components`); `null` runs the module's only, or first, component. */
+-  async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null): Promise<void> {
++  async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null, memoryBytes: number | null = null): Promise<void> {
+     if (this.state.actorActivations.get(actorId)?.available) throw new Error("actor-close.activation-already-owned");
+     if (this.state.activationGeneration >= 0xffffffffffffffffn) throw new Error("actor-close.activation-generation-exhausted");
+     const requestId = this.hub.transport.nextRequestId();
+@@ -22,7 +22,7 @@
+     this.state.activationGeneration = generation;
+     this.state.actorActivations.set(actorId, activation);
+     this.state.actorsPastFirstTurn.delete(actorId);
+-    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, caps, budget, assets, coreModules: this.state.coreModules.seeds(), guestTrace: this.state.guestTrace }, requestId);
++    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, memoryBytes, caps, budget, assets, coreModules: this.state.coreModules.seeds(), guestTrace: this.state.guestTrace }, requestId);
+     activation.activated = true;
+     if (this.state.guestTrace) (globalThis as { __semioGuestTraceTake?: (actorId: string) => Promise<unknown> }).__semioGuestTraceTake = (traced) => this.takeGuestTrace(traced);
+   }
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🟦️.ts
+@@ -116,7 +116,7 @@
+   leaseExclusive(actorId: string, options?: { readonly force?: boolean }): number { return this.hub.routing.leaseExclusive(actorId, options); }
+   releaseExclusive(actorId: string): void { return this.hub.routing.releaseExclusive(actorId); }
+   shardIndexFor(actorId: string): number | undefined { return this.hub.routing.shardIndexFor(actorId); }
+-  activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets?: readonly ShardAsset[], component?: string | null): Promise<void> { return this.hub.activations.activate(actorId, moduleUrl, caps, budget, assets, component); }
++  activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets?: readonly ShardAsset[], component?: string | null, memoryBytes?: number | null): Promise<void> { return this.hub.activations.activate(actorId, moduleUrl, caps, budget, assets, component, memoryBytes); }
+   captureActorActivation(actorId: string): ShardActorActivationLease { return this.hub.activations.captureActorActivation(actorId); }
+   /** 🚩 Reports a terminal Poll failure only to the caller that still owns its activation. */
+   takeTerminalActorFailure(error: unknown, lease: ShardActorActivationLease): boolean {
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📨️messages/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📨️messages/🟦️.ts
+@@ -5,7 +5,7 @@
+ import type { ShardCoreModuleSeed } from "../🧊️core-modules/🟦️.ts";
+ 
+ export type OutboundMessage =
+-  | { readonly kind: "activate"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly originalAdmission: OriginalOperationAdmission; readonly moduleUrl: string; readonly component: string | null; readonly caps: readonly ShardCapabilityGrant[]; readonly budget: ShardBudget; readonly assets: readonly ShardAsset[]; readonly coreModules: readonly ShardCoreModuleSeed[]; readonly guestTrace: boolean }
++  | { readonly kind: "activate"; readonly memoryBytes: number | null; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly originalAdmission: OriginalOperationAdmission; readonly moduleUrl: string; readonly component: string | null; readonly caps: readonly ShardCapabilityGrant[]; readonly budget: ShardBudget; readonly assets: readonly ShardAsset[]; readonly coreModules: readonly ShardCoreModuleSeed[]; readonly guestTrace: boolean }
+   /** 🎞️ Asks the worker for the guest trace of one recording activation (`semio.plugin.guest-trace/v1`), answered before the actor's turn lane. */
+   | { readonly kind: "guest-trace"; readonly requestId: string; readonly actorId: string }
+   | { readonly kind: "turn"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly events: readonly ShardEventEnvelope[]; readonly commandPage?: ShardCommandIngressPage; readonly budget: ShardBudget; readonly batched?: boolean; readonly postedAtEpochMs?: number }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🔌️ The shard worker reply, runtime diagnostics and actor loading text. */
+ import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM } from "../../🧾️contract/🟦️.ts";
++import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
+ 
+ /** 📦 Returns the worker text of the reply helpers, the runtime diagnostics and the actor loading and closing. */
+@@ -121,25 +122,30 @@
+ // every hold so it can seed later activations on other workers, and a closed activation releases its
+ // holds, so the module and every closure of its instance become collectable.
+ ${ShardCoreModules.toString()}
++const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
++const coreMemoryGrants = new Map();
+ const coreModules = new ShardCoreModules(async (url) => {
+   const response = await fetch(url);
+-  if (!new URL(url).pathname.endsWith(".wasm.gz.bin")) return WebAssembly.compileStreaming(response);
++  const gzipped = new URL(url).pathname.endsWith(".wasm.gz.bin"), memoryBytes = coreMemoryGrants.get(url);
++  if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
+   if (!response.ok || !response.body) throw new Error("Component core fetch failed (" + response.status + "): " + url);
+-  const bytes = response.body.pipeThrough(new DecompressionStream("gzip"));
+-  return WebAssembly.compileStreaming(new Response(bytes, { headers: { "Content-Type": "application/wasm" } }));
++  const bytes = new Response(gzipped ? response.body.pipeThrough(new DecompressionStream("gzip")) : response.body, { headers: { "Content-Type": "application/wasm" } });
++  if (memoryBytes === undefined) return WebAssembly.compileStreaming(bytes);
++  return WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
+ });
+ const coreModuleHolder = (actorId, activationGeneration) => actorId + "#" + activationGeneration;
+-function actorCoreModules(actorId, activationGeneration, seeds) {
++function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes) {
+   const holder = coreModuleHolder(actorId, activationGeneration);
+   const seeded = new Map(Array.isArray(seeds) ? seeds : []);
+   return async (url) => {
++    if (typeof memoryBytes === "number") coreMemoryGrants.set(url, memoryBytes);
+     const module = await coreModules.acquire(holder, url, seeded.get(url));
+     self.postMessage({ kind: "core-module", actorId, activationGeneration, url, module });
+     return module;
+   };
+ }
+ 
+-async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace) {
++async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace, memoryBytes) {
+   if (typeof activationGeneration !== "bigint" || activationGeneration <= lastActivationGeneration || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
+   if (actors.has(actorId) || activatingActors.has(actorId)) throw new Error("actor-close.activation-already-owned");
+   lastActivationGeneration = activationGeneration;
+@@ -156,7 +162,7 @@
+     const bridge = await import(/* @vite-ignore */ moduleUrl);
+     faultPhase = "instantiate";
+     postBeat("module-ready");
+-    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds), component, guestTrace);
++    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds, memoryBytes), component, guestTrace);
+     faultPhase = "actor-ready";
+     postBeat("actor-ready");
+     const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
+@@ -91,7 +91,7 @@
+   let requestActor;
+   try {
+     if (kind === "activate") {
+-      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true);
++      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true, msg.memoryBytes);
+       entry.pendingAssets = msg.assets ?? [];
+       reply(requestId, undefined);
+       return;
+--- a/🧰️framework/🔨️modules/🎠️kernel/🛂️descriptor-admission/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🛂️descriptor-admission/🟦️.ts
+@@ -14,6 +14,7 @@
+ import { actionSetsFault, resolveManifestActionSets, type PluginManifest } from "../../🛂️manifest/🟦️.ts";
+ import { readPackageAssetDeclarations, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
+ import { PackageComponentError, readPackageComponents, type PackageComponents } from "../🧩️package-components/🟦️.ts";
++import type { GuestMemoryDeclarationV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { SemioFaultError } from "../🚨️fault/🟦️.ts";
+ 
+ // #region 🎠️Kernel
+@@ -68,6 +69,8 @@
+   if (assets.length > 0) manifestPackageAssets.set(manifest, assets);
+   const components = admitPackageComponents(pluginId, descriptor, manifest);
+   if (components !== null) manifestPackageComponents.set(manifest, components);
++  const memory = readPackageMemory(pluginId, descriptor);
++  if (memory !== null) manifestPackageMemory.set(manifest, memory);
+   return manifest;
+ }
+ 
+@@ -77,6 +80,22 @@
+   catch (error) { throw descriptorFault(pluginId, "plugin.descriptor-invalid", error instanceof PackageComponentError ? error.message : "malformed package component declaration"); }
+ }
+ 
++/** 🎚️ The linear memory the descriptor's quotas ask for (`memoryBytes` wanted, `minimumMemoryBytes` required), or `null` when it asks for none. */
++function readPackageMemory(pluginId: string, descriptor: object): GuestMemoryDeclarationV1 | null {
++  const quotas = (descriptor as { readonly quotas?: { readonly memoryBytes?: unknown; readonly minimumMemoryBytes?: unknown } }).quotas;
++  const rows = [quotas?.memoryBytes, quotas?.minimumMemoryBytes];
++  if (rows.every(value => value === undefined)) return null;
++  if (rows.some(value => value !== undefined && !(Number.isSafeInteger(value) && (value as number) > 0))) throw descriptorFault(pluginId, "plugin.descriptor-invalid", "malformed memory quota");
++  return { wantedBytes: (rows[0] as number | undefined) ?? null, minimumBytes: (rows[1] as number | undefined) ?? null };
++}
++
++const manifestPackageMemory = new WeakMap<PluginManifest, GuestMemoryDeclarationV1>();
++
++/** 🎚️ The memory declaration of the descriptor behind `manifest`, read by {@link fetchDescriptorManifest}. */
++export function descriptorPackageMemory(manifest: PluginManifest): GuestMemoryDeclarationV1 | undefined {
++  return manifestPackageMemory.get(manifest);
++}
++
+ const manifestPackageAssets = new WeakMap<PluginManifest, readonly PackageAssetDeclaration[]>();
+ const manifestPackageComponents = new WeakMap<PluginManifest, PackageComponents>();
+ 
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎛️activation-registry/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎛️activation-registry/🟦️.ts
+@@ -12,6 +12,7 @@
+ } from "../../🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🟦️.ts";
+ import { fetchPackageAssets, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
+ import { packageComponentForApp, type PackageComponents } from "../🧩️package-components/🟦️.ts";
++import { guestMemoryGrantBytesV1, type GuestMemoryDeclarationV1, type GuestMemoryDeviceClassV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { publishedPageUrl } from "../../🖼️assets/🌐️published-page/🟦️.ts";
+ import { FONT_ASSET } from "../../🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
+ import { OwnedResidentLedger } from "../../🌱️value/📦️packages/🟦️typescript/💾️resident/🟦️.ts";
+@@ -36,6 +37,8 @@
+   readonly assets?: readonly PackageAssetDeclaration[];
+   /** 🧩️ The components the plugin's descriptor declares: an activation loads only the one that owns its app. Absent for a package of one component. */
+   readonly components?: PackageComponents;
++  /** 🎚️ The linear memory the plugin's descriptor asks for; absent for a plugin that runs at the default. */
++  readonly memory?: GuestMemoryDeclarationV1;
+ }
+ 
+ /** 🔐️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (terra-extension-activation): the web mirror of
+@@ -107,6 +110,8 @@
+    * `performance.memory`). Tests inject a fake reading; this is what keeps the derivation testable
+    * without a real browser (CLAUDE.md: no direct dependency on an external implementation detail). */
+   readonly memoryProbe?: MemoryProbe;
++  /** 🎚️ The device class guest memory grants are capped by; `desktop` when the host states none. */
++  readonly memoryDevice?: () => GuestMemoryDeviceClassV1;
+   readonly fetchAssets?: (moduleUrl: string) => Promise<readonly ShardAsset[]>;
+   /** ✅️ Fetches, verifies and returns the declared package assets of one plugin; default: from the page's own origin through
+    * {@link PACKAGE_ASSET_ROUTE} (nothing without a page location). */
+@@ -165,6 +170,7 @@
+   private readonly shardClient: ShardClient;
+   private readonly defaultBudget: ShardBudget;
+   private readonly maxResidentActors: number;
++  private readonly memoryDevice: () => GuestMemoryDeviceClassV1;
+   private readonly fetchAssets: (moduleUrl: string) => Promise<readonly ShardAsset[]>;
+   private assetsPromise: Promise<readonly ShardAsset[]> | null = null;
+   private readonly fetchPackageAssets: (declared: readonly PackageAssetDeclaration[]) => Promise<readonly ShardAsset[]>;
+@@ -188,6 +194,7 @@
+     this.shardClient = options.shardClient;
+     this.defaultBudget = options.defaultBudget;
+     this.maxResidentActors = options.maxResidentActors ?? residentActorCapFromMemory((options.memoryProbe ?? defaultMemoryProbe)());
++    this.memoryDevice = options.memoryDevice ?? (() => "desktop");
+     this.fetchAssets = options.fetchAssets ?? defaultGuestSlimAssetFetcher;
+     this.fetchPackageAssets = options.fetchPackageAssets ?? defaultPackageAssetFetcher;
+     this.now = options.now ?? (() => Date.now());
+@@ -205,6 +212,12 @@
+         : () => {};
+   }
+ 
++  /** 🎚️ Bytes of linear memory this device grants the plugin, or `null` when it declares nothing and runs as linked. */
++  memoryGrantFor(pluginId: string): number | null {
++    const declared = this.manifests.get(pluginId)?.memory;
++    return declared === undefined ? null : guestMemoryGrantBytesV1(declared, this.memoryDevice());
++  }
++
+   registerManifest(entry: ActivationManifestEntry): void {
+     this.manifests.set(entry.pluginId, entry);
+   }
+@@ -308,7 +321,7 @@
+     const component = packageComponentForApp(manifest.components ?? null, appId);
+     await this.evictForMemoryPressure();
+     const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
+-    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component);
++    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component, this.memoryGrantFor(pluginId));
+     this.actorComponent.set(actorId, component);
+     this.markResident(actorId, pluginId);
+     const activation = activationEventEnvelope(reason);
+@@ -346,7 +359,7 @@
+       try {
+         const component = packageComponentForApp(manifest.components ?? null, null);
+         const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
+-        await this.shardClient.activate(childActorId, manifest.moduleUrl, this.grantsFor(extensionId), this.defaultBudget, assets, component);
++        await this.shardClient.activate(childActorId, manifest.moduleUrl, this.grantsFor(extensionId), this.defaultBudget, assets, component, this.memoryGrantFor(extensionId));
+         this.actorComponent.set(childActorId, component);
+         this.markResident(childActorId, extensionId);
+         const activation = activationEventEnvelope(`${ON_EXTENSION_REQUEST_ACTIVATION_PREFIX}${this.manifests.get(pluginId)?.manifestPluginId ?? pluginId}`);
+@@ -432,7 +445,7 @@
+     if (!manifest) throw new Error(`ActivationRegistry.resume: no manifest for plugin ${pluginId}`);
+     await this.evictForMemoryPressure();
+     const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
+-    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, this.actorComponent.get(actorId) ?? packageComponentForApp(manifest.components ?? null, null));
++    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, this.actorComponent.get(actorId) ?? packageComponentForApp(manifest.components ?? null, null), this.memoryGrantFor(pluginId));
+     const checkpoint = this.checkpoints.get(actorId);
+     if (checkpoint) await this.shardClient.restore(actorId, checkpoint);
+     this.markResident(actorId, pluginId);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -1,4 +1,5 @@
+ import { createOpeningLossRegistry } from "./opening-loss.ts";
++import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
+ import { createActorTrapRegistryV1 } from "./actor-trap.ts";
+ /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
+  *
+@@ -293,7 +294,7 @@
+  * consumer of this singleton, exactly what `autoStartMetricsPublisher` exists to prevent. */
+ let sharedActivationRegistry: ActivationRegistry | null = null;
+ export function getActivationRegistry(): ActivationRegistry {
+-  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET });
++  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => elementsSurfaceDeviceForWidth(globalThis.screen?.width ?? Number.NaN) });
+   return sharedActivationRegistry;
+ }
+ 
+--- a/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
+@@ -4,6 +4,7 @@
+ export {
+   descriptorPackageAssets,
+   descriptorPackageComponents,
++  descriptorPackageMemory,
+   fetchDescriptorManifest,
+   fetchPackageDescriptor,
+   PLUGIN_DESCRIPTOR_CODE_UNIT_CAPACITY,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -30,7 +30,7 @@
+ import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
+ import { DEFAULT_UI_DOCUMENT_LIMITS } from "../../📃️UiDocumentStore/🟦️.tsx";
+ import { activationReasonForAppId, type AppDefinition } from "@semio-tech/framework";
+-import { descriptorPackageAssets, descriptorPackageComponents, fetchDescriptorManifest } from "@semio-tech/framework";
++import { descriptorPackageAssets, descriptorPackageComponents, descriptorPackageMemory, fetchDescriptorManifest } from "@semio-tech/framework";
+ import { type PluginWasmHandle as KernelPluginWasmHandle } from "@semio-tech/framework";
+ import { settleFailedInstanceOpen } from "@semio-tech/framework/actor/shard-client/heartbeat";
+ import { type ShardEventEnvelope } from "@semio-tech/framework/actor/shard-client/wire";
+@@ -39,6 +39,7 @@
+ import { shardTurnCarriesNothingV1 } from "@semio-tech/framework-actor/wire-turn/more-work-drive";
+ import { hostContinuations } from "@semio-tech/framework/async/continuation";
+ import { continueOpeningWithTimers } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts";
++import { guestMemoryQuotasV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { createMountedActorTimerOwner } from "../🧵️turn-dispatch/actor-timers.ts";
+ import { createRequestActorTimerOwner } from "../🧵️turn-dispatch/request-timers.ts";
+ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
+@@ -95,7 +96,8 @@
+     notePluginLoadProgress(pluginId);
+     const assets = descriptorPackageAssets(resolved.manifest);
+     const components = descriptorPackageComponents(resolved.manifest);
+-    resolved.runtime.registerManifest({ pluginId, moduleUrl, caps: [], ...(manifestPluginId === pluginId ? {} : { manifestPluginId }), ...(assets.length === 0 ? {} : { assets }), ...(components === undefined ? {} : { components }) });
++    const memory = descriptorPackageMemory(resolved.manifest);
++    resolved.runtime.registerManifest({ pluginId, moduleUrl, caps: [], ...(manifestPluginId === pluginId ? {} : { manifestPluginId }), ...(assets.length === 0 ? {} : { assets }), ...(components === undefined ? {} : { components }), ...(memory === undefined ? {} : { memory }) });
+     notePluginLoadProgress(pluginId);
+     return resolved;
+   });
+@@ -134,9 +136,10 @@
+         actorTimers.set(instanceId, { actorId, dispose: () => { unregisterOpeningLoss(); unregisterCancellation(); timers.dispose(); } });
+         lifecycleByInstance.set(instanceId, lease);
+         registry.touch(actorId);
++        const memoryBytes = registry.memoryGrantFor(pluginId);
+         const opened = await submitPluginLifecycleTurn(
+           lease,
+-          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) } },
++          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue(guestMemoryQuotasV1(memoryBytes))) } },
+           "Interactive",
+         );
+         const openingTurns = [opened.turn];

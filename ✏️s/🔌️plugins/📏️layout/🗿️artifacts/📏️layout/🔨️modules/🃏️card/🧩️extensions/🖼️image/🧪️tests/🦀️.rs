@@ -240,3 +240,12 @@ fn small_turns_report_progress_and_a_placeholder() {
     });
     assert!(turns > 1, "{turns}");
 }
+
+#[test]
+fn a_decoding_job_reports_the_memory_it_will_hold() {
+    let input = CardInput { size: [64.0, 48.0], content: CardContent::default(), asset: Some(asset("alpha.png")), fidelity: EXACT };
+    let mut job = (ENTRY.open)(input);
+    assert_eq!(job.bytes(), 0);
+    assert!(matches!(job.step(CardBudget { units: 1 }, &BoxServices), CardTurn::Pending { .. }));
+    assert_eq!(job.bytes(), 2 * 64 * 48 * 4);
+}

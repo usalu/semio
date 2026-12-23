@@ -61,6 +61,7 @@ pub(super) fn example_options() -> Vec<semio_plugin::ActionArgOption> {
 /// whatever window is active. `setActiveExample` is a command too, through `.app_command(…)`.
 pub fn app_level_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
     let mut commands = inspector_action_definitions();
+    commands.extend(crate::editor_commands::transfer_command_definitions());
     commands.extend(crate::editor_edit::window_shared_command_definitions());
     commands
 }

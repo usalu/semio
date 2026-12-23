@@ -1,0 +1,13 @@
+{
+  "CreateGroup": {
+    "index": 0,
+    "group": {
+      "id": "grp-boat",
+      "name": "Boat",
+      "members": [
+        "obj-hull",
+        "obj-fin"
+      ]
+    }
+  }
+}

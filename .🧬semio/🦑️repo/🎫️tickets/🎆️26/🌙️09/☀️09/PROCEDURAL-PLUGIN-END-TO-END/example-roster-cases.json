@@ -1,0 +1,46 @@
+{
+  "authored": [
+    "Box Shell Preview",
+    "Rectangle Wire Preview"
+  ],
+  "cases": [
+    {
+      "name": "exact roster",
+      "listed": [
+        "Rectangle Wire Preview",
+        "Box Shell Preview"
+      ],
+      "ok": true
+    },
+    {
+      "name": "missing example",
+      "listed": [
+        "Box Shell Preview"
+      ],
+      "ok": false
+    },
+    {
+      "name": "duplicate example",
+      "listed": [
+        "Box Shell Preview",
+        "Rectangle Wire Preview",
+        "Rectangle Wire Preview"
+      ],
+      "ok": false
+    },
+    {
+      "name": "unexpected example",
+      "listed": [
+        "Box Shell Preview",
+        "Rectangle Wire Preview",
+        "Other"
+      ],
+      "ok": false
+    },
+    {
+      "name": "empty picker",
+      "listed": [],
+      "ok": false
+    }
+  ]
+}

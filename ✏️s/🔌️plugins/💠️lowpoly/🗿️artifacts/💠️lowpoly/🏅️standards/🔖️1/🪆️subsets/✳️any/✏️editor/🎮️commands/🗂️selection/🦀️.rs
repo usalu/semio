@@ -11,7 +11,11 @@ use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutati
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::LowpolyScratch;
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, RequestId};
+use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, utility_param_f32, utility_params_value, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
+use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
+use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+use semio_framework_3d::mesh::operations::{self, MeshFault, MeshSelection, SimilarBy};
 #[cfg(test)]
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +58,104 @@ pub mod set_active_paint_layer {
     }
 }
 //#endregion 🔖️SetActivePaintLayer
+
+//#region 🔖️Elements
+/// 🎯️ One selection command over the elements of the active object; at object granularity `all`, `none` and `invert` work on
+/// the object list.
+macro_rules! selection_command {
+    ($module:ident, $name:ident, $keyword:literal, $kind:expr) => {
+        pub mod $module {
+            use super::*;
+
+            #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+            #[dsl(keyword = $keyword)]
+            pub struct $name {}
+
+            pub fn handle(_payload: &$name, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+                choose($kind, doc.snapshot, cfg.snapshot, ctx)
+            }
+        }
+    };
+}
+
+/// 🧭️ Which selection a selection command builds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SelectionKind {
+    All,
+    None,
+    Invert,
+    Grow,
+    Shrink,
+    Loop,
+    Ring,
+    Linked,
+    Similar,
+}
+
+selection_command!(select_all, SelectAll, "select-all", SelectionKind::All);
+selection_command!(select_none, SelectNone, "select-none", SelectionKind::None);
+selection_command!(select_invert, SelectInvert, "select-invert", SelectionKind::Invert);
+selection_command!(select_grow, SelectGrow, "select-grow", SelectionKind::Grow);
+selection_command!(select_shrink, SelectShrink, "select-shrink", SelectionKind::Shrink);
+selection_command!(select_loop, SelectLoop, "select-loop", SelectionKind::Loop);
+selection_command!(select_ring, SelectRing, "select-ring", SelectionKind::Ring);
+selection_command!(select_linked, SelectLinked, "select-linked", SelectionKind::Linked);
+selection_command!(select_similar, SelectSimilar, "select-similar", SelectionKind::Similar);
+
+fn choose_objects(kind: SelectionKind, snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+    let snapshot = &*semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(snapshot, config);
+    let held = ctx.selected_object_ids();
+    let ids: Vec<&str> = match kind {
+        SelectionKind::All => snapshot.objects.iter().map(|object| object.id.as_str()).collect(),
+        SelectionKind::None => Vec::new(),
+        SelectionKind::Invert => snapshot.objects.iter().map(|object| object.id.as_str()).filter(|id| !held.iter().any(|h| h == *id)).collect(),
+        _ => return Err(LowpolyFaultKind::SelectionEmpty.fault("this selection works on vertices, edges or faces")),
+    };
+    let targets: Vec<serde_json::Value> = ids.into_iter().map(|id| serde_json::json!({ "granularity": MESH_GRANULARITY_OBJECT, "id": document_object_row_id(id) })).collect();
+    let effect = Effect::DispatchAction {
+        req: RequestId(1_304),
+        action: semio_framework::INTERACTION_SELECT_ACTION_ID.into(),
+        args: Some(semio_framework::dsl_value!({ "domainId": MESH_INTERACTION_DOMAIN, "targets": serde_json::Value::Array(targets).to_string(), "merge": "replace", "method": "pick" })),
+        delay_ms: 0,
+    };
+    let mut emit = Emit::default();
+    emit.effects.push(effect);
+    Ok(emit)
+}
+
+/// 🕹️ Computes the new element selection with the kernel and publishes it to the mesh domain.
+fn choose(kind: SelectionKind, snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+    let selection = crate::mesh_edit::component_selection(ctx.current_selection());
+    if selection == MeshSelection::All {
+        return choose_objects(kind, snapshot, config, ctx);
+    }
+    let object = crate::mesh_edit::target_object(snapshot, config, ctx)?;
+    let mesh = cached_mesh(object)?;
+    let mesh = mesh.halfedge.as_ref();
+    let refused = |fault: MeshFault| LowpolyFaultKind::of_mesh(fault).fault(fault.code());
+    let next = match kind {
+        SelectionKind::All => operations::select_all(mesh, &selection),
+        SelectionKind::None => match selection {
+            MeshSelection::Vertices(_) => MeshSelection::Vertices(Vec::new()),
+            MeshSelection::Edges(_) => MeshSelection::Edges(Vec::new()),
+            _ => MeshSelection::Faces(Vec::new()),
+        },
+        SelectionKind::Invert => operations::invert_selection(mesh, &selection).map_err(refused)?,
+        SelectionKind::Grow => operations::grow(mesh, &selection).map_err(refused)?,
+        SelectionKind::Shrink => operations::shrink(mesh, &selection).map_err(refused)?,
+        SelectionKind::Loop => operations::loop_selection(mesh, &selection).map_err(refused)?,
+        SelectionKind::Ring => operations::ring_selection(mesh, &selection).map_err(refused)?,
+        SelectionKind::Linked => operations::linked(mesh, &selection).map_err(refused)?,
+        SelectionKind::Similar => {
+            let angle = utility_param_f32(&utility_params_value(config), "selectAngle", 0.0);
+            operations::select_similar(mesh, &selection, if angle > 0.0 { SimilarBy::Angle(angle.to_radians()) } else { SimilarBy::Normal }).map_err(refused)?
+        }
+    };
+    let mut emit = Emit::default();
+    emit.effects.push(crate::mesh_edit::select_elements(&object.id, &next));
+    Ok(emit)
+}
+//#endregion 🔖️Elements
 
 //#region 🧪️Tests
 //#endregion 🧪️Tests

@@ -1,5 +1,6 @@
 /** 💡️ GIS map inference schema — per-collection feature counts + geographic bounding box. */
 
+/** 📦️ Geographic bounding box; `lonMin > lonMax` means it crosses the antimeridian (RFC 7946 §5.2). */
 export interface GisMapBounds {
   lonMin: number;
   lonMax: number;
@@ -75,9 +76,9 @@ export const gisGismapInferenceGuardConstant = <T extends string | number | bool
 export function parseGisMapBounds(value: unknown, at = "$"): GisMapBounds {
   const row = gisGismapInferenceGuardClosed(gisGismapInferenceGuardObject(value, at), at, ["lonMin", "lonMax", "latMin", "latMax"]);
   return {
-    lonMin: gisGismapInferenceGuardNumber(row["lonMin"], `${at}.lonMin`),
-    lonMax: gisGismapInferenceGuardNumber(row["lonMax"], `${at}.lonMax`),
-    latMin: gisGismapInferenceGuardNumber(row["latMin"], `${at}.latMin`),
-    latMax: gisGismapInferenceGuardNumber(row["latMax"], `${at}.latMax`),
+    lonMin: gisGismapInferenceGuardNumber(row["lonMin"], `${at}.lonMin`, { minimum: -180, maximum: 180 }),
+    lonMax: gisGismapInferenceGuardNumber(row["lonMax"], `${at}.lonMax`, { minimum: -180, maximum: 180 }),
+    latMin: gisGismapInferenceGuardNumber(row["latMin"], `${at}.latMin`, { minimum: -90, maximum: 90 }),
+    latMax: gisGismapInferenceGuardNumber(row["latMax"], `${at}.latMax`, { minimum: -90, maximum: 90 }),
   };
 }

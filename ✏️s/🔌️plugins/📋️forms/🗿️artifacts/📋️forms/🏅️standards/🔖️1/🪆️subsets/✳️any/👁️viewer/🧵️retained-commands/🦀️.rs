@@ -1,4 +1,4 @@
-//! 🧵️ The viewer's bounded configuration-only contribution installation.
+//! 🧵️ The viewer's bounded configuration-only commands: contribution installation and page navigation.
 use super::*;
 use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
 use semio_plugin::{ArtifactOwnedToolJobFactory, ArtifactToolPublicationContract, ArtifactToolPublicationLane, InteractiveJobClassification, ViewerApp};
@@ -26,27 +26,27 @@ fn reduce(
     Ok(semio_plugin::Emit { config_mutations: emit.config_mutations, effects: emit.effects, ui_scope: emit.ui_dirty, ..Default::default() })
 }
 
-pub(super) struct FormsViewContributionFactory { keys: Vec<ToolFactoryKey> }
+pub(super) struct FormsViewCommandFactory { keys: Vec<ToolFactoryKey> }
 
-impl FormsViewContributionFactory {
-    pub(super) fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, "setContributions")] } }
+impl FormsViewCommandFactory {
+    pub(super) fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, "setContributions"), ToolFactoryKey::new(controller, "goToViewPage")] } }
 }
 
-impl ToolJobFactory for FormsViewContributionFactory {
+impl ToolJobFactory for FormsViewCommandFactory {
     type Payload = ArtifactRetainedCommandPayload<ViewerApp<FormsViewer>>;
     type Job = ArtifactRetainedCommandJob<ViewerApp<FormsViewer>>;
     fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
-    fn payload_schema_id(&self) -> &str { "forms.view.contributions.v1" }
+    fn payload_schema_id(&self) -> &str { "forms.view.commands.v1" }
     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
     fn execution_contract(&self) -> ToolExecutionContract { contract() }
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: MAXIMUM_BYTES, checkpoint_resume: false);
 }
 
-impl ArtifactOwnedToolJobFactory for FormsViewContributionFactory {
+impl ArtifactOwnedToolJobFactory for FormsViewCommandFactory {
     type Owner = ViewerApp<FormsViewer>;
-    const TOOL_IDS: &'static [&'static str] = &["setContributions"];
+    const TOOL_IDS: &'static [&'static str] = &["setContributions", "goToViewPage"];
     const DOCUMENT_SCHEMA: &'static str = FORMS_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "setContributions", lanes: &[ArtifactToolPublicationLane::Config] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "setContributions", lanes: &[ArtifactToolPublicationLane::Config] }, ArtifactToolPublicationContract { tool_id: "goToViewPage", lanes: &[ArtifactToolPublicationLane::Config] }];
 }
 
 pub(super) fn build(
@@ -55,24 +55,24 @@ pub(super) fn build(
     cx: &mut semio_framework_job::StepContext<'_>,
 ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original Forms viewer command is absent"))?;
-    if original.tool_id != "setContributions" { return Ok(false); }
+    let Some(tool) = FormsViewCommand::TOOL_JOB_IDS.iter().copied().find(|tool| *tool == original.tool_id) else { return Ok(false); };
     if original.command.command_id() != original.tool_id { return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Forms viewer command does not match its tool").into()); }
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, FormsViewCommand::command_id, MAXIMUM_BYTES, 1, false, |_| BoundedArtifactCommandWork::new("setContributions", reduce, extent))
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, FormsViewCommand::command_id, MAXIMUM_BYTES, 1, false, |_| BoundedArtifactCommandWork::new(tool, reduce, extent))
 }
 
-struct FormsViewContributionProofs;
+struct FormsViewCommandProofs;
 
-impl FormsViewContributionProofs {
+impl FormsViewCommandProofs {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: ViewerApp<FormsViewer>,
         owner_file: "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
         controller: "s.forms.forms@1/*#viewer",
         artifact_schema: "forms.form",
-        factory: "FormsViewContributionFactory",
-        factory_type: FormsViewContributionFactory,
+        factory: "FormsViewCommandFactory",
+        factory_type: FormsViewCommandFactory,
         contract: contract(),
-        tools: ["setContributions"]
+        tools: ["setContributions", "goToViewPage"]
     }
 }
 
-pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> { FormsViewContributionProofs::bounded_first_step_tool_proofs() }
+pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> { FormsViewCommandProofs::bounded_first_step_tool_proofs() }

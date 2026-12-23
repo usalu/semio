@@ -1,7 +1,7 @@
 //! 🧩️ Operators that take a text apart into a list and put a list together again.
 
-use crate::segments::Segmented;
-use crate::work::{list_value, output, refuse, scalar_string, text_input, text_or, text_value, Outputs, Tick, Work, LIST_LIMIT, TEXT_LIMIT};
+use super::segments::Segmented;
+use super::work::{list_value, output, refuse, scalar_string, text_input, text_or, text_value, Outputs, Tick, Work, LIST_LIMIT, TEXT_LIMIT};
 use flow_extension_sdk::authoring::read_items;
 use neural_engine::{Dictionary, EvalError};
 

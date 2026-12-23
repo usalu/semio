@@ -1,7 +1,7 @@
 //! ✏️ Operators that turn one text into another.
 
-use crate::segments::Segmented;
-use crate::work::{boolean_or, integer_or, output, refuse, text_input, text_or, text_value, Outputs, Tick, Work, TEXT_LIMIT};
+use super::segments::Segmented;
+use super::work::{boolean_or, integer_or, output, refuse, text_input, text_or, text_value, Outputs, Tick, Work, TEXT_LIMIT};
 use flow_extension_sdk::authoring::read_integer;
 use neural_engine::{Dictionary, EvalError};
 

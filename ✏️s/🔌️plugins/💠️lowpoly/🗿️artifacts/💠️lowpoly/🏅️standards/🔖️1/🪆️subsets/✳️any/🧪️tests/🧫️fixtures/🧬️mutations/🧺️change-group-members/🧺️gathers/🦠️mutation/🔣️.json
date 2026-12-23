@@ -1,0 +1,8 @@
+{
+  "ChangeGroupMembers": {
+    "id": "grp-boat",
+    "members": [
+      "obj-fin"
+    ]
+  }
+}

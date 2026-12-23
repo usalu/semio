@@ -1,0 +1,205 @@
+{
+ "id": "event-registration",
+ "title": {
+  "en": "Event registration",
+  "de": "Anmeldung zur Veranstaltung"
+ },
+ "definition": {
+  "description": {
+   "en": "Sign up and tell us when you come and what you eat.",
+   "de": "Melden Sie sich an und sagen Sie uns, wann Sie kommen und was Sie essen."
+  },
+  "welcome": {
+   "title": {
+    "en": "Join us",
+    "de": "Seien Sie dabei"
+   },
+   "text": {
+    "en": "Registration takes about two minutes.",
+    "de": "Die Anmeldung dauert etwa zwei Minuten."
+   },
+   "button": {
+    "en": "Start",
+    "de": "Los geht's"
+   }
+  },
+  "thanks": {
+   "title": {
+    "en": "You are registered",
+    "de": "Sie sind angemeldet"
+   },
+   "text": {
+    "en": "We look forward to seeing you.",
+    "de": "Wir freuen uns auf Sie."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Register",
+    "de": "Anmelden"
+   },
+   "showProgress": true,
+   "review": true
+  },
+  "steps": [
+   {
+    "id": "attendee",
+    "title": {
+     "en": "About you",
+     "de": "Zu Ihrer Person"
+    },
+    "blocks": [
+     {
+      "id": "name",
+      "label": {
+       "en": "Your name",
+       "de": "Ihr Name"
+      },
+      "kind": "text",
+      "required": true,
+      "rules": {
+       "maxLength": 100,
+       "message": {
+        "en": "Please use at most 100 characters.",
+        "de": "Bitte höchstens 100 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email address",
+       "de": "E-Mail-Adresse"
+      },
+      "kind": "email",
+      "required": true,
+      "description": {
+       "en": "Your confirmation goes to this address.",
+       "de": "An diese Adresse geht Ihre Bestätigung."
+      }
+     },
+     {
+      "id": "guests",
+      "label": {
+       "en": "How many people do you bring?",
+       "de": "Wie viele Personen bringen Sie mit?"
+      },
+      "kind": "number",
+      "description": {
+       "en": "Up to five, not counting yourself.",
+       "de": "Höchstens fünf, ohne Sie selbst."
+      },
+      "min": 0,
+      "max": 5,
+      "step": 1
+     }
+    ]
+   },
+   {
+    "id": "visit",
+    "title": {
+     "en": "Your visit",
+     "de": "Ihr Besuch"
+    },
+    "blocks": [
+     {
+      "id": "days",
+      "label": {
+       "en": "Which days will you attend?",
+       "de": "An welchen Tagen nehmen Sie teil?"
+      },
+      "kind": "multi",
+      "required": true,
+      "options": [
+       {
+        "value": "friday",
+        "label": {
+         "en": "Friday",
+         "de": "Freitag"
+        }
+       },
+       {
+        "value": "saturday",
+        "label": {
+         "en": "Saturday",
+         "de": "Samstag"
+        }
+       },
+       {
+        "value": "sunday",
+        "label": {
+         "en": "Sunday",
+         "de": "Sonntag"
+        }
+       }
+      ]
+     },
+     {
+      "id": "arrival",
+      "label": {
+       "en": "When do you expect to arrive?",
+       "de": "Wann kommen Sie voraussichtlich an?"
+      },
+      "kind": "dateTime"
+     },
+     {
+      "id": "meal",
+      "label": {
+       "en": "Meals",
+       "de": "Verpflegung"
+      },
+      "kind": "single",
+      "appearance": "buttons",
+      "allowOther": true,
+      "options": [
+       {
+        "value": "everything",
+        "label": {
+         "en": "Everything",
+         "de": "Alles"
+        }
+       },
+       {
+        "value": "vegetarian",
+        "label": {
+         "en": "Vegetarian",
+         "de": "Vegetarisch"
+        }
+       },
+       {
+        "value": "vegan",
+        "label": {
+         "en": "Vegan",
+         "de": "Vegan"
+        }
+       }
+      ]
+     },
+     {
+      "id": "allergies",
+      "label": {
+       "en": "Allergies or intolerances",
+       "de": "Allergien oder Unverträglichkeiten"
+      },
+      "kind": "longText",
+      "rules": {
+       "maxLength": 500,
+       "message": {
+        "en": "Please use at most 500 characters.",
+        "de": "Bitte höchstens 500 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "photos",
+      "label": {
+       "en": "I agree to appear in event photos",
+       "de": "Ich bin mit Fotos von mir einverstanden"
+      },
+      "kind": "boolean"
+     }
+    ]
+   }
+  ]
+ }
+}

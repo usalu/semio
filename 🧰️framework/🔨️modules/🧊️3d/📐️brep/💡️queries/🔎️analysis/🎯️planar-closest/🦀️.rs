@@ -104,6 +104,7 @@ enum Target {
 pub enum PlanarClosestOutput {
     Point(Pnt3),
     Distance(f64),
+    Bounded { lower: f64, upper: f64 },
 }
 
 #[path = "🧺️solid/🦀️.rs"]
@@ -181,7 +182,7 @@ impl PlanarClosest {
     pub fn step(&mut self, body: &Body) -> Result<Option<Pnt3>, ValueError> {
         match self.advance(body)? {
             Some(PlanarClosestOutput::Point(point)) => Ok(Some(point)),
-            Some(PlanarClosestOutput::Distance(_)) => Err(ValueError::invariant("point projection received a scalar")),
+            Some(PlanarClosestOutput::Distance(_) | PlanarClosestOutput::Bounded { .. }) => Err(ValueError::invariant("point projection received a scalar")),
             None => Ok(None),
         }
     }

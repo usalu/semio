@@ -1,0 +1,14 @@
+{
+  "images": {
+    "red": {"width": 2, "height": 2, "rgba": [220, 30, 40, 255], "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGO4I6fxH4QZYAwAS9AIhQrLPXUAAAAASUVORK5CYII="},
+    "green": {"width": 2, "height": 2, "rgba": [20, 200, 60, 255], "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGMQOWHzH4QZYAwARuQIXUcof8MAAAAASUVORK5CYII="},
+    "blue": {"width": 2, "height": 2, "rgba": [10, 40, 230, 128], "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGPg0njWAMIMMAYANTIGYY1E1fkAAAAASUVORK5CYII="}
+  },
+  "steps": [
+    {"name": "open", "assets": {"base": "red", "overlay": "green"}, "uploads": ["base", "overlay"], "releases": []},
+    {"name": "paint the base", "assets": {"base": "blue", "overlay": "green"}, "uploads": ["base"], "releases": []},
+    {"name": "add a layer", "assets": {"base": "blue", "overlay": "green", "copy": "red"}, "uploads": ["copy"], "releases": []},
+    {"name": "delete two layers", "assets": {"base": "blue"}, "uploads": [], "releases": ["copy", "overlay"]},
+    {"name": "delete the last", "assets": {}, "uploads": [], "releases": ["base"]}
+  ]
+}

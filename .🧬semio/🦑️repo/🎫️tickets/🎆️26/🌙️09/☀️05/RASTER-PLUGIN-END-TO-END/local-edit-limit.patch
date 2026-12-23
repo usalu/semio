@@ -1,0 +1,813 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📏️folder-import/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📏️folder-import/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📏️folder-import/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📏️folder-import/🦀️.rs	2026-12-23 19:22:52
+@@ -0,0 +1,33 @@
++/// 📏️ An import of each size is recorded and published in a folder document; a shared document takes only what it can send.
++#[semio_framework_async_macros::async_test]
++async fn an_import_of_each_size_follows_the_documents_edit_limits() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📏️folder-import/🔣️.json")).expect("the sizes parse");
++    for row in law["imports"].as_array().expect("imports") {
++        for sends in [false, true] {
++            let side = row["side"].as_u64().expect("side") as u32;
++            let mut app = app().await;
++            let (channel, owner) = store::os_store::backbone::ActorBackboneChannelOwner::pair("actor://folder-import");
++            owner.admit_edit_limits(Some(store::os_store::backbone::DocumentEditLimits::for_document(sends))).expect("the host tells the limits");
++            let port = store::os_store::backbone::PortBackbone::with_channel("actor://folder-import", channel).await;
++            app.attach_backbone(store::os_store::backbone::Backbones::Port(port)).await.expect("the document backbone attaches");
++            while owner.take_outbound().expect("the outbox reads").is_some() {}
++            let boot = app.snapshot().expect("snapshot");
++            let before = boot.layers.len();
++            semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(boot);
++            let png = semio_framework_pixels::encode_png_rgba8(side, side, &vec![127; side as usize * side as usize * 4]).expect("png");
++            let media = Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Raster }, payload: MediaPayload::Structured { schema: "2d.image".into(), json: semio_framework_io_base64::base64_standard_encode(png) } };
++            let recorded = match semio_plugin::artifact_app_laws::import_media(&mut app.0, "image:in", media, &artifact_app_laws::meta("local"), app.1.cx()).await {
++                Ok(_) => artifact_app_laws::settle_registered_typed_operation(&mut app.0, artifact_app_laws::meta("local").instance_id, semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy(), &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.is_ok(),
++                Err(_) => false,
++            };
++            let taken = !sends || row["sendable"].as_bool().expect("sendable");
++            assert_eq!(recorded, taken, "{} in a document that sends: {sends}", row["name"]);
++            let after = app.snapshot().expect("snapshot");
++            assert_eq!(after.layers.len(), before + usize::from(taken), "{}", row["name"]);
++            semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(after);
++            assert_eq!(owner.take_outbound().expect("the outbox reads").is_some(), taken, "{}", row["name"]);
++            while owner.take_outbound().expect("the outbox reads").is_some() {}
++            app.detach_backbone().await.expect("the document backbone detaches");
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-23 19:22:52
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-23 19:22:52
+@@ -4,3 +4,4 @@
+ include!("../🔬️unit/🏔️mounted-boot-laws/🦀️.rs");
+ include!("../🔬️unit/📥️archive-selection/🦀️.rs");
+ include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
++include!("../🔬️unit/📏️folder-import/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/📏️folder-import/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/📏️folder-import/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/📏️folder-import/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/📏️folder-import/🔣️.json	2026-12-23 19:22:52
+@@ -0,0 +1,24 @@
++{
++ "imports": [
++  {
++   "name": "0.2 MB",
++   "side": 224,
++   "sendable": true
++  },
++  {
++   "name": "1 MB",
++   "side": 500,
++   "sendable": false
++  },
++  {
++   "name": "10 MB",
++   "side": 1581,
++   "sendable": false
++  },
++  {
++   "name": "45 MB",
++   "side": 3354,
++   "sendable": false
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts b/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts
+--- a/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts	2026-12-23 19:22:52
+@@ -1,5 +1,8 @@
+ /** 📡️ Exact document-port controls and bounded ownership shared by every renderer and actor host. */
+ import { decodeBackboneMessage } from "../🔀️message/🟦️.ts";
++import { EDIT_MAXIMUM_BYTES } from "../../📡️replication/🆔️ids/🟦️.ts";
++import { DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } from "../../📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
++import type { PersistenceBinding } from "../🔑️persistence-binding/🟦️.ts";
+ import { encodePackValue, packUInt } from "../../🎁️packs/🟦️.ts";
+ 
+ export const DOCUMENT_BACKBONE_BINDING_SCHEMA_V1 = "semio.plugin.document-backbone-binding.v1";
+@@ -25,12 +28,36 @@
+   bindingGeneration: bigint;
+   uri: string;
+   code?: string;
++  maximumEditBytes?: bigint;
++  maximumSentEditBytes?: bigint;
+ }>;
+ 
++/** 📏️ What a host tells the program about one document's edits when it binds it. No `maximumSentEditBytes` means the
++ * document does not send.
++ * @see ../../../🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs */
++export type DocumentEditLimitsV1 = Readonly<{ maximumEditBytes: number; maximumSentEditBytes?: number }>;
++
++/** 📏️ The limits of a document with these bindings: it sends when a hub or a shared lane is among them. */
++export function documentEditLimitsV1(bindings: readonly PersistenceBinding[]): DocumentEditLimitsV1 {
++  const sends = bindings.some((binding) => binding.kind === "hub" || binding.dataClass === "ephemeralShared");
++  return sends ? { maximumEditBytes: EDIT_MAXIMUM_BYTES, maximumSentEditBytes: DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } : { maximumEditBytes: EDIT_MAXIMUM_BYTES };
++}
++
++/** 🧾️ The control members of {@link DocumentEditLimitsV1}. */
++export function documentEditLimitMembersV1(limits: DocumentEditLimitsV1 | undefined): Pick<DocumentBackboneControlV1, "maximumEditBytes" | "maximumSentEditBytes"> {
++  if (limits === undefined) return {};
++  return { maximumEditBytes: BigInt(limits.maximumEditBytes), ...(limits.maximumSentEditBytes === undefined ? {} : { maximumSentEditBytes: BigInt(limits.maximumSentEditBytes) }) };
++}
++
+ function validateDocumentBackboneControlV1(value: DocumentBackboneControlV1): void {
+   const command = value.schema === DOCUMENT_BACKBONE_BINDING_SCHEMA_V1;
+   if ((!command && value.schema !== DOCUMENT_BACKBONE_RECEIPT_SCHEMA_V1) || !(command ? ["bind", "retire"] : ["bound", "retired", "refused"]).includes(value.operation)) throw new Error("actor-document-control.operation");
+-  if (Object.keys(value).sort().join(",") !== (value.operation === "refused" ? "bindingGeneration,code,instanceId,operation,schema,uri" : "bindingGeneration,instanceId,operation,schema,uri")) throw new Error("actor-document-control.fields");
++  const limits = value.operation === "bind" && value.maximumEditBytes !== undefined;
++  const sends = limits && value.maximumSentEditBytes !== undefined;
++  if (limits && (typeof value.maximumEditBytes !== "bigint" || value.maximumEditBytes < 1n || value.maximumEditBytes > BigInt(EDIT_MAXIMUM_BYTES))) throw new Error("actor-document-control.edit-limits");
++  if (sends && (typeof value.maximumSentEditBytes !== "bigint" || value.maximumSentEditBytes < 1n || value.maximumSentEditBytes > value.maximumEditBytes!)) throw new Error("actor-document-control.edit-limits");
++  const members = ["bindingGeneration", "instanceId", "operation", "schema", "uri", ...(value.operation === "refused" ? ["code"] : []), ...(limits ? ["maximumEditBytes"] : []), ...(sends ? ["maximumSentEditBytes"] : [])];
++  if (Object.keys(value).sort().join(",") !== members.sort().join(",")) throw new Error("actor-document-control.fields");
+   if (!Number.isSafeInteger(value.instanceId) || value.instanceId < 0 || value.instanceId > 0xffffffff || typeof value.bindingGeneration !== "bigint" || value.bindingGeneration < 0n || value.bindingGeneration > 0xffffffffffffffffn) throw new Error("actor-document-control.owner");
+   const encoder = new TextEncoder();
+   if (typeof value.uri !== "string" || !value.uri.length || value.uri.length > 1280 || encoder.encode(value.uri).length > 1280 || new TextDecoder("utf-8", { fatal: true }).decode(encoder.encode(value.uri)) !== value.uri) throw new Error("actor-document-control.uri");
+@@ -40,7 +67,8 @@
+ /** 🔗️ Encodes the schema-owned flat control map with exact unsigned integer carriers. */
+ export function encodeDocumentBackboneControlV1(value: DocumentBackboneControlV1): Uint8Array {
+   validateDocumentBackboneControlV1(value);
+-  const bytes = encodePackValue({ ...value, instanceId: packUInt(BigInt(value.instanceId)), bindingGeneration: packUInt(value.bindingGeneration) });
++  const limits = { ...(value.maximumEditBytes === undefined ? {} : { maximumEditBytes: packUInt(value.maximumEditBytes) }), ...(value.maximumSentEditBytes === undefined ? {} : { maximumSentEditBytes: packUInt(value.maximumSentEditBytes) }) };
++  const bytes = encodePackValue({ ...value, instanceId: packUInt(BigInt(value.instanceId)), bindingGeneration: packUInt(value.bindingGeneration), ...limits });
+   if (bytes.length > DOCUMENT_BACKBONE_CONTROL_MAXIMUM_BYTES) throw new Error("actor-document-control.bytes");
+   return bytes;
+ }
+@@ -82,7 +110,7 @@
+   const symbolCount = count(4);
+   for (let index = 0; index < symbolCount; index++) symbols.push(text());
+   if (count(1) !== 1 || count(1) !== 1 || byte() !== 0x11 || byte() !== 0x10) throw new Error("actor-document-control.record");
+-  const fieldCount = count(6);
++  const fieldCount = count(7);
+   if (fieldCount < 5) throw new Error("actor-document-control.fields");
+   const record: Record<string, string | bigint> = Object.create(null);
+   for (let index = 0; index < fieldCount; index++) {
+@@ -173,6 +201,8 @@
+ 
+ export interface ActorDocumentBindingPortsV1 extends Omit<ActorDocumentMessagePortsV1, "retire"> {
+   exchange(command: DocumentBackboneControlV1): Promise<readonly Uint8Array[]>;
++  /** 📏️ {@link documentEditLimitsV1} of the bound document. */
++  readonly editLimits?: DocumentEditLimitsV1;
+   /** 📮️ Takes the document messages the program's control turn drained from the port it was binding, in order. The binding
+    * delivers them through the port once Bound; a port retired while its bind was in flight drops them with its admission. */
+   takeControlOutbound?(): readonly Uint8Array[];
+@@ -193,7 +223,7 @@
+ 
+   constructor(owner: ActorDocumentOwnerV1, bindingGeneration: bigint, ports: ActorDocumentBindingPortsV1) {
+     this.#ports = ports;
+-    this.#command = Object.freeze({ schema: DOCUMENT_BACKBONE_BINDING_SCHEMA_V1, operation: "bind", instanceId: owner.instanceId, bindingGeneration, uri: `actor://${owner.runtimeKey}` });
++    this.#command = Object.freeze({ schema: DOCUMENT_BACKBONE_BINDING_SCHEMA_V1, operation: "bind", instanceId: owner.instanceId, bindingGeneration, uri: `actor://${owner.runtimeKey}`, ...documentEditLimitMembersV1(ports.editLimits) });
+     validateDocumentBackboneControlV1(this.#command);
+     this.port = new ActorDocumentMessagePortV1(owner, {
+       ...ports,
+@@ -224,7 +254,8 @@
+     await this.#binding.catch(() => {});
+     if (this.#remote === "unsent" || this.#remote === "refused" || this.#remote === "retired") return;
+     this.#bound = false;
+-    const receipt = (await this.#exchange({ ...this.#command, operation: "retire" })).receipt;
++    const { maximumEditBytes: _edit, maximumSentEditBytes: _sent, ...bound } = this.#command;
++    const receipt = (await this.#exchange({ ...bound, operation: "retire" })).receipt;
+     if (receipt.operation === "refused" && receipt.code !== DOCUMENT_BACKBONE_STALE_GENERATION_CODE) throw new Error(receipt.code);
+     this.#remote = "retired";
+   }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs	2026-12-23 19:22:52
+@@ -111,6 +111,7 @@
+             session_documents: HashMap::new(),
+             backbone_egress: Vec::new(),
+             backbone_bindings: std::collections::BTreeSet::new(),
++            sends_documents: false,
+             deferred_effects: Vec::new(),
+             spawned_jobs: Default::default(),
+             unapplied_load: false,
+@@ -124,6 +125,11 @@
+         std::mem::take(&mut self.backbone_egress)
+     }
+ 
++    /// 📡️ Says whether this channel's documents are sent to others.
++    pub fn share_documents(&mut self, sends: bool) {
++        self.sends_documents = sends;
++    }
++
+     /// 🧵️ Binds this guest instance's DOCUMENT BACKBONE to this channel's own actor uri, once. [Design notes](README.md#source-notes-65).
+     pub fn ensure_document_backbone(&mut self, instance: u32, scope: &ActivationScope) -> Result<(), Fault> {
+         if self.backbone_bindings.contains(&instance) {
+@@ -135,6 +141,7 @@
+             instance_id: instance,
+             binding_generation: DOCUMENT_BACKBONE_BINDING_GENERATION,
+             uri: self.actor_label.clone(),
++            edit_limits: Some(store::os_store::backbone::DocumentEditLimits::for_document(self.sends_documents)),
+         };
+         let payload = command.encode().map_err(|error| Self::not_wired("document-backbone bind", error))?;
+         let instance_name = instance.to_string();
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧱️channel-record/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧱️channel-record/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧱️channel-record/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧱️channel-record/🦀️.rs	2026-12-23 19:22:52
+@@ -49,6 +49,8 @@
+     /// [`Self::ensure_document_backbone`]. Cleared per instance by [`Self::discard_instance`],
+     /// because a guest that was thrown away holds no binding.
+     pub(super) backbone_bindings: std::collections::BTreeSet<u32>,
++    /// 📡️ Whether this channel's documents are sent to others; a binding tells the guest.
++    pub(super) sends_documents: bool,
+     pub(super) deferred_effects: Vec<semio_framework::kernel::Effect>,
+     /// 💼️ The jobs the guest spawned that it is running for this call.
+     pub(super) spawned_jobs: super::spawned_jobs::SpawnedJobs,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs	2026-12-23 19:22:52
+@@ -785,6 +785,7 @@
+             }
+         }
+         loaded?;
++        channel.share_documents(self.hub.is_some());
+         channel.ensure_document_backbone(instance, scope)?;
+         if self.folder.is_some() { self.seeded.lock().expect("seeded document lock poisoned").insert(instance, (Arc::new(SessionDocumentPair { pack: document.pack.clone(), spr: document.spr.clone() }), archive)); }
+         let Some(delivery) = inbound else { return Ok(()) };
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts	2026-12-23 19:22:52
+@@ -1,7 +1,7 @@
+ import { parseDocumentBackboneTransportMessage } from "../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+ import type { ReservationSession } from "../🗃️state/🟦️.ts";
+ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
+-import { ActorDocumentBindingV1, documentBackboneEffectV1, encodeDocumentBackboneControlV1 } from "@semio-tech/framework/backbone/binding";
++import { ActorDocumentBindingV1, documentBackboneEffectV1, encodeDocumentBackboneControlV1, documentEditLimitsV1 } from "@semio-tech/framework/backbone/binding";
+ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
+ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, parseInboundDocumentBackboneMessage, decodeBackboneMessage } from "../../../../../🟦️";
+ import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
+@@ -56,6 +56,7 @@
+           );
+         },
+         takeControlOutbound: () => controlOutbound.splice(0),
++        editLimits: documentEditLimitsV1(this.session.artifact.config.bindings),
+         exchange: async command => {
+           controlOutbound.length = 0;
+           const exchange = async () => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs	2026-12-23 19:22:52
+@@ -108,6 +108,22 @@
+ 
+ pub const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES;
+ 
++/// 📏️ What the host told the guest about one document's edits when it bound it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct DocumentEditLimits {
++    /// 📦️ The largest edit of the document.
++    pub maximum_edit_bytes: usize,
++    /// 📡️ The largest edit that can be sent; `None` when the document does not send.
++    pub maximum_sent_edit_bytes: Option<usize>,
++}
++
++impl DocumentEditLimits {
++    /// 🏷️ The limits of a document that is sent to others, or of one that stays on this device.
++    pub fn for_document(sends: bool) -> Self {
++        Self { maximum_edit_bytes: semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, maximum_sent_edit_bytes: sends.then_some(semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES) }
++    }
++}
++
+ pub const BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES: usize = 4 * 1024 * 1024;
+ 
+ pub const BACKBONE_CHANNEL_MAXIMUM_MESSAGES: usize = semio_os_spr::DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES;
+@@ -283,6 +299,7 @@
+     inbound_bytes: usize,
+     outbound_bytes: usize,
+     accepting: bool,
++    edit_limits: Option<DocumentEditLimits>,
+ }
+ 
+ pub struct ActorBackboneChannelPort {
+@@ -311,10 +328,16 @@
+ 
+ impl ActorBackboneChannelOwner {
+     pub fn pair(uri: &str) -> (Arc<BackboneChannelPorts>, Self) {
+-        let state = Arc::new(Mutex::new(ActorBackboneChannelState { uri: uri.to_string(), inbound: VecDeque::new(), outbound: VecDeque::new(), inbound_bytes: 0, outbound_bytes: 0, accepting: true }));
++        let state = Arc::new(Mutex::new(ActorBackboneChannelState { uri: uri.to_string(), inbound: VecDeque::new(), outbound: VecDeque::new(), inbound_bytes: 0, outbound_bytes: 0, accepting: true, edit_limits: None }));
+         (Arc::new(BackboneChannelPorts::Actor(ActorBackboneChannelPort { state: state.clone() })), Self { state })
+     }
+ 
++    /// 📏️ Keeps what the host told about the bound document's edits.
++    pub fn admit_edit_limits(&self, limits: Option<DocumentEditLimits>) -> Result<(), VcsError> {
++        self.state.lock().map_err(|_| VcsError::Backbone("actor backbone channel lock poisoned".into()))?.edit_limits = limits;
++        Ok(())
++    }
++
+     pub fn admits_same_channel(&self, other: &Self) -> bool {
+         Arc::ptr_eq(&self.state, &other.state)
+     }
+@@ -626,6 +649,15 @@
+             if let Some(wake) = channel.outbound_wake.get() { wake(); }
+         }
+         Ok(receipt)
++    }
++}
++
++impl Backbones {
++    /// 📏️ What the host told about the document behind this backbone; `None` when no host told anything.
++    pub fn edit_limits(&self) -> Option<DocumentEditLimits> {
++        let Self::Port(PortBackbone { channel: Some(channel), .. }) = self else { return None };
++        let BackboneChannelPorts::Actor(port) = channel.as_ref();
++        port.state.lock().ok().and_then(|state| state.edit_limits)
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts	2026-12-23 19:22:52
+@@ -10,7 +10,7 @@
+ import { yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
+ import { shellFrameBytes } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+ import { SHARD_COMMAND_MAXIMUM_PAGES, type ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client/wire";
+-import { DOCUMENT_BACKBONE_BINDING_SCHEMA_V1, encodeDocumentBackboneControlV1, requireDocumentBackboneReceiptV1, splitDocumentBackboneControlTurnV1 } from "@semio-tech/framework/backbone/binding";
++import { DOCUMENT_BACKBONE_BINDING_SCHEMA_V1, encodeDocumentBackboneControlV1, requireDocumentBackboneReceiptV1, splitDocumentBackboneControlTurnV1, documentEditLimitMembersV1, type DocumentEditLimitsV1 } from "@semio-tech/framework/backbone/binding";
+ import type { acquirePluginDescriptor, createInstanceBookkeeping } from "../🪪️descriptor-and-instance-state/🟦️.ts";
+ import type { createTurnDrivers } from "../🖼️render-and-turn-drivers/🟦️.ts";
+ import type { createExtensionCompletion } from "../📞️extension-and-request-actors/🟦️.ts";
+@@ -89,8 +89,8 @@
+       return { frames, effects };
+     });
+   };
+-  const documentBackbone = async (instanceId: number, operation: "bind" | "retire", bindingGeneration: bigint, uri: string): Promise<InvocationResponse> => {
+-    const command = { schema: DOCUMENT_BACKBONE_BINDING_SCHEMA_V1, operation, instanceId, bindingGeneration, uri };
++  const documentBackbone = async (instanceId: number, operation: "bind" | "retire", bindingGeneration: bigint, uri: string, editLimits?: DocumentEditLimitsV1): Promise<InvocationResponse> => {
++    const command = { schema: DOCUMENT_BACKBONE_BINDING_SCHEMA_V1, operation, instanceId, bindingGeneration, uri, ...documentEditLimitMembersV1(editLimits) };
+     const control = encodeDocumentBackboneControlV1(command);
+     const settled = await settleDocumentBackboneTurn(instanceId, [{ kind: "message", payload: { source: { tag: "shell", val: instanceId }, payload: Array.from(control) } }]);
+     const { receipts, unsolicited } = splitDocumentBackboneControlTurnV1(settled.frames);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts	2026-12-23 19:22:52
+@@ -36,7 +36,7 @@
+   readonly pushScopedContributions: (instanceId: number, appId: string, viewStateJson: string) => Promise<string>;
+   /** 📡️ `bindingGeneration` crosses as a decimal string: it is a `u64`, which a JS `number` cannot
+    * carry exactly. Resolves the `InvocationResponse` JSON whose `requestedEffects` the shell routes. */
+-  readonly documentBackbone: (instanceId: number, operation: string, bindingGeneration: string, uri: string) => Promise<string>;
++  readonly documentBackbone: (instanceId: number, operation: string, bindingGeneration: string, uri: string, maximumEditBytes?: number, maximumSentEditBytes?: number) => Promise<string>;
+   readonly receiveDocumentBackbone: (instanceId: number, uri: string, payload: Uint8Array) => Promise<string>;
+   readonly applyMutations: (instanceId: number, operations: Uint8Array) => Promise<void>;
+   /** 🗃️ Loads one archive; an attributed load names the exact host effect (`operation`, `generation`, `sequence`, `attempt`) and reports its progress and honours its cancellation. */
+@@ -134,9 +134,9 @@
+     contextMenu: (instanceId, requestJson) => handle.contextMenu(instanceId, JSON.parse(requestJson)).then((items) => JSON.stringify(items)),
+     dispatchInvokeExtension: (instanceId, extensionId, capability, requestJson, req) => handle.dispatchInvokeExtension(instanceId, extensionId, capability, requestJson, BigInt(req)).then(invocationResponseJson),
+     pushScopedContributions: (instanceId, appId, viewStateJson) => handle.pushScopedContributions(instanceId, appId, viewStateJson).then(invocationResponseJson),
+-    documentBackbone: (instanceId, operation, bindingGeneration, uri) => {
++    documentBackbone: (instanceId, operation, bindingGeneration, uri, maximumEditBytes, maximumSentEditBytes) => {
+       if (operation !== "bind" && operation !== "retire") return Promise.reject(new Error(`actor-document-control.operation:${operation}`));
+-      return handle.documentBackbone(instanceId, operation, BigInt(bindingGeneration), uri).then(invocationResponseJson);
++      return handle.documentBackbone(instanceId, operation, BigInt(bindingGeneration), uri, maximumEditBytes === undefined ? undefined : { maximumEditBytes, maximumSentEditBytes }).then(invocationResponseJson);
+     },
+     receiveDocumentBackbone: (instanceId, uri, payload) => handle.receiveDocumentBackbone(instanceId, uri, payload).then(invocationResponseJson),
+     applyMutations: (instanceId, operations) => handle.applyMutations(instanceId, operations),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs	2026-12-23 19:22:52
+@@ -693,12 +693,12 @@
+         }
+     }
+ 
+-    pub async fn bind_document_backbone(&self, instance_id: u32, binding_generation: u64, uri: &str) -> Result<Vec<Effect>, ProgramFault> {
++    pub async fn bind_document_backbone(&self, instance_id: u32, binding_generation: u64, uri: &str, edit_limits: store::os_store::backbone::DocumentEditLimits) -> Result<Vec<Effect>, ProgramFault> {
+         match &self.backend {
+             #[cfg(not(target_arch = "wasm32"))]
+-            ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::bind_document_backbone(client, instance_id, binding_generation, uri).await,
++            ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::bind_document_backbone(client, instance_id, binding_generation, uri, edit_limits).await,
+             #[cfg(target_arch = "wasm32")]
+-            ProgramBridgeBackend::Js(handle) => document_backbone_js(handle, instance_id, "bind", binding_generation, uri).await.map_err(ProgramFault::from),
++            ProgramBridgeBackend::Js(handle) => document_backbone_js(handle, instance_id, "bind", binding_generation, uri, Some(edit_limits)).await.map_err(ProgramFault::from),
+         }
+     }
+ 
+@@ -707,7 +707,7 @@
+             #[cfg(not(target_arch = "wasm32"))]
+             ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::retire_document_backbone(client, instance_id, binding_generation, uri).await,
+             #[cfg(target_arch = "wasm32")]
+-            ProgramBridgeBackend::Js(handle) => document_backbone_js(handle, instance_id, "retire", binding_generation, uri).await.map_err(ProgramFault::from),
++            ProgramBridgeBackend::Js(handle) => document_backbone_js(handle, instance_id, "retire", binding_generation, uri, None).await.map_err(ProgramFault::from),
+         }
+     }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs	2026-12-23 19:22:52
+@@ -57,12 +57,18 @@
+ #[cfg(target_arch = "wasm32")]
+ /// 📡️ Binds or retires one instance's document backbone — `bindingGeneration` crosses as a decimal
+ /// string because a JS `number` cannot carry a `u64` exactly.
+-pub(super) async fn document_backbone_js(handle: &Rc<JsValue>, instance_id: u32, operation: &str, binding_generation: u64, uri: &str) -> Result<Vec<Effect>, String> {
++pub(super) async fn document_backbone_js(handle: &Rc<JsValue>, instance_id: u32, operation: &str, binding_generation: u64, uri: &str, edit_limits: Option<store::os_store::backbone::DocumentEditLimits>) -> Result<Vec<Effect>, String> {
+     let args = Array::new();
+     args.push(&JsValue::from_f64(f64::from(instance_id)));
+     args.push(&JsValue::from_str(operation));
+     args.push(&JsValue::from_str(&binding_generation.to_string()));
+     args.push(&JsValue::from_str(uri));
++    if let Some(limits) = edit_limits {
++        args.push(&JsValue::from_f64(limits.maximum_edit_bytes as f64));
++        if let Some(sent) = limits.maximum_sent_edit_bytes {
++            args.push(&JsValue::from_f64(sent as f64));
++        }
++    }
+     document_backbone_effects("documentBackbone", &call_js(handle, "documentBackbone", &args).await?)
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs	2026-12-23 19:22:52
+@@ -584,7 +584,7 @@
+         Ok(outcome.effects)
+     }
+ 
+-    pub async fn bind_document_backbone(client: &KernelClient, instance_id: u32, binding_generation: u64, uri: &str) -> Result<Vec<Effect>, ProgramFault> {
++    pub async fn bind_document_backbone(client: &KernelClient, instance_id: u32, binding_generation: u64, uri: &str, edit_limits: store::os_store::backbone::DocumentEditLimits) -> Result<Vec<Effect>, ProgramFault> {
+         exchange_document_backbone_binding(
+             client,
+             semio_plugin::document_backbone_binding::DocumentBackboneBindingCommandV1 {
+@@ -592,6 +592,7 @@
+                 instance_id,
+                 binding_generation,
+                 uri: uri.to_string(),
++                edit_limits: Some(edit_limits),
+             },
+         )
+         .await
+@@ -605,6 +606,7 @@
+                 instance_id,
+                 binding_generation,
+                 uri: uri.to_string(),
++                edit_limits: None,
+             },
+         )
+         .await
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts	2026-12-23 19:22:52
+@@ -28,7 +28,7 @@
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+-import { documentBackboneEffectV1, type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
++import { documentBackboneEffectV1, type ActorDocumentMessagePortV1, documentEditLimitsV1 } from "@semio-tech/framework/backbone/binding";
+ import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
+ import { type InferencePortOwnerV1 } from "../../🪪️host-bootstrap/🟦️.tsx";
+ import { agentBridgeOfferScopeFromDelegationsV1 } from "../../../🔗️AgentBridge/🟦️.tsx";
+@@ -195,6 +195,7 @@
+     const preparation: { port?: ActorDocumentMessagePortV1 } = {};
+     try { await entry.plugin.bindDocumentPort(entry.session.instanceId, {
+       runtimeKey, clientInstanceId: entry.clientInstanceId, scope: entry.scope ?? null, current,
++      editLimits: documentEditLimitsV1(entry.persistenceBindings),
+       send: message => {
+         if (!current() || backboneWorkerRef.current !== worker) return;
+         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs	2026-12-23 19:22:52
+@@ -156,11 +156,12 @@
+             _ => return Err("the installed checkpoint does not match the document owner".into()),
+         }
+         let actor_uri = format!("actor://{document_id}");
++        let edit_limits = store_sync::os_store::backbone::DocumentEditLimits::for_document(bindings.iter().any(|binding| matches!(binding, PersistenceBinding::Hub { .. })));
+         let binding_generation = self.sync.mint_sync_binding_generation()?;
+         let actor = self.directory.current_shell_actor(session.instance_id);
+         let channels = self.sync.document_host.open(ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: document_id.clone(), schema, bindings, watch_external: true, actor }).await;
+         let events = self.sync.document_host.subscribe_key(&channels.document_key).await;
+-        let binding_effects = match plugin.bind_document_backbone(session.instance_id, binding_generation, &actor_uri).await {
++        let binding_effects = match plugin.bind_document_backbone(session.instance_id, binding_generation, &actor_uri, edit_limits).await {
+             Ok(effects) => effects,
+             Err(error) => {
+                 let detail = self.prefs.note_refused_open(error, &mut self.chrome);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs	2026-12-23 19:22:52
+@@ -233,7 +233,7 @@
+                 return;
+             }
+         };
+-        let binding_effects = match program.bind_document_backbone(instance_id, binding_generation, &actor_uri).await {
++        let binding_effects = match program.bind_document_backbone(instance_id, binding_generation, &actor_uri, store_sync::os_store::backbone::DocumentEditLimits::for_document(true)).await {
+             Ok(effects) => effects,
+             Err(error) => {
+                 let detail = self.prefs.note_refused_open(error, &mut self.chrome);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts	2026-12-23 19:22:52
+@@ -523,7 +523,7 @@
+   const { routeHostEffects } = jobs;
+   const bindDocumentPort = async (instanceId: number, source: PluginDocumentBindingV1): Promise<ActorDocumentMessagePortV1> => {
+     const identity = Object.freeze({ runtimeKey: source.runtimeKey, clientInstanceId: source.clientInstanceId, scope: source.scope === null ? null : Object.freeze({ ...source.scope }) });
+-    const { current: sourceCurrent, send, merge: receiveMerge, prepared } = source;
++    const { current: sourceCurrent, send, merge: receiveMerge, prepared, editLimits } = source;
+     const actorId = requireActorId(instanceId);
+     const activation = shardClient.captureActorActivation(actorId);
+     const previous = documentBindings.get(instanceId);
+@@ -545,6 +545,7 @@
+       limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages },
+       send,
+       takeControlOutbound: () => controlOutbound.splice(0),
++      editLimits,
+       exchange: async command => {
+         controlOutbound.length = 0;
+         const result = await settle([{ kind: "message", payload: { source: { tag: "shell", val: instanceId }, payload: Array.from(encodeDocumentBackboneControlV1(command)) } }]);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts	2026-12-23 19:22:52
+@@ -46,7 +46,7 @@
+ import { type ArtifactPresencePeer, type LocalInteractionCapture } from "@semio-tech/framework/replication";
+ import { type PluginDispatchHintV1 } from "@semio-tech/framework";
+ import type { IconName } from "@semio-tech/ui-react";
+-import { type ActorDocumentMessagePortV1, type ActorDocumentSourceV1 } from "@semio-tech/framework/backbone/binding";
++import { type ActorDocumentMessagePortV1, type ActorDocumentSourceV1, type DocumentEditLimitsV1 } from "@semio-tech/framework/backbone/binding";
+ 
+ /** 🎭️ Renderer-side view state passed to program wasm calls — structurally mirrors `@semio-tech/framework`'s {@link PluginViewState}, kept as a distinct local alias since `ViewModel` is the established name used throughout this file. */
+ export type ViewModel = PluginViewState;
+@@ -108,6 +108,7 @@
+ export type PluginDocumentBindingV1 = ActorDocumentSourceV1 & Readonly<{
+   current(): boolean;
+   send(payload: Uint8Array): void;
++  editLimits?: DocumentEditLimitsV1;
+   prepared?(port: ActorDocumentMessagePortV1): void;
+   merge?(conflicts: readonly Conflict[] | null, report: MergeReport | null): void;
+ }>;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs	2026-12-23 19:22:52
+@@ -344,6 +344,7 @@
+                 return Ok(Some(vec![document_backbone_receipt_effect(&semio_plugin_actor_host::document_backbone_binding::DocumentBackboneBindingReceiptV1::refused(&command, "plugin.document-backbone.binding-collision"))]));
+             }
+             let (channel, owner) = store::os_store::backbone::ActorBackboneChannelOwner::pair(&command.uri);
++            owner.admit_edit_limits(command.edit_limits).map_err(|error| plugin_internal_fault(error.to_string()))?;
+             let backbone = store::os_store::backbone::Backbones::Port(store::os_store::backbone::PortBackbone::with_channel(&command.uri, channel).await);
+             let attached = with_instances_mut(runtime, |list| {
+                 let mut instance = find_instance(list, command.instance_id)?;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🦀️.rs	2026-12-23 19:22:52
+@@ -24,6 +24,12 @@
+     instance_id: u32,
+     binding_generation: u64,
+     uri: String,
++    #[serde(default)]
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    maximum_edit_bytes: Option<u64>,
++    #[serde(default)]
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    maximum_sent_edit_bytes: Option<u64>,
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -32,6 +38,8 @@
+     pub instance_id: u32,
+     pub binding_generation: u64,
+     pub uri: String,
++    /// 📏️ What a bind tells about the document's edits; a retire tells nothing.
++    pub edit_limits: Option<store::os_store::backbone::DocumentEditLimits>,
+ }
+ 
+ /// 🔤️ The control codec's canonical form: the flat control map with its members ordered by their key's bytes — the order
+@@ -57,7 +65,7 @@
+             DocumentBackboneBindingOperationV1::Bind => "bind",
+             DocumentBackboneBindingOperationV1::Retire => "retire",
+         };
+-        let bytes = canonical_control_bytes(DocumentBackboneBindingWireV1 { schema: DOCUMENT_BACKBONE_BINDING_SCHEMA_V1.into(), operation: operation.into(), instance_id: self.instance_id, binding_generation: self.binding_generation, uri: self.uri.clone() }.to_value());
++        let bytes = canonical_control_bytes(DocumentBackboneBindingWireV1 { schema: DOCUMENT_BACKBONE_BINDING_SCHEMA_V1.into(), operation: operation.into(), instance_id: self.instance_id, binding_generation: self.binding_generation, uri: self.uri.clone(), maximum_edit_bytes: self.edit_limits.map(|limits| limits.maximum_edit_bytes as u64), maximum_sent_edit_bytes: self.edit_limits.and_then(|limits| limits.maximum_sent_edit_bytes).map(|bytes| bytes as u64) }.to_value());
+         if bytes.len() > DOCUMENT_BACKBONE_BINDING_CONTROL_MAXIMUM_BYTES {
+             return Err("plugin.document-backbone.binding-capacity".into());
+         }
+@@ -152,7 +160,15 @@
+     if wire.schema != DOCUMENT_BACKBONE_BINDING_SCHEMA_V1 || wire.uri.is_empty() || wire.uri.len() > DOCUMENT_BACKBONE_BINDING_URI_MAXIMUM_BYTES {
+         return Err("plugin.document-backbone.binding-fields".into());
+     }
+-    Ok(Some(DocumentBackboneBindingCommandV1 { operation, instance_id: wire.instance_id, binding_generation: wire.binding_generation, uri: wire.uri }))
++    let ceiling = store::os_store::backbone::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES as u64;
++    let edit_limits = match (operation, wire.maximum_edit_bytes, wire.maximum_sent_edit_bytes) {
++        (_, None, None) => None,
++        (DocumentBackboneBindingOperationV1::Bind, Some(edit), sent) if (1..=ceiling).contains(&edit) && sent.is_none_or(|sent| (1..=edit).contains(&sent)) => {
++            Some(store::os_store::backbone::DocumentEditLimits { maximum_edit_bytes: edit as usize, maximum_sent_edit_bytes: sent.map(|sent| sent as usize) })
++        }
++        _ => return Err("plugin.document-backbone.binding-fields".into()),
++    };
++    Ok(Some(DocumentBackboneBindingCommandV1 { operation, instance_id: wire.instance_id, binding_generation: wire.binding_generation, uri: wire.uri, edit_limits }))
+ }
+ 
+ pub fn require_document_backbone_binding_receipt_v1(payload: &[u8], command: &DocumentBackboneBindingCommandV1) -> Result<(), String> {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/📏️edit-limits/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/📏️edit-limits/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/📏️edit-limits/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/📏️edit-limits/🟦️.ts	2026-12-23 19:22:52
+@@ -0,0 +1,35 @@
++/** 📏️ What each host tells a program about a document's edits when it binds it, on the wire and in the schema, and an edit
++ * of 0.2, 1, 10 and 45 MB against it. The control is checked by Ajv. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import { decodeDocumentBackboneControlV1, documentEditLimitMembersV1, documentEditLimitsV1, encodeDocumentBackboneControlV1 } from "../../../../../../../../🔨️modules/🛰️backbone/🔗️binding/🟦️.ts";
++import { decodeLocalDocumentBackboneBatch, encodeDocumentBackboneEnvelopeBatchExact } from "../../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json";
++import law from "../🧫️fixtures/📏️edit-limits.json";
++
++const bind = { schema: "semio.plugin.document-backbone-binding.v1", operation: "bind", instanceId: 7, bindingGeneration: 3n, uri: "actor://d" };
++
++test("only a document that sends is told what can be sent, and the control and its schema carry it", () => {
++  const command = new Ajv({ strict: false }).compile({ $defs: schema.$defs, $ref: "#/$defs/DocumentBackboneBindingV1" });
++  for (const row of law.documents) {
++    const limits = documentEditLimitsV1(row.bindings as Parameters<typeof documentEditLimitsV1>[0]);
++    expect([row.name, limits]).toEqual([row.name, row.sends ? { maximumEditBytes: law.maximumEditBytes, maximumSentEditBytes: law.maximumSentEditBytes } : { maximumEditBytes: law.maximumEditBytes }]);
++    const control = { ...bind, ...documentEditLimitMembersV1(limits) };
++    expect(decodeDocumentBackboneControlV1(encodeDocumentBackboneControlV1(control))).toEqual(control);
++    expect(command({ ...bind, bindingGeneration: "3", ...limits })).toBe(true);
++  }
++  expect(decodeDocumentBackboneControlV1(encodeDocumentBackboneControlV1(bind))).toEqual(bind);
++  const edit = BigInt(law.maximumEditBytes);
++  for (const hostile of [{ maximumEditBytes: edit + 1n }, { maximumEditBytes: 0n }, { maximumSentEditBytes: 1n }, { maximumEditBytes: 2n, maximumSentEditBytes: 3n }]) expect(() => encodeDocumentBackboneControlV1({ ...bind, ...hostile })).toThrow();
++  expect(() => encodeDocumentBackboneControlV1({ ...bind, operation: "retire", maximumEditBytes: edit })).toThrow();
++  expect(command({ ...bind, bindingGeneration: "3", operation: "retire", maximumEditBytes: law.maximumEditBytes })).toBe(false);
++  expect(command({ ...bind, bindingGeneration: "3", maximumSentEditBytes: 1 })).toBe(false);
++});
++
++test("an edit of 0.2, 1, 10 and 45 MB is within the edit limit and read on this device, and only the first can be sent", () => {
++  for (const bytes of [200_000, 1_000_000, 10_000_000, 45_000_000]) {
++    const envelope = { mutation_id: "m", document_id: "d", actor: "a", dependencies: [], observed: null, target: [], diff: { schema: "s", payload: new Uint8Array(bytes) }, inverse: { schema: "s", payload: new Uint8Array(0) }, timestamp: { actor: 1n, physical_ms: 2n, logical: 0n }, transaction: null, verb: null, line: null };
++    const [read] = decodeLocalDocumentBackboneBatch(encodeDocumentBackboneEnvelopeBatchExact([envelope]));
++    expect([bytes, read!.diff.payload.length, bytes <= law.maximumEditBytes, bytes <= law.maximumSentEditBytes]).toEqual([bytes, bytes, true, bytes === 200_000]);
++  }
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🔬️unit-standalone/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🔬️unit-standalone/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🔬️unit-standalone/🦀️.rs	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🔬️unit-standalone/🦀️.rs	2026-12-23 19:22:52
+@@ -27,7 +27,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn document_backbone_binding_reducer_preserves_generation_and_live_owner() {
+-    let zero_payload = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 0, binding_generation: 1, uri: "actor://v1:0:3:space-amap".into() }.encode().expect("canonical instance zero command encodes");
++    let zero_payload = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 0, binding_generation: 1, uri: "actor://v1:0:3:space-amap".into(), edit_limits: None }.encode().expect("canonical instance zero command encodes");
+     let zero = decode_document_backbone_binding_command_v1(&zero_payload).expect("canonical instance zero command decodes").expect("binding command recognized");
+     assert_eq!(zero.instance_id, 0);
+     assert_eq!(DocumentBackboneBindingReceiptV1::bound(&zero).instance_id, 0);
+@@ -40,7 +40,7 @@
+     assert!(owner.push_inbound(uri, &message).is_err(), "retiring binding must refuse ingress before detach can await");
+     assert!(owner.take_outbound().expect("retired binding exposes its discarded outbox").is_none(), "retirement must discard stale data before its receipt");
+     assert!(owner.terminal_is_empty().expect("retired binding exposes exact terminal state"));
+-    let first = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 1, uri: uri.into() };
++    let first = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 1, uri: uri.into(), edit_limits: None };
+     assert!(matches!(decide_document_backbone_binding_v1(&DocumentBackboneBindingStateV1::default(), &first), DocumentBackboneBindingDecisionV1::Bind(_)));
+     let live = DocumentBackboneBindingStateV1 { generation: 1, uri: Some(uri.into()) };
+     assert!(matches!(decide_document_backbone_binding_v1(&live, &first), DocumentBackboneBindingDecisionV1::Replay(_)));
+@@ -54,7 +54,7 @@
+ 
+ #[test]
+ fn document_backbone_binding_command_and_receipt_round_trip_exact_owner() {
+-    let command = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 3, uri: "actor://v1:7:3:space-amap".into() };
++    let command = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 3, uri: "actor://v1:7:3:space-amap".into(), edit_limits: None };
+     let encoded = command.encode().expect("canonical binding command encodes");
+     assert_eq!(decode_document_backbone_binding_command_v1(&encoded).expect("command decodes"), Some(command.clone()));
+     require_document_backbone_binding_receipt_v1(&DocumentBackboneBindingReceiptV1::bound(&command).encode(), &command).expect("exact bound receipt is accepted");
+@@ -104,7 +104,7 @@
+ #[test]
+ fn document_backbone_controls_are_ordered_by_key_bytes_whatever_the_pack_encoder_writes() {
+     use semio_framework_value::DslValue;
+-    let command = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 3, uri: "actor://v1:7:3:space-amap".into() };
++    let command = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 3, uri: "actor://v1:7:3:space-amap".into(), edit_limits: None };
+     let keys = |bytes: &[u8]| match store::pack_rt::decode_wire_value(bytes).expect("the control decodes") {
+         DslValue::Object(members) => members.into_iter().map(|(key, _)| key).collect::<Vec<_>>(),
+         other => panic!("a control is a map, not {other:?}"),
+@@ -127,5 +127,22 @@
+     } else {
+         assert_eq!(decode_document_backbone_binding_command_v1(&authored_command), Ok(Some(command.clone())));
+         assert_eq!(require_document_backbone_binding_receipt_v1(&authored_receipt, &command), Ok(()));
++    }
++}
++
++#[test]
++fn a_bind_tells_the_edit_limits_and_the_channel_keeps_them() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️edit-limits.json")).unwrap();
++    for row in law["documents"].as_array().unwrap() {
++        let limits = store::os_store::backbone::DocumentEditLimits::for_document(row["sends"].as_bool().unwrap());
++        assert_eq!(limits.maximum_edit_bytes as u64, law["maximumEditBytes"].as_u64().unwrap(), "{row}");
++        assert_eq!(limits.maximum_sent_edit_bytes.map(|bytes| bytes as u64), row["sends"].as_bool().unwrap().then(|| law["maximumSentEditBytes"].as_u64().unwrap()), "{row}");
++        let command = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Bind, instance_id: 7, binding_generation: 3, uri: "actor://d".into(), edit_limits: Some(limits) };
++        let encoded = command.encode().expect("canonical binding command encodes");
++        assert_eq!(decode_document_backbone_binding_command_v1(&encoded).expect("command decodes"), Some(command.clone()), "{row}");
++        let retire = DocumentBackboneBindingCommandV1 { operation: DocumentBackboneBindingOperationV1::Retire, ..command }.encode().expect("the retire encodes");
++        assert!(decode_document_backbone_binding_command_v1(&retire).is_err(), "a retire tells no limits");
++        let (_, owner) = store::os_store::backbone::ActorBackboneChannelOwner::pair("actor://d");
++        owner.admit_edit_limits(Some(limits)).expect("the channel keeps the limits");
+     }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🧫️fixtures/📏️edit-limits.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🧫️fixtures/📏️edit-limits.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🧫️fixtures/📏️edit-limits.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧪️tests/🧫️fixtures/📏️edit-limits.json	2026-12-23 19:22:52
+@@ -0,0 +1,72 @@
++{
++ "maximumEditBytes": 67108864,
++ "maximumSentEditBytes": 262144,
++ "documents": [
++  {
++   "name": "folder",
++   "bindings": [
++    {
++     "kind": "folder",
++     "path": "/d",
++     "dataClass": "persistedLocalOnly"
++    }
++   ],
++   "sends": false
++  },
++  {
++   "name": "local only",
++   "bindings": [
++    {
++     "kind": "ephemeral",
++     "dataClass": "ephemeralLocalOnly"
++    }
++   ],
++   "sends": false
++  },
++  {
++   "name": "unsaved",
++   "bindings": [],
++   "sends": false
++  },
++  {
++   "name": "hub",
++   "bindings": [
++    {
++     "kind": "hub",
++     "baseUrl": "http://h",
++     "spaceId": "s",
++     "dataClass": "persistedShared"
++    }
++   ],
++   "sends": true
++  },
++  {
++   "name": "folder and hub",
++   "bindings": [
++    {
++     "kind": "folder",
++     "path": "/d",
++     "dataClass": "persistedLocalOnly"
++    },
++    {
++     "kind": "hub",
++     "baseUrl": "http://h",
++     "spaceId": "s",
++     "dataClass": "persistedShared"
++    }
++   ],
++   "sends": true
++  },
++  {
++   "name": "shared preview",
++   "bindings": [
++    {
++     "kind": "ephemeral",
++     "dataClass": "ephemeralShared",
++     "lane": "preview"
++    }
++   ],
++   "sends": true
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧬️schema/🔣️.json	2026-12-23 19:22:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧬️schema/🔣️.json	2026-12-23 19:22:52
+@@ -17,6 +17,11 @@
+       "minLength": 1,
+       "maxLength": 1280
+     },
++    "EditBytes": {
++      "type": "integer",
++      "minimum": 1,
++      "maximum": 67108864
++    },
+     "DocumentBackboneBindingV1": {
+       "type": "object",
+       "additionalProperties": false,
+@@ -45,6 +50,31 @@
+         },
+         "uri": {
+           "$ref": "#/$defs/Uri"
++        },
++        "maximumEditBytes": {
++          "$ref": "#/$defs/EditBytes"
++        },
++        "maximumSentEditBytes": {
++          "$ref": "#/$defs/EditBytes"
++        }
++      },
++      "dependencies": {
++        "maximumSentEditBytes": [
++          "maximumEditBytes"
++        ]
++      },
++      "if": {
++        "properties": {
++          "operation": {
++            "const": "retire"
++          }
++        }
++      },
++      "then": {
++        "not": {
++          "required": [
++            "maximumEditBytes"
++          ]
+         }
+       }
+     },

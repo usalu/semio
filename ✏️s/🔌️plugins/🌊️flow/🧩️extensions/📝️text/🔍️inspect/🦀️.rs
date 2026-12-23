@@ -1,7 +1,7 @@
 //! 🔍️ Operators that answer questions about a text.
 
-use crate::segments::Segmented;
-use crate::work::{boolean_or, boolean_value, integer_or, number_value, output, refuse, text_input, Tick, Work};
+use super::segments::Segmented;
+use super::work::{boolean_or, boolean_value, integer_or, number_value, output, refuse, text_input, Tick, Work};
 use neural_engine::{Dictionary, EvalError};
 use std::cmp::Ordering;
 

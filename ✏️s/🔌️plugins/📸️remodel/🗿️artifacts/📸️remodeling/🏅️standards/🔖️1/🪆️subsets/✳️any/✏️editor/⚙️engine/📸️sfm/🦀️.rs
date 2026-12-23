@@ -57,6 +57,8 @@ use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::mat3d_to_array;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::pnp_ransac;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::pnp_ransac_bounded;
+use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera::reprojection_jacobians;
+use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera::reprojection_residual;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::polish_essential;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::scale3;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::triangulate_and_validate;
@@ -70,6 +72,10 @@ pub use synthetic_fixtures_and_priors::*;
 #[path = "🧱️incremental-state/🦀️.rs"]
 mod incremental_state;
 pub use incremental_state::*;
+
+#[path = "📏️lens-estimates/🦀️.rs"]
+mod lens_estimates;
+pub use lens_estimates::*;
 
 #[path = "🧭️seed-and-registration/🦀️.rs"]
 mod seed_and_registration;

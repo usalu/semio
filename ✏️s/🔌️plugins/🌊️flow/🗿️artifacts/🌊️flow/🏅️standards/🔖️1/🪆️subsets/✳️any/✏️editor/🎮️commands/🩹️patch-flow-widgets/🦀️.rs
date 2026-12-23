@@ -42,6 +42,11 @@ pub fn widget_field_leaf(node: &FlowNode, field: &str, raw: &str) -> Option<Semi
     Some(SemioFlowMutation::SetNodeParam(SetNodeParam { id: node.id.clone(), key: field.into(), value, at: None }))
 }
 
+/// 🔤️ The field names `patchFlowWidgets` accepts: a widget's own fields, a cluster port change
+/// `port:<add|rename|type|move|remove>:<input|output>[:<channel>]` and a typed value `param:<type>:<name>`.
+/// @see `🧪️tests/🧫️fixtures/🔤️field-pattern/🔣️.json`
+pub const FIELD_PATTERN: &str = r"^(value|label|min|max|step|text|color|src|name|schema|format|action|mode|maximum|function|port:(add|rename|type|move|remove):(input|output)(:.+)?|param:[^:]+:.+)$";
+
 const SLIDER_DEFAULTS: (f64, f64) = (0.0, 10.0);
 
 /// 🎚️ The leaves that set any other field of `node` to the raw UI input `raw`. A value outside the slider's range is kept at its
@@ -104,8 +109,8 @@ pub fn node_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &s
 fn annotation_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Vec<SemioFlowMutation> {
     let mut edit = ContentEdit::new(content.clone());
     match field {
-        "text" if node.label != raw => edit.set_label(&node.id, raw),
-        "color" if annotation_param_admits(field, raw) && param_text(node, field) != Some(raw) => edit.set_param(&node.id, field, raw),
+        "text" if node.label != raw => { edit.set_label(&node.id, raw); }
+        "color" if annotation_param_admits(field, raw) && param_text(node, field) != Some(raw) => { edit.set_param(&node.id, field, raw); }
         _ => {}
     }
     edit.leaves
@@ -198,3 +203,9 @@ pub fn handle(payload: &PatchFlowWidgets, doc: &ArtifactView<'_, FlowSnapshot>, 
     let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
     Ok(widget_leaves_emit(child_id, patch_flow_widgets_leaves(&content, payload, seed)?))
 }
+
+//#region 🧪️Tests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod field_pattern_tests;
+//#endregion 🧪️Tests

@@ -62,6 +62,20 @@ pub struct CadSnapshot {
     pub nodes: Vec<CadNode>,
 }
 
+//#region 🔖️NativeSnapshot
+/// 🫴️ The controlled native record factories the typed io entries decode this snapshot through.
+impl pack::snapshot::ArtifactNativeSnapshot for CadSnapshot {
+    fn decode_native_snapshot(payload: pack::snapshot::NativeSnapshotInput<'_>, control: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<Self, semio_framework_value::ValueError> {
+        let snapshot = store::decode_native_snapshot_record(payload, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), Self::__dsl_spec_producer(), |record, native| Self::__dsl_from_record_controlled(record, native), control)?;
+        crate::standards::v1::subsets::any::io::text::snapshot::require_exact_children(&snapshot).map_err(|error| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error))?;
+        Ok(snapshot)
+    }
+    fn encode_native_snapshot(&self, encoding: pack::snapshot::NativeSnapshotEncoding, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<store::io_schema::IoPayload, semio_framework_value::ValueError> {
+        store::encode_native_snapshot_record(encoding, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), Self::__dsl_spec_producer(), |native| self.__dsl_to_record_controlled(native), control)
+    }
+}
+//#endregion 🔖️NativeSnapshot
+
 //#region 🔖️ExactChildren
 
 
@@ -415,11 +429,93 @@ pub fn cad_pane_from_model_definition_id(model_definition_id: &str) -> Option<Ca
 }
 //#endregion 🔖️Domain
 
+//#region 🔖️Formats
+/// 📏️ Chordal tolerance, in model units, of every triangulated export; the labels of those formats name it.
+pub const CAD_TESSELLATION_TOLERANCE: f64 = 0.1;
+
+/// 🎚️ What an exported file keeps of the model's solids.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CadExportFidelity {
+    /// 🧊️ The model itself: exact solids or the authored model space.
+    Exact,
+    /// 🔺️ Triangles within [`CAD_TESSELLATION_TOLERANCE`]; exact surfaces are not kept.
+    Tessellated,
+    /// 🖼️ A rendered picture; no geometry is kept.
+    Picture,
+}
+
+impl CadExportFidelity {
+    /// 🏷️ The id the language-agnostic fixture names.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Exact => "exact",
+            Self::Tessellated => "tessellated",
+            Self::Picture => "picture",
+        }
+    }
+}
+
+/// 🧾️ One file format of the CAD artifact — the single row the declared stdio kinds, the chooser's extensions, the export choice, the downloaded file name, media type and payload encoding are all read from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CadFormat {
+    pub id: &'static str,
+    pub kind: &'static str,
+    pub extensions: &'static [&'static str],
+    pub mime_type: &'static str,
+    pub binary: bool,
+    pub import: bool,
+    pub export: Option<CadExportFidelity>,
+    pub label_en: &'static str,
+    pub label_de: &'static str,
+}
+
+const fn solid_format(id: &'static str, kind: &'static str, extensions: &'static [&'static str], mime_type: &'static str, binary: bool, label_en: &'static str, label_de: &'static str) -> CadFormat {
+    CadFormat { id, kind, extensions, mime_type, binary, import: true, export: Some(CadExportFidelity::Tessellated), label_en, label_de }
+}
+
+/// 🧾️ Every CAD file format in the order the export choice offers it, the first being the default.
+pub static CAD_FORMATS: [CadFormat; 10] = [
+    CadFormat { id: "step", kind: "step", extensions: &["step", "stp"], mime_type: "model/step", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "STEP (exact solids)", label_de: "STEP (exakte Körper)" },
+    solid_format("gltf", "gltf", &["gltf"], "model/gltf+json", false, "glTF (triangles, tolerance 0.1)", "glTF (Dreiecke, Toleranz 0,1)"),
+    solid_format("glb", "gltf", &["glb"], "model/gltf-binary", true, "GLB (triangles, tolerance 0.1)", "GLB (Dreiecke, Toleranz 0,1)"),
+    solid_format("obj", "obj", &["obj"], "model/obj", false, "OBJ (triangles, tolerance 0.1)", "OBJ (Dreiecke, Toleranz 0,1)"),
+    solid_format("stl", "stl", &["stl"], "model/stl", true, "STL (triangles, tolerance 0.1)", "STL (Dreiecke, Toleranz 0,1)"),
+    solid_format("ply", "ply", &["ply"], "model/ply", true, "PLY (triangles, tolerance 0.1)", "PLY (Dreiecke, Toleranz 0,1)"),
+    solid_format("dwg", "dwg", &["dwg"], "image/vnd.dwg", true, "DWG (triangles, tolerance 0.1)", "DWG (Dreiecke, Toleranz 0,1)"),
+    solid_format("dxf", "dxf", &["dxf"], "image/vnd.dxf", false, "DXF (triangles, tolerance 0.1)", "DXF (Dreiecke, Toleranz 0,1)"),
+    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (model space)", label_de: "JSON (Modellraum)" },
+    CadFormat { id: "png", kind: "png", extensions: &["png"], mime_type: "image/png", binary: true, import: false, export: Some(CadExportFidelity::Picture), label_en: "PNG (picture only)", label_de: "PNG (nur Bild)" },
+];
+
+/// 🔎️ The row an id such as `"glb"` names.
+pub fn cad_format_of_id(id: &str) -> Option<&'static CadFormat> {
+    CAD_FORMATS.iter().find(|format| format.id == id)
+}
+
+/// 📤️ The export choices, in table order.
+pub fn cad_export_formats() -> impl Iterator<Item = &'static CadFormat> {
+    CAD_FORMATS.iter().filter(|format| format.export.is_some())
+}
+
+fn stdio_kinds(select: fn(&CadFormat) -> bool) -> Vec<&'static str> {
+    let mut kinds: Vec<&'static str> = CAD_FORMATS.iter().filter(|format| select(format)).map(|format| format.kind).collect();
+    kinds.sort_unstable();
+    kinds.dedup();
+    kinds
+}
+
+/// 🚪️ The stdio formats the CAD io routes read, sorted.
+pub fn cad_import_stdio_kinds() -> Vec<&'static str> {
+    stdio_kinds(|format| format.import)
+}
+
+/// 🚪️ The stdio formats the CAD io writes, sorted.
+pub fn cad_export_stdio_kinds() -> Vec<&'static str> {
+    stdio_kinds(|format| format.export.is_some())
+}
+//#endregion 🔖️Formats
+
 //#region 🔖️ArtifactKind
-/// 🚪️ The stdio formats the CAD io routes read: `json` (scene document), `step`/`obj`/`stl`/`glb` (one solid object each) and `dwg` (a whole drawing, one object per layer). IFC, PNG and glTF-text import have no CAD route and are not declared.
-pub const CAD_IMPORT_STDIO_KINDS: &[&str] = &["dwg", "glb", "json", "obj", "step", "stl"];
-/// 🚪️ The stdio formats the CAD io writes: `json` (scene document), `step`/`obj`/`stl`/`gltf`/`dwg` (tessellated or exact solids through stdio's single writers). IFC, PNG and GLB export have no CAD route and are not declared.
-pub const CAD_EXPORT_STDIO_KINDS: &[&str] = &["dwg", "gltf", "json", "obj", "step", "stl"];
 /// 🗿️ The `3d.cad` artifact kind this plugin contributes — lifted out of the app manifest builder's
 /// `.artifact_kind(…)` so the artifact node owns its own identity (schema, media capability, and the
 /// import/export format set the kernel exposes for it).
@@ -435,8 +531,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "cad.scene".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: CAD_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
-        import_stdio_kinds: CAD_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        export_stdio_kinds: cad_export_stdio_kinds().into_iter().map(Into::into).collect(),
+        import_stdio_kinds: cad_import_stdio_kinds().into_iter().map(Into::into).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

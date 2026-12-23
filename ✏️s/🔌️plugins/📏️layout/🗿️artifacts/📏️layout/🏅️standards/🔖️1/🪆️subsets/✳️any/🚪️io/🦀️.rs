@@ -8,12 +8,6 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
-pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.svg", "stdio.pdf", "stdio.step", "stdio.idml"]
-}
-pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.png", "stdio.svg", "stdio.pdf", "stdio.step", "stdio.idml"]
-}
 pub fn layout_to_wire(from: &LayoutSnapshot) -> Vec<u8> {
     pack::snapshot::ArtifactPack::encode_pack(from)
 }
@@ -83,12 +77,12 @@ use semio_s_artifact_layout_layout_model::{Frame, GridSettings, Layer, Page, Pag
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 pub use semio_s_artifact_layout_layout_model::snapshot::page_projection::{layout_snapshot_to_scene, rect_path_segments};
 
-/// 📤️ Writes the cold page projection through the standard drawing encoder.
+/// 📤️ Writes the cold page projection through the standard drawing encoder. Card frames are drawn on the calling thread.
 pub fn layout_snapshot_to_format(doc: &LayoutSnapshot, format: &str) -> Result<Vec<u8>, String> {
     layout_snapshot_to_format_with(doc, format, &Default::default())
 }
 
-/// 🃏️ The same projection with card drawings already built from the original assets.
+/// 🃏️ The same projection with card drawings already built, as the resumable export session prepares them.
 pub fn layout_snapshot_to_format_with(doc: &LayoutSnapshot, format: &str, drawings: &card_scene::CardDrawings) -> Result<Vec<u8>, String> {
     use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
     let format = match format {
@@ -173,32 +167,13 @@ pub mod io_registry {
             let snapshot = rebuild_native_snapshot(sources)?;
             let bytes = crate::layout_snapshot_to_format(&snapshot, format)
                 .map_err(|message| ComposeError { message, diagnostics: Vec::new() })?;
-            let payload = if format == "svg" {
+            let payload = if matches!(format, "svg" | "dxf") {
                 IoPayload::Text(String::from_utf8(bytes)
                     .map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() })?)
             } else {
                 IoPayload::Binary(bytes)
             };
             Ok(ComposedArtifact { dialect, payload, diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
-        })
-    }
-    const EXPORT_JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-    fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
-        Box::pin(async move {
-            let snapshot = rebuild_native_snapshot(sources)?;
-            let text = crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_text(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Text(text), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
-        })
-    }
-    const EXPORT_PDF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.pdf", standard: StandardId("1.7"), subset: SubsetId("*") };
-    const EXPORT_STEP_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.step", standard: StandardId("ap214"), subset: SubsetId("*") };
-    const EXPORT_IDML_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.idml", standard: StandardId("8.0"), subset: SubsetId("*") };
-    fn compose_binary_interchange<'a>(sources: &'a [ErasedComposeSource], format: &'static str, dialect: Dialect) -> semio_plugin::io::ComposeFuture<'a> {
-        Box::pin(async move {
-            let snapshot = rebuild_native_snapshot(sources)?;
-            let result = crate::interchange::export_document(format, &snapshot, &mut |_| true).map_err(|message| ComposeError { message, diagnostics: Vec::new() })?;
-            let diagnostics = result.diagnostics.into_iter().map(|diagnostic| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new(diagnostic.code), severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: diagnostic.subject.unwrap_or(diagnostic.message), expected: None, scope: semio_framework_diagnostic::FaultScope::default() }).collect();
-            Ok(ComposedArtifact { dialect, payload: IoPayload::Binary(result.value), diagnostics, confidence: semio_plugin::io::Confidence::Medium })
         })
     }
     //#endregion 🔖️ExportEntries
@@ -208,11 +183,7 @@ pub mod io_registry {
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<LayoutAnyComposer>(),
-                    ComposerEntry { writes: EXPORT_PDF_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_binary_interchange(sources, "pdf", EXPORT_PDF_DIALECT) },
-                    ComposerEntry { writes: EXPORT_STEP_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_binary_interchange(sources, "step", EXPORT_STEP_DIALECT) },
-                    ComposerEntry { writes: EXPORT_IDML_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_binary_interchange(sources, "idml", EXPORT_IDML_DIALECT) },
                     ComposerEntry { writes: EXPORT_SVG_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_page_projection(sources, "svg", EXPORT_SVG_DIALECT) },
-                    ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[LAYOUT_DIALECT], compose: compose_export_json },
                     ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_page_projection(sources, "png", EXPORT_PNG_DIALECT) },
                     ComposerEntry { writes: EXPORT_DXF_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_page_projection(sources, "dxf", EXPORT_DXF_DIALECT) },
                     ComposerEntry { writes: EXPORT_DWG_DIALECT, reads: &[LAYOUT_DIALECT], compose: |sources| compose_page_projection(sources, "dwg", EXPORT_DWG_DIALECT) },
@@ -351,6 +322,18 @@ pub mod export {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                    pub mod document;
+                    #[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🖊️drawing/🦀️.rs"]
+                    pub mod drawing;
+                    #[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📽️presentation/🦀️.rs"]
+                    pub mod presentation;
+                }
+            }
+            #[path = "."]
             pub mod json {
                 #[path = "."]
                 pub mod v_rfc8259 {
@@ -367,6 +350,20 @@ pub mod import {
     pub mod deserializers {
         #[path = "."]
         pub mod artifacts {
+            #[path = "."]
+            pub mod semio {
+                #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🏗️draft/🦀️.rs"]
+                pub(crate) mod draft;
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+                    pub mod document;
+                    #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🖊️drawing/🦀️.rs"]
+                    pub mod drawing;
+                    #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🖼️image/🦀️.rs"]
+                    pub mod image;
+                }
+            }
             #[path = "."]
             pub mod dwg {
                 #[path = "."]
@@ -406,3 +403,6 @@ pub mod import {
 
 #[path = "🔀️interchange/🦀️.rs"]
 pub mod interchange;
+
+#[path = "🛤️routes/🦀️.rs"]
+pub mod routes;

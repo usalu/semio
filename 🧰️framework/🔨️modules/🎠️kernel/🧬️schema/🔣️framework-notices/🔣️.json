@@ -28,7 +28,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "pattern": "^(app|mutation|plugin|history-filter|window-transient|timeTravel|toolRun|toolTransaction|transaction|interactive-job|artifact-envelope|artifact-store|window-config|interaction|file-import|clipboard)(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
+            "pattern": "^(app|mutation|sync|plugin|history-filter|window-transient|timeTravel|toolRun|toolTransaction|transaction|interactive-job|artifact-envelope|artifact-store|window-config|interaction|file-import|clipboard)(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
           },
           "en": {
             "type": "string",

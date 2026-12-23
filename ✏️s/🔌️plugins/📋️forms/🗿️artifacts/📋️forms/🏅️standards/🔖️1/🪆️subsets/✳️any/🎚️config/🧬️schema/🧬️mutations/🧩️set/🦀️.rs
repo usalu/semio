@@ -29,7 +29,7 @@ where
     Op: protocol::ColdMutation<FormsConfig, ReferenceDiff = FormsConfigDiff> + From<SetContributions>,
 {
     fn diff(&self, _base: &FormsConfig) -> protocol::MutationOutcome<FormsConfigDiff> {
-        protocol::MutationOutcome::new(FormsConfigDiff { contributions_json: Some(self.json.clone()) })
+        protocol::MutationOutcome::new(FormsConfigDiff { contributions_json: Some(self.json.clone()), ..Default::default() })
     }
     fn inverse(&self, base: &FormsConfig) -> Result<Vec<Op>, semio_framework_value::ValueError> {
         Ok(vec![Op::from(SetContributions { json: base.contributions_json.clone() })])

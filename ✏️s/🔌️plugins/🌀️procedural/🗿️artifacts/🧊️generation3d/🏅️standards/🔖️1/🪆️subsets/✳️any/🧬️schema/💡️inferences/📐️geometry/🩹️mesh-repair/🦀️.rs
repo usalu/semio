@@ -3,6 +3,7 @@
 
 use semio_framework_3d::mesh::MeshModelingOps;
 use semio_s_artifact_procedural_3d_model::catalogue::Kind;
+use semio_s_artifact_procedural_3d_mesh_support::decimating;
 use semio_s_artifact_procedural_3d_mesh_support::modeling;
 use semio_s_artifact_procedural_3d_mesh_support::owned_mesh;
 use semio_s_artifact_procedural_3d_mesh_support::scalar;
@@ -28,7 +29,7 @@ fn merge_coplanar(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
 }
 
 fn decimate(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
-    modeling(kind, move || owned_mesh(&inputs, "mesh")?.decimate_job_owned(scalar(&inputs, "ratio")?).kernel())
+    decimating(kind, move || Ok((owned_mesh(&inputs, "mesh")?, scalar(&inputs, "ratio")?)))
 }
 
 /// 📚️ This facet's catalogue category: its slug and its schema-first definition.

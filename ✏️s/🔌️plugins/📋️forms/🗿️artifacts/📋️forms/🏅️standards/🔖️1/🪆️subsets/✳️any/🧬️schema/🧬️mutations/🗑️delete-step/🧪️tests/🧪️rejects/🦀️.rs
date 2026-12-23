@@ -38,7 +38,7 @@ fn expected_after() -> FormsSnapshot {
 /// `step-basics` — every step EXCEPT the one the committed payload addresses.
 fn before() -> FormsSnapshot {
     let mut snapshot: FormsSnapshot = semio_framework_pack_json::from_json_str((*BEFORE), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("before snapshot decodes");
-    replace_forms_steps(&mut snapshot, vec![FormStep { id: "step-basics".into(), title: "Basics".into(), description: None, blocks: Vec::new() }]);
+    replace_forms_steps(&mut snapshot, vec![FormStep { id: "step-basics".into(), title: "Basics".into(), description: None, blocks: Vec::new(), condition: None }]);
     snapshot
 }
 

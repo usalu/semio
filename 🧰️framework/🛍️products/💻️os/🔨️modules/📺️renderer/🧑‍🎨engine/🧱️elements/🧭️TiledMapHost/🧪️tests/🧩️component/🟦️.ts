@@ -15,6 +15,7 @@ import { MapRenderer } from "../../🖼️map-renderer/🟦️.ts";
 import type { MapWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import repaintFixture from "../🧫️fixtures/🔁️repaint/🔣️.json";
 import tileRefreshFixture from "../🧫️fixtures/📡️tile-refresh/🔣️.json";
+import directRasterFixture from "../🧫️fixtures/🛰️direct-raster/🔣️.json";
 import lifecycleFixture from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/tiled-map-gesture-lifecycle.json";
 // #endregion 🔌️Adapters
 
@@ -143,7 +144,7 @@ describe("feature interaction dispatch args", () => {
     expect(index.layers).toEqual([{ id: "zones", geometry: "area" }, { id: "pins", geometry: "point", granularity: "pin" }]);
     expect([...index.meta.keys()]).toEqual(["pin"]);
     expect(index.meta.get("pin")?.get("pin-1")).toEqual({ label: "Pin", icon: "crosshair", link: "https://example.org" });
-    expect(parseMapOverlayIndex("not json")).toEqual({ layers: [], meta: new Map() });
+    expect(parseMapOverlayIndex("not json")).toEqual({ layers: [], shapes: [], meta: new Map() });
   });
 });
 //#endregion 🔖️InteractionDispatch
@@ -334,6 +335,7 @@ describe("MapRenderer tile refresh", () => {
     return {
       renderer, session, upload,
       move() { visible = [latest]; nearby = []; revision++; },
+      pan(rows: (typeof first)[], ring: (typeof first)[]) { visible = rows; nearby = ring; revision++; },
       clearPrefetch() { nearby = []; },
     };
   }
@@ -399,7 +401,7 @@ describe("MapRenderer tile refresh", () => {
           signal.addEventListener("abort", () => reject(signal.reason), { once: true });
         });
         if (stage === "headers") return stall();
-        return Object.assign(new Response(bytes(4)), { arrayBuffer: stall });
+        return new Response(new ReadableStream({ start: (controller) => signal.addEventListener("abort", () => controller.error(signal.reason), { once: true }) }));
       });
     vi.stubGlobal("fetch", fetchMock);
     const { timeoutMs, retryDelayMs } = tileRefreshFixture.deadline;
@@ -447,6 +449,38 @@ describe("MapRenderer tile refresh", () => {
       expect(upload).not.toHaveBeenCalledWith(stale.z, stale.x, stale.y, new Uint8Array(4));
     } finally {
       pending.resolve(new Response(bytes(4)));
+      renderer.dispose();
+    }
+  });
+
+  it.each(tileRefreshFixture.pans)("keeps the in-flight request of a tile that stays $name", async ({ visible, ring }) => {
+    vi.useFakeTimers();
+    const rows = { first, prefetch, latest };
+    const { renderer, upload, pan } = await createRenderer("image", [first, prefetch]);
+    pan([first, prefetch], []);
+    const pending = new Map<string, PromiseWithResolvers<Response>>();
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
+      const request = Promise.withResolvers<Response>();
+      pending.set(url, request);
+      return request.promise;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const callsFor = (key: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(`/${key}.png`));
+    try {
+      void renderer.refreshTiles();
+      pan(visible.map((name) => rows[name as keyof typeof rows]), ring.map((name) => rows[name as keyof typeof rows]));
+      void renderer.refreshTiles();
+      expect(callsFor(first.key)).toHaveLength(1);
+      expect(callsFor(first.key)[0]![1]!.signal!.aborted).toBe(false);
+      expect(callsFor(prefetch.key)[0]![1]!.signal!.aborted).toBe(true);
+      for (const request of pending.values()) request.resolve(new Response(bytes(4)));
+      await vi.advanceTimersByTimeAsync(0);
+      for (const request of pending.values()) request.resolve(new Response(bytes(4)));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(callsFor(first.key)).toHaveLength(1);
+      expect(upload.mock.calls.filter(([, x]) => x === first.x)).toHaveLength(1);
+      expect(upload.mock.calls.filter(([, x]) => x === prefetch.x)).toHaveLength(0);
+    } finally {
       renderer.dispose();
     }
   });
@@ -506,3 +540,45 @@ describe("MapRenderer tile refresh", () => {
   });
 });
 //#endregion 🔖️TileRefresh
+
+describe("MapRenderer raster delivery", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it.each(directRasterFixture.cases)("$name", async ({ direct, requests }) => {
+    vi.useFakeTimers();
+    if (direct) vi.stubEnv("SEMIO_DIRECT_ROUTES", JSON.stringify(directRasterFixture.routes));
+    const attempts = new Map<string, number>();
+    const seen: [string, string | undefined][] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      seen.push([url, init?.cache]);
+      const attempt = (attempts.get(url) ?? 0) + 1;
+      attempts.set(url, attempt);
+      return new Response(new Uint8Array([1]), { status: attempt === 1 && url.includes("/4/") ? 503 : 200 });
+    }));
+    const visible = JSON.stringify([directRasterFixture.visible]);
+    const nearby = JSON.stringify([directRasterFixture.nearby]);
+    const session = {
+      visibleTilesRevision: () => 1, visibleVectorTilesRevision: () => 1,
+      visibleTilesJson: () => visible, visibleVectorTilesJson: () => visible,
+      prefetchTilesJson: () => nearby, prefetchVectorTilesJson: () => nearby,
+      hasTile: () => false, hasVectorTile: () => false, uploadTile: vi.fn(), uploadVectorTile: vi.fn(),
+      setRenderMode: vi.fn(), attachCanvas2d: vi.fn(), free: vi.fn(),
+    } as unknown as MapWasmSession;
+    const renderer = new MapRenderer("/osm/{z}/{x}/{y}.png", "/vt/{z}/{x}/{y}.pbf", session);
+    try {
+      await renderer.attach(document.createElement("canvas"), 256, 256, 1, true);
+      renderer.setRenderMode("combined");
+      const refresh = renderer.refreshTiles();
+      await vi.advanceTimersByTimeAsync(2000);
+      await refresh;
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(seen.map((row) => row.join(" ")).sort()).toEqual(requests.map((row) => row.join(" ")).sort());
+    } finally {
+      renderer.dispose();
+    }
+  });
+});

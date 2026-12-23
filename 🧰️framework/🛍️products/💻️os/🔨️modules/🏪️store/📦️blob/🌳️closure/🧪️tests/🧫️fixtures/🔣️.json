@@ -1,0 +1,31 @@
+{
+  "blobs": {
+    "a": { "text": "first chunk" },
+    "b": { "text": "second chunk" },
+    "c": { "text": "third chunk" },
+    "ab": { "children": ["a", "b"] },
+    "ac": { "children": ["a", "c"] },
+    "top": { "children": ["ab", "ac"] }
+  },
+  "walks": [
+    { "name": "a file of one chunk is its own root", "roots": [["a", 0]], "order": ["a"] },
+    { "name": "a node comes before its chunks", "roots": [["ab", 1]], "order": ["ab", "a", "b"] },
+    { "name": "a shared chunk is listed once", "roots": [["ab", 1], ["ac", 1]], "order": ["ab", "a", "b", "ac", "c"] },
+    { "name": "two levels are walked depth first", "roots": [["top", 2]], "order": ["top", "ab", "a", "b", "ac", "c"] },
+    { "name": "a root named twice is walked once", "roots": [["ab", 1], ["ab", 1]], "order": ["ab", "a", "b"] },
+    { "name": "no roots", "roots": [], "order": [] },
+    { "name": "a missing chunk refuses", "roots": [["ab", 1]], "absent": "b", "refused": "content.missing" },
+    { "name": "a missing node refuses", "roots": [["top", 2]], "absent": "ac", "refused": "content.missing" },
+    { "name": "a changed chunk refuses", "roots": [["ab", 1]], "damaged": "a", "refused": "content.corrupt" }
+  ],
+  "faults": {
+    "content.missing": {
+      "en": "A file this document uses is not here. Open the document where the file was added, or wait until it has arrived.",
+      "de": "Eine Datei, die dieses Dokument verwendet, ist nicht vorhanden. Das Dokument dort öffnen, wo die Datei hinzugefügt wurde, oder warten, bis sie angekommen ist."
+    },
+    "content.corrupt": {
+      "en": "A file of this document is damaged and was refused.",
+      "de": "Eine Datei dieses Dokuments ist beschädigt und wurde abgelehnt."
+    }
+  }
+}

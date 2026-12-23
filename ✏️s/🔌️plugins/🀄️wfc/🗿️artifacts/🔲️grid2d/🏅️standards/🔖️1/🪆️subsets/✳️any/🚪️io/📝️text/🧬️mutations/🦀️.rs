@@ -147,7 +147,7 @@ pub fn operation_from_dsl(operation: Grid2dOperationDsl) -> Result<Grid2dMutatio
         Grid2dOperationDsl::ChangeTileMedia { id, media } => {
             let media: WfcTileMedia2d = match media {
                 semio_framework_value::DslValue::Null => WfcTileMedia2d::default(),
-                other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+                other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error} / Ungültiges Kachelmedium: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
             };
             Grid2dMutation::ChangeTileMedia(ChangeTileMedia { id, media })
         }
@@ -162,7 +162,7 @@ pub fn operation_from_dsl(operation: Grid2dOperationDsl) -> Result<Grid2dMutatio
         Grid2dOperationDsl::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
         Grid2dOperationDsl::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction_from_token(&direction)?, allowed }),
         Grid2dOperationDsl::ReplaceContent { content } => Grid2dMutation::ReplaceContent(ReplaceContent {
-            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error} / Ungültiger Dokumentinhalt: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
         }),
         Grid2dOperationDsl::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(assignment_from_dsl).collect() }),
     })

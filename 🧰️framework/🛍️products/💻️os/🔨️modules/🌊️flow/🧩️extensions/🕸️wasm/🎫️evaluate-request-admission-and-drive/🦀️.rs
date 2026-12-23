@@ -139,9 +139,21 @@ impl EvaluationRound {
     }
 }
 
+/// ☎️ A job about to block, or just back from blocking, is published at once whatever the round has left.
+fn announces(phase: &str, completed_reply_pending: bool) -> bool {
+    !completed_reply_pending && phase == neural_engine::RUNNING_PHASE
+}
+
 #[cfg(test)]
 mod round_tests {
     use super::*;
+
+    #[test]
+    fn a_running_announcement_is_published_at_once() {
+        assert!(announces(neural_engine::RUNNING_PHASE, false));
+        assert!(!announces(neural_engine::RUNNING_PHASE, true));
+        assert!(!announces("direct-route", false));
+    }
 
     #[test]
     fn progress_reply_uses_the_original_round_opportunity() {
@@ -266,7 +278,7 @@ pub fn evaluation_drive_original(registry:&neural_engine::SharedRegistry,jobs:&m
         }
         if physical!=Default::default(){return EvaluationReply{retirement_posted:false,external_pending:false,pending_source:None,wire:None,complete:false,faulted:false,retirement_progress:physical,returned_request,refusal:None}}
         if let Some(round)=round.as_deref_mut(){round.begin(cx);}
-        let before_units=retained.units;let fuel_before=cx.fuel_remaining();let restarting=retained.restarting;let (step,receipt,failed)=match retained.advance(registry,&key.1,cx){Ok((step,receipt))=>(step,receipt,false),Err(error)=>{let receipt=retained.normal_step_progress();retained.fault=Some(error);retained.cancel();(EvaluationStep::Working(retained.progress()),receipt,true)}};
+        let before_units=retained.units;let fuel_before=cx.fuel_remaining();let restarting=retained.restarting;let (step,receipt,failed)=match {jobs.advances+=1;retained.advance(registry,&key.1,cx)}{Ok((step,receipt))=>(step,receipt,false),Err(error)=>{let receipt=retained.normal_step_progress();retained.fault=Some(error);retained.cancel();(EvaluationStep::Working(retained.progress()),receipt,true)}};
         if !failed&&!retained.normal_context_posted&&receipt==Default::default()&&retained.units==before_units{return EvaluationReply{retirement_posted:false,external_pending:false,pending_source:None,wire:None,complete:false,faulted:false,retirement_progress:physical,returned_request,refusal:None}}
         let work=if restarting&&!retained.restarting&&retained.units==0{receipt.copied_items.max(1)}else{retained.units.saturating_sub(before_units).max(receipt.copied_items).max(1)};
         if !retained.normal_context_posted{cx.consume_fuel((work as u64).saturating_sub(fuel_before.saturating_sub(cx.fuel_remaining())));}
@@ -277,7 +289,8 @@ pub fn evaluation_drive_original(registry:&neural_engine::SharedRegistry,jobs:&m
             EvaluationStep::Done(mut reply)=>{reply.retirement_posted=retained.normal_context_posted;reply.retirement_progress=physical;reply.returned_request=returned_request;if reply.complete{retained.cancelled=true;}return reply;},
             EvaluationStep::Cancelled(progress)=>retained.response=Some(EvaluationOutput::envelope(EvaluationEnvelopeSource{output:None,done:true,cancellable:false,phase:"cancelled",units_done:progress.units_done,units_total:progress.units_total,pending:None},false)),
             EvaluationStep::Working(progress)=>{
-                let publish=round.is_some_and(|round|round.should_publish(work as u64,retained.terminal_reply_is_parked(),||cx.now_us()));
+                let parked=retained.terminal_reply_is_parked();
+                let publish=announces(progress.phase,parked)||round.is_some_and(|round|round.should_publish(work as u64,parked,||cx.now_us()));
                 if publish{
                     retained.response=Some(EvaluationOutput::envelope(EvaluationEnvelopeSource{output:None,done:false,cancellable:true,phase:progress.phase,units_done:progress.units_done,units_total:progress.units_total,pending:None},false));
                 }

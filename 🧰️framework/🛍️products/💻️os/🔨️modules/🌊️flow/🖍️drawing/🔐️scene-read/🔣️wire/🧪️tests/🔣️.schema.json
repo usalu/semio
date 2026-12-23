@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "required": ["maxBytes", "cases", "refused"],
   "properties": {
-    "maxBytes": { "const": 512 },
+    "maxBytes": { "const": 1024 },
     "cases": {
       "type": "array",
       "minItems": 2,
@@ -27,12 +27,12 @@
               "stroke": {
                 "type": ["object", "null"],
                 "additionalProperties": false,
-                "required": ["color", "width"],
-                "properties": { "color": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "width": { "type": "number" } }
+                "required": ["cap", "color", "dash", "join", "width"],
+                "properties": { "cap": { "enum": ["butt", "round", "square"] }, "color": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "dash": { "type": "array", "items": { "type": "number" }, "maxItems": 16 }, "join": { "enum": ["miter", "round", "bevel"] }, "width": { "type": "number" } }
               }
             }
           },
-          "wire": { "type": "string", "maxLength": 512 }
+          "wire": { "type": "string", "maxLength": 1024 }
         }
       }
     },

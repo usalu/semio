@@ -5,6 +5,8 @@ import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices, firefox, webkit } from "playwright";
 import png from "pngjs";
+import { executeMapFeatureCommand, stageMapFeatureCommand } from "./map-command.mjs";
+import { readMapPositions, waitForMapPositions } from "./map-inspection.mjs";
 
 const { shellReady, selector, surfaceTimeoutMs, interactionTimeoutMs, devices: matrix } = JSON.parse(readFileSync(new URL("./🧪️devices.json", import.meta.url), "utf8"));
 const url = process.argv.slice(2).find(argument => !argument.startsWith("--")) ?? "http://127.0.0.1:6040/";
@@ -148,21 +150,14 @@ function element(id) {
 async function editAndUndo(page, canvas) {
   const tab = page.locator('[data-tab-id="framework.panel.inspection"]:visible').first();
   if (await tab.getAttribute("aria-pressed") !== "true") await tab.click();
-  const counts = page.locator('[id="panel:framework.panel.inspection/gis2d-play-inspector.positions-count"] [data-slot="tree-label"]');
-  const countLabel = await counts.innerText();
-  const positionCount = Number(/^Positions\s+(\d+)$/.exec(countLabel.trim())?.[1]);
-  assert(Number.isSafeInteger(positionCount));
-  await page.locator(element("framework.window.gis2dMain.engagement.toggle")).click();
-  const actions = page.locator('[data-slot="window-action-pane"]:visible');
-  await actions.locator('[id="action.addFeature"] [data-slot="tree-label"]').click();
-  await actions.locator('[id="action.addFeature.arg.label"] input').fill("GIS device smoke");
-  const count = expected => counts.filter({ hasText: new RegExp(`^Positions\\s+${expected}$`) }).waitFor({ timeout: surfaceTimeoutMs });
+  const positionCount = await readMapPositions(page, surfaceTimeoutMs);
+  await stageMapFeatureCommand(page, "GIS device smoke");
   const addStarted = performance.now();
-  await page.locator(element("framework.window.gis2dMain.action.addFeature.execute")).click();
-  await count(positionCount + 1);
+  await executeMapFeatureCommand(page);
+  await waitForMapPositions(page, positionCount + 1, surfaceTimeoutMs);
   const added = performance.now();
   await canvas.press("ControlOrMeta+z");
-  await count(positionCount);
+  await waitForMapPositions(page, positionCount, surfaceTimeoutMs);
   return { addFeatureMs: Math.round(added - addStarted), undoMs: Math.round(performance.now() - added) };
 }
 

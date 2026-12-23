@@ -1,0 +1,1080 @@
+diff -ruN a/🌎️hub/🏗️bootstrap/📌️check-in/📥️ordinary/🦀️.rs b/🌎️hub/🏗️bootstrap/📌️check-in/📥️ordinary/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/📌️check-in/📥️ordinary/🦀️.rs	2026-12-23 05:21:38
++++ b/🌎️hub/🏗️bootstrap/📌️check-in/📥️ordinary/🦀️.rs	2026-12-23 05:21:38
+@@ -1,7 +1,7 @@
+ //! 📥️ Encode ordinary committed groups without a second envelope collection.
+ 
+ /// 📦️ Keeps partially encoded bytes private until every owned row passes its cancellation check.
+-pub(super) async fn encode_flattened<T, E, F: std::future::Future<Output = ()>>(groups: impl IntoIterator<Item = Vec<T>>, count: usize, header: impl FnOnce(&mut Vec<u8>, usize), mut encode: impl FnMut(&T, &mut Vec<u8>), mut check: impl FnMut() -> Result<(), E>, mut yield_turn: impl FnMut() -> F) -> Result<Vec<u8>, E> {
++pub(crate) async fn encode_flattened<T, E, F: std::future::Future<Output = ()>>(groups: impl IntoIterator<Item = Vec<T>>, count: usize, header: impl FnOnce(&mut Vec<u8>, usize), mut encode: impl FnMut(&T, &mut Vec<u8>), mut check: impl FnMut() -> Result<(), E>, mut yield_turn: impl FnMut() -> F) -> Result<Vec<u8>, E> {
+     let mut output = Vec::new();
+     let mut rows_since_yield = 0usize;
+     header(&mut output, count);
+diff -ruN a/🌎️hub/🏗️bootstrap/📌️check-in/🦀️.rs b/🌎️hub/🏗️bootstrap/📌️check-in/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/📌️check-in/🦀️.rs	2026-12-23 05:21:38
++++ b/🌎️hub/🏗️bootstrap/📌️check-in/🦀️.rs	2026-12-23 05:21:38
+@@ -32,6 +32,7 @@
+ use semio_hub_runtime::support::now_ms;
+ use semio_hub_runtime::presence::{db_artifact_id, db_core_document_id};
+ use semio_hub_state::HubState;
++use crate::referenced_payload::{restored_payload_bytes, CommittedReplay};
+ use semio_hub_ledgers::socket_grants::{SocketAudienceV1, SocketSubjectV1, SocketBindingValidityV1};
+ use semio_hub_session_routes::guard::access_permits_in_space;
+ use semio_hub_ledgers::access_grants::socket_issue_bearer;
+@@ -42,7 +43,7 @@
+ use semio_hub_route_models::check_in::{CheckInClaimGuardV1, CheckInEndV1, AuthorityPairControlV1, check_in_ledger_point, check_in_refusal_of_ledger_error, check_in_status_response, ledger_artifact_frontier};
+ 
+ #[path = "📥️ordinary/🦀️.rs"]
+-mod ordinary;
++pub(crate) mod ordinary;
+ 
+ //#region 🔖️Rest
+ //#region 📌️CheckIn
+@@ -115,7 +116,7 @@
+ /// 📌️ Tallies one committed batch for the checkpoint policy and, when it reaches the policy, starts the policy Check In
+ /// of the document on behalf of `subject` in the background.
+ pub(crate) fn observe_checkpoint_policy(state: &HubState, scope: &DocumentScope, subject: &SocketSubjectV1, handle: &db::ArtifactHandle, envelopes: &[MutationEnvelope]) {
+-    let payload_bytes = envelopes.iter().map(|envelope| (envelope.diff.payload.len() + envelope.inverse.payload.len()) as u64).sum();
++    let payload_bytes = envelopes.iter().map(restored_payload_bytes).sum();
+     if state.checkpoint_policy.observe(scope, envelopes.len() as u64, payload_bytes, state.readiness.features.checkpoint_policy) {
+         tokio::spawn(run_policy_check_in(state.clone(), subject.clone(), scope.clone(), handle.clone()));
+     }
+@@ -316,27 +317,19 @@
+     };
+     drop(wal);
+     drop(storage);
+-    let envelopes = if commits.iter().any(|commit| commit.original_edit.is_some()) {
+-        let mut commits = commits;
+-        for commit in &mut commits {
+-            for row in &mut commit.envelopes {
+-                row.document_id = protocol::ArtifactId(scope.document_id.as_str().to_owned());
++    let grouped = commits.iter().any(|commit| commit.original_edit.is_some());
++    let commits = commits
++        .into_iter()
++        .map(|mut commit| {
++            if grouped {
++                for row in &mut commit.envelopes {
++                    row.document_id = protocol::ArtifactId(scope.document_id.as_str().to_owned());
++                }
+             }
+-        }
+-        directory::os_spr::atomic_hub::encode_checkpoint_replay(
+-            commits.iter().map(|commit| (commit.original_edit.as_ref(), commit.envelopes.as_slice()))
+-        ).map_err(|error| CheckInEndV1 { refusal: Some(DocumentCheckInRefusalV1::CodecRefused), cause: Some(error.into()) })?
+-    } else {
+-        let count = commits.iter().map(|commit| commit.envelopes.len()).sum();
+-        ordinary::encode_flattened(
+-            commits.into_iter().map(|commit| commit.envelopes),
+-            count,
+-            |output, count| directory::os_spr::write_varint_u64(output, count as u64),
+-            directory::os_spr::encode_envelope,
+-            || context.checkpoint().map_err(refuse),
+-            semio_framework_async::yield_once,
+-        ).await?
+-    };
++            (commit.original_edit, commit.envelopes)
++        })
++        .collect();
++    let envelopes = CommittedReplay::new(state.clone(), commits);
+     materializing(2);
+     let candidate = authority
+         .materialize_check_in(
+diff -ruN a/🌎️hub/🏗️bootstrap/📨️document-routes/🦀️.rs b/🌎️hub/🏗️bootstrap/📨️document-routes/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/📨️document-routes/🦀️.rs	2026-12-23 05:21:38
++++ b/🌎️hub/🏗️bootstrap/📨️document-routes/🦀️.rs	2026-12-23 05:21:38
+@@ -9,6 +9,9 @@
+ #[path = "../🔌️document-socket/🦀️.rs"]
+ pub mod document_socket;
+ 
++#[path = "../🫥️referenced-payload/🦀️.rs"]
++pub mod referenced_payload;
++
+ #[path = "../📌️check-in/🦀️.rs"]
+ pub mod check_in;
+ 
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs	2026-12-23 05:21:38
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs	2026-12-23 05:21:38
+@@ -33,6 +33,7 @@
+ use semio_hub_state::HubState;
+ use semio_hub_ledgers::socket_grants::{SESSION_PROTOCOL_V1, SocketAudienceV1, SocketSubjectV1, SocketBindingValidityV1, SocketGrantRecordV1, SocketGrantAdmissionV1, SocketLiveLeaseV1};
+ use crate::socket_grants::socket_live_authority;
++use crate::referenced_payload::{admit_referenced_payloads, ReferencedPayloadFault, REFERENCED_PAYLOAD_INVALID_MESSAGE, REFERENCED_PAYLOAD_MISSING_MESSAGE};
+ use semio_hub_route_models::document_socket::{encode_document_fanout, submit_admitted_batch};
+ use protocol::atomic_hub::{AtomicSocketEdit, client_atomic_part};
+ 
+@@ -263,6 +264,15 @@
+     DOCUMENT_SOCKET_FRAME_DEADLINE
+ }
+ 
++/// 🚫️ The reason and messages of a batch refused over a payload it references.
++fn referenced_payload_refusal(fault: ReferencedPayloadFault) -> (String, Vec<u8>) {
++    match fault {
++        ReferencedPayloadFault::Missing => (REFERENCED_PAYLOAD_MISSING_MESSAGE.into(), semio_hub_route_models::document_socket::encode_messages(&[protocol::MutationMessage::warning("sync.blob-missing", REFERENCED_PAYLOAD_MISSING_MESSAGE)])),
++        ReferencedPayloadFault::Invalid => (REFERENCED_PAYLOAD_INVALID_MESSAGE.into(), semio_hub_route_models::document_socket::encode_messages(&[protocol::MutationMessage::error("sync.blob-invalid", REFERENCED_PAYLOAD_INVALID_MESSAGE)])),
++        ReferencedPayloadFault::Store(reason) => (reason.clone(), transient_apply_refusal_messages(&reason)),
++    }
++}
++
+ /// 📨️ Handles one decoded `ClientFrame` for an already-authenticated v1 socket session within the frame
+ /// deadline: every frame but an admitted `Commands` batch completes here; an admitted batch leaves holding its
+ /// document's write gate as [`ClientFrameStepV1::Commit`] for [`commit_admitted_commands`].
+@@ -312,6 +322,12 @@
+                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: error.to_string(), messages: messages_for_error(&error) }) }], frontier };
+                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
+             }
++            if let Err(fault) = admit_referenced_payloads(state, &envelopes).await {
++                let (reason, messages) = referenced_payload_refusal(fault);
++                let frontier = best_effort_frontier(handle).await;
++                let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
++                return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
++            }
+             let document_write = state.socket_binding_gates.document_write(&DocumentScope::new(space_id, document_id)).lock_owned().await;
+             ClientFrameStepV1::Commit(AdmittedCommandsV1 { batch_id, envelopes, _document_write: document_write })
+         }
+@@ -838,6 +854,13 @@
+                                 }
+                                 Err(_) => break,
+                             };
++                            if let Err(fault) = admit_referenced_payloads(&state, &batch.envelopes).await {
++                                let (reason, messages) = referenced_payload_refusal(fault);
++                                let frontier = best_effort_frontier(&handle).await;
++                                let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
++                                if sender.send(encode(&ack, &document_id).await).await.is_err() { break; }
++                                continue;
++                            }
+                             let (ack, relay) = submit_admitted_batch(&handle, &actor, batch_id, batch, state.merge_policy).await;
+                             if let Some(frame) = relay {
+                                 if let ServerFrame::Commands { envelopes, .. } = &frame {
+diff -ruN a/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs b/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs	1970-01-01 01:00:00
++++ b/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs	2026-12-23 05:21:38
+@@ -0,0 +1,153 @@
++//! 🫥️ Referenced operation payloads ([`protocol::payload_reference`]): the hub admits a batch only while its blob store
++//! holds every named payload, logs and forwards the references unchanged, and puts the bytes back for one Check In
++//! replay batch at a time.
++
++use db::storage::PayloadStorage as _;
++use directory::os_spr::atomic_hub::AtomicWalEdit;
++use protocol::payload_reference::{payload_reference, restore_payload, PayloadReference, PayloadSlot, PAYLOAD_SLOTS};
++use protocol::MutationEnvelope;
++use crate::check_in::ordinary;
++use semio_hub_artifact_authority::{AuthorityError, OperationContext};
++use semio_hub_artifact_checkin::CheckInReplaySource;
++use semio_hub_state::HubState;
++use std::collections::{HashSet, VecDeque};
++
++/// 📭️ What a sender of a batch whose payload the hub does not hold is told.
++pub(crate) const REFERENCED_PAYLOAD_MISSING_MESSAGE: &str = "The content of this edit is not uploaded yet. / Der Inhalt dieser Änderung ist noch nicht hochgeladen.";
++/// 🧨️ What a sender of a reference no stored payload can satisfy is told.
++pub(crate) const REFERENCED_PAYLOAD_INVALID_MESSAGE: &str = "The content of this edit does not match its reference. / Der Inhalt dieser Änderung passt nicht zu seiner Referenz.";
++/// 📏️ Restored payload bytes one Check In replay batch holds; a single larger committed edit is replayed alone.
++pub(crate) const CHECK_IN_REPLAY_BATCH_BYTES: u64 = 16 * 1024 * 1024;
++
++/// ⛔️ Why a referenced payload is not available as named.
++#[derive(Debug)]
++pub(crate) enum ReferencedPayloadFault {
++    Missing,
++    Invalid,
++    Store(String),
++}
++
++/// 📥️ The stored bytes of one reference, verified against its length and address.
++async fn read(state: &HubState, reference: &PayloadReference) -> Result<Vec<u8>, ReferencedPayloadFault> {
++    let mut pages = match state.db.storage().await.payload().await.get(&db::ContentHash(reference.hash)).await {
++        Ok(pages) => pages,
++        Err(db::DbError::NotFound(_)) => return Err(ReferencedPayloadFault::Missing),
++        Err(error) => return Err(ReferencedPayloadFault::Store(error.to_string())),
++    };
++    let bytes = (pages.len() as u64 == reference.length).then(|| {
++        let mut bytes = Vec::with_capacity(pages.len());
++        for page in (0..pages.page_count()).filter_map(|index| pages.page(index)) {
++            bytes.extend_from_slice(page);
++        }
++        bytes
++    });
++    while !pages.terminal_is_empty() {
++        pages.close_step().map_err(|error| ReferencedPayloadFault::Store(error.to_string()))?;
++        semio_framework_async::yield_once().await;
++    }
++    bytes.filter(|bytes| semio_framework_hash::hash(bytes).as_bytes() == &reference.hash).ok_or(ReferencedPayloadFault::Invalid)
++}
++
++fn reference(envelope: &MutationEnvelope, slot: PayloadSlot) -> Result<Option<PayloadReference>, ReferencedPayloadFault> {
++    payload_reference(envelope, slot).map_err(|_| ReferencedPayloadFault::Invalid)
++}
++
++/// 🔎️ Whether the store holds every payload `envelopes` name, one at a time; inline batches read nothing.
++pub(crate) async fn admit_referenced_payloads(state: &HubState, envelopes: &[MutationEnvelope]) -> Result<(), ReferencedPayloadFault> {
++    let mut seen = HashSet::new();
++    for envelope in envelopes {
++        for slot in PAYLOAD_SLOTS {
++            if let Some(named) = reference(envelope, slot)? {
++                if seen.insert((named.hash, named.length)) {
++                    read(state, &named).await?;
++                }
++            }
++        }
++    }
++    Ok(())
++}
++
++/// ⚖️ The payload bytes `envelope` stands for once its references are restored.
++pub(crate) fn restored_payload_bytes(envelope: &MutationEnvelope) -> u64 {
++    PAYLOAD_SLOTS
++        .into_iter()
++        .map(|slot| match payload_reference(envelope, slot) {
++            Ok(Some(named)) => named.length,
++            _ => match slot {
++                PayloadSlot::Diff => envelope.diff.payload.len() as u64,
++                PayloadSlot::Inverse => envelope.inverse.payload.len() as u64,
++            },
++        })
++        .sum()
++}
++
++/// 📚️ The committed edits of one Check In, restored and encoded one replay batch at a time: an original edit alone in
++/// its grouped form, consecutive ordinary commits together up to [`CHECK_IN_REPLAY_BATCH_BYTES`].
++pub(crate) struct CommittedReplay {
++    state: HubState,
++    commits: VecDeque<(Option<AtomicWalEdit>, Vec<MutationEnvelope>)>,
++}
++
++impl CommittedReplay {
++    pub(crate) fn new(state: HubState, commits: VecDeque<(Option<AtomicWalEdit>, Vec<MutationEnvelope>)>) -> Self {
++        Self { state, commits }
++    }
++
++    async fn restore(&self, rows: &mut [MutationEnvelope], context: &OperationContext<'_>) -> Result<(), AuthorityError> {
++        for row in rows {
++            for slot in PAYLOAD_SLOTS {
++                context.checkpoint()?;
++                let restored = match reference(row, slot) {
++                    Ok(None) => continue,
++                    Ok(Some(named)) => match read(&self.state, &named).await {
++                        Ok(bytes) => restore_payload(row, slot, &bytes).map_err(|_| ReferencedPayloadFault::Invalid),
++                        Err(fault) => Err(fault),
++                    },
++                    Err(fault) => Err(fault),
++                };
++                restored.map_err(|fault| match fault {
++                    ReferencedPayloadFault::Missing => AuthorityError::BlobIntegrity("referenced payload is missing"),
++                    ReferencedPayloadFault::Invalid => AuthorityError::BlobIntegrity("referenced payload does not match its reference"),
++                    ReferencedPayloadFault::Store(error) => AuthorityError::Store(error),
++                })?;
++            }
++        }
++        Ok(())
++    }
++}
++
++impl CheckInReplaySource for CommittedReplay {
++    async fn next_batch(&mut self, context: &OperationContext<'_>) -> Result<Option<Vec<u8>>, AuthorityError> {
++        let Some((original, mut rows)) = self.commits.pop_front() else { return Ok(None) };
++        let mut bytes: u64 = rows.iter().map(restored_payload_bytes).sum();
++        if bytes > context.limits().max_operation_bytes {
++            return Err(AuthorityError::ResourceLimit("operation byte"));
++        }
++        if let Some(original) = original {
++            self.restore(&mut rows, context).await?;
++            return directory::os_spr::atomic_hub::encode_checkpoint_replay([(Some(&original), rows.as_slice())])
++                .map(Some)
++                .map_err(|error| AuthorityError::Codec { stage: semio_hub_artifact_authority::ArtifactValidationStage::Input, message: error.into() });
++        }
++        while let Some((None, next)) = self.commits.front() {
++            let added: u64 = next.iter().map(restored_payload_bytes).sum();
++            if bytes.saturating_add(added) > CHECK_IN_REPLAY_BATCH_BYTES {
++                break;
++            }
++            bytes += added;
++            rows.extend(self.commits.pop_front().into_iter().flat_map(|(_, next)| next));
++        }
++        self.restore(&mut rows, context).await?;
++        let count = rows.len();
++        ordinary::encode_flattened(
++            [rows],
++            count,
++            |output, count| directory::os_spr::write_varint_u64(output, count as u64),
++            directory::os_spr::encode_envelope,
++            || context.checkpoint(),
++            semio_framework_async::yield_once,
++        )
++        .await
++        .map(Some)
++    }
++}
+diff -ruN a/🌎️hub/🗿️artifact-authority/📌️check-in/🦀️.rs b/🌎️hub/🗿️artifact-authority/📌️check-in/🦀️.rs
+--- a/🌎️hub/🗿️artifact-authority/📌️check-in/🦀️.rs	2026-12-23 05:21:38
++++ b/🌎️hub/🗿️artifact-authority/📌️check-in/🦀️.rs	2026-12-23 05:21:38
+@@ -32,23 +32,43 @@
+ /// 📥️ Owned authority input of one Check In: the active checkpoint's own pair, its id as the parent,
+ /// and the committed ledger stream between that checkpoint's baseline and `head`.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct CheckInMaterialization {
++pub struct CheckInMaterialization<L = Vec<u8>> {
+     pub descriptor: DocumentDescriptor,
+     pub scope: DocumentScope,
+     pub parent_checkpoint_id: ArtifactHash,
+     pub base_pair: ArtifactPair,
+     pub head: ArtifactFrontier,
+-    pub envelopes: Vec<u8>,
++    pub envelopes: L,
+ }
+ 
++/// 📚️ The ledger stream of one Check In as successive replay batches, so only one batch is ever held.
++pub trait CheckInReplaySource: Send {
++    /// ⏭️ The next encoded batch in ledger order; `None` once the head is reached.
++    async fn next_batch(&mut self, context: &OperationContext<'_>) -> Result<Option<Vec<u8>>, AuthorityError>;
++}
++
++impl CheckInReplaySource for Vec<u8> {
++    async fn next_batch(&mut self, _context: &OperationContext<'_>) -> Result<Option<Vec<u8>>, AuthorityError> {
++        Ok(Some(std::mem::take(self)).filter(|batch| !batch.is_empty()))
++    }
++}
++
++fn validate_batch(batch: Option<Vec<u8>>, context: &OperationContext<'_>) -> Result<Vec<u8>, AuthorityError> {
++    let batch = batch.filter(|batch| !batch.is_empty()).ok_or(AuthorityError::InvalidOperationOrder)?;
++    if u64::try_from(batch.len()).map_or(true, |length| length > AUTHORITY_MAX_OPERATION_BYTES.min(context.limits().max_operation_bytes)) {
++        return Err(AuthorityError::ResourceLimit("operation byte"));
++    }
++    Ok(batch)
++}
++
+ /// 🏗️ The Check In half of the hub's canonical authority.
+ pub trait ReplayingArtifactAuthority {
+     /// 📌️ Folds the ledger stream onto the base pair, validates both sides, and transfers one
+     /// checkpoint candidate whose baseline is exactly `head`.
+-    async fn materialize_check_in(&self, request: CheckInMaterialization, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError>;
++    async fn materialize_check_in<L: CheckInReplaySource>(&self, request: CheckInMaterialization<L>, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError>;
+ }
+ 
+-fn validate_check_in(request: &CheckInMaterialization, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
++fn validate_check_in<L>(request: &CheckInMaterialization<L>, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
+     if request.scope.space_id != request.descriptor.space_id || request.scope.document_id != request.descriptor.document_id {
+         return Err(AuthorityError::InvalidScope);
+     }
+@@ -61,12 +81,6 @@
+     if request.base_pair.pack.is_empty() || request.base_pair.spr.is_empty() {
+         return Err(AuthorityError::Codec { stage: ArtifactValidationStage::Input, message: "pack and SPR must both be nonempty".to_string() });
+     }
+-    if request.envelopes.is_empty() {
+-        return Err(AuthorityError::InvalidOperationOrder);
+-    }
+-    if u64::try_from(request.envelopes.len()).map_or(true, |length| length > AUTHORITY_MAX_OPERATION_BYTES.min(context.limits().max_operation_bytes)) {
+-        return Err(AuthorityError::ResourceLimit("operation byte"));
+-    }
+     validate_pair_budget(&request.base_pair, context.limits(), ArtifactValidationStage::Input)
+ }
+ 
+@@ -75,9 +89,10 @@
+     C: TrustedArtifactCatalog,
+     C::Codec: TrustedArtifactReplayCodec,
+ {
+-    async fn materialize_check_in(&self, request: CheckInMaterialization, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError> {
++    async fn materialize_check_in<L: CheckInReplaySource>(&self, mut request: CheckInMaterialization<L>, context: &OperationContext<'_>) -> Result<CheckpointCandidate, AuthorityError> {
+         context.checkpoint()?;
+         validate_check_in(&request, context)?;
++        let mut batch = validate_batch(request.envelopes.next_batch(context).await?, context)?;
+         let descriptor_digest = descriptor_digest_v1(&request.descriptor).map_err(|error| AuthorityError::InvalidDescriptor(error.to_string()))?;
+         let required_identity = TrustedArtifactIdentity::from_descriptor(&request.descriptor);
+         let codec = self.catalog.resolve(&required_identity).await?;
+@@ -91,7 +106,12 @@
+         if !canonical_line.starts_with("trunk-") {
+             return Err(AuthorityError::InvalidScope);
+         }
+-        let pair = codec.replay_envelopes(request.base_pair, &request.envelopes, context).await?;
++        let mut pair = request.base_pair;
++        loop {
++            pair = codec.replay_envelopes(pair, &batch, context).await?;
++            let Some(next) = request.envelopes.next_batch(context).await? else { break };
++            batch = validate_batch(Some(next), context)?;
++        }
+         validate_pair_budget(&pair, context.limits(), ArtifactValidationStage::Output)?;
+         codec.validate_pair(&pair, ArtifactValidationStage::Output, context).await?;
+         if pair.pack.is_empty() || pair.spr.is_empty() {
+diff -ruN a/🌎️hub/📦️packages/🦀️rust/Cargo.toml b/🌎️hub/📦️packages/🦀️rust/Cargo.toml
+--- a/🌎️hub/📦️packages/🦀️rust/Cargo.toml	2026-12-23 05:23:45
++++ b/🌎️hub/📦️packages/🦀️rust/Cargo.toml	2026-12-23 05:23:45
+@@ -57,6 +57,7 @@
+ db = { path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/📦️packages/🦀️rust", package = "semio-os-kernel-db" }
+ 
+ [dev-dependencies]
++blake3 = "1.8.2"
+ semio-hub-artifact-authority = { workspace = true, features = ["testkit"] }
+ semio-hub-directory = { workspace = true, features = ["testkit"] }
+ semio-hub-inference-runtime = { workspace = true, features = ["integration-fixtures"] }
+diff -ruN a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs	2026-12-23 05:23:45
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs	2026-12-23 05:23:45
+@@ -25,6 +25,10 @@
+ 
+ include!("🧰️law-harness/🦀️.rs");
+ 
++#[cfg(feature = "integration-fixtures")]
++#[path = "🫥️referenced-payload-laws/🦀️.rs"]
++mod referenced_payload_laws;
++
+ #[path = "../../../🎲️hostile-generative/🦀️.rs"]
+ mod hostile_generative;
+ 
+diff -ruN a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧰️law-harness/🦀️.rs b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧰️law-harness/🦀️.rs
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧰️law-harness/🦀️.rs	2026-12-23 05:23:45
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧰️law-harness/🦀️.rs	2026-12-23 05:23:45
+@@ -59,10 +59,15 @@
+ /// genesis checkpoint published, one Author, one Spectator and a separate owner.
+ #[cfg(feature = "integration-fixtures")]
+ async fn check_in_fixture(label: &str) -> CheckInFixture {
++    check_in_fixture_on(label, test_state().await).await
++}
++
++/// 🗄️ [`check_in_fixture`] on a given hub state, e.g. one whose stores outlive a restart.
++#[cfg(feature = "integration-fixtures")]
++async fn check_in_fixture_on(label: &str, mut state: HubState) -> CheckInFixture {
+     use semio_hub_trusted_catalog_fixtures as trusted_catalog_fixture;
+     let profile = trusted_catalog_fixture::verified_gis_map_integration_profile(&trusted_catalog_fixture::unique_profile_root(&format!("check-in-{label}"))).await.expect("verified GIS Map check-in profile");
+     let selection = profile.binding().selection().clone();
+-    let mut state = test_state().await;
+     let author_email = format!("check-in-{label}-author@example.test");
+     let author = issue_test_session(&state, &author_email).await;
+     let spectator = issue_test_session(&state, &format!("check-in-{label}-spectator@example.test")).await;
+diff -ruN a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs	1970-01-01 01:00:00
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs	2026-12-23 05:23:45
+@@ -0,0 +1,143 @@
++//! 🫥️ Referenced operation payloads over the real hub: refused until stored as named, kept as references across a
++//! restart, and checked in byte for byte like the inline edits. The `blake3` crate is the third-party address oracle.
++
++use super::*;
++use directory::os_directory::DocumentCheckInPhaseV1;
++use futures::{SinkExt as _, StreamExt as _};
++use protocol::payload_reference::{REFERENCED_PAYLOAD_SCHEMA_PREFIX, REFERENCED_PAYLOAD_BYTES};
++use protocol::{AckStage, ApplyOutcome, ClientFrame, Lane, ServerFrame};
++use semio_hub_directory_sqlite::SqliteDirectory;
++use semio_hub_route_testkit::{client_binary, document_socket_request, install_document_open_catalog_for_test, issue_and_exchange_document_open_plan_for_test, next_server_frame_at, run_socket_test, spawn_restartable_server, stop_recovery_server, test_state_with_directory};
++use tokio_tungstenite::connect_async;
++
++/// 🔗️ `envelope` with both payloads replaced by references, and the bytes its sender must store.
++fn referenced(envelope: &MutationEnvelope) -> (MutationEnvelope, Vec<Vec<u8>>) {
++    let mut row = envelope.clone();
++    let mut blobs = Vec::new();
++    for (schema, payload) in [(&mut row.diff.schema, &mut row.diff.payload), (&mut row.inverse.schema, &mut row.inverse.payload)] {
++        let mut reference = blake3::hash(payload).as_bytes().to_vec();
++        reference.extend_from_slice(&(payload.len() as u64).to_le_bytes());
++        assert_eq!(reference.len(), REFERENCED_PAYLOAD_BYTES);
++        schema.0 = format!("{REFERENCED_PAYLOAD_SCHEMA_PREFIX}{}", schema.0);
++        blobs.push(std::mem::replace(payload, reference));
++    }
++    (row, blobs)
++}
++
++async fn store(addr: SocketAddr, space_id: &str, token: &str, bytes: &[u8], address: &str) -> u16 {
++    let authorization = format!("Bearer {token}");
++    raw_http_request(addr, "PUT", &format!("/spaces/{space_id}/blobs/{address}"), &[("Authorization", authorization.as_str()), ("Content-Type", "application/octet-stream")], bytes).await.status
++}
++
++async fn submit<S>(socket: &mut S, batch: u64, envelopes: Vec<MutationEnvelope>) -> (ApplyOutcome, Vec<u8>)
++where
++    S: futures::Sink<tokio_tungstenite::tungstenite::Message> + futures::Stream<Item = Result<tokio_tungstenite::tungstenite::Message, tokio_tungstenite::tungstenite::Error>> + Unpin,
++    <S as futures::Sink<tokio_tungstenite::tungstenite::Message>>::Error: std::fmt::Debug,
++{
++    socket.send(client_binary(&ClientFrame::Commands { batch_id: batch, envelopes }, Lane::Command).await).await.expect("submit");
++    loop {
++        if let ServerFrame::Ack { batch_id, mut stages, .. } = next_server_frame_at(socket, "referenced batch ack").await {
++            assert_eq!(batch_id, batch);
++            let Some(AckStage::Applied { outcome }) = stages.pop() else { panic!("batch {batch} has no applied stage") };
++            let messages = match outcome.as_ref() {
++                ApplyOutcome::Rejected { messages, .. } => messages.clone(),
++                _ => Vec::new(),
++            };
++            return (*outcome, messages);
++        }
++    }
++}
++
++fn assert_refused(answer: (ApplyOutcome, Vec<u8>), expected: &serde_json::Value, warning: bool) {
++    let (code, reason) = (expected["code"].as_str().expect("code"), expected["reason"].as_str().expect("reason"));
++    let message = if warning { protocol::MutationMessage::warning(code, reason) } else { protocol::MutationMessage::error(code, reason) };
++    assert!(matches!(&answer.0, ApplyOutcome::Rejected { reason: given, .. } if given == reason), "{:?}", answer.0);
++    assert_eq!(answer.1, semio_hub_route_models::document_socket::encode_messages(&[message]));
++}
++
++#[test]
++fn referenced_payloads_survive_a_restart_and_check_in_like_the_inline_edits() {
++    run_socket_test(|| async {
++        let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🫥️referenced-payload/🔣️.json")).expect("referenced payload law");
++        let dir = tempdir("referenced-payload");
++        std::fs::create_dir_all(&dir).expect("law directory");
++        let path = dir.join("directory.sqlite");
++        let directory = SqliteDirectory::connect(path.to_str().expect("path")).await.expect("file directory");
++        let mut fixture = check_in_fixture_on("referenced", test_state_with_directory(dir.join("db"), directory, 1024, 256).await).await;
++        let descriptor = fixture.state.directory.get_document_descriptor(&fixture.scope).await.expect("descriptor read").expect("descriptor");
++        install_document_open_catalog_for_test(&mut fixture.state, &descriptor);
++        let ids: Vec<&str> = law["mapPositions"].as_array().expect("positions").iter().map(|id| id.as_str().expect("id")).collect();
++        let mut ledger = check_in_map_edits(&fixture, &ids).await;
++        let (space_id, document_id) = (fixture.scope.space_id.clone(), fixture.scope.document_id.clone());
++        let (plan, grant) = issue_and_exchange_document_open_plan_for_test(&fixture.state, &fixture.author.token, &fixture.scope, "client:referenced").await;
++        for row in &mut ledger {
++            row.actor = protocol::ActorId(grant.actor_id.clone());
++        }
++        let mut hash = [0_u8; 32];
++        for (index, byte) in hash.iter_mut().enumerate() {
++            *byte = u8::from_str_radix(&descriptor.pack_schema_hash[index * 2..index * 2 + 2], 16).expect("schema hash");
++        }
++        let chosen: Vec<usize> = law["referencedEdits"].as_array().expect("edits").iter().map(|index| index.as_u64().expect("index") as usize).collect();
++        let mut blobs = Vec::new();
++        let sent: Vec<MutationEnvelope> = ledger
++            .iter()
++            .enumerate()
++            .map(|(index, envelope)| {
++                let mut row = envelope.clone();
++                if chosen.contains(&index) {
++                    let (next, stored) = referenced(envelope);
++                    row = next;
++                    blobs.extend(stored);
++                }
++                row.document_id = WireArtifactId(document_id.clone());
++                row
++            })
++            .collect();
++
++        let (addr, shutdown, server) = spawn_restartable_server(fixture.state.clone()).await;
++        let url = format!("ws://{addr}/scopes/{space_id}%2F{document_id}/document/ws?surface={}", plan.surface.surface_id);
++        let (mut socket, _) = connect_async(document_socket_request(&url, &fixture.author.token)).await.expect("author socket");
++        let hello = ClientFrame::SocketHelloV1 { wire_version: 1, protocol_version: 1, schema: descriptor.artifact_schema.clone(), pack_schema_hash: hash, resume_token: None, frontier: None };
++        socket.send(client_binary(&hello, Lane::Command).await).await.expect("hello");
++        while !matches!(next_server_frame_at(&mut socket, "session").await, ServerFrame::Session { .. }) {}
++
++        assert_refused(submit(&mut socket, 1, sent.clone()).await, &law["refusals"]["missing"], true);
++        for bytes in &blobs {
++            let address = blake3::hash(bytes).to_hex().to_string();
++            assert_ne!(store(addr, &space_id, &fixture.spectator.token, bytes, &address).await, 200, "a spectator stores nothing");
++            assert_ne!(store(addr, &space_id, &fixture.author.token, b"tampered", &address).await, 200, "other bytes are refused at this address");
++        }
++        assert_refused(submit(&mut socket, 2, sent.clone()).await, &law["refusals"]["missing"], true);
++        for bytes in &blobs {
++            assert_eq!(store(addr, &space_id, &fixture.author.token, bytes, &blake3::hash(bytes).to_hex().to_string()).await, 200);
++        }
++        let mut lying = sent.clone();
++        lying[chosen[0]].diff.payload[32] ^= 1;
++        assert_refused(submit(&mut socket, 3, lying).await, &law["refusals"]["invalid"], false);
++        assert_eq!(fixture.handle.frontier().await.expect("frontier").commit_seq, 0, "a refused batch commits nothing");
++        let accepted = submit(&mut socket, 4, sent.clone()).await;
++        assert!(matches!(accepted.0, ApplyOutcome::Accepted), "{:?}", accepted.0);
++        socket.close(None).await.expect("close");
++        drop(socket);
++
++        let CheckInFixture { state, author, spectator, scope, handle, genesis, pack, spr, _profile } = fixture;
++        let (authority, catalog) = (state.artifact_authority.clone(), state.verified_catalog.clone());
++        drop(handle);
++        stop_recovery_server(state, shutdown, server).await;
++        let directory = SqliteDirectory::connect(path.to_str().expect("path")).await.expect("reopened directory");
++        let mut state = test_state_with_directory(dir.join("db"), directory, 1024, 256).await;
++        state.artifact_authority = authority;
++        state.openable_catalog = catalog.clone();
++        state.verified_catalog = catalog;
++        let handle = state.ensure_document(&db_artifact_id(&scope)).await.expect("reopened document");
++        let snapshot = handle.checkpoint_publication_snapshot().await.expect("snapshot");
++        let head = directory::os_directory::io::binary::artifact_hash::encode_edited_artifact_frontier_v1(&ledger_artifact_frontier(&scope, &snapshot).expect("head")).expect("wire head");
++        let fixture = CheckInFixture { state, author, spectator, scope, handle, genesis, pack, spr, _profile };
++        let addr = spawn_server(fixture.state.clone()).await;
++        let (code, status) = check_in_until_terminal(addr, &fixture, &fixture.author.token, "33333333333333333333333333333333", &head).await;
++        let status = status.unwrap_or_else(|| panic!("check-in refused with {code}"));
++        assert_eq!(status.phase, DocumentCheckInPhaseV1::Ready, "check-in ended {status:?}");
++        let cold = check_in_cold_pair(addr, &fixture).await;
++        assert_eq!((cold.pair().pack.clone(), cold.pair().spr.clone()), check_in_replica_pair(&fixture, &ledger).await, "the referenced ledger checks in like the inline one");
++    });
++}
+diff -ruN a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json	1970-01-01 01:00:00
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json	2026-12-23 05:23:45
+@@ -0,0 +1,9 @@
++{
++  "schema": "semio.hub.referenced-payload-law/v1",
++  "mapPositions": ["43", "44", "45"],
++  "referencedEdits": [0, 1],
++  "refusals": {
++    "missing": { "code": "sync.blob-missing", "reason": "The content of this edit is not uploaded yet. / Der Inhalt dieser Änderung ist noch nicht hochgeladen." },
++    "invalid": { "code": "sync.blob-invalid", "reason": "The content of this edit does not match its reference. / Der Inhalt dieser Änderung passt nicht zu seiner Referenz." }
++  }
++}
+diff -ruN before/🌎️hub/🏗️bootstrap/🔌️document-socket/📦️original-upload/🦀️.rs after/🌎️hub/🏗️bootstrap/🔌️document-socket/📦️original-upload/🦀️.rs
+--- before/🌎️hub/🏗️bootstrap/🔌️document-socket/📦️original-upload/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/🏗️bootstrap/🔌️document-socket/📦️original-upload/🦀️.rs	2026-12-23 05:27:01
+@@ -53,6 +53,8 @@
+                 if !guard.is_current(deadline()).await {return error(request_id,ErrorCode::StaleFrontier)}
+                 let committed=match state.db.storage().await.payload().await.put(pages).await {Ok(value)=>value,Err(_)=>return error(request_id,ErrorCode::Unavailable)};
+                 if committed!=address || !guard.is_current(deadline()).await {return error(request_id,ErrorCode::Corrupt)}
++                let SocketAudienceV1::Document(scope)=&live.record.audience else {return error(request_id,ErrorCode::Unavailable)};
++                if state.directory.bind_space_payload(&scope.space_id,&committed.to_string()).await.is_err() {return error(request_id,ErrorCode::Unavailable)}
+                 drop(guard);
+                 UploadServer::Committed{request_id,length:capture.length,hash:address.0}
+             }
+diff -ruN before/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs after/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs
+--- before/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs	2026-12-23 05:27:01
+@@ -322,7 +322,7 @@
+                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: error.to_string(), messages: messages_for_error(&error) }) }], frontier };
+                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
+             }
+-            if let Err(fault) = admit_referenced_payloads(state, &envelopes).await {
++            if let Err(fault) = admit_referenced_payloads(state, &space_id, &envelopes).await {
+                 let (reason, messages) = referenced_payload_refusal(fault);
+                 let frontier = best_effort_frontier(handle).await;
+                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
+@@ -854,7 +854,7 @@
+                                 }
+                                 Err(_) => break,
+                             };
+-                            if let Err(fault) = admit_referenced_payloads(&state, &batch.envelopes).await {
++                            if let Err(fault) = admit_referenced_payloads(&state, &scope.space_id, &batch.envelopes).await {
+                                 let (reason, messages) = referenced_payload_refusal(fault);
+                                 let frontier = best_effort_frontier(&handle).await;
+                                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
+diff -ruN before/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs after/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs
+--- before/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs	2026-12-23 05:27:01
+@@ -1,6 +1,7 @@
+ //! 🛣️ The `pair_blobs` handlers that act over `HubState`.
+ 
+ use std::sync::Arc;
++use semio_hub_directory::SpaceDirectory as _;
+ use semio_hub_ledgers::pair_blobs::{BlobRecord, CanonicalPairHttpControl, CanonicalPairHttpRequest, DocumentStatusResponse, canonical_pair_error_status, canonical_pair_request_admission, db_io_pages_into_http_body, db_io_payload_source_into_http_body, receive_http_blob_upload};
+ use axum::body::{Body, Bytes};
+ use semio_hub_lag_rebootstrap::{CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE, CanonicalPairTerminal, REBOOTSTRAP_DEADLINE_MS, RebootstrapContext, RebootstrapProgress, RebootstrapProgressStage, RebootstrapTransferControl, append_canonical_pair_data, append_canonical_pair_header, append_canonical_pair_terminal, canonical_pair_etag};
+@@ -146,6 +147,7 @@
+     if computed != addressed {
+         return Err(StatusCode::INTERNAL_SERVER_ERROR);
+     }
++    state.directory.bind_space_payload(&space_id, &computed_hex).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+     Ok(Json(BlobRecord { hash: computed_hex, media_type, size: size as i64 }))
+ }
+ 
+@@ -154,6 +156,9 @@
+         return Err(StatusCode::UNAUTHORIZED);
+     }
+     let content_hash = parse_content_hash(&hash).ok_or(StatusCode::BAD_REQUEST)?;
++    if !state.directory.space_holds_payload(&space_id, &content_hash.to_string()).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)? {
++        return Err(StatusCode::NOT_FOUND);
++    }
+     let storage = state.db.storage().await;
+     let payload = storage.payload().await;
+     let (length, body) = match payload.open_payload_source(&content_hash).await {
+@@ -172,6 +177,11 @@
+         return StatusCode::UNAUTHORIZED;
+     }
+     let Some(content_hash) = parse_content_hash(&hash) else { return StatusCode::BAD_REQUEST };
++    match state.directory.space_holds_payload(&space_id, &content_hash.to_string()).await {
++        Ok(true) => {}
++        Ok(false) => return StatusCode::NOT_FOUND,
++        Err(_) => return StatusCode::SERVICE_UNAVAILABLE,
++    }
+     match state.db.storage().await.payload().await.contains(&content_hash).await {
+         Ok(true) => StatusCode::OK,
+         Ok(false) => StatusCode::NOT_FOUND,
+diff -ruN before/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs after/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs
+--- before/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/🏗️bootstrap/🫥️referenced-payload/🦀️.rs	2026-12-23 05:27:01
+@@ -3,6 +3,7 @@
+ //! replay batch at a time.
+ 
+ use db::storage::PayloadStorage as _;
++use semio_hub_directory::SpaceDirectory as _;
+ use directory::os_spr::atomic_hub::AtomicWalEdit;
+ use protocol::payload_reference::{payload_reference, restore_payload, PayloadReference, PayloadSlot, PAYLOAD_SLOTS};
+ use protocol::MutationEnvelope;
+@@ -52,13 +53,16 @@
+     payload_reference(envelope, slot).map_err(|_| ReferencedPayloadFault::Invalid)
+ }
+ 
+-/// 🔎️ Whether the store holds every payload `envelopes` name, one at a time; inline batches read nothing.
+-pub(crate) async fn admit_referenced_payloads(state: &HubState, envelopes: &[MutationEnvelope]) -> Result<(), ReferencedPayloadFault> {
++/// 🔎️ Whether `space_id` holds every payload `envelopes` name, verified one at a time; inline batches read nothing.
++pub(crate) async fn admit_referenced_payloads(state: &HubState, space_id: &str, envelopes: &[MutationEnvelope]) -> Result<(), ReferencedPayloadFault> {
+     let mut seen = HashSet::new();
+     for envelope in envelopes {
+         for slot in PAYLOAD_SLOTS {
+             if let Some(named) = reference(envelope, slot)? {
+                 if seen.insert((named.hash, named.length)) {
++                    if !state.directory.space_holds_payload(space_id, &named.address()).await.map_err(|error| ReferencedPayloadFault::Store(error.to_string()))? {
++                        return Err(ReferencedPayloadFault::Missing);
++                    }
+                     read(state, &named).await?;
+                 }
+             }
+diff -ruN before/🌎️hub/📇️directory/🌐️neo4j/🏘️spaces/🦀️.rs after/🌎️hub/📇️directory/🌐️neo4j/🏘️spaces/🦀️.rs
+--- before/🌎️hub/📇️directory/🌐️neo4j/🏘️spaces/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🌐️neo4j/🏘️spaces/🦀️.rs	2026-12-23 05:27:01
+@@ -4,6 +4,15 @@
+ 
+ //#region Spaces
+ impl SpaceDirectory for Neo4jDirectory {
++    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
++        self.graph.run(query("MERGE (:SpacePayload {spaceId: $space_id, hash: $hash})").param("space_id", space_id).param("hash", hash)).await.map_err(backend)
++    }
++
++    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
++        let mut result = self.graph.execute(query("MATCH (p:SpacePayload {spaceId: $space_id, hash: $hash}) RETURN p LIMIT 1").param("space_id", space_id).param("hash", hash)).await.map_err(backend)?;
++        Ok(result.next().await.map_err(backend)?.is_some())
++    }
++
+     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
+         let mut result = self.graph.execute(query("MATCH (s:Space {id: $space_id}) RETURN s AS s").param("space_id", space_id)).await.map_err(backend)?;
+         match result.next().await.map_err(backend)? {
+diff -ruN before/🌎️hub/📇️directory/🐘️postgres/🏘️spaces/🦀️.rs after/🌎️hub/📇️directory/🐘️postgres/🏘️spaces/🦀️.rs
+--- before/🌎️hub/📇️directory/🐘️postgres/🏘️spaces/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🐘️postgres/🏘️spaces/🦀️.rs	2026-12-23 05:27:01
+@@ -4,6 +4,15 @@
+ 
+ //#region Spaces
+ impl SpaceDirectory for PostgresDirectory {
++    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
++        sqlx_core::query::query("INSERT INTO hub_space_payload (space_id, hash) VALUES ($1, $2) ON CONFLICT (space_id, hash) DO NOTHING").bind(space_id).bind(hash).execute(&self.pool).await.map(|_| ()).map_err(backend)
++    }
++
++    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
++        let held: Option<(i32,)> = sqlx_core::query_as::query_as("SELECT 1 FROM hub_space_payload WHERE space_id = $1 AND hash = $2").bind(space_id).bind(hash).fetch_optional(&self.pool).await.map_err(backend)?;
++        Ok(held.is_some())
++    }
++
+     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
+         let row: Option<(String, String, String, i64, String, String)> =
+             sqlx_core::query_as::query_as("SELECT id, name, owner_user_id, created_at, kind, visibility FROM hub_space WHERE id = $1").bind(space_id).fetch_optional(&self.pool).await.map_err(backend)?;
+diff -ruN before/🌎️hub/📇️directory/🐘️postgres/📽️projections/🦀️.rs after/🌎️hub/📇️directory/🐘️postgres/📽️projections/🦀️.rs
+--- before/🌎️hub/📇️directory/🐘️postgres/📽️projections/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🐘️postgres/📽️projections/🦀️.rs	2026-12-23 05:27:01
+@@ -76,6 +76,7 @@
+                 sqlx_core::query::query("DELETE FROM hub_document_descriptor WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
+                 sqlx_core::query::query("DELETE FROM hub_space_membership WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
+                 sqlx_core::query::query("DELETE FROM hub_space_invite WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
++                sqlx_core::query::query("DELETE FROM hub_space_payload WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
+                 sqlx_core::query::query("DELETE FROM hub_space WHERE id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
+             }
+             DirectoryEventBody::MemberUpserted { space_id, user_id, role } => {
+diff -ruN before/🌎️hub/📇️directory/🐘️postgres/🗃️table-schema/🦀️.rs after/🌎️hub/📇️directory/🐘️postgres/🗃️table-schema/🦀️.rs
+--- before/🌎️hub/📇️directory/🐘️postgres/🗃️table-schema/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🐘️postgres/🗃️table-schema/🦀️.rs	2026-12-23 05:27:01
+@@ -155,6 +155,11 @@
+     FOREIGN KEY (space_id, document_id) REFERENCES hub_document_descriptor(space_id, document_id) ON DELETE CASCADE
+ );
+ 
++CREATE TABLE IF NOT EXISTS hub_space_payload (
++    space_id TEXT NOT NULL,
++    hash TEXT NOT NULL,
++    PRIMARY KEY (space_id, hash)
++);
+ CREATE TABLE IF NOT EXISTS hub_space_invite (
+     id TEXT PRIMARY KEY,
+     selector TEXT NOT NULL UNIQUE,
+diff -ruN before/🌎️hub/📇️directory/🔀️dispatch/🦀️.rs after/🌎️hub/📇️directory/🔀️dispatch/🦀️.rs
+--- before/🌎️hub/📇️directory/🔀️dispatch/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🔀️dispatch/🦀️.rs	2026-12-23 05:27:01
+@@ -337,6 +337,22 @@
+ }
+ 
+ impl SpaceDirectory for HubDirectories {
++    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
++        match self {
++            Self::Sqlite(inner) => inner.bind_space_payload(space_id, hash).await,
++            Self::Postgres(inner) => inner.bind_space_payload(space_id, hash).await,
++            Self::Neo4j(inner) => inner.bind_space_payload(space_id, hash).await,
++        }
++    }
++
++    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
++        match self {
++            Self::Sqlite(inner) => inner.space_holds_payload(space_id, hash).await,
++            Self::Postgres(inner) => inner.space_holds_payload(space_id, hash).await,
++            Self::Neo4j(inner) => inner.space_holds_payload(space_id, hash).await,
++        }
++    }
++
+     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
+         match self {
+             Self::Sqlite(inner) => inner.get_space(space_id).await,
+diff -ruN before/🌎️hub/📇️directory/🔌️port/🏘️spaces/🦀️.rs after/🌎️hub/📇️directory/🔌️port/🏘️spaces/🦀️.rs
+--- before/🌎️hub/📇️directory/🔌️port/🏘️spaces/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🔌️port/🏘️spaces/🦀️.rs	2026-12-23 05:27:01
+@@ -26,6 +26,10 @@
+     /// 🏛️ One keyset-ordered bounded administration member window (`user_id ASC`), projected to
+     /// display columns inside the backend so no credential-bearing record is ever constructed.
+     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>>;
++    /// 📎️ Records that the payload addressed by `hash` was uploaded to `space_id`; idempotent.
++    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()>;
++    /// 🔑️ Whether `space_id` may reference and read the payload addressed by `hash`.
++    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool>;
+ }
+ //#endregion SpaceDirectory
+ 
+diff -ruN before/🌎️hub/📇️directory/🪶️sqlite/🏘️spaces/🦀️.rs after/🌎️hub/📇️directory/🪶️sqlite/🏘️spaces/🦀️.rs
+--- before/🌎️hub/📇️directory/🪶️sqlite/🏘️spaces/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🪶️sqlite/🏘️spaces/🦀️.rs	2026-12-23 05:27:01
+@@ -4,6 +4,15 @@
+ 
+ //#region Spaces
+ impl SpaceDirectory for SqliteDirectory {
++    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
++        self.lock()?.execute("INSERT OR IGNORE INTO hub_space_payload (space_id, hash) VALUES (?1, ?2)", rusqlite::params![space_id, hash]).map(|_| ()).map_err(backend)
++    }
++
++    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
++        let held: Option<i64> = self.lock()?.query_row("SELECT 1 FROM hub_space_payload WHERE space_id = ?1 AND hash = ?2", rusqlite::params![space_id, hash], |row| row.get(0)).optional().map_err(backend)?;
++        Ok(held.is_some())
++    }
++
+     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
+         self.lock()?
+             .query_row("SELECT id, name, owner_user_id, created_at, kind, visibility FROM hub_space WHERE id = ?1", [space_id], |row| {
+diff -ruN before/🌎️hub/📇️directory/🪶️sqlite/📽️projections/🦀️.rs after/🌎️hub/📇️directory/🪶️sqlite/📽️projections/🦀️.rs
+--- before/🌎️hub/📇️directory/🪶️sqlite/📽️projections/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🪶️sqlite/📽️projections/🦀️.rs	2026-12-23 05:27:01
+@@ -80,6 +80,7 @@
+                 tx.execute("DELETE FROM hub_document_descriptor WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
+                 tx.execute("DELETE FROM hub_space_membership WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
+                 tx.execute("DELETE FROM hub_space_invite WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
++                tx.execute("DELETE FROM hub_space_payload WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
+                 tx.execute("DELETE FROM hub_space WHERE id = ?1", rusqlite::params![space_id]).map_err(backend)?;
+             }
+             DirectoryEventBody::MemberUpserted { space_id, user_id, role } => {
+diff -ruN before/🌎️hub/📇️directory/🪶️sqlite/🗃️table-schema/🦀️.rs after/🌎️hub/📇️directory/🪶️sqlite/🗃️table-schema/🦀️.rs
+--- before/🌎️hub/📇️directory/🪶️sqlite/🗃️table-schema/🦀️.rs	2026-12-23 05:26:27
++++ after/🌎️hub/📇️directory/🪶️sqlite/🗃️table-schema/🦀️.rs	2026-12-23 05:27:01
+@@ -168,6 +168,11 @@
+     connected_at INTEGER NOT NULL,
+     disconnected_at INTEGER
+ );
++CREATE TABLE IF NOT EXISTS hub_space_payload (
++    space_id TEXT NOT NULL,
++    hash TEXT NOT NULL,
++    PRIMARY KEY (space_id, hash)
++);
+ CREATE TABLE IF NOT EXISTS hub_space_invite (
+     id TEXT PRIMARY KEY,
+     selector TEXT NOT NULL UNIQUE,
+diff -ruN before/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs after/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs
+--- before/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs	2026-12-23 05:27:01
++++ after/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs	2026-12-23 05:27:01
+@@ -1,5 +1,7 @@
+ //! 🫥️ Referenced operation payloads over the real hub: refused until stored as named, kept as references across a
+-//! restart, and checked in byte for byte like the inline edits. The `blake3` crate is the third-party address oracle.
++//! restart, and checked in byte for byte like the inline edits; only the space they were uploaded to reads them, a
++//! spectator commits nothing and a payload damaged on disk fails the check-in. The `blake3` crate is the third-party
++//! address oracle.
+ 
+ use super::*;
+ use directory::os_directory::DocumentCheckInPhaseV1;
+@@ -29,6 +31,22 @@
+     raw_http_request(addr, "PUT", &format!("/spaces/{space_id}/blobs/{address}"), &[("Authorization", authorization.as_str()), ("Content-Type", "application/octet-stream")], bytes).await.status
+ }
+ 
++async fn download(addr: SocketAddr, space_id: &str, token: &str, address: &str) -> u16 {
++    let authorization = format!("Bearer {token}");
++    raw_http_request(addr, "GET", &format!("/spaces/{space_id}/blobs/{address}"), &[("Authorization", authorization.as_str())], &[]).await.status
++}
++
++/// 🤝️ A document socket past its hello, as the actor of its own open plan.
++macro_rules! join {
++    ($addr:expr, $space:expr, $document:expr, $surface:expr, $token:expr, $hello:expr) => {{
++        let url = format!("ws://{}/scopes/{}%2F{}/document/ws?surface={}", $addr, $space, $document, $surface);
++        let (mut socket, _) = connect_async(document_socket_request(&url, $token)).await.expect("document socket");
++        socket.send(client_binary($hello, Lane::Command).await).await.expect("hello");
++        while !matches!(next_server_frame_at(&mut socket, "session").await, ServerFrame::Session { .. }) {}
++        socket
++    }};
++}
++
+ async fn submit<S>(socket: &mut S, batch: u64, envelopes: Vec<MutationEnvelope>) -> (ApplyOutcome, Vec<u8>)
+ where
+     S: futures::Sink<tokio_tungstenite::tungstenite::Message> + futures::Stream<Item = Result<tokio_tungstenite::tungstenite::Message, tokio_tungstenite::tungstenite::Error>> + Unpin,
+@@ -95,11 +113,8 @@
+             .collect();
+ 
+         let (addr, shutdown, server) = spawn_restartable_server(fixture.state.clone()).await;
+-        let url = format!("ws://{addr}/scopes/{space_id}%2F{document_id}/document/ws?surface={}", plan.surface.surface_id);
+-        let (mut socket, _) = connect_async(document_socket_request(&url, &fixture.author.token)).await.expect("author socket");
+         let hello = ClientFrame::SocketHelloV1 { wire_version: 1, protocol_version: 1, schema: descriptor.artifact_schema.clone(), pack_schema_hash: hash, resume_token: None, frontier: None };
+-        socket.send(client_binary(&hello, Lane::Command).await).await.expect("hello");
+-        while !matches!(next_server_frame_at(&mut socket, "session").await, ServerFrame::Session { .. }) {}
++        let mut socket = join!(addr, space_id, document_id, plan.surface.surface_id, &fixture.author.token, &hello);
+ 
+         assert_refused(submit(&mut socket, 1, sent.clone()).await, &law["refusals"]["missing"], true);
+         for bytes in &blobs {
+@@ -108,9 +123,30 @@
+             assert_ne!(store(addr, &space_id, &fixture.author.token, b"tampered", &address).await, 200, "other bytes are refused at this address");
+         }
+         assert_refused(submit(&mut socket, 2, sent.clone()).await, &law["refusals"]["missing"], true);
++        let elsewhere = create_space_for_test(&fixture.state, &fixture.author.user_id, "Elsewhere", os_directory::DirectorySpaceKind::Studio, DirectorySpaceVisibility::Private).await;
++        upsert_member_for_test(&fixture.state, &elsewhere, "check-in-referenced-author@example.test", DirectorySpaceRole::Author).await;
+         for bytes in &blobs {
+-            assert_eq!(store(addr, &space_id, &fixture.author.token, bytes, &blake3::hash(bytes).to_hex().to_string()).await, 200);
++            let address = blake3::hash(bytes).to_hex().to_string();
++            assert_eq!(store(addr, &elsewhere, &fixture.author.token, bytes, &address).await, 200);
++            assert_eq!(download(addr, &elsewhere, &fixture.author.token, &address).await, 200);
++            assert_eq!(download(addr, &space_id, &fixture.author.token, &address).await, 404, "another space's upload is not readable here");
+         }
++        assert_refused(submit(&mut socket, 5, sent.clone()).await, &law["refusals"]["missing"], true);
++        for bytes in &blobs {
++            let address = blake3::hash(bytes).to_hex().to_string();
++            assert_eq!(store(addr, &space_id, &fixture.author.token, bytes, &address).await, 200);
++            assert_eq!(download(addr, &space_id, &fixture.author.token, &address).await, 200);
++        }
++        let (spectator_plan, spectator_grant) = issue_and_exchange_document_open_plan_for_test(&fixture.state, &fixture.spectator.token, &fixture.scope, "client:referenced-spectator").await;
++        let mut spectator_socket = join!(addr, space_id, document_id, spectator_plan.surface.surface_id, &fixture.spectator.token, &hello);
++        let spectated: Vec<MutationEnvelope> = sent.iter().cloned().map(|mut row| {
++            row.actor = protocol::ActorId(spectator_grant.actor_id.clone());
++            row
++        }).collect();
++        let refused = submit(&mut spectator_socket, 6, spectated).await.0;
++        assert!(matches!(refused, ApplyOutcome::Rejected { .. }), "a spectator commits nothing: {refused:?}");
++        spectator_socket.close(None).await.expect("spectator close");
++        drop(spectator_socket);
+         let mut lying = sent.clone();
+         lying[chosen[0]].diff.payload[32] ^= 1;
+         assert_refused(submit(&mut socket, 3, lying).await, &law["refusals"]["invalid"], false);
+@@ -134,6 +170,16 @@
+         let head = directory::os_directory::io::binary::artifact_hash::encode_edited_artifact_frontier_v1(&ledger_artifact_frontier(&scope, &snapshot).expect("head")).expect("wire head");
+         let fixture = CheckInFixture { state, author, spectator, scope, handle, genesis, pack, spr, _profile };
+         let addr = spawn_server(fixture.state.clone()).await;
++        let address = blake3::hash(&blobs[0]).to_hex().to_string();
++        let stored = dir.join("db").join("payload").join(&address[..2]).join(format!("{address}.bin"));
++        assert_eq!(std::fs::read(&stored).expect("stored payload"), blobs[0]);
++        let mut damaged = blobs[0].clone();
++        damaged[0] ^= 1;
++        std::fs::write(&stored, &damaged).expect("damage the stored payload");
++        let (code, status) = check_in_until_terminal(addr, &fixture, &fixture.author.token, "44444444444444444444444444444444", &head).await;
++        let status = status.unwrap_or_else(|| panic!("check-in refused with {code}"));
++        assert_eq!(status.phase, DocumentCheckInPhaseV1::Failed, "a damaged payload is detected: {status:?}");
++        std::fs::write(&stored, &blobs[0]).expect("repair the stored payload");
+         let (code, status) = check_in_until_terminal(addr, &fixture, &fixture.author.token, "33333333333333333333333333333333", &head).await;
+         let status = status.unwrap_or_else(|| panic!("check-in refused with {code}"));
+         assert_eq!(status.phase, DocumentCheckInPhaseV1::Ready, "check-in ended {status:?}");
+diff -ruN before/🌎️hub/🏗️bootstrap/🛡️guard/🔐️sessions/🦀️.rs after/🌎️hub/🏗️bootstrap/🛡️guard/🔐️sessions/🦀️.rs
+--- before/🌎️hub/🏗️bootstrap/🛡️guard/🔐️sessions/🦀️.rs	2026-12-23 05:37:22
++++ after/🌎️hub/🏗️bootstrap/🛡️guard/🔐️sessions/🦀️.rs	2026-12-23 05:37:22
+@@ -1,6 +1,6 @@
+ //! 🛣️ The `guard` handlers that act over `HubState`.
+ 
+-use semio_hub_ledgers::guard::{AdminPrincipalV1, AuthOutcome, admin_provider_digest, exact_admin_session_bearer};
++use semio_hub_ledgers::guard::{AdminPrincipalV1, AuthOutcome, admin_provider_digest, exact_admin_session_bearer, session_access_roles};
+ use directory::os_directory::access_policy::{DirectoryAccessActionV1, DirectoryAccessRoleV1};
+ use directory::os_directory::DocumentScope;
+ use axum::http::{HeaderMap, StatusCode};
+@@ -46,10 +46,15 @@
+     access_permits_in_space(state, &resolve_auth(state, space_id, document_id, token).await.access_roles(), DirectoryAccessActionV1::DocumentRead, space_id).await
+ }
+ 
+-/// 📦️ A space-scoped blob read or write under the declared policy: a share never reaches the
+-/// space's content-addressed store, and only a writer may add to it.
+-pub async fn authorized_for_blob(state: &HubState, space_id: &str, hash: &str, token: Option<&str>, action: DirectoryAccessActionV1) -> bool {
+-    access_permits_in_space(state, &resolve_auth(state, space_id, hash, token).await.access_roles(), action, space_id).await
++/// 📦️ A space-scoped blob read or write under the declared policy: only a signed-in session reaches the space's
++/// content-addressed store, never a share. `401` asks for a sign-in (no, unknown or expired session); `403` is final
++/// (the signed-in principal's role does not permit `action`).
++pub async fn authorize_blob(state: &HubState, space_id: &str, token: Option<&str>, action: DirectoryAccessActionV1) -> Result<(), StatusCode> {
++    let Some(Ok(HubCapability::Session(capability))) = token.map(HubCapability::parse) else { return Err(StatusCode::UNAUTHORIZED) };
++    let session = state.directory.authenticate_session(&capability).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?.ok_or(StatusCode::UNAUTHORIZED)?;
++    let role = state.directory.principal_role(space_id, session.principal()).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
++    let roles = role.map(|role| session_access_roles(session.session_kind, Some(role))).unwrap_or_default();
++    access_permits_in_space(state, &roles, action, space_id).await.then_some(()).ok_or(StatusCode::FORBIDDEN)
+ }
+ 
+ pub async fn authorized_for_canonical_pair(state: &HubState, scope: &DocumentScope, token: &str) -> bool {
+diff -ruN before/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs after/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs
+--- before/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs	2026-12-23 05:37:22
++++ after/🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/🦀️.rs	2026-12-23 05:37:22
+@@ -12,7 +12,7 @@
+ use axum::response::{IntoResponse, Response};
+ use axum::Json;
+ use axum::extract::{OriginalUri, Path, State};
+-use semio_hub_session_routes::guard::{authorized, authorized_for_blob, authorized_for_canonical_pair};
++use semio_hub_session_routes::guard::{authorized, authorize_blob, authorized_for_canonical_pair};
+ use semio_hub_runtime::support::{bearer, db_error_status, directory_error_status, parse_content_hash};
+ use semio_hub_runtime::presence::db_artifact_id;
+ use semio_hub_directory::DocumentDirectory;
+@@ -129,17 +129,13 @@
+ /// storage-computed hash means the client sent the wrong bytes for that address — a bad
+ /// request, distinct from a document CAS conflict.
+ pub async fn put_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Body) -> Result<Json<BlobRecord>, StatusCode> {
+-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
+-        return Err(StatusCode::UNAUTHORIZED);
+-    }
++    authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await?;
+     let addressed = parse_content_hash(&hash).filter(|address| address.to_string() == hash).ok_or(StatusCode::BAD_REQUEST)?;
+     let declared = headers.get(axum::http::header::CONTENT_LENGTH).map(|value| {
+         value.to_str().ok().and_then(|text| text.parse::<u64>().ok()).ok_or(StatusCode::BAD_REQUEST)
+     }).transpose()?;
+     let pages = receive_http_blob_upload(&addressed, declared, body).await.map_err(|error| db_error_status(&error))?;
+-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
+-        return Err(StatusCode::UNAUTHORIZED);
+-    }
++    authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await?;
+     let media_type = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("application/octet-stream").to_string();
+     let size = pages.len();
+     let computed = state.db.storage().await.payload().await.put(pages).await.map_err(|error| db_error_status(&error))?;
+@@ -152,9 +148,7 @@
+ }
+ 
+ pub async fn get_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>) -> Result<impl IntoResponse, StatusCode> {
+-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await {
+-        return Err(StatusCode::UNAUTHORIZED);
+-    }
++    authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await?;
+     let content_hash = parse_content_hash(&hash).ok_or(StatusCode::BAD_REQUEST)?;
+     if !state.directory.space_holds_payload(&space_id, &content_hash.to_string()).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)? {
+         return Err(StatusCode::NOT_FOUND);
+@@ -173,8 +167,8 @@
+ }
+ 
+ pub async fn head_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>) -> StatusCode {
+-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await {
+-        return StatusCode::UNAUTHORIZED;
++    if let Err(status) = authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await {
++        return status;
+     }
+     let Some(content_hash) = parse_content_hash(&hash) else { return StatusCode::BAD_REQUEST };
+     match state.directory.space_holds_payload(&space_id, &content_hash.to_string()).await {
+diff -ruN before/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs after/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs
+--- before/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs	2026-12-23 05:37:22
++++ after/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🫥️referenced-payload-laws/🦀️.rs	2026-12-23 05:37:22
+@@ -119,7 +119,8 @@
+         assert_refused(submit(&mut socket, 1, sent.clone()).await, &law["refusals"]["missing"], true);
+         for bytes in &blobs {
+             let address = blake3::hash(bytes).to_hex().to_string();
+-            assert_ne!(store(addr, &space_id, &fixture.spectator.token, bytes, &address).await, 200, "a spectator stores nothing");
++            assert_eq!(store(addr, &space_id, &fixture.spectator.token, bytes, &address).await, law["statuses"]["forbidden"], "a spectator stores nothing");
++            assert_eq!(store(addr, &space_id, "not-a-session", bytes, &address).await, law["statuses"]["signedOut"], "without a session the upload asks for a sign-in");
+             assert_ne!(store(addr, &space_id, &fixture.author.token, b"tampered", &address).await, 200, "other bytes are refused at this address");
+         }
+         assert_refused(submit(&mut socket, 2, sent.clone()).await, &law["refusals"]["missing"], true);
+@@ -129,7 +130,7 @@
+             let address = blake3::hash(bytes).to_hex().to_string();
+             assert_eq!(store(addr, &elsewhere, &fixture.author.token, bytes, &address).await, 200);
+             assert_eq!(download(addr, &elsewhere, &fixture.author.token, &address).await, 200);
+-            assert_eq!(download(addr, &space_id, &fixture.author.token, &address).await, 404, "another space's upload is not readable here");
++            assert_eq!(download(addr, &space_id, &fixture.author.token, &address).await, law["statuses"]["notHeld"], "another space's upload is not readable here");
+         }
+         assert_refused(submit(&mut socket, 5, sent.clone()).await, &law["refusals"]["missing"], true);
+         for bytes in &blobs {
+@@ -137,6 +138,11 @@
+             assert_eq!(store(addr, &space_id, &fixture.author.token, bytes, &address).await, 200);
+             assert_eq!(download(addr, &space_id, &fixture.author.token, &address).await, 200);
+         }
++        let stranger = issue_test_session(&fixture.state, "check-in-referenced-stranger@example.test").await;
++        let held = blake3::hash(&blobs[0]).to_hex().to_string();
++        assert_eq!(download(addr, &space_id, &stranger.token, &held).await, law["statuses"]["forbidden"], "a signed-in stranger reads nothing");
++        assert_eq!(download(addr, &space_id, "not-a-session", &held).await, law["statuses"]["signedOut"]);
++        assert_eq!(download(addr, &space_id, &fixture.spectator.token, &held).await, 200, "a spectator reads what the space holds");
+         let (spectator_plan, spectator_grant) = issue_and_exchange_document_open_plan_for_test(&fixture.state, &fixture.spectator.token, &fixture.scope, "client:referenced-spectator").await;
+         let mut spectator_socket = join!(addr, space_id, document_id, spectator_plan.surface.surface_id, &fixture.spectator.token, &hello);
+         let spectated: Vec<MutationEnvelope> = sent.iter().cloned().map(|mut row| {
+diff -ruN before/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json after/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json
+--- before/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json	2026-12-23 05:37:22
++++ after/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🧫️fixtures/🫥️referenced-payload/🔣️.json	2026-12-23 05:37:22
+@@ -2,6 +2,7 @@
+   "schema": "semio.hub.referenced-payload-law/v1",
+   "mapPositions": ["43", "44", "45"],
+   "referencedEdits": [0, 1],
++  "statuses": { "signedOut": 401, "forbidden": 403, "notHeld": 404 },
+   "refusals": {
+     "missing": { "code": "sync.blob-missing", "reason": "The content of this edit is not uploaded yet. / Der Inhalt dieser Änderung ist noch nicht hochgeladen." },
+     "invalid": { "code": "sync.blob-invalid", "reason": "The content of this edit does not match its reference. / Der Inhalt dieser Änderung passt nicht zu seiner Referenz." }

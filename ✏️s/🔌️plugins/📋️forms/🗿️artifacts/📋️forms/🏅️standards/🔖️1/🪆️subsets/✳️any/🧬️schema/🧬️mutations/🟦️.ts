@@ -17,6 +17,8 @@ import type { RenameStep } from "./✏️rename-step/🦠️mutation/🟦️.ts"
 import type { ReorderStep } from "./🔀reorder-step/🦠️mutation/🟦️.ts";
 import type { ReplaceBlock } from "./🔁replace-block/🦠️mutation/🟦️.ts";
 import type { ChangeBlockField } from "./🎛️change-block-field/🦠️mutation/🟦️.ts";
+import type { ChangeStepCondition } from "./🚦change-step-condition/🦠️mutation/🟦️.ts";
+import type { ChangeFormSetting } from "./🔧change-form-setting/🦠️mutation/🟦️.ts";
 
 
 
@@ -25,6 +27,7 @@ import type { ChangeBlockField } from "./🎛️change-block-field/🦠️mutati
 export interface ChangeStepDescription {
   id: string;
   newDescription: string | null;
+  expected?: { value: string | null } | null;
 }
 
 export type FormsMutation =
@@ -39,4 +42,6 @@ export type FormsMutation =
   | ({ mutation: 'replaceBlock' } & ReplaceBlock)
   | ({ mutation: 'changeBlockField' } & ChangeBlockField)
   | ({ mutation: 'changeFormTitle' } & ChangeFormTitle)
+  | ({ mutation: 'changeStepCondition' } & ChangeStepCondition)
+  | ({ mutation: 'changeFormSetting' } & ChangeFormSetting)
   | import('../📨️response/🟦️.ts').FormsResponseEvent;

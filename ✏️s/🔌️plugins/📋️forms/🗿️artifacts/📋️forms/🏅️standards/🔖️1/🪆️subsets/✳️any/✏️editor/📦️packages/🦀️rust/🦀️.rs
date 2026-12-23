@@ -25,5 +25,7 @@ mod mirror;
 pub use mirror::*;
 
 pub use semio_s_artifact_forms_forms_diff::question_extensions;
+pub use semio_s_artifact_forms_forms_diff::answering;
+pub use semio_s_artifact_forms_forms_diff::templates;
 
 pub use semio_s_artifact_forms_forms_config::forms_config;

@@ -161,6 +161,7 @@ impl TessellationJob {
         -> Result<(Option<semio_framework_mesh_engine::MeshData>, RetainedCloneProgress), ValueError> {
         use super::wire_preview::WirePreviewStep;
         if self.is_terminal() { return Ok((None, Default::default())); }
+        funded_deflection(self.deflection)?;
         let preview = self.wire_preview.as_mut().ok_or_else(|| ValueError::invariant("wire preview owner is absent"))?;
         let (step, receipt) = preview.step(body, source, revision, self.deflection, grant)?;
         self.funded_preview_units += receipt.copied_items;
@@ -199,6 +200,7 @@ impl TessellationJob {
     pub fn step_planar_funded(&mut self, body:&Body, root:PlanarPreviewRoot, members:Option<&[SolidId]>, revision:u64, grant:RetainedCloneGrant)
         -> Result<(Option<semio_framework_mesh_engine::MeshData>, RetainedCloneProgress), ValueError> {
         if self.is_terminal() { return Ok((None,Default::default())); }
+        funded_deflection(self.deflection)?;
         let preview=self.planar.as_mut().ok_or_else(||ValueError::invariant("planar preview cursor is absent"))?;
         let (event,receipt)=preview.advance(body,root,members,revision,grant)?;
         self.funded_preview_units+=receipt.copied_items;
@@ -256,6 +258,7 @@ impl TessellationJob {
     pub fn step_axial_face_preview(&mut self, body: &Body, face: FaceId, revision: u64, grant: RetainedCloneGrant)
         -> Result<(Option<semio_framework_mesh_engine::MeshData>, RetainedCloneProgress), ValueError> {
         if self.is_terminal() { return Ok((None, Default::default())); }
+        funded_deflection(self.deflection)?;
         let preview = self.axial_face.as_mut().ok_or_else(|| ValueError::invariant("axial face preview owner is absent"))?;
         let (step, receipt) = preview.step(body, face, revision, grant)?;
         self.funded_preview_units += receipt.copied_items;
@@ -331,7 +334,7 @@ impl TessellationJob {
     }
 
     fn seeded(deflection:f64,edge_order:Vec<EdgeId>,faces:Vec<FaceId>)->Self {
-        Self {topology:TopologyCursor::default(),deflection:deflection.max(1e-9),edge_cache:EdgeSampleCache::new(),vertices:Default::default(),standalone_vertex:None,vertex_units_done:0,curve_segments:0,plane_preview:false,conic_face:false,conic_picks:None,analytic_component:None,spline:None,surface_patch:None,axial_face:None,planar:None,wire_preview:None,funded_preview_units:0,edge_order,faces,edge_cursor:0,face_cursor:0,pack_cursor:0,transfer:Default::default(),report:Default::default(),phase:TessellationPhase::CollectingTopology}
+        Self {topology:TopologyCursor::default(),deflection,edge_cache:EdgeSampleCache::new(),vertices:Default::default(),standalone_vertex:None,vertex_units_done:0,curve_segments:0,plane_preview:false,conic_face:false,conic_picks:None,analytic_component:None,spline:None,surface_patch:None,axial_face:None,planar:None,wire_preview:None,funded_preview_units:0,edge_order,faces,edge_cursor:0,face_cursor:0,pack_cursor:0,transfer:Default::default(),report:Default::default(),phase:TessellationPhase::CollectingTopology}
     }
     fn collect_edge(&mut self,edge:EdgeId) {
         if !self.edge_cache.contains_key(&edge) {self.edge_cache.insert(edge, Vec::new());self.edge_order.push(edge);}
@@ -429,6 +432,7 @@ impl TessellationJob {
             TessellationPhase::Cancelled => return Ok(TessellationStep::Cancelled(self.progress())),
             _ => {}
         }
+        require_finite_deflection(self.deflection)?;
         match input {
             TessellationInput::Curve(curve) => return self.step_curve(curve, budget),
             TessellationInput::Plane(frame) => {
@@ -448,7 +452,11 @@ impl TessellationJob {
             match self.phase {
                 TessellationPhase::CollectingTopology=>{
                     let complete=self.collect_topology(body,input)?;self.topology.done+=1;
-                    if complete {self.phase=TessellationPhase::SamplingEdges;}
+                    if complete {
+                        let extent = if self.deflection > 0.0 { 0.0 } else { edges_extent(body, &self.edge_order) };
+                        self.resolve_deflection(extent);
+                        self.phase=TessellationPhase::SamplingEdges;
+                    }
                 }
                 TessellationPhase::SamplingEdges => {
                     if self.edge_cursor >= self.edge_order.len() {
@@ -456,7 +464,11 @@ impl TessellationJob {
                         continue;
                     }
                     let edge = self.edge_order[self.edge_cursor];
-                    if self.edge_cache.get(&edge).is_none_or(Vec::is_empty) {self.edge_cache.insert(edge,sample_edge_points(body,edge,self.deflection)?);}
+                    if self.edge_cache.get(&edge).is_none_or(Vec::is_empty) {
+                        let points = sample_edge_points(body,edge,self.deflection)?;
+                        self.certify_edge(body, edge, &points);
+                        self.edge_cache.insert(edge,points);
+                    }
                     self.edge_cursor += 1;
                 }
                 TessellationPhase::MeshingFaces => {
@@ -495,7 +507,29 @@ impl TessellationJob {
         Ok(TessellationStep::Working(self.progress()))
     }
 
+    /// 📏️ Replaces a deflection that is not positive by the default for geometry of size `extent`, and records both.
+    fn resolve_deflection(&mut self, extent: f64) {
+        self.report.requested_deflection = self.deflection;
+        if self.deflection <= 0.0 { self.deflection = default_deflection(extent); }
+        self.report.deflection = self.deflection;
+    }
+
+    /// 🧾️ Adds a sampled edge's chord error to the report, counting it when the error exceeds the deflection.
+    fn certify_edge(&mut self, body: &Body, id: EdgeId, points: &[(f64, Pnt3)]) {
+        let Some(edge) = body.edges.get(id) else { return };
+        let Some(curve) = body.curves3.get(edge.curve) else { return };
+        let achieved = chord_deviation(curve, points);
+        let gap = [(edge.v0, edge.range.0), (edge.v1, edge.range.1)].into_iter().filter_map(|(vertex, t)| body.vertices.get(vertex).map(|v| v.position.distance(curve.eval(t)))).fold(0.0, f64::max);
+        self.record_chord(achieved, gap);
+    }
+
+    fn record_chord(&mut self, achieved: f64, gap: f64) {
+        self.report.max_chordal = self.report.max_chordal.max(achieved);
+        if achieved > self.deflection * (1.0 + 1e-6) + gap { self.report.capped_edges += 1; }
+    }
+
     fn analytic_segment_count(&self, curve: &Curve3) -> Result<usize, KernelError> {
+        require_deflection(self.deflection)?;
         let count = match curve {
             Curve3::Line { .. } => 1,
             Curve3::Circle { radius, .. } =>
@@ -504,8 +538,7 @@ impl TessellationJob {
                 edge_sampling::segments_for_chord_deviation(major_radius.abs().max(minor_radius.abs()), std::f64::consts::TAU, self.deflection, DEFAULT_ANGULAR_TOL),
             Curve3::Nurbs { .. } => return Err(KernelError::InvalidInput("standalone curve requires analytic sampling".into())),
         };
-        if count > 200_000 { return Err(KernelError::InvalidInput("curve deflection exceeds the segment limit".into())); }
-        Ok(count)
+        Ok(count.min(MAX_CURVE_SEGMENTS))
     }
 
     /// 🎟️ Admits an analytic curve without allocating its polyline until the original caller funds it.
@@ -730,6 +763,10 @@ impl TessellationJob {
 
 
     fn admit_standalone_curve(&mut self,curve:&Curve3) -> Result<(),KernelError> {
+        require_finite_deflection(self.deflection)?;
+        let extent = if self.deflection > 0.0 { 0.0 } else { curve_extent(curve) };
+        self.resolve_deflection(extent);
+        require_deflection(self.deflection)?;
         if matches!(curve,Curve3::Nurbs{..}) {
             let (first,end)=curve.original_spline_span_range().ok_or_else(||KernelError::InvalidInput("invalid or unsupported standalone spline knot vector".into()))?;
             self.spline=Some(SplinePreview{first,next:first,end,stage:0,segments:0,subdivisions:0,segment:0,range:(0.0,0.0)});
@@ -830,10 +867,13 @@ impl TessellationJob {
                 else { extent * index as f64 / self.curve_segments as f64 };
             let segment = [curve.eval(parameter(self.pack_cursor)), curve.eval(parameter(self.pack_cursor + 1))];
             push_polyline_segments(&mut self.transfer.edges, &segment);
+            let span = [self.pack_cursor, self.pack_cursor + 1].map(|index| { let t = extent * index as f64 / self.curve_segments as f64; (t, curve.eval(t)) });
+            self.report.max_chordal = self.report.max_chordal.max(chord_deviation(curve, &span));
             self.pack_cursor += 1;
             budget -= 1;
         }
         if self.curve_segments != 0 && self.pack_cursor == self.curve_segments {
+            self.record_chord(self.report.max_chordal, 0.0);
             self.phase = TessellationPhase::Complete;
             Ok(TessellationStep::Done(self.progress()))
         } else {
@@ -900,6 +940,10 @@ impl TessellationJob {
 }
 // #endregion ⏱️ResumableJob
 
+
+fn funded_deflection(deflection: f64) -> Result<(), ValueError> {
+    require_deflection(deflection).map_err(|_| ValueError::literal(ValueRefusalKind::InvalidValue, "deflection must be finite and positive / die Abweichung muss endlich und positiv sein"))
+}
 
 fn plane_points(frame: &Frame3) -> Result<[[f32; 3]; 4], ValueError> {
     let points = PLANE_PREVIEW_CORNERS.map(|[u, v]| {

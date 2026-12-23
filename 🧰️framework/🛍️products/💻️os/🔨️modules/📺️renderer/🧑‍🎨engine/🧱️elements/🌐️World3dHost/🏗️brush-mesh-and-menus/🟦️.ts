@@ -245,10 +245,12 @@ export function useWorldBrushMeshAndMenus(core: WorldCore2) {
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("keyup", onKey, true);
-    window.addEventListener("blur", () => {
+    const onBlur = () => {
       altHeldRef.current = false;
-    });
+    };
+    window.addEventListener("blur", onBlur);
     return () => {
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onKey, true);
     };

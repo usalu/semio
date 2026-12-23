@@ -1,6 +1,6 @@
 //! 🔍️ The WFC 2D inspector: what the framework selection names, what each slot can still become and why, and every action on it.
 
-use crate::editor::wfc2d::collapse_view::{marks, Wfc2dCollapseView, Wfc2dSlotState, Wfc2dSlotView};
+use crate::editor::wfc2d::collapse_view::{contradiction_words, marks, Wfc2dMark, Wfc2dCollapseView, Wfc2dSlotState, Wfc2dSlotView};
 use crate::editor::wfc2d::modes::edit::tools::fill::Wfc2dFillTickPayload;
 use crate::editor::wfc2d::panels::artifact::{WFC_2D_CONTROLLER_ID, WFC_2D_ENTITY_PREFIXES, WFC_2D_GRANULARITY_SLOT, WFC_2D_SLOT_DOMAIN};
 use crate::editor::wfc2d::slot_facts::{authored_candidates, neighbours, shared, supported};
@@ -159,13 +159,57 @@ fn word(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
 }
 
 /// 🚦️ A state in words, led by its sign so it never reads by colour alone.
-pub fn state_text(locale: Locale, state: Wfc2dSlotState) -> &'static str {
-    match state {
+pub fn state_text(locale: Locale, slot: &Wfc2dSlotView) -> String {
+    let words = match slot.state {
         Wfc2dSlotState::Open => word(locale, "○ Open", "○ Offen"),
         Wfc2dSlotState::Restricted => word(locale, "⊂ Restricted", "⊂ Eingeschränkt"),
         Wfc2dSlotState::Pinned => word(locale, "📌 Pinned", "📌 Angeheftet"),
         Wfc2dSlotState::Collapsed => word(locale, "✓ Collapsed", "✓ Kollabiert"),
-        Wfc2dSlotState::Contradiction => word(locale, "∅ Contradiction", "∅ Widerspruch"),
+        Wfc2dSlotState::Contradiction => return format!("{} {}", if slot.count == 0 { "∅" } else { "↶" }, contradiction_words(locale, slot.count)),
+    };
+    words.to_string()
+}
+
+/// 🌊️ What the last search step did, in words: each sign with its meaning and, among several slots, the slots it marks.
+pub fn last_step(locale: Locale, states: &[&Wfc2dSlotView]) -> String {
+    let mut meanings: Vec<(String, Vec<&str>)> = Vec::new();
+    let marked: [fn(Locale, &Wfc2dSlotView) -> Option<String>; 4] = [
+        |locale, slot| (slot.state == Wfc2dSlotState::Contradiction).then(|| format!("⚠ {}", contradiction_words(locale, slot.count))),
+        |locale, slot| slot.active.then(|| word(locale, "▶ being decided", "▶ wird entschieden").to_string()),
+        |locale, slot| slot.wave.then(|| word(locale, "≈ narrowed just now", "≈ gerade eingegrenzt").to_string()),
+        |locale, slot| slot.undone.then(|| word(locale, "↶ taken back", "↶ zurückgenommen").to_string()),
+    ];
+    for mark in marked {
+        for slot in states {
+            let Some(meaning) = mark(locale, slot) else { continue };
+            match meanings.iter_mut().find(|(known, _)| *known == meaning) {
+                Some((_, ids)) => ids.push(slot.id.as_str()),
+                None => meanings.push((meaning, vec![slot.id.as_str()])),
+            }
+        }
+    }
+    let lines = meanings.into_iter().map(|(meaning, ids)| if states.len() == 1 { meaning } else { format!("{meaning}: {}", ids.join(", ")) });
+    lines.collect::<Vec<_>>().join(" · ")
+}
+
+/// 🧮️ What the listed candidates of a slot are computed from: the running search propagates over the graph, everything else reads the slot alone.
+pub fn basis(locale: Locale, run: Option<&Wfc2dFillTickPayload>, state: &Wfc2dSlotView) -> &'static str {
+    match state.state {
+        Wfc2dSlotState::Pinned => word(locale, "The pin", "Die Anheftung"),
+        Wfc2dSlotState::Collapsed => word(locale, "Decided by the solve", "Von der Lösung festgelegt"),
+        _ if run.is_some_and(|run| !run.done || run.open.contains_key(&state.id)) => word(locale, "Search: after propagation over the graph", "Suche: nach Ausbreitung über den Graphen"),
+        _ => word(locale, "This slot alone: neighbours not propagated", "Nur dieser Slot: Nachbarn nicht ausgebreitet"),
+    }
+}
+
+/// 🧺️ The tiles known to remain for a slot and whether that list is complete: a view lists only the first few, which the slot's own pin and restriction make whole again unless a run has propagated further.
+fn remaining(document: &Wfc2dSnapshot, run: Option<&Wfc2dFillTickPayload>, state: &Wfc2dSlotView) -> (Vec<String>, bool) {
+    if state.candidates.len() >= state.count as usize {
+        return (state.candidates.clone(), true);
+    }
+    match (run, document.slots.iter().find(|slot| slot.id == state.id)) {
+        (None, Some(slot)) => (authored_candidates(document, slot), true),
+        _ => (state.candidates.clone(), false),
     }
 }
 
@@ -209,7 +253,7 @@ fn slot_actions(locale: Locale, ids: &[String]) -> UiAssemblyResult<Vec<BuiltNod
 }
 
 /// 🀄️ One tile as a choice for the selected slots: its weight and look, pin it, let it in or out.
-fn choice(document: &Wfc2dSnapshot, locale: Locale, ids: &[String], tile: &Wfc2dTile, possible: bool) -> UiAssemblyResult<BuiltNode> {
+fn choice(document: &Wfc2dSnapshot, locale: Locale, ids: &[String], tile: &Wfc2dTile, possible: Option<bool>) -> UiAssemblyResult<BuiltNode> {
     let (allowed, next) = toggled_restriction(document, ids, &tile.id);
     let mut children = vec![
         fact(&format!("tile.{}.weight", tile.id), word(locale, "Weight", "Gewicht"), format!("{} · {}", tile.weight, crate::editor::wfc2d::panels::artifact::media_text(locale, &tile.media)))?,
@@ -225,8 +269,9 @@ fn choice(document: &Wfc2dSnapshot, locale: Locale, ids: &[String], tile: &Wfc2d
         children.push(button(&format!("tile.{}.toggle", tile.id), caption, "restrict-slots", vec![("ids", list(ids)?), ("tileIds", list(&next)?)])?);
     }
     let sign = match (barring, possible) {
-        (0, true) => "●",
-        (0, false) => "○",
+        (0, Some(true)) => "●",
+        (0, Some(false)) => "○",
+        (0, None) => "◌",
         _ => "✕",
     };
     group(&format!("tile.{}", tile.id), &format!("{sign} {}", tile_name(document, &tile.id)), children)
@@ -242,40 +287,53 @@ fn slot_fields(locale: Locale, slot: &Wfc2dSlot) -> UiAssemblyResult<Vec<BuiltNo
     ])
 }
 
-fn identity(document: &Wfc2dSnapshot, locale: Locale, state: &Wfc2dSlotView) -> UiAssemblyResult<Vec<BuiltNode>> {
+fn identity(document: &Wfc2dSnapshot, locale: Locale, run: Option<&Wfc2dFillTickPayload>, state: &Wfc2dSlotView) -> UiAssemblyResult<Vec<BuiltNode>> {
     let signs = marks(state);
-    let mut rows = vec![fact("state", word(locale, "State", "Zustand"), format!("{}{}{}", state_text(locale, state.state), if signs.is_empty() { "" } else { " · " }, signs))?];
+    let mut rows = vec![fact("state", word(locale, "State", "Zustand"), format!("{}{}{}", state_text(locale, state), if signs.is_empty() { "" } else { " · " }, signs))?];
     if let Some(tile) = &state.tile {
         rows.push(fact("tile", word(locale, "Tile", "Kachel"), tile_name(document, tile))?);
     }
+    let step = last_step(locale, &[state]);
+    if !step.is_empty() {
+        rows.push(fact("step", word(locale, "Last step", "Letzter Schritt"), step)?);
+    }
     rows.push(fact("count", word(locale, "Candidates", "Kandidaten"), state.count.to_string())?);
-    rows.push(fact("entropy", word(locale, "Entropy (bit)", "Entropie (Bit)"), format!("{:.3}", entropy(document, &state.candidates)))?);
+    rows.push(fact("basis", word(locale, "Candidates from", "Kandidaten aus"), basis(locale, run, state))?);
+    let (tiles, whole) = remaining(document, run, state);
+    rows.push(fact("entropy", word(locale, "Entropy (bit)", "Entropie (Bit)"), if whole { format!("{:.3}", entropy(document, &tiles)) } else { "–".to_string() })?);
     Ok(rows)
 }
 
-fn slots_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, locale: Locale, windows: &TreeWindows<'_>, ids: &[String]) -> UiAssemblyResult<PanelTreeBuilder> {
+fn slots_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, run: Option<&Wfc2dFillTickPayload>, locale: Locale, windows: &TreeWindows<'_>, ids: &[String]) -> UiAssemblyResult<PanelTreeBuilder> {
     let states: Vec<&Wfc2dSlotView> = ids.iter().filter_map(|id| view.slot(id)).collect();
     let mut panel = PanelTreeBuilder::new(ROOT)?;
-    let possible: BTreeSet<&str> = states.iter().flat_map(|state| state.candidates.iter().map(String::as_str)).collect();
+    let known: Vec<(Vec<String>, bool)> = states.iter().map(|state| remaining(document, run, state)).collect();
+    let possible: BTreeSet<&str> = known.iter().flat_map(|(tiles, _)| tiles.iter().map(String::as_str)).collect();
+    let whole = known.iter().all(|(_, whole)| *whole);
     if let [state] = states[..] {
-        panel = panel.section(format!("{ROOT}.slot"), Some(label(format!("{} {}", word(locale, "Slot", "Slot"), state.id))?), true, fixed(identity(document, locale, state)?)?)?;
+        panel = panel.section(format!("{ROOT}.slot"), Some(label(format!("{} {}", word(locale, "Slot", "Slot"), state.id))?), true, fixed(identity(document, locale, run, state)?)?)?;
     } else {
         let mixed = word(locale, "differs", "verschieden");
-        let rows = vec![
-            fact("state", word(locale, "State", "Zustand"), shared(states.iter().map(|state| state.state)).map_or(mixed, |state| state_text(locale, state)))?,
+        let mut rows = vec![
+            fact("state", word(locale, "State", "Zustand"), shared(states.iter().map(|state| state_text(locale, state))).unwrap_or_else(|| mixed.to_string()))?,
             fact("tile", word(locale, "Tile", "Kachel"), shared(states.iter().map(|state| state.tile.as_deref())).map_or(mixed.to_string(), |tile| tile.map_or_else(|| "–".to_string(), |tile| tile_name(document, tile).to_string())))?,
             fact("count", word(locale, "Candidates", "Kandidaten"), shared(states.iter().map(|state| state.count)).map_or(mixed.to_string(), |count| count.to_string()))?,
+            fact("basis", word(locale, "Candidates from", "Kandidaten aus"), shared(states.iter().map(|state| basis(locale, run, state))).unwrap_or(mixed))?,
         ];
+        let step = last_step(locale, &states);
+        if !step.is_empty() {
+            rows.push(fact("step", word(locale, "Last step", "Letzter Schritt"), step)?);
+        }
         panel = panel.section(format!("{ROOT}.slots"), Some(label(format!("{} {}", states.len(), word(locale, "slots", "Slots")))?), true, fixed(rows)?)?;
     }
     panel = panel.section(format!("{ROOT}.actions"), Some(label(word(locale, "Actions", "Aktionen"))?), true, fixed(slot_actions(locale, ids)?)?)?;
-    panel = panel.window_section(windows, &format!("{ROOT}.tiles"), Some(label(word(locale, "Tiles (● still possible, ✕ excluded)", "Kacheln (● noch möglich, ✕ ausgeschlossen)"))?), true, &document.tiles, |tile| choice(document, locale, ids, tile, possible.contains(tile.id.as_str())))?;
+    panel = panel.window_section(windows, &format!("{ROOT}.tiles"), Some(label(word(locale, "Tiles (● still possible, ○ ruled out, ◌ not listed, ✕ excluded)", "Kacheln (● noch möglich, ○ ausgeschieden, ◌ nicht gelistet, ✕ ausgeschlossen)"))?), true, &document.tiles, |tile| choice(document, locale, ids, tile, if possible.contains(tile.id.as_str()) { Some(true) } else { whole.then_some(false) }))?;
     if let [state] = states[..] {
         let slot = document.slots.iter().find(|slot| slot.id == state.id).ok_or_else(full)?;
-        let mine = if state.candidates.is_empty() { authored_candidates(document, slot) } else { state.candidates.clone() };
+        let mine = if state.candidates.is_empty() { authored_candidates(document, slot) } else { remaining(document, run, state).0 };
         let around = neighbours(document, &state.id);
         panel = panel.window_section(windows, &format!("{ROOT}.neighbours"), Some(label(word(locale, "Neighbours by relation", "Nachbarn nach Relation"))?), true, &around, |near| {
-            let theirs = view.slot(&near.slot_id).map(|other| other.candidates.clone()).unwrap_or_default();
+            let theirs = view.slot(&near.slot_id).map(|other| remaining(document, run, other).0).unwrap_or_default();
             let kept = supported(document, &near.relation, &mine, &theirs);
             let summary = format!("{} {}/{}{}{}", word(locale, "supports", "stützt"), kept.len(), theirs.len(), if kept.is_empty() { "" } else { ": " }, names(document, &kept));
             tree_item_with_action(format!("{ROOT}.neighbour.{}", near.edge_id), label(format!("{} → {}", near.relation, near.slot_id))?, Some(summary), pick_slot(&near.slot_id)?)
@@ -343,13 +401,29 @@ fn rule_panel(document: &Wfc2dSnapshot, locale: Locale, rule: &Wfc2dRule) -> UiA
     PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.rule-fields"), Some(label(format!("{} {}", word(locale, "Rule", "Regel"), rule.id))?), true, fixed(rows)?)
 }
 
+/// 🗝️ What a sign of the graph means, in the words the inspector and the graph use.
+fn meaning(locale: Locale, mark: Wfc2dMark) -> String {
+    match mark {
+        Wfc2dMark::Open => word(locale, "Open: the number counts the candidates", "Offen: die Zahl nennt die Kandidaten").to_string(),
+        Wfc2dMark::Restricted => word(locale, "Restricted to some tiles", "Auf einige Kacheln eingeschränkt").to_string(),
+        Wfc2dMark::Pinned => word(locale, "Pinned", "Angeheftet").to_string(),
+        Wfc2dMark::Collapsed => word(locale, "Collapsed by the search, a preview until kept", "Von der Suche kollabiert, bis zur Übernahme eine Vorschau").to_string(),
+        Wfc2dMark::Contradiction => contradiction_words(locale, 0),
+        Wfc2dMark::TakenBack => word(locale, "Contradicted, taken back: the number says how many are possible again", "Widerspruch, zurückgenommen: die Zahl nennt, wie viele wieder möglich sind").to_string(),
+        Wfc2dMark::Active => word(locale, "Being decided", "Wird entschieden").to_string(),
+        Wfc2dMark::Wave => word(locale, "Narrowed just now", "Gerade eingegrenzt").to_string(),
+        Wfc2dMark::Undone => word(locale, "Taken back", "Zurückgenommen").to_string(),
+        Wfc2dMark::WaveEdge => word(locale, "Highlighted edge: the narrowing passed along it just now", "Hervorgehobene Kante: die Eingrenzung lief gerade darüber").to_string(),
+    }
+}
+
 /// 🧾️ Without a selection: the problem and how far the run or the last solve got.
 fn summary_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, run: Option<&Wfc2dFillTickPayload>, unsolvable: bool, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
     let pinned = document.slots.iter().filter(|slot| slot.pinned_tile_id.is_some()).count();
     let restricted = document.slots.iter().filter(|slot| !slot.allowed_tile_ids.is_empty()).count();
     let decided = view.slots.iter().filter(|slot| slot.tile.is_some()).count();
     let status = match run {
-        _ if view.slots.iter().any(|slot| slot.state == Wfc2dSlotState::Contradiction) || unsolvable || run.is_some_and(|run| run.contradiction) => word(locale, "∅ Contradiction", "∅ Widerspruch"),
+        _ if view.slots.iter().any(|slot| slot.state == Wfc2dSlotState::Contradiction && slot.count == 0) || unsolvable || run.is_some_and(|run| run.contradiction) => word(locale, "∅ Contradiction", "∅ Widerspruch"),
         Some(run) if !run.done => word(locale, "▶ Collapsing", "▶ Kollabieren"),
         _ if decided == document.slots.len() && decided > 0 => word(locale, "✓ Solved", "✓ Gelöst"),
         _ => word(locale, "○ Not solved", "○ Nicht gelöst"),
@@ -371,7 +445,8 @@ fn summary_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, run: Option
     ];
     PanelTreeBuilder::new(ROOT)?
         .section(format!("{ROOT}.problem"), Some(label(word(locale, "Problem", "Problem"))?), true, fixed(problem)?)?
-        .section(format!("{ROOT}.run"), Some(label(word(locale, "Run", "Lauf"))?), true, fixed(result)?)
+        .section(format!("{ROOT}.run"), Some(label(word(locale, "Run", "Lauf"))?), true, fixed(result)?)?
+        .section(format!("{ROOT}.legend"), Some(label(word(locale, "Reading the graph", "Den Graphen lesen"))?), false, fixed(Wfc2dMark::ALL.iter().map(|mark| fact(&format!("legend.{}", mark.key()), mark.sign(), meaning(locale, *mark))).collect::<UiAssemblyResult<Vec<_>>>()?)?)
 }
 //#endregion 🔖️Entities
 
@@ -381,7 +456,7 @@ pub fn render(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, run: Option<&W
     let locale = view_model.locale;
     let windows = TreeWindows::for_body(view_model, WFC_2D_BODY_INSPECTION);
     let panel = match inspected(document, selection) {
-        Wfc2dInspected::Slots(ids) => slots_panel(document, view, locale, &windows, &ids)?,
+        Wfc2dInspected::Slots(ids) => slots_panel(document, view, run, locale, &windows, &ids)?,
         Wfc2dInspected::Edge(id) => edge_panel(document, locale, &windows, document.edges.iter().find(|edge| edge.id == id).ok_or_else(full)?)?,
         Wfc2dInspected::Tile(id) => tile_panel(locale, document.tiles.iter().find(|tile| tile.id == id).ok_or_else(full)?)?,
         Wfc2dInspected::Rule(id) => rule_panel(document, locale, document.rules.iter().find(|rule| rule.id == id).ok_or_else(full)?)?,

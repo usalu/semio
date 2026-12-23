@@ -25,7 +25,19 @@
         "evaluate-box-fillet",
         "edit",
         "undo-redo",
-        "export"
+        "export",
+        "build-value",
+        "generate",
+        "transform-move",
+        "transform-rotate",
+        "transform-scale",
+        "delete-undo-redo",
+        "export-obj",
+        "all-examples-1",
+        "all-examples-2",
+        "all-examples-3",
+        "all-examples-4",
+        "all-examples-5"
       ]
     },
     {
@@ -41,7 +53,19 @@
         "evaluate-box-fillet",
         "edit",
         "undo-redo",
-        "export"
+        "export",
+        "build",
+        "build-value",
+        "transform-move",
+        "transform-rotate",
+        "transform-scale",
+        "delete-undo-redo",
+        "import",
+        "export-obj",
+        "union-spheres",
+        "spline-two-points",
+        "step-two-solids",
+        "sweep-in-plane"
       ]
     },
     {
@@ -52,7 +76,12 @@
       "selected": [
         "inspection",
         "edit",
-        "undo-redo"
+        "undo-redo",
+        "build",
+        "build-value",
+        "spline-two-points",
+        "step-two-solids",
+        "sweep-in-plane"
       ]
     },
     {
@@ -77,7 +106,25 @@
         "evaluate-box-fillet",
         "edit",
         "undo-redo",
-        "export"
+        "export",
+        "build",
+        "build-value",
+        "generate",
+        "transform-move",
+        "transform-rotate",
+        "transform-scale",
+        "delete-undo-redo",
+        "import",
+        "export-obj",
+        "union-spheres",
+        "spline-two-points",
+        "step-two-solids",
+        "sweep-in-plane",
+        "all-examples-1",
+        "all-examples-2",
+        "all-examples-3",
+        "all-examples-4",
+        "all-examples-5"
       ]
     },
     {
@@ -93,7 +140,25 @@
         "evaluate-box-fillet",
         "edit",
         "undo-redo",
-        "export"
+        "export",
+        "build",
+        "build-value",
+        "generate",
+        "transform-move",
+        "transform-rotate",
+        "transform-scale",
+        "delete-undo-redo",
+        "import",
+        "export-obj",
+        "union-spheres",
+        "spline-two-points",
+        "step-two-solids",
+        "sweep-in-plane",
+        "all-examples-1",
+        "all-examples-2",
+        "all-examples-3",
+        "all-examples-4",
+        "all-examples-5"
       ]
     },
     {
@@ -114,7 +179,16 @@
         "evaluate-box-fillet",
         "edit",
         "undo-redo",
-        "export"
+        "export",
+        "build",
+        "build-value",
+        "delete-undo-redo",
+        "import",
+        "export-obj",
+        "union-spheres",
+        "spline-two-points",
+        "step-two-solids",
+        "sweep-in-plane"
       ]
     },
     {
@@ -153,7 +227,8 @@
       ],
       "selected": [
         "examples",
-        "evaluate-box-fillet"
+        "evaluate-box-fillet",
+        "delete-undo-redo"
       ]
     }
   ],
@@ -165,6 +240,24 @@
     "evaluate-box-fillet",
     "edit",
     "undo-redo",
-    "export"
+    "export",
+    "build",
+    "build-value",
+    "generate",
+    "transform-move",
+    "transform-rotate",
+    "transform-scale",
+    "delete-undo-redo",
+    "import",
+    "export-obj",
+    "union-spheres",
+    "spline-two-points",
+    "step-two-solids",
+    "sweep-in-plane",
+    "all-examples-1",
+    "all-examples-2",
+    "all-examples-3",
+    "all-examples-4",
+    "all-examples-5"
   ]
 }

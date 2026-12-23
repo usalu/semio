@@ -16,7 +16,7 @@ shape = textbox shape | picture shape | table shape | placeholder shape ;
 textbox shape = 'X', '[', frame, ',', '[', [ block, { ',', block } ], ']', ']' ;
 picture shape = 'P', '[', frame, ',', image, ']' ;
 table shape = 'T', '[', frame, ',', '[', [ row, { ',', row } ], ']', ']' ;
-placeholder shape = 'H', '[', frame, ',', placeholder kind, ']' ;
+placeholder shape = 'H', '[', frame, ',', '[', placeholder kind, ',', '[', [ block, { ',', block } ], ']', ']', ']' ;
 
 frame = '[', point2, ',', integer, ',', integer, ']' ;
 point2 = '[', integer, ',', integer, ']' ;

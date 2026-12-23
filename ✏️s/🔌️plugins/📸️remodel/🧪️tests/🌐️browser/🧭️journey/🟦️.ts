@@ -144,10 +144,37 @@ async function persistedWindowsV1(context: OpenedArtifactV1, windows: readonly R
   return persisted;
 }
 
-/** 👁️ Checks independent windows, the viewer of the same artifact, equal exports and window configuration across a reload of A. */
+/** 🖼️ Shows the Model window in every editor among `editors`, waits for its canvas and pictures both people. */
+async function pictureModelV1(context: OpenedArtifactV1, name: string, editors: readonly OpenedUiV1[]): Promise<void> {
+  if (!context.capture) return;
+  for (const ui of editors) await ui.press('[id="playground.navbar.modes.model"]', "Enter");
+  for (const ui of [context.a, context.b]) for (const deadline = Date.now() + 15_000; !(await commandVisibleV1(ui, '[data-slot="window"] canvas:visible')) && Date.now() < deadline;) { context.signal.throwIfAborted(); await delayV1(); }
+  await new Promise(resolve => setTimeout(resolve, 3_000));
+  await context.capture(name);
+}
+
+const editingCommandsV1 = ["importFrames", "importVideo", "addStream", "addGcp", "calibrateCameras"];
+const editingControlsV1 = [panelTabV1("remodeling.run"), panelTabV1("remodeling.media"), '[data-ui-node-key^="framework.toolRun."]', '[id="action.undo"]:not([disabled]):not([aria-disabled="true"])', '[id="action.redo"]:not([disabled]):not([aria-disabled="true"])'];
+const editingKeysV1 = ["ControlOrMeta+Enter", "ControlOrMeta+Shift+Enter", "ControlOrMeta+Alt+Enter", "ControlOrMeta+z", "Delete"];
+
+/** 🔒️ Whether the viewer offers no import, run, finalize or undo and its edit keys leave the shared document as `original` on both sides. */
+async function viewerReadOnlyV1(context: OpenedArtifactV1, surface: string, original: Uint8Array, exports: readonly [string, string], evidence: string[]): Promise<boolean> {
+  const offered: string[] = [];
+  for (const verb of editingCommandsV1) if ((await reachCommandV1(context.b, verb)) !== null) offered.push(verb);
+  for (const control of editingControlsV1) if (await commandVisibleV1(context.b, control)) offered.push(control);
+  for (const key of editingKeysV1) await context.b.press(surface, key);
+  await new Promise(resolve => setTimeout(resolve, 5_000));
+  const actions = [await reachCommandV1(context.a, "exportArtifactDocument") ?? exports[0], await reachCommandV1(context.b, "exportArtifactDocument") ?? exports[1]] as const;
+  const [editorFile, viewerFile] = await Promise.all([context.a.download(actions[0]), context.b.download(actions[1])]);
+  const unchanged = [editorFile, viewerFile].map(file => archiveBytesEqualV1(original, archiveWitnessV1(file.name, file.bytes, file.mime).raw));
+  evidence.push(JSON.stringify({ offered, attempted: editingKeysV1, unchangedInEditor: unchanged[0], unchangedInViewer: unchanged[1] }));
+  return offered.length === 0 && unchanged.every(Boolean);
+}
+
+/** 👁️ Checks independent windows, the viewer of the same artifact, equal exports, a viewer that cannot edit and window configuration across a reload of A. */
 export async function inspectRemodelViewerV1(context: OpenedArtifactV1, windows: readonly RemodelWindowWitnessV1[]): Promise<readonly OpenedCheckV1[]> {
   const evidence = windows.map(row => row.evidence);
-  let bound: boolean | null = null, rendered: boolean | null = null, archivesEqual: boolean | null = null, persisted: ReadonlyMap<string, boolean> = new Map();
+  let bound: boolean | null = null, rendered: boolean | null = null, archivesEqual: boolean | null = null, readOnly: boolean | null = null, persisted: ReadonlyMap<string, boolean> = new Map();
   try {
     const [a, b] = await Promise.all([context.a.observe(surfaceSelector, attributes, false), context.b.observe(surfaceSelector, attributes, false)]);
     const matches = (item: typeof a[number], role: string) => item.visible && item.attributes["data-surface-app-id"] === `s.remodel.remodeling@1/*#${role}` && item.attributes["data-surface-role"] === role && item.attributes["data-surface-space-id"] === context.spaceId && item.attributes["data-surface-document-id"] === context.documentId && ["data-surface-session-instance-id", "data-surface-window-id", "data-surface-window-kind-id"].every(key => !!item.attributes[key]?.trim());
@@ -158,17 +185,19 @@ export async function inspectRemodelViewerV1(context: OpenedArtifactV1, windows:
       const bodies = await Promise.all(viewers.map(item => renderedBodyV1(context.b, attributes.map(key => hexSelectorV1(key, item.attributes[key] ?? "")).join(""))));
       rendered = bodies.some(body => body.populated);
       evidence.push(JSON.stringify({ rendered, bodies }));
+      await pictureModelV1(context, "viewer", [context.a]);
       const [editorAction, viewerAction] = [await reachCommandV1(context.a, "exportArtifactDocument"), await reachCommandV1(context.b, "exportArtifactDocument")];
       if (editorAction !== null && viewerAction !== null) {
         const [left, right] = await Promise.all([context.a.download(editorAction), context.b.download(viewerAction)]);
         const original = archiveWitnessV1(left.name, left.bytes, left.mime), viewed = archiveWitnessV1(right.name, right.bytes, right.mime);
         archivesEqual = archiveBytesEqualV1(original.raw, viewed.raw);
         evidence.push(JSON.stringify({ original: { sha256: original.sha256, bytes: original.bytes, members: original.members }, viewed: { sha256: viewed.sha256, bytes: viewed.bytes, members: viewed.members }, archivesEqual }));
+        readOnly = await viewerReadOnlyV1(context, attributes.map(key => hexSelectorV1(key, viewers[0]!.attributes[key] ?? "")).join(""), original.raw, [editorAction, viewerAction], evidence);
       } else evidence.push("Document export was not visible on both surfaces.");
       persisted = await persistedWindowsV1(context, windows, evidence);
     }
   } catch (error) { context.signal.throwIfAborted(); evidence.push("Viewer observation unavailable: " + String(error).slice(0, 500)); }
-  const observed = { windows: windows.map(row => ({ mode: row.mode, independent: row.independent, persisted: persisted.get(row.mode) ?? null })), bound, rendered, archivesEqual };
+  const observed = { windows: windows.map(row => ({ mode: row.mode, independent: row.independent, persisted: persisted.get(row.mode) ?? null })), bound, rendered, archivesEqual, readOnly };
   const status = windowsViewerStatusV1(windowCases.map(row => row.mode), observed);
   return [{ id: "windows-and-viewer", status, evidence: [...evidence, JSON.stringify(observed)] }];
 }
@@ -186,6 +215,7 @@ export async function inspectRemodelColdV1(context: OpenedArtifactV1): Promise<r
     const [left, right] = await Promise.all([context.a.download(aAction), context.b.download(bAction)]);
     const original = archiveWitnessV1(left.name, left.bytes, left.mime), reopened = archiveWitnessV1(right.name, right.bytes, right.mime);
     const same = archiveBytesEqualV1(original.raw, reopened.raw);
+    await pictureModelV1(context, "cold-reopened", [context.a, context.b]);
     return [{ id, status: coldArchiveStatusV1(original.raw, reopened.raw, original.members), evidence: [JSON.stringify({ spaceId: context.spaceId, documentId: context.documentId, a, b, original: { sha256: original.sha256, bytes: original.bytes, members: original.members }, reopened: { sha256: reopened.sha256, bytes: reopened.bytes, members: reopened.members }, same })] }];
   } catch (error) {
     context.signal.throwIfAborted();
@@ -193,10 +223,17 @@ export async function inspectRemodelColdV1(context: OpenedArtifactV1): Promise<r
   }
 }
 
+/** 🔢️ The stream rows of the Media panel as `[streams, photos and frames]`, read from each row's own title. */
+const mediaCountsV1 = (items: readonly { readonly visible: boolean; readonly text: string }[]): number[] => {
+  const rows = items.filter(item => item.visible);
+  return [rows.length, rows.reduce((total, item) => total + Number(item.text.match(/(\d+) (?:photos?|Fotos?|frames?)/iu)?.[1] ?? 0), 0)];
+};
+
 /** 🪟 Verifies both visible editor bodies belong to the actual shared document. */
 export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot: string): Promise<readonly OpenedCheckV1[]> {
   const rows: { id: string; status: "unexecuted" | "passed" | "failed" | "unsupported"; evidence: string[] }[] = scenarios.map(row => ({ id: row.id, status: "unexecuted", evidence: [] }));
   const row = (id: string) => rows.find(item => item.id === id)!;
+  const halted = (id: string) => row(id).status !== "passed";
   let stage = "identity";
   const escape = (value: string) => [...value].map(character => "\\" + character.codePointAt(0)!.toString(16) + " ").join("");
   try {
@@ -266,6 +303,7 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
     localeModesPassed &&= layoutPass;
   }
   if (localeModesPassed) modes.status = "passed";
+  if (halted(stage)) return rows;
   stage = "examples";
   const examples = row(stage), observedExamples = new Set<string>();
   for (const { id, expected } of pickerCases.examples) {
@@ -278,21 +316,20 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
     if (!observed.some(item => item.visible)) { examples.status = "unsupported"; break; }
     await context.a.click(option);
     const media = panelTabV1("remodeling.media"), calibration = panelTabV1("remodeling.calibration");
-    let mediaSummary: Awaited<ReturnType<OpenedUiV1["observe"]>> = [], streamRows: Awaited<ReturnType<OpenedUiV1["observe"]>> = [], cameraRows: Awaited<ReturnType<OpenedUiV1["observe"]>> = [];
+    let streamRows: Awaited<ReturnType<OpenedUiV1["observe"]>> = [], cameraRows: Awaited<ReturnType<OpenedUiV1["observe"]>> = [];
     const streamPrefix = "remodeling-media.stream.", cameraPrefix = "remodeling-calibration.camera.";
     const matchesIds = (rows: typeof streamRows, prefix: string, ids: readonly string[]) => {
       const keys = rows.filter(item => item.visible).map(item => item.attributes["data-ui-node-key"]);
       return keys.length === ids.length && ids.every(key => keys.includes(prefix + key));
     };
     const mediaMatches = () => {
-      const counts = mediaSummary.find(item => item.visible)?.text.match(/:\s*(\d+)\s*-\s*[^:]+:\s*(\d+)/u);
-      return counts !== undefined && counts !== null && Number(counts[1]) === expected.streamIds.length && Number(counts[2]) === expected.frames && matchesIds(streamRows, streamPrefix, expected.streamIds);
+      const [streams, frames] = mediaCountsV1(streamRows);
+      return streams === expected.streamIds.length && frames === expected.frames && matchesIds(streamRows, streamPrefix, expected.streamIds);
     };
     if (await openTabV1(context.a, media)) {
       const deadline = Date.now() + 30_000;
       do {
         context.signal.throwIfAborted();
-        mediaSummary = await context.a.observe('[data-ui-node-key="remodeling-media.summary"]', []);
         streamRows = await context.a.observe('[data-ui-node-key^="' + streamPrefix + '"]', ["data-ui-node-key"]);
         if (mediaMatches()) break;
         await new Promise(resolve => setTimeout(resolve, 500));
@@ -302,9 +339,10 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
     if (calibrationVisible) cameraRows = await settled(() => context.a.observe('[data-ui-node-key^="' + cameraPrefix + '"]', ["data-ui-node-key"]), rows => matchesIds(rows, cameraPrefix, expected.cameraIds));
     const matched = mediaMatches() && calibrationVisible && matchesIds(cameraRows, cameraPrefix, expected.cameraIds);
     if (matched) observedExamples.add(id);
-    examples.evidence.push(JSON.stringify({ selected: id, option: observed, expected, mediaSummary, streamRows, cameraRows, matched }));
+    examples.evidence.push(JSON.stringify({ selected: id, option: observed, expected, streamRows, cameraRows, matched }));
   }
   if (observedExamples.size === pickerCases.examples.length) examples.status = "passed";
+  if (halted(stage)) return rows;
   const activeWindow = '[data-slot="window"][data-active="true"]:has([data-surface-app-id="' + escape(editor) + '"][data-surface-space-id="' + escape(context.spaceId) + '"][data-surface-document-id="' + escape(context.documentId) + '"])';
   stage = "import-images";
   const unfold = async (ui: OpenedUiV1) => {
@@ -325,12 +363,9 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
   };
   await openTabV1(context.a, panelTabV1("remodeling.media"));
   await openTabV1(context.b, panelTabV1("remodeling.media"));
-  const summary = (ui: OpenedUiV1) => ui.observe('[data-ui-node-key="remodeling-media.summary"]', []);
+  const summary = (ui: OpenedUiV1) => ui.observe('[data-ui-node-key^="remodeling-media.stream."]', []);
   const streams = () => context.a.observe('[data-ui-node-key^="remodeling-media.stream."]', ["data-ui-node-key"]);
-  const counts = (items: Awaited<ReturnType<typeof summary>>): number[] => {
-    const match = items.find(item => item.visible)?.text.match(/:\s*(\d+)\s*-\s*[^:]+:\s*(\d+)/u);
-    return match ? [Number(match[1]), Number(match[2])] : [];
-  };
+  const counts = mediaCountsV1;
   await unfold(context.a);
   const choose = async (id: string, actionId: string, assets: string) => {
     stage = id;
@@ -382,10 +417,15 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
     }
   };
   await choose("import-images", "importFrames", "import-images");
+  if (halted(stage)) return rows;
   await choose("import-jpeg", "importFrames", "import-jpeg");
+  if (halted(stage)) return rows;
   await choose("import-corrupt", "importFrames", "import-corrupt");
+  if (halted(stage)) return rows;
   await choose("import-append", "importFrames", "import-images");
+  if (halted(stage)) return rows;
   await choose("import-video", "importVideo", "import-video");
+  if (halted(stage)) return rows;
   stage = "import-cancel";
   const cancellation = row(stage), cancelInput = context.a.cancelFilePicker ? await reachCommandV1(context.a, "importFrames") : null;
   if (context.a.cancelFilePicker && cancelInput !== null) {
@@ -402,166 +442,167 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
       cancellation.evidence.push(String(error).slice(0, 500));
     }
   }
+  if (halted(stage)) return rows;
   stage = "run-controls-and-abort";
   const run = row(stage);
   const runTab = panelTabV1("remodeling.run");
-  await openTabV1(context.a, panelTabV1("framework.category.tool"));
-  if (!(await openTabV1(context.a, panelTabV1("tool.reconstruction")))) run.status = "unsupported";
+  if (!(await openTabV1(context.a, runTab))) run.status = "unsupported";
   else {
-    if (!(await openTabV1(context.a, runTab))) run.status = "unsupported";
-    else {
-      const state = async () => {
-        const groups = await context.a.observe('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]', ["data-ui-node-key"]);
-        const newest = groups.filter(item => item.visible).at(-1);
-        const id = newest?.attributes["data-ui-node-key"]?.match(/^framework\.toolRun\.(\d+)\.status$/u)?.[1];
-        return newest && id ? [{ ...newest, text: newest.text + " run " + id }] : [];
-      };
-      const result = state;
-      const waitState = async (pattern: RegExp, duration: number) => {
-        const deadline = Date.now() + duration;
-        let last = await state(), progressAt = Date.now();
-        while (!last.some(item => pattern.test(item.text)) && Date.now() < deadline) {
-          context.signal.throwIfAborted();
-          if (Date.now() - progressAt >= 10_000) { console.log("[remodel] Waiting for reconstruction state"); progressAt = Date.now(); }
-          await new Promise(resolve => setTimeout(resolve, 500));
-          last = await state();
-        }
-        return last;
-      };
-      const products = async (ui: OpenedUiV1) => {
-        if (!(await openTabV1(ui, panelTabV1("remodeling.results")))) return null;
-        const values = await ui.observe('[data-ui-node-key^="remodeling-results."]', ["data-ui-node-key"]);
-        const expected = ["mesh", "sparse", "dense", "trajectory", "geo"].map(id => "remodeling-results." + id);
-        const selected = expected.map(id => values.find(item => item.visible && item.attributes["data-ui-node-key"] === id));
-        return selected.every(Boolean) ? selected.map(item => item!.text) : null;
-      };
-      const beforeProducts = await products(context.a);
-      const archiveBeforeA = await archive(context.a), archiveBeforeB = await archive(context.b);
-      await openTabV1(context.a, runTab);
-      const runIdentity = (text: string) => text.match(/(?:run|lauf)\s+(\d+)/iu)?.[1] ?? null;
-      const before = await state();
-      await context.a.press(runTab, "ControlOrMeta+Enter");
-      const started = await waitState(REMODEL_RUN_STATE_V1.started, 30_000);
-      const runId = runIdentity(started.find(item => item.visible)?.text ?? "");
-      const previousId = runIdentity(before.find(item => item.visible)?.text ?? "");
-      run.evidence.push(JSON.stringify({ before, started, runId }));
-      if (runId !== null && runId !== previousId && started.some(item => REMODEL_RUN_STATE_V1.running.test(item.text))) {
-        await context.a.press(runTab, "ControlOrMeta+Alt+Enter");
-        const paused = await waitState(REMODEL_RUN_STATE_V1.paused, 15_000);
-        run.evidence.push(JSON.stringify({ paused }));
-        let stepped = false, resumed = false;
-        if (paused.some(item => REMODEL_RUN_STATE_V1.paused.test(item.text) && runIdentity(item.text) === runId)) {
-          if (await openTabV1(context.a, runTab)) {
-            const progress = () => context.a.observe('[role="progressbar"][data-ui-node-key="framework.toolRun.' + runId + '.progress"]', ["aria-valuenow", "aria-valuetext"]);
-            const priorProgress = await progress();
-            await context.a.press(runTab, "ControlOrMeta+Alt+ArrowRight");
-            const stepDeadline = Date.now() + 15_000;
-            let afterStep = await progress();
-            while (JSON.stringify(afterStep) === JSON.stringify(priorProgress) && Date.now() < stepDeadline) {
-              context.signal.throwIfAborted();
-              await new Promise(resolve => setTimeout(resolve, 500));
-              afterStep = await progress();
-            }
-            stepped = priorProgress.length > 0 && JSON.stringify(afterStep) !== JSON.stringify(priorProgress);
-            run.evidence.push(JSON.stringify({ priorProgress, afterStep }));
-            await context.a.press(runTab, "ControlOrMeta+Alt+Enter");
-            await openTabV1(context.a, runTab);
-            const resumedState = await waitState(REMODEL_RUN_STATE_V1.resumed, 15_000);
-            resumed = resumedState.some(item => REMODEL_RUN_STATE_V1.running.test(item.text) && runIdentity(item.text) === runId);
-            run.evidence.push(JSON.stringify({ resumed: resumedState }));
-          }
-        }
-        await context.a.press(runTab, "ControlOrMeta+.");
-        const aborted = await waitState(REMODEL_RUN_STATE_V1.aborted, 30_000), abortedResult = await result();
-        await new Promise(resolve => setTimeout(resolve, 5000));
+    const state = async () => {
+      const groups = await context.a.observe('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]', ["data-ui-node-key"]);
+      const newest = groups.filter(item => item.visible).at(-1);
+      const id = newest?.attributes["data-ui-node-key"]?.match(/^framework\.toolRun\.(\d+)\.status$/u)?.[1];
+      return newest && id ? [{ ...newest, text: newest.text + " run " + id }] : [];
+    };
+    const result = state;
+    const waitState = async (pattern: RegExp, duration: number) => {
+      const deadline = Date.now() + duration;
+      let last = await state(), progressAt = Date.now();
+      while (!last.some(item => pattern.test(item.text)) && Date.now() < deadline) {
         context.signal.throwIfAborted();
-        const afterAbort = await products(context.a), peerAfterAbort = await products(context.b);
-        const archiveAfterA = await archive(context.a), archiveAfterB = await archive(context.b);
-        const displayedProductsUnchanged = abortObservedV1(stepped, resumed, aborted.some(item => REMODEL_RUN_STATE_V1.aborted.test(item.text) && runIdentity(item.text) === runId), beforeProducts, afterAbort, peerAfterAbort);
-        const archivesUnchanged = archiveBeforeA !== null && archiveBeforeB !== null && archiveAfterA !== null && archiveAfterB !== null && archiveBytesEqualV1(archiveBeforeA.raw, archiveAfterA.raw) && archiveBytesEqualV1(archiveBeforeB.raw, archiveAfterB.raw);
-        const receipt = (value: typeof archiveBeforeA) => value === null ? null : { sha256: value.sha256, bytes: value.bytes, parentBytes: value.parentBytes, members: value.members, mime: value.mime };
-        run.evidence.push(JSON.stringify({ aborted, result: abortedResult, beforeProducts, afterAbort, peerAfterAbort, archiveBeforeA: receipt(archiveBeforeA), archiveBeforeB: receipt(archiveBeforeB), archiveAfterA: receipt(archiveAfterA), archiveAfterB: receipt(archiveAfterB), displayedProductsUnchanged, archivesUnchanged }));
-        if (displayedProductsUnchanged && archivesUnchanged) run.status = "passed";
-        await openTabV1(context.a, runTab);
+        if (Date.now() - progressAt >= 10_000) { console.log("[remodel] Waiting for reconstruction state"); progressAt = Date.now(); }
+        await new Promise(resolve => setTimeout(resolve, 500));
+        last = await state();
       }
-      stage = "reconstruct-and-finalize";
-      const final = row(stage);
-      const beforeSecond = await state(), previousRun = runIdentity(beforeSecond.find(item => item.visible)?.text ?? "");
-      await context.a.press(runTab, "ControlOrMeta+Enter");
-      const completionTiming: { elapsedMs: number; state: string }[] = [];
-      const observeRun = (target: { elapsedMs: number; state: string }[]) => (items: Awaited<ReturnType<typeof state>>, elapsedMs: number) => {
-        const label = items.find(item => item.visible)?.text ?? "";
-        if (target.at(-1)?.state !== label || elapsedMs - (target.at(-1)?.elapsedMs ?? -10_000) >= 10_000) {
-          target.push({ elapsedMs: Math.round(elapsedMs), state: label });
-          if (target.length > 32) target.shift();
-          console.log("[remodel] Reconstruction state", label);
-        }
-      };
-      const completion = await waitRemodelRunV1({ observe: state, matches: items => items.some(item => REMODEL_RUN_STATE_V1.complete.test(item.text) && runIdentity(item.text) !== null && runIdentity(item.text) !== previousRun), signal: context.signal, timeoutMs: REMODEL_RECONSTRUCTION_WAIT_MS, onObservation: observeRun(completionTiming) });
-      const completed = completion.value;
-      const completedId = runIdentity(completed.find(item => item.visible)?.text ?? "");
-      const beforeFinalize = await products(context.a), peerBeforeFinalize = await products(context.b);
-      const snapshotBefore = await snapshot(context.a);
-      final.evidence.push(JSON.stringify({ completed, beforeFinalize, peerBeforeFinalize, completionElapsedMs: completion.elapsedMs, completionTiming }));
-      if (completion.matched && completedId !== null && completedId !== previousRun && completed.some(item => REMODEL_RUN_STATE_V1.complete.test(item.text))) {
-        await openTabV1(context.a, runTab);
-        await context.a.press(runTab, "ControlOrMeta+Shift+Enter");
-        const finalizeTiming: { elapsedMs: number; state: string }[] = [];
-        const finalization = await waitRemodelRunV1({ observe: state, matches: items => items.some(item => REMODEL_RUN_STATE_V1.finalized.test(item.text) && runIdentity(item.text) === completedId), signal: context.signal, timeoutMs: REMODEL_FINALIZATION_WAIT_MS, onObservation: observeRun(finalizeTiming) });
-        const finalized = finalization.value, finalResult = await result();
-        const afterFinalize = await settled(() => products(context.a), value => value !== null && !same(value, beforeFinalize));
-        const peerFinal = await settled(() => products(context.b), value => same(value, afterFinalize));
-        const snapshotFinal = await snapshot(context.a);
-        final.evidence.push(JSON.stringify({ finalized, result: finalResult, afterFinalize, peerFinal, finalizationElapsedMs: finalization.elapsedMs, finalizeTiming }));
-        const displayedFinalization = finalizationObservedV1(beforeProducts, beforeFinalize, peerBeforeFinalize, afterFinalize, peerFinal, finalization.matched && finalized.some(item => REMODEL_RUN_STATE_V1.finalized.test(item.text) && runIdentity(item.text) === completedId));
-        const snapshotChanged = snapshotBefore !== null && snapshotFinal !== null && !archiveBytesEqualV1(snapshotBefore.raw, snapshotFinal.raw);
-        final.evidence.push(JSON.stringify({ displayedFinalization, snapshotChanged, before: snapshotBefore?.sha256 ?? null, after: snapshotFinal?.sha256 ?? null }));
-        if (displayedFinalization && snapshotChanged) final.status = "passed";
-        stage = "mesh-and-qc-export";
-        const exports = row(stage);
-        try {
-          const meshAction = await reachCommandV1(context.a, "exportMediaFile");
-          const qcAction = await reachCommandV1(context.a, "exportQcReport");
-          const meshVisible = meshAction !== null, qcVisible = qcAction !== null;
-          if (meshAction !== null && qcAction !== null) {
-            const mesh = await context.a.download(meshAction), qc = await context.a.download(qcAction);
-            const geometry = meshDownloadWitnessV1(mesh.name, mesh.bytes, mesh.mime), report = qcDownloadWitnessV1(qc.name, qc.bytes, qc.mime);
-            const rendered = afterFinalize?.[0]?.match(/(\d+)\s+(?:vertices|eckpunkte),\s*(\d+)\s+(?:triangles|dreiecke)/iu);
-            const matchesFinalizedMesh = final.status === "passed" && Number(rendered?.[1]) === geometry.vertices && Number(rendered?.[2]) === geometry.triangles;
-            exports.evidence.push(JSON.stringify({ geometry, report, matchesFinalizedMesh }));
-            exports.status = matchesFinalizedMesh ? "passed" : "failed";
-          } else {
-            exports.status = "unsupported";
-            exports.evidence.push(JSON.stringify({ meshVisible, qcVisible }));
+      return last;
+    };
+    const products = async (ui: OpenedUiV1) => {
+      if (!(await openTabV1(ui, panelTabV1("remodeling.results")))) return null;
+      const values = await ui.observe('[data-ui-node-key^="remodeling-results."]', ["data-ui-node-key"]);
+      const expected = ["mesh", "sparse", "dense", "trajectory", "geo"].map(id => "remodeling-results." + id);
+      const selected = expected.map(id => values.find(item => item.visible && item.attributes["data-ui-node-key"] === id));
+      return selected.every(Boolean) ? selected.map(item => item!.text) : null;
+    };
+    const beforeProducts = await products(context.a);
+    const archiveBeforeA = await archive(context.a), archiveBeforeB = await archive(context.b);
+    await openTabV1(context.a, runTab);
+    const runIdentity = (text: string) => text.match(/(?:run|lauf)\s+(\d+)/iu)?.[1] ?? null;
+    const before = await state();
+    await context.a.press(runTab, "ControlOrMeta+Enter");
+    const started = await waitState(REMODEL_RUN_STATE_V1.started, 30_000);
+    const runId = runIdentity(started.find(item => item.visible)?.text ?? "");
+    const previousId = runIdentity(before.find(item => item.visible)?.text ?? "");
+    run.evidence.push(JSON.stringify({ before, started, runId }));
+    if (runId !== null && runId !== previousId && started.some(item => REMODEL_RUN_STATE_V1.running.test(item.text))) {
+      await context.a.press(runTab, "ControlOrMeta+Alt+Enter");
+      const paused = await waitState(REMODEL_RUN_STATE_V1.paused, 15_000);
+      run.evidence.push(JSON.stringify({ paused }));
+      let stepped = false, resumed = false;
+      if (paused.some(item => REMODEL_RUN_STATE_V1.paused.test(item.text) && runIdentity(item.text) === runId)) {
+        if (await openTabV1(context.a, runTab)) {
+          const progress = () => context.a.observe('[role="progressbar"][data-ui-node-key="framework.toolRun.' + runId + '.progress"]', ["aria-valuenow", "aria-valuetext"]);
+          const priorProgress = await progress();
+          await context.a.press(runTab, "ControlOrMeta+Alt+ArrowRight");
+          const stepDeadline = Date.now() + 15_000;
+          let afterStep = await progress();
+          while (JSON.stringify(afterStep) === JSON.stringify(priorProgress) && Date.now() < stepDeadline) {
+            context.signal.throwIfAborted();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            afterStep = await progress();
           }
-        } catch (error) {
-          context.signal.throwIfAborted();
-          exports.status = "failed";
-          exports.evidence.push(String(error).slice(0, 500));
+          stepped = priorProgress.length > 0 && JSON.stringify(afterStep) !== JSON.stringify(priorProgress);
+          run.evidence.push(JSON.stringify({ priorProgress, afterStep }));
+          await context.a.press(runTab, "ControlOrMeta+Alt+Enter");
+          await openTabV1(context.a, runTab);
+          const resumedState = await waitState(REMODEL_RUN_STATE_V1.resumed, 15_000);
+          resumed = resumedState.some(item => REMODEL_RUN_STATE_V1.running.test(item.text) && runIdentity(item.text) === runId);
+          run.evidence.push(JSON.stringify({ resumed: resumedState }));
         }
-        stage = "undo-redo";
-        const history = row(stage), undo = activeWindow + ' [data-slot="window-action-pane"] [id="action.undo"]';
-        await unfold(context.a);
-        if ((await context.a.observe(undo, [])).some(item => item.visible)) {
-          const beforeUndo = await products(context.a);
-          await context.a.click(undo);
-          const afterUndo = await settled(() => products(context.a), value => value !== null && !same(value, beforeUndo));
-          const peerUndo = await settled(() => products(context.b), value => same(value, afterUndo));
-          const snapshotUndo = await snapshot(context.a);
-          const redo = activeWindow + ' [data-slot="window-action-pane"] [id="action.redo"]';
-          if ((await context.a.observe(redo, [])).some(item => item.visible)) {
-            await context.a.click(redo);
-            const afterRedo = await settled(() => products(context.a), value => same(value, beforeUndo));
-            const peerRedo = await settled(() => products(context.b), value => same(value, afterRedo));
-            const snapshotRedo = await snapshot(context.a);
-            history.evidence.push(JSON.stringify({ beforeUndo, afterUndo, peerUndo, afterRedo, peerRedo }));
-            const displayedProductsRestored = undoRedoObservedV1(displayedFinalization, beforeUndo, afterUndo, peerUndo, afterRedo, peerRedo);
-            const snapshotsRestored = snapshotBefore !== null && snapshotFinal !== null && snapshotUndo !== null && snapshotRedo !== null && snapshotUndoRedoObservedV1(snapshotBefore.raw, snapshotFinal.raw, snapshotUndo.raw, snapshotRedo.raw);
-            history.evidence.push(JSON.stringify({ displayedProductsRestored, snapshotsRestored, snapshots: [snapshotBefore, snapshotFinal, snapshotUndo, snapshotRedo].map(value => value === null ? null : { sha256: value.sha256, bytes: value.bytes }) }));
-            if (displayedProductsRestored && snapshotsRestored) history.status = "passed";
-          } else history.status = "unsupported";
-        } else history.status = "unsupported";
       }
+      await context.a.press(runTab, "ControlOrMeta+.");
+      const aborted = await waitState(REMODEL_RUN_STATE_V1.aborted, 30_000), abortedResult = await result();
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      context.signal.throwIfAborted();
+      const afterAbort = await products(context.a), peerAfterAbort = await products(context.b);
+      const archiveAfterA = await archive(context.a), archiveAfterB = await archive(context.b);
+      const displayedProductsUnchanged = abortObservedV1(stepped, resumed, aborted.some(item => REMODEL_RUN_STATE_V1.aborted.test(item.text) && runIdentity(item.text) === runId), beforeProducts, afterAbort, peerAfterAbort);
+      const archivesUnchanged = archiveBeforeA !== null && archiveBeforeB !== null && archiveAfterA !== null && archiveAfterB !== null && archiveBytesEqualV1(archiveBeforeA.raw, archiveAfterA.raw) && archiveBytesEqualV1(archiveBeforeB.raw, archiveAfterB.raw);
+      const receipt = (value: typeof archiveBeforeA) => value === null ? null : { sha256: value.sha256, bytes: value.bytes, parentBytes: value.parentBytes, members: value.members, mime: value.mime };
+      run.evidence.push(JSON.stringify({ aborted, result: abortedResult, beforeProducts, afterAbort, peerAfterAbort, archiveBeforeA: receipt(archiveBeforeA), archiveBeforeB: receipt(archiveBeforeB), archiveAfterA: receipt(archiveAfterA), archiveAfterB: receipt(archiveAfterB), displayedProductsUnchanged, archivesUnchanged }));
+      if (displayedProductsUnchanged && archivesUnchanged) run.status = "passed";
+      await openTabV1(context.a, runTab);
+    }
+    if (halted(stage)) return rows;
+    stage = "reconstruct-and-finalize";
+    const final = row(stage);
+    const beforeSecond = await state(), previousRun = runIdentity(beforeSecond.find(item => item.visible)?.text ?? "");
+    await context.a.press(runTab, "ControlOrMeta+Enter");
+    const completionTiming: { elapsedMs: number; state: string }[] = [];
+    const observeRun = (target: { elapsedMs: number; state: string }[]) => (items: Awaited<ReturnType<typeof state>>, elapsedMs: number) => {
+      const label = items.find(item => item.visible)?.text ?? "";
+      if (target.at(-1)?.state !== label || elapsedMs - (target.at(-1)?.elapsedMs ?? -10_000) >= 10_000) {
+        target.push({ elapsedMs: Math.round(elapsedMs), state: label });
+        if (target.length > 32) target.shift();
+        console.log("[remodel] Reconstruction state", label);
+      }
+    };
+    const completion = await waitRemodelRunV1({ observe: state, matches: items => items.some(item => REMODEL_RUN_STATE_V1.complete.test(item.text) && runIdentity(item.text) !== null && runIdentity(item.text) !== previousRun), signal: context.signal, timeoutMs: REMODEL_RECONSTRUCTION_WAIT_MS, onObservation: observeRun(completionTiming) });
+    const completed = completion.value;
+    const completedId = runIdentity(completed.find(item => item.visible)?.text ?? "");
+    const beforeFinalize = await products(context.a), peerBeforeFinalize = await products(context.b);
+    const snapshotBefore = await snapshot(context.a);
+    final.evidence.push(JSON.stringify({ completed, beforeFinalize, peerBeforeFinalize, completionElapsedMs: completion.elapsedMs, completionTiming }));
+    if (completion.matched && completedId !== null && completedId !== previousRun && completed.some(item => REMODEL_RUN_STATE_V1.complete.test(item.text))) {
+      await openTabV1(context.a, runTab);
+      await context.a.press(runTab, "ControlOrMeta+Shift+Enter");
+      const finalizeTiming: { elapsedMs: number; state: string }[] = [];
+      const finalization = await waitRemodelRunV1({ observe: state, matches: items => items.some(item => REMODEL_RUN_STATE_V1.finalized.test(item.text) && runIdentity(item.text) === completedId), signal: context.signal, timeoutMs: REMODEL_FINALIZATION_WAIT_MS, onObservation: observeRun(finalizeTiming) });
+      const finalized = finalization.value, finalResult = await result();
+      const afterFinalize = await settled(() => products(context.a), value => value !== null && !same(value, beforeFinalize));
+      const peerFinal = await settled(() => products(context.b), value => same(value, afterFinalize));
+      const snapshotFinal = await snapshot(context.a);
+      final.evidence.push(JSON.stringify({ finalized, result: finalResult, afterFinalize, peerFinal, finalizationElapsedMs: finalization.elapsedMs, finalizeTiming }));
+      const displayedFinalization = finalizationObservedV1(beforeProducts, beforeFinalize, peerBeforeFinalize, afterFinalize, peerFinal, finalization.matched && finalized.some(item => REMODEL_RUN_STATE_V1.finalized.test(item.text) && runIdentity(item.text) === completedId));
+      const snapshotChanged = snapshotBefore !== null && snapshotFinal !== null && !archiveBytesEqualV1(snapshotBefore.raw, snapshotFinal.raw);
+      final.evidence.push(JSON.stringify({ displayedFinalization, snapshotChanged, before: snapshotBefore?.sha256 ?? null, after: snapshotFinal?.sha256 ?? null }));
+      if (displayedFinalization && snapshotChanged) final.status = "passed";
+      await pictureModelV1(context, "finalized", [context.a, context.b]);
+      if (halted(stage)) return rows;
+      stage = "mesh-and-qc-export";
+      const exports = row(stage);
+      try {
+        const meshAction = await reachCommandV1(context.a, "exportMediaFile");
+        const qcAction = await reachCommandV1(context.a, "exportQcReport");
+        const meshVisible = meshAction !== null, qcVisible = qcAction !== null;
+        if (meshAction !== null && qcAction !== null) {
+          const mesh = await context.a.download(meshAction), qc = await context.a.download(qcAction);
+          const geometry = meshDownloadWitnessV1(mesh.name, mesh.bytes, mesh.mime), report = qcDownloadWitnessV1(qc.name, qc.bytes, qc.mime);
+          const rendered = afterFinalize?.[0]?.match(/(\d+)\s+(?:vertices|eckpunkte),\s*(\d+)\s+(?:triangles|dreiecke)/iu);
+          const matchesFinalizedMesh = final.status === "passed" && Number(rendered?.[1]) === geometry.vertices && Number(rendered?.[2]) === geometry.triangles;
+          exports.evidence.push(JSON.stringify({ geometry, report, matchesFinalizedMesh }));
+          exports.status = matchesFinalizedMesh ? "passed" : "failed";
+        } else {
+          exports.status = "unsupported";
+          exports.evidence.push(JSON.stringify({ meshVisible, qcVisible }));
+        }
+      } catch (error) {
+        context.signal.throwIfAborted();
+        exports.status = "failed";
+        exports.evidence.push(String(error).slice(0, 500));
+      }
+      if (halted(stage)) return rows;
+      stage = "undo-redo";
+      const history = row(stage), undo = activeWindow + ' [data-slot="window-action-pane"] [id="action.undo"]';
+      await unfold(context.a);
+      if ((await context.a.observe(undo, [])).some(item => item.visible)) {
+        const beforeUndo = await products(context.a);
+        await context.a.click(undo);
+        const afterUndo = await settled(() => products(context.a), value => value !== null && !same(value, beforeUndo));
+        const peerUndo = await settled(() => products(context.b), value => same(value, afterUndo));
+        const snapshotUndo = await snapshot(context.a);
+        const redo = activeWindow + ' [data-slot="window-action-pane"] [id="action.redo"]';
+        if ((await context.a.observe(redo, [])).some(item => item.visible)) {
+          await context.a.click(redo);
+          const afterRedo = await settled(() => products(context.a), value => same(value, beforeUndo));
+          const peerRedo = await settled(() => products(context.b), value => same(value, afterRedo));
+          const snapshotRedo = await snapshot(context.a);
+          history.evidence.push(JSON.stringify({ beforeUndo, afterUndo, peerUndo, afterRedo, peerRedo }));
+          const displayedProductsRestored = undoRedoObservedV1(displayedFinalization, beforeUndo, afterUndo, peerUndo, afterRedo, peerRedo);
+          const snapshotsRestored = snapshotBefore !== null && snapshotFinal !== null && snapshotUndo !== null && snapshotRedo !== null && snapshotUndoRedoObservedV1(snapshotBefore.raw, snapshotFinal.raw, snapshotUndo.raw, snapshotRedo.raw);
+          history.evidence.push(JSON.stringify({ displayedProductsRestored, snapshotsRestored, snapshots: [snapshotBefore, snapshotFinal, snapshotUndo, snapshotRedo].map(value => value === null ? null : { sha256: value.sha256, bytes: value.bytes }) }));
+          if (displayedProductsRestored && snapshotsRestored) history.status = "passed";
+        } else history.status = "unsupported";
+      } else history.status = "unsupported";
     }
   }
   return rows;

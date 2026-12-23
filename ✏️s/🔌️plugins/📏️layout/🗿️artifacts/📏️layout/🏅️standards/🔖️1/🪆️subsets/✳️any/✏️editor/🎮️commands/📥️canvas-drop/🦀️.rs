@@ -78,7 +78,7 @@ fn free_spot(page: &semio_s_artifact_layout_layout_model::Page, mut x: f64, mut 
 }
 
 fn source_missing() -> Fault {
-    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("layout.catalogue.source-missing"), "The source link is unavailable in this Layout document.")
+    crate::faults::SOURCE_MISSING.fault()
 }
 
 /// 🃏️ The card that reads the file a drop carries.

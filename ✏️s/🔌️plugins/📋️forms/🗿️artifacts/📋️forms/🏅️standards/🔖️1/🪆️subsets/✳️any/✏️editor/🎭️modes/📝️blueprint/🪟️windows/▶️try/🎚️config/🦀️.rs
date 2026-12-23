@@ -10,7 +10,23 @@ pub struct FormsTryWindowConfig {
     pub current_step_index: u32,
     #[value(skip_serializing_if = "Option::is_none")]
     pub submitted_response_id: Option<String>,
+    #[value(default, skip_serializing_if = "is_first")]
+    pub current_page: u32,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub started: bool,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reviewing: bool,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub attempted: bool,
+    /// 🗒️ Question id, label and kind of every unfinished answer, as the respondent saw them.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub seen_json: String,
+    /// 💾️ The unfinished answers as one JSON object, without file contents.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub answers_json: String,
 }
+
+fn is_first(page: &u32) -> bool { *page == 0 }
 
 
 
@@ -40,6 +56,12 @@ semio_os_kernel::config_record! {
     fields: {
         current_step_index: u32 => SetCurrentStepIndex "set-current-step-index",
         submitted_response_id: Option<String> => SetSubmittedResponseId "set-submitted-response-id",
+        current_page: u32 => SetCurrentPage "set-current-page",
+        started: bool => SetStarted "set-started",
+        reviewing: bool => SetReviewing "set-reviewing",
+        attempted: bool => SetAttempted "set-attempted",
+        seen_json: String => SetSeenJson "set-seen-json",
+        answers_json: String => SetAnswersJson "set-answers-json",
     },
 }
 
@@ -55,7 +77,7 @@ impl semio_plugin::WindowConfigOwner for FormsTryWindowConfigOwner {
     fn initial_state_pack_source(state:&Self::State)->Result<(&dyn semio_framework_dsl_record::native_encoding::FieldProjectionSource,semio_framework_dsl_record::BorrowedRecordSpec),semio_framework_value::ValueError>{Ok((state,<Self::State as semio_framework_dsl_record::BorrowedDslRecord>::RECORD))}
     const WINDOW_KIND_ID: &'static str = super::FORMS_PLAY_WINDOW_TRY;
     const SCHEMA: &'static str = "forms.try-window-config";
-    const MAXIMUM_PUBLICATION_BYTES: usize = 4_096;
+    const MAXIMUM_PUBLICATION_BYTES: usize = 1_048_576;
     type State = FormsTryWindowConfig;
     type Mutation = FormsTryWindowConfigMutation;
     type Edit = semio_plugin::app::WindowConfigApplyEdit<FormsTryWindowConfig, FormsTryWindowConfigMutation>;

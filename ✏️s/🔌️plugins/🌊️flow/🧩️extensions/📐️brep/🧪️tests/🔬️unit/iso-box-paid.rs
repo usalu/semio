@@ -135,7 +135,7 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
     let close_cases = include_str!("iso-step-close.tsv").lines().map(|line| line.split_once('\t').unwrap()).collect::<Vec<_>>();
     assert_eq!(close_cases, [("before-allocation", "0"), ("allocated-before-ready", "owned"), ("transferred", "0"), ("repeated-close", "0")]);
     let make_writer = || capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
-        Ok(StepWrite::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres))
+        Ok(StepWrite::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres))
     }).unwrap();
     let mut before = make_writer();
     assert_eq!(before.output_capacity(), 0);
@@ -151,7 +151,7 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
         let step = caller.turn(grant, |cx| {
             let (step, work) = cx.with_original_effect(cx.retained_grant(), |_, effect| {
                 capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
-                    partial.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)
+                    partial.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)
                 })
             })?.unwrap();
             let progress = step?;
@@ -173,20 +173,20 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
     assert_eq!(paid_writer_close(&mut partial, &mut caller, grant), RetainedCloneProgress::default());
     drop(partial);
     use semio_s_artifact_stdio_step_geometry::geometry::{StepDelivery, StepDeliveryStep};
-    let mut delivery = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
+    let mut delivery = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
     let mut saw_denied = false;
     let mut measured = 0;
     for _ in 0..1_000_000 {
-        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.demand(StepWriteSource { body, solid, revision, handle: &writer_key, depth })).unwrap();
+        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.demand(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth })).unwrap();
         if demand.capacity_bytes > 0 && !saw_denied {
             measured = demand.capacity_bytes;
             let loan = RetainedCloneGrant { maximum_release_bytes: 0, ..grant };
-            let denied = caller.turn(loan, |cx| { let (result, work) = cx.with_original_effect(loan, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
+            let denied = caller.turn(loan, |cx| { let (result, work) = cx.with_original_effect(loan, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
             assert_eq!(denied.progress(), RetainedCloneProgress::default());
             assert_eq!(delivery.output_capacity(), 0);
             saw_denied = true;
         }
-        let (turn, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }));
+        let (turn, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }));
         let turn = turn.unwrap(); assert_eq!((heap.requested_bytes, heap.released_bytes), (turn.progress().retained_capacity_bytes, turn.progress().released_bytes));
         match turn { StepDeliveryStep::Ready(_) => break, StepDeliveryStep::Refused(_) => panic!("box must fit"), _ => {} }
     }
@@ -196,9 +196,9 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
     assert_eq!(delivery_capacity, measured);
     let mut bridge_output = None;
     let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..grant };
-    let progress = caller.turn(denied, |cx| { let (result, work) = cx.with_original_effect(denied, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
+    let progress = caller.turn(denied, |cx| { let (result, work) = cx.with_original_effect(denied, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
     assert_eq!(progress, RetainedCloneProgress::default()); assert!(bridge_output.is_none()); assert_eq!(delivery.output_capacity(), delivery_capacity);
-    let progress = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
+    let progress = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
     assert_eq!(progress.copied_items, 1);
     assert_eq!(bridge_output.as_ref().unwrap().capacity(), delivery_capacity);
     assert_eq!(delivery.output_capacity(), 0);
@@ -206,10 +206,10 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
     caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| delivery.close_step(effect))?.unwrap(); cx.consume_work(work); let progress = result?.progress(); cx.consume_retained(progress)?; Ok(progress) }).unwrap();
     assert!(delivery.terminal_is_empty());
     drop(delivery);
-    let mut cancelled = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
+    let mut cancelled = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
     for _ in 0..1_000_000 {
         if cancelled.output_capacity() > 0 { break; }
-        caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| cancelled.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
+        caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| cancelled.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
     }
     let cancelled_capacity = cancelled.output_capacity(); assert!(cancelled_capacity > 0 && !cancelled.ready());
     cancelled.begin_close();
@@ -222,11 +222,11 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
     assert_eq!(progress, RetainedCloneProgress::default()); drop(cancelled);
     let cases = include_str!("iso-step-delivery.tsv").lines().map(|line| line.split_once('\t').unwrap()).collect::<Vec<_>>();
     assert_eq!(cases, [("release-denied", "pending"), ("limit-exceeded", "refused"), ("complete", "transferred"), ("cancel", "closed")]);
-    let mut limited = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1))).unwrap();
+    let mut limited = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1))).unwrap();
     let mut refused = false;
     for _ in 0..1_000_000 {
-        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.demand(StepWriteSource { body, solid, revision, handle: &writer_key, depth })).unwrap();
-        let result = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
+        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.demand(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth })).unwrap();
+        let result = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
         if matches!(result, StepDeliveryStep::Refused(_)) { assert_eq!((demand.capacity_bytes, demand.release_bytes), (0, 0)); refused = true; break; }
     }
     assert!(refused); assert_eq!(limited.output_capacity(), 0);
@@ -238,7 +238,7 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
         let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(grant, |cx| {
             let (step, work) = cx.with_original_effect(cx.retained_grant(), |_, effect| {
                 capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
-                    writer.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)
+                    writer.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)
                 })
             })?.unwrap();
             let progress = step?;
@@ -254,7 +254,7 @@ fn exercise_box(grant: RetainedCloneGrant, write_witness: bool) {
     }
     assert!(writer.ready());
     let mut output = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
-        writer.take_output(StepWriteSource { body, solid, revision, handle: &writer_key, depth })
+        writer.take_output(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth })
     }).unwrap();
     assert_eq!(bridge_output.as_ref().unwrap(), &output);
     assert!(output.contains("FILE_SCHEMA(('CONFIG_CONTROL_DESIGN'))"));

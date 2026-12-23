@@ -32,6 +32,6 @@ semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/�
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-ordered = { path = "../../../../../../../../🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust" }
 semio-framework-artifact-flow-flow = { workspace = true }
-semio-os-infinite = { path = "../../../../../♾️infinite/📦️packages/🦀️rust" }
+semio-os-infinite = { path = "../../../../../♾️infinite/🎲️board/📦️packages/🦀️rust", package = "semio-os-infinite-board" }
 semio-framework-replication = { workspace = true }
 neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }

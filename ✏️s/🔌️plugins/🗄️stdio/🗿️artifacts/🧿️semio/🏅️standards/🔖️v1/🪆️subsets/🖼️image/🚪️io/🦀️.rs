@@ -112,6 +112,20 @@ pub mod derived_composition {
 pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
 
+//#region 🔖️Formats
+/// 🗂️ The image formats the `image` subset exchanges as bytes. SVG and PDF are export-only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SemioImageFormat {
+    Png,
+    Jpg,
+    Gif,
+    Bmp,
+    Tiff,
+    Svg,
+    Pdf,
+}
+//#endregion 🔖️Formats
+
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 

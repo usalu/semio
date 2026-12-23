@@ -41,7 +41,8 @@ fn coordinate_chain(value: &DslValue, maximum_latitude: f64) -> Option<Vec<[f64;
 fn route(feature: &DslValue, maximum_latitude: f64) -> Option<TerrainRouteData> {
     let (id, name) = feature_identity(feature)?;
     let coordinates = coordinate_chain(feature.get("points")?, maximum_latitude)?;
-    (coordinates.len() >= 2).then_some(TerrainRouteData { id, name, coordinates })
+    let elevation = feature.get("elevationMetres").and_then(DslValue::as_f64).filter(|value| value.is_finite());
+    (coordinates.len() >= 2).then_some(TerrainRouteData { id, name, coordinates, elevation })
 }
 
 fn ring(value: &DslValue, maximum_latitude: f64) -> Option<Vec<[f64; 2]>> {

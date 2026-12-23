@@ -17,8 +17,7 @@
     },
     "query": null
   },
-  "lhs": null,
-  "rhs": null,
+  "rule": null,
   "parameterBindings": null,
   "ruleLayout": null
 }

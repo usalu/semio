@@ -1,5 +1,5 @@
 //! 📤️ The `mesh` subset's export conversions: the serializer leaves that carry `s.stdio.semio` `mesh` documents out of gltf, las, obj, ply, png, stl, and the
-//! `CONVERSION` that registers and declares their composer rows.
+//! `CONVERSION` that registers and declares their io edges.
 
 #![allow(async_fn_in_trait)]
 
@@ -9,6 +9,16 @@ extern crate semio_os_kernel as store;
     pub mod serializers {
         #[path = "."]
         pub mod artifacts {
+            #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🖊️drawing/🦀️.rs"]
+                    pub mod drawing;
+                    #[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🧊️brep/🦀️.rs"]
+                    pub mod brep;
+                }
+            }
             #[path = "."]
             pub mod gltf {
                 #[path = "."]
@@ -100,26 +110,19 @@ extern crate semio_os_kernel as store;
 
 #[cfg(all(feature = "dwg", feature = "png"))]
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
-use semio_s_artifact_stdio_semio_base::SemioConversion;
-use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+use semio_plugin::serializer_io_entry_of;
 
-/// 🧾️ This direction's composer rows, built once.
-pub fn entries() -> &'static [ComposerEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf>(), serializer_entry_of::<serializers::artifacts::stl::v_ascii::any::SemioMeshToStl>(), #[cfg(feature = "png")] serializer_entry_of::<serializers::artifacts::png::v1_2::any::SemioMeshToPng>(), serializer_entry_of::<serializers::artifacts::obj::v3_0::any::SemioMeshToObj>(), serializer_entry_of::<serializers::artifacts::ply::v1_0::any::SemioMeshToPly>(), serializer_entry_of::<serializers::artifacts::las::v1_0::any::SemioMeshToLas>()]).as_slice()
-}
-
-/// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
-pub const CONVERSION: SemioConversion = SemioConversion { declare, register };
-
-fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDeclarationBuilder<DeclarationReady> {
-    static COMPOSERS: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    builder.composers(semio_s_artifact_stdio_semio_base::semio_written(entries(), &COMPOSERS))
-}
-
-fn register() {
-    register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
-}
+semio_s_artifact_stdio_semio_base::semio_io_conversion![
+    serializer_io_entry_of::<serializers::artifacts::semio::v1::drawing::SemioMeshToDrawing>(),
+    serializer_io_entry_of::<serializers::artifacts::semio::v1::brep::SemioMeshToBrep>(),
+    serializer_io_entry_of::<serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf>(),
+    serializer_io_entry_of::<serializers::artifacts::stl::v_ascii::any::SemioMeshToStl>(),
+    #[cfg(feature = "png")] serializer_io_entry_of::<serializers::artifacts::png::v1_2::any::SemioMeshToPng>(),
+    serializer_io_entry_of::<serializers::artifacts::obj::v3_0::any::SemioMeshToObj>(),
+    serializer_io_entry_of::<serializers::artifacts::ply::v1_0::any::SemioMeshToPly>(),
+    serializer_io_entry_of::<serializers::artifacts::las::v1_0::any::SemioMeshToLas>(),
+    #[cfg(feature = "dwg")] serializer_io_entry_of::<serializers::artifacts::dwg::v_ac1024::any::SemioMeshToDwg>(),
+];
 
 /// 📄️ The file bytes of `mesh` in `format` — the one call every domain artifact that projects into a
 /// mesh makes, so each standard format has exactly one writer in the repository.
@@ -138,3 +141,7 @@ pub fn encode_mesh(mesh: &semio_s_artifact_stdio_semio_mesh::schema::snapshot::S
         SemioMeshFormat::Png => semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&::semio_framework_async::poll::resolve_ready(SemioMeshToPng::serialize(mesh)).map_err(|e| e.to_string())?),
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️edges/🦀️.rs"]
+mod edge_tests;

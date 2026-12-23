@@ -547,3 +547,41 @@ fn a_run_out_of_backtracks_keeps_its_partial_result() {
     assert!(emit.transaction.is_some(), "one undo step");
     assert_eq!(emit.artifact_mutations.len(), 1);
 }
+
+/// ↩️ The search has rewound when a tick names a contradicted cell, so the cross of "no tile fits" and the count of that step must agree.
+#[test]
+fn the_contradiction_mark_and_the_candidate_count_of_one_tick_fit_together() {
+    let mut snapshot = odd_ring_beside_a_decided_strip();
+    snapshot.solver.max_backtracks = None;
+    let snapshot = Arc::new(snapshot);
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot.clone(), None, ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut payloads = Vec::new();
+    for _ in 0..500_000 {
+        let Some(payload) = tick_payload(drive_once(&mut job, &mut driver, 1)) else { continue };
+        let done = payload.done;
+        payloads.push(payload);
+        if done {
+            break;
+        }
+    }
+    close(&mut job, &mut driver);
+    assert!(payloads.iter().any(|payload| payload.contradiction_cell.is_some()), "the run meets a contradiction");
+    let mut rewound = payloads.iter().rev().find(|payload| payload.domains().iter().any(|domain| domain.count > 1)).expect("a tick with an open cell").clone();
+    rewound.contradiction_cell = rewound.domains().iter().position(|domain| domain.count > 1).map(|index| index as u32);
+    assert!(rewound.contradiction_cell.is_some(), "an open cell to take back");
+    payloads.push(rewound);
+    for payload in &payloads {
+        let layers: serde_json::Value = serde_json::from_str(&preview::layers_json(&snapshot, "", Some(payload), Some([0; 32]), Default::default(), 1.0)).expect("layers");
+        let marked = |id: String| layers.as_array().expect("layers").iter().any(|layer| layer["id"] == id.as_str());
+        for (index, domain) in payload.domains().iter().enumerate() {
+            let (x, y) = (index as u32 % snapshot.width, index as u32 / snapshot.width);
+            if snapshot.masked.iter().any(|cell| (cell.x, cell.y) == (x, y)) {
+                continue;
+            }
+            let contradicted = payload.contradiction_cell == Some(index as u32);
+            assert_eq!(marked(format!("cell-{x}-{y}-contradiction-cross")), domain.count == 0, "({x}, {y}) crossed with {} candidates", domain.count);
+            assert_eq!(marked(format!("cell-{x}-{y}-taken-back")), contradicted && domain.count > 0, "({x}, {y}) taken back with {} candidates", domain.count);
+        }
+    }
+}

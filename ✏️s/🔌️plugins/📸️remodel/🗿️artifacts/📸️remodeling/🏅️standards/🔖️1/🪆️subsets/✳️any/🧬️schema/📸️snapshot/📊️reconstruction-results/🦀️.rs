@@ -32,6 +32,10 @@ pub struct WatertightReportSnapshot {
     pub is_closed: bool,
     pub is_two_manifold: bool,
     pub is_watertight: bool,
+    /// 🩹️ Share of the surface area that closed holes without ever being observed; absent when nothing was added.
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filled_area_share: Option<f32>,
 }
 
 /// 🧵️ The reconstructed (or placeholder/imported) mesh. Ticket
@@ -125,8 +129,7 @@ pub struct MotionTrackSummary {
     pub id: String,
     pub length: u32,
     pub class: TrackClass,
-    #[dsl(unit = "m/s")]
-    pub mean_speed_m_s: f32,
+    pub mean_speed: f32,
 }
 
 /// 🗺️ Georeferenced raster products, each stored as a pixel `ImageAsset` (DSM/DTM as 16-bit-encoded
@@ -161,6 +164,12 @@ pub struct QcReportSnapshot {
     pub dense_coverage_ratio: f32,
     pub warnings: Vec<String>,
 }
+
+/// 🕳️ Warning code of a report whose mesh is not watertight.
+pub const QC_WARNING_MESH_NOT_WATERTIGHT: &str = "mesh-not-watertight";
+
+/// 📍️ Warning code of a report with ground control points whose checkpoint RMSE is not computed.
+pub const QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING: &str = "gcp-checkpoint-rmse-missing";
 
 /// 📦️ Everything a completed (or partially completed) reconstruction run has produced so far.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]

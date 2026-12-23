@@ -36,7 +36,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: RASTER_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: crate::export_stdio_kinds().iter().map(|kind| (*kind).to_owned()).collect(),
-        import_stdio_kinds: crate::import_stdio_kinds().iter().map(|kind| (*kind).to_owned()).collect(),
+        export_stdio_kinds: semio_s_artifact_raster_raster_model::snapshot::RASTER_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect(),
+        import_stdio_kinds: semio_s_artifact_raster_raster_model::snapshot::RASTER_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect(),
     }
 }

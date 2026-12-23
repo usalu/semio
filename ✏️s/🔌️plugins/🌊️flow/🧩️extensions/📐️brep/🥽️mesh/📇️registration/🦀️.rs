@@ -28,7 +28,7 @@ pub fn register_mesh(registry: &mut Registry, session: &Session) {
         ("cylinder", "Mesh Creation", &[("radius", 1.0), ("height", 1.0), ("segments", 32.0)]),
         ("cone", "Mesh Creation", &[("radius", 1.0), ("height", 1.0), ("segments", 32.0)]),
         ("fromBrep", "Mesh Conversion", &[("deflection", 0.1)]),
-        ("toBrep", "Mesh Conversion", &[("tolerance", 0.001)]),
+        ("toBrep", "Mesh Conversion", &[("tolerance", 0.0)]),
         ("translate", "Mesh Editing", &[]),
         ("transform", "Mesh Editing", &[]),
         ("rotate", "Mesh Editing", &[("angle", 0.0)]),

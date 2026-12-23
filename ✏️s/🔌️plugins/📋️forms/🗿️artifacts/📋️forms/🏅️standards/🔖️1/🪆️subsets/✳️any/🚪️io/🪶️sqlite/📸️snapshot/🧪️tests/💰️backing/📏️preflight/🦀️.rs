@@ -23,8 +23,8 @@ fn sqlite_snapshot_forms_borrowed_preflight_pays_scratch_before_native_fields(){
  let f=fixture();let mut owner=Owned(Some(specimen()));
  let snapshot=owner.0.as_mut().unwrap();snapshot.title=Some(f["unicodeText"].as_str().unwrap().repeat(usize::try_from(f["unicodeRepeat"].as_u64().unwrap()).unwrap()));
  let count=usize::try_from(f["wideOptionsCount"].as_u64().unwrap()).unwrap();
- snapshot.definition.steps[0].blocks[0].options=Some((0..count).map(|index|crate::FormQuestionOption{value:format!("preflight{index}"),label:String::new()}).collect());
- let mut baseline=Owned(Some(specimen()));baseline.0.as_mut().unwrap().title=Some(String::new());baseline.0.as_mut().unwrap().definition.steps[0].blocks[0].options=Some((0..count).map(|index|crate::FormQuestionOption{value:format!("preflight{index}"),label:String::new()}).collect());
+ snapshot.definition.steps[0].blocks[0].options=Some((0..count).map(|index|crate::FormQuestionOption{value:format!("preflight{index}"),label:String::new(), src: None}).collect());
+ let mut baseline=Owned(Some(specimen()));baseline.0.as_mut().unwrap().title=Some(String::new());baseline.0.as_mut().unwrap().definition.steps[0].blocks[0].options=Some((0..count).map(|index|crate::FormQuestionOption{value:format!("preflight{index}"),label:String::new(), src: None}).collect());
  let literal_bytes=owner.0.as_ref().unwrap().title.as_ref().unwrap().len();assert_eq!(literal_bytes,usize::try_from(contract["literalUtf8Bytes"].as_u64().unwrap()).unwrap());
  for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{
   let snapshot=owner.0.as_ref().unwrap();let mut progress=|_|true;let limits=SqliteDatabaseLimits::default();let mut control=SqliteSnapshotControl::new(&mut progress,limits);

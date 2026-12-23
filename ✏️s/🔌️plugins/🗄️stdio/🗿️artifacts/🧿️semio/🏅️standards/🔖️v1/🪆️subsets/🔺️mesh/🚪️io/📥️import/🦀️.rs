@@ -1,5 +1,5 @@
 //! 📥️ The `mesh` subset's import conversions: the deserializer leaves that carry `s.stdio.semio` `mesh` documents into gltf, las, obj, ply, stl, and the
-//! `CONVERSION` that registers and declares their composer rows.
+//! `CONVERSION` that registers and declares their io edges.
 
 #![allow(async_fn_in_trait)]
 
@@ -87,26 +87,16 @@ extern crate semio_os_kernel as store;
 
 #[cfg(feature = "dwg")]
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
-use semio_s_artifact_stdio_semio_base::SemioConversion;
-use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+use semio_plugin::deserializer_io_entry_of;
 
-/// 🧾️ This direction's composer rows, built once.
-pub fn entries() -> &'static [ComposerEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![deserializer_entry_of::<deserializers::artifacts::gltf::v2_0::any::SemioMeshFromGltf>(), deserializer_entry_of::<deserializers::artifacts::stl::v_ascii::any::SemioMeshFromStl>(), deserializer_entry_of::<deserializers::artifacts::obj::v3_0::any::SemioMeshFromObj>(), deserializer_entry_of::<deserializers::artifacts::ply::v1_0::any::SemioMeshFromPly>(), deserializer_entry_of::<deserializers::artifacts::las::v1_0::any::SemioMeshFromLas>()]).as_slice()
-}
-
-/// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
-pub const CONVERSION: SemioConversion = SemioConversion { declare, register };
-
-fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDeclarationBuilder<DeclarationReady> {
-    static COMPOSERS: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    builder.composers(semio_s_artifact_stdio_semio_base::semio_written(entries(), &COMPOSERS))
-}
-
-fn register() {
-    register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
-}
+semio_s_artifact_stdio_semio_base::semio_io_conversion![
+    deserializer_io_entry_of::<deserializers::artifacts::gltf::v2_0::any::SemioMeshFromGltf>(),
+    deserializer_io_entry_of::<deserializers::artifacts::stl::v_ascii::any::SemioMeshFromStl>(),
+    deserializer_io_entry_of::<deserializers::artifacts::obj::v3_0::any::SemioMeshFromObj>(),
+    deserializer_io_entry_of::<deserializers::artifacts::ply::v1_0::any::SemioMeshFromPly>(),
+    deserializer_io_entry_of::<deserializers::artifacts::las::v1_0::any::SemioMeshFromLas>(),
+    #[cfg(feature = "dwg")] deserializer_io_entry_of::<deserializers::artifacts::dwg::v_ac1024::any::SemioMeshFromDwg>(),
+];
 
 /// 🧊️ `bytes` in `format` read into a mesh through this subset's own import leaves (png has none: a
 /// picture of a mesh carries no geometry).

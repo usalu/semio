@@ -12,7 +12,7 @@ async fn empty_document_has_no_bounds() {
 
 #[semio_framework_async_macros::async_test]
 async fn two_objects_produce_their_enclosing_box() {
-    let snapshot = LowpolySnapshot { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), objects: vec![object("a", [-1.0, 0.0, 2.0]), object("b", [3.0, -4.0, 5.0])] };
+    let snapshot = LowpolySnapshot { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), objects: vec![object("a", [-1.0, 0.0, 2.0]), object("b", [3.0, -4.0, 5.0])], groups: Vec::new() };
     let bounds = scene_bounds(&snapshot).expect("two objects bound");
     assert_eq!(bounds, LowpolyBounds { min: [-1.0, -4.0, 2.0], max: [3.0, 0.0, 5.0] });
 }

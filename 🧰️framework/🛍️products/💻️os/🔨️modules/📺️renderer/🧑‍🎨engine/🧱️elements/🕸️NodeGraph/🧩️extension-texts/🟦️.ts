@@ -18,6 +18,12 @@ export function catalogueTranslations(catalogue: AppCatalogue | undefined): Read
   return new Map((catalogue?.extensions ?? []).flatMap((extension) => Object.entries(extension.translations ?? {})));
 }
 
+/** 📨️ The operator-table payload part that carries the extensions' translations to a canvas, which installs no manifests. */
+export function presentedTranslationParts(catalogue: AppCatalogue | undefined): string[] {
+  const translations = catalogueTranslations(catalogue);
+  return translations.size === 0 ? [] : [JSON.stringify(Object.fromEntries(translations))];
+}
+
 /** 🔑️ The id a palette row is translated under: its operator, its export format, or its widget kind. */
 export function catalogueItemKey(item: { readonly kind: string; readonly neuronKind?: string; readonly format?: string }): string {
   return item.neuronKind ?? (item.format ? `${item.kind}:${item.format}` : item.kind);

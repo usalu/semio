@@ -51,15 +51,16 @@ def grant(case):
     carried = min(rule["jobsMaximum"], cores + int(text))
     asked = explicit(case["arguments"])
     jobs = carried if asked is None else min(asked, carried)
-    return {"jobs": jobs, "fixedMegabytes": case["fixed"], "perJobMegabytes": rule["wrapperMegabytes"], "localSlots": max(1, min(jobs, cores * rule["localSlotShareBasisPoints"] // 10000))}
+    return {"jobs": jobs, "fixedMegabytes": case["fixed"], "localUnitMegabytes": rule["unitMegabytes"].get(subcommand(case["arguments"]), rule["typicalUnitMegabytes"]), "perJobMegabytes": rule["wrapperMegabytes"], "localSlots": max(1, min(jobs, cores * rule["localSlotShareBasisPoints"] // 10000))}
 
 
 def jobs(row):
-    return max(1, min(max(1, row["asked"]), max(0, row["reserved"] - row["orchestration"]) // max(1, row["wrapper"])))
+    return max(1, min(max(1, row["asked"]), max(0, row["reserved"] - row["orchestration"] - row.get("localUnit", 0)) // max(1, row["wrapper"])))
 
 
 def booking(row):
-    return {"whole": row["fixed"] + row["jobs"] * row["wrapper"], "least": row["fixed"] + min(row["jobs"], rule["minimumJobs"]) * row["wrapper"]}
+    held = row["fixed"] + row.get("localUnit", 0)
+    return {"whole": held + row["jobs"] * row["wrapper"], "least": held + min(row["jobs"], rule["minimumJobs"]) * row["wrapper"]}
 
 
 json.dump({"grants": [grant(case) for case in data["cases"]], "jobs": [jobs(row) for row in data["reserved"]], "booking": [booking(row) for row in data["booking"]]}, sys.stdout)

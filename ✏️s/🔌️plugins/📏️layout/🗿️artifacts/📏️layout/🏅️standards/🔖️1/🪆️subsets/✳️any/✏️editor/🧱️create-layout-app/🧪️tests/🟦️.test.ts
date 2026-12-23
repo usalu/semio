@@ -20,6 +20,9 @@ test("shared mutations are app commands and gesture actions belong to their wind
     const constant = zoom.match(new RegExp(String.raw`fn ${name}\(\)[\s\S]*?ActionDefinition::new\((\w+),`))![1]!;
     actions.push(zoom.match(new RegExp(String.raw`const ${constant}: &str = "([^"]+)"`))![1]!);
   }
+  const zoomView = readFileSync(new URL("../../🎮️commands/🔍️zoom-view/🦀️.rs", import.meta.url), "utf8");
+  actions.push(...ids(zoomView, /\("(zoom\w+)", "/g));
+  actions.push(...ids(source.match(/let inputs = \[([^\n]*)\];/)![1]!, /\("(\w+)", "/g));
   const commands = ids(source, /\.(?:(?:mutation|shell)_command|command\((?:layout_internal_command|[^\n]*?CommandDefinition::bounded_catalog))\("([^"]+)"/g);
   const db = new Database(":memory:");
   try {

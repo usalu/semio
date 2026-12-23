@@ -1,4 +1,5 @@
 use super::*;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene;
 
 #[semio_framework_async_macros::async_test]
 async fn create_remodeling_viewer_builds_a_definition_for_the_viewer_role() {

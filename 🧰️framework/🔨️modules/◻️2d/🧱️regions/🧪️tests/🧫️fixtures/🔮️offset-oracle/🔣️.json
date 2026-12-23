@@ -1,0 +1,744 @@
+{
+ "cases": [
+  {
+   "name": "overlapping regions shrink as one area",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    },
+    {
+     "outer": [
+      [
+       2,
+       0
+      ],
+      [
+       6,
+       0
+      ],
+      [
+       6,
+       4
+      ],
+      [
+       2,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": -1,
+   "join": {
+    "kind": "miter",
+    "limit": 4
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 8,
+    "tolerance": 1e-09
+   },
+   "inside": [
+    [
+     2,
+     2
+    ],
+    [
+     3.9,
+     2
+    ]
+   ],
+   "outside": [
+    [
+     0.5,
+     2
+    ],
+    [
+     5.5,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "overlapping regions grow as one area",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    },
+    {
+     "outer": [
+      [
+       2,
+       0
+      ],
+      [
+       6,
+       0
+      ],
+      [
+       6,
+       4
+      ],
+      [
+       2,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 1,
+   "join": {
+    "kind": "miter",
+    "limit": 4
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 48,
+    "tolerance": 1e-09
+   },
+   "inside": [
+    [
+     -0.5,
+     -0.5
+    ],
+    [
+     6.5,
+     4.5
+    ]
+   ],
+   "outside": [
+    [
+     -1.5,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "regions sharing an edge shrink as one area",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    },
+    {
+     "outer": [
+      [
+       4,
+       0
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       8,
+       4
+      ],
+      [
+       4,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": -1,
+   "join": {
+    "kind": "miter",
+    "limit": 4
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 12,
+    "tolerance": 1e-09
+   },
+   "inside": [
+    [
+     4,
+     2
+    ]
+   ],
+   "outside": [
+    [
+     0.5,
+     2
+    ],
+    [
+     4,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "self crossing ring shrinks every lobe",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": -0.25,
+   "join": {
+    "kind": "miter",
+    "limit": 4
+   },
+   "expected": {
+    "regions": 2,
+    "holes": 0,
+    "area": 3.9001262658470837,
+    "tolerance": 1e-06
+   },
+   "inside": [
+    [
+     0.7,
+     2
+    ],
+    [
+     3.3,
+     2
+    ]
+   ],
+   "outside": [
+    [
+     0.1,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "self crossing ring grows every lobe",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 0.5,
+   "join": {
+    "kind": "round",
+    "tolerance": 0.0001
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 18.33463837264265,
+    "tolerance": 0.01
+   },
+   "inside": [
+    [
+     -0.4,
+     2
+    ],
+    [
+     4.4,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   "outside": [
+    [
+     -0.6,
+     2
+    ],
+    [
+     4.6,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "ring with a hole grows round",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       0,
+       10
+      ]
+     ],
+     "holes": [
+      [
+       [
+        4,
+        4
+       ],
+       [
+        6,
+        4
+       ],
+       [
+        6,
+        6
+       ],
+       [
+        4,
+        6
+       ]
+      ]
+     ]
+    }
+   ],
+   "distance": 0.5,
+   "join": {
+    "kind": "round",
+    "tolerance": 0.0001
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 1,
+    "area": 119.78539816339745,
+    "tolerance": 0.01
+   },
+   "inside": [
+    [
+     -0.4,
+     5
+    ],
+    [
+     4.2,
+     5
+    ]
+   ],
+   "outside": [
+    [
+     5,
+     5
+    ],
+    [
+     -0.4,
+     -0.4
+    ]
+   ]
+  },
+  {
+   "name": "concave corner shrinks round",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       6,
+       0
+      ],
+      [
+       6,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       6
+      ],
+      [
+       0,
+       6
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": -0.5,
+   "join": {
+    "kind": "round",
+    "tolerance": 0.0001
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 9.05370092120466,
+    "tolerance": 0.01
+   },
+   "inside": [
+    [
+     1,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     1,
+     5
+    ]
+   ],
+   "outside": [
+    [
+     1.7,
+     1.7
+    ],
+    [
+     0.3,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "corner beyond the miter limit is bevelled",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 0.5,
+   "join": {
+    "kind": "miter",
+    "limit": 2
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 21.678485006164696,
+    "tolerance": 1e-06
+   },
+   "inside": [
+    [
+     5,
+     -0.4
+    ]
+   ],
+   "outside": [
+    [
+     12,
+     -0.4
+    ]
+   ]
+  },
+  {
+   "name": "corner within the miter limit stays sharp",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 0.5,
+   "join": {
+    "kind": "miter",
+    "limit": 20
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 24.178725367670644,
+    "tolerance": 1e-06
+   },
+   "inside": [
+    [
+     5,
+     -0.4
+    ],
+    [
+     12,
+     -0.4
+    ]
+   ],
+   "outside": [
+    [
+     16,
+     -0.4
+    ]
+   ]
+  },
+  {
+   "name": "wide round corners keep their tolerance",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       2000,
+       0
+      ],
+      [
+       2000,
+       2000
+      ],
+      [
+       0,
+       2000
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 1000,
+   "join": {
+    "kind": "round",
+    "tolerance": 0.0001
+   },
+   "expected": {
+    "regions": 1,
+    "holes": 0,
+    "area": 15141592.653589793,
+    "tolerance": 1
+   },
+   "inside": [
+    [
+     -999,
+     1000
+    ]
+   ],
+   "outside": [
+    [
+     -800,
+     -800
+    ]
+   ]
+  },
+  {
+   "name": "round tolerance too fine is refused",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 1000000,
+   "join": {
+    "kind": "round",
+    "tolerance": 1e-09
+   },
+   "refusal": {
+    "code": "offset.round-tolerance-too-fine",
+    "en": "The tolerance is too fine for this distance; increase the tolerance or reduce the distance",
+    "de": "Die Toleranz ist für diesen Abstand zu fein; die Toleranz erhöhen oder den Abstand verringern"
+   }
+  },
+  {
+   "name": "round tolerance of zero is refused",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 1,
+   "join": {
+    "kind": "round",
+    "tolerance": 0
+   },
+   "refusal": {
+    "code": "offset.round-tolerance-not-positive",
+    "en": "The tolerance of round corners must be greater than zero",
+    "de": "Die Toleranz runder Ecken muss größer als null sein"
+   }
+  },
+  {
+   "name": "miter limit below one is refused",
+   "regions": [
+    {
+     "outer": [
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       4,
+       4
+      ],
+      [
+       0,
+       4
+      ]
+     ],
+     "holes": []
+    }
+   ],
+   "distance": 1,
+   "join": {
+    "kind": "miter",
+    "limit": 0.5
+   },
+   "refusal": {
+    "code": "offset.miter-limit-below-one",
+    "en": "The miter limit must be at least 1",
+    "de": "Die Gehrungsgrenze muss mindestens 1 sein"
+   }
+  }
+ ]
+}

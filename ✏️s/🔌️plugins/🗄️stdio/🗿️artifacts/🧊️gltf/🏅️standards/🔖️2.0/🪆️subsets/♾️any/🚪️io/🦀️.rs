@@ -217,7 +217,7 @@ fn read_elements(bytes: &[u8], base_offset: usize, component_type: GltfComponent
     let stride = byte_stride.unwrap_or(tight);
     let mut out = Vec::with_capacity(count * nc);
     for i in 0..count {
-        let elem_off = base_offset + i * stride;
+        let elem_off = i.checked_mul(stride).and_then(|at| at.checked_add(base_offset)).filter(|at| *at <= bytes.len()).ok_or("accessor reaches beyond its buffer")?;
         for c in 0..nc {
             out.push(component_type.read_at(bytes, elem_off + c * component_type.byte_size())?);
         }
@@ -266,8 +266,8 @@ pub fn decode_accessor(document: &GltfDocument, buffers: &[Vec<u8>], accessor_in
 
         for i in 0..sparse_count {
             let idx = indices[i] as usize;
-            let dst = idx * nc;
-            if dst + nc > components.len() {
+            let dst = idx.saturating_mul(nc);
+            if idx >= count {
                 return Err(format!("sparse accessor index {idx} out of range for count {count}"));
             }
             components[dst..dst + nc].copy_from_slice(&values[i * nc..i * nc + nc]);
@@ -290,7 +290,8 @@ fn read_bufferview_elements(document: &GltfDocument, buffers: &[Vec<u8>], bv_idx
     if bytes.is_empty() {
         return Err(format!("buffer {} bytes unavailable (external uri not resolvable, or empty embedded buffer)", bv.buffer));
     }
-    read_elements(bytes, bv.byte_offset + extra_offset, component_type, accessor_type, count, bv.byte_stride)
+    let offset = bv.byte_offset.checked_add(extra_offset).ok_or("accessor offset overflows")?;
+    read_elements(bytes, offset, component_type, accessor_type, count, bv.byte_stride)
 }
 //#endregion 🔖️AccessorModel
 //#region 🔖️DocumentCodec

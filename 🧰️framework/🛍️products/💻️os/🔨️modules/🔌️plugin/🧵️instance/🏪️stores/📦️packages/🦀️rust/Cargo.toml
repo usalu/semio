@@ -59,6 +59,7 @@ semio_ui_contract = { path = "../../../../../../../../🔨️modules/🖱️ui/�
 semio-os-store-engine-replay = { path = "../../../../../🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 
 [features]
 artifact-app-testing = []

@@ -1,0 +1,383 @@
+diff -ruN sa/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts sb/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
+--- sa/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts	2026-12-23 05:34:47
++++ sb/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts	2026-12-23 05:34:47
+@@ -17,6 +17,12 @@
+     saved: { label: { normal: "gespeichert", beginner: "gespeichert" } },
+     unsaved: { label: { normal: "ungespeichert", beginner: "nicht gespeichert" } },
+     pending: { label: { normal: "{{count}} ausstehend", beginner: "{{count}} ausstehend" } },
++    payloadUploading: { label: { normal: "{{done}} von {{total}} MB werden hochgeladen", beginner: "{{done}} von {{total}} MB werden hochgeladen" } },
++    payloadFetching: { label: { normal: "{{done}} von {{total}} MB werden geladen", beginner: "{{done}} von {{total}} MB werden geladen" } },
++    payloadUploadStopped: { label: { normal: "Hochladen bei {{done}} von {{total}} MB angehalten. Die Änderung bleibt auf diesem Gerät.", beginner: "Hochladen bei {{done}} von {{total}} MB angehalten. Die Änderung bleibt auf diesem Gerät." } },
++    payloadFetchStopped: { label: { normal: "Laden bei {{done}} von {{total}} MB angehalten.", beginner: "Laden bei {{done}} von {{total}} MB angehalten." } },
++    payloadCancel: { label: { normal: "Abbrechen", beginner: "Abbrechen" } },
++    payloadRetry: { label: { normal: "Erneut versuchen", beginner: "Erneut versuchen" } },
+     hubLabel: { label: { normal: "Hub-Verbindung", beginner: "Hub-Verbindung" } },
+     hubSignIn: { label: { normal: "Anmelden", beginner: "Anmelden" } },
+     online: { label: { normal: "online", beginner: "mit dem Hub verbunden" } },
+@@ -262,6 +268,12 @@
+     saved: { label: { normal: "saved", beginner: "saved" } },
+     unsaved: { label: { normal: "unsaved", beginner: "not saved" } },
+     pending: { label: { normal: "{{count}} pending", beginner: "{{count}} pending" } },
++    payloadUploading: { label: { normal: "Uploading {{done}} of {{total}} MB", beginner: "Uploading {{done}} of {{total}} MB" } },
++    payloadFetching: { label: { normal: "Downloading {{done}} of {{total}} MB", beginner: "Downloading {{done}} of {{total}} MB" } },
++    payloadUploadStopped: { label: { normal: "Upload stopped at {{done}} of {{total}} MB. The change stays on this device.", beginner: "Upload stopped at {{done}} of {{total}} MB. The change stays on this device." } },
++    payloadFetchStopped: { label: { normal: "Download stopped at {{done}} of {{total}} MB.", beginner: "Download stopped at {{done}} of {{total}} MB." } },
++    payloadCancel: { label: { normal: "Cancel", beginner: "Cancel" } },
++    payloadRetry: { label: { normal: "Retry", beginner: "Retry" } },
+     hubLabel: { label: { normal: "Hub connection", beginner: "Hub connection" } },
+     hubSignIn: { label: { normal: "Sign in", beginner: "Sign in" } },
+     online: { label: { normal: "online", beginner: "connected to the hub" } },
+diff -ruN sa/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx sb/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+--- sa/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	2026-12-23 05:34:47
++++ sb/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	2026-12-23 05:34:47
+@@ -717,6 +717,12 @@
+       readonly saved: UiLabelValue;
+       readonly unsaved: UiLabelValue;
+       readonly pending: UiLabelValue;
++      readonly payloadUploading: UiLabelValue;
++      readonly payloadFetching: UiLabelValue;
++      readonly payloadUploadStopped: UiLabelValue;
++      readonly payloadFetchStopped: UiLabelValue;
++      readonly payloadCancel: UiLabelValue;
++      readonly payloadRetry: UiLabelValue;
+       readonly hubLabel: UiLabelValue;
+       readonly hubSignIn: UiLabelValue;
+       readonly online: UiLabelValue;
+diff -ruN sa/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts sb/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
+--- sa/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 05:34:47
++++ sb/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 05:34:47
+@@ -36,16 +36,27 @@
+   | { readonly kind: "presenceHeartbeat"; readonly peer: ArtifactPresencePeer }
+   | { readonly kind: "publishPreview"; readonly key: string; readonly seq: number; readonly payload: readonly number[] }
+   | { readonly kind: "externalChanged" }
++  | { readonly kind: "payloadTransferPaused"; readonly paused: boolean }
+   | { readonly kind: "detach" };
+ 
+ /** 📶️ Connection state of a document's remote (hub) transport — mirrors Rust `RemoteState`. */
+ export type RemoteState = { readonly kind: "detached" } | { readonly kind: "connecting" } | { readonly kind: "live"; readonly peerCount: number } | { readonly kind: "backoff"; readonly retryInMs: number };
+ 
++/** 🚚️ A large change on its way to or from the space, in bytes; `paused` keeps it on this device until resumed. */
++export type PayloadTransferStatus = {
++  readonly direction: "upload" | "fetch";
++  readonly completedBytes: number;
++  readonly totalBytes: number;
++  readonly waiting: boolean;
++  readonly paused: boolean;
++};
++
+ /** 🚦️ Sync health snapshot for status badges — mirrors Rust `ArtifactSyncStatus`. */
+ export type ArtifactSyncStatus = {
+   readonly persisted: boolean;
+   readonly pendingMutations: number;
+   readonly remote: RemoteState;
++  readonly payloadTransfer?: PayloadTransferStatus;
+   /** 🚫️ The typed reason the newest write was not acknowledged; absent while nothing failed. `code` is a stable machine key the shell words in en and de. */
+   readonly writeFailure?: { readonly code: string; readonly message?: string };
+ };
+@@ -141,9 +152,9 @@
+     decodeDocumentArchiveBytes(event.archive);
+     return event;
+   }
+-  if (event.kind === "status" && event.writeFailure === undefined) {
+-    const { writeFailure: _absent, ...status } = event;
+-    return status;
++  if (event.kind === "status") {
++    const { writeFailure, payloadTransfer, ...status } = event;
++    return { ...status, ...(writeFailure === undefined ? {} : { writeFailure }), ...(payloadTransfer === undefined ? {} : { payloadTransfer }) };
+   }
+   return event;
+ }
+@@ -166,9 +177,9 @@
+     if (Object.keys(event).join(",") !== "kind") throw new Error("backbone worker response: invalid document archive absence");
+     return { kind: "documentArchiveAbsent" };
+   }
+-  if (event.kind === "status" && event.writeFailure === null) {
+-    const { writeFailure: _absent, ...status } = event;
+-    return status as ArtifactEvent;
++  if (event.kind === "status" && (event.writeFailure === null || event.payloadTransfer === null)) {
++    const { writeFailure, payloadTransfer, ...status } = event;
++    return { ...status, ...(writeFailure == null ? {} : { writeFailure }), ...(payloadTransfer == null ? {} : { payloadTransfer }) } as ArtifactEvent;
+   }
+   if (event.kind === "commandOutcome") {
+     const batchId = commandBatchIdOfValueV1(event.batchId);
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts sb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts	2026-12-23 05:34:47
+@@ -148,6 +148,7 @@
+ 
+ import { localAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
+ import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
++import { setPayloadTransferPaused } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
+ 
+ /** 🧷️ The folder lane's half of {@link relayAtomicHubPart}: the last part seals the group, stores it durably and relays it. */
+ async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeof localAtomicDocumentFrames>[1]): Promise<readonly MutationEnvelope[]> {
+@@ -215,6 +216,9 @@
+       break;
+     case "publishPreview":
+       sendWireFrame(state, { PreviewPublish: { key: message.key, seq: message.seq, payload: message.payload } }, "preview");
++      break;
++    case "payloadTransferPaused":
++      setPayloadTransferPaused(state, message.paused);
+       break;
+     case "externalChanged": {
+       if (folderBinding(state.config)) void state.revalidateFolder();
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts sb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts	2026-12-23 05:34:47
+@@ -9,6 +9,7 @@
+ import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
+ import { hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
+ import { handleAck } from "../../🧮️hub-ack/🟦️.ts";
++import { setStatus } from "../../🚦️document-status/🟦️.ts";
+ import { hubPayloadStore, restoreReferencedBatch, uploadPayloads, type PayloadControl, type PayloadStore } from "../🟦️.ts";
+ 
+ const PAYLOAD_REQUEST_TIMEOUT_MS = 30_000;
+@@ -19,16 +20,30 @@
+   return hubPayloadStore(binding.spaceId, (path, init) => hubSessionFetch(path, init, { timeoutMs: PAYLOAD_REQUEST_TIMEOUT_MS, signal: state.docAbort.signal }));
+ }
+ 
+-function linkControl(current: () => boolean): PayloadControl {
++const paused = new WeakSet<ArtifactState>();
++
++/** ⏸️ Stops or resumes the payload transfer of one document; a stopped change stays on this device until resumed. */
++export function setPayloadTransferPaused(state: ArtifactState, stopped: boolean): void {
++  if (stopped) paused.add(state);
++  else paused.delete(state);
++  if (state.status.payloadTransfer) setStatus(state, { payloadTransfer: { ...state.status.payloadTransfer, paused: stopped } });
++}
++
++function linkControl(state: ArtifactState, direction: "upload" | "fetch", current: () => boolean): PayloadControl {
+   return {
+     current,
+-    progress: (progress) => {
+-      if (progress.waiting) console.warn("[backbone-worker] waiting for referenced payloads", progress.completed, progress.total);
+-    },
++    paused: () => paused.has(state),
++    progress: ({ completed, total, completedBytes, totalBytes, waiting }) =>
++      setStatus(state, { payloadTransfer: completed === total ? undefined : { direction, completedBytes, totalBytes, waiting, paused: paused.has(state) } }),
+     pause: (milliseconds) => new Promise((resolve) => globalThis.setTimeout(resolve, milliseconds)),
+   };
+ }
+ 
++/** 🧹️ Drops the progress of a transfer its link abandoned. */
++function abandoned(state: ArtifactState): void {
++  if (state.status.payloadTransfer) setStatus(state, { payloadTransfer: undefined });
++}
++
+ /** 📤️ Sends one pending batch; a batch over the cut first stores its payloads, and leaves only if it is still the pending one. */
+ export function submitHubBatch(state: ArtifactState, batchId: number, wire: readonly ExactWireMutationEnvelope[], encodedBytes: number): void {
+   const socket = state.socket;
+@@ -39,11 +54,13 @@
+   };
+   if (blobs.size === 0) return send();
+   const current = (): boolean => state.socket === socket && state.pendingBatches.get(batchId) === pending;
+-  void uploadPayloads(spaceStore(state), blobs, linkControl(current)).then(
++  void uploadPayloads(spaceStore(state), blobs, linkControl(state, "upload", current)).then(
+     (stored) => {
+       if (stored) send();
++      else abandoned(state);
+     },
+     (error: unknown) => {
++      abandoned(state);
+       if (current()) void handleAck(state, batchId, [{ Applied: { outcome: { Rejected: { reason: String(error), messages: [] } } } }]);
+     },
+   );
+@@ -57,6 +74,7 @@
+ ): Promise<Uint8Array | undefined> {
+   if (!envelopes.some((row) => row.diff.schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX) || row.inverse.schema.startsWith(REFERENCED_PAYLOAD_SCHEMA_PREFIX))) return batch;
+   const socket = state.socket;
+-  const rows = await restoreReferencedBatch(spaceStore(state), decodeDocumentBackboneEnvelopeBatchExact(batch), (id) => state.ingestedMutationIds.has(id), linkControl(() => state.socket === socket));
++  const rows = await restoreReferencedBatch(spaceStore(state), decodeDocumentBackboneEnvelopeBatchExact(batch), (id) => state.ingestedMutationIds.has(id), linkControl(state, "fetch", () => state.socket === socket));
++  if (rows === undefined) abandoned(state);
+   return rows && encodeDocumentBackboneEnvelopeBatchExact(rows);
+ }
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts sb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts	2026-12-23 05:34:47
+@@ -20,13 +20,16 @@
+   load(hash: string): Promise<Uint8Array | undefined>;
+ }>;
+ 
+-export type PayloadProgress = Readonly<{ completed: number; total: number; bytes: number; waiting: boolean }>;
++export type PayloadProgress = Readonly<{ completed: number; total: number; completedBytes: number; totalBytes: number; waiting: boolean }>;
+ 
+-export type PayloadControl = Readonly<{ current(): boolean; progress(progress: PayloadProgress): void; pause(milliseconds: number): Promise<void> }>;
++export type PayloadControl = Readonly<{ current(): boolean; paused(): boolean; progress(progress: PayloadProgress): void; pause(milliseconds: number): Promise<void> }>;
+ 
+ export class PayloadStoreRefusal extends Error {
+-  constructor(readonly status: number) {
++  readonly status: number;
++
++  constructor(status: number) {
+     super(`payload store refused with status ${status}`);
++    this.status = status;
+     this.name = "PayloadStoreRefusal";
+   }
+ }
+@@ -57,9 +60,15 @@
+   };
+ }
+ 
+-/** 🔁️ Repeats one step until it answers, the owner is retired (`undefined`) or the store refuses for good. */
++/** 🔁️ Repeats one step until it answers, the owner is retired (`undefined`) or the store refuses for good; a paused transfer
++ * asks nothing until it is resumed. */
+ async function attempted<Value>(control: PayloadControl, waiting: () => void, step: () => Promise<Value | undefined>): Promise<Value | undefined> {
+-  for (let delay = PAYLOAD_RETRY_MIN_MS; control.current(); delay = Math.min(delay * 2, PAYLOAD_RETRY_MAX_MS)) {
++  let delay = PAYLOAD_RETRY_MIN_MS;
++  while (control.current()) {
++    if (control.paused()) {
++      await control.pause(PAYLOAD_RETRY_MIN_MS);
++      continue;
++    }
+     try {
+       const value = await step();
+       if (value !== undefined) return control.current() ? value : undefined;
+@@ -68,6 +77,7 @@
+     }
+     waiting();
+     await control.pause(delay);
++    delay = Math.min(delay * 2, PAYLOAD_RETRY_MAX_MS);
+   }
+   return undefined;
+ }
+@@ -75,19 +85,18 @@
+ /** 📤️ Every blob durable in the store; `false` when the owner was retired before that. */
+ export async function uploadPayloads(store: PayloadStore, blobs: ReadonlyMap<string, Uint8Array>, control: PayloadControl): Promise<boolean> {
+   let completed = 0;
+-  let sent = 0;
+-  const report = (waiting: boolean): void => control.progress({ completed, total: blobs.size, bytes: sent, waiting });
++  let completedBytes = 0;
++  const totalBytes = [...blobs.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0);
++  const report = (waiting: boolean): void => control.progress({ completed, total: blobs.size, completedBytes, totalBytes, waiting });
+   report(false);
+   for (const [hash, bytes] of blobs) {
+     const stored = await attempted(control, () => report(true), async () => {
+-      if (!(await store.holds(hash))) {
+-        await store.store(hash, bytes);
+-        sent += bytes.byteLength;
+-      }
++      if (!(await store.holds(hash))) await store.store(hash, bytes);
+       return true;
+     });
+     if (stored === undefined) return false;
+     completed += 1;
++    completedBytes += bytes.byteLength;
+     report(false);
+   }
+   return true;
+@@ -98,7 +107,8 @@
+ export async function fetchPayloads(store: PayloadStore, references: readonly PayloadReference[], control: PayloadControl): Promise<ReadonlyMap<string, Uint8Array> | undefined> {
+   const blobs = new Map<string, Uint8Array>();
+   let received = 0;
+-  const report = (waiting: boolean): void => control.progress({ completed: blobs.size, total: references.length, bytes: received, waiting });
++  const totalBytes = references.reduce((sum, reference) => sum + reference.length, 0);
++  const report = (waiting: boolean): void => control.progress({ completed: blobs.size, total: references.length, completedBytes: received, totalBytes, waiting });
+   report(false);
+   for (const { hash, length } of references) {
+     const bytes = await attempted(control, () => report(true), async () => {
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx	2026-12-23 05:34:47
+@@ -189,6 +189,11 @@
+       return rest;
+     });
+   }, []);
++  const setPayloadTransferPaused = useCallback((runtimeKey: string, paused: boolean) => {
++    const entry = openDocumentSessionsRef.current.get(runtimeKey);
++    if (entry === undefined) return;
++    backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "payloadTransferPaused", paused } }) });
++  }, []);
+   const currentCheckIn = currentDocumentRuntimeKey === null ? undefined : documentCheckInUi[currentDocumentRuntimeKey];
+   const dispatchCheckpoint = useCallback(
+     (message: string): boolean => {
+@@ -215,5 +220,5 @@
+   );
+ 
+   const previousCheckpointIdRef = useRef<string | undefined>(undefined);
+-  return { currentSavedState, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session: checkpointSession, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, presencePeers, rowActionRefusals, timeTravelPeers, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, routeAdmission, routeAdmissionNotice, hubOnlineUserIds, cancelHubCheckIn, dismissHubCheckIn, currentCheckIn };
++  return { setPayloadTransferPaused, currentSavedState, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session: checkpointSession, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, presencePeers, rowActionRefusals, timeTravelPeers, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, routeAdmission, routeAdmissionNotice, hubOnlineUserIds, cancelHubCheckIn, dismissHubCheckIn, currentCheckIn };
+ }
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx	2026-12-23 05:34:47
+@@ -14,7 +14,7 @@
+ import type { useHostModeState } from "../🔶️host-mode/🟦️.tsx";
+ 
+ /** 🔹 Builds autoCheckinSchedulerRef, uncommittedEditCountRef, closingSpaceId, historyDomElementRef of useCheckInAndSync. */
+-export function useAutoCheckinSchedulerState({ previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath }: Pick<ReturnType<typeof useHostModeState>, "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath">) {
++export function useAutoCheckinSchedulerState({ setPayloadTransferPaused, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath }: Pick<ReturnType<typeof useHostModeState>, "setPayloadTransferPaused" | "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath">) {
+   useEffect(() => {
+     const previous = previousCheckpointIdRef.current;
+     const next = historyCheckpointId;
+@@ -108,6 +108,8 @@
+                 label: "",
+                 control: (
+                   <SyncAttachCard
++                    uiLocale={uiLocale}
++                    onPayloadTransferPaused={(paused) => (syncBackboneUri ? setPayloadTransferPaused(syncBackboneUri.replace(/^actor:\/\//, ""), paused) : undefined)}
+                     activeUri={syncBackboneUri}
+                     cardKind={syncCardKind}
+                     draftPath={syncDraftPath}
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts	2026-12-23 05:34:47
+@@ -103,7 +103,7 @@
+     const status = event;
+     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
+     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
+-    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }) } });
++    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.payloadTransfer === undefined ? {} : { payloadTransfer: event.payloadTransfer }) } });
+   } else if (event.kind === "presence") {
+     const peers = entry.scope === undefined ? [] : scopedPresencePeersV1(message, entry.scope, entry.session.app.dialect ? canonicalSurfaceId(entry.session.app.dialect, entry.session.app.role) : null);
+     setPresencePeersByRuntimeKey((current) => {
+diff -ruN sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🟦️.tsx sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🟦️.tsx
+--- sa/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🟦️.tsx	2026-12-23 05:34:47
++++ sb/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🟦️.tsx	2026-12-23 05:34:47
+@@ -62,6 +62,8 @@
+   readonly onAttach: (target: SyncAttachTargetV1) => void;
+   readonly onDetach: () => void;
+   readonly onBrowsePath?: () => void | Promise<void>;
++  readonly uiLocale: string;
++  readonly onPayloadTransferPaused: (paused: boolean) => void;
+ };
+ 
+ /** 🌐️ Every string {@link syncStatusLabelV1} composes, already resolved for the active locale and
+@@ -114,7 +116,29 @@
+   return syncStatusLabelV1(status, useSyncStatusTexts(status));
+ }
+ 
+-export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, status, quarantinedConflicts, onAction, onDraftPathChange, onClose, onAttach, onDetach, onBrowsePath }: SyncAttachCardProps): ReactElement {
++/** 🚚️ The progress of a large change on its way to or from the space, in megabytes, with cancel and retry. */
++export function PayloadTransferRow({ transfer, uiLocale, onPaused }: { readonly transfer: NonNullable<ArtifactSyncStatus["payloadTransfer"]>; readonly uiLocale: string; readonly onPaused: (paused: boolean) => void }): ReactElement {
++  const megabytes = new Intl.NumberFormat(uiLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
++  const counts = { done: megabytes.format(transfer.completedBytes / 1_000_000), total: megabytes.format(transfer.totalBytes / 1_000_000) };
++  const uploading = useLabel("ui.sync.payloadUploading", counts);
++  const fetching = useLabel("ui.sync.payloadFetching", counts);
++  const uploadStopped = useLabel("ui.sync.payloadUploadStopped", counts);
++  const fetchStopped = useLabel("ui.sync.payloadFetchStopped", counts);
++  const cancel = useLabel("ui.sync.payloadCancel");
++  const retry = useLabel("ui.sync.payloadRetry");
++  const label = transfer.direction === "fetch" ? (transfer.paused ? fetchStopped : fetching) : transfer.paused ? uploadStopped : uploading;
++  return (
++    <SharedBorderRow framed={false}>
++      <progress aria-label={label} value={transfer.completedBytes} max={Math.max(1, transfer.totalBytes)} className="min-w-0 flex-1" />
++      <span role="status" aria-live="polite" data-semio-sync-payload="" className="text-xs text-muted-foreground">
++        {label}
++      </span>
++      <Button icon={transfer.paused ? "rotate-ccw" : "x"} type="button" data-semio-sync-payload-toggle="" text={transfer.paused ? retry : cancel} onClick={() => onPaused(!transfer.paused)} />
++    </SharedBorderRow>
++  );
++}
++
++export function SyncAttachCard({ uiLocale, onPayloadTransferPaused, activeUri, cardKind, draftPath, syncUtilities, status, quarantinedConflicts, onAction, onDraftPathChange, onClose, onAttach, onDetach, onBrowsePath }: SyncAttachCardProps): ReactElement {
+   const open = cardKind != null;
+   const attachLabel = useLabel("ui.sync.attach");
+   const detachLabel = useLabel("ui.sync.detach");
+@@ -158,6 +182,7 @@
+                 </p>
+               ) : null}
+             </SharedBorderRowCell>
++            {status?.payloadTransfer ? <PayloadTransferRow transfer={status.payloadTransfer} uiLocale={uiLocale} onPaused={onPayloadTransferPaused} /> : null}
+             {quarantinedConflicts.length > 0 ? (
+               <SharedBorderRowCell tone="destructive" role="status" data-semio-sync-quarantined="" className="text-xs text-warning-ink">
+                 {quarantinedLabel} ({quarantinedConflicts.length})

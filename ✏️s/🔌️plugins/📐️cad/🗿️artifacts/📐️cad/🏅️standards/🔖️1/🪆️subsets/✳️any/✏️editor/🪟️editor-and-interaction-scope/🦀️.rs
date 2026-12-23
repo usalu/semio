@@ -316,7 +316,7 @@ impl ArtifactEditor for CadPlayApp {
         if solids.is_empty() {
             return Err(MediaError::Payload(port.to_string(), "no solids to export".into()));
         }
-        let Some(export) = export_solids_as(&mut kernel, &solids, CAD_SOLID_EXPORT_DIALECT_STEP, "cad.modelspace") else {
+        let Some(export) = export_solids_as(&mut kernel, &solids, "step", "cad.modelspace") else {
             return Err(MediaError::Payload(port.to_string(), "brep export failed".into()));
         };
         let text = match export.data {

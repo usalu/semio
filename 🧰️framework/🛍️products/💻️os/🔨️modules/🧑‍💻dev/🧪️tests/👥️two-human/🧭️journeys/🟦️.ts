@@ -1,5 +1,6 @@
 /** 🧭️ The per-kind journeys of the two-human harness: the editor, the viewer and the cross-undo journey over one document, and the shared space seeded through the hub. */
 import { directoryCommandRequestJson, sealDirectoryCommandRequestV1 } from "@semio-tech/framework/directory/io/text";
+import { createHash } from "node:crypto";
 import type { Page } from "playwright";
 import { clickUncovered, clickVerbRow, isCommandVerb, readMatrixPins, readShell } from "../../🧮️program-matrix/🟦️.ts";
 import { hubProbeCall, hubProbeOpenDocument, hubProbeSignIn } from "@semio-tech/framework-os/modules/directory/testkit/client-probe";
@@ -178,6 +179,15 @@ async function attemptViewerEdits(session: Session, verb: string, asCommand: boo
   return tried;
 }
 
+/** 🖼️ A digest of what the last document canvas shows, once two samples in a row agree; a canvas-only viewer renders no text to compare. */
+async function canvasReading(session: Session): Promise<string | null> {
+  const canvas = session.page.locator('[data-slot="window-body"] canvas:visible').last();
+  if ((await canvas.count()) === 0) return null;
+  const sample = async () => createHash("sha256").update(await canvas.screenshot({ timeout: 15_000 })).digest("hex");
+  let last = await sample();
+  return until(async () => { const now = await sample(), still = now === last; last = now; return still ? now : null; }, 15_000);
+}
+
 /** 👁️ B is a Spectator of the space: B's open lands on the kind's viewer surface and the navbar says so in B's language, B is
  * offered no edit control (neither the kind's verbs nor Undo/Redo nor the navbar's switch to the editor), every edit B attempts leaves both views and the hub head unchanged, B still sees A's edit live,
  * and a write crafted with B's own credential straight onto the document socket is refused by the hub (the viewer's plan
@@ -200,9 +210,13 @@ async function viewerJourney({ A, B, check, plugin, pins, options, spaceId, arti
   const notices = (await surfaceReading(B.page)).notices;
   check("viewer edit attempts change nothing", after[0] === before[0] && after[1] === before[1] && head1 === head0, { tried, a: [short(before[0]), short(after[0])], b: [short(before[1]), short(after[1])], hubHead: [head0, head1], faults: faultsSince(B, cursor).slice(0, 4) });
   check("viewer is told why, in its language", readingB.roles.includes(`viewer:${roleText}`) && notices.some((text) => (options.locale === "de" ? /schreibgeschützt/u : /read-only/iu).test(text)), { roles: readingB.roles, notices, offered });
-  const aEdit = await edit(A, plugin, pins);
-  const bSaw = await awaitText(B, (now) => now !== after[1], 30_000);
-  check("A edits → viewer sees it live", aEdit.applied && typeof bSaw === "string", { verb: aEdit.verb, a: short(aEdit.after), b: short(seenText(bSaw)) });
+  const visibleVerb = pins.viewerVerbs[plugin];
+  const pictureBefore = visibleVerb === undefined ? null : await canvasReading(B);
+  const aEdit = await edit(A, plugin, visibleVerb === undefined ? pins : { ...pins, pluginVerbs: { ...pins.pluginVerbs, [plugin]: visibleVerb } });
+  const live = visibleVerb === undefined
+    ? await awaitText(B, (now) => now !== after[1], 30_000).then((seen) => ({ applied: aEdit.applied && typeof seen === "string", detail: { a: short(aEdit.after), b: short(seenText(seen)) } }))
+    : await until(async () => { const [picture, head] = [await canvasReading(B), await hubHead(options.hub, options.adminCapabilityFile, artifactId)]; return picture !== null && pictureBefore !== null && picture !== pictureBefore && typeof head === "number" && typeof head1 === "number" && head > head1 ? { picture, head } : null; }, 45_000).then((seen) => ({ applied: seen !== null, detail: { pictureBefore, seen } }));
+  check("A edits → viewer sees it live", live.applied, { verb: aEdit.verb, ...live.detail });
   const settled = [await docText(A), await docText(B)] as const;
   const head2 = await hubHead(options.hub, options.adminCapabilityFile, artifactId);
   const crafted = await hubProbeSignIn(options.hub, B.human.email, B.human.password, "twohumanviewer")

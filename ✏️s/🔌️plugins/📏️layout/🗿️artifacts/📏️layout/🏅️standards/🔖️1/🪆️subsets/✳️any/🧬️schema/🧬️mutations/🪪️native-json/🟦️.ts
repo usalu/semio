@@ -51,7 +51,7 @@ const fields = {
   UpdateCharacterStyle: { ...id, name: nullable(string), fontFamily: nullable(string), fontSize: nullable(word), fontWeight: nullable(u32), italic: nullable(boolean), color: nullable(rgba), tracking: nullable(word) },
   UpdateParentPage: { ...id, name: string, width: word, height: word }, UpdateSpread: { ...id, name: string }, SetPageParent: { ...id, parentPageId: nullable(string) },
   SetPageGuides: { ...id, guides: list(rect) }, SetStoryRuns: { ...id, runs: list(run) }, UpdateLink: { ...id, width: u32, height: u32, dpi: u32, colorProfile: nullable(string) }, SetPageOverrides: { ...id, overrides: list(override) },
-  CreateLayer: { pageId: string, ...id, name: string, index: nullable(index), remove: { ...boolean, missing: () => false } }, SetFrameLayer: { ...target, layerId: string }, ReorderFrame: { ...target, forward: boolean },
+  CreateLayer: { pageId: string, ...id, name: string, index: nullable(index) }, DeleteLayer: { pageId: string, id: string }, SetFrameLayer: { ...target, layerId: string }, ReorderFrame: { ...target, toIndex: index },
   DragFrames: { pageId: string, targets: list(string), dx: word, dy: word }, RotateFrames: { pageId: string, targets: list(string), pivotX: word, pivotY: word, angle: word }, ScaleFrames: { pageId: string, targets: list(string), pivotX: word, pivotY: word, sx: word, sy: word },
   CreateParagraphStyle: { style: paragraph, index: nullable(index) }, DeleteParagraphStyle: id, CreateParentPage: { page: parent, index: nullable(index) }, DeleteParentPage: id,
   CreateSpread: { spread, index: nullable(index) }, DeleteSpread: id, SetPageSpread: { ...id, spreadId: string, index: nullable(index) }, ReorderLayer: { pageId: string, layerId: string, toIndex: index },

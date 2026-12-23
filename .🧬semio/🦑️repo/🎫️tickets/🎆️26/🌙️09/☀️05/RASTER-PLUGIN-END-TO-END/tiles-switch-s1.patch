@@ -1,0 +1,644 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	2026-12-23 17:05:58
+@@ -57,7 +57,7 @@
+     current == example
+         && example.assets.keys().all(|asset_id| {
+             current.assets.get(asset_id).is_some_and(|asset| {
+-                semio_s_artifact_raster_raster_model::asset_extent(asset).is_ok()
++                semio_s_artifact_raster_raster_model::asset_pixels(asset, &semio_s_artifact_raster_raster_model::InlineAssets).is_ok()
+             })
+         })
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 17:05:58
+@@ -3,7 +3,7 @@
+ use crate::terminology::RasterPlayLabels;
+ use crate::{raster_action, ui_label, ui_value_list, ui_value_map, ui_value_text};
+ use semio_s_artifact_raster_raster_model::{find_layer, layer_name, layer_node_id, layer_opacity, layer_blend_mode, layer_transform, layer_visible, layer_locked, layer_protection, require_layer_edit};
+-use semio_s_artifact_raster_raster_model::{asset_extent, RasterBlendMode, RasterLayerNode};
++use semio_s_artifact_raster_raster_model::{asset_extent, asset_pixels, InlineAssets, RasterBlendMode, RasterLayerNode};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot as RasterDocument;
+ use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
+ use semio_plugin::{Buildable, HasBase, HasChildren};
+@@ -181,7 +181,7 @@
+ 
+ /// ⏳️ The row the panel shows while an image of the document has not arrived.
+ fn pending_row(document: &RasterDocument, labels: &RasterPlayLabels) -> UiAssemblyResult<Option<BuiltNode>> {
+-    if document.assets.iter().all(|(_, asset)| asset_extent(asset).is_ok()) { return Ok(None); }
++    if document.assets.iter().all(|(_, asset)| asset_pixels(asset, &InlineAssets).is_ok()) { return Ok(None); }
+     ui::tree_item(ui_label(labels.image_pending.as_str())?).try_id(format!("{ROOT}.image-pending")).map_err(|_| capacity())?.try_build().map(Some).map_err(|_| capacity())
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-23 17:05:58
+@@ -1,12 +1,14 @@
+ //! ⚙️ The host-bound job under both commands, free of the app: one bounded action per step, one blob request in flight.
+ use std::collections::{BTreeMap, VecDeque};
++use std::sync::Arc;
+ 
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+-use semio_framework_pixels_tiles::{blob_links, image_link, EncodeJob, TileHash, TileLink};
++use semio_framework_pixels_tiles::{blob_links, image_link, EncodeJob, ReadJob, Rect, TileHash, TileLink, TiledImageRef};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+ use semio_plugin::host::blob_port::{BlobOrder, BlobTransfer};
+ use semio_plugin::host::Host;
+ use semio_plugin::{MediaClass, MediaForm, MediaType};
++use semio_s_artifact_raster_raster_model::{semio_image_from_rgba8, RasterImageContentHash, RasterTileAsset, SemioImageSnapshot};
+ 
+ /// 🖼️ One image of the document as contiguous RGBA8.
+ pub struct TileImage {
+@@ -15,6 +17,20 @@
+     pub rgba: Vec<u8>,
+ }
+ 
++/// 🧱️ One image the document names by its tile root and whose pixels have not arrived.
++pub struct StoredImage {
++    pub child_id: String,
++    pub tiles: Arc<RasterTileAsset>,
++}
++
++/// 📖️ A walked tree on its way into its asset: decoded tile by tile, checked against the child id, then kept.
++struct Arrival {
++    image: StoredImage,
++    missed: usize,
++    read: Option<(ReadJob, Vec<u8>)>,
++    check: Option<(Arc<SemioImageSnapshot>, RasterImageContentHash)>,
++}
++
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum TileDirection {
+     Store,
+@@ -43,21 +59,36 @@
+     checked: bool,
+     count: usize,
+     missed: usize,
++    stored: VecDeque<StoredImage>,
++    arrival: Option<Arrival>,
+ }
+ 
+ fn refused(message: &'static str) -> OriginalTurnFailure {
+     semio_plugin::Fault::from(message).into()
+ }
+ 
+-fn hex(hash: &TileHash) -> String {
++const HASH_STEP_BYTES: usize = 32_768;
++
++fn stored_reference(image: &StoredImage) -> TiledImageRef {
++    let stored = image.tiles.image();
++    TiledImageRef { width: stored.width, height: stored.height, root: stored.root }
++}
++
++fn hex(hash: &[u8]) -> String {
+     hash.iter().map(|byte| format!("{byte:02x}")).collect()
+ }
+ 
+ impl ImageTileJob {
+     pub fn new(direction: TileDirection, images: Vec<TileImage>) -> Self {
+-        Self { direction, images: images.into(), encoding: None, blobs: BTreeMap::new(), writes: VecDeque::new(), walk: Vec::new(), transfer: BlobTransfer::default(), asked: None, outgoing: None, address: None, checked: false, count: 0, missed: 0 }
++        Self { direction, images: images.into(), encoding: None, blobs: BTreeMap::new(), writes: VecDeque::new(), walk: Vec::new(), transfer: BlobTransfer::default(), asked: None, outgoing: None, address: None, checked: false, count: 0, missed: 0, stored: VecDeque::new(), arrival: None }
+     }
+ 
++    /// 🧱️ The images a load walks from their stored roots, after the inline ones.
++    pub fn with_stored(mut self, stored: Vec<StoredImage>) -> Self {
++        self.stored = stored.into();
++        self
++    }
++
+     /// 👣️ One bounded action: advance the request in flight, issue the next one, or encode one more tile.
+     pub fn step(&mut self, host: &Host, cx: &mut StepContext<'_>) -> Result<TileStep, OriginalTurnFailure> {
+         if !self.transfer.is_idle() {
+@@ -100,6 +131,11 @@
+         } else if let Some(image) = self.images.pop_front() {
+             let job = EncodeJob::new(image.width, image.height).map_err(|_| refused("raster.tiles.invalid-image"))?;
+             self.encoding = Some((image, job));
++        } else if let Some(arrival) = self.arrival.take() {
++            self.arrival = self.arrive(arrival)?;
++        } else if let Some(image) = self.stored.pop_front() {
++            self.walk.push(image_link(&stored_reference(&image)));
++            self.arrival = Some(Arrival { image, missed: self.missed, read: None, check: None });
+         } else {
+             return Ok(TileStep::Done { blobs: self.count, missed: self.missed });
+         }
+@@ -108,6 +144,37 @@
+         Ok(TileStep::Advanced)
+     }
+ 
++    /// 🧩️ One tile or hash step of a walked image; `None` once its pixels are kept or a blob of it was missing.
++    fn arrive(&mut self, mut arrival: Arrival) -> Result<Option<Arrival>, OriginalTurnFailure> {
++        if arrival.missed != self.missed {
++            return Ok(None);
++        }
++        let reference = stored_reference(&arrival.image);
++        let invalid = || refused("raster.tiles.malformed");
++        if let Some((image, mut hash)) = arrival.check.take() {
++            if !hash.advance(&image, HASH_STEP_BYTES).map_err(|_| invalid())?.done {
++                arrival.check = Some((image, hash));
++                return Ok(Some(arrival));
++            }
++            let digest = hash.finish().ok_or_else(invalid)?;
++            if !arrival.image.child_id.ends_with(&hex(&digest)) {
++                return Err(refused("raster.tiles.content-mismatch"));
++            }
++            arrival.image.tiles.arrive(image).map_err(|_| invalid())?;
++            return Ok(None);
++        }
++        if arrival.read.is_none() {
++            let job = ReadJob::new(reference, Rect { x: 0, y: 0, width: reference.width, height: reference.height }).map_err(|_| invalid())?;
++            arrival.read = Some((job, vec![0; reference.width as usize * reference.height as usize * 4]));
++        }
++        let Some((job, rgba)) = arrival.read.as_mut() else { return Err(invalid()) };
++        if job.step(rgba, &self.blobs, 1).map_err(|_| invalid())?.done {
++            let (_, rgba) = arrival.read.take().ok_or_else(invalid)?;
++            arrival.check = Some((Arc::new(semio_image_from_rgba8(reference.width, reference.height, rgba)), RasterImageContentHash::new()));
++        }
++        Ok(Some(arrival))
++    }
++
+     fn advance_transfer(&mut self, host: &Host, cx: &mut StepContext<'_>) -> Result<TileStep, OriginalTurnFailure> {
+         if self.checked {
+             self.transfer.close(host, cx)?;
+@@ -133,7 +200,9 @@
+             }
+             TileDirection::Load => {
+                 let link = self.asked.take().ok_or_else(|| refused("raster.tiles.missing"))?;
+-                if self.blobs.get(&link.hash).map(Vec::as_slice) != Some(reply) {
++                if self.arrival.is_some() {
++                    self.blobs.insert(link.hash, reply.to_vec());
++                } else if self.blobs.get(&link.hash).map(Vec::as_slice) != Some(reply) {
+                     return Err(refused("raster.tiles.content-mismatch"));
+                 }
+                 self.walk.extend(blob_links(&link, reply).map_err(|_| refused("raster.tiles.malformed"))?);
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 17:05:58
+@@ -12,7 +12,7 @@
+ mod trigger;
+ 
+ pub use factory::{raster_image_tiles_contract, RasterImageTilesJobFactory, RASTER_IMAGE_TILES_RAW_BYTES, RASTER_IMAGE_TILES_TOOL_IDS};
+-pub use job::{ImageTileJob, TileDirection, TileImage, TileStep};
++pub use job::{ImageTileJob, StoredImage, TileDirection, TileImage, TileStep};
+ pub use trigger::{load_effect, pass_abandoned, pass_finished, retry_load, Retry, LOAD_IMAGE_TILES_ACTION};
+ 
+ use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
+@@ -42,6 +42,7 @@
+         .assets
+         .keys()
+         .filter_map(|key| snapshot.assets.get(key))
++        .filter(|asset| semio_s_artifact_raster_raster_model::asset_tiles(asset).is_none())
+         .filter_map(|asset| {
+             let (width, height) = semio_s_artifact_raster_raster_model::asset_extent(asset).ok()?;
+             let rgba = semio_s_artifact_raster_raster_model::asset_pixels(asset, &semio_s_artifact_raster_raster_model::InlineAssets).ok()?.into_owned();
+@@ -50,6 +51,15 @@
+         .collect()
+ }
+ 
++fn stored(snapshot: &RasterSnapshot) -> Vec<StoredImage> {
++    snapshot
++        .assets
++        .iter()
++        .filter(|(_, asset)| semio_s_artifact_raster_raster_model::asset_pixels(asset, &semio_s_artifact_raster_raster_model::InlineAssets).is_err())
++        .filter_map(|(_, asset)| Some(StoredImage { child_id: semio_s_artifact_raster_raster_model::asset_id_of(asset).to_owned(), tiles: semio_s_artifact_raster_raster_model::asset_tiles(asset)? }))
++        .collect()
++}
++
+ fn notice(load: bool, blobs: usize, german: bool) -> String {
+     match (load, german) {
+         (false, false) => format!("Stored {blobs} image tile blobs."),
+@@ -86,7 +96,8 @@
+         let (stage, preview) = if LOAD_TILES { ("tiles-load", LOAD) } else { ("tiles-store", STORE) };
+         let Some(job) = self.job.as_mut() else {
+             self.instance = input.operation.app_instance_id;
+-            self.job = Some(ImageTileJob::new(if LOAD_TILES { TileDirection::Load } else { TileDirection::Store }, images(input.snapshot)));
++            let pending = if LOAD_TILES { stored(input.snapshot) } else { Vec::new() };
++            self.job = Some(ImageTileJob::new(if LOAD_TILES { TileDirection::Load } else { TileDirection::Store }, images(input.snapshot)).with_stored(pending));
+             cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+             cx.consume_fuel(1);
+             return Ok(ArtifactCommandWorkStep::Progress { stage, preview });
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-23 17:05:58
+@@ -1,8 +1,10 @@
+ use super::*;
++use semio_framework_pixels_tiles::EncodeJob;
+ use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+ use semio_plugin::host::requests::RequestRegistry;
+ use semio_plugin::host::Host;
+ use semio_plugin::Effect;
++use semio_s_artifact_raster_raster_model::{asset_from_pixels, asset_from_tiles, asset_pixels, asset_tiles, InlineAssets, RasterAsset};
+ use std::collections::BTreeMap;
+ 
+ const GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 100_000, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
+@@ -67,7 +69,10 @@
+     }
+ 
+     fn run_images(&mut self, direction: TileDirection, images: Vec<TileImage>, stop_after_writes: usize) -> Result<(usize, usize), String> {
+-        let mut job = ImageTileJob::new(direction, images);
++        self.drive(ImageTileJob::new(direction, images), stop_after_writes)
++    }
++
++    fn drive(&mut self, mut job: ImageTileJob, stop_after_writes: usize) -> Result<(usize, usize), String> {
+         let (mut written, mut outcome) = (0, Err("never finished".to_string()));
+         for _ in 0..TURNS * 4 {
+             if written >= stop_after_writes {
+@@ -98,6 +103,48 @@
+     assert_eq!(written, law.store.len());
+     let (loaded, missed) = law.run(TileDirection::Load, usize::MAX).unwrap();
+     assert!(loaded >= written && missed == 0);
++    law.caller.retire(GRANT);
++}
++
++/// 🧱️ The fixture image as a document stores it after the switch: the child id of its pixels and the root of its tiles.
++fn tile_backed(child_of: &TileImage) -> (RasterAsset, StoredImage) {
++    let source = image();
++    let (mut encoding, mut blobs) = (EncodeJob::new(source.width, source.height).unwrap(), BTreeMap::new());
++    while encoding.result().is_none() {
++        encoding.step(&source.rgba, &mut blobs, 1).unwrap();
++    }
++    let root = encoding.result().unwrap().root;
++    let named = asset_from_pixels("layer", child_of.width, child_of.height, child_of.rgba.clone());
++    let asset = asset_from_tiles(named.child_id.clone(), named.target.clone(), protocol::ImageReference { root, width: source.width, height: source.height });
++    let stored = StoredImage { child_id: asset.child_id.clone(), tiles: asset_tiles(&asset).unwrap() };
++    (asset, stored)
++}
++
++#[test]
++fn a_stored_root_brings_the_pixels_of_a_tile_backed_asset() {
++    let mut law = Law::new(914);
++    let (asset, stored) = tile_backed(&image());
++    let load = |stored| ImageTileJob::new(TileDirection::Load, Vec::new()).with_stored(vec![stored]);
++    let (_, again) = tile_backed(&image());
++    assert_eq!(law.drive(load(again), usize::MAX).unwrap().1, 1, "nothing is stored yet");
++    assert!(asset_pixels(&asset, &InlineAssets).is_err());
++    let (written, _) = law.run(TileDirection::Store, usize::MAX).unwrap();
++    let (loaded, missed) = law.drive(load(stored), usize::MAX).unwrap();
++    assert!(loaded >= written && missed == 0);
++    assert_eq!(asset_pixels(&asset, &InlineAssets).unwrap().as_ref(), image().rgba);
++    law.caller.retire(GRANT);
++}
++
++#[test]
++fn a_tree_that_is_not_the_child_it_is_named_for_is_refused() {
++    let mut law = Law::new(915);
++    law.run(TileDirection::Store, usize::MAX).unwrap();
++    let mut other = image();
++    other.rgba[0] ^= 1;
++    let (asset, stored) = tile_backed(&other);
++    let refused = law.drive(ImageTileJob::new(TileDirection::Load, Vec::new()).with_stored(vec![stored]), usize::MAX).unwrap_err();
++    assert!(refused.contains("raster.tiles.content-mismatch"), "{refused}");
++    assert!(asset_pixels(&asset, &InlineAssets).is_err());
+     law.caller.retire(GRANT);
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs	2026-12-23 17:05:58
+@@ -199,6 +199,24 @@
+         crate::snapshot::retire_raster_snapshot(snapshot);
+     }
+ 
++    /// 🧱️ The paged receiver keeps the tile root of an asset without pixels.
++    #[test]
++    fn raster_paged_snapshot_preserves_a_tile_root() {
++        let inline = crate::mint_raster_image_child("asset-1", &image());
++        let reference = protocol::ImageReference { root: [9; 32], width: 3, height: 2 };
++        let mut snapshot = crate::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
++        snapshot.assets.insert("asset-1".into(), crate::asset_from_tiles(inline.child_id.clone(), inline.target.clone(), reference)).unwrap();
++        let bytes = super::super::encode(&snapshot);
++        let complete = drive(&bytes, None);
++        let decoded = complete.output.expect("the Raster snapshot is transferred");
++        assert_eq!(crate::snapshot_image_references(&decoded), vec![reference]);
++        crate::snapshot::retire_raster_snapshot(decoded);
++        for cancel_at in 0..complete.steps {
++            assert!(drive(&bytes, Some(cancel_at)).output.is_none());
++        }
++        crate::snapshot::retire_raster_snapshot(snapshot);
++    }
++
+     /// 🌲️ Every authored structural vector keeps its SQLite verdict through the paged receiver.
+     #[test]
+     fn raster_paged_snapshot_agrees_with_structural_vectors() {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🅰️.g4 b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🅰️.g4
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🅰️.g4	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🅰️.g4	2026-12-23 17:05:58
+@@ -16,7 +16,8 @@
+ assetRow: assetField+ ;
+ assetField: 'key' '=' TEXT
+           | 'child' '=' childHandle
+-          | 'content' '=' TEXT ;
++          | 'content' '=' TEXT
++          | 'tiles' '=' TEXT ;
+ childHandle: 'child_id' '=' TEXT 'target' '=' TEXT ;
+ 
+ // 📐 Framework dialect-primitive terminals.
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio	2026-12-23 17:05:58
+@@ -15,7 +15,7 @@
+ mask-field = {"enabled" "=" BOOL} | {"linked" "=" BOOL} | {"invert" "=" BOOL} | {"width" "=" INT} | {"height" "=" INT} | {"image-key" "=" TEXT} | {"transform" "=" transform}
+ transform = transform-field+
+ parameter = "{" "key" "=" TEXT "root" "=" INT "}"
+-asset = "{" "key" "=" TEXT "child" "=" child "}"
++asset = "{" "key" "=" TEXT "child" "=" child {"tiles" "=" TEXT}? "}"
+ child = "child_id" "=" TEXT "target" "=" reference
+ reference = "artifact-id" "=" TEXT "artifact-kind" "=" TEXT "standard" "=" TEXT "subset" "=" TEXT
+ value = "{" value-field* "}"
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:05:58
+@@ -32,6 +32,7 @@
+     child: RasterAssetChild,
+     #[dsl(block)]
+     image: Option<RasterNativeImage>,
++    tiles: Option<String>,
+ }
+ 
+ #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
+@@ -203,11 +204,16 @@
+          },
+          artifact_id: control.copy_text(&child.target.artifact_id)?,
+      };
+-     let image = crate::asset_carried(child).ok().map(|image| RasterNativeImage::from_snapshot(&image, control)).transpose()?;
++     let tiles = crate::asset_tile_line(child).map(|line| control.copy_text(&line)).transpose()?;
++     let image = match &tiles {
++         Some(_) => None,
++         None => crate::asset_carried(child).ok().map(|image| RasterNativeImage::from_snapshot(&image, control)).transpose()?,
++     };
+      output.assets.push(RasterNativeAsset {
+          key: control.copy_text(key)?,
+          child: RasterAssetChild::new(control.copy_text(&child.child_id)?, target),
+          image,
++         tiles,
+      });
+      control.step()?;
+  }
+@@ -279,7 +285,7 @@
+  }
+  let mut snapshot=Snapshot(Some(RasterSnapshot{schema:self.schema,id:self.id,title:self.title,canvas:self.canvas,guides:self.guides,layers:control.allocate_vec(root_ids.len())?,assets:RasterOwnedMap::new()}));for id in root_ids{snapshot.0.as_mut().unwrap().layers.push(layers.0[id].take().ok_or_else(||invalid("Raster root layer"))?);control.checkpoint()?;}
+  if self.assets.len()>crate::RASTER_OWNED_MAP_CAPACITY{return Err(limit(ValueRefusalKind::OwnershipLimit,"Raster asset native map capacity"))}
+- for RasterNativeAsset { key, mut child, image } in self.assets {
++ for RasterNativeAsset { key, mut child, image, tiles } in self.assets {
+      let map=&mut snapshot.0.as_mut().unwrap().assets;
+      if let Some((previous,_))=map.entry_at(map.len().saturating_sub(1)){
+          if !keys_before(previous,&key,control)?{return Err(invalid("Raster asset native key order"))}
+@@ -288,7 +294,13 @@
+          control.charge(RasterOwnedMap::<RasterAssetChild>::conservative_page_credit_bytes())?;
+          map.admit_one_page().map_err(|reason|limit(ValueRefusalKind::OwnershipLimit,reason))?;
+      }
+-     if let Some(image) = image {
++     if let Some(tiles) = tiles {
++         if image.is_some() {
++             return Err(invalid("Raster asset holds pixels and a tile root"));
++         }
++         control.charge(semio_framework_value::shared_retirement_allocation_bytes::<crate::RasterTileAsset>())?;
++         crate::set_asset_tiles(&mut child, &tiles)?;
++     } else if let Some(image) = image {
+          let image = image.into_snapshot(control)?;
+          validate_image_child_id(&child.child_id, &image, control)?;
+          control.charge(semio_framework_value::shared_retirement_allocation_bytes::<SemioImageSnapshot>())?;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🖼️assets/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🖼️assets/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🖼️assets/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🖼️assets/🦀️.rs	2026-12-23 17:05:58
+@@ -24,7 +24,7 @@
+ #[derive(Clone, Copy)]
+ enum Phase {
+     ReverseAssets, Next, Key, StartImage, ReverseFrames, ReserveFrames,
+-    MoveFrame, ReleaseFrames, Hash, SealImage, Page, Insert, ReleaseAssets, Ready,
++    MoveFrame, ReleaseFrames, Hash, SealImage, SealTiles, Page, Insert, ReleaseAssets, Ready,
+ }
+ 
+ pub(super) struct AssetCursor {
+@@ -71,6 +71,11 @@
+                 capacity_bytes: semio_framework_value::shared_retirement_allocation_bytes::<SemioImageSnapshot>(),
+                 ..fixed(header + size_of::<RasterAssetChild>() + size_of::<Option<SemioImageSnapshot>>())
+             },
++            Phase::SealTiles => RetirementDemand {
++                capacity_bytes: semio_framework_value::shared_retirement_allocation_bytes::<crate::RasterTileAsset>(),
++                release_bytes: data.current.as_ref().and_then(|current| current.tiles.as_ref()).map_or(0, String::capacity),
++                ..fixed(header + size_of::<RasterAssetChild>() + size_of::<Option<String>>())
++            },
+             Phase::Page => RetirementDemand {
+                 capacity_bytes: if assets.append_page_required() { RasterOwnedMap::<RasterAssetChild>::conservative_page_credit_bytes() } else { 0 },
+                 ..fixed(header + size_of::<RasterOwnedMap<RasterAssetChild>>())
+@@ -133,10 +138,23 @@
+                     data.image = Some(SemioImageSnapshot { schema, width, height, colorspace, bit_depth, frames: Vec::new(), icc: icc.map(|profile| profile.bytes), metadata });
+                     data.frames = frames;
+                     self.phase = Phase::ReverseFrames;
++                    if current.tiles.is_some() {
++                        return Err(invalid("Raster asset holds pixels and a tile root").with_retained_progress(charged));
++                    }
+                 } else {
+-                    self.phase = Phase::Page;
++                    self.phase = if current.tiles.is_some() { Phase::SealTiles } else { Phase::Page };
+                 }
+             }
++            Phase::SealTiles => {
++                paid(effect, 1)?;
++                start_allocation(effect)?;
++                let current = data.current.as_mut().expect("Raster asset is resident");
++                let tiles = current.tiles.take().expect("Raster tile root is resident");
++                crate::set_asset_tiles(&mut current.child, &tiles)?;
++                drop(tiles);
++                *effect.actual() = Some(demand.capacity_bytes);
++                self.phase = Phase::Page;
++            }
+             Phase::ReverseFrames => {
+                 paid(effect, 1)?;
+                 reverse_step(&mut data.frames, &mut self.position, &mut self.phase, Phase::ReserveFrames);
+@@ -201,10 +219,10 @@
+             }
+             Phase::Insert => {
+                 paid(effect, work)?;
+-                let RasterNativeAsset { key, child, image } = data.current.take().expect("Raster asset is resident");
++                let RasterNativeAsset { key, child, image, tiles } = data.current.take().expect("Raster asset is resident");
+                 debug_assert!(image.is_none());
+                 if let Err(rejected) = assets.append_prechecked(key, child) {
+-                    data.current = Some(RasterNativeAsset { key: rejected.key, child: rejected.value, image });
++                    data.current = Some(RasterNativeAsset { key: rejected.key, child: rejected.value, image, tiles });
+                     return Err(invalid(rejected.reason).with_retained_progress(charged));
+                 }
+                 self.phase = Phase::Next;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔤️.ebnf b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔤️.ebnf
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔤️.ebnf	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔤️.ebnf	2026-12-23 17:05:58
+@@ -15,7 +15,8 @@
+ asset row = asset field, { asset field } ;
+ asset field = 'key', '=', text
+             | 'child', '=', child handle
+-            | 'content', '=', text ;
++            | 'content', '=', text
++            | 'tiles', '=', text ;
+ child handle = 'child_id', '=', text, 'target', '=', text ;
+ 
+ (* Framework dialect-primitive terminals: text = bare word | quoted string; value = a dynamic
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 17:05:58
+@@ -52,7 +52,7 @@
+     }
+     fn infer_composed(snapshot: &RasterSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+         for (_, handle) in snapshot.assets.iter() {
+-            if crate::asset_extent(handle).is_err() {
++            if crate::asset_pixels(handle, &crate::InlineAssets).is_err() {
+                 protocol::inference_child::<SemioImageSnapshot>(children, "assets", &handle.child_id)?;
+             }
+         }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	2026-12-23 17:05:58
+@@ -53,7 +53,9 @@
+ /// 26/09/19/SEMIO-TECH-PLAY-GRID-WITH-EVERY-APP). A source without materialized content leaves the
+ /// target untouched rather than clearing it.
+ pub fn adopt_raster_asset_owner(source: &RasterAssetChild, target: &mut RasterAssetChild) {
+-    if let Ok(owner) = crate::asset_carried(source) {
++    if let Some(tiles) = crate::asset_tiles(source) {
++        target.set_local_owner(tiles);
++    } else if let Ok(owner) = crate::asset_carried(source) {
+         target.set_local_owner(owner);
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:05:58
+@@ -4,7 +4,7 @@
+ use super::*;
+ use std::any::Any;
+ use std::borrow::Cow;
+-use std::sync::{Arc, Weak};
++use std::sync::{Arc, OnceLock, Weak};
+ 
+ /// 🖼️ One image of the document, as a layer or mask names it by key.
+ pub type RasterAsset = RasterAssetChild;
+@@ -56,8 +56,65 @@
+     &asset.child_id
+ }
+ 
++/// 🧱️ An image a child names by the root of its tile tree: the snapshot stores the root and the load brings the pixels.
++/// The pixels are a cache of content-addressed data, so every clone of the child sees them arrive.
++pub struct RasterTileAsset {
++    image: protocol::ImageReference,
++    arrived: OnceLock<Arc<SemioImageSnapshot>>,
++}
++
++impl RasterTileAsset {
++    /// 🌲️ The tile tree the asset names.
++    pub fn image(&self) -> protocol::ImageReference {
++        self.image
++    }
++
++    /// 📥️ Keeps the loaded pixels of the stored extent; the first arrival stays.
++    pub fn arrive(&self, pixels: Arc<SemioImageSnapshot>) -> Result<(), ValueError> {
++        if (pixels.width, pixels.height) != (self.image.width, self.image.height) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Raster tile pixels disagree with the stored extent"));
++        }
++        let _ = self.arrived.set(pixels);
++        Ok(())
++    }
++}
++
++/// 🔖️ The child `child_id` whose pixels are stored as the tile tree `image`.
++pub fn asset_from_tiles(child_id: String, target: semio_framework_artifact_reference::ArtifactRef, image: protocol::ImageReference) -> RasterAsset {
++    RasterAsset::new(child_id, target).with_local_owner(Arc::new(RasterTileAsset { image, arrived: OnceLock::new() }))
++}
++
++/// 🧱️ The tile form of `asset`, `None` for an image that travels inline.
++pub fn asset_tiles(asset: &RasterAsset) -> Option<Arc<RasterTileAsset>> {
++    asset.local_owner::<RasterTileAsset>()
++}
++
++/// ✍️ The stored form of a tile tree in a snapshot, `None` for an inline image.
++pub fn asset_tile_line(asset: &RasterAsset) -> Option<String> {
++    protocol::StoredReference::line(&[asset_tiles(asset)?.image.into()])
++}
++
++/// 👁️ The asset `child` names the tile tree `line` for.
++pub fn set_asset_tiles(child: &mut RasterAsset, line: &str) -> Result<(), ValueError> {
++    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "Raster asset tile root is invalid");
++    let [protocol::StoredReference::Image(image)] = protocol::StoredReference::parse(line).ok_or_else(invalid)?[..] else { return Err(invalid()) };
++    semio_framework_pixels::editing::validate_extent(image.width, image.height).map_err(|_| invalid())?;
++    child.set_local_owner(Arc::new(RasterTileAsset { image, arrived: OnceLock::new() }));
++    Ok(())
++}
++
++/// 📚️ The tile trees `snapshot` names, sorted and without repeats: what a copy, an archive export or a folder has to take
++/// along. Inline images travel inside the document and are not listed.
++pub fn snapshot_image_references(snapshot: &crate::snapshot::RasterSnapshot) -> Vec<protocol::ImageReference> {
++    let mut references: Vec<_> = snapshot.assets.iter().filter_map(|(_, asset)| asset_tiles(asset).map(|tiles| tiles.image)).collect();
++    references.sort_unstable();
++    references.dedup();
++    references
++}
++
+ fn inline(asset: &RasterAsset) -> Option<&SemioImageSnapshot> {
+-    asset.local_owner.as_deref()?.downcast_ref()
++    let owner = asset.local_owner.as_deref()?;
++    owner.downcast_ref::<SemioImageSnapshot>().or_else(|| owner.downcast_ref::<RasterTileAsset>()?.arrived.get().map(Arc::as_ref))
+ }
+ 
+ /// 🔍️ The row-major RGBA8 pixels of the first frame of `asset`, empty for an image without a frame.
+@@ -70,7 +127,7 @@
+ 
+ /// 📐️ The `(width, height)` of `asset` in pixels.
+ pub fn asset_extent(asset: &RasterAsset) -> Result<(u32, u32), AssetPending> {
+-    inline(asset).map(|image| (image.width, image.height)).ok_or_else(|| AssetPending::of(asset))
++    inline(asset).map(|image| (image.width, image.height)).or_else(|| asset_tiles(asset).map(|tiles| (tiles.image.width, tiles.image.height))).ok_or_else(|| AssetPending::of(asset))
+ }
+ 
+ /// 📥️ The asset `asset_id` holding `width × height` RGBA8 pixels.
+@@ -81,10 +138,10 @@
+ 
+ /// 📦️ The whole decoded image `asset` carries, profile and metadata included, for the code that moves it as one value.
+ pub fn asset_carried(asset: &RasterAsset) -> Result<Arc<SemioImageSnapshot>, AssetPending> {
+-    asset.local_owner::<SemioImageSnapshot>().ok_or_else(|| AssetPending::of(asset))
++    asset.local_owner::<SemioImageSnapshot>().or_else(|| asset_tiles(asset)?.arrived.get().cloned()).ok_or_else(|| AssetPending::of(asset))
+ }
+ 
+ /// 🪙️ A token that lives as long as any child carries the pixels of `asset`, for caches of derived forms.
+ pub fn asset_residency(asset: &RasterAsset) -> Result<Weak<dyn Any + Send + Sync>, AssetPending> {
+-    asset.local_owner.as_ref().map(Arc::downgrade).ok_or_else(|| AssetPending::of(asset))
++    inline(asset).and(asset.local_owner.as_ref()).map(Arc::downgrade).ok_or_else(|| AssetPending::of(asset))
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs	2026-12-23 17:05:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs	2026-12-23 17:05:58
+@@ -1,6 +1,8 @@
+ //! 🚪️ The asset door: what it reads from a carried image, and what every reader is told while an image is pending.
+ 
+-use semio_s_artifact_raster_raster_model::{asset_carried, asset_extent, asset_from_pixels, asset_id_of, asset_pixels, asset_residency, mint_raster_image_child, semio_image_from_rgba8, AssetPending, AssetSource, InlineAssets, RasterAssetChild};
++use semio_s_artifact_raster_raster_model::{asset_carried, asset_extent, asset_from_pixels, asset_from_tiles, asset_id_of, asset_tiles, snapshot_image_references, asset_pixels, asset_residency, mint_raster_image_child, semio_image_from_rgba8, AssetPending, AssetSource, InlineAssets, RasterAssetChild};
++use semio_s_artifact_raster_raster_model::io::binary::snapshot::{decode, encode};
++use semio_s_artifact_raster_raster_model::snapshot::{retire_raster_snapshot, RasterSnapshot};
+ use std::borrow::Cow;
+ 
+ struct Resident(Vec<u8>);
+@@ -33,6 +35,28 @@
+         drop(asset);
+         assert_eq!(residency.strong_count(), 0, "{key}");
+     }
++}
++
++#[test]
++fn a_tile_backed_image_keeps_its_root_through_the_snapshot_codec() {
++    let carried = asset_from_pixels("layer", 2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]);
++    let reference = semio_os_kernel::ImageReference { root: [7; 32], width: 2, height: 1 };
++    let asset = asset_from_tiles(carried.child_id.clone(), carried.target.clone(), reference);
++    assert_eq!(asset_extent(&asset), Ok((2, 1)));
++    assert!(asset_pixels(&asset, &InlineAssets).is_err() && asset_carried(&asset).is_err() && asset_residency(&asset).is_err());
++    let mut snapshot = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
++    assert!(snapshot.assets.insert("layer".into(), asset).is_ok());
++    let decoded = decode(&encode(&snapshot)).unwrap();
++    assert_eq!(snapshot_image_references(&decoded), vec![reference]);
++    let held = decoded.assets.get("layer").unwrap();
++    assert!(asset_pixels(held, &InlineAssets).is_err());
++    let tiles = asset_tiles(held).unwrap();
++    assert!(tiles.arrive(std::sync::Arc::new(semio_image_from_rgba8(1, 1, vec![0; 4]))).is_err());
++    let clone = held.clone();
++    tiles.arrive(asset_carried(&carried).unwrap()).unwrap();
++    assert_eq!(asset_pixels(&clone, &InlineAssets).unwrap().as_ref(), [1, 2, 3, 4, 5, 6, 7, 8]);
++    retire_raster_snapshot(decoded);
++    retire_raster_snapshot(snapshot);
+ }
+ 
+ #[test]

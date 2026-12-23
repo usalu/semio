@@ -147,7 +147,7 @@ async fn document_to_svg_embeds_image_asset_bytes_as_data_uri() {
 
 /// 🧪️ Relocated from the deleted `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES).
 #[semio_framework_async_macros::async_test]
-async fn note_document_to_drawing_snapshot_flattens_visible_blocks_into_one_layer() {
+async fn note_to_drawing_places_visible_blocks_in_one_layer() {
     let mut document = crate::standards::v1::subsets::any::io::text::snapshot::empty_note_snapshot();
     let mut ids = crate::schema::NoteIdOwner::new("io-test", 0);
     document.blocks.push(crate::schema::create_block_by_kind(&mut ids, "text", 5.0, 6.0));
@@ -157,7 +157,7 @@ async fn note_document_to_drawing_snapshot_flattens_visible_blocks_into_one_laye
     }
     document.blocks.push(hidden);
 
-    let drawing = note_document_to_drawing_snapshot(&document);
+    let drawing = crate::standards::v1::subsets::any::io::semio_hubs::note_to_drawing(&document).0;
     assert_eq!(drawing.layers.len(), 1);
     let DrawNode::Group { children, .. } = &drawing.layers[0].root else { panic!("expected root Group") };
     assert_eq!(children.len(), 1, "hidden block must not be mapped into a DrawNode");

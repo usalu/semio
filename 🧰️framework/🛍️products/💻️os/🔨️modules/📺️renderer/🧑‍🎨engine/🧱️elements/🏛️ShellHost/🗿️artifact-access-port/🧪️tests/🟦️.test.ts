@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createdArtifactIdV1, createShellArtifactAccessV1, SHELL_ARTIFACT_ALREADY_APPLIED_V1, type ShellArtifactBridgeV1 } from "../🟦️.ts";
+import { createdArtifactIdV1, createShellArtifactAccessV1, SHELL_ARTIFACT_ALREADY_APPLIED_V1, type ShellArtifactBridgeV1, type ShellArtifactChildV1, composedContentV1, composedRevisionV1 } from "../🟦️.ts";
 import fixtures from "./🧫️fixtures/🔣️.json" with { type: "json" };
 
 function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) {
@@ -12,8 +12,11 @@ function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) 
   const discarded: number[] = [];
   const released: string[] = [];
   const unstorable = new Set<string>();
-  const start = (documentId: string, kind: string, name: string) => {
-    const instance = { pluginId: "a", instanceId: instances.length + 1, kind, name, spaceId: "local", writable: true, documentId };
+  const sessions: string[] = [];
+  const pauses: number[] = [];
+  const shared = { failures: [] as string[], readOnly: [] as string[], unsent: false, children: [] as ShellArtifactChildV1[] };
+  const start = (documentId: string, kind: string, name: string, spaceId = "local") => {
+    const instance = { pluginId: "a", instanceId: instances.length + 1, kind, name, spaceId, writable: !shared.readOnly.includes(spaceId), documentId };
     instances.push(instance);
     return instance;
   };
@@ -21,6 +24,13 @@ function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) 
     instances: () => instances.filter((row) => !discarded.includes(row.instanceId)),
     closed: () => closed.filter((entry) => !instances.some((row) => row.documentId === entry.documentId)),
     open: async (documentId) => start(documentId, "note", "Kept"),
+    openShared: async ({ spaceId, artifactId, kind }) => {
+      sessions.push(`${spaceId}/${artifactId}`);
+      return shared.failures.shift() ?? start(artifactId, kind, "Shared", spaceId);
+    },
+    mayShare: () => true,
+    unsent: () => shared.unsent,
+    pause: async (milliseconds) => { pauses.push(milliseconds); },
     claim: async (instance, documentId) => { instances.find((row) => row.instanceId === instance.instanceId)!.documentId = documentId; return null; },
     release: async (instance) => { released.push(instances.find((row) => row.instanceId === instance.instanceId)!.documentId); discarded.push(instance.instanceId); },
     creatable: () => ["s.note", "s.sheet"],
@@ -35,6 +45,7 @@ function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) 
     title: (kind) => `Title of ${kind}`,
     identity: async (instance) => ({ documentId: instances.find((row) => row.instanceId === instance.instanceId)!.documentId, revision: String(revision) }),
     content: async () => ({ revision }),
+    children: async () => shared.children,
     apply: async (_instance, transactionId, mutation) => {
       if (fault !== undefined) return fault;
       if (applied.some(([id]) => id === transactionId)) return SHELL_ARTIFACT_ALREADY_APPLIED_V1;
@@ -48,9 +59,9 @@ function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) 
     },
     subscribe: (_instance, changed) => { listeners.add(changed); return () => void listeners.delete(changed); },
   };
-  return { bridge, applied, listeners, kept, discarded, released, unstorable };
+  return { bridge, applied, listeners, kept, discarded, released, unstorable, sessions, pauses, shared };
 }
-const control = { signal: new AbortController().signal, progress: async () => {} };
+const control = { signal: new AbortController().signal, progress: async () => {}, opening: async () => {} };
 
 for (const row of fixtures.list as { spaceId?: string; artifactIds: string[] }[]) test(`list ${row.spaceId ?? "all spaces"}`, async () => {
   const entries = await createShellArtifactAccessV1(fake().bridge).list(row.spaceId) as { artifact: { artifactId: string } }[];
@@ -70,7 +81,7 @@ test("a watch follows each change and stops", async () => {
   const { bridge, listeners } = fake();
   const port = createShellArtifactAccessV1(bridge);
   const seen: string[] = [];
-  const reading = await port.read({ $schema: "artifact", spaceId: "s", artifactId: "x", kind: "note", pin: "live" }, (snapshot) => seen.push(snapshot.revision));
+  const reading = await port.read({ $schema: "artifact", spaceId: "s", artifactId: "x", kind: "note", pin: "live" }, (snapshot) => seen.push(snapshot.revision), control);
   await port.write([fixtures.writes[0]!.write as never], control);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect([reading.snapshot.revision, seen]).toEqual(["0", ["1"]]);
@@ -80,7 +91,7 @@ test("a watch follows each change and stops", async () => {
 
 for (const row of fixtures.describe as any[]) test(row.name, async () => {
   const { bridge, discarded } = fake();
-  const answer = createShellArtifactAccessV1(bridge).describe(row.target);
+  const answer = createShellArtifactAccessV1(bridge).describe(row.target, control);
   if (row.refused !== undefined) await expect(answer).rejects.toThrow(row.refused);
   else expect(await answer).toEqual(row.value);
   expect(discarded.length).toBe(row.discarded ?? 0);
@@ -102,16 +113,79 @@ for (const row of fixtures.residency as { name: string; watch?: string[]; unsave
   const { bridge, released, unstorable } = fake(undefined, ids.map((documentId) => ({ ...fixtures.closed[0]!, documentId })));
   const port = createShellArtifactAccessV1(bridge);
   const reference = (artifactId: string) => ({ $schema: "artifact" as const, spaceId: "local", artifactId, kind: "note", pin: "live" as const });
-  for (const artifactId of row.watch ?? []) await port.read(reference(artifactId), () => {});
+  for (const artifactId of row.watch ?? []) await port.read(reference(artifactId), () => {}, control);
   if (row.unsaved !== undefined) {
     unstorable.add(row.unsaved);
     await port.write([{ op: "update", mutationId: "u", artifactId: row.unsaved, mutation: "set", inputs: {} }], control);
   }
-  for (const artifactId of row.steps) await port.read(reference(artifactId), null);
+  for (const artifactId of row.steps) await port.read(reference(artifactId), null, control);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(released).toEqual(row.released);
 });
 
 test("the kinds that can be created are offered when the space has none", async () => {
   expect(await createShellArtifactAccessV1({ ...fake().bridge, instances: () => [], closed: () => [] }).kinds()).toEqual(["s.note", "s.sheet"]);
+});
+
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+for (const row of fixtures.shared as any[]) test(row.name, async () => {
+  const world = fake();
+  Object.assign(world.shared, { failures: [...(row.failures ?? [])], readOnly: row.readOnly ?? [], unsent: row.unsent === true });
+  let opening = 0;
+  const port = createShellArtifactAccessV1(world.bridge);
+  expect(await port.write(row.writes, { ...control, opening: async () => { opening += 1; } })).toEqual(row.answers);
+  await settled();
+  expect([world.sessions, world.released, opening, world.pauses]).toEqual([row.opened, row.released, row.opening, row.pauses ?? []]);
+  if (row.releasedAfterAcknowledge !== undefined) {
+    world.shared.unsent = false;
+    for (const listener of [...world.listeners]) listener();
+    expect(world.released).toEqual(row.releasedAfterAcknowledge);
+  }
+});
+
+test("a watched hub artifact keeps its session until the watch stops", async () => {
+  const world = fake();
+  const port = createShellArtifactAccessV1(world.bridge);
+  const reading = await port.read(fixtures.sharedRead.artifact as never, () => {}, control);
+  await settled();
+  expect(world.released).toEqual([]);
+  reading.stop();
+  expect(world.released).toEqual(fixtures.sharedRead.released);
+});
+
+test("cancelling while a hub session opens ends the wait and releases the late session", async () => {
+  const world = fake();
+  let finish!: () => void;
+  let ended = false;
+  const gate = new Promise<void>((resolve) => { finish = resolve; });
+  const open = world.bridge.openShared;
+  const port = createShellArtifactAccessV1({ ...world.bridge, openShared: async (artifact, signal) => { signal.addEventListener("abort", () => { ended = true; }); await gate; return open(artifact, signal); } });
+  const cancel = new AbortController();
+  const reading = port.read(fixtures.sharedRead.artifact as never, null, { signal: cancel.signal, opening: async () => {} });
+  await settled();
+  cancel.abort();
+  await expect(reading).rejects.toThrow();
+  finish();
+  await settled();
+  expect([ended, world.released]).toEqual([true, fixtures.sharedRead.released]);
+});
+
+for (const row of fixtures.composed as any[]) test(row.name, async () => {
+  expect(composedContentV1(row.content, row.children)).toEqual(row.value);
+  expect((await composedRevisionV1("3", row.children)) === "3").toBe(row.children.length === 0);
+});
+
+test("a change of a composed child reaches the watch although the document's own revision stays", async () => {
+  const world = fake();
+  world.shared.children = [{ slot: "content", childId: "c", value: { nodes: [] } }];
+  const port = createShellArtifactAccessV1(world.bridge);
+  const seen: unknown[] = [];
+  const reading = await port.read({ $schema: "artifact", spaceId: "s", artifactId: "x", kind: "note", pin: "live" }, (snapshot) => seen.push(snapshot.content), control);
+  await settled();
+  world.shared.children = [{ slot: "content", childId: "c", value: { nodes: ["n"] } }];
+  for (const listener of [...world.listeners]) listener();
+  await settled();
+  expect(seen).toEqual([{ revision: 0, "content/nodes": ["n"] }]);
+  reading.stop();
 });

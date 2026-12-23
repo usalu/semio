@@ -349,6 +349,8 @@ pub struct TypedWindowTransientStoreOwner<O: WindowTransientOwner> {
     #[doc(hidden)]
     pub partition_open: usize,
     #[doc(hidden)]
+    pub partition_blocked: usize,
+    #[doc(hidden)]
     pub partition_address: Option<ControlledRetirement<String>>,
 }
 
@@ -368,7 +370,7 @@ impl<O: WindowTransientOwner> TypedWindowTransientStoreOwner<O> {
 #[cfg(any(test, feature = "protocol-laws"))]
 impl<O: WindowTransientOwner> TypedWindowTransientStoreOwner<O> {
     pub fn laws_born(owners: WindowTransientOwnerBundle<O::State, O::Mutation>) -> Self {
-        Self { partitions: WindowRegistry::new(), owners: Some(owners), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_address: None }
+        Self { partitions: WindowRegistry::new(), owners: Some(owners), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_blocked: 0, partition_address: None }
     }
 
     pub fn laws_open_partition(&mut self, window_id: &str) {
@@ -498,11 +500,7 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
             if let Some(owner) = partition.disposer.as_mut() {
                 if !owner.terminal_is_empty(&partition.store) {
                     let step = owner.close_step(&mut partition.store, effect)?;
-                    if matches!(step, PluginLifecycleStep::AwaitingInput { .. } | PluginLifecycleStep::Blocked { .. }) || step.progress().is_some_and(|progress| progress == RetainedCloneProgress::default()) {
-                        self.partition_close_cursor = (self.partition_close_cursor + 1) % partition_count;
-                        return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<usize>(), ..Default::default() }));
-                    }
-                    return Ok(match step { PluginLifecycleStep::Complete(progress) => PluginLifecycleStep::Progress(progress), other => other });
+                    return Ok(rotate_close(step, &mut self.partition_close_cursor, partition_count, &mut self.partition_blocked, self.partition_open));
                 }
                 drop(partition.disposer.take());
                 self.partition_open -= 1;
@@ -541,6 +539,22 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
     }
 }
 
+/// 🔁️ Rotates a close past a child that cannot move, and forwards its wait once every open child waits, so a held read never reads as progress forever.
+fn rotate_close(step: PluginLifecycleStep, cursor: &mut usize, count: usize, blocked: &mut usize, open: usize) -> PluginLifecycleStep {
+    let waits = matches!(step, PluginLifecycleStep::AwaitingInput { .. } | PluginLifecycleStep::Blocked { .. });
+    if !waits && step.progress() != Some(RetainedCloneProgress::default()) {
+        *blocked = 0;
+        return match step { PluginLifecycleStep::Complete(progress) => PluginLifecycleStep::Progress(progress), other => other };
+    }
+    *cursor = (*cursor + 1) % count;
+    *blocked += usize::from(waits);
+    if waits && *blocked >= open {
+        *blocked = 0;
+        return step;
+    }
+    PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<usize>(), ..Default::default() })
+}
+
 /// 🗂️ Runtime registry of heterogeneous window-owned transient schemas.
 pub struct WindowTransientOwnerRegistry {
     lifetime:u64,
@@ -551,6 +565,8 @@ pub struct WindowTransientOwnerRegistry {
     owner_close_cursor: usize,
     #[doc(hidden)]
     pub owner_open: usize,
+    #[doc(hidden)]
+    pub owner_blocked: usize,
 }
 
 impl WindowTransientOwnerRegistry {
@@ -559,7 +575,7 @@ impl WindowTransientOwnerRegistry {
     #[doc(hidden)]
     pub fn for_document_generation(document_generation: u64) -> Self {
         static NEXT_LIFETIME:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
-        Self { lifetime:NEXT_LIFETIME.fetch_add(1,std::sync::atomic::Ordering::Relaxed), document_generation, owners: WindowRegistry::new(), owner_close_cursor: 0, owner_open: 0 }
+        Self { lifetime:NEXT_LIFETIME.fetch_add(1,std::sync::atomic::Ordering::Relaxed), document_generation, owners: WindowRegistry::new(), owner_close_cursor: 0, owner_open: 0, owner_blocked: 0 }
     }
 
     #[doc(hidden)]
@@ -571,7 +587,7 @@ impl WindowTransientOwnerRegistry {
         if O::WINDOW_KIND_ID.is_empty() || self.owners.contains_key(O::WINDOW_KIND_ID) {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.owner"), "window transient owner id is empty or already registered"));
         }
-        self.owners.insert(O::WINDOW_KIND_ID, Some(Box::new(TypedWindowTransientStoreOwner::<O> { partitions: WindowRegistry::new(), owners: Some(O::build_owners()), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_address: None })));
+        self.owners.insert(O::WINDOW_KIND_ID, Some(Box::new(TypedWindowTransientStoreOwner::<O> { partitions: WindowRegistry::new(), owners: Some(O::build_owners()), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_blocked: 0, partition_address: None })));
         self.owner_open += 1;
         Ok(())
     }
@@ -687,11 +703,7 @@ impl WindowTransientOwnerRegistry {
             if let Some(owner) = slot.as_mut() {
                 if !owner.terminal_is_empty() {
                     let step = owner.close_step(effect)?;
-                    if matches!(step, PluginLifecycleStep::AwaitingInput { .. } | PluginLifecycleStep::Blocked { .. }) || step.progress().is_some_and(|progress| progress == RetainedCloneProgress::default()) {
-                        self.owner_close_cursor = (self.owner_close_cursor + 1) % count;
-                        return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<usize>(), ..Default::default() }));
-                    }
-                    return Ok(match step { PluginLifecycleStep::Complete(progress) => PluginLifecycleStep::Progress(progress), other => other });
+                    return Ok(rotate_close(step, &mut self.owner_close_cursor, count, &mut self.owner_blocked, self.owner_open));
                 }
                 drop(slot.take());
                 self.owner_open -= 1;

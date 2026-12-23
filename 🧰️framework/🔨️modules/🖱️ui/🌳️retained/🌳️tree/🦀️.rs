@@ -4,3 +4,4 @@ pub use semio_ui_action::{UiIntentAddress, UiIntentBindings};
 pub use semio_ui_retained_tree_tree as tree;
 pub use semio_ui_retained_tree_tree::reconcile;
 pub use semio_ui_retained_tree_tree::canvas_content;
+pub use semio_ui_retained_tree_tree::paint_content;

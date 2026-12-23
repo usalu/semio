@@ -93,11 +93,14 @@ pub enum SlideShape {
         #[value(default)]
         rows: Vec<SlideTableRow>,
     },
-    /// 🏷️ `p:sp` with a `p:ph` placeholder reference.
+    /// 🏷️ `p:sp` with a `p:ph` placeholder reference and the text typed into it.
     Placeholder {
         frame: SlideFrame,
         #[dsl(statements, block)]
         kind: PlaceholderKind,
+        #[value(default)]
+        #[dsl(statements, block)]
+        blocks: Vec<DocBlock>,
     },
 }
 //#endregion 🔖️Shapes
@@ -191,11 +194,11 @@ pub fn demo_semio_presentation_snapshot() -> SemioPresentationSnapshot {
     let frame = SlideFrame { origin: SemioPoint2 { x: 1.0, y: 2.0 }, width: 50.0, height: 10.0 };
     SemioPresentationSnapshot {
         schema: STDIO_SEMIOPRESENTATION_DOCUMENT_SCHEMA.into(),
-        masters: vec![SlideMaster { id: "master1".into(), shapes: vec![SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 0.0 }, width: 100.0, height: 20.0 }, kind: PlaceholderKind::Title }] }],
+        masters: vec![SlideMaster { id: "master1".into(), shapes: vec![SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 0.0 }, width: 100.0, height: 20.0 }, kind: PlaceholderKind::Title, blocks: Vec::new() }] }],
         layouts: vec![SlideLayout {
             id: "layout1".into(),
             master_id: "master1".into(),
-            shapes: vec![SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 30.0 }, width: 100.0, height: 15.0 }, kind: PlaceholderKind::Subtitle }],
+            shapes: vec![SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 30.0 }, width: 100.0, height: 15.0 }, kind: PlaceholderKind::Subtitle, blocks: Vec::new() }],
         }],
         slides: vec![Slide {
             id: "slide1".into(),
@@ -204,7 +207,7 @@ pub fn demo_semio_presentation_snapshot() -> SemioPresentationSnapshot {
                 SlideShape::TextBox { frame, blocks: vec![DocBlock::paragraph("Hello Slide")] },
                 SlideShape::Picture { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 0.0 }, width: 10.0, height: 10.0 }, image: SlidePictureImage { asset_id: "img1".into(), mime: "image/png".into(), bytes: vec![1, 2, 3] } },
                 SlideShape::Table { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 0.0 }, width: 30.0, height: 30.0 }, rows: vec![SlideTableRow { cells: vec![SlideTableCell { blocks: vec![DocBlock::paragraph("cell")] }] }] },
-                SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 40.0 }, width: 100.0, height: 10.0 }, kind: PlaceholderKind::Other { value: "custom".into() } },
+                SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 40.0 }, width: 100.0, height: 10.0 }, kind: PlaceholderKind::Other { value: "custom".into() }, blocks: Vec::new() },
             ],
             notes: vec![DocBlock::paragraph("Speaker notes")],
         }],

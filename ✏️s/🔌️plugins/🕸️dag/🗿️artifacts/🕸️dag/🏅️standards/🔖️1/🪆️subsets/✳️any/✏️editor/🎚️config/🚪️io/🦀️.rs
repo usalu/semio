@@ -140,8 +140,13 @@ pub fn dag_scene_of_content(content: &SemioGraphSnapshot) -> DagScene {
 
 /// 🕸️ The deterministic content-addressed CHILD handle of a scene — same `(child_id, target)` for identical content.
 pub fn dag_content_child_handle(scene: &DagScene) -> DagContentChild {
+    dag_content_handle(&dag_content_snapshot(scene))
+}
+
+/// 🕸️ The content-addressed CHILD handle of an exact graph content.
+pub fn dag_content_handle(content: &SemioGraphSnapshot) -> DagContentChild {
     use pack::snapshot::ArtifactPack;
-    let child_id = store::content_id("dag-content", &<SemioGraphSnapshot as ArtifactPack>::encode_pack(&dag_content_snapshot(scene)));
+    let child_id = store::content_id("dag-content", &<SemioGraphSnapshot as ArtifactPack>::encode_pack(content));
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "graph".into() };
     let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect };
     store::os_store::artifact_child::ArtifactChild::new(child_id, target)

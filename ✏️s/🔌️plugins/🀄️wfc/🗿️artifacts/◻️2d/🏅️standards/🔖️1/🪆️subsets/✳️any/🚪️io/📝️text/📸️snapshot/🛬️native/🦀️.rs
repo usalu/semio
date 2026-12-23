@@ -11,20 +11,20 @@ use store::sqlite_snapshot::{SqliteSnapshotControl,SqliteSnapshotPhase,SnapshotE
 use semio_framework_value::ValueError;
 fn invalid(message:impl Into<String>)->ValueError{ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,message)}
 fn error(error:ValueError)->TextError{TextError::from_value_error(error,semio_framework_diagnostic::TextSpan::at(1,1))}
-fn add(rows:&mut usize,count:usize,maximum:usize)->Result<(),ValueError>{*rows=rows.checked_add(count).filter(|n|*n<=maximum).ok_or_else(||invalid("wfc2d native rows exceed caller limit"))?;Ok(())}
+fn add(rows:&mut usize,count:usize,maximum:usize)->Result<(),ValueError>{*rows=rows.checked_add(count).filter(|n|*n<=maximum).ok_or_else(||invalid("wfc2d native rows exceed caller limit / native wfc2d-Zeilen überschreiten die Grenze des Aufrufers"))?;Ok(())}
 fn field<'a>(v:&'a DslValue,key:&str,c:&mut NativeDecodeControl<'_>)->Result<Option<&'a DslValue>,ValueError>{
- let DslValue::Object(items)=v else{return Err(invalid("wfc2d native media object differs"))};let mut found=None;
- for(name,value)in items{c.step()?;if name==key{if found.is_some(){return Err(invalid("wfc2d native media has duplicate fields"))}found=Some(value)}}Ok(found)
+ let DslValue::Object(items)=v else{return Err(invalid("wfc2d native media object differs / natives wfc2d-Medienobjekt weicht ab"))};let mut found=None;
+ for(name,value)in items{c.step()?;if name==key{if found.is_some(){return Err(invalid("wfc2d native media has duplicate fields / native wfc2d-Medien haben doppelte Felder"))}found=Some(value)}}Ok(found)
 }
-fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslValue::Array(items))=>Ok(items),None=>Ok(&[]),_=>Err(invalid("wfc2d native media collection differs"))}}
-fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("wfc2d native table shape differs"))}}
+fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslValue::Array(items))=>Ok(items),None=>Ok(&[]),_=>Err(invalid("wfc2d native media collection differs / native wfc2d-Mediensammlung weicht ab"))}}
+fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("wfc2d native table shape differs / Form der nativen wfc2d-Tabelle weicht ab"))}}
 fn admit_record(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<(),ValueError>{
  c.scoped_stage(|c|{c.begin_stage(0)?;let mut rows=1usize;add(&mut rows,0,maximum)?;for id in[8,9,10,11]{add(&mut rows,table(record,id)?.len(),maximum)?;}
- for slot in table(record,8)?{c.step()?;let FieldValue::Record(slot)=slot else{return Err(invalid("wfc2d native slot row differs"))};add(&mut rows,table(slot,6)?.len(),maximum)?;}
- for tile in table(record,10)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("wfc2d native tile row differs"))};
-  let media=match tile.get(3){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("wfc2d native media field differs"))};
-  if matches!(media,DslValue::String(name)if name=="Empty"){continue}let DslValue::Object(items)=media else{return Err(invalid("wfc2d native external media tag differs"))};let[(kind,value)]=items.as_slice()else{return Err(invalid("wfc2d native external media arity differs"))};add(&mut rows,1,maximum)?;
-  match kind.as_str(){"Bitmap"=>add(&mut rows,array(field(value,"palette",c)?)?.len(),maximum)?,"Vector"=>{let paths=array(field(value,"paths",c)?)?;add(&mut rows,paths.len(),maximum)?;for path in paths{add(&mut rows,array(field(path,"segments",c)?)?.len(),maximum)?;for key in["fill","stroke"]{if field(path,key,c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}}}},"Image"=>{},_=>return Err(invalid("wfc2d native media kind differs"))}
+ for slot in table(record,8)?{c.step()?;let FieldValue::Record(slot)=slot else{return Err(invalid("wfc2d native slot row differs / native wfc2d-Slotzeile weicht ab"))};add(&mut rows,table(slot,6)?.len(),maximum)?;}
+ for tile in table(record,10)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("wfc2d native tile row differs / native wfc2d-Kachelzeile weicht ab"))};
+  let media=match tile.get(3){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("wfc2d native media field differs / natives wfc2d-Medienfeld weicht ab"))};
+  if matches!(media,DslValue::String(name)if name=="Empty"){continue}let DslValue::Object(items)=media else{return Err(invalid("wfc2d native external media tag differs / Kennung des nativen externen wfc2d-Mediums weicht ab"))};let[(kind,value)]=items.as_slice()else{return Err(invalid("wfc2d native external media arity differs / Stelligkeit des nativen externen wfc2d-Mediums weicht ab"))};add(&mut rows,1,maximum)?;
+  match kind.as_str(){"Bitmap"=>add(&mut rows,array(field(value,"palette",c)?)?.len(),maximum)?,"Vector"=>{let paths=array(field(value,"paths",c)?)?;add(&mut rows,paths.len(),maximum)?;for path in paths{add(&mut rows,array(field(path,"segments",c)?)?.len(),maximum)?;for key in["fill","stroke"]{if field(path,key,c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}}}},"Image"=>{},_=>return Err(invalid("wfc2d native media kind differs / Art des nativen wfc2d-Mediums weicht ab"))}
  }c.checkpoint()})
 }
 fn construct(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<Wfc2dSnapshot,ValueError>{

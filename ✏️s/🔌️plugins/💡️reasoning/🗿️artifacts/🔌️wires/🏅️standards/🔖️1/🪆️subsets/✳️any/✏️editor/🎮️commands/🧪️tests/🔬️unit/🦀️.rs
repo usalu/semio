@@ -219,3 +219,26 @@ async fn set_active_example_unknown_id_loads_empty_document() {
     assert!(board_snapshot_nodes(&board).is_empty());
 }
 }
+
+mod graph_files {
+use crate::editor::wires::commands::{export_graph, import_graph};
+use crate::editor::wires::unit_tests::context::{board, dispatch, dispatch_receipt, metabolism_app};
+use crate::editor::wires::WiresCommand;
+use crate::schema::{board_snapshot_edges, board_snapshot_nodes};
+use semio_framework::kernel::Effect;
+
+/// 📤️ `exportGraph` downloads the board and `importGraph` of that file after another import restores it.
+#[semio_framework_async_macros::async_test]
+async fn a_downloaded_board_replaces_the_board_it_is_imported_into() {
+    let mut app = metabolism_app().await;
+    let (_, receipt) = dispatch_receipt(&mut app, WiresCommand::ExportGraph(export_graph::ExportGraph { format: "json".into() })).await;
+    let Some(Effect::DownloadMediaExport { filename, data, .. }) = receipt.effects.first() else { panic!("exportGraph must emit a download") };
+    assert_eq!(filename, "wires.json");
+    let exported = data.clone();
+    let single = r#"<graphml><graph><node id="a"/></graph></graphml>"#;
+    dispatch(&mut app, WiresCommand::ImportGraph(import_graph::ImportGraph { name: "one.graphml".into(), payload: single.into() })).await;
+    assert_eq!(board_snapshot_nodes(&board(&app)).len(), 1);
+    dispatch(&mut app, WiresCommand::ImportGraph(import_graph::ImportGraph { name: "wires.json".into(), payload: exported })).await;
+    assert_eq!((board_snapshot_nodes(&board(&app)).len(), board_snapshot_edges(&board(&app)).len()), (7, 9));
+}
+}

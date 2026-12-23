@@ -43,7 +43,7 @@ async fn mounted_gbxml_publishes_original_pages_for_the_exact_committed_render()
     let snapshot = decode_model_snapshot_json(include_str!("../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🏠️box/📸️snapshot/🔣️.json")).unwrap();
     let expected = include_bytes!("../../../../../🧪️tests/🧫️fixtures/🌿️gbxml/🏠️box/gbxml.xml");
     let history = HistoryView::empty();
-    let command = BimCommand::ExportModel(ExportModel { format: fixture["arguments"]["format"].as_str().unwrap().into(), pressed: None });
+    let command = BimCommand::ExportModel(ExportModel { format: fixture["arguments"]["format"].as_str().unwrap().into(), locale: None, pressed: None });
     assert_eq!(command.command_id(), fixture["action"].as_str().unwrap());
     let output_limit = fixture["maximumOutputBytes"].as_u64().unwrap() as usize;
     assert_eq!(output_limit, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES);

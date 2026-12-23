@@ -3,8 +3,8 @@
   "cases": [
     {
       "document": "checker",
-      "description": "Four identical 24×24 checker frames on one stream sampled at stride 1: every frame is accepted, the few candidates match, but four copies of one image give the seed pair no baseline to solve — the run records `seedPairFailed`, registers no camera, and completes with nothing to publish (no content, no commit).",
-      "final": "complete",
+      "description": "Four identical 24×24 checker frames on one stream sampled at stride 1: every frame is accepted, the few candidates match, but four copies of one image give the seed pair no baseline to solve — the run records `seedPairFailed`, registers no camera, and fails with `noCameraRegistered` naming the number of photos, publishing nothing (no content, no commit).",
+      "final": "faulted",
       "verdictPrefix": [
         "success:frameAccepted",
         "success:frameAccepted",
@@ -36,19 +36,16 @@
         "ingest",
         "features",
         "matching",
-        "poses",
-        "bundle",
-        "fusion",
-        "products"
+        "poses"
       ],
       "appendContentOps": 0,
       "commitReconstructionOps": 0,
       "lastStep": {
         "args": [
-          0
+          4
         ],
-        "kind": "success",
-        "reason": "resultReady"
+        "kind": "danger",
+        "reason": "noCameraRegistered"
       }
     },
     {
@@ -78,19 +75,19 @@
         "success:matchAccepted",
         "success:matchAccepted",
         "success:matchAccepted",
-        "success:matchAccepted",
-        "success:matchAccepted"
+        "warning:matchAmbiguous",
+        "warning:matchAmbiguous"
       ],
-      "verdicts": 8486,
+      "verdicts": 46319,
       "counters": {
         "cameras": 8,
-        "densePoints": 512,
+        "densePoints": 28475,
         "framesAccepted": 8,
         "framesRejected": 0,
-        "keypoints": 2513,
-        "matchesAccepted": 1489,
-        "matchesRejected": 6718,
-        "sparsePoints": 434
+        "keypoints": 4616,
+        "matchesAccepted": 2473,
+        "matchesRejected": 14922,
+        "sparsePoints": 804
       },
       "stagesVisited": [
         "ingest",
@@ -100,14 +97,16 @@
         "bundle",
         "dense",
         "fusion",
+        "surface",
+        "texturing",
         "products"
       ],
-      "appendContentOps": 6,
+      "appendContentOps": 10,
       "commitReconstructionOps": 1,
       "registeredFrameRatio": 1,
       "lastStep": {
         "args": [
-          7
+          30
         ],
         "kind": "success",
         "reason": "resultReady"
@@ -143,37 +142,46 @@
         "success:frameAccepted",
         "success:frameAccepted"
       ],
-      "verdicts": 119521,
+      "verdicts": 268627,
       "counters": {
         "cameras": 36,
-        "densePoints": 512,
+        "densePoints": 33490,
         "framesAccepted": 36,
         "framesRejected": 0,
-        "keypoints": 11310,
-        "matchesAccepted": 15057,
-        "matchesRejected": 112983,
-        "sparsePoints": 1633
+        "keypoints": 20791,
+        "matchesAccepted": 25113,
+        "matchesRejected": 221225,
+        "sparsePoints": 3406
       },
       "stagesVisited": [
+        "ingest",
         "features",
         "matching",
         "poses",
+        "bundle",
         "dense",
+        "fusion",
+        "surface",
+        "texturing",
         "products"
       ],
-      "appendContentOps": 6,
+      "appendContentOps": 12,
       "commitReconstructionOps": 1,
       "registeredFrameRatio": 1,
       "lastStep": {
         "args": [
-          7
+          64
         ],
         "kind": "success",
         "reason": "resultReady"
       }
     }
   ],
-  "silentAdvance": { "fuelPerStep": 1, "expectedDecisions": 0, "expectedEngineStage": "Idle" },
+  "silentAdvance": {
+    "fuelPerStep": 1,
+    "expectedDecisions": 0,
+    "expectedEngineStage": "Idle"
+  },
   "fuel": {
     "document": "checker",
     "fuelPerStep": 1,
@@ -198,6 +206,8 @@
   "interactive": {
     "ceilingUs": 8000,
     "targetUs": 2000,
+    "hardCeilingUs": 16000,
+    "overCeilingPerMille": 1,
     "unitDocuments": [
       "checker",
       "orbit-short"

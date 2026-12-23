@@ -1,9 +1,9 @@
 use semio_plugin_extension::describe::{describe_plugin, encode_package_descriptor};
-use semio_framework::{IoEntryDescriptor, IoEntryDirection, PackageDescriptor};
+use semio_framework::{IoEntryDescriptor, PackageDescriptor};
 use semio_os_kernel::io;
 
-/// 🛣️ LAW: a package with one `io_mechanism` serializer and one deserializer of its own artifact describes exactly those two io rows in
-/// registry order — the deserializer as an import into its native dialect, the serializer as an export out of it.
+/// 🛣️ LAW: a package with one `io_mechanism` serializer and one deserializer of its own artifact describes exactly those two entries in
+/// registry order, each with its `from`, `into`, declared fidelity and whether it sniffs.
 #[semio_framework_async_macros::async_test]
 async fn package_descriptor_lists_its_io_mechanism_rows_with_their_native_side() {
     use semio_os_kernel::io::io_mechanism::{io_register, IoEntry, IoEntryDirection as Side};
@@ -16,7 +16,7 @@ async fn package_descriptor_lists_its_io_mechanism_rows_with_their_native_side()
     }
     static ENTRIES: [IoEntry; 2] = [
         IoEntry { owned_serializer: None, from: NATIVE, into: FOREIGN, fidelity: IoFidelity::Lossy, direction: Side::Export, sniff: None, run: passthrough },
-        IoEntry { owned_serializer: None, from: FOREIGN, into: NATIVE, fidelity: IoFidelity::Lossy, direction: Side::Import, sniff: None, run: passthrough },
+        IoEntry { owned_serializer: None, from: FOREIGN, into: NATIVE, fidelity: IoFidelity::Semantic, direction: Side::Import, sniff: None, run: passthrough },
     ];
     io_register(&ENTRIES).expect("the entries register");
     let plugin = semio_plugin_builder::PluginBuilder::<_, semio_plugin_reactor_app::NoPluginApp>::new("describe-io").label(semio_plugin_builder::LocalizedLabel::native("Describe Io", "Beschreibung Ein-/Ausgabe")).version("0.1.0").package_id("semio:describe-io").try_build().expect("the plugin assembles");
@@ -25,12 +25,12 @@ async fn package_descriptor_lists_its_io_mechanism_rows_with_their_native_side()
     let value = store::pack_rt::decode_wire_value(&describe_plugin(&runtime).await).expect("descriptor wire decodes");
     let descriptor: PackageDescriptor = serde_json::from_value(value.into()).expect("descriptor shape decodes");
     let (native, foreign) = (semio_framework_artifact_reference::ArtifactDialect::from(NATIVE), semio_framework_artifact_reference::ArtifactDialect::from(FOREIGN));
-    let own_rows: Vec<IoEntryDescriptor> = descriptor.contributions.io_entries.into_iter().filter(|row| row.owner == native).collect();
+    let own_rows: Vec<IoEntryDescriptor> = descriptor.contributions.io_entries.into_iter().filter(|row| row.from == native || row.into == native).collect();
     assert_eq!(
         own_rows,
         vec![
-            IoEntryDescriptor { owner: native.clone(), counterpart: foreign.clone(), direction: IoEntryDirection::Import },
-            IoEntryDescriptor { owner: native, counterpart: foreign, direction: IoEntryDirection::Export },
+            IoEntryDescriptor { from: foreign.clone(), into: native.clone(), fidelity: IoFidelity::Semantic, sniffs: false },
+            IoEntryDescriptor { from: native, into: foreign, fidelity: IoFidelity::Lossy, sniffs: false },
         ]
     );
 }
@@ -104,9 +104,9 @@ async fn a_runtime_host_lists_the_io_rows_of_the_kind_it_alone_runs() {
         descriptor
     };
     let hosted = semio_framework_artifact_reference::ArtifactDialect::from(HOSTED);
-    let hosted_rows = |descriptor: PackageDescriptor| -> Vec<IoEntryDescriptor> { descriptor.contributions.io_entries.into_iter().filter(|row| row.owner == hosted).collect() };
+    let hosted_rows = |descriptor: PackageDescriptor| -> Vec<IoEntryDescriptor> { descriptor.contributions.io_entries.into_iter().filter(|row| row.from == hosted).collect() };
     assert!(hosted_rows(describe().await).is_empty());
     io::register_runtime_hosted_artifact_kind(HOSTED.artifact_kind);
     assert!(io::runtime_hosted_artifact_kinds().contains(&HOSTED.artifact_kind.to_owned()));
-    assert_eq!(hosted_rows(describe().await), vec![IoEntryDescriptor { owner: HOSTED.into(), counterpart: FOREIGN.into(), direction: IoEntryDirection::Export }]);
+    assert_eq!(hosted_rows(describe().await), vec![IoEntryDescriptor { from: HOSTED.into(), into: FOREIGN.into(), fidelity: IoFidelity::Lossy, sniffs: false }]);
 }

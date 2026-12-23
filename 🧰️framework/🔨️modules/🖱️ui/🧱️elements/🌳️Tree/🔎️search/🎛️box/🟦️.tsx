@@ -1,10 +1,11 @@
 import * as React from "react";
-import { useUiTranslation } from "../../../🏷️Label/🟦️.tsx";
+import { useLabel, useLabelFormatter } from "../../../🏷️Label/🟦️.tsx";
 
 /** 🔎️ The search field above a tree: Escape clears it first, ArrowDown enters the rows, and the hit count is announced. */
 export function TreeSearchBox({ query, hits, onChange, onEnterRows }: { readonly query: string; readonly hits: number | undefined; readonly onChange: (query: string) => void; readonly onEnterRows: () => void }) {
-  const { t } = useUiTranslation();
-  const label = t("ui.host.treeSearch");
+  const label = useLabel("ui.host.treeSearch");
+  const none = useLabel("ui.host.treeSearchNone");
+  const count = useLabelFormatter("ui.host.treeSearchCount");
   return (
     <div data-slot="tree-search" className="w-full min-w-0 p-single">
       <input
@@ -31,7 +32,7 @@ export function TreeSearchBox({ query, hits, onChange, onEnterRows }: { readonly
         }}
       />
       <div role="status" aria-live="polite" className="sr-only">
-        {query.trim() === "" || hits === undefined ? "" : hits === 0 ? t("ui.host.treeSearchNone") : t("ui.host.treeSearchCount", { count: hits })}
+        {query.trim() === "" || hits === undefined ? "" : hits === 0 ? none : count({ count: hits })}
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ pub fn ramp(x: &mut Export<'_>, id: &str, row: &Ramp) {
         return;
     }
     let placement = x.ifc.place(Some(storey.placement), x.ifc.origin);
-    let entity = x.product("IFCRAMP", id, &row.name, placement, None, vec![en(match (ramp_type(row, run), x.schema()) { ("USERDEFINED", semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc4) => "NOTDEFINED", (kind, _) => kind })]);
+    let entity = x.product("IFCRAMP", id, &row.name, placement, None, vec![en(match (ramp_type(row, run), x.schema()) { ("USERDEFINED", schema) if schema.modern() => "NOTDEFINED", (kind, _) => kind })]);
     x.contain(&row.storey, id, entity);
     let body = |part: &str| part == semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::parts::BODY;
     let mut stations = stations_of(&strip, run);

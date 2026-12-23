@@ -119,14 +119,16 @@ impl FromValue for EquationNodeLabel {
 /// `roots` vertical slice this wave proves end-to-end). `Fn`/`Piecewise`/`Rel`/`Wild`/`RootOf`/
 /// `Constant` are future work for whichever wave extends the mutation/inference table beyond
 /// `roots`/`change-coefficient`.
-#[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct EquationNode {
     pub label: EquationNodeLabel,
     pub kind: EquationNodeKind,
 }
 
-#[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase")]
 pub enum EquationNodeKind {
     /// 🔢️ Arbitrary-precision integer, round-tripped through `number::Integer`'s own
@@ -268,6 +270,23 @@ impl Default for EquationSnapshot {
     }
 }
 //#endregion 🔖️Snapshot
+
+//#region 🔖️StdioKinds
+/// 📥️ Every stdio kind an equation is read from.
+pub const EQUATION_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.txt", "stdio.xml"];
+/// 📤️ Every stdio kind an equation is written as.
+pub const EQUATION_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt", "stdio.xml"];
+
+/// 📥️ [`EQUATION_IMPORT_STDIO_KINDS`] as an advertisement holds them.
+pub fn import_stdio_kinds() -> Vec<String> {
+    EQUATION_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect()
+}
+
+/// 📤️ [`EQUATION_EXPORT_STDIO_KINDS`] as an advertisement holds them.
+pub fn export_stdio_kinds() -> Vec<String> {
+    EQUATION_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect()
+}
+//#endregion 🔖️StdioKinds
 
 //#region 🌉️IdentityBridge
 

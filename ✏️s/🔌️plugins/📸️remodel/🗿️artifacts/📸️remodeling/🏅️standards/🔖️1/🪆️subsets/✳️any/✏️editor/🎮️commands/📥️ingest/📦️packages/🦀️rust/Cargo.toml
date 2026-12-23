@@ -29,7 +29,9 @@ semio-s-artifact-remodel-remodeling-examples = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-modes = { workspace = true }
+semio-s-artifact-remodel-remodeling-mut-calib = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }
+semio-s-artifact-remodel-remodeling-mut-results = { workspace = true }
 semio-s-artifact-remodel-remodeling-mutations = { workspace = true }
 semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
 semio-s-artifact-remodel-remodeling-schema = { workspace = true }

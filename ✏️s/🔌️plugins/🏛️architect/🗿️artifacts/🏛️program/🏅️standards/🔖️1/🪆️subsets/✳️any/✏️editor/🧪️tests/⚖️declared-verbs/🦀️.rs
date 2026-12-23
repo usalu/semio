@@ -14,7 +14,7 @@ use crate::{editor::architect::commands::element::add_element, editor::architect
 #[allow(unused_imports)]
 use crate::editor::architect::commands::example::set_active_example;
 #[allow(unused_imports)]
-use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::export_registers_csv, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request, editor::architect::commands::exchange::import_registers_csv, editor::architect::commands::exchange::import_registers_csv_request};
+use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request};
 #[allow(unused_imports)]
 use crate::{editor::architect::commands::graph::node_graph_edit, editor::architect::commands::graph::node_graph_viewport};
 #[allow(unused_imports)]
@@ -120,19 +120,19 @@ use semio_framework_2d_compute::EngineHandles;
 use crate::editor::architect::*;
 use semio_plugin::artifact_app_laws::{assert_declared_verbs_honour_their_declarations, declared_verb_agent_divergences, declared_verb_ever_wrote_document, declared_verb_probe};
 
-/// ⚖️ LAW: all 23 declared verbs, window actions and commands alike, honour their declarations. The agent lane runs the same retained job the shell runs
-/// and refuses by name (`interactive-job.agent-lane-uncarried`) the five whose result an agent transaction cannot carry
-/// yet: the example switch (a host `LoadDocument`), the two exports (a file download) and the two import pickers (a
-/// host file request) — routed to the MCP gateway (ticket 26/09/23 `wp-p8.md` § routed). The pin turns red when a
+/// ⚖️ LAW: all 20 declared verbs, window actions and commands alike, honour their declarations. The agent lane runs the same retained job the shell runs
+/// and refuses by name (`interactive-job.agent-lane-uncarried`) the three whose result an agent transaction cannot carry
+/// yet: the example switch (a host `LoadDocument`), the export (a file download) and the import picker (a host file
+/// request) — routed to the MCP gateway (ticket 26/09/23 `wp-p8.md` § routed). The pin turns red when a
 /// carrier lands.
 #[semio_framework_async_macros::async_test]
 async fn every_declared_architect_verb_honours_its_declaration() {
     let probes = assert_declared_verbs_honour_their_declarations::<semio_plugin::EditorApp<ArchitectPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(create_architect_app, None, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
-    assert_eq!(probes.len(), 23, "the architect editor declares twenty-three verbs");
+    assert_eq!(probes.len(), 20, "the architect editor declares twenty verbs");
     for verb in ["runAnalysis", "runReport"] {
         assert!(declared_verb_ever_wrote_document(declared_verb_probe(&probes, verb)), "{verb} stores its record in the program");
     }
     let mut divergences = declared_verb_agent_divergences(&probes);
     divergences.sort();
-    assert_eq!(divergences, ["exportProgram", "exportRegistersCsv", "importProgramRequest", "importRegistersCsvRequest", "setActiveExample"], "agent-lane divergences");
+    assert_eq!(divergences, ["exportProgram", "importProgramRequest", "setActiveExample"], "agent-lane divergences");
 }

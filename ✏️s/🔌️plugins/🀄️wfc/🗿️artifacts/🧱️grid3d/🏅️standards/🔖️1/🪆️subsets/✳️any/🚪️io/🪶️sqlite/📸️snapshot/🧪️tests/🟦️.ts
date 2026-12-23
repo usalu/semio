@@ -30,5 +30,5 @@ test("grid3d independently measures every authored semantic cell and IEEE compan
 });
 test("grid3d refuses a cell restricted to no tiles",async()=>{
  const source=structuredClone(input);source.restricted[0]!.tileIds=[];
- await expect(grid3dSnapshotToSqliteDatabase(source)).rejects.toThrow("Cell 1:1:2 needs at least one allowed tile.");
+ await expect(grid3dSnapshotToSqliteDatabase(source)).rejects.toThrow("Cell 1:1:2 needs at least one allowed tile. / Zelle 1:1:2 braucht mindestens eine erlaubte Kachel.");
 });

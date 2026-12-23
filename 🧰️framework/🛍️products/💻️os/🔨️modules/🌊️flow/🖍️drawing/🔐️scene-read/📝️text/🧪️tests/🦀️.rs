@@ -13,7 +13,7 @@ fn text_store_retains_original_content_and_scene_metadata() {
         kind: DrawingKind::Text,
         node: DrawingNode::Text { x: 10.0, y: 20.0, content, size: 14.0, family: DrawingFontFamily::NotoEmoji },
         transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
-        fill: None, stroke: None, clip: None, opacity: 1.0,
+        fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None,
     };
     let mut store = DrawingStore::new();
     let handle = store.derive_node(node).unwrap();
@@ -30,26 +30,26 @@ fn text_store_retains_original_content_and_scene_metadata() {
 fn text_read_hands_back_original_lease_and_rejects_stale_store() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let mut store = DrawingStore::new();
-    let handle = store.derive_node(StoredNode { kind: DrawingKind::Text, node: DrawingNode::Text { x: 10.0, y: 20.0, content: fixture["text"]["content"].as_str().unwrap().into(), size: 14.0, family: DrawingFontFamily::NotoEmoji }, transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), fill: None, stroke: None, clip: None, opacity: 1.0 }).unwrap();
+    let handle = store.derive_node(StoredNode { kind: DrawingKind::Text, node: DrawingNode::Text { x: 10.0, y: 20.0, content: fixture["text"]["content"].as_str().unwrap().into(), size: 14.0, family: DrawingFontFamily::NotoEmoji }, transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None }).unwrap();
     let key: [u8; 64] = handle.as_str().as_bytes().try_into().unwrap();
     let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65536, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 256 };
-    let mut bank = EffectBank::new(Wallet::new(grant, 1_000_000));
+    let mut bank = EffectBank::new(Wallet::new(RetainedCloneGrant { maximum_items: 16, maximum_copy_bytes: 16 * 65536, ..grant }, 1_000_000));
     let mut reader = None;
     let ((turn, actual), heap) = observe(|| bank.run(grant, DrawingTextRead::admit_work_demand(), |effect| RetainedWorkPoll::Complete(DrawingTextRead::admit(&key, &mut reader, effect))));
     let RetainedWorkPoll::Complete(turn) = turn else { panic!("text admission pending") };
-    let progress = turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0), heap.0); bank.post(progress, grant, heap);
+    let progress = turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0), heap.0); assert_eq!(bank.take_admitted(), Some(true)); bank.post(progress, grant, heap);
     let mut reader = reader.unwrap();
     for _ in 0..10000 {
         let (_, work) = reader.next_demand(&store, grant.maximum_copy_bytes).unwrap();
         let ((turn, actual), heap) = observe(|| bank.run(grant, work, |effect| RetainedWorkPoll::Complete(reader.step(&store, effect))));
         let RetainedWorkPoll::Complete(turn) = turn else { panic!("text read pending") };
-        let step = turn.result.unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); bank.post(step.progress, grant, heap);
+        let step = turn.result.unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); assert_eq!(bank.take_admitted(), Some(true)); bank.post(step.progress, grant, heap);
         if step.state == DrawingReadState::Ready { break; }
     }
     let mut source = None;
     let ((turn, actual), heap) = observe(|| bank.run(grant, 25, |effect| RetainedWorkPoll::Complete(reader.take_source(&store, &mut source, effect))));
     let RetainedWorkPoll::Complete(turn) = turn else { panic!("text handback pending") };
-    let progress = turn.result.unwrap().unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); bank.post(progress, grant, heap);
+    let progress = turn.result.unwrap().unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); assert_eq!(bank.take_admitted(), Some(true)); bank.post(progress, grant, heap);
     let source = source.unwrap();
     assert_eq!(std::sync::Arc::strong_count(&store.packs.get(handle.as_str()).unwrap().text.as_ref().unwrap().content), 2);
     assert_eq!(source.content.get().unwrap(), fixture["text"]["content"].as_str().unwrap());
@@ -59,15 +59,17 @@ fn text_read_hands_back_original_lease_and_rejects_stale_store() {
 
     let mut stale = None;
     let ((turn, _), heap) = observe(|| bank.run(grant, DrawingTextRead::admit_work_demand(), |effect| RetainedWorkPoll::Complete(DrawingTextRead::admit(&key, &mut stale, effect))));
-    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale admission pending") }; bank.post(turn.result.unwrap().progress(), grant, heap);
+    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale admission pending") }; assert_eq!(bank.take_admitted(), Some(true)); bank.post(turn.result.unwrap().progress(), grant, heap);
     let mut stale = stale.unwrap();
     let (_, work) = stale.next_demand(&store, grant.maximum_copy_bytes).unwrap();
     let ((turn, _), heap) = observe(|| bank.run(grant, work, |effect| RetainedWorkPoll::Complete(stale.step(&store, effect))));
-    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale binding pending") }; bank.post(turn.result.unwrap().progress, grant, heap);
+    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale binding pending") }; assert_eq!(bank.take_admitted(), Some(true)); bank.post(turn.result.unwrap().progress, grant, heap);
     let other = DrawingStore::new();
-    assert!(stale.next_demand(&other, grant.maximum_copy_bytes).is_err());
+    let mut refused = None;
+    assert!(text_pump(DrawingTextRead::take_demand(), DrawingTextRead::take_work_demand(), |effect| stale.take_source(&other, &mut refused, effect)).unwrap().result.is_err());
     store.circle(1.0, 2.0, 3.0).unwrap();
-    assert!(stale.next_demand(&store, grant.maximum_copy_bytes).is_err());
+    assert!(text_pump(DrawingTextRead::take_demand(), DrawingTextRead::take_work_demand(), |effect| stale.take_source(&store, &mut refused, effect)).unwrap().result.is_err());
+    assert!(refused.is_none());
     drop(stale);
     assert_eq!(std::sync::Arc::strong_count(&store.packs.get(handle.as_str()).unwrap().text.as_ref().unwrap().content), 1);
 }

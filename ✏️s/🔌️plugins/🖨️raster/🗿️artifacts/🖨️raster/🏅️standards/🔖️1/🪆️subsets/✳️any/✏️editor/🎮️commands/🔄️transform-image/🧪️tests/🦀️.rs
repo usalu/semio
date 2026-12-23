@@ -17,7 +17,7 @@ fn document(locked: bool) -> RasterSnapshot {
 }
 
 fn change(operation: &str, x: u32, y: u32, width: u32, height: u32, bilinear: bool) -> TransformImage {
-    TransformImage { layer_id: "ink".into(), operation: operation.into(), x, y, width, height, bilinear }
+    TransformImage { layer_id: "ink".into(), operation: operation.into(), x, y, width, height, bilinear, press: None }
 }
 
 fn retire(snapshot: RasterSnapshot) {
@@ -133,7 +133,7 @@ fn configured_filter_uses_the_committed_kind_and_amount() {
     let emit = semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
     let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter amount mutation") };
     config.filter_kind = options.filter.clone(); config.filter_params = Some(options.params.clone());
-    let payload = semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: "currentFilterConfiguration".into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params() };
+    let payload = semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: "currentFilterConfiguration".into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params(), press: None };
     let RasterMutation::ApplyFilter(leaf) = semio_s_artifact_raster_raster_editor::commands::apply_filter::apply_filter_leaf(&payload, &document, &config).unwrap() else { panic!("filter") };
     assert_eq!(leaf.filter, fixture["filter"]["kind"].as_str().unwrap());
     assert_eq!(leaf.params.get("amount").and_then(semio_framework_value::DslValue::as_f64), fixture["filter"]["amount"].as_f64());

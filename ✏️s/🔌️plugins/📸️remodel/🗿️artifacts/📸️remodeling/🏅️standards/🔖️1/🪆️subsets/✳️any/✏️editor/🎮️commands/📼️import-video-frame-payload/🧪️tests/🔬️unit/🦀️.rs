@@ -33,7 +33,7 @@ async fn import_frame_payload_creates_a_stream_and_asset() {
 #[semio_framework_async_macros::async_test]
 async fn import_video_bytes_payload_extracts_frames_in_process() {
     let mut app = app().await;
-    dispatch(&mut app, RemodelingCommand::SetIngestParams(semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_ingest_params::SetIngestParams { frame_sample_stride: 1, max_frames: 200, downscale_long_edge_px: 1600, min_sharpness: 0.3 })).await;
+    dispatch(&mut app, RemodelingCommand::SetIngestParams(semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_ingest_params::SetIngestParams { frame_sample_stride: Some(1), max_frames: Some(200), downscale_long_edge_px: Some(1600), min_sharpness: Some(0.3) })).await;
     dispatch(&mut app, RemodelingCommand::ImportVideoBytesPayload(import_video_bytes_payload::ImportVideoBytesPayload { payload: checker_video_data_url(5, 32, 32, 4).await, name: "clip.mp4".into() })).await;
     let scene = app.snapshot().expect("projection");
     assert_eq!(scene.streams.len(), 1);
@@ -219,8 +219,8 @@ async fn a_pick_whose_first_file_does_not_decode_mints_its_own_stream() {
     dispatch(&mut app, still(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::checker_data_url(24, 24, 3).await, 2)).await;
     let scene = app.snapshot().expect("projection");
     assert_eq!(scene.streams.len(), 2);
-    assert!(scene.streams[0].frames.is_empty(), "the earlier stream is untouched");
-    assert_eq!(scene.streams[1].frames.len(), 2);
+    assert!(scene.streams.iter().any(|stream| stream.name == "Front" && stream.frames.is_empty()), "the earlier stream is untouched");
+    assert!(scene.streams.iter().any(|stream| stream.name != "Front" && stream.frames.len() == 2), "the pick's own stream");
     settle_history_verb(&mut app.0, "undo", meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(shape(&app), (1, 0, 0), "one undo reverts the whole pick");
 }

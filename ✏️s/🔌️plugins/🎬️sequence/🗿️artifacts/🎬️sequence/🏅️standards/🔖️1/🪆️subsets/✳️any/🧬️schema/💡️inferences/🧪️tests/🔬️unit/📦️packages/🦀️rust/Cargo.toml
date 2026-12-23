@@ -57,13 +57,22 @@ semio-s-artifact-sequence-sequence-schema = { path = "../../../../../📦️pack
 semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-md = { workspace = true }
+base64_codec = { workspace = true }
+semio-s-artifact-stdio-tsv = { workspace = true }
+semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-flow = { workspace = true }
+semio-s-artifact-stdio-semio-table-model = { workspace = true }
+semio-s-artifact-stdio-semio-value-model = { workspace = true }
 
 [features]
 testkit = ["semio-s-artifact-sequence-sequence-schema/testkit", "semio-s-artifact-sequence-sequence-inferences/testkit"]
 
 [dev-dependencies]
+calamine = "0.36.1"
+csv = "1.4.0"
+pulldown-cmark = { version = "0.13", default-features = false }
 json = "0.12"
 serde_json.workspace = true
 semio-framework-async-macros = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }

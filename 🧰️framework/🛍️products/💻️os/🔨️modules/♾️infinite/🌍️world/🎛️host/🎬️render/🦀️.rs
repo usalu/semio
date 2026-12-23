@@ -59,6 +59,7 @@ pub fn render_world_3d(
     state.session.pick_bounds = ctx.pick_clip.unwrap_or(bounds);
     sync_world3d_state(state, scene, bounds);
     let _ = step_world3d_camera_fit(state);
+    apply_terrain_load_request(state);
     apply_terrain_style_if_changed(&mut state.session, &mut state.scene, &mut state.terrain, gpu);
     if let Some(elevation) = state.terrain.take_camera_origin_elevation(state.camera.scene_camera_digest, state.camera.camera_user_moved) {
         if elevation > state.camera.orbit.target.z {
@@ -92,6 +93,8 @@ pub fn render_world_3d(
     let shadow = environment_scene_shadow(&state.scene.environment, light_dir, shadow_profile);
     let mut line_vertices = Vec::new();
     let mut terrain_draws = sync_terrain(&mut state.session, &mut state.authority, &mut state.scene, &mut state.terrain, &mut state.assets, gpu, &camera, inner, &mut line_vertices);
+    append_terrain_measure_lines(state, &mut line_vertices);
+    append_terrain_brush_outline(&state.session, &state.camera, &state.terrain, [ctx.input.pointer_x, ctx.input.pointer_y], &mut line_vertices);
     for draw in &mut terrain_draws {
         draw.shadow_role = world3d_shadow_role(World3dShadowGeometry::Terrain, shadow.enabled);
     }
@@ -120,10 +123,14 @@ pub fn render_world_3d(
         let schema = mesh.schema().ok();
         let has_vertex_colors = schema.is_some_and(|schema| schema.colors > 0);
         let paint_texture = schema.filter(|schema| schema.uvs == schema.vertices && schema.uvs > 0).and_then(|_| state.scene.mesh_paint_textures.get(&draw.mesh_key)).map(|raster| raster.identity);
+        let oriented = state.selection.shading == semio_os_infinite_world_components::WorldShading::Orientation;
+        let paint_texture = paint_texture.filter(|_| !oriented);
         let [metalness, roughness] = world3d_standard_material_for_mesh(&state.scene, &draw.mesh_key, neutral_material);
         for (instance_index, source) in draw.instances.iter().enumerate() {
             let style = world_instance_style(&state.selection, source);
             let mut instance = world3d_style_paint(theme, style, has_vertex_colors, source.clone());
+            instance.color[3] *= state.selection.shading.opacity();
+            instance.material.face_orientation = oriented;
             if section.is_some() {
                 instance.material.section = SceneSectionRole3d::Clipped;
             }
@@ -140,9 +147,9 @@ pub fn render_world_3d(
                 shadow_instances.push(instance.clone());
             }
             if aabb_intersects_frustum(&planes, min, max) {
-                if matches!(style_kind,MeshStyleKind::Neutral|MeshStyleKind::Disabled) && state.scene.mesh_appearances.contains_key(&draw.mesh_key) {
+                if !oriented && matches!(style_kind,MeshStyleKind::Neutral|MeshStyleKind::Disabled) && state.scene.mesh_appearances.contains_key(&draw.mesh_key) {
                     authored_instances.push(instance);
-                } else if style_kind == MeshStyleKind::Celebrated && !instance.material.preserve_vertex_color {
+                } else if !oriented && style_kind == MeshStyleKind::Celebrated && !instance.material.preserve_vertex_color {
                     celebration_instances.push(instance);
                 } else if paint_texture.is_some() {
                     painted_instances.push(instance);
@@ -437,6 +444,10 @@ pub fn render_world_3d(
             ctx.draw.pop_scissor();
         }
     }
+    paint_world3d_terrain_stroke_preview(ctx, state, &view_proj.to_cols_array(), inner);
+    ctx.draw.push_scissor(inner);
+    paint_world3d_contour_labels(ctx, &state.terrain, &camera, &view_proj.to_cols_array(), inner, state.session.modelling_locale);
+    ctx.draw.pop_scissor();
     if let Some(lines) = state.overlay.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(state.session.modelling_locale, count)) {
         ctx.draw.push_scissor(inner);
         paint_world3d_instance_refusal(ctx, inner, &lines);
@@ -461,6 +472,7 @@ pub fn render_world_3d(
         draw_text(ctx, label, inner.x + 6.0, y + size + 3.0, size, theme.text_muted);
         ctx.draw.pop_scissor();
     }
+    paint_world3d_terrain_overlay(ctx, state, inner);
     for (index, status) in state.overlay.prepared_status.iter().flatten().enumerate() {
         if let Some(text) = status.text() {
             let y = inner.y + 20.0 + index as f32 * (theme.font_size_small + 6.0);

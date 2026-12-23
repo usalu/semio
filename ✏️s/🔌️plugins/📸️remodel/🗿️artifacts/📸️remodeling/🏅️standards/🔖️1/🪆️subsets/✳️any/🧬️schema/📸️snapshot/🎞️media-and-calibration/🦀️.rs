@@ -104,7 +104,9 @@ pub struct MediaStream {
 /// serialize into a stable arg-form-editable shape — the document instead always carries a flat
 /// 5-slot `distortion` array plus a `model` label the plugin uses to decide which slots are live,
 /// matching the "pinhole|brownConrady|fisheye" UI select. The linear calibration is expressed in
-/// the pixel coordinates of the frames stored in the stream.
+/// the pixel coordinates of the frames stored in the stream, counted from the pixel corner: `(0, 0)` is the outer corner of
+/// the top-left pixel and the image centre is `(width / 2, height / 2)`, as in [COLMAP](https://colmap.github.io/database.html).
+/// Scaling an image scales `fx`, `fy`, `skew`, `cx` and `cy` linearly. The engine counts from pixel centres and converts once.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]

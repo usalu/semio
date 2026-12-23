@@ -11,7 +11,7 @@ use crate::schema::mutations::EquationMutation;
 // so they are no longer reachable through `✳️any::schema::mutations::<name>`.
 use crate::standards::v1::subsets::any::schema::snapshot::EquationNodeLabel;
 use crate::standards::v1::subsets::{
-    equation::schema::mutations::change_coefficient::ChangeCoefficient,
+    equation::schema::mutations::{change_coefficient::ChangeCoefficient, change_expression::ChangeExpression},
     geometry::schema::mutations::{insert_point::InsertPoint, move_points::MovePoints, remove_point::RemovePoint, set_point_positions::{EquationPointPosition, SetPointPositions}},
     graph::schema::mutations::{
         change_graph_directed::ChangeGraphDirected, change_node_label::ChangeNodeLabel, connect_nodes::ConnectNodes, create_node::CreateNode, delete_node::DeleteNode, delete_nodes::DeleteNodes, disconnect_nodes::DisconnectNodes, move_node::MoveNode,
@@ -150,6 +150,7 @@ fn print_equation_mutation(mutation: &EquationMutation) -> String {
         EquationMutation::ChangeCoefficient(p) => format!("change-coefficient label={} numer={} denom={}", enc_usize(p.label.0 as usize), enc_str(&p.numer), enc_str(&p.denom)),
         EquationMutation::MoveNodes(p) => format!("move-nodes ids={} dx={} dy={}", enc_str(&semio_framework_pack_json::to_json_string(&p.ids)), enc_f64(p.dx), enc_f64(p.dy)),
         EquationMutation::SetNodePositions(p) => format!("set-node-positions positions={}", enc_str(&semio_framework_pack_json::to_json_string(&p.positions))),
+        EquationMutation::ChangeExpression(p) => format!("change-expression expression={} next-label={}", enc_str(&semio_framework_pack_json::to_json_string(&p.expression)), enc_usize(p.next_label as usize)),
         EquationMutation::SetPointPositions(p) => format!("set-point-positions positions={}", enc_str(&semio_framework_pack_json::to_json_string(&p.positions))),
     }
 }
@@ -172,6 +173,7 @@ fn parse_equation_mutation(line: &str) -> Result<EquationMutation, String> {
         "remove-point" => Ok(EquationMutation::RemovePoint(RemovePoint { index: dec_usize(&arg("index")?)? })),
         "move-points" => Ok(EquationMutation::MovePoints(MovePoints { indices: semio_framework_pack_json::from_json_str(&dec_str(&arg("indices")?)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string())?, dx: dec_f64(&arg("dx")?)?, dy: dec_f64(&arg("dy")?)? })),
         "change-coefficient" => Ok(EquationMutation::ChangeCoefficient(ChangeCoefficient { label: EquationNodeLabel(dec_usize(&arg("label")?)? as u64), numer: dec_str(&arg("numer")?)?, denom: dec_str(&arg("denom")?)? })),
+        "change-expression" => Ok(EquationMutation::ChangeExpression(ChangeExpression { expression: semio_framework_pack_json::from_json_str(&dec_str(&arg("expression")?)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string())?, next_label: dec_usize(&arg("next-label")?)? as u64 })),
         "move-nodes" => Ok(EquationMutation::MoveNodes(MoveNodes { ids: semio_framework_pack_json::from_json_str(&dec_str(&arg("ids")?)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string())?, dx: dec_f64(&arg("dx")?)?, dy: dec_f64(&arg("dy")?)? })),
         "set-node-positions" => Ok(EquationMutation::SetNodePositions(SetNodePositions { positions: semio_framework_pack_json::from_json_str::<Vec<EquationNodePosition>>(&dec_str(&arg("positions")?)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string())? })),
         "set-point-positions" => Ok(EquationMutation::SetPointPositions(SetPointPositions { positions: semio_framework_pack_json::from_json_str::<Vec<EquationPointPosition>>(&dec_str(&arg("positions")?)?, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string())? })),

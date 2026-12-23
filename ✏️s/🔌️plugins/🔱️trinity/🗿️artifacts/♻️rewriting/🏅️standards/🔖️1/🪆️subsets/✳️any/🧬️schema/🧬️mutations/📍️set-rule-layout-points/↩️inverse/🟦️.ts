@@ -1,8 +1,11 @@
-/** ↩️ rewriting set-rule-layout-points/↩️inverse — mirror of the one-row exact undo. */
-import type {LayoutPoint} from "../../../🟦️.ts";
-import type { SetRuleLayoutPoints } from "../🟦️.ts";
+/** 🧷️ Concrete mutations of `set-rule-layout-points` built from the base, replayed in reverse order. */
+import type {SetRuleLayoutPoints} from "../🟦️.ts";
+import { diff } from "../🔺️diff/🟦️.ts";
+import type { RewritingArtifact } from "../../../🟦️.ts";
+import type { RewriteRuleMutation } from "../../🟦️.ts";
 
-export function inverse(payload: SetRuleLayoutPoints, baseLayout: Readonly<Record<string, LayoutPoint>>): SetRuleLayoutPoints[] {
-  const keys = [...payload.points.map((point) => point.key), ...payload.cleared];
-  return [{ points: keys.filter((key) => baseLayout[key] !== undefined).map((key) => ({ key, ...baseLayout[key]! })), cleared: keys.filter((key) => baseLayout[key] === undefined) }];
+export function inverse(payload: SetRuleLayoutPoints, base: RewritingArtifact): RewriteRuleMutation[] {
+  if (diff(payload, base).status !== "applied") return [];
+  const changed = Object.keys(diff(payload, base).diff.ruleLayout!.entries).sort();
+  return [{ mutation: "setRuleLayoutPoints", points: changed.flatMap((key) => (base.ruleLayout[key] ? [{ key, ...base.ruleLayout[key] }] : [])), cleared: changed.filter((key) => !base.ruleLayout[key]) }];
 }

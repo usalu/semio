@@ -176,6 +176,26 @@ pub struct InputProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub completion: Option<crate::UiText>,
+    /// 🔡️ The most Unicode scalar values a text-like field accepts ([`ui_text_within_max_length`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<u32>,
+    /// 🐘️ The most raw bytes a `InputKind::File` field accepts, [`UI_INPUT_FILE_MAX_BYTES`] when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_bytes: Option<u32>,
+}
+
+/// 🧱️ The raw bytes no file input exceeds: its base64 text fills exactly the extent one staged import action takes
+/// (`IMPORT_STAGING_MAXIMUM_BYTES`).
+pub const UI_INPUT_FILE_MAX_BYTES: u32 = 3 * 1024 * 1024;
+
+/// ✂️ The longest prefix of `text` with at most `max_length` Unicode scalar values.
+pub fn ui_text_within_max_length(text: &str, max_length: Option<u32>) -> &str {
+    match max_length.and_then(|max| text.char_indices().nth(max as usize)) {
+        Some((end, _)) => &text[..end],
+        None => text,
+    }
 }
 
 impl InputProps {

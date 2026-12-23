@@ -3,6 +3,7 @@
 
 pub use semio_framework_value_retained_clone::*;
 
+#[path = "."]
 mod w_retained_clone_bulk_vec_tests {
     pub use semio_framework_value_retained_clone::retained_clone::*;
     use semio_framework_value_retirement::{OriginalRetirementFailure,OriginalRetirementCloseLoan};
@@ -26,9 +27,10 @@ mod w_retained_clone_bulk_vec_tests {
     use semio_framework_value_clone_source_testing::{FixtureSource,FixtureSourceBirth};
     use semio_framework_value_native_clone_engine::{CloneBacking,allocate_clone_storage};
     use semio_framework_value_clone_selection::{ArrayPrefixShape,ArrayPrefixSelection,select_array_prefix};
-    #[path = "../../../../🚚️bulk-vec/🧪️tests/🦀️.rs"]
+    #[path = "../../../🚚️bulk-vec/🧪️tests/🦀️.rs"]
     mod bulk_vec_tests;
 }
+#[path = "."]
 mod w_retained_clone_original_close_frame_tests {
     pub use semio_framework_value_retained_clone::retained_clone::*;
     use semio_framework_value_retirement::{OriginalRetirementFailure,OriginalRetirementCloseLoan};
@@ -52,9 +54,10 @@ mod w_retained_clone_original_close_frame_tests {
     use semio_framework_value_clone_source_testing::{FixtureSource,FixtureSourceBirth};
     use semio_framework_value_native_clone_engine::{CloneBacking,allocate_clone_storage};
     use semio_framework_value_clone_selection::{ArrayPrefixShape,ArrayPrefixSelection,select_array_prefix};
-    #[path = "../../♻️close/🦀️.rs"]
+    #[path = "../♻️close/🦀️.rs"]
     mod original_close_frame_tests;
 }
+#[path = "."]
 mod w_retained_clone_effect {
     pub use semio_framework_value_retained_clone::retained_clone::*;
     use semio_framework_value_retirement::{OriginalRetirementFailure,OriginalRetirementCloseLoan};
@@ -78,24 +81,28 @@ mod w_retained_clone_effect {
     use semio_framework_value_clone_source_testing::{FixtureSource,FixtureSourceBirth};
     use semio_framework_value_native_clone_engine::{CloneBacking,allocate_clone_storage};
     use semio_framework_value_clone_selection::{ArrayPrefixShape,ArrayPrefixSelection,select_array_prefix};
-    #[path = "../../⏱️effect/🦀️.rs"]
+    #[path = "../⏱️effect/🦀️.rs"]
     mod effect;
 }
+#[path = "."]
 mod w_retained_clone_dynamic_protocol {
     pub use semio_framework_value_retained_clone::retained_clone::dynamic::*;
-    #[path = "../../../../🌱️dynamic/🧪️tests/protocol.rs"]
+    #[path = "../../../🌱️dynamic/🧪️tests/protocol.rs"]
     mod protocol;
 }
+#[path = "."]
 mod w_retained_clone_dynamic_tests {
     pub use semio_framework_value_retained_clone::retained_clone::dynamic::*;
-    #[path = "../../../../🌱️dynamic/🧪️tests/🦀️.rs"]
+    #[path = "../../../🌱️dynamic/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_retained_clone_string_cursor_tests {
     pub use semio_framework_value_retained_clone::retained_clone::string_cursor::*;
-    #[path = "../../../🔤️string-cursor/🧪️tests/🦀️.rs"]
+    #[path = "../../🔤️string-cursor/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_retained_clone_scalar_authority_tests {
     pub use semio_framework_value_retained_clone::retained_clone::*;
     use semio_framework_value_retirement::{OriginalRetirementFailure,OriginalRetirementCloseLoan};
@@ -119,26 +126,30 @@ mod w_retained_clone_scalar_authority_tests {
     use semio_framework_value_clone_source_testing::{FixtureSource,FixtureSourceBirth};
     use semio_framework_value_native_clone_engine::{CloneBacking,allocate_clone_storage};
     use semio_framework_value_clone_selection::{ArrayPrefixShape,ArrayPrefixSelection,select_array_prefix};
-    #[path = "../../../../🧮️scalar/🧪️tests/🦀️.rs"]
+    #[path = "../../../🧮️scalar/🧪️tests/🦀️.rs"]
     mod scalar_authority_tests;
 }
+#[path = "."]
 mod w_retained_clone_native_collections_tests {
     pub use semio_framework_value_retained_clone::retained_clone::native_collections::*;
-    #[path = "../../../../🧺️std-collections/🧪️tests/🦀️.rs"]
+    #[path = "../../../🧺️std-collections/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_retained_clone_dynamic_private_binding_tests {
     pub use semio_framework_value_retained_clone::retained_clone::dynamic::*;
-    #[path = "../../../../🌱️dynamic/🧪️tests/private.rs"]
+    #[path = "../../../🌱️dynamic/🧪️tests/private.rs"]
     mod private_binding_tests;
 }
+#[path = "."]
 mod w_retained_clone_dynamic_selected_close_tests {
     pub use semio_framework_value_retained_clone::retained_clone::dynamic::*;
-    #[path = "../../../../🌱️dynamic/🧪️tests/🎯️dispatch/🦀️.rs"]
+    #[path = "../../../🌱️dynamic/🧪️tests/🎯️dispatch/🦀️.rs"]
     mod selected_close_tests;
 }
+#[path = "."]
 mod w_retained_clone_native_collections_selected_close_tests {
     pub use semio_framework_value_retained_clone::retained_clone::native_collections::*;
-    #[path = "../../../../🧺️std-collections/🧪️tests/🎯️dispatch/🦀️.rs"]
+    #[path = "../../../🧺️std-collections/🧪️tests/🎯️dispatch/🦀️.rs"]
     mod selected_close_tests;
 }

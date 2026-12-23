@@ -40,7 +40,7 @@ pub mod derived_composition {
 pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
 
-pub use crate::schema::inferences::{decode_las, encode_las};
+pub use crate::schema::inferences::{decode_las, decode_las_noticed, encode_las};
 
 
 //#region 🚪️DerivedIoRegistry

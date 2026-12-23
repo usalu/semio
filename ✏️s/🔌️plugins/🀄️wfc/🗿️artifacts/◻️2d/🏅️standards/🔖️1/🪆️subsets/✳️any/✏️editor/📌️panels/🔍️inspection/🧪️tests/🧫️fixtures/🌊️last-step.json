@@ -1,0 +1,140 @@
+{
+  "activity": {
+    "active": "c",
+    "wave": [
+      "b",
+      "c"
+    ],
+    "undone": [
+      "d"
+    ],
+    "conflict": "e"
+  },
+  "open": {
+    "b": {
+      "count": 2,
+      "tiles": [
+        "grass",
+        "water"
+      ]
+    }
+  },
+  "rows": [
+    {
+      "selection": [
+        "b"
+      ],
+      "en": "≈ narrowed just now",
+      "de": "≈ gerade eingegrenzt",
+      "count": 2
+    },
+    {
+      "selection": [
+        "c"
+      ],
+      "en": "▶ being decided · ≈ narrowed just now",
+      "de": "▶ wird entschieden · ≈ gerade eingegrenzt",
+      "count": 3
+    },
+    {
+      "selection": [
+        "d"
+      ],
+      "en": "↶ taken back",
+      "de": "↶ zurückgenommen",
+      "count": 2
+    },
+    {
+      "selection": [
+        "e"
+      ],
+      "en": "⚠ Contradiction: no tile fits",
+      "de": "⚠ Widerspruch: keine Kachel passt",
+      "count": 0
+    },
+    {
+      "selection": [
+        "b",
+        "c",
+        "d"
+      ],
+      "en": "▶ being decided: c · ≈ narrowed just now: b, c · ↶ taken back: d",
+      "de": "▶ wird entschieden: c · ≈ gerade eingegrenzt: b, c · ↶ zurückgenommen: d"
+    }
+  ],
+  "basis": {
+    "searching": {
+      "en": "Search: after propagation over the graph",
+      "de": "Suche: nach Ausbreitung über den Graphen"
+    },
+    "alone": {
+      "en": "This slot alone: neighbours not propagated",
+      "de": "Nur dieser Slot: Nachbarn nicht ausgebreitet"
+    }
+  },
+  "waveEdges": [
+    "edge:bc"
+  ],
+  "longName": "workshop-north-corner-bay",
+  "manyTiles": {
+    "count": 10,
+    "selection": [
+      "b"
+    ],
+    "signs": "●"
+  },
+  "rewound": {
+    "slot": "e",
+    "open": {
+      "count": 2,
+      "tiles": [
+        "grass",
+        "water"
+      ]
+    },
+    "en": "⚠ Contradicted, taken back · 2 possible again",
+    "de": "⚠ Widerspruch, zurückgenommen · wieder 2 möglich"
+  },
+  "legend": [
+    {
+      "key": "open",
+      "sign": "□"
+    },
+    {
+      "key": "restricted",
+      "sign": "⊂"
+    },
+    {
+      "key": "pinned",
+      "sign": "📌"
+    },
+    {
+      "key": "collapsed",
+      "sign": "✓"
+    },
+    {
+      "key": "contradiction",
+      "sign": "⚠∅"
+    },
+    {
+      "key": "taken-back",
+      "sign": "⚠↶"
+    },
+    {
+      "key": "active",
+      "sign": "▶"
+    },
+    {
+      "key": "wave",
+      "sign": "≈"
+    },
+    {
+      "key": "undone",
+      "sign": "↶"
+    },
+    {
+      "key": "wave-edge",
+      "sign": "━"
+    }
+  ]
+}

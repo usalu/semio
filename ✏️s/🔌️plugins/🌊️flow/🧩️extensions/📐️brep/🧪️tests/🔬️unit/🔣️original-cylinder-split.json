@@ -109,6 +109,13 @@
     }
   ],
   "refused": [
+    {"origin": [2, -2, 7], "normal": [0, 0, 0], "reason": "zero"}
+  ],
+  "kernel": [
+    {"origin": [2, -2, 7], "normal": [1, 0.01, 0], "reason": "oblique", "positive": {"volume": 25.132741228718345}, "negative": {"volume": 50.26548245743669}},
+    {"origin": [2, -2, 7], "normal": [0, 1, 0], "reason": "parallel", "positive": {"volume": 37.69911184307752}, "negative": {"volume": 37.69911184307752}}
+  ],
+  "beside": [
     {
       "origin": [
         4,
@@ -120,7 +127,8 @@
         0,
         0
       ],
-      "reason": "tangent"
+      "reason": "tangent",
+      "whole": "negative"
     },
     {
       "origin": [
@@ -133,7 +141,8 @@
         0,
         0
       ],
-      "reason": "tangent"
+      "reason": "tangent",
+      "whole": "negative"
     },
     {
       "origin": [
@@ -146,46 +155,8 @@
         0,
         0
       ],
-      "reason": "external"
-    },
-    {
-      "origin": [
-        2,
-        -2,
-        7
-      ],
-      "normal": [
-        1,
-        0.01,
-        0
-      ],
-      "reason": "oblique"
-    },
-    {
-      "origin": [
-        2,
-        -2,
-        7
-      ],
-      "normal": [
-        0,
-        1,
-        0
-      ],
-      "reason": "parallel"
-    },
-    {
-      "origin": [
-        2,
-        -2,
-        7
-      ],
-      "normal": [
-        0,
-        0,
-        0
-      ],
-      "reason": "zero"
+      "reason": "external",
+      "whole": "negative"
     }
   ]
 }

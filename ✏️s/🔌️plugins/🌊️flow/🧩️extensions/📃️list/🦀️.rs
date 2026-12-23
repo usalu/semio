@@ -85,6 +85,8 @@ fn channel(name: &str) -> ChannelSpec {
         "common" => ("C", "Com", "CommonValues", &["list"], &[]),
         "remaining" => ("R", "Diff", "RemainingValues", &["list"], &[]),
         "position" => ("I", "Idx", "Position", &["number"], &[]),
+        "positions" => ("I", "Idx", "Positions", &["list"], &["number"]),
+        "cycled" => ("C", "Cyc", "CycledList", &["list"], &[]),
         "found" => ("F", "Fnd", "Found", &["boolean"], &[]),
         "occurrences" => ("N", "Num", "Occurrences", &["number"], &[]),
         "sorted" => ("S", "Srt", "SortedList", &["list"], &[]),
@@ -192,6 +194,7 @@ pub fn register(registry: &mut Registry) {
     simple(registry, entry!("list.flatten", "Flatten", "Flat", "🫓️", "Change", "Removes one level of inner lists, or all", ["list": Required, "deep": Boolean(false)], ["flattened"]), bulk(bulk::flatten));
     simple(registry, entry!("list.reverse", "Reverse", "Rev", "🙃️", "Change", "Turns a list back to front", ["list": Required], ["reversed"]), bulk(bulk::reverse));
     simple(registry, entry!("list.rotate", "Rotate", "Rot", "🎡️", "Change", "Moves items from the front to the back", ["list": Required, "amount": Number(1.0)], ["rotated"]), bulk(bulk::rotate));
+    simple(registry, entry!("list.cycle", "Cycle", "Cycl", "🔁️", "Change", "Repeats the items of a list until there are enough", ["list": Required, "count": Number(10.0)], ["cycled"]), bulk(bulk::cycle));
     simple(registry, entry!("list.shuffle", "Shuffle", "Shfl", "🎲️", "Change", "A random order that the seed reproduces", ["list": Required, "seed": Number(1.0)], ["shuffled"]), bulk(bulk::shuffle));
     simple(registry, entry!("list.replaceAll", "Replace All", "Repl", "🪄️", "Change", "Replaces every occurrence of a value", ["list": Required, "value": Number(0.0), "replacement": Number(0.0)], ["replaced"]), bulk(bulk::replace_all));
     simple(registry, entry!("list.transpose", "Transpose", "Trns", "🔀️", "Change", "Turns rows into columns", ["list": Required], ["transposed"]), bulk(bulk::transpose));
@@ -206,6 +209,7 @@ pub fn register(registry: &mut Registry) {
     simple(registry, entry!("list.intersection", "Intersection", "Isct", "🎯️", "Select", "The values found in both lists", ["list": Required, "other": Required], ["common"]), bulk(bulk::intersection));
     simple(registry, entry!("list.difference", "Difference", "Diff", "➖️", "Select", "The values the other list lacks", ["list": Required, "other": Required], ["remaining"]), bulk(bulk::difference));
     simple(registry, entry!("list.indexOf", "Index Of", "IdxO", "📍️", "Select", "Where a value first is, or -1", ["list": Required, "value": Number(0.0)], ["position"]), bulk(bulk::index_of));
+    simple(registry, entry!("list.indicesOf", "Indices Of", "IdsO", "🧭️", "Select", "Every position at which a value is", ["list": Required, "value": Number(0.0)], ["positions"]), bulk(bulk::indices_of));
     simple(registry, entry!("list.contains", "Contains", "Has", "❓️", "Select", "Whether a value is in the list", ["list": Required, "value": Number(0.0)], ["found"]), bulk(bulk::contains));
     simple(registry, entry!("list.countOf", "Count Of", "CntO", "🧾️", "Select", "How often a value is in the list", ["list": Required, "value": Number(0.0)], ["occurrences"]), bulk(bulk::count_of));
 

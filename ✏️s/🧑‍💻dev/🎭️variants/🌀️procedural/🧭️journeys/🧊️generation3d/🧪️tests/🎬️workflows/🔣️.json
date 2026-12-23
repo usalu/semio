@@ -1,0 +1,320 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "version": 1,
+  "tolerance": 0.001,
+  "examples": [
+    {
+      "id": "box-fillet-preview",
+      "widgets": [
+        "size",
+        "radius",
+        "box",
+        "fillet",
+        "preview"
+      ],
+      "previews": [
+        "fillet"
+      ]
+    },
+    {
+      "id": "box-shell-preview",
+      "widgets": [
+        "size",
+        "thickness",
+        "box",
+        "shell"
+      ],
+      "previews": [
+        "shell"
+      ]
+    },
+    {
+      "id": "face-sweep-extrude",
+      "widgets": [
+        "width",
+        "height",
+        "distance",
+        "rect",
+        "face",
+        "vector",
+        "extrude"
+      ],
+      "previews": [
+        "extrude"
+      ]
+    },
+    {
+      "id": "hexagonal-mushroom-column",
+      "widgets": [
+        "height",
+        "radius",
+        "sides",
+        "profile",
+        "extrusion-axis",
+        "extrude",
+        "column-preview"
+      ],
+      "previews": [
+        "profile",
+        "extrusion-axis",
+        "extrude"
+      ]
+    },
+    {
+      "id": "mesh-workbench",
+      "widgets": [
+        "amount",
+        "distance",
+        "box",
+        "inset",
+        "extrude",
+        "analysis",
+        "toBrep"
+      ],
+      "previews": [
+        "extrude"
+      ]
+    },
+    {
+      "id": "rectangle-extrude-volume",
+      "widgets": [
+        "width",
+        "height",
+        "distance",
+        "rect",
+        "vector",
+        "extrude",
+        "volume"
+      ],
+      "previews": [
+        "extrude"
+      ]
+    },
+    {
+      "id": "rectangle-wire-preview",
+      "widgets": [
+        "width",
+        "height",
+        "rect"
+      ],
+      "previews": [
+        "rect"
+      ]
+    },
+    {
+      "id": "sphere-box-fuse",
+      "widgets": [
+        "radius",
+        "size",
+        "sphere",
+        "box",
+        "fuse",
+        "preview"
+      ],
+      "previews": [
+        "fuse"
+      ]
+    },
+    {
+      "id": "sphere-cut-with-torus",
+      "widgets": [
+        "slider_2",
+        "brep_prim3d_sphere_3",
+        "brep_prim3d_torus_4",
+        "brep_bool_cut_5",
+        "brep_measure_volume_2",
+        "preview_3"
+      ],
+      "previews": [
+        "brep_bool_cut_5",
+        "brep_measure_volume_2"
+      ]
+    }
+  ],
+  "build": {
+    "source": "brep_prim3d_box_2",
+    "target": "brep_solid_fillet_2",
+    "connected": [
+      1,
+      1,
+      1
+    ],
+    "edited": [
+      2.1,
+      2.1,
+      2.1
+    ]
+  },
+  "generate": {
+    "node": "fillet",
+    "initial": [
+      2,
+      2,
+      2
+    ],
+    "changed": [
+      2.1,
+      2.1,
+      2.1
+    ]
+  },
+  "imported": {
+    "file": "journey-box.obj",
+    "node": "imported-geometry",
+    "extents": [
+      1,
+      2,
+      3
+    ],
+    "lines": [
+      "v 0 0 0",
+      "v 0 0 1",
+      "v 0 2 0",
+      "v 0 2 1",
+      "v 3 0 0",
+      "v 3 0 1",
+      "v 3 2 0",
+      "v 3 2 1",
+      "f 1 3 4",
+      "f 1 4 2",
+      "f 5 6 8",
+      "f 5 8 7",
+      "f 1 2 6",
+      "f 1 6 5",
+      "f 3 7 8",
+      "f 3 8 4",
+      "f 1 5 7",
+      "f 1 7 3",
+      "f 2 4 8",
+      "f 2 8 6"
+    ]
+  },
+  "documents": {
+    "union": {
+      "file": "journey-union.txt",
+      "node": "union",
+      "extents": [
+        3,
+        2,
+        2
+      ],
+      "tolerance": 0.05,
+      "lines": [
+        "semio procedural.generation3d.dsl v1",
+        "schema=\"flow.host_snapshot\"",
+        "camera {",
+        "  x=140 y=-70 zoom=2",
+        "}",
+        "layout={",
+        "  radius={x=40 y=-120} apart={x=200 y=-120} level={x=360 y=-120} left={x=520 y=-120} right={x=40 y=-40} offset={x=200 y=-40} shift={x=360 y=-40} union={x=520 y=-40}",
+        "}",
+        "synapses [id:TEXT wire:WIRE] {",
+        "  e1 radius@number->left@radius",
+        "  e2 radius@number->right@radius",
+        "  e3 apart@number->offset@x",
+        "  e4 level@number->offset@y",
+        "  e5 level@number->offset@z",
+        "  e6 right@solid->shift@geometry",
+        "  e7 offset@vectorOut->shift@offset",
+        "  e8 left@solid->union@a",
+        "  e9 shift@geometryOut->union@b",
+        "}",
+        "generations [id:TEXT name:TEXT values:VAL] {",
+        "}",
+        "widgets {",
+        "  input-slider id=\"radius\" label=\"Radius\" value=1 min=0.5 max=2 step=0.5",
+        "  input-slider id=\"apart\" label=\"Apart\" value=1 min=0 max=2 step=0.5",
+        "  input-slider id=\"level\" label=\"Level\" value=0 min=0 max=1 step=0.5",
+        "  neuron id=\"left\" neuron-kind=brep.prim3d.sphere preview=true input-ports=[ \"radius\" ] output-ports=[ ] params=[ ]",
+        "  neuron id=\"right\" neuron-kind=brep.prim3d.sphere preview=true input-ports=[ \"radius\" ] output-ports=[ ] params=[ ]",
+        "  neuron id=\"offset\" neuron-kind=math.vector preview=true input-ports=[ \"x\" \"y\" \"z\" ] output-ports=[ ] params=[ ]",
+        "  neuron id=\"shift\" neuron-kind=brep.xform.translate preview=true input-ports=[ \"geometry\" \"offset\" ] output-ports=[ ] params=[ ]",
+        "  neuron id=\"union\" neuron-kind=brep.bool.fuse preview=true input-ports=[ \"a\" \"b\" ] output-ports=[ ] params=[ ]",
+        "}"
+      ]
+    },
+    "sweep": {"file": "journey-sweep.txt", "node": "sweep", "points": 2, "x": "4", "radius": 1, "extents": [4, 2, 2], "tolerance": 0.05, "lines": ["semio procedural.generation3d.dsl v1", "schema=\"flow.host_snapshot\"", "camera {", "  x=140 y=-70 zoom=2", "}", "layout={", "  circle={x=40 y=-120} face={x=200 y=-120} path={x=200 y=-40} sweep={x=360 y=-80}", "}", "synapses [id:TEXT wire:WIRE] {", "  e1 circle@curve->face@wire", "  e2 face@face->sweep@profile", "  e3 path@wire->sweep@path", "}", "generations [id:TEXT name:TEXT values:VAL] {", "}", "widgets {", "  neuron id=\"circle\" neuron-kind=brep.curve.circle preview=false input-ports=[ \"center\" \"normal\" \"radius\" ] output-ports=[ ] params=[ ]", "  neuron id=\"face\" neuron-kind=brep.util.faceFromWire preview=false input-ports=[ \"wire\" ] output-ports=[ ] params=[ ]", "  neuron id=\"path\" neuron-kind=brep.curve.polyline preview=false input-ports=[ \"points\" ] output-ports=[ ] params=[ ]", "  neuron id=\"sweep\" neuron-kind=brep.sweep.sweep preview=true input-ports=[ \"profile\" \"path\" ] output-ports=[ ] params=[ ]", "}"]},
+    "spline": {
+      "file": "journey-spline.txt",
+      "node": "spline",
+      "points": 2,
+      "x": "1",
+      "extents": [
+        1,
+        0,
+        0
+      ],
+      "lines": [
+        "semio procedural.generation3d.dsl v1",
+        "schema=\"flow.host_snapshot\"",
+        "camera {",
+        "  x=140 y=-70 zoom=2",
+        "}",
+        "layout={",
+        "  degree={x=40 y=-120} spline={x=200 y=-120}",
+        "}",
+        "synapses [id:TEXT wire:WIRE] {",
+        "  e1 degree@number->spline@degree",
+        "}",
+        "generations [id:TEXT name:TEXT values:VAL] {",
+        "}",
+        "widgets {",
+        "  input-slider id=\"degree\" label=\"Degree\" value=3 min=1 max=5 step=0.5",
+        "  neuron id=\"spline\" neuron-kind=brep.curve.interpolate preview=true input-ports=[ \"points\" \"degree\" ] output-ports=[ ] params=[ ]",
+        "}"
+      ]
+    },
+    "step": {
+      "file": "journey-step.txt",
+      "node": "c-reader",
+      "source": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧫️two-boxes.step",
+      "solids": [
+        {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            10,
+            10,
+            10
+          ]
+        },
+        {
+          "min": [
+            10,
+            10,
+            10
+          ],
+          "max": [
+            20,
+            20,
+            20
+          ]
+        }
+      ],
+      "lines": [
+        "semio procedural.generation3d.dsl v1",
+        "schema=\"flow.host_snapshot\"",
+        "camera {",
+        "  x=140 y=-70 zoom=2",
+        "}",
+        "layout={",
+        "  a-source={x=40 y=-120} b-writer={x=200 y=-120} c-reader={x=360 y=-120}",
+        "}",
+        "synapses [id:TEXT wire:WIRE] {",
+        "  e1 a-source@geometry->b-writer@geometry",
+        "  e2 b-writer@step->c-reader@data",
+        "}",
+        "generations [id:TEXT name:TEXT values:VAL] {",
+        "}",
+        "widgets {",
+        "  neuron id=\"a-source\" neuron-kind=brep.io.importStep preview=true input-ports=[ \"data\" ] output-ports=[ ] params=[ ]",
+        "  neuron id=\"b-writer\" neuron-kind=brep.io.exportStep preview=true input-ports=[ \"geometry\" ] output-ports=[ ] params=[ ]",
+        "  neuron id=\"c-reader\" neuron-kind=brep.io.importStep preview=true input-ports=[ \"data\" ] output-ports=[ ] params=[ ]",
+        "}"
+      ]
+    }
+  }
+}

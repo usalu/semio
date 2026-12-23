@@ -16,7 +16,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
         source: Some(VideoSource { name: "front.mp4".into(), container: "mp4".into(), codec: VideoCodec::Avc, duration_ms: 6633.3, frame_count: 199, width: 1920, height: 1080 }),
     });
     let asset_one = ImageAsset { mime: "image/jpeg".into(), data: "abcd".into(), width: 4, height: 4 };
-    scene.assets.insert("asset-1".into(), crate::standards::v1::subsets::any::schema::snapshot::store_remodeling_asset("asset-1", &asset_one));
+    scene.assets.cold_insert("asset-1".into(), crate::standards::v1::subsets::any::schema::snapshot::store_remodeling_asset("asset-1", &asset_one));
     scene.calibration.cameras.push(CameraCalibration {
         id: "cam-1".into(),
         label: "Front".into(),
@@ -58,6 +58,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
             is_closed: true,
             is_two_manifold: true,
             is_watertight: true,
+            filled_area_share: None,
         }),
     };
     scene.results.trajectory = Some(CameraTrajectory {
@@ -66,7 +67,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
             CameraPosePreview { camera_id: "cam-1".into(), rotation_wxyz: [0.999, 0.001, 0.0, 0.0], translation: [0.1, 0.0, 0.0] },
         ],
     });
-    scene.results.tracks.push(MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed_m_s: 1.2 });
+    scene.results.tracks.push(MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed: 1.2 });
     scene.results.geo = Some(crate::standards::v1::subsets::any::schema::snapshot::GeoProducts { dsm_asset_id: Some("asset-dsm".into()), dtm_asset_id: Some("asset-dtm".into()), ortho_asset_id: Some("asset-ortho".into()) });
     scene.results.qc = Some(QcReportSnapshot {
         reprojection_rms_px: 0.5,

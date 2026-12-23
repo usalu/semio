@@ -33,6 +33,7 @@ pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-2d-compute = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
@@ -93,6 +94,8 @@ semio-plugin-retained-command = { path = "../../../../../../../../../../../../�
 semio-plugin-instance-initialization = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+zip = { version = "6", default-features = false, features = ["deflate"] }
+semio-s-plugin-energy-engine-bestest = { workspace = true }
 semio-framework-trace = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-tool-run = { workspace = true }
 semio-framework-async-macros = { workspace = true }

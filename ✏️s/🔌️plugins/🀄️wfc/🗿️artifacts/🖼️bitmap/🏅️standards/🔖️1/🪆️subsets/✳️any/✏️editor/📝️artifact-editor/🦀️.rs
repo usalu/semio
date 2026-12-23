@@ -11,7 +11,7 @@ impl ArtifactEditor for BitmapEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 38]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 39]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.bitmap.solve.internal-error", LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen.")),
             ("wfc.bitmap.solve.budget-exhausted", LocalizedLabel::native("The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.")),
@@ -49,6 +49,7 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.inference.unreachable-ground", LocalizedLabel::native("The ground colour is not the anchor of any learned pattern, so the ground cannot be applied.", "Die Bodenfarbe ist der Anker keines gelernten Musters, der Boden lässt sich nicht anwenden.")),
             ("wfc.bitmap.pin.color-excluded", LocalizedLabel::native("{count} pixel(s) do not allow this colour. Change or lift the restriction first.", "{count} Pixel erlauben diese Farbe nicht. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc.bitmap.cells.required", LocalizedLabel::native("Select at least one output pixel first.", "Zuerst mindestens ein Ausgabepixel wählen.")),
+            ("wfc.bitmap.cells.outside", LocalizedLabel::native("{count} pixel(s) lie outside the output. Select again.", "{count} Pixel liegen außerhalb der Ausgabe. Neu auswählen.")),
             ("wfc.bitmap.restrict.colors-required", LocalizedLabel::native("Keep at least one colour allowed.", "Mindestens eine Farbe erlaubt lassen.")),
             ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Der Lösevorgang wurde abgebrochen.")),
             ]
@@ -222,13 +223,13 @@ impl ArtifactEditor for BitmapEditor {
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent / Die ursprüngliche Erzeugeranfrage fehlt"))?;
         if !BITMAP_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         let tool_id = bitmap_command_id(&original.command);
         if tool_id != original.tool_id {
-            return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC bitmap command does not match its exact registered tool").into());
+            return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC bitmap command does not match its exact registered tool / Der WFC-Bitmap-Befehl passt nicht zu seinem registrierten Werkzeug").into());
         }
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, bitmap_command_id, BITMAP_RETAINED_RAW_BYTES, BITMAP_RETAINED_WORK_ITEMS, false, |request| BitmapCommandWork::new(tool_id))
     }
@@ -396,6 +397,12 @@ impl BitmapEditor {
     }
 
     fn required_cells(doc: &ArtifactView<'_, BitmapSnapshot>, ids: &[String], selection: Option<&protocol::DomainSelection>) -> Result<Vec<BitmapPixel>, Fault> {
+        let named = if ids.is_empty() { selection.map_or(&[][..], |selection| selection.ids.as_slice()) } else { ids };
+        let output = &doc.snapshot.output;
+        let outside = named.iter().filter_map(|id| interaction::parse_pixel(id)).filter(|cell| cell.x >= output.width || cell.y >= output.height).count();
+        if outside > 0 {
+            return Err(refusal("wfc.bitmap.cells.outside").with_param("count", outside.to_string()));
+        }
         let cells = interaction::addressed_cells(doc.snapshot, ids, selection);
         (!cells.is_empty()).then_some(cells).ok_or_else(|| refusal("wfc.bitmap.cells.required"))
     }
@@ -456,7 +463,7 @@ impl BitmapEditor {
         let locale = view_state.locale;
         let revision = doc.render_operation_ref().map(|operation| operation.canonical_base_revision);
         match body_key {
-            inspection_panel::WFC_BITMAP_BODY_INSPECTION => inspection_panel::render(doc.snapshot, transient, revision, selection, view_state).map(semio_plugin::built_to_component_tree),
+            inspection_panel::WFC_BITMAP_BODY_INSPECTION => inspection_panel::render(doc.snapshot, transient, revision, output::live_fill_run(tool_run, revision), selection, view_state).map(semio_plugin::built_to_component_tree),
             artifact_panel::WFC_BITMAP_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
             input::BODY_KEY => input::render(doc.snapshot, &input::config::current(cfg), locale, transient, revision, selection).map(semio_plugin::built_to_component_tree),
             output::BODY_KEY => match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {

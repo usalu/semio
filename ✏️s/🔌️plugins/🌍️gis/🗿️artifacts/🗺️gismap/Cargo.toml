@@ -81,6 +81,9 @@ path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules
 [workspace.dependencies.semio-framework-schema]
 path = "../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-semio-table]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-ui-contract]
 path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
 
@@ -89,6 +92,12 @@ path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/�
 
 [workspace.dependencies.semio-framework-value-derive]
 path = "../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-csv]
+path = "../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xml]
+path = "../../../🗄️stdio/🗿️artifacts/📰️xml/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg]
 path = "../../../🗄️stdio/🗿️artifacts/🖊️dwg/📦️packages/🦀️rust"

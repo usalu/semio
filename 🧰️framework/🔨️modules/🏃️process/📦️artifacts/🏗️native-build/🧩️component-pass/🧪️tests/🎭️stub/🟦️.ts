@@ -44,7 +44,7 @@ const failedSpan = process.env.STUB_MODE.startsWith("observe-failed-span:");
 const consumed = announced || beforeAnnouncement || failedSpan || process.env.STUB_MODE === "observe-consumed";
 if (args.includes("--unit-graph")) {
   if(process.env.STUB_MODE==="unit-hang"){appendFileSync(${JSON.stringify(join(root,"unit-calls.jsonl"))},JSON.stringify({pid:process.pid})+"\\n");await new Promise(()=>setInterval(()=>{},1000));}
-  const units = observing ? packages.map(name=>({pkg_id:"path+"+pathToFileURL(join(root,name)).href+"#"+name+"@0.1.0",target:{name,kind:["cdylib"],crate_types:["cdylib"],src_path:join(root,name,"lib.rs")},platform:"wasm32-wasip2",mode:"build",features:[],dependencies:[]})) : [];
+  const units = observing ? packages.map(name=>({pkg_id:"path+"+pathToFileURL(join(root,name)).href+"#"+name+"@0.1.0",target:{name,kind:["cdylib"],crate_types:["cdylib"],src_path:join(root,name,"lib.rs")},platform:"wasm32-wasip2",mode:"build",features:[],profile:{codegen_units:null},dependencies:[]})) : [];
   process.stdout.write(JSON.stringify({ version: 1, units, roots: units.map((_,index)=>index) })); process.exit(0);
 }
 appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ at: Date.now(), pid: process.pid, profile, manifest, jobserver: process.env.CARGO_MAKEFLAGS ?? null, jobs: process.env.CARGO_BUILD_JOBS ?? null, light: process.env.SEMIO_UNIT_CACHE_LIGHT_SLOTS ?? null, wrapper: process.env.RUSTC_WRAPPER ?? null, unification: process.env.CARGO_RESOLVER_FEATURE_UNIFICATION ?? null }) + "\\n");
@@ -115,6 +115,12 @@ export function stubWorkspace(root: string, name: string, packages: readonly str
   return { id: `${profile}-${name}`, manifest: join(directory, "Cargo.toml"), packages: packages.map((row) => ({ name: row, manifest: join(directory, row, "Cargo.toml") })), target: "wasm32-wasip2", profile };
 }
 
+/** 🏝️ The environment of a stub run: the one of this process without the capacity grant it runs inside. A stub pass without unit history predicts a full cold component, and under an inherited grant the driver would ask the machine to grow it by that, waiting for memory a stub never uses; a law that needs a parent grant passes its own. */
+const ungrantedEnvironment = (): Record<string, string | undefined> => {
+  const { SEMIO_HOST_CAPACITY_GRANT: _grant, SEMIO_HOST_CAPACITY_PLAN: _plan, ...ambient } = process.env;
+  return ambient;
+};
+
 /** 🚀️ Runs the driver against a stub Cargo inside one original compiler reservation bound to its control (cache, target and build stores live in that
  * reservation); `inspect` reads the run's generation, whether it succeeded or failed, before the reservation retires. */
 export async function runStub(root: string, plan: NativeBuildPlanV1, cargo: ReturnType<typeof stubCargo>, overrides: Partial<Parameters<typeof runNativeBuildDriverV1>[0]> & { cancel?: Readonly<{ signal: AbortSignal; milliseconds: number }>; verifyStageWriters?:boolean; storageBytes?:number; workspaceBytes?:number; capacityFactory?: (held:LawStorageV1,control:ReturnType<typeof scriptCompilerAdmissionControlV1>)=>NonNullable<Parameters<typeof runNativeBuildDriverV1>[0]["withCapacity"]> } = {}, mode = "ok", inspect?: (run: Readonly<{ outcome?: NativeBuildOutcomeV1; held: LawStorageV1 }>) => void | Promise<void>): Promise<NativeBuildOutcomeV1> {
@@ -141,7 +147,7 @@ export async function runStub(root: string, plan: NativeBuildPlanV1, cargo: Retu
           expect(leaseLedgerSnapshotV1().holds.some(lease=>lease.resource==="semio.compiler.host-capacity/v1")).toBe(true);
           return withCompilerWorkspaceStageWriteV1(held.storage,artifacts,phase,write);
         };
-        const run=()=>runNativeBuildDriverV1({ plan, storage: held.storage, sourceBoundary: lawSourceBoundaryV1, cwd: root, cacheRoot: join(held.root, "cache"), shared: { target: join(held.root, "target"), build: join(held.root, "build") }, generation: "warm", leaseDirectory: artifacts, environment: { ...process.env, ...held.environment, CARGO_TARGET_DIR: join(held.root, "target"), RUSTC: "rustc", RUSTC_WRAPPER: "", RUSTC_WORKSPACE_WRAPPER: "", STUB_MODE: mode, ...environment }, control, tokens: fixture.stub.tokens, withCapacity:capacityFactory?.(held,control)??withCapacity, ...(verifyStageWriters?{withStageWriter}:{}), physicalBytes: fixture.stub.physicalGiB * 1024 ** 3, storageReserveBytes: lawStoragePolicyV1.reserveBytes, scheduler: process.execPath, cargo, log: () => undefined, localJobs: { maximum: 1 }, ...driver });
+        const run=()=>runNativeBuildDriverV1({ plan, storage: held.storage, sourceBoundary: lawSourceBoundaryV1, cwd: root, cacheRoot: join(held.root, "cache"), shared: { target: join(held.root, "target"), build: join(held.root, "build") }, generation: "warm", leaseDirectory: artifacts, environment: { ...ungrantedEnvironment(), ...held.environment, CARGO_TARGET_DIR: join(held.root, "target"), RUSTC: "rustc", RUSTC_WRAPPER: "", RUSTC_WORKSPACE_WRAPPER: "", STUB_MODE: mode, ...environment }, control, tokens: fixture.stub.tokens, withCapacity:capacityFactory?.(held,control)??withCapacity, ...(verifyStageWriters?{withStageWriter}:{}), physicalBytes: fixture.stub.physicalGiB * 1024 ** 3, storageReserveBytes: lawStoragePolicyV1.reserveBytes, scheduler: process.execPath, cargo, log: () => undefined, localJobs: { maximum: 1 }, ...driver });
         try { outcome = await (verifyStageWriters?withCompilerWorkspaceLifetimeV1(held.storage,control,run):run()); return outcome; }
         finally { await inspect?.({ outcome, held }); }
       }, original, workspaceBytes) };

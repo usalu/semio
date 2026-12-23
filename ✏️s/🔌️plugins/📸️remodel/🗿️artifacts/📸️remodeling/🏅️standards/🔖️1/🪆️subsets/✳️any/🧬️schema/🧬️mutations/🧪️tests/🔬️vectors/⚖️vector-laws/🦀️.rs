@@ -2,8 +2,7 @@
 
 use super::committed_vector::{json_of, refusal_level, Vector};
 use semio_os_kernel as protocol;
-use semio_framework_pack_json::{from_json_str, parse, JsonMemberPolicy, Value};
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_framework_pack_json::Value;
 use semio_s_artifact_remodel_remodeling_model_diff::standards::v1::subsets::any::schema::diff::RemodelingDiff;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::{apply_remodeling_mutation, inverse_remodeling_mutation};
 
@@ -18,7 +17,7 @@ fn applied_laws(vector: &Vector) {
     let outcome = vector.produced();
     let committed = vector.committed_diff();
     assert_eq!(json_of(outcome.diff()), committed, "{label}: produced diff differs from the committed 🔺️diff/🔣️.json");
-    let decoded: RemodelingDiff = from_json_str(vector.diff.as_deref().expect("committed diff"), JsonMemberPolicy::Reject).unwrap_or_else(|error| panic!("{label}: committed diff decodes into the diff type: {error:?}"));
+    let decoded = vector.decoded_diff();
     assert_eq!(json_of(&decoded), committed, "{label}: committed diff JSON is not canonical");
     let carried = protocol::apply_diff_cold(&decoded, &vector.before()).unwrap_or_else(|error| panic!("{label}: committed diff applies to the before-snapshot: {error:?}"));
     assert_eq!(carried, vector.expected_after(), "{label}: committed diff did not carry before to after");
@@ -84,16 +83,11 @@ fn inverse_law(vector: &Vector) {
     assert_eq!(snapshot, base, "{label}: inverse did not restore the before-snapshot");
 }
 
-/// 🔣️ The committed snapshots and mutation are canonical: decode→encode is a fixed point over `pack::json`.
+/// 🔣️ The committed snapshots and mutation are canonical: decode→encode is a fixed point, snapshots word for word.
 fn canonical_law(vector: &Vector) {
-    let label = &vector.label;
-    for (side, text) in [("before", &vector.before), ("after", &vector.after)] {
-        let decoded: RemodelingSnapshot = from_json_str(text, JsonMemberPolicy::Reject).unwrap_or_else(|error| panic!("{label}: {side} snapshot decodes: {error:?}"));
-        let original = parse(text, JsonMemberPolicy::Reject).unwrap_or_else(|error| panic!("{label}: {side} snapshot reparses: {error:?}"));
-        assert_eq!(json_of(&decoded), original, "{label}: committed {side} JSON is not canonical");
-    }
-    let original = parse(&vector.mutation, JsonMemberPolicy::Reject).unwrap_or_else(|error| panic!("{label}: mutation reparses: {error:?}"));
-    assert_eq!(json_of(&vector.mutation()), original, "{label}: committed mutation JSON is not canonical");
+    vector.before();
+    vector.expected_after();
+    assert_eq!(json_of(&vector.mutation()), vector.numbers("mutation", &vector.mutation), "{}: committed mutation JSON is not canonical", vector.label);
 }
 
 /// ⚖️ The vector `<leaf>/<case>` holds the law set its declared status selects, plus the inverse and canonical laws.

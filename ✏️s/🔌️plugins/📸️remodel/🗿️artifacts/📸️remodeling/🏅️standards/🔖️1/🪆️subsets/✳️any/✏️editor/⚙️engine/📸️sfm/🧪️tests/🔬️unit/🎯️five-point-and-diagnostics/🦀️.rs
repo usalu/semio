@@ -299,7 +299,7 @@ fn bundle_adjustment_converges_near_noise_floor() {
             observations.insert((ci, bi), px);
         }
     }
-    let problem = SfmBundleProblem { intrinsics: scene.cameras.iter().map(|&(intrinsics, _)| intrinsics).collect(), num_cameras: scene.cameras.len(), num_points: point_ids.len(), terms, observations, fixed_cameras: Vec::new() };
+    let problem = SfmBundleProblem { intrinsics: scene.cameras.iter().map(|&(intrinsics, _)| intrinsics).collect(), num_cameras: scene.cameras.len(), num_points: point_ids.len(), terms, observations, fixed_cameras: Vec::new(), shared: None, noise_scale: HashMap::new() };
 
     let a0: Vec<VecD> = scene
         .cameras

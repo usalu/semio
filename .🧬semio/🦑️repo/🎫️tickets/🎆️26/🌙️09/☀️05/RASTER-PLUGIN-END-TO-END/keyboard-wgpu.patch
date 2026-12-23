@@ -1,0 +1,1362 @@
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs v3b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs	2026-12-23 21:59:55
+@@ -199,6 +199,48 @@
+         commands
+     }
+ 
++    /// ⌨️ [`EventRouter::has_tab_stop`] of `window_id`'s presented content.
++    pub fn has_tab_stop(&self, window_id: &str) -> bool {
++        self.windows.get(window_id).is_some_and(|window| {
++            let (tree, router) = if window.presented_ready { (&window.presented_tree, &window.presented_router) } else { (&window.tree, &window.router) };
++            tree.root.is_some_and(|root| router.has_tab_stop(tree, root))
++        })
++    }
++
++    /// ⎋️ [`EventRouter::escape_holds`] of `window_id`'s presented content.
++    pub fn escape_holds(&self, window_id: &str) -> bool {
++        self.windows.get(window_id).is_some_and(|window| {
++            let (tree, router) = if window.presented_ready { (&window.presented_tree, &window.presented_router) } else { (&window.tree, &window.router) };
++            router.escape_holds(tree)
++        })
++    }
++
++    /// ⌨️ [`EventRouter::step_focus`] on `window_id`'s presented interaction revision.
++    pub fn step_focus(&mut self, window_id: &str, motion: semio_ui_wgpu_events::FocusMotion) -> (bool, Vec<UiCommand>) {
++        let Some(surface) = self.windows.token(window_id) else { return (false, Vec::new()) };
++        let Some(window) = self.windows.get_mut(window_id).filter(|window| window.closing.is_none()) else { return (false, Vec::new()) };
++        let presented = window.presented_ready;
++        #[cfg(not(any(test, feature = "testkit")))]
++        if !presented {
++            return (false, Vec::new());
++        }
++        let stepped = {
++            let (tree, router) = if presented { (&mut window.presented_tree, &mut window.presented_router) } else { (&mut window.tree, &mut window.router) };
++            let Some(root) = tree.root else { return (false, Vec::new()) };
++            let stepped = router.step_focus(tree, root, motion);
++            router.synchronize_retained_caret(tree, true);
++            semio_ui_wgpu_paint::sync_input_refusal_rows(tree, root);
++            stepped
++        };
++        if presented {
++            window.advance_presented_interaction();
++            if synchronize_presented_tooltip(window, surface) {
++                mark_window_paint_dirty(window);
++            }
++        }
++        stepped
++    }
++
+     pub fn dispatch_pointer_event(&mut self, window_id: &str, pointer_id: u64, event: UiEvent) -> Vec<UiCommand> {
+         let reset_caret = matches!(&event, UiEvent::PointerDown { .. });
+         let metrics = TreeRowMetrics::from_theme(&self.theme);
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs v3b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs	2026-12-23 21:59:56
+@@ -27,6 +27,81 @@
+         self.focus.focused.is_some()
+     }
+ 
++    /// ⌨️ Whether the content under `root` holds at least one Tab stop, which makes its window a keyboard area.
++    pub fn has_tab_stop(&self, tree: &UiTree, root: NodeId) -> bool {
++        FocusState::new().first_tab_stop(tree, root).is_some()
++    }
++
++    /// ⌨️ One keyboard motion of the focus inside this window, see [`FocusMotion`]. Tab blurs past either end instead of
++    /// wrapping, blurring commits as any blur does, an open picker or select closes first and a focus-trapping overlay
++    /// keeps Tab inside itself. A motion with no target leaves focus where it is, except `Leave` and Tab past an end.
++    /// Returns whether focus is inside and the motion reached a target.
++    ///
++    /// @see [`🔣️.json`](../../../../🔨️modules/⌨️keyboard-areas/🔣️.json)
++    pub fn step_focus(&mut self, tree: &mut UiTree, root: NodeId, motion: FocusMotion) -> (bool, Vec<UiCommand>) {
++        let mut commands = Vec::new();
++        self.focus_visible = true;
++        let trap = self.overlays.topmost_focus_trap_root();
++        let next = match motion {
++            FocusMotion::Leave => None,
++            FocusMotion::Next | FocusMotion::Previous => {
++                let forward = motion == FocusMotion::Next;
++                let modifiers = EventModifiers { shift: !forward, ..EventModifiers::default() };
++                let _ = self.route_picker_key(tree, "Tab", modifiers, &mut commands) || self.route_select_key(tree, "Tab", modifiers, &mut commands);
++                self.focus.first_tab_stop(tree, trap.unwrap_or(root));
++                let order = &self.focus.tab_order;
++                let current = self.focus.focused.and_then(|id| order.iter().position(|&candidate| candidate == id));
++                let index = match current {
++                    Some(index) if forward => Some(index + 1).filter(|index| *index < order.len()).or(trap.map(|_| 0)),
++                    Some(index) => index.checked_sub(1).or(trap.and_then(|_| order.len().checked_sub(1))),
++                    None if forward => Some(0),
++                    None => order.len().checked_sub(1),
++                };
++                index.and_then(|index| order.get(index).copied())
++            }
++            FocusMotion::Back(from) => {
++                let mut parent = tree.node(from).and_then(|node| node.parent);
++                while let Some(id) = parent.filter(|id| !node_is_focusable(tree, *id)) {
++                    parent = tree.node(id).and_then(|node| node.parent);
++                }
++                if parent.is_none() {
++                    return (false, commands);
++                }
++                parent
++            }
++            FocusMotion::At(node) => {
++                if !node_is_focusable(tree, node) {
++                    return (false, commands);
++                }
++                Some(node)
++            }
++            FocusMotion::Scene => {
++                self.focus.first_tab_stop(tree, root);
++                let scene = self.focus.tab_order.iter().copied().find(|id| tree.node(*id).is_some_and(|node| matches!(node.spec.0, UiNode::ComponentScene(_))));
++                if scene.is_none() {
++                    return (false, commands);
++                }
++                scene
++            }
++        };
++        if let Some((blurred, fired)) = self.focus.set_focus(tree, next, next.is_some()) {
++            self.push_app_command(tree, blurred, fired, &mut commands);
++        }
++        commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: self.focus.focused });
++        (self.focus.focused.is_some(), commands)
++    }
++
++    /// ⎋️ Whether `Escape` belongs to the content alone: it has a popup, a hint, a typed search or a held press to close.
++    /// Otherwise the key also steps focus back one level.
++    pub fn escape_holds(&self, tree: &UiTree) -> bool {
++        if self.overlays.topmost().is_some() || self.revealed_row_reason().is_some() {
++            return true;
++        }
++        self.focus.focused.and_then(|id| tree.node(id)).is_some_and(|node| {
++            node.state.scrub_gesture.is_some() || search_line_action(node, Trigger::Abort, "").is_some() && node.state.edit.as_ref().is_some_and(|edit| !edit.text.is_empty())
++        })
++    }
++
+     /// 🧹️ Drops registry entries (`drag_payloads`/`drop_accept`) keyed by a `NodeId`
+     /// `reconcile` has since removed from `tree` — generation-tagged `NodeId`s (see `arena`'s own doc
+     /// comment) make stale entries harmless to *use* (they simply never match a live node again), but
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs v3b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs	2026-12-23 21:59:56
+@@ -72,6 +72,18 @@
+ #[path = "🖱️accessibility-and-pointer-dispatch/🦀️.rs"]
+ mod accessibility_and_pointer_dispatch;
+ 
++/// ⌨️ Where one keyboard step moves focus inside a window: along its Tab stops, out of it, back from a node to what
++/// contains it, onto one node, or onto its scene surface.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum FocusMotion {
++    Next,
++    Previous,
++    Leave,
++    Back(NodeId),
++    At(NodeId),
++    Scene,
++}
++
+ #[path = "⌨️widget-keyboard-and-commit/🦀️.rs"]
+ mod widget_keyboard_and_commit;
+ 
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json	1970-01-01 01:00:00
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json	2026-12-23 21:59:55
+@@ -0,0 +1,5 @@
++{
++  "$schema": "./🧬️schema/🔣️.json",
++  "areas": ["navbar", "panels", "windows", "footer"],
++  "windowStops": ["frame", "content", "measures", "actions", "search", "projection"]
++}
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts	1970-01-01 01:00:00
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts	2026-12-23 21:59:55
+@@ -0,0 +1,55 @@
++import table from "./🔣️.json";
++
++/** ⌨️ One stop of the shell's Tab order: a chrome control, a window's own stop or a surface with Tab stops of its own. */
++export type KeyboardStopV1 = `chrome:${string}` | `window:${string}` | `surface:${string}`;
++
++export type KeyboardShellV1 = Readonly<{
++  navbar: readonly string[];
++  footer: readonly string[];
++  anchors: readonly Readonly<{ anchor: number; tabs: readonly string[]; surface: string }>[];
++  windows: readonly Readonly<{ id: string; chrome: readonly string[] }>[];
++  hasTabStops: (surface: string) => boolean;
++}>;
++
++/** ⌨️ The shell's Tab order from the shared table, the twin of the native `keyboard_stop_order`; a window's surfaces are named `<window>:<part>`. @see [`🔣️.json`](./🔣️.json) */
++export function keyboardStopOrderV1({ navbar, footer, anchors, windows, hasTabStops }: KeyboardShellV1): KeyboardStopV1[] {
++  const controls = (names: readonly string[]): KeyboardStopV1[] => names.map((name) => `chrome:${name}`);
++  const surfaces = (names: readonly string[]): KeyboardStopV1[] => names.filter(hasTabStops).map((name) => `surface:${name}`);
++  return table.areas.flatMap((area): KeyboardStopV1[] => {
++    if (area === "navbar") return controls(navbar);
++    if (area === "footer") return controls(footer);
++    if (area === "panels") return [...anchors].sort((a, b) => a.anchor - b.anchor).flatMap((panel) => [...controls(panel.tabs), ...surfaces([panel.surface])]);
++    return windows.flatMap((window) => [...controls(window.chrome), ...table.windowStops.flatMap((part): KeyboardStopV1[] => (part === "frame" ? [`window:${window.id}`] : surfaces([`${window.id}:${part}`])))]);
++  });
++}
++
++/** ⌨️ One key inside a surface of `stops` Tab stops: the focused index after it, `null` once focus has left. */
++export function keyboardSurfaceStepV1(stops: number, focus: number | null, key: "tab" | "shift+tab" | "escape"): number | null {
++  if (key === "escape") return null;
++  const forward = key === "tab";
++  const next = focus === null ? (forward ? 0 : stops - 1) : focus + (forward ? 1 : -1);
++  return next >= 0 && next < stops ? next : null;
++}
++
++const CANVAS = '[role="application"],[data-dock-window-host]';
++
++/** ⎋️ What one Escape steps back to from `target`: field → tree row → section header → panel tab → canvas. `null` on the canvas and outside every area, where Escape is the app's. */
++export function keyboardBackTargetV1(target: Element, canvas: () => HTMLElement | null): HTMLElement | null {
++  if (target.matches(CANVAS)) return null;
++  const row = target.parentElement?.closest<HTMLElement>('[role="treeitem"]');
++  if (row) return row;
++  const header = target.closest('[data-slot="tree-section-wrapper"]')?.querySelector<HTMLElement>('[role="button"][aria-expanded]');
++  if (header && !header.contains(target)) return header;
++  const panel = target.closest('[data-slot="panel"]');
++  if (panel) return (target.matches('[role="tab"]') ? null : panel.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')) ?? canvas();
++  const host = target.closest<HTMLElement>("[data-dock-window-host]");
++  return host ? (host.querySelector<HTMLElement>('[role="application"]') ?? host) : null;
++}
++
++/** ⎋️ Performs {@link keyboardBackTargetV1} inside `shell`, preferring the canvas that last had focus; `true` when focus moved. */
++export function keyboardStepBackV1(shell: Element, target: EventTarget | null, lastCanvas: HTMLElement | null): boolean {
++  if (!target || !("closest" in target)) return false;
++  const back = keyboardBackTargetV1(target as Element, () => (lastCanvas?.isConnected ? lastCanvas : (shell.querySelector<HTMLElement>('[data-dock-window-host] [role="application"]') ?? shell.querySelector<HTMLElement>("[data-dock-window-host]"))));
++  back?.focus();
++  return back !== null;
++}
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts	2026-12-23 21:59:55
+@@ -0,0 +1,69 @@
++import userEvent from "@testing-library/user-event";
++import Ajv from "ajv/dist/2020.js";
++import { JSDOM } from "jsdom";
++import { describe, expect, it } from "vitest";
++import { keyboardBackTargetV1, keyboardStopOrderV1, keyboardSurfaceStepV1 } from "../🟦️.ts";
++import table from "../🔣️.json";
++import schema from "../🧬️schema/🔣️.json";
++import law from "./🧫️fixtures/🔣️.json";
++
++const mount = (body: string) => {
++  const { window } = new JSDOM(`<!doctype html><body>${body}</body>`);
++  return { document: window.document, user: userEvent.setup({ document: window.document }), focused: () => (window.document.activeElement as HTMLElement | null)?.dataset.stop };
++};
++
++describe("keyboard areas", () => {
++  it("keeps the table inside its schema", () => {
++    const { $schema, ...rest } = table;
++    expect(new Ajv({ strict: false }).validate(schema, rest)).toBe(true);
++    expect($schema).toBe("./🧬️schema/🔣️.json");
++  });
++
++  it("orders the shell as the fixture says", () => {
++    const { shell } = law;
++    expect(keyboardStopOrderV1({ ...shell, hasTabStops: (surface) => shell.tabStops.includes(surface) })).toEqual(shell.order);
++  });
++
++  it("walks that order as user-event walks the same DOM, both ways", async () => {
++    const order: readonly string[] = law.shell.order;
++    const page = mount(order.map((stop) => (stop.startsWith("window:") ? `<div role="tabpanel" tabindex="0" data-stop="${stop}"></div>` : `<button data-stop="${stop}">${stop}</button>`)).join(""));
++    for (const stop of order) {
++      await page.user.tab();
++      expect(page.focused()).toBe(stop);
++    }
++    for (const stop of [...order].reverse().slice(1)) {
++      await page.user.tab({ shift: true });
++      expect(page.focused()).toBe(stop);
++    }
++  });
++
++  it("steps back one level per Escape and never to nowhere", () => {
++    const page = mount(`<div data-slot="panel"><button role="tab" aria-selected="true" data-stop="tab">t</button><div role="tree"><div data-slot="tree-section-wrapper"><div role="button" aria-expanded="true" tabindex="0" data-stop="section">s</div><div role="treeitem" tabindex="0" data-stop="row"><input data-stop="field"></div></div></div></div><div data-dock-window-host="" tabindex="0" data-stop="frame"><div role="application" tabindex="0" data-stop="canvas"></div></div>`);
++    const stop = (name: string) => page.document.querySelector<HTMLElement>(`[data-stop="${name}"]`)!;
++    let from = stop(law.back.start);
++    for (const expected of law.back.steps) {
++      const to = keyboardBackTargetV1(from, () => stop("canvas"));
++      expect(to?.dataset.stop ?? null).toBe(expected);
++      if (to) from = to;
++    }
++  });
++
++  it("leaves a surface exactly where user-event moves past its controls", async () => {
++    const { stops, steps } = law.surface;
++    const inner = Array.from({ length: stops }, (_, index) => `<button data-stop="${index}">${index}</button>`).join("");
++    const page = mount(`<button data-stop="before">before</button>${inner}<button data-stop="after">after</button>`);
++    const button = (name: string) => page.document.querySelector<HTMLElement>(`[data-stop="${name}"]`)!;
++    let focus: number | null = null;
++    for (const step of steps) {
++      const key = step.key as "tab" | "shift+tab" | "escape";
++      if (key !== "escape") {
++        if (focus === null) button(key === "tab" ? "before" : "after").focus();
++        await page.user.tab({ shift: key === "shift+tab" });
++        const landed = page.focused();
++        expect(landed === "before" || landed === "after" ? null : Number(landed), JSON.stringify(step)).toBe(step.focus);
++      }
++      focus = keyboardSurfaceStepV1(stops, focus, key);
++      expect(focus, JSON.stringify(step)).toBe(step.focus);
++    }
++  });
++});
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 21:59:55
+@@ -0,0 +1,34 @@
++{
++  "shell": {
++    "navbar": ["ui.search.toggle"],
++    "footer": ["ui.footer.status"],
++    "anchors": [
++      { "anchor": 3, "tabs": ["inspection", "image"], "surface": "inspection" },
++      { "anchor": 7, "tabs": ["layers"], "surface": "layers" }
++    ],
++    "windows": [
++      { "id": "paint", "chrome": ["ui.window.paint.tab"] },
++      { "id": "preview", "chrome": [] }
++    ],
++    "tabStops": ["inspection", "layers", "paint:content", "paint:measures"],
++    "order": ["chrome:ui.search.toggle", "chrome:inspection", "chrome:image", "surface:inspection", "chrome:layers", "surface:layers", "chrome:ui.window.paint.tab", "window:paint", "surface:paint:content", "surface:paint:measures", "window:preview", "chrome:ui.footer.status"]
++  },
++  "surface": {
++    "stops": 3,
++    "steps": [
++      { "key": "tab", "focus": 0 },
++      { "key": "tab", "focus": 1 },
++      { "key": "tab", "focus": 2 },
++      { "key": "tab", "focus": null },
++      { "key": "shift+tab", "focus": 2 },
++      { "key": "shift+tab", "focus": 1 },
++      { "key": "escape", "focus": null },
++      { "key": "tab", "focus": 0 },
++      { "key": "shift+tab", "focus": null }
++    ]
++  },
++  "back": {
++    "start": "field",
++    "steps": ["row", "section", "tab", "canvas", null]
++  }
++}
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json	2026-12-23 21:59:55
+@@ -0,0 +1,12 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "⌨️ Keyboard areas: the Tab order both renderers follow.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["areas", "windowStops"],
++  "properties": {
++    "$schema": { "type": "string" },
++    "areas": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["navbar", "panels", "windows", "footer"] } },
++    "windowStops": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["frame", "content", "measures", "actions", "search", "projection"] } }
++  }
++}
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/⌨️widget-keyboard-laws/🦀️.rs v3b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/⌨️widget-keyboard-laws/🦀️.rs
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/⌨️widget-keyboard-laws/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/⌨️widget-keyboard-laws/🦀️.rs	2026-12-23 21:59:55
+@@ -419,3 +419,30 @@
+     assert_eq!((commit("url"), commit("data"), commit("vector")), (String::new(), String::new(), String::new()), "modes that cannot be derived clear the icon");
+ }
+ //#endregion 🖼️IconSelectorCellLaws
++
++/// ⌨️ Tab walks a window's stops and leaves it past either end instead of wrapping, `Leave` leaves at once, and exactly
++/// the stop a key landed on shows the focus ring.
++#[test]
++fn a_tab_step_leaves_the_window_past_its_ends_and_rings_the_stop_it_lands_on() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++    let surface = &law["surface"];
++    let mut tree = UiTree::new();
++    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
++    let stops: Vec<NodeId> = (0..surface["stops"].as_u64().unwrap()).map(|index| leaf(&mut tree, Some(root), index as usize + 1, toggle_ui(&format!("stop-{index}"), false), (0.0, index as f32 * 30.0, 100.0, 30.0))).collect();
++    let mut router = EventRouter::new("main");
++    assert!(router.has_tab_stop(&tree, root));
++    for step in surface["steps"].as_array().unwrap() {
++        let motion = match step["key"].as_str().unwrap() {
++            "tab" => FocusMotion::Next,
++            "shift+tab" => FocusMotion::Previous,
++            _ => FocusMotion::Leave,
++        };
++        let (inside, _) = router.step_focus(&mut tree, root, motion);
++        let expected = step["focus"].as_u64();
++        assert_eq!(inside, expected.is_some(), "{step}");
++        for (index, id) in stops.iter().enumerate() {
++            let flags = tree.node(*id).unwrap().flags;
++            assert_eq!(flags.contains(NodeFlags::FOCUSED) && flags.contains(NodeFlags::FOCUS_VISIBLE), expected == Some(index as u64), "{step}: ring of stop {index}");
++        }
++    }
++}
+diff -ruN -x *.orig v3a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/✏️Input/🟦️.tsx v3b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/✏️Input/🟦️.tsx
+--- v3a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/✏️Input/🟦️.tsx	2026-12-23 21:59:55
++++ v3b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/✏️Input/🟦️.tsx	2026-12-23 21:59:55
+@@ -474,6 +474,7 @@
+         setIsEditing(false);
+         setLocalValue(type === "number" ? formatNumber(committedValue) : committedValue.toString());
+         (e.target as HTMLInputElement).blur();
++        (e.target as HTMLInputElement).closest<HTMLElement>('[role="treeitem"]')?.focus();
+       }
+     }
+     onKeyDown?.(e);
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs	2026-12-23 21:59:55
+@@ -256,7 +256,9 @@
+             return;
+         }
+         if let KeyAction::Space(pressed) = &action {
+-            if *pressed && (self.shell.input.context_menu.is_some() || SessionCtx::of(&mut self.shell).retained_select_owns_keyboard()) {
++            if *pressed && (self.shell.input.context_menu.is_some() || self.shell.input.keyboard_focused_chrome_target(&self.input, &self.shell.chrome).is_some() || SessionCtx::of(&mut self.shell).retained_control_owns_space()) {
++                self.space_pressed = true;
++                semio_renderer_wgpu_scene_state::set_canvas_space_held(true);
+                 if let Err(err) = PointerCtx::of(&mut self.shell).handle_keyboard_async(KeyAction::Space(true), &modifiers, &mut self.input).await {
+                     log_debug(&format!("keyboard failed: {err}"));
+                 }
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-23 21:59:56
+@@ -427,6 +427,20 @@
+     Ok(true)
+ }
+ 
++/// 🖌️ `[` and `]` on a focused canvas step the brush by one pixel, as React's canvas does.
++fn publish_brush_size(scene: &UiComponentSceneNode, window_id: &str, size: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
++    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setBrushSize", "windowId", window_id, "value"])?;
++    let mut batch = input.reserve_actions(1, bytes)?;
++    batch.action(&scene.controller_id, "setBrushSize", bytes, |builder| {
++        builder.begin_object(None)?;
++        builder.string(Some("windowId"), window_id)?;
++        builder.number(Some("value"), size)?;
++        builder.end_container()
++    })?;
++    batch.publish()?;
++    Ok(true)
++}
++
+ fn publish_mask_value(scene: &UiComponentSceneNode, window_id: &str, value: u8, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+     let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setMaskValue", "windowId", window_id, "value"])?;
+     let mut batch = input.reserve_actions(1, bytes)?;
+@@ -1062,6 +1076,10 @@
+         write_surface_camera(&mut batch, scene, Some(window_id), (x, y, zoom))?;
+         batch.publish()?;
+         return Ok(true);
++    }
++    if !(key.ctrl || key.meta || key.alt) && matches!(key.key, "[" | "]") {
++        let size = (paint.brush_size + if key.key == "[" { -1.0 } else { 1.0 }).clamp(1.0, 2048.0);
++        return publish_brush_size(scene, window_id, size, input);
+     }
+     if let Some(handled) = chips::chip_key(scene, &key, locale, input)? {
+         return Ok(handled);
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts	2026-12-23 22:12:57
+@@ -1,6 +1,7 @@
+ /** 🪟️ Panel exclusivity of the shell's anchored panels: opening a panel closes the open panels on its edge whose span would overlap it, in the same step, and Escape closes the one opened last. The geometric rule is `appPanelsToCloseV1` of `@semio-tech/ui-react`, shared with the window panes. */
+ import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch } from "../../⚛️react-port/🟦️.ts";
+-import { ANCHORS, ESCAPE_RANK_PANEL_V1, activeShellRoot, registerEscapeSurfaceV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, type Anchor } from "@semio-tech/ui-react";
++import { ANCHORS, ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, activeShellRoot, registerEscapeSurfaceV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, type Anchor } from "@semio-tech/ui-react";
++import { keyboardStepBackV1 } from "../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts";
+ import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
+ import { resolveUpdatable } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+ 
+@@ -86,14 +87,35 @@
+     }
+     if (gone.size > 0) openOrderRef.current = openOrderRef.current.filter((anchor) => !gone.has(anchor));
+   }, [panels]);
+-  useEffect(() => registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, (event) => {
+-    const shell = rootRef.current();
+-    if (!shell || event.defaultPrevented || selectionPendingRef.current()) return false;
+-    if (!(event.target instanceof Node && shell.contains(event.target)) && activeShellRoot() !== shell) return false;
+-    const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => panelsRef.current[anchor].visible);
+-    if (target === null) return false;
+-    exclusiveDispatch({ type: "SET_PANEL_VISIBLE", anchor: target, value: false });
+-    return true;
+-  }), [exclusiveDispatch]);
++  const lastCanvasRef = useRef<HTMLElement | null>(null);
++  useEffect(() => {
++    const remember = (event: FocusEvent): void => {
++      if (event.target instanceof HTMLElement && event.target.matches('[role="application"]')) lastCanvasRef.current = event.target;
++    };
++    document.addEventListener("focusin", remember);
++    return () => document.removeEventListener("focusin", remember);
++  }, []);
++  useEffect(() => {
++    const reached = (event: KeyboardEvent): HTMLElement | null => {
++      const shell = rootRef.current();
++      if (!shell || event.defaultPrevented || selectionPendingRef.current()) return null;
++      return (event.target instanceof Node && shell.contains(event.target)) || activeShellRoot() === shell ? shell : null;
++    };
++    const releaseSteps = registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1 + 0.5, (event) => {
++      const shell = reached(event);
++      return shell !== null && keyboardStepBackV1(shell, event.target, lastCanvasRef.current);
++    });
++    const releasePanels = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, (event) => {
++      if (!reached(event)) return false;
++      const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => panelsRef.current[anchor].visible);
++      if (target === null) return false;
++      exclusiveDispatch({ type: "SET_PANEL_VISIBLE", anchor: target, value: false });
++      return true;
++    });
++    return () => {
++      releaseSteps();
++      releasePanels();
++    };
++  }, [exclusiveDispatch]);
+   return exclusiveDispatch;
+ }
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs	2026-12-23 21:59:55
+@@ -3,6 +3,7 @@
+ //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
+ 
+ use super::*;
++use semio_renderer_wgpu_shell_chrome_state::{window_actions_surface_id, window_measures_surface_id, window_projection_surface_id, window_search_surface_id};
+ 
+ //#region ShellInput
+ /// 🎯️ What [`ShellDockState::focus_window_of_kind`] did: raised a window that was open, or opened the window first.
+@@ -95,16 +96,14 @@
+         PanelAnchor::ALL.into_iter().find(|anchor| self.dock_tabs.tabs(*anchor).iter().any(|node| dock_tab_node_carries(node, tab_id)))
+     }
+ 
+-    /// ⌨️ The native shell's keyboard ring — React's DOM order has no twin without a DOM, so it is the chrome's
+-    /// accessibility publication (every focusable, enabled, visible control, in reading order) followed by the
+-    /// dock's windows. The keyboard, a platform assistive technology and the browser mirror therefore reach
+-    /// exactly the same controls (ticket 26/09/23 slice WG10).
+-    pub fn keyboard_ring(&self, chrome: &ChromeState) -> Vec<ShellKeyboardStop> {
+-        let mut ring: Vec<ShellKeyboardStop> = chrome.presented_chrome_accessibility.iter().filter(|node| node.focusable && !node.disabled && !node.hidden).map(|node| ShellKeyboardStop::Chrome(node.key.clone())).collect();
+-        let mut order = Vec::new();
+-        dock_window_order(&self.dock.root, &mut Vec::new(), &mut order);
+-        ring.extend(order.into_iter().map(|(path, window_id)| ShellKeyboardStop::Window(path, window_id)));
+-        ring
++    /// ⌨️ The native shell's keyboard ring over this dock's windows, see [`keyboard_stop_order`]. The chrome part is the
++    /// accessibility publication (every focusable, enabled, visible control), placed by `place`, so keyboard, assistive
++    /// technology and the browser mirror reach the same controls.
++    pub fn keyboard_ring(&self, chrome: &ChromeState, place: impl Fn(&str, Option<[f32; 4]>) -> KeyboardPlace, panels: &[(Option<PanelAnchor>, String)], has_tab_stops: impl Fn(&str) -> bool) -> Vec<ShellKeyboardStop> {
++        let controls: Vec<(KeyboardPlace, String)> = chrome.presented_chrome_accessibility.iter().filter(|node| node.focusable && !node.disabled && !node.hidden).map(|node| (place(&node.key, node.rect), node.key.clone())).collect();
++        let mut windows = Vec::new();
++        dock_window_order(&self.dock.root, &mut Vec::new(), &mut windows);
++        keyboard_stop_order(&controls, panels, &windows, has_tab_stops)
+     }
+ 
+     //#region ⌨️ShellShortcutDispatch
+@@ -249,12 +248,84 @@
+ 
+ //#endregion ShellInput
+ 
+-/// 🪟️ Read-only walk of the dock tree collecting `(stack path, window id)` in tab/visual order
+-/// (depth-first Row/Column child order, each Stack's own tab order). Duplicated locally rather than
+-/// reusing `dock`'s own module-private `find_stack_path`-style traversal, because that helper is
+-/// private to the `dock` module and this region (`shell::ShellInput`) must not edit `dock` to expose
+-/// a public equivalent (region-claims.json `must_not_touch`). `DockNode`'s variants/fields are
+-/// public, so this is a plain read of already-public state, not a layering violation.
++/// 🗺️ The shared area table both renderers follow.
++///
++/// @see [`🔣️.json`](../../../../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json)
++#[derive(serde::Deserialize)]
++#[serde(rename_all = "camelCase")]
++struct KeyboardAreas {
++    areas: Vec<KeyboardArea>,
++    window_stops: Vec<KeyboardWindowPart>,
++}
++
++#[derive(serde::Deserialize)]
++#[serde(rename_all = "camelCase")]
++enum KeyboardArea {
++    Navbar,
++    Panels,
++    Windows,
++    Footer,
++}
++
++#[derive(serde::Deserialize)]
++#[serde(rename_all = "camelCase")]
++enum KeyboardWindowPart {
++    Frame,
++    Content,
++    Measures,
++    Actions,
++    Search,
++    Projection,
++}
++
++static KEYBOARD_AREAS: std::sync::LazyLock<KeyboardAreas> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json")).expect("keyboard area table"));
++
++/// ⌨️ The Tab order of the shell, React's document order: navbar controls, then per panel anchor its tabs and its body,
++/// then per window its controls, its own frame stop and its surfaces, then the footer. A surface is a stop only while it
++/// holds a Tab stop.
++pub fn keyboard_stop_order(chrome: &[(KeyboardPlace, String)], panels: &[(Option<PanelAnchor>, String)], windows: &[(Vec<usize>, String)], has_tab_stops: impl Fn(&str) -> bool) -> Vec<ShellKeyboardStop> {
++    let table = &*KEYBOARD_AREAS;
++    let controls = |wanted: &dyn Fn(&KeyboardPlace) -> bool| chrome.iter().filter(|(place, _)| wanted(place)).map(|(_, key)| ShellKeyboardStop::Chrome(key.clone())).collect::<Vec<_>>();
++    let bodies = |anchor: Option<PanelAnchor>| panels.iter().filter(|(owner, surface)| *owner == anchor && has_tab_stops(surface)).map(|(_, surface)| ShellKeyboardStop::Surface(surface.clone())).collect::<Vec<_>>();
++    let mut ring = Vec::new();
++    for area in &table.areas {
++        match area {
++            KeyboardArea::Navbar => ring.extend(controls(&|place| *place == KeyboardPlace::Navbar)),
++            KeyboardArea::Panels => {
++                for anchor in PanelAnchor::ALL {
++                    ring.extend(controls(&|place| *place == KeyboardPlace::Panel(anchor)));
++                    ring.extend(bodies(Some(anchor)));
++                }
++                ring.extend(bodies(None));
++            }
++            KeyboardArea::Windows => {
++                for (path, window_id) in windows {
++                    ring.extend(controls(&|place| matches!(place, KeyboardPlace::Window(owner) if owner == window_id)));
++                    for part in &table.window_stops {
++                        let surface = match part {
++                            KeyboardWindowPart::Frame => {
++                                ring.push(ShellKeyboardStop::Window(path.clone(), window_id.clone()));
++                                continue;
++                            }
++                            KeyboardWindowPart::Content => window_id.clone(),
++                            KeyboardWindowPart::Measures => window_measures_surface_id(window_id),
++                            KeyboardWindowPart::Actions => window_actions_surface_id(window_id),
++                            KeyboardWindowPart::Search => window_search_surface_id(window_id),
++                            KeyboardWindowPart::Projection => window_projection_surface_id(window_id),
++                        };
++                        if has_tab_stops(&surface) {
++                            ring.push(ShellKeyboardStop::Surface(surface));
++                        }
++                    }
++                }
++                ring.extend(controls(&|place| matches!(place, KeyboardPlace::Window(owner) if !windows.iter().any(|(_, id)| id == owner))));
++            }
++            KeyboardArea::Footer => ring.extend(controls(&|place| *place == KeyboardPlace::Footer)),
++        }
++    }
++    ring
++}
++
+ pub fn dock_window_order(node: &semio_renderer_wgpu_dock::DockNode, path: &mut Vec<usize>, out: &mut Vec<(Vec<usize>, String)>) {
+     match node {
+         semio_renderer_wgpu_dock::DockNode::Stack { windows, .. } => {
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 21:59:55
+@@ -72,11 +72,21 @@
+ 
+ //#region 🔀️ChromeParity
+ /// ⌨️ One stop of the native shell's keyboard ring ([`ShellState::keyboard_ring`]): a focusable chrome control by
+-/// its accessibility key, or a dock window by its stack path and id.
++/// its accessibility key, a dock window by its stack path and id, or a retained surface with Tab stops of its own.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum ShellKeyboardStop {
+     Chrome(String),
+     Window(Vec<usize>, String),
++    Surface(String),
++}
++
++/// ⌨️ Where one chrome control sits, which decides when Tab reaches it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum KeyboardPlace {
++    Navbar,
++    Panel(PanelAnchor),
++    Window(String),
++    Footer,
+ }
+ 
+ //#endregion 🔀️ChromeParity
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/⚓️dock-model-and-measures/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/⚓️dock-model-and-measures/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/⚓️dock-model-and-measures/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/⚓️dock-model-and-measures/🦀️.rs	2026-12-23 21:59:55
+@@ -86,6 +86,19 @@
+     format!("{window_id}/{}", semio_framework::UiRefreshSection::Measures.body_key())
+ }
+ //#endregion 📏️WindowMeasures
++//#region ⌨️KeyboardWindowStop
++const KEYBOARD_WINDOW_STOP_PREFIX: &str = "shell.keyboard.window:";
++
++/// ⌨️ The shell focus key of one window's own keyboard stop — React's focusable dock tabpanel.
++pub fn keyboard_window_key(window_id: &str) -> String {
++    format!("{KEYBOARD_WINDOW_STOP_PREFIX}{window_id}")
++}
++
++/// ⌨️ The window a shell focus key stands on, `None` for every other key.
++pub fn keyboard_window_stop(key: &str) -> Option<&str> {
++    key.strip_prefix(KEYBOARD_WINDOW_STOP_PREFIX)
++}
++//#endregion ⌨️KeyboardWindowStop
+ //#endregion ShellLifecycle
+ 
+ //#region ShellLifecycle
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⌨️keyboard-and-palette/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⌨️keyboard-and-palette/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⌨️keyboard-and-palette/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⌨️keyboard-and-palette/🦀️.rs	2026-12-23 21:59:55
+@@ -3,6 +3,7 @@
+ //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
+ 
+ use super::*;
++use semio_renderer_wgpu_shell_chrome_state::keyboard_window_stop;
+ 
+ //#region ShellInput
+ impl ShellInputState {
+@@ -409,7 +410,19 @@
+     /// ⌨️🖼️ Where the keyboard focus ring goes this frame: around the focused chrome control's own hit rect.
+     pub fn keyboard_focus_ring_rect(&self, input: &InputState<ActionDescriptor>) -> Option<Rect> {
+         let key = self.accessibility_focused_control_id.as_deref()?;
++        if let Some(window) = keyboard_window_stop(key) {
++            return self.presented_input_geometry.retained_body_rects.iter().find(|(id, _)| id == window).map(|(_, rect)| *rect).or_else(|| self.retained_window_body_rect(window));
++        }
+         input.staged_hits().iter().rev().find(|hit| hit.control_id.as_deref() == Some(key)).map(|hit| hit.rect)
++    }
++
++    /// ⌨️🖼️ Where the ring of a keyboard-focused scene surface (the canvas) goes.
++    pub fn keyboard_surface_ring_rect(&self, chrome: &ChromeState) -> Option<Rect> {
++        let surface = chrome.chrome_build.focused_retained_surface.as_deref()?;
++        let focus = chrome.chrome_build.content_focus.get(surface)?.as_ref()?;
++        let local = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focused_scene_rect(surface, focus.node)?;
++        let body = self.retained_window_body_rect(surface)?;
++        Some(Rect::new(body.x + local.x, body.y + local.y, local.w, local.h))
+     }
+ 
+     /// ⌨️ Writes the armed Keybindings row's override from one key event — the wgpu twin of React's
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs	2026-12-23 22:01:11
+@@ -1,6 +1,8 @@
+ //! ⌨️ Keyboard handling: the synchronous and asynchronous keyboard handlers and the keyboard ring advance. See [`super`].
+ 
+ use super::*;
++use semio_renderer_wgpu_shell_chrome_state::{keyboard_window_key, keyboard_window_stop, window_pane_owner};
++use semio_renderer_wgpu_shell_dock::{KeyboardPlace, dock_window_order};
+ 
+ fn world_cancel_gate(handle: bool, terrain: bool, stroke: bool, owed: bool, dialog: bool, focused: bool) -> bool {
+     handle || terrain && stroke || !dialog && focused && owed
+@@ -69,10 +71,11 @@
+     /// React's `chordFromKeyboardEvent` on the capture button, ahead of every other rung so a chord
+     /// being remapped never also fires its own verb.
+     ///
+-    /// ⌨️ Tab/Shift+Tab walks the keyboard ring ([`Self::keyboard_ring`]) whenever nothing else claims
+-    /// focus: every focusable chrome control, then every dock window. This renderer has no DOM, so
+-    /// before this the chrome had no keyboard order at all and Tab only cycled windows. Content-level
+-    /// Tab among a window's own widgets stays the retained content's (`EventRouter`), routed above.
++    /// ⌨️ Tab/Shift+Tab walks the keyboard ring ([`Self::keyboard_stops`]): chrome controls, panel surfaces, then each
++    /// window and its surfaces. Inside a surface Tab moves between its controls and leaves past either end; arrows stay
++    /// with the focused group, Enter and Space operate, Escape steps back one level (field, group, panel tab, canvas). A
++    /// focused canvas is offered every key first, keeps Tab and Escape only while it has something to cycle or cancel, and
++    /// leaves every key it does not take to the app's shortcuts.
+     ///
+     /// 📌️ ticket §C5 item 3 — same shell-owned keyboard-routed draft-field idiom as
+     /// `sync_card_kind` above, for the check-in message-prompt card.
+@@ -162,10 +165,26 @@
+     /// 🖐️ A recognised touch gesture of a surface (a long press released in place, a double tap): offered to the plugin's touch hook and answered like a key, as an app action, an interaction selection or a framework verb.
+     async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String>;
+ 
+-    /// ⌨️ Moves keyboard focus one stop along the ring: onto a chrome control (the accessibility focus the
+-    /// platform adapter and the mirror set, painted as the focus ring) or onto a dock window (the active
+-    /// window, whose own content focus takes the keyboard again).
++    /// ⌨️ One Tab step: to the next control of the focused surface, else one stop along the ring — onto a chrome control
++    /// (the accessibility focus the platform adapter and the mirror set, painted as the focus ring), a window's own stop,
++    /// or the first (backwards: last) control of a panel, window body or tool-option surface.
+     fn advance_keyboard_ring(&mut self, forward: bool, input: &mut InputState<ActionDescriptor>);
++
++    /// ⌨️ The current ring, see [`ShellDockState::keyboard_ring`].
++    fn keyboard_stops(&mut self) -> Vec<ShellKeyboardStop>;
++
++    /// ⌨️ One focus motion inside a retained surface; `true` when it reached a target there.
++    fn step_retained_focus(&mut self, surface: &str, motion: semio_ui_wgpu_events::FocusMotion, input: &mut InputState<ActionDescriptor>) -> bool;
++
++    /// ⎋️ Puts keyboard focus on what contains `surface`: its panel tab, or its window's canvas.
++    fn focus_keyboard_area(&mut self, surface: &str, input: &mut InputState<ActionDescriptor>);
++
++    /// 🖼️ Puts keyboard focus on a window's canvas, or on the window's own stop when it has none.
++    fn focus_keyboard_canvas(&mut self, window_id: &str, input: &mut InputState<ActionDescriptor>);
++
++    /// ⎋️ One level back: field → group → panel tab → canvas. `false` when the key is not a step back — on the canvas,
++    /// where `Escape` is the app's, or while the content still has something to close.
++    fn escape_keyboard_level(&mut self, input: &mut InputState<ActionDescriptor>) -> bool;
+ }
+ 
+ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
+@@ -198,10 +217,11 @@
+     /// React's `chordFromKeyboardEvent` on the capture button, ahead of every other rung so a chord
+     /// being remapped never also fires its own verb.
+     ///
+-    /// ⌨️ Tab/Shift+Tab walks the keyboard ring ([`Self::keyboard_ring`]) whenever nothing else claims
+-    /// focus: every focusable chrome control, then every dock window. This renderer has no DOM, so
+-    /// before this the chrome had no keyboard order at all and Tab only cycled windows. Content-level
+-    /// Tab among a window's own widgets stays the retained content's (`EventRouter`), routed above.
++    /// ⌨️ Tab/Shift+Tab walks the keyboard ring ([`Self::keyboard_stops`]): chrome controls, panel surfaces, then each
++    /// window and its surfaces. Inside a surface Tab moves between its controls and leaves past either end; arrows stay
++    /// with the focused group, Enter and Space operate, Escape steps back one level (field, group, panel tab, canvas). A
++    /// focused canvas is offered every key first, keeps Tab and Escape only while it has something to cycle or cancel, and
++    /// leaves every key it does not take to the app's shortcuts.
+     ///
+     /// 📌️ ticket §C5 item 3 — same shell-owned keyboard-routed draft-field idiom as
+     /// `sync_card_kind` above, for the check-in message-prompt card.
+@@ -642,8 +662,9 @@
+                 _ => {}
+             }
+         }
++        let mut dismissed_layer = false;
+         if action == semio_ui_wgpu_input::KeyAction::Escape {
+-            self.input.dismiss_dismissable_layers();
++            dismissed_layer = self.input.dismiss_dismissable_layers();
+             if self.input.overlay_state==OverlayState::None&&self.sync.sync_card_kind.is_none()&&self.dock.dock_drag.is_none(){
+                 if let Some((surface,node))=self.as_session().retained_keyboard_focus(){
+                     if let Some(target)=semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface,node){
+@@ -658,6 +679,26 @@
+                 }
+             }
+         }
++        if action == semio_ui_wgpu_input::KeyAction::Escape
++            && !dismissed_layer
++            && !(modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift)
++            && input.focused_id.is_none()
++            && self.input.overlay_state == OverlayState::None
++            && self.sync.sync_card_kind.is_none()
++            && self.dock.dock_drag.is_none()
++            && self.escape_keyboard_level(input)
++        {
++            self.settle.owe_settle();
++            return Ok(());
++        }
++        if matches!(action, semio_ui_wgpu_input::KeyAction::Char(_))
++            && !(modifiers.ctrl || modifiers.meta || modifiers.alt)
++            && self.input.overlay_state == OverlayState::None
++            && self.sync.sync_card_kind.is_none()
++            && self.input.keyboard_focused_chrome_target(input, &self.chrome).is_some()
++        {
++            return Ok(());
++        }
+         if is_context_menu_chord(&action, modifiers) && !content_is_editing(input.focused_id.as_deref(), self.sync.sync_card_kind.is_some()) && self.dock.dock_drag.is_none() {
+             let (x, y) = self.keyboard_context_menu_anchor(input);
+             if self.open_world3d_suggestions_at(x, y).await? {
+@@ -678,7 +719,7 @@
+                 }
+             }
+         }
+-        if input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none() && !(modifiers.ctrl || modifiers.meta || modifiers.alt) {
++        if input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none() && !(modifiers.ctrl || modifiers.meta || modifiers.alt) && self.as_session().retained_keyboard_focus().is_none() {
+             let points = [(input.pointer_x, input.pointer_y), self.keyboard_context_menu_anchor(input)];
+             if points.into_iter().any(|point| self.input.canvas_keyboard_under(point, &action, modifiers.shift, input)) {
+                 self.settle.owe_settle();
+@@ -826,13 +867,30 @@
+                 return Ok(());
+             }
+         }
++        if idle && action == semio_ui_wgpu_input::KeyAction::Tab && !(modifiers.ctrl || modifiers.meta || modifiers.alt) && self.as_session().retained_keyboard_focus().is_some() {
++            self.advance_keyboard_ring(!modifiers.shift, input);
++            self.settle.owe_settle();
++            return Ok(());
++        }
+         if idle {
+             if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+                 debug_log(&format!("[TRACE] wgpu-shell key routing surface={surface} node={node:?} action={action:?}"));
+                 let focused_select = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_select(&surface, node) || semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_tree_row(&surface, node);
+-                if let Some(event) = ui_event_from_key_action(&action, modifiers, focused_select) {
++                let chord = modifiers.ctrl || modifiers.meta || modifiers.alt;
++                let app_key = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node).is_some() || chord && !semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_keeps_chords(&surface, node);
++                let space = action == semio_ui_wgpu_input::KeyAction::Space(true) && semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_presses_on_space(&surface, node);
++                if let Some(event) = ui_event_from_key_action(&action, modifiers, focused_select || space).filter(|_| !app_key) {
+                     let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
+                     self.chrome.chrome_build.note_content_focus_commands(&commands);
++                    if self.as_session().retained_keyboard_focus().is_none() {
++                        match action {
++                            semio_ui_wgpu_input::KeyAction::Escape => self.focus_keyboard_area(&surface, input),
++                            semio_ui_wgpu_input::KeyAction::Enter => {
++                                self.step_retained_focus(&surface, semio_ui_wgpu_events::FocusMotion::At(node), input);
++                            }
++                            _ => {}
++                        }
++                    }
+                     return Ok(());
+                 }
+             }
+@@ -955,17 +1013,27 @@
+         Ok(())
+     }
+ 
+-    /// ⌨️ Moves keyboard focus one stop along the ring: onto a chrome control (the accessibility focus the
+-    /// platform adapter and the mirror set, painted as the focus ring) or onto a dock window (the active
+-    /// window, whose own content focus takes the keyboard again).
++    /// ⌨️ One Tab step: to the next control of the focused surface, else one stop along the ring — onto a chrome control
++    /// (the accessibility focus the platform adapter and the mirror set, painted as the focus ring), a window's own stop,
++    /// or the first (backwards: last) control of a panel, window body or tool-option surface.
+     fn advance_keyboard_ring(&mut self, forward: bool, input: &mut InputState<ActionDescriptor>) {
+-        let ring = self.dock.keyboard_ring(&self.chrome);
++        let inside = self.as_session().retained_keyboard_focus().map(|(surface, _)| surface);
++        let motion = if forward { semio_ui_wgpu_events::FocusMotion::Next } else { semio_ui_wgpu_events::FocusMotion::Previous };
++        if inside.as_deref().is_some_and(|surface| self.step_retained_focus(surface, motion, input)) {
++            return;
++        }
++        let ring = self.keyboard_stops();
+         if ring.is_empty() {
+             return;
+         }
+-        let current = match self.input.accessibility_focused_control_id.as_deref() {
+-            Some(key) => ring.iter().position(|stop| matches!(stop, ShellKeyboardStop::Chrome(control) if control == key)),
+-            None => self.windows.active_window_id.as_deref().and_then(|active| ring.iter().position(|stop| matches!(stop, ShellKeyboardStop::Window(_, window) if window == active))),
++        let window_stop = |window: &str| ring.iter().position(|stop| matches!(stop, ShellKeyboardStop::Window(_, id) if id == window));
++        let current = match (inside.as_deref(), self.input.accessibility_focused_control_id.as_deref()) {
++            (Some(surface), _) => ring.iter().position(|stop| matches!(stop, ShellKeyboardStop::Surface(id) if id == surface)),
++            (None, Some(key)) => match keyboard_window_stop(key) {
++                Some(window) => window_stop(window),
++                None => ring.iter().position(|stop| matches!(stop, ShellKeyboardStop::Chrome(control) if control == key)),
++            },
++            (None, None) => self.windows.active_window_id.as_deref().and_then(window_stop),
+         };
+         let next = match current {
+             Some(index) if forward => (index + 1) % ring.len(),
+@@ -973,19 +1041,112 @@
+             None if forward => 0,
+             None => ring.len() - 1,
+         };
+-        match ring[next].clone() {
++        let owner = match &ring[next] {
++            ShellKeyboardStop::Chrome(_) => None,
++            ShellKeyboardStop::Window(_, window_id) => Some(window_id.as_str()),
++            ShellKeyboardStop::Surface(surface) => Some(window_pane_owner(surface).unwrap_or(surface)),
++        };
++        if let Some((path, window_id)) = owner.and_then(|owner| ring.iter().find_map(|stop| match stop {
++            ShellKeyboardStop::Window(path, id) if id == owner => Some((path, id)),
++            _ => None,
++        })) {
++            self.dock.dock.set_stack_active(path, window_id);
++            self.dock.dock.sync_active_window(window_id);
++            self.windows.active_window_id = Some(window_id.clone());
++        }
++        input.blur_input();
++        match &ring[next] {
+             ShellKeyboardStop::Chrome(key) => {
+-                input.blur_input();
+                 self.chrome.chrome_build.focused_retained_surface = None;
+-                self.input.accessibility_focused_control_id = Some(key);
++                self.input.accessibility_focused_control_id = Some(key.clone());
+             }
+-            ShellKeyboardStop::Window(path, window_id) => {
++            ShellKeyboardStop::Window(_, window_id) => {
++                self.chrome.chrome_build.focused_retained_surface = None;
++                self.input.accessibility_focused_control_id = Some(keyboard_window_key(window_id));
++            }
++            ShellKeyboardStop::Surface(surface) => {
+                 self.input.accessibility_focused_control_id = None;
+-                self.dock.dock.set_stack_active(&path, &window_id);
+-                self.dock.dock.sync_active_window(&window_id);
+-                self.windows.active_window_id = Some(window_id);
++                self.step_retained_focus(surface, semio_ui_wgpu_events::FocusMotion::Leave, input);
++                self.step_retained_focus(surface, motion, input);
+             }
+         }
++    }
++
++    fn keyboard_stops(&mut self) -> Vec<ShellKeyboardStop> {
++        let mut panels = self.dock.open_anchors().into_iter().filter_map(|anchor| self.dock.anchor_state(anchor).active_tab().map(|tab| (Some(anchor), tab.to_string()))).collect::<Vec<_>>();
++        for leaf in self.docs.shell_owned_panel_leaves(&self.chrome, &self.plugins, &self.prefs) {
++            if !panels.iter().any(|(_, surface)| *surface == leaf) {
++                panels.push((None, leaf));
++            }
++        }
++        let place = |key: &str, rect: Option<[f32; 4]>| {
++            if let Some(anchor) = self.dock.panel_tab_anchor(key) {
++                return KeyboardPlace::Panel(anchor);
++            }
++            if let Some(window_id) = dock_tab_select_window_id(key).map(str::to_string).or_else(|| self.dock.window_pane_chip_target(key, &self.docs).map(|(window_id, _)| window_id)) {
++                return KeyboardPlace::Window(window_id);
++            }
++            let Some([x, y, w, h]) = rect else { return KeyboardPlace::Navbar };
++            let (x, y) = (x + w * 0.5, y + h * 0.5);
++            let canvas = self.dock.dock_canvas_bounds;
++            if canvas.h > 0.0 && y >= canvas.y + canvas.h {
++                return KeyboardPlace::Footer;
++            }
++            let body = self.dock.dock_drop_bodies.iter().find(|(path, body, _)| body.contains(x, y) || self.dock.dock_drop_tab_bars.iter().any(|(bar_path, _, bar, _)| bar_path == path && bar.contains(x, y)));
++            body.map_or(KeyboardPlace::Navbar, |(_, _, window_id)| KeyboardPlace::Window(window_id.clone()))
++        };
++        self.dock.keyboard_ring(&self.chrome, place, &panels, semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_surface_has_tab_stop)
++    }
++
++    fn step_retained_focus(&mut self, surface: &str, motion: semio_ui_wgpu_events::FocusMotion, input: &mut InputState<ActionDescriptor>) -> bool {
++        let (inside, commands) = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focus_step(surface, motion, input);
++        self.chrome.chrome_build.note_content_focus_commands(&commands);
++        inside
++    }
++
++    fn focus_keyboard_area(&mut self, surface: &str, input: &mut InputState<ActionDescriptor>) {
++        if self.as_session().retained_surface_is_panel(surface) {
++            self.chrome.chrome_build.focused_retained_surface = None;
++            self.input.accessibility_focused_control_id = Some(surface.to_string());
++            return;
++        }
++        let owner = window_pane_owner(surface).unwrap_or(surface).to_string();
++        self.focus_keyboard_canvas(&owner, input);
++    }
++
++    fn focus_keyboard_canvas(&mut self, window_id: &str, input: &mut InputState<ActionDescriptor>) {
++        let mut order = Vec::new();
++        dock_window_order(&self.dock.dock.root, &mut Vec::new(), &mut order);
++        let Some((path, _)) = order.into_iter().find(|(_, id)| id == window_id) else { return };
++        self.dock.dock.set_stack_active(&path, window_id);
++        self.dock.dock.sync_active_window(window_id);
++        self.windows.active_window_id = Some(window_id.to_string());
++        input.blur_input();
++        self.chrome.chrome_build.focused_retained_surface = None;
++        self.input.accessibility_focused_control_id = None;
++        if !self.step_retained_focus(window_id, semio_ui_wgpu_events::FocusMotion::Scene, input) {
++            self.input.accessibility_focused_control_id = Some(keyboard_window_key(window_id));
++        }
++    }
++
++    fn escape_keyboard_level(&mut self, input: &mut InputState<ActionDescriptor>) -> bool {
++        let focused = self.as_session().retained_keyboard_focus();
++        let Some((surface, node)) = focused else {
++            let on_panel_tab = self.input.accessibility_focused_control_id.as_deref().is_some_and(|key| self.dock.panel_tab_anchor(key).is_some());
++            let Some(window_id) = self.windows.active_window_id.clone().filter(|_| on_panel_tab) else { return false };
++            self.focus_keyboard_canvas(&window_id, input);
++            return true;
++        };
++        if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node).is_some() || semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_escape_holds(&surface) {
++            return false;
++        }
++        let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, semio_ui_wgpu_events::UiEvent::KeyDown { key: "Escape".into(), modifiers: Default::default() }, input);
++        self.chrome.chrome_build.note_content_focus_commands(&commands);
++        if !self.step_retained_focus(&surface, semio_ui_wgpu_events::FocusMotion::Back(node), input) {
++            self.step_retained_focus(&surface, semio_ui_wgpu_events::FocusMotion::Leave, input);
++            self.focus_keyboard_area(&surface, input);
++        }
++        true
+     }
+ }
+ 
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/🧭️navbar-footer-and-overlays/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/🧭️navbar-footer-and-overlays/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/🧭️navbar-footer-and-overlays/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/🧭️navbar-footer-and-overlays/🦀️.rs	2026-12-23 21:59:55
+@@ -461,6 +461,9 @@
+                         overlay.push_solid([x, baseline + size * focus.underline_offset_em, width, focus.underline_thickness_px], color);
+                     }
+                 }
++                if let Some(rect) = self.input.keyboard_surface_ring_rect(&self.chrome) {
++                    overlay.push_shared_border(rect, theme.stroke_hairline, theme.selected, semio_ui_draw_contract::SharedBorderState::Focus);
++                }
+                 cursor.phase = 11;
+                 return false;
+             }
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs	2026-12-23 21:59:56
+@@ -16,6 +16,13 @@
+         semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_has_visible_focus(surface, focus.node, &focus.key, focus.kind).then(|| (surface.clone(), focus.node))
+     }
+ 
++    /// ⌨️ Whether `Space` belongs to the focused retained content: a control it presses, or a focused canvas.
++    pub fn retained_control_owns_space(&self) -> bool {
++        self.retained_keyboard_focus().is_some_and(|(surface, node)| {
++            semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_presses_on_space(&surface, node) || semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node).is_some()
++        })
++    }
++
+     pub fn retained_select_owns_keyboard(&self) -> bool {
+         self.retained_keyboard_focus().is_some_and(|(surface, node)| semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_select(&surface, node))
+     }
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs	2026-12-23 21:59:55
+@@ -3,6 +3,7 @@
+ //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
+ 
+ use super::*;
++use semio_renderer_wgpu_shell_chrome_state::{keyboard_window_key, keyboard_window_stop};
+ 
+ //#region ♿️ChromeAccessibleNames
+ /// ♿️ The ARIA role a chrome hit announces — React's own element choice per control kind.
+@@ -294,6 +295,17 @@
+                     status.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();
+                     nodes.push(status);
+                 }
++            }
++            if let Some(window_id) = self.input.accessibility_focused_control_id.as_deref().and_then(keyboard_window_stop) {
++                let kind_id = self.dock.dock.window_instances().into_iter().find(|(id, _)| id == window_id).map(|(_, kind_id)| kind_id);
++                let kind = self.docs.session.as_ref().zip(kind_id).and_then(|(session, kind_id)| session.app.window_kinds.iter().find(|kind| kind.id == kind_id));
++                let label = self.windows.window_title_override(window_id, &self.docs).map(str::to_string).or_else(|| kind.map(|kind| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| window_id.to_string());
++                let mut stop = chrome_status_accessibility_node(nodes.len() as u64 + 1, &keyboard_window_key(window_id), label);
++                stop.role = "tabpanel".to_string();
++                stop.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();
++                stop.focused = true;
++                stop.rect = self.input.retained_window_body_rect(window_id).map(|rect| [rect.x, rect.y, rect.w, rect.h]);
++                nodes.push(stop);
+             }
+             for anchor in PanelAnchor::ALL.into_iter().filter(|anchor| !self.chrome.mobile_panel_active() && self.dock.anchor_open(*anchor)) {
+                 for row in self.dock.anchor_panel_tab_rows(anchor) {
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️native-keyboard-ring/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️native-keyboard-ring/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️native-keyboard-ring/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️native-keyboard-ring/🦀️.rs	2026-12-23 21:59:55
+@@ -27,7 +27,7 @@
+     register_fixture_hits(&fixture, &mut input);
+     PanelsViewCtx::of(&mut shell).publish_retained_hit_registry(&mut input);
+     let published: Vec<String> = fixture["controls"].as_array().unwrap().iter().map(|control| control["controlId"].as_str().unwrap().to_string()).collect();
+-    let ring: Vec<String> = shell.dock.keyboard_ring(&shell.chrome).into_iter().filter_map(|stop| match stop { ShellKeyboardStop::Chrome(key) => Some(key), ShellKeyboardStop::Window(..) => None }).collect();
++    let ring: Vec<String> = shell.dock.keyboard_ring(&shell.chrome, |_, _| semio_renderer_wgpu_shell_dock::KeyboardPlace::Navbar, &[], |_| false).into_iter().filter_map(|stop| match stop { ShellKeyboardStop::Chrome(key) => Some(key), _ => None }).collect();
+     assert_eq!(ring, published, "the ring is the chrome's focusable controls in publication order");
+     for step in fixture["steps"].as_array().unwrap() {
+         let (action, shift) = match step["key"].as_str().unwrap() {
+@@ -97,3 +97,43 @@
+     assert_eq!(census.unknown_roles, Vec::<String>::new(), "every node has a role the platform knows");
+ }
+ 
++/// 🗺️ The area order of the shared table is React's document order: navbar, each panel's tabs and body, each window's
++/// controls, frame stop and surfaces, footer; a surface without a Tab stop is skipped.
++#[test]
++fn the_ring_walks_navbar_panels_windows_and_footer_in_the_shared_order() {
++    use semio_renderer_wgpu_shell_dock::KeyboardPlace;
++    let law: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json")).expect("keyboard areas fixture");
++    let shell = &law["shell"];
++    let strings = |value: &Value| value.as_array().expect("names").iter().map(|name| name.as_str().expect("name").to_string()).collect::<Vec<_>>();
++    let surface_id = |name: &str| match name.split_once(':') {
++        Some((window, "content")) => window.to_string(),
++        Some((window, "measures")) => semio_renderer_wgpu_shell_chrome_state::window_measures_surface_id(window),
++        Some((window, "actions")) => semio_renderer_wgpu_shell_chrome_state::window_actions_surface_id(window),
++        _ => name.to_string(),
++    };
++    let anchors = shell["anchors"].as_array().expect("anchors");
++    let windows = shell["windows"].as_array().expect("windows");
++    let mut chrome: Vec<(KeyboardPlace, String)> = strings(&shell["footer"]).into_iter().map(|key| (KeyboardPlace::Footer, key)).collect();
++    for window in windows {
++        chrome.extend(strings(&window["chrome"]).into_iter().map(|key| (KeyboardPlace::Window(window["id"].as_str().expect("id").to_string()), key)));
++    }
++    let mut panels = Vec::new();
++    for entry in anchors {
++        let anchor = PanelAnchor::ALL[entry["anchor"].as_u64().expect("anchor") as usize];
++        chrome.extend(strings(&entry["tabs"]).into_iter().map(|key| (KeyboardPlace::Panel(anchor), key)));
++        panels.push((Some(anchor), entry["surface"].as_str().expect("surface").to_string()));
++    }
++    chrome.extend(strings(&shell["navbar"]).into_iter().map(|key| (KeyboardPlace::Navbar, key)));
++    let stops: Vec<String> = strings(&shell["tabStops"]).iter().map(|name| surface_id(name)).collect();
++    let dock: Vec<(Vec<usize>, String)> = windows.iter().enumerate().map(|(index, window)| (vec![index], window["id"].as_str().expect("id").to_string())).collect();
++    let ring = semio_renderer_wgpu_shell_dock::keyboard_stop_order(&chrome, &panels, &dock, |surface| stops.iter().any(|stop| stop == surface));
++    let expected: Vec<ShellKeyboardStop> = strings(&shell["order"]).iter().map(|stop| {
++        let (kind, name) = stop.split_once(':').expect("kind");
++        match kind {
++            "chrome" => ShellKeyboardStop::Chrome(name.to_string()),
++            "window" => ShellKeyboardStop::Window(dock.iter().find(|(_, id)| id == name).expect("window").0.clone(), name.to_string()),
++            _ => ShellKeyboardStop::Surface(surface_id(name)),
++        }
++    }).collect();
++    assert_eq!(ring, expected);
++}
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/⌨️keyboard-only-journey/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/⌨️keyboard-only-journey/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/⌨️keyboard-only-journey/🦀️.rs	1970-01-01 01:00:00
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/⌨️keyboard-only-journey/🦀️.rs	2026-12-23 22:01:11
+@@ -0,0 +1,132 @@
++use semio_renderer_wgpu_fixtures::shell::split_pane_shell;
++
++/// ⌨️ One journey with no pointer at all: pick a tool, change its size, paint on the canvas, select a layer, change its
++/// opacity, step back to the canvas, open the Image tab and undo. The documents stand for a raster app's canvas, tool
++/// options, Layers and Details panels; actions are read where the plugin would receive them.
++///
++/// Painting by keyboard is one dab per press: arrows move a pixel cursor, Enter or Space stamps the brush there. There is
++/// no dragged brush stroke from the keyboard.
++#[test]
++fn a_keyboard_alone_paints_edits_a_layer_opens_the_image_tab_and_undoes() {
++    let _camera_owner = semio_renderer_wgpu_scene_state::camera_fixture_lease(semio_renderer_wgpu_scene_state::camera_fixture_grant());
++    let mut shell = split_pane_shell();
++    let app = &mut shell.docs.session.as_mut().expect("split pane session").app;
++    app.tools = vec![semio_framework::ToolDefinition { id: "paintBrush".into(), label: semio_ui_locale::LocalizedLabel::data("Brush"), icon_id: "pencil".into(), keys: Some("b".into()), run: None }];
++    app.modes = semio_framework::Modes::one(semio_framework::ModeDefinition { id: "default".into(), label: semio_ui_locale::LocalizedLabel::data("Default"), icon_id: "pencil".into(), tools: vec![semio_framework_async::block_on(semio_framework::ToolRef::new("paintBrush"))], layout_id: None, commands: Vec::new() });
++
++    let (inspection, image, layers, canvas) = ("journey.inspection", "journey.image", "journey.layers", "pane-top");
++    let measures = semio_renderer_wgpu_shell_chrome_state::window_measures_surface_id(canvas);
++    shell.dock.dock_tabs = ShellDock::default();
++    shell.dock.panel_anchors = std::array::from_fn(|_| PanelAnchorState::default());
++    for (anchor, tab, label) in [(PanelAnchor::RightMiddle, inspection, "Inspection"), (PanelAnchor::RightMiddle, image, "Image"), (PanelAnchor::LeftMiddle, layers, "Layers")] {
++        shell.dock.dock_tabs.tabs_mut(anchor).push(DockTabNode::leaf(tab, label, "settings", 0));
++    }
++    *shell.dock.anchor_state_mut(PanelAnchor::RightMiddle) = PanelAnchorState { visible: true, size: 300.0, path: vec![inspection.into()] };
++    *shell.dock.anchor_state_mut(PanelAnchor::LeftMiddle) = PanelAnchorState { visible: true, size: 300.0, path: vec![layers.into()] };
++
++    let component = |wire: Value| serde_json::from_value::<ui_contract::Component>(wire).expect("journey component");
++    let bound = |mut record: ui_contract::UiNodeRecord, trigger, action: &str| {
++        record.bindings.try_push(ui_contract::ActionBinding { trigger, action: ui_contract::ActionId::try_v1("s.test.tree", action).expect("bounded journey action"), args: None, capability: None }).expect("journey binding");
++        record
++    };
++    let stepper = |key: &str, value: f64, step: f64, action: &str| {
++        bound(tree_pointer_record(1, key, component(serde_json::json!({ "type": "numberStepper", "value": value, "step": step, "uniform": false })), &[], None), ui_contract::Trigger::Change, action)
++    };
++    let row = |id, key: &str| tree_pointer_record(id, key, component(serde_json::json!({ "type": "treeItem", "label": key })), &[], Some("selectLayer"));
++    let paint: semio_ui_scene_plane::Paint2dScene = serde_json::from_value(serde_json::json!({
++        "documentSyncJson": serde_json::json!({ "schema": "raster.document", "layers": [{ "kind": "pixel", "id": "base", "visible": true, "opacity": 1.0, "blendMode": "normal", "transform": { "x": 0.0, "y": 0.0, "a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0 }, "mask": null, "width": 64, "height": 64 }] }).to_string(),
++        "assetsJson": "{}",
++        "cameraJson": serde_json::json!({ "x": 0.0, "y": 0.0, "zoom": 1.0 }).to_string(),
++        "selectionJson": "[\"base\"]",
++        "activeUtility": "paintBrush",
++        "brushSize": 12.0,
++        "brushOpacity": 1.0,
++        "brushColor": "#e07020",
++        "brushHardness": 0.5,
++        "paintTarget": "pixels",
++        "maskValue": 255,
++        "fillTolerance": 24,
++        "editingOptions": { "filterKind": "brightness", "filterAmount": 0.0, "imageGrid": { "x": 0, "y": 0, "width": 512, "height": 512, "bilinear": true } },
++        "viewMode": "composite"
++    }))
++    .expect("journey paint scene");
++    let paint = semio_ui_scene_surface::encode(ui_contract::SurfaceKind::Paint2d, &paint).expect("bounded Paint2d scene encodes");
++
++    let surfaces = [
++        (canvas, vec![tree_pointer_record(1, "journey-canvas", ui_contract::Component::Surface(paint), &[], None)], Rect::new(320.0, 0.0, 200.0, 200.0)),
++        (measures.as_str(), vec![stepper("brush-size", 12.0, 1.0, "setBrushSize")], Rect::new(320.0, 210.0, 200.0, 40.0)),
++        (layers, vec![tree_pointer_record(1, "layer-tree", component(serde_json::json!({ "type": "tree" })), &[2], None), tree_pointer_record(2, "layer-rows", component(serde_json::json!({ "type": "treeSection", "defaultOpen": true })), &[3, 4], None), row(3, "layer-top"), row(4, "layer-base")], Rect::new(0.0, 0.0, 300.0, 200.0)),
++        (inspection, vec![stepper("layer-opacity", 1.0, 0.1, "setLayerOpacity")], Rect::new(540.0, 0.0, 300.0, 40.0)),
++    ];
++    let mut documents: Vec<(&str, UiDocumentLease, Rect)> = surfaces.into_iter().map(|(surface, records, body)| (surface, shell.windows.publish_surface_records(surface, records).expect("journey document publishes"), body)).collect();
++    let mut turns = PointerFixtureTurns::default();
++    let painted: Vec<(&str, &UiDocumentLease, Rect)> = documents.iter().map(|(surface, document, body)| (*surface, document, *body)).collect();
++    let mut input = paint_tree_pointer_documents_in(&mut turns, &mut shell, &painted);
++
++    semio_framework_trace::set_runtime_diagnostics(true);
++    let mark = chrome_ledger::CHROME_LEDGER.borrow().actions.back().map_or(0, |entry| entry.seq);
++    let dispatched = || chrome_ledger::CHROME_LEDGER.borrow().actions.iter().filter(|entry| entry.seq > mark).map(|entry| entry.action.clone()).collect::<Vec<_>>();
++    let press = |shell: &mut ShellState, input: &mut InputState<ActionDescriptor>, key: KeyAction, modifiers: PointerModifiers| {
++        let _ = semio_framework_async::block_on(PointerCtx::of(shell).handle_keyboard_async(key, &modifiers, input));
++        collect_fixture_actions(input).into_iter().map(|action| action.action).collect::<Vec<_>>()
++    };
++    let plain = PointerModifiers::default;
++    let back = || PointerModifiers { shift: true, ..PointerModifiers::default() };
++    let surface_of = |shell: &mut ShellState| SessionCtx::of(shell).retained_keyboard_focus().map(|(surface, _)| surface);
++
++    press(&mut shell, &mut input, KeyAction::Tab, plain());
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(canvas), "the first Tab enters the active window's canvas");
++
++    press(&mut shell, &mut input, KeyAction::Char("b".into()), plain());
++    assert!(dispatched().contains(&"setActiveTool".to_string()), "a tool shortcut reaches the app from the focused canvas: {:?}", dispatched());
++
++    press(&mut shell, &mut input, KeyAction::Tab, plain());
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(measures.as_str()), "Tab leaves the canvas for its tool options");
++    assert!(press(&mut shell, &mut input, KeyAction::ArrowUp, plain()).contains(&"setBrushSize".to_string()), "an arrow changes the tool size");
++
++    assert!(press(&mut shell, &mut input, KeyAction::Tab, back()).iter().all(|action| action == "setBrushSize"));
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(canvas), "Shift+Tab returns to the canvas");
++    press(&mut shell, &mut input, KeyAction::ArrowRight, plain());
++    assert!(press(&mut shell, &mut input, KeyAction::Enter, plain()).contains(&"paintStroke".to_string()), "Enter stamps one brush dab at the pixel cursor");
++    assert!(press(&mut shell, &mut input, KeyAction::Char("]".into()), plain()).contains(&"setBrushSize".to_string()), "a bracket changes the brush size on the canvas, as in React");
++
++    press(&mut shell, &mut input, KeyAction::Tab, back());
++    press(&mut shell, &mut input, KeyAction::Tab, back());
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(layers), "past the window's frame stop lies the Layers panel");
++    press(&mut shell, &mut input, KeyAction::ArrowDown, plain());
++    assert!(press(&mut shell, &mut input, KeyAction::Enter, plain()).contains(&"selectLayer".to_string()), "Enter selects the layer row");
++
++    press(&mut shell, &mut input, KeyAction::Tab, back());
++    assert_eq!(shell.input.accessibility_focused_control_id.as_deref(), Some(layers), "the Layers panel tab");
++    press(&mut shell, &mut input, KeyAction::Tab, back());
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(inspection), "the inspector body follows the Details tabs, as in React");
++    assert!(press(&mut shell, &mut input, KeyAction::ArrowDown, plain()).contains(&"setLayerOpacity".to_string()), "an arrow changes the layer opacity");
++
++    press(&mut shell, &mut input, KeyAction::Enter, plain());
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(inspection), "Enter commits and keeps the field focused");
++    press(&mut shell, &mut input, KeyAction::Escape, plain());
++    assert_eq!(shell.input.accessibility_focused_control_id.as_deref(), Some(inspection), "Escape steps from the field back to its panel tab");
++    press(&mut shell, &mut input, KeyAction::Escape, plain());
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(canvas), "Escape on the panel tab returns to the canvas");
++
++    for _ in 0..4 {
++        press(&mut shell, &mut input, KeyAction::Tab, back());
++    }
++    assert_eq!(surface_of(&mut shell).as_deref(), Some(inspection), "back over the frame stop and the Layers panel to the inspector body");
++    press(&mut shell, &mut input, KeyAction::Tab, back());
++    assert_eq!(shell.input.accessibility_focused_control_id.as_deref(), Some(image), "the inactive Image tab is its own Tab stop");
++    let tool_picks = dispatched().iter().filter(|action| *action == "setActiveTool").count();
++    press(&mut shell, &mut input, KeyAction::Char("b".into()), plain());
++    assert_eq!(dispatched().iter().filter(|action| *action == "setActiveTool").count(), tool_picks, "a tool key does nothing while a plain button has focus, as in React");
++    press(&mut shell, &mut input, KeyAction::Enter, plain());
++    assert_eq!(shell.dock.anchor_state(PanelAnchor::RightMiddle).active_tab(), Some(image), "Enter opens the Image tab");
++
++    press(&mut shell, &mut input, KeyAction::Char("z".into()), PointerModifiers { ctrl: true, ..PointerModifiers::default() });
++    semio_framework_trace::set_runtime_diagnostics(false);
++    assert!(dispatched().contains(&"undo".to_string()), "the undo chord reaches the app: {:?}", dispatched());
++
++    for (_, document, _) in &mut documents {
++        while !document.close_step() {}
++    }
++    turns.finish();
++}
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🦀️.rs	2026-12-23 21:59:55
+@@ -16,3 +16,5 @@
+ include!("🔎️quick-search-palette-keyboard/🦀️.rs");
+ 
+ include!("📷️canvas-camera-ownership/🦀️.rs");
++
++include!("⌨️keyboard-only-journey/🦀️.rs");
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs	2026-12-23 21:59:55
+@@ -309,6 +309,67 @@
+     Some(commands)
+ }
+ 
++/// ⌨️ Whether the visible surface `window_id` holds a Tab stop, which makes it a keyboard area of the shell.
++pub fn retained_surface_has_tab_stop(window_id: &str) -> bool {
++    accessibility_window_is_visible(window_id) && UI_ENGINE.with(|cell| cell.borrow().has_tab_stop(window_id))
++}
++
++/// ⌨️ One [`semio_ui_wgpu_events::FocusMotion`] inside `window_id`; the flag says whether it reached a target there.
++pub fn retained_focus_step(window_id: &str, motion: semio_ui_wgpu_events::FocusMotion, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> (bool, Vec<semio_ui_wgpu_events::UiCommand>) {
++    let (inside, mut commands, clock) = UI_ENGINE.with(|cell| {
++        let mut engine = cell.borrow_mut();
++        let clock = stamp_window_clock(&mut engine, window_id);
++        let mut commands = engine.drain_commands();
++        let (inside, stepped) = engine.step_focus(window_id, motion);
++        commands.extend(stepped);
++        (inside, commands, clock)
++    });
++    apply_window_clock_caret(window_id, clock.as_ref());
++    apply_ui_commands(&mut commands, None, input);
++    (inside, commands)
++}
++
++/// ⎋️ Whether `Escape` belongs to the content of `window_id` alone.
++pub fn retained_escape_holds(window_id: &str) -> bool {
++    UI_ENGINE.with(|cell| cell.borrow().escape_holds(window_id))
++}
++
++/// ⌨️ Whether the node keeps modified chords for itself: a text field or number stepper, a tree row or a table row. Every
++/// other control leaves them to the app, as React's controls do.
++pub fn retained_node_keeps_chords(window_id: &str, node_id: NodeId) -> bool {
++    UI_ENGINE.with(|cell| {
++        cell.borrow().tree(window_id).is_some_and(|tree| {
++            tree.authored_tree_item(node_id).is_some() || tree.node(node_id).is_some_and(|node| matches!(node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_) | UiNode::Stack(_) | UiNode::Table(_)))
++        })
++    })
++}
++
++/// 🖼️ The window-local rect of a focused scene surface that shows keyboard focus; `None` for every other node.
++/// Scene painters draw no ring of their own, so the shell draws it around this rect.
++pub fn retained_focused_scene_rect(window_id: &str, node_id: NodeId) -> Option<semio_ui_theme::geometry::Rect> {
++    UI_ENGINE.with(|cell| {
++        let engine = cell.borrow();
++        let tree = engine.tree(window_id)?;
++        let node = tree.node(node_id)?;
++        (matches!(node.spec.0, UiNode::ComponentScene(_)) && node.flags.contains(semio_ui_retained_tree::tree::NodeFlags::FOCUSED) && node.flags.contains(semio_ui_retained_tree::tree::NodeFlags::FOCUS_VISIBLE)).then(|| semio_ui_wgpu_events::node_abs_rect(tree, node_id))?
++    })
++}
++
++/// ⌨️ Whether `Space` operates the node, as it operates a native button, toggle, select, picker, tree row or disclosure.
++pub fn retained_node_presses_on_space(window_id: &str, node_id: NodeId) -> bool {
++    UI_ENGINE.with(|cell| {
++        cell.borrow().tree(window_id).is_some_and(|tree| {
++            tree.authored_tree_item(node_id).is_some()
++                || tree.disclosure_is_interactive(node_id)
++                || tree.node(node_id).is_some_and(|node| match &node.spec.0 {
++                    UiNode::Button(_) | UiNode::Toggle(_) | UiNode::Select(_) => true,
++                    UiNode::Input(input) => matches!(input.input_kind.as_str(), "date" | "color"),
++                    _ => false,
++                })
++        })
++    })
++}
++
+ pub fn retained_node_is_select(window_id: &str, node_id: NodeId) -> bool {
+     UI_ENGINE.with(|cell| cell.borrow().tree(window_id).and_then(|tree| tree.node(node_id)).is_some_and(|node| matches!(node.spec.0, UiNode::Select(_))))
+ }
+diff -ruN -x *.orig v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs
+--- v3a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs	2026-12-23 21:59:55
++++ v3b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs	2026-12-23 21:59:55
+@@ -61,6 +61,7 @@
+ mod accessibility_dispatch_and_focus;
+ pub use accessibility_dispatch_and_focus::{
+     dispatch_accessibility_event, retained_node_focus_identity, retained_node_has_visible_focus,
++    retained_surface_has_tab_stop, retained_focus_step, retained_escape_holds, retained_node_keeps_chords, retained_focused_scene_rect, retained_node_presses_on_space,
+     retained_node_is_select, retained_node_is_tree_row, retained_node_is_renamable, retained_node_is_renaming, retained_focused_row_key, retained_row_controls, retained_tree_row_pick, RetainedNodeFocusKind, RetainedRowControl, RetainedRowControls,
+ };
+ 

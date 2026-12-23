@@ -1,4 +1,5 @@
-import { OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, openedPhasesPassV1, openedViewerScopeV1, openedEditorsScopeV1, editWitnessCompleteV1, reconnectWitnessCompleteV1, runOpenedChecksV1, reloadOpenedDocumentV1, type OpenedActorV1, type OpenedArtifactChecksV1, type OpenedPhaseCheckV1, type EditWitnessV1, type WitnessStageV1 } from "./🧩️opened/🟦️.ts";
+import { OPENED_CHECKS_COMPLETE_V1, firstFailureV1, openedCheckNameV1, openedChecksPassV1, openedPhasesPassV1, openedViewerScopeV1, openedEditorsScopeV1, editWitnessCompleteV1, reconnectWitnessCompleteV1, runOpenedChecksV1, reloadOpenedDocumentV1, type OpenedActorV1, type OpenedArtifactChecksV1, type OpenedPhaseCheckV1, type EditWitnessV1, type WitnessStageV1 } from "./🧩️opened/🟦️.ts";
+import { DEV_HUB_TEST_PEOPLE_V1 } from "../../../../../../../🌎️hub/🚀️local-bootstrap/👷️dev-owner/🧑️test-people/🟦️.ts";
 import { openedUiOwnerV1 } from "./🧩️opened/🔒️adapter/🟦️.ts";
 import { checkScriptInvocation, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { withPreparedBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🚀️startup/🟦️.ts";
@@ -125,10 +126,15 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
         const shellB = await awaitMounted(B, options.mountBudgetMs);
         row.timings = { ...row.timings, openRowToMountedMs: shellB.mountedAt - openedAt, openStartedAtMs: openedAt - started };
         check("B opens via Space index", true, { windows: shellB.windowIds });
-        const presence = await until(async () => {
+        const bothPresent = () => until(async () => {
           const [a, b] = [await readStatus(A.page), await readStatus(B.page)];
           return a.peers.length === 2 && b.peers.length === 2 ? { a: a.peerLabels, b: b.peerLabels } : null;
         }, 45_000);
+        const haltOnFailure = (): void => {
+          const failed = firstFailureV1(row.checks);
+          if (failed !== null) throw Error(`stopped at the first failing check: ${failed}`);
+        };
+        const presence = await bothPresent();
         check("presence 2/2", presence !== null, presence ?? { a: (await readStatus(A.page)).peers, b: (await readStatus(B.page)).peers });
         const reload = async (actor: OpenedActorV1): Promise<void> => {
           const session = actor === "a" ? A : B;
@@ -150,13 +156,65 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
             }, options.signal);
           } finally { options.signal.removeEventListener("abort", abort); }
         };
+        const windowCursor = [A.lines.length, B.lines.length] as const;
+        const windowClicks:boolean[]=[];
+        for (const session of [A, B])
+          for (const windowId of shellA.windowIds) {
+            windowClicks.push(await session.page.locator(`[data-window-id="${windowId}"]`).first().click({ position: { x: 40, y: 8 }, force: true }).then(()=>true,()=>false));
+            await pause(session, 800);
+          }
+        const windowFaults = [...faultsSince(A, windowCursor[0]), ...faultsSince(B, windowCursor[1])];
+        check("every window accepts interaction", windowFaults.length === 0 && shellA.windowIds.length > 0 && windowClicks.every(Boolean), { windows: shellA.windowIds, clicks:windowClicks, faults: windowFaults.slice(0, 4) });
+        if (opened) haltOnFailure();
+        const time = (name: keyof KindTimings, value: number | null): void => {
+          if (value !== null) row.timings = { ...row.timings, [name]: value };
+        };
+        const witness = createWitness?.(), stages: unknown[] = [];
+        if (witness && options.journey !== "edit" && options.journey !== "reconnect") throw Error("Witness requires the edit or reconnect journey");
+        const observe = witness ? async (stage: WitnessStageV1, signal: AbortSignal = options.signal) => {
+          const aOwner = openedUiOwnerV1(A.page, signal), bOwner = openedUiOwnerV1(B.page, signal);
+          try {
+            const attrs = ["data-surface-role", "data-surface-space-id", "data-surface-document-id", "data-surface-session-instance-id", "data-surface-window-id"];
+            const scope = (body: Awaited<ReturnType<typeof aOwner.ui.observe>>[number]) => ({ visible: body.visible, role: body.attributes[attrs[0]!] ?? "", space: body.attributes[attrs[1]!] ?? "", document: body.attributes[attrs[2]!] ?? "", instance: body.attributes[attrs[3]!] ?? "", window: body.attributes[attrs[4]!] ?? "" });
+            const bound = await until(async () => { signal.throwIfAborted(); const [a, b] = await Promise.all([aOwner.ui.observe("[data-surface-role]", attrs, false), bOwner.ui.observe("[data-surface-role]", attrs, false)]); const aa = a.map(scope), bb = b.map(scope); return openedEditorsScopeV1(aa, bb, spaceId, artifactId) ? { a: aa, b: bb } : null; }, 45_000);
+            if (!bound) throw Error(`edit witness ${stage}: editor scope mismatch`);
+            const value = await witness.observe(stage, { spaceId, documentId: artifactId, locale: options.locale, signal, a: aOwner.ui, b: bOwner.ui });
+            signal.throwIfAborted();
+            stages.push({ ...value, stage, spaceId, documentId: artifactId, binding: bound });
+          } finally { await Promise.all([aOwner.finish(), bOwner.finish()]); }
+        } : undefined;
+        try {
+          await JOURNEYS[options.journey].run({ A, B, check, time, plugin, pins, options, spaceId, artifactId, misses: report.misses,transport, witness: observe });
+          if (witness) check(witness.id, (options.journey === "reconnect" ? reconnectWitnessCompleteV1 : editWitnessCompleteV1)(stages, spaceId, artifactId), { stages });
+        } catch (error) {
+          if (witness) check(witness.id, false, { stages, error: String(error).slice(0, 500) });
+          throw error;
+        }
         if (opened) {
+          haltOnFailure();
+          const presence = await bothPresent();
+          check("presence 2/2 before the opened checks", presence !== null, presence);
+          const pictures: string[] = [], missing: string[] = [];
+          const capture = async (name: string): Promise<void> => {
+            for (const session of [A, B]) {
+              const file = `${kind.kindId}-${name}-${session.human.label}.png`;
+              await session.page.screenshot({ path: join(outDir, file) }).then(() => pictures.push(file), error => missing.push(`${file}: ${String(error).slice(0, 200)}`));
+            }
+          };
           const aOwner = openedUiOwnerV1(A.page, options.signal), bOwner = openedUiOwnerV1(B.page, options.signal);
-          const context = presence === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: aOwner.ui, b: bOwner.ui, reload };
+          const context = presence === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: aOwner.ui, b: bOwner.ui, reload, capture };
           let checks;
           try { checks = await runOpenedChecksV1(opened, context, options.signal); }
           finally { await Promise.all([aOwner.finish(), bOwner.finish()]); }
           const receipts: OpenedPhaseCheckV1[] = checks.map(result => ({ ...result, phase: "editor", spaceId, documentId: artifactId, expectedActors: { a: "editor", b: "editor" } }));
+          let recorded = 0;
+          const record = (): void => {
+            for (const result of receipts.slice(recorded)) check(openedCheckNameV1(result.id), result.status === "passed" && result.evidence.some(value => value.trim().length > 0), result);
+            recorded = receipts.length;
+            flush();
+            haltOnFailure();
+          };
+          record();
           if (opened.viewer) {
             const viewerA = openedUiOwnerV1(A.page, options.signal), viewerB = openedUiOwnerV1(B.page, options.signal);
             let switched = false;
@@ -172,7 +230,7 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
                 return aStatus.peers.length === 2 && bStatus.peers.length === 2 && openedViewerScopeV1(aBodies.map(scope), bBodies.map(scope), spaceId, artifactId) ? { aBodies, bBodies, aPeers: aStatus.peerLabels, bPeers: bStatus.peerLabels } : null;
               }, 45_000);
               check("viewer surface scope observed", bound !== null, { spaceId, documentId: artifactId, actor: "B", surface: "viewer", bound });
-              const context = bound === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: viewerA.ui, b: viewerB.ui, reload };
+              const context = bound === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: viewerA.ui, b: viewerB.ui, reload, capture };
               const observed = await runOpenedChecksV1(opened.viewer, context, options.signal);
               receipts.push(...observed.map(result => ({ ...result, phase: "viewer" as const, spaceId, documentId: artifactId, expectedActors: { a: "editor" as const, b: "viewer" as const } })));
             } catch (error) {
@@ -191,6 +249,7 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
               }
               finally { await Promise.all([viewerA.finish(), viewerB.finish()]); }
             }
+            record();
           }
           if (opened.cold) {
             try {
@@ -228,7 +287,7 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
                   }, 15_000);
                   const ready = peers !== null && old.page.isClosed() && B.context !== old.context && bound !== null;
                   check("cold profile reopened", ready, { actor: "B", spaceId, documentId: artifactId, previousPageClosed: old.page.isClosed(), peers: peers !== null, bound });
-                  const context = ready ? { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: coldA.ui, b: coldB.ui, reload } : null;
+                  const context = ready ? { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: coldA.ui, b: coldB.ui, reload, capture } : null;
                   const observed = await runOpenedChecksV1(opened.cold, context, options.signal);
                   receipts.push(...observed.map(result => ({ ...result, phase: "cold" as const, spaceId, documentId: artifactId, expectedActors: { a: "editor" as const, b: "editor" as const } })));
                 } finally { await Promise.all([coldA.finish(), coldB.finish()]); }
@@ -237,43 +296,11 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
               receipts.push(...opened.cold.required.map(id => ({ id, phase: "cold" as const, spaceId, documentId: artifactId, expectedActors: { a: "editor" as const, b: "editor" as const }, status: "unexecuted" as const, evidence: [String(error).slice(0, 500)] })));
             }
           }
-          for (const result of receipts) check(openedCheckNameV1(result.id), result.status === "passed" && result.evidence.some(value => value.trim().length > 0), result);
+          record();
+          check("pictures saved", missing.length === 0, { pictures, missing });
           const required = [...opened.required.map(id => ({ id, phase: "editor" as const })), ...(opened.viewer?.required ?? []).map(id => ({ id, phase: "viewer" as const })), ...(opened.cold?.required ?? []).map(id => ({ id, phase: "cold" as const }))];
           check(OPENED_CHECKS_COMPLETE_V1, opened.viewer || opened.cold ? openedPhasesPassV1(required, receipts, spaceId, artifactId) : openedChecksPassV1(opened.required, checks), { required: required.length, observed: receipts.length });
           options.signal.throwIfAborted();
-        }
-        const windowCursor = [A.lines.length, B.lines.length] as const;
-        const windowClicks:boolean[]=[];
-        for (const session of [A, B])
-          for (const windowId of shellA.windowIds) {
-            windowClicks.push(await session.page.locator(`[data-window-id="${windowId}"]`).first().click({ position: { x: 40, y: 8 }, force: true }).then(()=>true,()=>false));
-            await pause(session, 800);
-          }
-        const windowFaults = [...faultsSince(A, windowCursor[0]), ...faultsSince(B, windowCursor[1])];
-        check("every window accepts interaction", windowFaults.length === 0 && shellA.windowIds.length > 0 && windowClicks.every(Boolean), { windows: shellA.windowIds, clicks:windowClicks, faults: windowFaults.slice(0, 4) });
-        const time = (name: keyof KindTimings, value: number | null): void => {
-          if (value !== null) row.timings = { ...row.timings, [name]: value };
-        };
-        const witness = createWitness?.(), stages: unknown[] = [];
-        if (witness && options.journey !== "edit" && options.journey !== "reconnect") throw Error("Witness requires the edit or reconnect journey");
-        const observe = witness ? async (stage: WitnessStageV1, signal: AbortSignal = options.signal) => {
-          const aOwner = openedUiOwnerV1(A.page, signal), bOwner = openedUiOwnerV1(B.page, signal);
-          try {
-            const attrs = ["data-surface-role", "data-surface-space-id", "data-surface-document-id", "data-surface-session-instance-id", "data-surface-window-id"];
-            const scope = (body: Awaited<ReturnType<typeof aOwner.ui.observe>>[number]) => ({ visible: body.visible, role: body.attributes[attrs[0]!] ?? "", space: body.attributes[attrs[1]!] ?? "", document: body.attributes[attrs[2]!] ?? "", instance: body.attributes[attrs[3]!] ?? "", window: body.attributes[attrs[4]!] ?? "" });
-            const bound = await until(async () => { signal.throwIfAborted(); const [a, b] = await Promise.all([aOwner.ui.observe("[data-surface-role]", attrs, false), bOwner.ui.observe("[data-surface-role]", attrs, false)]); const aa = a.map(scope), bb = b.map(scope); return openedEditorsScopeV1(aa, bb, spaceId, artifactId) ? { a: aa, b: bb } : null; }, 45_000);
-            if (!bound) throw Error(`edit witness ${stage}: editor scope mismatch`);
-            const value = await witness.observe(stage, { spaceId, documentId: artifactId, locale: options.locale, signal, a: aOwner.ui, b: bOwner.ui });
-            signal.throwIfAborted();
-            stages.push({ ...value, stage, spaceId, documentId: artifactId, binding: bound });
-          } finally { await Promise.all([aOwner.finish(), bOwner.finish()]); }
-        } : undefined;
-        try {
-          await JOURNEYS[options.journey].run({ A, B, check, time, plugin, pins, options, spaceId, artifactId, misses: report.misses,transport, witness: observe });
-          if (witness) check(witness.id, (options.journey === "reconnect" ? reconnectWitnessCompleteV1 : editWitnessCompleteV1)(stages, spaceId, artifactId), { stages });
-        } catch (error) {
-          if (witness) check(witness.id, false, { stages, error: String(error).slice(0, 500) });
-          throw error;
         }
       } catch (error) {
         if (opened) {
@@ -311,11 +338,8 @@ function flagValue(segments: readonly string[], flag: string): string | undefine
   return value === undefined || value.startsWith("--") ? undefined : value;
 }
 
-/** 🔑️ The local development hub's two credential users, the ones every hub gate signs in as by default. */
-const DEVELOPMENT_HUMANS: readonly [Human, Human] = [
-  { label: "user1", email: "user1@semio.dev", password: "gm1-local-dev-pass-1" },
-  { label: "user2", email: "user2@semio.dev", password: "gm1-local-dev-pass-2" },
-];
+/** 🔑️ The local development hub's two credential users (`dev hub --test-people`), the ones every hub gate signs in as by default. */
+const DEVELOPMENT_HUMANS = DEV_HUB_TEST_PEOPLE_V1;
 
 /** 🔑️ The two humans: `SEMIO_TWO_HUMAN_USER{1,2}_{EMAIL,PASSWORD}` (what the goal gate hands over), else a non-empty
  * `--users` JSON file `{"users":[{"email","password"},…]}`, else the development hub's two users. Never an argument. */
@@ -351,7 +375,7 @@ export async function runRetainedTwoHumanCliV1(invocation:ScriptInvocation,custo
  * [--space <id>] [--tag <t>] [--out <dir>] [--admin-capability <file>] [--users <json>] [--max-create-to-mounted-ms <n>]
  * [--max-open-to-mounted-ms <n>] [--mount-budget-ms <n>]` — runs the journey (a creation or an open waits up to
  * `--mount-budget-ms`, default 15 min, for the document to mount; the latency bounds judge it), writes `report.json`,
- * `console.txt` and failure screenshots under `<out>/<tag>/`, publishes the acceptance record, exits non-zero unless every
+ * `console.txt`, the pictures the opened checks take and failure screenshots under `<out>/<tag>/`, publishes the acceptance record, exits non-zero unless every
  * kind passes. */
 export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: string, defaultOutDir: string, segments: readonly string[], opened?: OpenedArtifactChecksV1, localDevelopmentHumans = false): Promise<void> {
   return runTwoHumanCliWithRootsV1(invocation,repoRoot,defaultOutDir,segments,opened,localDevelopmentHumans);

@@ -238,3 +238,62 @@ pub fn build_minimal_xlsx(workbook: XlsxWorkbook) -> XlsxSnapshot {
     xml_parts.sort_by(|left, right| left.path.cmp(&right.path));
     XlsxSnapshot::from_parts(opc, xml_parts)
 }
+
+//#region 🔖️TextGrids
+/// 🔲️ One worksheet as display text: `rows[i]` is spreadsheet row `i + 1`, so a reader can name the row it could not use.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct XlsxTextSheet {
+    pub name: String,
+    pub rows: Vec<Vec<String>>,
+}
+
+/// 📖️ Every worksheet of a projected workbook as display text: shared strings resolved, a formula read as its cached value, blank cells and blank rows kept as empty.
+pub fn text_sheets(workbook: &XlsxWorkbook) -> Vec<XlsxTextSheet> {
+    fn text(value: &XlsxCellValue, shared: &[String]) -> String {
+        match value {
+            XlsxCellValue::Number(number) => number.to_string(),
+            XlsxCellValue::SharedString(index) => shared.get(*index).cloned().unwrap_or_default(),
+            XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
+            XlsxCellValue::Boolean(flag) => flag.to_string(),
+            XlsxCellValue::Formula { cached, .. } => cached.as_deref().map(|value| text(value, shared)).unwrap_or_default(),
+            XlsxCellValue::Empty => String::new(),
+        }
+    }
+    workbook
+        .sheets
+        .iter()
+        .map(|sheet| {
+            let mut rows: Vec<Vec<String>> = Vec::new();
+            for cell in sheet.cells.iter().filter(|cell| cell.row > 0) {
+                let (row, col) = (cell.row as usize - 1, cell.col as usize);
+                if rows.len() <= row {
+                    rows.resize_with(row + 1, Vec::new);
+                }
+                if rows[row].len() <= col {
+                    rows[row].resize(col + 1, String::new());
+                }
+                rows[row][col] = text(&cell.value, &workbook.shared_strings);
+            }
+            XlsxTextSheet { name: sheet.name.clone(), rows }
+        })
+        .collect()
+}
+
+/// ✍️ A minimal workbook holding `sheets` as inline strings, the inverse of [`text_sheets`]; empty texts write no cell.
+pub fn build_text_xlsx(sheets: &[XlsxTextSheet]) -> XlsxSnapshot {
+    let sheets = sheets
+        .iter()
+        .map(|sheet| XlsxSheet {
+            name: sheet.name.clone(),
+            cells: sheet.rows.iter().enumerate().flat_map(|(row, values)| values.iter().enumerate().filter(|(_, value)| !value.is_empty()).map(move |(col, value)| XlsxCell { row: row as u32 + 1, col: col as u32, value: XlsxCellValue::InlineString(value.clone()) })).collect(),
+        })
+        .collect();
+    build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: Vec::new() })
+}
+//#endregion 🔖️TextGrids
+
+//#region 🧪️Tests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+//#endregion 🧪️Tests

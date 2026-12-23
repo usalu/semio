@@ -1,9 +1,9 @@
 {
   "title": "Optimize Work Fleet Productivity on Mac Mini M4",
   "emoji": "🚜",
-  "status": "open",
+  "status": "closed",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
-  "summary": "Boot program package extended with a release list per machine, the last successful access in the wait message, and repaired, isolated \"real module\" tests. A test run of mine briefly wrote to the hub's gate folder on 22 Dec at 20:13; measured effect and cleanup are in macos-permission-dropouts-2026-12-22.md. The package is not landed; it still needs the rebase on the final install A.",
+  "summary": "g1-m14: the check of the 9.2 GB git pack no longer starts again when git only changes the pack's time (sources only, tested, published; it takes effect with the next promoted native). Slow rounds come from the installed native of 21 December, which reads the whole journal per path. Repaired an engine source that an automatic merge had broken for the whole fleet. g1-m14 published nothing from about 18:11 to 19:44 because the daemon refused its own seal; it publishes again after a restart. Open: the native stage is held, 8 engine scenarios fail independently of this change (g1-m14-607), g1-m07, g1-m13 and g1-m20 reported unsealed. See g1-m14-pack-check-and-slow-rounds-2026-12-23.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2842"
   },
@@ -969,6 +969,53 @@
       "client": "claude-code",
       "checkpoint": "fc3819f4fcdd1faa4973d001ba5c1bd93b6db80f",
       "prompt": "g1-m14 replica: the check of the 9.2 GB git pack starts again whenever git freshens the pack's mtime, and publish rounds take 4-7 minutes. Find the causes and fix them end to end."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-23 18:45:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "efdf149e66341fdd2ea9ff83d3f811aa7a08cd60",
+      "summary": "g1-m14: the check of the 9.2 GB git pack no longer starts again when git only changes the pack's time (sources only, tested, published; it takes effect with the next promoted native). Slow rounds come from the installed native of 21 December, which reads the whole journal per path. Repaired an engine source that an automatic merge had broken for the whole fleet. g1-m14 published nothing from about 18:11 to 19:44 because the daemon refused its own seal; it publishes again after a restart. Open: the native stage is held, 8 engine scenarios fail independently of this change (g1-m14-607), g1-m07, g1-m13 and g1-m20 reported unsealed. See g1-m14-pack-check-and-slow-rounds-2026-12-23.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧾️objectsum/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧪️tests/🧬️freshened/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧪️tests/🧬️freshened/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧪️tests/🧬️freshened/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/g1-m14-pack-check-and-slow-rounds-2026-12-23.md"
+        }
+      ]
     }
   ]
 }

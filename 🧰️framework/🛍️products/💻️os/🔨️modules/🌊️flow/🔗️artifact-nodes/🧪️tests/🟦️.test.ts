@@ -76,7 +76,7 @@ function reconcile(documentId: string, log: Event[], intents: any[], context: an
     const send = (mutationId: string, record: boolean) => {
       const op = creating ? "create" : "update";
       const artifactId = intent.op === "update" ? intent.target.artifactId : slot.artifactId;
-      outcome.sends.push({ ...at, op, mutationId, inputs: intent.inputs, ...(intent.kind === undefined ? {} : { kind: intent.kind }), ...(intent.name === undefined ? {} : { name: intent.name }), ...(creating ? {} : { artifactId }), ...(intent.mutation === undefined ? {} : { mutation: intent.mutation }) });
+      outcome.sends.push({ ...at, op, mutationId, inputs: intent.inputs, ...(intent.kind === undefined ? {} : { kind: intent.kind }), ...(intent.name === undefined ? {} : { name: intent.name }), ...(intent.op === "update" ? { kind: intent.kind ?? intent.target.kind, spaceId: intent.target.spaceId } : {}), ...(creating ? {} : { artifactId }), ...(intent.mutation === undefined ? {} : { mutation: intent.mutation }) });
       if (record) outcome.events.push({ event: "sent", ...at, mutationId, inputHash: desired, op });
     };
     const pending = slot.pending;
@@ -340,7 +340,7 @@ function intentItems(node: string, value: any, item: number[] = []): [string, nu
 }
 
 function controlRows(node: string, kind: string, facts: any) {
-  const { params, listing, kinds = [], owns, descriptor, writing, progress } = facts;
+  const { params, listing, kinds = [], owns, descriptor, writing, progress, opening } = facts;
   const row = (key: string, en: string, de: string, action: string, args: object, active = false) => ({ key, label: { en, de }, action, args, active });
   const choose = (key: string, en: string, de: string, field: string, value: unknown, active = false) => row(key, en, de, "flowArtifactChoose", { widgetId: node, field, value }, active);
   const patch = (field: string, value?: string) => ({ widgetIds: [node], field, ...(value === undefined ? {} : { value }) });
@@ -387,7 +387,8 @@ function controlRows(node: string, kind: string, facts: any) {
     ...mutations,
     ...literals,
     ...(kind === "artifact.read" ? [] : [choose("live", "Apply live", "Sofort anwenden", "apply", live ? "manual" : "live", live), row("run", "Run", "Ausführen", "flowArtifactSync", { run: node })]),
-    ...(writing ? [choose("cancel", `Writing${count} — cancel`, `Schreibt${count} — abbrechen`, "cancel", "")] : []),
+    ...(writing ? [choose("cancel", `${opening ? "Opening to write" : "Writing"}${count} — cancel`, `${opening ? "Öffnet zum Schreiben" : "Schreibt"}${count} — abbrechen`, "cancel", "")] : []),
+    ...(opening && !writing ? [choose("cancel-read", "Opening the artifact — cancel", "Artefakt wird geöffnet — abbrechen", "cancel-read", "")] : []),
     ...(owns ? [row("release", "Release created artifacts", "Erzeugte Artefakte freigeben", "flowArtifactRelease", { widgetId: node })] : []),
   ];
 }

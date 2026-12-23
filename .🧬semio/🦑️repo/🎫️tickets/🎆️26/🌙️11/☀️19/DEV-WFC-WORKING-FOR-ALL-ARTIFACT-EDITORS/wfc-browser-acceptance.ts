@@ -1,5 +1,5 @@
 /** 🀄️ Data-driven browser acceptance of interactive solving in the five WFC editors; every verdict is decided by `./wfc-browser-witness.ts`. */
-import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import type { Response } from "playwright";
@@ -23,9 +23,9 @@ type Window = { window: string; surface: string; read: "canvas" | "selection"; i
 type Inspector = { root: string; keys: { state: string; count: string; entropy: string }; states: Partial<Record<w.SlotState, w.Text>>; pin: string; toggle: string; release: string; keep: string; collapse: string; pinnedSummary: string; pinLabel: w.Text };
 type GraphStatus = w.LineWords & { line: string; states: w.Text[]; decided: w.Text; contradiction: w.Text };
 type Layout = { kind: "pixels" | "grid" | "fit" | "volume" | "orbit"; size: string; constants: Record<string, { file: string; pattern: string }> };
-type Variant = { variant: string; port: number; editor: string; preview: number; views: Window[]; heading: w.Text; multi: w.Text; inspector: Inspector; examples: { directory: string; ids: string[] }; handExample: string; contradictionExample: string; author: string; graph: boolean; graphStatus: GraphStatus | null; pinnedTree: boolean; layout: Layout; marquee: "rectangle" | "surface" | null; keyboard: { family: "grid" | "graph"; mask: boolean; depth: boolean }; drag: { select: string; lasso: string } | null; keep: { kind: "command"; verb: string } | { kind: "row"; key: string }; history: w.Form; authorForms: w.Form[]; workload: { action: string; axes: string[]; floor: number }; tree: string; missing: w.Refusal; excludedNotice: w.Refusal; selectionLimit: { cells: number; code: string } | null; backtrackLimit: { example: string; forms: w.Form[]; kept: string[]; total: number; words: w.Text } | null };
+type Variant = { variant: string; port: number; editor: string; preview: number; views: Window[]; heading: w.Text; multi: w.Text; inspector: Inspector; examples: { directory: string; ids: string[] }; handExample: string; contradictionExample: string; author: string; graph: boolean; graphStatus: GraphStatus | null; pinnedTree: boolean; layout: Layout; marquee: "rectangle" | "surface" | null; keyboard: { family: "grid" | "graph"; mask: boolean; depth: boolean }; drag: { select: string; lasso: string } | null; keep: { kind: "command"; verb: string } | { kind: "row"; key: string }; history: w.Form; authorForms: w.Form[]; workload: { action: string; axes: string[]; floor: number }; tree: string; missing: w.Refusal; excludedNotice: w.Refusal; selectionLimit: { cells: number; code: string } | null; backtrackLimit: { example: string; forms: w.Form[]; kept: string[]; total: number; words: w.Text } | null; unavailable: w.Text; mirror: w.Mirror | null; legend: w.Text | null; names: boolean; measure: { slots: number | null; archive: boolean } | null };
 type Chords = { collapse: string; keep: string; release: string; all: string; mask: string; deeper: string; shallower: string; unboundOnGrids: string[]; grid: Record<"first" | "move" | "extend" | "pin" | "delete" | "backspace", string>; graph: Record<"pin" | "neighbours" | "connected", string> };
-type Cases = { chords: Chords; schema: string; timeoutMs: number; pauseHoldMs: number; maxSteps: number; steps: number[]; panels: { artifact: string; inspection: string; toolRun: string; history: string }; runStates: Record<string, w.Text>; variants: Variant[] };
+type Cases = { chords: Chords; schema: string; timeoutMs: number; pauseHoldMs: number; maxSteps: number; steps: number[]; measure: { edges: number[]; steps: number; cancelMs: number; timeoutMs: number }; panels: { artifact: string; inspection: string; toolRun: string; history: string }; runStates: Record<string, w.Text>; variants: Variant[] };
 type Modifiers = ("Shift" | "Control" | "Meta")[];
 
 const cases = JSON.parse(readFileSync(new URL("./wfc-browser-cases.json", import.meta.url), "utf8")) as Cases;
@@ -771,6 +771,9 @@ async function pinRestrictionCheck(variant: Variant): Promise<void> {
     verdict(name + "." + label, w.excludedPinRefused(held, after, count, countAfter, usable, told, variant.excludedNotice, locale()), { held, after, count, countAfter, usable, told });
   };
   const button = fill(variant.inspector.pin, tiles[0]!);
+  await select(variant, key!);
+  const listed = await inspector();
+  verdict(name + ".excluded-shown-unavailable", w.unavailableShown(listed, variant.unavailable, await offered(button), locale()), { rows: listed.map(item => item.text) });
   await refused("excluded-tile-refused", () => offered(button), () => press(cases.panels.inspection, button));
   if (variant.keyboard.family === "grid") await refused("excluded-digit-refused", async () => true, () => page.keyboard.press(cases.chords.grid.pin));
   if (verdict(name + ".undo-pressed", await historyControl("undo"))) {
@@ -800,7 +803,7 @@ async function severalTargetsCheck(variant: Variant): Promise<void> {
   const before = await each();
   const count = await pinned(variant);
   const button = fill(variant.inspector.pin, tiles[0]!);
-  const refused = async (label: string, available: () => Promise<boolean>, act: () => Promise<unknown>) => {
+  const refused = async (label: string, available: () => Promise<boolean>, act: () => Promise<unknown>, affected = 1) => {
     if (!verdict(name + "." + label + "-selected", await selectBoth(variant, chosen), { chosen })) return;
     await dismissNotices();
     const usable = await available();
@@ -809,10 +812,20 @@ async function severalTargetsCheck(variant: Variant): Promise<void> {
     await sleep(cases.pauseHoldMs);
     const after = await each();
     const countAfter = await pinned(variant);
-    verdict(name + "." + label, w.excludedBatchRefused(before, after, count, countAfter, usable, told, variant.excludedNotice, locale(), 1), { before, after, count, countAfter, usable, told });
+    verdict(name + "." + label, w.excludedBatchRefused(before, after, count, countAfter, usable, told, variant.excludedNotice, locale(), affected), { before, after, count, countAfter, usable, told });
   };
   await refused("button-refused-whole", () => offered(button), () => press(cases.panels.inspection, button));
-  if (variant.keyboard.family === "grid") await refused("digit-refused-whole", async () => true, () => page.keyboard.press(cases.chords.grid.pin));
+  if (variant.keyboard.family === "grid") {
+    await refused("digit-refused-whole", async () => true, () => page.keyboard.press(cases.chords.grid.pin));
+    await select(variant, chosen[1]!);
+    if (verdict(name + ".both-restricted", await press(cases.panels.inspection, fill(variant.inspector.toggle, tiles[0]!)))) {
+      await settledFacts(variant, value => value?.state === "restricted" || value?.state === "collapsed");
+      before.splice(0, before.length, ...await each());
+      await refused("digit-refused-both", async () => true, () => page.keyboard.press(cases.chords.grid.pin), 2);
+      await select(variant, chosen[1]!);
+      await press(cases.panels.inspection, variant.inspector.release);
+    }
+  }
   await select(variant, chosen[0]!);
   await press(cases.panels.inspection, variant.inspector.release);
 }
@@ -1182,6 +1195,214 @@ async function archiveCheck(variant: Variant): Promise<void> {
   verdict(variant.variant + ".archive.authored-history", restored.ok, { actual: restored.value });
 }
 
+const section = async (variant: Variant) => (await inspector()).filter(item => item.id.includes(variant.inspector.root) && !/legend\./u.test(item.id)).map(item => item.text).join("\n");
+
+const annotations = () => page.evaluate(() => [...document.querySelectorAll("li[data-annotation-id]")].map(node => ({ id: node.getAttribute("data-annotation-id")!, text: node.textContent ?? "" })));
+
+/** 🗺️ What the graph or board windows say about one slot; canvas editors give the picture digest. */
+async function boardTexts(variant: Variant, key: string): Promise<{ board: string | null; lines: string[] }> {
+  if (!variant.graph) return { board: await picture(variant), lines: [] };
+  const sample = await graphSample(variant, { state: "other", decided: 0, total: 0, steps: 0 });
+  const node = (sample.nodes ? JSON.parse(sample.nodes) as Record<string, string> : {})[key] ?? null;
+  return { board: node, lines: [...node === null ? [] : [node], ...(await annotations()).filter(item => item.id.endsWith(":" + key)).map(item => item.text)] };
+}
+
+/** 👁️ Inspector, graph or board of the current selection, read without a click, with the count words of both checked. */
+async function sight(variant: Variant, name: string): Promise<w.Sight> {
+  const text = await section(variant);
+  const key = await heading(variant);
+  const read = await facts(variant);
+  const seen = key === null ? { board: variant.graph ? null : await picture(variant), lines: [] } : await boardTexts(variant, key);
+  if (!w.countWordsAgree(text.split("\n"), seen.lines, read?.count ?? null)) verdict(name + ".count-words-agree", false, { text, board: seen.lines, count: read?.count });
+  return { key, text, state: read?.state ?? null, count: read?.count ?? null, board: seen.board };
+}
+
+/** 🛰️ On a grown document the inspector follows the running solve, for one and several slots, until cancel, keep or discard. */
+async function inspectorFollowsCheck(variant: Variant): Promise<void> {
+  const name = variant.variant + ".follow." + locale();
+  const work = await pausedWorkload(variant);
+  if (!verdict(name + ".workload", work !== null)) return;
+  await control("toolRunAbort", work!.scope);
+  await until(done);
+  const [key, other] = await openKeys(variant, 2);
+  if (!verdict(name + ".two-open-slots", key !== undefined && other !== undefined)) return;
+  const idle = async (chosen: string) => { await select(variant, chosen); return section(variant); };
+  const before = { [key!]: await idle(key!), [other!]: await idle(other!) };
+  try {
+    await select(variant, key!);
+    const scope = await startFill(variant);
+    if (!verdict(name + ".starts", scope !== null)) return;
+    const live: w.Sight[] = [];
+    const ends = Date.now() + cases.timeoutMs;
+    while (!cancelled.aborted && Date.now() < ends && !w.inspectorFollowed(before[key!]!, live, key!)) {
+      const run = await readRun();
+      if (run === null || run.state !== "running") break;
+      const next = await sight(variant, name);
+      if (next.text !== live.at(-1)?.text) live.push(next);
+    }
+    verdict(name + ".changes-while-running", w.inspectorFollowed(before[key!]!, live, key!), { key, before: before[key!], live });
+    await control("toolRunPause", scope!);
+    if (!verdict(name + ".paused", (await until(run => run.state === "paused" || run.state === "ready"))?.state === "paused")) return;
+    const stepped = async (turns: number) => {
+      const seen = [await sight(variant, name)];
+      for (let turn = 0; turn < turns && !cancelled.aborted; turn += 1) {
+        const current = await readRun();
+        if (current?.state !== "paused") break;
+        await control("toolRunStep", scope!);
+        await until(run => run.state !== "paused" || run.steps > current.steps);
+        seen.push(await sight(variant, name));
+      }
+      return seen;
+    };
+    const steps = await stepped(cases.maxSteps >> 1);
+    verdict(name + ".matches-board", variant.mirror ? steps.every(row => w.mirrored(row, variant.mirror!, locale())) : w.boardRepainted(steps), { steps });
+    await select(variant, other!);
+    const moved = await sight(variant, name);
+    verdict(name + ".follows-new-selection", moved.key === other && (!variant.mirror || w.mirrored(moved, variant.mirror, locale())), { other, moved });
+    if (verdict(name + ".several-selected", await selectBoth(variant, [key!, other!]))) {
+      const several = await stepped(2);
+      verdict(name + ".several-shown", several.every(row => row.text !== "" && row.key === null) && (await many(variant)) === "2", { several: several.map(row => row.text) });
+    }
+    await select(variant, key!);
+    const running = await section(variant);
+    await control("toolRunAbort", scope!);
+    await until(done);
+    const cleared = await section(variant);
+    verdict(name + ".cancel-removes-section", w.sectionGone(before[key!]!, running, cleared), { before: before[key!], running, cleared });
+
+    const complete = await startFill(variant);
+    if (!verdict(name + ".completes", complete !== null && (await until(run => run.state === "ready" || done(run), cases.timeoutMs))?.state === "ready")) return;
+    const finished = await section(variant);
+    await sleep(cases.pauseHoldMs);
+    const held = await section(variant);
+    verdict(name + ".last-state-stays", w.sectionStays(before[key!]!, finished, held), { finished, held });
+    await control("toolRunAbort", complete!);
+    await until(done);
+    const discarded = await section(variant);
+    verdict(name + ".discard-removes-section", w.sectionGone(before[key!]!, finished, discarded), { before: before[key!], finished, discarded });
+
+    const again = await startFill(variant);
+    if (again === null || await finish(again) === null) { verdict(name + ".completes-again", false); return; }
+    await select(variant, key!);
+    const final = await section(variant);
+    const kept = await keepShown(variant) && await select(variant, key!) === key ? await settledFacts(variant, value => value?.state === "pinned") : null;
+    verdict(name + ".keep-ends-last-state", kept?.state === "pinned" && await section(variant) !== final, { final, kept });
+    await historyControl("undo");
+  } finally {
+    const run = await readRun().catch(() => null);
+    if (run && !done(run)) await control("toolRunAbort", run.scope).catch(() => false);
+  }
+}
+
+/** 🗝️ The legend of the 3D editors, without a selection. */
+async function legendCheck(variant: Variant): Promise<void> {
+  if (!variant.legend) return;
+  const name = variant.variant + ".legend." + locale();
+  if (!verdict(name + ".example", await loadExample(variant, variant.handExample))) return;
+  await clearSelection(variant);
+  const listed = await inspector();
+  verdict(name + ".shown", w.legendShown(listed, variant.legend, locale()), { labels: listed.map(item => item.label) });
+}
+
+/** 🪧️ The names of selected slots are readable in the graph and in the preview. */
+async function selectedNamesCheck(variant: Variant): Promise<void> {
+  if (!variant.names) return;
+  const name = variant.variant + ".names." + locale();
+  if (!verdict(name + ".example", await loadExample(variant, variant.handExample))) return;
+  const chosen = await openKeys(variant, 2);
+  if (!verdict(name + ".selected", chosen.length === 2 && await selectBoth(variant, chosen), { chosen })) return;
+  const nodes: string[] = [];
+  for (const key of chosen) nodes.push((await boardTexts(variant, key)).board ?? "");
+  verdict(name + ".in-graph", w.namesShown(nodes, chosen), { chosen, nodes });
+  if (variant.layout.kind === "orbit") {
+    await activate(variant.views[variant.preview]!);
+    const labels = (await annotations()).map(item => item.text);
+    verdict(name + ".in-preview", w.namesShown(labels, chosen), { chosen, labels });
+  }
+}
+
+/** 📡️ Records time and size of every message between page and workers, from the next load on. */
+async function meterWorkers(): Promise<boolean> {
+  await page.addInitScript(() => {
+    const traffic: { at: number; out: boolean; bytes: number }[] = [];
+    const size = (value: unknown): number => value instanceof ArrayBuffer || ArrayBuffer.isView(value) ? value.byteLength : typeof value === "string" ? value.length : value && typeof value === "object" ? Object.values(value).reduce<number>((sum, item) => sum + size(item), 0) : 0;
+    Object.assign(window, { __wfcTraffic: traffic, Worker: class extends Worker {
+      constructor(...args: ConstructorParameters<typeof Worker>) { super(...args); this.addEventListener("message", event => traffic.push({ at: performance.now(), out: false, bytes: size(event.data) })); }
+      postMessage(message: unknown, options?: unknown): void { traffic.push({ at: performance.now(), out: true, bytes: size(message) }); super.postMessage(message, options as StructuredSerializeOptions); }
+    } });
+  });
+  setExpectedReloads(expectedReloads + 1);
+  setProbeReloadAt(Date.now());
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
+  return waitForBoot("WFC measurement reload", 30, 1);
+}
+
+/** 🖱️ Clicks one run control inside the page and waits there for its effect and the painted frame. */
+const timedControl = (scope: string, action: string, watched: string, prefixes: string[], timeoutMs: number) => page.evaluate(async ({ scope, action, watched, prefixes, timeoutMs }) => {
+  const node = (part: string) => document.querySelector('[data-ui-node-key="' + scope + "." + part + '"]');
+  const read = () => (node(watched) ?? node("progress"))?.textContent?.trim() ?? "";
+  const frame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
+  const button = node(action);
+  const target = button?.querySelector<HTMLElement>("button") ?? button as HTMLElement | null;
+  if (!target) return null;
+  const first = read();
+  let longest = 0, last = performance.now();
+  const clicked = last;
+  target.click();
+  while (performance.now() - clicked < timeoutMs) {
+    const now = await frame();
+    longest = Math.max(longest, now - last);
+    last = now;
+    const text = read();
+    if (prefixes.length ? prefixes.some(prefix => text.startsWith(prefix)) : text !== first) {
+      const painted = await frame();
+      longest = Math.max(longest, painted - last);
+      const traffic = (window as unknown as { __wfcTraffic?: { at: number; out: boolean; bytes: number }[] }).__wfcTraffic ?? [];
+      return { clicked, painted, ms: painted - clicked, longest, traffic: traffic.filter(row => row.at >= clicked && row.at <= painted) };
+    }
+  }
+  return null;
+}, { scope, action, watched, prefixes, timeoutMs });
+
+/** 📏️ Cost of visible steps and of cancel on large 3D documents, written as JSON; only cancel passes or fails. */
+async function measureCheck(variant: Variant): Promise<void> {
+  const plan = variant.measure;
+  if (!plan || locale() !== "en" || process.env.WFC_MEASURE === "off") return;
+  const name = variant.variant + ".measure";
+  if (!verdict(name + ".metered", await meterWorkers())) return;
+  const rows: unknown[] = [];
+  const out = join(OUT, "wfc-measure-" + variant.variant + "-" + stamp + ".json");
+  const note = (row: unknown) => { rows.push(row); writeFileSync(out, JSON.stringify({ variant: variant.variant, rows }, null, 2)); };
+  for (const edge of cases.measure.edges) {
+    if (cancelled.aborted) break;
+    const cells = edge ** 3;
+    if (plan.slots !== null && cells > plan.slots) { note({ edge, cells, skipped: "above the editor limit of " + plan.slots + " slots" }); continue; }
+    if (plan.archive) {
+      const archive = process.env.WFC_CONTROL_ARCHIVES ? join(process.env.WFC_CONTROL_ARCHIVES, variant.variant + "-" + cells + ".semio-archive") : null;
+      if (archive === null || !existsSync(archive)) { note({ edge, cells, skipped: "no archive of this size in WFC_CONTROL_ARCHIVES" }); continue; }
+      if (!(await importDocument(archive, variant.variant + ".measure-" + cells))) { note({ edge, cells, skipped: "import failed" }); continue; }
+    } else if (!(await loadExample(variant, variant.handExample) && await form(variant, { action: variant.workload.action, args: Object.fromEntries(variant.workload.axes.map(axis => [axis, String(edge)])) }))) { note({ edge, cells, skipped: "resize failed" }); continue; }
+    const scope = await startFill(variant);
+    if (scope === null) { note({ edge, cells, skipped: "no run started" }); continue; }
+    await control("toolRunPause", scope);
+    await until(run => run.state === "paused" || run.state === "ready" || done(run), cases.measure.timeoutMs);
+    const steps = [];
+    for (let turn = 0; turn < cases.measure.steps && (await readRun())?.state === "paused"; turn += 1) {
+      const step = await timedControl(scope, "toolRunStep", "progress-value", [], cases.measure.timeoutMs);
+      if (step === null) break;
+      steps.push({ ...w.stepCost(step.traffic, step.clicked, step.painted), totalMs: step.ms, longestFrameMs: step.longest });
+    }
+    await control("toolRunResume", scope);
+    await until(run => run.state !== "paused", cases.measure.timeoutMs);
+    const labels = cases.runStates.aborted!;
+    const stopped = await timedControl(scope, "toolRunAbort", "status", [labels.en, labels.de], 10000);
+    const ended = await readRun();
+    note({ edge, cells, decided: ended?.decided, steps, cancel: stopped ? { ms: stopped.ms, longestFrameMs: stopped.longest } : { ms: null, state: ended?.state } });
+    if (stopped || ended?.state === "running") verdict(name + ".cancel-within-limit." + edge, w.cancelPrompt(stopped?.ms ?? null, cases.measure.cancelMs), { ms: stopped?.ms ?? null });
+    if (ended && !done(ended)) await control("toolRunAbort", scope);
+  }
+}
+
 /** 🧩️ The harness owns launch, locales, cancellation and reports; `--variant` picks the data row. */
 function scenario(variantId: string): TimeTravelScenarioV1<object> {
   const variant = cases.variants.find(row => row.variant === variantId);
@@ -1193,7 +1414,7 @@ function scenario(variantId: string): TimeTravelScenarioV1<object> {
     context: () => ({}),
     prepare: async () => renderer === "react" ? null : { name: "wfc.scenario.react-required", prerequisite: "these observers read the React DOM", exempt: [] },
     beforeStep: async () => {}, afterSteps: async () => {},
-    steps: { 106: () => exampleStep(variant), 101: () => selectionStep(variant), 107: () => historyStep(variant), 102: async () => { for (const check of [handChecks, pinRestrictionCheck, severalTargetsCheck, keyboardCheck, collapseNothingCheck, collapseSelectedCheck, contradictionCheck, solveCheck, backtrackLimitCheck, reloadCheck, archiveCheck]) if (!cancelled.aborted) await check(variant); } },
+    steps: { 106: () => exampleStep(variant), 101: () => selectionStep(variant), 107: () => historyStep(variant), 102: async () => { for (const check of [legendCheck, selectedNamesCheck, handChecks, pinRestrictionCheck, severalTargetsCheck, keyboardCheck, collapseNothingCheck, collapseSelectedCheck, contradictionCheck, solveCheck, inspectorFollowsCheck, backtrackLimitCheck, reloadCheck, archiveCheck, measureCheck]) if (!cancelled.aborted) await check(variant); } },
     diagnostics: async () => ({ variant: variantId, run: await readRun(), shell: await readShell(page) }),
     exploreInventory: async () => ({ variant: variantId, shell: await readShell(page) }),
   };

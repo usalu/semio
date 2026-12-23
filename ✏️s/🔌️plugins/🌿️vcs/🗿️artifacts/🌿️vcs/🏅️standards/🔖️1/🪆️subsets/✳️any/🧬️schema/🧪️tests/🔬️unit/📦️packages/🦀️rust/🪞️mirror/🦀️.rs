@@ -88,6 +88,7 @@ pub mod standards {
                     #[path = "../../../../../../🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
+                    pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::{exchange, table};
                     #[path = "."]
                     pub mod binary {
                         pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::binary::diff;
@@ -117,30 +118,9 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                #[path = "."]
-                                pub mod csv {
-                                    #[path = "."]
-                                    pub mod v_rfc4180 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod xlsx {
-                                    #[path = "."]
-                                    pub mod v_ecma_376 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
+                                pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::tsv;
+                                pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::xlsx;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
                         }
@@ -153,30 +133,9 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
-                                #[path = "."]
-                                pub mod csv {
-                                    #[path = "."]
-                                    pub mod v_rfc4180 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod xlsx {
-                                    #[path = "."]
-                                    pub mod v_ecma_376 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
+                                pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
+                                pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::tsv;
+                                pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::xlsx;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                             }
                         }

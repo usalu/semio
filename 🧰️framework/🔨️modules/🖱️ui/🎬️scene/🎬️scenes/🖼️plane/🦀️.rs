@@ -15,7 +15,7 @@ pub use framing::{Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming};
 #[path = "../../🔤️text-overlay/🦀️.rs"]
 mod text_overlay;
 pub use text_overlay::{TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayEvent, TextOverlaySession, TextOverlayStyle};
-pub use text_overlay::{TextOverlayCaret, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlayStop, text_overlay_caret, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_vertical, text_overlay_caret_segment, text_overlay_distance, text_overlay_selection_pieces};
+pub use text_overlay::{TextOverlayCaret, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlayStop, text_overlay_caret, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_vertical, text_overlay_caret_segment, text_overlay_distance, text_overlay_selection_pieces, text_overlay_carry, text_overlay_lines, TextOverlayCluster};
 #[path = "../../🖼️canvas2d-snapshot/🦀️.rs"]
 mod canvas2d_snapshot;
 pub use canvas2d_snapshot::{
@@ -66,7 +66,7 @@ pub use board2d_scene::{
 #[path = "🖋️ink-canvas-scene/🦀️.rs"]
 mod ink_canvas_scene;
 pub use ink_canvas_scene::{
-    ink_canvas_default_selection_json, InkCanvasInteractionDomain, InkCanvasScene,
+    ink_canvas_default_selection_json, InkCanvasInteractionDomain, InkCanvasScene, InkSignature, InkSignatureCommit, InkSignatureValue, INK_SIGNATURE_MAX_BYTES,
 };
 
 #[cfg(test)]

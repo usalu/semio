@@ -19,6 +19,7 @@ path = "🦀️.rs"
 testkit = ["semio-s-artifact-wfc-3d-inferences/testkit", "semio-s-artifact-wfc-3d-transient/testkit", "semio-s-artifact-wfc-3d-fill/testkit"]
 
 [dependencies]
+base64_codec = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-2d-compute = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }

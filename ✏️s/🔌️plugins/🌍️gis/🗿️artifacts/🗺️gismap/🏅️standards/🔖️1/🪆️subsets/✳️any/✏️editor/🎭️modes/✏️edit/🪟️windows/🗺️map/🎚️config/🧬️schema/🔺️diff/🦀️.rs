@@ -17,6 +17,7 @@ pub struct MapWindowConfigDelta {
     pub lod_mode: Option<String>,
     #[cfg_attr(test, serde(serialize_with = "serialize_scales"))]
     pub layer_stroke_scale: BTreeMap<String, Option<f64>>,
+    pub layer_order: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -76,6 +77,9 @@ impl MapWindowConfigDelta {
         if let Some(value) = &self.lod_mode {
             next.lod_mode = value.clone();
         }
+        if let Some(value) = &self.layer_order {
+            next.layer_order = value.clone();
+        }
         for (id, value) in &self.layer_stroke_scale {
             match value {
                 Some(value) => {
@@ -106,6 +110,9 @@ impl MapWindowConfigDelta {
         }
         if later.lod_mode.is_some() {
             self.lod_mode = later.lod_mode.clone();
+        }
+        if later.layer_order.is_some() {
+            self.layer_order = later.layer_order.clone();
         }
         for (id, value) in &later.layer_stroke_scale {
             if !self.layer_stroke_scale.get(id).is_some_and(|prior| prior.is_some_and(|prior| !prior.is_finite())) {
@@ -160,6 +167,7 @@ impl protocol::ColdDiffAlgebra<MapWindowConfig> for MapWindowConfigDiff {
             vector_style: folded.vector_style.as_ref().map(|_| base.vector_style.clone()),
             lod_mode: folded.lod_mode.as_ref().map(|_| base.lod_mode.clone()),
             layer_stroke_scale: folded.layer_stroke_scale.keys().map(|id| (id.clone(), base.layer_stroke_scale.get(id).copied())).collect(),
+            layer_order: folded.layer_order.as_ref().map(|_| base.layer_order.clone()),
         })
     }
 }

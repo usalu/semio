@@ -28,7 +28,7 @@ impl protocol::ColdMutationKind<GisMapViewerWindowConfig, GisMapViewerWindowConf
         if base.camera == self.camera {
             return protocol::MutationOutcome::new(GisMapViewerWindowConfigDiff::default()).warning("mutation.no-op", "The map window already holds this camera.");
         }
-        protocol::MutationOutcome::new(GisMapViewerWindowConfigDiff { camera: Some(self.camera) })
+        protocol::MutationOutcome::new(GisMapViewerWindowConfigDiff { camera: Some(self.camera), ..Default::default() })
     }
     fn inverse(&self, base: &GisMapViewerWindowConfig) -> Result<Vec<GisMapViewerWindowConfigMutation>, semio_framework_value::ValueError> {
         Ok((base.camera != self.camera).then(|| GisMapViewerWindowConfigMutation::SetCamera(SetCamera { camera: base.camera })).into_iter().collect())

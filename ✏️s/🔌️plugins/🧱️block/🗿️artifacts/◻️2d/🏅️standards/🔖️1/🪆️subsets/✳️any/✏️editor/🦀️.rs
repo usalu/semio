@@ -29,7 +29,9 @@ use crate::panels::{document as document_panel, inspection as inspection_panel};
 use crate::terminology::block2d_labels;
 use semio_framework::{DomainTopology, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, InteractiveJobClassification, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError, TopologyNode};
 use semio_plugin::app::InteractionView;
-use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
+use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
+use crate::commands::{export_snapshot, import_snapshot, open_import_snapshot};
+use semio_s_plugin_block_exchange::Publication;
 use semio_plugin::AppIo;
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
@@ -183,6 +185,9 @@ semio_plugin::app_commands! {
         "removeCompatibilityRule" as "removeCompatibilityRule" => remove_compatibility_rule::RemoveCompatibilityRule,
         "setActiveExample" as "setActiveExample" => set_active_example::SetActiveExample,
         "edit" as "edit" => edit::Edit,
+        "exportSnapshot" as "exportSnapshot" => export_snapshot::ExportSnapshot,
+        "openImportSnapshot" as "openImportSnapshot" => open_import_snapshot::OpenImportSnapshot,
+        "importSnapshot" as "importSnapshot" => import_snapshot::ImportSnapshot,
     }
 }
 //#endregion 🔖️Commands
@@ -191,7 +196,7 @@ semio_plugin::app_commands! {
 /// 🧵️ Every `Block2dCommand` row, without exception — block2d declares no host-only/config-only verb,
 /// so the retained route table and `create_block2d_app`'s `Migrated` classification list are the same
 /// nine ids (pinned by `retained_route_dispositions_are_exact_and_exhaustive`).
-const BLOCK2D_RETAINED_TOOL_IDS: &[&str] = &["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit"];
+const BLOCK2D_RETAINED_TOOL_IDS: &[&str] = &["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"];
 const BLOCK2D_RETAINED_PAYLOAD_SCHEMA: &str = "block.2d.tool-command.v1";
 const BLOCK2D_RETAINED_RAW_BYTES: usize = 65_536;
 const BLOCK2D_RETAINED_WORK_ITEMS: usize = 4_096;
@@ -208,10 +213,13 @@ const BLOCK2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "removeCompatibilityRule", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "edit", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 fn block2d_retained_contract() -> ToolExecutionContract {
-    ToolExecutionContract::bounded_first_step(BLOCK2D_RETAINED_RAW_BYTES, 4_096, 1, 262_144, 7_500)
+    ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1)
 }
 
 fn block2d_retained_extent(command: &Block2dCommand, snapshot: &Block2dSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
@@ -237,6 +245,53 @@ fn block2d_retained_reduce(
     command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
 }
 
+/// 📁️ The file commands: the export needs the view's locale for its notice and may stream, the import needs it for a refusal.
+struct Block2dFileWork {
+    tool_id: &'static str,
+    consumed: bool,
+}
+
+impl Block2dFileWork {
+    fn new(tool_id: &'static str) -> Self {
+        Self { tool_id, consumed: false }
+    }
+}
+
+impl ArtifactCommandWork<EditorApp<Block2dPlayApp>> for Block2dFileWork {
+    fn terminal_frame_release_bytes(&self) -> Option<usize> {
+        Some(::core::mem::size_of::<Self>())
+    }
+
+    fn tool_id(&self) -> &'static str {
+        self.tool_id
+    }
+
+    fn extent(&self, command: &Block2dCommand, _snapshot: &Block2dSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Block2dPlayApp>>>) -> Option<usize> {
+        (command.command_id() == self.tool_id).then_some(1)
+    }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Block2dPlayApp>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Block2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        let original: Result<_, Fault> = (|| {
+            if self.consumed {
+                return Err(Fault::from("block2d-file-work-repeated"));
+            }
+            self.consumed = true;
+            let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
+            Ok(match input.command {
+                Block2dCommand::ExportSnapshot(payload) => match export_snapshot::export_publication(input.snapshot, &payload.format, locale)? {
+                    Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
+                    Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
+                    Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
+                },
+                Block2dCommand::OpenImportSnapshot(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::open_effect(open_import_snapshot::BLOCK2D_IMPORT_REQUEST, &open_import_snapshot::BLOCK2D_IMPORT_EXTENSIONS))),
+                Block2dCommand::ImportSnapshot(payload) => ArtifactCommandWorkStep::Complete(import_snapshot::import_answer(payload, input.snapshot, locale)?),
+                _ => return Err(Fault::from("block2d-file-route-mismatch")),
+            })
+        })();
+        original.map_err(semio_framework_job::OriginalTurnFailure::from)
+    }
+}
+
 struct Block2dRetainedCommandJobFactory {
     keys: Vec<ToolFactoryKey>,
 }
@@ -255,7 +310,7 @@ impl semio_framework::ToolJobFactory for Block2dRetainedCommandJobFactory {
     fn payload_schema_id(&self) -> &str { BLOCK2D_RETAINED_PAYLOAD_SCHEMA }
     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
     fn execution_contract(&self) -> ToolExecutionContract { block2d_retained_contract() }
-    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: BLOCK2D_RETAINED_RAW_BYTES, checkpoint_resume: false);
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, checkpoint_resume: false);
 
 }
 
@@ -465,8 +520,8 @@ impl ArtifactEditor for Block2dPlayApp {
         artifact_schema: "block.2d",
         factory: "Block2dRetainedCommandJobFactory",
         factory_type: Block2dRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
-        tools: ["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit"]
+        contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
+        tools: ["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"]
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -483,7 +538,10 @@ impl ArtifactEditor for Block2dPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "block2d-retained-command-tool-mismatch").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block2dCommand::command_id, BLOCK2D_RETAINED_RAW_BYTES, BLOCK2D_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, block2d_retained_reduce, block2d_retained_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block2dCommand::command_id, if tool_id == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK2D_RETAINED_RAW_BYTES }, BLOCK2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
+            "exportSnapshot" | "openImportSnapshot" | "importSnapshot" => Box::new(Block2dFileWork::new(tool_id)),
+            _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block2d_retained_reduce, block2d_retained_extent)),
+        } })
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -522,11 +580,19 @@ impl ArtifactEditor for Block2dPlayApp {
             "removeCompatibilityRule" => Ok(Block2dCommand::RemoveCompatibilityRule(remove_compatibility_rule::RemoveCompatibilityRule { id: str_field("id").unwrap_or_default() })),
             "setActiveExample" => Ok(Block2dCommand::SetActiveExample(set_active_example::SetActiveExample { id: str_field("exampleId").or_else(|| str_field("id")).unwrap_or_default() })),
             "edit" => Ok(Block2dCommand::Edit(edit::Edit { text: str_field("text").unwrap_or_default() })),
+            "exportSnapshot" => Ok(Block2dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
+            "openImportSnapshot" => Ok(Block2dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
+            "importSnapshot" => Ok(Block2dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             other => Err(Fault::from(format!(
                 "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
                  app actions are dispatched exclusively through the typed command channel now (see `dispatch_typed_command`)"
             ))),
         }
+    }
+
+    /// 📥️ Only an import carries a whole file over the wire.
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if command.command_id() == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
     }
 
     fn handle(
@@ -593,6 +659,22 @@ impl ArtifactEditor for Block2dPlayApp {
 //#endregion 🔖️Block2dPlayApp
 
 //#region 🔖️Manifest
+/// 🎛️ The `format` argument of the export command.
+fn block2d_format_arg() -> semio_plugin::ActionArgDef {
+    let option = |value: &str, en: &str, de: &str| semio_plugin::ActionArgOption::new(value, LocalizedLabel::native(en, de));
+    semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+        option("json", "JSON — the whole node kind", "JSON – die gesamte Knotenart"),
+        option("zip", "ZIP — the whole node kind as an archive", "ZIP – die gesamte Knotenart als Archiv"),
+        option("txt", "Text — the whole node kind", "Text – die gesamte Knotenart"),
+        option("svg", "SVG — shape and handles as a drawing", "SVG – Form und Anschlüsse als Zeichnung"),
+        option("dxf", "DXF — shape and handles as a drawing", "DXF – Form und Anschlüsse als Zeichnung"),
+        option("dwg", "DWG — shape and handles as a drawing", "DWG – Form und Anschlüsse als Zeichnung"),
+        option("pdf", "PDF — shape and handles as a drawing", "PDF – Form und Anschlüsse als Zeichnung"),
+        option("png", "PNG — a picture, not a document", "PNG – ein Bild, kein Dokument"),
+    ])
+    .default_value(&"json")
+}
+
 pub fn create_block2d_app() -> semio_plugin::AppDefinition {
     Editor::builder(semio_s_artifact_block_2d_model::BLOCK2D_DIALECT)
             .document(["semio", "block", "2d"])
@@ -649,6 +731,17 @@ pub fn create_block2d_app() -> semio_plugin::AppDefinition {
             .action_describe("removeCompatibilityRule", LocalizedLabel::native("Removes one compatibility rule by id, so its two handle kinds may no longer connect.", "Entfernt eine Kompatibilitätsregel anhand ihrer Id, sodass ihre zwei Griffarten nicht mehr verbunden werden dürfen."))
             .action_describe("setActiveExample", LocalizedLabel::native("Loads one of the plugin's bundled 2D block examples into the document, replacing what differs, by example id.", "Lädt eines der mitgelieferten 2D-Block-Beispiele in das Dokument und ersetzt Abweichendes, anhand der Beispiel-Id."))
             .action_describe("edit", LocalizedLabel::native("Replaces the whole 2D block document with one parsed from the given JSON text; invalid or identical JSON changes nothing.", "Ersetzt das gesamte 2D-Block-Dokument durch eines aus dem angegebenen JSON-Text; ungültiges oder identisches JSON ändert nichts."))
+            .app_command("exportSnapshot", LocalizedLabel::native("Export", "Exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .command_args("exportSnapshot", vec![block2d_format_arg()])
+            .app_command("openImportSnapshot", LocalizedLabel::native("Import", "Importieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("importSnapshot", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation)
+            .command_args("importSnapshot", semio_plugin::ActionArgDef::file_drop(&open_import_snapshot::BLOCK2D_IMPORT_EXTENSIONS, semio_s_plugin_block_exchange::IMPORT_FILE_BYTES as u32))
+            .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
+            .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
+            .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the node kind as JSON, ZIP or text, or its drawing as SVG, DXF, DWG, PDF or PNG.", "Lädt die Knotenart als JSON, ZIP oder Text herunter, oder ihre Zeichnung als SVG, DXF, DWG, PDF oder PNG."))
+            .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the node kind, an SVG, DXF, DWG or PDF drawing replaces its shape and handles.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt die Knotenart, eine SVG-, DXF-, DWG- oder PDF-Zeichnung ersetzt Form und Anschlüsse."))
+            .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the node kind, an SVG, DXF, DWG or PDF drawing replaces its shape and handles.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt die Knotenart, eine SVG-, DXF-, DWG- oder PDF-Zeichnung ersetzt Form und Anschlüsse."))
             .action_destructive("edit")
             .build_definition()
 }
@@ -681,6 +774,12 @@ pub mod commands {
     pub mod patch_node_kind;
     #[path = "🎮️commands/🚫️remove-compatibility-rule/🦀️.rs"]
     pub mod remove_compatibility_rule;
+    #[path = "🎮️commands/📤️export-snapshot/🦀️.rs"]
+    pub mod export_snapshot;
+    #[path = "🎮️commands/📥️import-snapshot/🦀️.rs"]
+    pub mod import_snapshot;
+    #[path = "🎮️commands/🗂️open-import-snapshot/🦀️.rs"]
+    pub mod open_import_snapshot;
     #[path = "🎮️commands/➖️remove-handle/🦀️.rs"]
     pub mod remove_handle;
     #[path = "🎮️commands/🗑️remove-handle-kind/🦀️.rs"]

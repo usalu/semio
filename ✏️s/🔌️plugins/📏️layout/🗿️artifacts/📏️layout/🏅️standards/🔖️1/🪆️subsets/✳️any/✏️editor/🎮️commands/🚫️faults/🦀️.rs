@@ -55,8 +55,13 @@ pub const CARD_VALUE_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "lay
 /// 📎️ A dropped file that no card or frame reads.
 pub const MEDIA_UNSUPPORTED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.card.media-unsupported", token: "layout-card-media-unsupported", en: "Layout cannot place this file type.", de: "Layout kann diesen Dateityp nicht platzieren." };
 
+/// 📥️ A file that could not be opened as a document.
+pub const IMPORT_FAILED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.import.failed", token: "layout-import-failed", en: "This file could not be opened as a layout.", de: "Diese Datei konnte nicht als Layout geöffnet werden." };
+/// 📤️ A document that could not be written as a file.
+pub const EXPORT_FAILED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.export.failed", token: "layout-export-failed", en: "This layout could not be exported.", de: "Dieses Layout konnte nicht exportiert werden." };
+
 /// 🗣️ Every refusal above, for the notice registry.
-pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, DRAWING_EXISTS, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED];
+pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, DRAWING_EXISTS, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED, IMPORT_FAILED, EXPORT_FAILED];
 
 /// 🚫️ Fault code of a canvas or authoring verb addressed to a window that is no mounted Blueprint.
 pub const BLUEPRINT_REQUIRED_FAULT: &str = BLUEPRINT_REQUIRED.code;

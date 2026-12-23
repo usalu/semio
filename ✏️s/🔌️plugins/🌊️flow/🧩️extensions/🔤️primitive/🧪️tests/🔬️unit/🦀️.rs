@@ -143,3 +143,28 @@ fn the_manifest_and_json_evaluation_carry_the_operators() {
     let output = parse(&evaluate_json(&registry(), "primitive.text", "{\"value\":\"hi\"}"));
     assert_eq!(output.get("text").and_then(|text| text.get("value")).and_then(Json::as_str), Some("hi"));
 }
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+}
+
+#[path = "../../../🧪️tests/🚚️job-driver/🦀️.rs"]
+mod job_driver;
+
+#[test]
+fn every_shared_case_is_the_same_direct_and_retained() {
+    let registry = registry();
+    let mut caller = semio_plugin::app::OriginalFixtureCaller::admit().unwrap();
+    for case in cases() {
+        let operator = case.get("operator").and_then(Json::as_str).unwrap();
+        let written = semio_framework_pack_json::to_string(case.get("input").unwrap());
+        job_driver::assert_direct_equals_retained(&registry, &mut caller, operator, || {
+            let input: Dictionary = semio_framework_pack_json::from_json_str(&written, JsonMemberPolicy::Reject).unwrap();
+            let input = ColdOwner::new(inject_channel_defaults(input, registry.operator_info(operator).unwrap()));
+            input.into_inner()
+        });
+    }
+    caller.retire_host().unwrap();
+}

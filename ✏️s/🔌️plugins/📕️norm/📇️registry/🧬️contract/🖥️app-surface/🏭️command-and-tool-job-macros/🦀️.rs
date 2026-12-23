@@ -63,7 +63,7 @@ macro_rules! norm_command_from_action {
             }
         }
     };
-    ($command:ident, live, $decode:path) => {
+    ($command:ident, live, $decode:path $(, action = $extra:literal => $route:path)*) => {
         /// 🌉️ Resolves the React/wgpu shells' `{action, args}` pair into this editor's typed command.
         /// `setSnapshot` carries the whole compliance document, so its argument is that document's own
         /// camelCase JSON projection (exactly what the Inputs window renders).
@@ -96,6 +96,10 @@ macro_rules! norm_command_from_action {
                     check_id: $crate::check_id_arg(args),
                     remedy_index: $crate::index_arg(args, "remedyIndex") as u32,
                 })),
+                "exportInputs" => Ok($command::ExportInputs(export_inputs::ExportInputs { format: $crate::text_arg(args, "format") })),
+                "exportReport" => Ok($command::ExportReport(export_report::ExportReport { format: $crate::text_arg(args, "format"), locale: $crate::text_arg(args, "locale") })),
+                "requestImport" => Ok($command::RequestImport(request_import::RequestImport {})),
+                "importFile" => Ok($command::ImportFile(import_file::ImportFile { name: $crate::text_arg(args, "name"), payload: $crate::text_arg(args, "payload") })),
                 "setFields" => {
                     let writes = args.and_then(|value| value.get("writes")).cloned().or_else(|| $crate::bulk_writes_arg(args));
                     Ok($command::SetFields(set_fields::SetFields {
@@ -144,6 +148,7 @@ macro_rules! norm_command_from_action {
                     over: args.and_then(|value| value.get("over")).and_then(semio_framework_value::DslValue::as_str).map(str::to_string),
                     step: args.and_then(|value| value.get("step")).and_then(semio_framework_value::DslValue::as_f64),
                 })),
+                $($extra => $route(args),)*
                 other => match $crate::view_act_of(other) {
                     Some((action, direction)) => Ok($command::ViewportAct(viewport_act::ViewportAct { action: action.to_string(), text: None, number: Some(direction) })),
                     None => match $crate::host_entity_call(other, &$crate::host_context()) {

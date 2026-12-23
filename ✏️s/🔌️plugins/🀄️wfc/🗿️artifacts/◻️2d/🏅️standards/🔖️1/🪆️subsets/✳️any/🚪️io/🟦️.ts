@@ -1,7 +1,5 @@
-// 🚪️ IO mirror for `s.wfc.wfc2d@1/*`. This subset declares NO foreign interchange hop: a WFC problem
-// spec has no external format to bridge to — its own DSL and pack envelope ARE the format — so the
-// Rust `io()`'s `entries` is empty and so is this mirror. What it does declare is the five native
-// languages, which is what a TS caller needs to name a channel.
+// 🚪️ IO mirror for `s.wfc.wfc2d@1/*`: the text carrier and the drawing hub rows of the Rust `io()`, in the same order,
+// plus the five native languages, which is what a TS caller needs to name a channel.
 
 export interface IoEntryDescriptorMirror {
   from: string;
@@ -21,5 +19,10 @@ export const WFC_2D_NATIVE_LANGUAGES = {
   spr: "wfc.wfc2d.spr",
 } as const;
 
-/** 🚪️ Deliberately empty — see this module's own header. */
-export const WFC_2D_IO_ENTRIES: readonly IoEntryDescriptorMirror[] = [];
+/** 🚪️ The registered rows. */
+export const WFC_2D_IO_ENTRIES: readonly IoEntryDescriptorMirror[] = [
+  { from: WFC_2D_DIALECT, into: "framework.io.text", fidelity: "Exact", sniffs: false },
+  { from: "framework.io.text", into: WFC_2D_DIALECT, fidelity: "Exact", sniffs: true },
+  { from: WFC_2D_DIALECT, into: "s.stdio.semio@v1/drawing", fidelity: "Lossy", sniffs: false },
+  { from: "s.stdio.semio@v1/drawing", into: WFC_2D_DIALECT, fidelity: "Lossy", sniffs: true },
+];

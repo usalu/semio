@@ -55,6 +55,48 @@
 
 The second gateway with the note model of 11:16 answers `unknown state part revision` on every edit: models must be rebuilt from the same state.
 
+## Set 1 (verified 2026-12-23 15:05)
+
+`.cache/native-mcp/sets/1` (gateway, note model, catalog; channel version 26). `edit.mjs`: 12 calls ok, 0 refused. `history_apply` undo and redo now work on the headless note editor through the handed-back guest jobs. The schema mirror is regenerated from this gateway. Not verified on it: kill and soak runs (runtime agent), the other history verbs, `revertToCommand`, `setHistoryCommandFilter`, the typed app-channel error.
+
+## Wedged document after a cancel (set 1, found by the runtime agent)
+
+**Why neither limit ended it.** Each load had its own wall budget (210 s, extended on progress up to 300 s) and nothing bounded the number of loads: a failed load discards the guest, so every exchange of one call and every later call loaded again from the start. A cancel discarded the warm guest (that is what forces the reload) and, inside a load, was settled cooperatively for up to 60 s while the load's turns ran under their own token, so the running turn never saw it. The stdio server answers one request after the other and the channel lock is held for the whole seed, so everything queued behind.
+
+**Changed (live, parse-checked, not compiled).** One load deadline per call (`ActivationScope::load_deadline`); a seeding guest is discarded at its next turn on cancel or spent budget and the call's cancel reaches the running turn; three failed loads of the same content refuse it for 60 s with `document.not-loadable` (`🏠️workspace/🚧️load-breaker`, shared corpus); a discarded guest leaves no previewed ticket, held view lane or deferred effect behind.
+
+**Not fixed by this.** A cold load of this seven-edit note exceeds the budget in itself (performance work: head records); such a document now fails fast and typed but stays unopened. `escrow exceeds its genuine issued purpose scope` and the abandoned guests are on the guest side (runtime agent). Other documents of the same plugin still wait while one load runs: one lock serialises all commands, and stdio is serial anyway. No native law hangs a guest on demand: no counting guest can; the laws are the deadline and breaker cases and the ignored real-guest cancel law.
+
+## Gateway step 3: one owner per document (design, not implemented)
+
+**Today.** `stdio` dispatches one request after the other on one thread (`server.dispatch`, `&mut self`), so even `ping` waits. `ActionAdapter.channel` is one mutex over the whole routing channel; `RoutingArtifactChannel.channels` is one mutex held from seeding to persist; one `PluginArtifactChannel` serves every document of a plugin; `history_apply` has a process-wide `WRITES` mutex; `resolve_native_instance_origin` holds the compiled-component cache lock while a guest step runs; the head courier yields to commands of any document.
+
+**State.**
+
+| Shared by all documents (short locks, never across a guest step, file write or human) | Owned by one document |
+|---|---|
+| catalogue, plugin registry, compiled components (clone the `Arc`, release) | guest channel and instances (`PluginArtifactChannel` keyed by route **and artifact**) |
+| workspace index of bindings (`plugin_artifacts`) | seeded/saved pair, hub position, selected target |
+| handle table, idempotency store (single flight per key), job registry | previewed tickets, held view lanes, view session |
+| approvals, audit, notices, subscriptions, load breaker | folder log writer, history verbs (replaces `WRITES`) |
+| the running-guest budget | head courier work and the guest's jobs |
+
+**Owner.** `DocumentLanes`: a FIFO per artifact id; the front command holds the document. Commands take `&self`. Reads answered from the stored pair (`unloaded_read`) take no lane.
+
+**Connection.** The serve thread keeps `initialize`, `ping`, cancellation, subscriptions and lists. `tools/call` and `resources/read` run on workers against the `Send + Sync` registries; answers go out in completion order through the one line writer; a request is appended to its document's lane on the reading thread, so arrival order per document holds. A call naming no document takes no lane.
+
+**Limit.** A counted budget of running guests (configured maximum, lowered by resident memory). A command that finds no free slot and cannot evict an idle warm guest is answered `gateway.busy` (retryable, EN/DE, names the running documents' count); it does not wait silently.
+
+**Several documents.** A transaction or saga takes all its lanes in ascending artifact id order before the first prepare, and takes no further lane afterwards.
+
+**Laws** (a gated test double of the guest exchange, `GateChannel`, behind the same trait): second document answers within 1 s while the first loads; 20 concurrent reads; cancel during a load; a load that never finishes ends at the call deadline and trips the breaker; two crossing transactions both finish; per document the answers keep arrival order; the busy answer at the limit.
+
+**Agreed with the performance agent.** Folder storage stays shared (several lanes write one `events.semio`): `open_pair_source`/`open_archive_source` wait, bounded, instead of answering `WouldBlock` while another lane appends. `HeadSchedule` counts busy and quiet per document (`schedule.json` changes with it), builds at most one head at a time in the process, and a build takes a running-guest slot; closing builds go through each lane. A trapped or forbidden head build concerns that document's channel only.
+
+**Agreed with the jobs agent.** A lane grants: it runs the work on the calling thread (never hands it to another), so cancel and progress stay on the request context. The turn loops yield between turns at `owe_spawned_jobs`/`settle_spawned_jobs`; with a channel per artifact `spawned_jobs` is per document. To check when moving history verbs: the staged change in `🕰️artifact-history` runs a verb under a detached scope after a cancel check.
+
+**Order of work.** 1 channel per artifact and lanes, 2 compiled-cache lock, 3 concurrent dispatch, 4 budget and busy, 5 head courier and jobs on the lanes. Starts once set 2's copy is taken and the cancel fix has compiled.
+
 ## Tests
 
 PENDING

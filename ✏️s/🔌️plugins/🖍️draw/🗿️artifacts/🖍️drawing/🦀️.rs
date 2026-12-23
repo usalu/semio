@@ -77,7 +77,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn artifact<A: DrawingApplication>() -> semio_plugin::app::declarations::ArtifactDeclaration<A> {
     use semio_plugin::app::declarations::ArtifactDeclaration;
     use {semio_framework_artifact_reference::ArtifactKindId};
-    ArtifactDeclaration { kind: ArtifactKindId::parse("s.draw.drawing").expect("canonical drawing kind"), localization: &[], standards: vec![standards::v1::standard()] }
+    ArtifactDeclaration { kind: ArtifactKindId::parse("s.draw.drawing").expect("canonical drawing kind"), localization: &[], standards: vec![standard_v1::standard()] }
 }
 
 /// 🧩️ App fleet capable of hosting this artifact's editor and viewer.
@@ -143,11 +143,8 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
 pub mod editor_manifest;
 #[path = "🤖️generated/📇️registry/🦀️.rs"]
 pub mod graph_manifest;
-#[path = "."]
-pub mod standards {
-    #[path = "🏅️standards/🔖️1/🦀️.rs"]
-    pub mod v1;
-}
+#[path = "🏅️standards/🔖️1/🦀️.rs"]
+pub mod standard_v1;
 //#endregion 🪢️TaxonomyMounts
 
 #[cfg(test)]

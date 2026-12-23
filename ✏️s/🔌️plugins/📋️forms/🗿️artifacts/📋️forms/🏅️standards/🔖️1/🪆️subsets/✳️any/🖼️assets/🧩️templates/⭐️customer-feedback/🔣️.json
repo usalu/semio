@@ -1,0 +1,198 @@
+{
+ "id": "customer-feedback",
+ "title": {
+  "en": "Customer feedback",
+  "de": "Kundenfeedback"
+ },
+ "definition": {
+  "description": {
+   "en": "Tell us how your visit went.",
+   "de": "Sagen Sie uns, wie Ihr Besuch war."
+  },
+  "welcome": {
+   "title": {
+    "en": "Your opinion counts",
+    "de": "Ihre Meinung zählt"
+   },
+   "text": {
+    "en": "Seven short questions, about one minute.",
+    "de": "Sieben kurze Fragen, etwa eine Minute."
+   },
+   "button": {
+    "en": "Start",
+    "de": "Starten"
+   }
+  },
+  "thanks": {
+   "title": {
+    "en": "Thank you for your feedback",
+    "de": "Danke für Ihr Feedback"
+   },
+   "text": {
+    "en": "Every answer helps us get better.",
+    "de": "Jede Antwort hilft uns, besser zu werden."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Send feedback",
+    "de": "Feedback senden"
+   },
+   "showProgress": true
+  },
+  "steps": [
+   {
+    "id": "experience",
+    "title": {
+     "en": "Your experience",
+     "de": "Ihre Erfahrung"
+    },
+    "blocks": [
+     {
+      "id": "stars",
+      "label": {
+       "en": "How was your visit overall?",
+       "de": "Wie war Ihr Besuch insgesamt?"
+      },
+      "kind": "rating",
+      "required": true,
+      "max": 5
+     },
+     {
+      "id": "recommend",
+      "label": {
+       "en": "How likely are you to recommend us?",
+       "de": "Wie wahrscheinlich empfehlen Sie uns weiter?"
+      },
+      "kind": "scale",
+      "required": true,
+      "min": 0,
+      "max": 10,
+      "options": [
+       {
+        "value": "low",
+        "label": {
+         "en": "Not at all likely",
+         "de": "Sehr unwahrscheinlich"
+        }
+       },
+       {
+        "value": "high",
+        "label": {
+         "en": "Extremely likely",
+         "de": "Sehr wahrscheinlich"
+        }
+       }
+      ]
+     },
+     {
+      "id": "liked",
+      "label": {
+       "en": "What did you like?",
+       "de": "Was hat Ihnen gefallen?"
+      },
+      "kind": "multi",
+      "allowOther": true,
+      "options": [
+       {
+        "value": "quality",
+        "label": {
+         "en": "Quality",
+         "de": "Qualität"
+        }
+       },
+       {
+        "value": "speed",
+        "label": {
+         "en": "Speed",
+         "de": "Tempo"
+        }
+       },
+       {
+        "value": "service",
+        "label": {
+         "en": "Friendliness",
+         "de": "Freundlichkeit"
+        }
+       },
+       {
+        "value": "price",
+        "label": {
+         "en": "Value for money",
+         "de": "Preis-Leistung"
+        }
+       }
+      ]
+     },
+     {
+      "id": "waiting",
+      "label": {
+       "en": "How long did you wait?",
+       "de": "Wie lange mussten Sie warten?"
+      },
+      "kind": "slider",
+      "description": {
+       "en": "Your best guess is fine.",
+       "de": "Eine Schätzung genügt."
+      },
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": {
+       "en": "min",
+       "de": "Min."
+      }
+     },
+     {
+      "id": "improve",
+      "label": {
+       "en": "What should we do better?",
+       "de": "Was sollen wir besser machen?"
+      },
+      "kind": "longText",
+      "rules": {
+       "maxLength": 1000,
+       "message": {
+        "en": "Please use at most 1000 characters.",
+        "de": "Bitte höchstens 1000 Zeichen."
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "follow-up",
+    "title": {
+     "en": "Follow-up",
+     "de": "Rückmeldung"
+    },
+    "blocks": [
+     {
+      "id": "contact-me",
+      "label": {
+       "en": "May we contact you about your answers?",
+       "de": "Dürfen wir wegen Ihrer Antworten nachfragen?"
+      },
+      "kind": "boolean"
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email address",
+       "de": "E-Mail-Adresse"
+      },
+      "kind": "email",
+      "required": true,
+      "condition": {
+       "kind": "truthy",
+       "expr": {
+        "kind": "var",
+        "name": "contact-me"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -17,11 +17,8 @@ pub const GENERATION2D_BOUNDED_TOOL_IDS: &[&str] = &[
     "renameGeneration",
     "updateGenerationValues",
     "selectGeneration",
-    "flowEvalTick",
-    "flowEvalResolve",
     "flowDrawTextResolve",
     "flowDrawTextScan",
-    "nodeGraphEdit",
     "moveMediaNode",
     "addWidget",
     "removeWidget",
@@ -29,7 +26,17 @@ pub const GENERATION2D_BOUNDED_TOOL_IDS: &[&str] = &[
     "reorganize",
     "setEvalOutputs",
     "exportDocument",
+    "importDrawingRequest",
 ];
+
+/// 🕸️ The graph gesture route: a paste's text arrives under the paged command wire's bound and is placed in steps.
+pub(super) const GENERATION2D_GRAPH_EDIT_TOOL_IDS: &[&str] = &["nodeGraphEdit"];
+
+pub const GENERATION2D_GRAPH_EDIT_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
+
+pub(super) fn generation2d_graph_edit_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(GENERATION2D_GRAPH_EDIT_RAW_BYTES, 4_096, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+}
 
 /// 📤️ The retained download route: the committed drawing leaves as one SVG file.
 pub(super) const GENERATION2D_DOCUMENT_IO_TOOL_IDS: &[&str] = &["exportDocument"];
@@ -39,19 +46,18 @@ pub(super) const GENERATION2D_PREVIEW_TOOL_IDS: &[&str] = &["addGeneration", "re
 /// ⏱️ The `previewEval` run's hop routes, answered by [`Generation2dFlowEvalWork`].
 pub(super) const GENERATION2D_FLOW_EVAL_TOOL_IDS: &[&str] = &["flowEvalTick", "flowEvalResolve"];
 
-const GENERATION2D_RETAINED_PAYLOAD_SCHEMA: &str = "generation.2d.tool-command.v1";
+pub(super) const GENERATION2D_RETAINED_PAYLOAD_SCHEMA: &str = "generation.2d.tool-command.v1";
+
+pub(super) fn generation2d_flow_eval_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(GENERATION2D_FLOW_EVAL_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+}
 
 pub const GENERATION2D_RETAINED_RAW_BYTES: usize = 8_192;
 
-/// 🧮️ The ONE declared quantity of every generation2d retained route: at most 32 point-invertible
-/// durable items per gesture. The preflight ceiling below, every `extent` a work answers, both
-/// durable lanes' one-item store footprint and the bounded proof's work units are all read off it —
-/// never spelled again. The preview ladder walks one item per fixture widget plus its own two
-/// framing steps, which is why the declaration is 32 items and not one
-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-const GENERATION2D_RETAINED_CAPACITY: ArtifactRetainedWorkCapacity = ArtifactRetainedWorkCapacity::for_invertible_items(32);
+/// 📨️ Evaluation answers and drawing pages arrive under the paged command wire's full bound, not a gesture's quota.
+pub const GENERATION2D_FLOW_EVAL_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
 
-pub(super) const GENERATION2D_RETAINED_WORK_ITEMS: usize = GENERATION2D_RETAINED_CAPACITY.work_items();
+const SCENE_EXPORT_REQUEST: u64 = 105;
 
 /// 🧾️ Decoded JSON items one retained command's args may carry — a WIRE bound, deliberately NOT the
 /// work capacity.
@@ -61,10 +67,6 @@ pub(super) const GENERATION2D_RETAINED_DECODED_ITEMS: usize = 64;
 /// every row of `bounded_first_step_tool_proofs!` alike.
 pub fn generation2d_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(GENERATION2D_RETAINED_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
-}
-
-pub(super) fn generation2d_bounded_extent(_command: &Generation2dCommand, _snapshot: &Generation2dSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
-    GENERATION2D_RETAINED_CAPACITY.rows_for_items(1)
 }
 
 #[expect(clippy::too_many_arguments, reason = "The retained command reducer implements the framework's eight-argument callback contract.")]
@@ -79,7 +81,7 @@ fn generation2d_retained_reduce(
     operation: &AppOperationContext,
     session: &mut FlowEvalSession,
 ) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, Fault> {
-    if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) {
+    if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) && !GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) {
         return Err(Fault::from("generation2d-command-retained-route-rejected"));
     }
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
@@ -159,6 +161,65 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dSession
     }
 }
 
+/// 🕸️ `nodeGraphEdit`: one paste onto the top level is placed [`node_graph_edit::PASTE_WIDGETS_PER_STEP`] widgets per step with
+/// progress and cancellation, every other batch runs as the session command it is.
+pub(super) struct Generation2dGraphEditWork {
+    pub(super) session: Generation2dSessionCommandWork,
+    pub(super) paste: Option<node_graph_edit::PasteBuild>,
+}
+
+impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dGraphEditWork {
+    fn tool_id(&self) -> &'static str {
+        self.session.tool_id
+    }
+
+    fn extent(
+        &self,
+        command: &Generation2dCommand,
+        snapshot: &Generation2dSnapshot,
+        interaction: &protocol::InteractionState,
+        _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>,
+    ) -> Option<usize> {
+        generation2d_bounded_extent(command, snapshot, interaction)
+    }
+
+    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
+    }
+
+    fn terminal_frame_release_bytes(&self) -> Option<usize> {
+        Some(size_of::<Self>())
+    }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        let Generation2dCommand::NodeGraphEdit(payload) = input.command else { return self.session.step(input, cx) };
+        if cx.is_cancelled() || cx.should_yield() {
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "graphEdit", preview: b"" });
+        }
+        if self.paste.is_none() && !self.session.consumed {
+            self.paste = node_graph_edit::stepped_paste(&input.snapshot.host_snapshot, payload).map_err(semio_framework_job::OriginalTurnFailure::from)?;
+        }
+        let Some(paste) = self.paste.as_mut() else { return self.session.step(input, cx) };
+        if !paste.step() {
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "graphPaste", preview: r#"{"en":"Pasting nodes","de":"Knoten werden eingefügt"}"#.as_bytes() });
+        }
+        let original: Result<_, Fault> = (|| {
+            let authored = paste.finish(&input.snapshot.host_snapshot);
+            let mut emit = node_graph_edit::pasted_emit(authored);
+            let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+            let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+            self.session.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
+                Ok(())
+            })?;
+            Ok(ArtifactCommandWorkStep::Complete(emit))
+        })();
+        self.paste = None;
+        self.session.consumed = true;
+        original.map_err(semio_framework_job::OriginalTurnFailure::from)
+    }
+}
+
 /// ⏱️ The `previewEval` run's two hops against the instance's RETAINED sessions: `flowEvalTick`
 /// evaluates the target its window kind names and records the digest it evaluated, `flowEvalResolve`
 /// folds one extension answer into that target's session. Both wake the run job. The generate
@@ -194,16 +255,16 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dFlowEva
     }
 
     fn receive_original_command(&mut self,command:&mut Generation2dCommand,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        let Generation2dCommand::FlowEvalResolve(payload)=command else{return Ok(true)};if self.receiver.is_some(){return Ok(true)}let g=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}
-        if payload.fault.is_some(){cx.consume_fuel(1);return Err(semio_framework_job::OriginalTurnFailure::debit_original(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"flow evaluation reported a fault"),cx))}
+        let Generation2dCommand::FlowEvalResolve(payload)=command else{return Ok(true)};if self.receiver.is_some()||semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){return Ok(true)}let g=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}
         if !payload.input_valid{cx.consume_fuel(1);return Err(semio_framework_job::OriginalTurnFailure::debit_original(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation reply routing input is malformed").with_retained_progress(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()}),cx))}
+        if payload.fault.is_some(){return Ok(true)}
         let output=std::mem::replace(&mut payload.output,semio_framework_value::DslValue::Null);match semio_os_flow::FlowEvaluationReplyReceiver::new(output,cx){Ok(receiver)=>{self.receiver=Some(receiver);Ok(true)},Err((error,source))=>{match source{semio_os_flow::FlowEvaluationReplyIntakeSource::Value(output)=>payload.output=output,semio_os_flow::FlowEvaluationReplyIntakeSource::Receiver(receiver)=>self.receiver=Some(receiver)}Err(error)}}
     }
     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation2dPlayApp>>,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
         if !self.proof_captured && matches!(input.command, Generation2dCommand::FlowEvalTick(payload) if generation2d_preview_target(&payload.window_kind_id) == Some(PreviewEvalTarget::Document)) {
             return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
         }
-        if let Generation2dCommand::FlowEvalResolve(payload)=input.command{let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
+        if let Generation2dCommand::FlowEvalResolve(payload)=input.command{if semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){return command_work_step_demands::<EditorApp<Generation2dPlayApp>>()}if payload.fault.is_some(){return Ok(semio_os_flow::FlowEvalSession::window_evaluation_publication_demands())}let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
             return self.instance_owner.inspect_original::<Generation2dInstanceOperationOwner,_>(|owner|match target{PreviewEvalTarget::Document=>owner.eval_session.as_ref(),PreviewEvalTarget::Generation=>owner.generation_session.as_ref()}.map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation session is closing")),|session|receiver.next_demands(session,body,&payload.window_id)))?.unwrap_or(Ok(Default::default()))
         }command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
     }
@@ -214,7 +275,31 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dFlowEva
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         if let Generation2dCommand::FlowEvalResolve(payload)=input.command{
-            if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;let receiver=self.receiver.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let address=semio_os_flow::FlowEvaluationReplyAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id};
+            if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
+            if semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){
+                let turn=self.instance_owner.with_mut::<Generation2dInstanceOperationOwner,_>(|owner|{let(mut sessions,_)=owner.parts()?;Ok(semio_s_artifact_procedural_2d_preview_eval::resolve_scene_read(payload,sessions.get_mut(target).eval_json()))})?;
+                self.consumed=true;
+                let mut emit=Emit{extension_invocations:turn.invocation.into_iter().collect(),..Default::default()};
+                emit.effects.extend(semio_s_artifact_procedural_2d_preview_eval::scene_read_deadlines(&emit.extension_invocations));
+                emit.effects.extend(turn.exports.into_iter().map(|format|semio_plugin::Effect::DispatchAction{req:semio_plugin::RequestId(SCENE_EXPORT_REQUEST),action:"exportDocument".into(),args:Some(semio_framework_value::DslValue::object([("format".to_string(),semio_framework_value::DslValue::String(format))])),delay_ms:0}));
+                return Ok(ArtifactCommandWorkStep::Complete(emit))
+            }
+            if let Some(fault)=&payload.fault{
+                let grant=cx.retained_grant();
+                if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,semio_os_flow::FlowEvalSession::window_evaluation_publication_demands()){return Ok(ArtifactCommandWorkStep::Pending{stage:"evaluationSettleFault",preview:b""})}
+                let settled=self.instance_owner.with_original_mut::<Generation2dInstanceOperationOwner,_>(|owner|{
+                    let(mut sessions,link)=owner.parts()?;let session=sessions.get_mut(target);
+                    if !session.preview_cancellation_terminal_is_empty(){return Ok(false)}
+                    if session.window_extensions_in_flight(&payload.window_id)!=0{
+                        let turn=session.settle_window_reply_key_original(semio_os_flow::FlowEvalWindowKey::cold(&payload.window_id),true,grant);
+                        let(_,progress)=turn.result?;cx.consume_retained(progress)?;cx.consume_fuel(u64::try_from(turn.work).unwrap_or(u64::MAX));link.wake();
+                    }
+                    Ok(true)
+                })?;
+                if settled!=Some(true){return Ok(ArtifactCommandWorkStep::Pending{stage:"evaluationSettleFault",preview:b""})}
+                self.consumed=true;return Err(semio_s_artifact_procedural_2d_preview_eval::preview_eval_operator_fault(fault).into())
+            }
+            let receiver=self.receiver.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let address=semio_os_flow::FlowEvaluationReplyAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id};
             let received=self.instance_owner.with_mut::<Generation2dInstanceOperationOwner,_>(|owner|{let(mut sessions,link)=owner.parts()?;let result=receiver.step(sessions.get_mut(target),&address,cx);link.wake();Ok(result)})??;
             if received{self.receiver=None;self.consumed=true;return Ok(ArtifactCommandWorkStep::Complete(Emit::default()))}return Ok(ArtifactCommandWorkStep::Progress{stage:"evaluationReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
         }
@@ -269,10 +354,11 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dFlowEva
         if let Some(overlay) = overlay {
             overlay.retire_cold();
         }
-        let Some((emit, transient)) = hop? else {
+        let Some((mut emit, transient)) = hop? else {
             self.consumed = false;
             return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalEffect", preview: b"" });
         };
+        emit.effects.extend(semio_s_artifact_procedural_2d_preview_eval::scene_read_deadlines(&emit.extension_invocations));
         Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient, ..Default::default() } })
     
         })();
@@ -412,6 +498,7 @@ pub(super) struct Generation2dGenerationCommandWork {
     pub(super) tool_id: &'static str,
     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     pub(super) consumed: bool,
+    pub(super) form: generation::GenerationFormBuild,
 }
 
 impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dGenerationCommandWork {
@@ -421,12 +508,12 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dGenerat
 
     fn extent(
         &self,
-        _command: &Generation2dCommand,
+        command: &Generation2dCommand,
         snapshot: &Generation2dSnapshot,
-        _interaction: &protocol::InteractionState,
+        interaction: &protocol::InteractionState,
         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>,
     ) -> Option<usize> {
-        GENERATION2D_RETAINED_CAPACITY.rows_for_items(snapshot.host_snapshot.widgets.len().checked_add(2)?)
+        generation2d_bounded_extent(command, snapshot, interaction)
     }
 
     fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -437,15 +524,22 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dGenerat
         Some(size_of::<Self>())
     }
 
-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
         if self.consumed {
             return Err(Fault::from("generation2d-generation-command-work-repeated"));
         }
+        let (action, args) = generation_action(input.command).ok_or_else(|| Fault::from("generation2d-generation-command-route-rejected"))?;
+        if cx.is_cancelled() || cx.should_yield() {
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "generationForm", preview: b"" });
+        }
+        if !self.form.step(action, input.snapshot) {
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "generationForm", preview: r#"{"en":"Reading the graph inputs","de":"Eingaben des Graphen werden gelesen"}"#.as_bytes() });
+        }
         self.consumed = true;
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: None };
-        let result = prepare_command(input.command, &doc, &cfg).ok_or_else(|| Fault::from("generation2d-generation-command-route-rejected"))?;
+        let result = self.form.finish(action, args.as_ref(), &doc, &cfg);
         let mut emit = result.emit;
         if result.publishes_preview {
             let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
@@ -511,11 +605,8 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dBoundedCommandJob
         ArtifactToolPublicationContract { tool_id: "renameGeneration", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "updateGenerationValues", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "selectGeneration", lanes: &[ArtifactToolPublicationLane::Config] },
-        ArtifactToolPublicationContract { tool_id: "flowEvalTick", lanes: &[ArtifactToolPublicationLane::Transient] },
-        ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "flowDrawTextResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "flowDrawTextScan", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "moveMediaNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "addWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "removeWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -523,7 +614,96 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dBoundedCommandJob
         ArtifactToolPublicationContract { tool_id: "reorganize", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setEvalOutputs", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "importDrawingRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
 }
 //#endregion 🧵️RetainedCommands
 
+//#region 🕸️GraphEditRoute
+/// 🕸️ Admits graph gestures, a large paste among them, under the paged command wire's full bound.
+pub struct Generation2dGraphEditJobFactory {
+    pub(super) keys: Vec<ToolFactoryKey>,
+}
+
+impl Generation2dGraphEditJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: GENERATION2D_GRAPH_EDIT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for Generation2dGraphEditJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<Generation2dPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<Generation2dPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        GENERATION2D_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        generation2d_graph_edit_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_GRAPH_EDIT_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dGraphEditJobFactory {
+    type Owner = EditorApp<Generation2dPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = GENERATION2D_GRAPH_EDIT_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = GENERATION_2D_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] }];
+}
+//#endregion 🕸️GraphEditRoute
+
+//#region 📨️FlowEvalRoute
+/// 📨️ Admits the preview hop and the answers it waits for under the paged command wire's full bound.
+pub struct Generation2dFlowEvalJobFactory {
+    pub(super) keys: Vec<ToolFactoryKey>,
+}
+
+impl Generation2dFlowEvalJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: GENERATION2D_FLOW_EVAL_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for Generation2dFlowEvalJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<Generation2dPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<Generation2dPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        GENERATION2D_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        generation2d_flow_eval_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_FLOW_EVAL_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dFlowEvalJobFactory {
+    type Owner = EditorApp<Generation2dPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = GENERATION2D_FLOW_EVAL_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = GENERATION_2D_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: "flowEvalTick", lanes: &[ArtifactToolPublicationLane::Transient] },
+        ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ];
+}
+//#endregion 📨️FlowEvalRoute

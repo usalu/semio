@@ -64,13 +64,13 @@ fn original_box_fillet_cancels_or_publishes_analytic_surfaces_and_closed_preview
         cancelled.as_mut().unwrap().cancel();
         close_live_job(&mut cancelled,&mut caller,&mut born,&mut free);
         assert_eq!(counts(),before);
-        let mut refused=Some(admit_live_job(&registry,operator,input(row["refused"][2].as_f64().unwrap())));
+        let mut refused=Some(admit_live_job(&registry,operator,input(row["refused"][1].as_f64().unwrap())));
         let mut refusal = None;
         run(&mut caller,stock(),&mut born,&mut free,|cx|{
             refusal = refused.as_mut().unwrap().step(cx).err();
             Ok(())
         });
-        let error = refusal.expect("collapsed inset must be refused");
+        let error = refusal.expect("negative radius must be refused");
         assert!(format!("{error:?}").contains("all-edge fillet radius"));
         close_live_job(&mut refused,&mut caller,&mut born,&mut free);
         assert_eq!(counts(),before);
@@ -113,6 +113,18 @@ fn original_box_fillet_cancels_or_publishes_analytic_surfaces_and_closed_preview
         let query=Dictionary::new().insert("geometry",roundtrip.get("geometry").unwrap().clone());
         let volume=run_live_query(&registry,"brep.measure.volume",query,&mut caller,&mut born,&mut free);
         assert!((read_channel_number(&volume,"volume").unwrap()-row["volume"].as_f64().unwrap()).abs()<1e-9);
+        let size = fixture_xyz(&row["size"]);
+        let largest = size.into_iter().fold(f64::INFINITY, f64::min) / 2.0;
+        let core = size.map(|side| side - 2.0 * largest);
+        let rounded = core[0] * core[1] * core[2]
+            + 2.0 * largest * (core[0] * core[1] + core[1] * core[2] + core[0] * core[2])
+            + std::f64::consts::PI * largest * largest * (core[0] + core[1] + core[2])
+            + 4.0 / 3.0 * std::f64::consts::PI * largest.powi(3);
+        for amount in row["refused"].as_array().unwrap().iter().map(|amount| amount.as_f64().unwrap()).filter(|&amount| amount >= 0.0) {
+            let (codes, expected): (&[&str], f64) = if amount == 0.0 { (&["blend.amount-zero"], size.into_iter().product()) }
+                else { (if amount > largest { &["blend.amount-clamped"] } else { &[] }, rounded) };
+            assert_adjusted(&registry, fixture["operator"].as_str().unwrap(), input(amount), codes, expected, &mut caller, &mut born, &mut free);
+        }
         drop((volume, roundtrip, step, stl, obj, output, solid, raw, registry));
         let mut capture = SessionCapture::owned(session);
         for _ in 0..100000 {
@@ -481,46 +493,83 @@ fn certified_coaxial_cylinder_booleans_publish_native_solids() {
 }
 
 #[test]
-fn general_boolean_acquires_source_faces_before_the_unfunded_imprint_boundary() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️original-box-booleans.json")).unwrap();
-    let acquisition = &fixture["acquisition"];
+fn general_booleans_run_the_kernel_operation_and_equal_the_direct_operator() {
+    use semio_framework_3d_brep_boolean::BooleanOp;
+    use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error, read_geometry};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️retained-general-booleans.json")).unwrap();
     let session = Session::new();
     let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
-    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97164), Generation(17), stock(), || Some(1000), 1500, 32768);
-    let (mut born, mut free) = (0, 0);
-    let params = Dictionary::new().insert("width", number(2.0)).insert("depth", number(3.0)).insert("height", number(4.0));
-    let a = retained_boolean_result(&registry, "brep.prim3d.box", params, &mut caller, &mut born, &mut free);
-    let params = Dictionary::new().insert("radius", number(0.5)).insert("height", number(6.0));
-    let b = retained_boolean_result(&registry, "brep.prim3d.cylinder", params, &mut caller, &mut born, &mut free);
-    let input = Dictionary::new().insert("a", a.get("solid").unwrap().clone()).insert("b", b.get("solid").unwrap().clone());
-    let mut job = Some(admit_live_job(&registry, acquisition["operator"].as_str().unwrap(), input));
-    let grant = Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() };
-    let mut acquired = 0;
-    let mut refused = false;
-    for _ in 0..100 {
-        let current = job.as_ref().unwrap();
-        let acquiring = current.progress().phase == "boolean-acquire-faces";
-        let copied = current.next_step_copy_byte_demand().unwrap();
-        run(&mut caller, grant, &mut born, &mut free, |cx| {
-            match job.as_mut().unwrap().step(cx) {
-                Ok((neural_engine::OperatorJobStep::Working(_), receipt)) => {
-                    if acquiring && copied != 0 {
-                        assert_eq!(receipt.copied_bytes, copied);
-                        acquired += 1;
-                    }
-                }
-                Err(_) => refused = true,
-                _ => panic!("a curved general Boolean cannot publish before imprinting is funded"),
-            }
-            Ok(())
-        });
-        if refused { break; }
+    let size = fixture["cube"].as_f64().unwrap();
+    let cube = |size: f64, offset: [f64; 3]| session.with_kernel(|kernel| {
+        let raw = kernel.box_prim_sync(size, size, size).map_err(|error| map_kernel_error(&error))?;
+        let placed = kernel.translate_sync(&raw, offset).map_err(|error| map_kernel_error(&error))?;
+        geometry_dict(kernel, &placed)
+    }).unwrap();
+    let retained = |operator: &str, input: Dictionary| {
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97164), Generation(17), stock(), || Some(1000), 1500, 32768);
+        let (mut born, mut free) = (0, 0);
+        let output = retained_boolean_result(&registry, operator, input, &mut caller, &mut born, &mut free);
+        caller.retire(stock());
+        output
+    };
+    let measured = |output: &Dictionary| {
+        let handle = read_geometry(output, "solid").unwrap();
+        let compound = output.get("solid").and_then(Value::as_dictionary).and_then(|value| value.get("kind")).and_then(Value::as_atom).and_then(Atom::as_str) == Some("compound");
+        session.with_kernel(|kernel| {
+            let members = if compound { kernel.explode_sync(&handle).map_err(|error| map_kernel_error(&error))? } else { vec![handle.clone()] };
+            let volume = members.iter().try_fold(0.0, |sum, member| Ok::<_, neural_engine::EvalError>(sum + kernel.volume_sync(member).map_err(|error| map_kernel_error(&error))?))?;
+            Ok((volume, compound.then_some(members.len())))
+        }).unwrap()
+    };
+    let check = |a: &Dictionary, b: &Dictionary, case: &serde_json::Value| {
+        let operator = case["operator"].as_str().unwrap();
+        let op = match operator { "brep.bool.fuse" => BooleanOp::Unite, "brep.bool.cut" => BooleanOp::Cut, _ => BooleanOp::Intersect };
+        let input = Dictionary::new().insert("a", Value::Dictionary(a.clone())).insert("b", Value::Dictionary(b.clone()));
+        let direct = session.with_kernel(|kernel| {
+            let noticed = kernel.boolean_noticed_sync(&read_geometry(&input, "a")?, &read_geometry(&input, "b")?, op).map_err(|error| map_kernel_error(&error))?;
+            Ok(neural_engine::with_notices(Dictionary::new().insert("solid", Value::Dictionary(geometry_dict(kernel, &noticed.value)?)), &noticed.notices))
+        }).unwrap();
+        let output = retained(operator, input);
+        let expected = case["volume"].as_f64().unwrap();
+        for (volume, members) in [measured(&direct), measured(&output)] {
+            assert!((volume - expected).abs() <= 1e-3 * expected.max(1.0), "{operator}: {volume} is not {expected}");
+            assert_eq!(members, case.get("members").map(|count| count.as_u64().unwrap() as usize));
+        }
+        let codes = |output: &Dictionary| neural_engine::output_notices(output).into_iter().map(|found| found.notice.code).collect::<Vec<_>>();
+        assert_eq!(codes(&output), codes(&direct));
+        assert_eq!(codes(&output).first().map(|code| code.as_str()), case.get("notice").and_then(serde_json::Value::as_str));
+        output.get("solid").and_then(Value::as_dictionary).unwrap().clone()
+    };
+    let shift: [f64; 3] = fixture_xyz(&fixture["shift"]);
+    let (a, b) = (cube(size, [0.0; 3]), cube(size, shift));
+    let union = check(&a, &b, &fixture["overlap"][0]);
+    for case in &fixture["overlap"].as_array().unwrap()[1..] {
+        check(&a, &b, case);
     }
-    assert!(refused);
-    assert_eq!(acquired, (acquisition["boxFaces"].as_u64().unwrap() + acquisition["cylinderFaces"].as_u64().unwrap()) as usize);
-    assert_eq!(session.with_kernel_read(|kernel| Ok(kernel.live_handles().len())).unwrap(), 2);
-    close_live_job(&mut job, &mut caller, &mut born, &mut free);
-    caller.retire(stock());
+    check(&union, &b, &fixture["chain"]);
+    let imported = session.with_kernel(|kernel| {
+        let shape = kernel.export_shape(&read_geometry(&Dictionary::new().insert("a", Value::Dictionary(b.clone())), "a")?).map_err(|error| map_kernel_error(&error))?;
+        let handle = kernel.import_shape(&shape).map_err(|error| map_kernel_error(&error))?;
+        geometry_dict(kernel, &handle)
+    }).unwrap();
+    check(&a, &imported, &fixture["imported"]);
+    let filleted = session.with_kernel(|kernel| {
+        let handle = read_geometry(&Dictionary::new().insert("a", Value::Dictionary(a.clone())), "a")?;
+        let rounded = kernel.fillet_sync(&handle, fixture["filleted"]["radius"].as_f64().unwrap()).map_err(|error| map_kernel_error(&error))?;
+        geometry_dict(kernel, &rounded)
+    }).unwrap();
+    let tool = cube(fixture["filleted"]["tool"].as_f64().unwrap(), fixture_xyz(&fixture["filleted"]["offset"]));
+    check(&filleted, &tool, &fixture["filleted"]);
+    for name in ["separate", "disjoint"] {
+        check(&a, &cube(size, fixture_xyz(&fixture[name]["offset"])), &fixture[name]);
+    }
+    let cut = &fixture["compoundCut"];
+    let target = cube(cut["target"].as_f64().unwrap(), [0.0; 3]);
+    let tools = cut["offsets"].as_array().unwrap().iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, offset)| {
+        list.insert(index.to_string(), Value::Dictionary(cube(cut["tool"].as_f64().unwrap(), fixture_xyz(offset))))
+    });
+    let output = retained("brep.bool.compoundCut", Dictionary::new().insert("target", Value::Dictionary(target)).insert("tools", Value::Dictionary(tools)));
+    assert!((measured(&output).0 - cut["volume"].as_f64().unwrap()).abs() < 1e-9);
 }
 
 #[test]
@@ -767,15 +816,10 @@ fn original_solid_offset_preserves_sharp_box_topology_and_world_placement() {
     let cylinder = retained_boolean_result(&registry, "brep.prim3d.cylinder", input, &mut caller, &mut born, &mut free);
     let unsupported = Dictionary::new().insert("geometry", cylinder.get("solid").unwrap().clone()).insert("distance", number(0.5));
     let before = session.with_kernel_read(|kernel| Ok(kernel.live_handles().len())).unwrap();
-    for invalid in [offset_input(fixture["collapse"].as_f64().unwrap()), offset_input(0.0), unsupported] {
-        let mut job = Some(admit_live_job(&registry, operator, invalid));
-        run(&mut caller, Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() }, &mut born, &mut free, |cx| {
-            assert!(job.as_mut().unwrap().step(cx).is_err());
-            Ok(())
-        });
-        close_live_job(&mut job, &mut caller, &mut born, &mut free);
-    }
+    retained_refusal(&registry, operator, offset_input(fixture["collapse"].as_f64().unwrap()), &mut caller, &mut born, &mut free);
     assert_eq!(session.with_kernel_read(|kernel| Ok(kernel.live_handles().len())).unwrap(), before);
+    assert_adjusted(&registry, operator, offset_input(0.0), &["offset.amount-zero"], fixture["source"]["volume"].as_f64().unwrap(), &mut caller, &mut born, &mut free);
+    assert!(assert_follows_direct(&registry, operator, unsupported, &mut caller, &mut born, &mut free).is_some());
     caller.retire(stock());
 }
 
@@ -1479,6 +1523,40 @@ fn check_original_plane_split(fixture: &str, operation: u64) {
         assert!((total_volume - read_channel_number(&measure, "volume").unwrap()).abs() < 1e-10);
     }
 
+    for row in fixture["beside"].as_array().unwrap() {
+        let before = counts();
+        let output = retained_boolean_result(&registry, operator, split_input(row), &mut caller, &mut born, &mut free);
+        assert_eq!(counts(), (before.0 + 2, before.1 + 1));
+        for channel in ["positive", "negative"] {
+            let handle = semio_s_spatial_kernel_semio_session::read_geometry(&output, channel).unwrap();
+            let shape = session.with_kernel_read(|kernel| kernel.export_shape(&handle).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))).unwrap();
+            match shape.root {
+                semio_framework_3d_brep_engine::ShapeRoot::Solid(_) => assert_eq!(row["whole"], channel),
+                semio_framework_3d_brep_engine::ShapeRoot::Compound { ref solids, .. } => { assert!(solids.is_empty()); assert_ne!(row["whole"], channel); }
+                _ => panic!("original Split published another shape"),
+            }
+        }
+    }
+
+    for row in fixture["kernel"].as_array().into_iter().flatten() {
+        if row["positive"].is_object() {
+            let output = retained_boolean_result(&registry, operator, split_input(row), &mut caller, &mut born, &mut free);
+            for channel in ["positive", "negative"] {
+                let handle = semio_s_spatial_kernel_semio_session::read_geometry(&output, channel).unwrap();
+                let volume = session.with_kernel_read(|kernel| kernel.volume_sync(&handle).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))).unwrap();
+                assert!((volume - row[channel]["volume"].as_f64().unwrap()).abs() < 1e-3, "{row}: {volume}");
+            }
+        } else {
+            let mut job = Some(admit_live_job(&registry, operator, split_input(row)));
+            run(&mut caller, stock(), &mut born, &mut free, |cx| {
+                assert!(job.as_mut().unwrap().step(cx).is_ok(), "{row}");
+                Ok(())
+            });
+            job.as_mut().unwrap().cancel();
+            close_live_job(&mut job, &mut caller, &mut born, &mut free);
+        }
+    }
+
     let before = counts();
     for row in fixture["refused"].as_array().unwrap() {
         let mut refused = Some(admit_live_job(&registry, operator, split_input(row)));
@@ -1834,15 +1912,6 @@ fn original_smooth_offset_keeps_the_analytic_frame_and_retires_the_draft() {
         let input=|distance|Dictionary::new().insert("geometry",source.get("geometryOut").unwrap().clone()).insert("distance",number(distance));
         let operator="brep.solid.offsetSolid";
         let before=counts();
-        for distance in row["refused"].as_array().unwrap() {
-            let mut job=Some(admit_live_job(&registry,operator,input(distance.as_f64().unwrap())));
-            run(&mut caller,grant,&mut born,&mut free,|cx| {
-                assert!(job.as_mut().unwrap().step(cx).is_err());
-                Ok(())
-            });
-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
-            assert_eq!(counts(),before);
-        }
         let cases=row["cases"].as_array().unwrap();
         let mut draft=Some(admit_live_job(&registry,operator,input(cases[0]["distance"].as_f64().unwrap())));
         for _ in 0..100 {
@@ -1882,6 +1951,18 @@ fn original_smooth_offset_keeps_the_analytic_frame_and_retires_the_draft() {
             let mesh=run_funded_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
             mesh.validate_component_references().unwrap();
             assert_eq!(mesh.component_references["face"].len(),1);
+        }
+        for distance in row["refused"].as_array().unwrap().iter().map(|distance|distance.as_f64().unwrap()) {
+            let tube=minor+distance;
+            if tube<=0.0 {
+                assert!(assert_follows_direct(&registry,operator,input(distance),&mut caller,&mut born,&mut free).is_none());
+            } else if tube>major+1e-9 {
+                let segment=tube*tube*(std::f64::consts::PI-(major/tube).acos())+major*(tube*tube-major*major).sqrt();
+                let trimmed=std::f64::consts::TAU*(major*segment+2.0/3.0*(tube*tube-major*major).powf(1.5));
+                assert_adjusted(&registry,operator,input(distance),&["offset.self-intersection-trimmed"],trimmed,&mut caller,&mut born,&mut free);
+            } else {
+                assert!(assert_follows_direct(&registry,operator,input(distance),&mut caller,&mut born,&mut free).is_some());
+            }
         }
         assert_eq!(surface(&source_handle),initial);
     }
@@ -2258,7 +2339,7 @@ fn original_closed_spherical_shell_keeps_inward_void_and_paid_preview() {
         let before=counts();
         let operator="brep.solid.shell";
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
-        for thickness in row["refusedThicknesses"].as_array().unwrap(){
+        for thickness in row["refusedThicknesses"].as_array().unwrap().iter().filter(|thickness|thickness.as_f64().unwrap()<0.0){
             let mut refused=Some(admit_live_job(&registry,operator,shell_input(thickness.as_f64().unwrap())));
             run(&mut caller,grant,&mut born,&mut free,|cx|{assert!(refused.as_mut().unwrap().step(cx).is_err());Ok(())});
             close_live_job(&mut refused,&mut caller,&mut born,&mut free);
@@ -2314,6 +2395,10 @@ fn original_closed_spherical_shell_keeps_inward_void_and_paid_preview() {
         let query=Dictionary::new().insert("geometry",output.get("solid").unwrap().clone());
         let measure=retained_boolean_result(&registry,"brep.measure.volume",query,&mut caller,&mut born,&mut free);
         assert!((read_channel_number(&measure,"volume").unwrap()-row["volume"].as_f64().unwrap()).abs()<1e-9);
+        for thickness in row["refusedThicknesses"].as_array().unwrap().iter().map(|thickness|thickness.as_f64().unwrap()).filter(|&thickness|thickness>=0.0){
+            let codes:&[&str]=if thickness==0.0{&["offset.amount-zero"]}else{&["shell.no-cavity-left"]};
+            assert_adjusted(&registry,operator,shell_input(thickness),codes,4.0/3.0*std::f64::consts::PI*radius.powi(3),&mut caller,&mut born,&mut free);
+        }
         caller.retire(stock());
     }
 }

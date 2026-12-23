@@ -65,6 +65,8 @@ pub mod editor {
             pub mod engagement_submit;
             #[path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎥️export-video-from-deck/🦀️.rs"]
             pub mod export_video_from_deck;
+            #[path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏸️no-operation/🦀️.rs"]
             pub mod no_operation;
             #[path = "../../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️patch-tile-crops/🦀️.rs"]

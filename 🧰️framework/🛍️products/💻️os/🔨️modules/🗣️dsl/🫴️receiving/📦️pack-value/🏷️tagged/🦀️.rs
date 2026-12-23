@@ -289,6 +289,16 @@ where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueEr
         }
     }
 
+    fn step_batched(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, grant: RetainedCloneGrant, maximum_work_units: u64) -> Turn {
+        if !self.failed && !self.closing && !self.took && self.binding.is_none() {
+            if let Some(turn) = self.wire.batch(source, native, body, grant, maximum_work_units) {
+                self.failed |= turn.result.is_err();
+                return turn;
+            }
+        }
+        self.step(source, native, body, grant)
+    }
+
     fn domain_failure(&self) -> Option<&ValueError> { None }
     fn domain_failure_demand(&self) -> Result<RetirementDemand, ValueError> { Ok(Default::default()) }
     fn domain_failure_work_demand(&self) -> Result<u64, ValueError> { Ok(0) }

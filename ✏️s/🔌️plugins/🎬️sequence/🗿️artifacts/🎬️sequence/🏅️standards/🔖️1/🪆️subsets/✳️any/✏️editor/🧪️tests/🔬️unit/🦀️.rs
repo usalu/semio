@@ -204,6 +204,7 @@ use semio_framework_pack_json::json;
 use crate::editor::sequence::commands::node_graph::{node_graph_edit, set_viewport};
 use crate::editor::sequence::commands::layout::{reorganize, set_orientation};
 use crate::editor::sequence::commands::playback::{run_command, stop_command};
+use crate::editor::sequence::commands::media::{export_sequence, import_sequence_file, load_sequence_request};
 use crate::editor::sequence::commands::example::set_active_example;
 use crate::editor::sequence::panels::document::SEQUENCE_PLAY_BODY_ARTIFACT;
 use crate::editor::sequence::panels::catalogue::SEQUENCE_PLAY_BODY_CATALOGUE;
@@ -475,6 +476,9 @@ pub fn every_command() -> Vec<SequenceCommand> {
         SequenceCommand::Stop(stop_command::Stop {}),
         SequenceCommand::SetViewport(set_viewport::SetViewport { camera: SequenceCamera { x: 1.0, y: 2.0, zoom: 3.0 } }),
         SequenceCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "demo".into() }),
+        SequenceCommand::ExportSequence(export_sequence::ExportSequence { format: "csv".into() }),
+        SequenceCommand::LoadSequenceRequest(load_sequence_request::LoadSequenceRequest {}),
+        SequenceCommand::ImportSequenceFile(import_sequence_file::ImportSequenceFile { name: "a.csv".into(), payload: "id\na\n".into() }),
     ]
 }
 
@@ -842,3 +846,37 @@ async fn sequence_io_declares_the_steps_in_port() {
 }
 
 //#endregion 🔖️HostTests
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<SequencePlayApp>>(create_sequence_app).await;
+}
+
+//#region 🔖️FileCommands
+/// 📤️ LAW: every format of the export choice answers one download and leaves the document alone; the picker asks for every import extension.
+#[semio_framework_async_macros::async_test]
+async fn export_and_open_commands_answer_host_effects() {
+    use semio_plugin::Effect;
+    let mut app = context::new_app().await;
+    for format in ["csv", "tsv", "xlsx", "md", "json", "txt"] {
+        let result = context::dispatch(&mut app, SequenceCommand::ExportSequence(export_sequence::ExportSequence { format: format.into() })).await;
+        assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::DownloadMediaExport { filename, data, .. } if filename == &format!("sequence.{format}") && !data.is_empty())), "{format}: {:?}", result.requested_effects);
+    }
+    let result = context::dispatch(&mut app, SequenceCommand::LoadSequenceRequest(load_sequence_request::LoadSequenceRequest {})).await;
+    assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::RequestFileOpen { import_action, accept, .. } if import_action == "importSequenceFile" && accept == ".csv,.tsv,.xlsx,.md,.json,.txt")), "{:?}", result.requested_effects);
+}
+
+/// 📥️ LAW: an opened file replaces the steps and edges of the live document and announces what it lost.
+#[semio_framework_async_macros::async_test]
+async fn an_opened_file_replaces_the_sequence_and_names_its_losses() {
+    use semio_plugin::Effect;
+    let mut app = context::new_app().await;
+    let payload = "id,kind,note,edges\nalpha,log.print,x,\"[{\"\"id\"\":\"\"edge-7\"\",\"\"to\"\":\"\"beta\"\"}]\"\nbeta,state.set,y,\n";
+    let result = context::dispatch(&mut app, SequenceCommand::ImportSequenceFile(import_sequence_file::ImportSequenceFile { name: "steps.csv".into(), payload: payload.into() })).await;
+    assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::Notify { message } if message.contains("note"))), "{:?}", result.requested_effects);
+    let live = context::live_host_snapshot(&app).await;
+    assert_eq!(live.steps.iter().map(|step| (step.id.as_str(), step.kind.as_str())).collect::<Vec<_>>(), [("alpha", "log.print"), ("beta", "state.set")]);
+    assert_eq!(live.edges.iter().map(|edge| (edge.id.as_str(), edge.from.as_str(), edge.to.as_str())).collect::<Vec<_>>(), [("edge-7", "alpha", "beta")]);
+}
+//#endregion 🔖️FileCommands

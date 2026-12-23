@@ -1,0 +1,10 @@
+{
+  "tolerance": 1e-6,
+  "lengthTolerance": 1e-4,
+  "cases": [
+    { "name": "plane-sphere", "a": { "kind": "plane", "origin": [0, 0, 0.6], "axis": [0, 0, 1] }, "b": { "kind": "sphere", "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1 }, "marched": false, "branches": 1, "lengths": [5.026548245743669] },
+    { "name": "crossing-cylinders", "a": { "kind": "cylinder", "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1 }, "b": { "kind": "cylinder", "origin": [0, 0, 0], "axis": [1, 0, 0], "radius": 0.8 }, "marched": true, "branches": 2, "lengths": [5.327333774503368, 5.327333774503368] },
+    { "name": "sphere-pierced-off-centre", "a": { "kind": "sphere", "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1 }, "b": { "kind": "cylinder", "origin": [0.4, 0, 0], "axis": [0, 0, 1], "radius": 0.5 }, "marched": true, "branches": 2, "lengths": [3.374316760116571, 3.374316760116571] },
+    { "name": "torus-plane-oval", "a": { "kind": "torus", "origin": [0, 0, 0], "axis": [0, 0, 1], "majorRadius": 2, "minorRadius": 0.5 }, "b": { "kind": "plane", "origin": [2, 0, 0], "axis": [1, 0, 0] }, "marched": true, "branches": 1, "lengths": [6.886947971675244] }
+  ]
+}

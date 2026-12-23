@@ -20,6 +20,7 @@
 //! - No color/PBR/texture-byte concept beyond flat per-vertex RGBA -> `materials`/`textures` stay
 //!   empty, `material_id` stays `None`.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioUv;
@@ -81,6 +82,14 @@ impl ArtifactDeserializer for SemioMeshFromPly {
     type Into = SemioMeshSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        out = dropped(out, "semio.mesh-ply.elements", from.elements.iter().filter(|element| element.name != "vertex" && element.name != "face").count(), "unknown PLY elements were dropped.", "Unbekannte PLY-Elemente wurden verworfen.");
+        out = dropped(out, "semio.mesh-ply.comments", from.comments.len(), "PLY comments were dropped.", "PLY-Kommentare wurden verworfen.");
+        Ok(out)
+    }
 
     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let vertex_el = from.elements.iter().find(|e| e.name == "vertex").ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "SemioMeshFromPly: file has no 'vertex' element")))?;

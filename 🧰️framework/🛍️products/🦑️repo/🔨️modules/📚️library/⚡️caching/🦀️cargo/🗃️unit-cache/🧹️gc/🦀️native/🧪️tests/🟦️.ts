@@ -6,7 +6,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
 import cases from "./environment.json" with {type:"json"};
-import {collectNativeCargoV1,nativeChildEnvironmentV1} from "../🟦️.ts";
+import tails from "./failure-tail.json" with {type:"json"};
+import {collectNativeCargoV1,collectNativeOnceV1,nativeChildEnvironmentV1} from "../🟦️.ts";
 
 test("the environment cases have the declared shape",()=>{
  expect(new Ajv().validate({type:"object",required:["cases"],properties:{cases:{type:"array",minItems:4,items:{type:"object",required:["name","environment","workspace","expected"]}}}},cases)).toBe(true);
@@ -20,6 +21,20 @@ test("a failing collection names the reason, not the stack trace behind it",asyn
 
 test("a failing collection names the error output of the command",async()=>{
  await expect(collectNativeCargoV1("/cache",{dryRun:true,needBytes:0,run:async()=>({code:1,stdout:"",stderr:"No repository found: / lacks a package.json\n"})})).rejects.toThrow("No repository found");
+});
+
+const passing=new Ajv().compile({type:"object",required:["owner","command","stage"],properties:{stage:{enum:["running","complete"]}}});
+const progressRow=(line:string):boolean=>line.startsWith("[script] {")&&passing(JSON.parse(line.slice("[script] ".length)));
+
+for(const row of tails.cases)test(row.name,async()=>{
+ const cargo=collectNativeCargoV1("/cache",{dryRun:true,needBytes:0,run:async()=>({code:1,stdout:row.stdout.join("\n"),stderr:row.stderr.join("\n")})});
+ const once=collectNativeOnceV1("/cache",1,{run:async request=>{for(const line of row.stdout)request.onOutput(line,()=>{});for(const line of row.stderr)request.onReport(line);return{code:1};}});
+ for(const message of await Promise.all([cargo,once].map(run=>run.then(()=>"",error=>String((error as Error).message))))){
+  for(const said of row.said)expect(message).toContain(said);
+  for(const line of row.silent)expect(message).not.toContain(line);
+  expect(message.split(" | ").filter(progressRow)).toEqual([]);
+  expect(message.length).toBeLessThanOrEqual(480);
+ }
 });
 
 test.skipIf(process.platform==="win32")("the command runs in the given workspace with its language",async()=>{

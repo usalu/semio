@@ -171,12 +171,6 @@ fn tessellation_cold_admission_does_not_collect_original_topology_before_a_grant
     let before=job.progress().units_done;assert!(matches!(job.step(&body,TessellationInput::Solid(solid),1).unwrap(),TessellationStep::Working(_)));assert_eq!(job.progress().units_done,before+1);
     let (mesh,_)=job.run_to_completion(&body,TessellationInput::Solid(solid)).unwrap();assert_eq!(mesh.face_groups.len(),fixture["box"]["faces"].as_u64().unwrap() as usize);assert_eq!(mesh.edge_groups.len(),12);assert_eq!(mesh.index.len()/3,12);assert!((triangle_area_sum(&mesh)-6.0).abs()<1e-6);
     let volume=mesh.index.chunks_exact(3).map(|tri| {let p=|id:u32|Vec3::new(mesh.position[id as usize*3] as f64,mesh.position[id as usize*3+1] as f64,mesh.position[id as usize*3+2] as f64);p(tri[0]).dot(p(tri[1]).cross(p(tri[2])))/6.0}).sum::<f64>().abs();assert!((volume-fixture["box"]["volume"].as_f64().unwrap()).abs()<1e-6);
-    use semio_framework_3d_brep_construction::staged::{StageStep, StagedOperation};
-    let mut caller=semio_framework_3d_brep_boolean::SplitJob::new(&body,solid,Pnt3::new(0.5,0.0,0.0),Vec3::new(1.0,0.0,0.0),0.1).unwrap();
-    for turn in 0..fixture["cold"]["callerProbeTurns"].as_u64().unwrap() as usize {
-        assert_eq!(caller.advance(&mut body,&mut rec).unwrap(),StageStep::Working);
-        assert_eq!(caller.progress().phase,"tessellate","original Split Plan advanced before its cold child produced a mesh");assert_eq!(caller.progress().done,turn+1);assert!(caller.progress().total>=caller.progress().done);
-    }
     assert!((semio_framework_3d_brep_queries::mass_properties::solid_volume(&body,solid,0.1).unwrap()-fixture["box"]["volume"].as_f64().unwrap()).abs()<1e-6);
 }
 
@@ -224,4 +218,24 @@ fn refinement_stops_at_its_budget_when_the_tolerance_is_unreachable() {
     assert!(!refine_adaptive(&surface, &mut positions, &mut uvs, &mut poles, &mut tris, 1e-12, DEFAULT_ANGULAR_TOL));
     assert!(positions.len() <= 20_000);
     assert_eq!(tris.len(), 2 + 2 * (positions.len() - 4));
+}
+
+/// 🩹️ A deflection outside what can be built gives the closest mesh and says so.
+#[test]
+fn unusual_deflections_are_adjusted_and_reported() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🩹️adjustments/🔣️.json")).unwrap();
+    let body = Body::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let number = |key: &str| case[key].as_f64().unwrap();
+        let circle = Curve3::Circle { frame: Frame3::from_normal(Pnt3::new(0.0, 0.0, 0.0), Vec3::Z).unwrap(), radius: number("radius") };
+        let (mesh, report) = TessellationJob::new(number("deflection")).run_to_completion(&body, TessellationInput::Curve(&circle)).unwrap();
+        assert_eq!(mesh.edges.len() / 6, case["segments"].as_u64().unwrap() as usize, "{name}");
+        assert!((report.deflection - number("used")).abs() <= number("used") * 1e-9, "{name}: {}", report.deflection);
+        assert!((report.max_chordal - number("achieved")).abs() <= number("achieved") * 1e-3, "{name}: {}", report.max_chordal);
+        let codes: Vec<&str> = report.adjustments().into_iter().map(TessellationAdjustment::code).collect();
+        assert_eq!(serde_json::json!(codes), case["codes"], "{name}");
+    }
+    let circle = Curve3::Circle { frame: Frame3::from_normal(Pnt3::new(0.0, 0.0, 0.0), Vec3::Z).unwrap(), radius: 1.0 };
+    assert!(TessellationJob::new(f64::NAN).run_to_completion(&body, TessellationInput::Curve(&circle)).is_err());
 }

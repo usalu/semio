@@ -14,6 +14,10 @@ use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
 
 //#region 🔖️Ids
 pub const WFC_GRID3D_DOCUMENT_SCHEMA: &str = "s.wfc.grid3d";
+/// 📥️ The stdio kinds a `grid3d` document is read from.
+pub const WFC_GRID3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt"];
+/// 📤️ The stdio kinds a `grid3d` document is written as.
+pub const WFC_GRID3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
 //#endregion 🔖️Ids
 
 //#region 🔖️Color
@@ -80,11 +84,11 @@ impl semio_framework_dsl_record::DslField for Grid3dTileMedia {
     fn from_value(value: &semio_framework_dsl_record::FieldValue) -> Result<Self, String> {
         match value {
             semio_framework_dsl_record::FieldValue::Statements(items) if items.len() == 1 => <Grid3dTileMedia as semio_framework_dsl_record::DslVariants>::from_named_record(&items[0].0, &items[0].1).map_err(|error| error.message),
-            other => Err(format!("expected exactly 1 tagged tile media value, found {other:?}")),
+            other => Err(format!("expected exactly 1 tagged tile media value, found {other:?} / genau 1 gekennzeichneter Medienwert der Kachel erwartet, gefunden {other:?}")),
         }
     }
 fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,semio_framework_value::ValueError>{Ok(semio_framework_dsl_record::Shape::Statements(<Self as semio_framework_dsl_record::DslVariants>::variants_controlled(control)?))}
-fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError>{match value{semio_framework_dsl_record::FieldValue::Statements(items)if items.len()==1=><Self as semio_framework_dsl_record::DslVariants>::from_named_record_controlled(&items[0].0,&items[0].1,control),_=>Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"grid3d expected exactly one tagged media record"))}}
+fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError>{match value{semio_framework_dsl_record::FieldValue::Statements(items)if items.len()==1=><Self as semio_framework_dsl_record::DslVariants>::from_named_record_controlled(&items[0].0,&items[0].1,control),_=>Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"grid3d expected exactly one tagged media record / grid3d erwartet genau einen gekennzeichneten Mediendatensatz"))}}
 fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,semio_framework_value::ValueError>{semio_framework_dsl_record::native_encoding::project_statements(std::slice::from_ref(self),control)}
 fn retire_decoded(self){<Self as semio_framework_dsl_record::DslVariants>::retire_decoded_variant(self)}
 

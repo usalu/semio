@@ -1,0 +1,10 @@
+{
+  "mutation": "createRuleNode",
+  "node": {
+    "var": "m",
+    "kind": "Cap",
+    "role": "create",
+    "ensure": false,
+    "ports": []
+  }
+}

@@ -26,7 +26,7 @@ async fn choose(app: &mut FlowAppFixture, node: &str, field: &str, value: &str) 
 }
 
 async fn answer(app: &mut FlowAppFixture, request_id: &str, ok: bool, value: &str, code: &str, progress: &str) {
-    run(app, FlowCommand::FlowArtifactAnswer(FlowArtifactAnswer { request_id: request_id.into(), ok, value: value.into(), code: code.into(), progress: progress.into() })).await;
+    run(app, FlowCommand::FlowArtifactAnswer(FlowArtifactAnswer { request_id: request_id.into(), ok, value: value.into(), code: code.into(), reason: String::new(), progress: progress.into() })).await;
 }
 
 const MAXIMUM_TICKS: usize = 64;

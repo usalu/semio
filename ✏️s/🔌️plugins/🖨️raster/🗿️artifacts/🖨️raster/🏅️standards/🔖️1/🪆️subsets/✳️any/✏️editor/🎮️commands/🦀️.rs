@@ -46,7 +46,7 @@ pub mod commands {
     pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
     pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit};
     pub use semio_s_artifact_raster_raster_editor_content::{add_shape_layer, add_text_layer, commit_text_edit, edit_layer_content, rasterize_layer};
-    pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_bmp, export_tiff, export_gif, export_webp, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
+    pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
 }
 //#endregion 🪢️TaxonomyMounts
 
@@ -123,6 +123,9 @@ semio_plugin::app_commands! {
         "exportTiff" as "export-tiff" => export_tiff::ExportTiff,
         "exportGif" as "export-gif" => export_gif::ExportGif,
         "exportWebp" as "export-webp" => export_webp::ExportWebp,
+        "exportSvg" as "export-svg" => export_svg::ExportSvg,
+        "exportPdf" as "export-pdf" => export_pdf::ExportPdf,
+        "exportJson" as "export-json" => export_json::ExportJson,
         "transformLayer" as "transform-layer" => transform_layer::TransformLayer,
         "transformSelection" as "transform-selection" => transform_selection::TransformSelection,
         "nudgeLayer" as "nudge-layer" => nudge_layer::NudgeLayer,
@@ -174,7 +177,7 @@ use crate::commands::{add_guide, clear_guides, move_guide, remove_guide, set_vie
 use crate::commands::import_png;
 use crate::commands::import_png::file as import_png_file;
 use crate::commands::merge_layers;
-use crate::commands::{export_bmp, export_tiff, export_gif, export_webp};
+use crate::commands::{export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json};
 use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
 use crate::commands::arrange_layers::{group_layers, ungroup_layers, raise_layers, lower_layers, layers_to_top, layers_to_bottom, select_layer_above, select_layer_below, extend_layers_above, extend_layers_below};
 

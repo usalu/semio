@@ -1,0 +1,7 @@
+[
+  { "id": "inside-the-slice", "stop": false, "items": 4000, "elapsed": 10, "slice": 8000, "open": true },
+  { "id": "the-slice-is-spent", "stop": false, "items": 4000, "elapsed": 8000, "slice": 8000, "open": false },
+  { "id": "the-turn-yields-or-is-cancelled", "stop": true, "items": 4000, "elapsed": 10, "slice": 8000, "open": false },
+  { "id": "the-grant-ended", "stop": false, "items": 0, "elapsed": 10, "slice": 8000, "open": false },
+  { "id": "without-a-clock-one-step", "stop": false, "items": 4000, "elapsed": null, "slice": 8000, "open": false }
+]

@@ -64,3 +64,22 @@ fn original_pack_allocation_limit_respects_target_address_width() {
  receive_authored(protocol::MutationOrigin::Transaction{initiator:protocol::ForeignTarget{artifact_id:"original-initiator".into(),artifact_kind:"s.test.source".into(),dialect:Some("s.test.source@1#full".into())}});
  let label=semio_ui_locale::LocalizedLabel::from_fn(|terminology,locale|format!("{}:{}:λ🙂",terminology.as_str(),locale.as_str()));let child=semio_plugin_decl_emission::ChildEmit{genesis:Some(semio_plugin_decl_emission::ChildEmitGenesis{reference:semio_framework_artifact_reference::ArtifactRef{artifact_id:"original-genesis".into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.test.child".into(),standard:"1".into(),subset:"full".into()}},initial_pack:vec![1,2,127,255]}),owner:"parent/owner".into(),slot:"children".into(),child_id:"original-child".into(),ops:vec![vec![1,2],vec![3]],op_schema:protocol::SchemaId("s.test.child#edit".into()),labels:vec![label]};receive_authored(vec![child]);
 }
+#[test]
+fn original_pack_typed_receiving_advances_under_bounded_turns(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let bounded=&law["boundedTurns"];let number=|v:&serde_json::Value|v.as_u64().unwrap();
+ let rows:Vec<String>=(0..number(&bounded["rows"])).map(|index|format!("{index}:{}",bounded["row"].as_str().unwrap())).collect();let oracle:serde_json::Value=serde_json::from_str(&serde_json::to_string(&rows).unwrap()).unwrap();
+ for fuel in bounded["turnFuel"].as_array().unwrap().iter().map(number){for capacity in bounded["turnCapacityBytes"].as_array().unwrap().iter().map(number){
+  let input=semio_framework_value::ToValue::to_value(&rows);let mut allow=|_|true;let mut encode=semio_framework_value::NativeEncodeControl::new(1<<24,&mut allow);let mut raw=semio_framework_pack_record::intrinsic::encode_body(&input,&Default::default(),&mut encode).unwrap();
+  let g=admission_grant(size_of::<OriginalPackReceiving<Vec<String>>>());let turns=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,maximum_capacity_bytes:capacity as usize,maximum_release_bytes:1<<20,maximum_depth:128};
+  let mut caller=OriginalJobFixtureCaller::admit(OperationId(386),Generation(12),crate::original_steps::STOCK,default_now_us,u64::MAX,1<<30);let mut decoder=caller.admitted_decoder();caller.retain_dispatch().unwrap();let mut owner=None;let mut admission=Default::default();
+  assert!((0..64).any(|_|turn(&mut caller,&mut decoder,g,|cx|OriginalPackReceiving::<Vec<String>>::admit(&mut raw,Default::default(),cx,&mut admission,&mut owner))));
+  caller.renew_each_turn(fuel,u64::MAX);
+  for index in 0..262144{if turn(&mut caller,&mut decoder,turns,|cx|owner.as_mut().unwrap().advance(cx)){break}assert!(index<262143,"bounded typed receiving stalled at fuel {fuel} capacity {capacity}");}
+  caller.renew_each_turn(1<<30,u64::MAX);
+  let mut output=None;assert!((0..64).any(|_|turn(&mut caller,&mut decoder,OriginalPackReceiving::<Vec<String>>::take_grant().unwrap(),|cx|owner.as_mut().unwrap().take(cx,&mut output))));assert_eq!(serde_json::to_value(output.as_ref().unwrap()).unwrap(),oracle);
+  for index in 0..262144{if owner.as_ref().unwrap().terminal_is_empty(){break}let q=owner.as_ref().unwrap().close_grant().unwrap();turn(&mut caller,&mut decoder,q,|cx|cx.with_original_retirement(|cx|owner.as_mut().unwrap().close_step(cx)));assert!(index<262143);}
+  turn(&mut caller,&mut decoder,step_grant(OriginalPackReceiving::<Vec<String>>::release_demands()),|cx|cx.with_original_retirement(|cx|{let d=OriginalPackReceiving::<Vec<String>>::release_demands();retired(cx,d,|_|{owner.take();Ok(RetainedCloneStep::Complete(receipt(d)))})?;Ok(())}));
+  let mut close=RetainedCloneClose::default();for index in 0..262144{if output.is_none()&&close.is_empty(){break}let d=close.next_owner_demands::<Vec<String>>(output.is_some(),&None,g.maximum_copy_bytes).unwrap();turn(&mut caller,&mut decoder,step_grant(d),|cx|cx.with_original_retirement(|cx|{if close.is_empty(){begun(cx,d,|effect|close.begin_granted(&mut output,effect))?;}else{retired_poll(cx,d,|effect|close.step_granted(g.maximum_copy_bytes,effect))?;}Ok(())}));assert!(index<262143);}
+  finished(caller,&mut decoder);
+ }}
+}

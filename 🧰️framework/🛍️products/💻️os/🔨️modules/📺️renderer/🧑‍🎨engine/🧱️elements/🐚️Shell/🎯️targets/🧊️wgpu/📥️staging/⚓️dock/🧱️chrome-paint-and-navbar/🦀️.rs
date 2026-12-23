@@ -30,6 +30,7 @@ pub fn shell_sync_pill_text(pill: ShellSyncPill, is_de: bool) -> String {
             format!("{} {received_bytes}/{total_bytes} · {received_chunks}/{total_chunks}", shell_chrome_string("sync.recovering", is_de))
         }
         ShellSyncPill::Persisted => shell_chrome_string("sync.persisted", is_de).to_string(),
+        ShellSyncPill::LocalOnly => shell_chrome_string("sync.localOnly", is_de).to_string(),
         ShellSyncPill::Pending(count) => format!("{} ({count})", shell_chrome_string("sync.pending", is_de)),
         ShellSyncPill::Remote(remote) => {
             let state = match remote {

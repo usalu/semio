@@ -123,8 +123,23 @@ impl ArtifactEditor for AnimatePresentationPlayApp {
             "canvasPointerDown",
             "noMutation",
             "copyPrompt",
-            "exportVideoFromDeck"
+            "exportVideoFromDeck",
+            "exportDeck",
+            "loadDeckRequest",
+            "importDeckFile"
         ]
+    }
+
+    /// 📏️ An opened file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        match action {
+            "exportDeck" | "importDeckFile" => ANIMATE_PRESENTATION_FILE_WIRE_BYTES,
+            _ => semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES,
+        }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<PresentationCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, animate_presentation_command_maximum_raw_bytes))
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -144,7 +159,8 @@ impl ArtifactEditor for AnimatePresentationPlayApp {
             return Err(Fault::from("animate-presentation-command-payload-too-large").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, PresentationCommand::command_id, ANIMATE_PRESENTATION_RETAINED_RAW_BYTES, ANIMATE_PRESENTATION_RETAINED_WORK_ITEMS, false, |request| semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, animate_presentation_retained_reduce, animate_presentation_retained_extent))
+        let maximum_raw_bytes = animate_presentation_command_maximum_raw_bytes(&original.command);
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, PresentationCommand::command_id, maximum_raw_bytes, ANIMATE_PRESENTATION_RETAINED_WORK_ITEMS, false, |request| semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, animate_presentation_retained_reduce, animate_presentation_retained_extent))
     }
 
     /// 🎞️ `import-media` is the only reserved route presentation owns: every inbound `frames:in`
@@ -248,6 +264,9 @@ impl ArtifactEditor for AnimatePresentationPlayApp {
                     Some(value) => semio_framework_pack_json::to_json_string(value),
                 },
             })),
+            "exportDeck" => Ok(PresentationCommand::ExportDeck(export_deck::ExportDeck { format: text_arg(&["format", "value"]).unwrap_or_else(|| "pptx".into()), payload: text_arg(&["payload"]).unwrap_or_default() })),
+            "loadDeckRequest" => Ok(PresentationCommand::LoadDeckRequest(load_deck_request::LoadDeckRequest {})),
+            "importDeckFile" => Ok(PresentationCommand::ImportDeckFile(import_deck_file::ImportDeckFile { name: text_arg(&["name"]).unwrap_or_default(), payload: text_arg(&["payload"]).unwrap_or_default() })),
             other => Err(Fault::from(format!("presentation: unhandled action id {other}"))),
         }
     }
@@ -261,7 +280,7 @@ impl ArtifactEditor for AnimatePresentationPlayApp {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<PresentationMutation, PresentationConfigMutation, Self::DraftMutation>, Fault> {
-        let mut ctx = PresentationDispatchCtx { selected_ids: interaction.selection(PRESENTATION_INTERACTION_DOMAIN).ids.clone() };
+        let mut ctx = PresentationDispatchCtx { selected_ids: interaction.selection(PRESENTATION_INTERACTION_DOMAIN).ids.clone(), view_state: _view_state.cloned() };
         command.dispatch(doc, cfg, &mut ctx)
     }
 

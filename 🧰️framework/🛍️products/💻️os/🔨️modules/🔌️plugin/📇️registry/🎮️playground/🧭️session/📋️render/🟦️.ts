@@ -30,7 +30,7 @@ export function buildPlaygroundSession(variant: string, projection: GeneratedCat
   const hostMode = projectedHostPluginFilter(projection, variant);
   const playground = projection.playgrounds.find((entry) => entry.variant === variant || entry.aliases.includes(variant));
   const registryPluginId = playground?.pluginId ?? variant;
-  const entries = filterProjectedPluginRegistry(projection, hostMode ? undefined : registryPluginId);
+  const entries = filterProjectedPluginRegistry(projection, playground?.guests ? variant : hostMode ? undefined : registryPluginId);
   const inventory = registryModuleDirectories(entries);
   const host = entries.find((entry) => entry.pluginId === registryPluginId)?.host;
   return {

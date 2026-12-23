@@ -7,6 +7,19 @@ export type{IntrinsicValue as DslValue}from"@semio-tech/framework/value/schema";
 export interface FormQuestionOption {
   value: string;
   label: string;
+  src?: string;
+}
+
+/** 📏️ Optional answer bounds of one question; lengths count Unicode scalar values and `message` replaces every error text but `required`. */
+export interface FormQuestionRules {
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  minSelected?: number;
+  maxSelected?: number;
+  earliest?: string;
+  latest?: string;
+  message?: string;
 }
 
 export interface FormVectorField {
@@ -21,7 +34,11 @@ export type FormExpr =
   | { kind: 'eq'; left: FormExpr; right: FormExpr }
   | { kind: 'and'; items: FormExpr[] }
   | { kind: 'or'; items: FormExpr[] }
-  | { kind: 'truthy'; expr: FormExpr };
+  | { kind: 'truthy'; expr: FormExpr }
+  | { kind: 'not'; expr: FormExpr }
+  | { kind: 'greater'; left: FormExpr; right: FormExpr }
+  | { kind: 'less'; left: FormExpr; right: FormExpr }
+  | { kind: 'contains'; left: FormExpr; right: FormExpr };
 
 export interface FormQuestion {
   id: string;
@@ -44,6 +61,11 @@ export interface FormQuestion {
   exampleId?: string;
   params?: DslValue;
   condition?: FormExpr;
+  rules?: FormQuestionRules;
+  appearance?: string;
+  allowOther?: boolean;
+  rows?: FormQuestionOption[];
+  alt?: string;
 }
 
 export interface FormStep {
@@ -51,4 +73,8 @@ export interface FormStep {
   title: string;
   description?: string;
   blocks: FormQuestion[];
+  condition?: FormExpr;
 }
+
+/** 🧺️ The question kinds the form itself answers; every other kind is an extension. */
+export const FORM_BUILTIN_KINDS = ["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file", "email", "url", "phone", "time", "dateTime", "rating", "scale", "ranking", "matrix", "signature"] as const;

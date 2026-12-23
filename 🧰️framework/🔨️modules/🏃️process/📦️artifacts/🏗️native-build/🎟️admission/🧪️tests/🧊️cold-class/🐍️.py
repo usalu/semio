@@ -1,5 +1,5 @@
-"""🧊️ Independent Python oracle of the cold peak estimate and the external source class (standard library only), written from the prose: a unit without any measurement is estimated as base plus a per-thousand-lines share; a crate fetched from outside the workspace (its source path, with backslashes read as slashes, contains a registry, git checkout or vendor directory marker) uses the lower external base and share and may never be estimated above the budget its kind is held to; no estimate falls below the floor. The size of a unit is the number of newline bytes of the .rs files its root file reaches through `mod name;` declarations (name.rs or name/mod.rs beside a lib.rs/mod.rs/main.rs, or below a directory named after any other file); when a declared module has no file, the size is that of all .rs files below the root's directory, leaving out skipped directories and every nested directory that holds its own Cargo.toml. usage: 🐍️.py <corpus.json> prints {"estimates": [...], "sources": [...]} as JSON."""
-import json, math, sys
+"""🧊️ Independent Python oracle of the cold peak estimate and the external source class (standard library only), written from the prose: a unit without any measurement is estimated as base plus a per-thousand-lines share; a crate fetched from outside the workspace (its source path, with backslashes read as slashes, contains a registry, git checkout or vendor directory marker) uses the lower external base and share and may never be estimated above the budget its kind is held to; no estimate falls below the floor. The size of a unit is the number of newline bytes of the .rs files its root file reaches through `mod name;` declarations (name.rs or name/mod.rs beside a lib.rs/mod.rs/main.rs, or below a directory named after any other file); when a declared module has no file, the size is that of all .rs files below the root's directory, leaving out skipped directories and every nested directory of another package (it holds its own Cargo.toml, or its 📦️packages/<language> directory does). An inline module with a path mount resolves its modules below that path, taken by name. usage: 🐍️.py <corpus.json> prints {"estimates": [...], "sources": [...]} as JSON."""
+import json, math, posixpath, sys
 
 with open(sys.argv[1], encoding="utf-8") as handle:
     corpus = json.load(handle)
@@ -22,7 +22,8 @@ def external(source):
 
 
 def lines(tree):
-    files = {path: (count, mods) for path, count, mods in tree["files"]}
+    files = {path: (count, mods) for path, count, mods, *_ in tree["files"]}
+    mounts = {row[0]: row[3] for row in tree["files"] if len(row) > 3}
 
     def children(path, mods):
         parts = path.split("/")
@@ -39,14 +40,16 @@ def lines(tree):
         if path in reached:
             continue
         reached.add(path)
-        for child in children(path, files[path][1]):
+        mounted = [posixpath.normpath(posixpath.join(posixpath.dirname(path), *(at for _, at in mount["inline"]), mount["path"])) for mount in mounts.get(path, [])]
+        for child in [*children(path, files[path][1]), *(target if target in files else None for target in mounted)]:
             if child is None:
                 broken = True
             else:
                 queue.append(child)
     if not broken:
         return sum(files[path][0] for path in reached)
-    packages = {path.rsplit("/", 1)[0] for path in files if path.rsplit("/", 1)[-1] == policy["manifestFile"] and "/" in path}
+    manifests = [path.split("/")[:-1] for path in files if path.rsplit("/", 1)[-1] == policy["manifestFile"]]
+    packages = {"/".join(parts) for parts in manifests if parts} | {"/".join(parts[:-2]) for parts in manifests if len(parts) > 2 and parts[-2] == policy["packageDirectory"]}
     total = 0
     for path, (count, _) in files.items():
         parts = path.split("/")

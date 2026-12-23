@@ -1,0 +1,5 @@
+{
+  "mutation": "removeAssignment",
+  "var": "n",
+  "property": "label"
+}

@@ -10,6 +10,9 @@ use ui_contract::{SurfaceId, UiDocumentLeaseHeader, UiNodeId, UiNodeRecord, UiNo
 #[path = "🧊️canvas-content/🦀️.rs"]
 pub mod canvas_content;
 
+#[path = "🎨️paint-content/🦀️.rs"]
+pub mod paint_content;
+
 #[path = "🔖️retained-document-tree/🦀️.rs"]
 mod retained_document_tree;
 pub use retained_document_tree::{UiDocumentPageRejection, UiDocumentTree, UiDocumentTreeFault};

@@ -226,3 +226,19 @@ semio_plugin::derive_artifact_facets!(
 );
 
 pub use semio_s_artifact_norm_iso16757_mutations::mutation_bridge::*;
+
+//#region 🔖️HubEdges
+/// 🏷️ The native dialect every hub edge of this artifact starts from or ends in.
+pub const NATIVE: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.norm.iso16757", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
+
+/// 🛤️ The hub edges of this artifact: semio value both ways, semio table and document and box mesh out.
+pub fn io_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
+    static ENTRIES: std::sync::OnceLock<Vec<semio_os_kernel::io::io_mechanism::IoEntry>> = std::sync::OnceLock::new();
+    ENTRIES.get_or_init(|| semio_s_plugin_norm_io::entries::<Iso16757Snapshot>(NATIVE).into_iter().chain([semio_os_kernel::io::io_mechanism::serializer_entry::<Iso16757Snapshot, MeshHub>(NATIVE)]).collect()).as_slice()
+}
+//#endregion 🔖️HubEdges
+
+#[path = "📤️export/🧊️mesh/🦀️.rs"]
+mod export_mesh;
+pub use export_mesh::MeshHub;

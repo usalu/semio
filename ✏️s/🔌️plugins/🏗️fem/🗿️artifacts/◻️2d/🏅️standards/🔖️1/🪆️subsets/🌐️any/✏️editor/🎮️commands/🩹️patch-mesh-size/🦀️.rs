@@ -1,8 +1,9 @@
 //! 🩹️ Fem2d play app command — `patch-mesh-size`: one-field edit of a local mesh size (`size`, `radius`, `targetKind`, `targetId`, `x`, `y`).
 
-use super::add_mesh_size::resolve_target;
-use super::set_mesh_settings::{admitted, refuse, replace_mesh};
+use super::add_mesh_size::{point_value, resolve_target};
+use super::set_mesh_settings::{admitted_size, refuse};
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemMeshTarget;
+use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size::{ChangeMeshSize, Fem2dMeshSizePatch};
 use semio_s_artifact_fem_2d_mutations::standards::v1::subsets::any::schema::mutations::Fem2dMutation;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
@@ -39,9 +40,8 @@ fn kind_and_target(target: &FemMeshTarget) -> (&'static str, Option<&str>, Optio
 
 /// 🩹️ Edits one scalar or retargets one size control; the unchanged value emits nothing.
 pub fn handle(payload: &PatchMeshSize, doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
-    let current = doc.snapshot.mesh.clone().unwrap_or_default();
-    let mut mesh = current.clone();
-    let size = mesh.sizes.iter_mut().find(|size| size.id == payload.id).ok_or_else(|| refuse("fem2d.mesh-size.missing", format!("the mesh size '{}' does not exist", payload.id), &[("id", payload.id.as_str())]))?;
+    let before = doc.snapshot.mesh.as_ref().and_then(|mesh| mesh.sizes.iter().find(|size| size.id == payload.id)).ok_or_else(|| refuse("fem2d.mesh-size.missing", format!("the mesh size '{}' does not exist", payload.id), &[("id", payload.id.as_str())]))?;
+    let mut size = before.clone();
     let (kind, id, at) = kind_and_target(&size.target);
     let (mut kind, mut id, mut at) = (kind.to_string(), id.map(str::to_string), at);
     match payload.field.as_str() {
@@ -51,15 +51,39 @@ pub fn handle(payload: &PatchMeshSize, doc: &ArtifactView<'_, Fem2dSnapshot>, _c
         "targetId" => id = Some(payload.value.trim().to_string()),
         "x" => at = Some([number("x", &payload.value)?, at.map_or(0.0, |at| at[1])]),
         "y" => at = Some([at.map_or(0.0, |at| at[0]), number("y", &payload.value)?]),
+        "nodeTarget" => {
+            kind = "node".to_string();
+            id = Some(payload.value.trim().to_string());
+        }
+        "elementTarget" => {
+            kind = "element".to_string();
+            id = Some(payload.value.trim().to_string());
+        }
+        "regionTarget" => {
+            kind = "region".to_string();
+            id = Some(payload.value.trim().to_string());
+        }
+        "pointTarget" => {
+            kind = "point".to_string();
+            at = Some(point_value(&payload.value)?);
+        }
         other => return Err(refuse("fem2d.mesh-size.field", format!("'{other}' is not a mesh size field"), &[("field", other)])),
     }
-    if matches!(payload.field.as_str(), "targetKind" | "targetId" | "x" | "y") {
+    if payload.field.ends_with("Target") || matches!(payload.field.as_str(), "targetKind" | "targetId" | "x" | "y") {
         *size.target = resolve_target(doc.snapshot, &kind, id.as_deref(), at.map(|at| at[0]), at.map(|at| at[1]))?;
     }
-    if mesh == current {
+    if size == *before {
         return Ok(Emit::default());
     }
-    Ok(replace_mesh(doc, admitted(mesh)?))
+    let size = admitted_size(size)?;
+    let patch = Fem2dMeshSizePatch {
+        size: (size.size != before.size).then_some(size.size),
+        radius: size.radius.filter(|_| size.radius != before.radius),
+        clear_radius: size.radius.is_none() && before.radius.is_some(),
+        target: (size.target != before.target).then(|| size.target.as_ref().clone()),
+        ..Default::default()
+    };
+    Ok(Emit::mutations(vec![Fem2dMutation::ChangeMeshSize(ChangeMeshSize { id: size.id, patch })]))
 }
 //#endregion 🔖️PatchMeshSize
 

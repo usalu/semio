@@ -16,7 +16,8 @@
       "dist",
       ".git"
     ],
-    "manifestFile": "Cargo.toml"
+    "manifestFile": "Cargo.toml",
+    "packageDirectory": "📦️packages"
   },
   "estimates": [
     {
@@ -209,6 +210,8 @@
           []
         ]
       ]
-    }
+    },
+    {"id": "split-out-child-packages-never-count-in-the-walk", "lines": 50, "files": [["lib.rs", 10, ["ghost"]], ["own/part.rs", 40, []], ["child/📦️packages/🦀️rust/Cargo.toml", 1, []], ["child/part.rs", 5000, []], ["child/deep/more.rs", 300, []]]},
+    {"id": "inline-modules-mounted-by-path-stay-in-the-closure", "lines": 42, "files": [["lib.rs", 12, [], [{"inline": [["editor", "."], ["modes", "."]], "name": "component", "path": "mounted/file.rs"}]], ["mounted/file.rs", 30, []], ["editor/modes/unreferenced.rs", 900, []]]}
   ]
 }

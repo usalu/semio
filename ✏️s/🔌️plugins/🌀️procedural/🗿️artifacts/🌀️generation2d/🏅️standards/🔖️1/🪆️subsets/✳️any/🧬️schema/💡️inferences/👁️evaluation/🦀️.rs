@@ -1,7 +1,7 @@
 //! 👁️ The evaluated program of a generation2d document, through the same evaluation the editor exports its drawing with.
 
 use semio_framework_value::{DslValue, ValueError, ValueRefusalKind};
-use semio_s_artifact_procedural_2d_io_text::snapshot::{evaluate_generation_preview, generation_output_layers};
+use semio_s_artifact_procedural_2d_io_text::snapshot::{evaluate_generation, generation_output_layers};
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 
 /// 🪪️ The inference id.
@@ -32,7 +32,7 @@ impl semio_os_kernel::Inference<Generation2dSnapshot> for Generation2dEvaluation
 
     fn infer_checkpointed(snapshot: &Generation2dSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), ValueError>) -> Result<Self, ValueError> {
         checkpoint()?;
-        let evaluated = evaluate_generation_preview(&snapshot.host_snapshot, &Default::default());
+        let evaluated = evaluate_generation(&snapshot.host_snapshot, &Default::default()).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))?;
         if evaluated.is_empty() {
             return Ok(Self::default());
         }

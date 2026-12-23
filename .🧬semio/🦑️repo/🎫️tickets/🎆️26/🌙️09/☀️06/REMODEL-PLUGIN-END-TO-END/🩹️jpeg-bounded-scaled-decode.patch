@@ -1,0 +1,924 @@
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📷️photo/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📷️photo/🦀️.rs
+@@ -278,26 +278,34 @@
+     pub reduced_from: Option<(u32, u32)>,
+ }
+ 
+-/// 📥️ Decodes a JPEG or PNG still, turns it upright and shrinks it to `long_edge` and `pixels`. The file is kept byte for
++/// 📥️ Decodes a JPEG or PNG still, turns it upright and shrinks it to `long_edge` and `pixels`; a JPEG is decoded at the
++/// strongest DCT-domain reduction that still covers that size. The file is kept byte for
+ /// byte when it already is upright, small enough and within [`MAX_JPEG_COMPRESSED_BYTES`]; a still of either format that
+ /// would be stored above that bound is stored as a JPEG.
+ pub fn prepare_photo(bytes: Vec<u8>, mime: &str, long_edge: u32, pixels: usize) -> Result<PreparedPhoto, ImageError> {
+     let jpeg = mime.contains("jpeg") || mime.contains("jpg");
+     let metadata = if jpeg { read_jpeg_metadata(&bytes) } else { PhotoMetadata::default() };
+-    let image = if jpeg { decode_jpeg(&bytes)? } else { decode_png(&bytes)? };
+-    let source = (image.width, image.height);
++    let png_image = if jpeg { None } else { Some(decode_png(&bytes)?) };
++    let source = match &png_image {
++        Some(image) => (image.width, image.height),
++        None => jpeg_size(&bytes)?,
++    };
+     if source.0 == 0 || source.1 == 0 {
+         return Err(ImageError::Dimensions);
+     }
+     let edge = if long_edge == 0 { u32::MAX } else { long_edge };
+     let target = fitted_size(source.0, source.1, edge, pixels);
++    let image = match png_image {
++        Some(image) => image,
++        None => decode_jpeg_covering(&bytes, source, target)?,
++    };
+     let camera_name = metadata.camera_name();
+     let upright_source = if metadata.orientation >= 5 { (source.1, source.0) } else { source };
+     if metadata.orientation == 1 && target == source && bytes.len() <= MAX_JPEG_COMPRESSED_BYTES {
+         let focal_pixels = metadata.focal_length_pixels(source, source);
+         return Ok(PreparedPhoto { bytes, mime: mime.to_string(), width: source.0, height: source.1, camera_name, focal_pixels, reduced_from: None });
+     }
+-    let resized = if target == source { image } else { resize_area(&image, target.0, target.1) };
++    let resized = if target == (image.width, image.height) { image } else { resize_area(&image, target.0, target.1) };
+     let upright = apply_orientation(resized, metadata.orientation);
+     let png = if jpeg { None } else { Some(encode_png(&upright)?).filter(|encoded| encoded.len() <= MAX_JPEG_COMPRESSED_BYTES) };
+     let (bytes, mime, width, height) = match png {
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🦀️.rs
+@@ -166,11 +166,27 @@
+ /// Baseline and Huffman progressive frames decode; extended/arithmetic/lossless SOFn variants surface as
+ /// `ImageError::UnsupportedJpeg`.
+ pub fn decode_jpeg(bytes: &[u8]) -> Result<ImageRgba8, ImageError> {
+-    let snapshot = semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::decode_jpg(bytes).map_err(|error| match error {
++    let snapshot = semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::decode_jpg(bytes).map_err(jpeg_refusal)?;
++    Ok(ImageRgba8 { width: snapshot.image.width, height: snapshot.image.height, data: snapshot.image.pixels })
++}
++
++/// 📏️ Width and height of a JPEG's frame, read from its header.
++pub fn jpeg_size(bytes: &[u8]) -> Result<(u32, u32), ImageError> {
++    semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::jpg_frame_size(&bytes).map_err(jpeg_refusal)
++}
++
++/// 🔬️ Decodes a `frame` sized JPEG at the strongest DCT-domain reduction whose raster still covers `keep`.
++pub fn decode_jpeg_covering(bytes: &[u8], frame: (u32, u32), keep: (u32, u32)) -> Result<ImageRgba8, ImageError> {
++    use semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::{decode_jpg_reduced, jpg_reduction};
++    let snapshot = decode_jpg_reduced(bytes, jpg_reduction(frame, keep)).map_err(jpeg_refusal)?;
++    Ok(ImageRgba8 { width: snapshot.image.width, height: snapshot.image.height, data: snapshot.image.pixels })
++}
++
++fn jpeg_refusal(error: semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgError) -> ImageError {
++    match error {
+         semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgError::Unsupported(msg) => ImageError::UnsupportedJpeg(msg),
+         semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgError::Malformed(msg) => ImageError::Decode(msg),
+-    })?;
+-    Ok(ImageRgba8 { width: snapshot.image.width, height: snapshot.image.height, data: snapshot.image.pixels })
++    }
+ }
+ 
+ //#region 🔖️BoundedDecode
+@@ -178,9 +194,8 @@
+ /// 🧱️ Largest JPEG file of one stored still, and of the bounded still decoder. Importers lower the quality first and make
+ /// the raster smaller only when that is not enough. The reconstruction run admits still inputs up to 1 114 112 bytes.
+ pub const MAX_JPEG_COMPRESSED_BYTES: usize = 1 << 20;
+-/// 🖼️ Largest still the bounded decoder admits and the importers reduce to: a 3200 by 2400 photo. The
+-/// JPEG decoder holds one `f64` plane per component, so this keeps every decode buffer below the
+-/// 64 MiB one worker turn may release.
++/// 🖼️ Largest still the bounded decoder admits and the importers reduce to: a 3200 by 2400 photo, whose RGBA raster
++/// stays below the 64 MiB one worker turn may release.
+ pub const MAX_STILL_PIXELS: u64 = 7_680_000;
+ const COMPRESSED_ROPE_LEAF_BYTES: usize = 4_096;
+ /// ⏱️ MCUs (then RGBA output rows) one JPEG decoder microstep advances: a 4:2:0 MCU is six
+@@ -534,10 +549,9 @@
+ /// channel, so alpha is dropped and the stored colors are written as they are. Infallible for any
+ /// `ImageRgba8` (its own invariants already guarantee `data.len() == width * height * 4`).
+ pub fn encode_jpeg(image: &ImageRgba8, quality: u8) -> Vec<u8> {
+-    let mut pixels = image.data.clone();
+-    pixels.chunks_exact_mut(4).for_each(|pixel| pixel[3] = u8::MAX);
+-    let snapshot = semio_s_artifact_stdio_jpg::JpgSnapshot { image: semio_s_artifact_stdio_jpg::JpgImage { width: image.width, height: image.height, pixels, ..Default::default() }, ..Default::default() };
+-    semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::encode_jpg(&snapshot, &semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgEncodeOptions{quality:quality,..Default::default()}).expect("a valid ImageRgba8 always encodes")
++    let mut encoding = BoundedJpegEncoding::new(image.width, image.height, quality);
++    while !encoding.advance(image, usize::MAX) {}
++    encoding.finish()
+ }
+ /// 🧵️ [`encode_jpeg`] in bounded steps: every [`Self::advance`] appends a few minimum coded units.
+ #[derive(semio_framework_value::RetireOwned)]
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🔬️unit/🦀️.rs
+@@ -770,6 +770,18 @@
+ }
+ 
+ #[test]
++fn a_photo_far_above_the_kept_size_is_decoded_reduced_and_keeps_the_focal_length_of_the_stored_raster() {
++    let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
++    let phone = hex_bytes(&cases["cases"].as_array().unwrap().iter().find(|case| case["name"] == "phone").unwrap()["jpeg"]);
++    assert_eq!(jpeg_size(&phone).unwrap(), (64, 48));
++    let reduced = decode_jpeg_covering(&phone, (64, 48), (16, 12)).unwrap();
++    assert_eq!((reduced.width, reduced.height), (16, 12));
++    let photo = prepare_photo(phone, "image/jpeg", 16, 262_144).unwrap();
++    assert_eq!((photo.width, photo.height, photo.reduced_from), (12, 16, Some((48, 64))));
++    assert!((photo.focal_pixels.unwrap() - 26.0 / 36f64.hypot(24.0) * 20.0).abs() < 1e-6);
++}
++
++#[test]
+ fn the_bounded_decoder_admits_the_largest_still_the_importers_keep_as_png_and_a_1600_pixel_jpeg() {
+     assert_eq!(3_200u64 * 2_400, MAX_STILL_PIXELS);
+     let flat = |width: u32, height: u32| ImageRgba8 { width, height, data: vec![96; width as usize * height as usize * 4] };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🔮️oracles/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🔮️oracles/🦀️.rs
+@@ -8,6 +8,12 @@
+     Ok((image.width(),image.height(),image.into_raw()))
+ }
+ 
++
++/// 🎨️ Independent JPEG RGB output through the existing image test interface.
++pub fn oracle_decode_rgb(input: &[u8]) -> Result<(u32,u32,Vec<u8>),String> {
++    let image=image::load_from_memory_with_format(input,image::ImageFormat::Jpeg).map_err(|error|error.to_string())?.into_rgb8();
++    Ok((image.width(),image.height(),image.into_raw()))
++}
+ 
+ /// 🎚️ Independent image encoder controlled by an explicit physical export request.
+ pub fn oracle_encode_rgba(width:u32,height:u32,pixels:&[u8],quality:u8)->Result<Vec<u8>,String> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/💾️binary/📸️snapshot/🧮️decoded-components/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/💾️binary/📸️snapshot/🧮️decoded-components/🦀️.rs
+@@ -58,7 +58,7 @@
+         let plane_samples=frame.components.iter().try_fold(0usize,|sum,component|mcus_x.checked_mul(component.h_sampling as usize)?.checked_mul(8)?.checked_mul(mcus_y)?.checked_mul(component.v_sampling as usize)?.checked_mul(8)?.checked_add(sum)).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG plane footprint overflow"))?;
+         let pixels=width.checked_mul(height).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG pixel footprint overflow"))?;
+         let output=pixels.checked_mul(frame.components.len()).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG component output footprint overflow"))?;
+-        let working=plane_samples.checked_mul(if header.sof_marker==0xc2{10}else{8}).and_then(|bytes|bytes.checked_add(output)).and_then(|bytes|bytes.checked_add(data.len()*8)).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG component working footprint overflow"))?;
++        let working=plane_samples.checked_mul(if header.sof_marker==0xc2{3}else{1}).and_then(|bytes|bytes.checked_add(output)).and_then(|bytes|bytes.checked_add(data.len()*8)).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG component working footprint overflow"))?;
+         if working>maximum_working_bytes {return Err(refusal(ValueRefusalKind::OwnershipLimit,"JPEG planes exceed component working budget"));}
+         let component_ids=frame.components.iter().map(|component|component.id).collect();
+         let initialization_units=plane_samples.div_ceil(64);
+@@ -95,7 +95,7 @@
+             if should_cancel() {self.cancel();return Err(refusal(ValueRefusalKind::Canceled,"JPEG plane initialization cancelled"));}
+             let decoder=self.decoder.as_mut().unwrap();
+             while decoder.planes[self.plane].len()==decoder.plane_dims[self.plane].0*decoder.plane_dims[self.plane].1 {self.plane+=1;}
+-            let plane=&mut decoder.planes[self.plane];let length=(plane.len()+64).min(decoder.plane_dims[self.plane].0*decoder.plane_dims[self.plane].1);plane.resize(length,0.0);
++            let plane=&mut decoder.planes[self.plane];let length=(plane.len()+64).min(decoder.plane_dims[self.plane].0*decoder.plane_dims[self.plane].1);plane.resize(length,0);
+             self.initialized+=1;remaining-=1;
+         }
+         if remaining==0 {return Ok(None);}
+@@ -108,7 +108,7 @@
+         while remaining>0 && self.pixel<self.width*self.height {
+             if should_cancel() {self.cancel();return Err(refusal(ValueRefusalKind::Canceled,"JPEG component projection cancelled"));}
+             let decoder=self.decoder.as_ref().unwrap();let frame=&decoder.header.as_ref().unwrap().frame;let (x,y)=(self.pixel%self.width,self.pixel/self.width);
+-            for (index,component) in frame.components.iter().enumerate() {let (stride,_)=decoder.plane_dims[index];let sx=x*component.h_sampling as usize/decoder.hmax;let sy=y*component.v_sampling as usize/decoder.vmax;self.samples.push(decoder.planes[index][sy*stride+sx].round().clamp(0.0,255.0) as u8);}
++            for (index,component) in frame.components.iter().enumerate() {let (stride,_)=decoder.plane_dims[index];let sx=x*component.h_sampling as usize/decoder.hmax;let sy=y*component.v_sampling as usize/decoder.vmax;self.samples.push(decoder.planes[index][sy*stride+sx]);}
+             self.pixel+=1;remaining-=1;
+         }
+         if self.pixel<self.width*self.height {return Ok(None);}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/📈️progressive/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/📈️progressive/🦀️.rs
+@@ -10,13 +10,16 @@
+ /// 🛑️ Scans one frame may declare; libjpeg's standard scripts use fewer than twenty.
+ const PROGRESSIVE_MAXIMUM_SCANS: usize = 256;
+ 
+-/// 🧮️ One component's coefficient blocks in zigzag order, padded to whole MCUs, and the quantization table latched at
+-/// its first scan.
++/// 🧮️ One component's coefficient blocks, padded to whole MCUs, and the quantization table latched at its first scan.
++/// A block keeps the coefficients of `kept` (zigzag positions, ascending); of the others only which are nonzero, one bit
++/// each in `nonzero`, which is all a refinement scan reads of them.
+ struct ComponentCoefficients {
+     blocks_across: usize,
+     scan_across: usize,
+     scan_down: usize,
+     values: Vec<i16>,
++    nonzero: Vec<u64>,
++    kept: Vec<usize>,
+     quant: Option<[i32; 64]>,
+ }
+ 
+@@ -47,20 +50,26 @@
+ }
+ 
+ impl ProgressiveState {
+-    pub(crate) fn new(header: &JpgHeader, mcus_x: usize, mcus_y: usize) -> Result<Self, JpgError> {
++    pub(crate) fn new(header: &JpgHeader, mcus_x: usize, mcus_y: usize, transforms: &[Transform]) -> Result<Self, JpgError> {
+         let frame = &header.frame;
+         let hmax = frame.components.iter().map(|component| component.h_sampling).max().unwrap_or(1) as usize;
+         let vmax = frame.components.iter().map(|component| component.v_sampling).max().unwrap_or(1) as usize;
+         let mut components = Vec::with_capacity(frame.components.len());
+-        for component in &frame.components {
++        for (component, transform) in frame.components.iter().zip(transforms) {
++            let kept: Vec<usize> = (0..64).filter(|&z| ZIGZAG_TO_NATURAL[z] / 8 < transform.height && ZIGZAG_TO_NATURAL[z] % 8 < transform.width).collect();
+             let (h, v) = (component.h_sampling as usize, component.v_sampling as usize);
+             let (blocks_across, blocks_down) = (mcus_x * h, mcus_y * v);
++            let refused = |error| JpgError::Malformed(format!("JPEG coefficient allocation refused: {error}"));
+             let mut values = Vec::new();
+-            values.try_reserve_exact(blocks_across * blocks_down * 64).map_err(|error| JpgError::Malformed(format!("JPEG coefficient allocation refused: {error}")))?;
+-            values.resize(blocks_across * blocks_down * 64, 0);
++            values.try_reserve_exact(blocks_across * blocks_down * kept.len()).map_err(refused)?;
++            values.resize(blocks_across * blocks_down * kept.len(), 0);
++            let dropped = if kept.len() == 64 { 0 } else { blocks_across * blocks_down };
++            let mut nonzero = Vec::new();
++            nonzero.try_reserve_exact(dropped).map_err(refused)?;
++            nonzero.resize(dropped, 0);
+             let scan_across = (frame.width as usize * h).div_ceil(hmax).div_ceil(8);
+             let scan_down = (frame.height as usize * v).div_ceil(vmax).div_ceil(8);
+-            components.push(ComponentCoefficients { blocks_across, scan_across, scan_down, values, quant: None });
++            components.push(ComponentCoefficients { blocks_across, scan_across, scan_down, values, nonzero, kept, quant: None });
+         }
+         let mut state = Self { components, scan: None, scans: 0, predictors: vec![0; frame.components.len()], band_run: 0, mcus: (mcus_x, mcus_y) };
+         state.begin_scan(header, header.scan_components.iter().map(|component| (component.id, component.dc_table_id, component.ac_table_id)).collect(), header.scan_parameters)?;
+@@ -127,8 +136,14 @@
+                         } else {
+                             (scan.unit % component.scan_across, scan.unit / component.scan_across)
+                         };
+-                        let at = (row * component.blocks_across + column) * 64;
+-                        let block = &mut component.values[at..at + 64];
++                        let number = row * component.blocks_across + column;
++                        let at = number * component.kept.len();
++                        let mask = component.nonzero.get(number).copied().unwrap_or(0);
++                        let mut coefficients: [i16; 64] = std::array::from_fn(|z| (mask >> z & 1) as i16);
++                        for (slot, &z) in component.kept.iter().enumerate() {
++                            coefficients[z] = component.values[at + slot];
++                        }
++                        let block = &mut coefficients[..];
+                         if scan.start == 0 {
+                             if scan.high == 0 {
+                                 let table = header.dc_tables.get(&dc_id).ok_or_else(|| malformed("missing DC huffman table"))?;
+@@ -150,6 +165,12 @@
+                                 refine_band(reader, table, block, &scan, &mut self.band_run)?;
+                             }
+                         }
++                        for (slot, &z) in component.kept.iter().enumerate() {
++                            component.values[at + slot] = coefficients[z];
++                        }
++                        if let Some(mask) = component.nonzero.get_mut(number) {
++                            *mask = coefficients.iter().enumerate().fold(0, |mask, (z, &value)| mask | u64::from(value != 0) << z);
++                        }
+                         blocks += 1;
+                     }
+                 }
+@@ -210,7 +231,7 @@
+     }
+ 
+     /// 🖼️ Dequantizes and inverse-transforms the blocks of one MCU into the component planes.
+-    pub(crate) fn render_mcu(&self, header: &JpgHeader, mcus_x: usize, mcu: usize, planes: &mut [Vec<f64>], plane_dims: &[(usize, usize)]) -> Result<(), JpgError> {
++    pub(crate) fn render_mcu(&self, header: &JpgHeader, (mcus_x, top): (usize, usize), mcu: usize, planes: &mut [Vec<u8>], plane_dims: &[(usize, usize)], transforms: &[Transform]) -> Result<(), JpgError> {
+         for (index, component) in self.components.iter().enumerate() {
+             let sampling = &header.frame.components[index];
+             let (h, v) = (sampling.h_sampling as usize, sampling.v_sampling as usize);
+@@ -219,20 +240,16 @@
+                 None => *header.quant.get(&sampling.quant_table_id).ok_or_else(|| malformed("missing quant table"))?,
+             };
+             let (stride, _) = plane_dims[index];
++            let transform = &transforms[index];
+             for by in 0..v {
+                 for bx in 0..h {
+                     let (column, row) = ((mcu % mcus_x) * h + bx, (mcu / mcus_x) * v + by);
+-                    let at = (row * component.blocks_across + column) * 64;
++                    let at = (row * component.blocks_across + column) * component.kept.len();
+                     let mut natural = [0f64; 64];
+-                    for z in 0..64 {
+-                        natural[ZIGZAG_TO_NATURAL[z]] = f64::from(component.values[at + z]) * f64::from(quant[z]);
++                    for (slot, &z) in component.kept.iter().enumerate() {
++                        natural[ZIGZAG_TO_NATURAL[z]] = f64::from(component.values[at + slot]) * f64::from(quant[z]);
+                     }
+-                    let spatial = idct_8x8(&natural);
+-                    for r in 0..8 {
+-                        for c in 0..8 {
+-                            planes[index][(row * 8 + r) * stride + column * 8 + c] = spatial[r * 8 + c] + 128.0;
+-                        }
+-                    }
++                    store_block(&mut planes[index], stride, (column * transform.width, (row - top * v) * transform.height), &natural, transform);
+                 }
+             }
+         }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🔎️header-and-decode-entry/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🔎️header-and-decode-entry/🦀️.rs
+@@ -71,6 +71,27 @@
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn decode_jpg(data: &[u8]) -> Result<JpgSnapshot, JpgError> {
+     decode_jpg_source(&data)
++}
++
++/// 📏️ Width and height the frame header of a decodable JPEG declares, without decoding it.
++pub fn jpg_frame_size(data: &dyn JpgByteSource) -> Result<(u32, u32), JpgError> {
++    let header = parse_jpg_header(data, false)?;
++    Ok((u32::from(header.frame.width), u32::from(header.frame.height)))
++}
++
++/// 🔬️ The strongest DCT-domain reduction (8, 4, 2 or 1) whose raster of a `frame` sized JPEG still covers `keep`.
++pub fn jpg_reduction(frame: (u32, u32), keep: (u32, u32)) -> u8 {
++    [8u8, 4, 2].into_iter().find(|&denominator| frame.0.div_ceil(u32::from(denominator)) >= keep.0 && frame.1.div_ceil(u32::from(denominator)) >= keep.1).unwrap_or(1)
++}
++
++/// 📥️ [`decode_jpg`] at `1 / denominator` of the frame, see [`JpgStepDecoder::with_reduction`].
++pub fn decode_jpg_reduced(data: &[u8], denominator: u8) -> Result<JpgSnapshot, JpgError> {
++    let mut decoder = JpgStepDecoder::with_reduction(&data, u64::MAX, denominator)?;
++    loop {
++        if let Some(snapshot) = decoder.step(&data, usize::MAX)? {
++            return Ok(snapshot);
++        }
++    }
+ }
+ 
+ /// 🧩️ Decodes a JPEG directly from a bounded random-access chunk source.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🧪️tests/🧫️fixtures/🔬️scaled/🔣️.json
+@@ -0,0 +1,201 @@
++{
++ "full": {
++  "meanTolerance": 2.0,
++  "maximumTolerance": 10
++ },
++ "reduced": {
++  "meanTolerance": 3.0
++ },
++ "images": [
++  {
++   "name": "color-420",
++   "width": 65,
++   "height": 49,
++   "quality": 95,
++   "sampling": [
++    [
++     2,
++     2
++    ],
++    [
++     1,
++     1
++    ],
++    [
++     1,
++     1
++    ]
++   ]
++  },
++  {
++   "name": "color-422",
++   "width": 64,
++   "height": 40,
++   "quality": 95,
++   "sampling": [
++    [
++     2,
++     1
++    ],
++    [
++     1,
++     1
++    ],
++    [
++     1,
++     1
++    ]
++   ]
++  },
++  {
++   "name": "color-444",
++   "width": 41,
++   "height": 67,
++   "quality": 95,
++   "sampling": [
++    [
++     1,
++     1
++    ],
++    [
++     1,
++     1
++    ],
++    [
++     1,
++     1
++    ]
++   ]
++  },
++  {
++   "name": "gray",
++   "width": 72,
++   "height": 56,
++   "quality": 95,
++   "sampling": [
++    [
++     1,
++     1
++    ]
++   ]
++  }
++ ],
++ "reductions": [
++  {
++   "frame": [
++    8064,
++    6048
++   ],
++   "keep": [
++    3200,
++    2400
++   ],
++   "denominator": 2
++  },
++  {
++   "frame": [
++    5712,
++    4284
++   ],
++   "keep": [
++    3200,
++    2400
++   ],
++   "denominator": 1
++  },
++  {
++   "frame": [
++    4032,
++    3024
++   ],
++   "keep": [
++    3200,
++    2400
++   ],
++   "denominator": 1
++  },
++  {
++   "frame": [
++    4032,
++    3024
++   ],
++   "keep": [
++    1600,
++    1200
++   ],
++   "denominator": 2
++  },
++  {
++   "frame": [
++    4032,
++    3024
++   ],
++   "keep": [
++    1008,
++    756
++   ],
++   "denominator": 4
++  },
++  {
++   "frame": [
++    65,
++    49
++   ],
++   "keep": [
++    9,
++    7
++   ],
++   "denominator": 8
++  }
++ ],
++ "budgets": [
++  {
++   "name": "12-megapixel",
++   "width": 4032,
++   "height": 3024,
++   "denominator": 1,
++   "progressive": false,
++   "maximumBytes": 55000000
++  },
++  {
++   "name": "12-megapixel",
++   "width": 4032,
++   "height": 3024,
++   "denominator": 1,
++   "progressive": true,
++   "maximumBytes": 90000000
++  },
++  {
++   "name": "24-megapixel",
++   "width": 5712,
++   "height": 4284,
++   "denominator": 1,
++   "progressive": false,
++   "maximumBytes": 105000000
++  },
++  {
++   "name": "24-megapixel",
++   "width": 5712,
++   "height": 4284,
++   "denominator": 1,
++   "progressive": true,
++   "maximumBytes": 180000000
++  },
++  {
++   "name": "48-megapixel",
++   "width": 8064,
++   "height": 6048,
++   "denominator": 2,
++   "progressive": false,
++   "maximumBytes": 55000000
++  },
++  {
++   "name": "48-megapixel",
++   "width": 8064,
++   "height": 6048,
++   "denominator": 2,
++   "progressive": true,
++   "maximumBytes": 135000000
++  }
++ ]
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🪜️step-decoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🪜️step-decoder/🦀️.rs
+@@ -4,16 +4,18 @@
+ 
+ //#region Decode
+ /// 🎞️ Resumable baseline and progressive decoder: [`JpgStepDecoder::new`] parses the marker segments up to `SOS`,
+-/// then every [`JpgStepDecoder::step`] decodes at most `unit_budget` MCUs of the entropy-coded
+-/// scan (nearest-neighbor chroma upsampling for subsampled components) and, once the scan has
+-/// met its `EOI`, converts at most `unit_budget` output rows to RGBA — so a worker can hold one
+-/// fixed-cost microstep per call however large the admitted frame is. The bit reader's cursor
++/// then every [`JpgStepDecoder::step`] either decodes at most `unit_budget` MCUs or converts at most `unit_budget`
++/// finished output rows to RGBA (nearest-neighbor chroma upsampling for subsampled components), so a worker can hold
++/// one fixed-cost microstep per call however large the admitted frame is. The RGBA path keeps one MCU row of `u8`
++/// sample planes and writes it out before the next row is decoded; a progressive frame additionally keeps its `i16`
++/// coefficients until its last scan. [`JpgStepDecoder::with_reduction`] decodes in the DCT domain at 1/2, 1/4 or 1/8
++/// of the frame, keeping only the coefficients that reach the reduced raster. The bit reader's cursor
+ /// (`pos`/`acc`/`nbits`) and the DC predictors persist between steps, so a stepped decode reads
+ /// every source byte exactly as often as a one-shot decode and yields the identical raster.
+ pub struct JpgStepDecoder {
+     pub(crate) observations:Option<JpgNativeObservations>,
+     pub(crate) header: Option<Box<JpgHeader>>,
+-    pub(crate) planes: Vec<Vec<f64>>,
++    pub(crate) planes: Vec<Vec<u8>>,
+     pub(crate) plane_dims: Vec<(usize, usize)>,
+     pub(crate) hmax: usize,
+     pub(crate) vmax: usize,
+@@ -30,6 +32,13 @@
+     progressive: Option<Box<ProgressiveState>>,
+     rgba: Vec<u8>,
+     pub(crate) row: usize,
++    /// 🔲️ Samples one 8 × 8 coefficient block yields per side: 8 divided by the reduction.
++    block: usize,
++    /// 🧮️ One inverse transform per component: a subsampled axis is transformed larger where that spares upsampling.
++    transforms: Vec<Transform>,
++    /// 🎗️ The planes hold one MCU row instead of the whole frame.
++    banded: bool,
++    output: (usize, usize),
+ }
+ 
+ impl JpgStepDecoder {
+@@ -41,14 +50,27 @@
+ 
+     /// 🧮️ Checks the decoded raster extent before reserving any component planes.
+     pub fn with_pixel_limit(data: &dyn JpgByteSource, maximum_pixels: u64) -> Result<Self, JpgError> {
++        Self::with_reduction(data, maximum_pixels, 1)
++    }
++
++    /// 🔬️ Decodes at `1 / denominator` of the frame (1, 2, 4 or 8; sides round up); the pixel limit binds the reduced raster.
++    pub fn with_reduction(data: &dyn JpgByteSource, maximum_pixels: u64, denominator: u8) -> Result<Self, JpgError> {
++        if !matches!(denominator, 1 | 2 | 4 | 8) {
++            return Err(JpgError::Unsupported(format!("JPEG reduction 1/{denominator} is not one of 1, 1/2, 1/4, 1/8")));
++        }
+         let header = parse_jpg_header(data, false)?;
+-        if u64::from(header.frame.width) * u64::from(header.frame.height) > maximum_pixels {
++        let denominator = u32::from(denominator);
++        if u64::from(u32::from(header.frame.width).div_ceil(denominator)) * u64::from(u32::from(header.frame.height).div_ceil(denominator)) > maximum_pixels {
+             return Err(JpgError::Malformed(format!("JPEG exceeds the bounded {maximum_pixels}-pixel decoder envelope")));
+         }
+-        Self::from_header(header, true)
++        Self::prepared(header, true, denominator as usize)
+     }
+ 
+     pub(crate) fn from_header(header: JpgHeader, initialize: bool) -> Result<Self, JpgError> {
++        Self::prepared(header, initialize, 1)
++    }
++
++    fn prepared(header: JpgHeader, initialize: bool, denominator: usize) -> Result<Self, JpgError> {
+         let frame = &header.frame;
+         if frame.precision!=8||frame.width==0||frame.height==0||!(1..=4).contains(&frame.components.len()){return Err(JpgError::Unsupported("component decoding requires a nonempty 8-bit frame".into()));}
+         if frame.components.iter().any(|component|!(1..=4).contains(&component.h_sampling)||!(1..=4).contains(&component.v_sampling)){return Err(JpgError::Malformed("component sampling exceeds the native 1..=4 domain".into()));}
+@@ -60,21 +82,34 @@
+         let (width, height) = (frame.width as usize, frame.height as usize);
+         let mcus_x = width.div_ceil(8 * hmax);
+         let mcus_y = height.div_ceil(8 * vmax);
+-        let mut planes: Vec<Vec<f64>> = Vec::with_capacity(frame.components.len());
++        let block = 8 / denominator;
++        let banded = initialize;
++        let mut planes: Vec<Vec<u8>> = Vec::with_capacity(frame.components.len());
+         let mut plane_dims: Vec<(usize, usize)> = Vec::with_capacity(frame.components.len());
+-        for c in frame.components.iter() {
+-            let pwc = mcus_x * c.h_sampling.max(1) as usize * 8;
+-            let phc = mcus_y * c.v_sampling.max(1) as usize * 8;
++        let transforms: Vec<Transform> = frame.components.iter().map(|c| {
++            let grow = |sampling: u8, maximum: usize| {
++                let mut size = block;
++                while size < 8 && sampling.max(1) as usize * size * 2 <= maximum * block {
++                    size *= 2;
++                }
++                size
++            };
++            Transform::new(grow(c.h_sampling, hmax), grow(c.v_sampling, vmax))
++        }).collect();
++        for (c, transform) in frame.components.iter().zip(&transforms) {
++            let pwc = mcus_x * c.h_sampling.max(1) as usize * transform.width;
++            let phc = if banded { 1 } else { mcus_y } * c.v_sampling.max(1) as usize * transform.height;
+             let mut plane=Vec::new();
+             plane.try_reserve_exact(pwc*phc).map_err(|error|JpgError::Malformed(format!("JPEG plane allocation refused: {error}")))?;
+-            if initialize {plane.resize(pwc*phc,0.0);}
++            if initialize {plane.resize(pwc*phc,0);}
+             planes.push(plane);
+             plane_dims.push((pwc, phc));
+         }
+         let dc_pred = vec![0i32; frame.components.len()];
+         let pos = header.scan_start;
+-        let progressive = if header.sof_marker == 0xc2 { Some(Box::new(ProgressiveState::new(&header, mcus_x, mcus_y)?)) } else { None };
+-        Ok(Self { observations:None,header: Some(Box::new(header)), planes, plane_dims, hmax, vmax, mcus_x, mcus_y, mcu: 0, mcus_since_restart: 0, dc_pred, pos, acc: 0, nbits: 0, entropy_done: false, progressive, rgba: Vec::new(), row: 0 })
++        let progressive = if header.sof_marker == 0xc2 { Some(Box::new(ProgressiveState::new(&header, mcus_x, mcus_y, &transforms)?)) } else { None };
++        let output = (width.div_ceil(denominator), height.div_ceil(denominator));
++        Ok(Self { block, transforms, banded, output, observations:None,header: Some(Box::new(header)), planes, plane_dims, hmax, vmax, mcus_x, mcus_y, mcu: 0, mcus_since_restart: 0, dc_pred, pos, acc: 0, nbits: 0, entropy_done: false, progressive, rgba: Vec::new(), row: 0 })
+     }
+ 
+     /// ⏱️ One bounded unit of work: `Ok(None)` while decoding continues, `Ok(Some(snapshot))` once.
+@@ -87,7 +122,7 @@
+         let frame = &header.frame;
+         if !self.entropy_done {
+             let total = self.mcus_x * self.mcus_y;
+-            let end = self.mcu.saturating_add(budget).min(total);
++            let end = self.unit_end(budget);
+             let restart_interval = header.restart_interval_raw;
+             let mut br = BitReader { data, pos: self.pos, acc: self.acc, nbits: self.nbits };
+             while self.mcu < end {
+@@ -105,6 +140,7 @@
+                     let ac_tab = header.ac_tables.get(&ac_id).ok_or_else(|| JpgError::Malformed("missing AC huffman table".into()))?;
+                     let q = header.quant.get(&c.quant_table_id).ok_or_else(|| JpgError::Malformed("missing quant table".into()))?;
+                     let (pwc, _) = self.plane_dims[ci];
++                    let transform = &self.transforms[ci];
+                     for by in 0..c.v_sampling.max(1) as usize {
+                         for bx in 0..c.h_sampling.max(1) as usize {
+                             let zz = decode_block(&mut br, &mut self.dc_pred[ci], dc_tab, ac_tab)?;
+@@ -112,14 +148,9 @@
+                             for z in 0..64 {
+                                 natural[ZIGZAG_TO_NATURAL[z]] = (zz[z] * q[z]) as f64;
+                             }
+-                            let spatial = idct_8x8(&natural);
+-                            let ox = (mx * c.h_sampling.max(1) as usize + bx) * 8;
+-                            let oy = (my * c.v_sampling.max(1) as usize + by) * 8;
+-                            for r in 0..8 {
+-                                for cc in 0..8 {
+-                                    self.planes[ci][(oy + r) * pwc + (ox + cc)] = spatial[r * 8 + cc] + 128.0;
+-                                }
+-                            }
++                            let ox = (mx * c.h_sampling.max(1) as usize + bx) * transform.width;
++                            let oy = (if self.banded { 0 } else { my * c.v_sampling.max(1) as usize } + by) * transform.height;
++                            store_block(&mut self.planes[ci], pwc, (ox, oy), &natural, transform);
+                         }
+                     }
+                 }
+@@ -150,9 +181,10 @@
+             (self.pos, self.acc, self.nbits) = (reader.pos, reader.acc, reader.nbits);
+             return Ok(false);
+         }
+-        let end = self.mcu.saturating_add(budget).min(self.mcus_x * self.mcus_y);
++        let end = if self.banded { (self.mcu / self.mcus_x + 1) * self.mcus_x } else { self.mcus_x * self.mcus_y }.min(self.mcu.saturating_add(budget));
+         while self.mcu < end {
+-            state.render_mcu(header, self.mcus_x, self.mcu, &mut self.planes, &self.plane_dims)?;
++            let top = if self.banded { self.mcu / self.mcus_x } else { 0 };
++            state.render_mcu(header, (self.mcus_x, top), self.mcu, &mut self.planes, &self.plane_dims, &self.transforms)?;
+             self.mcu += 1;
+         }
+         self.entropy_done = self.mcu == self.mcus_x * self.mcus_y;
+@@ -162,47 +194,52 @@
+         Ok(self.entropy_done)
+     }
+ 
++    /// 🛑️ The MCU this unit stops before: banded planes never reach into the next MCU row.
++    fn unit_end(&self, budget: usize) -> usize {
++        let end = self.mcu.saturating_add(budget).min(self.mcus_x * self.mcus_y);
++        if self.banded { end.min((self.mcu / self.mcus_x + 1) * self.mcus_x) } else { end }
++    }
++
+     /// 🎞️ Decodes bounded MCU or output-row units into the logical RGBA snapshot.
+     pub fn step(&mut self, data: &dyn JpgByteSource, unit_budget: usize) -> Result<Option<JpgSnapshot>, JpgError> {
+         let budget=unit_budget.max(1);
+-        if !self.entropy_done {
++        let (width, height) = self.output;
++        let band = self.vmax * self.block;
++        let ready = (self.mcu / self.mcus_x.max(1) * band).min(height);
++        if self.row >= ready {
+             self.step_entropy(data,budget)?;
+-            if self.entropy_done {
+-                let frame=&self.header.as_ref().expect("active JPEG header").frame;
+-                self.rgba=vec![0;frame.width as usize*frame.height as usize*4];
+-            }
+             return Ok(None);
+         }
+         let header=self.header.as_deref().ok_or_else(||JpgError::Malformed("JPEG decoder stepped after completion".into()))?;
+         let frame=&header.frame;
+-        let (width, height) = (frame.width as usize, frame.height as usize);
++        if self.rgba.is_empty() {
++            self.rgba.try_reserve_exact(width*height*4).map_err(|error|JpgError::Malformed(format!("JPEG raster allocation refused: {error}")))?;
++            self.rgba.resize(width*height*4,0);
++        }
+         let (hmax, vmax) = (self.hmax, self.vmax);
+         let grayscale = frame.components.len() == 1;
+         let y_idx = frame.components.iter().position(|c| c.id == 1).unwrap_or(0);
+         let (cb_idx, cr_idx) = if grayscale { (None, None) } else { (frame.components.iter().position(|c| c.id == 2), frame.components.iter().position(|c| c.id == 3)) };
+-        let end = self.row.saturating_add(budget).min(height);
++        let end = self.row.saturating_add(budget).min(ready);
++        let across: Vec<usize> = frame.components.iter().zip(&self.transforms).map(|(c, transform)| c.h_sampling.max(1) as usize * transform.width).collect();
++        let down: Vec<usize> = frame.components.iter().zip(&self.transforms).map(|(c, transform)| c.v_sampling.max(1) as usize * transform.height).collect();
++        let full = hmax * self.block;
+         for y in self.row..end {
++            let top = if self.banded { y / band } else { 0 };
+             for x in 0..width {
+-                let yc = frame.components[y_idx];
+-                let (ypwc, _) = self.plane_dims[y_idx];
+-                let sy = (y * yc.v_sampling.max(1) as usize) / vmax;
+-                let sx = (x * yc.h_sampling.max(1) as usize) / hmax;
+-                let yy = self.planes[y_idx][sy * ypwc + sx];
++                let sample = |index: usize| {
++                    let (stride, _) = self.plane_dims[index];
++                    let row = y * down[index] / band - top * down[index];
++                    f64::from(self.planes[index][row * stride + x * across[index] / full])
++                };
++                let yy = sample(y_idx);
+                 let (r, g, b) = if grayscale {
+-                    let v = yy.round().clamp(0.0, 255.0) as u8;
++                    let v = yy as u8;
+                     (v, v, v)
+                 } else {
+                     let cb_idx = cb_idx.ok_or_else(|| JpgError::Malformed("missing Cb component".into()))?;
+                     let cr_idx = cr_idx.ok_or_else(|| JpgError::Malformed("missing Cr component".into()))?;
+-                    let cbc = frame.components[cb_idx];
+-                    let crc = frame.components[cr_idx];
+-                    let (cbpwc, _) = self.plane_dims[cb_idx];
+-                    let (crpwc, _) = self.plane_dims[cr_idx];
+-                    let cby = (y * cbc.v_sampling.max(1) as usize) / vmax;
+-                    let cbx = (x * cbc.h_sampling.max(1) as usize) / hmax;
+-                    let cry = (y * crc.v_sampling.max(1) as usize) / vmax;
+-                    let crx = (x * crc.h_sampling.max(1) as usize) / hmax;
+-                    ycbcr_to_rgb(yy, self.planes[cb_idx][cby * cbpwc + cbx], self.planes[cr_idx][cry * crpwc + crx])
++                    ycbcr_to_rgb(yy, sample(cb_idx), sample(cr_idx))
+                 };
+                 let idx = (y * width + x) * 4;
+                 self.rgba[idx] = r;
+@@ -221,4 +258,52 @@
+         Ok(Some(JpgSnapshot { schema: STDIO_JPG_DOCUMENT_SCHEMA.into(), image: crate::schema::snapshot::JpgImage { width: width as u32,height: height as u32,pixels: std::mem::take(&mut self.rgba),jfif_version: header.jfif_version,jfif_density_units: header.jfif_density_units,jfif_x_density: header.jfif_x_density,jfif_y_density: header.jfif_y_density,jfif_thumbnail: header.jfif_thumbnail,other_segments: header.other_segments } }))
+     }
+ }
++
++/// 📐️ A block's reconstructed samples per axis with their cosine tables.
++pub(crate) struct Transform {
++    pub(crate) width: usize,
++    pub(crate) height: usize,
++    across: [[f64; 8]; 8],
++    down: [[f64; 8]; 8],
++}
++
++impl Transform {
++    fn new(width: usize, height: usize) -> Self {
++        let table = |size: usize| std::array::from_fn(|x| std::array::from_fn(|u| ((2 * x + 1) as f64 * u as f64 * std::f64::consts::PI / (2 * size) as f64).cos()));
++        Self { width, height, across: table(width), down: table(height) }
++    }
++}
++
++/// 🧱️ Inverse-transforms one dequantized block to the transform's samples at `origin` of a `stride` wide plane; a reduced
++/// axis is the inverse of its lowest frequencies.
++pub(crate) fn store_block(plane: &mut [u8], stride: usize, origin: (usize, usize), natural: &[f64; 64], transform: &Transform) {
++    let (width, height) = (transform.width, transform.height);
++    let spatial = if width == 8 && height == 8 {
++        idct_8x8(natural)
++    } else {
++        let weight = |frequency: usize| if frequency == 0 { std::f64::consts::FRAC_1_SQRT_2 } else { 1.0 };
++        let mut out = [0f64; 64];
++        for y in 0..height {
++            for x in 0..width {
++                let mut sum = 0.0;
++                for v in 0..height {
++                    for u in 0..width {
++                        sum += weight(u) * weight(v) * natural[v * 8 + u] * transform.across[x][u] * transform.down[y][v];
++                    }
++                }
++                out[y * 8 + x] = 0.25 * sum;
++            }
++        }
++        out
++    };
++    for r in 0..height {
++        for c in 0..width {
++            plane[(origin.1 + r) * stride + origin.0 + c] = (spatial[r * 8 + c] + 128.0).round().clamp(0.0, 255.0) as u8;
++        }
++    }
++}
+ //#endregion Decode
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🪜️step-decoder/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,116 @@
++//! 🧪️ Reduced decoding and the decoder's memory bounds, against the `image` crate as an independent decoder.
++use super::*;
++
++fn scaled_fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔬️scaled/🔣️.json")).unwrap()
++}
++
++fn number(value: &serde_json::Value) -> u32 {
++    u32::try_from(value.as_u64().unwrap()).unwrap()
++}
++
++fn gradient_jpg(case: &serde_json::Value) -> (u32, u32, Vec<u8>) {
++    let (width, height) = (number(&case["width"]), number(&case["height"]));
++    let sampling = case["sampling"].as_array().unwrap();
++    let gray = sampling.len() == 1;
++    let pixels = (0..height).flat_map(|y| (0..width).flat_map(move |x| { let red = (x * 255 / width) as u8; let green = if gray { red } else { (y * 255 / height) as u8 }; let blue = if gray { red } else { 128 }; [red, green, blue, 255] })).collect();
++    let snapshot = JpgSnapshot { schema: STDIO_JPG_DOCUMENT_SCHEMA.into(), image: crate::schema::snapshot::JpgImage { width, height, pixels, ..Default::default() } };
++    let components = sampling.iter().enumerate().map(|(index, factors)| JpgEncodeComponent { id: index as u8 + 1, h_sampling: number(&factors[0]) as u8, v_sampling: number(&factors[1]) as u8 }).collect();
++    (width, height, encode_jpg(&snapshot, &JpgEncodeOptions { quality: number(&case["quality"]) as u8, components }).unwrap())
++}
++
++#[test]
++fn full_and_reduced_rasters_stay_within_tolerance_of_an_independent_decoder() {
++    let fixture = scaled_fixture();
++    for case in fixture["images"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let (width, height, bytes) = gradient_jpg(case);
++        let (_, _, oracle) = semio_s_artifact_stdio_jpg_test_oracle::standards::v_jfif_1_01::subsets::document::oracle_decode_rgb(&bytes).unwrap();
++        for denominator in [1u32, 2, 4, 8] {
++            let decoded = decode_jpg_reduced(&bytes, denominator as u8).unwrap().image;
++            assert_eq!((decoded.width, decoded.height), (width.div_ceil(denominator), height.div_ceil(denominator)), "{name} 1/{denominator}");
++            let (mut total, mut maximum) = (0.0f64, 0.0f64);
++            for y in 0..decoded.height {
++                for x in 0..decoded.width {
++                    for channel in 0..3 {
++                        let covered: Vec<f64> = (y * denominator..((y + 1) * denominator).min(height)).flat_map(|row| (x * denominator..((x + 1) * denominator).min(width)).map(move |column| (row, column))).map(|(row, column)| f64::from(oracle[((row * width + column) * 3 + channel) as usize])).collect();
++                        let difference = (f64::from(decoded.pixels[((y * decoded.width + x) * 4 + channel) as usize]) - covered.iter().sum::<f64>() / covered.len() as f64).abs();
++                        total += difference;
++                        maximum = maximum.max(difference);
++                    }
++                }
++            }
++            let mean = total / f64::from(decoded.width * decoded.height * 3);
++            let tolerance = if denominator == 1 { &fixture["full"] } else { &fixture["reduced"] };
++            assert!(mean < tolerance["meanTolerance"].as_f64().unwrap(), "{name} 1/{denominator}: mean error {mean}");
++            if denominator == 1 {
++                assert!(maximum <= tolerance["maximumTolerance"].as_f64().unwrap(), "{name}: maximum error {maximum}");
++            }
++        }
++    }
++}
++
++#[test]
++fn the_reduction_covers_the_kept_size() {
++    for case in scaled_fixture()["reductions"].as_array().unwrap() {
++        let pair = |key: &str| (number(&case[key][0]), number(&case[key][1]));
++        assert_eq!(u32::from(jpg_reduction(pair("frame"), pair("keep"))), number(&case["denominator"]), "{case}");
++    }
++    assert!(decode_jpg_reduced(&gradient_jpg(&scaled_fixture()["images"][0]).2, 3).is_err());
++}
++
++#[test]
++fn reduced_progressive_frames_match_their_baseline_twin() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📈️progressive/🔣️.json")).unwrap();
++    let hex = |value: &serde_json::Value| { let text = value.as_str().unwrap(); (0..text.len()).step_by(2).map(|at| u8::from_str_radix(&text[at..at + 2], 16).unwrap()).collect::<Vec<u8>>() };
++    for case in fixture["cases"].as_array().unwrap() {
++        for denominator in [2, 4, 8] {
++            assert_eq!(decode_jpg_reduced(&hex(&case["progressive"]), denominator).unwrap().image.pixels, decode_jpg_reduced(&hex(&case["baseline"]), denominator).unwrap().image.pixels, "{} 1/{denominator}", case["name"]);
++        }
++    }
++}
++
++/// 🏳️ A flat gray 4:2:0 JPEG of any size, written directly: the headers of a small encode with the frame size patched,
++/// then only zero differences (progressive: one DC scan).
++fn flat_jpg(width: u16, height: u16, progressive: bool) -> Vec<u8> {
++    let seed = JpgSnapshot { schema: STDIO_JPG_DOCUMENT_SCHEMA.into(), image: crate::schema::snapshot::JpgImage { width: 16, height: 16, pixels: [128, 128, 128, 255].repeat(256), ..Default::default() } };
++    let seed = encode_jpg(&seed, &JpgEncodeOptions::default()).unwrap();
++    let find = |marker: u8| seed.windows(2).position(|pair| pair == [0xFF, marker]).unwrap();
++    let (frame, scan) = (find(0xC0), find(0xDA));
++    let mut bytes = seed[..scan + 2 + usize::from(u16::from_be_bytes([seed[scan + 2], seed[scan + 3]]))].to_vec();
++    bytes[frame + 5..frame + 7].copy_from_slice(&height.to_be_bytes());
++    bytes[frame + 7..frame + 9].copy_from_slice(&width.to_be_bytes());
++    let mcus = usize::from(width).div_ceil(16) * usize::from(height).div_ceil(16);
++    if progressive {
++        bytes[frame + 1] = 0xC2;
++        let end = bytes.len();
++        bytes[end - 3..].copy_from_slice(&[0, 0, 0]);
++        bytes.resize(end + mcus * 12 / 8, 0);
++        if mcus * 12 % 8 != 0 {
++            bytes.push(0x0F);
++        }
++    } else {
++        bytes.extend([0x28, 0xA2, 0x8A, 0x00].repeat(mcus));
++    }
++    bytes.extend([0xFF, 0xD9]);
++    bytes
++}
++
++/// ⚖️ Decoding allocates at most the fixture's bound on top of the compressed file, for baseline and progressive frames.
++#[test]
++fn large_frames_decode_within_their_memory_budget() {
++    for case in scaled_fixture()["budgets"].as_array().unwrap() {
++        let progressive = case["progressive"].as_bool().unwrap();
++        let bytes = flat_jpg(number(&case["width"]) as u16, number(&case["height"]) as u16, progressive);
++        let denominator = number(&case["denominator"]);
++        let before = semio_framework_trace::retained_heap_bytes_on_this_thread();
++        semio_framework_trace::reset_heap_peak_on_this_thread();
++        let decoded = decode_jpg_reduced(&bytes, denominator as u8).unwrap().image;
++        let peak = semio_framework_trace::peak_heap_bytes_on_this_thread() - before;
++        println!("{} progressive={progressive}: peak {peak} bytes", case["name"]);
++        assert_eq!((decoded.width, decoded.height), (number(&case["width"]).div_ceil(denominator), number(&case["height"]).div_ceil(denominator)));
++        assert!(decoded.pixels.chunks_exact(4).all(|pixel| pixel == [128, 128, 128, 255]));
++        assert!(peak as u64 >= u64::from(decoded.width) * u64::from(decoded.height) * 4, "the heap witness counts no allocation in this test binary");
++        assert!(u64::try_from(peak).unwrap() <= case["maximumBytes"].as_u64().unwrap(), "{} progressive={progressive}: peak {peak} bytes", case["name"]);
++    }
++}

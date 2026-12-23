@@ -7,7 +7,7 @@ use crate::schema::snapshot::Grid2dSnapshot;
 use crate::host::inferences::*;
 use crate::standards::v1::subsets::any::schema::inferences::{shannon_entropy_over_tiles, Grid2dEntropy };
 use semio_framework_job::InteractiveJob;
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcHeuristic2d, WfcPinnedCell2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcHeuristic2d, WfcPinnedCell2d, WfcRestart2d, WfcRestartKind2d, WfcRestrictedCell2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d};
 
 fn tile(id: &str, weight: f64) -> WfcTile2d {
     WfcTile2d { id: id.into(), label: None, weight, media: WfcTileMedia2d::default(), symmetry: Default::default() }
@@ -273,7 +273,7 @@ fn a_whole_solve_grant_settles_the_solve_in_a_bounded_number_of_crossings() {
     let mut stages = std::collections::BTreeMap::<String, usize>::new();
     let completed = loop {
         crossings += 1;
-        *stages.entry(format!("{:?}", job.stage)).or_default() += 1;
+        *stages.entry(format!("{:?}", job.stage())).or_default() += 1;
         assert!(crossings <= 100_000, "the solve does not settle");
         let settled = driver.step(&mut job, fuel, |outcome| match outcome {
             Some(JobOutcomeBorrow::Complete { .. }) => Some(true),
@@ -291,4 +291,194 @@ fn a_whole_solve_grant_settles_the_solve_in_a_bounded_number_of_crossings() {
     let allowed = grant["maxWallRatioToHeadlessNative"].as_f64().expect("ratio");
     let ratio = relayed.as_secs_f64() / native.as_secs_f64();
     assert!(ratio <= allowed, "{relayed:?} against {native:?} natively ({ratio:.2}x), the law allows {allowed}x");
+}
+
+/// 🧩️ The small example of the service: one hole, one pinned and one restricted cell.
+fn served() -> Grid2dSnapshot {
+    Grid2dSnapshot {
+        masked: vec![WfcCell2d { x: 3, y: 2 }],
+        pinned: vec![WfcPinnedCell2d { x: 0, y: 0, tile_id: "ink".into() }],
+        restricted: vec![WfcRestrictedCell2d { x: 1, y: 0, tile_ids: vec!["ink".into()] }],
+        ..permissive(4, 3)
+    }
+}
+
+/// ⏭️ A later operation on the same document: new id, revision and generation.
+fn later_operation() -> semio_framework_job::Operation {
+    semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(1), semio_framework_job::Generation(2), served().seed)
+}
+
+fn served_operation() -> semio_framework_job::Operation {
+    semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), served().seed)
+}
+
+fn admitted(operation: semio_framework_job::Operation, seed: Option<u64>, checkpoint: Option<Vec<u8>>) -> Grid2dInferenceJob {
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&served());
+    <Grid2dInferenceJob as semio_plugin::RetainedInferenceJob>::admit(operation, &pack, semio_plugin::SeededInferenceRequest { seed, checkpoint }).expect("admitted")
+}
+
+fn commit_of(bytes: &[u8]) -> Grid2dInferenceCommit {
+    let text = std::str::from_utf8(bytes).expect("utf-8");
+    crate::standards::v1::subsets::any::io::text::inferences::decode_inference_value::<Grid2dInferenceCommit>(text).expect("commit shape")
+}
+
+fn finished(operation: semio_framework_job::Operation, mut job: Grid2dInferenceJob) -> Vec<(u32, u32, String)> {
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    commit_of(&driver.completed_output(&mut job, 64, 2_000_000).expect("the solve completes")).assignments
+}
+
+#[test]
+fn a_job_admitted_from_the_pack_reads_pins_restrictions_and_the_given_seed() {
+    let solve = |seed| {
+        let operation = served_operation();
+        finished(operation, admitted(operation, seed, None))
+    };
+    let own = solve(None);
+    assert_eq!(own.len(), 11, "the hole is left out");
+    for cell in [(0, 0), (1, 0)] {
+        assert!(own.contains(&(cell.0, cell.1, "ink".to_string())), "{cell:?}");
+    }
+    assert_eq!(solve(Some(served().seed)), own, "the document's own seed, given, changes nothing");
+    let replaced = solve(Some(4_242));
+    assert_eq!(solve(Some(4_242)), replaced, "the same seed gives the same result");
+    let mut reseeded = served();
+    reseeded.seed = 4_242;
+    assert_eq!(replaced, resumable_result(&reseeded).expect("solves").assignments, "a given seed replaces the document's own");
+}
+
+#[test]
+fn partial_results_name_decided_cells_only_and_grow() {
+    use semio_plugin::RetainedInferenceJob;
+    let operation = served_operation();
+    let last = finished(operation, admitted(operation, None, None));
+    let mut job = admitted(operation, None, None);
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    let mut seen = vec![0];
+    for _ in 0..100_000 {
+        let done = driver.step(&mut job, 1, |outcome| matches!(outcome, Some(semio_framework_job::JobOutcomeBorrow::Complete { .. })));
+        let (solved, total) = job.cells();
+        assert_eq!(total, 11);
+        let partial = commit_of(&job.partial().expect("partial")).assignments;
+        assert_eq!(partial.len(), solved);
+        assert!(partial.iter().all(|row| last.contains(row)), "{partial:?}");
+        assert!(solved >= seen[seen.len() - 1], "a solve without contradictions never loses a cell");
+        if solved > seen[seen.len() - 1] {
+            seen.push(solved);
+        }
+        if done {
+            break;
+        }
+    }
+    driver.close(&mut job);
+    assert_eq!(seen.last(), Some(&11));
+    assert!(seen.len() > 2, "cells arrive over several turns: {seen:?}");
+}
+
+#[test]
+fn a_partial_result_with_long_quoted_tile_ids_stays_bounded_and_still_counts_every_cell() {
+    use semio_plugin::RetainedInferenceJob;
+    let long = |id: &str| format!("{id}{}", "\"".repeat(1_000));
+    let mut snapshot = Grid2dSnapshot { width: 20, height: 20, ..served() };
+    for tile in &mut snapshot.tiles {
+        tile.id = long(&tile.id);
+    }
+    for rule in &mut snapshot.rules {
+        rule.tile_a_id = long(&rule.tile_a_id);
+        rule.tile_b_id = long(&rule.tile_b_id);
+    }
+    snapshot.pinned[0].tile_id = long("ink");
+    snapshot.restricted[0].tile_ids = vec![long("ink")];
+    let operation = served_operation();
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&snapshot);
+    let mut job = <Grid2dInferenceJob as RetainedInferenceJob>::admit(operation, &pack, semio_plugin::SeededInferenceRequest::default()).expect("admitted");
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    for _ in 0..100_000 {
+        driver.step(&mut job, 1, |_| ());
+        if job.cells().0 == 399 {
+            break;
+        }
+    }
+    let partial = job.partial().expect("partial");
+    assert!(partial.len() <= WFC_GRID2D_PARTIAL_MAXIMUM_TEXT_BYTES, "{}", partial.len());
+    let named = commit_of(&partial).assignments.len();
+    assert!((200..300).contains(&named), "{named}");
+    assert_eq!(job.cells(), (399, 399));
+    driver.close(&mut job);
+}
+
+#[test]
+fn a_checkpoint_of_a_run_resumes_to_the_same_result() {
+    use semio_framework_job::JobOutcomeBorrow;
+    let operation = served_operation();
+    let mut job = admitted(operation, None, None);
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    let checkpoint = (0..100_000)
+        .find_map(|_| {
+            driver.step(&mut job, 1, |outcome| match outcome {
+                Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => Some((0..state.page_count()).flat_map(|index| state.page(index).expect("page").to_vec()).collect::<Vec<u8>>()),
+                _ => None,
+            })
+        })
+        .expect("the run publishes a checkpoint");
+    driver.close(&mut job);
+    let resumed = later_operation();
+    assert_eq!(finished(resumed, admitted(resumed, None, Some(checkpoint))), finished(operation, admitted(operation, None, None)), "a checkpoint resumes under a new operation, revision and generation");
+}
+
+/// 🔁️ One turn as the host takes it, under one unit of loaned work.
+fn turned(driver: &mut semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver, job: &mut Grid2dInferenceJob) -> semio_plugin::InferenceJobTurn {
+    let mut reached = None;
+    driver
+        .turn(|cx| {
+            let deadline = cx.original_absolute_deadline_us();
+            cx.with_original_work_loan(1, deadline, |cx| {
+                reached = Some(<Grid2dInferenceJob as semio_plugin::RetainedInferenceJob>::turn(job, cx)?);
+                Ok(())
+            })
+        })
+        .expect("the turn runs");
+    reached.expect("one turn result")
+}
+
+#[test]
+fn turns_reach_a_checkpoint_and_the_complete_result() {
+    use semio_plugin::InferenceJobTurn;
+    let operation = served_operation();
+    let mut job = admitted(operation, None, None);
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    let mut checkpoint = None;
+    let complete = (0..100_000)
+        .find_map(|_| match turned(&mut driver, &mut job) {
+            InferenceJobTurn::Working => None,
+            InferenceJobTurn::Checkpoint(bytes) => {
+                checkpoint = Some(bytes);
+                None
+            }
+            InferenceJobTurn::Complete(bytes) => Some(bytes),
+            InferenceJobTurn::Refused => panic!("a satisfiable run is not refused"),
+        })
+        .expect("the run completes");
+    driver.close(&mut job);
+    let assignments = commit_of(&complete).assignments;
+    assert_eq!(assignments, finished(operation, admitted(operation, None, None)));
+    let resumed = later_operation();
+    assert_eq!(finished(resumed, admitted(resumed, None, Some(checkpoint.expect("a checkpoint on the way")))), assignments);
+}
+
+#[test]
+fn a_turn_of_a_cancelled_run_is_refused() {
+    use semio_plugin::InferenceJobTurn;
+    let operation = served_operation();
+    let mut job = admitted(operation, None, None);
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    assert!(matches!(turned(&mut driver, &mut job), InferenceJobTurn::Working));
+    job.begin_close();
+    assert!((0..4096).any(|_| matches!(turned(&mut driver, &mut job), InferenceJobTurn::Refused)), "cancellation ends the run");
+    driver.close(&mut job);
+}
+
+#[test]
+fn an_unreadable_pack_is_refused_by_name() {
+    let refusal = <Grid2dInferenceJob as semio_plugin::RetainedInferenceJob>::admit(served_operation(), b"not a pack", semio_plugin::SeededInferenceRequest::default()).err().expect("refused");
+    assert!(refusal.starts_with("grid2d-document:"), "{refusal}");
 }

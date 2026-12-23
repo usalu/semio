@@ -107,6 +107,11 @@
       "de": "Nichts wurde geändert: Das würde eine Größenbegrenzung des Dokuments überschreiten."
     },
     {
+      "code": "mutation.closed",
+      "en": "The form is closed and takes no more responses.",
+      "de": "Das Formular ist geschlossen und nimmt keine Antworten mehr an."
+    },
+    {
       "code": "plugin.media.schema-mismatch",
       "en": "This input is a {found} document, but only {expected} documents can be loaded here.",
       "de": "Diese Eingabe ist ein {found}-Dokument, hier lassen sich aber nur {expected}-Dokumente laden."
@@ -563,8 +568,8 @@
     },
     {
       "code": "file-import.size",
-      "en": "This file is larger than this import takes. Pick a smaller file, or export less into it.",
-      "de": "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."
+      "en": "This file is too large to import: about {offered} KiB are transferred and at most {maximum} KiB are taken, because the whole file has to arrive as one request. Pick a smaller file, or export less into it.",
+      "de": "Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen und höchstens {maximum} KiB angenommen, weil die ganze Datei als eine Anfrage ankommen muss. Wähle eine kleinere Datei oder exportiere weniger hinein."
     },
     {
       "code": "file-import.gap",

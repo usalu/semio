@@ -74,7 +74,7 @@ use semio_framework_3d::mesh::HalfedgeMesh;
 pub fn snapshot_from_mesh_json(mesh_json: &str, object_id: &str, object_name: &str) -> LowpolySnapshot {
     LowpolySnapshot {
         schema: LOWPOLY_DOCUMENT_SCHEMA.into(),
-        objects: vec![LowpolyObject { mesh_state:None,
+        objects: vec![LowpolyObject { texture_size: None, mesh_state:None,
             id: object_id.into(),
             name: object_name.into(),
             transform: LowpolyTransform::default(),
@@ -83,6 +83,7 @@ pub fn snapshot_from_mesh_json(mesh_json: &str, object_id: &str, object_name: &s
             paint_layers: vec![LowpolyPaintLayer::new("Base")],
             mesh_content: mesh_json.into(),
         }],
+        groups: Vec::new(),
     }
 }
 

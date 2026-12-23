@@ -336,6 +336,15 @@ where P:Clone+ToValue+FromValue+ArtifactPack+semio_os_store_text_io::ArtifactSto
     async fn redo(&mut self, identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
         ReferenceSpaceMember::redo(&mut self.0, identity).await
     }
+    fn mutation_vocabulary(&self) -> (&'static [semio_os_spr::MutationLeafDescriptor], &'static [&'static str]) {
+        ReferenceSpaceMember::mutation_vocabulary(&self.0)
+    }
+    fn op_of_payload(&self, kind: &str, payload: semio_framework_value::DslValue) -> Result<Vec<u8>, String> {
+        ReferenceSpaceMember::op_of_payload(&self.0, kind, payload)
+    }
+    fn holds_transaction(&self, id: &str) -> bool {
+        ReferenceSpaceMember::holds_transaction(&self.0, id)
+    }
     async fn preview_wire(&self, ops: &[Vec<u8>]) -> Vec<semio_os_spr::MutationMessage> {
         ReferenceSpaceMember::preview_wire(&self.0, ops).await
     }

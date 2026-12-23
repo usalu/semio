@@ -62,11 +62,6 @@ pub mod examples {
 pub mod editor {
     #[path = "."]
     pub mod forms {
-        #[path = "../../../../✏️editor/📚️examples/🎬️demo-session/🦀️.rs"]
-        pub mod demo_session;
-        #[cfg(test)]
-        #[path = "../../../../✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"]
-        pub mod example;
         #[path = "."]
         pub mod presence {
             #[path = "../../../../✏️editor/👥️presence/🧬️schema/🦀️.rs"]

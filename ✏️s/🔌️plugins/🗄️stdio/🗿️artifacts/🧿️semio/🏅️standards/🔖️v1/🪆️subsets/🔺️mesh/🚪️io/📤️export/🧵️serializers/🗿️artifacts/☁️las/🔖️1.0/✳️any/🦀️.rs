@@ -22,6 +22,7 @@
 //!   `f64` positions realistically carry, but SOME quantization is an inherent, real LAS property,
 //!   not an artifact of this codec — never claimed to be bit-exact.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_las::schema::snapshot::{LasHeader, LasPoint};
 use semio_s_artifact_stdio_las::LasSnapshot;
@@ -38,6 +39,20 @@ impl ArtifactSerializer for SemioMeshToLas {
     type Into = LasSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::serialize(from).await?);
+        let primitives: Vec<_> = from.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+        out = dropped(out, "semio.mesh-las.connectivity", primitives.iter().filter(|primitive| primitive.topology != SemioTopology::Points).count(), "primitives lost their lines or triangles; only the points remain.", "Primitive haben ihre Linien oder Dreiecke verloren; nur die Punkte bleiben.");
+        out = dropped(out, "semio.mesh-las.normals", primitives.iter().filter(|primitive| !primitive.normals.is_empty()).count(), "primitives lost their vertex normals.", "Primitive haben ihre Eckpunktnormalen verloren.");
+        out = dropped(out, "semio.mesh-las.uvs", primitives.iter().filter(|primitive| !primitive.uvs.is_empty()).count(), "primitives lost their texture coordinates.", "Primitive haben ihre Texturkoordinaten verloren.");
+        out = dropped(out, "semio.mesh-las.materials", from.materials.len(), "materials were dropped.", "Materialien wurden verworfen.");
+        out = dropped(out, "semio.mesh-las.textures", from.textures.len(), "textures were dropped.", "Texturen wurden verworfen.");
+        out = dropped(out, "semio.mesh-las.primitives", primitives.len().saturating_sub(1), "primitive or mesh boundaries were merged away.", "Primitiv- oder Netzgrenzen sind beim Zusammenführen entfallen.");
+        out = dropped(out, "semio.mesh-las.quantized", primitives.iter().map(|primitive| primitive.positions.len()).sum(), "points were rounded to the LAS grid of 0.0001 units.", "Punkte wurden auf das LAS-Raster von 0,0001 Einheiten gerundet.");
+        Ok(out)
+    }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let mut points = Vec::new();

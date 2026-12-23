@@ -39,12 +39,14 @@ pub mod extensions {
 }
 
 pub use semio_os_flow_drawing::{
+    answer_drawing_scene_read, await_drawing_export, drawing_scene_answer_of, drawing_scene_deadline, expire_drawing_scene_read, take_drawing_exports, DRAWING_SCENE_NO_ANSWER, DRAWING_SCENE_PAGE_DEADLINE_MS, DRAWING_SCENE_PAGE_RETRIES,
+    accept_drawing_scene_page, begin_drawing_scene_read, drawing_scene_json, drawing_scene_page, drawing_scene_page_of, drawing_scene_read, drawing_scene_request_json, follow_drawing_scene_page, next_drawing_scene_request, read_owned_drawing_scenes, retry_refused_drawing_scenes, evaluated_drawing_handles, forget_drawing_scene_read, refuse_drawing_scene, DrawingScenePage, DrawingSceneRead, DRAWING_SCENE_PAGE_BYTES,
     Affine2D, boolean_segments_json, decode_rectangle_projection, dispose_drawing, DrawingEngine, drawing_node_segments_json, DrawingFontFamily,
     DrawingHandle, DrawingKernel, DrawingKind, DrawingNode, DrawingPackRead, DrawingReadState, DrawingReadStep,
     DrawingScene, DrawingStore, DrawingTextDecimal, DrawingTextRead, DrawingTextSource, DrawingTextTransfer,
     DrawingTextTransferOutput, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step,
-    drawing_text_take, encode_rectangle_projection, export_pdf_json, export_svg_json, FillStyle, GradientStop,
-    LineCap, LineJoin, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES, render_scene_json,
+    drawing_text_take, encode_rectangle_projection, export_pdf_json, export_svg_json, FillRule, FillStyle, GradientStop,
+    LineCap, LineJoin, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY, render_scene_json,
     retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, SceneNode, StrokeStyle, TextSceneView, with_drawing_kernel,
 };
 
@@ -57,7 +59,7 @@ pub use semio_os_flow_operators::{
     flow_app_catalogue_json_shared, flow_catalogue_sections, FLOW_EXTENSION_CONTRIBUTIONS_MAXIMUM_BYTES, FLOW_EXTENSION_CONTRIBUTIONS_MAXIMUM_PAGES, flow_extension_invocation_address, flow_extension_registry,
     flow_extension_registry_generation, FLOW_LOD_MODE_AUTOMATIC, flow_neuron_kind_info_map, flow_neuron_kind_infos_ref, FlowNeuronKindInfosRef, flow_neuron_kind_infos_json, flow_operator_catalogue_json,
     flow_operator_catalogue_records, flow_operator_registry, flow_palette_catalogue_sections, FlowAppCatalogue, FlowExtensionAddressMiss, FlowExtensionInfo,
-    FlowExtensionManifestRejection, FlowExtensionSpec, host_flow_extension_contributions_pending_bytes, install_flow_extension, install_flow_extension_manifest, flow_conversion_between, flow_extension_changes, flow_extension_diagnostics, flow_extension_surfaces, flow_node_extension, stamp_flow_node_extension,
+    FlowExtensionManifestRejection, FlowExtensionSpec, host_flow_extension_contributions_pending_bytes, install_flow_extension, install_flow_extension_manifest, flow_conversion_between, flow_conversion_between_nodes, flow_conversion_for_types, flow_extension_changes, flow_extension_diagnostics, flow_extension_surfaces, flow_node_extension, stamp_flow_node_extension,
     installed_flow_extensions, installed_flow_extensions_shared, next_flow_extension_registry_retirement_demands, register_linked_flow_extension_installer, reset_host_flow_extension_contributions_pages,
     retire_flow_extension_registries_step, seed, seed_flow_eval_node_cache, sync_host_flow_extension_contributions, sync_host_flow_extension_contributions_page, uninstall_flow_extension, unregister_linked_flow_extension_installer,
 };
@@ -101,14 +103,14 @@ pub use semio_os_flow_host_session::{
     reset_flow_eval_publication_ledger, reset_flow_eval_step_ledger, retire_invocation_reply_cold, unserved_flow_operator_kinds, on_demand_node_kind_requests, ON_DEMAND_REQUEST_TOPIC, initial_flow_status_json,
 };
 
-pub use semio_os_flow_host_preview_status::{PreviewChainStatus, PreviewEvalOutcome, PreviewEvalPhase, PreviewEvalProgress, PreviewEvalStatus, PreviewTessellateOutcome, PreviewTessellatePhase, PreviewTessellateProgress, PreviewTessellateStatus};
+pub use semio_os_flow_host_preview_status::{PreviewChainStatus, PreviewEvalOutcome, PreviewEvalPhase, PreviewEvalProgress, PreviewEvalStatus, PreviewTessellateOutcome, PreviewTessellatePhase, PreviewTessellateProgress, PreviewTessellateStatus, running_notices};
 
 pub use semio_os_flow_host_invocation as invocation_publication;
 pub use semio_os_flow_host_invocation::{FlowInvocationIdentity, FlowInvocationOrigin, FlowInvocationOriginLease};
 
 pub use semio_os_flow_host_receiving::{FlowEvaluationReplyAddress, FlowEvaluationReplyIntakeSource, FlowEvaluationReplyReceiver, FlowPreviewCompletedAddress, FlowPreviewCompletedIntakeSource, FlowPreviewCompletedReceiver, FlowPreviewLedgerFold};
 
-pub use semio_os_flow_host::{flow_node_names,FlowPendingDispatchWork,FlowPendingDispatchStep,FlowOriginLookupWork,FlowOriginLookupOutcome,FlowAuthoringWork,FlowAuthoringRequest,FlowAuthoringOutcome,FlowAuthoringSerials,FlowTextCopyWork,FlowSynapseFieldsWork};
+pub use semio_os_flow_host::{flow_label_nodes,flow_node_names,FlowPendingDispatchWork,FlowPendingDispatchStep,FlowOriginLookupWork,FlowOriginLookupOutcome,FlowAuthoringWork,FlowAuthoringRequest,FlowAuthoringOutcome,FlowAuthoringSerials,FlowTextCopyWork,FlowSynapseFieldsWork};
 
 pub use semio_os_flow_host_read::FlowLayoutEntryWork;
 

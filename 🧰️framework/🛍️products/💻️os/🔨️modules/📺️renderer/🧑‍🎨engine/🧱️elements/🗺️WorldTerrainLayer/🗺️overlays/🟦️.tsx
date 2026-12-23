@@ -1,5 +1,6 @@
-import { BufferAttribute, DoubleSide, type ThreeEvent } from "@semio-tech/ui-react";
-import { useMemo } from "../../⚛️react-port/🟦️.ts";
+import { BufferAttribute, CanvasTexture, DoubleSide, sceneHostPort, SRGBColorSpace, Vector3, type Group, type Object3D, type OrthographicCamera, type ThreeEvent } from "@semio-tech/ui-react";
+import { useEffect, useMemo, useRef } from "../../⚛️react-port/🟦️.ts";
+import { declutterTerrainContourLabels, terrainContourLabelOccluded, terrainContourLabelText } from "./🏷️contour-label.ts";
 
 type Point = [number, number, number];
 type Segment = [Point, Point];
@@ -12,7 +13,7 @@ type TerrainFeatureGroups<T extends TerrainFeature> = {
 
 export type TerrainOverlayTile = {
   readonly positions: readonly (TerrainFeature & { readonly point: Point })[];
-  readonly routes: readonly TerrainPath[];
+  readonly routes: readonly (TerrainPath & { readonly label?: { readonly elevation: number; readonly point: Point } })[];
   readonly regions: readonly TerrainPath[];
 };
 type TerrainPath = TerrainFeature & { readonly segments: readonly Segment[] };
@@ -58,8 +59,74 @@ export function TerrainMapFeatures({ tile, tileWidth, onFeatureHover, onPosition
         );
       })}
       {tile.routes.map((feature) => <TerrainPathMesh key={feature.id} path={feature} color="#f7f4e8" halfWidth={tileWidth * 0.0011} lift={lift} onEnter={show(feature)} onLeave={hide} />)}
+      {tile.routes.map((feature) => feature.label && <TerrainContourSprite key={feature.id} id={feature.id} segments={feature.segments} elevation={feature.label.elevation} point={feature.label.point} lift={lift} />)}
       {tile.regions.map((feature) => <TerrainPathMesh key={feature.id} path={feature} color="#4fd4e8" halfWidth={tileWidth * 0.0009} lift={lift} onEnter={show(feature)} onLeave={hide} />)}
     </group>
+  );
+}
+
+const CONTOUR_LABEL_SCREEN_HEIGHT = 0.032;
+
+type ContourLabelData = { readonly id: string; readonly length: number; readonly anchor: Point };
+
+/** 🧹️ Once per changed view, hides the contour labels of every mounted tile that the terrain occludes or a longer line's label overlaps. */
+export function TerrainContourDeclutter({ revision, pick }: { readonly revision: unknown; readonly pick: (origin: Point, direction: Point) => readonly number[] | null | undefined }) {
+  const group = useRef<Group>(null);
+  const seen = useRef<{ readonly revision: unknown; readonly view: string }>({ revision: undefined, view: "" });
+  sceneHostPort.fiber.useFrame(({ camera, size }) => {
+    const sprites: Object3D[] = [];
+    group.current?.parent?.traverse((node) => { if (node.userData.contourLabel) sprites.push(node); });
+    if (sprites.length === 0) return;
+    camera.updateMatrixWorld();
+    const view = [size.width, size.height, ...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, ...sprites.map((sprite) => sprite.uuid + sprite.position.toArray().join() + sprite.scale.x)].join();
+    if (seen.current.revision === revision && seen.current.view === view) return;
+    seen.current = { revision, view };
+    const shown = sprites.flatMap((sprite) => {
+      const { id, length, anchor } = sprite.userData.contourLabel as ContourLabelData;
+      sprite.visible = false;
+      const target = new Vector3(...anchor);
+      const ndc = target.clone().project(camera);
+      if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1 || Math.abs(ndc.z) > 1) return [];
+      const origin = (camera as OrthographicCamera).isOrthographicCamera ? new Vector3(ndc.x, ndc.y, -1).unproject(camera) : new Vector3().setFromMatrixPosition(camera.matrixWorld);
+      const ray = origin.toArray();
+      if (terrainContourLabelOccluded(ray, anchor, pick(ray, target.clone().sub(origin).normalize().toArray()))) return [];
+      const width = sprite.scale.x * camera.projectionMatrix.elements[0]! * size.width / 2;
+      const height = sprite.scale.y * camera.projectionMatrix.elements[5]! * size.height / 2;
+      return [{ sprite, id, length, rect: [(ndc.x + 1) * size.width / 2 - width / 2, (1 - ndc.y) * size.height / 2 - height / 2, width, height] as const }];
+    });
+    for (const index of declutterTerrainContourLabels(shown)) shown[index]!.sprite.visible = true;
+  });
+  return <group ref={group} />;
+}
+
+function TerrainContourSprite({ id, segments, elevation, point: [x, y, z], lift }: { readonly id: string; readonly segments: readonly Segment[]; readonly elevation: number; readonly point: Point; readonly lift: number }) {
+  const data = useMemo((): ContourLabelData => ({ id, length: segments.reduce((total, [a, b]) => total + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 0), anchor: [x, y, z] }), [id, segments, x, y, z]);
+  const text = terrainContourLabelText(elevation, document.documentElement.lang);
+  const label = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    const font = "600 44px system-ui, sans-serif";
+    if (context) context.font = font;
+    canvas.width = Math.ceil(context?.measureText(text).width ?? 0) + 24;
+    canvas.height = 64;
+    if (context) {
+      context.fillStyle = "rgba(12, 18, 24, 0.82)";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.font = font;
+      context.fillStyle = "#ffffff";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(text, canvas.width / 2, canvas.height / 2);
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return { texture, aspect: canvas.width / canvas.height };
+  }, [text]);
+  useEffect(() => () => label.texture.dispose(), [label]);
+  return (
+    <sprite name={text} userData={{ contourLabel: data }} position={[x, y, z + lift * 2]} scale={[CONTOUR_LABEL_SCREEN_HEIGHT * label.aspect, CONTOUR_LABEL_SCREEN_HEIGHT, 1]}>
+      <spriteMaterial map={label.texture} sizeAttenuation={false} depthTest={false} depthWrite={false} toneMapped={false} />
+    </sprite>
   );
 }
 

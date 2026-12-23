@@ -4,7 +4,7 @@
 
 pub mod context {
     use semio_s_artifact_draw_drawing::editor_manifest::create_drawing_app;
-    use semio_s_artifact_draw_drawing_editor::{DRAWING_BOUNDED_TOOL_IDS, DRAWING_GESTURE_TOOL_IDS, DRAWING_IMAGE_TOOL_IDS, DRAWING_SVG_TOOL_IDS, DrawingBoundedCommandJobFactory, DrawingCommand, DrawingGestureOperationJobFactory, DrawingPlayApp, args_bridge, drawing_active_utility};
+    use semio_s_artifact_draw_drawing_editor::{DRAWING_BOUNDED_TOOL_IDS, DRAWING_GESTURE_TOOL_IDS, DRAWING_IMAGE_TOOL_IDS, DRAWING_IMPORT_TOOL_IDS, DrawingBoundedCommandJobFactory, DrawingCommand, DrawingGestureOperationJobFactory, DrawingPlayApp, args_bridge, drawing_active_utility};
     use semio_s_artifact_draw_drawing_editor_interaction::{DRAWING_DEFAULT_UTILITY, DRAWING_INTERACTION_DOMAIN, DRAWING_INTERACTION_GRANULARITY, DRAWING_POINT_DOMAIN, DRAWING_POINT_GRANULARITY};
     use semio_s_artifact_draw_drawing_scene_mounted as geometry_session;
     use semio_s_artifact_draw_drawing_editor_interaction::panels::catalogue::DRAWING_PLAY_BODY_CATALOGUE;
@@ -12,8 +12,8 @@ pub mod context {
     use semio_s_artifact_draw_drawing_editor_interaction::panels::layers::DRAWING_PLAY_BODY_LAYERS;
     use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession, canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
     use semio_s_artifact_draw_drawing_editor::image_job::DrawingImageCommandJobFactory;
-    use semio_s_artifact_draw_drawing_editor::svg_job::DrawingSvgCommandJobFactory;
-    use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_svg, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
+    use semio_s_artifact_draw_drawing_editor::import_job::DrawingImportCommandJobFactory;
+    use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_document, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
     use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
     use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;
     use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
@@ -90,7 +90,7 @@ pub mod context {
 }
 
 pub(super) use semio_s_artifact_draw_drawing::editor_manifest::create_drawing_app;
-pub(super) use semio_s_artifact_draw_drawing_editor::{DRAWING_BOUNDED_TOOL_IDS, DRAWING_GESTURE_TOOL_IDS, DRAWING_IMAGE_TOOL_IDS, DRAWING_SVG_TOOL_IDS, DrawingBoundedCommandJobFactory, DrawingCommand, DrawingGestureOperationJobFactory, DrawingPlayApp, args_bridge, drawing_active_utility};
+pub(super) use semio_s_artifact_draw_drawing_editor::{DRAWING_BOUNDED_TOOL_IDS, DRAWING_GESTURE_TOOL_IDS, DRAWING_IMAGE_TOOL_IDS, DRAWING_IMPORT_TOOL_IDS, DrawingBoundedCommandJobFactory, DrawingCommand, DrawingGestureOperationJobFactory, DrawingPlayApp, args_bridge, drawing_active_utility};
 pub(super) use semio_s_artifact_draw_drawing_editor_interaction::{DRAWING_DEFAULT_UTILITY, DRAWING_INTERACTION_DOMAIN, DRAWING_INTERACTION_GRANULARITY, DRAWING_POINT_DOMAIN, DRAWING_POINT_GRANULARITY};
 pub(super) use semio_s_artifact_draw_drawing_scene_mounted as geometry_session;
 pub(super) use semio_s_artifact_draw_drawing_editor_interaction::panels::catalogue::DRAWING_PLAY_BODY_CATALOGUE;
@@ -98,8 +98,8 @@ pub(super) use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::
 pub(super) use semio_s_artifact_draw_drawing_editor_interaction::panels::layers::DRAWING_PLAY_BODY_LAYERS;
 pub(super) use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession, canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 pub(super) use semio_s_artifact_draw_drawing_editor::image_job::DrawingImageCommandJobFactory;
-pub(super) use semio_s_artifact_draw_drawing_editor::svg_job::DrawingSvgCommandJobFactory;
-pub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_svg, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
+pub(super) use semio_s_artifact_draw_drawing_editor::import_job::DrawingImportCommandJobFactory;
+pub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_document, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
 pub(super) use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 pub(super) use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;
 pub(super) use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};

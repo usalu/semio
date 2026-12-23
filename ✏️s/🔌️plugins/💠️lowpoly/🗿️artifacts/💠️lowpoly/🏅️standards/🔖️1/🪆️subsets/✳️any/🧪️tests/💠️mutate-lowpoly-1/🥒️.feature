@@ -107,6 +107,12 @@ Feature: Apply every typed lowpoly mutation twice — once in Rust, once in Pyth
       | scale-selection               | 🔍️scale-selection/🔍️wides |
       | scale-selection               | 🔍️scale-selection/🧩️part |
       | set-vertex-positions          | 📍️set-vertex-positions/📍️sets |
+      | reorder-paint-layer           | ↕️reorder-paint-layer/↕️lowers |
+      | duplicate-paint-layer         | 👯️duplicate-paint-layer/👯️copies |
+      | create-group                  | 🗂️create-group/🌱️founds |
+      | delete-group                  | 🗑️delete-group/🚫️dissolves |
+      | rename-group                  | 🔤️rename-group/🔤️retitles |
+      | change-group-members          | 🧺️change-group-members/🧺️gathers |
 
   @id-inverse
   @level-exhaustive
@@ -154,6 +160,12 @@ Feature: Apply every typed lowpoly mutation twice — once in Rust, once in Pyth
       | scale-selection               | 🔍️scale-selection/🔍️wides |
       | scale-selection               | 🔍️scale-selection/🧩️part |
       | set-vertex-positions          | 📍️set-vertex-positions/📍️sets |
+      | reorder-paint-layer           | ↕️reorder-paint-layer/↕️lowers |
+      | duplicate-paint-layer         | 👯️duplicate-paint-layer/👯️copies |
+      | create-group                  | 🗂️create-group/🌱️founds |
+      | delete-group                  | 🗑️delete-group/🚫️dissolves |
+      | rename-group                  | 🔤️rename-group/🔤️retitles |
+      | change-group-members          | 🧺️change-group-members/🧺️gathers |
 
   @id-identity-round-trip
   @level-long

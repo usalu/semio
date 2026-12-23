@@ -111,8 +111,8 @@ pub trait MeshModelingOps: Sized {
     fn fill_holes(&mut self) -> MeshResult<usize>;
     fn bridge_boundary_loops(&mut self,anchors:[EdgeId;2])->MeshResult<()>;
     fn mirror(&mut self, axis: MirrorAxis, weld_threshold: f32) -> MeshResult<()>;
-    fn decimate(&mut self, target_ratio: f32) -> MeshResult<()>;
-    fn decimate_with_progress(&mut self, target_ratio: f32, progress: impl FnMut(f32) -> bool) -> MeshResult<()>;
+    fn decimate(&mut self, target_ratio: f32) -> MeshResult<MeshDecimation>;
+    fn decimate_with_progress(&mut self, target_ratio: f32, progress: impl FnMut(f32) -> bool) -> MeshResult<MeshDecimation>;
 }
 
 impl MeshModelingOps for HalfedgeMesh {
@@ -486,13 +486,14 @@ impl MeshModelingOps for HalfedgeMesh {
         *self = self.mirror_job(axis,weld_threshold)?.finish_with_progress(|_| true)?;
         Ok(())
     }
-    fn decimate(&mut self, target_ratio: f32) -> MeshResult<()> {
+    fn decimate(&mut self, target_ratio: f32) -> MeshResult<MeshDecimation> {
         self.decimate_with_progress(target_ratio, |_| true)
     }
     /// 🪶 Collapses shortest safe edges, preserving winding and manifold edge incidence.
-    fn decimate_with_progress(&mut self, target_ratio: f32, progress: impl FnMut(f32) -> bool) -> MeshResult<()> {
+    fn decimate_with_progress(&mut self, target_ratio: f32, progress: impl FnMut(f32) -> bool) -> MeshResult<MeshDecimation> {
+        let (initial_vertices, initial_faces) = (self.vertex_count(), self.face_count());
         *self = self.decimate_job(target_ratio)?.finish_with_progress(progress)?;
-        Ok(())
+        Ok(MeshDecimation { requested_ratio: target_ratio, initial_vertices, initial_faces, vertices: self.vertex_count(), faces: self.face_count() })
     }
 }
 

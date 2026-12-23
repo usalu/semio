@@ -158,11 +158,17 @@ pub fn encode_domains<'a>(tiles: usize, cells: impl Iterator<Item = (u32, &'a wf
 
 /// 🔓️ The narrowed cells of one `encode_domains` block, by cell index.
 pub fn decode_domains(encoding: &str, tiles: usize, records: &str) -> BTreeMap<u32, CellDomain> {
+    decode_domains_where(encoding, tiles, records, |_| true)
+}
+
+/// 🔎️ [`decode_domains`] of the cells `wanted` names; no candidate list is built for any other record.
+pub fn decode_domains_where(encoding: &str, tiles: usize, records: &str, wanted: impl Fn(u32) -> bool) -> BTreeMap<u32, CellDomain> {
     let bytes = decode_palette_indices(records);
     let masks = encoding == ENCODING_MASK;
     let width = if masks { tiles.div_ceil(8) } else { 4 };
     bytes
         .chunks_exact(width + 2)
+        .filter(|record| wanted(u32::from(u16::from_le_bytes([record[0], record[1]]))))
         .map(|record| {
             let index = u32::from(u16::from_le_bytes([record[0], record[1]]));
             let domain = if masks {

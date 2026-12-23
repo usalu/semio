@@ -15,7 +15,7 @@
 //! Mounted as a submodule of `➡️sweep` in ticket 26/09/03/BREP-KERNEL-DEPENDENCY-FREE-RUNTIME wave
 //! W2-C via `#[path]` from `➡️sweep/🦀️.rs`.
 
-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
 use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, SolidId, VertexId};
 use std::collections::HashMap;
 use semio_framework_3d_brep_curve::bspline::{elevate_degree, KnotVector};
@@ -214,6 +214,10 @@ impl LoftJob {
 impl StagedOperation for LoftJob {
     fn progress(&self) -> StageProgress {
         self.plan.progress()
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.profiles.release() || self.loop_sets.release() || self.items.release() || self.laterals.release() || self.rails.release())
     }
 
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {

@@ -27,7 +27,7 @@ if model_gate and (args.expected_contract is None or args.prototype_model is Non
     parser.error("--expected-contract, --prototype-model and --fixed-guest are required together")
 if hub_gate and (args.hub_ready_log is None or args.expected_source_digest is None):
     parser.error("--hub-ready-log and --expected-source-digest are required together")
-ready = re.compile(r"\[dev\] serving remodel for agent [A-Za-z0-9._:-]+ at http://127\.0\.0\.1:(\d{4,5})$")
+ready = re.compile(r"\[dev\] serving remodel(?:-hub)? for agent [A-Za-z0-9._:-]+ at http://127\.0\.0\.1:(\d{4,5})$")
 react_port = None
 admin_capability = None
 causal_owner = Path("✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️artifact-editor/🦀️.rs")

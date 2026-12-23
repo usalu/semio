@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-ui-contract-colour"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Colour spaces, harmonies, contrast and colour vision for every picker"
+
+[package.metadata.semio]
+role = "framework"
+rust-source-boundary = { maxSourceBytes = 262144, maxSourceFiles = 32, maxActiveLines = 4000 }
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-ui-contract-components = { path = "../../../🧩️component/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json.workspace = true

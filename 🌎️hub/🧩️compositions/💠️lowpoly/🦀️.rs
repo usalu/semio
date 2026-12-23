@@ -16,24 +16,14 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 }
 //#endregion 🗃️Apps
 
-/// 🔌️ Builds the plugin surface for host registration. `.artifact(…)` (ticket
-/// 26/08/12/ARTIFACTS-ONLY-PLUGIN-ARCHITECTURE M1) replaces the old `.setup(engine::register)`
-/// escape hatch; `.setup()` itself is gone (W1c) — `LowpolyPlayApp::app_schema()` now answers the
-/// one thing it used to survive for, registered automatically by the `.editor(…)` call below.
-///
-/// 🚧️ Ticket 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §2.1: `.document_app::<X>(…)`
-/// is deleted, not deprecated. `.editor::<E>(…)` registers the mutation-capable surface (the former
-/// sole app), `.viewer::<V>(…)` the new genuinely read-only surface — see `👁️viewer/🦀️.rs`
-/// for why it is not a thin wrapper around the editor.
+/// 🔌️ Builds the plugin surface for host registration from the artifact's declaration tree (schema, io rows, editor, viewer).
 pub fn plugin() -> Result<Plugin<LowpolyApps>, PluginAssemblyError> {
     PluginBuilder::<_, LowpolyApps>::new("lowpoly")
         .label(semio_plugin::LocalizedLabel::native("Lowpoly", "Lowpoly"))
         .version("0.1.0")
         .package_id("semio:lowpoly")
-        .artifact(crate::artifacts::lowpoly::declaration().map_err(PluginAssemblyError::definition)?)
-        .editor::<crate::editor::lowpoly::LowpolyPlayApp>(crate::editor::lowpoly::create_lowpoly_app())
+        .declare_artifact(crate::artifacts::lowpoly::artifact::<LowpolyApps>())
         .editor_mutation_roster::<crate::editor::lowpoly::LowpolyPlayApp>()
-        .viewer::<crate::viewer::lowpoly::LowpolyViewer>(crate::viewer::lowpoly::create_lowpoly_viewer())
         .viewer_mutation_roster::<crate::viewer::lowpoly::LowpolyViewer>()
         .activation(ActivationEvent::OnArtifactKind { kind: crate::artifacts::lowpoly::artifact_kind().id })
         .execution(ExecutionMode::Isolated)

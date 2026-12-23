@@ -3,6 +3,7 @@
 # 🏔️ Terrain document and independently owned mesh handle.
 # import ArtifactChild from "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔗️.graphql"
 type GisTerrainSnapshot {
+  """Vertical exaggeration, 0.5 to 5."""
   exaggeration: Float! @state(class: ARTIFACT)
   importedMap: ImportedMap @state(class: ARTIFACT)
   mesh: ArtifactChild @state(class: ARTIFACT)

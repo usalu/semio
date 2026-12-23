@@ -20,6 +20,14 @@
       ],
       "x-semio-state": "config",
       "x-semio-owner": "window"
+    },
+    "display": {
+      "anyOf": [
+        {"$ref": "https://json.schemas.assets.semio-tech.com/s/gis/gisterrain/display-settings.json"},
+        {"type": "null"}
+      ],
+      "x-semio-state": "config",
+      "x-semio-owner": "window"
     }
   }
 }

@@ -25,26 +25,5 @@ pub fn export_glb(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), Strin
     Ok((gltf.to_glb()?, notes))
 }
 
-//#region 🔖️Serializer
-/// 🧊️ The glTF serializer of the BIM model.
-pub struct ModelIntoGlb;
-
-impl Serializer<ModelSnapshot> for ModelIntoGlb {
-    const INTO: Dialect = GLTF_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Lossy;
-    async fn serialize(from: &ModelSnapshot, _: &ArchiveChildren, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let (bytes, notes) = export_glb(from).map_err(|message| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("ModelIntoGlb: {message}"))))?;
-        if bytes.len() > u32::MAX as usize {
-            return Err(IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "ModelIntoGlb: the scene exceeds the 4 GiB limit of a binary glTF")));
-        }
-        let diagnostics = notes
-            .into_iter()
-            .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.gltf.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: note, expected: None, scope: Default::default() })
-            .collect();
-        Ok(IoOutcome { value: IoPayload::Binary(bytes), diagnostics })
-    }
-}
-//#endregion 🔖️Serializer
-
-
-
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+pub mod serializer;

@@ -46,6 +46,7 @@ impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_raster_raster_viewer::Raster
 /// 📚️ The navbar dropdown reads `RasterPlayApp::examples()`, the artifact catalogue `.editor`
 /// stamps onto the manifest.
 pub fn plugin() -> Result<Plugin<RasterApps>, PluginAssemblyError> {
+    semio_os_kernel::io::io_mechanism::io_register(crate::artifacts::raster_formats::image_hub::io_entries()).map_err(|error| PluginAssemblyError::new("raster.io-registration", error.to_string()))?;
     PluginBuilder::<_, RasterApps>::new("raster")
         .label(semio_plugin::LocalizedLabel::native("Raster", "Raster"))
         .version("0.1.0")

@@ -115,3 +115,40 @@ Probe files were created in a new folder under the store's `v1/tmp` and removed 
 3. On the store server (`192.168.178.70`): free space and find out why metadata operations take hundreds of milliseconds. This also limits every other machine that uses it.
 4. Until the new binary runs, a fleet call can only succeed within 30 s after a loop turn ends. Restarting the current binary helps only until the next long pass.
 5. Separate: find why 256 paths have been held for two days.
+
+## Update 23 Dec 03:40: replica test run 1 (11 failures), fixes not yet run
+
+Open / not proven first:
+- Nothing below is compiled or tested. All edited files only pass `rustc -Zparse-crate-root-only`.
+- `a_burst_published_in_slices…` (my test) is unexplained; only its assertion message was widened to print the slice report.
+- git `the_spelling_check…`: code unchanged since 20 Dec; the case-folding probe returned false in the test run. Not touched.
+- TypeScript twin still applies the never-published rule (`editedAfterRebaselineV1`, `rebaselineEditVerdictV1`).
+- The daemon's time-sliced publish round (LiveCut marker, slices, replaced-file notice) is no longer in `🏃️daemon/🦀️.rs` (file rewritten 22 Dec 22:12:26, writer not identified). Not restored.
+
+Fixed in source:
+| failure | cause | fix |
+|---|---|---|
+| mass delete | `publish_window` (256 per turn, merged from g1-server) let the breaker judge deletes in pieces: up to the limit went out unconfirmed (`d/0.txt` was deleted on b before the pause) | every vanished path goes in one batch (main, walk); hot tier publishes no deletes |
+| 5 rebaseline tests | newer rule: never-published content newer than the head is "kept" also under a lift, guard or ordered rebaseline, so stale content was published or not swept | `edited_after_marker` no longer applies it |
+| (no test) | my `own_successor` exempted own-head paths from the restore of a rebaseline | removed there |
+| 2 blind-put tests | a store with no journal yet counted as unreadable (merged code) | a never-written store is readable for a replica that has read nothing |
+| reaping plan | Rust lacked "git cannot say → defer" (older than our changes) | added |
+
+## Update 23 Dec 04:00: hold, patch, answers
+
+Failures and open points first:
+- No fix is compiled or run, and none is in the shared tree: all 7 edited files are back to the published content (hold g1-server-1296; nothing had left g1-m10).
+- Live daemon source (also on g1-server) still publishes deletes 256 at a time. g1-m16 very likely runs such a binary (own build 22 Dec 20:20). g1-m05, m09, m19: no status.
+- Burst-in-slices: cause not proven. Suspicion: my test expects the replacement in the first pass, while the passing one-pass test retries four rounds. Run the patched test (part 5 prints the slice report).
+- Mass delete: below 1000 per 60 s passes by design, so repeating "just below" every minute is not caught. Part 8 only makes the count and pause survive a restart (Rust). A longer horizon would be a new rule: decision needed. Spread over hot tier and tree walk is covered by the change in part 1, without an end-to-end test of its own.
+- Sweep of local-only files writes no conflict record (only lost/); a second set-aside of the same path under the same head overwrites the first copy. Neither is changed.
+
+Contested rule:
+- Pure function: g1-server, 22 Dec 05:45 (tiers, Rust and TypeScript). Engine wiring `event_knows`: g1-m22, 22 Dec 16:40. The five failing engine tests are older (14 to 20 Dec).
+- Kept copies: full file, length checked, no size or count limit; no automatic removal found in the modules read. The publish restore ignored a failed copy and then replaced or removed the file (part 6 holds instead).
+- TypeScript passes no `published` at `🔁️replica/🟦️.ts:2891`, so there every newer file counts as kept.
+- Proposal (part 7): keep in place only what was written at or after the marker or fast-forwards; everything else to lost/, never published. Question posted on g1-server-1296.
+
+Spelling check: cause proven. macOS build volumes (test temporary folder) are case-sensitive; the probe is right, the test assumed the operating system (part 9).
+
+Time-sliced publish round: overwritten by g1-m20's daemon put of 22 Dec 20:36 (7be8d542, no base), applied here at the 22:12 restart. Not brought back: the g1-server landing merges the slices (g1-server-1296).

@@ -232,6 +232,14 @@ export async function readBlobBytesBoundedV1(blob: Blob, control: Readonly<{
   return bytes;
 }
 
+/** 📏️ A byte extent as told to a person: a limit rounds down so it never promises more than is accepted, a refused size
+ * rounds up so it never reads as within the limit. */
+export function byteExtentTextV1(bytes: number, locale: string | undefined, roundingMode: "floor" | "ceil" = "floor"): string {
+  const mebi = bytes >= 1_048_576, digits = mebi ? 1 : 0;
+  const figure = new Intl.NumberFormat(locale, { useGrouping: false, roundingMode, minimumFractionDigits: digits, maximumFractionDigits: digits } as Intl.NumberFormatOptions).format(bytes / (mebi ? 1_048_576 : 1024));
+  return `${figure} ${mebi ? "MiB" : "KiB"}`;
+}
+
 /** 🚧️ Refuses a selected file before its bytes can be allocated. */
 export class FileOpenSizeRefusalV1 extends Error {
   readonly fileName: string;readonly size: number;readonly maximumBytes: number;

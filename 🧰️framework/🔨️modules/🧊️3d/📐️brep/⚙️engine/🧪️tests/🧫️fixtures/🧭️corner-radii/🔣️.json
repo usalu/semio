@@ -1,0 +1,59 @@
+{
+  "box": [
+    10,
+    8,
+    6
+  ],
+  "rows": [
+    {
+      "id": "two-equal-one-larger",
+      "radii": [
+        1,
+        1,
+        3
+      ],
+      "volume": 464.900288,
+      "tolerance": 0.0003,
+      "notices": []
+    },
+    {
+      "id": "three-different",
+      "radii": [
+        2,
+        1,
+        3
+      ],
+      "volume": 459.63,
+      "tolerance": 0.0003,
+      "notices": [],
+      "compound": true
+    },
+    {
+      "id": "one-smaller-two-larger",
+      "radii": [
+        3,
+        1,
+        3
+      ],
+      "built": [
+        1,
+        1,
+        1
+      ],
+      "volume": 450.19,
+      "tolerance": 0.0003,
+      "notices": [],
+      "canal": true
+    }
+  ],
+  "consumed": {
+    "radii": [
+      3,
+      2,
+      1
+    ],
+    "across": 8,
+    "volume": 170.55,
+    "tolerance": 0.0003
+  }
+}

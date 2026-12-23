@@ -191,7 +191,7 @@ fn a_file_dropped_on_a_window_goes_to_its_import_command() {
     let mut input = InputState::<ActionDescriptor>::default();
     PanelsViewCtx::of(&mut shell).publish_retained_input_for_test(&mut input, &Theme::light());
     shell.windows.active_window_id = None;
-    let port = semio_framework::FileDropPort { action: "importModel".into(), accept: vec![".glb".into()], maximum_bytes: 1024 };
+    let port = semio_framework::FileDropPort { action: "importModel".into(), accept: vec![".glb".into()], maximum_bytes: 1024, read_as: "dataUrl" };
     let target = (shell.docs.session.as_ref().expect("session").app.controller_id.clone(), port);
     let pointer = PointerCtx::of(&mut shell);
     assert_eq!(pointer.file_drop_target("Chair.GLB", "", Some([AIM.0, AIM.1])), Some(target.clone()));

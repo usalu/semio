@@ -6,6 +6,7 @@ use crate::catalogue::flow_neuron_kind_infos_ref;
 use serde_json::{json, Value};
 
 const FIXTURE: &str = include_str!("../🧫️fixtures/🔣️composition.json");
+const LIFECYCLE: &str = include_str!("../🧫️fixtures/🔣️lifecycle.json");
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).unwrap()
@@ -131,6 +132,51 @@ fn a_node_keeps_its_label_parameters_and_wires_while_its_extension_is_missing() 
         assert_eq!(shape!(inputs), case["inputs"], "{name}: inputs");
         assert_eq!(shape!(outputs), case["outputs"], "{name}: outputs");
         assert_eq!(widget_display_meta(&widget, infos.get()).0, missing["label"].as_str().unwrap(), "{name}: label");
+    }
+    sync(&json!([]));
+}
+
+#[test]
+fn install_use_disable_update_and_remove_run_through_the_registry_while_a_node_stays() {
+    let _serialized = lock_flow_extension_registry_for_test();
+    sync(&json!([]));
+    let fixture: Value = serde_json::from_str(LIFECYCLE).unwrap();
+    let node = &fixture["node"];
+    let kind = node["neuronKind"].as_str().unwrap();
+    let origin = crate::artifact::NodeExtension { id: node["extension"]["id"].as_str().unwrap().into(), version: node["extension"]["version"].as_str().unwrap().into(), label: node["extension"]["label"].as_str().unwrap().into() };
+    let channel = |value_type: &str| neural::ChannelSpec::wildcard().with_value_types(&[value_type]);
+    let amount = fixture["amount"].as_str().unwrap();
+    for step in fixture["steps"].as_array().unwrap() {
+        let id = step["id"].as_str().unwrap();
+        let disabled = texts(&step["disabled"]);
+        let pushed: Vec<Value> = step["installed"].as_array().unwrap().iter().filter(|row| !disabled.iter().any(|plugin| Some(plugin.as_str()) == row["pluginId"].as_str())).map(|row| json!({ "pluginId": row["pluginId"], "manifest": fixture["manifests"][row["manifest"].as_str().unwrap()] })).collect();
+        let expected = &step["expected"];
+        let before = flow_extension_registry_generation();
+        sync(&Value::Array(pushed.clone()));
+        assert_eq!(flow_extension_registry_generation(), before + 1, "{id}: one generation");
+        assert_eq!(flow_extension_changes(before).unwrap().into_iter().collect::<Vec<_>>(), sorted(texts(&expected["changed"])), "{id}: changed operators");
+        let surfaces = flow_extension_surfaces();
+        assert_eq!(surfaces.iter().map(|surface| surface.id.clone()).collect::<Vec<_>>(), texts(&expected["loaded"]), "{id}: loaded");
+        assert_eq!(sorted(surfaces.iter().flat_map(|surface| surface.operators.clone()).collect()), sorted(texts(&expected["operators"])), "{id}: operators");
+        assert_eq!(flow_conversion_between(&channel("number"), &channel(amount)).as_deref(), expected["conversion"].as_str(), "{id}: conversion");
+        let diagnostics = flow_extension_diagnostics().iter().map(|row| diagnostic_row(&row.extension_id, &row.plugin_id, semio_framework_pack_json::to_json_string(&row.code).trim_matches('"'), &row.member, &row.subject, row.other.as_deref().unwrap_or_default())).collect();
+        let wanted = expected["diagnostics"].as_array().unwrap().iter().map(|row| diagnostic_row(row["extensionId"].as_str().unwrap(), row["pluginId"].as_str().unwrap(), row["code"].as_str().unwrap(), row["member"].as_str().unwrap(), row["subject"].as_str().unwrap_or_default(), row["other"].as_str().unwrap_or_default())).collect::<Vec<_>>();
+        assert_eq!(sorted(diagnostics), sorted(wanted), "{id}: diagnostics");
+        let present = expected["operators"].as_array().unwrap().iter().any(|operator| operator.as_str() == Some(kind));
+        let registry = flow_extension_registry();
+        assert_eq!(registry.operator_info(kind).is_some(), present, "{id}: the node's operator");
+        if present {
+            let owner = surfaces.iter().find(|surface| surface.operators.iter().any(|operator| operator == kind)).unwrap().plugin_id.clone();
+            let used = registry.dispatch_cold(kind, crate::authoring::outputs([("value", crate::authoring::number(1.0).unwrap())]));
+            assert!(matches!(&used, Err(EvalError::PendingExtension { extension_id, operator_id, .. }) if *extension_id == owner && operator_id == kind), "{id}: a use is handed to the owning extension");
+        }
+        let mut widget = Widget::Neuron { id: "node".into(), neuron_kind: kind.into(), params: crate::artifact::with_node_extension(Dictionary::new(), &origin), input_ports: vec![], output_ports: vec![], preview: true };
+        let infos = flow_neuron_kind_infos_ref();
+        let wires = [SynapseSpec { id: "0".into(), from: "other".into(), to: "node".into(), from_port: "out".into(), to_port: "value".into() }];
+        let (inputs, ..) = widget_io_ports(&widget, &wires, infos.get());
+        assert_eq!(inputs.iter().find(|port| port.id == "value").map(|port| port.resolved != Some(false)), Some(present), "{id}: the wire stays");
+        let Widget::Neuron { params, .. } = &mut widget else { unreachable!() };
+        assert_eq!(crate::artifact::node_extension(params), Some(origin.clone()), "{id}: the origin stays");
     }
     sync(&json!([]));
 }

@@ -109,14 +109,15 @@ function contact({ values }: Faces, first: number, second: number): [Point, Poin
   let shared = 0;
   for (let i = f; i < f + 9; i += 3) {
     for (let j = s; j < s + 9; j += 3) {
-      const x = values[i]! - values[j]!, y = values[i + 1]! - values[j + 1]!, z = values[i + 2]! - values[j + 2]!;
+      const x = values[i]! - values[j]!;
+      if (x > limit || x < -limit) continue;
+      const y = values[i + 1]! - values[j + 1]!, z = values[i + 2]! - values[j + 2]!;
       if (Math.sqrt(x * x + y * y + z * z) <= limit) {
-        shared++;
+        if (++shared === 2) return undefined;
         break;
       }
     }
   }
-  if (shared >= 2) return undefined;
   const ox = values[f]!, oy = values[f + 1]!, oz = values[f + 2]!;
   const ux = values[f + 3]! - ox, uy = values[f + 4]! - oy, uz = values[f + 5]! - oz, vx = values[f + 6]! - ox, vy = values[f + 7]! - oy, vz = values[f + 8]! - oz;
   let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -132,17 +133,25 @@ function contact({ values }: Faces, first: number, second: number): [Point, Poin
   if (Math.abs(q) <= limit) q = 0;
   if (Math.abs(r) <= limit) r = 0;
   if (misses(p, q, r)) return undefined;
+  const bx = values[s]! - ox, by = values[s + 1]! - oy, bz = values[s + 2]! - oz;
+  const px = values[s + 3]! - ox - bx, py = values[s + 4]! - oy - by, pz = values[s + 5]! - oz - bz, qx = values[s + 6]! - ox - bx, qy = values[s + 7]! - oy - by, qz = values[s + 8]! - oz - bz;
+  let mx = py * qz - pz * qy, my = pz * qx - px * qz, mz = px * qy - py * qx;
+  const width = Math.sqrt(mx * mx + my * my + mz * mz);
+  if (!(width > 0 && Number.isFinite(width))) return undefined;
+  mx /= width;
+  my /= width;
+  mz /= width;
+  let i = mx * (0 - bx) + my * (0 - by) + mz * (0 - bz);
+  let j = mx * (ux - bx) + my * (uy - by) + mz * (uz - bz);
+  let k = mx * (vx - bx) + my * (vy - by) + mz * (vz - bz);
+  if (Math.abs(i) <= limit) i = 0;
+  if (Math.abs(j) <= limit) j = 0;
+  if (Math.abs(k) <= limit) k = 0;
+  if (misses(i, j, k)) return undefined;
   const local = (at: number): Point => [values[at]! - ox, values[at + 1]! - oy, values[at + 2]! - oz];
   const a: Triangle = [local(f), local(f + 3), local(f + 6)], b: Triangle = [local(s), local(s + 3), local(s + 6)];
-  const normalA: Point = [nx, ny, nz];
-  const normalB = unit(cross(subtract(b[1], b[0]), subtract(b[2], b[0])));
-  if (!normalB) return undefined;
-  const distance = (point: Point) => {
-    const value = dot(normalB, subtract(point, b[0]));
-    return Math.abs(value) <= limit ? 0 : value;
-  };
-  const sideA: Point = [distance(a[0]), distance(a[1]), distance(a[2])];
-  if (misses(...sideA)) return undefined;
+  const normalA: Point = [nx, ny, nz], normalB: Point = [mx, my, mz];
+  const sideA: Point = [i, j, k];
   const direction = unit(cross(normalA, normalB));
   if (!direction) return undefined;
   const one = section(a, sideA), two = section(b, [p, q, r]);

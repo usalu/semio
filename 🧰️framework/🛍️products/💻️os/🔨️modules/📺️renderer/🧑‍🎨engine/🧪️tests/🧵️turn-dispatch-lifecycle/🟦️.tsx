@@ -177,7 +177,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         };
         const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
         testState.sharedShardClient = client;
-        testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+        testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
         globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "owned-ui", apps: [] } }), { headers: { "content-type": "application/json" } }));
         let handle: PluginWasmHandle | null = null;
         try {
@@ -275,7 +275,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
           };
           const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
           testState.sharedShardClient = client;
-          testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+          testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
           globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "ingress-census", apps: [] } }), { headers: { "content-type": "application/json" } }));
           let handle: PluginWasmHandle | null = null;
           try {
@@ -343,7 +343,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         };
         const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
         testState.sharedShardClient = client;
-        testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+        testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
         globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "page-order", apps: [] } }), { headers: { "content-type": "application/json" } }));
         let handle: PluginWasmHandle | null = null;
         try {
@@ -400,7 +400,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         };
         const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
         testState.sharedShardClient = client;
-        testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+        testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
         globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "page-order", apps: [] } }), { headers: { "content-type": "application/json" } }));
         let handle: PluginWasmHandle | null = null;
         try {
@@ -468,7 +468,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
           const captured = vi.spyOn(client, "captureInstanceLifecycle");
           const witnesses = vi.spyOn(OwnedUiInstance.prototype, "takeRetirementWitness");
           testState.sharedShardClient = client;
-          testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: () => {} } as unknown as ActivationRegistry;
+          testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: () => {} } as unknown as ActivationRegistry;
           globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "retirement-retry", apps: [] } }), { headers: { "content-type": "application/json" } }));
           let handle: PluginWasmHandle | null = null;
           try {

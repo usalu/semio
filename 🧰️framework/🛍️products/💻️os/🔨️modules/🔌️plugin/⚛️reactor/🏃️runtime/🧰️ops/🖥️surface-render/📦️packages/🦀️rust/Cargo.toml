@@ -38,3 +38,5 @@ semio_ui_contract = { path = "../../../../../../../../../../🔨️modules/🖱�
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 semio-plugin-runtime-ops-wire = { path = "../../../🛡️wire-limits/📦️packages/🦀️rust" }
+semio-framework-trace = { workspace = true }
+semio-plugin-abi = { path = "../../../../../../🚪️io/📦️packages/🦀️rust" }

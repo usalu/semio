@@ -110,6 +110,7 @@ pub fn preview_progress_status_json_for(session: Option<&FlowEvalSession>, run: 
     let abortable = run.filter(|run| preview_eval_run_is_abortable(run) && address.is_ok() && !chain.settled());
     let show_eval_phase = eval_status.in_flight > 0 && status.in_flight == 0 && matches!(phase, semio_os_flow::PreviewTessellatePhase::Idle);
     let show_chain_phase = !show_eval_phase && chain.working && status.in_flight == 0 && matches!(phase, semio_os_flow::PreviewTessellatePhase::Idle);
+    let running = session.and_then(|session| session.running_nodes().next()).map(|(_, operator)| semio_os_flow::running_notices(operator));
     let (phase_tag, english, german) = if show_eval_phase {
         let (english, german) = eval_status.phase.labels();
         (eval_status.phase.tag(), english, german)
@@ -123,6 +124,9 @@ pub fn preview_progress_status_json_for(session: Option<&FlowEvalSession>, run: 
     let mut label = semio_framework_pack_json::Object::new();
     label.insert("en", semio_framework_pack_json::Value::String(english.to_string()));
     label.insert("de", semio_framework_pack_json::Value::String(german.to_string()));
+    if let Some(text) = running.as_ref().filter(|_| show_eval_phase).and_then(|notices| notices.get("0")?.get("text")) {
+        label = text.as_object().cloned().unwrap_or(label);
+    }
     let mut progress = semio_framework_pack_json::Object::new();
     let chain_progress = chain.working && status.in_flight == 0 && matches!(phase, semio_os_flow::PreviewTessellatePhase::Idle) && (chain.nodes_total > 0 || eval_status.in_flight == 0);
     let (units_done, units_total) = if chain_progress {let(done,total)=chain.units();(u64::from(done),u64::from(total))} else { (status.units_done, status.units_total) };
@@ -250,6 +254,12 @@ pub fn preview_window_status_json(session: Option<&FlowEvalSession>, run: Option
 }
 //#endregion 📈️Status
 
+/// ⚛️ The bare value of a typed number, text or boolean carrier.
+fn preview_scalar_atom(value: &semio_framework_pack_json::Value) -> Option<&semio_framework_pack_json::Value> {
+    let schema = value.get("$schema").and_then(semio_framework_pack_json::Value::as_str)?;
+    value.get("value").filter(|_| matches!(schema, "number" | "text" | "boolean"))
+}
+
 /// 🔢️ Input and output values keyed by their directional graph port targets.
 pub fn preview_value_rows<'doc>(evaluation: &'doc PreviewEvaluation<'_>) -> Vec<semio_s_procedural_core_semantic_ui::ChannelValueRow<'doc>> {
     use semio_framework_pack_json::Value;
@@ -258,7 +268,12 @@ pub fn preview_value_rows<'doc>(evaluation: &'doc PreviewEvaluation<'_>) -> Vec<
     let mut rows = BTreeMap::new();
     for (widget, entry) in widgets.iter() {
         for (side, output) in [("in", false), ("out", true)] {
-            let Some(channels) = entry.get(side).and_then(Value::as_object) else { continue };
+            let Some(carried) = entry.get(side) else { continue };
+            if preview_scalar_atom(carried).is_some() {
+                rows.insert((widget, "value", output), carried);
+                continue;
+            }
+            let Some(channels) = carried.as_object() else { continue };
             for (channel, value) in channels.iter() {
                 rows.insert((widget, channel, output), value);
             }
@@ -268,6 +283,6 @@ pub fn preview_value_rows<'doc>(evaluation: &'doc PreviewEvaluation<'_>) -> Vec<
         id: semio_s_artifact_procedural_3d_model::graph_port_id(widget, channel, !output),
         label: format!("{widget}@{channel}"),
         input: !output,
-        value,
+        value: preview_scalar_atom(value).unwrap_or(value),
     }).collect()
 }

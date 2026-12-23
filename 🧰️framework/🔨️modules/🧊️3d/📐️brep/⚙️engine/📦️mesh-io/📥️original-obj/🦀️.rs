@@ -43,7 +43,7 @@ fn invalid() -> ValueError {
 impl ObjDecode {
     /// 🎟️ Opens a bounded decoder before borrowing or copying document tokens.
     pub fn new(source: &str, tolerance: f64) -> Result<Self, ValueError> {
-        if source.is_empty() || !tolerance.is_finite() || tolerance <= 0.0 { return Err(invalid()); }
+        if source.is_empty() || !tolerance.is_finite() || tolerance < 0.0 { return Err(invalid()); }
         Ok(Self { pass: Pass::Count, offset: 0, token: None, row: Row::Start,
             source_address: source.as_ptr() as usize, source_length: source.len(), tolerance,
             vertex_count: 0, triangle_count: 0, seen_vertices: 0, positions: Vec::new(), indices: Vec::new() })

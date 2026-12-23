@@ -8,7 +8,7 @@ use semio_s_artifact_draw_drawing_editor_interaction::drawing_manifest_action;
 use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
 use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession};
-use semio_s_artifact_draw_drawing_editor_commands::{import_image, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible};
+use semio_s_artifact_draw_drawing_editor_commands::{import_document, import_image, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible};
 use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
@@ -286,14 +286,15 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
             )
             .action_interactive_job("addLayer", semio_plugin::InteractiveJobClassification::Migrated)
             .command(
-                semio_plugin::CommandDefinition { icon_id: "folder-open".into(), ..semio_plugin::CommandDefinition::bounded_catalog("importSvg", LocalizedLabel::native("Import SVG", "SVG importieren"), "transfer", ActionKind::Mutation) }
+                semio_plugin::CommandDefinition { icon_id: "folder-open".into(), ..semio_plugin::CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import Drawing File", "Zeichnungsdatei importieren"), "transfer", ActionKind::Mutation) }
                     .describe(LocalizedLabel::native(
-                        "Replaces the drawing with the contents of an SVG file chosen from disk, keeping paths, shapes, text, gradients and styles editable.",
-                        "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten SVG-Datei und behält Pfade, Formen, Text, Verläufe und Stile bearbeitbar.",
+                        "Replaces the drawing with the contents of an SVG, DXF, DWG, PDF, text or drawing JSON file chosen from disk or dropped on the window; paths, curves, text, layers, colours and line widths stay editable.",
+                        "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten oder auf das Fenster gezogenen SVG-, DXF-, DWG-, PDF-, Text- oder Zeichnungs-JSON-Datei; Pfade, Kurven, Text, Ebenen, Farben und Linienstärken bleiben bearbeitbar.",
                     ))
-                    .use_when(["import an svg", "open an svg file", "load an svg drawing"]),
+                    .use_when(["import a drawing file", "open an svg, dxf, dwg or pdf file", "import a cad drawing", "load a drawing from disk"]),
             )
-            .action_interactive_job("importSvg", semio_plugin::InteractiveJobClassification::Migrated)
+            .command_args("importDocument", semio_plugin::ActionArgDef::file_drop(&import_document::IMPORT_EXTENSIONS, import_document::MAX_SOURCE_BYTES as u32))
+            .action_interactive_job("importDocument", semio_plugin::InteractiveJobClassification::Migrated)
             .command(semio_plugin::CommandDefinition { in_palette:false, ..semio_plugin::CommandDefinition::bounded_catalog("importImage", LocalizedLabel::native("Import PNG Image","PNG-Bild importieren"), "transfer", ActionKind::Mutation).with_args(semio_plugin::ActionArgDef::media_clipboard(&["image/png","image/jpeg","image/svg+xml"], 67_108_864)) })
             .action_interactive_job("importImage", semio_plugin::InteractiveJobClassification::Migrated)
             .action_describe("importImage", LocalizedLabel::native("Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker.", "Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl."))
@@ -549,15 +550,11 @@ fn create_drawing_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semio
                     .with_args([semio_plugin::ActionArgDef::select(
                         "format",
                         LocalizedLabel::native("Format", "Format"),
-                        vec![
-                            semio_plugin::ActionArgOption::new("png", LocalizedLabel::native("PNG", "PNG")),
-                            semio_plugin::ActionArgOption::new("pdf", LocalizedLabel::native("PDF", "PDF")),
-                            semio_plugin::ActionArgOption::new("svg", LocalizedLabel::native("SVG", "SVG")),
-                            semio_plugin::ActionArgOption::new("dxf", LocalizedLabel::native("DXF", "DXF")),
-                            semio_plugin::ActionArgOption::new("dwg", LocalizedLabel::native("DWG", "DWG")),
-                            semio_plugin::ActionArgOption::new("txt", LocalizedLabel::native("TXT", "TXT")),
-                            semio_plugin::ActionArgOption::new("json", LocalizedLabel::native("JSON", "JSON")),
-                        ],
+                        semio_s_artifact_draw_drawing_model::DRAWING_EXPORT_STDIO_KINDS.iter().map(|kind| {
+                            let format = kind.trim_start_matches("stdio.");
+                            let label = format.to_uppercase();
+                            semio_plugin::ActionArgOption::new(format, LocalizedLabel::native(&label, &label))
+                        }).collect(),
                     )
                     .default_value(&export_document::DEFAULT_EXPORT_FORMAT),
                     semio_plugin::ActionArgDef {schema:semio_framework::ArgSchema::number(Some(1.0),Some(16384.0),Some(1.0),true),..semio_plugin::ActionArgDef::index("width",LocalizedLabel::native("PNG Width in Pixels","PNG-Breite in Pixeln"))},
@@ -786,7 +783,7 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_destructive("setActiveExample")
             .action_destructive("commitDocument")
             .action_destructive("exportDocument")
-            .action_destructive("importSvg")
+            .action_destructive("importDocument")
             .action_destructive("deleteSelection")
             .utility(UtilityDefinition { keys: Some("v".into()), ..drawing_utility("selectMarquee", LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), "square-dashed", "Select", UtilityCategory::Selection) })
             .utility(drawing_utility("selectLasso", LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso", "Select", UtilityCategory::Selection))

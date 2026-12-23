@@ -27,6 +27,10 @@ impl DirectoryState {
             let [x, y, w, h] = surface.bounds;
             semio_renderer_wgpu_hub_workspace::canvas_presence::board_presence_view(&surface.window_id, Rect::new(x, y, w, h), surface.camera, self.presence_pointer)
         }));
+        views.extend(surfaces.world3d_states.values().filter_map(|state| {
+            let window_id = state.session.window_instance_id.as_deref()?;
+            Some(semio_renderer_wgpu_hub_workspace::canvas_presence::world_presence_view(window_id, state.session.bounds, world_presence_camera(state.orbit_view()), self.presence_pointer))
+        }));
         (views, active_tool)
     }
 
@@ -49,8 +53,19 @@ impl DirectoryState {
                 (!overlays.cursors.is_empty() || !overlays.marks.is_empty()).then_some((surface.bounds, overlays))
             })
             .chain(canvases)
+            .chain(surfaces.world3d_states.values().filter_map(|state| {
+                let window_id = state.session.window_instance_id.as_deref()?;
+                let camera = world_presence_camera(state.orbit_view());
+                let overlays = semio_renderer_wgpu_hub_workspace::canvas_presence::world_peer_overlays(&self.presence_peers, window_id, state.session.bounds, camera, actor, *color, &format!("world/{window_id}"));
+                (!overlays.cursors.is_empty() || !overlays.marks.is_empty()).then_some((state.session.bounds, overlays))
+            }))
             .collect()
     }
+}
+
+/// 🎥️ A world window's camera as the presence wire states it, the field of view in degrees.
+fn world_presence_camera((position, target, up, fov): ([f64; 3], [f64; 3], [f64; 3], f64)) -> semio_renderer_wgpu_hub_workspace::canvas_presence::WorldPresenceCamera {
+    semio_renderer_wgpu_hub_workspace::canvas_presence::WorldPresenceCamera { position, target, up, fov }
 }
 
 //#endregion ShellChrome

@@ -357,3 +357,66 @@ fn original_tagged_pack_value_uses_authored_multiword_case() {
     assert_eq!(receive_to_completion::<TaggedPackValueMutation>(&wire, (0, wire.len()), stock).unwrap(), key);
     assert_eq!(receive_to_completion::<FieldTaggedPackValueMutation>(&wire, (0, wire.len()), stock).unwrap(), field);
 }
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+struct AppendedLeaves {
+    chunks: Vec<Vec<u8>>,
+}
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+struct AppendedOctets {
+    chunks: Vec<DslValue>,
+}
+
+macro_rules! raw_operation {
+    ($operation:ty) => {
+        impl OpBinary for $operation {
+            fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
+                Ok(semio_os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(self)))
+            }
+
+            fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
+                let value = semio_os_pack::pack_rt::decode_wire_value(bytes).map_err(|error| protocol::ProtocolError::Malformed { what: "appended leaves", offset: 0, detail: error.to_string() })?;
+                semio_framework_value::FromValue::from_value(value).map_err(|error: ValueError| protocol::ProtocolError::Malformed { what: "appended leaves", offset: 0, detail: error.to_string() })
+            }
+        }
+        crate::original_pack_value_operation_receiving!($operation, raw);
+    };
+}
+raw_operation!(AppendedLeaves);
+raw_operation!(AppendedOctets);
+
+fn batched_turns_law<M>(operation: &M, law: &serde_json::Value, row: &serde_json::Value)
+where
+    M: OpBinary + protocol::OpBinaryReceiving + PartialEq + std::fmt::Debug,
+{
+    let amount = |name: &str| law["quantum"][name].as_u64().unwrap() as usize;
+    let quantum = RetainedCloneGrant { maximum_items: amount("items"), maximum_copy_bytes: amount("copyBytes"), maximum_capacity_bytes: amount("capacityBytes"), maximum_release_bytes: amount("releaseBytes"), maximum_depth: amount("depth") };
+    let stock = ReceivingStock { stock: RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, ..quantum }, quantum, fuel: 1 << 26 };
+    let work = law["work"].as_u64().unwrap();
+    let wire = operation.encode_op().unwrap();
+    let oracle = M::decode_op(&wire).unwrap();
+    assert_eq!(&oracle, operation);
+    let (received, turns) = receive_in_turns::<M>(&wire, (0, wire.len()), stock, work, &mut |_| true).unwrap();
+    assert_eq!(received, oracle, "{}", row["name"]);
+    eprintln!("{}: {} wire bytes received in {turns} turns", row["name"], wire.len());
+    assert!(turns <= row["maximumTurns"].as_u64().unwrap() as usize, "{}: {turns} turns", row["name"]);
+    let cancel_after = law["cancelAfterTurns"].as_u64().unwrap() as usize;
+    let error = receive_in_turns::<M>(&wire, (0, wire.len()), stock, work, &mut |turn| turn <= cancel_after).unwrap_err();
+    assert_eq!(error.refusal_kind(), Some(ValueRefusalKind::Canceled), "{}: {error:?}", row["name"]);
+}
+
+#[test]
+fn original_pack_value_receives_a_large_operation_in_a_bounded_number_of_turns() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧺️batched-turns.json")).unwrap();
+    for row in law["operations"].as_array().unwrap() {
+        let leaves = row["leaves"].as_u64().unwrap() as usize;
+        let length = row["leafBytes"].as_u64().unwrap() as usize;
+        let leaf = |rank: usize| (0..length).map(|index| (index * 31 + rank * 7) as u8).collect::<Vec<u8>>();
+        match row["payload"].as_str().unwrap() {
+            "numbers" => batched_turns_law(&AppendedLeaves { chunks: (0..leaves).map(leaf).collect() }, &law, row),
+            "octets" => batched_turns_law(&AppendedOctets { chunks: (0..leaves).map(|rank| DslValue::Bytes(leaf(rank))).collect() }, &law, row),
+            other => panic!("unknown payload {other}"),
+        }
+    }
+}

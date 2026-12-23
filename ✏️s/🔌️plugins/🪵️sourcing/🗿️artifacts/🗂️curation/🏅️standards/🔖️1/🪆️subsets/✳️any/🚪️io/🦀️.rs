@@ -16,8 +16,19 @@
 //! `crate::language_spec` rather than leaving every `LanguagePair` `None`.
 //!
 //! Fidelity: `zip` (document archive: DSL member plus rfc8259 rendition), `json` (rfc8259) and `txt` (utf-8 DSL
-//! carrier) are lossless `IoFidelity::Exact` hops; the language-agnostic expectations live in
+//! carrier) are lossless `IoFidelity::Exact` hops; `csv`, `tsv` and `xlsx` are the `📊️tables` projections and
+//! `IoFidelity::Lossy`. The language-agnostic expectations live in
 //! `🧪️tests/🧫️fixtures/🚪️io-curation-1/🔣️.json` and are reproduced by `🧪️tests/🚪️io-curation-1/🐍️.py`.
+
+/// 📥️ The stdio formats this subset imports.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    crate::standards::v1::subsets::any::io::tables::CURATION_IMPORT_STDIO_KINDS
+}
+
+/// 📤️ The stdio formats this subset exports.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    crate::standards::v1::subsets::any::io::tables::CURATION_EXPORT_STDIO_KINDS
+}
 
 //#region 🔖️IoDeclaration
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
@@ -33,6 +44,12 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         ENTRIES
             .get_or_init(|| {
                 vec![
+                    serializer_entry::<CurationSnapshot, export::csv::v_rfc4180::any::CurationIntoCsv>(SOURCING_DIALECT),
+                    deserializer_entry::<CurationSnapshot, import::csv::v_rfc4180::any::CsvIntoCuration>(SOURCING_DIALECT),
+                    serializer_entry::<CurationSnapshot, export::tsv::iana::any::CurationIntoTsv>(SOURCING_DIALECT),
+                    deserializer_entry::<CurationSnapshot, import::tsv::iana::any::TsvIntoCuration>(SOURCING_DIALECT),
+                    serializer_entry::<CurationSnapshot, export::xlsx::v_ecma_376::any::CurationIntoXlsx>(SOURCING_DIALECT),
+                    deserializer_entry::<CurationSnapshot, import::xlsx::v_ecma_376::any::XlsxIntoCuration>(SOURCING_DIALECT),
                     serializer_entry::<CurationSnapshot, export::zip::v2_0::any::CurationIntoZip>(SOURCING_DIALECT),
                     deserializer_entry::<CurationSnapshot, import::zip::v2_0::any::ZipIntoCuration>(SOURCING_DIALECT),
                     serializer_entry::<CurationSnapshot, export::json::v_rfc8259::any::CurationIntoJson>(SOURCING_DIALECT),

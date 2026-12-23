@@ -1,6 +1,6 @@
 //! 🔄️ Conversions between value schemas with explicit rules: what has no single meaning is refused.
 
-use crate::declaration::{declare, invalid, number_default, port, present, tagged};
+use super::declaration::{declare, invalid, number_default, port, present, tagged};
 use flow_extension_sdk::authoring::{atom_of, boolean, number, outputs, read_text, text};
 use neural_engine::{Atom, Dictionary, EvalError, Registry, Value};
 
@@ -93,8 +93,8 @@ fn to_text(input: &Dictionary) -> Result<String, EvalError> {
     let value = present(input, "value")?;
     let schema = schema_of(value);
     match (schema, atom_of(value)) {
-        ("color", _) => crate::color::hex_of(input, "value"),
-        ("quantity", _) => crate::units::quantity_text(input, "value", number_text),
+        ("color", _) => super::color::hex_of(input, "value"),
+        ("quantity", _) => super::units::quantity_text(input, "value", number_text),
         ("number" | "integer" | "text" | "boolean" | "date" | "dateTime" | "duration", Some(atom)) => Ok(match atom {
             Atom::String(written) => written.clone(),
             Atom::Boolean(value) => value.to_string(),
@@ -141,7 +141,7 @@ flow_extension_sdk::immediate_operator!(
 pub(crate) fn register(registry: &mut Registry) {
     let value = |types: &[&str]| port(["V", "Val", "value", "Value"], types).with_default(number_default(0.0));
     let scalars: &[&str] = &["number", "text", "boolean"];
-    let rounding = port(["R", "Rnd", "rounding", "Rounding"], &["text"]).with_default(crate::declaration::text_default("refuse"));
+    let rounding = port(["R", "Rnd", "rounding", "Rounding"], &["text"]).with_default(super::declaration::text_default("refuse"));
     declare(registry, ["primitive.toNumber", "To Number", "ToN", "🔁️", "Convert", "Reads a number from a value"], vec![value(scalars)], vec![port(["N", "Num", "number", "Number"], &["number"])], ToNumber);
     declare(registry, ["primitive.toInteger", "To Integer", "ToI", "🎯️", "Convert", "Reads a whole number from a value"], vec![value(scalars), rounding], vec![port(["I", "Int", "integer", "Integer"], &["number"])], ToInteger);
     declare(registry, ["primitive.toBoolean", "To Boolean", "ToB", "🔘️", "Convert", "Reads true or false from a value"], vec![value(scalars)], vec![port(["B", "Boo", "boolean", "Boolean"], &["boolean"])], ToBoolean);

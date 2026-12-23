@@ -1,0 +1,149 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:16:10
+@@ -0,0 +1,31 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-commands-image-tiles"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster editor commands of the image tiles"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-dsl-record = { workspace = true }
++semio-framework-dsl-record-derive = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-framework-value-derive = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-plugin = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++
++[dev-dependencies]
++semio-framework-pack-json = { workspace = true }
++serde_json = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🦀️.rs	2026-12-23 17:16:10
+@@ -0,0 +1,23 @@
++//! 🫙️ The store and load intents of the document's image tiles, apart from the command enum's crate. Both run only as retained
++//! work, so their handlers refuse.
++
++#![allow(clippy::result_large_err)]
++#![allow(unexpected_cfgs)]
++
++extern crate semio_os_kernel as dsl;
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++
++use semio_s_artifact_raster_raster_editor_session::config;
++
++#[path = "."]
++pub mod commands {
++    #[path = "../🫙️store-image-tiles/🦀️.rs"]
++    pub mod store_image_tiles;
++    #[path = "../🫙️load-image-tiles/🦀️.rs"]
++    pub mod load_image_tiles;
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🔬️unit/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:16:10
+@@ -0,0 +1,32 @@
++//! 🧪️ The image tile intents against the shared vectors: an empty payload, and a handler that refuses outside retained work.
++use crate::commands::{load_image_tiles, store_image_tiles};
++use semio_plugin::{ArtifactView, ConfigView, HistoryView};
++use semio_s_artifact_raster_raster_editor_session::config::RasterConfig;
++use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot;
++use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
++use serde_json::Value;
++
++#[test]
++fn image_tile_intents_follow_the_shared_vectors() {
++    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("the fixture parses");
++    let document = empty_raster_snapshot();
++    let history = HistoryView::empty();
++    let view = ArtifactView::new(&document, &history);
++    let config = RasterConfig::default();
++    let config = ConfigView { snapshot: &config, window: None };
++    for row in fixture["commands"].as_array().expect("commands") {
++        let (payload, refused) = match row["variant"].as_str().expect("a variant") {
++            "StoreImageTiles" => {
++                let command = store_image_tiles::StoreImageTiles {};
++                (semio_framework_pack_json::to_json_string(&command), store_image_tiles::handle(&command, &view, &config).err())
++            }
++            _ => {
++                let command = load_image_tiles::LoadImageTiles {};
++                (semio_framework_pack_json::to_json_string(&command), load_image_tiles::handle(&command, &view, &config).err())
++            }
++        };
++        assert_eq!(serde_json::from_str::<Value>(&payload).expect("the payload parses"), row["payload"], "{row}");
++        assert_eq!(refused.expect("refused").message, fixture["refusal"].as_str().expect("a refusal"), "{row}");
++    }
++    retire_raster_snapshot(document);
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🟦️.ts	2026-12-23 17:16:10
+@@ -0,0 +1,26 @@
++/** 🧪️ The image tile command vectors against their two command sources and the command channel, checked by Ajv and lodash. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import kebabCase from "lodash/kebabCase";
++import upperFirst from "lodash/upperFirst";
++import { readFileSync } from "node:fs";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
++
++test("every image tile intent is one empty record, keyed by its action and listed in the command channel", () => {
++  const empty = new Ajv({ strict: true }).compile({ type: "object", maxProperties: 0 });
++  const channel = source("../../🦀️.rs");
++  const bridge = source("../../../🔁️action-bridge/🦀️.rs");
++  for (const row of fixture.commands) {
++    expect(empty(row.payload)).toBe(true);
++    expect(kebabCase(row.action)).toBe(row.keyword);
++    expect(upperFirst(row.action)).toBe(row.variant);
++    const command = source(`../../🫙️${row.keyword}/🦀️.rs`);
++    expect(command).toContain(`#[dsl(keyword = "${row.keyword}")]`);
++    expect(command).toContain(`pub struct ${row.variant} {}`);
++    expect(command).toContain(`Fault::from("${fixture.refusal}")`);
++    expect(channel).toContain(`"${row.action}" as "${row.keyword}" => ${row.keyword.replaceAll("-", "_")}::${row.variant},`);
++    expect(bridge).toContain(`"${row.action}" => RasterCommand::${row.variant}(`);
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫙️image-tile-commands/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 17:16:10
+@@ -0,0 +1,17 @@
++{
++ "refusal": "raster-image-tiles-require-retained-work",
++ "commands": [
++  {
++   "action": "storeImageTiles",
++   "keyword": "store-image-tiles",
++   "variant": "StoreImageTiles",
++   "payload": {}
++  },
++  {
++   "action": "loadImageTiles",
++   "keyword": "load-image-tiles",
++   "variant": "LoadImageTiles",
++   "payload": {}
++  }
++ ]
++}

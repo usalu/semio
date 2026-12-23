@@ -1,6 +1,6 @@
 [
   {
-    "locale": "en",
+    "locale": "en", "play": "Play", "pause": "Pause",
     "stream": "Stream",
     "frame": "Frame",
     "table": "Report table",
@@ -9,12 +9,11 @@
       "Cameras",
       "Tracks",
       "Ground control points",
-      "Quality",
-      "Matches"
+      "Quality"
     ]
   },
   {
-    "locale": "de",
+    "locale": "de", "play": "Abspielen", "pause": "Anhalten",
     "stream": "Stream",
     "frame": "Bild",
     "table": "Berichtstabelle",
@@ -23,8 +22,7 @@
       "Kameras",
       "Spuren",
       "Passpunkte",
-      "Qualität",
-      "Zuordnungen"
+      "Qualität"
     ]
   }
 ]

@@ -39,8 +39,8 @@ impl MediaImport {
                 return Ok(None);
             }
             let result = match request.input.as_ref() {
-                Some(ArtifactReservedToolInput::Media { port, media }) => super::media_import_emit(port, media).map_err(|error| Fault::from(error.to_string())),
-                _ => Err(Fault::from("GIS terrain import requires media input")),
+                Some(ArtifactReservedToolInput::Media { port, media }) => super::media_import_emit(port, media),
+                _ => Err(super::Refusal::MediaInput.fault()),
             };
             self.publication = Some((result, EphemeralEmit::default()));
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;

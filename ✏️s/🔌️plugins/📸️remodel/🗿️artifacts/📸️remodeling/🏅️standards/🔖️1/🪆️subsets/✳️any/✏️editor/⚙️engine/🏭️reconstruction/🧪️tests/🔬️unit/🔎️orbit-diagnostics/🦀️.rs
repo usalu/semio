@@ -21,6 +21,7 @@ fn debug_probe_synthetic_orbit() {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
+        locked: scene.calibration.cameras[0].locked,
     };
     let mut engine = ReconstructionEngine::new(&params);
     for (index, (_, bytes)) in semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::frames().enumerate() {
@@ -41,7 +42,7 @@ fn debug_probe_synthetic_orbit() {
                             let image = &engine.frames[frame].image;
                             let mut gray = remodeling_image::ImageGray { width: image.width, height: image.height, data: Vec::new() };
                             let mut cursor = 0;
-                            append_luma_slice(image, &mut gray, &mut cursor, usize::MAX / 2);
+                            append_luma_slice(image, &mut gray, &mut cursor, usize::MAX / 2, 1);
                             let target = engine.params.target_feature_count;
                             let (k, d) = match variant.as_str() {
                                 "orb" => { let p = remodeling_image::build_pyramid(&gray, 3); let k = remodeling_feature::detect_orb_keypoints(&p, target); let d = remodeling_feature::describe_orb(&p, &k); (k, d) }
@@ -111,6 +112,7 @@ fn diagnose_synthetic_orbit_geometry() {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
+        locked: scene.calibration.cameras[0].locked,
     };
     let mut engine = ReconstructionEngine::new(&params);
     for (index, (_, bytes)) in semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::frames().enumerate() {
@@ -244,8 +246,8 @@ fn diagnose_synthetic_orbit_geometry() {
             let Some(expected) = project(b, point) else { continue };
             let Some((partner, _)) = engine.keypoints_per_frame[b].iter().enumerate().filter(|(_, k)| k.octave == 0).map(|(j, k)| (j, ((f64::from(k.x) - expected[0]).powi(2) + (f64::from(k.y) - expected[1]).powi(2)).sqrt())).filter(|(_, d)| *d < 1.5).min_by(|x, y| x.1.total_cmp(&y.1)) else { continue };
             let descriptor = &engine.descriptors_per_frame[a][index];
-            let distance = descriptor_distance(descriptor, &engine.descriptors_per_frame[b][partner]);
-            let other = engine.descriptors_per_frame[b].iter().enumerate().filter(|(j, _)| *j != partner).map(|(_, d)| descriptor_distance(descriptor, d)).min().unwrap_or(u32::MAX);
+            let distance = remodeling_feature::hamming(descriptor, &engine.descriptors_per_frame[b][partner]);
+            let other = engine.descriptors_per_frame[b].iter().enumerate().filter(|(j, _)| *j != partner).map(|(_, d)| remodeling_feature::hamming(descriptor, d)).min().unwrap_or(u32::MAX);
             true_distances.push(distance);
             best_other.push(other);
             let delta = (keypoint.angle - engine.keypoints_per_frame[b][partner].angle).rem_euclid(std::f32::consts::TAU);
@@ -373,6 +375,7 @@ fn diagnose_synthetic_orbit_dense_against_truth() {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
+        locked: scene.calibration.cameras[0].locked,
     };
     eprintln!("[DENSE] params dense={:?} voxel={} trunc={} dense_source_views={} max_dense_cameras={}", params.dense, params.tsdf_voxel_size, params.tsdf_truncation, params.dense_source_views, params.max_dense_cameras);
     let mut engine = ReconstructionEngine::new(&params);
@@ -506,7 +509,7 @@ fn diagnose_synthetic_orbit_dense_against_truth() {
             }
         }
         let truth_points: Vec<[f64; 3]> = truth["pointsWorldM"].as_array().expect("points").iter().map(|p| { let p = p.as_array().expect("point"); [number(&p[0]), number(&p[1]), number(&p[2])] }).collect();
-        let mut fusion = remodeling_dense::FusionPreparation::new(0);
+        let mut fusion = remodeling_dense::FusionPreparation::new(0, usize::MAX);
         while !fusion.advance(&views, &depth_maps, &engine.fusion_config(), usize::MAX / 2) {}
         let (_, masks) = fusion.finish_with_consistency().expect("fusion completes");
         let masked: Vec<remodeling_dense::DepthMap> = depth_maps

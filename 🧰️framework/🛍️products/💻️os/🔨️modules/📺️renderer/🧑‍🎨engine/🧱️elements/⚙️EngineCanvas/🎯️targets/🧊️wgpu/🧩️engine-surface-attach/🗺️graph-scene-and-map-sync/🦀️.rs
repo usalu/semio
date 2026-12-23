@@ -198,7 +198,9 @@ pub fn sync_tiled_map_scene(scene: &UiComponentSceneNode, window_id: &str, bound
         let entry = map_registry.get_mut(&scene.host_id)?;
         let created = entry.map_host.is_none();
         if created {
-            entry.map_host = Some(MapHost::new());
+            let mut host = MapHost::new();
+            host.paint_editing_preview();
+            entry.map_host = Some(host);
         }
         let host = entry.map_host.as_mut()?;
         let synced = sync_map_engine(host, &mut entry.map_sync_cache, map, theme, width, height);

@@ -1,12 +1,12 @@
-/** 🚚️ The blob transfers of one open document: edits that name images wait until the hub holds their blobs, the images of
- * other replicas' edits are fetched into the browser blob store, and a folder document's images go to the dev route before
- * its archive names them. */
+/** 🚚️ The blob transfers of one open document: edits that name images or byte files wait until the hub holds their blobs,
+ * what other replicas' edits name is fetched into the browser blob store, and a folder document's blobs go to the dev route
+ * before its archive names them. */
 import { encodeClientFrame } from "@semio-tech/framework-replication";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import { decodeHubRejectionMessagesV1 } from "../../../../../🟦️";
 import { BLOB_MISSING_REFUSAL_CODE } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
 import type { WireBlobReply, WireBlobRequest } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
-import type { TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+import type { StoredLink } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🔗️stored-link/🟦️.ts";
 import { BlobStoreFault, browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
 import { type ArtifactState, artifacts, emitEvent } from "../../🧾️document-state/🟦️.ts";
 import { setStatus } from "../../🚦️document-status/🟦️.ts";
@@ -93,8 +93,8 @@ function idle(): void {}
 
 const linkLine = (state: ArtifactState, envelope: MutationEnvelope): string | undefined => state.exactLocalEnvelopes.get(envelope)?.envelope.references;
 
-/** 🔎️ The images `lines` name; `undefined`, reported once, when one of them cannot be read. */
-function namedImages(state: ArtifactState, lines: readonly (string | undefined)[]): TileLink[] | undefined {
+/** 🔎️ The trees `lines` name; `undefined`, reported once, when one of them cannot be read. */
+function namedImages(state: ArtifactState, lines: readonly (string | undefined)[]): StoredLink[] | undefined {
   try {
     return referenceLineLinks(lines);
   } catch (error) {
@@ -104,7 +104,7 @@ function namedImages(state: ArtifactState, lines: readonly (string | undefined)[
   }
 }
 
-/** ⏸️ Whether the hub holds every image `envelopes` name. When it does not, their upload starts and `resume` runs once it
+/** ⏸️ Whether the hub holds everything `envelopes` name. When it does not, their upload starts and `resume` runs once it
  * finished; nothing of the waiting outbox may be sent before. */
 export function hubImagesHeld(state: ArtifactState, envelopes: readonly MutationEnvelope[], resume: () => void): boolean {
   const links = namedImages(state, envelopes.map((envelope) => linkLine(state, envelope)));

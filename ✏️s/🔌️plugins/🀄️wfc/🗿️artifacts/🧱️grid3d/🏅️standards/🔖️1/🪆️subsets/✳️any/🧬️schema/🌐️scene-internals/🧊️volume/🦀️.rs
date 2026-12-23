@@ -38,6 +38,7 @@ pub struct Marks {
     pub active: Option<usize>,
     pub wave: BTreeSet<usize>,
     pub contradiction: Option<usize>,
+    pub retracted: Option<usize>,
     pub undone: BTreeSet<usize>,
 }
 

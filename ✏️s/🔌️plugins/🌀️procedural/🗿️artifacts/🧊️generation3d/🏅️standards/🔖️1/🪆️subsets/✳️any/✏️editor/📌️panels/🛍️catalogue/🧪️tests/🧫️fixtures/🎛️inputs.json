@@ -20,6 +20,31 @@
     "de": "Winkel"
   },
   {
+    "id": "diameter",
+    "en": "Diameter",
+    "de": "Durchmesser"
+  },
+  {
+    "id": "tipAngle",
+    "en": "Tip Angle",
+    "de": "Spitzenwinkel"
+  },
+  {
+    "id": "headDiameter",
+    "en": "Seat Diameter",
+    "de": "Senkdurchmesser"
+  },
+  {
+    "id": "headDepth",
+    "en": "Seat Depth",
+    "de": "Senktiefe"
+  },
+  {
+    "id": "headAngle",
+    "en": "Seat Angle",
+    "de": "Senkwinkel"
+  },
+  {
     "id": "axis",
     "en": "Axis",
     "de": "Achse"

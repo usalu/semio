@@ -1,0 +1,9 @@
+{
+  "surfaces": [
+    { "id": 1, "name": "South wall, \"A\"", "conductionLossKwh": 412.5, "conductionGainKwh": 3.25, "solarTransmittedKwh": 0.0, "solarAbsorbedKwh": 120.75 },
+    { "id": 7, "name": "Fenster Süd", "conductionLossKwh": 88.0, "conductionGainKwh": 0.5, "solarTransmittedKwh": 901.125, "solarAbsorbedKwh": 40.0 }
+  ],
+  "annualEnergy": [ { "key": "heating", "value": 4200.5, "unit": "kWh" } ],
+  "columns": ["id", "name", "conductionLossKwh", "conductionGainKwh", "solarTransmittedKwh", "solarAbsorbedKwh"],
+  "sheets": ["surfaces", "annualEnergy", "monthlyEnergy", "peakLoads", "comfort", "zoneSizing", "equipmentSizing", "meters", "timeSeries", "environmental", "resilience", "diagnostics", "run"]
+}

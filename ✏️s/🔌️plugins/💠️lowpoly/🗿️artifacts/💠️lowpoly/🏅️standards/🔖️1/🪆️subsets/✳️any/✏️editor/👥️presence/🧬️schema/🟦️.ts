@@ -1,35 +1,11 @@
 /** 🧬️ LowpolyPresence */
 export interface LowpolyPresence {
-  /** 🛰️ @state presence */
-  selectionMode: string;
-  /** 👉️ @state presence */
-  selectionIds: number[];
-  /** ☑️ @state presence */
-  selectionTargetsMesh: boolean;
-  /** 🎯️ @state presence */
-  selectionTargetsVertex: boolean;
-  /** 🔲️ @state presence */
-  selectionTargetsEdge: boolean;
-  /** 🖱️ @state presence */
-  selectionTargetsFace: boolean;
-  /** ✔️ @state presence */
-  selectedObjectIds: string[];
-  /** 👆️ @state presence */
-  hoveredObjectId?: string;
-  /** ☝️ @state presence */
-  hoveredTargetObjectId?: string;
-  /** ✨️ @state presence */
-  hoveredTargetMode?: string;
-  /** 🖲️ @state presence */
-  hoveredTargetId?: number;
   /** 🗺️ @state presence */
-  worldCameraPosition: number[];
+  worldCameraPosition: [number, number, number];
   /** 🌍️ @state presence */
-  worldCameraTarget: number[];
+  worldCameraTarget: [number, number, number];
   /** 🏔️ @state presence */
   worldCameraFov: number;
-  /** 🟢️ @state presence */
-  activeUtilityId: string;
   /** 🎨️ @state presence */
   paintUtility: string;
 }
@@ -89,23 +65,11 @@ export const lowpolyLowpolyPresenceGuardConstant = <T extends string | number | 
 //#endregion 🚪️Parsers
 
 export function parseLowpolyPresence(value: unknown, at = "$"): LowpolyPresence {
-  const row = lowpolyLowpolyPresenceGuardClosed(lowpolyLowpolyPresenceGuardObject(value, at), at, ["selectionMode", "selectionIds", "selectionTargetsMesh", "selectionTargetsVertex", "selectionTargetsEdge", "selectionTargetsFace", "selectedObjectIds", "hoveredObjectId", "hoveredTargetObjectId", "hoveredTargetMode", "hoveredTargetId", "worldCameraPosition", "worldCameraTarget", "worldCameraFov", "paintUtility", "activeUtilityId"]);
+  const row = lowpolyLowpolyPresenceGuardClosed(lowpolyLowpolyPresenceGuardObject(value, at), at, ["worldCameraPosition", "worldCameraTarget", "worldCameraFov", "paintUtility"]);
   return {
-    selectionMode: lowpolyLowpolyPresenceGuardString(row["selectionMode"], `${at}.selectionMode`),
-    selectionIds: lowpolyLowpolyPresenceGuardArray(row["selectionIds"], `${at}.selectionIds`).map((item, index) => lowpolyLowpolyPresenceGuardInteger(item, `${at}.selectionIds[${index}]`, {"minimum": 0})),
-    selectionTargetsMesh: lowpolyLowpolyPresenceGuardBoolean(row["selectionTargetsMesh"], `${at}.selectionTargetsMesh`),
-    selectionTargetsVertex: lowpolyLowpolyPresenceGuardBoolean(row["selectionTargetsVertex"], `${at}.selectionTargetsVertex`),
-    selectionTargetsEdge: lowpolyLowpolyPresenceGuardBoolean(row["selectionTargetsEdge"], `${at}.selectionTargetsEdge`),
-    selectionTargetsFace: lowpolyLowpolyPresenceGuardBoolean(row["selectionTargetsFace"], `${at}.selectionTargetsFace`),
-    selectedObjectIds: lowpolyLowpolyPresenceGuardArray(row["selectedObjectIds"], `${at}.selectedObjectIds`).map((item, index) => lowpolyLowpolyPresenceGuardString(item, `${at}.selectedObjectIds[${index}]`)),
-    hoveredObjectId: row["hoveredObjectId"] === undefined ? undefined : lowpolyLowpolyPresenceGuardString(row["hoveredObjectId"], `${at}.hoveredObjectId`),
-    hoveredTargetObjectId: row["hoveredTargetObjectId"] === undefined ? undefined : lowpolyLowpolyPresenceGuardString(row["hoveredTargetObjectId"], `${at}.hoveredTargetObjectId`),
-    hoveredTargetMode: row["hoveredTargetMode"] === undefined ? undefined : lowpolyLowpolyPresenceGuardString(row["hoveredTargetMode"], `${at}.hoveredTargetMode`),
-    hoveredTargetId: row["hoveredTargetId"] === undefined ? undefined : lowpolyLowpolyPresenceGuardInteger(row["hoveredTargetId"], `${at}.hoveredTargetId`, {"minimum": 0}),
-    worldCameraPosition: ((items0) => [lowpolyLowpolyPresenceGuardNumber(items0[0], `${at}.worldCameraPosition[0]`), lowpolyLowpolyPresenceGuardNumber(items0[1], `${at}.worldCameraPosition[1]`), lowpolyLowpolyPresenceGuardNumber(items0[2], `${at}.worldCameraPosition[2]`)])(lowpolyLowpolyPresenceGuardArray(row["worldCameraPosition"], `${at}.worldCameraPosition`, {"minItems": 3, "maxItems": 3})),
-    worldCameraTarget: ((items0) => [lowpolyLowpolyPresenceGuardNumber(items0[0], `${at}.worldCameraTarget[0]`), lowpolyLowpolyPresenceGuardNumber(items0[1], `${at}.worldCameraTarget[1]`), lowpolyLowpolyPresenceGuardNumber(items0[2], `${at}.worldCameraTarget[2]`)])(lowpolyLowpolyPresenceGuardArray(row["worldCameraTarget"], `${at}.worldCameraTarget`, {"minItems": 3, "maxItems": 3})),
+    worldCameraPosition: ((items0): [number, number, number] => [lowpolyLowpolyPresenceGuardNumber(items0[0], `${at}.worldCameraPosition[0]`), lowpolyLowpolyPresenceGuardNumber(items0[1], `${at}.worldCameraPosition[1]`), lowpolyLowpolyPresenceGuardNumber(items0[2], `${at}.worldCameraPosition[2]`)])(lowpolyLowpolyPresenceGuardArray(row["worldCameraPosition"], `${at}.worldCameraPosition`, {"minItems": 3, "maxItems": 3})),
+    worldCameraTarget: ((items0): [number, number, number] => [lowpolyLowpolyPresenceGuardNumber(items0[0], `${at}.worldCameraTarget[0]`), lowpolyLowpolyPresenceGuardNumber(items0[1], `${at}.worldCameraTarget[1]`), lowpolyLowpolyPresenceGuardNumber(items0[2], `${at}.worldCameraTarget[2]`)])(lowpolyLowpolyPresenceGuardArray(row["worldCameraTarget"], `${at}.worldCameraTarget`, {"minItems": 3, "maxItems": 3})),
     worldCameraFov: lowpolyLowpolyPresenceGuardNumber(row["worldCameraFov"], `${at}.worldCameraFov`),
     paintUtility: lowpolyLowpolyPresenceGuardString(row["paintUtility"], `${at}.paintUtility`),
-    activeUtilityId: lowpolyLowpolyPresenceGuardString(row["activeUtilityId"], `${at}.activeUtilityId`),
   };
 }

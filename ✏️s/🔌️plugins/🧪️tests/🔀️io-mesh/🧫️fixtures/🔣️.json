@@ -1,0 +1,1138 @@
+{
+  "notArtifacts": [
+    "🌀️procedural/🗿️artifacts/🧪️tests",
+    "📕️norm/🗿️artifacts/🖐️handcrafted-rows"
+  ],
+  "sharedLeaves": [
+    { "folder": "📕️norm/📇️registry/🧬️contract/🔀️exchange", "mountedBy": ["norm_live_commands!", "norm_exchange_actions!"] }
+  ],
+  "artifacts": {
+    "✒️writer/🗿️artifacts/✒️writer": {
+      "import": [
+        "docx",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "txt"
+      ],
+      "export": [
+        "docx",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "txt"
+      ]
+    },
+    "➗️mathematical/🗿️artifacts/➗️equation": {
+      "import": [
+        "csv",
+        "docx",
+        "html",
+        "json",
+        "md",
+        "txt",
+        "xml"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "xml"
+      ]
+    },
+    "🀄️wfc/🗿️artifacts/◻️2d": {
+      "import": [
+        "json",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt"
+      ]
+    },
+    "🀄️wfc/🗿️artifacts/🔲️grid2d": {
+      "import": [
+        "json",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt"
+      ]
+    },
+    "🀄️wfc/🗿️artifacts/🖼️bitmap": {
+      "import": [
+        "bmp",
+        "gif",
+        "jpg",
+        "json",
+        "png",
+        "tiff",
+        "txt"
+      ],
+      "export": [
+        "bmp",
+        "gif",
+        "jpg",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "tiff",
+        "txt"
+      ]
+    },
+    "🀄️wfc/🗿️artifacts/🧊️3d": {
+      "import": [
+        "json",
+        "txt"
+      ],
+      "export": [
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt"
+      ]
+    },
+    "🀄️wfc/🗿️artifacts/🧱️grid3d": {
+      "import": [
+        "json",
+        "txt"
+      ],
+      "export": [
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt"
+      ]
+    },
+    "🌀️procedural/🗿️artifacts/🌀️generation2d": {
+      "import": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "svg",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt"
+      ]
+    },
+    "🌀️procedural/🗿️artifacts/🧊️generation3d": {
+      "import": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "step",
+        "stl",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "las",
+        "obj",
+        "ply",
+        "png",
+        "step",
+        "stl",
+        "txt"
+      ]
+    },
+    "🌊️flow/🗿️artifacts/🌊️flow": {
+      "import": [
+        "json",
+        "txt",
+        "xml"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "xlsx",
+        "xml"
+      ]
+    },
+    "🌍️gis/🗿️artifacts/🏔️gisterrain": {
+      "import": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "las",
+        "obj",
+        "ply",
+        "stl",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "las",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt"
+      ]
+    },
+    "🌍️gis/🗿️artifacts/🗺️gismap": {
+      "import": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "svg",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt"
+      ]
+    },
+    "🌿️vcs/🗿️artifacts/🌿️vcs": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "txt",
+        "xlsx",
+        "zip"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "tsv",
+        "txt",
+        "xlsx",
+        "zip"
+      ]
+    },
+    "🎞️animate/🗿️artifacts/🎬️presentation": {
+      "import": [
+        "json",
+        "md",
+        "pdf",
+        "pptx",
+        "txt"
+      ],
+      "export": [
+        "json",
+        "md",
+        "pdf",
+        "png",
+        "pptx",
+        "txt"
+      ]
+    },
+    "🎥️shooting/🗿️artifacts/🎥️shooting": {
+      "import": [
+        "json",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "pdf",
+        "png",
+        "stl",
+        "svg",
+        "txt"
+      ]
+    },
+    "🎪️demonstrator/🗿️artifacts/🎪️playground": {
+      "import": [
+        "json",
+        "zip"
+      ],
+      "export": [
+        "json",
+        "zip"
+      ]
+    },
+    "🎬️sequence/🗿️artifacts/🎬️sequence": {
+      "import": [
+        "csv",
+        "json",
+        "md",
+        "tsv",
+        "txt",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "md",
+        "tsv",
+        "txt",
+        "xlsx"
+      ]
+    },
+    "🏗️fem/🗿️artifacts/◻️2d": {
+      "import": [
+        "csv",
+        "dxf",
+        "json",
+        "txt",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "dwg",
+        "dxf",
+        "json",
+        "obj",
+        "pdf",
+        "png",
+        "stl",
+        "svg",
+        "txt",
+        "xlsx"
+      ]
+    },
+    "🏗️fem/🗿️artifacts/🧊️3d": {
+      "import": [
+        "csv",
+        "dwg",
+        "dxf",
+        "ifc",
+        "json",
+        "txt",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "dwg",
+        "dxf",
+        "gltf",
+        "ifc",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt",
+        "xlsx"
+      ]
+    },
+    "🏙️bim/🗿️artifacts/🏢️model": {
+      "import": [
+        "bcf",
+        "ifc",
+        "json"
+      ],
+      "export": [
+        "bcf",
+        "csv",
+        "dwg",
+        "dxf",
+        "gltf",
+        "ifc",
+        "json",
+        "pdf",
+        "svg",
+        "xlsx",
+        "xml"
+      ]
+    },
+    "🏛️architect/🗿️artifacts/🏛️program": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "txt",
+        "xlsx",
+        "zip"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "tsv",
+        "txt",
+        "xlsx",
+        "zip"
+      ]
+    },
+    "🏭️process/🗿️artifacts/🧊️process3d": {
+      "import": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "step",
+        "stl",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "step",
+        "stl",
+        "txt"
+      ]
+    },
+    "💠️lowpoly/🗿️artifacts/💠️lowpoly": {
+      "import": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "stl",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "las",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt"
+      ],
+      "na": {
+        "import las": "A LAS point cloud has no faces; a lowpoly document holds polygon surfaces, so the points would be invisible and uneditable",
+        "import png": "A picture of a model carries no geometry"
+      }
+    },
+    "💡️reasoning/🗿️artifacts/🔌️wires": {
+      "import": [
+        "json",
+        "txt",
+        "xml"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "xlsx",
+        "xml"
+      ]
+    },
+    "📋️forms/🗿️artifacts/📋️forms": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx",
+        "zip"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx",
+        "zip"
+      ]
+    },
+    "📏️layout/🗿️artifacts/📏️layout": {
+      "import": [
+        "dwg",
+        "dxf",
+        "idml",
+        "json",
+        "pdf",
+        "step",
+        "svg"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "idml",
+        "json",
+        "pdf",
+        "png",
+        "step",
+        "svg"
+      ]
+    },
+    "📐️cad/🗿️artifacts/📐️cad": {
+      "import": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "step",
+        "stl"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "step",
+        "stl"
+      ]
+    },
+    "📕️norm/🗿️artifacts/⚖️en1990": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/⚡️din18599": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🌍️en1997": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🌬️din16798": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🏋️en1991": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🏛️en1992": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🏭️vdi3805": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/📇️iso16757": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🔩️en1993": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🧩️en1994": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🧱️din4108": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🪨️en1996": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🪵️en1995": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🪶️en1999": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📕️norm/🗿️artifacts/🫨️en1998": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "xlsx"
+      ],
+      "export": [
+        "csv",
+        "docx",
+        "json",
+        "pdf",
+        "tsv",
+        "xlsx"
+      ]
+    },
+    "📖️playbook/🗿️artifacts/📖️playbook": {
+      "import": [
+        "docx",
+        "html",
+        "json",
+        "md",
+        "txt"
+      ],
+      "export": [
+        "docx",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "txt"
+      ],
+      "na": {
+        "import pdf": "PDF text recovery keeps no headings or lists, so chapters and blocks cannot be rebuilt"
+      }
+    },
+    "📜️imperative/🗿️artifacts/📜️procedure": {
+      "import": [
+        "docx",
+        "html",
+        "json",
+        "md",
+        "txt"
+      ],
+      "export": [
+        "docx",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "txt"
+      ],
+      "na": {
+        "import pdf": "PDF keeps positioned text lines only, so the nesting of control bodies and slots cannot be rebuilt"
+      }
+    },
+    "📸️remodel/🗿️artifacts/📸️remodeling": {
+      "import": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "las",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "gltf",
+        "json",
+        "las",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt"
+      ]
+    },
+    "🔋️energy/🗿️artifacts/🔋️model": {
+      "import": [
+        "epw",
+        "idf",
+        "ifc",
+        "json",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "csv",
+        "idf",
+        "json",
+        "txt",
+        "xlsx",
+        "zip"
+      ],
+      "na": {
+        "export epw": "The energy model only links its weather file and never holds weather records, so it has nothing to write as EPW.",
+        "export ifc": "The energy model holds analytical surfaces and zones; IFC is written by the BIM model that owns the building."
+      }
+    },
+    "🔱️trinity/🗿️artifacts/♻️rewriting": {
+      "import": [
+        "json",
+        "txt",
+        "xml"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "xlsx",
+        "xml"
+      ]
+    },
+    "🔱️trinity/🗿️artifacts/🔌️jack": {
+      "import": [
+        "json",
+        "txt",
+        "xml"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "xlsx",
+        "xml"
+      ]
+    },
+    "🕸️dag/🗿️artifacts/🕸️dag": {
+      "import": [
+        "json",
+        "txt",
+        "xml"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "xlsx",
+        "xml"
+      ]
+    },
+    "🖍️draw/🗿️artifacts/🖍️drawing": {
+      "import": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "svg",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt"
+      ]
+    },
+    "🖨️raster/🗿️artifacts/🖨️raster": {
+      "import": [
+        "bmp",
+        "gif",
+        "jpg",
+        "json",
+        "png",
+        "tiff"
+      ],
+      "export": [
+        "bmp",
+        "gif",
+        "jpg",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "tiff"
+      ],
+      "na": {
+        "import dwg": "Rasterizing vector input needs the native host renderer, which the editor's WebAssembly guest does not have.",
+        "import svg": "Rasterizing vector input needs the native host renderer, which the editor's WebAssembly guest does not have.",
+        "export dwg": "A DWG file holds raster images only as external references and the stdio drawing bridge drops them, so the composite cannot be stored."
+      }
+    },
+    "🗒️note/🗿️artifacts/🗒️note": {
+      "import": [
+        "docx",
+        "dwg",
+        "dxf",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "png",
+        "svg"
+      ],
+      "export": [
+        "docx",
+        "dwg",
+        "dxf",
+        "html",
+        "json",
+        "md",
+        "pdf",
+        "png",
+        "svg"
+      ]
+    },
+    "🧩️puzzle/🗿️artifacts/◻️2d": {
+      "import": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "svg",
+        "txt"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt"
+      ]
+    },
+    "🧩️puzzle/🗿️artifacts/🖐️5d": {
+      "import": [
+        "gltf",
+        "json",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt",
+        "zip"
+      ]
+    },
+    "🧩️puzzle/🗿️artifacts/🧊️3d": {
+      "import": [
+        "gltf",
+        "json",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt",
+        "zip"
+      ]
+    },
+    "🧱️block/🗿️artifacts/◻️2d": {
+      "import": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "svg",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "dwg",
+        "dxf",
+        "json",
+        "pdf",
+        "png",
+        "svg",
+        "txt",
+        "zip"
+      ]
+    },
+    "🧱️block/🗿️artifacts/🖐️5d": {
+      "import": [
+        "gltf",
+        "json",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt",
+        "zip"
+      ]
+    },
+    "🧱️block/🗿️artifacts/🧊️3d": {
+      "import": [
+        "gltf",
+        "json",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "gltf",
+        "json",
+        "obj",
+        "ply",
+        "png",
+        "stl",
+        "txt",
+        "zip"
+      ]
+    },
+    "🪐️space/🗿️artifacts/🏠️home": {
+      "import": [
+        "json",
+        "txt",
+        "zip"
+      ],
+      "export": [
+        "json",
+        "txt",
+        "zip"
+      ]
+    },
+    "🪐️space/🗿️artifacts/🪐️space": {
+      "import": [],
+      "export": [
+        "json",
+        "txt",
+        "zip"
+      ],
+      "na": {
+        "import json": "the index is a Directory read model; rows are created only by the host's creation saga, so imported rows would have no document and never show",
+        "import txt": "the index is a Directory read model; rows are created only by the host's creation saga, so imported rows would have no document and never show",
+        "import zip": "the index is a Directory read model; rows are created only by the host's creation saga, so imported rows would have no document and never show"
+      }
+    },
+    "🪵️sourcing/🗿️artifacts/🗂️curation": {
+      "import": [
+        "csv",
+        "json",
+        "tsv",
+        "txt",
+        "xlsx",
+        "zip"
+      ],
+      "export": [
+        "csv",
+        "json",
+        "tsv",
+        "txt",
+        "xlsx",
+        "zip"
+      ]
+    }
+  }
+}

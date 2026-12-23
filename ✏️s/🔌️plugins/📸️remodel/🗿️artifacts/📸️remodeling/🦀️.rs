@@ -39,6 +39,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.remodel.remodeling.composer.format-6", "composer", "s.stdio.gltf@2.0/*", &[("dialect", "s.stdio.gltf@2.0/*")], None),
         ("s.remodel.remodeling.composer.format-7", "composer", "s.stdio.obj@3.0/*", &[("dialect", "s.stdio.obj@3.0/*")], None),
         ("s.remodel.remodeling.composer.format-8", "composer", "s.stdio.txt@utf-8/*", &[("dialect", "s.stdio.txt@utf-8/*")], None),
+        ("s.remodel.remodeling.composer.format-9", "composer", "s.stdio.dwg@ac1024/*", &[("dialect", "s.stdio.dwg@ac1024/*")], None),
+        ("s.remodel.remodeling.composer.format-10", "composer", "s.stdio.dxf@r12/*", &[("dialect", "s.stdio.dxf@r12/*")], None),
         ("s.remodel.remodeling.grammar.1", "grammar", "remodeling.document", &[("grammar", "remodeling.document")], None),
         ("s.remodel.remodeling.grammar.2", "grammar", "remodeling.op", &[("grammar", "remodeling.op")], None),
         ("s.remodel.remodeling.grammar.3", "grammar", "remodeling.diff", &[("grammar", "remodeling.diff")], None),

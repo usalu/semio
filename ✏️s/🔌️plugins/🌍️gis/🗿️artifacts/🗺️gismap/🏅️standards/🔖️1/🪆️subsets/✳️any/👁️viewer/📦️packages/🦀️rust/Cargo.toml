@@ -52,6 +52,7 @@ semio-s-artifact-gis-gismap-snapshot = { path = "../../../🧬️schema/📸️s
 semio-s-artifact-gis-gismap-tests = { path = "../../../🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gismap-tile-coordinates = { path = "../../../../../../../🗺️tiles/🌍️gis-policy/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gismap-windows = { path = "../../🎭️modes/👁️view/🪟️windows/🗺️map/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
@@ -59,6 +60,7 @@ semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

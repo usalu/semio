@@ -1,10 +1,11 @@
 //! 🧱️ Polygon regions (outer ring plus holes): booleans and mitered/bevelled/round offsets on top of the budgeted arrangement job.
 //!
-//! A [`Region`] has a counter-clockwise outer ring and clockwise holes. Every operation is driven in work grants of [`GRANT`] steps and calls `control` between grants with the current [`BooleanProgress`]; returning `false` cancels the job and yields [`BooleanError::Cancelled`] without a partial result.
-//! Offsets are exact for straight edges: a band is built on the grown/shrunk side of every edge, corner wedges (miter, bevel or round) fill the gaps at corners that turn away from that side, and the union (grow) or difference (shrink) with the region removes all self-overlap.
+//! A [`Region`] has a counter-clockwise outer ring and clockwise holes. Every operation is a [`RegionJob`] advanced in work grants of [`GRANT`] steps. A host that must stay responsive advances the job itself; [`region_boolean`] and [`offset_regions`] drive it to the end and call `control` between grants with the current [`BooleanProgress`], where returning `false` cancels and yields [`BooleanError::Cancelled`] without a partial result.
+//! An offset first merges the input regions (nonzero fill), so overlapping, touching and self-crossing input offsets as the area it fills. It is exact for straight edges: a band is built on the grown/shrunk side of every edge, corner wedges (miter, bevel or round) fill the gaps at corners that turn away from that side, and the union (grow) or difference (shrink) with that area removes all self-overlap. A request that cannot be met is an [`OffsetRefusal`] with an English and a German reason.
 
 use semio_framework_2d_booleans::{BooleanError, BooleanFillRule, BooleanInput, BooleanJob, BooleanOperand, BooleanOperation, BooleanProgress};
 use semio_framework_2d_engine::{PathSegment, Vec2};
+use semio_framework_2d_retire::BlockingTurns;
 use semio_framework_value::{work::RetainedWorkLedger, RetainedAllocationEffect, RetainedCloneGrant, RetainedWorkPoll, ValueError, ValueRefusalKind};
 use std::collections::BTreeMap;
 
@@ -12,6 +13,8 @@ pub use semio_framework_2d_retire::EffectTurns;
 
 /// 🕐️ Work steps granted to the arrangement job between two `control` calls.
 pub const GRANT: usize = 4096;
+/// 🌗️ Most chords one round corner may take; a tolerance that needs more is refused.
+pub const MAX_ARC_CHORDS: usize = 1 << 16;
 const CEILING: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 22, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 25, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
 
 /// 💠️ Polygon with holes; the outer ring is counter-clockwise, holes are clockwise.
@@ -30,6 +33,67 @@ pub enum OffsetJoin {
     Bevel,
     /// ⭕️ Circular arc around the vertex flattened within `tolerance`.
     Round { tolerance: f64 },
+}
+
+/// 🚫️ Why an offset was refused before any geometry was built.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OffsetRefusal {
+    DistanceNotFinite,
+    MiterLimitBelowOne,
+    RoundToleranceNotPositive,
+    RoundToleranceTooFine,
+}
+
+impl OffsetRefusal {
+    /// 🔖️ Stable language-neutral identifier.
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::DistanceNotFinite => "offset.distance-not-finite",
+            Self::MiterLimitBelowOne => "offset.miter-limit-below-one",
+            Self::RoundToleranceNotPositive => "offset.round-tolerance-not-positive",
+            Self::RoundToleranceTooFine => "offset.round-tolerance-too-fine",
+        }
+    }
+
+    /// 🌍️ The reason in English and German.
+    pub const fn text(self) -> (&'static str, &'static str) {
+        match self {
+            Self::DistanceNotFinite => ("The offset distance must be a finite number", "Der Versatzabstand muss eine endliche Zahl sein"),
+            Self::MiterLimitBelowOne => ("The miter limit must be at least 1", "Die Gehrungsgrenze muss mindestens 1 sein"),
+            Self::RoundToleranceNotPositive => ("The tolerance of round corners must be greater than zero", "Die Toleranz runder Ecken muss größer als null sein"),
+            Self::RoundToleranceTooFine => ("The tolerance is too fine for this distance; increase the tolerance or reduce the distance", "Die Toleranz ist für diesen Abstand zu fein; die Toleranz erhöhen oder den Abstand verringern"),
+        }
+    }
+}
+
+/// 🚨️ Why an offset produced no result: refused up front, or failed in the arrangement job (including cancellation).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OffsetError {
+    Refused(OffsetRefusal),
+    Boolean(BooleanError),
+}
+
+impl std::fmt::Display for OffsetError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Refused(refusal) => write!(f, "{}: {} / {}", refusal.code(), refusal.text().0, refusal.text().1),
+            Self::Boolean(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for OffsetError {}
+
+impl From<OffsetRefusal> for OffsetError {
+    fn from(refusal: OffsetRefusal) -> Self {
+        Self::Refused(refusal)
+    }
+}
+
+impl From<BooleanError> for OffsetError {
+    fn from(error: BooleanError) -> Self {
+        Self::Boolean(error)
+    }
 }
 
 fn signed_area(ring: &[Vec2]) -> f64 {
@@ -124,48 +188,117 @@ fn cancel_opposite_edges(contours: &[Vec<Vec2>]) -> Option<Vec<Vec<Vec2>>> {
     Some(result)
 }
 
-fn run(operation: BooleanOperation, mut operands: Vec<BooleanOperand>, eligible: &[bool], control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
+/// 👣️ What one turn of a [`RegionJob`] left behind.
+#[derive(Debug)]
+pub enum RegionStep {
+    /// 🔁️ Work remains; the progress is that of the arrangement the job is in.
+    Working(BooleanProgress),
+    /// ✅️ The finished regions; the job holds nothing any more.
+    Done(Vec<Region>),
+}
+
+/// ⏱️ One region boolean or offset that a host advances one bounded turn of [`GRANT`] steps at a time; dropping it cancels it and releases everything.
+pub struct RegionJob {
+    job: Option<BooleanJob>,
+    bands: Option<(f64, OffsetJoin)>,
+    ready: Option<Vec<Region>>,
+}
+
+fn arrangement(operation: BooleanOperation, mut operands: Vec<BooleanOperand>, eligible: &[bool]) -> BooleanJob {
     let magnitude = operands.iter().flat_map(|o| o.contours.iter().flatten()).fold(0.0f64, |m, p| m.max(p[0].abs()).max(p[1].abs()));
     for (operand, &eligible) in operands.iter_mut().zip(eligible) {
         if eligible {
             if let Some(contours) = cancel_opposite_edges(&operand.contours) { operand.contours = contours; }
         }
     }
-    let mut job = BooleanJob::new(BooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 });
-    let outcome = (|| loop {
-        let progress = turns.turn(CEILING, |effect| job.advance(GRANT, &mut RetainedWorkLedger::new(effect.grant()), effect)).map_err(BooleanError::Refused)??;
-        if progress.done {
-            return job.result().map(regions_from_path);
-        }
-        if job.last_turn_work() == 0 {
-            return Err(BooleanError::Incomplete);
-        }
-        if !control(&progress) {
-            job.cancel();
-            return Err(BooleanError::Cancelled);
-        }
-    })();
-    let (mut retired, _, _) = job.into_retirement();
-    let refused = BooleanError::Refused;
-    while !retired.terminal_is_empty() {
-        let mut body = 0;
-        let mut quoted = None;
-        for _ in 0..8 {
-            let demand = retired.next_demand(body).map_err(refused)?;
-            if demand.copy_bytes <= body { quoted = Some(demand); break; }
-            body = demand.copy_bytes;
-        }
-        let Some(demand) = quoted else { return Err(BooleanError::Invalid("Region boolean retirement quote did not settle")); };
-        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: body, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
-        let RetainedWorkPoll::Complete(turn) = turns.turn(grant, |effect| retired.close_step(body, effect)).map_err(refused)? else {
-            return Err(BooleanError::Invalid("Region boolean retirement stayed pending"));
-        };
-        let work = turn.work;
-        let step = turn.result.map_err(|failure| refused(failure.primary().cloned().unwrap_or_else(|| ValueError::new(ValueRefusalKind::InvariantViolated, failure.to_string()))))?;
-        if work == 0 {
-            return Err(BooleanError::Invalid("Region boolean retirement made no progress"));
-        }
+    BooleanJob::new(BooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 })
+}
+
+impl RegionJob {
+    /// 🔀️ The boolean of two region sets, as [`region_boolean`] computes it.
+    pub fn boolean(operation: BooleanOperation, subject: &[Region], clip: &[Region]) -> Self {
+        Self { job: Some(arrangement(operation, vec![operand(subject), operand(clip)], &[subject.len() > 1, clip.len() > 1])), bands: None, ready: None }
     }
+
+    /// ↔️ The offset of a region set, as [`offset_regions`] computes it.
+    pub fn offset(regions: &[Region], distance: f64, join: OffsetJoin) -> Result<Self, OffsetError> {
+        validate(distance, join)?;
+        if distance == 0.0 {
+            return Ok(Self { job: None, bands: None, ready: Some(regions.to_vec()) });
+        }
+        let mut job = Self::boolean(BooleanOperation::Union, regions, &[]);
+        job.bands = Some((distance, join));
+        Ok(job)
+    }
+
+    /// 👣️ Runs one turn inside an effect of `turns`.
+    pub fn advance(&mut self, turns: &mut impl EffectTurns) -> Result<RegionStep, BooleanError> {
+        if let Some(regions) = self.ready.take() {
+            return Ok(RegionStep::Done(regions));
+        }
+        let job = self.job.as_mut().ok_or(BooleanError::Cancelled)?;
+        let mut progress = turns.turn(CEILING, |effect| job.advance(GRANT, &mut RetainedWorkLedger::new(effect.grant()), effect)).map_err(BooleanError::Refused)??;
+        if !progress.done {
+            return if job.last_turn_work() == 0 { Err(BooleanError::Incomplete) } else { Ok(RegionStep::Working(progress)) };
+        }
+        let regions = job.result().map(regions_from_path);
+        self.retire(turns)?;
+        let regions = regions?;
+        let Some((distance, join)) = self.bands.take() else { return Ok(RegionStep::Done(regions)) };
+        let strips = BooleanOperand { contours: regions.iter().flat_map(|r| bands(r, distance, join)).collect(), fill_rule: BooleanFillRule::Nonzero };
+        let operation = if distance > 0.0 { BooleanOperation::Union } else { BooleanOperation::Difference };
+        self.job = Some(arrangement(operation, vec![operand(&regions), strips], &[false, false]));
+        progress.done = false;
+        Ok(RegionStep::Working(progress))
+    }
+
+    /// 🧹️ Releases the arrangement in turns of `turns`; afterwards the job answers as cancelled.
+    pub fn retire(&mut self, turns: &mut impl EffectTurns) -> Result<(), BooleanError> {
+        let Some(job) = self.job.take() else { return Ok(()) };
+        let (mut retired, _, _) = job.into_retirement();
+        let refused = BooleanError::Refused;
+        while !retired.terminal_is_empty() {
+            let mut body = 0;
+            let mut quoted = None;
+            for _ in 0..8 {
+                let demand = retired.next_demand(body).map_err(refused)?;
+                if demand.copy_bytes <= body { quoted = Some(demand); break; }
+                body = demand.copy_bytes;
+            }
+            let Some(demand) = quoted else { return Err(BooleanError::Invalid("Region boolean retirement quote did not settle")); };
+            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: body, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+            let RetainedWorkPoll::Complete(turn) = turns.turn(grant, |effect| retired.close_step(body, effect)).map_err(refused)? else {
+                return Err(BooleanError::Invalid("Region boolean retirement stayed pending"));
+            };
+            let work = turn.work;
+            turn.result.map_err(|failure| refused(failure.primary().cloned().unwrap_or_else(|| ValueError::new(ValueRefusalKind::InvariantViolated, failure.to_string()))))?;
+            if work == 0 {
+                return Err(BooleanError::Invalid("Region boolean retirement made no progress"));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Drop for RegionJob {
+    fn drop(&mut self) {
+        let _ = self.retire(&mut BlockingTurns::new(1 << 24));
+    }
+}
+
+fn drive(mut job: RegionJob, control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
+    let outcome = loop {
+        match job.advance(turns) {
+            Ok(RegionStep::Done(regions)) => break Ok(regions),
+            Ok(RegionStep::Working(progress)) => {
+                if !control(&progress) {
+                    break Err(BooleanError::Cancelled);
+                }
+            }
+            Err(error) => break Err(error),
+        }
+    };
+    job.retire(turns)?;
     outcome
 }
 
@@ -198,7 +331,23 @@ pub fn regions_from_path(path: &[PathSegment]) -> Vec<Region> {
 
 /// 🔀️ Boolean of two region sets (nonzero fill inside each set, so overlapping regions of one set are merged first).
 pub fn region_boolean(operation: BooleanOperation, subject: &[Region], clip: &[Region], control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
-    run(operation, vec![operand(subject), operand(clip)], &[subject.len() > 1, clip.len() > 1], control, turns)
+    drive(RegionJob::boolean(operation, subject, clip), control, turns)
+}
+
+fn arc_step(distance: f64, tolerance: f64) -> f64 {
+    4.0 * (tolerance / distance / 2.0).min(1.0).sqrt().asin()
+}
+
+fn validate(distance: f64, join: OffsetJoin) -> Result<(), OffsetRefusal> {
+    if !distance.is_finite() {
+        return Err(OffsetRefusal::DistanceNotFinite);
+    }
+    match join {
+        OffsetJoin::Miter { limit } if !(limit.is_finite() && limit >= 1.0) => Err(OffsetRefusal::MiterLimitBelowOne),
+        OffsetJoin::Round { tolerance } if !(tolerance.is_finite() && tolerance > 0.0) => Err(OffsetRefusal::RoundToleranceNotPositive),
+        OffsetJoin::Round { tolerance } if distance != 0.0 && std::f64::consts::PI / arc_step(distance.abs(), tolerance) > MAX_ARC_CHORDS as f64 => Err(OffsetRefusal::RoundToleranceTooFine),
+        _ => Ok(()),
+    }
 }
 
 fn wedge(vertex: Vec2, from: Vec2, to: Vec2, distance: f64, join: OffsetJoin) -> Vec<Vec2> {
@@ -218,8 +367,7 @@ fn wedge(vertex: Vec2, from: Vec2, to: Vec2, distance: f64, join: OffsetJoin) ->
         }
         OffsetJoin::Round { tolerance } => {
             let sweep = (from[0] * to[1] - from[1] * to[0]).atan2(from[0] * to[0] + from[1] * to[1]);
-            let step = 2.0 * (1.0 - (tolerance / distance).clamp(1e-9, 1.0)).acos();
-            let n = ((sweep.abs() / step.max(1e-3)).ceil() as usize).clamp(1, 4096);
+            let n = ((sweep.abs() / arc_step(distance, tolerance)).ceil() as usize).clamp(1, MAX_ARC_CHORDS);
             let base = from[1].atan2(from[0]);
             for i in 1..n {
                 let a = base + sweep * i as f64 / n as f64;
@@ -265,16 +413,8 @@ fn bands(region: &Region, distance: f64, join: OffsetJoin) -> Vec<Vec<Vec2>> {
 }
 
 /// ↔️ Offsets every region by `distance` (positive grows, negative shrinks) with the given corner join.
-pub fn offset_regions(regions: &[Region], distance: f64, join: OffsetJoin, control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
-    if !distance.is_finite() {
-        return Err(BooleanError::Invalid("Offset distance must be finite"));
-    }
-    if distance == 0.0 {
-        return Ok(regions.to_vec());
-    }
-    let strips = BooleanOperand { contours: regions.iter().flat_map(|r| bands(r, distance, join)).collect(), fill_rule: BooleanFillRule::Nonzero };
-    let operation = if distance > 0.0 { BooleanOperation::Union } else { BooleanOperation::Difference };
-    run(operation, vec![operand(regions), strips], &[regions.len() > 1, false], control, turns)
+pub fn offset_regions(regions: &[Region], distance: f64, join: OffsetJoin, control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, OffsetError> {
+    Ok(drive(RegionJob::offset(regions, distance, join)?, control, turns)?)
 }
 
 #[cfg(test)]

@@ -72,6 +72,26 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.stdio.json@rfc8259/*")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.animate.presentation.composer.md")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.md@commonmark/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.stdio.md@commonmark/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.animate.presentation.composer.png")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.png@1.2/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.stdio.png@1.2/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.animate.presentation.composer.pptx")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.pptx@ecma-376/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.stdio.pptx@ecma-376/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.animate.presentation.composer.txt")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.txt@utf-8/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.stdio.txt@utf-8/*")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.animate.presentation.codec.document")?, ArtifactCapabilityKind::codec())
                 .descriptor(b"animate.presentation:presentation")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::codec(), "animate.presentation")?)?
@@ -212,6 +232,8 @@ pub mod sqlite {
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::pptx;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
                             }
                         }
                     }
@@ -223,7 +245,10 @@ pub mod sqlite {
                             pub mod artifacts {
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
-                                pub use semio_s_artifact_animate_presentation_tests::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::pptx;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::md;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::png;
                             }
                         }
                     }

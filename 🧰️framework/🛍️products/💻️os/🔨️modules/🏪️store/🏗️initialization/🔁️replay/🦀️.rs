@@ -181,6 +181,8 @@ where
     fault_detail: Option<String>,
     pub folded: u64,
     pub total: u64,
+    covered: usize,
+    head_snapshot: Option<Arc<P>>,
     terminal_handoff: bool,
 }
 
@@ -233,7 +235,7 @@ where
             fault: None,
             original_failure:None,
             fault_detail: None,
-            folded: 0,
+            covered: 0,head_snapshot: None,folded: 0,
             total: 0,
             terminal_handoff: false,
         }
@@ -397,7 +399,7 @@ where
                 let located = self.edit_index.position(id).and_then(|at| self.envelope.as_ref().and_then(|envelope| envelope.vcs.edits.get(at)).filter(|edit| edit.id == id)).map(|edit| edit.forwards.len());
                 match located {
                     Some(forwards) => {
-                        self.total += forwards as u64;
+                        if position >= self.covered { self.total += forwards as u64; }
                         self.phase = Phase::CountApplied { position: position + 1 };
                     }
                     None => self.fail("replay.applied-edit-missing"),
@@ -412,7 +414,7 @@ where
                 };
                 let edit = self.edit_index.position(id).filter(|at| self.envelope.as_ref().and_then(|envelope| envelope.vcs.edits.get(*at)).is_some_and(|edit| edit.id == id));
                 match edit {
-                    Some(edit) => self.phase = Phase::Fold { position, edit, mutation: 0 },
+                    Some(edit) => self.phase = if position < self.covered { Phase::CommitApplied { position, edit } } else { Phase::Fold { position, edit, mutation: 0 } },
                     None => self.fail("replay.applied-edit-missing"),
                 }
                 self.tick(cx)
@@ -524,7 +526,7 @@ where
         let (Some(envelope),Some(owners),Some(_))=(self.envelope.as_ref(),self.owners.as_ref(),self.actor.as_ref())else{self.fail("replay.genesis-owners-missing");return self.tick(cx)};
         let Some(factory)=owners.initial_snapshot_factory()else{self.fail("replay.initial-snapshot-factory-missing");return self.tick(cx)};
         let Some((registry,registry_progress))=self.registry_birth.take(grant).unwrap_or_else(|_|unreachable!("original registry is ready"))else{return Turn::Yield};
-        let actor=self.actor.take().unwrap();let catalog=self.catalog.take().expect("complete original catalog");let genesis=envelope.vcs.genesis.facts();*self.runtime=Some(ArtifactStoreInitializationRuntime::new_with_registry(&envelope.id,&envelope.schema,genesis.share_snapshot(),genesis.digest(),actor,catalog,semio_framework_value_snapshot_read::SnapshotReadLeaseRegistryOwner::from_original(registry),semio_os_spr::MutationDag::empty()));self.factory=Some(factory);self.phase=Phase::SeedHistory{edit:0,lane:0,index:0};self.spend(cx,RetainedCloneProgress{copied_items:1,copied_bytes:copy.max(registry_progress.copied_bytes),..Default::default()});Turn::Yield
+        let actor=self.actor.take().unwrap();let catalog=self.catalog.take().expect("complete original catalog");let genesis=envelope.vcs.genesis.facts();*self.runtime=Some(ArtifactStoreInitializationRuntime::new_with_registry(&envelope.id,&envelope.schema,self.head_snapshot.take().unwrap_or_else(||genesis.share_snapshot()),genesis.digest(),actor,catalog,semio_framework_value_snapshot_read::SnapshotReadLeaseRegistryOwner::from_original(registry),semio_os_spr::MutationDag::empty()));self.factory=Some(factory);self.phase=Phase::SeedHistory{edit:0,lane:0,index:0};self.spend(cx,RetainedCloneProgress{copied_items:1,copied_bytes:copy.max(registry_progress.copied_bytes),..Default::default()});Turn::Yield
     }
 
     fn seed_history(&mut self, cx: &mut StepContext<'_>, edit: usize, lane: u8, index: usize) -> Turn {
@@ -854,6 +856,10 @@ where
     fn bind_replacement(&mut self, replacement: semio_framework_job::ReplacementIdentity) {
         self.replacement = Some(replacement);
     }
+    fn diagnostic(&self) -> String {
+        let (folded, total) = self.progress();
+        format!("phase={:?} folded={folded}/{total}", self.phase)
+    }
     fn step<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure> {
         let turn=self.turn(cx);if let Some(failure)=self.original_failure.take(){return Err(failure)}
         (match turn {
@@ -915,6 +921,12 @@ where
         }
     }
 
+    fn open_from_head(&mut self, covered: usize, snapshot: P) {
+        if matches!(self.phase, Phase::AwaitEnvelope | Phase::ValidateEnvelope) {
+            self.covered = covered;
+            self.head_snapshot = Some(Arc::new(snapshot));
+        }
+    }
     fn request_cancel(&mut self) {
         self.cancel_requested = true;
     }

@@ -8,5 +8,6 @@
   "maxPathChars": 256,
   "maxReturnedBytes": 67108864,
   "operationTimeoutMs": 30000,
+  "downloadTimeoutMs": 180000,
   "selectorTimeoutMs": 15000
 }

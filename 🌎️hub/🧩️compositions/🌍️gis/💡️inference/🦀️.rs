@@ -206,11 +206,17 @@ impl MapInferenceProposalBindingV1 for GisMapInferenceBindingV1 {
         GIS_MAP_COMMIT_MEMBERS
     }
 
-    fn current_parent(&self, pack: &[u8], spr: &[u8]) -> Result<Vec<u8>, MapBindingRefusalV1> {
+    fn current_parent(&self, pack: &[u8], spr: &[u8], cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, MapBindingRefusalV1> {
+        let proceed = || if cancelled() { Err(MapBindingRefusalV1::Execution) } else { Ok(()) };
+        proceed()?;
+        let log = ::semio_framework_async::block_on(semio_os_kernel::os_spr::decode_history(spr, &semio_os_kernel::os_spr::DecodeOptions::default())).map_err(|_| MapBindingRefusalV1::Undecodable)?;
+        proceed()?;
         let producer = semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer;
         let parsed: semio_os_kernel::os_store::text_format::ParsedDocumentText<GisMapSnapshot, GisMapMutation> =
-            semio_framework_async::block_on(semio_os_kernel::os_store::text_format::parse_document_pack(pack, spr, &producer)).map_err(|_| MapBindingRefusalV1::Undecodable)?;
-        Ok(parsed.into_snapshot().encode_pack())
+            ::semio_framework_async::block_on(semio_os_kernel::os_store::text_format::parse_decoded_document_spr(pack, log, &producer)).map_err(|_| MapBindingRefusalV1::Undecodable)?;
+        let snapshot = parsed.into_snapshot();
+        proceed()?;
+        Ok(snapshot.encode_pack())
     }
 
     fn composed_children(&self, pack: &[u8]) -> Result<Vec<String>, MapBindingRefusalV1> {

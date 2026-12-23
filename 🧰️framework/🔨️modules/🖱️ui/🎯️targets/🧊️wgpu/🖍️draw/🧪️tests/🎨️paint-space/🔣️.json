@@ -1,0 +1,12 @@
+{
+  "description": "What translucent paint over an opaque white backdrop shows. `srgb` mixes encoded values, as a web canvas does: canvas documents. `linear` mixes linear light: interface chrome. Channels are sRGB bytes; `group` fades the paints together at that opacity.",
+  "tolerance": 2,
+  "backdrop": [255, 255, 255],
+  "cases": [
+    { "name": "an opaque colour keeps its channels", "paints": [{ "color": [200, 100, 50], "alpha": 1 }], "srgb": [200, 100, 50], "linear": [200, 100, 50] },
+    { "name": "half transparent black over white", "paints": [{ "color": [0, 0, 0], "alpha": 0.5 }], "srgb": [128, 128, 128], "linear": [188, 188, 188] },
+    { "name": "two translucent paints stack", "paints": [{ "color": [0, 0, 0], "alpha": 0.5 }, { "color": [200, 100, 50], "alpha": 0.5 }], "srgb": [164, 114, 89], "linear": [194, 152, 141] },
+    { "name": "paints inside a group mix before the group", "group": 1, "paints": [{ "color": [0, 0, 0], "alpha": 0.5 }, { "color": [200, 100, 50], "alpha": 0.5 }], "srgb": [164, 114, 89] },
+    { "name": "a half transparent group of black over white", "group": 0.5, "paints": [{ "color": [0, 0, 0], "alpha": 1 }], "srgb": [128, 128, 128] }
+  ]
+}

@@ -1,5 +1,5 @@
-use crate::standards::v1::subsets::any::io::export::serializers::artifacts::{dwg::v_ac1018::any as dwg_out, dxf::v_r12::any as dxf_out, png::v1_2::any as png_out, svg::v1_1::any as svg_out, txt::v_utf_8::any as txt_out};
-use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::{dwg::v_ac1018::any as dwg_in, dxf::v_r12::any as dxf_in, txt::v_utf_8::any as txt_in};
+use crate::standards::v1::subsets::any::io::export::serializers::artifacts::{dwg::v_ac1024::any as dwg_out, dxf::v_r12::any as dxf_out, png::v1_2::any as png_out, svg::v1_1::any as svg_out, txt::v_utf_8::any as txt_out};
+use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::{dwg::v_ac1024::any as dwg_in, dxf::v_r12::any as dxf_in, txt::v_utf_8::any as txt_in};
 use crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl;
 use crate::{GisMapSnapshot, MapFeature};
 use crate::standards::v1::subsets::any::map_composition::{gis_map_snapshot_with_derived_children};
@@ -67,13 +67,27 @@ fn dwg_carries_every_feature_in_world_coordinates() {
     assert_world_round_trip(&dwg_in::deserialize_bytes(&bytes).expect("dwg import"));
 }
 
+/// ✍️ A hand-written DXF with one circle and one line, far south and west of the origin, where a mirrored axis would show.
+fn drawing_file(x: f64, y: f64) -> String {
+    format!("0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n8\n0\n10\n{x}\n20\n{y}\n40\n0.001\n0\nLINE\n8\n0\n10\n{x}\n20\n{y}\n11\n{}\n21\n{}\n0\nENDSEC\n0\nEOF\n", x + 0.5, y + 0.25)
+}
+
+#[test]
+fn a_foreign_drawing_keeps_its_world_offsets_and_refuses_coordinates_off_the_globe() {
+    let back = dxf_in::deserialize_bytes(drawing_file(-70.5, -33.5).as_bytes()).expect("dxf import");
+    assert_eq!(lon_lat(&back.positions[0]), [-70.5, -33.5]);
+    assert_eq!(chain(&back.routes[0]), vec![[-70.5, -33.5], [-70.0, -33.25]]);
+    assert!(dxf_in::deserialize_bytes(drawing_file(2_600_000.0, 1_200_000.0).as_bytes()).is_err(), "projected metres are not lon lat");
+}
+
 #[test]
 fn page_formats_are_real_files_of_their_format() {
     let svg = String::from_utf8(svg_out::serialize_bytes(&map()).expect("svg")).expect("utf-8");
     assert!(svg.contains("<svg") && svg.matches("<path").count() == 4, "{svg}");
     let png = semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::decode_png(&png_out::serialize_bytes(&map()).expect("png")).expect("decodes as png");
     let preview = semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::png_preview(&png).expect("owned PNG preview");
-    assert_eq!((preview.width, preview.height), (256, 256));
+    assert!((1087..=1089).contains(&preview.height), "a city-scale map fills the picture: 1024 page units plus the pad: {}", preview.height);
+    assert!((700..=730).contains(&preview.width), "longitude is shortened by the cosine of the latitude: {}", preview.width);
     assert!(preview.bytes.chunks(4).filter(|px| px[3] > 0).count() > 100, "markers and lines are painted");
 }
 
@@ -191,4 +205,48 @@ fn gis_diff_native_round_trip_matches_owned_json_oracle() {
     assert_eq!(crate::GisMapDiff::parse_diff(&text).expect("text diff"),diff);
     let binary=diff.encode_diff().expect("binary diff");
     assert_eq!(crate::GisMapDiff::decode_diff(&binary).expect("binary diff"),diff);
+}
+
+mod import_refusals {
+    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::{json::v_rfc8259::geojson as geojson_in, txt::v_utf_8::any as txt_in};
+    use crate::standards::v1::subsets::any::io::text::snapshot::hex_decode;
+    use semio_s_artifact_gis_gismap_mutations::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any as json_out;
+    use semio_s_artifact_gis_gismap_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any as json_in;
+    use serde_json::Value;
+
+    static VECTORS: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../🧫️fixtures/🚫️import-refusals/🔣️.json"));
+
+    fn json_source(families: &Value) -> String {
+        let mut document: Value = serde_json::from_slice(&json_out::serialize_bytes(&crate::GisMapSnapshot::default()).expect("export")).expect("exported JSON");
+        for (family, features) in families.as_object().expect("families") {
+            document[family] = features.clone();
+        }
+        document.to_string()
+    }
+
+    #[test]
+    fn language_neutral_vectors_are_refused_with_their_reason() {
+        let vectors: Value = serde_json::from_str(*VECTORS).expect("vectors are JSON");
+        for case in vectors["cases"].as_array().expect("cases") {
+            let read = match case["format"].as_str().expect("format") {
+                "geojson" => geojson_in::deserialize_bytes,
+                "json" => json_in::deserialize_bytes,
+                _ => txt_in::deserialize_bytes,
+            };
+            let source = case["source"].as_str().map_or_else(|| json_source(&case["source"]), str::to_string);
+            let error = read(source.as_bytes()).expect_err("refused").to_string();
+            assert!(error.contains(case["reason"].as_str().expect("reason")), "{}: {error}", case["id"]);
+        }
+        for text in vectors["hex"].as_array().expect("hex cases") {
+            assert!(hex_decode(text.as_str().expect("text")).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_file_above_the_limit_is_refused_before_parsing() {
+        let bytes = vec![b' '; json_in::MAX_IMPORT_BYTES + 1];
+        for read in [geojson_in::deserialize_bytes, json_in::deserialize_bytes, txt_in::deserialize_bytes] {
+            assert!(read(&bytes).expect_err("refused").to_string().contains("import limit"));
+        }
+    }
 }

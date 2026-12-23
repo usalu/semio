@@ -348,11 +348,13 @@ impl EventRouter {
         }
         let Some(node) = tree.node_mut(id) else { return out };
         let multi_line = matches!(&node.spec.0, UiNode::Input(input) if input.input_kind == "longText");
+        let max_length = input_max_length(&node.spec.0);
         let Some(edit) = node.state.edit.as_mut() else { return out };
         let replacement = if multi_line || !text.contains(['\n', '\r']) { std::borrow::Cow::Borrowed(text) } else { std::borrow::Cow::Owned(text.replace("\r\n", " ").replace(['\n', '\r'], " ")) };
+        let replacement = admitted_insertion(edit, &replacement, max_length);
         let (start, end) = selection_bounds(edit.anchor, edit.caret);
-        let changed = edit.text.get(start..end) != Some(replacement.as_ref());
-        insert_at_caret(edit, &replacement);
+        let changed = edit.text.get(start..end) != Some(replacement);
+        insert_at_caret(edit, replacement);
         if changed { node.state.submitted_edit = false; }
         self.normalize_stepper_edit(tree, id);
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
@@ -364,6 +366,7 @@ impl EventRouter {
         let mut out = Vec::new();
         let Some(id) = self.focus.focused else { return out };
         let Some(node) = tree.node_mut(id) else { return out };
+        let max_length = input_max_length(&node.spec.0);
         let Some(edit) = node.state.edit.as_mut() else { return out };
         let mutated = match event {
             ImeEvent::Start => {
@@ -384,7 +387,8 @@ impl EventRouter {
                 edit.composition = None;
                 node.state.composition_cursor = None;
                 let (start, end) = selection_bounds(edit.anchor, edit.caret);
-                if edit.text.get(start..end) != Some(text.as_str()) { node.state.submitted_edit = false; }
+                let text = admitted_insertion(edit, text, max_length);
+                if edit.text.get(start..end) != Some(text) { node.state.submitted_edit = false; }
                 insert_at_caret(edit, text);
                 true
             }
@@ -457,10 +461,12 @@ impl EventRouter {
             match law {
                 Some(Some(ui_contract::TextInputKeyAction::Newline)) => {
                     if let Some(node) = tree.node_mut(id) {
+                        let max_length = input_max_length(&node.spec.0);
                         if let Some(edit) = node.state.edit.as_mut() {
                             let (start, end) = selection_bounds(edit.anchor, edit.caret);
-                            if edit.text.get(start..end) != Some("\n") { node.state.submitted_edit = false; }
-                            insert_at_caret(edit, "\n");
+                            let line = admitted_insertion(edit, "\n", max_length);
+                            if edit.text.get(start..end) != Some(line) { node.state.submitted_edit = false; }
+                            insert_at_caret(edit, line);
                         }
                     }
                     tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
@@ -641,3 +647,11 @@ impl EventRouter {
 }
 //#endregion 🔖️UiCommand
 // #endregion events
+
+/// 🔡️ The length bound of the field a node is, `None` for an unbounded one.
+fn input_max_length(node: &UiNode) -> Option<u32> {
+    match node {
+        UiNode::Input(input) => input.max_length,
+        _ => None,
+    }
+}

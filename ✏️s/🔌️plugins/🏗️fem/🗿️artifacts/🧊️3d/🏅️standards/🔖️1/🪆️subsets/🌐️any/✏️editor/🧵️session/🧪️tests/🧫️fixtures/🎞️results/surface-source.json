@@ -1,0 +1,9 @@
+[
+  {"case":"the ready original revision","app":7,"revision":11,"generation":19,"canonical":23,"boundCanonical":23,"ready":true,"accept":true},
+  {"case":"an unready source","app":7,"revision":11,"generation":19,"canonical":23,"boundCanonical":23,"ready":false,"accept":false},
+  {"case":"another app instance","app":8,"revision":11,"generation":19,"canonical":23,"boundCanonical":23,"ready":true,"accept":false},
+  {"case":"another base revision","app":7,"revision":12,"generation":19,"canonical":23,"boundCanonical":23,"ready":true,"accept":false},
+  {"case":"another generation","app":7,"revision":11,"generation":20,"canonical":23,"boundCanonical":23,"ready":true,"accept":false},
+  {"case":"another canonical revision","app":7,"revision":11,"generation":19,"canonical":24,"boundCanonical":24,"ready":true,"accept":false},
+  {"case":"a binding of another canonical revision","app":7,"revision":11,"generation":19,"canonical":23,"boundCanonical":24,"ready":true,"accept":false}
+]

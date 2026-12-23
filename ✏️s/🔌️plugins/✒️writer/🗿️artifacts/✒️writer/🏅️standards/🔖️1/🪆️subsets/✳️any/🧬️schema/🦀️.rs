@@ -690,30 +690,13 @@ use semio_s_artifact_stdio_semio_document::schema::snapshot::{DocBlock, SemioDoc
 /// `WriterSnapshot` (ticket 26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM, `writer→C:document`).
 pub type WriterDocumentChild = store::os_store::artifact_child::ArtifactChild<SemioDocumentSnapshot>;
 
-/// 🌉 REAL bidirectional converter between writer's plain-text/language-id working representation
-/// and the composed child's own `SemioDocumentSnapshot` block tree (the "ModelBridge" pattern from
-/// `📓️wave3-reports/cad-report.md`) — writer's whole authored body becomes one `DocBlock::Code`
-/// leaf (`language` = `language_id`, `text` = the raw buffer), which round-trips losslessly: `Code`
-/// carries no run/formatting structure to lose, exactly matching what `text: String` used to carry
-/// verbatim. `"plaintext"`/empty language ids map to `None` (no fenced-language hint).
+/// 🌉 The composed child's block tree for a Writer buffer (the "ModelBridge" pattern from
+/// `📓️wave3-reports/cad-report.md`): the whole body becomes one `DocBlock::Code` leaf (`language` =
+/// `language_id`, `text` = the raw buffer), which keeps the buffer verbatim. `"plaintext"`/empty
+/// language ids map to `None` (no fenced-language hint).
 pub fn document_snapshot_from_text(text: &str, language_id: &str) -> SemioDocumentSnapshot {
     let language = (!language_id.is_empty() && language_id != "plaintext").then(|| language_id.to_string());
     SemioDocumentSnapshot { schema: STDIO_SEMIODOCUMENT_DOCUMENT_SCHEMA.into(), styles: Vec::new(), images: Vec::new(), blocks: vec![DocBlock::Code { language, text: text.to_string() }] }
-}
-
-/// 🌉 Inverse of [`document_snapshot_from_text`] — concatenates every `Code` block's body (the
-/// common, lossless case is exactly one); any non-`Code` block is honestly skipped rather than
-/// fabricating prose from block content this plugin never authored.
-pub fn text_from_document_snapshot(snapshot: &SemioDocumentSnapshot) -> String {
-    snapshot
-        .blocks
-        .iter()
-        .filter_map(|block| match block {
-            DocBlock::Code { text, .. } => Some(text.clone()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// 🕸️ Deterministic content-addressed CHILD handle for the document — same `(child_id, target)`

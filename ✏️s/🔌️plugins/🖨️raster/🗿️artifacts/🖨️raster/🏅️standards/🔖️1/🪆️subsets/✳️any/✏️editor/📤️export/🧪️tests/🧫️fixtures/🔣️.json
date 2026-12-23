@@ -42,6 +42,11 @@
     {"action": "exportGif", "wire": "export-gif", "filename": "image.gif", "mime": "image/gif", "signature": "GIF89a", "stage": "encode-gif", "en": "Export GIF", "de": "GIF exportieren"},
     {"action": "exportWebp", "wire": "export-webp", "filename": "image.webp", "mime": "image/webp", "signature": "RIFF", "stage": "encode-webp", "en": "Export WebP", "de": "WebP exportieren"}
   ],
+  "documentFormats": [
+    {"document": "svg", "filename": "image.svg", "mime": "image/svg+xml", "prefix": "<"},
+    {"document": "pdf", "filename": "image.pdf", "mime": "application/pdf", "prefix": "%PDF-"},
+    {"document": "json", "filename": "image.json", "mime": "application/json", "prefix": "{"}
+  ],
   "oversizeCanvas": { "width": 3000, "height": 2200 },
   "largeCanvas": {
     "note": "Twenty pixel layers in a 5 by 4 grid. Layer n at column c and row r holds (x % 256, (y / 8) % 256, n * 12, alpha) at its own x and y; alpha is 255 except on the translucent layer.",

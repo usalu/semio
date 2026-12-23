@@ -7,7 +7,8 @@
         "kind": "text"
       },
       "component": "input",
-      "interactive": true
+      "interactive": true,
+      "trigger": "commit"
     },
     {
       "question": {
@@ -16,7 +17,8 @@
         "kind": "longText"
       },
       "component": "input",
-      "interactive": true
+      "interactive": true,
+      "trigger": "commit"
     },
     {
       "question": {
@@ -42,7 +44,7 @@
         "label": "Grüße boolean",
         "kind": "boolean"
       },
-      "component": "toggle",
+      "component": "select",
       "interactive": true
     },
     {

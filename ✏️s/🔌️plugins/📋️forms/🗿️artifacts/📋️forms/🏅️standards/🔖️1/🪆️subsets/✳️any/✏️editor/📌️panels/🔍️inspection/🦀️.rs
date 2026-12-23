@@ -10,13 +10,20 @@ mod visibility;
 pub fn question_fields(kind: &str) -> Vec<&'static str> {
     let mut fields = vec!["label", "kind", "description", "required"];
     fields.extend_from_slice(match kind {
-        "text" | "longText" => &["placeholder", "default"],
-        "number" | "slider" => &["default", "min", "max", "step", "unit"],
-        "boolean" | "date" | "color" => &["default"],
-        "single" | "multi" => &["default", "options"],
+        "text" | "longText" | "email" | "url" | "phone" => &["placeholder", "default", "rules.minLength", "rules.maxLength", "rules.pattern", "rules.message"],
+        "number" | "slider" => &["default", "min", "max", "step", "unit", "rules.message"],
+        "boolean" | "color" => &["default"],
+        "date" | "time" | "dateTime" => &["default", "rules.earliest", "rules.latest", "rules.message"],
+        "single" => &["default", "appearance", "allowOther", "options", "optionLines"],
+        "multi" => &["default", "appearance", "allowOther", "rules.minSelected", "rules.maxSelected", "rules.message", "options", "optionLines"],
+        "rating" => &["appearance", "max"],
+        "scale" => &["min", "max", "options", "optionLines"],
+        "ranking" => &["options", "optionLines"],
+        "matrix" => &["rowLines", "options", "optionLines"],
+        "signature" => &[],
         "vector" => &["schema", "step", "fields"],
         "note" => &["text"],
-        "image" => &["src"],
+        "image" => &["src", "alt"],
         "file" => &["accept"],
         _ => &["exampleId", "params"],
     });
@@ -85,7 +92,42 @@ pub fn render(
         tree_item_desc(format!("{ROOT}.questions"), labels.questions.as_str(), Some(steps.iter().map(|step| step.blocks.len()).sum::<usize>().to_string())),
     ])?;
     let mut panel = PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.summary"), Some(ui_label(labels.form_fallback_title.as_str())?), true, summary)?;
-    if model.scope == "step" {
+    if model.scope == "form" {
+        let definition = &spec.definition;
+        let welcome = definition.welcome.clone().unwrap_or_default();
+        let thanks = definition.thanks.clone().unwrap_or_default();
+        let settings = definition.settings.clone().unwrap_or_default();
+        let form_row = |field: &str, label: &str, kind: semio_ui_contract::InputKind, value: &str| -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+            let id = format!("{ROOT}.form.{field}");
+            if !fits(value) { return tree_item_desc(id, label, Some(semio_ui_contract::UI_TEXT_CLIP_MARK.to_string())); }
+            input_row(&id, label, kind, value, "patchForm", arguments(vec![("field", ui_value_text(field)?)])?)
+        };
+        let flag_row = |field: &str, label: &str, on: bool| -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+            row(&format!("{ROOT}.form.{field}"), label, semio_ui_contract::toggle(on).text(ui_label(label)?), "patchForm", arguments(vec![("field", ui_value_text(field)?)])?)
+        };
+        use semio_ui_contract::InputKind::{LongText, Number, Text};
+        let welcome_rows = ui_node_list([
+            form_row("description", labels.form_description.as_str(), LongText, definition.description.as_deref().unwrap_or("")),
+            form_row("welcome.title", labels.welcome_title.as_str(), Text, welcome.title.as_deref().unwrap_or("")),
+            form_row("welcome.text", labels.welcome_text.as_str(), LongText, welcome.text.as_deref().unwrap_or("")),
+            form_row("welcome.button", labels.welcome_button.as_str(), Text, welcome.button.as_deref().unwrap_or("")),
+        ])?;
+        let thanks_rows = ui_node_list([
+            form_row("thanks.title", labels.thanks_title.as_str(), Text, thanks.title.as_deref().unwrap_or("")),
+            form_row("thanks.text", labels.thanks_text.as_str(), LongText, thanks.text.as_deref().unwrap_or("")),
+        ])?;
+        let setting_rows = ui_node_list([
+            form_row("submitLabel", labels.submit_label.as_str(), Text, settings.submit_label.as_deref().unwrap_or("")),
+            flag_row("showProgress", labels.show_progress.as_str(), settings.show_progress != Some(false)),
+            flag_row("review", labels.review_step.as_str(), settings.review == Some(true)),
+            flag_row("closed", labels.closed_form.as_str(), settings.closed == Some(true)),
+            form_row("responseLimit", labels.response_limit.as_str(), Number, &settings.response_limit.map(|limit| limit.to_string()).unwrap_or_default()),
+        ])?;
+        panel = panel
+            .section(format!("{ROOT}.welcome"), Some(ui_label(labels.welcome_screen.as_str())?), true, welcome_rows)?
+            .section(format!("{ROOT}.thanks"), Some(ui_label(labels.thanks_screen.as_str())?), false, thanks_rows)?
+            .section(format!("{ROOT}.settings"), Some(ui_label(labels.form_settings.as_str())?), false, setting_rows)?;
+    } else if model.scope == "step" {
         let step = steps.iter().find(|step| step.id == model.ids[0]).unwrap();
         let args = |field: &str| arguments(vec![("field", ui_value_text(field)?), ("stepId", ui_value_text(&step.id)?)]);
         let rows = ui_node_list([
@@ -94,13 +136,15 @@ pub fn render(
             button(&format!("{ROOT}.step.remove"), labels.remove.as_str(), "removeStep", arguments(vec![("stepId", ui_value_text(&step.id)?)])?),
         ])?;
         panel = panel.section(format!("{ROOT}.step"), Some(ui_label(&step.title)?), true, rows)?;
+        panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Step(&step.id), view)?;
     } else if model.scope == "question" {
         let question = steps.iter().flat_map(|step| &step.blocks).find(|question| question.id == model.ids[0]).unwrap();
-        let fields: Vec<&str> = model.fields.iter().map(String::as_str).filter(|field| !["options", "fields", "condition", "params"].contains(field)).collect();
+        let fields: Vec<&str> = model.fields.iter().map(String::as_str).filter(|field| !["options", "fields", "condition", "params"].contains(field)).filter(|field| model.ids.len() == 1 || !["optionLines", "rowLines"].contains(field)).collect();
         panel = panel.window_section(windows, &format!("{ROOT}.question"), Some(ui_label(&question.label)?), true, &fields, |field| scalar_row(question, &model.ids, field, view, config))?;
         if model.ids.len() == 1 {
-            panel = panel.section(format!("{ROOT}.visibility"), Some(ui_label(labels.visibility.as_str())?), true, ui_node_list([visibility::render(question, &steps, labels)])?)?;
+            panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), view)?;
             if let Some(options) = &question.options {
+                if options.is_empty() { panel = panel.section(format!("{ROOT}.options.empty"), None, true, ui_node_list([tree_item_desc(format!("{ROOT}.options.hint"), labels.empty_options.as_str(), None)])?)?; }
                 panel = panel.window_section(windows, &format!("{ROOT}.options"), Some(ui_label(labels.options.as_str())?), true, options, |option| option_row(question, option, labels))?;
                 panel = panel.section(format!("{ROOT}.options.actions"), None, true, ui_node_list([button(&format!("{ROOT}.options.add"), labels.add_option.as_str(), "addQuestionOption", arguments(vec![("label", ui_value_text(labels.option.as_str())?), ("questionId", ui_value_text(&question.id)?)])?)])?)?;
             }

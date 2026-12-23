@@ -90,7 +90,7 @@ geoProductField: 'dsm-asset-id' '=' name | 'dtm-asset-id' '=' name | 'ortho-asse
 qcBlock: 'qc' '{' qcPart* '}' ;
 qcPart: 'reprojection-rms-px' '=' num | 'gcp-checkpoint-rmse' '=' num | 'mean-track-length' '=' num | 'registered-frame-ratio' '=' num | 'dense-coverage-ratio' '=' num | watertightBlock | 'warnings' '=' textList ;
 tracksTable: 'tracks' tracksHeader '{' trackRow* '}' ;
-tracksHeader: '[' 'id' ':' 'TEXT' 'length' ':' 'UINT' 'class' ':' 'ENUM' 'mean-speed-m-s' ':' 'QTY' ']' ;
+tracksHeader: '[' 'id' ':' 'TEXT' 'length' ':' 'UINT' 'class' ':' 'ENUM' 'mean-speed' ':' 'NUM' ']' ;
 trackRow: name INT trackClass quantity ;
 trackClass: 'static' | 'moving' ;
 

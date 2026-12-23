@@ -4,5 +4,5 @@ export XLSX_PANE_CATALOG=/Users/ueli/Documents/semio/.cache/b/tmp/xlsx-pane-cata
 export MIN_DISK_GIB=18
 export OVERLAY=/Users/ueli/.l/3f08/xlsx-run
 export STDIO_WASM=/Users/ueli/Documents/semio/.cache/b/tmp/xlsx-native-wasm/target/wasm32-wasip2/debug/semio_hub_stdio_component.wasm
-export OFFICE_WASM=${OFFICE_WASM:-/Users/ueli/Documents/semio/.cache/b/tmp/xlsx-pane-wasm/merged-3.wasm}
+export OFFICE_WASM=${OFFICE_WASM:-/Users/ueli/Documents/semio/.cache/b/tmp/xlsx-pane-wasm/merged-4.wasm}
 export NATIVE=1

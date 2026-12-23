@@ -29,7 +29,7 @@ mod original_float_field;
 pub use original_float_field::OriginalFloatFieldWork;
 #[path="🏭️construction/🦀️.rs"]
 mod original_construction;
-pub use original_construction::{OriginalConstructionDemand,OriginalConstructionAdmission,OriginalConstructionStatus,OriginalConstructionFailure,OriginalConstructionOrigin,OriginalConstructionReason,original_construction_reserve,original_construction_step_floor,original_construction_settled_quote,original_receiving_scope_quote,ORIGINAL_RECEIVING_ACKNOWLEDGEMENT_ACTIONS,original_construction_settled_turn_quote,original_decoder_teardown_quote,ORIGINAL_DECODER_TEARDOWN_STEPS,original_construction_settle_overhead,admit_original_construction,admit_original_construction_resumable_step,admit_original_construction_settled,admit_original_construction_resumable};
+pub use original_construction::{OriginalConstructionDemand,OriginalConstructionAdmission,OriginalConstructionStatus,OriginalConstructionFailure,OriginalConstructionOrigin,OriginalConstructionReason,original_construction_reserve,original_construction_step_floor,original_construction_settled_quote,original_receiving_scope_quote,ORIGINAL_RECEIVING_ACKNOWLEDGEMENT_ACTIONS,original_construction_settled_turn_quote,original_decoder_teardown_quote,ORIGINAL_DECODER_TEARDOWN_STEPS,original_construction_settle_overhead,admit_original_construction,admit_original_construction_resumable_step,admit_original_construction_settled};
 #[path="🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs"]
 mod original_driver;
 pub use original_driver::drive_step;
@@ -38,6 +38,9 @@ pub mod reconcile;
 #[path="🔀️supersede/🦀️.rs"]
 mod supersede;
 pub use supersede::{begin_supersede,supersede_epoch};
+#[path="🚧️turn-verdict/🦀️.rs"]
+mod turn_refusal;
+pub use turn_refusal::{injected_fault,arm_fault_injections,FaultInjections,InjectionSite,FAULT_INJECTION_ENV,contained_fault,contained_value_fault,turn_verdict,TurnPatience,TurnRefusal,TurnVerdict,TURN_DEMAND_EXCEEDS_CODE,TURN_IDLE_LIMIT,TURN_OPERATION_REFUSED_CODE,TURN_OUT_OF_MEMORY_CODE,TURN_STALLED_CODE};
 #[path="📮️spawn-ack/🦀️.rs"]
 mod spawn_ack;
 pub use spawn_ack::{SpawnAck,SpawnRefusal,SPAWN_REFUSAL_LIMIT,SPAWN_REFUSED_CODE,notify_spawn_refused,register_spawn_refusal_observer};

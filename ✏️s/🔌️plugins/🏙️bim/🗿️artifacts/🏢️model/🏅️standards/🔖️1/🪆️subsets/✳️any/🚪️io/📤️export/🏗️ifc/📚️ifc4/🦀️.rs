@@ -185,7 +185,7 @@ pub fn classification_system(ifc: &mut Ifc, id: &str, system: &ClassificationSys
 /// [`crate::standards::v1::subsets::any::io::export::ifc::data::emit_links`], once the project exists. A template without properties (IFC4 needs at least one) and a table row whose parent is missing or listed twice are noted.
 pub fn emit_library(x: &mut Export<'_>) {
     let model = x.model;
-    if x.schema() != Schema::Ifc4 || (model.property_templates.is_empty() && model.classification_systems.is_empty()) {
+    if !x.schema().modern() || (model.property_templates.is_empty() && model.classification_systems.is_empty()) {
         return;
     }
     let units = x.ifc.units();
@@ -325,22 +325,5 @@ pub fn library_report(document: &Part21Document) -> String {
 }
 //#endregion 🔖️Report
 
-//#region 🔖️Serializer
-/// 🏗️ The IFC4 serializer of the BIM model.
-pub struct ModelIntoIfc4;
-
-impl Serializer<ModelSnapshot> for ModelIntoIfc4 {
-    const INTO: Dialect = IFC4_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Lossy;
-    async fn serialize(from: &ModelSnapshot, _: &ArchiveChildren, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let (bytes, notes) = export_ifc4(from).map_err(|message| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("ModelIntoIfc4: {message}"))))?;
-        let diagnostics = notes
-            .into_iter()
-            .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.ifc.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: note, expected: None, scope: Default::default() })
-            .collect();
-        Ok(IoOutcome { value: IoPayload::Binary(bytes), diagnostics })
-    }
-}
-//#endregion 🔖️Serializer
-
-
+#[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🏗️ifc/🔖️4/✳️any/🦀️.rs"]
+pub mod serializer;

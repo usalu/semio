@@ -1,5 +1,6 @@
 //! ➕️ Authors a flat elevation grid at a user-specified WGS84 extent.
 
+use crate::editor::gis3d::refusals::Refusal;
 use crate::mutations::{GisTerrainMutation, ReplaceElevationSource};
 use crate::schema::snapshot::{ELEVATION_MAX_SIDE, ELEVATION_MIN_SIDE, ElevationSource};
 use semio_s_artifact_gis_gisterrain_inferences::elevation_edit::metres_to_millimetres;
@@ -26,20 +27,20 @@ pub struct CreateElevationGrid {
 impl CreateElevationGrid {
     pub fn from_action(args: &DslValue) -> Result<Self, Fault> {
         let number = |key| args.get(key).and_then(DslValue::as_f64).filter(|value| value.is_finite())
-            .ok_or_else(|| Fault::from(format!("gis-terrain-create-grid-invalid-{key}")));
+            .ok_or_else(|| Refusal::GridInput.fault());
         let dimension = |key| {
             let value = number(key)?;
             if value.fract() != 0.0 || !(ELEVATION_MIN_SIDE as f64..=ELEVATION_MAX_SIDE as f64).contains(&value) {
-                return Err(Fault::from(format!("gis-terrain-create-grid-invalid-{key}")));
+                return Err(Refusal::GridInput.fault());
             }
             Ok(value as u32)
         };
-        let height_millimetres = metres_to_millimetres(number("height")?).ok_or_else(|| Fault::from("gis-terrain-create-grid-invalid-height"))?;
+        let height_millimetres = metres_to_millimetres(number("height")?).ok_or_else(|| Refusal::GridInput.fault())?;
         let command = Self {
             west: number("west")?, south: number("south")?, east: number("east")?, north: number("north")?,
             columns: dimension("columns")?, rows: dimension("rows")?, height_millimetres,
         };
-        command.is_valid().then_some(command).ok_or_else(|| Fault::from("gis-terrain-create-grid-invalid-bounds"))
+        command.is_valid().then_some(command).ok_or_else(|| Refusal::GridBounds.fault())
     }
 
     pub fn is_valid(&self) -> bool {
@@ -51,7 +52,7 @@ impl CreateElevationGrid {
 
     fn source(&self) -> Result<ElevationSource, Fault> {
         if !self.is_valid() {
-            return Err(Fault::from("gis-terrain-create-grid-invalid-bounds"));
+            return Err(Refusal::GridBounds.fault());
         }
         Ok(ElevationSource {
             missing_samples: None,

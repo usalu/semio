@@ -1,6 +1,6 @@
 //! 🧪️ `delete-widget` fixture — `🚫️removes`.
 //!
-//! `delete-widget`'s diff builder removes ONLY the widget — it deliberately does not cascade, leaving `link-ab` and the `note-a` layout entry in place and raising an `mutation.cascade` info message that names the synapse now left dangling.
+//! `delete-widget` removes the widget together with `link-ab`, leaving the `note-a` layout entry in place and raising a `mutation.cascade` info message that names the removed synapse.
 //!
 //! Source of truth is the committed JSON quintet beside this file (contract D1, ticket
 //! `26/08/20/COMPOSE-TO-PUZZLE5D-MIGRATION`). The `.op.semio`/`.spr.semio`/`.dsl.semio`/
@@ -42,7 +42,7 @@ fn raised_diff(base: &Generation2dSnapshot) -> (Generation2dDiffRead, Vec<protoc
 fn applies_to_committed_after() {
     let mut snapshot = before();
     apply_generation2d_mutation(&mut snapshot, &mutation()).expect("delete-widget applies to its committed before-snapshot");
-    assert_eq!(snapshot, expected_after(), "delete-widget/removes-note-a-and-flags-the-dangling-synapse: applied state differs from committed after-snapshot");
+    assert_eq!(snapshot, expected_after(), "delete-widget/removes-note-a-with-its-synapse: applied state differs from committed after-snapshot");
 }
 
 /// ↩️ Applying the mutation then its inverse restores `before` exactly.
@@ -53,10 +53,10 @@ fn inverse_restores_before() {
     let inverse = inverse_generation2d_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
     let mut snapshot = Generation2dSnapshotRead::new((*base).clone());
     apply_generation2d_mutation(&mut snapshot, &mutation).expect("forward applies");
-    for step in &inverse {
+    for step in inverse.iter().rev() {
         apply_generation2d_mutation(&mut snapshot, step).expect("inverse step applies");
     }
-    assert_eq!(snapshot, base, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: inverse did not restore the before-snapshot");
+    assert_eq!(snapshot, base, "delete-widget/removes-note-a-with-its-synapse: inverse did not restore the before-snapshot");
 }
 
 /// 🔣️ Both committed snapshots are already canonical: decode→encode is a fixed point.
@@ -66,11 +66,11 @@ fn committed_json_is_canonical() {
         let decoded = Generation2dSnapshotRead::new(semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes"));
         let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&*decoded)).expect("snapshot encodes");
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
-        assert_eq!(reencoded, original, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: committed {side} JSON is not canonical");
+        assert_eq!(reencoded, original, "delete-widget/removes-note-a-with-its-synapse: committed {side} JSON is not canonical");
     }
     let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
-    assert_eq!(reencoded, original, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: committed mutation JSON is not canonical");
+    assert_eq!(reencoded, original, "delete-widget/removes-note-a-with-its-synapse: committed mutation JSON is not canonical");
 }
 
 /// 🎯️ The declared outcome — status AND every diagnostic this mutation's own diff builder raises —
@@ -90,18 +90,18 @@ fn declared_outcome_holds() {
             (level.as_str().unwrap_or_default().to_string(), message.code.0.clone())
         })
         .collect();
-    assert_eq!(produced, declared, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: raised diagnostics differ from the committed 🎯️outcome messages");
+    assert_eq!(produced, declared, "delete-widget/removes-note-a-with-its-synapse: raised diagnostics differ from the committed 🎯️outcome messages");
     let mut snapshot = Generation2dSnapshotRead::new((*base).clone());
     let applied = apply_generation2d_mutation(&mut snapshot, &mutation()).is_ok();
     match status {
         "applied" => {
-            assert!(applied, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: declared applied but the mutation was rejected");
-            assert_ne!(snapshot, base, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: declared applied but the snapshot came back unchanged");
+            assert!(applied, "delete-widget/removes-note-a-with-its-synapse: declared applied but the mutation was rejected");
+            assert_ne!(snapshot, base, "delete-widget/removes-note-a-with-its-synapse: declared applied but the snapshot came back unchanged");
         }
         "rejected" => {
-            assert_eq!(snapshot, base, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: a rejected mutation must leave the snapshot untouched");
+            assert_eq!(snapshot, base, "delete-widget/removes-note-a-with-its-synapse: a rejected mutation must leave the snapshot untouched");
         }
-        other => panic!("delete-widget/removes-note-a-and-flags-the-dangling-synapse: unknown outcome status {other:?}"),
+        other => panic!("delete-widget/removes-note-a-with-its-synapse: unknown outcome status {other:?}"),
     }
 }
 
@@ -114,7 +114,7 @@ fn produces_committed_diff() {
     let (delta, _messages) = raised_diff(&base);
     let produced = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&*delta)).expect("produced diff encodes");
     let committed: serde_json::Value = serde_json::from_str((*DIFF)).expect("committed diff decodes");
-    assert_eq!(produced, committed, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: produced diff differs from the committed 🔺️diff/🔣️.json");
+    assert_eq!(produced, committed, "delete-widget/removes-note-a-with-its-synapse: produced diff differs from the committed 🔺️diff/🔣️.json");
 }
 
 /// 🔣️ The committed diff is itself canonical and decodes to the artifact's own diff type.
@@ -123,7 +123,7 @@ fn committed_diff_is_canonical() {
     let decoded = Generation2dDiffRead::new(semio_framework_pack_json::from_json_str((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes"));
     let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&*decoded)).expect("diff re-encodes");
     let original: serde_json::Value = serde_json::from_str((*DIFF)).expect("committed diff reparses");
-    assert_eq!(reencoded, original, "delete-widget/removes-note-a-and-flags-the-dangling-synapse: committed diff JSON is not canonical");
+    assert_eq!(reencoded, original, "delete-widget/removes-note-a-with-its-synapse: committed diff JSON is not canonical");
 }
 
 /// 🩹 Applying the committed diff directly to `before` yields the committed `after` — the diff is a
@@ -134,7 +134,7 @@ fn committed_diff_applies_to_after() {
     let produced = Generation2dSnapshotRead::new(
         protocol::apply_diff_cold(&*decoded, &before()).expect("committed diff applies to the before-snapshot"),
     );
-    assert_eq!(produced, expected_after(), "delete-widget/removes-note-a-and-flags-the-dangling-synapse: committed diff did not carry before to after");
+    assert_eq!(produced, expected_after(), "delete-widget/removes-note-a-with-its-synapse: committed diff did not carry before to after");
 }
 
 /// ⚖️ The inverse steps' diffs sum, by `absorb`, to the negative of the forward diff and carry the after-state back to `before`.

@@ -8,18 +8,7 @@ fn sample_dxf() -> DxfSnapshot {
         entities: vec![
             DxfEntity::Circle(DxfCircle { center: [2.0, 2.0, 0.0], radius: 1.5, layer: "0".into(), unknown_group_codes: vec![] }),
             DxfEntity::Insert(DxfInsert { block_name: "door".into(), position: [5.0, 5.0, 0.0], scale: [1.0, 1.0, 1.0], rotation: 90.0, layer: "0".into(), unknown_group_codes: vec![] }),
-            DxfEntity::Other(DxfOther {
-                kind: "ELLIPSE".into(),
-                group_codes: vec![
-                    (10, DxfValue::Double { value: 1.0 }),
-                    (20, DxfValue::Double { value: 1.0 }),
-                    (11, DxfValue::Double { value: 3.0 }),
-                    (21, DxfValue::Double { value: 0.0 }),
-                    (40, DxfValue::Double { value: 0.5 }),
-                    (41, DxfValue::Double { value: 0.0 }),
-                    (42, DxfValue::Double { value: 6.28 }),
-                ],
-            }),
+            DxfEntity::Ellipse(semio_s_artifact_stdio_dxf::DxfEllipse { center: [1.0, 1.0, 0.0], major_axis: [3.0, 0.0, 0.0], ratio: 0.5, start_param: 0.0, end_param: 6.28, normal: [0.0, 0.0, 1.0], layer: "0".into(), unknown_group_codes: vec![] }),
             DxfEntity::Other(DxfOther { kind: "3DFACE".into(), group_codes: vec![] }),
         ],
         ..DxfSnapshot::default()
@@ -45,4 +34,17 @@ async fn maps_layers_blocks_and_entities() {
         }
         other => panic!("expected Ellipse, got {other:?}"),
     }
+}
+
+/// 🧪️ The R2000 fixture of the DXF codec lands as cad entities; what `cad` cannot hold is counted.
+#[semio_framework_async_macros::async_test]
+async fn modern_entities_become_cad_entities_and_drops_are_counted() {
+    let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(include_str!("../../../../../../../../../../../../../../🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🧪️tests/🧫️fixtures/🆕️modern-entities/⬅️before.dxf")).expect("parse");
+    let cad = ::semio_framework_async::poll::resolve_ready(SemioCadFromDxf::deserialize(&document)).expect("deserialize");
+    let count = |test: fn(&CadEntity) -> bool| cad.entities.iter().filter(|record| test(&record.entity)).count();
+    assert_eq!(count(|e| matches!(e, CadEntity::Ellipse { .. })), 1);
+    assert_eq!(count(|e| matches!(e, CadEntity::Text { .. })), 2);
+    assert_eq!(count(|e| matches!(e, CadEntity::Solid { .. })), 1);
+    assert_eq!(count(|e| matches!(e, CadEntity::Polyline { .. })), 5);
+    assert_eq!(dxf_dropped_entities(&document), vec![("HATCH".to_string(), 1), ("POINT".to_string(), 1)]);
 }

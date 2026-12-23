@@ -7,13 +7,16 @@ use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::reports::RevisionStamp;
 use semio_os_mcp_foundation::handles::{HandleKind, SessionHandle, mint_id};
-use semio_os_mcp_port::channel_port::{ActivationScope, AppCommand, AppFrame, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, MutationOrigin, PreparedOps, unacknowledged_relay_error};
+use semio_os_mcp_port::channel_port::{ViewRequest, ActivationScope, AppCommand, AppFrame, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, MutationOrigin, PreparedOps, unacknowledged_relay_error};
 use semio_os_mcp_port::policy::AgentPrincipal;
 use semio_os_mcp_probe_document::probe_document::{PROBE_SCHEMA, ProbeMutation};
 use semio_os_mcp_schema::schema::{ARTIFACT_STATE_FACETS, UntrustedSource, untrusted_content};
 use serde_json::{Value, json};
 
 use crate::headless_workspace_state::{HeadlessWorkspace, WorkspaceOrigin};
+
+#[path = "⏪️edit-past/🦀️.rs"]
+pub mod edit_past;
 
 /// 📏️ History entries one page holds when the caller names no limit.
 pub const HISTORY_PAGE_DEFAULT: usize = 100;
@@ -104,6 +107,9 @@ pub fn validate_history_verb(verb: &str, args: &Value) -> Result<(), GatewayErro
         "checkoutCheckpoint" => required_argument(verb, args, "checkpointId", text),
         "revertToCommand" => required_argument(verb, args, "entrySeq", Value::is_u64),
         "restore" => required_argument(verb, args, "editId", text),
+        "editPast" => required_argument(verb, args, "editId", text)
+            .and_then(|()| required_argument(verb, args, "name", text))
+            .and_then(|()| required_argument(verb, args, "inputs", |inputs| inputs.as_array().is_some_and(|inputs| !inputs.is_empty() && inputs.iter().all(|input| input["path"].is_string() && input.get("value").is_some())))),
         "setHistoryCommandFilter" => required_argument(verb, args, "value", |value| matches!(value.as_str(), Some("all" | "withoutMutations" | "onlyMutations"))),
         other => Err(GatewayError::new(GatewayErrorCode::InputInvalid, format!("unknown history verb `{other}`"))),
     }
@@ -199,7 +205,7 @@ impl HeadlessWorkspace {
             Subject::Probe => self.read_open_artifact_bytes(artifact_id)?,
         };
         let (pack, spr) = pair.ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}")))?;
-        let content_stamp = semio_os_mcp_schema::schema::snapshot_content_stamp(artifact_id, &pack, &spr, semio_os_mcp_wire::notify::active_request_cancel_requested).ok_or_else(cancelled)?;
+        let content_stamp = self.content_stamp(artifact_id, None, &caller.scope)?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("the current content of `{artifact_id}` cannot be read")))?;
         let log = semio_framework_async::block_on(store::os_spr::decode_history(&spr, &store::os_spr::DecodeOptions::default())).map_err(|error| internal("decoding the history log", error))?;
         let fold = log.fold().map_err(|error| internal("folding the history log", error))?;
         let checkpoints: Vec<Value> = fold.checkpoints.iter().map(|checkpoint| json!({
@@ -323,6 +329,8 @@ impl HeadlessWorkspace {
         known_history_target(verb, &args, &before)?;
         caller.scope.checkpoint().map_err(|_| cancelled())?;
         let refused = match subject {
+            Subject::Guest if verb == "editPast" => self.edit_past_entry(caller, artifact_id, &before, &args)?,
+            Subject::Probe if verb == "editPast" => Some(typed_reason("probe-without-command-log", "A probe document records no operations with inputs to edit.", "Ein Prüfdokument zeichnet keine Operationen mit bearbeitbaren Eingaben auf.")),
             _ if verb == "restore" => self.restore_entry(caller, artifact_id, subject, &before, args.get("editId").and_then(Value::as_str).unwrap_or_default())?,
             Subject::Guest => {
                 self.history_frame(caller, artifact_id, AppCommand::HistoryVerb { verb: verb.to_string(), args }).map_err(unacknowledged_outcome)?;
@@ -343,6 +351,36 @@ impl HeadlessWorkspace {
             "contentStamp": after.content_stamp,
             "head": after.head,
         }))
+    }
+
+    /// ⏪️ Runs `editPast` in the view session of the artifact's guest.
+    fn edit_past_entry(&self, caller: &HistoryCaller<'_>, artifact_id: &str, before: &HistoryRead, args: &Value) -> Result<Option<Value>, GatewayError> {
+        struct Session<'call> {
+            adapter: Arc<ActionAdapter>,
+            instance: u32,
+            scope: &'call ActivationScope,
+            view: semio_os_mcp_port::channel_port::OwnedViewModel,
+        }
+        impl edit_past::PastEditGuest for Session<'_> {
+            fn verb(&mut self, verb: &str, input: Value) -> Result<(), GatewayError> {
+                let request = ViewRequest::Run { capability_id: format!("framework.{verb}"), input, view_state: self.view.clone() };
+                self.adapter.view_exchange(self.instance, AppCommand::View(request), self.scope).map(drop)
+            }
+
+            fn session(&mut self) -> Result<Value, GatewayError> {
+                match self.adapter.view_exchange(self.instance, AppCommand::ReadDecodedState { query: json!({ "part": "sessions" }) }, self.scope)? {
+                    AppFrame::State(value) => Ok(value["historyEdit"].clone()),
+                    other => Err(internal("reading the open sessions", format!("{other:?}"))),
+                }
+            }
+        }
+        let adapter = self.history_adapter()?;
+        let instance = adapter.select_artifact_instance(artifact_id, caller.scope)?;
+        let view = adapter.view_session(instance).unwrap_or_else(|| semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native).into());
+        let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
+        let mutation_id = edit_past::mutation_of(&before.entries, text("editId"), args.get("opIndex").and_then(Value::as_u64).unwrap_or(0))?;
+        let inputs = args["inputs"].as_array().map(Vec::as_slice).unwrap_or_default();
+        edit_past::drive(&mut Session { adapter, instance, scope: caller.scope, view }, &edit_past::PastEdit { mutation_id, inputs, name: text("name") })
     }
 
     /// ♻️ Brings a withdrawn entry back as a new edit by the caller that applies the entry's recorded operations again.
@@ -441,7 +479,10 @@ impl HeadlessWorkspace {
             provenance.revision.content_sha256 = semio_os_mcp_schema::schema::untrusted_content_sha256(&[&past]);
             provenance.revision.head_edit_id = self.edit_at(at, &read)?;
             provenance.revision.commit_seq = None;
-            body["contentStamp"]["contentSha256"] = json!(provenance.revision.content_sha256);
+            body["contentStamp"] = json!(match subject {
+                Subject::Guest => self.content_stamp(artifact_id, Some(at), &caller.scope)?,
+                Subject::Probe => None,
+            });
             body["at"] = at.clone();
         }
         body["untrusted"] = untrusted_content(&provenance, json!({ "facets": values }));

@@ -174,7 +174,8 @@ pub fn plugin_controlled_effect_close<E:From<ValueError>>(cx:&mut StepContext<'_
 /// 🪙️ Runs one plain-result owner inside the context's own performed-work effect, carrying the resident Source's turn when the context has one so a shared close bound under it resumes under it, and posts its receipt and performed work through the original receiving debit once; a yielding turn or refused quote advances nothing.
 pub fn plugin_effect_turn<E:Into<semio_framework_job::OriginalTurnPrimary>>(cx:&mut StepContext<'_>,close:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_framework_value::RetainedCloneStep,E>)->Result<semio_framework_value::RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
  if cx.retirement_should_yield(){return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))}
- let grant=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};
+ let remaining=cx.retained_grant();if remaining.maximum_items==0{return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))}
+ let grant=RetainedCloneGrant{maximum_items:1,..remaining};
  let Some((result,performed))=plugin_close_effect(cx,grant,|_,effect|close(effect))? else{return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))};
  semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result,work:performed})
 }

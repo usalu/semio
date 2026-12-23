@@ -279,7 +279,7 @@ pub fn every_command() -> Vec<FlowCommand> {
         FlowCommand::FlowEvalResolve(flow_eval_resolve::FlowEvalResolve { window_id: FLOW_PLAY_WINDOW_MAIN.into(), node_hash: 42, output: Some(semio_framework_pack_json::from_json_str(r#"{"cancellable":false,"done":true,"phase":"complete","unitsDone":1,"unitsTotal":1,"output":{}}"#,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()) }),
         FlowCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
         FlowCommand::FlowArtifactSync(artifact_access::FlowArtifactSync { run: "n1".into() }),
-        FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer { request_id: "write".into(), ok: true, value: "[]".into(), code: String::new(), progress: String::new() }),
+        FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer { request_id: "write".into(), ok: true, value: "[]".into(), code: String::new(), reason: String::new(), progress: String::new() }),
         FlowCommand::FlowRunOutput(artifact_access::FlowRunOutput { widget_id: "n1".into() }),
         FlowCommand::FlowArtifactChoose(artifact_access::FlowArtifactChoose { widget_id: "n1".into(), field: "name".into(), value: "Plan".into() }),
         FlowCommand::FlowArtifactRelease(artifact_access::FlowArtifactRelease { widget_id: "n1".into() }),

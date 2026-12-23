@@ -201,7 +201,7 @@ message MotionTrackSummary {
   string id = 1;
   uint32 length = 2;
   TrackClass class = 3;
-  float mean_speed_m_s = 4;
+  float mean_speed = 4;
 }
 
 message QcReportSnapshot {
@@ -327,6 +327,7 @@ message WatertightReportSnapshot {
   bool is_closed = 14;
   bool is_two_manifold = 15;
   bool is_watertight = 16;
+  optional float filled_area_share = 17;
 }
 
 message Float32Inline { repeated fixed32 sample_bits = 1; }

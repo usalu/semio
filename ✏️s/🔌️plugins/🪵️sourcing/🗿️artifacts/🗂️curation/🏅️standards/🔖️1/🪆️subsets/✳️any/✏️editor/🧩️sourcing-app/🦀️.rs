@@ -82,6 +82,17 @@ impl ArtifactEditor for SourcingCurationApp {
 })())
 }
 
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 2]> = std::sync::LazyLock::new(|| {
+            use crate::editor::sourcing::commands::files::{FILE_UNREADABLE, FILE_UNSUPPORTED};
+            [
+                (FILE_UNREADABLE, LocalizedLabel::native("The file cannot be read. Check that it is a curation CSV, TSV, XLSX, JSON, TXT or ZIP file of at most 2 MiB.", "Die Datei kann nicht gelesen werden. Prüfen Sie, ob sie eine Kuratierung als CSV, TSV, XLSX, JSON, TXT oder ZIP mit höchstens 2 MiB ist.")),
+                (FILE_UNSUPPORTED, LocalizedLabel::native("The curation cannot be exported in this format. Choose one of the offered formats.", "Die Kuratierung kann nicht in diesem Format exportiert werden. Wählen Sie eines der angebotenen Formate.")),
+            ]
+        });
+        NOTICES.as_slice()
+    }
+
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
         const OWNER_FILE: &str = "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs";
         const CONTROLLER: &str = "s.sourcing.curation@1/*#editor";
@@ -93,7 +104,11 @@ impl ArtifactEditor for SourcingCurationApp {
             semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(OWNER_FILE, CONTROLLER, "SourcingCurationStockJobFactory", tool, SOURCING_CURATION_SCHEMA, SOURCING_CURATION_STOCK_CONTRACT)
                 .with_factory_type::<EditorApp<Self>, SourcingCurationStockJobFactory>()
         });
-        bounded.chain(resumable).collect()
+        let files = SOURCING_CURATION_FILE_TOOL_IDS.iter().map(|tool| {
+            semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(OWNER_FILE, CONTROLLER, "SourcingCurationFileJobFactory", tool, SOURCING_CURATION_SCHEMA, sourcing_curation_file_contract())
+                .with_factory_type::<EditorApp<Self>, SourcingCurationFileJobFactory>()
+        });
+        bounded.chain(resumable).chain(files).collect()
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -103,6 +118,7 @@ impl ArtifactEditor for SourcingCurationApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(SourcingCurationBoundedCommandJobFactory::new(&controller))?;
+        registry.register(SourcingCurationFileJobFactory::new(&controller))?;
         registry.register(SourcingCurationStockJobFactory::new(&controller))
     }
 
@@ -111,7 +127,7 @@ impl ArtifactEditor for SourcingCurationApp {
         if SOURCING_CURATION_STOCK_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return sourcing_curation_stock_build_job(request, output, cx);
         }
-        let bounded = SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str());
+        let bounded = SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) || SOURCING_CURATION_FILE_TOOL_IDS.contains(&original.tool_id.as_str());
         if !bounded {
             return Ok(false);
         }
@@ -119,7 +135,7 @@ impl ArtifactEditor for SourcingCurationApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "sourcing-curation-command-tool-mismatch").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, SourcingCurationCommand::command_id, sourcing_curation_retained_raw_bytes(tool_id), SOURCING_CURATION_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, sourcing_curation_retained_reduce, sourcing_curation_bounded_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, SourcingCurationCommand::command_id, if SOURCING_CURATION_FILE_TOOL_IDS.contains(&tool_id) { sourcing_curation_file_raw_bytes(tool_id) } else { sourcing_curation_retained_raw_bytes(tool_id) }, SOURCING_CURATION_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, sourcing_curation_retained_reduce, sourcing_curation_bounded_extent))
     }
 
     /// ⏳️ Live operation controls appear in every sourcing window that started an operation.
@@ -250,7 +266,7 @@ impl ArtifactEditor for SourcingCurationApp {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<SourcingMutation, SourcingCurationConfigMutation, Self::DraftMutation>, Fault> {
-        let emit = command.dispatch(doc, cfg)?;
+        let emit = sourcing_curation_dispatch(command, doc, cfg, view_state.map(|view| view.locale))?;
         sourcing_curation_finish_emit(command, emit, cfg.window, view_state)
     }
 

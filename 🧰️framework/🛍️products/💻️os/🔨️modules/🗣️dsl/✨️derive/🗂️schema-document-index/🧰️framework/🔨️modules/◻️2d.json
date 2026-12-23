@@ -3,6 +3,7 @@
   "root": "🧰️framework/🔨️modules/◻️2d",
   "documents": {
     "https://json.schemas.assets.semio-tech.com/framework/2d/compute/consumer.json": "🧰️framework/🔨️modules/◻️2d/🧮️compute/🧬️schema/📍️consumer/🔣️.json",
+    "https://semio-tech.com/schemas/framework/2d/regions/offset-oracle.json": "🧰️framework/🔨️modules/◻️2d/🧱️regions/🧬️schema/🔣️.json",
     "https://semio.tech/framework/2d/booleans": "🧰️framework/🔨️modules/◻️2d/🔀️booleans/🧬️schema/🔣️.json",
     "https://semio.tech/framework/2d/booleans/paths": "🧰️framework/🔨️modules/◻️2d/🔀️booleans/🛤️paths/🧬️schema/🔣️.json",
     "https://semio.tech/framework/2d/flatten": "🧰️framework/🔨️modules/◻️2d/🛤️path/📏️flatten/🧬️schema/🔣️.json",

@@ -97,11 +97,15 @@ pub struct DagNodeFacts {
     pub category: Option<String>,
     pub summary: Option<String>,
     pub error: Option<DagErrorFact>,
+    /// 📣️ What the last evaluation adjusted, in the language of the node.
+    pub notice: Option<String>,
     pub control: Option<DagControlFact>,
     pub inputs: BTreeMap<String, DagPortFacts>,
     pub outputs: BTreeMap<String, DagPortFacts>,
     pub cluster: Option<DagClusterPicture>,
     pub mode: Option<String>,
+    /// 🔷️ The widget kind, when the node kind does not say it.
+    pub shape: Option<DagNodeShape>,
 }
 
 impl DagNodeFacts {

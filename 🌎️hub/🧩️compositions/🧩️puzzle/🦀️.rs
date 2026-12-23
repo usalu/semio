@@ -27,11 +27,11 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 /// 🧩️ Registers the three artifact trees and their six editor/viewer surfaces.
 /// Foreign IO routes are published by each subset's canonical typed declaration.
 pub fn plugin() -> Result<Plugin<PuzzleApps>, PluginAssemblyError> {
-    PluginBuilder::<_, PuzzleApps>::new("puzzle")
+    let builder = PluginBuilder::<_, PuzzleApps>::new("puzzle")
         .label(semio_plugin::LocalizedLabel::native("Puzzle", "Puzzle"))
         .version("0.1.0")
         .package_id("semio:puzzle")
-        .declare_artifact(semio_s_artifact_puzzle_2d_pdf_export::artifact::<PuzzleApps>())
+        .declare_artifact(semio_s_artifact_puzzle_2d::artifact::<PuzzleApps>())
         .declare_artifact(semio_s_artifact_puzzle_3d::artifact::<PuzzleApps>())
         .declare_artifact(semio_s_artifact_puzzle_5d::artifact::<PuzzleApps>())
         .editor_mutation_roster::<semio_s_artifact_puzzle_2d::editor::puzzle2d::Puzzle2dPlayApp>()
@@ -62,8 +62,8 @@ pub fn plugin() -> Result<Plugin<PuzzleApps>, PluginAssemblyError> {
             reason: "puzzle5d's copy/cut interception writes fragments to the system clipboard (Effect::ClipboardWrite)".into(),
             optional: false,
         })
-        .asset(semio_s_artifact_puzzle_5d::examples::puzzle5d::capsule_dream::dsl_asset_declaration())
-        .try_build()
+        .asset(semio_s_artifact_puzzle_5d::examples::puzzle5d::capsule_dream::dsl_asset_declaration());
+    semio_s_plugin_puzzle_assembly::delivery::mesh_asset_declarations().into_iter().fold(builder, |builder, asset| builder.asset(asset)).try_build()
 }
 
 //#region 🔖️SurfaceTests

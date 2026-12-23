@@ -124,9 +124,11 @@ pub(super) fn build_base_resources(device: &gpu_device::Device, format: gpu_devi
 pub(super) struct UiPipelineSet {
     pub(super) ui_pipeline: gpu_device::RenderPipeline,
     pub(super) vector_pipeline: gpu_device::RenderPipeline,
+    pub(super) srgb_ui_pipeline: gpu_device::RenderPipeline,
+    pub(super) srgb_vector_pipeline: gpu_device::RenderPipeline,
 }
 
-/// 🖌 Builds the ui pipeline layout, the ui and vector pipelines.
+/// 🖌 Builds the ui pipeline layout and the ui and vector pipelines, once per paint space: the linear pair targets `format`, the sRGB pair its encoded view.
 pub(super) fn build_ui_pipelines(
     device: &gpu_device::Device,
     format: gpu_device::TextureFormat,
@@ -136,7 +138,7 @@ pub(super) fn build_ui_pipelines(
     overlay_depth_state: Option<gpu_device::DepthStencilState>,
 ) -> UiPipelineSet {
     let ui_pipeline_layout = device.create_pipeline_layout(&gpu_device::PipelineLayoutDescriptor { label: Some("ui_pipeline_layout"), bind_group_layouts: &[Some(globals_bind_group_layout)], immediate_size: 0 });
-    let ui_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let ui = |format: gpu_device::TextureFormat, entry: &'static str| device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
         label: Some("ui_pipeline"),
         layout: Some(&ui_pipeline_layout),
         vertex: gpu_device::VertexState {
@@ -160,7 +162,7 @@ pub(super) fn build_ui_pipelines(
         },
         fragment: Some(gpu_device::FragmentState {
             module: ui_shader,
-            entry_point: Some("fs_main"),
+            entry_point: Some(entry),
             targets: &[Some(gpu_device::ColorTargetState { format, blend: Some(gpu_device::BlendState::ALPHA_BLENDING), write_mask: gpu_device::ColorWrites::ALL })],
             compilation_options: Default::default(),
         }),
@@ -172,7 +174,7 @@ pub(super) fn build_ui_pipelines(
     });
 
     let vector_pipeline_layout = device.create_pipeline_layout(&gpu_device::PipelineLayoutDescriptor { label: Some("vector_pipeline_layout"), bind_group_layouts: &[Some(globals_bind_group_layout)], immediate_size: 0 });
-    let vector_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let vector = |format: gpu_device::TextureFormat, entry: &'static str| device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
         label: Some("vector_pipeline"),
         layout: Some(&vector_pipeline_layout),
         vertex: gpu_device::VertexState {
@@ -187,15 +189,16 @@ pub(super) fn build_ui_pipelines(
         },
         fragment: Some(gpu_device::FragmentState {
             module: vector_shader,
-            entry_point: Some("fs_main"),
+            entry_point: Some(entry),
             targets: &[Some(gpu_device::ColorTargetState { format, blend: Some(gpu_device::BlendState::ALPHA_BLENDING), write_mask: gpu_device::ColorWrites::ALL })],
             compilation_options: Default::default(),
         }),
         primitive: gpu_device::PrimitiveState::default(),
-        depth_stencil: overlay_depth_state,
+        depth_stencil: overlay_depth_state.clone(),
         multisample: gpu_device::MultisampleState::default(),
         multiview_mask: None,
         cache: None,
     });
-    UiPipelineSet { ui_pipeline, vector_pipeline }
+    let encoded = format.remove_srgb_suffix();
+    UiPipelineSet { ui_pipeline: ui(format, "fs_main"), vector_pipeline: vector(format, "fs_main"), srgb_ui_pipeline: ui(encoded, "fs_srgb"), srgb_vector_pipeline: vector(encoded, "fs_srgb") }
 }

@@ -12,7 +12,6 @@
         "neuron",
         "inputSlider",
         "inputNote",
-        "inputImage",
         "outputPreview",
         "outputExport",
         "outputAction",
@@ -30,8 +29,11 @@
         "obj",
         "ply",
         "gltf",
+        "glb",
         "las",
         "dwg",
+        "png",
+        "json",
         "txt"
       ],
       "default": "gltf"

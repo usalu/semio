@@ -198,8 +198,8 @@ fn result_sources(doc: &Fem3dSnapshot) -> Vec<(String, String)> {
 /// slider follows the animation while it plays and rests where it paused.
 pub fn render(doc: &Fem3dSnapshot, window: Option<&Fem3dResultsWindowConfig>, clock: Option<&FemPlaybackClock>, window_id: &str, labels: &Fem3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let live = window.is_some();
-    let window = semio_s_artifact_fem_3d_editor_results_window::editor::fem3d::modes::edit::windows::results::config::effective(window.unwrap_or(&Fem3dResultsWindowConfig::default()), clock);
-    let animation = &window.animation;
+    let window = window.cloned().unwrap_or_default();
+    let animation = &semio_s_artifact_fem_3d_editor_results_window::editor::fem3d::modes::edit::windows::results::config::effective(&window, clock);
     let sources = result_sources(doc);
     let source = window.result_source_id.clone().or_else(|| sources.first().map(|(id, _)| id.clone())).unwrap_or_default();
     let modes = [("static".to_owned(), labels.static_mode.as_str().to_owned()), ("modal".to_owned(), labels.modal.as_str().to_owned()), ("buckling".to_owned(), labels.buckling.as_str().to_owned())];

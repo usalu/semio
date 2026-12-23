@@ -239,6 +239,16 @@ impl PluginArtifactChannel {
         }
     }
 
+    /// 🐇️ Dispatches one action hop the guest raised.
+    fn dispatch_hop(&mut self, instance: u32, hop: &Effect, scope: &ActivationScope) -> Result<(), Fault> {
+        let Effect::DispatchAction { action, args, .. } = hop else { return Ok(()) };
+        let arguments = match args {
+            Some(value) => serde_json::from_str(&semio_framework_pack_json::to_json_string(value)).map_err(|error| Self::not_wired("headless evaluation", error))?,
+            None => serde_json::Value::Null,
+        };
+        self.dispatch_declared_command(instance, action, &arguments, scope)
+    }
+
     /// 🧮️ Runs the plugin's own evaluation chain to quiescence before `port` is read: the kick command, then every extension answer and action hop the guest raises, with the caller's cancel between hops and progress on `ReadingDocument`. A plugin or port with no kick is left alone.
     pub(crate) fn drive_headless_evaluation(&mut self, instance: u32, port: &str, scope: &ActivationScope) -> Result<(), Fault> {
         let Some(kick) = headless_kick_in(HEADLESS_EVALUATION, &self.plugin_id, port) else { return Ok(()) };
@@ -248,6 +258,7 @@ impl PluginArtifactChannel {
         self.dispatch_declared_command(instance, &kick.command_id, &kick.arguments, scope)?;
         let mut round = 0usize;
         let mut owed = Vec::new();
+        let mut timers = Vec::new();
         loop {
             if self.spawned_jobs.is_empty() { scope.advance(ActivationPhase::ReadingDocument, round as f64 / (round as f64 + 64.0))?; }
             if self.spawned_jobs.is_empty() && std::time::Instant::now() >= deadline {
@@ -255,17 +266,11 @@ impl PluginArtifactChannel {
             }
             round += 1;
             let invocations = self.take_deferred_invocations();
-            let hops = self.take_deferred_dispatches();
+            let (waiting, hops): (Vec<Effect>, Vec<Effect>) = self.take_deferred_dispatches().into_iter().partition(|effect| matches!(effect, Effect::DispatchAction { delay_ms, .. } if *delay_ms > 0));
+            timers.extend(waiting);
             let answered = !invocations.is_empty() || !hops.is_empty();
             owed.extend(self.settle_invocations(instance, &invocations, scope)?);
-            for hop in &hops {
-                let Effect::DispatchAction { action, args, .. } = hop else { continue };
-                let arguments = match args {
-                    Some(value) => serde_json::from_str(&semio_framework_pack_json::to_json_string(value)).map_err(|error| Self::not_wired("headless evaluation", error))?,
-                    None => serde_json::Value::Null,
-                };
-                self.dispatch_declared_command(instance, action, &arguments, scope)?;
-            }
+            for hop in &hops { self.dispatch_hop(instance, hop, scope)?; }
             let job_scope = self.owe_spawned_jobs(instance, &mut owed, scope)?;
             if owed.is_empty() { owed.push(Event::Wake); }
             let (idle, admitted) = self.with_native_turn_scoped_disposition(instance, &owed[..1], job_scope.as_ref().unwrap_or(scope), |channel, turn| {
@@ -277,7 +282,10 @@ impl PluginArtifactChannel {
             })?;
             if admitted { owed.remove(0); }
             self.settle_spawned_jobs(&owed, idle && admitted)?;
-            if idle && admitted && owed.is_empty() && !answered && self.deferred_effects.is_empty() && self.spawned_jobs.is_empty() { return Ok(()); }
+            if idle && admitted && owed.is_empty() && !answered && self.deferred_effects.is_empty() && self.spawned_jobs.is_empty() {
+                if timers.is_empty() { return Ok(()); }
+                for timer in std::mem::take(&mut timers) { self.dispatch_hop(instance, &timer, scope)?; }
+            }
         }
     }
 }

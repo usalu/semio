@@ -367,6 +367,12 @@ pub(super) fn insert_at_caret(edit: &mut EditState, text: &str) {
     edit.caret = caret;
     edit.anchor = caret;
 }
+/// ✂️ The part of `text` a field bounded to `max_length` Unicode scalar values still takes in place of the selection.
+pub(super) fn admitted_insertion<'a>(edit: &EditState, text: &'a str, max_length: Option<u32>) -> &'a str {
+    let (start, end) = selection_bounds(edit.anchor, edit.caret);
+    let kept = edit.text[..start].chars().count() + edit.text[end..].chars().count();
+    ui_contract::ui_text_within_max_length(text, max_length.map(|max| max.saturating_sub(u32::try_from(kept).unwrap_or(u32::MAX))))
+}
 //#endregion 🔖️EditRouting
 
 //#region 🔖️UiCommand

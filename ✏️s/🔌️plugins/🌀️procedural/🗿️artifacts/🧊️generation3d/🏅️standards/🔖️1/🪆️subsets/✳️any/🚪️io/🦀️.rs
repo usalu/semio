@@ -4,12 +4,10 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"]
+    semio_s_artifact_procedural_3d_model::GENERATION3D_IMPORT_STDIO_KINDS
 }
-// 🖼️ No "stdio.png"/"stdio.json" here (export-only list): generation2d owns those EXPORT claims, see
-// `🚪️IoRegistry` region below. Import is unaffected — both stay in `import_stdio_kinds` above.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.gltf", "stdio.las", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"]
+    semio_s_artifact_procedural_3d_model::GENERATION3D_EXPORT_STDIO_KINDS
 }
 //#region 🔺️MeshBridge
 
@@ -55,30 +53,27 @@ pub mod document_io {
         pub descriptors: fn() -> Result<Vec<FormatDescriptor>, semio_plugin::ArtifactDefinitionError>,
     }
 
-    /// 📤️ Every format `exportDocument` offers, in menu order. Exactly [`super::export_stdio_kinds`]
-    /// — `json`/`png` are absent because generation2d owns those EXPORT claims (see `🚪️IoRegistry`),
-    /// and offering a user a format this artifact does not claim would be a lie in the picker.
-    pub const EXPORT_FORMATS: [Generation3dFormatRow; 7] = [
+    /// 📤️ Every format `exportDocument` offers, in menu order.
+    pub const EXPORT_FORMATS: [Generation3dFormatRow; 10] = [
         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
         Generation3dFormatRow { id: "gltf", label_en: "glTF Mesh", label_de: "glTF-Netz", kind_id: "s.stdio.gltf.standard.2-0.representation.document", descriptors: semio_s_artifact_stdio_gltf::formats },
+        Generation3dFormatRow { id: "glb", label_en: "GLB Mesh (binary glTF)", label_de: "GLB-Netz (binäres glTF)", kind_id: "s.stdio.gltf.standard.2-0.representation.binary", descriptors: semio_s_artifact_stdio_gltf::formats },
         Generation3dFormatRow { id: "las", label_en: "LAS Point Cloud", label_de: "LAS-Punktwolke", kind_id: "s.stdio.las.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_las::formats },
         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+        Generation3dFormatRow { id: "png", label_en: "PNG Image", label_de: "PNG-Bild", kind_id: "s.stdio.png.standard.1-2.representation.document", descriptors: semio_s_artifact_stdio_png::formats },
+        Generation3dFormatRow { id: "json", label_en: "Generation JSON", label_de: "Generation-JSON", kind_id: "s.stdio.json.standard.rfc8259.representation.document", descriptors: semio_s_artifact_stdio_json::formats },
         Generation3dFormatRow { id: "txt", label_en: "Semio Text (whole artifact)", label_de: "Semio-Text (ganzes Artefakt)", kind_id: "s.stdio.txt.standard.utf-8.representation.document", descriptors: semio_s_artifact_stdio_txt::formats },
     ];
 
-    /// 📥️ Every format `importDocument` accepts, in picker order — the SEVEN of
-    /// [`super::import_stdio_kinds`]'s nine whose deserializer really reconstructs a document.
-    /// `las` and `png` are deliberately absent: their import leaves are honest `Err`s (LAS is
-    /// export-only, PNG carries no recoverable graph), and an `accept` filter that offered them
-    /// would put files in the picker that can only fail. `no_import_formats_can_be_deserialized`
-    /// pins that, so a leaf that later gains a real decoder cannot stay silently out of the picker.
-    pub const IMPORT_FORMATS: [Generation3dFormatRow; 7] = [
+    /// 📥️ Every format `importDocument` accepts, in picker order.
+    pub const IMPORT_FORMATS: [Generation3dFormatRow; 8] = [
         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
         Generation3dFormatRow { id: "gltf", label_en: "glTF Mesh", label_de: "glTF-Netz", kind_id: "s.stdio.gltf.standard.2-0.representation.document", descriptors: semio_s_artifact_stdio_gltf::formats },
+        Generation3dFormatRow { id: "glb", label_en: "GLB Mesh (binary glTF)", label_de: "GLB-Netz (binäres glTF)", kind_id: "s.stdio.gltf.standard.2-0.representation.binary", descriptors: semio_s_artifact_stdio_gltf::formats },
         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
         Generation3dFormatRow { id: "json", label_en: "Generation JSON", label_de: "Generation-JSON", kind_id: "s.stdio.json.standard.rfc8259.representation.document", descriptors: semio_s_artifact_stdio_json::formats },
         Generation3dFormatRow { id: "txt", label_en: "Semio Text (whole artifact)", label_de: "Semio-Text (ganzes Artefakt)", kind_id: "s.stdio.txt.standard.utf-8.representation.document", descriptors: semio_s_artifact_stdio_txt::formats },
@@ -94,15 +89,17 @@ pub mod document_io {
             .ok_or_else(|| io_error(format!("generation3d io: format `{}` declares representation `{}`, which its owning artifact does not publish", row.id, row.kind_id)))
     }
 
-    /// 📄️ The one row that is the whole document, never geometry: every other export row writes the evaluated mesh.
-    pub const DOCUMENT_FORMAT_ID: &str = "txt";
+    /// 📄️ Whether a row is the whole editable document; every other export row writes the evaluated mesh.
+    pub fn is_document_format(id: &str) -> bool {
+        matches!(id, "json" | "txt")
+    }
 
     /// 🔌️ The prefix of every per-format geometry OUT port (`geometry:obj`), generated from [`EXPORT_FORMATS`] so no second roster exists.
     pub const GEOMETRY_PORT_PREFIX: &str = "geometry:";
 
     /// 📤️ The rows a headless client can fetch as text through a `geometry:<id>` port: every geometry row whose owning descriptor is not binary (a binary row would travel as base64 inside a text payload).
     pub fn geometry_port_rows() -> Vec<&'static Generation3dFormatRow> {
-        EXPORT_FORMATS.iter().filter(|row| row.id != DOCUMENT_FORMAT_ID && descriptor_of(row).is_ok_and(|descriptor| !descriptor.is_binary)).collect()
+        EXPORT_FORMATS.iter().filter(|row| !is_document_format(row.id) && descriptor_of(row).is_ok_and(|descriptor| !descriptor.is_binary)).collect()
     }
 
     /// 🪪️ The OUT port id one geometry row is exported through.
@@ -158,9 +155,10 @@ pub mod document_io {
     /// 📤️ Describes authored surface data the selected interchange codec cannot retain.
     pub fn format_diagnostics(meshes: &[semio_plugin::MeshData], format: &str) -> Vec<Generation3dIoDiagnostic> {
         use semio_plugin::MeshAttributeSemantic;
-        if format == "txt" { return Vec::new(); }
+        if is_document_format(format) { return Vec::new(); }
         let supported: &[&str] = match format {
-            "gltf" => &["normal", "uv", "color", "material", "texture", "custom"],
+            "gltf" | "glb" => &["normal", "uv", "color", "material", "texture", "custom"],
+            "png" => &["color", "material"],
             "obj" => &["normal", "uv"],
             "ply" => &["normal", "uv", "color"],
             "las" => &["color"],
@@ -183,10 +181,11 @@ pub mod document_io {
         }).collect();
         let mut add = |code: &'static str, en: String, de: String| diagnostics.push(Generation3dIoDiagnostic { code, label: semio_ui_locale::LocalizedLabel::native(&en, &de) });
         for (name, semantic, code) in [("normal",MeshAttributeSemantic::Normal,"multiple-normal"),("uv",MeshAttributeSemantic::Uv,"multiple-uv"),("color",MeshAttributeSemantic::Color,"multiple-color"),("material",MeshAttributeSemantic::Material,"multiple-material")] {
-            if format != "gltf" && supported.contains(&name) && meshes.iter().any(|mesh| mesh.attributes.values().filter(|attribute| attribute.semantic == semantic).count() > 1) { add(code, format!("{} retains one {name} channel. Additional sets remain in the Semio Text document.",format.to_uppercase()), format!("{} erhält einen {name}-Kanal. Zusätzliche Sätze bleiben im Semio-Text-Dokument.",format.to_uppercase())); }
+            if !matches!(format, "gltf" | "glb") && supported.contains(&name) && meshes.iter().any(|mesh| mesh.attributes.values().filter(|attribute| attribute.semantic == semantic).count() > 1) { add(code, format!("{} retains one {name} channel. Additional sets remain in the Semio Text document.",format.to_uppercase()), format!("{} erhält einen {name}-Kanal. Zusätzliche Sätze bleiben im Semio-Text-Dokument.",format.to_uppercase())); }
         }
         if matches!(format,"stl"|"ply"|"las"|"dwg") && meshes.len() > 1 { add("part-grouping","This format combines surface parts and their identities. The editable graph retains each part.".into(),"Dieses Format verbindet Oberflächenteile und ihre Kennungen. Der bearbeitbare Graph erhält jedes Teil.".into()); }
         if format == "las" && meshes.iter().any(|mesh| !mesh.indices.is_empty()) { add("topology","LAS exports points and cannot retain face connectivity.".into(),"LAS exportiert Punkte und kann die Flächenverbindungen nicht erhalten.".into()); }
+        if format == "png" && !meshes.is_empty() { add("picture","PNG holds one fixed isometric picture of the surfaces and cannot be imported back as geometry.".into(),"PNG enthält ein festes isometrisches Bild der Flächen und kann nicht wieder als Geometrie importiert werden.".into()); }
         let levels = match format { "ply" => 255.0, "las" => 65535.0, _ => 0.0 };
         let mut color_precision = false;
         let mut color_alpha = false;
@@ -217,9 +216,11 @@ pub mod document_io {
             "obj" => export_leaves::obj::v3_0::any::serialize_mesh_bytes(mesh),
             "ply" => export_leaves::ply::v1_0::any::serialize_mesh_bytes(mesh),
             "gltf" => export_leaves::gltf::v2_0::any::serialize_mesh_bytes(mesh),
+            "glb" => export_leaves::gltf::v2_0::any::serialize_mesh_glb_bytes(mesh),
             "las" => export_leaves::las::v1_0::any::serialize_mesh_bytes(mesh),
-            "dwg" => export_leaves::dwg::v_ac1018::any::serialize_mesh_bytes(mesh),
-            "txt" => Err(io_error("generation3d export: `txt` is the whole document's own text, not a mesh — it has no mesh-only half")),
+            "png" => export_leaves::png::v1_2::any::serialize_mesh_bytes(mesh),
+            "dwg" => export_leaves::dwg::v_ac1024::any::serialize_mesh_bytes(mesh),
+            "json" | "txt" => Err(io_error(format!("generation3d export: `{format}` is the whole document, not a mesh — it has no mesh-only half"))),
             other => Err(io_error(format!("generation3d export: `{other}` is not one of this artifact's formats"))),
         }
     }
@@ -319,14 +320,23 @@ pub mod document_io {
     /// 🎨️ Keeps rich prepared surfaces until their declared serializer has emitted the interchange.
     pub fn export_prepared_geometry(meshes: &[semio_plugin::MeshData], format: &str) -> Result<Generation3dDocumentExport, semio_framework_diagnostic::TextError> {
         let row = row_of(&EXPORT_FORMATS, format)?;
-        let bytes = if format == "gltf" { export_leaves::gltf::v2_0::any::serialize_prepared_meshes_bytes(meshes)? } else { export_mesh_bytes(&semio_s_artifact_procedural_3d_mesh_bridge::semio_mesh_from_meshes(meshes)?, format)? };
+        let bytes = match format {
+            "gltf" => export_leaves::gltf::v2_0::any::serialize_prepared_meshes_bytes(meshes)?,
+            "glb" => export_leaves::gltf::v2_0::any::serialize_prepared_meshes_glb_bytes(meshes)?,
+            _ => export_mesh_bytes(&semio_s_artifact_procedural_3d_mesh_bridge::semio_mesh_from_meshes(meshes)?, format)?,
+        };
         document_export_envelope(row, bytes)
     }
 
-    /// 📄️ Exports the reversible graph document as its own text.
-    pub fn export_document(snapshot: &Generation3dSnapshot) -> Result<Generation3dDocumentExport, semio_framework_diagnostic::TextError> {
-        let row = row_of(&EXPORT_FORMATS, "txt")?;
-        document_export_envelope(row, export_document_bytes(snapshot)?)
+    /// 📄️ Exports the reversible graph document as its own text or as JSON.
+    pub fn export_document(snapshot: &Generation3dSnapshot, format: &str) -> Result<Generation3dDocumentExport, semio_framework_diagnostic::TextError> {
+        let row = row_of(&EXPORT_FORMATS, format)?;
+        let bytes = match format {
+            "json" => export_leaves::json::v_rfc8259::any::serialize_bytes(snapshot)?,
+            "txt" => export_document_bytes(snapshot)?,
+            other => return Err(io_error(format!("generation3d export: `{other}` needs prepared geometry"))),
+        };
+        document_export_envelope(row, bytes)
     }
 
     /// 📦️ Decodes what `Effect::RequestFileOpen { read_as: Some("dataUrl") }` hands back. A shell
@@ -361,8 +371,8 @@ pub mod document_io {
             "stl" => import_leaves::stl::v_ascii::any::deserialize_bytes(bytes),
             "obj" => import_leaves::obj::v3_0::any::deserialize_bytes(bytes),
             "ply" => import_leaves::ply::v1_0::any::deserialize_bytes(bytes),
-            "gltf" => import_leaves::gltf::v2_0::any::deserialize_bytes(bytes),
-            "dwg" => import_leaves::dwg::v_ac1018::any::deserialize_bytes(bytes),
+            "gltf" | "glb" => import_leaves::gltf::v2_0::any::deserialize_bytes(bytes),
+            "dwg" => import_leaves::dwg::v_ac1024::any::deserialize_bytes(bytes),
             "json" => import_leaves::json::v_rfc8259::any::deserialize_bytes(bytes),
             "txt" => import_leaves::txt::v_utf_8::any::deserialize_bytes(bytes),
             other => Err(io_error(format!("generation3d import: `{other}` is not one of this artifact's importable formats"))),
@@ -385,7 +395,7 @@ pub mod derived_composition {
     use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.procedural.generation3d", standard: StandardId("1"), subset: SubsetId("*") };
-    const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1018"), subset: SubsetId("*") };
+    const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
     const DEP_GLTF: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_OBJ: Dialect = Dialect { artifact_kind: "s.stdio.obj", standard: StandardId("3.0"), subset: SubsetId("*") };
@@ -420,7 +430,7 @@ pub mod derived_composition {
                         AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
-                    if let Ok(snapshot) = semio_s_artifact_procedural_3d_io_import::deserializers::artifacts::dwg::v_ac1018::any::deserialize_bytes(&bytes) {
+                    if let Ok(snapshot) = semio_s_artifact_procedural_3d_io_import::deserializers::artifacts::dwg::v_ac1024::any::deserialize_bytes(&bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
                     }
                 }
@@ -530,6 +540,16 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_TXT_DIALECT, payload: IoPayload::Text(String::from_utf8(bytes).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::High })
         })
     }
+    const EXPORT_JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
+    fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources).await?;
+            let encoded = semio_s_artifact_procedural_3d_io_export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot);
+            snapshot.retire_cold();
+            let bytes = encoded.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Text(String::from_utf8(bytes).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::High })
+        })
+    }
     //#endregion 🔖️ExportEntries
 
     pub fn entries() -> &'static [ComposerEntry] {
@@ -538,6 +558,7 @@ pub mod io_registry {
                 vec![
                     composer_entry_of::<Generation3dAnyComposer>(),
                     ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[GENERATION3D_DIALECT], compose: compose_export_txt },
+                    ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[GENERATION3D_DIALECT], compose: compose_export_json },
                 ]
             })
             .as_slice()

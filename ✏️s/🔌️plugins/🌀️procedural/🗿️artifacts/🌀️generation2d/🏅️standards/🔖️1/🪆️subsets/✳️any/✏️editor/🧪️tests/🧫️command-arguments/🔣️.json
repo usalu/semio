@@ -1,0 +1,230 @@
+{
+ "commands": {
+  "nodeGraphEdit": {
+   "exempt": "input"
+  },
+  "moveMediaNode": {
+   "args": [
+    {
+     "id": "nodeId",
+     "required": true,
+     "sample": "n1"
+    },
+    {
+     "id": "x",
+     "required": true,
+     "sample": 3
+    },
+    {
+     "id": "y",
+     "required": true,
+     "sample": 4
+    }
+   ]
+  },
+  "addWidget": {
+   "args": [
+    {
+     "id": "kind",
+     "required": false,
+     "sample": "neuron"
+    },
+    {
+     "id": "neuronKind",
+     "required": false,
+     "sample": "math.multiply"
+    },
+    {
+     "id": "format",
+     "required": false,
+     "sample": "svg"
+    },
+    {
+     "id": "action",
+     "required": false,
+     "sample": "save"
+    },
+    {
+     "id": "x",
+     "required": false,
+     "sample": 5
+    },
+    {
+     "id": "y",
+     "required": false,
+     "sample": 6
+    }
+   ]
+  },
+  "removeWidget": {
+   "args": [
+    {
+     "id": "widgetId",
+     "required": true,
+     "sample": "n1"
+    }
+   ]
+  },
+  "connectMediaPorts": {
+   "args": [
+    {
+     "id": "sourceNodeId",
+     "required": true,
+     "sample": "n1"
+    },
+    {
+     "id": "sourcePortId",
+     "required": true,
+     "sample": "out"
+    },
+    {
+     "id": "targetNodeId",
+     "required": true,
+     "sample": "n2"
+    },
+    {
+     "id": "targetPortId",
+     "required": false,
+     "sample": "in"
+    }
+   ]
+  },
+  "reorganize": {
+   "args": []
+  },
+  "addGeneration": {
+   "args": []
+  },
+  "removeGeneration": {
+   "args": [
+    {
+     "id": "id",
+     "required": true,
+     "sample": "g1"
+    }
+   ]
+  },
+  "renameGeneration": {
+   "args": [
+    {
+     "id": "id",
+     "required": true,
+     "sample": "g1"
+    },
+    {
+     "id": "name",
+     "required": true,
+     "sample": "Copy"
+    }
+   ]
+  },
+  "updateGenerationValues": {
+   "args": [
+    {
+     "id": "questionId",
+     "required": true,
+     "sample": "q1"
+    },
+    {
+     "id": "value",
+     "required": true,
+     "sample": 5
+    },
+    {
+     "id": "generationId",
+     "required": false,
+     "sample": "g1"
+    },
+    {
+     "id": "fieldIndex",
+     "required": false,
+     "sample": 1
+    }
+   ]
+  },
+  "nodeGraphViewport": {
+   "exempt": "chrome"
+  },
+  "setShowMode": {
+   "args": [
+    {
+     "id": "value",
+     "required": true,
+     "sample": "wire"
+    }
+   ]
+  },
+  "generate": {
+   "args": []
+  },
+  "setEvalOutputs": {
+   "args": [
+    {
+     "id": "outputsJson",
+     "required": true,
+     "sample": "{\"a\":1}"
+    }
+   ]
+  },
+  "canvasPointerDown": {
+   "exempt": "input"
+  },
+  "canvasPointerMove": {
+   "exempt": "input"
+  },
+  "canvasPointerUp": {
+   "exempt": "input"
+  },
+  "canvasWheel": {
+   "exempt": "input"
+  },
+  "selectGeneration": {
+   "args": [
+    {
+     "id": "id",
+     "required": false,
+     "sample": "g1"
+    }
+   ]
+  },
+  "flowEvalTick": {
+   "exempt": "runtime"
+  },
+  "flowEvalResolve": {
+   "exempt": "runtime"
+  },
+  "flowDrawTextResolve": {
+   "exempt": "runtime"
+  },
+  "setContributions": {
+   "exempt": "runtime"
+  },
+  "setActiveExample": {
+   "args": [
+    {
+     "id": "exampleId",
+     "required": false,
+     "sample": "demo"
+    }
+   ]
+  },
+  "flowDrawTextScan": {
+   "exempt": "runtime"
+  },
+  "exportDocument": {
+   "args": [
+    {
+     "id": "format",
+     "required": true,
+     "sample": "pdf"
+    }
+   ]
+  },
+  "importDrawingRequest": {
+   "exempt": "chrome"
+  },
+  "importDrawing": {
+   "exempt": "runtime"
+  }
+ }
+}

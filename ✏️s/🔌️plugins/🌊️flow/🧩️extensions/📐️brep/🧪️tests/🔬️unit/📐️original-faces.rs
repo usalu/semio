@@ -353,6 +353,23 @@ fn original_approximate_curve_matches_the_pinned_least_squares_spline() {
             });
             close_live_job(&mut job, &mut caller, &mut born, &mut free);
             assert!(session.with_kernel_read(|kernel| Ok(kernel.live_handles().is_empty())).unwrap());
+        } else if let Some(code) = case["refusal"].as_str() {
+            let mut job = Some(admit_live_job(&registry, "brep.curve.approximate", input));
+            let mut refusal = None;
+            for _ in 0..100 {
+                run(&mut caller, Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() }, &mut born, &mut free, |cx| {
+                    match job.as_mut().unwrap().step(cx) {
+                        Ok((neural_engine::OperatorJobStep::Working(_), _)) => {}
+                        Ok(_) => panic!("{} must be refused", case["name"]),
+                        Err(error) => refusal = Some(error),
+                    }
+                    Ok(())
+                });
+                if refusal.is_some() { break; }
+            }
+            assert!(format!("{:?}", refusal.expect("the fit is refused")).contains(code), "{}", case["name"]);
+            close_live_job(&mut job, &mut caller, &mut born, &mut free);
+            assert!(session.with_kernel_read(|kernel| Ok(kernel.live_handles().is_empty())).unwrap());
         } else {
             let result = run_live_query(&registry, "brep.curve.approximate", input, &mut caller, &mut born, &mut free);
             let handle = semio_s_spatial_kernel_semio_session::read_geometry(&result, "curve").unwrap();
@@ -413,7 +430,7 @@ fn original_point_list_face_publishes_only_the_face_and_retires_both_drafts() {
         });
         let mut job = Some(admit_live_job(&registry, "brep.surf.planarFace", Dictionary::new().insert("points", Value::Dictionary(list))));
         let mut output = None;
-        let mut refused = false;
+        let mut failure = None;
         let mut both_drafts = false;
         for _ in 0..1000 {
             let grant = Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() };
@@ -424,12 +441,12 @@ fn original_point_list_face_publishes_only_the_face_and_retires_both_drafts() {
                         assert!(receipt.fits(grant));
                         output = Some(value);
                     }
-                    Err(_) => refused = true,
+                    Err(error) => failure = Some(error),
                     _ => panic!("{name} stopped early"),
                 }
                 Ok(())
             });
-            if output.is_some() || refused { break; }
+            if output.is_some() || failure.is_some() { break; }
             both_drafts = session.with_kernel_read(|kernel| {
                 assert!(kernel.live_handles().is_empty());
                 let body = kernel.representation();
@@ -444,8 +461,9 @@ fn original_point_list_face_publishes_only_the_face_and_retires_both_drafts() {
                 break;
             }
         }
-        let invalid = case.get("fault").is_some();
-        assert_eq!(invalid, refused, "{name}");
+        let warped = name == "face from points that leave their plane";
+        let invalid = case.get("fault").is_some() && !warped;
+        assert_eq!(invalid, failure.is_some(), "{name}");
         if cancelled { assert!(both_drafts); }
         close_live_job(&mut job, &mut caller, &mut born, &mut free);
         if invalid || cancelled {
@@ -458,6 +476,11 @@ fn original_point_list_face_publishes_only_the_face_and_retires_both_drafts() {
                 assert!(body.surfaces.is_empty() && body.curves2.is_empty());
                 Ok(())
             }).unwrap();
+        } else if warped {
+            let face = output.expect(name);
+            let handle = semio_s_spatial_kernel_semio_session::read_geometry(&face, "face").unwrap();
+            assert_eq!(session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap(), std::collections::HashSet::from([handle.as_str().to_owned()]));
+            assert_eq!(neural_engine::output_notices(&face).iter().map(|found| found.notice.code.as_str().to_string()).collect::<Vec<_>>(), ["surface.face-bilinear"]);
         } else {
             let face = output.expect(name);
             let handle = semio_s_spatial_kernel_semio_session::read_geometry(&face, "face").unwrap();
@@ -642,7 +665,7 @@ fn retained_affine_operators_transform_original_line_parameterization() {
         if let Some(angle) = row["angle"].as_f64() { input = input.insert("angle", number(angle)); }
         let output = run_live_query(&registry,&format!("brep.xform.{name}"),input,&mut caller,&mut born,&mut free);
         let shape = semio_s_spatial_kernel_semio_session::read_geometry(&output,"geometryOut").unwrap();
-        let actual = session.original_curve_sample(shape.as_str(),0.5,false).unwrap();
+        let actual = session.original_curve_sample(shape.as_str(),0.5,false).unwrap().0;
         for (got, expected) in actual.into_iter().zip(fixture_xyz(&row["expected"])) { assert!((got-expected).abs() < 1e-12, "{name}"); }
         assert_ne!(shape.as_str(),semio_s_spatial_kernel_semio_session::read_geometry(&source,"curve").unwrap().as_str());
     }
@@ -715,7 +738,7 @@ fn retained_arc_admits_its_controls_and_previews_from_the_live_registry() {
     let (mut born,mut free)=(0,0);
     let curve=run_live_query(&registry,"brep.curve.arc",input(),&mut caller,&mut born,&mut free);
     let handle=semio_s_spatial_kernel_semio_session::read_geometry(&curve,"curve").unwrap();
-    let sample=|u|session.original_curve_sample(handle.as_str(),u,false).unwrap();
+    let sample=|u|session.original_curve_sample(handle.as_str(),u,false).unwrap().0;
     let startpoint=sample(start);
     let endpoint=sample(end);
     let midpoint=sample((start+end)*0.5);
@@ -1199,8 +1222,8 @@ fn run_curve_case(case: &serde_json::Value, queries: &serde_json::Value, default
         let length = session.with_kernel_read(|kernel| {
             let error = |error: semio_framework_3d_brep_engine::BrepError| semio_s_spatial_kernel_semio_session::map_kernel_error(&error);
             if operator == "brep.curve.line" {
-                let start = kernel.curve_point_sync(&handle, 0.0).map_err(error)?;
-                let end = kernel.curve_point_sync(&handle, 1.0).map_err(error)?;
+                let start = kernel.curve_point_sync(&handle, 0.0).map_err(error)?.0;
+                let end = kernel.curve_point_sync(&handle, 1.0).map_err(error)?.0;
                 return Ok((0..3).map(|axis| (end[axis] - start[axis]).powi(2)).sum::<f64>().sqrt());
             }
             kernel.length_sync(&handle).map_err(error)
@@ -1535,8 +1558,7 @@ fn original_box_edge_chamfer_uses_the_selected_native_edge_and_rolls_back() {
         let before=counts();
         let distance=row["distance"].as_f64().unwrap();
         for (source,dist,reason) in [
-            (raw.get("solid").unwrap().clone(),distance,Some("original edge of a certified box")),
-            (solid.clone(),width.max(depth).max(height),Some("both adjoining box sides")),
+            (raw.get("solid").unwrap().clone(),distance,Some("Edge is not part of the selected solid")),
             (solid.clone(),distance,None),
         ] {
             let mut job=Some(admit_live_job(&registry,operator,input(source,dist)));
@@ -1567,7 +1589,7 @@ fn original_box_edge_chamfer_uses_the_selected_native_edge_and_rolls_back() {
             close_live_job(&mut job,&mut caller,&mut born,&mut free);
             assert_eq!(counts(),before);
         }
-        let output=run_live_query(&registry,operator,input(solid,distance),&mut caller,&mut born,&mut free);
+        let output=run_live_query(&registry,operator,input(solid.clone(),distance),&mut caller,&mut born,&mut free);
         let handle=read_geometry(&output,"solid").unwrap();
         let mesh=run_funded_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
         mesh.validate_component_references().unwrap();
@@ -1577,6 +1599,10 @@ fn original_box_edge_chamfer_uses_the_selected_native_edge_and_rolls_back() {
         let (area,volume)=preview_area_volume(&mesh);
         assert!((area-row["area"].as_f64().unwrap()).abs()<1e-5);
         assert!((volume-row["volume"].as_f64().unwrap()).abs()<1e-5);
+        let dimensions=[width,depth,height];
+        let axis=row["axis"].as_u64().unwrap() as usize;
+        let largest=(0..3).filter(|&other|other!=axis).map(|other|dimensions[other]).fold(f64::INFINITY,f64::min);
+        assert_adjusted(&registry,operator,input(solid,width.max(depth).max(height)),&["blend.amount-clamped"],width*depth*height-0.5*largest*largest*dimensions[axis],&mut caller,&mut born,&mut free);
         caller.retire(stock());
     }
 }
@@ -1629,7 +1655,7 @@ fn original_all_edge_chamfer_funds_exact_topology_and_commits_once() {
         close_live_job(&mut cancelled, &mut caller, &mut born, &mut free);
         assert_eq!(counts(), before);
 
-        for refusal in row["refused"].as_array().unwrap() {
+        for refusal in row["refused"].as_array().unwrap().iter().filter(|refusal| refusal.as_f64().unwrap() < 0.0) {
             let mut job = Some(admit_live_job(&registry, operator, input(refusal.as_f64().unwrap())));
             run(&mut caller, stock(), &mut born, &mut free, |cx| {
                 let error = job.as_mut().unwrap().step(cx).err().expect("invalid all-edge distance must be refused");
@@ -1672,6 +1698,13 @@ fn original_all_edge_chamfer_funds_exact_topology_and_commits_once() {
             let measured = run_live_query(&registry, operator, input, &mut caller, &mut born, &mut free);
             let actual = read_channel_number(&measured, quantity).unwrap();
             assert!((actual - row[quantity].as_f64().unwrap()).abs() < 1e-9);
+        }
+        let size = fixture_xyz(&row["size"]);
+        let largest = size.into_iter().fold(f64::INFINITY, f64::min) / 2.0;
+        for amount in row["refused"].as_array().unwrap().iter().map(|amount| amount.as_f64().unwrap()).filter(|&amount| amount >= 0.0) {
+            let (codes, volume): (&[&str], f64) = if amount == 0.0 { (&["blend.amount-zero"], size.into_iter().product()) }
+                else { (if amount > largest { &["blend.amount-clamped"] } else { &[] }, row["limitVolume"].as_f64().unwrap()) };
+            assert_adjusted(&registry, operator, input(amount), codes, volume, &mut caller, &mut born, &mut free);
         }
         caller.retire(stock());
     }
@@ -2035,18 +2068,6 @@ fn original_box_edge_fillet_picks_exact_cylinders_and_rolls_back_the_draft() {
         let radius=row["radius"].as_f64().unwrap();
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
         let invalid=row["invalidRadius"].as_f64().unwrap_or(width.max(depth).max(height));
-        let invalid_inputs=[params(geometry,0.),params(geometry,invalid),params(raw.get("solid").unwrap(),radius),
-            params(geometry,radius).insert("edges",mixed.get("selectedEdges").unwrap().clone()),
-            params(geometry,radius).insert("edges",duplicate.get("selectedEdges").unwrap().clone())];
-        for invalid in invalid_inputs{
-            let mut job=Some(admit_live_job(&registry,operator,invalid));
-            run(&mut caller,grant,&mut born,&mut free,|cx|{
-                assert!(job.as_mut().unwrap().step(cx).is_err());
-                Ok(())
-            });
-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
-            assert_eq!(counts(),before);
-        }
         let input=params(geometry,radius);
         let mut draft=Some(admit_live_job(&registry,operator,input.clone()));
         for _ in 0..200{
@@ -2114,6 +2135,26 @@ fn original_box_edge_fillet_picks_exact_cylinders_and_rolls_back_the_draft() {
         let input=Dictionary::new().insert("geometry",output.get("solid").unwrap().clone());
         let volume=retained_boolean_result(&registry,"brep.measure.volume",input,&mut caller,&mut born,&mut free);
         assert!((read_channel_number(&volume,"volume").unwrap()-row["volume"].as_f64().unwrap()).abs()<1e-10);
+        let dimensions=[width,depth,height];
+        let others:[usize;2]=[(axis+1)%3,(axis+2)%3];
+        let corners:Vec<[bool;2]>=authored.iter().map(|edge|{
+            let at=fixture_xyz(&edge[0]);
+            let origin=fixture_xyz(&row["origin"]);
+            others.map(|other|at[other]>origin[other])
+        }).collect();
+        let largest=(0..2).flat_map(|side|[false,true].map(|end|{
+            let across=1-side;
+            let selected=corners.iter().filter(|corner|corner[across]==end).count();
+            if selected==0{f64::INFINITY}else{dimensions[others[side]]/selected as f64}
+        })).fold(f64::INFINITY,f64::min);
+        let blended=|used:f64,edges:usize|width*depth*height-edges as f64*(1.0-std::f64::consts::FRAC_PI_4)*used*used*dimensions[axis];
+        let codes:&[&str]=if invalid>largest{&["blend.amount-clamped"]}else{&[]};
+        assert_adjusted(&registry,operator,params(geometry,invalid),codes,blended(invalid.min(largest),authored.len()),&mut caller,&mut born,&mut free);
+        assert_adjusted(&registry,operator,params(geometry,0.),&["blend.amount-zero"],width*depth*height,&mut caller,&mut born,&mut free);
+        assert!(retained_refusal(&registry,operator,params(raw.get("solid").unwrap(),radius),&mut caller,&mut born,&mut free).contains("Edge is not part of the selected solid"));
+        assert_follows_direct(&registry,operator,params(geometry,radius).insert("edges",mixed.get("selectedEdges").unwrap().clone()),&mut caller,&mut born,&mut free);
+        let repeated=params(geometry,radius).insert("edges",duplicate.get("selectedEdges").unwrap().clone());
+        assert_adjusted(&registry,operator,repeated,&[],blended(radius,1),&mut caller,&mut born,&mut free);
         caller.retire(stock());
     }
 }

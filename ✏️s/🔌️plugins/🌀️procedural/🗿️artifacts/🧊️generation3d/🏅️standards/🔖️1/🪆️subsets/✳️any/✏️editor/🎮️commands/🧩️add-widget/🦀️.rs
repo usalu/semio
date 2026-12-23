@@ -73,7 +73,7 @@ impl AddWidget {
     /// 🧬️ Validates the schema's discriminated fields before building the host descriptor.
     pub fn descriptor_json(&self) -> Result<String, Fault> {
         self.source_request()?;
-        if !matches!(self.kind.as_str(), "neuron" | "inputSlider" | "inputNote" | "inputImage" | "outputPreview" | "outputExport" | "outputAction" | "variable") {
+        if !matches!(self.kind.as_str(), "neuron" | "inputSlider" | "inputNote" | "outputPreview" | "outputExport" | "outputAction" | "variable") {
             return Err(creation_fault(format!("unknown widget kind: {}", self.kind)));
         }
         for (kind, name, value) in [("neuron", "neuronKind", &self.neuron_kind), ("outputExport", "format", &self.format), ("outputAction", "action", &self.action)] {
@@ -130,7 +130,7 @@ fn create(payload:&AddWidget,doc:&ArtifactView<'_,Generation3dSnapshot>,source:O
         let occupied = editor.occupied(&id);
         let [x, y] = automatic_position(payload.x, payload.y, size, &occupied);
         editor.move_widget(&id, x, y).map_err(creation_fault)?;
-        if let Some(request)=request.as_ref(){editor.connect_ports(request.source_widget,request.source_port,&id,request.target_port().ok_or_else(||creation_fault("connected creation requires a registered input port"))?).map_err(creation_fault)?;}
+        if let Some(request)=request.as_ref(){editor.connect_ports(request.source_widget,request.source_port,&id,request.target_port).map_err(creation_fault)?;}
         Ok(Emit { artifact_mutations: editor.finish(), ..Default::default() })
     }).map_err(|error| creation_fault(error.to_string()))?
 }

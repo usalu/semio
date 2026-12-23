@@ -8,14 +8,14 @@ use semio_plugin::retained_command::{ArtifactRetainedCommandJob, ArtifactRetaine
 use semio_plugin::{ArtifactOwnedToolJobFactory, ArtifactToolPublicationContract, ArtifactToolPublicationLane, EditorApp, Effect, RequestId};
 
 type App = EditorApp<Gis3dPlayApp>;
-pub const MAX_FILE_BYTES: u32 = 24 * 1024;
-pub(crate) const MAX_WIRE_BYTES: usize = 2 * import_elevation::MAX_FILE_BYTES as usize + 4096;
+pub const MAX_FILE_BYTES: u32 = semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::geojson::MAX_DOCUMENT_BYTES as u32;
+pub(crate) const MAX_WIRE_BYTES: usize = 2 * MAX_FILE_BYTES as usize + 4096;
 pub(crate) const FILE_ACTIONS: [&str; 2] = [import_elevation::FILE_ACTION, geojson::FILE_ACTION];
 
-/// 🧬️ Keeps the complete ASCII Grid and its encoded envelope inside the file tool's wire authority.
+/// 🧬️ Keeps a complete local file and its encoded envelope inside the file tool's wire authority.
 pub(crate) fn command_wire_maximum(command: &Gis3dCommand) -> usize {
     match command {
-        Gis3dCommand::ImportElevationGridFile(_) => MAX_WIRE_BYTES,
+        Gis3dCommand::ImportElevationGridFile(_) | Gis3dCommand::ImportGeoJsonFile(_) => MAX_WIRE_BYTES,
         _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
     }
 }

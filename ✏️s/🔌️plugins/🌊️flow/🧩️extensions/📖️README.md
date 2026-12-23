@@ -38,6 +38,8 @@ immediate_operator!(
 
 In `register`, describe it with an `OperatorInfo`: id `<name>.<camelCase>`, `code`, `abbreviation`, `name` and `full_name` per channel, value types, a default for optional inputs, an emoji and a palette group. An output never has the name of an input. Work that grows with its input implements `Operator` with a job, for progress and cancellation.
 
+The written extension is a working example of every member below: a value type with converters, a slider and a choice, three displays, a template, translations and two palette groups.
+
 `extension_manifest` takes the registry, the translations file and these members:
 
 | Member | Declares | Example |
@@ -51,6 +53,12 @@ In `register`, describe it with an `OperatorInfo`: id `<name>.<camelCase>`, `cod
 | translations | the file `🌐️translations/🔣️.json` | see below |
 
 A member that is wrong or takes an id another extension owns is left out and shown as a diagnostic in the palette; the rest of the extension loads.
+
+### Install, update, disable, remove
+
+`package` writes the extension package. The Extensions panel installs it from a file or a URL, also while a document is open; installing the same id again updates it, and the switch disables it without removing it. The nodes of a disabled or removed extension keep their label, parameters and wires, name the missing extension and work again when it returns.
+
+The store refuses a package without a version number (such as `1.0.0`) or without a WebAssembly component, and keeps the installed one. An extension that requires another Flow version contributes nothing and says why. A converter must take the source type on its first input and give the target type on its first output; no extension can take over an operator of Flow or of an extension that sorts before it by id.
 
 ### Translate
 
@@ -104,6 +112,8 @@ repo ./✏️s/🔌️plugins/🌊️flow/📦️packages/🟦️typescript/📜
 
 Ein Operator ist eine Deklaration und eine Funktion (Beispiel oben). In `register` beschreibt ihn ein `OperatorInfo`: Kennung `<name>.<camelCase>`, je Kanal `code`, `abbreviation`, `name` und `full_name`, Werttypen, ein Vorgabewert für optionale Eingänge, ein Emoji und eine Gruppe der Palette. Ein Ausgang trägt nie den Namen eines Eingangs. Arbeit, die mit der Eingabe wächst, implementiert `Operator` mit einem Job, damit es Fortschritt und Abbruch gibt.
 
+Die angelegte Erweiterung ist ein lauffähiges Beispiel für jeden Bestandteil: ein Werttyp mit Umwandlern, ein Regler und eine Auswahl, drei Anzeigen, eine Vorlage, Übersetzungen und zwei Gruppen der Palette.
+
 `extension_manifest` nimmt die Registry, die Übersetzungsdatei und diese Bestandteile (Beispiele in der englischen Tabelle):
 
 | Bestandteil | Deklariert |
@@ -116,6 +126,12 @@ Ein Operator ist eine Deklaration und eine Funktion (Beispiel oben). In `registe
 | translations | die Datei `🌐️translations/🔣️.json` |
 
 Ein fehlerhafter Bestandteil oder eine Kennung, die einer anderen Erweiterung gehört, wird ausgelassen und in der Palette als Diagnose angezeigt; der Rest der Erweiterung wird geladen.
+
+### Installieren, aktualisieren, deaktivieren, entfernen
+
+`package` schreibt das Erweiterungspaket. Das Erweiterungen-Panel installiert es aus einer Datei oder einer URL, auch während ein Dokument geöffnet ist; dieselbe Kennung erneut zu installieren aktualisiert sie, und der Schalter deaktiviert sie, ohne sie zu entfernen. Die Knoten einer deaktivierten oder entfernten Erweiterung behalten Beschriftung, Parameter und Verbindungen, nennen die fehlende Erweiterung und arbeiten wieder, sobald sie zurückkehrt.
+
+Der Store lehnt ein Paket ohne Versionsnummer (wie `1.0.0`) oder ohne WebAssembly-Komponente ab und behält das installierte. Eine Erweiterung, die eine andere Flow-Version verlangt, steuert nichts bei und sagt warum. Ein Umwandler muss am ersten Eingang den Quelltyp annehmen und am ersten Ausgang den Zieltyp liefern; keine Erweiterung kann einen Operator von Flow oder einer nach Kennung früheren Erweiterung übernehmen.
 
 ### Übersetzen
 

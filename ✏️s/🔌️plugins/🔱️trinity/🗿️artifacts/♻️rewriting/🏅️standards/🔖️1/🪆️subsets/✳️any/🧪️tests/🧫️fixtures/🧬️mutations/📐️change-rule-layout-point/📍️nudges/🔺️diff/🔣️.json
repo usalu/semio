@@ -1,17 +1,16 @@
 {
   "workingGraph": null,
-  "lhs": null,
-  "rhs": null,
+  "rule": null,
   "parameterBindings": null,
   "ruleLayout": {
     "entries": {
-      "c": {
+      "b": {
         "precondition": "any",
         "operation": {
           "kind": "set",
           "value": {
             "x": {
-              "bits": "4038000000000000"
+              "bits": "406e000000000000"
             },
             "y": {
               "bits": "4030800000000000"

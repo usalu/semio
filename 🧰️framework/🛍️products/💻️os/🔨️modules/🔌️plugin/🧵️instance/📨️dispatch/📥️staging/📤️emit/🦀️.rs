@@ -324,10 +324,10 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
     /// `txn_id` on every member it touches, so the gateway's `TransactionUndo{group_id: txn_id}` moves them all.
     /// The parent's tail edit (when the group touched the parent) carries the prepared origin like a solitary
     /// commit does. Returns the parent's edit id, else the first touched child's.
-    pub async fn commit_transaction_group(&mut self, txn_id: &str, ops: Vec<A::Mutation>, children: Vec<ChildEmit>, origin: protocol::MutationOrigin, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<String, Fault> {
+    pub async fn commit_transaction_group(&mut self, txn_id: &str, ops: Vec<A::Mutation>, children: Vec<ChildEmit>, origin: protocol::MutationOrigin, transaction: Option<protocol::TransactionRef>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<String, Fault> {
         let parent_edits_before = self.stores.store.envelope().vcs.edits.len();
         let result = self
-            .dispatch_emit_group(&format!("transaction:{txn_id}"), &ops, &children, Vec::new(), Vec::new(), UiDirtyScope::Full, meta, Some(txn_id.to_string()), None, identity)
+            .dispatch_emit_group(&format!("transaction:{txn_id}"), &ops, &children, Vec::new(), Vec::new(), UiDirtyScope::Full, meta, Some(txn_id.to_string()), transaction, identity)
             .await
             .map_err(|fault| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.commit-failed", fault.message))?;
         if self.stores.store.envelope().vcs.edits.len() > parent_edits_before {

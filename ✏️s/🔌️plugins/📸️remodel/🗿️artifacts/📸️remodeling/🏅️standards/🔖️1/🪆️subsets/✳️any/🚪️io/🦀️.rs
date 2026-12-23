@@ -16,6 +16,10 @@
 //! (26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES, #2553): serializer dispatch is IO, not
 //! engine behaviour.
 
+#[path="🛰️hubs/🦀️.rs"]
+mod hubs;
+pub use hubs::{scene_frames_image, scene_from_hub_image, scene_from_hub_mesh, scene_hub_mesh};
+
 #[path="🔣️json/🦀️.rs"]
 pub mod remodeling_json;
 
@@ -24,7 +28,10 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::image_asset_child_handle;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_asset;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_mesh_content_handle;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_texture_layout;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_remodeling_result_mesh;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::sparse_cloud_colours;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FrameRef;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind;
@@ -40,8 +47,10 @@ use semio_plugin::{ArtifactDeserializer, ArtifactSerializer, MeshData};
 use semio_s_artifact_stdio_las::standards::v1_0::engine as las_engine;
 use semio_s_artifact_stdio_ply::standards::v1_0::engine as ply_engine;
 use semio_s_artifact_stdio_semio_image_export::serializers::artifacts::png::v1_2::any::SemioImageToPng;
+use semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io as jpg_engine;
+use semio_s_artifact_stdio_semio_image_import::deserializers::artifacts::jpg::v_jfif_1_01::any::SemioImageFromJpg;
 use semio_s_artifact_stdio_semio_image_import::deserializers::artifacts::png::v1_2::any::SemioImageFromPng;
-use {semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioRgba, SemioUv}, semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot, semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::las::v1_0::any::SemioMeshToLas, semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::ply::v1_0::any::SemioMeshToPly, semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology}};
+use {semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioRgba, SemioUv}, semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioImageFrame, SemioImageSnapshot}, semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::las::v1_0::any::SemioMeshToLas, semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::ply::v1_0::any::SemioMeshToPly, semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMaterial, SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTexture, SemioTopology}};
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
     &["stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"]
@@ -68,23 +77,20 @@ pub(crate) fn mesh_data_to_semio_mesh(mesh: &MeshData) -> SemioMeshSnapshot {
     SemioMeshSnapshot { schema: "stdio.semio.mesh".into(), meshes: vec![SemioMesh { id: "remodeling-mesh".into(), primitives: vec![primitive] }], materials: Vec::new(), textures: Vec::new() }
 }
 
-/// 🧬️ Inverse of `mesh_data_to_semio_mesh` — reconstructs a flat `MeshData` buffer from the FIRST
-/// primitive of the FIRST mesh (the only shape `mesh_data_to_semio_mesh` ever produces). Real,
-/// bidirectional, ticket `26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM` (`🧩️Composition` region,
-/// artifact root): backs `RemodelingMesh.mesh: store::os_store::artifact_child::ArtifactChild<SemioMeshSnapshot>`'s working-scene
-/// cache accessor, and (since W6) every `{ply,las,obj,stl,gltf}` IMPORT hop below.
-/// `face_ids`/`vertex_ids`/`edge_*`/`paint_texture_base64` are NOT representable in
-/// `SemioMeshSnapshot`'s gltf-shaped primitive (positions/normals/uvs/colors/indices only) — honestly
-/// absent here (empty/`None`), never fabricated.
-pub(crate) fn semio_mesh_to_mesh_data(semio: &SemioMeshSnapshot) -> MeshData {
-    let Some(primitive) = semio.meshes.first().and_then(|mesh| mesh.primitives.first()) else {
-        return MeshData::default();
-    };
-    let positions: Vec<f32> = primitive.positions.iter().flat_map(|p| [p.x as f32, p.y as f32, p.z as f32]).collect();
-    let normals: Vec<f32> = primitive.normals.iter().flat_map(|n| [n.x as f32, n.y as f32, n.z as f32]).collect();
-    let colors: Vec<f32> = primitive.colors.iter().flat_map(|c| [c.r, c.g, c.b]).collect();
-    let uvs: Vec<f32> = primitive.uvs.iter().flat_map(|uv| [uv.u as f32, uv.v as f32]).collect();
-    MeshData { positions, normals, colors, indices: primitive.indices.clone(), uvs, ..MeshData::default() }
+/// 🖼️ The mesh as `semio/mesh` in glTF's texture space: a textured mesh carries one material with its embedded PNG or JPEG, and `v` counted from the top of the image.
+pub fn mesh_data_to_textured_semio_mesh(mesh: &MeshData) -> Result<SemioMeshSnapshot, String> {
+    let mut semio = mesh_data_to_semio_mesh(mesh);
+    let Some(texture) = mesh.paint_texture_base64.as_deref().filter(|_| !mesh.uvs.is_empty()) else { return Ok(semio) };
+    let bytes = base64_codec::base64_standard_decode(texture.as_bytes()).map_err(|error| error.to_string())?;
+    let white = SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
+    for primitive in semio.meshes.iter_mut().flat_map(|mesh| mesh.primitives.iter_mut()) {
+        primitive.material_id = Some("remodeling-material".into());
+        primitive.uvs.iter_mut().for_each(|uv| uv.v = 1.0 - uv.v);
+    }
+    semio.materials.push(SemioMaterial { id: "remodeling-material".into(), base_color: white, metallic: 0.0, roughness: 1.0, base_color_texture: Some("remodeling-texture".into()), ..SemioMaterial::default() });
+    let mime = remodeling_texture_layout(&bytes).ok_or("the mesh texture is neither a PNG nor a JPEG")?.0;
+    semio.textures.push(SemioTexture { id: "remodeling-texture".into(), mime: mime.into(), bytes });
+    Ok(semio)
 }
 
 /// 🌐️ Encodes a mesh as a Stanford PLY file via stdio's real `SemioMeshToPly` serializer +
@@ -141,27 +147,40 @@ pub fn remodeling_png_export(scene: &RemodelingSnapshot) -> Result<semio_os_host
 //#endregion 🔖️Exporters
 
 //#region 🔖️SceneGeometry
-/// 🧱️ Vertex/triangle ceiling `resolve_bounded_remodeling_mesh` enforces on replay — an imported
-/// mesh larger than this would be admitted into `durable_artifacts` and then never resolve again, so
-/// every import hop rejects it up front with a reason instead.
-const REMODELING_IMPORT_MESH_VERTICES: usize = 512;
-const REMODELING_IMPORT_MESH_TRIANGLES: usize = 512;
+/// 🧱️ Vertex/triangle ceiling of the document's mesh envelope; every import hop rejects a larger mesh up front with a reason.
+const REMODELING_IMPORT_MESH_VERTICES: usize = 1 << 20;
+const REMODELING_IMPORT_MESH_TRIANGLES: usize = 1 << 20;
+/// 🖼️ The asset id under which an imported mesh keeps its colour texture.
+const REMODELING_IMPORTED_TEXTURE_ASSET_ID: &str = "remodeling-imported-texture";
 /// 🧱️ One durable chunk is at most 4096 raw bytes: a one-byte field tag plus 4092 payload bytes
 /// (the largest 4-byte-aligned remainder), matching `apply_mesh_chunk`'s framing exactly.
 const REMODELING_MESH_CHUNK_VALUE_BYTES: usize = 4_092;
 
 /// 🧊️ The scene's own reconstructed/imported mesh as flat buffers, or a reason it is unavailable.
 pub fn scene_mesh_data(scene: &RemodelingSnapshot) -> Result<MeshData, String> {
-    resolve_bounded_remodeling_mesh(&scene.durable_artifacts, &scene.results.mesh.mesh).ok_or_else(|| "results.mesh carries no durable content admitted by the bounded 512/512 envelope".to_string())
+    resolve_remodeling_result_mesh(scene).ok_or_else(|| "results.mesh holds no reconstructed or imported mesh".to_string())
 }
 
 /// 🧊️ The scene's mesh as a `semio/mesh` snapshot — the input every mesh-shaped export hop needs.
 pub fn scene_mesh_semio(scene: &RemodelingSnapshot) -> Result<SemioMeshSnapshot, String> {
-    let mesh = scene_mesh_data(scene)?;
+    let mesh = owned_mesh_data(scene)?;
     if mesh.positions.is_empty() {
         return Err("results.mesh resolves to an empty mesh (no vertex positions)".to_string());
     }
     Ok(mesh_data_to_semio_mesh(&mesh))
+}
+
+/// 🧊️ `scene_mesh_semio` with the colour texture bound, for exports that carry materials.
+pub fn scene_textured_mesh_semio(scene: &RemodelingSnapshot) -> Result<SemioMeshSnapshot, String> {
+    mesh_data_to_textured_semio_mesh(&owned_mesh_data(scene)?)
+}
+
+/// 🧊️ [`scene_mesh_data`] without the placeholder box of a fresh document, which is no content to export.
+fn owned_mesh_data(scene: &RemodelingSnapshot) -> Result<MeshData, String> {
+    if scene.results.mesh.source == MeshSource::Placeholder {
+        return Err("results.mesh holds no reconstructed or imported mesh".to_string());
+    }
+    scene_mesh_data(scene)
 }
 
 fn packed_colors_to_unit(colors: &ByteBuffer) -> Vec<f32> {
@@ -188,7 +207,7 @@ pub fn scene_cloud_semio(scene: &RemodelingSnapshot) -> Result<SemioMeshSnapshot
     if let Some(sparse) = scene.results.sparse.as_ref() {
         let positions = sparse.points.to_f32_vec_from(&scene.durable_artifacts);
         if !positions.is_empty() {
-            let colors = sparse.colors.as_ref().map(packed_colors_to_unit).unwrap_or_default();
+            let colors = sparse_cloud_colours(scene).map(|colors| packed_colors_to_unit(&ByteBuffer(colors))).unwrap_or_default();
             return Ok(point_cloud_semio("sparse", &positions, &colors));
         }
     }
@@ -244,25 +263,52 @@ fn mesh_content_id(chunks: &[ByteBuffer]) -> String {
 /// 🧱️ Admits an imported mesh into the scene as REAL durable content: content-addressed chunks in
 /// `durable_artifacts` plus a replayable `results.mesh.mesh` handle, exactly the shape a finalized
 /// reconstruction run publishes through `append-content`. A mesh outside the
-/// bounded envelope is rejected with its measured size rather than stored unreadable.
+/// bounded envelope is rejected with its measured size rather than stored unreadable. A corner soup
+/// (no indices, as STL, OBJ and glTF decode) is stored with its sequential indices.
 pub fn seed_remodeling_mesh(scene: &mut RemodelingSnapshot, mesh: &MeshData) -> Result<(), String> {
+    let mut mesh = std::borrow::Cow::Borrowed(mesh);
+    if mesh.indices.is_empty() {
+        let corners = mesh.positions.len() / 3;
+        if corners == 0 || !mesh.positions.len().is_multiple_of(9) {
+            return Err(format!("imported mesh has {corners} corners and no indices, which is not a list of triangles"));
+        }
+        mesh.to_mut().indices = (0..u32::try_from(corners).map_err(|error| error.to_string())?).collect();
+    }
     let vertices = mesh.positions.len() / 3;
     let triangles = mesh.indices.len() / 3;
     if vertices > REMODELING_IMPORT_MESH_VERTICES || triangles > REMODELING_IMPORT_MESH_TRIANGLES {
         return Err(format!("imported mesh is {vertices} vertices / {triangles} triangles, beyond the bounded {REMODELING_IMPORT_MESH_VERTICES}/{REMODELING_IMPORT_MESH_TRIANGLES} envelope this document can replay"));
     }
-    let chunks = mesh_durable_chunks(mesh);
+    let texture = mesh.paint_texture_base64.as_deref().filter(|_| !mesh.uvs.is_empty());
+    let texture_asset_id = match texture {
+        Some(data) => {
+            let png = base64_codec::base64_standard_decode(data.as_bytes()).map_err(|error| error.to_string())?;
+            let layout = semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::png_layout_bytes(&png)?;
+            let asset = ImageAsset { mime: "image/png".into(), data: data.into(), width: layout.width, height: layout.height };
+            let content = durable_remodeling_asset(&asset).ok_or("the mesh texture exceeds the durable image envelope")?;
+            let handle = image_asset_child_handle(REMODELING_IMPORTED_TEXTURE_ASSET_ID, &asset);
+            scene.durable_artifacts.cold_insert(handle.child_id.clone(), content);
+            scene.assets.cold_insert(REMODELING_IMPORTED_TEXTURE_ASSET_ID.into(), handle);
+            Some(REMODELING_IMPORTED_TEXTURE_ASSET_ID.to_string())
+        }
+        None => None,
+    };
+    let chunks = mesh_durable_chunks(&mesh);
     let chunk_count = u64::try_from(chunks.len()).map_err(|error| error.to_string())?;
     let content_id = mesh_content_id(&chunks);
     scene.durable_artifacts.cold_insert(content_id.clone(), RemodelingDurableArtifact { kind: "mesh".into(), mime: None, width: 0, height: 0, chunks });
-    scene.results.mesh = RemodelingMesh { mesh: remodeling_mesh_content_handle(&content_id, chunk_count), source: MeshSource::Imported, texture_asset_id: None, watertight: None };
+    let handle = remodeling_mesh_content_handle(&content_id, chunk_count);
+    if resolve_bounded_remodeling_mesh(&scene.durable_artifacts, &handle).is_none() {
+        return Err("imported mesh has normals, colours, texture coordinates or indices that do not match its vertices".into());
+    }
+    scene.results.mesh = RemodelingMesh { mesh: handle, source: MeshSource::Imported, texture_asset_id, watertight: None };
     Ok(())
 }
 
 /// 🧊️ A decoded foreign mesh as a whole scene: a fresh document whose `results.mesh` is the imported
 /// surface. Triangle-less input is rejected here — `scene_from_semio_cloud` is the point-set door.
 pub fn scene_from_semio_mesh(semio: &SemioMeshSnapshot) -> Result<RemodelingSnapshot, String> {
-    let mesh = semio_mesh_to_mesh_data(semio);
+    let mesh = semio_mesh_to_mesh_data(semio)?;
     if mesh.positions.is_empty() {
         return Err("the decoded geometry carries no vertex positions".to_string());
     }
@@ -277,7 +323,7 @@ pub fn scene_from_semio_mesh(semio: &SemioMeshSnapshot) -> Result<RemodelingSnap
 /// nor any of the five foreign mesh dialects has a per-point confidence channel, which is the field
 /// that distinguishes a dense cloud from a sparse one in this schema.
 pub fn scene_from_semio_cloud(semio: &SemioMeshSnapshot) -> Result<RemodelingSnapshot, String> {
-    let mesh = semio_mesh_to_mesh_data(semio);
+    let mesh = semio_mesh_to_mesh_data(semio)?;
     if mesh.positions.is_empty() {
         return Err("the decoded point set carries no positions".to_string());
     }
@@ -315,11 +361,24 @@ pub fn scene_from_png_bytes(bytes: &[u8]) -> Result<RemodelingSnapshot, String> 
 }
 //#endregion 🔖️SceneGeometry
 
+#[path = "🔎️preview/🦀️.rs"]
+mod preview;
+pub use preview::{remodeling_coarser_view_data, remodeling_inline_view_data, remodeling_mesh_data_json, remodeling_mesh_preview, remodeling_mesh_sketch, remodeling_view_data, RemodelingViewData, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_TEXTURE_EDGE_MAX, REMODELING_VIEW_TRIANGLES_MAX};
+
 //#region 🔖️SemioBridge
 /// 🌉️ Decodes PNG bytes and converts the typed stdio artifact into a Semio image.
 pub(crate) fn semio_image_from_png_bytes(raw_png_bytes: &[u8]) -> Result<SemioImageSnapshot, String> {
     let png_snapshot = semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::decode_png(raw_png_bytes)?;
     semio_framework_async::poll::resolve_ready(SemioImageFromPng::deserialize(&png_snapshot)).map_err(|error| error.to_string())
+}
+
+/// 🖼️ The pixels of a PNG or JPEG file.
+pub(crate) fn raster_image(bytes: &[u8]) -> Result<SemioImageSnapshot, String> {
+    if !bytes.starts_with(&[0xFF, 0xD8]) {
+        return semio_image_from_png_bytes(bytes);
+    }
+    let jpg = jpg_engine::decode_jpg(bytes).map_err(|error| format!("{error:?}"))?;
+    semio_framework_async::poll::resolve_ready(SemioImageFromJpg::deserialize(&jpg)).map_err(|error| error.to_string())
 }
 
 pub(crate) fn png_bytes_from_semio_image(image: &SemioImageSnapshot) -> Result<Vec<u8>, String> {
@@ -349,6 +408,10 @@ pub fn image_asset_from_semio_image_snapshot(image: &SemioImageSnapshot) -> Resu
 //#endregion 🔖️SemioBridge
 
 
+#[path = "🧩️primitive-merge/🦀️.rs"]
+mod primitive_merge;
+pub(crate) use primitive_merge::semio_mesh_to_mesh_data;
+
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 
@@ -361,3 +424,7 @@ pub mod sqlite;
 #[cfg(test)]
 #[path = "🧪️tests/📷️png-bridge/🦀️.rs"]
 mod png_bridge_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🗿️textured-mesh/🦀️.rs"]
+mod textured_mesh_tests;

@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["operation", "column", "row", "radius", "value"],
   "properties": {
-    "operation": { "enum": ["set-sample", "raise-lower", "flatten", "smooth", "offset", "fill-missing"] },
+    "operation": { "enum": ["set-sample", "raise-lower", "flatten", "smooth", "offset", "fill-missing", "level"] },
     "column": { "$ref": "#/definitions/sampleIndex" },
     "row": { "$ref": "#/definitions/sampleIndex" },
     "radius": { "$ref": "#/definitions/sampleIndex" },
@@ -20,7 +20,7 @@
         "maxItems": 2,
         "items": { "$ref": "#/definitions/sampleIndex" }
       },
-      "description": "Ordered [column, row] brush anchors for raising, lowering or smoothing. The first anchor must match the command coordinates. The expanded stroke is limited to 64 stamps and the anchors must fit the current grid."
+      "description": "Ordered [column, row] brush anchors for raising, lowering, smoothing or levelling to the first anchor's height. The first anchor must match the command coordinates. The expanded stroke is limited to 64 stamps and the anchors must fit the current grid."
     }
   },
   "allOf": [
@@ -31,7 +31,7 @@
     },
     {
       "if": { "required": ["stroke"] },
-      "then": { "properties": { "operation": { "enum": ["raise-lower", "smooth"] } } }
+      "then": { "properties": { "operation": { "enum": ["raise-lower", "smooth", "level"] } } }
     }
   ],
   "definitions": {

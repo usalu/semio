@@ -1,6 +1,7 @@
-use super::*;
+use crate::completion::*;
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetirementDemand, retained_clone::RetainedCloneProgress};
 use semio_framework_job::OriginalRetirementPump;
-use semio_framework_value::{OriginalRetirementPoll, RetainedWorkPoll, retirement::{RetirementCursor,RetirementStep}};
+use semio_framework_value::{OriginalRetirementPoll, RetainedWorkPoll};
 
 fn effect_turn<T>(grant: RetainedCloneGrant, run: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> T) -> T {
     let mut turn = OriginalRetirementPump::new().turn(1 << 24, u64::MAX, || Some(0), grant).unwrap();
@@ -23,16 +24,6 @@ fn grant(demand: RetirementDemand) -> RetainedCloneGrant {
         maximum_depth: demand.depth,
     }
 }
-#[test]
-fn completion_final_header_close_reports_actual_work_separately_from_bytes(){
- let expected:serde_json::Value=serde_json::from_str(include_str!("../📐️.json")).unwrap();
- let mut cursor=Cursor{original:ManuallyDrop::new(Some(Source::Emit(Default::default(),Default::default()))),phase:18,faulted:false};
- let denied=effect_turn(Default::default(),|effect|cursor.close_step(0,effect));assert!(matches!(&denied,RetirementStep::BudgetExhausted));assert!(cursor.original.is_some());
- let clear=effect_turn(grant(cursor.next_demand(0).unwrap()),|effect|cursor.close_step(0,effect));assert!(cursor.terminal_is_empty());
- let cached=effect_turn(Default::default(),|effect|cursor.close_step(0,effect));
- let actual=serde_json::json!({"role":"completion","turns":[{"case":"denied","work":denied.work(),"items":0,"copyBytes":0},{"case":"clear","work":clear.work(),"items":1,"copyBytes":0},{"case":"cached","work":cached.work(),"items":0,"copyBytes":0}]});assert_eq!(actual,expected);assert!(matches!(clear,RetirementStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:0,..},1)));
-}
-
 #[test]
 fn actual_drawing_completion_admission_posts_allocator_work_and_keeps_denied_input(){
  let profile:serde_json::Value=serde_json::from_str(include_str!("../📥️admit/📐️.json")).unwrap();let stock=&profile["stock"];

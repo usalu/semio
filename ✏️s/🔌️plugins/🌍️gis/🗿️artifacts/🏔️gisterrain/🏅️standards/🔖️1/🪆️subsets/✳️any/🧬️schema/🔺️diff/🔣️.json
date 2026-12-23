@@ -10,6 +10,8 @@
         "number",
         "null"
       ],
+      "minimum": 0.5,
+      "maximum": 5,
       "x-semio-state": "artifact"
     },
     "importedMap": {

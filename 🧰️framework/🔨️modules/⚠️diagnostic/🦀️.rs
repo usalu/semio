@@ -5,6 +5,8 @@ pub use crate::span::TextSpan;
 use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
 #[path = "🎛️controlled/🦀️.rs"]
 pub(crate) mod controlled;
+#[path = "📣️notice/🦀️.rs"]
+pub mod notice;
 
 //#region 🔖️Errors
 /// 🚧️ Span-carrying parse/print failure — the one error type every DSL surface returns.

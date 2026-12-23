@@ -118,7 +118,7 @@ pub struct Grid2dInferenceJob {
     pub(crate) output: Option<semio_framework_job_payload::RetainedPayloadBuilder>,
     pub(crate) output_chunk: Option<Vec<u8>>,
     pub(crate) output_cursor: usize,
-    pub(crate) chunk_entries: usize,
+    pub(crate) chunk_end: (u8, usize, usize),
     pub(crate) encode_phase: u8,
     pub(crate) encoded_entries: usize,
     pub(crate) encode_total: usize,
@@ -178,7 +178,7 @@ impl Grid2dInferenceJob {
             output: Some(semio_framework_job_payload::RetainedPayloadBuilder::new(semio_framework_job_payload::JobPayloadStream::CommitOutput)),
             output_chunk: None,
             output_cursor: 0,
-            chunk_entries: 0,
+            chunk_end: (0, 0, 0),
             encode_phase: 0,
             encoded_entries: 0,
             encode_total: 0,
@@ -195,6 +195,11 @@ impl Grid2dInferenceJob {
 
     pub fn operation(&self) -> semio_framework_job::Operation {
         self.operation
+    }
+
+    /// 📍️ The stage the next turn works on.
+    pub fn stage(&self) -> Grid2dInferenceStage {
+        self.stage
     }
 
     /// 🔇️ For headless solves, whose previews and intermediate checkpoints nobody reads: only the result is published.
@@ -395,33 +400,14 @@ impl Grid2dInferenceJob {
     }
 
 
-
-    /// ⏭️ Moves `(phase, cursor)` past the chunk that was just committed.
+    /// ⏭️ Moves the encoding past the chunk just written.
     pub(crate) fn advance_encode(&mut self) {
-        match self.encode_phase {
-            0 => {
-                self.encode_phase = 1;
-                self.cursor = 0;
-            }
-            1 => {
-                if self.cursor < self.assignments.len() {
-                    self.cursor += self.chunk_entries;
-                    self.encoded_entries += self.chunk_entries;
-                } else {
-                    self.encode_phase = 2;
-                    self.cursor = 0;
-                }
-            }
-            2 => {
-                if self.cursor < self.cell_count() {
-                    self.cursor += self.chunk_entries;
-                    self.encoded_entries += self.chunk_entries;
-                } else {
-                    self.encode_phase = 3;
-                    self.stage = Grid2dInferenceStage::Complete;
-                }
-            }
-            _ => {}
+        let (phase, cursor, entries) = self.chunk_end;
+        self.encode_phase = phase;
+        self.cursor = cursor;
+        self.encoded_entries += entries;
+        if phase == 3 {
+            self.stage = Grid2dInferenceStage::Complete;
         }
     }
 
@@ -457,8 +443,9 @@ impl Grid2dInferenceJob {
         if self.output_chunk.is_none() {
             let demand = semio_framework_value::RetirementDemand { capacity_bytes: MAX_GRID2D_ID_BYTES * 16 + 4096, depth: 1, ..Default::default() };
             if !context.retained_work_can_enter(demand) { return Ok(false); }
-            let Some((chunk, entries)) = self.encode_chunk() else { return Ok(false); };
-            self.chunk_entries = entries;
+            let Some(encoded) = self.encode_chunk() else { return Ok(false); };
+            self.chunk_end = (encoded.phase, encoded.cursor, encoded.entries);
+            let chunk = encoded.bytes;
             let capacity = chunk.capacity();
             self.output_chunk = Some(chunk);
             self.output_cursor = 0;

@@ -21,8 +21,13 @@ use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
-use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{is_uuid, parse, status_of, priority_of};
-use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{guid_of, ifc_guid, date_time, document_of, FIELD_OF_VIEW, planes_of, box_of, export_bcf, read_document, import_bcf, resolver_of, ModelIntoBcf, BcfIntoModel};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::is_uuid;
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{parse, status_of, priority_of};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{guid_of, ifc_guid, FIELD_OF_VIEW};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{date_time, document_of, planes_of, export_bcf};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::serializer::ModelIntoBcf;
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{box_of, read_document, import_bcf, resolver_of};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::deserializer::BcfIntoModel;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IssueViewpoint, Point2};
 use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
 use semio_framework_test_fixtures::fixture_text;

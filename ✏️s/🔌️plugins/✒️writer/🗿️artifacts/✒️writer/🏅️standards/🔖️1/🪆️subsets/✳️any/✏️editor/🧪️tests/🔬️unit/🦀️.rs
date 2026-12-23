@@ -177,12 +177,14 @@ use crate::{WRITER_DOCUMENT_SCHEMA, WriterSnapshot, writer_text};
 use crate::editor::writer::modes::edit::windows::main::transient::WriterMainWindowTransient;
 use crate::op::WriterMutation;
 use crate::editor::writer::commands::{commit_rename, engagement_input, engagement_submit, format_document, lint_document, load_document_json, open_document, request_completions, set_active_example, set_camera, set_editor_selection, set_font_px, set_line_height, set_tab_size, set_text, text_edit, text_splice, toggle_line_numbers};
+use crate::editor::writer::commands::media::{ExportDocument, ImportDocumentFile, LoadDocumentRequest};
 use crate::editor::writer::modes::edit;
 use crate::editor::writer::editor_vocabulary::writer_io;
 use crate::editor::writer::{WriterCommand, WriterPlayApp, create_writer_app};
-use crate::editor::writer::{WriterArtifactPreparationFactory, writer_command_admitted, writer_command_emit, MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_TEXT_BYTES, MAX_WRITER_COMMAND_URI_BYTES, MAX_WRITER_EXAMPLE_ID_BYTES, WRITER_ARTIFACT_STORE_MAXIMUM_BYTES, WRITER_COMMAND_PAYLOAD_SCHEMA, WRITER_COMMAND_TOOL_IDS, WRITER_PLAY_BODY_ARTIFACT, WRITER_PLAY_BODY_CATALOGUE, WRITER_PLAY_BODY_INSPECTION, WRITER_PLAY_BODY_MAIN, WRITER_PLAY_WINDOW_KIND};
+use crate::editor::writer::{WriterArtifactPreparationFactory, writer_command_admitted, writer_command_emit, MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_TEXT_BYTES, MAX_WRITER_COMMAND_URI_BYTES, MAX_WRITER_EXAMPLE_ID_BYTES, WRITER_ARTIFACT_STORE_MAXIMUM_BYTES, WRITER_COMMAND_PAYLOAD_SCHEMA, WRITER_COMMAND_TOOL_IDS, WRITER_FILE_TOOL_IDS, WRITER_PLAY_BODY_ARTIFACT, WRITER_PLAY_BODY_CATALOGUE, WRITER_PLAY_BODY_INSPECTION, WRITER_PLAY_BODY_MAIN, WRITER_PLAY_WINDOW_KIND};
 use crate::editor::writer::editor_vocabulary::{reset_document_effect, WriterChapterPayload};
 use crate::editor_unit_tests::context::{new_app_with_registry, WriterApp};
+use crate::editor::writer::commands::media::WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES;
 use semio_plugin::PluginApp;
 use semio_plugin::ArtifactEditor;
 
@@ -214,7 +216,10 @@ fn interactive_job_fixture_matches_the_exact_factory_join() {
     assert_eq!(actions, WRITER_COMMAND_TOOL_IDS);
     assert_eq!(fixture["batchOnly"].as_array().map(Vec::len), Some(0));
     assert_eq!(fixture["artifactPreparation"]["maxBaseBytes"], WRITER_ARTIFACT_STORE_MAXIMUM_BYTES);
-    assert_eq!(fixture["artifactPreparation"]["maxEditTextBytes"], MAX_WRITER_COMMAND_TEXT_BYTES);
+    assert_eq!(fixture["artifactPreparation"]["maxEditTextBytes"], WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES);
+    assert_eq!(fixture["artifactPreparation"]["maxSpliceTextBytes"], MAX_WRITER_COMMAND_TEXT_BYTES);
+    let file_tools = fixture["fileTools"].as_array().expect("file tool rows").iter().filter_map(Value::as_str).collect::<Vec<_>>();
+    assert_eq!(file_tools, WRITER_FILE_TOOL_IDS);
     assert_eq!(fixture["artifactPreparation"]["workItemsPerAdvance"], 1);
     assert_eq!(fixture["artifactPreparation"]["sealedByStore"], true);
     assert_eq!(fixture["requiredLifecycle"].as_array().map(Vec::len), Some(10));
@@ -227,10 +232,12 @@ fn writer_artifact_store_preparation_admits_only_the_exact_bounded_text_cohort()
     let footprint = factory.preflight(&edit("after".into()), store::os_store::store_schema::HistoryLane::Document).expect("bounded Writer Artifact mutation");
     assert_eq!(footprint.work_items, store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS, "one point-invertible EditText declares its forward AND its inverse row");
     assert!(footprint.is_admissible());
-    assert!(factory.preflight(&edit("x".repeat(MAX_WRITER_COMMAND_TEXT_BYTES)), store::os_store::store_schema::HistoryLane::Document).is_ok());
-    assert!(factory.preflight(&edit("x".repeat(MAX_WRITER_COMMAND_TEXT_BYTES + 1)), store::os_store::store_schema::HistoryLane::Document).is_err());
+    assert!(factory.preflight(&edit("x".repeat(WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES)), store::os_store::store_schema::HistoryLane::Document).is_ok());
+    assert!(factory.preflight(&edit("x".repeat(WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES + 1)), store::os_store::store_schema::HistoryLane::Document).is_err());
     assert!(factory.preflight(&edit("after".into()), store::os_store::store_schema::HistoryLane::Interaction).is_err());
-    assert!(factory.preflight(&WriterMutation::RenameWriter(crate::schema::mutations::RenameWriter { new_id: "other".into() }), store::os_store::store_schema::HistoryLane::Document).is_err());
+    let rename = |new_id: String| WriterMutation::RenameWriter(crate::schema::mutations::RenameWriter { new_id });
+    assert!(factory.preflight(&rename("other".into()), store::os_store::store_schema::HistoryLane::Document).is_ok());
+    assert!(factory.preflight(&rename("x".repeat(MAX_WRITER_COMMAND_URI_BYTES + 1)), store::os_store::store_schema::HistoryLane::Document).is_err());
 }
 
 #[test]
@@ -468,6 +475,9 @@ pub(super) fn every_command() -> Vec<WriterCommand> {
         WriterCommand::EngagementInput(engagement_input::EngagementInput { value: "format".into() }),
         WriterCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: None }),
         WriterCommand::TextSplice(text_splice::TextSplice { start: 5, deleted: String::new(), insert: "!".into(), before: "hello".into(), after: String::new(), seq: 1, anchor: 6, caret: 6 }),
+        WriterCommand::ExportDocument(ExportDocument { format: "docx".into() }),
+        WriterCommand::LoadDocumentRequest(LoadDocumentRequest {}),
+        WriterCommand::ImportDocumentFile(ImportDocumentFile { name: "a.md".into(), payload: "# Title".into() }),
     ]
 }
 
@@ -732,3 +742,17 @@ async fn demo_example_load_settles_through_the_host_document_archive_door() {
     artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }
 //#endregion 🔖️ExampleArchiveLoad
+
+#[semio_framework_async_macros::async_test]
+async fn an_imported_file_is_one_undoable_edit_and_exports_back() {
+    let mut app = context::app_with_jack().await;
+    let before = app.snapshot().expect("loaded snapshot");
+    let markdown = "# Imported\n\n- alpha\n".repeat(400);
+    context::dispatch(&mut app, WriterCommand::ImportDocumentFile(ImportDocumentFile { name: "notes.md".into(), payload: markdown.clone() })).await;
+    let imported = app.snapshot().expect("imported snapshot");
+    assert_eq!((imported.text.as_str(), imported.language_id.as_str()), (markdown.as_str(), "markdown"));
+    let exported = context::dispatch(&mut app, WriterCommand::ExportDocument(ExportDocument { format: "md".into() })).await;
+    assert!(exported.requested_effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::DownloadMediaExport { data, .. } if *data == markdown)));
+    context::history_verb(&mut app, "undo").await;
+    assert_eq!(app.snapshot().expect("undone snapshot"), before);
+}

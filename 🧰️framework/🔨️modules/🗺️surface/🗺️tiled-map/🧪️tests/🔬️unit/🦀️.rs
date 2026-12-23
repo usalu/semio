@@ -22,3 +22,7 @@ include!("⬆️tile-uploads-and-prefetch/🦀️.rs");
 include!("🎚️theme-lod-and-label-guards/🦀️.rs");
 
 include!("🌍️mercator-oracle-and-tile-budget/🦀️.rs");
+
+include!("📍️spatial-index-and-overlay-cache/🦀️.rs");
+
+include!("✏️editing-and-feature-style/🦀️.rs");

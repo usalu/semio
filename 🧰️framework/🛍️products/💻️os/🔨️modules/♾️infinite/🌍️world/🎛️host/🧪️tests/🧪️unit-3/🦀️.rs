@@ -630,7 +630,7 @@ pub(crate) fn terrain_test_retire_then_dynamic(state:&mut World3dState,context:&
 fn terrain_retirement_zero_grant_preserves_original_owner_without_bool_bridge() {
     let _gate = semio_os_infinite_world_host::world_test_gate();
     let mut state=World3dState::new("surface".into(),"controller".into());
-    let payload=TerrainTileMeshPayload{positions:vec![0.0;9],normals:vec![0.0;9],indices:vec![0,1,2],uvs:vec![0.0;6]};
+    let payload=TerrainTileMeshPayload{positions:vec![0.0;9],normals:vec![0.0;9],indices:vec![0,1,2],colors:vec![0.0;12]};
     let pointer=payload.positions.as_ptr();
     state.terrain.terrain_pending=Some(((0,0,0),payload,100,1,1));
     let zero=semio_framework_value::retained_clone::RetainedCloneGrant::default();

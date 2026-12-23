@@ -268,6 +268,20 @@ async fn invalid_snapshot_import_keeps_the_live_board_and_its_history() {
     close_app(&mut app);
 }
 
+/// 🖼️ The editor writes the board as the chosen picture and opens that picture again.
+#[semio_framework_async_macros::async_test]
+async fn snapshot_picture_export_and_import_round_trip_through_the_editor() {
+    let mut app = app_with_registry();
+    dispatch(&mut app, "addNode", Some(&json!({ "kind": "node" })), None).expect("seed a board");
+    let nodes = board_snapshot_nodes(&fixture_of(&app)).len();
+    let exported = dispatch(&mut app, "exportSnapshot", Some(&json!({ "format": "svg" })), None).expect("svg export");
+    let data = exported.requested_effects.iter().find_map(|effect| match effect { Effect::DownloadMediaExport { filename, data, .. } if filename.ends_with(".svg") => Some(data.clone()), _ => None }).expect("svg download");
+    let imported = dispatch(&mut app, "importSnapshot", Some(&json!({ "payload": format!("data:image/svg+xml,{data}"), "name": "board.svg" })), None).expect("svg import");
+    load_requested_document(&mut app, imported);
+    assert_eq!(board_snapshot_nodes(&fixture_of(&app)).len(), nodes);
+    close_app(&mut app);
+}
+
 /// 📏️ Inline payloads obey the same exact byte cap as serialized files.
 #[test]
 fn inline_snapshot_import_enforces_portable_byte_boundary() {

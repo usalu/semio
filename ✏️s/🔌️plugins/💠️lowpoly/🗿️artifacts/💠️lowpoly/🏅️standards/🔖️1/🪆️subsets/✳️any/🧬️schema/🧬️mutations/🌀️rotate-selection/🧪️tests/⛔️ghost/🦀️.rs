@@ -3,7 +3,7 @@
 //! Source of truth is the committed JSON bundle, computed by the independent float32 half-edge mesh in
 //! `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/🧪️s2-spatial-lowpoly-selection.py`.
 //!
-//! A turn of object obj-ghost, which the document does not hold, is refused.
+//! A turn of object obj-ghost, which the document does not hold, folds as a warned no-op.
 
 use crate::laws;
 use semio_framework_test_fixtures::fixture_path;

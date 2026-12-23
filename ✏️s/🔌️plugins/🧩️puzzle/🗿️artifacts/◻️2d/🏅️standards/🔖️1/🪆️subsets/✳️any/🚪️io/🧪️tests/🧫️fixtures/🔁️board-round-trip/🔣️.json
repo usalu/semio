@@ -1,0 +1,35 @@
+{
+  "description": "A board written to every picture format and read back. `read` is what a reader restores: positions relative to the first node, sizes, labels, edges as node pairs (indices into `nodes`) and regions. Hidden items are not drawn.",
+  "board": {
+    "schema": "board.ports.directed.v1",
+    "camera": { "x": 0, "y": 0, "zoom": 1 },
+    "nodes": [
+      { "id": "a", "shape": "circle", "x": 0, "y": 0, "radius": 20, "text": "root", "handles": [{ "id": "a:east", "angle": 0 }] },
+      { "id": "b", "shape": "rectangle", "x": 120, "y": 40, "width": 60, "height": 30, "text": "Tür", "handles": [{ "id": "b:west", "angle": 1.5707963267948966 }] },
+      { "id": "c", "shape": "circle", "x": 0, "y": 100, "radius": 12 },
+      { "id": "ghost", "x": 500, "y": 500, "visible": false }
+    ],
+    "edges": [
+      { "id": "e", "source": "a:east", "target": "b:west" },
+      { "id": "f", "source": "a", "target": "c" }
+    ],
+    "targetRegions": [{ "id": "t", "x": -40, "y": -40, "width": 240, "height": 170, "label": "goal", "hidden": false, "locked": false }],
+    "meta": {}
+  },
+  "read": {
+    "nodes": [
+      { "shape": "circle", "dx": 0, "dy": 0, "radius": 20, "text": "root" },
+      { "shape": "rectangle", "dx": 120, "dy": 40, "width": 60, "height": 30, "text": "Tür" },
+      { "shape": "circle", "dx": 0, "dy": 100, "radius": 12 }
+    ],
+    "edges": [[0, 1], [0, 2]],
+    "regions": [{ "dx": -40, "dy": -40, "width": 240, "height": 170, "label": "goal" }]
+  },
+  "lost": ["puzzle2d.export.hidden", "puzzle2d.export.handles"],
+  "foreignSvg": {
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"200\"><circle cx=\"50\" cy=\"50\" r=\"20\"/><rect x=\"150\" y=\"30\" width=\"60\" height=\"40\"/><line x1=\"70\" y1=\"50\" x2=\"150\" y2=\"50\"/><path d=\"M 10 150 L 60 190 L 90 150 Z\"/><line x1=\"200\" y1=\"150\" x2=\"280\" y2=\"190\"/></svg>",
+    "nodes": 2,
+    "edges": 1,
+    "notices": ["puzzle2d.import.shapes-skipped", "puzzle2d.import.lines-skipped"]
+  }
+}

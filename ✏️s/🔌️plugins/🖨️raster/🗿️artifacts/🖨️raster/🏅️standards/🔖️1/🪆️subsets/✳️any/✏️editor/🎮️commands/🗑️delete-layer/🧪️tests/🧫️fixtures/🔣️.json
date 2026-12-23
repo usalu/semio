@@ -1,0 +1,183 @@
+{
+  "images": [
+    "only-image",
+    "twin-image",
+    "child-image",
+    "child-mask"
+  ],
+  "layers": [
+    {
+      "kind": "pixel",
+      "id": "only",
+      "name": "only",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "width": 1,
+      "height": 1,
+      "imageKey": "only-image"
+    },
+    {
+      "kind": "pixel",
+      "id": "first-twin",
+      "name": "first-twin",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "width": 1,
+      "height": 1,
+      "imageKey": "twin-image"
+    },
+    {
+      "kind": "pixel",
+      "id": "second-twin",
+      "name": "second-twin",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "width": 1,
+      "height": 1,
+      "imageKey": "twin-image"
+    },
+    {
+      "kind": "group",
+      "id": "folder",
+      "name": "folder",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "children": [
+        {
+          "kind": "pixel",
+          "id": "child",
+          "name": "child",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0.0,
+            "y": 0.0,
+            "a": 1.0,
+            "b": 0.0,
+            "c": 0.0,
+            "d": 1.0
+          },
+          "width": 1,
+          "height": 1,
+          "imageKey": "child-image",
+          "mask": {
+            "enabled": true,
+            "linked": true,
+            "invert": false,
+            "width": 1,
+            "height": 1,
+            "imageKey": "child-mask",
+            "transform": {
+              "x": 0.0,
+              "y": 0.0,
+              "a": 1.0,
+              "b": 0.0,
+              "c": 0.0,
+              "d": 1.0
+            }
+          }
+        },
+        {
+          "kind": "pixel",
+          "id": "borrower",
+          "name": "borrower",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0.0,
+            "y": 0.0,
+            "a": 1.0,
+            "b": 0.0,
+            "c": 0.0,
+            "d": 1.0
+          },
+          "width": 1,
+          "height": 1,
+          "imageKey": "only-image"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "an image another layer still shows stays",
+      "layerId": "only",
+      "released": []
+    },
+    {
+      "name": "one of two twins keeps the image",
+      "layerId": "first-twin",
+      "released": []
+    },
+    {
+      "name": "a group releases the images and masks only it shows",
+      "layerId": "folder",
+      "released": [
+        "child-image",
+        "child-mask"
+      ]
+    },
+    {
+      "name": "a child releases its own image and mask",
+      "layerId": "child",
+      "released": [
+        "child-image",
+        "child-mask"
+      ]
+    },
+    {
+      "name": "the last layer of an image releases it",
+      "layerId": "second-twin",
+      "without": [
+        "first-twin"
+      ],
+      "released": [
+        "twin-image"
+      ]
+    }
+  ]
+}

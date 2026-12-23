@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-plugin-media-artifact"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Whole-document media artifact and intrinsic media codec of the plugin SDK"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-media-artifact"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 65536
+maxSourceFiles = 8
+maxActiveLines = 1000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🧾️artifact/🦀️.rs"
+
+[features]
+media-turn-testing = []
+
+[dependencies]
+semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-dsl-record = { path = "../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-native-owned = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
+semio-plugin-decl-app = { path = "../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
+semio-ui-contract = { path = "../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust" }

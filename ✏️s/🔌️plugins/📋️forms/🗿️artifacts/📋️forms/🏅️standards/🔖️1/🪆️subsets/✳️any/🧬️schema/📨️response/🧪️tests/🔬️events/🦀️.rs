@@ -11,6 +11,7 @@ fn response_events_match_shared_vectors_and_undo() {
         let event: FormMutation = semio_framework_pack_json::from_json_str(&case["event"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         assert_eq!(<FormMutation as protocol::OpText>::parse_op(&protocol::OpText::print_op(&event)).unwrap(), event);
         assert_eq!(<FormMutation as protocol::OpBinary>::decode_op(&protocol::OpBinary::encode_op(&event).unwrap()).unwrap(), event);
+        before.definition.settings = case.get("settings").map(|settings| semio_framework_pack_json::from_json_str(&settings.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
         let outcome = event.diff(&before);
         if let Some(error) = case["error"].as_str() {
             assert!(outcome.messages().iter().any(|message| message.code.0 == error), "{}", case["name"]);
@@ -59,5 +60,18 @@ fn response_timestamps_match_portable_integer_vectors() {
         let oracle = case["submittedAt"].as_u64().is_some_and(|timestamp| timestamp <= 9_007_199_254_740_991);
         assert_eq!(valid, case["valid"].as_bool().unwrap(), "{}", case["name"]);
         assert_eq!(valid, oracle, "independent JSON integer projection");
+    }
+}
+
+#[test]
+fn a_form_that_moved_while_it_was_filled_in_is_reported() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/📨️response/🔣️drift.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let definition = |value: &serde_json::Value| -> crate::schema::definition::FormsDefinition { semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap() };
+        let values: semio_framework_artifact_playbook_playbook::PlaybookValues = case["values"].as_object().unwrap().iter().map(|(key, value)| (key.clone(), semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())).collect();
+        let drift = crate::schema::response::answer_drift(&definition(&case["seen"]), &definition(&case["current"]), &values);
+        let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&drift)).unwrap();
+        assert_eq!(actual, case["drift"], "{}", case["name"]);
+        values.retire_cold();
     }
 }

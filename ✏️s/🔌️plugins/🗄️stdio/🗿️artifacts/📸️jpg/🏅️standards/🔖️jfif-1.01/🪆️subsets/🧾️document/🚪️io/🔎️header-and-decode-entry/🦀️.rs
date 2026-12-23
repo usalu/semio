@@ -65,15 +65,36 @@ fn source_range(data: &dyn JpgByteSource, at: usize, len: usize) -> Result<Vec<u
     (at..end).map(|index| data.byte(index).ok_or_else(|| JpgError::Malformed("segment out of bounds".into()))).collect()
 }
 
-/// 📥 Decodes baseline sequential JPEG (SOF0 only) into an RGBA raster.
-/// Any other SOFn marker (progressive/extended/lossless/arithmetic) is a
-/// typed `JpgError::Unsupported` naming the exact variant — never decoded.
+/// 📥 Decodes baseline sequential (SOF0) and Huffman progressive (SOF2) JPEG into an RGBA raster.
+/// Any other SOFn marker (extended/lossless/arithmetic) is a typed
+/// `JpgError::Unsupported` naming the exact variant — never decoded.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_jpg(data: &[u8]) -> Result<JpgSnapshot, JpgError> {
     decode_jpg_source(&data)
 }
 
-/// 🧩️ Decodes a baseline JPEG directly from a bounded random-access chunk source.
+/// 📏️ Width and height the frame header of a decodable JPEG declares, without decoding it.
+pub fn jpg_frame_size(data: &dyn JpgByteSource) -> Result<(u32, u32), JpgError> {
+    let header = parse_jpg_header(data, false)?;
+    Ok((u32::from(header.frame.width), u32::from(header.frame.height)))
+}
+
+/// 🔬️ The strongest DCT-domain reduction (8, 4, 2 or 1) whose raster of a `frame` sized JPEG still covers `keep`.
+pub fn jpg_reduction(frame: (u32, u32), keep: (u32, u32)) -> u8 {
+    [8u8, 4, 2].into_iter().find(|&denominator| frame.0.div_ceil(u32::from(denominator)) >= keep.0 && frame.1.div_ceil(u32::from(denominator)) >= keep.1).unwrap_or(1)
+}
+
+/// 📥️ [`decode_jpg`] at `1 / denominator` of the frame, see [`JpgStepDecoder::with_reduction`].
+pub fn decode_jpg_reduced(data: &[u8], denominator: u8) -> Result<JpgSnapshot, JpgError> {
+    let mut decoder = JpgStepDecoder::with_reduction(&data, u64::MAX, denominator)?;
+    loop {
+        if let Some(snapshot) = decoder.step(&data, usize::MAX)? {
+            return Ok(snapshot);
+        }
+    }
+}
+
+/// 🧩️ Decodes a JPEG directly from a bounded random-access chunk source.
 pub fn decode_jpg_source(data: &dyn JpgByteSource) -> Result<JpgSnapshot, JpgError> {
     let mut decoder = JpgStepDecoder::new(data)?;
     loop {
@@ -153,7 +174,7 @@ pub(crate) fn parse_jpg_header(data: &dyn JpgByteSource, inspect:bool) -> Result
             0xD8 => continue,
             0xD9 => return Err(JpgError::Malformed("EOI before SOS".into())),
             0xC0 | 0xC1 | 0xC2 | 0xC3 | 0xC5 | 0xC6 | 0xC7 | 0xC9 | 0xCA | 0xCB | 0xCD | 0xCE | 0xCF => {
-                if !inspect && marker!=0xc0 {return Err(JpgError::Unsupported(format!("non-baseline frame process 0x{marker:02x}")));}
+                if !inspect && !matches!(marker,0xc0|0xc2) {return Err(JpgError::Unsupported(format!("frame process 0x{marker:02x} is neither baseline nor Huffman progressive")));}
                 let len = read_u16(data, i)?;
                 let seg = source_range(data, i + 2, len.saturating_sub(2))?;
                 if seg.len() < 6 {
@@ -176,68 +197,12 @@ pub(crate) fn parse_jpg_header(data: &dyn JpgByteSource, inspect:bool) -> Result
             }
             0xDB => {
                 let len = read_u16(data, i)?;
-                let mut p = i + 2;
-                let end = i + len;
-                while p < end {
-                    if p >= data.len() {
-                        return Err(JpgError::Malformed("DQT truncated".into()));
-                    }
-                    let table_info = data.byte(p).ok_or_else(|| JpgError::Malformed("DQT truncated".into()))?;
-                    let pq = table_info >> 4;
-                    let tq = table_info & 0x0F;
-                    if pq>1||tq>3||p+1+64*(pq as usize+1)>end{return Err(JpgError::Malformed("DQT selector, precision or declared body is invalid".into()));}
-                    p += 1;
-                    let mut tbl = [0i32; 64];
-                    let mut tbl_u16 = [0u16; 64];
-                    for (z, slot) in tbl.iter_mut().enumerate() {
-                        if pq == 0 {
-                            let v = data.byte(p).ok_or_else(|| JpgError::Malformed("DQT truncated".into()))?;
-                            *slot = v as i32;
-                            tbl_u16[z] = v as u16;
-                            p += 1;
-                        } else {
-                            let hi = data.byte(p).ok_or_else(|| JpgError::Malformed("DQT truncated".into()))?;
-                            let lo = data.byte(p.checked_add(1).ok_or_else(|| JpgError::Malformed("DQT cursor overflow".into()))?).ok_or_else(|| JpgError::Malformed("DQT truncated".into()))?;
-                            let v = ((hi as u16) << 8) | lo as u16;
-                            *slot = v as i32;
-                            tbl_u16[z] = v;
-                            p += 2;
-                        }
-                    }
-                    quant.insert(tq, tbl);
-                    quant_tables.push(JpgQuantTable { id: tq, precision: pq, values: tbl_u16 });
-                }
+                read_quant_tables(data, i, len, &mut quant, &mut quant_tables)?;
                 i += len;
             }
             0xC4 => {
                 let len = read_u16(data, i)?;
-                let mut p = i + 2;
-                let end = i + len;
-                while p < end {
-                    if p + 17 > end || end>data.len() {
-                        return Err(JpgError::Malformed("DHT truncated".into()));
-                    }
-                    let table_info = data.byte(p).ok_or_else(|| JpgError::Malformed("DHT truncated".into()))?;
-                    let class = table_info >> 4;
-                    let id = table_info & 0x0F;
-                    if class>1||id>3{return Err(JpgError::Malformed("DHT selector exceeds its native domain".into()));}
-                    p += 1;
-                    let mut bits = [0u8; 16];
-                    bits.copy_from_slice(&source_range(data, p, 16)?);
-                    p += 16;
-                    let count: usize = bits.iter().map(|&b| b as usize).sum();
-                    if p+count>end{return Err(JpgError::Malformed("DHT symbols exceed the declared table segment".into()));}
-                    let values = source_range(data, p, count)?;
-                    p += count;
-                    let table = build_huffman(&bits, &values)?;
-                    let huffman_class = JpgHuffmanClass::from_u8(class).map_err(JpgError::Malformed)?;
-                    if class == 0 {
-                        dc_tables.insert(id, table);
-                    } else {
-                        ac_tables.insert(id, table);
-                    }
-                    huffman_tables.push(JpgHuffmanTable { id, class: huffman_class, bits, values });
-                }
+                read_huffman_tables(data, i, len, &mut dc_tables, &mut ac_tables, &mut huffman_tables)?;
                 i += len;
             }
             0xCC => {
@@ -260,7 +225,7 @@ pub(crate) fn parse_jpg_header(data: &dyn JpgByteSource, inspect:bool) -> Result
                 let seg = source_range(data, i + 2, len.saturating_sub(2))?;
                 let ns = *seg.first().ok_or_else(|| JpgError::Malformed("SOS truncated".into()))? as usize;
                 if !(1..=4).contains(&ns) || seg.len()!=1+2*ns+3 {return Err(JpgError::Malformed("SOS component shape is invalid".into()));}
-                if !inspect && seg[1+2*ns..]!=[0,63,0] {return Err(JpgError::Unsupported("non-baseline sequential scan parameters".into()));}
+                if !inspect && sof_marker==0xc0 && seg[1+2*ns..]!=[0,63,0] {return Err(JpgError::Unsupported("non-baseline sequential scan parameters".into()));}
                 let mut scan_tabs: Vec<(usize,u8,u8)> = Vec::with_capacity(ns);
                 for k in 0..ns {
                     let base = 1 + k * 2;
@@ -270,7 +235,7 @@ pub(crate) fn parse_jpg_header(data: &dyn JpgByteSource, inspect:bool) -> Result
                     if scan_tabs.iter().any(|(index,_,_)|*index==ci) {return Err(JpgError::Malformed("SOS component selectors must be unique".into()));}
                     scan_tabs.push((ci,dcac >> 4,dcac & 0x0F));
                 }
-                if !inspect && ns != frame.components.len() {
+                if !inspect && sof_marker==0xc0 && ns != frame.components.len() {
                     return Err(JpgError::Unsupported("multi-scan (non-interleaved) baseline JPEG".into()));
                 }
                 i += len;
@@ -325,8 +290,76 @@ pub(crate) fn parse_jpg_header(data: &dyn JpgByteSource, inspect:bool) -> Result
     }
 }
 
+/// 📊️ Reads the DQT segment whose length field (`len`) sits at `i` into the live tables and the ordered observations.
+pub(crate) fn read_quant_tables(data: &dyn JpgByteSource, i: usize, len: usize, quant: &mut HashMap<u8, [i32; 64]>, observed: &mut Vec<JpgQuantTable>) -> Result<(), JpgError> {
+    let mut p = i + 2;
+    let end = i + len;
+    while p < end {
+        if p >= data.len() {
+            return Err(JpgError::Malformed("DQT truncated".into()));
+        }
+        let table_info = data.byte(p).ok_or_else(|| JpgError::Malformed("DQT truncated".into()))?;
+        let pq = table_info >> 4;
+        let tq = table_info & 0x0F;
+        if pq > 1 || tq > 3 || p + 1 + 64 * (pq as usize + 1) > end {
+            return Err(JpgError::Malformed("DQT selector, precision or declared body is invalid".into()));
+        }
+        p += 1;
+        let mut table = [0i32; 64];
+        let mut native = [0u16; 64];
+        for (slot, value) in table.iter_mut().zip(native.iter_mut()) {
+            *value = if pq == 0 {
+                u16::from(data.byte(p).ok_or_else(|| JpgError::Malformed("DQT truncated".into()))?)
+            } else {
+                read_u16(data, p)? as u16
+            };
+            *slot = i32::from(*value);
+            p += pq as usize + 1;
+        }
+        quant.insert(tq, table);
+        observed.push(JpgQuantTable { id: tq, precision: pq, values: native });
+    }
+    Ok(())
+}
+
+/// 🌳️ Reads the DHT segment whose length field (`len`) sits at `i` into the live tables and the ordered observations.
+pub(crate) fn read_huffman_tables(data: &dyn JpgByteSource, i: usize, len: usize, dc_tables: &mut HashMap<u8, HuffTable>, ac_tables: &mut HashMap<u8, HuffTable>, observed: &mut Vec<JpgHuffmanTable>) -> Result<(), JpgError> {
+    let mut p = i + 2;
+    let end = i + len;
+    while p < end {
+        if p + 17 > end || end > data.len() {
+            return Err(JpgError::Malformed("DHT truncated".into()));
+        }
+        let table_info = data.byte(p).ok_or_else(|| JpgError::Malformed("DHT truncated".into()))?;
+        let class = table_info >> 4;
+        let id = table_info & 0x0F;
+        if class > 1 || id > 3 {
+            return Err(JpgError::Malformed("DHT selector exceeds its native domain".into()));
+        }
+        p += 1;
+        let mut bits = [0u8; 16];
+        bits.copy_from_slice(&source_range(data, p, 16)?);
+        p += 16;
+        let count: usize = bits.iter().map(|&b| b as usize).sum();
+        if p + count > end {
+            return Err(JpgError::Malformed("DHT symbols exceed the declared table segment".into()));
+        }
+        let values = source_range(data, p, count)?;
+        p += count;
+        let table = build_huffman(&bits, &values)?;
+        let huffman_class = JpgHuffmanClass::from_u8(class).map_err(JpgError::Malformed)?;
+        if class == 0 {
+            dc_tables.insert(id, table);
+        } else {
+            ac_tables.insert(id, table);
+        }
+        observed.push(JpgHuffmanTable { id, class: huffman_class, bits, values });
+    }
+    Ok(())
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn read_u16(data: &dyn JpgByteSource, at: usize) -> Result<usize, JpgError> {
+pub(crate) fn read_u16(data: &dyn JpgByteSource, at: usize) -> Result<usize, JpgError> {
     let hi = data.byte(at).ok_or_else(|| JpgError::Malformed("marker length truncated".into()))?;
     let lo = data.byte(at.checked_add(1).ok_or_else(|| JpgError::Malformed("marker length cursor overflow".into()))?).ok_or_else(|| JpgError::Malformed("marker length truncated".into()))?;
     Ok(((hi as usize) << 8) | lo as usize)

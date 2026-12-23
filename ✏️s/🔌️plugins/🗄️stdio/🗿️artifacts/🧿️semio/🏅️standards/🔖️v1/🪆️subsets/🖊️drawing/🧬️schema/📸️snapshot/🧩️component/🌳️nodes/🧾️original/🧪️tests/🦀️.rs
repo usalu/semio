@@ -1,7 +1,8 @@
 //! 🌳️ Original Drawing typed prefixes survive malformed input and cancellation until physically funded close.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use semio_os_kernel as store;
-use semio_framework_value::{DslValue,FromValue,ToValue,ErasedSnapshotRetirement,RetirementDemand,ValueRefusalKind};
+use semio_framework_job::OriginalRetirementPump;
+use semio_framework_value::{DslValue,FromValue,ToValue,ErasedSnapshotRetirement,RetainedAllocationEffect,RetainedWorkPoll,RetirementDemand,ValueRefusalKind};
 use semio_framework_value::retirement::RetireOwned;
 use semio_framework_value_native_owned::{native_decoding::NativeDecodeControl, native_decoding::NativeDecodeRetirementRecipient};
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneStep,RetainedCloneProgress};
@@ -9,6 +10,8 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle
 fn fixture()->serde_json::Value{serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/📸️snapshot/🧩️component/🌳️nodes/🧾️original/🔣️.json")).unwrap()}
 fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:4096}}
 fn demand(owner:&dyn ErasedSnapshotRetirement)->RetirementDemand{let copy=owner.next_copy_byte_demand().unwrap();let release=owner.next_release_byte_demand().unwrap();owner.next_demand(if copy==0{release}else{copy}).unwrap()}
+fn effect_turn<T>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->T)->T{let mut turn=OriginalRetirementPump::new().turn(1<<24,u64::MAX,||Some(0),grant).unwrap();turn.with_effect(run).unwrap().unwrap().0}
+fn body(demand:RetirementDemand)->usize{if demand.copy_bytes==0{demand.release_bytes}else{demand.copy_bytes}}
 fn close(owner:&mut dyn ErasedSnapshotRetirement,denials:&mut Vec<serde_json::Value>)->(usize,usize){
  let policy=grant();let(mut born,mut freed)=(0,0);
  for turn in 0..100000{
@@ -17,18 +20,18 @@ fn close(owner:&mut dyn ErasedSnapshotRetirement,denials:&mut Vec<serde_json::Va
   for axis in ["items","copy","capacity","release","depth"]{
    let mut denied=policy;let required=match axis{"items"=>{denied.maximum_items=0;1},"copy"=>{denied.maximum_copy_bytes=before.copy_bytes.saturating_sub(1);before.copy_bytes},"capacity"=>{denied.maximum_capacity_bytes=before.capacity_bytes.saturating_sub(1);before.capacity_bytes},"release"=>{denied.maximum_release_bytes=before.release_bytes.saturating_sub(1);before.release_bytes},_=>{denied.maximum_depth=before.depth.saturating_sub(1);before.depth}};
    if required==0{continue}
-   let(result,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_step(denied).result);
-   assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0),"denied {axis} at turn {turn}");if let Ok(result)=result{assert_eq!(result.progress(),RetainedCloneProgress::default())}assert_eq!(demand(owner),before);
+   let(poll,physical)=effect_turn(denied,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_step(body(before),effect)));
+   assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0),"denied {axis} at turn {turn}");if let RetainedWorkPoll::Complete(turn)=poll{if let Ok(result)=turn.result{assert_eq!(result.progress(),RetainedCloneProgress::default())}}assert_eq!(demand(owner),before);
    denials.push(serde_json::json!({"axis":axis,"requested":physical.requested_bytes,"released":physical.released_bytes}));
   }
-  let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_step(policy).result.unwrap());let progress=step.progress();assert!(progress.fits(policy));assert_eq!(physical.requested_bytes,progress.retained_capacity_bytes);assert_eq!(physical.released_bytes,progress.released_bytes);born+=physical.requested_bytes;freed+=physical.released_bytes;
+  let(poll,physical)=effect_turn(policy,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_step(body(before),effect)));let RetainedWorkPoll::Complete(turn)=poll else{panic!("Drawing original close stayed pending")};let step=turn.result.unwrap();let progress=step.progress();assert!(progress.fits(policy));assert_eq!(physical.requested_bytes,progress.retained_capacity_bytes);assert_eq!(physical.released_bytes,progress.released_bytes);born+=physical.requested_bytes;freed+=physical.released_bytes;
   if matches!(step,RetainedCloneStep::Complete(_)){assert!(owner.terminal_is_empty());return (born,freed)}
  }
  panic!("Drawing original close did not converge")
 }
 fn close_owned<T:RetireOwned>(value:T,denials:&mut Vec<serde_json::Value>)->(usize,usize){
- let mut pending=Some(value);let mut active=None;let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut pending,&mut active,grant()).result.unwrap());assert_eq!(physical.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(physical.released_bytes,step.progress().released_bytes);let(mut born,mut freed)=(physical.requested_bytes,physical.released_bytes);
- while let Some(owner)=active.as_mut(){let(b,f)=close(owner.as_mut(),denials);born+=b;freed+=f;let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut active,grant()).result.unwrap());assert_eq!(physical.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(physical.released_bytes,step.progress().released_bytes);born+=physical.requested_bytes;freed+=physical.released_bytes;}
+ let mut pending=Some(value);let mut active=None;let(step,physical)=effect_turn(grant(),|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut pending,&mut active,effect).result.unwrap()));assert_eq!(physical.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(physical.released_bytes,step.progress().released_bytes);let(mut born,mut freed)=(physical.requested_bytes,physical.released_bytes);
+ while let Some(owner)=active.as_mut(){let(b,f)=close(owner.as_mut(),denials);born+=b;freed+=f;let(poll,physical)=effect_turn(grant(),|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut active,1,effect)));let RetainedWorkPoll::Complete(turn)=poll else{panic!("Drawing box close stayed pending")};let step=turn.result.unwrap();assert_eq!(physical.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(physical.released_bytes,step.progress().released_bytes);born+=physical.requested_bytes;freed+=physical.released_bytes;}
  assert!(pending.is_none());(born,freed)
 }
 #[test]

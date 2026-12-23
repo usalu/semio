@@ -1,0 +1,149 @@
+/** 🧱️ Byte files outside the edit, the TypeScript twin of `🦀️.rs`: a tree of content-addressed blobs of at most 65 536 bytes,
+ * named by root, size and media type. Schema: `🧬️schema/🔣️.json`.
+ * @see https://github.com/BLAKE3-team/BLAKE3-specs */
+import { blake3Hex } from "../../../🔏️hash/🟦️.ts";
+import type { ImageReference } from "../🖼️image-reference/🟦️.ts";
+
+/** 🧱️ Bytes of one chunk, the last one shorter. */
+export const BYTE_CHUNK_BYTES = 65_536;
+/** 🌳️ Most children of one node. */
+export const BYTE_NODE_CHILDREN = 2_048;
+/** 📏️ Largest byte file. */
+export const BYTE_FILE_MAXIMUM_BYTES = 2 ** 30;
+/** 🧾️ Longest reference line of one envelope. */
+export const ENVELOPE_REFERENCES_MAXIMUM_BYTES = 8_192;
+
+/** 🔗️ One stored byte file: the address of its tree's root, as 64 hex digits, and its length. */
+export type ByteReference = Readonly<{ root: string; byteSize: number }>;
+/** 🗂️ One stored thing an operation names. */
+export type StoredReference = ImageReference | ByteReference;
+/** 📎️ What a plugin document says about a file it does not hold. */
+export type BlobReference = Readonly<{ root: string; byteSize: number; mediaType: string }>;
+/** 🗺️ What one blob of a byte tree has to be. */
+export type ByteTreeKind = Readonly<{ kind: "chunk"; bytes: number }> | Readonly<{ kind: "node"; level: number; byteSize: number }>;
+/** 🔗️ One named blob and what it has to be. */
+export type ByteTreeLink = Readonly<{ hash: string } & ByteTreeKind>;
+
+const ADDRESS = /^[0-9a-f]{64}$/;
+const isByteSize = (size: number): boolean => Number.isSafeInteger(size) && size >= 1 && size <= BYTE_FILE_MAXIMUM_BYTES;
+const isByteReference = (reference: StoredReference): reference is ByteReference => "byteSize" in reference;
+
+/** 🔎️ Whether `value` is a reference a document may hold. */
+export function isBlobReference(value: unknown): value is BlobReference {
+  const row = value as Record<string, unknown> | null;
+  return typeof row === "object" && row !== null && Object.keys(row).sort().join() === "byteSize,mediaType,root" && typeof row.root === "string" && ADDRESS.test(row.root) && typeof row.byteSize === "number" && isByteSize(row.byteSize) && typeof row.mediaType === "string";
+}
+
+const order = (left: StoredReference, right: StoredReference): number => {
+  if (left.root !== right.root) return left.root < right.root ? -1 : 1;
+  if (isByteReference(left)) return isByteReference(right) ? left.byteSize - right.byteSize : 1;
+  return isByteReference(right) ? -1 : left.width !== right.width ? left.width - right.width : left.height - right.height;
+};
+
+/** ✍️ The canonical line of `references`, ordered by root, images first, then numbers, without repeats; `null` for none. */
+export function storedReferenceLine(references: readonly StoredReference[]): string | null {
+  const sorted = [...references].sort(order).filter((reference, at, all) => at === 0 || order(all[at - 1]!, reference) !== 0);
+  return sorted.length === 0 ? null : sorted.map((reference) => (isByteReference(reference) ? `${reference.root}:${reference.byteSize}b` : `${reference.root}:${reference.width}x${reference.height}`)).join(",");
+}
+
+const ONE = /^([0-9a-f]{64}):(?:([1-9][0-9]{0,9})b|([1-9][0-9]{0,9})x([1-9][0-9]{0,9}))$/;
+
+/** 👁️ The references of a canonical line; `null` when the line is not canonical or too long. */
+export function parseStoredReferenceLine(line: string): readonly StoredReference[] | null {
+  if (line.length > ENVELOPE_REFERENCES_MAXIMUM_BYTES) return null;
+  const references: StoredReference[] = [];
+  for (const text of line.split(",")) {
+    const match = ONE.exec(text);
+    if (match === null) return null;
+    const [, root, size, width, height] = match;
+    if (size !== undefined) {
+      if (!isByteSize(Number(size))) return null;
+      references.push({ root: root!, byteSize: Number(size) });
+    } else {
+      if (Number(width) > 0xffff_ffff || Number(height) > 0xffff_ffff) return null;
+      references.push({ root: root!, width: Number(width), height: Number(height) });
+    }
+  }
+  return storedReferenceLine(references) === line ? references : null;
+}
+
+/** 🪧️ The scheme under which a scene names a byte file in place of a web address. */
+export const BYTE_FILE_URL_SCHEME = "semio-blob:";
+
+/** 🔖️ The URL naming `file`, `semio-blob:` and its reference line; `null` for an inadmissible file. */
+export function byteFileUrl(file: ByteReference): string | null {
+  const line = byteLink(file) === null ? null : storedReferenceLine([{ root: file.root, byteSize: file.byteSize }]);
+  return line === null ? null : BYTE_FILE_URL_SCHEME + line;
+}
+
+/** 👓️ The file a `byteFileUrl` names; `null` for every other URL. */
+export function parseByteFileUrl(url: string): ByteReference | null {
+  if (!url.startsWith(BYTE_FILE_URL_SCHEME)) return null;
+  const references = parseStoredReferenceLine(url.slice(BYTE_FILE_URL_SCHEME.length));
+  const [first] = references ?? [];
+  return references?.length === 1 && isByteReference(first!) ? first : null;
+}
+
+const span = (level: number): number => BYTE_CHUNK_BYTES * BYTE_NODE_CHILDREN ** level;
+const linkOf = (hash: string, level: number, byteSize: number): ByteTreeLink => (level === 0 ? { hash, kind: "chunk", bytes: byteSize } : { hash, kind: "node", level, byteSize });
+
+/** 🌲️ The link to the root of `file`; `null` for an inadmissible length. */
+export function byteLink(file: ByteReference): ByteTreeLink | null {
+  if (!ADDRESS.test(file.root) || !isByteSize(file.byteSize)) return null;
+  let level = 0;
+  while (span(level) < file.byteSize) level += 1;
+  return linkOf(file.root, level, file.byteSize);
+}
+
+const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** 🚶️ The blobs `bytes` name if they are the blob `link` asks for, in file order; `null` otherwise. */
+export function byteLinks(link: ByteTreeLink, bytes: Uint8Array): readonly ByteTreeLink[] | null {
+  const expected = link.kind === "chunk" ? link.bytes : Math.ceil(link.byteSize / span(link.level - 1)) * 32;
+  if (bytes.length !== expected || blake3Hex(bytes) !== link.hash) return null;
+  if (link.kind === "chunk") return [];
+  const below = span(link.level - 1);
+  return Array.from({ length: bytes.length / 32 }, (_, at) => linkOf(hex(bytes.subarray(at * 32, at * 32 + 32)), link.level - 1, Math.min(below, link.byteSize - at * below)));
+}
+
+/** 🚰️ Chunks asked for at once while a file is read. */
+export const BYTE_READ_WINDOW = 8;
+
+const refusal = (code: "blob.reference-invalid" | "blob.missing" | "blob.hash-mismatch", hash: string): Error => Object.assign(new Error(`${code}: ${hash}`), { code });
+
+/** 📖️ The bytes of `file`, every blob loaded through `load` and verified against the link that names it. `progress`
+ * receives the byte count read so far; `signal` stops between blobs. */
+export async function readByteFile(
+  file: ByteReference,
+  load: (hash: string) => Promise<Uint8Array | undefined>,
+  options: Readonly<{ signal?: AbortSignal; progress?: (read: number, total: number) => void }> = {},
+): Promise<Uint8Array> {
+  const root = byteLink(file);
+  if (root === null) throw refusal("blob.reference-invalid", file.root);
+  const whole = new Uint8Array(file.byteSize);
+  const verified = async (link: ByteTreeLink): Promise<{ bytes: Uint8Array; children: readonly ByteTreeLink[] }> => {
+    options.signal?.throwIfAborted();
+    const bytes = await load(link.hash);
+    if (bytes === undefined) throw refusal("blob.missing", link.hash);
+    const children = byteLinks(link, bytes);
+    if (children === null) throw refusal("blob.hash-mismatch", link.hash);
+    return { bytes, children };
+  };
+  let read = 0;
+  const walk = async (links: readonly ByteTreeLink[]): Promise<void> => {
+    for (let from = 0; from < links.length; from += BYTE_READ_WINDOW) {
+      const window = links.slice(from, from + BYTE_READ_WINDOW);
+      for (const blob of await Promise.all(window.map(verified))) {
+        if (blob.children.length > 0) await walk(blob.children);
+        else {
+          whole.set(blob.bytes, read);
+          read += blob.bytes.length;
+          options.progress?.(read, file.byteSize);
+        }
+      }
+    }
+  };
+  await walk([root]);
+  options.signal?.throwIfAborted();
+  return whole;
+}

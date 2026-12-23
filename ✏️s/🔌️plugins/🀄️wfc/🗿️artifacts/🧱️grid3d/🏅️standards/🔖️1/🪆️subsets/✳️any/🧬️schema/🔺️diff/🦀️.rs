@@ -82,10 +82,10 @@ impl Grid3dAxisPatch {
         let length = self.length.map_or(base.len(), |length| length as usize);
         for (position, row) in self.sizes.iter().enumerate() {
             if self.sizes[..position].iter().any(|prior| prior.index == row.index) {
-                return Err(rejection("mutation.apply.duplicate-target", "cell size is set more than once", "sizes", &row.index.to_string()));
+                return Err(rejection("mutation.apply.duplicate-target", "cell size is set more than once / Zellgröße mehr als einmal gesetzt", "sizes", &row.index.to_string()));
             }
             if row.index as usize >= length {
-                return Err(rejection("mutation.apply.invalid-index", "cell size index is past the axis", "sizes", &row.index.to_string()));
+                return Err(rejection("mutation.apply.invalid-index", "cell size index is past the axis / Index der Zellgröße liegt hinter dem Ende der Achse", "sizes", &row.index.to_string()));
             }
         }
         Ok((0..length).map(|index| self.sizes.iter().find(|row| row.index as usize == index).map_or_else(|| base.get(index).copied().unwrap_or(0.0), |row| row.size)).collect())
@@ -201,6 +201,12 @@ protocol::list_delta! {
 }
 
 //#endregion 🔖️RowTypes
+
+/// ⏭️ A cell edit whose one target the document can no longer take, as a replay after an undo or a merge meets it: nothing
+/// changes and the notice says why. Never an error, so no replica quarantines the edit.
+pub fn skipped_cell(key: String, english: &str, german: &str) -> protocol::MutationOutcome<Grid3dDiff> {
+    protocol::MutationOutcome::empty().absorb_messages([protocol::MutationMessage::warning("mutation.partial", format!("1 of 1 cells skipped: {english} / 1 von 1 Zellen übersprungen: {german}")).at([key])])
+}
 
 //#region 🔖️Diff
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetireOwned)]

@@ -50,7 +50,7 @@ impl DocumentSocketReactor {
 
 //#region 📡️EventPump
 /// 📡️ Hands every event of one document to `on_event` in order until the document closes; a receiver that fell behind skips the lost events and keeps going.
-pub(super) async fn pump_events(mut events: broadcast::Receiver<ArtifactEvent>, mut on_event: impl FnMut(ArtifactEvent)) {
+pub async fn pump_events(mut events: broadcast::Receiver<ArtifactEvent>, mut on_event: impl FnMut(ArtifactEvent)) {
     loop {
         match events.recv().await {
             Ok(event) => on_event(event),

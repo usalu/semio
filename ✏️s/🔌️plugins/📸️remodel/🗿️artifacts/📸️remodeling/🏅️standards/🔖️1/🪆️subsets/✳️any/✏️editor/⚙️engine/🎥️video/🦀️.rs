@@ -320,16 +320,28 @@ fn resize_to_max_long_edge(img: remodeling_image::ImageRgba8, max_long_edge_px: 
     out
 }
 
-/// 🎞️ Which selected sample indices (post-`stride`/`max_frames`) to output.
+/// 🧮️ The fewest frames an import takes from a clip that has them, so that a reconstruction has views to match.
+pub const MINIMUM_CLIP_FRAMES: u32 = 24;
+
+/// 🪜️ The sampling step an import uses: the requested one, or a finer one when it would leave a clip of `total` frames
+/// with fewer than [`MINIMUM_CLIP_FRAMES`] (or than `max_frames`, when that is smaller).
+pub fn floored_stride(total: usize, stride: u32, max_frames: u32) -> u32 {
+    let floor = if max_frames == 0 { MINIMUM_CLIP_FRAMES } else { MINIMUM_CLIP_FRAMES.min(max_frames) };
+    stride.min(u32::try_from(total / floor as usize).unwrap_or(u32::MAX)).max(1)
+}
+
+/// 🎞️ Which sample indices to output: every `stride`-th one, or — when that would exceed `max_frames` — the limit's
+/// worth spread evenly from the first to the last sample, so no part of the video is silently left out.
 fn select_sample_indices(total: usize, opts: &VideoIngestOptions) -> Vec<usize> {
     let stride = opts.stride.max(1) as usize;
-    let mut out = Vec::new();
-    let mut i = 0usize;
-    while i < total && (opts.max_frames == 0 || out.len() < opts.max_frames as usize) {
-        out.push(i);
-        i += stride;
+    let limit = opts.max_frames as usize;
+    if limit == 0 || total.div_ceil(stride) <= limit {
+        return (0..total).step_by(stride).collect();
     }
-    out
+    if limit == 1 {
+        return vec![0];
+    }
+    (0..limit).map(|index| (2 * index * (total - 1) + limit - 1) / (2 * (limit - 1))).collect()
 }
 
 /// 🧬️ SPS/PPS as separate NAL lists (stdio's `Mp4Codec` shape) flattened back into

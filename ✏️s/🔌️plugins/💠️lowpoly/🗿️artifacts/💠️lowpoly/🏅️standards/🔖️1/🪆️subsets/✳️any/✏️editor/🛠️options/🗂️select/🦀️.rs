@@ -34,7 +34,7 @@ impl SelectState {
     pub fn from_interaction(interaction: &InteractionView<'_>) -> Self {
         let granularity = interaction.active_granularity(MESH_INTERACTION_DOMAIN).filter(|granularity| !granularity.is_empty()).unwrap_or(MESH_GRANULARITY_OBJECT).to_string();
         let mode = match interaction.active_mode(MESH_INTERACTION_DOMAIN) {
-            Some(protocol::SelectionMode::Single) => "single",
+            Some(semio_plugin::SelectionMode::Single) => "single",
             _ => "multiple",
         }
         .to_string();

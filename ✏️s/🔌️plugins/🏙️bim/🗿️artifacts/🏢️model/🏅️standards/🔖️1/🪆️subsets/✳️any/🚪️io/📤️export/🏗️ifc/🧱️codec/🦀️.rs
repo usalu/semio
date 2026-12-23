@@ -34,10 +34,10 @@ pub fn decode_document(bytes: &[u8]) -> Result<Part21Document, String> {
 }
 
 fn declares_ifc4(document: &Part21Document) -> bool {
-    document.header.file_schema.iter().any(|value| value.as_list().is_some_and(|items| items.iter().any(|item| item.as_str() == Some("IFC4"))))
+    document.header.file_schema.iter().any(|value| value.as_list().is_some_and(|items| items.iter().any(|item| matches!(item.as_str(), Some("IFC4" | "IFC4X3_ADD2")))))
 }
 
-/// 📤️ The file bytes of an IFC4 document: the header must declare `IFC4` and the instance ids must be unique.
+/// 📤️ The file bytes of an IFC4 or IFC 4.3 document: the header must declare `IFC4` or `IFC4X3_ADD2` and the instance ids must be unique.
 pub fn encode_ifc4(document: &Part21Document) -> Result<Vec<u8>, String> {
     if !declares_ifc4(document) {
         return Err("ifc4: FILE_SCHEMA does not declare IFC4".to_string());
@@ -49,7 +49,7 @@ pub fn encode_ifc4(document: &Part21Document) -> Result<Vec<u8>, String> {
     Ok(write_part21(document).into_bytes())
 }
 
-/// 📥️ The Part-21 document of IFC4 file bytes; a file that does not declare `IFC4` is refused.
+/// 📥️ The Part-21 document of IFC4 or IFC 4.3 file bytes; a file that declares neither is refused.
 pub fn decode_ifc4(bytes: &[u8]) -> Result<Part21Document, String> {
     let text = std::str::from_utf8(bytes).map_err(|error| format!("ifc4: not valid utf-8: {error}"))?;
     let document = parse_part21(text).map_err(|error| format!("ifc4 parse: {error}"))?;

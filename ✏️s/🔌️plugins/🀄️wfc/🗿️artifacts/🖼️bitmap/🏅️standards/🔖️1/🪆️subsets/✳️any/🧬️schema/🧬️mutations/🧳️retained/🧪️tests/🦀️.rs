@@ -109,7 +109,7 @@ fn every_portable_decision_and_inverse_matches_its_independent_contract(){
   }
   close(&mut p);
  }
- assert_eq!(variants.len(),14);
+ assert_eq!(variants.len(),15);
 }
 #[test]
 fn every_pin_assignment_decision_frontier_remains_cancelable(){

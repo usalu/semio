@@ -3,18 +3,18 @@ import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import { exportSqliteDatabase, importSqliteDatabase } from "@semio-tech/framework/io/sqlite-snapshot";
 import { gisTerrainSnapshotFromSqliteDatabase, gisTerrainSnapshotToSqliteDatabase } from "../../🟦️.ts";
-import { parseElevationSource } from "../../../../../🧬️schema/🗺️imported-map/🏔️elevation/🟦️.ts";
+import { ELEVATION_MAX_SIDE, parseElevationSource } from "../../../../../🧬️schema/🗺️imported-map/🏔️elevation/🟦️.ts";
 import schema from "../../../../../🧬️schema/🗺️imported-map/🏔️elevation/🔣️.json" with { type: "json" };
 import fixture from "../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🏔️replace-elevation-source/🏔️authors/🦠️mutation/🔣️.json" with { type: "json" };
 
 const authored = fixture.ReplaceElevationSource.newElevationSource;
 const surface = { ...authored, bounds: authored.bounds as [number, number, number, number] };
-const validate = new Ajv().addKeyword("x-semio-ui").compile(schema);
+const validate = new Ajv().addKeyword("x-semio-ui").addKeyword("x-semio-invariant").compile(schema);
 
-test("authored fractional elevations have rectangular 2–65 dimensions and signed millimetres", () => {
+test("authored fractional elevations have rectangular 2–129 dimensions and signed millimetres", () => {
   expect(validate(surface)).toBe(true);
   expect(parseElevationSource(surface)).toEqual(surface);
-  const maximum = Array.from({ length: 65 }, () => Array(65).fill(123));
+  const maximum = Array.from({ length: ELEVATION_MAX_SIDE }, () => Array(ELEVATION_MAX_SIDE).fill(123));
   const small = [[-2147483648, 0], [12, 2147483647]];
   for (const rowsMillimetres of [maximum, small]) {
     const value = { bounds: surface.bounds, rowsMillimetres };
@@ -22,11 +22,10 @@ test("authored fractional elevations have rectangular 2–65 dimensions and sign
     expect(parseElevationSource(value)).toEqual(value);
   }
   const refused = [
-    [[0, 1], [2, 3, 4]],
     [[0, 1]],
     [[0], [1]],
     [...maximum, maximum[0]],
-    [Array(66).fill(0), Array(66).fill(0)],
+    [Array(ELEVATION_MAX_SIDE + 1).fill(0), Array(ELEVATION_MAX_SIDE + 1).fill(0)],
     [[1, 2], [3, 2147483648]],
     [[1, 2], [3, -2147483649]],
     [[1, 2], [3, 0.125]],
@@ -36,17 +35,18 @@ test("authored fractional elevations have rectangular 2–65 dimensions and sign
     expect(validate(value)).toBe(false);
     expect(() => parseElevationSource(value)).toThrow();
   }
+  expect(() => parseElevationSource({ bounds: surface.bounds, rowsMillimetres: [[0, 1], [2, 3, 4]] })).toThrow();
   const former = { bounds: surface.bounds, rows: surface.rowsMillimetres };
   expect(validate(former)).toBe(false);
   expect(() => parseElevationSource(former)).toThrow();
 });
 
 test("the largest grid fits its exact normalized row budget", async () => {
-  const rowsMillimetres = Array.from({ length: 65 }, () => Array<number>(65).fill(125));
-  rowsMillimetres[64]![64] = -2147483648;
+  const rowsMillimetres = Array.from({ length: ELEVATION_MAX_SIDE }, () => Array<number>(ELEVATION_MAX_SIDE).fill(125));
+  rowsMillimetres[ELEVATION_MAX_SIDE - 1]![ELEVATION_MAX_SIDE - 1] = -2147483648;
   const elevationSource = { bounds: surface.bounds, rowsMillimetres };
   const snapshot = { exaggeration: { bits: 0x3ff0000000000000n }, elevationSource };
-  const maxRows = 2 + 1 + 65 * 65;
+  const maxRows = 2 + 1 + ELEVATION_MAX_SIDE * ELEVATION_MAX_SIDE;
   await expect(gisTerrainSnapshotToSqliteDatabase(snapshot, { maxRows: maxRows - 1 })).rejects.toThrow("row");
   const projected = await gisTerrainSnapshotToSqliteDatabase(snapshot, { maxRows });
   expect((await gisTerrainSnapshotFromSqliteDatabase(projected, { maxRows })).elevationSource).toEqual(elevationSource);

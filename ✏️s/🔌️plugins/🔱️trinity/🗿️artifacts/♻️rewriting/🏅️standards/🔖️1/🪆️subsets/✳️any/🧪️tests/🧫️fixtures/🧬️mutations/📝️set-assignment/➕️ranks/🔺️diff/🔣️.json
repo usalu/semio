@@ -1,0 +1,22 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "assignments": {
+      "entries": {
+        "a.rank": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "a",
+              "property": "rank",
+              "expression": "1"
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

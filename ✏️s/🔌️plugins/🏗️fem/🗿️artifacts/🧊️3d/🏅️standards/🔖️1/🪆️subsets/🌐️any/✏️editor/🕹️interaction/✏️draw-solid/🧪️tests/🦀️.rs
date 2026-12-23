@@ -5,7 +5,7 @@ use semio_framework_value::FromValue;
 
 #[test]
 fn drawn_solid_preserves_exact_outline_and_opening() {
-    let fixture: semio_framework_pack_json::Value = semio_framework_pack_json::from_str(include_str!("🔣️.json")).unwrap();
+    let fixture: semio_framework_pack_json::Value = semio_framework_pack_json::parse(include_str!("🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let ring = |name| -> Ring {
         Ring::from_value(semio_framework_pack_json::to_dsl_value(&fixture[name])).unwrap()
     };
@@ -44,4 +44,70 @@ fn drawing_plane_is_local_to_its_window_and_frozen_while_authoring() {
     assert_eq!(window.axis, FemAxis::X);
     assert_eq!(window.coordinate, -2.5);
     assert_eq!(transient::DraftWindow::default().axis, FemAxis::Z);
+}
+
+macro_rules! draft_case {
+    ($name:literal) => {
+        [
+            include_str!(concat!("../🫧️transient/🧪️tests/🧫️fixtures/✏️set-footprint-draft/", $name, "/📸️snapshot/⬅️before/🔣️.json")),
+            include_str!(concat!("../🫧️transient/🧪️tests/🧫️fixtures/✏️set-footprint-draft/", $name, "/🦠️mutation/🔣️.json")),
+            include_str!(concat!("../🫧️transient/🧪️tests/🧫️fixtures/✏️set-footprint-draft/", $name, "/📸️snapshot/➡️after/🔣️.json")),
+        ]
+    };
+}
+
+fn draft_value(text: &str) -> semio_framework_value::DslValue {
+    let json = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    semio_framework_pack_json::to_dsl_value(&json)
+}
+
+/// ⚖️ Numbers compare by value, so `3.0` and `3` are one offset.
+fn independent(text: &str) -> serde_json::Value {
+    fn widen(value: serde_json::Value) -> serde_json::Value {
+        match value {
+            serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
+            serde_json::Value::Array(items) => items.into_iter().map(widen).collect(),
+            serde_json::Value::Object(members) => serde_json::Value::Object(members.into_iter().map(|(key, member)| (key, widen(member))).collect()),
+            other => other,
+        }
+    }
+    widen(serde_json::from_str(text).unwrap())
+}
+
+#[test]
+fn draft_mutation_fixtures_apply_invert_and_round_trip() {
+    use protocol::{ColdMutation, OpBinary, OpText};
+    let cases = [draft_case!("📐️raise"), draft_case!("🖊️draw"), draft_case!("🧱️commit"), draft_case!("❌️cancel")];
+    for [before_text, mutation_text, after_text] in cases {
+        let before = transient::DraftWindow::from_value(draft_value(before_text)).unwrap();
+        let after = transient::DraftWindow::from_value(draft_value(after_text)).unwrap();
+        let operation = transient::DraftMutation::from_value(draft_value(mutation_text)).unwrap();
+        assert_eq!(independent(&semio_framework_pack_json::to_json_string(&operation)), independent(mutation_text));
+        let applied = protocol::apply_diff_cold(operation.diff(&before).diff(), &before).unwrap();
+        assert_eq!(applied, after);
+        assert_eq!(independent(&semio_framework_pack_json::to_json_string(&applied)), independent(after_text));
+        let inverse = operation.inverse(&before).unwrap();
+        assert_eq!(inverse.len(), 1);
+        assert_eq!(protocol::apply_diff_cold(inverse[0].diff(&applied).diff(), &applied).unwrap(), before);
+        assert_eq!(transient::DraftMutation::parse_op(&operation.print_op()).unwrap(), operation);
+        assert_eq!(transient::DraftMutation::decode_op(&operation.encode_op().unwrap()).unwrap(), operation);
+    }
+}
+
+#[test]
+fn drawing_gestures_reach_the_fixture_windows() {
+    let window = |text| transient::DraftWindow::from_value(draft_value(text)).unwrap();
+    let [start, _, raised] = draft_case!("📐️raise");
+    let [_, _, drawn] = draft_case!("🖊️draw");
+    let [_, _, committed] = draft_case!("🧱️commit");
+    let mut draft = window(start);
+    draft.set_plane_field("coordinate", "3").unwrap();
+    assert_eq!(draft, window(raised));
+    for [u, v] in window(drawn).draft.rings().next().unwrap().0 {
+        draft.draft.click(draft.axis, draft.coordinate, draft.axis.to_world(*u, *v, draft.coordinate)).unwrap();
+    }
+    draft.draft.finish_ring().unwrap();
+    assert_eq!(draft, window(drawn));
+    std::mem::take(&mut draft.draft).finish(draft.axis, draft.coordinate).unwrap();
+    assert_eq!(draft, window(committed));
 }

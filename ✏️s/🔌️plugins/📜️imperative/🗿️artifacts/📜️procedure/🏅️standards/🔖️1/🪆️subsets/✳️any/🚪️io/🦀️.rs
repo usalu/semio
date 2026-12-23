@@ -176,6 +176,9 @@ pub mod binary {
 #[path = "📝️text/🦀️.rs"]
 pub mod text;
 
+#[path = "🧿️hubs/🦀️.rs"]
+pub mod hubs;
+
 
 
 pub mod derived_construction {

@@ -1,0 +1,58 @@
+[
+ {
+  "file": "1.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/📸️snapshot-preflight/🦀️.rs",
+  "sha256": "bf50f0028d2b03e7c2df162e29303951a062749018c7a1196baa311423799bce",
+  "bytes": 10777,
+  "replaced": false
+ },
+ {
+  "file": "2.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🔌️json-io-and-arg-helpers/🦀️.rs",
+  "sha256": "7ce3d232454b2a3e5789f9da3e84e7b83e69d769afde57e157f1d9114ae6b001",
+  "bytes": 7516,
+  "replaced": true
+ },
+ {
+  "file": "3.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🦀️.rs",
+  "sha256": "dd9da9dd27f105fe55ea69f46f35024b1e2215312764f3e7f0dc0d74754cb3e6",
+  "bytes": 12590,
+  "replaced": true
+ },
+ {
+  "file": "4.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🦀️.rs",
+  "sha256": "851482f19cd811dd7e29bbad5e10ad9688fe20c1316c90495ddbee04d488b1a4",
+  "bytes": 4362,
+  "replaced": true
+ },
+ {
+  "file": "5.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/📄️page-job/🦀️.rs",
+  "sha256": "526eebd75d5755bb12af4b613d7bd61da12e2a4a1eab31a42f3200074caebe77",
+  "bytes": 68655,
+  "replaced": true
+ },
+ {
+  "file": "6.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🚀️session-api/🦀️.rs",
+  "sha256": "3bab17634f0b342f3ed0c5f26574077c85f0ac7e229b8a20f17f69d1ab19a32c",
+  "bytes": 51950,
+  "replaced": true
+ },
+ {
+  "file": "7.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs",
+  "sha256": "e41500fb4aba7f92dc37cfb01724cacec96b565503ecaaab18b364c55a754687",
+  "bytes": 70268,
+  "replaced": true
+ },
+ {
+  "file": "8.rs",
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs",
+  "sha256": "e58bba50e9969f84481b2be99353f75f1875a0991c74ea93eb82eee933c49769",
+  "bytes": 74081,
+  "replaced": true
+ }
+]

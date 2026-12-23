@@ -13,7 +13,10 @@ pub mod map;
 pub use map::{MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence};
 #[path = "🖼️image-reference/🦀️.rs"]
 mod image_reference;
-pub use image_reference::{ImageReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
+pub use image_reference::ImageReference;
+#[path = "🧱️byte-reference/🦀️.rs"]
+mod byte_reference;
+pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 
 #[path="❄️reference/🦀️.rs"]
 mod cold_reference;
@@ -58,10 +61,10 @@ pub trait Mutation<P>: Sized + Sync + semio_framework_value::ToValue + semio_fra
     fn conflict_target(&self) -> Vec<String> {
         Vec::new()
     }
-    /// 🖼️ The stored images this operation names, carried on its envelope so the blobs reach a replica's peers: every image
-    /// its payload addresses, none for an operation that holds its bytes itself. `#[derive(Mutations)]` forwards each
-    /// leaf's declared `MutationKind::references`.
-    fn references(&self) -> Vec<ImageReference> {
+    /// 🗂️ The stored images and byte files this operation names, carried on its envelope so the blobs reach a replica's
+    /// peers and stay kept while the edit or its inverse exists: everything its payload addresses, none for an operation
+    /// that holds its bytes itself. `#[derive(Mutations)]` forwards each leaf's declared `MutationKind::references`.
+    fn references(&self) -> Vec<StoredReference> {
         Vec::new()
     }
     fn base_version(&self) -> Option<semio_framework_replication_ids::ArtifactVersion> {

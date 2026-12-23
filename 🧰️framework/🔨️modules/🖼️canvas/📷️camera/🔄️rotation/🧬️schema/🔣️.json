@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/canvas/camera-rotation/component.json",
+  "title": "RotatedCameraV1",
+  "description": "A canvas view with pan, zoom and rotation, never mirrored: screen = R(degrees) (document - camera) zoom + viewport / 2, y down, positive degrees clockwise. Local ephemeral view state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["x", "y", "zoom", "degrees"],
+  "properties": {
+    "x": { "type": "number" },
+    "y": { "type": "number" },
+    "zoom": { "type": "number", "exclusiveMinimum": 0 },
+    "degrees": { "type": "number", "minimum": 0, "exclusiveMaximum": 360, "x-semio-ui": { "label": { "en": "View rotation", "de": "Ansichtsdrehung" } } }
+  }
+}

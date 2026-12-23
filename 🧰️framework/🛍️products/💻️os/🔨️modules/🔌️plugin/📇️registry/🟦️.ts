@@ -78,11 +78,12 @@ export function admitPluginCatalogV1(input: unknown, control: PluginCatalogAdmis
   });
   const names = new Set<string>();
   const playgrounds = (root.playgrounds as unknown[]).map(value => {
-    const row = object(value, ["variant", "pluginId", "aliases", "app"], ["variant", "pluginId", "aliases"]);
+    const row = object(value, ["variant", "pluginId", "guests", "aliases", "app"], ["variant", "pluginId", "aliases"]);
     const pluginId = string(row.pluginId, true), variant = string(row.variant, true), aliases = list(row.aliases);
-    if (!identities.has(pluginId)) return refused("playground owner identity");
+    const guests = row.guests === undefined ? undefined : list(row.guests, true);
+    if (!identities.has(pluginId) || guests?.some(guest => !identities.has(guest))) return refused("playground owner identity");
     for (const name of [variant, ...aliases]) { check(); if (names.has(name) || (identities.has(name) && name !== pluginId)) return refused("ambiguous playground identity"); names.add(name); }
-    const result = Object.freeze({ pluginId, variant, aliases, ...(row.app === undefined ? {} : { app: string(row.app) }) });
+    const result = Object.freeze({ pluginId, variant, aliases, ...(guests === undefined ? {} : { guests }), ...(row.app === undefined ? {} : { app: string(row.app) }) });
     next(); return result;
   });
   const result: PluginCatalogRowsV1 = Object.freeze({ version: 1, targets: Object.freeze(targets), hosts: Object.freeze(hosts), playgrounds: Object.freeze(playgrounds) });
@@ -106,12 +107,12 @@ export function pluginCatalogV1(rows: PluginCatalogRowsV1): PluginCatalog {
 /** 🏠️ Resolves host ownership from the caller's explicit variant and target rows. */
 export function isHostPlaygroundFilter(
   pluginFilter: string | undefined,
-  playgrounds: readonly { readonly variant: string; readonly pluginId: string; readonly app?: string; readonly aliases: readonly string[] }[],
+  playgrounds: readonly { readonly variant: string; readonly pluginId: string; readonly app?: string; readonly guests?: readonly string[]; readonly aliases: readonly string[] }[],
   targets: readonly { readonly pluginId: string; readonly host?: unknown }[],
 ): boolean {
   if (!pluginFilter) return true;
   const variantRow = playgrounds.find((row) => row.variant === pluginFilter || row.aliases.includes(pluginFilter));
-  if (variantRow?.app !== undefined) return false;
+  if (variantRow?.app !== undefined || variantRow?.guests !== undefined) return false;
   const pluginId = variantRow?.pluginId ?? pluginFilter;
   return targets.some((target) => target.pluginId === pluginId && target.host !== undefined);
 }

@@ -51,6 +51,32 @@ type DrawStyle {
   stroke: Rgba
   strokeWidth: Float
   opacity: Float
+  paint: DrawPaint
+}
+
+enum DrawLineCap { butt round square }
+enum DrawLineJoin { miter round bevel }
+enum DrawFillRule { nonzero evenodd }
+enum DrawGradientKind { linear radial }
+
+type DrawAffine { a: Float! b: Float! c: Float! d: Float! e: Float! f: Float! }
+type DrawGradientStop { offset: Float! color: Rgba! }
+type DrawGradient {
+  kind: DrawGradientKind!
+  start: SemioPoint2!
+  end: SemioPoint2!
+  radius: Float!
+  stops: [DrawGradientStop!]!
+  transform: DrawAffine
+}
+type DrawPaint {
+  gradient: DrawGradient
+  cap: DrawLineCap
+  join: DrawLineJoin
+  miterLimit: Float
+  fillRule: DrawFillRule
+  dash: [Float!]
+  clip: [PathSegment!]
 }
 
 type DrawLayer {

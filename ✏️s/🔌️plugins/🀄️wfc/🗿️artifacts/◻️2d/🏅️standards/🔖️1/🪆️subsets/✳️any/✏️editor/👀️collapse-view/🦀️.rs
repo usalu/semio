@@ -72,7 +72,11 @@ pub fn collapse_view(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill:
             let tile = pinned.or(solved).map(str::to_string);
             let open = fill.and_then(|run| run.open.get(id));
             let (state, count, candidates) = if conflict == Some(id) {
-                (Wfc2dSlotState::Contradiction, 0, Vec::new())
+                match (&tile, open) {
+                    (Some(tile), _) => (Wfc2dSlotState::Contradiction, 1, vec![tile.clone()]),
+                    (None, Some(open)) => (Wfc2dSlotState::Contradiction, open.count, open.tiles.clone()),
+                    (None, None) => (Wfc2dSlotState::Contradiction, 0, Vec::new()),
+                }
             } else if let Some(tile) = &tile {
                 (if pinned.is_some() { Wfc2dSlotState::Pinned } else { Wfc2dSlotState::Collapsed }, 1, vec![tile.clone()])
             } else {
@@ -96,15 +100,89 @@ pub fn collapse_view(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill:
     Wfc2dCollapseView { slots, wave_edges }
 }
 
-/// 🔣️ The language-neutral signs of what is happening to a slot, never colour alone.
-pub fn marks(slot: &Wfc2dSlotView) -> String {
-    let mut marks = String::new();
-    for (on, sign) in [(slot.state == Wfc2dSlotState::Contradiction, '⚠'), (slot.active, '▶'), (slot.wave, '≈'), (slot.undone, '↶')] {
-        if on {
-            marks.push(sign);
+/// ⚠️ A contradiction in words. The search has usually rewound by the time it is shown, so the slot's count says which of the two happened.
+pub fn contradiction_words(locale: semio_ui_locale::Locale, count: u32) -> String {
+    match (locale, count) {
+        (semio_ui_locale::Locale::De, 0) => "Widerspruch: keine Kachel passt".to_string(),
+        (_, 0) => "Contradiction: no tile fits".to_string(),
+        (semio_ui_locale::Locale::De, _) => format!("Widerspruch, zurückgenommen · wieder {count} möglich"),
+        _ => format!("Contradicted, taken back · {count} possible again"),
+    }
+}
+
+/// 🗝️ Everything the graph draws to say something about a slot or an edge; the legend has one row for each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wfc2dMark {
+    Open,
+    Restricted,
+    Pinned,
+    Collapsed,
+    Contradiction,
+    TakenBack,
+    Active,
+    Wave,
+    Undone,
+    WaveEdge,
+}
+
+impl Wfc2dMark {
+    pub const ALL: [Self; 10] = [Self::Open, Self::Restricted, Self::Pinned, Self::Collapsed, Self::Contradiction, Self::TakenBack, Self::Active, Self::Wave, Self::Undone, Self::WaveEdge];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Restricted => "restricted",
+            Self::Pinned => "pinned",
+            Self::Collapsed => "collapsed",
+            Self::Contradiction => "contradiction",
+            Self::TakenBack => "taken-back",
+            Self::Active => "active",
+            Self::Wave => "wave",
+            Self::Undone => "undone",
+            Self::WaveEdge => "wave-edge",
         }
     }
-    marks
+
+    /// 🔣️ The language-neutral sign, never colour alone.
+    pub fn sign(self) -> &'static str {
+        match self {
+            Self::Open => "□",
+            Self::Restricted => "⊂",
+            Self::Pinned => "📌",
+            Self::Collapsed => "✓",
+            Self::Contradiction => "⚠∅",
+            Self::TakenBack => "⚠↶",
+            Self::Active => "▶",
+            Self::Wave => "≈",
+            Self::Undone => "↶",
+            Self::WaveEdge => "━",
+        }
+    }
+}
+
+/// 🧷️ The marks one slot shows: its state first, then what the last step did to it.
+pub fn mark_kinds(slot: &Wfc2dSlotView) -> Vec<Wfc2dMark> {
+    let Wfc2dSlotView { id: _, state, tile: _, count, candidates: _, active, wave, undone } = slot;
+    let state = match state {
+        Wfc2dSlotState::Open => Wfc2dMark::Open,
+        Wfc2dSlotState::Restricted => Wfc2dMark::Restricted,
+        Wfc2dSlotState::Pinned => Wfc2dMark::Pinned,
+        Wfc2dSlotState::Collapsed => Wfc2dMark::Collapsed,
+        Wfc2dSlotState::Contradiction if *count == 0 => Wfc2dMark::Contradiction,
+        Wfc2dSlotState::Contradiction => Wfc2dMark::TakenBack,
+    };
+    std::iter::once(state).chain([(*active, Wfc2dMark::Active), (*wave, Wfc2dMark::Wave), (*undone, Wfc2dMark::Undone)].into_iter().filter_map(|(on, mark)| on.then_some(mark))).collect()
+}
+
+/// 🔣️ The signs of what is happening to a slot: a contradiction, then what the last step did.
+pub fn marks(slot: &Wfc2dSlotView) -> String {
+    let mut signs = String::new();
+    for (on, sign) in [(slot.state == Wfc2dSlotState::Contradiction, "⚠"), (slot.active, Wfc2dMark::Active.sign()), (slot.wave, Wfc2dMark::Wave.sign()), (slot.undone, Wfc2dMark::Undone.sign())] {
+        if on {
+            signs.push_str(sign);
+        }
+    }
+    signs
 }
 
 /// 🏷️ One line of at most `room` characters: signs, id, then the tile or the candidate count and the candidates that fit.
@@ -112,10 +190,11 @@ pub fn caption(slot: &Wfc2dSlotView, room: usize) -> String {
     let signs = marks(slot);
     let head = if signs.is_empty() { slot.id.clone() } else { format!("{signs} {}", slot.id) };
     let body = match slot.state {
-        Wfc2dSlotState::Pinned => format!("📌{}", slot.tile.as_deref().unwrap_or_default()),
-        Wfc2dSlotState::Collapsed => format!("✓{}", slot.tile.as_deref().unwrap_or_default()),
-        Wfc2dSlotState::Contradiction => "∅".to_string(),
-        Wfc2dSlotState::Restricted => format!("⊂{}:{}", slot.count, slot.candidates.join(",")),
+        Wfc2dSlotState::Pinned => format!("{}{}", Wfc2dMark::Pinned.sign(), slot.tile.as_deref().unwrap_or_default()),
+        Wfc2dSlotState::Collapsed => format!("{}{}", Wfc2dMark::Collapsed.sign(), slot.tile.as_deref().unwrap_or_default()),
+        Wfc2dSlotState::Contradiction if slot.count == 0 => "∅".to_string(),
+        Wfc2dSlotState::Contradiction => format!("↶{}:{}", slot.count, slot.candidates.join(",")),
+        Wfc2dSlotState::Restricted => format!("{}{}:{}", Wfc2dMark::Restricted.sign(), slot.count, slot.candidates.join(",")),
         Wfc2dSlotState::Open => format!("{}:{}", slot.count, slot.candidates.join(",")),
     };
     fit(&format!("{head} {body}"), room)

@@ -1,5 +1,5 @@
 use semio_framework_3d_brep_curve::Curve3;
-use semio_s_artifact_stdio_step_geometry::geometry::{import_step, read_step};
+use semio_s_artifact_stdio_step_geometry::geometry::{import_step_in, read_step, StepLengthUnit};
 
 /// 🌲️ The committed Rhino/ST-Developer export of the hexagonal-cut concrete forest piece — one
 /// manifold solid, 57 planar faces, every edge a degree-1 or degree-3 B-spline with a collinear
@@ -35,7 +35,7 @@ async fn read_faces_carry_pcurves_and_validate_clean() {
 async fn read_solids_take_booleans() {
     use semio_framework_3d_brep_engine::{Brep, BrepKernel};
     let mut kernel = Brep::new();
-    let piece = import_step(&mut kernel,CONCRETE_FOREST_STEP).expect("import").into_iter().next().expect("solid");
+    let piece = import_step_in(&mut kernel,CONCRETE_FOREST_STEP,StepLengthUnit::Metres).expect("import").into_iter().next().expect("solid");
     let before = kernel.volume(&piece).expect("volume");
     let core = kernel.cylinder_prim(0.051, 0.4).expect("core");
     let core = kernel.translate(&core, [6.0, 3.6, 2.8]).expect("translate");

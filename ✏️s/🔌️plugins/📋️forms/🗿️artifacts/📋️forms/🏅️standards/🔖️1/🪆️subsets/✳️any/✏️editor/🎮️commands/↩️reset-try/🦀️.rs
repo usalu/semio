@@ -24,10 +24,10 @@ pub fn handle_window(
     if !lease.matches(&payload.window_id, &payload.window_kind_id, lease.window_generation, lease.document_generation) {
         return Err(Fault::from("forms-reset-try-window-stale"));
     }
-    cancel_pending_generations(operation, lease);
+    cancel_pending_generations(operation, lease)?;
     Ok((TryWindowCommandOutput { emit: Emit::default(), transient: Some(FormsTryWindowTransient::default()) }, FormsTryWindowConfig::default()))
 }
 
 pub fn handle(_payload: &ResetTry, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Ok(Emit::default())
+    Err(Fault::from("forms-reset-try-window-context-required"))
 }

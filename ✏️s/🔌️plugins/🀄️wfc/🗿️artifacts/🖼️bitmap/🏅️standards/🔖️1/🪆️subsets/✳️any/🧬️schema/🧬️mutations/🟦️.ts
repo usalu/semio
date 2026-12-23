@@ -1,6 +1,6 @@
 /** 🧬️ Bitmap mutations — the externally-tagged dispatch union, one PascalCase key per variant. */
 
-import type { BitmapColor, BitmapPinnedPixel, BitmapPixel, BitmapRestrictedPixel, BitmapSolver } from "../📸️snapshot/🟦️";
+import type { BitmapColor, BitmapPinnedPixel, BitmapSolver } from "../📸️snapshot/🟦️";
 
 export interface ChangeSeed { seed: bigint }
 export interface ResizeInput { width: number; height: number }
@@ -15,9 +15,9 @@ export interface UnpinPixel { x: number; y: number }
 export interface BitmapStrokePoint { x: number; y: number }
 export interface PaintInputStroke { points: BitmapStrokePoint[]; color: number }
 export interface PinSolution { pins: BitmapPinnedPixel[] }
-export interface RestorePins { pins: BitmapPinnedPixel[] }
+export interface RestorePins { x: number; y: number; width: number; height: number; pins: string }
 export interface ChangeSolver { solver: BitmapSolver }
-export interface RestrictPixels { cells: BitmapPixel[]; allowed: BitmapRestrictedPixel[] }
+export interface RestrictPixels { x: number; y: number; width: number; height: number; sets: string[]; cells: string }
 
 export type BitmapMutation =
   | { ChangeSeed: ChangeSeed }
@@ -117,7 +117,7 @@ export function strokeCells(points: readonly BitmapStrokePoint[]): BitmapStrokeP
   return cells;
 }
 
-/** 🧷️ Reads the pin batch shape shared by semantic keep and exact restoration. */
+/** 🧷️ Reads the pin list a semantic keep carries. */
 export function parsePinBatch(value: unknown): PinSolution {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid pin batch");
   const row = value as Record<string, unknown>;
@@ -132,4 +132,21 @@ export function parsePinBatch(value: unknown): PinSolution {
     if (Object.keys(fields).some(key => key !== "x" && key !== "y" && key !== "color")) throw new TypeError("Invalid pinned pixel");
     return { x: integer(fields.x, 511), y: integer(fields.y, 511), color: integer(fields.color, 255) };
   }) };
+}
+
+/** 📏️ The most characters the words of the largest output take, two bytes a pixel. */
+export const BITMAP_PACKED_WORDS_MAXIMUM = 699052;
+
+/** 🗜️ Reads one `restore-pins` payload: a rectangle of the output and one packed word per pixel, one byte each or two. */
+export function parsePinRect(value: unknown): RestorePins {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid pin edit");
+  const row = value as Record<string, unknown>;
+  if (Object.keys(row).some(key => !["x", "y", "width", "height", "pins"].includes(key))) throw new TypeError("Invalid pin edit");
+  const integer = (raw: unknown, minimum: number, maximum: number): number => {
+    if (typeof raw !== "number" || !Number.isInteger(raw) || raw < minimum || raw > maximum) throw new TypeError("Invalid pin rectangle");
+    return raw;
+  };
+  const pins = row.pins;
+  if (typeof pins !== "string" || pins.length > BITMAP_PACKED_WORDS_MAXIMUM || pins.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(pins)) throw new TypeError("Invalid pin words");
+  return { x: integer(row.x, 0, 511), y: integer(row.y, 0, 511), width: integer(row.width, 1, 512), height: integer(row.height, 1, 512), pins };
 }

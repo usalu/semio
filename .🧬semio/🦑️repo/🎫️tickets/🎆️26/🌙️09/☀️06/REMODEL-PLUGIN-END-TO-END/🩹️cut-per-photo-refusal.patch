@@ -1,0 +1,79 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
+@@ -150,6 +150,19 @@
+ /** 🧳️ The most data-URL characters one import may stage — TS twin of Rust `kernel::IMPORT_STAGING_MAXIMUM_BYTES`. */
+ export const MEDIA_IMPORT_STAGED_MAXIMUM_BYTES = 512 * IMPORT_CHUNK_BYTES;
+ 
++/** 📸️ The largest file whose data URL one staged import holds: base64 spends four characters on three bytes, and the
++ * `data:…;base64,` head takes at most 128. */
++export const MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES = Math.floor((MEDIA_IMPORT_STAGED_MAXIMUM_BYTES - 128) / 4) * 3;
++
++/** 🚧️ Splits a selection into the files one staged import can carry and the names of those it cannot, so that one
++ * oversized photo never costs the rest of the selection. */
++export function stagedImportSelectionV1<File extends { readonly contents: string; readonly name: string }>(opened: readonly File[]): { readonly admitted: readonly File[]; readonly refused: readonly string[] } {
++  return {
++    admitted: opened.filter((file) => file.contents.length <= MEDIA_IMPORT_STAGED_MAXIMUM_BYTES),
++    refused: opened.filter((file) => file.contents.length > MEDIA_IMPORT_STAGED_MAXIMUM_BYTES).map((file) => file.name),
++  };
++}
++
+ /** 🍕️ Sends an action whose string `payload` outgrows one request in {@link importPayloadChunks} pieces; the program's
+  * framework staging reassembles them before the action runs. */
+ function chunkedDispatchV1(dispatchOne: EffectDispatchOne, signal: AbortSignal): EffectDispatchOne {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -219,6 +219,7 @@
+   | "import-failed"
+   | "import-cancelled"
+   | "import-size-limit"
++  | "import-files-too-large"
+   | "import-read-only"
+   | "import-interrupted"
+   | "action-file-failed"
+@@ -246,6 +247,7 @@
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
++  "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+   "import-read-only": { en: "You can only view this document, so “{file}” was not imported.", de: "Dieses Dokument darf nur angesehen werden, daher wurde „{file}“ nicht importiert." },
+   "import-interrupted": { en: "The connection to the shared document broke off while “{file}” was being imported. Check the document before importing it again.", de: "Die Verbindung zum gemeinsamen Dokument brach ab, während „{file}“ importiert wurde. Bitte vor einem erneuten Import das Dokument prüfen." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -13,7 +13,7 @@
+ import { FileOpenSizeRefusalV1, readOpenedFilesV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+-import { declaredVideoImportV1, importOpenedFilesV1, importPickedVideosV1, isPickedVideoV1, mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, type MediaImportNoticeV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
++import { declaredVideoImportV1, importOpenedFilesV1, importPickedVideosV1, isPickedVideoV1, MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES, stagedImportSelectionV1, mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, type MediaImportNoticeV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+@@ -190,15 +190,16 @@
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+   try {
+-    const opened = stills === undefined ? unbounded : maxFileBytes === undefined ? await readOpenedFilesV1(stills, readAs) :
+-      await readSelectedFilesBoundedV1(stills, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
++    const { admitted: opened, refused } = stagedImportSelectionV1(stills === undefined ? unbounded : maxFileBytes === undefined ? await readOpenedFilesV1(stills, readAs) :
++      await readSelectedFilesBoundedV1(stills, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) }));
+     const dispatchOne: EffectDispatchOne = actor === null
+       ? selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, () => isCurrentEffectOwner(effectOwner), [pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])
+       : async (action, args) => {
+         if (!isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: selected file owner retired");
+         const viewState = resolvedTargetViewState(baseSession);
+         const invocation = ownedEffectInvocationV1({ ...baseSession, viewState }, action, args);
+-        await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
++        const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
++        if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+     let status: "done" | "cancelled" | "failed" = opened.length === 0 ? "done" : await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, maxFileBytes === undefined ? task.progress : phaseProgress(50), videoImport?.retained ?? args as Readonly<Record<string, unknown>> | undefined);
+     if (status === "done" && videoImport !== null && videos.length > 0) {
+@@ -206,6 +207,7 @@
+       status = await importPickedVideosV1(videos, videoImport.video, dispatchOne, baseSession.app, task.signal, notify, task.progress);
+     }
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
++    else if (refused.length > 0) transfers.notifyDocumentTransfer("import-files-too-large", refused.join(", "), "error", { maximumBytes: MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES });
+   } catch (error) {
+     if (selected === undefined) throw error;
+     if (error instanceof FileOpenSizeRefusalV1) {

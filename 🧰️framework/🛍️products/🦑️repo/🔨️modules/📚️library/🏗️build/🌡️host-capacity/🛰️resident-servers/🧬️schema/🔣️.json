@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "version",
-    "rows",
+    "rows", "orchestrators",
     "messages",
     "learning"
   ],
@@ -75,6 +75,7 @@
         }
       }
     },
+    "orchestrators": {"type": "array", "uniqueItems": true, "description": "The root commands that orchestrate builds for a long time and hold memory between the grants of their children. Such a command holds a quiet grant of its own resident memory, at least `megabytes`, which no child borrows.", "items": {"type": "object", "additionalProperties": false, "required": ["segments", "megabytes"], "properties": {"segments": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}, "megabytes": {"type": "integer", "minimum": 64}}}},
     "learning": {
       "type": "object",
       "additionalProperties": false,

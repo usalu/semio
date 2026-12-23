@@ -201,19 +201,19 @@ impl Wfc3dRestartKind {
 
 impl Wfc3dSolver {
     pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
-        let max_attempts = u32::try_from(max_attempts).map_err(|_| "wfc3d solver maxAttempts differs")?;
+        let max_attempts = u32::try_from(max_attempts).map_err(|_| "wfc3d solver maxAttempts differs / Solver-maxAttempts von wfc3d weicht ab")?;
         let heuristic = match heuristic {
             "mrv" => Wfc3dHeuristic::Mrv,
             "weighted-entropy" => Wfc3dHeuristic::WeightedEntropy,
             "scanline" => Wfc3dHeuristic::Scanline,
-            _ => return Err("wfc3d solver heuristic differs"),
+            _ => return Err("wfc3d solver heuristic differs / Solver-Heuristik von wfc3d weicht ab"),
         };
         let kind = match kind {
             "never" => Wfc3dRestartKind::Never,
             "fixed" => Wfc3dRestartKind::Fixed,
             "geometric" => Wfc3dRestartKind::Geometric,
             "luby" => Wfc3dRestartKind::Luby,
-            _ => return Err("wfc3d solver restart kind differs"),
+            _ => return Err("wfc3d solver restart kind differs / Neustartart des wfc3d-Solvers weicht ab"),
         };
         let solver = Self { heuristic, max_backtracks, restart: Wfc3dRestart { kind, base, factor }, max_attempts };
         solver.validate()?;
@@ -228,16 +228,16 @@ impl Wfc3dSolver {
     /// ✅ `maxAttempts >= 1`; `never` carries no `base`/`factor`; `fixed`/`luby` carry `base >= 1` only; `geometric` carries `base >= 1` and a finite `factor > 1`.
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.max_attempts == 0 {
-            return Err("wfc3d solver maxAttempts must be at least 1");
+            return Err("wfc3d solver maxAttempts must be at least 1 / Solver-maxAttempts von wfc3d muss mindestens 1 sein");
         }
         let Wfc3dRestart { kind, base, factor } = self.restart;
         match (kind, base, factor) {
             (Wfc3dRestartKind::Never, None, None) => Ok(()),
-            (Wfc3dRestartKind::Never, _, _) => Err("wfc3d solver restart never carries no base or factor"),
+            (Wfc3dRestartKind::Never, _, _) => Err("wfc3d solver restart never carries no base or factor / der Neustart never des wfc3d-Solvers hat weder Basis noch Faktor"),
             (Wfc3dRestartKind::Fixed | Wfc3dRestartKind::Luby, Some(base), None) if base >= 1 => Ok(()),
-            (Wfc3dRestartKind::Fixed | Wfc3dRestartKind::Luby, _, _) => Err("wfc3d solver restart fixed and luby carry a base of at least 1 and no factor"),
+            (Wfc3dRestartKind::Fixed | Wfc3dRestartKind::Luby, _, _) => Err("wfc3d solver restart fixed and luby carry a base of at least 1 and no factor / die Neustarts fixed und luby des wfc3d-Solvers haben eine Basis von mindestens 1 und keinen Faktor"),
             (Wfc3dRestartKind::Geometric, Some(base), Some(factor)) if base >= 1 && factor.is_finite() && factor > 1.0 => Ok(()),
-            (Wfc3dRestartKind::Geometric, _, _) => Err("wfc3d solver restart geometric carries a base of at least 1 and a finite factor above 1"),
+            (Wfc3dRestartKind::Geometric, _, _) => Err("wfc3d solver restart geometric carries a base of at least 1 and a finite factor above 1 / der geometrische Neustart des wfc3d-Solvers hat eine Basis von mindestens 1 und einen endlichen Faktor über 1"),
         }
     }
 
@@ -274,16 +274,16 @@ impl Wfc3dSolver {
     /// 📜️ Parses [`Self::to_canonical_text`]; refuses anything that is not exactly its canonical, valid form.
     pub fn from_canonical_text(text: &str) -> Result<Self, &'static str> {
         let parts: Vec<&str> = text.split(';').collect();
-        let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc3d solver text needs six fields") };
+        let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc3d solver text needs six fields / Solver-Text von wfc3d braucht sechs Felder") };
         fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, &'static str> {
-            if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc3d solver number differs") }
+            if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc3d solver number differs / Solver-Zahl von wfc3d weicht ab") }
         }
         let solver = Self::from_parts(
             heuristic, optional(max_backtracks)?, kind, optional(base)?, optional(factor)?,
-            max_attempts.parse().map_err(|_| "wfc3d solver maxAttempts differs")?,
+            max_attempts.parse().map_err(|_| "wfc3d solver maxAttempts differs / Solver-maxAttempts von wfc3d weicht ab")?,
         )?;
         if solver.to_canonical_text() != text {
-            return Err("wfc3d solver text is not canonical");
+            return Err("wfc3d solver text is not canonical / Solver-Text von wfc3d ist nicht kanonisch");
         }
         Ok(solver)
     }

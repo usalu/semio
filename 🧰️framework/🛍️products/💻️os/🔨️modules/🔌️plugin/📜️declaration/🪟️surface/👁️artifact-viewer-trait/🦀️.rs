@@ -166,6 +166,11 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(())
     }
 
+    /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
+    /// disables Start. Default: nothing blocks.
+    fn tool_run_blocker(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
+        None
+    }
     /// ⏯️ Author-owned read-only run job builder whose runtime owner is `ViewerApp<Self>` (contract §3.7).
     fn build_tool_run_job(_request: ToolRunJobRequest<'_, ViewerApp<Self>>) -> Result<Option<ToolRunJob>, Fault> {
         Ok(None)

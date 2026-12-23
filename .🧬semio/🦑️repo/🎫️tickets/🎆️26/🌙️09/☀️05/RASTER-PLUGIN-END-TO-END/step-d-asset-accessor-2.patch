@@ -1,6 +1,6 @@
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs	2026-12-23 17:33:48
 @@ -29,7 +29,7 @@
  /// 🗃️ The stored bytes of every image the document currently holds. Removed and undone images still occupy its history,
  /// which no editor view exposes.
@@ -19,9 +19,18 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
              }
              _ => {}
          }
+@@ -103,7 +103,7 @@
+         if area(width, height) <= area(*old_width, *old_height) {
+             return Ok(());
+         }
+-        replaced = image_key.as_deref().filter(|key| !shown_again(snapshot, key)).and_then(|key| snapshot.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>()).map_or(0, |image| image_bytes(&image));
++        replaced = image_key.as_deref().filter(|key| !shown_again(snapshot, key)).and_then(|key| snapshot.assets.get(key)).and_then(|child| semio_s_artifact_raster_raster_model::asset_carried(child).ok()).map_or(0, |image| image_bytes(&image));
+     }
+     let raw = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+     admit_exchange(held_bytes(snapshot), replaced, raw, width, height, locale).map(|_| ())
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	2026-12-23 17:33:48
 @@ -57,7 +57,7 @@
      current == example
          && example.assets.keys().all(|asset_id| {
@@ -32,8 +41,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          })
  }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs	2026-12-23 17:33:48
 @@ -6,7 +6,7 @@
  use semio_os_kernel as store;
  use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind};
@@ -69,8 +78,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      pub fn advance(&mut self,document:&RasterSnapshot,config:&RasterConfig,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
          if self.failed{return Err(refused("raster.mask-owner-failed"));}let result=self.advance_one(document,config,grant);if result.is_err(){self.failed=true;}result
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️resize-image/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️resize-image/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️resize-image/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️resize-image/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️resize-image/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️resize-image/🦀️.rs	2026-12-23 17:33:48
 @@ -146,6 +146,7 @@
  
      fn prepare(&self, snapshot: &RasterSnapshot, layer_id: String, mask: bool) -> Result<Sampling, &'static str> {
@@ -80,8 +89,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          })?;
          let (width, height) = (canvas.source.width, canvas.source.height);
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs	2026-12-23 17:33:48
 @@ -56,7 +56,7 @@
              12=>{let bytes=body.min(work.remaining().maximum_copy_bytes).min(32768);if bytes==0{work.require_absolute(RetirementDemand{copy_bytes:1,depth:1,..Default::default()});return Ok(())}let progress=self.hash.as_mut().unwrap().advance(data.payload.as_ref().unwrap().image(),bytes).map_err(refused)?;if !work.copy_bytes(progress.processed_bytes){return Err(refused("raster.bake-hash-grant-changed"))}if progress.done{data.digest=self.hash.take().unwrap().finish().unwrap();data.phase=13;}},
              13=>{let demand=RetirementDemand{copy_bytes:22,capacity_bytes:22,depth:1,..Default::default()};if !work.admits_absolute(demand){work.require_absolute(demand);return Ok(())}data.key=raster_image_key(data.digest);work.consume_child(RetainedCloneProgress{copied_items:1,copied_bytes:data.key.len(),retained_capacity_bytes:data.key.capacity(),..Default::default()}).map_err(refused)?;data.cursor=0;data.phase=14;},
@@ -92,8 +101,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
              21=>{let siblings=data.plan.siblings(document)?;let node=&siblings[data.plan.path[data.plan.depth]];if data.plan.slot>=2{data.phase=23;}else if reference(node,data.plan.slot).is_some(){data.plan.asset=0;data.plan.offset=0;data.phase=22;}else{data.plan.slot+=1;}},
              22=>{let siblings=data.plan.siblings(document)?;let node=&siblings[data.plan.path[data.plan.depth]];let source=reference(node,data.plan.slot).unwrap();if let Some((key,_))=document.assets.iter().nth(data.plan.asset){if let Some(equal)=compare(source,key,&mut data.plan.offset,body,work)?{data.plan.offset=0;if equal{if data.plan.inside(){data.plan.selected_refs[data.plan.asset]=true;}else{data.plan.outside_refs[data.plan.asset]=true;}data.plan.slot+=1;data.phase=21;}else{data.plan.asset+=1;}}}else{data.plan.slot+=1;data.phase=21;}},
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs	2026-12-23 17:33:48
 @@ -4,7 +4,8 @@
  use semio_framework_pixels::compositing::{inverse, multiply, CompositeAffine};
  use semio_framework_pixels::editing::PixelProgress;
@@ -171,8 +180,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
  }
  
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️transform-selection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️transform-selection/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️transform-selection/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️transform-selection/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️transform-selection/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️transform-selection/🦀️.rs	2026-12-23 17:33:48
 @@ -208,6 +208,7 @@
              return Err("raster.paint.layer-hidden");
          }
@@ -182,8 +191,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          })?;
          let (width, height) = (canvas.source.width, canvas.source.height);
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs	2026-12-23 17:33:48
 @@ -45,8 +45,8 @@
          };
          if image_key.as_deref()!=expected_image_key{return Err(fault("Selection image changed"));}
@@ -196,8 +205,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          if (self.width,self.height)!=(width,height){return Err(fault("Selection dimensions changed"));}
          Ok(())
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs	2026-12-23 04:59:50
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs	2026-12-23 17:33:48
 @@ -139,7 +139,7 @@
                  let bytes = size_of::<CopyImageWork>() + size_of::<ClipboardGeometryText>() + 2 * size_of::<usize>();
                  let grant = cx.retained_grant();
@@ -217,8 +226,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
                      if matches!(step, RetainedCloneStep::Complete(_)) { self.phase = 4; }
                  }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs	2026-12-23 17:33:48
 @@ -2,11 +2,12 @@
  use semio_framework_pixels::editing::validate_extent;
  use semio_framework_value::{ValueError, ValueRefusalKind};
@@ -257,8 +266,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          let width = width.unwrap_or(512);
          let height = height.unwrap_or(512);
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	2026-12-23 17:33:48
 @@ -56,9 +56,9 @@
          rows.extend(parameters::Editor { kind, prefix: &prefix, stated: &stated, mixed: &|_| false, bind: &bind, enabled, live: false, labels }.rows()?);
      }
@@ -272,8 +281,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      rows.push(action("apply-filter", "applyFilter", labels.apply_filter, id, enabled, vec![("filter", ui_value_text("currentFilterConfiguration")?), ("params", ui_value_map([])?)])?);
      if filter_draft_active(kind, config.filter_params()) {
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs	2026-12-23 17:33:48
 @@ -9,7 +9,8 @@
  use semio_s_artifact_raster_raster_editor_controls::{curve_points, parameter_control, with_added_point, without_point, HistogramScan, ParameterControl};
  use semio_s_artifact_raster_raster_editor_session::ui_value_number;
@@ -322,8 +331,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      let title = labels.histogram_mean.fill(&[("mean", format!("{mean:.0}").as_str())]).into_string();
      Ok(Some(ui::tree_item(ui_label(&title)?).try_id(id).map_err(|_| capacity())?.description(text(&scan.sparkline(HISTOGRAM_COLUMNS))?).try_build().map_err(|_| capacity())?))
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 17:33:48
 @@ -3,7 +3,7 @@
  use crate::terminology::RasterPlayLabels;
  use crate::{raster_action, ui_label, ui_value_list, ui_value_map, ui_value_text};
@@ -388,8 +397,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          for (field, label) in [("name", labels.name), ("visible", labels.visible), ("locked", labels.locked), ("clipping", labels.clipping_mask), ("opacity", labels.opacity), ("blendMode", labels.blend_mode)] {
              rows.push(field_row(field, label, &selected, labels, document)?);
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 17:33:48
 @@ -240,6 +240,7 @@
          monochrome: native_en "Monochrome", native_de "Monochrom", reuse_en "Monochrome", reuse_de "Monochrom";
          cancel_filter: native_en "Cancel", native_de "Abbrechen", reuse_en "Cancel", reuse_de "Abbrechen";
@@ -399,8 +408,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          catalogue_levels: native_en "levels — tonal range correction", native_de "levels — Tonwertkorrektur", reuse_en "levels — tonal range correction", reuse_de "levels — Tonwertkorrektur";
          catalogue_curves: native_en "curves — tone curve", native_de "curves — Gradationskurve", reuse_en "curves — tone curve", reuse_de "curves — Gradationskurve";
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 17:33:48
 @@ -38,10 +38,11 @@
      snapshot
          .assets
@@ -418,8 +427,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          .collect()
  }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	2026-12-23 17:33:48
 @@ -7,11 +7,10 @@
  use semio_s_artifact_raster_raster_editor_controls::{preview_compose, preview_factor, preview_proxy};
  use semio_s_artifact_raster_raster_editor_session::config::{filter_draft_active, RasterConfig};
@@ -441,123 +450,110 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 -    let factor = preview_factor(image.width, image.height);
 +    let (width, height) = asset_extent(document.assets.get(key)?).ok()?;
 +    let factor = preview_factor(width, height);
-     let payload = ApplyFilter { layer_id: layer_id.clone(), filter: config.filter_kind.clone(), params: config.filter_params().clone() };
+     let payload = ApplyFilter { layer_id: layer_id.clone(), filter: config.filter_kind.clone(), params: config.filter_params().clone(), press: None };
      let RasterMutation::ApplyFilter(leaf) = apply_filter_leaf(&payload, document, config).ok()? else { return None };
      let outcome = if factor == 1 { leaf_kind::diff(&leaf, document) } else { proxy_diff(leaf, factor, document)? };
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🌉️semio-bridge/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🌉️semio-bridge/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🌉️semio-bridge/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🌉️semio-bridge/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🌉️semio-bridge/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🌉️semio-bridge/🦀️.rs	2026-12-23 17:33:48
 @@ -104,7 +104,12 @@
      if frame.rgba8.len() != pixel_count * 4 {
          return Err("a preview frame must match the RGBA8 extent".into());
      }
--    let preview = RasterImage { width: image.width, height: image.height, pixels: frame.rgba8.clone() };
-+    raster_asset_from_pixels(image.width, image.height, frame.rgba8.clone())
+-    let data = semio_framework_pixels::encode_png_rgba8(image.width, image.height, &frame.rgba8).map_err(|error| error.to_string())?;
++    raster_asset_from_pixels(image.width, image.height, &frame.rgba8)
 +}
 +
 +/// 🖼️ Encodes `width × height` RGBA8 pixels for a layer preview.
-+pub fn raster_asset_from_pixels(width: u32, height: u32, pixels: Vec<u8>) -> Result<RasterImageAsset, String> {
-+    let preview = RasterImage { width, height, pixels };
-     let data = semio_framework_pixels::encode_png(&preview).map_err(|error| error.to_string())?;
++pub fn raster_asset_from_pixels(width: u32, height: u32, pixels: &[u8]) -> Result<RasterImageAsset, String> {
++    let data = semio_framework_pixels::encode_png_rgba8(width, height, pixels).map_err(|error| error.to_string())?;
      Ok(RasterImageAsset { mime: "image/png".into(), data })
  }
+ 
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs	2026-12-23 04:59:50
-@@ -1,13 +1,14 @@
- //! 🎞️ Shared read-only Raster scene projection.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs	2026-12-23 17:33:48
+@@ -2,11 +2,12 @@
  
  use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_model::RasterLayerNode;
 -use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 +use semio_s_artifact_raster_raster_model::{asset_extent, asset_pixels, asset_residency, InlineAssets, RasterAsset};
  use semio_framework_pack_json::Value;
  use std::cell::RefCell;
- use std::collections::BTreeMap;
+ use std::collections::{BTreeMap, BTreeSet, VecDeque};
  use std::fmt::Write;
- use std::rc::Rc;
--use std::sync::{Arc, Weak};
 +use std::any::Any;
-+use std::sync::Weak;
+ use std::sync::{Arc, Weak};
  
  /// 📡️ Document JSON for the WASM compositor, omitting embedded assets — mirrors premigration
- /// `rasterDocumentToSyncJson`. Stays app-level next to {@link raster_scene}, its only caller.
 @@ -31,7 +32,7 @@
  
- /// 🗃️ One image already encoded for a scene, kept while any snapshot still owns its decoded content.
+ /// 🗃️ One image already encoded for a scene, kept while a snapshot still owns its decoded content and the memo has room.
  struct EncodedImage {
 -    owner: Weak<SemioImageSnapshot>,
 +    owner: Weak<dyn Any + Send + Sync>,
-     data: Rc<str>,
+     data: Arc<str>,
+     reference: String,
+     used: u64,
+@@ -70,18 +71,20 @@
  }
  
-@@ -50,17 +51,19 @@
-     (IMAGE_ENCODES.get(), ENCODED_IMAGES.with_borrow(BTreeMap::len))
- }
- 
--/// 🪙️ The base64 PNG of the image named by the content digest `digest`, encoded on first sight only.
--fn encoded_image(memo: &mut BTreeMap<String, EncodedImage>, digest: &str, image: &Arc<SemioImageSnapshot>) -> Option<Rc<str>> {
+ /// 🪙️ The base64 encoded image of `digest` — a key that changes exactly when the visible pixels change — as a JSON string, and its content reference; encoded and hashed on first sight only.
+-fn encoded_image(memo: &mut BTreeMap<String, EncodedImage>, tick: u64, digest: &str, image: &Arc<SemioImageSnapshot>) -> Option<(Arc<str>, String)> {
 -    if let Some(entry) = memo.get_mut(digest) {
 -        entry.owner = Arc::downgrade(image);
-+/// 🪙️ The base64 PNG of `handle`, encoded on first sight of its content digest only.
-+fn encoded_image(memo: &mut BTreeMap<String, EncodedImage>, handle: &RasterAsset, width: u32, height: u32) -> Option<Rc<str>> {
++fn encoded_image(memo: &mut BTreeMap<String, EncodedImage>, tick: u64, handle: &RasterAsset, width: u32, height: u32) -> Option<(Arc<str>, String)> {
 +    let owner = asset_residency(handle).ok()?;
 +    if let Some(entry) = memo.get_mut(&handle.child_id) {
 +        entry.owner = owner;
-         return Some(entry.data.clone());
+         entry.used = tick;
+         return Some((entry.data.clone(), entry.reference.clone()));
      }
 -    let asset = crate::raster_asset_from_semio_image_snapshot(image).ok()?;
 +    let pixels = asset_pixels(handle, &InlineAssets).ok()?;
-+    let asset = crate::raster_asset_from_pixels(width, height, pixels.into_owned()).ok()?;
++    let asset = crate::raster_asset_from_pixels(width, height, &pixels).ok()?;
      #[cfg(test)]
      IMAGE_ENCODES.set(IMAGE_ENCODES.get() + 1);
-     let data: Rc<str> = semio_framework_value::bytes::encode_base64(asset.data.as_slice()).into();
--    memo.insert(digest.to_owned(), EncodedImage { owner: Arc::downgrade(image), data: data.clone() });
-+    memo.insert(handle.child_id.clone(), EncodedImage { owner, data: data.clone() });
-     Some(data)
+     let data: Arc<str> = format!("\"{}\"", semio_framework_value::bytes::encode_base64(asset.data.as_slice())).into();
+     let reference = semio_plugin::SceneContent::default().insert(data.clone()).ok()?;
+-    memo.insert(digest.to_owned(), EncodedImage { owner: Arc::downgrade(image), data: data.clone(), reference: reference.clone(), used: tick });
++    memo.insert(handle.child_id.clone(), EncodedImage { owner, data: data.clone(), reference: reference.clone(), used: tick });
+     Some((data, reference))
  }
  
-@@ -71,21 +74,21 @@
- /// @see the paint host's image ledger (`🖌️Paint2dHost/🖼️images`), which decodes a digest only when its canvas lacks it
- pub fn assets_json_from_document(document: &RasterSnapshot) -> String {
+@@ -107,12 +110,12 @@
      ENCODED_IMAGES.with_borrow_mut(|memo| {
--        let resolved: BTreeMap<&str, (&str, Arc<SemioImageSnapshot>, Rc<str>)> = document.assets.keys().filter_map(|asset_id| {
-+        let resolved: BTreeMap<&str, (&str, (u32, u32), Rc<str>)> = document.assets.keys().filter_map(|asset_id| {
+         let resolved: BTreeMap<&str, ProjectedImage<'_>> = document.assets.keys().filter_map(|asset_id| {
              let handle = document.assets.get(asset_id)?;
--            let image = handle.local_owner::<SemioImageSnapshot>()?;
--            let data = encoded_image(memo, &handle.child_id, &image)?;
--            Some((asset_id.as_str(), (handle.child_id.as_str(), image, data)))
-+            let (width, height) = asset_extent(handle).ok()?;
-+            let data = encoded_image(memo, handle, width, height)?;
-+            Some((asset_id.as_str(), (handle.child_id.as_str(), (width, height), data)))
+-            let pixels = match handle.local_owner::<SemioImageSnapshot>() {
+-                Some(image) => {
+-                    let (data, reference) = encoded_image(memo, tick, &handle.child_id, &image)?;
+-                    Some(ProjectedPixels { width: image.width, height: image.height, data, reference })
+-                }
+-                None => None,
++            let pixels = if asset_pixels(handle, &InlineAssets).is_err() {
++                None
++            } else {
++                let (width, height) = asset_extent(handle).ok()?;
++                let (data, reference) = encoded_image(memo, tick, handle, width, height)?;
++                Some(ProjectedPixels { width, height, data, reference })
+             };
+             Some((asset_id.as_str(), ProjectedImage { asset_id: asset_id.as_str(), digest: handle.child_id.as_str(), pixels }))
          }).collect();
-         memo.retain(|_, entry| entry.owner.strong_count() > 0);
-         let quoted = |text: &str| semio_framework_pack_json::to_string(&Value::String(text.to_owned()));
-         let mut json = String::with_capacity(2 + resolved.values().map(|(_, _, data)| data.len() + 192).sum::<usize>());
-         json.push('{');
--        for (asset_id, (digest, image, data)) in resolved {
-+        for (asset_id, (digest, (width, height), data)) in resolved {
-             if json.len() > 1 {
-                 json.push(',');
-             }
--            let _ = write!(json, "{}:{{\"digest\":{},\"mime\":\"image/png\",\"width\":{},\"height\":{},\"data\":\"{data}\"}}", quoted(asset_id), quoted(digest), image.width, image.height);
-+            let _ = write!(json, "{}:{{\"digest\":{},\"mime\":\"image/png\",\"width\":{},\"height\":{},\"data\":\"{data}\"}}", quoted(asset_id), quoted(digest), width, height);
-         }
-         json.push('}');
-         json
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 05:01:22
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 05:01:22
-@@ -1,5 +1,7 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:33:48
+@@ -1,5 +1,6 @@
  use super::*;
  use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document;
 +use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
-+use std::sync::Arc;
+ use semio_plugin::{BuiltNode, TreeWindowRequest, WindowResourceRequests};
+ use semio_ui_contract::window_resource::{WindowResource, WindowResourcePage, WINDOW_RESOURCE_CONTENT_BODY_KEY, WINDOW_RESOURCE_SCENE_SUPPORT_KEY};
  
- /// 🚚️ Replays the shared edit sequence: every image is encoded once while the history owns it, and the manifest names it by one digest.
- #[test]
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2026-12-23 17:33:48
 @@ -203,7 +203,7 @@
           },
           artifact_id: control.copy_text(&child.target.artifact_id)?,
@@ -568,8 +564,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
           key: control.copy_text(key)?,
           child: RasterAssetChild::new(control.copy_text(&child.child_id)?, target),
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs	2026-12-23 17:33:48
 @@ -32,11 +32,12 @@
      fn image(&mut self,key:&str)->Result<(),String>{
          if self.images.contains_key(key){return Ok(());}
@@ -620,8 +616,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          }
          Ok(self.index==self.keys.len())
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs	2026-12-23 17:33:48
 @@ -47,9 +47,9 @@
              9=>{if let Some((candidate,_))=data.images.get(data.candidate){let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if let Some(equal)=compare(source,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.key_slot+=1;data.phase=8;}else{data.candidate+=1;}}}else{if data.images.len()==64{return Err(refusal("raster.stack-asset-budget"))}data.phase=10;}},
              10=>{let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if copy(source,&mut data.scratch,body,work,actual)?{data.candidate=0;data.offset=0;data.phase=11;}},
@@ -635,8 +631,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
              16=>{if !work.vec_slot(&mut data.images).map_err(refusal)?{return Ok(())}let row=(std::mem::take(&mut data.scratch),data.lease.take().unwrap());if let Err((error,row))=work.vec_push(&mut data.images,row){data.scratch=row.0;data.lease=Some(row.1);return Err(refusal(error))}data.key_slot+=1;data.phase=8;},
              17=>{let (_,layer)=source(document,data)?;let child_count=match layer{RasterLayerNode::Group{children,..}=>children.len(),_=>0};let inherited=data.locks[data.depth]||locked(layer);let current=data.current.take().unwrap();let destination=output(data)?;if !work.vec_slot(destination).map_err(refusal)?{data.current=Some(current);return Ok(())}let index=destination.len();if let Err((error,current))=work.vec_push(destination,current){data.current=Some(current);return Err(refusal(error))}if child_count>0{if data.depth==32{return Err(refusal("raster.stack-depth-budget"))}data.out_at[data.depth-data.base]=index;data.locks[data.depth+1]=inherited;data.depth+=1;data.at[data.depth]=0;}else{data.at[data.depth]+=1;}data.phase=18;},
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs	2026-12-23 17:33:48
 @@ -6,8 +6,9 @@
  /// has not yet been materialized by the host resolver fails soft without consulting shared state.
  pub fn raster_asset(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str) -> Option<RasterImageAsset> {
@@ -645,13 +641,13 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 -    crate::raster_asset_from_semio_image_snapshot(image.as_ref()).ok()
 +    let (width, height) = semio_s_artifact_raster_raster_model::asset_extent(handle).ok()?;
 +    let pixels = semio_s_artifact_raster_raster_model::asset_pixels(handle, &semio_s_artifact_raster_raster_model::InlineAssets).ok()?;
-+    crate::raster_asset_from_pixels(width, height, pixels.into_owned()).ok()
++    crate::raster_asset_from_pixels(width, height, &pixels).ok()
  }
  
  /// 🏷️ The `2d.raster` artifact kind — lifted out of `create_raster_app`'s `.artifact_kind(…)` call so
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-23 17:33:48
 @@ -52,7 +52,7 @@
      }
      fn infer_composed(snapshot: &RasterSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
@@ -662,21 +658,21 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
              }
          }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 04:59:50
-@@ -166,7 +166,7 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:33:48
+@@ -176,7 +176,7 @@
              ("raster.stack.discovery-budget", LocalizedLabel::native("The document has too many layers to search (at most 4096). Merge or delete some layers.", "Das Dokument hat zu viele Ebenen zum Durchsuchen (höchstens 4096). Ebenen zusammenführen oder löschen.")),
              ("raster.stack.asset-budget", LocalizedLabel::native("More than 64 different images would be rendered at once. Merge or delete some layers.", "Es müssten mehr als 64 verschiedene Bilder gleichzeitig gerendert werden. Ebenen zusammenführen oder löschen.")),
              ("raster.stack.adjustment-invalid", LocalizedLabel::native("A setting of an adjustment layer is not valid. Set it again.", "Eine Einstellung einer Korrekturebene ist ungültig. Stellen Sie sie neu ein.")),
 -            ("raster.stack.image-unavailable", LocalizedLabel::native("A layer's image is not available. Reload the document or delete that layer.", "Das Bild einer Ebene ist nicht verfügbar. Das Dokument neu laden oder diese Ebene löschen.")),
 +            ("raster.asset.pending", LocalizedLabel::native("Waiting for parts of the image. Try again when the image has loaded.", "Warten auf Teile des Bildes. Nach dem Laden des Bildes erneut versuchen.")),
-             ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Delete that layer or import the image again.", "Eine Ebene verweist auf ein fehlendes Bild. Diese Ebene löschen oder das Bild erneut importieren.")),
+             ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Someone else may have added it too large to be shared. Deleting the layer deletes it for everyone.", "Eine Ebene verweist auf ein fehlendes Bild. Vielleicht hat eine andere Person es zu groß zum Teilen eingefügt. Die Ebene zu löschen, löscht sie für alle.")),
              ("raster.stack.image-extent", LocalizedLabel::native("A layer's image is too large (at most 16384 pixels per side and 16,777,216 pixels). Resize that layer.", "Das Bild einer Ebene ist zu groß (höchstens 16384 Pixel je Seite und 16.777.216 Pixel). Die Größe dieser Ebene ändern.")),
              ("raster.stack.image-frame", LocalizedLabel::native("A layer's image is damaged. Import the image again or delete that layer.", "Das Bild einer Ebene ist beschädigt. Das Bild erneut importieren oder diese Ebene löschen.")),
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	2026-12-23 04:59:50
-@@ -37,9 +37,13 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	2026-12-23 17:33:48
+@@ -48,9 +48,13 @@
  /// 🧩️ The shared decoded image behind `key`: read in place, never copied.
  pub fn asset_shared(base: &RasterSnapshot, key: &str) -> Result<std::sync::Arc<SemioImageSnapshot>, Refusal> {
      let child = base.assets.get(key).ok_or_else(|| Refusal::Error("mutation.target-missing", format!("Image asset \"{key}\" is not in the document.")))?;
@@ -694,8 +690,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      }
      Ok(image)
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	2026-12-23 17:33:48
 @@ -53,7 +53,7 @@
  /// 26/09/19/SEMIO-TECH-PLAY-GRID-WITH-EVERY-APP). A source without materialized content leaves the
  /// target untouched rather than clearing it.
@@ -705,7 +701,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          target.set_local_owner(owner);
      }
  }
-@@ -222,7 +222,7 @@
+@@ -228,7 +228,7 @@
  
  /// 🧲️ Reads the decoded content owned by this exact snapshot child.
  pub fn raster_image(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str) -> Option<SemioImageSnapshot> {
@@ -716,7 +712,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
  fn next_raster_identity()->([u64;2],u64) {
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	1970-01-01 01:00:00
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 05:05:36
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-23 17:33:48
 @@ -0,0 +1,90 @@
 +//! 🖼️ The one door to the pixels of an image asset. Readers ask here and answer [`AssetPending`]; the code that moves an
 +//! image as a whole value (codecs, inverses, publication) asks [`asset_carried`]. Law: `🧪️tests/🚪️asset-door/🟦️.ts`.
@@ -809,8 +805,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +    asset.local_owner.as_ref().map(Arc::downgrade).ok_or_else(|| AssetPending::of(asset))
 +}
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 17:33:48
 @@ -126,6 +126,10 @@
  mod asset_content_and_patch;
  pub use asset_content_and_patch::*;
@@ -824,8 +820,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
  pub use content_hash::*;
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts	1970-01-01 01:00:00
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts	2026-12-23 05:01:38
-@@ -0,0 +1,55 @@
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🟦️.ts	2026-12-23 17:33:48
+@@ -0,0 +1,66 @@
 +/** 🚪️ Pixels of an image asset are reached through `🧬️schema/🖼️asset-pixels` only: no other raster source names the child's
 + * local owner, and the doors that hand out a whole image are used by exactly the carriers the fixture lists. The pending
 + * refusal has its EN and DE sentences. Oracle: sharp carries the fixture pixels through PNG unchanged. */
@@ -834,6 +830,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +import { resolve } from "node:path";
 +import sharp from "sharp";
 +import fixture from "./🧫️fixtures/🔣️.json";
++import { Paint2dImageLedger } from "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️images/🟦️.ts";
 +import { rustLex } from "../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/📋️orchestration/🦀️rust-tokens/🟦️.ts";
 +
 +const root = resolve(import.meta.dir, "../../../../../../../../../../../..");
@@ -872,6 +869,16 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +    expect(sentences.map((text) => JSON.parse(text))).toEqual([fixture.pending.en, fixture.pending.de]);
 +  });
 +
++  test("a paint host keeps the picture of a pending image and releases only a removed one", () => {
++    const calls: string[] = [];
++    const sink = { uploadRasterImageKey: (key: string) => void calls.push(`upload ${key}`), shareRasterImageKey: () => false, releaseRasterImageKey: (key: string) => void calls.push(`release ${key}`), holdsRasterImageKey: () => true };
++    const ledger = new Paint2dImageLedger(() => new Uint8Array(1));
++    ledger.sync(sink, { layer: fixture.manifest.present });
++    ledger.sync(sink, { layer: fixture.manifest.pending });
++    ledger.sync(sink, {});
++    expect(calls).toEqual(["upload layer", "release layer"]);
++  });
++
 +  test("sharp keeps every fixture image byte for byte", async () => {
 +    for (const image of fixture.images) {
 +      const raw = { width: image.width, height: image.height, channels: 4 as const };
@@ -883,7 +890,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +});
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs	1970-01-01 01:00:00
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs	2026-12-23 05:05:36
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🦀️.rs	2026-12-23 17:33:48
 @@ -0,0 +1,49 @@
 +//! 🚪️ The asset door: what it reads from a carried image, and what every reader is told while an image is pending.
 +
@@ -936,8 +943,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +}
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json
 --- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	2026-12-23 05:01:38
-@@ -0,0 +1,43 @@
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	2026-12-23 17:33:48
+@@ -0,0 +1,47 @@
 +{
 +  "images": [
 +    { "key": "layer", "width": 2, "height": 2, "rgba": [255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 255, 12, 34, 56, 78] },
@@ -947,6 +954,10 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +    "code": "raster.asset.pending",
 +    "en": "Waiting for parts of the image. Try again when the image has loaded.",
 +    "de": "Warten auf Teile des Bildes. Nach dem Laden des Bildes erneut versuchen."
++  },
++  "manifest": {
++    "present": { "digest": "raster-asset-1111111111111111", "mime": "image/png", "width": 1, "height": 1, "data": "iVBORw0KGgo=" },
++    "pending": { "digest": "raster-asset-0000000000000000", "mime": "image/png", "pending": true }
 +  },
 +  "law": {
 +    "door": "🧬️schema/🖼️asset-pixels/🦀️.rs",
@@ -967,7 +978,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +      "🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs": 2,
 +      "🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs": 2,
 +      "🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs": 1,
-+      "✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs": 2,
++      "✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs": 3,
 +      "✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs": 2,
 +      "✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs": 1,
 +      "🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs": 1,
@@ -982,8 +993,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
 +  }
 +}
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 05:01:22
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 05:01:22
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 17:33:48
 @@ -4,6 +4,8 @@
  
  extern crate semio_os_kernel as protocol;
@@ -994,8 +1005,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
  mod image_content_hash_tests;
  #[path = "../../🖼️asset-content-and-patch/🪪️identity/🧪️tests/🦀️.rs"]
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs	2026-12-23 17:33:48
 @@ -3,7 +3,7 @@
  
  pub fn inverse<Op:From<crate::add_layer_asset::mutation::AddLayerAsset>+From<crate::remove_layer_asset::mutation::RemoveLayerAsset>>(payload:&crate::add_layer_asset::mutation::AddLayerAsset,base:&RasterSnapshot)->Result<Vec<Op>,semio_framework_value::ValueError>{
@@ -1006,9 +1017,9 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      Ok(vec![Op::from(crate::add_layer_asset::mutation::AddLayerAsset{asset_id:payload.asset_id.clone(),asset})])
  }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	2026-12-23 04:59:50
-@@ -207,7 +207,7 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	2026-12-23 17:33:48
+@@ -208,7 +208,7 @@
      /// 🌱️ The seed `preview` of `stroke` leaves.
      pub fn from_preview(preview: &RasterSnapshot, stroke: &PaintStroke) -> Self {
          let key = image_key_of(&preview.layers, &stroke.layer_id, &stroke.target);
@@ -1017,7 +1028,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          Self { image, chain: key.map(str::to_string) }
      }
  
-@@ -579,7 +579,7 @@
+@@ -580,7 +580,7 @@
          steps.push(Op::from(RemoveLayerAsset{asset_id:painted.key.clone()}));
      }
      if let Some(previous) = previous {
@@ -1027,8 +1038,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          steps.push(Op::from(AddLayerAsset { asset_id: previous.to_string(), asset }));
      }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs	2026-12-23 17:33:48
 @@ -3,7 +3,7 @@
  
  pub fn inverse<Op:From<crate::add_layer_asset::mutation::AddLayerAsset>>(payload:&crate::remove_layer_asset::mutation::RemoveLayerAsset,base:&RasterSnapshot)->Result<Vec<Op>,semio_framework_value::ValueError>{
@@ -1039,8 +1050,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      Ok(vec![Op::from(crate::add_layer_asset::mutation::AddLayerAsset{asset_id:payload.asset_id.clone(),asset})])
  }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🔒️alpha-lock/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🔒️alpha-lock/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🔒️alpha-lock/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🔒️alpha-lock/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🔒️alpha-lock/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🔒️alpha-lock/🦀️.rs	2026-12-23 17:33:48
 @@ -31,8 +31,9 @@
      /// 🔒️ Locks the next pixels of the result against the base image's, or against a blank layer's when it has none yet.
      pub(super) fn advance_lock(&mut self, snapshot: &RasterSnapshot, operation: &RasterMutation, demand: semio_framework_value::RetirementDemand, grant: RetainedCloneGrant, work_budget: usize) -> Result<RetainedCloneStep, ValueError> {
@@ -1054,8 +1065,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          let start = self.cursor;
          let end = (start + (demand.copy_bytes / 4).min(work_budget)).min(count);
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	2026-12-23 05:00:05
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	2026-12-23 17:33:48
 @@ -1,6 +1,6 @@
  //! 🔲️ Eight semantic pixel routes share source preparation, bounded coverage and pixel jobs, and explicit owner retirement.
  use super::*;
@@ -1080,8 +1091,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          };
          let budget=(demand.copy_bytes/4).min(work_budget);let start=self.cursor;
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs	2026-12-23 05:00:05
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs	2026-12-23 17:33:48
 @@ -1,7 +1,7 @@
  //! 📬️ One private pixel publication retains image custody, exact restoration and capacity-safe asset replacement.
  use super::*;
@@ -1112,18 +1123,19 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
              Phase::Add=>{
                  let previous=self.data()?.previous.as_ref().ok_or("raster-store.pixel-previous")?;let bytes=previous.len()+size_of::<RasterMutation>();if !Self::admit(cx,bytes,previous.len()){return Ok(false)}let asset_id=copied(previous)?;let cap=asset_id.capacity();let data=self.owned.as_mut().unwrap();let asset=data.inverse_payload.take().ok_or("raster-store.pixel-inverse-payload")?;data.inverse.push(RasterMutation::AddLayerAsset(add_layer_asset::AddLayerAsset{asset_id,asset}));Self::receipt(cx,bytes,cap)?;self.phase=Phase::Restore;
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs	2026-12-23 04:59:50
-@@ -1,6 +1,7 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs	2026-12-23 17:33:48
+@@ -1,7 +1,8 @@
  //! 🧱️ The sparse inverse of a repaint: one `write-pixel-region` holding the old samples of the changed pixels alone, instead of the whole replaced image.
  use super::*;
+ use semio_s_artifact_raster_raster_model::content_keyed;
 -use semio_s_artifact_raster_raster_model::SemioImageSnapshot;
 +use semio_s_artifact_raster_raster_model::{asset_extent,asset_pixels,InlineAssets};
 +use std::borrow::Cow;
  
- /// 🪪️ Whether `child` was minted from its own content under `key`, so writing the old samples back files the very same asset again.
- fn content_keyed(key:&str,child:&RasterAssetChild)->bool{
-@@ -33,9 +34,12 @@
+ /// 🔭️ The `[left, top, right, bottom]` outside which `operation` cannot have changed an image of this extent. A mask is read
+ /// as coverage before it is painted, so any of its pixels may differ.
+@@ -28,9 +29,12 @@
  }
  
  impl RasterPixelMutationWork{
@@ -1138,7 +1150,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      }
  
      /// 🚦️ The search window when this repaint replaces an image nothing else shows with one of the same extent, so its old
-@@ -48,10 +52,11 @@
+@@ -43,10 +47,11 @@
          let previous=data.previous.as_deref()?;
          let child=base.assets.get(previous)?;
          if !content_keyed(previous,child){return None;}
@@ -1153,7 +1165,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
      }
  
      fn window_area(&self)->usize{(self.window[2]-self.window[0])as usize*(self.window[3]-self.window[1])as usize}
-@@ -69,12 +74,12 @@
+@@ -64,12 +69,12 @@
          if self.cursor>=self.window_area(){self.phase=if self.bounds.is_some(){Phase::ReserveSamples}else{Phase::Detach};return Ok(());}
          let pixels=self.scan_pixels(cx.retained_grant().maximum_copy_bytes);
          if !Self::admit(cx,pixels*4,0){return Ok(());}
@@ -1169,7 +1181,7 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          let after=&new.frames[0].rgba8[at..at+pixels*4];
          if before!=after{
              let(mut first,mut last,mut inside,mut changed,mut starts)=(None,0,false,0,0);
-@@ -125,15 +130,15 @@
+@@ -120,15 +125,15 @@
          if self.cursor>=self.bounds_area(){self.phase=Phase::Region;return Ok(());}
          let pixels=self.sample_pixels(cx.retained_grant().maximum_copy_bytes);
          if !Self::admit(cx,pixels*4,0){return Ok(());}
@@ -1189,8 +1201,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
          for(offset,(left,right))in before.chunks_exact(4).zip(after.chunks_exact(4)).enumerate(){
              if left!=right{
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs	2026-12-23 05:02:45
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs	2026-12-23 17:33:48
 @@ -48,7 +48,7 @@
  
      fn source(&self,base:&RasterSnapshot)->Result<Option<std::sync::Arc<SemioImageSnapshot>>,ValueError>{
@@ -1210,8 +1222,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
              },
              Phase::Done=>return Ok(RetainedCloneStep::Complete(Default::default())),
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs	2026-12-23 17:33:48
 @@ -1,6 +1,7 @@
  //! 🔲️ Exact-base image preparation with separately granted reservation, copy, mask normalization and retirement.
  use super::*;
@@ -1271,8 +1283,8 @@ diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/
                  for pixel in bytes.chunks_exact(4) { pixels.extend_from_slice(&[255,255,255,semio_framework_pixels::compositing::layers::mask_coverage([pixel[0],pixel[1],pixel[2],pixel[3]])]); }
              } else { pixels.extend_from_slice(bytes); }
 diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs
---- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs	2026-12-23 04:56:36
-+++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs	2026-12-23 04:59:50
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs	2026-12-23 17:33:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs	2026-12-23 17:33:48
 @@ -60,7 +60,7 @@
              },
              7=>return Ok(true),

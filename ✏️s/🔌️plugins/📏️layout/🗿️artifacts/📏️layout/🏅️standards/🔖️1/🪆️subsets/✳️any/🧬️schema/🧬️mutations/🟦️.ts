@@ -261,7 +261,12 @@ export interface CreateLayer {
   id: string;
   name: string;
   index: number | null;
-  remove: boolean;
+}
+
+/** 🗑️ `delete-layer`: removes one empty layer of a page. */
+export interface DeleteLayer {
+  pageId: string;
+  id: string;
 }
 
 export interface SetFrameLayer {
@@ -274,7 +279,7 @@ export interface SetFrameLayer {
 export interface ReorderFrame {
   pageId: string;
   frameId: string;
-  forward: boolean;
+  toIndex: number;
 }
 
 /** ✋️ `drag-frames`: frames of one page dragged by one common offset (relative; replays on any base). */
@@ -351,6 +356,7 @@ export type LayoutMutation =
   | { UpdateParagraphStyle: UpdateParagraphStyle }
   | { UpdateTextFrame: UpdateTextFrame }
   | { UpdateCardFrame: UpdateCardFrame }
+  | { DeleteLayer: DeleteLayer }
   | { UpdateLayer: UpdateLayer }
   | { CreateCharacterStyle: CreateCharacterStyle }
   | { DeleteCharacterStyle: DeleteCharacterStyle }

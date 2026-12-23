@@ -48,11 +48,7 @@ app = "s.gis.gisterrain@1/*#editor"
 ports = { react = 6083, wgpu = 6183 }
 engines = ["./🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust"]
 
-# 🎪️ The `verfolgen` demonstrator row moved to
-# ✏️s/🔌️plugins/🎪️demonstrator/🪪️manifest/🗿️artifact/⚡️implementations/🦀️rust/Cargo.toml — see that
-# crate's docstring (REDUCE-DEMONSTRATOR-IDLE-MEMORY-FOOTPRINT). The `/osm`+`/vt` asset rows below
-# stay here too (copies also live on the bundle crate) since the standalone `gis2d` dev variant needs
-# them independently of the demonstrator.
+# 🎪️ The `/osm`, `/vt` and `/dem` rows below serve the `gis2d`, `gis3d` and `verfolgen` playground rows above.
 
 [[package.metadata.semio.assets]]
 kind = "tile-proxy"
@@ -61,6 +57,8 @@ app = "s.gis.gismap@1/*#editor"
 upstream = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 cache = ".🧬semio/🗺️map/osm-tiles"
 userAgent = "ComposeGisMapPlay/0.1 (+https://github.com/usalu/semio; dev playground)"
+maxZoom = 19
+staticDelivery = "direct"
 
 [[package.metadata.semio.assets]]
 kind = "tile-proxy"
@@ -69,6 +67,7 @@ app = "s.gis.gismap@1/*#editor"
 upstream = "https://tiles.openfreemap.org/planet"
 cache = ".🧬semio/🗺️map/openfreemap-vt"
 userAgent = "ComposeGisMapPlay/0.1 (+https://github.com/usalu/semio; dev playground)"
+maxZoom = 14
 
 [[package.metadata.semio.assets]]
 kind = "tile-proxy"
@@ -77,6 +76,7 @@ app = "s.gis.gisterrain@1/*#editor"
 upstream = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 cache = ".🧬semio/🗺️map/terrarium-dem"
 userAgent = "ComposeGisMapPlay/0.1 (+https://github.com/usalu/semio; dev playground)"
+maxZoom = 15
 
 [package.metadata.semio.sources]
 artifacts = ["../../../../../../✏️s/🔌️plugins/🌍️gis/🗿️artifacts"]

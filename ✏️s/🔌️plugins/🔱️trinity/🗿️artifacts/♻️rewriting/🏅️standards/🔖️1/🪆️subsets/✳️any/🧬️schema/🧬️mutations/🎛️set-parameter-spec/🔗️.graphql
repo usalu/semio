@@ -1,0 +1,2 @@
+# 🧬️ SetParameterSpecInput owns its declared typed payload.
+input SetParameterSpecInput { parameter: ParameterSpecInput! }

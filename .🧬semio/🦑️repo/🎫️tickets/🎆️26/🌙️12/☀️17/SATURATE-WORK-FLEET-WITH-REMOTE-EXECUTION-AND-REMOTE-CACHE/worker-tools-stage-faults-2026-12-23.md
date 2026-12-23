@@ -14,3 +14,18 @@
 - m13 will not catch up by itself: the divergence is about 35 hours old. It needs its replica rebaselined against the hub (`repo fleet mesh call g1-m13 rebaseline`), after checking that nothing wanted is only on m13 (the `lane-size` work). That is the coordinator's or the replica owner's decision; not done.
 - m13's `lost` list has no entry for the compiler birth folder.
 - A wider comparison of m13 (caching and artifact modules, about 3000 folders) did not finish and was stopped, so how far the divergence goes beyond the compiler folder is unknown.
+
+## Search for more gaps of the same kind
+- The m13 fault is not a gap on live: live's `🛠️setup.ts` exports the function (it arrived with commit 781, not 782).
+- `fleet-native-missing-exports.ts` (parse only) checked 64469 imported names in 9417 sources of the repo library and the process modules.
+- Production gaps on live, 5 imports:
+  - `build/⌨️command/📦️dependencies` imports `capacityBuildEnvironmentInstallerV1`, which `build/🚀️bootstrap` does not export. Bootstrap area, reported, not edited.
+  - `dev/playground/successor/joined` imports 2 names that `vite-plugins/serve-receipt` does not export, and `dev/birth/matrix-renderer/transport` 1 name that `playground/successor` does not export. Dev server code, no worker stage.
+- Test-only gaps: 89 imports of names that do not exist (lane pool, CAS partition, hosts summary and others).
+- Not covered by parsing: port methods such as `withJournal`. That needs the type check; a slot is requested.
+
+## g1-m21, promotion failing since about 15:40 (read at 16:00)
+- Of 600 tracked `📡️replication` files, one differs from live: `🚪️io/💾️binary/🟦️.ts`. m21 holds the committed (HEAD) content, written 15:37:47; live's is from 15:32.
+- m21's `lost` store has the live content, set aside at 15:35 (origin g1-m04). No local change to save.
+- The sealed `held.json` names the same file. The run log is protected on the mesh, so the run's error text was not read; the cause of the failure is inferred.
+- Not changed, not restarted. Remedy: the replica owner gets live's content onto m21 again (rebaseline).

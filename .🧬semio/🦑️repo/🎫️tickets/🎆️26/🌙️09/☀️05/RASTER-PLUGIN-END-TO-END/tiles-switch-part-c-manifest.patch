@@ -1,0 +1,10 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:04:55
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:04:55
+@@ -1,5 +1,5 @@
+ [package]
+-workspace = "../../../../../../../../.."
++workspace = "../../../../../../../.."
+ name = "semio-s-artifact-raster-raster-io-tile-import"
+ version.workspace = true
+ edition.workspace = true

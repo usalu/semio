@@ -20,6 +20,7 @@ import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx
 import { LocalFilesV1 } from "../../🗂️local-catalog/📂️files/🟦️.tsx";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { windowFaultTextV1 } from "../../🩺️fault/🟦️.ts";
+import { pluginActorTraps } from "../../../🔌️PluginRuntime/🟦️.tsx";
 
 /** 🔹 Builds canvas of useCanvasAndFooter. */
 export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom, spawnedWorkspacesRef }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom"> & Pick<ShellCoreAfterPanelHosting, "spawnedWorkspacesRef">) {
@@ -34,7 +35,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
     if (hostMode && notFoundPath !== null) {
       return <ShellRouteNotFoundPage path={notFoundPath} onHome={() => navigateShellUri("/")} />;
     }
-    const supervisorPluginId = primaryPluginId;
+    const supervisorPluginId = [session?.pluginId, primaryPluginId].find((id) => id && (pluginSupervisorById[id] === "crashed" || pluginSupervisorById[id] === "quarantined")) ?? primaryPluginId;
     const supervisorState = supervisorPluginId ? pluginSupervisorById[supervisorPluginId] : undefined;
     if (supervisorState === "crashed" || supervisorState === "quarantined") {
       return (
@@ -42,6 +43,10 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
           pluginId={supervisorPluginId!}
           quarantined={supervisorState === "quarantined"}
           onRestart={() => {
+            if (pluginActorTraps.restart(supervisorPluginId!)) {
+              dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "running" });
+              return;
+            }
             dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "restarting" });
             void reloadPlugin(supervisorPluginId!);
           }}

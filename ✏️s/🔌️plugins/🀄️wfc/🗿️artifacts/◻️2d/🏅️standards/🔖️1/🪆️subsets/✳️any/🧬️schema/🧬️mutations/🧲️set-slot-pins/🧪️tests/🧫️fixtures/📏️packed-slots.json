@@ -1,23 +1,41 @@
 {
-  "slots": [
-    "corridor",
-    "room-a",
-    "room-b"
-  ],
-  "tiles": [
-    "corridor",
-    "room"
-  ],
-  "layout": "f2b0cdfc478c175eb3cb7c47eeba86d994a625b5330f466c61b224942a0ccf6a",
   "words": [
     0,
     1,
-    65534,
     65535
   ],
-  "packed": "AAABAP7///8=",
+  "packed": "AAABAP//",
   "largeSlots": 65536,
   "largeCharacters": 174764,
   "largeSha256": "b8c77e0f553985d68eb745d7dbcfc6815239a98aed412c161f4255d5bc18946f",
-  "largestOperationBytes": 258048
+  "largestOperationBytes": 258048,
+  "twoUsers": {
+    "slots": 6,
+    "first": [
+      0,
+      1,
+      2
+    ],
+    "second": [
+      3,
+      4
+    ],
+    "deleted": 1,
+    "afterUndo": [
+      null,
+      null,
+      null,
+      "room",
+      "room",
+      null
+    ],
+    "afterRedo": [
+      "corridor",
+      null,
+      "corridor",
+      "room",
+      "room",
+      null
+    ]
+  }
 }

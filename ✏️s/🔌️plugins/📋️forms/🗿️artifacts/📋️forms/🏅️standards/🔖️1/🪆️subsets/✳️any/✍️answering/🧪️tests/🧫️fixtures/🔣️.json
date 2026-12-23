@@ -1,0 +1,1064 @@
+{
+ "definition": {
+  "settings": {
+   "review": true
+  },
+  "welcome": {
+   "title": "Hello"
+  },
+  "steps": [
+   {
+    "id": "s1",
+    "title": "One",
+    "blocks": [
+     {
+      "id": "pet",
+      "label": "Pet?",
+      "kind": "boolean",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "title": "Pet",
+    "condition": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "pet"
+     },
+     "right": {
+      "kind": "const",
+      "value": true
+     }
+    },
+    "blocks": [
+     {
+      "id": "name",
+      "label": "Name",
+      "kind": "text",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "title": "Age",
+    "blocks": [
+     {
+      "id": "age",
+      "label": "Age",
+      "kind": "number"
+     },
+     {
+      "id": "adult",
+      "label": "Adult note",
+      "kind": "note",
+      "condition": {
+       "kind": "greater",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": 17
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "phases": [
+  {
+   "name": "welcome first",
+   "state": {},
+   "values": {},
+   "responses": 0,
+   "expect": {
+    "phase": "welcome"
+   }
+  },
+  {
+   "name": "closed wins",
+   "state": {
+    "started": true
+   },
+   "settings": {
+    "closed": true
+   },
+   "values": {},
+   "responses": 0,
+   "expect": {
+    "phase": "closed"
+   }
+  },
+  {
+   "name": "limit reached",
+   "state": {
+    "started": true
+   },
+   "settings": {
+    "responseLimit": 2
+   },
+   "values": {},
+   "responses": 2,
+   "expect": {
+    "phase": "limit"
+   }
+  },
+  {
+   "name": "submitted beats closed",
+   "state": {
+    "submittedResponseId": "r"
+   },
+   "settings": {
+    "closed": true
+   },
+   "values": {},
+   "responses": 1,
+   "expect": {
+    "phase": "submitted"
+   }
+  },
+  {
+   "name": "hidden current step moves on",
+   "state": {
+    "started": true,
+    "currentStepIndex": 1
+   },
+   "values": {},
+   "responses": 0,
+   "expect": {
+    "phase": "step",
+    "stepIndex": 2,
+    "position": 2,
+    "total": 2
+   }
+  },
+  {
+   "name": "shown step counts",
+   "state": {
+    "started": true,
+    "currentStepIndex": 1
+   },
+   "values": {
+    "pet": true
+   },
+   "responses": 0,
+   "expect": {
+    "phase": "step",
+    "stepIndex": 1,
+    "position": 2,
+    "total": 3
+   }
+  },
+  {
+   "name": "review",
+   "state": {
+    "started": true,
+    "reviewing": true
+   },
+   "values": {},
+   "responses": 0,
+   "expect": {
+    "phase": "review"
+   }
+  },
+  {
+   "name": "a second submit waits while the commit is not visible",
+   "state": {
+    "started": true,
+    "submittedResponseId": "r"
+   },
+   "committed": false,
+   "values": {},
+   "responses": 0,
+   "expect": {
+    "phase": "sending"
+   }
+  },
+  {
+   "name": "a form closed before the commit arrived says so",
+   "state": {
+    "started": true,
+    "submittedResponseId": "r"
+   },
+   "committed": false,
+   "settings": {
+    "closed": true
+   },
+   "values": {},
+   "responses": 0,
+   "expect": {
+    "phase": "closed"
+   }
+  }
+ ],
+ "navigation": [
+  {
+   "name": "welcome starts",
+   "command": "next",
+   "state": {},
+   "values": {},
+   "invalid": [],
+   "expect": {
+    "started": true
+   }
+  },
+  {
+   "name": "next refuses and marks",
+   "command": "next",
+   "state": {
+    "started": true
+   },
+   "values": {},
+   "invalid": [
+    "pet"
+   ],
+   "expect": {
+    "started": true,
+    "attempted": true
+   }
+  },
+  {
+   "name": "next skips hidden forward",
+   "command": "next",
+   "state": {
+    "started": true
+   },
+   "values": {
+    "pet": false
+   },
+   "invalid": [],
+   "expect": {
+    "started": true,
+    "currentStepIndex": 2
+   }
+  },
+  {
+   "name": "previous skips hidden backward",
+   "command": "previous",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2
+   },
+   "values": {
+    "pet": false
+   },
+   "invalid": [],
+   "expect": {
+    "started": true
+   }
+  },
+  {
+   "name": "previous from first returns to welcome",
+   "command": "previous",
+   "state": {
+    "started": true
+   },
+   "values": {},
+   "invalid": [],
+   "expect": {}
+  },
+  {
+   "name": "last step goes to review",
+   "command": "next",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2
+   },
+   "values": {},
+   "invalid": [],
+   "expect": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true
+   }
+  },
+  {
+   "name": "review back goes to last step",
+   "command": "previous",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true
+   },
+   "values": {},
+   "invalid": [],
+   "expect": {
+    "started": true,
+    "currentStepIndex": 2
+   }
+  },
+  {
+   "name": "jump back from review",
+   "command": "previous",
+   "target": {
+    "stepId": "s1"
+   },
+   "state": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true
+   },
+   "values": {},
+   "invalid": [],
+   "expect": {
+    "started": true
+   }
+  },
+  {
+   "name": "submit moves to first invalid step",
+   "command": "submit",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true
+   },
+   "values": {
+    "pet": true
+   },
+   "invalid": [
+    "name"
+   ],
+   "expect": {
+    "started": true,
+    "currentStepIndex": 1,
+    "attempted": true
+   }
+  },
+  {
+   "name": "submit ignores hidden step errors",
+   "command": "submit",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2
+   },
+   "values": {
+    "pet": false
+   },
+   "invalid": [
+    "name"
+   ],
+   "expect": "commit"
+  },
+  {
+   "name": "review pages forward",
+   "command": "next",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true
+   },
+   "values": {},
+   "invalid": [],
+   "expect": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true,
+    "currentPage": 1
+   }
+  },
+  {
+   "name": "review pages back",
+   "command": "previous",
+   "state": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true,
+    "currentPage": 1
+   },
+   "values": {},
+   "invalid": [],
+   "expect": {
+    "started": true,
+    "currentStepIndex": 2,
+    "reviewing": true
+   }
+  }
+ ],
+ "paging": [
+  {
+   "costs": [
+    2,
+    2,
+    2
+   ],
+   "budget": 10,
+   "expect": [
+    [
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "costs": [
+    4,
+    4,
+    4
+   ],
+   "budget": 8,
+   "expect": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "costs": [
+    2,
+    20,
+    2
+   ],
+   "budget": 8,
+   "expect": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "costs": [],
+   "budget": 8,
+   "expect": [
+    [
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "edits": [
+  {
+   "name": "boolean from text",
+   "question": {
+    "kind": "boolean"
+   },
+   "current": null,
+   "change": {
+    "value": "true"
+   },
+   "expect": true
+  },
+  {
+   "name": "boolean cleared",
+   "question": {
+    "kind": "boolean"
+   },
+   "current": true,
+   "change": {
+    "operation": "clear"
+   },
+   "expect": null
+  },
+  {
+   "name": "number from text",
+   "question": {
+    "kind": "number"
+   },
+   "current": null,
+   "change": {
+    "value": "3.5"
+   },
+   "expect": 3.5
+  },
+  {
+   "name": "number emptied",
+   "question": {
+    "kind": "number"
+   },
+   "current": 3,
+   "change": {
+    "value": ""
+   },
+   "expect": null
+  },
+  {
+   "name": "number garbage stays",
+   "question": {
+    "kind": "number"
+   },
+   "current": null,
+   "change": {
+    "value": "x"
+   },
+   "expect": "x"
+  },
+  {
+   "name": "rating",
+   "question": {
+    "kind": "rating"
+   },
+   "current": null,
+   "change": {
+    "value": "4"
+   },
+   "expect": 4
+  },
+  {
+   "name": "single unselect",
+   "question": {
+    "kind": "single"
+   },
+   "current": "a",
+   "change": {
+    "value": ""
+   },
+   "expect": null
+  },
+  {
+   "name": "single other chosen",
+   "question": {
+    "kind": "single",
+    "allowOther": true
+   },
+   "current": "a",
+   "change": {
+    "value": "__other__"
+   },
+   "expect": {
+    "other": ""
+   }
+  },
+  {
+   "name": "single other typed",
+   "question": {
+    "kind": "single",
+    "allowOther": true
+   },
+   "current": {
+    "other": ""
+   },
+   "change": {
+    "operation": "other",
+    "value": "cat"
+   },
+   "expect": {
+    "other": "cat"
+   }
+  },
+  {
+   "name": "multi toggle on",
+   "question": {
+    "kind": "multi"
+   },
+   "current": null,
+   "change": {
+    "option": "b"
+   },
+   "expect": [
+    "b"
+   ]
+  },
+  {
+   "name": "multi toggle off",
+   "question": {
+    "kind": "multi"
+   },
+   "current": [
+    "a",
+    "b"
+   ],
+   "change": {
+    "option": "a"
+   },
+   "expect": [
+    "b"
+   ]
+  },
+  {
+   "name": "multi other on",
+   "question": {
+    "kind": "multi",
+    "allowOther": true
+   },
+   "current": [
+    "a"
+   ],
+   "change": {
+    "option": "__other__"
+   },
+   "expect": [
+    "a",
+    {
+     "other": ""
+    }
+   ]
+  },
+  {
+   "name": "multi other typed",
+   "question": {
+    "kind": "multi",
+    "allowOther": true
+   },
+   "current": [
+    "a",
+    {
+     "other": ""
+    }
+   ],
+   "change": {
+    "operation": "other",
+    "value": "z"
+   },
+   "expect": [
+    "a",
+    {
+     "other": "z"
+    }
+   ]
+  },
+  {
+   "name": "multi other off",
+   "question": {
+    "kind": "multi",
+    "allowOther": true
+   },
+   "current": [
+    "a",
+    {
+     "other": "z"
+    }
+   ],
+   "change": {
+    "option": "__other__"
+   },
+   "expect": [
+    "a"
+   ]
+  },
+  {
+   "name": "matrix cell",
+   "question": {
+    "kind": "matrix"
+   },
+   "current": {
+    "r1": "a"
+   },
+   "change": {
+    "paramKey": "r2",
+    "value": "b"
+   },
+   "expect": {
+    "r1": "a",
+    "r2": "b"
+   }
+  },
+  {
+   "name": "ranking starts from option order",
+   "question": {
+    "kind": "ranking",
+    "options": [
+     {
+      "value": "a"
+     },
+     {
+      "value": "b"
+     },
+     {
+      "value": "c"
+     }
+    ]
+   },
+   "current": null,
+   "change": {
+    "operation": "rankUp",
+    "option": "c"
+   },
+   "expect": [
+    "a",
+    "c",
+    "b"
+   ]
+  },
+  {
+   "name": "ranking down",
+   "question": {
+    "kind": "ranking",
+    "options": [
+     {
+      "value": "a"
+     },
+     {
+      "value": "b"
+     }
+    ]
+   },
+   "current": [
+    "a",
+    "b"
+   ],
+   "change": {
+    "operation": "rankDown",
+    "option": "a"
+   },
+   "expect": [
+    "b",
+    "a"
+   ]
+  },
+  {
+   "name": "ranking top stays",
+   "question": {
+    "kind": "ranking",
+    "options": [
+     {
+      "value": "a"
+     },
+     {
+      "value": "b"
+     }
+    ]
+   },
+   "current": null,
+   "change": {
+    "operation": "rankUp",
+    "option": "a"
+   },
+   "expect": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "single list chooses",
+   "question": {
+    "kind": "single"
+   },
+   "current": null,
+   "change": {
+    "operation": "choose",
+    "option": "b"
+   },
+   "expect": "b"
+  },
+  {
+   "name": "single list chooses other",
+   "question": {
+    "kind": "single",
+    "allowOther": true
+   },
+   "current": "a",
+   "change": {
+    "operation": "choose",
+    "option": "__other__"
+   },
+   "expect": {
+    "other": ""
+   }
+  }
+ ],
+ "messages": [
+  {
+   "code": "required",
+   "kind": "text",
+   "en": "An answer is required.",
+   "de": "Eine Antwort ist erforderlich."
+  },
+  {
+   "code": "tooShort",
+   "kind": "text",
+   "bound": "3",
+   "en": "Enter at least 3 characters.",
+   "de": "Geben Sie mindestens 3 Zeichen ein."
+  },
+  {
+   "code": "tooLong",
+   "kind": "text",
+   "bound": "8",
+   "en": "Enter at most 8 characters.",
+   "de": "Geben Sie höchstens 8 Zeichen ein."
+  },
+  {
+   "code": "tooFew",
+   "kind": "multi",
+   "bound": "2",
+   "en": "Choose at least 2.",
+   "de": "Wählen Sie mindestens 2."
+  },
+  {
+   "code": "tooMany",
+   "kind": "multi",
+   "bound": "2",
+   "en": "Choose at most 2.",
+   "de": "Wählen Sie höchstens 2."
+  },
+  {
+   "code": "tooEarly",
+   "kind": "date",
+   "bound": "2026-01-01",
+   "en": "Choose 2026-01-01 or later.",
+   "de": "Wählen Sie 2026-01-01 oder später."
+  },
+  {
+   "code": "tooLate",
+   "kind": "time",
+   "bound": "17:00",
+   "en": "Choose 17:00 or earlier.",
+   "de": "Wählen Sie 17:00 oder früher."
+  },
+  {
+   "code": "range",
+   "kind": "number",
+   "bound": "10",
+   "en": "The value is outside the allowed range (limit 10).",
+   "de": "Der Wert liegt außerhalb des erlaubten Bereichs (Grenze 10)."
+  },
+  {
+   "code": "step",
+   "kind": "number",
+   "bound": "0.5",
+   "en": "Use steps of 0.5.",
+   "de": "Verwenden Sie Schritte von 0.5."
+  },
+  {
+   "code": "format",
+   "kind": "email",
+   "en": "Enter a valid email address.",
+   "de": "Geben Sie eine gültige E-Mail-Adresse ein."
+  },
+  {
+   "code": "format",
+   "kind": "url",
+   "en": "Enter a valid web address.",
+   "de": "Geben Sie eine gültige Webadresse ein."
+  },
+  {
+   "code": "format",
+   "kind": "phone",
+   "en": "Enter a valid phone number.",
+   "de": "Geben Sie eine gültige Telefonnummer ein."
+  },
+  {
+   "code": "matrix",
+   "kind": "matrix",
+   "en": "Answer every row.",
+   "de": "Beantworten Sie jede Zeile."
+  },
+  {
+   "code": "pattern",
+   "kind": "text",
+   "message": "Use your staff number.",
+   "en": "Use your staff number.",
+   "de": "Use your staff number."
+  },
+  {
+   "code": "required",
+   "kind": "text",
+   "message": "ignored",
+   "en": "An answer is required.",
+   "de": "Eine Antwort ist erforderlich."
+  },
+  {
+   "code": "answerBytes",
+   "kind": "text",
+   "bound": "900000",
+   "en": "This answer is too large (limit 900000 bytes).",
+   "de": "Diese Antwort ist zu groß (Grenze 900000 Bytes)."
+  },
+  {
+   "code": "totalBytes",
+   "kind": "file",
+   "bound": "960000",
+   "en": "All answers together are too large (limit 960000 bytes). Remove a file or shorten a text.",
+   "de": "Alle Antworten zusammen sind zu groß (Grenze 960000 Bytes). Entfernen Sie eine Datei oder kürzen Sie einen Text."
+  }
+ ],
+ "drafts": [
+  {
+   "name": "a first answer remembers the question as shown",
+   "before": [],
+   "values": {
+    "pet": true,
+    "name#bound": {
+     "code": "x"
+    }
+   },
+   "expect": [
+    {
+     "questionId": "pet",
+     "label": "Pet?",
+     "kind": "boolean",
+     "value": true
+    }
+   ],
+   "changes": []
+  },
+  {
+   "name": "a later edit keeps the wording the respondent saw",
+   "before": [
+    {
+     "questionId": "name",
+     "label": "Your pet",
+     "kind": "text",
+     "value": "a"
+    }
+   ],
+   "values": {
+    "name": "ab"
+   },
+   "expect": [
+    {
+     "questionId": "name",
+     "label": "Your pet",
+     "kind": "text",
+     "value": "ab"
+    }
+   ],
+   "changes": [
+    {
+     "questionId": "name",
+     "label": "Your pet",
+     "reason": "changed"
+    }
+   ]
+  },
+  {
+   "name": "an answer to a deleted question is kept and reported",
+   "before": [
+    {
+     "questionId": "gone",
+     "label": "Shoe size",
+     "kind": "number",
+     "value": 42
+    }
+   ],
+   "values": {},
+   "expect": [
+    {
+     "questionId": "gone",
+     "label": "Shoe size",
+     "kind": "number",
+     "value": 42
+    }
+   ],
+   "changes": [
+    {
+     "questionId": "gone",
+     "label": "Shoe size",
+     "reason": "removed"
+    }
+   ]
+  },
+  {
+   "name": "a changed kind is reported",
+   "before": [
+    {
+     "questionId": "age",
+     "label": "Age",
+     "kind": "text",
+     "value": "ten"
+    }
+   ],
+   "values": {},
+   "expect": [
+    {
+     "questionId": "age",
+     "label": "Age",
+     "kind": "text",
+     "value": "ten"
+    }
+   ],
+   "changes": [
+    {
+     "questionId": "age",
+     "label": "Age",
+     "reason": "changed"
+    }
+   ]
+  }
+ ],
+ "fileDraft": {
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "blocks": [
+      {
+       "id": "cv",
+       "label": "CV",
+       "kind": "file"
+      }
+     ]
+    }
+   ]
+  },
+  "values": {
+   "cv": {
+    "name": "a.txt",
+    "mediaType": "text/plain",
+    "size": 3,
+    "content": "YWJj"
+   }
+  },
+  "expect": [
+   {
+    "questionId": "cv",
+    "label": "CV",
+    "kind": "file",
+    "value": {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "size": 3
+    }
+   }
+  ]
+ },
+ "committed": [
+  {
+   "name": "a short string stays a plain value",
+   "value": "Ada",
+   "expect": null
+  },
+  {
+   "name": "a number stays a plain value",
+   "value": 4,
+   "expect": null
+  },
+  {
+   "name": "text beyond one command chunk travels as text",
+   "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "name": "paged text is joined",
+   "value": [
+    [
+     "ab",
+     "cd"
+    ],
+    [
+     "ef"
+    ]
+   ],
+   "expect": "abcdef"
+  },
+  {
+   "name": "a list of choices is not text",
+   "value": [
+    "a",
+    "b"
+   ],
+   "expect": null
+  }
+ ]
+}

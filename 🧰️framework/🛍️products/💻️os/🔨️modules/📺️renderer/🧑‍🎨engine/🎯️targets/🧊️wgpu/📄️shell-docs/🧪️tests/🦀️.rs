@@ -12,7 +12,7 @@ fn fixture_event(event: &serde_json::Value, accelerator_as_platform: bool) -> (K
     let apple = semio_renderer_wgpu_host_base::host_platform_uses_meta();
     let accelerator = flag("ctrlKey") || flag("metaKey");
     let (ctrl, meta) = if accelerator_as_platform { (accelerator && !apple, accelerator && apple) } else { (flag("ctrlKey"), flag("metaKey")) };
-    (action, PointerModifiers { shift: flag("shiftKey"), ctrl, alt: flag("altKey"), meta, repeat: false }, flag("isComposing"))
+    (action, PointerModifiers { shift: flag("shiftKey"), ctrl, alt: flag("altKey"), meta, repeat: false, physical: None }, flag("isComposing"))
 }
 
 fn focus_blocks(focus: &str) -> bool {

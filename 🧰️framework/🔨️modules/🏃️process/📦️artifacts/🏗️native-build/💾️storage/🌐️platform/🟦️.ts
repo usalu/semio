@@ -181,7 +181,7 @@ export function withNativePlatformFundedChildStorageV1<T>(
 }
 
 /** 🧲️ Joins recovered physical retirement and original reader closure before discharging its actual parent charge. */
-export function retireNativePlatformFundedChildStorageV1(parent:NativeImageStorageV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,invocation:import("../../../../🧭️routing/📥️invocation/🟦️.ts").ScriptInvocation):Promise<void>{
+export function retireNativePlatformFundedChildStorageV1(parent:NativeImageStorageV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,invocation:import("../../../../🧭️routing/📥️invocation/🟦️.ts").ScriptInvocation,mode:"ordinary"|"recoverable"="ordinary"):Promise<void>{
  requireNativePlatformImageV1(parent,control);requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlInvocationV1(reservationControl,invocation);requireIssuedResourceControlRefinementV1(reservationControl,control);
  const policy=readNativeStorageReservationPolicyV1(reservation,reservationControl),child=reservation.allocation.child,phase=reservation.allocation.phase;
  if(!child||phase!=="committed"&&!(phase==="retiring"&&!existsSync(child.directory))||reservation.allocation.kind!=="compiler-state"||reservation.backing.root!==parent.root||policy.root!==parent.root)throw nativeRecoveredChildRetirementFailureV1({allocationId:reservation.allocation.id,phase,kind:reservation.allocation.kind,child:!!child,backingRoot:reservation.backing.root,policyRoot:policy.root,parentRoot:parent.root});
@@ -201,6 +201,8 @@ export function retireNativePlatformFundedChildStorageV1(parent:NativeImageStora
      if(resumed!=="present")completion=resumed;
     }
     if(!completion&&!absent){const owner=cleanup,ownedRequest=request;await withNativePlatformChildStorageV1(parent,actualOptions,async image=>{
+     const retiring=nativeStorageOperationsV1(nativePlatformImageBackendV1(image));
+     if(mode==="recoverable"&&(!retiring.resumeFundedChild||!retiring.finishFundedChild))throw Error("Restart-safe funded child retirement required");
      const result=await image.withExclusiveMaintenance({version:1,wait:true},async(_port,writer)=>{custody=writer;completion=(await nativeStorageOperationsV1(nativePlatformImageBackendV1(image)).retireFundedChild(image,writer,owner,enrollment,ownedRequest))||undefined;});
      if(!result.acquired)throw Error("Actual terminal child writer required");
     });}

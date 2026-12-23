@@ -170,9 +170,25 @@ export function CanvasPresenceOverlayV1(props: CanvasPresenceSurfaceV1): ReactEl
               </span>
             </div>,
           );
-        } else if (peer.pointer && localSize && props.localOrbit && peer.view.kind === "orbit") {
-          const screen = orbitPointToScreen(props.localOrbit, localSize, peer.pointer);
-          if (screen) {
+        } else if (localSize && props.localOrbit && peer.view.kind === "orbit") {
+          const eye = orbitPointToScreen(props.localOrbit, localSize, peer.view.position);
+          if (eye) {
+            nodes.push(
+              <div
+                key={`cam3-${peer.actor}-${peer.windowId}`}
+                data-ui-path={peerOverlayPath(scenePath, "Camera", index, peer.actor)}
+                data-peer-actor={peer.actor}
+                data-peer-color={peer.color ?? 0}
+                data-peer-viewport=""
+                role="img"
+                aria-label={labels.viewport(peer.label)}
+                title={labels.viewport(peer.label)}
+                style={{ position: "absolute", left: eye[0] - 8, top: eye[1] - 6, width: 16, height: 12, border: `1.5px solid ${color}`, borderRadius: 2, boxSizing: "border-box" }}
+              />,
+            );
+          }
+          const screen = peer.pointer ? orbitPointToScreen(props.localOrbit, localSize, peer.pointer) : null;
+          if (screen && peer.pointer) {
             nodes.push(
               <div
                 key={`cur3-${peer.actor}-${peer.windowId}`}

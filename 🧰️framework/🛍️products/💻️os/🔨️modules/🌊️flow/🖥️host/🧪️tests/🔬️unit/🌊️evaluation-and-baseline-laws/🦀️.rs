@@ -143,6 +143,47 @@ fn flow_eval_session_retains_baseline_across_ephemeral_hosts() {
 }
 
 #[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn a_tick_with_nothing_changed_shows_the_held_evaluation() {
+    let mut session = FlowEvalSession::new();
+    prepare_fixture_window(&mut session);
+    let mut host = host_with_test_bridge();
+    capture_fixture_baseline(&mut session, &host);
+    let mut replay = FixtureRegistryHost::new(FlowHost::default(), FixtureOperatorFamily::Math);
+    replay.set_neuron_kind_infos_json(&test_kind_infos_json());
+    replay.replace_host_snapshot(host.host_snapshot.clone());
+    settle_baseline(&mut replay);
+    session.install_baseline_into(&mut replay, FIXTURE_SESSION_GRANT).unwrap();
+    let remaining = replay.evaluate_cold_step(EvalStepBudget::UNBOUNDED, &|_| true).unwrap();
+    assert!(remaining.is_empty());
+    assert_eq!(replay.last_eval_json, host.last_eval_json);
+    assert_eq!(replay.preview_text(), host.preview_text());
+    session.retire_cold();
+    replay.retire_cold();
+    host.retire_cold();
+}
+
+#[test]
+fn only_variadic_output_operators_receive_a_port_count() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔢️port-count.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut host = host_with_test_fixture();
+        let mut snapshot = host.host_snapshot.clone();
+        snapshot.widgets.retain(|widget| widget_id_for(widget) == "add");
+        let Some(Widget::Neuron { neuron_kind, output_ports, .. }) = snapshot.widgets.first_mut() else { panic!("the default fixture adds with a neuron") };
+        *neuron_kind = "law.operator".into();
+        *output_ports = case["outputPorts"].as_array().unwrap().iter().map(|port| port.as_str().unwrap().to_string()).collect();
+        snapshot.synapses.clear();
+        let variadic_output = case["variadicMinimum"].as_u64().map(|minimum| neural::VariadicSpec { slot_key: "value".into(), min: minimum as usize, max: None });
+        let kind_infos = [("law.operator".to_string(), NeuronKindInfo { id: "law.operator".into(), variadic_output, ..Default::default() })].into_iter().collect::<HistoryFoldIndex<String, NeuronKindInfo>>();
+        let tree = FlowHost::project_tree(&snapshot, &kind_infos);
+        assert_eq!(tree.neurons[0].params.get("count").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()), case["count"].as_f64(), "{case}");
+        tree.retire_cold();
+        host.retire_cold();
+    }
+}
+
+#[test]
 fn flow_eval_session_seeds_its_retained_neural_cache() {
     let session = FlowEvalSession::new();
     let expected = Dictionary::with_schema("number").insert("value", NeuralValue::Atom(Atom::Decimal(42.0)));

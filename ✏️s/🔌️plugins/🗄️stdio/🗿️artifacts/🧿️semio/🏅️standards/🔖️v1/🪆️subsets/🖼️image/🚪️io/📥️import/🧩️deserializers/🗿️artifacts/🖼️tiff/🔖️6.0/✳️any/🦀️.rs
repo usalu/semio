@@ -8,8 +8,7 @@
 //!   informational only; `pixels` is always already-decoded canonical RGBA8.
 //! - `bit_depth` reads `BitsPerSample`'s first value (0 if untagged) — TIFF's real per-channel
 //!   depth, so unlike BMP this one IS directly comparable to PNG's.
-//! - `icc`: no ICC tag (34675, `ICCProfile`) extraction is attempted here — TIFF6.0's core tag
-//!   table (this codec's typed scope) doesn't include it; always `None`.
+//! - `icc`: the bytes of tag 34675 (`ICCProfile`), when present.
 //! - `metadata`: every OTHER IFD-0 tag (not width/height/bits/photometric/samples/extra-samples;
 //!   native strip, tile and compression policy is never a semantic tag) becomes one entry keyed by its decimal tag id, valued
 //!   by `first_u32()` when numeric or the raw `Ascii` string — real, lossless-enough for the
@@ -29,10 +28,12 @@ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard
 
 /// 🫥️ TIFF6 §18 `ExtraSamples`: what the fourth sample of a pixel means (2 = unassociated alpha).
 const TAG_EXTRA_SAMPLES: u16 = 338;
+/// 🎨️ The registered TIFF tag of an embedded ICC profile.
+const TAG_ICC_PROFILE: u16 = 34675;
 
 /// 🕳️ Core geometry tags — already surfaced as typed `SemioImageSnapshot` fields, so they
 /// don't ALSO become generic metadata entries (would duplicate the same information twice).
-const CORE_TAGS: [u16; 6] = [TAG_IMAGE_WIDTH, TAG_IMAGE_LENGTH, TAG_BITS_PER_SAMPLE, TAG_PHOTOMETRIC, TAG_SAMPLES_PER_PIXEL, TAG_EXTRA_SAMPLES];
+const CORE_TAGS: [u16; 7] = [TAG_IMAGE_WIDTH, TAG_IMAGE_LENGTH, TAG_BITS_PER_SAMPLE, TAG_PHOTOMETRIC, TAG_SAMPLES_PER_PIXEL, TAG_EXTRA_SAMPLES, TAG_ICC_PROFILE];
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn value_to_metadata_string(v: &TiffValues) -> String {
@@ -64,7 +65,11 @@ impl ArtifactDeserializer for SemioImageFromTiff {
         };
         let bit_depth = from.tag(TAG_BITS_PER_SAMPLE).and_then(|t| t.values.first_u32()).unwrap_or(0).min(u8::MAX as u32) as u8;
         let metadata = from.ifds.first().map(|ifd| ifd.entries.iter().filter(|t| !CORE_TAGS.contains(&t.tag)).map(|t| SemioImageMetadataEntry { key: t.tag.to_string(), value: value_to_metadata_string(&t.values) }).collect()).unwrap_or_default();
-        Ok(SemioImageSnapshot { schema: STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA.into(), width, height, colorspace, bit_depth, frames: vec![SemioImageFrame { delay_ms: 0, rgba8: page.pixels }], icc: None, metadata })
+        let icc = from.tag(TAG_ICC_PROFILE).and_then(|tag| match &tag.values {
+            TiffValues::Undefined(bytes) | TiffValues::Byte(bytes) => Some(bytes.clone()),
+            _ => None,
+        });
+        Ok(SemioImageSnapshot { schema: STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA.into(), width, height, colorspace, bit_depth, frames: vec![SemioImageFrame { delay_ms: 0, rgba8: page.pixels }], icc, metadata })
     }
 }
 //#endregion 🔖️Deserializer

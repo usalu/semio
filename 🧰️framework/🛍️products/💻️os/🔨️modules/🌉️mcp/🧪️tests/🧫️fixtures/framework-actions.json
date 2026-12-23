@@ -1,0 +1,33 @@
+[
+  {
+    "id": "a-plugin-owner",
+    "arguments": {
+      "query": "undo",
+      "owner": "cad"
+    },
+    "names": "framework.undo"
+  },
+  {
+    "id": "no-owner",
+    "arguments": {
+      "query": "undo"
+    },
+    "names": null
+  },
+  {
+    "id": "the-framework-itself",
+    "arguments": {
+      "query": "undo",
+      "owner": "framework"
+    },
+    "names": null
+  },
+  {
+    "id": "an-unknown-owner",
+    "arguments": {
+      "query": "undo",
+      "owner": "nothing"
+    },
+    "names": null
+  }
+]

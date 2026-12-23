@@ -41,6 +41,7 @@ pub fn plugin() -> Result<Plugin<ArchitectApps>, PluginAssemblyError> {
     for declaration in crate::artifacts::program::standards::v1::subsets::any::schema::schema_leaf_asset_declarations() {
         builder = builder.asset(declaration);
     }
+    semio_os_kernel::io::io_mechanism::io_register(crate::artifacts::program::standards::v1::subsets::any::io::routes::entries()).map_err(|error| PluginAssemblyError::new("architect.io-registration", error.to_string()))?;
     builder.try_build()
 }
 

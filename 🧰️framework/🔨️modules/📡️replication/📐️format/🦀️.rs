@@ -514,6 +514,15 @@ impl<S: PackSink> SprWriter<S> {
         })
     }
 
+    /// ➕️ Continues a sink whose last frame is the commit `sequence` at `commit_offset` with chain hash `chain`; the caller
+    /// has verified that chain.
+    pub fn resume_after_commit(sink: S, chain: [u8; 32], sequence: u64, commit_offset: u64) -> Result<Self, ProtocolError> {
+        let mut pending_chain_hasher = semio_framework_hash::Hasher::new();
+        pending_chain_hasher.update(&chain);
+        let next_commit_seq = sequence.checked_add(1).ok_or(ProtocolError::LimitExceeded("commit sequence exhausted"))?;
+        Ok(Self { sink, running_chain_hash: chain, pending_chain_hasher, pending_records_len: 0, pending_record_count: 0, next_commit_seq, last_commit_offset: Some(commit_offset) })
+    }
+
     /// 📍️ Current absolute write position — the offset the next record/commit will start at.
     pub async fn position(&self) -> u64 {
         self.sink.position().await
@@ -586,6 +595,11 @@ impl<S: PackSink> SprWriter<S> {
         self.next_commit_seq = next_commit_seq;
         self.last_commit_offset = Some(offset);
         Ok(offset)
+    }
+
+    /// 🔗️ The chain hash a commit written now would carry: binds a record to everything written before it.
+    pub fn pending_chain_hash(&self) -> [u8; 32] {
+        *self.pending_chain_hasher.finalize().as_bytes()
     }
 
     /// 🚰️ Unwraps the underlying sink (e.g. to hand a `Vec<u8>` or file handle onward).

@@ -246,5 +246,9 @@
         "quality": "exact-analytic"
       }
     ]
-  }
+  },
+  "documentRefusals": [
+    { "name": "no bound document", "pack": null, "code": "artifact-inference.document-missing" },
+    { "name": "undecodable document", "pack": [0, 1, 2], "code": "generation3d.geometry.document" }
+  ]
 }

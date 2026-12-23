@@ -1,5 +1,6 @@
 //! 🕹️ Layout play app: the editor app record, its default and constructor and the `ArtifactEditor` implementation with the dispatch, render, media and history hooks. See [`super`].
 
+use semio_s_artifact_layout_layout_engine::scene::cards;
 use super::*;
 
 
@@ -100,8 +101,8 @@ impl ArtifactEditor for LayoutPlayApp {
     type ConfigMutation = LayoutConfigMutation;
     type Draft = NoDraft;
     type DraftMutation = NoDraftMutation;
-    type Presence = semio_plugin::NoPresence;
-    type PresenceMutation = semio_plugin::NoPresenceMutation;
+    type Presence = semio_s_artifact_layout_layout_editor_commands::presence::LayoutPresence;
+    type PresenceMutation = semio_s_artifact_layout_layout_editor_commands::presence::LayoutPresenceMutation;
     type Transient = semio_plugin::NoTransient;
     type TransientMutation = semio_plugin::NoTransientMutation;
 
@@ -169,6 +170,11 @@ impl ArtifactEditor for LayoutPlayApp {
         }
         let operation = doc.operation().map_err(semio_plugin::kernel::ClipboardError::Refused)?;
         clipboard::paste(doc.snapshot, &page.id, fragment, placement, operation).map(Emit::mutations)
+    }
+
+    /// ⌨️ Every typed input carries its whole edit of the committed document, so it replaces the run's leaves.
+    fn original_typing_fold() -> semio_plugin::plugin_app_close_prelude::OriginalTypingFoldPolicy<Self::Mutation> {
+        semio_plugin::plugin_app_close_prelude::OriginalTypingFoldPolicy::ReplaceIncoming
     }
 
     /// 🏷️ Supplied wholesale by `app_commands!`'s generated `command_id()`.
@@ -385,7 +391,14 @@ impl ArtifactEditor for LayoutPlayApp {
         let mut emit = match (command, gumball_verb) {
             (_, Some(verb)) => gumball::transform(verb, doc, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids, None, _view_state.map(|view| layout_labels(view).frames_locked.as_str()))?.emit,
             (LayoutCommand::DeleteSelection(payload), None) => delete_selection::apply(payload, doc, cfg, interaction)?,
-            _ => retained_command_factories::dispatch_from_window(command, doc, cfg)?,
+            (LayoutCommand::DuplicateSelection(_), None) => {
+                let operation = doc.operation()?;
+                duplicate_selection::apply(doc.snapshot, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids, None, |id| operation.entity_id("frame", &format!("duplicate-selection:{id}")))?.0.emit(_view_state.map(|view| layout_labels(view).frames_skipped.as_str()))
+            }
+            _ => match retained_command_factories::arrangement(command, doc.snapshot, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids, semio_s_artifact_layout_layout_editor_commands::canvas::window_page_id(cfg.window), _view_state) {
+                Some(arranged) => arranged?,
+                None => retained_command_factories::dispatch_from_window(command, doc, cfg)?,
+            },
         };
         if let (LayoutCommand::FocusPreflightIssue(payload), Some(view)) = (command, _view_state) {
             emit.window_config_mutations.extend(focus_preflight_issue::frame_in_blueprint_windows(payload, doc.snapshot, view, semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::zoom::framing_revision(cfg.window.and_then(semio_s_artifact_layout_layout_editor_commands::canvas::window_framing_revision).unwrap_or_default(), doc.operation_optional(), payload.object_id.as_deref().unwrap_or("focusPreflightIssue"))));
@@ -496,10 +509,10 @@ impl ArtifactEditor for LayoutPlayApp {
             let prepared=if blueprint{
                 let config=blueprint::config::current(cfg);
                 let window_transient=blueprint::transient::current(transient);let notice=window_transient.export_report.as_deref().map(|report|report.lines(view_state.locale)).unwrap_or_default();
-                semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&semio_s_artifact_layout_layout_editor_commands::canvas::CanvasWindow{notice:&notice,..config.canvas()},Some(&window_transient),&LayoutInteractionSnapshot::from_interaction(interaction),canvas_mode(view_state))
+                semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&semio_s_artifact_layout_layout_editor_commands::canvas::CanvasWindow{notice:&notice,..config.canvas()},Some(&window_transient),&LayoutInteractionSnapshot::from_interaction(interaction).in_locale(view_state.locale),canvas_mode(view_state))
             }else{
                 let config=preview::config::current(cfg);
-                semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&config.canvas(),None,&LayoutInteractionSnapshot::from_interaction(interaction),canvas_mode(view_state))
+                semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&config.canvas(),None,&LayoutInteractionSnapshot::from_interaction(interaction).in_locale(view_state.locale),canvas_mode(view_state))
             };
             prepared.map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"layout original render preparation failed"))?;
             cx.consume_fuel(1);
@@ -507,8 +520,12 @@ impl ArtifactEditor for LayoutPlayApp {
         }
         if !work.advance(doc.snapshot,Some(doc),cx)?{return Ok(None);}
         let (surface,name)=if blueprint{(blueprint::LAYOUT_PLAY_SURFACE_BLUEPRINT,blueprint::canvas_name(view_state.locale))}else{(LAYOUT_PLAY_SURFACE_PREVIEW,preview::canvas_name(view_state.locale))};
+        cards::assign_refresh(doc.render_operation().map_or(0,|operation|operation.app_instance_id));
         work.take_tree(surface,name).map(Some).map_err(Into::into)
     }
+
+    fn mounted_ui_refresh_pending(instance_id:u32)->bool{cards::refresh_pending(instance_id)}
+    fn take_mounted_ui_refresh(instance_id:u32)->bool{cards::take_refresh(instance_id)}
 
 
     fn render_with_request_context(
@@ -525,6 +542,7 @@ impl ArtifactEditor for LayoutPlayApp {
         Self::render_body(body_key, doc, cfg, view_state, &blueprint::transient::current(transient), &LayoutInteractionSnapshot::from_interaction(interaction))
 
         })();
+        cards::assign_refresh(doc.render_operation().map_or(0, |operation| operation.app_instance_id));
         rendered.map(Some).map_err(Into::into)
         }
 

@@ -6600,6 +6600,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -8568,6 +8569,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-store-sync-folder"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async",
+ "semio-framework-hash",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-blob-identity",
+ "semio-os-store-space-member",
+ "semio-os-store-sync",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+]
+
+[[package]]
 name = "semio-os-store-sync-native"
 version = "0.1.0"
 dependencies = [
@@ -8575,24 +8591,22 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-async-sync",
  "semio-framework-diagnostic",
- "semio-framework-hash",
  "semio-framework-value",
  "semio-os-directory",
  "semio-os-directory-client",
- "semio-os-semio",
  "semio-os-services",
  "semio-os-spr",
  "semio-os-store-backbone",
- "semio-os-store-blob-identity",
  "semio-os-store-codec-registry",
  "semio-os-store-engine",
  "semio-os-store-engine-checkpoint-graph",
- "semio-os-store-space-member",
  "semio-os-store-sync",
+ "semio-os-store-sync-folder",
  "semio-os-store-text-io",
  "semio-os-vcs",
  "tokio",
  "tokio-tungstenite",
+ "ureq",
 ]
 
 [[package]]
@@ -12197,6 +12211,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-pack-json",
+ "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-framework-value-retirement-queue",

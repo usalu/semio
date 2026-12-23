@@ -132,6 +132,8 @@ pub fn build_accessibility_dump(engine: &semio_ui_wgpu_engine::Ui, requested: Op
                 append_canvas_outline_accessibility_nodes(tree, &mut nodes);
                 append_canvas_text_accessibility_node(tree, &mut nodes);
                 append_map_unavailable_accessibility_nodes(tree, &mut nodes);
+                append_map_chrome_accessibility_nodes(tree, &mut nodes);
+                append_paint_image_accessibility_nodes(tree, &mut nodes);
                 append_event_feed_accessibility_nodes(tree, &mut nodes);
                 append_world3d_accessibility_nodes(tree, &mut nodes);
                 append_graph_timeline_accessibility_nodes(tree, &mut nodes);

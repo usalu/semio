@@ -23,7 +23,7 @@ layout_window_config! {
 impl LayoutPreviewWindowConfig {
     /// 🪟️ The minimal inputs the shared canvas helpers read from this window; a read-only canvas switches no authoring chrome on.
     pub fn canvas(&self) -> CanvasWindow<'_> {
-        CanvasWindow { page_id: &self.active_page_id, camera: &self.camera, chrome: CanvasChrome::default(), framing: &self.framing, notice: &[] }
+        CanvasWindow { page_id: &self.active_page_id, camera: &self.camera, chrome: CanvasChrome::default(), rulers: false, framing: &self.framing, notice: &[] }
     }
 }
 

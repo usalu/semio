@@ -15,7 +15,7 @@ use semio_framework_artifact_playbook_playbook as playbook;
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use semio_s_artifact_forms_forms_snapshot::{forms_children_from_steps, forms_results_child, forms_steps};
+pub use semio_s_artifact_forms_forms_snapshot::{FormsResultsChild, FormsStructureChild, forms_children_from_steps, forms_results_child, forms_results_child_after, forms_steps, forms_structure_child, forms_structure_child_after};
 
 #[path = "🪞️mirror/🦀️.rs"]
 mod mirror;

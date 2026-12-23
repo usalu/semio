@@ -5,6 +5,9 @@ use semio_framework_job::OriginalJobFixtureCaller;
 use semio_framework_value::SharedUtf8;
 use serde_json::Value;
 
+#[path = "📚️registry/🦀️.rs"]
+mod registry;
+
 fn law(text: &str) -> Value {
     serde_json::from_str(text).expect("law fixture")
 }

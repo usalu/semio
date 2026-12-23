@@ -1,9 +1,10 @@
 //! 🔷️ Shape operators: primitives of the kernel and composed outlines.
 
+use super::direct::direct_operator;
 use super::geometry::{self, add, distance, polar, sub, times};
 use super::values::*;
 use flow_extension_sdk::authoring::{read_integer, read_number, read_text};
-use flow_extension_sdk::{immediate_operator, Affine2D, DrawingFontFamily, DrawingHandle, DrawingKernel, FillStyle, LineCap, LineJoin, StrokeStyle};
+use flow_extension_sdk::{Affine2D, DrawingFontFamily, DrawingHandle, DrawingKernel, FillStyle, LineCap, LineJoin, StrokeStyle};
 use neural_engine::EvalError;
 use semio_framework_2d::{PathSegment, Vec2};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
@@ -15,7 +16,7 @@ fn primitive(build: impl FnOnce(&mut flow_extension_sdk::DrawingStore) -> Result
     })
 }
 
-immediate_operator!(
+direct_operator!(
     /// ▭️ Axis-aligned rectangle.
     ShapeRect, |input| {
         let [x, y] = numbers(input, ["x", "y"])?;
@@ -24,7 +25,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ⬭️ Ellipse around a center.
     ShapeEllipse, |input| {
         let [cx, cy] = numbers(input, ["cx", "cy"])?;
@@ -33,7 +34,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ⚪️ Circle around a center.
     ShapeCircle, |input| {
         let [cx, cy] = numbers(input, ["cx", "cy"])?;
@@ -42,7 +43,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ╱️ Line between two points.
     ShapeLine, |input| {
         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
@@ -50,15 +51,15 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ⬡️ Closed polygon through points.
     ShapePolygon, |input| {
-        let corners = points(input, "points")?;
+        let corners = corners_of(input, "points", 3, "polygon", "ein Vieleck")?;
         primitive(|store| store.polygon(&corners))
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ⭐️ Star pointing upwards.
     ShapeStar, |input| {
         let center = numbers(input, ["cx", "cy"])?;
@@ -69,7 +70,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ▢️ Rectangle with rounded corners.
     ShapeRoundedRect, |input| {
         let [x, y] = numbers(input, ["x", "y"])?;
@@ -78,14 +79,14 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// 🍕️ Circular sector (pie slice).
     ShapeSector, |input| {
         let center = numbers(input, ["cx", "cy"])?;
         let r = size(input, "r")?;
-        let [start, sweep] = numbers(input, ["start", "sweep"])?;
+        let (start, sweep) = (radians(input, "start")?, radians(input, "sweep")?);
         if r == 0.0 || sweep == 0.0 {
-            return Err(refuse("a sector needs a radius and a sweep"));
+            return Err(refuse("a sector needs a radius and a sweep", "ein Kreissektor braucht einen Radius und einen Öffnungswinkel"));
         }
         if sweep.abs() >= TAU {
             return emit_path(&geometry::circle(center, r, sweep));
@@ -97,13 +98,13 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ⭕️ Ring between two circles.
     ShapeRing, |input| {
         let center = numbers(input, ["cx", "cy"])?;
         let (outer, inner) = (size(input, "outer")?, size(input, "inner")?);
         if inner >= outer {
-            return Err(refuse("inner must be smaller than outer"));
+            return Err(refuse("inner must be smaller than outer", "inner muss kleiner als outer sein"));
         }
         let mut segments = geometry::circle(center, outer, 1.0);
         if inner > 0.0 {
@@ -113,7 +114,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// ⬢️ Regular polygon with its first corner upwards.
     ShapeRegularPolygon, |input| {
         let center = numbers(input, ["cx", "cy"])?;
@@ -124,7 +125,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// 🌐️ Grid lines that divide a box into columns and rows.
     ShapeGrid, |input| {
         let [x, y] = numbers(input, ["x", "y"])?;
@@ -149,13 +150,13 @@ fn head(tip: Vec2, direction: Vec2, length: f64) -> Vec<PathSegment> {
     geometry::polyline(&[tip, add(base, half), sub(base, half)], true)
 }
 
-immediate_operator!(
+direct_operator!(
     /// ➡️ Arrow from a start to a tip.
     ShapeArrow, |input| {
         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
         let length = distance([x1, y1], [x2, y2]);
         if length == 0.0 {
-            return Err(refuse("an arrow needs two different points"));
+            return Err(refuse("an arrow needs two different points", "ein Pfeil braucht zwei verschiedene Punkte"));
         }
         let tip = size(input, "head")?.min(length);
         let direction = times(sub([x2, y2], [x1, y1]), 1.0 / length);
@@ -167,7 +168,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// 📏️ Dimension line with extension lines, arrow heads and the measured value.
     ShapeDimension, |input| {
         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
@@ -175,12 +176,12 @@ immediate_operator!(
         let height = size(input, "size")?;
         let decimals = read_integer(input, "decimals")?;
         if !(0..=9).contains(&decimals) {
-            return Err(refuse("decimals must be between 0 and 9"));
+            return Err(refuse("decimals must be between 0 and 9", "decimals muss zwischen 0 und 9 liegen"));
         }
-        let family = DrawingFontFamily::parse(read_text(input, "family")?).ok_or_else(|| refuse("unsupported font family"))?;
+        let family = DrawingFontFamily::parse(read_text(input, "family")?).ok_or_else(|| refuse("unsupported font family", "nicht unterstützte Schriftfamilie"))?;
         let length = distance([x1, y1], [x2, y2]);
         if length == 0.0 || height == 0.0 {
-            return Err(refuse("a dimension needs two different points and a size above zero"));
+            return Err(refuse("a dimension needs two different points and a size above zero", "eine Bemaßung braucht zwei verschiedene Punkte und eine Größe über null"));
         }
         let label = match read_text(input, "label")? {
             "" => format!("{length:.precision$}", precision = decimals as usize),

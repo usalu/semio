@@ -171,6 +171,17 @@ pub fn dispatch_accessibility_event(window_id: &str, window_generation: u64, nod
         }
         return Some(Vec::new());
     }
+    if let Some(host_id) = node_key.strip_suffix(".paint.images.toggle").filter(|_| scene_virtual_accessibility_node_id(node_key) == node_id) {
+        if UI_ENGINE.with(|cell| cell.borrow().surface_generation(window_id)) != Some(window_generation) {
+            return None;
+        }
+        if matches!(event, semio_ui_wgpu_events::AccessibilityUiEvent::Activate) {
+            if let Some(notice) = semio_renderer_wgpu_scene_state::paint_image_notice(window_id, host_id) {
+                crate::scene_interaction::press_paint_loading(input, window_id, window_generation, &notice.surface_key);
+            }
+        }
+        return Some(Vec::new());
+    }
     let map_retry = UI_ENGINE.with(|cell| {
         let engine = cell.borrow();
         if engine.surface_generation(window_id) != Some(window_generation) {
@@ -414,6 +425,11 @@ fn row_control_kind(component: &ui_contract::Component) -> &'static str {
             ui_contract::InputKind::Date => "date",
             ui_contract::InputKind::Color => "color",
             ui_contract::InputKind::File => "file",
+            ui_contract::InputKind::Email => "email",
+            ui_contract::InputKind::Url => "url",
+            ui_contract::InputKind::Tel => "tel",
+            ui_contract::InputKind::Time => "time",
+            ui_contract::InputKind::DateTime => "dateTime",
         },
         ui_contract::Component::Button(_) => "button",
         ui_contract::Component::Toggle(_) => "toggle",

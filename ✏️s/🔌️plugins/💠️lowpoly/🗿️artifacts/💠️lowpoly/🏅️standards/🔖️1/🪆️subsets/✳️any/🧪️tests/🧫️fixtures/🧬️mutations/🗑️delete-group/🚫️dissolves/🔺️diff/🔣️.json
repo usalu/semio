@@ -1,0 +1,15 @@
+{
+  "groups": {
+    "removed": [
+      {
+        "id": "grp-boat",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "objects": null,
+  "schema": null
+}

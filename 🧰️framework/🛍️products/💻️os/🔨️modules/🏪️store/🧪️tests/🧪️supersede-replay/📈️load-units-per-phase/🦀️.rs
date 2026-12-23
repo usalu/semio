@@ -1,5 +1,33 @@
-/// 🚪️ Saves a pair of `count` edits and opens it under the law's grant, printing the units and time of every phase.
-async fn open_saved_pair(law: &serde_json::Value, turn: &str, count: u64) -> std::collections::BTreeMap<String, (u64, std::time::Duration)> {
+/// 🧮️ One measured opening of a saved pair: the hydration steps and time of every phase, and why it stopped short.
+#[derive(Default)]
+struct Opening {
+    units: u64,
+    spent: std::time::Duration,
+    phases: std::collections::BTreeMap<String, (u64, std::time::Duration)>,
+    stopped: Option<String>,
+}
+
+/// 🎛️ The turn grants and history lengths to measure: the law's own, or those `SEMIO_LOAD_GRANT` (a grant name or `items,copy,capacity,release,depth`) and `SEMIO_LOAD_EDITS` (`3,50`) choose for a built test program.
+fn load_cases(law: &serde_json::Value, edits: &serde_json::Value) -> (Vec<(String, RetainedCloneGrant)>, Vec<u64>) {
+    let grant = |numbers: [usize; 5]| RetainedCloneGrant { maximum_items: numbers[0], maximum_copy_bytes: numbers[1], maximum_capacity_bytes: numbers[2], maximum_release_bytes: numbers[3], maximum_depth: numbers[4] };
+    let named = |name: &str| grant(["items", "copyBytes", "capacityBytes", "releaseBytes", "depth"].map(|key| usize::try_from(law["grants"][name][key].as_u64().expect("the law names this grant")).unwrap()));
+    let grants = match std::env::var("SEMIO_LOAD_GRANT") {
+        Ok(chosen) if chosen.contains(',') => {
+            let numbers = chosen.split(',').map(|number| number.trim().parse().expect("a grant number")).collect::<Vec<usize>>();
+            vec![(chosen.clone(), grant(numbers.try_into().expect("five grant numbers")))]
+        }
+        Ok(chosen) => vec![(chosen.clone(), named(&chosen))],
+        Err(_) => law["grants"].as_object().unwrap().keys().map(|name| (name.clone(), named(name))).collect(),
+    };
+    let edits = match std::env::var("SEMIO_LOAD_EDITS") {
+        Ok(chosen) => chosen.split(',').map(|count| count.trim().parse().expect("an edit count")).collect(),
+        Err(_) => edits.as_array().unwrap().iter().map(|count| count.as_u64().unwrap()).collect(),
+    };
+    (grants, edits)
+}
+
+/// 🚪️ Saves a pair of `count` edits and opens it under one turn grant, printing the units and time of every phase it reached.
+async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, by_head: bool) -> Opening {
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test.member".into(), standard: "1".into(), subset: "*".into() };
     let mut envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "load-units", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     envelope.dialect = Some(dialect.clone());
@@ -7,75 +35,122 @@ async fn open_saved_pair(law: &serde_json::Value, turn: &str, count: u64) -> std
     for _ in 0..count {
         apply(&mut store, vec![add(1)]).await;
     }
-    let files = print_document_pack(store.envelope()).await.expect("pair prints");
+    let files = if by_head { store.snapshot_pack().await } else { print_document_pack(store.envelope()).await }.expect("pair prints");
     let history = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
     let (operation, generation) = (semio_framework_job::OperationId(3), semio_framework_job::Generation(5));
     let mut hydration = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_pack(files.pack.clone(), history, PersistedDocumentHydrationIdentity { id: "load-units".into(), dialect: Some(dialect) }, None, "demo/v1".into(), fixture_demo_owners(), operation, generation, u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 0 }, store.local_actor_id().clone());
-    let bytes = |key: &str| usize::try_from(law["grants"][turn][key].as_u64().unwrap()).unwrap();
-    let grant = RetainedCloneGrant { maximum_items: bytes("items"), maximum_copy_bytes: bytes("copyBytes"), maximum_capacity_bytes: bytes("capacityBytes"), maximum_release_bytes: bytes("releaseBytes"), maximum_depth: bytes("depth") };
-    let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: bytes("depth") };
+    if by_head {
+        let head = semio_os_store_text_io::text_format::current_history_head(&files.spr).await.expect("the saved pair carries its head");
+        let snapshot = <DemoSnapshot as ArtifactPack>::decode_pack(&head.state.snapshot).expect("the head snapshot decodes");
+        assert!(hydration.open_from_head(HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) }), "hydration takes the head");
+    }
+    let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: grant.maximum_depth };
     let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation, generation, stock, || Some(1), u64::MAX, 1 << 50);
-    let mut phases = std::collections::BTreeMap::<String, (u64, std::time::Duration)>::new();
-    let mut units = 0u64;
+    let mut opening = Opening::default();
     let mut hydrated = None;
     let started = std::time::Instant::now();
     let mut idle = 0u64;
-    while units < 50_000_000 {
+    while hydrated.is_none() && opening.stopped.is_none() {
         let phase = format!("{:?}", hydration.phase);
         let before = std::time::Instant::now();
-        let step = caller.turn(grant, |cx| Ok(hydration.step(cx, grant))).expect("one original hydration turn");
-        units += 1;
+        let step = caller.turn(grant, |cx| Ok(hydration.step(cx, grant)));
+        opening.units += 1;
         idle = if caller.receipt() == semio_framework_value::retained_clone::RetainedCloneProgress::default() { idle + 1 } else { 0 };
-        assert!(idle < 10_000, "{count} edits: phase {phase} stopped progressing after {units} units; retained owner {:?}", hydration.remaining_owner());
-        let row = phases.entry(phase.clone()).or_default();
+        let row = opening.phases.entry(phase.clone()).or_default();
         row.0 += 1;
         row.1 += before.elapsed();
         match step {
-            PersistedDocumentHydrationStep::Pending(_) => {}
-            PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Store(store)) => {
-                hydrated = Some(*store);
-                break;
+            Ok(PersistedDocumentHydrationStep::Pending(_)) if idle < 10_000 && opening.units < 50_000_000 => {}
+            Ok(PersistedDocumentHydrationStep::Pending(_)) => {
+                let capacity = std::mem::size_of::<<DemoMutation as protocol::io::OpBinaryReceiving>::Receiving>();
+                let demand = semio_framework_job::OriginalConstructionDemand { items: 1, copy_bytes: capacity + 2 * std::mem::size_of::<Option<Box<<DemoMutation as protocol::io::OpBinaryReceiving>::Receiving>>>(), capacity_bytes: capacity, release_bytes: 0, depth: 2 };
+                let floor = semio_framework_job::original_construction_step_floor::<Box<<DemoMutation as protocol::io::OpBinaryReceiving>::Receiving>>(demand);
+                opening.stopped = Some(format!("{} in {phase}; retained owner {:?}; {}; one mutation admission needs at least {floor:?}", if idle < 10_000 { "unit limit" } else { "no progress" }, hydration.remaining_owner(), hydration.diagnostic()));
             }
-            PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Envelope(_)) => panic!("a store hydration hands out a store"),
-            PersistedDocumentHydrationStep::Rejected(diagnostic) => panic!("hydration refused {count} edits after {units} units: {diagnostic:?}; original failure {:?}; original context failure {:?}; phases {phases:?}", hydration.original_failure.as_ref(), hydration.original_context_failure.as_ref()),
+            Ok(PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Store(store))) => hydrated = Some(*store),
+            Ok(PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Envelope(_))) => panic!("a store hydration hands out a store"),
+            Ok(PersistedDocumentHydrationStep::Rejected(diagnostic)) => opening.stopped = Some(format!("refused in {phase}: {diagnostic:?}; {:?}; {:?}; {}", hydration.original_failure.as_ref(), hydration.original_context_failure.as_ref(), hydration.diagnostic())),
+            Err(failure) => opening.stopped = Some(format!("turn failed in {phase}: {failure:?}; {}", hydration.diagnostic())),
         }
     }
-    caller.retire(grant);
-    eprintln!("{turn}: edits {count}: pack {} bytes, spr {} bytes, {units} units in {:?}", files.pack.len(), files.spr.len(), started.elapsed());
-    for (phase, (steps, spent)) in &phases {
+    opening.spent = started.elapsed();
+    match hydrated {
+        Some(hydrated) => {
+            caller.retire(grant);
+            let hydrated = ArtifactStore(hydrated, Some(close_test_store::<DemoSnapshot, DemoMutation>));
+            if hydrated.snapshot_ref().n != Some(i32::try_from(count).unwrap()) || hydrated.0.content_revision() != store.0.content_revision() {
+                opening.stopped = Some("the opened document differs from the saved one".into());
+            }
+        }
+        None => {
+            std::mem::forget(hydration);
+            std::mem::forget(caller);
+        }
+    }
+    eprintln!("{turn}: edits {count}: pack {} bytes, spr {} bytes, {} units in {:?}, stopped: {}", files.pack.len(), files.spr.len(), opening.units, opening.spent, opening.stopped.as_deref().unwrap_or("no"));
+    for (phase, (steps, spent)) in &opening.phases {
         eprintln!("    {phase}: {steps} units, {spent:?}");
     }
-    let hydrated = ArtifactStore(hydrated.expect("hydration converges"), Some(close_test_store::<DemoSnapshot, DemoMutation>));
-    assert_eq!(hydrated.snapshot_ref().n, Some(i32::try_from(count).unwrap()));
-    assert_eq!(hydrated.0.content_revision(), store.0.content_revision());
-    phases
+    opening
 }
 
 /// 📈️ What opening a saved pair costs: the hydration steps of every phase for histories of growing length.
 #[semio_framework_async_macros::async_test]
 async fn load_units_per_phase_of_a_saved_pair() {
     let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    for turn in law["grants"].as_object().unwrap().keys() {
+    let (grants, edits) = load_cases(&law, &law["edits"]);
+    let bound = law["foldPerEditGrowthBound"].as_f64().unwrap();
+    let mut failures = Vec::new();
+    for (turn, grant) in grants {
         let mut folds = Vec::<(u64, u64)>::new();
-        for count in law["edits"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap()) {
-            folds.push((count, open_saved_pair(&law, turn, count).await.get("Fold").map_or(0, |row| row.0)));
+        for by_head in [false, true] {
+            for &count in &edits {
+                let label = if by_head { format!("{turn} by head") } else { format!("{turn} by replay") };
+                let opening = open_saved_pair(&turn, grant, count, by_head).await;
+                eprintln!("{label}: edits {count}: {} units in {:?}", opening.units, opening.spent);
+                match opening.stopped {
+                    Some(reason) => failures.push(format!("{label}: {count} edits: {reason}")),
+                    None if !by_head => folds.push((count, opening.phases.get("Fold").map_or(0, |row| row.0))),
+                    None => {}
+                }
+            }
         }
-        let per_edit = folds.windows(2).map(|pair| (pair[1].1 as f64 - pair[0].1 as f64) / (pair[1].0 - pair[0].0) as f64).collect::<Vec<_>>();
-        let bound = law["foldPerEditGrowthBound"].as_f64().unwrap();
-        for pair in per_edit.windows(2).skip(1) {
-            assert!(pair[1] <= pair[0] * bound, "{turn}: fold cost per edit grows with the history: {folds:?} give {per_edit:?} units per edit");
+        let per_edit = folds.windows(2).map(|pair| (pair[1].1 as f64 - pair[0].1 as f64) / (pair[1].0 as f64 - pair[0].0 as f64)).collect::<Vec<_>>();
+        if per_edit.windows(2).skip(1).any(|pair| pair[1] > pair[0] * bound) {
+            failures.push(format!("{turn}: fold cost per edit grows with the history: {folds:?} give {per_edit:?} units per edit"));
         }
     }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 /// 📇️ A saved pair carries its head: opening a long history costs about what opening a short one costs.
 #[semio_framework_async_macros::async_test]
 async fn opening_a_saved_pair_costs_nearly_the_same_for_any_history_length() {
     let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    let mut totals = Vec::new();
-    for count in law["headOpening"]["edits"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap()) {
-        totals.push(open_saved_pair(&law, "production", count).await.values().map(|row| row.0).sum::<u64>());
-    }
+    let (grants, edits) = load_cases(&law, &law["headOpening"]["edits"]);
     let bound = law["headOpening"]["growthBound"].as_f64().unwrap();
-    assert!((totals[1] as f64) <= totals[0] as f64 * bound, "opening grows with the history: {totals:?} units");
+    let (turn, grant) = grants.into_iter().find(|(turn, _)| turn != "minimum").expect("a production grant");
+    let mut openings = Vec::new();
+    for &count in &edits {
+        openings.push(open_saved_pair(&turn, grant, count, true).await);
+    }
+    assert!(openings.iter().all(|opening| opening.stopped.is_none()), "every length opens");
+    let totals = openings.iter().map(|opening| opening.units).collect::<Vec<_>>();
+    assert!((totals[totals.len() - 1] as f64) <= totals[0] as f64 * bound, "opening grows with the history: {totals:?} units");
+}
+
+/// 📇️ A hydration that opens a saved pair by its head hands out the store a replaying one does, in fewer units. Both
+/// openings are checked against the saved document's state and revision.
+#[semio_framework_async_macros::async_test]
+async fn hydration_by_head_equals_hydration_by_replay_for_fewer_units() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let (grants, edits) = load_cases(&law, &law["headAgainstReplay"]);
+    for (turn, grant) in grants {
+        for &count in &edits {
+            let replayed = open_saved_pair(&turn, grant, count, false).await;
+            let headed = open_saved_pair(&turn, grant, count, true).await;
+            assert_eq!((replayed.stopped.as_deref(), headed.stopped.as_deref()), (None, None), "{turn}: {count} edits");
+            assert!(headed.units < replayed.units, "{turn}: {count} edits open in {} units by head and {} by replay", headed.units, replayed.units);
+        }
+    }
 }

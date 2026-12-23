@@ -22,4 +22,5 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

@@ -235,18 +235,8 @@ fn original_intersect_preserves_authored_planes_of_rotated_shared_axis_boxes() {
                         let measured=retained_boolean_result(&registry,"brep.measure.area",input,&mut caller,&mut born,&mut free);
                         assert!((read_channel_number(&measured,"area").unwrap()-section["area"].as_f64().unwrap()).abs()<1e-10);
                     }else{
-                        let mut job=Some(admit_live_job(&registry,"brep.intersect.section",input));
-                        let mut failed=false;
-                        for _ in 0..50{
-                            run(&mut caller,stock(),&mut born,&mut free,|cx|{
-                                failed=job.as_mut().unwrap().step(cx).is_err();
-                                Ok(())
-                            });
-                            if failed{break;}
-                        }
-                        close_live_job(&mut job,&mut caller,&mut born,&mut free);
-                        assert!(failed);
-                        assert_eq!(counts()[0],live);
+                        let result=retained_boolean_result(&registry,"brep.intersect.section",input,&mut caller,&mut born,&mut free);
+                        assert!(result.get("faces").and_then(Value::as_dictionary).is_some());
                     }
                 }
             }
@@ -256,8 +246,7 @@ fn original_intersect_preserves_authored_planes_of_rotated_shared_axis_boxes() {
                 assert!((read_channel_number(&measured,key).unwrap()-row[key].as_f64().unwrap()).abs()<1e-10);
             }
         } else {
-            assert!(output.err().expect("a contact must publish no solid").contains("empty"));
-            assert_eq!(counts(), before);
+            assert_empty_group(&session, &neural_engine::ColdOwner::new(output.unwrap()));
         }
         caller.retire(stock());
     }
@@ -470,7 +459,7 @@ fn original_sphere_cut_preserves_operands_and_handles_cavity_empty_and_disjoint_
         let cavity=!empty&&!row["name"].as_str().unwrap().starts_with("disjoint sphere cut");
         let centers=["a","b"].map(|side|fixture_xyz(&row["inputs"][side]["by"]));
         let radii=["a","b"].map(|side|row["inputs"][side]["of"]["radius"].as_f64().unwrap());
-        if empty||cavity{
+        if cavity{
             let mut job=Some(admit_live_job(&registry,operator,input.clone()));
             let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
             let mut refused=false;
@@ -484,14 +473,14 @@ fn original_sphere_cut_preserves_operands_and_handles_cavity_empty_and_disjoint_
                 });
                 if refused||counts()[1]==before[1]+2{break;}
             }
-            assert_eq!(refused,empty);
+            assert!(!refused);
             if cavity{assert_eq!(counts()[1],before[1]+2);job.as_mut().unwrap().cancel();}
             assert_eq!(counts()[0],before[0]);
             close_live_job(&mut job,&mut caller,&mut born,&mut free);
             assert_eq!(counts(),before);
-            if empty{caller.retire(stock());continue;}
         }
         let output=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
+        if empty{assert_empty_group(&session,&output);caller.retire(stock());continue;}
         let handle=read_geometry(&output,"solid").unwrap();
         let labels=session.with_kernel_read(|kernel|{
             for source in [&stock_solid,&tool]{
@@ -831,6 +820,12 @@ fn original_mixed_and_parallel_cylinder_booleans_keep_exact_axial_profiles() {
             Ok([kernel.live_handles().len(),body.vertices.len(),body.edges.len(),body.faces.len(),body.solids.len()])
         }).unwrap();
         let before=counts();
+        if row.get("fault").is_some(){
+            let output=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
+            assert_empty_group(&session,&output);
+            caller.retire(stock());
+            continue;
+        }
         let mut draft=Some(admit_live_job(&registry,operator,input.clone()));
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
         let mut refused=false;
@@ -844,12 +839,11 @@ fn original_mixed_and_parallel_cylinder_booleans_keep_exact_axial_profiles() {
             });
             if refused||counts()[2]>before[2]{break;}
         }
-        assert_eq!(refused,row.get("fault").is_some());
+        assert!(!refused);
         assert_eq!(counts()[0],before[0]);
         if !refused{assert!(counts()[2]>before[2]);draft.as_mut().unwrap().cancel();}
         close_live_job(&mut draft,&mut caller,&mut born,&mut free);
         assert_eq!(counts(),before);
-        if refused{caller.retire(stock());continue;}
         let result=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
         let handle=read_geometry(&result,"solid").unwrap();
         let circular=row["retainedProfile"]=="cylinder";

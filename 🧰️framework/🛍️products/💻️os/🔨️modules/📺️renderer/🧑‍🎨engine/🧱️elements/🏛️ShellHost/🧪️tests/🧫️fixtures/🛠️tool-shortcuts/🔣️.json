@@ -44,6 +44,7 @@
     { "name": "a non-editing grid cell lets the key through", "mode": "table", "event": { "key": "a" }, "focus": "gridcell", "expected": "append" }
   ],
   "shiftedDigitChords": [
+    { "layout": "de-CH", "chord": "mod+shift+]", "event": { "key": "!", "code": "BracketRight", "ctrlKey": true, "shiftKey": true }, "matches": true },
     { "layout": "us", "chord": "mod+shift+]", "event": { "key": "}", "code": "BracketRight", "ctrlKey": true, "shiftKey": true }, "matches": true },
     { "layout": "us", "chord": "mod+shift+[", "event": { "key": "{", "code": "BracketLeft", "metaKey": true, "shiftKey": true }, "matches": true },
     { "layout": "us", "chord": "mod+shift+]", "event": { "key": "{", "code": "BracketLeft", "ctrlKey": true, "shiftKey": true }, "matches": false },

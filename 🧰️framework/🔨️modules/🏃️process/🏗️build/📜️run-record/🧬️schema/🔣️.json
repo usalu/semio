@@ -60,7 +60,11 @@
         "reapIntervalMilliseconds": 30000,
         "reapMarkerFile": ".reaped",
         "reapLockFile": ".reap.lock",
-        "ownerToleranceMilliseconds": 3000
+        "ownerToleranceMilliseconds": 3000,
+        "activeDirectory": ".active",
+        "maximumActiveClaimBytes": 256,
+        "failureReadChunkBytes": 65536,
+        "failureLineMaximumBytes": 16384
       }
     },
     "Messages": {

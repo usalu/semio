@@ -2,6 +2,113 @@
 
 State 2026-12-23: source changed, TypeScript partly tested, Rust partly tested, nothing installed.
 
+## For the next installer (state 23 December, evening)
+
+This section is current; the older "Install" sections below are history. Do not use `repo run repo-mcp:install` (it moves the build store, blocker `g1-m20-541`).
+
+- **State:** all changes are in the shared tree and nothing of them is in a binary. TypeScript is live for new launches; the Rust side needs an install. Active generation: `81fa7587…` (published 06:31, holds the first round of this work, not the later follow-ups). `.cache/b/r/m` inode 92649592.
+- **Tests passed:** Rust decision, run request and run admission 123 of 124, then the one failed fixture fixed (backing model and pressure charge 4 of 4). TypeScript pressure charge 5 of 5, growth loan 14 of 14 and the other affected files. Still failing and not from this work: blockers `g1-m20-578` (four TypeScript files), `g1-m20-523` (broker). The Rust tests of the other machines' changes that a build would take in were not run.
+- **Steps:**
+  1. `python3 <ticket>/unit-resolve.py` must report `0 gaps` (at 18:50 it reports two missing `companion` test crates of the framework workspace). Note `stat -f %i .cache/b/r/m`.
+  2. From the checkout root: `SEMIO_LANGUAGE=en repo capacity run --memory=2457 --jobs=2 -- repo <ticket>/unit-memory-activate/📜️script.ts build`. `unit-build-when-room.sh` does the same and puts the request first in line; use it only with a go-ahead.
+  3. `SEMIO_LANGUAGE=en repo <ticket>/unit-memory-activate/📜️script.ts activate`. This command has never been run. It performs the installer's checks and publishes; no daemon staging, no fleet publication, no graph service start.
+  4. `repo capacity status` answers, running builds continue, a new small run uses the new calculation, the inode is unchanged.
+- **Way back** to `81fa7587…`: the command under "Way back" below.
+- **Why it has not passed:** blocker `g1-m20-610`. Any write to a source of the CLI or to `Cargo.lock` during the 10 to 30 minutes of the build aborts it.
+- **After installing:** do not run `repo replica run` with the new `repo` (blocker `g1-m20-475`).
+- **Open:** the compiler settings measurement for the large editor test parts, and an install script that does not end with a graph service start.
+
+## All files changed in the shared tree (ticket summary)
+
+Changed by this work (unit-memory):
+
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔐️unit-locks/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔐️unit-locks/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔐️unit-locks/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🪶️metadata-unit/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🪶️metadata-unit/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🪶️metadata-unit/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/📈️growth/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧱️grant-timeout/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🌡️pressure/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📜️protocol/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🤲️lend/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/cargo-tools.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📈️peaks/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/quoted-ask.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📌️top-mark/🧫️fixtures/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📌️top-mark/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📌️top-mark/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📌️top-mark/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⛓️growth-loan/🧫️fixtures/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⛓️growth-loan/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⛓️growth-loan/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⛓️growth-loan/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💳️pressure-charge/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💳️pressure-charge/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💳️pressure-charge/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💳️pressure-charge/🐍️guarantee.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🗜️backing-model/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🗜️backing-model/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎟️lane-loan/🌱️growth.test.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎢️ramp-slots/🧫️live-sample.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🏞️broker-spare/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️elastic-largest-fit/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️elastic-largest-fit/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️blockers/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️blockers/🧫️fixtures/placeholder-guard.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪨️unit-peak/🧫️fixtures.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/selection-quote.test.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/selection-peak.test.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🐍️oracle/peak-hint.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🐍️oracle/selection-peak.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🐍️oracle/reduced-start.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-lineage.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/selection-peak.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/reduced-start.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🧪️tests/🔌️growth.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/⏳️admit/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔁️refused-unit/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json`
+
+Fetched unchanged from g1-m07 (not my work, see `taken-from-g1-m14.md`):
+
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🦀️.rs`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧬️schema/🔣️.json`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧪️tests/🦀️.rs`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧫️fixtures/🔣️.json`
+
+Ticket folder: `unit-memory-wait.md`, `unit-memory-activate/📜️script.ts`, `unit-build-when-room.sh`, `unit-resolve.py`, `unit-tree-watch.py`, `unit-argv-capture.py`, `unit-placement-probe.ts`; appended to `frozen-copy.md` and `taken-from-g1-m14.md`.
+
 ## Cause, with numbers
 
 - The unit history key ignored the emit kind. A `check --test` unit (`…|host|dev|lib`) was forecast from codegen `cargo test` peaks: `2d_diff` 3175 MB, `pin_slot` 3258 MB, `mut_any` 3191 MB (about 3.8 GB predicted), against a 1914 MB grant. Spare memory was -379 MB, so the growth could not be served.
@@ -159,3 +266,70 @@ Not changed:
 - Overtaking and its bound are the existing queue rules; with the head requiring one unit they were not changed.
 
 Second pass of process 921: the only rerun inside one process is the retry after a warden cancel (`settle_with_retry`), which repeats the whole workspace. 7 of 960 recent runs had a second pass. The first pass shows a test failure and no compile failure, and no cancel record of it is left, so the trigger is unproven. With this change a retry asks for one unit, not the measured peak. Skipping the retry when all tests ran needs the outcome of the first pass, which the capacity command does not read; not done.
+
+## Follow-up: compressor charge on macOS and runs that wait only for growth
+
+### Cause
+- The sampler credits no compressor page as available on darwin, but the decision still took the credited share back while pressure was normal: 750 basis points, 1228 MB on the 16 GB host. Now nothing is credited or taken back on darwin (decision in TypeScript and both Rust copies, TypeScript sampler like the Rust one). Swap above its tolerance is still charged.
+- Two runs that each waited only for their own growth blocked each other. After the 120 s deadlock window one of them now keeps its booking (prioritised, else oldest); the others are booked at what they hold. Nothing is preempted or cancelled.
+
+### Tests
+- TypeScript: pressure charge 5/5, growth loan 14/14.
+- Rust (decision, run request, run admission): 123 of 124; the one failure was the backing-model fixture that named darwin for a credited sample. After the fixture change backing-model and pressure charge: 4/4.
+
+### Install without moving the build store (decided by the coordinator)
+`repo run repo-mcp:install` is not used: it plans Nx storage and ends with a graph service start, and either one renames `.cache/b/r/m` while it holds no image.
+
+1. Note `stat -f %i .cache/b/r/m` (before: 92649592).
+2. In `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp`: `SEMIO_LANGUAGE=en SEMIO_BUILD_MODE=release repo ./📜️script.ts build`.
+3. From the checkout root: `SEMIO_LANGUAGE=en repo <this ticket>/unit-memory-activate/📜️script.ts activate` (every check of the installer and the publish command; no daemon staging, no fleet publication, no graph service start).
+4. Check: `repo capacity status` answers, running builds continue, a new small run uses the new calculation, the folder number is unchanged.
+
+Why the build leaves `.cache/b/r` alone: the direct script launch opens no Nx storage and no runtime-entry store; the release compile takes the registered compiler image `~/.l/3f08/x/p-16c1dec9`, and the Rust partition is opened only when that image does not resolve. It resolves (`unit-placement-probe.ts`: committed and present).
+
+### Way back
+Previous generation `81fa7587a7212b3eb2ed07de3191c7e8eee03f82149bead218e8366f8e1097a1` stays on disk. To select it again (not executed):
+
+```sh
+~/.local/share/semio/repo/g/81fa7587a7212b3eb2ed07de3191c7e8eee03f82149bead218e8366f8e1097a1/repo --semio-publish-installation 9ac6b1e8d6345328fc738c203a9eb0bae25498945d636cce6cdcae5aa4893417 release 1cc07701628c951807e3faa16c89d24eb0cb308aa8ecb6c4d773ca6b5d9b1500 --user-path
+```
+
+### What the new build takes in besides these changes
+Changed native sources since the installed cut, by modification time: broker (05:33, mine), five `Cargo.toml` files (05:51 to 08:04), sidecar and land schemas (09:33 to 13:56), CAS reclaim of packed objects (13:41), replica engine field `unchecked` with its use in publish (14:32). Each reads as complete; the Rust tests of those peer changes were not run.
+
+### Build attempt, 23 December (not installed)
+- `repo ./📜️script.ts build` refuses a launch by path ("Original parent Script process invocation required"). The build runs through `<this ticket>/unit-memory-activate/📜️script.ts build`: the root entry `runRepoScriptMain` with the declared caller of `repo-mcp:build`, under `repo capacity run --memory=2457 --jobs=2`. The same file's `activate` replaces step 3 above.
+- The build compiled and failed: `semio-framework-replica-engine` E0124, field `unchecked` declared twice (`⚙️engine/🦀️.rs` lines 70 and 139). Unchanged from 14:32 to 15:31, also in commit `efdf149e6634`; g1-server and 13 other origins hold the same bytes, g1-m03 a different large version, g1-m04 and g1-m05 an older one. No complete newer version was found.
+- A clean copy cannot be built properly: the compiler image belongs to the checkout path (`repositoryShortRootV1`), so a copy needs a second 16 GiB image (19 GB free) and new stores, or an override that lets the copy borrow those of the real checkout.
+- Installed generation is still `81fa7587…`; `.cache/b/r/m` is unchanged (92649592).
+
+### TypeScript tests after the change
+- Fixtures that model a credited sample now name `linux`: pressure charge, backing model, lane loan, ramp slots, broker spare, elastic largest fit, blockers, unit peak. All of these pass, as do the other affected files.
+- Still failing, with the same counts before and after that fixture change: warden hold 3 of 7, essential 1 of 10. `zz-parent-grant` and `followup` fail as well; they have no compressed memory. Whether these four failed before this work is unproven.
+
+## Open TypeScript tests: pre-existing or not (23 December, afternoon)
+
+Method: `git archive a654c062bcc5` (22 December 16:01, before this work) into the scratchpad, `node_modules` cloned, every link pointing into the real tree removed or repointed into the copy; run with `repo tools exec --cwd=<copy> bun -- test <file>`.
+
+| File | Before | Result |
+|---|---|---|
+| essential | 9 pass, 1 fail (`dependency-ensure`) | pre-existing |
+| warden-hold | 4 pass, 3 fail (same three names) | pre-existing |
+| followup | 10 pass, 1 fail (`e2e run, envelope declared`) | pre-existing |
+| zz-parent-grant | not run in the copy (it starts `repo cargo`) | `Compiler partition custody refused: Invalid` from the installed binary; same refusal in run 20261223T013040873Z, before the install of 06:31; the same metadata call outside test-file exits 0 |
+
+None of the four is fixed here: none is caused by this work. Reported as one blocker.
+
+Tree watcher for the next build: `unit-tree-watch.py` in this folder.
+
+## Second build attempt, 23 December (not installed)
+
+The tree was consistent at 15:57. The build queued at 15:59, was put first at 16:40:58 (after the wfc2d check, pid 49409, ended), was admitted with 2457 MB and compiled 179 artifacts. It ended with exit 1, `source-drift`: `🧰️framework/🔨️modules/🧵️job/🏭️construction/🦀️.rs` was edited (17:16) during the compile. Nothing was activated, `.cache/b/r/m` stayed 92649592, the priority ended with the request. 50 sources of the CLI closure differ from the installed cut.
+
+## Further build attempts, 23 December evening (not installed)
+
+- 17:28: unresolved module, `🧵️job/🚧️turn-verdict` had not arrived (fetched unchanged from g1-m07, see `taken-from-g1-m14.md`).
+- 17:38: the host refused the 2457 MB grant; queued again, admitted, and failed at 17:54 in `semio-framework-job`: `🧵️job/🦀️.rs` (17:45) imports six fault injection names that `🚧️turn-verdict/🦀️.rs` does not define on any machine.
+- From now on the coordinator gives the gap for the next build; no priority is set. `unit-build-when-room.sh` is not to be started unasked: it queues first in line by itself.
+- Nothing is activated; generation `81fa7587…` is active, `.cache/b/r/m` is 92649592.
+- 18:37 to 18:46, in the gap after the grid2d run (tree complete, put first): `Original Cargo fetched registry changed during consumption`, after 5 snapshot retries. The root `Cargo.lock` was rewritten at 18:46:46; who wrote it is not known. No rustc error. Stopped after this one attempt as agreed.

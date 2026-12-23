@@ -39,8 +39,9 @@ impl<M:Sync> ArtifactOriginalOperationBytes<M>{
     pub fn admit_paged(source:&mut Option<RetainedOwnedProjection<M>>,wire:ArtifactOperationWire<M>,maximum_payload:usize,maximum_capacity:usize,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let owner=Self::admit(source,wire,maximum_payload,maximum_capacity,grant)?;Ok(owner.map(|(mut owner,p)|{owner.paged=true;(owner,p)}))}
 
     pub fn payload_ready(&self)->bool{self.phase==5&&!self.closing}
+    pub fn output_len(&self)->usize{self.output.len()}
     pub fn payload_len(&self)->Result<usize,ValueError>{if !self.paged||!self.payload_ready(){return Err(invalid())}Ok(self.output.len())}
-    pub fn read_payload(&self,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let length=self.payload_len()?;if offset>length{return Err(invalid())}let count=(length-offset).min(output.len());for(index,byte)in output[..count].iter_mut().enumerate(){*byte=self.output.byte_at(offset+index).ok_or_else(invalid)?;}Ok(count)}
+    pub fn read_payload(&self,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let length=self.payload_len()?;if offset>length{return Err(invalid())}let count=(length-offset).min(output.len());if self.output.read(offset,&mut output[..count])!=count{return Err(invalid())}Ok(count)}
 
     /// 📋️ Borrows the initialized original output extent before its exact protocol transfer.
     pub fn bytes(&self)->Option<&[u8]>{if self.phase==5&&!self.closing{self.output.contiguous_prefix()}else{None}}
@@ -64,26 +65,38 @@ impl<M:Sync> ArtifactOriginalOperationBytes<M>{
         d.copy_bytes=d.copy_bytes.checked_add(size_of::<usize>()*2+size_of::<u8>()).ok_or_else(invalid)?;d.depth=d.depth.max(1);Ok(d)
     }
 
-    /// ✍️ Advances one actual bounded native action; its embedding original issuer owns the receipt.
+    /// ✍️ Advances one actual bounded native action, and while encoding chains the following actions that allocate nothing into the same step until the copy grant is spent; its embedding original issuer owns the receipt.
     pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
         let grant=effect.grant();
         if self.closing{return Err(invalid())}if self.phase==5{return Ok(RetainedCloneStep::Complete(Default::default()))}
         let d=self.demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}
-        let metadata=size_of::<usize>()*2+size_of::<u8>();let child=RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-metadata,..grant};
-        let p=match self.phase{
+        let metadata=size_of::<usize>()*2+size_of::<u8>();
+        let mut p=self.act(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-metadata,..grant},effect)?;
+        while self.phase==0{
+            let left=grant.maximum_copy_bytes-metadata-p.copied_bytes;
+            let next=self.demands(left)?;
+            if next.capacity_bytes!=0||next.release_bytes!=0||next.depth>grant.maximum_depth||next.copy_bytes>left{break}
+            let more=self.act(RetainedCloneGrant{maximum_copy_bytes:left,maximum_capacity_bytes:0,maximum_release_bytes:0,..grant},effect)?;
+            if more==Default::default(){break}
+            p.copied_bytes+=more.copied_bytes;
+        }
+        let p=p.checked_add(RetainedCloneProgress{copied_items:usize::from(p.copied_items==0),copied_bytes:metadata,..Default::default()})?;
+        if !p.fits(grant){return Err(invalid().with_retained_progress(p))}Ok(if self.phase==5{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})
+    }
+
+    fn act(&mut self,child:RetainedCloneGrant,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
+        Ok(match self.phase{
             0 if self.offset<self.length=>{let before=self.output.len();let p=self.output.append(&self.pending[self.offset..self.length],&mut effect.nested(child))?;self.offset+=self.output.len()-before;p},
             0 if !self.cursor.complete=>{let original=self.original.as_ref().ok_or_else(invalid)?.borrow()?;let source=self.wire.source(original.get()).ok_or_else(invalid)?;let step=self.cursor.advance(source,&mut self.pending,&mut effect.nested(child)).map_err(|error|error.reason)?;self.length=step.written_bytes;self.offset=0;progress(step)},
             0=>{self.phase=1;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<u8>(),..Default::default()}},
             1=>{let step=self.cursor.close(&mut effect.nested(child)).map_err(|error|error.reason)?;if step.complete{self.phase=2}progress(step)},
             2 if self.paged=>{self.phase=3;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<u8>(),..Default::default()}},
             2=>{let step=self.output.prepare_contiguous(&mut effect.nested(child))?;if matches!(step,RetainedCloneStep::Complete(_)){self.phase=3}step.progress()},
-            3 if self.original.as_ref().is_some_and(|owner|!owner.terminal_is_empty())=>polled(self.original.as_mut().ok_or_else(||ValueError::invariant("original absent"))?.close_step(grant.maximum_copy_bytes,&mut effect.nested(child)))?,
+            3 if self.original.as_ref().is_some_and(|owner|!owner.terminal_is_empty())=>{let body=effect.grant().maximum_copy_bytes;polled(self.original.as_mut().ok_or_else(||ValueError::invariant("original absent"))?.close_step(body,&mut effect.nested(child)))?},
             3=>{self.original.take();self.phase=4;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<RetainedOwnedProjection<M>>>(),..Default::default()}},
             4=>{self.phase=5;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<u8>(),..Default::default()}},
             _=>return Err(invalid()),
-        };
-        let p=p.checked_add(RetainedCloneProgress{copied_items:usize::from(p.copied_items==0),copied_bytes:metadata,..Default::default()})?;
-        if !p.fits(grant){return Err(invalid().with_retained_progress(p))}Ok(if self.phase==5{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})
+        })
     }
 
     /// 🤝️ Transfers the same paid contiguous bytes only after all original read aliases return.

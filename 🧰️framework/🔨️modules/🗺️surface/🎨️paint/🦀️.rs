@@ -27,6 +27,7 @@ use std::collections::HashMap;
 #[path = "✍️gesture/🦀️.rs"]
 mod gesture;
 pub use gesture::{EditParams,PaintEditCommand,PaintTarget,RASTER_STROKE_STREAM_BATCH};
+pub use semio_framework_pixels_adjust::encode_path;
 
 #[path = "🖌️pixel-tools/🦀️.rs"]
 mod pixel_tools;

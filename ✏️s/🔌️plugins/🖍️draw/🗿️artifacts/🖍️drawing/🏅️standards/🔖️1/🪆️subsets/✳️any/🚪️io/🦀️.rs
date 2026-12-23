@@ -51,3 +51,6 @@ pub mod image;
 #[path="🧵️write/🦀️.rs"]
 pub mod byte_writer;
 
+#[path="📉️losses/🦀️.rs"]
+pub mod losses;
+

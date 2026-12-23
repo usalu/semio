@@ -13,7 +13,7 @@ pub struct AddStep {}
 
 pub fn handle(_payload: &AddStep, doc: &ArtifactView<'_, PlaybookSnapshot>, _cfg: &ConfigView<'_, PlaybookConfig>) -> Result<Emit<PlaybookMutation, PlaybookConfigMutation>, Fault> {
     let content = playbook_flow_content(doc.snapshot, &doc.children)?;
-    let step = PlaybookStep { id: playbook_minted_id(doc, "step")?, title: format!("Step {}", playbook_step_order(&content).len() + 1), description: None, blocks: Vec::new() };
+    let step = PlaybookStep { id: playbook_minted_id(doc, "step")?, title: format!("Step {}", playbook_step_order(&content).len() + 1), description: None, blocks: Vec::new(), condition: None };
     Ok(playbook_child_leaves_emit(doc.snapshot, playbook_add_step_leaves(&content, &step)?))
 }
 

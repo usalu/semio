@@ -5,6 +5,21 @@
   "oneOf": [
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-camera/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-layer-visibility/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-render-mode/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-vector-style/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-lod-mode/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-layer-order/schema.json"
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "tiers": [
+    { "id": "browser-decodes-the-codec", "webCodecs": "supported", "element": "plays", "expected": "webcodecs" },
+    { "id": "codec-refused-by-webcodecs-plays-in-the-element", "webCodecs": "refused", "element": "plays", "expected": "element" },
+    { "id": "no-webcodecs-plays-in-the-element", "webCodecs": "absent", "element": "plays", "expected": "element" },
+    { "id": "nothing-decodes-hevc", "webCodecs": "refused", "element": "refuses", "expected": "codec-unsupported" }
+  ],
+  "notices": [
+    { "notice": { "code": "frames-spread", "file": "a.mov", "kept": 200, "eligible": 1080, "seconds": 180 }, "en": "“a.mov”: 200 frames are spread over the whole 180 s video (the frame limit is reached, 1080 would fit the sampling step).", "de": "„a.mov“: 200 Einzelbilder werden über das gesamte Video von 180 s verteilt (Bildlimit erreicht, die Abtastschrittweite ergäbe 1080)." },
+    { "notice": { "code": "unreadable", "file": "a.mov" }, "en": "“a.mov” was not imported: it could not be read as a video.", "de": "„a.mov“ wurde nicht importiert: Die Datei konnte nicht als Video gelesen werden." }
+  ]
+}

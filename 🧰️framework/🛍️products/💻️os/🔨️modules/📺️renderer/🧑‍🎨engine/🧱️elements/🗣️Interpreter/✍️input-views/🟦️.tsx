@@ -44,7 +44,7 @@ import {
   useLabel
 } from "@semio-tech/ui-react";
 import { type ContinuousGestureLane } from "@semio-tech/framework";
-import { type Component, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
+import { type Component, type InputKind, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
 import { uiAccessibilityValueV1 } from "@semio-tech/ui-contract/presentation/accessibility";
 import { formatUiNumber, formatUiNumberFixed } from "@semio-tech/ui-contract/presentation/number-format";
 import {
@@ -54,7 +54,8 @@ import {
   uiNumberKeyValue,
   uiNumberTypedValue,
   uiTextInputKey,
-  uiTextInputKeyOf
+  uiTextInputKeyOf,
+  uiTextWithinMaxLength
 } from "@semio-tech/ui-contract/component";
 import { UI_DECIMAL_QUAD_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur } from "@semio-tech/ui-contract/component";
 import { interpLabel } from "../🧷️interpreter-context/🟦️.ts";
@@ -64,6 +65,7 @@ import { dispatchControlTrigger as dispatchTrigger, type UiControlCompletion, ty
 import { blurCommitsV1, restoreFocusAfterCommitV1 } from "../../🎯️focus-return/🟦️.ts";
 import { selectOptionDomId } from "../🎛️control-port/label-target.ts";
 import { DraftPreviewLane } from "../🔍️draft-preview/🟦️.ts";
+import { FileAnswerField } from "../📎️file-answer/🟦️.tsx";
 import { RecentSwatches, Swatch, recordRecentColor } from "../🎨️swatches/🟦️.tsx";
 
 //#region 🔖️UiInterpreter
@@ -209,6 +211,8 @@ function usePickerRelease(enabled: boolean, lane: ContinuousGestureLane<UiValue>
   return ref;
 }
 
+const HTML_INPUT_TYPES: Readonly<Record<Exclude<InputKind, "file" | "longText">, string>> = { text: "text", number: "number", date: "date", color: "color", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
+
 export function InputView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "input" }>;
   const commitOnBlur = uiInputCommitsOnBlur(component.commit);
@@ -302,7 +306,10 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const picker = continuous && component.kind === "color";
   const pickerRef = usePickerRelease(picker, lane);
   const committedByEnterRef = useRef<string | null>(null);
-  const commitValue = (raw: string) => {
+  const within = (text: string) => uiTextWithinMaxLength(text, component.maxLength);
+  const typedText = (event: { target: { value: string }; nativeEvent: Event }) => (event.nativeEvent as InputEvent).isComposing ? event.target.value : within(event.target.value);
+  const commitValue = (entered: string) => {
+    const raw = within(entered);
     if (decimalQuad) {
       const canonical = uiDecimalQuad(raw);
       if (canonical === undefined) { setRefusal({ message: null }); return; }
@@ -419,14 +426,39 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
         value={idlePresentation ?? (commitOnBlur ? draft : published)}
         placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
         onFocus={() => setFocused(true)}
-        onChange={commitOnBlur ? (event) => setDraft(event.target.value) : (event) => commitValue(event.target.value)}
+        onChange={commitOnBlur ? (event) => setDraft(typedText(event)) : (event) => commitValue(event.target.value)}
         onKeyDown={commitOnBlur ? draftKey : undefined}
         onBlur={(event) => { setFocused(false); if (commitOnBlur && blurCommitsV1(committedByEnterRef.current, event.target.value)) commitValue(event.target.value); committedByEnterRef.current = null; }}
       />
       {recovery}
     </>);
   }
-  const inputType = component.kind === "number" ? "number" : component.kind === "date" ? "date" : component.kind === "color" ? "color" : component.kind === "file" ? "file" : "text";
+  if (component.kind === "file") {
+    return (
+      <FileAnswerField
+        id={controlDomId(context, record)}
+        dataUiNodeId={record.id}
+        dataUiNodeKey={record.key}
+        value={value}
+        accept={component.accept}
+        maxBytes={component.maxBytes}
+        disabled={context.controls.disabled(record)}
+        label={record.accessibility.label ?? undefined}
+        labelledBy={context.field?.label}
+        describedBy={context.field?.describedBy}
+        errorId={context.field?.error}
+        required={context.field?.required}
+        invalid={context.field?.invalid}
+        send={async (args) => {
+          const current = resolve();
+          if (!current || context.controls.disabled(current) || !current.bindings?.some((binding) => binding.trigger === "change")) return false;
+          const outcome = await dispatchTrigger(context, current, "change", args as unknown as UiValue);
+          return !outcome || outcome.kind === "applied";
+        }}
+      />
+    );
+  }
+  const inputType = HTML_INPUT_TYPES[component.kind ?? "text"];
   const shown = (value: number | null | undefined): number | undefined => (value == null ? undefined : factor == null ? value : value * factor);
   const refusalId = `${controlDomId(context, record)}-refusal`;
   const input = (
@@ -447,18 +479,17 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       disabled={context.controls.disabled(record)}
       type={inputType}
       className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
-      value={component.kind === "file" ? undefined : idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
+      value={idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
       onFocus={(event) => { setFocused(true); setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
       onSelect={(event) => { setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
       min={shown(component.min)}
       max={shown(component.max)}
       step={shown(component.step) ?? (component.kind === "number" && component.precision != null ? 10 ** -component.precision : undefined)}
-      accept={component.kind === "file" ? (component.accept ?? undefined) : undefined}
-      onChange={commitOnBlur && component.kind !== "file" ? (event) => { setDraft(event.target.value); setCompletionCaret(event.target.selectionStart ?? 0); setCompletionIndex(0); setCompletionDismissed(false); } : pressNumber ? () => undefined : (event) => commitValue(component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)}
+      onChange={commitOnBlur ? (event) => { setDraft(typedText(event)); setCompletionCaret(event.target.selectionStart ?? 0); setCompletionIndex(0); setCompletionDismissed(false); } : pressNumber ? () => undefined : (event) => commitValue(event.target.value)}
       onInput={pressNumber ? (event) => commitValue(event.currentTarget.value) : undefined}
       onKeyDown={(event) => { if (completionKey(event)) return; if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
-      onBlur={(event) => { setFocused(false); if (commitOnBlur) { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
+      onBlur={(event) => { setFocused(false); if (commitOnBlur) { const text = event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
     />
   );
   const field = (

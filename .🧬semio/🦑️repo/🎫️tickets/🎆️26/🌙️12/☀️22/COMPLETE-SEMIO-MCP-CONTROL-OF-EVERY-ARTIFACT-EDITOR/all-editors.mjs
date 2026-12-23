@@ -15,7 +15,7 @@ const callMs = Number(options.timeout) * 1000
 const out = join(import.meta.dirname, '🗑️generated', 'G', options['dry-run'] ? 'live-dry' : options.only ? 'live-only' : 'live')
 const roster = JSON.parse(readFileSync(join(import.meta.dirname, 'editor-roster.json'), 'utf8'))
 const facetNames = ['document', 'config', 'windowConfigs', 'interaction', 'children', 'conflicts', 'presence']
-const checkNames = ['durability', 'durability-end', 'create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'typed']
+const checkNames = ['unknown-id', 'clipboard', 'history-edit', 'tool-runs', 'durability', 'durability-end', 'create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'typed']
 const schemaPath = join(repoRoot, '🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🔣️.json')
 const historyActions = /^(undo|redo|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit|exportArtifactDocument|importArtifactDocument|recordTutorial)/
 const reservedActions = /^(undo|redo|copy|cut|paste|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit\w*)$/
@@ -172,8 +172,8 @@ async function dryServer(schemaPath) {
     ui_command: () => ({ok: true, shell: 'headless'}),
     inference_run: () => ({status: 'SUCCEEDED'}),
     artifact_snapshot: () => ({contentStamp: {contentSha256: String(revision)}}),
-    artifact_state: () => ({untrusted: {content: {facets: available}}, nextCursor: null}),
-    history_get: () => ({untrusted: {content: {entries: [{editId: 'edit-1', applied: true}], checkpoints: [], alternatives: []}}, nextCursor: null, canUndo: true}),
+    artifact_state: () => ({untrusted: {content: {facets: {...available, document: {available: true, value: {json: {revision}}}}}}, nextCursor: null}),
+    history_get: () => ({untrusted: {content: {entries: [{editId: 'edit-1', applied: false, entrySeq: 1}], checkpoints: [], alternatives: []}}, nextCursor: null, canUndo: true}),
     history_apply: ({verb}) => { revision += verb === 'undo' ? -1 : 1; return {changed: true, head: {}} },
     ui_state: () => ({shell: 'headless', revision: 1, untrusted: {content: {}}}),
     view_get: () => ({untrusted: {content: {selection: {status: 'available', value: {}}}}, verbs: {items: viewOnly.map(verbId => ({verbId, inputSchema: {type: 'object'}})), total: viewOnly.length, nextCursor: null}}),
@@ -186,7 +186,7 @@ async function dryServer(schemaPath) {
       if (viewOnly.includes(capabilityId.split('.').pop())) throw new CallFailure('action_prepare', 'ERROR', 'view-only: run it with view_apply')
       return {preparedHandle: 'prep_dry', expectedRevision: {artifactId: target.artifactRef, headEditId: 'edit-1', cursor: '0'}}
     },
-    action_invoke: () => { revision++; return {status: 'SUCCEEDED', postconditions: ['edit:edit-1']} },
+    action_invoke: () => { revision++; return {status: 'SUCCEEDED', postconditions: ['edit:edit-1'], clipboard: {fragment: 1}} },
   }
   return {
     violations,
@@ -255,7 +255,30 @@ async function inference(server, artifactId, inferenceSchema, tool) {
 }
 
 const stamp = async (server, artifactId) => (await server.call('artifact_snapshot', {artifactId})).contentStamp?.contentSha256
+/** 🧾️ The document itself, compared independently of the content stamp. */
+const content = async (server, artifactId) => {
+  const held = (await state(server, artifactId)).document?.value
+  const value = held?.json ?? held?.dsl
+  if (value === undefined) throw new Error('the document facet has no content to compare')
+  return value
+}
 const persistent = facets => Object.fromEntries(Object.entries(facets).filter(([name]) => !['presence', 'interaction'].includes(name)))
+
+const namesElement = ([name, value]) => /(^(id|ids|target|targets)|Id|Ids)$/.test(name) && ['string', 'array'].includes(value.type)
+
+/** 🪪️ The required arguments of a schema, with every argument that names an element bound to one the document holds: a refusal of an id that does not exist proves nothing about the action. */
+async function existingInput(server, artifactId, schema) {
+  const input = inputFor(schema)
+  const refers = Object.entries(schema?.properties ?? {}).filter(namesElement)
+  if (!refers.length) return input
+  const document = (await state(server, artifactId)).document?.value?.json
+  for (const [name, value] of refers) {
+    const held = document?.[`${name.replace(/(Id|Ids|^id|^ids)$/, '')}s`]
+    const id = (Array.isArray(held) ? held.find(item => typeof item?.id === 'string')?.id : undefined) ?? documentIds(document).at(-1)
+    if (id !== undefined) input[name] = value.type === 'array' ? [id] : id
+  }
+  return input
+}
 
 /** 🎬️ One capability through prepare and, when safe, invoke; an action that only changes the view runs as its view verb. */
 async function drive(server, row, record, action) {
@@ -263,7 +286,7 @@ async function drive(server, row, record, action) {
   const classify = error => noHandler.test(error.message) ? 'no-handler' : error.code ?? 'ERROR'
   let input = {}
   try {
-    input = inputFor((await server.call('capabilities_describe', {capabilityId: action.capabilityId})).inputSchema)
+    input = await existingInput(server, record.artifactId, (await server.call('capabilities_describe', {capabilityId: action.capabilityId})).inputSchema)
   } catch (error) { return {...outcome, prepare: 'unpublished', detail: clip(error.message)} }
   const target = {artifactRef: record.artifactId, pluginId: row.owningPlugin, appId: action.app}
   let prepared
@@ -335,11 +358,11 @@ async function mutate(server, row, record, actions) {
     for (const input of argumentSets(schema, document)) {
       if (calls++ >= Number(options.attempts)) break
       try {
-        const before = await stamp(server, id)
+        const before = await content(server, id)
         const prepared = await server.call('action_prepare', {capabilityId: action.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input})
         const invoked = await server.call('action_invoke', {preparedActionHandle: prepared.preparedHandle, ...(prepared.expectedRevision ? {expectedRevision: prepared.expectedRevision} : {})})
         if (invoked.status !== 'SUCCEEDED') { note(`${action.id}: ${invoked.status}`); if (needsHuman(invoked.status)) break; continue }
-        if (await stamp(server, id) === before) { note(`${action.id}: succeeded without a content change`); break }
+        if (isDeepStrictEqual(await content(server, id), before)) { note(`${action.id}: succeeded without a content change`); break }
         record.mutation = {capabilityId: action.capabilityId, input}
         return `${action.id} ${clip(input, 120)} after ${calls} attempt(s)`
       } catch (error) {
@@ -350,6 +373,24 @@ async function mutate(server, row, record, actions) {
   }
   if (failures.length && failures.every(Boolean)) throw humanNeeded(`every tried action waits for a human in ${calls} attempt(s): ${tried.join(' ; ')}`)
   throw new Error(`no action changed the document in ${calls} attempt(s): ${tried.join(' ; ')}`)
+}
+
+/** 🛠️ One framework verb through prepare and invoke, with the arguments its published schema requires plus `given`. */
+async function framework(server, record, row, verb, given = {}) {
+  const capabilityId = `framework.${verb}`
+  const schema = (await server.call('capabilities_describe', {capabilityId})).inputSchema
+  const input = {...await existingInput(server, record.artifactId, schema), ...Object.fromEntries(Object.entries(given).filter(([name]) => !schema?.properties || name in schema.properties))}
+  const prepared = await server.call('action_prepare', {capabilityId, target: {artifactRef: record.artifactId, pluginId: row.owningPlugin}, input})
+  const invoked = await server.call('action_invoke', {preparedActionHandle: prepared.preparedHandle, ...(prepared.expectedRevision ? {expectedRevision: prepared.expectedRevision} : {})})
+  if (invoked.status !== 'SUCCEEDED') throw new Error(`${verb} ended ${invoked.status}`)
+  return {prepared, invoked}
+}
+
+/** 🔦️ The first value under one of `names` anywhere in an answer. */
+function findValue(value, names) {
+  if (!value || typeof value !== 'object') return undefined
+  for (const name of names) if (value[name] !== undefined) return value[name]
+  for (const item of Object.values(value)) { const found = findValue(item, names); if (found !== undefined) return found }
 }
 
 /** 📨️ A call whose typed refusal of an unusable argument is as good an answer as success; a lost, missing, untyped or failing answer is not. */
@@ -421,12 +462,14 @@ async function journey(server, row, record, save) {
 
   await check('capabilities', async () => {
     const listed = new Set()
-    await pages(server, 'capabilities_search', {query: '', owner: row.owningPlugin, limit: 100}, page => { for (const hit of page.results ?? []) listed.add(hit.capabilityId) })
-    const unlisted = actions.filter(action => !listed.has(action.capabilityId))
-    const reserved = unlisted.filter(action => reservedActions.test(action.id)).map(action => action.id)
-    const missing = unlisted.filter(action => !reservedActions.test(action.id)).map(action => action.capabilityId)
-    if (missing.length) throw new Error(`${missing.length}/${actions.length} declared actions are not listed (${listed.size} capabilities for owner ${row.owningPlugin}): ${missing.join(' ')}`)
-    return reserved.length ? `${actions.length - reserved.length} listed; ${reserved.length} history and clipboard actions are not published as capabilities: ${reserved.join(' ')}` : `${actions.length} declared, all listed`
+    // framework verbs are published once, as framework.<id>, and a search for one owner drops the others
+    for (const owner of [row.owningPlugin, 'framework']) await pages(server, 'capabilities_search', {query: '', owner, limit: 100}, page => { for (const hit of page.results ?? []) listed.add(hit.capabilityId) })
+    const byPlugin = actions.filter(action => listed.has(action.capabilityId))
+    const byFramework = actions.filter(action => !listed.has(action.capabilityId) && listed.has(`framework.${action.id}`))
+    const missing = actions.filter(action => !listed.has(action.capabilityId) && !listed.has(`framework.${action.id}`)).map(action => action.id)
+    const counts = `${actions.length} declared: ${byPlugin.length} published by the plugin, ${byFramework.length} by the framework, ${missing.length} missing`
+    if (missing.length) throw new Error(`${counts}: ${missing.join(' ')}`)
+    return counts
   })
 
   const created = await check('create', async () => {
@@ -592,16 +635,16 @@ async function journey(server, row, record, save) {
   let beforeUndo
   await check('undo', async () => {
     needsEdit()
-    beforeUndo = await stamp(server, id)
+    beforeUndo = await content(server, id)
     await apply(server, id, 'undo')
-    if (await stamp(server, id) === beforeUndo) throw new Error('the content stamp did not change')
+    if (isDeepStrictEqual(await content(server, id), beforeUndo)) throw new Error('the document did not change')
   })
   await check('redo', async () => {
     needsEdit()
     if (record.checks.undo.status !== 'pass' || !beforeUndo) throw new Error('blocked: nothing was undone in this run')
     await apply(server, id, 'redo')
-    const now = await stamp(server, id)
-    if (now !== beforeUndo) throw new Error(`content stamp ${now}, before undo ${beforeUndo}`)
+    const now = await content(server, id)
+    if (!isDeepStrictEqual(now, beforeUndo)) throw new Error(`the document differs from before the undo: ${clip(beforeUndo, 200)} → ${clip(now, 200)}`)
   })
   let checkpointId
   await check('checkpoint', async () => {
@@ -635,14 +678,27 @@ async function journey(server, row, record, save) {
   })
   await check('revert', async () => {
     needsEdit()
-    const entry = (await historyContent(server, id)).entries.find(item => item.entrySeq !== undefined)
-    if (!entry) throw new Error('no history entry carries an entrySeq')
-    await apply(server, id, 'revertToCommand', {entrySeq: entry.entrySeq})
+    const entries = (await historyContent(server, id)).entries.filter(item => item.entrySeq !== undefined)
+    if (!entries.length) throw new Error('no history entry carries an entrySeq')
+    let refusal
+    for (const {entrySeq} of entries.slice(0, 3)) {
+      try { await apply(server, id, 'revertToCommand', {entrySeq}); return `reverted to ${entrySeq}` }
+      catch (error) {
+        if (!error.message.includes('changed nothing')) throw error
+        refusal = error
+      }
+    }
+    throw refusal
   })
   await check('restore', async () => {
     needsEdit()
-    const [first] = (await historyContent(server, id)).entries
-    if (!first) throw new Error('the history lists no edit')
+    const undone = async () => (await historyContent(server, id)).entries.find(item => item.editId && item.applied === false)
+    let first = await undone()
+    if (!first) {
+      await apply(server, id, 'undo')
+      first = await undone()
+    }
+    if (!first) throw new Error('the history lists no undone edit, even after an undo')
     await apply(server, id, 'restore', {editId: first.editId})
     return `restored ${first.editId}`
   })
@@ -704,6 +760,74 @@ async function journey(server, row, record, save) {
     const lost = Object.keys(earlier).filter(key => !isDeepStrictEqual(earlier[key], later[key]))
     if (lost.length) throw new Error(`differs after reopen: ${lost.map(key => `${key} ${clip(earlier[key], 150)} → ${clip(later[key], 150)}`).join(' ; ')}`)
   })
+  await check('unknown-id', async () => {
+    for (const action of actions.filter(action => action.safe && action.kind === 'mutation')) {
+      let schema
+      try { schema = (await server.call('capabilities_describe', {capabilityId: action.capabilityId})).inputSchema }
+      catch { continue }
+      const refers = Object.entries(schema?.properties ?? {}).filter(namesElement)
+      if (!refers.length) continue
+      const input = {...inputFor(schema), ...Object.fromEntries(refers.map(([name, value]) => [name, value.type === 'array' ? ['harness-unknown-id'] : 'harness-unknown-id']))}
+      try { await server.call('action_prepare', {capabilityId: action.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input}) }
+      catch (error) {
+        if (error.code === 'NOT_FOUND') return `${action.id} answered NOT_FOUND`
+        throw new Error(`${action.id} on an id the document does not hold answered ${error.code ?? 'ERROR'}, not NOT_FOUND: ${clip(error.message, 200)}`)
+      }
+      throw new Error(`${action.id} accepted an id the document does not hold`)
+    }
+    skip('no safe mutation action names an element')
+  })
+  await check('clipboard', async () => {
+    if (!['copy', 'cut', 'paste'].some(verb => actions.some(action => action.id === verb))) skip('the kind declares no clipboard action')
+    const {verbs: offered} = await server.call('view_get', {artifactRef: id, locale: 'en'})
+    const all = offered.items.find(item => item.verbId === 'selectAll' || item.verbId.endsWith('.selectAll'))
+    const selectAll = async () => { if (all) await server.call('view_apply', {artifactRef: id, locale: 'en', verbId: all.verbId, input: inputFor(all.inputSchema)}) }
+    const changes = async (verb, given) => {
+      const before = await content(server, id)
+      const answer = await framework(server, record, row, verb, given)
+      if (verb !== 'copy' && isDeepStrictEqual(await content(server, id), before)) throw new Error(`${verb} succeeded without a content change`)
+      return answer
+    }
+    const fragmentOf = (verb, answer) => {
+      const fragment = findValue(answer, ['fragment', 'clipboard'])
+      if (fragment === undefined) throw new Error(`${verb} handed out no clipboard fragment: ${clip(answer.invoked, 200)}`)
+      return fragment
+    }
+    await selectAll()
+    await changes('paste', {fragment: fragmentOf('copy', await changes('copy'))})
+    await selectAll()
+    await changes('paste', {fragment: fragmentOf('cut', await changes('cut'))})
+    return 'copy, paste, cut and paste'
+  })
+  await check('history-edit', async () => {
+    const first = roster.artifactKinds.find(other => other.owningPlugin === row.owningPlugin).artifactKind
+    if (first !== row.artifactKind) skip(`tested once per plugin, on ${first}`)
+    needsEdit()
+    const begin = async () => {
+      const entry = (await historyContent(server, id)).entries.find(item => item.editId && item.applied !== false)
+      if (!entry) throw new Error('the history lists no applied edit to edit')
+      await framework(server, record, row, 'historyEditBegin', {editId: entry.editId, entrySeq: entry.entrySeq})
+    }
+    const before = await content(server, id)
+    await begin()
+    await framework(server, record, row, 'historyEditDiscard')
+    await framework(server, record, row, 'historyEditExit')
+    if (!isDeepStrictEqual(await content(server, id), before)) throw new Error('a discarded edit changed the document')
+    await begin()
+    for (const verb of ['historyEditWithdraw', 'historyEditAccept', 'historyEditFinalize', 'historyEditCommit']) await framework(server, record, row, verb)
+    if (isDeepStrictEqual(await content(server, id), before)) throw new Error('a committed withdrawal left the document as it was')
+    return 'discarded once, then withdrew a past mutation and committed'
+  })
+  await check('tool-runs', async () => {
+    if (!actions.some(action => action.id === 'toolRunStart')) skip('the kind declares no tool run')
+    const done = []
+    for (const verb of ['toolRunStart', 'toolRunPause', 'toolRunStep', 'toolRunResume', 'toolRunAbort', 'toolRunDismiss']) {
+      try { await framework(server, record, row, verb) }
+      catch (error) { throw new Error(`after ${done.join(', ') || 'nothing'}: ${verb}: ${error.code ?? ''} ${clip(error.message, 200)}`) }
+      done.push(verb)
+    }
+    return done.join(', ')
+  })
   await check('actions', async () => {
     if (!actions.length) skip('the kind declares no agent action')
     let exceeded = 0
@@ -712,6 +836,8 @@ async function journey(server, row, record, save) {
       if (exceeded >= 3) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'not-tried'}; continue }
       record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'ABORTED'}
       save()
+      // history verbs are history_apply's; clipboard, history editing and tool runs have their own checks
+      if (reservedActions.test(action.id) || /^toolRun/.test(action.id)) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'covered'}; continue }
       try { record.actions[action.capabilityId] = await drive(server, row, record, action) }
       catch (error) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: error.code ?? 'ERROR', detail: clip(error.message)} }
       const outcome = record.actions[action.capabilityId]
@@ -764,7 +890,13 @@ mkdirSync(out, {recursive: true})
 const stand = options['dry-run'] ? await dryServer(options['dry-run']) : undefined
 const shapes = stand ? undefined : await outputShapes()
 const fresh = stand || options.rerun || options.failed || filter.length > 0
+// a heavy link of the model wave runs alone: no gateway beside it
+const heavyLink = () => {
+  try { const pid = Number(readFileSync(join(repoRoot, '.cache/native-mcp/heavy-link.lock'), 'utf8').split(' ')[0]); process.kill(pid, 0); return true }
+  catch { return false }
+}
 for (const row of selected) {
+  while (!stand && heavyLink()) await new Promise(done => setTimeout(done, 15000))
   const slug = slugOf(row)
   const path = join(out, `${slug}.json`)
   const folder = join(out, 'space', slug)

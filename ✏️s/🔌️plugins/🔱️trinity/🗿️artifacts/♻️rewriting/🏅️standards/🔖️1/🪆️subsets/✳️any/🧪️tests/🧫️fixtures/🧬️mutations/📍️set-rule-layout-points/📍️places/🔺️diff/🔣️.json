@@ -1,17 +1,16 @@
 {
   "workingGraph": null,
-  "lhs": null,
-  "rhs": null,
+  "rule": null,
   "parameterBindings": null,
   "ruleLayout": {
     "entries": {
-      "lhs-match": {
+      "a": {
         "precondition": "present",
         "operation": {
           "kind": "remove"
         }
       },
-      "rhs-parameter-0": {
+      "n": {
         "precondition": "any",
         "operation": {
           "kind": "set",

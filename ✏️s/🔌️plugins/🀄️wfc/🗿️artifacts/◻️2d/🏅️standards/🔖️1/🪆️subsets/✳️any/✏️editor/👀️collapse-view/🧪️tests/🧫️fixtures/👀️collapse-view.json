@@ -110,7 +110,12 @@
     "slotId": "c",
     "tileId": "sand",
     "discarded": true
-   }, { "slotId": "d", "tileId": "water", "discarded": false }
+   },
+   {
+    "slotId": "d",
+    "tileId": "water",
+    "discarded": false
+   }
   ],
   "open": {
    "c": {
@@ -322,6 +327,78 @@
     "b": "▶ b ✓grass",
     "c": "≈↶ c 2:grass,water",
     "e": "⚠ e ∅"
+   }
+  },
+  {
+   "name": "contradiction taken back",
+   "live": true,
+   "solved": {},
+   "slots": [
+    {
+     "id": "a",
+     "state": "pinned",
+     "count": 1,
+     "candidates": [
+      "sand"
+     ],
+     "tile": "sand"
+    },
+    {
+     "id": "b",
+     "state": "collapsed",
+     "count": 1,
+     "candidates": [
+      "grass"
+     ],
+     "tile": "grass",
+     "active": true
+    },
+    {
+     "id": "c",
+     "state": "open",
+     "count": 2,
+     "candidates": [
+      "grass",
+      "water"
+     ],
+     "wave": true,
+     "undone": true
+    },
+    {
+     "id": "d",
+     "state": "restricted",
+     "count": 1,
+     "candidates": [
+      "water"
+     ],
+     "wave": true
+    },
+    {
+     "id": "e",
+     "state": "contradiction",
+     "count": 2,
+     "candidates": [
+      "grass",
+      "water"
+     ]
+    }
+   ],
+   "waveEdges": [
+    "bc",
+    "cd",
+    "de"
+   ],
+   "captions": {
+    "e": "⚠ e ↶2:grass,water"
+   },
+   "rewound": {
+    "e": {
+     "count": 2,
+     "tiles": [
+      "grass",
+      "water"
+     ]
+    }
    }
   }
  ],

@@ -107,6 +107,7 @@ pub enum Phase {
     DecodePack,
     Begin,
     Fold,
+    SeedHead,
     AdmitInitializationCatalog,
     BindGenesis,
     AdmitEnvelope,
@@ -181,6 +182,9 @@ where
     pub replay_ids: ManuallyDrop<Option<Vec<String>>>,
     pub replay_order: ManuallyDrop<Option<semio_os_vcs::HistoryPageStack<String>>>,
     pub replay_total: u32,
+    pub(super) replay_done: u64,
+    pub(super) head: Option<HydrationHead<P>>,
+    pub(super) replay_base: Option<std::sync::Arc<P>>,
     pub pin_refs: ManuallyDrop<Option<std::collections::HashSet<ArtifactRef>>>,
     pub loaded_result: ManuallyDrop<Option<semio_os_store_replay::EditReplayResult<P, M>>>,
     pub edit_lookup: ManuallyDrop<Option<std::collections::BTreeMap<String, usize>>>,
@@ -368,6 +372,9 @@ where
             replay_ids: ManuallyDrop::new(None),
             replay_order: ManuallyDrop::new(Some(if eager_replay_page { semio_os_vcs::HistoryPageStack::new() } else { semio_os_vcs::HistoryPageStack::empty() })),
             replay_total: 0,
+            replay_done: 0,
+            head: None,
+            replay_base: None,
             pin_refs: ManuallyDrop::new(Some(std::collections::HashSet::new())),
             loaded_result: ManuallyDrop::new(None),
             edit_lookup: ManuallyDrop::new(Some(std::collections::BTreeMap::new())),
@@ -530,6 +537,12 @@ where
         let completed = self.progress_high_water.get().max(fold_completed.saturating_add(self.record_index as u64));
         self.progress_high_water.set(completed);
         PersistedDocumentHydrationProgress { completed, total: completed.max(fold_completed.saturating_add(total as u64)) }
+    }
+
+    /// 🧍️ The cursor of the current phase: unchanged after a turn means the turn got nowhere, whatever it spent.
+    pub fn progress_mark(&self) -> [u64; 9] {
+        let fold = self.fold_job.as_ref().map_or(self.fold_completed, |job| job.completed());
+        [self.phase as u64, self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done]
     }
 
     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.

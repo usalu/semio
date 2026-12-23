@@ -284,6 +284,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .snapshot_inference::<semio_s_artifact_norm_vdi3805_inferences::Vdi3805Inference, _>(semio_s_artifact_norm_vdi3805_inferences::vdi3805_artifact_inference_descriptor())
         .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_vdi3805_editor::Vdi3805Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_vdi3805_editor::Vdi3805Family>())
         .composers(semio_s_artifact_norm_vdi3805_io::io_registry::entries())
+        .io_entries(semio_s_artifact_norm_vdi3805_io::io_entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_vdi3805_editor::Vdi3805PlayApp>>()
         .try_build()

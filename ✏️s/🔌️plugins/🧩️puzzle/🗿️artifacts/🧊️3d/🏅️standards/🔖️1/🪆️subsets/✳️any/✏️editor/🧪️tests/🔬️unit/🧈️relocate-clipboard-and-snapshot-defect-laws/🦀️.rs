@@ -205,7 +205,7 @@ async fn open_import_snapshot_requests_file_open_then_import_applies_payload() {
     let req = opened.requested_effects.iter().find_map(|effect| match effect {
         Effect::RequestFileOpen { accept, read_as, import_action, multiple, .. } => {
             assert!(accept.contains("json"), "picker accepts JSON: {accept}");
-            assert_eq!(read_as.as_deref(), Some("text"));
+            assert_eq!(read_as.as_deref(), Some("dataUrl"));
             assert_eq!(import_action, "importSnapshot");
             assert!(!*multiple);
             Some(())

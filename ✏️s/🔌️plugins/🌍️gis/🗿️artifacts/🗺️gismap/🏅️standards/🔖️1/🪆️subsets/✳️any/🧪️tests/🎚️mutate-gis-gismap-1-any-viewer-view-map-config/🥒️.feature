@@ -3,7 +3,7 @@
 @comparison-ordered-json-v1
 @mutations-gis-gismap-1-any-viewer-view-map-config
 Feature: Apply every config state-lane mutation of s.gis.gismap's 👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config to its committed vector
-  `GisMapViewerWindowConfigMutation` is the config lane of this subset's viewer: it holds the read-only viewer map window's camera (x, y, zoom). It is this
+  `GisMapViewerWindowConfigMutation` is the config lane of this subset's viewer: it holds the read-only viewer map window's camera (x, y, zoom), layer visibility, render mode, vector style and LOD mode. It is this
   repository's own state record, so the case records the no-oracle decision `gis-gismap-1-any-viewer-view-map-config-state-lane-semantics` in
   `👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config/🔮️oracles/🔣️.json` and asserts every law inside the subject handlers through the shared
   `semio_s_plugin_stdio_test_oracle::law::vector` module: the applied snapshot is the committed after-snapshot, the
@@ -22,6 +22,11 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's 👁️viewer/
     Examples:
       | id |
       | set-camera |
+      | set-layer-visibility |
+      | set-render-mode |
+      | set-vector-style |
+      | set-lod-mode |
+      | set-layer-order |
 
   @id-inverse
   @level-exhaustive
@@ -33,6 +38,11 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's 👁️viewer/
     Examples:
       | id |
       | set-camera |
+      | set-layer-visibility |
+      | set-render-mode |
+      | set-vector-style |
+      | set-lod-mode |
+      | set-layer-order |
 
   @id-keep
   @level-exhaustive
@@ -44,3 +54,8 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's 👁️viewer/
     Examples:
       | id |
       | set-camera |
+      | set-layer-visibility |
+      | set-render-mode |
+      | set-vector-style |
+      | set-lod-mode |
+      | set-layer-order |

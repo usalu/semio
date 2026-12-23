@@ -92,6 +92,8 @@ pub mod text {
                             pub mod artifacts {
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::tsv;
+                                pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::xlsx;
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
@@ -105,6 +107,8 @@ pub mod text {
                             pub mod artifacts {
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
+                                pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::export::serializers::artifacts::tsv;
+                                pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::export::serializers::artifacts::xlsx;
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::export::serializers::artifacts::md;
                                 pub use semio_s_artifact_sequence_sequence_tests::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                             }
@@ -162,6 +166,7 @@ pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::wasm;
         #[path = "."]
         pub mod commands {
             pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::connection;
+            pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::media;
             pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::example;
             pub use semio_s_artifact_sequence_sequence_editor::editor::sequence::commands::layout;
             pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::node_graph;

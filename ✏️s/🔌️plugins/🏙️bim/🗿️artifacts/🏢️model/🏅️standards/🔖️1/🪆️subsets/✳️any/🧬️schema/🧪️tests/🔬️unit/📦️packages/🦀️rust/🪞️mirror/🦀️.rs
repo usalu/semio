@@ -23,8 +23,6 @@ pub mod standards {
                     }
                     #[path = "."]
                     pub mod export {
-                        #[path = "../../../../../../🚪️io/📤️export/🧊️gltf/🦀️.rs"]
-                        pub mod gltf;
                     }
                 }
                 #[path = "."]

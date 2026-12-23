@@ -367,7 +367,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::PlaceGridColumns(place_grid_columns::PlaceGridColumns { storey: "st-ground".into(), ids: vec![] }),
         BimCommand::SelectFindings(select_findings::SelectFindings { ids: vec!["w-south".into(), "st-ground".into()] }),
         BimCommand::AnalyseModel(analyse_model::AnalyseModel { pressed: None }),
-        BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), pressed: None }),
+        BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), locale: None, pressed: None }),
         BimCommand::SetClassification(set_classification::SetClassification { ids: vec!["w-south".into()], system: "cs-uni".into(), code: "Ss_25".into() }),
         BimCommand::RemoveClassification(remove_classification::RemoveClassification { ids: vec!["w-south".into()], system: "cs-uni".into() }),
         BimCommand::ApplyTemplate(apply_template::ApplyTemplate { ids: vec!["w-south".into()], template: "pt-wall".into() }),
@@ -533,8 +533,8 @@ fn the_bridge_folds_host_arguments_into_typed_commands() {
     assert_eq!(bridge("engagementInput", json!({})), BimCommand::EngagementInput(engagement_input::EngagementInput { value: String::new() }));
     assert_eq!(bridge("armSlabWalls", json!({})), BimCommand::ArmSlabWalls(arm_utility::ArmSlabWalls {}));
     assert_eq!(bridge("selectFindings", json!({ "id": "w-south" })), BimCommand::SelectFindings(select_findings::SelectFindings { ids: vec!["w-south".into()] }));
-    assert_eq!(bridge("exportModel", json!({ "format": "glb", "pressed": true })), BimCommand::ExportModel(export_model::ExportModel { format: "glb".into(), pressed: Some(true) }));
-    assert_eq!(bridge("exportModel", json!({})), BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), pressed: None }));
+    assert_eq!(bridge("exportModel", json!({ "format": "glb", "pressed": true })), BimCommand::ExportModel(export_model::ExportModel { format: "glb".into(), locale: None, pressed: Some(true) }));
+    assert_eq!(bridge("exportModel", json!({})), BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), locale: None, pressed: None }));
     assert_eq!(bridge("analyseModel", json!({ "pressed": false })), BimCommand::AnalyseModel(analyse_model::AnalyseModel { pressed: Some(false) }));
     assert_eq!(bridge("setClassification", json!({ "ids": ["w-south"], "system": "cs-uni", "code": "Ss_25" })), BimCommand::SetClassification(set_classification::SetClassification { ids: vec!["w-south".into()], system: "cs-uni".into(), code: "Ss_25".into() }));
     assert_eq!(bridge("setClassification", json!({ "id": "w-south", "system": "cs-uni", "value": "Ss_25" })), BimCommand::SetClassification(set_classification::SetClassification { ids: vec!["w-south".into()], system: "cs-uni".into(), code: "Ss_25".into() }));

@@ -251,3 +251,6 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️k
 
 [workspace.dependencies.semio-s-artifact-puzzle-5d-dispatch-panels]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎬️dispatch/📌️panel-mounts/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-puzzle-assembly]
+path = "../../🔨️modules/🧩️assembly/📦️packages/🦀️rust"

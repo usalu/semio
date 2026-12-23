@@ -168,6 +168,16 @@ pub fn fit_canvas_at(window_id: &str, x: f32, y: f32, selection_only: bool) -> b
     })
 }
 
+/// 📍️ The world point of the canvas2d surface under a WINDOW-LOCAL point.
+pub fn canvas_world_at(window_id: &str, x: f32, y: f32) -> Option<(f32, f32)> {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let hit = engine.scene_at(window_id, x, y)?;
+        let UiNode::ComponentScene(scene) = &engine.tree(window_id)?.node(hit.node)?.spec.0 else { return None };
+        semio_renderer_wgpu_scene_render::canvas_2d_world_at(scene, hit.rect, x, y)
+    })
+}
+
 /** 🖱️ Parks a context-menu row on the text-editor surface under a WINDOW-LOCAL point when
  * that row is one the editor answers itself, and reports whether it did — React's
  * `dispatchTextEditorMenu`, which runs an id present in its own `localActions` map instead of
@@ -306,6 +316,12 @@ fn process_scene_interaction(intent: &mut SceneInteractionIntent, input: &mut se
                 semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_modifiers(&scene.host_id, modifiers.shift, modifiers.ctrl || modifiers.meta, modifiers.alt);
             }
             let result = match intent.event {
+                SceneIntentEvent::PointerDown { x, y, button: 0, .. } if semio_renderer_wgpu_scene_state::paint_loading_button_contains(window_id, &scene.host_id, x, y).is_some() => {
+                    if let Some(surface_key) = semio_renderer_wgpu_scene_state::paint_loading_button_contains(window_id, &scene.host_id, x, y) {
+                        press_paint_loading(input, window_id, engine.surface_generation(window_id).unwrap_or_default(), &surface_key);
+                    }
+                    Ok(true)
+                }
                 SceneIntentEvent::PointerDown { x, y, button, modifiers } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, window_id, rect, x, y, true, button, modifiers.shift, modifiers.alt || modifiers.ctrl || modifiers.meta, input),
                 SceneIntentEvent::PointerUp { x, y, button, modifiers, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, window_id, rect, x, y, false, button, modifiers.shift, modifiers.alt || modifiers.ctrl || modifiers.meta, input),
                 SceneIntentEvent::PointerMove { x, y, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_move_into(scene, window_id, rect, x, y, input),
@@ -637,6 +653,9 @@ impl FrameworkSceneHost<'_> {
                 if let Some(surface_key) = scene.pane_id.as_deref().filter(|_| scene.canvas_2d.is_some()) {
                     request_canvas_content(&mut ctx, self.window_id, self.window_generation, surface_key);
                 }
+                if let Some(surface_key) = scene.pane_id.as_deref().filter(|_| scene.paint_2d.is_some()) {
+                    request_paint_content(&mut ctx, self.window_id, self.window_generation, surface_key);
+                }
                 let authored_lane = if self.authored_raster_roster && semio_renderer_wgpu_scene_render::canvas_raster_paint_phase(cursor) {
                     scene.canvas_2d.as_ref().and_then(|canvas| canvas.raster_sources_json.as_ref())
                 } else { None };
@@ -681,6 +700,31 @@ fn request_canvas_content(ctx: &mut FrameworkWidgetContext<'_>, window: &str, ge
         }
         semio_renderer_wgpu_scene_state::canvas_content_asked(window, surface_key, resource, page);
     }
+}
+
+/// 📮️ Publishes the page requests a paint surface still waits for; an unpublished one is retried on the next paint.
+fn request_paint_content(ctx: &mut FrameworkWidgetContext<'_>, window: &str, generation: u64, surface_key: &str) {
+    publish_paint_content_asks(ctx.input, window, generation, surface_key);
+}
+
+fn publish_paint_content_asks(input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>, window: &str, generation: u64, surface_key: &str) {
+    use ui_contract::window_resource::WindowResource;
+    for ask in semio_renderer_wgpu_scene_state::paint_content_asks(window, surface_key) {
+        let Some(resource) = WindowResource::parse_request_key(&ask.key) else { continue };
+        if !semio_renderer_wgpu_scene_canvas2d::ui_image_loading::publish_window_resource_page_into(input, window, generation, &ask.owner, resource, ask.page) {
+            break;
+        }
+        semio_renderer_wgpu_scene_state::paint_content_asked(window, surface_key, &ask);
+    }
+}
+
+/// ⏹️ Cancels or resumes the loading of one paint surface and publishes the requests that follow.
+pub(crate) fn press_paint_loading(input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>, window: &str, generation: u64, surface_key: &str) -> bool {
+    if !semio_renderer_wgpu_scene_state::toggle_paint_loading(window, surface_key) {
+        return false;
+    }
+    publish_paint_content_asks(input, window, generation, surface_key);
+    true
 }
 
 /// 🧲️ Hands a World3d surface the `delta`, `commit` and `abort` bindings of its document node — the actions, with their authored arguments, a handle drag dispatches — so the surface's own pointer authority can fire them, which it cannot reach through the retained tree. A node binding none of the three clears them.

@@ -12,6 +12,8 @@
     "layerIndex",
     "objectId",
     "opacity",
+    "spacing",
+    "square",
     "points",
     "radius"
   ],
@@ -164,6 +166,44 @@
         "order": 50
       }
     },
+    "spacing": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "widget": "slider",
+        "role": "value",
+        "label": {
+          "en": "Spacing",
+          "de": "Abstand"
+        },
+        "description": {
+          "en": "Distance between dabs as a fraction of the diameter.",
+          "de": "Abstand der Tupfer als Anteil des Durchmessers."
+        },
+        "group": "brush",
+        "order": 52,
+        "step": 0.05,
+        "precision": 2
+      }
+    },
+    "square": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Square Brush",
+          "de": "Quadratischer Pinsel"
+        },
+        "description": {
+          "en": "Hard square pixel dabs.",
+          "de": "Harte quadratische Pixeltupfer."
+        },
+        "group": "brush",
+        "order": 54
+      }
+    },
     "points": {
       "type": "array",
       "minItems": 1,
@@ -203,6 +243,38 @@
         },
         "group": "stroke",
         "order": 10
+      }
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "target",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "The identity of the addressed layer; the edit follows it wherever it moves.",
+          "de": "Die Kennung der adressierten Ebene; die Bearbeitung folgt ihr, wohin sie auch wandert."
+        }
+      }
+    },
+    "surface": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Painted on the Model",
+          "de": "Auf dem Modell gemalt"
+        },
+        "description": {
+          "en": "The paint follows the surface across UV seams.",
+          "de": "Die Farbe folgt der Oberfläche über UV-Nähte hinweg."
+        },
+        "group": "brush",
+        "order": 56
       }
     }
   }

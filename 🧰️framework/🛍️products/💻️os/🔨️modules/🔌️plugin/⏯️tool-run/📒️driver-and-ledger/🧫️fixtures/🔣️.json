@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "a 64 KiB tick at the edge of its slot keeps the slot", "grant": [4, 65536, 0, 0, 2], "receipts": [[1, 65536, 0, 0]], "covered": { "grant": [4, 65536, 0, 0, 2], "progress": [1, 65536, 0, 0] } },
+    { "name": "one byte beyond the slot widens only the copy axis", "grant": [4, 65536, 0, 0, 2], "receipts": [[1, 65537, 0, 0]], "covered": { "grant": [4, 65537, 0, 0, 2], "progress": [1, 65537, 0, 0] } },
+    { "name": "credit returned after the quote widens items and release", "grant": [0, 65536, 0, 4096, 2], "receipts": [[3, 128, 0, 8192]], "covered": { "grant": [3, 65536, 0, 8192, 2], "progress": [3, 128, 0, 8192] } },
+    { "name": "a quote without depth is posted one level deep", "grant": [2, 64, 64, 64, 0], "receipts": [[1, 8, 0, 0]], "covered": { "grant": [2, 64, 64, 64, 1], "progress": [1, 8, 0, 0] } },
+    { "name": "a second effect before collection joins the same receipt", "grant": [1, 32768, 0, 0, 1], "receipts": [[1, 32768, 0, 0], [1, 32768, 16, 0]], "covered": { "grant": [2, 65536, 16, 0, 1], "progress": [2, 65536, 16, 0] } }
+  ]
+}

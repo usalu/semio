@@ -30,6 +30,7 @@
   "panel": {
     "bodyKey": "framework.body.toolRun",
     "rootId": "framework.toolRun",
+    "aborted": { "status": "Aborted, nothing was changed", "absent": ["framework.toolRun.{run}.progress", "framework.toolRun.{run}.progress-count", "framework.toolRun.{run}.counters", "framework.toolRun.{run}.steps", "framework.toolRun.{run}.trace"] },
     "status": {
       "id": "framework.toolRun.{run}.status",
       "live": "polite"
@@ -62,7 +63,10 @@
   "largeFinalize": {
     "note": "A finalize folds one op per publication step, each prepared against the root the previous step produced. Those roots return to the document Store's read registry and must be reclaimed as the publication goes, never piled up for maintenance: a 408-placement puzzle 3d finalize kept one whole document per op and trapped the guest at its memory ceiling.",
     "units": 400,
-    "maximumReturnedReads": 1
+    "maximumReturnedReads": 1,
+    "maximumFinalizeTurns": 8000,
+    "maximumClosingTurns": 256,
+    "maximumRetiringTurns": 4000
   },
   "abort": {
     "target": 1000,
@@ -358,6 +362,14 @@
       1
     ]
   },
+  "readyTool": [
+    { "id": "no-selection-offers-the-only-run-tool", "activeUtility": null, "activeTool": null, "declared": ["reconstruction"], "expected": "reconstruction" },
+    { "id": "a-tool-without-a-run-keeps-the-only-run-tool", "activeUtility": null, "activeTool": "select", "declared": ["reconstruction"], "expected": "reconstruction" },
+    { "id": "no-selection-among-several-offers-none", "activeUtility": null, "activeTool": null, "declared": ["fill", "solve"], "expected": null },
+    { "id": "the-active-tool-picks-among-several", "activeUtility": null, "activeTool": "solve", "declared": ["fill", "solve"], "expected": "solve" },
+    { "id": "the-active-utility-wins-over-the-tool", "activeUtility": "fill", "activeTool": "solve", "declared": ["fill", "solve"], "expected": "fill" },
+    { "id": "no-run-tool-offers-nothing", "activeUtility": null, "activeTool": "select", "declared": [], "expected": null }
+  ],
   "readyGroup": {
     "toolId": "toyWait",
     "groupId": "framework.toolRun.ready",

@@ -519,5 +519,13 @@
       "family": "svg",
       "notes": "The wrapping group's matrix translation changes; the path's own d is untouched, isolating the transform as the only measured difference."
     }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-draw-drawing-mutations",
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+      "rationale": "The Drawing subject applies typed mutations and their inverse through the text bridge of its mutation crate."
+    }
   ]
 }

@@ -1,0 +1,1114 @@
+diff --git a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🗃️source/🦀️.rs b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🗃️source/🦀️.rs
+index 9ebf89d..e2bf501 100644
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🗃️source/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🗃️source/🦀️.rs
+@@ -266,6 +266,10 @@ impl GlbSource for MeshSource<'_> {
+     fn normal(&self, vertex: usize) -> (Option<[f32; 3]>, u64) { let mut work = 0; let value = self.vector(1, vertex, &mut work); (value, work) }
+     fn index(&self, index: usize) -> (Option<u32>, u64) { let mut work = 0; let value = self.scalar(3, index, &mut work); (value, work) }
+     fn texture_len(&self) -> usize { self.index.texture_len }
++    fn texture_run(&self, at: usize) -> Option<&[u8]> {
++        if at >= self.index.texture_len { return None; }
++        remodeling_durable_chunk(self.texture?.chunks.get(at / self.index.texture_stride)?)?.get(at % self.index.texture_stride..)
++    }
+     fn texture_byte(&self, at: usize) -> (Option<u8>, u64) {
+         let value = (at < self.index.texture_len).then(|| remodeling_durable_chunk(self.texture?.chunks.get(at / self.index.texture_stride)?)?.get(at % self.index.texture_stride).copied()).flatten();
+         (value, 1)
+diff --git a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🦀️.rs b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🦀️.rs
+index 24de21b..55fdb5d 100644
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️mesh-export/🦀️.rs
+@@ -34,6 +34,10 @@ const TOOL: &str = "export-media:mesh:out";
+ const SCHEMA: &str = "glb";
+ const MIME: &str = "model/gltf-binary";
+ const EMPTY_MESH: &str = "No mesh is available to export";
++/// ⛽️ Work one source or output call may spend before the turn's clock is looked at again.
++const CALL_WORK: u64 = 4096;
++/// 📶️ Output bytes after which the progress is published again.
++const REPORT_BYTES: u64 = 65_536;
+ type Outputs = (ArtifactMediaExportCredit, Option<ArtifactOutputChunks>, ArtifactMediaExportCompletion);
+ type Metadata = (String, String, String);
+ type SourceContext<S> = (store::os_store::snapshot_read::SnapshotRead<S>, semio_plugin::app::ChildContentView, semio_plugin::AppOperationContext);
+@@ -70,6 +74,7 @@ pub struct MeshExportJob<A: ArtifactApp> where A::Snapshot: MeshExportSnapshot {
+     construction: MediaConstruction,
+     construction_slot: Option<ConstructionSlot>,
+     produced: u64,
++    reported: u64,
+     turns: u64,
+     published: bool,
+     encoded: bool,
+@@ -89,7 +94,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
+             let source_identity = request.source_identity;
+             let bytes = size_of::<Self>();
+             return admission.built(cx, body, construction(RetirementDemand { capacity_bytes: bytes, ..demand(bytes) }), || {
+-                let owner = Self { snapshot: None, lease: None, original: ManuallyDrop::new(None), original_close: ManuallyDrop::new(None), metadata: ManuallyDrop::new(None), metadata_close: ManuallyDrop::new(None), outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None), pending: ManuallyDrop::new(None), pending_close: ManuallyDrop::new(None), parser: HandleCountCursor::new(), declared: None, lookup: None, index: None, cursor: None, normals: None, page: None, source_identity, binding: None, publication: RetainedJobPublication::new(), construction: Default::default(), construction_slot: None, produced: 0, turns: 0, published: false, encoded: false, publish_progress: false, checkpoint_active: false, checkpoint_closing: false, closing: false };
++                let owner = Self { snapshot: None, lease: None, original: ManuallyDrop::new(None), original_close: ManuallyDrop::new(None), metadata: ManuallyDrop::new(None), metadata_close: ManuallyDrop::new(None), outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None), pending: ManuallyDrop::new(None), pending_close: ManuallyDrop::new(None), parser: HandleCountCursor::new(), declared: None, lookup: None, index: None, cursor: None, normals: None, page: None, source_identity, binding: None, publication: RetainedJobPublication::new(), construction: Default::default(), construction_slot: None, produced: 0, reported: 0, turns: 0, published: false, encoded: false, publish_progress: false, checkpoint_active: false, checkpoint_closing: false, closing: false };
+                 let boxed: Box<dyn ArtifactReservedJob + Send> = allocate(owner)?;
+                 Ok((boxed, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() }))
+             }).map(|_| false);
+@@ -293,19 +298,25 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
+             return Ok(());
+         }
+         let extra = 2 + size_of::<usize>() + size_of::<u64>();
+-        let quote = self.cursor.as_ref().unwrap().next_copy_demand().checked_add(extra).ok_or_else(|| invalid("mesh output copy quote overflow"))?;
++        let cursor = self.cursor.as_ref().unwrap();
++        let quote = cursor.next_copy_demand().checked_add(extra).ok_or_else(|| invalid("mesh output copy quote overflow"))?;
+         let grant = cx.retained_grant();
+-        if grant.maximum_items == 0 || grant.maximum_copy_bytes < quote || grant.maximum_depth == 0 || cx.fuel_remaining() == 0 { return Ok(()); }
+-        let mut byte = [0];
+-        let turn = self.cursor.as_mut().unwrap().advance(&source, self.normals.as_mut().unwrap(), &mut byte, 1, grant.maximum_copy_bytes - extra, grant.maximum_depth, cx.fuel_remaining());
++        let fuel = cx.fuel_remaining().min(CALL_WORK.max(cursor.next_work_demand(&source)));
++        if grant.maximum_items == 0 || grant.maximum_copy_bytes < quote || grant.maximum_depth == 0 || fuel < cursor.next_work_demand(&source) { return Ok(()); }
++        let page = self.page.as_mut().unwrap();
++        let start = page.len();
++        page.resize(ArtifactOutputChunks::CHUNK_BYTES, 0);
++        let turn = self.cursor.as_mut().unwrap().advance(&source, self.normals.as_mut().unwrap(), &mut page[start..], 1, grant.maximum_copy_bytes - extra, grant.maximum_depth, fuel);
++        page.truncate(start + turn.as_ref().map_or(0, |turn| turn.written));
+         let turn = match turn {
+             Ok(turn) => turn,
+             Err(error) => { cx.consume_fuel(error.work); return Err(invalid(error.reason).into()); }
+         };
+-        if turn.written != 0 { self.page.as_mut().unwrap().push(byte[0]); self.produced += 1; }
++        self.produced += turn.written as u64;
+         if turn.complete { self.encoded = true; }
+         cx.consume_retained(RetainedCloneProgress { copied_items: usize::from(turn.work != 0), copied_bytes: turn.copied_bytes + extra, ..Default::default() })?;
+         cx.consume_fuel(turn.work);
++        if let Some(total) = self.cursor.as_ref().unwrap().total_bytes() { self.outputs.as_ref().ok_or_else(|| invalid("mesh export lost its outputs"))?.1.as_ref().ok_or_else(|| invalid("mesh export lost its chunks"))?.declare_total(total); }
+         Ok(())
+     }
+ 
+@@ -366,7 +377,9 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
+             let grant = cx.retained_grant();
+             if grant.maximum_items == 0 || !semio_plugin::app::plugin_grant_funds(quote, grant) || cx.fuel_remaining() == 0 { break; }
+             self.turns = self.turns.saturating_add(1);
+-            self.publish_progress = self.turns.is_multiple_of(256);
++            self.publish_progress = self.turns.is_multiple_of(256) || self.produced >= self.reported + REPORT_BYTES;
++            if self.publish_progress { self.reported = self.produced; }
++            cx.observe_step_clock(None);
+             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
+             cx.consume_fuel(1);
+             if self.publish_progress { break; }
+@@ -496,7 +509,7 @@ impl<A: ArtifactApp> ToolJobFactory for MeshExportFactory<A> where A::Snapshot:
+     fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+     fn payload_schema_id(&self) -> &str { SCHEMA }
+     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+-    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::resumable(4096, 4096, 4096, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES, 2000, 64, 1) }
++    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::resumable(4096, 4096, 262_144, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES, 4000, 64, 1) }
+     fn admission_demands(&self, _operation: &semio_framework_job::Operation, _payload: &Self::Payload, input: Option<&semio_framework::action_bus::RetainedToolWireInput>, checkpoint: Option<&semio_framework::action_bus::RetainedToolWireInput>) -> Result<semio_framework::action_bus::ToolJobAdmissionDemand, ValueError> {
+         if input.is_some() || checkpoint.is_some() { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original mesh export does not accept replacement input or checkpoint")); }
+         Ok(semio_framework::action_bus::ToolJobAdmissionDemand::reused_job())
+diff --git a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+index 9331cfd..c1c2588 100644
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -987,21 +987,30 @@ async fn neutral_mesh_export_triangle_agrees_with_independent_gltf() {
+     assert_eq!(reader.read_tex_coords(0).unwrap().into_f32().flatten().collect::<Vec<_>>(), uvs);
+ }
+ 
++/// 🧵️ A flat textured grid of `side` by `side` cells, two triangles each.
++fn grid_mesh(side: u32) -> semio_framework::MeshData {
++    let positions = (0..=side).flat_map(|y| (0..=side).flat_map(move |x| [x as f32, y as f32, 0.0])).collect();
++    let uvs = (0..=side).flat_map(|y| (0..=side).flat_map(move |x| [x as f32 / side as f32, y as f32 / side as f32])).collect();
++    let indices = (0..side).flat_map(|y| (0..side).flat_map(move |x| { let at = y * (side + 1) + x; [at, at + 1, at + side + 2, at, at + side + 2, at + side + 1] })).collect();
++    semio_framework::MeshData { positions, indices, uvs, ..Default::default() }
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn checked_mesh_media_export_is_resumable_and_matches_independent_gltf() {
+     use semio_plugin::artifact_app_laws::{ensure_fixture_cancellation_issuer, fixture_close_grant, poll_fixture_media_export, retain_fixture_media_export_result, retire_fixture_owned, take_fixture_media_export_chunk, OriginalFixtureCaller};
+     use semio_plugin::{ArtifactMediaExportPoll, PluginApp};
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎞️mesh-export/🔣️.json")).unwrap();
+-    let cases = std::iter::once((None, false))
+-        .chain(fixture["cancelAfterTurns"].as_array().unwrap().iter().map(|cut| (Some(cut.as_u64().unwrap() as usize), false)))
+-        .chain(std::iter::once((None, true)));
+-    for (cut, empty) in cases {
++    let midway = fixture["midwayGridSide"].as_u64().unwrap() as u32;
++    let cases = std::iter::once((None, false, None))
++        .chain(fixture["cancelAfterTurns"].as_array().unwrap().iter().map(|cut| (Some(cut.as_u64().unwrap() as usize), false, None)))
++        .chain([(Some(1), false, Some(midway)), (None, true, None)]);
++    for (cut, empty, grid) in cases {
+         let mut app = app().await;
+         if empty {
+             assert_eq!(fixture["emptyMesh"], "refused");
+         } else {
+             let numbers = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| value.as_f64().unwrap() as f32).collect::<Vec<f32>>();
+-            let mesh = semio_framework::MeshData { positions: numbers("positions"), indices: fixture["indices"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect(), uvs: numbers("uvs"), ..Default::default() };
++            let mesh = grid.map_or_else(|| semio_framework::MeshData { positions: numbers("positions"), indices: fixture["indices"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect(), uvs: numbers("uvs"), ..Default::default() }, grid_mesh);
+             let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-mesh-export-law", scene_holding(&mesh), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+             let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+             envelope.retire_unadopted();
+diff --git a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🔣️.json b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🔣️.json
+index 62614c9..40a5237 100644
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🔣️.json
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🔣️.json
+@@ -8,6 +8,7 @@
+   "indices": [0, 1, 2],
+   "uvs": [0, 0, 1, 0, 0, 1],
+   "emptyMesh": "refused",
+-  "cancelAfterTurns": [0, 1, 2],
++  "cancelAfterTurns": [0],
++  "midwayGridSide": 96,
+   "denied": ["items", "copyBytes", "depth"]
+ }
+diff --git a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🧬️schema/🔣️.json
+index bd8caab..9fedded 100644
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎞️mesh-export/🧬️schema/🔣️.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["port", "tool", "schema", "mimeType", "filename", "positions", "indices", "uvs", "emptyMesh", "cancelAfterTurns", "denied"],
++  "required": ["port", "tool", "schema", "mimeType", "filename", "positions", "indices", "uvs", "emptyMesh", "cancelAfterTurns", "midwayGridSide", "denied"],
+   "properties": {
+     "port": { "const": "mesh:out" },
+     "tool": { "const": "export-media:mesh:out" },
+@@ -13,7 +13,8 @@
+     "indices": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 0, "maximum": 2 } },
+     "uvs": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } },
+     "emptyMesh": { "const": "refused" },
+-    "cancelAfterTurns": { "const": [0, 1, 2] },
++    "cancelAfterTurns": { "const": [0] },
++    "midwayGridSide": { "type": "integer", "minimum": 8 },
+     "denied": { "const": ["items", "copyBytes", "depth"] }
+   }
+ }
+diff --git a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs
+index 320ca1c..6eb5347 100644
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs
+@@ -1,6 +1,5 @@
+ //! 🧊️ Incremental GLB writing over an explicitly bounded borrowed mesh source.
+ use std::fmt::Write;
+-use std::mem::size_of;
+ 
+ /// 📎️ One stable named root extension whose value identifies its binary buffer view.
+ pub struct GlbAttachment<'a> { pub name: &'static str, pub bytes: &'a [u8] }
+@@ -18,6 +17,8 @@ pub trait GlbSource {
+     /// 🖼️ Byte length of the embedded base colour texture, a PNG or a JPEG told apart by its first byte; `0` emits no material. A textured source declares UVs with `v = 0` at the bottom of the image.
+     fn texture_len(&self) -> usize { 0 }
+     fn texture_byte(&self, _: usize) -> (Option<u8>, u64) { (None, 0) }
++    /// 🧱️ The texture bytes held contiguously from `at`, for a source that can lend them instead of decoding one at a time.
++    fn texture_run(&self, _: usize) -> Option<&[u8]> { None }
+     fn position(&self, vertex: usize) -> (Option<[f32; 3]>, u64);
+     fn normal(&self, vertex: usize) -> (Option<[f32; 3]>, u64);
+     fn index(&self, index: usize) -> (Option<u32>, u64);
+@@ -180,6 +181,48 @@ mod tests {
+         assert_eq!(serde_json::json!(uvs), serde_json::json!(fixture["gltfUvs"].as_array().unwrap().iter().map(|uv| [uv[0].as_f64().unwrap(), uv[1].as_f64().unwrap()]).collect::<Vec<_>>()));
+     }
+ 
++    /// 🧵️ A flat grid of `side` by `side` cells, two triangles each.
++    fn grid(side: u32) -> MeshData {
++        let positions = (0..=side).flat_map(|y| (0..=side).flat_map(move |x| [x as f32, y as f32, 0.0])).collect();
++        let indices = (0..side).flat_map(|y| (0..side).flat_map(move |x| { let at = y * (side + 1) + x; [at, at + 1, at + side + 2, at, at + side + 2, at + side + 1] })).collect();
++        MeshData { positions, indices, ..Default::default() }
++    }
++
++    /// 🔁️ Drives a cursor with a `width`-byte destination and `fuel` per call, returning the bytes and the calls.
++    fn drive(mesh: &MeshData, width: usize, fuel: u64) -> (Vec<u8>, usize, usize) {
++        let mut cursor = GlbCursor::new(mesh).unwrap();
++        let mut normals = vec![[0.0; 3]; mesh.positions.len() / 3];
++        let (mut bytes, mut page, mut calls) = (Vec::new(), vec![0; width], 0);
++        loop {
++            let demand = cursor.next_work_demand(mesh);
++            let turn = cursor.advance(mesh, &mut normals, &mut page, 1, usize::MAX, 1, fuel.max(demand)).unwrap();
++            calls += 1;
++            bytes.extend_from_slice(&page[..turn.written]);
++            if turn.complete { return (bytes, calls, cursor.total_bytes().unwrap()); }
++        }
++    }
++
++    #[test]
++    fn bulk_turns_write_the_bytes_of_single_byte_turns() {
++        let mesh = grid(9);
++        let (single, _, total) = drive(&mesh, 1, 1);
++        assert_eq!(single.len(), total);
++        for (width, fuel) in [(3, 7), (4096, 4096), (65_536, u64::MAX)] { assert_eq!(drive(&mesh, width, fuel).0, single, "{width} {fuel}"); }
++        let glb = gltf::Gltf::from_slice(&single).unwrap();
++        let primitive = glb.meshes().next().unwrap().primitives().next().unwrap();
++        let reader = primitive.reader(|buffer| (buffer.index() == 0).then_some(glb.blob.as_deref().unwrap()));
++        assert_eq!(reader.read_indices().unwrap().into_u32().collect::<Vec<_>>(), mesh.indices);
++    }
++
++    #[test]
++    fn a_150_thousand_triangle_mesh_takes_a_bounded_number_of_page_turns() {
++        let mesh = grid(274);
++        assert!(mesh.indices.len() / 3 >= 150_000);
++        let (bytes, calls, total) = drive(&mesh, 4096, 4096);
++        assert_eq!(bytes.len(), total);
++        assert!(calls <= 6_000, "{calls}");
++    }
++
+     #[test]
+     fn rejects_trailing_position_components() {
+         let mesh = MeshData { positions: vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,9.0], indices: vec![0,1,2], ..Default::default() };
+@@ -208,6 +251,9 @@ mod tests {
+     }
+ }
+ 
++/// 🧮️ Cursor state bytes one turn moves besides the bytes it writes.
++const TURN_BYTES: usize = 40;
++
+ /// 🧾️ One bounded cursor turn; a zero-length destination refuses the turn unchanged.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct GlbTurn { pub written: usize, pub copied_bytes: usize, pub complete: bool, pub work: u64 }
+@@ -219,7 +265,7 @@ pub struct GlbFailure { pub reason: &'static str, pub work: u64 }
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ enum Stage { Positions, Indices, Normals, ClearNormals, AccumulateNormals, NormalizeNormals, Header, PositionBytes, NormalBytes, IndexBytes, UvBytes, AttachmentBytes, TextureBytes, Done }
+ 
+-/// 🧭️ An allocation-free cursor; each funded turn inspects one vertex or triangle or writes one byte.
++/// 🧭️ An allocation-free cursor; each funded turn inspects elements and writes bytes until its destination or its grant is spent.
+ pub struct GlbCursor {
+     vertices: usize, indices: usize, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, texture: usize, jpeg: bool, stage: Stage, at: usize,
+     min: [f32; 3], max: [f32; 3], header: [u8; 2048], header_len: usize,
+@@ -308,58 +354,94 @@ impl GlbCursor {
+ 
+     fn load_vector<const N: usize>(&mut self, value: [f32; N]) { for (index, part) in value.iter().enumerate() { self.word[index * 4..index * 4 + 4].copy_from_slice(&part.to_le_bytes()); } self.word_len = N * 4; self.word_at = 0; }
+ 
++    /// ⚖️ The whole file's byte length, known once the header is built.
++    pub fn total_bytes(&self) -> Option<usize> { (self.header_len != 0).then(|| u32::from_le_bytes([self.header[8], self.header[9], self.header[10], self.header[11]]) as usize) }
++
+     /// 📏️ Quotes the maximum copied bytes for the next turn.
+-    pub fn next_copy_demand(&self) -> usize { match self.stage { Stage::Header if self.header_len == 0 => self.header.len() + size_of::<usize>(), Stage::ClearNormals | Stage::AccumulateNormals | Stage::NormalizeNormals => 64, Stage::Positions => 40, Stage::PositionBytes | Stage::NormalBytes | Stage::IndexBytes | Stage::UvBytes => 40, Stage::Indices | Stage::Normals | Stage::Header | Stage::AttachmentBytes | Stage::TextureBytes => 16, Stage::Done => 0 } }
++    pub fn next_copy_demand(&self) -> usize { match self.stage { Stage::Header if self.header_len == 0 => self.header.len() + TURN_BYTES + 1, Stage::Done => 0, _ => TURN_BYTES + 1 } }
+ 
+     /// ⛽️ Quotes the next turn's maximum primitive work.
+     pub fn next_work_demand(&self, source: &impl GlbSource) -> u64 { let read = source.read_work(); match self.stage { Stage::Header if self.header_len == 0 => 4096, Stage::AccumulateNormals => read.saturating_mul(6).saturating_add(64), Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => read.saturating_add(4), Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => read.saturating_add(4), Stage::Indices => read.saturating_add(1), Stage::IndexBytes if self.word_len == 0 => read.saturating_add(2), Stage::TextureBytes => read.saturating_add(1), Stage::Done => 0, _ => 1 } }
+ 
+-    /// ⏭️ Advances at most one source inspection or one output byte without allocating.
++    /// ⏭️ Advances while the destination has room and the next step's quote is funded, without allocating. The bytes written do not depend on how the grants split the turns.
+     pub fn advance(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8], items: usize, copy_bytes: usize, depth: usize, fuel: u64) -> Result<GlbTurn, GlbFailure> {
+         if output.is_empty() || items == 0 || depth == 0 || copy_bytes < self.next_copy_demand() || fuel < self.next_work_demand(source) || self.stage == Stage::Done { return Ok(GlbTurn { written: 0, copied_bytes: 0, complete: self.stage == Stage::Done, work: 0 }); }
+         if !source.valid_layout() || source.vertices() != self.vertices || source.indices() != self.indices || source.has_normals() != self.supplied_normals || source.has_uvs() != self.uvs || source.attachment().map(|value| (value.name, value.bytes.len())) != self.attachment || source.texture_len() != self.texture || (!self.supplied_normals && normals.len() != self.vertices) { return Err(GlbFailure { reason: "GLB source dimensions or normal storage changed", work: 1 }); }
+-        let mut observed = 0; let mut work = match self.stage { Stage::Header if self.header_len == 0 => 0, Stage::AccumulateNormals => 64, Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => 4, Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => 4, Stage::IndexBytes if self.word_len == 0 => 2, _ => 1 }; let mut written = 0; let mut copied_bytes = 0;
++        let (mut written, mut work, mut overhead) = (0, 0u64, TURN_BYTES);
++        loop {
++            let room = output.len().min(copy_bytes - overhead) - written;
++            if room == 0 || self.stage == Stage::Done || fuel - work < self.next_work_demand(source) || (self.stage == Stage::Header && self.header_len == 0 && copy_bytes - overhead - written < self.header.len()) { break; }
++            let building = self.stage == Stage::Header && self.header_len == 0;
++            let turn = self.step(source, normals, &mut output[written..written + room]).map_err(|failure| GlbFailure { reason: failure.reason, work: work.saturating_add(failure.work) })?;
++            written += turn.0;
++            work = work.saturating_add(turn.1);
++            if building { overhead += self.header_len; }
++        }
++        Ok(GlbTurn { written, copied_bytes: overhead + written, complete: self.stage == Stage::Done, work })
++    }
++
++    fn step(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8]) -> Result<(usize, u64), GlbFailure> {
++        let mut observed = 0; let mut work = match self.stage { Stage::Header if self.header_len == 0 => 0, Stage::AccumulateNormals => 64, Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => 4, Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => 4, Stage::IndexBytes if self.word_len == 0 => 2, _ => 1 }; let mut written = 0;
+         let result = (|| -> Result<(), &'static str> { match self.stage {
+-            Stage::Positions => { let p = Self::vertex(source, self.at, &mut observed)?; for axis in 0..3 { self.min[axis] = self.min[axis].min(p[axis]); self.max[axis] = self.max[axis].max(p[axis]); } copied_bytes = 24 + size_of::<usize>(); self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Indices; copied_bytes += 1; } }
+-            Stage::Indices => { if Self::read(source, source.index(self.at), &mut observed)? as usize >= self.vertices { return Err("invalid GLB index"); } self.at += 1; copied_bytes = size_of::<usize>(); if self.at == self.indices { self.at = 0; self.stage = if self.supplied_normals { Stage::Normals } else { Stage::ClearNormals }; copied_bytes += 1; } }
+-            Stage::Normals => { let n = Self::read(source, source.normal(self.at), &mut observed)?; if !n.iter().all(|v| v.is_finite()) { return Err("non-finite GLB normal"); } self.at += 1; copied_bytes = size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; copied_bytes += 1; } }
+-            Stage::Header => { if self.header_len == 0 { self.build_header()?; copied_bytes = self.header_len + size_of::<usize>(); work = (self.header_len * 2) as u64; } else { output[0] = self.header[self.at]; written = 1; self.at += 1; copied_bytes = size_of::<usize>(); if self.at == self.header_len { self.at = 0; self.stage = if self.vertices == 0 { Stage::Done } else { Stage::PositionBytes }; copied_bytes += 1; } } }
+-            Stage::ClearNormals => { normals[self.at] = [0.0; 3]; self.at += 1; copied_bytes = 12 + size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::AccumulateNormals; copied_bytes += 1; } }
+-            Stage::AccumulateNormals => { let ids = [Self::read(source,source.index(self.at),&mut observed)?, Self::read(source,source.index(self.at + 1),&mut observed)?, Self::read(source,source.index(self.at + 2),&mut observed)?]; if ids.iter().any(|id| *id as usize >= self.vertices) { return Err("invalid GLB index"); } let a = Self::vertex(source, ids[0] as usize, &mut observed)?; let b = Self::vertex(source, ids[1] as usize, &mut observed)?; let c = Self::vertex(source, ids[2] as usize, &mut observed)?; let x = [b[0]-a[0],b[1]-a[1],b[2]-a[2]]; let y = [c[0]-a[0],c[1]-a[1],c[2]-a[2]]; let n = [x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]; let mut values = ids.map(|id| normals[id as usize]); for index in 0..3 { for axis in 0..3 { values[index][axis] += n[axis]; } if !values[index].iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } for next in index+1..3 { if ids[next] == ids[index] { values[next] = values[index]; } } } for index in 0..3 { normals[ids[index] as usize] = values[index]; } self.at += 3; copied_bytes = 36 + size_of::<usize>(); if self.at == self.indices { self.at = 0; self.stage = Stage::NormalizeNormals; copied_bytes += 1; } }
+-            Stage::NormalizeNormals => { let value = normals[self.at]; if !value.iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } let scale = value.iter().fold(0.0f32, |maximum, v| maximum.max(v.abs())); let scaled = if scale > 0.0 { value.map(|v| v / scale) } else { value }; let length = scaled.iter().map(|v| v*v).sum::<f32>().sqrt(); normals[self.at] = if length > 0.0 && scale > 1e-8 / length { scaled.map(|v| v / length) } else { value }; self.at += 1; copied_bytes = 12 + size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; copied_bytes += 1; } }
+-            Stage::PositionBytes => { if self.word_len == 0 { self.load_vector(Self::vertex(source, self.at, &mut observed)?); copied_bytes = 12 + 2 * size_of::<usize>(); } else { output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>(); if self.word_at == self.word_len { self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::NormalBytes; copied_bytes += 1; } } } }
+-            Stage::NormalBytes => { if self.word_len == 0 { let value = if self.supplied_normals { Self::read(source,source.normal(self.at),&mut observed)? } else { normals[self.at] }; self.load_vector(value); copied_bytes = 12 + 2 * size_of::<usize>(); } else { output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>(); if self.word_at == self.word_len { self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::IndexBytes; copied_bytes += 1; } } } }
+-            Stage::IndexBytes => { if self.word_len == 0 { self.word[..4].copy_from_slice(&Self::read(source,source.index(self.at),&mut observed)?.to_le_bytes()); self.word_len = 4; self.word_at = 0; copied_bytes = 4 + 2 * size_of::<usize>(); } else { output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>(); if self.word_at == self.word_len { self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>(); if self.at == self.indices { self.at = 0; self.stage = if self.uvs { Stage::UvBytes } else { self.after_uvs() }; copied_bytes += 1; } } } }
++            Stage::Positions => { let p = Self::vertex(source, self.at, &mut observed)?; for axis in 0..3 { self.min[axis] = self.min[axis].min(p[axis]); self.max[axis] = self.max[axis].max(p[axis]); } self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Indices; } }
++            Stage::Indices => { if Self::read(source, source.index(self.at), &mut observed)? as usize >= self.vertices { return Err("invalid GLB index"); } self.at += 1; if self.at == self.indices { self.at = 0; self.stage = if self.supplied_normals { Stage::Normals } else { Stage::ClearNormals }; } }
++            Stage::Normals => { let n = Self::read(source, source.normal(self.at), &mut observed)?; if !n.iter().all(|v| v.is_finite()) { return Err("non-finite GLB normal"); } self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; } }
++            Stage::Header => {
++                if self.header_len == 0 { self.build_header()?; work = (self.header_len * 2) as u64; }
++                else {
++                    written = output.len().min(self.header_len - self.at); output[..written].copy_from_slice(&self.header[self.at..self.at + written]); self.at += written; work += written as u64 / 64;
++                    if self.at == self.header_len { self.at = 0; self.stage = if self.vertices == 0 { Stage::Done } else { Stage::PositionBytes }; }
++                }
++            }
++            Stage::ClearNormals => { normals[self.at] = [0.0; 3]; self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::AccumulateNormals; } }
++            Stage::AccumulateNormals => { let ids = [Self::read(source,source.index(self.at),&mut observed)?, Self::read(source,source.index(self.at + 1),&mut observed)?, Self::read(source,source.index(self.at + 2),&mut observed)?]; if ids.iter().any(|id| *id as usize >= self.vertices) { return Err("invalid GLB index"); } let a = Self::vertex(source, ids[0] as usize, &mut observed)?; let b = Self::vertex(source, ids[1] as usize, &mut observed)?; let c = Self::vertex(source, ids[2] as usize, &mut observed)?; let x = [b[0]-a[0],b[1]-a[1],b[2]-a[2]]; let y = [c[0]-a[0],c[1]-a[1],c[2]-a[2]]; let n = [x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]; let mut values = ids.map(|id| normals[id as usize]); for index in 0..3 { for axis in 0..3 { values[index][axis] += n[axis]; } if !values[index].iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } for next in index+1..3 { if ids[next] == ids[index] { values[next] = values[index]; } } } for index in 0..3 { normals[ids[index] as usize] = values[index]; } self.at += 3; if self.at == self.indices { self.at = 0; self.stage = Stage::NormalizeNormals; } }
++            Stage::NormalizeNormals => { let value = normals[self.at]; if !value.iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } let scale = value.iter().fold(0.0f32, |maximum, v| maximum.max(v.abs())); let scaled = if scale > 0.0 { value.map(|v| v / scale) } else { value }; let length = scaled.iter().map(|v| v*v).sum::<f32>().sqrt(); normals[self.at] = if length > 0.0 && scale > 1e-8 / length { scaled.map(|v| v / length) } else { value }; self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; } }
++            Stage::PositionBytes => { if self.word_len == 0 { self.load_vector(Self::vertex(source, self.at, &mut observed)?); } written = self.emit_word(output); if self.word_len == 0 { self.finish_element(self.vertices, Stage::NormalBytes); } }
++            Stage::NormalBytes => { if self.word_len == 0 { let value = if self.supplied_normals { Self::read(source,source.normal(self.at),&mut observed)? } else { normals[self.at] }; self.load_vector(value); } written = self.emit_word(output); if self.word_len == 0 { self.finish_element(self.vertices, Stage::IndexBytes); } }
++            Stage::IndexBytes => { if self.word_len == 0 { self.word[..4].copy_from_slice(&Self::read(source,source.index(self.at),&mut observed)?.to_le_bytes()); self.word_len = 4; self.word_at = 0; } written = self.emit_word(output); if self.word_len == 0 { let next = if self.uvs { Stage::UvBytes } else { self.after_uvs() }; self.finish_element(self.indices, next); } }
+             Stage::UvBytes => {
+                 if self.word_len == 0 {
+                     let mut uv = Self::read(source, source.uv(self.at), &mut observed)?;
+                     if self.texture != 0 { uv[1] = 1.0 - uv[1]; }
+                     if !uv.iter().all(|value| value.is_finite()) { return Err("non-finite GLB UV"); }
+                     self.load_vector(uv);
+-                    copied_bytes = 8 + 2 * size_of::<usize>();
+-                } else {
+-                    output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>();
+-                    if self.word_at == self.word_len {
+-                        self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>();
+-                        if self.at == self.vertices { self.at = 0; self.stage = self.after_uvs(); copied_bytes += 1; }
+-                    }
+                 }
++                written = self.emit_word(output);
++                if self.word_len == 0 { let next = self.after_uvs(); self.finish_element(self.vertices, next); }
+             }
+             Stage::AttachmentBytes => {
+                 let payload = source.attachment().ok_or("GLB attachment disappeared")?.bytes;
+                 let padded = (payload.len() + 3) & !3;
+-                output[0] = payload.get(self.at).copied().unwrap_or(0); written = 1; self.at += 1; copied_bytes = size_of::<usize>();
+-                if self.at == padded { self.at = 0; self.stage = if self.texture == 0 { Stage::Done } else { Stage::TextureBytes }; copied_bytes += 1; }
++                written = output.len().min(padded - self.at);
++                let held = payload.len().saturating_sub(self.at).min(written);
++                output[..held].copy_from_slice(&payload[payload.len().min(self.at)..][..held]); output[held..written].fill(0); self.at += written; work += written as u64 / 64;
++                if self.at == padded { self.at = 0; self.stage = if self.texture == 0 { Stage::Done } else { Stage::TextureBytes }; }
+             }
+             Stage::TextureBytes => {
+                 let padded = (self.texture + 3) & !3;
+-                output[0] = if self.at < self.texture { Self::read(source, source.texture_byte(self.at), &mut observed)? } else { 0 }; written = 1; self.at += 1; copied_bytes = size_of::<usize>();
+-                if self.at == padded { self.stage = Stage::Done; copied_bytes += 1; }
++                if self.at >= self.texture { written = output.len().min(padded - self.at); output[..written].fill(0); }
++                else if let Some(run) = source.texture_run(self.at).filter(|run| !run.is_empty()) { written = output.len().min(run.len()).min(self.texture - self.at); output[..written].copy_from_slice(&run[..written]); work += written as u64 / 64; }
++                else { output[0] = Self::read(source, source.texture_byte(self.at), &mut observed)?; written = 1; }
++                self.at += written;
++                if self.at == padded { self.stage = Stage::Done; }
+             }
+             Stage::Done => unreachable!(),
+         } Ok(()) })();
+         work = work.saturating_add(observed);
+         result.map_err(|reason| GlbFailure { reason, work })?;
+-        Ok(GlbTurn { written, copied_bytes: copied_bytes + written, complete: self.stage == Stage::Done, work })
++        Ok((written, work))
++    }
++
++    fn emit_word(&mut self, output: &mut [u8]) -> usize {
++        let count = output.len().min(self.word_len - self.word_at);
++        output[..count].copy_from_slice(&self.word[self.word_at..self.word_at + count]);
++        self.word_at += count;
++        if self.word_at == self.word_len { self.word_len = 0; }
++        count
++    }
++
++    fn finish_element(&mut self, count: usize, next: Stage) {
++        self.at += 1;
++        if self.at == count { self.at = 0; self.stage = next; }
+     }
+ }
+diff --git a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🧵️polygon-source/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🧵️polygon-source/🦀️.rs
+index 161835c..0212b22 100644
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🧵️polygon-source/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🧵️polygon-source/🦀️.rs
+@@ -61,7 +61,7 @@ fn mesh_source_decode_admission(control:&semio_framework_value_native_owned::nat
+ #[derive(semio_framework_value_derive::RetireOwned)]
+ #[value(send_only)]
+ pub struct PolygonSourcePreparation {
+-    pub(super) parser:Option<json::JsonParseCursor>,projection:Option<json::JsonValueProjection>,decoding:Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>,pub(super) stage:u8,
++    pub(super) parser:Option<json::JsonParseCursor>,pub(super) projection:Option<json::JsonValueProjection>,decoding:Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>,pub(super) stage:u8,
+     raw:Option<pack::value::DslValue>,vertices:SourceRows<pack::value::DslValue>,faces:SourceRows<pack::value::DslValue>,
+     surface: SourceRows<pack::value::DslValue>,
+     surface_seen: HistoryFoldIndex<(u8, u32), ()>,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts
+index ee71703..668b484 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts
+@@ -85,7 +85,7 @@ export async function downloadDeclaredMediaFileV1(operation: MediaFileExportOper
+     const exported = await receiveMediaExportBytes({
+       instanceId, parentDocumentId: identity.parent_document_id, revision: identity.base_revision,
+       outputPort: declaration.outputPort, mediaType: declaration.mediaType, port, cancelled,
+-      progress: status => operation.progress(Number(status.applied_progress > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : status.applied_progress), null),
++      progress: status => operation.progress(Number(status.applied_progress > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : status.applied_progress), status.total_bytes > 0n ? Number(status.total_bytes) : null),
+       ...(operation.yieldTurn === undefined ? {} : { yieldTurn: operation.yieldTurn }),
+     }, {
+       begin: async descriptor => {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🟦️.ts
+index d926264..a923a7c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🟦️.ts
+@@ -91,6 +91,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+   const now = operation.now ?? (() => globalThis.performance.now());
+   const started = now();
+   let latest = started;
++  let advanced = started;
+   let phase = "submit", state = "pending", polls = 0, pollAwaitMs = 0, pollAwaitTotalMs = 0, pollAwaitMaxMs = 0;
+   let observedProgress = "0", lastSample = started, lastSignature = "";
+   let deliveryPages = 0, bytes = 0n;
+@@ -103,7 +104,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+     const current = now();
+     if (!Number.isFinite(started) || started < 0 || !Number.isFinite(current) || current < latest) throw new Error("media-export.clock");
+     latest = current;
+-    if (current - started >= MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs) {
++    if (current - advanced >= MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs) {
+       sample(current, "deadline");
+       throw new Error("media-export.deadline", { cause: detail(current, "deadline") });
+     }
+@@ -144,6 +145,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+       if (!sameHandle(status.handle, handle)) throw new Error("media-export.status-owner");
+       if (status.state !== "running") break;
+       if (status.applied_progress < progress) throw new Error("media-export.progress-regression");
++      if (status.applied_progress > progress) advanced = latest;
+       progress = status.applied_progress;
+       if (operation.cancelled()) {
+         sample(now(), "caller-cancelled");
+@@ -171,6 +173,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+   let deliveryRefusal: { reason: unknown } | undefined;
+   let drained = false;
+   phase = "delivery";
++  advanced = latest;
+   sample(now(), "delivery-start");
+   try {
+     if (!operation.cancelled() && refusal === null) {
+@@ -183,6 +186,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+       const chunk = await operation.port.takeMediaExportChunk(operation.instanceId, handle);
+       checkpoint();
+       deliveryPages = page;
++      if (chunk.data.byteLength > 0) advanced = latest;
+       if (!sameHandle(chunk.handle, handle)) refusal ??= new Error("media-export.chunk-owner");
+       if (page > maximumPages && (!chunk.terminal || chunk.data.byteLength !== 0)) refusal ??= new Error("media-export.pages");
+       bytes += BigInt(chunk.data.byteLength);
+@@ -196,8 +200,12 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+         try { await receiver.page(chunk.data, Number(bytes), total); }
+         catch (reason) { deliveryRefusal = { reason }; }
+       }
++      if (operation.cancelled()) {
++        sample(now(), "caller-cancelled");
++        if (!chunk.terminal) await cancelRunning(operation, handle);
++        return null;
++      }
+       if (chunk.terminal) {
+-        if (operation.cancelled()) { sample(now(), "caller-cancelled"); return null; }
+         if (refusal) throw refusal;
+         if (deliveryRefusal !== undefined) throw deliveryRefusal.reason;
+         sample(now(), "delivery-complete");
+@@ -206,7 +214,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
+       if (chunk.data.byteLength === 0) refusal ??= new Error("media-export.empty-page");
+       const current = now();
+       if (current - lastSample >= 10_000) sample(current, "delivery-interval");
+-      await yieldTurn();
++      await operation.yieldTurn?.();
+     }
+     throw refusal ?? new Error("media-export.pages");
+   } catch (error) {
+@@ -221,7 +229,7 @@ async function collectExport(operation: MediaExportOperation, generation?: bigin
+   return status === null ? null : { chunks, mediaType: status.mime_type, descriptor: status.descriptor };
+ }
+ 
+-/** 🚚️ Delivers one authenticated page per awaited turn and drains to terminal after a refusal. */
++/** 🚚️ Delivers one authenticated page per port round trip (itself a task boundary), drains to terminal after a refusal and retires the export as soon as the caller cancels. */
+ export async function receiveMediaExportBytes(operation: MediaExportOperation, receiver: MediaExportReceiverV1): Promise<boolean> {
+   return await receiveExport(operation, receiver) !== null;
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🧬️schema/🔣️.json
+index b251250..752f795 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/🚚️lifecycle/🧬️schema/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "title": "Checked Media Export Operation Policy",
+-  "const": { "maximumDurationMs": 300000, "pollIntervalMs": 10, "maximumDescriptorBytes": 16384 }
++  "const": { "maximumStallMs": 120000, "pollIntervalMs": 10, "maximumDescriptorBytes": 16384 }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🧵️task-manager-and-route-vocab/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🧵️task-manager-and-route-vocab/🦀️.rs
+index 51020a6..1303cf3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🧵️task-manager-and-route-vocab/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🧵️task-manager-and-route-vocab/🦀️.rs
+@@ -59,6 +59,7 @@ const ROWS: &[(&str, &str, &str)] = &[
+     ("taskManager.tasks.lanes.toolCall", "Agent tool call", "Werkzeugaufruf des Agenten"),
+     ("taskManager.tasks.lanes.toolRun", "Tool run", "Werkzeuglauf"),
+     ("taskManager.tasks.lanes.documentTransfer", "Document import", "Dokumentimport"),
++    ("taskManager.tasks.lanes.documentExport", "Document export", "Dokumentexport"),
+     ("taskManager.tasks.lanes.export", "Media export", "Medienexport"),
+     ("taskManager.tasks.running", "Running", "Läuft"),
+     ("taskManager.tasks.suspended", "Suspended", "Angehalten"),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/📜️declarations.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/📜️declarations.json
+index 46e4b65..c531cb8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/📜️declarations.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/📜️declarations.json
+@@ -86,6 +86,12 @@
+         "open",
+         "write",
+         "abort"
++      ],
++      "transport": [
++        "open",
++        "take",
++        "write",
++        "cancel"
+       ]
+     },
+     {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🔣️.json
+index dfc3f99..0700007 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🔣️.json
+@@ -131,6 +131,21 @@
+       "outcome": "refused",
+       "error": "media-export.deadline"
+     },
++    {
++      "id": "slow-progress",
++      "fault": "slow-progress",
++      "calls": [
++        "submit",
++        "poll",
++        "poll",
++        "poll",
++        "take",
++        "take",
++        "take"
++      ],
++      "outcome": "complete",
++      "error": null
++    },
+     {
+       "id": "take-fault",
+       "fault": "take-fault",
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🟦️.ts
+index 6ec5dbe..72414e1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🟦️.ts
+@@ -66,7 +66,7 @@ describe("checked media export lifecycle", () => {
+       },
+       submitMediaExport: async () => handle,
+       pollMediaExport: async (): Promise<MediaExportStatus> => ({ handle, state: "complete", applied_progress: 4n, checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: 4n, detail: "", descriptor: [...encodePackValue(descriptor)] }),
+-      cancelMediaExport: async () => {},
++      cancelMediaExport: async () => { transport.push("cancel"); },
+       takeMediaExportChunk: async () => { transport.push("take"); return { handle, data: Uint8Array.from(fixture.chunks[pages++] ?? []), terminal: pages > fixture.chunks.length }; },
+     };
+     let delivered = false, failure: unknown;
+@@ -115,8 +115,9 @@ describe("checked media export lifecycle", () => {
+         record("poll"); authorities.push(authority); polls += 1;
+         if (row.fault === "poll-fault") throw new Error("fixture-fault");
+         if (row.fault === "cancel-running") cancelled = true;
+-        if (row.fault === "deadline") clock = MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs;
+-        const status: MediaExportStatus = { handle: row.fault === "foreign-status" ? { ...handle, operation_id: 10n } : handle, state: row.fault === "producer-cancelled" ? "cancelled" : polls === 1 || row.fault === "progress-regression" ? "running" : "complete", applied_progress: row.fault === "progress-regression" && polls === 2 ? 0n : BigInt(polls), checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: row.fault === "wrong-length" ? 5n : 4n, detail: "", descriptor: row.fault === "descriptor-empty" ? [] : row.fault === "descriptor-too-large" ? Array(MEDIA_EXPORT_OPERATION_POLICY.maximumDescriptorBytes + 1).fill(0) : [1, 2] };
++        if (row.fault === "deadline") clock = MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs;
++        if (row.fault === "slow-progress") clock += MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs - 1;
++        const status: MediaExportStatus = { handle: row.fault === "foreign-status" ? { ...handle, operation_id: 10n } : handle, state: row.fault === "producer-cancelled" ? "cancelled" : polls === 1 || row.fault === "progress-regression" || (row.fault === "slow-progress" && polls < 3) ? "running" : "complete", applied_progress: row.fault === "progress-regression" && polls === 2 ? 0n : BigInt(polls), checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: row.fault === "wrong-length" ? 5n : 4n, detail: "", descriptor: row.fault === "descriptor-empty" ? [] : row.fault === "descriptor-too-large" ? Array(MEDIA_EXPORT_OPERATION_POLICY.maximumDescriptorBytes + 1).fill(0) : [1, 2] };
+         return status;
+       },
+       cancelMediaExport: async (_instanceId, authority) => { record("cancel"); authorities.push(authority); },
+@@ -139,7 +140,7 @@ describe("checked media export lifecycle", () => {
+       expect(result.descriptor).toEqual([1, 2]);
+     }
+     expect(failure instanceof Error ? failure.message : null).toBe(row.error);
+-    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs, reason: "deadline" });
++    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumStallMs, reason: "deadline" });
+     expect(transitions.every(Boolean)).toBe(true);
+     for (const authority of authorities) expect(authority).toEqual(handle);
+     for (const submission of submissions) expect(submission).toEqual([fixture.instanceId, fixture.outputPort, fixture.documentId, handle.base_revision]);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/📜️declarations.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/📜️declarations.json
+index 84a23d8..ac28499 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/📜️declarations.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/📜️declarations.json
+@@ -156,7 +156,8 @@
+                 "open",
+                 "take",
+                 "write",
+-                "close"
++                "close",
++                "cancel"
+               ]
+             }
+           }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/🔣️.json
+index e80c3eb..7baf7a6 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📤️checked-media-export/🧬️schema/🔣️.json
+@@ -84,6 +84,7 @@
+               "progress-regression",
+               "foreign-chunk",
+               "wrong-length",
++              "slow-progress",
+               "deadline",
+               "take-fault",
+               "descriptor-empty",
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/🔣️.json
+index 1d8afb9..01d0746 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/🔣️.json
+@@ -434,7 +434,7 @@
+   ],
+   "export": {
+     "operationPolicy": {
+-      "maximumDurationMs": 300000,
++      "maximumStallMs": 120000,
+       "pollIntervalMs": 10,
+       "maximumDescriptorBytes": 16384
+     },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️tests/🟦️.test.ts
+index 905bc48..a63c7e1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧪️tests/🟦️.test.ts
+@@ -440,7 +440,7 @@ describe("live artifact neutral contract", () => {
+     const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+     const validate = new Ajv().compile(schema.$defs.ExportOperationPolicy);
+     expect(validate(row.operationPolicy)).toBe(true);
+-    expect(validate({ ...row.operationPolicy, maximumDurationMs: 0 })).toBe(false);
++    expect(validate({ ...row.operationPolicy, maximumStallMs: 0 })).toBe(false);
+     const handle = { ...row.handle, base_revision: BigInt(row.handle.base_revision), operation_id: BigInt(row.handle.operation_id), generation: BigInt(row.handle.generation) };
+     let now = 0, polls = 0, cancels = 0;
+     const timing = { now: () => now, yieldTurn: async (delayMs: number) => {
+@@ -467,7 +467,7 @@ describe("live artifact neutral contract", () => {
+     const handle = { ...row.handle, base_revision: BigInt(row.handle.base_revision), operation_id: BigInt(row.handle.operation_id), generation: BigInt(row.handle.generation) };
+     let now = 0, polls = 0;
+     const cancelled: unknown[] = [];
+-    const { send, ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }), { now: () => now, yieldTurn: async () => { now = row.operationPolicy.maximumDurationMs; } });
++    const { send, ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }), { now: () => now, yieldTurn: async () => { now = row.operationPolicy.maximumStallMs; } });
+     Object.assign(ports.loadedPluginsRef.current[0]!.handle, {
+       readAppDocumentIdentity: async () => ({ ...row.identity, base_revision: BigInt(row.identity.base_revision) }),
+       submitMediaExport: async () => handle,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/🔣️.json
+index 903fdcd..ab1e0fc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/🔣️.json
+@@ -11,7 +11,7 @@
+     "ActionReply": {"type": "object", "required": ["output"], "additionalProperties": false, "properties": {"output": {}}},
+     "ExportOperationPolicy": {
+       "const": {
+-        "maximumDurationMs": 300000,
++        "maximumStallMs": 120000,
+         "pollIntervalMs": 10,
+         "maximumDescriptorBytes": 16384
+       }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
+index 5d09ac3..53b0bcb 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
+@@ -3,7 +3,7 @@ import { cn, sharedBorderlessBoxProps, useSharedBorderFrameRef } from "@semio-te
+ import { TRANSIENT_NOTICE_TONE_CLASS } from "../🎚️shell-model/🟦️.tsx";
+ import type { Severity } from "@semio-tech/framework";
+ 
+-export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined }>;
++export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined; action?: Readonly<{ label: string; run(): void }> | undefined }>;
+ 
+ /** 🍞️ One transient notice: errors and warnings interrupt as assertive alerts, everything else is polite status, and the close button is named with its notice. */
+ export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1; closeLabel: string; onClose(): void }>): React.ReactElement {
+@@ -22,6 +22,11 @@ export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1;
+       className={cn("pointer-events-none absolute top-workbench left-1/2 z-50 -translate-x-1/2 px-double py-single text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
+     >
+       {props.notice.message}
++      {props.notice.action ? (
++        <button {...sharedBorderlessBoxProps} type="button" data-semio-transient-notice-action="" className="pointer-events-auto ml-single font-medium underline" onClick={() => { props.onClose(); props.notice.action?.run(); }}>
++          {props.notice.action.label}
++        </button>
++      ) : null}
+       <button {...sharedBorderlessBoxProps} type="button" className="pointer-events-auto ml-single underline" aria-label={`${props.closeLabel}: ${props.notice.message}`} onClick={props.onClose}>
+         {props.closeLabel}
+       </button>
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️signed-archive/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️signed-archive/🟦️.ts
+index 35cb8bd..dfd6998 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️signed-archive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️signed-archive/🟦️.ts
+@@ -36,6 +36,8 @@ export async function readSignedDocumentArchiveV1(worker: Worker, scope: Documen
+       archive ??= new Uint8Array(message.total);
+       archive.set(message.bytes, received);
+       received += message.bytes.length;
++      clearTimeout(deadline);
++      deadline = stall();
+       progress(received, archive.byteLength);
+       if (received === archive.byteLength) {
+         dispose();
+@@ -43,7 +45,8 @@ export async function readSignedDocumentArchiveV1(worker: Worker, scope: Documen
+       }
+     };
+     const guard = setInterval(() => { if (!current()) fail(new Error("document-archive.owner-retired")); }, 100);
+-    const deadline = setTimeout(() => fail(new Error("document-archive.timeout")), 120_000);
++    const stall = (): ReturnType<typeof setTimeout> => setTimeout(() => fail(new Error("document-archive.timeout")), 120_000);
++    let deadline = stall();
+     signal.addEventListener("abort", cancel, { once: true });
+     worker.addEventListener("message", receive);
+     try {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+index 9bf0f71..7fc52ed 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -6,7 +6,7 @@ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocum
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+@@ -25,6 +25,7 @@ import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifac
+ import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
+ import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+ import { openedProgramPublicationV1 } from "../../📂️opened-program/🟦️.ts";
+ import { KEPT_OPEN_RETIREMENT_DEADLINE_MS_V1, KEPT_OPEN_RETIREMENT_POLL_MS_V1, keptOpenRouteV1, localCatalogBindingV1 } from "../../🗂️local-catalog/🟦️.ts";
+ import { LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, sameLocalDocumentArchiveV1 } from "../../🗂️local-catalog/🟦️.ts";
+@@ -88,13 +89,13 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
+     for (const listener of [...taskManagerListenersRef.current]) listener();
+   };
+-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes }: DocumentTransferDetailV1 = {}): void => {
++  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes, retry }: DocumentTransferDetailV1 = {}): void => {
+     const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes);
+-    showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice));
++    showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice), retry && { label: localizedLabelTextV1(DOCUMENT_TRANSFER_RETRY_LABEL_V1, uiLocaleRef.current), run: retry });
+   };
+   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
+    * `completed` of `total` units (`null` = open-ended), Cancel aborts `signal`, `finish` removes the row. */
+-  const trackDocumentTransfer = (file: string, pluginId: string): { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null, archiveLoad?: TaskManagerArchiveLoadV1) => void; readonly finish: () => void } => {
++  const trackDocumentTransfer = (file: string, pluginId: string, lane: TaskManagerDocumentTransferV1["lane"] = "documentTransfer"): { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null, archiveLoad?: TaskManagerArchiveLoadV1) => void; readonly finish: () => void } => {
+     const id = crypto.randomUUID();
+     const abort = new AbortController();
+     const update = (patch: Partial<TaskManagerDocumentTransferV1>): void => {
+@@ -103,7 +104,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       documentTransfersRef.current.set(id, { ...entry, transfer: { ...entry.transfer, ...patch } });
+       publishDocumentTransfers();
+     };
+-    documentTransfersRef.current.set(id, { transfer: { id, file, pluginId, startedAtMs: Date.now(), progress: null, cancelling: false }, abort });
++    documentTransfersRef.current.set(id, { transfer: { id, file, pluginId, startedAtMs: Date.now(), progress: null, cancelling: false, lane }, abort });
+     abort.signal.addEventListener("abort", () => update({ cancelling: true }), { once: true });
+     publishDocumentTransfers();
+     return {
+@@ -128,7 +129,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     const owned = documentTransferTarget();
+     if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
+     const file = documentArchiveFileNameV1(owned.target.app.id, new Date());
+-    const task = trackDocumentTransfer(file, owned.target.pluginId);
++    const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
++    const retry = (): void => { void exportDocumentArchive(); };
+     try {
+       const actor = core.directBrowserActorForSession(owned.target);
+       let bytes: Uint8Array;
+@@ -145,9 +147,9 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
+       notifyDocumentTransfer("exported", file, "info");
+     } catch (error) {
+-      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info");
++      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", { retry });
+       console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
+-      notifyDocumentTransfer("export-failed", file, "error");
++      notifyDocumentTransfer(documentExportFailureNoticeV1(error), file, "error", { retry });
+     } finally {
+       task.finish();
+     }
+@@ -209,7 +211,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     } catch (error) {
+       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(notice)} ${picked.name}`, error);
+-      notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error");
++      notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error", { retry: () => {
++        if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
++        void importDocumentArchiveOnce(owned, hostOwner, picked).finally(() => { transferInFlightRef.current = false; });
++      } });
+       if (instanceId !== null && !published) await owned.handle.destroyApp(instanceId).catch((destroyError: unknown) => console.error(`[os-shell] imported instance ${instanceId} could not be closed`, destroyError));
+     } finally {
+       task.finish();
+@@ -360,15 +365,17 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     const file = declaration?.filename ?? "";
+     if (declaration === null || handle === undefined) throw new Error("media-export.declaration-unavailable");
+     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", file, "info");
+-    const task = trackDocumentTransfer(file, target.pluginId);
++    const task = trackDocumentTransfer(file, target.pluginId, "documentExport");
++    const retry = (): void => { void exportMediaFile(target, current, actionId); };
+     const held = (): boolean => current() && core.loadedPluginsRef.current.some(entry => entry.handle === handle) && !core.pluginOpInFlightRef.current.has(handle.pluginId);
+     try {
+       if (await downloadDeclaredMediaFileV1({ instanceId: target.instanceId, declaration, port: handle, signal: task.signal, current: held, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory })) notifyDocumentTransfer("exported", file, "info");
++      else if (task.signal.aborted) notifyDocumentTransfer("export-cancelled", file, "info", { retry });
++      else notifyDocumentTransfer("export-failed", file, "error", { retry });
+     } catch (error) {
+-      if (!task.signal.aborted && held()) {
+-        notifyDocumentTransfer("export-failed", file, "error");
+-        throw error;
+-      }
++      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", { retry });
++      console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${target.pluginId}#${target.instanceId}`, error);
++      notifyDocumentTransfer(documentExportFailureNoticeV1(error), file, "error", { retry });
+     } finally {
+       task.finish();
+       transferInFlightRef.current = false;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts
+index 2a21060..413b080 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 🟠️ The open entries phase of useArtifactOpening. */
++import type { TransientNotice } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+ import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+ import { type AppRef, type AppRole, AppRouter, type AppRouterManifest, SemioFaultError, SURFACE_FAULT_CODES, type Conflict, type Fault, type MergeReport, type Severity } from "@semio-tech/framework";
+ import { programPluginIdV1, sessionProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+@@ -60,12 +61,12 @@ export function useOpenEntriesState({ session, loadedPluginsRef, dispatch, plugi
+   /** 🧯️ Shows a non-blocking, auto-dismissing notice (contract freeze §2.3/§5) — replaces whatever
+    * notice is currently showing rather than queuing, since only one can render at a time. */
+   const showTransientNotice = useCallback(
+-    (message: string, kind: Severity = "info", code?: string) => {
++    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"]) => {
+       if (transientNoticeTimerRef.current) clearTimeout(transientNoticeTimerRef.current);
+       transientNoticeIdRef.current += 1;
+       const id = transientNoticeIdRef.current;
+-      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code } });
+-      transientNoticeTimerRef.current = scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
++      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action } });
++      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
+     },
+     [dispatch],
+   );
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+index 3d12a33..87e67a7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 🪪️ The identity, agent bridge and directory state of the identity and document ports hook. */
++import type { TransientNotice } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+ import { BackgroundDocumentSessionsV1, DocumentAttachmentLaneV1, type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+ import { type DirectorySessionRefreshV1 } from "@semio-tech/framework/directory/session-refresh";
+ import { HubSessionPortClientV1 } from "@semio-tech/framework/directory/session-refresh/session-port";
+@@ -216,7 +217,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
+    * `addBrushObject`/`acceptSuggestion` rejecting a colliding placement). Without this branch the
+    * effect reached `wireEffectToFriendly` and was dropped, so a refusal looked exactly like nothing
+    * happening. Assigned right after `showTransientNotice` itself is defined. */
+-  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string) => void>(() => {});
++  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void>(() => {});
+   /** 📌️ Same idiom for the explicit check-in: `onAction` answers the history body's `framework.checkin` `submit` with
+    * `dispatchCheckpoint`, which is declared below it in the 🔖️CheckIn region. */
+   const dispatchCheckpointRef = useRef<(message: string) => void>(() => {});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+index b8af6a7..f182fc6 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -3,6 +3,7 @@
+  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useShellCoreState` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
+  */
+ 
++import type { TransientNotice } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+ import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
+ import { type DocumentCheckInStatusV1 } from "@semio-tech/framework/document/check-in";
+ import { OwnedTutorialRunV1, type TutorialInverseV1 } from "../🗨️dialog-origin/🎥️tutorial/🟦️.ts";
+@@ -168,7 +169,7 @@ export type ShellForwardSlots = {
+   tutorialClockRef: RefObject<TutorialClock | null>;
+   isViewerReadOnlyFault: (error: unknown) => boolean;
+   isMutationRejectedFault: (error: unknown) => boolean;
+-  showTransientNotice: (message: string, kind?: Severity, code?: string) => void;
++  showTransientNotice: (message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void;
+   showMutationRejectedNotice: (fault: Fault) => void;
+ };
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts
+index 1b54409..95cc0bc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts
+@@ -155,6 +155,7 @@ export type TransientNotice = {
+   readonly message: string;
+   readonly kind: Severity;
+   readonly code?: string;
++  readonly action?: Readonly<{ label: string; run(): void }>;
+ };
+ 
+ /** 🎥️ Playback/recording state of the active `TutorialDefinition` — mutually exclusive with `overlays.introductionStepIndex` (see `SET_TUTORIAL`/`SET_INTRODUCTION_STEP` reducer cases). `playing`/`rate`/`muted`/`captionsOn`/`recording`/`deviated` are all UI-only (never persisted into the tutorial data itself). */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts
+index 277ea31..fbec3aa 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🧪️tests/🟦️.ts
+@@ -122,3 +122,13 @@ describe("🖼️ media clipboard port", () => {
+     expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-unsupported" });
+   });
+ });
++
++describe("failed export notices", () => {
++  it("name the file in every language, tell a stalled export apart and offer a retry", () => {
++    expect(documentExportFailureNoticeV1(new Error("media-export.deadline"))).toBe("export-stalled");
++    expect(documentExportFailureNoticeV1(new Error("media-export.length"))).toBe("export-failed");
++    for (const notice of ["export-failed", "export-stalled", "export-cancelled"] as const)
++      for (const locale of ["en", "de"]) expect(documentTransferNoticeTextV1(notice, "mesh.glb", locale)).toContain("mesh.glb");
++    expect(DOCUMENT_TRANSFER_RETRY_LABEL_V1).toEqual({ en: "Try again", de: "Erneut versuchen" });
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+index 01e5b30..cd621c8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -199,12 +199,13 @@ export function bytesOfDataUrlV1(dataUrl: string): Uint8Array {
+ }
+ 
+ /** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
+-export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number }>;
++export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void }>;
+ 
+ /** 🗣️ Every outcome of an export or import a person is told about. */
+ export type DocumentTransferNoticeV1 =
+   | "exported"
+   | "export-failed"
++  | "export-stalled"
+   | "export-cancelled"
+   | "file-saved"
+   | "file-saved-converted"
+@@ -234,7 +235,8 @@ export type DocumentTransferNoticeV1 =
+ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransferNoticeV1, { readonly en: string; readonly de: string }>> = {
+   exported: { en: "Exported “{file}”.", de: "„{file}“ exportiert." },
+   "export-cancelled": { en: "Export of “{file}” cancelled.", de: "Export von „{file}“ abgebrochen." },
+-  "export-failed": { en: "The document could not be exported.", de: "Das Dokument konnte nicht exportiert werden." },
++  "export-failed": { en: "“{file}” could not be exported.", de: "„{file}“ konnte nicht exportiert werden." },
++  "export-stalled": { en: "The export of “{file}” stopped making progress and was abandoned.", de: "Der Export von „{file}“ kam nicht mehr voran und wurde abgebrochen." },
+   "file-saved": { en: "Saved “{file}”.", de: "„{file}“ gespeichert." },
+   "file-saved-converted": { en: "Saved a new file “{file}”. This format holds less than the document; the document archive keeps everything.", de: "Neue Datei „{file}“ gespeichert. Dieses Format fasst weniger als das Dokument; das Dokumentarchiv enthält alles." },
+   "file-save-failed": { en: "The file could not be saved.", de: "Die Datei konnte nicht gespeichert werden." },
+@@ -263,6 +265,14 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
+   },
+ };
+ 
++/** 🔁️ The action a failed or cancelled transfer offers beside its notice. */
++export const DOCUMENT_TRANSFER_RETRY_LABEL_V1 = { en: "Try again", de: "Erneut versuchen" } as const;
++
++/** 🩹️ Which notice explains a failed export: an export that stopped making progress says so. */
++export function documentExportFailureNoticeV1(error: unknown): DocumentTransferNoticeV1 {
++  return error instanceof Error && error.message === "media-export.deadline" ? "export-stalled" : "export-failed";
++}
++
+ /** 🚦️ Claims the single document-transfer slot; `false` when one is already in flight (the claim is released by the caller's `finally`). */
+ export function beginDocumentTransferV1(flight: { current: boolean }): boolean {
+   if (flight.current) return false;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🟦️.tsx
+index 1fa4c24..068fab5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🟦️.tsx
+@@ -180,6 +180,7 @@ export const taskManagerUiLabel = registerUiTranslationBundles({
+               toolRun: { label: { normal: "Tool run", beginner: "Tool at work" } },
+               documentTransfer: { label: { normal: "Document import", beginner: "Opening a file" } },
+               export: { label: { normal: "Media export", beginner: "Exporting" } },
++              documentExport: { label: { normal: "Document export", beginner: "Saving a file" } },
+             },
+             running: { label: { normal: "Running", beginner: "Working" } },
+             suspended: { label: { normal: "Suspended", beginner: "Paused" } },
+@@ -251,6 +252,7 @@ export const taskManagerUiLabel = registerUiTranslationBundles({
+               toolRun: { label: { normal: "Werkzeuglauf", beginner: "Werkzeug arbeitet" } },
+               documentTransfer: { label: { normal: "Dokumentimport", beginner: "Datei wird geöffnet" } },
+               export: { label: { normal: "Medienexport", beginner: "Wird exportiert" } },
++              documentExport: { label: { normal: "Dokumentexport", beginner: "Datei wird gespeichert" } },
+             },
+             running: { label: { normal: "Läuft", beginner: "In Arbeit" } },
+             suspended: { label: { normal: "Angehalten", beginner: "Pausiert" } },
+@@ -531,7 +533,7 @@ export function useRuntimeMetricsRows(registry: ActivationRegistry | null | unde
+ /** 🛣️ Where a running task comes from: a guest's spawned job, a plugin installation, a tool call the connected agent
+  * is executing, a program's tool run (Fill, Generate, Reconstruct…), a document archive the shell is importing, or a
+  * host media export (a rendered video). */
+-export type TaskManagerTaskLaneV1 = "operation" | "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "export";
++export type TaskManagerTaskLaneV1 = "operation" | "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "documentExport" | "export";
+ 
+ /** 📈️ Progress a task states itself: `completed` of `total` (`null` = open-ended) in its own words. */
+ export interface TaskManagerTaskProgressV1 {
+@@ -628,12 +630,13 @@ export interface TaskManagerDocumentTransferV1 {
+   readonly startedAtMs: number;
+   readonly progress: TaskManagerTaskProgressV1 | null;
+   readonly cancelling: boolean;
++  readonly lane?: "documentTransfer" | "documentExport";
+   readonly archiveLoad?: TaskManagerArchiveLoadV1;
+ }
+ 
+ /** 📥️ Every document import in flight as a cancellable task. */
+ export function documentTransferTasksV1(transfers: readonly TaskManagerDocumentTransferV1[]): readonly TaskManagerTaskV1[] {
+-  return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running", ...(transfer.archiveLoad ? { archiveLoad: transfer.archiveLoad } : {}) }));
++  return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: transfer.lane ?? "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running", ...(transfer.archiveLoad ? { archiveLoad: transfer.archiveLoad } : {}) }));
+ }
+ 
+ /** ⏯️ One live tool run of a program, as its ToolRun panel states it (`toolRunPanelTasksV1` in `🛠️ShellHelpers`). */
+@@ -680,6 +683,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
+     toolCall: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolCall")),
+     toolRun: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolRun")),
+     documentTransfer: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.documentTransfer")),
++    documentExport: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.documentExport")),
+     export: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.export")),
+   };
+   const seconds = String(taskManagerElapsedSecondsV1(task.startedAtMs, nowMs));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🎞️media-commands/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🎞️media-commands/🦀️.rs
+index 846f3f1..c33938e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🎞️media-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🎞️media-commands/🦀️.rs
+@@ -62,14 +62,14 @@ pub(super) async fn arm_poll_media_export(
+         frames.push(protocol::AppFrame::MediaExportStatus{in_reply_to:seq,handle:media_export_handle_into_wire(handle),state:protocol::MediaExportStateWire::Complete,applied_progress:status.total_bytes,checkpoint_available:false,mime_type:status.mime_type,total_bytes:status.total_bytes,detail:String::new(),descriptor:encode_wire_serialized(&descriptor)});
+     }else{
+     match owner.take_media_poll().expect("original media poll is retained before command donation") {
+-        ArtifactMediaExportPoll::Running { applied_progress, checkpoint_available } => frames.push(protocol::AppFrame::MediaExportStatus {
++        ArtifactMediaExportPoll::Running { applied_progress, total_bytes, checkpoint_available } => frames.push(protocol::AppFrame::MediaExportStatus {
+             in_reply_to: seq,
+             handle: media_export_handle_into_wire(handle),
+             state: protocol::MediaExportStateWire::Running,
+             applied_progress,
+             checkpoint_available,
+             mime_type: String::new(),
+-            total_bytes: 0,
++            total_bytes,
+             detail: String::new(),
+             descriptor: Vec::new(),
+         }),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🦀️.rs
+index c7c12d7..c1f9bf5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🦀️.rs
+@@ -66,7 +66,7 @@ impl ActiveMediaExport {
+     }
+ 
+     pub fn running_poll(&self) -> ArtifactMediaExportPoll {
+-        ArtifactMediaExportPoll::Running { applied_progress: self.applied_progress, checkpoint_available: self.checkpoint_available }
++        ArtifactMediaExportPoll::Running { applied_progress: self.applied_progress, total_bytes: self.output_chunks.declared_total() as u64, checkpoint_available: self.checkpoint_available }
+     }
+ 
+     pub fn retire_nonterminal_outcome(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
+index da9480b..4623c20 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
+@@ -78,6 +78,7 @@ pub struct ArtifactOutputChunksInner {
+     slots: usize,
+     maximum: usize,
+     sealed: std::sync::atomic::AtomicBool,
++    declared: std::sync::atomic::AtomicUsize,
+ }
+ 
+ /// 🧵️ Operation-owned segmented output. Every producer move is bounded to one 4 KiB chunk;
+@@ -115,6 +116,12 @@ impl ArtifactOutputChunks {
+     /// 📏️ The declared output budget one segmented download may be built with, or the bound it
+     /// violated. Checked HERE, at construction, so an over-cap producer is refused before it opens a
+     /// download handle the host would then drain into a fault.
++    /// 📣️ The producer's exact final byte length, declared as soon as it is known so progress has a total.
++    pub fn declare_total(&self, total: usize) { self.inner.declared.store(total, std::sync::atomic::Ordering::Release); }
++
++    /// ⚖️ The declared final byte length, `0` while unknown.
++    pub fn declared_total(&self) -> usize { self.inner.declared.load(std::sync::atomic::Ordering::Acquire) }
++
+     /// 📏️ Returns the bounded output extent admitted by its owner.
+     pub fn maximum(&self) -> usize { self.inner.maximum }
+ 
+@@ -167,6 +174,7 @@ impl ArtifactOutputChunks {
+                 slots,
+                 maximum,
+                 sealed: std::sync::atomic::AtomicBool::new(false),
++                declared: std::sync::atomic::AtomicUsize::new(0),
+             }),
+         }
+     }
+@@ -515,7 +523,7 @@ pub struct ArtifactMediaExportPublishedStatus{pub mime_type:String,pub total_byt
+ /// 📡️ Result of advancing one submitted media export by at most one worker slice.
+ #[derive(Clone, Debug,semio_framework_value::RetireOwned)]
+ pub enum ArtifactMediaExportPoll {
+-    Running { applied_progress: u64, checkpoint_available: bool },
++    Running { applied_progress: u64, total_bytes: u64, checkpoint_available: bool },
+     Complete(ArtifactMediaExportResult),
+     Cancelled,
+     Failed(String),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs
+index 677e768..090fb4b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs
+@@ -27,6 +27,8 @@ use semio_plugin_instance_jobs::jobs_components::ToolOperations;
+ use semio_ui_contract::*;
+ use crate::docs_instance_root::MediaExportPreparation;
+ 
++/// ⏱️ Time one export poll keeps stepping before it answers with progress.
++const MEDIA_POLL_BUDGET_US: u64 = 50_000;
+ impl<A: ArtifactApp> MediaTransfers<A> {
+     pub async fn receive_owned_media_poll(&mut self, stores: &mut InstanceStores<A>,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<ArtifactMediaExportPoll>,semio_framework_job::OriginalTurnFailure>{
+         if self.receive_media_submission_refusal(cx)?||cx.should_yield(){return Ok(None)}
+@@ -232,7 +234,21 @@ impl<A: ArtifactApp> MediaTransfers<A> {
+         Ok(poll)
+     }
+ 
++    /// 🏎️ Advances an export for as many job steps as this turn's grant and [`MEDIA_POLL_BUDGET_US`] admit, one step per
++    /// poll when the turn has no clock.
+     pub(crate) async fn drive_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
++        let clock = cx.clock_source();
++        let begun = clock();
++        loop {
++            let before = cx.retained_progress();
++            let poll = self.step_owned_media_export(stores, operation_id, cx).await?;
++            let spent = begun.zip(clock()).map_or(u64::MAX, |(begun, now)| now.saturating_sub(begun));
++            cx.observe_step_clock(None);
++            if !matches!(poll, ArtifactMediaExportPoll::Running { .. }) || spent >= MEDIA_POLL_BUDGET_US || cx.should_yield() || cx.retained_progress() == before { return Ok(poll); }
++        }
++    }
++
++    async fn step_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
+         self.snapshot_retirements.get(operation_id).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media step lost its original retained source and snapshot supplier"))?.validate(cx)?;
+         if !self.media_closures.can_insert(operation_id) {
+             return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media close authority is saturated or already owns this operation").into());

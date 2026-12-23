@@ -1,0 +1,201 @@
+{
+  "layer": "walls",
+  "kinds": [
+    "LWPOLYLINE",
+    "ELLIPSE",
+    "SPLINE",
+    "MTEXT",
+    "3DFACE",
+    "POINT",
+    "MESH",
+    "POLYLINE",
+    "HATCH"
+  ],
+  "lwPolyline": {
+    "closed": true,
+    "elevation": 2.5,
+    "vertices": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        10,
+        5,
+        0
+      ]
+    ]
+  },
+  "ellipse": {
+    "center": [
+      1,
+      2,
+      0
+    ],
+    "majorAxis": [
+      4,
+      0,
+      0
+    ],
+    "ratio": 0.5,
+    "startParam": 0,
+    "endParam": 3.141592653589793
+  },
+  "spline": {
+    "degree": 2,
+    "flags": 8,
+    "knots": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "controlPoints": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        10,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    "midpoint": [
+      5,
+      5,
+      0
+    ]
+  },
+  "mtext": {
+    "height": 2,
+    "width": 20,
+    "rotation": 30,
+    "plainText": "Küche\nFläche 1/2 °"
+  },
+  "face3d": {
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "invisibleEdges": 1
+  },
+  "point": [
+    7,
+    8,
+    9
+  ],
+  "mesh": {
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    "faces": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "edges": [
+      [
+        0,
+        1
+      ]
+    ],
+    "creases": [
+      2
+    ]
+  },
+  "polyface": {
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    "faces": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        3
+      ]
+    ],
+    "hiddenEdges": [
+      4,
+      0
+    ]
+  }
+}

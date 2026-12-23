@@ -490,3 +490,56 @@ fn the_result_of_the_largest_document_is_one_admitted_message() {
     let command = crate::editor::wfc2d::Wfc2dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&solve) };
     assert!(semio_framework_pack_json::to_json_string(&command).len() <= crate::editor::wfc2d::WFC_2D_RETAINED_RAW_BYTES);
 }
+
+/// ↩️ Two tiles that must differ on a ring of three slots: every choice runs into a contradiction and is rewound. In every
+/// published step the words of a contradicted slot fit the count of that step, in the graph and in the inspector.
+#[test]
+fn a_contradiction_mark_fits_the_count_of_its_step() {
+    use crate::editor::wfc2d::collapse_view::collapse_view;
+    use crate::editor::wfc2d::modes::edit::windows::graph::GraphNodeStatus;
+    use crate::editor::wfc2d::panels::inspection::last_step;
+    use crate::editor::wfc2d::transient::Wfc2dTransient;
+    use crate::editor::wfc2d::wfc2d_graph_overlay;
+    let ring = serde_json::json!({
+        "schema": "s.wfc.wfc2d",
+        "seed": 7,
+        "solver": { "heuristic": "weighted-entropy", "restart": { "kind": "never" }, "maxAttempts": 1 },
+        "tiles": [{ "id": "a", "weight": 1 }, { "id": "b", "weight": 1 }],
+        "slots": (0..3).map(|index| serde_json::json!({ "id": format!("s{index}"), "x": index, "y": 0, "width": 1, "height": 1 })).collect::<Vec<_>>(),
+        "edges": (0..3).map(|index| serde_json::json!({ "id": format!("e{index}"), "fromSlotId": format!("s{index}"), "toSlotId": format!("s{}", (index + 1) % 3), "relation": "beside" })).collect::<Vec<_>>(),
+        "rules": [{ "id": "r", "tileAId": "a", "tileBId": "b", "allowed": true }],
+    });
+    let snapshot: Arc<Wfc2dSnapshot> = Arc::new(semio_framework_pack_json::from_json_str(&ring.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the ring decodes"));
+    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90_012, run: 1 }, [7; 32]);
+    let mut job = Wfc2dFillRunJob::new(own, snapshot.clone(), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut fold = Wfc2dFillFold::default();
+    let (mut marked, mut taken_back) = (0, 0);
+    for _ in 0..500_000 {
+        let Some(tick) = tick_payload(drive_once(&mut job, &mut driver, 1)) else { continue };
+        let done = tick.done;
+        fold.apply(&tick);
+        let run = fold.as_payload();
+        let view = collapse_view(&snapshot, &Wfc2dTransient::default(), Some(&run));
+        if let Some(slot) = run.activity.conflict.as_deref() {
+            let state = view.slot(slot).expect("the contradicted slot");
+            let count = run.open.get(slot).map_or(u32::from(run.assignments.get(slot).is_some_and(Option::is_some)), |open| open.count);
+            assert_eq!(state.count, count, "{state:?}");
+            let words = match count {
+                0 => "Contradiction: no tile fits".to_string(),
+                back => format!("Contradicted, taken back · {back} possible again"),
+            };
+            let overlay = wfc2d_graph_overlay(&snapshot, &view, &[], semio_ui_locale::Locale::En);
+            assert_eq!(overlay.marks[slot].status, GraphNodeStatus::Contradiction(words.clone()));
+            assert!(last_step(semio_ui_locale::Locale::En, &[state]).starts_with(&format!("⚠ {words}")));
+            marked += 1;
+            taken_back += usize::from(count > 0);
+        }
+        if done {
+            break;
+        }
+    }
+    driver.close(&mut job);
+    assert!(marked > 0, "the ring must publish at least one contradiction");
+    assert!(taken_back > 0, "the ring must publish at least one rewound contradiction");
+}

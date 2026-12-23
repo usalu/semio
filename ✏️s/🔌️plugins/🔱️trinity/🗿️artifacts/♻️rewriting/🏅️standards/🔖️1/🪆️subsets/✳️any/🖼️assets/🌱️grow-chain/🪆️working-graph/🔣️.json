@@ -1,0 +1,42 @@
+{
+  "schema": "stdio.semio.graph",
+  "nodes": [
+    {
+      "id": {
+        "value": "seed"
+      },
+      "kind": "Piece",
+      "label": "seed",
+      "position": {
+        "x": {
+          "bits": "0000000000000000"
+        },
+        "y": {
+          "bits": "0000000000000000"
+        }
+      },
+      "width": {
+        "bits": "4058000000000000"
+      },
+      "height": {
+        "bits": "4048000000000000"
+      },
+      "ports": [
+        {
+          "name": "in",
+          "kind": "in",
+          "category": "Connector",
+          "properties": []
+        },
+        {
+          "name": "out",
+          "kind": "out",
+          "category": "Connector",
+          "properties": []
+        }
+      ],
+      "properties": []
+    }
+  ],
+  "edges": []
+}

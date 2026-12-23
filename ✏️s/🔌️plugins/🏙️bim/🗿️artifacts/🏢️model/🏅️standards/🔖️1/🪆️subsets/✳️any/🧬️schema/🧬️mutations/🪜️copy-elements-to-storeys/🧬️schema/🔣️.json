@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/copy-elements-to-storeys/schema.json",
+  "title": "CopyElementsToStoreys",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "ids",
+    "storeys",
+    "vector",
+    "prefix"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "copyElementsToStoreys"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Elements",
+          "de": "Elemente"
+        },
+        "description": {
+          "en": "Elements to act on; unknown ids refuse the whole call, openings are acted on with their host.",
+          "de": "Zu bearbeitende Elemente; unbekannte Ids verweigern den ganzen Aufruf, Öffnungen werden mit ihrem Host bearbeitet."
+        },
+        "ref": {
+          "kind": "element"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "storeys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Storeys",
+          "de": "Geschosse"
+        },
+        "description": {
+          "en": "Storeys that receive one copy each; none copies the elements once where they stand.",
+          "de": "Geschosse, die je eine Kopie erhalten; ohne Angabe werden die Elemente einmal an Ort und Stelle kopiert."
+        },
+        "ref": {
+          "kind": "storey"
+        },
+        "group": "target",
+        "order": 15
+      }
+    },
+    "vector": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Translation (m)",
+          "de": "Verschiebung (m)"
+        },
+        "group": "translation",
+        "order": 20
+      }
+    },
+    "prefix": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Id prefix",
+          "de": "Id-Präfix"
+        },
+        "description": {
+          "en": "Prefix of the ids minted for the created records: prefix, position of the target storey, copy number and position of the source in id order.",
+          "de": "Präfix der Ids der angelegten Datensätze: Präfix, Position des Zielgeschosses, Kopiennummer und Position der Quelle in Id-Reihenfolge."
+        },
+        "group": "identity",
+        "order": 30
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1,
+    "perTarget": {
+      "storeys": 1
+    }
+  }
+}

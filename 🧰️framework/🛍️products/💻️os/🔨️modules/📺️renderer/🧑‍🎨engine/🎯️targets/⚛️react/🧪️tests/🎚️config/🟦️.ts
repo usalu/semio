@@ -34,6 +34,7 @@ const elementSuite = (element: string, name: string, extension = "ts") =>
 // would never run (the same blind gate `elementSuite` exists for).
 const uiSuite = (name: string, extension = "ts") => resolve(repoRoot, `./🧰️framework/🔨️modules/🖱️ui/🧪️tests/${name}/🟦️.${extension}`);
 const engineTestSuites = [
+  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/✒️signature/🧪️tests/🟦️.tsx"),
   engineSuite("🪆️embedded-mount"),
   engineSuite("🔌️plugin-runtime-suite", "tsx"),
   engineFile("🖥️view-model-surfaces", "closing-ledger.test.ts"),
@@ -216,6 +217,7 @@ const engineTestSuites = [
   engineSuite("🎛️command-panel", "tsx"),
   engineSuite("🎛️retained-control-commit"),
   engineSuite("🧩️block-list-presentation", "tsx"),
+  engineSuite("🧩️block-list-interaction", "tsx"),
   engineSuite("⏱️retained-clock", "tsx"),
   engineSuite("⏰️shell-chrome-deadline", "tsx"),
   engineSuite("⌨️caret-cadence"),
@@ -341,6 +343,7 @@ const engineTestSuites = [
   elementSuite("🖥️Board2dHost/⏯️tool-run-trace", "🧩️component"),
   elementSuite("🖌️Paint2dHost", "🔬️paint-witness"),
   elementSuite("🖌️Paint2dHost", "🚚️asset-transport"),
+  elementSuite("🖌️Paint2dHost", "🚚️image-content", "tsx"),
   elementSuite("🖌️Paint2dHost", "🧭️navigator-camera", "tsx"),
   elementSuite("🖌️Paint2dHost/✍️editing", "🖱️selection-focus", "tsx"),
   elementSuite("📃️UiDocumentStore/📥️intake", "📏️step-ceiling"),

@@ -31,6 +31,11 @@
       "surfaceKind": "canvas-2d"
     },
     {
+      "id": "raster-composite",
+      "bodyKey": "raster.play.composite",
+      "surfaceKind": "paint-2d"
+    },
+    {
       "id": "source",
       "bodyKey": "s.stdio.window.snapshot-source",
       "surfaceKind": "text-editor"
@@ -108,6 +113,15 @@
       ]
     },
     {
+      "id": "raster-editor",
+      "mounted": [
+        "raster-composite"
+      ],
+      "expected": [
+        "raster.play.composite"
+      ]
+    },
+    {
       "id": "source-draft",
       "mounted": [
         "table",
@@ -118,5 +132,155 @@
         "s.stdio.window.snapshot-source"
       ]
     }
-  ]
+  ],
+  "refresh": {
+    "request": {
+      "viewState": {
+        "locale": "en",
+        "terminology": "native",
+        "windowInstances": [
+          {
+            "id": "model",
+            "windowKindId": "model"
+          },
+          {
+            "id": "frames",
+            "windowKindId": "frames"
+          }
+        ],
+        "treeWindows": [
+          {
+            "bodyKey": "model-body",
+            "nodeKey": "framework.resource.v1.61d623d09e5ae399.53542e00cc0fb506.208295",
+            "offset": 2,
+            "rows": 1
+          },
+          {
+            "bodyKey": "model-body",
+            "nodeKey": "framework.resource.scene.v1",
+            "offset": 0,
+            "rows": 0
+          }
+        ]
+      },
+      "windows": [
+        {
+          "key": "model",
+          "bodyKey": "model-body"
+        },
+        {
+          "key": "frames",
+          "bodyKey": "frames-body"
+        }
+      ],
+      "panels": [
+        {
+          "key": "results",
+          "bodyKey": "results-body"
+        }
+      ]
+    },
+    "surfaces": [
+      {
+        "bodyKey": "model-body",
+        "receives": true,
+        "guestViewState": {
+          "locale": "en",
+          "terminology": "native",
+          "windowInstances": [
+            {
+              "id": "model",
+              "windowKindId": "model"
+            },
+            {
+              "id": "frames",
+              "windowKindId": "frames"
+            }
+          ],
+          "windowId": "model",
+          "activeUtilityId": null,
+          "activeWindowKindId": "model",
+          "treeWindows": [
+            {
+              "bodyKey": "model-body",
+              "nodeKey": "framework.resource.v1.61d623d09e5ae399.53542e00cc0fb506.208295",
+              "offset": 2,
+              "rows": 1
+            },
+            {
+              "bodyKey": "model-body",
+              "nodeKey": "framework.resource.scene.v1",
+              "offset": 1,
+              "rows": 0
+            }
+          ]
+        }
+      },
+      {
+        "bodyKey": "frames-body",
+        "receives": true,
+        "guestViewState": {
+          "locale": "en",
+          "terminology": "native",
+          "windowInstances": [
+            {
+              "id": "model",
+              "windowKindId": "model"
+            },
+            {
+              "id": "frames",
+              "windowKindId": "frames"
+            }
+          ],
+          "windowId": "frames",
+          "activeUtilityId": null,
+          "activeWindowKindId": "frames",
+          "treeWindows": [
+            {
+              "bodyKey": "model-body",
+              "nodeKey": "framework.resource.v1.61d623d09e5ae399.53542e00cc0fb506.208295",
+              "offset": 2,
+              "rows": 1
+            },
+            {
+              "bodyKey": "frames-body",
+              "nodeKey": "framework.resource.scene.v1",
+              "offset": 1,
+              "rows": 0
+            }
+          ]
+        }
+      },
+      {
+        "bodyKey": "results-body",
+        "receives": false,
+        "guestViewState": {
+          "activeUtilityId": null,
+          "activeWindowKindId": null,
+          "focusedWindowId": null,
+          "windowId": null,
+          "locale": "en",
+          "terminology": "native",
+          "windowInstances": [
+            {
+              "id": "model",
+              "windowKindId": "model"
+            },
+            {
+              "id": "frames",
+              "windowKindId": "frames"
+            }
+          ],
+          "treeWindows": [
+            {
+              "bodyKey": "model-body",
+              "nodeKey": "framework.resource.v1.61d623d09e5ae399.53542e00cc0fb506.208295",
+              "offset": 2,
+              "rows": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
 }

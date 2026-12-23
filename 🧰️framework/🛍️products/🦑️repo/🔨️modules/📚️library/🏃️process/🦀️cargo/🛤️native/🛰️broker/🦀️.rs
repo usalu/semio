@@ -324,11 +324,13 @@ pub fn append_observation(path: &Path, row: &Observation) {
 #[path = "📏️lines/🦀️.rs"]
 mod lines;
 
-/// 📏️ Source size in lines: the modules the crate root reaches, else every Rust file below its directory without skipped directories and nested packages.
+/// 📏️ Source size in lines: the modules the crate root reaches, else every Rust file below its directory without skipped directories and the folders of other packages; the reason of an unreadable closure is printed in both languages.
 /// @see ./📏️lines/🦀️.rs
 pub fn source_lines(source: &str) -> u64 {
     let skipped: Vec<&str> = policy()["sourceSkipDirectories"].as_array().expect("skip directories").iter().filter_map(Value::as_str).collect();
-    lines::source_lines(source, &skipped, policy()["sourceExtension"].as_str().expect("source extension"), policy()["packageManifestFile"].as_str().expect("package manifest"))
+    let report = |reason: &str| for language in ["en", "de"] { eprintln!("[admission] {}", NATIVE["definitions"]["Messages"]["const"][language]["closure"].as_str().expect("closure message").replace("{source}", source).replace("{reason}", reason)); };
+    let text = |field: &str| policy()[field].as_str().expect("admission text");
+    lines::source_lines(source, &skipped, text("sourceExtension"), text("packageManifestFile"), text("packageDirectory"), &report)
 }
 
 /// 🌐️ Whether a unit's source comes from a registry, a git checkout or vendored code.

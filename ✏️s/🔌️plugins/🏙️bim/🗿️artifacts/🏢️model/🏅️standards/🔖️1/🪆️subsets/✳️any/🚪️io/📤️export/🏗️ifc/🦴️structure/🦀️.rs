@@ -37,7 +37,7 @@ pub struct ColdColumns {
 impl ColdColumns {
     /// 📐️ Emits one analytical axis and completes the group when its last column is written.
     pub fn step(&mut self, export: &mut Export<'_>, level: &dyn Fn(&str) -> Option<StoreyLevel>) -> bool {
-        if export.schema() != Schema::Ifc4 {
+        if !export.schema().modern() {
             return true;
         }
         if let Some((id, column)) = export.model.columns.get_index(self.next) {
@@ -75,7 +75,7 @@ impl ColdColumns {
 }
 
 /// 🏗️ Writes structural groups only to IFC4; IFC2x3 reports the omitted authored boundary data.
-pub fn emit(export:&mut Export<'_>) { let analysis=&export.inferred.structural_analysis; if export.schema()!=Schema::Ifc4 { if !export.model.supports.is_empty()||!export.model.loads.is_empty(){export.notes.push("Structural analysis hooks require IFC4.".into());} return; } if analysis.members.is_empty(){return;}
+pub fn emit(export:&mut Export<'_>) { let analysis=&export.inferred.structural_analysis; if !export.schema().modern() { if !export.model.supports.is_empty()||!export.model.loads.is_empty(){export.notes.push("Structural analysis hooks require IFC4.".into());} return; } if analysis.members.is_empty(){return;}
  let ifc=&mut export.ifc;let placement=ifc.add("IFCLOCALPLACEMENT",vec![unset(),rf(ifc.origin)]);let mut cases=BTreeMap::new();for(id,case)in &export.model.load_cases {let row=ifc.rooted("IFCSTRUCTURALLOADCASE",&format!("structural-case/{id}"),&case.name,id,vec![text(&case.category),en("LOAD_CASE"),en("USERDEFINED"),en("USERDEFINED"),real(case.factor),unset(),unset()]);cases.insert(id.clone(),row);}
  let loaded:Vec<u64>=cases.values().copied().collect();let group=analysis_group(ifc,placement,&loaded);let mut members=BTreeMap::new();let mut assigned_items=Vec::new();for(id,member)in &analysis.members {let surface=!member.boundary.is_empty();let row=add_member(ifc,id,&member.kind,if surface{&member.boundary}else{&member.path},surface,placement);members.insert(id.clone(),row);assigned_items.push(row);}
  for(id,support)in &analysis.supports {let r=&support.authored.restraints;let boolean=|v:bool|typed("IFCBOOLEAN",en(if v{"T"}else{"F"}));let condition=ifc.add("IFCBOUNDARYNODECONDITION",vec![text(&support.authored.name),boolean(r.x),boolean(r.y),boolean(r.z),boolean(r.rx),boolean(r.ry),boolean(r.rz)]);for(index,point)in support.points.iter().enumerate(){let rep=representation(ifc,&[*point]);let connection=ifc.rooted("IFCSTRUCTURALPOINTCONNECTION",&format!("support/{id}/{index}"),&support.authored.name,id,vec![unset(),rf(placement),rep,rf(condition),unset()]);assigned_items.push(connection);if let Some(member)=members.get(&support.authored.member){ifc.rooted("IFCRELCONNECTSSTRUCTURALMEMBER",&format!("support-link/{id}/{index}"),"","",vec![rf(*member),rf(connection),unset(),unset(),unset(),unset()]);}}if !matches!(support.authored.location,StructuralLocation::Point{..}){export.notes.push(format!("Distributed support {id} is represented by boundary point connections in IFC4; solver JSON retains the exact range."));}}

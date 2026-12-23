@@ -16,7 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-compliance-testing = ["semio-plugin/artifact-app-testing", "dep:semio-framework-hash", "dep:serde", "dep:serde_json", "dep:semio-framework-artifact-reference", "dep:semio-ui-contract-values"]
+compliance-testing = ["semio-plugin/artifact-app-testing", "dep:semio-framework-hash", "dep:serde", "dep:serde_json", "dep:csv", "dep:calamine", "dep:zip", "dep:lopdf", "dep:semio-framework-artifact-reference", "dep:semio-ui-contract-values"]
 
 [dependencies]
 semio-framework-dsl-record = { workspace = true }
@@ -40,12 +40,18 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-s-plugin-norm-results-config = { workspace = true }
+semio-s-plugin-norm-exchange = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-s-plugin-norm-structural-scene = { path = "../../../../../../🎬️structural-scene/📦️packages/🦀️rust" }
 semio-ui-contract = { workspace = true }
 semio-framework-artifact-reference = { workspace = true, optional = true }
 semio-ui-contract-values = { path = "../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"], optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+csv = { version = "1", optional = true }
+calamine = { version = "0.36", default-features = false, optional = true }
+zip = { version = "6", default-features = false, features = ["deflate"], optional = true }
+lopdf = { version = "0.44", default-features = false, optional = true }
 semio-s-plugin-norm-app-surface-foundation = { path = "../../../🧱️foundation/📦️packages/🦀️rust" }
 semio-s-plugin-norm-app-surface-viewport3d = { path = "../../../🪟️visual-windows/🧊️viewport3d/📦️packages/🦀️rust" }
 semio-s-plugin-norm-app-surface-visual-chrome = { path = "../../../🖼️visual-chrome/📦️packages/🦀️rust" }

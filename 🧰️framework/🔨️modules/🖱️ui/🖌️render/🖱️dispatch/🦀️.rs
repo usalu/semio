@@ -58,7 +58,7 @@ pub use listeners_and_dispatch_tree::{DispatchNode, DispatchTree, ListenerSet};
 #[path = "🫧️events-bubble-and-capture/🦀️.rs"]
 mod events_bubble_and_capture;
 pub use events_bubble_and_capture::{
-    bubble, AccessibilityEvent, AccessibilityTarget, CaptureKind, DispatchEvent, EventModifiers,
+    bubble, chord_physical_v1, AccessibilityEvent, AccessibilityTarget, CaptureKind, DispatchEvent, EventModifiers,
     ImeEvent, PointerButton, PointerId, PointerInfo, PointerKind, ScrollAxis, TextEditTarget,
 };
 use events_bubble_and_capture::{event_pointer, is_descendant, is_stale, CaptureEntry};

@@ -1,14 +1,85 @@
 {
   "$schema": "./🧬️.json",
   "command": "exportDocument",
-  "format": "svg",
-  "formatKind": "s.stdio.svg@1.1",
-  "mediaType": "image/svg+xml",
-  "filename": "drawing.svg",
+  "default": "svg",
   "chord": "mod+shift+e",
-  "publicationLanes": ["HostOnly"],
+  "publicationLanes": [
+    "HostOnly"
+  ],
   "labels": {
-    "en": "Export Drawing as SVG",
-    "de": "Zeichnung als SVG exportieren"
-  }
+    "en": "Export Drawing",
+    "de": "Zeichnung exportieren"
+  },
+  "formats": [
+    {
+      "id": "svg",
+      "kind": "s.stdio.svg@1.1",
+      "mediaType": "image/svg+xml",
+      "filename": "drawing.svg",
+      "labels": {
+        "en": "SVG Drawing",
+        "de": "SVG-Zeichnung"
+      }
+    },
+    {
+      "id": "pdf",
+      "kind": "s.stdio.pdf@1.4",
+      "mediaType": "application/pdf",
+      "filename": "drawing.pdf",
+      "labels": {
+        "en": "PDF Document",
+        "de": "PDF-Dokument"
+      }
+    },
+    {
+      "id": "png",
+      "kind": "s.stdio.png@1.2",
+      "mediaType": "image/png",
+      "filename": "drawing.png",
+      "labels": {
+        "en": "PNG Image",
+        "de": "PNG-Bild"
+      }
+    },
+    {
+      "id": "dxf",
+      "kind": "s.stdio.dxf@r12",
+      "mediaType": "image/vnd.dxf",
+      "filename": "drawing.dxf",
+      "labels": {
+        "en": "DXF Drawing",
+        "de": "DXF-Zeichnung"
+      }
+    },
+    {
+      "id": "dwg",
+      "kind": "s.stdio.dwg@ac1018",
+      "mediaType": "image/vnd.dwg",
+      "filename": "drawing.dwg",
+      "labels": {
+        "en": "DWG Drawing",
+        "de": "DWG-Zeichnung"
+      }
+    },
+    {
+      "id": "json",
+      "kind": "s.stdio.json@rfc8259",
+      "mediaType": "application/json",
+      "filename": "generator.json",
+      "labels": {
+        "en": "JSON Document",
+        "de": "JSON-Dokument"
+      }
+    },
+    {
+      "id": "txt",
+      "kind": "s.stdio.txt@utf-8",
+      "mediaType": "text/plain",
+      "filename": "generator.txt",
+      "labels": {
+        "en": "Text Document",
+        "de": "Textdokument"
+      }
+    }
+  ]
 }

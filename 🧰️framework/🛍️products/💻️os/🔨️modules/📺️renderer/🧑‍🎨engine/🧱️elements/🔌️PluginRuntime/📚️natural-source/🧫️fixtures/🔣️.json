@@ -17,6 +17,7 @@
     { "name": "declared", "defaults": { "fileAccept": ".DXF, .pdf", "fileMediaType": "application/octet-stream", "fileMaximumBytes": 1000 }, "expected": { "accept": [".dxf", ".pdf"], "mediaType": "application/octet-stream", "maximumBytes": 1000 } },
     { "name": "no maximum", "defaults": { "fileAccept": ".dxf", "fileMediaType": "image/vnd.dxf" }, "expected": null },
     { "name": "no extension", "defaults": { "fileAccept": "image/*", "fileMediaType": "image/png", "fileMaximumBytes": 5 }, "expected": null },
+    { "name": "several files in one operation", "defaults": { "fileAccept": ".png,.svg", "fileMediaType": "application/octet-stream", "fileMaximumBytes": 10, "fileMaximumCount": 4 }, "expected": { "accept": [".png", ".svg"], "mediaType": "application/octet-stream", "maximumBytes": 10, "maximumCount": 4 } },
     { "name": "today's guest", "defaults": {}, "expected": null }
   ]
 }

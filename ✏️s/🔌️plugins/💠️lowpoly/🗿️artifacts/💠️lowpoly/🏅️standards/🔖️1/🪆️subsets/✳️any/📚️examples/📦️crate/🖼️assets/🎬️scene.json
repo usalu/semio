@@ -1,0 +1,6 @@
+{
+  "objects": [
+    { "name": "Crate", "color": "#c08a4c", "pattern": "planks", "shape": { "kind": "box", "size": [2.0, 2.0, 2.0] }, "position": [0, 1.0, 0] },
+    { "name": "Small Crate", "color": "#d2a15f", "pattern": "planks", "shape": { "kind": "box", "size": [1.0, 1.0, 1.0] }, "position": [1.7, 0.5, 0.4], "rotation": [0, 24, 0] }
+  ]
+}

@@ -12,7 +12,11 @@
     "canvasPointerUp",
     "canvasDragOver",
     "canvasDragLeave",
-    "canvasDrop"
+    "canvasDrop",
+    "canvasDoubleClick",
+    "textEditInput",
+    "textEditCommit",
+    "textEditCancel"
   ],
   "commands": [
     "addFrame",
@@ -32,7 +36,10 @@
   "sharedActions": [
     "setActivePage",
     "setCamera",
-    "zoomToPage"
+    "zoomToPage",
+    "zoomIn",
+    "zoomOut",
+    "zoomActual"
   ],
   "blueprintActions": [
     "zoomToSelection",

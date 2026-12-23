@@ -208,3 +208,126 @@ By editor: 40 topology only, 15 flat only, 4 flat+topology (59 with no uiTree do
 Add `fn identity(&self, path) -> Option<String>` and `fn locate(&self, identity) -> Option<path>` to `ArtifactTreeAdapter`, default `None`. A row with an identity gets the id `artifact-tree.i.<identity>`, others keep the positional one, and `positional` lists only domains that still have positional rows. `locate` must be an index lookup, not a walk, to keep picks bounded.
 
 Natural ids seen in the models (field search only, not checked per adapter): PDF object references (`ObjRef`); DWG handles (`handle: u64`); IFC `global_id` for rooted entities and the STEP instance number for the rest; STEP instance numbers; DOCX/XLSX/PPTX and SVG/glTF carry string ids or names on some nodes only (shape id, sheet id, element `id`); XML-like trees already label rows by `name`/`r`/`id` attributes, which are not guaranteed unique. PDF, DWG, IFC and STEP are the cheap, safe first step; plain lists, CSV, text and pixel arrays have no identity and stay positional.
+
+## One action-address rule (coordinator follow-up; live, parse-checked, not compiled)
+
+- Cause: the view session runs verbs through `handle_action_invocation`, which asked `window_action("*", id)`; only `preview_addressed_action` and the revision fill treated `*` as app scope. 53 of the 100 editor kinds declare app-level view or shell verbs that hit this (450 kind/verb pairs; `setCamera` 17, `copyEntities`, `setSelectedCheckId`, `clearPreview`, `viewportAct`, `previewRemedy` 15 each; `count-view-actions.py`, static).
+- Now: `addressed_action` / `action_scopes` / `address_fault` on the action registry; all three guest paths call them. Unknown address: `action.address-unknown`, which the gateway maps to `NOT_FOUND`.
+- Paths looked at that resolve no action address: `ui_command` (shell capabilities only), spawned jobs (the guest's own). The reactor's view admission already accepts `*` as "the active window kind" and only projects the view; left as it is.
+- Law: `🪟️window-kits/🧪️tests/🧭️action-address` (rule and refusal over a fixture trimmed from the note descriptor). It tests the rule, not each of the three callers. The catalogue check is `count-view-actions.py`, a static one: every declared app-level action is in the app registry, so it resolves; no app lacks a window kind.
+
+## Content stamp follows content alone (coordinator follow-up; live, parse-checked, not compiled; gateway code only)
+
+The stored pair is the genesis pack plus the history, so a stamp over it moved on every undo and redo. It is now `composition_content_stamp(head snapshot, member packs)`, the form inference already used, read through `HeadlessWorkspace::content_stamp`.
+
+| user | needs | now |
+|---|---|---|
+| `artifact_open`, `artifact_create`, `semio://artifact` body | content | content stamp; `null` when no installed program can read the document |
+| `artifact_snapshot` `contentStamp` argument (read precondition) | content | unchanged check over the new stamp |
+| `artifact_state`, `history_get`, `history_apply` outputs | content | content stamp; with `at`, of the past document alone (probe past: `null`) |
+| inference source, retained and running results | content | unchanged (already content only); equal content after undo reuses a result |
+| `action_prepare`/`invoke`, `view_apply` `expectedRevision`, history verbs | position | unchanged `RevisionStamp` (`headEditId`, `cursor`); never read the stamp |
+| `untrusted` provenance `contentSha256` | enveloped bytes | unchanged, a different digest with `headEditId` beside it |
+| subscriptions | neither | no use |
+| harness `all-editors.mjs` | content | compares the document JSON; comment updated |
+
+No write was guarded by the content stamp, so no conflict check changed. Cost: `artifact_open` now loads the guest to stamp a plugin document. Law with fixture `content-stamp.json` (probe document: undo and redo, two ways to one content, positions differ); the stale-base conflict keeps its existing tests. Schema mirrors must be regenerated after the next gateway build.
+
+## Guest → host bytes (coordinator task; reading only so far, nothing changed)
+
+- Yes, replies are number arrays. The poll reply is JSON (`{"Ok": TurnResult}`); the guest's inline encoder `bytes()` (`⚛️reactor/…/📤️turn-output/🌀️turn-result.rs`) writes every byte as a decimal array element, and the host receives `TurnResult` natively (`OriginalJsonOutputSource`), one retained construction per element. That is the likely 0.15 s per KB (not measured by me).
+- Fields, `🎠️kernel/🦀️.rs`: effect payloads (`SendMessage` — every app frame reply —, `PublishEvent`, `LoadDocument`/`LoadOperationDocument` pack and spr, `BlobWrite`, `StorageWrite`, `HttpRequest.body`, `DocumentWrite.ops`, `DocumentOriginalOpen.expected_hash`, `DocumentOriginalUploadPage.bytes`, `CacheDerive.input`, `SpawnJob.input`), `Respond`'s `RequestOutcome`, `TurnStatus::Faulted`, the `fault` of both ingress statuses, and the `Err` fault bytes of every other export's `Result`.
+- Fix: `#[value(with="semio_framework_value::bytes")]` (the native receiver then takes one base64 string; an array is refused) plus serde base64, and the inline encoder. The browser shell lifts typed WIT values and does not read this JSON.
+- Waiting for the performance agent's answer: it edits the other direction and shares `RequestOutcome` in the same file.
+
+## `SendMessage.payload` as base64 (done in the live tree 16:22, parse-checked, not compiled, not in the copy)
+
+- Guest: inline encoder writes one base64 string; the generic encoder's JSON mirror borrows the field as `JsonWriteNode::Octets`. Host: the native receiver takes `NativeOctets` (`value(with="semio_framework_value::bytes")`); serde uses the same text form and refuses an array.
+- Size: the host takes the string in bulk through the paged string receiver, validates and decodes it in place (one buffer), under the existing `JsonReadLimits` of the poll (`max_patch_bytes`, operation capacity).
+- Laws: round trip and array refusal (`turn-result.rs`), inline = generic = serde over the updated fixture. Steps independent of length: covered only by the performance agent's 1 MiB `NativeOctets` receiving law, not by a `TurnResult`-level one.
+- Not done: the other byte fields. Each also needs the JSON mirror, a serde form (an optional one for `HttpRequest.body`) and fixtures, `PublishEvent` the inline encoder too, so none is attribute-only.
+- To check in the build: the wgpu bridge reads effects through the value path, which still accepts arrays, so its TypeScript side is unchanged; the TypeScript types of the `Effect` JSON still say `number[]`.
+
+## Byte-field readers and writers (16:25; live tree; the build copy has the old form at every changed place)
+
+"text" = one base64 string, "array" = decimal array, "typed" = WIT `list<u8>` or a Rust value (no JSON form). `M/` = `🧰️framework/🛍️products/💻️os/🔨️modules/`, `K/` = `🧰️framework/🔨️modules/🎠️kernel/`. Copy column: the form `.cache/native-mcp/src` holds now.
+
+### `Effect::SendMessage.payload`
+
+| place | role | copy | live |
+|---|---|---|---|
+| `M/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🌀️turn-result.rs` inline encoder | writes guest reply | array | text |
+| `K/📤️return/🔤️json/🎠️kernel/🦀️.rs` mirror | writes guest reply (generic encoder) | array | text |
+| host poll, `TurnResult` native receive (`K/🦀️.rs` `value(with="…bytes::text")`) | reads guest reply | array | text, array refused |
+| `M/🔌️plugin/🧠️interpreter/🏃️runtime/🔄️owned-runtime` `decode_owned_result` (serde) | reads guest reply | array | text, array refused |
+| `M/🔌️plugin/🖥️host/🧵️shard/📨️shard-frame-and-budget-bridge` serde encode, `📺️renderer/…/🧮️kernel-core` and `M/🏃️run/🧠️wasmtime-node-host` serde decode | Rust to Rust | array | text |
+| `M/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects` serde from a value | reads an app's emitted effect | array | text (its writer, `ToValue`, writes octets, which project to text) |
+| `🧰️framework/🔨️modules/🔄️machine` `serde_json::to_string` | log line only | array | text |
+| `M/📺️renderer/…/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts` `wgpuBackboneMessageEffect` | wgpu bridge writer (the only TS writer of this JSON) | array | text |
+| `M/📺️renderer/…/🌉️ProgramBridge/…/📡️js-calls-and-operation-publications` (`requestedEffects`, value path) | wgpu bridge reader | array | text, array refused with a typed `ValueError` |
+| `K/⚡️effect/🟦️.ts` `Effect` type (hand-written, not generated) | type of that JSON | `number[]` | `string` |
+| `M/🔌️plugin/⚛️reactor/🧬️wit-bridge`, `🖥️host/🔗️wit-bindings`, `🖥️host/📥️imports`, `📮️publication`, `folder-load`, `async-effect-executor`, `🌐host`, return `💌️message` cursor, MCP `documents-and-backbone`/`projection`, wgpu Rust shell and kernel pool | build or match the value | typed | typed |
+| browser shell and workers: `🎭️actor/🖼️wire-turn`, `PluginRuntime/*`, `store/👷️worker/…/turn-effects`, `backbone-worker` | read `effect.val.payload` lifted by jco | typed | typed, never this JSON |
+| `M/🔌️plugin/⚡️effect-backbone/🟦️.ts` `EffectSendMessage` | in-memory TS model, imported by tests only | `number[]` | unchanged, not fed by the JSON |
+
+### `Event::Message.payload` (inbound, performance agent's half)
+
+| place | role | copy | live |
+|---|---|---|---|
+| `M/🔌️plugin/🖥️host/🔁️poll/📥️events` | writes guest input (poll path) | array | text |
+| `M/🔌️plugin/🖥️host/🧬️component-codec/🎟️retained-turn` `event_to_wire` (`"payload":message.payload`, also `wire_completion`) | writes `ActorInputWire` (another transport) | array | array, as its decoder expects (it refuses text) |
+| guest native receive of `Event` in `ActorInput::Poll` (`K/🦀️.rs`) | reads | array | text, array refused |
+| `M/🔌️plugin/⚛️reactor/🧬️wit-bridge`, `🖥️host/🔗️wit-bindings`, event dispatch and control arms, MCP `documents-and-backbone`, wgpu program exchange and kernel | build or match the value | typed | typed |
+| `M/🔌️plugin/⚡️effect-backbone/🟦️.ts` `EventMessage` | in-memory TS model | `number[]` | unchanged |
+
+**Two inbound transports** (performance agent, by reading): `event_to_wire` feeds `ActorInputWire`, decoded by the guest's admitted-input and wit-bridge event lift, which takes bytes or an array; the byte-string form applies only to `ActorInput::Poll`, written by `EventJsonSource`. They do not meet. The serde-based Rust paths were followed by reading, not built.
+
+## History-edit and tool-run verbs, and framework actions in search (audit follow-up, 17:39; reading only, parse-checked, not compiled or run)
+
+**Route.** The 13 `framework.historyEdit*` and 7 `framework.toolRun*` verbs are published (framework capabilities) and routed to the artifact's guest with `artifactRef`. By reading, `action_prepare` could not work for them: it previews through the guest's transaction lane, which knows clipboard verbs and app commands only; these verbs are driven on the command lane. Fixed in the gateway: their preview is the view session's (`runs_only_in_view_session`), so `action_invoke` runs them statefully there, with the approval gate as before. Needs a view session: call `view_get` (or pass `context`) first. **No guest change is needed for this.** Not proven: that `historyEditFinalize`/`Commit` never hand back a whole-document load, which the view session refuses.
+
+**Session life and what an agent sees.** The history-edit session and tool runs are guest instance state, not persisted: a reload of the instance (a refused verb, a budget stop, a gateway restart) loses them. An agent sees only each verb's own output: `HistoryPatch` carries no session, so neither `history_get` nor `view_get` shows the open draft, its problems or a tool run's status. Showing it needs a guest read (a `ReadState` part beside `targets`); that is the one optional guest addition.
+
+**Tool runs and jobs.** `job_get`/`job_cancel` are the gateway's own jobs (run, export, inference). A tool run is not one of them and has no job handle; it is stopped with `framework.toolRunAbort`.
+
+**Proposed, not built: `history_apply` verb `editPast` `{editId, inputs: [{path, value}], alternatives: "new"|"overwrite"}`.** One job that runs the existing verbs in one view session (`historyEditBegin`, `Input` per value, `Accept`, `Finalize`, `Commit`), answers the guest's validation and replay problems as its preview, and `Exit`s on any refusal. Gateway only; schema, job progress and approval make it a task of its own, for after the wave.
+
+**Search.** `capabilities_search` with `owner` naming a plugin now also answers `frameworkActions`: the framework actions matching the same query. A few of them exist only for apps with the matching surface.
+
+## Coordinator decisions on history editing and tool runs (17:41; parse-checked, not compiled or run)
+
+1. **`sessions` state part** (guest, set 2 next round): `sessions/apply.py`. Read only: the past-edit session (stage, draft value and problems, review, whether finalize/commit is possible, next verbs) and up to 16 tool runs (run, tool, status, progress, next verbs). `view_get` shows it as facet `sessions`. No guest-side test.
+2. **Whole-document load:** `historyEditFinalize`/`Commit` cannot return one. Nothing under `⏪️time-travel` emits `Effect::LoadDocument`; the commit is a supersession transition published into the store. So the view session does not refuse it and no routing change is needed (by search, not run). Still unproven: that saving the folder document afterwards never trips the shortened-history guard (a supersession appends, so it should not).
+3. **Route fix and `frameworkActions`:** `route-search/apply.py`.
+4. **`history_apply` `editPast`** (live only, for after set 2): `{editId, opIndex?, inputs: [{path, value}], name, expectedRevision}` → begin, input, accept, finalize, commit in the view session, reading the `sessions` part between; every refusal exits the session and answers a typed `reason` with the session (`input-refused`, `replay-blocked`, `session-open`, `not-editable`, `not-committed`). It always keeps a new alternative: overwriting stays with `historyEditCommit` and its approval, so `editPast` needs none. It has no progress report of its own yet and no preview-only mode. Laws over `⏪️edit-past/🧪️tests/🧫️fixtures/edit-past.json` run the drive against a scripted guest; nothing runs it against a real one.
+
+## Past-edit commit against the containment check (17:44; read from code, nothing run)
+
+**The check** (`keeps_history`, `🧩️artifact-app-frames`): every stored edit and transition unchanged and in order, compared as whole records; only the last edit may differ, and only by appended operations (its inverse is not compared).
+
+| operation | how it is recorded | verdict |
+|---|---|---|
+| `historyEditCommit` overwrite | one appended `Supersede` transition (`author_slotted_supersession`, `🏪️store/…/↩️supersede-undo-redo-and-backbone-pump`) **and** the replay's rebased inverses are written into the stored edits in place (`take_report_replay`, `🖱️store-cursor-operations`: `std::mem::replace(&mut *edit.inverse, inverse)`) | **can be refused** |
+| `historyEditCommit` new alternative | pending-edit checkpoint, `Branch`, scoped `Supersede` appended (`author_head_alternative`), and the same in-place inverse rewrite | **can be refused** |
+| merge/backbone replay | the same rewrite (`🧳️bundle`, `🛰️history-lane-commands-and-outbound`) | same risk on every saved merge |
+| `revertToCommand` | no supersession replay; by reading it does not rewrite records (not traced to the end) | passes, unproven |
+| coalescing | operations are appended to the tail edit (`📬️store-owners-batch-fold-and-history`) | passes while the amended edit is the last one |
+
+**Narrowed by the performance agent (by reading):** the save tries the records path first, which appends only new records, so an older rebased inverse reaches the gateway only when the last stored record changed too (the overlap compares whole records) and the save falls back to a full print. So the refusal needs a rebased inverse on the last edit (or a full print for another reason) **and** one on an older edit; once it happens, every later save of that document repeats it. The fix belongs in the store agent's composition file (`history_edit_from_edit` / `print_history_records_from`).
+
+The print takes `edit.inverse` as it is (`history_edit_from_edit`), so when a replay rebases the inverse of any edit but the last, the printed record differs from the stored one and the gateway answers `document.history-mismatch` after the user confirmed: the change stays in the guest and is not saved. It rebases exactly when a later operation's undo depends on the state the edit changed.
+
+**It needs guest (store engine) code; the check must not be loosened.** The stored record must keep the inverse it was authored with; the rebased inverse is derived from the forwards and the transitions and belongs to the live projection only. Two ways: (a) the store keeps the authored inverse when it first rebases and prints that (print-only change, three rewrite sites, plus its close/retirement accounting); (b) the rebased inverses live in a side table that undo reads, and records are never touched (cleaner, larger). Both need one thing checked first: that loading a pair with a supersession rebases again in memory, otherwise undo after a reopen would use the authored inverse. I have not written either: it is native ownership code in the store engine, which I cannot compile here; it belongs with the store agent or needs a build loop.
+
+**Law:** `edit-past-law.mjs` (live, over the built gateway and note model): two blocks, withdraw the first, commit as a new alternative, restart, the change is there and every old edit is still in the log. Written, syntax-checked, not run; it needs `route-search` and `sessions`. The overwrite way needs a human approval and is not in it.
+
+## Integration round 18:12
+Fixed `walked_tree_targets` (E0061/E0308: missing `snapshot_read` argument and `.await` on `ArtifactView::with_render_context`) live and in `tree-walk/apply.py`, which also repairs an already applied copy. Rehearsed on a scratch clone; not compiled yet.
+
+## While gateway and note build (18:40)
+
+- `targets/apply.py live` and `sessions/apply.py --root <repo>` applied to the live tree (both were copy-only; parse-checked).
+- `editPast` for the copy: `python3 edit-past/apply.py` after take-set 2 (10 hunks, 3 new files, gateway only; `--check` afterwards). Rehearsed on a clone of the copy, second run writes nothing; not compiled. Fixtures gained the `editPast` rows the approval and verb-table laws require. Laws: `semio-os-mcp-workspace` tests, live `edit-past-law.mjs`. Schema mirrors must be regenerated from the gateway that has it.
+- Native wgpu shell: `sh shells-wgpu.sh 2` (build turn for `semio-wgpu-native` and the offer admission tests, then outside the turn the 65 `ui_command` checks with the set's gateway, catalog and note component). Changes against the old driver: build needs `NATIVE_FIRST=1`; the bridge is already in the copy (`apply-native-bridge.py` not needed); the shell exits on environment names containing TOKEN, SESSION, CREDENTIAL and the like, so it gets a minimal environment; it needs a plugin-modules folder (`runtime.json`, component, descriptor), staged from the set (`--modules-only` checked on set 1). Byte-payload text form, targets and tree walk do not touch this path. Not run; build and run duration unmeasured. It opens a window; no permission dialog is expected (dials 127.0.0.1 only, no capture); behaviour with a locked or sleeping display is unknown.
+- React with the real note plugin: not possible without a build. It needs the browser activation of the note component (repo graph: component model, transpile and materialise, activation receipt `sessions/note`), then `serve-note.mjs` and `ui-live-react.mjs`. That compiles Rust and takes a build slot, so it does not fit beside the plugin wave. The native run above exercises the real plugin without it.
+- Ended by process id: the parked `targets-check.sh` (44999) and the obsolete `shells-native-bridge.sh` waiter (17094).

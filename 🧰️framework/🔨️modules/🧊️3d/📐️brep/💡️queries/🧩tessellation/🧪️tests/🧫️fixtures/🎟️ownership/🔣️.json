@@ -29,8 +29,7 @@
   "cold": {
     "initialEdges": 0,
     "initialFaces": 0,
-    "initialUnits": 0,
-    "callerProbeTurns": 8
+    "initialUnits": 0
   },
   "cancel": {
     "releasesAtSignal": 0,

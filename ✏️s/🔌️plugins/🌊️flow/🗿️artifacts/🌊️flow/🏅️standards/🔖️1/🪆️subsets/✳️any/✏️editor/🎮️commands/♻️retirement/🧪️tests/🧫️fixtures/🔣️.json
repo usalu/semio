@@ -218,7 +218,7 @@
       ]
     },
     { "owner": "FlowArtifactSync", "fields": ["run"] },
-    { "owner": "FlowArtifactAnswer", "fields": ["request_id", "ok", "value", "code", "progress"] },
+    { "owner": "FlowArtifactAnswer", "fields": ["request_id", "ok", "value", "code", "reason", "progress"] },
     { "owner": "FlowRunOutput", "fields": ["widget_id"] },
     { "owner": "FlowArtifactChoose", "fields": ["widget_id", "field", "value"] },
     { "owner": "FlowArtifactRelease", "fields": ["widget_id"] },

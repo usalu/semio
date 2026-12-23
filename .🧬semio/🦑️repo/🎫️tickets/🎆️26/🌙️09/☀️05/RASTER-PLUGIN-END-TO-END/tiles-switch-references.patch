@@ -1,0 +1,44 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🗂️stored-references/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🗂️stored-references/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🗂️stored-references/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🗂️stored-references/🦀️.rs	2026-12-23 20:20:38
+@@ -0,0 +1,20 @@
++/// 🗂️ A tile document names the root of its image, and the archive read back from it names the same one.
++#[semio_framework_async_macros::async_test]
++async fn a_tile_document_names_its_roots_and_keeps_them_through_its_archive() {
++    let carried = semio_s_artifact_raster_raster_model::asset_from_pixels("layer", 2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]);
++    let root = semio_os_kernel::ImageReference { root: [7; 32], width: 2, height: 1 };
++    let asset = semio_s_artifact_raster_raster_model::asset_from_tiles(carried.child_id.clone(), carried.target.clone(), root);
++    let mut base = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
++    assert!(base.assets.insert("layer".into(), asset).is_ok());
++    let envelope = store::os_store::document_materialize::create_document_envelope::<RasterSnapshot, RasterMutation>(RASTER_DOCUMENT_SCHEMA, "raster", base, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
++    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("print document pack");
++    context::retire_raster_envelope(envelope);
++    let author = collab_client("author", &files).await;
++    let lines = author.stored_reference_lines();
++    assert_eq!(lines, semio_os_kernel::StoredReference::lines([vec![semio_os_kernel::StoredReference::Image(root)]]));
++    let archive = author.document_archive().await.expect("the archive reads");
++    let mut reader = collab_client("reader", &files).await;
++    let read = store::os_store::serialization::ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: String::new() };
++    semio_plugin::artifact_app_laws::load_document(&mut reader.0, &read, &mut semio_plugin::artifact_app_laws::fixture_identity(), reader.1.cx()).await.expect("the archive loads");
++    assert_eq!(reader.stored_reference_lines(), lines, "the archive read back names what the document named");
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-23 20:20:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-23 20:20:38
+@@ -4,4 +4,5 @@
+ include!("../🔬️unit/🏔️mounted-boot-laws/🦀️.rs");
+ include!("../🔬️unit/📥️archive-selection/🦀️.rs");
+ include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
++include!("../🔬️unit/🗂️stored-references/🦀️.rs");
+ include!("../🔬️unit/📏️folder-import/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	2026-12-23 20:20:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	2026-12-23 20:20:38
+@@ -60,6 +60,7 @@
+ }
+ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for RasterSnapshot {
+     fn paged_snapshot_birth_demand()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(paged::RasterPagedSnapshotReceiver::birth_demand())}
++    fn stored_references(&self)->Vec<::semio_os_kernel::StoredReference>{crate::snapshot_image_references(self).into_iter().map(::semio_os_kernel::StoredReference::Image).collect()}
+     fn admit_paged_snapshot(source:&dyn store::RetainedWireByteSource,limits:store::PackLimits,native:&semio_framework_value::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn store::os_store::serialization::PagedSnapshotReceiver<Self>>,semio_framework_value::RetainedCloneProgress)>,semio_framework_value::ValueError>{paged::RasterPagedSnapshotReceiver::admit(source,limits,native,effect)}
+     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
+ 

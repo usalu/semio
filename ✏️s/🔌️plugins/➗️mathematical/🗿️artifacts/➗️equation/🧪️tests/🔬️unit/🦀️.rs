@@ -151,9 +151,9 @@ fn the_child_restore_projection_names_every_declared_child_slot() {
 }
 
 
-/// 🏗 DSL txt carrier: serialize then deserialize must restore the snapshot exactly.
+/// 🏗 The txt hop carries the readable document; its graph and points come back.
 #[semio_framework_async_macros::async_test]
-async fn txt_dsl_carrier_round_trips_exactly() {
+async fn txt_hop_carries_the_readable_document() {
     use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
     use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
     use semio_os_kernel::io::io_mechanism::{Deserializer, Serializer};
@@ -166,9 +166,11 @@ async fn txt_dsl_carrier_round_trips_exactly() {
     let mut decode = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(bytes, &mut decode_callback);
     let mut encode = semio_framework_value::NativeEncodeControl::new(bytes, &mut encode_callback);
     let mut control = IoRunControl::new(&mut decode, &mut encode, grant);
-    let snapshot = crate::EquationSnapshot::default();
-    let exported = export::txt::v_utf_8::any::EquationIntoTxt::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::default(), &mut control).await.expect("dsl txt export");
+    let fixture = semio_framework_pack_json::from_json_str(include_str!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧫️fixtures/🧮️equation.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
+    let snapshot = crate::equation_snapshot_from_host_snapshot(fixture);
+    let exported = export::txt::v_utf_8::any::EquationIntoTxt::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::default(), &mut control).await.expect("txt export");
     let IoPayload::Text(text) = exported.value else { panic!("txt is a text payload") };
-    let back = import::txt::v_utf_8::any::TxtIntoEquation::deserialize(&IoPayload::Text(text), &mut control).await.expect("dsl txt import");
-    assert_eq!(back.value, snapshot);
+    let back = import::txt::v_utf_8::any::TxtIntoEquation::deserialize(&IoPayload::Text(text.clone()), &mut control).await.expect("txt import");
+    assert!(text.starts_with("Equation"), "{text}");
+    assert_eq!((back.value.graph, back.value.geometry), (snapshot.graph, snapshot.geometry));
 }

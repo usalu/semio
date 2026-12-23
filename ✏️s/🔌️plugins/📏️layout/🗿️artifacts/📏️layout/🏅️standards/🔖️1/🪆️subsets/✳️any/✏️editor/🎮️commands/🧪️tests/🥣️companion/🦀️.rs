@@ -14,6 +14,12 @@ pub mod add_frame {
 pub mod canvas {
     #[path = "../../../🖼️canvas/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests;
+    #[path = "../../../🖼️canvas/🔲️marquee/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod marquee_tests;
+    #[path = "../../../🖼️canvas/🧲️snap/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod snap_tests;
+    #[path = "../../../🖼️canvas/🖐️gesture/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod gesture_tests;
 }
 #[path = "."]
 pub mod canvas_drop {

@@ -6,6 +6,8 @@ use semio_framework_3d_brep_vector::{Pnt3,Vec3};
 
 #[path="../🧰️support/🦀️.rs"]
 mod support;
+#[path="💧️watertight/🦀️.rs"]
+mod watertight;
 use support::{build_unit_box,exact_retirement_grant,retire_once,small_retirement_grant,triangle_area_sum,with_retirement_effect};
 use semio_framework_mesh_engine::HistoryFoldIndex;
 use semio_framework_3d_testing_support::observe_tessellation_system;
@@ -100,7 +102,7 @@ async fn sample_edge_polyline_returns_line_endpoints() {
     let v1 = make_vertex(&mut body, Pnt3::new(2.0, 0.0, 0.0), Tol::DEFAULT, &mut rec);
     let curve = body.curves3.insert(Curve3::Line { origin: Pnt3::new(0.0, 0.0, 0.0), dir: Vec3::X * 2.0 });
     let edge = make_edge(&mut body, curve, (0.0, 1.0), v0, v1, Tol::DEFAULT, &mut rec);
-    let poly = sample_edge_polyline(&body, edge, 0.1);
+    let poly = sample_edge_polyline(&body, edge, 0.1).expect("sample edge");
     assert_eq!(poly.len(), 6);
     assert!((poly[0] - 0.0).abs() < 1e-6);
     assert!((poly[3] - 2.0).abs() < 1e-6);
@@ -113,8 +115,8 @@ async fn shared_edge_samples_are_identical_across_adjacent_faces() {
     let solid = build_unit_box(&mut body, &mut rec);
     let faces = body.solid_faces(solid);
     let edge = body.face_coedges(faces[0]).into_iter().map(|c| body.coedges.get(c).unwrap().edge).next().unwrap();
-    let a = sample_edge_polyline(&body, edge, 0.05);
-    let b = sample_edge_polyline(&body, edge, 0.05);
+    let a = sample_edge_polyline(&body, edge, 0.05).expect("sample edge");
+    let b = sample_edge_polyline(&body, edge, 0.05).expect("sample edge");
     assert_eq!(a, b);
 }
 
@@ -127,8 +129,8 @@ async fn circle_edge_samples_respect_deflection() {
     let curve = body.curves3.insert(Curve3::Circle { frame, radius });
     let v = make_vertex(&mut body, Pnt3::new(1.0, 0.0, 0.0), Tol::DEFAULT, &mut rec);
     let edge = make_edge(&mut body, curve, (0.0, std::f64::consts::TAU), v, v, Tol::DEFAULT, &mut rec);
-    let coarse = sample_edge_polyline(&body, edge, 0.05);
-    let fine = sample_edge_polyline(&body, edge, 0.005);
+    let coarse = sample_edge_polyline(&body, edge, 0.05).expect("sample edge");
+    let fine = sample_edge_polyline(&body, edge, 0.005).expect("sample edge");
     assert!(fine.len() > coarse.len(), "tighter deflection must densify circle samples ({} vs {})", fine.len(), coarse.len());
     assert!(coarse.len() >= 6);
 }
@@ -169,7 +171,7 @@ async fn cylinder_shared_edge_vertices_are_reused_exactly() {
         }
     }
     let edge_id = circle_edge.expect("cylinder must have a circle edge");
-    let poly = sample_edge_polyline(&body, edge_id, deflection);
+    let poly = sample_edge_polyline(&body, edge_id, deflection).expect("sample edge");
     for chunk in poly.chunks_exact(3) {
         let p = Pnt3::new(chunk[0] as f64, chunk[1] as f64, chunk[2] as f64);
         let found = mesh.position.chunks_exact(3).any(|q| Pnt3::new(q[0] as f64, q[1] as f64, q[2] as f64).distance(p) < 1e-6);

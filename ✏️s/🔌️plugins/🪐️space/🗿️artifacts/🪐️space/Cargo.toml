@@ -70,6 +70,15 @@ path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules
 [workspace.dependencies.semio-framework-schema]
 path = "../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-json]
+path = "../../../🗄️stdio/🗿️artifacts/🧾️json/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-txt]
+path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-zip]
+path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-ui-contract]
 path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
 

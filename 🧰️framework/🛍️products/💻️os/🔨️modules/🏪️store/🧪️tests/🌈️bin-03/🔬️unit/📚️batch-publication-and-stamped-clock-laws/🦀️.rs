@@ -528,3 +528,28 @@ async fn artifact_store_stamped_publication_carries_its_committed_identity_into_
     close_durable_publication(&mut gesture);
     close_demo_artifact_store(&mut store);
 }
+
+/// 🔓️ The batched publication keeps the checkout rule: an edit on an older checkpoint is shown on a new line.
+#[semio_framework_async_macros::async_test]
+async fn a_batched_edit_after_a_checkout_starts_a_new_line_and_is_shown() {
+    let mut store = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "checkout-batch", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    store.install_document_store_owners_exact(demo_closable_store_owners()).unwrap_or_else(|(error,_)|panic!("funded complete test catalog install refused: {error}"));
+    let commit = || ArtifactCommand::CommitCheckpoint { message: None, authors: Vec::new() };
+    for (operation, value) in [(61, 1), (62, 2), (63, 3)] {
+        if operation == 63 {
+            let first = store.envelope().vcs.checkpoints[0].id.clone();
+            test_support::dispatch_test_command(&mut store, ArtifactCommand::CheckoutCheckpoint { checkpoint_id: first }).await.expect("checkout");
+        }
+        let (mut publication, receipt) = publish_demo_batch(&mut store, operation, vec![DemoMutation::SetN(SetN { n: value })]).await;
+        receipt.expect("published");
+        assert!(publication.acknowledge());
+        publication.begin_close();
+        close_durable_publication(&mut publication);
+        if operation < 63 {
+            test_support::dispatch_test_command(&mut store, commit()).await.expect("a checkpoint");
+        }
+    }
+    let shown = (store.snapshot_ref().n, store.envelope().viewer_checkpoint_id.clone(), store.applied_edit_ids().len(), store.envelope().active_alternative_id.is_some());
+    close_demo_artifact_store(&mut store);
+    assert_eq!(shown, (Some(3), None, 2, true));
+}

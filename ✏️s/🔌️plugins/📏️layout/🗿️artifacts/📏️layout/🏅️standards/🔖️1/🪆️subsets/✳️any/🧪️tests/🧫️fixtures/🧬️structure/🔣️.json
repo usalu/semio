@@ -8636,6 +8636,1839 @@
         ],
         "printTarget": null
       }
+    },
+    {
+      "name": "delete empty layer preserves flags",
+      "before": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-spare",
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-spare",
+                "name": "Spare",
+                "visible": false,
+                "locked": true,
+                "objectIds": []
+              },
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      },
+      "mutation": {
+        "DeleteLayer": {
+          "pageId": "page-1",
+          "id": "layer-spare"
+        }
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/pages/0/layers/0"
+        },
+        {
+          "op": "remove",
+          "path": "/pages/0/layerIds/0"
+        }
+      ],
+      "after": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      }
+    },
+    {
+      "name": "reject occupied layer deletion",
+      "before": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-spare",
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-spare",
+                "name": "Spare",
+                "visible": false,
+                "locked": true,
+                "objectIds": []
+              },
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      },
+      "mutation": {
+        "DeleteLayer": {
+          "pageId": "page-1",
+          "id": "layer-1"
+        }
+      },
+      "patch": [],
+      "after": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-spare",
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-spare",
+                "name": "Spare",
+                "visible": false,
+                "locked": true,
+                "objectIds": []
+              },
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      }
+    },
+    {
+      "name": "reject missing layer deletion",
+      "before": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-spare",
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-spare",
+                "name": "Spare",
+                "visible": false,
+                "locked": true,
+                "objectIds": []
+              },
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      },
+      "mutation": {
+        "DeleteLayer": {
+          "pageId": "page-1",
+          "id": "layer-absent"
+        }
+      },
+      "patch": [],
+      "after": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-spare",
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-spare",
+                "name": "Spare",
+                "visible": false,
+                "locked": true,
+                "objectIds": []
+              },
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      }
+    },
+    {
+      "name": "reject duplicate paragraph style",
+      "before": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [
+          {
+            "id": "paragraph-1",
+            "name": "Body",
+            "fontFamily": "sans-serif",
+            "fontSize": 12,
+            "fontWeight": 400,
+            "leading": 14,
+            "tracking": 0,
+            "alignment": "left"
+          }
+        ],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      },
+      "mutation": {
+        "CreateParagraphStyle": {
+          "style": {
+            "id": "paragraph-1",
+            "name": "Body",
+            "fontFamily": "sans-serif",
+            "fontSize": 12,
+            "fontWeight": 400,
+            "leading": 14,
+            "tracking": 0,
+            "alignment": "left"
+          },
+          "index": 0
+        }
+      },
+      "patch": [],
+      "after": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [
+          {
+            "id": "paragraph-1",
+            "name": "Body",
+            "fontFamily": "sans-serif",
+            "fontSize": 12,
+            "fontWeight": 400,
+            "leading": 14,
+            "tracking": 0,
+            "alignment": "left"
+          }
+        ],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      }
+    },
+    {
+      "name": "reject invalid replacement document",
+      "before": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      },
+      "mutation": {
+        "ReplaceDocument": {
+          "document": {
+            "schema": "layout.layout",
+            "name": "Fixture Layout",
+            "grid": {
+              "baselineGrid": 12,
+              "baselineOffset": 0,
+              "snapToBaseline": true
+            },
+            "paragraphStyles": [],
+            "characterStyles": [],
+            "stories": [
+              {
+                "id": "story-1",
+                "content": "Alpha body.",
+                "styleRuns": []
+              },
+              {
+                "id": "story-2",
+                "content": "Spare body.",
+                "styleRuns": []
+              }
+            ],
+            "links": [
+              {
+                "id": "link-1",
+                "path": "alpha.png",
+                "hash": "hash-alpha",
+                "width": 800,
+                "height": 600,
+                "dpi": 300,
+                "colorProfile": null,
+                "state": null,
+                "proxyDataUrl": null
+              },
+              {
+                "id": "link-2",
+                "path": "spare.png",
+                "hash": "hash-spare",
+                "width": 400,
+                "height": 300,
+                "dpi": 72,
+                "colorProfile": null,
+                "state": null,
+                "proxyDataUrl": null
+              }
+            ],
+            "parentPages": [],
+            "spreads": [
+              {
+                "id": "spread-1",
+                "name": "First",
+                "pageIds": [
+                  "page-1"
+                ]
+              },
+              {
+                "id": "spread-2",
+                "name": "Second",
+                "pageIds": []
+              }
+            ],
+            "pages": [
+              {
+                "id": "page-1",
+                "name": "Cover",
+                "spreadId": "spread-1",
+                "parentPageId": null,
+                "width": 0,
+                "height": 300,
+                "margins": {
+                  "top": 10,
+                  "right": 10,
+                  "bottom": 10,
+                  "left": 10
+                },
+                "columns": {
+                  "count": 1,
+                  "gutter": 0
+                },
+                "guides": [],
+                "layerIds": [
+                  "layer-1",
+                  "layer-2"
+                ],
+                "layers": [
+                  {
+                    "id": "layer-1",
+                    "name": "Content",
+                    "visible": true,
+                    "locked": false,
+                    "objectIds": [
+                      "frame-rect",
+                      "frame-text"
+                    ]
+                  },
+                  {
+                    "id": "layer-2",
+                    "name": "Second",
+                    "visible": true,
+                    "locked": false,
+                    "objectIds": []
+                  }
+                ],
+                "frames": [
+                  {
+                    "kind": "rect",
+                    "id": "frame-rect",
+                    "layerId": "layer-1",
+                    "bounds": {
+                      "x": 20,
+                      "y": 30,
+                      "w": 60,
+                      "h": 40,
+                      "rotation": 0
+                    },
+                    "locked": null,
+                    "visible": null,
+                    "fill": [
+                      1,
+                      1,
+                      1,
+                      1
+                    ],
+                    "stroke": null
+                  },
+                  {
+                    "kind": "text",
+                    "id": "frame-text",
+                    "layerId": "layer-1",
+                    "bounds": {
+                      "x": 20,
+                      "y": 90,
+                      "w": 160,
+                      "h": 120,
+                      "rotation": 0
+                    },
+                    "locked": null,
+                    "visible": null,
+                    "storyId": "story-1",
+                    "threadNext": null,
+                    "columns": 1,
+                    "inset": {
+                      "x": 0,
+                      "y": 0,
+                      "w": 0,
+                      "h": 0
+                    },
+                    "wrapMode": "box"
+                  }
+                ],
+                "overrides": []
+              }
+            ],
+            "printTarget": null
+          }
+        }
+      },
+      "patch": [],
+      "after": {
+        "schema": "layout.layout",
+        "name": "Fixture Layout",
+        "grid": {
+          "baselineGrid": 12,
+          "baselineOffset": 0,
+          "snapToBaseline": true
+        },
+        "paragraphStyles": [],
+        "characterStyles": [],
+        "stories": [
+          {
+            "id": "story-1",
+            "content": "Alpha body.",
+            "styleRuns": []
+          },
+          {
+            "id": "story-2",
+            "content": "Spare body.",
+            "styleRuns": []
+          }
+        ],
+        "links": [
+          {
+            "id": "link-1",
+            "path": "alpha.png",
+            "hash": "hash-alpha",
+            "width": 800,
+            "height": 600,
+            "dpi": 300,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          },
+          {
+            "id": "link-2",
+            "path": "spare.png",
+            "hash": "hash-spare",
+            "width": 400,
+            "height": 300,
+            "dpi": 72,
+            "colorProfile": null,
+            "state": null,
+            "proxyDataUrl": null
+          }
+        ],
+        "parentPages": [],
+        "spreads": [
+          {
+            "id": "spread-1",
+            "name": "First",
+            "pageIds": [
+              "page-1"
+            ]
+          },
+          {
+            "id": "spread-2",
+            "name": "Second",
+            "pageIds": []
+          }
+        ],
+        "pages": [
+          {
+            "id": "page-1",
+            "name": "Cover",
+            "spreadId": "spread-1",
+            "parentPageId": null,
+            "width": 200,
+            "height": 300,
+            "margins": {
+              "top": 10,
+              "right": 10,
+              "bottom": 10,
+              "left": 10
+            },
+            "columns": {
+              "count": 1,
+              "gutter": 0
+            },
+            "guides": [],
+            "layerIds": [
+              "layer-1",
+              "layer-2"
+            ],
+            "layers": [
+              {
+                "id": "layer-1",
+                "name": "Content",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "frame-rect",
+                  "frame-text"
+                ]
+              },
+              {
+                "id": "layer-2",
+                "name": "Second",
+                "visible": true,
+                "locked": false,
+                "objectIds": []
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "frame-rect",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 30,
+                  "w": 60,
+                  "h": 40,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "fill": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "stroke": null
+              },
+              {
+                "kind": "text",
+                "id": "frame-text",
+                "layerId": "layer-1",
+                "bounds": {
+                  "x": 20,
+                  "y": 90,
+                  "w": 160,
+                  "h": 120,
+                  "rotation": 0
+                },
+                "locked": null,
+                "visible": null,
+                "storyId": "story-1",
+                "threadNext": null,
+                "columns": 1,
+                "inset": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "wrapMode": "box"
+              }
+            ],
+            "overrides": []
+          }
+        ],
+        "printTarget": null
+      }
     }
   ]
 }

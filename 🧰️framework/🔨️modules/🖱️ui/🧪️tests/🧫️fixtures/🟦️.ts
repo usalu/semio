@@ -45,6 +45,7 @@ export { default as canvasCatalogueTerminalFixture } from "./🛒️canvas-catal
 export { default as uiWgpuCursorFixture } from "./🧊️wgpu/👆️cursor/🔣️.json" with { type: "json" };
 export { default as wgpuTextCatalogFixture } from "./🧊️wgpu/📝️text/🎨️catalog/🔣️.json" with { type: "json" };
 export { default as blockListPresentationFixture } from "./🧩️block-list-presentation/🔣️.json" with { type: "json" };
+export { default as blockListInteractionFixture } from "./🧩️block-list-interaction/🔣️.json" with { type: "json" };
 export { default as canvas2dCameraGesturesFixture } from "./🧭️canvas2d-camera-gestures/🔣️.json" with { type: "json" };
 export { default as correlatedActionReceiptsFixture } from "./🧾️correlated-action-receipts/🔣️.json" with { type: "json" };
 export const loadUiSurfaceLifetimeFixture = () => import("./🪟️surface-lifetime/🔣️.json").then(module => module.default);

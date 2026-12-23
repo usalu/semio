@@ -7,7 +7,7 @@ import schema from "../🧬️schema/🔣️.json";
 import { moveLayer } from "../🟦️";
 import fixture from "./🧫️fixtures/🔣️.json";
 
-const { canvas, source, layer, cases } = fixture;
+const { canvas, source, layer, cases, groupCases } = fixture;
 
 async function marked(x: number, y: number): Promise<number[]> {
   const { data, info } = await sharp({ create: { width: canvas.width, height: canvas.height, channels: 3, background: "#000000" } })
@@ -33,4 +33,15 @@ test("a nudged layer covers Sharp's composite shifted by the step", async () => 
   if (!change || typeof change === "string") throw new Error("the first row moves");
   const before = await marked(change.expected.x, change.expected.y);
   expect(await marked(change.transform.x, change.transform.y)).toEqual(before.map((at) => at + payload.dx + payload.dy * canvas.width));
+});
+
+test("a group moves only while nothing in it is locked", () => {
+  for (const { name, groupLocked, childLocked, depth, expected } of groupCases) {
+    let child = { ...layer, id: "child", locked: childLocked };
+    for (let level = 1; level < depth; level++) child = { ...layer, id: `group-${level}`, kind: "group", locked: false, children: [child] } as typeof child;
+    const group = { ...layer, kind: "group", locked: groupLocked, children: [child] };
+    const change = moveLayer(cases[0].payload, group);
+    if (typeof expected === "string") expect(change, name).toBe(expected as "raster-layer-locked");
+    else expect(change, name).toMatchObject({ layerId: group.id });
+  }
 });

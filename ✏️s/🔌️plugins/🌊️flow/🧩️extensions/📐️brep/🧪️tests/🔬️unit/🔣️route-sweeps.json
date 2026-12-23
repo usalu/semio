@@ -1,0 +1,10 @@
+{"cases":[
+ {"operator":"brep.solid.extrude","key":"ExtrudeWire","stepped":false,"inputs":{"wire":{"shape":"spline"},"vector":[0,0,2]}},
+ {"operator":"brep.sweep.extrude","key":"ExtrudeFace","stepped":false,"inputs":{"face":{"shape":"sheet"},"vector":[1,0,2]}},
+ {"operator":"brep.sweep.revolve","key":"Revolve","stepped":false,"inputs":{"face":{"shape":"sheet"},"axisOrigin":[-2,0,0],"axisDirection":[0,1,0],"angle":1.5}},
+ {"operator":"brep.sweep.sweep","key":"Sweep","stepped":false,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
+ {"operator":"brep.sweep.pipe","key":"Pipe","stepped":false,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
+ {"operator":"brep.sweep.loft","key":"Loft","stepped":false,"inputs":{"profiles":{"list":[{"shape":"profile"},{"shape":"frame"}]},"smooth":0}},
+ {"operator":"brep.sweep.helical","key":"HelicalSweep","stepped":false,"inputs":{"profile":{"shape":"profile"},"axisOrigin":[-3,0,0],"axisDirection":[0,0,1],"radius":3,"pitch":2,"turns":1.5}},
+ {"operator":"brep.surf.thicken","key":"Thicken","stepped":false,"inputs":{"face":{"shape":"saddle"},"thickness":0.1}}
+]}

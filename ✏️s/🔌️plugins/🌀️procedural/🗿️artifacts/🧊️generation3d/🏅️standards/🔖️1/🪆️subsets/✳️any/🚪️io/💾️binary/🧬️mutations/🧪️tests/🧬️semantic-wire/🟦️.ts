@@ -36,6 +36,51 @@ const OUT_OF_BOUNDS: Readonly<Record<string, Record<string, unknown>>> = {
   "change-widget-input": { mutation: "changeWidgetInput", id: "translate", channel: "", type: "number", value: 1 },
 };
 
+/** 🧱️ Removes `ToValue`/`FromValue` trait impls: Rust's orphan rule places a value representation in the crate that owns
+ * the type, so only code outside those impls can be native semantics crossing a representation. */
+function withoutRepresentationImpls(source: string): string {
+  const header = /^impl\b[^{;]*\b(?:ToValue|FromValue)(?:<[^{;]*>)?\s+for\b[^{;]*\{/m;
+  let rest = source;
+  for (let match = header.exec(rest); match; match = header.exec(rest)) {
+    let end = match.index + match[0].length;
+    for (let depth = 1; depth > 0 && end < rest.length; end += 1) depth += rest[end] === "{" ? 1 : rest[end] === "}" ? -1 : 0;
+    rest = rest.slice(0, match.index) + rest.slice(end);
+  }
+  return rest;
+}
+
+/** 🚫️ What the semantic schema tree must not own, each with the sources it must refuse and admit. Value derives are not
+ * listed: the framework bounds (`InferredField::Dependency: ToValue`, the mutation derives) require them on the type.
+ * `list_delta!` without `values_only` or `native` additionally derives the DSL record codec. */
+const SEMANTIC_BOUNDARY = {
+  crossing: {
+    violates: (source: string): boolean => /\b(?:ToValue::to_value|FromValue>::from_value|\.to_value\(\))/.test(withoutRepresentationImpls(source)),
+    refused: [
+      "fn replay(widget: &Widget) { let value = widget.to_value(); }",
+      "fn replay(widget: &Widget) { ToValue::to_value(widget); }",
+      "impl Widget {\n    fn replay(&self) { self.params.to_value(); }\n}",
+      "impl ToValue for Literal {\n    fn to_value(&self) -> DslValue { self.0.to_value() }\n}\nfn replay(literal: &Literal) { literal.to_value(); }",
+      "impl<T: ToValue> Replay for Wrapper<T> {\n    fn replay(&self) { self.0.to_value(); }\n}",
+    ],
+    admitted: ["impl semio_framework_value::ToValue for Literal {\n    fn to_value(&self) -> DslValue { match self { Self::Number(value) => value.to_value() } }\n}"],
+  },
+  canonicalTree: {
+    violates: (source: string): boolean => /\bimpl\b[^{;]*\bArtifactCanonicalJsonTree\s+for\b|fn canonical_tree_/.test(source),
+    refused: ["impl protocol::ArtifactCanonicalJsonTree for Widget {}", "fn canonical_tree_node(&self) {}"],
+    admitted: ["struct Tree<'a>(&'a dyn ArtifactCanonicalJsonTree);"],
+  },
+  listCodec: {
+    violates: (source: string): boolean => (source.match(/\bprotocol::list_delta!\s*\{[\s\S]*?\n\}/g) ?? []).some(invocation => !/,\s*(?:values_only|native)\s*,?\s*\}/.test(invocation)),
+    refused: ["protocol::list_delta! {\n    pub Rows { row: Row, key: id }\n}"],
+    admitted: ["protocol::list_delta! {\n    pub Rows { row: Row, key: String = by Keys, values_only }\n}", "protocol::list_delta! {\n    pub Rows { row: Row, key: String = by Keys, native }\n}"],
+  },
+  admission: {
+    violates: (source: string): boolean => /export\s+function\s+parse(?!\w*Id\b)\w+/.test(source),
+    refused: ["export function parseGeneration3dSnapshot(value: unknown) {}", "export function parseIdentity(value: unknown) {}"],
+    admitted: ["export function parseGraphPortId(id: string) {}"],
+  },
+} as const;
+
 /** 🧬️ Compares the authored semantic records with independent JSON-schema and protocol-tag oracles, and the twin parsers
  * against the same third-party validator: every corpus record parses to its payload, a forged tag and every
  * out-of-bounds payload are refused by both, every `change-widget-input` literal type is covered, and the payload-intrinsic
@@ -125,10 +170,15 @@ export function assertGeneration3dSemanticWire(): number {
     assert.deepEqual(row.literal, row.type === "parameters" ? row.value : row.type === "absent" ? null : { value: row.value }, `${row.type}: independent dependency literal projection`);
     checks += 2;
   }
+  for (const [name, law] of Object.entries(SEMANTIC_BOUNDARY)) {
+    for (const source of law.refused) assert(law.violates(source), `${name} law admits ${source}`);
+    for (const source of law.admitted) assert(!law.violates(source), `${name} law refuses ${source}`);
+    checks += law.refused.length + law.admitted.length;
+  }
   const semanticRoot = resolve(root, "../../../🧬️schema");
   for (const relative of ["🧬️mutations/🦀️.rs", "🧬️mutations/🎛️change-widget-input/🦀️.rs", "🦀️.rs", "💡️inferences/📐️geometry/🔌️inputs/🦀️.rs", "💡️inferences/📐️geometry/🦀️.rs"]) {
     const source = readFileSync(resolve(semanticRoot, relative), "utf8");
-    assert(!/\b(?:ToValue::to_value|FromValue>::from_value|\.to_value\(\))/.test(source), `${relative} crosses a portable representation in native semantics`);
+    assert(!SEMANTIC_BOUNDARY.crossing.violates(source), `${relative} crosses a portable representation in native semantics`);
     checks += 1;
   }
   const replaySource = readFileSync(resolve(semanticRoot, "../../../../../🔨️modules/🏠️host/🦀️.rs"), "utf8");
@@ -140,17 +190,16 @@ export function assertGeneration3dSemanticWire(): number {
       if (entry.isDirectory() && entry.name !== "🧪️tests") visit(path, rustOwnership);
       if (entry.isFile() && entry.name === "🟦️.ts") {
         const source = readFileSync(path, "utf8");
-        assert(!/export\s+function\s+parse\w+/.test(source), `${path} owns portable representation admission`);
+        assert(!SEMANTIC_BOUNDARY.admission.violates(source), `${path} owns portable representation admission`);
         assert(!/export\s*\{[^}]*\}\s*from\s*["'][^"']*🚪️io/.test(source), `${path} reexports an IO-owned codec`);
         checks += 1;
       }
       if (rustOwnership && entry.isFile() && entry.name === "🦀️.rs") {
         const source = readFileSync(path, "utf8");
-        assert(!/#\[derive\([^\]]*\b(?:ToValue|FromValue|CanonicalJsonTree)\b/.test(source), `${path} owns a value representation derive`);
         assert(!source.includes("fn gumball_widget_json"), `${path} owns the gumball representation helper`);
-        assert(!/protocol::list_delta![\s\S]*?values_only/.test(source), `${path} expands a hidden list codec`);
-        assert(!/\bArtifactCanonicalJsonTree\b|fn canonical_tree_/.test(source), `${path} owns a canonical JSON representation implementation`);
-        checks += 4;
+        assert(!SEMANTIC_BOUNDARY.listCodec.violates(source), `${path} expands a hidden list codec`);
+        assert(!SEMANTIC_BOUNDARY.canonicalTree.violates(source), `${path} owns a canonical JSON representation implementation`);
+        checks += 3;
       }
     }
   };

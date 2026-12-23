@@ -41,9 +41,9 @@ export type FleetJobsOptionsV1<T>=Readonly<{maximum:number;slots:()=>Promise<num
 /** 🛑️ Raised by the body of a pass that holds a fleet slot when the worker placement of its final failed: the runner gives the fleet slot back and queues the pass for a LOCAL slot, where it waits for its reservation instead of compiling in memory nobody reserved. */
 export class FleetPlacementFailedErrorV1 extends Error{constructor(message:string){super(message);this.name="FleetPlacementFailedErrorV1";}}
 
-/** 🌱️ How a parent grant that may still grow tells and learns: `ceilingMegabytes` is the most this machine could ever give it (its memory less the floor of the capacity gate), `exact` that its holder never grows it in place (a requirement above it is carried only by `acquire`, a supplementary reservation of the difference beside the grant, `undefined` when the gate refuses it; without `acquire` an exact grant refuses at once), `waitMilliseconds` how long a requirement above the grant waits for it, `refresh` reads the allowance it holds now (megabytes, undefined when unreadable) and `declare` tells the holder what the run needs, so the class learns it even when the run is refused. */
+/** 🌱️ How a parent grant that may still grow tells and learns: `ceilingMegabytes` is the most this machine could ever give it (its memory less the floor of the capacity gate), `exact` that its holder never grows it in place (a requirement above it is carried only by `acquire`, a supplementary reservation of the difference beside the grant, `undefined` when the gate refuses it; without `acquire` an exact grant refuses at once), `waitMilliseconds` how long a requirement above the grant waits for it, `startWaitMilliseconds` how long it waits while the grant already carries the controller, so the pass can start with what it holds, `refresh` reads the allowance it holds now (megabytes, undefined when unreadable) and `declare` tells the holder what the run needs, so the class learns it even when the run is refused. */
 export type ParentComponentGrowthAnswerV1 = Readonly<{release:()=>void;megabytes?:number;revoked?:AbortSignal}> | Readonly<{reason:"timeout"|"cancelled"|"authentication";queuedMegabytes?:number}> | undefined;
-export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;stepMegabytes?:number;verdict?:(needMegabytes:number,grantMegabytes:number,stepMegabytes:number)=>GrantGrowthVerdictV1|undefined;say?:(line:string)=>void;waitMilliseconds:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
+export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;stepMegabytes?:number;verdict?:(needMegabytes:number,grantMegabytes:number,stepMegabytes:number)=>GrantGrowthVerdictV1|undefined;say?:(line:string)=>void;waitMilliseconds:number;startWaitMilliseconds?:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
 
 /** 🧮️ The explicit memory allowance shared across every profile lane of a component build, with each pass charged until its body settles. A grant that may still grow (`growth`) follows the allowance the holder grants now, never below what it held, so a requirement above it waits instead of refusing while it can still be carried. */
 export class ParentComponentMemoryV1{
@@ -104,7 +104,7 @@ export class ParentComponentMemoryV1{
   if(!same)this.#timedOut=undefined;
   const recalculate=()=>{this.refresh();return Math.min(extra,Math.max(0,this.baselineMegabytes+megabytes-this.#allowanceMegabytes));};
   const retry=same&&growth?.retryWaitMilliseconds!==undefined?{waitMilliseconds:growth.retryWaitMilliseconds,queuedMegabytes:extra,valid:()=>{this.refresh();return growth.authenticated?.()===true&&this.#allowanceMegabytes===prior!.allowance&&Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes)===prior!.extra;}}:undefined;
-  const held=await growth?.acquire?.(extra,signal,recalculate,growth?.waitMilliseconds,retry);
+  const held=await growth?.acquire?.(extra,signal,recalculate,this.carriesNothing?growth?.waitMilliseconds:growth?.startWaitMilliseconds??growth?.waitMilliseconds,retry);
   this.#waitedOut=held!==undefined&&"reason" in held&&held.reason==="timeout";
   if(held===undefined){this.#timedOut=undefined;return false;}
   if("reason" in held){
@@ -156,7 +156,7 @@ export class ParentComponentGrowthUnattainableErrorV1 extends Error{
 
 /** 🪜️ Says in both languages (English first, German second) that an ask above the free memory shrinks to its minimal step (`shrunk`) or that the pass starts with the memory it holds (`keeps`).
  * @see ./🧬️schema/🔣️.json */
-export function describeParentGrowthV1(name:"shrunk"|"keeps",values:Readonly<Record<string,string|number>>):string{
+export function describeParentGrowthV1(name:"shrunk"|"keeps"|"capped",values:Readonly<Record<string,string|number>>):string{
  return(["en","de"] as const).map(language=>fill(schema.definitions.Messages.const[language].growth[name],{operation:"component build",...values})).join(" / ");
 }
 
@@ -267,12 +267,13 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
    finally{releaseScope?.();}
    options.signal?.throwIfAborted();
    if(parentMemory.carriesNothing&&parentMemory.waitedOut&&parentMemory.unattainable!==undefined&&parentMemory.growth?.stepMegabytes!==undefined&&fleetVerdict?.reason!=="fleet-busy")throw new ParentComponentGrowthUnattainableErrorV1(parentMemory.unattainable.required,parentMemory.unattainable.room,parentMemory.growth.stepMegabytes);
-   if(!(parentMemory.carriesNothing&&parentMemory.waitedOut))state.alone=true;
+   if(parentMemory.carriesNothing&&!parentMemory.waitedOut)throw parentMemory.required(required);
+   if(!parentMemory.carriesNothing)state.alone=true;
    return"poll";
   }
   if(growing&&state.waitedSince===undefined)parentMemory.growth!.declare(parentMemory.baselineMegabytes+required);
   if(parentMemory&&!localFits&&!growing&&!fleetBusy&&!fleetVerdict?.admit){
-   if(!parentMemory.withinCeiling(required))throw parentMemory.required(required);
+   if(!parentMemory.withinCeiling(required)||parentMemory.carriesNothing)throw parentMemory.required(required);
    state.alone=true;
   }
   if(state.alone===true&&parentMemory){
@@ -417,6 +418,14 @@ export function componentPassPeakMegabytesV1(recorded:ReadonlyMap<string,readonl
  const unmeasured=family.length<ADMISSION_POLICY_V1.componentColdMinimumRows?historyProfileLtoV1(pass.profile)!==undefined?ADMISSION_POLICY_V1.componentLeanFinalBytes:ADMISSION_POLICY_V1.componentFinalBytes:Math.max(Math.ceil(ADMISSION_POLICY_V1.headroom*quantileR7V1(family,policy.unmeasuredQuantile)),ADMISSION_POLICY_V1.floorBytes);
  const peaks=pass.packages.map(row=>{const recorded=crates.get(row.name.replaceAll("-","_"));return recorded?.length?predictPeakBytesV1(recorded,{kloc:0,component:family}):unmeasured;}).sort((left,right)=>right-left);
  return Math.max(1,Math.ceil(peaks.slice(0,Math.max(1,units)).reduce((sum,value)=>sum+value,0)/1048576));
+}
+
+/** 🧢️ The forecast of a pass that this machine can hold: `peakOf` the most compiles at once, up to `units`, whose forecast fits `roomMegabytes` (the most the machine could ever give beside the controller and the footprint); one compile at once when not even that fits, which {@link runPassesInJobSlotsV1} then refuses.
+ * @see ./🧪️tests/🧢️capped-growth/🟦️.ts */
+export function fittingPassPeakV1(peakOf:(units:number)=>number,units:number,roomMegabytes:number):Readonly<{units:number;megabytes:number;wantedMegabytes:number}>{
+ const wantedMegabytes=peakOf(Math.max(1,units));let fitted=Math.max(1,units),megabytes=wantedMegabytes;
+ while(fitted>1&&megabytes>roomMegabytes)megabytes=peakOf(--fitted);
+ return Object.freeze({units:fitted,megabytes,wantedMegabytes});
 }
 
 /** 🖨️ Describes a plan in the given language (English first, German second). */

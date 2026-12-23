@@ -18,7 +18,7 @@ use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::PRI
 use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::STREAM_ID;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::ImportFramePayload;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
-use crate::editor::remodeling::unit_tests::context::{app_with_registry, close, dispatch, durable, pump_run, settle, run_action, run_arguments, start_reconstruction, RemodelingApp};
+use crate::editor::remodeling::unit_tests::context::{app_with_registry, close, dispatch, durable, pump_run, render_json, settle, run_action, run_arguments, start_reconstruction, RemodelingApp};
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCommand;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::umeyama;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Quatd;
@@ -533,19 +533,19 @@ async fn imported_app() -> RemodelingApp {
     let camera = &fixture.calibration.cameras[0];
     let calibration = EditCalibration {
         camera_id: camera.id.clone(),
-        label: camera.label.clone(),
-        model: camera.model.clone(),
-        fx: camera.fx,
-        fy: camera.fy,
-        cx: camera.cx,
-        cy: camera.cy,
-        skew: camera.skew,
-        k1: camera.distortion[0],
-        k2: camera.distortion[1],
-        k3: camera.distortion[2],
-        p1: camera.distortion[3],
-        p2: camera.distortion[4],
-        locked: camera.locked,
+        label: Some(camera.label.clone()),
+        model: Some(camera.model.clone()),
+        fx: Some(camera.fx),
+        fy: Some(camera.fy),
+        cx: Some(camera.cx),
+        cy: Some(camera.cy),
+        skew: Some(camera.skew),
+        k1: Some(camera.distortion[0]),
+        k2: Some(camera.distortion[1]),
+        k3: Some(camera.distortion[2]),
+        p1: Some(camera.distortion[3]),
+        p2: Some(camera.distortion[4]),
+        locked: Some(camera.locked),
     };
     dispatch(&mut app, RemodelingCommand::EditCalibration(calibration)).await;
     settle(&mut app, "the camera calibration").await;
@@ -556,21 +556,21 @@ async fn imported_app() -> RemodelingApp {
     }
     let params = &fixture.params;
     let tuning = [
-        RemodelingCommand::SetIngestParams(SetIngestParams { frame_sample_stride: params.ingest.frame_sample_stride, max_frames: params.ingest.max_frames, downscale_long_edge_px: params.ingest.downscale_long_edge_px, min_sharpness: params.ingest.min_sharpness }),
-        RemodelingCommand::SetFeatureParams(SetFeatureParams { detector: "akaze".into(), target_count: params.feature.target_count, octaves: params.feature.octaves, edge_threshold: params.feature.edge_threshold }),
-        RemodelingCommand::SetMatchParams(SetMatchParams { matcher: "brute-force".into(), ratio_test: params.matching.ratio_test, cross_check: params.matching.cross_check, sequential_window: params.matching.sequential_window, max_pairs_per_frame: params.matching.max_pairs_per_frame, loop_closure: params.matching.loop_closure }),
-        RemodelingCommand::SetSfmParams(SetSfmParams { ransac_iterations: params.sfm.ransac_iterations, ransac_threshold_px: params.sfm.ransac_threshold_px, min_track_length: params.sfm.min_track_length, ba_max_iterations: params.sfm.ba_max_iterations, robust_loss: "huber".into(), huber_delta_px: params.sfm.huber_delta_px }),
-        RemodelingCommand::SetDenseParams(SetDenseParams { resolution: "low".into(), window_radius_px: params.dense.window_radius_px, min_view_consistency: params.dense.min_view_consistency, confidence_threshold: params.dense.confidence_threshold, max_points: params.dense.max_points }),
+        RemodelingCommand::SetIngestParams(SetIngestParams { frame_sample_stride: Some(params.ingest.frame_sample_stride), max_frames: Some(params.ingest.max_frames), downscale_long_edge_px: Some(params.ingest.downscale_long_edge_px), min_sharpness: Some(params.ingest.min_sharpness) }),
+        RemodelingCommand::SetFeatureParams(SetFeatureParams { detector: Some("akaze".into()), target_count: Some(params.feature.target_count), octaves: Some(params.feature.octaves), edge_threshold: Some(params.feature.edge_threshold) }),
+        RemodelingCommand::SetMatchParams(SetMatchParams { matcher: Some("brute-force".into()), ratio_test: Some(params.matching.ratio_test), cross_check: Some(params.matching.cross_check), sequential_window: Some(params.matching.sequential_window), max_pairs_per_frame: Some(params.matching.max_pairs_per_frame), loop_closure: Some(params.matching.loop_closure) }),
+        RemodelingCommand::SetSfmParams(SetSfmParams { ransac_iterations: Some(params.sfm.ransac_iterations), ransac_threshold_px: Some(params.sfm.ransac_threshold_px), min_track_length: Some(params.sfm.min_track_length), ba_max_iterations: Some(params.sfm.ba_max_iterations), robust_loss: Some("huber".into()), huber_delta_px: Some(params.sfm.huber_delta_px) }),
+        RemodelingCommand::SetDenseParams(SetDenseParams { resolution: Some("low".into()), window_radius_px: Some(params.dense.window_radius_px), min_view_consistency: Some(params.dense.min_view_consistency), confidence_threshold: Some(params.dense.confidence_threshold), max_points: Some(params.dense.max_points) }),
         RemodelingCommand::SetMeshParams(SetMeshParams {
-            tsdf_voxel_size_mm: params.mesh.tsdf_voxel_size_mm,
-            tsdf_truncation_mm: params.mesh.tsdf_truncation_mm,
-            decimate_target_triangles: params.mesh.decimate_target_triangles,
-            smoothing_iterations: params.mesh.smoothing_iterations,
-            texture_enabled: params.mesh.texture_enabled,
-            texture_size: params.mesh.texture_size,
-            guarantee_watertight: params.mesh.guarantee_watertight,
-            hole_fill_max_boundary_verts: params.mesh.hole_fill_max_boundary_verts,
-            self_intersection_check: params.mesh.self_intersection_check,
+            tsdf_voxel_size_mm: Some(params.mesh.tsdf_voxel_size_mm),
+            tsdf_truncation_mm: Some(params.mesh.tsdf_truncation_mm),
+            decimate_target_triangles: Some(params.mesh.decimate_target_triangles),
+            smoothing_iterations: Some(params.mesh.smoothing_iterations),
+            texture_enabled: Some(params.mesh.texture_enabled),
+            texture_size: Some(params.mesh.texture_size),
+            guarantee_watertight: Some(params.mesh.guarantee_watertight),
+            hole_fill_max_boundary_verts: Some(params.mesh.hole_fill_max_boundary_verts),
+            self_intersection_check: Some(params.mesh.self_intersection_check),
         }),
     ];
     for command in tuning {
@@ -608,7 +608,17 @@ async fn finalize_reconstruction(app: &mut RemodelingApp) -> (RemodelingSnapshot
     let arguments = run_arguments(app).await;
     let output = run_action(app, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, arguments).await;
     assert_eq!(output.get("toolRun").and_then(semio_plugin::DslValue::as_str), Some("beginFinalize"));
-    pump_run(app, "finalize settles", |run| run.state.wire_name() == "finalized").await;
+    let mut saved = Vec::new();
+    pump_run(app, "finalize settles", |run| {
+        if run.state.wire_name() == "finalizing" {
+            if let Some(total) = run.total.filter(|total| *total > 1) {
+                saved.push((run.completed, total));
+            }
+        }
+        run.state.wire_name() == "finalized"
+    }).await;
+    assert!(saved.windows(2).all(|pair| pair[0].0 <= pair[1].0 && pair[0].1 == pair[1].1), "saved bytes only grow: {saved:?}");
+    assert!(saved.iter().any(|(completed, total)| *completed > 0 && completed < total), "finalize reports the bytes it saves: {saved:?}");
     settle(app, "the finalize publication").await;
     (app.snapshot().expect("finalized snapshot"), stages)
 }
@@ -707,6 +717,8 @@ async fn reconstructs_the_synthetic_orbit_against_ground_truth() {
     println!("[mesh-truth] {} vertices: surface distance median {median:.3} / p90 {p90:.3} (cube half-sizes), truth points within {MESH_COMPLETENESS_RADIUS} of a vertex {:.1}%", vertices.len(), completeness * 100.0);
     assert!(median < MAX_MESH_MEDIAN_SURFACE_ERROR && p90 < MAX_MESH_P90_SURFACE_ERROR, "the mesh must lie on the cube: median {median:.3}, p90 {p90:.3} half-sizes off its surface");
     assert!(completeness >= MIN_MESH_COMPLETENESS, "the mesh must cover the cube: only {:.1}% of the truth points have a vertex within {MESH_COMPLETENESS_RADIUS}", completeness * 100.0);
+    let textured = semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::scene_textured_mesh_semio(&scene).expect("the finished mesh exports");
+    assert_eq!((textured.materials.len(), textured.textures.len()), (1, 1), "the example bakes a colour texture and its export carries it");
     let files = semio_plugin::PluginApp::document_pack(&app.0).await.expect("finalized document pack");
     let mesh_count = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::bounded_remodeling_mesh_chunk_count(&scene.durable_artifacts, &scene.results.mesh.mesh).expect("finalized mesh chunks");
     let expected_mesh: Vec<Vec<u8>> = (0..mesh_count).map(|index| semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::bounded_remodeling_mesh_chunk(&scene.durable_artifacts, &scene.results.mesh.mesh, index).expect("finalized mesh chunk").to_vec()).collect();
@@ -793,33 +805,68 @@ async fn a_finalized_reconstruction_is_one_undoable_edit() {
     close(app);
 }
 
-/// 🌱️ A capture no two adjacent frames of can be solved (the boot document's stride-5 sampling
-/// leaves eight views 50° apart) completes without cameras rather than faulting; finalize then has
-/// nothing to publish and leaves the document byte-identical.
+/// 🌆️ Views of the capture nothing can be registered from: each shows a scene of its own.
+const UNRELATED_FRAMES: usize = 8;
+
+/// 🌆️ A scene of its own for `index`: gray rectangles of seeded place, size and shade, sharp-cornered
+/// enough to be detected, with nothing in common with any other index.
+fn unrelated_scene(index: usize) -> remodeling_image::ImageRgba8 {
+    let mut rng = SplitMix64(SEED ^ (index as u64 + 1).wrapping_mul(0xA076_1D64_78BD_642F));
+    let mut image = remodeling_image::ImageRgba8::new(WIDTH, HEIGHT);
+    image.data.chunks_exact_mut(4).for_each(|pixel| pixel.copy_from_slice(&[128, 128, 128, 255]));
+    for _ in 0..160 {
+        let (left, top) = ((rng.next_f64() * f64::from(WIDTH)) as u32, (rng.next_f64() * f64::from(HEIGHT)) as u32);
+        let (width, height) = (6 + (rng.next_f64() * 30.0) as u32, 6 + (rng.next_f64() * 30.0) as u32);
+        let shade = (rng.next_f64() * 256.0) as u8;
+        for y in top..(top + height).min(HEIGHT) {
+            for x in left..(left + width).min(WIDTH) {
+                let offset = (y * WIDTH + x) as usize * 4;
+                image.data[offset..offset + 3].fill(shade);
+            }
+        }
+    }
+    image
+}
+
+/// 🌱️ A capture of unrelated scenes cannot be registered: the run ends with the reason why, places no
+/// camera, refuses Finalize and leaves the document byte-identical.
 #[semio_framework_async_macros::async_test]
 async fn an_unregistrable_capture_completes_without_cameras() {
+    let mut app = app_with_registry().await;
+    for index in 0..UNRELATED_FRAMES {
+        let bytes = remodeling_image::encode_png(&unrelated_scene(index)).expect("an unrelated scene encodes");
+        dispatch(&mut app, RemodelingCommand::ImportFramePayload(ImportFramePayload { payload: frame_payload(&bytes), name: format!("🌆️scene-{index:02}.png"), index: index as u32, total: UNRELATED_FRAMES as u32 })).await;
+        settle(&mut app, "the frame import").await;
+    }
+    let before = durable(&mut app).await;
+    start_reconstruction(&mut app).await;
+    let rested = pump_run(&mut app, "the run rests", |run| matches!(run.state.wire_name(), "complete" | "faulted")).await;
+    assert_eq!(rested.state.wire_name(), "faulted", "a capture without a camera ends the run: {rested:?}");
+    let panel = render_json(&mut app, semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY).await.to_string();
+    assert!(panel.contains("No camera could be placed"), "the run states why: {panel}");
+    let arguments = run_arguments(&mut app).await;
+    let finalize = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, Some(semio_plugin::DslValue::Object(arguments)), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await;
+    assert!(finalize.map_or(true, |result| result.output.get("toolRun").and_then(semio_plugin::DslValue::as_str) != Some("beginFinalize")), "there is nothing to finalize");
+    settle(&mut app, "the refused finalize").await;
+    let after = durable(&mut app).await;
+    assert!(after.0 == before.0 && after.1 == before.1, "a capture that cannot be registered leaves the document pack byte-identical");
+    let snapshot = app.snapshot().expect("snapshot after the run");
+    assert!(snapshot.results.trajectory.is_none() && snapshot.results.sparse.is_none(), "no camera and no point is published");
+    close(app);
+}
+
+/// 🛰️ The positive counterpart: the orbit frames dropped into the boot document, without the example's
+/// calibration, register every camera and publish on Finalize.
+#[semio_framework_async_macros::async_test]
+async fn the_uncalibrated_orbit_places_every_camera() {
     let mut app = app_with_registry().await;
     for (index, (_, bytes)) in frames().enumerate() {
         dispatch(&mut app, RemodelingCommand::ImportFramePayload(ImportFramePayload { payload: frame_payload(*bytes), name: format!("🎞️frame-{index:02}.png"), index: index as u32, total: frames().count() as u32 })).await;
         settle(&mut app, "the frame import").await;
     }
-    let before = durable(&mut app).await;
-    start_reconstruction(&mut app).await;
-    let complete = pump_run(&mut app, "the run rests", |run| matches!(run.state.wire_name(), "complete" | "faulted")).await;
-    assert_eq!(complete.state.wire_name(), "complete", "an unregistrable sample completes: {complete:?}");
-    let arguments = run_arguments(&mut app).await;
-    run_action(&mut app, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, arguments).await;
-    pump_run(&mut app, "finalize settles", |run| run.state.wire_name() == "finalized").await;
-    settle(&mut app, "the finalize publication").await;
-    let finalized = durable(&mut app).await;
-    let published = app.snapshot().expect("finalized snapshot");
-    assert!(
-        finalized.0 == before.0 && finalized.1 == before.1,
-        "nothing to publish leaves the document pack byte-identical; published {} cameras, sparse {}, mesh {:?}",
-        published.results.trajectory.as_ref().map_or(0, |trajectory| trajectory.poses.len()),
-        published.results.sparse.is_some(),
-        published.results.mesh.source
-    );
+    let (scene, _) = finalize_reconstruction(&mut app).await;
+    let trajectory = scene.results.trajectory.as_ref().expect("the run publishes its cameras");
+    assert_eq!(trajectory.poses.len(), frames().count(), "every view is placed");
     close(app);
 }
 //#endregion 🧪️EndToEnd
@@ -838,7 +885,7 @@ fn diagnose_orb_matching_vs_orbit_step() {
     let eye_at = |angle: f64| [ORBIT_RADIUS * angle.cos(), ORBIT_ELEVATION, ORBIT_RADIUS * angle.sin()];
     let luma = |image: &remodeling_image::ImageRgba8| remodeling_image::ImageGray::from_rgba8_luma(image);
     let detect = |gray: remodeling_image::ImageGray, upright: bool| {
-        let mut preparation = remodeling_feature::BoundedDetectionPreparation::new(gray, 3, 600, remodeling_feature::BoundedDetector::Orb, upright);
+        let mut preparation = remodeling_feature::BoundedDetectionPreparation::new(gray, 3, 600, remodeling_feature::BoundedDetector::ORB, upright);
         while !preparation.advance(16) {}
         let (pyramid, keypoints) = preparation.finish();
         let descriptors = remodeling_feature::describe_orb(&pyramid, &keypoints);
@@ -951,6 +998,38 @@ fn regenerates_the_synthetic_orbit_example() {
     std::fs::write(assets.join("🗣️.dsl.semio"), <RemodelingSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&fixture_document())).expect("write fixture document");
 }
 
+/// 🎬️ Rewrites the `demo-session` example as the finished reconstruction of this orbit: the frames, the calibrated
+/// camera, the recovered trajectory, sparse and dense clouds, a textured mesh and the quality report, all produced by
+/// the plugin's own engine through the same commands and tool run a user drives.
+#[semio_framework_async_macros::async_test]
+#[ignore = "regenerates the committed demo-session document; run explicitly"]
+async fn regenerates_the_demo_session_example() {
+    use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_mesh_params::SetMeshParams;
+    let mut app = imported_app().await;
+    let mesh = app.snapshot().expect("tuned snapshot").params.mesh;
+    let textured = RemodelingCommand::SetMeshParams(SetMeshParams {
+        tsdf_voxel_size_mm: Some(mesh.tsdf_voxel_size_mm),
+        tsdf_truncation_mm: Some(mesh.tsdf_truncation_mm),
+        decimate_target_triangles: Some(10_000),
+        smoothing_iterations: Some(mesh.smoothing_iterations),
+        texture_enabled: Some(true),
+        texture_size: Some(256),
+        guarantee_watertight: Some(mesh.guarantee_watertight),
+        hole_fill_max_boundary_verts: Some(mesh.hole_fill_max_boundary_verts),
+        self_intersection_check: Some(mesh.self_intersection_check),
+    });
+    dispatch(&mut app, textured).await;
+    settle(&mut app, "the texture parameters").await;
+    let (scene, _) = finalize_reconstruction(&mut app).await;
+    let text = <RemodelingSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&scene);
+    assert_eq!(<RemodelingSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("demo session parses"), scene);
+    let assets = fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🖼️assets");
+    let target = std::env::var_os("SEMIO_DEMO_SESSION_DOCUMENT").map_or_else(|| assets.join("🗣️.dsl.semio"), std::path::PathBuf::from);
+    std::fs::write(target, &text).expect("write demo session document");
+    println!("[demo-session] {} bytes, mesh {} {:?}", text.len(), scene.results.mesh.mesh.child_id, scene.results.mesh.source);
+    close(app);
+}
+
 /// 🗣️ The committed document: the engine-tuning params this fixture reconstructs under, the rendering
 /// camera's true calibration, and the stream whose frame table the loader binds pixels to.
 fn fixture_document() -> RemodelingSnapshot {
@@ -985,7 +1064,7 @@ fn fixture_document() -> RemodelingSnapshot {
     scene.params.mesh.tsdf_truncation_mm = 330.0;
     scene.params.mesh.decimate_target_triangles = 20_000;
     scene.params.mesh.smoothing_iterations = 1;
-    scene.params.mesh.texture_enabled = false;
+    scene.params.mesh.texture_enabled = true;
     scene.params.mesh.texture_size = 256;
     scene.streams = vec![MediaStream {
         id: STREAM_ID.into(),

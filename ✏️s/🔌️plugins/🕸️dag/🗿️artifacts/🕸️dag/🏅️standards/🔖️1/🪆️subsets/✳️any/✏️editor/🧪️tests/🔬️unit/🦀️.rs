@@ -476,3 +476,9 @@ fn command_from_action_resolves_every_flat_verb_and_decodes_every_structured_one
     assert_eq!(DagPlayApp::command_from_action("thereIsNoSuchVerb", None, None).expect_err("an undeclared verb").code, FaultCode::new("dag.unhandled-action"));
 }
 //#endregion 🧵️RetainedToolCatalog
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DagPlayApp>>(create_dag_app).await;
+}

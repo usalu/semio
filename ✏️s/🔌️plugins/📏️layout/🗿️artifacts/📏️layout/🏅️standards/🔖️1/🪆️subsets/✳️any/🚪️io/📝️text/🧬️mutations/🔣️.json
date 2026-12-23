@@ -1082,9 +1082,6 @@
         "name": {
           "type": "string"
         },
-        "remove": {
-          "type": "boolean"
-        },
         "index": {
           "type": [
             "integer",
@@ -1136,15 +1133,15 @@
         "frameId": {
           "type": "string"
         },
-        "forward": {
-          "type": "boolean"
+        "toIndex": {
+          "type": "integer"
         }
       },
       "required": [
         "kind",
         "pageId",
         "frameId",
-        "forward"
+        "toIndex"
       ]
     },
     {
@@ -1241,6 +1238,237 @@
         "pivotY",
         "sx",
         "sy"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "CreateParagraphStyle",
+      "properties": {
+        "kind": {
+          "const": "create-paragraph-style"
+        },
+        "style": {
+          "type": "object"
+        },
+        "index": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "style"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "DeleteParagraphStyle",
+      "properties": {
+        "kind": {
+          "const": "delete-paragraph-style"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "CreateParentPage",
+      "properties": {
+        "kind": {
+          "const": "create-parent-page"
+        },
+        "page": {
+          "type": "object"
+        },
+        "index": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "page"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "DeleteParentPage",
+      "properties": {
+        "kind": {
+          "const": "delete-parent-page"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "CreateSpread",
+      "properties": {
+        "kind": {
+          "const": "create-spread"
+        },
+        "spread": {
+          "type": "object"
+        },
+        "index": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "spread"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "DeleteSpread",
+      "properties": {
+        "kind": {
+          "const": "delete-spread"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "SetPageSpread",
+      "properties": {
+        "kind": {
+          "const": "set-page-spread"
+        },
+        "id": {
+          "type": "string"
+        },
+        "spreadId": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "spreadId"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "ReorderLayer",
+      "properties": {
+        "kind": {
+          "const": "reorder-layer"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "layerId": {
+          "type": "string"
+        },
+        "toIndex": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "layerId",
+        "toIndex"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "SetParentPageContent",
+      "properties": {
+        "kind": {
+          "const": "set-parent-page-content"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array"
+        },
+        "frames": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "layers",
+        "frames"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "ReplaceDocument",
+      "properties": {
+        "kind": {
+          "const": "replace-document"
+        },
+        "document": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "document"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "SetPageBackgroundDrawing",
+      "properties": {
+        "kind": {
+          "const": "set-page-background-drawing"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "drawing": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "pageId"
+      ]
+    },
+    {
+      "type": "object",
+      "title": "DeleteLayer",
+      "properties": {
+        "kind": {
+          "const": "delete-layer"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "id"
       ]
     }
   ],

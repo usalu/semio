@@ -113,7 +113,9 @@ pub fn dag_node_overlays_json(viewport_state: &DagViewportState, graph: &DagGrap
 pub fn slider_overlay_state_json(viewport: &DagViewportState, graph: &DagGraphState) -> Result<String, DagError> {
     let cam = &graph.host_snapshot.camera;
     let mut sliders: Vec<Value> = Vec::new();
-    for (idx, snapshot_node) in overlay_nodes(viewport, graph).into_iter().filter_map(|idx| graph.host_snapshot.nodes.get(idx).map(|node| (idx, node))) {
+    let mix = if viewport.wheel_zoom_active { vec![(draw_lod_for_frame(viewport, graph), 1.0)] } else { dag_level_mix(cam.zoom, viewport.reduced_motion) };
+    let opacity = mix.iter().filter(|(level, _)| level.shows_controls()).map(|(_, share)| share).sum::<f64>().min(1.0);
+    for (idx, snapshot_node) in overlay_nodes(viewport, graph).into_iter().filter(|_| opacity > 0.0).filter_map(|idx| graph.host_snapshot.nodes.get(idx).map(|node| (idx, node))) {
         let node = graph.node_spec_for_paint(idx, snapshot_node);
         let DagNodeKind::Slider { min, max, step, value, .. } = &node.kind else {
             continue;
@@ -121,6 +123,7 @@ pub fn slider_overlay_state_json(viewport: &DagViewportState, graph: &DagGraphSt
         let (x0, y0, x1, y1) = slider_track_bounds(&node);
         sliders.push(semio_framework_pack_json::object([
             ("widgetId".to_string(), Value::from(snapshot_node.id.clone())),
+            ("opacity".to_string(), Value::from(opacity)),
             ("label".to_string(), Value::from(node.name.clone())),
             ("value".to_string(), Value::from(*value)),
             ("min".to_string(), Value::from(*min)),

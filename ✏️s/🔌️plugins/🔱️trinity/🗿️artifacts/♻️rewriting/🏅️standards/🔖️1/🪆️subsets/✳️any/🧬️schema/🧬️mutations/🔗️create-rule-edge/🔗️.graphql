@@ -1,0 +1,2 @@
+# 🧬️ CreateRuleEdgeInput owns its declared typed payload.
+input CreateRuleEdgeInput { edge: RuleEdgeInput! }

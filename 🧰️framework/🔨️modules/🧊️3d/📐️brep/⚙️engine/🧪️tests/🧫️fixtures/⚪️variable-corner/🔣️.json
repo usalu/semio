@@ -1,0 +1,50 @@
+{
+  "size": 2,
+  "rows": [
+    {
+      "id": "all-start-at-the-corner",
+      "starts": true,
+      "radiusStart": 0.2,
+      "radiusEnd": 0.4,
+      "volume": 7.881324,
+      "notices": []
+    },
+    {
+      "id": "all-end-at-the-corner",
+      "starts": false,
+      "radiusStart": 0.2,
+      "radiusEnd": 0.4,
+      "volume": 7.891333,
+      "notices": []
+    },
+    {
+      "id": "equal-radii",
+      "starts": true,
+      "radiusStart": 0.3,
+      "radiusEnd": 0.3,
+      "volume": 7.888617,
+      "notices": []
+    },
+    {
+      "id": "corner-balls-that-do-not-fit",
+      "starts": true,
+      "radiusStart": 0.2,
+      "radiusEnd": 1.5,
+      "corners": 2,
+      "volume": 7.89967,
+      "notices": [
+        "blend.variable-shared-corner"
+      ]
+    },
+    {
+      "id": "mixed-directions",
+      "starts": null,
+      "radiusStart": 0.2,
+      "radiusEnd": 0.4,
+      "volume": 7.949835,
+      "notices": [
+        "blend.variable-shared-corner"
+      ]
+    }
+  ]
+}

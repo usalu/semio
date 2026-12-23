@@ -2,7 +2,7 @@
 //! @see https://howardhinnant.github.io/date_algorithms.html
 //! @see https://en.wikipedia.org/wiki/ISO_8601
 
-use crate::declaration::{declare, invalid, number_default, port, present, schema_text, tagged, text_default};
+use super::declaration::{declare, invalid, number_default, port, present, schema_text, tagged, text_default};
 use flow_extension_sdk::authoring::{number, outputs, read_integer, read_number, read_text, text};
 use neural_engine::{Atom, ChannelSpec, Dictionary, EvalError, Registry, Value};
 

@@ -16,10 +16,10 @@ function effect(lane: number) {
 }
 
 test("a lease without the negotiated commit witness refuses an encoded one without acknowledging or taking custody", async () => {
-  const lease = { fields: () => ({ scope: { spaceId: "s", documentId: "d" }, surface: { windowKindId: "w" }, package: { executionProtocol: { appChannelVersion: 26 } } }), renderSurfaces: () => ({ windows: [], panels: [] }), browserActorCommitWitnessNegotiated: () => false };
+  const lease = { fields: () => ({ scope: { spaceId: "s", documentId: "d" }, surface: { windowKindId: "w" }, package: { executionProtocol: { appChannelVersion: 27 } } }), renderSurfaces: () => ({ windows: [], panels: [] }), browserActorCommitWitnessNegotiated: () => false };
   const session = new ReservationSession({ openClientInstanceId: "client" } as any, lease as any, {} as any, () => {}, () => 1n);
   const child = {}; session.child = child as any;
-  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 26 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
   const receiver = session.witnessReceivers();
   receiver.reserve({ ...owner, kind: "browser-actor-action", payload: { kind: "app-command", bytes: [1] } }, child);
   expect(receiver.markDispatched(owner, child)).toBe(true);
@@ -43,7 +43,7 @@ test("encoded page escrow waits for the exact posted birth without enabling gues
   const lease = { fields: () => ({ scope: { spaceId: "s", documentId: "d" }, surface: { windowKindId: "w" } }), renderSurfaces: () => ({ windows: [], panels: [] }) };
   const session = new ReservationSession({ openClientInstanceId: "client" } as any, lease as any, {} as any, () => {}, () => 1n);
   const child = {}; session.child = child as any;
-  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 26 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
   const receiver = session.witnessReceivers(), escrow = session.witnessEscrow();
   receiver.reserve({ ...owner, kind: "browser-actor-action", payload: { kind: "app-command", bytes: [1] } }, child);
   expect(receiver.markDispatched(owner, child)).toBe(true);
@@ -81,7 +81,7 @@ test("only the current negotiated turn source may hold a witness page", async ()
   const child = {}, foreign = {};
   const session = new ReservationSession({ openClientInstanceId: "client" } as any, lease as any, {} as any, () => {}, () => 1n);
   session.child = child as any;
-  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 26 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
   const request = { ...owner, kind: "browser-actor-action" as const, payload: { kind: "app-command" as const, bytes: [1] } };
   const started = { operationId: "17", generation: "4" };
   const result = { ...owner, kind: "browser-actor-action-result" as const, outcome: "guest-applied" as const, mutationCount: 0, commit: null, hostEffects: [], historyPatches: [], started };

@@ -1,5 +1,6 @@
 //! 📐️ Typed elevation sample, brush, and grid actions.
 
+use crate::editor::gis3d::refusals::Refusal;
 use crate::mutations::{GisTerrainMutation, ReplaceElevationSource};
 use crate::schema::snapshot::ElevationSource;
 use crate::GisTerrainSnapshot;
@@ -22,19 +23,20 @@ pub struct EditElevation {
     pub stroke: Option<Vec<[u32; 2]>>,
 }
 
-const OPERATIONS: [(Operation, &str, &str, &str); 6] = [
+const OPERATIONS: [(Operation, &str, &str, &str); 7] = [
     (Operation::SetSample, "set-sample", "Set Sample Height", "Punkthöhe festlegen"),
     (Operation::RaiseLower, "raise-lower", "Raise or Lower Area", "Bereich anheben oder absenken"),
     (Operation::Flatten, "flatten", "Grade to Elevation", "Auf Zielhöhe nivellieren"),
     (Operation::Smooth, "smooth", "Smooth Area", "Bereich glätten"),
     (Operation::Offset, "offset", "Offset Entire Grid", "Gesamtes Raster verschieben"),
     (Operation::FillMissing, "fill-missing", "Fill Missing Samples", "Fehlende Rasterpunkte füllen"),
+    (Operation::Level, "level", "Flatten to Stroke Start", "Auf Anfangshöhe einebnen"),
 ];
 
 impl EditElevation {
     fn edit(&self) -> Result<ElevationEdit, Fault> {
         let mode = OPERATIONS.iter().find(|(_, key, _, _)| *key == self.operation)
-            .map(|(operation, _, _, _)| *operation).ok_or_else(|| Fault::from("gis-terrain-elevation-operation-unknown"))?;
+            .map(|(operation, _, _, _)| *operation).ok_or_else(|| Refusal::ElevationInput.fault())?;
         Ok(ElevationEdit { mode, column: self.column, row: self.row, radius: self.radius, value: self.value })
     }
 
@@ -43,26 +45,15 @@ impl EditElevation {
         let integer = |key: &str| args.get(key).and_then(|value| {
             let number = value.as_f64()?;
             (number.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number)).then_some(number as i32)
-        }).ok_or_else(|| Fault::from(format!("gis-terrain-elevation-edit-invalid-{key}")));
-        let index = |key: &str| u32::try_from(integer(key)?).map_err(|_| Fault::from(format!("gis-terrain-elevation-edit-invalid-{key}")));
-        let invalid_stroke = || Fault::from("gis-terrain-elevation-stroke-invalid");
-        let stroke = args.get("stroke").map(|value| {
-            let samples = value.as_array().filter(|samples| (1..=MAX_STROKE_SAMPLES).contains(&samples.len())).ok_or_else(invalid_stroke)?;
-            samples.iter().map(|sample| {
-                let Some([column, row]) = sample.as_array() else { return Err(invalid_stroke()) };
-                let coordinate = |value: &DslValue| {
-                    value.as_f64().filter(|value| value.fract() == 0.0 && (0.0..=f64::from(LAST_SAMPLE)).contains(value))
-                        .map(|value| value as u32).ok_or_else(invalid_stroke)
-                };
-                Ok([coordinate(column)?, coordinate(row)?])
-            }).collect::<Result<Vec<_>, Fault>>()
-        }).transpose()?;
-        let operation = args.get("operation").and_then(DslValue::as_str).ok_or_else(|| Fault::from("gis-terrain-elevation-operation-required"))?;
+        }).ok_or_else(|| Refusal::ElevationInput.fault());
+        let index = |key: &str| u32::try_from(integer(key)?).map_err(|_| Refusal::ElevationInput.fault());
+        let stroke = stroke_samples(args)?;
+        let operation = args.get("operation").and_then(DslValue::as_str).ok_or_else(|| Refusal::ElevationInput.fault())?;
         let value = if operation == "smooth" {
             integer("value")?
         } else {
             args.get("value").and_then(DslValue::as_f64).and_then(metres_to_millimetres)
-                .ok_or_else(|| Fault::from("gis-terrain-elevation-edit-invalid-value"))?
+                .ok_or_else(|| Refusal::ElevationInput.fault())?
         };
         let command = Self {
             operation: operation.into(),
@@ -87,8 +78,24 @@ impl EditElevation {
             Some(samples) => edit.validate_stroke(samples).map(|_| ()),
             None => edit.validate().map(|_| ()),
         };
-        result.map_err(|error| Fault::from(error.message.into_owned()))
+        result.map_err(Refusal::elevation)
     }
+}
+
+/// 🧶️ Decodes the optional bounded grid samples of one pointer gesture.
+pub(crate) fn stroke_samples(args: &DslValue) -> Result<Option<Vec<[u32; 2]>>, Fault> {
+    let invalid_stroke = || Refusal::ElevationStroke.fault();
+    args.get("stroke").map(|value| {
+        let samples = value.as_array().filter(|samples| (1..=MAX_STROKE_SAMPLES).contains(&samples.len())).ok_or_else(invalid_stroke)?;
+        samples.iter().map(|sample| {
+            let Some([column, row]) = sample.as_array() else { return Err(invalid_stroke()) };
+            let coordinate = |value: &DslValue| {
+                value.as_f64().filter(|value| value.fract() == 0.0 && (0.0..=f64::from(LAST_SAMPLE)).contains(value))
+                    .map(|value| value as u32).ok_or_else(invalid_stroke)
+            };
+            Ok([coordinate(column)?, coordinate(row)?])
+        }).collect::<Result<Vec<_>, Fault>>()
+    }).transpose()
 }
 
 /// 🎚️ Stages bounded coordinate, radius and strength fields in the standard Actions UI.
@@ -115,7 +122,7 @@ pub fn action_arguments() -> Vec<ActionArgDef> {
         numbers("column", "Column from West", "Spalte ab Westen", 0.0, f64::from(LAST_SAMPLE), 16_i32),
         numbers("row", "Row from South", "Zeile ab Süden", 0.0, f64::from(LAST_SAMPLE), 16),
         numbers("radius", "Radius in Samples", "Radius in Rasterpunkten", 0.0, f64::from(LAST_SAMPLE), 4),
-        ActionArgDef::with_schema("value", LocalizedLabel::native("Meters or Smoothing Percent", "Meter oder Glättungsprozent"),
+        ActionArgDef::with_schema("value", LocalizedLabel::native("Metres or Smoothing Percent", "Meter oder Glättungsprozent"),
             ArgSchema::number(Some(f64::from(MIN_ELEVATION) / 1000.0), Some(f64::from(MAX_ELEVATION) / 1000.0), Some(0.001), false)).default_value(&25.0_f64),
         stroke,
     ]
@@ -127,12 +134,12 @@ fn apply(source: &ElevationSource, command: &EditElevation) -> Result<ElevationS
         Some(samples) => edit.apply_stroke(source, samples),
         None => edit.apply(source),
     };
-    edited.map_err(|error| Fault::from(error.message.into_owned()))
+    edited.map_err(Refusal::elevation)
 }
 
 /// 🧾️ Publishes the edited grid as one reversible artifact mutation.
 pub fn handle(payload: &EditElevation, doc: &ArtifactView<'_, GisTerrainSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisTerrainMutation, NoConfigMutation>, Fault> {
-    let source = doc.snapshot.elevation_source.as_ref().ok_or_else(|| Fault::from("gis-terrain-elevation-source-required"))?;
+    let source = doc.snapshot.elevation_source.as_ref().ok_or_else(|| Refusal::ElevationSourceRequired.fault())?;
     let next = apply(source, payload)?;
     Ok(elevation_emit(source, next))
 }
@@ -167,15 +174,15 @@ impl semio_plugin::retained_command::ArtifactCommandWork<Editor> for StrokeWork 
     ) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<Editor>, semio_plugin::__job::OriginalTurnFailure> {
         use semio_plugin::retained_command::ArtifactCommandWorkStep;
         let crate::editor::gis3d::Gis3dCommand::EditElevation(payload) = input.command else {
-            return Err(Fault::from("gis-terrain-elevation-stroke-invalid").into());
+            return Err(Refusal::ElevationStroke.fault().into());
         };
-        let samples = payload.stroke.as_deref().ok_or_else(|| Fault::from("gis-terrain-elevation-stroke-invalid"))?;
-        let source = input.snapshot.elevation_source.as_ref().ok_or_else(|| Fault::from("gis-terrain-elevation-source-required"))?;
+        let samples = payload.stroke.as_deref().ok_or_else(|| Refusal::ElevationStroke.fault())?;
+        let source = input.snapshot.elevation_source.as_ref().ok_or_else(|| Refusal::ElevationSourceRequired.fault())?;
         let edit = payload.edit()?;
-        let fault = |error: semio_framework_value::ValueError| Fault::from(error.message.into_owned());
+        let fault = Refusal::elevation;
         let work = edit.stroke_work(source, samples).map_err(fault)?;
         if work >= cx.original_turn_ceiling().1 || work >= cx.original_total_fuel_remaining() {
-            return Err(Fault::from("gis-terrain-elevation-stroke-work-limit").into());
+            return Err(Refusal::ElevationStrokeLimit.fault().into());
         }
         if work >= cx.fuel_remaining() {
             return Ok(ArtifactCommandWorkStep::Pending {
@@ -184,13 +191,13 @@ impl semio_plugin::retained_command::ArtifactCommandWork<Editor> for StrokeWork 
             });
         }
         if self.consumed || cx.is_cancelled() || cx.deadline_exceeded() {
-            return Err(Fault::from("gis-terrain-elevation-stroke-cancelled").into());
+            return Err(Refusal::ElevationCancelled.fault().into());
         }
         self.consumed = true;
         cx.consume_fuel(work);
         let next = edit.apply_stroke_with(source, samples, || !cx.is_cancelled() && !cx.deadline_exceeded()).map_err(fault)?;
         if cx.is_cancelled() || cx.deadline_exceeded() {
-            return Err(Fault::from("gis-terrain-elevation-stroke-cancelled").into());
+            return Err(Refusal::ElevationCancelled.fault().into());
         }
         Ok(ArtifactCommandWorkStep::Complete(elevation_emit(source, next)))
     }
@@ -269,7 +276,7 @@ mod tests {
 
         let edit = ElevationEdit { mode: Operation::Smooth, column: 0, row: 0, radius: 1, value: 100 };
         let entire_budget = [[0, 0], [32, 0], [1, 0]];
-        assert_eq!(edit.stroke_work(&source, &entire_budget).unwrap(), 64 * ((columns * rows) as u64 + 9 * 9));
+        assert_eq!(edit.stroke_work(&source, &entire_budget).unwrap(), (columns * rows) as u64 + 64 * 9 * 10);
         let mut polls = 0;
         assert!(edit.apply_stroke_with(&source, &entire_budget, || { polls += 1; polls < 2 }).is_err());
         assert_eq!(polls, 2);

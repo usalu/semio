@@ -1,0 +1,5 @@
+{
+  "mutation": "renameRuleVariable",
+  "from": "a",
+  "to": "z"
+}

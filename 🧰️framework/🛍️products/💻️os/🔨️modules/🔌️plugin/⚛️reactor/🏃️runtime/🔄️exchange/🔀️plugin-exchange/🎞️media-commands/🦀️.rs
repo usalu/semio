@@ -62,14 +62,14 @@ pub(super) async fn arm_poll_media_export(
         frames.push(protocol::AppFrame::MediaExportStatus{in_reply_to:seq,handle:media_export_handle_into_wire(handle),state:protocol::MediaExportStateWire::Complete,applied_progress:status.total_bytes,checkpoint_available:false,mime_type:status.mime_type,total_bytes:status.total_bytes,detail:String::new(),descriptor:encode_wire_serialized(&descriptor)});
     }else{
     match owner.take_media_poll().expect("original media poll is retained before command donation") {
-        ArtifactMediaExportPoll::Running { applied_progress, checkpoint_available } => frames.push(protocol::AppFrame::MediaExportStatus {
+        ArtifactMediaExportPoll::Running { applied_progress, total_bytes, checkpoint_available } => frames.push(protocol::AppFrame::MediaExportStatus {
             in_reply_to: seq,
             handle: media_export_handle_into_wire(handle),
             state: protocol::MediaExportStateWire::Running,
             applied_progress,
             checkpoint_available,
             mime_type: String::new(),
-            total_bytes: 0,
+            total_bytes,
             detail: String::new(),
             descriptor: Vec::new(),
         }),

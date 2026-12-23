@@ -32,6 +32,9 @@ fn idml_intrinsic_admission_and_roundtrip_match_language_neutral_witness() {
 #[path = "native.rs"]
 mod native;
 
+#[path = "../🚪️io/🧪️tests/🦀️.rs"]
+mod carrier;
+
 #[path="../🚪️io/🛂️admission/🧪️tests/🦀️.rs"]
 mod admission;
 #[path="../🚪️io/🛂️admission/🔢️version/🧳️retained/🧪️tests/🦀️.rs"]

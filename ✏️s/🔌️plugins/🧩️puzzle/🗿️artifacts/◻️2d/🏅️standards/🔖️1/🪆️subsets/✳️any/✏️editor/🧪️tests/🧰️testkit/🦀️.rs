@@ -577,6 +577,11 @@ pub fn seed_board(app: &mut Puzzle2dApp, board: &Value) {
 pub fn import_board(app: &mut Puzzle2dApp, board: &Value) {
     let result = dispatch(app, "importSnapshot", Some(&json!({ "payload": board })), None).expect("import the board");
     assert!(result.mutations.is_empty(), "an import states no mutation: {:?}", result.mutations);
+    load_requested_document(app, result);
+}
+
+/// 📂️ Loads the one whole document an import requests, as the host does.
+pub fn load_requested_document(app: &mut Puzzle2dApp, result: InvocationResult) {
     let mut loaded = 0;
     for effect in result.requested_effects {
         if let Effect::LoadDocument { pack, spr } = effect {

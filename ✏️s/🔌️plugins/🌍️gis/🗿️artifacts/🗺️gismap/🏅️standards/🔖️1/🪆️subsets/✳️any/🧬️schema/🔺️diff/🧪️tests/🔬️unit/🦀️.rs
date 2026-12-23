@@ -149,3 +149,34 @@ async fn property_patches_apply_absorb_and_invert_with_key_order() {
     superseded.absorb(replacement);
     assert!(superseded.positions.as_ref().expect("positions").modified[0].patch.properties.is_empty(), "a later whole replacement supersedes earlier property edits");
 }
+
+/// 📐️ Every create, replace and set-property mutation accepts exactly the geometry the neutral fixture calls drawable.
+#[semio_framework_async_macros::async_test]
+async fn geometry_validation_matches_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/📐️geometry-validation/🔣️.json")).expect("geometry fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let collection = case["collection"].as_str().expect("collection");
+        let data = semio_framework_value::DslValue::from(&case["data"]);
+        let fault = crate::schema::feature::geometry_fault(collection, &data);
+        assert_eq!(fault.is_none(), case["valid"].as_bool().expect("valid"), "{name}: {fault:?}");
+    }
+}
+
+/// 🚫️ Refused creates and property edits of missing entries report their code, change nothing and invert to nothing.
+#[semio_framework_async_macros::async_test]
+async fn refused_mutations_match_the_neutral_fixture_and_invert_to_nothing() {
+    use crate::mutations::{inverse_gis_map_mutation, GisMapMutation};
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🚫️mutation-rejections/🔣️.json")).expect("rejection fixture");
+    let features = |collection: &str| fixture["snapshot"][collection].as_array().expect("collection").iter().map(|row| MapFeature { id: row["id"].as_str().expect("id").into(), data: semio_framework_value::DslValue::from(&row["data"]) }).collect::<Vec<_>>();
+    let base = GisMapSnapshot { positions: features("positions"), routes: features("routes"), regions: features("regions"), ..Default::default() };
+    for case in fixture["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let mutation: GisMapMutation = semio_framework_pack_json::from_json_str(&case["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes");
+        let outcome = <GisMapMutation as protocol::ColdMutation<GisMapSnapshot>>::diff(&mutation, &base);
+        let messages = outcome.messages().iter().map(|message| (message.code.0.to_string(), format!("{:?}", message.level).to_lowercase())).collect::<Vec<_>>();
+        assert_eq!(messages, [(case["code"].as_str().expect("code").to_string(), case["level"].as_str().expect("level").to_string())], "{name}");
+        assert_eq!(outcome.diff(), &GisMapDiff::default(), "{name}");
+        assert!(inverse_gis_map_mutation(&base, &mutation).expect("a refused mutation still has an inverse").is_empty(), "{name}");
+    }
+}

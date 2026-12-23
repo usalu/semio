@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-diagnostic = { workspace = true }
 semio-framework-3d = { workspace = true }
 semio-framework-3d-brep-engine = { workspace = true }
 semio-framework-3d-brep-representation = { workspace = true }

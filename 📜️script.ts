@@ -149,8 +149,8 @@ if (import.meta.main) {
     const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
       const {prepareRootPlaygroundBirthV1,rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1,rootDevMcpBuildRequestV1,rootDevMcpModelBuildRequestV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
-      const { withLazyRootCommandCapacityV1, withRootCommandCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
-      const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1, residentRootReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
+      const { withLazyRootCommandCapacityV1, withRootCommandCapacityV1, withOrchestratorCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
+      const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1, residentRootReservationV1, residentOrchestratorMegabytesV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
       const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
       const estimates = readHostEstimateStoreV1(hostCapacityDirectoryV1(process.env)), now = Date.now();
       const serviceMegabytes = residentServiceReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, estimates, now);
@@ -186,6 +186,8 @@ if (import.meta.main) {
           return run(args);
         };
         if (birthGuarded) return dispatch(birthCapacity, undefined);
+        const orchestrator = args[3] === "react" ? residentOrchestratorMegabytesV1(args, process.memoryUsage().rss / 1048576) : undefined;
+        if (orchestrator !== undefined) return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
         if (rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null || args[0] === "dev" && args[1] === "playground" && args[3] === "react") return withLazyRootCommandCapacityV1(label, dispatch, reservation);
         return withRootCommandCapacityV1(label, dispatch, { ...reservation, background: residentServerV1(args) });
         });

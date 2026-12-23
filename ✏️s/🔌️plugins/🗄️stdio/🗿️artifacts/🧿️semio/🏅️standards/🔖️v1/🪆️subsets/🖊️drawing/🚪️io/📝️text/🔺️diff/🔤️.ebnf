@@ -14,7 +14,7 @@ layer modified = number, ':', layer diff ;
 layer added = number, ':', layer ;
 
 canvas diff = '[', option number, ',', option number, ',', option option rgba, ']' ;
-style diff = '[', option option rgba, ',', option option rgba, ',', option option number, ',', option option number, ']' ;
+style diff = '[', option option rgba, ',', option option rgba, ',', option option number, ',', option option number, ',', option option hex, ']' ;
 layer diff = '[', option hex, ',', option hex, ',', option bool, ',', option node diff, ']' ;
 
 node diff = ( 'P', '[', option segment list, ',', option option hex, ']' )
@@ -40,7 +40,7 @@ option option rgba = ( '[', '0', ']' ) | ( '[', '1', ',', option rgba, ']' ) ;
 option option number = ( '[', '0', ']' ) | ( '[', '1', ',', option number, ']' ) ;
 option option hex = ( '[', '0', ']' ) | ( '[', '1', ',', option hex, ']' ) ;
 
-style = '[', hex, ',', option rgba, ',', option rgba, ',', option number, ',', option number, ']' ;
+style = '[', hex, ',', option rgba, ',', option rgba, ',', option number, ',', option number, ',', option hex, ']' ;
 layer = '[', hex, ',', hex, ',', bool, ',', node, ']' ;
 node = ( 'P', '[', segment list, ',', option hex, ']' )
      | ( 'T', '[', hex, ',', point2, ',', option hex, ']' )

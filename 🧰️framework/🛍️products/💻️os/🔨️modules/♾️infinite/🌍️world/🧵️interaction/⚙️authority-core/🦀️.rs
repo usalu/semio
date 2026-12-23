@@ -327,7 +327,7 @@ impl WorldInteractionAuthority {
                 let dy = intent.y - start[1];
                 self.right_dragged |= (dx * dx + dy * dy).sqrt() > CLICK_DRAG_THRESHOLD_PX;
             }
-            let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false };
+            let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false, physical: None };
             if let Some(plan) = plan_world3d_drag(session_state, camera_state, generation, intent.dx, intent.dy, intent.button, &modifiers) {
                 self.active = Some(WorldInteractionActive::Plan { plan, retirement: None });
                 context.consume_fuel(1);
@@ -352,7 +352,7 @@ impl WorldInteractionAuthority {
             return WorldInteractionAuthorityStep::Pending;
         }
         if let (true, Some(gumball)) = (intent.button == 0 && (intent.phase == WorldInteractionPhase::PointerMove && intent.down || intent.phase == WorldInteractionPhase::PointerButton && !intent.down), self.gumball.as_mut()) {
-            match gumball.begin_update(intent.generation, intent.x, intent.y) {
+            match gumball.begin_snapped_update(intent.generation, intent.x, intent.y, intent.shift) {
                 WorldInteractionStep::Stale => return WorldInteractionAuthorityStep::Stale,
                 WorldInteractionStep::Fault => {
                     self.faulted = true;
@@ -374,6 +374,7 @@ impl WorldInteractionAuthority {
             }
             if intent.phase == WorldInteractionPhase::PointerButton {
                 let gesture = self.gumball.take().expect("gumball final pointer pose is complete");
+                self.gumball_swallow = gesture.keyed_release;
                 let (phase, (translate, angle, scale)) = gesture.release();
                 self.active = Some(WorldInteractionActive::GumballCommit { job: WorldGumballCommitJob::new(intent.generation, WorldGumballGesture { translate, angle, scale, ..gesture }, phase), retirement: None });
                 context.consume_fuel(1);
@@ -413,7 +414,7 @@ impl WorldInteractionAuthority {
             }
         }
         if intent.button == 0 {
-            let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false };
+            let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false, physical: None };
             let pressed = intent.phase == WorldInteractionPhase::PointerButton && intent.down;
             let released = intent.phase == WorldInteractionPhase::PointerButton && !intent.down;
             let moved = intent.phase == WorldInteractionPhase::PointerMove && intent.down;
@@ -517,7 +518,7 @@ impl WorldInteractionAuthority {
                     context.consume_fuel(1);
                     return WorldInteractionAuthorityStep::Complete;
                 }
-                let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false };
+                let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false, physical: None };
                 let Some(plan) = plan_world3d_drag(session_state, camera_state, generation, intent.dx, intent.dy, intent.button, &modifiers) else {
                     self.queue.retire_front(intent.generation);
                     context.consume_fuel(1);
@@ -532,7 +533,7 @@ impl WorldInteractionAuthority {
                     context.consume_fuel(1);
                     return WorldInteractionAuthorityStep::Complete;
                 }
-                let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false };
+                let modifiers = PointerModifiers { shift: intent.shift, ctrl: intent.ctrl, alt: intent.alt, meta: intent.meta, repeat: false, physical: None };
                 if intent.down {
                     if let Some(plan) = plan_world3d_drag(session_state, camera_state, generation, intent.dx, intent.dy, intent.button, &modifiers) {
                         Some(WorldInteractionActive::Plan { plan, retirement: None })
@@ -992,7 +993,7 @@ impl WorldInteractionAuthority {
                                     self.faulted = true;
                                     return WorldInteractionAuthorityStep::Fault;
                                 };
-                                let modifiers = PointerModifiers { shift: press.shift, ctrl: press.ctrl, alt: press.alt, meta: press.meta, repeat: false };
+                                let modifiers = PointerModifiers { shift: press.shift, ctrl: press.ctrl, alt: press.alt, meta: press.meta, repeat: false, physical: None };
                                 if world3d_left_press_orbits(session_state, selection_state, &modifiers) {
                                     self.begin_left_orbit(point);
                                 } else {

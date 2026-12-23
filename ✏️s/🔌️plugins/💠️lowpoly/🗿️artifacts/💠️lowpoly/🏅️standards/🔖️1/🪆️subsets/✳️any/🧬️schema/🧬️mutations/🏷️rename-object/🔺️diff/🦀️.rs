@@ -1,5 +1,5 @@
-//! 🔺️ `rename-object` — sparse diff construction: one-field object patch on `name`. Error
-//! `target-missing` when absent, Warning `no-op` when the new name equals the old (object `name` is a
+//! 🔺️ `rename-object` — sparse diff construction: one-field object patch on `name`. Warning
+//! `no-op` when absent, Warning `no-op` when the new name equals the old (object `name` is a
 //! non-unique display string, not a key, so no `duplicate-id` case applies here).
 
 use super::RenameObject;
@@ -10,7 +10,7 @@ use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObjectPatch, snaps
 //#region 🔖️Diff
 pub fn diff(payload: &RenameObject, base: &LowpolySnapshot) -> protocol::MutationOutcome<LowpolyDiff> {
     let Some(existing) = base.objects.iter().find(|object| object.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Object \"{}\" does not exist.", payload.id), [payload.id.clone()]);
+        return semio_s_artifact_lowpoly_lowpoly_model_diff::lowpoly_vanished_target(&payload.id, format!("Object \"{}\" does not exist.", payload.id));
     };
     if existing.name == payload.new_name {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Object \"{}\" is already named \"{}\".", payload.id, payload.new_name));

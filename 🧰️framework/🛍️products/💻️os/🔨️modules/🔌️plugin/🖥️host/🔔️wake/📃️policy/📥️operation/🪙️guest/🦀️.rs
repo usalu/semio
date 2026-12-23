@@ -78,6 +78,10 @@ impl GuestLedger{
   Ok(proposal)
  }
  pub(crate) fn pending(&self)->bool{self.hold.is_some()}
+ /// 🫙️ What the guest still holds in escrow, as items, copy, work, release and capacity.
+ pub(crate) fn held(&self)->[u64;5]{let mut held=[self.bootstrap_held.items as u64,self.bootstrap_held.copy as u64,self.bootstrap_held.work as u64,self.bootstrap_held.release as u64,self.bootstrap_held.capacity as u64];for account in &self.accounts{for(total,part)in held.iter_mut().zip([account.escrow_held.items as u64,account.escrow_held.copy as u64,account.escrow_held.work as u64,account.escrow_held.release as u64,account.escrow_held.capacity as u64]){*total=total.saturating_add(part);}}held}
+ /// 🔁️ Forgets what earlier commands spent and released; escrow still held stays counted.
+ pub(crate) fn renew(&mut self){for account in &mut self.accounts{account.observed=GuestUsage::default();account.forfeited=GuestUsage::default();}}
  pub(crate) fn escrow_pending(&self)->bool{self.bootstrap_held!=GuestUsage::default()||self.escrow_claims!=0||self.accounts.iter().any(|account|account.escrow_held!=GuestUsage::default())}
  fn usage(&self,held:bool)->Result<GuestUsage,ValueError>{let mut usage=self.accounts[0].usage()?.add(self.accounts[1].usage()?)?.add(self.bootstrap_held)?;if held{if let Some(hold)=self.hold{usage=usage.add(GuestUsage::reservation(hold.descriptor.budget.retained_policy,hold.descriptor.budget.fuel))?;}}Ok(usage)}
  pub(super) fn physical_remaining(&self,total:RetainedCloneGrant)->Result<RetainedCloneGrant,ValueError>{consumable_remaining(total,self.usage(true)?.policy())}
@@ -346,6 +350,19 @@ mod tests{
   let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let caps:super::super::GuestRelayOperationCaps=serde_json::from_value(fixture["caps"].clone()).unwrap();let request:super::super::GuestRelayOperationRequest=serde_json::from_value(fixture["cases"][0]["request"].clone()).unwrap();let driver=caps.issue(request,||Some(1000),Box::new(||false)).unwrap();let mut seen=false;
   let mut admitted=false;for _ in 0..64{admitted=driver.admit_root_step().unwrap();if admitted{break}}assert!(admitted);
   for _ in 0..64{driver.dispatch_escrow_reconciliation_step(false,|cx,session|{assert!(driver.original.try_lock().is_err());assert!(!session.ledger.pending());let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;assert_eq!(parent.source_identity()?,session.source);assert!(session.binding.matches(cx));seen=true;Ok(())}).unwrap();if seen{break}}assert!(seen);for _ in 0..256{if driver.close_root_step().unwrap(){break}}assert!(driver.operation_terminal_is_empty().unwrap());
+ }
+ #[test]
+ fn a_long_lived_instance_has_its_whole_currencies_for_every_command(){
+  let total=RetainedCloneGrant{maximum_items:100,maximum_copy_bytes:100,maximum_capacity_bytes:100,maximum_release_bytes:100,maximum_depth:8};
+  let spent=GuestUsage{items:40,copy:40,work:40,release:90,capacity:40,..Default::default()};
+  let held=GuestUsage{items:1,release:2,..Default::default()};
+  let mut ledger=GuestLedger::default();ledger.accounts[1].escrow_held=held;
+  for command in 0..1_000{
+   let remaining=ledger.logical_remaining(GuestRelayGuestPurpose::Infrastructure,total).unwrap();
+   assert_eq!((remaining.maximum_items,remaining.maximum_release_bytes),(99,98),"command {command}");
+   ledger.accounts[1].observed=spent;ledger.accounts[1].forfeited=held;
+   ledger.renew();
+  }
  }
  #[test]
  fn cross_loan_proposal_is_atomic_across_purposes(){let mut ledger=GuestLedger::default();ledger.accounts[0].escrow_held=GuestUsage{copy:17,..Default::default()};let semantic=GuestEscrowChange{redeemed:GuestUsage{copy:7,..Default::default()},released:GuestUsage{copy:4,..Default::default()},..Default::default()};let fresh=GuestUsage{copy:2,..Default::default()};let proposal=ledger.propose_cross_loan([semantic,GuestEscrowChange::default()],GuestRelayGuestPurpose::Infrastructure,fresh).unwrap();assert_eq!(proposal[0].0.copy,6);assert_eq!(proposal[0].1.copy,7);assert_eq!(proposal[1].1.copy,2);assert_eq!(ledger.accounts[0].escrow_held.copy,17);let invalid=GuestEscrowChange{released:GuestUsage{copy:1,..Default::default()},..Default::default()};assert!(ledger.propose_cross_loan([semantic,invalid],GuestRelayGuestPurpose::Infrastructure,fresh).is_err());assert_eq!(ledger.accounts[0].escrow_held.copy,17);assert_eq!(ledger.accounts[1].observed.copy,0);}

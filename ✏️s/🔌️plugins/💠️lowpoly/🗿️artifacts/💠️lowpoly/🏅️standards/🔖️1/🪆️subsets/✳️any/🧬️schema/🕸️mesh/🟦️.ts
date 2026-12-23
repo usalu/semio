@@ -11,6 +11,10 @@ export interface LowpolyMeshFace{halfedge:number;smooth:boolean;flipped:boolean}
 export interface LowpolyMeshAttribute{name:string;domain:"vertex"|"corner"|"face"|"edge";semantic:"normal"|"uv"|"color"|"material"|"custom";interpolation:"linear"|"nearest"|"constant";values:IntrinsicValue[];indices:number[]|null}
 export interface LowpolyMeshMaterial{name:string;value:IntrinsicValue}
 export interface LowpolyMeshTexture{name:string;mime:string;bytes:Uint8Array}
+export interface LowpolyMeshVertexRun{start:number;values:LowpolyMeshVertex[]}
+export interface LowpolyMeshHalfedgeRun{start:number;values:LowpolyMeshHalfedge[]}
+export interface LowpolyMeshFaceRun{start:number;values:LowpolyMeshFace[]}
+export interface LowpolyMeshDelta{vertices:LowpolyMeshVertexRun[];vertexCount:number|null;halfedges:LowpolyMeshHalfedgeRun[];halfedgeCount:number|null;faces:LowpolyMeshFaceRun[];faceCount:number|null;uvSeams:number[]|null;attributes:LowpolyMeshAttribute[];removedAttributes:string[];materials:LowpolyMeshMaterial[]|null;textures:LowpolyMeshTexture[]|null}
 function array(value:unknown):unknown[]{if(!Array.isArray(value))throw Error("Lowpoly mesh requires an ordered collection");return value;}
 function text(value:unknown):string{if(typeof value!=="string")throw Error("Lowpoly mesh requires literal text");return value;}
 function flag(value:unknown):boolean{if(typeof value!=="boolean")throw Error("Lowpoly mesh requires boolean");return value;}
@@ -21,6 +25,22 @@ function member<T extends string>(value:unknown,allowed:readonly T[]):T{if(!allo
 function named<T extends{name:string}>(values:T[]):T[]{const names=new Set<string>();for(const value of values){if(names.has(value.name))throw Error("Lowpoly mesh named ownership must be unique");names.add(value.name);}return values;}
 /** 🛂️ Admits one named attribute channel. */
 export function parseLowpolyMeshAttribute(value:unknown):LowpolyMeshAttribute{const row=parseSchemaRecord(value,["name","domain","semantic","interpolation","values","indices"]);return{name:text(row.name),domain:member(row.domain,["vertex","corner","face","edge"]),semantic:member(row.semantic,["normal","uv","color","material","custom"]),interpolation:member(row.interpolation,["linear","nearest","constant"]),values:array(row.values).map(parseIntrinsicValue),indices:row.indices===null?null:array(row.indices).map(index)}}
+/** 🛂️ Admits one sparse mesh change; its elements are read like the elements of a complete mesh. */
+export function parseLowpolyMeshDelta(value:unknown):LowpolyMeshDelta{
+ const row=parseSchemaRecord(value,["vertices","vertexCount","halfedges","halfedgeCount","faces","faceCount","uvSeams","attributes","removedAttributes","materials","textures"]);
+ const whole=(part:Partial<LowpolyMeshState>)=>parseLowpolyMeshState({vertices:[],halfedges:[],faces:[],uvSeams:[],attributes:[],materials:[],textures:[],...part});
+ const runs=<K extends"vertices"|"halfedges"|"faces">(list:unknown,key:K)=>array(list).map(value=>{const run=parseSchemaRecord(value,["start","values"]);return{start:index(run.start),values:whole({[key]:array(run.values)})[key]}});
+ return{
+  vertices:runs(row.vertices,"vertices"),vertexCount:optionalIndex(row.vertexCount),
+  halfedges:runs(row.halfedges,"halfedges"),halfedgeCount:optionalIndex(row.halfedgeCount),
+  faces:runs(row.faces,"faces"),faceCount:optionalIndex(row.faceCount),
+  uvSeams:row.uvSeams===null?null:array(row.uvSeams).map(index),
+  attributes:array(row.attributes).map(parseLowpolyMeshAttribute),
+  removedAttributes:array(row.removedAttributes).map(text),
+  materials:row.materials===null?null:whole({materials:array(row.materials) as LowpolyMeshMaterial[]}).materials,
+  textures:row.textures===null?null:whole({textures:array(row.textures) as LowpolyMeshTexture[]}).textures,
+ };
+}
 /** 🛂️ Preserve complete editable topology without inferring a mesh from source text. */
 export function parseLowpolyMeshState(value:unknown):LowpolyMeshState{
  const root=parseSchemaRecord(value,["vertices","halfedges","faces","uvSeams","attributes","materials","textures"]);

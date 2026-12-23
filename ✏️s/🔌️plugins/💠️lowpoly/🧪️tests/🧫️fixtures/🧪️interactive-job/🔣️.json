@@ -269,6 +269,17 @@
       "blocker": null
     },
     {
+      "toolId": "paintLayer",
+      "classification": "migrated",
+      "lanes": [
+        "artifact"
+      ],
+      "preparation": [
+        "Artifact"
+      ],
+      "blocker": null
+    },
+    {
       "toolId": "paintFill",
       "classification": "migrated",
       "lanes": [
@@ -366,10 +377,12 @@
       "classification": "migrated",
       "lanes": [
         "artifact",
+        "config",
         "transient"
       ],
       "preparation": [
-        "Artifact"
+        "Artifact",
+        "Config"
       ],
       "blocker": null
     },
@@ -560,6 +573,152 @@
       ],
       "preparation": [
         "Artifact",
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "startOperation",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "updateOperation",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "cancelOperation",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "repeatOperation",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "toggleSnapping",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "cameraView",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "frameCamera",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "confirmOperation",
+      "classification": "migrated",
+      "lanes": [
+        "artifact",
+        "config",
+        "transient"
+      ],
+      "preparation": [
+        "Artifact",
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "adjustOperation",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "canvasEscape",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "worldPointerDown",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "worldPointerMove",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "worldPointerUp",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
         "Config"
       ],
       "blocker": null

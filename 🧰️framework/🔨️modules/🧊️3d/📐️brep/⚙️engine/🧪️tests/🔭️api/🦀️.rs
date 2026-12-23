@@ -24,6 +24,7 @@ fn brep_selected_solid_operations_match_independent_physical_volumes() {
         let expected = match row["operation"].as_str().unwrap() {
             "filletEdges" => source_volume - cuboid_volume([size, size, edge_length]) + f64::from(parry3d::shape::Cylinder::new(edge_length as f32 / 2.0, size as f32).mass_properties(1.0).mass()) / 4.0,
             "chamferEdges" => source_volume - cuboid_volume([size, size, edge_length]) / 2.0,
+            "shell" if size == 0.0 => source_volume,
             "shell" => source_volume - cuboid_volume(std::array::from_fn(|axis| dimensions[axis] - if selection == "singleFace" && axis == 2 - index / 2 { size } else { 2.0 * size })),
             _ => panic!("unknown operation"),
         };
@@ -242,8 +243,8 @@ async fn arc_curve_respects_start_end_angles() {
     let arc = k.arc_curve_sync([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], radius, start, end).expect("arc");
     let domain = k.curve_domain_sync(&arc).expect("domain");
     assert!((domain.min - start).abs() < 1e-9 && (domain.max - end).abs() < 1e-9);
-    let p0 = k.curve_point_sync(&arc, start).expect("p0");
-    let p1 = k.curve_point_sync(&arc, end).expect("p1");
+    let p0 = k.curve_point_sync(&arc, start).expect("p0").0;
+    let p1 = k.curve_point_sync(&arc, end).expect("p1").0;
     let r0 = (p0[0] * p0[0] + p0[1] * p0[1] + p0[2] * p0[2]).sqrt();
     let r1 = (p1[0] * p1[0] + p1[1] * p1[1] + p1[2] * p1[2]).sqrt();
     assert!((r0 - radius).abs() < 1e-4, "start radius {r0} from {p0:?}");
@@ -252,7 +253,7 @@ async fn arc_curve_respects_start_end_angles() {
     let expected_chord = (2.0 * radius * radius * (1.0 - (end - start).cos())).sqrt();
     assert!((chord - expected_chord).abs() < 1e-3, "chord {chord} expected {expected_chord}");
     assert!(chord > radius * 0.5);
-    let kappa = k.curve_curvature_sync(&arc, (start + end) * 0.5).expect("kappa");
+    let kappa = k.curve_curvature_sync(&arc, (start + end) * 0.5).expect("kappa").0;
     assert!((kappa - 1.0 / radius).abs() < 5e-2, "kappa {kappa}");
 }
 

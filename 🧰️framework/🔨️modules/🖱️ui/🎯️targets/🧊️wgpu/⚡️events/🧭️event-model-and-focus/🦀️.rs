@@ -549,6 +549,11 @@ fn text_input_kind(kind: &str) -> ui_contract::InputKind {
         "date" => ui_contract::InputKind::Date,
         "color" => ui_contract::InputKind::Color,
         "file" => ui_contract::InputKind::File,
+        "email" => ui_contract::InputKind::Email,
+        "url" => ui_contract::InputKind::Url,
+        "tel" => ui_contract::InputKind::Tel,
+        "time" => ui_contract::InputKind::Time,
+        "dateTime" => ui_contract::InputKind::DateTime,
         _ => ui_contract::InputKind::Text,
     }
 }

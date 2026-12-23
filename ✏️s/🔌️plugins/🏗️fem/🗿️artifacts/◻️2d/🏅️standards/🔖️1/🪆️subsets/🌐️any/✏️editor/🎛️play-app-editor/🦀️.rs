@@ -46,6 +46,7 @@ fn fem2d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("fem2d.remove-selection.combination-cycle", notice("Nothing was removed: a combination would refer to itself.", "Nichts wurde entfernt: Eine Kombination würde auf sich selbst verweisen.")),
             ("fem2d.self-weight.case-unknown", notice("'{case}' is not a load case of this document.", "'{case}' ist kein Lastfall dieses Dokuments.")),
             ("fem2d.analysis.nothing", notice("Give at least one analysis setting to change: modal count, buckling count or deformation scale.", "Gib mindestens eine zu ändernde Analyseeinstellung an: Anzahl Moden, Anzahl Beulmoden oder Verformungsmaßstab.")),
+            ("fem2d.results.contour-unknown", notice("This contour quantity does not exist.", "Diese Konturgröße gibt es nicht.")),
             ("fem2d.analysis.value", notice("'{value}' is not a number.", "'{value}' ist keine Zahl.")),
             ("fem2d.settings.count-invalid", notice("'{field}' must be an unsigned 32-bit whole number.", "'{field}' muss eine vorzeichenlose 32-Bit-Ganzzahl sein.")),
             ("fem2d.analysis.field", notice("'{field}' is not an analysis setting.", "'{field}' ist keine Analyseeinstellung.")),
@@ -54,39 +55,26 @@ fn fem2d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("fem2d.remove-selection.load-case-referenced", notice("Nothing was removed: the load case '{id}' is still used by the combinations {referrers}. Remove or change those first.", "Nichts wurde entfernt: Der Lastfall '{id}' wird noch von den Kombinationen {referrers} verwendet. Entferne oder ändere diese zuerst.")),
             ("fem2d.remove-selection.empty", notice("Nothing is selected to remove. Select something in the model first.", "Es ist nichts zum Entfernen ausgewählt. Wähle zuerst etwas im Modell aus.")),
             ("fem2d.camera.invalid", notice("This camera is not valid.", "Diese Kamera ist nicht gültig.")),
+            ("fem2d.edge-load.edge-invalid", notice("An edge is a whole number counted from 0.", "Eine Kante ist eine ganze Zahl ab 0.")),
+            ("fem2d.edge-load.edge-unknown", notice("Region '{region}' has {count} edges, so it has no edge {edge}.", "Der Bereich '{region}' hat {count} Kanten, also keine Kante {edge}.")),
+            ("fem2d.load.invalid", notice("This load is not valid: {reason}.", "Diese Last ist nicht gültig: {reason}.")),
+            ("fem2d.support.invalid", notice("This support is not valid: {reason}.", "Dieses Lager ist nicht gültig: {reason}.")),
+            ("fem2d.point-load.outside", notice("The point ({x}, {y}) lies outside region '{region}'.", "Der Punkt ({x}, {y}) liegt außerhalb des Bereichs '{region}'.")),
+            ("fem2d.prescribed.unrestrained", notice("No support of node '{node}' restrains {dof}. Add the support first.", "Kein Lager am Knoten '{node}' hält {dof} fest. Füge zuerst das Lager hinzu.")),
+            ("fem2d.thermal.target", notice("A temperature change needs exactly one region or one element.", "Eine Temperaturänderung braucht genau einen Bereich oder ein Element.")),
+            ("fem2d.thermal.alpha-zero", notice("The material '{material}' has no thermal expansion coefficient. Set it first.", "Das Material '{material}' hat keinen Wärmeausdehnungskoeffizienten. Lege ihn zuerst fest.")),
         ]);
+        table.extend(semio_s_fem_app_surface::window_reset_fault_notices());
         table
     });
     &NOTICES
 }
 
 impl ArtifactEditor for Fem2dPlayApp {
-    fn build_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
-        use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session;
-        if request.tool_id != session::FEM2D_ANALYSIS_TOOL_ID || request.purpose != semio_plugin::ToolRunJobPurpose::Run { return Ok(None); }
-        Ok(Some(Box::new(session::Fem2dAnalysisToolJob::new(request.identity, request.port))))
+    /// 📏️ An imported file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMediaFile" { semio_s_artifact_fem_2d_io::files::IMPORT_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
-
-    fn admit_tool_run_shared_work(request: semio_plugin::ToolRunSharedWorkAdmission<'_, EditorApp<Self>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session;
-        if request.tool_id != session::FEM2D_ANALYSIS_TOOL_ID { return Ok(true); }
-        let window = request.window.ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "FEM analysis requires its exact Results window"))?;
-        if window.get::<semio_s_artifact_fem_2d_results_state::config::Fem2dResultsWindowConfigOwner>().is_none() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "FEM analysis requires a Results window").into()); }
-        session::admit_tool_run_subscription(request.identity, window.authority, request.port, cx)
-    }
-
-    fn release_tool_run_shared_work(request: semio_plugin::ToolRunSharedWorkRelease<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session;
-        if request.tool_id != session::FEM2D_ANALYSIS_TOOL_ID { return Ok(true); }
-        session::release_tool_run_subscription(request.identity, cx)
-    }
-
-    fn tool_run_shared_work_release_demand(request: semio_plugin::ToolRunSharedWorkRelease<'_>, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session;
-        if request.tool_id != session::FEM2D_ANALYSIS_TOOL_ID { return Ok(Default::default()); }
-        session::tool_run_subscription_close_demand(request.identity, body)
-    }
-
     /// 📢️ The localized notices of every FEM 2D refusal (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         fem2d_fault_notices()
@@ -213,7 +201,7 @@ impl ArtifactEditor for Fem2dPlayApp {
         let kind = results_window::transient::WINDOW_KIND_ID;
         Ok(match command {
             Fem2dCommand::ResultAnimationTick(payload) if !payload.window_id.is_empty() => set_result_animation::playback_transient_target(payload.window_id.as_str(), view, kind),
-            Fem2dCommand::SetResultAnimation(payload) => payload.window_id.as_deref().filter(|id| !id.is_empty()).and_then(|id| set_result_animation::playback_transient_target(id, view, kind)),
+            Fem2dCommand::SetResultAnimation(payload) => payload.window_id.as_deref().filter(|id| !id.is_empty()).or_else(|| view.and_then(results_window_instance_id)).and_then(|id| set_result_animation::playback_transient_target(id, view, kind)),
             _ => None,
         })
     }
@@ -248,6 +236,9 @@ impl ArtifactEditor for Fem2dPlayApp {
             "setAnalysisSettings" => fem2d_tool_contract("setAnalysisSettings"),
             "removeSelection" => fem2d_tool_contract("removeSelection"),
             "setActiveExample" => fem2d_tool_contract("setActiveExample"),
+            "exportMedia" => fem2d_tool_contract("exportMedia"),
+            "loadMediaRequest" => fem2d_tool_contract("loadMediaRequest"),
+            "importMediaFile" => fem2d_tool_contract("importMediaFile"),
             "setCamera" => fem2d_tool_contract("setCamera"),
             "setResultDisplay" => fem2d_tool_contract("setResultDisplay"),
             "setSupportNodePair" => fem2d_tool_contract("setSupportNodePair"),
@@ -309,7 +300,7 @@ impl ArtifactEditor for Fem2dPlayApp {
         }
 
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Fem2dCommand::command_id, FEM2D_RETAINED_RAW_BYTES, FEM2D_RETAINED_WORK_ITEMS, false, |_original| Fem2dRetainedWork { tool_id, consumed: false })
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Fem2dCommand::command_id, if tool_id == "importMediaFile" { FEM2D_IMPORT_RAW_BYTES } else { FEM2D_RETAINED_RAW_BYTES }, FEM2D_RETAINED_WORK_ITEMS, false, |_original| Fem2dRetainedWork { tool_id, consumed: false })
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -469,7 +460,7 @@ impl ArtifactEditor for Fem2dPlayApp {
                 };
                 let material_id = (*doc.snapshot.materials).get(0).map_or_else(|| "unassigned".into(), |material| material.id.as_str().to_owned());
                 let id = doc.operation().and_then(|operation| operation.entity_id("r", "regions")).map_err(|fault| MediaError::Payload(port.into(), format!("{fault:?}")))?;
-                let region = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemRegion { id, name: "Imported Geometry".into(), outline, holes, thickness: 0.02, material_id, mesh_size: Some(0.25) };
+                let region = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemRegion { id, name: "Imported Geometry".into(), outline, holes, thickness: 0.02, material_id, mesh_size: 0.25 };
                 Ok(Emit::mutations(vec![Fem2dMutation::CreateRegion(semio_s_artifact_fem_2d_mesh_regions::standards::v1::subsets::any::schema::mutations::create_region::CreateRegion { region, index: None })]))
             }
             _ => Err(MediaError::NotImplemented),
@@ -610,6 +601,9 @@ impl ArtifactEditor for Fem2dPlayApp {
                 window_id: text("windowId"),
             })),
             "removeSelection" => Ok(Fem2dCommand::RemoveSelection(remove_selection::RemoveSelection { ids: list("ids").unwrap_or_default() })),
+            "exportMedia" => Ok(Fem2dCommand::ExportMedia(export_media::ExportMedia { format: text("format").unwrap_or_default() })),
+            "loadMediaRequest" => Ok(Fem2dCommand::LoadMediaRequest(load_media_request::LoadMediaRequest {})),
+            "importMediaFile" => Ok(Fem2dCommand::ImportMediaFile(import_media_file::ImportMediaFile { name: text("name").or_else(|| text("filename")).unwrap_or_default(), payload: text("payload").or_else(|| text("contents")).unwrap_or_default() })),
             "setActiveExample" => Ok(Fem2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text("exampleId").or_else(|| text("id")).unwrap_or_default() })),
             "setCamera" => {
                 let camera = lookup("camera").cloned().ok_or_else(|| Fault::from("fem2d.camera.invalid"))?;
@@ -785,7 +779,7 @@ impl ArtifactEditor for Fem2dPlayApp {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let clock_window = if body_key == results_panel::BODY_KEY {
-            doc.linked_window_transient().or_else(|| transient.window.filter(|window| Some(window.window_id()) == results_window_instance_id(view_state)))
+            transient.window.filter(|window| Some(window.window_id()) == results_window_instance_id(view_state))
         } else {
             transient.window
         };
@@ -854,9 +848,7 @@ impl Fem2dPlayApp {
             artifact_panel::BODY_KEY => artifact_panel::render(doc.snapshot, &interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::BODY_KEY)),
             inspection_panel::BODY_KEY => inspection_panel::render(doc.snapshot, &interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BODY_KEY)),
             mesh_panel::BODY_KEY => {
-                use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::{adaptive_history_view, mesh_report_views};
-                let render = doc.render_operation();
-                mesh_panel::render_with_adaptive(doc.snapshot, mesh_report_views(render), adaptive_history_view(render, doc.snapshot), semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &semio_plugin::TreeWindows::for_body(view_state, mesh_panel::BODY_KEY))
+                mesh_panel::render_with_adaptive(doc.snapshot, Vec::new(), None, semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &semio_plugin::TreeWindows::for_body(view_state, mesh_panel::BODY_KEY))
             }
             results_panel::BODY_KEY => {
                 let window_id = results_window_instance_id(view_state).unwrap_or_default();
@@ -871,3 +863,7 @@ impl Fem2dPlayApp {
     }
 }
 //#endregion 🔖️Fem2dPlayApp
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

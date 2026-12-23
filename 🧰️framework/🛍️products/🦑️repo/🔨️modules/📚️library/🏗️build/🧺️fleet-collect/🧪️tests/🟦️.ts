@@ -45,11 +45,11 @@ test("source snapshot namespace is kept by real overlay preview and explicit cle
  const root=mkdtempSync(join(tmpdir(),"fleet-snapshot-")),env={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,env),snapshot=readSnapshotPolicyV1().storage.directory;
  try{
   const rows=JSON.parse(await Bun.file(join(import.meta.dir,"🧫️fixtures/snapshot-namespace.json")).text()) as {name:string;protected:boolean}[];
-  for(const row of rows){expect(row.protected).toBe((db.query("select lower(?) = lower(?) as protected").get(row.name,snapshot) as {protected:number}).protected===1);if(row.name==="S")continue;mkdirSync(join(base,row.name),{recursive:true});writeFileSync(join(base,row.name,"file"),"x");const old=(Date.now()-7*HOUR)/1000;utimesSync(join(base,row.name),old,old);}
+  for(const row of rows){expect(row.protected).toBe((db.query("select lower(?) = lower(?) as protected").get(row.name,snapshot) as {protected:number}).protected===1);if(row.name==="S")continue;mkdirSync(join(base,row.name),{recursive:true});writeFileSync(join(base,row.name,"file"),"x");if(row.name.startsWith("st-"))writeFileSync(join(base,row.name,".land-overlay"),"x");const old=(Date.now()-7*HOUR)/1000;utimesSync(join(base,row.name,"file"),old,old);if(row.name.startsWith("st-"))utimesSync(join(base,row.name,".land-overlay"),old,old);utimesSync(join(base,row.name),old,old);}
   const out=await realFleetCollectorsV1({root,environment:env}).overlays!({dryRun:true,signal:new AbortController().signal,report:()=>{},advance:()=>{}});
   expect(out.items?.map(row=>row.path)).not.toContain(snapshot);expect(out.keptItems).toContainEqual({path:snapshot,bytes:0,reason:"protected"});
   const cleaned=await cleanRemoteRootsV1({base,checkout:root,stores:[],names:[snapshot,snapshot.toUpperCase()]});expect(cleaned.removed).toEqual([]);expect(cleaned.kept).toEqual([{name:snapshot,reason:"protected"},{name:snapshot.toUpperCase(),reason:"protected"}]);expect(existsSync(join(base,snapshot,"file"))).toBe(true);
-  const actual=await realFleetCollectorsV1({root,environment:env}).overlays!({dryRun:false,signal:new AbortController().signal,report:()=>{},advance:()=>{}});expect(actual.items?.map(row=>row.path).sort()).toEqual(["lane-a"]);expect(existsSync(join(base,snapshot,"file"))).toBe(true);
+  const actual=await realFleetCollectorsV1({root,environment:env}).overlays!({dryRun:false,signal:new AbortController().signal,report:()=>{},advance:()=>{}});expect(actual.items?.map(row=>row.path).sort()).toEqual(["st-lane-a-0a1b2c"]);expect(actual.keptItems?.filter(row=>row.reason==="foreign").map(row=>({path:row.path,sized:row.bytes>0,hours:row.ageHours}))).toEqual([{path:"third-build-staging",sized:true,hours:7}]);expect(existsSync(join(base,"third-build-staging","file"))).toBe(true);expect(existsSync(join(base,snapshot,"file"))).toBe(true);
  }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });
 
@@ -281,6 +281,10 @@ test("a failing collector fails only its class; a withdrawn request ends as canc
  await pickUpFleetCollectV1(breaking.ports("g1-m07"),createFleetCollectWorkerStateV1());
  const done=(await breaking.answer(one))!;
  expect(done.classes.map(row=>row.state)).toEqual(["failed","done"]);expect(done.classes[0]?.refusal?.en).toContain("disk exploded");expect(done.bytes).toBe(7);
+ const long=world({collectors:{overlays:async()=>{throw Error("Collector failed: "+"x ".repeat(900)+"the disk is full");}}}),two=long.send(["overlays"]);
+ await pickUpFleetCollectV1(long.ports("g1-m07"),createFleetCollectWorkerStateV1());
+ const refusal=(await long.answer(two))!.classes[0]!.refusal!;
+ for(const text of [refusal.en,refusal.de]){expect(text).toContain("Collector failed: ");expect(text).toContain("the disk is full");expect(text.length).toBeLessThanOrEqual(600);}
  const holder:{request?:{id:string}}={},cancel=world({collectors:{overlays:async()=>{cancel.store.io.remove("g1-server",fleetCollectNamesV1.request(holder.request!.id));return{bytes:3};},"leaked-processes":async()=>({bytes:9})}});
  const request=cancel.send(["overlays","leaked-processes"]);holder.request=request;
  await pickUpFleetCollectV1(cancel.ports("g1-m07"),createFleetCollectWorkerStateV1());

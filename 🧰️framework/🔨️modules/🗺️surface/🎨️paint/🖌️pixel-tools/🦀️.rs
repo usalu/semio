@@ -2,7 +2,7 @@
 //! source point with its source cursor, and the gradient drag preview. The source point never leaves the host: only the
 //! offset from a stroke to it enters the edit. See [`super`].
 
-use super::gesture::{local_point, PaintGesture};
+use super::gesture::{live_stroke::{LiveInk, LiveStroke}, local_point, PaintGesture};
 use super::*;
 
 /// 🧰️ The stroke name a paint utility records, `None` for a utility that paints no pointer gesture.
@@ -48,7 +48,7 @@ pub(super) struct PixelToolState {
     source: Option<RetouchSource>,
     radial: bool,
     dither: bool,
-    stops: Vec<(u32, [u8; 4])>,
+    pub(super) stops: Vec<(u32, [u8; 4])>,
     tonal_range: &'static str,
 }
 
@@ -113,10 +113,28 @@ impl RasterHost {
                 *target = offset;
             }
         }
+        gesture.preview_retouch(self, tool);
         self.paint_gesture = Some(gesture);
     }
 
     /// 🎨️ The colour of the in-flight stroke overlay, `None` for a gesture that draws its own preview. The eraser shows the
+    /// 🖌️ The live preview of a stroke of `tool` over `extent` layer pixels; `None` for tools without one.
+    pub(super) fn live_stroke(&self, tool: &str, id: &str, extent: (u32, u32)) -> Option<LiveStroke> {
+        if !matches!(tool, "brush" | "pencil" | "eraser") {
+            return None;
+        }
+        let mask = self.paint_target == PaintTarget::Mask;
+        let ink = match tool {
+            "eraser" if mask => LiveInk::Color([0; 3]),
+            "eraser" => LiveInk::Checker,
+            _ if mask => LiveInk::Color([self.mask_value; 3]),
+            _ => LiveInk::Color([self.brush_color[0], self.brush_color[1], self.brush_color[2]]),
+        };
+        let alpha = if mask { 1.0 } else { f64::from(self.brush_color[3]) / 255.0 };
+        let hardness = if tool == "pencil" { 1.0 } else { f64::from(self.brush_hardness) };
+        Some(LiveStroke::new(extent, f64::from(self.brush_size), hardness, f64::from(self.brush_opacity) * alpha, ink, self.selection_coverage(id, if mask { "mask" } else { "pixels" }, extent.0, extent.1)))
+    }
+
     /// canvas behind the layers, the retouch tools a translucent trail.
     pub(super) fn stroke_preview_color(&self, tool: &str) -> Option<Color> {
         let alpha = (self.brush_opacity * f32::from(self.brush_color[3])).round() as u8;

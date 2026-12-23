@@ -246,3 +246,31 @@ async fn what_a_bound_store_publishes_in_a_batch_never_passes_the_limit() {
     test_support::dispatch_test_command(&mut store, ArtifactCommand::Undo).await.unwrap_or_else(|error| panic!("undo of the small edit: {error}"));
     assert!(holds_initial(&store.snapshot_ref().text, bytes), "the refused batches left a trace in the document");
 }
+
+/// 🔓️ The publication that queues its own message keeps the checkout rule: an edit on an older checkpoint is shown, starts a
+/// new line, and that line is announced with the next command.
+#[semio_framework_async_macros::async_test]
+async fn a_queued_publication_after_a_checkout_starts_a_new_line_and_is_shown() {
+    let (_, declare) = wires().into_iter().next().expect("a wire");
+    let mut store: DemoStore = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    let mut owners = demo_closable_store_owners();
+    owners.operation_wire = semio_os_store_operation_wire::original_edit::with_original_edit_message(declare(owners.operation_wire));
+    store.install_document_store_owners_exact(owners);
+    store.closes_on_drop();
+    let (channel, remote) = ChannelBackbone::pair("checkout-publication").await;
+    store.attach_backbone(Backbones::Channel(channel)).await.expect("attach");
+    let commit = || ArtifactCommand::CommitCheckpoint { message: None, authors: Vec::new() };
+    let mut next_value = 0;
+    for operation in 1..=2 {
+        publish_queued_gesture(&mut store, operation, 1, &mut next_value);
+        test_support::dispatch_test_command(&mut store, commit()).await.expect("a checkpoint");
+    }
+    let first = store.envelope().vcs.checkpoints[0].id.clone();
+    test_support::dispatch_test_command(&mut store, ArtifactCommand::CheckoutCheckpoint { checkpoint_id: first }).await.expect("checkout");
+    publish_queued_gesture(&mut store, 3, 1, &mut next_value);
+    assert_eq!((store.snapshot_ref().n, store.envelope().viewer_checkpoint_id.clone(), store.applied_edit_ids().len()), (Some(3), None, 2));
+    assert!(store.envelope().active_alternative_id.is_some() && store.envelope().vcs.alternatives.len() == 1, "the edit is on a new line");
+    drain_announced(&remote);
+    test_support::dispatch_test_command(&mut store, commit()).await.expect("a checkpoint of the new line");
+    assert_eq!(drain_announced(&remote).1.len(), 2, "the new line and its checkpoint are announced");
+}

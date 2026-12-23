@@ -1,0 +1,18 @@
+{
+ "box": { "width": 1, "depth": 2, "height": 3 },
+ "deflection": 0.1,
+ "oracle": { "faces": 6, "triangles": 12, "stlBytes": 684, "stlBase64Characters": 912, "volume": 6 },
+ "minimumTurns": 4,
+ "exports": [
+  { "operator": "brep.io.exportStep", "channel": "step" },
+  { "operator": "brep.io.exportStl", "channel": "stl" },
+  { "operator": "brep.io.exportObj", "channel": "obj" },
+  { "operator": "brep.io.exportDwg", "channel": "dwg" }
+ ],
+ "imports": [
+  { "operator": "brep.io.importStep", "source": "brep.io.exportStep", "channel": "step" },
+  { "operator": "brep.io.importStl", "source": "brep.io.exportStl", "channel": "stl" },
+  { "operator": "brep.io.importObj", "source": "brep.io.exportObj", "channel": "obj" },
+  { "operator": "brep.io.importDwg", "source": "brep.io.exportDwg", "channel": "dwg" }
+ ]
+}

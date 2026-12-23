@@ -1,0 +1,1551 @@
+{
+ "document": {
+  "schema": "forms.form",
+  "id": "default",
+  "version": "1",
+  "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+  "definition": {
+   "steps": [
+    {
+     "id": "first",
+     "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+     "description": "",
+     "blocks": [
+      {
+       "id": "text",
+       "label": "text",
+       "kind": "text",
+       "description": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+       "required": true,
+       "placeholder": "",
+       "default": "",
+       "rules": {
+        "minLength": 0,
+        "maxLength": 200,
+        "pattern": "[a-z\\d]+",
+        "message": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+       },
+       "condition": {
+        "kind": "and",
+        "items": [
+         {
+          "kind": "not",
+          "expr": {
+           "kind": "contains",
+           "left": {
+            "kind": "var",
+            "name": "multi"
+           },
+           "right": {
+            "kind": "const",
+            "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+           }
+          }
+         },
+         {
+          "kind": "greater",
+          "left": {
+           "kind": "var",
+           "name": "number"
+          },
+          "right": {
+           "kind": "const",
+           "value": 18
+          }
+         },
+         {
+          "kind": "less",
+          "left": {
+           "kind": "const",
+           "value": -5
+          },
+          "right": {
+           "kind": "const",
+           "value": 2.5
+          }
+         },
+         {
+          "kind": "or",
+          "items": [
+           {
+            "kind": "eq",
+            "left": {
+             "kind": "var",
+             "name": "boolean"
+            },
+            "right": {
+             "kind": "const",
+             "value": true
+            }
+           },
+           {
+            "kind": "truthy",
+            "expr": {
+             "kind": "var",
+             "name": "boolean"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "params": {}
+      },
+      {
+       "id": "longText",
+       "label": "longText",
+       "kind": "longText",
+       "rules": {}
+      },
+      {
+       "id": "number",
+       "label": "number",
+       "kind": "number",
+       "min": -1.5,
+       "max": 40,
+       "step": 0.5,
+       "unit": "m²",
+       "default": 2
+      },
+      {
+       "id": "slider",
+       "label": "slider",
+       "kind": "slider",
+       "min": 0,
+       "max": 10,
+       "step": 1,
+       "default": 3
+      },
+      {
+       "id": "boolean",
+       "label": "boolean",
+       "kind": "boolean",
+       "default": false
+      },
+      {
+       "id": "single",
+       "label": "single",
+       "kind": "single",
+       "options": [
+        {
+         "value": "a",
+         "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+         "src": "data:image/svg+xml,<svg a=\"1\"/>"
+        },
+        {
+         "value": "b",
+         "label": ""
+        }
+       ],
+       "appearance": "images",
+       "allowOther": true,
+       "default": {
+        "other": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+       }
+      },
+      {
+       "id": "multi",
+       "label": "multi",
+       "kind": "multi",
+       "options": [
+        {
+         "value": "a",
+         "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+         "src": "data:image/svg+xml,<svg a=\"1\"/>"
+        },
+        {
+         "value": "b",
+         "label": ""
+        }
+       ],
+       "appearance": "buttons",
+       "allowOther": false,
+       "rules": {
+        "minSelected": 0,
+        "maxSelected": 2
+       },
+       "default": []
+      },
+      {
+       "id": "date",
+       "label": "date",
+       "kind": "date",
+       "rules": {
+        "earliest": "2026-01-01",
+        "latest": "2026-12-31"
+       }
+      },
+      {
+       "id": "color",
+       "label": "color",
+       "kind": "color",
+       "default": "#ff0000"
+      },
+      {
+       "id": "vector",
+       "label": "vector",
+       "kind": "vector",
+       "fields": [
+        {
+         "key": "x",
+         "label": "X",
+         "value": 1.5
+        },
+        {
+         "key": "y"
+        }
+       ]
+      },
+      {
+       "id": "note",
+       "label": "note",
+       "kind": "note",
+       "text": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+      },
+      {
+       "id": "image",
+       "label": "image",
+       "kind": "image",
+       "src": "https://example.org/a.png",
+       "alt": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+      },
+      {
+       "id": "file",
+       "label": "file",
+       "kind": "file",
+       "accept": "image/*,.pdf",
+       "schema": "s.example",
+       "exampleId": "slug"
+      },
+      {
+       "id": "email",
+       "label": "email",
+       "kind": "email"
+      },
+      {
+       "id": "url",
+       "label": "url",
+       "kind": "url"
+      },
+      {
+       "id": "phone",
+       "label": "phone",
+       "kind": "phone"
+      },
+      {
+       "id": "time",
+       "label": "time",
+       "kind": "time",
+       "rules": {
+        "earliest": "08:00",
+        "latest": "17:30"
+       }
+      },
+      {
+       "id": "dateTime",
+       "label": "dateTime",
+       "kind": "dateTime",
+       "rules": {
+        "earliest": "2026-01-01T00:00"
+       }
+      },
+      {
+       "id": "rating",
+       "label": "rating",
+       "kind": "rating",
+       "max": 5,
+       "appearance": "heart"
+      },
+      {
+       "id": "scale",
+       "label": "scale",
+       "kind": "scale",
+       "min": 0,
+       "max": 10,
+       "options": [
+        {
+         "value": "low",
+         "label": "Low"
+        },
+        {
+         "value": "high",
+         "label": "High"
+        }
+       ]
+      },
+      {
+       "id": "ranking",
+       "label": "ranking",
+       "kind": "ranking",
+       "options": [
+        {
+         "value": "a",
+         "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+         "src": "data:image/svg+xml,<svg a=\"1\"/>"
+        },
+        {
+         "value": "b",
+         "label": ""
+        }
+       ]
+      },
+      {
+       "id": "matrix",
+       "label": "matrix",
+       "kind": "matrix",
+       "options": [
+        {
+         "value": "a",
+         "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+         "src": "data:image/svg+xml,<svg a=\"1\"/>"
+        },
+        {
+         "value": "b",
+         "label": ""
+        }
+       ],
+       "rows": [
+        {
+         "value": "r1",
+         "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+        },
+        {
+         "value": "r2",
+         "label": "R2"
+        }
+       ]
+      },
+      {
+       "id": "signature",
+       "label": "signature",
+       "kind": "signature",
+       "options": [],
+       "fields": [],
+       "rows": []
+      }
+     ]
+    },
+    {
+     "id": "second",
+     "title": "",
+     "blocks": [],
+     "condition": {
+      "kind": "and",
+      "items": [
+       {
+        "kind": "not",
+        "expr": {
+         "kind": "contains",
+         "left": {
+          "kind": "var",
+          "name": "multi"
+         },
+         "right": {
+          "kind": "const",
+          "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+         }
+        }
+       },
+       {
+        "kind": "greater",
+        "left": {
+         "kind": "var",
+         "name": "number"
+        },
+        "right": {
+         "kind": "const",
+         "value": 18
+        }
+       },
+       {
+        "kind": "less",
+        "left": {
+         "kind": "const",
+         "value": -5
+        },
+        "right": {
+         "kind": "const",
+         "value": 2.5
+        }
+       },
+       {
+        "kind": "or",
+        "items": [
+         {
+          "kind": "eq",
+          "left": {
+           "kind": "var",
+           "name": "boolean"
+          },
+          "right": {
+           "kind": "const",
+           "value": true
+          }
+         },
+         {
+          "kind": "truthy",
+          "expr": {
+           "kind": "var",
+           "name": "boolean"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "description": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+   "welcome": {},
+   "thanks": {
+    "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "text": ""
+   },
+   "settings": {
+    "submitLabel": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "showProgress": false,
+    "review": true,
+    "closed": false,
+    "responseLimit": 0
+   }
+  },
+  "responses": [
+   {
+    "id": "r \"1\"",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "text",
+      "label": "text",
+      "kind": "text",
+      "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+     },
+     {
+      "questionId": "longText",
+      "label": "longText",
+      "kind": "longText",
+      "value": ""
+     },
+     {
+      "questionId": "number",
+      "label": "number",
+      "kind": "number",
+      "value": 2.5
+     },
+     {
+      "questionId": "slider",
+      "label": "slider",
+      "kind": "slider",
+      "value": 3
+     },
+     {
+      "questionId": "boolean",
+      "label": "boolean",
+      "kind": "boolean",
+      "value": false
+     },
+     {
+      "questionId": "single",
+      "label": "single",
+      "kind": "single",
+      "value": {
+       "other": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+      }
+     },
+     {
+      "questionId": "multi",
+      "label": "multi",
+      "kind": "multi",
+      "value": [
+       "a",
+       {
+        "other": ""
+       }
+      ]
+     },
+     {
+      "questionId": "date",
+      "label": "date",
+      "kind": "date",
+      "value": "2026-02-28"
+     },
+     {
+      "questionId": "color",
+      "label": "color",
+      "kind": "color",
+      "value": "#00ff00"
+     },
+     {
+      "questionId": "vector",
+      "label": "vector",
+      "kind": "vector",
+      "value": [
+       1.5,
+       -2
+      ]
+     },
+     {
+      "questionId": "file",
+      "label": "file",
+      "kind": "file",
+      "value": {
+       "name": "a \"b\".pdf",
+       "mediaType": "application/pdf",
+       "size": 3,
+       "content": [
+        0,
+        127,
+        255
+       ]
+      }
+     },
+     {
+      "questionId": "email",
+      "label": "email",
+      "kind": "email",
+      "value": "a@b.ch"
+     },
+     {
+      "questionId": "url",
+      "label": "url",
+      "kind": "url",
+      "value": "https://b.ch"
+     },
+     {
+      "questionId": "phone",
+      "label": "phone",
+      "kind": "phone",
+      "value": "+41 44 000 00 00"
+     },
+     {
+      "questionId": "time",
+      "label": "time",
+      "kind": "time",
+      "value": "09:05"
+     },
+     {
+      "questionId": "dateTime",
+      "label": "dateTime",
+      "kind": "dateTime",
+      "value": "2026-12-23T09:05"
+     },
+     {
+      "questionId": "rating",
+      "label": "rating",
+      "kind": "rating",
+      "value": 4
+     },
+     {
+      "questionId": "scale",
+      "label": "scale",
+      "kind": "scale",
+      "value": 0
+     },
+     {
+      "questionId": "ranking",
+      "label": "ranking",
+      "kind": "ranking",
+      "value": [
+       "b",
+       "a"
+      ]
+     },
+     {
+      "questionId": "matrix",
+      "label": "matrix",
+      "kind": "matrix",
+      "value": {
+       "r1": "a",
+       "r2": "b"
+      }
+     },
+     {
+      "questionId": "signature",
+      "label": "signature",
+      "kind": "signature",
+      "value": {
+       "width": 300,
+       "height": 100,
+       "strokes": [
+        [
+         0,
+         0,
+         300,
+         100
+        ],
+        [
+         5,
+         5
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "submittedAt": 0,
+    "definitionVersion": "1",
+    "answers": []
+   }
+  ],
+  "structure": {
+   "childId": "contact-structure",
+   "target": {
+    "artifactId": "contact-structure",
+    "dialect": {
+     "artifactKind": "s.stdio.semio",
+     "standard": "v1",
+     "subset": "value"
+    }
+   }
+  },
+  "results": {
+   "childId": "contact-results",
+   "target": {
+    "artifactId": "contact-results",
+    "dialect": {
+     "artifactKind": "s.stdio.semio",
+     "standard": "v1",
+     "subset": "table"
+    }
+   }
+  }
+ },
+ "diff": {
+  "description": {
+   "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  "welcome": {
+   "value": {}
+  },
+  "thanks": {
+   "value": null
+  },
+  "settings": {
+   "value": {
+    "closed": true
+   }
+  },
+  "steps": {
+   "removed": [],
+   "inserted": [],
+   "moved": [],
+   "modified": [
+    {
+     "id": "second",
+     "patch": {
+      "title": null,
+      "description": null,
+      "condition": {
+       "value": {
+        "kind": "and",
+        "items": [
+         {
+          "kind": "not",
+          "expr": {
+           "kind": "contains",
+           "left": {
+            "kind": "var",
+            "name": "multi"
+           },
+           "right": {
+            "kind": "const",
+            "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+           }
+          }
+         },
+         {
+          "kind": "greater",
+          "left": {
+           "kind": "var",
+           "name": "number"
+          },
+          "right": {
+           "kind": "const",
+           "value": 18
+          }
+         },
+         {
+          "kind": "less",
+          "left": {
+           "kind": "const",
+           "value": -5
+          },
+          "right": {
+           "kind": "const",
+           "value": 2.5
+          }
+         },
+         {
+          "kind": "or",
+          "items": [
+           {
+            "kind": "eq",
+            "left": {
+             "kind": "var",
+             "name": "boolean"
+            },
+            "right": {
+             "kind": "const",
+             "value": true
+            }
+           },
+           {
+            "kind": "truthy",
+            "expr": {
+             "kind": "var",
+             "name": "boolean"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "blocks": null
+     }
+    }
+   ]
+  }
+ },
+ "mutations": [
+  {
+   "mutation": "createStep",
+   "step": {
+    "id": "s \"3\"",
+    "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "blocks": [
+     {
+      "id": "new",
+      "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+      "kind": "text",
+      "rules": {}
+     }
+    ],
+    "condition": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "contains",
+        "left": {
+         "kind": "var",
+         "name": "multi"
+        },
+        "right": {
+         "kind": "const",
+         "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+        }
+       }
+      },
+      {
+       "kind": "greater",
+       "left": {
+        "kind": "var",
+        "name": "number"
+       },
+       "right": {
+        "kind": "const",
+        "value": 18
+       }
+      },
+      {
+       "kind": "less",
+       "left": {
+        "kind": "const",
+        "value": -5
+       },
+       "right": {
+        "kind": "const",
+        "value": 2.5
+       }
+      },
+      {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "boolean"
+         },
+         "right": {
+          "kind": "const",
+          "value": true
+         }
+        },
+        {
+         "kind": "truthy",
+         "expr": {
+          "kind": "var",
+          "name": "boolean"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "index": 0
+  },
+  {
+   "mutation": "deleteStep",
+   "id": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "reorderStep",
+   "id": "first",
+   "beforeId": "second"
+  },
+  {
+   "mutation": "renameStep",
+   "id": "first",
+   "newTitle": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "changeStepDescription",
+   "id": "first",
+   "newDescription": null
+  },
+  {
+   "mutation": "changeStepDescription",
+   "id": "first",
+   "newDescription": "-"
+  },
+  {
+   "mutation": "createBlock",
+   "stepId": "first",
+   "block": {
+    "id": "new",
+    "label": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "kind": "text",
+    "rules": {}
+   }
+  },
+  {
+   "mutation": "deleteBlock",
+   "stepId": "first",
+   "id": "text"
+  },
+  {
+   "mutation": "moveBlockToStep",
+   "stepId": "first",
+   "blockId": "text",
+   "toStepId": "second",
+   "beforeId": null
+  },
+  {
+   "mutation": "replaceBlock",
+   "stepId": "first",
+   "block": {
+    "id": "text",
+    "label": "text",
+    "kind": "text",
+    "description": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "required": true,
+    "placeholder": "",
+    "default": "",
+    "rules": {
+     "minLength": 0,
+     "maxLength": 200,
+     "pattern": "[a-z\\d]+",
+     "message": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+    },
+    "condition": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "contains",
+        "left": {
+         "kind": "var",
+         "name": "multi"
+        },
+        "right": {
+         "kind": "const",
+         "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+        }
+       }
+      },
+      {
+       "kind": "greater",
+       "left": {
+        "kind": "var",
+        "name": "number"
+       },
+       "right": {
+        "kind": "const",
+        "value": 18
+       }
+      },
+      {
+       "kind": "less",
+       "left": {
+        "kind": "const",
+        "value": -5
+       },
+       "right": {
+        "kind": "const",
+        "value": 2.5
+       }
+      },
+      {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "boolean"
+         },
+         "right": {
+          "kind": "const",
+          "value": true
+         }
+        },
+        {
+         "kind": "truthy",
+         "expr": {
+          "kind": "var",
+          "name": "boolean"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "text",
+   "field": "rules",
+   "value": {
+    "message": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+   }
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "single",
+   "field": "appearance",
+   "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "single",
+   "field": "allowOther",
+   "value": null
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "matrix",
+   "field": "rows",
+   "value": []
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "image",
+   "field": "alt",
+   "value": ""
+  },
+  {
+   "mutation": "changeFormTitle",
+   "newTitle": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "commitResponse",
+   "response": {
+    "id": "r \"1\"",
+    "submittedAt": 1,
+    "definitionVersion": "1",
+    "answers": [
+     {
+      "questionId": "text",
+      "label": "text",
+      "kind": "text",
+      "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+     },
+     {
+      "questionId": "longText",
+      "label": "longText",
+      "kind": "longText",
+      "value": ""
+     },
+     {
+      "questionId": "number",
+      "label": "number",
+      "kind": "number",
+      "value": 2.5
+     },
+     {
+      "questionId": "slider",
+      "label": "slider",
+      "kind": "slider",
+      "value": 3
+     },
+     {
+      "questionId": "boolean",
+      "label": "boolean",
+      "kind": "boolean",
+      "value": false
+     },
+     {
+      "questionId": "single",
+      "label": "single",
+      "kind": "single",
+      "value": {
+       "other": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+      }
+     },
+     {
+      "questionId": "multi",
+      "label": "multi",
+      "kind": "multi",
+      "value": [
+       "a",
+       {
+        "other": ""
+       }
+      ]
+     },
+     {
+      "questionId": "date",
+      "label": "date",
+      "kind": "date",
+      "value": "2026-02-28"
+     },
+     {
+      "questionId": "color",
+      "label": "color",
+      "kind": "color",
+      "value": "#00ff00"
+     },
+     {
+      "questionId": "vector",
+      "label": "vector",
+      "kind": "vector",
+      "value": [
+       1.5,
+       -2
+      ]
+     },
+     {
+      "questionId": "file",
+      "label": "file",
+      "kind": "file",
+      "value": {
+       "name": "a \"b\".pdf",
+       "mediaType": "application/pdf",
+       "size": 3,
+       "content": [
+        0,
+        127,
+        255
+       ]
+      }
+     },
+     {
+      "questionId": "email",
+      "label": "email",
+      "kind": "email",
+      "value": "a@b.ch"
+     },
+     {
+      "questionId": "url",
+      "label": "url",
+      "kind": "url",
+      "value": "https://b.ch"
+     },
+     {
+      "questionId": "phone",
+      "label": "phone",
+      "kind": "phone",
+      "value": "+41 44 000 00 00"
+     },
+     {
+      "questionId": "time",
+      "label": "time",
+      "kind": "time",
+      "value": "09:05"
+     },
+     {
+      "questionId": "dateTime",
+      "label": "dateTime",
+      "kind": "dateTime",
+      "value": "2026-12-23T09:05"
+     },
+     {
+      "questionId": "rating",
+      "label": "rating",
+      "kind": "rating",
+      "value": 4
+     },
+     {
+      "questionId": "scale",
+      "label": "scale",
+      "kind": "scale",
+      "value": 0
+     },
+     {
+      "questionId": "ranking",
+      "label": "ranking",
+      "kind": "ranking",
+      "value": [
+       "b",
+       "a"
+      ]
+     },
+     {
+      "questionId": "matrix",
+      "label": "matrix",
+      "kind": "matrix",
+      "value": {
+       "r1": "a",
+       "r2": "b"
+      }
+     },
+     {
+      "questionId": "signature",
+      "label": "signature",
+      "kind": "signature",
+      "value": {
+       "width": 300,
+       "height": 100,
+       "strokes": [
+        [
+         0,
+         0,
+         300,
+         100
+        ],
+        [
+         5,
+         5
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "index": 0
+  },
+  {
+   "mutation": "discardResponse",
+   "id": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "changeStepCondition",
+   "id": "second",
+   "newCondition": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "contains",
+       "left": {
+        "kind": "var",
+        "name": "multi"
+       },
+       "right": {
+        "kind": "const",
+        "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+       }
+      }
+     },
+     {
+      "kind": "greater",
+      "left": {
+       "kind": "var",
+       "name": "number"
+      },
+      "right": {
+       "kind": "const",
+       "value": 18
+      }
+     },
+     {
+      "kind": "less",
+      "left": {
+       "kind": "const",
+       "value": -5
+      },
+      "right": {
+       "kind": "const",
+       "value": 2.5
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "boolean"
+        },
+        "right": {
+         "kind": "const",
+         "value": true
+        }
+       },
+       {
+        "kind": "truthy",
+        "expr": {
+         "kind": "var",
+         "name": "boolean"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "mutation": "changeStepCondition",
+   "id": "second",
+   "newCondition": null
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "description",
+   "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "welcome",
+   "value": {}
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "welcome",
+   "value": {
+    "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "text": "",
+    "button": "Go"
+   }
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "thanks",
+   "value": null
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "submitLabel",
+   "value": ""
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "showProgress",
+   "value": true
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "review",
+   "value": false
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "closed",
+   "value": null
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "responseLimit",
+   "value": 4294967295
+  },
+  {
+   "mutation": "renameStep",
+   "id": "first",
+   "newTitle": "n",
+   "expected": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+  },
+  {
+   "mutation": "changeStepDescription",
+   "id": "first",
+   "newDescription": "n",
+   "expected": {
+    "value": null
+   }
+  },
+  {
+   "mutation": "replaceBlock",
+   "stepId": "first",
+   "block": {
+    "id": "text",
+    "label": "text",
+    "kind": "text",
+    "description": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "required": true,
+    "placeholder": "",
+    "default": "",
+    "rules": {
+     "minLength": 0,
+     "maxLength": 200,
+     "pattern": "[a-z\\d]+",
+     "message": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+    },
+    "condition": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "contains",
+        "left": {
+         "kind": "var",
+         "name": "multi"
+        },
+        "right": {
+         "kind": "const",
+         "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+        }
+       }
+      },
+      {
+       "kind": "greater",
+       "left": {
+        "kind": "var",
+        "name": "number"
+       },
+       "right": {
+        "kind": "const",
+        "value": 18
+       }
+      },
+      {
+       "kind": "less",
+       "left": {
+        "kind": "const",
+        "value": -5
+       },
+       "right": {
+        "kind": "const",
+        "value": 2.5
+       }
+      },
+      {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "boolean"
+         },
+         "right": {
+          "kind": "const",
+          "value": true
+         }
+        },
+        {
+         "kind": "truthy",
+         "expr": {
+          "kind": "var",
+          "name": "boolean"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "params": {}
+   },
+   "expected": {
+    "id": "text",
+    "label": "text",
+    "kind": "text",
+    "description": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
+    "required": true,
+    "placeholder": "",
+    "default": "",
+    "rules": {
+     "minLength": 0,
+     "maxLength": 200,
+     "pattern": "[a-z\\d]+",
+     "message": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+    },
+    "condition": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "contains",
+        "left": {
+         "kind": "var",
+         "name": "multi"
+        },
+        "right": {
+         "kind": "const",
+         "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+        }
+       }
+      },
+      {
+       "kind": "greater",
+       "left": {
+        "kind": "var",
+        "name": "number"
+       },
+       "right": {
+        "kind": "const",
+        "value": 18
+       }
+      },
+      {
+       "kind": "less",
+       "left": {
+        "kind": "const",
+        "value": -5
+       },
+       "right": {
+        "kind": "const",
+        "value": 2.5
+       }
+      },
+      {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "boolean"
+         },
+         "right": {
+          "kind": "const",
+          "value": true
+         }
+        },
+        {
+         "kind": "truthy",
+         "expr": {
+          "kind": "var",
+          "name": "boolean"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "mutation": "changeBlockField",
+   "blockId": "text",
+   "field": "description",
+   "value": null,
+   "expected": {
+    "field": "description",
+    "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+   }
+  },
+  {
+   "mutation": "changeFormTitle",
+   "newTitle": null,
+   "expected": {
+    "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+   }
+  },
+  {
+   "mutation": "commitResponse",
+   "response": {
+    "id": "r2",
+    "submittedAt": 0,
+    "definitionVersion": "1",
+    "answers": []
+   },
+   "restore": true
+  },
+  {
+   "mutation": "changeStepCondition",
+   "id": "second",
+   "newCondition": null,
+   "expected": {
+    "value": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "contains",
+        "left": {
+         "kind": "var",
+         "name": "multi"
+        },
+        "right": {
+         "kind": "const",
+         "value": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+        }
+       }
+      },
+      {
+       "kind": "greater",
+       "left": {
+        "kind": "var",
+        "name": "number"
+       },
+       "right": {
+        "kind": "const",
+        "value": 18
+       }
+      },
+      {
+       "kind": "less",
+       "left": {
+        "kind": "const",
+        "value": -5
+       },
+       "right": {
+        "kind": "const",
+        "value": 2.5
+       }
+      },
+      {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "boolean"
+         },
+         "right": {
+          "kind": "const",
+          "value": true
+         }
+        },
+        {
+         "kind": "truthy",
+         "expr": {
+          "kind": "var",
+          "name": "boolean"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "thanks",
+   "value": null,
+   "expected": {
+    "setting": "thanks",
+    "value": {
+     "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end"
+    }
+   }
+  }
+ ]
+}

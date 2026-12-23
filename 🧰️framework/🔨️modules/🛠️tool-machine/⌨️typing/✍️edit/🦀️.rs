@@ -56,7 +56,7 @@ impl<M:semio_framework_value::retirement::RetireOwned+Send+'static> OriginalTypi
   match status{
    OriginalConstructionStatus::Ready=>admission.reset_step(cx),
    OriginalConstructionStatus::Pending=>Ok(false),
-   OriginalConstructionStatus::Failed=>{if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}Err(invalid().into())}
+   OriginalConstructionStatus::Failed=>{let refusal=admission.failure_refusal("typing edit");if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}Err(refusal.into())}
   }
  }
  fn validate(&self,ledger:&TypingLedger<M>,cx:&StepContext<'_>)->Result<(),ValueError>{if self.ledger!=ledger as*const _ as usize{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original typing edit changed its ledger"))}if !self.binding.is_some_and(|b|b.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original typing edit changed its original caller"))}if cx.native_receiving_identity()!=Some(self.decoder){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original typing edit changed its decoder recipient"))}Ok(())}

@@ -50,7 +50,7 @@ impl EquationRetainedCommandWork {
     fn initialize(&mut self, command: &EquationCommand, snapshot: &EquationSnapshot) -> Result<(), Fault> {
         let source = snapshot;
         match command {
-            EquationCommand::SetActiveExample(_) => return Err(Fault::from("equation-set-active-example-is-not-a-phased-command")),
+            EquationCommand::SetActiveExample(_) | EquationCommand::ExportDocument(_) | EquationCommand::LoadDocumentRequest(_) | EquationCommand::ImportDocumentFile(_) => return Err(Fault::from("equation-command-is-not-phased")),
             EquationCommand::SetAlgorithm(payload) => {
                 self.leaves = set_algorithm::set_algorithm_leaves(payload, &source.graph);
                 self.phase = EquationWorkPhase::Finish;
@@ -87,7 +87,7 @@ impl EquationRetainedCommandWork {
 
     fn finish(&mut self, command: &EquationCommand, source: &EquationSnapshot, context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<EquationPlayApp>>>, operation: &AppOperationContext) -> Result<Emit<EquationMutation, NoConfigMutation>, Fault> {
         Ok(match command {
-            EquationCommand::SetActiveExample(_) => return Err(Fault::from("equation-set-active-example-is-not-a-phased-command")),
+            EquationCommand::SetActiveExample(_) | EquationCommand::ExportDocument(_) | EquationCommand::LoadDocumentRequest(_) | EquationCommand::ImportDocumentFile(_) => return Err(Fault::from("equation-command-is-not-phased")),
             EquationCommand::SetAlgorithm(_) | EquationCommand::SetDirected(_) | EquationCommand::AddNode(_) => Emit::mutations(std::mem::take(&mut self.leaves)),
             EquationCommand::NodeGraphEdit(_) => node_graph_edit::equation_edit_emit(&operation.authoring_seed, self.gesture.take().as_deref(), std::mem::take(&mut self.leaves)),
             EquationCommand::EditPoints(_) => Emit::mutations(edit_equation::equation_point_edit_leaves(&source.geometry.points, &std::mem::take(&mut self.points))),
@@ -201,6 +201,13 @@ impl ArtifactCommandWork<EditorApp<EquationPlayApp>> for EquationRetainedCommand
         }
         if let EquationCommand::SetActiveExample(payload) = command {
             return set_active_example::emit(&payload.example_id).map(ArtifactCommandWorkStep::Complete);
+        }
+        let view = context.and_then(|context| context.view_state.as_deref());
+        match command {
+            EquationCommand::ExportDocument(payload) => return export_document::handle_in_view(payload, snapshot, view).map(ArtifactCommandWorkStep::Complete),
+            EquationCommand::LoadDocumentRequest(_) => return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(load_document_request::effect()))),
+            EquationCommand::ImportDocumentFile(payload) => return import_document_file::handle_in_view(payload, snapshot, view).map(ArtifactCommandWorkStep::Complete),
+            _ => {}
         }
         let source = snapshot;
         match self.phase {
@@ -442,3 +449,44 @@ impl ArtifactOwnedToolJobFactory for EquationCommandJobFactory {
 }
 //#endregion 🧵️RetainedCommands
 
+
+pub struct EquationImportJobFactory {
+    pub(super) keys: Vec<ToolFactoryKey>,
+}
+
+impl EquationImportJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: EQUATION_IMPORT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for EquationImportJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<EquationPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<EquationPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        EQUATION_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        equation_import_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: EQUATION_IMPORT_RETAINED_RAW_BYTES, checkpoint_resume: true);
+
+}
+
+impl ArtifactOwnedToolJobFactory for EquationImportJobFactory {
+    type Owner = EditorApp<EquationPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = EQUATION_IMPORT_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = MATH_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = EQUATION_IMPORT_PUBLICATION_CONTRACTS;
+}

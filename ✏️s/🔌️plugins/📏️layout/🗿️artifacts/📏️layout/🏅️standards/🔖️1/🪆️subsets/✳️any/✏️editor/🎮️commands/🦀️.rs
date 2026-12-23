@@ -28,6 +28,12 @@ pub mod canvas_drag_over;
 pub mod canvas_drop;
 #[path = "📂️import-file/🦀️.rs"]
 pub mod import_file;
+#[path = "📂️import-document/🦀️.rs"]
+pub mod import_document;
+#[path = "🗃️import-document-request/🦀️.rs"]
+pub mod import_document_request;
+#[path = "🔣️export-json/🦀️.rs"]
+pub mod export_json;
 #[path = "👇️canvas-pointer-down/🦀️.rs"]
 pub mod canvas_pointer_down;
 #[path = "↔️canvas-pointer-move/🦀️.rs"]

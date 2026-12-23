@@ -1,0 +1,393 @@
+{
+ "images": {
+  "red": {
+   "width": 2,
+   "height": 2,
+   "rgba": [
+    220,
+    30,
+    40,
+    255
+   ],
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGO4I6fxH4QZYAwAS9AIhQrLPXUAAAAASUVORK5CYII="
+  },
+  "green": {
+   "width": 2,
+   "height": 2,
+   "rgba": [
+    20,
+    200,
+    60,
+    255
+   ],
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGMQOWHzH4QZYAwARuQIXUcof8MAAAAASUVORK5CYII="
+  },
+  "blue": {
+   "width": 2,
+   "height": 2,
+   "rgba": [
+    10,
+    40,
+    230,
+    128
+   ],
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGPg0njWAMIMMAYANTIGYY1E1fkAAAAASUVORK5CYII="
+  },
+  "black": {
+   "width": 2,
+   "height": 2,
+   "rgba": [
+    0,
+    0,
+    0,
+    255
+   ],
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEElEQVR4nGNgYGD4D8UQBgAd9AP9yOH2qAAAAABJRU5ErkJggg=="
+  },
+  "cyan": {
+   "width": 2,
+   "height": 2,
+   "rgba": [
+    0,
+    200,
+    200,
+    255
+   ],
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEElEQVR4nGNgOHHiPxjDGABWNAo9KqA52QAAAABJRU5ErkJggg=="
+  },
+  "white": {
+   "width": 2,
+   "height": 2,
+   "rgba": [
+    250,
+    250,
+    250,
+    255
+   ],
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP49evXfxBmgDEAjUgPtVgjYDkAAAAASUVORK5CYII="
+  }
+ },
+ "steps": [
+  {
+   "name": "open",
+   "layers": {
+    "base": "k1",
+    "overlay": "k2"
+   },
+   "assets": {
+    "k1": "red",
+    "k2": "green"
+   },
+   "requests": [
+    "green",
+    "red"
+   ],
+   "gone": false,
+   "kept": [],
+   "placeholders": [
+    "k1",
+    "k2"
+   ],
+   "uploads": [
+    "k1",
+    "k2"
+   ],
+   "releases": []
+  },
+  {
+   "name": "paint the base",
+   "layers": {
+    "base": "k1",
+    "overlay": "k2"
+   },
+   "assets": {
+    "k1": "blue",
+    "k2": "green"
+   },
+   "requests": [
+    "blue"
+   ],
+   "gone": false,
+   "kept": [
+    "k1",
+    "k2"
+   ],
+   "placeholders": [],
+   "uploads": [
+    "k1"
+   ],
+   "releases": []
+  },
+  {
+   "name": "nothing changed",
+   "layers": {
+    "base": "k1",
+    "overlay": "k2"
+   },
+   "assets": {
+    "k1": "blue",
+    "k2": "green"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1",
+    "k2"
+   ],
+   "placeholders": [],
+   "uploads": [],
+   "releases": []
+  },
+  {
+   "name": "duplicate a layer",
+   "layers": {
+    "base": "k1",
+    "overlay": "k2",
+    "copy": "k3"
+   },
+   "assets": {
+    "k1": "blue",
+    "k2": "green",
+    "k3": "green"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1",
+    "k2",
+    "k3"
+   ],
+   "placeholders": [],
+   "uploads": [],
+   "releases": []
+  },
+  {
+   "name": "a stroke renames a key",
+   "layers": {
+    "base": "k1",
+    "overlay": "k4",
+    "copy": "k3"
+   },
+   "assets": {
+    "k1": "blue",
+    "k4": "black",
+    "k3": "green"
+   },
+   "requests": [
+    "black"
+   ],
+   "gone": false,
+   "kept": [
+    "k1",
+    "k3",
+    "k4"
+   ],
+   "placeholders": [],
+   "uploads": [
+    "k4"
+   ],
+   "releases": [
+    "k2"
+   ]
+  },
+  {
+   "name": "a gone answer is asked again",
+   "layers": {
+    "base": "k1",
+    "overlay": "k4",
+    "copy": "k3"
+   },
+   "assets": {
+    "k1": "white",
+    "k4": "black",
+    "k3": "green"
+   },
+   "requests": [
+    "white"
+   ],
+   "gone": true,
+   "kept": [
+    "k1",
+    "k3",
+    "k4"
+   ],
+   "placeholders": [],
+   "uploads": [
+    "k1"
+   ],
+   "releases": []
+  },
+  {
+   "name": "delete two layers",
+   "layers": {
+    "base": "k1"
+   },
+   "assets": {
+    "k1": "white"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [],
+   "uploads": [],
+   "releases": [
+    "k3",
+    "k4"
+   ]
+  },
+  {
+   "name": "a new layer arrives later",
+   "layers": {
+    "base": "k1",
+    "overlay": "k5"
+   },
+   "assets": {
+    "k1": "white",
+    "k5": "cyan"
+   },
+   "requests": [
+    "cyan"
+   ],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [
+    "k5"
+   ],
+   "uploads": [
+    "k5"
+   ],
+   "releases": []
+  },
+  {
+   "name": "an entry without content",
+   "layers": {
+    "base": "k1",
+    "copy": "k6"
+   },
+   "assets": {
+    "k1": "white",
+    "k6": null
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [
+    "k6"
+   ],
+   "uploads": [],
+   "releases": [
+    "k5"
+   ]
+  },
+  {
+   "name": "undo asks for nothing",
+   "layers": {
+    "base": "k1"
+   },
+   "assets": {
+    "k1": "blue"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [],
+   "uploads": [
+    "k1"
+   ],
+   "releases": [
+    "k6"
+   ]
+  },
+  {
+   "name": "add a blank layer",
+   "layers": {
+    "base": "k1",
+    "blank": null
+   },
+   "assets": {
+    "k1": "blue"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [],
+   "uploads": [],
+   "releases": []
+  },
+  {
+   "name": "its first image is still coming",
+   "layers": {
+    "base": "k1",
+    "blank": "k7"
+   },
+   "assets": {
+    "k1": "blue",
+    "k7": null
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [],
+   "uploads": [],
+   "releases": [],
+   "transparent": [
+    "k7"
+   ]
+  },
+  {
+   "name": "its first image arrives",
+   "layers": {
+    "base": "k1",
+    "blank": "k7"
+   },
+   "assets": {
+    "k1": "blue",
+    "k7": "red"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k1"
+   ],
+   "placeholders": [],
+   "uploads": [
+    "k7"
+   ],
+   "releases": []
+  },
+  {
+   "name": "repainted pixels without bytes keep the picture",
+   "layers": {
+    "base": "k8",
+    "blank": "k7"
+   },
+   "assets": {
+    "k8": null,
+    "k7": "red"
+   },
+   "requests": [],
+   "gone": false,
+   "kept": [
+    "k7",
+    "k8"
+   ],
+   "placeholders": [],
+   "uploads": [],
+   "releases": [
+    "k1"
+   ]
+  }
+ ]
+}

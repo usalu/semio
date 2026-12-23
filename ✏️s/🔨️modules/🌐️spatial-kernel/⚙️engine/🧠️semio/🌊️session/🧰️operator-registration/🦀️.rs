@@ -22,6 +22,13 @@ pub fn kind_label(kind: GeometryKind) -> &'static str {
     }
 }
 
+/// 📇️ A `geometry`-schema list, each entry carrying its own live [`GeometryKind`] (via
+/// `geometry_dict`) — unlike `topology_list`, which hardcodes one fixed schema/kind for the
+/// vertex/edge/face lists it was built for, this never mislabels a shell as a `"solid"`.
+pub fn geometry_list(kernel: &Brep, handles: Vec<GeometryHandle>) -> Result<Dictionary, EvalError> {
+    handles.into_iter().enumerate().try_fold(Dictionary::with_schema("list"), |list, (index, handle)| Ok(list.insert(index.to_string(), Value::Dictionary(geometry_dict(kernel, &handle)?))))
+}
+
 pub fn geometry_dict(kernel: &Brep, handle: &GeometryHandle) -> Result<Dictionary, EvalError> {
     let kind = kernel.kind(handle).map_err(|error| map_kernel_error(&error))?;
     Ok(Dictionary::with_schema("geometry").insert("handle", Value::Atom(Atom::String(handle.as_str().to_string()))).insert("kind", Value::Atom(Atom::String(kind_label(kind).into()))))
@@ -124,6 +131,21 @@ pub fn read_geometry_list_or_empty(input: &Dictionary, key: &str) -> Result<Vec<
         return Ok(Vec::new());
     }
     read_geometry_list(input, key)
+}
+
+/// 🔢️ The numbers of an optional list input, empty when it is absent.
+pub fn read_number_list_or_empty(input: &Dictionary, key: &str) -> Result<Vec<f64>, EvalError> {
+    if input.get(key).is_none() {
+        return Ok(Vec::new());
+    }
+    let list = read_list(input, key)?;
+    list_indices(&list)
+        .into_iter()
+        .map(|index| {
+            let value = list.get(&index.to_string()).and_then(|value| value.as_dictionary()).and_then(|dict| dict.get("value"));
+            value.and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).ok_or_else(|| EvalError::InvalidInput(format!("{key}[{index}] must be a number")))
+        })
+        .collect()
 }
 
 pub fn read_nested_point_lists(input: &Dictionary, key: &str) -> Result<Vec<Vec<Vec3>>, EvalError> {

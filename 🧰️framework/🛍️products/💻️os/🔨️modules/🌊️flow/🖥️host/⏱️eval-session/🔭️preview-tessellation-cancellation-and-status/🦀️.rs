@@ -193,9 +193,17 @@ impl FlowEvalSession {
         for progress in self.eval_progress_by_hash.values() {
             status.units_done = status.units_done.saturating_add(progress.units_done);
             status.units_total = status.units_total.saturating_add(progress.units_total);
-            status.phase = progress.phase;
+            if status.phase != PreviewEvalPhase::Running {
+                status.phase = progress.phase;
+            }
         }
         status
+    }
+
+    /// ☎️ `(node, operator)` of every evaluation inside one uninterruptible call; none once cancelled.
+    pub fn running_nodes(&self) -> impl Iterator<Item = (&str, &str)> {
+        let live = !self.preview_cancelled && !self.evaluation_halted();
+        self.invocation_origins.iter().filter(move |entry| live && self.eval_progress_by_hash.get(&entry.origin.node_hash).is_some_and(|progress| progress.phase == PreviewEvalPhase::Running)).map(|entry| (entry.origin.neuron_id.as_str(), entry.origin.operator_id.as_str()))
     }
 
     /// ⛓️ The CHAIN's own progress — the ledger that is live for the WHOLE of an evaluation, which

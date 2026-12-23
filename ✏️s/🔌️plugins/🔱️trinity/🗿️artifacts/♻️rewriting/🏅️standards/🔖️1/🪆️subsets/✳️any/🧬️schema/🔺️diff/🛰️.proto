@@ -3,7 +3,6 @@ package semio.s.trinity.rewriting.diff;
 import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto";
 import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto";
 import "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗂️map/🧬️schema/🛰️.proto";
-message PatternPatch { optional string left_var = 1; optional string left_kind = 2; optional string edge_var = 3; optional string edge_kind = 4; optional string right_var = 5; optional string right_kind = 6; }
-message LhsPatch { optional PatternPatch pattern = 1; optional string where_clause = 2; }
-message RhsPatch { repeated semio.s.trinity.rewriting.artifact.Pattern create = 1; repeated string delete = 2; repeated semio.s.trinity.rewriting.artifact.Assignment set = 3; repeated semio.s.trinity.rewriting.artifact.Pattern merge = 4; repeated semio.s.trinity.rewriting.artifact.ParameterSpec parameters = 5; }
-message RewritingDiff { semio.s.trinity.jack.diff.JackDiff working_graph = 1; LhsPatch lhs = 2; RhsPatch rhs = 3; semio.framework.replication.mutation.map.MapDelta parameter_bindings = 4; semio.framework.replication.mutation.map.MapDelta rule_layout = 5; }
+message ConditionPatch { optional string value = 1; }
+message RulePatch { optional semio.framework.replication.mutation.map.MapDelta nodes = 1; optional semio.framework.replication.mutation.map.MapDelta edges = 2; optional ConditionPatch condition = 3; optional semio.framework.replication.mutation.map.MapDelta assignments = 4; optional semio.framework.replication.mutation.map.MapDelta parameters = 5; optional semio.s.trinity.rewriting.artifact.RuleStrategy strategy = 6; }
+message RewritingDiff { semio.s.trinity.jack.diff.JackDiff working_graph = 1; RulePatch rule = 2; semio.framework.replication.mutation.map.MapDelta parameter_bindings = 3; semio.framework.replication.mutation.map.MapDelta rule_layout = 4; }

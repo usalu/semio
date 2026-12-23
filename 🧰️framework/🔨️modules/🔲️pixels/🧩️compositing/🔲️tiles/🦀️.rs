@@ -91,10 +91,10 @@ impl CompositePlan {
     }
 }
 
-/// ♻️ What an incremental composite starts from: the plan of the shown picture, its tiles still unfinished, the visible world rectangle `[x0,y0,x1,y1]` and a reusable canvas.
+/// ♻️ What an incremental composite starts from: the plan of the shown picture, its tiles still unfinished, the visible world rectangle `[x0,y0,x1,y1]`, a reusable canvas and, when one image changed only inside a rectangle of its own pixels, that image's address with the rectangle.
 #[derive(Debug,Default)]
 #[derive(semio_framework_value::RetireOwned)]
-pub struct CompositeRefresh {pub plan:Option<CompositePlan>,pub stale:Vec<u32>,pub view:Option<[f64;4]>,pub canvas:Vec<u8>}
+pub struct CompositeRefresh {pub plan:Option<CompositePlan>,pub stale:Vec<u32>,pub view:Option<[f64;4]>,pub canvas:Vec<u8>,pub changed:Option<(usize,CompositeRect)>}
 
 #[derive(Clone,Copy,Debug)]
 #[derive(semio_framework_value::RetireOwned)]
@@ -162,6 +162,7 @@ impl CompositeJob {
         let Some(refresh)=self.refresh.as_ref()else{return Err(PixelEditError::Invalid("Refresh state disappeared"))};
         let positional=self.commands.iter().any(|step|matches!(&step.command,Command::Effect{kernel,..} if kernel.positional()));
         let carried=refresh.plan.as_ref().and_then(|plan|plan.carry(self.origin).filter(|offset|!positional||*offset==[0;2]).map(|offset|(plan,offset)));
+        let changed_within=refresh.changed;
         let damage=&mut self.damage;
         let Some((plan,offset))=carried else{damage.marks.resize(tile_count(width,height),1);return self.select(width,height);};
         if !damage.begun{
@@ -181,9 +182,14 @@ impl CompositeJob {
                 (true,_,Some(mask))=>(mask.width,mask.height,mask.inverse),
                 _=>return Err(PixelEditError::Invalid("Compared commands disappeared")),
             };
+            let bounds=match(&b.command,changed_within){
+                (Command::Draw{image:RasterSourceLease::Contiguous(image),..},Some((owner,rect))) if !at.mask&&Arc::as_ptr(&image.0) as usize==owner&&rect[0]<rect[2].min(columns)&&rect[1]<rect[3].min(rows)=>[rect[0],rect[1],rect[2].min(columns),rect[3].min(rows)],
+                _=>[0,0,columns,rows],
+            };
+            if at.y<bounds[1]{at.y=bounds[1];}
             for _ in 0..COMPARE_RUNS{
-                if at.y>=rows{break;}
-                let end=(at.x+COMPARE_RUN).min(columns);let(from,to)=((at.y*columns+at.x) as usize,(at.y*columns+end) as usize);
+                if at.y>=bounds[3]{break;}
+                at.x=at.x.max(bounds[0]);let end=(at.x+COMPARE_RUN).min(bounds[2]);let(from,to)=((at.y*columns+at.x) as usize,(at.y*columns+end) as usize);
                 let changed=match(at.mask,&a.command,&b.command,masks){
                     (false,Command::Draw{image:a,..},Command::Draw{image:b,..},_)=>match(a,b){
                         (RasterSourceLease::Contiguous(a),RasterSourceLease::Contiguous(b))=>a.pixels.get(from*4..to*4)!=b.pixels.get(from*4..to*4),
@@ -193,9 +199,9 @@ impl CompositeJob {
                     _=>true,
                 };
                 if changed{mark(&mut damage.marks,intersect(clip,covered(&map,[f64::from(at.x),f64::from(at.y),f64::from(end),f64::from(at.y+1)],self.origin,width,height)),width);}
-                at.x=end;if at.x==columns{at.x=0;at.y+=1;}
+                at.x=end;if at.x==bounds[2]{at.x=0;at.y+=1;}
             }
-            damage.compare=if at.y<rows{Some(at)}else if !at.mask&&!same_coverage(a,b){Some(Compare{mask:true,x:0,y:0,..at})}else{None};
+            damage.compare=if at.y<bounds[3]{Some(at)}else if !at.mask&&!same_coverage(a,b){Some(Compare{mask:true,x:0,y:0,..at})}else{None};
             return Ok(());
         }
         let(i,j)=(damage.old,damage.new);

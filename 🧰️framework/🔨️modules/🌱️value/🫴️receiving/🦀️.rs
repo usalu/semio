@@ -157,6 +157,8 @@ impl NativeAllocationLedger{
  pub fn new(owned:usize)->Self{Self{identity:crate::NativeAllocationIdentity::issue(),owned,bound:None,progress:None}}
  /// 📏️ Observes cumulative requested admission.
  pub fn owned_bytes(&self)->usize{self.owned}
+ /// ♻️ Credits back admission whose owner has retired its storage, only while unpaired and idle.
+ pub fn release(&mut self,bytes:usize)->Result<(),ValueError>{if self.bound.is_some()||self.progress.is_some(){return Err(invariant())}self.owned=self.owned.checked_sub(bytes).ok_or_else(invariant)?;Ok(())}
  /// 🪪️ Identifies this same original owned allocation ledger.
  pub fn identity(&self)->crate::NativeAllocationIdentity{self.identity}
  /// 🔒️ Reports whether the original ledger is currently paired with parent authorities.

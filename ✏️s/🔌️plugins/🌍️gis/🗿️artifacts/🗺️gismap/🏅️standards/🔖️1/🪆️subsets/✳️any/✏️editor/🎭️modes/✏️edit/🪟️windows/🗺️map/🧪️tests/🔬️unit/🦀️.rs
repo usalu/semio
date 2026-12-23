@@ -57,11 +57,11 @@ async fn an_interaction_select_marks_the_feature_selected_in_the_rendered_scene(
     let mut app = app().await;
     let position_id = app.snapshot().expect("projection").positions.first().expect("fixture position").id.clone();
     let before = render_tiled_map_scene(&mut app, GIS2D_PLAY_BODY_COMPOSITE).await;
-    assert_eq!(before.selection_json, r#"{"positions":[],"routes":[]}"#, "a fresh map has nothing selected");
+    assert_eq!(before.selection_json, r#"{"positions":[],"regions":[],"routes":[]}"#, "a fresh map has nothing selected");
     drop(before);
     interact(&mut app, INTERACTION_SELECT_ACTION_ID, serde_json::json!({ "domainId": GIS2D_INTERACTION_DOMAIN, "targets": feature_targets(&[position_id.as_str()]), "merge": "replace", "method": "pick" })).await;
     let after = render_tiled_map_scene(&mut app, GIS2D_PLAY_BODY_COMPOSITE).await;
-    assert_eq!(after.selection_json, format!(r#"{{"positions":["{position_id}"],"routes":[]}}"#), "the picked position is marked selected on the surface the host repaints from");
+    assert_eq!(after.selection_json, format!(r#"{{"positions":["{position_id}"],"regions":[],"routes":[]}}"#), "the picked position is marked selected on the surface the host repaints from");
     drop(after);
     close(&mut app);
 }
@@ -105,7 +105,7 @@ async fn render_canvas_uses_absolute_tile_urls_when_env_set() {
 async fn the_window_collects_every_option_node_exactly_once() {
     let config = MapWindowConfig::default();
     let document = GisMapSnapshot::default();
-    let measures = window_measures(&document, &config, gis2d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)));
+    let measures = window_measures(&document, &config, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     assert_eq!(measures.len(), 5, "3 selects + the layers and layer-weights groups");
     let mut app = app().await;
     assert_eq!(main_window_measures(&mut app).await.len(), measures.len(), "the app routes the same set under the window id");
@@ -119,4 +119,23 @@ async fn the_definition_binds_the_tiled_map_surface_to_the_composite_body() {
     assert_eq!(definition.body_key, GIS2D_PLAY_BODY_COMPOSITE);
     assert!(matches!(definition.surface_kind, SurfaceKind::TiledMap));
     assert!(definition.options.measures.is_empty(), "measures are config-derived per frame, never frozen into the manifest");
+}
+
+#[test]
+fn no_utility_shortcut_shadows_a_map_feature_key_or_another_utility() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪛️map-tool/🔣️.json")).expect("fixture json");
+    let mut taken: Vec<&str> = fixture["featureKeys"].as_array().expect("keys").iter().map(|key| key.as_str().expect("key")).collect();
+    for (id, _, _, _, key) in semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map::UTILITIES {
+        assert!(!taken.contains(&key), "{id}: {key}");
+        taken.push(key);
+    }
+}
+
+#[test]
+fn each_utility_selects_its_editing_tool_and_selection_method() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪛️map-tool/🔣️.json")).expect("fixture json");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let expected = (case["tool"].as_str().expect("tool"), case["selectionMethod"].as_str().expect("method"));
+        assert_eq!(semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map::map_tool(case["utility"].as_str()), expected, "{case}");
+    }
 }

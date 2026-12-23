@@ -1,7 +1,7 @@
 {
   "$schema":"http://json-schema.org/draft-07/schema#",
   "definitions":{
-    "Protocol":{"const":{"prefix":"cargo:release-compiler:","intervalMilliseconds":1000,"labels":{"en":{"artifact":"[cargo] {count} artifact records observed, {reused} reused","complete":"[cargo] completed with {count} artifact records, {reused} reused"},"de":{"artifact":"[cargo] {count} Artefaktdatensätze beobachtet, {reused} wiederverwendet","complete":"[cargo] mit {count} Artefaktdatensätzen abgeschlossen, {reused} wiederverwendet"}}}},
+    "Protocol":{"const":{"prefix":"cargo:release-compiler:","intervalMilliseconds":1000,"mode":"shared","labels":{"en":{"artifact":"[cargo] {count} artifact records observed, {reused} reused","complete":"[cargo] completed with {count} artifact records, {reused} reused"},"de":{"artifact":"[cargo] {count} Artefaktdatensätze beobachtet, {reused} wiederverwendet","complete":"[cargo] mit {count} Artefaktdatensätzen abgeschlossen, {reused} wiederverwendet"}}}},
     "Fixture":{"type":"object","required":["records","expected"],"additionalProperties":false,"properties":{"records":{"type":"array","items":{"type":"object"}},"expected":{"type":"array","items":{"type":"string"}}}}
   }
 }

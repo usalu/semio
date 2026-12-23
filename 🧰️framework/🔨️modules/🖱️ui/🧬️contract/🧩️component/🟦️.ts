@@ -245,3 +245,14 @@ export function uiDecimalQuad(text: string): string | undefined {
   const numbers = values.map(Number);
   if (numbers.every(Number.isFinite)) return numbers.join(" ");
 }
+
+/** 🧱️ Mirrors Rust `UI_INPUT_FILE_MAX_BYTES`: the raw bytes no file input exceeds. */
+export const UI_INPUT_FILE_MAX_BYTES = 3 * 1024 * 1024;
+
+/** ✂️ The longest prefix of `text` with at most `maxLength` Unicode scalar values; twin of Rust `ui_text_within_max_length`. */
+export function uiTextWithinMaxLength(text: string, maxLength: number | null | undefined): string {
+  if (maxLength == null || text.length <= maxLength) return text;
+  let end = 0;
+  for (let count = 0; count < maxLength && end < text.length; count += 1) end += text.codePointAt(end)! > 0xffff ? 2 : 1;
+  return text.slice(0, end);
+}

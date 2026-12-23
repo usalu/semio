@@ -26,4 +26,5 @@ semio-s-artifact-stdio-jpg = { workspace = true }
 
 [dev-dependencies]
 png = "0.17.16"
+serde_json = { workspace = true }
 semio-framework-job = { workspace = true }

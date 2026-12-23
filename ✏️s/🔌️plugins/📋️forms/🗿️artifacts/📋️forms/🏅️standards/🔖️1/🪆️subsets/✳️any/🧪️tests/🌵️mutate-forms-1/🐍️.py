@@ -159,6 +159,20 @@ def field_refusal(block, field):
 def placed(items, index):
     """📍️ Where an insertion lands: the requested index clamped to the list, the end when absent."""
     return len(items) if index is None else min(index, len(items))
+def follower(items, identity):
+    """📍️ The id of the item after `identity`, or `None` at the end."""
+    at = next(at for at, item in enumerate(items) if item["id"] == identity)
+    return items[at + 1]["id"] if at + 1 < len(items) else None
+
+
+def relocated(items, identity, before):
+    """📍️ The list with `identity` put in front of `before`, or at the end; `before == identity` keeps it."""
+    if before == identity:
+        return list(items)
+    moved = next(item for item in items if item["id"] == identity)
+    rest = [item for item in items if item["id"] != identity]
+    rest.insert(len(rest) if before is None else next(at for at, item in enumerate(rest) if item["id"] == before), moved)
+    return rest
 # endregion 🔖️Scene
 
 
@@ -174,7 +188,9 @@ def diagnose(kind, payload, steps):
         at = step_at(steps, payload["id"])
         if at is None:
             return (TARGET_MISSING, [payload["id"]])
-        return (NO_OP, None) if at == payload["toIndex"] else (None, None)
+        if payload["beforeId"] is not None and step_at(steps, payload["beforeId"]) is None:
+            return (TARGET_MISSING, [payload["beforeId"]])
+        return (NO_OP, None) if relocated(steps, payload["id"], payload["beforeId"]) == steps else (None, None)
     if kind == "rename-step":
         at = step_at(steps, payload["id"])
         if at is None:
@@ -203,7 +219,10 @@ def diagnose(kind, payload, steps):
         held = block_at(steps[at], payload["blockId"])
         if held is None:
             return (TARGET_MISSING, [payload["stepId"], payload["blockId"]])
-        unmoved = payload["stepId"] == payload["toStepId"] and held == payload["index"]
+        target = steps[step_at(steps, payload["toStepId"])]
+        if payload["beforeId"] is not None and block_at(target, payload["beforeId"]) is None:
+            return (TARGET_MISSING, [payload["toStepId"], payload["beforeId"]])
+        unmoved = payload["stepId"] == payload["toStepId"] and relocated(target["blocks"], payload["blockId"], payload["beforeId"]) == target["blocks"]
         return (NO_OP, None) if unmoved else (None, None)
     if kind == "replace-block":
         at = step_at(steps, payload["stepId"])
@@ -248,8 +267,7 @@ def apply_mutation(document, kind, payload):
     elif kind == "delete-step":
         steps.pop(step_at(steps, payload["id"]))
     elif kind == "reorder-step":
-        step = steps.pop(step_at(steps, payload["id"]))
-        steps.insert(placed(steps, payload["toIndex"]), step)
+        steps[:] = relocated(steps, payload["id"], payload["beforeId"])
     elif kind == "rename-step":
         steps[step_at(steps, payload["id"])]["title"] = payload["newTitle"]
     elif kind == "change-step-description":
@@ -264,7 +282,7 @@ def apply_mutation(document, kind, payload):
         source = steps[step_at(steps, payload["stepId"])]
         block = source["blocks"].pop(block_at(source, payload["blockId"]))
         target = steps[step_at(steps, payload["toStepId"])]["blocks"]
-        target.insert(placed(target, payload["index"]), block)
+        target.insert(len(target) if payload["beforeId"] is None else next(at for at, held in enumerate(target) if held["id"] == payload["beforeId"]), block)
     elif kind == "replace-block":
         step = steps[step_at(steps, payload["stepId"])]
         step["blocks"][block_at(step, payload["block"]["id"])] = copy.deepcopy(payload["block"])
@@ -288,7 +306,7 @@ def inverse_mutation(document, kind, payload):
         at = step_at(steps, payload["id"])
         return [("create-step", {"step": steps[at], "index": at})]
     if kind == "reorder-step":
-        return [("reorder-step", {"id": payload["id"], "toIndex": step_at(steps, payload["id"])})]
+        return [("reorder-step", {"id": payload["id"], "beforeId": follower(steps, payload["id"])})]
     if kind == "rename-step":
         return [("rename-step", {"id": payload["id"], "newTitle": steps[step_at(steps, payload["id"])]["title"]})]
     if kind == "change-step-description":
@@ -300,8 +318,8 @@ def inverse_mutation(document, kind, payload):
         at = block_at(step, payload["id"])
         return [("create-block", {"stepId": payload["stepId"], "block": step["blocks"][at], "index": at})]
     if kind == "move-block-to-step":
-        at = block_at(steps[step_at(steps, payload["stepId"])], payload["blockId"])
-        return [("move-block-to-step", {"stepId": payload["toStepId"], "blockId": payload["blockId"], "toStepId": payload["stepId"], "index": at})]
+        before = follower(steps[step_at(steps, payload["stepId"])]["blocks"], payload["blockId"])
+        return [("move-block-to-step", {"stepId": payload["toStepId"], "blockId": payload["blockId"], "toStepId": payload["stepId"], "beforeId": before})]
     if kind == "replace-block":
         step = steps[step_at(steps, payload["stepId"])]
         return [("replace-block", {"stepId": payload["stepId"], "block": step["blocks"][block_at(step, payload["block"]["id"])]})]

@@ -7,25 +7,32 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 use crate::editor::forms::questions::default_question_for_kind;
+use crate::editor::forms::support::forms_fault;
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "add-question")]
 pub struct AddQuestion {
     pub kind: String,
     pub step_id: Option<String>,
+    #[value(default)]
+    pub index: Option<u64>,
 }
 
-// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the new question used to also become
-// the selection here — selection is framework-owned `InteractionState` now, only ever mutated by the
-// framework's own injected `interactionSelect` handling, never by an app command's `Emit` (mirrors
-// note's `add-block`).
+// 🕹️ Selection stays framework-owned: the command reads it to place the question and never writes it.
 pub fn handle(payload: &AddQuestion, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    let spec = doc.snapshot;
+    plan(payload, doc.snapshot, &[])
+}
+
+/// 📍️ The new question lands at the named index, else behind the selection, else at the end of the page.
+pub fn plan(payload: &AddQuestion, spec: &FormsSnapshot, selected: &[String]) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
+    use crate::editor::forms::questions::placement::{create_question_event, edits};
+    let steps = &spec.definition.steps;
+    let selection = edits::resolve_selection(steps, selected);
+    let (step_id, index) = if selection.is_empty() { (payload.step_id.clone(), None) } else { edits::insertion_point(steps, &selection, payload.step_id.as_deref()) };
     let question = default_question_for_kind(&payload.kind, create_form_id("q"));
-    let mutation = crate::editor::forms::questions::placement::create_question_event(&spec.definition, question, payload.step_id.as_deref(), &create_form_id("step")).map_err(|error| Fault::from(format!("forms.question.{error}")))?;
+    let mut mutation = create_question_event(&spec.definition, question, step_id.as_deref(), &create_form_id("step")).map_err(|error| forms_fault(format!("forms.question.{error}")))?;
+    if let FormMutation::CreateBlock(create) = &mut mutation {
+        create.index = payload.index.map(|index| index as usize).or(index);
+    }
     Ok(Emit { artifact_mutations: vec![mutation], ..Default::default() })
 }
-
-//#region 🧪️Tests
-
-//#endregion 🧪️Tests

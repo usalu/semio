@@ -5,7 +5,7 @@
 
 use semio_framework_pixels_tiles::{blob_links, image_link, unwrap_blob, wrap_blob, TileBlobKind, TileEncoding, TileLink, TiledImageRef};
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_os_spr::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, ImageReference, MutationEnvelope, BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
+use semio_os_spr::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, ImageReference, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// 🚦️ Blobs sent and not yet answered at once.
@@ -57,13 +57,17 @@ pub fn image_reference_lines(references: &[ImageReference]) -> Vec<String> {
     let mut sorted = references.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
-    sorted.chunks(REFERENCES_PER_LINE).filter_map(ImageReference::line).collect()
+    sorted.chunks(REFERENCES_PER_LINE).filter_map(|chunk| StoredReference::line(&chunk.iter().copied().map(StoredReference::Image).collect::<Vec<_>>())).collect()
 }
 
-/// 👁️ The references of every line; one line that is not canonical refuses them all.
+/// 👁️ The images every line names, byte files left out; one line that is not canonical refuses them all.
 pub fn parse_image_reference_lines(lines: &[String]) -> Result<Vec<ImageReference>, BlobTransferFault> {
     lines.iter().try_fold(Vec::new(), |mut references, line| {
-        references.extend(ImageReference::parse(line).ok_or(BlobTransferFault::Unreadable)?);
+        let stored = StoredReference::parse(line).ok_or(BlobTransferFault::Unreadable)?;
+        references.extend(stored.into_iter().filter_map(|reference| match reference {
+            StoredReference::Image(image) => Some(image),
+            StoredReference::Bytes(_) => None,
+        }));
         Ok(references)
     })
 }

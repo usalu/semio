@@ -16,13 +16,18 @@ import { resolveManifestLabel } from "../../../../🛠️ShellHelpers/🏷️lab
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ShellArtifactBridgeV1, ShellArtifactInstanceV1 } from "../../../🗿️artifact-access-port/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../../🛫️spawned-session/🟦️.ts";
+import { awaitSavedV1, deriveSavedStateV1, isUnsavedV1 } from "../../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+import { documentActivityV1, watchDocumentActivityV1 } from "../../../🫀️document-activity/🟦️.ts";
+import type { OpenDocumentSession } from "../../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 
 const DOCUMENT_IDENTITY = "application/vnd.semio.document-identity";
+/** ⏳️ How long a change waits for the hub before it is left to the worker's own retries. */
+export const SHELL_ARTIFACT_ACKNOWLEDGE_MILLISECONDS_V1 = 5_000;
 const faultCode = (bytes: Uint8Array): string => faultDisplayMessage(Array.from(bytes), decodePackValue).split(":")[0]!;
 
-type Core = Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "sessionRef" | "spawnedAppsRef" | "openDocumentSessionsRef" | "historyStore" | "applyHistoryPatch" | "applyHostEffectsRef" | "captureProgramEffectOwner" | "localCatalogRef" | "localDataDir" | "readLocalDocumentRef" | "writeLocalDocumentRef" | "recordLocalCatalogRef" | "openDocumentRef" | "closeDocumentRef" | "documentAttachmentLane" | "catalog" | "installPlugin" | "pluginOpInFlightRef" | "refreshUiRef" | "uiTerminologyRef" | "uiLocaleRef">;
+type Core = Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "sessionRef" | "spawnedAppsRef" | "openDocumentSessionsRef" | "historyStore" | "applyHistoryPatch" | "applyHostEffectsRef" | "captureProgramEffectOwner" | "localCatalogRef" | "localDataDir" | "readLocalDocumentRef" | "writeLocalDocumentRef" | "recordLocalCatalogRef" | "openDocumentRef" | "closeDocumentRef" | "documentAttachmentLane" | "catalog" | "installPlugin" | "pluginOpInFlightRef" | "refreshUiRef" | "uiTerminologyRef" | "uiLocaleRef" | "identityRef" | "sharedSpaceAccessRef">;
 
-export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef, localDataDir, readLocalDocumentRef, writeLocalDocumentRef, recordLocalCatalogRef, openDocumentRef, closeDocumentRef, documentAttachmentLane, catalog, installPlugin, pluginOpInFlightRef, refreshUiRef, uiTerminologyRef, uiLocaleRef }: Core): ShellArtifactBridgeV1 {
+export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef, localDataDir, readLocalDocumentRef, writeLocalDocumentRef, recordLocalCatalogRef, openDocumentRef, closeDocumentRef, documentAttachmentLane, catalog, installPlugin, pluginOpInFlightRef, refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef }: Core): ShellArtifactBridgeV1 {
   const own = new Map<string, Readonly<{ pluginId: string; instanceId: number; appId: string; name: string; receipt?: Readonly<{ runtimeKey: string; clientInstanceId: string }> }>>();
   const background = (pluginId: string, instanceId: number) => own.get(programHistoryKeyV1({ pluginId, instanceId }));
   const appOf = (pluginId: string, appId: string) => loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId)?.manifest.apps.find((candidate) => candidate.id === appId);
@@ -45,9 +50,9 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     const mounted = [...openDocumentSessionsRef.current.values()].find((entry) => entry.plugin.pluginId === pluginId && entry.session.instanceId === instanceId);
     return { pluginId, instanceId, kind: app.dialect.artifactKind, name, spaceId: mounted?.scope?.spaceId ?? "local", writable: app.role !== "viewer" };
   };
-  const editorOf = (kind: string) => {
+  const surfaceFor = (kind: string, role: "editor" | "viewer") => {
     for (const plugin of loadedPluginsRef.current) {
-      const app = plugin.manifest.apps.find((candidate) => candidate.dialect?.artifactKind === kind && candidate.role !== "viewer" && candidate.io?.artifactSchema);
+      const app = plugin.manifest.apps.find((candidate) => candidate.dialect?.artifactKind === kind && (candidate.role === "viewer") === (role === "viewer") && candidate.io?.artifactSchema);
       if (app !== undefined) return { pluginId: plugin.handle.pluginId, appId: app.id };
     }
   };
@@ -73,6 +78,21 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     own.set(programHistoryKeyV1({ pluginId, instanceId }), { pluginId, instanceId, appId, name });
     return instanceOf(pluginId, instanceId, appId, name)!;
   };
+  const editorOf = (kind: string) => surfaceFor(kind, "editor");
+  const receiptOf = (instance: ShellArtifactInstanceV1) => own.get(programHistoryKeyV1(instance))?.receipt;
+  const sessionEntry = (instance: ShellArtifactInstanceV1): OpenDocumentSession | undefined => {
+    const receipt = receiptOf(instance);
+    const entry = receipt && openDocumentSessionsRef.current.get(receipt.runtimeKey);
+    return entry?.clientInstanceId === receipt?.clientInstanceId ? entry : undefined;
+  };
+  const reports = new Map<string, number>();
+  const savedOf = (instance: ShellArtifactInstanceV1) => {
+    const entry = sessionEntry(instance);
+    if (entry === undefined) return { kind: "saved" } as const;
+    const activity = documentActivityV1(entry);
+    const before = reports.get(programHistoryKeyV1(instance));
+    return before !== undefined && activity.reports <= before ? ({ kind: "unsaved", pending: 0, failure: null } as const) : deriveSavedStateV1(activity.status);
+  };
   const discard = async (instance: ShellArtifactInstanceV1): Promise<void> => {
     own.delete(programHistoryKeyV1(instance));
     await documentAttachmentLane(handleOf(instance), instance.instanceId).drain().catch(() => {});
@@ -83,6 +103,7 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     if (session === null) return null;
     return openDocumentRef.current({ documentId, schema }, [binding], { plugin: handleOf(instance), background: true, session: { pluginId: instance.pluginId, app: session.app, instanceId: instance.instanceId, viewState: spawnedProgramViewStateV1(session.viewState, session.app) } });
   };
+  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
   const archiveOf = async (instance: ShellArtifactInstanceV1) => {
     const read = handleOf(instance).readAppDocumentArchive;
     if (read === undefined) throw new Error("document-backbone.archive-reader-unavailable");
@@ -121,6 +142,40 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
         if (!opened) await discard(instance);
       }
     },
+    async openShared({ spaceId, artifactId, kind }, signal) {
+      if (identityRef.current === null) return "signed-out";
+      const role = sharedSpaceAccessRef.current.get(spaceId) === "viewer" ? "viewer" : "editor";
+      const owner = creatableArtifactKinds(catalog).get(kind);
+      if (surfaceFor(kind, role) === undefined && owner !== undefined) await load(owner);
+      const surface = surfaceFor(kind, role);
+      if (surface === undefined) return owner === undefined ? "kind" : "program";
+      const instance = await start(surface.pluginId, surface.appId, artifactId);
+      const key = programHistoryKeyV1(instance);
+      const session = sessionOf(instance);
+      const schema = session?.app.io?.artifactSchema;
+      let receipt: Readonly<{ runtimeKey: string; clientInstanceId: string }> | null = null;
+      try {
+        if (session === null || schema === undefined) return "session";
+        receipt = await openDocumentRef.current({ documentId: artifactId, schema, spaceId }, undefined, { plugin: handleOf(instance), background: true, predecessorClientInstanceId: null, current: () => !signal.aborted, session: { pluginId: instance.pluginId, app: session.app, instanceId: instance.instanceId, viewState: spawnedProgramViewStateV1(session.viewState, session.app) } }).catch((error: unknown) => {
+          console.warn("[os-shell] a hub artifact session did not open", spaceId, artifactId, error);
+          return null;
+        });
+        if (receipt === null || signal.aborted) return offline() ? "offline" : "session";
+        own.set(key, { ...own.get(key)!, receipt });
+        if ((await handleOf(instance).readAppDocumentIdentity(instance.instanceId)).parent_document_id !== artifactId) return "session";
+        return { ...instance, spaceId };
+      } finally {
+        if (receipt === null || signal.aborted || sessionEntry(instance) === undefined) await discard(instance);
+      }
+    },
+    mayShare: (spaceId) => sharedSpaceAccessRef.current.get(spaceId) !== "viewer",
+    unsent: (instance) => isUnsavedV1(savedOf(instance)),
+    pause: (milliseconds, signal) => new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => { signal.removeEventListener("abort", stop); resolve(); }, milliseconds);
+      const stop = () => { clearTimeout(timer); reject(signal.reason); };
+      if (signal.aborted) stop();
+      else signal.addEventListener("abort", stop, { once: true });
+    }),
     creatable() {
       const loaded = new Set(loadedPluginsRef.current.map((entry) => entry.handle.pluginId));
       const unloaded = [...creatableArtifactKinds(catalog)].flatMap(([kind, pluginId]) => (loaded.has(pluginId) ? [] : [kind]));
@@ -162,6 +217,7 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     },
     async release(instance) {
       const key = programHistoryKeyV1(instance);
+      reports.delete(key);
       const entry = own.get(key);
       if (entry === undefined) return;
       const mine = (other: Readonly<{ pluginId: string; instanceId: number }> | null | undefined) => other?.pluginId === instance.pluginId && other.instanceId === instance.instanceId;
@@ -176,15 +232,22 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
       const primary = sessionRef.current;
       if (primary == null) return [];
       const open = [{ pluginId: primary.pluginId, instanceId: primary.instanceId, appId: primary.app.id, label: primary.app.id }, ...spawnedAppsRef.current, ...[...own.values()].map((entry) => ({ ...entry, label: entry.name }))];
-      return open.flatMap(({ pluginId, instanceId, appId, label }) => instanceOf(pluginId, instanceId, appId, label) ?? []);
+      return open.flatMap(({ pluginId, instanceId, appId, label }) => {
+        const instance = instanceOf(pluginId, instanceId, appId, label);
+        const receipt = instance === null ? undefined : receiptOf(instance);
+        return instance === null || (receipt !== undefined && sessionEntry(instance) === undefined) ? [] : [instance];
+      });
     },
     async identity(instance) {
       const identity = await handleOf(instance).readAppDocumentIdentity(instance.instanceId);
       return identity.parent_document_id === null ? null : { documentId: identity.parent_document_id, revision: String(identity.base_revision) };
     },
     content: (instance, checkpoint) => handleOf(instance).readDecodedState(instance.instanceId, checkpoint === undefined ? { part: "document" } : { part: "document", at: { checkpointId: checkpoint } }),
+    children: async (instance) => await handleOf(instance).readDecodedState(instance.instanceId, { part: "children" }) as Awaited<ReturnType<ShellArtifactBridgeV1["children"]>>,
     async apply(instance, transactionId, mutation) {
       const handle = handleOf(instance);
+      const held = sessionEntry(instance);
+      if (held?.scope !== undefined) reports.set(programHistoryKeyV1(instance), documentActivityV1(held).reports);
       const prepared = await handle.transactionPrepare(instance.instanceId, transactionId, { form: "owner", mutationId: "application/json", payload: new TextEncoder().encode(JSON.stringify(mutation)) });
       if (prepared.rejection !== null) return faultCode(prepared.rejection);
       const committed = await handle.transactionCommit(instance.instanceId, transactionId);
@@ -192,10 +255,14 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
       await handle.transactionRollback(instance.instanceId, transactionId).catch(() => {});
       return faultCode(committed.rejection);
     },
-    async publish(instance) {
+    async publish(instance, signal) {
       const session = sessionOf(instance);
       if (session === null) return;
-      if (background(instance.pluginId, instance.instanceId) !== undefined) {
+      if (sessionEntry(instance)?.scope !== undefined) {
+        const key = programHistoryKeyV1(instance);
+        if (savedOf(instance).kind !== "saved") await awaitSavedV1({ saved: () => savedOf(instance), signal, timeoutMs: SHELL_ARTIFACT_ACKNOWLEDGE_MILLISECONDS_V1 });
+        if (savedOf(instance).kind === "saved") reports.delete(key);
+      } else if (background(instance.pluginId, instance.instanceId) !== undefined) {
         const documentId = (await handleOf(instance).readAppDocumentIdentity(instance.instanceId)).parent_document_id;
         const document = localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);
         if (document !== undefined && !(await writeLocalDocumentRef.current({ document, archive: encodeDocumentArchiveBytes(await archiveOf(instance)), binding: localCatalogBindingV1(document) }))) throw new Error("natural-file.archive-not-persisted");
@@ -206,12 +273,18 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     subscribe(instance, changed) {
       const key = programHistoryKeyV1(instance);
       let last: unknown = historyStore.get()[key];
-      return historyStore.subscribe(() => {
+      const history = historyStore.subscribe(() => {
         const next: unknown = historyStore.get()[key];
         if (next === last) return;
         last = next;
         changed();
       });
+      const entry = sessionEntry(instance);
+      const activity = entry === undefined ? undefined : watchDocumentActivityV1(entry, changed);
+      return () => {
+        history();
+        activity?.();
+      };
     },
   };
 }

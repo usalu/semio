@@ -14,7 +14,7 @@
 use std::f64::consts::{PI, TAU};
 
 use semio_framework_3d_brep_construction::euler::make_edge;
-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
 use semio_framework_3d_brep_construction::transform::transform_face;
 use semio_framework_3d_brep_representation::arena::{CoedgeId, Curve2Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
 use semio_framework_3d_brep_curve::{Curve2, Curve3};
@@ -412,6 +412,10 @@ impl RevolveJob {
 impl StagedOperation for RevolveJob {
     fn progress(&self) -> StageProgress {
         self.plan.progress()
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.items.release() || self.rail_cache.release() || self.laterals.release())
     }
 
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {

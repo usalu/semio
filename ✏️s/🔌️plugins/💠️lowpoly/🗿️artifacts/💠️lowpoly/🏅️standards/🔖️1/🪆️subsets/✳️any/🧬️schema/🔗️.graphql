@@ -5,6 +5,13 @@
 type LowpolyArtifact {
   schema: String! @state(class: ARTIFACT)
   objects: [LowpolyObject!]! @state(class: ARTIFACT)
+  groups: [LowpolyGroup!] @state(class: ARTIFACT)
+}
+
+type LowpolyGroup {
+  id: String!
+  name: String!
+  members: [String!]!
 }
 
 type LowpolySelectionTargets {
@@ -28,6 +35,7 @@ type LowpolyTransform {
 }
 
 type LowpolyPaintLayer {
+  id: String
   name: String!
   visible: Boolean!
   opacity: Float!
@@ -46,4 +54,6 @@ type LowpolyObject {
   "Independent literal source text, including legal malformed intermediate states."
   meshContent: String!
   meshState: LowpolyMeshState
+  "Paint texture side; absent is 256."
+  textureSize: Int
 }

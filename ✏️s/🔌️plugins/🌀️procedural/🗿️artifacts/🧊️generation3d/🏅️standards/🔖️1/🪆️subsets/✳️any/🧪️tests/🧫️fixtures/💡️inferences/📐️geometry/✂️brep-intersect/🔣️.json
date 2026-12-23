@@ -465,7 +465,7 @@
       }
     },
     {
-      "name": "a circle and a line through it meet twice and the polyline joins them",
+      "name": "a circle and a line through it meet twice",
       "kind": "brep.intersect.curveCurve",
       "inputs": {
         "a": {
@@ -509,22 +509,7 @@
             0,
             0
           ]
-        ],
-        "wire": {
-          "kind": "wire",
-          "bbox": [
-            [
-              -1,
-              0,
-              0
-            ],
-            [
-              1,
-              0,
-              0
-            ]
-          ]
-        }
+        ]
       }
     },
     {
@@ -563,22 +548,7 @@
             0.5,
             0
           ]
-        ],
-        "wire": {
-          "kind": "wire",
-          "bbox": [
-            [
-              0,
-              0.5,
-              0
-            ],
-            [
-              2,
-              0.5,
-              0
-            ]
-          ]
-        }
+        ]
       }
     },
     {

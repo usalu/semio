@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "note": "One build with a grant of `grantMiB`, `foreignMiB` of its own processes and units of `peakMiB` each. `roomMiB` is what the host may still lend. `running` is how many units run at once in the end.",
+ "maximumUnits": 3,
+ "cases": [
+  { "name": "the host has room", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 4000, "warden": "calm", "running": 2 },
+  { "name": "the host has room for more units than the width", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 5, "roomMiB": 9000, "warden": "calm", "running": 3 },
+  { "name": "the host has no room", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 0, "warden": "calm", "running": 1 },
+  { "name": "the memory guard is not calm", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 4000, "warden": "guard", "running": 1 },
+  { "name": "the grant already holds both", "grantMiB": 3000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 0, "warden": "calm", "running": 2 }
+ ],
+  "unknownNeeds": [
+    { "name": "a missing peak" },
+    { "name": "a peak that is not a number", "needMiB": "NaN" }
+  ]
+}

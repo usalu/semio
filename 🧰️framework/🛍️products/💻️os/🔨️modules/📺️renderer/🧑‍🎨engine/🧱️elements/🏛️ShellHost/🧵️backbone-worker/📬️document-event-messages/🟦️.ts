@@ -1,6 +1,7 @@
 /** 📬️ The local catalog, identity and document event messages of the backbone worker.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
+import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { decodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { DocumentArchiveFaultError } from "@semio-tech/framework/app-channel";
@@ -102,8 +103,9 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
   if (event.kind === "status") {
     const status = event;
     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
+    noteDocumentActivityV1(entry, { persisted: status.persisted, pendingMutations: status.pendingMutations, remote: status.remote, ...(status.writeFailure === undefined ? {} : { writeFailure: status.writeFailure }) });
     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
-    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.blobUpload === undefined ? {} : { blobUpload: event.blobUpload }) } });
+    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.localOnly === undefined ? {} : { localOnly: event.localOnly }), ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.payloadTransfer === undefined ? {} : { payloadTransfer: event.payloadTransfer }), ...(event.blobUpload === undefined ? {} : { blobUpload: event.blobUpload }) } });
   } else if (event.kind === "presence") {
     const peers = entry.scope === undefined ? [] : scopedPresencePeersV1(message, entry.scope, entry.session.app.dialect ? canonicalSurfaceId(entry.session.app.dialect, entry.session.app.role) : null);
     setPresencePeersByRuntimeKey((current) => {

@@ -12,5 +12,5 @@ async fn every_declared_layer_id_resolves_to_a_non_empty_label() {
     for (id, _, _) in crate::editor::gis2d::GIS_MAP_LAYER_IDS {
         assert!(!gis2d_layer_label(id, labels).is_empty(), "layer {id} has no label");
     }
-    assert_eq!(gis2d_layer_label("bogusLayer", labels), "");
+    assert_eq!(gis2d_layer_label("bogusLayer", labels), "bogusLayer");
 }

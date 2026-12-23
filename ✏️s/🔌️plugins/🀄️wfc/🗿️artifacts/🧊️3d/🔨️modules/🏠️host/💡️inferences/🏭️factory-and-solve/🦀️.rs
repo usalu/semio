@@ -66,7 +66,7 @@ pub fn solve_with_clock(snapshot: &Wfc3dSnapshot, now_us: fn() -> Option<u64>) -
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
     let budget = Wfc3dHeadlessBudget::of(snapshot.slots.len(), snapshot.tiles.len());
     let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
-    job.publish_intermediate = false;
+    job.without_intermediate_results();
     engine::job::run_headless_supervised(
         job,
         operation,

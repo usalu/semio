@@ -1,0 +1,5 @@
+{
+ "root": "/home/deck/semio",
+ "table": "      1       0       1    12288 S 09:00:00 00:00:10 Tue Dec  8 11:00:00 2026 /sbin/init\n   6000       1    6000    10240 S 08:00:00 00:00:10 Tue Dec  8 11:00:00 2026 repo dev mcp stdio os\n   6001    6000    6000   307200 S 08:00:00 00:13:00 Tue Dec  8 11:00:00 2026 bun /home/deck/semio/📜️script.ts dev mcp stdio os\n   7000       1    7000   204800 S 08:00:00 00:00:10 Tue Dec  8 11:00:00 2026 claude\n   7001    7000    7000    10240 S 08:00:00 00:00:10 Tue Dec  8 11:00:00 2026 repo dev mcp stdio os\n   7002    7001    7000   307200 S 08:00:00 00:13:00 Tue Dec  8 11:00:00 2026 bun /home/deck/semio/📜️script.ts dev mcp stdio os\n",
+ "expect": {"6001": "remove:owner-gone", "7002": "keep:owner-alive"}
+}

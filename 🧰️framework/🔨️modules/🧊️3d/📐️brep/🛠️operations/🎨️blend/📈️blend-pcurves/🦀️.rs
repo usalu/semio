@@ -55,6 +55,17 @@ fn affine_uv_pcurve(surface: &Surface, curve: &Curve3, range: (f64, f64)) -> Opt
     }
 }
 
+/// 🧵️ The p-curve of a boundary of a spline patch that shares its parameter with that boundary.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn iso_pcurve(surface: &Surface, curve: &Curve3, range: (f64, f64)) -> Option<Curve2> {
+    let Surface::Nurbs { u_knots, v_knots, .. } = surface else { return None };
+    let (end, top) = (*u_knots.knots.last()?, *v_knots.knots.last()?);
+    [(Pnt2::new(0.0, 0.0), Vec2::new(1.0, 0.0)), (Pnt2::new(0.0, 1.0), Vec2::new(1.0, 0.0)), (Pnt2::new(0.0, 0.0), Vec2::new(0.0, 1.0)), (Pnt2::new(end, 0.0), Vec2::new(0.0, 1.0)), (Pnt2::new(0.0, top), Vec2::new(0.0, -1.0)), (Pnt2::new(end, top), Vec2::new(0.0, -1.0))]
+        .into_iter()
+        .map(|(origin, dir)| Curve2::Line { origin, dir })
+        .find(|candidate| pcurve_deviation(surface, candidate, curve, range) <= BLEND_EPS)
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn pcurve_deviation(surface: &Surface, pcurve: &Curve2, curve: &Curve3, range: (f64, f64)) -> f64 {
     let span = range.1 - range.0;
@@ -112,11 +123,15 @@ fn planar_pcurve(surface: &Surface, curve: &Curve3) -> Option<Curve2> {
 /// 🎨️ Every p-curve this file stores. [`affine_uv_pcurve`] and [`planar_pcurve`] answer in closed
 /// form; [`exact_pcurve`] adds the conic-on-a-plane shortcut; only then — and only for a curve no
 /// closed form covers, which in practice is a variable fillet's elliptical end trim on its own cone
+/// and the small circles of its corner ball
 /// — is `Surface::project_curve`'s numeric fit used, and its result is CERTIFIED against the real
 /// curve before it is accepted. A pair no route can answer is refused, never approximated.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn blend_pcurve(surface: &Surface, curve: &Curve3, range: (f64, f64)) -> Result<Curve2, KernelError> {
     if let Some(pcurve) = affine_uv_pcurve(surface, curve, range) {
+        return Ok(pcurve);
+    }
+    if let Some(pcurve) = iso_pcurve(surface, curve, range) {
         return Ok(pcurve);
     }
     if let Some(pcurve) = planar_pcurve(surface, curve) {
@@ -127,7 +142,7 @@ pub(super) fn blend_pcurve(surface: &Surface, curve: &Curve3, range: (f64, f64))
             return Ok(pcurve);
         }
     }
-    if !matches!((surface, curve), (Surface::Cone { .. }, Curve3::Nurbs { .. })) {
+    if !matches!((surface, curve), (Surface::Cone { .. }, Curve3::Nurbs { .. }) | (Surface::Sphere { .. }, Curve3::Circle { .. }) | (Surface::Cylinder { .. }, Curve3::Nurbs { .. }) | (Surface::Nurbs { .. }, _)) {
         return Err(KernelError::Operation(format!("blend: no closed-form p-curve exists for {} / {}", surface_kind(surface), curve_kind(curve))));
     }
     if let Some(interpolated) = interpolated_uv_pcurve(surface, curve, range) {

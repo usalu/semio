@@ -141,11 +141,17 @@
     }
   ],
   "batchOnly": [],
+  "fileTools": [
+    "exportDocument",
+    "loadDocumentRequest",
+    "importDocumentFile"
+  ],
   "artifactPreparation": {
     "publicationLane": "Artifact",
     "historyLane": "Document",
-    "maxBaseBytes": 32768,
-    "maxEditTextBytes": 4096,
+    "maxBaseBytes": 1081344,
+    "maxEditTextBytes": 1048576,
+    "maxSpliceTextBytes": 4096,
     "workItemsPerAdvance": 1,
     "freshnessAuthority": "ArtifactStoreOneItemLiveAuthority",
     "sealedByStore": true

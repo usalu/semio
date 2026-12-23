@@ -220,7 +220,12 @@
         "missing",
         "excludedNotice",
         "selectionLimit",
-        "backtrackLimit"
+        "backtrackLimit",
+        "unavailable",
+        "mirror",
+        "legend",
+        "names",
+        "measure"
       ],
       "properties": {
         "variant": {
@@ -634,6 +639,83 @@
               }
             }
           ]
+        },
+        "unavailable": {
+          "$ref": "#/definitions/text"
+        },
+        "mirror": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "open",
+                "collapsed",
+                "pinned",
+                "contradiction"
+              ],
+              "properties": {
+                "open": {
+                  "$ref": "#/definitions/text"
+                },
+                "restricted": {
+                  "$ref": "#/definitions/text"
+                },
+                "collapsed": {
+                  "$ref": "#/definitions/text"
+                },
+                "pinned": {
+                  "$ref": "#/definitions/text"
+                },
+                "contradiction": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          ]
+        },
+        "legend": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/text"
+            }
+          ]
+        },
+        "names": {
+          "type": "boolean"
+        },
+        "measure": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "slots",
+                "archive"
+              ],
+              "properties": {
+                "slots": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "archive": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -668,7 +750,8 @@
     "variants",
     "chords",
     "commands",
-    "burst"
+    "burst",
+    "measure"
   ],
   "properties": {
     "schema": {
@@ -995,6 +1078,36 @@
     "burst": {
       "type": "integer",
       "minimum": 1
+    },
+    "measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edges",
+        "steps",
+        "cancelMs",
+        "timeoutMs"
+      ],
+      "properties": {
+        "edges": {
+          "const": [
+            16,
+            32,
+            64
+          ]
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cancelMs": {
+          "const": 200
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1000
+        }
+      }
     }
   }
 }

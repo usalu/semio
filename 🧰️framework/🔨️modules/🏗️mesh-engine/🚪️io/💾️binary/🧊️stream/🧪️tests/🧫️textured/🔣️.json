@@ -1,0 +1,7 @@
+{
+  "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  "indices": [0, 1, 2],
+  "uvs": [0, 0, 1, 0, 0, 1],
+  "gltfUvs": [[0, 1], [1, 1], [0, 0]],
+  "textureBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+}

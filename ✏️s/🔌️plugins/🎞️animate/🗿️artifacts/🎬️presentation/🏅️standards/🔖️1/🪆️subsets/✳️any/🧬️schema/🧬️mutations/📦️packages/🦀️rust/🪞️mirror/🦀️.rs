@@ -103,6 +103,7 @@ pub mod standards {
                     #[path = "../../../../../🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
+                    pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::exchange;
                     #[path = "."]
                     pub mod binary {
                         #[path = "../../../../../🚪️io/💾️binary/🧬️mutations/🦀️.rs"]
@@ -124,6 +125,8 @@ pub mod standards {
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf;
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::pptx;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
                             }
                         }
                     }
@@ -135,7 +138,10 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::pdf;
-                                pub use semio_s_artifact_animate_presentation_tests::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::pptx;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::md;
+                                pub use semio_s_artifact_animate_presentation_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::png;
                             }
                         }
                     }

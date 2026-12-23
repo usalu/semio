@@ -1,0 +1,7 @@
+# Component Growth Retry
+
+A component generation now retains a timeout hint only when its own supplemental request was actually present in the capacity queue at timeout and its exact parent remains authenticated. Matching later requests with the same effective allowance and supplemental amount use the schema-authored 30-second retry bound; they still enter the fair capacity queue. Changed allowance or amount, successful growth, cancellation, authentication failure, and unwitnessed timeouts do not preserve a hint. Fleet selection and the existing run-alone, unit broker and warden controls are unchanged.
+
+The language-neutral multi-pass fixture was checked against SQLite. The real host capacity fixture exercised a queued timeout and its cleanup. The focused host and retry tests passed 20 tests and 104 assertions. Existing job-slot growth and fleet tests passed 7 tests; broker/admission growth tests passed 16 tests. The component driver imported successfully. No active launch was changed or restarted.
+
+The short retry is selected only after the parent has been rebooked and the supplemental amount recalculated. A changed parent allowance or amount retains the full original remaining wait; the short wait and all rebooking remain capped by the original overall deadline. A real gate regression and a parent-change fixture pass; the combined focused suites passed 22 tests and 115 assertions.

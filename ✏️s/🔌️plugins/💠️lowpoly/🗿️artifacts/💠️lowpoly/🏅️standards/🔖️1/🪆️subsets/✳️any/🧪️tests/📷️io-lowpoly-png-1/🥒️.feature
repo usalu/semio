@@ -12,7 +12,7 @@ Feature: Decode the lowpoly PNG export with Pillow
 
   Pillow independently validates PNG decoding, dimensions, the RGBA pixel format and byte length, and
   the existence of the `semio-lowpoly-dsl` PNG `tEXt` entry. The fixture's eight-byte paint layer does
-  not meet `LOWPOLY_PAINT_TEXTURE_SIZE² × 4`, so this exercises the exporter’s documented `1×1`
+  not a whole square of an offered texture side, so this exercises the exporter’s documented `1×1`
   opaque-white raster fallback while the full lossless document remains in the metadata chunk.
 
   @id-roundtrip-png

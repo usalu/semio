@@ -14,7 +14,8 @@ use crate::editor::sequence::commands::node_graph::{node_graph_edit, set_viewpor
 use crate::editor::sequence::commands::layout::{reorganize, set_orientation};
 use crate::editor::sequence::commands::playback::{run_command, stop_command};
 use crate::editor::sequence::commands::example::set_active_example;
-use crate::editor::sequence::editor_vocabulary::{SEQUENCE_INTERACTION_STEPS, sequence_child_leaves_emit, sequence_fault, sequence_working_scene_from_children};
+use crate::editor::sequence::commands::media::{export_effects, export_sequence, import_emit, import_sequence_file, load_sequence_request, opened_file_bytes, open_effect, SEQUENCE_FILE_BYTES};
+use crate::editor::sequence::editor_vocabulary::{SEQUENCE_INTERACTION_STEPS, sequence_child_leaves_emit, sequence_fault, sequence_host_snapshot_from_children, sequence_working_scene_from_children};
 use crate::editor::sequence::persistent::{SequencePersistentWork, SequenceRelease, sequence_drain_retirement, sequence_owner_demand, sequence_push_params, sequence_push_pending, sequence_unit};
 use crate::editor::sequence::app::SequencePlayApp;
 
@@ -46,6 +47,9 @@ semio_plugin::app_commands! {
         "stop" as "stop" => stop_command::Stop,
         "setViewport" as "set-viewport" => set_viewport::SetViewport,
         "setActiveExample" as "set-active-example" => set_active_example::SetActiveExample,
+        "exportSequence" as "export-sequence" => export_sequence::ExportSequence,
+        "loadSequenceRequest" as "load-sequence-request" => load_sequence_request::LoadSequenceRequest,
+        "importSequenceFile" as "import-sequence-file" => import_sequence_file::ImportSequenceFile,
     }
 }
 //#endregion 🔖️Commands
@@ -110,6 +114,7 @@ pub fn sequence_retained_artifact_command_admitted(command: &SequenceCommand) ->
         SequenceCommand::DisconnectSteps(payload) => sequence_retained_id_admitted(&payload.from_id) && sequence_retained_id_admitted(&payload.to_id),
         SequenceCommand::SetStepParams(payload) => sequence_retained_id_admitted(&payload.id) && payload.params_json.len() <= SEQUENCE_RETAINED_RAW_BYTES,
         SequenceCommand::SetStepCollapsed(payload) => sequence_retained_id_admitted(&payload.id),
+        SequenceCommand::ImportSequenceFile(payload) => sequence_retained_id_admitted(&payload.name) && payload.payload.len() <= SEQUENCE_FILE_BYTES,
         _ => false,
     }
 }
@@ -295,7 +300,11 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         let context = context.ok_or_else(|| sequence_fault("sequence.content.unavailable", "sequence-content-child-context-required"))?;
         self.scene_owner.capture(snapshot, context.children.as_ref())?;
         let scene = self.scene_owner.scene()?;
-        let (emit, discarded_params) = sequence_retained_artifact_emit(command, snapshot, scene, interaction)?;
+        let german = context.view_state.as_deref().map(|view| view.locale == semio_ui_locale::Locale::De);
+        let (emit, discarded_params) = match command {
+            SequenceCommand::ImportSequenceFile(payload) => (import_emit(snapshot, scene, &payload.name, &opened_file_bytes(&payload.payload)?, german)?, None),
+            _ => sequence_retained_artifact_emit(command, snapshot, scene, interaction)?,
+        };
         if let Some(params) = discarded_params {
             self.scene_owner.pending.push(params);
         }
@@ -439,6 +448,46 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for SequenceRetainedArtifactJobFa
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = SEQUENCE_RETAINED_ARTIFACT_PUBLICATION_CONTRACTS;
 }
 //#endregion 🧵️RetainedArtifactRoutes
+
+//#region 🧵️RetainedImportRoutes
+const SEQUENCE_RETAINED_IMPORT_PAYLOAD_SCHEMA: &str = "sequence.play/retained-import-command.v1";
+pub const SEQUENCE_RETAINED_IMPORT_RAW_BYTES: usize = 131_072;
+pub const SEQUENCE_RETAINED_IMPORT_TOOL_IDS: &[&str] = &["importSequenceFile"];
+const SEQUENCE_RETAINED_IMPORT_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] =
+    &[semio_plugin::ArtifactToolPublicationContract { tool_id: "importSequenceFile", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child, semio_plugin::ArtifactToolPublicationLane::HostOnly] }];
+
+pub struct SequenceRetainedImportJobFactory {
+    pub keys: Vec<semio_framework::ToolFactoryKey>,
+}
+impl SequenceRetainedImportJobFactory {
+    pub fn new(controller_id: &str) -> Self {
+        Self { keys: SEQUENCE_RETAINED_IMPORT_TOOL_IDS.iter().map(|tool_id| semio_framework::ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+impl semio_framework::ToolJobFactory for SequenceRetainedImportJobFactory {
+    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<semio_plugin::EditorApp<SequencePlayApp>>;
+    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<semio_plugin::EditorApp<SequencePlayApp>>;
+    fn keys(&self) -> &[semio_framework::ToolFactoryKey] {
+        &self.keys
+    }
+    fn payload_schema_id(&self) -> &str {
+        SEQUENCE_RETAINED_IMPORT_PAYLOAD_SCHEMA
+    }
+    fn classification(&self) -> semio_framework::InteractiveJobClassification {
+        semio_framework::InteractiveJobClassification::Migrated
+    }
+    fn execution_contract(&self) -> semio_framework::ToolExecutionContract {
+        semio_framework::ToolExecutionContract::resumable(SEQUENCE_RETAINED_IMPORT_RAW_BYTES, SEQUENCE_RETAINED_MAXIMUM_UNITS, 1, SEQUENCE_STORE_MAXIMUM_BYTES, 7_500, 1, 1)
+    }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: SEQUENCE_RETAINED_IMPORT_RAW_BYTES, checkpoint_resume: true);
+}
+impl semio_plugin::ArtifactOwnedToolJobFactory for SequenceRetainedImportJobFactory {
+    type Owner = semio_plugin::EditorApp<SequencePlayApp>;
+    const TOOL_IDS: &'static [&'static str] = SEQUENCE_RETAINED_IMPORT_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = SEQUENCE_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = SEQUENCE_RETAINED_IMPORT_PUBLICATION_CONTRACTS;
+}
+//#endregion 🧵️RetainedImportRoutes
 
 //#region 🧵️RetainedConfigRoutes
 const SEQUENCE_RETAINED_PAYLOAD_SCHEMA: &str = "sequence.play/retained-config-command.v1";
@@ -639,22 +688,28 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for SequenceRetainedConfigJobFact
 //#endregion 🧵️RetainedConfigRoutes
 
 //#region 🧵️RetainedExampleRoutes
-/// 🎬️ `setActiveExample`'s own retained route. It is a FOURTH factory rather than a row on any of
+/// 🎬️ The host-effect route (`setActiveExample`, `exportSequence`, `loadSequenceRequest`). It is its own factory rather than a row on any of
 /// the three above because those three route document, child and window-config mutations through
-/// their work impls, while this verb emits a host-applied effect and nothing else — the
+/// their work impls, while these verbs emit host-applied effects and nothing else — the
 /// `🔱️trinity/🔌️jack` one-verb-factory shape. Its lane is therefore `HostOnly`: it publishes on no
 /// store at all.
 const SEQUENCE_RETAINED_EXAMPLE_PAYLOAD_SCHEMA: &str = "sequence.play/retained-example-command.v1";
 const SEQUENCE_RETAINED_EXAMPLE_RAW_BYTES: usize = 4_096;
 pub const SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS: usize = 2;
 const SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_ID_BYTES: usize = 256;
-pub const SEQUENCE_RETAINED_EXAMPLE_TOOL_IDS: &[&str] = &["setActiveExample"];
+pub const SEQUENCE_RETAINED_EXAMPLE_TOOL_IDS: &[&str] = &["setActiveExample", "exportSequence", "loadSequenceRequest"];
 const SEQUENCE_RETAINED_EXAMPLE_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] =
-    &[semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] }];
+    &[
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "exportSequence", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "loadSequenceRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    ];
 
 pub fn sequence_retained_example_command_admitted(command: &SequenceCommand) -> bool {
     match command {
         SequenceCommand::SetActiveExample(payload) => payload.example_id.len() <= SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_ID_BYTES,
+        SequenceCommand::ExportSequence(payload) => payload.format.len() <= 8,
+        SequenceCommand::LoadSequenceRequest(_) => true,
         _ => false,
     }
 }
@@ -710,7 +765,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
     _cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<semio_plugin::EditorApp<SequencePlayApp>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { command, .. } = *input;
+        let semio_plugin::retained_command::ArtifactCommandInputs { command, snapshot, context, .. } = *input;
         use semio_plugin::retained_command::ArtifactCommandWorkStep;
         if self.completed || self.cursor >= SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS || !sequence_retained_example_command_admitted(command) {
             return Err(Fault::new(
@@ -734,6 +789,13 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         self.completed = true;
         match command {
             SequenceCommand::SetActiveExample(payload) => set_active_example::emit(&payload.example_id).map(ArtifactCommandWorkStep::Complete),
+            SequenceCommand::LoadSequenceRequest(_) => Ok(ArtifactCommandWorkStep::Complete(Emit::effect(open_effect()))),
+            SequenceCommand::ExportSequence(payload) => {
+                let context = context.ok_or_else(|| sequence_fault("sequence.content.unavailable", "sequence-content-child-context-required"))?;
+                let german = context.view_state.as_deref().map(|view| view.locale == semio_ui_locale::Locale::De);
+                let host = sequence_host_snapshot_from_children(snapshot, context.children.as_ref())?;
+                Ok(ArtifactCommandWorkStep::Complete(Emit { effects: export_effects(&host, &payload.format, german)?, ..Default::default() }))
+            }
             _ => Err(sequence_fault("app.command.tool-mismatch", "sequence-example-route-rejected")),
         }
     
@@ -811,7 +873,7 @@ impl semio_framework::ToolJobFactory for SequenceRetainedExampleJobFactory {
     }
 
     fn execution_contract(&self) -> semio_framework::ToolExecutionContract {
-        semio_framework::ToolExecutionContract::resumable(SEQUENCE_RETAINED_EXAMPLE_RAW_BYTES, SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS, 1, 65_536, 7_500, 1, 1)
+        semio_framework::ToolExecutionContract::resumable(SEQUENCE_RETAINED_EXAMPLE_RAW_BYTES, SEQUENCE_RETAINED_EXAMPLE_MAXIMUM_UNITS, 1, 262_144, 7_500, 1, 1)
     }
 
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: SEQUENCE_RETAINED_EXAMPLE_RAW_BYTES, checkpoint_resume: true);

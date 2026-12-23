@@ -92,6 +92,7 @@ pub(super) struct RetainedComposite {
     /// 🔭️ World rectangle in view, composited first.
     pub priority:Option<[f64;4]>,
     base:Option<Base>,
+    changed:Option<(usize,[u32;4])>,
     canvas:Vec<u8>,
     masks:Vec<(RasterSourceLease,MaskLease)>,
     shown:usize,
@@ -109,6 +110,9 @@ impl RetainedComposite {
         if self.error.is_none()&&current==Some(&revision){return;}
         self.abandon();self.pending=true;self.error=None;self.progress=None;self.target=Some(revision);
     }
+    /// 🎯️ Says that `image` differs from the one it replaces only inside `rect` `[x0,y0,x1,y1]` of its pixels, so that
+    /// the next composite compares just that rectangle.
+    pub fn changed_within(&mut self,image:&Arc<PixelImage>,rect:[u32;4]){self.changed=Some((Arc::as_ptr(image) as usize,rect));}
     /// ♻️ Drops the job in flight and keeps what the next one can reuse; published tiles stay.
     fn abandon(&mut self){
         let Some(mut job)=self.job.take() else{return};
@@ -118,6 +122,8 @@ impl RetainedComposite {
     pub fn select(&mut self,view:View){if self.view!=view{self.abandon();self.view=view;self.output=None;self.image=None;self.base=None;self.built=None;self.target=None;self.pending=true;self.error=None;self.progress=None;}}
     pub fn cancel(&mut self){self.abandon();self.target=None;self.pending=false;self.error=None;self.progress=None;}
     pub fn progress_json(&self)->String{serde_json::json!({"pending":self.pending,"completed":self.progress.as_ref().map_or(0,|p|p.completed),"total":self.progress.as_ref().map_or(0,|p|p.total),"error":self.error}).to_string()}
+    /// 🫥️ What the job composites: a pixel layer whose picture has not arrived is transparent and a mask whose picture
+    /// has not arrived hides nothing, so one missing picture never fails the composite.
     fn input(&self,source:&[RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>>)->Result<RasterStackInput,String>{
         fn isolated(layers:&[RasterStackLayer],id:&str)->Option<RasterStackLayer>{
             for layer in layers{
@@ -149,11 +155,11 @@ impl RetainedComposite {
         }
         fn collect(layers:&mut [RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>>,images:&mut BTreeMap<String,semio_framework_pixels::retirement::RasterSourceLease>){
             for layer in layers{
-                if let Some(mask)=&layer.mask{if mask.enabled{if let Some(key)=&mask.image_key{if let Some(image)=buffers.get(key){images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}}}}
+                if let Some(mask)=&layer.mask{if mask.enabled{if let Some(key)=&mask.image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>layer.mask=None}}}}
                 match &mut layer.content{
                     RasterStackContent::Pixel {image_key,..}=>{
                         if image_key.is_none(){let key=RasterHost::layer_pixel_buffer_key(&layer.id);if buffers.contains_key(&key){*image_key=Some(key);}}
-                        if let Some(key)=image_key{if let Some(image)=buffers.get(key){images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}}
+                        if let Some(key)=image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>*image_key=None}}
                     }
                     RasterStackContent::Group(children)=>collect(children,buffers,images),
                     RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_)=>{}
@@ -172,7 +178,7 @@ impl RetainedComposite {
                 let mut job=RasterStackJob::new(self.input(layers,buffers)?);
                 self.masks.retain(|(image,_)|matches!(image,RasterSourceLease::Contiguous(RasterLease(image)) if buffers.values().any(|current|Arc::ptr_eq(current,image))));
                 job.seed_masks(self.masks.clone());
-                job.refresh(CompositeRefresh {plan:self.base.as_ref().map(|base|base.plan.clone()),stale:self.base.as_ref().map_or_else(Vec::new,|base|base.stale.clone()),view:self.priority,canvas:std::mem::take(&mut self.canvas)});
+                job.refresh(CompositeRefresh {plan:self.base.as_ref().map(|base|base.plan.clone()),stale:self.base.as_ref().map_or_else(Vec::new,|base|base.stale.clone()),view:self.priority,canvas:std::mem::take(&mut self.canvas),changed:self.changed});
                 self.job=Some(job);self.shown=0;self.adopted=false;
             }
             let job=self.job.as_mut().ok_or_else(||String::from("Compositing lost its job"))?;

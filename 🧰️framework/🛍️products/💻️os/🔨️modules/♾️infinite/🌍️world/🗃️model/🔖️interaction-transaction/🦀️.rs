@@ -582,13 +582,14 @@ pub struct WorldTerrainStroke {
     stamps: usize,
     revision: u64,
     brush_digest: u64,
+    limited: bool,
 }
 
 impl WorldTerrainStroke {
     pub fn new(first: [u32; 2], revision: u64, brush_digest: u64) -> Self {
         let mut samples = Vec::with_capacity(WORLD_TERRAIN_STROKE_CAPACITY);
         samples.push(first);
-        Self { samples, stamps: 1, revision, brush_digest }
+        Self { samples, stamps: 1, revision, brush_digest, limited: false }
     }
 
     pub fn is_current(&self, revision: u64, brush_digest: u64) -> bool {
@@ -599,20 +600,32 @@ impl WorldTerrainStroke {
         &self.samples
     }
 
-    /// 🎯 Retains spaced hits, including the exact release cell, within the expanded brush budget.
-    pub fn sample(&mut self, next: [u32; 2], radius: u32, released: bool) -> bool {
+    /// 🚧️ Whether the stroke reached the sample limit and was cut there.
+    pub fn limited(&self) -> bool {
+        self.limited
+    }
+
+    /// 🎯 Retains spaced hits, including the exact release cell, and cuts the stroke where the expanded brush budget ends.
+    pub fn sample(&mut self, next: [u32; 2], radius: u32, released: bool) {
         let [column, row] = self.samples[self.samples.len() - 1];
         let distance = column.abs_diff(next[0]).max(row.abs_diff(next[1]));
         let spacing = radius.div_ceil(2).max(1);
-        if distance == 0 || !released && distance < spacing {
-            return true;
+        if self.limited || distance == 0 || !released && distance < spacing {
+            return;
         }
-        self.stamps += distance.div_ceil(spacing) as usize;
-        if self.stamps > WORLD_TERRAIN_STROKE_CAPACITY {
-            return false;
+        let stamps = self.stamps + distance.div_ceil(spacing) as usize;
+        if stamps <= WORLD_TERRAIN_STROKE_CAPACITY {
+            self.stamps = stamps;
+            self.samples.push(next);
+            return;
         }
-        self.samples.push(next);
-        true
+        self.limited = true;
+        let reach = (WORLD_TERRAIN_STROKE_CAPACITY - self.stamps) as u32 * spacing;
+        if reach > 0 {
+            let along = |from: u32, to: u32| (from * (distance - reach) + to * reach + distance / 2) / distance;
+            self.samples.push([along(column, next[0]), along(row, next[1])]);
+            self.stamps = WORLD_TERRAIN_STROKE_CAPACITY;
+        }
     }
 }
 

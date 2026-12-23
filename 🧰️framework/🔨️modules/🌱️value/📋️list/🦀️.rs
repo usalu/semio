@@ -749,6 +749,16 @@ impl<T, const N: usize> PagedList<T, N> {
         count
     }
 
+    /// ✂️ Drops up to `maximum` plain items from the last occupied page in one move; the page keeps its backing until it is released.
+    pub fn drop_page_tail(&mut self, maximum: usize) -> usize where T: Copy {
+        let Some(index) = self.length.checked_sub(1) else { return 0 };
+        let Some(items) = self.leaf_mut(index) else { return 0 };
+        let count = items.len().min(maximum);
+        items.truncate(items.len() - count);
+        self.length -= count;
+        count
+    }
+
     /// ❄️ Appends one cold owner while admitting every backing allocation before it is made.
     pub fn try_push(&mut self, value: T) -> Result<(), PagedListError> {
         while !self.has_reserved_slot() {

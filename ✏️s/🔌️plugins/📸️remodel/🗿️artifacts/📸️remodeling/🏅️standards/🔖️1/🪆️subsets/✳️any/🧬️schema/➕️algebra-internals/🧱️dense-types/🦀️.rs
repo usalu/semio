@@ -11,32 +11,39 @@ pub struct Mat2 {
 impl Mat2 {
     pub const IDENTITY: Self = Self { cols: [[1.0, 0.0], [0.0, 1.0]] };
 
+    #[inline]
     pub fn new(a: f64, b: f64, c: f64, d: f64) -> Self {
         Self { cols: [[a, c], [b, d]] }
     }
 
     #[allow(clippy::should_implement_trait, reason = "value-semantics mul used pervasively as a plain method (not operator overload) by dependent crates outside this campaign wave's scope; renaming is a breaking API change")]
+    #[inline]
     pub fn mul(self, other: Self) -> Self {
         let entry = |row: usize, col: usize| self.cols[0][row] * other.cols[col][0] + self.cols[1][row] * other.cols[col][1];
         Self { cols: [[entry(0, 0), entry(1, 0)], [entry(0, 1), entry(1, 1)]] }
     }
 
+    #[inline]
     pub fn apply(self, v: (f64, f64)) -> (f64, f64) {
         (self.cols[0][0] * v.0 + self.cols[1][0] * v.1, self.cols[0][1] * v.0 + self.cols[1][1] * v.1)
     }
 
+    #[inline]
     pub fn det(self) -> f64 {
         self.cols[0][0] * self.cols[1][1] - self.cols[1][0] * self.cols[0][1]
     }
 
+    #[inline]
     pub fn trace(self) -> f64 {
         self.cols[0][0] + self.cols[1][1]
     }
 
+    #[inline]
     pub fn transpose(self) -> Self {
         Self::new(self.cols[0][0], self.cols[0][1], self.cols[1][0], self.cols[1][1])
     }
 
+    #[inline]
     pub fn inverse(self) -> Option<Self> {
         let d = self.det();
         if d.abs() < 1e-12 {
@@ -47,6 +54,7 @@ impl Mat2 {
     }
 
     /// 🧮️ Real eigenvalues (if any) of a 2x2 matrix via the characteristic polynomial `λ² - tr·λ + det = 0`.
+    #[inline]
     pub fn eigenvalues(self) -> Option<(f64, f64)> {
         let t = self.trace();
         let d = self.det();
@@ -66,54 +74,67 @@ impl Mat2 {
 pub struct VecD(pub Vec<f64>);
 
 impl VecD {
+    #[inline]
     pub fn zeros(n: usize) -> Self {
         Self(vec![0.0; n])
     }
 
+    #[inline]
     pub fn from_vec(data: Vec<f64>) -> Self {
         Self(data)
     }
 
+    #[inline]
     pub fn len(&self) -> usize {
         self.0.len()
     }
 
+    #[inline]
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
+    #[inline]
     pub fn get(&self, i: usize) -> f64 {
         self.0[i]
     }
 
+    #[inline]
     pub fn set(&mut self, i: usize, value: f64) {
         self.0[i] = value;
     }
 
+    #[inline]
     pub fn add_at(&mut self, i: usize, value: f64) {
         self.0[i] += value;
     }
 
+    #[inline]
     pub fn dot(&self, other: &Self) -> f64 {
         self.0.iter().zip(other.0.iter()).map(|(a, b)| a * b).sum()
     }
 
+    #[inline]
     pub fn scale(&self, s: f64) -> Self {
         Self(self.0.iter().map(|v| v * s).collect())
     }
 
+    #[inline]
     pub fn add(&self, other: &Self) -> Self {
         Self(self.0.iter().zip(other.0.iter()).map(|(a, b)| a + b).collect())
     }
 
+    #[inline]
     pub fn sub(&self, other: &Self) -> Self {
         Self(self.0.iter().zip(other.0.iter()).map(|(a, b)| a - b).collect())
     }
 
+    #[inline]
     pub fn norm2(&self) -> f64 {
         self.dot(self).sqrt()
     }
 
+    #[inline]
     pub fn norm_inf(&self) -> f64 {
         self.0.iter().fold(0.0_f64, |acc, v| acc.max(v.abs()))
     }
@@ -130,10 +151,12 @@ pub struct MatD {
 }
 
 impl MatD {
+    #[inline]
     pub fn zeros(rows: usize, cols: usize) -> Self {
         Self { rows, cols, data: vec![0.0; rows * cols] }
     }
 
+    #[inline]
     pub fn identity(n: usize) -> Self {
         let mut m = Self::zeros(n, n);
         for i in 0..n {
@@ -142,18 +165,22 @@ impl MatD {
         m
     }
 
+    #[inline]
     pub fn get(&self, row: usize, col: usize) -> f64 {
         self.data[row * self.cols + col]
     }
 
+    #[inline]
     pub fn set(&mut self, row: usize, col: usize, value: f64) {
         self.data[row * self.cols + col] = value;
     }
 
+    #[inline]
     pub fn add_at(&mut self, row: usize, col: usize, value: f64) {
         self.data[row * self.cols + col] += value;
     }
 
+    #[inline]
     pub fn transpose(&self) -> Self {
         let mut out = Self::zeros(self.cols, self.rows);
         for row in 0..self.rows {
@@ -181,6 +208,7 @@ impl MatD {
         out
     }
 
+    #[inline]
     pub fn mul_vec(&self, x: &VecD) -> VecD {
         assert_eq!(self.cols, x.len(), "mul_vec dimension mismatch");
         let mut out = VecD::zeros(self.rows);
@@ -195,6 +223,7 @@ impl MatD {
     }
 
     /// 🧮️ `Bᵀ D B` scaled by `weight`, accumulated into `self` — the element-stiffness Gauss-point kernel.
+    #[inline]
     pub fn add_triple_product(&mut self, b: &MatD, d: &MatD, weight: f64) {
         let btdb = b.transpose().matmul(d).matmul(b);
         for i in 0..self.data.len() {
@@ -263,33 +292,40 @@ impl Mat3d {
     pub const IDENTITY: Self = Self { cols: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]] };
 
     /// 🧭️ Rotation matrix from an orthonormal local basis, columns `(x, y, z)` expressed in global coordinates.
+    #[inline]
     pub fn from_axes(x: [f64; 3], y: [f64; 3], z: [f64; 3]) -> Self {
         Self { cols: [x, y, z] }
     }
 
+    #[inline]
     pub fn transpose(self) -> Self {
         Self { cols: [[self.cols[0][0], self.cols[1][0], self.cols[2][0]], [self.cols[0][1], self.cols[1][1], self.cols[2][1]], [self.cols[0][2], self.cols[1][2], self.cols[2][2]]] }
     }
 
     #[allow(clippy::should_implement_trait, reason = "value-semantics mul used pervasively as a plain method (not operator overload) by dependent crates outside this campaign wave's scope; renaming is a breaking API change")]
+    #[inline]
     pub fn mul(self, other: Self) -> Self {
         let entry = |row: usize, col: usize| self.cols[0][row] * other.cols[col][0] + self.cols[1][row] * other.cols[col][1] + self.cols[2][row] * other.cols[col][2];
         Self { cols: [[entry(0, 0), entry(1, 0), entry(2, 0)], [entry(0, 1), entry(1, 1), entry(2, 1)], [entry(0, 2), entry(1, 2), entry(2, 2)]] }
     }
 
+    #[inline]
     pub fn mul_vec3(self, v: [f64; 3]) -> [f64; 3] {
         [self.cols[0][0] * v[0] + self.cols[1][0] * v[1] + self.cols[2][0] * v[2], self.cols[0][1] * v[0] + self.cols[1][1] * v[1] + self.cols[2][1] * v[2], self.cols[0][2] * v[0] + self.cols[1][2] * v[1] + self.cols[2][2] * v[2]]
     }
 }
 
+#[inline]
 pub fn vec3d_sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
+#[inline]
 pub fn vec3d_length(v: [f64; 3]) -> f64 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
 }
 
+#[inline]
 pub fn vec3d_normalize(v: [f64; 3]) -> [f64; 3] {
     let len = vec3d_length(v);
     if len < 1e-12 {
@@ -298,6 +334,7 @@ pub fn vec3d_normalize(v: [f64; 3]) -> [f64; 3] {
     [v[0] / len, v[1] / len, v[2] / len]
 }
 
+#[inline]
 pub fn vec3d_cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }

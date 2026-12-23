@@ -1,5 +1,6 @@
 //! 📄️ (`Effect::RequestFileOpen` → one `importSnapshot {payload, name, chunk, chunkCount}` per `IMPORT_CHUNK_BYTES` page)
-//! 📥 Loads an imported puzzle 5d JSON file as the whole document (`Effect::LoadDocument`, outside history). The host's chunked inbound lane
+//! 📥 Loads an imported puzzle 5d JSON or zip file as the whole document (`Effect::LoadDocument`, outside history) and
+//! turns a glTF or GLB file into one new part (`create-part`, in history). The host's chunked inbound lane
 //! is reassembled by the framework before this action runs (`semio_framework::kernel::ImportStaging`, admitted in the
 //! SDK's `dispatch_action`), so the action reads ONE whole `payload`; an agent may hand the document inline as a
 //! inline `payload` object instead.
@@ -10,6 +11,10 @@ use semio_s_artifact_puzzle_5d_mut_any_8::editor::puzzle5d::entities::{Puzzle5dD
 
 
 
+use semio_s_artifact_puzzle_5d_mut_any_4::standards::v1::subsets::any::schema::mutations::create_part::create_part;
+use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::assembly::part_object;
+use semio_s_artifact_puzzle_5d_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::zip::v2_0::any as zip_in;
+use semio_s_plugin_puzzle_assembly::delivery::{part_name, upload, Upload};
 use semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES;
 use semio_framework_pack_json::Value;
 use semio_framework::kernel::Effect;
@@ -83,10 +88,43 @@ pub fn puzzle5d_load_document_effect(document: &semio_s_artifact_puzzle_5d_snaps
     Effect::LoadDocument { pack, spr }
 }
 
-/// 📥 Loads the imported document as the whole live document; every refusal publishes a named, localized notice and
-/// leaves the document and the history untouched.
+/// 📥 Imports one picked, dropped or inline file: a glTF part joins the document, a JSON or zip document replaces it;
+/// every refusal publishes a named, localized notice and leaves the document and the history untouched.
 pub fn import_snapshot(ctx: &mut Puzzle5dActionCtx<'_>, args: Option<&Value>) {
-    let outcome = args.ok_or(Puzzle5dImportFault::Payload).and_then(puzzle5d_import_value);
+    let Some(args) = args else { return refuse(ctx, Puzzle5dImportFault::Payload) };
+    let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
+    let lower = name.to_ascii_lowercase();
+    let picked = args.get(IMPORT_ARGUMENT_PAYLOAD).and_then(Value::as_str).filter(|payload| payload.starts_with("data:") || lower.ends_with(".gltf") || lower.ends_with(".glb"));
+    let Some(payload) = picked else {
+        return load_value(ctx, puzzle5d_import_value(args));
+    };
+    match upload(name, payload) {
+        Some(Upload::Part(bytes)) => import_part_bytes(ctx, name, &bytes),
+        Some(Upload::Archive(bytes)) if bytes.len() <= PUZZLE_IMPORT_TOTAL_BYTES => match zip_in::deserialize_bytes(&bytes) {
+            Ok(snapshot) => ctx.effects.push(puzzle5d_load_document_effect(&snapshot)),
+            Err(_) => refuse(ctx, Puzzle5dImportFault::Payload),
+        },
+        Some(Upload::Archive(_)) => refuse(ctx, Puzzle5dImportFault::Capacity),
+        Some(Upload::Document(text)) if text.len() <= PUZZLE_IMPORT_TOTAL_BYTES => load_value(ctx, puzzle5d_decode_document(&text)),
+        Some(Upload::Document(_)) => refuse(ctx, Puzzle5dImportFault::Capacity),
+        None => refuse(ctx, Puzzle5dImportFault::Payload),
+    }
+}
+
+/// 🧩️ One `create-part` for a picked glTF file, under an id no part holds.
+fn import_part_bytes(ctx: &mut Puzzle5dActionCtx<'_>, name: &str, bytes: &[u8]) {
+    if bytes.len() > PUZZLE_IMPORT_TOTAL_BYTES {
+        return refuse(ctx, Puzzle5dImportFault::Capacity);
+    }
+    let existing: Vec<&str> = ctx.scene.document.parts.iter().map(|part| part.id.as_str()).collect();
+    match part_object(&part_name(name), bytes, &existing) {
+        Ok(part) => ctx.artifact_mutations.push(create_part(part, None)),
+        Err(_) => refuse(ctx, Puzzle5dImportFault::Payload),
+    }
+}
+
+/// 🌱️ A decoded JSON root as the whole-document load it stands for.
+fn load_value(ctx: &mut Puzzle5dActionCtx<'_>, outcome: Result<Value, Puzzle5dImportFault>) {
     let document: Puzzle5dDocument = match outcome.and_then(|value| Puzzle5dDocument::from_value(semio_framework_pack_json::to_dsl_value(&value)).map_err(|_| Puzzle5dImportFault::Payload)) {
         Ok(document) => document,
         Err(fault) => return refuse(ctx, fault),

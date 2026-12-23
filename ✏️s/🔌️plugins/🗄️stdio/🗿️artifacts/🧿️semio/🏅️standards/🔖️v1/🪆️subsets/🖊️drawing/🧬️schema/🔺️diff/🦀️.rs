@@ -19,7 +19,7 @@ use semio_s_artifact_stdio_semio_base::schema::triples::NamedModified;
 
 
 
-use crate::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+use crate::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot};
 
 
 
@@ -83,6 +83,8 @@ pub struct DrawStyleDiff {
     pub stroke_width: Option<Option<f64>>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub opacity: Option<Option<f32>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub paint: Option<Option<DrawPaint>>,
 }
 //#endregion 🔖️StyleDiff
 
@@ -522,15 +524,15 @@ fn absorb_canvas_diff(a: &DrawCanvasDiff, b: &DrawCanvasDiff) -> DrawCanvasDiff 
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn apply_style_diff(style: &DrawStyle, diff: &DrawStyleDiff) -> DrawStyle {
-    DrawStyle { name: style.name.clone(), fill: diff.fill.unwrap_or(style.fill), stroke: diff.stroke.unwrap_or(style.stroke), stroke_width: diff.stroke_width.unwrap_or(style.stroke_width), opacity: diff.opacity.unwrap_or(style.opacity) }
+    DrawStyle { name: style.name.clone(), fill: diff.fill.unwrap_or(style.fill), stroke: diff.stroke.unwrap_or(style.stroke), stroke_width: diff.stroke_width.unwrap_or(style.stroke_width), opacity: diff.opacity.unwrap_or(style.opacity), paint: diff.paint.clone().unwrap_or_else(|| style.paint.clone()) }
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn inverse_style_diff(base: &DrawStyle, diff: &DrawStyleDiff) -> DrawStyleDiff {
-    DrawStyleDiff { fill: diff.fill.map(|_| base.fill), stroke: diff.stroke.map(|_| base.stroke), stroke_width: diff.stroke_width.map(|_| base.stroke_width), opacity: diff.opacity.map(|_| base.opacity) }
+    DrawStyleDiff { fill: diff.fill.map(|_| base.fill), stroke: diff.stroke.map(|_| base.stroke), stroke_width: diff.stroke_width.map(|_| base.stroke_width), opacity: diff.opacity.map(|_| base.opacity), paint: diff.paint.as_ref().map(|_| base.paint.clone()) }
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn absorb_style_diff(a: &DrawStyleDiff, b: &DrawStyleDiff) -> DrawStyleDiff {
-    DrawStyleDiff { fill: b.fill.or(a.fill), stroke: b.stroke.or(a.stroke), stroke_width: b.stroke_width.or(a.stroke_width), opacity: b.opacity.or(a.opacity) }
+    DrawStyleDiff { fill: b.fill.or(a.fill), stroke: b.stroke.or(a.stroke), stroke_width: b.stroke_width.or(a.stroke_width), opacity: b.opacity.or(a.opacity), paint: b.paint.clone().or_else(|| a.paint.clone()) }
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -777,8 +779,8 @@ pub fn sweep_a() -> SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas { width: 100.0, height: 50.0, background: Some(SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }) },
         styles: vec![
-            DrawStyle { name: "keep".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: Some(1.0), opacity: None },
-            DrawStyle { name: "gone".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 1.0, b: 0.0, a: 1.0 }), stroke_width: None, opacity: Some(0.5) },
+            DrawStyle { name: "keep".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: Some(1.0), opacity: None, paint: None },
+            DrawStyle { name: "gone".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 1.0, b: 0.0, a: 1.0 }), stroke_width: None, opacity: Some(0.5), paint: None },
         ],
         layers: vec![
             DrawLayer {
@@ -807,8 +809,8 @@ pub fn sweep_b() -> SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas { width: 200.0, height: 80.0, background: None },
         styles: vec![
-            DrawStyle { name: "keep".into(), fill: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke: Some(SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }), stroke_width: Some(3.0), opacity: Some(0.9) },
-            DrawStyle { name: "added".into(), fill: None, stroke: None, stroke_width: None, opacity: None },
+            DrawStyle { name: "keep".into(), fill: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke: Some(SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }), stroke_width: Some(3.0), opacity: Some(0.9), paint: None },
+            DrawStyle { name: "added".into(), fill: None, stroke: None, stroke_width: None, opacity: None, paint: None },
         ],
         layers: vec![
             DrawLayer {

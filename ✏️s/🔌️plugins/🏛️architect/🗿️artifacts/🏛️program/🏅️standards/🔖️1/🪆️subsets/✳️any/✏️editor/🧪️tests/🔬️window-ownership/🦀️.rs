@@ -26,7 +26,7 @@ use crate::{editor::architect::commands::element::add_element, editor::architect
 #[allow(unused_imports)]
 use crate::editor::architect::commands::example::set_active_example;
 #[allow(unused_imports)]
-use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::export_registers_csv, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request, editor::architect::commands::exchange::import_registers_csv, editor::architect::commands::exchange::import_registers_csv_request};
+use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request};
 #[allow(unused_imports)]
 use crate::editor::architect::commands::graph::node_graph_edit;
 #[allow(unused_imports)]

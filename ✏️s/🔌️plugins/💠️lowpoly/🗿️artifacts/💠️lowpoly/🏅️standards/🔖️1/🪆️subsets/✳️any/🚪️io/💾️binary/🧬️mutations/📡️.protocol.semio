@@ -72,7 +72,10 @@ field color array f32
 field radius f32
 field hardness f32
 field opacity f32
+field spacing f32
+field square u8
 field points array f32
+field surface u8
 record move-selection tag=19
 field object-id utf8
 field vertex-ids array varint
@@ -91,3 +94,24 @@ field factor array f32
 record set-vertex-positions tag=22
 field object-id utf8
 field positions bytes
+record create-group tag=24
+field index varint
+field id utf8
+field name utf8
+field members array utf8
+record delete-group tag=25
+field id utf8
+record rename-group tag=26
+field id utf8
+field new-name utf8
+record change-group-members tag=27
+field id utf8
+field members array utf8
+record reorder-paint-layer tag=24
+field object-id utf8
+field index varint
+field new-index varint
+record duplicate-paint-layer tag=25
+field object-id utf8
+field index varint
+field new-name utf8

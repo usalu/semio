@@ -3,6 +3,8 @@
 extern crate semio_os_kernel as protocol;
 
 //#region 🧩️Modules
+#[path = "../🧱️gallery/🦀️.rs"]
+pub mod gallery;
 #[cfg(test)]
 #[path = "🧪️tests/🧩️example/🦀️.rs"]
 mod art_lowpoly_hexagonal_cut_concrete_forest_left_tests;

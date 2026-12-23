@@ -107,6 +107,8 @@ export class DocumentBrowserActorReservation {
 
   reserve(): Promise<void> { return this.hub.activation.reserve(); }
   activate(socket: WebSocket): Promise<void> { return this.hub.activation.activate(socket); }
+  /** 📥️ The messages still waiting for the actor to be bound. */
+  retainedBeforeBinding(): readonly Uint8Array[] { return this.hub.session.pendingBackboneBeforeBinding; }
   installColdPair(owner: VerifiedColdDocumentPair, retainedBackbone?: readonly Uint8Array[]): Promise<void> { return this.hub.coldPair.installColdPair(owner, retainedBackbone); }
   refreshHostView(): void { this.hub.session.observeHostWindowRoster(); return this.hub.surfaces.refreshHostView(); }
   bindApprovalUndoIfMounted(): void { return this.hub.surfaces.bindApprovalUndoIfMounted(); }

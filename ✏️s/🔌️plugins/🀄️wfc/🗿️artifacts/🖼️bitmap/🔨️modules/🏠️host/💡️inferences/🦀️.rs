@@ -280,6 +280,21 @@ impl BitmapInferenceJob {
         self.operation
     }
 
+    /// 📍️ The stage the next turn works on.
+    pub fn stage(&self) -> BitmapInferenceStage {
+        self.stage
+    }
+
+    /// 🔇️ For solves whose previews and intermediate checkpoints nobody reads: only the result is published.
+    pub fn with_terminal_publications(mut self) -> Self {
+        self.publish_intermediate = false;
+        self
+    }
+
+    pub(crate) fn published(&self, child: engine::job::WfcJob<engine::grid2d::Grid2dTopology>) -> engine::job::WfcJob<engine::grid2d::Grid2dTopology> {
+        if self.publish_intermediate { child } else { child.with_terminal_publications() }
+    }
+
     fn snapshot(&self) -> &BitmapSnapshot {
         self.snapshot.as_ref().expect("live bitmap inference snapshot")
     }
@@ -366,7 +381,7 @@ impl BitmapInferenceJob {
     /// 👁️ A preview is due after enough units or time, and ends the turn only once the turn is spent or the time interval has passed, so a large turn keeps working.
     pub(crate) fn preview_now(&self, now_ms: u64, spent: bool) -> bool {
         let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
-        elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
+        self.publish_intermediate && (elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL))
     }
 
     /// 🧱️ Advances one bounded compilation stage.
@@ -433,7 +448,7 @@ impl BitmapInferenceJob {
                         self.stage = BitmapInferenceStage::Restore;
                     } else {
                         let child = engine::job::WfcJob::new(self.operation, model, topology, config, domains, Vec::new());
-                        self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
+                        self.child = Some(self.published(child));
                         self.stage = BitmapInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -591,7 +606,7 @@ impl BitmapInferenceJob {
         }
         self.cursor = 0;
         self.stage = BitmapInferenceStage::Decode;
-        self.stage_preview(context)
+        if self.publish_intermediate { self.stage_preview(context) } else { self.run(context) }
     }
 
     /// ⏭️ Runs the bounded compile, map and encode spans; a child or restore turn is requested, never taken here.
@@ -619,16 +634,22 @@ impl BitmapInferenceJob {
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
                         let (Some(model), Some(topology)) = (self.fresh_model.take(), self.topology.take()) else { return self.stage_fault(Vec::new()) };
                         let child = engine::job::WfcJob::new(self.operation, model, topology, self.snapshot().solver.job_config(), self.domains.take(), Vec::new());
-                        self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
+                        self.child = Some(self.published(child));
                         self.stage = BitmapInferenceStage::Solve;
-                        return self.stage_preview(context);
+                        if self.publish_intermediate {
+                            return self.stage_preview(context);
+                        }
+                        continue;
                     }
                     if self.restore_done {
-                        self.child = self.restore.as_mut().expect("restore job").take_job();
+                        self.child = self.restore.as_mut().expect("restore job").take_job().map(|child| self.published(child));
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
                         self.restore_done = false;
                         self.stage = BitmapInferenceStage::Solve;
-                        return self.stage_preview(context);
+                        if self.publish_intermediate {
+                            return self.stage_preview(context);
+                        }
+                        continue;
                     }
                     return BitmapInferenceJobRun::StepRestore;
                 }
@@ -674,7 +695,7 @@ impl BitmapInferenceJob {
     /// 📏️ Quotes the next close turn in the order the ladder spends them.
     fn close_demands(&self) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         let nested = |mut demand: semio_framework_value::RetirementDemand| -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-            demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "inference close depth overflow"))?;
+            demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "inference close depth overflow / Die Schließtiefe der Inferenz läuft über"))?;
             Ok(demand)
         };
         if self.publication.is_some() { return semio_s_plugin_wfc_engine::job::publication_retirement_demands(&self.publication); }
@@ -702,6 +723,33 @@ impl BitmapInferenceJob {
             });
         }
         Ok(semio_framework_value::RetirementDemand::default())
+    }
+}
+
+/// 🏁️ The end a child outcome reports, `None` while the search goes on.
+fn child_end_of(result: Option<&semio_framework_job::JobOutcomeBorrow<'_>>) -> Option<InferenceChildEnd> {
+    use engine::job::WfcFailureKind::{AttemptsExhausted, BacktrackBudgetExhausted, Unsatisfiable};
+    use semio_framework_job::JobOutcomeBorrow;
+    match result? {
+        JobOutcomeBorrow::Complete { .. } => Some(InferenceChildEnd::Complete),
+        JobOutcomeBorrow::Fault { detail, .. } => [Unsatisfiable, BacktrackBudgetExhausted, AttemptsExhausted].into_iter().find(|kind| engine::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed),
+        _ => None,
+    }
+}
+
+impl BitmapInferenceJob {
+    /// ⏩️ For terminal publications: the child only ever reports its end, so one turn drives it, and pages its result out, for as
+    /// long as the turn's grant pays for progress.
+    fn drive_child(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        loop {
+            let before = context.retained_grant();
+            let result = self.child.as_mut().expect("WFC child").step_value(context)?;
+            let ended = result.is_some();
+            self.child_end = child_end_of(result.as_ref());
+            if ended || before == context.retained_grant() || context.retained_grant().maximum_items == 0 || context.should_yield() || context.is_cancelled() {
+                return Ok(());
+            }
+        }
     }
 }
 
@@ -748,17 +796,13 @@ impl BitmapInferenceJob {
                 Ok(result)
             }
             BitmapInferenceJobRun::StepOutput => { self.encode_turn(context)?; Ok(None) }
+            BitmapInferenceJobRun::StepChild if !self.publish_intermediate => {
+                self.drive_child(context)?;
+                Ok(None)
+            }
             BitmapInferenceJobRun::StepChild => {
                 let result = self.child.as_mut().expect("WFC child").step_value(context)?;
-                let end = if matches!(result, Some(JobOutcomeBorrow::Complete { .. })) {
-                    Some(InferenceChildEnd::Complete)
-                } else {
-                    if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-            [engine::job::WfcFailureKind::Unsatisfiable, engine::job::WfcFailureKind::BacktrackBudgetExhausted, engine::job::WfcFailureKind::AttemptsExhausted].into_iter().find(|kind| engine::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed)
-        } else {
-            None
-        }
-                };
+                let end = child_end_of(result.as_ref());
                 if let Some(end) = end {
                     self.child_end = Some(end);
                     return Ok(None);
@@ -841,7 +885,7 @@ impl InteractiveJob for BitmapInferenceJob {
 
     fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
         use semio_framework_job::JobOutcomeKind;
-        let absent = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "inference outcome has no retained owner");
+        let absent = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "inference outcome has no retained owner / Das Inferenzergebnis hat keinen Besitzer");
         match descriptor.kind() {
             JobOutcomeKind::Yield => descriptor.yielded(),
             JobOutcomeKind::Cancelled => descriptor.cancelled(),
@@ -1026,8 +1070,7 @@ pub fn solve_with_job(snapshot: &BitmapSnapshot) -> Result<BitmapInferenceCommit
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &BitmapSnapshot, now_us: fn() -> Option<u64>) -> Result<BitmapInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<BitmapInferenceJob, BitmapInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
-    job.publish_intermediate = false;
+    let job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?.with_terminal_publications();
     let budget = headless_budget(snapshot);
     engine::job::run_headless_supervised(
         job,

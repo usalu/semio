@@ -186,6 +186,22 @@ pub struct WorldSelectionState {
 
     pub engagement_on_selection: bool,
 
+    pub engagement_gesture: bool,
+
+    pub shading: WorldShading,
+
+    /// 🫥️ `selection_json.marqueeVisibleOnly`: a component marquee takes only what the eye sees.
+    pub marquee_visible_only: bool,
+
+    /// 🖱️➰️ `selection_json.doubleClickAction`: what a double click on a picked edge or face dispatches.
+    pub double_click_action: Option<String>,
+
+    /// ⏱️ Time and screen point of the last plain primary release.
+    pub click_memory: Option<(f64, f32, f32)>,
+
+    /// 🖱️ The held press completed a double click, so its release is not a pick.
+    pub swallow_click: bool,
+
     pub marquee_preview_ids: Vec<String>,
 
     pub paint_stroke_active: bool,
@@ -246,6 +262,9 @@ pub struct WorldGumballState {
     /// ⚡️ `selection_json.gumballLiveDispatch`: the guest owns the mid-drag pose — a gesture streams its ticks and the host
     /// draws the guest's answer instead of a local preview (`🌐️World3dHost` `worldGumballStep`, live branch).
     pub gumball_live_dispatch: bool,
+
+    /// 🧭️ `selection_json.gumballFrame`: the orientation of the gumball axes, identity when the scene states none.
+    pub gumball_frame: [f32; 4],
 
     #[cfg(any(test, feature = "testkit"))]
     pub gumball_handle: Option<GumballHandle>,
@@ -487,6 +506,12 @@ impl WorldSelectionState {
             engagement_plane: WorldWorkingPlane::default(),
             engagement_drag: false,
             engagement_on_selection: false,
+            engagement_gesture: false,
+            shading: WorldShading::Shaded,
+            marquee_visible_only: false,
+            double_click_action: None,
+            click_memory: None,
+            swallow_click: false,
             provisional_instance_ids: HashSet::new(),
             highlighted_instance_ids: HashSet::new(),
             disabled_instance_ids: HashSet::new(),
@@ -506,6 +531,7 @@ impl WorldGumballState {
             transform_mode: "translate".into(),
             gumball_config: None,
             gumball_live_dispatch: false,
+            gumball_frame: [0.0, 0.0, 0.0, 1.0],
             #[cfg(any(test, feature = "testkit"))]
                         gumball_handle: None,
             #[cfg(any(test, feature = "testkit"))]
@@ -623,6 +649,79 @@ pub fn world3d_declares_action(session_state: &WorldSessionState, action_id: &st
     session_state.declared_action_ids.iter().any(|declared| declared == action_id)
 }
 
+/// 🌗️ How the surfaces of a world are painted; edges stay the scene's own `showEdges`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WorldShading {
+    #[default]
+    Shaded,
+    Wireframe,
+    XRay,
+    Orientation,
+}
+
+impl WorldShading {
+    /// 📖️ The selection lane's `shading` word, anything else being shaded.
+    pub fn from_wire(word: Option<&str>) -> Self {
+        match word {
+            Some("wireframe") => Self::Wireframe,
+            Some("xray") => Self::XRay,
+            Some("orientation") => Self::Orientation,
+            _ => Self::Shaded,
+        }
+    }
+
+    /// 🫥️ The factor on every surface's opacity, React's `worldShadingOpacityV1`.
+    pub fn opacity(self) -> f32 {
+        match self {
+            Self::Shaded | Self::Orientation => 1.0,
+            Self::Wireframe => 0.0,
+            Self::XRay => 0.35,
+        }
+    }
+}
+
+/// 🖱️ What one plain primary press or release of a mouse on a world surface does before it reaches the pick.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WorldClickStep {
+    Pass,
+    Swallow,
+    DoubleClick(String),
+}
+
+/// ⏱️ The two clicks of a double click lie within this time and distance.
+pub const WORLD_DOUBLE_CLICK_MS: f64 = 400.0;
+pub const WORLD_DOUBLE_CLICK_SLOP_PX: f32 = 4.0;
+
+/// 🖱️➰️ A second press on the edge or face just picked states the scene's double-click action and keeps both its press and
+/// its release from picking again; React reads the same field from the DOM's `dblclick`.
+pub fn world3d_click_step(selection_state: &mut WorldSelectionState, down: bool, now_ms: f64, x: f32, y: f32) -> WorldClickStep {
+    if !down {
+        if std::mem::take(&mut selection_state.swallow_click) {
+            return WorldClickStep::Swallow;
+        }
+        selection_state.click_memory = Some((now_ms, x, y));
+        return WorldClickStep::Pass;
+    }
+    let repeated = selection_state.click_memory.take().is_some_and(|(at, px, py)| now_ms - at <= WORLD_DOUBLE_CLICK_MS && (x - px).hypot(y - py) <= WORLD_DOUBLE_CLICK_SLOP_PX);
+    let component = matches!(selection_state.hovered_component_mode.as_deref(), Some("edge" | "face"));
+    match selection_state.double_click_action.as_ref().filter(|_| repeated && component) {
+        Some(action) => {
+            selection_state.swallow_click = true;
+            WorldClickStep::DoubleClick(action.clone())
+        }
+        None => WorldClickStep::Pass,
+    }
+}
+
+/// ⎋️ The id of the action Escape publishes on a drawing surface whose running gesture it cancels, React's
+/// `resolveGestureKeyV1`: only while the scene states a gesture and the window declares the action.
+pub const CANVAS_ESCAPE_ACTION_ID: &str = "canvasEscape";
+
+/// ⎋️ Whether Escape belongs to this surface's gesture.
+pub fn world3d_escape_cancels_gesture(session_state: &WorldSessionState, selection_state: &WorldSelectionState) -> bool {
+    selection_state.engagement_gesture && world3d_declares_action(session_state, CANVAS_ESCAPE_ACTION_ID)
+}
+
 /// 🎚️ Whether this surface may offer a transform gumball at all — true when its window kind declares
 /// at least one of the three verbs a gumball handle commits as.
 pub fn world3d_offers_transform_gumball(session_state: &WorldSessionState) -> bool {
@@ -639,6 +738,14 @@ pub fn world3d_transform_gumball_is_active(session: &WorldSessionState, gumball:
 #[path = "🫧️face-overlay-and-fit/🦀️.rs"]
 mod face_overlay_and_fit;
 pub use face_overlay_and_fit::*;
+
+#[path = "🔐️gumball-lock/🦀️.rs"]
+mod gumball_lock;
+pub use gumball_lock::*;
+
+#[path = "🫥️occlusion/🦀️.rs"]
+mod occlusion;
+pub use occlusion::*;
 
 #[path = "🪄️placeholder-mesh-and-gumball/🦀️.rs"]
 mod placeholder_mesh_and_gumball;

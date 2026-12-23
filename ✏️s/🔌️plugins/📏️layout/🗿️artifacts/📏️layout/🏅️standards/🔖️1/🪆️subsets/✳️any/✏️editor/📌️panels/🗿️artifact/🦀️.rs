@@ -16,6 +16,7 @@
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use crate::terminology::{card_name, LayoutLabels};
 use semio_s_artifact_layout_layout_editor_commands::{cards, ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
+use semio_s_artifact_layout_layout_engine::scene::thumbnails::{THUMBNAILS_PER_RENDER, page_thumbnail};
 use semio_s_artifact_layout_layout_model::{Frame, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::tree_item_desc;
@@ -189,6 +190,8 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
         }))
         .collect();
 
+    let mut budget = THUMBNAILS_PER_RENDER;
+
     PanelTreeBuilder::new(LAYOUT_DOCUMENT_ROOT)?
         .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[0], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.artifact.as_str())?), true, std::slice::from_ref(doc), |document| {
             layout_tree_item("layout-document.document.root", Label::data(document.name.clone()), Some(LAYOUT_DOCUMENT_SCHEMA.into()), Some("file-text".into()), None, None)
@@ -202,7 +205,7 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
                 page_row_id(&page.id),
                 Label::data(page.name.clone()),
                 page.parent_page_id.as_ref().map(|parent_id| format!("{}: {parent_id}", labels.parent.as_str())),
-                Some("file".into()),
+                page_thumbnail(doc, page, &mut budget).or_else(|| Some("file".into())),
                 Some(target),
                 None,
             )

@@ -31,10 +31,9 @@ impl GisMapViewerCamera {
 
 }
 
-/// 🎚️ Persisted local state for ONE concrete `gis2d-view-map` viewer window: its camera, and nothing
-/// else. Per WINDOW — two open map panes pan independently, and a read-only surface may not write the
-/// artifact lane at all.
-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Copy, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+/// 🎚️ Persisted local state for ONE concrete `gis2d-view-map` viewer window: its camera, hidden layers, render mode, vector style and
+/// level of detail. Per WINDOW — two open map panes look independently, and a read-only surface may not write the artifact lane at all.
+#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, semio_os_kernel::DslArtifact, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase", default)]
 #[cfg_attr(test, serde(rename_all = "camelCase", default))]
@@ -43,10 +42,22 @@ impl GisMapViewerCamera {
 pub struct GisMapViewerWindowConfig {
     #[dsl(block)]
     pub camera: GisMapViewerCamera,
+    pub hidden_layers: Vec<String>,
+    pub render_mode: String,
+    pub vector_style: String,
+    pub lod_mode: String,
+    pub layer_order: Vec<String>,
 }
 
-/// 🔺️ Sparse delta of the viewer window's retained state: the camera, only when a mutation changes it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+impl Default for GisMapViewerWindowConfig {
+    /// 🌍️ Every layer visible, raster and vector tiles combined, colored, automatic level of detail.
+    fn default() -> Self {
+        Self { camera: GisMapViewerCamera::default(), hidden_layers: Vec::new(), render_mode: "combined".into(), vector_style: "colored".into(), lod_mode: "automatic".into(), layer_order: Vec::new() }
+    }
+}
+
+/// 🔺️ Sparse delta of the viewer window's retained state: only the fields a mutation changes.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase", default)]
 #[cfg_attr(test, serde(rename_all = "camelCase", default))]
@@ -54,32 +65,64 @@ pub struct GisMapViewerWindowConfigDiff {
     #[value(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     pub camera: Option<GisMapViewerCamera>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
+    pub hidden_layers: Option<Vec<String>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
+    pub render_mode: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
+    pub vector_style: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
+    pub lod_mode: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
+    pub layer_order: Option<Vec<String>>,
 }
 
 impl protocol::MutationDiff<GisMapViewerWindowConfig> for GisMapViewerWindowConfigDiff {}
 
 impl protocol::ColdMutationDiff<GisMapViewerWindowConfig> for GisMapViewerWindowConfigDiff {
     fn absorb(&mut self, other: Self) {
-        if other.camera.is_some() {
-            self.camera = other.camera;
-        }
+        self.camera = other.camera.or(self.camera);
+        self.hidden_layers = other.hidden_layers.or_else(|| self.hidden_layers.take());
+        self.render_mode = other.render_mode.or_else(|| self.render_mode.take());
+        self.vector_style = other.vector_style.or_else(|| self.vector_style.take());
+        self.lod_mode = other.lod_mode.or_else(|| self.lod_mode.take());
+        self.layer_order = other.layer_order.or_else(|| self.layer_order.take());
     }
 
     fn apply(&self, unpublished: &mut GisMapViewerWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let base = &*unpublished;
-        *unpublished = GisMapViewerWindowConfig { camera: self.camera.unwrap_or(base.camera) };
+        *unpublished = GisMapViewerWindowConfig {
+            camera: self.camera.unwrap_or(base.camera),
+            hidden_layers: self.hidden_layers.clone().unwrap_or_else(|| base.hidden_layers.clone()),
+            render_mode: self.render_mode.clone().unwrap_or_else(|| base.render_mode.clone()),
+            vector_style: self.vector_style.clone().unwrap_or_else(|| base.vector_style.clone()),
+            lod_mode: self.lod_mode.clone().unwrap_or_else(|| base.lod_mode.clone()),
+            layer_order: self.layer_order.clone().unwrap_or_else(|| base.layer_order.clone()),
+        };
         Ok(())
     }
 }
 
 impl protocol::DiffAlgebra<GisMapViewerWindowConfig> for GisMapViewerWindowConfigDiff {
     fn is_empty(&self) -> bool {
-        self.camera.is_none()
+        *self == Self::default()
     }
 }
 
 impl protocol::ColdDiffAlgebra<GisMapViewerWindowConfig> for GisMapViewerWindowConfigDiff {
     fn inverse(&self, base: &GisMapViewerWindowConfig) -> Self {
-        Self { camera: self.camera.map(|_| base.camera) }
+        Self {
+            camera: self.camera.map(|_| base.camera),
+            hidden_layers: self.hidden_layers.as_ref().map(|_| base.hidden_layers.clone()),
+            render_mode: self.render_mode.as_ref().map(|_| base.render_mode.clone()),
+            vector_style: self.vector_style.as_ref().map(|_| base.vector_style.clone()),
+            lod_mode: self.lod_mode.as_ref().map(|_| base.lod_mode.clone()),
+            layer_order: self.layer_order.as_ref().map(|_| base.layer_order.clone()),
+        }
     }
 }

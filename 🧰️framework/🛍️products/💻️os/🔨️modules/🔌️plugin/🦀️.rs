@@ -24,6 +24,7 @@ pub use semio_plugin_instance_initialization::ephemeral as original_ephemeral;
 #[doc(hidden)]
 pub use semio_plugin_reactor_turn::ReactorTurnState;
 pub use semio_plugin_window_config::OriginalWindowOwnerRegistration;
+pub use semio_plugin_retained_command_operation::typed_operation::operation_ended_unpublished;
 
 #[cfg(test)] use semio_ui_locale::{Label, LabelText};
 
@@ -382,6 +383,7 @@ pub use app::{
     ScenePageSlots,
     scene_surface,
     scene_surface_from_pages,
+    scene_surface_within_limits,
     canvas_manifest_surface,
     canvas_manifest_raster_surface,
     CanvasManifest,
@@ -703,7 +705,7 @@ pub use semio_ui_declaration::ui::{
 /// from their owner `semio-ui-scene`.
 pub use semio_plugin_operation::ArtifactOperationProgress;
 pub use semio_ui_scene::{
-    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
+    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, BlockListBadge, BlockListPreview, block_list_window_slices, BLOCK_LIST_WINDOW_ROWS, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene, InkSignature, InkSignatureCommit, InkSignatureValue, INK_SIGNATURE_MAX_BYTES,
     NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dPaintTools, Paint2dGradientStop, Paint2dImageGrid, Paint2dViewAids, TableScene, TextEditorScene, TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayStyle, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
 };
 

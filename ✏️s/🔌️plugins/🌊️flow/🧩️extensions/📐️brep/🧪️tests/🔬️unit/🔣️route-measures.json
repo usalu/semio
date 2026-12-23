@@ -1,0 +1,12 @@
+{"cases":[
+ {"operator":"brep.measure.volume","key":"Volume","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.measure.area","key":"Area","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.measure.length","key":"Length","stepped":false,"inputs":{"geometry":{"shape":"spline"}}},
+ {"operator":"brep.measure.centerOfMass","key":"CenterOfMass","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.measure.massProperties","key":"MassProperties","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.measure.boundingBox","key":"BoundingBox","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.measure.classify","key":"ClassifyPoint","stepped":false,"inputs":{"solid":{"shape":"turned"},"point":[1,4,4]}},
+ {"operator":"brep.measure.closestPoint","key":"ClosestPoint","stepped":false,"inputs":{"geometry":{"shape":"turned"},"point":[9,9,9]}},
+ {"operator":"brep.measure.distance","key":"Distance","stepped":false,"inputs":{"a":{"shape":"turned"},"b":{"shape":"saddle"}}},
+ {"operator":"brep.measure.validate","key":"Validate","stepped":false,"inputs":{"geometry":{"shape":"turned"}}}
+]}

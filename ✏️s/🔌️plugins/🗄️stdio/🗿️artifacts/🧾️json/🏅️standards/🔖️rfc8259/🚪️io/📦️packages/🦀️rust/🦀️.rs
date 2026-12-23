@@ -25,6 +25,7 @@ pub use crate::standards::v_rfc8259::subsets::base::io::artifact_items_6::{nativ
 pub use crate::standards::v_rfc8259::subsets::base::io::artifact_items_7::{definition};
 pub use crate::standards::v_rfc8259::subsets::base::io::artifact_items_8::{formats};
 pub use crate::standards::v_rfc8259::subsets::base::io::artifact_items_9::{assembly, declaration, pilot_languages, pilot_subset_validators};
+pub use crate::standards::v_rfc8259::subsets::base::io::artifact_items_9::{carrier_entries, JsonCarrier};
 pub use crate::standards::v_rfc8259::subsets::base::io::artifact_items_10::{contribution};
 
 #[path = "🪞️mirror/🦀️.rs"]

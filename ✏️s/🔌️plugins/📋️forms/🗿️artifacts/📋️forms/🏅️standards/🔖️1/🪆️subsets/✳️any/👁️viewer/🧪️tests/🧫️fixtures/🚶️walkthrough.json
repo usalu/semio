@@ -1,0 +1,40 @@
+{
+  "definition": {
+    "welcome": { "title": "Hello", "button": "Begin" },
+    "steps": [
+      { "id": "s1", "title": "One", "blocks": [
+        { "id": "pet", "label": "Pet?", "kind": "boolean" },
+        { "id": "species", "label": "Species", "kind": "single", "options": [{ "value": "cat", "label": "Cat" }, { "value": "dog", "label": "Dog" }] },
+        { "id": "age", "label": "Age", "kind": "number" }
+      ] },
+      { "id": "s2", "title": "Two", "blocks": [] }
+    ]
+  },
+  "screens": ["welcome", "step:s1", "step:s2", "thanks"],
+  "conditions": [
+    { "expr": { "kind": "eq", "left": { "kind": "var", "name": "pet" }, "right": { "kind": "const", "value": true } }, "en": "“Pet?” is Yes", "de": "„Pet?“ Ja ist" },
+    { "expr": { "kind": "not", "expr": { "kind": "eq", "left": { "kind": "var", "name": "species" }, "right": { "kind": "const", "value": "cat" } } }, "en": "“Species” is not Cat", "de": "„Species“ nicht Cat ist" },
+    { "expr": { "kind": "greater", "left": { "kind": "var", "name": "age" }, "right": { "kind": "const", "value": 17 } }, "en": "“Age” is greater than 17", "de": "„Age“ größer als 17 ist" },
+    { "expr": { "kind": "less", "left": { "kind": "var", "name": "age" }, "right": { "kind": "const", "value": 5 } }, "en": "“Age” is less than 5", "de": "„Age“ kleiner als 5 ist" },
+    { "expr": { "kind": "contains", "left": { "kind": "var", "name": "gone" }, "right": { "kind": "const", "value": "x" } }, "en": "“gone” contains “x”", "de": "„gone“ „x“ enthält" },
+    { "expr": { "kind": "truthy", "expr": { "kind": "var", "name": "age" } }, "en": "“Age” is answered", "de": "„Age“ beantwortet ist" },
+    { "expr": { "kind": "not", "expr": { "kind": "truthy", "expr": { "kind": "var", "name": "age" } } }, "en": "“Age” is not answered", "de": "„Age“ nicht beantwortet ist" },
+    { "expr": { "kind": "and", "items": [ { "kind": "truthy", "expr": { "kind": "var", "name": "age" } }, { "kind": "or", "items": [ { "kind": "truthy", "expr": { "kind": "var", "name": "pet" } }, { "kind": "const", "value": false } ] } ] }, "en": "“Age” is answered and (“Pet?” is answered or never)", "de": "„Age“ beantwortet ist und („Pet?“ beantwortet ist oder nie)" },
+    { "expr": { "kind": "not", "expr": { "kind": "or", "items": [ { "kind": "const", "value": true }, { "kind": "truthy", "expr": { "kind": "var", "name": "pet" } } ] } }, "en": "not (always or “Pet?” is answered)", "de": "nicht (immer oder „Pet?“ beantwortet ist)" }
+  ],
+  "units": [
+    { "question": { "id": "q", "label": "Q", "kind": "text" }, "expect": [0] },
+    { "question": { "id": "q", "label": "Q", "kind": "single" }, "options": 65, "expect": [0, 30, 60] },
+    { "question": { "id": "q", "label": "Q", "kind": "multi" }, "options": 30, "expect": [0] },
+    { "question": { "id": "q", "label": "Q", "kind": "ranking" }, "options": 17, "expect": [0, 16] },
+    { "question": { "id": "q", "label": "Q", "kind": "matrix" }, "rows": 40, "expect": [0, 16, 32] },
+    { "question": { "id": "q", "label": "Q", "kind": "matrix" }, "expect": [0] }
+  ],
+  "positions": [
+    { "name": "next screen", "before": [0, 0], "request": { "screen": "1", "page": "0" }, "after": [1, 0] },
+    { "name": "back to the last page", "before": [2, 0], "request": { "screen": "1", "page": "last" }, "after": [1, 4294967295] },
+    { "name": "jump wins over the screen and starts at the first page", "before": [1, 3], "request": { "page": "0", "value": "3" }, "after": [3, 0] },
+    { "name": "page within the screen", "before": [1, 0], "request": { "page": "1" }, "after": [1, 1] },
+    { "name": "unreadable input keeps the place", "before": [2, 1], "request": { "screen": "x", "page": "-1", "value": "" }, "after": [2, 1] }
+  ]
+}

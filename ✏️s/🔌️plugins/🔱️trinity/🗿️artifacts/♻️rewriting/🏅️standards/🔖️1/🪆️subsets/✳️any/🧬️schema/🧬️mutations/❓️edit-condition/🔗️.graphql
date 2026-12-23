@@ -1,0 +1,2 @@
+# 🧬️ EditConditionInput owns its declared typed payload.
+input EditConditionInput { newCondition: String }

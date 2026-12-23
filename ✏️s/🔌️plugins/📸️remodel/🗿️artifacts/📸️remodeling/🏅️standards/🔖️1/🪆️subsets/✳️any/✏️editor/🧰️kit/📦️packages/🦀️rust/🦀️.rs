@@ -24,5 +24,11 @@ pub mod editor {
         pub mod terminology;
         #[path = "../../🦀️.rs"]
         pub mod kit;
+        #[path = "../../🔭️lens-estimates/🦀️.rs"]
+        pub mod lens_estimates;
+        #[path = "../../🛤️motion-paths/🦀️.rs"]
+        pub mod motion_paths;
+        #[path = "../../🎚️params/🦀️.rs"]
+        pub mod params;
     }
 }

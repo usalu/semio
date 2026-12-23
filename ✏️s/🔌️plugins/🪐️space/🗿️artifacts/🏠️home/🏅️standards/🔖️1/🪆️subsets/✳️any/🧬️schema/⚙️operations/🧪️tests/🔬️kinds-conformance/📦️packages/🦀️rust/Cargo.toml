@@ -52,6 +52,7 @@ semio-s-artifact-stdio-csv = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-s-space-core = { path = "../../../../../../../../../../../../🫀️catalog-documents/📦️packages/🦀️rust" }
 
 [dev-dependencies]
@@ -69,3 +70,4 @@ semio-framework-value-native-owned = { path = "../../../../../../../../../../../
 semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+zip = { version = "6", default-features = false, features = ["deflate"] }

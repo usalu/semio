@@ -10,7 +10,7 @@ import { encodeWindowActionInvocation } from "../../📨️window-invocation/�
 import { reloadRetainsActiveApp } from "../../🔐️identity-binding/🟦️.ts";
 import type { ShellCoreAfterDirectoryAndRoute } from "../../🛂️directory-route/🟦️.ts";
 import type { usePluginInstallCallbacks, usePluginLifecycleState } from "../🧱️lifecycle-state-and-install/🟦️.ts";
-import type { ExtensionLedgerEntry } from "../🧰️lifecycle-types/🟦️.ts";
+import { applyExtensionLedgerEventV1, commitExtensionLedgerEventV1, extensionInstallRefusalTextV1, readExtensionLedgerV1, type ExtensionLedgerEventV1 } from "../../../🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 
 /** 🔁 Builds the reload plugin callback and the space extension operation dispatcher. */
 export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef, installPlugin, dispatch, pluginSource, sessionRef, directoryHomeOwnerRef, backboneWorkerRef, retireDirectoryHomeOwner, core, contributorInstancesRef, hostMode, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, establishPrimarySession, primaryPluginId, pluginArtifactRebuiltAtRef, catalog, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef }: Pick<ReturnType<typeof usePluginLifecycleState>, "pluginOpInFlightRef" | "loadedPluginsRef" | "dispatch" | "pluginSource" | "sessionRef" | "directoryHomeOwnerRef" | "backboneWorkerRef" | "retireDirectoryHomeOwner" | "contributorInstancesRef" | "hostMode" | "pluginModuleUrlByIdRef" | "recordPluginArtifactRebuiltAt" | "establishPrimarySession" | "primaryPluginId" | "pluginArtifactRebuiltAtRef" | "catalog" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef"> & Pick<ReturnType<typeof usePluginInstallCallbacks>, "installPlugin"> & { readonly core: ShellCoreAfterDirectoryAndRoute }) {
@@ -183,11 +183,16 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
     [primaryPluginId, hostMode],
   );
   
-  const [extensionLedger, setExtensionLedger] = useState<readonly ExtensionLedgerEntry[]>([]);
+  const [extensionLedger, setExtensionLedger] = useState(() => readExtensionLedgerV1(core.scope.storage));
   const extensionLedgerRef = useRef(extensionLedger);
   extensionLedgerRef.current = extensionLedger;
   const extensionTargetById = useMemo(() => new Map(catalog.extensions.map((target) => [target.pluginId, target] as const)), [catalog]);
   const extensionIdSet = useMemo(() => new Set(catalog.extensions.map((target) => target.pluginId)), [catalog]);
+
+  const commitExtensionLedger = useCallback((change: ExtensionLedgerEventV1) => {
+    commitExtensionLedgerEventV1(core.scope.storage, change);
+    setExtensionLedger((ledger) => applyExtensionLedgerEventV1(ledger, change));
+  }, [core.scope.storage]);
 
   const dispatchSpaceExtensionOp = useCallback(async (action: string, args: Record<string, unknown>) => {
     const active = sessionRef.current;
@@ -207,157 +212,88 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
     } catch (error) {
     }
   }, []);
-  return { extensionTargetById, setExtensionLedger, dispatchSpaceExtensionOp, reloadPlugin, uninstallPlugin, extensionLedger, extensionLedgerRef, extensionIdSet };
+  return { extensionTargetById, commitExtensionLedger, dispatchSpaceExtensionOp, reloadPlugin, uninstallPlugin, extensionLedger, extensionLedgerRef, extensionIdSet };
 }
 
-/** 🧩 Builds the install, uninstall and enable extension callbacks. */
-export function useExtensionCallbacks({ extensionStoreUrl, extensionFetchAbortRef, pluginSource, pluginOpInFlightRef, dispatch, pluginModuleUrlByIdRef, extensionTargetById, setExtensionLedger, dispatchSpaceExtensionOp, extensionRoute, loadedPluginsRef, contributorInstancesRef, pluginArtifactRebuiltAtRef }: Pick<ReturnType<typeof usePluginLifecycleState>, "extensionStoreUrl" | "extensionFetchAbortRef" | "pluginSource" | "pluginOpInFlightRef" | "dispatch" | "pluginModuleUrlByIdRef" | "extensionRoute" | "loadedPluginsRef" | "contributorInstancesRef" | "pluginArtifactRebuiltAtRef"> & Pick<ReturnType<typeof usePluginReloadCallbacks>, "extensionTargetById" | "setExtensionLedger" | "dispatchSpaceExtensionOp">) {
-  /** 🧩️ Installs an extension package from a URL via the extension-store HTTP endpoint when
-   * available, loads its module into `loadedPlugins`, and records it on the durable ledger. */
+/** 🧩 Builds the install, uninstall and enable extension callbacks. An install goes to the extension store; the store's
+ * availability stream then loads or replaces the module, the same way for this window and every other one. */
+export function useExtensionCallbacks({ extensionStoreUrl, extensionFetchAbortRef, pluginSource, pluginOpInFlightRef, dispatch, pluginModuleUrlByIdRef, extensionTargetById, commitExtensionLedger, dispatchSpaceExtensionOp, extensionRoute, loadedPluginsRef, contributorInstancesRef, pluginArtifactRebuiltAtRef, showTransientNoticeRef, uiLocaleRef }: Pick<ReturnType<typeof usePluginLifecycleState>, "extensionStoreUrl" | "extensionFetchAbortRef" | "pluginSource" | "pluginOpInFlightRef" | "dispatch" | "pluginModuleUrlByIdRef" | "extensionRoute" | "loadedPluginsRef" | "contributorInstancesRef" | "pluginArtifactRebuiltAtRef"> & Pick<ReturnType<typeof usePluginReloadCallbacks>, "extensionTargetById" | "commitExtensionLedger" | "dispatchSpaceExtensionOp"> & Pick<ShellCoreAfterDirectoryAndRoute, "showTransientNoticeRef" | "uiLocaleRef">) {
+  /** 📒️ Records an installed extension on the ledger and the space document. */
+  const recordExtension = useCallback(
+    (extensionId: string, version: string, sourceUri: string, packageHash: string) => {
+      const entry = { extensionId, version, sourceUri, packageHash, enabled: true, extendsHost: extensionTargetById.get(extensionId)?.extends ?? "unscoped" };
+      commitExtensionLedger({ event: "recorded", entry });
+      void dispatchSpaceExtensionOp("installExtension", { ...entry });
+    },
+    [commitExtensionLedger, dispatchSpaceExtensionOp, extensionTargetById],
+  );
+
+  /** 🚫️ Says why a package was refused. */
+  const refuseExtension = useCallback((reason: string) => {
+    showTransientNoticeRef.current(extensionInstallRefusalTextV1(reason, uiLocaleRef.current === "de" ? "de" : "en"), "error", "extension.refused");
+  }, []);
+
+  /** 📮️ Hands one package to the store; answers the installed record, or throws the store's reason. */
+  const storeExtension = useCallback(
+    async (contentType: string, body: BodyInit) => {
+      const response = await fetch(extensionStoreUrl("/install"), { method: "POST", headers: { "content-type": contentType }, body, signal: extensionFetchAbortRef.current.signal });
+      const answer = (await response.json()) as { extensionId: string; version: string; packageHash?: string; error?: string };
+      if (!response.ok) throw new Error(answer.error ?? `${response.status}`);
+      return answer;
+    },
+    [extensionStoreUrl],
+  );
+
+  /** 🧩️ Installs an extension package from a URL through the store, or else the build's own module of that id. */
   const installExtension = useCallback(
     async (sourceUri: string) => {
       if (extensionRoute === undefined) return;
-      let extensionId = "";
-      let version = "0.0.0";
-      let moduleUrl = "";
-      let packageHash = "";
+      let refusal: string;
       try {
-        const response = await fetch(extensionStoreUrl("/install"), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ url: sourceUri }),
-          signal: extensionFetchAbortRef.current.signal,
-        });
-        if (!response.ok) {
-          const body = await response.text();
-          throw new Error(`extension store install failed (${response.status}): ${body}`);
-        }
-        const result = (await response.json()) as { extensionId: string; version: string; moduleUrl: string; packageHash?: string };
-        extensionId = result.extensionId;
-        version = result.version;
-        moduleUrl = result.moduleUrl;
-        packageHash = result.packageHash ?? "";
+        const installed = await storeExtension("application/json", JSON.stringify({ url: sourceUri }));
+        recordExtension(installed.extensionId, installed.version, sourceUri, installed.packageHash ?? "");
+        return;
       } catch (error) {
-        const guessedId = sourceUri.split("/").filter(Boolean).pop()?.replace(/\.sxt$/i, "") ?? "";
-        if (!guessedId) return;
-        extensionId = guessedId;
-        try {
-          moduleUrl = (await pluginSource.acquireModule(extensionId, undefined, { signal: extensionFetchAbortRef.current.signal })).moduleUrl;
-        } catch (resolveError) {
-          return;
-        }
+        refusal = error instanceof Error ? error.message : String(error);
       }
-      if (!extensionId || !moduleUrl) return;
-      if (pluginOpInFlightRef.current.has(extensionId)) return;
+      const extensionId = sourceUri.split("/").filter(Boolean).pop()?.replace(/\.sxt$/i, "") ?? "";
+      if (!extensionId || pluginOpInFlightRef.current.has(extensionId)) return;
       pluginOpInFlightRef.current.add(extensionId);
-      dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "installing" });
       try {
+        const { moduleUrl } = await pluginSource.acquireModule(extensionId, undefined, { signal: extensionFetchAbortRef.current.signal });
+        dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "installing" });
         const handle = await loadPluginModuleResilient(extensionId, moduleUrl);
         if (!handle) {
           dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "failed" });
+          refuseExtension(refusal);
           return;
         }
         pluginModuleUrlByIdRef.current.set(extensionId, moduleUrl);
         dispatch({ type: "UPSERT_LOADED_PLUGIN", value: { handle, manifest: handle.manifest } });
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "loaded" });
         dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: extensionId, value: "loaded" });
-        const extendsHost = extensionTargetById.get(extensionId)?.extends ?? "unscoped";
-        const entry: ExtensionLedgerEntry = {
-          extensionId,
-          version: handle.manifest.version || version,
-          sourceUri,
-          packageHash,
-          enabled: true,
-          extendsHost,
-        };
-        setExtensionLedger((prev) => {
-          const next = prev.filter((existing) => existing.extensionId !== extensionId);
-          next.push(entry);
-          return next;
-        });
-        void dispatchSpaceExtensionOp("installExtension", {
-          extensionId: entry.extensionId,
-          version: entry.version,
-          sourceUri: entry.sourceUri,
-          packageHash: entry.packageHash,
-          enabled: entry.enabled,
-        });
+        recordExtension(extensionId, handle.manifest.version, sourceUri, "");
+      } catch {
+        refuseExtension(refusal);
       } finally {
         pluginOpInFlightRef.current.delete(extensionId);
       }
     },
-    [dispatchSpaceExtensionOp, extensionTargetById, pluginSource, extensionRoute],
+    [storeExtension, recordExtension, refuseExtension, pluginSource, extensionRoute],
   );
 
   /** 🧩️ Installs an extension package from a local `.sxt` / `.semio` file via the extension store. */
   const installExtensionFromFile = useCallback(
     async (file: File) => {
       if (extensionRoute === undefined) return;
-      let extensionId = "";
-      let version = "0.0.0";
-      let moduleUrl = "";
-      let packageHash = "";
       try {
-        const bytes = await file.arrayBuffer();
-        const response = await fetch(extensionStoreUrl("/install"), {
-          method: "POST",
-          headers: { "content-type": "application/octet-stream" },
-          body: bytes,
-          signal: extensionFetchAbortRef.current.signal,
-        });
-        if (!response.ok) {
-          const body = await response.text();
-          throw new Error(`extension store install failed (${response.status}): ${body}`);
-        }
-        const result = (await response.json()) as { extensionId: string; version: string; moduleUrl: string; packageHash?: string };
-        extensionId = result.extensionId;
-        version = result.version;
-        moduleUrl = result.moduleUrl;
-        packageHash = result.packageHash ?? "";
+        const installed = await storeExtension("application/octet-stream", await file.arrayBuffer());
+        recordExtension(installed.extensionId, installed.version, `file:${file.name}`, installed.packageHash ?? "");
       } catch (error) {
-        return;
-      }
-      if (!extensionId || !moduleUrl) return;
-      if (pluginOpInFlightRef.current.has(extensionId)) return;
-      pluginOpInFlightRef.current.add(extensionId);
-      dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "installing" });
-      const sourceUri = `file:${file.name}`;
-      try {
-        const handle = await loadPluginModuleResilient(extensionId, moduleUrl);
-        if (!handle) {
-          dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "failed" });
-          return;
-        }
-        pluginModuleUrlByIdRef.current.set(extensionId, moduleUrl);
-        dispatch({ type: "UPSERT_LOADED_PLUGIN", value: { handle, manifest: handle.manifest } });
-        dispatch({ type: "SET_PLUGIN_STATUS", pluginId: extensionId, value: "loaded" });
-        dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: extensionId, value: "loaded" });
-        const extendsHost = extensionTargetById.get(extensionId)?.extends ?? "unscoped";
-        const entry: ExtensionLedgerEntry = {
-          extensionId,
-          version: handle.manifest.version || version,
-          sourceUri,
-          packageHash,
-          enabled: true,
-          extendsHost,
-        };
-        setExtensionLedger((prev) => {
-          const next = prev.filter((existing) => existing.extensionId !== extensionId);
-          next.push(entry);
-          return next;
-        });
-        void dispatchSpaceExtensionOp("installExtension", {
-          extensionId: entry.extensionId,
-          version: entry.version,
-          sourceUri: entry.sourceUri,
-          packageHash: entry.packageHash,
-          enabled: entry.enabled,
-        });
-      } finally {
-        pluginOpInFlightRef.current.delete(extensionId);
+        refuseExtension(error instanceof Error ? error.message : String(error));
       }
     },
-    [dispatchSpaceExtensionOp, extensionTargetById, extensionRoute],
+    [storeExtension, recordExtension, refuseExtension, extensionRoute],
   );
 
   /** 🧩️ Unloads an extension, drops it from the ledger, and best-effort asks the store / space
@@ -376,7 +312,7 @@ export function useExtensionCallbacks({ extensionStoreUrl, extensionFetchAbortRe
           pluginModuleUrlByIdRef.current.delete(extensionId);
           pluginArtifactRebuiltAtRef.current.delete(extensionId);
         }
-        setExtensionLedger((prev) => prev.filter((entry) => entry.extensionId !== extensionId));
+        commitExtensionLedger({ event: "forgotten", extensionId });
         void dispatchSpaceExtensionOp("uninstallExtension", { extensionId });
         try {
           await fetch(extensionStoreUrl(`/install?extensionId=${encodeURIComponent(extensionId)}`), { method: "DELETE", signal: extensionFetchAbortRef.current.signal });
@@ -385,33 +321,16 @@ export function useExtensionCallbacks({ extensionStoreUrl, extensionFetchAbortRe
         pluginOpInFlightRef.current.delete(extensionId);
       }
     },
-    [dispatchSpaceExtensionOp, extensionRoute],
+    [commitExtensionLedger, dispatchSpaceExtensionOp, extensionRoute],
   );
 
   /** 🧩️ Toggles whether an installed extension's contributions are pushed to host plugins. */
   const setExtensionEnabled = useCallback(
     async (extensionId: string, enabled: boolean) => {
-      setExtensionLedger((prev) => {
-        const existing = prev.find((entry) => entry.extensionId === extensionId);
-        if (existing) {
-          return prev.map((entry) => (entry.extensionId === extensionId ? { ...entry, enabled } : entry));
-        }
-        const target = extensionTargetById.get(extensionId);
-        return [
-          ...prev,
-          {
-            extensionId,
-            version: "0.0.0",
-            sourceUri: "",
-            packageHash: "",
-            enabled,
-            extendsHost: target?.extends ?? "unscoped",
-          },
-        ];
-      });
+      commitExtensionLedger({ event: "enabledSet", extensionId, enabled, extendsHost: extensionTargetById.get(extensionId)?.extends ?? "unscoped" });
       void dispatchSpaceExtensionOp("setExtensionEnabled", { extensionId, enabled });
     },
-    [dispatchSpaceExtensionOp, extensionTargetById],
+    [commitExtensionLedger, dispatchSpaceExtensionOp, extensionTargetById],
   );
   return { installExtension, installExtensionFromFile, uninstallExtension, setExtensionEnabled };
 }

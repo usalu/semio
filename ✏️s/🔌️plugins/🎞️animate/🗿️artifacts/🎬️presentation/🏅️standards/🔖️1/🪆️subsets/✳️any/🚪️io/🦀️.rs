@@ -31,10 +31,11 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                 vec![
                     serializer_entry::<PresentationSnapshot, export::json::v_rfc8259::any::PresentationIntoJson>(ANIMATE_DIALECT),
                     deserializer_entry::<PresentationSnapshot, import::json::v_rfc8259::any::JsonIntoPresentation>(ANIMATE_DIALECT),
-                    serializer_entry::<PresentationSnapshot, export::pdf::v1_4::any::PresentationIntoPdf>(ANIMATE_DIALECT),
-                    deserializer_entry::<PresentationSnapshot, import::pdf::v1_4::any::PdfIntoPresentation>(ANIMATE_DIALECT),
                     serializer_entry::<PresentationSnapshot, export::txt::v_utf_8::any::PresentationIntoTxt>(ANIMATE_DIALECT),
                     deserializer_entry::<PresentationSnapshot, import::txt::v_utf_8::any::TxtIntoPresentation>(ANIMATE_DIALECT),
+                    serializer_entry::<PresentationSnapshot, super::presentation_into_semio_presentation::PresentationIntoSemioPresentation>(ANIMATE_DIALECT),
+                    deserializer_entry::<PresentationSnapshot, super::semio_presentation_into_presentation::SemioPresentationIntoPresentation>(ANIMATE_DIALECT),
+                    serializer_entry::<PresentationSnapshot, super::presentation_into_semio_document::PresentationIntoSemioDocument>(ANIMATE_DIALECT),
                 ]
             })
             .as_slice()
@@ -52,6 +53,19 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+//#region 🔖️Hubs
+#[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📽️presentation/🦀️.rs"]
+pub mod presentation_into_semio_presentation;
+#[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📑️document/🦀️.rs"]
+pub mod presentation_into_semio_document;
+#[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📽️presentation/🦀️.rs"]
+pub mod semio_presentation_into_presentation;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️hubs/🦀️.rs"]
+mod hub_tests;
+//#endregion 🔖️Hubs
 
 //#region 🔖️MediaCodec
 /// 🖼️ Encodes a portable title card through the shared XML/SVG model.

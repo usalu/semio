@@ -128,3 +128,23 @@ describe("text editor value source", () => {
     expect(textEditorValueSourceActionV1(settings, { controllerId: "child", action: "undo" })).toMatchObject({ kind: "dispatch", action: { controllerId: fixture.settings.editControllerId, action: "undo" } });
   });
 });
+
+describe("text editor value source above one action", () => {
+  const settings = { ...fixture.settings, commit: "change" as const, editArgument: "valueJsonChunks", editEncoding: "json-chunks" as const, editMaximumBytes: 1024, editImportMaximumBytes: 200_000, editArguments: { key: "question" } };
+  const commit = (text: string) => textEditorValueSourceActionV1(settings, { controllerId: "child", action: "textEdit", args: { text } });
+
+  it("sends the encoded value as one import envelope that joins back to the text", () => {
+    const text = "ä🧱".repeat(20_000);
+    const result = commit(text);
+    if (result.kind !== "import") throw new Error("Expected an import envelope");
+    const args = result.actions.map((action) => action.args as { key: string; name: string; chunk: number; chunkCount: number; payload: string });
+    expect(args.length).toBeGreaterThan(1);
+    expect(args.map((entry) => entry.chunk)).toEqual(args.map((_, index) => index));
+    expect(args.every((entry) => entry.key === "question" && entry.name === "answer.json" && entry.chunkCount === args.length)).toBe(true);
+    expect(JSON.parse(args.map((entry) => entry.payload).join(""))).toBe(text);
+  });
+
+  it("refuses what exceeds the declared import bound", () => {
+    expect(commit("x".repeat(200_000))).toEqual({ kind: "refused", reason: "source-too-large" });
+  });
+});

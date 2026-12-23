@@ -96,7 +96,7 @@ async fn editor_utilities_and_the_data_panel_project_the_mounted_artifact() {
     use crate::artifact::editor::gis3d::{create_gis3d_app, terrain_data};
     use crate::context;
     let declaration = create_gis3d_app();
-    for (id, _, _, _) in UTILITIES {
+    for (id, ..) in UTILITIES {
         assert!(declaration.utilities.iter().any(|utility| utility.id == id && utility.allows_actions_while_active));
     }
     let mut mounted = app().await;
@@ -116,6 +116,12 @@ async fn editor_utilities_and_the_data_panel_project_the_mounted_artifact() {
     let interaction: Value = serde_json::from_str(scene.interaction_json.as_deref().expect("interaction lane")).unwrap();
     assert_eq!(interaction["terrainMovePosition"]["action"], "moveOverlayPosition");
     assert!(interaction.get("terrainBrush").is_none());
+    view.active_utility_id = Some("terrainMeasure".into());
+    view.active_utility_by_window_id.insert(GIS3D_PLAY_WINDOW_MAIN.into(), view.active_utility_id.clone());
+    let body = context::render_at(&mut mounted, GIS3D_PLAY_BODY_COMPOSITE, &view).await;
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<World3dScene>(&body).expect("terrain editor scene");
+    let interaction: Value = serde_json::from_str(scene.interaction_json.as_deref().expect("interaction lane")).unwrap();
+    assert_eq!(interaction, serde_json::json!({"activeUtility": "terrainMeasure"}));
     let sections = view.for_panel();
     for section in [semio_framework::UiRefreshSection::Measures, semio_framework::UiRefreshSection::Tools] {
         let body = context::render_at(&mut mounted, section.body_key(), &sections).await;
@@ -138,6 +144,9 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use serde::{Deserialize, Serialize};
 use crate::artifact::editor::gis3d::modes::view::windows::terrain::config::*;
 use semio_os_kernel::{ColdMutation, Mutation};
+use crate::artifact::editor::gis3d::modes::view::windows::terrain::GIS3D_PLAY_BODY_COMPOSITE;
+use semio_plugin::World3dScene;
+use serde_json::{Value, json};
 
 #[test]
 fn gis3d_config_json_requires_the_camera_field_and_rejects_unknown_fields() {
@@ -159,7 +168,6 @@ async fn gis3d_config_default_uses_automatic_framing() {
 fn gis3d_camera_returns_to_the_overview_after_a_geographic_frame_change() {
     use crate::artifact::schema::terrain_descriptor::{TerrainDescriptorJson, TerrainOverlays, TerrainProjectOrigin};
     use crate::artifact::standards::v1::subsets::any::io::text::snapshot::terrain_camera_frame;
-    use serde_json::{Value, json};
 
     let mut descriptor = TerrainDescriptorJson {
         schema: "gis.terrain".into(),
@@ -185,9 +193,37 @@ async fn gis3d_config_dsl_round_trips_default_and_populated() {
     let populated = GisTerrainWindowConfig {
         camera_json: r#"{"position":[1.0,2.0,3.0]}"#.into(),
         brush: Some(TerrainBrushSettings { radius: 7, elevation_step_millimetres: 31, smooth_strength: 65 }),
+        display: Some(TerrainDisplaySettings { mode: "slope".into(), ramp: "viridis".into(), sun_azimuth_degrees: 135, sun_altitude_degrees: 30 }),
     };
     semio_os_store_test_support::assert_dsl_round_trip(&populated);
     semio_os_store_test_support::assert_dsl_pack_equivalence(&populated);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_window_keeps_its_display_choice_and_fit_view_restores_the_framing_camera() {
+    use crate::artifact::editor::gis3d::commands::view::set_camera;
+    use crate::context::{app, close, dispatch, render};
+    use crate::artifact::editor::gis3d::{Gis3dCommand, Gis3dPlayApp};
+    use semio_plugin::ArtifactEditor;
+
+    let mut running = app().await;
+    let document = running.snapshot().expect("document");
+    let decode = |json: &str| semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<World3dScene>(json).expect("terrain scene");
+    let framed = decode(&render(&mut running, GIS3D_PLAY_BODY_COMPOSITE).await);
+    for (key, value) in [("mode", json!("slope")), ("ramp", json!("viridis")), ("sunAzimuthDegrees", json!(135)), ("sunAltitudeDegrees", json!(30))] {
+        let mut args = Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&json!({ key: value }).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()));
+        let command = Gis3dPlayApp::command_from_action("configureTerrainDisplay", &mut args, &mut None).expect("display action");
+        dispatch(&mut running, command).await;
+    }
+    dispatch(&mut running, Gis3dCommand::SetCamera(set_camera::SetCamera { camera_json: r#"{"position":[1.0,2.0,3.0]}"#.into() })).await;
+    dispatch(&mut running, Gis3dCommand::FitTerrainView(crate::artifact::editor::gis3d::commands::view::fit_terrain_view::FitTerrainView {})).await;
+    let fitted = decode(&render(&mut running, GIS3D_PLAY_BODY_COMPOSITE).await);
+    let terrain: Value = serde_json::from_str(fitted.terrain_json.as_deref().expect("terrain lane")).expect("terrain JSON");
+    assert_eq!([terrain["displayMode"].as_str(), terrain["colorRamp"].as_str()], [Some("slope"), Some("viridis")]);
+    assert_eq!([terrain["sunAzimuthDegrees"].as_u64(), terrain["sunAltitudeDegrees"].as_u64()], [Some(135), Some(30)]);
+    assert_eq!(fitted.camera_json, framed.camera_json);
+    assert_eq!(running.snapshot().expect("document after"), document);
+    close(&mut running);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -199,6 +235,33 @@ async fn gis3d_config_operation_backwards_restores_the_pre_operation_snapshot() 
     let backwards = operation.inverse(&base).expect("valid retained mutation inverse fixture");
     assert_eq!(backwards, vec![GisTerrainWindowConfigMutation::SetCamera(SetCamera { camera_json: base.camera_json.clone() })]);
     assert_eq!(semio_os_kernel::apply_diff_cold(backwards[0].diff(&next).diff(), &next).expect("restore"), base);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn terrain_display_mutation_applies_reverses_and_refuses_the_shared_fixture_settings() {
+    use semio_os_kernel::{OpBinary, OpText};
+
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🏔️terrain/🎨️display/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let base = GisTerrainWindowConfig { camera_json: "{}".into(), ..Default::default() };
+    let settings = |row: &Value| TerrainDisplaySettings {
+        mode: row["mode"].as_str().unwrap().into(),
+        ramp: row["ramp"].as_str().unwrap().into(),
+        sun_azimuth_degrees: row["sunAzimuthDegrees"].as_u64().unwrap() as u32,
+        sun_altitude_degrees: row["sunAltitudeDegrees"].as_u64().unwrap() as u32,
+    };
+    for row in fixture["settings"]["accepted"].as_array().unwrap() {
+        let operation = GisTerrainWindowConfigMutation::SetTerrainDisplay(SetTerrainDisplay { display: Some(settings(row)) });
+        let next = semio_os_kernel::apply_diff_cold(operation.diff(&base).diff(), &base).expect("apply");
+        assert_eq!(next.display, Some(settings(row)));
+        assert_eq!(GisTerrainWindowConfigMutation::parse_op(&operation.print_op()).unwrap(), operation);
+        assert_eq!(GisTerrainWindowConfigMutation::decode_op(&operation.encode_op().unwrap()).unwrap(), operation);
+        let backwards = operation.inverse(&base).expect("inverse");
+        assert_eq!(semio_os_kernel::apply_diff_cold(backwards[0].diff(&next).diff(), &next).expect("restore"), base);
+    }
+    for row in fixture["settings"]["rejected"].as_array().unwrap() {
+        let operation = GisTerrainWindowConfigMutation::SetTerrainDisplay(SetTerrainDisplay { display: Some(settings(row)) });
+        assert!(semio_os_kernel::apply_diff_cold(operation.diff(&base).diff(), &base).map_or(true, |next| next == base), "{row}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]

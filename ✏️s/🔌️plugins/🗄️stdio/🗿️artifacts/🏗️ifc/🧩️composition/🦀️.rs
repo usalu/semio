@@ -24,8 +24,79 @@ pub fn contribution() -> semio_s_artifact_stdio_contract::ArtifactContribution {
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
     let assembly = semio_s_artifact_stdio_contract::runtime_assembly("ifc", semio_s_artifact_stdio_ifc::definition()?, declaration)?;
     semio_os_kernel::io::io_mechanism::io_register(semio_s_artifact_stdio_ifc_4x3::native_exchange::io_entries()).map_err(|error| semio_plugin::PluginAssemblyError::new("ifc.exchange-registration", error.to_string()))?;
+    semio_s_artifact_stdio_contract::register_io_entries("ifc", carrier_entries())?;
     Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ An `.ifc` file declaring the IFC4 schema.
+pub struct Ifc4Carrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for Ifc4Carrier {
+    type Snapshot = semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::IFC_4;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot>, String> {
+        semio_s_artifact_stdio_contract::carrier::bounded_nesting(bytes, b'\'', None, 256)?;
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        let document = semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::decode_ifc4_document(bytes)?;
+        let diagnostics = if text.contains("/*") { vec![semio_s_artifact_stdio_contract::carrier::loss("stdio.part21.comments", "comments are dropped")] } else { Vec::new() };
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::from_part21_document(semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::STDIO_IFC_DOCUMENT_SCHEMA, &document), diagnostics })
+    }
+    fn encode(snapshot: &semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::encode_ifc4_document(&semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::to_part21_document(snapshot)).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
+    }
+}
+
+/// 🚚️ An `.ifc` file declaring the IFC4X3 schema.
+pub struct Ifc4x3Carrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for Ifc4x3Carrier {
+    type Snapshot = semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::IFC_4X3;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot>, String> {
+        semio_s_artifact_stdio_contract::carrier::bounded_nesting(bytes, b'\'', None, 256)?;
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        let snapshot = semio_s_artifact_stdio_ifc_4x3::io::parse_ifc4x3_step(text).map_err(|error| error.to_string())?;
+        let diagnostics = if text.contains("/*") { vec![semio_s_artifact_stdio_contract::carrier::loss("stdio.part21.comments", "comments are dropped")] } else { Vec::new() };
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: snapshot, diagnostics })
+    }
+    fn encode(snapshot: &semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        semio_s_artifact_stdio_ifc_4x3::io::write_ifc4x3_step(snapshot).map(|text| semio_s_artifact_stdio_contract::carrier::Carried::clean(text.into_bytes())).map_err(|error| error.to_string())
+    }
+}
+
+/// 🚚️ An `.ifc` file declaring the IFC2X3 schema.
+pub struct Ifc2x3Carrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for Ifc2x3Carrier {
+    type Snapshot = semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::Ifc2x3Snapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::IFC_2X3;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Semantic;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::Ifc2x3Snapshot>, String> {
+        semio_s_artifact_stdio_contract::carrier::bounded_nesting(bytes, b'\'', None, 256)?;
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        let snapshot = semio_s_artifact_stdio_ifc_2x3_base::standards::v2x3::subsets::base::io::decode_ifc2x3(bytes)?;
+        let diagnostics = if text.contains("/*") { vec![semio_s_artifact_stdio_contract::carrier::loss("stdio.part21.comments", "comments are dropped")] } else { Vec::new() };
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried { value: snapshot, diagnostics })
+    }
+    fn encode(snapshot: &semio_s_artifact_stdio_ifc_2x3_base_model::standards::v2x3::subsets::base::schema::snapshot::Ifc2x3Snapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        semio_s_artifact_stdio_ifc_2x3_base::standards::v2x3::subsets::base::io::encode_ifc2x3(snapshot).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
+    }
+}
+
+/// 🛤️ The edges between `.ifc` files and the three schema generations.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(Ifc4Carrier, Ifc4x3Carrier, Ifc2x3Carrier)
+}
+//#endregion 🚚️Carrier
 
 /// 🧾️ The runtime `ifc` declares for both standards (`4`, `2x3`, independently versioned ids): schemas, format, inference
 /// descriptors, composers, document codecs, and the `2x3` model-view-definition validators (`cv20`, `sav`, `cobie`).
@@ -111,3 +182,7 @@ pub mod io_registry {
 
 
 
+
+#[cfg(test)]
+#[path = "../🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

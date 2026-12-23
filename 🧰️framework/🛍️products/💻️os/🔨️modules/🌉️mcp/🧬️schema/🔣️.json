@@ -3368,6 +3368,23 @@
                   "anyOf": [
                     {
                       "items": {
+                        "properties": {
+                          "editId": {
+                            "description": "What history_apply takes as `editId` for restore. — Was history_apply für restore als `editId` erwartet.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "entrySeq": {
+                            "description": "What history_apply takes as `entrySeq` for revertToCommand. — Was history_apply für revertToCommand als `entrySeq` erwartet.",
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "entrySeq"
+                        ],
                         "type": "object"
                       },
                       "type": "array"

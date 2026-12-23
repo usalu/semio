@@ -14,7 +14,7 @@ use semio_s_artifact_norm_en1993_model::{LoadCase, SteelJoint, SteelMaterial, St
 
 //#region 🔖️ComplianceHelpers
 /// 📐️ Pure EN 1993 compliance helpers — hierarchical subject, computed χ/χ_LT, remedies.
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef, UnitId};
 use semio_s_artifact_norm_en1993_model::rolled_heb_catalogue;
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 
@@ -55,8 +55,9 @@ pub fn dimensionless(v: f64) -> Quantity {
     Quantity::new(QuantityKind::Dimensionless, v)
 }
 
+/// 🌡️ A temperature given in °C as the absolute temperature [`Quantity`] in K.
 pub fn temperature_c(t: f64) -> Quantity {
-    Quantity::new(QuantityKind::Temperature, t)
+    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
 }
 
 /// 🎯️ Restricts the per-row check loops to one row: `(scope tag, id)`; the default admits every row, `nothing` admits none.

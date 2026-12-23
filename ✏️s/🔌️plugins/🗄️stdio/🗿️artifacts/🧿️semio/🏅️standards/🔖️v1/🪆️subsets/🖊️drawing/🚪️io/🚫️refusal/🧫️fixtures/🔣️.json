@@ -1,0 +1,23 @@
+{
+  "notFinite": {"en": "a coordinate or size is not a finite number", "de": "eine Koordinate oder Größe ist keine endliche Zahl"},
+  "gradientFlattened": {"en": "a gradient is written as its average colour", "de": "ein Farbverlauf wird als seine mittlere Farbe geschrieben"},
+  "gradientStopOpacity": {"en": "the opacities of the gradient stops are averaged", "de": "die Deckkräfte der Verlaufsstufen werden gemittelt"},
+  "clipIgnored": {"en": "a clip path is not applied, the shape is written whole", "de": "ein Beschnittpfad wird nicht angewendet, die Form wird vollständig geschrieben"},
+  "dashSegmented": {"en": "dashes are written as separate line pieces", "de": "Striche werden als einzelne Linienstücke geschrieben"},
+  "capJoinDropped": {"en": "line caps and joins are not stored in this format", "de": "Linienenden und Linienverbindungen werden in diesem Format nicht gespeichert"},
+  "fillOutlined": {"en": "a filled area is written as its outline", "de": "eine gefüllte Fläche wird als ihr Umriss geschrieben"},
+  "opacityComposed": {"en": "transparency is mixed with white", "de": "Transparenz wird mit Weiß gemischt"},
+  "imageDropped": {"en": "an image is left out", "de": "ein Bild wird weggelassen"},
+  "fontSubstituted": {"en": "a font is replaced by Anta", "de": "eine Schrift wird durch Anta ersetzt"},
+  "glyphMissing": {"en": "the font lacks a character of this text", "de": "der Schrift fehlt ein Zeichen dieses Textes"},
+  "textSizeDefaulted": {"en": "a text size that is no absolute length is written at the default size", "de": "eine Schriftgröße, die keine absolute Länge ist, wird in der Standardgröße geschrieben"},
+  "textSkipped": {"en": "a text without any area is left out", "de": "ein Text ohne jede Fläche wird weggelassen"},
+  "textUnsearchable": {"en": "this text is drawn but cannot be searched or selected", "de": "dieser Text wird gezeichnet, kann aber nicht gesucht oder markiert werden"},
+  "rasterScaled": {"en": "the picture is scaled down to the largest raster edge", "de": "das Bild wird auf die größte Rasterkante verkleinert"},
+  "colourClamped": {"en": "a colour or opacity is limited to the range 0 to 1", "de": "eine Farbe oder Deckkraft wird auf den Bereich 0 bis 1 begrenzt"},
+  "strokeWidthDropped": {"en": "a stroke of negative width is left out", "de": "ein Strich mit negativer Breite wird weggelassen"},
+  "characterReplaced": {"en": "a character the format cannot carry is replaced", "de": "ein Zeichen, das das Format nicht darstellen kann, wird ersetzt"},
+  "strokeUnevenScale": {"en": "a stroke under an uneven scale or skew is written with its average width", "de": "ein Strich unter ungleicher Skalierung oder Scherung wird mit seiner mittleren Breite geschrieben"},
+  "canvasOmitted": {"en": "the drawing has no canvas size, none is written", "de": "die Zeichnung hat keine Seitengröße, es wird keine geschrieben"},
+  "textLayoutDropped": {"en": "the size and rotation of a text are not stored in this format", "de": "Größe und Drehung eines Textes werden in diesem Format nicht gespeichert"}
+}

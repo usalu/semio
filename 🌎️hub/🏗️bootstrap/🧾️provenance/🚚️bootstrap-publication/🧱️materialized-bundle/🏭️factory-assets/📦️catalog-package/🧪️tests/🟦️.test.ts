@@ -31,7 +31,7 @@ test("grouped package staging derives the open targets and uses only the explici
   try{
    const group=structuredClone(packageFixture.package.group),identity={pluginId:group.pluginId,packageId:group.packageId,version:"1.0.0"},stage={assets:join(root,"a"),observations:join(root,"o"),work:join(root,"w")};
    for(const path of Object.values(stage))mkdirSync(path);
-   const desc=encodePackValue({role:"plugin",packageId:identity.packageId,executionProtocol:{appChannelVersion:26},manifest:{pluginId:identity.pluginId,version:identity.version,dependencies:[]}});
+   const desc=encodePackValue({role:"plugin",packageId:identity.packageId,executionProtocol:{appChannelVersion:27},manifest:{pluginId:identity.pluginId,version:identity.version,dependencies:[]}});
    const descriptorPath=join(stage.assets,group.descriptor.path);mkdirSync(dirname(descriptorPath),{recursive:true});writeFileSync(descriptorPath,desc);
    group.descriptor={...group.descriptor,byteLength:desc.byteLength,sha256:sha256(desc)};
    if(scenario.id==="stale")group.descriptor.sha256="0".repeat(64);

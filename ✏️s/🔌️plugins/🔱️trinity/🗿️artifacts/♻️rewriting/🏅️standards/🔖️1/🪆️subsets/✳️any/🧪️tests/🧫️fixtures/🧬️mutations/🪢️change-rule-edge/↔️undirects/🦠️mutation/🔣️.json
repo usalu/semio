@@ -1,0 +1,18 @@
+{
+  "mutation": "changeRuleEdge",
+  "edge": {
+    "var": "e",
+    "kind": "Connection",
+    "role": "delete",
+    "ensure": false,
+    "directed": false,
+    "source": {
+      "node": "a",
+      "port": "out"
+    },
+    "target": {
+      "node": "b",
+      "port": "in"
+    }
+  }
+}

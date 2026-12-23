@@ -70,6 +70,13 @@ impl BrepRegistry {
     pub fn representation(&self) -> &Body { &self.body }
     /// 🧊️ Resolves a live solid without exposing handle registry mutation.
     pub fn geometry_solid(&self, handle: &GeometryHandle) -> Result<SolidId,BrepError> { self.solid_id(handle) }
+    /// 🧱️ Resolves a live solid, or every solid root of a live compound.
+    pub fn geometry_solids(&self, handle: &GeometryHandle) -> Result<Vec<SolidId>,BrepError> {
+        match self.entity(handle)? {
+            Entity::Compound(solids, _) => Ok(solids.clone()),
+            _ => self.solid_id(handle).map(|solid| vec![solid]),
+        }
+    }
     /// 📥️ Merges mathematical topology while preserving every prior live handle.
     pub fn merge_representation(&mut self, imported: Body) -> Vec<GeometryHandle> {
         let solids = imported.solids.ids().collect::<Vec<_>>();
@@ -122,6 +129,15 @@ impl BrepRegistry {
                 Ok((curve, Some(edge.range)))
             }
             _ => Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve intersection requires original curves or edges")),
+        }
+    }
+
+    /// 📦️ Borrows what an exact exchange writes: the certified solid, or the solids of a compound.
+    pub fn original_exchange_solids(&self, handle: &str) -> Result<&[SolidId], ValueError> {
+        match self.original_query_entity(handle)? {
+            Entity::Solid(id, Some(_)) => Ok(std::slice::from_ref(id)),
+            Entity::Compound(solids, _) if !solids.is_empty() => Ok(solids),
+            _ => Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original exchange requires a certified solid or a compound of solids")),
         }
     }
 

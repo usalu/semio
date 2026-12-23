@@ -783,3 +783,52 @@ fn every_engine_refusal_has_both_texts() {
         assert!(code.starts_with("wfc.grid2d.") && code.split('.').all(|part| !part.is_empty() && part.chars().all(|letter| letter.is_ascii_lowercase() || letter.is_ascii_digit() || letter == '-')), "{code} is not a notice code");
     }
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Grid2dEditor>>(create_grid2d_editor).await;
+}
+
+#[test]
+fn reloading_the_current_example_names_only_the_cells_edited_by_hand() {
+    let target = crate::examples::grid2d::pipes::document();
+    let mut authored = target.clone();
+    authored.pinned.retain(|cell| (cell.x, cell.y) != (4, 4));
+    authored.restricted.retain(|cell| (cell.x, cell.y) != (4, 4));
+    authored.masked.retain(|cell| (cell.x, cell.y) != (4, 4));
+    authored.masked.push(crate::schema::snapshot::WfcCell2d { x: 4, y: 4 });
+    authored.masked.sort_by_key(|cell| (cell.y, cell.x));
+    let steps = example_load_mutations(&authored, &target);
+    let [Grid2dMutation::AssignCells(assigned)] = steps.as_slice() else { panic!("{steps:?}") };
+    assert_eq!(assigned.cells.iter().map(|cell| (cell.x, cell.y)).collect::<Vec<_>>(), vec![(4, 4)]);
+    assert_eq!(semio_os_kernel::os_vcs::apply_mutation(&authored, &steps[0]).expect("applies").0, target);
+}
+
+/// 👥️ One person lifts a restriction and takes that back while another pins: the pin that depends on it is skipped with a warning on both
+/// replicas, a pin elsewhere stays.
+#[semio_framework_async_macros::async_test]
+async fn undo_beside_another_persons_pin_keeps_replicas_converged() {
+    let document = crate::examples::grid2d::pipes::document();
+    let free: Vec<(u32, u32)> = (0..document.height)
+        .flat_map(|y| (0..document.width).map(move |x| (x, y)))
+        .filter(|at| !document.pinned.iter().map(|cell| (cell.x, cell.y)).chain(document.restricted.iter().map(|cell| (cell.x, cell.y))).chain(document.masked.iter().map(|cell| (cell.x, cell.y))).any(|held| held == *at))
+        .take(2)
+        .collect();
+    let [(x, y), (other_x, other_y)] = free[..] else { panic!("two untouched cells") };
+    let (kept, freed) = (document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    let assign = |allowed: &str| Grid2dEditorCommand::AssignCells { x, y, tile_id: String::new(), allowed: allowed.to_string() };
+    let setup = vec![assign(&kept)];
+    for (channel, second) in [("mem://wfc-grid2d-undo-dependent", Grid2dEditorCommand::PinCell { x, y, tile_id: freed.clone() }), ("mem://wfc-grid2d-undo-independent", Grid2dEditorCommand::PinCell { x: other_x, y: other_y, tile_id: freed.clone() })] {
+        semio_plugin::artifact_app_laws::assert_undo_keeps_replicas_converged::<semio_plugin::EditorApp<Grid2dEditor>, _, _, _>(
+            channel,
+            || std::future::ready(semio_plugin::App { definition: create_grid2d_editor(), examples: Vec::new() }),
+            &semio_plugin::artifact_app_laws::UndoMergePair { setup: setup.clone(), first: assign(""), second },
+            |app| app.snapshot().expect("snapshot"),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut semio_plugin::artifact_app_laws::fixture_identity(),
+        )
+        .await;
+    }
+}
+

@@ -1,6 +1,6 @@
-/** 🖼️ The images of a folder document reach the dev server's content-addressed route before an archive that names them is
+/** 🖼️ The images and byte files of a folder document reach the dev server's content-addressed route before an archive that names them is
  * written: every blob of each tree, one request each, skipped once the route has it, cancelled with the document. */
-import { blobLinks, type TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+import { storedChildren, type StoredLink } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🔗️stored-link/🟦️.ts";
 import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
 import { referenceLineLinks } from "../../🫧️blob-transfer/🟦️.ts";
 
@@ -34,14 +34,15 @@ export function noteFolderImages(document: object, lines: Iterable<string | unde
  * and the lines stay. */
 export async function writeFolderImages(document: object, signal: AbortSignal, ports: FolderImagePorts = PORTS): Promise<void> {
   const held = imagesOf(document), lines = [...held.lines];
-  const pending: TileLink[] = referenceLineLinks([...lines, ...held.archive]);
+  const pending: StoredLink[] = referenceLineLinks([...lines, ...held.archive]);
   while (pending.length > 0) {
     signal.throwIfAborted();
     const link = pending.pop()!;
     if (held.written.has(link.hash)) continue;
     const bytes = await ports.load(link.hash);
     if (bytes === undefined) throw new Error(`folder image blob ${link.hash} is not on this device`);
-    const children = blobLinks(link, bytes);
+    const children = storedChildren(link, bytes);
+    if (children === null) throw new Error(`folder blob ${link.hash} is damaged`);
     const response = await ports.request(`${BLOB_ROUTE}?mediaType=application%2Foctet-stream&hash=${link.hash}`, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(bytes), signal });
     if (!response.ok) throw new Error(`folder image blob write failed (${response.status})`);
     pending.push(...children);

@@ -15,11 +15,11 @@ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_ui_contract::*;
 
 /// 🧯️ A batched store publication's refusal: the history, tool-transaction and size refusals keep their own fault codes
-/// (`history.full`, `toolTransaction.open`, `toolTransaction.unknown`, `mutation.too-large` — the shells show them as notices);
+/// (`history.full`, `history.edit-not-applied`, `history.redo-not-shown`, `toolTransaction.open`, `toolTransaction.unknown`, `mutation.too-large` — the shells show them as notices);
 /// every other one is the SDK's publication fault.
 pub(crate) fn store_publication_fault(error: vcs::VcsError) -> Fault {
     match error {
-        vcs::VcsError::TransactionOpen { .. } | vcs::VcsError::UnknownTransaction(_) | vcs::VcsError::HistoryFull { .. } | vcs::VcsError::TooLarge { .. } => error.into_fault(),
+        vcs::VcsError::TransactionOpen { .. } | vcs::VcsError::UnknownTransaction(_) | vcs::VcsError::HistoryFull { .. } | vcs::VcsError::TooLarge { .. } | vcs::VcsError::EditNotApplied { .. } | vcs::VcsError::RedoNotShown { .. } => error.into_fault(),
         error => plugin_sdk_fault(error.to_string()),
     }
 }

@@ -643,6 +643,46 @@ pub fn paint2d_pointer_button_into(
     Ok(true)
 }
 
+thread_local! { static PAINT2D_LOST_STROKES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+/// 📉️ How many finished strokes paint-2d surfaces lost since the last call, for the shell to tell the person.
+pub fn take_paint2d_lost_strokes() -> usize {
+    PAINT2D_LOST_STROKES.with(std::cell::Cell::take)
+}
+
+/// 🏷️ The press a dispatch decides, for the shell to report back when it is turned down: `gesture` or `press`, unless it
+/// is a stream tick or an abort.
+pub fn paint2d_decided_press(action: &ActionDescriptor) -> Option<String> {
+    use semio_framework_value::DslValue;
+    let Some(DslValue::Object(fields)) = action.args.as_ref() else { return None };
+    let text = |name: &str| fields.iter().find_map(|(key, value)| match value {
+        DslValue::String(value) if key == name => Some(value.as_str()),
+        _ => None,
+    });
+    if matches!(text("phase"), Some("stream" | "abort")) {
+        return None;
+    }
+    text("press").or_else(|| text("gesture")).map(str::to_owned)
+}
+
+/// 📵️ Gives the turned down dispatch of `press` to the surface that sent it.
+pub fn reject_paint2d_press(press: &str) {
+    ENGINE_SURFACES.with(|cell| {
+        for host in cell.borrow_mut().slots.iter_mut().filter_map(|slot| slot.value.as_mut()?.raster_host.as_mut()) {
+            host.reject_press(press);
+        }
+    });
+}
+
+/// 📮️ The per-frame pass of a surface: dispatches what its host has pending without any input, a failed edit sent again,
+/// and collects the strokes it lost.
+pub fn advance_paint2d_edits_into(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) {
+    let _retried_next_frame_or_counted_lost = flush_paint2d_edit(scene, input);
+    if let Some(lost) = with_raster_host_mut(&scene.host_id, |host| host.take_lost_strokes()) {
+        PAINT2D_LOST_STROKES.with(|total| total.set(total.get() + lost));
+    }
+}
+
 /** 🖌️ Publishes the raster host's pending paint-2d edit, if any, and takes it: `true` when one was published.
  *
  * @see [`write_paint2d_edit`] */
@@ -653,7 +693,12 @@ fn flush_paint2d_edit(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_in
     };
     let published = write_paint2d_edit(scene, &edit, input);
     if !matches!(published, Err(semio_ui_action::BoundedActionFault::ItemCredits | semio_ui_action::BoundedActionFault::ByteCredits)) {
-        with_raster_host_mut(&scene.host_id, |host| host.take_paint_edit());
+        with_raster_host_mut(&scene.host_id, |host| {
+            host.take_paint_edit();
+            if published.is_err() {
+                host.forget_press(&edit.press);
+            }
+        });
     }
     published?;
     Ok(true)
@@ -815,21 +860,32 @@ fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_
  * `{ surfaceId, layerId, shape, startX, startY, endX, endY, dither }`, all in the layer image's pixels; the editor reads
  * brush, colour, tolerance, target and selection from its session.
  *
+ * Every edit carries the id of its gesture, as `gesture` on a `paintStroke` and as `press` otherwise, which the guest's
+ * press ledger names.
+ *
  * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `pick`/`up`/`move` */
 fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::PaintEditCommand, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
     use semio_framework_surface::paint::EditParams;
     let action = edit.action();
     let fill = action == "fillRegion";
+    let path = match edit.params {
+        EditParams::Retouch { .. } => semio_framework_surface::paint::encode_path(&edit.points.iter().map(|point| [(point[0] * 16.0).round() as i32, (point[1] * 16.0).round() as i32]).collect::<Vec<_>>()),
+        _ => Vec::new(),
+    };
     let mut fields = vec![scene.controller_id.as_str(), action, "surfaceId", scene.surface_id.as_str(), "layerId", edit.layer_id.as_str()];
     match edit.params {
         EditParams::Gradient { radial, .. } => fields.extend(["shape", if radial { "radial" } else { "linear" }, "startX", "startY", "endX", "endY", "dither"]),
-        EditParams::Retouch { range, .. } => fields.extend(["kind", edit.tool, "offsetX", "offsetY", "range", range, "xs", "ys"]),
+        EditParams::Retouch { range, .. } => {
+            fields.extend(["kind", edit.tool, "offsetX", "offsetY", "range", range, "xs", "ys", "path"]);
+            fields.extend(path.iter().map(String::as_str));
+        }
         EditParams::None if fill => fields.extend(["x", "y"]),
         EditParams::None => fields.extend(["tool", edit.tool, "xs", "ys"]),
     }
     fields.extend(edit.phase.into_iter().flat_map(|phase| ["phase", phase]));
     fields.extend(edit.reason.into_iter().flat_map(|reason| ["reason", reason]));
-    fields.extend(edit.gesture.iter().flat_map(|gesture| ["gesture", gesture.as_str()]));
+    let press = if action == "paintStroke" { "gesture" } else { "press" };
+    fields.extend([press, edit.press.as_str()]);
     let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
     let mut batch = input.reserve_actions(1, bytes)?;
     batch.action(&scene.controller_id, action, bytes, |builder| {
@@ -860,18 +916,28 @@ fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surfa
                 }
                 for (key, axis) in [("xs", 0), ("ys", 1)] {
                     builder.begin_array(Some(key))?;
-                    for point in points {
-                        builder.number(None, point[axis])?;
+                    if path.is_empty() {
+                        for point in points {
+                            builder.number(None, point[axis])?;
+                        }
                     }
                     builder.end_container()?;
                 }
-                for (key, value) in [("phase", edit.phase), ("reason", edit.reason), ("gesture", edit.gesture.as_deref())] {
+                if !path.is_empty() {
+                    builder.begin_array(Some("path"))?;
+                    for page in &path {
+                        builder.string(None, page)?;
+                    }
+                    builder.end_container()?;
+                }
+                for (key, value) in [("phase", edit.phase), ("reason", edit.reason)] {
                     if let Some(value) = value {
                         builder.string(Some(key), value)?;
                     }
                 }
             }
         }
+        builder.string(Some(press), &edit.press)?;
         builder.end_container()
     })?;
     batch.publish()?;

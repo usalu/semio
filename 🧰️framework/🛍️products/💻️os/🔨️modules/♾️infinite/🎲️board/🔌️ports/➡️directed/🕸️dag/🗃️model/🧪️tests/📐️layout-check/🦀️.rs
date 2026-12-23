@@ -62,11 +62,13 @@ fn facts(value: &Value) -> DagNodeFacts {
         short_title: text(value, "shortTitle"),
         category: text(value, "category"),
         summary: text(value, "summary"),
+        notice: text(value, "notice"),
         error: value.get("error").map(|error| DagErrorFact { message: text(error, "message").unwrap_or_default(), short: text(error, "short").unwrap_or_default(), persistent: error["persistent"].as_bool().unwrap_or(false) }),
         control: value.get("control").map(|control| DagControlFact { kind: control_kind(&text(control, "kind").unwrap_or_default()), value: text(control, "value").unwrap_or_default() }),
         inputs: ports(value, "inputs"),
         outputs: ports(value, "outputs"),
         mode: text(value, "mode"),
+        shape: text(value, "shape").map(|id| DagNodeShape::from_id(&id).unwrap_or_else(|| panic!("unknown shape {id}"))),
         cluster: value.get("cluster").map(|cluster| DagClusterPicture { nodes: serde_json::from_value(cluster["nodes"].clone()).expect("cluster rectangles") }),
     }
 }
@@ -99,7 +101,7 @@ fn zooms_and_cases(locale: &str) -> (Vec<f64>, Vec<Case>) {
 }
 
 fn rows_of(case: &Case, level: DagDrawLod, zoom: f64) -> Vec<DagTextRow> {
-    dag_node_rows(DagRowInput { node: &case.node, facts: Some(&case.facts), level, zoom, status: case.status, ghost: false })
+    dag_node_rows(DagRowInput { node: &case.node, facts: Some(&case.facts), level, zoom, status: case.status, ghost: false, attention: false })
 }
 
 fn overlap(a: [f64; 4], b: [f64; 4]) -> bool {
@@ -211,6 +213,30 @@ fn every_level_keeps_what_it_promises() {
         }
     }
     assert!(failures.is_empty(), "{} missing:\n{}", failures.len(), failures.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+}
+
+#[test]
+fn every_shape_has_its_own_silhouette_and_glyph_and_shows_it_at_every_level() {
+    let mut drawings = std::collections::BTreeSet::new();
+    let mut silhouettes = std::collections::BTreeSet::new();
+    for shape in DAG_NODE_SHAPES {
+        assert_eq!(DagNodeShape::from_id(shape.id()), Some(shape));
+        assert!(drawings.insert(format!("{:?}", dag_shape_glyph(shape))), "{} shares its glyph", shape.id());
+        silhouettes.insert(format!("{:?}{:?}", dag_shape_outline(shape, [0.0, 0.0, 120.0, 80.0], 8.0), dag_shape_lines(shape, [0.0, 0.0, 120.0, 80.0], 8.0)));
+        assert!(dag_shape_glyph(shape).iter().flat_map(|line| line.iter()).all(|&(x, y)| (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y)), "{}", shape.id());
+    }
+    assert!(silhouettes.len() >= 10, "only {} silhouettes", silhouettes.len());
+    let (_, cases) = zooms_and_cases("en");
+    for case in &cases {
+        let shape = dag_node_shape(&case.node, Some(&case.facts));
+        for (level, zoom) in LEVELS.into_iter().zip([0.25, 0.5, 0.7, 1.0, 2.0, 3.0]) {
+            let rows = rows_of(case, level, zoom);
+            let named = format!("{DAG_SHAPE_ICON_PREFIX}{}", shape.id());
+            if shape != DagNodeShape::Operator && !(shape == DagNodeShape::Cluster && level == DagDrawLod::Minimap) {
+                assert!(rows.iter().any(|row| row.role == DagRowRole::Icon && row.text == named), "{} shows no {} glyph at {}", case.name, shape.id(), level.label());
+            }
+        }
+    }
 }
 
 #[test]

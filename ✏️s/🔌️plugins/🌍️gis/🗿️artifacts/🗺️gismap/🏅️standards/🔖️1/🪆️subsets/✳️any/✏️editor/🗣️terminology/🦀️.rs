@@ -44,6 +44,29 @@ semio_ui_locale::app_labels! {
         feature_label: native_en "Label", native_de "Beschriftung", reuse_en "Label", reuse_de "Beschriftung";
         feature_longitude: native_en "Longitude", native_de "Längengrad", reuse_en "Longitude", reuse_de "Längengrad";
         feature_latitude: native_en "Latitude", native_de "Breitengrad", reuse_en "Latitude", reuse_de "Breitengrad";
+        yes: native_en "Yes", native_de "Ja", reuse_en "Yes", reuse_de "Ja";
+        no: native_en "No", native_de "Nein", reuse_en "No", reuse_de "Nein";
+        total_length: native_en "Total length", native_de "Gesamtlänge", reuse_en "Total length", reuse_de "Gesamtlänge";
+        total_area: native_en "Total area", native_de "Gesamtfläche", reuse_en "Total area", reuse_de "Gesamtfläche";
+        bounds_longitude: native_en "Longitude range", native_de "Längengradbereich", reuse_en "Longitude range", reuse_de "Längengradbereich";
+        bounds_latitude: native_en "Latitude range", native_de "Breitengradbereich", reuse_en "Latitude range", reuse_de "Breitengradbereich";
+        vertices: native_en "Vertices", native_de "Stützpunkte", reuse_en "Vertices", reuse_de "Stützpunkte";
+        length: native_en "Length", native_de "Länge", reuse_en "Length", reuse_de "Länge";
+        area: native_en "Area", native_de "Fläche", reuse_en "Area", reuse_de "Fläche";
+        collection: native_en "Collection", native_de "Sammlung", reuse_en "Collection", reuse_de "Sammlung";
+        identifier: native_en "Identifier", native_de "Kennung", reuse_en "Identifier", reuse_de "Kennung";
+        kind_position: native_en "Position", native_de "Position", reuse_en "Position", reuse_de "Position";
+        kind_route: native_en "Route", native_de "Route", reuse_en "Route", reuse_de "Route";
+        kind_region: native_en "Region", native_de "Region", reuse_en "Region", reuse_de "Region";
+        kind_unknown: native_en "Unknown", native_de "Unbekannt", reuse_en "Unknown", reuse_de "Unbekannt";
+        selection: native_en "Selection", native_de "Auswahl", reuse_en "Selection", reuse_de "Auswahl";
+        delete_feature: native_en "Delete Feature", native_de "Objekt löschen", reuse_en "Delete Feature", reuse_de "Objekt löschen";
+        delete_selection: native_en "Delete Selection", native_de "Auswahl löschen", reuse_en "Delete Selection", reuse_de "Auswahl löschen";
+        properties: native_en "Properties", native_de "Eigenschaften", reuse_en "Properties", reuse_de "Eigenschaften";
+        style_color: native_en "Colour", native_de "Farbe", reuse_en "Colour", reuse_de "Farbe";
+        style_width: native_en "Width", native_de "Breite", reuse_en "Width", reuse_de "Breite";
+        style_opacity: native_en "Opacity", native_de "Deckkraft", reuse_en "Opacity", reuse_de "Deckkraft";
+        decimal_separator: native_en ".", native_de ",", reuse_en ".", reuse_de ",";
     }
 }
 
@@ -52,9 +75,8 @@ pub fn gis2d_labels(view_state: &semio_plugin::ViewModel) -> &'static Gis2dPlayL
     semio_plugin::resolve_labels::<Gis2dPlayLabels>(view_state)
 }
 
-/// 🗣️ Resolves a standard map layer's display label from its stable id; unknown ids fall back to the
-/// catalog's native English text.
-pub fn gis2d_layer_label(layer_id: &str, labels: &Gis2dPlayLabels) -> &'static str {
+/// 🗣️ Resolves a standard map layer's display label from its stable id; an unknown id stays visible as itself.
+pub fn gis2d_layer_label<'a>(layer_id: &'a str, labels: &Gis2dPlayLabels) -> &'a str {
     match layer_id {
         "raster" => labels.layer_raster.as_str(),
         "water" => labels.layer_water.as_str(),
@@ -67,7 +89,7 @@ pub fn gis2d_layer_label(layer_id: &str, labels: &Gis2dPlayLabels) -> &'static s
         "positionLabels" => labels.layer_position_labels.as_str(),
         "routes" => labels.layer_routes.as_str(),
         "regions" => labels.layer_regions.as_str(),
-        _ => "",
+        _ => layer_id,
     }
 }
 //#endregion 🔖️Labels

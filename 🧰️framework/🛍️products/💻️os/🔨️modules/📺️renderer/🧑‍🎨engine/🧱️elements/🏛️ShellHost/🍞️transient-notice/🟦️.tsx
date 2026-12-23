@@ -3,7 +3,7 @@ import { cn, sharedBorderlessBoxProps, useSharedBorderFrameRef } from "@semio-te
 import { TRANSIENT_NOTICE_TONE_CLASS } from "../🎚️shell-model/🟦️.tsx";
 import type { Severity } from "@semio-tech/framework";
 
-export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined }>;
+export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined; action?: Readonly<{ label: string; run(): void }> | undefined }>;
 
 /** 🍞️ One transient notice: errors and warnings interrupt as assertive alerts, everything else is polite status, and the close button is named with its notice. */
 export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1; closeLabel: string; onClose(): void }>): React.ReactElement {
@@ -22,6 +22,11 @@ export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1;
       className={cn("pointer-events-none absolute top-workbench left-1/2 z-50 -translate-x-1/2 px-double py-single text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
     >
       {props.notice.message}
+      {props.notice.action ? (
+        <button {...sharedBorderlessBoxProps} type="button" data-semio-transient-notice-action="" className="pointer-events-auto ml-single font-medium underline" onClick={() => { props.onClose(); props.notice.action?.run(); }}>
+          {props.notice.action.label}
+        </button>
+      ) : null}
       <button {...sharedBorderlessBoxProps} type="button" className="pointer-events-auto ml-single underline" aria-label={`${props.closeLabel}: ${props.notice.message}`} onClick={props.onClose}>
         {props.closeLabel}
       </button>

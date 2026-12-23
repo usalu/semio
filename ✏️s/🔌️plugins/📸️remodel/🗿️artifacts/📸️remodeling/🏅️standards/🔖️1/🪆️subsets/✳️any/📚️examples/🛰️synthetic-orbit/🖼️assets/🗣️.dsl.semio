@@ -27,7 +27,7 @@ params {
     resolution=low window-radius-px=2 min-view-consistency=3 confidence-threshold=0.5 max-points=50000
   }
   mesh {
-    tsdf-voxel-size-mm=100mm tsdf-truncation-mm=330mm decimate-target-triangles=20000 smoothing-iterations=1 texture-enabled=false texture-size=256 guarantee-watertight=true hole-fill-max-boundary-verts=512 self-intersection-check=false
+    tsdf-voxel-size-mm=100mm tsdf-truncation-mm=330mm decimate-target-triangles=20000 smoothing-iterations=1 texture-enabled=true texture-size=256 guarantee-watertight=true hole-fill-max-boundary-verts=512 self-intersection-check=false
   }
   motion {
     enabled=false max-tracks=64 track-window-px=21 min-track-quality=0.30000001192092896 min-track-length-frames=5
@@ -43,7 +43,7 @@ results {
       child_id=remodeling-mesh-constant-box target=artifact-id="remodeling-mesh-constant:box" artifact-kind=s.stdio.semio standard=v1 subset=mesh
     }
   }
-  tracks [id:TEXT length:UINT class:ENUM mean-speed-m-s:QTY] {
+  tracks [id:TEXT length:UINT class:ENUM mean-speed:NUM] {
   }
 }
 streams [id:TEXT name:TEXT kind:ENUM camera-id:TEXT sync-offset-ms:NUM fps-hint:NUM frames:TABLE source:BLOCK] {

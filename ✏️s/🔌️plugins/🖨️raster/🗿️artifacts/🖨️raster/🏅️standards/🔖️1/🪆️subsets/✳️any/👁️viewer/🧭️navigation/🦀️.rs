@@ -38,9 +38,9 @@ pub fn linked_image(view: &semio_plugin::ViewModel) -> Option<&str> {
     candidates.clone().find(|window| window.id == composite::RASTER_VIEW_WINDOW_COMPOSITE).or_else(|| candidates.min_by(|a, b| a.id.cmp(&b.id))).map(|window| window.id.as_str())
 }
 
-/// 🎞️ Builds the read-only Paint2d scene for an addressed window.
+/// 🎞️ Builds the read-only Paint2d scene for an addressed window; the publication fills its assets lane.
 pub fn scene(document: &semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot, window: Option<&RasterCompositeWindowConfig>, linked: Option<&semio_plugin::WindowConfigSnapshot>, navigator: bool, active_utility: &str) -> semio_plugin::Paint2dScene {
-    let mut scene = semio_s_artifact_raster_raster_io::raster_readonly_scene(document, if navigator { "navigator" } else { "viewer" });
+    let mut scene = semio_s_artifact_raster_raster_io::raster_readonly_spine(document, if navigator { "navigator" } else { "viewer" });
     scene.active_utility = active_utility.into();
     if navigator {
         scene.camera_json = window.filter(|window| window.camera_initialized).map(|window| semio_framework_pack_json::to_json_string(&window.viewport)).unwrap_or_default();

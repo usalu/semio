@@ -11,6 +11,7 @@
 //!   are left empty/`None`, mirroring the sibling export leaf's own drop list.
 //! - Malformed logical geometry is a hard `Err`, not a fabricated empty mesh.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
 use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
@@ -65,6 +66,14 @@ impl ArtifactDeserializer for SemioMeshFromDwg {
     type Into = SemioMeshSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        let others = from.drawing.to_native().map(|drawing| drawing.entities.iter().filter(|entity| dwg_mesh_rows(&entity.geometry).1.is_empty()).count()).unwrap_or_default();
+        out = dropped(out, "semio.mesh-dwg.entities", others, "DWG entities without faces were dropped.", "DWG-Objekte ohne Flächen wurden verworfen.");
+        Ok(out)
+    }
 
     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let meshes = from.drawing.to_native().and_then(|drawing| semio_meshes_from_drawing(&drawing))

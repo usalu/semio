@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-plugin-original-turn-output"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Resident turn output of a plugin guest: capture, canonical encoding and paid closure of one typed turn result"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-original-turn-output"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-actor = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-kernel = { path = "../../../../../../../../../../🔨️modules/🎠️kernel/📦️packages/🦀️rust" }
+semio-framework-kernel-identity = { path = "../../../../../../../../../../🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust" }
+semio-framework-kernel-json = { workspace = true }
+semio-framework-pack-json-source = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-plugin-abi = { path = "../../../../../../🚪️io/📦️packages/🦀️rust" }
+semio-ui-contract = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-ui-contract-values = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-trace = { workspace = true }

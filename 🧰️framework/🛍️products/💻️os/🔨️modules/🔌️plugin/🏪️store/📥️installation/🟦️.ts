@@ -2,7 +2,7 @@
 /** 🏪 Runtime-installable extension store — unpack `.semio` packages, materialize for native/web, dev-server install + the
  * `extension-modules.watch` stream route. */
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, watch, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { DEV_STREAM_ROUTES, decodePackValue, encodePackValue } from "../../../../📦️packages/🟦️typescript/🟦️.ts";
@@ -42,6 +42,8 @@ export const EXTENSION_INSTALL_PATH = `${EXTENSION_STATIC_ROUTE}/install`;
 export const EXTENSION_WATCH_MARKER = "👀️extension-watch.json";
 export const EXTENSION_INSTALL_META = "📥️install.json";
 export const EXTENSION_COMPONENT_FILE = "component.wasm";
+/** 📇️ The component's published descriptor, packed and served beside its module: the shell admits a module only by it. */
+export const EXTENSION_DESCRIPTOR_FILE = "🔣️.json";
 export const EXTENSION_MANIFEST_ZIP_ENTRY = "manifest.semio";
 export const EXTENSION_MANIFEST_ZIP_ENTRY_EMOJI = "🛂️manifest.semio";
 export const EXTENSION_PACKAGE_FORMAT = 1;
@@ -49,6 +51,8 @@ export const EXTENSION_PACKAGE_ENVELOPE_TOKEN = "os.extension.pack v1";
 
 const SEMIO_BINARY_MAGIC = new Uint8Array([0x89, 0x53, 0x45, 0x4d, 0x0d, 0x0a, 0x1a, 0x0a]);
 const FOLDER_WATCH_DEBOUNCE_MS = 200;
+const EXTENSION_VERSION_PATTERN = /^\d+(\.\d+){0,2}(-[0-9A-Za-z.-]+)?$/u;
+const WEBASSEMBLY_MAGIC = [0x00, 0x61, 0x73, 0x6d] as const;
 //#endregion 🔖️Constants
 
 //#region 🔖️Types
@@ -73,6 +77,9 @@ export type ExtensionPackageManifestRecord = {
   readonly contributions: unknown;
   readonly packageFormat: number;
 };
+
+/** 📇️ The part of a published descriptor the store checks; everything else is served unchanged. */
+export type ExtensionDescriptorRecord = { readonly manifest: { readonly pluginId: string; readonly version: string } };
 
 export type InstalledExtensionRecord = {
   readonly extensionId: string;
@@ -101,7 +108,7 @@ export type ExtensionMaterializer = (input: ExtensionMaterializeInput) => Promis
 
 export type ExtensionSourceEvent =
   | { readonly kind: "snapshot"; readonly extensions: readonly InstalledExtensionRecord[] }
-  | { readonly kind: "installed"; readonly extensionId: string; readonly version: string; readonly installedAt: number }
+  | { readonly kind: "installed"; readonly extensionId: string; readonly version: string; readonly installedAt: number; readonly moduleUrl: string }
   | { readonly kind: "uninstalled"; readonly extensionId: string };
 
 export type ExtensionStore = {
@@ -147,7 +154,7 @@ export function wrapExtensionPackageEnvelope(zipBytes: Uint8Array): Uint8Array {
   return out;
 }
 
-function buildExtensionZipPayload(manifest: ExtensionPackageManifestRecord, componentWasm: Uint8Array, assets: ReadonlyMap<string, Uint8Array>): Uint8Array {
+function buildExtensionZipPayload(manifest: ExtensionPackageManifestRecord, descriptor: ExtensionDescriptorRecord, componentWasm: Uint8Array, assets: ReadonlyMap<string, Uint8Array>): Uint8Array {
   installationDirectoryEmoji(manifest.directoryName);
   if (componentWasm.length === 0) throw new Error("extension component.wasm is empty");
   if (manifest.packageFormat !== EXTENSION_PACKAGE_FORMAT) throw new Error(`invalid extension package format ${manifest.packageFormat}`);
@@ -155,6 +162,7 @@ function buildExtensionZipPayload(manifest: ExtensionPackageManifestRecord, comp
   const files = new Map<string, Uint8Array>([
     [EXTENSION_MANIFEST_ZIP_ENTRY_EMOJI, manifestBytes],
     [EXTENSION_COMPONENT_FILE, componentWasm],
+    [EXTENSION_DESCRIPTOR_FILE, new TextEncoder().encode(JSON.stringify(descriptor))],
   ]);
   const assetNames = [...assets.keys()].sort();
   for (const name of assetNames) {
@@ -165,9 +173,9 @@ function buildExtensionZipPayload(manifest: ExtensionPackageManifestRecord, comp
   return encodeOwnedZip(files);
 }
 
-/** 📦 Packs manifest + wasip2 component bytes into a `.sxt` stream (semio envelope + deterministic deflate zip). */
-export function packExtensionPackage(input: { readonly manifest: ExtensionPackageManifestRecord; readonly componentWasm: Uint8Array; readonly assets?: ReadonlyMap<string, Uint8Array> }): Uint8Array {
-  const zipBytes = buildExtensionZipPayload(input.manifest, input.componentWasm, input.assets ?? new Map());
+/** 📦 Packs manifest + descriptor + wasip2 component bytes into a `.sxt` stream (semio envelope + deterministic deflate zip). */
+export function packExtensionPackage(input: { readonly manifest: ExtensionPackageManifestRecord; readonly descriptor: ExtensionDescriptorRecord; readonly componentWasm: Uint8Array; readonly assets?: ReadonlyMap<string, Uint8Array> }): Uint8Array {
+  const zipBytes = buildExtensionZipPayload(input.manifest, input.descriptor, input.componentWasm, input.assets ?? new Map());
   return wrapExtensionPackageEnvelope(zipBytes);
 }
 
@@ -197,6 +205,7 @@ function decodeExtensionManifest(manifestBytes: Uint8Array): ExtensionManifestRe
   const extendsHost = row.extends;
   if (typeof extensionId !== "string" || !extensionId) throw new Error("extension manifest missing extensionId");
   if (typeof version !== "string" || !version) throw new Error("extension manifest missing version");
+  if (!EXTENSION_VERSION_PATTERN.test(version)) throw new Error(`extension manifest version ${JSON.stringify(version)} is not a version number`);
   return {
     extensionId,
     directoryName: row.directoryName as string,
@@ -212,6 +221,7 @@ function decodeExtensionManifest(manifestBytes: Uint8Array): ExtensionManifestRe
 export function unpackExtensionPackage(bytes: Uint8Array): {
   readonly manifest: ExtensionManifestRecord;
   readonly wasmBytes: Uint8Array;
+  readonly descriptorBytes: Uint8Array;
   readonly assets: Map<string, Uint8Array>;
   readonly packageHash: string;
 } {
@@ -228,12 +238,18 @@ export function unpackExtensionPackage(bytes: Uint8Array): {
     (() => {
       throw new Error(`extension package missing ${EXTENSION_COMPONENT_FILE}`);
     })();
+  if (!WEBASSEMBLY_MAGIC.every((value, index) => wasmBytes[index] === value)) throw new Error(`extension package ${EXTENSION_COMPONENT_FILE} is not a WebAssembly module`);
   const assets = new Map<string, Uint8Array>();
   for (const [name, payload] of files) {
     if (name === EXTENSION_COMPONENT_FILE || name.endsWith(EXTENSION_MANIFEST_ZIP_ENTRY) || name.endsWith(EXTENSION_MANIFEST_ZIP_ENTRY_EMOJI)) continue;
     if (name.startsWith("assets/")) assets.set(name.slice("assets/".length), payload);
   }
-  return { manifest: decodeExtensionManifest(manifestBytes), wasmBytes, assets, packageHash };
+  const manifest = decodeExtensionManifest(manifestBytes);
+  const descriptorBytes = files.get(EXTENSION_DESCRIPTOR_FILE);
+  if (!descriptorBytes) throw new Error(`extension package missing ${EXTENSION_DESCRIPTOR_FILE}`);
+  const described = (JSON.parse(new TextDecoder().decode(descriptorBytes)) as Partial<ExtensionDescriptorRecord>).manifest;
+  if (described?.pluginId !== manifest.extensionId || described.version !== manifest.version) throw new Error("extension package descriptor names another extension or version than its manifest");
+  return { manifest, wasmBytes, descriptorBytes, assets, packageHash };
 }
 //#endregion 🔖️Package
 
@@ -310,7 +326,7 @@ export function createExtensionStore(options: { readonly installRoot: string; re
   const preview2VendorDir = join(installRoot, PREVIEW2_VENDOR_RELATIVE);
   const materializeCtx: PluginWebMaterializeContext = { repoRoot, preview2VendorDir };
 
-  async function materializeInstalled(manifest: ExtensionManifestRecord, wasmBytes: Uint8Array, assets: Map<string, Uint8Array>, packageHash: string): Promise<ExtensionInstallResult> {
+  async function materializeInstalled(manifest: ExtensionManifestRecord, wasmBytes: Uint8Array, descriptorBytes: Uint8Array, assets: Map<string, Uint8Array>, packageHash: string): Promise<ExtensionInstallResult> {
     return mutate(async () => {
     installationDirectoryEmoji(manifest.directoryName);
     if (existsSync(installRoot) && lstatSync(installRoot).isSymbolicLink()) throw new Error("Extension install root must not be a symlink");
@@ -320,9 +336,16 @@ export function createExtensionStore(options: { readonly installRoot: string; re
     const siblings = existsSync(installRoot) ? readdirSync(installRoot).filter((name) => name !== manifest.directoryName) : [];
     if (installationDirectoryCollision(parseInstallationDirectoryV1(manifest.directoryName), siblings)) throw new Error("Extension directory conflicts with a sibling emoji");
     if (scanInstalledExtensions(installRoot).some((entry) => entry.extensionId === manifest.extensionId && entry.directoryName !== manifest.directoryName)) throw new Error("Extension identity already owns a different directory");
-    if (existing) rmSync(outDir, { recursive: true, force: true });
-    mkdirSync(outDir, { recursive: true });
-    const { moduleUrl } = await materializer({ extensionId: manifest.extensionId, directoryName: manifest.directoryName, version: manifest.version, wasmBytes, assets, outDir, materializeCtx });
+    mkdirSync(installRoot, { recursive: true });
+    const staging = mkdtempSync(join(installRoot, ".staging-"));
+    let moduleUrl: string;
+    try {
+      ({ moduleUrl } = await materializer({ extensionId: manifest.extensionId, directoryName: manifest.directoryName, version: manifest.version, wasmBytes, assets, outDir: staging, materializeCtx }));
+      writeFileSync(join(staging, EXTENSION_DESCRIPTOR_FILE), descriptorBytes);
+    } catch (error) {
+      rmSync(staging, { recursive: true, force: true });
+      throw error;
+    }
     const installedAt = Date.now();
     const record: InstalledExtensionRecord = {
       extensionId: manifest.extensionId,
@@ -334,8 +357,10 @@ export function createExtensionStore(options: { readonly installRoot: string; re
       packageHash,
       installedAt,
     };
-    writeFileSync(join(outDir, EXTENSION_INSTALL_META), `${JSON.stringify(record, null, 2)}\n`);
-    writeWatchMarker(installRoot, { kind: "installed", extensionId: manifest.extensionId, version: manifest.version, installedAt });
+    writeFileSync(join(staging, EXTENSION_INSTALL_META), `${JSON.stringify(record, null, 2)}\n`);
+    rmSync(outDir, { recursive: true, force: true });
+    renameSync(staging, outDir);
+    writeWatchMarker(installRoot, { kind: "installed", extensionId: manifest.extensionId, version: manifest.version, installedAt, moduleUrl });
     return record;
     });
   }
@@ -344,7 +369,7 @@ export function createExtensionStore(options: { readonly installRoot: string; re
     installRoot,
     async installFromBytes(bytes) {
       const unpacked = unpackExtensionPackage(bytes);
-      return materializeInstalled(unpacked.manifest, unpacked.wasmBytes, unpacked.assets, unpacked.packageHash);
+      return materializeInstalled(unpacked.manifest, unpacked.wasmBytes, unpacked.descriptorBytes, unpacked.assets, unpacked.packageHash);
     },
     async installFromUrl(url) {
       const response = await fetch(url);

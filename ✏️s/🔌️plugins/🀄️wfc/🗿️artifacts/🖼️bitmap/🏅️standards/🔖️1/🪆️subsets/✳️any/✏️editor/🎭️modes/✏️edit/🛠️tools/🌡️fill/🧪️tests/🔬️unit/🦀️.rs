@@ -453,7 +453,7 @@ fn tick_records_match_the_portable_cases() {
     }
 }
 
-/// 🧯️ A fill that gives up on its backtrack budget ends with a danger step and keeps every pixel it had decided.
+/// 🧯️ A fill that gives up on its backtrack budget ends with a danger step and keeps every pixel it had decided; only the pixel the contradiction emptied is taken back, and the trace says so.
 #[test]
 fn a_fill_out_of_backtracks_keeps_every_decided_pixel() {
     let failed = (0..256u64).find_map(|seed| {
@@ -485,12 +485,79 @@ fn a_fill_out_of_backtracks_keeps_every_decided_pixel() {
     let (last, solve, dispatched) = failed.expect("one seed runs out of backtracks after several pixels");
     assert!(dispatched && !last.contradiction && !solve.contradiction);
     let (indices, decided) = last.render_indices();
-    for event in &last.trace {
-        assert!(!event.discarded);
+    let rejected: std::collections::BTreeSet<u32> = last.trace.iter().filter(|event| event.discarded).map(|event| event.index).collect();
+    assert!(rejected.len() <= 1 && rejected.iter().all(|index| !decided[*index as usize]), "only the emptied pixel is taken back: {rejected:?}");
+    for event in last.trace.iter().filter(|event| !rejected.contains(&event.index)) {
         assert!(decided[event.index as usize], "pixel {} was decided before the run stopped", event.index);
         assert_eq!(u32::from(indices[event.index as usize]), event.color);
     }
     assert!(last.decided_count() < decided.len());
     assert_eq!(solve.output_decided.as_deref(), Some(last.decided.as_str()));
     assert_eq!(solve.output_pixels.as_deref(), Some(last.pixels.as_str()));
+}
+
+/// 🔭️ What the search did last reaches the output window: each tick's active, propagated, taken-back and contradicting pixels name output pixels and are drawn as their own layers.
+#[test]
+fn the_last_step_of_the_search_reaches_the_output_window() {
+    let mut seen = std::collections::BTreeSet::<&str>::new();
+    for seed in 0..256u64 {
+        let mut snapshot = if seed % 2 == 0 { crate::examples::rooms_16::snapshot() } else { crate::examples::flowers_24::snapshot() };
+        snapshot.seed = seed;
+        let cells = (snapshot.output.width * snapshot.output.height) as usize;
+        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
+        let mut driver = TestJobDriver::new(operation.operation, operation.generation);
+        let mut job = BitmapFillRunJob::new(identity(), ToolRunJobPort::default(), snapshot.clone(), operation);
+        for _ in 0..500_000 {
+            let view = match drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL) {
+                Stepped::Complete => break,
+                outcome => tick_payload(outcome),
+            };
+            let Some(view) = view.filter(|view| !view.done) else { continue };
+            let layers = output::render_layers_fingerprint(&snapshot, &Default::default(), &Default::default(), Some((&view, [0; 32])), Some([0; 32]));
+            let marks = [("out-active", view.active.into_iter().collect::<Vec<_>>()), ("out-wave", view.wave.clone()), ("out-backtrack", view.backtrack.clone()), ("out-conflict", view.conflict.into_iter().collect())];
+            for (layer, pixels) in marks {
+                assert!(pixels.iter().all(|pixel| (*pixel as usize) < cells), "seed {seed}: {layer} names something other than a pixel: {pixels:?}");
+                if !pixels.is_empty() {
+                    assert!(layers.contains(&format!("\"{layer}\"")), "seed {seed}: {layer} is not drawn for {pixels:?}");
+                    seen.insert(layer);
+                }
+            }
+        }
+        driver.close(&mut job);
+        if seen.len() == 4 {
+            break;
+        }
+    }
+    assert_eq!(seen.into_iter().collect::<Vec<_>>(), ["out-active", "out-backtrack", "out-conflict", "out-wave"]);
+}
+
+/// 🎨️ While the search runs, every pixel's listed colours are the ones its tick counts, and a decided pixel lists exactly its own.
+#[test]
+fn the_running_search_lists_the_colours_each_pixel_has_left() {
+    let snapshot = crate::examples::flowers_24::snapshot();
+    let pixels: Vec<u32> = (0..snapshot.output.width * snapshot.output.height).collect();
+    let id = ToolRunId { app_instance_id: 4242, run: 1 };
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
+    let mut driver = TestJobDriver::new(operation.operation, operation.generation);
+    let mut job = BitmapFillRunJob::new(ToolRunIdentity::new(id, [0; 32]), ToolRunJobPort::default(), snapshot, operation);
+    let mut checked = 0;
+    for _ in 0..500_000 {
+        let view = match drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL) {
+            Stepped::Complete => break,
+            outcome => tick_payload(outcome),
+        };
+        let Some(view) = view.filter(|view| !view.done) else { continue };
+        let counts = decode_base64(&view.counts).expect("counts");
+        let search = BitmapFillFolds::inspect(id, &pixels).expect("the run has ticked");
+        assert_eq!((search.total, search.decided), (pixels.len(), view.decided_count()));
+        for (index, cell) in search.cells.iter().enumerate() {
+            if let Some(colors) = &cell.colors {
+                assert_eq!(colors.len(), usize::from(counts[index]), "pixel {index}");
+                assert!(cell.decided.is_none_or(|color| colors == &[u32::from(color)]), "pixel {index}: {cell:?}");
+            }
+        }
+        checked += 1;
+    }
+    driver.close(&mut job);
+    assert!(checked > 1);
 }

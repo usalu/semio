@@ -16,7 +16,7 @@ impl DrawingExtent {
     /// 📍️ Incorporates one finite point without allocating or retaining the point.
     pub fn include(&mut self, point: [f64; 2]) -> Result<(), &'static str> {
         if !point.into_iter().all(f64::is_finite) {
-            return Err("the drawing contains a non-finite coordinate");
+            return Err("the drawing contains a non-finite coordinate / die Zeichnung enthält eine nicht endliche Koordinate");
         }
         let [minimum, maximum] = self.corners.get_or_insert([point; 2]);
         for (axis, coordinate) in point.into_iter().enumerate() {
@@ -28,11 +28,11 @@ impl DrawingExtent {
 
     /// 🖼️ Projects the exact padded canvas and drawing origin.
     pub fn frame(self) -> Result<DrawingFrame, &'static str> {
-        let [minimum, maximum] = self.corners.ok_or("the document evaluates to no drawing")?;
+        let [minimum, maximum] = self.corners.ok_or("the document evaluates to no drawing / das Dokument ergibt keine Zeichnung")?;
         let canvas = std::array::from_fn(|axis| maximum[axis] - minimum[axis] + 2.0 * MARGIN);
         let translation = minimum.map(|coordinate| MARGIN - coordinate);
         if !canvas.into_iter().chain(translation).all(f64::is_finite) {
-            return Err("the drawing exceeds the finite canvas range");
+            return Err("the drawing exceeds the finite canvas range / die Zeichnung überschreitet den endlichen Seitenbereich");
         }
         Ok(DrawingFrame { canvas, translation })
     }

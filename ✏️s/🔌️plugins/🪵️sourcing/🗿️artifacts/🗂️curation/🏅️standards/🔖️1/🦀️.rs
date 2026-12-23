@@ -34,8 +34,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: SOURCING_CURATION_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
+        export_stdio_kinds: crate::standards::v1::subsets::any::io::tables::CURATION_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::standards::v1::subsets::any::io::tables::CURATION_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind
@@ -62,6 +62,9 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.sourcing.curation.standard.v1.profile.any", "profile", "any", &[], None),
         ("s.sourcing.curation.schema.artifact", "schema", "s.sourcing.curation", &[("schema", "s.sourcing.curation")], None),
         ("s.sourcing.curation.inference.artifact", "inference", "s.sourcing.curation.inference", &[("schema", "s.sourcing.curation.inference")], None),
+        ("s.sourcing.curation.composer.csv", "composer", "s.stdio.csv@rfc4180/*", &[("dialect", "s.stdio.csv@rfc4180/*")], None),
+        ("s.sourcing.curation.composer.tsv", "composer", "s.stdio.tsv@iana/*", &[("dialect", "s.stdio.tsv@iana/*")], None),
+        ("s.sourcing.curation.composer.xlsx", "composer", "s.stdio.xlsx@ecma-376/*", &[("dialect", "s.stdio.xlsx@ecma-376/*")], None),
         ("s.sourcing.curation.composer.zip", "composer", "s.stdio.zip@2.0/*", &[("dialect", "s.stdio.zip@2.0/*")], None),
         ("s.sourcing.curation.composer.json", "composer", "s.stdio.json@rfc8259/*", &[("dialect", "s.stdio.json@rfc8259/*")], None),
         ("s.sourcing.curation.grammar.document", "grammar", "sourcing.curation", &[("grammar", "sourcing.curation")], None),

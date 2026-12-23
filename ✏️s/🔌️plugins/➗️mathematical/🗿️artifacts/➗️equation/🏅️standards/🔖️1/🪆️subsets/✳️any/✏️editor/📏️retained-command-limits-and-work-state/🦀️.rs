@@ -3,7 +3,11 @@
 use super::*;
 
 //#region 🧵️RetainedCommands
-pub const EQUATION_TOOL_IDS: &[&str] = &["editEquation", "setAlgorithm", "setDirected", "nodeGraphEdit", "nodeGraphViewport", "editPoints", "setActiveExample", "addNode"];
+pub const EQUATION_TOOL_IDS: &[&str] = &["editEquation", "setAlgorithm", "setDirected", "nodeGraphEdit", "nodeGraphViewport", "editPoints", "setActiveExample", "addNode", "exportDocument", "loadDocumentRequest"];
+
+pub const EQUATION_IMPORT_TOOL_IDS: &[&str] = &["importDocumentFile"];
+
+pub(crate) const EQUATION_IMPORT_RETAINED_RAW_BYTES: usize = crate::editor::equation::commands::files::EQUATION_FILE_BYTES + 4_096;
 
 pub(super) const EQUATION_RETAINED_PAYLOAD_SCHEMA: &str = "semio.equation/v1.tool-command.v1";
 
@@ -23,7 +27,7 @@ pub const EQUATION_MAX_EDIT_OPERATIONS: usize = 16;
 
 pub(crate) const EQUATION_MAX_DELETE_IDS: usize = 256;
 
-pub(crate) const EQUATION_MAX_TEXT_BYTES: usize = 256;
+pub const EQUATION_MAX_TEXT_BYTES: usize = 256;
 
 /// 🧬️ The `nodeGraphEdit` argument the Actions pane stages by default — one node-graph gesture record `move` of the demo's
 /// node `a`, in the exact shared row shape `EquationEditOperation::from_value` admits.
@@ -38,7 +42,23 @@ pub(super) const EQUATION_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContra
     ArtifactToolPublicationContract { tool_id: "editPoints", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "addNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "loadDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
+
+pub(super) const EQUATION_IMPORT_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importDocumentFile", lanes: &[ArtifactToolPublicationLane::Artifact] }];
+
+pub(super) fn equation_import_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(EQUATION_IMPORT_RETAINED_RAW_BYTES, 2_048, 1, EQUATION_RETAINED_WORK_ITEMS, 7_500, 1, 1)
+}
+
+/// 📏️ The largest argument payload a command of this editor carries.
+pub(super) fn equation_command_maximum_raw_bytes(command: &EquationCommand) -> usize {
+    match command {
+        EquationCommand::ImportDocumentFile(_) => EQUATION_IMPORT_RETAINED_RAW_BYTES,
+        _ => EQUATION_RETAINED_RAW_BYTES,
+    }
+}
 
 pub(super) fn equation_contract() -> ToolExecutionContract {
     ToolExecutionContract::resumable(EQUATION_RETAINED_RAW_BYTES, 2_048, 1, EQUATION_RETAINED_WORK_ITEMS, 7_500, 1, 1)
@@ -83,11 +103,17 @@ pub fn equation_command_extent(command: &EquationCommand, snapshot: &EquationSna
     if let EquationCommand::SetActiveExample(payload) = command {
         return (payload.example_id.len() <= EQUATION_MAX_TEXT_BYTES).then_some(1);
     }
+    match command {
+        EquationCommand::ExportDocument(payload) => return (payload.format.len() <= EQUATION_MAX_TEXT_BYTES).then_some(1),
+        EquationCommand::LoadDocumentRequest(_) => return Some(1),
+        EquationCommand::ImportDocumentFile(payload) => return (payload.name.len() <= EQUATION_MAX_TEXT_BYTES && payload.payload.len() <= crate::editor::equation::commands::files::EQUATION_FILE_BYTES).then_some(1),
+        _ => {}
+    }
     if !equation_graph_shape_admitted(&snapshot.graph) || snapshot.geometry.points.len() > EQUATION_MAX_POINTS {
         return None;
     }
     let extent = match command {
-        EquationCommand::SetActiveExample(_) => return None,
+        EquationCommand::SetActiveExample(_) | EquationCommand::ExportDocument(_) | EquationCommand::LoadDocumentRequest(_) | EquationCommand::ImportDocumentFile(_) => return None,
         EquationCommand::NodeGraphViewport(_) => 1,
         EquationCommand::SetAlgorithm(payload) if payload.algorithm.len() <= EQUATION_MAX_TEXT_BYTES && payload.seed.as_ref().is_none_or(|seed| seed.len() <= EQUATION_MAX_TEXT_BYTES) => 1,
         EquationCommand::SetAlgorithm(_) => return None,

@@ -16,7 +16,8 @@ export function testGisTerrainWindowConfigContract(): void {
   };
   const schema = JSON.parse(readFileSync(`${here}/../../🧬️schema/🔣️.json`, "utf8"));
   const brushSchema = JSON.parse(readFileSync(`${here}/../../🧬️schema/brush.json`, "utf8"));
-  const ajv = new Ajv({ strict: false, allErrors: true }).addSchema(brushSchema);
+  const displaySchema = JSON.parse(readFileSync(`${here}/../../../../../../../../🧬️schema/🧭️terrain-descriptor/🖥️display/🔣️.json`, "utf8"));
+  const ajv = new Ajv({ strict: false, allErrors: true }).addSchema(brushSchema).addSchema(displaySchema);
   const validate = ajv.compile(schema);
   const brushMutation = JSON.parse(readFileSync(`${here}/../../🧬️schema/🧬️mutations/🖌️brush/🧬️schema/🔣️.json`, "utf8"));
   const validateBrush = ajv.compile(brushMutation);
@@ -49,6 +50,7 @@ export function testGisTerrainWindowConfigContract(): void {
   }
   assert.equal(schema.properties.cameraJson["x-semio-owner"], "window");
   assert.equal(schema.properties.brush["x-semio-owner"], "window");
+  assert.equal(schema.properties.display["x-semio-owner"], "window");
   assert.equal(fixture.windowKindId, "gis3d-main");
   console.log(`gis-terrain-window-config accepted=${fixture.accepted.length} rejected=${fixture.rejected.length} windows=${Object.keys(states).length} owner=${fixture.windowKindId}`);
 }

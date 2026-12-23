@@ -44,7 +44,7 @@ fn before() -> FormsSnapshot {
     let FormMutation::ChangeStepDescription(payload) = mutation() else {
         panic!("no-ops-when-clearing-an-already-absent-description's committed mutation must be a change-step-description");
     };
-    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.id.clone(), title: "Basics".into(), description: payload.new_description.clone(), blocks: Vec::new() }]);
+    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.id.clone(), title: "Basics".into(), description: payload.new_description.clone(), blocks: Vec::new(), condition: None }]);
     snapshot
 }
 

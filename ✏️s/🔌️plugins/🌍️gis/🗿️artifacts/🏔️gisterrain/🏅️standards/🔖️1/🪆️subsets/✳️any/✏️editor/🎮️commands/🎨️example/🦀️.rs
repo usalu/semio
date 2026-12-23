@@ -1,5 +1,6 @@
 //! 🎬️ GIS 3D play app command — loading a bundled example terrain.
 
+use crate::editor::gis3d::refusals::Refusal;
 use crate::mutations::change_exaggeration::ChangeExaggeration;
 use crate::mutations::change_imported_features::ChangeImportedFeatures;
 use crate::mutations::ReplaceElevationSource;
@@ -13,7 +14,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// source the manifest's `exampleId` options, the navbar picker and [`set_active_example`] all read.
 /// The gismap twin is `✏️editor/🎮️commands/🎨️example/🦀️.rs::example_catalogue`.
 pub fn example_catalogue() -> Vec<ExampleSource> {
-    vec![crate::examples::demo::source()]
+    vec![crate::examples::demo::source(), crate::examples::alpine_valley::source(), crate::examples::volcano_crater::source()]
 }
 
 /// 🏷️ The catalogue id the manifest stages by default — the first declared example.
@@ -30,8 +31,8 @@ pub fn example_document(example_id: &str) -> Result<GisTerrainSnapshot, Fault> {
     if example_id.is_empty() {
         return Ok(crate::standards::v1::subsets::any::io::text::snapshot::empty_gis_terrain_snapshot());
     }
-    let source = example_catalogue().into_iter().find(|source| source.id() == example_id).ok_or_else(|| Fault::from(format!("gis terrain example '{example_id}' is not in the catalogue")))?;
-    <GisTerrainSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document_json()).map_err(|error| Fault::from(format!("gis terrain example '{example_id}' does not parse: {error:?}")))
+    let source = example_catalogue().into_iter().find(|source| source.id() == example_id).ok_or_else(|| Refusal::Example.fault())?;
+    <GisTerrainSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document_json()).map_err(|error| Refusal::Example.fault().with_param("detail", format!("{error:?}")))
 }
 //#endregion 🔖️Catalogue
 

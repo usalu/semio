@@ -67,6 +67,8 @@ semio-s-artifact-puzzle-2d-mut-any-9 = { path = "../../🪆️subsets/✳️any/
 semio-s-artifact-puzzle-2d-mutations = { path = "../../🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d-records = { path = "../../🪆️subsets/✳️any/🧬️schema/🧱️records/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d-retained = { path = "../../🪆️subsets/✳️any/✏️editor/🧵️retained/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-rewriting = { path = "../../../../🔨️modules/♻️rewriting/📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting-inferences = { path = "../../../../../../../🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d-retained-panels = { path = "../../🪆️subsets/✳️any/✏️editor/🧵️retained/📌️panel-mounts/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d-schema = { path = "../../🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d-snapshot = { path = "../../🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }

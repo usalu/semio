@@ -202,6 +202,20 @@ export type NodeGraphInteractionDomain = {
   readonly handleTargetPrefix: string;
 };
 
+/** 🎨️ Every mark tone in precedence order, strongest first — mirrors the Rust `NodeGraphMarkTone`. */
+export const NODE_GRAPH_MARK_TONES = ["focused", "forbidden", "removed", "added", "matched", "kept", "muted"] as const;
+
+/** 🖍️ How one marked element stands out. */
+export type NodeGraphMarkTone = (typeof NODE_GRAPH_MARK_TONES)[number];
+
+/** 🏷️ A domain-neutral mark on a node id, an edge id or `"{nodeId}@{portId}"`; `label` is the app's
+ * localized hover text and accessible name. */
+export type NodeGraphMark = {
+  readonly target: string;
+  readonly tone: NodeGraphMarkTone;
+  readonly label?: string;
+};
+
 /** 🎬️ A node-graph surface scene payload — mirrors the wasm `componentScene` node's `nodeGraph` field. */
 export type NodeGraphScene = {
   readonly lanes?: readonly SceneLaneRef[];
@@ -223,6 +237,8 @@ export type NodeGraphScene = {
   /** ✨️ Ids — nodes, edges, or `"{nodeId}@{portId}"` ports — the plugin wants highlighted, e.g.
    * because they are transitively hovered from another window. */
   readonly highlighted?: readonly string[];
+  /** 🎨️ Toned marks; several may name one target, {@link NODE_GRAPH_MARK_TONES} order decides. */
+  readonly marks?: readonly NodeGraphMark[];
   readonly previewOffJson?: string;
   readonly lodJson?: string;
   readonly controlsJson?: string;
@@ -292,6 +308,7 @@ export const NODE_GRAPH_SCENE_LANES: readonly SceneLane<NodeGraphScene>[] = [
   {"lane": "findItems", "field": "findItems", "bodyKey": "framework.scene.nodeGraph.findItems", "optional": false, "encoding": "json"},
   {"lane": "selection", "field": "selection", "bodyKey": "framework.scene.nodeGraph.selection", "optional": false, "encoding": "json"},
   {"lane": "highlighted", "field": "highlighted", "bodyKey": "framework.scene.nodeGraph.highlighted", "optional": false, "encoding": "json"},
+  {"lane": "marks", "field": "marks", "bodyKey": "framework.scene.nodeGraph.marks", "optional": true, "encoding": "json"},
   {"lane": "previewOff", "field": "previewOffJson", "bodyKey": "framework.scene.nodeGraph.previewOff", "optional": true},
   {"lane": "lod", "field": "lodJson", "bodyKey": "framework.scene.nodeGraph.lod", "optional": true},
   {"lane": "controls", "field": "controlsJson", "bodyKey": "framework.scene.nodeGraph.controls", "optional": true},

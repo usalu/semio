@@ -27,7 +27,7 @@ ungroup = "ungroup" ":" node-path
 flatten = "flatten" ":" node-path
 unflatten = "unflatten" ":" node-path "," node
 replace-path = "replacePath" ":" node-path "," segment-list
-replace-fill = "replaceFill" ":" hex "," option-rgba
+replace-fill = "replaceFill" ":" hex "," option-rgba "," option-hex
 change-stroke-color = "changeStrokeColor" ":" hex "," option-rgba
 change-stroke-width = "changeStrokeWidth" ":" hex "," option-number
 

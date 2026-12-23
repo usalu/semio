@@ -466,3 +466,128 @@ async fn helical_sweep_volume_is_area_times_helix_length() {
     let solid = helical_sweep(&mut body, profile, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), radius, pitch, turns, &mut rec).unwrap();
     assert_signed_volume(&body, solid, 0.06 * 3.0_f64.sqrt() * turns * (TAU * radius).hypot(pitch), 0.05);
 }
+
+fn placement_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🔣️placement.json")).unwrap()
+}
+
+fn fixture_point(value: &serde_json::Value) -> Pnt3 {
+    Pnt3::new(value[0].as_f64().unwrap(), value[1].as_f64().unwrap(), value[2].as_f64().unwrap())
+}
+
+/// 🔺 The planar face of one fixture profile in a plane normal to Z.
+fn fixture_profile(body: &mut Body, profile: &serde_json::Value, rec: &mut OpRecorder) -> FaceId {
+    if let Some(corners) = profile["polygon"].as_array() {
+        let corners: Vec<Pnt3> = corners.iter().map(fixture_point).collect();
+        return make_planar_face_from_points(body, &corners, rec).unwrap();
+    }
+    if profile["regular"].is_object() {
+        let wire = make_regular_polygon_wire(body, profile["regular"]["radius"].as_f64().unwrap(), profile["regular"]["sides"].as_u64().unwrap() as usize, rec).unwrap();
+        return make_planar_face_from_wire(body, &wire, Pnt3::new(0.0, 0.0, 0.0), Vec3::Z, rec).unwrap();
+    }
+    let conic = if profile["circle"].is_object() { &profile["circle"] } else { &profile["ellipse"] };
+    let center = fixture_point(&conic["center"]);
+    let frame = semio_framework_3d_brep_vector::matrix::Frame3 { origin: center, x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
+    let curve = match conic["radius"].as_f64() {
+        Some(radius) => Curve3::Circle { frame, radius },
+        None => Curve3::Ellipse { frame, major_radius: conic["major"].as_f64().unwrap(), minor_radius: conic["minor"].as_f64().unwrap() },
+    };
+    let wire = semio_framework_3d_brep_construction::primitives::make_curve_wire(body, curve, rec).unwrap();
+    make_planar_face_from_wire(body, &wire, center, Vec3::Z, rec).unwrap()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn swept_profiles_keep_their_place_and_match_the_oracle_fixture() {
+    let fixture = placement_fixture();
+    let tolerance = fixture["tolerance"].as_f64().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let face = fixture_profile(&mut body, &case["profile"], &mut rec);
+        let corners: Vec<Pnt3> = case["path"].as_array().unwrap().iter().map(fixture_point).collect();
+        let path = make_polyline_wire_for_test(&mut body, &corners, &mut rec);
+        let solid = sweep_along_path(&mut body, face, &path, &mut rec).unwrap();
+        assert_eq!(body.solid_faces(solid).len() as u64, case["faces"].as_u64().unwrap(), "{case}");
+        assert_pcurves_consistent(&body, solid);
+        no_ring_issues(&body);
+        let volume = solid_signed_volume(&body, solid, 1e-5).unwrap();
+        let expected = case["volume"].as_f64().unwrap();
+        assert!((volume - expected).abs() <= tolerance * expected, "{case}: volume {volume}");
+        if case["bounds"].is_array() && case["profile"]["polygon"].is_array() {
+            let (low, high) = (fixture_point(&case["bounds"][0]), fixture_point(&case["bounds"][1]));
+            for coedge in body.solid_faces(solid).into_iter().flat_map(|face| body.face_coedges(face)) {
+                let (start, _) = body.coedge_endpoints(coedge).unwrap();
+                let point = body.vertices.get(start).unwrap().position;
+                assert!(point.x >= low.x - 1e-9 && point.y >= low.y - 1e-9 && point.z >= low.z - 1e-9, "{case}: {point:?}");
+                assert!(point.x <= high.x + 1e-9 && point.y <= high.y + 1e-9 && point.z <= high.z + 1e-9, "{case}: {point:?}");
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn helical_sweeps_match_the_analytic_tube_volume() {
+    let fixture = placement_fixture();
+    let tolerance = fixture["helicalTolerance"].as_f64().unwrap();
+    for case in fixture["helical"].as_array().unwrap() {
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let face = fixture_profile(&mut body, &case["profile"], &mut rec);
+        let number = |key: &str| case[key].as_f64().unwrap();
+        let solid = helical_sweep(&mut body, face, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), number("radius"), number("pitch"), number("turns"), &mut rec).unwrap();
+        let volume = solid_signed_volume(&body, solid, 1e-3).unwrap();
+        assert!((volume - number("volume")).abs() <= tolerance * number("volume"), "{case}: volume {volume}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_path_starting_in_the_profile_plane_turns_the_profile() {
+    let fixture = placement_fixture();
+    let tolerance = fixture["tolerance"].as_f64().unwrap();
+    for case in fixture["turned"].as_array().unwrap() {
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let face = fixture_profile(&mut body, &case["profile"], &mut rec);
+        let corners: Vec<Pnt3> = case["path"].as_array().unwrap().iter().map(fixture_point).collect();
+        let path = make_polyline_wire_for_test(&mut body, &corners, &mut rec);
+        let mut job = SweepJob::pipe(&body, face, &path, None).unwrap();
+        assert_eq!(job.adjustment(), Some(PrimitiveAdjustment::ProfileTurnedToPath), "{case}");
+        let solid = drive_solid(&mut job, &mut body, &mut rec).unwrap();
+        assert_eq!(body.solid_faces(solid).len() as u64, case["faces"].as_u64().unwrap(), "{case}");
+        let volume = solid_signed_volume(&body, solid, 1e-5).unwrap();
+        let expected = case["volume"].as_f64().unwrap();
+        assert!((volume - expected).abs() <= tolerance * expected, "{case}: volume {volume}");
+        if case["bounds"].is_array() && case["profile"]["polygon"].is_array() {
+            let (low, high) = (fixture_point(&case["bounds"][0]), fixture_point(&case["bounds"][1]));
+            for coedge in body.solid_faces(solid).into_iter().flat_map(|face| body.face_coedges(face)) {
+                let (start, _) = body.coedge_endpoints(coedge).unwrap();
+                let point = body.vertices.get(start).unwrap().position;
+                assert!(point.x >= low.x - 1e-9 && point.y >= low.y - 1e-9 && point.z >= low.z - 1e-9, "{case}: {point:?}");
+                assert!(point.x <= high.x + 1e-9 && point.y <= high.y + 1e-9 && point.z <= high.z + 1e-9, "{case}: {point:?}");
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_arc_path_in_the_profile_plane_revolves_the_turned_profile() {
+    use semio_framework_3d_brep_construction::euler::{make_edge, make_vertex};
+    let fixture = placement_fixture();
+    let case = &fixture["turnedArc"];
+    let number = |key: &str| case[key].as_f64().unwrap();
+    let (radius, angle) = (number("pathRadius"), number("angle"));
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let profile = serde_json::json!({"circle": {"center": [radius, 0.0, 0.0], "radius": number("radius")}});
+    let face = fixture_profile(&mut body, &profile, &mut rec);
+    let frame = semio_framework_3d_brep_vector::matrix::Frame3 { origin: Pnt3::new(0.0, 0.0, 0.0), x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
+    let curve = Curve3::Circle { frame, radius };
+    let ends = [curve.eval(0.0), curve.eval(angle)];
+    let curve = body.curves3.insert(curve);
+    let vertices = ends.map(|point| make_vertex(&mut body, point, semio_framework_3d_brep_tolerance::Tol::DEFAULT, &mut rec));
+    let edge = make_edge(&mut body, curve, (0.0, angle), vertices[0], vertices[1], semio_framework_3d_brep_tolerance::Tol::DEFAULT, &mut rec);
+    let path = Wire { members: vec![(edge, true)], vertices: vertices.to_vec(), closed: false };
+    let solid = sweep_along_path(&mut body, face, &path, &mut rec).unwrap();
+    assert_eq!(body.solid_faces(solid).len() as u64, case["faces"].as_u64().unwrap());
+    assert_signed_volume(&body, solid, number("volume"), 1e-3);
+}

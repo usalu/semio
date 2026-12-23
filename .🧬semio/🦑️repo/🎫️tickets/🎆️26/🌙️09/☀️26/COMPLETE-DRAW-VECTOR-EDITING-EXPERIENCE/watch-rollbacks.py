@@ -9,7 +9,7 @@ while True:
         for d,ds,fs in os.walk(r):
             ds[:]=[x for x in ds if x not in("node_modules","target","🗑️generated","🗂️schema-document-index","🤖️generated")]
             for f in fs:
-                if not f.endswith(ext): continue
+                if not f.endswith(ext) or "🗺️surface/🎨️paint" in d: continue
                 p=os.path.join(d,f)
                 try: st=os.stat(p)
                 except OSError: continue

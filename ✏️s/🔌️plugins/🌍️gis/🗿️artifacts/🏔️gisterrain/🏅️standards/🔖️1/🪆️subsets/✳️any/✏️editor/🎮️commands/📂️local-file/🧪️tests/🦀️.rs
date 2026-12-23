@@ -45,5 +45,17 @@ fn the_file_actions_and_wire_envelope_are_the_fixture_limits() {
     assert_eq!(command_wire_maximum(&elevation), MAX_WIRE_BYTES);
     let mut args = Some(DslValue::object([("payload".into(), DslValue::String("{}".into()))]));
     let geojson = Gis3dPlayApp::command_from_action(geojson::FILE_ACTION, &mut args, &mut None).unwrap();
-    assert_eq!(command_wire_maximum(&geojson), semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM);
+    assert_eq!(command_wire_maximum(&geojson), MAX_WIRE_BYTES);
+}
+
+/// 🛬️ The declared app hands each dropped file of the shared fixture to the command the TypeScript shell picks.
+#[test]
+fn every_dropped_file_goes_to_the_import_command_of_its_format() {
+    let drop: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🛬️file-drop.json")).expect("drop fixture");
+    let app = crate::editor::gis3d::create_gis3d_app();
+    for file in drop["files"].as_array().expect("files") {
+        let port = app.file_drop_port(file["name"].as_str().expect("name"), "");
+        assert_eq!(port.as_ref().map(|port| port.action.as_str()), file["command"].as_str(), "{}", file["name"]);
+        assert!(port.is_none_or(|port| port.read_as == "text"));
+    }
 }

@@ -52,9 +52,9 @@ pub struct BlockListPlan {
 }
 
 /// 📐️ Lays out one block list. The action payloads are the ones `🧩️BlockListHost/🟦️.tsx` dispatches
-/// verbatim (`addStep`/`removeStep`/`moveStep`/`addBlock`/`removeBlock`/`moveBlock`); reordering is
-/// driven by explicit move-up/move-down buttons rather than the React host's dnd-kit drag, because
-/// this renderer has no cross-frame list-drag primitive.
+/// verbatim for the events every plugin maps (`addStep`/`removeStep`/`moveStep`/`addBlock`/`removeBlock`/
+/// `moveBlock`); reordering uses the handle or surface transfer drag of the active UI driver. The
+/// optional `commands` of the scene are offered by the React host only.
 fn block_list_action(scene: &UiComponentSceneNode, action: &str, args: semio_framework::DslValue) -> ActionDescriptor {
     ActionDescriptor { controller_id: scene.controller_id.clone(), action: action.to_string(), args: Some(args) }
 }
@@ -63,6 +63,16 @@ fn block_list_selection_action(scene: &UiComponentSceneNode, target: Option<&Blo
     let domain = scene.block_list.as_ref()?.domain_id.as_deref().filter(|id| !id.is_empty())?;
     let target = target.filter(|target| !target.id.is_empty() && !target.granularity.is_empty())?;
     Some(block_list_action(scene, "interactionSelect", semio_framework::dsl_value!({ "domainId": domain, "targets": json!([target]).to_string(), "merge": "replace", "method": "pick" })))
+}
+
+/** ✳️ The row title, marked when an answer is required. */
+pub fn block_list_row_label(block: &BlockListBlock) -> String {
+    if block.required == Some(true) { format!("{} *", block.label) } else { block.label.clone() }
+}
+
+/** 🏷️ The row's second line: its kind followed by its badges, such as a condition. */
+pub fn block_list_row_detail(block: &BlockListBlock) -> String {
+    block.badges.iter().flatten().fold(block.kind.clone(), |detail, badge| format!("{detail} · {}", badge.label))
 }
 
 fn block_list_handle_rect(row: Rect, theme: &Theme) -> Rect {
@@ -95,6 +105,8 @@ pub fn block_list_plan(scene: &UiComponentSceneNode, bounds: Rect, theme: &Theme
     let palette = scene.block_list.as_ref().map(|list| list.palette.as_slice()).unwrap_or_default();
     let selected_id = scene.block_list.as_ref().and_then(|list| list.selected_id.clone());
     let selected_id = selected_id.as_deref();
+    let selected_ids = scene.block_list.as_ref().and_then(|list| list.selected_ids.clone()).unwrap_or_default();
+    let is_selected = |id: &str| selected_id == Some(id) || selected_ids.iter().any(|selected| selected == id);
     let palette_target_step_id = block_list_palette_target_step_id(&steps, selected_id).map(str::to_owned);
 
     let mut targets = Vec::new();
@@ -120,7 +132,7 @@ pub fn block_list_plan(scene: &UiComponentSceneNode, bounds: Rect, theme: &Theme
             rect: step_rect,
             control_id: format!("{}.step.{}", scene.host_id, step.id),
             action: block_list_selection_action(scene, step.target.as_ref()),
-            paint: BlockListPaint::StepCard { title: step.title.clone(), description: step.description.clone(), selected: selected_id == Some(step.id.as_str()), leading_inset, surface_grip: driver_drag == UiDriverDrag::Surface },
+            paint: BlockListPaint::StepCard { title: step.title.clone(), description: step.description.clone(), selected: is_selected(&step.id), leading_inset, surface_grip: driver_drag == UiDriverDrag::Surface },
             role: BlockListRole::Step { step_id: step.id.clone(), index: step_index },
         });
         let btn_y = step_rect.y + (row_h - theme.control_height_small) * 0.5;
@@ -149,7 +161,7 @@ pub fn block_list_plan(scene: &UiComponentSceneNode, bounds: Rect, theme: &Theme
                 rect: block_rect,
                 control_id: format!("{}.block.{}", scene.host_id, block.id),
                 action: block_list_selection_action(scene, block.target.as_ref()),
-                paint: BlockListPaint::BlockRow { label: block.label.clone(), kind: block.kind.clone(), selected: selected_id == Some(block.id.as_str()), leading_inset: block_leading_inset, surface_grip: driver_drag == UiDriverDrag::Surface },
+                paint: BlockListPaint::BlockRow { label: block_list_row_label(block), kind: block_list_row_detail(block), selected: is_selected(&block.id), leading_inset: block_leading_inset, surface_grip: driver_drag == UiDriverDrag::Surface },
                 role: BlockListRole::Block { step_id: step.id.clone(), block_id: block.id.clone(), index: block_index },
             });
             let block_btn_y = block_rect.y + (row_h - theme.control_height_small) * 0.5;

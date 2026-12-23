@@ -24,6 +24,7 @@ import { world3dAuthoredComponents, world3dComponentInteractionTarget, world3dIn
 import { applyGumballLivePreviewDeltaToPose, applyGumballLivePreviewPoseToObject3D, clearWorldGumballTransformPreview, GUMBALL_TRANSFORM_EPSILON, gumballLivePreviewDeltaBetweenPoses, isWorldInstanceRootObject3D, isWorldTransformGumballMode, setWorldGumballTransformPreview, worldGumballConfigForProjection, type WorldGumballLivePose, type WorldGumballTransformPreview, type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
 import { componentPickMergeMode, resolveWorldMergeMode } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { SceneGumball } from "./🎛️scene-gumball/🟦️.tsx";
+import type { WorldGumballReadoutStateV1 } from "../🔐️gumball-lock/🟦️.ts";
 import { WORLD_INSTANCE_UNIT_SCALE, WORLD_NO_COMPONENT_IDS, WorldInstanceNode, worldInstancePosition, worldInstanceQuaternion } from "./🧊️instance-node/🟦️.tsx";
 import { createWorldInstanceChromeStore, worldHoverPaintIdV1, WorldInstanceChromeContext } from "./🪟️instance-chrome-store/🟦️.ts";
 import { partitionWorldInstances, WORLD_INSTANCE_BATCH_THRESHOLD, type WorldBatchStatus } from "./🧩️instance-batches/🟦️.ts";
@@ -97,6 +98,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   sharedGumballPreview,
   onGumballDraggingChanged,
   onGumballHandleHit,
+  onGumballReadout,
   gumballLiveDispatch,
   onGumballDragStart,
   onGumballDrag,
@@ -138,6 +140,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   readonly sharedGumballPreview: WorldGumballTransformPreview | null;
   readonly onGumballDraggingChanged: (dragging: boolean) => void;
   readonly onGumballHandleHit?: (kind: GumballHandleKind | null) => void;
+  readonly onGumballReadout?: (state: WorldGumballReadoutStateV1 | null) => void;
   /** ⚡️ The document owns the mid-drag pose (see `WorldSelectionRecord.gumballLiveDispatch`): no local
    * instance preview is written or shared, the instances draw whatever `instancesJson` says. */
   readonly gumballLiveDispatch: boolean;
@@ -592,6 +595,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
               previewComponentIds={authored?.preview ?? (isActiveObject ? previewComponentIds : WORLD_NO_COMPONENT_IDS)}
               hoveredComponent={hoveredComponent}
               showEdges={selection.showEdges}
+              shading={selection.shading}
               pickEnabled={pickEnabled}
               onPaintAt={onPaintAt}
               paintFromHit={paintFromHit}
@@ -613,6 +617,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       </group>
       {partition.batches.length > 0 ? (
         <WorldInstanceBatchLayer
+          shading={selection.shading}
           batches={partition.batches}
           instances={instances}
           meshVisuals={meshVisuals}
@@ -632,6 +637,8 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       ) : null}
       <SceneGumball
         target={selection.gumballTarget}
+        frame={selection.gumballFrame}
+        onReadout={onGumballReadout}
         config={gumballConfig}
         active={gumballVisible}
         onDraggingChanged={handleGumballDraggingChanged}

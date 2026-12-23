@@ -59,7 +59,12 @@ fn node(value: VectorNode) -> DrawNode {
 
 /// 🖼️ Projects an owned vector scene into one standard file.
 pub(super) fn encode_vector_scene(scene: VectorScene, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
-    let drawing = SemioDrawingSnapshot {
+    encode_drawing(&drawing_snapshot(scene), format)
+}
+
+/// 🖊️ The same scene as the drawing hub's document.
+pub(super) fn drawing_snapshot(scene: VectorScene) -> SemioDrawingSnapshot {
+    SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas {
             width: scene.canvas.width,
@@ -72,6 +77,7 @@ pub(super) fn encode_vector_scene(scene: VectorScene, format: SemioDrawingFormat
             stroke: style.stroke.map(color),
             stroke_width: style.stroke_width,
             opacity: style.opacity,
+            paint: None,
         }).collect(),
         layers: scene.layers.into_iter().map(|layer| DrawLayer {
             id: layer.id,
@@ -79,7 +85,6 @@ pub(super) fn encode_vector_scene(scene: VectorScene, format: SemioDrawingFormat
             visible: layer.visible,
             root: node(layer.root),
         }).collect(),
-    };
-    encode_drawing(&drawing, format)
+    }
 }
 

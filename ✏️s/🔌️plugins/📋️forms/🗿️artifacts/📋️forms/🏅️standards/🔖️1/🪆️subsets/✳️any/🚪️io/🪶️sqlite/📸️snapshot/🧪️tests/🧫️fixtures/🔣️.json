@@ -6,8 +6,34 @@
   "step": {
     "id": "step",
     "title": "Step 世界",
-    "description": ""
+    "description": "",
+    "condition": {"kind":"not","expr":{"kind":"contains","left":{"kind":"var","name":"answer"},"right":{"kind":"const","value":{"kind":"text","value":"世界"}}}}
   },
+  "definition": {
+    "description": "Intro 世界",
+    "welcome": {"title":"Welcome","text":"","button":"Start 🧾️"},
+    "thanks": {"title":"Thanks"},
+    "settings": {"submitLabel":"Senden","showProgress":true,"review":false,"closed":false,"responseLimit":4294967295}
+  },
+  "choiceQuestion": {
+    "id": "choices",
+    "label": "Pick",
+    "kind": "matrix",
+    "appearance": "images",
+    "allowOther": false,
+    "alt": "",
+    "rules": {"minLength":0,"maxLength":4294967295,"pattern":"[a-z]+","minSelected":1,"maxSelected":2,"earliest":"2026-01-01","latest":"2026-12-31","message":""},
+    "options": [{"value":"a","label":"A","src":"images/a.png"},{"value":"b","label":"B","src":""}],
+    "rows": [{"value":"r1","label":"Row 1"},{"value":"r2","label":"","src":"images/r.png"}],
+    "condition": {"kind":"and","items":[{"kind":"greater","left":{"kind":"var","name":"answer"},"right":{"kind":"const","value":{"kind":"unsigned","value":"1"}}},{"kind":"less","left":{"kind":"const","value":{"kind":"signed","value":"-1"}},"right":{"kind":"var","name":"answer"}}]}
+  },
+  "answers": [
+    {"questionId":"file","label":"File","kind":"file","value":{"kind":"object","members":[{"name":"name","value":{"kind":"text","value":"a.bin"}},{"name":"mediaType","value":{"kind":"text","value":"application/octet-stream"}},{"name":"size","value":{"kind":"unsigned","value":"6"}},{"name":"content","value":{"kind":"bytes","octets":[0,1,10,13,128,255]}}]}},
+    {"questionId":"matrix","label":"Matrix","kind":"matrix","value":{"kind":"object","members":[{"name":"r2","value":{"kind":"text","value":"b"}},{"name":"r1","value":{"kind":"text","value":"a"}}]}},
+    {"questionId":"other","label":"Other","kind":"multi","value":{"kind":"array","items":[{"kind":"text","value":"a"},{"kind":"object","members":[{"name":"other","value":{"kind":"text","value":"something"}}]}]}},
+    {"questionId":"signature","label":"Sign","kind":"signature","value":{"kind":"object","members":[{"name":"width","value":{"kind":"unsigned","value":"300"}},{"name":"height","value":{"kind":"unsigned","value":"100"}},{"name":"strokes","value":{"kind":"array","items":[{"kind":"array","items":[{"kind":"unsigned","value":"0"},{"kind":"unsigned","value":"100"}]}]}}]}},
+    {"questionId":"empty","label":"Empty","kind":"file","value":{"kind":"bytes","octets":[]}}
+  ],
   "question": {
     "id": "question",
     "label": "Literal question",

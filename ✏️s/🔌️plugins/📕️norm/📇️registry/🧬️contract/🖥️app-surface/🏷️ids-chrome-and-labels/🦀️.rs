@@ -179,6 +179,12 @@ pub fn norm_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("norm.editor.apply-remedy-remove-path", "A removing remedy must target a list row.", "Eine entfernende Abhilfe muss auf eine Listenzeile zielen."),
             ("norm.editor.entity-delete-empty", "Select at least one row to delete.", "Mindestens eine Zeile zum Löschen auswählen."),
             ("norm.editor.entity-delete-unknown", "A selected row no longer exists, so nothing was deleted.", "Eine ausgewählte Zeile existiert nicht mehr, daher wurde nichts gelöscht."),
+            ("norm.exchange.format", "This file format is not supported.", "Dieses Dateiformat wird nicht unterstützt."),
+            ("norm.exchange.locale", "Choose English or German for the report.", "Für den Bericht Englisch oder Deutsch wählen."),
+            ("norm.exchange.schema", "The input schema of this norm cannot be read.", "Das Eingabeschema dieser Norm ist nicht lesbar."),
+            ("norm.exchange.write", "The file could not be written.", "Die Datei konnte nicht geschrieben werden."),
+            ("norm.exchange.read", "The file could not be read as inputs of this norm.", "Die Datei ließ sich nicht als Eingaben dieser Norm lesen."),
+            ("norm.exchange.unreached", "Some fields of the file cannot be set, so nothing was imported.", "Einige Felder der Datei lassen sich nicht setzen, daher wurde nichts importiert."),
             ("norm.editor.remedy-removes-row", "This remedy removes a row and writes no value.", "Diese Abhilfe entfernt eine Zeile und schreibt keinen Wert."),
         ]
         .into_iter()

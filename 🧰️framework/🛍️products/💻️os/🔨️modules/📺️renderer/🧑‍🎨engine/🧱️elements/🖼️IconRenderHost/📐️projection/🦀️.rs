@@ -18,6 +18,9 @@ pub mod intersections;
 #[path = "🗺️regions/🦀️.rs"]
 pub mod regions;
 
+#[path = "🎨️texture-mean/🦀️.rs"]
+pub mod texture_mean;
+
 #[path = "🕸️topology/🦀️.rs"]
 pub mod topology;
 

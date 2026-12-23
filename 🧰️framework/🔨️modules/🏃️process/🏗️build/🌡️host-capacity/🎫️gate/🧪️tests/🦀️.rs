@@ -464,9 +464,9 @@ fn boot_anchor_reconciliation_follows_the_shared_vector() {
     let tolerance = cases["toleranceMilliseconds"].as_u64().unwrap();
     assert_eq!(tolerance, HOST_SCHEMA["definitions"]["Protocol"]["const"]["bootToleranceMilliseconds"].as_u64().unwrap());
     for row in cases["reconcile"].as_array().unwrap() {
-        let stored = (!row["stored"].is_null()).then(|| BootAnchor { boot_at_ms: row["stored"]["bootAtMs"].as_u64().unwrap(), uptime_ms: row["stored"]["uptimeMs"].as_u64().unwrap() });
-        let expected = (!row["expected"].is_null()).then(|| BootAnchor { boot_at_ms: row["expected"]["bootAtMs"].as_u64().unwrap(), uptime_ms: row["expected"]["uptimeMs"].as_u64().unwrap() });
-        assert_eq!(BootAnchor::reconciled(stored, row["bootAtMs"].as_u64().unwrap(), row["uptimeMs"].as_u64().unwrap(), tolerance), expected, "{}", row["name"]);
+        let stored = (!row["stored"].is_null()).then(|| BootAnchor { boot_at_ms: row["stored"]["bootAtMs"].as_u64().unwrap(), uptime_ms: row["stored"]["uptimeMs"].as_u64().unwrap(), boot_session: row["stored"]["bootSession"].as_str().map(str::to_owned) });
+        let expected = (!row["expected"].is_null()).then(|| BootAnchor { boot_at_ms: row["expected"]["bootAtMs"].as_u64().unwrap(), uptime_ms: row["expected"]["uptimeMs"].as_u64().unwrap(), boot_session: row["expected"]["bootSession"].as_str().map(str::to_owned) });
+        assert_eq!(BootAnchor::reconciled(stored, row["bootAtMs"].as_u64().unwrap(), row["uptimeMs"].as_u64().unwrap(), tolerance, row["session"].as_str()), expected, "{}", row["name"]);
     }
 }
 

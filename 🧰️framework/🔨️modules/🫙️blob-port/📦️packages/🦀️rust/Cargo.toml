@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-blob-port"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Send mailbox between code that needs stored bytes and the app instance that owns the host"
+
+[package.metadata.semio]
+role = "framework"
+id = "blob-port"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replication-mutation = { path = "../../../📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = "1.0.140"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 cd "${1:-$(dirname "$0")/../../../../../../..}" || exit 2
-export SEMIO_OFFLOAD=off SEMIO_UNIT_CACHE_REMOTE=off
+export SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off
 before=none
 for attempt in $(seq 1 20); do
   log=$(mktemp)

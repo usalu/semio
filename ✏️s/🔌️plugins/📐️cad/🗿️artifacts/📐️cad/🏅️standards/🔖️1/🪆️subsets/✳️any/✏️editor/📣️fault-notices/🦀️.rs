@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
 pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 20] = [
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
-    ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."),
+    ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),

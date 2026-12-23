@@ -34,6 +34,22 @@ fn puzzle5d_flag_value_command(id: &str, identity: Vec<ActionArgDef>, flag: &str
     CommandDefinition::bounded_catalog(id, label, "document", ActionKind::Mutation).with_args(args).with_in_palette(false)
 }
 
+fn puzzle5d_export_format_arg() -> ActionArgDef {
+    let option = |value: &str, en: &str, de: &str| ActionArgOption::new(value, LocalizedLabel::native(en, de));
+    ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+        option("json", "JSON — the whole puzzle", "JSON – das gesamte Puzzle"),
+        option("zip", "ZIP — the whole puzzle as an archive", "ZIP – das gesamte Puzzle als Archiv"),
+        option("txt", "Text — the whole puzzle", "Text – das gesamte Puzzle"),
+        option("glb", "GLB — 3D model", "GLB – 3D-Modell"),
+        option("gltf", "glTF — 3D model", "glTF – 3D-Modell"),
+        option("obj", "OBJ — surfaces without materials", "OBJ – Flächen ohne Materialien"),
+        option("stl", "STL — surfaces without materials", "STL – Flächen ohne Materialien"),
+        option("ply", "PLY — surfaces without materials", "PLY – Flächen ohne Materialien"),
+        option("png", "PNG — the 2D board as a picture", "PNG – das 2D-Brett als Bild"),
+    ])
+    .default_value(&"json")
+}
+
 fn puzzle5d_part_kind_arg() -> ActionArgDef {
     let options = puzzle5d_part_kind_options();
     let default = puzzle5d_default_part_kind(&options);
@@ -275,6 +291,8 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setTargetVolumeLocked", InteractiveJobClassification::Migrated)
             .action_interactive_job("setVoxelDims", InteractiveJobClassification::Migrated)
             .action_interactive_job("worldRelocate", InteractiveJobClassification::Migrated)
+            .command_args("exportSnapshot", vec![puzzle5d_export_format_arg()])
+            .command_args("importSnapshot", ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES as u32))
             .command_args("addPartKind", vec![puzzle5d_part_kind_arg()])
             .dialog(
                 DialogDefinition::new(open_add_part_dialog::PUZZLE5D_ADD_PART_DIALOG, puzzle5d_localized(|l| l.add_part), semio_plugin::ActionRef::new("addPartKind"))
@@ -299,9 +317,9 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
     .action_describe("translateSelection", LocalizedLabel::native("Moves the selected parts by dx and dy.", "Verschiebt die ausgewählten Teile um dx und dy."))
     .action_describe("rotateSelection", LocalizedLabel::native("Rotates the selected parts by the given angle.", "Dreht die ausgewählten Teile um den angegebenen Winkel."))
     .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected parts by the given factor.", "Skaliert die ausgewählten Teile um den angegebenen Faktor."))
-    .action_describe("exportSnapshot", LocalizedLabel::native("Writes the whole 5D puzzle as JSON to a downloaded file named after the active example on the user's machine.", "Schreibt das gesamte 5D-Puzzle als JSON in eine heruntergeladene, nach dem aktiven Beispiel benannte Datei auf dem Rechner des Nutzers."))
-    .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the host's file picker for a 5D puzzle JSON file; the chosen file then replaces the whole puzzle.", "Öffnet die Dateiauswahl des Hosts für eine 5D-Puzzle-JSON-Datei; die gewählte Datei ersetzt dann das gesamte Puzzle."))
-    .action_describe("importSnapshot", LocalizedLabel::native("Replaces the whole 5D puzzle with one read from an imported JSON file; the previous puzzle is discarded.", "Ersetzt das gesamte 5D-Puzzle durch eines aus einer importierten JSON-Datei; das bisherige Puzzle wird verworfen."))
+    .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the 5D puzzle in the chosen format (JSON, ZIP, text, GLB, glTF, OBJ, STL, PLY or a PNG of the board), named after the active example.", "Lädt das 5D-Puzzle im gewählten Format herunter (JSON, ZIP, Text, GLB, glTF, OBJ, STL, PLY oder ein PNG des Bretts), benannt nach dem aktiven Beispiel."))
+    .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the host's file picker for a JSON, ZIP, glTF or GLB file; a glTF file becomes one new part, the others replace the whole puzzle.", "Öffnet die Dateiauswahl des Hosts für eine JSON-, ZIP-, glTF- oder GLB-Datei; eine glTF-Datei wird zu einem neuen Teil, die anderen ersetzen das gesamte Puzzle."))
+    .action_describe("importSnapshot", LocalizedLabel::native("Imports a file: glTF or GLB adds one part, JSON or ZIP replaces the whole 5D puzzle.", "Importiert eine Datei: glTF oder GLB fügt ein Teil hinzu, JSON oder ZIP ersetzt das gesamte 5D-Puzzle."))
     .action_describe("setSelectionFlag", LocalizedLabel::native("Sets one flag (such as hidden or locked) on the given or selected parts.", "Setzt eine Markierung (etwa verborgen oder gesperrt) auf den angegebenen oder ausgewählten Teile."))
     .action_describe("setSelectionHidden", LocalizedLabel::native("Sets the given or selected parts hidden or shown, to exactly the value passed; repeating it changes nothing.", "Verbirgt die angegebenen oder ausgewählten Teile oder zeigt sie, genau nach dem übergebenen Wert; eine Wiederholung ändert nichts."))
     .action_describe("setSelectionLocked", LocalizedLabel::native("Sets the given or selected parts locked or unlocked, to exactly the value passed; repeating it changes nothing.", "Sperrt die angegebenen oder ausgewählten Teile oder entsperrt sie, genau nach dem übergebenen Wert; eine Wiederholung ändert nichts."))

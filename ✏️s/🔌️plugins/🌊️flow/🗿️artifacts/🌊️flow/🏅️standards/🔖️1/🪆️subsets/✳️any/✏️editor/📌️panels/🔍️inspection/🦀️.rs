@@ -164,8 +164,8 @@ fn node_rows(widget: &Widget, instance: u64) -> Vec<controls::Row> {
             let records = params.get("$applied").and_then(DslValue::as_str).unwrap_or_default();
             let descriptor = ephemeral::descriptor(instance, id);
             let writing = records.contains("\"pending\":{");
-            let progress = ephemeral::with_memory(instance, |memory| memory.progress);
-            controls::rows(id, neuron_kind, &params, controls::Facts { descriptor: descriptor.as_ref(), owns: records.contains("\"owned\":true") && records.contains("\"artifactId\":\""), writing, progress, ..facts })
+            let (progress, opening) = ephemeral::with_memory(instance, |memory| (memory.progress, if writing { memory.opening_write } else { memory.opening.contains(id) }));
+            controls::rows(id, neuron_kind, &params, controls::Facts { descriptor: descriptor.as_ref(), owns: records.contains("\"owned\":true") && records.contains("\"artifactId\":\""), writing, progress, opening, ..facts })
         }
         Widget::InputSlider { label, value, min, max, step, .. } => controls::rows(id, "inputSlider", &fields([("label", text(label)), ("value", DslValue::float(*value)), ("min", DslValue::float(*min)), ("max", DslValue::float(*max)), ("step", DslValue::float(*step))]), facts),
         Widget::InputNote { text: note, .. } => controls::rows(id, "inputNote", &fields([("text", text(note))]), facts),

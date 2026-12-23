@@ -30,6 +30,18 @@
                 ]
               }
             }
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "display": {
+                "anyOf": [
+                  {"$ref": "https://json.schemas.assets.semio-tech.com/s/gis/gisterrain/display-settings.json"},
+                  {"type": "null"}
+                ]
+              }
+            }
           }
         }
       }

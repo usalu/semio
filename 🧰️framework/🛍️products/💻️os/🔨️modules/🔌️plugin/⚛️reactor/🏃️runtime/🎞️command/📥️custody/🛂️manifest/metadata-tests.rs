@@ -6,7 +6,7 @@ fn caller()->OriginalJobFixtureCaller{let mut caller=OriginalJobFixtureCaller::a
 #[track_caller]
 fn birth(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,mut admit:impl FnMut(&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>){let wide=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,..TURN};for index in 0..64{if turn(caller,decoder,wide,&mut admit){return}assert!(index<63,"original birth did not settle")}}
 #[track_caller]
-fn turn<T>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant,f:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->T{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(g,decoder,f));let p=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes),"original metadata physical receipts {p:?}");result.unwrap()}
+fn turn<T>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant,f:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->T{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(g,decoder,f));let p=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes),"original metadata physical receipts {p:?} {:?}",result.as_ref().err());result.unwrap()}
 #[doc(hidden)]
 pub fn original_manifest_metadata_retains_native_view_and_every_cancel_prefix(){
  let law:serde_json::Value=serde_json::from_str(include_str!("metadata.json")).unwrap();
@@ -14,7 +14,7 @@ pub fn original_manifest_metadata_retains_native_view_and_every_cancel_prefix(){
   .chain(law["cancelAtSourceHandoff"].as_bool().unwrap().then_some(None))
   .chain(std::iter::once(Some(1000000)));
  for cut in cuts{
-  let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String("α🙂".repeat(law["wideRepeat"].as_u64().unwrap()as usize));let original=DslValue::from(&value);let mut bytes=store::pack_rt::encode_wire_value(&original);let pointer=bytes.as_ptr();let actor=law["actor"].as_str().unwrap();let instance=law["instanceId"].as_u64().unwrap()as u32;let mut caller=caller();let mut decoder=OriginalJobDecodeOwner::empty();let mut slot=None;let mut slot_admission=Default::default();let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=1<<24;limits.max_depth=64;
+  let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String("α🙂".repeat(law["wideRepeat"].as_u64().unwrap()as usize));let original=DslValue::from(&value);let mut bytes=store::pack_rt::encode_wire_value(&original);let pointer=bytes.as_ptr();let actor=law["actor"].as_str().unwrap();let instance=law["instanceId"].as_u64().unwrap()as u32;let mut caller=caller();caller.retain_dispatch().unwrap();let mut decoder=OriginalJobDecodeOwner::empty();let mut slot=None;let mut slot_admission=Default::default();let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=1<<24;limits.max_depth=64;
   let d=RetirementDemand{capacity_bytes:size_of::<OriginalManifestMetadata>(),..header::<OriginalManifestMetadata>()};for denied in [RetainedCloneGrant{maximum_items:0,..TURN},RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-1,..TURN},RetainedCloneGrant{maximum_capacity_bytes:d.capacity_bytes-1,..TURN},RetainedCloneGrant{maximum_depth:0,..TURN}]{assert!(!turn(&mut caller,&mut decoder,denied,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits.clone(),cx,&mut slot_admission,&mut slot)));assert!(slot.is_none());assert_eq!(bytes.as_ptr(),pointer)}
   birth(&mut caller,&mut decoder,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits.clone(),cx,&mut slot_admission,&mut slot));assert!(bytes.is_empty());assert_eq!(slot.as_ref().unwrap().bytes.as_ref().unwrap().as_ptr(),pointer);
   let mut foreign=OriginalJobDecodeOwner::empty();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(TURN,&mut foreign,|cx|slot.as_mut().unwrap().advance(actor,instance,cx)));assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
@@ -53,6 +53,86 @@ pub fn original_manifest_metadata_retains_native_view_and_every_cancel_prefix(){
   assert!(slot.as_ref().unwrap().terminal_is_empty());turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalManifestMetadata::release_demand();forgotten(cx,d,||{slot.take();})?;Ok(())}));
   for decoder in [&mut decoder,&mut foreign]{while !decoder.terminal_is_empty(){caller.turn(TURN,|cx|cx.with_original_retirement(|cx|{let d=decoder.retirement_demands(TURN.maximum_copy_bytes)?;decoder.close_on_source(cx)?;Ok(())})).unwrap()}}caller.retire(TURN);
  }
+}
+
+#[doc(hidden)]
+pub fn original_manifest_metadata_receives_imported_views_under_bounded_turns(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("metadata.json")).unwrap();let imported=&law["importedViews"];
+ let number=|v:&serde_json::Value|v.as_u64().unwrap();
+ for fuel in imported["turnFuel"].as_array().unwrap().iter().map(number){for capacity in imported["turnCapacityBytes"].as_array().unwrap().iter().map(number){
+  let photos:Vec<serde_json::Value>=(0..number(&imported["photos"])).map(|index|{let mut photo=imported["photo"].clone();photo["id"]=format!("photo-{index:02}").into();photo}).collect();
+  let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String(serde_json::to_string(&photos).unwrap());
+  let original=DslValue::from(&value);let mut bytes=store::pack_rt::encode_wire_value(&original);let actor=law["actor"].as_str().unwrap();let instance=number(&law["instanceId"])as u32;
+  let mut caller=caller();let mut decoder=OriginalJobDecodeOwner::empty();let mut slot=None;let mut admission=OriginalConstructionAdmission::default();let limits=store::os_pack::PackLimits::default();
+  birth(&mut caller,&mut decoder,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits.clone(),cx,&mut admission,&mut slot));
+  caller.renew_each_turn(fuel,u64::MAX);let turns=RetainedCloneGrant{maximum_capacity_bytes:capacity as usize,..TURN};
+  for index in 0..200000{if turn(&mut caller,&mut decoder,turns,|cx|slot.as_mut().unwrap().advance(actor,instance,cx)){break}assert!(index<199999,"imported view receiving stalled in phase {} at fuel {fuel} capacity {capacity}",slot.as_ref().unwrap().phase)}
+  let view=slot.as_ref().unwrap().meta.as_ref().unwrap().view_state.as_deref().unwrap();assert_eq!(serde_json::from_str::<serde_json::Value>(view.panel_json.as_ref().unwrap()).unwrap(),serde_json::Value::Array(photos));
+  caller.renew_each_turn(1<<30,u64::MAX);
+  for index in 0..1000000{if slot.as_ref().unwrap().terminal_is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|slot.as_mut().unwrap().close_step(cx)));assert!(index<999999,"imported view closure stalled")}
+  turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalManifestMetadata::release_demand();forgotten(cx,d,||{slot.take();})?;Ok(())}));
+  while !decoder.terminal_is_empty(){caller.turn(TURN,|cx|cx.with_original_retirement(|cx|{let d=decoder.retirement_demands(TURN.maximum_copy_bytes)?;decoder.close_on_source(cx)?;Ok(())})).unwrap()}caller.retire(TURN);
+ }}
+}
+
+#[doc(hidden)]
+pub fn original_manifest_metadata_returns_its_decoder_ownership_after_every_command(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("metadata.json")).unwrap();let imported=&law["importedViews"];
+ let number=|v:&serde_json::Value|v.as_u64().unwrap();
+ let photos:Vec<serde_json::Value>=(0..number(&imported["photos"])).map(|index|{let mut photo=imported["photo"].clone();photo["id"]=format!("photo-{index:02}").into();photo}).collect();
+ let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String(serde_json::to_string(&photos).unwrap());
+ let original=DslValue::from(&value);let actor=law["actor"].as_str().unwrap();let instance=number(&law["instanceId"])as u32;
+ let mut caller=caller();let mut decoder=OriginalJobDecodeOwner::empty();let mut ledger=Vec::new();let mut live_growth=Vec::new();let base=decoder.owned_bytes();
+ for command in 0..number(&imported["consecutiveCommands"]){
+  let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
+  let mut bytes=store::pack_rt::encode_wire_value(&original);let mut slot=None;let mut admission=OriginalConstructionAdmission::default();let limits=store::os_pack::PackLimits::default();
+  caller.renew_each_turn(1<<30,u64::MAX);birth(&mut caller,&mut decoder,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits.clone(),cx,&mut admission,&mut slot));caller.renew_each_turn(65536,u64::MAX);
+  for index in 0..100000{if turn(&mut caller,&mut decoder,TURN,|cx|slot.as_mut().unwrap().advance(actor,instance,cx)){break}assert!(index<99999,"command {command} stalled in phase {}",slot.as_ref().unwrap().phase)}
+  for index in 0..100000{if slot.as_ref().unwrap().terminal_is_empty(){break}turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|slot.as_mut().unwrap().close_step(cx)));assert!(index<99999,"command {command} closure stalled")}
+  turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalManifestMetadata::release_demand();forgotten(cx,d,||{slot.take();})?;Ok(())}));
+  });
+  ledger.push(decoder.owned_bytes());live_growth.push(heap.requested_bytes as i128-heap.released_bytes as i128);
+ }
+ assert!(live_growth.iter().skip(1).all(|growth|*growth==0),"live heap grew across commands: {live_growth:?}");
+ assert!(ledger.iter().all(|owned|*owned==base),"decoder ownership did not return to {base}: {ledger:?}");
+ while !decoder.terminal_is_empty(){caller.turn(TURN,|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap()}caller.retire(TURN);
+}
+
+thread_local!{static BURST_MICROS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
+/// ⏱️ A monotonic clock that advances one millisecond per read, so a turn's deadline passes after a seeded number of reads.
+fn burst_clock()->Option<u64>{BURST_MICROS.with(|time|{time.set(time.get()+1000);Some(time.get())})}
+struct Shrunken{state:u64,turns:u64,full_every:u64,percent:u64,reads:u64,fuel:u64}
+impl Shrunken{
+ fn draw(&mut self,below:u64)->u64{self.state^=self.state<<13;self.state^=self.state>>7;self.state^=self.state<<17;self.state%below}
+ fn next(&mut self,caller:&mut OriginalJobFixtureCaller,full:RetainedCloneGrant)->RetainedCloneGrant{
+  self.turns+=1;if self.turns%self.full_every==0{caller.renew_each_turn(1<<30,u64::MAX);caller.slice_each_turn(1<<30);return full}
+  let percent=self.percent;let fuel=1+self.draw(self.fuel);caller.renew_each_turn(fuel,u64::MAX);let reads=1+self.draw(self.reads);caller.slice_each_turn(reads*1000);
+  let mut part=|whole:usize|(whole as u64*(percent+self.draw(101-percent))/100).max(1)as usize;
+  RetainedCloneGrant{maximum_items:part(full.maximum_items),maximum_copy_bytes:part(full.maximum_copy_bytes),maximum_capacity_bytes:part(full.maximum_capacity_bytes),maximum_release_bytes:part(full.maximum_release_bytes),maximum_depth:full.maximum_depth}
+ }
+}
+
+#[doc(hidden)]
+pub fn original_manifest_metadata_survives_a_burst_under_shrunken_turns(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("metadata.json")).unwrap();let burst=&law["burst"];let imported=&law["importedViews"];let number=|v:&serde_json::Value|v.as_u64().unwrap();
+ let actor=law["actor"].as_str().unwrap();let instance=number(&law["instanceId"])as u32;let batches=burst["photoBatches"].as_array().unwrap();
+ let mut shrunken=Shrunken{state:number(&burst["seed"]),turns:0,full_every:number(&burst["fullTurnEvery"]),percent:number(&burst["minimumGrantPercent"]),reads:number(&burst["maximumDeadlineReads"]),fuel:number(&burst["maximumTurnFuel"])};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(12872),Generation(42),RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<29,maximum_release_bytes:1<<29,maximum_depth:4096},burst_clock,u64::MAX,1<<30);caller.retain_dispatch().unwrap();let mut decoder=OriginalJobDecodeOwner::empty();let wide=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,..TURN};
+ for command in 0..number(&burst["commands"]){
+  let photos:Vec<serde_json::Value>=(0..number(&batches[shrunken.draw(batches.len()as u64)as usize])).map(|index|{let mut photo=imported["photo"].clone();photo["id"]=format!("photo-{index:02}").into();photo}).collect();
+  let mut value=law["view"].clone();value["panelJson"]=serde_json::Value::String(serde_json::to_string(&photos).unwrap());
+  if shrunken.draw(2)==0{value["windowInstances"].as_array_mut().unwrap().pop();}
+  value["toolRunTraceCursorByWindowId"]["energy-window"]["page"]=command.into();
+  let mut bytes=store::pack_rt::encode_wire_value(&DslValue::from(&value));let mut slot=None;let mut admission=OriginalConstructionAdmission::default();let limits=store::os_pack::PackLimits::default();
+  for index in 0..100000{let grant=shrunken.next(&mut caller,wide);if turn(&mut caller,&mut decoder,grant,|cx|OriginalManifestMetadata::admit(Some(&mut bytes),limits.clone(),cx,&mut admission,&mut slot)){break}assert!(index<99999,"command {command} birth stalled")}
+  for index in 0..200000{let grant=shrunken.next(&mut caller,TURN);if turn(&mut caller,&mut decoder,grant,|cx|slot.as_mut().unwrap().advance(actor,instance,cx)){break}assert!(index<199999,"command {command} stalled in phase {}",slot.as_ref().unwrap().phase)}
+  let view=slot.as_ref().unwrap().meta.as_ref().unwrap().view_state.as_deref().unwrap();assert_eq!(serde_json::to_value(view).unwrap(),value,"command {command} ended in another state than under full turns");
+  for index in 0..200000{if slot.as_ref().unwrap().terminal_is_empty(){break}let grant=shrunken.next(&mut caller,TURN);turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|slot.as_mut().unwrap().close_step(cx)));assert!(index<199999,"command {command} closure stalled")}
+  caller.renew_each_turn(1<<30,u64::MAX);caller.slice_each_turn(1<<30);
+  if command%number(&burst["surfaceRefreshEvery"])==0{original_manifest_surface_refresh_law();}
+  turn(&mut caller,&mut decoder,TURN,|cx|cx.with_original_retirement(|cx|{let d=OriginalManifestMetadata::release_demand();forgotten(cx,d,||{slot.take();})?;Ok(())}));
+ }
+ while !decoder.terminal_is_empty(){caller.turn(TURN,|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap()}caller.retire(TURN);
 }
 
 #[doc(hidden)]

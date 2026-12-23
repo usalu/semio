@@ -6,7 +6,8 @@ import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { EMPTY_MAP_OVERLAY_INDEX, getTiledMapCameraLimits, type MapCamera, type MapHoveredFeature, type MapLayerIds, parseMapHoveredFeature, parseMapLayerIds, parseMapOverlayIndex } from "../📐️map-parsing/🟦️.ts";
-import { MapRenderer } from "../🖼️map-renderer/🟦️.ts";
+import { EMPTY_MAP_TILE_STATUS, MapRenderer } from "../🖼️map-renderer/🟦️.ts";
+import type { MapEditingControl } from "../🛠️map-editing/🟦️.tsx";
 
 // #region TiledMapHost
 /** 🧰️ Holds the refs, state, labels, parsed lanes and helper callbacks of the map window. */
@@ -20,9 +21,13 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
   const panningRef = useRef(false);
   const userAdjustedCameraRef = useRef(false);
   const popupRef = useRef<HTMLDivElement>(null);
+  const editingRef = useRef<MapEditingControl | null>(null);
+  const frameListenersRef = useRef(new Set<() => void>());
   const [marqueeOverlay, setMarqueeOverlay] = useState<
     { coverage: SelectionMarqueeCoverage; shape: "rect"; rect: { x: number; y: number; width: number; height: number } } | { coverage: SelectionMarqueeCoverage; shape: "polygon"; points: readonly SelectionMarqueePoint[] } | null
   >(null);
+  const [movePreview, setMovePreview] = useState<{ points: readonly (readonly [number, number])[]; offset: SelectionMarqueePoint } | null>(null);
+  const [tileStatus, setTileStatus] = useState(EMPTY_MAP_TILE_STATUS);
   const [contextMenu, setContextMenu] = useState<SurfaceContextMenuResult & {
     open: boolean;
     position: { x: number; y: number } | null;
@@ -131,7 +136,7 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
   mirrorSessionCameraToReactRef.current = mirrorSessionCameraToReact;
   const dispatchCameraRef = useRef(dispatchCamera);
   dispatchCameraRef.current = dispatchCamera;
-  return { canvasRef, clampCamera, clientToLocal, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchCameraRef, emptySceneLabel, mapTiledContextMenu, marqueeOverlay, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, node, overlayIndex, panningRef, popupFeature, popupRef, queryFeatureHits, queryHitFeature, readContainerSize, rendererRef, requestContextMenu, resolveMapPaneElement, scene, selectionMethod, setContextMenu, setMarqueeOverlay, shellContextMenuFallback, shellScope, sourceAvailableLabel, userAdjustedCameraRef };
+  return { canvasRef, clampCamera, clientToLocal, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchCameraRef, editingRef, emptySceneLabel, frameListenersRef, mapTiledContextMenu, marqueeOverlay, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, movePreview, node, overlayIndex, panningRef, popupFeature, popupRef, queryFeatureHits, queryHitFeature, readContainerSize, rendererRef, requestContextMenu, resolveMapPaneElement, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, setTileStatus, shellContextMenuFallback, shellScope, sourceAvailableLabel, tileStatus, userAdjustedCameraRef };
 }
 
 export type MapCore1 = ReturnType<typeof useMapState>;

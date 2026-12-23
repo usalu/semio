@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFile } from "node:fs/promises";
 import { Blob } from "node:buffer";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -34,7 +35,7 @@ describe("bounded MJPEG AVI", () => {
     expect(track?.frames.map(frame => frame.index)).toEqual([0, 1, 2, 3, 4]);
     const markers = await Promise.all(track!.frames.map(async frame => new Uint8Array(await track!.source.slice(frame.offset, frame.offset + frame.size).arrayBuffer())[2]));
     expect(markers).toEqual([0, 1, 2, 3, 4]);
-    expect(selectAviFrames(track!, 2, 0).map(frame => frame.index)).toEqual([0, 2, 4]);
+    expect(selectAviFrames(track!, 2, 0).map(frame => frame.index)).toEqual([0, 1, 2, 3, 4]);
   });
   it("rejects unsupported codecs and truncated RIFF before dispatch", async () => {
     expect(await probeAviMjpeg(fixture("H264"), new AbortController().signal)).toBeNull();
@@ -45,7 +46,7 @@ describe("bounded MJPEG AVI", () => {
     const calls: { action: string; args: Record<string, unknown> }[] = [], progress: number[] = [];
     await runAviMjpegFrames(track, { frameAction: "frame", doneAction: "done", fallbackAction: "fallback", sampleStride: 2, maxFrames: 2, maxLongEdgePx: 320, fpsHint: 0 }, "clip.avi", async (action, args) => { calls.push({ action, args: args ?? {} }); }, { signal: new AbortController().signal, frame: n => progress.push(n) }, async () => ({ dataUrl: "data:image/jpeg;base64,AA==", width: 16, height: 12 }));
     expect(calls.map(call => call.action)).toEqual(["frame", "frame", "done"]);
-    expect(calls.slice(0, 2).map(call => call.args.frameIndex)).toEqual([0, 2]);
+    expect(calls.slice(0, 2).map(call => call.args.frameIndex)).toEqual([0, 4]);
     expect(calls[2]!.args).toMatchObject({ codec: "mjpeg", frameCount: 5, sampledCount: 2, width: 16, height: 12 });
     expect(progress).toEqual([1, 2]);
   });
@@ -88,11 +89,11 @@ describe("MJPEG media dispatch", () => {
     vi.stubGlobal("window", {});
     const video = { readyState: 1, duration: 1, videoWidth: 16, videoHeight: 16, muted: false, playsInline: false, src: "", removeAttribute() {}, load() {}, set currentTime(_value: number) { throw Error("unsupported"); } } as unknown as HTMLVideoElement;
     const calls: { action: string; args: Record<string, unknown> }[] = [];
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const result = await runMediaFramesV1(args, { bytes: new Uint8Array([1, 2, 3]), name: "other.mp4" }, async (action, data) => { calls.push({ action, args: data ?? {} }); }, app, new AbortController().signal, undefined, () => video);
       expect(result).toBe("done");
-      expect(calls).toEqual([{ action: "fallback", args: { name: "other.mp4", payload: "data:video/mp4;base64,AQID" } }]);
+      expect(calls).toEqual([{ action: "fallback", args: { name: "other.mp4", payload: "data:video/mp4;base64,AQID", chunk: 0, chunkCount: 1 } }]);
     } finally { log.mockRestore(); }
   });
   it("routes valid AVI through real frame and done actions without raw fallback", async () => {

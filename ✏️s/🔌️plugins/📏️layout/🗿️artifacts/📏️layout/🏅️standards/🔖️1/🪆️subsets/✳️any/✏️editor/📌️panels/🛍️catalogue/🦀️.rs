@@ -12,6 +12,7 @@ use crate::terminology::{card_text, frame_word};
 use crate::terminology::LayoutLabels;
 use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, native_artifact_kind, ui_label, ui_value_map, ui_value_text};
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop::FILE_DROP_KIND;
+use semio_s_artifact_layout_layout_engine::scene::thumbnails::{THUMBNAILS_PER_RENDER, card_thumbnail, kind_thumbnail};
 use semio_plugin::{tree_item_desc, tree_item_with_action};
 use semio_s_artifact_layout_layout_model::ImageLink;
 use semio_ui_locale::Label;
@@ -104,6 +105,7 @@ fn linked_catalogue_item(link: &ImageLink, document_id: Option<&str>, position: 
 
 pub fn render(links: &[ImageLink], document_id: Option<&str>, page_id: &str, labels: &LayoutLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let roster = roster();
+    let mut budget = THUMBNAILS_PER_RENDER;
     let mut panel = PanelTreeBuilder::new(LAYOUT_CATALOGUE_ROOT)?
         .window_section(windows, LAYOUT_CATALOGUE_KINDS_SECTION, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL)?), true, &roster, |(kind, icon)| {
             let card = cards::from_catalogue_id(kind);
@@ -112,7 +114,11 @@ pub fn render(links: &[ImageLink], document_id: Option<&str>, page_id: &str, lab
                 None if kind == "page" => labels.catalogue_page.into(),
                 None => Label::data(frame_word(kind, labels)),
             };
-            catalogue_tree_item(kind, page_id, label, card.map(|card| card_text(card.descriptor.description, labels).to_string()), icon)
+            let picture = match card {
+                Some(card) => card_thumbnail(card.descriptor, &mut budget),
+                None => kind_thumbnail(kind, &mut budget),
+            };
+            catalogue_tree_item(kind, page_id, label, card.map(|card| card_text(card.descriptor.description, labels).to_string()), picture.as_deref().unwrap_or(icon))
         })?;
     let linked_assets: Vec<_> = links.iter().enumerate().filter(|(_, link)| !link.artifact_ref.is_empty() || link.proxy_data_url.as_ref().is_some_and(|proxy| !proxy.is_empty())).collect();
     if !linked_assets.is_empty() {

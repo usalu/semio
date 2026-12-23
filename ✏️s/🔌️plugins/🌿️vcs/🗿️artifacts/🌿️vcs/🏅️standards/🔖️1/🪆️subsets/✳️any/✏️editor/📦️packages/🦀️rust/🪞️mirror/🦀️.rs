@@ -87,6 +87,8 @@ pub mod editor {
             pub mod canvas_wheel;
             #[path = "../../../🎮️commands/🩹️edit/🦀️.rs"]
             pub mod edit;
+            #[path = "../../../🎮️commands/📤️exchange/🦀️.rs"]
+            pub mod exchange;
             #[path = "../../../🎮️commands/📚️example/🦀️.rs"]
             pub mod example;
             #[path = "../../../🎮️commands/📈️increment-counter/🦀️.rs"]

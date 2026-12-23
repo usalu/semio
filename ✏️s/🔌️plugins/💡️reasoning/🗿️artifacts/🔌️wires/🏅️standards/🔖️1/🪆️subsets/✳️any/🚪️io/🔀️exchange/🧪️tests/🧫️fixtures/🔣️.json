@@ -1,0 +1,14 @@
+{
+  "why": "A representative wires document in board form: identities, kind catalogues, handles used as edge ends, a relationship, unicode and nested values.",
+  "identityLayer": { "schema": "reasoning.wires.identity.snapshot", "identities": [{ "identityId": 1, "nodeId": "node-1", "kind": "concept" }, { "identityId": 2, "nodeId": "node-2", "kind": "concept" }] },
+  "meta": { "kinds": { "concept": { "color": "#336699", "label": "Begriff" } } },
+  "nodes": [
+    { "handles": [{ "id": "handle-out", "visible": true }], "id": "node-1", "nodeKind": "identity", "radius": 24.0, "root": true, "shape": "circle", "text": "Ursache ä <&>", "x": -12.5, "y": 4.0 },
+    { "handles": [{ "id": "handle-in" }], "height": 40.0, "id": "node-2", "nodeKind": "identity", "shape": "rectangle", "tags": ["a", "b"], "width": 80.0, "x": 200.0, "y": 90.0 },
+    { "handles": [], "id": "node-3", "locked": false, "radius": 24, "shape": "circle", "x": 0.0, "y": 0.0 }
+  ],
+  "edges": [
+    { "edgeKind": "wires.owns", "id": "edge-1", "relationship": { "kind": "owns", "sourceIdentityId": 1, "targetIdentityId": 2 }, "source": "handle-out", "target": "handle-in" },
+    { "id": "edge-2", "source": "node-2", "target": "node-3", "weight": 0.5 }
+  ]
+}

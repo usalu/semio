@@ -84,6 +84,11 @@ pub const PUZZLE_3D_SCHEMA: &str = "puzzle.3d";
 /// surfaces) so a viewer file can read it without ever importing through the sibling editor module.
 pub const PUZZLE3D_DIALECT: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.puzzle.puzzle3d", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
 
+/// 📥️ Every stdio format a 3d puzzle reads: a glTF file becomes one object.
+pub const PUZZLE3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.gltf", "stdio.json", "stdio.txt", "stdio.zip"];
+/// 📤️ Every stdio format a 3d puzzle writes.
+pub const PUZZLE3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt", "stdio.zip"];
+
 /// 🗿️ The `3d.puzzle` artifact kind — lifted out of the pre-consolidation manifest builder chain so
 /// the artifact, not the app, owns its own identity.
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
@@ -98,38 +103,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: PUZZLE_3D_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into()],
-        import_stdio_kinds: vec!["stdio.json".into()],
-    }
-}
-
-/// 🔌️ The `kit.catalog` artifact kind puzzle3d's `kit:in` port CONSUMES — kept as a spec puzzle can
-/// read, but no longer registered as a declaration.
-///
-/// 🐛️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (registrar, 2026-08-18): the old doc here called the
-/// duplicate declaration "harmless if a producer, e.g. block3d, declares an identical spec". It was
-/// not harmless — it was the last thing blocking `🎪️demonstrator`, which bundles six plugins and
-/// therefore registered `kit.catalog` twice, and the definition registry correctly rejected it.
-/// An artifact kind is a SCHEMA: N declarations are N sources of truth for one contract, and the
-/// first divergence between them would be undetectable. Ownership resolved to `🧱️block`, the only
-/// plugin that actually PRODUCES the kind (`catalog:out`, `KIT_CATALOG_ARTIFACT_ID` across its 3d
-/// and 5d artifact trees); `🧩️puzzle` and `🪵️sourcing` are consumers and reference it by `kind_id`
-/// on their ports, which is all a consumer ever needed. `🗄️stdio`'s own docstrings describe
-/// absorbing this kind into the shared vocabulary later — that move stays open and is not
-/// pre-empted here.
-pub fn kit_catalog_artifact_kind() -> semio_plugin::ArtifactKindSpec {
-    semio_plugin::ArtifactKindSpec {
-        id: "kit.catalog".into(),
-        label: semio_ui_locale::LocalizedLabel::native("Kit Catalog", "Bausatzkatalog"),
-        source_format: "kit.catalog".into(),
-        component_kind: "kit".into(),
-        dimension: "3d".into(),
-        media_capability: semio_plugin::OsMediaCapability::MeshOnly,
-        media_type: semio_plugin::MediaType { class: semio_plugin::MediaClass::Kit, form: semio_plugin::MediaForm::Type },
-        schema: "kit.catalog".into(),
-        export_formats: vec![],
-        import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.dwg".into(), "stdio.gltf".into(), "stdio.json".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.png".into(), "stdio.stl".into()],
-        import_stdio_kinds: vec!["stdio.dwg".into(), "stdio.gltf".into(), "stdio.json".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.png".into(), "stdio.stl".into()],
+        export_stdio_kinds: PUZZLE3D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: PUZZLE3D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }

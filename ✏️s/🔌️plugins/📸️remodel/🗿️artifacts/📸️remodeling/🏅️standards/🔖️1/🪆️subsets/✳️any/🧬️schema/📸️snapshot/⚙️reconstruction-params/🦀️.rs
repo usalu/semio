@@ -137,7 +137,7 @@ pub struct DenseParams {
 
 impl Default for DenseParams {
     fn default() -> Self {
-        Self { resolution: DenseResolution::default(), window_radius_px: 3, min_view_consistency: 3, confidence_threshold: 0.5, max_points: 500_000 }
+        Self { resolution: DenseResolution::default(), window_radius_px: 3, min_view_consistency: 3, confidence_threshold: 0.5, max_points: 100_000 }
     }
 }
 

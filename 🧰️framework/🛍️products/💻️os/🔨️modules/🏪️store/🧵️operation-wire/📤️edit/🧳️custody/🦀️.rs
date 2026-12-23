@@ -40,7 +40,7 @@ impl<M:RetireOwned+Send+Sync+'static> ArtifactOriginalEditMessage<M>{
     pub fn advance(&mut self,headers:OriginalEditWireHeaders<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
         let grant=effect.grant();
         if self.closing{return Err(invalid())}if self.phase==4{return Ok(RetainedCloneStep::Complete(Default::default()))}
-        let d=self.demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}let g=RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-size_of::<u8>(),..grant};
+        let d=self.demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}let g=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<u8>(),..grant};
         let mut p=match self.phase{
             0 if self.admission.is_some()=>{let admission=self.admission.as_mut().ok_or_else(invalid)?;match admission.phase(){"ready"=>{let step=admission.take_output(&mut self.source,&mut effect.nested(g)).result?;if admission.terminal_is_empty(){self.admission.take();}step.progress()},"projectionStart"=>admission.project_owned(&mut effect.nested(g)).result?.progress(),_=>admission.advance(&mut effect.nested(g)).result?.progress()}},
             0=>{let Some((owner,p))=retained_alias(self.edit_ref()?,&mut effect.nested(g))? else{return Ok(RetainedCloneStep::Progress(Default::default()))};*self.projection=Some(owner);self.phase=1;p},
@@ -51,6 +51,7 @@ impl<M:RetireOwned+Send+Sync+'static> ArtifactOriginalEditMessage<M>{
         };p.copied_bytes+=size_of::<u8>();p.copied_items=p.copied_items.max(1);if !p.fits(grant){return Err(invalid().with_retained_progress(p))}Ok(if self.phase==4{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})
     }
     pub fn ready(&self)->bool{self.phase==4&&!self.closing}
+    pub fn written(&self)->u64{self.writer.as_ref().map_or(0,|writer|writer.written())}
     pub fn take(&mut self,grant:RetainedCloneGrant)->Result<Option<(Box<Edit<M>>,PagedBytes<{isize::MAX as usize}>,RetainedCloneProgress)>,ValueError>{
         if !self.ready(){return Err(invalid())}let d=self.demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(None)}let Some((bytes,mut p))=self.writer.as_mut().ok_or_else(invalid)?.take(grant)?else{return Ok(None)};let edit=self.returned.take().ok_or_else(invalid)?;self.phase=5;p.copied_bytes+=size_of::<Option<Box<Edit<M>>>>()+size_of::<u8>();Ok(Some((edit,bytes,p)))
     }

@@ -2,8 +2,9 @@
 # `FormMutation` (sibling `🦀️.rs`), same declaration order as the sibling `🟦️.ts`
 # this file matches field-for-field.
 
-# import FormStep, FormQuestion, DslValue from "../📝️definition/🔗️.graphql"
+# import FormStep, FormQuestion, FormExpr, DslValue from "../📝️definition/🔗️.graphql"
 # import FormsResponse from "../📨️response/🔗️.graphql"
+# import FormsOptionalText, FormsOptionalExpr from "../🔺️diff/🔗️.graphql"
 
 type CreateStep {
   step: FormStep!
@@ -16,17 +17,19 @@ type DeleteStep {
 
 type ReorderStep {
   id: String!
-  toIndex: Int!
+  beforeId: String
 }
 
 type RenameStep {
   id: String!
   newTitle: String!
+  expected: String
 }
 
 type ChangeStepDescription {
   id: String!
   newDescription: String
+  expected: FormsOptionalText
 }
 
 type CreateBlock {
@@ -44,31 +47,48 @@ type MoveBlockToStep {
   stepId: String!
   blockId: String!
   toStepId: String!
-  index: Int!
+  beforeId: String
 }
 
 type ReplaceBlock {
   stepId: String!
   block: FormQuestion!
+  expected: FormQuestion
 }
 
 type ChangeBlockField {
   blockId: String!
   field: String!
   value: DslValue
+  expected: DslValue
 }
 
 type ChangeFormTitle {
   newTitle: String
+  expected: FormsOptionalText
 }
 
 type CommitResponse {
   response: FormsResponse!
   index: Int
+  restore: Boolean
 }
 
 type DiscardResponse {
   id: String!
+}
+
+type ChangeStepCondition {
+  id: String!
+  newCondition: FormExpr
+  expected: FormsOptionalExpr
+}
+
+"setting is description, welcome, thanks, submitLabel, showProgress, review, closed or responseLimit; a null value clears it."
+type ChangeFormSetting {
+  setting: String!
+  value: DslValue
+  expected: DslValue
 }
 
 union FormsMutation =
@@ -85,3 +105,5 @@ union FormsMutation =
   | ChangeFormTitle
   | CommitResponse
   | DiscardResponse
+  | ChangeStepCondition
+  | ChangeFormSetting

@@ -126,6 +126,7 @@
       },
       "value": -1,
       "error": "range",
+      "bound": 0,
       "oracle": {
         "type": "number",
         "minimum": 0,
@@ -145,6 +146,7 @@
       },
       "value": 11,
       "error": "range",
+      "bound": 10,
       "oracle": {
         "type": "number",
         "minimum": 0,
@@ -164,6 +166,7 @@
       },
       "value": 3,
       "error": "step",
+      "bound": 2,
       "oracle": {
         "type": "number",
         "minimum": 0,
@@ -729,6 +732,7 @@
         3
       ],
       "error": "range",
+      "bound": 1,
       "oracle": {
         "type": "array",
         "minItems": 2,
@@ -765,6 +769,7 @@
         7
       ],
       "error": "range",
+      "bound": 5,
       "oracle": {
         "type": "array",
         "minItems": 2,
@@ -801,6 +806,7 @@
         4
       ],
       "error": "step",
+      "bound": 2,
       "oracle": {
         "type": "array",
         "minItems": 2,
@@ -837,6 +843,7 @@
         7
       ],
       "error": "range",
+      "bound": 5,
       "oracle": {
         "type": "array",
         "minItems": 2,
@@ -918,6 +925,2001 @@
           "minimum": 0,
           "maximum": 1,
           "multipleOf": 0.1
+        }
+      }
+    },
+    {
+      "name": "too short",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "text",
+        "rules": {
+          "minLength": 3
+        }
+      },
+      "value": "ab",
+      "error": "tooShort",
+      "bound": 3,
+      "oracle": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    {
+      "name": "length counts scalar values",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "text",
+        "rules": {
+          "minLength": 2,
+          "maxLength": 2
+        }
+      },
+      "value": "😀é",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 2
+      }
+    },
+    {
+      "name": "too long",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "longText",
+        "rules": {
+          "maxLength": 2
+        }
+      },
+      "value": "abc",
+      "error": "tooLong",
+      "bound": 2,
+      "oracle": {
+        "type": "string",
+        "maxLength": 2
+      }
+    },
+    {
+      "name": "pattern refused",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "text",
+        "rules": {
+          "pattern": "[A-Z]{2}\\d+"
+        }
+      },
+      "value": "ab1",
+      "error": "pattern",
+      "oracle": {
+        "type": "string",
+        "pattern": "^(?:[A-Z]{2}\\d+)$"
+      }
+    },
+    {
+      "name": "pattern accepted",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "text",
+        "rules": {
+          "pattern": "[A-Z]{2}\\d+"
+        }
+      },
+      "value": "AB12",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^(?:[A-Z]{2}\\d+)$"
+      }
+    },
+    {
+      "name": "optional blank skips rules",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "text",
+        "rules": {
+          "minLength": 3
+        }
+      },
+      "value": "",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "maxLength": 0
+      }
+    },
+    {
+      "name": "email",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email"
+      },
+      "value": "ada@example.org",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$"
+      }
+    },
+    {
+      "name": "email without at",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email"
+      },
+      "value": "ada.example.org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$"
+      }
+    },
+    {
+      "name": "email without domain dot",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email"
+      },
+      "value": "ada@example",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$"
+      }
+    },
+    {
+      "name": "email with space",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email"
+      },
+      "value": "a da@example.org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$"
+      }
+    },
+    {
+      "name": "email with two ats",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email"
+      },
+      "value": "a@b@c.org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$"
+      }
+    },
+    {
+      "name": "email with empty label",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email"
+      },
+      "value": "ada@example..org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$"
+      }
+    },
+    {
+      "name": "email keeps length rules",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "email",
+        "rules": {
+          "maxLength": 5
+        }
+      },
+      "value": "ada@example.org",
+      "error": "tooLong",
+      "bound": 5,
+      "oracle": {
+        "type": "string",
+        "maxLength": 5
+      }
+    },
+    {
+      "name": "url",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "url"
+      },
+      "value": "https://example.org/a?b=c#d",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://([^/?#\\s]*@)?[^/?#@:\\s][^/?#@\\s]*([/?#]\\S*)?$"
+      }
+    },
+    {
+      "name": "url upper scheme",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "url"
+      },
+      "value": "HTTP://localhost:8080",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://([^/?#\\s]*@)?[^/?#@:\\s][^/?#@\\s]*([/?#]\\S*)?$"
+      }
+    },
+    {
+      "name": "url without scheme",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "url"
+      },
+      "value": "example.org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://([^/?#\\s]*@)?[^/?#@:\\s][^/?#@\\s]*([/?#]\\S*)?$"
+      }
+    },
+    {
+      "name": "url other scheme",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "url"
+      },
+      "value": "ftp://example.org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://([^/?#\\s]*@)?[^/?#@:\\s][^/?#@\\s]*([/?#]\\S*)?$"
+      }
+    },
+    {
+      "name": "url without host",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "url"
+      },
+      "value": "https:///path",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://([^/?#\\s]*@)?[^/?#@:\\s][^/?#@\\s]*([/?#]\\S*)?$"
+      }
+    },
+    {
+      "name": "url with space",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "url"
+      },
+      "value": "https://exa mple.org",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://([^/?#\\s]*@)?[^/?#@:\\s][^/?#@\\s]*([/?#]\\S*)?$"
+      }
+    },
+    {
+      "name": "phone",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "phone"
+      },
+      "value": "+41 (0)44 123-45.67",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\+?(?=(?:[ ().\\/-]*[0-9]){5,15}[ ().\\/-]*$)[0-9 ().\\/-]*$"
+      }
+    },
+    {
+      "name": "phone too few digits",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "phone"
+      },
+      "value": "1234",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\+?(?=(?:[ ().\\/-]*[0-9]){5,15}[ ().\\/-]*$)[0-9 ().\\/-]*$"
+      }
+    },
+    {
+      "name": "phone letters",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "phone"
+      },
+      "value": "0800 CALL ME",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\+?(?=(?:[ ().\\/-]*[0-9]){5,15}[ ().\\/-]*$)[0-9 ().\\/-]*$"
+      }
+    },
+    {
+      "name": "phone plus inside",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "phone"
+      },
+      "value": "12+34567",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\+?(?=(?:[ ().\\/-]*[0-9]){5,15}[ ().\\/-]*$)[0-9 ().\\/-]*$"
+      }
+    },
+    {
+      "name": "phone too many digits",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "phone"
+      },
+      "value": "1234567890123456",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\+?(?=(?:[ ().\\/-]*[0-9]){5,15}[ ().\\/-]*$)[0-9 ().\\/-]*$"
+      }
+    },
+    {
+      "name": "time",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "time"
+      },
+      "value": "23:59",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    {
+      "name": "time out of range",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "time"
+      },
+      "value": "24:00",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    {
+      "name": "time with seconds",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "time"
+      },
+      "value": "12:00:00",
+      "error": "format",
+      "oracle": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    {
+      "name": "time too early",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "time",
+        "rules": {
+          "earliest": "08:00"
+        }
+      },
+      "value": "07:59",
+      "error": "tooEarly",
+      "bound": "08:00",
+      "oracle": {
+        "type": "string",
+        "formatMinimum": "08:00",
+        "format": "hour-minute"
+      }
+    },
+    {
+      "name": "time too late",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "time",
+        "rules": {
+          "latest": "17:00"
+        }
+      },
+      "value": "17:01",
+      "error": "tooLate",
+      "bound": "17:00",
+      "oracle": {
+        "type": "string",
+        "formatMaximum": "17:00",
+        "format": "hour-minute"
+      }
+    },
+    {
+      "name": "date time",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "dateTime"
+      },
+      "value": "2024-02-29T08:30",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    {
+      "name": "date time with zone",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "dateTime"
+      },
+      "value": "2024-02-29T08:30Z",
+      "error": "date",
+      "oracle": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    {
+      "name": "date too early",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "date",
+        "rules": {
+          "earliest": "2024-01-01"
+        }
+      },
+      "value": "2023-12-31",
+      "error": "tooEarly",
+      "bound": "2024-01-01",
+      "oracle": {
+        "type": "string",
+        "format": "date",
+        "formatMinimum": "2024-01-01"
+      }
+    },
+    {
+      "name": "date on the latest day",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "date",
+        "rules": {
+          "latest": "2024-01-01"
+        }
+      },
+      "value": "2024-01-01",
+      "error": null,
+      "oracle": {
+        "type": "string",
+        "format": "date",
+        "formatMaximum": "2024-01-01"
+      }
+    },
+    {
+      "name": "rating",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "rating"
+      },
+      "value": 5,
+      "error": null,
+      "oracle": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      }
+    },
+    {
+      "name": "rating above default maximum",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "rating"
+      },
+      "value": 6,
+      "error": "range",
+      "bound": 5,
+      "oracle": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      }
+    },
+    {
+      "name": "rating zero",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "rating"
+      },
+      "value": 0,
+      "error": "range",
+      "bound": 1,
+      "oracle": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      }
+    },
+    {
+      "name": "rating fraction",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "rating"
+      },
+      "value": 2.5,
+      "error": "type",
+      "oracle": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      }
+    },
+    {
+      "name": "rating maximum is capped",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "rating",
+        "max": 20
+      },
+      "value": 11,
+      "error": "range",
+      "bound": 10,
+      "oracle": {
+        "type": "integer",
+        "maximum": 10
+      }
+    },
+    {
+      "name": "scale zero",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "scale",
+        "required": true
+      },
+      "value": 0,
+      "error": null,
+      "oracle": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "scale above",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "scale"
+      },
+      "value": 11,
+      "error": "range",
+      "bound": 10,
+      "oracle": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "scale bounds",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "scale",
+        "min": 1,
+        "max": 7
+      },
+      "value": 0,
+      "error": "range",
+      "bound": 1,
+      "oracle": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "single other",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "single",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "allowOther": true
+      },
+      "value": {
+        "other": "mine"
+      },
+      "error": null,
+      "oracle": {
+        "anyOf": [
+          {
+            "enum": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "type": "object",
+            "required": [
+              "other"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "other": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "single other not allowed",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "single",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "value": {
+        "other": "mine"
+      },
+      "error": "option",
+      "oracle": {
+        "enum": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "single blank other is unanswered",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "single",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "allowOther": true,
+        "required": true
+      },
+      "value": {
+        "other": " "
+      },
+      "error": "required",
+      "oracle": {
+        "anyOf": [
+          {
+            "enum": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "type": "object",
+            "required": [
+              "other"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "other": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "multi with other",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "multi",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "allowOther": true,
+        "rules": {
+          "minSelected": 2,
+          "maxSelected": 2
+        }
+      },
+      "value": [
+        "a",
+        {
+          "other": "mine"
+        }
+      ],
+      "error": null,
+      "oracle": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "uniqueItems": true,
+        "items": {
+          "anyOf": [
+            {
+              "enum": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "other"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "other": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "multi too few",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "multi",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "allowOther": true,
+        "rules": {
+          "minSelected": 2,
+          "maxSelected": 2
+        }
+      },
+      "value": [
+        "a"
+      ],
+      "error": "tooFew",
+      "bound": 2,
+      "oracle": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "uniqueItems": true,
+        "items": {
+          "anyOf": [
+            {
+              "enum": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "other"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "other": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "multi too many",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "multi",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "allowOther": true,
+        "rules": {
+          "minSelected": 2,
+          "maxSelected": 2
+        }
+      },
+      "value": [
+        "a",
+        "b",
+        "c"
+      ],
+      "error": "tooMany",
+      "bound": 2,
+      "oracle": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "uniqueItems": true,
+        "items": {
+          "anyOf": [
+            {
+              "enum": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "other"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "other": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "multi repeated",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "multi",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "value": [
+        "a",
+        "a"
+      ],
+      "error": "option",
+      "oracle": {
+        "type": "array",
+        "uniqueItems": true
+      }
+    },
+    {
+      "name": "multi two others",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "multi",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "allowOther": true
+      },
+      "value": [
+        {
+          "other": "x"
+        },
+        {
+          "other": "y"
+        }
+      ],
+      "error": "option",
+      "oracle": {
+        "type": "array",
+        "maxItems": 1
+      }
+    },
+    {
+      "name": "ranking",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "ranking",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "required": true
+      },
+      "value": [
+        "c",
+        "a",
+        "b"
+      ],
+      "error": null,
+      "oracle": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ranking incomplete",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "ranking",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "required": true
+      },
+      "value": [
+        "c",
+        "a"
+      ],
+      "error": "ranking",
+      "oracle": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ranking repeated",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "ranking",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "required": true
+      },
+      "value": [
+        "c",
+        "a",
+        "a"
+      ],
+      "error": "ranking",
+      "oracle": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ranking unanswered",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "ranking",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "c",
+            "label": "C"
+          }
+        ],
+        "required": true
+      },
+      "value": [],
+      "error": "required",
+      "oracle": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "matrix complete",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "matrix",
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "options": [
+          {
+            "value": "y",
+            "label": "Y"
+          },
+          {
+            "value": "n",
+            "label": "N"
+          }
+        ],
+        "required": true
+      },
+      "value": {
+        "r1": "y",
+        "r2": "n"
+      },
+      "error": null,
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "r1": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          },
+          "r2": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          }
+        },
+        "required": [
+          "r1",
+          "r2"
+        ]
+      }
+    },
+    {
+      "name": "matrix required row missing",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "matrix",
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "options": [
+          {
+            "value": "y",
+            "label": "Y"
+          },
+          {
+            "value": "n",
+            "label": "N"
+          }
+        ],
+        "required": true
+      },
+      "value": {
+        "r1": "y"
+      },
+      "error": "required",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "r1": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          },
+          "r2": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          }
+        },
+        "required": [
+          "r1",
+          "r2"
+        ]
+      }
+    },
+    {
+      "name": "matrix optional row missing",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "matrix",
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "options": [
+          {
+            "value": "y",
+            "label": "Y"
+          },
+          {
+            "value": "n",
+            "label": "N"
+          }
+        ]
+      },
+      "value": {
+        "r1": "y"
+      },
+      "error": null,
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "r1": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          },
+          "r2": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "matrix unknown row",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "matrix",
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "options": [
+          {
+            "value": "y",
+            "label": "Y"
+          },
+          {
+            "value": "n",
+            "label": "N"
+          }
+        ]
+      },
+      "value": {
+        "r3": "y"
+      },
+      "error": "matrix",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "r1": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          },
+          "r2": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "matrix unknown option",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "matrix",
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "options": [
+          {
+            "value": "y",
+            "label": "Y"
+          },
+          {
+            "value": "n",
+            "label": "N"
+          }
+        ]
+      },
+      "value": {
+        "r1": "maybe"
+      },
+      "error": "matrix",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "r1": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          },
+          "r2": {
+            "enum": [
+              "y",
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "signature",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "signature",
+        "required": true
+      },
+      "value": {
+        "width": 300,
+        "height": 100,
+        "strokes": [
+          [
+            0,
+            0,
+            10,
+            10
+          ],
+          [
+            300,
+            100
+          ]
+        ]
+      },
+      "error": null,
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "width",
+          "height",
+          "strokes"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "strokes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 512,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "signature without strokes is unanswered",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "signature",
+        "required": true
+      },
+      "value": {
+        "width": 300,
+        "height": 100,
+        "strokes": []
+      },
+      "error": "required",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "width",
+          "height",
+          "strokes"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "strokes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 512,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "signature point outside",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "signature"
+      },
+      "value": {
+        "width": 10,
+        "height": 10,
+        "strokes": [
+          [
+            0,
+            11
+          ]
+        ]
+      },
+      "error": "signature",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "width",
+          "height",
+          "strokes"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "strokes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 512,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "signature without height",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "signature"
+      },
+      "value": {
+        "width": 10,
+        "strokes": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "error": "signature",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "width",
+          "height",
+          "strokes"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "strokes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 512,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "file",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file",
+        "required": true
+      },
+      "value": {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": 3,
+        "content": [
+          1,
+          2,
+          3
+        ]
+      },
+      "error": null,
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "file accepted by extension and type",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file",
+        "accept": ".PNG, application/pdf"
+      },
+      "value": {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": 3,
+        "content": [
+          1,
+          2,
+          3
+        ]
+      },
+      "error": null,
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\.png$"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "file accepted by wildcard",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file",
+        "accept": "image/*"
+      },
+      "value": {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": 3,
+        "content": [
+          1,
+          2,
+          3
+        ]
+      },
+      "error": null,
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "file type refused",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file",
+        "accept": ".pdf"
+      },
+      "value": {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": 3,
+        "content": [
+          1,
+          2,
+          3
+        ]
+      },
+      "error": "file",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\.pdf$"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "file size mismatch",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file"
+      },
+      "value": {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": 4,
+        "content": [
+          1,
+          2,
+          3
+        ]
+      },
+      "error": "file",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "file byte out of range",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file"
+      },
+      "value": {
+        "name": "a.png",
+        "mediaType": "image/png",
+        "size": 3,
+        "content": [
+          1,
+          2,
+          256
+        ]
+      },
+      "error": "type",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "file as text",
+      "question": {
+        "id": "q",
+        "label": "Question",
+        "kind": "file"
+      },
+      "value": "a.png",
+      "error": "type",
+      "oracle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mediaType",
+          "size",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "size": {
+            "const": 3
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
         }
       }
     }

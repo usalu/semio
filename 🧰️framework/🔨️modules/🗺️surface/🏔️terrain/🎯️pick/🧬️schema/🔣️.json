@@ -19,7 +19,7 @@
       "properties": {
         "position": { "$ref": "#/$defs/point" },
         "coordinates": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
-        "sample": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 32 }, "minItems": 2, "maxItems": 2 }
+        "sample": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 128 }, "minItems": 2, "maxItems": 2 }
       }
     }
   }

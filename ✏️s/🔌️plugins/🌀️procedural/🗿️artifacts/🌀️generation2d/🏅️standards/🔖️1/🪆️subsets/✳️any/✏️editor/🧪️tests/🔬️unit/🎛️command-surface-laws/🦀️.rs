@@ -8,23 +8,28 @@
 fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
     use semio_plugin::ArtifactOwnedToolJobFactory;
-    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 25);
+    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 23);
+    assert_eq!(GENERATION2D_GRAPH_EDIT_TOOL_IDS, ["nodeGraphEdit"]);
+    assert_eq!(Generation2dGraphEditJobFactory::PUBLICATION_CONTRACTS.len(), 1);
+    assert_eq!(GENERATION2D_FLOW_EVAL_TOOL_IDS.len(), 2);
+    assert_eq!(Generation2dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 2);
+    assert_eq!(GENERATION2D_FLOW_EVAL_RAW_BYTES, semio_framework::kernel::COMMAND_MAXIMUM_BYTES, "a drawing page is not a gesture");
     assert_eq!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
-    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 26, "both factories' proofs, aggregated");
-    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 25);
+    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 28, "every factory's proofs, aggregated");
+    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 23);
     assert_eq!(Generation2dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
     assert!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.iter().all(|tool_id| !GENERATION2D_BOUNDED_TOOL_IDS.contains(tool_id)), "a tool id may be owned by exactly one factory");
     assert!(GENERATION2D_CONTRIBUTIONS_RAW_BYTES > GENERATION2D_RETAINED_RAW_BYTES, "the contributions route exists precisely because the gesture quota cannot carry it");
     assert_eq!(generation2d_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(generation2d_bounded_contract().cancellation, ToolCancellationPolicy::PerOperation);
     assert!(GENERATION2D_BOUNDED_TOOL_IDS.iter().all(|tool_id| Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
-    for migrated in ["nodeGraphEdit", "moveMediaNode", "addWidget", "removeWidget", "connectMediaPorts", "reorganize", "setEvalOutputs", "exportDocument"] {
+    for migrated in ["moveMediaNode", "addWidget", "removeWidget", "connectMediaPorts", "reorganize", "setEvalOutputs", "exportDocument"] {
         assert!(GENERATION2D_BOUNDED_TOOL_IDS.contains(&migrated), "{migrated} must own an exact retained reducer route");
         assert!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == migrated), "{migrated} must carry its bounded first-step proof row");
     }
     assert!(
-        every_command().iter().all(|command| GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&command.command_id())),
-        "every declared command routes through one of the two retained ladders"
+        every_command().iter().all(|command| GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&command.command_id()) || command.command_id() == "importDrawing"),
+        "every declared command routes through one retained ladder"
     );
 }
 
@@ -315,7 +320,7 @@ fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), GENERATION2D_BOUNDED_TOOL_IDS.len() + GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), "every Generation2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), GENERATION2D_BOUNDED_TOOL_IDS.len() + GENERATION2D_GRAPH_EDIT_TOOL_IDS.len() + GENERATION2D_FLOW_EVAL_TOOL_IDS.len() + GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len() + 1, "every Generation2dCommand row must be covered by every_command()");
 }
 
 #[test]
@@ -357,12 +362,52 @@ fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         "active-example",
         "flow-draw-text-scan",
         "export-document",
+        "import-drawing-request",
+        "import-drawing",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), expected_keywords.len(), "every_command() and expected_keywords must stay in the same declaration order");
     for (command, expected_keyword) in commands.iter().zip(expected_keywords) {
         let printed = protocol::OpText::print_op(command);
         assert_eq!(printed.split(' ').next().unwrap_or_default(), expected_keyword, "wire keyword drifted for command {}: {printed:?}", command.command_id());
+    }
+}
+
+/// ⚖️ LAW (language-agnostic `🧫️command-arguments`, its samples held by `ajv`): every command of the catalogue that needs ids
+/// or values declares them, each declared argument reaches the command, and every command without them is exempt by name.
+#[test]
+fn every_command_declares_the_arguments_it_takes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️command-arguments/🔣️.json")).expect("command arguments fixture");
+    let commands = fixture["commands"].as_object().expect("commands");
+    let ids: std::collections::BTreeSet<&str> = every_command().iter().map(|command| command.command_id()).collect();
+    assert_eq!(ids, commands.keys().map(String::as_str).collect(), "the catalogue names every command row");
+    let definition = create_generation2d_app();
+    let printed = |id: &str, args: &serde_json::Map<String, serde_json::Value>| {
+        let mut args: Option<semio_framework_value::DslValue> = Some(serde_json::Value::Object(args.clone()).into());
+        let command = <Generation2dPlayApp as ArtifactEditor>::command_from_action(id, &mut args, &mut None).unwrap_or_else(|fault| panic!("{id}: {fault:?}"));
+        protocol::OpText::print_op(&command)
+    };
+    for (id, row) in commands {
+        let Some(expected) = row.get("args").and_then(serde_json::Value::as_array) else {
+            assert!(matches!(row["exempt"].as_str(), Some("input" | "chrome" | "runtime")), "{id}: an exemption names its reason");
+            continue;
+        };
+        let declared = definition
+            .actions
+            .iter()
+            .find(|action| action.id == *id)
+            .map(|action| action.args.clone())
+            .or_else(|| definition.commands.iter().find(|command| command.id == *id).map(|command| command.args.clone()))
+            .unwrap_or_else(|| panic!("{id}: not in the manifest"));
+        let wanted: Vec<(&str, bool)> = expected.iter().map(|argument| (argument["id"].as_str().expect("argument id"), argument["required"].as_bool().expect("required"))).collect();
+        assert_eq!(declared.iter().map(|argument| (argument.id.as_str(), argument.required)).collect::<Vec<_>>(), wanted, "{id}: declared arguments");
+        let all: serde_json::Map<String, serde_json::Value> = expected.iter().map(|argument| (argument["id"].as_str().expect("argument id").to_string(), argument["sample"].clone())).collect();
+        let complete = printed(id, &all);
+        for argument in all.keys() {
+            let mut rest = all.clone();
+            rest.remove(argument);
+            assert_ne!(printed(id, &rest), complete, "{id}: {argument} reaches the command");
+        }
     }
 }
 
@@ -395,6 +440,8 @@ pub(super) fn every_command() -> Vec<Generation2dCommand> {
         Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_2d_examples::demo::ID.into() }),
         Generation2dCommand::FlowDrawTextScan(text_preview::scan::FlowDrawTextScan { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into() }),
         Generation2dCommand::ExportDocument(export_document::ExportDocument { format: GENERATION2D_SVG_FORMAT.into() }),
+        Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {}),
+        Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "a.svg".into(), payload: "<svg/>".into() }),
     ]
 }
 #[semio_framework_async_macros::async_test]
@@ -405,3 +452,48 @@ async fn the_artifact_panel_is_only_the_artifact_tree() {
     assert!(json.contains("\"type\":\"tree\""), "{json}");
 }
 //#endregion 🔖️CommandSurface
+
+/// 📥️ LAW: the picker offers every declared import kind; a picked drawing becomes a source of the graph, a picked document
+/// replaces the generator by its load effect, and a document format downloads without an open preview.
+#[semio_framework_async_macros::async_test]
+async fn a_picked_file_is_imported_and_the_document_is_downloaded_as_json() {
+    let offered: Vec<String> = import_drawing_request::GENERATION2D_IMPORT_ACCEPT.split(',').map(|extension| format!("stdio{extension}")).collect();
+    let mut declared: Vec<&str> = semio_s_artifact_procedural_2d_model::GENERATION2D_IMPORT_STDIO_KINDS.to_vec();
+    declared.sort_unstable();
+    let mut sorted: Vec<&str> = offered.iter().map(String::as_str).collect();
+    sorted.sort_unstable();
+    assert_eq!(sorted, declared);
+    let mut app = app_with_registry().await;
+    let result: Result<(), String> = async {
+        let meta = semio_plugin::artifact_app_laws::meta("local");
+        let before = snapshot_read(&app).host_snapshot.widgets.len();
+        let example = semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot();
+        let json = String::from_utf8(semio_s_artifact_procedural_2d_io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&example).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
+        example.retire_cold();
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0L10 10" stroke="#000"/></svg>"#;
+        let commands = [
+            Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "line.svg".into(), payload: svg.into() }),
+            Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "document.json".into(), payload: json }),
+            Generation2dCommand::ExportDocument(export_document::ExportDocument { format: "json".into() }),
+        ];
+        let mut receipts = Vec::new();
+        for command in &commands {
+            semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
+            receipts.push(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?);
+        }
+        if snapshot_read(&app).host_snapshot.widgets.len() != before + 2 {
+            return Err("the drawing adds its note and node".into());
+        }
+        if !receipts[1].effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::LoadDocument { .. })) {
+            return Err(format!("the document is loaded: {:?}", receipts[1].effects));
+        }
+        let downloaded = receipts[2].downloads.first().map(|download| download.filename.clone());
+        if downloaded.as_deref() != Some("generator.json") {
+            return Err(format!("the document is downloaded: {downloaded:?} {:?}", receipts[2].effects));
+        }
+        Ok(())
+    }
+    .await;
+    close(app);
+    result.expect("generation2d import and export routes");
+}

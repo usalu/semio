@@ -336,10 +336,11 @@ async fn rewrite_in_cancellation_publishes_no_document_edit() {
     use semio_plugin::artifact_app_laws::{OriginalFixtureCaller, fixture_mounted_policy, fixture_renew_turn, retain_original_ownership_receipts};
 
     let mut fixture: serde_json::Value = serde_json::from_str(REWRITE_FIXTURE).expect("rewrite fixture");
-    let assignments = fixture["invocation"]["rule"]["rhs"]["set"].as_array_mut().expect("rule assignments");
-    for x in 4..20 {
-        assignments.push(serde_json::json!({"var": "part", "prop": "x", "value": x}));
-    }
+    let rule = &mut fixture["invocation"]["rule"];
+    let kind = rule["nodes"][0]["kind"].clone();
+    rule["nodes"].as_array_mut().expect("rule nodes").push(serde_json::json!({"var": "seed", "kind": kind, "role": "create", "ensure": false, "ports": []}));
+    rule["assignments"] = serde_json::json!([]);
+    rule["strategy"]["mode"] = serde_json::json!("exhaustive");
     let mut app = app_with_registry();
     let before = projection_of(&app);
     let media = Media {

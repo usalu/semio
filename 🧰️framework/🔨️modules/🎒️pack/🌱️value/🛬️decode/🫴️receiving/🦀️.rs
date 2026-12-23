@@ -33,6 +33,8 @@ fn allocation()->ValueError{ValueError::literal(ValueRefusalKind::AllocationFail
 fn pack(error:PackRefusal)->ValueError{error.into_value_error()}
 /// ⛽️ No single receiving action records more Work than this, so a batch starts a further action only while it can pay one in full.
 const ACTION_WORK_CEILING:u64=64;
+/// 🧵️ The most payload bytes one batched action copies before the batch checks cancellation and its slice again.
+const BYTE_RUN_PAGE:usize=4096;
 fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 impl RetainedRecordReceiving{
  /// ⛽️ Maximum Work for one original Record receiving action.
@@ -133,28 +135,30 @@ impl RetainedRecordReceiving{
   }Ok(())
  }
  /// ⏱️ Performs one genuine parser or materialization action under the original supplied currencies.
- pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{let turn=self.act(source,native,effect);RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work}}
+ pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{let turn=self.act(source,native,effect,true,false);RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work}}
  /// 🧺️ Repeats genuine actions under one shared grant and Work ceiling, so decoding scales with the granted budget instead of the caller's call count; the whole batch is one retained item.
  pub fn advance<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let grant=effect.grant();let mut total=RetainedCloneProgress::default();let mut work:u128=0;let mut first=true;
   loop{
    let budget=u64::try_from(u128::from(units).saturating_sub(work)).unwrap_or(u64::MAX);
-   if !first&&(self.complete||budget<ACTION_WORK_CEILING||native.checkpoint().is_err()){break}first=false;
+   if !first&&(self.complete||budget<ACTION_WORK_CEILING||native.checkpoint().is_err()){break}
    let left=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
-   let turn=self.act(source,native,&mut effect.nested_within(left,budget));work=work.saturating_add(turn.work);
+   let turn=self.act(source,native,&mut effect.nested_within(left,budget),first,true);work=work.saturating_add(turn.work);
    let p=match turn.result{Ok(p)=>p,Err(error)=>{let merged=total.checked_add(error.retained_progress()).map(|p|RetainedCloneProgress{copied_items:1,..p});return RetainedWorkOutcome{result:Err(match merged{Ok(p)=>error.with_retained_progress(p),Err(overflow)=>overflow}.into()),work}}};
    if p==RetainedCloneProgress::default(){break}
    total=match total.checked_add(p){Ok(sum)=>RetainedCloneProgress{copied_items:1,..sum},Err(error)=>{self.failed=true;return RetainedWorkOutcome{result:Err(error.into()),work}}};
+   first=false;
    if effect.actual().is_some(){break}
   }
   RetainedWorkOutcome{result:Ok(total),work}
  }
- fn act<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
+ /// 🎬️ One action; a batch checks cancellation between actions itself, and may consume a whole byte payload run at once.
+ fn act<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,checked:bool,runs:bool)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
   let grant=effect.grant();let demand=match self.demands(source){Ok(d)=>d,Err(e)=>return RetainedWorkOutcome{result:Err(e),work:0}};
   if self.failed{return RetainedWorkOutcome{result:Err(invalid("failed original Record receiver requires paid close")),work:0}}
   if self.complete||self.closing||!funded(grant,demand){return RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
   if demand.capacity_bytes>self.maximum.saturating_sub(self.allocated)||native.owned_bytes().checked_add(demand.capacity_bytes).is_none_or(|n|n>native.maximum_bytes()){return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original Record allocation maximum exhausted")),work:0}}
-  if let Err(error)=native.checkpoint(){return RetainedWorkOutcome{result:Err(error),work:0}}
+  if checked{if let Err(error)=native.checkpoint(){return RetainedWorkOutcome{result:Err(error),work:0}}}
   let recorded=effect.performed_work();
   let before=self.allocated;let mut work:u128=0;let mut copied_bytes=0;
   if self.owned.scratch.capacity()>0{let released_bytes=self.owned.scratch.capacity();drop(std::mem::take(&mut self.owned.scratch));let progress=RetainedCloneProgress{copied_items:1,released_bytes,..Default::default()};return match effect.performed(1){Ok(true)=>RetainedWorkOutcome{result:Ok(progress),work:effect.performed_work()-recorded},Ok(false)=>{self.failed=true;RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original Record scratch release exceeded its original work")),work:effect.performed_work()-recorded}},Err(error)=>{self.failed=true;RetainedWorkOutcome{result:Err(error),work:effect.performed_work()-recorded}}}}
@@ -163,6 +167,15 @@ impl RetainedRecordReceiving{
    if self.owned.frames.last().is_some_and(|frame|matches!(frame.value,FieldValue::Block(_))&&frame.remaining==0){work=1;let frame=self.owned.frames.pop().ok_or_else(||ValueError::invariant("pop target absent"))?;self.owned.scalar=frame.value;self.copy=CopyPhase::Ready;return Ok(())}
    match self.copy{CopyPhase::Ready=>{work=1;return self.attach()},CopyPhase::Symbol{symbol,index,count}=>{work=1;let character=self.cursor.symbol_char(symbol,index).map_err(pack)?.ok_or_else(||invalid("original symbol scalar absent"))?;let FieldValue::Text(text)=&mut self.owned.scalar else{return Err(invalid("original symbol owner absent"))};if text.len()+character.len_utf8()>text.capacity(){return Err(invalid("original symbol exceeds its capacity"))}text.push(character);copied_bytes=character.len_utf8();self.copy=if index+1==count{CopyPhase::Ready}else{CopyPhase::Symbol{symbol,index:index+1,count}};return Ok(())},_=>{}}
    if matches!(self.pending,Some(Token::Byte(_)))&&matches!(self.copy,CopyPhase::Bytes(_)){if let FieldValue::Bytes64(bytes)=&mut self.owned.scalar{if bytes.byte_backing_demand()?.capacity_bytes!=0{work=1;let progress=bytes.reserve_byte_backing(grant)?;self.add_capacity(0,progress.retained_capacity_bytes)?;return Ok(())}}}
+   if runs&&self.pending.is_none(){if let CopyPhase::Bytes(remaining)=self.copy{if let FieldValue::Value(DslValue::Bytes(bytes))=&mut self.owned.scalar{
+    let budget=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);
+    let run=self.cursor.take_byte_run(remaining.min(BYTE_RUN_PAGE).min(grant.maximum_copy_bytes).min(budget).min(bytes.capacity()-bytes.len()).min(self.range.1-self.range.0-self.position));
+    if run>0{
+     let start=self.range.0+self.position;
+     match source.contiguous(start,run){Some(slice)=>bytes.extend_from_slice(slice),None=>for index in start..start+run{bytes.push(source.byte_at(index).ok_or_else(||invalid("original record source byte is absent"))?)}}
+     self.position+=run;work=run as u128;copied_bytes=run;self.copy=if run==remaining{CopyPhase::Ready}else{CopyPhase::Bytes(remaining-run)};return Ok(())
+    }
+   }}}
    if let Some(token)=self.pending.take(){work=1;let bytes=match token{Token::StringChar(c)=>c.len_utf8(),Token::Byte(_)|Token::TableBitmap{..}=>1,_=>0};let result=self.token(token);if result.is_ok(){copied_bytes=bytes}return result}
    let parser_before=self.cursor.allocated_bytes();let turn=self.cursor.advance(source,self.range,&mut self.position,&mut self.sealed,demand.capacity_bytes,&mut effect.nested(grant));work=turn.work;let after=self.cursor.allocated_bytes();self.add_capacity(parser_before,after)?;if turn.result.is_ok(){copied_bytes=demand.copy_bytes}if let Some(token)=turn.result.map_err(pack)?{self.pending=Some(token)}Ok(())})();
   let born=self.allocated-before;let progress=RetainedCloneProgress{copied_items:usize::from(result.is_ok()&&work>0||born>0||copied_bytes>0),copied_bytes,retained_capacity_bytes:born,..Default::default()};

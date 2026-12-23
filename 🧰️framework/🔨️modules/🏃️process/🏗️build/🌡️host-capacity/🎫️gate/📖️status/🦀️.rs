@@ -48,9 +48,10 @@ use semio_framework_process_identity::uptime;
 fn boot(directory:&Path)->Option<u64>{
     let uptime=uptime()?;
     let cached=snapshot::document(&directory.join(text(protocol(),"bootFile")));
+    let session=semio_framework_process_identity::boot_session();
     cached.and_then(|row|{
-        let last=whole(&row["uptimeMs"])?;
-        whole(&row["bootAtMs"]).filter(|_|last<=uptime)
+        let own=match session.as_deref(){Some(session)=>row["bootSession"].as_str()==Some(session),None=>whole(&row["uptimeMs"])?<=uptime};
+        whole(&row["bootAtMs"]).filter(|_|own)
     }).or_else(semio_framework_process_identity::boot_epoch)
 }
 
@@ -79,11 +80,11 @@ pub fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<String>,no
         ||grant["operation"]!="test-file"||integer(&grant,"pid")!=pid
         ||grant["quiet"]==true||!grant["lentSinceMs"].is_null()||grant["retainReservation"]!=true
         ||minimum==0||integer(&grant,"reservedMegabytes")<minimum
-        ||now.saturating_sub(touched)>integer(&policy["wait"],"staleMilliseconds")
-        ||boot(&directory)?.abs_diff(integer(&grant,"bootAtMs"))>integer(protocol(),"bootToleranceMilliseconds"){
+        ||now.saturating_sub(touched)>integer(&policy["wait"],"staleMilliseconds"){
         return None;
     }
     let observed=session_store::usage::process_start(pid)?;
+    if observed!=start&&boot(&directory)?.abs_diff(integer(&grant,"bootAtMs"))>integer(protocol(),"bootToleranceMilliseconds"){return None;}
     snapshot::alive(pid,start,&mut HashMap::from([(pid,Some(observed))])).then_some(())
 }
 
@@ -152,7 +153,9 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
         let recent=heartbeat<=integer(wait,"staleMilliseconds") as f64;
         let same_owner=|row:&Value,starts:&mut HashMap<u64,Option<u64>>|{
             let pid=integer(row,"pid");
-            let boot_ok=integer(row,"bootAtMs").abs_diff(boot)<=integer(protocol(),"bootToleranceMilliseconds");
+            let start=integer(row,"startMs");
+            let boot_ok=integer(row,"bootAtMs").abs_diff(boot)<=integer(protocol(),"bootToleranceMilliseconds")
+                ||start>0&&*starts.entry(pid).or_insert_with(||session_store::usage::process_start(pid))==Some(start);
             boot_ok&&snapshot::alive(pid,integer(row,"startMs"),starts)&&!(heartbeat>2.*integer(wait,"heartbeatMilliseconds")as f64
                 &&starts.entry(pid).or_insert_with(||session_store::usage::process_start(pid)).is_some_and(|start|start>integer(row,"admittedAtMs").saturating_add(5000)))
         };

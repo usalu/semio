@@ -92,6 +92,21 @@ fn layout_create_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabel
     cards::entries().iter().fold(layout_add_frame_items(layout_add_frame_items(menu, labels, page_id, "rect"), labels, page_id, "text"), |menu, card| layout_add_frame_items(menu, labels, page_id, &cards::catalogue_id(card)))
 }
 
+/// 🧺️ Duplicate, the arrange submenu and the lock and visibility rows of a selection.
+fn layout_arrange_items<'a>(menu: semio_plugin::Menu<'a>, is_de: bool) -> semio_plugin::Menu<'a> {
+    fn pick<'s>(is_de: bool, en: &'s str, de: &'s str) -> &'s str {
+        if is_de { de } else { en }
+    }
+    let row = move |menu: semio_plugin::Menu<'a>, value: &str, label: &str, icon: &str, action: &str, key: &str| menu.item(layout_context_menu_item(&format!("{action}-{value}"), label, icon, action, Some(DslValue::object([(key.to_string(), DslValue::String(value.to_string()))])), false, false));
+    let menu = menu.item(layout_context_menu_item("duplicate-selection", pick(is_de, "Duplicate", "Duplizieren"), "copy", "duplicateSelection", None, false, false));
+    let menu = menu.submenu("arrange-selection", pick(is_de, "Arrange", "Anordnen"), "layers", |menu| {
+        let menu = order_selection::ORDERS.iter().fold(menu, |menu, (value, en, de, _)| row(menu, value, pick(is_de, en, de), "layers", "orderSelection", "to")).separator();
+        let menu = align_selection::EDGES.iter().fold(menu, |menu, (value, en, de)| row(menu, value, pick(is_de, en, de), "align-left", "alignSelection", "edge")).separator();
+        align_selection::AXES.iter().fold(menu, |menu, (value, en, de)| row(menu, value, pick(is_de, en, de), "columns", "distributeSelection", "axis"))
+    });
+    flag_selection::FLAGS.iter().fold(menu, |menu, (value, en, de, icon)| row(menu, value, pick(is_de, en, de), icon, "flagSelection", "flag"))
+}
+
 /// 🖱️ On-demand layout context menu — canvas, document tree, and preflight surfaces each carry
 /// different hit/selection shapes; `organize_context_menu` runs automatically at the host funnel.
 pub(super) fn layout_context_menu_items(
@@ -117,7 +132,8 @@ pub(super) fn layout_context_menu_items(
     if let Some(hit) = hits.first().filter(|hit| hit.id.starts_with("layout-document.page.")) {
         if let Some(page_id) = hit.id.strip_prefix("layout-document.page.") {
             let Some(window_id) = layout_page_target_window(view_state) else { return Vec::new() };
-            return Menu::of(registry, view_state).item(layout_context_menu_item("set-active-page", labels.active_page.as_str(), "file", "setActivePage", Some(semio_framework::dsl_value!({ "pageId": page_id, "windowId": window_id })), false, false)).build();
+            let menu = Menu::of(registry, view_state).item(layout_context_menu_item("set-active-page", labels.active_page.as_str(), "file", "setActivePage", Some(semio_framework::dsl_value!({ "pageId": page_id, "windowId": window_id })), false, false));
+            return arrange_page::PAGE_OPERATIONS.iter().fold(menu, |menu, (value, en, de, icon)| menu.item(layout_context_menu_item(&format!("arrange-page-{value}"), if is_de { de } else { en }, icon, "arrangePage", Some(semio_framework::dsl_value!({ "operation": value.to_string(), "pageId": page_id })), *value == "delete", false))).build();
         }
     }
 
@@ -169,6 +185,7 @@ pub(super) fn layout_context_menu_items(
             ));
         }
         menu = menu.group("create", |group| layout_create_items(group, labels, active_page_id));
+        menu = flag_selection::FLAGS.iter().filter(|row| matches!(row.0, "unlock" | "show")).fold(menu, |menu, (value, _, _, icon)| menu.item(layout_context_menu_item(&format!("flagSelection-{value}-page"), if *value == "unlock" { if is_de { "Alle entsperren" } else { "Unlock All" } } else if is_de { "Alle einblenden" } else { "Show All" }, icon, "flagSelection", Some(semio_framework::dsl_value!({ "flag": value.to_string() })), false, false)));
         return menu.command("pickImage").command_args("addPage", semio_framework::dsl_value!({ "afterPageId": active_page_id })).action("selectAll").command("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
     }
 
@@ -191,6 +208,7 @@ pub(super) fn layout_context_menu_items(
         }
     }
     menu = menu.command("pickImage").command("copy").command("cut").command("paste");
+    menu = layout_arrange_items(menu, is_de);
     menu = menu.item(layout_context_menu_item(
         "delete-selection",
         &format!("{} ({phrase})", if is_de { "Löschen" } else { "Delete" }),

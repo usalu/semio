@@ -1,6 +1,7 @@
 //! 🛠️ Fixed-size analytic requests and budgeted publication of their topology.
 
 use super::*;
+use semio_framework_3d_brep_construction::primitives::PrimitiveAdjustment;
 
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 
@@ -56,6 +57,7 @@ pub struct AnalyticPublication {
     handle: [u8; 64],
     arc: Option<ArcSplineBuild>,
     spline: Option<SplineConstruction>,
+    adjusted: [usize; 2],
 }
 
 impl AnalyticPublication {
@@ -66,6 +68,12 @@ impl AnalyticPublication {
             Some(SplineConstruction::Curve(curve)) => Some(curve.demand()),
             None => self.arc.as_ref().map(ArcSplineBuild::demand),
         }
+    }
+
+    /// 🔧️ What the finished construction adjusted: repeated points used once and a lowered degree.
+    pub fn adjustments(&self) -> [Option<PrimitiveAdjustment>; 2] {
+        let [count, degree] = self.adjusted;
+        [(count > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count }), (degree > 0).then_some(PrimitiveAdjustment::SplineDegreeReduced { degree })]
     }
 
     /// 🧮️ Identifies the next point in an original curve or surface interpolation list.
@@ -98,6 +106,7 @@ impl AnalyticPublication {
                     }
                     SplineConstruction::Curve(curve) => {
                         let label = curve.label();
+                        self.adjusted = curve.adjusted();
                         self.entity = Some(Entity::Curve(curve.curve(), label));
                     }
                     SplineConstruction::Coons(coons) => {
@@ -181,7 +190,7 @@ impl BrepRegistry {
         let label = self.body.new_label();
         AnalyticPublication {
             owner: std::ptr::from_ref(&*self) as usize, entity: Some(Entity::Curve(curve, label)),
-            kind: "curve", handle: primitive_handle(b"Curve:", label.0), arc:None, spline:None,
+            kind: "curve", handle: primitive_handle(b"Curve:", label.0), arc:None, spline:None, adjusted: [0; 2],
         }
     }
 
@@ -192,7 +201,7 @@ impl BrepRegistry {
         Ok(AnalyticPublication{
             owner:std::ptr::from_ref(&*self) as usize,entity:None,kind:"curve",handle:primitive_handle(b"Curve:",label.0),
             arc:Some(ArcSplineBuild::new(recipe, label)),
-            spline:None,
+            spline:None, adjusted: [0; 2],
         })
     }
 
@@ -214,7 +223,7 @@ impl BrepRegistry {
         let label = curve.label();
         AnalyticPublication {
             owner: std::ptr::from_ref(self) as usize, entity: None, kind: "curve",
-            handle: primitive_handle(b"Curve:", label.0), arc: None, spline: Some(SplineConstruction::Curve(curve)),
+            handle: primitive_handle(b"Curve:", label.0), arc: None, spline: Some(SplineConstruction::Curve(curve)), adjusted: [0; 2],
         }
     }
 
@@ -224,7 +233,7 @@ impl BrepRegistry {
         let coons = CoonsSurfaceBuild::new(boundaries, label)?;
         Ok(AnalyticPublication {
             owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "surface",
-            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Coons(coons)),
+            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Coons(coons)), adjusted: [0; 2],
         })
     }
 
@@ -234,7 +243,7 @@ impl BrepRegistry {
         let grid = GridSurfaceBuild::new(rows, columns, degree_u, degree_v, label)?;
         Ok(AnalyticPublication {
             owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "surface",
-            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Grid(grid)),
+            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Grid(grid)), adjusted: [0; 2],
         })
     }
 
@@ -244,7 +253,7 @@ impl BrepRegistry {
         let label = self.body.new_label();
         Ok(AnalyticPublication {
             owner: std::ptr::from_ref(&*self) as usize, entity: Some(Entity::Surface(Surface::Plane { frame }, label)),
-            kind: "surface", handle: primitive_handle(b"Surface:", label.0), arc:None, spline:None,
+            kind: "surface", handle: primitive_handle(b"Surface:", label.0), arc:None, spline:None, adjusted: [0; 2],
         })
     }
 
@@ -277,12 +286,12 @@ impl BrepRegistry {
                 let recipe = curve.affine_conic_recipe(map).ok_or_else(|| ValueError::literal(
                     ValueRefusalKind::InvalidValue, "transformed conic requires a finite rational interval"))?;
                 if recipe.control_count() > 400_001 {
-                    return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "transformed conic exceeds the original arc storage limit"));
+                    return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "transformed conic exceeds the original arc storage limit"));
                 }
                 let label = self.body.new_label();
                 return Ok(AnalyticPublication {
                     owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "curve",
-                    handle: primitive_handle(b"Curve:",label.0), arc: Some(ArcSplineBuild::new(recipe, label)), spline: None,
+                    handle: primitive_handle(b"Curve:",label.0), arc: Some(ArcSplineBuild::new(recipe, label)), spline: None, adjusted: [0; 2],
                 });
             }
             Entity::Surface(plane @ Surface::Plane { .. }, _) => {
@@ -308,7 +317,7 @@ impl BrepRegistry {
             }
             _ => return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"this affine image requires funded topology or spline production")),
         };
-        Ok(AnalyticPublication {owner:std::ptr::from_ref(&*self) as usize,entity:Some(entity.0),kind:entity.1,handle:entity.2,arc:None,spline:None})
+        Ok(AnalyticPublication {owner:std::ptr::from_ref(&*self) as usize,entity:Some(entity.0),kind:entity.1,handle:entity.2,arc:None,spline:None, adjusted: [0; 2]})
     }
 
     /// 📏️ Quotes one live-index insertion without expanding the rest of the session.

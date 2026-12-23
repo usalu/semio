@@ -329,6 +329,8 @@ pub struct Outgoing {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub space_id: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub artifact_id: Option<String>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub mutation: Option<String>,
@@ -390,6 +392,8 @@ pub struct Answer {
     pub duplicate: Option<bool>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// 🧷️ What answers change: events for the document, and refusals this device keeps to itself.
@@ -507,7 +511,8 @@ fn reconcile_one(document_id: &str, slot: Option<&Slot>, intent: &Intent, contex
         if record {
             outcome.events.push(Event::Sent { node: node.clone(), item: item.clone(), mutation_id: mutation_id.clone(), input_hash: desired.clone(), op });
         }
-        outcome.sends.push(Outgoing { node: node.clone(), item: item.clone(), op, mutation_id, inputs: intent.inputs.clone(), kind: intent.kind.clone(), name: intent.name.clone(), artifact_id: artifact_id.clone().filter(|_| !creating), mutation: intent.mutation.clone() });
+        let target = intent.target.as_ref().filter(|_| intent.op == Op::Update);
+        outcome.sends.push(Outgoing { node: node.clone(), item: item.clone(), op, mutation_id, inputs: intent.inputs.clone(), kind: intent.kind.clone().or_else(|| target.map(|target| target.kind.clone())), name: intent.name.clone(), space_id: target.map(|target| target.space_id.clone()), artifact_id: artifact_id.clone().filter(|_| !creating), mutation: intent.mutation.clone() });
     };
     let hold = |reason, outcome: &mut Outcome| outcome.holds.push(Hold { node: node.clone(), item: item.clone(), reason });
     let fail = |code: &str, outcome: &mut Outcome| outcome.errors.push(NodeError { node: node.clone(), item: item.clone(), code: code.into() });

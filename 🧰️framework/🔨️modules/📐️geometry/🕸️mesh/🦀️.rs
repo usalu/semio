@@ -1,6 +1,7 @@
 //! ‼️ Owned double-precision triangle meshes and solid builders.
 //!
 //! [`TriMesh`] stores positions, normals and counter-clockwise (outward) triangles; builders emit one vertex triple per triangle (flat shading), [`TriMesh::crease_normals`] smooths curved parts.
+//! A builder whose rings cannot be capped exactly (see [`crate::triangulation::TriangulationRefusal`]) returns an empty mesh.
 //! Measures use the divergence theorem, so they are exact for closed, outward-wound meshes: `volume = sum(a . (b x c)) / 6`.
 //! Builders: [`extrude`] / [`extrude_loops`] (polygon with holes between two height planes), [`prism_between`] (two equal-length rings), [`sweep_profile`] (vertical profile swept along bulged path segments with mitered corners), [`revolve_profile`] (profile turned about the Z axis).
 //! Hand the result to a renderer via [`TriMesh::positions_f32`], [`TriMesh::normals_f32`], [`TriMesh::indices_flat`].
@@ -8,7 +9,7 @@
 use crate::bulge::BulgeSeg;
 use crate::loops::{self, Vertex};
 use crate::placement::{Affine3, ZPlane};
-use crate::triangulation::triangulate;
+use crate::triangulation::{triangulate, Triangulation};
 use crate::vector::{add3, cross, cross3, dot3, length3, normalize3, perp, scale3, sub3, Xyz};
 use crate::{Point, Vec2};
 use std::collections::BTreeMap;
@@ -154,14 +155,31 @@ impl TriMesh {
         !edges.is_empty() && edges.iter().all(|(&(a, b), &n)| n == 1 && edges.get(&(b, a)) == Some(&1))
     }
 
+    fn complete_normals(&self) -> Vec<Xyz> {
+        let mut normals = self.normals.clone();
+        if normals.len() < self.positions.len() {
+            let mut sums = vec![[0.0; 3]; self.positions.len()];
+            for (i, t) in self.indices.iter().enumerate() {
+                let [a, b, c] = self.triangle(i);
+                let face = cross3(sub3(b, a), sub3(c, a));
+                for &corner in t {
+                    sums[corner as usize] = add3(sums[corner as usize], face);
+                }
+            }
+            normals.extend(sums.into_iter().skip(normals.len()).map(normalize3));
+        }
+        normals
+    }
+
     /// 🔓️ Copy with one vertex triple per triangle (needed before per-corner normal editing).
     pub fn unwelded(&self) -> Self {
+        let normals = self.complete_normals();
         let mut out = Self::new();
         for t in &self.indices {
             let base = out.positions.len() as u32;
             for &c in t {
                 out.positions.push(self.positions[c as usize]);
-                out.normals.push(self.normals.get(c as usize).copied().unwrap_or([0.0; 3]));
+                out.normals.push(normals[c as usize]);
             }
             out.indices.push([base, base + 1, base + 2]);
         }
@@ -170,6 +188,7 @@ impl TriMesh {
 
     /// 🔒️ Copy with vertices at the same position (within 1 nm) merged, keeping the first normal; the compact topology that exporters and half-edge consumers expect.
     pub fn welded(&self) -> Self {
+        let normals = self.complete_normals();
         let mut out = Self::new();
         let mut seen: BTreeMap<[i64; 3], u32> = BTreeMap::new();
         let mut remap = Vec::with_capacity(self.positions.len());
@@ -177,7 +196,7 @@ impl TriMesh {
             let next = out.positions.len() as u32;
             let id = *seen.entry(key(p)).or_insert_with(|| {
                 out.positions.push(p);
-                out.normals.push(self.normals.get(i).copied().unwrap_or([0.0; 3]));
+                out.normals.push(normals[i]);
                 next
             });
             remap.push(id);
@@ -233,6 +252,11 @@ impl TriMesh {
     }
 }
 
+/// 🧢️ The triangulated cap of a solid; a refused ring set has no cap, so its builder gives an empty mesh instead of an open one.
+fn cap(outer: &[Point], holes: &[Vec<Point>]) -> Option<Triangulation> {
+    Some(triangulate(outer, holes)).filter(|triangulation| triangulation.refusal.is_none())
+}
+
 fn oriented(points: &[Point], want_ccw: bool) -> Vec<Point> {
     let n = points.len();
     let area: f64 = (0..n).map(|i| cross(points[i] - Point::ZERO, points[(i + 1) % n] - Point::ZERO)).sum();
@@ -266,7 +290,9 @@ pub fn extrude(outer: &[Point], holes: &[Vec<Point>], bottom: ZPlane, top: ZPlan
         return mesh;
     }
     let at = |plane: &ZPlane, p: Point| [p.x, p.y, plane.at(p)];
-    let triangulation = triangulate(&outer, &holes);
+    let Some(triangulation) = cap(&outer, &holes) else {
+        return mesh;
+    };
     for t in &triangulation.triangles {
         let [a, b, c] = t.map(|i| triangulation.vertices[i as usize]);
         mesh.push_triangle(at(&bottom, a), at(&bottom, c), at(&bottom, b));
@@ -319,7 +345,9 @@ pub fn prism_between(lower: &[Xyz], upper: &[Xyz]) -> TriMesh {
     let u = normalize3(cross3(axis_n, seed));
     let v = cross3(axis_n, u);
     let flat: Vec<Point> = lo.iter().map(|&p| Point::new(dot3(p, u), dot3(p, v))).collect();
-    let triangulation = triangulate(&flat, &[]);
+    let Some(triangulation) = cap(&flat, &[]) else {
+        return mesh;
+    };
     for t in &triangulation.triangles {
         let [a, b, c] = t.map(|i| i as usize);
         mesh.push_triangle(lo[a], lo[c], lo[b]);
@@ -458,7 +486,9 @@ pub fn extrude_between_faces(left: &ElevationFace, right: &ElevationFace, left_c
     }
     let rings: Vec<Vec<Pair>> = raw.iter().map(|r| cut_ring(r, delta)).collect();
     let to_points = |ring: &Vec<Pair>| ring.iter().map(|p| p.l).collect::<Vec<Point>>();
-    let triangulation = triangulate(&to_points(&raw[0]), &raw[1..].iter().map(to_points).collect::<Vec<_>>());
+    let Some(triangulation) = cap(&to_points(&raw[0]), &raw[1..].iter().map(to_points).collect::<Vec<_>>()) else {
+        return mesh;
+    };
     let vertices: Vec<Pair> = raw.iter().flatten().copied().collect();
     let mut faces: Vec<[Pair; 3]> = Vec::new();
     for t in &triangulation.triangles {
@@ -548,7 +578,9 @@ pub fn sweep_profile_ramped(outer: &[Point], holes: &[Vec<Point>], path: &[Bulge
         [q.x, q.y, base_z + rise * s.fraction + p.y * cosine]
     };
     let rings: Vec<&Vec<Point>> = std::iter::once(&outer).chain(holes.iter()).collect();
-    let triangulation = triangulate(&outer, &holes);
+    let Some(triangulation) = cap(&outer, &holes) else {
+        return mesh;
+    };
     let (first, last) = (&st[0], &st[st.len() - 1]);
     for t in &triangulation.triangles {
         let [a, b, c] = t.map(|i| triangulation.vertices[i as usize]);
@@ -594,7 +626,9 @@ pub fn revolve_profile(profile: &[Point], sweep: f64, tolerance: f64) -> TriMesh
         }
     }
     if !full {
-        let triangulation = triangulate(&ring, &[]);
+        let Some(triangulation) = cap(&ring, &[]) else {
+            return TriMesh::new();
+        };
         for t in &triangulation.triangles {
             let [a, b, c] = t.map(|i| triangulation.vertices[i as usize]);
             mesh.push_triangle(place(a, 0.0), place(b, 0.0), place(c, 0.0));

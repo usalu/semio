@@ -1,4 +1,5 @@
 import { chromium, devices } from "playwright";
+import { executeMapFeatureCommand, stageMapFeatureCommand } from "./map-command.mjs";
 
 const fullscreen = devices["Desktop Chrome"];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -31,21 +32,12 @@ try {
   if (await tab.getAttribute("aria-pressed") !== "true") await tab.click();
   await new Promise(resolve => setTimeout(resolve, 2500));
   await report("inspection");
-  const engagement = page.locator('[id*="engagement.toggle"]:visible, [data-element-alias*="engagement.toggle"]:visible').first();
-  if (await engagement.count()) {
-    await engagement.click({ timeout: 4000 });
-    const addFeature = page.locator('[id="action.addFeature"] [data-slot="tree-label"]');
-    await addFeature.waitFor({ timeout: 5000 });
-    await report("actions");
-    await addFeature.click();
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    await report("add feature fields");
-    if (process.argv.includes("--execute")) {
-      await page.locator('[id="action.addFeature.arg.label"] input').fill("GIS isolated edit probe");
-      await page.locator('[id="framework.window.gis2dMain.action.addFeature.execute"]').click();
-      await new Promise(resolve => setTimeout(resolve, 8000));
-      await report("add feature result");
-    }
+  await stageMapFeatureCommand(page, "GIS isolated edit probe");
+  await report("add feature fields");
+  if (process.argv.includes("--execute")) {
+    await executeMapFeatureCommand(page);
+    await new Promise(resolve => setTimeout(resolve, 8000));
+    await report("add feature result");
   }
 } finally {
   await browser.close();

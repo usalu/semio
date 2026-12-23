@@ -1,12 +1,12 @@
-//! 🚪️ equation <- md. Reads the canonical JSON carrier fixture from its code block.
+//! 📥️ An equation document written in CommonMark.
 
-use crate::{equation_snapshot_from_host_snapshot, EquationCarrierSnapshot, EquationSnapshot};
-use semio_os_kernel::io::io_mechanism::Deserializer;
-use crate::standards::v1::subsets::any::io::{invalid_payload, pack_decode_refusal};
-use {semio_framework_artifact_reference::Dialect,semio_framework::io_schema::IoError,semio_framework::io_schema::IoFidelity,semio_framework::io_schema::IoOutcome,semio_framework::io_schema::IoPayload,semio_framework::io_schema::IoResult};
-use {semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use semio_s_artifact_stdio_md::standards::v_commonmark::subsets::any::schema::snapshot::MdBlock;
-use semio_s_artifact_stdio_md::{MdSnapshot, STDIO_MD_DOCUMENT_SCHEMA};
+use crate::exchange::Format;
+use semio_s_artifact_stdio_md::MdSnapshot;
+use crate::leaf;
+use semio_framework::io_schema::{IoFidelity, IoPayload, IoResult};
+use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+use semio_os_kernel::io::io_mechanism::{Deserializer, IoRunControl};
+use semio_s_artifact_mathematical_equation_snapshot::EquationSnapshot;
 
 pub const MD_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.md", standard: StandardId("commonmark"), subset: SubsetId::ANY };
 
@@ -14,18 +14,10 @@ pub struct MdIntoEquation;
 
 impl Deserializer<EquationSnapshot> for MdIntoEquation {
     const FROM: Dialect = MD_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Canonical;
-    async fn deserialize(payload: &IoPayload, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<EquationSnapshot> {
-        let IoPayload::Binary(bytes) = payload else {
-            return Err(invalid_payload("MdIntoEquation", "expected a binary md payload"));
-        };
-        let _ = STDIO_MD_DOCUMENT_SCHEMA;
-        let md = <MdSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| pack_decode_refusal("MdIntoEquation", error))?;
-        let literal = match md.blocks.as_slice() {
-            [MdBlock::CodeBlock { info: Some(info), literal }] if info == "json" => literal,
-            _ => return Err(invalid_payload("MdIntoEquation", "expected one json code block")),
-        };
-        let fixture: EquationCarrierSnapshot = semio_framework_pack_json::from_json_str(literal, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| IoError::from_value_error(error.under("MdIntoEquation")))?;
-        Ok(IoOutcome::clean(equation_snapshot_from_host_snapshot(fixture)))
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+    async fn deserialize(payload: &IoPayload, _control: &mut IoRunControl<'_, '_>) -> IoResult<EquationSnapshot> {
+        let bytes = leaf::binary("MdIntoEquation", payload)?;
+        let md = <MdSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| leaf::refusal("MdIntoEquation", error))?;
+        leaf::read("MdIntoEquation", Format::Md, md.to_text().as_bytes())
     }
 }

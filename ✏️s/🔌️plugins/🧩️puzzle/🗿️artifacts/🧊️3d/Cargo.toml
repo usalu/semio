@@ -321,3 +321,8 @@ redundant_clone = "warn"
   level = "warn"
   priority = -1
 
+[workspace.dependencies.semio-s-plugin-puzzle-assembly]
+path = "../../🔨️modules/🧩️assembly/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-zip]
+path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"

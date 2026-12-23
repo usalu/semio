@@ -29,7 +29,7 @@ fn collect_condition_vars(expr: &FormExpr, names: &mut Vec<String>) {
     match expr {
         FormExpr::Const { .. } => {}
         FormExpr::Var { name } => names.push(name.clone()),
-        FormExpr::Eq { left, right } => {
+        FormExpr::Eq { left, right } | FormExpr::Greater { left, right } | FormExpr::Less { left, right } | FormExpr::Contains { left, right } => {
             collect_condition_vars(left, names);
             collect_condition_vars(right, names);
         }
@@ -38,7 +38,7 @@ fn collect_condition_vars(expr: &FormExpr, names: &mut Vec<String>) {
                 collect_condition_vars(item, names);
             }
         }
-        FormExpr::Truthy { expr: inner } => collect_condition_vars(inner, names),
+        FormExpr::Truthy { expr: inner } | FormExpr::Not { expr: inner } => collect_condition_vars(inner, names),
     }
 }
 
@@ -68,6 +68,15 @@ pub fn compute_forms_topology(steps: &[FormStep]) -> FormsTopology {
     }
 
     for step in steps {
+        if let Some(condition) = &step.condition {
+            let mut names = Vec::new();
+            collect_condition_vars(condition, &mut names);
+            for name in names {
+                if block_ids.contains(&name) {
+                    edges.push((name, crate::schema::forms_play_step_tree_id(&step.id)));
+                }
+            }
+        }
         for block in &step.blocks {
             if let Some(condition) = &block.condition {
                 let mut names = Vec::new();

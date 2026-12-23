@@ -20,16 +20,19 @@ pub struct Quatd {
 
 impl Quatd {
     /// 🪞️ Identity rotation quaternion.
+    #[inline]
     pub fn identity() -> Self {
         Self { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }
     }
 
     /// 📐️ Four-vector dot product, `1` for equal unit quaternions and `-1` for their antipodes.
+    #[inline]
     pub fn dot(self, other: Self) -> f64 {
         self.w * other.w + self.x * other.x + self.y * other.y + self.z * other.z
     }
 
     /// 📏️ Unit-norm copy; a near-zero quaternion falls back to identity.
+    #[inline]
     pub fn normalize(self) -> Self {
         let n = self.dot(self).sqrt();
         if n < 1e-300 {
@@ -40,6 +43,7 @@ impl Quatd {
 
     /// ✖️ Hamilton product `self ⊗ other`, applying `other` first and `self` second.
     #[allow(clippy::should_implement_trait, reason = "value-semantics mul mirrors crate::standards::v1::subsets::any::schema::algebra_internals::Mat3d::mul; operator overloading is intentionally avoided in this workspace")]
+    #[inline]
     pub fn mul(self, other: Self) -> Self {
         Self {
             w: self.w * other.w - self.x * other.x - self.y * other.y - self.z * other.z,
@@ -50,11 +54,13 @@ impl Quatd {
     }
 
     /// 🔄️ Conjugate, the inverse rotation for unit quaternions.
+    #[inline]
     pub fn conjugate(self) -> Self {
         Self { w: self.w, x: -self.x, y: -self.y, z: -self.z }
     }
 
     /// 🌪️ Rotates a 3D vector by this unit quaternion via the Rodrigues-style two-cross shortcut.
+    #[inline]
     pub fn rotate(self, v: [f64; 3]) -> [f64; 3] {
         let u = [self.x, self.y, self.z];
         let tw = vec3d_cross(u, v);
@@ -64,6 +70,7 @@ impl Quatd {
     }
 
     /// 🧊️ Column-major rotation matrix of the normalized quaternion.
+    #[inline]
     pub fn to_mat3d(self) -> Mat3d {
         let q = self.normalize();
         let (w, x, y, z) = (q.w, q.x, q.y, q.z);
@@ -241,21 +248,25 @@ pub struct So3(pub Mat3d);
 
 impl So3 {
     /// 🪞️ Identity rotation.
+    #[inline]
     pub fn identity() -> Self {
         Self(Mat3d::IDENTITY)
     }
 
     /// 🎩️ Skew-symmetric hat operator: `hat(w) · v = w × v`.
+    #[inline]
     pub fn hat(w: [f64; 3]) -> Mat3d {
         Mat3d { cols: [[0.0, w[2], -w[1]], [-w[2], 0.0, w[0]], [w[1], -w[0], 0.0]] }
     }
 
     /// 🎣️ Inverse of [`So3::hat`], reading the axis vector out of a skew-symmetric matrix.
+    #[inline]
     pub fn vee(m: &Mat3d) -> [f64; 3] {
         [m.cols[1][2], m.cols[2][0], m.cols[0][1]]
     }
 
     /// 🚀️ Exponential map via the Rodrigues formula, with a Taylor fallback for small angles.
+    #[inline]
     pub fn exp(w: [f64; 3]) -> Self {
         let theta = vec3d_length(w);
         let k = Self::hat(w);
@@ -301,21 +312,25 @@ impl So3 {
     }
 
     /// 🔗️ Group composition `self · other`.
+    #[inline]
     pub fn semio_compose_rs(&self, other: &Self) -> Self {
         Self(self.0.mul(other.0))
     }
 
     /// ↩️ Inverse rotation, the transpose of the matrix.
+    #[inline]
     pub fn inverse(&self) -> Self {
         Self(self.0.transpose())
     }
 
     /// 🎬️ Rotates a point or vector.
+    #[inline]
     pub fn act(&self, v: [f64; 3]) -> [f64; 3] {
         self.0.mul_vec3(v)
     }
 
     /// 🃏️ Left Jacobian `J_l(w)` of SO(3), with small-angle Taylor coefficients.
+    #[inline]
     pub fn jl(w: [f64; 3]) -> Mat3d {
         let theta = vec3d_length(w);
         let k = Self::hat(w);
@@ -345,6 +360,7 @@ impl So3 {
     }
 
     /// 🧲️ Nearest rotation (Frobenius norm) with det `+1` via a local 3×3 Jacobi-eigen polar decomposition, since `crate::algebra` exposes no SVD yet; swap to the shared SVD once it lands.
+    #[inline]
     pub fn project_to_so3(m: &Mat3d) -> Self {
         let (u, _sigma, v) = svd3(*m);
         let d = if mat3_det(u) * mat3_det(v) < 0.0 { -1.0 } else { 1.0 };
@@ -353,11 +369,13 @@ impl So3 {
     }
 
     /// 🎯️ Rotation from a unit quaternion.
+    #[inline]
     pub fn from_quat(q: Quatd) -> Self {
         Self(q.to_mat3d())
     }
 
     /// 🧭️ Unit quaternion of this rotation.
+    #[inline]
     pub fn to_quat(&self) -> Quatd {
         Quatd::from_mat3d(&self.0)
     }
@@ -379,22 +397,26 @@ pub struct Se3 {
 
 impl Se3 {
     /// 🪞️ Identity transform.
+    #[inline]
     pub fn identity() -> Self {
         Self { r: So3::identity(), t: [0.0; 3] }
     }
 
     /// 🔗️ Group composition `self · other`.
+    #[inline]
     pub fn semio_compose_rs(&self, other: &Self) -> Self {
         Self { r: self.r.semio_compose_rs(&other.r), t: vec3_add(self.r.act(other.t), self.t) }
     }
 
     /// ↩️ Inverse transform.
+    #[inline]
     pub fn inverse(&self) -> Self {
         let rinv = self.r.inverse();
         Self { r: rinv, t: vec3_scale(rinv.act(self.t), -1.0) }
     }
 
     /// 🚀️ Exponential map of a twist `xi = (rho, phi)`, translating via the SO(3) left Jacobian `V = J_l(phi)`.
+    #[inline]
     pub fn exp(xi: [f64; 6]) -> Self {
         let rho = [xi[0], xi[1], xi[2]];
         let phi = [xi[3], xi[4], xi[5]];
@@ -402,6 +424,7 @@ impl Se3 {
     }
 
     /// 🪵️ Logarithm map returning the twist `(rho, phi)` with `rho = J_l(phi)⁻¹ · t`.
+    #[inline]
     pub fn log(&self) -> [f64; 6] {
         let phi = self.r.log();
         let rho = So3::jl_inv(phi).mul_vec3(self.t);
@@ -424,6 +447,7 @@ impl Se3 {
     }
 
     /// 🎬️ Applies the rigid transform to a point.
+    #[inline]
     pub fn act(&self, p: [f64; 3]) -> [f64; 3] {
         vec3_add(self.r.act(p), self.t)
     }
@@ -477,16 +501,19 @@ pub struct Sim3 {
 
 impl Sim3 {
     /// 🪞️ Identity similarity.
+    #[inline]
     pub fn identity() -> Self {
         Self { s: 1.0, r: So3::identity(), t: [0.0; 3] }
     }
 
     /// 🔗️ Group composition `self · other`.
+    #[inline]
     pub fn semio_compose_rs(&self, other: &Self) -> Self {
         Self { s: self.s * other.s, r: self.r.semio_compose_rs(&other.r), t: vec3_add(vec3_scale(self.r.act(other.t), self.s), self.t) }
     }
 
     /// ↩️ Inverse similarity.
+    #[inline]
     pub fn inverse(&self) -> Self {
         let rinv = self.r.inverse();
         let sinv = 1.0 / self.s;
@@ -494,11 +521,13 @@ impl Sim3 {
     }
 
     /// 🎬️ Applies the similarity to a point.
+    #[inline]
     pub fn act(&self, p: [f64; 3]) -> [f64; 3] {
         vec3_add(vec3_scale(self.r.act(p), self.s), self.t)
     }
 
     /// 🚀️ Exponential map of `xi = (rho, phi, sigma)` using the scale-aware `W` integral matrix with small-value Taylor guards.
+    #[inline]
     pub fn exp(xi: [f64; 7]) -> Self {
         let rho = [xi[0], xi[1], xi[2]];
         let phi = [xi[3], xi[4], xi[5]];
@@ -507,6 +536,7 @@ impl Sim3 {
     }
 
     /// 🪵️ Logarithm map returning `(rho, phi, sigma)` with `rho = W(phi, sigma)⁻¹ · t`.
+    #[inline]
     pub fn log(&self) -> [f64; 7] {
         let sigma = self.s.ln();
         let phi = self.r.log();
@@ -564,6 +594,7 @@ pub fn umeyama(src: &[[f64; 3]], dst: &[[f64; 3]], with_scale: bool) -> Option<S
 
 // #region 🔖️Interpolate
 /// 🎚️ Geodesic interpolation between rigid poses via the relative twist: `a · exp(t · log(a⁻¹ · b))`.
+#[inline]
 pub fn se3_lerp(a: &Se3, b: &Se3, t: f64) -> Se3 {
     let xi = a.inverse().semio_compose_rs(b).log();
     a.semio_compose_rs(&Se3::exp(xi6_scale(xi, t)))

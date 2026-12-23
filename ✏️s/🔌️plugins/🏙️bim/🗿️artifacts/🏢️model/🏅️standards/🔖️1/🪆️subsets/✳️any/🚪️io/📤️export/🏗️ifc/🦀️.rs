@@ -129,6 +129,12 @@ pub fn export_ifc4(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), Stri
     Ok((encode(Schema::Ifc4, document)?, notes))
 }
 
+/// 📤️ The IFC 4.3 (ADD2) file bytes of `model` plus a note per item that could not be written.
+pub fn export_ifc4x3(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), String> {
+    let (document, notes) = model_to_part21(Schema::Ifc4x3, model)?;
+    Ok((encode(Schema::Ifc4x3, document)?, notes))
+}
+
 /// 📤️ The file bytes of an already written document in `schema`.
 pub fn encode(schema: Schema, document: Part21Document) -> Result<Vec<u8>, String> {
     match schema {
@@ -137,7 +143,7 @@ pub fn encode(schema: Schema, document: Part21Document) -> Result<Vec<u8>, Strin
             semio_s_artifact_bim_model_ifc_2x3_stdio::compose();
             semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document(document)
         }
-        Schema::Ifc4 => semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_ifc4(&document),
+        Schema::Ifc4 | Schema::Ifc4x3 => semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_ifc4(&document),
     }
 }
 
@@ -223,29 +229,10 @@ impl StagedExport {
 }
 //#endregion 🔖️Document
 
-//#region 🔖️Serializer
-/// 🏗️ The IFC 2x3 serializer of the BIM model.
-pub struct ModelIntoIfc2x3;
-
-impl Serializer<ModelSnapshot> for ModelIntoIfc2x3 {
-    const INTO: Dialect = IFC_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Lossy;
-    async fn serialize(from: &ModelSnapshot, _: &ArchiveChildren, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let (bytes, notes) = export_ifc2x3(from).map_err(|message| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("ModelIntoIfc2x3: {message}"))))?;
-        let diagnostics = notes
-            .into_iter()
-            .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.ifc.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: note, expected: None, scope: Default::default() })
-            .collect();
-        Ok(IoOutcome { value: IoPayload::Binary(bytes), diagnostics })
-    }
-}
-//#endregion 🔖️Serializer
 
 #[cfg(any(test, feature = "testkit"))]
 #[path = "🧪️tests/🧰️testkit/🦀️.rs"]
 pub mod testkit;
 
-
-
-
-
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/🏗️ifc/🔖️2x3/✳️any/🦀️.rs"]
+pub mod serializer;

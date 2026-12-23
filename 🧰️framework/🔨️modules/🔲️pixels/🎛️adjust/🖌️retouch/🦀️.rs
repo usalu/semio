@@ -13,7 +13,7 @@ type Dab = [i64; 2];
 /// along the path.
 pub fn stroke_dabs(stroke: &Stroke) -> Result<Vec<[i64; 2]>, AdjustError> {
     if stroke.points.is_empty() || stroke.points.len() > MAXIMUM_STROKE_POINTS {
-        return Err(AdjustError::Parameter("A stroke takes 1 to 2048 points"));
+        return Err(AdjustError::Parameter("A stroke takes 1 to 8192 points"));
     }
     if !stroke.points.iter().flatten().all(|v| (-524_288..=524_287).contains(v)) {
         return Err(AdjustError::Parameter("Stroke point out of range"));
@@ -21,24 +21,46 @@ pub fn stroke_dabs(stroke: &Stroke) -> Result<Vec<[i64; 2]>, AdjustError> {
     if !(16..=16_384).contains(&stroke.size) {
         return Err(AdjustError::Parameter("Brush size out of range"));
     }
-    let spacing = i64::from(stroke.size / 8).max(16);
-    let mut dabs = vec![stroke.points[0].map(i64::from)];
-    let mut carry = 0;
-    for pair in stroke.points.windows(2) {
-        let (from, to) = (pair[0].map(i64::from), pair[1].map(i64::from));
+    let mut trail = DabTrail::new(stroke.size);
+    let mut dabs = Vec::new();
+    for point in &stroke.points {
+        trail.extend(point.map(i64::from), &mut dabs)?;
+    }
+    Ok(dabs)
+}
+
+/// 🐾️ The stamp walk one point at a time: the stamps of a longer stroke start with those of every prefix.
+#[derive(Clone, Debug)]
+pub(crate) struct DabTrail {
+    spacing: i64,
+    carry: i64,
+    last: Option<Dab>,
+}
+
+impl DabTrail {
+    pub(crate) fn new(size: u32) -> Self {
+        Self { spacing: i64::from(size / 8).max(16), carry: 0, last: None }
+    }
+
+    /// 👣️ Appends the stamps `to` adds to `dabs`.
+    pub(crate) fn extend(&mut self, to: Dab, dabs: &mut Vec<Dab>) -> Result<(), AdjustError> {
+        let Some(from) = self.last.replace(to) else {
+            dabs.push(to);
+            return Ok(());
+        };
         let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
         let length = root(dx * dx + dy * dy);
-        let mut position = spacing - carry;
+        let mut position = self.spacing - self.carry;
         while position <= length {
             if dabs.len() >= MAXIMUM_DABS {
                 return Err(AdjustError::Parameter("The stroke is too long for its brush size"));
             }
             dabs.push([from[0] + round_div(dx * position, length), from[1] + round_div(dy * position, length)]);
-            position += spacing;
+            position += self.spacing;
         }
-        carry = length - (position - spacing);
+        self.carry = length - (position - self.spacing);
+        Ok(())
     }
-    Ok(dabs)
 }
 
 fn dab_box(dab: Dab, size: u32, width: u32, height: u32) -> Option<Rect> {
@@ -56,7 +78,7 @@ fn intersect(a: Rect, b: Rect) -> Option<Rect> {
     (right > x && bottom > y).then(|| Rect { x, y, width: right - x, height: bottom - y })
 }
 
-fn union(a: Rect, b: Rect) -> Rect {
+pub(crate) fn union(a: Rect, b: Rect) -> Rect {
     let (x, y) = (a.x.min(b.x), a.y.min(b.y));
     Rect { x, y, width: (a.x + a.width).max(b.x + b.width) - x, height: (a.y + a.height).max(b.y + b.height) - y }
 }
@@ -122,6 +144,7 @@ pub struct BrushJob {
     height: u32,
     rect: Rect,
     pixels: Vec<u8>,
+    original: Vec<u8>,
     source: Option<Vec<u8>>,
     selection: Option<Vec<u8>>,
     dabs: Vec<Dab>,
@@ -163,7 +186,8 @@ impl BrushJob {
             Retouch::Dodge { .. } | Retouch::Burn { .. } => {}
         }
         let dabs = stroke_dabs(stroke)?;
-        Ok(Self { retouch, size: stroke.size, hardness: stroke.hardness, strength: stroke.strength, width, height, rect, pixels, source, selection, dabs, mask: vec![0; total], tone, dab: 0, at: 0 })
+        let original = pixels.clone();
+        Ok(Self { retouch, size: stroke.size, hardness: stroke.hardness, strength: stroke.strength, width, height, rect, pixels, original, source, selection, dabs, mask: vec![0; total], tone, dab: 0, at: 0 })
     }
 
     fn stamp(&mut self, dab: Dab) -> usize {
@@ -177,7 +201,7 @@ impl BrushJob {
         area.width as usize * area.height as usize
     }
 
-    fn paint(&mut self, at: usize) {
+    fn paint(&mut self, at: usize, healing: Option<&mut (Tone, Vec<u8>)>) {
         let coverage = i64::from(self.mask[at]);
         if coverage == 0 {
             return;
@@ -200,10 +224,16 @@ impl BrushJob {
             }
             Retouch::Heal { .. } => {
                 let width = self.rect.width as usize;
-                if let (Some(tone), Some(source)) = (self.tone.as_mut(), self.source.as_deref()) {
-                    if let Some(healed) = tone.heal(source, self.rect.x + (at % width) as u32, self.rect.y + (at / width) as u32) {
-                        blend_pixel(&mut self.pixels, index, &healed, 0, weight);
-                    }
+                let (x, y) = (self.rect.x + (at % width) as u32, self.rect.y + (at / width) as u32);
+                let healed = match healing {
+                    Some((tone, source)) => tone.heal(source, x, y),
+                    None => match (self.tone.as_mut(), self.source.as_deref()) {
+                        (Some(tone), Some(source)) => tone.heal(source, x, y),
+                        _ => None,
+                    },
+                };
+                if let Some(healed) = healed {
+                    blend_pixel(&mut self.pixels, index, &healed, 0, weight);
                 }
                 return;
             }
@@ -224,6 +254,41 @@ impl BrushJob {
         }
     }
 
+    /// 👣️ Stamps one further dab of a stroke in flight and repaints from the original pixels what it raised, for a job over
+    /// the whole image: the samples then equal those of a job over every dab stamped so far. A heal reads only the
+    /// surroundings of the stamp. `None` when it raised nothing.
+    pub(crate) fn extend(&mut self, dab: Dab) -> Option<Rect> {
+        let area = dab_box(dab, self.size, self.width, self.height).and_then(|area| intersect(area, self.rect))?;
+        let mut healing = match (self.retouch, self.source.as_deref()) {
+            (Retouch::Heal { offset }, Some(source)) => {
+                let reach = brush_reach(self.retouch, self.size, (self.width, self.height), area);
+                Some((Tone::new(offset, heal_radius(self.size), reach, cut(&self.original, self.rect, reach), (self.width, self.height)), cut(source, self.rect, reach)))
+            }
+            _ => None,
+        };
+        let mut changed: Option<Rect> = None;
+        for y in area.y..area.y + area.height {
+            for x in area.x..area.x + area.width {
+                let at = (y - self.rect.y) as usize * self.rect.width as usize + (x - self.rect.x) as usize;
+                let coverage = dab_coverage(dab, self.size, self.hardness, x, y) as u8;
+                if coverage <= self.mask[at] {
+                    continue;
+                }
+                self.mask[at] = coverage;
+                self.pixels[at * 4..at * 4 + 4].copy_from_slice(&self.original[at * 4..at * 4 + 4]);
+                self.paint(at, healing.as_mut());
+                let pixel = Rect { x, y, width: 1, height: 1 };
+                changed = Some(changed.map_or(pixel, |rect| union(rect, pixel)));
+            }
+        }
+        changed
+    }
+
+    /// 🪟️ The samples as painted so far.
+    pub(crate) fn current(&self) -> &[u8] {
+        &self.pixels
+    }
+
     /// ⏱️ Stamps or paints about `maximum_pixels` further pixels.
     pub fn advance(&mut self, maximum_pixels: usize) -> Progress {
         let total = self.mask.len();
@@ -236,7 +301,7 @@ impl BrushJob {
         } else {
             let end = total.min(self.at.saturating_add(maximum_pixels.max(1)));
             for at in self.at..end {
-                self.paint(at);
+                self.paint(at, None);
             }
             self.at = end;
         }
@@ -268,6 +333,11 @@ impl SmudgeStroke {
     /// 🚦️ Checks the stroke and lays its stamps.
     pub fn new(stroke: &Stroke, (width, height): (u32, u32)) -> Result<Self, AdjustError> {
         Ok(Self { dabs: stroke_dabs(stroke)?, size: stroke.size, hardness: stroke.hardness, strength: stroke.strength, width, height })
+    }
+
+    /// ➕️ The next stamp of a stroke in flight.
+    pub(crate) fn follow(&mut self, dab: Dab) {
+        self.dabs.push(dab);
     }
 
     /// 🔢️ How many steps the stroke takes.

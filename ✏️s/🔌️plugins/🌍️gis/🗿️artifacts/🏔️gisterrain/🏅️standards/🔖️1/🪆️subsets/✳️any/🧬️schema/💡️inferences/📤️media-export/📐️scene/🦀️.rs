@@ -4,50 +4,44 @@ use semio_framework_pack_json::{JsonWriteNode, JsonWriteSource};
 use semio_framework_surface::terrain::TerrainGridTopology;
 use semio_framework_value::{Number, ValueError, ValueRefusalKind};
 
+/// 🔢️ Cumulative per-row counts; the columns present in a row are asked from the grid topology.
 #[derive(Clone, Copy)]
-struct RowSelection {
-    bits: [u128; ELEVATION_MAX_SIDE],
+struct RowRanks {
     end: [u16; ELEVATION_MAX_SIDE],
 }
 
-impl Default for RowSelection {
-    fn default() -> Self { Self { bits: [0; ELEVATION_MAX_SIDE], end: [0; ELEVATION_MAX_SIDE] } }
+impl Default for RowRanks {
+    fn default() -> Self { Self { end: [0; ELEVATION_MAX_SIDE] } }
 }
 
-impl RowSelection {
+impl RowRanks {
     fn before(&self, row: usize) -> usize {
         row.checked_sub(1).map_or(0, |previous| usize::from(self.end[previous]))
     }
 
-    fn push(&mut self, row: usize, bits: u128) {
-        self.bits[row] = bits;
-        self.end[row] = (self.before(row) + bits.count_ones() as usize) as u16;
+    fn push(&mut self, row: usize, count: usize) {
+        self.end[row] = (self.before(row) + count) as u16;
     }
 
-    fn rank(&self, row: usize, column: usize) -> u32 {
-        (self.before(row) + (self.bits[row] & ((1_u128 << column) - 1)).count_ones() as usize) as u32
+    fn rank(&self, row: usize, column: usize, present: impl Fn(usize, usize) -> bool) -> u32 {
+        (self.before(row) + (0..column).filter(|&column| present(row, column)).count()) as u32
     }
 
-    fn select(&self, rows: usize, index: usize) -> (u32, u32) {
+    fn select(&self, rows: usize, index: usize, present: impl Fn(usize, usize) -> bool) -> (u32, u32) {
         let row = self.end[..rows].partition_point(|&end| usize::from(end) <= index);
-        let mut rank = (index - self.before(row)) as u32;
-        let mut bits = self.bits[row];
-        let mut column = 0;
-        for width in [64, 32, 16, 8, 4, 2, 1] {
-            let lower = bits & ((1_u128 << width) - 1);
-            let count = lower.count_ones();
-            if rank < count {
-                bits = lower;
-            } else {
-                bits >>= width;
-                rank -= count;
-                column += width;
-            }
-        }
-        (row as u32, column)
+        let column = (0..2 * ELEVATION_MAX_SIDE).filter(|&column| present(row, column)).nth(index - self.before(row));
+        (row as u32, column.unwrap_or_default() as u32)
     }
 
     fn count(&self, rows: usize) -> usize { self.before(rows) }
+}
+
+fn vertex_present(topology: TerrainGridTopology<'_>) -> impl Fn(usize, usize) -> bool + '_ {
+    move |row, column| topology.vertex_has_face(row as u32, column as u32)
+}
+
+fn face_present(topology: TerrainGridTopology<'_>, width: usize) -> impl Fn(usize, usize) -> bool + '_ {
+    move |row, half_cell| half_cell < 2 * (width - 1) && topology.cell_faces(row as u32, (half_cell / 2) as u32)[half_cell % 2].is_some()
 }
 
 /// 📐️ Per-row rank tables keep the retained scene projection bounded without any allocation.
@@ -56,36 +50,31 @@ pub struct TerrainSceneRange {
     pub geometry: Option<TerrainGridMeshProjection>,
     row: usize,
     range: Option<[i32; 2]>,
-    vertices: RowSelection,
-    faces: RowSelection,
+    vertices: RowRanks,
+    faces: RowRanks,
 }
 
 semio_framework_value::artifact_retire_leaf!(TerrainSceneRange);
 
 impl TerrainSceneRange {
     pub const ROW_COPY_BYTES: usize = ELEVATION_MAX_SIDE * (size_of::<i32>() + 2 * size_of::<u8>())
-        + 2 * (size_of::<u128>() + size_of::<u16>()) + size_of::<Self>();
+        + 2 * size_of::<u16>() + size_of::<Option<TerrainGridMeshProjection>>() + size_of::<Option<[i32; 2]>>();
 
     pub fn step(&mut self, rows: &[Vec<i32>], width: usize, missing: Option<&str>) -> Result<bool, ValueError> {
         if self.row == rows.len() { return Ok(true); }
         let row = &rows[rows.len() - 1 - self.row];
         if row.len() != width { return Err(invalid_terrain()); }
         let topology = TerrainGridTopology::new([width as u32, rows.len() as u32], missing);
-        let mut vertices = 0_u128;
+        let mut vertices = 0;
         for (column, &sample) in row.iter().enumerate() {
             if topology.vertex_has_face(self.row as u32, column as u32) {
-                vertices |= 1 << column;
+                vertices += 1;
                 self.range = Some(self.range.map_or([sample; 2], |[min, max]| [min.min(sample), max.max(sample)]));
             }
         }
         self.vertices.push(self.row, vertices);
         if self.row + 1 < rows.len() {
-            let mut faces = 0_u128;
-            for column in 0..width - 1 {
-                for (half, face) in topology.cell_faces(self.row as u32, column as u32).into_iter().enumerate() {
-                    if face.is_some() { faces |= 1 << (2 * column + half); }
-                }
-            }
+            let faces = (0..width - 1).map(|column| topology.cell_faces(self.row as u32, column as u32).into_iter().flatten().count()).sum();
             self.faces.push(self.row, faces);
         }
         self.row += 1;
@@ -114,7 +103,7 @@ impl TerrainSceneView<'_> {
         let (width, height) = self.dimensions;
         let topology = TerrainGridTopology::new([width as u32, height as u32], self.missing);
         let sample = |components| {
-            let (row, column) = self.range.vertices.select(height, index / components);
+            let (row, column) = self.range.vertices.select(height, index / components, vertex_present(topology));
             (row, column, index % components)
         };
         let floating = match column {
@@ -127,10 +116,10 @@ impl TerrainSceneView<'_> {
                 }
             }
             3 if index < self.face_count() * 3 => {
-                let (row, half_cell) = self.range.faces.select(height - 1, index / 3);
+                let (row, half_cell) = self.range.faces.select(height - 1, index / 3, face_present(topology, width));
                 let points = self.projection.triangles(row, half_cell / 2);
                 let vertex = points[(half_cell % 2) as usize * 3 + index % 3] as usize;
-                return Ok(JsonWriteNode::Number(Number::UInt(u64::from(self.range.vertices.rank(vertex / width, vertex % width)))));
+                return Ok(JsonWriteNode::Number(Number::UInt(u64::from(self.range.vertices.rank(vertex / width, vertex % width, vertex_present(topology))))));
             }
             4 if index < self.vertex_count() * 2 => {
                 let (row, col, axis) = sample(2);
@@ -181,15 +170,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn row_rank_tables_preserve_first_and_last_compacted_ordinals() {
-        let mut selection = RowSelection::default();
-        selection.push(0, 1 | (1 << 127));
-        selection.push(1, 0);
-        selection.push(2, 1 << 64);
-        assert_eq!(selection.count(3), 3);
-        for (ordinal, (row, column)) in [(0, 0), (0, 127), (2, 64)].into_iter().enumerate() {
-            assert_eq!(selection.select(3, ordinal), (row, column));
-            assert_eq!(selection.rank(row as usize, column as usize), ordinal as u32);
+    fn row_ranks_preserve_first_and_last_compacted_ordinals() {
+        let last = 2 * ELEVATION_MAX_SIDE - 3;
+        let present = |row: usize, column: usize| [(0, 0), (0, last), (2, ELEVATION_MAX_SIDE - 1)].contains(&(row, column));
+        let mut ranks = RowRanks::default();
+        for (row, count) in [2, 0, 1].into_iter().enumerate() {
+            ranks.push(row, count);
+        }
+        assert_eq!(ranks.count(3), 3);
+        for (ordinal, (row, column)) in [(0, 0), (0, last), (2, ELEVATION_MAX_SIDE - 1)].into_iter().enumerate() {
+            assert_eq!(ranks.select(3, ordinal, present), (row as u32, column as u32));
+            assert_eq!(ranks.rank(row, column, present), ordinal as u32);
         }
     }
 }

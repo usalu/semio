@@ -1,0 +1,20 @@
+{
+  "title": "Complete the importer exporter mesh for all artifacts",
+  "emoji": "🔀",
+  "status": "open",
+  "description": "All artifacts must be perfectly importable and exportable to well known formats (documents, 2d, 3d, models, spreadsheets, etc). Complete the mesh of importers and exporters, one child session per work package, with tests and third-party oracles.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 20:15:28",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "efdf149e66341fdd2ea9ff83d3f811aa7a08cd60",
+      "prompt": "All artifacts must be perfectly importable and exportable to well known formats (documents, 2d, 3d, models, spreadsheets, etc). Complete the mesh of importers and exporters, one child session per work package, with tests and third-party oracles.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

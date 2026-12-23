@@ -18,6 +18,7 @@
 //! - Colors are written as `uchar` `red`/`green`/`blue`[/`alpha`] (`round(channel * 255)`,
 //!   clamped `[0,255]`) — the near-universal real-world PLY color convention.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioTopology};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_ply::schema::snapshot::{PlyElement, PlyFormat, PlyProperty, PlyRow, PlyScalarType, PlyValue};
@@ -62,6 +63,16 @@ impl ArtifactSerializer for SemioMeshToPly {
     type Into = PlySnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::serialize(from).await?);
+        let primitives: Vec<_> = from.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+        out = dropped(out, "semio.mesh-ply.materials", from.materials.len(), "materials were dropped.", "Materialien wurden verworfen.");
+        out = dropped(out, "semio.mesh-ply.textures", from.textures.len(), "textures were dropped.", "Texturen wurden verworfen.");
+        out = dropped(out, "semio.mesh-ply.primitives", primitives.len().saturating_sub(1), "primitive or mesh boundaries were merged away.", "Primitiv- oder Netzgrenzen sind beim Zusammenführen entfallen.");
+        Ok(out)
+    }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let (has_normals, has_uvs, has_colors) = check_uniform_presence(&from.meshes).map_err(|e| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshToPly: {e}"))))?;

@@ -17,7 +17,7 @@ import time
 root, width_file, samples, scheduler = sys.argv[1:]
 origins = "/Users/Shared/semio-store/v1/origins"
 hub = "g1-server"
-levels = [4, 8, 16, 32]
+levels = [4, 8, 12, 16, 32]
 quiet_seconds = 300
 
 

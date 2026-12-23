@@ -291,7 +291,7 @@ impl<'ctx> SessionCtx<'ctx> {
                 if palette_open {
                     return false;
                 }
-                self.as_session().sync_dock_tabs();
+                self.sync_dock_tabs();
                 self.dock.reveal_dock_tab(FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID);
                 true
             }

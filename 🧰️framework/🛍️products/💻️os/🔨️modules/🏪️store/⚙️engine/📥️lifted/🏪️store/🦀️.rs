@@ -78,7 +78,7 @@ mod draft_config_store_and_checkpoint_identity;
 #[path = "projection-pack.rs"]
 mod projection_pack;
 pub use projection_pack::{ProjectionPackWitness, ProjectionReceiptAuthority, PreparedProjectionReceipt, ProjectionReceiptRegistry, ProjectionPackCapture, ProjectionPackJob};
-pub use draft_config_store_and_checkpoint_identity::{config_store_from_initialized_runtime_with_owners, ArtifactStore, ConfigStore, DraftStore};
+pub use draft_config_store_and_checkpoint_identity::{config_store_from_initialized_runtime_with_owners, ArtifactStore, ConfigStore, DraftStore, HISTORY_HEAD_MAXIMUM_LATER_EDITS};
 
 #[path = "🌱️runtime-seed-construction-and-owned-close/🦀️.rs"]
 mod runtime_seed_construction_and_owned_close;

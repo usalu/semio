@@ -7,10 +7,12 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::RetireOwned)]
 pub struct CameraPose(pub Se3);
 
+#[inline]
 pub(super) fn se3_at(x: &VecD, offset: usize) -> Se3 {
     Se3::exp(std::array::from_fn(|k| x.get(offset + k)))
 }
 
+#[inline]
 pub(super) fn retract_se3_block(x: &VecD, dx: &VecD, offset: usize) -> [f64; 6] {
     let pose = se3_at(x, offset);
     let dxi: [f64; 6] = std::array::from_fn(|k| dx.get(offset + k));
@@ -18,6 +20,7 @@ pub(super) fn retract_se3_block(x: &VecD, dx: &VecD, offset: usize) -> [f64; 6] 
 }
 
 /// 🎯️ Transforms a world point by a camera pose and projects it through the camera's intrinsics.
+#[inline]
 pub fn reproject(intr: &Intrinsics, pose: &CameraPose, point_world: [f64; 3]) -> Option<[f64; 2]> {
     intr.project(pose.0.act(point_world))
 }
@@ -25,6 +28,7 @@ pub fn reproject(intr: &Intrinsics, pose: &CameraPose, point_world: [f64; 3]) ->
 /// 🎯️ Reprojection residual `predicted_pixel - observed_pixel` — the shared kernel behind bundle
 /// adjustment, PnP and calibration in this crate and downstream (`remodeling_sfm`). Points behind the camera
 /// (`z <= 0`) fall back to a large constant residual so callers never see `NaN` or a discontinuous jump.
+#[inline]
 pub fn reprojection_residual(intrinsics: &Intrinsics, pose: &CameraPose, point_world: [f64; 3], observed_pixel: [f64; 2]) -> [f64; 2] {
     match reproject(intrinsics, pose, point_world) {
         Some(pred) => [pred[0] - observed_pixel[0], pred[1] - observed_pixel[1]],
@@ -116,14 +120,17 @@ impl ReprojectionProblem {
 }
 
 impl LeastSquaresProblem for ReprojectionProblem {
+    #[inline]
     fn residual_count(&self) -> usize {
         self.observations.len() * 2
     }
 
+    #[inline]
     fn parameter_count(&self) -> usize {
         self.num_cameras * 6 + self.num_points * 3
     }
 
+    #[inline]
     fn residuals(&self, x: &VecD, out: &mut VecD) {
         for (row, &(cam_idx, point_idx, obs)) in self.observations.iter().enumerate() {
             let pose = CameraPose(se3_at(x, cam_idx * 6));
@@ -193,6 +200,7 @@ fn scale6(xi: [f64; 6], s: f64) -> [f64; 6] {
 /// 🎞️ Camera pose at a given sensor row under a linearized constant-velocity rolling-shutter model: the
 /// row's readout time `t = effective_row * line_delay_s` (top-to-bottom counts rows directly, bottom-to-top
 /// counts from the last row) integrates `velocity_se3` on top of `pose0` via the SE(3) exponential.
+#[inline]
 pub fn pose_at_row(model: &RollingShutterModel, row: u32, image_height: u32, pose0: &CameraPose, velocity_se3: [f64; 6]) -> CameraPose {
     let last_row = image_height.saturating_sub(1);
     let clamped_row = row.min(last_row);
@@ -261,12 +269,14 @@ pub struct CameraRig {
 
 /// 🔗️ Composes a camera's fixed rig-relative pose with the rig's world pose (`rig_pose`: world-to-rig)
 /// into that camera's world-to-camera transform.
+#[inline]
 pub fn rig_pose_of_camera(rig_pose: &Se3, camera_in_rig: &Se3) -> Se3 {
     camera_in_rig.semio_compose_rs(rig_pose)
 }
 
 /// 📡️ Projects a world point through one rig camera via [`rig_pose_of_camera`], then reprojects. `None`
 /// if `camera_id` isn't in the rig or the point is behind the camera.
+#[inline]
 pub fn rig_project(rig: &CameraRig, intrinsics: &[Intrinsics], camera_id: &str, rig_pose: &CameraPose, point_world: [f64; 3]) -> Option<[f64; 2]> {
     let idx = rig.cameras.iter().position(|c| c.camera_id == camera_id)?;
     let world_to_camera = rig_pose_of_camera(&rig_pose.0, &rig.cameras[idx].pose_in_rig);
@@ -323,14 +333,17 @@ impl RigRefinementProblem<'_> {
 }
 
 impl LeastSquaresProblem for RigRefinementProblem<'_> {
+    #[inline]
     fn residual_count(&self) -> usize {
         self.observations.len() * 2
     }
 
+    #[inline]
     fn parameter_count(&self) -> usize {
         (self.num_cameras - 1) * 6 + self.num_instances * 6
     }
 
+    #[inline]
     fn residuals(&self, x: &VecD, out: &mut VecD) {
         let base = self.rig_instance_base();
         for (row, obs) in self.observations.iter().enumerate() {

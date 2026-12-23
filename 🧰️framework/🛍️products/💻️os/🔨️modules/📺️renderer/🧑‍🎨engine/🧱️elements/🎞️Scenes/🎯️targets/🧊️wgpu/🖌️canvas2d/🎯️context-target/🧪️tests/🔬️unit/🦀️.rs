@@ -70,7 +70,7 @@ fn a_click_selects_what_the_shared_pick_cases_name() {
     let layers = fixture["layers"].to_string();
     for (point, picked) in fixture["points"].as_array().expect("points").iter().zip(fixture["picked"].as_array().expect("picked")) {
         let screen = [point[0].as_f64().expect("x"), point[1].as_f64().expect("y")];
-        let (domain, targets) = canvas_pick_select(&layers, &Affine::IDENTITY, screen).expect("the host selects");
+        let (domain, targets) = canvas_pick_select(&layers, &Affine::IDENTITY, screen, 0.0).expect("the host selects");
         let expected: Vec<Value> = picked.as_str().map(|id| serde_json::json!({ "granularity": "node", "id": id })).into_iter().collect();
         assert_eq!(domain, "graph");
         assert_eq!(serde_json::from_str::<Value>(&targets).expect("targets"), Value::Array(expected), "{point}");
@@ -78,8 +78,13 @@ fn a_click_selects_what_the_shared_pick_cases_name() {
     for case in fixture["merges"].as_array().expect("merges") {
         assert_eq!(canvas_pick_merge(case["shift"] == true, case["control"] == true), case["merge"].as_str().expect("merge"));
     }
+    for case in fixture["near"].as_array().expect("near picks") {
+        let screen = [case["at"][0].as_f64().expect("x"), case["at"][1].as_f64().expect("y")];
+        let (_, targets) = canvas_pick_select(&layers, &Affine::IDENTITY, screen, case["tolerance"].as_f64().expect("tolerance")).expect("the host selects");
+        assert_eq!(serde_json::from_str::<Value>(&targets).expect("targets")[0]["id"], case["picked"], "{case}");
+    }
     let plain = Value::Array(fixture["layers"].as_array().expect("layers")[1..].to_vec()).to_string();
-    assert_eq!(canvas_pick_select(&plain, &Affine::IDENTITY, [2.0, 2.0]), None);
+    assert_eq!(canvas_pick_select(&plain, &Affine::IDENTITY, [2.0, 2.0], 0.0), None);
 }
 
 #[test]
@@ -101,4 +106,14 @@ fn a_viewport_anchored_layer_keeps_its_screen_position_and_is_neither_content_no
     assert_eq!(canvas_context_target(&layers(&mark), &Affine::IDENTITY, [104.0, 104.0], 2.0).hit, None);
     mark["viewportAnchored"] = false.into();
     assert_eq!(canvas_context_target(&layers(&mark), &Affine::IDENTITY, [104.0, 104.0], 2.0).hit.as_deref(), Some("mark"));
+}
+
+#[test]
+fn a_point_names_the_guide_axis_of_the_ruler_strip_under_it() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../📐️Canvas2dHost/🧪️tests/📏️rulers/🔣️.json")).expect("shared ruler cases");
+    let number = |value: &Value| value.as_f64().expect("number");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let axis = semio_renderer_wgpu_scene_state::canvas_ruler_at(number(&case["at"][0]), number(&case["at"][1]), number(&fixture["insets"]["top"]), number(&fixture["insets"]["left"]));
+        assert_eq!(axis, case["ruler"].as_str(), "{case}");
+    }
 }

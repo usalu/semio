@@ -742,6 +742,17 @@ impl AppActionRegistry {
         self.tool_runs.get(id).map(|(label,run)|(label,run))
     }
 
+    /// ⏯️ The ids of every tool and utility that declares a run.
+    #[doc(hidden)]
+    pub fn tool_run_ids(&self) -> Vec<&str> {
+        if let Some(native) = self.native.as_ref() {
+            let definition = native.definition();
+            let tools = definition.tools.iter().filter(|tool| tool.run.is_some()).map(|tool| tool.id.as_str());
+            return tools.chain(definition.utilities.iter().filter(|utility| utility.run.is_some()).map(|utility| utility.id.as_str())).collect();
+        }
+        self.tool_runs.keys().map(|id| id.as_str()).collect()
+    }
+
     /// 📜️ The declared app definition this registry mirrors; `None` for a registry built without one.
     #[doc(hidden)]
     pub fn definition(&self) -> Option<&AppDefinition> {
@@ -764,6 +775,31 @@ impl AppActionRegistry {
     pub async fn window_action(&self, window_kind_id: &str, action_id: &str) -> Option<&ActionDefinition> {
         if let Some(native)=self.native.as_ref(){return native.window_action(window_kind_id,action_id)}
         self.window_actions.get(window_kind_id)?.get(action_id).map(Arc::as_ref)
+    }
+
+    /// 🧭️ The one rule of an action address, for every path that resolves one: `"*"` is the app scope and reaches any
+    /// declared action, every other value names the window kind that must own it.
+    pub async fn addressed_action(&self, window_kind_id: &str, action_id: &str) -> Option<&ActionDefinition> {
+        match window_kind_id {
+            "*" => self.get(action_id),
+            kind => self.window_action(kind, action_id).await,
+        }
+    }
+
+    /// 🗺️ The scopes that declare `action_id`: `"*"` when the app knows it, then every window kind that owns it.
+    pub fn action_scopes(&self, action_id: &str) -> Vec<&str> {
+        let windows: Vec<&str> = match self.native.as_ref() {
+            Some(native) => native.definition().window_kinds.iter().filter(|kind| native.window_action(&kind.id, action_id).is_some()).map(|kind| kind.id.as_str()).collect(),
+            None => self.window_actions.iter().filter(|(_, actions)| actions.contains_key(action_id)).map(|(kind, _)| kind.as_str()).collect(),
+        };
+        self.get(action_id).map(|_| "*").into_iter().chain(windows).collect()
+    }
+
+    /// 🚫️ The refusal of an address that names no declaration, with the scopes that would.
+    pub fn address_fault(&self, window_kind_id: &str, action_id: &str) -> Fault {
+        let scopes = self.action_scopes(action_id);
+        let valid = if scopes.is_empty() { "no scope declares it".to_string() } else { format!("its scopes are `{}`", scopes.join("`, `")) };
+        Fault::new(FaultOrigin::Framework, FaultCode::new(ADDRESS_UNKNOWN_FAULT_CODE), format!("window kind `{window_kind_id}` does not own action `{action_id}`; {valid}"))
     }
 
     #[doc(hidden)]
@@ -864,6 +900,13 @@ impl AppActionRegistry {
         self.get(id).and_then(|action| action.category.clone())
     }
 }
+
+/// 🚫️ The fault code of an action address that names no declaration.
+pub const ADDRESS_UNKNOWN_FAULT_CODE: &str = "action.address-unknown";
+
+#[cfg(test)]
+#[path = "🧪️tests/🧭️action-address/🦀️.rs"]
+mod action_address_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/📤️json-bridge/🦀️.rs"]

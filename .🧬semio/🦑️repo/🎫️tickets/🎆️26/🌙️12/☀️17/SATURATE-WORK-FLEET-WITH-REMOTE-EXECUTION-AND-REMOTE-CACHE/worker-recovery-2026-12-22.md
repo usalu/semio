@@ -341,3 +341,11 @@ Rollback point `held-proof-stage-20261223T112832-4a93f1`. m11 came back at 12:35
 - The check alone does not explain turns of 250 to 400 s; the rest of the publish step is unexplained.
 - No policy of the pack gate keeps a pack the fleet already holds out of publishing. Proposal in blocker `g1-server-1352`.
 - Verified: `cache-scan-publish-stage` red without the fix, green with it (19 store and server tests). The handover test failed once in an earlier run and passed in the two runs since. Neither stage is gated or type checked; both are with the cache session for landing, the second one after stage-compress.
+
+## 23 December, evening: machines that publish nothing
+
+- m06 and m13 are held by `unsealed`: the running darwin binary (`e13d499a`) reads the seal of its binary once at start and has no `SealRecheck`. A restart would likely lift the old rebaseline marker and publish (blocker `g1-server-1360`; causes in `replica-engine-plan-2026-12-23.md`).
+- A receiver-side hold is not available: retirement admits first puts of new paths, probation admits fast-forwards, `publisher_held` only orders.
+- **`sync-off` set on g1-m13 and g1-m06 at 18:50 CET** (both were on). Undo: `repo fleet mesh call <origin> sync-on --language=en`, only after deciding about their files.
+- m13 at 18:45: 34 files with never-published text and a newer fleet version; 1458 more never published (593 unknown to the fleet, about 865 newer than it). Data under `~/.local/share/semio/m13-old-content-2026-12-23/` and `m13-newer-content-2026-12-23/`.
+- An agent on m13 (ticket `RESTORE-FLEET-MEMBERSHIP-ON-G1-M13`, opened 17:08) put the compiler folder on the fleet head at 17:35 with an archive of m13's variant (copy in `~/.local/share/semio/m13-restore-ticket-2026-12-23/`). Its task includes ending receive-only.

@@ -1,2 +1,0 @@
-# 🧬️ EditRhsInput owns its declared typed payload.
-input EditRhsInput { newRhs: RhsInput! }

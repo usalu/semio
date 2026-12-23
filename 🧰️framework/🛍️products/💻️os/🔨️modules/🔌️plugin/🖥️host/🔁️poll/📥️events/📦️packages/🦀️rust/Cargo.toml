@@ -25,4 +25,5 @@ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱
 [dev-dependencies]
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-trace = { workspace = true }
+base64 = "0.22"
 serde_json = { workspace = true }

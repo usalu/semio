@@ -25,10 +25,7 @@ use semio_framework::kernel::FixedCommandPage;
 use semio_framework::kernel::UiDirtyScope;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_framework::manifest::{ActionInvocation as ManifestActionInvocation, CommandInvocation as ManifestCommandInvocation};
-/// 🪪️ Declarative app manifest shared by plugin builders and surface registrations.
-use semio_framework::AppDefinition;
-use semio_framework::{kernel::{ActorId, ClipboardError, ClipboardFragment, Effect, PastePlacement}, InteractionOwner, PanelSlot, ActionArgDef, ActionDefinition, ActionKind, ActionRef, AppIo, CapabilityAudience, CommandDefinition, CommandGrammar, ConfigSpec, DialogDefinition, Fault, FaultCode, FaultFrom, FaultOrigin, IconName, InteractionDefinition, InteractionRef, InteractionVerb, MediaForm, MediaPortSpec, ModeDefinition, PanelGroup, PanelTabDefinition, ToolDefinition, ToolRef, UtilityDefinition, UtilityRef, ViewModel, WindowKindDefinition};
-use semio_framework::onboarding::{IntroductionDefinition, TutorialDefinition};
+use semio_framework::{kernel::{ActorId, ClipboardError, ClipboardFragment, Effect, PastePlacement}, AppIo, ConfigSpec, Fault, FaultCode, FaultFrom, FaultOrigin, InteractionVerb, MediaForm, MediaPortSpec, ViewModel};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_framework::{kernel::{AppEvent, HistoryPatch, InvocationResult}};
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -45,12 +42,8 @@ use store::{os_store::document_materialize::create_document_envelope, os_store::
 use semio_ui_locale::LocalizedLabel;
 use semio_ui_layout::layout::ContextMenuItemSpec;
 use semio_ui_layout::layout::ContextMenuRequest;
-use semio_ui_layout::layout::NamedLayout;
 use semio_ui_layout::layout::WindowEngagement;
-use semio_ui_layout::layout::WindowLayout;
 use semio_ui_layout::layout::WindowMeasure;
-/// 🗂️ The artifact kind definition shared by the app builder and the artifact catalog.
-use semio_framework::ArtifactKindSpec;
 /// 🎞️ The media values of the import and export ports.
 use semio_framework::{Media, MediaError, MediaFingerprint, MediaPayload};
 /// 💚️ The media classes and types of the port specifications.
@@ -91,9 +84,7 @@ use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_decl_app::tool_contract::ArtifactToolPublicContract;
 #[cfg(test)]
 use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
-use semio_plugin_app_builder::AppBuilder;
 use semio_plugin_app_builder::ExampleSource;
-use semio_plugin_app_builder::PanelTabSpec;
 use semio_plugin_window_kits::AppActionRegistry;
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_app::NATURAL_FILE_PORT;
@@ -168,6 +159,7 @@ pub use viewer_app::*;
 #[path = "🏗️surface-builders/🦀️.rs"]
 mod surface_builders;
 pub use surface_builders::*;
+pub use semio_plugin_app_builder::{Editor, EditorBuilder, Viewer, ViewerBuilder};
 
 #[path="🌱️original/🦀️.rs"]
 pub mod original_admission;

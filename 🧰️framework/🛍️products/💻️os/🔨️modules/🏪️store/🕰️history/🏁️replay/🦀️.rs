@@ -18,7 +18,7 @@ fn drive<O>(cx:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut Origina
  match status{
   OriginalConstructionStatus::Ready=>{if admission.reset_step(cx)?{*constructing=None;Ok(true)}else{Ok(false)}}
   OriginalConstructionStatus::Pending=>Ok(false),
-  OriginalConstructionStatus::Failed=>{if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}*constructing=None;Err(invalid("completed replay construction was refused").into())}
+  OriginalConstructionStatus::Failed=>{let refusal=admission.failure_refusal("completed replay");if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}*constructing=None;Err(refusal.into())}
  }
 }
 impl OriginalReplayResident{

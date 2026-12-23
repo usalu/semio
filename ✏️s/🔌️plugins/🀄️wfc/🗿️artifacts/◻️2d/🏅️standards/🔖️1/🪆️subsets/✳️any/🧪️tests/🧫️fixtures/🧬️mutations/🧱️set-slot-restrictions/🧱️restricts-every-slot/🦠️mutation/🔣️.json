@@ -1,7 +1,15 @@
 {
   "SetSlotRestrictions": {
-    "layout": "03a68b26ab7a946e18f7780971c3203e20f927c6d905d0475e9a4945c895a95b",
+    "slots": [
+      "slot-a",
+      "slot-b",
+      "slot-c"
+    ],
+    "tiles": [
+      "tile-roof"
+    ],
     "tileSets": "AQAAAAAA",
-    "slots": "AAABAAEA"
+    "restrictions": "AAABAAEA",
+    "layout": ""
   }
 }

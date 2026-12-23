@@ -54,7 +54,7 @@ fn ui_label(value: impl AsRef<str>) -> UiAssemblyResult<Label> {
 }
 
 fn ui_text(value: &str) -> UiAssemblyResult<UiText> {
-    UiText::try_from_str(value).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc bitmap artifact tree text admission failed"))
+    UiText::try_from_str(value).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc bitmap artifact tree text admission failed / Der Text des Bitmap-Artefaktbaums wurde nicht angenommen"))
 }
 
 fn pick_item(id: String, label: String, description: String, icon: &str, granularity: &str) -> UiAssemblyResult<semio_plugin::BuiltNode> {

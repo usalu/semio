@@ -1,0 +1,16 @@
+{
+  "rule": "A pair is refused only when both sides declare, the sets are disjoint and the source is no list. A list wired to a port that declares types without list runs the operator item by item.",
+  "rows": [
+    {"source": ["list"], "target": ["number"], "compatible": true, "laced": true},
+    {"source": ["list"], "target": ["geometry"], "compatible": true, "laced": true},
+    {"source": ["list"], "target": ["vector", "point"], "compatible": true, "laced": true},
+    {"source": ["list"], "target": ["list"], "compatible": true, "laced": false},
+    {"source": ["list"], "target": [], "compatible": true, "laced": false},
+    {"source": ["number"], "target": ["number"], "compatible": true, "laced": false},
+    {"source": ["vector"], "target": ["vector", "point"], "compatible": true, "laced": false},
+    {"source": ["number"], "target": [], "compatible": true, "laced": false},
+    {"source": [], "target": ["number"], "compatible": true, "laced": false},
+    {"source": ["vector"], "target": ["geometry"], "compatible": false, "laced": false},
+    {"source": ["number"], "target": ["list"], "compatible": false, "laced": false}
+  ]
+}

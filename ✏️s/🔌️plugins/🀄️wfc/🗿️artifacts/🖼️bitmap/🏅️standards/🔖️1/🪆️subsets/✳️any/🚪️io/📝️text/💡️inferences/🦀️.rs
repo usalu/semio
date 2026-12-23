@@ -31,8 +31,15 @@ impl BitmapInferenceJob {
                 if self.encode_cursor >= self.entropy.len() {
                     return Some((String::new(), EncodePhase::Close, 0));
                 }
-                let separator = if self.encode_cursor == 0 { "" } else { "," };
-                Some((format!("{separator}{}", semio_framework_pack_json::to_json_string(&self.entropy[self.encode_cursor])), EncodePhase::Entropy, self.encode_cursor + 1))
+                let (mut text, mut end) = (String::new(), self.encode_cursor);
+                while end < self.entropy.len() && text.len() + ENTROPY_ENTRY_BYTES <= BITMAP_ENCODE_CHUNK {
+                    if end > 0 {
+                        text.push(',');
+                    }
+                    text.push_str(&semio_framework_pack_json::to_json_string(&self.entropy[end]));
+                    end += 1;
+                }
+                Some((text, EncodePhase::Entropy, end))
             }
             EncodePhase::Close => None,
         }

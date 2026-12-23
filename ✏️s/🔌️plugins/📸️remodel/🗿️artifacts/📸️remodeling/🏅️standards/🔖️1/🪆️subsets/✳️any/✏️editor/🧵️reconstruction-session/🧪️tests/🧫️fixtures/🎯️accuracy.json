@@ -1,0 +1,24 @@
+{
+  "schema": "remodeling.reconstruction.accuracy.v1",
+  "document": "synthetic-orbit",
+  "units": "cube half-sizes",
+  "derivation": "320x240 frames, fx = 272 px, camera centres 3.4 from the cube centre. At the cube surface one pixel spans about 3.0 / 272 = 0.011 units and 1 / 272 rad = 0.21 degrees. Sparse bounds are 1 px median and 3 px p90, dense stereo 2 px and 5 px, the mesh 3 px and 9 px. Rotation may be off by at most 2 px of angle, the centre by the 3 px that angle sweeps at the orbit radius.",
+  "cube": { "halfExtent": 1.0, "unobservedFace": "-y" },
+  "thresholds": {
+    "registeredCameras": 36,
+    "maxRotationErrorDeg": 0.5,
+    "maxCentreRmse": 0.03,
+    "maxReprojectionRmsPx": 1.0,
+    "sparseSurfaceMedian": 0.011,
+    "sparseSurfaceP90": 0.033,
+    "denseSurfaceMedian": 0.022,
+    "denseSurfaceP90": 0.055,
+    "meshSurfaceMedian": 0.033,
+    "meshSurfaceP90": 0.1,
+    "meshCompletenessRadius": 0.1,
+    "meshMinCompleteness": 0.9,
+    "meshBoundaryEdges": 0,
+    "meshNonManifoldEdges": 0
+  },
+  "truthSampleSpacing": 0.05
+}

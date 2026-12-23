@@ -15,6 +15,16 @@ pub struct PinSlot {
     pub tile_id: String,
 }
 
+/// 💬️ The notice for slots that no longer take an edit: how many of how many, and the first few.
+pub fn skipped_notice<'a>(skipped: impl IntoIterator<Item = &'a str>, total: usize) -> protocol::MutationMessage {
+    let mut ids: Vec<&str> = skipped.into_iter().collect();
+    ids.sort_unstable();
+    let count = ids.len();
+    ids.truncate(3);
+    let first = ids.join(", ");
+    protocol::MutationMessage::warning("mutation.partial", format!("Skipped {count} of {total} slots whose slot or tile is gone or excluded: {first}. / {count} von {total} Slots übersprungen, deren Slot oder Kachel fehlt oder ausgeschlossen ist: {first}.")).at(ids.into_iter().map(str::to_string).collect::<Vec<_>>())
+}
+
 /// 🏗️ Builder — wraps the payload in its dispatch variant.
 pub fn pin_slot<Op>(id: String, tile_id: String) -> Op
 where

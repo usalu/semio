@@ -18,6 +18,7 @@ import reportShutdown from "./report-shutdown.json";
 import {generateKeyPairSync,sign} from "node:crypto";
 import {closeSync,openSync} from "node:fs";
 import {Database} from "bun:sqlite";
+import {commandProgramV1} from "../../🚀️offload/🧰️command/📐️policy/🟦️.ts";
 import {shipOffloadActionV1} from "../../🚀️offload/📜️action/🟦️.ts";
 import type {CheckoutTestBeginV1,RetainedRustWorkerScheduleV1} from "../../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import type {FleetRegistryV1} from "../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
@@ -118,11 +119,12 @@ test("the blob cache closes a source as soon as it exceeds the declared length",
  expect(readdirSync(join(directory,digest.hash.slice(0,2)))).toEqual([]);
 });
 
-function action(memory:Memory,files:Record<string,string>,args:readonly string[],environment:Record<string,string>,outputs:readonly string[],links:Record<string,string>={}):RemoteExecutionDigestV1{
+function action(memory:Memory,files:Record<string,string>,args:readonly string[],environment:Record<string,string>,outputs:readonly string[],links:Record<string,string>={},executable:readonly string[]=[]):RemoteExecutionDigestV1{
+ const names=new Set(executable.map(path=>path.slice(path.lastIndexOf("/")+1)));
  const tree=(entries:Record<string,string>,top=false):RemoteExecutionDigestV1=>{
   const direct:Record<string,string>={},nested:Record<string,Record<string,string>>={};
   for(const [path,text] of Object.entries(entries)){const at=path.indexOf("/");if(at<0)direct[path]=text;else(nested[path.slice(0,at)]??={})[path.slice(at+1)]=text;}
-  return memory.put(encodeProtobufV1(REAPI_V1.directory,{files:Object.entries(direct).sort().map(([name,text])=>({name,digest:wire(memory.put(new TextEncoder().encode(text))),is_executable:false})),directories:Object.entries(nested).sort().map(([name,child])=>({name,digest:wire(tree(child))})),symlinks:top?Object.entries(links).map(([name,target])=>({name,target})):[]}));
+  return memory.put(encodeProtobufV1(REAPI_V1.directory,{files:Object.entries(direct).sort().map(([name,text])=>({name,digest:wire(memory.put(new TextEncoder().encode(text))),is_executable:names.has(name)})),directories:Object.entries(nested).sort().map(([name,child])=>({name,digest:wire(tree(child))})),symlinks:top?Object.entries(links).map(([name,target])=>({name,target})):[]}));
  };
  const root=tree(files,true),command=memory.put(encodeProtobufV1(REAPI_V1.command,{arguments:[...args],environment_variables:Object.entries(environment).map(([name,value])=>({name,value})),output_files:[],output_directories:[],output_paths:[...outputs],working_directory:""}));
  return memory.put(encodeProtobufV1(REAPI_V1.action,{command_digest:wire(command),input_root_digest:wire(root)}));
@@ -441,4 +443,15 @@ test("scheduled retained Rust transport carries signed stdin and sealed reader t
   const tampered={...receipt,invocation:{...receipt.invocation,implementationDigest:digest("8")}};
   await expect(finishRetainedRustTransportV1(request,{exitCode:0,stdout:new TextEncoder().encode(JSON.stringify(tampered)),stderr:new Uint8Array()},registry)).rejects.toThrow();
  }finally{sql.close();await built.release();}
+});
+
+test.skipIf(process.platform==="win32")("a declared rustc unit and a declared command action run without ever touching the checkout port, so neither reaches the sealed implementation",async()=>{
+ const touched:string[]=[],checkoutTests=new Proxy({},{get:(_,name)=>{touched.push(String(name));throw new Error("checkout port touched");}}),memory=new Memory(),directory=temporary();
+ const tool=`#!${process.execPath}\nconst fs=require("fs");fs.mkdirSync("out",{recursive:true});fs.writeFileSync("out/r.json","ran");`;
+ const unit=await run(memory,action(memory,{"p.js":tool},["@tool:rustc","p.js"],{},["out/r.json"]),directory,{actions:"any",checkoutTests,tools:{rustc:{path:process.execPath,readable:[]}}});
+ expect(unit.outcome,unit.status.message).toBe("completed");
+ const file=new TextEncoder().encode(tool),name=commandProgramV1("build-script",sha(file));
+ const command=await run(memory,action(memory,{"tool/build-script":tool},[name],{},["out/r.json"],{},["tool/build-script"]),directory,{actions:"rustc",checkoutTests,commands:{},sandbox:{name:"test-confined",wrap:(spec:{argv:readonly string[];env:Record<string,string>;cwd:string})=>({argv:spec.argv,env:spec.env,cwd:spec.cwd})}});
+ expect(command.outcome,command.status.message).toBe("completed");expect(outputOf(memory,command.actionResult,"out/r.json")).toBe("ran");
+ expect(touched).toEqual([]);
 });

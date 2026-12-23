@@ -32,6 +32,8 @@ pub enum ActiveDocumentArchiveLoadState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActiveDocumentArchiveLoadPhase {
     DecodeParent,
+    /// 📇️ The saved history head is checked and its snapshot decoded, one unsliced step, before hydration.
+    DecodeHead,
     MergeParent,
     HydrateParent,
     AwaitingMembers,
@@ -254,6 +256,10 @@ where
     pub history: Option<protocol::RetainedHistoryDecode>,
     history_custody: Option<protocol::HistoryLog>,
     pub decoded_history: Option<protocol::HistoryLog>,
+    /// 📇️ The verified history head of the parent's saved bytes, read once they are decoded.
+    pub head: Option<store::HydrationHead<P>>,
+    /// 🧍️ Since when the parent hydration's own cursor has stood still.
+    pub idle: LoadIdleWatch,
     pub member: Option<PendingDocumentArchiveMember>,
     pub rejected_ingress: Option<OwnedDocumentMemberIngress>,
     pub retained: Option<Box<dyn store::ErasedSnapshotRetirement>>,
@@ -353,6 +359,8 @@ where
             history: Some(history),
             history_custody: None,
             decoded_history: None,
+            head: None,
+            idle: LoadIdleWatch::default(),
             member: None,
             rejected_ingress: None,
             retained: None,
@@ -704,6 +712,31 @@ fn archive_admission_fault(message:&'static str)->ValueError{ValueError::literal
 #[cfg(test)]
 #[path = "🧪️tests/🎟️original-archive-admission/🦀️.rs"]
 mod original_archive_admission_laws;
+
+/// 🧍️ How long a load phase's cursor may stand still while turns spend fuel before the load faults.
+pub const DOCUMENT_LOAD_IDLE_CEILING_US: u64 = 30_000_000;
+
+/// 🧍️ Watches a load phase's cursor: only a moved cursor is progress; fuel and time spent are not.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LoadIdleWatch {
+    mark: Option<[u64; 9]>,
+    since_us: u64,
+}
+
+impl LoadIdleWatch {
+    /// 🧍️ Observes the cursor after a turn at `now_us` and answers whether it has stood still for the ceiling.
+    pub fn observe(&mut self, mark: [u64; 9], now_us: u64) -> bool {
+        if self.mark != Some(mark) {
+            *self = Self { mark: Some(mark), since_us: now_us };
+            return false;
+        }
+        now_us.saturating_sub(self.since_us) >= DOCUMENT_LOAD_IDLE_CEILING_US
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🧍️idle-watch/🦀️.rs"]
+mod idle_watch_laws;
 
 #[cfg(test)]
 #[path = "🧪️tests/📈️progress/🦀️.rs"]

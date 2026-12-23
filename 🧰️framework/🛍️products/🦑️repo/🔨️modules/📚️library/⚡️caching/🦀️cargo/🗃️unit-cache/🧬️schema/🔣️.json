@@ -141,7 +141,7 @@
           "maximumVariants": 8,
           "maximumOutputBytes": 1073741824,
           "maximumDependencyFiles": 65536,
-          "environmentIgnored": [
+          "observationEnvironmentNames": [
             "SEMIO_COMPILER_RESOURCE_ROOT"
           ],
           "compilerWrittenFiles": [
@@ -153,7 +153,7 @@
           "extraToken": "@@semio-extra@@",
           "metadataCharacters": 16,
           "outputDeterminism": {
-            "version": "3",
+            "version": "4",
             "rules": [
               "front-end-threads=1",
               "dep-info-canonical",
@@ -161,7 +161,8 @@
               "offload-front-end-threads=1",
               "module-remap-or-unshared",
               "cargo-identity-canonical",
-              "workspace-frame"
+              "workspace-frame",
+              "resource-observing-units-local"
             ]
           }
         },

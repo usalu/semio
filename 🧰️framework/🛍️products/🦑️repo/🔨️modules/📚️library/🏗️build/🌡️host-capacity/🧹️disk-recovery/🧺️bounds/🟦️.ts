@@ -72,7 +72,7 @@ export async function boundedBytesV1(path:string,limit:number,signal?:AbortSigna
 }
 
 /** 👀️ Reads the entries of a directory with the newest write below each and its bytes, never following links. */
-export async function boundEntriesV1(directory:string,limit:number,signal?:AbortSignal,candidate?:(entry:BoundDirectoryEntryV1)=>boolean,recentMs?:number):Promise<readonly BoundDirectoryEntryV1[]>{
+export async function boundEntriesV1(directory:string,limit:number,signal?:AbortSignal,candidate?:(entry:BoundDirectoryEntryV1)=>boolean,recentMs?:number,read:(path:string)=>Promise<Readonly<{bytes:number;newestMs:number}>>=path=>boundedBytesV1(path,limit,signal,recentMs)):Promise<readonly BoundDirectoryEntryV1[]>{
  const names=await readdir(directory).catch(()=>[] as string[]),rows:BoundDirectoryEntryV1[]=[];
  for(const name of names){
   signal?.throwIfAborted();
@@ -80,7 +80,7 @@ export async function boundEntriesV1(directory:string,limit:number,signal?:Abort
   if(info===undefined)continue;
   const entry={name,newestMs:info.mtimeMs,bytes:info.blocks*512,directory:info.isDirectory()&&!info.isSymbolicLink()};
   if(candidate!==undefined&&!candidate(entry))continue;
-  const walked=await boundedBytesV1(join(directory,name),limit,signal,recentMs);
+  const walked=await read(join(directory,name));
   rows.push({...entry,newestMs:Math.max(walked.newestMs,entry.newestMs),bytes:walked.bytes});
  }
  return rows;
@@ -121,9 +121,10 @@ export async function sweepLaneCodegenLeftoversV1(input:Readonly<{directory:stri
  return freed;
 }
 
-/** 🧺️ One bound applied to a real directory: reads its entries, selects by the rule and removes them inside the directory only. */
-export async function applyBoundV1(input:Readonly<{directory:string;limit:number;dryRun:boolean;signal?:AbortSignal;candidate?:(entry:BoundDirectoryEntryV1)=>boolean;recentMs?:number;select(entries:readonly BoundDirectoryEntryV1[]):readonly string[]}>):Promise<Readonly<{removed:readonly string[];freedBytes:number}>>{
- const entries=await boundEntriesV1(input.directory,input.limit,input.signal,input.candidate,input.recentMs),names=input.select(entries);
+/** 🧺️ One bound applied to a real directory: reads its entries (`read` replaces the bounded walk), selects by the rule, drops what `refuse` keeps and removes the rest inside the directory only. */
+export async function applyBoundV1(input:Readonly<{directory:string;limit:number;dryRun:boolean;signal?:AbortSignal;candidate?:(entry:BoundDirectoryEntryV1)=>boolean;recentMs?:number;read?:(path:string)=>Promise<Readonly<{bytes:number;newestMs:number}>>;select(entries:readonly BoundDirectoryEntryV1[]):readonly string[];refuse?:(path:string)=>Promise<boolean>}>):Promise<Readonly<{removed:readonly string[];freedBytes:number}>>{
+ const entries=await boundEntriesV1(input.directory,input.limit,input.signal,input.candidate,input.recentMs,input.read),names:string[]=[];
+ for(const name of input.select(entries))if(!await input.refuse?.(join(input.directory,name)))names.push(name);
  return{removed:names,freedBytes:await removeBoundEntriesV1(input.directory,names,entries,input.dryRun)};
 }
 

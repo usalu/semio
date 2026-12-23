@@ -128,7 +128,7 @@ pub enum ParametricProfile {
     },
 }
 
-/// 🧊 How a family solid is built: a profile extruded over a height, a profile revolved about an axis, a profile swept along a plan path at the elevation of the solid offset, or an axis-aligned cuboid.
+/// 🧊 How a family solid is built: a profile extruded over a height, a profile revolved about an axis, a profile swept along a plan path at the elevation of the solid offset, an axis-aligned cuboid, or a literal triangle mesh in metres (`indices` come in threes, counter-clockwise seen from outside).
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub enum SolidShape {
@@ -153,6 +153,10 @@ pub enum SolidShape {
         width: String,
         depth: String,
         height: String,
+    },
+    Mesh {
+        #[dsl(table)] points: Vec<Point3>,
+        indices: Vec<u32>,
     },
 }
 

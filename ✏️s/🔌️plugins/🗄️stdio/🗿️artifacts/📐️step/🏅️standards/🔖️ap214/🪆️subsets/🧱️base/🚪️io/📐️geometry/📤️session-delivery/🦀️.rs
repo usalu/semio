@@ -15,7 +15,7 @@ impl StepSessionDelivery {
         if release_limit == 0 || release_limit > cx.original_source_total_grant().maximum_release_bytes { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "STEP session writer exceeds original release authority").into()); }
         let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Self>() + std::mem::size_of::<Option<SessionCapture>>() + std::mem::size_of::<Option<String>>() + std::mem::size_of::<Option<BoxSessionSource>>(), depth: 1, ..Default::default() };
         if cx.is_cancelled() || !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(None); }
-        let writer = session.with_original_certified_solid(handle, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle, depth }, StepLengthUnit::Metres, release_limit)))?;
+        let writer = session.with_original_certified_solid(handle, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle, depth }, StepLengthUnit::Metres, release_limit)))?;
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
         Ok(Some(Self { capture: capture.take(), key: key.take().unwrap(), source: source.take(), writer: Some(writer), closing: false, done: false }))
     }
@@ -24,7 +24,7 @@ impl StepSessionDelivery {
     pub fn next_demand(&self) -> Result<RetirementDemand, ValueError> {
         let session = self.capture.as_ref().ok_or_else(|| ValueError::invariant("STEP session is closed"))?;
         let writer = self.writer.as_ref().ok_or_else(|| ValueError::invariant("STEP writer is closed"))?;
-        session.with_original_certified_solid(&self.key, |body, solid, revision, depth| writer.demand(StepWriteSource { body, solid, revision, handle: &self.key, depth }))
+        session.with_original_certified_solid(&self.key, |body, solid, revision, depth| writer.demand(StepWriteSource { body, solids: &[solid], revision, handle: &self.key, depth }))
     }
     /// ⏭️ Drives one measured original writer turn and reports completion.
     pub fn step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -32,7 +32,7 @@ impl StepSessionDelivery {
         if self.closing || cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "STEP session delivery cancelled").into()); }
         let demand = self.next_demand()?; if !cx.retained_work_can_enter(demand) { return Ok(false); }
         let session = self.capture.as_ref().unwrap(); let key = &self.key; let writer = self.writer.as_mut().unwrap();
-        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.step(StepWriteSource { body, solid, revision, handle: key, depth }, effect)))? else { return Ok(false); };
+        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.step(StepWriteSource { body, solids: &[solid], revision, handle: key, depth }, effect)))? else { return Ok(false); };
         cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?;
         match result { StepDeliveryStep::Ready(_) => Ok(true), StepDeliveryStep::Refused(_) => Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "STEP output exceeds its original release limit").into()), _ => Ok(false) }
     }
@@ -41,7 +41,7 @@ impl StepSessionDelivery {
         self.validate(cx)?; if self.closing || cx.is_cancelled() || output.is_some() { return Err(ValueError::invariant("STEP session output receiver is unavailable").into()); }
         let session = self.capture.as_ref().unwrap(); let key = &self.key; let writer = self.writer.as_mut().unwrap();
         if !writer.ready() { return Ok(false); }
-        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.transfer(StepWriteSource { body, solid, revision, handle: key, depth }, output, effect)))? else { return Ok(false); };
+        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.transfer(StepWriteSource { body, solids: &[solid], revision, handle: key, depth }, output, effect)))? else { return Ok(false); };
         cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(output.is_some())
     }
     /// 🛑 Begins writer, key and session retirement.

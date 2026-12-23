@@ -1,0 +1,251 @@
+{
+ "definition": {
+  "steps": [
+   {
+    "id": "intro",
+    "title": "Intro",
+    "blocks": [
+     {
+      "id": "name",
+      "label": "=Name",
+      "kind": "text",
+      "required": true
+     },
+     {
+      "id": "plan",
+      "label": "Plan, \"best\"",
+      "kind": "single",
+      "required": false,
+      "options": [
+       {
+        "value": "pro",
+        "label": "Pro"
+       },
+       {
+        "value": "a|b",
+        "label": "x=y \\ z"
+       },
+       {
+        "value": "Free",
+        "label": "Free"
+       }
+      ]
+     },
+     {
+      "id": "service",
+      "label": "Service",
+      "kind": "matrix",
+      "options": [
+       {
+        "value": "g",
+        "label": "Gut ✓"
+       }
+      ],
+      "rows": [
+       {
+        "value": "speed",
+        "label": "Speed"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "grid": [
+  [
+   "id",
+   "stepId",
+   "label",
+   "kind",
+   "required",
+   "options",
+   "rows"
+  ],
+  [
+   "name",
+   "intro",
+   "=Name",
+   "text",
+   "true",
+   "",
+   ""
+  ],
+  [
+   "plan",
+   "intro",
+   "Plan, \"best\"",
+   "single",
+   "false",
+   "pro=Pro|a\\|b=x\\=y \\\\ z|Free",
+   ""
+  ],
+  [
+   "service",
+   "intro",
+   "Service",
+   "matrix",
+   "",
+   "g=Gut ✓",
+   "speed=Speed"
+  ]
+ ],
+ "tables": [
+  {
+   "name": "the exported grid",
+   "csv": "id,stepId,label,kind,required,options,rows\r\nname,intro,'=Name,text,true,,\r\nplan,intro,\"Plan, \"\"best\"\"\",single,false,pro=Pro|a\\|b=x\\=y \\\\ z|Free,\r\nservice,intro,Service,matrix,,g=Gut ✓,speed=Speed\r\n",
+   "questions": [
+    {
+     "stepId": "intro",
+     "question": {
+      "id": "name",
+      "label": "=Name",
+      "kind": "text",
+      "required": true
+     }
+    },
+    {
+     "stepId": "intro",
+     "question": {
+      "id": "plan",
+      "label": "Plan, \"best\"",
+      "kind": "single",
+      "required": false,
+      "options": [
+       {
+        "value": "pro",
+        "label": "Pro"
+       },
+       {
+        "value": "a|b",
+        "label": "x=y \\ z"
+       },
+       {
+        "value": "Free",
+        "label": "Free"
+       }
+      ]
+     }
+    },
+    {
+     "stepId": "intro",
+     "question": {
+      "id": "service",
+      "label": "Service",
+      "kind": "matrix",
+      "options": [
+       {
+        "value": "g",
+        "label": "Gut ✓"
+       }
+      ],
+      "rows": [
+       {
+        "value": "speed",
+        "label": "Speed"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a hand-written table",
+   "csv": "﻿Label,Kind,Options,Required\nAge,number,,ja\nColour,Single, Red | Green ,no\n\nNotes,,,\n",
+   "questions": [
+    {
+     "stepId": "",
+     "question": {
+      "id": "question-2",
+      "label": "Age",
+      "kind": "number",
+      "required": true
+     }
+    },
+    {
+     "stepId": "",
+     "question": {
+      "id": "question-3",
+      "label": "Colour",
+      "kind": "single",
+      "required": false,
+      "options": [
+       {
+        "value": "Red",
+        "label": "Red"
+       },
+       {
+        "value": "Green",
+        "label": "Green"
+       }
+      ]
+     }
+    },
+    {
+     "stepId": "",
+     "question": {
+      "id": "question-5",
+      "label": "Notes",
+      "kind": "text"
+     }
+    }
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "csv": "kind\ntext\n",
+   "code": "csvHeader",
+   "line": 1,
+   "column": "label"
+  },
+  {
+   "csv": "label\n,\n",
+   "code": "csvEmpty",
+   "line": 2,
+   "column": "label"
+  },
+  {
+   "csv": "label,kind\nA,text\n,number\n",
+   "code": "csvLabel",
+   "line": 3,
+   "column": "label"
+  },
+  {
+   "csv": "label,kind\nA,wheel\n",
+   "code": "csvKind",
+   "line": 2,
+   "column": "kind"
+  },
+  {
+   "csv": "label,required\nA,maybe\n",
+   "code": "csvRequired",
+   "line": 2,
+   "column": "required"
+  },
+  {
+   "csv": "label,kind\nA,single\n",
+   "code": "csvOptions",
+   "line": 2,
+   "column": "options"
+  },
+  {
+   "csv": "label,kind,options\nA,single,x|x\n",
+   "code": "csvOptions",
+   "line": 2,
+   "column": "options"
+  },
+  {
+   "csv": "label,kind,options\nA,matrix,x\n",
+   "code": "csvRows",
+   "line": 2,
+   "column": "rows"
+  },
+  {
+   "csv": "id,label\nq,A\nq,B\n",
+   "code": "csvId",
+   "line": 3,
+   "column": "id"
+  }
+ ]
+}

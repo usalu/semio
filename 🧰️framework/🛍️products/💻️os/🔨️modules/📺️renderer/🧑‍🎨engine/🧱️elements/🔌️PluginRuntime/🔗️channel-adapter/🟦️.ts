@@ -215,7 +215,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
       await requireChannel(instanceId).loadDocumentArchive({ parent_pack: load.loadDocument.pack, parent_spr: load.loadDocument.spr, members: [] }, signal);
     },
     ...mediaTransportPort(requireChannel),
-    readAppDocumentArchive: (instanceId) => requireChannel(instanceId).readDocumentArchive(),
+    readAppDocumentArchive: (instanceId, signal, progress) => requireChannel(instanceId).readDocumentArchive(signal, progress),
     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),

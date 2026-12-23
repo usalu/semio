@@ -135,6 +135,9 @@ semio_ui_locale::app_labels! {
         catalogue_brep_solid_chamfer_edges: native_en "Chamfer Edges", native_de "Kanten abschrägen", reuse_en "Chamfer Edges", reuse_de "Kanten abschrägen";
         catalogue_brep_solid_defeature: native_en "Defeature", native_de "Formelemente entfernen", reuse_en "Defeature", reuse_de "Formelemente entfernen";
         catalogue_brep_solid_draft: native_en "Draft", native_de "Formschräge", reuse_en "Draft", reuse_de "Formschräge";
+        catalogue_brep_solid_hole: native_en "Hole", native_de "Bohrung", reuse_en "Hole", reuse_de "Bohrung";
+        catalogue_brep_solid_counterbore: native_en "Counterbore", native_de "Zylindersenkung", reuse_en "Counterbore", reuse_de "Zylindersenkung";
+        catalogue_brep_solid_countersink: native_en "Countersink", native_de "Kegelsenkung", reuse_en "Countersink", reuse_de "Kegelsenkung";
         catalogue_brep_solid_extrude: native_en "Extrude Curve", native_de "Kurve extrudieren", reuse_en "Extrude Curve", reuse_de "Kurve extrudieren";
         catalogue_brep_solid_fillet: native_en "Fillet", native_de "Abrunden", reuse_en "Fillet", reuse_de "Abrunden";
         catalogue_brep_solid_fillet_edges: native_en "Fillet Edges", native_de "Kanten abrunden", reuse_en "Fillet Edges", reuse_de "Kanten abrunden";
@@ -203,6 +206,11 @@ semio_ui_locale::app_labels! {
         input_name_degree_u: native_en "U Degree", native_de "Grad in U", reuse_en "U Degree", reuse_de "Grad in U";
         input_name_degree_v: native_en "V Degree", native_de "Grad in V", reuse_en "V Degree", reuse_de "Grad in V";
         input_name_depth: native_en "Depth", native_de "Tiefe", reuse_en "Depth", reuse_de "Tiefe";
+        input_name_diameter: native_en "Diameter", native_de "Durchmesser", reuse_en "Diameter", reuse_de "Durchmesser";
+        input_name_tip_angle: native_en "Tip Angle", native_de "Spitzenwinkel", reuse_en "Tip Angle", reuse_de "Spitzenwinkel";
+        input_name_head_diameter: native_en "Seat Diameter", native_de "Senkdurchmesser", reuse_en "Seat Diameter", reuse_de "Senkdurchmesser";
+        input_name_head_depth: native_en "Seat Depth", native_de "Senktiefe", reuse_en "Seat Depth", reuse_de "Senktiefe";
+        input_name_head_angle: native_en "Seat Angle", native_de "Senkwinkel", reuse_en "Seat Angle", reuse_de "Senkwinkel";
         input_name_dir_x: native_en "X Direction", native_de "X-Richtung", reuse_en "X Direction", reuse_de "X-Richtung";
         input_name_dir_y: native_en "Y Direction", native_de "Y-Richtung", reuse_en "Y Direction", reuse_de "Y-Richtung";
         input_name_direction: native_en "Direction", native_de "Richtung", reuse_en "Direction", reuse_de "Richtung";
@@ -372,6 +380,7 @@ semio_ui_locale::app_labels! {
         mesh_outputs: native_en "Outputs", native_de "Ausgaben", reuse_en "Outputs", reuse_de "Ausgaben";
         mesh_output_stale: native_en "Value is stale", native_de "Wert ist veraltet", reuse_en "Value is stale", reuse_de "Wert ist veraltet";
         mesh_output_error: native_en "Evaluation failed", native_de "Auswertung fehlgeschlagen", reuse_en "Evaluation failed", reuse_de "Auswertung fehlgeschlagen";
+        mesh_output_adjusted: native_en "Adjusted", native_de "Angepasst", reuse_en "Adjusted", reuse_de "Angepasst";
         mesh_source: native_en "Mesh source", native_de "Netzquelle", reuse_en "Mesh source", reuse_de "Netzquelle";
         mesh_attributes: native_en "Attributes", native_de "Attribute", reuse_en "Attributes", reuse_de "Attribute";
         mesh_domain: native_en "Domain", native_de "Zuordnung", reuse_en "Domain", reuse_de "Zuordnung";
@@ -552,6 +561,9 @@ pub fn generation3d_catalogue_name<'a>(labels: &'a Generation3dLabels, id: &str,
         "brep.solid.chamferEdges" => labels.catalogue_brep_solid_chamfer_edges.as_str(),
         "brep.solid.defeature" => labels.catalogue_brep_solid_defeature.as_str(),
         "brep.solid.draft" => labels.catalogue_brep_solid_draft.as_str(),
+        "brep.solid.hole" => labels.catalogue_brep_solid_hole.as_str(),
+        "brep.solid.counterbore" => labels.catalogue_brep_solid_counterbore.as_str(),
+        "brep.solid.countersink" => labels.catalogue_brep_solid_countersink.as_str(),
         "brep.solid.extrude" => labels.catalogue_brep_solid_extrude.as_str(),
         "brep.solid.fillet" => labels.catalogue_brep_solid_fillet.as_str(),
         "brep.solid.filletEdges" => labels.catalogue_brep_solid_fillet_edges.as_str(),
@@ -638,6 +650,11 @@ pub fn generation3d_input_name<'a>(labels: &'a Generation3dLabels, id: &str, nam
         "degreeU" => labels.input_name_degree_u.as_str(),
         "degreeV" => labels.input_name_degree_v.as_str(),
         "depth" => labels.input_name_depth.as_str(),
+        "diameter" => labels.input_name_diameter.as_str(),
+        "tipAngle" => labels.input_name_tip_angle.as_str(),
+        "headDiameter" => labels.input_name_head_diameter.as_str(),
+        "headDepth" => labels.input_name_head_depth.as_str(),
+        "headAngle" => labels.input_name_head_angle.as_str(),
         "dirX" => labels.input_name_dir_x.as_str(),
         "dirY" => labels.input_name_dir_y.as_str(),
         "direction" => labels.input_name_direction.as_str(),

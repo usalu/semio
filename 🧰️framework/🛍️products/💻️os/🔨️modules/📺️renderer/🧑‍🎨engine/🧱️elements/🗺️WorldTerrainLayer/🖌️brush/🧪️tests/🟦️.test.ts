@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import fixture from "../../../../../../../../../../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️edit-elevation/🧪️tests/🔣️.json" with { type: "json" };
+import { TerrainStrokePreview } from "../../../../../../../../../🔨️modules/🗺️surface/🏔️terrain/🖌️brush/👁️preview/🟦️.ts";
 import { MAX_TERRAIN_STROKE_SAMPLES, TerrainBrushStroke, type TerrainBrushSample } from "../👆️stroke.ts";
 
-const coordinate = { type: "integer", minimum: 0, maximum: 64 };
+const coordinate = { type: "integer", minimum: 0, maximum: 128 };
 const pathValidator = new Ajv().compile({
   type: "array", minItems: 1, maxItems: MAX_TERRAIN_STROKE_SAMPLES,
   items: { type: "array", minItems: 2, maxItems: 2, items: coordinate },
@@ -24,6 +25,7 @@ test("one pointer yields one bounded stroke or cancels it", () => {
     if (path) expect(pathValidator(path), row.id).toBe(true);
     expect(gesture.finish(7, sample(row.up))).toBeUndefined();
     expect(releases).toBe(1);
+    expect(gesture.limited, row.id).toBe("limited" in row);
   }
 });
 
@@ -63,6 +65,7 @@ test("independent brush arithmetic matches the neutral stroke elevations", () =>
       current = rows.map(y => columns.map(x => {
         const height = previous[y]![x]!;
         const normalized = Math.max(0, 1 - ((x - centerX!) ** 2 + (y - centerY!) ** 2) / (radius + 1) ** 2);
+        if (operation === "level") return normalized > 0 ? original[stroke[0]![1]!]![stroke[0]![0]!]! : height;
         let delta = value * 1000 * normalized;
         if (operation === "smooth") {
           const neighbors = previous.slice(Math.max(0, y - 1), y + 2).flatMap(row => row.slice(Math.max(0, x - 1), x + 2));
@@ -76,6 +79,11 @@ test("independent brush arithmetic matches the neutral stroke elevations", () =>
     const changed = current.flat().filter((height, index) => height !== baseline[index]).length;
     expect(changed).toBe(row.changed);
     for (const [x, y, height] of row.samples) expect(current[y]![x]).toBe(height);
+    const preview = TerrainStrokePreview.create(original.flat(), fixture.columns, undefined, row.command, stroke[0] as unknown as TerrainBrushSample)!;
+    const touched = new Set<number>();
+    for (let count = 1; count <= stroke.length; count++) for (const ordinal of preview.follow(stroke.slice(0, count) as unknown as TerrainBrushSample[])) touched.add(ordinal);
+    expect([...preview.heights]).toEqual(current.flat());
+    expect(touched.size).toBeGreaterThanOrEqual(row.changed);
   }
   for (const command of fixture.invalidActions) {
     if ("stroke" in command && (command.operation === "raise-lower" || command.stroke === null)) {
@@ -85,4 +93,14 @@ test("independent brush arithmetic matches the neutral stroke elevations", () =>
   const overflow = fixture.overflowStroke[0]!;
   expect(pathValidator(overflow.command.stroke)).toBe(true);
   expect(overflow.seed[2]! + overflow.command.value * 1000).toBeGreaterThan(2147483647);
+});
+
+test("the preview leaves missing samples alone and refuses an edit the artifact would refuse", () => {
+  const heights = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const brush = { operation: "raise-lower", radius: 1, value: 1 };
+  const preview = TerrainStrokePreview.create(heights, 3, "1000", brush, [1, 1])!;
+  preview.follow([[1, 1]]);
+  expect([...preview.heights]).toEqual([500, 750, 500, 750, 0, 750, 500, 750, 500]);
+  expect(TerrainStrokePreview.create(heights, 3, "1000", { ...brush, operation: "level" }, [1, 1])).toBeUndefined();
+  expect(TerrainStrokePreview.create(heights, 3, undefined, { ...brush, operation: "flatten" }, [1, 1])).toBeUndefined();
 });

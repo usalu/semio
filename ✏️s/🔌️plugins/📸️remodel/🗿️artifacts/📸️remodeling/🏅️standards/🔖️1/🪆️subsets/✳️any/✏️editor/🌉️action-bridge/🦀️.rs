@@ -36,17 +36,27 @@ pub(super) mod args_bridge {
         Some([items.first()?.as_f64()?, items.get(1)?.as_f64()?, items.get(2)?.as_f64()?])
     }
 
+    /// 🎚️ A Parameters panel control sends the edited setting as `{field, value}`; the command reads it as `{<field>: value}`.
+    fn panel_edit(action: &str, args: Option<&semio_framework_value::DslValue>) -> Option<semio_framework_value::DslValue> {
+        (action.starts_with("set") && action.ends_with("Params")).then_some(())?;
+        Some(semio_framework_value::DslValue::object([(text(args, "field")?, field(args, "value")?.clone())]))
+    }
+
     fn unknown(action: &str) -> Fault {
         Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("remodeling has no command for action '{action}'"))
     }
 
     #[allow(clippy::too_many_lines)]
     pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<RemodelingCommand, Fault> {
+        let edited = panel_edit(action, args);
+        let args = edited.as_ref().or(args);
         let text_or = |key: &str, fallback: &str| text(args, key).unwrap_or_else(|| fallback.to_string());
         let f64_or = |key: &str, fallback: f64| number(args, key).unwrap_or(fallback);
         let f32_or = |key: &str, fallback: f32| number(args, key).map_or(fallback, |value| value as f32);
         let u32_or = |key: &str, fallback: u32| number(args, key).map_or(fallback, |value| value as u32);
         let bool_or = |key: &str, fallback: bool| flag(args, key).unwrap_or(fallback);
+        let u32_of = |key: &str| number(args, key).map(|value| value as u32);
+        let f32_of = |key: &str| number(args, key).map(|value| value as f32);
         Ok(match action {
             "importFramePayload" => RemodelingCommand::ImportFramePayload(import_frame_payload::ImportFramePayload { payload: text_or("payload", ""), name: text_or("name", ""), index: u32_or("index", 0), total: u32_or("total", u32_or("index", 0).saturating_add(1)) }),
             "importVideoFramePayload" => RemodelingCommand::ImportVideoFramePayload(import_video_frame_payload::ImportVideoFramePayload {
@@ -70,19 +80,19 @@ pub(super) mod args_bridge {
             "setStreamSync" => RemodelingCommand::SetStreamSync(set_stream_sync::SetStreamSync { stream_id: text_or("streamId", ""), sync_offset_ms: f64_or("syncOffsetMs", 0.0) }),
             "editCalibration" => RemodelingCommand::EditCalibration(edit_calibration::EditCalibration {
                 camera_id: text_or("cameraId", ""),
-                label: text_or("label", ""),
-                model: text_or("model", "pinhole"),
-                fx: f64_or("fx", 1000.0),
-                fy: f64_or("fy", 1000.0),
-                cx: f64_or("cx", 0.0),
-                cy: f64_or("cy", 0.0),
-                skew: f64_or("skew", 0.0),
-                k1: f32_or("k1", 0.0),
-                k2: f32_or("k2", 0.0),
-                k3: f32_or("k3", 0.0),
-                p1: f32_or("p1", 0.0),
-                p2: f32_or("p2", 0.0),
-                locked: bool_or("locked", false),
+                label: text(args, "label"),
+                model: text(args, "model"),
+                fx: number(args, "fx"),
+                fy: number(args, "fy"),
+                cx: number(args, "cx"),
+                cy: number(args, "cy"),
+                skew: number(args, "skew"),
+                k1: f32_of("k1"),
+                k2: f32_of("k2"),
+                k3: f32_of("k3"),
+                p1: f32_of("p1"),
+                p2: f32_of("p2"),
+                locked: flag(args, "locked"),
             }),
             "calibrateCameras" => RemodelingCommand::CalibrateCameras(calibrate_cameras::CalibrateCameras {}),
             "addGcp" => RemodelingCommand::AddGcp(add_gcp::AddGcp { name: text_or("name", "GCP"), world_x: f64_or("worldX", 0.0), world_y: f64_or("worldY", 0.0), world_z: f64_or("worldZ", 0.0) }),
@@ -95,67 +105,67 @@ pub(super) mod args_bridge {
                 pixel_y: f32_or("pixelY", 0.0),
             }),
             "setIngestParams" => RemodelingCommand::SetIngestParams(set_ingest_params::SetIngestParams {
-                frame_sample_stride: u32_or("frameSampleStride", 5),
-                max_frames: u32_or("maxFrames", 200),
-                downscale_long_edge_px: u32_or("downscaleLongEdgePx", 1600),
-                min_sharpness: f32_or("minSharpness", 0.3),
+                frame_sample_stride: u32_of("frameSampleStride"),
+                max_frames: u32_of("maxFrames"),
+                downscale_long_edge_px: u32_of("downscaleLongEdgePx"),
+                min_sharpness: f32_of("minSharpness"),
             }),
             "setFeatureParams" => RemodelingCommand::SetFeatureParams(set_feature_params::SetFeatureParams {
-                detector: text_or("detector", "orb"),
-                target_count: u32_or("targetCount", 4000),
-                octaves: u32_or("octaves", 4),
-                edge_threshold: f32_or("edgeThreshold", 10.0),
+                detector: text(args, "detector"),
+                target_count: u32_of("targetCount"),
+                octaves: u32_of("octaves"),
+                edge_threshold: f32_of("edgeThreshold"),
             }),
             "setMatchParams" => RemodelingCommand::SetMatchParams(set_match_params::SetMatchParams {
-                matcher: text_or("matcher", "brute-force"),
-                ratio_test: f32_or("ratioTest", 0.8),
-                cross_check: bool_or("crossCheck", true),
-                sequential_window: u32_or("sequentialWindow", 8),
-                max_pairs_per_frame: u32_or("maxPairsPerFrame", 16),
-                loop_closure: bool_or("loopClosure", true),
+                matcher: text(args, "matcher"),
+                ratio_test: f32_of("ratioTest"),
+                cross_check: flag(args, "crossCheck"),
+                sequential_window: u32_of("sequentialWindow"),
+                max_pairs_per_frame: u32_of("maxPairsPerFrame"),
+                loop_closure: flag(args, "loopClosure"),
             }),
             "setSfmParams" => RemodelingCommand::SetSfmParams(set_sfm_params::SetSfmParams {
-                ransac_iterations: u32_or("ransacIterations", 1000),
-                ransac_threshold_px: f32_or("ransacThresholdPx", 2.0),
-                min_track_length: u32_or("minTrackLength", 3),
-                ba_max_iterations: u32_or("baMaxIterations", 50),
-                robust_loss: text_or("robustLoss", "huber"),
-                huber_delta_px: f32_or("huberDeltaPx", 1.5),
+                ransac_iterations: u32_of("ransacIterations"),
+                ransac_threshold_px: f32_of("ransacThresholdPx"),
+                min_track_length: u32_of("minTrackLength"),
+                ba_max_iterations: u32_of("baMaxIterations"),
+                robust_loss: text(args, "robustLoss"),
+                huber_delta_px: f32_of("huberDeltaPx"),
             }),
             "setDenseParams" => RemodelingCommand::SetDenseParams(set_dense_params::SetDenseParams {
-                resolution: text_or("resolution", "medium"),
-                window_radius_px: u32_or("windowRadiusPx", 3),
-                min_view_consistency: u32_or("minViewConsistency", 3),
-                confidence_threshold: f32_or("confidenceThreshold", 0.5),
-                max_points: u32_or("maxPoints", 500_000),
+                resolution: text(args, "resolution"),
+                window_radius_px: u32_of("windowRadiusPx"),
+                min_view_consistency: u32_of("minViewConsistency"),
+                confidence_threshold: f32_of("confidenceThreshold"),
+                max_points: u32_of("maxPoints"),
             }),
             "setMeshParams" => RemodelingCommand::SetMeshParams(set_mesh_params::SetMeshParams {
-                tsdf_voxel_size_mm: f32_or("tsdfVoxelSizeMm", 5.0),
-                tsdf_truncation_mm: f32_or("tsdfTruncationMm", 20.0),
-                decimate_target_triangles: u32_or("decimateTargetTriangles", 200_000),
-                smoothing_iterations: u32_or("smoothingIterations", 2),
-                texture_enabled: bool_or("textureEnabled", true),
-                texture_size: u32_or("textureSize", 2048),
-                guarantee_watertight: bool_or("guaranteeWatertight", true),
-                hole_fill_max_boundary_verts: u32_or("holeFillMaxBoundaryVerts", 512),
-                self_intersection_check: bool_or("selfIntersectionCheck", false),
+                tsdf_voxel_size_mm: f32_of("tsdfVoxelSizeMm"),
+                tsdf_truncation_mm: f32_of("tsdfTruncationMm"),
+                decimate_target_triangles: u32_of("decimateTargetTriangles"),
+                smoothing_iterations: u32_of("smoothingIterations"),
+                texture_enabled: flag(args, "textureEnabled"),
+                texture_size: u32_of("textureSize"),
+                guarantee_watertight: flag(args, "guaranteeWatertight"),
+                hole_fill_max_boundary_verts: u32_of("holeFillMaxBoundaryVerts"),
+                self_intersection_check: flag(args, "selfIntersectionCheck"),
             }),
             "setMotionParams" => RemodelingCommand::SetMotionParams(set_motion_params::SetMotionParams {
-                enabled: bool_or("enabled", false),
-                max_tracks: u32_or("maxTracks", 64),
-                track_window_px: u32_or("trackWindowPx", 21),
-                min_track_quality: f32_or("minTrackQuality", 0.3),
-                min_track_length_frames: u32_or("minTrackLengthFrames", 5),
+                enabled: flag(args, "enabled"),
+                max_tracks: u32_of("maxTracks"),
+                track_window_px: u32_of("trackWindowPx"),
+                min_track_quality: f32_of("minTrackQuality"),
+                min_track_length_frames: u32_of("minTrackLengthFrames"),
             }),
             "setGeoParams" => RemodelingCommand::SetGeoParams(set_geo_params::SetGeoParams {
-                enabled: bool_or("enabled", false),
+                enabled: flag(args, "enabled"),
                 origin_lon: number(args, "originLon"),
                 origin_lat: number(args, "originLat"),
                 origin_alt: number(args, "originAlt"),
-                gsd_m: f32_or("gsdM", 0.05),
-                dsm_cell_m: f32_or("dsmCellM", 0.1),
-                dtm_filter_radius_m: f32_or("dtmFilterRadiusM", 2.0),
-                ortho_max_px: u32_or("orthoMaxPx", 4096),
+                gsd_m: f32_of("gsdM"),
+                dsm_cell_m: f32_of("dsmCellM"),
+                dtm_filter_radius_m: f32_of("dtmFilterRadiusM"),
+                ortho_max_px: u32_of("orthoMaxPx"),
             }),
             "resetPlaceholderMesh" => RemodelingCommand::ResetPlaceholderMesh(reset_placeholder_mesh::ResetPlaceholderMesh {}),
             "clearSparse" => RemodelingCommand::ClearSparse(clear_sparse::ClearSparse {}),
@@ -179,6 +189,7 @@ pub(super) mod args_bridge {
             }
             "setLayerVisibility" => RemodelingCommand::SetLayerVisibility(set_layer_visibility::SetLayerVisibility { layer: text_or("layer", ""), visible: bool_or("visible", true) }),
             "setFrameCursor" => RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: text(args, "streamId").or_else(|| field(args, "frameIndex").and_then(|_| text(args, "value"))), frame_index: u32_or("frameIndex", u32_or("value", 0)) }),
+            "playFrames" => RemodelingCommand::PlayFrames(play_frames::PlayFrames { window_id: text(args, "windowId"), playback: field(args, "playback").map(|_| u32_or("playback", 0)) }),
             "setReportTable" => RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: text_or("table", &text_or("value", "frames")) }),
             "importFrames" => RemodelingCommand::ImportFrames(import_frames::ImportFrames {}),
             "importVideo" => RemodelingCommand::ImportVideo(import_video::ImportVideo {}),

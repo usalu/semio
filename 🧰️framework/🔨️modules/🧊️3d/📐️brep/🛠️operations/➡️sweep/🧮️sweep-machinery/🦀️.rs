@@ -9,9 +9,10 @@
 //! W2-C, mounted via `#[path]` from `➡️sweep/🦀️.rs`.
 
 use std::collections::HashMap;
+use semio_framework_3d_brep_construction::staged::Rung;
 
 use {semio_framework_3d_brep_construction::euler::{add_face, add_shell, add_solid, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
-use semio_framework_3d_brep_construction::primitives::line_edge;
+use semio_framework_3d_brep_construction::primitives::{line_edge, planar_pcurve};
 use semio_framework_3d_brep_construction::transform::transform_face;
 use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, Curve2Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
 use semio_framework_3d_brep_curve::{Curve2, Curve3};
@@ -110,6 +111,40 @@ pub(super) fn frame_to_affine(frame: &Frame3) -> Affine3 {
 }
 
 // #endregion 🔖️Placement
+
+// #region 🔖️Profile
+
+/// 🧮 Replaces every circle and ellipse edge of a privately owned planar `face` by the exact rational
+/// B-spline of the same trim, so one parametrisation serves the edge, its p-curve and the swept surface.
+pub(super) fn rationalize_conics(body: &mut Body, face: FaceId) -> Result<(), KernelError> {
+    let plane = body.faces.get(face).and_then(|face| body.surfaces.get(face.surface));
+    let Some(Surface::Plane { frame }) = plane else {
+        return Err(KernelError::InvalidInput("sweep profile face must be planar".into()));
+    };
+    let frame = *frame;
+    for coedge in body.face_coedges(face) {
+        let edge_id = body.coedges.get(coedge).ok_or_else(|| KernelError::MissingEntity("profile coedge".into()))?.edge;
+        let edge = body.edges.get(edge_id).ok_or_else(|| KernelError::MissingEntity("profile edge".into()))?;
+        let curve = body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity("profile curve".into()))?;
+        if !matches!(curve, Curve3::Circle { .. } | Curve3::Ellipse { .. }) {
+            continue;
+        }
+        let spline = curve.to_nurbs(edge.range);
+        let range = spline.knots.domain();
+        let spline = Curve3::Nurbs { knots: spline.knots, controls: spline.controls, weights: spline.weights };
+        let pcurve = body.curves2.insert(planar_pcurve(&spline, frame));
+        let spline = body.curves3.insert(spline);
+        let edge = body.edges.get_mut(edge_id).expect("profile edge read above");
+        edge.curve = spline;
+        edge.range = range;
+        let coedge = body.coedges.get_mut(coedge).expect("profile coedge read above");
+        coedge.pcurve = Some(pcurve);
+        coedge.prange = range;
+    }
+    Ok(())
+}
+
+// #endregion 🔖️Profile
 
 // #region 🔖️LateralSurface
 
@@ -210,6 +245,12 @@ pub(super) struct PrismBuilder {
     pairs: Vec<(CoedgeId, CoedgeId)>,
     rail_cache: HashMap<VertexId, EdgeId>,
     laterals: Vec<FaceId>,
+}
+
+impl Rung for PrismBuilder {
+    fn release(&mut self) -> bool {
+        self.pairs.release() || self.rail_cache.release() || self.laterals.release()
+    }
 }
 
 impl PrismBuilder {

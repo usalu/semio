@@ -5,21 +5,43 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "layout",
-    "pins"
+    "slots",
+    "tiles",
+    "pins",
+    "layout"
   ],
   "properties": {
-    "layout": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
+    "slots": {
+      "type": "array",
+      "maxItems": 65536,
+      "items": {
+        "type": "string"
+      },
       "x-semio-ui": {
         "role": "value",
         "label": {
-          "en": "Slot and tile layout",
-          "de": "Slot- und Kachelanordnung"
+          "en": "Changed slots",
+          "de": "Geänderte Slots"
         },
         "group": "record",
         "order": 10
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "maxItems": 65536,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Named tiles",
+          "de": "Genannte Kacheln"
+        },
+        "group": "record",
+        "order": 20
       }
     },
     "pins": {
@@ -32,12 +54,29 @@
           "en": "Pins",
           "de": "Anheftungen"
         },
+        "group": "record",
+        "order": 30,
         "description": {
-          "en": "One little-endian 16-bit word per slot in document order: a tile index, 0xFFFE to unpin, 0xFFFF to leave.",
-          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Kachelindex, 0xFFFE zum Freigeben, 0xFFFF zum Belassen."
+          "en": "One little-endian 16-bit word per named slot: an index into the named tiles, 0xFFFF to unpin.",
+          "de": "Ein 16-Bit-Wort (Little Endian) je genanntem Slot: ein Index in die genannten Kacheln, 0xFFFF zum Freigeben."
+        }
+      }
+    },
+    "layout": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Slot and tile layout",
+          "de": "Slot- und Kachelanordnung"
+        },
+        "description": {
+          "en": "Empty when the slots are named; else the layout the words by position are indexed against.",
+          "de": "Leer, wenn die Slots benannt sind; sonst die Anordnung, auf die sich die Wörter nach Position beziehen."
         },
         "group": "record",
-        "order": 20
+        "order": 90
       }
     }
   }

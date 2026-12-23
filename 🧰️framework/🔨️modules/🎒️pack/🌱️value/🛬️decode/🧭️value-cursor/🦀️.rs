@@ -155,6 +155,17 @@ impl RetainedValueCursor {
         Ok(())
     }
 
+    /// 🧵️ Consumes up to `maximum` bytes of the current byte payload at once, for a caller that copies that run from its own source; zero when the cursor is not between two payload bytes.
+    pub fn take_byte_run(&mut self, maximum: u64) -> u64 {
+        if !self.ingress_ready() { return 0; }
+        let Some(Expect::Bytes(remaining)) = self.stack.last_mut() else { return 0 };
+        let run = (*remaining).min(maximum);
+        *remaining -= run;
+        if *remaining == 0 { self.stack.pop(); }
+        self.offset += run;
+        run
+    }
+
     pub fn seal(&mut self, bytes: u64) -> Result<(), PackRefusal> {
         if self.closed || self.closing || self.fault.is_some() || self.initialized_roots != 2 || self.pending.is_some() || bytes != self.offset {
             return Err(PackRefusal::RetainedMalformed { kind:ValueRefusalKind::InvariantViolated,what: "retained-value", offset: self.offset, detail: "seal position mismatch" });

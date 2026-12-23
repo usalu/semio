@@ -1,8 +1,7 @@
 //! ↩️ Inverse for `RemoveContent` — re-append the BASE leaves from `from` on with the BASE kind and
 //! presentation. An entry whose kind is not a content kind, or a removal that removes nothing, inverts to
 //! nothing.
-use crate::standards::v1::subsets::any::schema::mutations::append_content::append_content;
-use crate::standards::v1::subsets::any::schema::mutations::append_content::{AppendContent};
+use crate::standards::v1::subsets::any::schema::mutations::append_content::{restoring_appends, AppendContent};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingContentKind;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 
@@ -14,7 +13,7 @@ pub fn inverse<Op: From<AppendContent>>(payload: &crate::standards::v1::subsets:
     if from >= artifact.chunks.len() {
         return Vec::new();
     }
-    vec![append_content(AppendContent { content_id: payload.content_id.clone(), kind, mime: artifact.mime.clone(), width: artifact.width, height: artifact.height, first: payload.from, chunks: artifact.chunks[from..].to_vec() })]
+    restoring_appends(&payload.content_id, kind, artifact.mime.as_deref(), (artifact.width, artifact.height), from, &artifact.chunks)
 
     })())
 }

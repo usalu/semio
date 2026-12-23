@@ -10,7 +10,7 @@ import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-cont
 import { EMPTY_APP_LABELS_OVERLAY, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { applyFrameworkLayoutSeed, loadPluginModuleResilient, pluginInstallProgressTotalV1, pluginModuleStoreNoticeTextV1, pluginShouldEstablishSession, type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { buildSpacePanelState, panelJsonFromState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
-import { onPluginInstancesLost, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+import { onPluginInstancesLost, pluginActorTraps, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
 import { streamMuxWatchV1 } from "@semio-tech/framework/io/stream-mux";
 import type { HubPluginSourceV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
@@ -172,6 +172,8 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
     },
     [establishPrimarySession],
   );
+
+  useEffect(() => pluginActorTraps.subscribe(({ pluginId }) => dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" })), [dispatch]);
 
   useEffect(() => {
     return onPluginInstancesLost((_shardIndex, lost) => {

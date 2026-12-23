@@ -6,7 +6,7 @@ use crate::{empty_playbook_snapshot, PlaybookStep};
 use semio_plugin::{TreeWindowRequest, ViewModel, TREE_WINDOW_DEFAULT_ROWS};
 
 fn spec(steps: usize, blocks: usize) -> PlaybookSpec {
-    let steps = (0..steps).map(|step| PlaybookStep { id: format!("step-{step:03}"), title: format!("Step {step}"), description: None, blocks: (0..blocks).map(|block| default_block(format!("block-{step:03}-{block:03}"), "note")).collect() }).collect();
+    let steps = (0..steps).map(|step| PlaybookStep { id: format!("step-{step:03}"), title: format!("Step {step}"), description: None, blocks: (0..blocks).map(|block| default_block(format!("block-{step:03}-{block:03}"), "note")).collect(), condition: None }).collect();
     PlaybookSpec { steps, ..empty_playbook_snapshot() }
 }
 

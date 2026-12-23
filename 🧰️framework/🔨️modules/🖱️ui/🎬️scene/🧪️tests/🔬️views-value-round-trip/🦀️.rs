@@ -17,8 +17,18 @@ fn table_scene_round_trips() {
 
 #[test]
 fn block_list_scene_round_trips() {
-    let blocks = BlockListScene { steps: Vec::new(), palette: Vec::new(), selected_id: Some("s1".into()), dragging_id: None, domain_id: None };
+    let blocks = BlockListScene { steps: Vec::new(), palette: Vec::new(), selected_id: Some("s1".into()), dragging_id: None, domain_id: None, selected_ids: Some(vec!["s1".into(), "s2".into()]), commands: Some(vec!["renameBlock".into()]), row_extent: Some(64), selected_count: Some(2) };
     assert_eq!(BlockListScene::from_value(blocks.to_value()), Ok(blocks));
+}
+
+#[test]
+fn block_list_window_slices_match_the_shared_fixture() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🧩️block-list/🔣️.json")).expect("authored block-list fixture");
+    for case in fixture["windowCases"].as_array().expect("window cases") {
+        let counts:Vec<usize>=serde_json::from_value(case["blockCounts"].clone()).expect("counts");
+        let slices:Vec<(usize,usize)>=serde_json::from_value(case["slices"].clone()).expect("slices");
+        assert_eq!(block_list_window_slices(&counts,case["first"].as_u64().unwrap() as usize,case["count"].as_u64().unwrap() as usize),slices,"{}",case["name"]);
+    }
 }
 
 /// 🔬️ The shared typed scene stays structural through the native Pack and value boundaries.

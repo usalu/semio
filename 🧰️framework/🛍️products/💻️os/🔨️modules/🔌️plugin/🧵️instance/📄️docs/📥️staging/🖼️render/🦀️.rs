@@ -232,7 +232,21 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         Ok(poll)
     }
 
+    /// 🏎️ Advances an export for as many job steps as this turn's grant and [`Self::media_poll_budget_us`] admit, one step
+    /// per poll when the turn has no clock.
     pub(crate) async fn drive_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
+        let clock = cx.clock_source();
+        let begun = clock();
+        loop {
+            let before = cx.retained_progress();
+            let poll = self.step_owned_media_export(stores, operation_id, cx).await?;
+            let spent = begun.zip(clock()).map_or(u64::MAX, |(begun, now)| now.saturating_sub(begun));
+            cx.observe_step_clock(None);
+            if !matches!(poll, ArtifactMediaExportPoll::Running { .. }) || spent >= self.media_poll_budget_us || cx.should_yield() || cx.retained_progress() == before { return Ok(poll); }
+        }
+    }
+
+    async fn step_owned_media_export(&mut self, stores: &mut InstanceStores<A>, operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactMediaExportPoll,semio_plugin_document_media::media_operation_refusal::MediaOperationFailure> {
         self.snapshot_retirements.get(operation_id).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media step lost its original retained source and snapshot supplier"))?.validate(cx)?;
         if !self.media_closures.can_insert(operation_id) {
             return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media close authority is saturated or already owns this operation").into());

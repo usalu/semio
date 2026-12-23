@@ -8,7 +8,7 @@ use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 
 //#region 🔖️Inverse
 pub fn inverse<Op: From<crate::set_vertex_positions::SetVertexPositions>>(payload: &SetVertexPositions, base: &LowpolySnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    let Some(state) = payload.invariant_violation().is_none().then(|| base.objects.iter().find(|object| object.id == payload.object_id)).flatten().and_then(|object| object.mesh.as_ref().and(object.mesh_state.as_ref())) else {
+    let Some(state) = payload.invariant_violation().is_none().then(|| base.objects.iter().find(|object| object.id == payload.object_id && !object.renumbered_since(payload.topology.as_deref()))).flatten().and_then(|object| object.mesh.as_ref().and(object.mesh_state.as_ref())) else {
         return Ok(Vec::new());
     };
     let mut positions: Vec<LowpolyVertexPosition> = payload
@@ -19,7 +19,7 @@ pub fn inverse<Op: From<crate::set_vertex_positions::SetVertexPositions>>(payloa
     positions.sort_by_key(|row| row.vertex);
     let mut channels: Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute> = payload.channels.iter().filter_map(|channel| state.attributes.iter().find(|held| held.name == channel.name && *held != channel)).cloned().collect();
     channels.sort_by(|left, right| left.name.cmp(&right.name));
-    Ok(if positions.is_empty() && channels.is_empty() { Vec::new() } else { vec![Op::from(SetVertexPositions { object_id: payload.object_id.clone(), positions, channels })] })
+    Ok(if positions.is_empty() && channels.is_empty() { Vec::new() } else { vec![Op::from(SetVertexPositions { object_id: payload.object_id.clone(), positions, channels, topology: None })] })
 }
 //#endregion 🔖️Inverse
 
@@ -35,6 +35,6 @@ pub fn lowpoly_selection_motion_inverse<Op: From<crate::set_vertex_positions::Se
     let present: Vec<u32> = if vertex_ids.is_empty() { (0..count).collect() } else { vertex_ids.iter().copied().filter(|id| *id < count).collect() };
     let positions: Vec<LowpolyVertexPosition> = lowpoly_selection_moves(state, &present, motion).unwrap_or_default().into_iter().map(|(vertex, _, position)| LowpolyVertexPosition { vertex, position }).collect();
     let channels: Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute> = lowpoly_selection_normal_channels(state, &present, motion).unwrap_or_default().iter().filter_map(|rewritten| state.attributes.iter().find(|held| held.name == rewritten.name).cloned()).collect();
-    Ok(if positions.is_empty() && channels.is_empty() { Vec::new() } else { vec![Op::from(crate::set_vertex_positions::SetVertexPositions { object_id: object_id.to_string(), positions, channels })] })
+    Ok(if positions.is_empty() && channels.is_empty() { Vec::new() } else { vec![Op::from(crate::set_vertex_positions::SetVertexPositions { object_id: object_id.to_string(), positions, channels, topology: None })] })
 }
 //#endregion 🧲️SelectionMotion

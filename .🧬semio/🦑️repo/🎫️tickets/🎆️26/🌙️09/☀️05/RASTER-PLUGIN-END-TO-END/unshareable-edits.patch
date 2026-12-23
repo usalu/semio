@@ -1,0 +1,1915 @@
+diff -u -N r6-base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs r6/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- r6-base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 17:31:28
++++ r6/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-23 18:35:26
+@@ -177,7 +177,7 @@
+             ("raster.stack.asset-budget", LocalizedLabel::native("More than 64 different images would be rendered at once. Merge or delete some layers.", "Es müssten mehr als 64 verschiedene Bilder gleichzeitig gerendert werden. Ebenen zusammenführen oder löschen.")),
+             ("raster.stack.adjustment-invalid", LocalizedLabel::native("A setting of an adjustment layer is not valid. Set it again.", "Eine Einstellung einer Korrekturebene ist ungültig. Stellen Sie sie neu ein.")),
+             ("raster.stack.image-unavailable", LocalizedLabel::native("A layer's image is not available. Reload the document or delete that layer.", "Das Bild einer Ebene ist nicht verfügbar. Das Dokument neu laden oder diese Ebene löschen.")),
+-            ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Someone else may have added it too large to be shared. Deleting the layer deletes it for everyone.", "Eine Ebene verweist auf ein fehlendes Bild. Vielleicht hat eine andere Person es zu groß zum Teilen eingefügt. Die Ebene zu löschen, löscht sie für alle.")),
++            ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Delete that layer or import the image again.", "Eine Ebene verweist auf ein fehlendes Bild. Diese Ebene löschen oder das Bild erneut importieren.")),
+             ("raster.stack.image-extent", LocalizedLabel::native("A layer's image is too large (at most 16384 pixels per side and 16,777,216 pixels). Resize that layer.", "Das Bild einer Ebene ist zu groß (höchstens 16384 Pixel je Seite und 16.777.216 Pixel). Die Größe dieser Ebene ändern.")),
+             ("raster.stack.image-frame", LocalizedLabel::native("A layer's image is damaged. Import the image again or delete that layer.", "Das Bild einer Ebene ist beschädigt. Das Bild erneut importieren oder diese Ebene löschen.")),
+             ("raster.stack.source-revision-changed", LocalizedLabel::native("The document changed while rendering. Try again.", "Das Dokument hat sich beim Rendern geändert. Erneut versuchen.")),
+diff -u -N r6-base/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts r6/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
+--- r6-base/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts	2026-12-23 16:36:44
++++ r6/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts	2026-12-23 18:29:56
+@@ -144,6 +144,7 @@
+     local: {
+       readOnly: { label: { normal: "Änderung nicht übernommen: Dieses Dokument ist hier schreibgeschützt", beginner: "Du kannst dieses Dokument hier nur ansehen, deshalb wurde deine Änderung nicht übernommen." } },
+       queueFull: { label: { normal: "Änderung nicht übernommen: Zu viele Änderungen warten aufs Speichern", beginner: "Zu viele deiner Änderungen warten noch aufs Speichern; diese wurde nicht übernommen. Versuche es gleich noch einmal." } },
++      tooLargeToShare: { label: { normal: "Änderung nicht übernommen: Das Bild ist zu groß für ein geteiltes Dokument. Bitte in einer lokalen oder Ordnerkopie arbeiten oder ein kleineres Bild verwenden.", beginner: "Änderung nicht übernommen: Das Bild ist zu groß für ein geteiltes Dokument. Bitte in einer lokalen oder Ordnerkopie arbeiten oder ein kleineres Bild verwenden." } },
+       duplicate: { label: { normal: "Änderung nicht übernommen: Sie wartet bereits aufs Speichern", beginner: "Diese Änderung wartet bereits aufs Speichern, deshalb wurde sie nicht ein zweites Mal übernommen." } },
+       notReady: { label: { normal: "Änderung nicht übernommen: Das Dokument ist noch nicht bereit", beginner: "Das Dokument wird noch vorbereitet, deshalb wurde deine Änderung nicht übernommen. Versuche es gleich noch einmal." } },
+       foreignDocument: { label: { normal: "Änderung nicht übernommen: Sie gehört zu einem anderen Dokument", beginner: "Deine Änderung nennt ein anderes Dokument als das hier geöffnete, deshalb wurde sie nicht übernommen." } },
+@@ -399,6 +400,7 @@
+     local: {
+       readOnly: { label: { normal: "Change not applied: this document is read-only here", beginner: "You can only view this document here, so your change was not applied." } },
+       queueFull: { label: { normal: "Change not applied: too many changes are waiting to be saved", beginner: "Too many of your changes are still waiting to be saved; this one was not applied. Try again in a moment." } },
++      tooLargeToShare: { label: { normal: "Change not applied: the image is too large for a shared document. Work in a local or folder copy, or use a smaller image.", beginner: "Change not applied: the image is too large for a shared document. Work in a local or folder copy, or use a smaller image." } },
+       duplicate: { label: { normal: "Change not applied: it is already waiting to be saved", beginner: "This change is already waiting to be saved, so it was not applied a second time." } },
+       notReady: { label: { normal: "Change not applied: the document is not ready yet", beginner: "The document is still being prepared, so your change was not applied. Try again in a moment." } },
+       foreignDocument: { label: { normal: "Change not applied: it belongs to another document", beginner: "Your change names a different document than the one open here, so it was not applied." } },
+diff -u -N r6-base/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx r6/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+--- r6-base/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	2026-12-23 15:28:56
++++ r6/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	2026-12-23 18:29:56
+@@ -881,6 +881,7 @@
+         readonly readOnly: UiLabelValue;
+         /** 📦️ `local.queue-full` and `local.backbone-capacity`: too many changes are still waiting to be saved. */
+         readonly queueFull: UiLabelValue;
++        readonly tooLargeToShare: UiLabelValue;
+         /** 🪞️ `local.backbone-duplicate`: the change is already waiting to be saved. */
+         readonly duplicate: UiLabelValue;
+         /** ⏳️ `local.backbone-pair-unavailable`: the document has no verified state to admit changes against yet. */
+diff -u -N r6-base/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts r6/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
+--- r6-base/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 17:20:48
++++ r6/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 18:29:56
+@@ -57,8 +57,6 @@
+ export type ArtifactSyncStatus = {
+   readonly persisted: boolean;
+   readonly pendingMutations: number;
+-  /** 🏠️ Edits too large to be shared: saved on this device only, missing for everyone else; absent while there are none. */
+-  readonly localOnly?: number;
+   readonly remote: RemoteState;
+   readonly payloadTransfer?: PayloadTransferStatus;
+   /** 🚫️ The typed reason the newest write was not acknowledged; absent while nothing failed. `code` is a stable machine key the shell words in en and de. */
+diff -u -N r6-base/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts r6/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+--- r6-base/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	2026-12-23 15:17:20
++++ r6/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	2026-12-23 18:29:56
+@@ -32,7 +32,7 @@
+  * when its diagnostics do not decode) and the local actor's own refusals before any frame leaves it — mirrors Rust
+  * `CommandRejectionCode`.
+  * @see ./🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json */
+-export const COMMAND_REJECTION_CODES_V1 = ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"] as const;
++export const COMMAND_REJECTION_CODES_V1 = ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling", "local.too-large-to-share"] as const;
+ 
+ /** 🧾️ One {@link COMMAND_REJECTION_CODES_V1} member. */
+ export type CommandRejectionCodeV1 = (typeof COMMAND_REJECTION_CODES_V1)[number];
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts	2026-12-23 17:20:48
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts	2026-12-23 18:29:56
+@@ -10,7 +10,8 @@
+ import { CONFIG_FACETS, foldConfigFacet } from "../🗂️config-lane/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+ import { closeArtifactRuntime } from "../🛑️session-teardown/🟦️.ts";
+-import { admitAtomicEdit, documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget } from "../📮️hub-outbox/🟦️.ts";
++import { admitAtomicEdit, documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget, rejectUnshareable, refusesUnshareable } from "../📮️hub-outbox/🟦️.ts";
++import { retractFromProgram } from "../🧮️hub-ack/🟦️.ts";
+ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+ import { relayMutationsToHub, sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
+ import { opaqueEnvelopeFromWire, stampSession } from "../🌉️wire-bridge/🟦️.ts";
+@@ -52,7 +53,7 @@
+     facetBacklog: [],
+ reconnectDelayMs: HUB_RECONNECT_MIN_MS,
+     outbox: [],
+-    localOnly: new Map(),
++    refusedEdits: { ids: new Set(), transactions: new Set() },
+     pendingMutations: [],
+     exactLocalEnvelopes: new WeakMap(),
+     pendingDocumentBackboneBytes: 0,
+@@ -194,6 +195,11 @@
+         rejectLocally(state, localCommandRejectionV1("local.backbone-scope-mismatch", "document backbone scope mismatch", { envelopes: parsed.envelopes.length }));
+         break;
+       }
++      if (hubBinding(state.config) !== null && refusesUnshareable(state, parsed.envelopes)) {
++        rejectUnshareable(state, parsed.envelopes.length, parsed.message.byteLength);
++        void retractFromProgram(state, parsed.envelopes.map((envelope) => envelope.mutation_id));
++        break;
++      }
+       admitLocalMutations(state, parsed.envelopes.map(opaqueEnvelopeFromWire), { kind: "documentBackbone", message: parsed.message }, parsed.envelopes, parsed.message.byteLength);
+       break;
+     }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts	2026-12-23 17:44:30
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts	2026-12-23 18:29:56
+@@ -1,7 +1,7 @@
+ import type { WireMutationEnvelope, MutationEnvelope, ExactWireMutationEnvelope, ArtifactPresencePeer } from "@semio-tech/framework-replication";
+ import { encodePackValue, decodePackValue, isPackInteger, packUIntSafeOrNull, encodeBackboneMessage } from "../../../../🟦️";
+ import type { PackValue } from "../../../../🟦️";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS, encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
++import { encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
+ import { fetchWithTimeout } from "@semio-tech/framework";
+ import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+@@ -160,30 +160,6 @@
+   return encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(envelopes) });
+ }
+ 
+-/** 🏠️ Hands the program the operations only this device holds, one message each: a canonical pair from the hub lacks them. */
+-export function localOnlyBackbone(state: ArtifactState): Uint8Array[] {
+-  return [...state.localOnly.values()].map((envelope) => documentBackboneMessage([envelope]));
+-}
+-
+-/** 🚪️ The oldest kept operations that fit beside `reserved` in half of the retention before the actor is bound, so a
+- * document opens however many are kept; the others stay in the durable outbox. */
+-export function localOnlyBackboneWithin(state: ArtifactState, reserved: readonly Uint8Array[]): Uint8Array[] {
+-  let messages = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages / 2 - reserved.length;
+-  let bytes = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes / 2 - reserved.reduce((total, message) => total + message.byteLength, 0);
+-  const within: Uint8Array[] = [];
+-  for (const message of localOnlyBackbone(state)) {
+-    if (messages < 1 || message.byteLength > bytes) break;
+-    messages -= 1;
+-    bytes -= message.byteLength;
+-    within.push(message);
+-  }
+-  return within;
+-}
+-
+-export function emitLocalOnly(state: ArtifactState): void {
+-  for (const message of localOnlyBackbone(state)) emitEvent(state, { kind: "documentBackbone", message });
+-}
+-
+ export function documentBackboneMessageFromDomain(state: ArtifactState, envelopes: readonly MutationEnvelope[]): Uint8Array {
+   return documentBackboneMessage(envelopes.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope ?? exactWireEnvelope(toWireEnvelope(envelope, nextWireTimestamp(state)))));
+ }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts	2026-12-23 17:34:06
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts	2026-12-23 18:57:34
+@@ -4,10 +4,10 @@
+ import type { ExactWireMutationEnvelope, MutationEnvelope } from "@semio-tech/framework-replication";
+ import { acceptBrowserSessionAuthority, browserSessionAuthority, hubSessionCapability, hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
+ import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
+-import { documentBackboneMessageFromDomain, emitLocalOnly, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
++import { documentBackboneMessageFromDomain, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
+ import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+ import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts";
+-import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
++import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, refusesUnshareable, rejectUnshareable, rememberRefused, restoreToOutbox } from "../🟦️.ts";
+ import { restoreAtomicHubEdit } from "../../📦️atomic-hub-group/🟦️.ts";
+ import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
+ import { setStatus, folderBinding } from "../../🚦️document-status/🟦️.ts";
+@@ -69,21 +69,36 @@
+   return edits;
+ }
+ 
++/** 🚫️ Takes out what an earlier build kept back and whatever builds on it, an atomic group as a whole; all of it stays
++ * stored and is reported once. */
++function withoutRefused(state: ArtifactState, records: readonly DurableRecord[]): readonly DurableRecord[] {
++  const exact = (record: DurableRecord) => (record.payload as { exact?: ExactWireMutationEnvelope }).exact;
++  const units = new Map<string, DurableRecord[]>();
++  for (const record of records) {
++    const unit = (record.payload as { group?: Group }).group?.id ?? record.id;
++    units.set(unit, [...(units.get(unit) ?? []), record]);
++  }
++  const kept = records.filter(record => (record.payload as { localOnly?: true }).localOnly === true);
++  rememberRefused(state, kept.map(record => exact(record)!));
++  const refused = new Set(kept);
++  for (const members of units.values()) {
++    if (members.some(record => refused.has(record)) || refusesUnshareable(state, members.flatMap(record => exact(record) ?? []))) for (const record of members) refused.add(record);
++  }
++  if (refused.size) {
++    rejectUnshareable(state, refused.size, [...refused].reduce((sum, record) => sum + (exact(record)?.diff.payload.byteLength ?? 0), 0));
++  }
++  return records.filter(record => !refused.has(record));
++}
++
+ async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored> {
+   const records = await durableOutboxBound(state)!.adopt().catch(error => {
+     console.error("[backbone-worker] the durable outbox could not be read", state.config.documentId, error);
+     setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+     return [];
+   });
+-  const held = records.filter(record => (record.payload as { localOnly?: true }).localOnly === true);
+-  for (const record of held) {
+-    state.localOnly.set(record.id, (record.payload as { exact: ExactWireMutationEnvelope }).exact);
+-    if (replayed) state.ingestedMutationIds.add(record.id);
+-  }
+-  if (held.length) setStatus(state, { localOnly: state.localOnly.size });
+-  if (held.length && !replayed) emitLocalOnly(state);
+-  const singles = restoreToOutbox(state, records.filter(record => !held.includes(record) && !(record.payload as { group?: Group }).group).map(record => revive(state, record)), replayed);
+-  const edits = restoreEdits(state, records, replayed);
++  const sharable = withoutRefused(state, records);
++  const singles = restoreToOutbox(state, sharable.filter(record => !(record.payload as { group?: Group }).group).map(record => revive(state, record)), replayed);
++  const edits = restoreEdits(state, sharable, replayed);
+   if (singles.length || edits.length) setStatus(state, { pendingMutations: state.pendingMutations.length });
+   return { singles, edits };
+ }
+@@ -108,7 +123,6 @@
+   while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
+   if (state.docAbort.signal.aborted) return;
+   const { singles, edits } = await adopt(state, true);
+-  emitLocalOnly(state);
+   if (singles.length) emitEvent(state, { kind: "documentBackbone", message: documentBackboneMessageFromDomain(state, singles) });
+   for (const message of edits.flatMap(atomicEditBackbone)) emitEvent(state, { kind: "documentBackbone", message });
+ }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts	2026-12-23 18:57:34
+@@ -1,4 +1,4 @@
+-import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, isShareableOperation } from "@semio-tech/framework-replication";
++import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_RETENTION_LIMITS, isShareableOperation } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
+ import type { CommandAckOutcome } from "../../../../🟦️";
+ import { localCommandRejectionV1 } from "../../../../🟦️";
+@@ -12,8 +12,6 @@
+ import { atomicHubBarrier, atomicHubRows, flushPendingAtomicHubGroup, madeOrder, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+ import { hubImagesHeld } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
+ import { submitHubBatch } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
+-import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+-import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+ 
+ const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
+ /** 🔂️ Envelopes restored from disk: the hub may already hold any of them. */
+@@ -154,6 +152,29 @@
+   emitEvent(state, { kind: "commandOutcome", batchId, outcome });
+ }
+ 
++/** 🚫️ Terminal local rejection of edits the hub can never take; nothing of them is queued, stored or sent. */
++export function rejectUnshareable(state: ArtifactState, envelopes: number, bytes: number): void {
++  rejectLocally(state, localCommandRejectionV1("local.too-large-to-share", "the edit is too large for a shared document", { envelopes, bytes, limit: DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES }));
++}
++
++/** 🚫️ Whether a batch of a shared document is refused as a whole: it holds an operation above the sharing limit, or it
++ * builds on a refused one (causally or in the same transaction). A refused batch is remembered. The TS twin of the Rust
++ * `UnshareableEdits::refuses`. */
++export function refusesUnshareable(state: ArtifactState, envelopes: readonly ExactWireMutationEnvelope[]): boolean {
++  const { ids, transactions } = state.refusedEdits;
++  const refused = envelopes.some((envelope) => !isShareableOperation(envelope) || envelope.dependencies.some((dependency) => ids.has(dependency)) || (envelope.transaction !== null && transactions.has(envelope.transaction.id)));
++  if (refused) rememberRefused(state, envelopes);
++  return refused;
++}
++
++/** 🧠️ Remembers edits that are not shared, so that what builds on them is refused too. */
++export function rememberRefused(state: ArtifactState, envelopes: readonly ExactWireMutationEnvelope[]): void {
++  for (const envelope of envelopes) {
++    state.refusedEdits.ids.add(envelope.mutation_id);
++    if (envelope.transaction !== null) state.refusedEdits.transactions.add(envelope.transaction.id);
++  }
++}
++
+ /** 🚫️ Terminal local rejection for a verified viewer-only execution target. */
+ export function rejectReadOnlyExecutionTarget(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
+   rejectLocally(state, localCommandRejectionV1("local.read-only", "execution target is read-only", { envelopes: envelopes.length }));
+@@ -172,7 +193,7 @@
+ }
+ 
+ export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
+-  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)).filter((id) => !state.localOnly.has(id)));
++  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)));
+   let releasedBytes = 0;
+   let releasedMessages = 0;
+   for (const envelope of envelopes) {
+@@ -204,42 +225,6 @@
+   return left.document_id === right.document_id && left.head_edit_ordinal === right.head_edit_ordinal && left.head_edit_id === right.head_edit_id && left.last_commit_seq === right.last_commit_seq && equalByteArrays(left.chain_hash, right.chain_hash);
+ }
+ 
+-/** 🏠️ Takes out of one authored batch what other people cannot receive — all of it once any operation is too large to be
+- * shared or depends on a kept one, since a batch is one edit — and keeps it on this device: in the durable outbox, never sent, counted as `localOnly` in the status.
+- * Answers what the hub gets. The TS twin of the Rust actors' `withhold_unshareable`. */
+-export function withholdUnshareable(state: ArtifactState, envelopes: readonly MutationEnvelope[]): readonly MutationEnvelope[] {
+-  if (hubBinding(state.config) === null) return envelopes;
+-  const shared: MutationEnvelope[] = [];
+-  const held: MutationEnvelope[] = [];
+-  const stored: ExactWireMutationEnvelope[] = [];
+-  const whole = envelopes.some((envelope) => {
+-    const exact = state.exactLocalEnvelopes.get(envelope)?.envelope;
+-    return exact !== undefined && (!isShareableOperation(exact) || exact.dependencies.some((dependency) => state.localOnly.has(dependency)));
+-  });
+-  for (const envelope of envelopes) {
+-    const retained = state.exactLocalEnvelopes.get(envelope);
+-    if (retained === undefined || !whole) {
+-      shared.push(envelope);
+-      continue;
+-    }
+-    state.localOnly.set(retained.envelope.mutation_id, retained.envelope);
+-    state.pendingDocumentBackboneBytes -= retained.bytes;
+-    state.pendingDocumentBackboneMessages -= retained.messages;
+-    state.exactLocalEnvelopes.set(envelope, { envelope: retained.envelope, bytes: 0, messages: 0 });
+-    held.push(envelope);
+-    stored.push(retained.envelope);
+-  }
+-  if (held.length === 0) return envelopes;
+-  const writer = durableWriters.get(state);
+-  writer?.append(stored.map((exact) => ({ id: exact.mutation_id, dependencies: exact.dependencies, payload: { exact, localOnly: true } })));
+-  if (writer !== undefined && folderBinding(state.config) === null) {
+-    const stays = new Set(held);
+-    state.pendingMutations = state.pendingMutations.filter((envelope) => !stays.has(envelope));
+-  }
+-  setStatus(state, { localOnly: state.localOnly.size, pendingMutations: state.pendingMutations.length });
+-  return shared;
+-}
+-
+ export function queueOutbox(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
+   const queued = new Set(state.outbox.map((envelope) => envelope.id));
+   for (const envelope of envelopes) {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts	1970-01-01 01:00:00
+@@ -1,133 +0,0 @@
+-/** 🏠️ LAW: an operation too large to be shared stays with its author — saved, counted, restored after a reload — while
+- * everything others can receive still reaches the hub. Run against the worker's own port, outbox and restore code.
+- * @see ../../🟦️.ts */
+-import { afterAll, beforeAll, expect, test } from "bun:test";
+-import { decodeDocumentBackboneEnvelopeBatchExact, decodeLocalDocumentBackboneBatch, encodeDocumentBackboneEnvelopeBatchExact, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } from "@semio-tech/framework-replication";
+-import { decodeBackboneMessage, encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+-import { IndexedDbDouble } from "../../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+-import { handleLocalMsg } from "../../../♻️artifact-lifecycle/🟦️.ts";
+-import { setWorkerPostTestSink, type ArtifactState } from "../../../🧾️document-state/🟦️.ts";
+-import { emitLocalOnly } from "../../../🌉️wire-bridge/🟦️.ts";
+-import { notSharedTextV1 } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+-import { restoreHubOutbox } from "../../🔁️restore/🟦️.ts";
+-import { authorityBody, openTab, signIn, type Tab } from "../🧰️harness/🟦️.ts";
+-import fixture from "../../../../🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json";
+-
+-const held = new Set<string>();
+-const locks = {
+-  async request(name: string, body: () => Promise<unknown>) {
+-    held.add(name);
+-    try {
+-      return await body();
+-    } finally {
+-      held.delete(name);
+-    }
+-  },
+-  async query() {
+-    return { held: [...held].map((name) => ({ name })) };
+-  },
+-};
+-const double = new IndexedDbDouble();
+-const original = { fetch: globalThis.fetch, indexedDB: globalThis.indexedDB, locks: navigator.locks };
+-beforeAll(() => {
+-  globalThis.indexedDB = { open: (name: string, version: number) => double.factory.open(name, version) } as IDBFactory;
+-  Object.defineProperty(navigator, "locks", { configurable: true, value: locks });
+-  globalThis.fetch = (async () => new Response(authorityBody("author"))) as unknown as typeof fetch;
+-  signIn();
+-});
+-afterAll(() => {
+-  setWorkerPostTestSink(null);
+-  globalThis.fetch = original.fetch;
+-  globalThis.indexedDB = original.indexedDB;
+-  Object.defineProperty(navigator, "locks", { configurable: true, value: original.locks });
+-});
+-
+-const row = (edit: (typeof fixture.edits)[number]) => ({ mutation_id: edit.id, document_id: "document", actor: "hub.v1.person", dependencies: edit.dependencies as string[], observed: null, target: [], diff: { schema: "fixture.schema", payload: new Uint8Array(edit.payloadBytes).fill(7) }, inverse: { schema: "fixture.schema", payload: new Uint8Array() }, timestamp: { actor: 1n, physical_ms: 1n, logical: 0n }, transaction: null, verb: null, line: null });
+-const author = (state: ArtifactState, edit: (typeof fixture.edits)[number]) => handleLocalMsg(state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact([row(edit)]) }) });
+-const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
+-const shared = fixture.edits.filter((edit) => edit.shared).map((edit) => edit.id);
+-const kept = fixture.edits.filter((edit) => !edit.shared).map((edit) => edit.id);
+-
+-async function drain(tab: Tab): Promise<string[]> {
+-  const received: string[] = [];
+-  while (tab.inFlight().length > 0) {
+-    received.push(...tab.inFlight().map((operation) => operation.id));
+-    await tab.acknowledge();
+-    await tab.settled();
+-    await turn();
+-  }
+-  return received;
+-}
+-
+-test("the limit is the one the hub enforces", () => {
+-  expect(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES).toBe(fixture.operationMaximumPayloadBytes);
+-  for (const edit of fixture.edits.filter((entry) => entry.dependencies.length === 0)) {
+-    const batch = encodeDocumentBackboneEnvelopeBatchExact([row(edit)]);
+-    if (edit.shared) expect(decodeDocumentBackboneEnvelopeBatchExact(batch)).toHaveLength(1);
+-    else expect(() => decodeDocumentBackboneEnvelopeBatchExact(batch)).toThrow("payload-bytes");
+-    expect(decodeLocalDocumentBackboneBatch(batch)[0]!.diff.payload).toHaveLength(edit.payloadBytes);
+-  }
+-});
+-
+-test("others receive every edit but the oversized one, and the author keeps it across a reload", async () => {
+-  const first = openTab();
+-  await first.online();
+-  for (const edit of fixture.edits) await author(first.state, edit);
+-  await first.settled();
+-  await turn();
+-
+-  expect(await drain(first)).toEqual(shared);
+-  expect([...first.state.localOnly.keys()]).toEqual(kept);
+-  expect(first.state.status.localOnly).toBe(kept.length);
+-  expect(first.state.pendingMutations).toHaveLength(0);
+-  expect(first.state.pendingDocumentBackboneBytes).toBe(0);
+-  expect(notSharedTextV1(first.state.status, "en")).toBe("This image is too large to be shared, it is only saved here.");
+-  expect(notSharedTextV1(first.state.status, "de")).toBe("Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert.");
+-  expect(double.rows("semio-outbox", "entries").map((entry) => entry.id)).toEqual(kept);
+-  await first.close();
+-
+-  const second = openTab();
+-  const delivered: string[] = [];
+-  setWorkerPostTestSink((message) => {
+-    if (message.kind !== "event" || message.event.kind !== "documentBackbone") return;
+-    const decoded = decodeBackboneMessage(message.event.message);
+-    if (decoded.kind === "mutations") delivered.push(...decodeLocalDocumentBackboneBatch(decoded.envelopes).map((envelope) => envelope.mutation_id));
+-  });
+-  await second.online();
+-  await second.settled();
+-
+-  expect([...second.state.localOnly.keys()]).toEqual(kept);
+-  expect(second.state.status.localOnly).toBe(kept.length);
+-  expect(second.inFlight()).toEqual([]);
+-  expect(second.state.outbox).toHaveLength(0);
+-  emitLocalOnly(second.state);
+-  expect(delivered).toEqual(kept);
+-  await second.close();
+-
+-  delivered.length = 0;
+-  const third = openTab();
+-  setWorkerPostTestSink((message) => {
+-    if (message.kind !== "event" || message.event.kind !== "documentBackbone") return;
+-    const decoded = decodeBackboneMessage(message.event.message);
+-    if (decoded.kind === "mutations") delivered.push(...decodeLocalDocumentBackboneBatch(decoded.envelopes).map((envelope) => envelope.mutation_id));
+-  });
+-  await restoreHubOutbox(third.state, false);
+-  expect(delivered).toEqual(kept);
+-  await third.close();
+-});
+-
+-test("a batch is one edit: with one oversized operation none of it is sent", async () => {
+-  const tab = openTab();
+-  await tab.online();
+-  const [small, large] = [fixture.edits.find((edit) => edit.shared)!, fixture.edits.find((edit) => !edit.shared)!];
+-  const batch = [{ ...small, id: "batch-small" }, { ...large, id: "batch-large" }];
+-  await handleLocalMsg(tab.state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(batch.map(row)) }) });
+-  await tab.settled();
+-  await turn();
+-
+-  expect(tab.inFlight()).toEqual([]);
+-  expect([...tab.state.localOnly.keys()].slice(-2)).toEqual(["batch-small", "batch-large"]);
+-  expect(tab.state.pendingDocumentBackboneBytes).toBe(0);
+-  expect(tab.state.pendingDocumentBackboneMessages).toBe(0);
+-  await tab.close();
+-});
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚫️unshareable-edit/🟦️.test.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚫️unshareable-edit/🟦️.test.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚫️unshareable-edit/🟦️.test.ts	1970-01-01 01:00:00
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🚫️unshareable-edit/🟦️.test.ts	2026-12-23 18:57:34
+@@ -0,0 +1,158 @@
++/** 🚫️ LAW: a shared document refuses an edit too large for the hub at once and takes it back, keeps nothing of it, and sends
++ * everything else; a folder document takes it. Run against the worker's own port, outbox and restore code.
++ * @see ../../🟦️.ts */
++import { afterAll, beforeAll, expect, test } from "bun:test";
++import { decodeDocumentBackboneEnvelopeBatchExact, decodeLocalDocumentBackboneBatch, encodeDocumentBackboneEnvelopeBatchExact, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } from "@semio-tech/framework-replication";
++import { decodeBackboneMessage, encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { IndexedDbDouble } from "../../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
++import { handleLocalMsg } from "../../../♻️artifact-lifecycle/🟦️.ts";
++import { setWorkerPostTestSink, type ArtifactState } from "../../../🧾️document-state/🟦️.ts";
++import { sharedImageWarningV1 } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
++import { authorityBody, openTab, signIn, type Tab } from "../🧰️harness/🟦️.ts";
++import fixture from "../../../../🔄️sync/🧪️tests/🧫️fixtures/🧫️unshareable-edit/🔣️.json";
++
++const held = new Set<string>();
++const locks = {
++  async request(name: string, body: () => Promise<unknown>) {
++    held.add(name);
++    try {
++      return await body();
++    } finally {
++      held.delete(name);
++    }
++  },
++  async query() {
++    return { held: [...held].map((name) => ({ name })) };
++  },
++};
++const double = new IndexedDbDouble();
++const original = { fetch: globalThis.fetch, indexedDB: globalThis.indexedDB, locks: navigator.locks };
++beforeAll(() => {
++  globalThis.indexedDB = { open: (name: string, version: number) => double.factory.open(name, version) } as IDBFactory;
++  Object.defineProperty(navigator, "locks", { configurable: true, value: locks });
++  globalThis.fetch = (async () => new Response(authorityBody("author"))) as unknown as typeof fetch;
++  signIn();
++});
++afterAll(() => {
++  setWorkerPostTestSink(null);
++  globalThis.fetch = original.fetch;
++  globalThis.indexedDB = original.indexedDB;
++  Object.defineProperty(navigator, "locks", { configurable: true, value: original.locks });
++});
++
++type Edit = Readonly<{ id: string; payloadBytes: number; dependencies: readonly string[]; transaction: string | null }>;
++const edits = fixture.batches.flatMap((batch) => batch.edits as Edit[]);
++const ids = (refused: boolean) => fixture.batches.filter((batch) => batch.refused === refused).flatMap((batch) => batch.edits.map((edit) => edit.id));
++const row = (edit: Edit) => ({ mutation_id: edit.id, document_id: "document", actor: "hub.v1.person", dependencies: [...edit.dependencies], observed: null, target: [], diff: { schema: "fixture.schema", payload: new Uint8Array(edit.payloadBytes).fill(7) }, inverse: { schema: "fixture.schema", payload: new Uint8Array() }, timestamp: { actor: 1n, physical_ms: 1n, logical: 0n }, transaction: edit.transaction === null ? null : { id: edit.transaction, tool: "fixture#import" }, verb: null, line: null });
++const author = (state: ArtifactState, batch: readonly Edit[]) => handleLocalMsg(state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(batch.map(row)) }) });
++const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
++const stored = () => double.rows("semio-outbox", "entries").map((entry) => entry.id);
++
++function observe() {
++  const retracted: string[] = [];
++  const rejected: string[] = [];
++  setWorkerPostTestSink((message) => {
++    if (message.kind !== "event") return;
++    if (message.event.kind === "commandOutcome" && message.event.outcome.kind === "rejected") rejected.push(message.event.outcome.code);
++    if (message.event.kind !== "documentBackbone") return;
++    const decoded = decodeBackboneMessage(message.event.message);
++    if (decoded.kind === "retract") retracted.push(...decoded.mutationIds);
++  });
++  return { retracted, rejected };
++}
++
++async function drain(tab: Tab): Promise<string[]> {
++  const received: string[] = [];
++  while (tab.inFlight().length > 0) {
++    received.push(...tab.inFlight().map((operation) => operation.id));
++    await tab.acknowledge();
++    await tab.settled();
++    await turn();
++  }
++  return received;
++}
++
++test("the limit is the one the hub enforces, and the device's own port takes what the hub would not", () => {
++  expect(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES).toBe(fixture.operationMaximumPayloadBytes);
++  for (const edit of edits) {
++    const batch = encodeDocumentBackboneEnvelopeBatchExact([row(edit)]);
++    if (edit.payloadBytes <= fixture.operationMaximumPayloadBytes) expect(decodeDocumentBackboneEnvelopeBatchExact(batch)).toHaveLength(1);
++    else expect(() => decodeDocumentBackboneEnvelopeBatchExact(batch)).toThrow("payload-bytes");
++    expect(decodeLocalDocumentBackboneBatch(batch)[0]!.diff.payload).toHaveLength(edit.payloadBytes);
++  }
++});
++
++test("a shared document refuses the oversized edit whole, takes it back and sends everything else", async () => {
++  const tab = openTab();
++  await tab.online();
++  const seen = observe();
++  for (const batch of fixture.batches) await author(tab.state, batch.edits as Edit[]);
++  await tab.settled();
++  await turn();
++
++  expect(await drain(tab)).toEqual(ids(false));
++  expect(seen.retracted).toEqual(ids(true));
++  expect(seen.rejected).toEqual(fixture.batches.filter((batch) => batch.refused).map(() => "local.too-large-to-share"));
++  expect(tab.state.pendingMutations).toHaveLength(0);
++  expect(tab.state.pendingDocumentBackboneBytes).toBe(0);
++  expect(tab.state.pendingDocumentBackboneMessages).toBe(0);
++  expect(stored()).toEqual([]);
++  await tab.close();
++
++  const again = openTab();
++  const reloaded = observe();
++  await again.online();
++  await again.settled();
++  expect([again.inFlight(), again.state.outbox, reloaded.rejected]).toEqual([[], [], []]);
++  await again.close();
++});
++
++test("a folder document takes the oversized edit", async () => {
++  const tab = openTab();
++  tab.state.config = { ...tab.state.config, bindings: [{ kind: "folder", dataClass: "persistedLocalOnly", path: "/documents" }] } as ArtifactState["config"];
++  const seen = observe();
++  await author(tab.state, [edits.find((edit) => edit.id === "above-the-limit")!]);
++  expect(seen.rejected).toEqual([]);
++  expect(seen.retracted).toEqual([]);
++  expect(tab.state.pendingMutations).toHaveLength(1);
++  await tab.close();
++});
++
++test("an entry an earlier build kept back and what builds on it are told, left stored and never sent", async () => {
++  const first = openTab();
++  await first.online();
++  await author(first.state, [edits[0]!]);
++  await author(first.state, [{ id: "queued-on-it", payloadBytes: 16, dependencies: [edits[0]!.id], transaction: null }]);
++  await first.settled();
++  const entry = [...(double as unknown as { databases: Map<string, { tables: Map<string, { rows: Map<unknown, { id: string; payload: object }> }> }> }).databases.get("semio-outbox")!.tables.get("entries")!.rows.values()][0]!;
++  entry.payload = { ...entry.payload, localOnly: true };
++  await first.close();
++
++  const second = openTab();
++  const seen = observe();
++  await second.online();
++  await second.settled();
++  expect(seen.rejected).toEqual(["local.too-large-to-share"]);
++  expect(second.inFlight()).toEqual([]);
++  expect(second.state.pendingMutations).toHaveLength(0);
++  await author(second.state, [{ id: "a-checkpoint", payloadBytes: 16, dependencies: [entry.id], transaction: null }]);
++  await author(second.state, [{ id: "unrelated", payloadBytes: 16, dependencies: [], transaction: null }]);
++  await second.settled();
++  await turn();
++  expect(await drain(second)).toEqual(["unrelated"]);
++  expect(seen.rejected).toEqual(["local.too-large-to-share", "local.too-large-to-share"]);
++  expect(stored()).toEqual([entry.id, "queued-on-it"]);
++  await second.close();
++});
++
++test("an import into a shared document is warned about before the work", async () => {
++  for (const image of fixture.images) {
++    const file = new Blob([new Uint8Array(1)], { type: "image/png" });
++    for (const locale of ["en", "de"]) {
++      const warning = await sharedImageWarningV1([file], fixture.operationMaximumPayloadBytes, locale, async () => image);
++      expect(warning === null).toBe(!image.warns);
++      if (warning !== null) expect(warning).toContain(locale === "de" ? "geteiltes Dokument" : "shared document");
++    }
++  }
++  expect(await sharedImageWarningV1([new Blob(["a"], { type: "text/plain" })], 1, "en", async () => ({ width: 9, height: 9 }))).toBeNull();
++});
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts	2026-12-23 17:45:26
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚀️artifact-bootstrap/🟦️.ts	2026-12-23 18:29:56
+@@ -17,7 +17,7 @@
+ import { ARTIFACT_BOOTSTRAP_DEADLINE_MS } from "../⚙️constants/🟦️.ts";
+ import { type ExecutionTargetReadControl, emitExecutionTargetStatus, executionTargetHex, forgetMountedDocument, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
+ import { VerifiedColdDocumentPair, verifiedColdDocumentPairMintToken } from "../🧊️cold-pair/🟦️.ts";
+-import { documentBackboneMessageFromDomain, emitLocalOnly, emitMutationEvent, localOnlyBackboneWithin, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
++import { documentBackboneMessageFromDomain, emitMutationEvent, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
+ import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
+ import { folderBinding, setRemote } from "../🚦️document-status/🟦️.ts";
+ import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
+@@ -305,8 +305,7 @@
+       coldOwner.assertCurrent();
+       const reservation = state.browserActorReservation;
+       if (reservation === null) throw new Error("artifact bootstrap missing browser actor reservation");
+-      const unsent = [...(state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)]), ...atomicHubBackbone(state)];
+-      const retainedBackbone = [...localOnlyBackboneWithin(state, [...reservation.retainedBeforeBinding(), ...unsent]), ...unsent];
++      const retainedBackbone = [...(state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)]), ...atomicHubBackbone(state)];
+       await reservation.installColdPair(coldOwner, retainedBackbone);
+       owner.assertCurrent();
+       coldOwner.assertCurrent();
+@@ -316,7 +315,6 @@
+       emitEvent(state, { kind: "documentArchiveReplaced", archive });
+     }
+     owner.assertCurrent();
+-    if (coldOwner === null) emitLocalOnly(state);
+     if (state.outbox.length > 0 && coldOwner === null) {
+       emitMutationEvent(state, [...state.outbox]);
+       owner.assertCurrent();
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛰️hub-relay/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛰️hub-relay/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛰️hub-relay/🟦️.ts	2026-12-23 17:20:48
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛰️hub-relay/🟦️.ts	2026-12-23 18:29:56
+@@ -1,7 +1,7 @@
+ import type { ClientFrame, WireLane, MutationEnvelope } from "@semio-tech/framework-replication";
+ import { encodeClientFrame } from "@semio-tech/framework-replication";
+ import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
+-import { flushMutationsToHubIfReady, queueOutbox, rejectReadOnlyExecutionTarget, releaseDocumentBackboneOwnership, returnToOutboxFront, withholdUnshareable } from "../📮️hub-outbox/🟦️.ts";
++import { flushMutationsToHubIfReady, queueOutbox, rejectReadOnlyExecutionTarget, releaseDocumentBackboneOwnership, returnToOutboxFront } from "../📮️hub-outbox/🟦️.ts";
+ import { setStatus } from "../🚦️document-status/🟦️.ts";
+ 
+ export function sendWireFrame(state: ArtifactState, frame: ClientFrame, lane: WireLane): void {
+@@ -50,6 +50,6 @@
+     rejectReadOnlyExecutionTarget(state, envelopes);
+     return;
+   }
+-  queueOutbox(state, withholdUnshareable(state, envelopes));
++  queueOutbox(state, envelopes);
+   flushMutationsToHubIfReady(state);
+ }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts	2026-12-23 03:01:26
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts	2026-12-23 18:29:56
+@@ -12,29 +12,34 @@
+ import { takeCommittedAtomicHubRows } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+ import { forgetHeldImages, noteImagesAccepted, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
+ 
++/** 🔙️ Takes operations back out of whichever instance holds the live document — the verified browser actor or the Shell's
++ * local one — which replays what remains. */
++export async function retractFromProgram(state: ArtifactState, mutationIds: readonly string[]): Promise<void> {
++  const retraction = encodeBackboneMessage({ kind: "retract", mutationIds: [...mutationIds] }),
++    reservation = state.browserActorReservation;
++  if (reservation === null) {
++    if (hubBinding(state.config)) emitEvent(state, { kind: "documentBackbone", message: retraction });
++    return;
++  }
++  try {
++    await reservation.receiveBackbone(retraction);
++  } catch (error) {
++    console.error("[backbone-worker] the browser actor child refused a retraction; reopening from the last confirmed state", state.config.documentId, error);
++    requestDocumentActorRecoveryV1(state, "inbound-frame");
++  }
++}
++
+ /** 🔁️ Applies the hub's correction of one of this human's refused or transformed batches: the batch is withdrawn by its ids
+- * from whichever instance holds the live document — the verified browser actor or the Shell's local one — and that instance
+- * replays what remains. A transformed batch is then followed by the hub's replacement; a browser actor takes it by
++ * from the live document. A transformed batch is then followed by the hub's replacement; a browser actor takes it by
+  * rebootstrapping from the hub's authoritative pair, on which the batches queued behind it replay. */
+ async function applyAckCorrection(state: ArtifactState, withdrawn: readonly string[], replacement: MutationEnvelope | null): Promise<void> {
+   if (withdrawn.length === 0) return;
+-  const retraction = encodeBackboneMessage({ kind: "retract", mutationIds: [...withdrawn] }),
+-    reservation = state.browserActorReservation;
+-  if (reservation !== null) {
+-    if (replacement !== null) {
+-      await requireArtifactRebootstrap(state);
+-      return;
+-    }
+-    try {
+-      await reservation.receiveBackbone(retraction);
+-    } catch (error) {
+-      console.error("[backbone-worker] the browser actor child refused a retraction; reopening from the last confirmed state", state.config.documentId, error);
+-      requestDocumentActorRecoveryV1(state, "inbound-frame");
+-    }
++  if (state.browserActorReservation !== null && replacement !== null) {
++    await requireArtifactRebootstrap(state);
+     return;
+   }
+-  if (hubBinding(state.config)) emitEvent(state, { kind: "documentBackbone", message: retraction });
+-  if (replacement !== null) emitMutationEvent(state, [replacement]);
++  await retractFromProgram(state, withdrawn);
++  if (state.browserActorReservation === null && replacement !== null) emitMutationEvent(state, [replacement]);
+ }
+ 
+ /** 🕸️ The queued envelopes that depend, directly or through one another, on one of `refused`: an undo, commit or
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts	2026-12-23 18:30:46
+@@ -46,9 +46,9 @@
+             if (this.session.localEffectFailure !== null) throw this.session.localEffectFailure;
+             const priorBytes = this.session.artifact.pendingDocumentBackboneBytes,
+               priorMessages = this.session.artifact.pendingDocumentBackboneMessages,
+-              priorKept = this.session.artifact.localOnly?.size;
++              priorRefused = this.session.artifact.refusedEdits.ids.size;
+             await handleLocalMsg(this.session.artifact, { kind: "documentBackbone", message: payload });
+-            if ((this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) && this.session.artifact.localOnly?.size === priorKept) throw new Error("actor-document-port.admission-refused");
++            if ((this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) && this.session.artifact.refusedEdits.ids.size === priorRefused) throw new Error("actor-document-port.admission-refused");
+           });
+           this.session.localEffectTail = work.then(
+             () => {},
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts	2026-12-23 17:45:26
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts	2026-12-23 18:29:56
+@@ -107,8 +107,6 @@
+ 
+   reserve(): Promise<void> { return this.hub.activation.reserve(); }
+   activate(socket: WebSocket): Promise<void> { return this.hub.activation.activate(socket); }
+-  /** 📥️ The messages still waiting for the actor to be bound. */
+-  retainedBeforeBinding(): readonly Uint8Array[] { return this.hub.session.pendingBackboneBeforeBinding; }
+   installColdPair(owner: VerifiedColdDocumentPair, retainedBackbone?: readonly Uint8Array[]): Promise<void> { return this.hub.coldPair.installColdPair(owner, retainedBackbone); }
+   refreshHostView(): void { this.hub.session.observeHostWindowRoster(); return this.hub.surfaces.refreshHostView(); }
+   bindApprovalUndoIfMounted(): void { return this.hub.surfaces.bindApprovalUndoIfMounted(); }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts	2026-12-23 17:20:48
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts	2026-12-23 18:29:56
+@@ -83,8 +83,8 @@
+    * their unapplied batch back at the FRONT; {@link flushMutationsToHubIfReady} drains it one bounded
+    * batch at a time — this is the "flushed on reconnect" half of finding 5. */
+   outbox: MutationEnvelope[];
+-  /** 🏠️ Operations too large to be shared, by operation id: kept on this device, never sent to the hub. */
+-  localOnly: Map<string, ExactWireMutationEnvelope>;
++  /** 🚫️ The operations and transactions refused as too large for a shared document; whatever builds on one is refused too. */
++  refusedEdits: Readonly<{ ids: Set<string>; transactions: Set<string> }>;
+   pendingMutations: MutationEnvelope[];
+   /** 🪢️ Exact causal bytes retained beside bound-port mutations until their terminal Ack. */
+   exactLocalEnvelopes: WeakMap<MutationEnvelope, Readonly<{ envelope: ExactWireMutationEnvelope; bytes: number; messages: number }>>;
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs	2026-12-23 17:30:50
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs	2026-12-23 18:34:46
+@@ -111,8 +111,8 @@
+     pub artifact_bootstrap: Option<PendingWasmArtifactBootstrap>,
+     pub pending_batches: std::collections::HashMap<u64, Vec<MutationEnvelope>>,
+     pub outbox: Vec<MutationEnvelope>,
+-    /// 🏠️ Operations too large to be shared: never sent to the hub.
+-    pub local_only: Vec<MutationEnvelope>,
++    /// 🚫️ The edits refused as too large for a shared document.
++    pub unshareable: UnshareableEdits,
+     /// 🔁️ Every operation id this replica authored or applied — the echo filter ([`admit_remote_envelopes`]).
+     pub applied_op_ids: std::collections::HashSet<String>,
+     pub document_backbone_retention: DocumentBackboneRetentionV1,
+@@ -129,7 +129,7 @@
+     pub fn status(&self) -> ArtifactSyncStatus {
+         let pending_mutations = self.pending_batches.values().map(Vec::len).sum();
+         let acknowledged_head = if pending_mutations == 0 && self.outbox.is_empty() { self.server_frontier.as_ref().and_then(acknowledged_edited_head) } else { None };
+-        ArtifactSyncStatus { local_only: (!self.local_only.is_empty()).then_some(self.local_only.len()), persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty() && self.local_only.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None, blob_download: None }
++        ArtifactSyncStatus { persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None, blob_download: None }
+     }
+ 
+     pub fn set_remote_state(&mut self, state: RemoteState) {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs	2026-12-23 17:30:53
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs	2026-12-23 18:34:46
+@@ -266,7 +266,7 @@
+         artifact_bootstrap: None,
+         pending_batches: std::collections::HashMap::new(),
+         outbox: Vec::new(),
+-        local_only: Vec::new(),
++        unshareable: Default::default(),
+         applied_op_ids: std::collections::HashSet::new(),
+         document_backbone_retention: DocumentBackboneRetentionV1::default(),
+         next_batch_id: 0,
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs	2026-12-23 18:34:46
+@@ -14,13 +14,6 @@
+             return;
+         }
+         note_authored_envelopes(&mut self.applied_op_ids, envelopes);
+-        let shared = withhold_unshareable_edit(&mut self.local_only, envelopes);
+-        self.document_backbone_retention.release(&self.local_only);
+-        let envelopes = shared.as_ref();
+-        if envelopes.is_empty() {
+-            self.emit_status_if_changed();
+-            return;
+-        }
+         let Some(socket_actor) = self.socket_actor.as_ref() else {
+             self.queue_outbox(envelopes.iter().cloned());
+             return;
+@@ -52,7 +45,17 @@
+         self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalSocketFrameCeiling, "document socket frame exceeds the socket's ceiling", CommandRejectionDetail { envelopes: Some(local.len() as u64), ..CommandRejectionDetail::default() }));
+         if let Some(refusal) = refusal {
+             let _ = self.events.send(ArtifactEvent::Conflict(refusal));
++        }
++    }
++
++    /// 🚫️ Mirrors the native actor's `refuse_unshareable`.
++    async fn refuse_unshareable(&mut self, envelopes: &[MutationEnvelope]) -> bool {
++        if self.hub_base_url.is_none() || !self.unshareable.refuses(envelopes) {
++            return false;
+         }
++        let _ = self.deliver_retraction(envelopes.iter().map(|envelope| envelope.mutation_id.0.clone()).collect()).await;
++        self.reject_document_backbone(CommandAckOutcome::too_large_to_share(envelopes));
++        true
+     }
+ 
+     pub async fn relay_one_backbone(&mut self) -> Result<bool, semio_os_vcs::VcsError> {
+@@ -60,7 +63,9 @@
+         match message {
+             BackboneMessage::Mutations { envelopes } => {
+                 let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
+-                self.relay_operations(&envelopes).await;
++                if !self.refuse_unshareable(&envelopes).await {
++                    self.relay_operations(&envelopes).await;
++                }
+             }
+             BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } => {}
+             BackboneMessage::Member { .. } => return Err(semio_os_vcs::VcsError::Backbone("a composed member requires its exact member transport lane".into())),
+@@ -73,7 +78,7 @@
+         match message {
+             ArtifactActorMsg::LocalMutations { envelopes } => {
+                 let drained = self.relay_one_backbone().await.unwrap_or(false);
+-                if !drained && !envelopes.is_empty() {
++                if !drained && !envelopes.is_empty() && !self.refuse_unshareable(&envelopes).await {
+                     self.relay_operations(&envelopes).await;
+                 }
+             }
+@@ -89,6 +94,9 @@
+                         return;
+                     }
+                 };
++                if self.refuse_unshareable(&envelopes).await {
++                    return;
++                }
+                 if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
+                     self.reject_document_backbone(refusal);
+                     return;
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs	2026-12-23 18:34:46
+@@ -1,6 +1,6 @@
+ //! 🎬️ The browser document actor: one actor per open document on the page executor, its hub binding, and the browser `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{withhold_unshareable_edit, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactMailboxReceiver, ArtifactSyncStatus, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, DocumentSocket, DocumentSocketBinding, DocumentSocketDialer, DocumentSocketPoll, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, commands_frames_within, decode_document_backbone_message_exact, document_admission_refuses_access, document_link_terminal_message, document_pack_schema_hash, document_socket_authority_admits, document_socket_expectation, document_socket_hello, document_socket_protocols, frontier_reaches, hub_ws_url, note_authored_envelopes, presence_from_bytes, presence_to_bytes, rebootstrap_control, replica_hlc_seed, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{UnshareableEdits, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactMailboxReceiver, ArtifactSyncStatus, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, DocumentSocket, DocumentSocketBinding, DocumentSocketDialer, DocumentSocketPoll, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, commands_frames_within, decode_document_backbone_message_exact, document_admission_refuses_access, document_link_terminal_message, document_pack_schema_hash, document_socket_authority_admits, document_socket_expectation, document_socket_hello, document_socket_protocols, frontier_reaches, hub_ws_url, note_authored_envelopes, presence_from_bytes, presence_to_bytes, rebootstrap_control, replica_hlc_seed, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{OpBinary, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+ use tokio::sync::broadcast;
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📡️actor-message-bytes-status-and-events/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📡️actor-message-bytes-status-and-events/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📡️actor-message-bytes-status-and-events/🦀️.rs	2026-12-23 17:30:19
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📡️actor-message-bytes-status-and-events/🦀️.rs	2026-12-23 18:34:46
+@@ -188,14 +188,11 @@
+     /// 📥️ The download that held hub frames need before they can be applied.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub blob_download: Option<BlobUploadStatus>,
+-    /// 🏠️ Edits too large to be shared: saved on this device only, missing for everyone else; absent while there are none.
+-    #[value(default, skip_serializing_if = "Option::is_none")]
+-    pub local_only: Option<usize>,
+ }
+ 
+ impl Default for ArtifactSyncStatus {
+     fn default() -> Self {
+-        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }
++        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }
+     }
+ }
+ 
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs	2026-12-23 17:30:29
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs	2026-12-23 18:57:34
+@@ -63,7 +63,8 @@
+             upload_fault: None,
+             fetch: BlobFetch::default(),
+             held_back: false,
+-            local_only: Vec::new(),
++            unshareable: Default::default(),
++            folder_unshared: false,
+             held_roots: HashSet::new(),
+             missing_retries: 0,
+             payloads: Default::default(),
+@@ -154,10 +155,6 @@
+         }
+         let known = &self.known_op_ids;
+         self.outbox.retain(|envelope| !known.contains(&envelope.mutation_id.0));
+-        self.keep_local_only().await;
+-        if !self.local_only.is_empty() {
+-            self.emit(ArtifactEvent::RemoteMutations { envelopes: self.local_only.clone() });
+-        }
+         if !self.outbox.is_empty() {
+             self.emit(ArtifactEvent::RemoteMutations { envelopes: self.outbox.clone() });
+         }
+@@ -226,7 +223,7 @@
+             }
+             if self.unsaved.is_some() {
+                 let deadline = *self.close_drain_deadline.get_or_insert_with(|| Instant::now() + ARTIFACT_CLOSE_OUTBOX_DRAIN);
+-                let flushable = !self.folder_unread && !self.folder_diverged;
++                let flushable = !self.folder_unshared && !self.folder_unread && !self.folder_diverged;
+                 if flushable && Instant::now() < deadline {
+                     self.folder_retry_at = Some(Instant::now());
+                     self.retry_folder_write().await;
+@@ -377,7 +374,7 @@
+             match decoded {
+                 Ok((pack, spr, op_ids)) => {
+                     if self.hub_base_url.is_some() {
+-                        self.restore_local_only(&spr).await;
++                        self.keep_unshared_folder(&spr).await;
+                     }
+                     self.known_op_ids = op_ids;
+                     self.last_written_hash = Some(document_archive_hash(&bytes));
+@@ -402,7 +399,7 @@
+         match message {
+             ArtifactActorMsg::LocalMutations { envelopes } => {
+                 let drained = self.relay_one_backbone().await.unwrap_or(false);
+-                if !drained && !envelopes.is_empty() && self.admit_authored_images(&envelopes).await {
++                if !drained && !envelopes.is_empty() && !self.refuse_unshareable(&envelopes).await && self.admit_authored_images(&envelopes).await {
+                     self.persist_operations(&envelopes).await;
+                     self.relay_operations_to_hub(&envelopes).await;
+                 }
+@@ -420,7 +417,7 @@
+                         return false;
+                     }
+                 };
+-                if !self.admit_authored_images(&envelopes).await {
++                if self.refuse_unshareable(&envelopes).await || !self.admit_authored_images(&envelopes).await {
+                     return false;
+                 }
+                 if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
+@@ -480,7 +477,7 @@
+         match message {
+             BackboneMessage::Mutations { envelopes } => {
+                 let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
+-                if self.admit_authored_images(&envelopes).await {
++                if !self.refuse_unshareable(&envelopes).await && self.admit_authored_images(&envelopes).await {
+                     self.persist_operations(&envelopes).await;
+                     self.relay_operations_to_hub(&envelopes).await;
+                 }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs	2026-12-23 17:30:33
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs	2026-12-23 18:57:34
+@@ -19,7 +19,7 @@
+             return true;
+         }
+         let hash = document_archive_hash(archive);
+-        if self.folder_unread || self.folder_diverged {
++        if self.folder_unshared || self.folder_unread || self.folder_diverged {
+             self.folder_write_failures = self.folder_write_failures.max(1);
+             self.emit_status_if_changed().await;
+             return false;
+@@ -161,26 +161,20 @@
+         self.commit_archive(bytes, archive.parent_pack, archive.parent_spr).await;
+     }
+ 
+-    /// 🏠️ Reads back from a persisted log the operations that were too large to be shared.
+-    pub(super) async fn restore_local_only(&mut self, spr: &[u8]) {
++    /// 🫙️ A folder log of a hub document that still holds an edit too large to be shared (an earlier build kept it back) is
++    /// left as it is: nothing is written over it or read from it again, what builds on the edit is refused, and the author is
++    /// told.
++    pub(super) async fn keep_unshared_folder(&mut self, spr: &[u8]) {
+         let Ok(log) = spr_history(spr).await else { return };
+-        let Ok(mut events) = history_events_in_turn(&log, &self.document_id, &self.schema, self.actor_identity_grant) else { return };
+-        for envelope in &mut events {
+-            if envelope.timestamp == semio_os_spr::HybridLogicalTimestamp::new(0, 0) {
+-                envelope.timestamp = next_timestamp(self.hlc_seed, &mut self.hlc_counter).await;
+-            }
+-        }
+-        self.local_only.clear();
+-        withhold_unshareable(&mut self.local_only, &events);
+-    }
+-
+-    /// 🏠️ Puts the operations only this device holds back into a log the hub's pair just replaced.
+-    pub(super) async fn keep_local_only(&mut self) {
+-        if self.local_only.is_empty() {
++        let Ok(events) = history_events_in_turn(&log, &self.document_id, &self.schema, self.actor_identity_grant) else { return };
++        let unshared: Vec<MutationEnvelope> = events.into_iter().filter(|envelope| self.unshareable.refuses(std::slice::from_ref(envelope))).collect();
++        if unshared.is_empty() {
+             return;
+         }
+-        let held = self.local_only.clone();
+-        self.persist_operations(&held).await;
++        self.folder_unshared = true;
++        self.folder_diverged = true;
++        self.folder_write_failures = self.folder_write_failures.max(1);
++        self.reject_document_backbone(CommandAckOutcome::too_large_to_share(&unshared));
+     }
+ 
+     /// 🧬️ Adopts the store's genesis: an empty binding persists it as the document's See [design notes](README.md).
+@@ -271,6 +265,9 @@
+ 
+     /// 👁️ Re-reads the folder binding and classifies the change: append-only → `RemoteMutations`, See [design notes](README.md).
+     pub(super) async fn handle_external_change(&mut self) {
++        if self.folder_unshared {
++            return;
++        }
+         let read = match self.folder.as_ref() {
+             Some(folder) => folder.read_archive().await,
+             None => return,
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs	2026-12-23 18:34:46
+@@ -195,18 +195,22 @@
+         transition_refusal(&refused, reason)
+     }
+ 
++    /// 🚫️ Refuses a batch of a hub document the hub can never take, before any of it is persisted, retained or queued: the
++    /// store takes it back and the author is told.
++    pub(super) async fn refuse_unshareable(&mut self, envelopes: &[MutationEnvelope]) -> bool {
++        if self.hub_base_url.is_none() || !self.unshareable.refuses(envelopes) {
++            return false;
++        }
++        let _ = self.deliver_retraction(envelopes.iter().map(|envelope| envelope.mutation_id.0.clone()).collect()).await;
++        self.reject_document_backbone(CommandAckOutcome::too_large_to_share(envelopes));
++        true
++    }
++
+     pub(super) async fn relay_operations_to_hub(&mut self, envelopes: &[MutationEnvelope]) {
+         if envelopes.is_empty() {
+             return;
+         }
+         note_authored_envelopes(&mut self.applied_op_ids, envelopes);
+-        let shared = if self.hub_base_url.is_some() { withhold_unshareable_edit(&mut self.local_only, envelopes) } else { std::borrow::Cow::Borrowed(envelopes) };
+-        self.document_backbone_retention.release(&self.local_only);
+-        let envelopes = shared.as_ref();
+-        if envelopes.is_empty() {
+-            self.emit_status_if_changed().await;
+-            return;
+-        }
+         let Some(socket_actor) = self.socket_actor.as_ref() else {
+             self.queue_outbox(envelopes.iter().cloned());
+             return;
+@@ -327,8 +331,7 @@
+             None
+         };
+         let awaiting_hub = self.hub_base_url.is_some() && (pending_mutations > 0 || !self.outbox.is_empty());
+-        let local_only = (!self.local_only.is_empty()).then_some(self.local_only.len());
+-        ArtifactSyncStatus { local_only, persisted: !awaiting_hub && (folder_acknowledged || (hub_acknowledged && local_only.is_none())), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.payload_upload_status().or_else(|| self.blob_upload_status()), blob_download: self.payload_download_status() }
++        ArtifactSyncStatus { persisted: !awaiting_hub && (folder_acknowledged || hub_acknowledged), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.payload_upload_status().or_else(|| self.blob_upload_status()), blob_download: self.payload_download_status() }
+     }
+ 
+     pub async fn set_remote_state(&mut self, state: RemoteState) {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs	2026-12-23 17:30:25
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs	2026-12-23 18:34:46
+@@ -143,15 +143,16 @@
+     }
+ 
+     /// 🗃️ Persists one exact versioned recursive-document archive and its root text mirrors.
+-    pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<(), String> {
++    pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<Vec<u8>, String> {
+         let archive = semio_os_spr::decode_document_archive_bytes(archive_bytes).await.map_err(|error| error.to_string())?;
+         match self {
+-            FolderEndpoint::EventLog { storage, document_id, schema } => storage.write_archive(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),
++            FolderEndpoint::EventLog { storage, document_id, schema } => storage.append_archive_history(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),
+             FolderEndpoint::Pack { storage, document_id, extension, schema } => {
+                 let codec = semio_os_store_codec_registry::document_kind_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!("no document codec resolves schema {schema:?} — cannot persist synchronized archive mirrors"))?;
+                 let mirror = codec.print_mirror(&archive.parent_pack, &archive.parent_spr).await.map_err(|error| error.to_string())?;
+                 let pack_files = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: mirror.ops };
+-                storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())
++                storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())?;
++                Ok(archive_bytes.to_vec())
+             }
+         }
+     }
+@@ -181,8 +182,10 @@
+     pub(super) upload_fault: Option<String>,
+     pub(super) fetch: BlobFetch,
+     pub(super) held_back: bool,
+-    /// 🏠️ Operations too large to be shared: persisted in the folder log, never sent to the hub.
+-    pub(super) local_only: Vec<MutationEnvelope>,
++    /// 🚫️ The edits refused as too large for a shared document.
++    pub(super) unshareable: super::UnshareableEdits,
++    /// 🫙️ The folder log still holds an edit an earlier build kept back, so nothing is written over it.
++    pub(super) folder_unshared: bool,
+     pub(super) held_roots: HashSet<semio_framework_blob_folder::BlobAddress>,
+     pub(super) missing_retries: u32,
+     /// 🖼️ Images this replica authored that the folder log may not name before their trees are durable beside it.
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs	2026-12-23 17:30:41
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs	2026-12-23 19:08:04
+@@ -326,8 +326,11 @@
+         let archive = semio_os_spr::DocumentArchivePack { parent_pack: pair.pack.clone(), parent_spr: pair.spr.clone(), members: Vec::new() };
+         let archive_bytes = semio_os_spr::encode_document_archive_bytes(&archive).map_err(|error| format!("artifact bootstrap archive failed: {error}"))?;
+         let previous = self.current_archive.clone();
+-        if let Some(folder) = self.folder.as_ref() {
+-            folder.write_archive(&archive_bytes).await.map_err(|error| format!("artifact bootstrap persistence failed: {error}"))?;
++        let mut written = None;
++        if let Some(folder) = self.folder.as_ref().filter(|_| !self.folder_unshared) {
++            let stored = folder.write_archive(&archive_bytes).await.map_err(|error| format!("artifact bootstrap persistence failed: {error}"))?;
++            written = Some(document_archive_hash(&stored));
++            self.folder_held_hash = written.clone();
+         }
+         let log = spr_history(&pair.spr).await.map_err(|error| format!("artifact bootstrap SPR failed: {error}"))?;
+         let events = history_events_in_turn(&log, &self.document_id, &self.schema, self.actor_identity_grant).map_err(|error| format!("artifact bootstrap SPR failed: {error}"))?;
+@@ -336,8 +339,10 @@
+             result => result,
+         };
+         if let Err(error) = pushed {
+-            if let (Some(folder), Some(previous)) = (self.folder.as_ref(), previous) {
+-                let _ = folder.write_archive(&previous).await;
++            if let (Some(folder), Some(previous)) = (self.folder.as_ref().filter(|_| !self.folder_unshared), previous) {
++                if let Ok(stored) = folder.write_archive(&previous).await {
++                    self.folder_held_hash = Some(document_archive_hash(&stored));
++                }
+             }
+             return Err(format!("artifact bootstrap event delivery failed: {error}"));
+         }
+@@ -345,22 +350,14 @@
+         self.current_pack = Some(pair.pack.clone());
+         self.current_spr = Some(pair.spr.clone());
+         self.current_archive = Some(archive_bytes.clone());
+-        if self.folder.is_some() {
+-            self.last_written_hash = Some(document_archive_hash(&archive_bytes));
++        if written.is_some() {
++            self.last_written_hash = written;
+         }
+         self.emit(ArtifactEvent::DocumentArchiveReplaced { archive: archive_bytes });
+-        if !self.local_only.is_empty() {
+-            if let Some(folder) = self.folder.as_ref() {
+-                if let Ok(Some(written)) = folder.read_archive().await {
+-                    self.folder_held_hash = Some(document_archive_hash(&written));
+-                }
+-            }
+-            self.keep_local_only().await;
+-        }
+         self.server_frontier = Some(pending.baseline_frontier);
+         self.pending_resume_token = Some(pending.resume_token);
+         self.required_tail_frontier = Some(pending.required_tail_frontier);
+-        if (!self.outbox.is_empty() || !self.local_only.is_empty()) && self.replay_local_outbox_after_bootstrap().await.is_err() {
++        if !self.outbox.is_empty() && self.replay_local_outbox_after_bootstrap().await.is_err() {
+             self.emit(ArtifactEvent::Conflict(MutationMessage {
+                 level: semio_framework_diagnostic::Severity::Error,
+                 code: semio_framework_diagnostic::FaultCode::new("artifactBootstrapLocalReplay"),
+@@ -382,12 +379,6 @@
+         if std::mem::take(&mut self.fail_bootstrap_local_replay_once) {
+             return Err(semio_os_vcs::VcsError::Backbone("injected bootstrap local replay failure".into()));
+         }
+-        if !self.local_only.is_empty() {
+-            self.remote.push(BackboneMessage::from_envelopes(&self.local_only)).await?;
+-        }
+-        if self.outbox.is_empty() {
+-            return Ok(());
+-        }
+         self.remote.push(BackboneMessage::from_envelopes(&self.outbox)).await
+     }
+ 
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs	2026-12-23 18:57:34
+@@ -1,6 +1,6 @@
+ //! 🎭️ The native document actor: one finite-turn actor per open document on the process WorkerPool, its runner, and the native `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{withhold_unshareable, withhold_unshareable_edit, envelope_image_links, parse_image_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{UnshareableEdits, envelope_image_links, parse_image_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_text_io::ArtifactPackFiles;
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs	2026-12-23 18:34:46
+@@ -51,7 +51,7 @@
+ mod backbone_retention_bootstrap_and_command_acks;
+ pub use backbone_retention_bootstrap_and_command_acks::{
+     acknowledged_edited_head, decode_document_backbone_message_exact, frontier_reaches, validate_artifact_bootstrap_identity,
+-    CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DocumentBackboneRetentionV1, is_shareable_operation, withhold_unshareable, withhold_unshareable_edit,
++    CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DocumentBackboneRetentionV1, is_shareable_operation, UnshareableEdits,
+     ARTIFACT_BOOTSTRAP_DEADLINE_MS,
+ };
+ 
+@@ -321,5 +321,5 @@
+ mod command_rejection_tests;
+ 
+ #[cfg(test)]
+-#[path = "🧪️tests/🏠️local-only-operation/🦀️.rs"]
+-mod local_only_operation_tests;
++#[path = "🧪️tests/🚫️unshareable-edit/🦀️.rs"]
++mod unshareable_edit_tests;
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs	1970-01-01 01:00:00
+@@ -1,54 +0,0 @@
+-//! 🏠️ LAW: an operation too large to be shared stays with its author and the port still takes it, while everything others can
+-//! receive still reaches them. TS twin: `👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts`, same fixture.
+-
+-use super::*;
+-use semio_os_spr::{decode_document_backbone_envelopes_exact, decode_envelopes, encode_envelopes, ActorId, ArtifactDiff, ArtifactId, HybridLogicalTimestamp, InverseMutation, MutationEnvelope, MutationId, SchemaId};
+-
+-fn envelope(row: &serde_json::Value) -> MutationEnvelope {
+-    let payload = |bytes: usize| semio_framework_value::paged::PagedBytes::try_from_slice(&vec![7; bytes]).expect("payload pages");
+-    MutationEnvelope {
+-        mutation_id: MutationId(row["id"].as_str().expect("an id").into()),
+-        document_id: ArtifactId("document".into()),
+-        actor: ActorId("author".into()),
+-        dependencies: row["dependencies"].as_array().expect("dependencies").iter().map(|id| MutationId(id.as_str().expect("an id").into())).collect(),
+-        observed: None,
+-        target: Vec::new(),
+-        diff: ArtifactDiff { schema: SchemaId("fixture.schema".into()), payload: payload(row["payloadBytes"].as_u64().expect("a byte count") as usize) },
+-        inverse: InverseMutation { schema: SchemaId("fixture.schema".into()), payload: payload(0) },
+-        timestamp: HybridLogicalTimestamp { actor: 1, physical_ms: 1, logical: 0 },
+-        transaction: None,
+-        verb: None,
+-        line: None,
+-        references: None,
+-    }
+-}
+-
+-#[test]
+-fn others_receive_every_edit_but_the_oversized_one() {
+-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️local-only-operation/🔣️.json")).expect("the fixture parses");
+-    assert_eq!(fixture["operationMaximumPayloadBytes"].as_u64(), Some(semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64));
+-    let edits = fixture["edits"].as_array().expect("edits");
+-    let mut local_only = Vec::new();
+-    let mut received = Vec::new();
+-    for row in edits {
+-        let authored = envelope(row);
+-        let message = BackboneMessage::from_envelopes(std::slice::from_ref(&authored)).encode_op().expect("a backbone message");
+-        let admitted = decode_document_backbone_message_exact(&message).expect("the author's own port takes every edit");
+-        for shared in withhold_unshareable(&mut local_only, &admitted).iter() {
+-            let others = decode_document_backbone_envelopes_exact(&encode_envelopes(std::slice::from_ref(shared))).expect("what is sent passes the hub's limit");
+-            received.extend(others.into_iter().map(|envelope| envelope.mutation_id.0));
+-        }
+-        assert_eq!(decode_envelopes(&encode_envelopes(std::slice::from_ref(&authored))).expect("local codec"), vec![authored]);
+-    }
+-    let ids = |shared: bool| edits.iter().filter(|row| row["shared"].as_bool() == Some(shared)).map(|row| row["id"].as_str().expect("an id").to_string()).collect::<Vec<_>>();
+-    assert_eq!(received, ids(true));
+-    assert_eq!(local_only.iter().map(|envelope| envelope.mutation_id.0.clone()).collect::<Vec<_>>(), ids(false));
+-}
+-
+-#[test]
+-fn a_batch_with_one_oversized_operation_is_kept_whole() {
+-    let batch = [envelope(&serde_json::json!({ "id": "batch-small", "dependencies": [], "payloadBytes": 1 })), envelope(&serde_json::json!({ "id": "batch-large", "dependencies": [], "payloadBytes": semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES + 1 }))];
+-    let mut local_only = Vec::new();
+-    assert!(withhold_unshareable_edit(&mut local_only, &batch).is_empty());
+-    assert_eq!(local_only, batch.to_vec());
+-}
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🚫️refused-oversized-edit-laws/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🚫️refused-oversized-edit-laws/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🚫️refused-oversized-edit-laws/🦀️.rs	1970-01-01 01:00:00
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🚫️refused-oversized-edit-laws/🦀️.rs	2026-12-23 18:57:34
+@@ -0,0 +1,96 @@
++    /// 🚫️ An edit too large for a shared document is refused and taken back without detaching the document: the small edits
++    /// before and after it, and one made after closing and reopening, are all shared and all stay in the folder.
++    #[tokio::test]
++    async fn an_oversized_edit_is_refused_and_the_small_edits_around_it_stay_shared() {
++        ensure_demo_codec_registered().await;
++        let dir = semio_os_store_test_support::tempdir().expect("tempdir");
++        let (addr, hub) = spawn_mock_hub().await;
++        let base_url = format!("ws://{addr}");
++        let config = || ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, document_id: "oversized".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }, PersistenceBinding::Hub { base_url: base_url.clone(), space_id: "studio-1".into(), surface: None }], watch_external: false, actor: "A".into() };
++        let accepted = |event: &ArtifactEvent| matches!(event, ArtifactEvent::CommandOutcome { outcome: CommandAckOutcome::Accepted, .. });
++        let mut large = document_backbone_envelope("oversized-edit", "oversized");
++        large.diff.payload = semio_framework_value::paged::PagedBytes::try_from_slice(&vec![7; semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES + 1]).expect("payload pages");
++
++        let host = ArtifactHost::new(test_pool());
++        configure_mock_hub(&host, &base_url, 'a', &hub);
++        let channels = host.open(config()).await;
++        let key = channels.document_key.clone();
++        let mut events = host.subscribe_key(&key).await;
++        let mut store = semio_os_store_test_support::plain_test_store(demo_envelope("oversized").await).await;
++        store.attach_backbone(Backbones::Channel(channels.channel_backbone)).await.expect("attach");
++        wait_for_mock_hub_event("Session", &hub, &mut events, |event| matches!(event, ArtifactEvent::Session { .. })).await;
++        let send = |envelope: MutationEnvelope| channels.cmd_tx.send(ArtifactActorMsg::DocumentBackbone { message: document_backbone_message(std::slice::from_ref(&envelope)) }).expect("edit admitted");
++
++        send(document_backbone_envelope("before", "oversized"));
++        wait_for_mock_hub_event("before accepted", &hub, &mut events, accepted).await;
++        send(large);
++        let refused = wait_for_mock_hub_event("refusal", &hub, &mut events, |event| matches!(event, ArtifactEvent::CommandOutcome { .. })).await;
++        assert!(matches!(refused, ArtifactEvent::CommandOutcome { outcome: CommandAckOutcome::Rejected { code: semio_os_store_sync::CommandRejectionCode::LocalTooLargeToShare, .. }, .. }), "{refused:?}");
++        send(document_backbone_envelope("after", "oversized"));
++        wait_for_mock_hub_event("after accepted", &hub, &mut events, accepted).await;
++        host.close_key(&key);
++        semio_os_store_test_support::close_plain_test_store(&mut store);
++
++        let reopened = ArtifactHost::new(test_pool());
++        configure_mock_hub(&reopened, &base_url, 'a', &hub);
++        let channels = reopened.open(config()).await;
++        let key = channels.document_key.clone();
++        let mut events = reopened.subscribe_key(&key).await;
++        wait_for_mock_hub_event("Session after reopening", &hub, &mut events, |event| matches!(event, ArtifactEvent::Session { .. })).await;
++        channels.cmd_tx.send(ArtifactActorMsg::DocumentBackbone { message: document_backbone_message(&[document_backbone_envelope("reopened", "oversized")]) }).expect("edit after reopening");
++        wait_for_mock_hub_event("reopened accepted", &hub, &mut events, accepted).await;
++
++        let shared: Vec<String> = hub.log.lock().await.iter().map(|(_, envelope)| envelope.mutation_id.0.clone()).collect();
++        assert_eq!(shared, ["before", "after", "reopened"]);
++        let bytes = FolderEventLogStorage::new(dir.path().to_path_buf()).read_archive("oversized").await.expect("read archive").expect("the folder holds the document");
++        let stored = spr_op_ids(&semio_os_spr::decode_document_archive_bytes(&bytes).await.expect("archive").parent_spr).await.expect("operation ids");
++        assert!(["before", "after", "reopened"].iter().all(|id| stored.contains(*id)), "{stored:?}");
++        assert!(!stored.contains("oversized-edit"), "{stored:?}");
++        reopened.close_key(&key);
++    }
++
++    /// 🫙️ A folder whose log still holds an edit an earlier build kept back is never written or read back again: not by the
++    /// open, not by a later edit, not after a watcher event.
++    #[tokio::test]
++    async fn a_folder_holding_a_kept_back_edit_is_never_written_or_reloaded_again() {
++        ensure_demo_codec_registered().await;
++        let dir = semio_os_store_test_support::tempdir().expect("tempdir");
++        let storage = FolderEventLogStorage::new(dir.path().to_path_buf());
++        let kept = semio_os_spr::HistoryEdit { line: None,
++            id: "kept-back".into(),
++            actor: Some("A".into()),
++            started_at: "0".into(),
++            finished_at: None, verb: None,
++            ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(vec![7; semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES + 1]) }],
++            inverse: Vec::new(),
++            meta: None, lane: None,
++        };
++        let empty = semio_os_store_text_io::text_format::empty_document_spr("kept", "demo/v1").await;
++        let spr = semio_os_store_text_io::text_format::append_history_events_to_spr(&empty, &[kept], &[]).await.expect("append the kept edit");
++        let archive = semio_os_spr::encode_document_archive_bytes(&semio_os_spr::DocumentArchivePack { parent_pack: b"pack".to_vec(), parent_spr: spr, members: Vec::new() }).expect("archive");
++        storage.write_archive("kept", "demo/v1", &archive).await.expect("the earlier build's folder");
++
++        let (addr, hub) = spawn_mock_hub().await;
++        let base_url = format!("ws://{addr}");
++        let host = ArtifactHost::new(test_pool());
++        configure_mock_hub(&host, &base_url, 'a', &hub);
++        let channels = host.open(ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, document_id: "kept".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }, PersistenceBinding::Hub { base_url: base_url.clone(), space_id: "studio-1".into(), surface: None }], watch_external: false, actor: "A".into() }).await;
++        let key = channels.document_key.clone();
++        let mut events = host.subscribe_key(&key).await;
++        wait_for_mock_hub_event("Session", &hub, &mut events, |event| matches!(event, ArtifactEvent::Session { .. })).await;
++        let accepted = |event: &ArtifactEvent| matches!(event, ArtifactEvent::CommandOutcome { outcome: CommandAckOutcome::Accepted, .. });
++        let send = |id: &str| channels.cmd_tx.send(ArtifactActorMsg::DocumentBackbone { message: document_backbone_message(&[document_backbone_envelope(id, "kept")]) }).expect("edit admitted");
++
++        send("first");
++        wait_for_mock_hub_event("first accepted", &hub, &mut events, accepted).await;
++        channels.cmd_tx.send(ArtifactActorMsg::ExternalChanged).expect("poke");
++        send("second");
++        wait_for_mock_hub_event("second accepted", &hub, &mut events, |event| {
++            assert!(!matches!(event, ArtifactEvent::RemoteMutations { .. } | ArtifactEvent::DocumentArchiveReplaced { .. }), "{event:?}");
++            accepted(event)
++        })
++        .await;
++
++        assert_eq!(storage.read_archive("kept").await.expect("read archive").expect("the folder holds the document"), archive);
++        host.close_key(&key);
++    }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🦀️.rs	2026-12-23 16:16:20
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🦀️.rs	2026-12-23 18:35:07
+@@ -28,5 +28,6 @@
+     include!("🧰️wait-helpers-and-folder-external-edit/🦀️.rs");
+     include!("🛰️mock-hub-and-grant-source/🦀️.rs");
+     include!("🔁️two-host-convergence-reconnect-and-fixture-replay-laws/🦀️.rs");
++    include!("🚫️refused-oversized-edit-laws/🦀️.rs");
+ }
+ //#endregion 🧪️Actor
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🚫️unshareable-edit/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🚫️unshareable-edit/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🚫️unshareable-edit/🦀️.rs	1970-01-01 01:00:00
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🚫️unshareable-edit/🦀️.rs	2026-12-23 18:35:13
+@@ -0,0 +1,44 @@
++//! 🚫️ LAW: an edit too large for a shared document is refused as a whole, together with what builds on it, while everything
++//! else still reaches the others, and this device's own codec takes it. TS twin:
++//! `👷️worker/📮️hub-outbox/🧪️tests/🚫️unshareable-edit/🟦️.test.ts`, same fixture.
++
++use super::*;
++use semio_os_spr::{decode_document_backbone_envelopes_exact, decode_envelopes, encode_envelopes, ActorId, ArtifactDiff, ArtifactId, HybridLogicalTimestamp, InverseMutation, MutationEnvelope, MutationId, SchemaId};
++use semio_os_spr::TransactionRef;
++
++fn envelope(row: &serde_json::Value) -> MutationEnvelope {
++    let payload = |bytes: usize| semio_framework_value::paged::PagedBytes::try_from_slice(&vec![7; bytes]).expect("payload pages");
++    MutationEnvelope {
++        mutation_id: MutationId(row["id"].as_str().expect("an id").into()),
++        document_id: ArtifactId("document".into()),
++        actor: ActorId("author".into()),
++        dependencies: row["dependencies"].as_array().expect("dependencies").iter().map(|id| MutationId(id.as_str().expect("an id").into())).collect(),
++        observed: None,
++        target: Vec::new(),
++        diff: ArtifactDiff { schema: SchemaId("fixture.schema".into()), payload: payload(row["payloadBytes"].as_u64().expect("a byte count") as usize) },
++        inverse: InverseMutation { schema: SchemaId("fixture.schema".into()), payload: payload(0) },
++        timestamp: HybridLogicalTimestamp { actor: 1, physical_ms: 1, logical: 0 },
++        transaction: row["transaction"].as_str().map(|id| TransactionRef { id: id.into(), tool: "fixture#import".into() }),
++        verb: None,
++        line: None,
++        references: None,
++    }
++}
++
++#[test]
++fn a_batch_with_an_oversized_operation_is_refused_whole_and_everything_else_is_shared() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️unshareable-edit/🔣️.json")).expect("the fixture parses");
++    assert_eq!(fixture["operationMaximumPayloadBytes"].as_u64(), Some(semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64));
++    let mut unshareable = UnshareableEdits::default();
++    for batch in fixture["batches"].as_array().expect("batches") {
++        let authored: Vec<MutationEnvelope> = batch["edits"].as_array().expect("edits").iter().map(envelope).collect();
++        let message = BackboneMessage::from_envelopes(&authored).encode_op().expect("a backbone message");
++        let admitted = decode_document_backbone_message_exact(&message).expect("the author's own port takes every edit");
++        assert_eq!(decode_envelopes(&encode_envelopes(&authored)).expect("local codec"), authored);
++        let refused = unshareable.refuses(&admitted);
++        assert_eq!(Some(refused), batch["refused"].as_bool(), "{batch}");
++        if !refused {
++            decode_document_backbone_envelopes_exact(&encode_envelopes(&admitted)).expect("what is sent passes the hub's limit");
++        }
++    }
++}
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts	2026-12-23 05:58:25
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts	2026-12-23 18:57:34
+@@ -10,7 +10,7 @@
+ 
+ 
+ type Rejection = { readonly kind: "rejected"; readonly code: string; readonly reason: string; readonly messages: readonly unknown[]; readonly detail?: Readonly<Record<string, number>> };
+-type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling";
++type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling" | "local.too-large-to-share";
+ type Fixture = {
+   readonly hub: readonly { readonly name: string; readonly reason: string; readonly messages: string; readonly expect: Rejection }[];
+   readonly local: readonly { readonly code: LocalCode; readonly reason: string; readonly detail?: Readonly<Record<string, number>>; readonly expect: Rejection }[];
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs	2026-12-20 14:16:46
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs	2026-12-23 18:57:34
+@@ -35,7 +35,7 @@
+         let decoded = code(text);
+         assert_eq!(serde_json::Value::String(text.clone()), serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&decoded)).expect("code json"), "{text} round-trips");
+     }
+-    assert_eq!(codes.len(), 10, "every CommandRejectionCode variant is a schema code");
++    assert_eq!(codes.len(), 11, "every CommandRejectionCode variant is a schema code");
+ }
+ 
+ #[test]
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json	2026-12-23 17:21:16
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json	1970-01-01 01:00:00
+@@ -1,9 +0,0 @@
+-{
+-  "operationMaximumPayloadBytes": 262144,
+-  "edits": [
+-    { "id": "below-the-limit", "payloadBytes": 262144, "dependencies": [], "shared": true },
+-    { "id": "above-the-limit", "payloadBytes": 262145, "dependencies": [], "shared": false },
+-    { "id": "later-small", "payloadBytes": 16, "dependencies": [], "shared": true },
+-    { "id": "undo-of-the-large-one", "payloadBytes": 16, "dependencies": ["above-the-limit"], "shared": false }
+-  ]
+-}
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️unshareable-edit/🔣️.json r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️unshareable-edit/🔣️.json
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️unshareable-edit/🔣️.json	1970-01-01 01:00:00
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️unshareable-edit/🔣️.json	2026-12-23 18:31:35
+@@ -0,0 +1,17 @@
++{
++  "operationMaximumPayloadBytes": 262144,
++  "batches": [
++    { "refused": false, "edits": [{ "id": "at-the-limit", "payloadBytes": 262144, "dependencies": [], "transaction": null }] },
++    { "refused": true, "edits": [{ "id": "above-the-limit", "payloadBytes": 262145, "dependencies": [], "transaction": null }] },
++    { "refused": false, "edits": [{ "id": "later-small", "payloadBytes": 16, "dependencies": ["at-the-limit"], "transaction": null }] },
++    { "refused": true, "edits": [{ "id": "made-before-the-retraction", "payloadBytes": 16, "dependencies": ["above-the-limit"], "transaction": null }] },
++    { "refused": true, "edits": [{ "id": "import-layer", "payloadBytes": 16, "dependencies": [], "transaction": "import" }, { "id": "import-image", "payloadBytes": 300000, "dependencies": [], "transaction": "import" }] },
++    { "refused": true, "edits": [{ "id": "rest-of-the-import", "payloadBytes": 16, "dependencies": [], "transaction": "import" }] },
++    { "refused": false, "edits": [{ "id": "after-everything", "payloadBytes": 16, "dependencies": ["later-small"], "transaction": null }] }
++  ],
++  "images": [
++    { "width": 255, "height": 256, "warns": false },
++    { "width": 256, "height": 256, "warns": true },
++    { "width": 4000, "height": 3000, "warns": true }
++  ]
++}
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json	2026-12-23 05:58:25
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json	2026-12-23 18:29:56
+@@ -6,8 +6,8 @@
+   "$defs": {
+     "Code": {
+       "title": "Command Rejection Code",
+-      "description": "`hub.refused`: the hub refused the batch and its messages decoded; `hub.unreadable`: the hub refused it and its messages did not decode; `local.read-only`: the verified execution target admits no edit; `local.queue-full`: the pending mutation queue is full; `local.backbone-capacity`: the document backbone's pending retention is full or the message breaks its hot limit; `local.backbone-duplicate`: a mutation of the batch is already retained, unsent; `local.backbone-pair-unavailable`: the document has no verified canonical pair to admit mutations against; `local.backbone-scope-mismatch`: an envelope names another document than the actor's; `local.backbone-malformed`: the backbone message does not decode; `local.socket-frame-ceiling`: one envelope's frame alone exceeds the socket's ceiling.",
+-      "enum": ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"]
++      "description": "`hub.refused`: the hub refused the batch and its messages decoded; `hub.unreadable`: the hub refused it and its messages did not decode; `local.read-only`: the verified execution target admits no edit; `local.queue-full`: the pending mutation queue is full; `local.backbone-capacity`: the document backbone's pending retention is full or the message breaks its hot limit; `local.backbone-duplicate`: a mutation of the batch is already retained, unsent; `local.backbone-pair-unavailable`: the document has no verified canonical pair to admit mutations against; `local.backbone-scope-mismatch`: an envelope names another document than the actor's; `local.backbone-malformed`: the backbone message does not decode; `local.socket-frame-ceiling`: one envelope's frame alone exceeds the socket's ceiling; `local.too-large-to-share`: the edit holds an operation above the size a shared document takes, or builds on a refused one, and is taken back.",
++      "enum": ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling", "local.too-large-to-share"]
+     },
+     "Count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+     "Detail": {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs	2026-12-23 18:30:39
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs	2026-12-23 18:34:46
+@@ -15,31 +15,26 @@
+     envelope.diff.payload.len() + envelope.inverse.payload.len() <= semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES
+ }
+ 
+-/// 🏠️ Takes out of `envelopes` what other people cannot receive (an operation too large to be shared, or one that depends
+-/// on such an operation), keeps each once in `local_only` and answers what the hub gets. TS twin: `withholdUnshareable`.
+-pub fn withhold_unshareable<'a>(local_only: &mut Vec<MutationEnvelope>, envelopes: &'a [MutationEnvelope]) -> std::borrow::Cow<'a, [MutationEnvelope]> {
+-    let mut shared = Vec::with_capacity(envelopes.len());
+-    for envelope in envelopes {
+-        if is_shareable_operation(envelope) && !envelope.dependencies.iter().any(|dependency| local_only.iter().any(|held| held.mutation_id == *dependency)) {
+-            shared.push(envelope.clone());
+-        } else if !local_only.iter().any(|held| held.mutation_id == envelope.mutation_id) {
+-            local_only.push(envelope.clone());
+-        }
+-    }
+-    if shared.len() == envelopes.len() { std::borrow::Cow::Borrowed(envelopes) } else { std::borrow::Cow::Owned(shared) }
++/// 🚫️ The edits of one shared document the hub can never take. A batch is one edit: it is refused whole when an operation of
++/// it is above the sharing limit, or it builds on a refused one (causally or in the same transaction). TS twin: `refusesUnshareable`.
++#[derive(Default)]
++pub struct UnshareableEdits {
++    ids: std::collections::HashSet<String>,
++    transactions: std::collections::HashSet<String>,
+ }
+ 
+-/// 🧺️ [`withhold_unshareable`] for one authored batch: a batch is one edit, so all of it is kept once any operation of it is.
+-pub fn withhold_unshareable_edit<'a>(local_only: &mut Vec<MutationEnvelope>, envelopes: &'a [MutationEnvelope]) -> std::borrow::Cow<'a, [MutationEnvelope]> {
+-    if envelopes.iter().all(|envelope| is_shareable_operation(envelope) && !envelope.dependencies.iter().any(|dependency| local_only.iter().any(|held| held.mutation_id == *dependency))) {
+-        return std::borrow::Cow::Borrowed(envelopes);
+-    }
+-    for envelope in envelopes {
+-        if !local_only.iter().any(|held| held.mutation_id == envelope.mutation_id) {
+-            local_only.push(envelope.clone());
++impl UnshareableEdits {
++    /// ⚖️ Whether `envelopes` is refused; a refused batch is remembered.
++    pub fn refuses(&mut self, envelopes: &[MutationEnvelope]) -> bool {
++        let refused = envelopes.iter().any(|envelope| {
++            !is_shareable_operation(envelope) || envelope.dependencies.iter().any(|dependency| self.ids.contains(&dependency.0)) || envelope.transaction.as_ref().is_some_and(|transaction| self.transactions.contains(&transaction.id))
++        });
++        if refused {
++            self.ids.extend(envelopes.iter().map(|envelope| envelope.mutation_id.0.clone()));
++            self.transactions.extend(envelopes.iter().filter_map(|envelope| envelope.transaction.as_ref().map(|transaction| transaction.id.clone())));
+         }
++        refused
+     }
+-    std::borrow::Cow::Owned(Vec::new())
+ }
+ 
+ #[derive(Default)]
+@@ -148,6 +143,8 @@
+     LocalBackboneMalformed,
+     #[value(rename = "local.socket-frame-ceiling")]
+     LocalSocketFrameCeiling,
++    #[value(rename = "local.too-large-to-share")]
++    LocalTooLargeToShare,
+ }
+ 
+ /// 🔢️ The typed counters a local refusal reports: the refused batch's envelopes, the bytes it or its queue holds, and the
+@@ -194,6 +191,12 @@
+         }
+     }
+ 
++    /// 🚫️ The refusal of edits too large for a shared document: nothing of them is persisted, queued or sent.
++    pub fn too_large_to_share(envelopes: &[MutationEnvelope]) -> Self {
++        let bytes = envelopes.iter().map(|envelope| (envelope.diff.payload.len() + envelope.inverse.payload.len()) as u64).sum();
++        Self::local_rejected(CommandRejectionCode::LocalTooLargeToShare, "the edit is too large for a shared document", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), bytes: Some(bytes), limit: Some(semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64) })
++    }
++
+     /// 🚫️ A refusal an actor answers before any frame leaves it: no hub messages, only its typed counters (none when all
+     /// are absent).
+     pub fn local_rejected(code: CommandRejectionCode, reason: &str, detail: CommandRejectionDetail) -> Self {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json	2026-12-23 05:58:25
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json	2026-12-23 18:29:56
+@@ -269,6 +269,26 @@
+         "messages": [],
+         "detail": {
+           "envelopes": 1
++        }
++      }
++    },
++    {
++      "code": "local.too-large-to-share",
++      "reason": "the edit is too large for a shared document",
++      "detail": {
++        "envelopes": 1,
++        "bytes": 262400,
++        "limit": 262144
++      },
++      "expect": {
++        "kind": "rejected",
++        "code": "local.too-large-to-share",
++        "reason": "the edit is too large for a shared document",
++        "messages": [],
++        "detail": {
++          "envelopes": 1,
++          "bytes": 262400,
++          "limit": 262144
+         }
+       }
+     }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs	2026-12-23 02:59:38
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs	2026-12-23 18:35:07
+@@ -71,6 +71,8 @@
+         ("conflict.local.readOnly", true) => Some("Änderung nicht übernommen: Dieses Dokument ist hier schreibgeschützt"),
+         ("conflict.local.queueFull", false) => Some("Change not applied: too many changes are waiting to be saved"),
+         ("conflict.local.queueFull", true) => Some("Änderung nicht übernommen: Zu viele Änderungen warten aufs Speichern"),
++        ("conflict.local.tooLargeToShare", false) => Some("Change not applied: the image is too large for a shared document. Work in a local or folder copy, or use a smaller image."),
++        ("conflict.local.tooLargeToShare", true) => Some("Änderung nicht übernommen: Das Bild ist zu groß für ein geteiltes Dokument. Bitte in einer lokalen oder Ordnerkopie arbeiten oder ein kleineres Bild verwenden."),
+         ("conflict.local.duplicate", false) => Some("Change not applied: it is already waiting to be saved"),
+         ("conflict.local.duplicate", true) => Some("Änderung nicht übernommen: Sie wartet bereits aufs Speichern"),
+         ("conflict.local.notReady", false) => Some("Change not applied: the document is not ready yet"),
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🔎️window-sync-and-search-vocab/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🔎️window-sync-and-search-vocab/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🔎️window-sync-and-search-vocab/🦀️.rs	2026-12-23 17:31:17
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🔎️window-sync-and-search-vocab/🦀️.rs	2026-12-23 18:34:46
+@@ -55,8 +55,6 @@
+         ("sync.detach", true) => Some("Trennen"),
+         ("sync.browse", false) => Some("Browse"),
+         ("sync.browse", true) => Some("Durchsuchen"),
+-        ("sync.localOnly", false) => Some("This image is too large to be shared, it is only saved here."),
+-        ("sync.localOnly", true) => Some("Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert."),
+         ("sync.persisted", false) => Some("Persisted"),
+         ("sync.persisted", true) => Some("Gespeichert"),
+         ("sync.pending", false) => Some("Pending"),
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	2026-12-23 05:22:53
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	2026-12-23 18:32:14
+@@ -7,6 +7,8 @@
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
+ import type { Effect } from "@semio-tech/framework";
++import { DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } from "@semio-tech/framework-replication";
++import { sharedImageWarningV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+ import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+ import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+@@ -145,7 +147,7 @@
+ }
+ 
+ /** 📂️ Reads the files the user picks and imports them through the program's import action. */
+-export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
++export async function applyRequestFileOpenEffect({ uiLocaleRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
+   readonly baseSession: ActiveSession;
+   readonly core: ShellCoreAfterSpawnedSession;
+@@ -190,6 +192,17 @@
+     }
+     return;
+   }
++  const shared = [...core.openDocumentSessionsRef.current.values()].some((entry) => entry.plugin.pluginId === baseSession.pluginId && entry.session.instanceId === baseSession.instanceId && entry.persistenceBindings.some((binding) => binding.kind === "hub"));
++  const warnShared = async (files: readonly Blob[]) => {
++    if (!shared) return;
++    const warning = await sharedImageWarningV1(files, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, uiLocaleRef.current, async (file) => {
++      const bitmap = await createImageBitmap(file);
++      const size = { width: bitmap.width, height: bitmap.height };
++      bitmap.close();
++      return size;
++    });
++    if (warning !== null && isCurrentEffectOwner(effectOwner)) showTransientNoticeRef.current(warning, "warning", "local.too-large-to-share");
++  };
+   const fileAction = naturalFileActionV1(baseSession.app, importAction || "importSnapshot");
+   if (fileAction !== null) {
+     const local = actor === null ? loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle : undefined;
+@@ -198,6 +211,7 @@
+       cross: hosted, publish: (result) => core.publishBrowserActorResult(actor, result, effectOwner), yieldTurn: yieldPluginUiContinuation, now: () => performance.now(),
+     });
+     const files = preselectedFilesV1(effect) ?? await requestFileSelectionV1(filter, multiple);
++    await warnShared(files);
+     const transfers = core.documentTransferRef.current;
+     if (send === undefined) {
+       for (const file of files) transfers.notifyDocumentTransfer("action-file-failed", file.name, "error");
+@@ -218,6 +232,7 @@
+   const unbounded = selected === undefined ? await requestFileOpen(filter, readAs, multiple) : [];
+   const picked = selected ?? unbounded;
+   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
++  if (selected !== undefined) await warnShared(selected);
+   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
+   if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return;
+ 
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts	2026-12-23 00:43:24
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts	2026-12-23 18:32:14
+@@ -85,6 +85,7 @@
+   const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: { id: "raster", actions: [], windowKinds: [] }, viewState: { windowId: fixture.windowId } };
+   const effectOwner = { browserActor: {}, inputSeq: 3 };
+   const core = {
++    openDocumentSessionsRef: { current: new Map() },
+     directBrowserActorForSession: () => actor,
+     dispatchDirectBrowserActorCommand,
+     documentTransferRef: {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	2026-12-23 07:28:21
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	2026-12-23 18:32:14
+@@ -202,7 +202,7 @@
+         if ("requestFileOpen" in effect) {
+           const answered = openAgentWorkV1(effectOwner.inputSeq);
+           try {
+-            await applyRequestFileOpenEffect({ uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
++            await applyRequestFileOpenEffect({ uiLocaleRef, uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
+           } finally {
+             answered();
+           }
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx	2026-12-23 17:20:48
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx	2026-12-23 18:29:56
+@@ -5,7 +5,6 @@
+ import { selectQuarantinedConflicts } from "../../../🐚️Shell/🕹️shell-store/🟦️.ts";
+ import { panelTabDefinitionToNode, partitionFrameworkHistoryPanelTab } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { AutoCheckinScheduler, checkpointOnCloseKeyV1, useCheckpointOnCloseV1, syncPillText } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+-import { notSharedTextV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+ import { shellHistoryCursorDomV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { shellTabIcon } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { SyncAttachCard } from "../../../🔄️ShellSync/🟦️.tsx";
+@@ -96,7 +95,7 @@
+     return singleTreeLeaf({
+       id: "s-sync-status",
+       icon: shellTabIcon(UTILITY_CATEGORY_ICON_ID.sync),
+-      name: notSharedTextV1(syncStatus, uiLocale) ?? syncPillText(syncPillState, uiLocale),
++      name: syncPillText(syncPillState, uiLocale),
+       order: 0,
+       tree: {
+         sections: [
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts	2026-12-23 17:20:48
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts	2026-12-23 18:29:56
+@@ -103,7 +103,7 @@
+     const status = event;
+     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
+     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
+-    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.localOnly === undefined ? {} : { localOnly: event.localOnly }), ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.payloadTransfer === undefined ? {} : { payloadTransfer: event.payloadTransfer }), ...(event.blobUpload === undefined ? {} : { blobUpload: event.blobUpload }) } });
++    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.payloadTransfer === undefined ? {} : { payloadTransfer: event.payloadTransfer }), ...(event.blobUpload === undefined ? {} : { blobUpload: event.blobUpload }) } });
+   } else if (event.kind === "presence") {
+     const peers = entry.scope === undefined ? [] : scopedPresencePeersV1(message, entry.scope, entry.session.app.dialect ? canonicalSurfaceId(entry.session.app.dialect, entry.session.app.role) : null);
+     setPresencePeersByRuntimeKey((current) => {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 17:31:09
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 18:34:46
+@@ -30,7 +30,6 @@
+             format!("{} {received_bytes}/{total_bytes} · {received_chunks}/{total_chunks}", shell_chrome_string("sync.recovering", is_de))
+         }
+         ShellSyncPill::Persisted => shell_chrome_string("sync.persisted", is_de).to_string(),
+-        ShellSyncPill::LocalOnly => shell_chrome_string("sync.localOnly", is_de).to_string(),
+         ShellSyncPill::Pending(count) => format!("{} ({count})", shell_chrome_string("sync.pending", is_de)),
+         ShellSyncPill::Remote(remote) => {
+             let state = match remote {
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs	2026-12-23 17:31:06
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs	2026-12-23 18:34:46
+@@ -46,9 +46,6 @@
+             return ShellSyncPill::Recovering { received_bytes, total_bytes, received_chunks, total_chunks };
+         }
+         let Some(status) = self.sync_status.as_ref() else { return ShellSyncPill::Remote(ShellSyncRemote::Detached) };
+-        if status.local_only.is_some() {
+-            return ShellSyncPill::LocalOnly;
+-        }
+         if !matches!(status.remote, RemoteState::Live { .. }) {
+             return ShellSyncPill::Remote(match &status.remote {
+                 RemoteState::Live { .. } => ShellSyncRemote::Connected,
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧱️chrome-paint-and-navbar/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧱️chrome-paint-and-navbar/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 17:31:02
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 18:34:46
+@@ -21,7 +21,6 @@
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum ShellSyncPill {
+     Persisted,
+-    LocalOnly,
+     Pending(usize),
+     Remote(ShellSyncRemote),
+     Recovering { received_bytes: u64, total_bytes: u64, received_chunks: u32, total_chunks: u32 },
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs	2026-12-23 05:58:25
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs	2026-12-23 18:34:46
+@@ -27,6 +27,7 @@
+         Code::LocalBackboneScopeMismatch => ("local.backbone-scope-mismatch", "conflict.local.foreignDocument", Severity::Error),
+         Code::LocalBackboneMalformed => ("local.backbone-malformed", "conflict.local.unreadable", Severity::Error),
+         Code::LocalSocketFrameCeiling => ("local.socket-frame-ceiling", "conflict.local.tooLarge", Severity::Error),
++        Code::LocalTooLargeToShare => ("local.too-large-to-share", "conflict.local.tooLargeToShare", Severity::Error),
+     })
+ }
+ //#endregion 🧯️TransientNoticeAndAgentOverlays
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔀️wgpu-document-relay/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔀️wgpu-document-relay/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔀️wgpu-document-relay/🦀️.rs	2026-12-23 17:33:28
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔀️wgpu-document-relay/🦀️.rs	2026-12-23 18:34:46
+@@ -253,7 +253,7 @@
+     let pill = shell_sync_pill_text(shell.sync.sync_pill(), false);
+     shell.dock.dock_tabs.tabs_mut(PanelAnchor::BottomLeft).push(DockTabNode::leaf(FRAMEWORK_SYNC_PANEL_TAB_ID, pill, "refresh-cw", 0));
+     let detached = shell.dock.dock_tabs.tabs(PanelAnchor::BottomLeft)[0].label.clone();
+-    shell.sync.sync_status = Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None });
++    shell.sync.sync_status = Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None });
+     shell.dock.relabel_sync_tab(&shell.prefs, &shell.sync);
+     let live = shell.dock.dock_tabs.tabs(PanelAnchor::BottomLeft)[0].label.clone();
+     assert_ne!(live, detached, "a live document never keeps the detached pill");
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-identity-directory-presence/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-identity-directory-presence/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-identity-directory-presence/🦀️.rs	2026-12-23 17:33:24
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-identity-directory-presence/🦀️.rs	2026-12-23 18:34:46
+@@ -218,12 +218,12 @@
+         shell_sync_pill_text(shell.sync.sync_pill(), false)
+     };
+     assert_eq!(pill_for(None, None), "Remote: detached");
+-    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), "Persisted");
+-    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 3, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), "Pending (3)");
+-    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 0, remote: RemoteState::Connecting, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), "Remote: connecting");
+-    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 0, remote: RemoteState::Backoff { retry_in_ms: 500 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), "Remote: backoff");
+-    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), "Remote: detached");
+-    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 9, remote: RemoteState::Backoff { retry_in_ms: 500 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), "Remote: backoff");
++    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None), "Persisted");
++    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 3, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None), "Pending (3)");
++    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 0, remote: RemoteState::Connecting, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None), "Remote: connecting");
++    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 0, remote: RemoteState::Backoff { retry_in_ms: 500 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None), "Remote: backoff");
++    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None), "Remote: detached");
++    assert_eq!(pill_for(Some(ArtifactSyncStatus { persisted: false, pending_mutations: 9, remote: RemoteState::Backoff { retry_in_ms: 500 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None), "Remote: backoff");
+     assert_eq!(pill_for(None, Some((4, 8, 1, 2))), "Recovering 4/8 · 1/2");
+ }
+ 
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts	2026-12-23 17:20:48
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts	2026-12-23 18:31:35
+@@ -19,11 +19,17 @@
+   return state.kind === "unsaved";
+ }
+ 
+-const NOT_SHARED_V1: Readonly<Record<"en" | "de", string>> = { en: "This image is too large to be shared, it is only saved here.", de: "Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert." };
++const SHARED_IMAGE_TOO_LARGE_V1: Readonly<Record<"en" | "de", string>> = { en: "This image is too large for a shared document and will not be accepted. Work in a local or folder copy, or use a smaller image.", de: "Dieses Bild ist zu groß für ein geteiltes Dokument und wird nicht übernommen. Bitte in einer lokalen oder Ordnerkopie arbeiten oder ein kleineres Bild verwenden." };
+ 
+-/** 🏠️ What the document says for as long as it holds edits no one else receives; `null` while it holds none. */
+-export function notSharedTextV1(status: ArtifactSyncStatus | null, locale: string): string | null {
+-  return (status?.localOnly ?? 0) > 0 ? localizedLabelTextV1(NOT_SHARED_V1, locale) : null;
++/** 🖼️ The warning an import into a shared document gives before the work: one chosen image holds at least as many RGBA pixel bytes as
++ * one shared operation may carry. `null` when none does; a file `measure` cannot read says nothing. */
++export async function sharedImageWarningV1(files: readonly Blob[], maximumBytes: number, locale: string, measure: (file: Blob) => Promise<Readonly<{ width: number; height: number }>>): Promise<string | null> {
++  for (const file of files) {
++    if (!file.type.startsWith("image/")) continue;
++    const size = await measure(file).catch(() => null);
++    if (size !== null && size.width * size.height * 4 >= maximumBytes) return localizedLabelTextV1(SHARED_IMAGE_TOO_LARGE_V1, locale);
++  }
++  return null;
+ }
+ 
+ export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored"] as const;
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx	2026-12-23 17:15:18
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx	2026-12-23 18:29:56
+@@ -852,6 +852,7 @@
+   "local.backbone-scope-mismatch": { key: "ui.conflict.local.foreignDocument", kind: "error" },
+   "local.backbone-malformed": { key: "ui.conflict.local.unreadable", kind: "error" },
+   "local.socket-frame-ceiling": { key: "ui.conflict.local.tooLarge", kind: "error" },
++  "local.too-large-to-share": { key: "ui.conflict.local.tooLargeToShare", kind: "error" },
+ } as const satisfies Readonly<Record<Exclude<CommandRejectionCodeV1, `hub.${string}`>, { readonly key: UiTranslationKey; readonly kind: Severity }>>;
+ 
+ /** ⚔️ The notice for one refused command batch, read from the one typed rejection contract — total, whatever the producer.
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json	2026-12-23 05:58:25
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json	2026-12-23 18:57:41
+@@ -369,6 +369,26 @@
+       "notice": {
+         "en": "Change not applied: it is too large to send",
+         "de": "Änderung nicht übernommen: Sie ist zu groß zum Senden"
++      }
++    },
++    {
++      "name": "an edit too large for a shared document",
++      "rejection": {
++        "kind": "rejected",
++        "code": "local.too-large-to-share",
++        "reason": "the edit is too large for a shared document",
++        "messages": [],
++        "detail": {
++          "envelopes": 1,
++          "bytes": 262145,
++          "limit": 262144
++        }
++      },
++      "kind": "error",
++      "code": "local.too-large-to-share",
++      "notice": {
++        "en": "Change not applied: the image is too large for a shared document. Work in a local or folder copy, or use a smaller image.",
++        "de": "Änderung nicht übernommen: Das Bild ist zu groß für ein geteiltes Dokument. Bitte in einer lokalen oder Ordnerkopie arbeiten oder ein kleineres Bild verwenden."
+       }
+     }
+   ]
+diff -u -N r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs
+--- r6-base/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs	2026-12-20 13:44:15
++++ r6/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs	2026-12-23 19:08:04
+@@ -302,7 +302,44 @@
+     assert!(channel.receive().await.expect("no duplicate store replay").is_empty());
+ }
+ 
++/// 🗃️ A folder an artifact bootstrap has just written is the folder this actor holds: the next edit is saved into it
++/// instead of being taken for an external change.
+ #[cfg(not(target_arch = "wasm32"))]
++#[tokio::test]
++async fn an_edit_after_a_bootstrap_is_saved_into_the_bound_folder() {
++    let (bootstrap, _) = demo_artifact_bootstrap(true).await;
++    let required = bootstrap.required_tail_frontier.clone();
++    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
++    let (_channel, remote) = ChannelBackbone::pair("native-bootstrap-folder-test").await;
++    let (_, receiver) = artifact_mailbox_pair();
++    let (events, mut event_rx) = broadcast::channel(32);
++    let mut actor = native_actor::ArtifactActor::new(
++        test_pool(),
++        ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }], watch_external: false, actor: "actor-bootstrap-folder-test".into() },
++        remote,
++        receiver,
++        events,
++        Arc::new(std::sync::RwLock::new(None)),
++        Arc::new(std::sync::RwLock::new(None)),
++        None,
++        semio_framework_async::CancelToken::root_now(),
++    )
++    .await;
++    actor.setup_test().await;
++    actor.start_artifact_bootstrap(bootstrap, "resume-folder".into(), required).await;
++    let edit = sample_operation_envelope("after-bootstrap", 8).await;
++    let _ = actor.handle_test_cmd(ArtifactActorMsg::LocalMutations { envelopes: vec![edit.clone()] }).await;
++
++    while let Ok(event) = event_rx.try_recv() {
++        assert!(!matches!(event, ArtifactEvent::Conflict(_)), "{event:?}");
++    }
++    assert!(actor.folder_write_acknowledgment_test().0, "the edit is saved");
++    let bytes = FolderEventLogStorage::new(dir.path().to_path_buf()).read_archive("demo").await.expect("read archive").expect("the folder holds the document");
++    let stored = spr_op_ids(&semio_os_spr::decode_document_archive_bytes(&bytes).await.expect("archive").parent_spr).await.expect("operation ids");
++    assert!(stored.contains(&edit.mutation_id.0), "{stored:?}");
++}
++
++#[cfg(not(target_arch = "wasm32"))]
+ #[semio_framework_async_macros::async_test]
+ async fn native_inline_and_chunked_bootstrap_install_the_same_typed_pair_after_cancelled_restart() {
+     use semio_os_store_backbone::Backbone;

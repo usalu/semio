@@ -80,6 +80,8 @@ pub fn shape_fault(shape: &SolidShape) -> Option<Fault> {
         SolidShape::Extrusion { profile, .. } | SolidShape::Revolution { profile, .. } => polygon(profile),
         SolidShape::Sweep { profile, path } => polygon(profile).or_else(|| (path.len() < 2).then(|| Fault::invalid("A sweep path needs at least two points.", "shape"))),
         SolidShape::Cuboid { .. } => None,
+        SolidShape::Mesh { points, indices } => (indices.is_empty() || indices.len() % 3 != 0 || indices.iter().any(|&index| index as usize >= points.len()) || points.iter().any(|point| ![point.x, point.y, point.z].iter().all(|value| value.is_finite())))
+            .then(|| Fault::invalid("A mesh needs finite points and triangles that index them.", "shape")),
     }
 }
 

@@ -64,7 +64,7 @@ impl FlowHostPorts for FlowHost {
         }
         let source_types = widget_port_value_types(from_id, from_port, PortSide::Output, &self.host_snapshot.widgets, &self.host_snapshot.synapses, &self.kind_infos);
         let target_types = widget_port_value_types(to_id, to_port, PortSide::Input, &self.host_snapshot.widgets, &self.host_snapshot.synapses, &self.kind_infos);
-        if !port_value_types_compatible(&source_types, &target_types) {
+        if !port_value_types_compatible(&source_types, &target_types) && semio_os_flow_operators::registry::flow_conversion_between_nodes(&self.host_snapshot.widgets, from_id, to_id, &source_types, &target_types).is_none() {
             return Err(FlowCoreError::IncompatiblePortTypes {
                 source: format!("{from_id}@{from_port}"),
                 source_type: source_types.join(","),

@@ -50,6 +50,13 @@ pub const SET_SITE_ACTION_ID: &str = "set-site";
 pub const SET_RUN_PERIOD_ACTION_ID: &str = "set-run-period";
 pub const SELECT_WEATHER_FILE_ACTION_ID: &str = "select-weather-file";
 pub const CLEAR_WEATHER_FILE_ACTION_ID: &str = "clear-weather-file";
+pub const EXPORT_MODEL_ACTION_ID: &str = "export-model";
+pub const EXPORT_RESULTS_ACTION_ID: &str = "export-results";
+pub const IMPORT_MODEL_ACTION_ID: &str = "import-model";
+/// 📄️ The model formats of the export command as `(id, stdio kind, label)`.
+pub const MODEL_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("idf", "stdio.idf", "EnergyPlus IDF"), ("epjson", "stdio.json", "EnergyPlus epJSON"), ("json", "stdio.json", "JSON"), ("txt", "stdio.txt", "Energy DSL"), ("zip", "stdio.zip", "ZIP")];
+/// 📊️ The result formats of the export command as `(id, stdio kind, label)`.
+pub const RESULT_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("csv", "stdio.csv", "CSV"), ("xlsx", "stdio.xlsx", "Excel XLSX")];
 /// 📚️ Framework-fixed id: the react shell's example picker and the wgpu shell both dispatch exactly
 /// `setActiveExample` with `{ exampleId }` (`🏛️ShellHost/🟦️.tsx` `dispatchActiveExample`,
 /// `🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs:6481`). It is camelCase, unlike this editor's own kebab verbs,
@@ -88,13 +95,16 @@ pub const ENERGY_MODEL_AUTHORED_TOOL_IDS: &[&str] = &[
     SET_CONSTRUCTION_PROPERTY_ACTION_ID,
     SELECT_WEATHER_FILE_ACTION_ID,
     CLEAR_WEATHER_FILE_ACTION_ID,
+    EXPORT_MODEL_ACTION_ID,
+    EXPORT_RESULTS_ACTION_ID,
+    IMPORT_MODEL_ACTION_ID,
 ];
 
 /// ⚠️ The verbs that discard user content no later verb reconstructs — the two inspector deletes and
 /// the whole-document example swap. `AppBuilder::action_destructive` reads this roster in
 /// [`create_energy_model_editor`], which is what raises `ApprovalMode::WhenDestructive` so the MCP
 /// gateway asks a human before an agent commits one.
-pub const ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS: &[&str] = &[DELETE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID];
+pub const ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS: &[&str] = &[DELETE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, IMPORT_MODEL_ACTION_ID];
 
 /// 📬️ The twelve verbs that publish a semantic mutation into the document store. `setActiveExample`
 /// is deliberately NOT one of them — it swaps the whole document through `kernel::Effect::LoadDocument`
@@ -225,6 +235,15 @@ pub enum EnergyModelEditorCommand {
     SelectWeatherFile { value: String },
     #[dsl(key = "clear-weather-file")]
     ClearWeatherFile,
+    /// 📤️ The model as a file of one format.
+    #[dsl(key = "export-model")]
+    ExportModel { format: String },
+    /// 📊️ The results of the current run as a file of one format.
+    #[dsl(key = "export-results")]
+    ExportResults { format: String },
+    /// 📥️ A model file replacing the document; without a payload the command asks for the file.
+    #[dsl(key = "import-model")]
+    ImportModel { payload: String, name: String },
 }
 
 impl EnergyModelEditorCommand {
@@ -260,6 +279,9 @@ impl EnergyModelEditorCommand {
             Self::SetConstructionProperty { .. } => SET_CONSTRUCTION_PROPERTY_ACTION_ID,
             Self::SelectWeatherFile { .. } => SELECT_WEATHER_FILE_ACTION_ID,
             Self::ClearWeatherFile => CLEAR_WEATHER_FILE_ACTION_ID,
+            Self::ExportModel { .. } => EXPORT_MODEL_ACTION_ID,
+            Self::ExportResults { .. } => EXPORT_RESULTS_ACTION_ID,
+            Self::ImportModel { .. } => IMPORT_MODEL_ACTION_ID,
         }
     }
 }
@@ -352,6 +374,9 @@ pub mod args_bridge {
             }
             super::SELECT_WEATHER_FILE_ACTION_ID => Command::SelectWeatherFile { value: text_or("value", "") },
             super::CLEAR_WEATHER_FILE_ACTION_ID => Command::ClearWeatherFile,
+            super::EXPORT_MODEL_ACTION_ID => Command::ExportModel { format: text_or("format", "idf") },
+            super::EXPORT_RESULTS_ACTION_ID => Command::ExportResults { format: text_or("format", "xlsx") },
+            super::IMPORT_MODEL_ACTION_ID => Command::ImportModel { payload: text_or("payload", ""), name: text_or("name", "") },
             super::SET_RUN_PERIOD_ACTION_ID => Command::SetRunPeriod { start_month: u32_or("startMonth", 1), start_day: u32_or("startDay", 1), end_month: u32_or("endMonth", 12), end_day: u32_or("endDay", 31) },
             super::SET_ACTIVE_EXAMPLE_ACTION_ID => Command::SetActiveExample { example_id: text_or("exampleId", "") },
             super::SET_SURFACE_PROPERTY_ACTION_ID => Command::SetSurfaceProperty {
@@ -537,6 +562,33 @@ fn inspector_action(id: &str, en: &str, de: &str, args: Vec<semio_framework::Act
     semio_framework::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", semio_framework::ActionKind::Mutation).with_args(args)
 }
 
+/// 🔀️ The export and import verbs as commands of the artifact.
+pub fn transfer_command_definitions() -> Vec<semio_framework::CommandDefinition> {
+    use semio_framework::ActionArgDef as Arg;
+    let format = |formats: &[(&str, &str, &str)]| {
+        vec![Arg::select("format", LocalizedLabel::native("File format", "Dateiformat"), formats.iter().map(|(id, _, label)| semio_framework::ActionArgOption { value: (*id).to_string(), label: LocalizedLabel::native(label, label) }).collect()).required()]
+    };
+    vec![
+        semio_framework::CommandDefinition::bounded_catalog(EXPORT_MODEL_ACTION_ID, LocalizedLabel::native("Export model", "Modell exportieren"), "document", semio_framework::ActionKind::View)
+            .with_args(format(MODEL_EXPORT_FORMATS))
+            .describe(LocalizedLabel::native(
+                "Downloads the energy model as an IDF, epJSON, JSON, DSL text or ZIP file and names what the chosen format does not keep.",
+                "Lädt das Energiemodell als IDF-, epJSON-, JSON-, DSL-Text- oder ZIP-Datei herunter und nennt, was das gewählte Format nicht behält.",
+            )),
+        semio_framework::CommandDefinition::bounded_catalog(EXPORT_RESULTS_ACTION_ID, LocalizedLabel::native("Export surface results", "Flächenergebnisse exportieren"), "document", semio_framework::ActionKind::View)
+            .with_args(format(RESULT_EXPORT_FORMATS))
+            .describe(LocalizedLabel::native(
+                "Downloads the surface energy results of the current simulation run as a CSV or XLSX file; refused while there is no run.",
+                "Lädt die Flächen-Energieergebnisse des aktuellen Simulationslaufs als CSV- oder XLSX-Datei herunter; ohne Lauf abgelehnt.",
+            )),
+        semio_framework::CommandDefinition::bounded_catalog(IMPORT_MODEL_ACTION_ID, LocalizedLabel::native("Import model", "Modell importieren"), "document", semio_framework::ActionKind::Mutation)
+            .describe(LocalizedLabel::native(
+                "Replaces the whole energy model with the content of an IDF, epJSON, JSON, DSL text or ZIP file chosen by the user; this is not part of undo history.",
+                "Ersetzt das gesamte Energiemodell durch den Inhalt einer vom Benutzer gewählten IDF-, epJSON-, JSON-, DSL-Text- oder ZIP-Datei; dies gehört nicht zum Rückgängig-Verlauf.",
+            )),
+    ]
+}
+
 /// 🗂️ Every verb the inspection panel can dispatch, in one place, as commands of the artifact.
 pub fn inspector_action_definitions() -> Vec<semio_framework::CommandDefinition> {
     use semio_framework::ActionArgDef as Arg;
@@ -674,6 +726,17 @@ pub fn native_mutation_actions() -> Vec<semio_framework::CommandDefinition> {
                 field.map_or_else(|| format!("{verb} · {entity}"), |field| format!("{verb} · {entity} · {field}"))
             } else { descriptor.display_name.to_string() }
         });
+        let description = match descriptor.semantic_kind {
+            "add-air-loop-terminal-zone" => Some(("Add a zone to the air loop terminal list in ascending order.", "Eine Zone in aufsteigender Reihenfolge zur Anschlussliste des Luftkreislaufs hinzufügen.")),
+            "remove-air-loop-terminal-zone" => Some(("Remove a zone from the air loop terminal list; the zone must already be served.", "Eine versorgte Zone aus der Anschlussliste des Luftkreislaufs entfernen.")),
+            "create-air-loop" => Some(("Create an air loop with its supply and return nodes, design flow, and served zones.", "Einen Luftkreislauf mit Zu- und Rücklaufknoten, Auslegungsvolumenstrom und versorgten Zonen erstellen.")),
+            "delete-air-loop" => Some(("Delete an air loop only when no outdoor air system references it.", "Einen Luftkreislauf löschen, wenn kein Außenluftsystem auf ihn verweist.")),
+            "change-air-loop-supply-node" => Some(("Set the supply node of an air loop; node zero is not accepted.", "Den Zuluftknoten eines Luftkreislaufs setzen; Knoten null ist nicht zulässig.")),
+            "change-air-loop-return-node" => Some(("Set the return node of an air loop; node zero is not accepted.", "Den Rückluftknoten eines Luftkreislaufs setzen; Knoten null ist nicht zulässig.")),
+            "change-air-loop-design-supply-air-flow" => Some(("Set the air loop design supply flow in cubic metres per second.", "Den Auslegungszuluftstrom des Luftkreislaufs in Kubikmetern pro Sekunde setzen.")),
+            _ => None,
+        };
+        if let Some((en, de)) = description { action = action.describe(LocalizedLabel::native(en, de)); }
         action.category = "document".to_string();
         if descriptor.semantic_kind.starts_with("delete-") { action = action.destructive(); }
         action

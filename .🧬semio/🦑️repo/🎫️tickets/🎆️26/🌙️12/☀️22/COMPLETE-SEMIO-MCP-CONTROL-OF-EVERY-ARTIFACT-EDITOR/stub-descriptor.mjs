@@ -2,7 +2,8 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 
-const root = resolve(import.meta.dirname, '../../../../../../..')
+// the frozen source of set 1: the live tree can be half published while the test runs
+const root = join(resolve(import.meta.dirname, '../../../../../../..'), '.cache/native-mcp/sets/1/src')
 const {decodePackValue, encodePackValue, packUInt} = await import(join(root, '🧰️framework/🔨️modules/🎁️packs/🟦️.ts'))
 const {APP_CHANNEL_VERSION} = await import(join(root, '🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts'))
 const [from, to] = process.argv.slice(2)

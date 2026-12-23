@@ -1,0 +1,10 @@
+[
+  { "payload": 1000, "operations": 4, "folded": 0, "seal": "pending", "written": 0, "done": 0 },
+  { "payload": 1000, "operations": 4, "folded": 3, "seal": "pending", "written": 0, "done": 750 },
+  { "payload": 1000, "operations": 4, "folded": 4, "seal": "running", "length": 250, "hashed": 0, "written": 0, "done": 1200 },
+  { "payload": 1000, "operations": 4, "folded": 4, "seal": "running", "length": 3000, "hashed": 0, "written": 0, "done": 1750 },
+  { "payload": 1000, "operations": 4, "folded": 4, "seal": "running", "length": 4000, "hashed": 1000, "written": 0, "done": 2250 },
+  { "payload": 1000, "operations": 4, "folded": 4, "seal": "running", "length": 4000, "hashed": 4000, "written": 0, "done": 3000 },
+  { "payload": 1000, "operations": 4, "folded": 4, "seal": "sealed", "written": 500, "done": 3500 },
+  { "payload": 1000, "operations": 4, "folded": 4, "seal": "sealed", "written": 1200, "done": 4000 }
+]

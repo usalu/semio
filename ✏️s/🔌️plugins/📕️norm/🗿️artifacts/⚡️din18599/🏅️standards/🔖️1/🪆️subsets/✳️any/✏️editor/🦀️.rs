@@ -15,7 +15,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::NormHost;
-use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities};
+use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities, export_inputs, export_report, request_import, import_file};
 use crate::windows::standard::{standard, ChecksWindowConfigOwner};
 use crate::windows::{diagrams, viewport};
 use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
@@ -78,6 +78,10 @@ semio_plugin::app_commands! {
         "pasteEntities" as "paste-entities" => paste_entities::PasteEntities,
         "moveEntity" as "move-entity" => move_entity::MoveEntity,
         "deleteEntities" as "delete-entities" => delete_entities::DeleteEntities,
+        "exportInputs" as "export-inputs" => export_inputs::ExportInputs,
+        "exportReport" as "export-report" => export_report::ExportReport,
+        "requestImport" as "request-import" => request_import::RequestImport,
+        "importFile" as "import-file" => import_file::ImportFile,
     }
 }
 //#endregion 🔖️Commands
@@ -147,7 +151,7 @@ impl ArtifactEditor for Din18599PlayApp {
         factory: "Din18599BoundedCommandJobFactory",
         factory_type: Din18599BoundedCommandJobFactory,
         contract: semio_s_plugin_norm_app_surface::norm_bounded_contract(),
-        tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"]
+        tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities", "exportInputs", "exportReport", "requestImport", "importFile"]
     }
 
     /// 📎️ Norm application config and presence facets are both empty; Results windows register their own config.
@@ -319,6 +323,8 @@ fn live_handles(document: &Din18599Snapshot, selection: &[semio_s_plugin_norm_st
     viewport::handles_of(document, selection)
 }
 
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(Din18599PlayApp, decode = semio_s_artifact_norm_din18599_io::text::snapshot::decode_din18599_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(Din18599PlayApp, Din18599Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_din18599_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din18599PlayApp, entities = live_entities, layout = derived);
@@ -330,6 +336,8 @@ semio_s_plugin_norm_app_surface::norm_latency_bench!(Din18599PlayApp, variant = 
 semio_s_plugin_norm_app_surface::norm_owned_tool_job_factory!(Din18599BoundedCommandJobFactory, Din18599PlayApp);
 
 impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din18599PlayApp {
+    const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
+
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din18599_mutations::EDIT_RULES }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
@@ -425,6 +433,7 @@ pub fn create_din18599_app() -> semio_plugin::AppDefinition {
     let builder = semio_s_plugin_norm_app_surface::blocks::window_definitions(VARIANT, false, &handcrafted::SIGNATURE).into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
     let builder = standard().editor_definitions().into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
     let builder = workspace.named_layouts().into_iter().fold(builder, |builder, layout| builder.named_layout(layout));
+    let builder = semio_s_plugin_norm_app_surface::norm_exchange_actions!(builder, Din18599PlayApp);
     builder
             .default_mode_id(workspace.default_mode_id())
             .interaction(semio_s_plugin_norm_app_surface::viewport_interaction_definition(VARIANT, LocalizedLabel::native("DIN V 18599 model", "DIN-V-18599-Modell"), ENTITY_KIND_SCENE_KINDS))

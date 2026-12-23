@@ -1,0 +1,281 @@
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs rb/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+--- ra/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-23 05:18:21
++++ rb/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-23 05:18:21
+@@ -18,7 +18,7 @@
+ pub use semio_framework_replication_command_ingress::{COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
+ pub use semio_framework_replication_format::{COMMIT_FRAME_LEN, COMMIT_PAYLOAD_LEN, CommitPayload, FORMAT_VERSION_MAJOR, FORMAT_VERSION_MINOR, FrameCursor, HEADER_SIZE, Header, MAGIC, RecordFrame, RecordSlice, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions, build_header_bytes, extract_range, parse_commit_payload, parse_header_bytes, read_header, recover, verify_slice, write_commit_payload};
+ pub use semio_framework_replication_conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ProtocolConflictRetirement, ReplayReport};
+-pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
++pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, payload_reference, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+ #[cfg(feature = "deflate")]
+ pub use semio_framework_replication_codec::{DeflateCodec, DeflateRetainedCursor};
+ pub use semio_framework_replication_interaction::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverInput, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionInput, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, next_hover, next_selection, validate_state};
+@@ -140,7 +140,7 @@
+             pub use semio_framework_replication_causal::binary::{
+                 atomic_group, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, VerifiedAtomicEdit,
+             };
+-            pub use semio_framework_replication_causal::binary::{atomic_hub, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
++            pub use semio_framework_replication_causal::binary::{atomic_hub, payload_reference, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+         }
+ 
+         pub mod operation_bytes {
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json rb/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json
+--- ra/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json	2026-12-23 05:18:21
++++ rb/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json	2026-12-23 05:18:21
+@@ -1,7 +1,7 @@
+ {
+   "schema": "semio.replication.document-backbone-batch.v1",
+   "wire": "causal-envelope-batch-v1",
+-  "retention": { "maximumBytes": 1048576, "maximumMessages": 64 },
++  "retention": { "maximumBytes": 33554432, "maximumMessages": 64 },
+   "cases": [
+     {
+       "id": "empty-canonical",
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
+--- ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	2026-12-23 05:18:21
++++ rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	2026-12-23 05:18:21
+@@ -131,6 +131,8 @@
+     out
+ }
+ 
++#[path = "🫥️payload-reference/🦀️.rs"]
++pub mod payload_reference;
+ #[path = "🧩️atomic-group.rs"]
+ pub mod atomic_group;
+ #[path = "🏪️atomic-hub.rs"]
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🦀️.rs rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🦀️.rs
+--- ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🦀️.rs	1970-01-01 01:00:00
++++ rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🦀️.rs	2026-12-23 05:18:21
+@@ -0,0 +1,131 @@
++//! 🫥️ Transport form of a large operation payload: the envelope carries its address, the bytes travel as one
++//! content-addressed blob. Twin of `🟦️.ts`; shared rows in `🧫️fixtures/🔣️.json`.
++
++use super::{DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, encode_envelope};
++use crate::{CausalPayload, MutationEnvelope};
++use semio_framework_replication_ids::SchemaId;
++
++/// 🏷️ Marks a payload schema whose payload is a [`PayloadReference`].
++pub const REFERENCED_PAYLOAD_SCHEMA_PREFIX: &str = "blob-ref/v1:";
++/// 📏️ BLAKE3 hash, then the little-endian `u64` length.
++pub const REFERENCED_PAYLOAD_BYTES: usize = 40;
++/// 📐️ Smallest payload a sender references.
++pub const REFERENCED_PAYLOAD_MINIMUM_BYTES: usize = 1_024;
++/// 🚫️ Payload schemas the authority itself reads, which therefore always travel inline.
++const INLINE_SCHEMAS: [&str; 2] = ["semio.history.transition", "db.pathmap.v1"];
++
++/// 🎚️ One of the two payloads of an envelope.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PayloadSlot {
++    Diff,
++    Inverse,
++}
++
++/// 🎚️ Both payloads, in wire order.
++pub const PAYLOAD_SLOTS: [PayloadSlot; 2] = [PayloadSlot::Diff, PayloadSlot::Inverse];
++
++/// 🔏️ The address of one referenced payload.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct PayloadReference {
++    pub hash: [u8; 32],
++    pub length: u64,
++}
++
++impl PayloadReference {
++    /// 🔤️ The blob address: the hash in lower hex.
++    pub fn address(&self) -> String {
++        semio_framework_hash::hex_lower(&self.hash)
++    }
++
++    fn of(bytes: &[u8]) -> Self {
++        Self { hash: *semio_framework_hash::hash(bytes).as_bytes(), length: bytes.len() as u64 }
++    }
++}
++
++/// ⛔️ Why a reference or its bytes were refused.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PayloadReferenceRefusal {
++    Malformed,
++    Length,
++    Hash,
++}
++
++fn parts(envelope: &MutationEnvelope, slot: PayloadSlot) -> (&SchemaId, &CausalPayload) {
++    match slot {
++        PayloadSlot::Diff => (&envelope.diff.schema, &envelope.diff.payload),
++        PayloadSlot::Inverse => (&envelope.inverse.schema, &envelope.inverse.payload),
++    }
++}
++
++fn replace(envelope: &mut MutationEnvelope, slot: PayloadSlot, schema: String, bytes: &[u8]) -> Result<(), PayloadReferenceRefusal> {
++    let payload = CausalPayload::try_from_slice(bytes).map_err(|_| PayloadReferenceRefusal::Length)?;
++    match slot {
++        PayloadSlot::Diff => (envelope.diff.schema, envelope.diff.payload) = (SchemaId(schema), payload),
++        PayloadSlot::Inverse => (envelope.inverse.schema, envelope.inverse.payload) = (SchemaId(schema), payload),
++    }
++    Ok(())
++}
++
++/// 🔎️ The reference one payload carries; `None` for an inline payload.
++pub fn payload_reference(envelope: &MutationEnvelope, slot: PayloadSlot) -> Result<Option<PayloadReference>, PayloadReferenceRefusal> {
++    let (schema, payload) = parts(envelope, slot);
++    if !schema.0.starts_with(REFERENCED_PAYLOAD_SCHEMA_PREFIX) {
++        return Ok(None);
++    }
++    let bytes: [u8; REFERENCED_PAYLOAD_BYTES] = payload.to_vec_owner().try_into().map_err(|_| PayloadReferenceRefusal::Malformed)?;
++    let reference = PayloadReference { hash: bytes[..32].try_into().unwrap(), length: u64::from_le_bytes(bytes[32..].try_into().unwrap()) };
++    if reference.length == 0 || reference.length > DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64 {
++        return Err(PayloadReferenceRefusal::Length);
++    }
++    Ok(Some(reference))
++}
++
++/// 🧷️ Puts the fetched bytes back once their length and hash agree; an inline payload stays as it is.
++pub fn restore_payload(envelope: &mut MutationEnvelope, slot: PayloadSlot, bytes: &[u8]) -> Result<(), PayloadReferenceRefusal> {
++    let Some(reference) = payload_reference(envelope, slot)? else { return Ok(()) };
++    if bytes.len() as u64 != reference.length {
++        return Err(PayloadReferenceRefusal::Length);
++    }
++    if PayloadReference::of(bytes).hash != reference.hash {
++        return Err(PayloadReferenceRefusal::Hash);
++    }
++    let schema = parts(envelope, slot).0.0[REFERENCED_PAYLOAD_SCHEMA_PREFIX.len()..].to_string();
++    replace(envelope, slot, schema, bytes)
++}
++
++/// ✂️ The sender's rule: a batch over [`DOCUMENT_BACKBONE_CUT_BYTES`] carries every payload of at least
++/// [`REFERENCED_PAYLOAD_MINIMUM_BYTES`] by reference. Answers the blobs to store before the batch is submitted.
++pub fn reference_payloads(envelopes: &mut [MutationEnvelope]) -> Vec<(PayloadReference, Vec<u8>)> {
++    let mut encoded = Vec::new();
++    for envelope in envelopes.iter() {
++        encode_envelope(envelope, &mut encoded);
++        if encoded.len() > DOCUMENT_BACKBONE_CUT_BYTES {
++            break;
++        }
++    }
++    let mut blobs = Vec::new();
++    if encoded.len() <= DOCUMENT_BACKBONE_CUT_BYTES {
++        return blobs;
++    }
++    for envelope in envelopes {
++        for slot in PAYLOAD_SLOTS {
++            let (schema, payload) = parts(envelope, slot);
++            if payload.len() < REFERENCED_PAYLOAD_MINIMUM_BYTES || schema.0.starts_with(REFERENCED_PAYLOAD_SCHEMA_PREFIX) || INLINE_SCHEMAS.contains(&schema.0.as_str()) {
++                continue;
++            }
++            let schema = format!("{REFERENCED_PAYLOAD_SCHEMA_PREFIX}{}", schema.0);
++            let bytes = payload.to_vec_owner();
++            let reference = PayloadReference::of(&bytes);
++            let mut wire = reference.hash.to_vec();
++            wire.extend_from_slice(&reference.length.to_le_bytes());
++            if replace(envelope, slot, schema, &wire).is_ok() {
++                blobs.push((reference, bytes));
++            }
++        }
++    }
++    blobs
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🦀️.rs rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🦀️.rs
+--- ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🦀️.rs	2026-12-23 05:18:21
+@@ -0,0 +1,16 @@
++//! 🧪️ The shared rows of `🧫️fixtures/🔣️.json`; twin of `🟦️.ts`.
++
++use super::*;
++
++#[test]
++fn referenced_payloads_match_the_shared_rows() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
++    for row in law["rows"].as_array().unwrap() {
++        let bytes: Vec<u8> = (0..row["length"].as_u64().unwrap()).map(|index| ((index * 31 + 7) % 251) as u8).collect();
++        let reference = PayloadReference::of(&bytes);
++        assert_eq!(reference.address(), row["hash"].as_str().unwrap());
++        let mut wire = reference.hash.to_vec();
++        wire.extend_from_slice(&reference.length.to_le_bytes());
++        assert_eq!(semio_framework_hash::hex_lower(&wire), row["reference"].as_str().unwrap());
++    }
++}
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧫️fixtures/🔣️.json rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧫️fixtures/🔣️.json
+--- ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧫️fixtures/🔣️.json	2026-12-23 05:18:21
+@@ -0,0 +1,36 @@
++{
++  "schema": "semio.replication.payload-reference/v1",
++  "content": "byte[index] = (index * 31 + 7) mod 251",
++  "rows": [
++    {
++      "length": 1,
++      "hash": "448bd8dd9624154a690f8e84dc52d6f633ba7cd545c4d3c9b4e0f6a2f6fa71f4",
++      "reference": "448bd8dd9624154a690f8e84dc52d6f633ba7cd545c4d3c9b4e0f6a2f6fa71f40100000000000000"
++    },
++    {
++      "length": 1024,
++      "hash": "2bb8027c8b01bfed27435a029a97214fb9af369f15850e848bfaaae4dc55906e",
++      "reference": "2bb8027c8b01bfed27435a029a97214fb9af369f15850e848bfaaae4dc55906e0004000000000000"
++    },
++    {
++      "length": 65536,
++      "hash": "8a6ecd551b490ce16a74373af0443ee8f3e91e76f7ab0bb1253cdb16d23a2676",
++      "reference": "8a6ecd551b490ce16a74373af0443ee8f3e91e76f7ab0bb1253cdb16d23a26760000010000000000"
++    },
++    {
++      "length": 65537,
++      "hash": "c0247ffc0b88a280a56986c545abd678a5e15883a03df824378a3b333aff3d9f",
++      "reference": "c0247ffc0b88a280a56986c545abd678a5e15883a03df824378a3b333aff3d9f0100010000000000"
++    },
++    {
++      "length": 204800,
++      "hash": "c047f74b3f3f95e9ceb543ae75682f72f58ae80418100bb92465f4b2e53be824",
++      "reference": "c047f74b3f3f95e9ceb543ae75682f72f58ae80418100bb92465f4b2e53be8240020030000000000"
++    },
++    {
++      "length": 262144,
++      "hash": "8655b4d1be338c52aaebc741e1c3d40b6c4a8c63c41ae0be11584f28c59749e4",
++      "reference": "8655b4d1be338c52aaebc741e1c3d40b6c4a8c63c41ae0be11584f28c59749e40000040000000000"
++    }
++  ]
++}
+diff -ruN ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧬️schema/🔣️.json rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧬️schema/🔣️.json
+--- ra/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ rb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧬️schema/🔣️.json	2026-12-23 05:18:21
+@@ -0,0 +1,25 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "semio.replication.payload-reference/v1",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["schema", "content", "rows"],
++  "properties": {
++    "schema": { "const": "semio.replication.payload-reference/v1" },
++    "content": { "const": "byte[index] = (index * 31 + 7) mod 251" },
++    "rows": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["length", "hash", "reference"],
++        "properties": {
++          "length": { "type": "integer", "minimum": 1, "maximum": 262144 },
++          "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
++          "reference": { "type": "string", "pattern": "^[0-9a-f]{80}$" }
++        }
++      }
++    }
++  }
++}
+diff -ruN ra/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs rb/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+--- ra/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-23 05:18:21
++++ rb/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-23 05:18:21
+@@ -68,7 +68,7 @@
+ pub use protocol::{ProtocolError, RetainedWireByteSource};
+ pub use crate::wire::{ProtocolLimits, RecordHasher, SignatureVerifier, Signer};
+ 
+-pub use crate::io::binary::causal::{atomic_group, atomic_hub, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
++pub use crate::io::binary::causal::{atomic_group, atomic_hub, payload_reference, VerifiedAtomicEdit, decode_verified_atomic_backbone, decode_verified_atomic_backbone_at_document, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec, DocumentBackboneBatchLimitsV1, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
+ pub use crate::causal::{
+     frontier_delta as runtime_frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_ids_for_edit, mutation_id_for_edit_operation, CausalPayload, ArtifactDiff, FrontierComparison as RuntimeFrontierComparison, FrontierSummary as RuntimeFrontierSummary, InsertResult,
+     InverseMutation, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES,

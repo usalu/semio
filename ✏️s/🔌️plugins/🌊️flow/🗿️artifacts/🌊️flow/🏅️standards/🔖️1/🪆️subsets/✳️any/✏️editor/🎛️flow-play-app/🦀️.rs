@@ -3,6 +3,7 @@
 use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
 use semio_s_artifact_flow_flow_schema::is_annotation_node;
 use super::*;
+use semio_framework_artifact_flow_flow::FlowSnapshotSource as _;
 use crate::editor::flow::commands::node_graph_edit::{level_body, level_edit_emit, without_boundaries, FlowNodeGraphEditOp};
 use crate::editor::flow::edit_rules::{clipboard_fragment, clipboard_text, copy_nodes, ContentEdit, FLOW_CLIPBOARD_SCHEMA, FLOW_PASTE_STEP};
 use crate::editor::flow::editor_vocabulary::{flow_level_selection, FLOW_LEVEL_SEPARATOR};
@@ -82,7 +83,7 @@ impl ArtifactEditor for FlowPlayApp {
     }
 
     fn build_presence_store_one_item_preparation_factory() -> Option<Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Presence, Self::PresenceMutation>>> {
-        Some(semio_plugin::bounded_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
+        Some(semio_plugin::cold_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
     }
 
     fn peer_overlay_fingerprint(peers: &semio_plugin::PresencePeersView<'_, Self::Presence>) -> u64 {
@@ -136,6 +137,7 @@ impl ArtifactEditor for FlowPlayApp {
         proofs.extend(FlowGraphOperationJobFactoryProofs::proofs());
         proofs.extend(FlowContributionsJobFactoryProofs::proofs());
         proofs.extend(FlowTessellateJobFactoryProofs::proofs());
+        proofs.extend(FlowGraphExchangeJobFactoryProofs::proofs());
         proofs
     }
 
@@ -147,6 +149,7 @@ impl ArtifactEditor for FlowPlayApp {
         registry.register(FlowGraphOperationJobFactory::new(&controller))?;
         registry.register(FlowContributionsJobFactory::new(&controller))?;
         registry.register(FlowTessellateJobFactory::new(&controller))?;
+        registry.register(FlowGraphExchangeJobFactory::new(&controller))?;
         registry.register(FlowDirectStoreJobFactory::new(&controller))
     }
 
@@ -159,18 +162,20 @@ impl ArtifactEditor for FlowPlayApp {
             && !FLOW_DIRECT_STORE_TOOL_IDS.contains(&original.tool_id.as_str())
             && !FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())
             && !FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())
+            && !FLOW_GRAPH_EXCHANGE_TOOL_IDS.contains(&original.tool_id.as_str())
         {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Flow command does not match its exact retained tool registration").into());
         }
-        if original.tool_id.as_str()!="flowEvalResolve"&&!FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())&&!FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())&&!original.instance_operation_owner.with_mut::<FlowInstanceOperationOwner,_>(|owner|Ok(owner.catalogue_ready()))?{return Ok(false)}
+        if original.tool_id.as_str()!="flowEvalResolve"&&!FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())&&!FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())&&!FLOW_GRAPH_EXCHANGE_TOOL_IDS.contains(&original.tool_id.as_str())&&!original.instance_operation_owner.with_mut::<FlowInstanceOperationOwner,_>(|owner|Ok(owner.catalogue_ready()))?{return Ok(false)}
         if FLOW_CHILD_GROUP_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_GRAPH_OPERATION_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_DIRECT_STORE_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())
+            || FLOW_GRAPH_EXCHANGE_TOOL_IDS.contains(&original.tool_id.as_str())
         {
             return flow_build_retained_job(request,output,cx);
         }
@@ -202,9 +207,27 @@ impl ArtifactEditor for FlowPlayApp {
             |command| match command {
                 FlowCommand::SetContributions(_) => FLOW_CONTRIBUTIONS_RAW_BYTES,
                 FlowCommand::FlowTessellateResolve(_) => FLOW_TESSELLATE_RAW_BYTES,
+                FlowCommand::ImportGraph(_) => FLOW_GRAPH_EXCHANGE_RAW_BYTES,
                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
             },
         ))
+    }
+
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importGraph" { FLOW_GRAPH_EXCHANGE_RAW_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    /// 📣️ The localized notices of the graph file faults.
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        static NOTICES: std::sync::LazyLock<[(&str, semio_ui_locale::LocalizedLabel); 4]> = std::sync::LazyLock::new(|| {
+            [
+                ("flow.graph.format-unknown", semio_ui_locale::LocalizedLabel::native("Choose a JSON, text or GraphML file.", "Wählen Sie eine JSON-, Text- oder GraphML-Datei.")),
+                ("flow.graph.import-unreadable", semio_ui_locale::LocalizedLabel::native("The file holds no graph this editor can read.", "Die Datei enthält keinen Graphen, den dieser Editor lesen kann.")),
+                ("flow.graph.too-large", semio_ui_locale::LocalizedLabel::native("The graph is too large to replace this one in one step.", "Der Graph ist zu groß, um diesen in einem Schritt zu ersetzen.")),
+                ("flow.graph.export-failed", semio_ui_locale::LocalizedLabel::native("The graph could not be written in this format.", "Der Graph konnte nicht in diesem Format geschrieben werden.")),
+            ]
+        });
+        NOTICES.as_slice()
     }
 
     fn retained_typed_window_config_target<'a>(_verb: &str, command: &'a FlowCommand, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
@@ -226,7 +249,10 @@ impl ArtifactEditor for FlowPlayApp {
     /// (16 refusal lines per boot, measured on :6016, ticket 26/09/18 slice B3c). Mirrors
     /// `Generation2dPlayApp::command_from_action`, which is why that sibling's identical eval chain runs.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
-        if let Some(fault) = original_fault.take() { return Err(fault); }
+        if let Some(fault) = original_fault.take() {
+            if let Some(handle)=args.as_ref().and_then(|args|args.get("drawScene")).and_then(semio_framework_value::DslValue::as_str){flow::refuse_drawing_scene(handle,&fault.message)}
+            return Err(fault);
+        }
         if action=="flowEvalResolve"{
             let original=args.as_ref().ok_or_else(||Fault::from("flow-eval-resolve-original-args-required"))?;
             if original.get("windowId").and_then(semio_framework_value::DslValue::as_str).is_none_or(str::is_empty){return Err(Fault::from("flow-eval-resolve-window-required"))}
@@ -299,6 +325,7 @@ impl ArtifactEditor for FlowPlayApp {
                 ok: bool_arg(&["ok"]).unwrap_or(false),
                 value: args.get("value").map(semio_framework_pack_json::to_json_string).unwrap_or_default(),
                 code: args.get("error").and_then(|error| error.get("code")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
+                reason: args.get("error").and_then(|error| error.get("reason")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
                 progress: args.get("progress").map(semio_framework_pack_json::to_json_string).unwrap_or_default(),
             })),
             "flowRunOutput" => Ok(FlowCommand::FlowRunOutput(artifact_access::FlowRunOutput { widget_id: str_arg(&["widgetId", "widget_id", "id"]).unwrap_or_default() })),
@@ -340,6 +367,9 @@ impl ArtifactEditor for FlowPlayApp {
                     .map(|value| crate::playbook::generation_field_index(value).ok_or_else(|| Fault::from("Invalid generation field index"))).transpose()?,
                 value: args.get("value").cloned().unwrap_or(semio_framework_value::DslValue::Null),
             })),
+            "exportGraph" => Ok(FlowCommand::ExportGraph(export_graph::ExportGraph { format: str_arg(&["format"]).unwrap_or_else(|| "json".into()) })),
+            "importGraphRequest" => Ok(FlowCommand::ImportGraphRequest(import_graph_request::ImportGraphRequest {})),
+            "importGraph" => Ok(FlowCommand::ImportGraph(import_graph::ImportGraph { name: str_arg(&["name", "filename"]).unwrap_or_default(), payload: str_arg(&["payload", "contents"]).unwrap_or_default() })),
             "flowEvalTick" => Ok(FlowCommand::FlowEvalTick(flow_eval_tick::FlowEvalTick {
                 window_id: str_arg(&["windowId", "window_id"]).unwrap_or_else(|| FLOW_PLAY_WINDOW_MAIN.into()),
                 window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_else(|| FLOW_PLAY_WINDOW_MAIN.into()),
@@ -373,6 +403,7 @@ impl ArtifactEditor for FlowPlayApp {
             || FLOW_HOST_ONLY_TOOL_IDS.contains(&command.command_id())
             || FLOW_GRAPH_OPERATION_TOOL_IDS.contains(&command.command_id())
             || FLOW_DIRECT_STORE_TOOL_IDS.contains(&command.command_id())
+            || FLOW_GRAPH_EXCHANGE_TOOL_IDS.contains(&command.command_id())
         {
             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("flow.retained.legacy-dispatch"), "Flow retained routes execute only through their exact app-owned job factory"));
         }
@@ -665,3 +696,12 @@ impl ArtifactEditor for FlowPlayApp {
     }
 }
 //#endregion 🔖️FlowPlayApp
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::FlowPlayApp>>(crate::editor::flow::create_flow_app).await;
+    }
+}

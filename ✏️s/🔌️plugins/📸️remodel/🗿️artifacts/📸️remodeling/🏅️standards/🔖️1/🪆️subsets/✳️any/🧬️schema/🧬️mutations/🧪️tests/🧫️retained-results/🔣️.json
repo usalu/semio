@@ -486,7 +486,7 @@
           "id": "track-1",
           "length": 2,
           "class": "static",
-          "meanSpeedMS": 0
+          "meanSpeed": 0
         }
       ],
       "status": "changed",
@@ -499,7 +499,7 @@
           "id": "track-1",
           "length": 2,
           "class": "static",
-          "meanSpeedMS": 0
+          "meanSpeed": 0
         }
       ],
       "replacement": [],
@@ -509,7 +509,7 @@
           "id": "track-1",
           "length": 2,
           "class": "static",
-          "meanSpeedMS": 0
+          "meanSpeed": 0
         }
       ]
     },
@@ -520,7 +520,7 @@
           "id": "track-1",
           "length": 2,
           "class": "static",
-          "meanSpeedMS": 0
+          "meanSpeed": 0
         }
       ],
       "replacement": [
@@ -528,7 +528,7 @@
           "id": "track-1",
           "length": 2,
           "class": "static",
-          "meanSpeedMS": 0
+          "meanSpeed": 0
         }
       ],
       "status": "no-op",
@@ -537,7 +537,7 @@
           "id": "track-1",
           "length": 2,
           "class": "static",
-          "meanSpeedMS": 0
+          "meanSpeed": 0
         }
       ],
       "code": "mutation.no-op",

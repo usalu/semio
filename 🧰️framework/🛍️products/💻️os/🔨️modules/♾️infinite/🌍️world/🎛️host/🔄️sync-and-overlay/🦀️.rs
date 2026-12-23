@@ -1,6 +1,7 @@
 //! 🔄️ World3d host sync: camera fit and scene bridge steps, state sync, tool run trace draws and the modelling overlay.
 
 use super::*;
+use semio_os_infinite_world_scene::surface_overlay::{contour_label_occluded, declutter_contour_labels, ContourLabelCandidate, TerrainContourLabel};
 
 /// 📦️ Advances at most one retained draw transition or one transformed mesh-AABB corner. This is
 /// Three's `Box3.setFromObject(instancesGroup)` expressed over the resident WGPU draw registry.
@@ -631,6 +632,40 @@ pub(super) fn paint_world3d_annotations(ctx: &mut semio_ui_wgpu_widget_kit::Widg
     }
 }
 
+/// 🏷️ Paints the elevation value of the labelled contour lines that the camera sees: anchors behind the terrain are hidden and overlapping labels give way to longer lines.
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+pub(super) fn paint_world3d_contour_labels(ctx: &mut semio_ui_wgpu_widget_kit::WidgetContext<'_, ActionDescriptor>, terrain: &WorldTerrainState, camera: &Camera3d, view_proj: &[f32; 16], inner: Rect, locale: &str) {
+    let theme = ctx.theme;
+    let size = theme.font_size_small;
+    let plate = Rgba::new(theme.background.r, theme.background.g, theme.background.b, 0.8);
+    let mut texts = Vec::new();
+    let mut candidates = Vec::new();
+    for route in terrain.visible_overlay_tiles().flat_map(|(_, tile)| &tile.routes) {
+        let Some(label) = route.label else { continue };
+        let [x, y, z] = label.point;
+        let [clip_x, clip_y, _, clip_w]: [f32; 4] = std::array::from_fn(|row| view_proj[row] * x + view_proj[row + 4] * y + view_proj[row + 8] * z + view_proj[row + 12]);
+        if clip_w <= 0.0 || clip_x.abs() > clip_w || clip_y.abs() > clip_w {
+            continue;
+        }
+        let (screen_x, screen_y) = ((clip_x / clip_w + 1.0) * 0.5 * inner.w, (1.0 - clip_y / clip_w) * 0.5 * inner.h);
+        let (origin, direction) = camera.ray_from_screen(screen_x, screen_y, inner.w, inner.h);
+        let (origin, direction) = (origin.to_array().map(f64::from), direction.to_array().map(f64::from));
+        if contour_label_occluded(origin, label.point.map(f64::from), terrain.pick_terrain_grid(origin, direction).map(|hit| hit.position)) {
+            continue;
+        }
+        let text = label.text(locale);
+        let (width, height) = ctx.atlas.measure_text(&text, size);
+        let rect = [inner.x + screen_x - width / 2.0 - WORLD_OVERLAY_LABEL_PADDING_X_PX, inner.y + screen_y - height / 2.0 - WORLD_OVERLAY_LABEL_PADDING_Y_PX, width + 2.0 * WORLD_OVERLAY_LABEL_PADDING_X_PX, height + 2.0 * WORLD_OVERLAY_LABEL_PADDING_Y_PX];
+        candidates.push(ContourLabelCandidate { id: &route.id, length: TerrainContourLabel::length(&route.segments), rect });
+        texts.push(text);
+    }
+    for index in declutter_contour_labels(&candidates) {
+        let [left, top, width, height] = candidates[index].rect;
+        ctx.draw.push_rounded_overlay([left, top, width, height], plate, theme.border_radius.min(4.0));
+        semio_ui_wgpu_widget_kit::draw_text_overlay(ctx, &texts[index], left + WORLD_OVERLAY_LABEL_PADDING_X_PX, top + height / 2.0 + size * 0.35, size, theme.text);
+    }
+}
+
 /// 🌡️ The panel rectangle of a scalar-field legend (or its mismatch message) pinned to the viewport's lower left, `content` pixels wide and tall.
 fn world3d_legend_rect(inner: Rect, content: (f32, f32)) -> [f32; 4] {
     let (width, height) = (content.0 + 2.0 * WORLD_OVERLAY_LEGEND_PADDING_PX, content.1 + 2.0 * WORLD_OVERLAY_LEGEND_PADDING_PX);
@@ -736,6 +771,7 @@ pub fn world3d_modelling_accessibility(session_state: &WorldSessionState, overla
         entries.push(entry(format!("{host}::annotations"), "list", layer.title.as_ref().map_or(strings.annotations, |title| title.resolve(locale)).to_string(), 0, false));
         entries.extend(layer.items.iter().map(|item| entry(format!("{host}::annotation::{}", item.id()), "listitem", item.accessible_name(locale), 1, false)));
     }
+    entries.extend(overlay_state.terrain_accessibility.iter().map(|(key, role, label, polite)| entry(format!("{host}::{key}"), role, label.clone(), 0, *polite)));
     if let Some(field) = world.scalar_field.as_ref() {
         match overlay_state.scalar_field_status {
             World3dScalarFieldStatus::Applied => {

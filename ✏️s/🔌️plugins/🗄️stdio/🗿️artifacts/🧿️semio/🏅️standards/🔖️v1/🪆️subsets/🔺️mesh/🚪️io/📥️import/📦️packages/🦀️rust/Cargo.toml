@@ -32,6 +32,7 @@ semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-dwg-geometry = { workspace = true, optional = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true, optional = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true, optional = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-las = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
@@ -40,6 +41,7 @@ semio-s-artifact-stdio-stl = { workspace = true }
 # /🧩️ Capability Dependencies
 
 [dev-dependencies]
+dxf = "0.6"
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }

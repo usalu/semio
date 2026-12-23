@@ -13,7 +13,7 @@ pub use semio_s_artifact_stdio_contract::{apply_mutation, apply_mutation_checked
 
 pub use schema::diff::DxfDiff;
 pub use schema::mutations::DxfMutation;
-pub use schema::snapshot::{DxfArc, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSnapshot, DxfSolid, DxfText};
+pub use schema::snapshot::{DxfArc, DxfEntity, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSnapshot, DxfSolid, DxfText, DxfEllipse, DxfFace3d, DxfLwPolyline, DxfLwVertex, DxfMText, DxfMesh, DxfPoint, DxfPolyfaceMesh, DxfSpline};
 pub use schema::DxfArtifact;
 
 pub use semio_s_artifact_stdio_dxf_snapshot::{STDIO_DXF_DOCUMENT_SCHEMA};

@@ -334,7 +334,13 @@ impl AppRuntime {
                 let wall_now_ms = app_now_ms();
                 semio_renderer_wgpu_shell_window_actions::WindowActionsCtx::of(&mut self.shell).tutorial_tick(wall_now_ms);
                 if let Some(runtime) = handle.upgrade().map(RuntimeMailbox) {
-                    let deadline = semio_framework_job::default_now_us().and_then(|now| AppInteractionState::wake_deadline(self.shell.surfaces.next_chrome_deadline(now as f64 / 1_000_000.0, wall_now_ms, &self.shell.chrome, &self.shell.tutorial), now as f64 / 1_000_000.0, wall_now_ms));
+                    let delayed_ms = self.shell.settle.deferred_actions.next_due_ms();
+                    let deadline = semio_framework_job::default_now_us().and_then(|now| {
+                        let now = now as f64 / 1_000_000.0;
+                        let delayed = delayed_ms.map(|due| now + (due - wall_now_ms).max(0.0) / 1000.0);
+                        let chrome = [self.shell.surfaces.next_chrome_deadline(now, wall_now_ms, &self.shell.chrome, &self.shell.tutorial), delayed].into_iter().flatten().reduce(f64::min);
+                        AppInteractionState::wake_deadline(chrome, now, wall_now_ms)
+                    });
                     runtime.publish_shell_clock_deadline(deadline);
                 }
                 cursor.phase = FrameBuildPhase::EnginePacketBacking;

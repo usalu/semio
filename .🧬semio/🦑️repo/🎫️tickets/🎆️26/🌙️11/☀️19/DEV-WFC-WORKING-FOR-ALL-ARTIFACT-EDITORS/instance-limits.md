@@ -165,3 +165,85 @@ Host check (2026-12-23): `semio-os-infinite-world-host` with all targets ended w
 ## Framework edits held back (2026-12-23)
 
 The shared tree holds the notice, step A and step C1. Step C2a (upload kind `InstanceRecords`, `GpuContext::write_instance_records` and `instance_batch_filled`, `RetainedInstanceBuffer::write` over bytes, `filled`, the test `retained-batches` with its fixture) was taken out of the tree again and is in `wgpu-instance-batches.patch`, never compiled; `git apply --check` accepts it. Further renderer steps are written in a private copy and added to that patch. Not yet run: the Rust tests of the notice, step A, the runs function and C1 (host test run stopped).
+
+Step C2b is in the patch too: `SceneBatchDraw3d` and `ScenePass3d::batch_draws`; byte accounting, close demand and retirement of batch draws; cursor `PassBatch`; the encode arm, which fails the frame with "prepared world batch was never uploaded" when a draw names a batch the context does not hold; a pixel test (`batch-pixels.json`: a batch equals one draw per instance, coverage equals the squares tiny-skia fills).
+
+## Step B (2026-12-23, in the patch; nothing of it compiled or run)
+
+The patch now covers 40 files and `git apply --check` accepts it.
+
+### Grouping
+`WorldInstanceStore` (world model, replaces `WorldInstanceBatch`) keeps one batch per (mesh, opaque or translucent). The material is per-instance data in the 128-byte record, so it needs no batch of its own. A slot keeps its index; a removed or moved instance leaves a zero record that the next one reuses.
+
+### State of an instance in a batch
+- Selection, hover, highlight, disabled and provisional are carried in the instance data. Reason: they change only colour, emissive and section values that the record already holds, so a change rewrites one record. Taking such instances out of the batch would add a second draw path and a second upload for every hover move. They are painted by the same `world_instance_style` rule and `world3d_style_paint` as single instances.
+- Transparent instances (final alpha below 1: preview, blocked, disabled) leave the opaque batch and take a slot of the translucent batch of the same mesh. Reason: blending needs another pipeline; instance data cannot choose it. There is no sorting inside a translucent batch.
+
+### Upload
+A store publishes `PreparedInstanceBatch` (origin, revision, record pages of 256, journal of written slots). The GPU buffer remembers what it holds and writes only journalled slots; neighbours at most one record apart share a write of at most 4,096 records. A new GPU context holds nothing and writes everything, so context replacement needs no signal. A dropped frame is caught up by the next one. The journal keeps 8,192 entries (the newest revision always whole); a consumer behind it writes the whole batch.
+
+The producer diffs the parsed records, and with `instancesDeltaJson` that continues the held revision it parses only the changed ones. The stage digest uses the lane hashes, not the lane text.
+
+### Law
+`world/model` fixture `instance-store.json`: at 2,048, 65,536 and 262,144 instances, the uploaded bytes of a tick are at most 4 x 128 x changed cells. Rust test over the store and `runs_after`; oracle `engine/tests/world3d-store-uploads` (three.js update ranges).
+
+### Capability
+`World3dBuildContext::draws_instance_batches` is false by default and nothing sets it: the capability stays off until picking works (step D). The scene therefore stays unbatched with the existing notice above 1,024. Step D switches it on in the wgpu app runtime, the only presenter of this draw list. The native `render` targets (metal, d3d12, vulkan, webgpu) take their own `SurfacePass`, which no production code builds from `ScenePass3d`; they therefore receive no world scene from this path, and no capability is set for them.
+
+### Statistics and culling
+Frame statistics, introspection counts and the retained census count batch draws and their live instances. A batch is culled as a whole by the box of its instance origins widened by the mesh reach. The box only grows.
+
+### Open
+- Picking is not written, so the capability is off: a batched scene has no click, hover-by-pointer or marquee selection (`pick` and `marquee` of the store exist and are tested, but are not wired to input). This is step D.
+- No shadows (C2c), no section cap, no sorting in the translucent batch.
+- Painted, authored and celebration materials draw as standard; no gizmo live preview; sub-element (vertex, edge, face) selection is not shown.
+- Whole-lane costs remain outside the upload law: the guest sends `instancesJson` whole, `meshesJson` is parsed on every change, a mark change clones the selection set, and a theme or section change repaints all instances in one frame.
+- Stale single-instance draws from before a scene became batched are not painted but stay in the scene state (picking could still see them).
+- Retiring a surface drops the store in one step, not under the close grant.
+- A change of geometry (a mesh arriving or being replaced) repaints every instance once, because vertex colours and mesh material are read at paint time.
+- A batched instance ignores `componentSource` and `hoverTargets`.
+
+## Instance delta transport (2026-12-23)
+
+### Size before (computed from the record format, not measured)
+grid3d sends the whole `instancesJson` on every solve tick, about 135-137 bytes per cell: 32x32x32 = 4.2-4.5 MiB per tick, 64x64x64 = 34-36 MiB per tick.
+
+### `instance-delta-transport.patch`: the integrated transport (82 files; no Rust compiled or run)
+`git apply --check` accepts it (2026-12-23). It replaces the earlier 61-file form. `instance-batches.patch` is already in the tree (both touch `instance-selection`).
+
+### Protocol
+- One stream per consumer (window and surface), at most 8 per producer, least recently used evicted. A slow or late window never holds back another.
+- Delta lane: `{stream, base, revision, count, changed, removed, settle}`. The consumer deletes `removed`, then upserts `changed` in order. A producer that reorders says `Reordered` and sends the full picture.
+- Position: the view row `framework.instances.v1.<window>/<surface>.<stream>.<revision>`; revision 0 reports a gap. It is no edit, no undo step and not shared.
+- A consumer that states nothing is sent its picture once. Further steps of that picture go out when a position arrives or after 2 s, doubling per unanswered picture, at most 60 s; a whole or reordered update goes out at once.
+- A full picture without `settle` to a consumer that had stated a position means the producer never heard it. Counted (`unheard`): React warns in the console and sets `data-instances-unheard`; native debug builds print a line.
+- A delta over 65,536 bytes is pinned (`settle`). Logged records as large as the picture become the full picture.
+- Stream numbers are never reused for different content.
+
+### Who does how much per step
+- wfc3d guest: with the whole graph in view, only the changed slots of the tick and their edges (`SceneCache::advance`; the fold keeps 64 tick lanes). Law at 32³/64³: at most 7 records per changed slot.
+- grid3d guest: only the changed cells.
+- React: records held by id outside React state and changed in place; partition, hover groups and instanced meshes are told record by record (matrix, colour, outline with update ranges). Law at 32³/64³: at most 4 visits per changed cell. Applies above 512 instances (below, everything is copied, a bounded amount).
+- Native: the host parses only changed records (`InstanceRetention`); law at 32³/64³: parsed = changed.
+
+### Window id (React `WindowInstanceIdContext` against the guest's `view.window_id`)
+Equal for base and extra windows. Not equal for spawned programs (host `spawned::guest`, guest `guest`): `treeWindowViewFieldsOfProgramV1` now unscopes the position row, test `ShellHost/instance-position-owner` (4 rows). Native spawned windows use the engine window `spawned`: the shell now rewrites the row to the guest id and stores it in the spawned session.
+
+### Tested (TypeScript only, private copy, `bun test` and `vitest` directly, not `repo test-file`)
+- Instance stream, scene lanes, world3d modelling (bun): 22 pass.
+- React consumer, batch layer on a real react-three-fiber root, batches, batch picking and writes, `World3dHost` component (delta into the mounted meshes, the notice), window id, tree windows (vitest, jsdom): 81 pass. Matrices are checked against three.js.
+- `World3dHost` `*.test.ts` under bun: 75 pass, 8 fail in `hover-publication-order` (needs a DOM, which bare bun lacks).
+- No typecheck.
+
+### Not proven, and limits
+- All Rust is uncompiled: protocol, intake and retention, shell, reconcile, bridge, grid3d, wfc3d, puzzle3d, norm and their tests. `semio-ui-scene` used `serde_json` only as a dev-dependency although the intake needs it; it is a dependency now.
+- wfc3d still does O(cells) work per tick elsewhere: the fill fold is cloned into a payload, `PreviewMarks::from_fill`, annotations, status and the graph run. A selection view (ghost, isolate), a document change or more than 64 unrendered ticks walk the whole scene. grid3d: first render, document or layer change and the inspection panel walk every cell.
+- puzzle3d is not changed: `Puzzle3dInstanceResidency::refresh` fingerprints every object; it needs the touched objects from the mutations.
+- React: with a selection the id-to-target lookups walk all records per step; framing bounds, auto-fit and presence positions keep the last full picture; status and the outline allowance are O(batches).
+- Native: the intake still joins the whole JSON, the bridge clones the retained list and rebuilds its snapshot, and at most 1,024 instances are drawn without `wgpu-instance-batches.patch`.
+- Native spawned: unproven that the pending body makes the shell render the spawned program again.
+- Position rows count against the 128 view rows. A dropped row means full pictures, not wrong ones.
+- `data-instances-json` on the React host is empty for stream producers after the first picture; browser tests that read it must change.
+
+### Apply order and rebuild
+Apply this patch in one step. Then, optionally, `wgpu-instance-batches.after-delta.patch`: it is `wgpu-instance-batches.patch` (as of 2026-12-23 14:49) rebased onto this one, because both change the bridge stage and parse lines, so the original no longer applies after this patch. If the original changes, redo the rebase (two hunks). Rebuild hosts and plugins together: a new native host shows nothing for an old guest that still sends the old delta form. Rust: ui scene (and world3d), ui contract, plugin window/plugin, retained tree, wgpu engine surfaces, world bridge and host, scene-canvas2d, scene-render, shell; plugin components wfc (grid3d, wfc3d), puzzle, norm. TypeScript: framework package and React renderer.

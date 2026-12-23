@@ -190,6 +190,7 @@ impl DrawList {
                     layer.scissor = match (layer.scissor, self.scissor_stack.last().copied()) { (Some(local), Some(parent)) => Some(local.intersect(&parent)), (local, parent) => local.or(parent) };
                     layer.foreground_of = foreground;
                     if let Some(group) = self.active_group() { layer.group = Some(group); }
+                    if self.paint_space() == PaintSpace::Srgb { layer.space = PaintSpace::Srgb; }
                     work.local_clip = layer.clip.take();
                     if work.local_clip.is_some() || self.clip_stack.last().is_some() { layer.clip = Some(ClipRegion { scissors: PagedVec::new() }); }
                     work.pending = Some(layer); work.left = 0; work.right = 0; work.phase = 1;

@@ -102,6 +102,18 @@ name = "original-straight-sweeps"
 path = "../../🛤️original-straight-sweeps.rs"
 
 [[test]]
+name = "retained-notices"
+path = "../../📣️retained-notices.rs"
+
+[[test]]
+name = "direct-route"
+path = "../../🛟️direct-route.rs"
+
+[[test]]
+name = "stepped-patterns"
+path = "../../🪜️stepped-patterns.rs"
+
+[[test]]
 name = "retained-defeature"
 path = "../../🧹️retained-defeature.rs"
 

@@ -246,3 +246,23 @@ The behaviour predates the optimisation by reading (publications are per 16 KiB 
 No change found: `map_one` and the compile stages loop inside one turn in all four; the `preview_now`/`preview_due` of wfc2d, grid2d and grid3d already waits for a spent turn (a time-based preview after 16 ms still ends a turn); wfc2d encodes its commit as one buffer.
 
 Trade-off: the terminal switch also drops the intermediate checkpoints, so a job that must stay resumable keeps them and pays for their pages.
+
+## Checkpoints are bound to the problem, not to the run (2026-12-23)
+
+Fault: restore required the publishing run's `operation_id` and `generation`; every request of the inference service has its own, so a caller's checkpoint was never accepted.
+
+Format `SWFCJ006`: operation, base revision and generation are gone; a restore takes the identity of the new run. `RevisionId` (the wire request's `revision`) is no longer part of the binding.
+
+| checked on restore | before | refusal |
+|---|---|---|
+| seed, model fingerprint, node count | yes | `wfc-checkpoint-input-mismatch` |
+| topology arcs (digest) | no | `wfc-checkpoint-input-mismatch` |
+| solver configuration (digest) | no | `wfc-checkpoint-input-mismatch` |
+| pins, initial domains, scope | yes | `-pins-`, `-restrictions-`, `-scope-mismatch` |
+| integrity of the bytes (trailing digest) | no | `wfc-checkpoint-damaged` (new, in `production-contract.md`) |
+
+The digests are not cryptographic: they catch damage and mistakes. A forged checkpoint with a recomputed digest is still checked structurally; progress counters saturate so that forged values cannot overflow.
+
+Files: `⚙️engine/💼️job/` (protocol, state, job, queues, propagate, restore, `🦀️.rs`), tests `🪪️binding/` with fixture and TypeScript oracle, `🔁️resume`, `📏️large-documents` (header formula), `🔬️unit` (three tests adjusted: foreign operation now resumes; two forged-bytes tests reseal the digest). Resume tests of the five editors now resume under a new operation, revision and generation; they were not compiled or run by the engine session.
+
+Not rerun after this change: the tests of the `solve` and `oracle` crates, which depend on the job crate. The coordinator stopped the run (it waited on locks of another build) and will call for it later.

@@ -1,6 +1,6 @@
 /** 🏷️ Tool run actions and labels: the framework-reserved action ids, chords, descriptors, legality and the EN/DE panel text. TypeScript twin of `🏷️actions-labels/🦀️.rs`. */
 
-import { TOOL_RUN_REASON_CONFLICT, TOOL_RUN_REASON_PROVISIONAL_CAP, TOOL_RUN_REASON_REBASING, TOOL_RUN_REASON_TRACE_TRUNCATED } from "../🟦️.ts";
+import { TOOL_RUN_REASON_CONFLICT, TOOL_RUN_REASON_PROVISIONAL_CAP, TOOL_RUN_REASON_REBASING, TOOL_RUN_REASON_TRACE_TRUNCATED, TOOL_RUN_REASON_TURN_REFUSED } from "../🟦️.ts";
 import { isToolRunTerminal, type ToolRunState } from "../🚦️lifecycle/🟦️.ts";
 
 //#region 🔖️Actions
@@ -98,7 +98,9 @@ export const TOOL_RUN_LABELS = {
   conflictStep: { en: "{0} provisional changes conflict with the current artifact", de: "{0} vorläufige Änderungen stehen im Konflikt mit dem aktuellen Artefakt" },
   traceTruncatedStep: { en: "Oldest {0} rejected attempts are no longer shown", de: "Die ältesten {0} verworfenen Versuche werden nicht mehr angezeigt" },
   provisionalCapStep: { en: "Provisional change limit of {0} reached, run completed", de: "Grenze von {0} vorläufigen Änderungen erreicht, Lauf abgeschlossen" },
+  turnRefusedStep: { en: "Stopped: a step needs more than the program can do at once", de: "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann" },
   progressValueText: { en: "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)", de: "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)" },
+  savingValueText: { en: "Saving … {pct} %", de: "Wird gespeichert … {pct} %" },
 } as const satisfies Record<string, { en: string; de: string }>;
 export type ToolRunLabelKey = keyof typeof TOOL_RUN_LABELS;
 
@@ -109,26 +111,41 @@ export function toolRunStateLabel(state: ToolRunState): ToolRunLabelKey {
 
 /** 🚧️ Label key of a framework-reserved reason code. */
 export function toolRunReasonLabel(code: number): ToolRunLabelKey | undefined {
-  return ({ [TOOL_RUN_REASON_REBASING]: "rebasingStep", [TOOL_RUN_REASON_CONFLICT]: "conflictStep", [TOOL_RUN_REASON_TRACE_TRUNCATED]: "traceTruncatedStep", [TOOL_RUN_REASON_PROVISIONAL_CAP]: "provisionalCapStep" } as Record<number, ToolRunLabelKey>)[code];
+  return ({ [TOOL_RUN_REASON_REBASING]: "rebasingStep", [TOOL_RUN_REASON_CONFLICT]: "conflictStep", [TOOL_RUN_REASON_TRACE_TRUNCATED]: "traceTruncatedStep", [TOOL_RUN_REASON_PROVISIONAL_CAP]: "provisionalCapStep", [TOOL_RUN_REASON_TURN_REFUSED]: "turnRefusedStep" } as Record<number, ToolRunLabelKey>)[code];
 }
 
-/** 🔣️ Single-pass `{name}` substitution; unknown or unterminated placeholders stay literal. */
+/** 🔣️ Single-pass `{name}` substitution; unknown or unterminated placeholders stay literal. A `[…]` part holding a placeholder
+ * is shown without its brackets when every value in it is known and is left out otherwise. */
 export function toolRunFormat(template: string, value: (name: string) => string | undefined): string {
+  const substitute = (part: string): { text: string; complete: boolean } => {
+    let text = "";
+    let complete = true;
+    let rest = part;
+    for (let open = rest.indexOf("{"); open !== -1; open = rest.indexOf("{")) {
+      text += rest.slice(0, open);
+      const after = rest.slice(open + 1);
+      const close = after.search(/[{}]/);
+      const found = close !== -1 && after[close] === "}" ? value(after.slice(0, close)) : undefined;
+      if (found === undefined) {
+        text += "{";
+        rest = after;
+        complete = false;
+      } else {
+        text += found;
+        rest = after.slice(close + 1);
+      }
+    }
+    return { text: text + rest, complete };
+  };
   let out = "";
   let rest = template;
-  for (let open = rest.indexOf("{"); open !== -1; open = rest.indexOf("{")) {
-    out += rest.slice(0, open);
-    const after = rest.slice(open + 1);
-    const close = after.search(/[{}]/);
-    const text = close !== -1 && after[close] === "}" ? value(after.slice(0, close)) : undefined;
-    if (text === undefined) {
-      out += "{";
-      rest = after;
-    } else {
-      out += text;
-      rest = after.slice(close + 1);
-    }
+  for (let open = rest.indexOf("["), close = rest.indexOf("]", open + 1); open !== -1 && close !== -1; open = rest.indexOf("["), close = rest.indexOf("]", open + 1)) {
+    out += substitute(rest.slice(0, open)).text;
+    const part = rest.slice(open + 1, close);
+    const filled = substitute(part);
+    out += !part.includes("{") ? `[${part}]` : filled.complete ? filled.text : "";
+    rest = rest.slice(close + 1);
   }
-  return out + rest;
+  return out + substitute(rest).text;
 }
 //#endregion 🔖️Labels

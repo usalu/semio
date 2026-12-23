@@ -198,6 +198,199 @@
         "id": "missing"
       },
       "error": "mutation.target-missing"
+    },
+    {
+      "name": "a closed form refuses a new response",
+      "settings": {
+        "closed": true
+      },
+      "before": [],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "error": "mutation.closed"
+    },
+    {
+      "name": "a closed form still answers a retry",
+      "settings": {
+        "closed": true
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "after": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ]
+    },
+    {
+      "name": "a closed form takes a restored response",
+      "settings": {
+        "closed": true
+      },
+      "before": [],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        },
+        "index": 0,
+        "restore": true
+      },
+      "after": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ]
+    },
+    {
+      "name": "a full form refuses a new response",
+      "settings": {
+        "responseLimit": 1
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "error": "mutation.limit"
+    },
+    {
+      "name": "a full form takes a restored response",
+      "settings": {
+        "responseLimit": 1
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        },
+        "restore": true
+      },
+      "after": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        },
+        {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ]
+    },
+    {
+      "name": "the last free place is taken",
+      "settings": {
+        "responseLimit": 2
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "after": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        },
+        {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ]
+    },
+    {
+      "name": "a full form lets a response be discarded and restored",
+      "settings": {
+        "responseLimit": 1,
+        "closed": true
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "discardResponse",
+        "id": "r-1"
+      },
+      "after": []
     }
   ]
 }

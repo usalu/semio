@@ -212,6 +212,30 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "ReorderPaintLayer"
+      ],
+      "properties": {
+        "ReorderPaintLayer": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/reorder-paint-layer/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "DuplicatePaintLayer"
+      ],
+      "properties": {
+        "DuplicatePaintLayer": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/duplicate-paint-layer/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
         "ApplyPaintStroke"
       ],
       "properties": {
@@ -265,6 +289,66 @@
       "properties": {
         "SetVertexPositions": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/set-vertex-positions/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "CreateGroup"
+      ],
+      "properties": {
+        "CreateGroup": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/create-group/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "DeleteGroup"
+      ],
+      "properties": {
+        "DeleteGroup": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/delete-group/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "RenameGroup"
+      ],
+      "properties": {
+        "RenameGroup": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/rename-group/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeGroupMembers"
+      ],
+      "properties": {
+        "ChangeGroupMembers": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/change-group-members/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SpliceMesh"
+      ],
+      "properties": {
+        "SpliceMesh": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/splice-mesh/schema.json"
         }
       }
     }

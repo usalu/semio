@@ -1,0 +1,14 @@
+{
+  "schema": "puzzle.3d",
+  "meta": { "kindCatalogs": { "objects": [{ "id": "triangle", "representations": [{ "id": "mesh", "url": "@triangle" }] }] } },
+  "objects": [
+    { "id": "a", "label": "A", "objectKind": "triangle", "origin": [10, 20, 30] },
+    { "id": "b", "label": "B", "objectKind": "triangle", "origin": [-5, 0, 2] },
+    { "id": "lost", "label": "Lost", "meshUrl": "/mesh/unknown.glb" }
+  ],
+  "targetVolumes": [{ "id": "volume" }],
+  "expected": {
+    "nodes": [["A", [10, 30, -20]], ["B", [-5, 2, 0]], ["Lost", [0, 0, 0]]],
+    "losses": ["Lost"]
+  }
+}

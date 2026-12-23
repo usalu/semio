@@ -80,6 +80,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
   return (
     <TreeItem
       id={item.id}
+      nodeKey={item.windowKey}
       focusPath={path}
       label={item.rename && renamingId === item.id ? <TreeRenameInput value={item.rename.value} label={typeof item.label === "string" ? item.label : (item.ariaLabel ?? item.rename.value)} onDone={(name, refocus) => finishRename(item, name, refocus)} /> : hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? <span className="min-w-0 truncate">{item.label}</span> : getTreeItemLabel(item)}
       ariaLabel={item.ariaLabel}

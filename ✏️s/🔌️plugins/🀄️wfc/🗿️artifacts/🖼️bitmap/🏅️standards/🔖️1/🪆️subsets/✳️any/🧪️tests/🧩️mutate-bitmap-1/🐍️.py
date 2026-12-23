@@ -12,6 +12,7 @@ member by member, computes its OWN inverse and requires `before` back, and check
 diff declares exactly the lanes that moved.
 """
 
+import base64
 import json
 import math
 import os
@@ -196,25 +197,25 @@ def apply_mutation(document, mutation):
         document["model"] = model
         return document, []
     if kind == "PinPixel":
-        if payload["x"] >= document["output"]["width"] or payload["y"] >= document["output"]["height"]:
-            raise Fatal("mutation.invariant")
-        if payload["color"] >= len(document["input"]["palette"]):
-            raise Fatal("mutation.target-missing")
+        x, y, color = payload["x"], payload["y"], payload["color"]
+        if not takes_pin(document, x, y, min(color, UNPIN - 1)):
+            return document, ["mutation.partial"]
         pins = document.setdefault("pinned", [])
         for pin in pins:
-            if (pin["x"], pin["y"]) == (payload["x"], payload["y"]):
-                if pin["color"] == payload["color"]:
+            if (pin["x"], pin["y"]) == (x, y):
+                if pin["color"] == color:
                     return document, ["mutation.no-op"]
-                pin["color"] = payload["color"]
+                pin["color"] = color
                 return document, []
-        pins.append({"x": payload["x"], "y": payload["y"], "color": payload["color"]})
+        pins.append({"x": x, "y": y, "color": color})
         pins.sort(key=pin_order)
         return document, []
+
     if kind == "UnpinPixel":
         pins = document.setdefault("pinned", [])
         remaining = [pin for pin in pins if (pin["x"], pin["y"]) != (payload["x"], payload["y"])]
         if len(remaining) == len(pins):
-            raise Fatal("mutation.target-missing")
+            return document, ["mutation.partial"]
         document["pinned"] = remaining
         return document, []
     if kind == "PaintInputStroke":
@@ -237,44 +238,136 @@ def apply_mutation(document, mutation):
         if not changed:
             return document, ["mutation.no-op"]
         return with_indices(document, buffer), (["mutation.partial"] if len(inside) < len(walked) else [])
-    if kind in ("PinSolution", "RestorePins"):
+    if kind == "PinSolution":
         pins = payload["pins"]
-        if not isinstance(pins, list) or len(pins) > 512 * 512:
+        if not isinstance(pins, list) or not 0 < len(pins) <= 512 * 512:
             raise Fatal("mutation.invariant")
-        width, height = document["output"]["width"], document["output"]["height"]
-        if kind == "PinSolution" and len(pins) != width * height:
+        if any(set(pin) != {"x", "y", "color"} or any(type(pin[field]) is not int or pin[field] < 0 for field in ("x", "y", "color")) for pin in pins):
             raise Fatal("mutation.invariant")
-        seen = set()
-        for index, pin in enumerate(pins):
-            if set(pin) != {"x", "y", "color"} or any(type(pin[field]) is not int for field in ("x", "y", "color")):
-                raise Fatal("mutation.invariant")
-            x, y, color = pin["x"], pin["y"], pin["color"]
-            if not 0 <= x < width or not 0 <= y < height or (x, y) in seen:
-                raise Fatal("mutation.invariant")
-            if not 0 <= color < len(document["input"]["palette"]):
-                raise Fatal("mutation.invariant")
-            if kind == "PinSolution" and (x, y) != (index % width, index // width):
-                raise Fatal("mutation.invariant")
-            seen.add((x, y))
-        if document.get("pinned", []) == pins:
-            return document, ["mutation.no-op"]
-        document["pinned"] = json.loads(json.dumps(pins))
-        return document, []
+        width, height = pins[-1]["x"] + 1, pins[-1]["y"] + 1
+        if len(pins) != width * height or any((pin["x"], pin["y"]) != (at % width, at // width) for at, pin in enumerate(pins)):
+            raise Fatal("mutation.invariant")
+        return merge_pins(document, [((pin["x"], pin["y"]), min(pin["color"], UNPIN - 1)) for pin in pins])
+
+    if kind == "RestorePins":
+        return merge_pins(document, named_words(document, payload, "pins"))
     if kind == "RestrictPixels":
-        cells = [(cell["y"], cell["x"]) for cell in payload["cells"]]
-        width, height = document["output"]["width"], document["output"]["height"]
-        if cells != sorted(set(cells)) or any(x >= width or y >= height for y, x in cells):
+        words = named_words(document, payload, "cells")
+        sets = [list(base64.b64decode(entry, validate=True)) for entry in payload["sets"]]
+        if any(colors != sorted(set(colors)) for colors in sets):
             raise Fatal("mutation.invariant")
-        rows = [(row["y"], row["x"], row["color"]) for row in payload["allowed"]]
-        if rows != sorted(set(rows)) or any((y, x) not in set(cells) or color >= len(document["input"]["palette"]) for y, x, color in rows):
+        if any(word >= len(sets) for _, word in words):
             raise Fatal("mutation.invariant")
+        palette = len(document["input"]["palette"])
+        taken, skipped = {}, 0
+        for cell, word in words:
+            surviving = [color for color in sets[word] if color < palette]
+            usable = takes_set(document, *cell, sets[word])
+            skipped += not usable or surviving != sets[word]
+            if usable:
+                taken[cell] = surviving
         before = document.get("restricted", [])
-        after = sorted([row for row in before if (row["y"], row["x"]) not in set(cells)] + payload["allowed"], key=restriction_order)
-        if after == before:
-            return document, ["mutation.no-op"]
-        document["restricted"] = json.loads(json.dumps(after))
-        return document, []
+        kept = [row for row in before if (row["x"], row["y"]) not in taken]
+        after = sorted(kept + [{"x": x, "y": y, "color": color} for (x, y), colors in taken.items() for color in colors], key=restriction_order)
+        pins = [pin for pin in document.get("pinned", []) if not taken.get((pin["x"], pin["y"])) or pin["color"] in taken[(pin["x"], pin["y"])]]
+        released = len(pins) != len(document.get("pinned", []))
+        messages = (["mutation.partial"] if skipped else []) + (["mutation.cascade"] if released else [])
+        if after == before and not released:
+            return document, messages or ["mutation.no-op"]
+        if after != before:
+            document["restricted"] = after
+        if released:
+            document["pinned"] = pins
+        return document, messages
     raise ValueError("unknown mutation kind " + kind)
+
+
+UNPIN, KEEP = 65534, 65535
+
+
+def merge_pins(document, words):
+    """📌️ Gives every pixel that can still take it its word; the others are counted, never refused."""
+    pins = {(pin["y"], pin["x"]): pin["color"] for pin in document.get("pinned", [])}
+    skipped = 0
+    for (x, y), word in words:
+        if not takes_pin(document, x, y, word):
+            skipped += 1
+        elif word == UNPIN:
+            pins.pop((y, x), None)
+        else:
+            pins[(y, x)] = word
+    after = [{"x": x, "y": y, "color": color} for (y, x), color in sorted(pins.items())]
+    partial = ["mutation.partial"] if skipped else []
+    if after == document.get("pinned", []):
+        return document, partial or ["mutation.no-op"]
+    document["pinned"] = after
+    return document, partial
+
+
+def takes_pin(document, x, y, word):
+    """🎯️ Whether the pixel is on the output and, for a colour, that colour is in the palette and not excluded there."""
+    if x >= document["output"]["width"] or y >= document["output"]["height"]:
+        return False
+    if word == UNPIN:
+        return True
+    allowed = colors_at(document, x, y)
+    return word < len(document["input"]["palette"]) and (not allowed or word in allowed)
+
+
+def takes_set(document, x, y, colors):
+    """🚧️ Whether the pixel is on the output and the set releases it or keeps a colour of the palette."""
+    return x < document["output"]["width"] and y < document["output"]["height"] and (not colors or colors[0] < len(document["input"]["palette"]))
+
+
+def named_words(document, payload, field):
+    """🗜️ The `((x, y), word)` of every rectangle pixel a packed edit names; one byte a word while every word fits, else two."""
+    x, y, width, height = (payload[name] for name in ("x", "y", "width", "height"))
+    if width < 1 or height < 1:
+        raise Fatal("mutation.invariant")
+    data = base64.b64decode(payload[field], validate=True)
+    if len(data) == width * height:
+        words = [KEEP if byte == 255 else UNPIN if byte == 254 else byte for byte in data]
+    elif len(data) == width * height * 2:
+        words = [int.from_bytes(data[at : at + 2], "little") for at in range(0, len(data), 2)]
+    else:
+        raise Fatal("mutation.invariant")
+    return [((x + at % width, y + at // width), word) for at, word in enumerate(words) if word != KEEP]
+
+
+def pack_words(words):
+    """📤️ Words in the narrow spelling when all of them fit a byte."""
+    if all(word < 254 or word >= UNPIN for word in words):
+        data = bytes(255 if word == KEEP else 254 if word == UNPIN else word for word in words)
+    else:
+        data = b"".join(word.to_bytes(2, "little") for word in words)
+    return base64.b64encode(data).decode("ascii")
+
+
+def pin_rectangle(x, y, width, height, changes):
+    """📌️ The packed pin edit that gives each `(x, y)` of `changes` its word."""
+    words = [changes.get((x + at % width, y + at // width), KEEP) for at in range(width * height)]
+    return {"RestorePins": {"x": x, "y": y, "width": width, "height": height, "pins": pack_words(words)}}
+
+
+def restriction_rectangle(x, y, width, height, changes):
+    """🚧️ The packed restriction that gives each `(x, y)` of `changes` its colours, a set reused when one of the last eight is it."""
+    sets, words = [], []
+    for at in range(width * height):
+        colors = changes.get((x + at % width, y + at // width))
+        if colors is None:
+            words.append(KEEP)
+            continue
+        entry = base64.b64encode(bytes(colors)).decode("ascii")
+        found = next((index for index in range(len(sets) - 1, max(len(sets) - 9, -1), -1) if sets[index] == entry), None)
+        if found is None:
+            sets.append(entry)
+            found = len(sets) - 1
+        words.append(found)
+    return {"RestrictPixels": {"x": x, "y": y, "width": width, "height": height, "sets": sets, "cells": pack_words(words)}}
+
+
+def colors_at(document, x, y):
+    return [row["color"] for row in document.get("restricted", []) if (row["x"], row["y"]) == (x, y)]
 
 
 def restriction_order(row):
@@ -374,10 +467,11 @@ def inverse(document, mutation):
         for pin in document.get("pinned", []):
             if pin["x"] >= payload["width"] or pin["y"] >= payload["height"]:
                 steps.append({"PinPixel": dict(pin)})
-        released = [dict(row) for row in document.get("restricted", []) if row["x"] >= payload["width"] or row["y"] >= payload["height"]]
+        released = {(row["x"], row["y"]) for row in document.get("restricted", []) if row["x"] >= payload["width"] or row["y"] >= payload["height"]}
         if released:
-            cells = [{"x": x, "y": y} for y, x in sorted({(row["y"], row["x"]) for row in released})]
-            steps.insert(1, {"RestrictPixels": {"cells": cells, "allowed": released}})
+            left, top = min(x for x, _ in released), min(y for _, y in released)
+            width, height = max(x for x, _ in released) - left + 1, max(y for _, y in released) - top + 1
+            steps.insert(1, restriction_rectangle(left, top, width, height, {cell: colors_at(document, *cell) for cell in released}))
         return steps
     if kind == "ChangeModel":
         model = document["model"]
@@ -386,10 +480,13 @@ def inverse(document, mutation):
             restored["ground"] = model["ground"]
         return [{"ChangeModel": restored}]
     if kind == "PinPixel":
+        if not takes_pin(document, payload["x"], payload["y"], min(payload["color"], UNPIN - 1)):
+            return []
         for pin in document.get("pinned", []):
             if (pin["x"], pin["y"]) == (payload["x"], payload["y"]):
                 return [] if pin["color"] == payload["color"] else [{"PinPixel": dict(pin)}]
         return [{"UnpinPixel": {"x": payload["x"], "y": payload["y"]}}]
+
     if kind == "UnpinPixel":
         for pin in document.get("pinned", []):
             if (pin["x"], pin["y"]) == (payload["x"], payload["y"]):
@@ -407,14 +504,30 @@ def inverse(document, mutation):
             prior += buffer[start : start + width]
         return [{"SetInputPixels": {"x": x, "y": y, "width": width, "height": height, "pixels": encode_base64(bytes(prior))}}]
     if kind in ("PinSolution", "RestorePins"):
-        prior = document.get("pinned", [])
-        return [] if prior == payload["pins"] else [{"RestorePins": {"pins": json.loads(json.dumps(prior))}}]
+        prior = {(pin["x"], pin["y"]): pin["color"] for pin in document.get("pinned", [])}
+        if kind == "PinSolution":
+            box = (0, 0, payload["pins"][-1]["x"] + 1, payload["pins"][-1]["y"] + 1)
+            wanted = {(pin["x"], pin["y"]): min(pin["color"], UNPIN - 1) for pin in payload["pins"]}
+        else:
+            box = tuple(payload[name] for name in ("x", "y", "width", "height"))
+            wanted = dict(named_words(document, payload, "pins"))
+        changes = {cell: prior.get(cell, UNPIN) for cell, word in wanted.items() if word != prior.get(cell, UNPIN) and takes_pin(document, *cell, word)}
+        return [pin_rectangle(*box, changes)] if changes else []
     if kind == "RestrictPixels":
-        addressed = {(cell["x"], cell["y"]) for cell in payload["cells"]}
-        prior = [dict(row) for row in document.get("restricted", []) if (row["x"], row["y"]) in addressed]
-        if sorted(prior, key=restriction_order) == payload["allowed"]:
-            return []
-        return [{"RestrictPixels": {"cells": payload["cells"], "allowed": prior}}]
+        sets = [list(base64.b64decode(entry)) for entry in payload["sets"]]
+        palette = len(document["input"]["palette"])
+        held = {(pin["x"], pin["y"]): pin["color"] for pin in document.get("pinned", [])}
+        changes, pins = {}, {}
+        for cell, word in named_words(document, payload, "cells"):
+            if not takes_set(document, *cell, sets[word]):
+                continue
+            surviving = [color for color in sets[word] if color < palette]
+            if colors_at(document, *cell) != surviving:
+                changes[cell] = colors_at(document, *cell)
+            if surviving and cell in held and held[cell] not in surviving:
+                pins[cell] = held[cell]
+        box = tuple(payload[name] for name in ("x", "y", "width", "height"))
+        return ([restriction_rectangle(*box, changes)] if changes else []) + ([pin_rectangle(*box, pins)] if pins else [])
     raise ValueError("unknown mutation kind " + kind)
 
 

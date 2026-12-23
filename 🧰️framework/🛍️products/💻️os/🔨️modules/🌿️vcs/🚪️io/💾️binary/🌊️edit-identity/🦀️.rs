@@ -27,3 +27,7 @@ pub fn mint_list_edit_id<T: ToValue>(replica: u64, sequence: i32, forwards: &[T]
         Ok((preimage.finish(control)?, length))
     })
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

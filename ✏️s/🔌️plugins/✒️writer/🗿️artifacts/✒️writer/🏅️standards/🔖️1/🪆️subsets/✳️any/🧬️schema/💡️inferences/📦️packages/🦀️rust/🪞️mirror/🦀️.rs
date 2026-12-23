@@ -34,6 +34,12 @@ pub mod standards {
                 #[path = "."]
                 pub mod io {
                     #[path = "."]
+                    pub mod exchange {
+                        #[path = "../../../../../🚪️io/🔀️exchange/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                    #[path = "."]
                     pub mod binary {
                         #[path = "."]
                         pub mod snapshot {
@@ -64,24 +70,36 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 #[path = "."]
-                                pub mod txt {
+                                pub mod pdf {
                                     #[path = "."]
-                                    pub mod v_utf_8 {
+                                    pub mod v1_7 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
                                     }
                                 }
                                 #[path = "."]
-                                pub mod pdf {
+                                pub mod html {
                                     #[path = "."]
-                                    pub mod v1_4 {
+                                    pub mod v_5 {
                                         #[path = "."]
-                                        pub mod base {
-                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/🧱️pdf-page-text/🦀️.rs"]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🌐️html/🔖️5/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod txt {
+                                    #[path = "."]
+                                    pub mod v_utf_8 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -133,24 +151,36 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 #[path = "."]
-                                pub mod txt {
+                                pub mod pdf {
                                     #[path = "."]
-                                    pub mod v_utf_8 {
+                                    pub mod v1_7 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
                                     }
                                 }
                                 #[path = "."]
-                                pub mod pdf {
+                                pub mod html {
                                     #[path = "."]
-                                    pub mod v1_4 {
+                                    pub mod v_5 {
                                         #[path = "."]
-                                        pub mod base {
-                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/🧱️pdf-page-text/🦀️.rs"]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🌐️html/🔖️5/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod txt {
+                                    #[path = "."]
+                                    pub mod v_utf_8 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }

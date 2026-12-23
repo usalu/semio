@@ -30,6 +30,7 @@ pub struct SceneContentStore<T> {
     readers: HashMap<String, WindowResourceReader>,
     gone: HashSet<String>,
     done: HashSet<String>,
+    retries: HashMap<String, u8>,
 }
 
 fn keys(reference: &str) -> impl Iterator<Item = &str> {
@@ -39,7 +40,7 @@ fn keys(reference: &str) -> impl Iterator<Item = &str> {
 impl<T> SceneContentStore<T> {
     pub fn new(window: &str, surface_key: &str) -> Self {
         let owner = WindowResource::owner_digest(window, &format!("{surface_key}/{WINDOW_RESOURCE_CONTENT_BODY_KEY}"));
-        Self { owner, entries: Vec::new(), parsed: HashMap::new(), held: HashMap::new(), texts: HashMap::new(), readers: HashMap::new(), gone: HashSet::new(), done: HashSet::new() }
+        Self { owner, entries: Vec::new(), parsed: HashMap::new(), held: HashMap::new(), texts: HashMap::new(), readers: HashMap::new(), gone: HashSet::new(), done: HashSet::new(), retries: HashMap::new() }
     }
 
     fn resource(&self, key: &str) -> Option<WindowResource> {
@@ -55,6 +56,7 @@ impl<T> SceneContentStore<T> {
     pub fn want(&mut self, entries: Vec<ContentEntry>) {
         if entries == self.entries { return; }
         self.gone.clear();
+        self.retries.clear();
         self.entries = entries;
         let references = self.entries.iter().map(|entry| entry.reference.as_str()).collect::<HashSet<_>>();
         let parts = references.iter().flat_map(|reference| keys(reference)).collect::<HashSet<_>>();
@@ -125,6 +127,61 @@ impl<T> SceneContentStore<T> {
             }
         }
         ContentPicture { chunks, missing }
+    }
+
+    /// 🫴️ Takes a body another holder already has, so it is never asked for.
+    pub fn hold(&mut self, reference: &str, body: Arc<T>) {
+        for key in keys(reference) {
+            self.readers.remove(key);
+            self.texts.remove(key);
+            self.done.insert(key.to_owned());
+        }
+        self.parsed.insert(reference.to_owned(), body);
+    }
+
+    /// 📊️ Bytes arrived and bytes named by the newest manifest.
+    pub fn progress(&self) -> (usize, usize) {
+        let mut seen = HashSet::new();
+        let (mut received, mut total) = (0, 0);
+        for entry in &self.entries {
+            for key in keys(&entry.reference) {
+                if !seen.insert(key) { continue; }
+                let Some(resource) = self.resource(key) else { continue };
+                let bytes = resource.bytes as usize;
+                total += bytes;
+                received += if self.parsed.contains_key(&entry.reference) || self.texts.contains_key(key) { bytes } else { self.readers.get(key).map_or(0, WindowResourceReader::completed_bytes) };
+            }
+        }
+        (received, total)
+    }
+
+    /// 🚚️ Whether the body of `reference` is on its way: a part of it arrived or is `asked` for by its request key, and no
+    /// part is gone.
+    pub fn in_transfer(&self, reference: &str, asked: impl Fn(&str) -> bool) -> bool {
+        !self.parsed.contains_key(reference)
+            && !keys(reference).any(|key| self.gone.contains(key))
+            && keys(reference).any(|key| self.texts.contains_key(key) || self.readers.contains_key(key) || self.done.contains(key) || self.resource(key).is_some_and(|resource| asked(&resource.request_key())))
+    }
+
+    /// 🗂️ The parsed body of one reference, `None` until every part of it arrived.
+    pub fn body(&self, reference: &str) -> Option<Arc<T>> {
+        self.parsed.get(reference).cloned()
+    }
+
+    /// 🔁️ Asks every `gone` part again, each at most `limit` times for one manifest; call once for every new publication, before its frames are accepted.
+    pub fn retry_gone(&mut self, limit: u8) {
+        let retries = &mut self.retries;
+        self.gone.retain(|part| {
+            let tried = retries.entry(part.clone()).or_default();
+            if *tried >= limit { return true; }
+            *tried += 1;
+            false
+        });
+    }
+
+    /// 🕳️ Whether a part of `reference` stayed `gone` through `limit` retries.
+    pub fn exhausted(&self, reference: &str, limit: u8) -> bool {
+        keys(reference).any(|key| self.gone.contains(key) && self.retries.get(key).copied().unwrap_or(0) >= limit)
     }
 
     /// 📨️ The next `(resource key, page)` requests in manifest order, within the contract's batch limits.

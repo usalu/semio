@@ -8,6 +8,8 @@
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 use crate::viewer::rewriting::modes::view;
 use crate::viewer::rewriting::modes::view::windows::rule;
+use crate::viewer::rewriting::rule_canvas;
+use crate::viewer::rewriting::rule_views::RuleSide;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use crate::standards::v1::subsets::any::schema::model::{REWRITE_RULE_SCHEMA, TRINITY_REWRITING_DIALECT};
 use semio_plugin::ArtifactView;
@@ -15,7 +17,8 @@ use semio_plugin::ArtifactViewer;
 use semio_plugin::ConfigView;
 use {semio_framework_artifact_reference::Dialect};
 use semio_plugin::Fault;
-use semio_ui_locale::Label;
+use semio_ui_locale::{Label, LocalizedLabel};
+use semio_plugin::plugin_app_close_prelude::SurfaceKind as SemanticSurfaceKind;
 use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
 use semio_plugin::NoPresence;
@@ -104,6 +107,8 @@ impl ArtifactViewer for TrinityRewritingViewer {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             rule::BODY_KEY => rule::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            rule_canvas::BODY_LEFT => rule_canvas::render(doc.snapshot, RuleSide::Left, view_state.locale).map(semio_plugin::built_to_component_tree),
+            rule_canvas::BODY_RIGHT => rule_canvas::render(doc.snapshot, RuleSide::Right, view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -117,6 +122,8 @@ pub fn create_trinity_rewriting_viewer() -> semio_plugin::AppDefinition {
         .icon_id("trinity-rewriting")
         .mode_def(view::definition())
         .default_mode_id(view::TRINITY_REWRITING_VIEW_MODE_VIEW)
+        .window_kind(rule_canvas::WINDOW_LEFT, LocalizedLabel::native("Rule left side", "Regel linke Seite"), rule_canvas::BODY_LEFT, SemanticSurfaceKind::NodeGraph, "trinity-lhs")
+        .window_kind(rule_canvas::WINDOW_RIGHT, LocalizedLabel::native("Rule right side", "Regel rechte Seite"), rule_canvas::BODY_RIGHT, SemanticSurfaceKind::NodeGraph, "trinity-rhs")
         .window_kind_def(rule::definition())
         .default_layout(view::layout())
         .build_definition()

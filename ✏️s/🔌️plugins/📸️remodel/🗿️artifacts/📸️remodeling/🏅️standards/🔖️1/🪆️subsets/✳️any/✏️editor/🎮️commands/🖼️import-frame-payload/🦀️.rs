@@ -5,18 +5,23 @@
 //! history row; `import-abort` (or the window closing) reverts it with zero trace, and a file arriving after that is
 //! dropped. A still is one frame; a video file contributes its in-process sampled frames to the same stream.
 
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::durable_remodeling_asset;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingContentDigest;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingContentKind;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::append_content::{append_content, AppendContent, REMODELING_CONTENT_LEAVES_PER_OP};
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::rebind_asset;
 use crate::editor::remodeling::commands::import_video_bytes_payload;
 use crate::editor::remodeling::commands::import_video_frame_payload::{import_transaction, import_window_required, refuse_while_streaming};
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingImport;
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingWindowTransient;
 use semio_plugin::{NoConfig, NoConfigMutation};
-#[cfg(test)]
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
-use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::decode_still_image;
+use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::prepare_photo;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::create_camera_calibration::create_camera_calibration;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraCalibration;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::payload_from_data_url;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::remodeling_labels;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::add_stream_frame::add_stream_frame;
-use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_asset::create_asset;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_stream::create_stream;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
 use semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::mint_remodeling_id;
@@ -43,39 +48,78 @@ fn invalid_file_notice(payload: &ImportFramePayload, view: Option<&semio_plugin:
     view.map(|view| Effect::Notify { message: remodeling_labels(view).invalid_import.fill(&[("name", &payload.name)]).into_string() }).into_iter().collect()
 }
 
+/// 📷️ The camera facts a still states about itself and the raster they describe.
+struct PhotoCamera {
+    name: Option<String>,
+    focal_pixels: f64,
+    width: u32,
+    height: u32,
+}
+
+/// 📉️ A still stored smaller than picked.
+struct Reduction {
+    from: (u32, u32),
+    to: (u32, u32),
+}
+
+/// 🧱️ The mutations that store `asset` under `key`: its bytes as content leaves a bounded number per op, then the binding,
+/// so that no single history entry grows with the size of the picture. Empty for an asset that is not base64.
+pub fn stored_asset_mutations(scene: &RemodelingSnapshot, key: &str, asset: &ImageAsset) -> Vec<RemodelingMutation> {
+    let Some(artifact) = durable_remodeling_asset(asset) else { return Vec::new() };
+    let mut digest = RemodelingContentDigest::default();
+    artifact.chunks.iter().for_each(|chunk| digest.record(&chunk.0));
+    let content_id = digest.content_id(RemodelingContentKind::Image);
+    let appends = artifact.chunks.chunks(REMODELING_CONTENT_LEAVES_PER_OP).enumerate().map(|(group, leaves)| append_content(AppendContent { content_id: content_id.clone(), kind: RemodelingContentKind::Image, mime: artifact.mime.clone(), width: artifact.width, height: artifact.height, first: (group * REMODELING_CONTENT_LEAVES_PER_OP) as u64, chunks: leaves.to_vec() }));
+    appends.chain(std::iter::once(rebind_asset(scene, key, Some(&content_id)))).collect()
+}
+
+/// 🔭️ A pinhole camera for `photo`: the stated focal length, the principal point at the raster centre, no distortion.
+fn photo_calibration(id: String, photo: &PhotoCamera) -> CameraCalibration {
+    CameraCalibration { label: photo.name.clone().unwrap_or_else(|| id.clone()), id, model: "pinhole".into(), fx: photo.focal_pixels, fy: photo.focal_pixels, cx: f64::from(photo.width) / 2.0, cy: f64::from(photo.height) / 2.0, skew: 0.0, distortion: [0.0; 5], rms_reprojection_px: None, locked: false }
+}
+
+/// 🔍️ Whether `photo` cannot have been taken by `camera`: another raster or a focal length more than 5 % apart.
+fn differs_from(camera: &CameraCalibration, photo: &PhotoCamera) -> bool {
+    (camera.cx * 2.0 - f64::from(photo.width)).abs() > 1.0 || (camera.cy * 2.0 - f64::from(photo.height)).abs() > 1.0 || (camera.fx - photo.focal_pixels).abs() > camera.fx * 0.05
+}
+
 /// 🖼️ Appends `assets` to the image-sequence stream `stream_id` in order, as frames `n, n + 1, …` after its `n` frames —
-/// creating the stream (named `name`) with the first when `scene` has none.
-fn append_frames(scene: &RemodelingSnapshot, stream_id: &str, name: &str, assets: Vec<ImageAsset>) -> Vec<RemodelingMutation> {
+/// creating the stream (named `name`) with the first when `scene` has none, together with the `camera` its photo states.
+fn append_frames(scene: &RemodelingSnapshot, stream_id: &str, name: &str, assets: Vec<ImageAsset>, camera: Option<CameraCalibration>) -> Vec<RemodelingMutation> {
     let existing = scene.streams.iter().find(|stream| stream.id == stream_id).map(|stream| stream.frames.len());
-    let mut mutations = Vec::with_capacity(assets.len() * 2);
+    let mut mutations = Vec::with_capacity(assets.len() * 2 + 1);
+    let camera_id = camera.as_ref().filter(|_| existing.is_none()).map(|camera| camera.id.clone());
+    if let Some(camera) = camera.filter(|_| existing.is_none() && !assets.is_empty()) {
+        mutations.push(create_camera_calibration(camera));
+    }
     for (offset, asset) in assets.into_iter().enumerate() {
         let index = (existing.unwrap_or(0) + offset) as u32;
         let asset_key = format!("{stream_id}-frame-{index}");
         let frame = FrameRef { index, timestamp_ms: f64::from(index) * 1000.0 / 30.0, asset_id: asset_key.clone() };
-        mutations.push(create_asset(asset_key, asset));
+        mutations.extend(stored_asset_mutations(scene, &asset_key, &asset));
         mutations.push(match (existing, offset) {
-            (None, 0) => create_stream(MediaStream { id: stream_id.to_string(), name: name.to_string(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 30.0, frames: vec![frame], source: None }),
+            (None, 0) => create_stream(MediaStream { id: stream_id.to_string(), name: name.to_string(), kind: MediaKind::ImageSequence, camera_id: camera_id.clone(), sync_offset_ms: 0.0, fps_hint: 30.0, frames: vec![frame], source: None }),
             _ => add_stream_frame(stream_id.to_string(), frame, MediaKind::ImageSequence),
         });
     }
     mutations
 }
 
-/// 🖼️ The frames one picked file contributes — a still is one, a video its in-process sampled ones — and the notices of
-/// a video that could not be read or lost frames; an undecodable file contributes none.
-fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: Option<&semio_plugin::ViewModel>) -> (Vec<ImageAsset>, Vec<Effect>) {
+/// 🖼️ The frames one picked file contributes — a still is one, a video its in-process sampled ones —, the camera a still
+/// states and the notices of a video that could not be read or lost frames; an undecodable file contributes none.
+fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: Option<&semio_plugin::ViewModel>) -> (Vec<ImageAsset>, Option<PhotoCamera>, Option<Reduction>, Vec<Effect>) {
     match payload_from_data_url(&payload.payload) {
         Some((mime, bytes)) if mime.starts_with("video/") => match import_video_bytes_payload::sample_video(&bytes, scene) {
-            Ok(video) => (video.frames.into_iter().map(|frame| frame.asset).collect(), import_video_bytes_payload::skipped_notice(video.undecodable, video.total, &payload.name, view)),
-            Err(refusal) => (Vec::new(), import_video_bytes_payload::refusal_notice(&refusal, &payload.name, view)),
+            Ok(video) => (video.frames.into_iter().map(|frame| frame.asset).collect(), None, None, [import_video_bytes_payload::spread_notice(video.spread, &payload.name, view), import_video_bytes_payload::skipped_notice(video.undecodable, video.total, &payload.name, view)].concat()),
+            Err(refusal) => (Vec::new(), None, None, import_video_bytes_payload::refusal_notice(&refusal, &payload.name, view)),
         },
         Some((mime, bytes)) => {
-            let Ok(image) = decode_still_image(&mime, &bytes) else { return (Vec::new(), invalid_file_notice(payload, view)) };
-            if image.width == 0 || image.height == 0 { return (Vec::new(), invalid_file_notice(payload, view)) }
-            let (width, height) = (image.width, image.height);
-            (vec![ImageAsset { mime, data: base64_codec::base64_standard_encode(&bytes), width, height }], Vec::new())
+            let Ok(photo) = prepare_photo(bytes, &mime, scene.params.ingest.downscale_long_edge_px, remodeling_image::MAX_STILL_PIXELS as usize) else { return (Vec::new(), None, None, invalid_file_notice(payload, view)) };
+            let camera = photo.focal_pixels.map(|focal_pixels| PhotoCamera { name: photo.camera_name, focal_pixels, width: photo.width, height: photo.height });
+            let reduction = photo.reduced_from.map(|from| Reduction { from, to: (photo.width, photo.height) });
+            (vec![ImageAsset { mime: photo.mime, data: base64_codec::base64_standard_encode(&photo.bytes), width: photo.width, height: photo.height }], camera, reduction, Vec::new())
         }
-        None => (Vec::new(), invalid_file_notice(payload, view)),
+        None => (Vec::new(), None, None, invalid_file_notice(payload, view)),
     }
 }
 
@@ -102,12 +146,30 @@ pub fn handle_in_window(payload: &ImportFramePayload, doc: &ArtifactView<'_, Rem
     }
     import.done = import.done.saturating_add(1);
     let last = payload.index.saturating_add(1) >= total;
-    let (assets, effects) = file_frames(payload, scene, view);
+    let (assets, photo, reduction, mut effects) = file_frames(payload, scene, view);
+    if let Some(reduction) = reduction.filter(|_| !import.reduction_reported) {
+        let size = |(width, height): (u32, u32)| format!("{width} × {height}");
+        effects.extend(view.map(|view| Effect::Notify { message: remodeling_labels(view).import_reduced.fill(&[("name", &payload.name), ("from", &size(reduction.from)), ("to", &size(reduction.to))]).into_string() }));
+        import.reduction_reported = true;
+    }
+    if assets.is_empty() && total > 1 {
+        import.skipped = import.skipped.saturating_add(1);
+        import.first_skipped.get_or_insert_with(|| payload.name.clone());
+    }
+    if let Some((view, name)) = view.zip(import.first_skipped.as_deref()).filter(|_| last && import.skipped > 1) {
+        effects.push(Effect::Notify { message: remodeling_labels(view).import_skipped.fill(&[("skipped", &import.skipped.to_string()), ("total", &total.to_string()), ("name", name)]).into_string() });
+    }
     if !assets.is_empty() && import.stream_id.is_none() {
         import.stream_id = Some(mint_remodeling_id(doc.operation_optional(), "stream"));
     }
+    let stream = import.stream_id.as_ref().and_then(|stream_id| scene.streams.iter().find(|stream| stream.id == *stream_id));
+    let calibration = stream.and_then(|stream| stream.camera_id.as_ref()).and_then(|camera_id| scene.calibration.cameras.iter().find(|camera| camera.id == *camera_id));
+    if calibration.zip(photo.as_ref()).is_some_and(|(camera, photo)| differs_from(camera, photo)) {
+        effects.extend(view.map(|view| Effect::Notify { message: remodeling_labels(view).import_camera_differs.fill(&[("name", &payload.name)]).into_string() }));
+    }
+    let camera = photo.filter(|_| stream.is_none()).map(|photo| photo_calibration(mint_remodeling_id(doc.operation_optional(), "camera"), &photo));
     let mutations = match &import.stream_id {
-        Some(stream_id) if !assets.is_empty() => append_frames(scene, stream_id, &payload.name, assets),
+        Some(stream_id) if !assets.is_empty() => append_frames(scene, stream_id, &payload.name, assets, camera),
         _ => Vec::new(),
     };
     let mut emit = match (&import.stream_id, last) {

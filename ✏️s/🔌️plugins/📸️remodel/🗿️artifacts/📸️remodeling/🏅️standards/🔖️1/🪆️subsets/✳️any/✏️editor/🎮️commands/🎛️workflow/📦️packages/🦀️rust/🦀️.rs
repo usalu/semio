@@ -28,6 +28,8 @@ pub mod editor {
             pub mod edit_calibration;
             #[path = "../../../🧾️export-qc-report/🦀️.rs"]
             pub mod export_qc_report;
+            #[path = "../../../⏯️play-frames/🦀️.rs"]
+            pub mod play_frames;
             #[path = "../../../🔎️place-gcp-observation/🦀️.rs"]
             pub mod place_gcp_observation;
             #[path = "../../../🚮️remove-gcp/🦀️.rs"]

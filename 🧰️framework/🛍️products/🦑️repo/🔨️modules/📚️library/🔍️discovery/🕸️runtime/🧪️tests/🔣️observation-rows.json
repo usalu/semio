@@ -1,0 +1,14 @@
+{
+ "source": "A component receipt as the native build writes it: one proc-macro, one caller, one file it read and one directory it listed. The directory is no compiler input (rustc cannot checksum one), so the tracked capture is its witness.",
+ "helper": "compiler.rs",
+ "cases": [
+  { "name": "a capture written by this build", "accepted": true },
+  { "name": "a capture an earlier component of the same lane wrote before this build started", "capturedAtMs": 2, "builtAtMs": 50, "accepted": true },
+  { "name": "a read file changed after the compile", "changeFile": "inputs/asset.txt", "accepted": false, "finding": "Current original bytes differ" },
+  { "name": "a file added to the listed directory", "addFile": "inputs/list/c.rs", "accepted": false, "finding": "Directory metadata differs" },
+  { "name": "a caller whose dependency file does not list the capture", "untracked": "capture", "accepted": false, "finding": "tracked dep-info bindings" },
+  { "name": "a caller whose dependency file does not list the read file", "untracked": "asset", "accepted": false, "finding": "no current tracked input digest" },
+  { "name": "a caller the build could not bind to one unit", "unbound": true, "accepted": false, "finding": "single exact producer/caller" },
+  { "name": "an operation named by its virtual source path", "operationSource": "/semio/workspace/compiler.rs", "accepted": false, "finding": "internal operation is not the same actual owned helper input" }
+ ]
+}

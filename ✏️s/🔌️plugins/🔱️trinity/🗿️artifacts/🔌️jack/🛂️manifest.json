@@ -121,11 +121,11 @@
     {
       "id": "Capsule L",
       "name": "Capsule L",
-      "ports": ["door capsule right"],
+      "ports": ["door capsule left"],
       "presentation": {
         "handles": [
           {
-            "handleKind": "door capsule right",
+            "handleKind": "door capsule left",
             "angle": -1.5707963267948966,
             "radius": 3
           }
@@ -135,11 +135,11 @@
     {
       "id": "Capsule P",
       "name": "Capsule P",
-      "ports": ["door capsule right"],
+      "ports": ["door capsule left"],
       "presentation": {
         "handles": [
           {
-            "handleKind": "door capsule right",
+            "handleKind": "door capsule left",
             "angle": -1.5707963267948966,
             "radius": 3
           }
@@ -177,11 +177,11 @@
     {
       "id": "Capsule Slash",
       "name": "Capsule Slash",
-      "ports": ["door capsule right"],
+      "ports": ["door capsule left"],
       "presentation": {
         "handles": [
           {
-            "handleKind": "door capsule right",
+            "handleKind": "door capsule left",
             "angle": -1.5707963267948966,
             "radius": 3
           }
@@ -233,11 +233,11 @@
     {
       "id": "Capsule With Balcony P",
       "name": "Capsule With Balcony P",
-      "ports": ["door capsule right"],
+      "ports": ["door capsule left"],
       "presentation": {
         "handles": [
           {
-            "handleKind": "door capsule right",
+            "handleKind": "door capsule left",
             "angle": 0.21109333322274654,
             "radius": 3
           }
@@ -275,11 +275,11 @@
     {
       "id": "Capsule With Balcony Slash",
       "name": "Capsule With Balcony Slash",
-      "ports": ["door capsule right"],
+      "ports": ["door capsule left"],
       "presentation": {
         "handles": [
           {
-            "handleKind": "door capsule right",
+            "handleKind": "door capsule left",
             "angle": 0.21109333322274654,
             "radius": 3
           }

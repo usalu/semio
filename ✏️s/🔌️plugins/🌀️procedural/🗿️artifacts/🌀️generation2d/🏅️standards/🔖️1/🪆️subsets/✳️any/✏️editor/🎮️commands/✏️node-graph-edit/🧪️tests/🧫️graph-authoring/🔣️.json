@@ -1,0 +1,1488 @@
+{
+ "cases": [
+  {
+   "id": "duplicate-keeps-inner-wires",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "duplicate",
+     "nodeIds": [
+      "a",
+      "add"
+     ]
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "a_2",
+     "add",
+     "add_2",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "a_2:number>add_2:a",
+     "add:sum>mul:a"
+    ],
+    "notices": []
+   }
+  },
+  {
+   "id": "duplicate-of-a-missing-node-is-reported",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "duplicate",
+     "nodeIds": [
+      "ghost"
+     ]
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "add:sum>mul:a"
+    ],
+    "notices": [
+     "generation2d.graph.duplicateSkipped"
+    ]
+   }
+  },
+  {
+   "id": "paste-takes-free-ids",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "paste",
+     "text": "{\"schema\": \"flow.host_snapshot\", \"camera\": {\"x\": 0, \"y\": 0, \"zoom\": 1}, \"widgets\": [{\"kind\": \"inputSlider\", \"id\": \"a\", \"label\": \"a\", \"value\": 3, \"min\": 0, \"max\": 10, \"step\": 1}, {\"kind\": \"neuron\", \"id\": \"add\", \"neuronKind\": \"math.add\", \"params\": {}, \"inputPorts\": [], \"outputPorts\": [], \"preview\": true}], \"synapses\": [{\"id\": \"s1\", \"from\": \"a\", \"to\": \"add\", \"fromPort\": \"number\", \"toPort\": \"a\"}], \"layout\": {\"a\": {\"x\": 10, \"y\": 10}, \"add\": {\"x\": 30, \"y\": 10}}}",
+     "x": 500,
+     "y": 500
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "a_2",
+     "add",
+     "add_2",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "a_2:number>add_2:a",
+     "add:sum>mul:a"
+    ],
+    "notices": []
+   }
+  },
+  {
+   "id": "paste-of-other-text-is-refused",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "paste",
+     "text": "hello",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "refused": true
+  },
+  {
+   "id": "reconnect-moves-the-source",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "reconnect",
+     "synapseId": "s1",
+     "sourceNodeId": "b",
+     "sourcePortId": "number",
+     "targetNodeId": "add",
+     "targetPortId": "a"
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "add:sum>mul:a",
+     "b:number>add:a"
+    ],
+    "notices": []
+   }
+  },
+  {
+   "id": "reconnect-that-closes-a-cycle-keeps-the-wire",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "reconnect",
+     "synapseId": "s1",
+     "sourceNodeId": "mul",
+     "sourcePortId": "product",
+     "targetNodeId": "add",
+     "targetPortId": "a"
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "add:sum>mul:a"
+    ],
+    "notices": [
+     "generation2d.graph.wireRefused"
+    ]
+   }
+  },
+  {
+   "id": "group-of-one-node-is-reported",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "inputSlider",
+      "id": "b",
+      "label": "b",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "neuron",
+      "id": "add",
+      "neuronKind": "math.add",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     },
+     {
+      "kind": "neuron",
+      "id": "mul",
+      "neuronKind": "math.multiply",
+      "params": {},
+      "inputPorts": [],
+      "outputPorts": [],
+      "preview": true
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "add",
+      "fromPort": "number",
+      "toPort": "a"
+     },
+     {
+      "id": "s2",
+      "from": "add",
+      "to": "mul",
+      "fromPort": "sum",
+      "toPort": "a"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 100
+     },
+     "add": {
+      "x": 200,
+      "y": 0
+     },
+     "mul": {
+      "x": 400,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "makeCluster",
+     "nodeIds": [
+      "a",
+      "ghost"
+     ],
+     "name": ""
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "add:sum>mul:a"
+    ],
+    "notices": [
+     "generation2d.graph.groupSkipped",
+     "generation2d.graph.groupTooSmall"
+    ]
+   }
+  },
+  {
+   "id": "rename-a-cluster",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "cluster",
+      "id": "c",
+      "name": "Cluster",
+      "tree": {
+       "neurons": [
+        {
+         "id": "__in_1",
+         "kind": "input",
+         "params": {}
+        },
+        {
+         "id": "n1",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "n2",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "__out_1",
+         "kind": "output",
+         "params": {}
+        }
+       ],
+       "synapses": [
+        {
+         "id": "w1",
+         "from": "__in_1",
+         "to": "n1",
+         "fromPort": "",
+         "toPort": "a"
+        },
+        {
+         "id": "w2",
+         "from": "n2",
+         "to": "__out_1",
+         "fromPort": "sum",
+         "toPort": ""
+        }
+       ]
+      },
+      "flow": {
+       "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+       },
+       "nodes": {},
+       "previews": []
+      },
+      "params": {}
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "c",
+      "fromPort": "number",
+      "toPort": "input1"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "c": {
+      "x": 200,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "renameCluster",
+     "nodeId": "c",
+     "name": "Frame"
+    }
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "c"
+    ],
+    "wires": [
+     "a:number>c:input1"
+    ],
+    "notices": []
+   }
+  },
+  {
+   "id": "delete-inside-a-cluster",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "cluster",
+      "id": "c",
+      "name": "Cluster",
+      "tree": {
+       "neurons": [
+        {
+         "id": "__in_1",
+         "kind": "input",
+         "params": {}
+        },
+        {
+         "id": "n1",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "n2",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "__out_1",
+         "kind": "output",
+         "params": {}
+        }
+       ],
+       "synapses": [
+        {
+         "id": "w1",
+         "from": "__in_1",
+         "to": "n1",
+         "fromPort": "",
+         "toPort": "a"
+        },
+        {
+         "id": "w2",
+         "from": "n2",
+         "to": "__out_1",
+         "fromPort": "sum",
+         "toPort": ""
+        }
+       ]
+      },
+      "flow": {
+       "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+       },
+       "nodes": {},
+       "previews": []
+      },
+      "params": {}
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "c",
+      "fromPort": "number",
+      "toPort": "input1"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "c": {
+      "x": 200,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "delete",
+     "nodeIds": [
+      "n1"
+     ],
+     "synapseIds": []
+    }
+   ],
+   "path": [
+    "c"
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "c"
+    ],
+    "wires": [
+     "a:number>c:input1"
+    ],
+    "notices": [],
+    "inner": {
+     "cluster": "c",
+     "nodes": [
+      "__in_1",
+      "__out_1",
+      "n2"
+     ],
+     "wires": [
+      "n2:sum>__out_1:"
+     ]
+    }
+   }
+  },
+  {
+   "id": "connect-inside-a-cluster",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "cluster",
+      "id": "c",
+      "name": "Cluster",
+      "tree": {
+       "neurons": [
+        {
+         "id": "__in_1",
+         "kind": "input",
+         "params": {}
+        },
+        {
+         "id": "n1",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "n2",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "__out_1",
+         "kind": "output",
+         "params": {}
+        }
+       ],
+       "synapses": [
+        {
+         "id": "w1",
+         "from": "__in_1",
+         "to": "n1",
+         "fromPort": "",
+         "toPort": "a"
+        },
+        {
+         "id": "w2",
+         "from": "n2",
+         "to": "__out_1",
+         "fromPort": "sum",
+         "toPort": ""
+        }
+       ]
+      },
+      "flow": {
+       "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+       },
+       "nodes": {},
+       "previews": []
+      },
+      "params": {}
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "c",
+      "fromPort": "number",
+      "toPort": "input1"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "c": {
+      "x": 200,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "connect",
+     "sourceNodeId": "n1",
+     "sourcePortId": "sum",
+     "targetNodeId": "n2",
+     "targetPortId": "a"
+    }
+   ],
+   "path": [
+    "c"
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "c"
+    ],
+    "wires": [
+     "a:number>c:input1"
+    ],
+    "notices": [],
+    "inner": {
+     "cluster": "c",
+     "nodes": [
+      "__in_1",
+      "__out_1",
+      "n1",
+      "n2"
+     ],
+     "wires": [
+      "__in_1:>n1:a",
+      "n1:sum>n2:a",
+      "n2:sum>__out_1:"
+     ]
+    }
+   }
+  },
+  {
+   "id": "insert-inside-a-cluster",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "cluster",
+      "id": "c",
+      "name": "Cluster",
+      "tree": {
+       "neurons": [
+        {
+         "id": "__in_1",
+         "kind": "input",
+         "params": {}
+        },
+        {
+         "id": "n1",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "n2",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "__out_1",
+         "kind": "output",
+         "params": {}
+        }
+       ],
+       "synapses": [
+        {
+         "id": "w1",
+         "from": "__in_1",
+         "to": "n1",
+         "fromPort": "",
+         "toPort": "a"
+        },
+        {
+         "id": "w2",
+         "from": "n2",
+         "to": "__out_1",
+         "fromPort": "sum",
+         "toPort": ""
+        }
+       ]
+      },
+      "flow": {
+       "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+       },
+       "nodes": {},
+       "previews": []
+      },
+      "params": {}
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "c",
+      "fromPort": "number",
+      "toPort": "input1"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "c": {
+      "x": 200,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "insert",
+     "kind": "clusterInput",
+     "neuronKind": "",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "path": [
+    "c"
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "c"
+    ],
+    "wires": [
+     "a:number>c:input1"
+    ],
+    "notices": [],
+    "inner": {
+     "cluster": "c",
+     "nodes": [
+      "__in_1",
+      "__in_2",
+      "__out_1",
+      "n1",
+      "n2"
+     ],
+     "wires": [
+      "__in_1:>n1:a",
+      "n2:sum>__out_1:"
+     ]
+    }
+   }
+  },
+  {
+   "id": "duplicate-inside-a-cluster",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "cluster",
+      "id": "c",
+      "name": "Cluster",
+      "tree": {
+       "neurons": [
+        {
+         "id": "__in_1",
+         "kind": "input",
+         "params": {}
+        },
+        {
+         "id": "n1",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "n2",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "__out_1",
+         "kind": "output",
+         "params": {}
+        }
+       ],
+       "synapses": [
+        {
+         "id": "w1",
+         "from": "__in_1",
+         "to": "n1",
+         "fromPort": "",
+         "toPort": "a"
+        },
+        {
+         "id": "w2",
+         "from": "n2",
+         "to": "__out_1",
+         "fromPort": "sum",
+         "toPort": ""
+        }
+       ]
+      },
+      "flow": {
+       "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+       },
+       "nodes": {},
+       "previews": []
+      },
+      "params": {}
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "c",
+      "fromPort": "number",
+      "toPort": "input1"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "c": {
+      "x": 200,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "duplicate",
+     "nodeIds": [
+      "n1",
+      "n2"
+     ]
+    }
+   ],
+   "path": [
+    "c"
+   ],
+   "expect": {
+    "nodes": [
+     "a",
+     "c"
+    ],
+    "wires": [
+     "a:number>c:input1"
+    ],
+    "notices": [],
+    "inner": {
+     "cluster": "c",
+     "nodes": [
+      "__in_1",
+      "__out_1",
+      "n1",
+      "n1_2",
+      "n2",
+      "n2_2"
+     ],
+     "wires": [
+      "__in_1:>n1:a",
+      "n2:sum>__out_1:"
+     ]
+    }
+   }
+  },
+  {
+   "id": "edit-in-a-missing-cluster-is-refused",
+   "before": {
+    "schema": "flow.host_snapshot",
+    "camera": {
+     "x": 0,
+     "y": 0,
+     "zoom": 1
+    },
+    "widgets": [
+     {
+      "kind": "inputSlider",
+      "id": "a",
+      "label": "a",
+      "value": 3,
+      "min": 0,
+      "max": 10,
+      "step": 1
+     },
+     {
+      "kind": "cluster",
+      "id": "c",
+      "name": "Cluster",
+      "tree": {
+       "neurons": [
+        {
+         "id": "__in_1",
+         "kind": "input",
+         "params": {}
+        },
+        {
+         "id": "n1",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "n2",
+         "kind": "math.add",
+         "params": {}
+        },
+        {
+         "id": "__out_1",
+         "kind": "output",
+         "params": {}
+        }
+       ],
+       "synapses": [
+        {
+         "id": "w1",
+         "from": "__in_1",
+         "to": "n1",
+         "fromPort": "",
+         "toPort": "a"
+        },
+        {
+         "id": "w2",
+         "from": "n2",
+         "to": "__out_1",
+         "fromPort": "sum",
+         "toPort": ""
+        }
+       ]
+      },
+      "flow": {
+       "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+       },
+       "nodes": {},
+       "previews": []
+      },
+      "params": {}
+     }
+    ],
+    "synapses": [
+     {
+      "id": "s1",
+      "from": "a",
+      "to": "c",
+      "fromPort": "number",
+      "toPort": "input1"
+     }
+    ],
+    "layout": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "c": {
+      "x": 200,
+      "y": 0
+     }
+    }
+   },
+   "operations": [
+    {
+     "operation": "delete",
+     "nodeIds": [
+      "n1"
+     ],
+     "synapseIds": []
+    }
+   ],
+   "path": [
+    "gone"
+   ],
+   "refused": true
+  }
+ ]
+}

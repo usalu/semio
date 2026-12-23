@@ -1,6 +1,7 @@
 //! ❓️ ❓️ Forms play app commands command — `drop-question-kind`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::schema::{create_form_id, locate_question};
 use crate::{op::FormMutation, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -33,8 +34,8 @@ pub struct DropQuestionKind {
 // (mirrors note's `add-block`).
 pub fn handle(payload: &DropQuestionKind, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     let spec = doc.snapshot;
-    let step_id = resolve_step_id_from_tree_target(spec, &payload.target_id).ok_or_else(|| Fault::from("forms.question.missing-target"))?;
-    let index = crate::editor::forms::questions::placement::question_insert_index(&spec.definition, &step_id, &payload.target_id, &payload.drop_position, None).map_err(|error| Fault::from(format!("forms.question.{error}")))?;
+    let step_id = resolve_step_id_from_tree_target(spec, &payload.target_id).ok_or_else(|| forms_fault("forms.question.missing-target"))?;
+    let index = crate::editor::forms::questions::placement::question_insert_index(&spec.definition, &step_id, &payload.target_id, &payload.drop_position, None).map_err(|error| forms_fault(format!("forms.question.{error}")))?;
     let question = default_question_for_kind(&payload.kind, create_form_id("q"));
     Ok(Emit { artifact_mutations: vec![FormMutation::CreateBlock(crate::mutations::create_block::mutation::CreateBlock { step_id, block: question, index: Some(index) })], ..Default::default() })
 }

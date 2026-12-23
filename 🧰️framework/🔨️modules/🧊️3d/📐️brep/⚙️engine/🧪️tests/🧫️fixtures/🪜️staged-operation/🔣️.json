@@ -1,0 +1,6 @@
+{
+  "prism": { "sides": 256, "radius": 10, "height": 4 },
+  "inwardOffset": 1,
+  "offsetVolume": 508.87839887912037,
+  "warped": [[0, 0, 0], [4, 0, 0], [4, 4, 2], [0, 4, 0]]
+}

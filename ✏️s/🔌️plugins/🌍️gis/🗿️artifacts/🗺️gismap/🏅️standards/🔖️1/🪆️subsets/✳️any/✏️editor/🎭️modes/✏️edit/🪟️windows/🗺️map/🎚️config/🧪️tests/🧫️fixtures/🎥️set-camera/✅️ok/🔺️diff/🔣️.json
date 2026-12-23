@@ -6,7 +6,8 @@
       "renderMode": null,
       "vectorStyle": null,
       "lodMode": null,
-      "layerStrokeScale": {}
+      "layerStrokeScale": {},
+      "layerOrder": null
     }
   ]
 }

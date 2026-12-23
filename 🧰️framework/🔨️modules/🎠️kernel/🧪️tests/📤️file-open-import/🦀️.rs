@@ -357,3 +357,30 @@ fn cancel_drops_every_open_run_and_a_run_stays_within_its_byte_authority() {
     assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[1], None)), IMPORT_STAGING_MAXIMUM_BYTES), Err(ImportStagingRefusal::Gap));
 }
 //#endregion 📥️ImportStaging
+
+#[test]
+fn an_oversized_import_names_its_size_the_limit_and_the_reason() {
+    let chunk = &import_payload_chunks(&"a".repeat(3_000))[0];
+    let refusal = ImportStaging::default().admit_args(Some(&import_chunk_arguments("a.svg", chunk, None)), 2_048).expect_err("over the limit");
+    assert_eq!(refusal.params(), vec![("offered", "3".to_string()), ("maximum", "2".to_string())]);
+    let message = refusal.message();
+    assert!(["3 KiB", "2 KiB", "one request", "eine Anfrage"].iter().all(|fact| message.contains(fact)), "{message}");
+}
+
+/// 📎️ LAW: a file field's answer is the import envelope plus `mediaType` and `size`; the app receives the whole payload with
+/// every other argument, and two fields taking same-named files never share pages.
+#[test]
+fn file_answers_reassemble_per_field_with_their_media_type_and_size() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🖱️ui/🧬️contract/🧪️tests/🧫️fixtures/🧫️input-constraints/🔣️.json")).expect("input constraints fixture JSON");
+    let value = |json: &serde_json::Value| -> semio_framework_value::DslValue { serde_json::from_value(json.clone()).expect("argument value") };
+    let staged = &fixture["fileAnswer"]["staged"];
+    let mut staging = ImportStaging::default();
+    let mut wholes = Vec::new();
+    for send in staged["sends"].as_array().expect("sends") {
+        if let ImportArguments::Whole(whole) = staging.admit_args(Some(&value(send)), IMPORT_STAGING_MAXIMUM_BYTES).expect("admitted chunk") {
+            wholes.push(serde_json::to_value(&whole).expect("whole arguments"));
+        }
+    }
+    assert_eq!(serde_json::Value::from(wholes), staged["wholes"]);
+    assert!(staging.open_runs().is_empty());
+}

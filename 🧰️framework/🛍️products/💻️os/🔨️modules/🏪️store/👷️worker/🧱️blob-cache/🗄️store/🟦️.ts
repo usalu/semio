@@ -6,7 +6,7 @@
  * @see https://w3c.github.io/IndexedDB/#transaction-durability-hint */
 import { blake3Hex } from "@semio-tech/framework-hash";
 import { unwrapBlob } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
-import { BlobStoreFault, type BlobInputV1, type BlobOptionsV1, type BlobPersistenceV1, type BlobProgressV1, type BlobRecordV1, type BlobV1, type CachedBlobRecordV1, type PinnedBlobRecordV1 } from "../🧬️schema/🟦️.ts";
+import { BlobStoreFault, type BlobCollectionOptionsV1, type BlobCollectionV1, type BlobInputV1, type BlobOptionsV1, type BlobPersistenceV1, type BlobProgressV1, type BlobRecordV1, type BlobV1, type CachedBlobRecordV1, type PinnedBlobRecordV1 } from "../🧬️schema/🟦️.ts";
 
 export * from "../🧬️schema/🟦️.ts";
 
@@ -20,6 +20,7 @@ const RECENCY_INDEX = "recency";
 export const BLOB_CACHE_BUDGET_BYTES = 512 * 1024 * 1024;
 const VERIFY_SLICE = 32;
 const RELEASE_SLICE = 32;
+const COLLECT_SLICE = 32;
 
 export type BrowserBlobStoreOptions = Readonly<{
   factory: IDBFactory | undefined;
@@ -34,6 +35,7 @@ export type BrowserBlobStore = Readonly<{
   cache(blobs: readonly BlobInputV1[], options?: BlobOptionsV1): Promise<void>;
   get(hash: string): Promise<BlobV1 | undefined>;
   holders(): Promise<string[]>;
+  collect(live: ReadonlySet<string>, options: BlobCollectionOptionsV1): Promise<BlobCollectionV1>;
 }>;
 
 /** 🔒️ Asks the browser not to evict this origin. Browsers expose `persist` to pages only, so a worker reports
@@ -66,6 +68,7 @@ const walk = (pending: IDBRequest<IDBCursor | null>, visit: (cursor: IDBCursor) 
   });
 
 const slice = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+const unmarked = ({ unreferencedAt: _, ...record }: PinnedBlobRecordV1): PinnedBlobRecordV1 => record;
 const quota = (error: unknown): boolean => (error as { name?: string } | null)?.name === "QuotaExceededError";
 
 function verified(blob: BlobInputV1): BlobRecordV1 {
@@ -208,7 +211,7 @@ export function browserBlobStore({ factory, storage, budget = BLOB_CACHE_BUDGET_
             options.signal?.throwIfAborted();
             const held = await request<PinnedBlobRecordV1 | undefined>(pinned.get(hash));
             const cached = held ? undefined : await request<CachedBlobRecordV1 | undefined>(cache.get(hash));
-            if (held) found.push(held);
+            if (held) found.push(unmarked(held));
             else if (cached) found.push({ hash, mediaType: cached.mediaType, encoding: cached.encoding, size: cached.size, bytes: cached.bytes, holders: [] });
             else missing.push(hash);
           }
@@ -239,7 +242,7 @@ export function browserBlobStore({ factory, storage, budget = BLOB_CACHE_BUDGET_
               for (const hash of part) {
                 const record = await request<PinnedBlobRecordV1 | undefined>(pinned.get(hash));
                 if (!record?.holders.includes(holder)) continue;
-                const { holders, ...blob } = record, rest = holders.filter(other => other !== holder);
+                const { holders, ...blob } = unmarked(record), rest = holders.filter(other => other !== holder);
                 if (rest.length) await request(pinned.put({ ...blob, holders: rest }));
                 else {
                   await request(cache.put({ ...blob, lastAccessedAt: now() }));
@@ -300,6 +303,40 @@ export function browserBlobStore({ factory, storage, budget = BLOB_CACHE_BUDGET_
         });
       }
       return intact && { hash, mediaType: intact.mediaType, encoding: intact.encoding, bytes: new Uint8Array(intact.bytes), pinned: held !== undefined };
+    },
+
+    async collect(live, { collectable, graceMs, signal }) {
+      const pinnedHashes = await transact([PINNED_BLOB_STORE], "readonly", "default", async transaction => {
+        const hashes = new Set<string>();
+        await walk(transaction.objectStore(PINNED_BLOB_STORE).index(HOLDERS_INDEX).openKeyCursor(), cursor => hashes.add(cursor.primaryKey as string));
+        return [...hashes];
+      });
+      const deleted: string[] = [];
+      let marked = 0, deletedBytes = 0;
+      for (let at = 0; at < pinnedHashes.length; at += COLLECT_SLICE) {
+        signal?.throwIfAborted();
+        await withRoom(0, () =>
+          transact([PINNED_BLOB_STORE], "readwrite", "strict", async transaction => {
+            const pinned = transaction.objectStore(PINNED_BLOB_STORE);
+            for (const hash of pinnedHashes.slice(at, at + COLLECT_SLICE)) {
+              const record = await request<PinnedBlobRecordV1 | undefined>(pinned.get(hash));
+              if (!record) continue;
+              if (live.has(hash) || !record.holders.every(collectable)) {
+                if (record.unreferencedAt !== undefined) await request(pinned.put(unmarked(record)));
+              } else if (record.unreferencedAt === undefined) {
+                await request(pinned.put({ ...record, unreferencedAt: now() }));
+                marked++;
+              } else if (now() - record.unreferencedAt >= graceMs) {
+                await request(pinned.delete(hash));
+                deleted.push(hash);
+                deletedBytes += record.size;
+              }
+            }
+          }),
+        );
+        await slice();
+      }
+      return { marked, deleted, deletedBytes };
     },
 
     holders() {

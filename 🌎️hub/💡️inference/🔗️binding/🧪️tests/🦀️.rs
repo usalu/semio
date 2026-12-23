@@ -13,7 +13,10 @@ impl MapInferenceProposalBindingV1 for EchoBindingV1 {
         ["echo-drawing", "echo-value"]
     }
 
-    fn current_parent(&self, pack: &[u8], spr: &[u8]) -> Result<Vec<u8>, MapBindingRefusalV1> {
+    fn current_parent(&self, pack: &[u8], spr: &[u8], cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, MapBindingRefusalV1> {
+        if cancelled() {
+            return Err(MapBindingRefusalV1::Execution);
+        }
         Ok([pack, spr].concat())
     }
 

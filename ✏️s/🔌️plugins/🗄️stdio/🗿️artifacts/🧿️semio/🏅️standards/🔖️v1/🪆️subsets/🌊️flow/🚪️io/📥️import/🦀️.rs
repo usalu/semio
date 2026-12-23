@@ -10,6 +10,18 @@ extern crate semio_os_kernel as store;
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod semio {
+                #[path = "."]
+                pub mod v1 {
+                    #[path = "."]
+                    pub mod graph {
+                        #[path = "🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod json {
                 #[path = "."]
                 pub mod v_rfc8259 {

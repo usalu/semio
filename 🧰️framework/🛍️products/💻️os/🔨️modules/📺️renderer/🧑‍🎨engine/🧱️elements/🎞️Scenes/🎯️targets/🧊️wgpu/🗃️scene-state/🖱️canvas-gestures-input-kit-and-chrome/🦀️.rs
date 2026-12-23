@@ -90,6 +90,25 @@ pub struct CanvasCatalogueHover {
 //#region SceneInput
 pub const MAP_MARQUEE_THRESHOLD_PX: f32 = 6.0;
 
+/// 📏️ The width of a canvas ruler strip in logical pixels; twin of `CANVAS_RULER_THICKNESS_PX`.
+pub const CANVAS_RULER_THICKNESS_PX: f64 = 20.0;
+
+/// 📏️ Whether the meta record of the canvas asks for rulers along its top and left edges.
+pub fn canvas_shows_rulers(scene: &UiComponentSceneNode) -> bool {
+    scene.canvas_2d.as_ref().is_some_and(|canvas| semio_ui_retained_tree::canvas_content::canvas_meta_layers(canvas).first().is_some_and(|meta| meta["rulers"] == true))
+}
+
+/// 📏️ The guide axis a press on a ruler strip pulls out at the surface point `(x, y)`: the twin of `canvasRulerAtV1`; fixture: `📐️Canvas2dHost/🧪️tests/📏️rulers/🔣️.json`.
+pub fn canvas_ruler_at(x: f64, y: f64, top: f64, left: f64) -> Option<&'static str> {
+    let (top, left, size) = (top.max(0.0), left.max(0.0), CANVAS_RULER_THICKNESS_PX);
+    let on_top = y >= top && y < top + size;
+    let on_left = x >= left && x < left + size;
+    if on_top && x >= left + size {
+        return Some("horizontal");
+    }
+    (on_left && y >= top + size).then_some("vertical")
+}
+
 pub fn canvas_active_utility(scene: &UiComponentSceneNode) -> Option<String> {
     semio_ui_retained_tree::canvas_content::canvas_meta_layers(scene.canvas_2d.as_ref()?).first()?["utility"].as_str().map(str::to_owned)
 }

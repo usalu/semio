@@ -14,6 +14,7 @@ import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensi
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
 import { hopTrace, type HopTraceDetail } from "@semio-tech/framework-trace";
 import { commandStallBandTextV1, commandStallHeldSecondsV1, type CommandStallV1 } from "../../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
+import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
 
 //#region FrameworkOsShell
 //#region 🐚️ShellMount
@@ -152,6 +153,7 @@ async function runCapturedExtensionEffect(
     if (typeof invoke !== "function") throw unavailable("extension.invoke-unavailable");
     const cancellation = beginCancellableExtensionRequest(requesterActorKey);
     let raw: Uint8Array;
+    if (capability === "readScene") countRuntime("scene.page.read");
     try {
       raw = await invoke.call(extensionEntry.handle, capability, requestJson, { originInstanceId: instanceId, signal: cancellation.signal });
     } finally {

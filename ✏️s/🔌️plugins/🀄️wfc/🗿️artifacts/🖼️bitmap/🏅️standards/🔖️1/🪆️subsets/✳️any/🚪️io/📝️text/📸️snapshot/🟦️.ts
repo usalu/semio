@@ -19,18 +19,18 @@ export function encodeBase64(bytes: Uint8Array): string {
 
 /** 🔤️ The exact inverse; a malformed buffer throws rather than truncating. */
 export function decodeBase64(text: string): Uint8Array {
-  if (text.length % 4 !== 0) throw new Error("base64 length is not a multiple of four");
+  if (text.length % 4 !== 0) throw new Error("base64 length is not a multiple of four / Die Base64-Länge ist kein Vielfaches von vier");
   const out: number[] = [];
   for (let start = 0; start < text.length; start += 4) {
     const quad = text.slice(start, start + 4);
     const pad = [...quad].filter((character) => character === "=").length;
-    if (pad > 2 || (pad > 0 && !quad.endsWith("=".repeat(pad)))) throw new Error("misplaced base64 padding");
+    if (pad > 2 || (pad > 0 && !quad.endsWith("=".repeat(pad)))) throw new Error("misplaced base64 padding / Falsch gesetzte Base64-Füllzeichen");
     let triple = 0;
     for (let offset = 0; offset < 4; offset += 1) {
       const character = quad[offset]!;
       if (character === "=") continue;
       const value = VALUES.get(character);
-      if (value === undefined) throw new Error(`byte ${character} is outside the base64 alphabet`);
+      if (value === undefined) throw new Error(`byte ${character} is outside the base64 alphabet / Byte ${character} liegt außerhalb des Base64-Alphabets`);
       triple |= value << (18 - 6 * offset);
     }
     out.push((triple >> 16) & 0xff);
@@ -38,7 +38,7 @@ export function decodeBase64(text: string): Uint8Array {
     if (pad < 1) out.push(triple & 0xff);
   }
   const bytes = Uint8Array.from(out);
-  if (encodeBase64(bytes) !== text) throw new Error("noncanonical base64");
+  if (encodeBase64(bytes) !== text) throw new Error("noncanonical base64 / Nicht kanonisches Base64");
   return bytes;
 }
 
@@ -47,7 +47,7 @@ export function decodeBase64(text: string): Uint8Array {
 export function bitmapJsonBind<T>(value: unknown): T {
   function bind(value: unknown, key = ""): unknown {
     if ((key === "pixels" || key === "inputPixels") && value != null) {
-      if (typeof value !== "string") throw new Error("physical bitmap pixels require base64");
+      if (typeof value !== "string") throw new Error("physical bitmap pixels require base64 / Physische Bitmap-Pixel brauchen Base64");
       return decodeBase64(value);
     }
     if (Array.isArray(value)) return value.map(value => bind(value));

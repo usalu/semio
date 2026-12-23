@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+base64_codec = { workspace = true }
 semio-framework-job-publication = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { workspace = true }
 semio-framework-job = { workspace = true }
@@ -25,6 +26,7 @@ semio-framework-pixels = { workspace = true }
 semio-framework-tool-run = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-s-artifact-remodel-remodeling-camera = { workspace = true }
 semio-s-artifact-remodel-remodeling-engine = { workspace = true }
 semio-s-artifact-remodel-remodeling-geo = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
@@ -33,11 +35,13 @@ semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-results = { workspace = true }
 semio-s-artifact-remodel-remodeling-mutations = { workspace = true }
 semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
+semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
 
 [dev-dependencies]
+semio-framework-trace-memory-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
+semio-s-artifact-remodel-remodeling-lie = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 bitvec = "1"
-base64_codec = { workspace = true }
 pack = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
@@ -47,3 +51,4 @@ semio-s-artifact-remodel-remodeling-mut-calib = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-params = { workspace = true }
 serde_json = { workspace = true }
 image = { version = "0.25", default-features = false }
+gltf = { version = "1.4.1", default-features = false, features = ["utils"] }

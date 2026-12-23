@@ -381,6 +381,7 @@
           },
           "growth": {
             "shrunk": "[component-jobs] {operation}: the {wanted} MB the pass would need above its grant exceed the {room} MB this machine can still give, so it grows by the minimal step of {step} MB and starts work with what it holds",
+            "capped": "[component-jobs] {operation}: with {units} compiles at once the pass forecasts {wanted} MB, more than the {room} MB this machine can ever grant it, so it forecasts {fitted} at once",
             "keeps": "[component-jobs] {operation}: the {wanted} MB the pass would need above its grant exceed the {room} MB this machine can still give, so it starts work with the memory it already holds"
           },
           "fleet": {
@@ -438,6 +439,7 @@
           },
           "growth": {
             "shrunk": "[component-jobs] {operation}: die {wanted} MB, die der Durchlauf über seiner Zuteilung bräuchte, übersteigen die {room} MB, die dieser Rechner noch geben kann; er wächst daher um den kleinsten Schritt von {step} MB und beginnt mit dem, was er hält",
+            "capped": "[component-jobs] {operation}: mit {units} gleichzeitigen Übersetzungen sagt der Durchlauf {wanted} MB voraus, mehr als die {room} MB, die dieser Rechner je gewähren kann; er rechnet daher mit {fitted} gleichzeitig",
             "keeps": "[component-jobs] {operation}: die {wanted} MB, die der Durchlauf über seiner Zuteilung bräuchte, übersteigen die {room} MB, die dieser Rechner noch geben kann; er beginnt daher mit dem Speicher, den er schon hält"
           },
           "fleet": {

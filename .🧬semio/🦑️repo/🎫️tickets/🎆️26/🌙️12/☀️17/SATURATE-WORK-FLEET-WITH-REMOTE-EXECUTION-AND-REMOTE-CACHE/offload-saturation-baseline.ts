@@ -1,10 +1,11 @@
 /** 📒️ Runs the live baseline of `repo land baseline` with the same ledger and ports, one file per request on fleet workers only: the local test port refuses, so nothing runs on the hub. A file with a current verdict is answered from the ledger (resumable).
  * Usage: bun offload-saturation-baseline.ts <root> <out.jsonl> <width-file> [first-list] [forever]
  * A red file is asked once more on another worker of `<width-file>.serving` before it may enter the ledger: red twice is stored, passed on the second machine is stored as passed and logged as `confirm`, no second answer is not stored.
+ * A red without a second answer is kept in `unconfirmed.jsonl` beside `<out.jsonl>` and asked first in the next round and after a restart.
  * With `forever` the queue is filled again when it runs empty (files with a current verdict are answered from the ledger).
  * A verdict that only says a tool is not provisioned on the worker is an infrastructure failure: it is logged with the worker and never written to the ledger.
  * The baseline files named in the first list (one path per line) run before all others. While `<width-file>.allow` holds worker origins (one per line), every request is pinned to the one of them with the fewest of this run's requests, and to the next when that one declines, which keeps the others (low disk, memory danger) out; while it is empty or missing the scheduler places. */
-import {appendFileSync,readFileSync} from "node:fs";
+import {appendFileSync,readFileSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 
 const [root,out,widthFile]=[resolve(process.argv[2]!),process.argv[3]!,process.argv[4]!];
@@ -39,27 +40,36 @@ const measureOnce=async(request:Parameters<typeof remote>[0])=>{
  note({kind:"remote",file:request.gate.paths[0],answer:answer.kind,...answer.kind==="verdict"?{worker:answer.worker,seconds:answer.seconds,passed:answer.passed,lines:answer.passed?[]:answer.lines}:{reason:answer.reason,detail:answer.detail},wallSeconds:Math.round((Date.now()-begun)/1000)});
  return answer;
 };
+const unconfirmedFile=join(out,"..","unconfirmed.jsonl");
+type Unconfirmed=Readonly<{file:string;worker:string;lines:readonly string[];at:string}>;
+const unconfirmed=new Map<string,Unconfirmed>((()=>{try{return readFileSync(unconfirmedFile,"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line) as Unconfirmed).map(row=>[row.file,row] as const);}catch{return [];}})());
+const keep=(file:string,row?:Unconfirmed):void=>{if(row===undefined&&!unconfirmed.delete(file))return;if(row!==undefined)unconfirmed.set(file,row);writeFileSync(unconfirmedFile,[...unconfirmed.values()].map(entry=>JSON.stringify(entry)+"\n").join(""));};
 const port=landBaselineV1({root,remote:async(request:Parameters<typeof remote>[0])=>{
  const first=await measureOnce(request);
- if(first.kind!=="verdict"||first.passed)return first;
  const file=request.gate.paths[0]!;
+ if(first.kind!=="verdict")return first;
+ if(first.passed){keep(file);return first;}
+ const red={file,worker:first.worker,lines:first.lines,at:new Date().toISOString()};
+ keep(file,red);
  if(serving().every(origin=>origin===first.worker))return {kind:"unavailable" as const,reason:"unconfirmed",detail:"no second worker serves"};
  avoid.set(file,first.worker);
  const second=await measureOnce(request).finally(()=>avoid.delete(file));
  note({kind:"confirm",file,first:{worker:first.worker,lines:first.lines},second:second.kind==="verdict"?{worker:second.worker,passed:second.passed,lines:second.passed?[]:second.lines}:{reason:second.reason,detail:second.detail}});
  if(second.kind!=="verdict")return {kind:"unavailable" as const,reason:"unconfirmed",detail:second.detail};
+ keep(file);
  return second.passed?second:first;
 },tests:async()=>{throw Error("local test run is disabled on the hub");},scope:()=>landBaselineScopeV1(root,policy.gates.suiteLaw)});
 
 const listed=process.argv[5]===undefined?undefined:new Set(readFileSync(process.argv[5],"utf8").split("\n").filter(Boolean));
 const all=landBaselineFilesV1(root) as readonly string[],files=[...all.filter(file=>listed?.has(file)),...all.filter(file=>!listed?.has(file))];
-const queue=[...files],width=():number=>{try{const value=Number(readFileSync(widthFile,"utf8"));return Number.isInteger(value)&&value>=0?value:4;}catch{return 4;}};
+const reds=():string[]=>[...unconfirmed.keys()].filter(file=>files.includes(file)),ordered=():string[]=>{const first=reds();return [...first,...files.filter(file=>!first.includes(file))];};
+const queue=ordered(),width=():number=>{try{const value=Number(readFileSync(widthFile,"utf8"));return Number.isInteger(value)&&value>=0?value:4;}catch{return 4;}};
 note({kind:"start",total:files.length,first:files.filter(file=>listed?.has(file)).length,queued:queue.length,width:width()});
 const running=new Set<Promise<void>>();let done=0,unverified=0;
 const refused=new Map<string,number>(),attempts=5,backoffMilliseconds=30_000;
 const forever=process.argv[6]==="forever";
 while(forever||queue.length>0||running.size>0){
- if(forever&&queue.length===0&&running.size===0){note({kind:"round",done,unverified});refused.clear();queue.push(...files);}
+ if(forever&&queue.length===0&&running.size===0){note({kind:"round",done,unverified});refused.clear();queue.push(...ordered());}
  while(queue.length>0&&running.size<width()){
   const file=queue.shift()!;
   const one:Promise<void>=port({files:[file],language:"en"}).then(async([row]:readonly {status:string;names:readonly string[];reason?:string}[])=>{

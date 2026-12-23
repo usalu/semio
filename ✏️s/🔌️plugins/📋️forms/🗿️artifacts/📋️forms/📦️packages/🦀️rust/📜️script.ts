@@ -3,6 +3,9 @@
 import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runOwnedVerifyScript } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
+import { discoverFormsCaseOwners, discoverFormsCrates } from "../../🧪️tests/🔍️discovery/🟦️.ts";
+import { relative, resolve } from "node:path";
+import { orchestratorBudgetOpts, runCmd } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🟦️.ts";
 
 /** 🧪️ Executes the contracts owned by this component. */
 class OwnedVerifyScript extends BundleScript {
@@ -10,5 +13,12 @@ class OwnedVerifyScript extends BundleScript {
     await runOwnedVerifyScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, segments);
   }
 }
-const router = new ScriptRouter(import.meta.dir).register("verify", OwnedVerifyScript);
-await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-forms-forms", { packages: ["semio-s-artifact-forms-forms", "semio-s-artifact-forms-forms-commands", "semio-s-artifact-forms-forms-config", "semio-s-artifact-forms-forms-config-tests", "semio-s-artifact-forms-forms-definition", "semio-s-artifact-forms-forms-diff", "semio-s-artifact-forms-forms-archive-codecs", "semio-s-artifact-forms-forms-forms", "semio-s-artifact-forms-forms-inferences", "semio-s-artifact-forms-forms-mutations", "semio-s-artifact-forms-forms-questions", "semio-s-artifact-forms-forms-schema", "semio-s-artifact-forms-forms-snapshot", "semio-s-artifact-forms-forms-terminology-tests", "semio-s-artifact-forms-forms-tests", "semio-s-artifact-forms-forms-tests-2", "semio-s-artifact-forms-forms-tests-3"], snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"], commands: router });
+/** 🌵️ Runs every Forms test platform case: Rust subject, independent oracle and their parity. */
+class CasesScript extends BundleScript {
+  run(segments: string[]): void {
+    const artifact = resolve(this.root, "../..");
+    for (const owner of discoverFormsCaseOwners(artifact)) runCmd("repo", ["./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts", "cases", relative(this.repoRoot, resolve(artifact, owner)), "exhaustive", "--facet", "parity", ...segments], { cwd: this.repoRoot, ...orchestratorBudgetOpts() });
+  }
+}
+const router = new ScriptRouter(import.meta.dir).register("verify", OwnedVerifyScript).register("test-cases", CasesScript);
+await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-forms-forms", { packages: discoverFormsCrates(resolve(import.meta.dir, "../..")), snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"], commands: router });

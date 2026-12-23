@@ -4,11 +4,12 @@
 use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
 use semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation;
 use semio_s_artifact_procedural_3d_mut_widgets::change_slider_value::change_slider_value;
+use semio_s_artifact_procedural_3d_mut_widgets::change_widget_input::{change_widget_input, WidgetInputValue};
 use semio_s_artifact_procedural_3d_mut_widgets::move_nodes::move_nodes;
 use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
 use semio_s_artifact_procedural_3d_model::with_host;
 use semio_s_artifact_procedural_3d_mutations::GraphEditor;
-use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphEditRow, NodePortSide};
+use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
 use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
 use semio_framework_artifact_flow_flow::FlowHostSnapshot;
 use semio_os_flow::FlowEvalSession;
@@ -30,6 +31,15 @@ pub fn rows(payload: &NodeGraphEdit) -> Result<Vec<NodeGraphEditRow>, Fault> {
     node_graph_edit_rows(&semio_framework_value::DslValue::object([("operations".to_string(), semio_framework_pack_json::to_dsl_value(&operations))])).map_err(Fault::from)
 }
 
+/// 🎛️ The input literal a typed `setNodeParam` value means; a reset or any other shape has none and refuses the batch.
+fn param_input(value: &semio_framework_value::DslValue) -> Option<WidgetInputValue> {
+    match value {
+        semio_framework_value::DslValue::Bool(flag) => Some(WidgetInputValue::Boolean(*flag)),
+        semio_framework_value::DslValue::String(text) => Some(WidgetInputValue::Text(text.clone())),
+        _ => value.as_f64().map(WidgetInputValue::Number),
+    }
+}
+
 /// 🧾️ The leaves one decoded batch yields:
 /// - `setSlider {widgetId, value}` — the inline slider overlay's value: the ABSOLUTE `change-slider-value` leaf. A dragged
 ///   knob carries the press as the dispatch's own top-level `gesture`/`commit`, so the framework scrub machine (design
@@ -43,6 +53,7 @@ pub fn rows(payload: &NodeGraphEdit) -> Result<Vec<NodeGraphEditRow>, Fault> {
 ///   of everything the node holds; a refused host edit refuses the batch.
 fn apply_rows(doc: &ArtifactView<'_, Generation3dSnapshot>, rows: &[NodeGraphEditRow]) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
     if let Some(row) = rows.iter().find_map(|row| match row {
+        NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { value, .. }) if param_input(value).is_some() => None,
         NodeGraphEditRow::Author(row) => Some(row),
         _ => None,
     }) {
@@ -81,6 +92,10 @@ fn apply_rows(doc: &ArtifactView<'_, Generation3dSnapshot>, rows: &[NodeGraphEdi
     };
     leaves.extend(rows.iter().filter_map(|row| match row {
         NodeGraphEditRow::SetSlider { widget_id, value } => slider_leaf(host_snapshot, widget_id, *value),
+        _ => None,
+    }));
+    leaves.extend(rows.iter().filter_map(|row| match row {
+        NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { node_id, key, value }) => param_input(value).map(|input| change_widget_input(node_id, key, input)),
         _ => None,
     }));
     let records: Vec<NodeDragRecord> = rows.iter().filter_map(|row| match row {

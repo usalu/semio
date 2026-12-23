@@ -87,7 +87,7 @@ pub(super) fn guarded(document: &LayoutSnapshot, field: &str, value: &str) -> Re
     let missing = || super::text_chunks::stale();
     if let Some((field, expected)) = field.rsplit_once(".at.") {
         if expected != super::text_chunks::dictionary_stamp(document) { return Err(missing()) }
-        return mutation(document, field, value).ok_or_else(|| Fault::new(semio_framework_diagnostic::FaultOrigin::App, "layout.dictionary.invalid", "The dictionary field does not accept this value."));
+        return mutation(document, field, value).ok_or_else(|| crate::faults::DICTIONARY_INVALID.fault());
     }
     let (address, kind, suffix) = if let Some((address, suffix)) = field.rsplit_once(".value.chunk.") { (address, "chunk", suffix) } else if let Some((address, suffix)) = field.rsplit_once(".value.bytes.") { (address, "bytes", suffix) } else { return Err(missing()) };
     let stamp = super::text_chunks::dictionary_stamp(document);
@@ -105,7 +105,7 @@ pub(super) fn guarded(document: &LayoutSnapshot, field: &str, value: &str) -> Re
         ("bytes", DslValue::Bytes(bytes)) => {
             let span = super::text_chunks::guarded_range(&range_field, kind, &stamp, bytes.len())?;
             let digits: String = value.chars().filter(|character| !character.is_whitespace()).collect();
-            let invalid = || Fault::new(semio_framework_diagnostic::FaultOrigin::App, "layout.bytes.invalid", "A byte draft contains complete hexadecimal byte pairs.");
+            let invalid = || crate::faults::BYTES_INVALID.fault();
             if !digits.is_ascii() || digits.len() % 2 != 0 { return Err(invalid()) }
             let inserted = (0..digits.len()).step_by(2).map(|index| u8::from_str_radix(&digits[index..index + 2], 16)).collect::<Result<Vec<_>, _>>().map_err(|_| invalid())?;
             drop(bytes.splice(span, inserted));

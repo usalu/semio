@@ -1,0 +1,41 @@
+{
+  "pairs": [
+    {"foreground":"#000000","alpha":1,"background":"#ffffff","painted":"#000000","ratio":21},
+    {"foreground":"#ffffff","alpha":1,"background":"#ffffff","painted":"#ffffff","ratio":1},
+    {"foreground":"#767676","alpha":1,"background":"#ffffff","painted":"#767676","ratio":4.54},
+    {"foreground":"#777777","alpha":1,"background":"#ffffff","painted":"#777777","ratio":4.47},
+    {"foreground":"#ff0000","alpha":1,"background":"#ffffff","painted":"#ff0000","ratio":3.99},
+    {"foreground":"#3366cc","alpha":1,"background":"#c0ffee","painted":"#3366cc","ratio":4.79},
+    {"foreground":"#ffff00","alpha":1,"background":"#0000ff","painted":"#ffff00","ratio":8},
+    {"foreground":"#949494","alpha":1,"background":"#ffffff","painted":"#949494","ratio":3.03},
+    {"foreground":"#000000","alpha":0.5,"background":"#ffffff","painted":"#808080","ratio":3.94},
+    {"foreground":"#ffffff","alpha":0.2,"background":"#000000","painted":"#333333","ratio":1.66},
+    {"foreground":"#ff0000","alpha":0.6,"background":"#3366cc","painted":"#ad2952","ratio":1.21}
+  ],
+  "verdicts": [
+    {"ratio":2.99,"aaNormal":false,"aaLarge":false,"aaGraphics":false,"aaaNormal":false,"aaaLarge":false},
+    {"ratio":3,"aaNormal":false,"aaLarge":true,"aaGraphics":true,"aaaNormal":false,"aaaLarge":false},
+    {"ratio":4.49,"aaNormal":false,"aaLarge":true,"aaGraphics":true,"aaaNormal":false,"aaaLarge":false},
+    {"ratio":4.5,"aaNormal":true,"aaLarge":true,"aaGraphics":true,"aaaNormal":false,"aaaLarge":true},
+    {"ratio":6.99,"aaNormal":true,"aaLarge":true,"aaGraphics":true,"aaaNormal":false,"aaaLarge":true},
+    {"ratio":7,"aaNormal":true,"aaLarge":true,"aaGraphics":true,"aaaNormal":true,"aaaLarge":true}
+  ],
+  "grey": [
+    {"foreground":"#999999","alpha":1,"background":"#ffffff","wanted":4.5,"fix":"#767676"},
+    {"foreground":"#999999","alpha":1,"background":"#ffffff","wanted":7,"fix":"#595959"},
+    {"foreground":"#888888","alpha":1,"background":"#000000","wanted":7,"fix":"#959595"},
+    {"foreground":"#666666","alpha":1,"background":"#000000","wanted":4.5,"fix":"#757575"},
+    {"foreground":"#808080","alpha":1,"background":"#ffffff","wanted":3,"fix":"#808080"},
+    {"foreground":"#777777","alpha":1,"background":"#777777","wanted":3,"fix":"#2e2e2e"},
+    {"foreground":"#000000","alpha":0.2,"background":"#ffffff","wanted":4.5,"fix":null},
+    {"foreground":"#000000","alpha":1,"background":"#ffffff","wanted":22,"fix":null},
+    {"foreground":"#777777","alpha":1,"background":"#777777","wanted":21,"fix":null}
+  ],
+  "chromatic": [
+    {"foreground":"#3366cc","alpha":1,"background":"#000000","wanted":7},
+    {"foreground":"#ff0000","alpha":1,"background":"#ffffff","wanted":4.5},
+    {"foreground":"#00ff00","alpha":1,"background":"#ffffff","wanted":4.5},
+    {"foreground":"#ffff00","alpha":1,"background":"#ffffff","wanted":21},
+    {"foreground":"#7a1f5c","alpha":1,"background":"#000000","wanted":4.5}
+  ]
+}

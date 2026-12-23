@@ -54,11 +54,12 @@ pub struct SceneInstanceMaterial3d {
     pub metalness: f32,
     pub roughness: f32,
     pub section: SceneSectionRole3d,
+    pub face_orientation: bool,
 }
 
 impl Default for SceneInstanceMaterial3d {
     fn default() -> Self {
-        Self { color_source: SceneColorSource3d::default(), preserve_vertex_color: false, emissive_intensity: 0.0, metalness: 0.0, roughness: 1.0, section: SceneSectionRole3d::None }
+        Self { color_source: SceneColorSource3d::default(), preserve_vertex_color: false, emissive_intensity: 0.0, metalness: 0.0, roughness: 1.0, section: SceneSectionRole3d::None, face_orientation: false }
     }
 }
 

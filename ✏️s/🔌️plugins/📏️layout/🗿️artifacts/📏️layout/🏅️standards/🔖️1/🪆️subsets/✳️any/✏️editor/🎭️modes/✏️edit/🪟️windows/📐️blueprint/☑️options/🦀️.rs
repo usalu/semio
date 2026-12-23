@@ -1,7 +1,7 @@
-//! ☑️ Blueprint window options: the live chrome toggles (guides, margins, inherited-frame strokes) of one Blueprint window, supplied per frame from that window's own config.
+//! ☑️ Blueprint window options: the live toggles (guides, margins, inherited-frame strokes, rulers, snapping) of one Blueprint window, supplied per frame from that window's own config.
 
 use crate::modes::edit::windows::blueprint::config::LayoutWindowConfig;
-use crate::set_window_option::{SHOW_GUIDES, SHOW_INHERITED_FRAMES, SHOW_MARGINS};
+use crate::set_window_option::{SHOW_GUIDES, SHOW_INHERITED_FRAMES, SHOW_MARGINS, SHOW_RULERS, SNAPPING};
 use crate::LAYOUT_PLAY_APP_ID;
 use semio_framework_value::DslValue;
 use semio_plugin::{ActionDescriptor, Locale, WindowMeasure};
@@ -41,6 +41,8 @@ pub fn measures(config: &LayoutWindowConfig, locale: Locale) -> Vec<WindowMeasur
             toggle("guides", "ruler", text("Guides", "Hilfslinien"), SHOW_GUIDES, config.show_guides),
             toggle("margins", "square-dashed", text("Margins", "Ränder"), SHOW_MARGINS, config.show_margins),
             toggle("inherited-frames", "link", text("Inherited frames", "Geerbte Rahmen"), SHOW_INHERITED_FRAMES, config.show_inherited_frames),
+            toggle("rulers", "ruler", text("Rulers", "Lineale"), SHOW_RULERS, config.show_rulers),
+            toggle("snapping", "magnet", text("Snapping", "Einrasten"), SNAPPING, config.snapping),
         ],
     }]
 }

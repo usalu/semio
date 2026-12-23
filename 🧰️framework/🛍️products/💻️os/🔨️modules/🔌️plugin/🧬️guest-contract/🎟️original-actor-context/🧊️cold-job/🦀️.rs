@@ -1,6 +1,6 @@
 //! 🎯️ Actual receipts gate input admission, semantic work, failure publication and byte handback.
 use semio_framework_actor::{OriginalJobCallFailure,OriginalJobOutcome,OriginalJobOutputState,RetainedTurnInput};
-use crate::original_actor_context::{OriginalActorFixedCall,OriginalActorFixedKind,OriginalOwnedJobCall,OriginalOwnedJobStatus};
+use crate::{OriginalActorFixedCall,OriginalActorFixedKind,OriginalOwnedJobCall,OriginalOwnedJobStatus};
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum ColdJobAction{AdmitActor,AdmitInput,Start,Step,Read,BorrowChunk,AcknowledgeChunk,AcknowledgeOutput,PublishFailure,ReadFailure,BorrowFailureChunk,AcknowledgeFailureChunk,AcknowledgeFailure,CloseJobs,CloseActorOutput,CloseActor,Complete}
 impl ColdJobAction{pub fn label(self)->&'static str{match self{Self::AdmitActor=>"admit-actor",Self::AdmitInput=>"admit-input",Self::Start=>"start",Self::Step=>"step",Self::Read=>"read",Self::BorrowChunk=>"borrow-chunk",Self::AcknowledgeChunk=>"acknowledge-chunk",Self::AcknowledgeOutput=>"acknowledge-output",Self::PublishFailure=>"publish-failure",Self::ReadFailure=>"read-failure",Self::BorrowFailureChunk=>"borrow-failure-chunk",Self::AcknowledgeFailureChunk=>"acknowledge-failure-chunk",Self::AcknowledgeFailure=>"acknowledge-failure",Self::CloseJobs=>"close-jobs",Self::CloseActorOutput=>"close-actor-output",Self::CloseActor=>"close-actor",Self::Complete=>"complete"}}}
@@ -45,7 +45,7 @@ impl ColdJobFrontier{
 
 #[cfg(test)]
 mod tests{
- use super::*;use semio_framework_actor::OriginalActorTurnWork;use crate::original_actor_context::OriginalOwnedJobChunk;
+ use super::*;use semio_framework_actor::OriginalActorTurnWork;use crate::OriginalOwnedJobChunk;
  #[test]
  fn failure_handback_requires_the_new_ack_epoch(){
   let rows:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/failure-ack.json")).unwrap();

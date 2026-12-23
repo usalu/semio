@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "note": "`form` is how a file of `length` bytes lies in the store: `clone` when the store can share its blocks (same volume), `packed` when it cannot and packing pays, `raw` otherwise.",
+ "vectors": [
+  { "name": "same volume", "kind": "repeat", "length": 65536, "sharesVolume": true, "form": "raw" },
+  { "name": "other volume", "kind": "repeat", "length": 65536, "sharesVolume": false, "form": "packed" },
+  { "name": "other volume, incompressible", "kind": "noise", "length": 65536, "sharesVolume": false, "form": "raw" },
+  { "name": "other volume, below the floor", "kind": "repeat", "length": 4095, "sharesVolume": false, "form": "raw" },
+  { "name": "other volume, empty", "kind": "repeat", "length": 0, "sharesVolume": false, "form": "raw" }
+ ]
+}

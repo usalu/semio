@@ -20,6 +20,10 @@ name = "lowpoly_editor_unit"
 path = "../../🧪️tests/🔬️unit/🦀️.rs"
 
 [[test]]
+name = "lowpoly_editor_multiuser"
+path = "../../🧪️tests/👯️multiuser/🦀️.rs"
+
+[[test]]
 name = "lowpoly_editor_mounted"
 path = "../../🧪️tests/🔌️mounted/🦀️.rs"
 
@@ -40,8 +44,16 @@ name = "lowpoly_commands_add_primitive"
 path = "../../🎮️commands/➕️add-primitive/🧪️tests/🔬️unit/🦀️.rs"
 
 [[test]]
+name = "lowpoly_commands_staged"
+path = "../../🎮️commands/🪜️staged/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
 name = "lowpoly_commands_sun"
 path = "../../🎮️commands/🌞️sun/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "lowpoly_commands_operation"
+path = "../../🎮️commands/🎛️operation/🧪️tests/🔬️unit/🦀️.rs"
 
 [[test]]
 name = "lowpoly_commands_camera"
@@ -112,7 +124,9 @@ semio-framework-value-native-decoding = { path = "../../../../../../../../../../
 semio-framework = { workspace = true }
 semio-framework-action-bus = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
 semio-framework-2d-compute = { workspace = true }
+semio-framework-3d = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+serde_json = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-framework-job = { workspace = true }
@@ -126,9 +140,11 @@ semio-ui-locale = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-commands = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-io = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-config = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-engine = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-examples = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-inferences = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-kit = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model-diff = { workspace = true }
@@ -146,13 +162,10 @@ semio-framework-value-native-decoding-loan = { path = "../../../../../../../../.
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 base64_codec = { workspace = true }
-semio-s-artifact-lowpoly-lowpoly-io = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-geometry = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-objects = { workspace = true }
 serde = { workspace = true }
-semio-framework-3d = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
-serde_json = { workspace = true }

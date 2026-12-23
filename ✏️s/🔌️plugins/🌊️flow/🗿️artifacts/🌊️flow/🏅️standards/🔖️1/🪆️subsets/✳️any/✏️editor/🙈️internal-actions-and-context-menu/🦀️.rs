@@ -12,14 +12,14 @@ use functions::{function_rows, hit_function, HitFunction};
 
 //#region 🔖️Constants
 /// 🙈️ An action that exists for dispatch but never appears in the command palette.
-pub(super) fn flow_internal_action(id: &str, label: LocalizedLabel, kind: ActionKind) -> ActionDefinition {
+pub fn flow_internal_action(id: &str, label: LocalizedLabel, kind: ActionKind) -> ActionDefinition {
     ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, kind) }
 }
 //#endregion 🔖️Constants
 
 //#region 🔖️ContextMenu
 /// 🔁️ The mode of the widget `id` when it runs a body of its own, a cluster or a `call`; `None` for every other widget.
-pub(crate) fn function_widget_mode<'a>(source: &'a dyn semio_framework_artifact_flow_flow::FlowSnapshotSource, id: &str) -> Option<&'a str> {
+pub fn function_widget_mode<'a>(source: &'a dyn semio_framework_artifact_flow_flow::FlowSnapshotSource, id: &str) -> Option<&'a str> {
     source.widgets().iter().find_map(|widget| match widget {
         Widget::Cluster { id: found, params, .. } if found.as_str() == id => Some(function_mode(params)),
         Widget::Neuron { id: found, neuron_kind, params, .. } if found.as_str() == id && neuron_kind.as_str() == semio_framework_artifact_flow_flow::neural::CALL_KIND => Some(function_mode(params)),
@@ -28,7 +28,7 @@ pub(crate) fn function_widget_mode<'a>(source: &'a dyn semio_framework_artifact_
 }
 
 /// 🪜️ The tree of the cluster `path` leads to; `None` for the document's own graph and for a path that names no cluster.
-pub(super) fn cluster_tree<'a>(widgets: &'a [Widget], path: &[String]) -> Option<&'a flow::neural::Tree> {
+pub fn cluster_tree<'a>(widgets: &'a [Widget], path: &[String]) -> Option<&'a flow::neural::Tree> {
     let (first, rest) = path.split_first()?;
     let top = widgets.iter().find_map(|widget| match widget {
         Widget::Cluster { id, tree, .. } if id == first => Some(tree),
@@ -154,7 +154,7 @@ fn level_context_menu_items(registry: &AppActionRegistry, widgets: &[Widget], co
 }
 
 /// 🖱️ On-demand flow node-graph context menu from surface hit-test and selection snapshot.
-pub(super) fn flow_context_menu_items(registry: &AppActionRegistry, source: &dyn semio_framework_artifact_flow_flow::FlowSnapshotSource, config: &FlowMainWindowConfig, labels: &FlowPlayLabels, view_state: &semio_plugin::ViewModel, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>) -> Vec<ContextMenuItemSpec> {
+pub fn flow_context_menu_items(registry: &AppActionRegistry, source: &dyn semio_framework_artifact_flow_flow::FlowSnapshotSource, config: &FlowMainWindowConfig, labels: &FlowPlayLabels, view_state: &semio_plugin::ViewModel, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>) -> Vec<ContextMenuItemSpec> {
     use semio_plugin::{node_graph_delete_selection_spec, Menu, NodeGraphDeleteDispatch};
 
     let hits = surface.map_or(&[][..], |target| target.hits.as_slice());
@@ -227,7 +227,7 @@ pub(super) fn flow_context_menu_items(registry: &AppActionRegistry, source: &dyn
 /// 🧮️ The composed content child this document names, read in place for a bounded scan — `None` unless it is
 /// composed as `s.stdio.semio@v1/flow`. Every retained scan reads it, never the parent's working-scene owner
 /// (see [`crate::flow_composed_snapshot`]).
-pub(super) fn flow_content_child<'a>(snapshot: &FlowSnapshot, children: &'a semio_plugin::ChildContentView) -> Option<store::os_store::snapshot_read::SnapshotReadRef<'a, SemioFlowSnapshot>> {
+pub fn flow_content_child<'a>(snapshot: &FlowSnapshot, children: &'a semio_plugin::ChildContentView) -> Option<store::os_store::snapshot_read::SnapshotReadRef<'a, SemioFlowSnapshot>> {
     let child_id = &snapshot.content.child_id;
     let dialect = children.dialect("content", child_id)?;
     if dialect.artifact_kind != "s.stdio.semio" || dialect.standard != "v1" || dialect.subset != "flow" {

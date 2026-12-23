@@ -20,7 +20,7 @@ pub const TOOL_RUN_PANEL_STEP_ROWS: usize = 16;
 pub const TOOL_RUN_PANEL_TRACE_ROWS: usize = 32;
 
 /// 📦️ Encoded trace delta bytes one renderer refresh receives.
-pub const TOOL_RUN_TRACE_DELTA_BYTES: usize = 262_144;
+pub const TOOL_RUN_TRACE_DELTA_BYTES: usize = semio_framework_tool_run::TOOL_RUN_TRACE_PAGE_BYTES_MAX;
 
 /// 🔁️ Refreshes one window may re-request a trace backlog while its renderer's echoed cursor stands still;
 /// a renderer that never echoes therefore costs a bounded number of refreshes, never a refresh loop.

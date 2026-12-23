@@ -77,15 +77,23 @@ pub mod world {
 
     #[derive(Debug)]
     pub struct World3dMeshAppearance {
+        textures: Vec<(String, u32, u32, Vec<u8>)>,
         primitives: Vec<World3dPrimitiveMaterial>,
         source: Vec<u8>,
         layers: World3dSourceLayers,
     }
     impl World3dMeshAppearance {
         pub fn untextured(primitives: Vec<World3dPrimitiveMaterial>) -> Result<Self, Vec<World3dPrimitiveMaterial>> {
-            Ok(Self { primitives, source: Vec::new(), layers: Default::default() })
+            Ok(Self { textures: Vec::new(), primitives, source: Vec::new(), layers: Default::default() })
         }
         pub fn primitives(&self) -> &[World3dPrimitiveMaterial] { &self.primitives }
+        pub fn texture_extent(&self, key: &str) -> Option<(u32, u32)> {
+            self.textures.iter().find(|texture| texture.0 == key).map(|texture| (texture.1, texture.2))
+        }
+        pub fn texture_rows<R>(&self, key: &str, row: u32, read: impl FnOnce(&[u8]) -> R) -> Option<R> {
+            let texture = self.textures.iter().find(|texture| texture.0 == key)?;
+            texture.3.chunks_exact(texture.1 as usize * 4).nth(row as usize).map(read)
+        }
         pub fn retain_source_layers(&mut self, layers: World3dSourceLayers) { self.layers = layers; }
         pub fn source_layers(&self) -> &World3dSourceLayers { &self.layers }
         pub fn retain_projected_curve_source(&mut self, bytes: Vec<u8>) { self.source = bytes; }

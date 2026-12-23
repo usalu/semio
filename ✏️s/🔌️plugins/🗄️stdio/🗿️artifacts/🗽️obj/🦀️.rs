@@ -33,6 +33,7 @@ pub use semio_s_artifact_stdio_obj_mutations::{native_codecs};
 pub use semio_s_artifact_stdio_obj_io_registry::{contribution};
 
 pub use semio_s_artifact_stdio_obj_io_registry::{assembly, declaration, pilot_languages};
+pub use semio_s_artifact_stdio_obj_io_registry::{carrier_entries, ObjCarrier};
 
 pub use semio_s_artifact_stdio_obj_inferences::{artifact_kind};
 //#region 🚪️DerivedIoRegistry
@@ -140,3 +141,7 @@ pub use crate::standards::v3_0::subsets::any::io::{ObjBuilderConstruction, ObjPa
 #[cfg(test)]
 #[path = "🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
 mod hoisted_snapshot_1;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/motion-paths.json",
+  "title": "MotionPaths",
+  "description": "The paths of the moving tracks of one reconstruction, stored as the application/json asset \"motion-paths\" beside the track summaries in results.tracks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tracks"],
+  "properties": {
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "streamId", "extent", "samples"],
+        "properties": {
+          "id": { "type": "string", "description": "The id of the track's summary in results.tracks." },
+          "streamId": { "type": "string" },
+          "extent": { "type": "array", "description": "Width and height of the tracked image, the frame of every pixel.", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["frameIndex", "pixel"],
+              "properties": {
+                "frameIndex": { "type": "integer", "minimum": 0 },
+                "pixel": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+                "position": { "type": "array", "description": "Approximate position in reconstruction units, absent where the point could not be triangulated.", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

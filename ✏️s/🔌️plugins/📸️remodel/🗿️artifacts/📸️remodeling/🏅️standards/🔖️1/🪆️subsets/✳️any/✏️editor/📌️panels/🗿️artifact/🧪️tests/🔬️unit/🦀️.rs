@@ -37,22 +37,22 @@ async fn the_artifact_tab_is_a_single_tree_tab_and_the_run_panel_has_its_own_wor
 #[semio_framework_async_macros::async_test]
 async fn a_fresh_document_shows_one_empty_hint_and_no_commands_or_run_state() {
     let english = body(&default_remodeling_scene(), &RemodelingLabels::NATIVE_EN);
-    assert!(english.contains("No media streams imported yet"), "the one empty hint: {english}");
+    assert!(english.contains("No photos or video imported yet"), "the one empty hint: {english}");
     assert!(english.contains("remodeling-document.empty.hint"), "the hint row exists: {english}");
     for forbidden in ["remodeling-pipeline", "No reconstruction run", "Stored cameras"] {
         assert!(!english.contains(forbidden), "the artifact tree holds no {forbidden}: {english}");
     }
     let german = body(&default_remodeling_scene(), &RemodelingLabels::NATIVE_DE);
-    assert!(german.contains("Noch keine Medien-Streams importiert"), "the hint is localized: {german}");
+    assert!(german.contains("Noch keine Fotos und kein Video importiert"), "the hint is localized: {german}");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn a_populated_document_lists_its_media_cameras_control_points_and_tracks() {
     let english = body(&populated(), &RemodelingLabels::NATIVE_EN);
-    for entity in ["Drone north", "cam-7", "Church tower", "track-3", "Cameras", "Ground control points"] {
+    for entity in ["Drone north", "0 photos", "cam-7", "Church tower", "track-3", "Cameras", "Ground control points"] {
         assert!(english.contains(entity), "{entity} is listed: {english}");
     }
-    assert!(!english.contains("No media streams imported yet"), "no empty hint beside entities: {english}");
+    assert!(!english.contains("No photos or video imported yet"), "no empty hint beside entities: {english}");
     let german = body(&populated(), &RemodelingLabels::NATIVE_DE);
     assert!(german.contains("Kameras") && german.contains("Passpunkte"), "sections are localized: {german}");
 }

@@ -265,7 +265,7 @@ qc part = 'reprojection-rms-px', '=', num
      | 'dense-coverage-ratio', '=', num
      | watertight block
      | 'warnings', '=', text list ;
-track record = 'id', '=', name, 'length', '=', int terminal, 'class', '=', track class, 'mean-speed-m-s', '=', quantity ;
+track record = 'id', '=', name, 'length', '=', int terminal, 'class', '=', track class, 'mean-speed', '=', num ;
 asset commit header = '[', 'id', ':', 'TEXT', 'content-id', ':', 'TEXT', ']' ;
 asset commit row = name, ( name | cell ) ;
 

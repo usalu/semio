@@ -3,7 +3,7 @@ use crate::{editor::architect::commands::adjacency::set_adjacency_field, editor:
 use crate::{editor::architect::commands::analysis::run_analysis, editor::architect::commands::analysis::run_report, editor::architect::commands::analysis::run_validation};
 use crate::{editor::architect::commands::element::add_element, editor::architect::commands::element::remove_element};
 use crate::editor::architect::commands::example::set_active_example;
-use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request, editor::architect::commands::exchange::import_registers_csv, editor::architect::commands::exchange::import_registers_csv_request};
+use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request};
 use crate::{editor::architect::commands::graph::node_graph_edit, editor::architect::commands::graph::node_graph_viewport};
 use crate::{editor::architect::commands::register::add_register_item, editor::architect::commands::register::patch_register_item, editor::architect::commands::register::remove_register_item, editor::architect::commands::register::select_register};
 use crate::editor::architect::commands::search::query;
@@ -102,7 +102,7 @@ use crate::{editor::architect::commands::adjacency::set_adjacency_field, editor:
 use crate::{editor::architect::commands::analysis::run_analysis, editor::architect::commands::analysis::run_report, editor::architect::commands::analysis::run_validation};
 use crate::{editor::architect::commands::element::add_element, editor::architect::commands::element::remove_element};
 use crate::editor::architect::commands::example::set_active_example;
-use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request, editor::architect::commands::exchange::import_registers_csv, editor::architect::commands::exchange::import_registers_csv_request};
+use crate::{editor::architect::commands::exchange::export_program, editor::architect::commands::exchange::import_program, editor::architect::commands::exchange::import_program_request};
 use crate::{editor::architect::commands::graph::node_graph_edit, editor::architect::commands::graph::node_graph_viewport};
 use crate::{editor::architect::commands::register::add_register_item, editor::architect::commands::register::patch_register_item, editor::architect::commands::register::remove_register_item, editor::architect::commands::register::select_register};
 use crate::editor::architect::commands::search::query;
@@ -266,7 +266,6 @@ use crate::editor::architect::*;
 use crate::editor::architect::catalog::analysis_kind_from_str;
 use crate::standards::v1::subsets::any::schema::mutations::create_register_row;
 use crate::standards::v1::subsets::any::schema::registers::{catalog::{RegisterKey, RegisterRow}, AdjacencyKind, AnalysisKind};
-use crate::standards::v1::subsets::any::io::export::serializers::artifacts::csv::v_rfc4180::any::export_registers_csv;
 use semio_plugin::PluginApp;
 use serde_json::json;
 
@@ -280,22 +279,19 @@ fn every_command() -> Vec<ArchitectCommand> {
         ArchitectCommand::PatchRegisterItem(patch_register_item::PatchRegisterItem { register_id: "elements".into(), entity_id: "e1".into(), patch_json: "{\"name\":\"X\"}".into() }),
         ArchitectCommand::SetAdjacencyField(set_adjacency_field::SetAdjacencyField { entity_id: "a1".into(), field: "kind".into(), value_json: "\"required\"".into() }),
         ArchitectCommand::ApplyTemplate(apply::ApplyTemplate { template_id: "t1".into() }),
-        ArchitectCommand::ExportRegistersCsv(crate::editor::architect::commands::exchange::export_registers_csv::ExportRegistersCsv {}),
-        ArchitectCommand::ImportRegistersCsv(import_registers_csv::ImportRegistersCsv { payload: "a,b".into(), strategy: "upsert".into() }),
         ArchitectCommand::AddElement(add_element::AddElement { name: "Room".into() }),
         ArchitectCommand::RemoveElement(remove_element::RemoveElement { element_id: "e1".into() }),
         ArchitectCommand::RunValidation(run_validation::RunValidation {}),
         ArchitectCommand::RunAnalysis(run_analysis::RunAnalysis { analysis_kind: "gap".into() }),
         ArchitectCommand::RunReport(run_report::RunReport { report_kind: "executiveSummary".into() }),
-        ArchitectCommand::ExportProgram(export_program::ExportProgram {}),
+        ArchitectCommand::ExportProgram(export_program::ExportProgram { format: "xlsx".into() }),
         ArchitectCommand::ImportProgramRequest(import_program_request::ImportProgramRequest {}),
-        ArchitectCommand::ImportProgram(import_program::ImportProgram { payload: "text".into() }),
+        ArchitectCommand::ImportProgram(import_program::ImportProgram { name: "a.csv".into(), payload: "text".into() }),
         ArchitectCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: "[]".into() }),
         ArchitectCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d::default() }),
         ArchitectCommand::SetAdjacencyKind(set_adjacency_kind::SetAdjacencyKind { element_a_id: "a".into(), element_b_id: "b".into(), kind: None, cycle: true }),
         ArchitectCommand::Search(query::Search { query: "hall".into() }),
         ArchitectCommand::SetAdjacencyFilter(set_adjacency_filter::SetAdjacencyFilter { kind: None }),
-        ArchitectCommand::ImportRegistersCsvRequest(import_registers_csv_request::ImportRegistersCsvRequest {}),
     ]
 }
 
@@ -307,7 +303,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 21, "every ArchitectCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 18, "every ArchitectCommand row must be covered by every_command()");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -328,16 +324,14 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
     let hex = |command: &ArchitectCommand| protocol::OpBinary::encode_op(command).expect("encode").iter().map(|byte| format!("{byte:02x}")).collect::<String>();
     assert_eq!(hex(&ArchitectCommand::AddRegisterItem(add_register_item::AddRegisterItem { register_id: "elements".into(), name: "Room".into(), template_id: None })), "01010204526f6f6d08656c656d656e747302000601010600");
     assert_eq!(hex(&ArchitectCommand::AddRegisterItem(add_register_item::AddRegisterItem { register_id: "elements".into(), name: "Room".into(), template_id: Some("t1".into()) })), "01010304526f6f6d08656c656d656e747302743103000601010600020602");
-    assert_eq!(hex(&ArchitectCommand::ExportRegistersCsv(crate::editor::architect::commands::exchange::export_registers_csv::ExportRegistersCsv {})), "01060000");
-    assert_eq!(hex(&ArchitectCommand::RunValidation(run_validation::RunValidation {})), "010a0000");
-    assert_eq!(hex(&ArchitectCommand::ExportProgram(export_program::ExportProgram {})), "010d0000");
-    assert_eq!(hex(&ArchitectCommand::ImportProgramRequest(import_program_request::ImportProgramRequest {})), "010e0000");
-    assert_eq!(hex(&ArchitectCommand::SetAdjacencyKind(set_adjacency_kind::SetAdjacencyKind { element_a_id: "a".into(), element_b_id: "b".into(), kind: None, cycle: true })), "01120201610162030006000106010302");
+    assert_eq!(hex(&ArchitectCommand::RunValidation(run_validation::RunValidation {})), "01080000");
+    assert_eq!(hex(&ArchitectCommand::ImportProgramRequest(import_program_request::ImportProgramRequest {})), "010c0000");
+    assert_eq!(hex(&ArchitectCommand::SetAdjacencyKind(set_adjacency_kind::SetAdjacencyKind { element_a_id: "a".into(), element_b_id: "b".into(), kind: None, cycle: true })), "01100201610162030006000106010302");
     assert_eq!(
         hex(&ArchitectCommand::SetAdjacencyKind(set_adjacency_kind::SetAdjacencyKind { element_a_id: "a".into(), element_b_id: "b".into(), kind: Some("required".into()), cycle: false })),
-        "01120301610162087265717569726564040006000106010206020301"
+        "01100301610162087265717569726564040006000106010206020301"
     );
-    assert_eq!(hex(&ArchitectCommand::SetAdjacencyFilter(set_adjacency_filter::SetAdjacencyFilter { kind: None })), "01140000");
+    assert_eq!(hex(&ArchitectCommand::SetAdjacencyFilter(set_adjacency_filter::SetAdjacencyFilter { kind: None })), "01120000");
     assert_eq!(hex(&ArchitectCommand::SetAdjacencyFilter(set_adjacency_filter::SetAdjacencyFilter { kind: Some("required".into()) })), "01140108726571756972656401000600");
 }
 
@@ -513,23 +507,21 @@ async fn analysis_kind_picker_maps_all_variants() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn import_registers_csv_action_sets_plugin() {
+async fn importing_a_register_sheet_is_one_edit_and_never_a_document_reload() {
     let program = sample_plugin();
-    let csv = export_registers_csv(&program).expect("export csv");
-    let emit = context::drive(&ArchitectCommand::ImportRegistersCsv(import_registers_csv::ImportRegistersCsv { payload: csv, strategy: "upsert".into() }), &program);
-    assert!(emit.artifact_mutations.is_empty(), "whole-document load must not go through the Mutation enum");
-    assert!(matches!(emit.effects.first(), Some(semio_plugin::Effect::LoadDocument { .. })), "importRegistersCsv must emit a LoadDocument effect");
+    let payload = format!("register,id,name\nelements,{},Renamed\n", program.elements[0].header.id);
+    let emit = context::drive(&ArchitectCommand::ImportProgram(import_program::ImportProgram { name: "rooms.csv".into(), payload }), &program);
+    assert_eq!(emit.artifact_mutations.len(), 1);
+    assert!(!emit.effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::LoadDocument { .. })));
 }
 
-/// 📂️ LAW: the CSV import is reachable from a file: its request verb asks the shell for one CSV file and names
-/// `importRegistersCsv` as the verb the picked file is dispatched to — no document edit of its own.
 #[semio_framework_async_macros::async_test]
-async fn import_registers_csv_request_opens_a_csv_file_picker() {
+async fn the_import_request_opens_one_picker_for_every_format() {
     let program = sample_plugin();
-    let emit = context::drive(&ArchitectCommand::ImportRegistersCsvRequest(import_registers_csv_request::ImportRegistersCsvRequest {}), &program);
+    let emit = context::drive(&ArchitectCommand::ImportProgramRequest(import_program_request::ImportProgramRequest {}), &program);
     assert!(emit.artifact_mutations.is_empty(), "a file request edits nothing");
-    let Some(semio_plugin::Effect::RequestFileOpen { accept, read_as, import_action, multiple, .. }) = emit.effects.first() else { panic!("importRegistersCsvRequest must request a file: {:?}", emit.effects) };
-    assert_eq!((accept.as_str(), read_as.as_deref(), import_action.as_str(), *multiple), (".csv,text/csv", Some("text"), "importRegistersCsv", false));
+    let Some(semio_plugin::Effect::RequestFileOpen { accept, read_as, import_action, multiple, .. }) = emit.effects.first() else { panic!("importProgramRequest must request a file: {:?}", emit.effects) };
+    assert_eq!((accept.as_str(), read_as.as_deref(), import_action.as_str(), *multiple), (".csv,.tsv,.xlsx,.json,.zip,.txt,.dsl", Some("dataUrl"), "importProgram", false));
 }
 
 #[semio_framework_async_macros::async_test]

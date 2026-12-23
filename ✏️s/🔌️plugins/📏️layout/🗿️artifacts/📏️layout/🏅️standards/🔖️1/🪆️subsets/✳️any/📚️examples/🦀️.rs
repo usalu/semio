@@ -13,6 +13,9 @@ pub mod demo;
 #[path = "🔗️linked-asset/🦀️.rs"]
 pub mod linked_asset;
 #[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod document_tests;
+#[cfg(test)]
 #[path = "🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
 mod demo_tests;
 //#endregion 🪢️TaxonomyMounts

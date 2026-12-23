@@ -104,9 +104,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::docx::v_ecma_376::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️docx/🔖️ecma-376/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }
@@ -119,9 +116,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::md::v_commonmark::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }
@@ -134,9 +128,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }

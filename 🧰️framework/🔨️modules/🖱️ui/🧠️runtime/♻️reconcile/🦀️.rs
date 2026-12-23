@@ -16,6 +16,8 @@ pub use output::{SurfaceReconcileOutputReservation, SurfaceReconcileOutputs, Sur
 #[path = "🧮️surface-reconciler/🦀️.rs"]
 mod surface_reconciler;
 pub use surface_reconciler::SurfaceReconciler;
+#[cfg(any(test, feature = "testkit"))]
+pub use surface_reconciler::fresh_surface_reconcile_usage;
 
 #[path = "🎫️reservations-and-registry/🦀️.rs"]
 mod reservations_and_registry;
@@ -50,7 +52,7 @@ pub use document_producer_and_patches::{
     SurfaceDocumentProducerStep, SurfaceReconcileJobStep, SurfaceReconcilePublishedAck,
     SurfaceReconcilePublishedPatch, SurfaceReconcileReadyPatch,
 };
-#[cfg(test)]
+#[cfg(any(test, feature = "testkit"))]
 use document_producer_and_patches::pending_surface_patch;
 
 #[path = "🏃️reconcile-job/🦀️.rs"]
@@ -69,7 +71,7 @@ mod registry_test_support_and_drain;
 pub use registry_test_support_and_drain::{
     surface_reconcile_registry_test_guard, SurfaceReconcileRegistryTestGuard,
 };
-#[cfg(test)]
+#[cfg(any(test, feature = "testkit"))]
 use registry_test_support_and_drain::drain_surface_reconcile_registry_until_idle;
 
 //#region ⏭️ResumableReconcile

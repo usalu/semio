@@ -1,0 +1,2 @@
+# 🧬️ RenameRuleVariableInput owns its declared typed payload.
+input RenameRuleVariableInput { from: String! to: String! }

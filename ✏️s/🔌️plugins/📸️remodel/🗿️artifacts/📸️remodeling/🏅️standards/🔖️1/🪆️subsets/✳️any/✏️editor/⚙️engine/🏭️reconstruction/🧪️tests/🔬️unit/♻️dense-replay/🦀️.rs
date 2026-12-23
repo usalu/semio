@@ -94,10 +94,10 @@ pub(super) mod dense_dump {
             w.u64(map.height as usize);
             for index in 0..map.depth.len() {
                 w.f32(map.depth[index]);
-                for value in map.normal[index] {
+                for value in remodeling_dense::unpack_normal(map.normal[index]) {
                     w.f32(value);
                 }
-                w.f32(map.confidence[index]);
+                w.f32(remodeling_dense::unpack_confidence(map.confidence[index]));
             }
         }
         w.0
@@ -132,8 +132,8 @@ pub(super) mod dense_dump {
                 let mut map = remodeling_dense::DepthMap::new(width, height);
                 for index in 0..map.depth.len() {
                     map.depth[index] = r.f32();
-                    map.normal[index] = [r.f32(), r.f32(), r.f32()];
-                    map.confidence[index] = r.f32();
+                    map.normal[index] = remodeling_dense::pack_normal([r.f32(), r.f32(), r.f32()]);
+                    map.confidence[index] = remodeling_dense::pack_confidence(r.f32());
                 }
                 map
             })
@@ -204,7 +204,7 @@ fn diagnose_dense_replay() {
         let (tolerance, views) = text.split_once(',').expect("tolerance,views");
         remodeling_dense::FusionConfig { max_relative_depth_diff: tolerance.parse().expect("tolerance"), max_normal_angle_deg: 30.0, min_consistent_views: views.parse().expect("views") }
     });
-    let mut fusion = remodeling_dense::FusionPreparation::new(0);
+    let mut fusion = remodeling_dense::FusionPreparation::new(0, usize::MAX);
     while !fusion.advance(&views, &depth_maps, &fusion_config, usize::MAX / 2) {}
     let (_, masks) = fusion.finish_with_consistency().expect("fusion completes");
     let masked: Vec<remodeling_dense::DepthMap> = depth_maps

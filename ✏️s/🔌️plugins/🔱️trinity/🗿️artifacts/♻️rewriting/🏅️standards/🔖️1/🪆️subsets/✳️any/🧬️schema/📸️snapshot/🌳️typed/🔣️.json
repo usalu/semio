@@ -6,8 +6,7 @@
   "additionalProperties": false,
   "required": [
     "workingGraph",
-    "lhs",
-    "rhs",
+    "rule",
     "parameterBindings",
     "ruleLayout"
   ],
@@ -15,101 +14,8 @@
     "workingGraph": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/trinity/jack/snapshot.json"
     },
-    "lhs": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "pattern"
-      ],
-      "properties": {
-        "pattern": {
-          "$ref": "#/$defs/Pattern"
-        },
-        "whereClause": {
-          "type": "string"
-        }
-      }
-    },
-    "rhs": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "create",
-        "delete",
-        "set",
-        "merge",
-        "parameters"
-      ],
-      "properties": {
-        "create": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Pattern"
-          }
-        },
-        "delete": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "set": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "var",
-              "prop",
-              "value"
-            ],
-            "properties": {
-              "var": {
-                "type": "string"
-              },
-              "prop": {
-                "type": "string"
-              },
-              "value": {
-                "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json"
-              }
-            }
-          }
-        },
-        "merge": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Pattern"
-          }
-        },
-        "parameters": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "name",
-              "kind",
-              "default"
-            ],
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "kind": {
-                "enum": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
-              },
-              "default": {
-                "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json"
-              }
-            }
-          }
-        }
-      }
+    "rule": {
+      "$ref": "#/$defs/Rule"
     },
     "parameterBindings": {
       "type": "object",
@@ -125,31 +31,282 @@
     }
   },
   "$defs": {
-    "Pattern": {
+    "RuleRole": {
+      "enum": [
+        "preserve",
+        "delete",
+        "create",
+        "forbid"
+      ]
+    },
+    "RulePortDirection": {
+      "enum": [
+        "in",
+        "out",
+        "undirected"
+      ]
+    },
+    "RulePort": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "leftVar",
-        "leftKind"
+        "id"
       ],
       "properties": {
-        "leftVar": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
           "type": "string"
         },
-        "leftKind": {
+        "direction": {
+          "$ref": "#/$defs/RulePortDirection"
+        }
+      }
+    },
+    "RuleNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "role",
+        "ensure",
+        "ports"
+      ],
+      "properties": {
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "kind": {
           "type": "string"
         },
-        "edgeVar": {
+        "role": {
+          "$ref": "#/$defs/RuleRole"
+        },
+        "group": {
           "type": "string"
         },
-        "edgeKind": {
+        "ensure": {
+          "type": "boolean"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RulePort"
+          }
+        }
+      }
+    },
+    "RuleEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node"
+      ],
+      "properties": {
+        "node": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "port": {
+          "type": "string"
+        }
+      }
+    },
+    "RuleEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "role",
+        "ensure",
+        "directed",
+        "source",
+        "target"
+      ],
+      "properties": {
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "kind": {
           "type": "string"
         },
-        "rightVar": {
+        "role": {
+          "$ref": "#/$defs/RuleRole"
+        },
+        "group": {
           "type": "string"
         },
-        "rightKind": {
+        "ensure": {
+          "type": "boolean"
+        },
+        "directed": {
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/RuleEndpoint"
+        },
+        "target": {
+          "$ref": "#/$defs/RuleEndpoint"
+        }
+      }
+    },
+    "RuleAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "property",
+        "expression"
+      ],
+      "properties": {
+        "var": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "property": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "expression": {
           "type": "string"
+        }
+      }
+    },
+    "ParameterKind": {
+      "enum": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "ParameterSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "default"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "kind": {
+          "$ref": "#/$defs/ParameterKind"
+        },
+        "default": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json"
+        }
+      }
+    },
+    "RuleMode": {
+      "enum": [
+        "once",
+        "all",
+        "exhaustive"
+      ]
+    },
+    "RuleDangling": {
+      "enum": [
+        "delete",
+        "refuse"
+      ]
+    },
+    "RuleLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "elements",
+        "matches"
+      ],
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "elements": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "matches": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "RuleStrategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "dangling",
+        "injective",
+        "limits"
+      ],
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/RuleMode"
+        },
+        "dangling": {
+          "$ref": "#/$defs/RuleDangling"
+        },
+        "injective": {
+          "type": "boolean"
+        },
+        "limits": {
+          "$ref": "#/$defs/RuleLimits"
+        }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodes",
+        "edges",
+        "assignments",
+        "parameters",
+        "strategy"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleNode"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleEdge"
+          }
+        },
+        "condition": {
+          "type": "string"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleAssignment"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          }
+        },
+        "strategy": {
+          "$ref": "#/$defs/RuleStrategy"
         }
       }
     },

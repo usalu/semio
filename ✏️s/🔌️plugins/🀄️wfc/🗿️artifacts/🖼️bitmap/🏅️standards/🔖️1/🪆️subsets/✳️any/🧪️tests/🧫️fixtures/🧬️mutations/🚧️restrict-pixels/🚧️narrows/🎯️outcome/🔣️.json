@@ -1,4 +1,9 @@
 {
   "status": "applied",
-  "messages": []
+  "messages": [
+    {
+      "level": "info",
+      "code": "mutation.cascade"
+    }
+  ]
 }

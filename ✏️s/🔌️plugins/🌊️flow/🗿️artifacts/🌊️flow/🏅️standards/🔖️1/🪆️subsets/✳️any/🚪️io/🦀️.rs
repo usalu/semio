@@ -1,15 +1,26 @@
 //! 🚪️ IO s.flow (1/✳️any) — the artifact declaration owns this composer table.
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_flow_flow_schema::FLOW_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_flow_flow_schema::FLOW_EXPORT_STDIO_KINDS
 }
 pub fn flow_to_wire(from: &crate::FlowSnapshot) -> Vec<u8> {
     pack::snapshot::ArtifactPack::encode_pack(from)
 }
 pub fn flow_from_wire(bytes: &[u8]) -> Result<crate::FlowSnapshot, store::PackError> {
     <crate::FlowSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes)
+}
+/// 🩺️ What a graph format could not hold, as warnings.
+fn notice_diagnostics(notices: &[semio_s_artifact_flow_flow_exchange::Notice]) -> Vec<semio_framework_diagnostic::Diagnostic> {
+    notices
+        .iter()
+        .map(|notice| {
+            let mut diagnostic = semio_framework_diagnostic::Diagnostic::error(notice.code, semio_framework_diagnostic::TextSpan::at(1, 1), notice.english.clone());
+            diagnostic.severity = semio_framework_diagnostic::Severity::Warning;
+            diagnostic
+        })
+        .collect()
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -21,6 +32,8 @@ pub mod derived_composition {
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
 
+    const DEP_XML: Dialect = Dialect { artifact_kind: "s.stdio.xml", standard: StandardId("1.0"), subset: SubsetId("*") };
+
     pub struct FlowComposerComposition;
 
     impl ArtifactComposition for FlowComposerComposition {
@@ -28,7 +41,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            &[DIALECT, DEP_JSON, DEP_TXT, DEP_XML]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -61,6 +74,15 @@ pub mod derived_composition {
                     };
                     if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    }
+                }
+                if source.dialect == DEP_XML {
+                    let bytes: &[u8] = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes(),
+                        AnalyzeSource::Binary(b) => b,
+                    };
+                    if let Ok((snapshot, notices)) = semio_s_artifact_flow_flow_exchange::import_xml::deserialize_bytes(bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: super::notice_diagnostics(&notices) });
                     }
                 }
             }
@@ -119,6 +141,29 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Text(text), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
+    macro_rules! graph_export_entry {
+        ($compose:ident, $dialect:ident, $kind:literal, $standard:literal, $leaf:ident, $payload:expr) => {
+            const $dialect: Dialect = Dialect { artifact_kind: $kind, standard: StandardId($standard), subset: SubsetId("*") };
+            fn $compose(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+                Box::pin(async move {
+                    let snapshot = rebuild_native_snapshot(sources)?;
+                    let exported = semio_s_artifact_flow_flow_exchange::$leaf::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+                    let diagnostics = super::notice_diagnostics(&exported.notices);
+                    let payload: fn(Vec<u8>) -> IoPayload = $payload;
+                    Ok(ComposedArtifact { dialect: $dialect, payload: payload(exported.bytes), diagnostics, confidence: semio_plugin::io::Confidence::Medium })
+                })
+            }
+        };
+    }
+    fn text_payload(bytes: Vec<u8>) -> IoPayload {
+        IoPayload::Text(String::from_utf8_lossy(&bytes).into_owned())
+    }
+    graph_export_entry!(compose_export_xml, EXPORT_XML_DIALECT, "s.stdio.xml", "1.0", export_xml, text_payload);
+    graph_export_entry!(compose_export_csv, EXPORT_CSV_DIALECT, "s.stdio.csv", "rfc4180", export_csv, text_payload);
+    graph_export_entry!(compose_export_xlsx, EXPORT_XLSX_DIALECT, "s.stdio.xlsx", "ecma-376", export_xlsx, IoPayload::Binary);
+    graph_export_entry!(compose_export_svg, EXPORT_SVG_DIALECT, "s.stdio.svg", "1.1", export_svg, text_payload);
+    graph_export_entry!(compose_export_pdf, EXPORT_PDF_DIALECT, "s.stdio.pdf", "1.7", export_pdf, IoPayload::Binary);
+    graph_export_entry!(compose_export_png, EXPORT_PNG_DIALECT, "s.stdio.png", "1.2", export_png, IoPayload::Binary);
     //#endregion 🔖️ExportEntries
 
     pub fn entries() -> &'static [ComposerEntry] {
@@ -127,6 +172,12 @@ pub mod io_registry {
                 vec![
                     composer_entry_of::<FlowAnyComposer>(),
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_json },
+                    ComposerEntry { writes: EXPORT_XML_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_xml },
+                    ComposerEntry { writes: EXPORT_CSV_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_csv },
+                    ComposerEntry { writes: EXPORT_XLSX_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_xlsx },
+                    ComposerEntry { writes: EXPORT_SVG_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_svg },
+                    ComposerEntry { writes: EXPORT_PDF_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_pdf },
+                    ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[FLOW_DIALECT], compose: compose_export_png },
                 ]
             })
             .as_slice()

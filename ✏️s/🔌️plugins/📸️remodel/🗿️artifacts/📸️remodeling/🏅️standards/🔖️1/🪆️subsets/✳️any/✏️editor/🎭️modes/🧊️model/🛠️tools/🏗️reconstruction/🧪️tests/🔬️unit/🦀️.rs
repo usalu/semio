@@ -15,3 +15,12 @@ fn the_tool_declares_the_mutating_run_under_its_schema_id_and_label() {
     assert_eq!(run, reconstruction_run_definition());
     run.validate().expect("the run definition is valid");
 }
+
+#[test]
+fn every_tick_refreshes_the_windows_that_show_the_run() {
+    use crate::editor::remodeling::modes::{capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES, model::windows::model::REMODELING_PLAY_WINDOW_MAIN};
+    let schema: serde_json::Value = serde_json::from_str(RUN_SCHEMA).unwrap();
+    let windows = definition().run.expect("run").windows;
+    assert_eq!(windows, [REMODELING_PLAY_WINDOW_MAIN, REMODELING_PLAY_WINDOW_FRAMES]);
+    assert_eq!(serde_json::json!(windows), schema["x-semio-toolRun"]["windows"]);
+}

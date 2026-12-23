@@ -23,8 +23,8 @@ pub fn references(entry: &Value) -> Option<Vec<String>> {
     Some(digests)
 }
 
-/// 🕳️ Whether an entry lost an object: one of its referenced digests is no object of the store.
-pub fn lost(store: &Store, digests: &[String]) -> bool { digests.iter().any(|digest| !is_digest(digest) || !store.object_path(digest).exists()) }
+/// 🕳️ Whether an entry lost an object: one of its referenced digests is no object of the store, neither raw nor packed.
+pub fn lost(store: &Store, digests: &[String]) -> bool { digests.iter().any(|digest| !is_digest(digest) || store.forms(digest).is_empty()) }
 
 fn dead(path: &Path, now_ms: u64, maximum_ms: u64) -> bool {
     let Ok(modified) = std::fs::metadata(path).and_then(|meta| meta.modified()) else { return false };

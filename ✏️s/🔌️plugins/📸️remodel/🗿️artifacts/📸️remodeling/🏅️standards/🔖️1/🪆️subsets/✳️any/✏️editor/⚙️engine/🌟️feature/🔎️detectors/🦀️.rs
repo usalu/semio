@@ -195,37 +195,50 @@ pub(super) fn centroid_orientation(m01: f32, m10: f32) -> f32 {
     f64::from(m01).atan2(f64::from(m10)) as f32
 }
 
-/// 🎯️ Oriented-FAST keypoint detector across a pyramid: runs [`fast_corners`] per level, rescoring survivors with [`harris_response`] (dropping edge/flat responses), distributes `target_count` across levels proportional to pixel area, applies a grid-bucketed top-k (à la [`shi_tomasi_grid`]) for spatial spread, and assigns an orientation via the intensity centroid `atan2(sum(y I), sum(x I))` over a circular neighbourhood.
+/// 🎯️ Oriented-FAST keypoint detector across a pyramid: runs [`fast_corners`] per level, rescoring survivors with [`harris_response`] (dropping edge/flat responses), distributes `target_count` across levels and over each level with [`share_corners`], and assigns an orientation via the intensity centroid `atan2(sum(y I), sum(x I))` over a circular neighbourhood.
 /// <https://en.wikipedia.org/wiki/Oriented_FAST_and_rotated_BRIEF>
 pub fn detect_orb_keypoints(pyramid: &Pyramid, target_count: usize) -> Vec<Keypoint> {
     if pyramid.levels.is_empty() || target_count == 0 {
         return Vec::new();
     }
-    let areas: Vec<f64> = pyramid.levels.iter().map(|lvl| f64::from(lvl.width) * f64::from(lvl.height)).collect();
-    let total_area: f64 = areas.iter().sum();
-    let mut keypoints = Vec::new();
-    for (octave, level) in pyramid.levels.iter().enumerate() {
-        if level.width <= 2 * FAST_BORDER_MARGIN as u32 || level.height <= 2 * FAST_BORDER_MARGIN as u32 || octave > usize::from(u8::MAX) {
-            continue;
-        }
-        let level_target = if total_area > 0.0 { ((areas[octave] / total_area) * target_count as f64).round() as usize } else { 0 };
-        if level_target == 0 {
-            continue;
-        }
-        let harris = harris_response(level, ORB_HARRIS_K);
-        let candidates: Vec<(u32, u32, f32)> = fast_corners(level, ORB_FAST_THRESHOLD).into_iter().map(|(x, y, _)| (x, y, harris[(y * level.width + x) as usize])).filter(|&(_, _, score)| score > 0.0).collect();
-        let cells_x = level.width.div_ceil(ORB_GRID_CELL).max(1);
-        let cells_y = level.height.div_ceil(ORB_GRID_CELL).max(1);
-        let per_cell = level_target.div_ceil((cells_x * cells_y) as usize).max(1);
-        let mut selected = bucket_top_k(&candidates, ORB_GRID_CELL, cells_x, per_cell);
+    let candidates: Vec<Vec<(u32, u32, f32)>> = pyramid
+        .levels
+        .iter()
+        .take(usize::from(u8::MAX) + 1)
+        .map(|level| {
+            if level.width <= 2 * FAST_BORDER_MARGIN as u32 || level.height <= 2 * FAST_BORDER_MARGIN as u32 {
+                return Vec::new();
+            }
+            let harris = harris_response(level, ORB_HARRIS_K);
+            fast_corners(level, ORB_FAST_THRESHOLD).into_iter().map(|(x, y, _)| (x, y, harris[(y * level.width + x) as usize])).filter(|&(_, _, score)| score > 0.0).collect()
+        })
+        .collect();
+    let sizes: Vec<(u32, u32)> = pyramid.levels.iter().map(|level| (level.width, level.height)).collect();
+    share_corners(&candidates, &sizes, target_count, DetectorPolicy::Orb)
+        .into_iter()
+        .map(|(octave, (x, y, response))| {
+            let angle = intensity_centroid_angle(&pyramid.levels[usize::from(octave)], x as f32, y as f32, ORB_CENTROID_RADIUS);
+            Keypoint { x: x as f32, y: y as f32, octave, angle, response }
+        })
+        .collect()
+}
+
+/// 🧺️ Chooses the corners of each level. The pyramid detectors split `target_count` in proportion to the level's pixel area, and what a level cannot fill passes on to the next coarser one (an enlarged, soft or noisy photo has few corners at full resolution); [`DetectorPolicy::Harris`] has one level with the whole count. Within a level the strongest corners of every grid cell are kept, for spatial spread.
+fn share_corners(candidates: &[Vec<(u32, u32, f32)>], sizes: &[(u32, u32)], target_count: usize, policy: DetectorPolicy) -> Vec<(u8, (u32, u32, f32))> {
+    let areas: Vec<f64> = sizes.iter().take(candidates.len()).map(|&(width, height)| f64::from(width) * f64::from(height)).collect();
+    let total_area: f64 = areas.iter().sum::<f64>().max(1.0);
+    let (mut shared, mut unused) = (Vec::new(), 0usize);
+    for (octave, ((level, &(width, height)), area)) in candidates.iter().zip(sizes).zip(&areas).enumerate() {
+        let level_target = if policy == DetectorPolicy::Harris { target_count } else { ((area / total_area) * target_count as f64).round() as usize + unused };
+        let cells_x = width.div_ceil(ORB_GRID_CELL).max(1);
+        let cells_y = height.div_ceil(ORB_GRID_CELL).max(1);
+        let mut selected = bucket_top_k(level, ORB_GRID_CELL, cells_x, level_target.div_ceil((cells_x * cells_y) as usize).max(1));
         selected.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
         selected.truncate(level_target);
-        for (x, y, response) in selected {
-            let angle = intensity_centroid_angle(level, x as f32, y as f32, ORB_CENTROID_RADIUS);
-            keypoints.push(Keypoint { x: x as f32, y: y as f32, octave: octave as u8, angle, response });
-        }
+        unused = level_target - selected.len();
+        shared.extend(selected.into_iter().map(|corner| (octave as u8, corner)));
     }
-    keypoints
+    shared
 }
 
 /// 🌄️ Standalone Harris-only keypoint detector — the third `detector: harris` option promised by the plugin UI, independent of FAST: scores every pixel with [`harris_response`], keeps the positive-response ones, applies the same grid-bucketed top-k spatial spread as [`detect_orb_keypoints`], and assigns orientation via the intensity centroid, so the resulting [`Keypoint`]s (all at `octave: 0`, single-level) feed straight into [`describe_orb`]/[`match_brute`] unchanged.
@@ -251,18 +264,49 @@ pub fn detect_harris_keypoints(image: &ImageGray, target_count: usize) -> Vec<Ke
         .collect()
 }
 
-/// 🧭️ Which corner candidates a bounded detection scores.
+/// 🧭️ The candidate scorer of a bounded detection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
-pub enum BoundedDetector {
+pub enum DetectorPolicy {
     /// ⚽️ FAST-9 corners rescored by Harris across the pyramid, oriented by the intensity centroid
     /// (the [`detect_orb_keypoints`] policy).
     Orb,
     /// 🔍️ Every positive Harris response on the base level (the [`detect_harris_keypoints`] policy).
     Harris,
+    /// 🌀️ Hessian-determinant blobs of the AKAZE nonlinear diffusion scale space, one octave per pyramid level.
+    /// <https://en.wikipedia.org/wiki/AKAZE>
+    Akaze,
+}
+
+/// 🎛️ A detector policy with the settings it honours.
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::RetireOwned)]
+pub struct BoundedDetector {
+    pub policy: DetectorPolicy,
+    /// 🔭️ Pyramid levels (scale octaves) searched; `None` keeps the caller's level count.
+    pub octaves: Option<u8>,
+    /// 📏️ Largest ratio of principal curvatures a keypoint may have, rejecting points that sit on an edge and slide
+    /// along it; `None` or a value below `1` keeps every point.
+    /// <https://en.wikipedia.org/wiki/Scale-invariant_feature_transform#Eliminating_edge_responses>
+    pub edge_threshold: Option<f32>,
+}
+
+impl BoundedDetector {
+    /// ⚽️ ORB with the caller's level count and no edge rejection.
+    pub const ORB: Self = Self { policy: DetectorPolicy::Orb, octaves: None, edge_threshold: None };
+    /// 🔍️ Harris on the base level with no edge rejection.
+    pub const HARRIS: Self = Self { policy: DetectorPolicy::Harris, octaves: None, edge_threshold: None };
+    /// 🌀️ AKAZE with the caller's level count and no edge rejection.
+    pub const AKAZE: Self = Self { policy: DetectorPolicy::Akaze, octaves: None, edge_threshold: None };
+}
+
+/// ✂️ Whether the symmetric 2×2 curvature matrix `[xx xy; xy yy]` is elongated beyond `limit`.
+fn is_edge(xx: f32, yy: f32, xy: f32, limit: Option<f32>) -> bool {
+    limit.filter(|ratio| *ratio >= 1.0).is_some_and(|ratio| (xx * yy - xy * xy) * (ratio + 1.0) * (ratio + 1.0) <= ratio * (xx + yy) * (xx + yy))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
 enum BoundedDetectionPhase {
+    /// 🌀️ AKAZE scale space of `level`, `row` rows of the current pass done.
+    Akaze { level: usize, row: u32 },
     /// 📶️ Building pyramid level `level + 1` from level `level`, `row` rows of it done.
     Level { level: usize, row: u32 },
     /// 📱️ Scharr gradient products of `level`, `row` rows done.
@@ -294,6 +338,8 @@ pub struct BoundedDetectionPreparation {
     detector: BoundedDetector,
     /// 🌄️ The active level's streamed Harris response.
     harris: Option<HarrisStream>,
+    /// 🌀️ The active level's AKAZE scale space.
+    akaze: Option<AkazeStream>,
     /// 🟢️ The active level's corners by row: `(x, score)`, from the FAST pass, for the suppression.
     corner_rows: Vec<Vec<(u32, f32)>>,
     /// 🧭️ Leave every keypoint at angle `0` (an upright descriptor) instead of steering it by the
@@ -335,6 +381,7 @@ struct HarrisStream {
     /// 🎮️ Per-pixel Harris response.
     pub(super) score: Vec<f32>,
     kernel: Vec<f32>,
+    edge_threshold: Option<f32>,
 }
 
 fn mirror(index: i64, n: i64) -> i64 {
@@ -359,7 +406,7 @@ impl HarrisStream {
         for weight in &mut kernel {
             *weight /= total;
         }
-        Self { width, height, xx: vec![0.0; pixels], yy: vec![0.0; pixels], xy: vec![0.0; pixels], hxx: vec![0.0; pixels], hyy: vec![0.0; pixels], hxy: vec![0.0; pixels], score: vec![0.0; pixels], kernel }
+        Self { width, height, xx: vec![0.0; pixels], yy: vec![0.0; pixels], xy: vec![0.0; pixels], hxx: vec![0.0; pixels], hyy: vec![0.0; pixels], hxy: vec![0.0; pixels], score: vec![0.0; pixels], kernel, edge_threshold: None }
     }
 
     /// 🚀️ Scharr gradient products of rows `[first, last)`.
@@ -399,6 +446,18 @@ impl HarrisStream {
         }
     }
 
+    /// ✂️ Whether the blurred structure tensor at `(x, y)` is elongated beyond the edge threshold. Asked of the
+    /// survivors of the suppression only, so a rejected pixel never promotes its neighbours to maxima.
+    fn is_edge_at(&self, x: u32, y: u32) -> bool {
+        let (w, h) = (i64::from(self.width), i64::from(self.height));
+        let radius = (self.kernel.len() / 2) as i64;
+        let [xx, yy, xy] = self.kernel.iter().enumerate().fold([0.0f32; 3], |sum, (k, weight)| {
+            let source = (mirror(i64::from(y) + k as i64 - radius, h) * w + i64::from(x)) as usize;
+            [sum[0] + weight * self.hxx[source], sum[1] + weight * self.hyy[source], sum[2] + weight * self.hxy[source]]
+        });
+        is_edge(xx, yy, xy, self.edge_threshold)
+    }
+
     /// 💧️ Vertical blur and Harris score of rows `[first, last)` (reads the finished horizontal pass).
     fn blur_columns(&mut self, first: u32, last: u32) {
         let (w, h) = (i64::from(self.width), i64::from(self.height));
@@ -430,15 +489,190 @@ const ORIENTATIONS_PER_UNIT: usize = 8;
 /// registered frame and every registration after the fifth starved.
 const CANDIDATE_SUPPRESSION_RADIUS: u32 = 3;
 
+/// 🪜️ AKAZE sublevels per octave.
+const AKAZE_SUBLEVELS: u8 = 3;
+
+/// 🎚️ Smallest scale-normalized Hessian determinant (intensities in `0..1`) counted as a blob, so flat noise is not one.
+const AKAZE_MIN_RESPONSE: f32 = 1e-5;
+
+/// 📊️ Bins of the gradient-magnitude histogram the contrast factor is read from.
+const AKAZE_CONTRAST_BINS: usize = 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+enum AkazePass {
+    Gradients,
+    Response,
+    Extrema,
+    Diffuse { step: usize },
+}
+
+/// 🌀️ One octave of the AKAZE scale space computed in row bands: per sublevel the Scharr gradients, the
+/// scale-normalized Hessian determinant and its local maxima, then the FED diffusion steps to the next sublevel.
+/// `best` keeps the strongest maximum of any sublevel per pixel.
+/// <https://en.wikipedia.org/wiki/Anisotropic_diffusion>
+#[derive(semio_framework_value::RetireOwned)]
+struct AkazeStream {
+    current: Vec<f32>,
+    next: Vec<f32>,
+    gx: Vec<f32>,
+    gy: Vec<f32>,
+    conductivity: Vec<f32>,
+    response: Vec<f32>,
+    best: Vec<f32>,
+    histogram: Vec<u32>,
+    contrast: f32,
+    taus: Vec<f32>,
+    width: u32,
+    height: u32,
+    sublevel: u8,
+    pass: AkazePass,
+}
+
+/// 🧮️ The Scharr derivative pair of `data` at `(x, y)` with mirrored borders.
+fn scharr_at(data: &[f32], width: i64, height: i64, x: i64, y: i64) -> (f32, f32) {
+    let p = |dx: i64, dy: i64| data[(mirror(y + dy, height) * width + mirror(x + dx, width)) as usize];
+    let gx = (3.0 * (p(1, -1) - p(-1, -1)) + 10.0 * (p(1, 0) - p(-1, 0)) + 3.0 * (p(1, 1) - p(-1, 1))) / 32.0;
+    let gy = (3.0 * (p(-1, 1) - p(-1, -1)) + 10.0 * (p(0, 1) - p(0, -1)) + 3.0 * (p(1, 1) - p(1, -1))) / 32.0;
+    (gx, gy)
+}
+
+impl AkazeStream {
+    fn new(image: &ImageGray) -> Self {
+        let pixels = image.data.len();
+        Self { current: image.data.clone(), next: vec![0.0; pixels], gx: vec![0.0; pixels], gy: vec![0.0; pixels], conductivity: vec![0.0; pixels], response: vec![0.0; pixels], best: vec![0.0; pixels], histogram: vec![0; AKAZE_CONTRAST_BINS], contrast: 0.0, taus: Vec::new(), width: image.width, height: image.height, sublevel: 0, pass: AkazePass::Gradients }
+    }
+
+    fn sigma(sublevel: u8) -> f32 {
+        1.6 * 2f32.powf(f32::from(sublevel) / f32::from(AKAZE_SUBLEVELS))
+    }
+
+    /// ⏱️ Runs rows `[first, last)` of the current pass; `true` once every sublevel is scored.
+    fn advance(&mut self, first: u32, last: u32, edge_threshold: Option<f32>) -> bool {
+        let (w, h) = (i64::from(self.width), i64::from(self.height));
+        let rows = i64::from(first)..i64::from(last);
+        match self.pass {
+            AkazePass::Gradients => {
+                for y in rows {
+                    for x in 0..w {
+                        let index = (y * w + x) as usize;
+                        let (gx, gy) = scharr_at(&self.current, w, h, x, y);
+                        self.gx[index] = gx;
+                        self.gy[index] = gy;
+                        if self.sublevel == 0 {
+                            let bin = (gx.hypot(gy) * AKAZE_CONTRAST_BINS as f32) as usize;
+                            self.histogram[bin.min(AKAZE_CONTRAST_BINS - 1)] += 1;
+                        }
+                    }
+                }
+                if last == self.height {
+                    if self.sublevel == 0 {
+                        let goal = (self.current.len() as f32 * 0.7) as u32;
+                        let mut seen = 0u32;
+                        let bin = self.histogram.iter().position(|count| {
+                            seen += count;
+                            seen >= goal
+                        });
+                        self.contrast = (bin.unwrap_or(0) + 1) as f32 / AKAZE_CONTRAST_BINS as f32;
+                    }
+                    self.pass = AkazePass::Response;
+                }
+            }
+            AkazePass::Response => {
+                let norm = Self::sigma(self.sublevel).powi(4);
+                let contrast_squared = self.contrast * self.contrast;
+                for y in rows {
+                    for x in 0..w {
+                        let index = (y * w + x) as usize;
+                        let (lxx, lxy_a) = scharr_at(&self.gx, w, h, x, y);
+                        let (lxy_b, lyy) = scharr_at(&self.gy, w, h, x, y);
+                        let lxy = 0.5 * (lxy_a + lxy_b);
+                        self.response[index] = (lxx * lyy - lxy * lxy) * norm;
+                        self.conductivity[index] = 1.0 / (1.0 + (self.gx[index] * self.gx[index] + self.gy[index] * self.gy[index]) / contrast_squared);
+                    }
+                }
+                if last == self.height {
+                    self.pass = AkazePass::Extrema;
+                }
+            }
+            AkazePass::Extrema => {
+                let margin = FAST_BORDER_MARGIN;
+                for y in rows.filter(|y| *y >= margin && *y < h - margin) {
+                    for x in margin..w - margin {
+                        let index = (y * w + x) as usize;
+                        let value = self.response[index];
+                        if value <= AKAZE_MIN_RESPONSE || value <= self.best[index] {
+                            continue;
+                        }
+                        let peak = (-1..=1).all(|dy| (-1..=1).all(|dx| self.response[((y + dy) * w + x + dx) as usize] <= value));
+                        let (lxx, lxy_a) = scharr_at(&self.gx, w, h, x, y);
+                        let (lxy_b, lyy) = scharr_at(&self.gy, w, h, x, y);
+                        if peak && !is_edge(lxx, lyy, 0.5 * (lxy_a + lxy_b), edge_threshold) {
+                            self.best[index] = value;
+                        }
+                    }
+                }
+                if last == self.height {
+                    if self.sublevel + 1 == AKAZE_SUBLEVELS {
+                        return true;
+                    }
+                    let (from, to) = (Self::sigma(self.sublevel), Self::sigma(self.sublevel + 1));
+                    self.taus = fed_tau_schedule(0.5 * (to * to - from * from), AKAZE_FED_TAU_MAX);
+                    self.pass = AkazePass::Diffuse { step: 0 };
+                }
+            }
+            AkazePass::Diffuse { step } => {
+                let tau = self.taus[step];
+                for y in rows {
+                    for x in 0..w {
+                        let index = (y * w + x) as usize;
+                        let (center, weight) = (self.current[index], self.conductivity[index]);
+                        let flux: f32 = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                            .iter()
+                            .map(|&(dx, dy): &(i64, i64)| {
+                                let other = ((y + dy).clamp(0, h - 1) * w + (x + dx).clamp(0, w - 1)) as usize;
+                                0.5 * (weight + self.conductivity[other]) * (self.current[other] - center)
+                            })
+                            .sum();
+                        self.next[index] = center + tau * flux;
+                    }
+                }
+                if last == self.height {
+                    std::mem::swap(&mut self.current, &mut self.next);
+                    if step + 1 == self.taus.len() {
+                        self.sublevel += 1;
+                        self.pass = AkazePass::Gradients;
+                    } else {
+                        self.pass = AkazePass::Diffuse { step: step + 1 };
+                    }
+                }
+            }
+        }
+        false
+    }
+}
+
 impl BoundedDetectionPreparation {
-    /// 🧭️ Detection over `levels` pyramid levels of `base`, aiming at `target_count` keypoints.
+    /// 🚦️ The first scoring phase of one pyramid level under the detector's policy.
+    fn scoring(&self, level: usize) -> BoundedDetectionPhase {
+        match self.detector.policy {
+            DetectorPolicy::Akaze => BoundedDetectionPhase::Akaze { level, row: 0 },
+            DetectorPolicy::Orb | DetectorPolicy::Harris => BoundedDetectionPhase::Gradients { level, row: 0 },
+        }
+    }
+
+    /// 🧭️ Detection over `levels` pyramid levels of `base` (the detector's own octave count wins), aiming at
+    /// `target_count` keypoints.
     pub fn new(base: ImageGray, levels: usize, target_count: usize, detector: BoundedDetector, upright: bool) -> Self {
-        let level_count = match detector {
-            BoundedDetector::Orb => levels.max(1),
-            BoundedDetector::Harris => 1,
+        let level_count = match detector.policy {
+            DetectorPolicy::Harris => 1,
+            DetectorPolicy::Orb | DetectorPolicy::Akaze => detector.octaves.map_or(levels, usize::from).max(1),
         };
-        let phase = if level_count > 1 && base.width > 1 && base.height > 1 { BoundedDetectionPhase::Level { level: 0, row: 0 } } else { BoundedDetectionPhase::Gradients { level: 0, row: 0 } };
-        Self { detector, harris: None, corner_rows: Vec::new(), upright, target_count, levels: vec![base], level_count, candidates: Vec::new(), keypoints: Vec::new(), phase }
+        let pyramid = level_count > 1 && base.width > 1 && base.height > 1;
+        let mut preparation = Self { detector, harris: None, akaze: None, corner_rows: Vec::new(), upright, target_count, levels: vec![base], level_count, candidates: Vec::new(), keypoints: Vec::new(), phase: BoundedDetectionPhase::Level { level: 0, row: 0 } };
+        if !pyramid {
+            preparation.phase = preparation.scoring(0);
+        }
+        preparation
     }
 
     /// 📏️ The rows `[first, last)` of `image` with up to `halo` rows on either side, and the offset
@@ -476,14 +710,30 @@ impl BoundedDetectionPreparation {
                 if end == next_height {
                     let built = level + 1;
                     let last = &self.levels[built];
-                    self.phase = if built + 1 < self.level_count && last.width > 1 && last.height > 1 { BoundedDetectionPhase::Level { level: built, row: 0 } } else { BoundedDetectionPhase::Gradients { level: 0, row: 0 } };
+                    self.phase = if built + 1 < self.level_count && last.width > 1 && last.height > 1 { BoundedDetectionPhase::Level { level: built, row: 0 } } else { self.scoring(0) };
                 } else {
                     self.phase = BoundedDetectionPhase::Level { level, row: end };
                 }
             }
+            BoundedDetectionPhase::Akaze { level, row } => {
+                let image = &self.levels[level];
+                let stream = self.akaze.get_or_insert_with(|| AkazeStream::new(image));
+                let end = (row + rows).min(image.height);
+                let finished = stream.advance(row, end, self.detector.edge_threshold);
+                let row = if end == image.height { 0 } else { end };
+                if finished {
+                    let width = image.width as usize;
+                    self.corner_rows = stream.best.chunks(width).map(|line| line.iter().enumerate().filter(|(_, &score)| score > 0.0).map(|(x, &score)| (x as u32, score)).collect()).collect();
+                    self.akaze = None;
+                    self.phase = BoundedDetectionPhase::Suppress { level, row: 0 };
+                } else {
+                    self.phase = BoundedDetectionPhase::Akaze { level, row };
+                }
+            }
             BoundedDetectionPhase::Gradients { level, row } => {
                 let image = &self.levels[level];
-                let stream = self.harris.get_or_insert_with(|| HarrisStream::new(image.width, image.height));
+                let edge_threshold = self.detector.edge_threshold;
+                let stream = self.harris.get_or_insert_with(|| HarrisStream { edge_threshold, ..HarrisStream::new(image.width, image.height) });
                 let end = (row + rows).min(image.height);
                 stream.gradients(image, row, end);
                 self.phase = if end == image.height { BoundedDetectionPhase::BlurRows { level, row: 0 } } else { BoundedDetectionPhase::Gradients { level, row: end } };
@@ -510,9 +760,9 @@ impl BoundedDetectionPreparation {
                 }
                 let end = (row + rows).min(image.height);
                 if image.width > 2 * FAST_BORDER_MARGIN as u32 && image.height > 2 * FAST_BORDER_MARGIN as u32 {
-                    let positions: Vec<(u32, u32)> = match self.detector {
-                        BoundedDetector::Orb => fast_corner_rows(image, ORB_FAST_THRESHOLD, row, end),
-                        BoundedDetector::Harris => (row..end).flat_map(|y| (0..image.width).map(move |x| (x, y))).collect(),
+                    let positions: Vec<(u32, u32)> = match self.detector.policy {
+                        DetectorPolicy::Orb => fast_corner_rows(image, ORB_FAST_THRESHOLD, row, end),
+                        DetectorPolicy::Harris | DetectorPolicy::Akaze => (row..end).flat_map(|y| (0..image.width).map(move |x| (x, y))).collect(),
                     };
                     for (x, y) in positions {
                         let score = stream.score[(y * image.width + x) as usize];
@@ -560,7 +810,7 @@ impl BoundedDetectionPreparation {
                                 }
                             }
                         }
-                        if !suppressed {
+                        if !suppressed && !self.harris.as_ref().is_some_and(|stream| stream.is_edge_at(x, y)) {
                             found.push((x, y, score));
                         }
                     }
@@ -569,35 +819,15 @@ impl BoundedDetectionPreparation {
                 if end == height {
                     self.harris = None;
                     self.corner_rows = Vec::new();
-                    self.phase = if level + 1 < self.levels.len() && self.detector == BoundedDetector::Orb { BoundedDetectionPhase::Gradients { level: level + 1, row: 0 } } else { BoundedDetectionPhase::Select };
+                    self.phase = if level + 1 < self.levels.len() && self.detector.policy != DetectorPolicy::Harris { self.scoring(level + 1) } else { BoundedDetectionPhase::Select };
                 } else {
                     self.phase = BoundedDetectionPhase::Suppress { level, row: end };
                 }
             }
             BoundedDetectionPhase::Select => {
-                let areas: Vec<f64> = self.candidates.iter().enumerate().map(|(level, _)| f64::from(self.levels[level].width) * f64::from(self.levels[level].height)).collect();
-                let total_area: f64 = areas.iter().sum();
-                for (level, candidates) in self.candidates.iter().enumerate() {
-                    let image = &self.levels[level];
-                    let level_target = if self.detector == BoundedDetector::Harris {
-                        self.target_count
-                    } else if total_area > 0.0 {
-                        ((areas[level] / total_area) * self.target_count as f64).round() as usize
-                    } else {
-                        0
-                    };
-                    if level_target == 0 || candidates.is_empty() {
-                        continue;
-                    }
-                    let cells_x = image.width.div_ceil(ORB_GRID_CELL).max(1);
-                    let cells_y = image.height.div_ceil(ORB_GRID_CELL).max(1);
-                    let per_cell = level_target.div_ceil((cells_x * cells_y) as usize).max(1);
-                    let mut selected = bucket_top_k(candidates, ORB_GRID_CELL, cells_x, per_cell);
-                    selected.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
-                    selected.truncate(level_target);
-                    self.keypoints.extend(selected.into_iter().map(|(x, y, response)| Keypoint { x: x as f32, y: y as f32, octave: level as u8, angle: 0.0, response }));
-                }
-                self.candidates = Vec::new();
+                let candidates = std::mem::take(&mut self.candidates);
+                let sizes: Vec<(u32, u32)> = self.levels.iter().map(|level| (level.width, level.height)).collect();
+                self.keypoints.extend(share_corners(&candidates, &sizes, self.target_count, self.detector.policy).into_iter().map(|(octave, (x, y, response))| Keypoint { x: x as f32, y: y as f32, octave, angle: 0.0, response }));
                 self.phase = if self.upright { BoundedDetectionPhase::Done } else { BoundedDetectionPhase::Orient { cursor: 0 } };
             }
             BoundedDetectionPhase::Orient { cursor } => {

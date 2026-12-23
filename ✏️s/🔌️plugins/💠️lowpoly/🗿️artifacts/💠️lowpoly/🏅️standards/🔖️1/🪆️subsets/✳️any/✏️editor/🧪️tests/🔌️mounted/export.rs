@@ -2,7 +2,7 @@
 use super::{context, effects::collect};
 use semio_framework::kernel::Effect;
 use semio_plugin::{PluginApp, artifact_app_laws};
-use semio_s_artifact_lowpoly_lowpoly_commands::media::import_mesh_bytes;
+use semio_s_artifact_lowpoly_lowpoly_io::{exchange::import_file, scene::snapshot_from_scene};
 use semio_framework_3d::mesh::{FaceId, VertexId};
 use serde_json::Value;
 
@@ -33,7 +33,8 @@ async fn public_mesh_exports_publish_exact_downloads_and_preserve_document_and_h
         let metadata = serde_json::json!({"filename":filename,"mimeType":mime_type,"encoding":encoding});
         assert_eq!(metadata, serde_json::json!({"filename":format["filename"],"mimeType":format["mimeType"],"encoding":format["encoding"]}));
         assert!(!data.is_empty());
-        let decoded = import_mesh_bytes(filename, data.as_bytes()).expect("independent owning-format decoder accepts download");
+        let bytes = semio_framework::kernel::media_export_bytes(data, encoding.as_deref()).expect("download bytes");
+        let decoded = snapshot_from_scene(import_file(filename, &bytes).expect("independent owning-format decoder accepts download")).unwrap();
         assert_eq!(decoded.objects.len(), fixture["expected"]["objects"].as_u64().unwrap() as usize);
         let mesh = decoded.objects[0].mesh_state.as_ref().unwrap().clone().into_mesh().unwrap();
         assert_eq!(mesh.face_count(), format["faces"].as_u64().unwrap() as usize);

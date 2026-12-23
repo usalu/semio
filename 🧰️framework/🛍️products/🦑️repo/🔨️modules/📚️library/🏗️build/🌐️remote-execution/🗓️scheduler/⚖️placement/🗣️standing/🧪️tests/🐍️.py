@@ -12,6 +12,8 @@ def required_of(platform,entry):
     named={p["name"] for p in own}
     out=list(own)
     for name,value in (("Arch",ident["arch"]),("OSFamily",ident["os"]),("semio-toolchain",ident["toolchain"]),("semio-target",ident["target"])):
+        if name.startswith("semio-") and "semio-checkout-test" in named:
+            continue
         if value is not None and name not in named:
             out.append({"name":name,"value":value})
     return out
@@ -44,6 +46,14 @@ def reason_without_room(w,entry,now,peak,operation):
         return "memory"
     return "open"
 
+def takes_while_recovering(platform):
+    if any(p["name"]=="semio-operation" and p["value"] in RECOVERY["capabilities"] for p in platform):
+        return True
+    plain=RECOVERY["plain"]
+    declared={p["value"] for p in platform if p["name"]==plain["property"]}&set(plain["values"])
+    marked={p["name"] for p in platform}&set(plain["sealed"])
+    return bool(declared) and not marked
+
 def standing(case):
     table,now,op=case["table"],case["now"],case["operation"]
     entry_of=table.get(op["requester"]) if op["requester"] is not None else None
@@ -65,7 +75,7 @@ def standing(case):
             states.append([key,"requester",None])
         elif missing is not None:
             states.append([key,"platform",missing])
-        elif (RECOVERY["property"],RECOVERY["value"]) in offered and not any(p["name"]=="semio-operation" and p["value"] in RECOVERY["capabilities"] for p in op["platform"]):
+        elif (RECOVERY["property"],RECOVERY["value"]) in offered and not takes_while_recovering(op["platform"]):
             states.append([key,"not-serving",None])
         else:
             compatible+=1

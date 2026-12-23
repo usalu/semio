@@ -24,6 +24,7 @@ pub use basic_widget_props::{
     packed_text_leaf, progress_fraction, ButtonProps, ContainerProps, IconSelectProps, InputProps,
     KeyValueListProps, ProgressProps, RingProps, SelectAppearance, SelectProps, SeparatorProps,
     TextProps, ToggleAppearance, ToggleProps, HEADING_LEVEL_MAX, HEADING_LEVEL_MIN,
+    ui_text_within_max_length, UI_INPUT_FILE_MAX_BYTES,
 };
 
 #[path = "🔢️number-scale-and-slider-props/🦀️.rs"]

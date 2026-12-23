@@ -133,7 +133,7 @@ fn runtime_dispatch_cursor_merges_retained_pointer_by_input_generation() {
         generation: ui_host::InputGeneration(2),
     };
     let scroll = ui_host::DiscreteEvent { event: ui_render::DispatchEvent::Scroll { x: 3.0, y: 4.0, delta_x: 5.0, delta_y: 6.0, modifiers: ui_render::EventModifiers { ctrl: true, ..Default::default() } }, generation: ui_host::InputGeneration(1) };
-    let key = ui_host::DiscreteEvent { event: ui_render::DispatchEvent::KeyDown { key: "A".to_string(), modifiers: ui_render::EventModifiers::default(), repeat: false }, generation: ui_host::InputGeneration(3) };
+    let key = ui_host::DiscreteEvent { event: ui_render::DispatchEvent::KeyDown { key: "A".to_string(), modifiers: ui_render::EventModifiers::default(), repeat: false, physical: None }, generation: ui_host::InputGeneration(3) };
     let mut events = ui_host::DrainedEvents { pointer_move: Some(pointer), ..Default::default() };
     events.discrete[0] = Some(scroll);
     events.discrete[1] = Some(key);

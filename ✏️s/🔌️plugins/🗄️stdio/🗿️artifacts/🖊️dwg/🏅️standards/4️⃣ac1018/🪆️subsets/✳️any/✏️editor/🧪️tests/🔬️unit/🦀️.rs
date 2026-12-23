@@ -38,3 +38,9 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_block() {
     let stamp = editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) };
     assert_eq!(<DwgAc1018Editor as editing::SnapshotEditingEditor>::snapshot_edit_emit(&stamp, &base).err().expect("the schema stamp has no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DwgAc1018Editor>>(create_dwg_ac1018_editor).await;
+}

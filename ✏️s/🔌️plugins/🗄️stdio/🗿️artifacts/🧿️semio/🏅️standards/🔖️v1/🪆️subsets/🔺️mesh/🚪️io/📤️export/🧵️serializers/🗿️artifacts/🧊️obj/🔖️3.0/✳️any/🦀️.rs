@@ -13,6 +13,7 @@
 //! structure to re-emit); `material_id`/`colors` are dropped (OBJ's `usemtl` is a bare name with
 //! no PBR value/color model to round-trip against `SemioMaterial`).
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_obj::schema::snapshot::{ObjFace, ObjFaceVertex, ObjNormal, ObjObject, ObjTexCoord, ObjVertex};
@@ -28,6 +29,17 @@ impl ArtifactSerializer for SemioMeshToObj {
     type Into = ObjSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::serialize(from).await?);
+        let primitives: Vec<_> = from.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+        out = dropped(out, "semio.mesh-obj.colors", primitives.iter().filter(|primitive| !primitive.colors.is_empty()).count(), "primitives lost their vertex colors.", "Primitive haben ihre Eckpunktfarben verloren.");
+        out = dropped(out, "semio.mesh-obj.materials", from.materials.len(), "materials were dropped.", "Materialien wurden verworfen.");
+        out = dropped(out, "semio.mesh-obj.textures", from.textures.len(), "textures were dropped.", "Texturen wurden verworfen.");
+        out = dropped(out, "semio.mesh-obj.primitives", from.meshes.iter().map(|mesh| mesh.primitives.len().saturating_sub(1)).sum(), "primitive boundaries inside a mesh were merged away.", "Primitivgrenzen innerhalb eines Netzes sind entfallen.");
+        Ok(out)
+    }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let mut vertices: Vec<ObjVertex> = Vec::new();

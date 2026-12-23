@@ -42,7 +42,11 @@ describe("cases", () => {
       broken(copy => (copy.variants[1].tree = "cell")),
       broken(copy => (copy.burst = 0)),
       broken(copy => (copy.variants[2].backtrackLimit.kept = [])),
-    ]).toEqual(Array(16).fill(false));
+      broken(copy => delete copy.variants[0].unavailable),
+      broken(copy => delete copy.variants[4].mirror.open),
+      broken(copy => (copy.measure.cancelMs = 500)),
+      broken(copy => (copy.measure.edges = [16])),
+    ]).toEqual(Array(20).fill(false));
   });
   for (const variant of cases.variants) test(variant.variant + " ids are those of the editor and its examples", () => {
     const code = sources(variant.editor);
@@ -91,6 +95,54 @@ describe("cases", () => {
       expect(code).toContain('"' + variant.selectionLimit.code + '"');
       expect(code.replaceAll("_", "")).toContain("BATCHCELLLIMIT: usize = " + String(variant.selectionLimit.cells));
     }
+  });
+});
+
+describe("running solve", () => {
+  for (const variant of cases.variants) test(variant.variant + " follow, legend and measure words are those of the editor", () => {
+    const code = sources(variant.editor);
+    const words = [variant.unavailable, variant.legend, ...Object.values((variant.mirror ?? {}) as w.Mirror)].filter(Boolean).flatMap((label: w.Text) => [label.en, label.de]).map(label => label.replace("{n}", "").replace(/[:⊂\s]+$/u, ""));
+    expect(words.filter(word => !code.includes(word))).toEqual([]);
+    if (variant.measure?.slots) expect(sources(variant.editor.split("/").slice(0, -1).join("/")).replaceAll("_", "")).toContain("MAXWFC3DSLOTS: usize = " + String(variant.measure.slots));
+  });
+  const sight = (over: Partial<w.Sight> = {}): w.Sight => ({ key: "a", text: "Candidates 3", state: "open", count: 3, board: "p1", ...over });
+  test("the section changes twice with the selection kept", () => {
+    const table = [[sight({ text: "b" }), sight({ text: "c" })], [sight({ text: "b" })], [sight({ text: "idle" }), sight({ text: "c" })], [sight({ text: "b" }), sight({ text: "b" })], [sight({ text: "b" }), sight({ text: "c", key: "d" })], [sight({ text: "b" }), sight({ text: "" })]];
+    expect(table.map(samples => w.inspectorFollowed("idle", samples, "a"))).toEqual([true, false, false, false, false, false]);
+    expect(table.slice(0, 4).map(samples => w.inspectorFollowed("idle", samples, "a"))).toEqual(table.slice(0, 4).map(samples => holds("(SELECT count(*) FROM (SELECT value, lag(value, 1, 'idle') OVER (ORDER BY key) AS earlier FROM json_each(?1)) WHERE value<>earlier)>=2", JSON.stringify(samples.map(row => row.text)))));
+  });
+  test("graph text and board repaint match the inspected state", () => {
+    const [wfc2d, wfc3d] = [cases.variants[2].mirror, cases.variants[4].mirror];
+    expect([
+      w.mirrored(sight({ board: "▶ a 3:x,y,z" }), wfc2d, "en"), w.mirrored(sight({ board: "a 13:x" }), wfc2d, "en"), w.mirrored(sight({ board: "a ✓x", state: "collapsed", count: 1 }), wfc2d, "en"),
+      w.mirrored(sight({ board: "a · Candidates: 3" }), wfc3d, "en"), w.mirrored(sight({ board: "a · Kandidaten: 3" }), wfc3d, "de"), w.mirrored(sight({ board: "a · Candidates: 2" }), wfc3d, "en"), w.mirrored(sight({ board: null }), wfc3d, "en"),
+    ]).toEqual([true, false, true, true, true, false, false]);
+    expect([w.boardRepainted([sight(), sight({ state: "collapsed", count: 1, board: "p2" })]), w.boardRepainted([sight(), sight({ state: "collapsed", count: 1 })]), w.boardRepainted([sight(), sight()]), w.boardRepainted([sight()])]).toEqual([true, false, true, false]);
+    expect([w.sectionStays("i", "f", "f"), w.sectionStays("i", "f", "i"), w.sectionStays("i", "i", "i"), w.sectionGone("i", "r", "i"), w.sectionGone("i", "r", "r"), w.sectionGone("i", "i", "i")]).toEqual([true, false, false, true, false, false]);
+  });
+  test("contradiction words go with their count", () => {
+    const agree: [string[], string[], number | null][] = [
+      [["⚠ contradicted, taken back · 2 possible again"], ["Contradicted, taken back · 2 possible again"], 2], [["Widerspruch, zurückgenommen · wieder 3 möglich"], [], 3], [["⚠ no tile fits"], ["Contradiction: no candidate left"], 0], [["↶ taken back"], [], 4],
+    ];
+    const clash: [string[], string[], number | null][] = [
+      [["⚠ contradicted, taken back · 0 possible again"], [], 0], [["Contradicted, taken back"], [], 2], [["⚠ no colour fits"], [], 2], [["⚠ keine Kachel passt · 2 wieder möglich"], [], 0], [["contradicted, taken back · 2 possible again"], ["Contradicted, taken back · 1 possible again"], 2],
+    ];
+    expect(agree.map(row => w.countWordsAgree(...row))).toEqual(agree.map(() => true));
+    expect(clash.map(row => w.countWordsAgree(...row))).toEqual(clash.map(() => false));
+  });
+  test("legend, names, unavailable candidates, step cost and cancel", () => {
+    const row = (id: string, label: string): w.Row => ({ id, label, text: label, selected: false });
+    const legend = [row("p/summary", "Reading the grid"), ...[1, 2, 3, 4, 5].map(index => row("p/legend." + index, "shape"))];
+    const title = cases.variants[3].legend;
+    expect([w.legendShown(legend, title, "en"), w.legendShown(legend, title, "de"), w.legendShown(legend.slice(0, 3), title, "en")]).toEqual([true, false, false]);
+    expect([w.namesShown(["a · 3", "b ✓x"], ["a", "b"]), w.namesShown(["· 3"], ["a"]), w.namesShown(["a"], [])]).toEqual([true, false, false]);
+    const words = cases.variants[0].unavailable;
+    const listed = [row("p/candidate.1", "Excluded by restriction")];
+    expect([w.unavailableShown(listed, words, false, "en"), w.unavailableShown(listed, words, true, "en"), w.unavailableShown(listed, words, false, "de")]).toEqual([true, false, false]);
+    const traffic: w.Traffic[] = [{ at: 1, out: true, bytes: 9 }, { at: 11, out: true, bytes: 10 }, { at: 20, out: false, bytes: 100 }, { at: 30, out: false, bytes: 50 }, { at: 99, out: false, bytes: 7 }];
+    expect(w.stepCost(traffic, 10, 45)).toEqual({ bytesOut: 10, bytesIn: 150, guestMs: 19, pageMs: 15 });
+    expect(holds("(SELECT sum(value->>'bytes') FROM json_each(?1) WHERE value->>'at' BETWEEN 10 AND 45 AND value->>'out'=0)=150", JSON.stringify(traffic))).toBe(true);
+    expect([w.stepCost(traffic, 40, 45), w.cancelPrompt(200, 200), w.cancelPrompt(201, 200), w.cancelPrompt(null, 200)]).toEqual([null, true, false, false]);
   });
 });
 
@@ -230,7 +282,7 @@ describe("multi selection and keyboard", () => {
 
 describe("refusals, panel sync and large documents", () => {
   const refusal: w.Refusal = cases.variants[1].excludedNotice;
-  const told = (locale: w.Locale): w.Notice => ({ code: refusal.code, text: refusal.text[locale] });
+  const told = (locale: w.Locale): w.Notice => ({ code: refusal.code, text: refusal.text[locale].replace("{n}", "1") });
   const same: w.Still = { picture: "p", summary: "s", edits: 1 };
   const held = facts({ state: "pinned", count: 1, entropy: 0, text: "State Pinned" });
   test("a refusal is told by its code in the requested language", () => {

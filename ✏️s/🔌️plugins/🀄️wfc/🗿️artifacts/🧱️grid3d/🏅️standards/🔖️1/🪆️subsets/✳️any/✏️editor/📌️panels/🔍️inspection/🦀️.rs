@@ -175,6 +175,7 @@ struct Facts<'a> {
     document: &'a Grid3dSnapshot,
     states: Vec<CellState>,
     marks: Marks,
+    searched: std::ops::Range<usize>,
     locale: Locale,
 }
 
@@ -192,16 +193,13 @@ impl Facts<'_> {
 
     fn state_at(&self, (x, y, z): Cell) -> CellState {
         let index = cell_index(self.document, x, y, z);
-        if self.marks.contradiction == Some(index) {
-            return CellState::Contradiction;
-        }
         self.states.get(index).copied().unwrap_or(CellState::Masked)
     }
 
     fn state_name(&self, state: CellState) -> &'static str {
         match state {
             CellState::Masked => self.text("Masked", "Ausgeblendet"),
-            CellState::Contradiction => self.text("Contradiction", "Widerspruch"),
+            CellState::Contradiction => self.text("Contradiction: no tile fits", "Widerspruch: keine Kachel passt"),
             CellState::Pinned(_) => self.text("Pinned", "Angeheftet"),
             CellState::Decided(_) => self.text("Collapsed", "Kollabiert"),
             CellState::Restricted(_) => self.text("Restricted", "Eingeschränkt"),
@@ -213,7 +211,7 @@ impl Facts<'_> {
         match names.len() {
             0 => self.text("none", "keine").to_owned(),
             count if count <= LISTED => names.join(", "),
-            count => format!("{}, +{}", names[..LISTED].join(", "), count - LISTED),
+            count => format!("{} {} {} {}", names[..LISTED].join(", "), self.text("and", "und"), count - LISTED, self.text("more", "weitere")),
         }
     }
 
@@ -268,8 +266,8 @@ fn candidate_rows(facts: &Facts<'_>, cells: &[Cell]) -> Vec<Row> {
             let state = match (count, cells.len()) {
                 _ if barred => facts.text("Unavailable: the restriction excludes it", "Nicht verfügbar: die Einschränkung schließt sie aus").to_owned(),
                 (0, _) => facts.text("Excluded", "Ausgeschlossen").to_owned(),
-                (_, 1) => facts.text("Candidate", "Kandidat").to_owned(),
-                (count, total) => format!("{} {count}/{total}", facts.text("Candidate in", "Kandidat in")),
+                (_, 1) => facts.text("Possible next to its neighbours", "Neben den Nachbarn möglich").to_owned(),
+                (count, total) => format!("{} {count}/{total}", facts.text("Possible next to the neighbours in", "Neben den Nachbarn möglich in")),
             };
             let mut row = Row::new(format!("candidate.{}", tile.id), facts.name(index), format!("{state} · {} {} · {}", facts.text("weight", "Gewicht"), tile.weight, facts.media(&tile.media)));
             if !barred {
@@ -337,12 +335,21 @@ fn cell_sections(facts: &Facts<'_>, cells: &[Cell]) -> Vec<Section> {
                 identity.push(Row::new("tile", facts.text("Shown tile", "Gezeigte Kachel"), facts.name(tile)));
             }
             let left = cell_selection::candidates(document, &facts.states, cell);
-            identity.push(Row::new("count", facts.text("Candidates left", "Verbleibende Kandidaten"), left.len().to_string()));
+            identity.push(Row::new("count", facts.text("Possible next to its neighbours", "Neben den Nachbarn möglich"), left.len().to_string()));
+            if let (true, CellState::Open(count) | CellState::Restricted(count)) = (facts.searched.contains(&index), state) {
+                identity.push(Row::new("searched", facts.text("Left in the collapse", "Im Kollaps übrig"), count.to_string()));
+            }
             identity.push(Row::new("entropy", facts.text("Entropy", "Entropie"), format!("{:.3}", facts.entropy(&left))));
             if facts.marks.active == Some(index) {
                 identity.push(Row::new("active", facts.text("Search", "Suche"), facts.text("Choosing this cell now", "Wählt gerade diese Zelle")));
             }
-            if facts.marks.undone.contains(&index) {
+            if facts.marks.retracted == Some(index) {
+                let again = match state {
+                    CellState::Open(count) | CellState::Restricted(count) => count,
+                    _ => 1,
+                };
+                identity.push(Row::new("retracted", facts.text("Search", "Suche"), format!("{} {again} {}", facts.text("Contradicted, taken back ·", "Widerspruch, zurückgenommen · wieder"), facts.text("possible again", "möglich"))));
+            } else if facts.marks.undone.contains(&index) {
                 identity.push(Row::new("undone", facts.text("Search", "Suche"), facts.text("Choice was just undone", "Wahl wurde gerade zurückgenommen")));
             }
             format!("{} {}", facts.text("Cell", "Zelle"), cell_key(x, y, z))
@@ -401,7 +408,10 @@ fn tile_sections(facts: &Facts<'_>, index: usize, tile: &Grid3dTile) -> Vec<Sect
             Row::new(format!("color.{key}"), name, "").with(Control::Number { value: f64::from(value), command: "change-tile-color", args })
         }));
     }
-    rows.push(Row::new("delete", facts.text("Tile", "Kachel"), tile.id.clone()).button("run", facts.text("Delete tile", "Kachel löschen"), "delete-tile", vec![("id", Arg::Text(tile.id.clone()))]));
+    let pins = facts.document.pinned.iter().filter(|cell| cell.tile_id == tile.id).count();
+    let lifted = facts.document.restricted.iter().filter(|cell| cell.tile_ids.len() == 1 && cell.tile_ids[0] == tile.id).count();
+    let cost = if pins + lifted == 0 { tile.id.clone() } else { format!("{} · {} {pins} · {} {lifted}", tile.id, facts.text("deleting removes pins:", "Löschen entfernt Anheftungen:"), facts.text("lifts restrictions:", "hebt Einschränkungen auf:")) };
+    rows.push(Row::new("delete", facts.text("Tile", "Kachel"), cost).button("run", facts.text("Delete tile", "Kachel löschen"), "delete-tile", vec![("id", Arg::Text(tile.id.clone()))]));
     let rules = facts.document.rules.iter().filter(|rule| rule.tile_a_id == tile.id || rule.tile_b_id == tile.id).map(|rule| rule_row(facts, rule)).collect();
     vec![("tile", format!("{} {}", facts.text("Tile", "Kachel"), facts.name(index)), rows), ("rules", facts.text("Rules using this tile", "Regeln mit dieser Kachel").to_owned(), rules)]
 }
@@ -442,14 +452,31 @@ fn summary_sections(facts: &Facts<'_>, payload: Option<&Grid3dFillPayload>, conf
         })
         .chain([Row::new("ghost", facts.text("Hidden cells", "Verborgene Zellen"), if layers.ghost { facts.text("faint", "angedeutet") } else { facts.text("removed", "entfernt") }).button("run", facts.text("Toggle", "Umschalten"), "toggle-layer-ghost", Vec::new())])
         .collect();
-    vec![("problem", facts.text("Problem", "Problem").to_owned(), problem), ("run", facts.text("Collapse", "Kollaps").to_owned(), solve), ("view", facts.text("Layers", "Ebenen").to_owned(), view)]
+    vec![("problem", facts.text("Problem", "Problem").to_owned(), problem), ("run", facts.text("Collapse", "Kollaps").to_owned(), solve), ("view", facts.text("Layers", "Ebenen").to_owned(), view), ("legend", facts.text("Reading the grid", "Das Raster lesen").to_owned(), legend_rows(facts))]
+}
+
+/// 🗝️ What the shapes in both windows mean; a cell's numbers show here once it is selected.
+fn legend_rows(facts: &Facts<'_>) -> Vec<Row> {
+    let row = |key: &str, shape: &'static str, meaning: &'static str| Row::new(format!("legend.{key}"), shape, meaning);
+    vec![
+        row("open", facts.text("Cube in a thin cage", "Würfel in dünnem Käfig"), facts.text("Open: the larger the cube, the more candidates", "Offen: je größer der Würfel, desto mehr Kandidaten")),
+        row("restricted", facts.text("Cube with four corner blocks", "Würfel mit vier Eckblöcken"), facts.text("Restricted to some tiles", "Auf einige Kacheln eingeschränkt")),
+        row("pinned", facts.text("Tile in a strong cage", "Kachel in kräftigem Käfig"), facts.text("Pinned", "Angeheftet")),
+        row("decided", facts.text("Tile without a cage", "Kachel ohne Käfig"), facts.text("Collapsed", "Kollabiert")),
+        row("masked", facts.text("Flat plate", "Flache Platte"), facts.text("Masked", "Ausgeblendet")),
+        row("contradiction", facts.text("Three crossed bars", "Drei gekreuzte Balken"), facts.text("Contradiction: no tile fits", "Widerspruch: keine Kachel passt")),
+        row("active", facts.text("Thick cage", "Dicker Käfig"), facts.text("The search is choosing this cell", "Die Suche wählt gerade diese Zelle")),
+        row("wave", facts.text("Six blocks on the faces", "Sechs Blöcke an den Seiten"), facts.text("Candidates were just narrowed", "Kandidaten wurden gerade eingeschränkt")),
+        row("undone", facts.text("Small pyramid in a corner", "Kleine Pyramide in einer Ecke"), facts.text("A choice was just undone", "Eine Wahl wurde gerade zurückgenommen")),
+    ]
 }
 //#endregion 🔖️Summary
 
 /// 🪟️ The body for the current selection: cells first, else the last picked tile or rule, else the summary with the layer controls.
 pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], payload: Option<&Grid3dFillPayload>, view: &ViewModel) -> UiAssemblyResult<BuiltNode> {
     let (states, marks) = preview::shown_states(document, payload);
-    let facts = Facts { document, states, marks, locale: view.locale };
+    let searched = payload.map_or(0..0, |payload| payload.first as usize..(payload.first + payload.count) as usize);
+    let facts = Facts { document, states, marks, searched, locale: view.locale };
     let cells = cell_selection::cells_of(document, selected, config.layers());
     let entity = || {
         selected.iter().rev().find_map(|target| {

@@ -249,7 +249,7 @@ fn a_model_without_conditions_has_no_envelope_and_is_refused() {
 async fn registered_serializer_checks_its_caller_and_preserves_canonical_xml() {
     use semio_framework_value::{NativeDecodeControl, NativeDecodeProgress, ValueRefusalKind};
     use semio_os_kernel::io::io_mechanism::IoRunControl;
-    use semio_s_artifact_bim_model_gbxml::standards::v1::subsets::any::io::export::gbxml::ModelIntoGbxml;
+    use semio_s_artifact_bim_model_gbxml::standards::v1::subsets::any::io::export::gbxml::serializer::ModelIntoGbxml;
     let model = load(*BOX);
     let cases: serde_json::Value = serde_json::from_str(*CONTROL).expect("IO control cases");
     for row in cases.as_array().unwrap() {

@@ -1,3 +1,6 @@
-; abnf stdio.json snapshot
-document = payload
-payload = *OCTET
+; abnf forms.forms snapshot: semio envelope followed by one pack file, framed as the sibling protocol describes
+document = magic token-length token pack
+magic = %x89.53.45.4D.0D.0A.1A.0A
+token-length = 4OCTET ; little endian
+token = 1*OCTET ; "forms.forms.pack v1"
+pack = %x89.53.50.4B.0D.0A.1A.0A 1*OCTET

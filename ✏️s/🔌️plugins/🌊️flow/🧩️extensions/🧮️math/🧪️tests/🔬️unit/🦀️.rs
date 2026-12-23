@@ -153,3 +153,9 @@ fn evaluate_json_adds_numbers() {
 
 #[path = "⏱️retained.rs"]
 mod retained_math;
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+}

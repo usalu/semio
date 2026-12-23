@@ -213,5 +213,6 @@
     "successItems": 1,
     "value": 7
   },
+  "deadlineNarrow": { "narrowTurns": 6, "grants": [ { "items": 0, "copyBytes": 0, "capacityBytes": 0 }, { "items": 1, "copyBytes": 64, "capacityBytes": 0 }, { "items": 64, "copyBytes": 65536, "capacityBytes": 0 } ] },
   "deadlineResume": { "firstRead": 0, "lastRead": 160, "value": 7, "constructorCalls": 1 }
 }

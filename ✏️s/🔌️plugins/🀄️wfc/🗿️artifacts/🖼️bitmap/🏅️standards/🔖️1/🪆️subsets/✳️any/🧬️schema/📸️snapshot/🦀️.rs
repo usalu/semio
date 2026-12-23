@@ -217,6 +217,245 @@ pub fn restricted_with(restricted: &[BitmapRestrictedPixel], cells: &[BitmapPixe
     next.sort_unstable_by_key(|row| (row.y, row.x, row.color));
     next
 }
+
+/// 🗜️ The word of a rectangle pixel an edit leaves alone.
+pub const PIXEL_KEEP: u16 = u16::MAX;
+/// 📍️ The pin word of a pixel that loses its pin; every smaller word is a palette index.
+pub const PIXEL_UNPIN: u16 = u16::MAX - 1;
+
+/// ▭️ The output rectangle a packed edit speaks about, row-major.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BitmapPixelRect {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl BitmapPixelRect {
+    pub fn area(self) -> usize {
+        (self.width as usize).saturating_mul(self.height as usize)
+    }
+
+    /// 📍️ The pixel of word `at`.
+    pub fn pixel(self, at: usize) -> (u32, u32) {
+        (self.x + at as u32 % self.width.max(1), self.y + at as u32 / self.width.max(1))
+    }
+
+    /// 🔲️ Whether the rectangle has pixels and its edges are numbers; it may reach past an output that has shrunk.
+    pub fn well_formed(self) -> bool {
+        self.width > 0 && self.height > 0 && self.x.checked_add(self.width).is_some() && self.y.checked_add(self.height).is_some()
+    }
+
+    /// 🧮️ The smallest rectangle around `pixels`.
+    pub fn around(pixels: impl IntoIterator<Item = (u32, u32)>) -> Option<Self> {
+        let mut bounds: Option<(u32, u32, u32, u32)> = None;
+        for (x, y) in pixels {
+            bounds = Some(bounds.map_or((x, y, x, y), |(left, top, right, bottom)| (left.min(x), top.min(y), right.max(x), bottom.max(y))));
+        }
+        bounds.map(|(left, top, right, bottom)| Self { x: left, y: top, width: right - left + 1, height: bottom - top + 1 })
+    }
+}
+
+const BASE64_DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// 📏️ The characters `bytes` bytes take.
+pub fn packed_len(bytes: usize) -> usize {
+    bytes.div_ceil(3) * 4
+}
+
+/// 🔢️ The bytes a packed text holds; `None` when its length is not that of padded base64.
+pub fn packed_bytes(text: &str) -> Option<usize> {
+    if text.len() % 4 != 0 {
+        return None;
+    }
+    Some(text.len() / 4 * 3 - text.bytes().rev().take(2).take_while(|digit| *digit == b'=').count())
+}
+
+/// 📥️ Byte `at` of a packed text, read without unpacking the rest.
+pub fn packed_byte(text: &str, at: usize) -> Option<u8> {
+    if at >= packed_bytes(text)? {
+        return None;
+    }
+    let group = text.as_bytes().get(at / 3 * 4..at / 3 * 4 + 4)?;
+    let mut bits = 0u32;
+    for digit in group {
+        let value = if *digit == b'=' { 0 } else { BASE64_DIGITS.iter().position(|known| known == digit)? as u32 };
+        bits = bits << 6 | value;
+    }
+    Some((bits >> (16 - 8 * (at % 3))) as u8)
+}
+
+/// 🔬️ The narrow spellings of `PIXEL_KEEP` and `PIXEL_UNPIN`.
+const NARROW_KEEP: u8 = u8::MAX;
+const NARROW_UNPIN: u8 = u8::MAX - 1;
+
+/// 📏️ The bytes each of the `area` words of `text` takes: one while every word fits a byte, else two.
+pub fn packed_stride(text: &str, area: usize) -> Option<usize> {
+    let bytes = packed_bytes(text)?;
+    if area == 0 {
+        None
+    } else if bytes == area {
+        Some(1)
+    } else {
+        (bytes == area.saturating_mul(2)).then_some(2)
+    }
+}
+
+/// 📥️ Word `at` of the `area` packed words.
+pub fn packed_word(text: &str, at: usize, area: usize) -> Option<u16> {
+    if at >= area {
+        return None;
+    }
+    Some(match packed_stride(text, area)? {
+        1 => match packed_byte(text, at)? {
+            NARROW_KEEP => PIXEL_KEEP,
+            NARROW_UNPIN => PIXEL_UNPIN,
+            byte => u16::from(byte),
+        },
+        _ => u16::from_le_bytes([packed_byte(text, at * 2)?, packed_byte(text, at * 2 + 1)?]),
+    })
+}
+
+/// 🗜️ Whether `word` fits one byte.
+pub fn narrow_word(word: u16) -> bool {
+    word < u16::from(NARROW_UNPIN) || word >= PIXEL_UNPIN
+}
+
+/// 📤️ Appends bytes to a packed text one at a time, so that a caller with a reserved string never allocates.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BitmapPacker {
+    held: [u8; 3],
+    len: u8,
+}
+
+impl BitmapPacker {
+    pub fn push(&mut self, text: &mut String, byte: u8) {
+        self.held[usize::from(self.len)] = byte;
+        self.len += 1;
+        if self.len == 3 {
+            self.flush(text);
+        }
+    }
+
+    pub fn push_word(&mut self, text: &mut String, word: u16, stride: usize) {
+        match stride {
+            1 => self.push(text, match word {
+                PIXEL_KEEP => NARROW_KEEP,
+                PIXEL_UNPIN => NARROW_UNPIN,
+                word => word as u8,
+            }),
+            _ => {
+                for byte in word.to_le_bytes() {
+                    self.push(text, byte);
+                }
+            }
+        }
+    }
+
+    /// 🏁️ Writes the last, padded group.
+    pub fn finish(&mut self, text: &mut String) {
+        if self.len > 0 {
+            self.flush(text);
+        }
+    }
+
+    fn flush(&mut self, text: &mut String) {
+        let len = usize::from(self.len);
+        self.held[len..].fill(0);
+        let bits = u32::from(self.held[0]) << 16 | u32::from(self.held[1]) << 8 | u32::from(self.held[2]);
+        for digit in 0..4 {
+            text.push(if digit <= len { char::from(BASE64_DIGITS[(bits >> (18 - 6 * digit) & 63) as usize]) } else { '=' });
+        }
+        self.len = 0;
+    }
+}
+
+/// 📤️ Packs `words`, one byte each when all of them fit.
+pub fn pack_words(words: &[u16]) -> String {
+    let stride = if words.iter().all(|word| narrow_word(*word)) { 1 } else { 2 };
+    let mut text = String::with_capacity(packed_len(words.len() * stride));
+    let mut packer = BitmapPacker::default();
+    for word in words {
+        packer.push_word(&mut text, *word, stride);
+    }
+    packer.finish(&mut text);
+    text
+}
+
+/// 📤️ Packs `bytes`.
+pub fn pack_bytes(bytes: &[u8]) -> String {
+    let mut text = String::with_capacity(packed_len(bytes.len()));
+    let mut packer = BitmapPacker::default();
+    for byte in bytes {
+        packer.push(&mut text, *byte);
+    }
+    packer.finish(&mut text);
+    text
+}
+
+/// 📍️ The pin word of a pixel's pin after an edit.
+pub fn pin_word(color: Option<u32>) -> u16 {
+    color.map_or(PIXEL_UNPIN, |color| color as u16)
+}
+
+/// 🎨️ The colours of one packed allowed-colour set.
+pub fn packed_colors(set: &str) -> impl Iterator<Item = u32> + '_ {
+    (0..packed_bytes(set).unwrap_or(0)).map_while(|at| packed_byte(set, at).map(u32::from))
+}
+
+/// 📤️ The word of `colors` in `sets`, adding the set unless one of the last few already is it.
+pub fn set_word(sets: &mut Vec<String>, colors: impl Iterator<Item = u32>) -> u16 {
+    let set = pack_bytes(&colors.map(|color| color as u8).collect::<Vec<_>>());
+    let at = sets.iter().enumerate().rev().take(SETS_SEARCHED).find(|(_, held)| **held == set).map(|(at, _)| at);
+    at.unwrap_or_else(|| {
+        sets.push(set);
+        sets.len() - 1
+    }) as u16
+}
+
+/// 🔎️ How far back a new allowed-colour set looks for its twin.
+pub const SETS_SEARCHED: usize = 8;
+
+/// 🎯️ Whether `(x, y)` can still take the pin word `word`: the pixel is on the output, the colour is in the palette and no restriction
+/// excludes it. A packed edit skips the pixels that cannot, because it may be replayed over another user's later edits.
+pub fn takes_pin(snapshot: &BitmapSnapshot, x: u32, y: u32, word: u16) -> bool {
+    if x >= snapshot.output.width || y >= snapshot.output.height {
+        return false;
+    }
+    if word == PIXEL_UNPIN {
+        return true;
+    }
+    let mut allowed = restricted_colors(&snapshot.restricted, x, y).peekable();
+    usize::from(word) < snapshot.input.palette.len() && (allowed.peek().is_none() || allowed.any(|color| color == u32::from(word)))
+}
+
+/// 🎨️ The colours of a packed set that are still in the palette.
+pub fn surviving_colors(set: &str, palette: usize) -> impl Iterator<Item = u32> + '_ {
+    packed_colors(set).take_while(move |color| (*color as usize) < palette)
+}
+
+/// 🚧️ Whether `(x, y)` can still take the set: the pixel is on the output and the set releases it or keeps a colour of the palette.
+pub fn takes_set(snapshot: &BitmapSnapshot, x: u32, y: u32, set: &str) -> bool {
+    x < snapshot.output.width && y < snapshot.output.height && packed_byte(set, 0).is_none_or(|color| usize::from(color) < snapshot.input.palette.len())
+}
+
+/// 📍️ Whether giving `(x, y)` the set releases its pin of `color`.
+pub fn releases_pin(snapshot: &BitmapSnapshot, x: u32, y: u32, set: &str, color: u32) -> bool {
+    takes_set(snapshot, x, y, set) && packed_byte(set, 0).is_some() && surviving_colors(set, snapshot.input.palette.len()).all(|allowed| allowed != color)
+}
+
+/// 🖍️ The pin word of a colour read from a payload; a colour no word can spell is one no palette holds.
+pub fn color_word(color: u32) -> u16 {
+    u16::try_from(color).map_or(PIXEL_UNPIN - 1, |word| word.min(PIXEL_UNPIN - 1))
+}
+
+/// 🧩️ The rectangle from the origin a complete solution covers, read from the payload alone: its last pin is the far corner.
+pub fn solution_rect(pins: &[BitmapPinnedPixel]) -> Option<BitmapPixelRect> {
+    let last = pins.last()?;
+    let (width, height) = (last.x.checked_add(1)?, last.y.checked_add(1)?);
+    ((width as usize).checked_mul(height as usize)? == pins.len()).then_some(BitmapPixelRect { x: 0, y: 0, width, height })
+}
 //#endregion 🔖️Restricted
 
 //#region 🔖️Solver
@@ -326,20 +565,20 @@ unsafe impl semio_framework_value::__private::snapshot_projection::ImmutableRoot
     }
     fn project_root_into<'r>(original: semio_framework_value::RetainedCloneRef<'_, Self>, output: &mut Option<Self>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::retained_clone::OriginalEffectReply<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>) -> Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, semio_framework_value::ValueError> {
         if output.is_some() {
-            return Err(semio_framework_value::ValueError::invariant("solver projection output occupied"));
+            return Err(semio_framework_value::ValueError::invariant("solver projection output occupied / Die Ausgabe der Löser-Projektion ist belegt"));
         }
         let demand = Self::root_projection_demand(original)?;
         if effect.remaining_work_units()? < 1 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) {
             return Ok(reply.complete(Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))));
         }
         if !effect.performed(1)? {
-            return Ok(reply.complete(Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "solver projection exceeded Work").into())));
+            return Ok(reply.complete(Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "solver projection exceeded Work / Die Löser-Projektion hat ihr Arbeitsbudget überschritten").into())));
         }
         *output = Some(*original.get());
         Ok(reply.complete(Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))))
     }
     fn recover_project_root_into<'r>(_: semio_framework_value::RetainedCloneRef<'_, Self>, _: &mut Option<Self>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, _: semio_framework_value::retained_clone::OriginalEffectReply<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>) -> Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, semio_framework_value::ValueError> {
-        Err(semio_framework_value::ValueError::invariant("solver projection has no unrecorded callback"))
+        Err(semio_framework_value::ValueError::invariant("solver projection has no unrecorded callback / Die Löser-Projektion hat keinen nicht aufgezeichneten Rückruf"))
     }
 }
 

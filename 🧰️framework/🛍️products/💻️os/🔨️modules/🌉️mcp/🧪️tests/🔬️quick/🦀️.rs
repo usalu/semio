@@ -101,6 +101,19 @@ fn capabilities_search_tool_call_finds_translate_selection() {
 }
 
 #[test]
+fn a_search_narrowed_to_a_plugin_names_the_framework_actions_beside_it() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/framework-actions.json")).expect("cases");
+    let server = fixture_server();
+    for case in cases.as_array().expect("cases") {
+        let structured = server.tools.call("capabilities_search", case["arguments"].clone()).expect("known tool").structured_content.expect("structured content");
+        match case["names"].as_str() {
+            Some(id) => assert!(structured["frameworkActions"].as_array().is_some_and(|ids| ids.iter().any(|named| named == id)), "{}: {structured}", case["id"]),
+            None => assert!(structured.get("frameworkActions").is_none(), "{}: {structured}", case["id"]),
+        }
+    }
+}
+
+#[test]
 fn capabilities_search_pages_with_its_own_cursor_and_refuses_one_it_did_not_mint() {
     let server = fixture_server();
     let search = |arguments: serde_json::Value| server.tools.call("capabilities_search", arguments).expect("known tool name resolves");

@@ -1,9 +1,22 @@
 use semio_framework_test_fixtures::fixture_text;
 
+/// 📇️ The demo's identity, labels, feature counts and first ids match the neutral catalogue fixture, and its DSL round-trips.
 #[semio_framework_async_macros::async_test]
-async fn primary_asset_is_nonempty() {
-    let text = semio_s_artifact_gis_gismap_demo_asset::DEMO_DSL;
-    assert!(text.len() > 8);
+async fn primary_asset_parses_counts_and_round_trips_like_the_neutral_catalogue() {
+    use store::snapshot::ArtifactDsl;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json")).unwrap();
+    assert_eq!((crate::examples::demo::ID, crate::examples::demo::ICON), (fixture["id"].as_str().unwrap(), fixture["icon"].as_str().unwrap()));
+    for (locale, code) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        assert_eq!(crate::examples::demo::label().resolve(semio_ui_locale::Terminology::Native, locale), fixture["label"][code].as_str().unwrap());
+    }
+    let snapshot = crate::GisMapSnapshot::parse_dsl(crate::examples::demo::PRIMARY_TEXT).expect("typed demo parses");
+    for (field, features) in [("positions", &snapshot.positions), ("routes", &snapshot.routes), ("regions", &snapshot.regions)] {
+        assert_eq!(features.len() as u64, fixture["counts"][field].as_u64().unwrap(), "{field}");
+        if let Some(first) = fixture["first"][field].as_str() {
+            assert_eq!(features.iter().next().map(|feature| feature.id.as_str()), Some(first), "{field}");
+        }
+    }
+    assert_eq!(crate::GisMapSnapshot::parse_dsl(&snapshot.print_dsl()).expect("printed demo parses"), snapshot);
 }
 
 /// 🌍️ Preserves the entire foreign JSON demo through typed text and independent binary projection.

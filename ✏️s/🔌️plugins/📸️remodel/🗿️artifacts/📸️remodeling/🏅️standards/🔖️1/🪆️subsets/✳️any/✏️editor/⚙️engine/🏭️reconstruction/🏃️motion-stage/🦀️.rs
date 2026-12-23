@@ -7,6 +7,12 @@ impl ReconstructionEngine {
     /// ⏱️ One bounded motion unit; `true` while units remain.
     pub(super) fn step_tracking_motion(&mut self) -> bool {
         let Some(config) = self.params.motion else { return false };
+        let position = self.motion_preparation.as_ref().map_or(0, |preparation| preparation.progress(self.frames.len()).0 as usize);
+        let mut order: Vec<usize> = (0..self.frames.len()).collect();
+        order.sort_by_key(|&slot| (self.frames[slot].capture.stream, slot));
+        if order.get(position).is_some_and(|&slot| self.lacks_frame(slot)) {
+            return true;
+        }
         let preparation = self.motion_preparation.get_or_insert_with(|| remodeling_motion::MotionPreparation::new(config));
         let reconstruction = self.reconstruction.as_ref();
         let views: Vec<remodeling_motion::MotionView<'_>> = self
@@ -15,6 +21,7 @@ impl ReconstructionEngine {
             .enumerate()
             .map(|(index, frame)| remodeling_motion::MotionView {
                 stream: frame.capture.stream,
+                frame: frame.index,
                 timestamp_ms: frame.timestamp_ms,
                 width: frame.image.width,
                 height: frame.image.height,

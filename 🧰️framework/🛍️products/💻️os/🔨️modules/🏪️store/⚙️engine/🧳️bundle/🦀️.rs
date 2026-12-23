@@ -459,6 +459,12 @@ where
             let lane_grant=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(lane_diagnostic_copy),..grant.retained_grant()};
             if let Some(owner)=publication.lane_insert.as_ref(){if !owner.commit_ready(&store.log.envelope.lanes,lane_grant).map_err(VcsError::InverseRefused)?{return Ok(blocked_here())}}
             let mut lane_progress=RetainedCloneProgress::default();
+            let unsent = store.replay.pending_report.take_outbound();
+            replace_pending_report_retained(store, PendingCommandReport::default())?;
+            store.replay.pending_report.author_outbound(unsent);
+            if let Some(edit) = publication.stage.as_ref().and_then(|stage| stage.edit.as_ref()) {
+                store.replay.join_local_edit(store.log, store.owners, store.cursor, store.live, &edit.id, &edit.line)?;
+            }
             let reservation = reserve_edit_history_slot(store)?;
             let stage = publication.take_stage().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its staged edit at atomic transfer".into()))?;
             let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, applied_edit_id, tail_edit_id, digest, unit_flags, mut diagnostics, .. } = *stage;

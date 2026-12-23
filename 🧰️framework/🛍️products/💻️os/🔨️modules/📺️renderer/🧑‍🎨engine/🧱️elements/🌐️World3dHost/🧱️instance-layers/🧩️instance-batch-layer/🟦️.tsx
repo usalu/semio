@@ -4,8 +4,9 @@ import { Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh
 import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, worldInstanceHighlighted } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { type MeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
+import { worldFaceOrientationMaterialV1 } from "../../🎨️mesh-render/🧭️face-orientation/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
-import { type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
+import { worldShadingOpacityV1, type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD_INSTANCE_UNIT_SCALE, worldInstancePosition } from "../🧊️instance-node/🟦️.tsx";
 import { type createWorldInstanceChromeStore } from "../🪟️instance-chrome-store/🟦️.ts";
 import { advanceWorldBatchFill, createWorldBatchStatusStore, WORLD_INSTANCE_BATCH_SLICE_MS, worldBatchCapacity, worldBatchStatusText, worldOutlineAllowance, writeWorldInstanceMatrix, writeWorldInstanceOutline, type WorldBatchStatus, type WorldInstanceBatch } from "../🧩️instance-batches/🟦️.ts";
@@ -32,6 +33,7 @@ type BatchProps = BatchHandlers & {
   readonly targets: WorldSelectionTargets;
   readonly pickEnabled: boolean;
   readonly outlines: number;
+  readonly shading?: string;
   readonly onDrawn: (key: string, drawn: number) => void;
   readonly fills: Set<BatchFill>;
 };
@@ -45,20 +47,22 @@ function outlineVertices(visuals: MeshVisuals): ArrayLike<number> | null {
 }
 
 /** 📦️ One instanced draw with its merged outline: refilled when its records change, repainted on chrome changes, picked by draw slot. Instances needing a node of their own (textures, component picking, provisional, gumball preview) never reach it; section caps and per-instance glow are not drawn. */
-function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, chrome, celebrating, targets, pickEnabled, outlines, onDrawn, fills, onInstancePointerDown, onInstancePointerMove, onWorldPick, onComponentHover, mergeMode }: BatchProps) {
+function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, chrome, celebrating, targets, pickEnabled, outlines, shading, onDrawn, fills, onInstancePointerDown, onInstancePointerMove, onWorldPick, onComponentHover, mergeMode }: BatchProps) {
   const invalidate = useThree((state) => state.invalidate);
   const geometry = visuals.geometry!;
   const capacity = worldBatchCapacity(batch.indexes.length);
   const vertexColors = geometry.hasAttribute("color");
-  const authored = visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
-  const opacity = batch.disabled ? palette.disabled.opacity : 1;
+  const oriented = shading === "orientation";
+  const factor = worldShadingOpacityV1(shading);
+  const authored = !oriented && factor === 1 && visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
+  const opacity = (batch.disabled ? palette.disabled.opacity : 1) * factor;
   const mesh = useMemo(() => {
-    const material = authored ?? new MeshStandardMaterial({ color: "#ffffff", vertexColors, side: DoubleSide, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity });
+    const material = authored ?? (oriented ? worldFaceOrientationMaterialV1() : new MeshStandardMaterial({ color: "#ffffff", vertexColors, side: DoubleSide, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }));
     const next = new InstancedMesh(geometry, material, capacity);
     next.count = 0;
     next.frustumCulled = false;
     return next;
-  }, [authored, batch.flatShading, capacity, geometry, opacity, vertexColors]);
+  }, [authored, batch.flatShading, capacity, factor, geometry, opacity, oriented, vertexColors]);
   useEffect(() => () => {
     if (!authored) (mesh.material as MeshStandardMaterial).dispose();
     mesh.dispose();
@@ -110,9 +114,9 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
         chrome.previewSelected(instance.id),
       );
       const untinted = (vertexColors || authored !== null) && (kind === "neutral" || kind === "disabled");
-      mesh.setColorAt(slot, color(untinted ? "#ffffff" : palette[kind].meshColor));
+      mesh.setColorAt(slot, color(oriented || untinted ? "#ffffff" : palette[kind].meshColor));
     };
-  }, [authored, batch, celebrating, chrome, instances, mesh, palette, vertexColors]);
+  }, [authored, batch, celebrating, chrome, instances, mesh, oriented, palette, vertexColors]);
 
   const repaint = () => {
     for (let slot = 0; slot < cursorRef.current; slot += 1) paintRef.current(slot);
@@ -234,6 +238,7 @@ export function WorldInstanceBatchLayer({ batches, instances, meshVisuals, meshD
   readonly targets: WorldSelectionTargets;
   readonly pickEnabled: boolean;
   readonly showEdges: boolean;
+  readonly shading?: string;
   readonly onStatus?: (status: WorldBatchStatus | null) => void;
 }) {
   const celebrating = useCelebratingWorldInstanceIds();

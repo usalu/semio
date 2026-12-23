@@ -18,6 +18,8 @@ pub struct MagicErase {
     pub layer_id: String,
     pub x: f64,
     pub y: f64,
+    /// 🖊️ The host's ephemeral press id; this session's only, never stored in the edit.
+    pub press: Option<String>,
 }
 
 /// 🧱️ The one leaf a click means on `document` under the session `config`, refused (zero trace) when the layer cannot take it.

@@ -13,7 +13,14 @@ import { type PluginCatalog } from "../📚️plugin-catalog/🟦️.ts";
  * once on connect (a reconnecting/late-connecting browser must not miss builds that already finished),
  * or a single plugin's rebuild landing. `rebuiltAt` is the artifact's build timestamp and doubles as
  * the cache-busting query value {@link PluginSource.moduleUrl} mints. */
-export type PluginSourceEvent = { readonly kind: "snapshot"; readonly plugins: readonly { readonly pluginId: string; readonly rebuiltAt?: number }[] } | { readonly kind: "built"; readonly pluginId: string; readonly rebuiltAt: number };
+export type PluginSourceEvent =
+  | { readonly kind: "snapshot"; readonly plugins: readonly PluginAvailability[] }
+  | ({ readonly kind: "built"; readonly rebuiltAt: number } & PluginAvailability)
+  | { readonly kind: "removed"; readonly pluginId: string };
+
+/** 🆕️ One plugin that can be loaded now. `moduleUrl` is set for a module installed while the host runs, which no build
+ * catalog lists. */
+export type PluginAvailability = { readonly pluginId: string; readonly rebuiltAt?: number; readonly moduleUrl?: string };
 
 /** 📈️ Bytes one module acquisition has verified so far, out of every byte it must verify. */
 export type PluginModuleAcquisitionProgress = {
@@ -150,19 +157,18 @@ export function createBundledPluginSource(registry: readonly PluginRegistryEntry
 }
 
 type ExtensionSourceWireEvent =
-  | { readonly kind: "snapshot"; readonly extensions: readonly { readonly extensionId: string; readonly installedAt: number }[] }
-  | { readonly kind: "installed"; readonly extensionId: string; readonly installedAt: number }
+  | { readonly kind: "snapshot"; readonly extensions: readonly { readonly extensionId: string; readonly installedAt: number; readonly moduleUrl: string }[] }
+  | { readonly kind: "installed"; readonly extensionId: string; readonly installedAt: number; readonly moduleUrl: string }
   | { readonly kind: "uninstalled"; readonly extensionId: string };
 
-/** 🏪️ Converts the extension store's install vocabulary into the runtime's plugin
- * availability vocabulary. Uninstall events have no availability equivalent and are ignored. */
-export function extensionSourceEventToPluginSourceEvent(event: ExtensionSourceWireEvent): PluginSourceEvent | undefined {
+/** 🏪️ Converts the extension store's install vocabulary into the runtime's plugin availability vocabulary. */
+export function extensionSourceEventToPluginSourceEvent(event: ExtensionSourceWireEvent): PluginSourceEvent {
   if (event.kind === "snapshot") {
     if (!Array.isArray(event.extensions)) throw new Error("snapshot extensions must be an array");
-    return { kind: "snapshot", plugins: event.extensions.map((extension) => ({ pluginId: extension.extensionId, rebuiltAt: extension.installedAt })) };
+    return { kind: "snapshot", plugins: event.extensions.map((extension) => ({ pluginId: extension.extensionId, rebuiltAt: extension.installedAt, moduleUrl: extension.moduleUrl })) };
   }
-  if (event.kind === "installed") return { kind: "built", pluginId: event.extensionId, rebuiltAt: event.installedAt };
-  if (event.kind === "uninstalled") return undefined;
+  if (event.kind === "installed") return { kind: "built", pluginId: event.extensionId, rebuiltAt: event.installedAt, moduleUrl: event.moduleUrl };
+  if (event.kind === "uninstalled") return { kind: "removed", pluginId: event.extensionId };
   throw new Error("unknown extension source event kind");
 }
 
@@ -180,21 +186,26 @@ export function extensionRegistryFromCatalog(catalog: PluginCatalog): readonly P
 }
 
 /** 📚️ `PluginSource` backed by an extension catalog and the install stream its owner opens for it
- * ({@link PluginSourceWatch}). Catalog rows come from the injected {@link PluginCatalog}'s `extensions`; runtime installs
- * add artifacts under each extension id without changing this list. `subscribe` normalizes the extension wire vocabulary
- * per listener. */
+ * ({@link PluginSourceWatch}). Catalog rows come from the injected {@link PluginCatalog}'s `extensions`; an extension the
+ * stream announces adds its own module, listed and acquired like a catalog row until the stream removes it. `subscribe`
+ * normalizes the extension wire vocabulary per listener. */
 export function createExtensionSource(catalog: PluginCatalog, watch: PluginSourceWatch): PluginSource {
   const registry = extensionRegistryFromCatalog(catalog);
   const byId = new Map(registry.map((entry) => [entry.pluginId, entry] as const));
+  const installed = new Map<string, string>();
+  const note = (event: PluginSourceEvent): void => {
+    if (event.kind === "removed") installed.delete(event.pluginId);
+    else for (const row of event.kind === "snapshot" ? event.plugins : [event]) if (row.moduleUrl !== undefined) installed.set(row.pluginId, row.moduleUrl);
+  };
   return {
     id: "extensions",
     async list() {
-      return registry;
+      return [...registry, ...[...installed].filter(([pluginId]) => !byId.has(pluginId)).map(([pluginId, moduleUrl]) => ({ pluginId, moduleUrl }))];
     },
     async acquireModule(pluginId, rebuiltAt) {
-      const entry = byId.get(pluginId);
-      if (!entry) throw new PluginModuleUnavailableError("extensions", pluginId, "no registry entry");
-      return { moduleUrl: rebuiltAt === undefined ? entry.moduleUrl : `${entry.moduleUrl}?v=${rebuiltAt}`, rebuiltAt };
+      const moduleUrl = installed.get(pluginId) ?? byId.get(pluginId)?.moduleUrl;
+      if (moduleUrl === undefined) throw new PluginModuleUnavailableError("extensions", pluginId, "no registry entry");
+      return { moduleUrl: rebuiltAt === undefined ? moduleUrl : `${moduleUrl}?v=${rebuiltAt}`, rebuiltAt };
     },
     subscribe(listener) {
       return watch((event) => {
@@ -205,7 +216,9 @@ export function createExtensionSource(catalog: PluginCatalog, watch: PluginSourc
           console.warn("plugin source \"extensions\" refused a watch event that is not an install event", error);
           return;
         }
-        if (normalized) listener(normalized);
+        if (normalized === undefined) return;
+        note(normalized);
+        listener(normalized);
       });
     },
   };

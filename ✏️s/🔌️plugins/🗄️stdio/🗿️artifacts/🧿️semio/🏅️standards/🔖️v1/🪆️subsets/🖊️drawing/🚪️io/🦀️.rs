@@ -251,10 +251,10 @@ pub fn diagram_drawing(diagram: &SemioDiagram) -> crate::schema::snapshot::Semio
     let at = |x: f64, y: f64| SemioPoint2 { x: x - min[0] + DIAGRAM_PAD, y: y - min[1] + DIAGRAM_PAD };
     let rgba = |r: f32, g: f32, b: f32| Some(SemioRgba { r, g, b, a: 1.0 });
     let styles = vec![
-        DrawStyle { name: "diagram-frame".into(), fill: None, stroke: rgba(0.62, 0.66, 0.72), stroke_width: Some(1.0), opacity: None },
-        DrawStyle { name: "diagram-link".into(), fill: None, stroke: rgba(0.38, 0.42, 0.48), stroke_width: Some(1.5), opacity: None },
-        DrawStyle { name: "diagram-node".into(), fill: rgba(0.91, 0.94, 1.0), stroke: rgba(0.16, 0.29, 0.62), stroke_width: Some(1.5), opacity: None },
-        DrawStyle { name: "diagram-label".into(), fill: rgba(0.1, 0.1, 0.12), stroke: None, stroke_width: None, opacity: None },
+        DrawStyle { name: "diagram-frame".into(), fill: None, stroke: rgba(0.62, 0.66, 0.72), stroke_width: Some(1.0), opacity: None, paint: None },
+        DrawStyle { name: "diagram-link".into(), fill: None, stroke: rgba(0.38, 0.42, 0.48), stroke_width: Some(1.5), opacity: None, paint: None },
+        DrawStyle { name: "diagram-node".into(), fill: rgba(0.91, 0.94, 1.0), stroke: rgba(0.16, 0.29, 0.62), stroke_width: Some(1.5), opacity: None, paint: None },
+        DrawStyle { name: "diagram-label".into(), fill: rgba(0.1, 0.1, 0.12), stroke: None, stroke_width: None, opacity: None, paint: None },
     ];
     let rectangle = |x: f64, y: f64, width: f64, height: f64, style: &str| DrawNode::Path {
         segments: vec![PathSegment::MoveTo { to: at(x, y) }, PathSegment::LineTo { to: at(x + width, y) }, PathSegment::LineTo { to: at(x + width, y + height) }, PathSegment::LineTo { to: at(x, y + height) }, PathSegment::Close],

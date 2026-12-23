@@ -42,12 +42,13 @@ const FUNCTIONS: &[Function] = &[
     function("exp", 1, 1, |a| Ok(a[0].exp())),
     function("ln", 1, 1, |a| functions::natural_logarithm(a[0])),
     function("log", 1, 2, |a| functions::logarithm(a[0], a.get(1).copied().unwrap_or(10.0))),
-    function("pow", 2, 2, |a| Ok(a[0].powf(a[1]))),
+    function("pow", 2, 2, |a| functions::power(a[0], a[1])),
     function("abs", 1, 1, |a| Ok(a[0].abs())),
     function("sign", 1, 1, |a| Ok(functions::sign(a[0]))),
     function("floor", 1, 1, |a| Ok(a[0].floor())),
     function("ceil", 1, 1, |a| Ok(a[0].ceil())),
     function("round", 1, 1, |a| Ok(a[0].round())),
+    function("snap", 2, 2, |a| functions::snap(a[0], a[1])),
     function("truncate", 1, 1, |a| Ok(a[0].trunc())),
     function("fraction", 1, 1, |a| Ok(a[0].fract())),
     function("factorial", 1, 1, |a| functions::factorial(a[0])),
@@ -182,9 +183,12 @@ impl Parser<'_> {
                 end = self.digits(end + 1 + signed);
             }
         }
-        let Some(value) = self.text[start..end].parse::<f64>().ok().filter(|value| value.is_finite()) else {
+        let Ok(value) = self.text[start..end].parse::<f64>() else {
             return self.fail("this is not a number", start);
         };
+        if !value.is_finite() {
+            return self.fail("the number is too large", start);
+        }
         self.at = end;
         self.program.push(Instruction::Push(value));
         Ok(())
@@ -233,22 +237,23 @@ fn parse(formula: &str) -> Result<Vec<Instruction>, String> {
     parser.sum()?;
     if let Some(rest) = parser.peek() {
         let at = parser.at;
-        return parser.fail(format_args!("unexpected {rest}"), at);
+        let hint = if rest == ',' { " (write decimals with a point)" } else { "" };
+        return parser.fail(format_args!("unexpected {rest}{hint}"), at);
     }
     Ok(parser.program)
 }
 
 fn constant(name: &str) -> Option<f64> {
     match name {
-        "pi" => Some(std::f64::consts::PI),
-        "tau" => Some(std::f64::consts::TAU),
+        "pi" | "π" => Some(std::f64::consts::PI),
+        "tau" | "τ" => Some(std::f64::consts::TAU),
         "e" => Some(std::f64::consts::E),
         _ => None,
     }
 }
 
 fn run(program: &[Instruction], variable: impl Fn(&str) -> Result<Option<f64>, String>) -> Result<f64, String> {
-    let mut stack = Vec::new();
+    let mut stack: Vec<f64> = Vec::new();
     for instruction in program {
         let value = match instruction {
             Instruction::Push(value) => *value,
@@ -265,7 +270,7 @@ fn run(program: &[Instruction], variable: impl Fn(&str) -> Result<Option<f64>, S
                     '*' => left * right,
                     '/' => left / right,
                     '%' => left % right,
-                    _ => left.powf(right),
+                    _ => functions::power(left, right).map_err(|refusal| format!("{refusal} at position {position}"))?,
                 };
                 if !value.is_finite() {
                     return Err(format!("the result is not a finite number at position {position}"));

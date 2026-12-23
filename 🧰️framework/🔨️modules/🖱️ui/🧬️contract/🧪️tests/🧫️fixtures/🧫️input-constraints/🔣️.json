@@ -1,0 +1,36 @@
+{
+  "why": "The input kinds, the text length bound and the file answer envelope every renderer and the plugin host share. `maxLength` counts Unicode scalar values, as JSON Schema does.",
+  "kinds": ["text", "longText", "number", "date", "color", "file", "email", "url", "tel", "time", "dateTime"],
+  "maxLength": [
+    { "case": "unbounded", "text": "semio", "maxLength": null, "expected": "semio" },
+    { "case": "exact", "text": "semio", "maxLength": 5, "expected": "semio" },
+    { "case": "ascii", "text": "semio", "maxLength": 3, "expected": "sem" },
+    { "case": "two-byte", "text": "Müller", "maxLength": 2, "expected": "Mü" },
+    { "case": "astral-counts-once", "text": "🧊🧊🧊", "maxLength": 2, "expected": "🧊🧊" },
+    { "case": "combining-marks-count", "text": "e\u0301!", "maxLength": 1, "expected": "e" },
+    { "case": "zero", "text": "a", "maxLength": 0, "expected": "" }
+  ],
+  "fileAnswer": {
+    "maximumBytes": 3145728,
+    "quantumBytes": 24576,
+    "cases": [
+      { "case": "empty", "name": "empty.txt", "type": "text/plain", "mediaType": "text/plain", "size": 0, "chunkCount": 1 },
+      { "case": "small-untyped", "name": "notes", "type": "", "mediaType": "application/octet-stream", "size": 5, "chunkCount": 1 },
+      { "case": "one-quantum", "name": "a.png", "type": "image/png", "mediaType": "image/png", "size": 24576, "chunkCount": 1 },
+      { "case": "one-past-a-quantum", "name": "b.png", "type": "image/png", "mediaType": "image/png", "size": 24577, "chunkCount": 2 },
+      { "case": "three-chunks", "name": "c.pdf", "type": "application/pdf", "mediaType": "application/pdf", "size": 60000, "chunkCount": 3 }
+    ],
+    "staged": {
+      "sends": [
+        { "payload": "AAAA", "name": "a.bin", "chunk": 0, "chunkCount": 2, "mediaType": "application/octet-stream", "size": 6, "key": "first" },
+        { "payload": "BBBB", "name": "a.bin", "chunk": 0, "chunkCount": 2, "mediaType": "application/octet-stream", "size": 6, "key": "second" },
+        { "payload": "CCCC", "name": "a.bin", "chunk": 1, "chunkCount": 2, "mediaType": "application/octet-stream", "size": 6, "key": "first" },
+        { "payload": "DDDD", "name": "a.bin", "chunk": 1, "chunkCount": 2, "mediaType": "application/octet-stream", "size": 6, "key": "second" }
+      ],
+      "wholes": [
+        { "payload": "AAAACCCC", "name": "a.bin", "mediaType": "application/octet-stream", "size": 6, "key": "first" },
+        { "payload": "BBBBDDDD", "name": "a.bin", "mediaType": "application/octet-stream", "size": 6, "key": "second" }
+      ]
+    }
+  }
+}

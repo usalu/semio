@@ -225,21 +225,7 @@ impl Puzzle3dActionPrologue {
 pub fn puzzle3d_shell_only_emit<A: Puzzle3dEditor>(action: &str) -> Option<Puzzle3dActionEmission<A>> {
     match action {
         "openAddObjectDialog" => Some((Emit::effect(Effect::OpenDialog { req: semio_plugin::RequestId(120), dialog_id: "addObject".into(), args: None }), EphemeralEmit::default())),
-        "openImportSnapshot" => Some((
-            Emit {
-                effects: vec![Effect::RequestFileOpen {
-                    max_file_bytes: None,
-                    req: semio_plugin::RequestId(121),
-                    accept: "application/json,.json".into(),
-                    read_as: Some("text".into()),
-                    import_action: "importSnapshot".into(),
-                    multiple: false,
-                args: None, }],
-                ui_scope: UiDirtyScope::None,
-                ..Default::default()
-            },
-            EphemeralEmit::default(),
-        )),
+        "openImportSnapshot" => Some((Emit { effects: vec![open_import_snapshot::puzzle3d_import_open_effect()], ui_scope: UiDirtyScope::None, ..Default::default() }, EphemeralEmit::default())),
         _ => None,
     }
 }

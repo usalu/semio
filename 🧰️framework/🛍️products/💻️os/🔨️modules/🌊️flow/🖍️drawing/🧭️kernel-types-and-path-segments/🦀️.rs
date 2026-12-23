@@ -90,6 +90,18 @@ pub enum LineJoin {
     Bevel,
 }
 
+/// 🕳️ Which points a closed outline paints (SVG `fill-rule`); absent means nonzero.
+///
+/// @see https://www.w3.org/TR/SVG11/painting.html#FillRuleProperty
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub enum FillRule {
+    #[default]
+    Nonzero,
+    Evenodd,
+}
+
 /// 📐️ Affine 2D transform `[a,b,c,d,e,f]` mapping `(x,y)` to `(a*x+c*y+e, b*x+d*y+f)`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Affine2D(pub [f64; 6]);
@@ -199,6 +211,10 @@ pub struct SceneNode {
     pub opacity: f64,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "optional_path_segments")]
     pub clip: Option<Vec<semio_framework_2d::PathSegment>>,
+    #[serde(default, rename = "fillRule", skip_serializing_if = "Option::is_none")]
+    pub fill_rule: Option<FillRule>,
+    #[serde(default, rename = "miterLimit", skip_serializing_if = "Option::is_none")]
+    pub miter_limit: Option<f64>,
 }
 
 fn default_opacity() -> f64 {

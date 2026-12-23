@@ -9,9 +9,6 @@
       "kind": "inputNote"
     },
     {
-      "kind": "inputImage"
-    },
-    {
       "kind": "outputPreview"
     },
     {
@@ -43,6 +40,9 @@
     }
   ],
   "invalid": [
+    {
+      "kind": "inputImage"
+    },
     {
       "kind": "neuron|math.add"
     },
@@ -285,8 +285,13 @@
     "obj",
     "ply",
     "gltf",
+    "glb",
     "las",
     "dwg",
+    "png",
+    "dxf",
+    "step",
+    "json",
     "txt"
   ],
   "connected": [

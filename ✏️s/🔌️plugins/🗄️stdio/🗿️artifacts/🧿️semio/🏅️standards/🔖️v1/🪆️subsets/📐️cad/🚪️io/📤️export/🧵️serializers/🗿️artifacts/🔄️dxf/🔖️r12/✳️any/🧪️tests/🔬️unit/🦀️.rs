@@ -37,7 +37,7 @@ async fn real_text_round_trip_through_dxf_codec() {
     assert_eq!(reparsed.entities.len(), 2);
     assert!(matches!(reparsed.entities[0], DxfEntity::Circle(DxfCircle { .. })));
     match &reparsed.entities[1] {
-        DxfEntity::Other(DxfOther { kind, .. }) => assert_eq!(kind, "ELLIPSE"),
-        other => panic!("expected raw-retained ELLIPSE, got {other:?}"),
+        DxfEntity::Ellipse(ellipse) => assert_eq!((ellipse.center, ellipse.major_axis, ellipse.ratio), ([1.0, 1.0, 0.0], [3.0, 0.0, 0.0], 0.5)),
+        other => panic!("expected Ellipse, got {other:?}"),
     }
 }

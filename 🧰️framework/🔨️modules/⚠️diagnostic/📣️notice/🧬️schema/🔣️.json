@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/diagnostic/notice",
+  "$defs": {
+    "Notice": {
+      "description": "One thing an operation adjusted to give its result: a stable code, the named values of the adjustment and the finished sentence in English and German.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "params", "text"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$" },
+        "params": { "type": "object", "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" }, "additionalProperties": { "type": "string" } },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["en", "de"],
+          "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "Notices": {
+      "description": "The value under `$notices` of one operator run: numbered notices.",
+      "type": "object",
+      "required": ["$schema"],
+      "properties": { "$schema": { "const": "notices" } },
+      "patternProperties": { "^(0|[1-9][0-9]*)$": { "$ref": "#/$defs/Notice" } },
+      "additionalProperties": false
+    },
+    "MappedNotices": {
+      "description": "The value under `$notices` of a node run once per item: one entry per item, null where an item was not adjusted.",
+      "type": "object",
+      "required": ["$schema"],
+      "properties": { "$schema": { "const": "list" } },
+      "patternProperties": { "^(0|[1-9][0-9]*)$": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Notices" }, { "$ref": "#/$defs/MappedNotices" }] } },
+      "additionalProperties": false
+    },
+    "Output": {
+      "type": "object",
+      "properties": { "$notices": { "anyOf": [{ "$ref": "#/$defs/Notices" }, { "$ref": "#/$defs/MappedNotices" }] } }
+    }
+  }
+}

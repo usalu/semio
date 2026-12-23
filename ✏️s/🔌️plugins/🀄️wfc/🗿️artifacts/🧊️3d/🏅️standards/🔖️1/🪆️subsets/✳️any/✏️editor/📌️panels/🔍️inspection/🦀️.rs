@@ -219,7 +219,9 @@ impl Facts<'_> {
     }
 
     fn state(&self, slot: &Slot3d) -> &'static str {
-        if self.marks.conflict.as_deref() == Some(slot.id.as_str()) || (self.left(&slot.id).is_empty() && !self.document.tiles.is_empty()) {
+        if self.marks.taken_back(&slot.id).is_some() {
+            self.text("Contradicted, taken back", "Widerspruch, zurückgenommen")
+        } else if self.marks.conflict.as_deref() == Some(slot.id.as_str()) || (self.left(&slot.id).is_empty() && !self.document.tiles.is_empty()) {
             self.text("Contradiction", "Widerspruch")
         } else if slot.pinned_tile_id.is_some() {
             self.text("Pinned", "Angeheftet")
@@ -236,7 +238,7 @@ impl Facts<'_> {
         match names.len() {
             0 => self.text("none", "keine").to_owned(),
             count if count <= LISTED => names.join(", "),
-            count => format!("{}, +{}", names[..LISTED].join(", "), count - LISTED),
+            count => format!("{}, {} {} {}", names[..LISTED].join(", "), self.text("and", "und"), count - LISTED, self.text("more", "weitere")),
         }
     }
 
@@ -257,19 +259,16 @@ impl Facts<'_> {
 //#endregion 🔖️Facts
 
 //#region 🔖️Slots
-/// ☑️ Every tile as a candidate of the selected slots, with the pin and the restriction toggle that act on all of them.
+/// ☑️ What the candidate list holds, then every tile as a candidate of the selected slots, with the pin and the restriction toggle that act on all of them.
 fn candidate_rows(facts: &Facts<'_>, slots: &[&Slot3d]) -> Vec<Row> {
     let all: Vec<&str> = facts.document.tiles.iter().map(|tile| tile.id.as_str()).collect();
     let restriction: BTreeSet<&str> = match slots.first().filter(|first| slots.iter().all(|slot| slot.restricted_tile_ids == first.restricted_tile_ids)) {
         Some(first) if !first.restricted_tile_ids.is_empty() => first.restricted_tile_ids.iter().map(String::as_str).collect(),
         _ => all.iter().copied().collect(),
     };
-    facts
-        .document
-        .tiles
-        .iter()
-        .enumerate()
-        .map(|(index, tile)| {
+    let basis = Row::new("candidate-basis", facts.text("Basis", "Grundlage"), facts.text("What pins, restrictions and rules leave after propagation, before any search; not every tile listed need lead to a solution", "Was angeheftete Kacheln, Einschränkungen und Regeln nach der Propagation übrig lassen, vor jeder Suche; nicht jede genannte Kachel führt zu einer Lösung"));
+    std::iter::once(basis)
+        .chain(facts.document.tiles.iter().enumerate().map(|(index, tile)| {
             let allowed = slots.iter().filter(|slot| slot.pinned_tile_id.as_ref().map_or_else(|| slot.restricted_tile_ids.is_empty() || slot.restricted_tile_ids.contains(&tile.id), |pinned| pinned == &tile.id)).count();
             let possible = slots.iter().filter(|slot| facts.left(&slot.id).contains(&index)).count();
             let excluded = slots.iter().filter(|slot| !slot.restricted_tile_ids.is_empty() && !slot.restricted_tile_ids.contains(&tile.id)).count();
@@ -282,9 +281,9 @@ fn candidate_rows(facts: &Facts<'_>, slots: &[&Slot3d]) -> Vec<Row> {
             } else if possible == 0 {
                 facts.text("Excluded by the rules", "Durch die Regeln ausgeschlossen").to_owned()
             } else if slots.len() == 1 {
-                facts.text("Candidate", "Kandidat").to_owned()
+                facts.text("Possible after propagation", "Nach Propagation möglich").to_owned()
             } else {
-                format!("{} {possible}/{}", facts.text("Candidate in", "Kandidat in"), slots.len())
+                format!("{} {possible}/{}", facts.text("Possible after propagation in", "Nach Propagation möglich in"), slots.len())
             };
             let mut row = Row::new(format!("candidate.{}", tile.id), facts.name(&tile.id), format!("{state} · {} {} · {}", facts.text("weight", "Gewicht"), tile.weight, facts.media(&tile.media)));
             if excluded == 0 {
@@ -299,7 +298,7 @@ fn candidate_rows(facts: &Facts<'_>, slots: &[&Slot3d]) -> Vec<Row> {
                 row = row.button("toggle", label, "restrict-slots", vec![("tileIds", Arg::Text(toggled.into_iter().collect::<Vec<_>>().join(",")))]);
             }
             row
-        })
+        }))
         .collect()
 }
 
@@ -317,7 +316,7 @@ fn neighbour_rows(facts: &Facts<'_>, slot: &Slot3d) -> Vec<Row> {
     for (relation, neighbours) in by_relation {
         for (edge, other) in neighbours {
             let Some(next) = facts.index(other).map(|index| &facts.document.slots[index]) else { continue };
-            let wave = if facts.marks.wave.contains(&edge.id) { facts.text(" · narrowed just now", " · gerade eingeschränkt") } else { "" };
+            let wave = if facts.marks.wave.contains(&next.id) { facts.text(" · narrowed just now", " · gerade eingeschränkt") } else { "" };
             let row = Row::new(format!("neighbour.{}", edge.id), format!("{relation}: {}", next.id), format!("{} · {}{wave}", facts.state(next), facts.possible(&next.id)));
             rows.push(if listed.insert(&next.id) { row.pick(slot_target(&next.id), super::artifact::WFC_3D_GRANULARITY_SLOT) } else { row });
         }
@@ -354,7 +353,11 @@ fn slot_sections(facts: &Facts<'_>, slots: &[&Slot3d]) -> Vec<Section> {
     let mut identity = Vec::new();
     let heading = match slots {
         [slot] => {
-            identity.push(Row::new("state", facts.text("State", "Zustand"), facts.state(slot)));
+            let state = match facts.marks.taken_back(&slot.id) {
+                Some(back) => format!("{} · {back} {}", facts.state(slot), facts.text("possible again", "wieder möglich")),
+                None => facts.state(slot).to_owned(),
+            };
+            identity.push(Row::new("state", facts.text("State", "Zustand"), state));
             if let Some(tile) = facts.marks.shown.get(&slot.id) {
                 identity.push(Row::new("tile", facts.text("Shown tile", "Gezeigte Kachel"), facts.name(tile)));
             }
@@ -400,7 +403,7 @@ fn edge_sections(facts: &Facts<'_>, edge: &SlotEdge) -> Vec<Section> {
         field("to", facts.text("End slot", "Zielplatz"), "toSlotId", &edge.to_slot_id),
         field("relation", facts.text("Relation", "Relation"), "relation", &edge.relation),
     ];
-    if facts.marks.wave.contains(&edge.id) {
+    if [&edge.from_slot_id, &edge.to_slot_id].into_iter().any(|end| facts.marks.wave.contains(end)) {
         rows.push(Row::new("wave", facts.text("Search", "Suche"), facts.text("Propagation just passed", "Propagation lief gerade hier durch")));
     }
     rows.push(Row::new("delete", facts.text("Edge", "Kante"), edge.id.clone()).button("run", facts.text("Delete edge", "Kante löschen"), "disconnect-slots", vec![("id", Arg::Text(edge.id.clone()))]));
@@ -468,6 +471,7 @@ fn summary_sections(facts: &Facts<'_>) -> Vec<Section> {
     let pinned = document.slots.iter().filter(|slot| slot.pinned_tile_id.is_some()).count();
     let restricted = document.slots.iter().filter(|slot| !slot.restricted_tile_ids.is_empty()).count();
     let consistency = match &facts.marks.conflict {
+        Some(slot) if facts.marks.taken_back(slot).is_some() => format!("{} {slot}", facts.text("Contradicted and taken back at slot", "Widerspruch zurückgenommen bei Slot")),
         Some(slot) => format!("{} {slot}", facts.text("Contradiction at slot", "Widerspruch bei Slot")),
         None => facts.text("No contradiction", "Kein Widerspruch").to_owned(),
     };
@@ -485,7 +489,24 @@ fn summary_sections(facts: &Facts<'_>) -> Vec<Section> {
         run("solve", facts.text("Solve", "Lösen"), "solve"),
         run("keep", facts.text("Keep shown tiles", "Gezeigte Kacheln behalten"), "keep-preview"),
     ];
-    vec![("problem", facts.text("Problem", "Problem").to_owned(), problem), ("run", facts.text("Solve", "Lösen").to_owned(), solve)]
+    vec![("problem", facts.text("Problem", "Problem").to_owned(), problem), ("run", facts.text("Solve", "Lösen").to_owned(), solve), ("legend", facts.text("Reading the graph", "Den Graphen lesen").to_owned(), legend_rows(facts))]
+}
+
+/// 🗝️ What the shapes and signs of the 3D views mean; a slot's name shows there once it is selected.
+fn legend_rows(facts: &Facts<'_>) -> Vec<Row> {
+    let row = |key: &str, shape: &'static str, meaning: &'static str| Row::new(format!("legend.{key}"), shape, meaning);
+    vec![
+        row("open", facts.text("Cube in a wire cage", "Würfel im Drahtkäfig"), facts.text("Open: the larger the cube, the more candidates; the number says how many", "Offen: je größer der Würfel, desto mehr Kandidaten; die Zahl nennt wie viele")),
+        row("decided", facts.text("Tile filling its box", "Kachel, die ihren Kasten füllt"), facts.text("Decided: collapsed or pinned", "Entschieden: kollabiert oder angeheftet")),
+        row("pinned", facts.text("Dot above the box", "Punkt über dem Kasten"), facts.text("Pinned", "Angeheftet")),
+        row("restricted", facts.text("Number with the word restricted", "Zahl mit dem Wort eingeschränkt"), facts.text("Open and restricted to some tiles", "Offen und auf einige Kacheln eingeschränkt")),
+        row("active", facts.text("Ring and ▶", "Ring und ▶"), facts.text("The search is choosing this slot", "Die Suche wählt gerade diesen Slot")),
+        row("undone", facts.text("Dot and ↶", "Punkt und ↶"), facts.text("A choice was just undone", "Eine Wahl wurde gerade zurückgenommen")),
+        row("contradiction", facts.text("Cross and ✕ 0", "Kreuz und ✕ 0"), facts.text("Contradiction: no candidate left", "Widerspruch: kein Kandidat übrig")),
+        row("taken-back", facts.text("Cross and ✕ ↶", "Kreuz und ✕ ↶"), facts.text("Contradicted and taken back; the number says how many are possible again", "Widerspruch, zurückgenommen; die Zahl nennt, wie viele wieder möglich sind")),
+        row("edge", facts.text("Thin bar between boxes", "Dünner Balken zwischen Kästen"), facts.text("An edge; select it to read its relation", "Eine Kante; auswählen, um ihre Relation zu lesen")),
+        row("wave", facts.text("Thick bar", "Dicker Balken"), facts.text("Candidates were just narrowed at one of its slots", "Bei einem ihrer Slots wurden gerade Kandidaten eingeschränkt")),
+    ]
 }
 
 fn view_section(facts: &Facts<'_>, view_mode: &str, depth: u32) -> Section {

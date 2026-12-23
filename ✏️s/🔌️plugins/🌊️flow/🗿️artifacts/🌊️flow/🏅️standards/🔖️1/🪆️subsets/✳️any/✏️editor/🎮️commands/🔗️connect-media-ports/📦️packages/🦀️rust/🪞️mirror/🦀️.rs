@@ -76,15 +76,15 @@ pub mod editor {
                         pub mod options {
                             #[path = "."]
                             pub mod grid {
-                                pub use semio_s_artifact_flow_flow_mutations::editor::flow::modes::edit::windows::main::options::grid::*;
+                                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::modes::edit::windows::main::options::grid::*;
                             }
                             #[path = "."]
                             pub mod lod {
-                                pub use semio_s_artifact_flow_flow_mutations::editor::flow::modes::edit::windows::main::options::lod::*;
+                                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::modes::edit::windows::main::options::lod::*;
                             }
                             #[path = "."]
                             pub mod proximity {
-                                pub use semio_s_artifact_flow_flow_mutations::editor::flow::modes::edit::windows::main::options::proximity::*;
+                                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::modes::edit::windows::main::options::proximity::*;
                             }
                             #[cfg(test)]
                             #[path = "../../../../../🎭️modes/✏️edit/🪟️windows/🌊️main/☑️options/🧪️tests/🔬️unit/🦀️.rs"]

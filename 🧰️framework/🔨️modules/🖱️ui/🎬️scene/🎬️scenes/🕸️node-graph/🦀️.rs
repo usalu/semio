@@ -477,6 +477,79 @@ impl FromValue for NodeGraphInteractionDomain {
     }
 }
 
+/// 🎨️ How a marked element stands out. Variants are ordered by precedence, strongest first: the least tone of
+/// the marks naming one target wins.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NodeGraphMarkTone {
+    Focused,
+    Forbidden,
+    Removed,
+    Added,
+    Matched,
+    Kept,
+    Muted,
+}
+
+impl NodeGraphMarkTone {
+    /// 🧮️ Every tone in precedence order.
+    pub const ALL: [Self; 7] = [Self::Focused, Self::Forbidden, Self::Removed, Self::Added, Self::Matched, Self::Kept, Self::Muted];
+
+    /// 🔤️ The wire code of this tone.
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Focused => "focused",
+            Self::Forbidden => "forbidden",
+            Self::Removed => "removed",
+            Self::Added => "added",
+            Self::Matched => "matched",
+            Self::Kept => "kept",
+            Self::Muted => "muted",
+        }
+    }
+}
+
+impl ToValue for NodeGraphMarkTone {
+    fn to_value(&self) -> DslValue {
+        self.code().to_string().to_value()
+    }
+}
+
+impl FromValue for NodeGraphMarkTone {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        let code = String::from_value(value)?;
+        Self::ALL.into_iter().find(|tone| tone.code() == code).ok_or_else(|| ValueError::new(protocol::value::ValueRefusalKind::InvalidValue, format!("unknown node graph mark tone `{code}`")))
+    }
+}
+
+/// 🏷️ A domain-neutral mark on a node id, an edge id or `"{nodeId}@{portId}"`; `label` is the app's localized
+/// hover text and accessible name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeGraphMark {
+    pub target: String,
+    pub tone: NodeGraphMarkTone,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+impl ToValue for NodeGraphMark {
+    fn to_value(&self) -> DslValue {
+        let mut entries = Vec::new();
+        value_push(&mut entries, "target", &self.target);
+        value_push(&mut entries, "tone", &self.tone);
+        value_push_option(&mut entries, "label", &self.label);
+        DslValue::Object(entries)
+    }
+}
+
+impl FromValue for NodeGraphMark {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        let entries = value.into_object()?;
+        Ok(Self { target: value_decode(&entries, "target")?, tone: value_decode(&entries, "tone")?, label: value_decode_option(&entries, "label")? })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeGraphScene {
@@ -513,6 +586,9 @@ pub struct NodeGraphScene {
     /// because they are transitively hovered from another window.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub highlighted: Vec<String>,
+    /// 🎨️ Toned marks over nodes, edges and ports; several may name one target, [`NodeGraphMarkTone`] order decides.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<NodeGraphMark>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preview_off_json: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -572,6 +648,7 @@ impl NodeGraphScene {
             selection_granularity: None,
             hover: None,
             highlighted: Vec::new(),
+            marks: Vec::new(),
             preview_off_json: None,
             lod_json: None,
             controls_json: None,
@@ -601,6 +678,7 @@ impl ToValue for NodeGraphScene {
         value_push_option(&mut entries, "selectionGranularity", &self.selection_granularity);
         value_push_option(&mut entries, "hover", &self.hover);
         value_push_if_nonempty(&mut entries, "highlighted", &self.highlighted);
+        value_push_if_nonempty(&mut entries, "marks", &self.marks);
         value_push_option(&mut entries, "previewOffJson", &self.preview_off_json);
         value_push_option(&mut entries, "lodJson", &self.lod_json);
         value_push_option(&mut entries, "controlsJson", &self.controls_json);
@@ -631,6 +709,7 @@ impl FromValue for NodeGraphScene {
             selection_granularity: value_decode_option(&entries, "selectionGranularity")?,
             hover: value_decode_option(&entries, "hover")?,
             highlighted: value_decode_default(&entries, "highlighted", Vec::new)?,
+            marks: value_decode_default(&entries, "marks", Vec::new)?,
             preview_off_json: value_decode_option(&entries, "previewOffJson")?,
             lod_json: value_decode_option(&entries, "lodJson")?,
             controls_json: value_decode_option(&entries, "controlsJson")?,
@@ -654,6 +733,7 @@ pub enum NodeGraphSceneLane {
     FindItems,
     Selection,
     Highlighted,
+    Marks,
     PreviewOff,
     Lod,
     Controls,
@@ -667,13 +747,14 @@ pub enum NodeGraphSceneLane {
 }
 
 /// 🪧️ Node graph lane names.
-pub const NODE_GRAPH_SCENE_LANE_NAMES: [&str; 16] = [
+pub const NODE_GRAPH_SCENE_LANE_NAMES: [&str; 17] = [
     "nodes",
     "edges",
     "operators",
     "findItems",
     "selection",
     "highlighted",
+    "marks",
     "previewOff",
     "lod",
     "controls",
@@ -687,13 +768,14 @@ pub const NODE_GRAPH_SCENE_LANE_NAMES: [&str; 16] = [
 ];
 
 /// 📋️ Node graph lane fields.
-pub const NODE_GRAPH_SCENE_LANE_FIELDS: [&str; 16] = [
+pub const NODE_GRAPH_SCENE_LANE_FIELDS: [&str; 17] = [
     "nodes",
     "edges",
     "operators",
     "findItems",
     "selection",
     "highlighted",
+    "marks",
     "previewOffJson",
     "lodJson",
     "controlsJson",
@@ -707,13 +789,14 @@ pub const NODE_GRAPH_SCENE_LANE_FIELDS: [&str; 16] = [
 ];
 
 /// 🔐️ Node graph lane body keys.
-pub const NODE_GRAPH_SCENE_LANE_BODY_KEYS: [&str; 16] = [
+pub const NODE_GRAPH_SCENE_LANE_BODY_KEYS: [&str; 17] = [
     "framework.scene.nodeGraph.nodes",
     "framework.scene.nodeGraph.edges",
     "framework.scene.nodeGraph.operators",
     "framework.scene.nodeGraph.findItems",
     "framework.scene.nodeGraph.selection",
     "framework.scene.nodeGraph.highlighted",
+    "framework.scene.nodeGraph.marks",
     "framework.scene.nodeGraph.previewOff",
     "framework.scene.nodeGraph.lod",
     "framework.scene.nodeGraph.controls",
@@ -728,13 +811,14 @@ pub const NODE_GRAPH_SCENE_LANE_BODY_KEYS: [&str; 16] = [
 
 impl NodeGraphSceneLane {
     /// 📚️ Stable order of node graph payload carriers.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Nodes,
         Self::Edges,
         Self::Operators,
         Self::FindItems,
         Self::Selection,
         Self::Highlighted,
+        Self::Marks,
         Self::PreviewOff,
         Self::Lod,
         Self::Controls,
@@ -764,6 +848,7 @@ impl NodeGraphSceneLane {
             Self::FindItems => Some(semio_framework_pack_json::to_json_string(&std::mem::take(&mut scene.find_items))),
             Self::Selection => Some(semio_framework_pack_json::to_json_string(&std::mem::take(&mut scene.selection))),
             Self::Highlighted => Some(semio_framework_pack_json::to_json_string(&std::mem::take(&mut scene.highlighted))),
+            Self::Marks => (!scene.marks.is_empty()).then(|| semio_framework_pack_json::to_json_string(&std::mem::take(&mut scene.marks))),
             Self::PreviewOff => scene.preview_off_json.take(),
             Self::Lod => scene.lod_json.take(),
             Self::Controls => scene.controls_json.take(),
@@ -786,6 +871,7 @@ impl NodeGraphSceneLane {
             Self::FindItems => { let Ok(value) = semio_framework_pack_json::from_json_str(&payload, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return false }; scene.find_items = value; },
             Self::Selection => { let Ok(value) = semio_framework_pack_json::from_json_str(&payload, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return false }; scene.selection = value; },
             Self::Highlighted => { let Ok(value) = semio_framework_pack_json::from_json_str(&payload, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return false }; scene.highlighted = value; },
+            Self::Marks => { let Ok(value) = semio_framework_pack_json::from_json_str(&payload, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return false }; scene.marks = value; },
             Self::PreviewOff => scene.preview_off_json = Some(payload),
             Self::Lod => scene.lod_json = Some(payload),
             Self::Controls => scene.controls_json = Some(payload),

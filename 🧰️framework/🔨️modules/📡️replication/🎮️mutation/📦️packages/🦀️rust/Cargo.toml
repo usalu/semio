@@ -31,10 +31,13 @@ semio-framework-replication-wire-core = { path = "../../../🧾️wire/📦️pa
 semio-framework-schema-state = { path = "../../../../🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-framework-value.workspace = true
 semio-framework-value-native-owned.workspace = true
+semio-framework-value-derive.workspace = true
+semio-framework-dsl-record-derive = { path = "../../../../🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+serde = { version = "1.0.219", features = ["derive"] }
 
 [dev-dependencies]
 semio-framework-trace-memory-testing = { path = "../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
-semio-framework-value-derive.workspace = true
 semio-framework-value-clone-source-testing = { path = "../../../../🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-trace = { path = "../../../../⏱️trace/📦️packages/🦀️rust" }

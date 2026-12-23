@@ -5,7 +5,9 @@ extern crate semio_os_kernel as store;
 #[path = "🔖️1.1/✳️any/🦀️.rs"]
 mod v1_1;
 
-pub use v1_1::{SemioDrawingToSvg, write_draw_path_segment};
+pub use v1_1::{svg_from_drawing, SemioDrawingToSvg, write_draw_path_segment};
+
+pub use semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT;
 
 #[path = "🛤️path-command/🦀️.rs"]
 mod path_command;

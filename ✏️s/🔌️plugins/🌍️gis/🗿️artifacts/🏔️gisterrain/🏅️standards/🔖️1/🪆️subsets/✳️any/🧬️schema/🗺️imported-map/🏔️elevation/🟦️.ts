@@ -1,7 +1,7 @@
 import { parseSchemaRecord } from "@semio-tech/framework/schema/record";
 
 export const ELEVATION_MIN_SIDE = 2;
-export const ELEVATION_MAX_SIDE = 65;
+export const ELEVATION_MAX_SIDE = 129;
 
 /** 🏔️ A rectangular WGS84 grid of signed millimetres before exaggeration. */
 export interface ElevationSource {
@@ -26,11 +26,11 @@ export function parseElevationSource(input: unknown): ElevationSource {
     throw Error("Elevation bounds must be ordered WGS84 coordinates.");
   }
   if (!Array.isArray(rowsMillimetres) || !isElevationSide(rowsMillimetres.length)) {
-    throw Error("Elevation source requires 2 to 65 rows.");
+    throw Error(`Elevation source requires ${ELEVATION_MIN_SIDE} to ${ELEVATION_MAX_SIDE} rows.`);
   }
   const first = rowsMillimetres[0];
   if (!Array.isArray(first) || !isElevationSide(first.length)) {
-    throw Error("Elevation source requires 2 to 65 columns.");
+    throw Error(`Elevation source requires ${ELEVATION_MIN_SIDE} to ${ELEVATION_MAX_SIDE} columns.`);
   }
   for (const row of rowsMillimetres) {
     if (!Array.isArray(row) || row.length !== first.length) throw Error("Elevation source requires equal-width rows.");

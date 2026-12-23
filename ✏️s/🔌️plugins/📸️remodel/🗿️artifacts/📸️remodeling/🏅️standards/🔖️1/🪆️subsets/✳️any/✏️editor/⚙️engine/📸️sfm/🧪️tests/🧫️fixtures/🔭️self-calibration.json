@@ -1,0 +1,11 @@
+{
+  "raster": [320, 240],
+  "trueFocalPx": 272.0,
+  "cameraDistance": 4.0,
+  "points": 120,
+  "cases": [
+    { "name": "orbit-focal-too-long", "views": 12, "arcDegrees": 360.0, "extent": [1.8, 1.4, 1.6], "assumedFocalPx": 326.4, "noisePx": 0.3, "tolerance": 0.01 },
+    { "name": "orbit-focal-too-short", "views": 12, "arcDegrees": 360.0, "extent": [1.8, 1.4, 1.6], "assumedFocalPx": 217.6, "noisePx": 0.3, "tolerance": 0.01 },
+    { "name": "planar-scene-wrong-focal", "views": 8, "arcDegrees": 64.0, "extent": [1.8, 1.4, 0.0], "assumedFocalPx": 326.4, "noisePx": 0.3, "tolerance": 0.2 }
+  ]
+}

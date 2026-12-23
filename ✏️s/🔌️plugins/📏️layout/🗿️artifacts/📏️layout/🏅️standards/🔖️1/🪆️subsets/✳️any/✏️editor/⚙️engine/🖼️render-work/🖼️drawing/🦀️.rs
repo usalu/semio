@@ -50,6 +50,8 @@ pub(super) fn reserve(chunks: &mut List<Chunk>, cx: &mut StepContext<'_>) -> Res
 pub(super) fn copy(chunks:&mut List<Chunk>,total:&mut usize,text:&str,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if !reserve(chunks,cx)?{return Ok(false);}let g=cx.retained_grant();let bytes=std::mem::size_of::<Chunk>().checked_add(text.len()).ok_or_else(invalid)?;if g.maximum_items==0||g.maximum_copy_bytes<bytes||g.maximum_capacity_bytes<text.len()||g.maximum_depth<1{return Ok(false);}let end=text.len();let next=total.checked_add(end).ok_or_else(invalid)?;let mut value=String::new();value.try_reserve_exact(end).map_err(|_|invalid())?;let capacity=value.capacity();value.push_str(text);chunks.push_reserved(Chunk{value,start:0,end}).map_err(|_|invalid())?;*total=next;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
 fn move_image(chunks:&mut List<Chunk>,total:&mut usize,image:&mut String,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if !reserve(chunks,cx)?{return Ok(false);}let g=cx.retained_grant();if g.maximum_items==0||g.maximum_copy_bytes<std::mem::size_of::<Chunk>()||g.maximum_depth<1{return Ok(false);}let end=image.len();let next=total.checked_add(end).ok_or_else(invalid)?;chunks.push_reserved(Chunk{value:std::mem::take(image),start:0,end}).map_err(|_|invalid())?;*total=next;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Chunk>(),..Default::default()})?;cx.consume_fuel(1);Ok(true)}
 impl LayoutRenderWork{
+ /// 🪙️ Work units the next action needs within one turn: a turn holding fewer makes no progress.
+ pub fn work_demand(&self)->u64{if self.phase==11{self.drawing_work_demand.max(1)}else{1}}
  pub(super) fn advance_drawing(&mut self,snapshot:&LayoutSnapshot,artifact:Option<&semio_plugin::ArtifactView<'_,LayoutSnapshot>>,cx:&mut StepContext<'_>,#[cfg(test)] issued:Option<&[semio_framework_io_ports::ChildAdmissionRead<'_>;2]>)->Result<bool,OriginalTurnFailure>{
   if snapshot as*const LayoutSnapshot as usize!=self.source{return Err(invalid().into());}
   if self.phase==11{
@@ -76,6 +78,7 @@ impl LayoutRenderWork{
       cx.consume_work(work);
       cx.consume_retained(owner.last_receipt())?;
       step?;
+      if !owner.ready(){self.drawing_work_demand=owner.work_demand(g.maximum_copy_bytes)?;}
       self.drawing_demand=if owner.ready(){
        self.owners.drawing.next_demand(snapshot,&owner.vector_read()?,g.maximum_copy_bytes)?
       }else{owner.demand(g.maximum_copy_bytes)?};
@@ -84,13 +87,14 @@ impl LayoutRenderWork{
      retained=owner.vector_read()?;
      &retained
     };
+    self.drawing_work_demand=self.owners.drawing.next_work_demand(read,g.maximum_copy_bytes)?;
     let Some((result,work))=cx.with_original_source_effect(g,|_,effect|self.owners.drawing.advance(snapshot,read,effect))?else{return Ok(false)};
     cx.consume_work(work);
     let p=self.owners.drawing.last_receipt();
     cx.consume_retained(RetainedCloneProgress{copied_items:p.source_items,copied_bytes:p.copied_bytes,retained_capacity_bytes:p.retained_capacity_bytes,released_bytes:p.released_bytes})?;
     self.drawing_demand=self.owners.drawing.next_demand(snapshot,read,g.maximum_copy_bytes)?;
-    let turn=result?;match turn{DrawingCompositionTurn::Progress=>{},DrawingCompositionTurn::Done=>self.phase=self.drawing_resume,DrawingCompositionTurn::Path{index}=>{self.drawing_piece=Some(LiveDrawingPiece::Path{index});self.drawing_segment=0;self.phase=12;},DrawingCompositionTurn::Glyph{label,glyph,paint,affine}=>{self.drawing_piece=Some(LiveDrawingPiece::Glyph{label,glyph,paint,affine});self.drawing_segment=0;self.phase=12;},DrawingCompositionTurn::Image{x,y,width,height,affine,proxy}=>{self.owners.drawing_image=proxy;self.drawing_piece=Some(LiveDrawingPiece::Image{rect:[x,y,width,height],affine});self.phase=15;}}cx.consume_fuel(1);return Ok(false);}
-   let Some(page_index)=self.drawing_page else{self.phase=3;return Ok(false);};let page=snapshot.pages.get(page_index).ok_or_else(invalid)?;let present=match self.drawing_background{0=>snapshot.background_drawing.is_some(),1=>page.background_drawing.is_some(),_=>{self.phase=3;return Ok(false);}};let source=if self.drawing_background==0{DrawingSourceAddress::Document}else{DrawingSourceAddress::Page(page_index)};let placement=if self.drawing_background==0{DrawingPlacement::Content}else{DrawingPlacement::Canvas};self.drawing_background+=1;if present{self.owners.drawing.begin(source,placement,semio_s_artifact_layout_layout_model::LayoutBounds{x:0.0,y:0.0,width:page.width,height:page.height,rotation:0.0}).map_err(semio_plugin::Fault::from)?;self.drawing_source=Some(source);self.drawing_demand=Default::default();self.drawing_resume=11;}cx.consume_fuel(1);return Ok(false);
+    let turn=result?;match turn{DrawingCompositionTurn::Progress=>{},DrawingCompositionTurn::Done=>self.phase=self.drawing_resume,DrawingCompositionTurn::Path{index}=>{self.drawing_piece=Some(LiveDrawingPiece::Path{index});self.drawing_segment=0;self.phase=12;},DrawingCompositionTurn::Glyph{label,glyph,paint,affine}=>{self.drawing_piece=Some(LiveDrawingPiece::Glyph{label,glyph,paint,affine});self.drawing_segment=0;self.phase=12;},DrawingCompositionTurn::Image{x,y,width,height,affine,proxy}=>{self.owners.drawing_image=proxy;self.drawing_piece=Some(LiveDrawingPiece::Image{rect:[x,y,width,height],affine});self.phase=15;}}if work==0{cx.consume_fuel(1);}return Ok(false);}
+   let Some(page_index)=self.drawing_page else{self.phase=3;return Ok(false);};let page=snapshot.pages.get(page_index).ok_or_else(invalid)?;let present=match self.drawing_background{0=>snapshot.background_drawing.is_some(),1=>page.background_drawing.is_some(),_=>{self.phase=3;return Ok(false);}};let source=if self.drawing_background==0{DrawingSourceAddress::Document}else{DrawingSourceAddress::Page(page_index)};let placement=if self.drawing_background==0{DrawingPlacement::Content}else{DrawingPlacement::Canvas};self.drawing_background+=1;if present{self.owners.drawing.begin(source,placement,semio_s_artifact_layout_layout_model::LayoutBounds{x:0.0,y:0.0,width:page.width,height:page.height,rotation:0.0}).map_err(semio_plugin::Fault::from)?;self.drawing_source=Some(source);self.drawing_demand=Default::default();self.drawing_work_demand=0;self.drawing_resume=11;}cx.consume_fuel(1);return Ok(false);
   }
   if self.phase==16{if move_image(&mut self.owners.chunks,&mut self.bytes,&mut self.owners.drawing_image,cx)?{self.phase=17;}return Ok(false);}
   if self.phase==17{if copy(&mut self.owners.chunks,&mut self.bytes,canvas::IMAGE_END,cx)?{self.finish_drawing_piece();}return Ok(false);}

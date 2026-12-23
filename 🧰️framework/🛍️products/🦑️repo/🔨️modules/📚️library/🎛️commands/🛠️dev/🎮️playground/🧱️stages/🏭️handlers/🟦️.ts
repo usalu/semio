@@ -36,8 +36,8 @@ export async function runPlaygroundStageV1(request: StageRequest, invocation?: S
     case "boot-components": {
       const { readDescriptorEmitterPinV1 } = await import("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts");
       const emitterPin = at.emitterPin === undefined ? undefined : readDescriptorEmitterPinV1(at.emitterPin);
-      const { componentIds, restaged } = await playground.ensureBootComponents(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile, at.generated, emitterPin, at.freshLane === true, at.strategy, at.sourceSnapshotDigest);
-      return { componentIds: [...componentIds], restaged };
+      const { componentIds, restaged, sourceRoot } = await playground.ensureBootComponents(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile, at.generated, emitterPin, at.freshLane === true, at.strategy, at.sourceSnapshotDigest);
+      return { componentIds: [...componentIds], restaged, ...(sourceRoot === undefined ? {} : { sourceRoot }) };
     }
     case "model-passes": {
       const { readDescriptorEmitterPinV1 } = await import("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts");

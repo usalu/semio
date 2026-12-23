@@ -13,6 +13,8 @@ export interface MapWindowConfig {
   lodMode: string;
   /** 🧅️ @state config */
   layerStrokeScale: Record<string, number>;
+  /** ↕️ @state config */
+  layerOrder: string[];
   /** ⚙️ @state config */
 }
 
@@ -22,7 +24,8 @@ export type MapWindowConfigMutation =
   | { operation: "setRenderMode"; value: string }
   | { operation: "setVectorStyle"; value: string }
   | { operation: "setLodMode"; value: string }
-  | { operation: "setLayerStrokeScale"; layerId: string; value: number | null };
+  | { operation: "setLayerStrokeScale"; layerId: string; value: number | null }
+  | { operation: "setLayerOrder"; order: string[] };
 //#endregion 🧬️Configuration
 
 //#region 🚪️Parsers
@@ -94,6 +97,7 @@ export function parseMapWindowConfig(value: unknown, at = "$"): MapWindowConfig 
     vectorStyle: gisMapWindowConfigGuardString(row["vectorStyle"], `${at}.vectorStyle`),
     lodMode: gisMapWindowConfigGuardString(row["lodMode"], `${at}.lodMode`),
     layerStrokeScale: gisMapWindowConfigNumberRecord(row["layerStrokeScale"], `${at}.layerStrokeScale`),
+    layerOrder: gisMapWindowConfigGuardArray(row["layerOrder"], `${at}.layerOrder`).map((id, index) => gisMapWindowConfigGuardString(id, `${at}.layerOrder.${index}`)),
   };
 }
 
@@ -108,6 +112,7 @@ export function applyMapWindowConfigMutation(base: MapWindowConfig, mutation: Ma
     case "setRenderMode": next.renderMode = mutation.value; break;
     case "setVectorStyle": next.vectorStyle = mutation.value; break;
     case "setLodMode": next.lodMode = mutation.value; break;
+    case "setLayerOrder": next.layerOrder = [...mutation.order]; break;
     case "setLayerStrokeScale":
       if (mutation.value === null) delete next.layerStrokeScale[mutation.layerId];
       else next.layerStrokeScale[mutation.layerId] = mutation.value;

@@ -30,6 +30,15 @@ semio-s-artifact-puzzle-3d-mutations = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 
 semio-framework = { workspace = true }
+semio-s-plugin-puzzle-hub-conversions = { path = "../../../../../../../../../🔨️modules/🔀️hub-conversions/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-3d-inferences = { workspace = true }
+semio-s-artifact-block-3d-model = { path = "../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-plugin-block = { path = "../../../../../../../../../../🧱️block/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-async-macros = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-base = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-mesh-snapshot = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+serde_json = "1.0.149"
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }

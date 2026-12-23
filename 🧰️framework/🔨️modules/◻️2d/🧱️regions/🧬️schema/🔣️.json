@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio-tech.com/schemas/framework/2d/regions/offset-oracle.json",
+  "title": "🧱️ Region offset cases shared by the engine test and the third-party oracle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": { "cases": { "type": "array", "minItems": 1, "items": { "oneOf": [{ "$ref": "#/definitions/offset" }, { "$ref": "#/definitions/refused" }] } } },
+  "definitions": {
+    "point": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": "number" }, { "type": "number" }], "additionalItems": false },
+    "points": { "type": "array", "items": { "$ref": "#/definitions/point" } },
+    "region": { "type": "object", "additionalProperties": false, "required": ["outer", "holes"], "properties": { "outer": { "$ref": "#/definitions/points" }, "holes": { "type": "array", "items": { "$ref": "#/definitions/points" } } } },
+    "regions": { "type": "array", "items": { "$ref": "#/definitions/region" } },
+    "join": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "limit"], "properties": { "kind": { "type": "string", "const": "miter" }, "limit": { "type": "number" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "type": "string", "const": "bevel" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "tolerance"], "properties": { "kind": { "type": "string", "const": "round" }, "tolerance": { "type": "number" } } }
+      ]
+    },
+    "offset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "regions", "distance", "join", "expected", "inside", "outside"],
+      "properties": {
+        "name": { "type": "string" },
+        "regions": { "$ref": "#/definitions/regions" },
+        "distance": { "type": "number" },
+        "join": { "$ref": "#/definitions/join" },
+        "expected": { "type": "object", "additionalProperties": false, "required": ["regions", "holes", "area", "tolerance"], "properties": { "regions": { "type": "integer", "minimum": 0 }, "holes": { "type": "integer", "minimum": 0 }, "area": { "type": "number", "minimum": 0 }, "tolerance": { "type": "number", "minimum": 0 } } },
+        "inside": { "$ref": "#/definitions/points" },
+        "outside": { "$ref": "#/definitions/points" }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "regions", "distance", "join", "refusal"],
+      "properties": {
+        "name": { "type": "string" },
+        "regions": { "$ref": "#/definitions/regions" },
+        "distance": { "type": "number" },
+        "join": { "$ref": "#/definitions/join" },
+        "refusal": { "type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": { "code": { "type": "string", "pattern": "^offset\\.[a-z-]+$" }, "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } }
+      }
+    }
+  }
+}

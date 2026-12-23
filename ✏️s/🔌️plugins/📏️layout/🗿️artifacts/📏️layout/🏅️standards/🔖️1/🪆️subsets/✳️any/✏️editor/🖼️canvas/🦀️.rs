@@ -13,6 +13,13 @@ use semio_s_artifact_layout_layout_model::{LayoutCamera, LayoutDropPreviewState,
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_mutations_frames::create_layer::CreateLayer;
 use serde_json::{json, Value};
+
+#[path = "🔲️marquee/🦀️.rs"]
+pub mod marquee;
+#[path = "🧲️snap/🦀️.rs"]
+pub mod snap;
+#[path = "🖐️gesture/🦀️.rs"]
+pub mod gesture;
 use semio_s_artifact_layout_layout_engine::scene::canvas_layers::{rect_segments, chrome_layer, drop_preview_fill, display_list_to_host_layers, CanvasChrome, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT};
 use crate::modes::edit::windows::pan;
 
@@ -22,6 +29,7 @@ pub struct CanvasWindow<'a> {
     pub page_id: &'a str,
     pub camera: &'a LayoutCamera,
     pub chrome: CanvasChrome,
+    pub rulers: bool,
     pub framing: &'a crate::modes::edit::windows::config_record::LayoutFraming,
     pub notice: &'a [String],
 }
@@ -35,7 +43,7 @@ pub fn page_or_first<'a>(doc: &'a LayoutSnapshot, page_id: &str) -> Option<&'a P
 pub fn owning_layer(page: &Page, mutations: &mut Vec<LayoutMutation>) -> Option<String> {
     if page.layers.is_empty() {
         let id = "layer-1".to_string();
-        mutations.push(LayoutMutation::CreateLayer(CreateLayer { page_id: page.id.clone(), id: id.clone(), name: "Layer".into(), index: None, remove: false }));
+        mutations.push(LayoutMutation::CreateLayer(CreateLayer { page_id: page.id.clone(), id: id.clone(), name: "Layer".into(), index: None }));
         return Some(id);
     }
     page.layers.iter().find(|layer| !layer.locked).map(|layer| layer.id.clone())
@@ -126,15 +134,59 @@ pub fn canvas_layers(doc: &LayoutSnapshot, app: &LayoutConfig, window: &CanvasWi
     };
     let blueprint = transient.is_some();
     let camera = window.camera;
-    let preview = transient.and_then(|transient| transient.transform_tool.as_deref()).and_then(|tool| transform::layout_transform_tool_preview(doc, tool));
-    let list = build_interactive_display_list(doc, page, &page.id, &interaction.ids, interaction.hovered_id(), blueprint, camera.x, camera.y, camera.zoom, preview.as_ref());
+    let preview = transient.and_then(|transient| provisional_bounds(doc, transient));
+    let selected = transient.map_or_else(|| interaction.ids.clone(), |transient| shown_selection(doc, page, transient, &interaction.ids));
+    let list = build_interactive_display_list(doc, page, &page.id, &selected, interaction.hovered_id(), blueprint, camera.x, camera.y, camera.zoom, preview.as_ref());
     let mut layers = display_list_to_host_layers(&list, blueprint, window.chrome, transient.map_or(&LayoutDropPreviewState::default(), |transient| &transient.drop_preview));
     layers.extend(gumball_layers(doc, app, window.page_id, interaction, active_tool, blueprint, preview.as_ref()));
+    if let Some(transient) = transient {
+        arm_gestures(&mut layers, window, transient);
+        layers.extend(gesture_layers(doc, page, window, transient, &selected, active_tool));
+    }
     layers.extend(notice_layers(window.notice));
     serde_json::to_string(&layers).unwrap_or_else(|_| "[]".into())
 }
 //#endregion 🔖️CanvasScene
 
+
+/// 👁️ The provisional frame bounds of the window's pointer gesture, else of its transform-tool gesture.
+fn provisional_bounds(doc: &LayoutSnapshot, transient: &LayoutWindowTransient) -> Option<semio_s_artifact_layout_layout_model::FrameBoundsPreview> {
+    match transient.pointer.as_deref() {
+        Some(pointer) => gesture::preview(doc, pointer),
+        None => transient.transform_tool.as_deref().and_then(|tool| transform::layout_transform_tool_preview(doc, tool)),
+    }
+}
+
+/// 👻️ The frames of `page` the window's running drag moves, `[x, y, width, height, rotation]` each, for the other authors.
+pub fn shared_ghosts(doc: &LayoutSnapshot, page: &Page, transient: &LayoutWindowTransient) -> Vec<f64> {
+    let Some(preview) = provisional_bounds(doc, transient) else { return Vec::new() };
+    let Some(at) = doc.pages.iter().position(|candidate| candidate.id == page.id) else { return Vec::new() };
+    (0..page.frames.len()).filter_map(|index| preview.bounds(doc, at, index)).take(crate::presence::LAYOUT_PRESENCE_GHOSTS).flat_map(|bounds| [bounds.x, bounds.y, bounds.width, bounds.height, bounds.rotation].map(|value| (value * 10.0).round() / 10.0)).collect()
+}
+
+/// 🔦️ The ids drawn as selected: while a marquee is dragged, what releasing it would select.
+fn shown_selection(doc: &LayoutSnapshot, page: &Page, transient: &LayoutWindowTransient, selected: &[String]) -> Vec<String> {
+    match transient.pointer.as_deref().filter(|pointer| pointer.kind == "marquee" && pointer.travelled) {
+        Some(pointer) => gesture::with_cache(|cache| gesture::marquee_selection(doc, page, pointer, cache)),
+        None => selected.to_vec(),
+    }
+}
+
+/// 📡️ Tells the host, on the meta layer it reads first, to draw rulers and that a press is under way.
+fn arm_gestures(layers: &mut [Value], window: &CanvasWindow<'_>, transient: &LayoutWindowTransient) {
+    if let Some(meta) = layers.iter_mut().find(|layer| layer["role"] == "meta") {
+        meta["rulers"] = Value::Bool(window.rulers);
+        meta["gesture"] = Value::Bool(transient.pointer.is_some());
+    }
+}
+
+/// 🖐️ The pointer gesture's chrome; resize handles belong to the Select tool alone.
+fn gesture_layers(doc: &LayoutSnapshot, page: &Page, window: &CanvasWindow<'_>, transient: &LayoutWindowTransient, selected: &[String], active_tool: &str) -> Vec<Value> {
+    if !(active_tool.is_empty() || active_tool == select::TOOL_ID) {
+        return Vec::new();
+    }
+    gesture::overlay(doc, page, window.camera.zoom, transient.pointer.as_deref(), selected)
+}
 
 /// 📋️ The lines of a window notice as text fixed to the top left corner of the viewport, first line on top.
 fn notice_layers(lines: &[String]) -> impl Iterator<Item = Value> + '_ {
@@ -161,17 +213,22 @@ pub fn prepare_render_work(
         let overlay = serde_json::to_string(&gumball_layers(doc, app, window.page_id, interaction, active_tool, false, None)).map_err(|error| error.to_string())?;
         return work.prepare(doc, CanvasRenderInput { overlay: if overlay == "[]" { String::new() } else { overlay }, framing: crate::modes::edit::windows::zoom::window_framing(doc, window.page_id, window.framing), ..CanvasRenderInput::preview(window.page_id, camera) });
     };
-    let preview = transient.transform_tool.as_deref().and_then(|tool| transform::layout_transform_tool_preview(doc, tool));
+    let preview = provisional_bounds(doc, transient);
+    let page = page_or_first(doc, window.page_id);
+    let selected = page.map_or_else(|| interaction.ids.clone(), |page| shown_selection(doc, page, transient, &interaction.ids));
     let mut overlay = Vec::new();
     let drop = &transient.drop_preview;
     if !drop.kind.is_empty() && drop.kind != "page" {
         overlay.push(chrome_layer("layout.drop-preview", &rect_segments(drop.x, drop.y, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT), Some(drop_preview_fill(&drop.kind)), Some(([0.1, 0.45, 0.95, 0.85], 2.0, None))));
     }
     overlay.extend(gumball_layers(doc, app, window.page_id, interaction, active_tool, true, preview.as_ref()));
+    arm_gestures(&mut overlay, window, transient);
+    if let Some(page) = page { overlay.extend(gesture_layers(doc, page, window, transient, &selected, active_tool)); }
+    if let Some(page) = page { overlay.extend(crate::presence::peer_layers(page, window.camera.zoom, &interaction.peers, interaction.locale.unwrap_or(semio_plugin::Locale::En))); }
     overlay.extend(notice_layers(window.notice));
     let overlay = serde_json::to_string(&overlay).map_err(|error| error.to_string())?;
     work.prepare(doc, CanvasRenderInput {
-        page_id: window.page_id, camera, selected_ids: &interaction.ids,
-        hovered_id: interaction.hovered_id(), blueprint: true, chrome: window.chrome, preview, overlay, framing: crate::modes::edit::windows::zoom::window_framing(doc, window.page_id, window.framing),
+        page_id: window.page_id, camera, selected_ids: &selected,
+        hovered_id: interaction.hovered_id(), blueprint: true, chrome: window.chrome, preview, overlay, text_edit: transient.text_edit.clone(), framing: crate::modes::edit::windows::zoom::window_framing(doc, window.page_id, window.framing),
     })
 }

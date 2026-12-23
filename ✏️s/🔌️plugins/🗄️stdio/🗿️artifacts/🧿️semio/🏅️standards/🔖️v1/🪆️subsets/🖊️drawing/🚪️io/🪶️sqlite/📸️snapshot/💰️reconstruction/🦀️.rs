@@ -101,8 +101,9 @@ fn reconstruct_into(prefix:&mut Prefix,db:&SqliteDatabase,control:&mut SqliteSna
  }
  snapshot.styles=transfer::reserve(styles.len(),control)?;
  for position in styles.iter(){
-  let row=rows.get("semio_drawing_style",*position)?;snapshot.styles.push(DrawStyle{name:String::new(),fill:None,stroke:None,stroke_width:None,opacity:None});let target=snapshot.styles.last_mut().unwrap();
+  let row=rows.get("semio_drawing_style",*position)?;snapshot.styles.push(DrawStyle{name:String::new(),fill:None,stroke:None,stroke_width:None,opacity:None,paint:None});let target=snapshot.styles.last_mut().unwrap();
   reconstruct_text_into(&mut target.name,control,row.text(3)?)?;target.fill=rgba(row,4)?;target.stroke=rgba(row,8)?;target.stroke_width=optional_real(row,12)?;target.opacity=if row.is_null(13)?{None}else{Some(row.binary32(13)?)};
+  target.paint=if row.is_null(14)?{None}else{Some(parsed_paint(row.text(14)?)?)};
   control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,*position,style_count)?;
  }
  snapshot.layers=transfer::reserve(layers.len(),control)?;
@@ -118,3 +119,5 @@ fn reconstruct_into(prefix:&mut Prefix,db:&SqliteDatabase,control:&mut SqliteSna
  }rows.finish(control)?;control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,count,count)
 }
                                                                                                                         
+/// 🖌️ A stored paint back from its JSON value.
+fn parsed_paint(json:&str)->Result<crate::schema::snapshot::DrawPaint,ValueError>{let parsed=semio_framework_pack_json::parse(json,semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"invalid drawing style paint"))?;<crate::schema::snapshot::DrawPaint as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&parsed))}

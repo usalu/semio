@@ -1,6 +1,7 @@
 //! 🧵️ Forms retained commands: the retained tool ids and limits, the window command work cursor and the bounded command job factory.
 
 use super::*;
+use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::{Merged, TableExport};
 
 //#region 🧵️RetainedCommands
 /// 🧾️ Every Forms tool id in `FormsCommand` declaration order, kept exact against the generated
@@ -35,6 +36,9 @@ pub const FORMS_RETAINED_TOOL_IDS: &[&str] = &[
     "setTryValueStep",
     "exportResponses",
     "discardResponse",
+    "exportTable",
+    "importTableRequest",
+    "importTableFile",
 ];
 
 pub const FORMS_STANDARD_TOOL_IDS: &[&str] = &[
@@ -65,6 +69,8 @@ pub const FORMS_STANDARD_TOOL_IDS: &[&str] = &[
     "setTryValueStep",
     "exportResponses",
     "discardResponse",
+    "exportTable",
+    "importTableRequest",
 ];
 
 pub const FORMS_PAGED_VALUE_RAW_BYTES: usize = 131_072;
@@ -73,7 +79,23 @@ pub fn forms_paged_value_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FORMS_PAGED_VALUE_RAW_BYTES, 640, 64, 4_096, 7_500)
 }
 
-pub fn forms_tool_raw_bytes(tool_id: &str) -> usize { if matches!(tool_id, "patchQuestions" | "setTryValue") { FORMS_PAGED_VALUE_RAW_BYTES } else { FORMS_RETAINED_RAW_BYTES } }
+/// 📏️ The admitted wire of one imported file: its largest data url plus the name and framing.
+pub const FORMS_TABLE_IMPORT_RAW_BYTES: usize = import_table_request::FORMS_TABLE_FILE_BYTES + 4_096;
+
+/// 🪜️ Decoding, merging and publishing are one progress step each.
+pub const FORMS_TABLE_IMPORT_STEPS: usize = 3;
+
+pub fn forms_table_import_bounded_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(FORMS_TABLE_IMPORT_RAW_BYTES, 64, 64, 4_096, 7_500)
+}
+
+pub fn forms_tool_raw_bytes(tool_id: &str) -> usize {
+    match tool_id {
+        "patchQuestions" | "setTryValue" => FORMS_PAGED_VALUE_RAW_BYTES,
+        "importTableFile" => FORMS_TABLE_IMPORT_RAW_BYTES,
+        _ => FORMS_RETAINED_RAW_BYTES,
+    }
+}
 
 const FORMS_RETAINED_PAYLOAD_SCHEMA: &str = "forms.tool-command.v1";
 
@@ -89,10 +111,18 @@ pub struct FormsWindowCommandWork {
     pub tool_id: &'static str,
     completed: bool,
     response_export: Option<crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport>,
+    table_export: Option<TableExport>,
+    table_import: Option<FormsTableImport>,
+}
+
+/// 📥️ What an import holds between its progress steps.
+pub enum FormsTableImport {
+    Opened(Vec<u8>),
+    Merged(Box<Merged>),
 }
 
 impl FormsWindowCommandWork {
-    pub fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false, response_export: None } }
+    pub fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false, response_export: None, table_export: None, table_import: None } }
 }
 
 pub fn forms_try_view<'a>(view: &'a semio_plugin::ViewModel, window_id: &str, window_kind_id: &str) -> Result<&'a semio_plugin::ViewModel, Fault> {
@@ -122,6 +152,8 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
         if self.completed || command.command_id() != self.tool_id { return None; }
         match command {
             FormsCommand::ExportResponses(_) => Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&snapshot.responses)),
+            FormsCommand::ExportTable(_) => Some(TableExport::work_items(snapshot)),
+            FormsCommand::ImportTableFile(_) => Some(FORMS_TABLE_IMPORT_STEPS),
             FormsCommand::SetTryValue(_)
             | FormsCommand::SetTryValues(_)
             | FormsCommand::SetTryValueStep(_)
@@ -155,6 +187,26 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 };
                 emit = export_responses::download(payload, input.snapshot, data)?;
             }
+            FormsCommand::ExportTable(payload) => {
+                if self.table_export.is_none() {
+                    self.table_export = Some(TableExport::new(&payload.format, payload.table.as_deref()).map_err(export_table::fault)?);
+                }
+                let Some((file, issues)) = self.table_export.as_mut().expect("admitted table exporter").advance(input.snapshot).map_err(export_table::fault)? else {
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-export-table", preview: r#"{"en":"Exporting the table","de":"Tabelle wird exportiert"}"#.as_bytes() });
+                };
+                emit = export_table::download(file, &issues, input.context.and_then(|context| context.view_state.as_deref()));
+            }
+            FormsCommand::ImportTableFile(payload) => match self.table_import.take() {
+                None => {
+                    self.table_import = Some(FormsTableImport::Opened(import_table_file::opened_file_bytes(&payload.payload)?));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-read", preview: r#"{"en":"Reading the file","de":"Datei wird gelesen"}"#.as_bytes() });
+                }
+                Some(FormsTableImport::Opened(bytes)) => {
+                    self.table_import = Some(FormsTableImport::Merged(Box::new(import_table_file::merge(input.snapshot, &payload.name, &bytes)?)));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-merge", preview: r#"{"en":"Merging the rows","de":"Zeilen werden zusammengeführt"}"#.as_bytes() });
+                }
+                Some(FormsTableImport::Merged(merged)) => emit = import_table_file::edit(input.snapshot, &payload.name, &merged, input.context.and_then(|context| context.view_state.as_deref())),
+            },
             FormsCommand::SetTryValue(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
@@ -224,10 +276,12 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
 
     fn begin_close(&mut self) {
         if let Some(work) = self.response_export.as_mut() { work.cancel(); }
+        if let Some(work) = self.table_export.as_mut() { work.cancel(); }
+        self.table_import = None;
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.response_export.as_ref().is_none_or(|work| work.is_empty())
+        self.response_export.as_ref().is_none_or(|work| work.is_empty()) && self.table_export.as_ref().is_none_or(TableExport::is_empty) && self.table_import.is_none()
     }
 }
 
@@ -297,6 +351,8 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FormsBoundedCommandJobFactory
         ArtifactToolPublicationContract { tool_id: "setTryValueStep", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "exportResponses", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "discardResponse", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "exportTable", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "importTableRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
 }
 //#endregion 🧵️RetainedCommands
@@ -322,6 +378,29 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FormsPagedValueCommandJobFact
     const TOOL_IDS: &'static [&'static str] = &["setTryValue", "patchQuestions"];
     const DOCUMENT_SCHEMA: &'static str = FORMS_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "setTryValue", lanes: &[ArtifactToolPublicationLane::WindowTransient] }, ArtifactToolPublicationContract { tool_id: "patchQuestions", lanes: &[ArtifactToolPublicationLane::Artifact] }];
+}
+
+pub struct FormsTableImportJobFactory { keys: Vec<ToolFactoryKey> }
+
+impl FormsTableImportJobFactory {
+    pub fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, "importTableFile")] } }
+}
+
+impl semio_framework::ToolJobFactory for FormsTableImportJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<FormsPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<FormsPlayApp>>;
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { "forms.table-import-command.v1" }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract { forms_table_import_bounded_contract() }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: FORMS_TABLE_IMPORT_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for FormsTableImportJobFactory {
+    type Owner = EditorApp<FormsPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = &["importTableFile"];
+    const DOCUMENT_SCHEMA: &'static str = FORMS_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importTableFile", lanes: &[ArtifactToolPublicationLane::Artifact] }];
 }
 
 struct FormsStandardProofs;
@@ -361,6 +440,8 @@ impl FormsStandardProofs {
             "exportResponses" => forms_bounded_contract(),
             "discardResponse" => forms_bounded_contract(),
             "setTryValueStep" => forms_bounded_contract(),
+            "exportTable" => forms_bounded_contract(),
+            "importTableRequest" => forms_bounded_contract(),
         }
     }
 }
@@ -379,9 +460,24 @@ impl FormsPagedValueProofs {
     }
 }
 
+struct FormsTableImportProofs;
+impl FormsTableImportProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<FormsPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.forms.forms@1/*#editor",
+        artifact_schema: "forms.form",
+        factory: "FormsTableImportJobFactory",
+        factory_type: FormsTableImportJobFactory,
+        contract: forms_table_import_bounded_contract(),
+        tools: ["importTableFile"]
+    }
+}
+
 pub fn forms_command_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
     let mut proofs = FormsStandardProofs::bounded_first_step_tool_proofs();
     proofs.extend(FormsPagedValueProofs::bounded_first_step_tool_proofs());
+    proofs.extend(FormsTableImportProofs::bounded_first_step_tool_proofs());
     proofs.sort_by_key(|proof| FORMS_RETAINED_TOOL_IDS.iter().position(|id| *id == proof.tool_id()).unwrap());
     proofs
 }

@@ -4,7 +4,9 @@
     {"action":"editElevation","arguments":{"operation":"raise-lower","radius":7,"value":-0.031}},
     {"action":"editElevation","arguments":{"operation":"raise-lower","radius":4,"value":32766.999}},
     {"action":"surface.brush_v1","arguments":{"operation":"smooth","radius":32,"value":100}},
-    {"action":"editElevation","arguments":{"operation":"flatten","radius":0,"value":-32768}}
+    {"action":"editElevation","arguments":{"operation":"flatten","radius":0,"value":-32768}},
+    {"action":"editElevation","arguments":{"operation":"level","radius":4,"value":0}},
+    {"action":"gradeTerrainRegion","arguments":{"operation":"grade-region","radius":0,"value":0}}
   ],
   "refused": [
     {"action":"terrain edit","arguments":{"operation":"smooth","radius":4,"value":40}},

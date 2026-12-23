@@ -1,0 +1,179 @@
+{
+  "comment": "🧭️ Lines of one history, one replica. Edits are numbered in authoring order, lines in creation order (0 is the trunk), checkpoints in commit order. `expect` is what the head shows after the step; `refused` steps change nothing.",
+  "random": { "seeds": [1, 2, 3, 5, 8, 13, 21, 34], "steps": 40 },
+  "cases": [
+    { "name": "edit after checkout of the latest checkpoint", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 7, "applied": [0, 1, 2], "line": 0}},
+      {"do": "edit", "add": 8, "expect": {"n": 15, "applied": [0, 1, 2, 3], "line": 0}},
+      {"do": "reopen", "expect": {"n": 15, "applied": [0, 1, 2, 3], "line": 0}},
+      {"do": "edit", "add": 16, "expect": {"n": 31, "applied": [0, 1, 2, 3, 4], "line": 0}}
+    ] },
+    { "name": "a checkout of the latest checkpoint survives reopening", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "reopen", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}}
+    ] },
+    { "name": "edit after checkout of an older checkpoint", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "reopen", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "switch", "to": 1, "expect": {"n": 5, "applied": [0, 2], "line": 1}}
+    ] },
+    { "name": "revert after a checkout then edit", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 7, "applied": [0, 1, 2], "line": 0}},
+      {"do": "revert", "edit": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 8, "expect": {"n": 9, "applied": [0, 3], "line": 0}},
+      {"do": "reopen", "expect": {"n": 9, "applied": [0, 3], "line": 0}},
+      {"do": "edit", "add": 16, "expect": {"n": 25, "applied": [0, 3, 4], "line": 0}},
+      {"do": "redo", "expect": {"n": 25, "applied": [0, 3, 4], "line": 0}, "refused": true}
+    ] },
+    { "name": "checkout after a revert", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "revert", "edit": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 0}}
+    ] },
+    { "name": "checkout past uncommitted edits starts a new line", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}}
+    ] },
+    { "name": "undo and redo move the cursor and an edit ends redo", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "redo", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 0}},
+      {"do": "redo", "expect": {"n": 5, "applied": [0, 2], "line": 0}, "refused": true},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "redo", "expect": {"n": 5, "applied": [0, 2], "line": 0}}
+    ] },
+    { "name": "refusals change nothing", "steps": [
+      {"do": "undo", "expect": {"n": 0, "applied": [], "line": 0}, "refused": true},
+      {"do": "redo", "expect": {"n": 0, "applied": [], "line": 0}, "refused": true},
+      {"do": "checkpoint", "expect": {"n": 0, "applied": [], "line": 0}, "refused": true},
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}, "refused": true}
+    ] },
+    { "name": "undo and redo after a checkout of the latest checkpoint", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "redo", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 0}},
+      {"do": "redo", "expect": {"n": 5, "applied": [0, 2], "line": 0}, "refused": true}
+    ] },
+    { "name": "a new alternative leaves uncommitted edits on their line", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "alternative", "expect": {"n": 1, "applied": [0], "line": 1}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "switch", "to": 1, "expect": {"n": 5, "applied": [0, 2], "line": 1}}
+    ] },
+    { "name": "an alternative of a document without a checkpoint", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "alternative", "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "edit", "add": 4, "expect": {"n": 7, "applied": [0, 1, 2], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}}
+    ] },
+    { "name": "older checkpoint of the trunk from an alternative branched later", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "alternative", "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 5, "applied": [0, 2], "line": 2}},
+      {"do": "switch", "to": 0, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "switch", "to": 1, "expect": {"n": 3, "applied": [0, 1], "line": 1}}
+    ] },
+    { "name": "the branch point checked out on the trunk stays on the trunk", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "alternative", "expect": {"n": 1, "applied": [0], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "switch", "to": 1, "expect": {"n": 1, "applied": [0], "line": 1}}
+    ] },
+    { "name": "older checkpoint of an alternative", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "alternative", "expect": {"n": 1, "applied": [0], "line": 1}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "edit", "add": 4, "expect": {"n": 7, "applied": [0, 1, 2], "line": 1}},
+      {"do": "checkpoint", "expect": {"n": 7, "applied": [0, 1, 2], "line": 1}},
+      {"do": "checkout", "checkpoint": 1, "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "edit", "add": 8, "expect": {"n": 11, "applied": [0, 1, 3], "line": 2}},
+      {"do": "switch", "to": 1, "expect": {"n": 7, "applied": [0, 1, 2], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 1, "applied": [0], "line": 0}}
+    ] },
+    { "name": "a revert is shared by every line", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "alternative", "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "redo", "expect": {"n": 3, "applied": [0, 1], "line": 0}}
+    ] },
+    { "name": "the redo list is shared by every line", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "alternative", "expect": {"n": 1, "applied": [0], "line": 1}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 1}},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 1}},
+      {"do": "switch", "to": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "redo", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "switch", "to": 1, "expect": {"n": 3, "applied": [0, 1], "line": 1}}
+    ] },
+    { "name": "restore brings a reverted edit back as a new edit", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "set": 5, "expect": {"n": 5, "applied": [0, 1], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 7, "applied": [0, 1, 2], "line": 0}},
+      {"do": "revert", "edit": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "restore", "edit": 1, "expect": {"n": 5, "applied": [0, 3], "line": 0}},
+      {"do": "redo", "expect": {"n": 5, "applied": [0, 3], "line": 0}, "refused": true},
+      {"do": "undo", "expect": {"n": 1, "applied": [0], "line": 0}}
+    ] },
+    { "name": "a checkout after redo survives reopening", "steps": [
+      {"do": "edit", "add": 1, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "checkpoint", "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "edit", "add": 2, "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "edit", "add": 4, "expect": {"n": 7, "applied": [0, 1, 2], "line": 0}},
+      {"do": "undo", "expect": {"n": 3, "applied": [0, 1], "line": 0}},
+      {"do": "redo", "expect": {"n": 7, "applied": [0, 1, 2], "line": 0}},
+      {"do": "checkout", "checkpoint": 0, "expect": {"n": 1, "applied": [0], "line": 0}},
+      {"do": "reopen", "expect": {"n": 1, "applied": [0], "line": 0}}
+    ] }
+  ]
+}

@@ -51,8 +51,7 @@ pub(super) fn fem3d_results_map_json(results: &HashMap<String, semio_s_fem_model
 
 //#region 🔌️Io
 /// 🔌️ This app's typed media I/O surface (`AppDefinition.io`) — the implicit document port pair
-/// (`fem.3d` × 3D-Any) plus `geometry:in` (importing an externally authored extruded-footprint outline
-/// as a new `FemSolid` — see `import_media` above) and `results:out` (every load case/combination's
+/// (`fem.3d` × 3D-Any) plus `results:out` (every load case/combination's
 /// solved `semio_s_fem_model::StaticResult`, pinned to the `computation.fem3d` artifact kind declared in
 /// `semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::computation_artifact_kind` — see `export_media` above). Moved out of the
 /// (now deleted) artifact `⚙️engine`: it returns `AppIo`, an app type, so it belongs here.
@@ -60,24 +59,10 @@ pub fn fem3d_io() -> AppIo {
     AppIo {
         artifact_schema: semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FEM_3D_SCHEMA.into(),
         artifact_media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Any },
-        ports: vec![fem3d_geometry_in_port(), fem3d_results_out_port()],
+        ports: vec![fem3d_results_out_port()],
         export_formats: vec![],
         import_formats: vec![],
         artifact: semio_plugin::ArtifactPresentation { id: "3d.fem".into(), name: "FEM 3D".into(), dimension: "3d".into(), component_kind: "fem3d".into() },
-    }
-}
-
-/// 🔌️ `geometry:in` — an externally authored extruded-footprint outline (polygon-with-holes,
-/// base/height/layers), imported as a new `FemSolid`.
-pub fn fem3d_geometry_in_port() -> semio_plugin::MediaPortSpec {
-    semio_plugin::MediaPortSpec {
-        id: "geometry:in".into(),
-        label: semio_plugin::LocalizedLabel::native("Geometry", "Geometrie"),
-        direction: semio_plugin::MediaPortDirection::In,
-        media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Any },
-        kind_id: None,
-        required: true,
-        multiplicity: semio_framework::PortMultiplicity::One,
     }
 }
 

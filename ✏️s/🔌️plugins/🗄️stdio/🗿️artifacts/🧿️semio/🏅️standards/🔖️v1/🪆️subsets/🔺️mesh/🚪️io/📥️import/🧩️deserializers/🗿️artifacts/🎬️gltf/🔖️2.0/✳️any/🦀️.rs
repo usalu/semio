@@ -12,6 +12,7 @@
 //! - Texture bindings retain their actual image source IDs. Sampler settings, alternate UV sets,
 //!   normal scale, occlusion strength and other glTF material extensions remain outside this contract.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioUv;
@@ -124,6 +125,14 @@ impl ArtifactDeserializer for SemioMeshFromGltf {
     type Into = SemioMeshSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        out = dropped(out, "semio.mesh-gltf.scene", from.document.nodes.len() + from.document.skins.len() + from.document.cameras.len(), "scene nodes, skins or cameras were dropped; their transforms are not applied.", "Szenenknoten, Skins oder Kameras wurden verworfen; ihre Transformationen werden nicht angewendet.");
+        out = dropped(out, "semio.mesh-gltf.animations", from.document.animations.len(), "animations were dropped.", "Animationen wurden verworfen.");
+        Ok(out)
+    }
 
     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let document = &from.document;

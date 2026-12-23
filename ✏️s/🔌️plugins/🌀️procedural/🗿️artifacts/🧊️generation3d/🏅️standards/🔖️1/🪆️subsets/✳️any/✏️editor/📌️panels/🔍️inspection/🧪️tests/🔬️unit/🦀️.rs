@@ -370,6 +370,31 @@ fn inspector_selected_analysis_projects_declared_outputs_without_recomputation()
 }
 
 #[test]
+fn inspector_shows_the_returned_refusal_and_the_output_preview_value_in_both_languages() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
+    use semio_os_flow::neural::{ChannelSpec, OperatorInfo};
+    fn install(registry: &mut semio_os_flow::neural::Registry) {
+        registry.register_operator(OperatorInfo { id: "inspector-failure-law".into(), extension: "inspector-failure-law".into(), name: "Failure".into(), outputs: vec![ChannelSpec::named("S", "S", "solid", "Solid").with_value_types(&["geometry"])], ..Default::default() }, Vec::new(), &[]);
+    }
+    semio_os_flow::install_flow_extension(semio_os_flow::FlowExtensionSpec { id: "inspector-failure-law".into(), name: "Inspector Failure Law".into(), version: "1".into(), install }).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧯️evaluation-failure.json")).unwrap();
+    let host = FlowHostSnapshot { widgets: vec![
+        Widget::Neuron { id: "failed".into(), neuron_kind: "inspector-failure-law".into(), params: Default::default(), input_ports: Vec::new(), output_ports: Vec::new(), preview: false },
+        Widget::OutputPreview { id: "shown".into(), preview: Default::default(), expanded: Default::default() },
+    ], ..Default::default() };
+    let evaluation = serde_json::json!({"failed":{"error":fixture["message"],"out":{}},"shown":{"in":fixture["preview"],"out":fixture["preview"]}}).to_string();
+    for (locale, key, labels) in [(semio_ui_locale::Locale::En, "en", &Generation3dLabels::NATIVE_EN), (semio_ui_locale::Locale::De, "de", &Generation3dLabels::NATIVE_DE)] {
+        for (widget, row, expected) in [("failed", "procedural-play-inspector.error", "inspector"), ("shown", "procedural-play-inspector.value", "value")] {
+            let built = render(&host, &[widget.into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), &evaluation, "{}", None, &|_| false).unwrap();
+            let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();
+            let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
+            assert_eq!(inspector_node(&tree, row).unwrap_or_else(|| panic!("missing {row}: {projection}"))["component"]["label"], fixture[key][expected]);
+        }
+    }
+    host.retire_cold();
+}
+
+#[test]
 fn inspector_multi_selection_exposes_each_absolute_edit_target() {
     let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
@@ -537,4 +562,12 @@ fn each_selected_export_uses_its_own_geometry() {
         }
     }
     snapshot.retire_cold();
+}
+
+#[test]
+fn an_adjusted_evaluation_has_its_notice_line_in_english_and_german() {
+    let entry = semio_framework_pack_json::parse(r#"{"out":{"$notices":{"$schema":"notices","0":{"code":"blend.amount-clamped","params":{},"text":{"en":"Clamped","de":"Begrenzt"}}}}}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert_eq!(notice_text(&entry, "en").as_deref(), Some("Clamped"));
+    assert_eq!(notice_text(&entry, "de").as_deref(), Some("Begrenzt"));
+    assert_eq!(notice_text(&entry, "fr"), None);
 }

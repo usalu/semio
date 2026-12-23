@@ -42,6 +42,7 @@ semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
 semio-s-artifact-stdio-semio-value-mutations = { workspace = true }
 serde_json = { workspace = true }
+geojson = { version = "1.0.0", default-features = false }
 
 [[test]]
 name = "active-example"
@@ -54,3 +55,7 @@ path = "../../features.rs"
 [[test]]
 name = "panels_tests"
 path = "../../panels.rs"
+
+[[test]]
+name = "load_units"
+path = "../../../📊️load-units/🦀️.rs"

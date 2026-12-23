@@ -9,8 +9,8 @@ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 pub fn inverse<Op: From<ReplaceSynapse>>(payload: &ReplaceSynapse, base: &Generation2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok((|| {
     match synapse_index(&base.host_snapshot, &payload.synapse.id) {
-        Some(index) => vec![replace_synapse(base.host_snapshot.synapses[index].clone())],
-        None => Vec::new(),
+        Some(index) if crate::replace_synapse::diff::refusal(&payload.synapse, base).is_none() => vec![replace_synapse(base.host_snapshot.synapses[index].clone())],
+        _ => Vec::new(),
     }
 
     })())

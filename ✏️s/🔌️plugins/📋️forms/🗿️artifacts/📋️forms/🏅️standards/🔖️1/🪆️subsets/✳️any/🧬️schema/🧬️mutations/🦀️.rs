@@ -24,6 +24,10 @@ use protocol::{ColdMutation, Mutation};
 pub mod commit_response;
 #[path = "↩️discard-response/🦀️.rs"]
 pub mod discard_response;
+#[path = "🚦change-step-condition/🦀️.rs"]
+pub mod change_step_condition;
+#[path = "🔧change-form-setting/🦀️.rs"]
+pub mod change_form_setting;
 
 //#region 🔖️FormMutation
 /// 🧬️ Every variant wraps exactly one `protocol::MutationKind<FormsSnapshot, FormMutation>` payload
@@ -46,6 +50,8 @@ pub enum FormMutation {
     ChangeFormTitle(crate::standards::v1::subsets::any::schema::mutations::change_form_title::mutation::ChangeFormTitle),
     CommitResponse(commit_response::mutation::CommitResponse),
     DiscardResponse(discard_response::mutation::DiscardResponse),
+    ChangeStepCondition(change_step_condition::mutation::ChangeStepCondition),
+    ChangeFormSetting(change_form_setting::mutation::ChangeFormSetting),
 }
 //#endregion 🔖️FormMutation
 
@@ -67,9 +73,9 @@ pub fn inverse_form_mutation(spec: &FormsSnapshot, mutation: &FormMutation) -> R
 pub fn question_edit_mutations(step_id: &str, before: &FormQuestion, after: &FormQuestion) -> Vec<FormMutation> {
     use crate::mutations::change_block_field::mutation::{BlockField, ChangeBlockField};
     if before.id != after.id || before.kind != after.kind {
-        return vec![FormMutation::ReplaceBlock(crate::mutations::replace_block::mutation::ReplaceBlock { step_id: step_id.to_string(), block: after.clone() })];
+        return vec![FormMutation::ReplaceBlock(crate::mutations::replace_block::mutation::ReplaceBlock { step_id: step_id.to_string(), block: after.clone(), expected: None })];
     }
-    BlockField::changes(before, after).into_iter().map(|change| FormMutation::ChangeBlockField(ChangeBlockField { block_id: after.id.clone(), change })).collect()
+    BlockField::changes(before, after).into_iter().map(|change| FormMutation::ChangeBlockField(ChangeBlockField { block_id: after.id.clone(), change, expected: None })).collect()
 }
 
 /// ✏️ Locates `question_id` in `spec`, applies `mutate` to a clone, and returns the [`question_edit_mutations`] that record
@@ -88,7 +94,7 @@ pub fn update_block_operations(spec: &FormsSnapshot, question_id: &str, mutate: 
 /// exhaustive `mutate-*` case measures itself against (5 step kinds, 5 block kinds and the document title). The framework never
 /// parses Rust, so `kinds_match_the_enum_and_the_catalog` below is what keeps this list honest
 /// against both the enum and the committed catalog.
-pub const KINDS: &[&str] = &["create-step", "delete-step", "reorder-step", "rename-step", "change-step-description", "create-block", "delete-block", "move-block-to-step", "replace-block", "change-block-field", "change-form-title", "commit-response", "discard-response"];
+pub const KINDS: &[&str] = &["create-step", "delete-step", "reorder-step", "rename-step", "change-step-description", "create-block", "delete-block", "move-block-to-step", "replace-block", "change-block-field", "change-form-title", "commit-response", "discard-response", "change-step-condition", "change-form-setting"];
 
 
 /// ↩️ `mutation`'s own inverse against `base`, as the step LIST `protocol::Mutation::inverse`

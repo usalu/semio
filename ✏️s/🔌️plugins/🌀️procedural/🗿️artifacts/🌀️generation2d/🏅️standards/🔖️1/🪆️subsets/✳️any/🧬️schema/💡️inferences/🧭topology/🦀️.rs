@@ -4,7 +4,7 @@
 //! recomputed wholesale (widget/synapse edits are already coarse-grained mutations).
 
 use crate::snapshot::Generation2dSnapshot;
-use semio_framework_artifact_flow_flow::Widget;
+use crate::{live_synapses, widget_id};
 use semio_framework_value_derive::{FromValue, ToValue};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -22,28 +22,14 @@ pub struct Generation2dTopology {
     pub cycle_free: bool,
 }
 
-/// 🪪️ A `semio_framework_artifact_flow_flow::Widget`'s stable id, across every variant.
-fn widget_id(widget: &Widget) -> &str {
-    match widget {
-        Widget::Neuron { id, .. }
-        | Widget::InputSlider { id, .. }
-        | Widget::InputNote { id, .. }
-        | Widget::InputImage { id, .. }
-        | Widget::Variable { id, .. }
-        | Widget::OutputPreview { id, .. }
-        | Widget::OutputAction { id, .. }
-        | Widget::OutputExport { id, .. }
-        | Widget::Cluster { id, .. } => id,
-    }
-}
-
 /// 🧭️ Computes `topology` from a generation2d snapshot's `fixture.widgets`/`fixture.synapses` via
-/// Kahn's algorithm: widgets are nodes, synapses (`from` → `to`) are directed edges.
+/// Kahn's algorithm: widgets are nodes, synapses (`from` → `to`) whose two ends are widgets are directed edges.
 pub fn compute_generation2d_topology(snapshot: &Generation2dSnapshot) -> Generation2dTopology {
     let widget_ids: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|w| widget_id(w).to_string()).collect();
     let mut adjacency: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut in_degree: BTreeMap<String, u32> = widget_ids.iter().map(|id| (id.clone(), 0)).collect();
-    for synapse in &snapshot.host_snapshot.synapses {
+    let synapses: Vec<_> = live_synapses(&snapshot.host_snapshot).collect();
+    for synapse in &synapses {
         adjacency.entry(synapse.from.clone()).or_default().push(synapse.to.clone());
         if let Some(degree) = in_degree.get_mut(&synapse.to) {
             *degree += 1;
@@ -76,6 +62,6 @@ pub fn compute_generation2d_topology(snapshot: &Generation2dSnapshot) -> Generat
 
     let cycle_free = order.len() == widget_ids.len();
     let depth = depth_of.values().copied().max().unwrap_or(0);
-    Generation2dTopology { node_count: widget_ids.len() as u32, edge_count: snapshot.host_snapshot.synapses.len() as u32, topo_order: if cycle_free { order } else { Vec::new() }, depth: if cycle_free { depth } else { 0 }, cycle_free }
+    Generation2dTopology { node_count: widget_ids.len() as u32, edge_count: synapses.len() as u32, topo_order: if cycle_free { order } else { Vec::new() }, depth: if cycle_free { depth } else { 0 }, cycle_free }
 }
 //#endregion 🔖️Topology

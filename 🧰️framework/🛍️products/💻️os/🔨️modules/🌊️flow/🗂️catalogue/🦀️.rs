@@ -264,20 +264,75 @@ pub fn flow_builtin_translations() -> FlowTranslations {
     translations
 }
 
-/// 🪟️ The installed extension surfaces after the one that carries [`flow_builtin_translations`], as every surface that names a
-/// node or a palette row reads them.
+static PRESENTED_TRANSLATIONS: std::sync::Mutex<Option<std::sync::Arc<FlowTranslations>>> = std::sync::Mutex::new(None);
+
+/// 📨️ Takes the extension words a canvas was handed with its operator table: a canvas process installs no manifests.
+pub fn present_flow_translations(translations: FlowTranslations) {
+    let mut presented = PRESENTED_TRANSLATIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if presented.as_deref() != Some(&translations) {
+        *presented = Some(std::sync::Arc::new(translations));
+    }
+}
+
+/// 🪟️ The surface that carries [`flow_builtin_translations`], the installed extension surfaces and the handed words, as every
+/// surface that names a node or a palette row reads them.
 pub fn flow_text_surfaces() -> std::sync::Arc<Vec<FlowExtensionSurface>> {
     type Surfaces = std::sync::Arc<Vec<FlowExtensionSurface>>;
-    static BUILT: std::sync::Mutex<Option<(Surfaces, Surfaces)>> = std::sync::Mutex::new(None);
+    type Handed = Option<std::sync::Arc<FlowTranslations>>;
+    static BUILT: std::sync::Mutex<Option<(Surfaces, Handed, Surfaces)>> = std::sync::Mutex::new(None);
     let installed = flow_extension_surfaces();
+    let handed = PRESENTED_TRANSLATIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     let mut built = BUILT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, surfaces)) = built.as_ref().filter(|(from, _)| std::sync::Arc::ptr_eq(from, &installed)) {
+    if let Some((_, _, surfaces)) = built.as_ref().filter(|(from, words, _)| std::sync::Arc::ptr_eq(from, &installed) && words.as_ref().map(std::sync::Arc::as_ptr) == handed.as_ref().map(std::sync::Arc::as_ptr)) {
         return surfaces.clone();
     }
     let builtin = FlowExtensionSurface { id: "flow".into(), name: "Flow".into(), translations: flow_builtin_translations(), ..Default::default() };
-    let surfaces: Surfaces = std::sync::Arc::new(std::iter::once(builtin).chain(installed.iter().cloned()).collect());
-    *built = Some((installed, surfaces.clone()));
+    let presented = handed.as_ref().map(|words| FlowExtensionSurface { id: "presented".into(), translations: words.as_ref().clone(), ..Default::default() });
+    let surfaces: Surfaces = std::sync::Arc::new(std::iter::once(builtin).chain(installed.iter().cloned()).chain(presented).collect());
+    *built = Some((installed, handed, surfaces.clone()));
     surfaces
+}
+
+/// 🔤️ Writes every section title, row name and row summary in `language`, by the keys of [`flow_builtin_translations`]; a
+/// section without its own words takes the group all its rows share. A text no surface has stays.
+pub fn localize_flow_catalogue_sections(sections: &mut [CatalogueSection], surfaces: &[FlowExtensionSurface], language: &str) {
+    for section in sections {
+        localize_entry(&section.id, &mut section.title, &mut section.items, surfaces, language);
+        localize_groups(&mut section.groups, surfaces, language);
+    }
+}
+
+fn localize_groups(groups: &mut [CatalogueGroup], surfaces: &[FlowExtensionSurface], language: &str) {
+    for group in groups {
+        localize_entry(&group.id, &mut group.title, &mut group.items, surfaces, language);
+        localize_groups(&mut group.groups, surfaces, language);
+    }
+}
+
+fn localize_entry(id: &str, title: &mut String, items: &mut [CatalogueItem], surfaces: &[FlowExtensionSurface], language: &str) {
+    let words = |key: &str| surfaces.iter().find_map(|surface| surface.translations.get(key));
+    let said = |text: Option<&FlowText>| {
+        text.and_then(|text| match language {
+            "en" => Some(text.en.clone()),
+            "de" => Some(text.de.clone()),
+            _ => None,
+        })
+    };
+    let key = |item: &CatalogueItem| item.neuron_kind.clone().or_else(|| item.format.as_ref().map(|format| format!("{}:{format}", item.kind))).unwrap_or_else(|| item.kind.clone());
+    let groups: Vec<Option<String>> = items.iter().map(|item| said(words(&key(item)).and_then(|found| found.group.as_ref()))).collect();
+    let shared = groups.first().cloned().flatten().filter(|first| groups.iter().all(|group| group.as_ref() == Some(first)));
+    if let Some(found) = said(words(&format!("section:{id}")).and_then(|found| found.name.as_ref())).or(shared) {
+        *title = found;
+    }
+    for item in items {
+        let found = words(&key(item));
+        if let Some(name) = said(found.and_then(|found| found.name.as_ref())) {
+            item.name = name;
+        }
+        if let Some(summary) = said(found.and_then(|found| found.summary.as_ref())) {
+            item.summary = summary;
+        }
+    }
 }
 
 /// 🛍️ The APP-STATIC catalogue payload: every registered operator's wire record plus the palette

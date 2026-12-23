@@ -59,8 +59,8 @@ pub use protocol::io::{DiffBinary, DiffCodec, DiffText, OpBinary, OpText};
 pub use crate::format::{FrameCursor, RecordFrame, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions};
 pub use crate::format::retained::RetainedSprLimits;
 pub use crate::history::{
-    decode_history, decode_history_observed, encode_history, frontier_delta, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryLog, HistoryMessage, HistoryOpMeta,
-    HistoryEdits, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, REC_COMPOSITION, REC_TRANSITION,
+    decode_history, decode_history_observed, encode_history, encode_history_sealed, frontier_delta, compacted_history, history_head, history_head_due, history_head_record, history_head_tail, history_tail, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryHead, HistorySeal, HistoryLog, HistoryMessage, HistoryOpMeta,
+    HistoryEdits, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, HISTORY_HEAD_MAXIMUM_LATER_EDITS, REC_COMPOSITION, REC_HEAD, REC_TRANSITION,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use crate::io::{compact, recover_file, CompactOptions, HistoryFile, KeepSnapshots, ResumeState, TailFollower};
@@ -101,11 +101,11 @@ pub use crate::command::mutation_fixture_ops;
 pub use protocol::{MutationAdmission, MutationMessageLedgerRetirement};
 pub use crate::conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ReplayReport};
 pub use crate::wire::{
-    borrow_presence_metadata, BorrowedPresenceMetadata, BorrowedPresenceInteraction, BorrowedPresenceDomain, BorrowedPresenceStrings, decode_client_frame, decode_presence_peer, decode_server_frame, encode_client_frame, encode_presence_peer, encode_server_frame, AckStage, ApplyOutcome, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView,
+    borrow_presence_metadata, BorrowedPresenceMetadata, BorrowedPresenceInteraction, BorrowedPresenceDomain, BorrowedPresenceStrings, decode_client_frame, decode_presence_peer, decode_server_frame, encode_client_frame, encode_presence_peer, encode_server_frame, AckStage, ApplyOutcome, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView, PRESENCE_PEER_WIRE_LIMITS_V1,
     ServerFrame,
 };
 pub use crate::wire::LOCAL_ACTOR_ID;
-pub use protocol::{ImageReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
+pub use protocol::{BlobReference, ByteReference, ImageReference, StoredReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 pub use {crate::wire::read_f64, crate::wire::read_str, crate::wire::read_varint_u64, crate::wire::write_f64, crate::wire::write_str, crate::wire::write_varint_u64, crate::wire::ActorId, crate::wire::ArtifactId, crate::wire::ArtifactVersion, crate::wire::HybridLogicalTimestamp, crate::wire::MergePolicy, crate::wire::MutationId, crate::wire::PayloadHash, crate::wire::SchemaId, crate::wire::SchemaVersion, crate::wire::UndoPolicy};
 use semio_framework_schema_state::StateClass;
 //#endregion 🔖️Reexports

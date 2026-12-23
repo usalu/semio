@@ -16,7 +16,10 @@
     "pinned": {
       "allOf": [{ "$ref": "#/definitions/record" }],
       "required": ["holders"],
-      "properties": { "holders": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true } }
+      "properties": {
+        "holders": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true },
+        "unreferencedAt": { "type": "number" }
+      }
     },
     "cached": {
       "allOf": [{ "$ref": "#/definitions/record" }],

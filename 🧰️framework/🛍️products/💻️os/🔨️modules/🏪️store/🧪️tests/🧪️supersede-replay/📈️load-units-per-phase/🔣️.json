@@ -1,9 +1,10 @@
 {
   "edits": [0, 3, 50, 500],
+  "headAgainstReplay": [3, 50],
   "headOpening": { "edits": [50, 500], "growthBound": 2.0 },
   "foldPerEditGrowthBound": 1.5,
   "grants": {
-    "oneItem": { "items": 1, "copyBytes": 65536, "capacityBytes": 1048576, "releaseBytes": 1048576, "depth": 128 },
+    "minimum": { "items": 16, "copyBytes": 65536, "capacityBytes": 1048576, "releaseBytes": 1048576, "depth": 128 },
     "production": { "items": 4096, "copyBytes": 1048576, "capacityBytes": 16777216, "releaseBytes": 1048576, "depth": 4096 }
   }
 }

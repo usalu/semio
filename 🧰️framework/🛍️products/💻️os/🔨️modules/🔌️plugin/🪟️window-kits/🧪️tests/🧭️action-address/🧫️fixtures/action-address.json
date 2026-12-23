@@ -1,0 +1,569 @@
+{
+ "app": {
+  "id": "s.note.note@1/*#editor",
+  "role": "editor",
+  "dialect": {
+   "artifactKind": "s.note.note",
+   "standard": "1",
+   "subset": "*"
+  },
+  "label": {
+   "native": {
+    "en": "Editor",
+    "de": "Editor"
+   },
+   "reuse": {
+    "en": "Editor",
+    "de": "Editor"
+   }
+  },
+  "breadcrumb": [],
+  "iconId": "note",
+  "controllerId": "s.note.note@1/*#editor",
+  "modes": [
+   {
+    "id": "edit",
+    "label": {
+     "native": {
+      "en": "Edit",
+      "de": "Bearbeiten"
+     },
+     "reuse": {
+      "en": "Edit",
+      "de": "Bearbeiten"
+     }
+    },
+    "iconId": "pencil",
+    "tools": [],
+    "commands": []
+   }
+  ],
+  "defaultModeId": "edit",
+  "windowKinds": [
+   {
+    "id": "note-composite",
+    "label": {
+     "native": {
+      "en": "Canvas",
+      "de": "Zeichenfläche"
+     },
+     "reuse": {
+      "en": "Canvas",
+      "de": "Zeichenfläche"
+     }
+    },
+    "bodyKey": "note.play.composite",
+    "surfaceKind": "ink-canvas",
+    "iconId": "pen-tool",
+    "options": {
+     "measures": [
+      {
+       "kind": "group",
+       "id": "note-measures.camera",
+       "label": "Camera",
+       "defaultOpen": true,
+       "children": [
+        {
+         "kind": "slider",
+         "id": "note-measures.zoom",
+         "label": "Zoom",
+         "value": 1.0,
+         "min": 0.1,
+         "max": 8.0,
+         "step": 0.05,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setCameraZoom"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "group",
+       "id": "note-measures.grid",
+       "label": "Grid",
+       "defaultOpen": true,
+       "children": [
+        {
+         "kind": "toggle",
+         "id": "note-measures.grid-visible",
+         "iconId": "layout-grid",
+         "label": "Show grid",
+         "pressed": true,
+         "text": null,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setGridVisible"
+         }
+        },
+        {
+         "kind": "slider",
+         "id": "note-measures.grid-spacing",
+         "label": "Spacing",
+         "value": 32.0,
+         "min": 8.0,
+         "max": 256.0,
+         "step": 4.0,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setGridSpacing"
+         }
+        },
+        {
+         "kind": "slider",
+         "id": "note-measures.grid-subdivisions",
+         "label": "Subdivisions",
+         "value": 4.0,
+         "min": 1.0,
+         "max": 16.0,
+         "step": 1.0,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setGridSubdivisions"
+         }
+        },
+        {
+         "kind": "slider",
+         "id": "note-measures.grid-opacity",
+         "label": "Opacity",
+         "value": 0.35,
+         "min": 0.05,
+         "max": 1.0,
+         "step": 0.05,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setGridOpacity"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "group",
+       "id": "note-measures.snap",
+       "label": "Snap",
+       "defaultOpen": false,
+       "children": [
+        {
+         "kind": "toggle",
+         "id": "note-measures.snap-enabled",
+         "iconId": "magnet",
+         "label": "Snap to grid",
+         "pressed": false,
+         "text": null,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setSnapEnabled"
+         }
+        },
+        {
+         "kind": "slider",
+         "id": "note-measures.snap-spacing",
+         "label": "Snap spacing",
+         "value": 8.0,
+         "min": 1.0,
+         "max": 128.0,
+         "step": 1.0,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setSnapGridSpacing"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "group",
+       "id": "note-utility-options-pencil",
+       "label": "Pencil width",
+       "defaultOpen": true,
+       "activeUtilityId": "pencil",
+       "children": [
+        {
+         "kind": "slider",
+         "id": "note-measures.pencil-width",
+         "label": "Pencil width",
+         "value": 3.0,
+         "min": 1.0,
+         "max": 24.0,
+         "step": 1.0,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setPencilWidth"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "group",
+       "id": "note-utility-options-eraserStroke",
+       "label": "Eraser radius",
+       "defaultOpen": true,
+       "activeUtilityId": "eraserStroke",
+       "children": [
+        {
+         "kind": "slider",
+         "id": "note-measures.eraser-radius-eraserStroke",
+         "label": "Eraser radius",
+         "value": 12.0,
+         "min": 4.0,
+         "max": 48.0,
+         "step": 1.0,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setEraserRadius"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "group",
+       "id": "note-utility-options-eraserPoint",
+       "label": "Eraser radius",
+       "defaultOpen": true,
+       "activeUtilityId": "eraserPoint",
+       "children": [
+        {
+         "kind": "slider",
+         "id": "note-measures.eraser-radius-eraserPoint",
+         "label": "Eraser radius",
+         "value": 12.0,
+         "min": 4.0,
+         "max": 48.0,
+         "step": 1.0,
+         "onChange": {
+          "controllerId": "s.note.note@1/*#editor",
+          "action": "setEraserRadius"
+         }
+        }
+       ]
+      }
+     ],
+     "engagement": {
+      "kind": "none"
+     }
+    },
+    "actions": [
+     {
+      "id": "setCameraZoom",
+      "label": {
+       "native": {
+        "en": "Set Camera Zoom",
+        "de": "Kamerazoom festlegen"
+       },
+       "reuse": {
+        "en": "Set Camera Zoom",
+        "de": "Kamerazoom festlegen"
+       }
+      },
+      "kind": "view",
+      "iconId": "eye",
+      "args": [
+       {
+        "id": "value",
+        "label": {
+         "native": {
+          "en": "Zoom",
+          "de": "Zoom"
+         },
+         "reuse": {
+          "en": "Zoom",
+          "de": "Zoom"
+         }
+        },
+        "schema": {
+         "kind": "number",
+         "integer": false
+        },
+        "required": true
+       }
+      ],
+      "inPalette": false,
+      "semantics": {
+       "effects": {
+        "reads": [
+         "config:{self}"
+        ],
+        "external": false,
+        "destructive": false,
+        "reversible": false
+       },
+       "policy": {
+        "scopes": [
+         "artifacts.read",
+         "shell.observe"
+        ],
+        "approval": "never"
+       },
+       "execution": {
+        "preview": "none",
+        "undo": {
+         "kind": "none"
+        },
+        "idempotency": "none",
+        "expectedRevision": false,
+        "cancellable": true,
+        "class": "interactive",
+        "interactiveJob": "migrated"
+       }
+      }
+     }
+    ],
+    "utilities": [],
+    "interactions": [],
+    "capabilities": []
+   },
+   {
+    "id": "note-navigator",
+    "label": {
+     "native": {
+      "en": "Navigator",
+      "de": "Navigator"
+     },
+     "reuse": {
+      "en": "Navigator",
+      "de": "Navigator"
+     }
+    },
+    "bodyKey": "note.play.navigator",
+    "surfaceKind": "ink-canvas",
+    "iconId": "focus",
+    "options": {
+     "measures": [
+      {
+       "kind": "slider",
+       "id": "note-navigator-measures.zoom",
+       "label": "Zoom",
+       "value": 1.0,
+       "min": 0.05,
+       "max": 2.0,
+       "step": 0.05,
+       "onChange": {
+        "controllerId": "s.note.note@1/*#editor",
+        "action": "setCameraZoom"
+       }
+      },
+      {
+       "kind": "toggle",
+       "id": "note-navigator-measures.grid-visible",
+       "iconId": "layout-grid",
+       "label": "Show grid",
+       "pressed": true,
+       "text": null,
+       "onChange": {
+        "controllerId": "s.note.note@1/*#editor",
+        "action": "setGridVisible"
+       }
+      }
+     ],
+     "engagement": {
+      "kind": "none"
+     }
+    },
+    "actions": [],
+    "utilities": [],
+    "interactions": [],
+    "capabilities": []
+   }
+  ],
+  "actions": [
+   {
+    "id": "setCamera",
+    "label": {
+     "native": {
+      "en": "Set Camera",
+      "de": "Kamera festlegen"
+     },
+     "reuse": {
+      "en": "Set Camera",
+      "de": "Kamera festlegen"
+     }
+    },
+    "kind": "view",
+    "iconId": "camera",
+    "args": [],
+    "inPalette": false,
+    "semantics": {
+     "effects": {
+      "reads": [
+       "config:{self}"
+      ],
+      "external": false,
+      "destructive": false,
+      "reversible": false
+     },
+     "policy": {
+      "scopes": [
+       "artifacts.read",
+       "shell.observe"
+      ],
+      "approval": "never"
+     },
+     "execution": {
+      "preview": "none",
+      "undo": {
+       "kind": "none"
+      },
+      "idempotency": "none",
+      "expectedRevision": false,
+      "cancellable": true,
+      "class": "interactive",
+      "interactiveJob": "migrated"
+     }
+    }
+   },
+   {
+    "id": "engagementSubmit",
+    "label": {
+     "native": {
+      "en": "Engagement Submit",
+      "de": "Eingabe bestätigen"
+     },
+     "reuse": {
+      "en": "Engagement Submit",
+      "de": "Eingabe bestätigen"
+     }
+    },
+    "kind": "mutation",
+    "iconId": "sparkles",
+    "args": [],
+    "inPalette": false,
+    "semantics": {
+     "effects": {
+      "writes": [
+       "artifact:{self}"
+      ],
+      "external": false,
+      "destructive": false,
+      "reversible": true
+     },
+     "policy": {
+      "scopes": [
+       "artifacts.write"
+      ],
+      "approval": "whenDestructive"
+     },
+     "execution": {
+      "preview": "diff",
+      "undo": {
+       "kind": "inverse"
+      },
+      "idempotency": "none",
+      "expectedRevision": true,
+      "cancellable": true,
+      "class": "interactive",
+      "interactiveJob": "migrated"
+     },
+     "audience": "input"
+    }
+   }
+  ],
+  "panelTabs": [],
+  "keybindings": [],
+  "utilities": [],
+  "tools": [],
+  "commands": [],
+  "interactions": [],
+  "namedLayouts": [],
+  "defaultLayout": {
+   "root": {
+    "kind": "split",
+    "axis": "horizontal",
+    "children": [
+     {
+      "kind": "stack",
+      "size": 0.72,
+      "children": [
+       {
+        "kind": "window",
+        "windowKindId": "note-composite",
+        "title": "Canvas"
+       }
+      ]
+     },
+     {
+      "kind": "stack",
+      "size": 0.28,
+      "children": [
+       {
+        "kind": "window",
+        "windowKindId": "note-navigator",
+        "title": "Navigator"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "terminologies": [],
+  "terminologyBreadcrumbs": {},
+  "tutorials": [],
+  "dialogs": [],
+  "mediaInputs": [],
+  "mediaOutputs": [],
+  "artifactKinds": [],
+  "config": {
+   "fields": []
+  },
+  "commandGrammar": {
+   "variants": []
+  },
+  "io": {
+   "artifactSchema": "note.document",
+   "artifactMediaType": {
+    "class": "data",
+    "form": "value"
+   },
+   "ports": [],
+   "exportFormats": [],
+   "importFormats": [],
+   "artifact": {
+    "id": "",
+    "name": "",
+    "dimension": "",
+    "componentKind": ""
+   }
+  },
+  "faultNotices": []
+ },
+ "rows": [
+  {
+   "scope": "*",
+   "action": "setCamera",
+   "declared": true
+  },
+  {
+   "scope": "*",
+   "action": "engagementSubmit",
+   "declared": true
+  },
+  {
+   "scope": "note-composite",
+   "action": "setCameraZoom",
+   "declared": true
+  },
+  {
+   "scope": "note-composite",
+   "action": "setCamera",
+   "declared": true
+  },
+  {
+   "scope": "note-navigator",
+   "action": "setCameraZoom",
+   "declared": false
+  },
+  {
+   "scope": "note-composite",
+   "action": "nothing",
+   "declared": false
+  },
+  {
+   "scope": "*",
+   "action": "nothing",
+   "declared": false
+  },
+  {
+   "scope": "elsewhere",
+   "action": "setCamera",
+   "declared": false
+  }
+ ]
+}

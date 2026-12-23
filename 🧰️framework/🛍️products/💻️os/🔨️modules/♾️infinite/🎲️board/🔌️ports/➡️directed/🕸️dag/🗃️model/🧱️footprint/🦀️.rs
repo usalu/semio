@@ -60,7 +60,8 @@ pub fn dag_height_for_rows(rows: usize) -> f64 {
 }
 
 fn widest_port(ports: &[IoPortSpec]) -> f64 {
-    ports.iter().filter(|port| port.visible).map(|port| dag_world_text_width(dag_port_short_label(port))).fold(0.0, f64::max)
+    let label = |port: &IoPortSpec| if port.resolved == Some(false) { format!("{} ?", dag_port_short_label(port)) } else { dag_port_short_label(port).to_string() };
+    ports.iter().filter(|port| port.visible).map(|port| dag_world_text_width(&label(port))).fold(0.0, f64::max)
 }
 
 fn carries_value_slot(node: &DagNodeSpec) -> bool {
@@ -90,7 +91,6 @@ fn content_width(node: &DagNodeSpec) -> f64 {
     match &node.kind {
         DagNodeKind::Note { text, .. } => text_width_in_node(text),
         DagNodeKind::Image { .. } | DagNodeKind::Screen { .. } => IMAGE_WIDTH,
-        DagNodeKind::Select { options, .. } => options.iter().map(|option| text_width_in_node(option) + DAG_ICON_SIZE).fold(0.0, f64::max),
         DagNodeKind::Action { label, .. } => text_width_in_node(label) + DAG_ICON_SIZE,
         DagNodeKind::Preview { content, expanded, .. } => match content {
             DagPreviewContent::Empty => 0.0,
@@ -115,11 +115,24 @@ pub fn dag_clamp_node_width(width: f64) -> f64 {
     width.ceil().clamp(DAG_MIN_NODE_WIDTH, DAG_MAX_NODE_WIDTH)
 }
 
+/// 🎛️ World width the control of a node asks for, so its value is not left out: a slider for its widest bound beside a track, a choice or date beside its mark, any other value written by a host.
+fn control_width(node: &DagNodeSpec, facts: Option<&DagNodeFacts>) -> f64 {
+    let marked = |text: &str| text_width_in_node(text) + 2.0 * DAG_CHANNEL_ROW_HEIGHT + DAG_ICON_SIZE;
+    match (facts.and_then(|facts| facts.control.as_ref()), &node.kind) {
+        (Some(control), _) if matches!(control.kind, DagControlKind::Choice | DagControlKind::Date) => marked(&control.value),
+        (Some(control), _) if matches!(control.kind, DagControlKind::Text | DagControlKind::Button) => text_width_in_node(&control.value) + DAG_ICON_SIZE,
+        (None, DagNodeKind::Slider { min, max, step, .. }) => [*min, *max].into_iter().map(|bound| text_width_in_node(&dag_format_number(bound, *step))).fold(0.0, f64::max) + 2.5 * DAG_ICON_SIZE,
+        (None, DagNodeKind::Select { options, .. }) => options.iter().map(|option| marked(option)).fold(0.0, f64::max),
+        _ => 0.0,
+    }
+}
+
 /// 📐️ Width and height of a node in world units.
 pub fn dag_footprint(node: &DagNodeSpec, facts: Option<&DagNodeFacts>) -> (f64, f64) {
     let explode = if matches!(node.kind, DagNodeKind::Cluster { .. }) { DAG_CLUSTER_EXPLODE_HIT_SIZE + DAG_ICON_GAP } else { 0.0 };
     let persistent = facts.and_then(|facts| facts.error.as_ref()).filter(|error| error.persistent).map_or(0.0, |error| text_width_in_node(&error.short));
-    let width = (header_width(&node.name) + explode).max(ports_width(dag_column_world_widths(node))).max(content_width(node)).max(persistent);
+    let title = facts.and_then(|facts| facts.title.as_deref()).unwrap_or(node.name.as_str());
+    let width = (header_width(title) + explode).max(ports_width(dag_column_world_widths(node))).max(content_width(node)).max(control_width(node, facts)).max(persistent);
     (dag_clamp_node_width(width), dag_height_for_rows(dag_port_row_count(node) + dag_body_row_count(node, facts)))
 }
 

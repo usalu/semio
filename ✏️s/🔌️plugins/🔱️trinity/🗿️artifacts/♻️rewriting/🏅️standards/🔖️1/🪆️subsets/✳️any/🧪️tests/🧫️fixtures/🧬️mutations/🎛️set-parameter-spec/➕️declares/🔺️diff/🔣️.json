@@ -1,0 +1,27 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "parameters": {
+      "entries": {
+        "count": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "name": "count",
+              "kind": "number",
+              "default": {
+                "kind": "number",
+                "value": {
+                  "bits": "4000000000000000"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

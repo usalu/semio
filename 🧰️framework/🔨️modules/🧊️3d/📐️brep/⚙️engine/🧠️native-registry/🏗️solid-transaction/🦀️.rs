@@ -310,6 +310,7 @@ pub struct SolidPublication {
     build: Build,
     spline: Option<SplinePayload>,
     open: bool,
+    empty: bool,
 }
 
 macro_rules! entity {
@@ -597,9 +598,20 @@ impl SolidPublication {
         Ok(Self {
             owner, boundary, offsets,
             first_label, handle: handle(next - 1), inserted: Vec::new(),
-            shell_faces: Vec::new(), inner_shells: Vec::new(), build: Build::Journal, spline: None, open: true,
+            shell_faces: Vec::new(), inner_shells: Vec::new(), build: Build::Journal, spline: None, open: true, empty: false,
         })
     }
+
+    /// 🫙️ Opens the empty side of a plane cut: it builds no topology and publishes a compound without solids.
+    pub fn begin_empty(owner: usize, stock: SolidBoundary, labels: &mut LabelSource, handle: impl FnOnce(u64) -> [u8; 64]) -> Result<Self, ValueError> {
+        let mut side = Self::begin(owner, stock, labels, handle)?;
+        side.build = Build::Ready;
+        side.empty = true;
+        Ok(side)
+    }
+
+    /// 🏷️ The label of the empty compound this publication stands for.
+    pub fn empty_label(&self) -> Option<PersistentLabel> { self.empty.then(|| self.label(0)) }
 
     /// 🧵️ Opens a cuboid publication whose original edges and face supports use degree-one NURBS.
     pub fn begin_nurbs_cuboid(owner: usize, primitive: SolidPrimitive, labels: &mut LabelSource, handle: impl FnOnce(u64) -> [u8; 64]) -> Result<Self, ValueError> {
@@ -620,6 +632,7 @@ impl SolidPublication {
     /// 🧭️ Reveals the arena identity and provenance only once its complete boundary is ready.
     pub fn product(&self, owner: usize) -> Result<(SolidId, Option<SolidProvenance>), ValueError> {
         self.check_owner(owner)?;
+        if self.empty { return Err(ValueError::invariant("an empty side has no solid")); }
         if !self.topology_ready() { return Err(ValueError::invariant("solid topology is still unpublished")); }
         let provenance = match &self.boundary {
             SolidBoundary::Analytic(primitive) => Some(SolidProvenance::Primitive(PrimitiveProvenance { primitive: *primitive, preview_first_label: Some(self.first_label), nurbs_cuboid: self.spline.is_some() })),

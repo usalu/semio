@@ -13,7 +13,7 @@ pub fn snapshot<C:NativeSchemaControl>(s:&crate::FormsSnapshot,c:&mut C)->Result
  unique(s.definition.steps.len(),s.definition.steps.iter().map(|s|Ok((0,s.id.as_str()))),c)?;
  let count=s.definition.steps.iter().try_fold(0usize,|n,s|n.checked_add(s.blocks.len()).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms identity count overflow")))?;
  unique(count,s.definition.steps.iter().flat_map(|s|s.blocks.iter().map(|q|Ok((0,q.id.as_str())))),c)?;
- for step in &s.definition.steps{for q in &step.blocks{if let Some(v)=&q.options{unique(v.len(),v.iter().map(|v|Ok((0,v.value.as_str()))),c)?;}if let Some(v)=&q.fields{unique(v.len(),v.iter().map(|v|Ok((0,v.key.as_str()))),c)?;}}}
+ for step in &s.definition.steps{for q in &step.blocks{if let Some(v)=&q.options{unique(v.len(),v.iter().map(|v|Ok((0,v.value.as_str()))),c)?;}if let Some(v)=&q.fields{unique(v.len(),v.iter().map(|v|Ok((0,v.key.as_str()))),c)?;}if let Some(v)=&q.rows{unique(v.len(),v.iter().map(|v|Ok((0,v.value.as_str()))),c)?;}}}
  unique(s.responses.len(),s.responses.iter().map(|r|Ok((0,r.id.as_str()))),c)?;for response in&s.responses{unique(response.answers.len(),response.answers.iter().map(|a|Ok((0,a.question_id.as_str()))),c)?;}Ok(())
 }
 

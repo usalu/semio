@@ -44,6 +44,9 @@ fn charge(cx:&mut StepContext<'_>,retiring:bool,bytes:usize)->Result<bool,Origin
     if (if retiring{cx.retirement_should_yield()}else{cx.should_yield()||cx.is_cancelled()})||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}
     cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
 }
+/// ⏱️ How long one input call keeps decoding before it returns its receipt.
+const INPUT_SLICE_US: u64 = 8_000;
+
 impl OriginalActorInputReceiving {
     /// 🌱️ Construction declares limits but admits no parser, source loan or byte owner.
     pub const fn new(policy:OriginalNativeDecodePolicy,limits:JsonReadLimits)->Self{Self{binding:None,pointer:0,length:0,capture:OriginalCallerReturnPlace::empty(),decoder:ManuallyDrop::new(OriginalJsonOutputSource::new(policy,limits)),input:ManuallyDrop::new(None),outcome:ManuallyDrop::new(None),settlement:ManuallyDrop::new(None),retirement:ManuallyDrop::new(None),event:ManuallyDrop::new(None),job:ManuallyDrop::new(None),job_retirement:ManuallyDrop::new(None),job_id:None,job_frame:None,empty_poll_bytes:empty_poll::select(limits),wake_poll_bytes:wake_poll::select(limits),command_page_poll_bytes:command_page_poll::select(limits),lifecycle_ack_bytes:lifecycle_ack::select(policy,limits),ordinary_open_limits:ordinary_open::select(policy,limits),failed:false,closing:false,returning:false,returned:false}}
@@ -144,17 +147,19 @@ impl OriginalActorInputReceiving {
         self.capture.record_sized_return(address, bytes)?;
         Ok(())
     }
-    /// ⏩️ Drives consecutive paid decoder steps before publishing the enclosing input receipt.
+    /// ⏩️ Drives consecutive paid decoder steps before publishing the enclosing input receipt: a call goes on while input, budget and time remain,
+    /// and ends once the input is settled, a step could move nothing, the caller cancels, or it yields or, having spent work, has spent
+    /// [`INPUT_SLICE_US`] too, with no return claim of its own still unsettled, because a claim is settled by the call that made it.
     pub fn advance_in_turn(&mut self, wire: &[u8], cx: &mut StepContext<'_>) -> Result<InputAdmission, OriginalTurnFailure> {
         if self.closing || cx.original_retirement_active() || self.binding.is_some() && !self.owns_wire(wire) {
             return Err(invalid());
         }
+        let (started, spent) = (cx.now_us(), cx.original_work_units_spent());
         loop {
-            if cx.should_yield() || cx.is_cancelled() { return Ok(InputAdmission::Pending); }
-            let before = cx.original_work_units_spent();
+            if cx.is_cancelled() || !self.capture.is_admitted() && (cx.should_yield() || cx.original_work_units_spent() > spent && started.zip(cx.now_us()).is_some_and(|(start, now)| now.saturating_sub(start) >= INPUT_SLICE_US)) { return Ok(InputAdmission::Pending); }
             let mut decoder_progress = true;
             let admission = self.advance_step((!self.input_returned()).then_some(wire), cx, &mut decoder_progress)?;
-            if admission != InputAdmission::Pending || !decoder_progress || cx.original_work_units_spent() == before {
+            if admission != InputAdmission::Pending || !decoder_progress {
                 return Ok(admission);
             }
         }
@@ -165,7 +170,7 @@ impl OriginalActorInputReceiving {
     }
     fn advance_step(&mut self,wire:Option<&[u8]>,cx:&mut StepContext<'_>,decoder_progress:&mut bool)->Result<InputAdmission,OriginalTurnFailure>{
         self.validate(wire,cx)?;
-        if self.capture.is_admitted(){if !self.capture.settle_return(cx)?{return Ok(InputAdmission::Pending)}if self.returned{return Ok(if self.closing{if self.terminal_is_empty(){InputAdmission::Closed}else{InputAdmission::Pending}}else if self.failed{InputAdmission::Failed}else{InputAdmission::Ready})}return Ok(InputAdmission::Pending)}
+        if self.capture.is_admitted(){if !self.capture.settle_return(cx)?{*decoder_progress=false;return Ok(InputAdmission::Pending)}if self.returned{return Ok(if self.closing{if self.terminal_is_empty(){InputAdmission::Closed}else{InputAdmission::Pending}}else if self.failed{InputAdmission::Failed}else{InputAdmission::Ready})}return Ok(InputAdmission::Pending)}
         if self.returned&&!self.closing{return Ok(if self.failed{InputAdmission::Failed}else{InputAdmission::Ready})}
         if self.binding.is_none(){if !charge(cx,false,std::mem::size_of::<(Option<OriginalSourceBinding>,usize,usize)>())?{return Ok(InputAdmission::Pending)}let wire=wire.ok_or_else(invalid)?;self.binding=Some(OriginalSourceBinding::borrow(cx));self.pointer=wire.as_ptr() as usize;self.length=wire.len();return Ok(InputAdmission::Pending)}
         if self.closing&&(self.job_frame.is_some()||matches!(self.input.as_ref(),Some(ActorInput::Job(_)))){

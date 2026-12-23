@@ -117,7 +117,7 @@ export function registerPreservesCompleteBrowserUiTests(): void {
     expect(() => parseDocumentBackboneMessage(genesis)).toThrow("mutations required");
     expect(() => parseDocumentBackboneMessage(ack)).toThrow("mutations required");
     expect(() => parseDocumentBackboneMessage(trailing)).toThrow("trailing-bytes");
-    expect(() => parseDocumentBackboneMessage(new Uint8Array(262_145))).toThrow("hot byte limit");
+    expect(() => parseDocumentBackboneMessage(new Uint8Array(64 * 1024 * 1024 + 1))).toThrow("hot byte limit");
 
     const malformedFields = encodePackValue({ kind: "send", documentId: "d", clientInstanceId: "12345678-1234-4123-8123-123456789abc", message: { kind: "documentBackbone", message: Array.from(encodeBackboneMessage({ kind: "mutations", envelopes: Uint8Array.of(0) })), legacy: [] } });
     expect(() => decodeBackboneWorkerRequest(new Uint8Array([BACKBONE_WORKER_WIRE_MAGIC, ...malformedFields]))).toThrow("invalid document backbone message");

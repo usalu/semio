@@ -8,7 +8,7 @@ CREATE TABLE semio_presentation_picture (id INTEGER PRIMARY KEY REFERENCES semio
 CREATE TABLE semio_presentation_shape_table (id INTEGER PRIMARY KEY REFERENCES semio_presentation_shape(id));
 CREATE TABLE semio_presentation_shape_table_row (id INTEGER PRIMARY KEY, table_id INTEGER NOT NULL REFERENCES semio_presentation_shape_table(id), ordinal INTEGER NOT NULL);
 CREATE TABLE semio_presentation_shape_table_cell (id INTEGER PRIMARY KEY, row_id INTEGER NOT NULL REFERENCES semio_presentation_shape_table_row(id), ordinal INTEGER NOT NULL, collection_id INTEGER NOT NULL REFERENCES semio_presentation_collection(id));
-CREATE TABLE semio_presentation_placeholder (id INTEGER PRIMARY KEY REFERENCES semio_presentation_shape(id), kind TEXT NOT NULL, other TEXT);
+CREATE TABLE semio_presentation_placeholder (id INTEGER PRIMARY KEY REFERENCES semio_presentation_shape(id), kind TEXT NOT NULL, other TEXT, collection_id INTEGER NOT NULL REFERENCES semio_presentation_collection(id));
 CREATE TABLE semio_presentation_collection (id INTEGER PRIMARY KEY);
 CREATE TABLE semio_presentation_member (id INTEGER PRIMARY KEY, collection_id INTEGER NOT NULL REFERENCES semio_presentation_collection(id), ordinal INTEGER NOT NULL, block_id INTEGER NOT NULL REFERENCES semio_presentation_block(id));
 CREATE TABLE semio_presentation_block (id INTEGER PRIMARY KEY, kind TEXT NOT NULL);

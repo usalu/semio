@@ -1,3 +1,9 @@
-; abnf stdio.json diff
-document = payload
-payload = *OCTET
+; abnf forms.forms diff: one wire value holding the sparse edit record, node grammar as for the mutations
+document = symbol-count *symbol field-count field-id tag-value node
+symbol-count = varint
+symbol = varint *OCTET
+field-count = %x01
+field-id = %x01
+tag-value = %x11
+node = 1*OCTET
+varint = *%x80-FF %x00-7F

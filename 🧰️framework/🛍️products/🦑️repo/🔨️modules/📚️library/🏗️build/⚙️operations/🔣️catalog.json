@@ -2529,8 +2529,8 @@
           "description": { "en": "Ask one worker what leaked disk images it would remove and how much that frees, without removing anything.", "de": "Fragt einen Worker, welche verwaisten Disk-Images er entfernen würde und wie viel das freigibt, ohne etwas zu entfernen." }
         },
         {
-          "command": "repo fleet collect --all --what=ticket-output,overlays --no-wait",
-          "description": { "en": "Ask every worker to sweep its idle ticket output and old overlays and return at once with the request ids.", "de": "Bittet jeden Worker, seine ruhende Ticket-Ausgabe und alte Overlays zu bereinigen, und kehrt sofort mit den Anfrage-Ids zurück." }
+          "command": "repo fleet collect --all --what=ticket-output --no-wait",
+          "description": { "en": "Ask every worker to sweep its idle ticket output and return at once with the request ids.", "de": "Bittet jeden Worker, seine ruhende Ticket-Ausgabe zu bereinigen, und kehrt sofort mit den Anfrage-Ids zurück." }
         },
         {
           "command": "repo fleet mesh reach",

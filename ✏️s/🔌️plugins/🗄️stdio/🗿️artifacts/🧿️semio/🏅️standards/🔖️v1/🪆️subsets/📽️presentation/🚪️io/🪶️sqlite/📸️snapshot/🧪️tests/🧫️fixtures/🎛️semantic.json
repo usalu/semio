@@ -57,7 +57,8 @@
                 },
                 "kind": {
                   "kind": "title"
-                }
+                },
+                "blocks": []
               }
             ]
           }
@@ -94,7 +95,8 @@
                 },
                 "kind": {
                   "kind": "title"
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "placeholder",
@@ -116,7 +118,8 @@
                 },
                 "kind": {
                   "kind": "subtitle"
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "placeholder",
@@ -138,7 +141,8 @@
                 },
                 "kind": {
                   "kind": "body"
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "placeholder",
@@ -160,7 +164,8 @@
                 },
                 "kind": {
                   "kind": "footer"
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "placeholder",
@@ -182,7 +187,8 @@
                 },
                 "kind": {
                   "kind": "slideNumber"
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "placeholder",
@@ -204,7 +210,8 @@
                 },
                 "kind": {
                   "kind": "dateTime"
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "placeholder",
@@ -227,7 +234,8 @@
                 "kind": {
                   "kind": "other",
                   "value": ""
-                }
+                },
+                "blocks": []
               },
               {
                 "shapeKind": "textBox",

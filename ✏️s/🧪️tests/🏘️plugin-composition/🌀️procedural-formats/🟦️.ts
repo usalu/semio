@@ -405,12 +405,31 @@ export function polygonMeshFromPly(source: PlySnapshot): PolygonMesh {
   return parsePolygonMesh(JSON.stringify(polygon));
 }
 
+/** 🕳️ Whether some edge of the welded surface does not border exactly two triangles, so it cannot bound a solid. */
+function isOpenSurface(mesh: PreparedMesh): boolean {
+  const corners = new Map<string, number>(), uses = new Map<string, number>();
+  const corner = (index: number) => {
+    const key = [0, 1, 2].map(axis => Math.round(mesh.positions[index * 3 + axis] / 1e-6)).join(",");
+    if (!corners.has(key)) corners.set(key, corners.size);
+    return corners.get(key)!;
+  };
+  for (let face = 0; face < mesh.indices.length; face += 3) {
+    const triangle = [0, 1, 2].map(offset => corner(mesh.indices[face + offset]));
+    if (new Set(triangle).size < 3) continue;
+    for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
+      const edge = [triangle[from], triangle[to]].sort((a, b) => a - b).join("-");
+      uses.set(edge, (uses.get(edge) ?? 0) + 1);
+    }
+  }
+  return [...uses.values()].some(count => count !== 2);
+}
+
 /** 📤️ Lists surface properties the selected interchange codec cannot retain. */
 export function meshFormatDiagnostics(meshes: readonly PreparedMesh[], format: string): { code: string; labels: { en: string; de: string } }[] {
-  const capabilities: Record<string, readonly string[]> = { gltf: ["normal", "uv", "color", "material", "texture", "custom"], obj: ["normal", "uv"], ply: ["normal", "uv", "color"], stl: [], las: ["color"], dwg: [], txt: ["normal", "uv", "color", "material", "texture", "custom"] };
+  const capabilities: Record<string, readonly string[]> = { gltf: ["normal", "uv", "color", "material", "texture", "custom"], glb: ["normal", "uv", "color", "material", "texture", "custom"], png: ["color", "material"], dxf: [], step: [], json: ["normal", "uv", "color", "material", "texture", "custom"], obj: ["normal", "uv"], ply: ["normal", "uv", "color"], stl: [], las: ["color"], dwg: [], txt: ["normal", "uv", "color", "material", "texture", "custom"] };
   const supported = capabilities[format];
   if (!supported) throw new Error(`unknown mesh export format '${format}'`);
-  if (format === "txt") return [];
+  if (format === "txt" || format === "json") return [];
   const present = new Set<string>();
   for (const mesh of meshes) {
     if (mesh.normals?.length) present.add("normal");
@@ -423,7 +442,7 @@ export function meshFormatDiagnostics(meshes: readonly PreparedMesh[], format: s
   const labels: Record<string, [string, string]> = { normal: ["Authored normals", "Erstellte Normalen"], uv: ["UV coordinates", "UV-Koordinaten"], color: ["Vertex colors", "Knotenfarben"], material: ["Material assignments and properties", "Materialzuweisungen und Eigenschaften"], texture: ["Texture images and bindings", "Texturbilder und Verknüpfungen"], custom: ["Custom attributes", "Benutzerdefinierte Attribute"] };
   const output = ["normal", "uv", "color", "material", "texture", "custom"].filter(code => present.has(code) && !supported.includes(code)).map(code => ({ code, labels: { en: `${labels[code][0]} will not be retained by ${format.toUpperCase()}. The Semio Text document retains the editable data.`, de: `${labels[code][1]} bleiben in ${format.toUpperCase()} nicht erhalten. Das Semio-Text-Dokument erhält die bearbeitbaren Daten.` } }));
   const add = (code: string, en: string, de: string) => output.push({ code, labels: { en, de } });
-  for (const semantic of ["normal", "uv", "color", "material"] as const) if (format !== "gltf" && supported.includes(semantic) && meshes.some(mesh => Object.values(mesh.attributes ?? {}).filter(attribute => attribute.semantic === semantic).length > 1)) add(`multiple-${semantic}`, `${format.toUpperCase()} retains one ${semantic} channel. Additional sets remain in the Semio Text document.`, `${format.toUpperCase()} erhält einen ${semantic}-Kanal. Zusätzliche Sätze bleiben im Semio-Text-Dokument.`);
+  for (const semantic of ["normal", "uv", "color", "material"] as const) if (format !== "gltf" && format !== "glb" && supported.includes(semantic) && meshes.some(mesh => Object.values(mesh.attributes ?? {}).filter(attribute => attribute.semantic === semantic).length > 1)) add(`multiple-${semantic}`, `${format.toUpperCase()} retains one ${semantic} channel. Additional sets remain in the Semio Text document.`, `${format.toUpperCase()} erhält einen ${semantic}-Kanal. Zusätzliche Sätze bleiben im Semio-Text-Dokument.`);
   if (["stl", "ply", "las", "dwg"].includes(format) && meshes.length > 1) add("part-grouping", "This format combines surface parts and their identities. The editable graph retains each part.", "Dieses Format verbindet Oberflächenteile und ihre Kennungen. Der bearbeitbare Graph erhält jedes Teil.");
   if (format === "las" && meshes.some(mesh => mesh.indices.length)) add("topology", "LAS exports points and cannot retain face connectivity.", "LAS exportiert Punkte und kann die Flächenverbindungen nicht erhalten.");
   const colors = meshes.flatMap(mesh => {
@@ -432,6 +451,12 @@ export function meshFormatDiagnostics(meshes: readonly PreparedMesh[], format: s
     const width = mesh.colors?.length === mesh.positions.length / 3 * 4 ? 4 : 3;
     return Array.from({ length: (mesh.colors?.length ?? 0) / width }, (_, index) => mesh.colors!.slice(index * width, index * width + width));
   });
+  if (format === "png" && meshes.length) add("picture", "PNG holds one fixed isometric picture of the surfaces and cannot be imported back as geometry.", "PNG enthält ein festes isometrisches Bild der Flächen und kann nicht wieder als Geometrie importiert werden.");
+  if (format === "dxf" && meshes.length > 1) add("part-identity", "DXF keeps each surface part as its own layer under a shortened name.", "DXF erhält jedes Oberflächenteil als eigene Ebene mit gekürztem Namen.");
+  if (format === "step" && meshes.length) {
+    add("facets", "STEP holds one flat face per triangle and no part names.", "STEP enthält eine ebene Fläche je Dreieck und keine Teilenamen.");
+    if (meshes.some(isOpenSurface)) add("open-surface", "STEP needs closed surfaces. An open part stops the export; OBJ, STL and PLY keep it.", "STEP braucht geschlossene Oberflächen. Ein offenes Teil verhindert den Export; OBJ, STL und PLY erhalten es.");
+  }
   const levels = format === "ply" ? 255 : format === "las" ? 65535 : 0;
   if (levels && colors.some(color => color.slice(0, format === "las" ? 3 : 4).some(value => Math.abs(value - Math.round(value * levels) / levels) > 1e-8))) add("color-precision", `${format.toUpperCase()} rounds color channels to ${format === "ply" ? 8 : 16} bits.`, `${format.toUpperCase()} rundet Farbkanäle auf ${format === "ply" ? 8 : 16} Bit.`);
   if (format === "las" && colors.some(color => color.length === 4 && color[3] !== 1)) add("color-alpha", "LAS cannot retain color transparency.", "LAS kann die Farbtransparenz nicht erhalten.");

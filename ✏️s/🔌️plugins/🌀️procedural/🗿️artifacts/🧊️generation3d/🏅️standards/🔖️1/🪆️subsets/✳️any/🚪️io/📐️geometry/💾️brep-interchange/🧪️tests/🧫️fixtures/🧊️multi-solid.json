@@ -1,0 +1,14 @@
+{
+  "boxes": [
+    {
+      "size": 1,
+      "offset": 0
+    },
+    {
+      "size": 2,
+      "offset": 5
+    }
+  ],
+  "solids": 2,
+  "volume": 9
+}

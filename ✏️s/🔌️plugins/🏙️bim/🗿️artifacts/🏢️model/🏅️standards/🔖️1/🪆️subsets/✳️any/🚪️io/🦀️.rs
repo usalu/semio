@@ -7,6 +7,10 @@
 
 #[path = "📤️export/🦀️.rs"]
 pub mod export;
+#[path = "📥️import/🦀️.rs"]
+pub mod import;
+#[path = "📐️drawing/🦀️.rs"]
+pub mod drawing;
 #[path = "📄️natural-file/🦀️.rs"]
 pub mod natural;
 
@@ -38,19 +42,23 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         ENTRIES
             .get_or_init(|| {
                 vec![
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ModelIntoIfc2x3>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::ModelIntoIfc4>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::io::export::gltf::ModelIntoGlb>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::ModelIntoSvg>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, export::csv::ModelIntoCsv>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_wall_geometry::standards::v1::subsets::any::io::export::json::ModelIntoJson>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::ModelIntoSheetsPdf>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_gbxml::standards::v1::subsets::any::io::export::gbxml::ModelIntoGbxml>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::ModelIntoEnergy>(BIM_MODEL_DIALECT),
-                    serializer_entry::<ModelSnapshot, bcf::ModelIntoBcf>(BIM_MODEL_DIALECT),
-                    deserializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::Ifc2x3IntoModel>(BIM_MODEL_DIALECT),
-                    deserializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::Ifc4IntoModel>(BIM_MODEL_DIALECT),
-                    deserializer_entry::<ModelSnapshot, bcf::BcfIntoModel>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::serializer::ModelIntoIfc2x3>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::serializer::ModelIntoIfc4>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::io::export::gltf::serializer::ModelIntoGlb>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::serializer::ModelIntoSvg>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, export::csv::serializer::ModelIntoCsv>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, export::json_model::ModelIntoJson>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, export::xlsx::ModelIntoXlsx>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, export::dxf::ModelIntoDxf>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, export::dwg::ModelIntoDwg>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::serializer::ModelIntoSheetsPdf>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_gbxml::standards::v1::subsets::any::io::export::gbxml::serializer::ModelIntoGbxml>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::serializer::ModelIntoEnergy>(BIM_MODEL_DIALECT),
+                    serializer_entry::<ModelSnapshot, bcf::serializer::ModelIntoBcf>(BIM_MODEL_DIALECT),
+                    deserializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::deserializer_ifc2x3::Ifc2x3IntoModel>(BIM_MODEL_DIALECT),
+                    deserializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::deserializer_ifc4::Ifc4IntoModel>(BIM_MODEL_DIALECT),
+                    deserializer_entry::<ModelSnapshot, bcf::deserializer::BcfIntoModel>(BIM_MODEL_DIALECT),
+                    deserializer_entry::<ModelSnapshot, import::json_model::JsonIntoModel>(BIM_MODEL_DIALECT),
                 ]
             })
             .as_slice()
@@ -69,4 +77,6 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
 }
 //#endregion 🔖️IoDeclaration
 
-
+#[cfg(test)]
+#[path = "🧪️tests/🧩️formats/🦀️.rs"]
+mod format_tests;

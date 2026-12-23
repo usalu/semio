@@ -79,7 +79,7 @@ impl FlowFormProducer for TextFamilyFormProducer<'_> {
             block.label = format!("{} · {}", block.label, self.label);
             block.default = Some(semio_framework_value::DslValue::String(String::new()));
             block.required = Some(true);
-            block.options = Some(semio_os_flow::DrawingFontFamily::ALL.into_iter().map(|family| PlaybookBlockOption { value: family.as_str().into(), label: family.as_str().into() }).collect());
+            block.options = Some(semio_os_flow::DrawingFontFamily::ALL.into_iter().map(|family| PlaybookBlockOption { value: family.as_str().into(), label: family.as_str().into(), src: None }).collect());
         }
         Some(block)
     }

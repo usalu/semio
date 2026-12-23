@@ -2,11 +2,15 @@
 
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
 use semio_s_artifact_lowpoly_lowpoly_view::{active_object, LowpolyView};
-use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_controller_id, ui_label, ui_value_map, ui_value_number};
+use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, lowpoly_controller_id, ui_value_text, ui_label, ui_value_map, ui_value_number};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyPaintLayer;
 use semio_plugin::{Buildable, HasBase};
 use semio_plugin::row_target;
+use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
+use semio_plugin::{tree_item_with_action, ui_node_list, HasChildren};
+use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::PAINT_BLEND_MODE_IDS;
 use semio_ui_contract as ui;
+use semio_ui_contract::TREE_ROW_REORDER_MIME;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -30,29 +34,114 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🗂️ One paint-layer row: its stack index is the row target's argument and `setActivePaintLayer` the verb a click on the row fires. The layers panel
-/// binds no interaction domain — a paint layer is not a mesh pick target — so the row selects through its own target.
-fn layer_row(index: usize, layer: &LowpolyPaintLayer) -> UiAssemblyResult<BuiltNode> {
+/// 🎭️ The localized name of the layer's blend mode.
+fn blend_label(mode: &str, labels: &LowpolyLabels) -> semio_ui_locale::LabelText {
+    let modes = blend_labels(labels);
+    PAINT_BLEND_MODE_IDS.iter().position(|id| *id == mode).map_or(modes[0], |at| modes[at])
+}
+
+fn blend_labels(labels: &LowpolyLabels) -> [semio_ui_locale::LabelText; 7] {
+    [labels.blend_normal, labels.blend_multiply, labels.blend_screen, labels.blend_overlay, labels.blend_add, labels.blend_darken, labels.blend_lighten]
+}
+
+/// 🗂️ One paint-layer row: a thumbnail of its own pixels, draggable onto another row (the tree's drop sends `paintLayer`), renamed
+/// inline by double click or F2, and selected by a click (`setActivePaintLayer`). The layers panel binds no interaction
+/// domain — a paint layer is not a mesh pick target — so the row selects through its own target.
+fn layer_row(index: usize, layer: &LowpolyPaintLayer, side: usize, labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
     let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer row admission failed");
+    let text = |value: String| UiText::try_from_string(value).map_err(|_| full());
     let target = row_target(lowpoly_controller_id(), Some(ui_value_map([("layerIndex", ui_value_number(index as f64))])?), Some("setActivePaintLayer"))?;
+    let icon = semio_framework_ui_row_thumbnail::render(&layer.pixels, side, side).unwrap_or_else(|| "layers".into());
+    let mut drag_data = semio_plugin::UiFixedMap::default();
+    drag_data.try_insert(text(TREE_ROW_REORDER_MIME.into())?, text(format!("{{\"op\":\"drop\",\"index\":{index}}}"))?).map_err(|_| full())?;
+    let (rename, args) = lowpoly_action("paintLayer", Some(ui_value_map([("op", ui_value_text("rename")?), ("index", ui_value_number(index as f64)), ("value", ui_value_text(&layer.name)?)])?))?;
     ui::tree_item(ui_label(&layer.name)?)
         .try_id(format!("lowpoly-layer:{index}"))
         .map_err(|_| full())?
-        .description(UiText::try_from_string(format!("{} · {}", layer.opacity, layer.blend_mode)).map_err(|_| full())?)
-        .icon(UiText::try_from_str("layers").ok_or_else(full)?)
+        .description(text(format!("{:.0} % · {}", layer.opacity * 100.0, blend_label(&layer.blend_mode, labels).as_str()))?)
+        .icon(text(icon)?)
+        .draggable(true)
+        .drag_data(drag_data)
         .target(target)
+        .try_on_with(Trigger::Commit, rename, args.ok_or_else(full)?)
+        .map_err(|_| full())?
         .try_build()
         .map_err(|_| full())
+}
+
+/// 🔘️ One button row of the active layer: `paintLayer` with `op` on layer `index`, `value` as the op's argument.
+fn op_row(op: &str, key: &str, label: &str, index: usize, value: Option<&str>) -> UiAssemblyResult<BuiltNode> {
+    let mut args = vec![("op", ui_value_text(op)?), ("index", ui_value_number(index as f64))];
+    if let Some(value) = value {
+        args.push(("value", ui_value_text(value)?));
+    }
+    tree_item_with_action(format!("lowpoly-layer-op:{key}"), ui_label(label)?, None, lowpoly_action("paintLayer", Some(ui_value_map(args)?))?)
+}
+
+/// ✏️ One text field row of the active layer: a change sends `paintLayer` with `op` and the typed value.
+fn field_row(op: &str, label: &str, index: usize, current: String) -> UiAssemblyResult<BuiltNode> {
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer field admission failed");
+    let (action, args) = lowpoly_action("paintLayer", Some(ui_value_map([("op", ui_value_text(op)?), ("index", ui_value_number(index as f64))])?))?;
+    let mut input = ui::input(InputKind::Text).value(UiText::try_from_string(current).map_err(|_| full())?).try_id(format!("lowpoly-layer-field:{op}.input")).map_err(|_| full())?;
+    input = match args {
+        Some(args) => input.try_on_with(Trigger::Change, action, args),
+        None => input.try_on(Trigger::Change, action),
+    }
+    .map_err(|_| full())?;
+    ui::tree_item(ui_label(label)?).try_id(format!("lowpoly-layer-field:{op}")).map_err(|_| full())?.try_child(input.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
+}
+
+/// 🎚️ The opacity slider of the active layer: one `paintLayer` edit when the drag is released.
+fn opacity_row(label: &str, index: usize, opacity: f32) -> UiAssemblyResult<BuiltNode> {
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer opacity admission failed");
+    let (action, args) = lowpoly_action("paintLayer", Some(ui_value_map([("op", ui_value_text("opacity")?), ("index", ui_value_number(index as f64))])?))?;
+    let mut slider = ui::slider(f64::from(opacity)).min(0.0).max(1.0).step(0.05).try_id("lowpoly-layer-field:opacity.input").map_err(|_| full())?;
+    slider = match args {
+        Some(args) => slider.try_on_with(Trigger::Commit, action, args),
+        None => slider.try_on(Trigger::Commit, action),
+    }
+    .map_err(|_| full())?;
+    ui::tree_item(ui_label(label)?).try_id("lowpoly-layer-field:opacity").map_err(|_| full())?.try_child(slider.try_build().map_err(|_| full())?).map_err(|_| full())?.try_build().map_err(|_| full())
+}
+
+/// 🎚️ Every edit of the active layer.
+fn active_rows(layer: &LowpolyPaintLayer, index: usize, count: usize, labels: &LowpolyLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let mut rows = vec![
+        field_row("rename", labels.layer_name.as_str(), index, layer.name.clone())?,
+        opacity_row(labels.layer_opacity.as_str(), index, layer.opacity)?,
+        op_row("visible", "visible", if layer.visible { labels.layer_hide.as_str() } else { labels.layer_show.as_str() }, index, None)?,
+        tree_item_with_action("lowpoly-layer-op:add", ui_label(labels.layer_add.as_str())?, None, lowpoly_action("addPaintLayer", None)?)?,
+        op_row("duplicate", "duplicate", labels.layer_duplicate.as_str(), index, None)?,
+        op_row("delete", "delete", labels.layer_delete.as_str(), index, None)?,
+        op_row("mergeDown", "merge", labels.layer_merge.as_str(), index, None)?,
+        op_row("clear", "clear", labels.layer_clear.as_str(), index, None)?,
+    ];
+    if index + 1 < count {
+        rows.push(op_row("move", "up", labels.layer_up.as_str(), index, Some(&(index + 1).to_string()))?);
+    }
+    if index > 0 {
+        rows.push(op_row("move", "down", labels.layer_down.as_str(), index, Some(&(index - 1).to_string()))?);
+    }
+    for (mode, label) in PAINT_BLEND_MODE_IDS.iter().zip(blend_labels(labels)) {
+        rows.push(op_row("blend", &format!("blend-{mode}"), label.as_str(), index, Some(mode))?);
+    }
+    Ok(rows)
 }
 
 pub fn render(view: LowpolyView<'_>, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let object = active_object(view);
     let layers = object.map_or(&[][..], |entry| entry.paint_layers.as_slice());
     let active_layer = view.config.active_paint_layer;
+    let side = object.map_or(0, |entry| entry.texture_side());
     let entries: Vec<_> = layers.iter().enumerate().collect();
     PanelTreeBuilder::new("lowpoly-play-layers")?
-        .window_section(windows, "lowpoly-play-layers.paint", Some(ui_label(labels.paint_layers.as_str())?), true, &entries, |(index, layer)| layer_row(*index, layer))?
+        .window_section(windows, "lowpoly-play-layers.paint", Some(ui_label(labels.paint_layers.as_str())?), true, &entries, |(index, layer)| layer_row(*index, layer, side, labels))?
+        .section("lowpoly-play-layers.active", Some(ui_label(labels.layer_active.as_str())?), true, ui_node_list(match layers.get(active_layer as usize) {
+            Some(layer) => active_rows(layer, active_layer as usize, layers.len(), labels)?,
+            None => Vec::new(),
+        }.into_iter().map(Ok))?)?
         .selected([format!("lowpoly-layer:{active_layer}")])?
+        .drop_action(lowpoly_action("paintLayer", None)?.0)
         .build()
 }
 //#endregion 🔖️Render

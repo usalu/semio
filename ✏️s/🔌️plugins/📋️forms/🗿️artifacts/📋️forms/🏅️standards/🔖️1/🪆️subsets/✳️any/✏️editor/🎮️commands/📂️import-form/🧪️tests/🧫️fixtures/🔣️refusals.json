@@ -1,0 +1,52 @@
+{
+ "cases": [
+  {
+   "name": "broken.json",
+   "content": "{\n  \"schema\": \"forms.form\",\n  oops\n}",
+   "code": "syntax",
+   "line": 3,
+   "column": 3,
+   "path": ""
+  },
+  {
+   "name": "other.json",
+   "content": "{\"schema\":\"other\"}",
+   "code": "envelope",
+   "line": 0,
+   "column": 0,
+   "path": "schema"
+  },
+  {
+   "name": "question.json",
+   "content": "{\"schema\":\"forms.form\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"q\"}]}]}}",
+   "code": "field",
+   "line": 0,
+   "column": 0,
+   "path": "definition.steps[0].blocks[0]"
+  },
+  {
+   "name": "notes.txt",
+   "content": "hello",
+   "code": "format",
+   "line": 0,
+   "column": 0,
+   "path": ""
+  },
+  {
+   "name": "empty.zip",
+   "content": "PK",
+   "code": "archive",
+   "line": 0,
+   "column": 0,
+   "path": ""
+  },
+  {
+   "name": "questions.csv",
+   "content": "label,kind\nA,text\nB,wheel\n",
+   "code": "csvKind",
+   "line": 3,
+   "column": 0,
+   "path": "kind"
+  }
+ ]
+}

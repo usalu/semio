@@ -90,6 +90,15 @@ pub enum Wfc3dEditorCommand {
     /// 👓️ What the 3d preview shows around the selection.
     #[dsl(key = "change-view")]
     ChangeView { view_mode: String, neighbour_depth: Option<u64> },
+    /// 📤️ Downloads the shown solve or the problem itself in one of the exchange formats.
+    #[dsl(key = "exportMedia")]
+    ExportMedia { format: String },
+    /// 📂️ Asks the shell for a problem file.
+    #[dsl(key = "loadMediaRequest")]
+    LoadMediaRequest {},
+    /// 📥️ Replaces the document with the opened file's problem.
+    #[dsl(key = "importMediaFile")]
+    ImportMediaFile { name: String, payload: String },
     #[dsl(key = "commit-fill")]
     CommitFill { payload_json: String },
     #[dsl(key = "set-active-example")]
@@ -154,6 +163,9 @@ pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
         Wfc3dEditorCommand::SelectNeighbours { .. } => "select-neighbours",
         Wfc3dEditorCommand::SelectConnected { .. } => "select-connected",
         Wfc3dEditorCommand::ChangeView { .. } => "change-view",
+        Wfc3dEditorCommand::ExportMedia { .. } => "exportMedia",
+        Wfc3dEditorCommand::LoadMediaRequest {} => "loadMediaRequest",
+        Wfc3dEditorCommand::ImportMediaFile { .. } => "importMediaFile",
         Wfc3dEditorCommand::CommitFill { .. } => fill::COMMIT_FILL_ACTION_ID,
         Wfc3dEditorCommand::SetActiveExample { .. } => WFC_3D_SET_ACTIVE_EXAMPLE,
         Wfc3dEditorCommand::NodeGraphEdit { .. } => WFC_3D_NODE_GRAPH_EDIT,

@@ -46,6 +46,30 @@ test("rectangular operations match independent polygon clipping and SVG pixels",
   expect(await sharp(Buffer.from(actualSvg)).ensureAlpha().raw().toBuffer()).toEqual(await sharp(Buffer.from(oracleSvg)).ensureAlpha().raw().toBuffer());
  }
 });
+test("authored regions match independent polygon clipping by winding levels",()=>{
+ type Regions=Parameters<typeof pc.union>[0];
+ const closed=(ring:readonly Vec2[]):[number,number][]=>[...ring,ring[0]!].map((point):[number,number]=>[point[0],point[1]]);
+ const crosses=(ring:readonly Vec2[])=>ring.some((a,i)=>ring.some((c,j)=>{const b=ring[(i+1)%ring.length]!,d=ring[(j+1)%ring.length]!;return cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;}));
+ const fill=(operand:BooleanInput["operands"][number]):Regions|null=>{
+  const rings=operand.contours.filter(ring=>ring.length>2&&(crosses(ring)||area(ring)!==0));
+  if(rings.some(crosses))return null;
+  if(operand.fillRule==="evenodd")return rings.length?pc.xor([closed(rings[0]!)],...rings.slice(1).map(ring=>[closed(ring)])):[];
+  const levels=new Map<number,Regions>();
+  for(const ring of rings){const shape:Regions=[closed(ring)],sign=Math.sign(area(ring)),before=[...levels];let rest:Regions=pc.union(shape);
+   for(const [level,covered] of before){const both=pc.intersection(covered,shape);if(!both.length)continue;rest=pc.difference(rest,covered);levels.set(level,pc.difference(levels.get(level)!,shape));const next=levels.get(level+sign);levels.set(level+sign,next?pc.union(next,both):both);}
+   if(rest.length){const next=levels.get(sign);levels.set(sign,next?pc.union(next,rest):rest);}}
+  const filled=[...levels].filter(([level,covered])=>level!==0&&covered.length).map(([,covered])=>covered);
+  return filled.length?pc.union(filled[0]!,...filled.slice(1)):[];
+ };
+ const measure=(regions:Regions)=>(regions as [number,number][][][]).reduce((sum,polygon)=>sum+polygon.reduce((sum,ring,at)=>sum+(at?-1:1)*Math.abs(area(ring.slice(0,-1))),0),0);
+ let checked=0;
+ for(const row of rows){const input=row.input as unknown as BooleanInput;if(input.operands.some(o=>o.contours.some(r=>r.some(p=>Math.abs(p[0])>1e6||Math.abs(p[1])>1e6||(p[0]!==0&&Math.abs(p[0])<1e-3)))))continue;
+  const operands=input.operands.map(fill);if(operands.some(o=>o===null))continue;
+  const [first,...others]=operands as Regions[],reference=!others.length?first!:pc[input.operation](first!,...others),actual=contours(finish(input,4096)).reduce((sum,ring)=>sum+area(ring),0);
+  expect({name:row.name,area:Math.abs(actual-measure(reference))<=1e-9}).toEqual({name:row.name,area:true});checked++;
+ }
+ expect(checked).toBeGreaterThanOrEqual(35);
+});
 test("all authored fill rules independently agree with SVG engine pixels",async()=>{
  for(const row of rows){const input=row.input as unknown as BooleanInput,segments=finish(input,4096),points=input.operands.flatMap(o=>o.contours.flat()),x=Math.min(...points.map(p=>p[0]),0),y=Math.min(...points.map(p=>p[1]),0),maxX=Math.max(...points.map(p=>p[0]),0),maxY=Math.max(...points.map(p=>p[1]),0);
   const originX=row.name==="translated mixed axis preserves geometry"?Math.min(...points.map(p=>p[0])):x,originY=y,w=maxX-originX||1,h=maxY-originY||1,margin=Math.max(w,h)*.05;

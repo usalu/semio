@@ -28,8 +28,11 @@ pub trait DrawingKernel {
     // #endregion Style
 
     // #region Transforms
+    /// ➡️ Translates after every transform the drawing carries (`step · existing`), so node order is paint order.
     fn translate(&mut self, handle: &DrawingHandle, dx: f64, dy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+    /// 🔄️ Rotates by `angle` radians about the origin after every transform the drawing carries (`step · existing`), so node order is paint order.
     fn rotate(&mut self, handle: &DrawingHandle, angle: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+    /// 🔍️ Scales after every transform the drawing carries (`step · existing`), so node order is paint order.
     fn scale(&mut self, handle: &DrawingHandle, sx: f64, sy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     /// 🌍️ Applies `transform` in world space, after every transform the drawing already carries.
     fn transform(&mut self, handle: &DrawingHandle, transform: Affine2D) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
@@ -117,6 +120,10 @@ pub(super) struct StoredNode {
     #[serde(default, with = "optional_path_segments")]
     pub(super) clip: Option<Vec<semio_framework_2d::PathSegment>>,
     pub(super) opacity: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) fill_rule: Option<FillRule>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) miter_limit: Option<f64>,
 }
 
 impl StoredNode {

@@ -29,6 +29,8 @@ type LayoutWindowConfig {
   showGuides: Boolean!
   showMargins: Boolean!
   showInheritedFrames: Boolean!
+  showRulers: Boolean!
+  snapping: Boolean!
 }
 
 input LayoutWindowCameraInput {
@@ -44,4 +46,6 @@ input LayoutWindowConfigPatch {
   showGuides: Boolean
   showMargins: Boolean
   showInheritedFrames: Boolean
+  showRulers: Boolean
+  snapping: Boolean
 }

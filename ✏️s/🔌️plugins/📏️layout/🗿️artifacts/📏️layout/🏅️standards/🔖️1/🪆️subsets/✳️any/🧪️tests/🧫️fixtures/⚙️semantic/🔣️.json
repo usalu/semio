@@ -5823,8 +5823,7 @@
           "pageId": "page-1",
           "id": "new-layer",
           "name": "New",
-          "index": 1,
-          "remove": false
+          "index": 1
         }
       },
       "accepted": true,
@@ -6860,7 +6859,7 @@
         "ReorderFrame": {
           "pageId": "page-1",
           "frameId": "text-2",
-          "forward": false
+          "toIndex": 0
         }
       },
       "accepted": true,

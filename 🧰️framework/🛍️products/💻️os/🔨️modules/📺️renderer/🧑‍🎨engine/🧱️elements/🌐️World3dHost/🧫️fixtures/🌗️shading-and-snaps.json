@@ -1,0 +1,85 @@
+{
+  "faceOrientation": {
+    "front": "#3f6fd1",
+    "back": "#d13f3f",
+    "frontLinear": [0.0497, 0.1589, 0.6376],
+    "backLinear": [0.6376, 0.0497, 0.0497]
+  },
+  "shading": [
+    {
+      "word": "orientation",
+      "opacity": 1
+    },
+    {
+      "word": null,
+      "opacity": 1
+    },
+    {
+      "word": "solid",
+      "opacity": 1
+    },
+    {
+      "word": "wireframe",
+      "opacity": 0
+    },
+    {
+      "word": "xray",
+      "opacity": 0.35
+    }
+  ],
+  "snaps": [
+    {
+      "config": {},
+      "shift": false,
+      "expected": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "config": {},
+      "shift": true,
+      "expected": [
+        null,
+        0.2617993877991494,
+        0.1
+      ]
+    },
+    {
+      "config": {
+        "translationSnap": 0.25,
+        "rotationSnap": 0.5,
+        "scaleSnap": 0.2
+      },
+      "shift": false,
+      "expected": [
+        0.25,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "config": {
+        "shiftTranslationSnap": 0.5
+      },
+      "shift": true,
+      "expected": [
+        0.5,
+        0.2617993877991494,
+        0.1
+      ]
+    },
+    {
+      "config": {
+        "shiftTranslationSnap": 0.5
+      },
+      "shift": false,
+      "expected": [
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

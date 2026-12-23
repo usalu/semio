@@ -185,7 +185,7 @@ pub struct OriginalCommandExchangeState{
  pub frames:Vec<protocol::AppFrame>,pub effects:Vec<Vec<u8>>,pub events:Vec<Vec<u8>>,
  pub frame_bytes:Vec<Vec<u8>>,pub pending_effects:Option<Vec<Effect>>,
  pub dispatch:Option<protocol::AppCommand>,
- pub manifest:Option<(u64,original_manifest_receiving::ManifestOutcome)>,pub preview:Option<(InvocationResult,semio_plugin_job::EmitWire)>,pub configuration:Option<InvocationResult>,
+ pub manifest:Option<(u64,original_manifest_receiving::ManifestOutcome)>,pub preview:Option<(InvocationResult,semio_plugin_job::EmitWire)>,pub refused:Option<Fault>,pub configuration:Option<InvocationResult>,
  pub archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission,pub projection_page:Vec<u8>,
  pub media_artifact:Option<semio_plugin_document_media::lifted_app::MediaArtifact>,pub media_input:Option<(protocol::AppCommand,semio_plugin_decl_app::MediaArtifactDescriptor)>,pub media_archive:Option<protocol::DocumentArchivePack>,
  pub typed_output:Option<PluginExchangeOutput>,pub typed_leftover:Option<semio_plugin_job::TypedOperationLeftover>,
@@ -200,7 +200,7 @@ impl OriginalCommandExchangeState{
   if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}
   cx.retained_progress().checked_add(progress)?;self.mounted_origin=Some(origin);cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(true)
  }
- pub const fn empty()->Self{Self{frames:Vec::new(),effects:Vec::new(),events:Vec::new(),frame_bytes:Vec::new(),pending_effects:None,dispatch:None,manifest:None,preview:None,configuration:None,archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),projection_page:Vec::new(),media_artifact:None,media_input:None,media_archive:None,typed_output:None,typed_leftover:None,mounted_origin:None,commit_witness:false,window_selection:false,picker_custody:false,applied:false,mutated:false,started_operation:None,effects_done:false,typed_done:false,snapshots_done:false}}
+ pub const fn empty()->Self{Self{frames:Vec::new(),effects:Vec::new(),events:Vec::new(),frame_bytes:Vec::new(),pending_effects:None,dispatch:None,manifest:None,preview:None,refused:None,configuration:None,archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),projection_page:Vec::new(),media_artifact:None,media_input:None,media_archive:None,typed_output:None,typed_leftover:None,mounted_origin:None,commit_witness:false,window_selection:false,picker_custody:false,applied:false,mutated:false,started_operation:None,effects_done:false,typed_done:false,snapshots_done:false}}
 }
 #[doc(hidden)]
 pub enum OriginalCommandIngressRetirement{Refused{owner:PluginCommandIngress,failure:semio_framework_job::OriginalTurnFailure},Pending(PluginCommandIngress),Failed(semio_framework_job::OriginalTurnFailure),Closed}
@@ -366,32 +366,5 @@ semio_framework_value::artifact_retire_leaf!(OriginalPublicationReceiving);
 
 
 #[cfg(test)]
-mod mounted_origin_tests {
- use super::*;
- use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};
- fn clock()->Option<u64>{Some(1)}
- #[test]
- fn mounted_origin_is_paid_and_never_replaced_by_a_later_command(){
-  let law:serde_json::Value=serde_json::from_str(include_str!("mounted-origin.json")).unwrap();
-  let n=|key:&str|law[key].as_u64().unwrap();
-  let mut cursor=semio_framework::kernel::CommandPageCursor{owner:n("owner"),generation:n("generation"),command_index:n("commandIndex") as u32,command_count:4,instance:n("instance") as u32,seq:n("sequence"),kind:1,page_index:0,page_count:1,item_count:1,metadata:0};
-  let stock=RetainedCloneGrant{maximum_items:1000,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64};
-  let mut caller=OriginalJobFixtureCaller::admit(OperationId(7),Generation(11),stock,clock,600000000,1000000);
-  let mut state=OriginalCommandExchangeState::empty();
-  let mut denied=stock;denied.maximum_copy_bytes=0;
-  caller.turn(denied,|cx|{assert!(!state.admit_mounted_origin(&cursor,cx)?);Ok(())}).unwrap();
-  assert_eq!(state.mounted_origin,None);
-  caller.turn(stock,|cx|{assert!(state.admit_mounted_origin(&cursor,cx)?);assert!(cx.retained_progress().copied_items>0);Ok(())}).unwrap();
-  let saved=state.mounted_origin.unwrap();
-  let foreign=n("foreignSequence");
-  let action=saved.action_origin(cursor.instance,cursor.seq,cursor.seq).unwrap();
-  assert_eq!(action.activation_generation,cursor.generation);
-  assert_eq!(action.action_sequence,cursor.seq);
-  assert!(saved.action_origin(cursor.instance^1,cursor.seq,cursor.seq).is_none());
-  assert!(saved.action_origin(cursor.instance,foreign,cursor.seq).is_none());
-  assert!(saved.action_origin(cursor.instance,cursor.seq,foreign).is_none());
-  cursor.seq=foreign;
-  caller.turn(stock,|cx|{assert!(state.admit_mounted_origin(&cursor,cx).is_err());Ok(())}).unwrap();
-  assert_eq!(state.mounted_origin,Some(saved));
- }
-}
+#[path = "🧪️tests/🧭️mounted-origin/🦀️.rs"]
+mod mounted_origin_tests;

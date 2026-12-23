@@ -1,6 +1,7 @@
 //! 🔗️ Pipeline contract tests of the staged reconstruction engine: the chunking invariance, the orbit registration, the preview and frame minimum, the end-to-end contract and the bounded step ceilings. See [`super`].
 
 use super::*;
+use semio_s_artifact_remodel_remodeling_feature::editor::remodeling::engine::feature as remodeling_feature;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
 use semio_s_artifact_remodel_remodeling_video::editor::remodeling::engine::video as remodeling_video;
 
@@ -157,6 +158,7 @@ mod long {
         params.target_feature_count = 400;
         params.texture_enabled = false;
         params.max_dense_cameras = 6;
+        params.dense.iterations = 3;
         let mut engine = ReconstructionEngine::new(&params);
 
         let opts = remodeling_video::VideoIngestOptions { stride: 1, max_frames: 0, max_long_edge_px: 0 };
@@ -187,7 +189,7 @@ mod long {
             EngineStatus::Working { .. } => unreachable!("loop only exits on a terminal status"),
         };
 
-        assert!(!mesh.indices.is_empty(), "expected a non-empty mesh, got 0 triangles");
+        assert!(mesh.indices.len() / 3 >= 500, "expected a surface, got {} triangles", mesh.indices.len() / 3);
         assert!(!mesh.positions.is_empty(), "expected a non-empty mesh, got 0 vertices");
         println!("[long] mesh vertices={} triangles={}", mesh.positions.len() / 3, mesh.indices.len() / 3);
 
@@ -238,30 +240,18 @@ mod long {
 // #endregion 🔖️LongContract
 
 #[test]
-fn maximum_image_and_malformed_admission_steps_stay_below_hard_ceiling_in_each_build_profile() {
-    fn accepted_frame(index: u32, width: usize, height: usize, bytes: usize) -> AcceptedFrame {
-        AcceptedFrame { index, image: remodeling_image::ImageRgba8 { width: width as u32, height: height as u32, data: vec![0; bytes] }, timestamp_ms: index as f64, capture: FrameCapture::default(), sharpness: 1.0 }
+fn malformed_and_oversized_frames_are_refused_with_the_frame_named() {
+    fn accepted_frame(index: u32, width: u32, height: u32, bytes: usize) -> AcceptedFrame {
+        AcceptedFrame { index, image: remodeling_image::ImageRgba8 { width, height, data: vec![0; bytes] }, timestamp_ms: f64::from(index), capture: FrameCapture::default(), sharpness: 1.0 }
     }
-
-    let mut maximum = ReconstructionEngine::new(&EngineParams::default());
-    maximum.frame_source.frames = vec![accepted_frame(0, 512, 512, MAX_INTERACTIVE_IMAGE_BYTES), accepted_frame(1, 512, 512, MAX_INTERACTIVE_IMAGE_BYTES)];
-    let started = std::time::Instant::now();
-    assert!(maximum.start().is_ok());
-    step_ceiling::admit_step(started.elapsed(), format_args!("maximum admitted image envelope validation exceeded 8 ms"));
-
-    for (width, height, bytes) in [(513, 512, 513 * 512 * 4), (512, 512, MAX_INTERACTIVE_IMAGE_BYTES - 1)] {
+    for (width, height, bytes) in [(MAX_FRAME_LONG_EDGE_PX + 1, 1, (MAX_FRAME_LONG_EDGE_PX as usize + 1) * 4), (512, 512, 512 * 512 * 4 - 1), (0, 0, 0)] {
         let mut malformed = ReconstructionEngine::new(&EngineParams::default());
-        malformed.frame_source.frames = vec![accepted_frame(0, width, height, bytes), accepted_frame(1, 1, 1, 4)];
+        malformed.frame_source.frames = vec![accepted_frame(7, width, height, bytes), accepted_frame(8, 1, 1, 4)];
         let started = std::time::Instant::now();
-        assert!(malformed.start().is_err());
-        step_ceiling::admit_step(started.elapsed(), format_args!("oversized or malformed image admission exceeded 8 ms"));
+        let refusal = malformed.start().expect_err("unusable frame");
+        step_ceiling::admit_step(started.elapsed(), format_args!("malformed image admission exceeded 8 ms"));
+        assert!(refusal.contains("frame 7"), "{refusal}");
     }
-
-    let mut too_many = ReconstructionEngine::new(&EngineParams::default());
-    too_many.frame_source.frames = (0..65).map(|index| accepted_frame(index, 1, 1, 4)).collect();
-    let started = std::time::Instant::now();
-    assert!(too_many.start().is_err());
-    step_ceiling::admit_step(started.elapsed(), format_args!("65-frame admission rejection exceeded 8 ms"));
 }
 
 #[test]
@@ -271,7 +261,6 @@ fn adversarial_feature_match_and_track_worker_steps_stay_fuel_bounded() {
         params.target_feature_count = 512;
         let mut engine = ReconstructionEngine::new(&params);
         let (width, height) = (512, 512);
-        assert_eq!(width * height, MAX_INTERACTIVE_IMAGE_PIXELS);
         let mut pixels = vec![0; width * height * 4];
         for index in 0..width * height {
             let value = ((index * 131) ^ (index / width * 197)) as u8;
@@ -292,12 +281,12 @@ fn adversarial_feature_match_and_track_worker_steps_stay_fuel_bounded() {
         engine.match_pairs = vec![(0, 1)];
         engine.pair_cursor = 0;
         while engine.pair_cursor == 0 {
-            let before = engine.pair_match_preparation.as_ref().map_or((0, 0), |state| (state.query, state.candidate));
+            let rows = |engine: &ReconstructionEngine| engine.pair_match_preparation.as_ref().and_then(|state| state.matcher.as_ref()).map_or(2_048, remodeling_feature::PairMatcher::completed_rows);
+            let before = engine.pair_match_preparation.as_ref().map_or(0, |_| rows(&engine));
             let started = std::time::Instant::now();
             engine.step_matching_features();
             step_ceiling::admit_step(started.elapsed(), format_args!("pair-match microstep exceeded 8 ms"));
-            let after = engine.pair_match_preparation.as_ref().map_or((2_048, 0), |state| (state.query, state.candidate));
-            assert!(after.0 > before.0 || after.1 >= before.1 || engine.pair_cursor == 1);
+            assert!(rows(&engine) > before || engine.pair_cursor == 1 || before == 2_048);
         }
 
         engine.pairwise_matches = vec![(0, 1, (0..200_000).map(|index| remodeling_feature::Match { a: index, b: index, distance: 0 }).collect())];

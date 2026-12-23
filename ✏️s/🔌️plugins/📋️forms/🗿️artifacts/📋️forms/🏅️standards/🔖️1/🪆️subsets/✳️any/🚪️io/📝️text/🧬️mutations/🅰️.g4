@@ -1,33 +1,30 @@
-// 🅰️ ANTLR4 mirror of the normative 📖️.grammar.semio (same production names,
-// kebab-case -> camelCase). The grammar/slug identity below (`grammar` line + `DOCUMENT`
-// lexer rule) is preserved verbatim from the prior identity fix; the .semio itself defines
-// no `header`/`body`/`payload` envelope for this facet (`start mutation`), so DOCUMENT is
-// kept for traceability but is not referenced by the transcribed rules below.
+// 🅰️ ANTLR4 mirror of 📖️.grammar.semio
 grammar Forms_forms_mutations;
 
-DOCUMENT: 'schema' [ ]+ 'forms.forms.mutations' ;
-
-mutation: createStep | deleteStep | reorderStep | renameStep | changeStepDescription | createBlock | deleteBlock | moveBlockToStep | replaceBlock | changeFormTitle ;
-createStep: 'create-step' SP 'step=' step SP 'index=' optUsize ;
-deleteStep: 'delete-step' SP 'id=' text ;
-reorderStep: 'reorder-step' SP 'id=' text SP 'to-index=' usize ;
-renameStep: 'rename-step' SP 'id=' text SP 'new-title=' text ;
-changeStepDescription: 'change-step-description' SP 'id=' text SP 'new-description=' optText ;
-createBlock: 'create-block' SP 'step-id=' text SP 'block=' block SP 'index=' optUsize ;
-deleteBlock: 'delete-block' SP 'step-id=' text SP 'id=' text ;
-moveBlockToStep: 'move-block-to-step' SP 'step-id=' text SP 'block-id=' text SP 'to-step-id=' text SP 'index=' usize ;
-replaceBlock: 'replace-block' SP 'step-id=' text SP 'block=' block ;
-changeFormTitle: 'change-form-title' SP 'new-title=' optText ;
-step: quotedText ;
-block: quotedText ;
-text: quotedText ;
-optText: '-' | quotedText ;
-usize: OCTET+ ;
-optUsize: '-' | usize ;
-quotedText: DQUOTE OCTET* DQUOTE ;
-
-// 📐 Framework dialect-primitive terminals (not defined in the .semio itself — see
-// the ticket report for this deviation, same treatment as the repo's cad-mutations pair).
-SP: ' ' ;
-OCTET: . ;
-DQUOTE: '"' ;
+mutation: createStep | deleteStep | reorderStep | renameStep | changeStepDescription | createBlock | deleteBlock | moveBlockToStep | replaceBlock | changeBlockField | changeFormTitle | commitResponse | discardResponse | changeStepCondition | changeFormSetting ;
+createStep: 'create-step' 'step' '=' object 'index' '=' countOrNull ;
+deleteStep: 'delete-step' 'id' '=' STRING ;
+reorderStep: 'reorder-step' 'id' '=' STRING 'before-id' '=' textOrNull ;
+renameStep: 'rename-step' 'id' '=' STRING 'new-title' '=' STRING ( 'expected' '=' STRING )? ;
+changeStepDescription: 'change-step-description' 'id' '=' STRING 'new-description' '=' textOrNull ( 'expected' '=' object )? ;
+createBlock: 'create-block' 'step-id' '=' STRING 'block' '=' object 'index' '=' countOrNull ;
+deleteBlock: 'delete-block' 'step-id' '=' STRING 'id' '=' STRING ;
+moveBlockToStep: 'move-block-to-step' 'step-id' '=' STRING 'block-id' '=' STRING 'to-step-id' '=' STRING 'before-id' '=' textOrNull ;
+replaceBlock: 'replace-block' 'step-id' '=' STRING 'block' '=' object ( 'expected' '=' object )? ;
+changeBlockField: 'change-block-field' 'block-id' '=' STRING 'field' '=' STRING 'value' '=' value ( 'expected' '=' object )? ;
+changeFormTitle: 'change-form-title' 'new-title' '=' textOrNull ( 'expected' '=' object )? ;
+commitResponse: 'commit-response' 'response' '=' object 'index' '=' countOrNull ( 'restore' '=' boolean )? ;
+discardResponse: 'discard-response' 'id' '=' STRING ;
+changeStepCondition: 'change-step-condition' 'id' '=' STRING 'new-condition' '=' objectOrNull ( 'expected' '=' object )? ;
+changeFormSetting: 'change-form-setting' 'setting' '=' STRING 'value' '=' value ( 'expected' '=' object )? ;
+boolean: 'true' | 'false' ;
+value: 'null' | 'true' | 'false' | NUMBER | STRING | octets | array | object ;
+textOrNull: 'null' | STRING ;
+countOrNull: 'null' | NUMBER ;
+objectOrNull: 'null' | object ;
+octets: 'b' STRING ;
+array: '[' ( value ( ',' value )* )? ']' ;
+object: '{' ( STRING ':' value ( ',' STRING ':' value )* )? '}' ;
+STRING: '"' ( '\\' . | ~["\\] )* '"' ;
+NUMBER: '-'? [0-9]+ ( '.' [0-9]+ )? ( [eE] [+-]? [0-9]+ )? ;
+WS: ' '+ -> skip ;

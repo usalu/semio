@@ -51,7 +51,7 @@
     },
     {
       "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/🔺️diff/🔺️euler",
-      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔺️euler"
+      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/🔺️euler"
     },
     {
       "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/🔺️diff/✂️intersect",
@@ -75,15 +75,15 @@
     },
     {
       "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/🔺️diff/🔁️transform",
-      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform"
+      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/🔁️transform"
     },
     {
       "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/💡️inferences/🌳bounding-volume",
-      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🌳bounding-volume"
+      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/🌳bounding-volume"
     },
     {
       "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/💡️inferences/🏷️classification",
-      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🏷️classification"
+      "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/🏷️classification"
     },
     {
       "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/💡️inferences/📏mass-properties",

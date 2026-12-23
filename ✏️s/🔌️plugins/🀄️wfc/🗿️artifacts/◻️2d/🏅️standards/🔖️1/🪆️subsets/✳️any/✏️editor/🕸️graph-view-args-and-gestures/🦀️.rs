@@ -1,7 +1,7 @@
 //! 🕸️ Graph view, args and gestures: the graph view, the editor, the command argument readers, the graph gestures and node graph edit, the example document and the guards. See [`super`].
 
 use super::*;
-use crate::editor::wfc2d::collapse_view::{caption, Wfc2dCollapseView, Wfc2dSlotState};
+use crate::editor::wfc2d::collapse_view::{contradiction_words, caption, Wfc2dCollapseView, Wfc2dSlotState};
 
 //#region 🔖️GraphView
 /// 🔭️ Canvas world units per DOMAIN unit on the slot graph. Slot coordinates are authored small (a
@@ -39,19 +39,19 @@ impl graph::SlotGraphView for Wfc2dGraphView<'_> {
 /// 📏️ Canvas units one caption character takes, and the shortest caption a node keeps.
 const CAPTION_UNITS_PER_CHARACTER: f64 = 7.0;
 const CAPTION_MIN_CHARACTERS: f64 = 8.0;
+/// 🔣️ The characters the signs, their space and the ellipsis may take beside a selected slot's whole name.
+const CAPTION_SIGN_CHARACTERS: usize = 6;
 
-/// 🌊️ What the graph shows over the authored slots: a caption no wider than its node, the state icon and status, the picked ids and the edges the wave passes.
+/// 🌊️ What the graph shows over the authored slots: a caption no wider than its node (a selected slot always keeps its whole name), the state icon and status, the picked ids and the edges the wave passes.
 pub fn wfc2d_graph_overlay(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, selection: &[String], locale: semio_ui_locale::Locale) -> graph::GraphOverlay {
-    let contradiction = match locale {
-        semio_ui_locale::Locale::De => "Widerspruch: keine Kachel passt.",
-        _ => "Contradiction: no tile fits.",
-    };
     let marks = document
         .slots
         .iter()
         .zip(&view.slots)
         .map(|(slot, state)| {
-            let room = (slot.width * WFC_2D_GRAPH_VIEW_SCALE / CAPTION_UNITS_PER_CHARACTER).floor().max(CAPTION_MIN_CHARACTERS) as usize;
+            let fitting = (slot.width * WFC_2D_GRAPH_VIEW_SCALE / CAPTION_UNITS_PER_CHARACTER).floor().max(CAPTION_MIN_CHARACTERS) as usize;
+            let picked = selection.contains(&slot.id);
+            let room = if picked { fitting.max(slot.id.chars().count() + CAPTION_SIGN_CHARACTERS) } else { fitting };
             let icon = match state.state {
                 Wfc2dSlotState::Contradiction => "triangle-alert",
                 Wfc2dSlotState::Pinned => "lock",
@@ -59,7 +59,7 @@ pub fn wfc2d_graph_overlay(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, s
                 Wfc2dSlotState::Open | Wfc2dSlotState::Restricted => "square-dashed",
             };
             let status = match state {
-                state if state.state == Wfc2dSlotState::Contradiction => graph::GraphNodeStatus::Contradiction(contradiction.into()),
+                state if state.state == Wfc2dSlotState::Contradiction => graph::GraphNodeStatus::Contradiction(contradiction_words(locale, state.count)),
                 state if state.active => graph::GraphNodeStatus::Active,
                 state if state.wave => graph::GraphNodeStatus::Wave,
                 _ => graph::GraphNodeStatus::Idle,

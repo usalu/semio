@@ -42,7 +42,7 @@ pub(super) const HEX_COLUMN_LEARNING_PROGRAM_JSON: &str = r#"{
 //#region 🔖️Payload
 pub(super) fn learning_program_json(slug: &str) -> Option<&'static str> {
     match slug {
-        "hexagonal-mushroom-column" => Some(HEX_COLUMN_LEARNING_PROGRAM_JSON),
+        "" | "hexagonal-mushroom-column" => Some(HEX_COLUMN_LEARNING_PROGRAM_JSON),
         _ => None,
     }
 }
@@ -186,6 +186,7 @@ pub(super) struct ModuleGeometryOwner {
     pub(super) active_preview_key: String,
     pub(super) preview_phase: u8,
     pub(super) preview_units: usize,
+    pub(super) preview_failure: Option<embedded_evaluation::PreviewFailure>,
     pub(super) imported: Option<ModuleImportedGeometry>,
     stale: Vec<ModuleStaleGeometry>,
     retirement: ValueRetirement,
@@ -211,7 +212,7 @@ impl ModuleGeometryOwner {
         registry.finalize();
         let (registry, registry_retirement) = SharedRegistry::new(registry);
         let host_template = FlowHost::from_host_snapshot(FlowHostSnapshot::default()).with_operator_registry(registry.clone());
-        Self { session: session.capture(), registry: Some(registry), registry_retirement, host_template: Some(Box::new(host_template)), host_template_close: Default::default(), closing: false, preview: None, preview_close: None, active_preview_key: String::new(), preview_phase: 0, preview_units: 0, imported: None, stale: Vec::new(), retirement: ValueRetirement::default() }
+        Self { session: session.capture(), registry: Some(registry), registry_retirement, host_template: Some(Box::new(host_template)), host_template_close: Default::default(), closing: false, preview: None, preview_close: None, active_preview_key: String::new(), preview_phase: 0, preview_units: 0, preview_failure: None, imported: None, stale: Vec::new(), retirement: ValueRetirement::default() }
     }
 
     pub(super) fn retire_import_cache(&mut self) {

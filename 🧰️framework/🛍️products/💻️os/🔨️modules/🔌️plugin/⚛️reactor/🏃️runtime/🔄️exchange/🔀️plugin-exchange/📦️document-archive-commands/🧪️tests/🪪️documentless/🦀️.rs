@@ -241,3 +241,193 @@ async fn a_refused_command_answers_a_typed_error_and_keeps_the_instance() {
     drop(context);
     caller.retire(fuel).unwrap();
 }
+
+/// ⌛️ LAW: a chunked read that nobody continues is dropped after `idleCommands` further commands of any kind, and a continued one starts its wait again.
+#[semio_framework_async_macros::async_test]
+async fn a_chunked_read_nobody_continues_ages_out_through_the_real_exchange() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/⌛️chunked-read-ageing/🔣️.json")).unwrap();
+    assert_eq!(law["idleCommands"].as_u64().unwrap(), u64::from(protocol::CHUNKED_READ_IDLE_COMMANDS));
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let mut app = contract_app_raw(policy, &mut identity).await;
+    let instance_id = 1;
+    app.bind_instance_id(instance_id).await;
+    let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(policy).unwrap();
+    runtime.instances.borrow_mut().insert_admitted(instance_id, std::sync::Arc::new(
+        semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(
+            AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
+    runtime.instance_actors.borrow_mut().insert_admitted(instance_id, semio_plugin_reactor_lifecycle::life_instance_registry::RuntimeActorAuthority::new(protocol::LOCAL_ACTOR_ID).expect("original fixture actor authority"));
+    let invocation = semio_framework::manifest::CommandInvocation {
+        address: semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "absent".into(), app_id: "absent".into() }, command_id: "viewNoScope".into() },
+        arguments: Default::default(),
+    };
+    let view = semio_framework::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let mut seq = 50;
+    for case in law["cases"].as_array().unwrap() {
+        for step in case["steps"].as_array().unwrap() {
+            for _ in 0..step["times"].as_u64().unwrap() {
+                seq += 1;
+                let read = |offset: u64| {
+                    let mut query = law["query"].clone();
+                    query["offset"] = offset.into();
+                    protocol::AppCommand::ReadState { seq, query: query.to_string().into_bytes() }
+                };
+                let sent = match step["command"].as_str().unwrap() {
+                    "start" => read(0),
+                    "continue" => read(1),
+                    "other" => protocol::AppCommand::ReadDocumentIdentity { seq },
+                    "refusedEditorCommand" => protocol::AppCommand::Command {
+                        seq,
+                        command: store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&invocation)),
+                        view_state: store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&view)),
+                    },
+                    unknown => panic!("unknown step {unknown}"),
+                };
+                exchanged(&runtime, instance_id, seq, &sent, &mut identity, &mut context).await;
+            }
+            let instances = runtime.instances.borrow_mut();
+            let instance = semio_plugin_runtime_ops::ops_wire_limits::find_instance(&instances, instance_id).unwrap();
+            assert_eq!(instance.app.history.chunked_read.is_some(), step["held"].as_bool().unwrap(), "{}: after {step}", case["name"]);
+        }
+    }
+    let cell = runtime.instances.borrow_mut().take(instance_id).unwrap();
+    let mut instance = cell.host_instance().unwrap();
+    artifact_app_laws::close_registered_fixture_app(&mut instance.app, policy, &mut context).unwrap();
+    drop(instance);
+    drop(cell);
+    drop(runtime);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+}
+
+/// 🗣️ LAW: every refusal kind of the fixture is an answer and every other kind ends the instance.
+#[test]
+fn every_refusal_kind_of_the_fixture_is_an_answer_or_ends_the_instance() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("refusal-kinds.json")).unwrap();
+    for (rows, answered) in [(&law["answers"], true), (&law["ends"], false)] {
+        for code in rows.as_array().unwrap() {
+            let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new(code.as_str().unwrap()), "refused");
+            let answer = semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::refusal_answer(&fault.into());
+            assert_eq!(answer.is_some(), answered, "{code}");
+        }
+    }
+}
+
+/// 🧾️ LAW: a hundred refused previews in a row on one instance are each answered by a typed error frame, and the instance still answers the next read.
+#[semio_framework_async_macros::async_test]
+async fn a_hundred_refused_previews_in_a_row_keep_one_instance() {
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let mut app = contract_app_raw(policy, &mut identity).await;
+    let instance_id = 1;
+    app.bind_instance_id(instance_id).await;
+    let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(policy).unwrap();
+    runtime.instances.borrow_mut().insert_admitted(instance_id, std::sync::Arc::new(
+        semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(
+            AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
+    runtime.instance_actors.borrow_mut().insert_admitted(instance_id, semio_plugin_reactor_lifecycle::life_instance_registry::RuntimeActorAuthority::new(protocol::LOCAL_ACTOR_ID).expect("original fixture actor authority"));
+    let request = semio_framework::kernel::PureCommandRequest {
+        invocation: semio_framework::kernel::PureInvocation::Command(semio_framework::manifest::CommandInvocation {
+            address: semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "test".into(), app_id: <TestApp as semio_plugin_decl_app::ArtifactApp>::APP_ID.into() }, command_id: "absentCommand".into() },
+            arguments: Default::default(),
+        }),
+        view_state: None,
+        expected_document_witness: None,
+    };
+    let command = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&request));
+    for round in 0..100_u64 {
+        let seq = 1_000 + round;
+        let mut refused = false;
+        for frame in exchanged(&runtime, instance_id, seq, &protocol::AppCommand::PureCommand { seq, command: command.clone(), head: Vec::new() }, &mut identity, &mut context).await {
+            if matches!(protocol::decode_app_frame(&frame).await.unwrap(), protocol::AppFrame::Error { in_reply_to: Some(answered), .. } if answered == seq) { refused = true; }
+        }
+        assert!(refused, "refusal {round} is answered");
+    }
+    let mut answered = false;
+    for frame in exchanged(&runtime, instance_id, 2_000, &protocol::AppCommand::ReadConfig { seq: 2_000 }, &mut identity, &mut context).await {
+        if matches!(protocol::decode_app_frame(&frame).await.unwrap(), protocol::AppFrame::Config { in_reply_to: 2_000, .. }) { answered = true; }
+    }
+    assert!(answered, "the refused previews cost neither the instance nor its configuration");
+    let cell = runtime.instances.borrow_mut().take(instance_id).unwrap();
+    let mut instance = cell.host_instance().unwrap();
+    artifact_app_laws::close_registered_fixture_app(&mut instance.app, policy, &mut context).unwrap();
+    drop(instance);
+    drop(cell);
+    drop(runtime);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+}
+
+
+/// 📬️ The decoded frames one command answers through the real exchange.
+async fn frames_of<PA: PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, sent: protocol::AppCommand, seq: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Vec<protocol::AppFrame> {
+    let mut decoded = Vec::new();
+    for frame in exchanged(runtime, 1, seq, &sent, identity, cx).await {
+        decoded.push(protocol::decode_app_frame(&frame).await.unwrap());
+    }
+    decoded
+}
+
+/// 🫙️ LAW: refusals of different kinds leave the document, its history and a prepared edit exactly as they were; the prepared edit still commits.
+#[semio_framework_async_macros::async_test]
+async fn refusals_leave_state_history_and_a_prepared_edit_as_they_were() {
+    use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let mut app = contract_app_raw(policy, &mut identity).await;
+    let instance_id = 1;
+    app.bind_instance_id(instance_id).await;
+    let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(policy).unwrap();
+    runtime.instances.borrow_mut().insert_admitted(instance_id, std::sync::Arc::new(
+        semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(
+            AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
+    runtime.instance_actors.borrow_mut().insert_admitted(instance_id, semio_plugin_reactor_lifecycle::life_instance_registry::RuntimeActorAuthority::new(protocol::LOCAL_ACTOR_ID).expect("original fixture actor authority"));
+    let app_id: String = <TestApp as semio_plugin_decl_app::ArtifactApp>::APP_ID.into();
+    let request = |owner: CommandOwnerAddress, command_id: &str| store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&semio_framework::kernel::PureCommandRequest {
+        invocation: semio_framework::kernel::PureInvocation::Command(CommandInvocation { address: CommandAddress { owner, command_id: command_id.into() }, arguments: Default::default() }),
+        view_state: None,
+        expected_document_witness: None,
+    }));
+    let own = CommandOwnerAddress::App { plugin_id: "test".into(), app_id: app_id.clone() };
+    let refusals = [
+        ("not supported", request(own.clone(), "absentCommand")),
+        ("precondition", request(CommandOwnerAddress::Mode { plugin_id: "test".into(), app_id: app_id.clone(), mode_id: "edit".into() }, "mode.increment")),
+        ("foreign owner", request(CommandOwnerAddress::App { plugin_id: "test".into(), app_id: "absent".into() }, "incrementViaCommand")),
+    ];
+    let mut seq = 500_u64;
+    let observed = |frames: Vec<protocol::AppFrame>, seq: u64| format!("{frames:?}").replace(&format!("in_reply_to: {seq}"), "in_reply_to");
+    let files = br#"{"part":"files"}"#.to_vec();
+    let prepared = frames_of(&runtime, protocol::AppCommand::PureCommand { seq: 1, command: request(own, "incrementViaCommand"), head: Vec::new() }, 1, &mut identity, &mut context).await;
+    let (document_ops, child_ops) = prepared.into_iter().find_map(|frame| match frame { protocol::AppFrame::Emit { document_ops, child_ops, .. } => Some((document_ops, child_ops)), _ => None }).expect("the prepared edit answers its operations");
+    let state = observed(frames_of(&runtime, protocol::AppCommand::ReadState { seq: 2, query: files.clone() }, 2, &mut identity, &mut context).await, 2);
+    let history = observed(frames_of(&runtime, protocol::AppCommand::ReadHistory { seq: 3 }, 3, &mut identity, &mut context).await, 3);
+    for (kind, command) in refusals {
+        seq += 1;
+        let answers = frames_of(&runtime, protocol::AppCommand::PureCommand { seq, command, head: Vec::new() }, seq, &mut identity, &mut context).await;
+        assert!(answers.iter().any(|frame| matches!(frame, protocol::AppFrame::Error { in_reply_to: Some(answered), .. } if *answered == seq)), "{kind} is answered");
+    }
+    assert_eq!(observed(frames_of(&runtime, protocol::AppCommand::ReadState { seq: 600, query: files.clone() }, 600, &mut identity, &mut context).await, 600), state, "the refusals leave the document");
+    assert_eq!(observed(frames_of(&runtime, protocol::AppCommand::ReadHistory { seq: 601 }, 601, &mut identity, &mut context).await, 601), history, "the refusals leave the history");
+    let txn_id = "prepared-before-the-refusals".to_string();
+    let staged = frames_of(&runtime, protocol::AppCommand::TransactionPrepare { seq: 602, txn_id: txn_id.clone(), mutation_id: String::new(), payload: Vec::new(), prepared_ops: document_ops, origin: Vec::new(), prepared_child_ops: child_ops }, 602, &mut identity, &mut context).await;
+    assert!(!staged.iter().any(|frame| matches!(frame, protocol::AppFrame::Error { .. })), "{staged:?}");
+    let committed = frames_of(&runtime, protocol::AppCommand::TransactionCommit { seq: 603, txn_id }, 603, &mut identity, &mut context).await;
+    assert!(committed.iter().any(|frame| matches!(frame, protocol::AppFrame::TransactionCommitted { .. })), "{committed:?}");
+    let cell = runtime.instances.borrow_mut().take(instance_id).unwrap();
+    let mut instance = cell.host_instance().unwrap();
+    artifact_app_laws::close_registered_fixture_app(&mut instance.app, policy, &mut context).unwrap();
+    drop(instance);
+    drop(cell);
+    drop(runtime);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+}

@@ -310,69 +310,74 @@ The archive is the genesis snapshot plus the whole event log; nothing folds hist
 
 Latest result in any `🗑️generated/laws-*.log` (a result older than the last change of the code under it does not count; the logs do not say which change that was). Generated from the table in `review-data-safety-1223.md` plus the five laws a29f named afterwards.
 
-| approval | law | latest result | missing |
-|---|---|---|---|
-| Save scrub (shared strings, pivot caches) | `inline_text_preserves_whitespace_in_each_conformance_class` | green (laws-A4.log, 13:52) |  |
-| Save scrub (shared strings, pivot caches) | `cell_mutations_encode_escaped_text_in_each_conformance_class` | green (laws-A4.log, 13:52) |  |
-| Save scrub (shared strings, pivot caches) | `no_saved_workbook_changes_the_text_of_a_cell` | green (laws-A4.log, 13:52) |  |
-| Save scrub (shared strings, pivot caches) | `text_of_a_removed_sheet_and_of_an_overwritten_cell_is_nowhere_in_the_saved_file_until_undo` | green (laws-A4.log, 13:52) |  |
-| Save scrub (shared strings, pivot caches) | `a_cell_wrapped_in_alternate_content_keeps_its_text` | green (laws-A4.log, 13:52) |  |
-| Save scrub (shared strings, pivot caches) | `a_pivot_cache_a_slicer_still_names_stays_when_the_sheet_of_its_table_is_removed` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_removed_sheet_takes_its_own_pictures_charts_and_comments_out_of_the_file_and_undo_brings_them_back` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_removal_and_a_duplication_of_the_same_sheet_keep_what_the_copy_shows_in_either_order` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_sheet_whose_drawing_names_a_missing_picture_can_still_be_duplicated` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_deletion_and_a_duplication_of_the_same_picture_keep_it_in_the_file_in_either_order` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_saved_file_keeps_every_part_an_opened_file_carries_whatever_its_casing_or_reach` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_large_loaded_picture_is_deleted_in_one_small_operation_that_undo_brings_back_and_no_file_keeps` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `a_replacement_is_all_or_nothing` | green (laws-A4.log, 13:52) |  |
-| Export filter, duplicate revival, deleted-sheet parts | `deleting_the_sheet_of_a_large_picture_needs_no_bytes_for_undo` | red (laws-A4.log, 13:52) | fix or rerun |
-| Growth bounds and admission | `the_real_growth_of_bounded_gestures_never_exceeds_their_bounds` | red (laws-u1.log, 11:14) | fix or rerun |
-| Growth bounds and admission | `typing_over_a_shared_formula_master_stays_within_its_bound` | green (laws-u1.log, 11:14) |  |
-| Growth bounds and admission | `a_cell_entry_and_a_paste_past_the_ceiling_change_nothing_and_saving_still_works` | green (laws-A2.log, 12:43) |  |
-| Growth bounds and admission | `a_sheet_duplicate_past_the_ceiling_changes_nothing` | green (laws-A2.log, 12:43) |  |
-| Recalculation driver and refused calculation | `a_refused_calculation_leaves_no_result_silently_old` | green (laws-b1.log, 12:04) |  |
-| Recalculation driver and refused calculation | `a_range_read_defers_all_its_uncalculated_cells_at_once` | green (laws-c6.log, 09:41) |  |
-| Arrays (clipping, UNIQUE, limits, large-array undo) | `a_product_of_whole_columns_is_calculated` | green (laws-c6.log, 09:41) |  |
-| Arrays (clipping, UNIQUE, limits, large-array undo) | `whole_column_arguments_give_the_results_of_the_filled_rows` | green (laws-c6.log, 09:41) |  |
-| Arrays (clipping, UNIQUE, limits, large-array undo) | `filter_sort_unique_fixture_evaluates_bounded_array_owners` | green (laws-A4.log, 13:52) |  |
-| Arrays (clipping, UNIQUE, limits, large-array undo) | `unique_case_folding_and_filter_error_preservation` | green (laws-A4.log, 13:52) |  |
-| Arrays (clipping, UNIQUE, limits, large-array undo) | `a_spill_past_the_gesture_budget_is_typed_saved_and_reopened` | green (laws-B3.log, 12:14) |  |
-| Arrays (clipping, UNIQUE, limits, large-array undo) | `a_large_spill_is_resized_by_one_source_edit_and_undone` | red (laws-B3.log, 12:14) | fix or rerun |
-| Circular components | `circular_cells_and_their_values_do_not_depend_on_where_a_cycle_is_entered` | green (laws-A4.log, 13:52) |  |
-| Circular components | `cycles_of_any_size_and_number_iterate_on_a_small_stack` | green (laws-c6.log, 09:41) |  |
-| Circular components | `circular_references_are_named_or_iterated` | green (laws-A4.log, 13:52) |  |
-| Codec growth, XML and OPC (aafa) | `an_entry_typed_as_a_large_workbook_opens_reaches_its_dependents_in_one_undo_step` | green (laws-A2.log, 12:43) |  |
-| Fifth round: export receipt | `a_natural_export_is_counted_cancellable_at_every_boundary_and_keeps_unchanged_parts` | red (laws-A2.log, 12:43) | fix or rerun |
-| Stage feat-fallback-2 mounted | `large_workbook_shell_archive_keeps_original_pages_through_instance_close` | green (laws-sh1.log, 13:36) |  |
-| Stage feat-fallback-2 mounted | `wide_shared_strings_use_original_close_authority` | green (laws-sh1.log, 13:36) |  |
-| Fifth round: reload close | `mounted_array_edit_requests_calculation_and_reopens` | red (laws-A2.log, 12:43) | fix or rerun |
-| Fifth round: array stage | `a_plain_formula_of_a_file_keeps_its_result` | green (laws-A4.log, 13:52) |  |
-| Fifth round: array stage | `every_readable_formula_is_entered_as_an_array_with_its_value_or_its_error` | green (laws-u1.log, 11:14) |  |
-| Fifth round: validation and row cache | `a_reader_of_an_input_without_a_stored_result_has_no_inputs_revision` | green (laws-b1.log, 12:04) |  |
-| Fifth round: validation and row cache | `formulas_without_a_stored_result_are_calculated_before_aggregating` | green (laws-A4.log, 13:52) |  |
-| Paste bound by wire bytes (aafa) | `a_mounted_dense_cut_changes_nothing_until_its_paste_moves_the_cells_in_one_edit` | green (laws-A2.log, 12:43) |  |
-| Paste bound by wire bytes (aafa) | `a_large_paste_is_counted_and_cancellable_at_every_turn_and_one_undo_step` | green (laws-A2.log, 12:43) |  |
-| One item per turn (aafa) | `mounted_xlsx_relationship_publication_reopens` | green (laws-A2.log, 12:43) |  |
-| One item per turn (aafa) | `mounted_xlsx_calculation_properties_reopen` | red (laws-A2.log, 12:43) | fix or rerun |
-| Failed encode refused (aafa, helper only) | `a_document_past_the_pack_ceiling_is_refused_in_both_languages_without_a_panic` | not ignored; framework unit test, so no XLSX suite runs it: `repo cargo test -p semio-plugin-decl-natural-file-media --lib -- a_document_past_the_pack_ceiling` | run |
-| feat-fallback (agreed 09:30, log fallback-3.log) | `a_text_artifact_reopens_from_its_pages` | green (laws-B4.log, 12:01) |  |
-| feat-fallback (agreed 09:30, log fallback-3.log) | `a_binary_artifact_reopens_from_its_pages` | green (laws-B4.log, 12:01) |  |
-| feat-fallback (agreed 09:30, log fallback-3.log) | `a_zip_artifact_reopens_from_its_pages` | green (laws-B4.log, 12:01) |  |
-| feat-fallback (agreed 09:30, log fallback-3.log) | `an_xml_artifact_reopens_from_its_pages` | green (laws-B4.log, 12:01) |  |
-| feat-fallback (agreed 09:30, log fallback-3.log) | `a_workbook_reopens_from_its_pages` | green (laws-B4.log, 12:01) |  |
-| Typed entries across a replaced document | `entries.test.ts`, `retirement.test.ts` | author reports 35 passing; not in laws-*.log | see state |
-| A failed encode never panics anywhere in the product (not approved; deferred to the stage after landing) | none exists | condition asked for now: a law that the largest admitted workbook opens and encodes | see state |
-| Fifth round: ordered command queue (agreed after the dialog fix) | `commands.test.ts`, `entries.test.ts` | author reports 45 passing; not run by me | see state |
-| Fifth round: sort and filter of unstored formulas | fixed in the code (`calculated_kinds` in sort and filter); laws `sorting_and_filtering_formulas_without_stored_results_decide_by_what_they_calculate_to` and `sorting_and_filtering_formulas_do_not_depend_on_whether_their_results_are_stored` (absent / present / outdated; oracle pandas + openpyxl: 0 differences) | not yet run | run, review a29f6806373453bf7 |
-| Stage history-fold A (agreed after race fix) | archive-capacity, native sync, history-growth laws | not run | see state |
-| Stage feat-fallback-2 with whole-pack.rs 11:35 (agreed) | 8 `whole_pack_reopen` laws, two shell archive laws | green (laws-fb7, laws-fb8) |  |
-| feat-history-split cut rules and Load handling | split laws incl. an_import_after_the_cut_keeps_its_way_back | not run (not compiled) | see state |
-| features-large deletion admission and namedStrings (agreed) | what_takes_away_is_admitted_with_no_memory_free, a_cell_is_cleared_undone_and_redone_with_no_memory_free, what_does_not_fit_in_the_free_memory_is_refused, growth_stops_at_the_ceiling_and_saving_still_works, removed_text_stays_out_of_the_file_after_a_reload | not run (ceiling law red in laws-B4 12:01) | see state |
-| feat-fallback-4 read-back and save shortcuts (agreed) | a_read_back_of_held_events_parses_no_pair_and_heals_damage, 8 whole_pack_reopen, both shell archive laws | not run on this change | see state |
-| Memory admission and stored named strings (a29f, after the table) | `what_takes_away_is_admitted_with_no_memory_free` | no result in any laws-*.log | run |
-| Memory admission and stored named strings (a29f, after the table) | `a_cell_is_cleared_undone_and_redone_with_no_memory_free` | no result in any laws-*.log | run |
-| Memory admission and stored named strings (a29f, after the table) | `what_does_not_fit_in_the_free_memory_is_refused` | no result in any laws-*.log | run |
-| Memory admission and stored named strings (a29f, after the table) | `growth_stops_at_the_ceiling_and_saving_still_works` | red (laws-B4.log, 12:01) | fix or rerun |
-| Memory admission and stored named strings (a29f, after the table) | `removed_text_stays_out_of_the_file_after_a_reload` | no result in any laws-*.log | run |
+| approval | law | before this base (not counted) | on the base of 19:50 | missing |
+| --- | --- | --- | --- | --- |
+| Save scrub (shared strings, pivot caches) | `inline_text_preserves_whitespace_in_each_conformance_class` | green (laws-B4.log, 14:51) |  | run |
+| Save scrub (shared strings, pivot caches) | `cell_mutations_encode_escaped_text_in_each_conformance_class` | green (laws-B4.log, 14:51) |  | run |
+| Save scrub (shared strings, pivot caches) | `no_saved_workbook_changes_the_text_of_a_cell` | green (laws-B4.log, 14:51) |  | run |
+| Save scrub (shared strings, pivot caches) | `text_of_a_removed_sheet_and_of_an_overwritten_cell_is_nowhere_in_the_saved_file_until_undo` | green (laws-A4.log, 13:52) |  | run |
+| Save scrub (shared strings, pivot caches) | `a_cell_wrapped_in_alternate_content_keeps_its_text` | green (laws-A4.log, 13:52) |  | run |
+| Save scrub (shared strings, pivot caches) | `a_pivot_cache_a_slicer_still_names_stays_when_the_sheet_of_its_table_is_removed` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_removed_sheet_takes_its_own_pictures_charts_and_comments_out_of_the_file_and_undo_brings_them_back` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_removal_and_a_duplication_of_the_same_sheet_keep_what_the_copy_shows_in_either_order` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_sheet_whose_drawing_names_a_missing_picture_can_still_be_duplicated` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_deletion_and_a_duplication_of_the_same_picture_keep_it_in_the_file_in_either_order` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_saved_file_keeps_every_part_an_opened_file_carries_whatever_its_casing_or_reach` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_large_loaded_picture_is_deleted_in_one_small_operation_that_undo_brings_back_and_no_file_keeps` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `a_replacement_is_all_or_nothing` | green (laws-A4.log, 13:52) |  | run |
+| Export filter, duplicate revival, deleted-sheet parts | `deleting_the_sheet_of_a_large_picture_needs_no_bytes_for_undo` | red (laws-A4.log, 13:52) |  | run |
+| Growth bounds and admission | `the_real_growth_of_bounded_gestures_never_exceeds_their_bounds` | green (laws-ap1920-2.log, 19:55) |  | run |
+| Growth bounds and admission | `typing_over_a_shared_formula_master_stays_within_its_bound` | green (laws-u1.log, 11:14) |  | run |
+| Growth bounds and admission | `a_cell_entry_and_a_paste_past_the_ceiling_change_nothing_and_saving_still_works` | green (laws-A2.log, 12:43) |  | run |
+| Growth bounds and admission | `a_sheet_duplicate_past_the_ceiling_changes_nothing` | green (laws-A2.log, 12:43) |  | run |
+| Recalculation driver and refused calculation | `a_refused_calculation_leaves_no_result_silently_old` | green (laws-b1.log, 12:04) |  | run |
+| Recalculation driver and refused calculation | `a_range_read_defers_all_its_uncalculated_cells_at_once` | green (laws-c6.log, 09:41) |  | run |
+| Arrays (clipping, UNIQUE, limits, large-array undo) | `a_product_of_whole_columns_is_calculated` | green (laws-c6.log, 09:41) |  | run |
+| Arrays (clipping, UNIQUE, limits, large-array undo) | `whole_column_arguments_give_the_results_of_the_filled_rows` | green (laws-c6.log, 09:41) |  | run |
+| Arrays (clipping, UNIQUE, limits, large-array undo) | `filter_sort_unique_fixture_evaluates_bounded_array_owners` | green (laws-A4.log, 13:52) |  | run |
+| Arrays (clipping, UNIQUE, limits, large-array undo) | `unique_case_folding_and_filter_error_preservation` | green (laws-A4.log, 13:52) |  | run |
+| Arrays (clipping, UNIQUE, limits, large-array undo) | `a_spill_past_the_gesture_budget_is_typed_saved_and_reopened` | red (laws-t-spill.log, 19:24) |  | run |
+| Arrays (clipping, UNIQUE, limits, large-array undo) | `a_large_spill_is_resized_by_one_source_edit_and_undone` | red (laws-A3.log, 14:52) |  | run |
+| Circular components | `circular_cells_and_their_values_do_not_depend_on_where_a_cycle_is_entered` | green (laws-A4.log, 13:52) |  | run |
+| Circular components | `cycles_of_any_size_and_number_iterate_on_a_small_stack` | green (laws-c6.log, 09:41) |  | run |
+| Circular components | `circular_references_are_named_or_iterated` | green (laws-A4.log, 13:52) |  | run |
+| Codec growth, XML and OPC (aafa) | `an_entry_typed_as_a_large_workbook_opens_reaches_its_dependents_in_one_undo_step` | green (laws-A2.log, 12:43) |  | run |
+| Fifth round: export receipt | `a_natural_export_is_counted_cancellable_at_every_boundary_and_keeps_unchanged_parts` | red (laws-A2.log, 12:43) |  | run |
+| Stage feat-fallback-2 mounted | `large_workbook_shell_archive_keeps_original_pages_through_instance_close` | green (laws-sh1.log, 13:36) |  | run |
+| Stage feat-fallback-2 mounted | `wide_shared_strings_use_original_close_authority` | green (laws-sh1.log, 13:36) |  | run |
+| Fifth round: reload close | `mounted_array_edit_requests_calculation_and_reopens` | red (laws-ap1920-4.log, 19:56) |  | run |
+| Fifth round: array stage | `a_plain_formula_of_a_file_keeps_its_result` | green (laws-A4.log, 13:52) |  | run |
+| Fifth round: array stage | `every_readable_formula_is_entered_as_an_array_with_its_value_or_its_error` | green (laws-u1.log, 11:14) |  | run |
+| Fifth round: validation and row cache | `a_reader_of_an_input_without_a_stored_result_has_no_inputs_revision` | green (laws-b1.log, 12:04) |  | run |
+| Fifth round: validation and row cache | `formulas_without_a_stored_result_are_calculated_before_aggregating` | green (laws-A4.log, 13:52) |  | run |
+| Paste bound by wire bytes (aafa) | `a_mounted_dense_cut_changes_nothing_until_its_paste_moves_the_cells_in_one_edit` | green (laws-A2.log, 12:43) |  | run |
+| Paste bound by wire bytes (aafa) | `a_large_paste_is_counted_and_cancellable_at_every_turn_and_one_undo_step` | green (laws-A2.log, 12:43) |  | run |
+| One item per turn (aafa) | `mounted_xlsx_relationship_publication_reopens` | green (laws-A2.log, 12:43) |  | run |
+| One item per turn (aafa) | `mounted_xlsx_calculation_properties_reopen` | red (laws-ap1920-5.log, 19:56) |  | run |
+| Failed encode refused (aafa, helper only) | `a_document_past_the_pack_ceiling_is_refused_in_both_languages_without_a_panic` | not ignored; framework unit test, so no XLSX suite runs it: `repo cargo test -p semio-plugin-decl-natural-file-media --lib -- a_document_past_the_pack_ceiling` |  | run |
+| feat-fallback (agreed 09:30, log fallback-3.log) | `a_text_artifact_reopens_from_its_pages` | green (laws-B4.log, 14:51) |  | run |
+| feat-fallback (agreed 09:30, log fallback-3.log) | `a_binary_artifact_reopens_from_its_pages` | green (laws-B4.log, 14:51) |  | run |
+| feat-fallback (agreed 09:30, log fallback-3.log) | `a_zip_artifact_reopens_from_its_pages` | green (laws-B4.log, 14:51) |  | run |
+| feat-fallback (agreed 09:30, log fallback-3.log) | `an_xml_artifact_reopens_from_its_pages` | green (laws-B4.log, 14:51) |  | run |
+| feat-fallback (agreed 09:30, log fallback-3.log) | `a_workbook_reopens_from_its_pages` | green (laws-B4.log, 14:51) |  | run |
+| Typed entries across a replaced document | `entries.test.ts`, `retirement.test.ts` | author reports 35 passing; not in laws-*.log |  | see state |
+| A failed encode never panics anywhere in the product (not approved; deferred to the stage after landing) | none exists | condition asked for now: a law that the largest admitted workbook opens and encodes |  | see state |
+| Fifth round: ordered command queue (agreed after the dialog fix) | `commands.test.ts`, `entries.test.ts` | author reports 45 passing; not run by me |  | see state |
+| Fifth round: sort and filter of unstored formulas | fixed in the code (`calculated_kinds` in sort and filter); laws `sorting_and_filtering_formulas_without_stored_results_decide_by_what_they_calculate_to` and `sorting_and_filtering_formulas_do_not_depend_on_whether_their_results_are_stored` (absent / present / outdated; oracle pandas + openpyxl: 0 differences) | not yet run |  | run |
+| Stage history-fold A (agreed after race fix) | archive-capacity, native sync, history-growth laws | not run |  | see state |
+| Stage feat-fallback-2 with whole-pack.rs 11:35 (agreed) | 8 `whole_pack_reopen` laws, two shell archive laws | green (laws-fb7, laws-fb8) |  | see state |
+| feat-history-split cut rules and Load handling | split laws incl. an_import_after_the_cut_keeps_its_way_back | not run (not compiled) |  | run |
+| features-large deletion admission and namedStrings (agreed) | what_takes_away_is_admitted_with_no_memory_free, a_cell_is_cleared_undone_and_redone_with_no_memory_free, what_does_not_fit_in_the_free_memory_is_refused, growth_stops_at_the_ceiling_and_saving_still_works, removed_text_stays_out_of_the_file_after_a_reload | red (laws-B4.log, 14:51) |  | run |
+| feat-fallback-4 read-back and save shortcuts (agreed) | a_read_back_of_held_events_parses_no_pair_and_heals_damage, 8 whole_pack_reopen, both shell archive laws | not run on this change |  | run |
+| Memory admission and stored named strings (a29f, after the table) | `what_takes_away_is_admitted_with_no_memory_free` | no result in any laws-*.log |  | run |
+| Memory admission and stored named strings (a29f, after the table) | `a_cell_is_cleared_undone_and_redone_with_no_memory_free` | green (laws-ap1920-3.log, 19:55) |  | run |
+| Memory admission and stored named strings (a29f, after the table) | `what_does_not_fit_in_the_free_memory_is_refused` | no result in any laws-*.log |  | run |
+| Memory admission and stored named strings (a29f, after the table) | `growth_stops_at_the_ceiling_and_saving_still_works` | red (laws-B4.log, 14:51) |  | run |
+| Memory admission and stored named strings (a29f, after the table) | `removed_text_stays_out_of_the_file_after_a_reload` | no result in any laws-*.log |  | run |
+| Compare-and-append for archives (a29f, both sides; counts when green) | `🧷️folder-archive-conflict/🟦️.test.ts` (8 laws, store worker) |  |  | run on this base |
+| Compare-and-append for archives (a29f, both sides; counts when green) | `📇️archive-compare-and-append/🟦️.test.ts` (corpus and writer interleavings, dev server) |  |  | run on this base |
+| Compare-and-append for archives (a29f, both sides; counts when green) | `🗄️folder-hub-durability/🟦️.ts` (7 laws, store worker) |  |  | run on this base |
+| Compare-and-append for archives (a29f, both sides; counts when green) | `an_archive_is_appended_only_over_the_one_it_is_built_on` (with the `💾️durability` laws of the native store) |  |  | run on this base |
+| Compare-and-append for archives (a29f, both sides; counts when green) | `🧰️wait-helpers-and-folder-external-edit` (native actor laws of folder external edits) |  |  | run on this base |
 
 Also required, not laws of that table: the memory-admission browser checklist above, the type check (0 new of this work; 2 new in `parked-width.test.tsx`, another author's), and the descriptors of section 3.

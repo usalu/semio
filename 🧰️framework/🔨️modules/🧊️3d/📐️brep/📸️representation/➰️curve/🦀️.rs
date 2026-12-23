@@ -27,6 +27,8 @@ pub mod bezier;
 pub mod bspline;
 #[path = "✂️curve-ops/🦀️.rs"]
 pub mod curve_ops;
+#[path = "🌀️helix/🦀️.rs"]
+pub mod helix;
 
 // #endregion 🔖️Submodules
 
@@ -522,9 +524,18 @@ impl Curve3 {
     /// within `1e-9` of `map.apply_point(self.eval(t))` at every `t`, not just at span boundaries
     /// — required because [`Self::transformed`]'s own contract is a pointwise pushforward
     /// (`transformed.eval(t) == map(self.eval(t))`), not merely a shape-preserving conversion.
+    /// A conic too large for a refined recipe keeps its exact shape on the coarse 120° spans.
     fn transformed_via_nurbs(&self, map: &Affine3) -> Curve3 {
-        let nurbs = self.affine_conic_recipe(*map).expect("valid rational conic interval").materialize();
-        Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }
+        match self.affine_conic_recipe(*map) {
+            Some(recipe) => {
+                let nurbs = recipe.materialize();
+                Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }
+            }
+            None => {
+                let nurbs = self.to_nurbs(self.domain());
+                Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls.iter().map(|point| map.apply_point(*point)).collect(), weights: nurbs.weights }
+            }
+        }
     }
 
     /// 🧭️ Plans the cold rational conic image without allocating knots or controls.

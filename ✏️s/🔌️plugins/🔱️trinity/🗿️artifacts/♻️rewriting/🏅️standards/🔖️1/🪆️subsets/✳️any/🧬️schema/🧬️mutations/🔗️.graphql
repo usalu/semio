@@ -1,11 +1,22 @@
-# 🧬️ Rewriting direct mutations retain typed rules, child handles and numeric words.
-# import LhsInput, RhsInput, LayoutPointInput from "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
+# 🧬️ Rewriting direct mutations retain typed rule elements, child handles and numeric words.
+# import RuleNodeInput, RuleEdgeInput, RuleAssignmentInput, ParameterSpecInput, RuleStrategyInput, LayoutPointInput from "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
 # import JackSnapshotInput from "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql"
 # import PropertyValueInput from "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🔗️.graphql"
 # import Binary64WordInput from "🧰️framework/🔨️modules/🌱️value/🧬️schema/🔗️.graphql"
 input EditWorkingGraphInput { newWorkingGraph: JackSnapshotInput! }
-input EditLhsInput { newLhs: LhsInput! }
-input EditRhsInput { newRhs: RhsInput! }
+input CreateRuleNodeInput { node: RuleNodeInput! }
+input ChangeRuleNodeInput { node: RuleNodeInput! }
+input DeleteRuleNodeInput { var: String! }
+input CreateRuleEdgeInput { edge: RuleEdgeInput! }
+input ChangeRuleEdgeInput { edge: RuleEdgeInput! }
+input DeleteRuleEdgeInput { var: String! }
+input RenameRuleVariableInput { from: String! to: String! }
+input EditConditionInput { newCondition: String }
+input SetAssignmentInput { assignment: RuleAssignmentInput! }
+input RemoveAssignmentInput { var: String! property: String! }
+input SetParameterSpecInput { parameter: ParameterSpecInput! }
+input RemoveParameterSpecInput { name: String! }
+input ChangeStrategyInput { newStrategy: RuleStrategyInput! }
 input ChangeParameterBindingInput { key: String! newValue: PropertyValueInput! }
 input RemoveParameterBindingInput { key: String! }
 input ChangeRuleLayoutPointInput { key: String! newPoint: LayoutPointInput! }
@@ -15,8 +26,19 @@ input SetRuleLayoutPointsInput { points: [RuleLayoutPlacementInput!]! cleared: [
 input RuleLayoutPlacementInput { key: String! x: Binary64WordInput! y: Binary64WordInput! }
 input RewriteRuleMutationInput @oneOf {
  editWorkingGraph: EditWorkingGraphInput
- editLhs: EditLhsInput
- editRhs: EditRhsInput
+ createRuleNode: CreateRuleNodeInput
+ changeRuleNode: ChangeRuleNodeInput
+ deleteRuleNode: DeleteRuleNodeInput
+ createRuleEdge: CreateRuleEdgeInput
+ changeRuleEdge: ChangeRuleEdgeInput
+ deleteRuleEdge: DeleteRuleEdgeInput
+ renameRuleVariable: RenameRuleVariableInput
+ editCondition: EditConditionInput
+ setAssignment: SetAssignmentInput
+ removeAssignment: RemoveAssignmentInput
+ setParameterSpec: SetParameterSpecInput
+ removeParameterSpec: RemoveParameterSpecInput
+ changeStrategy: ChangeStrategyInput
  changeParameterBinding: ChangeParameterBindingInput
  removeParameterBinding: RemoveParameterBindingInput
  changeRuleLayoutPoint: ChangeRuleLayoutPointInput

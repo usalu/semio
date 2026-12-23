@@ -4,7 +4,7 @@ name = "semio-s-artifact-draw-drawing-write"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Drawing export: the serializers that write a drawing as SVG, PDF, PNG, JSON, DWG and DXF, and the owned export job"
+description = "Drawing export: the serializers that write a drawing as SVG, PDF, PNG, JSON, DWG, DXF and the semio drawing hub, and the owned export job"
 
 [package.metadata.semio]
 role = "library"
@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 semio-framework = { workspace = true }
 semio-framework-2d = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-framework-job = { workspace = true }

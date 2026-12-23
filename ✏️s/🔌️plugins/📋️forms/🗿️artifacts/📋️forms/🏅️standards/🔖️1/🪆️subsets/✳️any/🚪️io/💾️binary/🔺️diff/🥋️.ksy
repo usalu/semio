@@ -1,6 +1,7 @@
 meta:
-  id: stdio_json_diff
+  id: forms_diff
   endian: le
 seq:
-  - id: payload
+  - id: value
     size-eos: true
+    doc: wire value of the sparse edit record

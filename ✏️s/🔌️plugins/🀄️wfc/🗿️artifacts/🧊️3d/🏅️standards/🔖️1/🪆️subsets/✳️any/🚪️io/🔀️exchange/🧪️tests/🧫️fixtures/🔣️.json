@@ -1,0 +1,25 @@
+{
+  "document": {
+    "schema": "s.wfc.wfc3d",
+    "seed": 7,
+    "slots": [
+      { "id": "a", "x": 0.0, "y": 0.0, "z": 0.0, "width": 2.0, "height": 1.0, "depth": 1.0, "pinnedTileId": "cube" },
+      { "id": "b", "x": 3.0, "y": 0.0, "z": 0.0, "width": 1.0, "height": 3.0, "depth": 2.0 },
+      { "id": "c", "x": 6.0, "y": 0.0, "z": 0.0, "width": 1.0, "height": 1.0, "depth": 1.0 }
+    ],
+    "edges": [{ "id": "ab", "fromSlotId": "a", "toSlotId": "b", "relation": "adjacent" }],
+    "tiles": [
+      { "id": "cube", "weight": 1.0, "media": { "kind": "mesh", "positions": [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1], "indices": [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5], "color": { "r": 255, "g": 0, "b": 0, "a": 255 } } },
+      { "id": "tetra", "weight": 2.0, "media": { "kind": "mesh", "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "indices": [0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3], "color": { "r": 0, "g": 0, "b": 255, "a": 255 } } }
+    ],
+    "rules": [{ "id": "r", "tileAId": "cube", "tileBId": "tetra", "allowed": true }]
+  },
+  "solved": { "b": "tetra" },
+  "expected": {
+    "meshes": [
+      { "name": "a:cube", "triangles": 12, "min": [0.0, 0.0, 0.0], "max": [2.0, 1.0, 1.0], "volume": 2.0, "color": [255, 0, 0] },
+      { "name": "b:tetra", "triangles": 4, "min": [3.0, 0.0, 0.0], "max": [4.0, 3.0, 2.0], "volume": 1.0, "color": [0, 0, 255] }
+    ],
+    "unsolved": 1
+  }
+}

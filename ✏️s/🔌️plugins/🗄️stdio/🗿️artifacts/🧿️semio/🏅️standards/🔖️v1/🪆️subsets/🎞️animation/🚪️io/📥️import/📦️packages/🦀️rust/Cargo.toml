@@ -30,6 +30,8 @@ semio-s-artifact-stdio-mp4 = { workspace = true }
 # /🧩️ Capability Dependencies
 
 [dev-dependencies]
+gif = { workspace = true }
+mp4 = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

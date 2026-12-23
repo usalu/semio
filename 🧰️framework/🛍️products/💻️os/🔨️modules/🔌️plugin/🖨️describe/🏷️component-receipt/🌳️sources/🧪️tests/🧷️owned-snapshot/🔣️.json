@@ -1,0 +1,16 @@
+{
+ "environmentVariable": "SEMIO_OWNED_SOURCE_SNAPSHOT",
+ "pluginId": "demo",
+ "source": "crate/src/lib.rs",
+ "manifest": "[workspace]\n",
+ "before": "pub fn one() {}\n",
+ "after": "pub fn two() {}\n",
+ "expected": {
+  "owned": "current",
+  "live": "stale",
+  "newerBefore": [],
+  "newerAfter": [
+   "demo"
+  ]
+ }
+}

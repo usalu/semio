@@ -8,8 +8,9 @@ import overBudget from "./over-budget-png.json";
 
 const root = resolve(import.meta.dir, "../../../../../../../../../../../../../..");
 const constant = (path: string, name: string) => {
-  const declared = new RegExp(`pub const ${name}: usize = ([0-9_ *]+);`, "u").exec(readFileSync(resolve(root, path), "utf8"))![1]!;
-  return declared.replaceAll("_", "").split("*").reduce((product, factor) => product * Number(factor), 1);
+  const declared = new RegExp(`pub const ${name}: usize = ([^;]+);`, "u").exec(readFileSync(resolve(root, path), "utf8"))![1]!;
+  const factor = (text: string): number => (text.includes("::EDIT_MAXIMUM_BYTES") ? constant("🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs", "EDIT_MAXIMUM_BYTES") : Number(text.replaceAll("_", "")));
+  return declared.split("+").reduce((sum, term) => sum + term.split("*").reduce((product, text) => product * factor(text.trim()), 1), 0);
 };
 
 describe("📏️ image size admission", () => {
@@ -32,4 +33,20 @@ describe("📏️ image size admission", () => {
       expect([admitted, !admitted || row.rawBytes > fixture.syncableImageBytes], `${row.entry} ${row.rawBytes}`).toEqual([row.admitted, row.noticed]);
     }
   });
+});
+
+test("📏️ a resize releases only an image no other layer shows, by Sharp's real extents", async () => {
+  const { from, to, cases } = fixture.resize;
+  const encoded = async (image: ReturnType<typeof sharp>) => (await image.raw().toBuffer()).toString("base64").length;
+  const source = { create: { ...from, channels: 4 as const, background: "#ffffff" } };
+  const old = await encoded(sharp(source));
+  const height = ((fixture.imageBytesBudget / 4) * 3) / 4 / to.width;
+  const grown = await encoded(sharp(await sharp(source).png().toBuffer()).resize(to.width, height));
+  expect(grown).toBe(fixture.imageBytesBudget);
+  const dot = Buffer.alloc(4).toString("base64").length;
+  for (const row of cases) {
+    const held = old + row.onePixelImages * dot;
+    const after = held - (row.twin ? 0 : old) + grown;
+    expect([held, after <= fixture.imageBytesBudget || after <= held], row.name).toEqual([row.heldBytes, row.admitted]);
+  }
 });

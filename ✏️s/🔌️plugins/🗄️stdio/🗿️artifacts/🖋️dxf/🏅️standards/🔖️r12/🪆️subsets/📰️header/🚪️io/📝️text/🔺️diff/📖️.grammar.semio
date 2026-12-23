@@ -59,7 +59,7 @@ vertex-list = "[" "]" | "[" vertex {"," vertex}* "]"
 
 # `enc_dxf_entity`/`dec_dxf_entity` — one tag letter per typed `DxfEntity` variant (used both by
 # `entity-diff`'s `Replace` arm and every collection's `added` full-item payload).
-dxf-entity = "L" "[" point3 "," point3 "," hex "," group-codes "]" | "C" "[" point3 "," num "," hex "," group-codes "]" | "A" "[" point3 "," num "," num "," num "," hex "," group-codes "]" | "W" "[" vertex-list "," INT "," hex "," group-codes "]" | "T" "[" point3 "," num "," hex "," hex "," group-codes "]" | "S" "[" points4 "," hex "," group-codes "]" | "I" "[" hex "," point3 "," point3 "," num "," hex "," group-codes "]" | "O" "[" hex "," group-codes "]"
+dxf-entity = "L" "[" point3 "," point3 "," hex "," group-codes "]" | "C" "[" point3 "," num "," hex "," group-codes "]" | "A" "[" point3 "," num "," num "," num "," hex "," group-codes "]" | "W" "[" vertex-list "," INT "," hex "," group-codes "]" | "T" "[" point3 "," num "," hex "," hex "," group-codes "]" | "S" "[" points4 "," hex "," group-codes "]" | "I" "[" hex "," point3 "," point3 "," num "," hex "," group-codes "]" | "O" "[" hex "," group-codes "]" | "G" "[" hex "," group-codes "]"
 entity-list = "[" "]" | "[" dxf-entity {"," dxf-entity}* "]"
 
 header-var = "[" hex "," INT "," dxf-value "," group-codes "]"

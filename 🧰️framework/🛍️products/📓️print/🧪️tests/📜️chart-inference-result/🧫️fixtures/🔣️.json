@@ -7845,7 +7845,7 @@
         "content": "Font",
         "size": 2.32,
         "anchor": "middle",
-        "font": "Share Tech Mono"
+        "family": "Share Tech Mono"
       },
       "expected": true
     },
@@ -7911,7 +7911,7 @@
         "content": "Font",
         "size": 2.32,
         "anchor": "middle",
-        "font": ""
+        "family": ""
       },
       "expected": false
     },
@@ -7922,7 +7922,7 @@
         "nodes",
         "0",
         "node",
-        "font"
+        "family"
       ],
       "value": "Anta",
       "expected": false

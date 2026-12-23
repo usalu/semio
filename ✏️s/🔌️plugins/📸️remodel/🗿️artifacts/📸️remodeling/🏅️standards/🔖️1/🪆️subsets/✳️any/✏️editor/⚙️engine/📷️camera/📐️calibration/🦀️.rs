@@ -3,10 +3,12 @@
 use super::*;
 
 // #region 🔖️Mat3Helpers
+#[inline]
 pub(super) fn scale3(v: [f64; 3], s: f64) -> [f64; 3] {
     [v[0] * s, v[1] * s, v[2] * s]
 }
 
+#[inline]
 pub(super) fn skew3(v: [f64; 3]) -> [[f64; 3]; 3] {
     [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]]
 }
@@ -15,26 +17,32 @@ fn mat3_vec(m: &[[f64; 3]; 3], v: [f64; 3]) -> [f64; 3] {
     std::array::from_fn(|r| m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2])
 }
 
+#[inline]
 pub(super) fn mat3_mul(a: &[[f64; 3]; 3], b: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
     std::array::from_fn(|r| std::array::from_fn(|c| (0..3).map(|k| a[r][k] * b[k][c]).sum()))
 }
 
+#[inline]
 pub(super) fn transpose3(m: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
     std::array::from_fn(|r| std::array::from_fn(|c| m[c][r]))
 }
 
+#[inline]
 pub(super) fn mat3d_rowmajor(m: &Mat3d) -> [[f64; 3]; 3] {
     std::array::from_fn(|r| std::array::from_fn(|c| m.cols[c][r]))
 }
 
+#[inline]
 pub(super) fn mat2_mul(a: &[[f64; 2]; 2], b: &[[f64; 2]; 2]) -> [[f64; 2]; 2] {
     std::array::from_fn(|r| std::array::from_fn(|c| a[r][0] * b[0][c] + a[r][1] * b[1][c]))
 }
 
+#[inline]
 pub(super) fn mat2x2_mul_2x3(a: &[[f64; 2]; 2], b: &[[f64; 3]; 2]) -> [[f64; 3]; 2] {
     std::array::from_fn(|r| std::array::from_fn(|c| a[r][0] * b[0][c] + a[r][1] * b[1][c]))
 }
 
+#[inline]
 pub(super) fn mat2x3_mul_3x3(a: &[[f64; 3]; 2], b: &[[f64; 3]; 3]) -> [[f64; 3]; 2] {
     std::array::from_fn(|r| std::array::from_fn(|c| (0..3).map(|k| a[r][k] * b[k][c]).sum()))
 }
@@ -179,10 +187,12 @@ struct PlanarCalibrationProblem<'a> {
 }
 
 impl LeastSquaresProblem for PlanarCalibrationProblem<'_> {
+    #[inline]
     fn residual_count(&self) -> usize {
         self.views.iter().map(|v| v.len() * 2).sum()
     }
 
+    #[inline]
     fn parameter_count(&self) -> usize {
         9 + 6 * self.views.len()
     }

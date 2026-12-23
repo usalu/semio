@@ -40,11 +40,12 @@ fn the_import_entry_turns_ifc_bytes_into_a_packed_model() {
 
 #[test]
 fn the_io_declaration_lists_the_native_pack_and_text_codec_and_every_foreign_hop() {
-    use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::io::export::gltf::ModelIntoGlb;
-    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::ModelIntoIfc4;
-    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ModelIntoIfc2x3;
-    use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::ModelIntoSvg;
-    use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{Ifc2x3IntoModel, Ifc4IntoModel};
+    use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::io::export::gltf::serializer::ModelIntoGlb;
+    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::serializer::ModelIntoIfc4;
+    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::serializer::ModelIntoIfc2x3;
+    use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::serializer::ModelIntoSvg;
+    use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::deserializer_ifc2x3::Ifc2x3IntoModel;
+    use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::deserializer_ifc4::Ifc4IntoModel;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot as text;
     use semio_os_kernel::io::io_mechanism::{Deserializer, Serializer};
     let declaration = io();
@@ -62,6 +63,9 @@ fn the_io_declaration_lists_the_native_pack_and_text_codec_and_every_foreign_hop
             (IoEntryDirection::Export, "s.bim.model", "s.stdio.svg", "1.1"),
             (IoEntryDirection::Export, "s.bim.model", "s.stdio.csv", "rfc4180"),
             (IoEntryDirection::Export, "s.bim.model", "s.stdio.json", "rfc8259"),
+            (IoEntryDirection::Export, "s.bim.model", "s.stdio.xlsx", "ecma-376"),
+            (IoEntryDirection::Export, "s.bim.model", "s.stdio.dxf", "r12"),
+            (IoEntryDirection::Export, "s.bim.model", "s.stdio.dwg", "ac1024"),
             (IoEntryDirection::Export, "s.bim.model", "s.stdio.pdf", "1.7"),
             (IoEntryDirection::Export, "s.bim.model", "s.stdio.xml", "1.0"),
             (IoEntryDirection::Export, "s.bim.model", "s.energy.model", "1"),
@@ -69,6 +73,7 @@ fn the_io_declaration_lists_the_native_pack_and_text_codec_and_every_foreign_hop
             (IoEntryDirection::Import, "s.stdio.ifc", "s.bim.model", "1"),
             (IoEntryDirection::Import, "s.stdio.ifc", "s.bim.model", "1"),
             (IoEntryDirection::Import, "s.stdio.bcf", "s.bim.model", "1"),
+            (IoEntryDirection::Import, "s.stdio.json", "s.bim.model", "1"),
         ]
     );
     assert_eq!(<ModelIntoIfc4 as Serializer<semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot>>::INTO.standard.0, "4");

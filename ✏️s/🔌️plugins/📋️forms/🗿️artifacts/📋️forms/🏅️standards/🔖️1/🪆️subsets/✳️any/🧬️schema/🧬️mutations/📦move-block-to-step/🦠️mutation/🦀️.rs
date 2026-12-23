@@ -19,7 +19,7 @@ pub struct MoveBlockToStep {
     pub step_id: String,
     pub block_id: String,
     pub to_step_id: String,
-    pub index: usize,
+    pub before_id: Option<String>,
 }
 
 impl<Op> MutationKind<FormsSnapshot, Op> for MoveBlockToStep

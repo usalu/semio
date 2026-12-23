@@ -470,11 +470,17 @@ fn a_whole_solve_grant_settles_the_solve_in_a_bounded_number_of_crossings() {
     let mut kinds = std::collections::BTreeMap::new();
     let crossings = (1..=1_000_000_usize)
         .find(|_| {
-            driver.step(&mut job, fuel, |outcome| match { *kinds.entry(match &outcome { None => "none", Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { .. }) => "preview", Some(semio_framework_job::JobOutcomeBorrow::CheckpointReady { .. }) => "checkpoint", Some(semio_framework_job::JobOutcomeBorrow::Yield { .. }) => "yield", Some(_) => "end" }).or_insert(0) += 1; outcome } {
-                Some(semio_framework_job::JobOutcomeBorrow::Complete { .. }) => true,
+            let stage = job.stage();
+            let (kind, complete) = driver.step(&mut job, fuel, |outcome| match outcome {
+                None => ("none", false),
+                Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { .. }) => ("preview", false),
+                Some(semio_framework_job::JobOutcomeBorrow::CheckpointReady { .. }) => ("checkpoint", false),
+                Some(semio_framework_job::JobOutcomeBorrow::Yield { .. }) => ("yield", false),
+                Some(semio_framework_job::JobOutcomeBorrow::Complete { .. }) => ("complete", true),
                 Some(semio_framework_job::JobOutcomeBorrow::Fault { .. } | semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => panic!("the solve failed"),
-                _ => false,
-            })
+            });
+            *kinds.entry(format!("{stage:?} {kind}")).or_insert(0_usize) += 1;
+            complete
         })
         .expect("the solve completes");
     let relayed = started.elapsed();

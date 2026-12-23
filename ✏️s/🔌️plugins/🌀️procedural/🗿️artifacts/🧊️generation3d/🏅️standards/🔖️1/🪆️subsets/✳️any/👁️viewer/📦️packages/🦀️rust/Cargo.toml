@@ -31,6 +31,7 @@ semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-procedural-3d-examples = { workspace = true }
 semio-s-artifact-procedural-3d-io = { workspace = true }
 semio-s-artifact-procedural-3d-io-text = { workspace = true }
 semio-s-artifact-procedural-3d-model = { workspace = true }

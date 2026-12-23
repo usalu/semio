@@ -438,6 +438,7 @@ export function worldSurfaceSelectionDomV1(selection: WorldSelectionRecord, inte
     transformMode: selection.transformMode ?? null,
     activeUtility: interaction.activeUtility ?? "select",
     showEdges: selection.showEdges ?? null,
+    shading: selection.shading ?? null,
     selectionMode: selection.selectionMode ?? selection.granularity ?? null,
     componentIds: selection.componentIds ?? [],
     targets: selection.targets ?? null,
@@ -641,7 +642,7 @@ export type World3dSuggestionsRightDownRoute = {
   readonly host: () => HTMLElement | null;
   readonly handle: (event: PointerEvent) => boolean;
 };
-export const world3dSuggestionsRightDownRoutes = new Set<World3dSuggestionsRightDownRoute>();
+const world3dSuggestionsRightDownRoutes = new Set<World3dSuggestionsRightDownRoute>();
 
 function world3dSuggestionsEventOverHost(node: HTMLElement | null, clientX: number, clientY: number): boolean {
   if (!node) return false;
@@ -674,9 +675,19 @@ function world3dSuggestionsDispatchWindowContextMenu(event: globalThis.MouseEven
   }
 }
 
-if (typeof window !== "undefined") {
-  window.addEventListener("pointerdown", world3dSuggestionsDispatchWindowRightDown, true);
-  window.addEventListener("contextmenu", world3dSuggestionsDispatchWindowContextMenu, true);
+/** 🧭️ Routes the window's right press and context menu to `route` until the returned release is called; the window listeners exist only while a route does. */
+export function registerWorld3dSuggestionsRoute(route: World3dSuggestionsRightDownRoute): () => void {
+  if (world3dSuggestionsRightDownRoutes.size === 0 && typeof window !== "undefined") {
+    window.addEventListener("pointerdown", world3dSuggestionsDispatchWindowRightDown, true);
+    window.addEventListener("contextmenu", world3dSuggestionsDispatchWindowContextMenu, true);
+  }
+  world3dSuggestionsRightDownRoutes.add(route);
+  return () => {
+    world3dSuggestionsRightDownRoutes.delete(route);
+    if (world3dSuggestionsRightDownRoutes.size > 0 || typeof window === "undefined") return;
+    window.removeEventListener("pointerdown", world3dSuggestionsDispatchWindowRightDown, true);
+    window.removeEventListener("contextmenu", world3dSuggestionsDispatchWindowContextMenu, true);
+  };
 }
 
 /** 🖱️ Mirrors `nodeGraphSelectionActionArgs` for a world window bound to a framework interaction

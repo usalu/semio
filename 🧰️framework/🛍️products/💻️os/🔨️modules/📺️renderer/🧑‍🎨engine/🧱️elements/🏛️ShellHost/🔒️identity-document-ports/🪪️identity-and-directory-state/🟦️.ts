@@ -1,4 +1,5 @@
 /** 🪪️ The identity, agent bridge and directory state of the identity and document ports hook. */
+import type { TransientNotice } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { BackgroundDocumentSessionsV1, DocumentAttachmentLaneV1, type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { type DirectorySessionRefreshV1 } from "@semio-tech/framework/directory/session-refresh";
 import { HubSessionPortClientV1 } from "@semio-tech/framework/directory/session-refresh/session-port";
@@ -216,7 +217,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
    * `addBrushObject`/`acceptSuggestion` rejecting a colliding placement). Without this branch the
    * effect reached `wireEffectToFriendly` and was dropped, so a refusal looked exactly like nothing
    * happening. Assigned right after `showTransientNotice` itself is defined. */
-  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string) => void>(() => {});
+  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void>(() => {});
   /** 📌️ Same idiom for the explicit check-in: `onAction` answers the history body's `framework.checkin` `submit` with
    * `dispatchCheckpoint`, which is declared below it in the 🔖️CheckIn region. */
   const dispatchCheckpointRef = useRef<(message: string) => void>(() => {});

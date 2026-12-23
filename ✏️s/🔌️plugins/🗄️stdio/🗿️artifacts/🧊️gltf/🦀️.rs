@@ -69,8 +69,73 @@ pub fn contribution() -> semio_s_artifact_stdio_contract::ArtifactContribution {
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("gltf", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("gltf", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("gltf", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+use semio_s_artifact_stdio_contract::carrier::{loss, Carried, CarrierCodec};
+use semio_os_kernel::io::io_schema::{IoFidelity, CARRIER_BINARY, CARRIER_TEXT};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::{export, import};
+
+/// 🔗️ Buffers whose bytes live outside the file are named; a buffer the file should hold but does not is refused.
+fn carried(snapshot: GltfSnapshot) -> Result<Carried<GltfSnapshot>, String> {
+    let mut diagnostics = Vec::new();
+    for (index, buffer) in snapshot.document.buffers.iter().enumerate() {
+        if snapshot.buffers.get(index).map_or(0, Vec::len) >= buffer.byte_length {
+            continue;
+        }
+        match buffer.uri.as_deref() {
+            Some(uri) if !uri.starts_with("data:") => diagnostics.push(loss("stdio.gltf.external-buffer", format!("buffer {index} is stored in {uri}, which this file does not hold"))),
+            _ => return Err(format!("gltf: buffer {index} holds fewer than its {} declared bytes", buffer.byte_length)),
+        }
+    }
+    Ok(Carried { value: snapshot, diagnostics })
+}
+
+/// 📦️ A `.glb` container.
+pub struct GlbCarrier;
+
+impl CarrierCodec for GlbCarrier {
+    type Snapshot = GltfSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::GLTF;
+    const CARRIER: semio_framework_artifact_reference::Dialect = CARRIER_BINARY;
+    const IMPORT_FIDELITY: IoFidelity = IoFidelity::Canonical;
+    const EXPORT_FIDELITY: IoFidelity = IoFidelity::Semantic;
+    fn decode(bytes: &[u8]) -> Result<Carried<GltfSnapshot>, String> {
+        carried(import::decode_glb(bytes)?)
+    }
+    fn encode(snapshot: &GltfSnapshot) -> Result<Carried<Vec<u8>>, String> {
+        if snapshot.document.buffers.iter().skip(1).any(|buffer| buffer.uri.is_none()) {
+            return Err("glb: only the first buffer can live in the binary chunk".into());
+        }
+        export::encode_glb(snapshot).map(Carried::clean)
+    }
+}
+
+/// 📝️ A `.gltf` JSON document; binary chunks travel as data URIs.
+pub struct GltfTextCarrier;
+
+impl CarrierCodec for GltfTextCarrier {
+    type Snapshot = GltfSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::GLTF;
+    const CARRIER: semio_framework_artifact_reference::Dialect = CARRIER_TEXT;
+    const IMPORT_FIDELITY: IoFidelity = IoFidelity::Canonical;
+    const EXPORT_FIDELITY: IoFidelity = IoFidelity::Semantic;
+    fn decode(bytes: &[u8]) -> Result<Carried<GltfSnapshot>, String> {
+        carried(import::parse_gltf_document(bytes)?)
+    }
+    fn encode(snapshot: &GltfSnapshot) -> Result<Carried<Vec<u8>>, String> {
+        Ok(Carried::clean(export::serialize_gltf_document(snapshot)))
+    }
+}
+
+/// 🛤️ The edges between `.glb` and `.gltf` files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(GlbCarrier, GltfTextCarrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
@@ -676,6 +741,9 @@ pub mod io_registry {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 
+#[path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🦀️.rs"]
+mod standards_v2_0_subsets_any;
+
 #[path = "."]
 pub mod standards {
     #[path = "."]
@@ -684,9 +752,7 @@ pub mod standards {
         pub mod subsets {
             #[path = "."]
             pub mod any {
-                #[path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🦀️.rs"]
-                mod component;
-                pub use component::*;
+                pub use crate::standards_v2_0_subsets_any::*;
             }
         }
     }
@@ -702,3 +768,7 @@ fn gltf_inference_demands(_request:&ArtifactInferenceExecutionRequest<'_>,_copy:
 #[cfg(test)]
 #[path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🏭️factory/🦀️.rs"]
 mod sqlite_snapshot_factory_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

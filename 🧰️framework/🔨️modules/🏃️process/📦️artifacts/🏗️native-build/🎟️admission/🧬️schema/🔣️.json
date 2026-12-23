@@ -45,6 +45,7 @@
         "storeNamespace": "semio.build-telemetry/v1",
         "sourceExtension": ".rs",
         "packageManifestFile": "Cargo.toml",
+        "packageDirectory": "📦️packages",
         "sourceSkipDirectories": [
           "target",
           "node_modules",
@@ -61,14 +62,21 @@
           "cancelsShareMilliseconds": 1000
         },
         "growth": {
-          "description": "Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds`; an exact component-parent request that previously timed out in the fair queue retries a matching request for at most `retryWaitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
+          "description": "Width: a unit that waits `widthDelayMilliseconds` only because the units that run fill the grant asks the host once for room beside them, at least `widthStepBytes`, for at most `widthWaitMilliseconds`, up to `widthMaximumUnits` units at once and only while the memory warden is calm and the broker is not frozen; a refusal is remembered for `widthRetryMilliseconds` and changes nothing for the unit. The room goes back after `widthIdleMilliseconds` without a waiting unit, and under pressure as soon as one unit is left. Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds`; an exact component-parent request that previously timed out in the fair queue retries a matching request for at most `retryWaitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A need that exceeds the grant by at most `toleranceBasisPoints` of the grant and that the available memory of the host covers is carried at the grant, never waited for. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
+          "widthMaximumUnits": 3,
+          "widthDelayMilliseconds": 250,
+          "widthWaitMilliseconds": 2000,
+          "widthRetryMilliseconds": 15000,
+          "widthIdleMilliseconds": 5000,
+          "widthStepBytes": 536870912,
           "waitMilliseconds": 900000,
           "retryWaitMilliseconds": 30000,
           "overheadWaitMilliseconds": 30000,
           "progressMilliseconds": 30000,
           "fleetDirectory": "origins",
           "fleetFile": "memory.json",
-          "fleetStalenessMilliseconds": 86400000
+          "fleetStalenessMilliseconds": 86400000,
+          "toleranceBasisPoints": 500
         },
         "waits": {
           "description": "Visible waiting: the broker prints a progress line for every unit that waits in its queue (and for a grant growth, see `growth`) at least every `progressMilliseconds`, saying what it waits for and for how long in both languages, and hands the rows of all waiting units to its `onWaits` port every `publishMilliseconds`, so `repo capacity status` shows the stall.",
@@ -108,6 +116,7 @@
             "cancelled": "unit {unit} was cancelled by the host warden before and is held back until it fits: it needs about {predicted} MB, the host has {available} MB available with a margin of {margin} MB (warden level {level}); waited {seconds} s"
           },
           "waits": {
+            "closure": "the module closure of {source} could not be read ({reason}): its size is the sources of its own directory",
             "queued": "unit {unit} waits in the broker queue (place {place} of {count}): it needs about {predicted} MB, the {running} running unit(s) hold {held} MB of the {budget} MB budget; waited {seconds} s",
             "exclusive": "unit {unit} waits in the broker queue (place {place} of {count}) behind work the queue does not order: {foreign} MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the {running} running unit(s) hold {held} MB; it starts by its place when that work ends, nothing is wrong; waited {seconds} s",
             "idle": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: it needs about {predicted} MB, the budget is {budget} MB and the grant {grant} MB; waited {seconds} s",
@@ -125,6 +134,7 @@
           "growth": {
             "asking": "unit {unit} needs about {predicted} MB but its memory grant is {grant} MB: asking the host to grow the grant by {extra} MB (at most {minutes} min)",
             "waiting": "unit {unit} still waits for {extra} MB of grant growth: it needs about {predicted} MB, grant {grant} MB, host {available} MB available, {reserve} MB reserved; waited {seconds} s; it queues for that room and is not refused while it fits this machine",
+            "tolerated": "unit {unit} needs {extra} MB more than its memory grant, within the tolerance: it runs at the grant, {available} MB of the host being available",
             "grown": "unit {unit}: the memory grant grew to {granted} MB after {seconds} s",
             "authentication": "unit {unit} cannot grow its grant because authenticated parent rebuild capacity is unavailable: it needs about {predicted} MB, grant {grant} MB",
             "timeout": "unit {unit} got no grant growth within {minutes} min: it needs about {predicted} MB, grant {grant} MB; the host may be busy, retry or use a fleet worker",
@@ -157,6 +167,7 @@
             "cancelled": "Einheit {unit} wurde zuvor vom Host-Warden abgebrochen und wird zurückgehalten, bis sie passt: sie braucht etwa {predicted} MB, der Host hat {available} MB verfügbar bei einem Abstand von {margin} MB (Warden-Stufe {level}); {seconds} s gewartet"
           },
           "waits": {
+            "closure": "der Modulabschluss von {source} war nicht lesbar ({reason}): seine Größe sind die Quellen seines eigenen Verzeichnisses",
             "queued": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}): sie braucht etwa {predicted} MB, die {running} laufenden Einheiten halten {held} MB des Budgets von {budget} MB; {seconds} s gewartet",
             "exclusive": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}) hinter Arbeit, die die Warteschlange nicht ordnet: {foreign} MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die {running} laufenden Einheiten halten {held} MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; {seconds} s gewartet",
             "idle": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: sie braucht etwa {predicted} MB, das Budget beträgt {budget} MB und die Zuteilung {grant} MB; {seconds} s gewartet",
@@ -174,6 +185,7 @@
           "growth": {
             "asking": "Einheit {unit} braucht etwa {predicted} MB, ihre Speicherzuteilung beträgt aber {grant} MB: der Host wird gebeten, die Zuteilung um {extra} MB zu vergrößern (höchstens {minutes} min)",
             "waiting": "Einheit {unit} wartet weiter auf {extra} MB Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB, Host {available} MB verfügbar, {reserve} MB reserviert; {seconds} s gewartet; sie wartet in der Schlange auf diesen Platz und wird nicht abgelehnt, solange sie auf diese Maschine passt",
+            "tolerated": "Einheit {unit} braucht {extra} MB mehr als ihre Speicherzuteilung, innerhalb der Toleranz: sie läuft mit der Zuteilung, {available} MB des Hosts sind verfügbar",
             "grown": "Einheit {unit}: die Speicherzuteilung ist nach {seconds} s auf {granted} MB gewachsen",
             "authentication": "Einheit {unit} kann ihre Zuteilung nicht vergrößern, weil authentifizierte Kapazität des übergeordneten Neuaufbaus nicht verfügbar ist: sie braucht etwa {predicted} MB, Zuteilung {grant} MB",
             "timeout": "Einheit {unit} bekam innerhalb von {minutes} min kein Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB; der Host ist womöglich ausgelastet, erneut versuchen oder einen Flotten-Worker nutzen",

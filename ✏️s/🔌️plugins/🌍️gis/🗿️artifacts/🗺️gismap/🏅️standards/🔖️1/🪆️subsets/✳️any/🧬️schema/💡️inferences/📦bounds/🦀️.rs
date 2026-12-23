@@ -1,17 +1,16 @@
-//! 📦 `bounds` — one named inference: geographic bounding box across every `positions`/`routes`/
-//! `regions` feature. `MapFeature::data` is deliberately untyped (`semio_framework_value::DslValue`, the engine's
-//! `Shape::Value` escape hatch — see `crate`'s own docs), so the box is derived
-//! by a generic coordinate-pair scan over each feature's raw value rather than by assuming a fixed
-//! shape: any `{lon, lat}` object or `[number, number]` pair anywhere inside `data` counts as one
-//! point. This uniformly covers `positions` (`{lon,lat}`), `routes` (`points: [[lon,lat], …]`) and
-//! `regions` (`ring: [[lon,lat], …]`) without hard-coding any of those field names. Simple
-//! whole-snapshot scalar: no `InferredField` caching, feature counts here are small.
+//! 📦 `bounds` — one named inference: geographic bounding box across every `positions`/`routes`/`regions` feature.
+//! Only geometry entries count: the top-level `lon`/`lat` pair, the `points` and `ring` vertex lists and every ring in
+//! `holes`; a vertex is `[lon, lat, …]` in range and further ordinates (altitude) are ignored. Longitudes are the smallest
+//! arc covering every vertex and edge, an edge spanning more than 180° running the short way over the antimeridian, so
+//! `lon_min > lon_max` marks a box crossing it (RFC 7946 §5.2). Latitudes are the vertex extremes.
 
 use crate::GisMapSnapshot;
+use semio_framework_value::DslValue;
 use semio_framework_value_derive::{FromValue, ToValue};
+use std::collections::BTreeMap;
 
 //#region 📦Bounds
-/// 📦 Geographic bounding box across every scanned `(lon, lat)` pair.
+/// 📦 Geographic bounding box; `lon_min > lon_max` means it crosses the antimeridian.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
 pub struct GisMapBounds {
@@ -21,72 +20,135 @@ pub struct GisMapBounds {
     pub lat_max: f64,
 }
 
-/// 🗺️ Recursively collects every `{lon, lat}` object and `[number, number]` pair inside `value`.
-pub fn scan_lon_lat_pairs(value: &semio_framework_value::DslValue, out: &mut Vec<(f64, f64)>) {
-    visit_lon_lat_pairs(value, 1, &mut |lon, lat| out.push((lon, lat)), &mut |_| Ok::<(), std::convert::Infallible>(())).expect("infallible coordinate collection");
+/// 🔢️ Total-order key of a finite number, so longitude arcs can live in an ordered map.
+fn order(value: f64) -> u64 {
+    let bits = value.to_bits();
+    if value < 0.0 { !bits } else { bits | 1 << 63 }
 }
 
-fn visit_lon_lat_pairs<E>(value: &semio_framework_value::DslValue, depth: u32, point: &mut impl FnMut(f64, f64), checkpoint: &mut impl FnMut(u32) -> Result<(), E>) -> Result<(), E> {
+/// 🌐️ Disjoint covered longitude arcs keyed by their start, and the latitude extremes.
+#[derive(Default)]
+struct Extent {
+    arcs: BTreeMap<u64, (f64, f64)>,
+    latitudes: Option<(f64, f64)>,
+}
+
+impl Extent {
+    fn cover(&mut self, mut start: f64, mut end: f64) {
+        if let Some((&key, &(low, high))) = self.arcs.range(..=order(start)).next_back() {
+            if high >= start {
+                (start, end) = (low, end.max(high));
+                self.arcs.remove(&key);
+            }
+        }
+        while let Some((&key, &(_, high))) = self.arcs.range(order(start)..=order(end)).next() {
+            end = end.max(high);
+            self.arcs.remove(&key);
+        }
+        self.arcs.insert(order(start), (start, end));
+    }
+
+    fn vertex(&mut self, (lon, lat): (f64, f64)) {
+        self.cover(lon, lon);
+        let (low, high) = self.latitudes.unwrap_or((lat, lat));
+        self.latitudes = Some((low.min(lat), high.max(lat)));
+    }
+
+    fn edge(&mut self, from: f64, to: f64) {
+        let (west, east) = (from.min(to), from.max(to));
+        match east - west {
+            span if span >= 360.0 => self.cover(-180.0, 180.0),
+            span if span > 180.0 => {
+                self.cover(east, 180.0);
+                self.cover(-180.0, west);
+            }
+            _ => self.cover(west, east),
+        }
+    }
+
+    fn path(&mut self, vertices: &DslValue, closed: bool) {
+        let mut first = None;
+        let mut previous = None;
+        for (lon, lat) in vertices.as_array().into_iter().flatten().filter_map(|entry| match entry.as_array() {
+            Some([lon, lat, ..]) => position(lon, lat),
+            _ => None,
+        }) {
+            self.vertex((lon, lat));
+            if let Some(previous) = previous {
+                self.edge(previous, lon);
+            }
+            first.get_or_insert(lon);
+            previous = Some(lon);
+        }
+        if let (true, Some(first), Some(previous)) = (closed, first, previous) {
+            self.edge(previous, first);
+        }
+    }
+
+    fn feature(&mut self, region: bool, data: &DslValue) {
+        if let Some(point) = data.get("lon").zip(data.get("lat")).and_then(|(lon, lat)| position(lon, lat)) {
+            self.vertex(point);
+        }
+        if let Some(points) = data.get("points") {
+            self.path(points, region);
+        }
+        if let Some(ring) = data.get("ring") {
+            self.path(ring, true);
+        }
+        for hole in data.get("holes").and_then(DslValue::as_array).into_iter().flatten() {
+            self.path(hole, true);
+        }
+    }
+
+    fn bounds(&self) -> Option<GisMapBounds> {
+        let (lat_min, lat_max) = self.latitudes?;
+        let mut arcs = self.arcs.values().copied();
+        let (west, mut east) = arcs.next()?;
+        let mut widest: Option<(f64, f64, f64)> = None;
+        for (start, end) in arcs {
+            if widest.is_none_or(|(gap, ..)| start - east > gap) {
+                widest = Some((start - east, start, east));
+            }
+            east = end;
+        }
+        let (lon_min, lon_max) = match widest {
+            Some((gap, start, end)) if gap > west + 360.0 - east => (start, end),
+            _ => (west, east),
+        };
+        Some(GisMapBounds { lon_min, lon_max, lat_min, lat_max })
+    }
+}
+
+/// 📍️ A longitude and latitude a map can draw.
+fn position(lon: &DslValue, lat: &DslValue) -> Option<(f64, f64)> {
+    let (lon, lat) = (lon.as_f64()?, lat.as_f64()?);
+    ((-180.0..=180.0).contains(&lon) && (-90.0..=90.0).contains(&lat)).then_some((lon + 0.0, lat))
+}
+
+fn visit_values<E>(value: &DslValue, depth: u32, checkpoint: &mut impl FnMut(u32) -> Result<(), E>) -> Result<(), E> {
     checkpoint(depth)?;
     match value {
-        semio_framework_value::DslValue::Object(entries) => {
-            let lon = entries.iter().find(|(key, _)| key == "lon").and_then(|(_, value)| value.as_f64());
-            let lat = entries.iter().find(|(key, _)| key == "lat").and_then(|(_, value)| value.as_f64());
-            if let (Some(lon), Some(lat)) = (lon, lat) {
-                point(lon, lat);
-            }
-            for (_, value) in entries {
-                visit_lon_lat_pairs(value, depth.saturating_add(1), point, checkpoint)?;
-            }
-        }
-        semio_framework_value::DslValue::Array(items) => {
-            if let [a, b] = items.as_slice() {
-                if let (Some(a), Some(b)) = (a.as_f64(), b.as_f64()) {
-                    point(a, b);
-                    return Ok(());
-                }
-            }
-            for item in items {
-                visit_lon_lat_pairs(item, depth.saturating_add(1), point, checkpoint)?;
-            }
-        }
-        _ => {}
+        DslValue::Object(entries) => entries.iter().try_for_each(|(_, value)| visit_values(value, depth.saturating_add(1), checkpoint)),
+        DslValue::Array(items) => items.iter().try_for_each(|item| visit_values(item, depth.saturating_add(1), checkpoint)),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
-/// ⏱️ Folds coordinates without retaining a point vector and checks every visited value.
+/// ⏱️ Folds geometry without retaining a point vector and checks every visited value.
 pub fn controlled_lon_lat_bounds<E>(snapshot: &GisMapSnapshot, checkpoint: &mut impl FnMut(u32) -> Result<(), E>) -> Result<Option<GisMapBounds>, E> {
-    let mut bounds = None;
-    for feature in snapshot.positions.iter().chain(snapshot.routes.iter()).chain(snapshot.regions.iter()) {
-        visit_lon_lat_pairs(&feature.data, 1, &mut |lon, lat| include_point(&mut bounds, lon, lat), checkpoint)?;
+    let mut extent = Extent::default();
+    for (region, features) in [(false, &snapshot.positions), (false, &snapshot.routes), (true, &snapshot.regions)] {
+        for feature in features.iter() {
+            visit_values(&feature.data, 1, checkpoint)?;
+            extent.feature(region, &feature.data);
+        }
     }
-    Ok(bounds)
+    Ok(extent.bounds())
 }
 
-fn include_point(bounds: &mut Option<GisMapBounds>, lon: f64, lat: f64) {
-    *bounds = Some(match bounds.as_ref() {
-        Some(current) => GisMapBounds { lon_min: current.lon_min.min(lon), lon_max: current.lon_max.max(lon), lat_min: current.lat_min.min(lat), lat_max: current.lat_max.max(lat) },
-        None => GisMapBounds { lon_min: lon, lon_max: lon, lat_min: lat, lat_max: lat },
-    });
-}
-
-/// 📦 Bounding box across every scanned `(lon, lat)` pair, or `None` when nothing scanned.
-pub fn lon_lat_bounds(pairs: &[(f64, f64)]) -> Option<GisMapBounds> {
-    pairs.iter().fold(None, |acc, &(lon, lat)| {
-        let mut bounds = acc;
-        include_point(&mut bounds, lon, lat);
-        bounds
-    })
-}
-
-/// 🗺️ Scans every feature across `positions`/`routes`/`regions` for coordinate pairs.
-pub fn all_lon_lat_pairs(snapshot: &GisMapSnapshot) -> Vec<(f64, f64)> {
-    let mut pairs = Vec::new();
-    for feature in snapshot.positions.iter().chain(snapshot.routes.iter()).chain(snapshot.regions.iter()) {
-        scan_lon_lat_pairs(&feature.data, &mut pairs);
-    }
-    pairs
+/// 📦 Bounding box of the whole map, or `None` when no feature carries geometry.
+pub fn gis_map_bounds(snapshot: &GisMapSnapshot) -> Option<GisMapBounds> {
+    controlled_lon_lat_bounds(snapshot, &mut |_| Ok::<(), std::convert::Infallible>(())).unwrap_or_else(|never| match never {})
 }
 //#endregion 📦Bounds
 

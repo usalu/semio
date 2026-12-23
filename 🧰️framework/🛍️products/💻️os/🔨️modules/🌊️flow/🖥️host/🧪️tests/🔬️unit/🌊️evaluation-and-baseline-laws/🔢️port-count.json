@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "a fixed operator keeps its own count input", "variadicMinimum": null, "outputPorts": ["result"], "count": null },
+    { "name": "a variadic operator counts its authored ports", "variadicMinimum": 1, "outputPorts": ["0", "1", "2"], "count": 3 },
+    { "name": "a variadic operator without authored ports counts its minimum", "variadicMinimum": 2, "outputPorts": [], "count": 2 }
+  ]
+}

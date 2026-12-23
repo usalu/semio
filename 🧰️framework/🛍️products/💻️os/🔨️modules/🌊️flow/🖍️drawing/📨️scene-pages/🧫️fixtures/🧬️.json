@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "$schema",
+    "retries",
+    "deadlineMs",
+    "pages",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "./🧬️.json"
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "deadlineMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "\n$"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "steps",
+          "asked",
+          "state",
+          "exports"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "const": "revise"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "answer"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "answer": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "expire"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "expire": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "asked": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "state": {
+            "enum": [
+              "complete",
+              "refused",
+              "forgotten"
+            ]
+          },
+          "exports": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

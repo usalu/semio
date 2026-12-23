@@ -545,12 +545,18 @@ message SolidShapeCuboid {
   string height = 6;
 }
 
+message SolidShapeMesh {
+  repeated Point3 points = 1;
+  repeated uint32 indices = 2;
+}
+
 message SolidShape {
   oneof variant {
     SolidShapeExtrusion extrusion = 1;
     SolidShapeRevolution revolution = 2;
     SolidShapeSweep sweep = 3;
     SolidShapeCuboid cuboid = 4;
+    SolidShapeMesh mesh = 5;
   }
 }
 

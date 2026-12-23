@@ -1,7 +1,6 @@
 {
   "tolerance": 0.001,
-  "output": "wire",
-  "kind": "vertex",
+  "output": "points",
   "curveCurve": [
     {
       "id": "crossing supporting lines outside the control endpoints",

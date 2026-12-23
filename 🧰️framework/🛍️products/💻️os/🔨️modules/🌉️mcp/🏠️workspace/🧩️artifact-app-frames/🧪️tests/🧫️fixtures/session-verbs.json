@@ -1,0 +1,31 @@
+{
+  "session": [
+    "framework.toolRunStart",
+    "framework.toolRunPause",
+    "framework.toolRunResume",
+    "framework.toolRunStep",
+    "framework.toolRunAbort",
+    "framework.toolRunFinalize",
+    "framework.toolRunDismiss",
+    "framework.historyEditBegin",
+    "framework.historyEditInput",
+    "framework.historyEditUseSelection",
+    "framework.historyEditWithdraw",
+    "framework.historyEditAccept",
+    "framework.historyEditDiscard",
+    "framework.historyEditRestore",
+    "framework.historyEditFinalize",
+    "framework.historyEditCommit",
+    "framework.historyEditBack",
+    "framework.historyEditExit",
+    "framework.historyEditCancelReplay",
+    "framework.historyEditRerun"
+  ],
+  "other": [
+    "framework.undo",
+    "framework.createAlternative",
+    "framework.interactionSelect",
+    "note.s.note.note@1/*#editor.cmd.toolRunStart",
+    "toolRunStart"
+  ]
+}

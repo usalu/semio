@@ -1,14 +1,15 @@
 /** 🔭️ The camera-dependent part of a drawing: facet paints, line candidates, visibility, cleanup and fill regions. */
 import * as THREE from "three";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
-import { Occluders, classifyOutline, clipEdge, clipTriangle, projectPoint, type ClipPoint, type Point } from "../../📐️line-visibility/🟦️.ts";
+import { Occluders, classifyOutline, clipEdge, clipTriangle, projectPoint, type ClipPoint, type Point, type Span } from "../../📐️line-visibility/🟦️.ts";
 import { Cleanup, type LineClass } from "../../🧹️line-cleanup/🟦️.ts";
 import { DEPTH_TOLERANCE, Regions } from "../../🗺️fill-regions/🟦️.ts";
 import { Sampler, type Payload } from "../../../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
-import { clipSectionSegment, hatchSection, type SectionPoint } from "../../✂️section-cut/🟦️.ts";
+import { clipSectionSegment, hatchSection, sectionPieces, type SectionPoint } from "../../✂️section-cut/🟦️.ts";
 import { HATCH_ANGLES, seesSection, type CutFace, type IconRenderSection } from "../✂️section/🟦️.ts";
 import { FacetPainter, surfaceColor, type Paint, type SurfaceColor } from "../🎨️paint/🟦️.ts";
 import type { LayerTable, SourcePlacement } from "../🗂️layers/🟦️.ts";
+import type { TextureMeans } from "../🧵️textures/🟦️.ts";
 import { surfaceContacts, type Body, type DrawingModel, type Primitive } from "../🧊️model/🟦️.ts";
 import { Floats } from "../../🧺️flat-lists/🟦️.ts";
 import type { Slices } from "../⏱️slices/🟦️.ts";
@@ -39,6 +40,7 @@ export interface View {
   readonly height: number;
   readonly drawing: Drawing;
   readonly painter: FacetPainter;
+  readonly textures: TextureMeans;
   readonly brep?: IconBrepLinework;
   readonly section?: IconRenderSection;
   readonly slices: Slices;
@@ -78,7 +80,7 @@ export function viewProjection(camera: THREE.Camera): number[] {
 }
 
 /** 🎨️ Culls, paints and projects every triangle. */
-export async function viewFaces({ model, primitives, layers, camera, width, height, drawing, painter, slices }: View): Promise<Faces> {
+export async function viewFaces({ model, primitives, layers, camera, width, height, drawing, painter, textures, slices }: View): Promise<Faces> {
   const matrix = viewProjection(camera);
   const facing = new Float64Array(model.count).fill(NaN);
   const paint = new Int32Array(model.count).fill(ABSENT);
@@ -89,6 +91,7 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
   const paintIds = new Map<number, (number | undefined)[]>();
   const placements = primitives.map((primitive) => layers.place(primitive.layer));
   const surfaces = new Map<THREE.Material, SurfaceColor>();
+  const textured = new Map<string, SurfaceColor>();
   const fills = new Map<string, number>();
   const solid = (css: string) => {
     let color = fills.get(css);
@@ -136,6 +139,13 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
     }
     let surface = surfaces.get(material);
     if (!surface) surfaces.set(material, (surface = surfaceColor(material)));
+    const mean = textures[slot]?.[materials[face]!];
+    if (mean) {
+      const key = `${slot}|${materials[face]}`;
+      let painted = textured.get(key);
+      if (!painted) textured.set(key, (painted = { ...surface, base: [surface.base[0] * mean[0], surface.base[1] * mean[1], surface.base[2] * mean[2]] }));
+      surface = painted;
+    }
     const override = placement.fillColor ?? drawing.fillColor;
     const sign = front ? 1 : -1;
     const color = override ? solid(override) : painter.facet(surface, material.vertexColors ? model.tints[face] : undefined, sign * normals[face * 3]!, sign * normals[face * 3 + 1]!, sign * normals[face * 3 + 2]!);
@@ -165,9 +175,9 @@ export interface Caps {
 
 /**
  * 🧢️ The cut faces of a camera on the removed side: a solid poché, or a blank face that covers the surfaces (when the
- * drawing has fills) with its hatch lines on top.
+ * drawing has fills) with its hatch lines on top. A piece narrower than `thin` cannot show hatch lines and is solid.
  */
-export async function viewCaps({ camera, width, height, drawing, section, slices }: View, faces: readonly CutFace[], spacing: number, blank: string): Promise<Caps> {
+export async function viewCaps({ camera, width, height, drawing, section, slices }: View, faces: readonly CutFace[], spacing: number, thin: number, blank: string): Promise<Caps> {
   const found: Caps = { caps: [], paths: [], hatches: [] };
   if (!section || !faces.length || !seesSection(camera, section)) return found;
   const matrix = viewProjection(camera);
@@ -196,9 +206,17 @@ export async function viewCaps({ camera, width, height, drawing, section, slices
     }
     const regions = face.regions.map((region) => region.map((loop) => clipped(loop.map(project)).map(([x, y]): Point2 => [x, y])).filter((loop) => loop.length > 2));
     found.caps.push({ triangles, loops: regions.flat(), opacity });
-    for (const loops of regions) {
+    for (let loops of regions) {
+      const angles = HATCH_ANGLES[section.hatch];
+      if (angles.length) {
+        const narrow: Point2[][] = [], wide: Point2[][] = [];
+        for (const piece of sectionPieces(loops)) (piece.width < thin ? narrow : wide).push(...piece.loops.map((index) => loops[index]!));
+        if (narrow.length) found.paths.push({ target, paint: { color: ink, opacity }, loops: narrow });
+        loops = wide;
+      }
+      if (!loops.length) continue;
       if (section.hatch === "solid" || surfaced) found.paths.push({ target, paint: { color: section.hatch === "solid" ? ink : blank, opacity }, loops });
-      for (const angle of HATCH_ANGLES[section.hatch]) {
+      for (const angle of angles) {
         const segments = await slices.drain(hatchSection(loops, spacing, angle, [-width / 2, -height / 2, width / 2, height / 2]));
         let path = inks.get(`${target}|${ink}`);
         if (!path) {
@@ -287,43 +305,84 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
   }
   const cleanup = new Cleanup({ healingLength: HEALING_LENGTH, minimumLength: MINIMUM_LENGTH, hidden: shown.hidden });
   const clip = (point: Vector) => transform(matrix, point[0], point[1], point[2]);
-  /** 🚧️ Projects one segment, inserts its classified spans if it is a line of `target`, and keeps it as a region boundary unless surfaces hide all of it. */
-  const classify = function* (a: ClipPoint, b: ClipPoint, target: number | undefined, bounds: boolean, junction = false): Generator<void, void> {
+  /** 🔎️ Hands the spans of one edge to `then`, at once when one step finds them, else in a scan that finishes both. */
+  const scanned = (edge: readonly [Point, Point], then: (spans: Span[]) => Generator<void, void> | void): Generator<void, void> | void => {
+    const spans = occluders.begin(edge);
+    return spans ? then(spans) : resumed(then);
+  };
+  function* resumed(then: (spans: Span[]) => Generator<void, void> | void): Generator<void, void> {
+    let spans: Span[] | undefined;
+    do {
+      yield;
+      spans = occluders.resume();
+    } while (!spans);
+    const rest = then(spans);
+    if (rest) yield* rest;
+  }
+  /** 🧱️ Keeps a segment as a region boundary; one whose line is not `seen` only unless surfaces hide all of it. */
+  const bound = (from: Point, to: Point, junction: boolean, seen: boolean): Generator<void, void> | void => {
+    if (seen) {
+      boundaries.push([from, to, junction]);
+      return;
+    }
+    return scanned([[from[0], from[1], from[2] - margin], [to[0], to[1], to[2] - margin]], (spans) => {
+      if (!spans.every((span) => span.hidden)) boundaries.push([from, to, junction]);
+    });
+  };
+  /** 🖍️ Inserts the spans of a line whose visible parts are split into outlines and the rest. */
+  function* outline(from: Point, to: Point, target: number, spans: Span[]): Generator<void, boolean> {
+    let seen = false;
+    for (const { range: [start, end], hidden } of spans) {
+      seen ||= !hidden;
+      const at = (t: number): Point => [from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), from[2] + t * (to[2] - from[2])];
+      const part = [at(start), at(end)] as const;
+      if (hidden) {
+        cleanup.insertEnds(part[0][0], part[0][1], part[1][0], part[1][1], "hidden", target);
+        continue;
+      }
+      const split = yield* classifyOutline(occluders, part);
+      const along = (t: number): Point => [part[0][0] + t * (part[1][0] - part[0][0]), part[0][1] + t * (part[1][1] - part[0][1]), 0];
+      const insert = (start: Point, end: Point, lineClass: LineClass) => cleanup.insertEnds(start[0], start[1], end[0], end[1], lineClass, target);
+      for (const [x, y] of split.outline) insert(along(x), along(y), "outline");
+      for (const [x, y] of split.rest) insert(along(x), along(y), "visible");
+    }
+    return seen;
+  }
+  /** 🚧️ Projects one segment, inserts its classified spans if it is a line of `target`, and keeps it as a region boundary unless surfaces hide all of it; the scan it may return finishes that. */
+  const classify = (a: ClipPoint, b: ClipPoint, target: number | undefined, bounds: boolean, junction = false): Generator<void, void> | void => {
     const segment = clipEdge([a, b]);
     if (!segment) return;
     const from = projectPoint(segment[0], width, height), to = projectPoint(segment[1], width, height);
     if (!(Number.isFinite(from[0]) && Number.isFinite(from[1]) && Number.isFinite(from[2]) && Number.isFinite(to[0]) && Number.isFinite(to[1]) && Number.isFinite(to[2]))) return;
     if (from[0] === to[0] && from[1] === to[1]) return;
-    let seen = target === undefined;
-    if (target !== undefined) {
-      const x = to[0] - from[0], y = to[1] - from[1], z = to[2] - from[2];
-      const insert = (start: Point, end: Point, lineClass: LineClass) => cleanup.insertEnds(start[0], start[1], end[0], end[1], lineClass, target);
-      for (const { range: [start, end], hidden } of yield* occluders.classify([from, to])) {
-        seen ||= !hidden;
-        if (hidden || !outlined) {
-          cleanup.insertEnds(from[0] + start * x, from[1] + start * y, from[0] + end * x, from[1] + end * y, hidden ? "hidden" : "visible", target);
-          continue;
-        }
-        const at = (t: number): Point => [from[0] + t * x, from[1] + t * y, from[2] + t * z];
-        const part = [at(start), at(end)] as const;
-        const split = yield* classifyOutline(occluders, part);
-        const along = (t: number): Point => [part[0][0] + t * (part[1][0] - part[0][0]), part[0][1] + t * (part[1][1] - part[0][1]), 0];
-        for (const [x, y] of split.outline) insert(along(x), along(y), "outline");
-        for (const [x, y] of split.rest) insert(along(x), along(y), "visible");
+    if (target === undefined) return bounds ? bound(from, to, junction, false) : undefined;
+    return scanned([from, to], (spans) => {
+      if (outlined) {
+        return (function* () {
+          const seen = yield* outline(from, to, target, spans);
+          const rest = bounds ? bound(from, to, junction, seen) : undefined;
+          if (rest) yield* rest;
+        })();
       }
-    }
-    if (!bounds) return;
-    if (target === undefined || !seen) {
-      const nearer = ([x, y, z]: Point): Point => [x, y, z - margin];
-      if ((yield* occluders.classify([nearer(from), nearer(to)])).every((span) => span.hidden)) return;
-    }
-    boundaries.push([from, to, junction]);
+      const x = to[0] - from[0], y = to[1] - from[1];
+      let seen = false;
+      for (const { range: [start, end], hidden } of spans) {
+        seen ||= !hidden;
+        cleanup.insertEnds(from[0] + start * x, from[1] + start * y, from[0] + end * x, from[1] + end * y, hidden ? "hidden" : "visible", target);
+      }
+      return bounds ? bound(from, to, junction, seen) : undefined;
+    });
+  };
+  /** 🚰️ Classifies one segment to the end, in slices. */
+  const classified = async (a: ClipPoint, b: ClipPoint, target: number) => {
+    const rest = classify(a, b, target, false);
+    if (rest) await slices.drain(rest);
   };
   const lines = drawn && drawing.intersectionLines !== false;
   const contacts = fills || lines ? await surfaceContacts(model, slices) : [];
   const edges = function* (): Generator<void, void> {
+    const facing = new Float64Array(model.bodies.reduce((most, body) => Math.max(most, body.faces.length), 0));
     for (const body of model.bodies) {
-      const facing = new Float64Array(body.faces.length).fill(NaN);
       for (let edge = 0; edge < body.topology.edges; edge++) {
         if (slices.due()) yield;
         const found = bodyEdges(body, faces, model.section, angle, brep !== undefined, edge, facing);
@@ -331,13 +390,15 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
         const bounds = fills && found.boundary;
         if (line === undefined && !bounds) continue;
         const [a, b] = body.topology.points(edge);
-        yield* classify(clip(a), clip(b), line, bounds);
+        const rest = classify(clip(a), clip(b), line, bounds);
+        if (rest) yield* rest;
       }
     }
     for (const { points, triangles: [a, b] } of contacts) {
       if (slices.due()) yield;
       if (faces.target[a] === ABSENT || faces.target[b] === ABSENT) continue;
-      yield* classify(clip(points[0]), clip(points[1]), lines ? faces.target[a]! : undefined, fills, true);
+      const rest = classify(clip(points[0]), clip(points[1]), lines ? faces.target[a]! : undefined, fills, true);
+      if (rest) yield* rest;
     }
   };
   await slices.drain(edges());
@@ -354,7 +415,7 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
   for (const { points, slot } of drawn ? model.lines : []) {
     if (slices.due()) await slices.pause();
     const placement = layers.place(primitives[slot]!.layer);
-    if (placement) await slices.drain(classify(clip(points[0]), clip(points[1]), placement.target, false));
+    if (placement) await classified(clip(points[0]), clip(points[1]), placement.target);
   }
   if (brep && drawn) {
     const placed = new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().fromArray(brep.matrixWorld())).toArray();
@@ -370,7 +431,7 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
         if (step.kind === "segment") {
           const [a, b] = step.segment;
           if (!view.section) {
-            await slices.drain(classify(transform(placed, ...a), transform(placed, ...b), placement.target, false));
+            await classified(transform(placed, ...a), transform(placed, ...b), placement.target);
             continue;
           }
           const world = (point: typeof a): SectionPoint => {
@@ -378,7 +439,7 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
             return [x / w, y / w, z / w];
           };
           const kept = clipSectionSegment(view.section, model.section!.tolerance, world(a), world(b));
-          if (kept) await slices.drain(classify(clip(kept[0]), clip(kept[1]), placement.target, false));
+          if (kept) await classified(clip(kept[0]), clip(kept[1]), placement.target);
         }
       }
     }

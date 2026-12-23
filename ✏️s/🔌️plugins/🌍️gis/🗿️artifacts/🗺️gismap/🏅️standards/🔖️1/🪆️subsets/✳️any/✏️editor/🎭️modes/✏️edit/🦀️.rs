@@ -14,7 +14,7 @@ pub fn definition() -> ModeDefinition {
 }
 
 pub fn layout() -> WindowLayout {
-    create_default_layout(&[map::GIS2D_PLAY_WINDOW_MAIN.into()], Axis::Horizontal, Some(&[1.0]), Some(&["Map".into()]))
+    create_default_layout(&[map::GIS2D_PLAY_WINDOW_MAIN.into()], Axis::Horizontal, Some(&[1.0]), None)
 }
 //#endregion 🔖️Definition
 

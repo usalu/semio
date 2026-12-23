@@ -42,14 +42,17 @@ pub fn example_snapshot(example_id: &str) -> Option<BitmapSnapshot> {
 /// palette colours are recoloured and appended before pixels are written, surplus colours leave after their pixels
 /// did, and the target pins arrive last, once output and palette fit.
 pub fn transition_operations(current: &BitmapSnapshot, target: &BitmapSnapshot) -> Vec<BitmapMutation> {
+    use crate::mutations::restore_pins::RestorePins;
+    use crate::mutations::restrict_pixels::RestrictPixels;
+    use crate::schema::snapshot::restricted_colors;
     use crate::mutations::{add_palette_color, change_model, change_palette_color, change_seed, change_solver, remove_palette_color, resize_input, resize_output, restore_pins, restrict_pixels, set_input_pixels};
     let mut operations = Vec::new();
     let restricted_cells = |document: &BitmapSnapshot| document.restricted.iter().map(|row| (row.y, row.x)).collect::<std::collections::BTreeSet<_>>().into_iter().map(|(y, x)| BitmapPixel { x, y }).collect::<Vec<_>>();
     if !current.restricted.is_empty() {
-        operations.push(restrict_pixels(restricted_cells(current), Vec::new()));
+        operations.extend(RestrictPixels::of(restricted_cells(current).iter().map(|cell| (cell.x, cell.y, &[][..]))).map(restrict_pixels));
     }
     if !current.pinned.is_empty() {
-        operations.push(restore_pins(Vec::new()));
+        operations.extend(RestorePins::of(&current.pinned.iter().map(|pin| (pin.x, pin.y, None)).collect::<Vec<_>>()).map(restore_pins));
     }
     let (held, wanted) = (current.input.palette.len(), target.input.palette.len());
     for index in 0..held.min(wanted) {
@@ -83,10 +86,11 @@ pub fn transition_operations(current: &BitmapSnapshot, target: &BitmapSnapshot) 
         operations.push(change_solver(target.solver.clone()));
     }
     if !target.pinned.is_empty() {
-        operations.push(restore_pins(target.pinned.clone()));
+        operations.extend(RestorePins::of(&target.pinned.iter().map(|pin| (pin.x, pin.y, Some(pin.color))).collect::<Vec<_>>()).map(restore_pins));
     }
     if !target.restricted.is_empty() {
-        operations.push(restrict_pixels(restricted_cells(target), target.restricted.clone()));
+        let held: Vec<(BitmapPixel, Vec<u32>)> = restricted_cells(target).into_iter().map(|cell| (cell, restricted_colors(&target.restricted, cell.x, cell.y).collect())).collect();
+        operations.extend(RestrictPixels::of(held.iter().map(|(cell, colors)| (cell.x, cell.y, colors.as_slice()))).map(restrict_pixels));
     }
     operations
 }

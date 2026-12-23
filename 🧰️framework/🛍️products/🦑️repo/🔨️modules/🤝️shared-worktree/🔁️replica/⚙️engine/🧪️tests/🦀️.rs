@@ -4133,6 +4133,18 @@ fn a_freshened_modification_time_without_a_content_change_publishes_nothing_and_
 }
 
 #[test]
+fn a_new_pack_that_git_freshens_before_every_round_is_published_after_one_reading() {
+    let store = temp("frstore");
+    let sa = settings_of("fresh-a", &store);
+    authorise(&sa.worktree, &["pack-7"], &[]);
+    pack_file(&sa.worktree, "pack-7.pack", &sealed(&pattern(16 << 20, 5)), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.pack_slice_bytes = 6 << 20;
+    let rounds: Vec<u64> = (1..=3).map(|round| { stamp(&sa.worktree.join(".git/objects/pack/pack-7.pack"), 1_700_000_000 + round * 900); a.publish_all().unwrap().published }).collect();
+    assert_eq!(rounds, [0, 0, 1]);
+}
+
+#[test]
 fn a_zeroed_middle_of_a_large_pack_never_becomes_a_head_and_a_sealed_copy_of_the_same_size_is_published() {
     let store = temp("zstore");
     let sa = settings_of("zero-a", &store);

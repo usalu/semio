@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts";
 import { unitOutputNamesV1 } from "../../🎟️admission/🟦️.ts";
@@ -149,6 +149,23 @@ export function storageGateV1(facts: StorageGateFactsV1): StorageGateV1 {
   return Object.freeze({ admitted: freeBytes >= neededBytes, neededBytes, chargedBytes, freeBytes, shortBytes: Math.max(0, neededBytes - freeBytes) });
 }
 
+/** ♻️ Whether a finished pass gives up its outputs: the next writer, the largest remaining pass or a stage's whole allocation, must leave the reserve free. Pure and language-agnostic.
+ * @see ./🧪️tests/🧫️fixtures/reclaim-demand.json */
+export function reclaimDemandV1(facts: Readonly<{ headroomBytes: number; remainingBytes: number; stageBytes: number; reserveBytes: number }>): boolean {
+  return facts.headroomBytes < Math.max(facts.remainingBytes, facts.stageBytes) + facts.reserveBytes;
+}
+
+/** ✂️ Gives up the files of a finished pass one at a time, in the order given, only while the next writer still `demanded` room, so a lane kept for the next component keeps everything it can. */
+export function reclaimWhileV1(files: readonly string[], demanded: () => boolean, remove: (file: string) => number | undefined): Readonly<{ files: number; bytes: number }> {
+  let removed = 0, bytes = 0;
+  for (const file of files) {
+    if (!demanded()) break;
+    const size = remove(file);
+    if (size !== undefined) { removed++; bytes += size; }
+  }
+  return Object.freeze({ files: removed, bytes });
+}
+
 /** 🧹️ What retiring stale component runs did: how many it removed and the bytes they held. */
 export type StorageRetireOutcomeV1 = Readonly<{ runs: number; freedBytes: number }>;
 
@@ -258,6 +275,33 @@ export function learnedBatchBytesV1(computed: Readonly<{ bytes: number; measured
   return learned > computed.bytes ? Object.freeze({ bytes: learned, measured: true }) : computed;
 }
 
+/** 🪜️ What one stage was measured to write (the deepest drop of the image's free bytes while it ran, its temporaries included) for an input of `inputBytes`. */
+export type StageGrowthV1 = Readonly<{ growthBytes: number; inputBytes: number }>;
+
+/** 📒️ Appends one measured stage to the stage growth ledger; a measurement that shows nothing is not kept and a failed write is not fatal. */
+export function recordStageGrowthV1(cacheRoot: string, stage: string, sample: StageGrowthV1, atMs: number): void {
+  if (!(sample.growthBytes > 0) || !(sample.inputBytes > 0)) return;
+  try { const path = join(cacheRoot, policy.stageLedgerFile); mkdirSync(dirname(path), { recursive: true }); appendFileSync(path, JSON.stringify({ v: 1, stage, ...sample, atMs }) + "\n"); } catch { return; }
+}
+
+/** 📖️ Reads the stage growth ledger: the newest `stageMaximumRows` measurements per stage; torn or foreign lines are skipped. */
+export function readStageGrowthV1(cacheRoot: string): ReadonlyMap<string, readonly StageGrowthV1[]> {
+  const path = join(cacheRoot, policy.stageLedgerFile), rows = new Map<string, StageGrowthV1[]>();
+  if (!existsSync(path)) return rows;
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    try { const row = JSON.parse(line) as { v?: number; stage?: unknown; growthBytes?: unknown; inputBytes?: unknown }; if (row.v === 1 && typeof row.stage === "string" && typeof row.growthBytes === "number" && row.growthBytes > 0 && typeof row.inputBytes === "number" && row.inputBytes > 0) rows.set(row.stage, [...rows.get(row.stage) ?? [], { growthBytes: row.growthBytes, inputBytes: row.inputBytes }].slice(-policy.stageMaximumRows)); } catch { continue; }
+  }
+  return rows;
+}
+
+/** 🎯️ The free bytes a stage writer must find: the greatest measured growth per input byte of its stage, for this input, plus the margin, never under the floor and never over the allocation; without a measurement or an input the whole allocation. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️oracle/🪜️stage-headroom.py */
+export function stageHeadroomBytesV1(facts: Readonly<{ inputBytes: number; allocationBytes: number; samples: readonly StageGrowthV1[] }>): number {
+  if (facts.samples.length < policy.stageMinimumRows || !(facts.inputBytes > 0)) return facts.allocationBytes;
+  const ratio = Math.max(...facts.samples.map((row) => row.growthBytes / row.inputBytes));
+  return Math.min(facts.allocationBytes, Math.max(policy.stageFloorBytes, Math.ceil((ratio * facts.inputBytes * (10000 + policy.stageMarginBasisPoints)) / 10000)));
+}
+
 /** ♻️ The identities a batch adds to the shared build directory: those no earlier batch of the lane already accounted, which it then records in `present`. Pure and language-agnostic.
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
 export function batchAdditionsV1(identities: ReadonlySet<string>, present: Set<string>): ReadonlySet<string> {
@@ -282,7 +326,7 @@ export type RetainedAttemptV1 = Readonly<RetainedContextV1 & { units: readonly R
 /** 🪙️ What a batch predicted for one of its units, by the same history key. */
 export type RetainedChargeV1 = Readonly<{ key: string; bytes: number }>;
 
-/** 🗂️ The witness an invocation keeps between its attempts; it lives only as long as the invocation that created it. */
+/** 🗂️ The witness an invocation keeps between its attempts; its lane keeps a copy for the next component built there. */
 export type RetainedLedgerV1 = { attempt: RetainedAttemptV1 | undefined };
 
 /** 🔬️ What a file looks like now: its size and modification time, or nothing when it is absent or not a regular file. */
@@ -329,6 +373,24 @@ export function mergeRetainedAttemptV1(prior: RetainedAttemptV1 | undefined, nex
 /** 🔎️ Observes one file as the witness records it: a regular file only (a link or a missing file is nothing). */
 export function observeRetainedFileV1(path: string): RetainedObservationV1 {
   try { const info = lstatSync(path, { bigint: true }); return info.isFile() ? Object.freeze({ size: Number(info.size), modifiedNs: String(info.mtimeNs) }) : undefined; } catch { return undefined; }
+}
+
+/** 📖️ The witness the components before left in the lane, or nothing when there is none or it cannot be trusted. */
+export function readRetainedAttemptV1(lane: string): RetainedAttemptV1 | undefined {
+  try {
+    const value = JSON.parse(readFileSync(join(lane, policy.retainedFile), "utf8")) as RetainedAttemptV1;
+    const file = (row: RetainedFileV1): boolean => typeof row?.path === "string" && Number.isSafeInteger(row.size) && typeof row.modifiedNs === "string";
+    return value.lane === lane && typeof value.source === "string" && typeof value.toolchain === "string" && Array.isArray(value.units) && value.units.every((unit) => typeof unit?.key === "string" && Array.isArray(unit.files) && unit.files.every(file)) ? value : undefined;
+  } catch { return undefined; }
+}
+
+/** 📝️ Leaves the witness in its lane for the next component built there; a lane that cannot take it only loses the credit. */
+export function writeRetainedAttemptV1(attempt: RetainedAttemptV1): void {
+  try {
+    const path = join(attempt.lane, policy.retainedFile), temporary = `${path}.${process.pid}`;
+    writeFileSync(temporary, JSON.stringify(attempt));
+    renameSync(temporary, path);
+  } catch { void 0; }
 }
 
 /** 📌️ Records one finished unit from the files of its directory it wrote; a unit with no file, or one that cannot be observed, is not recorded. */

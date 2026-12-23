@@ -2,8 +2,6 @@
 //! verbatim, so the hop is `IoFidelity::Exact`.
 use crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot;
 
-pub fn register() {}
-
 pub fn serialize_bytes(from: &ProgramSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
     Ok(<ProgramSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(from).into_bytes())
 }

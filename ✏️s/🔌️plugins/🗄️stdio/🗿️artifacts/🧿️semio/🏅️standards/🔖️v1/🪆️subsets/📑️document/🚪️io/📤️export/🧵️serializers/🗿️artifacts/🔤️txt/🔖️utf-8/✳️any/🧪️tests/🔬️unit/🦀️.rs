@@ -1,24 +1,9 @@
 use super::*;
-use semio_s_artifact_stdio_semio_document::schema::snapshot::{DocListItem, RunStyle, STDIO_SEMIODOCUMENT_DOCUMENT_SCHEMA};
-
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn sample_semio() -> SemioDocumentSnapshot {
-    SemioDocumentSnapshot {
-        schema: STDIO_SEMIODOCUMENT_DOCUMENT_SCHEMA.into(),
-        styles: Vec::new(),
-        images: Vec::new(),
-        blocks: vec![
-            DocBlock::Heading { level: 1, style_id: None, runs: vec![DocRun { text: "Title".into(), style: RunStyle { bold: true, ..Default::default() } }] },
-            DocBlock::Paragraph { style_id: None, runs: vec![DocRun::plain("Body text.")] },
-            DocBlock::List { ordered: true, items: vec![DocListItem { blocks: vec![DocBlock::paragraph("item one")] }] },
-            DocBlock::PageBreak,
-        ],
-    }
-}
+use semio_s_artifact_stdio_semio_document::schema::snapshot::{DocBlock, DocRun};
 
 #[semio_framework_async_macros::async_test]
-async fn extracts_plain_text_lines_and_drops_pagebreak() {
-    let txt = ::semio_framework_async::poll::resolve_ready(SemioDocumentToTxt::serialize(&sample_semio())).expect("serialize");
-    assert_eq!(txt.lines, vec!["Title".to_string(), "Body text.".to_string(), "item one".to_string()]);
-    assert!(txt.trailing_newline);
+async fn writes_what_the_exchange_writes() {
+    let source = SemioDocumentSnapshot { blocks: vec![DocBlock::Heading { level: 1, style_id: None, runs: vec![DocRun::plain("Title")] }, DocBlock::paragraph("Body")], ..SemioDocumentSnapshot::default() };
+    let through_leaf = ::semio_framework_async::poll::resolve_ready(SemioDocumentToTxt::serialize(&source)).expect("serialize");
+    assert_eq!(through_leaf, text::snapshot(&source, &mut Losses::default()));
 }

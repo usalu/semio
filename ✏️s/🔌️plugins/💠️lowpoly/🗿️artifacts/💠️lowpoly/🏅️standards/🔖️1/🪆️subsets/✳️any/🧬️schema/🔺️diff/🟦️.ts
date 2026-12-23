@@ -1,15 +1,25 @@
-import{parseLowpolyMeshAttribute,parseLowpolyMeshState,type LowpolyMeshAttribute,type LowpolyMeshState}from"../🕸️mesh/🟦️.ts";
+import{ parseLowpolyMeshDelta, type LowpolyMeshDelta,parseLowpolyMeshAttribute,parseLowpolyMeshState,type LowpolyMeshAttribute,type LowpolyMeshState}from"../🕸️mesh/🟦️.ts";
 /** 🧬️ Lowpoly diff schema — sparse field delta. */
 import { parseArtifactChild, type ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
 import { type Binary32 } from "@semio-tech/framework/value/ieee754";
 import { parseBinary32 } from "@semio-tech/framework/value/ieee754";
-import { parseLowpolyObject, parseLowpolyPaintLayer, type LowpolyObject, type LowpolyPaintLayer } from "../🟦️.ts";
+import { parseLowpolyGroup, parseLowpolyObject, parseLowpolyPaintLayer, type LowpolyGroup, type LowpolyObject, type LowpolyPaintLayer } from "../🟦️.ts";
 
 export interface LowpolyDiff {
   /** 🔄️ @state artifact */
   schema?: string | null;
   /** 🔺️ @state artifact */
   objects?: LowpolyObjectsDelta | null;
+  /** 🗂️ @state artifact */
+  groups?: LowpolyGroupsDelta;
+}
+
+export interface LowpolyGroupPatch { name: string | null; members: string[] | null }
+export interface LowpolyGroupsDelta {
+  removed: { id: string; index: number }[];
+  inserted: { index: number; row: LowpolyGroup }[];
+  moved: { id: string; from: number; to: number }[];
+  modified: { id: string; patch: LowpolyGroupPatch }[];
 }
 
 export interface LowpolyObjectRemoval { id: string; index: number }
@@ -32,6 +42,8 @@ export interface LowpolyObjectPatchEntry {
   paintLayers: LowpolyPaintLayersDelta | null;
   meshVertices: LowpolyVertexPosition[];
   meshAttributes: LowpolyMeshAttribute[];
+  /** ✂️ Sparse mesh changes, applied in order. */
+  meshDeltas?: LowpolyMeshDelta[];
 }
 
 export interface LowpolyObjectPatch {
@@ -43,6 +55,7 @@ export interface LowpolyObjectPatch {
   mesh: ArtifactChild | null;
   meshContent?: string | null;
   meshState?: {state:LowpolyMeshState|null}|null;
+  textureSize?: number | null;
 }
 
 export interface LowpolyPaintLayersDelta {
@@ -54,7 +67,8 @@ export type LowpolyPaintEdit =
   | { op: "remove"; index: number }
   | { op: "replace"; index: number; layer: LowpolyPaintLayer }
   | { op: "patch"; index: number; patch: LowpolyPaintLayerPatch }
-  | { op: "stroke"; index: number; runs: PixelRun[] };
+  | { op: "stroke"; index: number; runs: PixelRun[] }
+  | { op: "move"; index: number; to: number };
 
 export interface LowpolyVertexPosition {
   vertex: number;
@@ -132,6 +146,21 @@ export function parseLowpolyDiff(value: unknown, at = "$"): LowpolyDiff {
   return {
     schema: row["schema"] === null ? null : lowpolyLowpolyDiffGuardString(row["schema"], `${at}.schema`),
     objects: row["objects"] === null ? null : parseLowpolyObjectsDelta(row["objects"], `${at}.objects`),
+    ...(row["groups"] === undefined ? {} : { groups: parseLowpolyGroupsDelta(row["groups"], `${at}.groups`) }),
+  };
+}
+
+export function parseLowpolyGroupsDelta(value: unknown, at = "$"): LowpolyGroupsDelta {
+  const row = lowpolyLowpolyDiffGuardObject(value, at);
+  const rows = <T>(key: string, read: (entry: Readonly<Record<string, unknown>>, at: string) => T): T[] => lowpolyLowpolyDiffGuardArray(row[key], `${at}.${key}`).map((item, index) => read(lowpolyLowpolyDiffGuardObject(item, `${at}.${key}[${index}]`), `${at}.${key}[${index}]`));
+  return {
+    removed: rows("removed", (entry, here) => ({ id: lowpolyLowpolyDiffGuardString(entry["id"], `${here}.id`), index: lowpolyLowpolyDiffGuardCount(entry["index"], `${here}.index`) })),
+    inserted: rows("inserted", (entry, here) => ({ index: lowpolyLowpolyDiffGuardCount(entry["index"], `${here}.index`), row: parseLowpolyGroup(entry["row"], `${here}.row`) })),
+    moved: rows("moved", (entry, here) => ({ id: lowpolyLowpolyDiffGuardString(entry["id"], `${here}.id`), from: lowpolyLowpolyDiffGuardCount(entry["from"], `${here}.from`), to: lowpolyLowpolyDiffGuardCount(entry["to"], `${here}.to`) })),
+    modified: rows("modified", (entry, here) => {
+      const patch = lowpolyLowpolyDiffGuardObject(entry["patch"], `${here}.patch`);
+      return { id: lowpolyLowpolyDiffGuardString(entry["id"], `${here}.id`), patch: { name: patch["name"] === null ? null : lowpolyLowpolyDiffGuardString(patch["name"], `${here}.patch.name`), members: patch["members"] === null ? null : lowpolyLowpolyDiffGuardArray(patch["members"], `${here}.patch.members`).map((item, index) => lowpolyLowpolyDiffGuardString(item, `${here}.patch.members[${index}]`)) } };
+    }),
   };
 }
 
@@ -169,6 +198,7 @@ export function parseLowpolyObjectPatchEntry(value: unknown, at = "$"): LowpolyO
     paintLayers: row["paintLayers"] == null ? null : parseLowpolyPaintLayersDelta(row["paintLayers"], `${at}.paintLayers`),
     meshVertices: lowpolyLowpolyDiffGuardArray(row["meshVertices"], `${at}.meshVertices`).map((item, index) => parseLowpolyVertexPosition(item, `${at}.meshVertices[${index}]`)),
     meshAttributes: lowpolyLowpolyDiffGuardArray(row["meshAttributes"], `${at}.meshAttributes`).map(parseLowpolyMeshAttribute),
+    ...(row["meshDeltas"] === undefined ? {} : { meshDeltas: lowpolyLowpolyDiffGuardArray(row["meshDeltas"], `${at}.meshDeltas`).map(parseLowpolyMeshDelta) }),
   };
 }
 
@@ -183,6 +213,7 @@ export function parseLowpolyObjectPatch(value: unknown, at = "$"): LowpolyObject
     mesh: row["mesh"] === null ? null : parseArtifactChild(row["mesh"]),
     meshContent:row["meshContent"]==null?null:lowpolyLowpolyDiffGuardString(row["meshContent"],`${at}.meshContent`),
     meshState:row["meshState"]==null?null:parseLowpolyMeshStateSlot(row["meshState"],`${at}.meshState`),
+    textureSize: typeof row["textureSize"] === "number" ? row["textureSize"] : null,
   };
 }
 
@@ -208,6 +239,8 @@ export function parseLowpolyPaintEdit(value: unknown, at = "$"): LowpolyPaintEdi
       return { op: "replace", index, layer: parseLowpolyPaintLayer(row["layer"], `${at}.layer`) };
     case "patch":
       return { op: "patch", index, patch: parseLowpolyPaintLayerPatch(row["patch"], `${at}.patch`) };
+    case "move":
+      return { op: "move", index, to: lowpolyLowpolyDiffGuardInteger(row["to"], `${at}.to`, { minimum: 0 }) };
     case "stroke":
       return { op: "stroke", index, runs: lowpolyLowpolyDiffGuardArray(row["runs"], `${at}.runs`).map((item, position) => parsePixelRun(item, `${at}.runs[${position}]`)) };
     default:

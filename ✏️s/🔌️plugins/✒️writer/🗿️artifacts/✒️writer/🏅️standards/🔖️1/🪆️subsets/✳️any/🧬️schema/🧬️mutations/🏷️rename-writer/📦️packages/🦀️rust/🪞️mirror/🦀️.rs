@@ -113,24 +113,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod pdf {
-                                    pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf::*;
-                                    #[path = "."]
-                                    pub mod v1_4 {
-                                        pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf::v1_4::*;
-                                        #[path = "."]
-                                        pub mod base {
-                                            pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::pdf::v1_4::base::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/🧱️pdf-page-text/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }
@@ -143,9 +125,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::docx::v_ecma_376::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📜️docx/🔖️ecma-376/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }
@@ -158,9 +137,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::md::v_commonmark::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }
@@ -173,9 +149,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }
@@ -197,24 +170,6 @@ pub mod standards {
                                         #[path = "."]
                                         pub mod any {
                                             pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt::v_utf_8::any::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod pdf {
-                                    pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf::*;
-                                    #[path = "."]
-                                    pub mod v1_4 {
-                                        pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf::v1_4::*;
-                                        #[path = "."]
-                                        pub mod base {
-                                            pub use semio_s_artifact_writer_writer_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::pdf::v1_4::base::*;
-                                            #[cfg(test)]
-                                            #[path = "../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/🧱️pdf-page-text/🧪️tests/🔬️unit/🦀️.rs"]
-                                            pub mod tests;
                                         }
                                     }
                                 }

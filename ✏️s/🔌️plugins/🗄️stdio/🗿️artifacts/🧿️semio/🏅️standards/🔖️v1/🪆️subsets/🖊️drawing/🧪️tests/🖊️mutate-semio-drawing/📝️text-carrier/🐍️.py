@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 # region 🔖️Imports
+import json
 import struct
 # endregion 🔖️Imports
 
@@ -293,13 +294,14 @@ def read_field(body: str, name: str) -> tuple:
 
 
 def parse_style(text: str) -> dict:
-    """🌋️ `style = "[" hex "," option-rgba "," option-rgba "," option-number "," option-number "]"`."""
+    """🌋️ `style = "[" hex "," option-rgba "," option-rgba "," option-number "," option-number "," option-hex "]"`; the last field is the hex of the paint's JSON."""
     parts = items_of(text, "a style")
     style = {"name": text_of_hex(parts[0])}
     fill = parse_option(parts[1], "fill", parse_rgba)
     stroke = parse_option(parts[2], "stroke", parse_rgba)
     width = parse_option(parts[3], "strokeWidth", float)
     opacity = parse_option(parts[4], "opacity", to_f32)
+    paint = parse_option(parts[5], "paint", lambda hexed: json.loads(text_of_hex(hexed)))
     if fill is not None:
         style["fill"] = fill
     if stroke is not None:
@@ -308,17 +310,20 @@ def parse_style(text: str) -> dict:
         style["strokeWidth"] = width
     if opacity is not None:
         style["opacity"] = opacity
+    if paint is not None:
+        style["paint"] = paint
     return style
 
 
 def print_style(style: dict) -> str:
     """🌌️ `style` in the writing direction."""
-    return "[%s,%s,%s,%s,%s]" % (
+    return "[%s,%s,%s,%s,%s,%s]" % (
         hex_of_text(style["name"]),
         print_option(style.get("fill"), print_rgba),
         print_option(style.get("stroke"), print_rgba),
         print_option(style.get("strokeWidth"), print_number),
         print_option(style.get("opacity"), print_f32),
+        print_option(style.get("paint"), lambda paint: hex_of_text(json.dumps(paint, ensure_ascii=False, separators=(",", ":")))),
     )
 
 

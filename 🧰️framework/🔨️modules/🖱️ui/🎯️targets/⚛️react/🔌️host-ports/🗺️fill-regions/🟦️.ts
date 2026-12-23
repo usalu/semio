@@ -25,6 +25,8 @@ const LEVELS = [256, 128, 64, 32, 16, 8, 4] as const;
 /** 🥇️ Depths within this share of the drawing's depth range are equal; then the surface first in document order is in front. */
 export const DEPTH_TOLERANCE = 2 ** -20;
 const NONE = -1;
+/** 🔂️ Half-edges up to which the ray of a face without holes looks at its own border only. */
+const RAY_BORDER = 64;
 const ROUNDING_MARGIN = 1e-6;
 /** 🪣️ Colours whose channels share their upper four bits have one backing, at most 8/255 from each of them. */
 const BUCKETS = 4096;
@@ -374,6 +376,11 @@ export class Regions {
   private vertexCells = new Cells(0);
   private readonly edges = new Pairs();
   private edgeCells = new Cells(0);
+  /** 🛤️ `edgeCells` laid out in one run per cell, for the rays of `label`: edge, then the x and y of its lower and its upper vertex. */
+  private rayStarts = EMPTY;
+  private rays = EMPTY;
+  /** 🕳️ Which outer cycles have holes. */
+  private holed = new Uint8Array(0);
   private readonly scratch = new Ints();
   private touched: number[] = [];
   private keys: number[] = [];
@@ -798,8 +805,26 @@ export class Regions {
 
   /** 🗂️ Lays out the surface grids once the arrangement is known. */
   private prepare(): number {
-    if (this.opaque.prepare() && this.translucent.prepare()) this.enter("label");
+    if (this.rays === EMPTY) this.layRays();
+    else if (this.opaque.prepare() && this.translucent.prepare()) this.enter("label");
     return STEP_WORK / 4;
+  }
+
+  private layRays() {
+    const { edgeCells } = this, cells = this.grid.count ** 2;
+    const first = this.edges.first.data, second = this.edges.second.data, xs = this.vertices.first.data, ys = this.vertices.second.data;
+    const starts = new Int32Array(cells + 1), rays = new Int32Array(5 * edgeCells.length);
+    let at = 0;
+    for (let cell = 0; cell < cells; cell++) {
+      for (let link = edgeCells.first(cell); link !== NONE; link = edgeCells.next(link)) {
+        const edge = edgeCells.item(link), from = first[edge]!, to = second[edge]!;
+        rays[at] = edge; rays[at + 1] = xs[from]!; rays[at + 2] = ys[from]!; rays[at + 3] = xs[to]!; rays[at + 4] = ys[to]!;
+        at += 5;
+      }
+      starts[cell + 1] = at;
+    }
+    this.rayStarts = starts;
+    this.rays = rays;
   }
 
   /** 🪆️ The outer cycle of the face a cycle belongs to, or none outside the drawing. */
@@ -828,32 +853,71 @@ export class Regions {
       this.enter("keep");
       return 1;
     }
+    if (id === 0) this.findHoles();
     this.at++;
     if (this.areas[id]! <= 0) return 1;
-    const { edgeCells, grid } = this, sample = this.samples.data[id]!;
-    const first = this.edges.first.data, second = this.edges.second.data, xs = this.vertices.first.data, ys = this.vertices.second.data;
+    const sample = this.samples.data[id]!;
     const middleX = (this.x(sample) + this.x(sample ^ 1)) * 0.5, middleY = (this.y(sample) + this.y(sample ^ 1)) * 0.5;
     const side = this.y(sample ^ 1) > this.y(sample) ? -1 : 1;
-    const row = column(grid, middleY, 1) * grid.count;
-    let nearest = Infinity, work = 1;
-    for (let cell = column(grid, middleX, 0); ; cell += side) {
-      for (let link = edgeCells.first(row + cell); link !== NONE; link = edgeCells.next(link)) {
-        const edge = edgeCells.item(link);
-        work++;
-        if (edge === sample >> 1) continue;
+    let nearest = this.holed[id] ? Infinity : this.across(id, sample, middleX, middleY, side), work = 8;
+    if (nearest === Infinity) nearest = this.cast(sample, middleX, middleY, side);
+    else work += RAY_BORDER;
+    if (Number.isFinite(nearest)) work += this.paint(id, middleX + side * nearest * 0.5, middleY);
+    return work;
+  }
+
+  private findHoles() {
+    const count = this.starts.length;
+    this.holed = new Uint8Array(count);
+    for (let cycle = 0; cycle < count; cycle++) {
+      if (this.areas[cycle]! > 0) continue;
+      const face = this.face(cycle);
+      if (face !== NONE) this.holed[face] = 1;
+    }
+  }
+
+  /** 📐️ The distance from a point of the sample edge to the nearest edge of a short border without holes; a ray inside such a face meets no other edge first. */
+  private across(cycle: number, sample: number, middleX: number, middleY: number, side: number): number {
+    const { nexts } = this, first = this.edges.first.data, second = this.edges.second.data, xs = this.vertices.first.data, ys = this.vertices.second.data;
+    const start = this.starts.data[cycle]!;
+    let nearest = Infinity, half = start;
+    for (let count = 0; count < RAY_BORDER; count++) {
+      const edge = half >> 1;
+      if (edge !== sample >> 1) {
         const from = first[edge]!, to = second[edge]!, cy = ys[from]!, dy = ys[to]!;
+        if (!((middleY < cy && middleY < dy) || (middleY > cy && middleY > dy))) {
+          const cx = xs[from]!, dx = xs[to]!;
+          const distance = side * ((cy === dy ? cx : cx + ((middleY - cy) * (dx - cx)) / (dy - cy)) - middleX);
+          if (distance > 1e-8 && distance < nearest) nearest = distance;
+          const further = side * (dx - middleX);
+          if (cy === dy && further > 1e-8 && further < nearest) nearest = further;
+        }
+      }
+      half = nexts[half]!;
+      if (half === start) return nearest;
+    }
+    return Infinity;
+  }
+
+  /** 🔦️ The same distance to any edge, cell by cell along the row. */
+  private cast(sample: number, middleX: number, middleY: number, side: number): number {
+    const { rayStarts, rays, grid } = this, skipped = sample >> 1;
+    const row = column(grid, middleY, 1) * grid.count;
+    let nearest = Infinity;
+    for (let cell = column(grid, middleX, 0); ; cell += side) {
+      for (let at = rayStarts[row + cell]!, end = rayStarts[row + cell + 1]!; at < end; at += 5) {
+        if (rays[at] === skipped) continue;
+        const cy = rays[at + 2]!, dy = rays[at + 4]!;
         if ((middleY < cy && middleY < dy) || (middleY > cy && middleY > dy)) continue;
-        const cx = xs[from]!, dx = xs[to]!;
+        const cx = rays[at + 1]!, dx = rays[at + 3]!;
         const distance = side * ((cy === dy ? cx : cx + ((middleY - cy) * (dx - cx)) / (dy - cy)) - middleX);
         if (distance > 1e-8 && distance < nearest) nearest = distance;
         const further = side * (dx - middleX);
         if (cy === dy && further > 1e-8 && further < nearest) nearest = further;
       }
       const reached = side > 0 ? low(grid, cell + 1, 0) - middleX : middleX - low(grid, cell, 0);
-      if (nearest <= reached || (side > 0 && cell + 1 === grid.count) || (side < 0 && cell === 0)) break;
+      if (nearest <= reached || (side > 0 && cell + 1 === grid.count) || (side < 0 && cell === 0)) return nearest;
     }
-    if (Number.isFinite(nearest)) work += this.paint(id, middleX + side * nearest * 0.5, middleY);
-    return work;
   }
 
   /** 🎨️ Labels a face with what is seen at one point of it: the front opaque paint and the sheets before it. */
@@ -1061,17 +1125,15 @@ export class Regions {
       }
       return from;
     };
-    const ranks = new Map<number, number>([[NONE, 0]]);
-    const ranked = (range: number) => {
-      let found = ranks.get(range);
-      if (found === undefined) ranks.set(range, (found = rank(range)));
-      return found;
-    };
+    const ranks = new Int32Array(this.starts.length).fill(NONE);
+    const ranked = (cycle: number) => (ranks[cycle] === NONE ? (ranks[cycle] = rank(rangeOf[cycle]!)) : ranks[cycle]!);
+    let layer = NONE, floor = 0;
     for (let at = 0; at < count; at++) {
-      const cycle = cycleOf[borders[at]!]!, own = rangeOf[cycle]!, other = rangeOf[cycleOf[borders[at]! ^ 1]!]!;
+      const cycle = cycleOf[borders[at]!]!, beside = cycleOf[borders[at]! ^ 1]!, own = rangeOf[cycle]!, other = rangeOf[beside]!;
       this.borderStarts[regionOf[cycle]!]!++;
-      const base = across ? NONE : Math.floor(own / BUCKETS) * BUCKETS - 1;
-      const from = ranked(Math.max(base, other !== NONE && (across || Math.floor(other / BUCKETS) === Math.floor(own / BUCKETS)) ? other : NONE)), to = ranked(own);
+      const target = Math.floor(own / BUCKETS);
+      if (!across && target !== layer) floor = rank((layer = target) * BUCKETS - 1);
+      const from = Math.max(floor, other !== NONE && (across || Math.floor(other / BUCKETS) === target) ? ranked(beside) : 0), to = ranked(cycle);
       if (from >= to) continue;
       this.suffixSizes[from]!++;
       this.suffixSizes[to]!--;
@@ -1267,6 +1329,8 @@ export class Regions {
       this.segmentCells = this.vertexCells = this.edgeCells = new Cells(0);
       this.stamps = this.starStarts = this.stars = this.nexts = this.cycleOf = this.degrees = this.around = this.components = this.painted = this.seen = EMPTY;
       this.regionOf = this.rangeOf = this.borderStarts = this.bordersOf = this.suffixSizes = this.members = this.walked = this.rimStarts = EMPTY;
+      this.rayStarts = this.rays = EMPTY;
+      this.holed = new Uint8Array(0);
       this.areas = new Float64Array(0);
       this.visited = new Uint8Array(0);
       return false;

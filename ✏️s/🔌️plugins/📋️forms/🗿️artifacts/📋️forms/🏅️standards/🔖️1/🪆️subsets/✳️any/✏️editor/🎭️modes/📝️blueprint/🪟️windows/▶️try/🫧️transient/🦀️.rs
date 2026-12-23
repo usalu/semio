@@ -6,7 +6,7 @@ use std::sync::Arc;
 use semio_framework_value::retirement::{arc_custody::ArcLease, RetireOwned};
 use semio_framework_value::SharedUtf8;
 
-pub const MAX_TRY_VALUE_ENTRIES: usize = 64;
+pub const MAX_TRY_VALUE_ENTRIES: usize = 4_096;
 
 pub fn try_value_content_id(chunks: &[SharedUtf8]) -> String {
     let mut digest = [0x6c62272e07bb0142u64, 0x62b821756295c58d, 0x9e3779b185ebca87, 0xc2b2ae3d27d4eb4f];
@@ -54,6 +54,15 @@ impl FormsTryValues {
     pub fn is_empty(&self) -> bool { self.root.is_empty() }
     pub fn root_token(&self) -> usize { Arc::as_ptr(&self.root) as usize }
     pub fn revision(&self) -> u64 { self.revision }
+    /// 🔎️ Parses one answer; no other entry is touched.
+    pub fn value(&self, key: &str) -> Option<semio_framework_pack_json::Value> {
+        let content = self.find(key)?;
+        let raw = content.chunks.iter().fold(String::new(), |mut raw, chunk| {
+            raw.push_str(chunk);
+            raw
+        });
+        semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()
+    }
     pub fn get_json(&self, key: &str) -> Option<&str> { self.find(key).map(|value| value.id.as_str()) }
     pub fn with_chunks(&self, key: &str, content_id: String, chunks: Arc<Vec<SharedUtf8>>) -> Self {
         let mut root = self.root.as_ref().clone();
@@ -103,7 +112,7 @@ impl semio_framework_value::ToValue for FormsTryValues {
 impl semio_framework_value::FromValue for FormsTryValues {
     fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
         let semio_framework_value::DslValue::Object(entries) = value else { return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "expected an object for Forms try values")) };
-        if entries.len() > MAX_TRY_VALUE_ENTRIES { return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit, "Forms try values exceed 64 entries")); }
+        if entries.len() > MAX_TRY_VALUE_ENTRIES { return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit, "Forms try values exceed 4,096 entries")); }
         let mut values = Self::default();
         for (key, entry) in entries {
             if key.len() > 512 { return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, "a Forms try-value key exceeds 512 UTF-8 bytes")); }

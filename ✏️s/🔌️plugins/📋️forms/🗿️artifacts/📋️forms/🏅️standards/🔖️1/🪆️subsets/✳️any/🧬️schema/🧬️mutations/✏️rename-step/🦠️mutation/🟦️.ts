@@ -3,4 +3,5 @@
 export interface RenameStep {
   id: string;
   newTitle: string;
+  expected?: string | null;
 }

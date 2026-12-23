@@ -5,13 +5,14 @@ import {requireNativeBuildSchedulerCompatibilityV1} from "@semio-tech/process/na
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
 import {validateJsonSchemaSubset} from "../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import sessionSchema from "./session.schema.json" with {type:"json"};
+import {seedDevHubTestPeopleV1} from "./🧑️test-people/🟦️.ts";
 import {trustedBootstrapCurrent} from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🔄️rotation-and-current-pointer/🟦️.ts";
 import {join} from "node:path";
 import {BundleScript} from "@semio-tech/process/routing";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {rootDevHubRequestV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️hub-request/🟦️.ts";
 import {DEV_LOCAL_HUB_DEFAULT_URL,parseHubPort} from "@semio-tech/framework-os-dev/local-hub/execution";
-import { validateAndPublishTrustedStdioGisCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
+import { validateAndPublishTrustedCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
 import { withMaterializedTrustedCatalogBundleV1, withRetainedMaterializedTrustedCatalogBundleV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
 import {assertRetainedHubPreview2SourceV1} from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/📸️retained-preview2/🟦️.ts";
 import {trustedBootstrapPreflightDescriptorsV1,trustedBootstrapSelectPackages,trustedBootstrapProfileIdV1} from "../../🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
@@ -57,12 +58,13 @@ export class DevLocalHubScript extends BundleScript {
  }
  private async execute<T>(segments:string[],consume?:(session:RetainedDevHubSessionV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T|void>{
   const request=rootDevHubRequestV1(["dev","hub",...segments]);
-  if(!request)throw Error("Usage: local-hub-owner [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]]");
+  if(!request)throw Error("Usage: local-hub-owner [loopback-url] [--packages plugin,plugin,…] [--test-people] [--source-cut[=<digest>]]");
   const selection=trustedBootstrapSelectPackages(request.packages??LOCAL_HUB_DEVELOPMENT_CATALOG_PACKAGES);
   const hubUrl=(request.url??DEV_LOCAL_HUB_DEFAULT_URL).replace(/\/+$/u,""),port=parseHubPort(hubUrl);
   if(!request.sourceCut){trustedBootstrapPreflightDescriptorsV1(this.repoRoot,selection);await ensureInfiniteFontPublicationV1(this.repoRoot,this.invocation,"release");}
   const phase=scriptCompilerAdmissionControlV1(this.invocation,"hub:development",0);
   const serveQualified=async(host:LocalHubHostV1,context:LocalHubHostContextV1,actualPhase:ResourceLeaseControl,expected?:TrustedBootstrapPublishedV1)=>{
+   if(request.testPeople)seedDevHubTestPeopleV1({origin:hubUrl,binaryPath:context.binaryPath,dataRoot:context.dataRoot,environment:context.environment},line=>console.log(line));
    const profiles=[...LOCAL_HUB_DEVELOPMENT_PROFILES,LOCAL_HUB_ADMINISTRATOR_PROFILE],run=await startLocalHub(host,profiles,{port,credentialSignIn:true,adminToken:process.env.OS_HUB_ADMIN_TOKEN??"dev-local-hub-admin",adminSubjects:[LOCAL_HUB_ADMINISTRATOR_SUBJECT],capture:false});
    let stopWork:ReturnType<typeof stopLocalHubV1>|undefined;
    const stop=():void=>{if(!stopWork){stopWork=stopLocalHubV1(run,"graceful");void stopWork.catch(()=>{});}};
@@ -94,7 +96,7 @@ export class DevLocalHubScript extends BundleScript {
     const published=await withRetainedMaterializedTrustedCatalogBundleV1(host,context.control,selection,(_receipt,_phase,publish)=>publish());
     return serveQualified(host,context,context.control,published);
    }
-   return withMaterializedTrustedCatalogBundleV1(host,context.control,selection,async(receipt,actualPhase)=>{await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,receipt);return serveQualified(host,context,actualPhase);});
+   return withMaterializedTrustedCatalogBundleV1(host,context.control,selection,async(receipt,actualPhase)=>{await validateAndPublishTrustedCandidate(host,actualPhase,receipt);return serveQualified(host,context,actualPhase);});
   };
   if(request.sourceCutDigest&&process.env.SEMIO_RETAINED_HUB_CHILD!=="1"){
    const {withRetainedHubChildV1}=await import("./📸️child/🟦️.ts");

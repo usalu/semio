@@ -11,5 +11,5 @@ export async function runRemodelBrowserAcceptanceV1(invocation: ScriptInvocation
   validateRemodelTwoHumanArgumentsV1(segments);
   const deferred = new Set(["windows-and-viewer", "cold-reopen"]);
   let windows: Awaited<ReturnType<typeof inspectRemodelWindowsV1>> = [];
-  await runTwoHumanCli(invocation, repoRoot, "", segments, { required: scenarios.filter(row => !deferred.has(row.id)).map(row => row.id), run: async context => { const checks = await inspectRemodelOpenedV1(context, repoRoot); windows = await inspectRemodelWindowsV1(context); return checks.filter(row => !deferred.has(row.id)); }, viewer: { required: ["windows-and-viewer"], run: context => inspectRemodelViewerV1(context, windows) }, cold: { required: ["cold-reopen"], run: inspectRemodelColdV1 } });
+  await runTwoHumanCli(invocation, repoRoot, "", segments, { required: scenarios.filter(row => !deferred.has(row.id)).map(row => row.id), run: async context => { const checks = await inspectRemodelOpenedV1(context, repoRoot); if (checks.filter(row => !deferred.has(row.id)).every(row => row.status === "passed")) windows = await inspectRemodelWindowsV1(context); return checks.filter(row => !deferred.has(row.id)); }, viewer: { required: ["windows-and-viewer"], run: context => inspectRemodelViewerV1(context, windows) }, cold: { required: ["cold-reopen"], run: inspectRemodelColdV1 } });
 }

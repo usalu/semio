@@ -165,116 +165,199 @@ fn mesh_json_step(root:&pack::value::DslValue,stack:&mut Vec<MeshJsonTask>,outpu
 
 //#region Obj
 pub fn mesh_to_obj(mesh: &MeshData, object_name: &str) -> String {
-    let mut out = format!("o {object_name}\n");
-    for chunk in mesh.positions.as_chunks::<3>().0 {
-        out.push_str(&format!("v {} {} {}\n", chunk[0], chunk[1], chunk[2]));
-    }
-    if mesh.normals.len() == mesh.positions.len() {
-        for chunk in mesh.normals.as_chunks::<3>().0 {
-            out.push_str(&format!("vn {} {} {}\n", chunk[0], chunk[1], chunk[2]));
-        }
-    }
-    for tri in mesh.indices.as_chunks::<3>().0 {
-        let a = tri[0] + 1;
-        let b = tri[1] + 1;
-        let c = tri[2] + 1;
-        if mesh.normals.len() == mesh.positions.len() {
-            out.push_str(&format!("f {a}//{a} {b}//{b} {c}//{c}\n"));
-        } else {
-            out.push_str(&format!("f {a} {b} {c}\n"));
-        }
-    }
+    let mut out = String::new();
+    ObjTextWriter::default().step(mesh, object_name, &mut out, usize::MAX);
     out
 }
 
-/// 🔤️ Parses OBJ positions, face corners and normals into `MeshData`, triangulates faces and computes normals for corners without an explicit normal.
+/// 📤️ Writes a bounded number of OBJ records per turn: the object name, positions, normals and triangles.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ObjTextWriter { record: usize }
+
+impl ObjTextWriter {
+    /// 👣️ Appends at most `maximum_records` records and tells whether the text is complete.
+    pub fn step(&mut self, mesh: &MeshData, object_name: &str, out: &mut String, maximum_records: usize) -> bool {
+        let positions = mesh.positions.as_chunks::<3>().0;
+        let has_normals = mesh.normals.len() == mesh.positions.len();
+        let normals = if has_normals { mesh.normals.as_chunks::<3>().0 } else { &[] };
+        let triangles = mesh.indices.as_chunks::<3>().0;
+        let total = 1 + positions.len() + normals.len() + triangles.len();
+        let end = self.record.saturating_add(maximum_records).min(total);
+        for record in self.record..end {
+            if record == 0 {
+                out.push_str(&format!("o {object_name}\n"));
+            } else if let Some(chunk) = positions.get(record - 1) {
+                out.push_str(&format!("v {} {} {}\n", chunk[0], chunk[1], chunk[2]));
+            } else if let Some(chunk) = normals.get(record - 1 - positions.len()) {
+                out.push_str(&format!("vn {} {} {}\n", chunk[0], chunk[1], chunk[2]));
+            } else {
+                let [a, b, c] = triangles[record - 1 - positions.len() - normals.len()].map(|index| index + 1);
+                if has_normals {
+                    out.push_str(&format!("f {a}//{a} {b}//{b} {c}//{c}\n"));
+                } else {
+                    out.push_str(&format!("f {a} {b} {c}\n"));
+                }
+            }
+        }
+        self.record = end;
+        self.record == total
+    }
+}
+
+/// 🔤️ Parses OBJ positions, face corners and normals into `MeshData`, triangulates faces and computes normals for corners without an
+/// explicit normal. Faces are split exactly (see [`crate::face_triangulation`]): a face without area is dropped, a self-intersecting
+/// one is refused.
 pub fn mesh_from_obj(text: &str) -> Result<MeshData, String> {
-    let mut positions: Vec<f32> = Vec::new();
-    let mut normals: Vec<f32> = Vec::new();
-    let mut indices: Vec<u32> = Vec::new();
-    let mut corner_normals: Option<Vec<Option<u32>>> = None;
-    let mut vertex_count = 0usize;
-    let mut normal_count = 0usize;
-    for line in text.lines() {
+    let mut reader = ObjTextReader::default();
+    loop {
+        if let Some(mesh) = reader.step(text, usize::MAX)? {
+            return Ok(mesh);
+        }
+    }
+}
+
+/// 📥️ Parses a bounded number of OBJ lines or faces per turn; [`mesh_from_obj`] is its one-turn drain.
+#[derive(Default)]
+pub struct ObjTextReader {
+    offset: usize,
+    positions: Vec<f32>,
+    normals: Vec<f32>,
+    faces: Vec<Vec<(u32, Option<u32>)>>,
+    vertex_count: usize,
+    normal_count: usize,
+    face: usize,
+    indices: Vec<u32>,
+    corner_normals: Option<Vec<Option<u32>>>,
+}
+
+impl ObjTextReader {
+    /// 📈️ Bytes of text still unread, or faces still to split.
+    pub fn remaining(&self, text: &str) -> usize {
+        text.len().saturating_sub(self.offset) + self.faces.len().saturating_sub(self.face)
+    }
+
+    /// 👣️ Advances by at most `budget` lines or faces of the same `text`; answers the mesh once.
+    pub fn step(&mut self, text: &str, budget: usize) -> Result<Option<MeshData>, String> {
+        if self.offset < text.len() {
+            for _ in 0..budget {
+                let Some(line) = text[self.offset..].split_inclusive('\n').next() else { break };
+                self.offset += line.len();
+                self.read_line(line)?;
+            }
+            return Ok(None);
+        }
+        if self.face == 0 && self.faces.iter().flatten().any(|&(position, normal)| position as usize >= self.vertex_count || normal.is_some_and(|index| index as usize >= self.normal_count)) {
+            return Err("obj: face index out of range".into());
+        }
+        let end = self.face.saturating_add(budget).min(self.faces.len());
+        for number in self.face..end {
+            let face = &self.faces[number];
+            for triangle in obj_face_triangles(&self.positions, face).map_err(|refusal| format!("obj: face {}: {refusal}", number + 1))? {
+                for (position, normal) in triangle.map(|corner| face[corner as usize]) {
+                    if normal.is_some() && self.corner_normals.is_none() {
+                        self.corner_normals = Some(vec![None; self.indices.len()]);
+                    }
+                    self.indices.push(position);
+                    if let Some(corners) = &mut self.corner_normals {
+                        corners.push(normal);
+                    }
+                }
+            }
+        }
+        self.face = end;
+        if self.face < self.faces.len() {
+            return Ok(None);
+        }
+        self.finish().map(Some)
+    }
+
+    fn read_line(&mut self, line: &str) -> Result<(), String> {
         let line = line.trim();
-        if line.is_empty() || line.starts_with('#') { continue; }
+        if line.is_empty() || line.starts_with('#') { return Ok(()); }
         let mut parts = line.split_whitespace();
         match parts.next() {
             Some("v") => {
                 let coords: Vec<f32> = parts.filter_map(|value| value.parse().ok()).collect();
                 if coords.len() < 3 { return Err("obj: malformed v line".into()); }
-                positions.extend_from_slice(&coords[..3]);
-                vertex_count += 1;
+                self.positions.extend_from_slice(&coords[..3]);
+                self.vertex_count += 1;
             }
             Some("vn") => {
                 let coords: Vec<f32> = parts.filter_map(|value| value.parse().ok()).collect();
                 if coords.len() < 3 { return Err("obj: malformed vn line".into()); }
-                normals.extend_from_slice(&coords[..3]);
-                normal_count += 1;
+                self.normals.extend_from_slice(&coords[..3]);
+                self.normal_count += 1;
             }
             Some("f") => {
                 let mut face = Vec::new();
                 for token in parts {
                     let mut fields = token.split('/');
                     let raw: i64 = fields.next().ok_or_else(|| "obj: malformed face token".to_string())?.parse().map_err(|_| "obj: malformed face index".to_string())?;
-                    let position = u32::try_from(obj_resolve_index(raw, vertex_count)?).map_err(|_| "obj: face index out of range".to_string())?;
+                    let position = u32::try_from(obj_resolve_index(raw, self.vertex_count)?).map_err(|_| "obj: face index out of range".to_string())?;
                     let normal = fields.nth(1).filter(|value| !value.is_empty()).map(|value| {
                         let raw = value.parse().map_err(|_| "obj: malformed normal index".to_string())?;
-                        u32::try_from(obj_resolve_index(raw, normal_count)?).map_err(|_| "obj: normal index out of range".to_string())
+                        u32::try_from(obj_resolve_index(raw, self.normal_count)?).map_err(|_| "obj: normal index out of range".to_string())
                     }).transpose()?;
                     face.push((position, normal));
                 }
-                for i in 1..face.len().saturating_sub(1) {
-                    for &(position, normal) in &[face[0], face[i], face[i + 1]] {
-                        if normal.is_some() && corner_normals.is_none() { corner_normals = Some(vec![None; indices.len()]); }
-                        indices.push(position);
-                        if let Some(corners) = &mut corner_normals { corners.push(normal); }
-                    }
-                }
+                if face.len() >= 3 { self.faces.push(face); }
             }
             _ => {}
         }
+        Ok(())
     }
-    if indices.iter().any(|&position| position as usize >= vertex_count) || corner_normals.as_ref().is_some_and(|corners| corners.iter().flatten().any(|&index| index as usize >= normal_count)) { return Err("obj: face index out of range".into()); }
-    let mut mesh = MeshData { positions, indices, ..MeshData::default() };
-    let Some(corner_normals) = corner_normals else {
-        mesh.compute_normals();
-        return Ok(mesh);
-    };
-    let mut used = vec![false; vertex_count];
-    let mut has_missing_normals = false;
-    for (&position, normal) in mesh.indices.iter().zip(&corner_normals) {
-        if normal.is_none() {
-            used[position as usize] = true;
-            has_missing_normals = true;
-        }
-    }
-    if has_missing_normals {
-        mesh.compute_normals();
-    } else {
-        mesh.normals = vec![0.0; vertex_count * 3];
-    }
-    let mut corners = std::collections::HashMap::new();
-    for (slot, normal) in mesh.indices.iter_mut().zip(corner_normals) {
-        let Some(normal) = normal else { continue; };
-        let position = *slot as usize;
-        let normal = normal as usize;
-        let index = if let Some(&index) = corners.get(&(position, normal)) { index } else {
-            let index = if used[position] {
-                let index = mesh.positions.len() / 3;
-                let point = [mesh.positions[position * 3], mesh.positions[position * 3 + 1], mesh.positions[position * 3 + 2]];
-                mesh.positions.extend_from_slice(&point);
-                mesh.normals.extend_from_slice(&[0.0; 3]);
-                index
-            } else { used[position] = true; position };
-            mesh.normals[index * 3..index * 3 + 3].copy_from_slice(&normals[normal * 3..normal * 3 + 3]);
-            let index = u32::try_from(index).map_err(|_| "obj: too many vertices".to_string())?;
-            corners.insert((position, normal), index);
-            index
+
+    fn finish(&mut self) -> Result<MeshData, String> {
+        let mut mesh = MeshData { positions: std::mem::take(&mut self.positions), indices: std::mem::take(&mut self.indices), ..MeshData::default() };
+        let Some(corner_normals) = self.corner_normals.take() else {
+            mesh.compute_normals();
+            return Ok(mesh);
         };
-        *slot = index;
+        let (normals, vertex_count) = (std::mem::take(&mut self.normals), self.vertex_count);
+        let mut used = vec![false; vertex_count];
+        let mut has_missing_normals = false;
+        for (&position, normal) in mesh.indices.iter().zip(&corner_normals) {
+            if normal.is_none() {
+                used[position as usize] = true;
+                has_missing_normals = true;
+            }
+        }
+        if has_missing_normals {
+            mesh.compute_normals();
+        } else {
+            mesh.normals = vec![0.0; vertex_count * 3];
+        }
+        let mut corners = std::collections::HashMap::new();
+        for (slot, normal) in mesh.indices.iter_mut().zip(corner_normals) {
+            let Some(normal) = normal else { continue; };
+            let position = *slot as usize;
+            let normal = normal as usize;
+            let index = if let Some(&index) = corners.get(&(position, normal)) { index } else {
+                let index = if used[position] {
+                    let index = mesh.positions.len() / 3;
+                    let point = [mesh.positions[position * 3], mesh.positions[position * 3 + 1], mesh.positions[position * 3 + 2]];
+                    mesh.positions.extend_from_slice(&point);
+                    mesh.normals.extend_from_slice(&[0.0; 3]);
+                    index
+                } else { used[position] = true; position };
+                mesh.normals[index * 3..index * 3 + 3].copy_from_slice(&normals[normal * 3..normal * 3 + 3]);
+                let index = u32::try_from(index).map_err(|_| "obj: too many vertices".to_string())?;
+                corners.insert((position, normal), index);
+                index
+            };
+            *slot = index;
+        }
+        Ok(mesh)
     }
-    Ok(mesh)
+}
+
+fn obj_face_triangles(positions: &[f32], face: &[(u32, Option<u32>)]) -> Result<Vec<[u32; 3]>, TriangulationRefusal> {
+    if face.len() == 3 { return Ok(vec![[0, 1, 2]]); }
+    let corners: Vec<[f64; 3]> = face.iter().map(|&(position, _)| std::array::from_fn(|axis| f64::from(positions[position as usize * 3 + axis]))).collect();
+    match face_triangulation::triangulate_face(&corners, &[]) {
+        Err(TriangulationRefusal::Degenerate) => Ok(Vec::new()),
+        triangles => triangles,
+    }
 }
 
 fn obj_resolve_index(raw: i64, count: usize) -> Result<usize, String> {

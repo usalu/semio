@@ -1,0 +1,526 @@
+{
+ "tolerance": 1e-06,
+ "volumeTolerance": 0.005,
+ "circularSegments": 256,
+ "points": [
+  {
+   "solid": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    1,
+    1,
+    1
+   ],
+   "expected": "inside"
+  },
+  {
+   "solid": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    0.1,
+    1.9,
+    0.3
+   ],
+   "expected": "inside"
+  },
+  {
+   "solid": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    3,
+    1,
+    1
+   ],
+   "expected": "outside"
+  },
+  {
+   "solid": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    -1,
+    -1,
+    -1
+   ],
+   "expected": "outside"
+  },
+  {
+   "solid": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    2,
+    1,
+    1
+   ],
+   "expected": "boundary"
+  },
+  {
+   "solid": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "expected": "boundary"
+  },
+  {
+   "solid": {
+    "sphere": 1,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "expected": "inside"
+  },
+  {
+   "solid": {
+    "sphere": 1,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    0.5,
+    0,
+    0
+   ],
+   "expected": "inside"
+  },
+  {
+   "solid": {
+    "sphere": 1,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    2,
+    0,
+    0
+   ],
+   "expected": "outside"
+  },
+  {
+   "solid": {
+    "sphere": 1,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    1,
+    0,
+    0
+   ],
+   "expected": "boundary"
+  },
+  {
+   "solid": {
+    "sphere": 1,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "point": [
+    0,
+    0,
+    1
+   ],
+   "expected": "boundary"
+  }
+ ],
+ "screens": [
+  {
+   "id": "disjoint-boxes",
+   "a": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     5,
+     0,
+     0
+    ]
+   },
+   "union": 16,
+   "difference": 8,
+   "intersection": "empty"
+  },
+  {
+   "id": "disjoint-balls",
+   "a": {
+    "sphere": 1,
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "sphere": 1,
+    "at": [
+     5,
+     0,
+     0
+    ]
+   },
+   "union": 8.377580409572781,
+   "difference": 4.1887902047863905,
+   "intersection": "empty"
+  },
+  {
+   "id": "box-within-box",
+   "a": {
+    "box": [
+     4,
+     4,
+     4
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     1,
+     1,
+     1
+    ]
+   },
+   "union": 64,
+   "difference": 63,
+   "intersection": 1
+  },
+  {
+   "id": "box-around-box",
+   "a": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     1,
+     1,
+     1
+    ]
+   },
+   "b": {
+    "box": [
+     4,
+     4,
+     4
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "union": 64,
+   "difference": "empty",
+   "intersection": 1
+  },
+  {
+   "id": "ball-within-box",
+   "a": {
+    "box": [
+     4,
+     4,
+     4
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "sphere": 1,
+    "at": [
+     2,
+     2,
+     2
+    ]
+   },
+   "union": 64,
+   "difference": 59.81120979521361,
+   "intersection": 4.1887902047863905
+  },
+  {
+   "id": "boxes-along-one-axis",
+   "a": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     1,
+     0,
+     0
+    ]
+   },
+   "union": 12,
+   "difference": "engine",
+   "intersection": 4
+  },
+  {
+   "id": "boxes-across-a-corner",
+   "a": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     2,
+     2,
+     2
+    ],
+    "at": [
+     1,
+     1,
+     1
+    ]
+   },
+   "union": "engine",
+   "difference": "engine",
+   "intersection": 1
+  },
+  {
+   "id": "box-flush-in-a-corner",
+   "a": {
+    "box": [
+     4,
+     4,
+     4
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "union": 64,
+   "difference": "engine",
+   "intersection": 1
+  }
+ ],
+ "coincidences": [
+  {
+   "id": "same-box",
+   "a": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "aligned": 6,
+   "opposed": 0
+  },
+  {
+   "id": "stacked-boxes",
+   "a": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     1
+    ]
+   },
+   "aligned": 0,
+   "opposed": 1
+  },
+  {
+   "id": "apart-boxes",
+   "a": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "box": [
+     1,
+     1,
+     1
+    ],
+    "at": [
+     3,
+     0,
+     0
+    ]
+   },
+   "aligned": 0,
+   "opposed": 0
+  }
+ ]
+}

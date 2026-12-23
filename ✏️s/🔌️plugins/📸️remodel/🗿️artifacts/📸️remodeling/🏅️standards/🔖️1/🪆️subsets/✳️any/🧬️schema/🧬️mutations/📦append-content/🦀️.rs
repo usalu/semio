@@ -28,6 +28,14 @@ pub struct AppendContent {
     pub chunks: Vec<ByteBuffer>,
 }
 
+/// 📏️ Leaves one append carries, so that no op's payload grows with the size of the content.
+pub const REMODELING_CONTENT_LEAVES_PER_OP: usize = 16;
+
+/// ↩️ The appends that rebuild `chunks` from leaf `from` on, listed last first because an inverse is applied in reverse.
+pub fn restoring_appends<Op: From<AppendContent>>(content_id: &str, kind: RemodelingContentKind, mime: Option<&str>, size: (u32, u32), from: usize, chunks: &[ByteBuffer]) -> Vec<Op> {
+    chunks.get(from..).unwrap_or_default().chunks(REMODELING_CONTENT_LEAVES_PER_OP).enumerate().rev().map(|(group, leaves)| append_content(AppendContent { content_id: content_id.to_owned(), kind, mime: mime.map(str::to_owned), width: size.0, height: size.1, first: (from + group * REMODELING_CONTENT_LEAVES_PER_OP) as u64, chunks: leaves.to_vec() })).collect()
+}
+
 /// 🏗️ Builder — wraps the payload in its dispatch variant.
 pub fn append_content<Op: From<AppendContent>>(payload: AppendContent) -> Op {
     Op::from(payload)

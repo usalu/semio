@@ -16,6 +16,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-3d-brep-representation = { workspace = true }
+semio-framework-3d-brep-tessellation = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-3d-brep-engine = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

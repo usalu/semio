@@ -7,5 +7,7 @@
  {"case":"refused completion keeps charge","backend":"mounted","resume":"complete","open":false,"failure":"verify","expected":["resume","begin","verify"]},
  {"case":"refused recovery keeps charge","backend":"mounted","resume":"complete","open":false,"failure":"resume","expected":["resume","begin"]},
  {"case":"failed cleanup admission keeps charge","backend":"mounted","resume":"complete","open":false,"failure":"begin","expected":["resume","begin"]},
- {"case":"directory backend retains legacy writer path","backend":"directory","resume":"none","open":true,"failure":"none","expected":["open","retire","begin","settle-legacy"]}
+ {"case":"directory backend retains legacy writer path","backend":"directory","resume":"none","open":true,"failure":"none","expected":["open","retire","begin","settle-legacy"]},
+ {"case":"recoverable retirement refuses a backend that cannot resume before the writer","backend":"portable","resume":"none","open":true,"failure":"restart-unsafe","mode":"recoverable","expected":["open","begin"]},
+ {"case":"recoverable retirement runs the writer of a restart-safe backend","backend":"mounted","resume":"none","open":true,"failure":"none","mode":"recoverable","restartSafe":true,"expected":["open","retire","begin","verify","settle","finish"]}
 ]

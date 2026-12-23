@@ -47,6 +47,9 @@ pub mod standards {
                         #[path = "../../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs"]
                         pub mod snapshot;
                     }
+                    #[path = "../../../../🚪️io/🔀️exchange/🦀️.rs"]
+                    pub mod exchange;
+                    pub use exchange::{export, import};
                 }
                 #[path = "."]
                 pub mod schema {

@@ -29,14 +29,12 @@ async fn set_mesh_settings_patches_any_subset_and_keeps_the_rest_3d() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn set_mesh_settings_emits_one_whole_replacement_and_leaves_the_analysis_settings_alone_3d() {
+async fn set_mesh_settings_emits_one_sparse_change_of_the_named_fields_3d() {
     let app = fem3d_demo_app().await;
     let snapshot = app.snapshot().expect("snapshot");
     let emitted = emit(snapshot, SetMeshSettings { max_elements: Some(2000), smoothing_iterations: Some(5), ..Default::default() }).expect("handle");
-    let [Fem3dMutation::UpdateAnalysisSettings(update)] = emitted.artifact_mutations.as_slice() else { panic!("one update") };
-    let mesh = update.mesh.as_ref().expect("the replacement carries the meshing controls");
-    assert_eq!((mesh.max_elements, mesh.smoothing_iterations), (2000, 5));
-    assert_eq!(update.settings, snapshot.analysis);
+    let [Fem3dMutation::ChangeMeshSettings(change)] = emitted.artifact_mutations.as_slice() else { panic!("one change") };
+    assert_eq!((change.patch.max_elements, change.patch.smoothing_iterations, change.patch.min_size), (Some(2000), Some(5), None));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -44,7 +42,7 @@ async fn set_mesh_settings_takes_the_panel_field_value_pair_and_clears_optional_
     let app = fem3d_demo_app().await;
     let snapshot = app.snapshot().expect("snapshot");
     let set = |field: &str, value: &str| emit(snapshot, SetMeshSettings { field: Some(field.into()), value: Some(value.into()), ..Default::default() });
-    let mesh = |emitted: Emit<Fem3dMutation, NoConfigMutation>| match emitted.artifact_mutations.as_slice() { [Fem3dMutation::UpdateAnalysisSettings(update)] => update.mesh.clone().unwrap(), other => panic!("{other:?}") };
+    let mesh = |emitted: Emit<Fem3dMutation, NoConfigMutation>| match emitted.artifact_mutations.as_slice() { [Fem3dMutation::ChangeMeshSettings(change)] => change.patch.candidate(&snapshot.mesh.clone().unwrap_or_default()).expect("admitted"), other => panic!("{other:?}") };
     assert_eq!(mesh(set("minAngle", "30").unwrap()).min_angle, 30.0);
     assert_eq!(mesh(set("singularities.cornerAngle", "225").unwrap()).singularities.corner_angle, 225.0);
     assert_eq!(mesh(set("singularities.pointLoads", "false").unwrap()).singularities.point_loads, false);
@@ -63,11 +61,10 @@ async fn set_mesh_settings_clears_the_global_size_through_the_typed_flag_3d() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn set_mesh_settings_refuses_every_range_the_schema_states_and_quadratic_order_3d() {
+async fn set_mesh_settings_refuses_every_range_the_schema_states_3d() {
     let app = fem3d_demo_app().await;
     let snapshot = app.snapshot().expect("snapshot");
     let refused = |payload: SetMeshSettings| assert_eq!(code(emit(snapshot, payload)), "fem3d.mesh.invalid");
-    refused(SetMeshSettings { order: Some("quadratic".into()), ..Default::default() });
     refused(SetMeshSettings { growth_rate: Some(0.9), ..Default::default() });
     refused(SetMeshSettings { min_angle: Some(34.0), ..Default::default() });
     refused(SetMeshSettings { min_size: Some(0.0), ..Default::default() });

@@ -1,0 +1,34 @@
+{
+  "documents": [
+    {
+      "name": "markdown",
+      "id": "report",
+      "languageId": "markdown",
+      "text": "# Quarterly report\n\nA **bold** claim and plain words.\n\n- alpha\n- beta\n\n```\nlet x = 1\n```\n",
+      "words": ["Quarterly report", "bold", "plain words", "alpha", "beta", "let x = 1"],
+      "headings": ["Quarterly report"],
+      "listItems": ["alpha", "beta"],
+      "codeBlocks": ["let x = 1"]
+    },
+    {
+      "name": "plain",
+      "id": "notes",
+      "languageId": "plaintext",
+      "text": "First line with # no heading\n\nLast line",
+      "words": ["First line with # no heading", "Last line"],
+      "headings": [],
+      "listItems": [],
+      "codeBlocks": []
+    },
+    {
+      "name": "code",
+      "id": "query",
+      "languageId": "jack",
+      "text": "match (a)\nreturn a",
+      "words": ["match (a)", "return a"],
+      "headings": [],
+      "listItems": [],
+      "codeBlocks": ["match (a)\nreturn a"]
+    }
+  ]
+}

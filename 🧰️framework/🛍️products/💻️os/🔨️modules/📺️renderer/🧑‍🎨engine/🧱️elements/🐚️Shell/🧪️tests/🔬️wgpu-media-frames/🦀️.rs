@@ -19,6 +19,21 @@ fn stalled_shell_io_keeps_mailbox_poll_p99_below_two_ms() {
     assert!(p99 < std::time::Duration::from_millis(2), "shell I/O callback p99 was {p99:?}");
 }
 
+/// ⏲️ A delayed action survives drains of the ready ones until it is due.
+#[test]
+fn a_delayed_action_waits_until_due_and_survives_a_drain() {
+    let mut state = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let queue = &mut state.settle.deferred_actions;
+    queue.push_at(20.0, ActionDescriptor { controller_id: "controller".into(), action: "late".into(), args: None }, None, None);
+    assert!(queue.take_ready().is_empty());
+    queue.promote_due(19.0);
+    assert!(queue.is_empty());
+    assert_eq!(queue.next_due_ms(), Some(20.0));
+    queue.promote_due(20.0);
+    assert_eq!(queue.take_ready().len(), 1);
+    assert_eq!(queue.next_due_ms(), None);
+}
+
 /// ⏳️ Every row of the language-neutral settle-pump fixture: waiting operations never owe a frame and never block an answered one.
 #[test]
 fn a_waiting_shell_operation_neither_owes_a_frame_nor_blocks_a_later_answer() {

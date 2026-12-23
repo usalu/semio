@@ -303,11 +303,16 @@ fn refusal(code: &'static str, message: impl Into<String>) -> ArtifactInferenceE
     ArtifactInferenceExecutionError::new(code, message)
 }
 
+/// 📄️ The flow artifact bound to this request, refused by name when it is absent or does not decode.
+fn bound_flow(dependencies: &[(String, Vec<u8>)]) -> Result<FlowSnapshot, ArtifactInferenceExecutionError> {
+    let pack = semio_plugin::inference_document_pack(dependencies).ok_or_else(|| refusal("artifact-inference.document-missing", "name the artifact with `artifactId`"))?;
+    <FlowSnapshot as ArtifactPack>::decode_pack(pack).map_err(|error| refusal("flow.evaluation.document", format!("{error:?}")))
+}
+
 fn open_run(request: &ArtifactInferenceExecutionRequest<'_>, context: &GeometryInferenceContext) -> Result<FlowEvaluationRun, ArtifactInferenceExecutionError> {
     let text = std::str::from_utf8(request.canonical_payload).map_err(|error| refusal("flow.evaluation.request", error.to_string()))?;
     let parsed: FlowEvaluationRequest = semio_framework_pack_json::from_json_str(text, JsonMemberPolicy::Reject).map_err(|error| refusal("flow.evaluation.request", error.to_string()))?;
-    let pack = semio_plugin::inference_document_pack(request.dependencies).ok_or_else(|| refusal("flow.evaluation.request", "name the artifact to evaluate with `artifactId`"))?;
-    let parent = <FlowSnapshot as ArtifactPack>::decode_pack(pack).map_err(|error| refusal("flow.evaluation.document", format!("{error:?}")))?;
+    let parent = bound_flow(request.dependencies)?;
     let children = semio_plugin::RequestChildren(request.dependencies);
     semio_plugin::require_inference_children(&parent, &children)?;
     let child: SemioFlowSnapshot = semio_plugin::inference_child(&children, "content", &parent.content.child_id).map_err(|error| refusal("artifact-inference.child-decode", error.to_string()))?;

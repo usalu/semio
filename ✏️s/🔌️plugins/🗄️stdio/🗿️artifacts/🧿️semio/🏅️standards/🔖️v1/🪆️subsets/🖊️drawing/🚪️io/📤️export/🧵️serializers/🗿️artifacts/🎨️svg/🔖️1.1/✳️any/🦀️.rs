@@ -5,15 +5,17 @@
 //! bridge's own `Unknown{name:"image", href: data URI}` convention (round-trips with the import
 //! leaf, real bytes embedded, not a placeholder).
 //!
-//! Honest lossy points (documented): only `layers[0]`'s tree is exported flattened straight into
-//! `<svg>` (SVG 1.1 has no first-class "layer" concept — every layer's content is written as a
-//! sibling `<g id="layer-<id>">`, so MULTIPLE layers DO survive, just not as anything SVG itself
-//! calls a layer); colors are emitted as `rgba(r,g,b,a)` (matches the import leaf's own parser).
+//! Every layer is written as a sibling `<g id="layer-<id>">`; a hidden layer carries
+//! `display="none"`, the canvas background is the leading `<rect id="canvas-background">`, and colors
+//! are SVG 1.1 `#rrggbb` with `fill-opacity`/`stroke-opacity`. A style's gradient and clip are `userSpaceOnUse`
+//! definitions, its caps, joins, miter limit and dashes the matching presentation attributes. Only non-finite input is
+//! refused with a typed [`DrawingExportRefusal`]; every other adjustment is reported as a [`Notice`].
 
 extern crate semio_os_kernel as store;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot};
+use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, sanitize_drawing, DrawingExportRefusal, DrawingLossCode, Notice, Noticed};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_svg::{
     schema::snapshot::{ CommonAttrs, Matrix2D, PathCommand, PresentationAttrs, SvgElement, TransformOp, ViewBox},
@@ -57,23 +59,34 @@ fn semio_transform_to_matrix(t: &SemioTransform) -> Matrix2D {
 //#region 🔖️Style
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn write_draw_color(output: &mut impl std::fmt::Write, color: &SemioRgba) -> std::fmt::Result {
-    write!(output, "rgba({},{},{},{})", (color.r * 255.0).round(), (color.g * 255.0).round(), (color.b * 255.0).round(), color.a)
+    write!(output, "#{:02x}{:02x}{:02x}", (color.r * 255.0).round() as u8, (color.g * 255.0).round() as u8, (color.b * 255.0).round() as u8)
 }
 
-fn color_to_css(color: &SemioRgba) -> String {
+/// 🎨️ An SVG 1.1 paint value and, for a translucent color, its opacity property.
+fn paint(color: &SemioRgba) -> (String, Option<String>) {
     let mut output = String::new();
     write_draw_color(&mut output, color).expect("formatting into a String is infallible");
-    output
+    (output, (color.a < 1.0).then(|| color.a.to_string()))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn style_to_common(style_name: Option<&str>, styles: &[DrawStyle]) -> CommonAttrs {
     let mut common = CommonAttrs::default();
     if let Some(name) = style_name {
-        if let Some(s) = styles.iter().find(|s| s.name == name) {
-            let mut p = PresentationAttrs { fill: Some(s.fill.as_ref().map_or_else(|| "none".to_string(), color_to_css)), ..PresentationAttrs::default() };
+        if let Some((index, s)) = styles.iter().enumerate().find(|(_, s)| s.name == name) {
+            let mut p = PresentationAttrs::default();
+            match &s.fill {
+                Some(fill) => {
+                    let (value, opacity) = paint(fill);
+                    p.fill = Some(value);
+                    p.fill_opacity = opacity;
+                }
+                None => p.fill = Some("none".into()),
+            }
             if let Some(stroke) = &s.stroke {
-                p.stroke = Some(color_to_css(stroke));
+                let (value, opacity) = paint(stroke);
+                p.stroke = Some(value);
+                p.stroke_opacity = opacity;
             }
             if let Some(sw) = s.stroke_width {
                 p.stroke_width = Some(sw.to_string());
@@ -81,14 +94,126 @@ fn style_to_common(style_name: Option<&str>, styles: &[DrawStyle]) -> CommonAttr
             if let Some(op) = s.opacity {
                 p.opacity = Some(op.to_string());
             }
+            if let Some(paint) = &s.paint {
+                if paint.gradient.is_some() {
+                    p.fill = Some(format!("url(#gradient-{index})"));
+                    p.fill_opacity = None;
+                }
+                common.extra_attrs = paint_attributes(index, paint);
+            }
             common.presentation = p;
         }
     }
     common
 }
+
+fn attribute(name: &str, value: impl ToString) -> XmlAttr {
+    XmlAttr { name: name.into(), value: value.to_string() }
+}
+
+fn paint_attributes(index: usize, paint: &DrawPaint) -> Vec<XmlAttr> {
+    let mut attributes = Vec::new();
+    if let Some(cap) = paint.cap {
+        attributes.push(attribute("stroke-linecap", match cap { DrawLineCap::Butt => "butt", DrawLineCap::Round => "round", DrawLineCap::Square => "square" }));
+    }
+    if let Some(join) = paint.join {
+        attributes.push(attribute("stroke-linejoin", match join { DrawLineJoin::Miter => "miter", DrawLineJoin::Round => "round", DrawLineJoin::Bevel => "bevel" }));
+    }
+    if paint.fill_rule == Some(DrawFillRule::Evenodd) {
+        attributes.push(attribute("fill-rule", "evenodd"));
+    }
+    if let Some(limit) = paint.miter_limit {
+        attributes.push(attribute("stroke-miterlimit", limit));
+    }
+    if !paint.dash.is_empty() {
+        attributes.push(attribute("stroke-dasharray", paint.dash.iter().map(f64::to_string).collect::<Vec<_>>().join(",")));
+    }
+    if !paint.clip.is_empty() {
+        attributes.push(attribute("clip-path", format!("url(#clip-{index})")));
+    }
+    attributes
+}
+
+fn element(name: &str, attrs: Vec<XmlAttr>, children: Vec<SvgElement>) -> SvgElement {
+    SvgElement::Unknown { name: name.into(), attrs, children }
+}
+
+fn gradient_element(index: usize, gradient: &DrawGradient) -> SvgElement {
+    let mut attrs = vec![attribute("id", format!("gradient-{index}")), attribute("gradientUnits", "userSpaceOnUse")];
+    let name = match gradient.kind {
+        DrawGradientKind::Linear => {
+            attrs.extend([attribute("x1", gradient.start.x), attribute("y1", gradient.start.y), attribute("x2", gradient.end.x), attribute("y2", gradient.end.y)]);
+            "linearGradient"
+        }
+        DrawGradientKind::Radial => {
+            attrs.extend([attribute("cx", gradient.start.x), attribute("cy", gradient.start.y), attribute("r", gradient.radius)]);
+            "radialGradient"
+        }
+    };
+    if let Some(m) = gradient.transform {
+        attrs.push(attribute("gradientTransform", format!("matrix({},{},{},{},{},{})", m.a, m.b, m.c, m.d, m.e, m.f)));
+    }
+    let stops = gradient.stops.iter().map(|stop| {
+        let (color, opacity) = paint(&stop.color);
+        let mut attrs = vec![attribute("offset", stop.offset), attribute("stop-color", color)];
+        attrs.extend(opacity.map(|opacity| attribute("stop-opacity", opacity)));
+        element("stop", attrs, Vec::new())
+    }).collect();
+    element(name, attrs, stops)
+}
+
+/// 🧷️ The gradient and clip definitions the styles refer to, keyed by style position.
+fn definitions(styles: &[DrawStyle]) -> Option<SvgElement> {
+    let mut children = Vec::new();
+    for (index, style) in styles.iter().enumerate() {
+        let Some(paint) = &style.paint else { continue };
+        children.extend(paint.gradient.as_ref().map(|gradient| gradient_element(index, gradient)));
+        if !paint.clip.is_empty() {
+            let mut data = String::new();
+            for segment in &paint.clip {
+                write_draw_path_segment(&mut data, segment).expect("formatting into a String is infallible");
+                data.push(' ');
+            }
+            let path = element("path", vec![attribute("d", data.trim_end())], Vec::new());
+            children.push(element("clipPath", vec![attribute("id", format!("clip-{index}")), attribute("clipPathUnits", "userSpaceOnUse")], vec![path]));
+        }
+    }
+    (!children.is_empty()).then(|| element("defs", Vec::new(), children))
+}
 //#endregion 🔖️Style
 
 //#region 🔖️NodeBuild
+/// 📜️ One `<tspan>` per line with the original line breaks kept as text between them: absolute baselines for a unitless size, `em` offsets otherwise.
+fn text_lines(value: &str, x: f64, y: f64, size: Option<f64>) -> Vec<SvgElement> {
+    let mut children = Vec::new();
+    let mut remaining = value;
+    let (mut line, mut placed) = (0usize, 0usize);
+    loop {
+        let end = remaining.find(['\r', '\n']).unwrap_or(remaining.len());
+        let mut common = CommonAttrs::default();
+        let baseline = match size {
+            Some(size) => Some(y + line as f64 * size * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT),
+            None => {
+                if end > 0 && line > placed {
+                    common.extra_attrs.push(XmlAttr { name: "dy".into(), value: format!("{}em", ((line - placed) as f64 * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT * 10.0).round() / 10.0) });
+                }
+                (line == 0).then_some(y)
+            }
+        };
+        if end > 0 {
+            placed = line;
+        }
+        children.push(SvgElement::Tspan { common, x: Some(x), y: baseline, children: vec![SvgElement::TextNode(remaining[..end].to_string())] });
+        if end == remaining.len() {
+            return children;
+        }
+        let width = if remaining[end..].starts_with("\r\n") { 2 } else { 1 };
+        children.push(SvgElement::TextNode(remaining[end..end + width].to_string()));
+        remaining = &remaining[end + width..];
+        line += 1;
+    }
+}
+
 const IMAGE_DATA_URI_ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /// 🔤️ Minimal, dependency-free base64 encoder (mirror of the import leaf's decoder) — same
@@ -120,23 +245,12 @@ fn svg_element_from_draw_node(node: &DrawNode, styles: &[DrawStyle]) -> SvgEleme
                 common.presentation.font_size = metadata.size.as_ref().map(|size| size.as_unitless().map(|value| value.to_string()).unwrap_or_else(|| size.as_expression().unwrap().to_string()));
                 common.transform = metadata.transform.map(|m| vec![TransformOp::Matrix { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f }]);
             }
-            let size = metadata.as_ref().and_then(|metadata| metadata.size.as_ref()).filter(|size| size.as_unitless().is_some());
-            let children = if value.contains(['\r', '\n']) && size.is_some() {
+            let size = metadata.as_ref().and_then(|metadata| metadata.size.as_ref()).and_then(|size| size.as_unitless());
+            let multiline = value.contains(['\r', '\n']);
+            if multiline || value.starts_with(' ') || value.ends_with(' ') || value.contains("  ") || value.contains('\t') {
                 common.extra_attrs.push(XmlAttr { name: "xml:space".into(), value: "preserve".into() });
-                let mut children = Vec::new();
-                let mut remaining = value.as_str();
-                let mut line = 0;
-                loop {
-                    let end = remaining.find(['\r', '\n']).unwrap_or(remaining.len());
-                    children.push(SvgElement::Tspan { common: CommonAttrs::default(), x: Some(at.x), y: Some(at.y + line as f64 * size.and_then(|size| size.as_unitless()).unwrap() * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT), children: vec![SvgElement::TextNode(remaining[..end].to_string())] });
-                    if end == remaining.len() { break; }
-                    let width = if remaining[end..].starts_with("\r\n") { 2 } else { 1 };
-                    children.push(SvgElement::TextNode(remaining[end..end + width].to_string()));
-                    remaining = &remaining[end + width..];
-                    line += 1;
-                }
-                children
-            } else { vec![SvgElement::TextNode(value.clone())] };
+            }
+            let children = if multiline { text_lines(value, at.x, at.y, size) } else { vec![SvgElement::TextNode(value.clone())] };
             SvgElement::Text { common, x: Some(at.x), y: Some(at.y), children }
         },
         DrawNode::Group { transform, children } => {
@@ -171,7 +285,25 @@ impl ArtifactSerializer for SemioDrawingToSvg {
     const INTO: Dialect = INTO_DIALECT;
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
-        let layer_groups: Vec<SvgElement> = from
+        Ok(svg_from_drawing(from)?.value)
+    }
+}
+
+/// 📄️ The SVG document of `drawing` and what had to be adjusted to write it.
+pub fn svg_from_drawing(drawing: &SemioDrawingSnapshot) -> Result<Noticed<SvgSnapshot>, store::PackError> {
+        let mut losses = Vec::new();
+        let refuse = |refusal: DrawingExportRefusal| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, refusal.to_string()));
+        let from = &sanitize_drawing(drawing, &mut losses).map_err(refuse)?;
+        let sized = from.canvas.width > 0.0 && from.canvas.height > 0.0;
+        if !sized {
+            note_loss(&mut losses, DrawingLossCode::CanvasOmitted, "canvas");
+        }
+        let background = from.canvas.background.as_ref().filter(|_| sized).map(|color| {
+            let (value, opacity) = paint(color);
+            let presentation = PresentationAttrs { fill: Some(value), fill_opacity: opacity, ..PresentationAttrs::default() };
+            SvgElement::Rect { common: CommonAttrs { id: Some("canvas-background".into()), presentation, ..Default::default() }, x: 0.0, y: 0.0, width: from.canvas.width, height: from.canvas.height, rx: None, ry: None }
+        });
+        let layer_groups = from
             .layers
             .iter()
             .map(|layer| {
@@ -180,19 +312,18 @@ impl ArtifactSerializer for SemioDrawingToSvg {
                     other => (None, vec![svg_element_from_draw_node(other, &from.styles)]),
                 };
                 let transform = transform.map(|m| vec![TransformOp::Matrix { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f }]);
-                SvgElement::Group { common: CommonAttrs { id: Some(format!("layer-{}", layer.id)), transform, ..Default::default() }, children }
-            })
-            .collect();
+                let extra_attrs = if layer.visible { Vec::new() } else { vec![XmlAttr { name: "display".into(), value: "none".into() }] };
+                SvgElement::Group { common: CommonAttrs { id: Some(format!("layer-{}", layer.id)), transform, extra_attrs, ..Default::default() }, children }
+            });
         let root = SvgElement::Svg {
             common: CommonAttrs::default(),
-            view_box: Some(ViewBox { min_x: 0.0, min_y: 0.0, width: from.canvas.width, height: from.canvas.height }),
-            width: Some(from.canvas.width.to_string()),
-            height: Some(from.canvas.height.to_string()),
+            view_box: sized.then(|| ViewBox { min_x: 0.0, min_y: 0.0, width: from.canvas.width, height: from.canvas.height }),
+            width: sized.then(|| from.canvas.width.to_string()),
+            height: sized.then(|| from.canvas.height.to_string()),
             xmlns: Some("http://www.w3.org/2000/svg".into()),
-            children: layer_groups,
+            children: definitions(&from.styles).into_iter().chain(background).chain(layer_groups).collect(),
         };
-        Ok(SvgSnapshot { schema: semio_s_artifact_stdio_svg::STDIO_SVG_DOCUMENT_SCHEMA.into(), doc: SvgDocument { root: Some(bind_svg_node(svg_element_to_xml_node(&root)).map_err(|detail|store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,detail)))?), doctype: None, declaration: None, prolog: Vec::new(), epilog: Vec::new() } })
-    }
+        Ok(Noticed { value: SvgSnapshot { schema: semio_s_artifact_stdio_svg::STDIO_SVG_DOCUMENT_SCHEMA.into(), doc: SvgDocument { root: Some(bind_svg_node(svg_element_to_xml_node(&root)).map_err(|detail|store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,detail)))?), doctype: None, declaration: None, prolog: Vec::new(), epilog: Vec::new() } }, notices: losses })
 }
 //#endregion 🔖️Serializer
 

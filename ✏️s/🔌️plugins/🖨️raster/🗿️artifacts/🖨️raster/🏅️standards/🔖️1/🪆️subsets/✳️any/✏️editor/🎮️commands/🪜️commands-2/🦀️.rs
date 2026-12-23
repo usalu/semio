@@ -71,7 +71,7 @@ pub mod commands {
     pub mod export_jpeg;
     #[path = "../📤️export-formats/🦀️.rs"]
     pub mod export_formats;
-    pub use export_formats::{export_bmp, export_gif, export_tiff, export_webp};
+    pub use export_formats::{export_bmp, export_gif, export_json, export_pdf, export_svg, export_tiff, export_webp};
     #[path = "../📥️import-png/🦀️.rs"]
     pub mod import_png;
     #[path = "../🚚️move-layer/🦀️.rs"]

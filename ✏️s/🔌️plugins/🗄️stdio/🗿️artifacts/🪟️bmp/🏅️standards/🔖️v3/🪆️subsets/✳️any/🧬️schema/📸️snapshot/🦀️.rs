@@ -161,7 +161,7 @@ impl BmpImage {
             if samples.len() != count { return Err("bmp: direct sample count does not match dimensions".into()); }
             let expected = match self.profile { BmpProfile::DirectRgb16 => Some([0x7c00, 0x3e0, 0x1f, 0]), BmpProfile::DirectRgb24 | BmpProfile::DirectRgb32 => Some([0xff0000, 0xff00, 0xff, 0]), _ => None };
             if expected.is_some_and(|masks| masks != self.masks) { return Err("bmp: RGB profile has fixed native channel masks".into()); }
-            if self.masks[3] != 0 || !self.palette.is_empty() { return Err("bmp: v3 direct samples own three color masks and no indexed palette".into()); }
+            if self.masks[3] != 0 && !self.profile.bitfields() || !self.palette.is_empty() { return Err("bmp: direct samples own an alpha mask only as bitfields and no indexed palette".into()); }
             let depth = self.profile.bits_per_pixel();
             let valid_bits = if depth == 32 { u32::MAX } else { (1u32 << depth) - 1 };
             let mut assigned = 0;

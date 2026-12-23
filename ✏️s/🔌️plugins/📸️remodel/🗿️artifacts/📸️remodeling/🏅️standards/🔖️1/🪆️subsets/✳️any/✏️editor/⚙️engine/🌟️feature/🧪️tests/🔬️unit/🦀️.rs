@@ -541,3 +541,84 @@ fn trigonometry_feeding_discrete_decisions_is_correctly_rounded_on_every_host() 
     }
 }
 // #endregion 🔖️Orientation
+
+// #region 🔖️BoundedDetector
+fn detect(image: &ImageGray, detector: BoundedDetector, rows: usize) -> (Pyramid, Vec<Keypoint>) {
+    let mut preparation = BoundedDetectionPreparation::new(image.clone(), 3, 200, detector, true);
+    while !preparation.advance(rows) {}
+    preparation.finish()
+}
+
+fn fixture_blob_image(fixture: &serde_json::Value) -> ImageGray {
+    let number = |value: &serde_json::Value, key: &str| value[key].as_f64().expect("number") as f32;
+    let mut image = ImageGray::new(number(fixture, "width") as u32, number(fixture, "height") as u32);
+    for y in 0..image.height {
+        for x in 0..image.width {
+            let value = fixture["blobs"].as_array().expect("blobs").iter().fold(number(fixture, "background"), |sum, blob| {
+                let (dx, dy) = ((x as f32 - number(blob, "x")) / number(blob, "sigmaX"), (y as f32 - number(blob, "y")) / number(blob, "sigmaY"));
+                sum + number(blob, "amplitude") * (-0.5 * (dx * dx + dy * dy)).exp()
+            });
+            image.set(x, y, value);
+        }
+    }
+    image
+}
+
+/// 🌀️ AKAZE answers a round blob with a keypoint at its centre, and the edge threshold drops the ridge-like one. Asked at
+/// the finest octave: at coarser ones the ridge is genuinely rounder than the limit.
+#[test]
+fn akaze_finds_round_blobs_and_the_edge_threshold_drops_elongated_ones() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🫧️blobs/🔣️.json")).expect("fixture");
+    let image = fixture_blob_image(&fixture);
+    let limit = fixture["edgeThreshold"].as_f64().expect("limit") as f32;
+    let near = |points: &[Keypoint], blob: &serde_json::Value| {
+        points.iter().any(|point| {
+            let scale = f32::from(1u8 << point.octave);
+            (f64::from(point.x * scale) - blob["x"].as_f64().expect("x")).abs() <= 3.0 && (f64::from(point.y * scale) - blob["y"].as_f64().expect("y")).abs() <= 3.0
+        })
+    };
+    let finest = BoundedDetector { octaves: Some(1), ..BoundedDetector::AKAZE };
+    let (_, all) = detect(&image, finest, 1000);
+    let (_, filtered) = detect(&image, BoundedDetector { edge_threshold: Some(limit), ..finest }, 1000);
+    for blob in fixture["blobs"].as_array().expect("blobs") {
+        assert!(near(&all, blob), "without rejection both blobs answer: {all:?}");
+        assert_eq!(near(&filtered, blob), !blob["elongated"].as_bool().expect("elongated"), "{filtered:?}");
+    }
+}
+
+/// 🧵️ The AKAZE keypoints never depend on how many rows one worker step covers.
+#[test]
+fn akaze_is_independent_of_the_row_budget() {
+    let image = smooth_texture(96);
+    let (_, whole) = detect(&image, BoundedDetector::AKAZE, 10_000);
+    let (_, banded) = detect(&image, BoundedDetector::AKAZE, 1);
+    assert!(!whole.is_empty());
+    assert_eq!(whole, banded);
+}
+
+/// 🔭️ The octave setting decides how many pyramid levels are searched, and the edge threshold only removes points.
+#[test]
+fn octaves_and_edge_threshold_change_what_orb_detects() {
+    let image = lcg_texture(128, 7);
+    for (octaves, levels) in [(1, 1), (4, 4)] {
+        let (pyramid, _) = detect(&image, BoundedDetector { octaves: Some(octaves), ..BoundedDetector::ORB }, 16);
+        assert_eq!(pyramid.levels.len(), levels);
+    }
+    let (_, open) = detect(&image, BoundedDetector::HARRIS, 16);
+    let (_, strict) = detect(&image, BoundedDetector { edge_threshold: Some(1.1), ..BoundedDetector::HARRIS }, 16);
+    assert!(!strict.is_empty() && strict.len() < open.len(), "{} of {}", strict.len(), open.len());
+}
+// #endregion 🔖️BoundedDetector
+
+/// 🔍️ An enlarged or soft photo has no corners at full resolution: the levels that hold the detail take over the share.
+#[test]
+fn what_a_level_cannot_fill_of_the_keypoint_quota_passes_to_the_coarser_ones() {
+    let flat = |size: u32| ImageGray { width: size, height: size, data: vec![0.5; (size * size) as usize] };
+    let blocks = lcg_texture(16, 11);
+    let mut pyramid = build_pyramid(&flat(512), 3);
+    pyramid.levels[2].data = (0..128u32 * 128).map(|index| blocks.get(index % 128 / 8, index / 128 / 8)).collect();
+    let target = 500;
+    let keypoints = detect_orb_keypoints(&pyramid, target);
+    assert!(keypoints.iter().all(|keypoint| keypoint.octave == 2), "a flat level has no corners");
+    assert!(keypoints.len() > target / 5, "only {} keypoints, the area share of the level alone is {}", keypoints.len(), target / 21);
+}

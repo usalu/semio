@@ -3,18 +3,13 @@
 use super::*;
 
 //#region 📬️StorePreparation
-const LOWPOLY_ARTIFACT_STORE_MAXIMUM_BYTES: usize = 16 * 1024 * 1024;
-
 pub(super) const LOWPOLY_CONFIG_STORE_MAXIMUM_BYTES: usize = 16_384;
 
 fn lowpoly_paint_layer_retained_bytes(layer: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyPaintLayer) -> usize {
     layer.name.len().saturating_add(layer.blend_mode.len()).saturating_add(layer.pixels.len())
 }
 
-/// 🧱️ Exact retained-byte footprint of one persisted object — the id/name/mesh-handle/paint-layers
-/// accounting `lowpoly_snapshot_retained_bytes`'s fold used to inline; shared with
-/// `lowpoly_artifact_mutation_retained_bytes`'s `CreateObject` arm below, since a `CreateObject`
-/// mutation's payload IS one whole `LowpolyObject`.
+/// 🧱️ Retained-byte footprint of one persisted object, the payload of a `CreateObject` mutation.
 fn lowpoly_object_retained_bytes(object: &LowpolyObject) -> usize {
     object
         .id
@@ -25,19 +20,23 @@ fn lowpoly_object_retained_bytes(object: &LowpolyObject) -> usize {
         .saturating_add(object.paint_layers.iter().fold(0, |bytes, layer| bytes.saturating_add(lowpoly_paint_layer_retained_bytes(layer))))
 }
 
-fn lowpoly_snapshot_retained_bytes(snapshot: &LowpolySnapshot) -> usize {
-    snapshot.schema.len().saturating_add(snapshot.objects.iter().fold(0, |bytes, object| bytes.saturating_add(lowpoly_object_retained_bytes(object))))
+/// 🗂️ The bytes a group row holds.
+fn lowpoly_group_retained_bytes(id: &str, name: &str, members: &[String]) -> usize {
+    members.iter().fold(id.len().saturating_add(name.len()), |bytes, member| bytes.saturating_add(member.len()).saturating_add(size_of::<String>()))
 }
 
 /// 📬️ Exact per-variant byte accounting for every one of `LowpolyMutation`'s 21 declared variants —
 /// fail-closed BY CONSTRUCTION: this match is exhaustive over the enum (no `_` arm), so a future
 /// variant added to `LowpolyMutation` without a matching arm here is a compile error, not a silent
-/// runtime admission. `CreateMesh.mesh_workspace` (the whole half-edge mesh JSON) is accounted for at
-/// its exact length — `admit_lowpoly_artifact_mutation`'s `LOWPOLY_ARTIFACT_STORE_MAXIMUM_BYTES` (16
-/// MiB) cap below is what keeps that field's admission meaningful, not a separate per-field cap.
+/// runtime admission. The store bounds one item's footprint ([`store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES`]);
+/// the document itself has no byte, object or layer limit here.
 fn lowpoly_artifact_mutation_retained_bytes(mutation: &LowpolyMutation) -> Result<usize, String> {
     match mutation {
         LowpolyMutation::CreateObject(payload) => Ok(lowpoly_object_retained_bytes(&payload.object)),
+        LowpolyMutation::CreateGroup(payload) => Ok(lowpoly_group_retained_bytes(&payload.group.id, &payload.group.name, &payload.group.members)),
+        LowpolyMutation::DeleteGroup(payload) => Ok(payload.id.len()),
+        LowpolyMutation::RenameGroup(payload) => Ok(payload.id.len().saturating_add(payload.new_name.len())),
+        LowpolyMutation::ChangeGroupMembers(payload) => Ok(lowpoly_group_retained_bytes(&payload.id, "", &payload.members)),
         LowpolyMutation::DeleteObject(payload) => Ok(payload.id.len()),
         LowpolyMutation::ReorderObjects(payload) => Ok(payload.id.len()),
         LowpolyMutation::RenameObject(payload) => Ok(payload.id.len().saturating_add(payload.new_name.len())),
@@ -48,16 +47,18 @@ fn lowpoly_artifact_mutation_retained_bytes(mutation: &LowpolyMutation) -> Resul
         LowpolyMutation::CreateMesh(payload) => Ok(payload.id.len().saturating_add(payload.child_id.len()).saturating_add(payload.target.to_uri().len()).saturating_add(payload.mesh_workspace.len())),
         LowpolyMutation::DeleteMesh(payload) => Ok(payload.id.len()),
         LowpolyMutation::SetVertexPositions(payload) => Ok(payload.object_id.len().saturating_add(payload.positions.len().saturating_mul(size_of::<semio_s_artifact_lowpoly_lowpoly_model_diff::LowpolyVertexPosition>())).saturating_add(payload.channels.iter().map(|channel| channel.name.len().saturating_add(channel.values.len().saturating_mul(size_of::<semio_framework_value::DslValue>())).saturating_add(channel.indices.as_ref().map_or(0, |indices| indices.len().saturating_mul(4)))).fold(0usize, usize::saturating_add))),
+        LowpolyMutation::SpliceMesh(payload) => Ok(payload.object_id.len().saturating_add(payload.delta.estimated_bytes())),
         LowpolyMutation::InsertPaintLayer(payload) => Ok(payload.object_id.len().saturating_add(lowpoly_paint_layer_retained_bytes(&payload.layer))),
         LowpolyMutation::RemovePaintLayer(payload) => Ok(payload.object_id.len()),
         LowpolyMutation::RenamePaintLayer(payload) => Ok(payload.object_id.len().saturating_add(payload.new_name.len())),
         LowpolyMutation::ChangePaintLayerVisible(payload) => Ok(payload.object_id.len()),
         LowpolyMutation::ChangePaintLayerOpacity(payload) => Ok(payload.object_id.len()),
         LowpolyMutation::ChangePaintLayerBlendMode(payload) => Ok(payload.object_id.len().saturating_add(payload.new_blend_mode.len())),
-        LowpolyMutation::EditPaintLayer(payload) if payload.runs.len() <= LOWPOLY_RETAINED_PAINT_RUNS => {
+        LowpolyMutation::ReorderPaintLayer(payload) => Ok(payload.object_id.len()),
+        LowpolyMutation::DuplicatePaintLayer(payload) => Ok(payload.object_id.len().saturating_add(payload.new_name.len())),
+        LowpolyMutation::EditPaintLayer(payload) => {
             Ok(payload.object_id.len().saturating_add(payload.runs.len().saturating_mul(size_of::<semio_s_artifact_lowpoly_lowpoly_model::PixelRun>())).saturating_add(payload.runs.iter().fold(0_usize, |bytes, run| bytes.saturating_add(run.bytes.len()))))
         }
-        LowpolyMutation::EditPaintLayer(_) => Err("Lowpoly paint edit exceeds its fixed run envelope".into()),
         LowpolyMutation::ApplyPaintStroke(payload) => Ok(payload.object_id.len().saturating_add(payload.points.len().saturating_mul(size_of::<[f32; 2]>())).saturating_add(16)),
         LowpolyMutation::MoveSelection(payload) => Ok(payload.object_id.len().saturating_add(payload.vertex_ids.len().saturating_mul(4)).saturating_add(12)),
         LowpolyMutation::RotateSelection(payload) => Ok(payload.object_id.len().saturating_add(payload.vertex_ids.len().saturating_mul(4)).saturating_add(28)),
@@ -70,11 +71,11 @@ fn lowpoly_artifact_mutation_retained_bytes(mutation: &LowpolyMutation) -> Resul
 /// lane's whole one-item byte envelope; every other inverse is bounded by its forward twin.
 fn admit_lowpoly_artifact_mutation(mutation: &LowpolyMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
     let retained_bytes = lowpoly_artifact_mutation_retained_bytes(mutation)?;
-    if retained_bytes > LOWPOLY_ARTIFACT_STORE_MAXIMUM_BYTES {
-        return Err("Lowpoly Artifact mutation exceeds its fixed retained preparation envelope".into());
+    if retained_bytes > store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES {
+        return Err("Lowpoly Artifact mutation exceeds the store's one-item envelope".into());
     }
     let inverse_bytes = match mutation {
-        LowpolyMutation::ApplyPaintStroke(_) | LowpolyMutation::MoveSelection(_) | LowpolyMutation::RotateSelection(_) | LowpolyMutation::ScaleSelection(_) => store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES.saturating_sub(retained_bytes),
+        LowpolyMutation::ApplyPaintStroke(_) | LowpolyMutation::SpliceMesh(_) | LowpolyMutation::MoveSelection(_) | LowpolyMutation::RotateSelection(_) | LowpolyMutation::ScaleSelection(_) | LowpolyMutation::DeleteGroup(_) | LowpolyMutation::ChangeGroupMembers(_) => store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES.saturating_sub(retained_bytes),
         _ => retained_bytes,
     };
     Ok(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_leaf(mutation, retained_bytes.saturating_add(inverse_bytes)))
@@ -86,14 +87,14 @@ fn lowpoly_refusal(message: impl Into<String>) -> semio_framework_value::ValueEr
 
 fn prepare_lowpoly_artifact(base: &LowpolySnapshot, mutation: &LowpolyMutation) -> Result<(LowpolySnapshot, Vec<LowpolyMutation>), semio_framework_value::ValueError> {
     admit_lowpoly_artifact_mutation(mutation).map_err(lowpoly_refusal)?;
-    if !lowpoly_snapshot_admitted(base) || lowpoly_snapshot_retained_bytes(base) > LOWPOLY_ARTIFACT_STORE_MAXIMUM_BYTES {
-        return Err(lowpoly_refusal("Lowpoly Artifact base exceeds its fixed retained preparation envelope"));
+    if !lowpoly_snapshot_admitted(base) {
+        return Err(lowpoly_refusal("Lowpoly Artifact base carries an unusable field or paint buffer"));
     }
     let inverse = <LowpolyMutation as protocol::ColdMutation<LowpolySnapshot>>::inverse(mutation, base)?;
     let diff = <LowpolyMutation as protocol::ColdMutation<LowpolySnapshot>>::diff(mutation, base).into_parts().0;
     let post = protocol::apply_diff_cold(&diff, base).map_err(|_| lowpoly_refusal("Lowpoly Artifact preparation could not apply its exact sparse diff"))?;
-    if !lowpoly_snapshot_admitted(&post) || lowpoly_snapshot_retained_bytes(&post) > LOWPOLY_ARTIFACT_STORE_MAXIMUM_BYTES {
-        return Err(lowpoly_refusal("Lowpoly Artifact result exceeds its fixed retained preparation envelope"));
+    if !lowpoly_snapshot_admitted(&post) {
+        return Err(lowpoly_refusal("Lowpoly Artifact result carries an unusable field or paint buffer"));
     }
     Ok((post, inverse))
 }
@@ -166,7 +167,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFacto
     }
 
     fn begin(&self, request: store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<LowpolySnapshot, LowpolyMutation, LowpolyMutation>, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<(Box<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<LowpolySnapshot, LowpolyMutation>>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::ValueError, store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<LowpolySnapshot, LowpolyMutation, LowpolyMutation>)> {
-        if request.lane != store::os_store::store_schema::HistoryLane::Document || request.operation != request.authority.operation() || request.generation != request.authority.generation() || request.base_revision != request.authority.base_revision() || request.authority.actor().len() > store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_ID_BYTES || lowpoly_artifact_mutation_retained_bytes(&request.mutation).map_or(true, |bytes| bytes > LOWPOLY_ARTIFACT_STORE_MAXIMUM_BYTES) || !lowpoly_snapshot_admitted(request.base.get()) {
+        if request.lane != store::os_store::store_schema::HistoryLane::Document || request.operation != request.authority.operation() || request.generation != request.authority.generation() || request.base_revision != request.authority.base_revision() || request.authority.actor().len() > store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_ID_BYTES || lowpoly_artifact_mutation_retained_bytes(&request.mutation).map_or(true, |bytes| bytes > store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES) || !lowpoly_snapshot_admitted(request.base.get()) {
             return Err((semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Lowpoly Artifact preparation rejected original publication authority"), request));
         }
         let demand = match self.begin_demand(&request.mutation, request.lane) { Ok(demand) => demand, Err(error) => return Err((error, request)) };

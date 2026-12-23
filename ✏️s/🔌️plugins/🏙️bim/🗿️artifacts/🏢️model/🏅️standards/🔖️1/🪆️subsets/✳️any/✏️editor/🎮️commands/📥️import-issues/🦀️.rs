@@ -1,7 +1,8 @@
 //! 📥️ `importIssues`: asks the host for a BCF file, which is read through the paged file route and taken over as one history row. The command only opens the file choice; the bytes reach
 //! [`IssueStream`], never an argument or an event. Issues and comments the model already holds are skipped, selected components that name no element of the model are dropped.
 
-use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{guid_of, issues_of, resolver_of, BcfCursor, Document};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{guid_of, Document};
+use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{issues_of, resolver_of, BcfCursor};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{leaves::create_issue_comment::CreateIssueComment, ModelMutation};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;

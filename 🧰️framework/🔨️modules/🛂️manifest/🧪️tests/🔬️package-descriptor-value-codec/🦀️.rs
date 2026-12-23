@@ -30,7 +30,15 @@ fn descriptor() -> PackageDescriptor {
         commit_witness_version: None,
         components: Vec::new(),
         quotas: QuotaSchema::default(),
-        contributions: ContributionSet::default(),
+        contributions: ContributionSet {
+            io_entries: vec![IoEntryDescriptor {
+                from: ArtifactDialect { artifact_kind: "s.value-codec-fixture.kind".into(), standard: "1".into(), subset: "*".into() },
+                into: ArtifactDialect { artifact_kind: "s.stdio.json".into(), standard: "rfc8259".into(), subset: "*".into() },
+                fidelity: semio_framework_io_schema::IoFidelity::Canonical,
+                sniffs: true,
+            }],
+            ..ContributionSet::default()
+        },
         assets: Vec::new(),
     }
 }

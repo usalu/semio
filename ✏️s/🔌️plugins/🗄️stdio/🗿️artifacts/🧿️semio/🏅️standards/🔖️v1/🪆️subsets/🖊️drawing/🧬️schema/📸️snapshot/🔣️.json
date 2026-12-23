@@ -648,6 +648,226 @@
         },
         "opacity": {
           "type": "number"
+        },
+        "paint": {
+          "$ref": "#/$defs/DrawPaint",
+          "x-semio-ui": {
+            "label": {
+              "en": "Paint",
+              "de": "Anstrich"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DrawAffine": {
+      "type": "object",
+      "required": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ],
+      "properties": {
+        "a": {
+          "type": "number"
+        },
+        "b": {
+          "type": "number"
+        },
+        "c": {
+          "type": "number"
+        },
+        "d": {
+          "type": "number"
+        },
+        "e": {
+          "type": "number"
+        },
+        "f": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DrawGradientStop": {
+      "type": "object",
+      "required": [
+        "offset",
+        "color"
+      ],
+      "properties": {
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Offset",
+              "de": "Position"
+            }
+          }
+        },
+        "color": {
+          "$ref": "#/$defs/Rgba",
+          "x-semio-ui": {
+            "label": {
+              "en": "Color",
+              "de": "Farbe"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DrawGradient": {
+      "type": "object",
+      "required": [
+        "kind",
+        "start",
+        "end",
+        "radius"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "linear",
+            "radial"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Gradient kind",
+              "de": "Verlaufsart"
+            }
+          }
+        },
+        "start": {
+          "$ref": "#/$defs/SemioPoint2",
+          "x-semio-ui": {
+            "label": {
+              "en": "Start",
+              "de": "Anfang"
+            }
+          }
+        },
+        "end": {
+          "$ref": "#/$defs/SemioPoint2",
+          "x-semio-ui": {
+            "label": {
+              "en": "End",
+              "de": "Ende"
+            }
+          }
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Radius",
+              "de": "Radius"
+            }
+          }
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DrawGradientStop"
+          }
+        },
+        "transform": {
+          "$ref": "#/$defs/DrawAffine"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DrawPaint": {
+      "type": "object",
+      "properties": {
+        "gradient": {
+          "$ref": "#/$defs/DrawGradient",
+          "x-semio-ui": {
+            "label": {
+              "en": "Gradient",
+              "de": "Verlauf"
+            }
+          }
+        },
+        "cap": {
+          "enum": [
+            "butt",
+            "round",
+            "square"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Line cap",
+              "de": "Linienende"
+            }
+          }
+        },
+        "join": {
+          "enum": [
+            "miter",
+            "round",
+            "bevel"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Line join",
+              "de": "Linienverbindung"
+            }
+          }
+        },
+        "fillRule": {
+          "enum": [
+            "nonzero",
+            "evenodd"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Fill rule",
+              "de": "Füllregel"
+            }
+          }
+        },
+        "miterLimit": {
+          "type": "number",
+          "minimum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Miter limit",
+              "de": "Gehrungsgrenze"
+            }
+          }
+        },
+        "dash": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Dash pattern",
+              "de": "Strichmuster"
+            }
+          }
+        },
+        "clip": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathSegment"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Clip path",
+              "de": "Beschnittpfad"
+            }
+          }
         }
       },
       "additionalProperties": false

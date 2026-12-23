@@ -48,7 +48,7 @@ fn inverse_restores_before() {
     let inverse = inverse_generation2d_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
     let mut snapshot = Generation2dSnapshotRead::new((*base).clone());
     apply_generation2d_mutation(&mut snapshot, &mutation).expect("forward applies");
-    for step in &inverse {
+    for step in inverse.iter().rev() {
         apply_generation2d_mutation(&mut snapshot, step).expect("inverse step applies");
     }
     assert_eq!(snapshot, base, "delete-widget/removes-a-middle-row: inverse did not restore the before-snapshot");

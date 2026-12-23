@@ -107,32 +107,8 @@ pub mod text {
     pub use semio_s_artifact_mathematical_equation_examples::standards::v1::subsets::any::io::text::inferences;
 }
 
-                    #[path = "."]
-                    pub mod import {
-                        #[path = "."]
-                        pub mod deserializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                pub use semio_s_artifact_mathematical_equation_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                pub use semio_s_artifact_mathematical_equation_leaf_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
-                                pub use semio_s_artifact_mathematical_equation_leaf_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::md;
-                                pub use semio_s_artifact_mathematical_equation_leaf_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
-                            }
-                        }
-                    }
-                    #[path = "."]
-                    pub mod export {
-                        #[path = "."]
-                        pub mod serializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::md;
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
-                            }
-                        }
-                    }
+                    pub use semio_s_artifact_mathematical_equation_io::import;
+                    pub use semio_s_artifact_mathematical_equation_io::export;
                 }
             }
             #[path = "."]
@@ -178,6 +154,12 @@ pub mod text {
                 pub mod schema {
                     #[path = "."]
                     pub mod mutations {
+                        #[path = "."]
+                        pub mod change_expression {
+                            pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression::*;
+                            pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression::diff;
+                            pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression::inverse;
+                        }
                         #[path = "."]
                         pub mod change_coefficient {
                             pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_coefficient::*;

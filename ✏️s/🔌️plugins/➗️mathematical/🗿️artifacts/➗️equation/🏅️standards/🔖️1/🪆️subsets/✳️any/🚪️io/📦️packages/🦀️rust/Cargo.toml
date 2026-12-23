@@ -1,0 +1,50 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-s-artifact-mathematical-equation-io"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-mathematical-equation: file import and export"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust", package = "semio-framework-pack" }
+semio-framework-diagnostic = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+semio-framework = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-s-artifact-stdio-docx-base = { workspace = true }
+semio-s-artifact-stdio-docx-base-model = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
+semio-s-artifact-stdio-md = { workspace = true }
+semio-s-artifact-stdio-pdf = { workspace = true }
+semio-s-artifact-stdio-png = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-s-artifact-mathematical-equation-snapshot = { path = "../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-csv = { workspace = true }
+semio-s-artifact-stdio-exchange-document = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-png-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-svg-export = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
+
+[dev-dependencies]
+comrak = { version = "0.54", default-features = false }
+html5ever = "0.39"
+lopdf = { version = "0.44", default-features = false }
+markup5ever_rcdom = "0.39"
+png = "0.18"
+quick-xml = "0.42"
+resvg = "0.45.1"
+serde_json = { workspace = true }
+zip = { version = "6", default-features = false, features = ["deflate"] }

@@ -16,7 +16,7 @@ describe("accessible locator",()=>{
    const ours=api.queryAll(window.document.body,query);
    expect(ids(ours),describeAccessibleTargetV1(query)).toEqual(query.ids);
    if(query.within!==undefined||(row as {oracle?:boolean}).oracle===false)continue;
-   const wanted=query.name,theirs=queryAllByRole(window.document.body,query.role as never,wanted===undefined?{hidden:false,...query.pattern===undefined?{}:{name:new RegExp(query.pattern,"u")}}:{name:query.exact===false?(name:string)=>name.toLowerCase().includes(wanted.toLowerCase()):wanted,hidden:false}).filter(element=>query.pattern===undefined||new RegExp(query.pattern,"u").test(computeAccessibleName(element))).filter(element=>query.id===undefined||element.id===query.id||element.getAttribute("data-ui-node-key")===query.id);
+   const wanted=query.name,theirs=queryAllByRole(window.document.body,query.role as never,wanted===undefined?{hidden:false,...query.pattern===undefined?{}:{name:new RegExp(query.pattern,"u")}}:{name:query.exact===false?(name:string)=>name.toLowerCase().includes(wanted.toLowerCase()):wanted,hidden:false}).filter(element=>query.pattern===undefined||new RegExp(query.pattern,"u").test(computeAccessibleName(element))).filter(element=>query.id===undefined||element.id===query.id||element.getAttribute("data-ui-node-key")===query.id).filter(element=>query.rowKey===undefined||element.getAttribute("data-ui-node-key")===query.rowKey);
    expect(ids(theirs),describeAccessibleTargetV1(query)+" testing-library").toEqual(ids(ours));
   }
  });
@@ -30,5 +30,6 @@ describe("accessible locator",()=>{
  test("targets render with their chain",()=>{
   expect(describeAccessibleTargetV1({role:"button",name:"Delete:",exact:false,within:{role:"region",name:"Design"},nth:1})).toBe('region "Design" > button "Delete:" (contains) #1');
   expect(describeAccessibleTargetV1({role:"treeitem",pattern:"^Inset"})).toBe("treeitem /^Inset/");
+  expect(describeAccessibleTargetV1({role:"treeitem",rowKey:"n:size"})).toBe("treeitem {n:size}");
  });
 });

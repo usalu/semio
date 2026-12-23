@@ -70,3 +70,7 @@ record SetNodePositions tag 16
 
 record SetPointPositions tag 17
   field positions bytes varint
+
+record ChangeExpression tag 18
+  field expression utf8
+  field next_label varint

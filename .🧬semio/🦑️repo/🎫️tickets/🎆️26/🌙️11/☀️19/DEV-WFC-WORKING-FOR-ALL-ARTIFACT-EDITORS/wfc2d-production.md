@@ -59,3 +59,31 @@ All under `◻️2d` (see `git status`). This round added `🧬️schema/🧬️
 
 - Fixed during the run (crate not yet built): the preview/fill test crate root lacked `collapse_view`, `schema` and `Wfc2dSnapshot` (compile errors).
 - In `wfc2d-review-fixes.patch`, to apply after the run (dry run clean): `replace-content` and `set-slot-pins` are in opposite order in the text and binary enums, so their binary tags are swapped (a test failure); the mutation test adapter applies `?` to a non-`Result` (compiles only under `sut`).
+
+## Added on 23 December, evening (review while waiting for the full run)
+
+Supersedes anything above about test state: `check --workspace --all-targets` of wfc2d ran clean (841 parts, 0 errors) before these edits; TypeScript 215 pass, 0 fail (17 files). The edits below are not compiled yet.
+
+- German added to the English-only texts in SQLite (Rust, TypeScript), snapshot schema, native text, binary files, diff and mutation decoding. Mutation outcome messages (`🧬️mutations/*/🔺️diff`) stay English, as in wfc3d.
+- Notices added for `wfc2d.retained.route` and `wfc2d.solver.invalid`.
+- Inspector: "Last step" says the signs in words (also for several slots), "Candidates from" says whether the list is propagated, and tiles beyond the 8 listed candidates are no longer shown as ruled out.
+- Graph: a selected slot keeps its whole name.
+- Edge highlight ids match the drawn edge ids (checked by a new test).
+
+## Full run of 23 December, 19:53 (run 20261223T175341450Z-70925-ou07ne)
+
+463 tests, 461 passed, 2 failed. Both fixed afterwards, not compiled:
+
+- `deleting_a_tile_used_everywhere_…`: the undo pinned before it restored the restriction, which the pin rule refuses. Restrictions now come back first (Rust, TypeScript, Python).
+- `a_whole_solve_grant_…`: 76 round trips against a limit of 48. The job itself still published previews on the path that only reads the result; it no longer does.
+
+Test names absent from the run, none lost: 16 `solver_*` tests moved to `…::change_solver::tests_{retunes,rejects,noop}`; `completed_live_preview_…` is now `a_live_preview_shows_the_assignments_of_its_tick_and_never_its_trace`; `a_resumed_run_with_the_same_operation_…` is now `a_run_resumed_by_a_later_request_…`; the two `inverse_diffs_sum_…` cases of the refused packed edits were removed because a refused edit has no inverse.
+
+Also written after that run started: the restored count beside a taken-back contradiction and the graph legend, with their tests.
+
+## Shared packed form and multi-user rule (23 December, night)
+
+- `set-slot-pins` and `set-slot-restrictions` have wfc3d's form and limits, `layout` included.
+- Stale targets are skipped with `mutation.partial`; a restriction releases the pins it excludes (`mutation.cascade`); commands stay strict, now also the single-slot pin.
+- TypeScript 217 pass, 0 fail; Python oracle 25 kinds, 0 divergences. None of this section's Rust is compiled; the last compiled run is 461 passed, 2 failed, from before it.
+- Last round: a packed edit by position whose layout changed is now a `mutation.partial` no-op; insert kinds carry no position and keep id order on every replica, so they are unchanged; two `assert_undo_keeps_replicas_converged` pairs added (not compiled).

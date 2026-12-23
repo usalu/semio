@@ -10,7 +10,7 @@ async fn the_inspector_always_summarises_the_document() {
     assert!(json.contains("\"type\":\"tree\""), "inspection body must be a tree: {json}");
 }
 
-const SECTIONS: [&str; 12] = ["document", "create", "stories", "data", "paragraph-style", "character-style", "spreads", "parents", "page", "guides", "layers", "frame"];
+const SECTIONS: [&str; 13] = ["document", "create", "stories", "data", "paragraph-style", "character-style", "spreads", "parents", "links", "page", "guides", "layers", "frame"];
 
 pub(super) fn section_nodes(snapshot: &LayoutSnapshot, config: &LayoutWindowConfig, interaction: &LayoutInteractionSnapshot, locale: semio_ui_locale::Locale, extra: &[semio_plugin::TreeWindowRequest]) -> Vec<BuiltNode> {
     let labels = crate::terminology::layout_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
@@ -95,4 +95,44 @@ fn a_large_synthetic_selection_stays_within_the_surface_node_limit() {
         let nodes = selection_nodes(&snapshot, ids[..count].to_vec());
         assert!(nodes <= ui::UI_DOCUMENT_NODES, "{count} selected synthetic frames build {nodes} nodes of {}", ui::UI_DOCUMENT_NODES);
     }
+}
+
+#[test]
+fn links_guides_and_image_frames_expose_their_management_controls() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let mut spare = snapshot.links[0].clone();
+    spare.id = "link-spare".into();
+    spare.path = "assets/spare.png".into();
+    snapshot.links.push(spare);
+    snapshot.pages[0].guides = vec![semio_s_artifact_layout_layout_model::LayoutRect { x: 0.0, y: 10.0, width: 400.0, height: 0.0 }; 2];
+    let config = LayoutWindowConfig { active_page_id: "page-1".into(), ..LayoutWindowConfig::default() };
+    let interaction = LayoutInteractionSnapshot { ids: vec!["frame-image-1".into()], ..Default::default() };
+    for (locale, delete_unused, delete_link) in [(semio_ui_locale::Locale::En, "Delete Unused Links", "Delete Unused Link"), (semio_ui_locale::Locale::De, "Unbenutzte Verknüpfungen löschen", "Unbenutzte Verknüpfung löschen")] {
+        let json = every_section(&snapshot, &config, &interaction, locale, &[]);
+        for expected in [delete_unused, delete_link, "deleteUnusedLinks", "link.link-spare.delete", "layout-play-inspector.patchFrame.linkId", "assets/spare.png", "guide.0.moveEarlier", "guide.1.moveLater"] {
+            assert!(json.contains(expected), "{expected}: {json}");
+        }
+        assert!(!json.contains("link.link-missing.delete"), "a used link offers no delete: {json}");
+    }
+}
+
+#[test]
+fn snap_to_baseline_is_a_toggle() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let config = LayoutWindowConfig { active_page_id: "page-1".into(), ..LayoutWindowConfig::default() };
+    let mut found = 0;
+    for node in section_nodes(&snapshot, &config, &LayoutInteractionSnapshot::default(), semio_ui_locale::Locale::En, &[]) {
+        let mut pending = vec![&node];
+        while let Some(row) = pending.pop() {
+            if row.key.as_str() == "layout-play-inspector.patchDocument.snapToBaseline.input" {
+                assert!(matches!(row.component, semio_plugin::Component::Toggle(_)), "snap to baseline is edited by a toggle");
+                found += 1;
+            }
+            pending.extend(row.children.iter());
+        }
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project inspector section");
+    }
+    assert!(found > 0);
 }

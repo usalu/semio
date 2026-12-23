@@ -26,6 +26,7 @@ pub struct CanvasTextHost {
     session: TextOverlaySession,
     field: TextOverlayField,
     open_id: String,
+    revision: u32,
     matrix: [f64; 6],
     dragging: bool,
     click: (f64, u32, f32, f32),
@@ -52,8 +53,8 @@ fn with_open<R>(run: impl FnOnce(&mut CanvasTextHost) -> R) -> Option<R> {
 
 fn publish(controller_id: &str, surface_id: &str, events: Vec<TextOverlayEvent>, input: &mut InputState<ActionDescriptor>) {
     for event in events.into_iter().filter(|event| !event.action.is_empty()) {
-        let fields = [("surfaceId", Some(surface_id)), ("id", Some(event.id.as_str())), ("value", event.value.as_deref())];
-        let bytes = controller_id.len() + event.action.len() + "refused".len() + fields.iter().filter_map(|(name, value)| value.map(|value| name.len() + value.len())).sum::<usize>();
+        let fields = [("surfaceId", Some(surface_id)), ("id", Some(event.id.as_str())), ("value", event.value.as_deref()), ("typing", event.typing.as_deref())];
+        let bytes = controller_id.len() + event.action.len() + "refused".len() + "selection".len() + "revision".len() + 3 * std::mem::size_of::<f64>() + fields.iter().filter_map(|(name, value)| value.map(|value| name.len() + value.len())).sum::<usize>();
         let published = input.publish_action(controller_id, &event.action, bytes, |builder, _| {
             builder.begin_object(None)?;
             for (name, value) in fields {
@@ -63,6 +64,16 @@ fn publish(controller_id: &str, surface_id: &str, events: Vec<TextOverlayEvent>,
             }
             if event.refused {
                 builder.boolean(Some("refused"), true)?;
+            }
+            if let Some(selection) = event.selection {
+                builder.begin_array(Some("selection"))?;
+                for offset in selection {
+                    builder.integer(None, i64::from(offset))?;
+                }
+                builder.end_container()?;
+            }
+            if event.revision != 0 {
+                builder.integer(Some("revision"), i64::from(event.revision))?;
             }
             builder.end_container()
         });
@@ -82,6 +93,7 @@ impl CanvasTextHost {
         if self.field.composition().is_some() && !self.session.overlay().is_some_and(|overlay| overlay.admits(self.field.value())) {
             return;
         }
+        self.track();
         let events = self.session.input(self.field.value()).into_iter().collect();
         publish(&self.controller_id, &self.surface_id, events, input);
     }
@@ -95,7 +107,13 @@ impl CanvasTextHost {
         self.report(input);
     }
 
+    fn track(&mut self) {
+        let (anchor, head) = self.field.selection();
+        self.session.select(anchor, head);
+    }
+
     fn end(&mut self, cancel: Option<bool>, input: &mut InputState<ActionDescriptor>) {
+        self.track();
         let event = match cancel {
             None => self.session.escape(),
             Some(true) => self.session.cancel(),
@@ -155,6 +173,7 @@ pub fn canvas_text_sync(controller_id: &str, surface_id: &str, published: Option
             return;
         }
         let host = slot.get_or_insert_with(|| CanvasTextHost { surface_id: surface_id.into(), controller_id: controller_id.into(), ..Default::default() });
+        host.track();
         let events = host.session.sync(published.as_ref());
         publish(&host.controller_id, &host.surface_id, events, input);
         match host.session.overlay() {
@@ -167,8 +186,17 @@ pub fn canvas_text_sync(controller_id: &str, surface_id: &str, published: Option
                     host.blink = (0, canvas_text_clock_ms());
                     host.unfocused = false;
                     host.draft.clear();
-                    host.field.select_all();
+                    host.revision = overlay.revision;
+                    if !overlay.live {
+                        host.field.select_all();
+                    }
                     crate::set_canvas_space_held(false);
+                } else if overlay.revision != host.revision {
+                    host.revision = overlay.revision;
+                    let [anchor, head] = host.session.selection();
+                    host.field = TextOverlayField::new(&overlay.value).limited(overlay.limit.map(|limit| limit as usize));
+                    host.field.place(anchor, false);
+                    host.field.place(head, true);
                 }
             }
             None if published.is_none() => *slot = None,

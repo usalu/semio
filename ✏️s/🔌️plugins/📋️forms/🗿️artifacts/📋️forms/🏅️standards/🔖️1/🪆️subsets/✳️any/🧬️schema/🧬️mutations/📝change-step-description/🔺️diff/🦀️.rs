@@ -13,6 +13,9 @@ pub fn diff(payload: &ChangeStepDescription, base: &FormsSnapshot) -> protocol::
     if existing.description == payload.new_description {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Step \"{}\" description is already unchanged.", payload.id));
     }
+    if payload.expected.as_ref().is_some_and(|expected| expected.value != existing.description) {
+        return protocol::MutationOutcome::error("mutation.target-mismatch", "It was changed elsewhere in the meantime, so nothing was overwritten.", [payload.id.clone()]);
+    }
     let patch = FormsStepPatch { description: Some(FormsOptionalText { value: payload.new_description.clone() }), ..Default::default() };
     protocol::MutationOutcome::new(FormsDiff { steps: Some(FormsStepsDelta::modification(payload.id.clone(), patch)), ..Default::default() })
 }

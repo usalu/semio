@@ -61,7 +61,7 @@ async fn selected_and_hovered_frames_get_chrome_strokes() {
     let doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let config = LayoutWindowConfig::default();
     let transient = LayoutWindowTransient::default();
-    let selected = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], hovered_ids: vec!["frame-text-1".into()] };
+    let selected = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], hovered_ids: vec!["frame-text-1".into()], ..Default::default() };
     let json = canvas_layers(&doc, &LayoutConfig::default(), &config.canvas(), Some(&transient), &selected, select::TOOL_ID);
     assert!(json.contains("frame-1") && json.contains("\"width\":2.0"), "selected frame gets a thicker stroke: {json}");
     assert!(json.contains("frame-text-1") && json.contains("\"width\":1.75"), "hovered frame gets a hover stroke: {json}");
@@ -73,7 +73,7 @@ async fn selection_hover_and_guide_strokes_are_screen_constant_while_document_st
     let config = LayoutWindowConfig::default();
     let transient = LayoutWindowTransient::default();
     let layers = |ids: Vec<String>, hovered_ids: Vec<String>| -> Vec<Value> {
-        let interaction = LayoutInteractionSnapshot { ids, hovered_ids };
+        let interaction = LayoutInteractionSnapshot { ids, hovered_ids, ..Default::default() };
         serde_json::from_str(&canvas_layers(&doc, &LayoutConfig::default(), &config.canvas(), Some(&transient), &interaction, select::TOOL_ID)).unwrap()
     };
     let screen_space = |layers: &[Value], id: &str| layers.iter().find(|layer| layer["id"] == id).unwrap_or_else(|| panic!("{id} missing"))["stroke"]["screenSpace"] == true;
@@ -266,7 +266,7 @@ fn owning_layer_resolves_the_first_unlocked_layer_creates_one_on_a_layerless_pag
     page.layer_ids.clear();
     assert_eq!(owning_layer(page, &mut mutations).as_deref(), Some("layer-1"));
     let [LayoutMutation::CreateLayer(created)] = mutations.as_slice() else { panic!("one CreateLayer") };
-    assert_eq!((created.page_id.as_str(), created.id.as_str(), created.remove), (page.id.as_str(), "layer-1", false));
+    assert_eq!((created.page_id.as_str(), created.id.as_str()), (page.id.as_str(), "layer-1"));
 }
 
 const FRAMING_STOCK: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: usize::MAX / 4, maximum_copy_bytes: usize::MAX / 4, maximum_capacity_bytes: usize::MAX / 4, maximum_release_bytes: usize::MAX / 4, maximum_depth: 128 };

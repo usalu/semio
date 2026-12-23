@@ -10,7 +10,7 @@ fn failed_folder_flush_restores_the_previous_record_or_reports_both_failures() {
         let event = |pack: &[u8]| FolderEvent { kind: DOCUMENT_PUT_EVENT, updated_at_ms: 1, key: "a".into(), metadata: "schema".into(), primary: pack.into(), secondary: b"spr".to_vec() };
         storage.append(&event(b"old")).expect("baseline");
         let calls = std::cell::Cell::new(0);
-        let outcome = storage.append_checked_with_sync(&event(b"new"), Some(Some((b"old", b"spr"))), None, |file| {
+        let outcome = storage.append_checked_with_sync(&event(b"new"), Some(Some((b"old", b"spr"))), None, false, |file| {
             let call = calls.get(); calls.set(call + 1);
             if call == 0 || persistent { Err(std::io::Error::other(if call == 0 { "original flush" } else { "rollback flush" })) } else { file.sync_data() }
         });
@@ -94,7 +94,8 @@ fn a_conditional_save_never_drops_history_and_compaction_keeps_a_shortened_log()
         assert!(storage.write_snapshot_if_current(document, &empty.metadata, (&empty.primary, &empty.secondary), None, &long.primary, &long.secondary).await.unwrap().is_some(), "a longer history saves");
         let refused = storage.write_snapshot_if_current(document, &empty.metadata, (&long.primary, &long.secondary), None, &empty.primary, &empty.secondary).await.expect_err("a shorter history never saves");
         assert!(refused.to_string().contains(law["refusal"].as_str().unwrap()), "{refused}");
-        assert_eq!(storage.read(document).await.unwrap(), Some((long.primary.clone(), long.secondary.clone())), "the refused save leaves the document untouched");
+        let kept = storage.read(document).await.unwrap().expect("the refused save keeps the document");
+        assert_eq!((kept.0, history(&kept.1).await), (long.primary.clone(), history(&long.secondary).await), "the refused save leaves the document untouched");
         let bulk = vec![7u8; super::compaction::FOLDER_EVENT_COMPACTION_FLOOR_BYTES as usize];
         let held = |storage: &FolderEventLogStorage| storage.events().unwrap().iter().filter(|event| event.key == document).count();
         for (shortened, kept) in [(false, 1), (true, 2)] {
@@ -107,6 +108,143 @@ fn a_conditional_save_never_drops_history_and_compaction_keeps_a_shortened_log()
             for _ in 0..4 { storage.write("bulk", "schema", &bulk, b"spr").await.unwrap(); }
             assert_eq!(held(&storage), if shortened { kept + 1 } else { kept }, "shortened {shortened}");
         }
+        std::fs::remove_dir_all(folder).unwrap();
+    });
+}
+async fn history(spr: &[u8]) -> semio_os_spr::HistoryLog {
+    semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.expect("history log")
+}
+/// 🧷️ LAW: a crash at any byte of an appended record leaves exactly the last acknowledged state, reports the torn tail, keeps every earlier byte and takes the next append.
+#[test]
+fn an_append_torn_at_any_byte_opens_as_the_last_acknowledged_state() {
+    semio_framework_async::block_on(async {
+        let law: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("appends.json")).unwrap();
+        let text = |key: &str| law[key].as_str().unwrap().to_string();
+        let folder = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("torn-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let storage = FolderEventLogStorage::new(folder.clone());
+        let (document, schema) = (text("document"), text("schema"));
+        storage.write(&document, &schema, text("pack").as_bytes(), text("spr").as_bytes()).await.unwrap();
+        let mut spr = text("spr").into_bytes();
+        for tail in law["tails"].as_array().unwrap() {
+            let tail = tail.as_str().unwrap().as_bytes();
+            let acknowledged = std::fs::read(storage.event_path()).unwrap();
+            storage.append(&FolderEvent { kind: DOCUMENT_APPEND_EVENT, updated_at_ms: 2, key: document.clone(), metadata: schema.clone(), primary: tail.to_vec(), secondary: Vec::new() }).unwrap();
+            let complete = std::fs::read(storage.event_path()).unwrap();
+            assert_eq!(&complete[..acknowledged.len()], acknowledged.as_slice(), "an append never touches an earlier record");
+            for cut in acknowledged.len()..complete.len() {
+                std::fs::write(storage.event_path(), &complete[..cut]).unwrap();
+                assert_eq!(storage.read(&document).await.unwrap(), Some((text("pack").into_bytes(), spr.clone())), "cut at byte {cut}");
+                assert_eq!(storage.torn_tail_bytes().unwrap(), (cut - acknowledged.len()) as u64, "cut at byte {cut}");
+            }
+            std::fs::write(storage.event_path(), &complete).unwrap();
+            spr.extend_from_slice(tail);
+            assert_eq!(storage.read(&document).await.unwrap(), Some((text("pack").into_bytes(), spr.clone())));
+        }
+        std::fs::remove_dir_all(folder).unwrap();
+    });
+}
+/// 🧷️ LAW: saving one more edit writes the same number of bytes for a short and for a long document, and reads back as the history a full rewrite holds.
+#[test]
+fn an_acknowledged_edit_writes_bytes_that_do_not_depend_on_the_document() {
+    semio_framework_async::block_on(async {
+        let law: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("appends.json")).unwrap();
+        let forked: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("forked-log.json")).unwrap();
+        let root = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("growth-{}", std::process::id()));
+        std::fs::create_dir_all(root.join(".semio")).unwrap();
+        std::fs::write(root.join(".semio/events.semio"), include_bytes!("forked-log.semio")).unwrap();
+        let records: Vec<_> = FolderEventLogStorage::new(root.clone()).events().unwrap().into_iter().filter(|event| event.key == forked["document"].as_str().unwrap()).collect();
+        let recorded = history(&records[forked["editsDropped"].as_u64().unwrap() as usize].secondary).await;
+        let sample = recorded.edits.iter().next().expect("a recorded edit").clone();
+        let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+        let mut grown = Vec::new();
+        for size in law["documentSizes"].as_array().unwrap().iter().map(|size| size.as_u64().unwrap()) {
+            let mut logs = Vec::new();
+            for edits in [size, size + 1] {
+                let mut log = semio_os_spr::HistoryLog { doc_id: recorded.doc_id.clone(), schema: recorded.schema.clone(), ..Default::default() };
+                log.edits.extend((0..edits).map(|index| semio_os_spr::HistoryEdit { id: format!("edit-{index:08}"), ..sample.clone() }));
+                logs.push((semio_os_spr::encode_history(&log, &options).await.unwrap(), log));
+            }
+            let folder = root.join(format!("size-{size}"));
+            std::fs::create_dir_all(&folder).unwrap();
+            let storage = FolderEventLogStorage::new(folder);
+            storage.write("doc", "schema", b"genesis", &logs[0].0).await.unwrap();
+            let before = std::fs::metadata(storage.event_path()).unwrap().len();
+            assert!(storage.write_snapshot_if_current("doc", "schema", (b"genesis", &logs[0].0), None, b"genesis", &logs[1].0).await.unwrap().is_some());
+            grown.push(std::fs::metadata(storage.event_path()).unwrap().len() - before);
+            assert_eq!(history(&storage.read("doc").await.unwrap().unwrap().1).await, logs[1].1);
+        }
+        assert!(grown.windows(2).all(|pair| pair[0] == pair[1]), "bytes written per edit for {}: {grown:?}", law["documentSizes"]);
+        std::fs::remove_dir_all(root).unwrap();
+    });
+}
+/// 🧪️ A history of `edits` copies of one recorded edit, sealed with a head of `state` when one is given.
+async fn sealed(edits: u64, state: Option<&[u8]>) -> Vec<u8> {
+    let forked: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("forked-log.json")).unwrap();
+    let root = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("sample-{}-{edits}", std::process::id()));
+    std::fs::create_dir_all(root.join(".semio")).unwrap();
+    std::fs::write(root.join(".semio/events.semio"), include_bytes!("forked-log.semio")).unwrap();
+    let records: Vec<_> = FolderEventLogStorage::new(root.clone()).events().unwrap().into_iter().filter(|event| event.key == forked["document"].as_str().unwrap()).collect();
+    let recorded = history(&records[forked["editsDropped"].as_u64().unwrap() as usize].secondary).await;
+    std::fs::remove_dir_all(root).unwrap();
+    let sample = recorded.edits.iter().next().expect("a recorded edit").clone();
+    let mut log = semio_os_spr::HistoryLog { doc_id: recorded.doc_id.clone(), schema: recorded.schema.clone(), ..Default::default() };
+    log.edits.extend((0..edits).map(|index| semio_os_spr::HistoryEdit { id: format!("edit-{index:08}"), ..sample.clone() }));
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+    semio_os_spr::encode_history_sealed(&log, state.map(|state| semio_os_spr::HistorySeal { state, edits, transitions: 0 }), &options).await.unwrap()
+}
+/// 🧷️ LAW: a head follows an acknowledged append once, changes no history, and compaction keeps only the current head of a document whose heads
+/// outweigh its edits.
+#[test]
+fn heads_follow_appends_and_compaction_keeps_the_current_one() {
+    semio_framework_async::block_on(async {
+        let folder = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("heads-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let storage = FolderEventLogStorage::new(folder.clone());
+        let state = vec![7u8; 300 * 1024];
+        let mut stored = sealed(1, None).await;
+        storage.write("doc", "schema", b"genesis", &stored).await.unwrap();
+        for edits in 2..=6 {
+            let next = sealed(edits, None).await;
+            assert!(storage.write_snapshot_if_current("doc", "schema", (b"genesis", &stored), None, b"genesis", &next).await.unwrap().is_some());
+            let headed = sealed(edits, Some(&state)).await;
+            assert!(storage.append_history_head("doc", &headed).unwrap(), "the head of {edits} edits follows");
+            assert!(!storage.append_history_head("doc", &headed).unwrap(), "a covered head is not repeated");
+            stored = storage.read("doc").await.unwrap().unwrap().1;
+            assert_eq!(history(&stored).await, history(&next).await);
+        }
+        assert!(!storage.append_history_head("doc", &sealed(9, Some(&state)).await).unwrap(), "a head of another history is refused");
+        let bulk = vec![3u8; 2 * super::compaction::FOLDER_EVENT_COMPACTION_FLOOR_BYTES as usize];
+        for _ in 0..4 { storage.write("bulk", "schema", &bulk, b"spr").await.unwrap(); }
+        let compacted = storage.read("doc").await.unwrap().unwrap().1;
+        assert!(compacted.len() < stored.len(), "superseded heads are gone: {} of {} bytes", compacted.len(), stored.len());
+        assert_eq!(history(&compacted).await, history(&stored).await);
+        assert!(matches!(semio_os_spr::history_head(&compacted).await, Ok(semio_os_spr::HistoryHead::Current { .. })), "the current head stays");
+        std::fs::remove_dir_all(folder).unwrap();
+    });
+}
+/// 🧷️ LAW: over twenty saves that append records, a head read whenever one is due leaves at most four edits for the next open to replay.
+#[test]
+fn twenty_appended_saves_leave_at_most_four_edits_to_replay() {
+    semio_framework_async::block_on(async {
+        let folder = std::path::PathBuf::from(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("owned output")).join(format!("due-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let storage = FolderEventLogStorage::new(folder.clone());
+        let mut stored = sealed(1, None).await;
+        storage.write("doc", "schema", b"genesis", &stored).await.unwrap();
+        let mut heads = 0;
+        for edits in 2..=21 {
+            let next = sealed(edits, None).await;
+            assert!(storage.write_snapshot_if_current("doc", "schema", (b"genesis", &stored), None, b"genesis", &next).await.unwrap().is_some());
+            if let Some((held, transitions)) = semio_os_spr::history_head_due(&storage.read("doc").await.unwrap().unwrap().1).await.unwrap() {
+                assert!(storage.append_history_head_state("doc", b"state", held, transitions).unwrap(), "the due head of {edits} edits");
+                heads += 1;
+            }
+            stored = storage.read("doc").await.unwrap().unwrap().1;
+            assert!(matches!(semio_os_spr::history_head(&stored).await, Ok(semio_os_spr::HistoryHead::Current { later_edits, .. }) if later_edits <= 4), "after {edits} edits");
+            assert_eq!(history(&stored).await, history(&next).await);
+        }
+        assert!((4..=5).contains(&heads), "a head every fifth edit, not every edit: {heads}");
         std::fs::remove_dir_all(folder).unwrap();
     });
 }

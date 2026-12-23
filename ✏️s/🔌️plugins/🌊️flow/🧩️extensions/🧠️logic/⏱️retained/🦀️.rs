@@ -19,12 +19,14 @@ pub(super) enum Scan {
     Any,
     None,
     CountTrue,
+    FirstTrue,
 }
 
 #[derive(Clone, Copy)]
 enum Answer {
     Truth(bool),
     Count(usize),
+    Index(Option<usize>),
 }
 
 #[derive(Default)]
@@ -33,6 +35,7 @@ struct Cursor {
     rank: usize,
     yes: usize,
     total: usize,
+    first: Option<usize>,
 }
 
 #[derive(Clone, Copy)]
@@ -147,6 +150,9 @@ fn tally(input: &Dictionary, cursor: &mut Cursor) -> Result<Option<(usize, usize
     if key != SCHEMA_KEY {
         let flag = atom_of(value).and_then(Atom::as_bool).ok_or_else(|| invalid("list expects booleans"))?;
         cursor.yes += usize::from(flag);
+        if let Some(index) = key.parse::<usize>().ok().filter(|_| flag) {
+            cursor.first = Some(cursor.first.map_or(index, |first| first.min(index)));
+        }
         cursor.total += 1;
     }
     Ok(None)
@@ -161,6 +167,7 @@ impl Scan {
             Self::Any => tally(input, cursor)?.map(|(yes, _)| Answer::Truth(yes > 0)),
             Self::None => tally(input, cursor)?.map(|(yes, _)| Answer::Truth(yes == 0)),
             Self::CountTrue => tally(input, cursor)?.map(|(yes, _)| Answer::Count(yes)),
+            Self::FirstTrue => tally(input, cursor)?.map(|_| Answer::Index(cursor.first)),
         })
     }
 }
@@ -172,6 +179,7 @@ impl Answer {
         match self {
             Self::Truth(flag) => ("boolean", "boolean", Atom::Boolean(flag)),
             Self::Count(count) => ("count", "number", Atom::Integer(i64::try_from(count).unwrap_or(i64::MAX))),
+            Self::Index(index) => ("index", "number", Atom::Integer(index.map_or(-1, |index| i64::try_from(index).unwrap_or(i64::MAX)))),
         }
     }
 
@@ -361,7 +369,7 @@ impl OperatorJob for ScanJob {
     }
 
     fn progress(&self) -> OperatorProgress {
-        let listed = self.input.as_ref().and_then(|input| input.get("list")).and_then(Value::as_dictionary).map_or(0, Dictionary::len);
+        let listed = self.input.as_ref().and_then(|input| input.get("list").or_else(|| input.get("a"))).and_then(Value::as_dictionary).map_or(0, Dictionary::len);
         OperatorProgress { units_done: self.units, units_total: listed.max(self.units.saturating_add(usize::from(!self.done))), phase: self.phase }
     }
 

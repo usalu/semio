@@ -115,6 +115,12 @@
    "owner": "decoder"
   },
   {
+   "id": "head-decode-is-guest-internal",
+   "phase": "DecodeHead",
+   "awaitsHost": false,
+   "owner": "guest"
+  },
+  {
    "id": "hydrate-is-guest-internal",
    "phase": "HydrateParent",
    "awaitsHost": false,

@@ -57,15 +57,24 @@ impl FlowEvaluationJobWork{
      let Some(requests)=session(self.owner.as_ref().ok_or_else(invalid)?,|same|{let Some((requests,_))=cx.with_original_effect(grant,|_,effect|preview_geometry_requests(same,window_id,kind,tolerance,effect))?else{return Ok(None)};let requests=requests?;if !requests.is_empty(){same.note_window_extensions_in_flight(window_id,requests.len(),grant)?;}Ok(Some(requests))})?.flatten()else{return Ok(None)};
      previews=requests;
     }
-    let request=session(self.owner.as_ref().ok_or_else(invalid)?,|same|Ok(same.claim_request()))?.flatten();let mut emit=self.fields.as_mut().ok_or_else(invalid)?.emit.take().ok_or_else(invalid)?;emit.extension_invocations.extend(previews);if let Some(request)=request{let claim=ExtensionInvocation::notify("",semio_framework::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY,request);emit.extension_invocations.reserve_exact(1);let retained_capacity_bytes=emit.extension_invocations.capacity()*size_of::<ExtensionInvocation>()+claim.capability.capacity()+claim.request_json.capacity();emit.extension_invocations.push(claim);let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes,..Default::default()};if progress.fits(cx.retained_grant()){cx.consume_retained(progress)?;}}self.completed=true;self.phase=17;return Ok(Some(emit))},
+    let request=session(self.owner.as_ref().ok_or_else(invalid)?,|same|Ok(same.claim_request()))?.flatten();let mut emit=self.fields.as_mut().ok_or_else(invalid)?.emit.take().ok_or_else(invalid)?;emit.extension_invocations.extend(previews);
+    if !self.unfinished{let(_,command,_)=self.intake.references()?;let(window_id,kind)=window(command.get())?;
+     if let Some(Some((handle,from)))=session(self.owner.as_ref().ok_or_else(invalid)?,|same|{let eval=same.eval_json();flow::retry_refused_drawing_scenes(eval);Ok(flow::next_drawing_scene_request(eval,true))})?{
+      let request=flow::drawing_scene_request_json(window_id,kind,&handle,from);
+      if let Some(args)=flow::drawing_scene_deadline(&request){emit.effects.push(semio_plugin::Effect::DispatchAction{req:semio_plugin::RequestId(108),action:"flowEvalResolve".into(),args:Some(args),delay_ms:flow::DRAWING_SCENE_PAGE_DEADLINE_MS});}
+      emit.extension_invocations.push(ExtensionInvocation::new("flow-extension-draw","readScene",request,"flowEvalResolve"));
+     }
+    }
+    if let Some(request)=request{let claim=ExtensionInvocation::notify("",semio_framework::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY,request);emit.extension_invocations.reserve_exact(1);let retained_capacity_bytes=emit.extension_invocations.capacity()*size_of::<ExtensionInvocation>()+claim.capability.capacity()+claim.request_json.capacity();emit.extension_invocations.push(claim);let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes,..Default::default()};if progress.fits(cx.retained_grant()){cx.consume_retained(progress)?;}}self.completed=true;self.phase=17;return Ok(Some(emit))},
    _=>return Err(invalid().into())
   }Ok(None)
  }
  fn held_presence<A:FlowApp>(&self,input:&ArtifactCommandInputs<'_,EditorApp<A>>)->Result<Option<A::PresenceMutation>,OriginalTurnFailure>{
-  use semio_s_artifact_flow_flow_inferences::editor::flow::presence::FlowPresenceMutation;
+  use semio_s_artifact_flow_flow_inferences::editor::flow::presence::{held_rows_admitted,FlowPresenceMutation,HELD_ROWS_REFUSAL};
   if self.tool!="flowEvalTick"{return Ok(None)}
   let context=input.context.ok_or_else(invalid)?;let rows=own_rows(context,&input.snapshot.content.child_id);
   let changed=session(self.owner()?,|same|Ok(flow::artifact_nodes::ephemeral::with_memory(same.instance_identity(),|memory|{let changed=memory.published_rows!=rows;if changed{memory.published_rows=rows.clone()}changed})))?;
+  if !held_rows_admitted(&rows){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,HELD_ROWS_REFUSAL).into())}
   Ok(changed.unwrap_or(false).then(||FlowPresenceMutation::SetHeldRows(rows)))
  }
  fn demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{

@@ -90,6 +90,13 @@ impl ArtifactDeclarationBuilder<DeclarationReady> {
         self
     }
 
+    /// 🛤️ Appends typed conversion edges for transactional registration into the io mechanism. Repeatable; every edge has
+    /// one side in this artifact.
+    pub fn io_entries(mut self, entries: &'static [semio_os_kernel::io::io_mechanism::IoEntry]) -> Self {
+        self.io_entries.extend(entries);
+        self
+    }
+
     /// 🗂️ Appends format rows (`register_format_descriptors`).
     pub fn formats(self, rows: impl IntoIterator<Item = semio_os_kernel::io::FormatDescriptor>) -> Self {
         ::semio_framework_async::poll::resolve_ready(self.formats_async(rows))
@@ -310,6 +317,7 @@ impl ArtifactDeclarationBuilder<DeclarationReady> {
             inferences: self.inferences,
             inference_services: self.inference_services,
             composers: self.composers,
+            io_entries: self.io_entries,
             formats: self.formats,
             subset_validators: self.subset_validators,
             languages: self.languages,

@@ -24,7 +24,7 @@ impl DrawHost {
     }
     fn serve(&mut self, invocation: &PendingExtensionInvocation) -> Result<Vec<u8>, semio_plugin::Fault> {
         assert_eq!(invocation.extension_id, "flow-extension-draw");
-        assert!(matches!(invocation.capability.as_str(), "evaluate" | "readText" | "readTextCancel" | "evaluateCancel"), "unexpected Draw capability: {}", invocation.capability);
+        assert!(matches!(invocation.capability.as_str(), "evaluate" | "readScene" | "readText" | "readTextCancel" | "evaluateCancel"), "unexpected Draw capability: {}", invocation.capability);
         for _ in 0..250_000 {
             let step = self.caller.refreshed_turn(TURN, |cx| self.bundle.invoke(&invocation.capability, invocation.request_json.as_bytes(), cx).map_err(Into::into)).expect("original registered Draw turn");
             if let Some(failure) = step.refusal { panic!("registered Draw capability refused: {failure:?}"); }
@@ -64,7 +64,7 @@ async fn drive(app: &mut Mounted, view: &ViewModel, cx: &mut semio_framework_job
         if app.has_pending_typed_operations() { effects.extend(laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), cx).await.expect("settle typed operation").effects); }
         let settled = laws::settle_extension_invocations(app, meta.instance_id, &meta, &mut |pending| draw.serve(pending), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), cx).await.expect("registered Draw round trip");
         effects.extend(settled.effects);
-        let actions: Vec<_> = std::mem::take(&mut effects).into_iter().filter_map(|effect| match effect { semio_plugin::Effect::DispatchAction { action, args, .. } => Some((action, args)), _ => None }).collect();
+        let actions: Vec<_> = std::mem::take(&mut effects).into_iter().filter_map(|effect| match effect { semio_plugin::Effect::DispatchAction { action, args, delay_ms: 0, .. } => Some((action, args)), _ => None }).collect();
         let state = app.tool_run_presence().map(|presence| presence.state.wire_name().to_owned());
         let preview_answered = draw.reads.iter().any(|reply| reply["kind"] == "readTextResult" && reply["windowId"] == "preview-1" && reply["windowKindId"] == "generation2d-preview");
         if preview_answered && actions.is_empty() && settled.answered == 0 && !app.has_pending_typed_operations() && state.as_deref().is_none_or(|value| matches!(value, "complete" | "aborted" | "faulted" | "finalized")) { return; }
@@ -98,17 +98,17 @@ async fn authored_text_graph_reaches_registered_preview_canvas() {
     drive(&mut app, &flow, scope.cx(), &mut draw).await;
     assert!(draw.evaluations > 0 && !draw.reads.is_empty());
     let expected = fixture["text"]["content"].as_str().unwrap();
-    let reply = draw.reads.iter().find(|reply| reply["kind"] == "readTextResult" && reply["windowId"] == "preview-1" && reply["windowKindId"] == "generation2d-preview" && reply["text"]["content"] == expected && reply["text"]["family"] == "Noto Emoji" && reply["text"]["transform"] == serde_json::json!([2.0, 0.0, 0.0, 3.0, 5.0, 6.0])).expect("registered transformed Text reply for the mounted preview window");
+    let reply = draw.reads.iter().find(|reply| reply["kind"] == "readTextResult" && reply["windowId"] == "preview-1" && reply["windowKindId"] == "generation2d-preview" && reply["text"]["content"] == expected && reply["text"]["family"] == "Noto Emoji" && reply["text"]["transform"] == serde_json::json!([2.0, 0.0, 0.0, 3.0, 10.0, 18.0])).expect("registered transformed Text reply for the mounted preview window");
     let handle = reply["handle"].as_str().expect("reply handle");
     semio_os_flow::dispose_drawing(handle);
     assert!(semio_os_flow::render_scene_json(handle).contains("error"), "the local fallback no longer owns this handle");
     let rendered = laws::render_registered_fixture_app(&mut app, "generation2d.play.preview", &preview, scope.cx()).await.expect("render native preview window");
     let scene: semio_plugin::Canvas2dScene = laws::decode_fixture_scene_with_lanes(&rendered).expect("assembled canvas scene");
     let layers: serde_json::Value = serde_json::from_str(&scene.layers_json).expect("canvas layer JSON");
-    let layer = layers.as_array().unwrap().iter().find(|layer| layer["text"]["content"] == expected && layer["transform"] == serde_json::json!([2.0, 0.0, 0.0, 3.0, 5.0, 6.0])).expect("painted authored text layer from retained reply");
+    let layer = layers.as_array().unwrap().iter().find(|layer| layer["text"]["content"] == expected && layer["transform"] == serde_json::json!([2.0, 0.0, 0.0, 3.0, 10.0, 18.0])).expect("painted authored text layer from retained reply");
     assert_eq!(layer["text"]["fontFamily"], "Noto Emoji"); assert_eq!(layer["text"]["size"], 14.0);
     assert_eq!(layer["x"], 10.0); assert_eq!(layer["y"], 6.0);
-    assert_eq!(layer["transform"], serde_json::json!([2.0, 0.0, 0.0, 3.0, 5.0, 6.0]));
+    assert_eq!(layer["transform"], serde_json::json!([2.0, 0.0, 0.0, 3.0, 10.0, 18.0]));
     laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("close mounted app");
     draw.close();
     semio_os_flow::uninstall_flow_extension(manifest_value["id"].as_str().unwrap()).expect("remove Draw contribution");

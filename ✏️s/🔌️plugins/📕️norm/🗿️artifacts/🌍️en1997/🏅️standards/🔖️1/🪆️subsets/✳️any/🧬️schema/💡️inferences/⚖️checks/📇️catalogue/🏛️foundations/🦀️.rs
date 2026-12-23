@@ -1,5 +1,8 @@
 //! 🏛️ Spread foundations, equilibrium and water: catalogue entries GEO-F01 … GEO-F04, EQU-01, UPL-01, HYD-01 (EN 1997-1 §6.5, §10, Annex D, DIN 4017, DIN 1054).
 
+#[path = "eccentricity.rs"]
+pub mod eccentricity;
+
 use super::*;
 
 /// 📥️ Geometry, actions and design soil parameters of one Annex D bearing verification (SI units, degrees).

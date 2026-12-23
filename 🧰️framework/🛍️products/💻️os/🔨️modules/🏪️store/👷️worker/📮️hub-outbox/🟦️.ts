@@ -1,4 +1,4 @@
-import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
+import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, isShareableOperation } from "@semio-tech/framework-replication";
 import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
 import type { CommandAckOutcome } from "../../../../🟦️";
 import { localCommandRejectionV1 } from "../../../../🟦️";
@@ -11,6 +11,9 @@ import type { DurableWriter } from "./🗄️durable/🟦️.ts";
 import { nextHubBatch, type HubBatchRow } from "./✂️batch-cut/🟦️.ts";
 import { atomicHubBarrier, atomicHubRows, flushPendingAtomicHubGroup, madeOrder, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 import { hubImagesHeld } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
+import { submitHubBatch } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
+import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 
 const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
 /** 🔂️ Envelopes restored from disk: the hub may already hold any of them. */
@@ -112,7 +115,7 @@ export function flushMutationsToHubIfReady(state: ArtifactState): void {
   const batchId = state.nextBatchId;
   state.nextBatchId += 1;
   state.pendingBatches.set(batchId, envelopes);
-  if (state.socket?.readyState === WebSocket.OPEN) state.socket.send(encodeClientCommandsFrameExact(batchId, wireEnvelopes, "command"));
+  submitHubBatch(state, batchId, wireEnvelopes, batch.reduce((sum, row) => sum + row.bytes, 0));
 }
 
 /** 🌉️ One outbound envelope as this socket's actor sends it: the exact causal envelope a bound port authored — its authored
@@ -169,7 +172,7 @@ export function rejectDocumentBackboneBootstrapAdmission(state: ArtifactState, b
 }
 
 export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
-  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)));
+  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)).filter((id) => !state.localOnly.has(id)));
   let releasedBytes = 0;
   let releasedMessages = 0;
   for (const envelope of envelopes) {
@@ -199,6 +202,42 @@ export function equalByteArrays(left: ArrayLike<number>, right: ArrayLike<number
 
 export function equalFrontiers(left: WireFrontierSummary, right: WireFrontierSummary): boolean {
   return left.document_id === right.document_id && left.head_edit_ordinal === right.head_edit_ordinal && left.head_edit_id === right.head_edit_id && left.last_commit_seq === right.last_commit_seq && equalByteArrays(left.chain_hash, right.chain_hash);
+}
+
+/** 🏠️ Takes out of one authored batch what other people cannot receive — all of it once any operation is too large to be
+ * shared or depends on a kept one, since a batch is one edit — and keeps it on this device: in the durable outbox, never sent, counted as `localOnly` in the status.
+ * Answers what the hub gets. The TS twin of the Rust actors' `withhold_unshareable`. */
+export function withholdUnshareable(state: ArtifactState, envelopes: readonly MutationEnvelope[]): readonly MutationEnvelope[] {
+  if (hubBinding(state.config) === null) return envelopes;
+  const shared: MutationEnvelope[] = [];
+  const held: MutationEnvelope[] = [];
+  const stored: ExactWireMutationEnvelope[] = [];
+  const whole = envelopes.some((envelope) => {
+    const exact = state.exactLocalEnvelopes.get(envelope)?.envelope;
+    return exact !== undefined && (!isShareableOperation(exact) || exact.dependencies.some((dependency) => state.localOnly.has(dependency)));
+  });
+  for (const envelope of envelopes) {
+    const retained = state.exactLocalEnvelopes.get(envelope);
+    if (retained === undefined || !whole) {
+      shared.push(envelope);
+      continue;
+    }
+    state.localOnly.set(retained.envelope.mutation_id, retained.envelope);
+    state.pendingDocumentBackboneBytes -= retained.bytes;
+    state.pendingDocumentBackboneMessages -= retained.messages;
+    state.exactLocalEnvelopes.set(envelope, { envelope: retained.envelope, bytes: 0, messages: 0 });
+    held.push(envelope);
+    stored.push(retained.envelope);
+  }
+  if (held.length === 0) return envelopes;
+  const writer = durableWriters.get(state);
+  writer?.append(stored.map((exact) => ({ id: exact.mutation_id, dependencies: exact.dependencies, payload: { exact, localOnly: true } })));
+  if (writer !== undefined && folderBinding(state.config) === null) {
+    const stays = new Set(held);
+    state.pendingMutations = state.pendingMutations.filter((envelope) => !stays.has(envelope));
+  }
+  setStatus(state, { localOnly: state.localOnly.size, pendingMutations: state.pendingMutations.length });
+  return shared;
 }
 
 export function queueOutbox(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {

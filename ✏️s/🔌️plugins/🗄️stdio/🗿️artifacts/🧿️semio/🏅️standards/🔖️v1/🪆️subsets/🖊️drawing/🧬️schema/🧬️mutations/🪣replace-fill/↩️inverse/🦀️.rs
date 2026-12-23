@@ -10,7 +10,7 @@ where
 {
     Ok((|| {
     match base.styles.iter().find(|s| s.name == payload.style_name) {
-        Some(old) => vec![Op::from(super::ReplaceFill { style_name: payload.style_name.clone(), new_fill: old.fill })],
+        Some(old) => vec![Op::from(super::ReplaceFill { style_name: payload.style_name.clone(), new_fill: old.fill, new_gradient: old.paint.as_ref().and_then(|paint| paint.gradient.clone()) })],
         None => Vec::new(),
     }
 

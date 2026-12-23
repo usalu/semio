@@ -299,3 +299,21 @@ fn colour_range_reads_the_foreground_or_sample_and_refinement_needs_a_selection(
     assert!(refused);close(&mut work);caller.finish();
     retire(config);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
 }
+
+#[test]
+fn selecting_on_a_hidden_layer_says_the_layer_is_hidden(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/hidden-layer.json")).unwrap();
+    let mut base=document(8,8);
+    if let RasterLayerNode::Pixel{visible,..}=&mut base.layers[0]{*visible=false;}
+    let config=RasterConfig::default();
+    for case in fixture["cases"].as_array().unwrap(){
+        let side=|key:&str|case[key].as_u64().unwrap() as u32;
+        let mut work=SelectPixelsWork{request:Some(request(case["method"].as_str().unwrap(),"replace",case["path"].as_str().unwrap(),side("width"),side("height"))),..Default::default()};
+        let mut caller=OriginalWorkFixture::new();
+        let failure=(0..4096).find_map(|_|advance(&mut caller,&mut work,&base,&config).err()).expect("the selection is refused");
+        let semio_framework_job::OriginalTurnPrimary::Fault(fault)=&failure.primary else{panic!("{case}: not a plain fault")};
+        assert_eq!(fault.message.to_string(),fixture["code"].as_str().unwrap(),"{case}");
+        close(&mut work);caller.finish();
+    }
+    retire(config);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
+}

@@ -77,9 +77,9 @@ pub mod text {
                                 pub mod deserializers {
                                     #[path = "."]
                                     pub mod artifacts {
-                                        pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
-                                        pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                        pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                        pub use semio_s_artifact_space_home_kinds_conformance::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
+                                        pub use semio_s_artifact_space_home_kinds_conformance::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
+                                        pub use semio_s_artifact_space_home_kinds_conformance::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                                     }
                                 }
                             }
@@ -89,9 +89,9 @@ pub mod text {
                                 pub mod serializers {
                                     #[path = "."]
                                     pub mod artifacts {
-                                        pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
-                                        pub use semio_s_artifact_space_home_schema::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
-                                        pub use semio_s_artifact_space_home_schema::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                        pub use semio_s_artifact_space_home_kinds_conformance::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
+                                        pub use semio_s_artifact_space_home_kinds_conformance::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+                                        pub use semio_s_artifact_space_home_kinds_conformance::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                                     }
                                 }
                             }

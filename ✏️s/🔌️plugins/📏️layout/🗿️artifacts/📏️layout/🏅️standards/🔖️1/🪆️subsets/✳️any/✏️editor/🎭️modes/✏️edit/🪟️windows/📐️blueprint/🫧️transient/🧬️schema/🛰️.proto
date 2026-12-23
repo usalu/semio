@@ -26,7 +26,44 @@ message LayoutTransformToolState {
   repeated LayoutTransformToolEntry entries = 6;
 }
 
+message LayoutDuplicateRun {
+  repeated string sources = 1;
+  repeated string copies = 2;
+}
+
+message LayoutSnapLine {
+  repeated double ends = 1;
+}
+
+message LayoutPointerGesture {
+  string kind = 1;
+  string serial = 2;
+  string revision = 3;
+  string page_id = 4;
+  repeated double press_screen = 5;
+  repeated double press = 6;
+  double zoom = 7;
+  double threshold = 22;
+  bool travelled = 8;
+  bool extend = 9;
+  bool duplicate = 10;
+  repeated string targets = 11;
+  string pressed = 12;
+  repeated double frame = 13;
+  double rotation = 14;
+  repeated double handle = 15;
+  repeated double delta = 16;
+  optional uint32 guide = 17;
+  string axis = 18;
+  double position = 19;
+  repeated LayoutSnapLine lines = 20;
+  repeated double marquee = 21;
+}
+
 message LayoutWindowTransient {
   LayoutDropPreview drop_preview = 1;
   optional LayoutTransformToolState transform_tool = 3;
+  optional LayoutDuplicateRun duplicate_run = 4;
+  optional LayoutPointerGesture pointer = 5;
+  string text_edit = 6;
 }

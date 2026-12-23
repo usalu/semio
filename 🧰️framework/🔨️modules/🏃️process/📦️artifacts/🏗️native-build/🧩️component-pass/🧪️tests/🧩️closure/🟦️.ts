@@ -51,7 +51,7 @@ const units=vector.nodes.map(([packageName,kind],index)=>{
   const script=kind==="run-custom-build"||kind==="custom-build";
   return {pkg_id:"path+"+pathToFileURL(join(workspace,packageName)).href+"#"+packageName+"@0.1.0",
     target:{name:script?"build-script-build":packageName,kind:[script?"custom-build":kind],crate_types:[script?"bin":kind],src_path:path(packageName,script?"build.rs":"lib.rs")},
-    platform:kind==="custom-build"?null:target,mode:kind==="run-custom-build"?kind:"build",features:[],
+    platform:kind==="custom-build"?null:target,mode:kind==="run-custom-build"?kind:"build",features:[],profile:{codegen_units:null},
     dependencies:vector.edges.filter(([from])=>from===index).map(([,child])=>({index:child})),
   };
 });

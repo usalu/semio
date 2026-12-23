@@ -87,6 +87,108 @@ impl Default for DrawNode {
 }
 //#endregion 🔖️DrawNode
 
+//#region 🔖️Paint
+/// 🧢️ How an open stroke ends (SVG `stroke-linecap`); absent means butt.
+///
+/// @see https://www.w3.org/TR/SVG11/painting.html#StrokeProperties
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum DrawLineCap {
+    #[default]
+    Butt,
+    Round,
+    Square,
+}
+
+/// 📐️ How two stroke segments meet (SVG `stroke-linejoin`); absent means miter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum DrawLineJoin {
+    #[default]
+    Miter,
+    Round,
+    Bevel,
+}
+
+/// 🕳️ Which points a closed outline fills (SVG `fill-rule`); absent means nonzero.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum DrawFillRule {
+    #[default]
+    Nonzero,
+    Evenodd,
+}
+
+/// 🌈️ The geometry of a gradient: along the line `start`-`end`, or out from `start` to `radius`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum DrawGradientKind {
+    #[default]
+    Linear,
+    Radial,
+}
+
+/// 🚏️ One colour stop; offsets lie in 0..1 and never decrease.
+#[derive(Clone, Copy, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DrawGradientStop {
+    pub offset: f64,
+    pub color: SemioRgba,
+}
+
+/// 🎨️ A gradient fill in the coordinates of the node's own geometry, mapped by `transform` where present
+/// (SVG `gradientUnits="userSpaceOnUse"` with `gradientTransform`, spread method pad).
+///
+/// @see https://www.w3.org/TR/SVG11/pservers.html#Gradients
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DrawGradient {
+    pub kind: DrawGradientKind,
+    pub start: SemioPoint2,
+    pub end: SemioPoint2,
+    pub radius: f64,
+    #[value(default)]
+    pub stops: Vec<DrawGradientStop>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<DrawingTextAffine>,
+}
+
+/// 🖌️ Everything of a style beyond its solid colours and width. A `gradient` replaces the solid `fill`; `clip`
+/// limits the node to the non-zero interior of a path in the node's own coordinates, empty meaning unclipped.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DrawPaint {
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub gradient: Option<DrawGradient>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub cap: Option<DrawLineCap>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub join: Option<DrawLineJoin>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub miter_limit: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub fill_rule: Option<DrawFillRule>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub dash: Vec<f64>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    #[dsl(statements, block)]
+    pub clip: Vec<PathSegment>,
+}
+
+impl DrawPaint {
+    /// 🫙️ Whether nothing beyond the solid style is stated.
+    pub fn is_plain(&self) -> bool {
+        *self == Self::default()
+    }
+}
+//#endregion 🔖️Paint
+
 //#region 🔖️Style
 /// 🎨️ A named presentation style, referenced by `DrawNode::Path`/`Text.style`. Name-keyed
 /// (`NamedTripleDiff<String, DrawStyleDiff, DrawStyle>` in the diff facet).
@@ -106,6 +208,8 @@ pub struct DrawStyle {
     pub stroke_width: Option<f64>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub paint: Option<DrawPaint>,
 }
 //#endregion 🔖️Style
 
@@ -313,7 +417,7 @@ pub fn demo_drawing_snapshot() -> SemioDrawingSnapshot {
     SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas { width: 100.0, height: 50.0, background: Some(SemioRgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }) },
-        styles: vec![DrawStyle { name: "s1".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: Some(2.0), opacity: None }],
+        styles: vec![DrawStyle { name: "s1".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: Some(2.0), opacity: None, paint: None }],
         layers: vec![DrawLayer {
             id: "l0".into(),
             name: "base".into(),

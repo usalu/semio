@@ -11,9 +11,9 @@ type Environment=Readonly<Record<string,string|undefined>>;
 /** 🪜️ The mode a publication runs in: with the memory of its size (`full`) or with the smaller size it degraded to (`segmented`: one entry at a time, the read generation of each released before the next). */
 export type PublicationModeV1="full"|"segmented";
 /** 🔔️ What `work` calls when a promotion is due; it answers the mode once the memory is held. */
-export type PublicationDueV1=(()=>Promise<void>)&Readonly<{mode:()=>PublicationModeV1}>;
+export type PublicationDueV1=(()=>Promise<void>)&Readonly<{mode:()=>PublicationModeV1;idle:(wait:()=>Promise<void>)=>Promise<void>}>;
 /** 🧩️ What a caller may know of `due`: the call itself, and the mode when its capacity wrapper answers one. */
-export type PublicationDueLikeV1=(()=>Promise<void>)&Partial<Readonly<{mode:()=>PublicationModeV1}>>;
+export type PublicationDueLikeV1=(()=>Promise<void>)&Partial<Readonly<{mode:()=>PublicationModeV1;idle:(wait:()=>Promise<void>)=>Promise<void>}>>;
 /** 🧩️ Whether the publication behind `due` runs segmented; a `due` of a caller that knows no modes never does. */
 export const publicationSegmentedV1=(due:PublicationDueLikeV1|undefined):boolean=>due?.mode?.()==="segmented";
 type Ports=Readonly<{background?:boolean;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
@@ -73,7 +73,7 @@ export async function withSealedPromotionCapacityV1<T>(environment:Environment,w
   stop.throwIfAborted();
   const policy=BUILD_HOST_CAPACITY_POLICY_V1;
   const inherited=(ports.read??readLiveHostCapacityReservationV1)(environment,policy);
-  const entire:PublicationDueV1=Object.assign(()=>Promise.resolve(),{mode:():PublicationModeV1=>"full"});
+  const entire:PublicationDueV1=Object.assign(()=>Promise.resolve(),{mode:():PublicationModeV1=>"full",idle:(wait:()=>Promise<void>)=>wait()});
   if(inherited!==undefined&&inherited.id===environment.SEMIO_HOST_CAPACITY_GRANT){
    const minimum=sealedPolicyV1.promotion.verify.stageMegabytes;
    if(inherited.reservedMegabytes<minimum){if(!(ports.declare??declareHostCapacityNeedV1)(environment,minimum))throw new RangeError("Cannot declare the capture capacity need. / Der Speicherbedarf für die Erfassung kann nicht angemeldet werden.");await (ports.upgrade??upgradeBuildCapacityV1)(stop,environment);}
@@ -101,23 +101,36 @@ export async function withSealedPromotionCapacityV1<T>(environment:Environment,w
     try{const answer=await held.granted;rung.throwIfAborted();if(!answer)throw refuseCapacityV1("cancelled","root-wait-cancelled");reservation=held;return answer;}
     catch(error){held.release();await held.ended().catch(()=>undefined);throw error;}
    };
-   const taken=phased?{value:await answered(reserveAt(need,stop),stop),megabytes:need,mode:"full" as PublicationModeV1}:await degradingV1(size,rules,stop,(megabytes,rung)=>answered(reserveAt(megabytes,rung),rung),watch);
+   const take=async()=>phased?{value:await answered(reserveAt(need,stop),stop),megabytes:need,mode:"full" as PublicationModeV1}:await degradingV1(size,rules,stop,(megabytes,rung)=>answered(reserveAt(megabytes,rung),rung),watch);
+   const taken=await take();
    const grant=taken.value;requested=taken.megabytes;mode=taken.mode;
    stop.throwIfAborted();
    if(!grant.environment?.SEMIO_HOST_CAPACITY_GRANT)throw new RangeError("Tooling capture requires a managed host reservation. / Die Erfassung der Werkzeuge benötigt eine verwaltete Zusage.");
    if(grant.megabytes<requested)throw new RangeError("The tooling reservation is too small to capture. / Die Zusage für die Werkzeuge ist zu klein für die Erfassung.");
-   const admitted={...clean,...grant.environment},guard=await (ports.guard??(ports.reserve===undefined?freshPromotionGuardV1:async()=>undefined))(admitted,stop,directory,(peak,outgrown)=>{reported=true;recordPeakV1(directory,peak,kind(outgrown),started);});
+   const admitted:Record<string,string|undefined>={...clean,...grant.environment},overran=new AbortController();
+   const watched=async()=>{const held=await (ports.guard??(ports.reserve===undefined?freshPromotionGuardV1:async()=>undefined))(admitted,stop,directory,(peak,outgrown)=>{reported=true;recordPeakV1(directory,peak,kind(outgrown),started);});held?.signal.addEventListener("abort",()=>overran.abort(held.signal.reason),{once:true});return held;};
+   let guard=await watched();
    try{
-    const actual=guard?.signal??stop;actual.throwIfAborted();
-    let grown:Promise<void>|undefined;
-    const due:PublicationDueV1=Object.assign((()=>grown??=phased?(async()=>{
+    const actual=guard===undefined?stop:AbortSignal.any([stop,overran.signal]);actual.throwIfAborted();
+    const grow=async()=>{
      await degradingV1({...size,segmentMegabytes:size.megabytes},rules,actual,async(megabytes,rung)=>{
       if(!(ports.declare??declareHostCapacityNeedV1)(admitted,megabytes))throw new RangeError("Cannot declare the publication capacity need. / Der Speicherbedarf für die Veröffentlichung kann nicht angemeldet werden.");
       if(await (ports.upgrade??upgradeBuildCapacityV1)(rung,admitted)==="absent")throw new RangeError("The tooling reservation is gone and cannot grow to the publication size. / Die Zusage für die Werkzeuge ist entfallen und kann nicht auf die Größe der Veröffentlichung wachsen.");
      },ports.progressiveGrowth===true?watch:undefined);
      const live=(ports.read??readLiveHostCapacityReservationV1)(admitted,policy);
      mode=live!==undefined&&live.reservedMegabytes<need?"segmented":"full";published=true;
-    })():Promise.resolve()),{mode:()=>mode});
+    };
+    let grown:Promise<void>|undefined;
+    const idle=async(wait:()=>Promise<void>)=>{
+     guard?.close();guard=undefined;reservation?.release();await reservation?.ended();reservation=undefined;
+     await wait();actual.throwIfAborted();
+     const again=await take();
+     mode=again.mode;
+     Object.assign(admitted,again.value.environment);
+     if(phased&&published)await grow();
+     guard=await watched();
+    };
+    const due:PublicationDueV1=Object.assign((()=>grown??=phased?grow():Promise.resolve()),{mode:()=>mode,idle});
     return await work(admitted,actual,due);
    }finally{guard?.close();}
   }finally{reservation?.release();await reservation?.ended();}

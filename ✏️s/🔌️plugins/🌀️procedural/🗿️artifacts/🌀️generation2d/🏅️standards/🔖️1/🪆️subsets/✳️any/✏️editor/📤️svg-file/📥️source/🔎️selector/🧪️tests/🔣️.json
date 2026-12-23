@@ -1,96 +1,11 @@
 [
-  {
-    "name": "preview",
-    "targets": [
-      "output-preview"
-    ],
-    "values": [
-      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    ],
-    "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  },
-  {
-    "name": "export",
-    "targets": [
-      "output-export"
-    ],
-    "values": [
-      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    ],
-    "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  },
-  {
-    "name": "intermediate-excluded",
-    "targets": [
-      "neuron"
-    ],
-    "values": [
-      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    ],
-    "expect": null
-  },
-  {
-    "name": "duplicate",
-    "targets": [
-      "output-preview",
-      "output-export"
-    ],
-    "values": [
-      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    ],
-    "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  },
-  {
-    "name": "multiple",
-    "targets": [
-      "output-preview",
-      "output-export"
-    ],
-    "values": [
-      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-    ],
-    "expect": "unsupported"
-  },
-  {
-    "name": "nested",
-    "targets": [
-      "output-preview"
-    ],
-    "values": [
-      "nested"
-    ],
-    "expect": "unsupported"
-  },
-  {
-    "name": "unsupported-projection",
-    "targets": [
-      "output-preview"
-    ],
-    "values": [
-      "unsupported-projection"
-    ],
-    "expect": "unsupported"
-  },
-  {
-    "name": "malformed-projection",
-    "targets": [
-      "output-preview"
-    ],
-    "values": [
-      "malformed-projection"
-    ],
-    "expect": "malformed"
-  },
-  {
-    "name": "nontext-projection",
-    "targets": [
-      "output-preview"
-    ],
-    "values": [
-      "nontext-projection"
-    ],
-    "expect": "malformed"
-  }
+  { "name": "one drawing into a preview", "wires": [{ "to": "output-preview", "fromPort": "drawing", "delivers": { "$schema": "draw.drawing", "handle": "a" } }], "expect": ["a"] },
+  { "name": "distinct drawings keep wire order", "wires": [{ "to": "output-export", "fromPort": "drawing", "delivers": { "$schema": "draw.drawing", "handle": "b" } }, { "to": "output-preview", "fromPort": "drawing", "delivers": { "$schema": "draw.drawing", "handle": "a" } }], "expect": ["b", "a"] },
+  { "name": "the same drawing twice is one", "wires": [{ "to": "output-preview", "fromPort": "drawing", "delivers": { "$schema": "draw.drawing", "handle": "a" } }, { "to": "output-export", "fromPort": "drawing", "delivers": { "$schema": "draw.drawing", "handle": "a" } }], "expect": ["a"] },
+  { "name": "nested drawings are found", "wires": [{ "to": "output-preview", "fromPort": "drawing", "delivers": { "first": { "$schema": "draw.drawing", "handle": "a" }, "group": { "second": { "$schema": "draw.drawing", "handle": "c" } } } }], "expect": ["a", "c"] },
+  { "name": "a wire without a port delivers the whole node", "wires": [{ "to": "output-preview", "fromPort": "", "delivers": { "$schema": "draw.drawing", "handle": "d" } }], "expect": ["d"] },
+  { "name": "intermediate drawings are not delivered", "wires": [{ "to": "input-note", "fromPort": "drawing", "delivers": { "$schema": "draw.drawing", "handle": "a" } }], "expect": [] },
+  { "name": "other dictionaries are not drawings", "wires": [{ "to": "output-preview", "fromPort": "drawing", "delivers": { "$schema": "draw.style", "handle": "a" } }], "expect": [] },
+  {"name": "a list of drawings keeps its index order", "wires": [{"to": "output-preview", "fromPort": "drawing", "delivers": {"$schema": "list", "0": {"$schema": "draw.drawing", "handle": "h0"}, "1": {"$schema": "draw.drawing", "handle": "h1"}, "2": {"$schema": "draw.drawing", "handle": "h2"}, "3": {"$schema": "draw.drawing", "handle": "h3"}, "4": {"$schema": "draw.drawing", "handle": "h4"}, "5": {"$schema": "draw.drawing", "handle": "h5"}, "6": {"$schema": "draw.drawing", "handle": "h6"}, "7": {"$schema": "draw.drawing", "handle": "h7"}, "8": {"$schema": "draw.drawing", "handle": "h8"}, "9": {"$schema": "draw.drawing", "handle": "h9"}, "10": {"$schema": "draw.drawing", "handle": "h10"}, "11": {"$schema": "draw.drawing", "handle": "h11"}}}], "expect": ["h0", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "h11"]},
+  {"name": "lists nested in lists are found in order", "wires": [{"to": "output-export", "fromPort": "drawing", "delivers": {"$schema": "list", "0": {"$schema": "list", "0": {"$schema": "draw.drawing", "handle": "a"}, "1": {"$schema": "draw.drawing", "handle": "b"}}, "1": {"$schema": "draw.drawing", "handle": "c"}, "2": {"$schema": "list", "0": {"$schema": "draw.drawing", "handle": "a"}, "1": {"$schema": "draw.drawing", "handle": "e"}}}}], "expect": ["a", "b", "c", "e"]}
 ]

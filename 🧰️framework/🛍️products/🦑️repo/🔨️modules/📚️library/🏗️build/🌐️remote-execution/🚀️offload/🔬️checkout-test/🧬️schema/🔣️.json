@@ -276,7 +276,7 @@
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000, "storeFullRetryMilliseconds": 5000},
     "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumDetailCharacters": 2400, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},
-    "measured": {"marginBasisPoints": 11500, "minimumMegabytes": 512, "maximumMegabytes": 8192, "directory": "gate-peaks-tree", "retiredDirectories": ["gate-peaks"]},
+    "measured": {"marginBasisPoints": 11500, "minimumMegabytes": 512, "maximumMegabytes": 16384, "directory": "gate-peaks-tree", "retiredDirectories": ["gate-peaks"]},
     "stream": {"key": "checkout-test-chunk", "flushMilliseconds": 400, "pollMilliseconds": 600, "maximumChunkBytes": 16384, "maximumChunks": 4096, "drainMilliseconds": 3000}
   },
   "messages": {

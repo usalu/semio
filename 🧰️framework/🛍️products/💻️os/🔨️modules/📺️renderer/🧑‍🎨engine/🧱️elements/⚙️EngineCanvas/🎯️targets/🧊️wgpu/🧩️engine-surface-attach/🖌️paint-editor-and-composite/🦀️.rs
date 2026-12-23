@@ -42,25 +42,26 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
         cache.theme_json = Some(theme_json);
         changed = true;
     }
-    if cache.document_sync_json.as_deref() != Some(paint.document_sync_json.as_str()) {
+    let document_changed = cache.document_sync_json.as_deref() != Some(paint.document_sync_json.as_str());
+    if !paint.assets_json.is_empty() && (document_changed || cache.assets_json.as_deref() != Some(paint.assets_json.as_str())) {
+        let names: Vec<(String, String)> = paint2d_asset_rows(&paint.assets_json).iter().map(|(key, row)| (key.clone(), paint2d_asset_digest(row))).collect();
+        host.name_pictures(names.iter().map(|(key, name)| (key.as_str(), name.as_str())));
+    }
+    if document_changed {
+        let renamed = paint2d_renamed_keys(cache.document_sync_json.as_deref().unwrap_or_default(), &paint.document_sync_json);
         let _ = host.sync_document_json(&paint.document_sync_json);
+        for (previous, next) in renamed {
+            paint2d_carry_picture(host, cache, &previous, next);
+        }
         cache.document_sync_json = Some(paint.document_sync_json.clone());
         changed = true;
     }
-    if cache.assets_json.as_deref() != Some(paint.assets_json.as_str()) {
-        let previous = paint2d_asset_rows(cache.assets_json.as_deref().unwrap_or_default());
-        let next = paint2d_asset_rows(&paint.assets_json);
-        for key in previous.keys().filter(|key| !next.contains_key(*key)) {
-            host.release_image_key(key);
-        }
-        for (key, row) in next.iter().filter(|(key, row)| previous.get(*key) != Some(*row)) {
-            if let Some(bytes) = paint2d_asset_bytes(row) {
-                let _ = host.begin_upload_image_key(key, &bytes);
-            }
-        }
+    if !paint.assets_json.is_empty() && (document_changed || cache.assets_json.as_deref() != Some(paint.assets_json.as_str())) {
+        sync_raster_images(host, cache, paint);
         cache.assets_json = Some(paint.assets_json.clone());
         changed = true;
     }
+    changed |= show_due_placeholders(host, cache, theme, semio_renderer_wgpu_host_base::app_now_ms());
     if cache.active_utility.as_deref() != Some(paint.active_utility.as_str()) {
         host.set_active_utility(&paint.active_utility);
         cache.active_utility = Some(paint.active_utility.clone());
@@ -114,7 +115,170 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
     changed
 }
 
-/** 🖼️ `Paint2dScene.assets_json`'s `{ key: { mime, data } }` rows by key; empty when there are none. */
+/** 🔀️ Lets `next`, the key a place names now, show what `previous` showed or is still decoding, until its own picture
+ * arrives. A flat picture stays flat, and a wait that already runs keeps running. */
+fn paint2d_carry_picture(host: &mut RasterHost, cache: &mut RasterSyncCache, previous: &str, next: String) {
+    if cache.asset_digests.contains_key(&next) {
+        return;
+    }
+    if let Some(waiting) = cache.awaited.get(previous).copied() {
+        cache.awaited.insert(next.clone(), waiting);
+    }
+    let digest = cache.asset_digests.get(previous).cloned();
+    let flat = cache.placeholders.get(previous).copied();
+    if (digest.is_none() && flat.is_none()) || !host.share_image_key(previous, &next) {
+        return;
+    }
+    if let Some((_, unavailable)) = flat {
+        cache.placeholders.insert(next.clone(), (host.image_key_identity(&next), unavailable));
+    }
+    if let Some(digest) = digest {
+        cache.asset_digests.insert(next, digest);
+    }
+}
+
+/** 🖼️ Uploads every picture the host lacks, releases the keys that no row and no layer names and notes which pictures the
+ * surface waits for. The first picture of a layer or mask that had none is not waited for: nothing is missing until it
+ * arrives, so it stays transparent.
+ *
+ * @see `🧱️elements/🖌️Paint2dHost/🖼️images/🟦️.ts` — `Paint2dImageLedger` */
+fn sync_raster_images(host: &mut RasterHost, cache: &mut RasterSyncCache, paint: &semio_ui_declaration::ui::Paint2dScene) {
+    let rows = paint2d_asset_rows(&paint.assets_json);
+    for (key, row) in &rows {
+        let digest = paint2d_asset_digest(row);
+        if cache.asset_digests.get(key) == Some(&digest) {
+            continue;
+        }
+        let source = cache.asset_digests.iter().find(|(_, held)| **held == digest).map(|(source, _)| source.clone());
+        let taken = source.is_some_and(|source| host.share_image_key(&source, key)) || paint2d_asset_bytes(row).is_some_and(|bytes| host.begin_upload_named_image_key(key, &digest, &bytes).is_ok());
+        if taken {
+            cache.asset_digests.insert(key.clone(), digest);
+        } else if let Some(previous) = row.get("previous").and_then(Value::as_str).filter(|previous| cache.asset_digests.get(key).map(String::as_str) != Some(*previous)) {
+            if paint2d_content_bytes(row, previous).is_some_and(|bytes| host.begin_upload_named_image_key(key, previous, &bytes).is_ok()) {
+                cache.asset_digests.insert(key.clone(), previous.to_owned());
+            }
+        }
+    }
+    let slots = paint2d_image_slots(&paint.document_sync_json);
+    let unnamed: Vec<String> = cache.asset_digests.keys().chain(cache.placeholders.keys()).filter(|key| !rows.contains_key(key.as_str()) && !slots.values().any(|held| held == *key)).cloned().collect();
+    for key in unnamed {
+        host.release_image_key(&key);
+        cache.asset_digests.remove(&key);
+        cache.placeholders.remove(&key);
+    }
+    cache.unpainted = slots.iter().filter(|(slot, key)| !key.is_empty() && cache.slots.get(*slot).is_some_and(String::is_empty) && host.image_key_identity(key).is_none()).map(|(_, key)| key.clone()).collect();
+    let now = semio_renderer_wgpu_host_base::app_now_ms();
+    let mut awaited = std::collections::BTreeMap::new();
+    for (_, key) in slots.iter().filter(|(slot, key)| slot.starts_with("pixels:") && !key.is_empty()) {
+        let row = rows.get(key);
+        let unavailable = row.is_none_or(paint2d_asset_unavailable);
+        if let Some(placeholder) = cache.placeholders.get_mut(key) {
+            placeholder.1 = unavailable;
+            continue;
+        }
+        if cache.unpainted.contains(key) || host.image_key_identity(key).is_some() {
+            continue;
+        }
+        let extent = |name: &str| row.and_then(|row| row.get(name)).and_then(Value::as_u64).and_then(|extent| u32::try_from(extent).ok()).unwrap_or(512);
+        let due = cache.awaited.get(key).map_or(now + PAINT2D_PLACEHOLDER_DELAY_MS, |waiting| waiting.3);
+        awaited.insert(key.clone(), (extent("width"), extent("height"), unavailable, due));
+    }
+    cache.awaited = awaited;
+    cache.slots = slots
+        .into_iter()
+        .map(|(slot, key)| {
+            let shown = key.is_empty() || host.image_key_identity(&key).is_some();
+            let kept = if shown { key } else { cache.slots.get(&slot).cloned().unwrap_or(key) };
+            (slot, kept)
+        })
+        .collect();
+}
+
+/** 🩶️ Gives a flat picture to every key whose own has been awaited for [`PAINT2D_PLACEHOLDER_DELAY_MS`]; `true` when one
+ * was given. */
+fn show_due_placeholders(host: &mut RasterHost, cache: &mut RasterSyncCache, theme: &Theme, now: f64) -> bool {
+    let due: Vec<String> = cache.awaited.iter().filter(|(key, waiting)| waiting.3 <= now || host.image_key_identity(key).is_some()).map(|(key, _)| key.clone()).collect();
+    let muted = [theme.muted.r, theme.muted.g, theme.muted.b, theme.muted.a].map(|channel| (channel * 255.0).round() as u8);
+    let mut given = false;
+    for key in due {
+        let Some((width, height, unavailable, _)) = cache.awaited.remove(&key) else { continue };
+        if host.image_key_identity(&key).is_some() {
+            continue;
+        }
+        let shown = host.show_placeholder_key(&key, width, height, muted);
+        cache.placeholders.insert(key, (shown, unavailable));
+        given = true;
+    }
+    given
+}
+
+/// ⏱️ How long a picture may take before its layer gets a flat one, so that a fast load never flickers.
+pub const PAINT2D_PLACEHOLDER_DELAY_MS: f64 = 300.0;
+
+thread_local! {
+    static PLACEHOLDER_DEADLINES: std::cell::RefCell<std::collections::HashMap<String, f64>> = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// ⏰️ When the next flat picture of an attached paint surface is due, so an idle renderer wakes for it; a deadline that
+/// passed is answered once.
+pub fn paint2d_placeholder_deadline_ms() -> Option<f64> {
+    let now = semio_renderer_wgpu_host_base::app_now_ms();
+    PLACEHOLDER_DEADLINES.with(|cell| {
+        let mut deadlines = cell.borrow_mut();
+        let next = deadlines.values().copied().reduce(f64::min);
+        deadlines.retain(|_, due| *due > now);
+        next
+    })
+}
+
+/// ⏳️ How many pictures of an attached paint surface are still missing and whether one of them cannot arrive.
+pub fn paint2d_missing_images(host_id: &str) -> Option<(usize, bool)> {
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let entry = registry.get_mut(host_id)?;
+        let host = entry.raster_host.as_ref()?;
+        let placeholders = &mut entry.raster_sync_cache.placeholders;
+        placeholders.retain(|key, (shown, _)| host.image_key_identity(key) == *shown);
+        (!placeholders.is_empty()).then(|| (placeholders.len(), placeholders.values().any(|(_, unavailable)| *unavailable)))
+    })
+}
+
+/** 🗺️ The image key every layer and mask of a document paints from, by the place that names it; a pixel layer or a mask
+ * without an image is listed with an empty key. */
+fn paint2d_image_slots(document: &str) -> std::collections::BTreeMap<String, String> {
+    let document = serde_json::from_str::<Value>(document).unwrap_or_default();
+    let mut slots = std::collections::BTreeMap::new();
+    let mut pending: Vec<&Value> = document.get("layers").and_then(Value::as_array).into_iter().flatten().collect();
+    while let Some(layer) = pending.pop() {
+        let id = layer.get("id").and_then(Value::as_str).unwrap_or_default();
+        let key = layer.get("imageKey").and_then(Value::as_str);
+        if key.is_some() || layer.get("kind").and_then(Value::as_str) == Some("pixel") {
+            slots.insert(format!("pixels:{id}"), key.unwrap_or_default().to_owned());
+        }
+        let mask = layer.get("mask").and_then(|mask| mask.get("imageKey")).and_then(Value::as_str);
+        slots.insert(format!("mask:{id}"), mask.unwrap_or_default().to_owned());
+        pending.extend(layer.get("children").and_then(Value::as_array).into_iter().flatten());
+    }
+    slots
+}
+
+/** 🔀️ The places of a document that name another image key than before. */
+fn paint2d_renamed_keys(previous: &str, next: &str) -> Vec<(String, String)> {
+    let next = paint2d_image_slots(next);
+    paint2d_image_slots(previous).into_iter().filter_map(|(slot, held)| next.get(&slot).filter(|key| !held.is_empty() && !key.is_empty() && **key != held).map(|key| (held, key.clone()))).collect()
+}
+
+/** 🪪️ The opaque name of one row's picture; it changes exactly when the visible pixels do. */
+fn paint2d_asset_digest(row: &Value) -> String {
+    ["digest", "content", "data"].iter().find_map(|name| row.get(*name).and_then(Value::as_str)).map_or_else(|| row.to_string(), str::to_owned)
+}
+
+/** 🕳️ Whether a row can never deliver its picture to this renderer. */
+fn paint2d_asset_unavailable(row: &Value) -> bool {
+    row.get("mime").and_then(Value::as_str) != Some("image/png") || row.get("data").is_none() && row.get("content").is_none() || row.get("lost").and_then(Value::as_bool) == Some(true)
+}
+
+/** 🖼️ `Paint2dScene.assets_json`'s `{ key: { digest, mime, width, height, content | data } }` rows by key; empty when there are none. */
 fn paint2d_asset_rows(assets_json: &str) -> serde_json::Map<String, Value> {
     match serde_json::from_str::<Value>(assets_json) {
         Ok(Value::Object(rows)) => rows,
@@ -122,9 +286,25 @@ fn paint2d_asset_rows(assets_json: &str) -> serde_json::Map<String, Value> {
     }
 }
 
-/** 🧊️ The raw bytes of one asset row — the wgpu twin of `base64ToBytes(asset.data)` in `syncAll`'s asset loop. */
+/** 🧊️ The encoded bytes of one row whose `mime` this renderer decodes, from its inline `data` or the content that arrived — the wgpu twin of `base64ToBytes(asset.data)` in `syncAll`'s asset loop. */
 fn paint2d_asset_bytes(row: &Value) -> Option<Vec<u8>> {
-    let data = row.get("data").and_then(Value::as_str)?;
+    if row.get("mime").and_then(Value::as_str) != Some("image/png") {
+        return None;
+    }
+    let held = ["digest", "content"].iter().find_map(|name| row.get(*name).and_then(Value::as_str)).and_then(semio_ui_retained_tree::paint_content::paint_asset_content);
+    paint2d_png_bytes(row.get("data").and_then(Value::as_str).or(held.as_deref().map(String::as_str))?)
+}
+
+/** 🕰️ The encoded bytes of the arrived content `digest` that a row shows while its newest content is still coming. */
+fn paint2d_content_bytes(row: &Value, digest: &str) -> Option<Vec<u8>> {
+    if row.get("mime").and_then(Value::as_str) != Some("image/png") {
+        return None;
+    }
+    paint2d_png_bytes(&semio_ui_retained_tree::paint_content::paint_asset_content(digest)?)
+}
+
+/** 🔓️ The PNG bytes of a base64 text, with or without its data URL head. */
+fn paint2d_png_bytes(data: &str) -> Option<Vec<u8>> {
     let payload = data.rsplit_once("base64,").map_or(data, |(_, tail)| tail);
     semio_framework_io_base64::base64_standard_decode(payload).ok()
 }
@@ -152,6 +332,15 @@ pub fn sync_paint2d_scene(scene: &UiComponentSceneNode, bounds: Rect, theme: &Th
         if sync_raster_engine(host, &mut entry.raster_sync_cache, paint, theme, width, height) || created {
             entry.scene_revision = entry.scene_revision.wrapping_add(1);
         }
+        let due = entry.raster_sync_cache.awaited.values().map(|waiting| waiting.3).reduce(f64::min);
+        PLACEHOLDER_DEADLINES.with(|cell| match due {
+            Some(due) => {
+                cell.borrow_mut().insert(scene.host_id.clone(), due);
+            }
+            None => {
+                cell.borrow_mut().remove(&scene.host_id);
+            }
+        });
         true
     })
 }

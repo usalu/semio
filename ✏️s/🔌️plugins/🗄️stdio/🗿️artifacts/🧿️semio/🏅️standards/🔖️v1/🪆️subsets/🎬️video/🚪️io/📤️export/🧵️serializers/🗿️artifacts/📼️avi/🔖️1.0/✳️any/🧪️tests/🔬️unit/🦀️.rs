@@ -40,3 +40,18 @@ async fn subtitle_kind_folds_to_auds_fcc_type_honestly_documented() {
     let avi = ::semio_framework_async::poll::resolve_ready(SemioVideoToAvi::serialize(&snap)).expect("serialize");
     assert_eq!(avi.streams[0].strh.fcc_type, "auds");
 }
+
+/// 🔮️ The `riff` crate finds every frame chunk of the exported AVI unchanged.
+#[semio_framework_async_macros::async_test]
+async fn avi_bytes_are_read_by_the_third_party_riff_crate() {
+    let video = real_world_video();
+    let snapshot = ::semio_framework_async::poll::resolve_ready(SemioVideoToAvi::serialize(&video)).expect("serialize");
+    let mut reader = std::io::Cursor::new(semio_s_artifact_stdio_avi::standards::v1_0::subsets::any::io::encode_avi(&snapshot));
+    let root = riff::Chunk::read(&mut reader, 0).expect("riff");
+    assert_eq!(root.read_type(&mut reader).expect("form").as_str(), "AVI ");
+    let top: Vec<riff::Chunk> = root.iter(&mut reader).collect::<Result<_, _>>().expect("chunks");
+    let movi = top.iter().find(|c| c.id().as_str() == "LIST" && c.read_type(&mut reader).expect("list").as_str() == "movi").expect("movi");
+    let frames: Vec<riff::Chunk> = movi.iter(&mut reader).collect::<Result<_, _>>().expect("frames");
+    let read: Vec<Vec<u8>> = frames.iter().filter(|c| c.id().as_str() == "00dc").map(|c| c.read_contents(&mut reader).expect("frame")).collect();
+    assert_eq!(read, video.streams[0].samples.iter().map(|s| s.data.clone()).collect::<Vec<_>>());
+}

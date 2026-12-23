@@ -24,7 +24,7 @@ impl Serializer<Grid2dSnapshot> for Grid2dIntoJson {
         let json = serialize(from);
         let bytes = <JsonSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&json);
         if bytes.is_empty() {
-            return Err(IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "Grid2dIntoJson: empty json pack")));
+            return Err(IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "Grid2dIntoJson: empty json pack / Grid2dIntoJson: leeres JSON-Paket")));
         }
         Ok(IoOutcome::clean(IoPayload::Binary(bytes)))
     }

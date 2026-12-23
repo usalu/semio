@@ -1,0 +1,11 @@
+[
+  {"id":"defaults","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]]},"schema":true,"expected":[0,1,1,"z"]},
+  {"id":"opening-and-explicit-extrusion","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"],["v-0000000000000004","v-0000000000000005","v-0000000000000006"]],"holes":[[[0.5,0.5],[1,0.5],[0.5,1]]],"baseZ":-1,"height":2,"layers":3,"axis":"y"},"schema":true,"expected":[-1,2,3,"y"]},
+  {"id":"cross-ring-duplicate","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"],["v-0000000000000001","v-0000000000000005","v-0000000000000006"]],"holes":[[[0.5,0.5],[1,0.5],[0.5,1]]]},"schema":true,"expected":null},
+  {"id":"missing-vertex","payload":{"outline":[[0,0],[4,0],[4,4],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]]},"schema":true,"expected":null},
+  {"id":"layer-count-overflow","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]],"layers":16667},"schema":false,"expected":null},
+  {"id":"layer-count-beyond-32-bits","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]],"layers":4294967296},"schema":false,"expected":null},
+  {"id":"negative-height","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]],"height":-1},"schema":false,"expected":null},
+  {"id":"unknown-axis","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]],"axis":"w"},"schema":false,"expected":null},
+  {"id":"unknown-field","payload":{"outline":[[0,0],[4,0],[0,4]],"footprintVertexIds":[["v-0000000000000001","v-0000000000000002","v-0000000000000003"]],"depth":2},"schema":false,"expected":null}
+]

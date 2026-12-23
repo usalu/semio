@@ -10,7 +10,7 @@ use semio_plugin::WindowMeasure;
 pub fn measure(config: &LowpolyConfig, labels: &LowpolyLabels) -> WindowMeasure {
     let params = utility_params_value(config);
     WindowMeasure::Group {
-        id: "lowpoly-measure-snap".into(),
+        id: "lowpoly-measure-snap-group".into(),
         label: labels.snap.into(),
         default_open: Some(false),
         active_utility_id: None,

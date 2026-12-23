@@ -56,6 +56,8 @@ pub struct CommandHistory<A: ArtifactApp> {
     pub past_replay: Option<Box<PastReplay<A::Snapshot>>>,
     /// 🪓️ The encoded value of the running chunked state read.
     pub chunked_read: Option<Box<protocol::ChunkedValue>>,
+    /// 🧬️ The running digests of the committed edit and transition ids, see [`semio_framework::kernel::RunningIds`].
+    pub digests: (semio_framework::kernel::RunningIds, semio_framework::kernel::RunningIds),
 }
 
 /// ⏩️ A checkpoint replay in flight: its checkpoint and store generation, how many of its edits are folded, and their state.
@@ -71,6 +73,7 @@ impl<A: ArtifactApp> CommandHistory<A> {
         Self {
             past_replay: None,
             chunked_read: None,
+            digests: Default::default(),
             cache: None,
             cache_parked: Vec::new(),
             command_log: PagedCommandLog::new(),

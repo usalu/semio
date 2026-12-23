@@ -8,7 +8,27 @@ async fn export_qc_report_is_a_no_op_without_a_report() {
     let mut app = app().await;
     let result = dispatch(&mut app, RemodelingCommand::ExportQcReport(export_qc_report::ExportQcReport {})).await;
     assert!(!result.edited_document(), "{:?}", result.lanes);
-    assert!(result.requested_effects.is_empty());
+    assert!(matches!(result.requested_effects.as_slice(), [semio_plugin::Effect::Notify { message }] if message == "No quality report yet. Run a reconstruction first."), "{:?}", result.requested_effects);
+}
+
+/// 🗣️ The export says what it did in the language of the view and stays silent without one.
+#[test]
+fn export_qc_report_words_its_outcome_in_both_languages() {
+    use semio_plugin::{ArtifactView, Effect, HistoryView, ViewModel};
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/🔣️.json")).expect("QC export cases");
+    let history = HistoryView::empty();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let mut scene = RemodelingSnapshot::default();
+        scene.results.qc = if case["report"].is_null() { None } else { Some(serde_json::from_value(case["report"].clone()).expect("QC report")) };
+        let doc = ArtifactView::new(&scene, &history);
+        assert!(export_qc_report::notice(&doc, None).is_empty());
+        for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+            let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+            let notices = export_qc_report::notice(&doc, Some(&view));
+            assert!(matches!(notices.as_slice(), [Effect::Notify { message }] if message == case["notice"][key].as_str().expect("notice")), "{} {key}: {notices:?}", case["id"]);
+        }
+    }
 }
 
 /// 🧾️ Portable QC export cases preserve report JSON and never edit the document.

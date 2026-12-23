@@ -5,11 +5,11 @@ use neural_engine::{Atom, ColdDictionaryBuilder, Dictionary, EvalError, Value};
 
 #[doc(hidden)]
 pub mod support {
-    pub use neural_engine::{Dictionary, EvalError, Operator, OperatorPlanAdmission};
+    pub use neural_engine::{admit_direct, direct_route_bytes, Dictionary, EvalError, Operator, OperatorPlanAdmission};
     pub use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, ValueError};
 }
 
-/// ⚡️ Declares an operator that evaluates in one short call; an operator whose work grows with its input beyond a few milliseconds implements `Operator` with a job instead.
+/// ⚡️ Declares an operator whose evaluation is one short call, admitted as an announced, cancellable job so none answers inside the turn that asked; an operator whose work grows with its input beyond a few milliseconds implements `Operator` with a stepped job instead.
 #[macro_export]
 macro_rules! immediate_operator {
     ($(#[$meta:meta])* $name:ident, |$input:ident| $body:expr) => {
@@ -20,10 +20,10 @@ macro_rules! immediate_operator {
                 $body
             }
             fn step_plan(&self, input: $crate::authoring::support::Dictionary, grant: $crate::authoring::support::RetainedCloneGrant) -> Result<($crate::authoring::support::OperatorPlanAdmission, $crate::authoring::support::RetainedCloneProgress), ($crate::authoring::support::EvalError, $crate::authoring::support::Dictionary)> {
-                $crate::authoring::support::OperatorPlanAdmission::immediate(input, grant)
+                $crate::authoring::support::admit_direct(Box::new($name), input, grant)
             }
             fn next_plan_copy_byte_demand(&self, _: &$crate::authoring::support::Dictionary) -> Result<usize, $crate::authoring::support::ValueError> { Ok(0) }
-            fn next_plan_capacity_byte_demand(&self, _: &$crate::authoring::support::Dictionary, _: usize) -> Result<usize, $crate::authoring::support::ValueError> { Ok(0) }
+            fn next_plan_capacity_byte_demand(&self, _: &$crate::authoring::support::Dictionary, _: usize) -> Result<usize, $crate::authoring::support::ValueError> { Ok($crate::authoring::support::direct_route_bytes(size_of::<Self>())) }
             fn next_plan_release_byte_demand(&self, _: &$crate::authoring::support::Dictionary) -> Result<usize, $crate::authoring::support::ValueError> { Ok(0) }
             fn next_plan_depth_demand(&self, _: &$crate::authoring::support::Dictionary) -> Result<usize, $crate::authoring::support::ValueError> { Ok(1) }
         }

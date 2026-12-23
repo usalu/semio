@@ -160,3 +160,5 @@ pub mod editor {
 }
 
 pub use semio_s_artifact_forms_forms_diff::question_extensions;
+pub use semio_s_artifact_forms_forms_diff::answering;
+pub use semio_s_artifact_forms_forms_diff::templates;

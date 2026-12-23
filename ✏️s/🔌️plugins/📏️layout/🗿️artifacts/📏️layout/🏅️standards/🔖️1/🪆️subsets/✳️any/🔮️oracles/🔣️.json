@@ -930,7 +930,8 @@
         "reorder-layer",
         "set-parent-page-content",
         "replace-document",
-        "set-page-background-drawing"
+        "set-page-background-drawing",
+        "delete-layer"
       ]
     }
   ],
@@ -1824,6 +1825,26 @@
             "operation": "create-layer",
             "bridgeVersion": 1,
             "variant": "CreateLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-layer",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-layer",
+            "bridgeVersion": 1,
+            "variant": "DeleteLayer"
           },
           "oracleRequirements": [
             {

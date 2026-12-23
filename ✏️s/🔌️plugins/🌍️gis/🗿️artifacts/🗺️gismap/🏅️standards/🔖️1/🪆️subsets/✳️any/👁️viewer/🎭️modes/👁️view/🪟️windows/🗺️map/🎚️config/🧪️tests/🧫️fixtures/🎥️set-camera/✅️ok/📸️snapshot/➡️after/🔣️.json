@@ -3,5 +3,10 @@
     "x": 1250.5,
     "y": -830.25,
     "zoom": 3.5
-  }
+  },
+  "hiddenLayers": [],
+  "renderMode": "combined",
+  "vectorStyle": "colored",
+  "lodMode": "automatic",
+  "layerOrder": []
 }

@@ -4,6 +4,7 @@
 //! whole-question replacement by intent (a kind change re-seeds the question).
 
 use crate::{FormExpr, FormQuestion, FormQuestionOption, FormVectorField, FormsDiff, FormsSnapshot};
+use crate::playbook::PlaybookBlockRules as FormQuestionRules;
 use protocol::{MutationKind, SemanticDescriptor};
 
 //#region 🎛️BlockField
@@ -20,6 +21,7 @@ pub enum BlockField {
     Schema(Option<String>),
     Src(Option<String>),
     Accept(Option<String>),
+    #[value(rename = "exampleId")]
     FixtureSlug(Option<String>),
     Required(Option<bool>),
     Min(Option<f64>),
@@ -30,11 +32,16 @@ pub enum BlockField {
     Condition(Option<FormExpr>),
     Options(Option<Vec<FormQuestionOption>>),
     Fields(Option<Vec<FormVectorField>>),
+    Rules(Option<FormQuestionRules>),
+    Appearance(Option<String>),
+    AllowOther(Option<bool>),
+    Rows(Option<Vec<FormQuestionOption>>),
+    Alt(Option<String>),
 }
 
 impl BlockField {
     /// 🗂️ One empty value per field, in declaration order — the field catalog [`BlockField::changes`] walks.
-    fn catalog() -> [Self; 18] {
+    fn catalog() -> [Self; 23] {
         [
             Self::Label(String::new()),
             Self::Description(None),
@@ -54,6 +61,11 @@ impl BlockField {
             Self::Condition(None),
             Self::Options(None),
             Self::Fields(None),
+            Self::Rules(None),
+            Self::Appearance(None),
+            Self::AllowOther(None),
+            Self::Rows(None),
+            Self::Alt(None),
         ]
     }
 
@@ -78,6 +90,11 @@ impl BlockField {
             Self::Condition(_) => ("condition", "Bedingung"),
             Self::Options(_) => ("options", "Optionen"),
             Self::Fields(_) => ("vector fields", "Vektorfelder"),
+            Self::Rules(_) => ("answer rules", "Antwortregeln"),
+            Self::Appearance(_) => ("appearance", "Darstellung"),
+            Self::AllowOther(_) => ("other option", "Sonstiges-Option"),
+            Self::Rows(_) => ("rows", "Zeilen"),
+            Self::Alt(_) => ("alternative text", "Alternativtext"),
         }
     }
 
@@ -102,6 +119,11 @@ impl BlockField {
             Self::Condition(_) => Self::Condition(question.condition.clone()),
             Self::Options(_) => Self::Options(question.options.clone()),
             Self::Fields(_) => Self::Fields(question.fields.clone()),
+            Self::Rules(_) => Self::Rules(question.rules.clone()),
+            Self::Appearance(_) => Self::Appearance(question.appearance.clone()),
+            Self::AllowOther(_) => Self::AllowOther(question.allow_other),
+            Self::Rows(_) => Self::Rows(question.rows.clone()),
+            Self::Alt(_) => Self::Alt(question.alt.clone()),
         }
     }
 
@@ -126,6 +148,11 @@ impl BlockField {
             Self::Condition(value) => next.condition = value,
             Self::Options(value) => next.options = value,
             Self::Fields(value) => next.fields = value,
+            Self::Rules(value) => next.rules = value,
+            Self::Appearance(value) => next.appearance = value,
+            Self::AllowOther(value) => next.allow_other = value,
+            Self::Rows(value) => next.rows = value,
+            Self::Alt(value) => next.alt = value,
         }
     }
 
@@ -146,25 +173,30 @@ pub struct ChangeBlockField {
     pub block_id: String,
     #[value(flatten)]
     pub change: BlockField,
+    /// 🔒️ The value an undo expects to still hold; a different one refuses the event instead of overwriting it.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub expected: Option<BlockField>,
 }
 
 /// 🌲️ Canonical tree of the flattened wire `{blockId, field, value}`: `blockId` first, then the block field's own adjacent-tag keys.
 impl semio_framework_pack_json::ArtifactCanonicalJsonTree for ChangeBlockField {
     fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
         match semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_node(&self.change)? {
-            semio_framework_pack_json::ArtifactCanonicalJsonNode::Object(count) => Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Object(count + 1)),
+            semio_framework_pack_json::ArtifactCanonicalJsonNode::Object(count) => Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Object(count + 1 + usize::from(self.expected.is_some()))),
             _ => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Forms block field must project a JSON object")),
         }
     }
     fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn semio_framework_pack_json::ArtifactCanonicalJsonTree, semio_framework_value::ValueError> {
         match ordinal {
             0 => Ok(&self.block_id),
+            3 => self.expected.as_ref().map(|expected| expected as &dyn semio_framework_pack_json::ArtifactCanonicalJsonTree).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Forms block field carries no expectation")),
             _ => semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_child(&self.change, ordinal - 1),
         }
     }
     fn canonical_tree_key(&self, ordinal: usize) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> {
         match ordinal {
             0 => Ok("blockId".into()),
+            3 => Ok("expected".into()),
             _ => semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_key(&self.change, ordinal - 1),
         }
     }

@@ -22,9 +22,11 @@ use semio_s_artifact_procedural_2d_editor_commands::canvas_wheel;
 use semio_s_artifact_procedural_2d_editor_commands::connect_media_ports;
 use semio_s_artifact_procedural_2d_editor_commands::enter_generate;
 use semio_s_artifact_procedural_2d_editor_commands::export_document;
+#[cfg(test)]
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_resolve;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick;
 use semio_s_artifact_procedural_2d_editor_commands::generation;
+use semio_s_artifact_procedural_2d_editor_commands::{import_drawing, import_drawing_request};
 use semio_s_artifact_procedural_2d_editor_commands::move_media_node;
 use semio_s_artifact_procedural_2d_node_graph_edit as node_graph_edit;
 use semio_s_artifact_procedural_2d_editor_commands::node_graph_viewport;
@@ -40,7 +42,7 @@ use semio_s_artifact_procedural_2d_editor_commands::set_show_mode;
 use semio_s_artifact_procedural_2d_editor_commands::update_generation_values;
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
-use semio_s_artifact_procedural_2d_editor_config::SetSelectedGenerationSetting;
+#[cfg(test)]
 use semio_s_artifact_procedural_2d_editor_config::SetShowModeSetting;
 use semio_s_artifact_procedural_2d_mode_edit::windows::flow as flow_window;
 use semio_s_artifact_procedural_2d_mode_edit::windows::preview as edit_preview;
@@ -62,10 +64,10 @@ use semio_s_artifact_procedural_2d_model::artifact_kind;
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_s_artifact_procedural_2d_model::GENERATION2D_DIALECT;
 use semio_s_artifact_procedural_2d_model::GENERATION_2D_SCHEMA;
-use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError};
+use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey};
 use semio_framework_job::{InteractiveJob, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, StepContext};
 use semio_os_flow::FlowEvalSession;
-use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, ArtifactRetainedWorkCapacity};
+use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::app::InteractionView;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
@@ -81,7 +83,6 @@ use semio_plugin::ArtifactReservedJob;
 use semio_plugin::ArtifactReservedToolInput;
 use semio_plugin::ArtifactReservedToolJob;
 use semio_plugin::ArtifactReservedToolJobRequest;
-use semio_plugin::ArtifactToolCompletion;
 use semio_plugin::ArtifactView;
 use semio_plugin::CommandDefinition;
 use semio_plugin::ConfigView;
@@ -117,18 +118,13 @@ use semio_plugin::ToolRunJob;
 use semio_plugin::ToolRunJobPurpose;
 use semio_plugin::ToolRunJobRequest;
 use semio_plugin::TopologyNode;
-use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalRunLink;
 use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalRunOwner;
-use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalSessions;
 use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalTarget;
-use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalWindow;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_target;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_windows;
 use semio_framework_2d_compute::EngineHandles;
 
-#[path = "🛰️owner-and-io/🦀️.rs"]
-mod owner_and_io;
-pub use owner_and_io::*;
+pub use semio_s_artifact_procedural_2d_editor_dispatch::*;
 
 #[path = "🧵️retained-commands/🦀️.rs"]
 mod retained_commands;
@@ -154,73 +150,15 @@ pub use graph_interaction_and_render::*;
 
 #[path = "📤️svg-file/🦀️.rs"]
 mod svg_file;
+#[path = "📥️drawing-import/🦀️.rs"]
+mod drawing_import;
+pub use drawing_import::Generation2dDrawingImportJobFactory;
+use drawing_import::*;
 pub use svg_file::GENERATION2D_SVG_FORMAT;
 
 //#endregion 🔖️Constants
 
-//#region 🔖️Commands
-use text_preview::scan as text_scan;
-
-semio_plugin::app_commands! {
-    /// 🎯️ `Generation2dPlayApp::Command` — the SOLE dispatch surface for generation2d's own behavior.
-    /// Each row states BOTH the manifest action id (`command_id()`) and the `dsl` wire keyword
-    /// order is the binary variant ordinal: appending is safe, reordering is a wire-format break.**
-    pub enum Generation2dCommand for Generation2dSnapshot, Generation2dMutation, Generation2dConfig, Generation2dConfigMutation, ctx = FlowEvalSession {
-        "nodeGraphEdit" as "node-graph-edit" => node_graph_edit::NodeGraphEdit,
-        "moveMediaNode" as "move-media-node" => move_media_node::MoveMediaNode,
-        "addWidget" as "add-widget" => add_widget::AddWidget,
-        "removeWidget" as "remove-widget" => remove_widget::RemoveWidget,
-        "connectMediaPorts" as "connect-media-ports" => connect_media_ports::ConnectMediaPorts,
-        "reorganize" as "reorganize" => reorganize::Reorganize,
-        "addGeneration" as "add-generation" => add_generation::AddGeneration,
-        "removeGeneration" as "remove-generation" => remove_generation::RemoveGeneration,
-        "renameGeneration" as "rename-generation" => rename_generation::RenameGeneration,
-        "updateGenerationValues" as "update-generation-values" => update_generation_values::UpdateGenerationValues,
-        "nodeGraphViewport" as "node-graph-viewport" => node_graph_viewport::NodeGraphViewport,
-        "setShowMode" as "set-show-mode" => set_show_mode::SetShowMode,
-        "generate" as "generate" => enter_generate::Generate,
-        "setEvalOutputs" as "set-eval-outputs" => set_eval_outputs::SetEvalOutputs,
-        "canvasPointerDown" as "canvas-pointer-down" => canvas_pointer_down::CanvasPointerDown,
-        "canvasPointerMove" as "canvas-pointer-move" => canvas_pointer_move::CanvasPointerMove,
-        "canvasPointerUp" as "canvas-pointer-up" => canvas_pointer_up::CanvasPointerUp,
-        "canvasWheel" as "canvas-wheel" => canvas_wheel::CanvasWheel,
-        "selectGeneration" as "select-generation" => select_generation::SelectGeneration,
-        "flowEvalTick" as "flow-eval-tick" => flow_eval_tick::FlowEvalTick,
-        "flowEvalResolve" as "flow-eval-resolve" => flow_eval_resolve::FlowEvalResolve,
-        "flowDrawTextResolve" as "flow-draw-text-resolve" => text_preview::FlowDrawTextResolve,
-        "setContributions" as "set-contributions" => set_contributions::SetContributions,
-        "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
-        "flowDrawTextScan" as "flow-draw-text-scan" => text_scan::FlowDrawTextScan,
-        "exportDocument" as "export-document" => export_document::ExportDocument,
-    }
-}
-
-// 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
-// payload module is imported at file top under its own flat name.
-//#endregion 🔖️Commands
-
 //#region 🔖️Manifest
-/// 🧬️ Routes a generation command of the editor's command enum to the shared generation transition.
-pub fn prepare_command(command: &Generation2dCommand, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Option<generation::Generation2dGenerationCommandResult> {
-    match command {
-        Generation2dCommand::AddGeneration(_) => Some(generation::handle_generation("addGeneration", None, doc, cfg)),
-        Generation2dCommand::RemoveGeneration(payload) => {
-            let args = semio_framework_value::DslValue::object([("id".into(), semio_framework_value::DslValue::String(payload.id.clone()))]);
-            Some(generation::handle_generation("removeGeneration", Some(&args), doc, cfg))
-        }
-        Generation2dCommand::RenameGeneration(payload) => {
-            let args = semio_framework_value::DslValue::object([("id".into(), semio_framework_value::DslValue::String(payload.id.clone())), ("name".into(), semio_framework_value::DslValue::String(payload.name.clone()))]);
-            Some(generation::handle_generation("renameGeneration", Some(&args), doc, cfg))
-        }
-        Generation2dCommand::UpdateGenerationValues(payload) => Some(generation::handle_generation("updateGenerationValues", Some(&payload.arguments()), doc, cfg)),
-        Generation2dCommand::SelectGeneration(payload) => {
-            let args = semio_framework_value::DslValue::object([("id".into(), payload.id.clone().map_or(semio_framework_value::DslValue::Null, semio_framework_value::DslValue::String))]);
-            Some(generation::handle_generation("selectGeneration", Some(&args), doc, cfg))
-        }
-        _ => None,
-    }
-}
-
 pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
     let mut definition = Editor::builder(GENERATION2D_DIALECT)
         .document(["semio", "procedural", "2d"])
@@ -267,14 +205,23 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
         .view_action("canvasWheel", LocalizedLabel::native("Canvas Wheel", "Canvas-Mausrad"))
         .action_audience("canvasWheel", semio_plugin::CapabilityAudience::Input)
         .view_command("selectGeneration", LocalizedLabel::native("Select Generation", "Generation auswählen"), "document")
-        .shell_command("exportDocument", LocalizedLabel::native("Export Drawing as SVG", "Zeichnung als SVG exportieren"), "transfer")
+        .shell_command("exportDocument", LocalizedLabel::native("Export Drawing", "Zeichnung exportieren"), "transfer")
         .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
         .action_destructive("exportDocument")
         .command_args("exportDocument", vec![
-            ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new(GENERATION2D_SVG_FORMAT, LocalizedLabel::native("SVG Drawing", "SVG-Zeichnung"))]).required().default_value(&GENERATION2D_SVG_FORMAT),
+            ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), svg_file::export_format_options()).required().default_value(&GENERATION2D_SVG_FORMAT),
         ])
         .keybinding("mod+shift+e", "exportDocument")
-        .action_describe("exportDocument", LocalizedLabel::native("Writes the drawing the generator evaluates to a downloaded SVG file on the user's machine.", "Schreibt die vom Generator ausgewertete Zeichnung in eine heruntergeladene SVG-Datei auf dem Rechner des Nutzers."))
+        .shell_command("importDrawingRequest", LocalizedLabel::native("Import Drawing…", "Zeichnung importieren…"), "transfer")
+        .action_interactive_job("importDrawingRequest", InteractiveJobClassification::Migrated)
+        .action_describe("importDrawingRequest", LocalizedLabel::native("Asks for an SVG, DXF, DWG or PDF file and adds its drawing to the generator graph.", "Fragt nach einer SVG-, DXF-, DWG- oder PDF-Datei und fügt deren Zeichnung in den Generatorgraphen ein."))
+        .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("importDrawing", LocalizedLabel::native("Add Imported Drawing", "Importierte Zeichnung einfügen"), "transfer", ActionKind::Mutation).with_args([
+            ActionArgDef::text("name", LocalizedLabel::native("File name", "Dateiname")),
+            ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")),
+        ]) }))
+        .action_interactive_job("importDrawing", InteractiveJobClassification::Migrated)
+        .action_describe("importDrawing", LocalizedLabel::native("Adds the drawing of the given SVG, DXF, DWG or PDF file to the generator graph as a new source.", "Fügt die Zeichnung der angegebenen SVG-, DXF-, DWG- oder PDF-Datei als neue Quelle in den Generatorgraphen ein."))
+        .action_describe("exportDocument", LocalizedLabel::native("Writes the drawing the generator evaluates to a downloaded file of the chosen format on the user's machine.", "Schreibt die vom Generator ausgewertete Zeichnung im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
         .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
         .action_interactive_job("moveMediaNode", InteractiveJobClassification::Migrated)
         .action_interactive_job("addWidget", InteractiveJobClassification::Migrated)
@@ -313,6 +260,13 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
             ])
         }))
         .action_interactive_job("setContributions", InteractiveJobClassification::Migrated)
+        .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required()])
+        .command_args("connectMediaPorts", vec![
+            ActionArgDef::text("sourceNodeId", LocalizedLabel::native("Source node", "Quellknoten")).required(),
+            ActionArgDef::text("sourcePortId", LocalizedLabel::native("Source port", "Quellausgang")).required(),
+            ActionArgDef::text("targetNodeId", LocalizedLabel::native("Target node", "Zielknoten")).required(),
+            ActionArgDef::text("targetPortId", LocalizedLabel::native("Target port", "Zieleingang")),
+        ])
         .action_args("addWidget", vec![
             ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                 ActionArgOption::new("inputSlider", LocalizedLabel::native("Slider", "Schieberegler")),
@@ -321,7 +275,38 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
                 ActionArgOption::new("outputPreview", LocalizedLabel::native("Preview", "Vorschau")),
                 ActionArgOption::new("outputExport", LocalizedLabel::native("Export", "Export")),
             ]).default_value(&"inputSlider"),
+            ActionArgDef::text("neuronKind", LocalizedLabel::native("Operator", "Operator")),
+            ActionArgDef::text("format", LocalizedLabel::native("Format", "Format")),
+            ActionArgDef::text("action", LocalizedLabel::native("Action", "Aktion")),
+            ActionArgDef::number("x", LocalizedLabel::native("X", "X")),
+            ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")),
         ])
+        .action_args("moveMediaNode", vec![
+            ActionArgDef::text("nodeId", LocalizedLabel::native("Node", "Knoten")).required(),
+            ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required(),
+            ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required(),
+        ])
+        .command_args("removeGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required()])
+        .command_args("renameGeneration", vec![
+            ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required(),
+            ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(),
+        ])
+        .command_args("updateGenerationValues", vec![
+            ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required(),
+            ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(),
+            ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")),
+            ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field", "Feld")),
+        ])
+        .command_args("selectGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation"))])
+        .action_args("setShowMode", vec![
+            ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![
+                ActionArgOption::new("preview", LocalizedLabel::native("Preview", "Vorschau")),
+                ActionArgOption::new("wire", LocalizedLabel::native("Wireframe", "Drahtgitter")),
+                ActionArgOption::new("generate", LocalizedLabel::native("Generate", "Generieren")),
+            ]).required().default_value(&"preview"),
+        ])
+        .command_args("setActiveExample", vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&semio_s_artifact_procedural_2d_examples::demo::ID)])
+        .action_args("setEvalOutputs", vec![ActionArgDef::json_text("outputsJson", LocalizedLabel::native("Outputs", "Ausgaben")).required()])
         .interaction(InteractionDefinition {
             id: "graph".into(),
             label: LocalizedLabel::native("Graph", "Graph"),
@@ -390,8 +375,6 @@ pub mod examples {
 }
 #[path = "🌉️wasm/🦀️.rs"]
 pub mod wasm;
-
-use semio_s_artifact_procedural_retained_source::{retained_catalogue_lifecycle,retained_flow_source};
 
 #[path="../../../../../../../🫀️foundation/🌊️flow-source/🔢️digest/🦀️.rs"]
 mod retained_preview_digest;

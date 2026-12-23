@@ -10,7 +10,6 @@ use semio_s_artifact_procedural_3d_brep_sources::CurveSource;
 use semio_s_artifact_procedural_3d_brep_sources::SurfaceSource;
 use semio_s_artifact_procedural_3d_brep_curve::guarded;
 use semio_s_artifact_procedural_3d_phased_job::Pipeline;
-use semio_s_artifact_procedural_3d_phased_job::Work;
 use semio_s_artifact_procedural_3d_geometry_compute::failed;
 use semio_s_artifact_procedural_3d_geometry_compute::finish;
 use semio_s_artifact_procedural_3d_geometry_compute::ComputeEntry;
@@ -21,7 +20,7 @@ use semio_s_artifact_procedural_3d_geometry_value::outputs;
 use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
 use semio_s_artifact_procedural_3d_geometry_value::Outputs;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
-use semio_framework_3d_brep_engine::{BrepOperation, GeometryKind, ShapeRoot, ShapeValue, ShapeWire};
+use semio_framework_3d_brep_engine::{BooleanAdjustment, BrepOperation, GeometryKind, ShapeRoot, ShapeValue, ShapeWire};
 use semio_framework_3d_brep_construction::euler::{make_edge, make_vertex};
 use semio_framework_3d_brep_intersect::{intersect_curve_curve, intersect_curve_surface, intersect_surface_surface};
 use semio_framework_3d_brep_curve::Curve3;
@@ -50,7 +49,12 @@ fn plane_operation(kind: &Kind, inputs: &WidgetInputs, operation: PlaneOperation
             let members = if compound { work.session.brep().explode_sync(&handle).map_err(|error| kernel_fault(&error))? } else { vec![handle] };
             Ok(members.into_iter().map(|member| operation(member, plane.origin, plane.normal)).collect())
         }).export_groups().finish(move |work| {
-            let mut values = work.values.first().cloned().unwrap_or_default().into_iter();
+            let found = work.values.first().cloned().unwrap_or_default();
+            let missed = if sides { found.iter().any(empty_side) } else { found.is_empty() };
+            if missed {
+                work.notices.push(BooleanAdjustment::PlaneBesideSolid.notice());
+            }
+            let mut values = found.into_iter();
             if !sides {
                 return Ok(outputs([("faces", GeometryValue::List(values.collect()))]));
             }
@@ -60,6 +64,11 @@ fn plane_operation(kind: &Kind, inputs: &WidgetInputs, operation: PlaneOperation
             }
         }))
     })
+}
+
+/// 🫙️ Whether a split left this side without any solid.
+fn empty_side(side: &GeometryValue) -> bool {
+    matches!(side, GeometryValue::Shape(shape) if matches!(&shape.root, ShapeRoot::Compound { solids, .. } if solids.is_empty()))
 }
 
 fn section(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
@@ -114,21 +123,20 @@ fn within_range(range: (f64, f64), parameter: f64) -> bool {
     parameter >= range.0 - slack && parameter <= range.1 + slack
 }
 
-fn points_output(work: &mut Work, hits: Vec<Hit>, tolerance: f64) -> Result<Outputs, WidgetFault> {
-    let points = distinct(hits, tolerance);
-    let mut result = outputs([("points", GeometryValue::List(points.iter().copied().map(GeometryValue::Point).collect()))]);
-    if points.len() >= 2 {
-        let wire = work.session.brep().polyline_wire_sync(&points).map_err(|error| kernel_fault(&error))?;
-        result.cold_insert("wire".to_string(), work.export(&wire)?);
-    }
-    Ok(result)
+fn points_output(hits: Vec<Hit>, tolerance: f64) -> Outputs {
+    outputs([("points", GeometryValue::List(distinct(hits, tolerance).into_iter().map(GeometryValue::Point).collect()))])
 }
 
 fn curve_curve_hits(a: &CurveSource, b: &CurveSource, tolerance: f64) -> Result<Vec<Hit>, WidgetFault> {
     let mut hits = Vec::new();
     for left in a.pieces() {
         for right in b.pieces() {
-            for hit in intersect_curve_curve(&left.curve, &right.curve, tolerance).map_err(intersect_fault)? {
+            let found = intersect_curve_curve(&left.curve, &right.curve, tolerance).map_err(intersect_fault)?;
+            let shared = [(!found.overlaps.is_empty()).then_some(semio_framework_3d_brep_engine::CurveContactNotice::Overlapping), (!found.unresolved.is_empty()).then_some(semio_framework_3d_brep_engine::CurveContactNotice::Incomplete)];
+            if let Some(notice) = shared.into_iter().flatten().next() {
+                return Err(WidgetFault::new(INTERSECT_FAILED, format!("{}.", notice.message()), format!("{}.", notice.message_de())));
+            }
+            for hit in found.hits {
                 if within_range(left.curve_range(), hit.t_a) && within_range(right.curve_range(), hit.t_b) {
                     hits.push((left.source_parameter(hit.t_a), [hit.point.x, hit.point.y, hit.point.z]));
                 }
@@ -154,9 +162,9 @@ fn curve_curve(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     guarded(kind, || {
         let (a, b) = (curve_input(&inputs, "a")?, curve_input(&inputs, "b")?);
         let tolerance = inputs.number("tolerance")?;
-        Ok(Pipeline::new(kind).finish(move |work| {
+        Ok(Pipeline::new(kind).finish(move |_| {
             let hits = curve_curve_hits(&a, &b, tolerance)?;
-            points_output(work, hits, tolerance)
+            Ok(points_output(hits, tolerance))
         }))
     })
 }
@@ -165,9 +173,9 @@ fn curve_surface(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     guarded(kind, || {
         let (curve, surface) = (curve_input(&inputs, "curve")?, surface_input(&inputs, "surface")?);
         let tolerance = inputs.number("tolerance")?;
-        Ok(Pipeline::new(kind).finish(move |work| {
+        Ok(Pipeline::new(kind).finish(move |_| {
             let hits = curve_surface_hits(&curve, &surface, tolerance)?;
-            points_output(work, hits, tolerance)
+            Ok(points_output(hits, tolerance))
         }))
     })
 }

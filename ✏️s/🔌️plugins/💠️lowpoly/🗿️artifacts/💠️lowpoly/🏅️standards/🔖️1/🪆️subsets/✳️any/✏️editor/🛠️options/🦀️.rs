@@ -7,6 +7,8 @@ extern crate semio_os_kernel as protocol;
 pub mod paint_params_brush;
 #[path = "🧽️paint-params-eraser/🦀️.rs"]
 pub mod paint_params_eraser;
+#[path = "🪣️paint-params-fill/🦀️.rs"]
+pub mod paint_params_fill;
 #[path = "🗂️select/🦀️.rs"]
 pub mod select;
 #[path = "🧲️gumball/🦀️.rs"]

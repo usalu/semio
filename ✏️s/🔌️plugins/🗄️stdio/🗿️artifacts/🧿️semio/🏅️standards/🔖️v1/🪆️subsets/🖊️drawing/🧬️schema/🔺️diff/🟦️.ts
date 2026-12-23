@@ -30,6 +30,7 @@ export interface DrawStyleDiff {
   stroke?: Rgba | null;
   strokeWidth?: DrawStyle["strokeWidth"] | null;
   opacity?: DrawStyle["opacity"] | null;
+  paint?: DrawStyle["paint"] | null;
 }
 
 export type DrawNodeDiff =
@@ -123,10 +124,10 @@ export function parseDrawLayerDiff(value: unknown, at = "$"): DrawLayerDiff {
   };
 }
 
-import {parseDrawNode,parseDrawLayer,parseDrawStyle,parsePathSegment,parseSemioPoint2,parseTransform,parseRgba} from "../📸️snapshot/🟦️.ts";
+import {parseDrawPaint,parseDrawNode,parseDrawLayer,parseDrawStyle,parsePathSegment,parseSemioPoint2,parseTransform,parseRgba} from "../📸️snapshot/🟦️.ts";
 import { parseBinary64, parseBinary32 } from "@semio-tech/framework/value/ieee754";
 export function parseDrawCanvasDiff(value:unknown,at="$"):DrawCanvasDiff{const r=stdioSemioV1DrawingDiffGuardObject(value,at);return{width:r.width===undefined?undefined:parseBinary64(r.width),height:r.height===undefined?undefined:parseBinary64(r.height),background:r.background===undefined?undefined:r.background===null?null:parseRgba(r.background)};}
-export function parseDrawStyleDiff(value:unknown,at="$"):DrawStyleDiff{const r=stdioSemioV1DrawingDiffGuardObject(value,at);return{fill:r.fill===undefined?undefined:r.fill===null?null:parseRgba(r.fill),stroke:r.stroke===undefined?undefined:r.stroke===null?null:parseRgba(r.stroke),strokeWidth:r.strokeWidth===undefined?undefined:r.strokeWidth===null?null:parseBinary64(r.strokeWidth),opacity:r.opacity===undefined?undefined:r.opacity===null?null:parseBinary32(r.opacity)};}
+export function parseDrawStyleDiff(value:unknown,at="$"):DrawStyleDiff{const r=stdioSemioV1DrawingDiffGuardObject(value,at);return{fill:r.fill===undefined?undefined:r.fill===null?null:parseRgba(r.fill),stroke:r.stroke===undefined?undefined:r.stroke===null?null:parseRgba(r.stroke),strokeWidth:r.strokeWidth===undefined?undefined:r.strokeWidth===null?null:parseBinary64(r.strokeWidth),opacity:r.opacity===undefined?undefined:r.opacity===null?null:parseBinary32(r.opacity),paint:r.paint===undefined?undefined:r.paint===null?null:parseDrawPaint(r.paint)};}
 function parseIndexed<D,T>(value:unknown,at:string,diff:(v:unknown,a:string)=>D,item:(v:unknown,a:string)=>T):IndexedTripleDiff<D,T>{const r=stdioSemioV1DrawingDiffGuardObject(value,at);return{removed:stdioSemioV1DrawingDiffGuardArray(r.removed,at+".removed").map((v,i)=>stdioSemioV1DrawingDiffGuardInteger(v,at+".removed["+i+"]",{minimum:0})),modified:stdioSemioV1DrawingDiffGuardArray(r.modified,at+".modified").map((v,i)=>{const a=at+".modified["+i+"]",x=stdioSemioV1DrawingDiffGuardObject(v,a);return{index:stdioSemioV1DrawingDiffGuardInteger(x.index,a+".index",{minimum:0}),diff:diff(x.diff,a+".diff")};}),added:stdioSemioV1DrawingDiffGuardArray(r.added,at+".added").map((v,i)=>{const a=at+".added["+i+"]",x=stdioSemioV1DrawingDiffGuardObject(v,a);return{index:stdioSemioV1DrawingDiffGuardInteger(x.index,a+".index",{minimum:0}),item:item(x.item,a+".item")};})};}
 export function parseIndexedTripleDiff(value:unknown,at="$"):IndexedTripleDiff<DrawLayerDiff,DrawLayer>{return parseIndexed(value,at,parseDrawLayerDiff,parseDrawLayer);}
 export function parseNamedTripleDiff(value:unknown,at="$"):NamedTripleDiff<string,DrawStyleDiff,DrawStyle>{const r=stdioSemioV1DrawingDiffGuardObject(value,at);return{removed:stdioSemioV1DrawingDiffGuardArray(r.removed,at+".removed").map((v,i)=>stdioSemioV1DrawingDiffGuardString(v,at+".removed["+i+"]")),modified:stdioSemioV1DrawingDiffGuardArray(r.modified,at+".modified").map((v,i)=>{const a=at+".modified["+i+"]",x=stdioSemioV1DrawingDiffGuardObject(v,a);return{key:stdioSemioV1DrawingDiffGuardString(x.key,a+".key"),diff:parseDrawStyleDiff(x.diff,a+".diff")};}),added:stdioSemioV1DrawingDiffGuardArray(r.added,at+".added").map((v,i)=>parseDrawStyle(v,at+".added["+i+"]"))};}

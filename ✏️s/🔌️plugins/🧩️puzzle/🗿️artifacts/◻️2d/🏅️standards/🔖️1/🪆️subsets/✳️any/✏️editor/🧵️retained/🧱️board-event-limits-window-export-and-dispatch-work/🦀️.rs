@@ -139,7 +139,8 @@ pub fn puzzle2d_dispatch_emit<A: Puzzle2dEditor>(
     let mut transaction = None;
     let mut ui_scope = UiDirtyScope::Full;
     {
-        let labels = puzzle2d_labels(view_state.ok_or_else(|| Fault::from("puzzle2d action requires the caller's explicit presentation axes"))?);
+        let view = view_state.ok_or_else(|| Fault::from("puzzle2d action requires the caller's explicit presentation axes"))?;
+        let labels = puzzle2d_labels(view);
         let ctx = &mut Puzzle2dActionCtx {
             host: &host,
             scene: &mut scene,
@@ -153,6 +154,7 @@ pub fn puzzle2d_dispatch_emit<A: Puzzle2dEditor>(
             interaction_writes: &mut interaction_writes,
             ui_scope: &mut ui_scope,
             labels,
+            locale: match view.locale { semio_ui_locale::Locale::En => "en", semio_ui_locale::Locale::De => "de" },
             operation,
             base: document,
             authoring_seed,

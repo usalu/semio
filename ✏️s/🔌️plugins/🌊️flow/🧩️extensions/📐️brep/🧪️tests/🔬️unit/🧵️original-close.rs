@@ -171,6 +171,7 @@ fn mesh_held_fault_survives_zero_work_dispatch() {
 
 fn fixture(name:&str)->(Box<dyn OperatorJob>,Option<Registry>,SessionCapture){
  let session=Session::new();
+ let _certified=semio_s_plugin_flow_brep::certified_routes_only();
  if name.starts_with("mesh-"){let mut job=semio_s_plugin_flow_brep_mesh::MeshOperatorJob::output(semio_framework_3d::mesh::HalfedgeMesh::empty()).unwrap();if name=="mesh-held-fault"{job.fault=Some(neural_engine::EvalError::InvalidInput("original semantic fault雪".repeat(17)))}return(Box::new(job),None,SessionCapture::owned(session))}
  let registry=semio_s_plugin_flow_brep::module_registry(&session);let primitive=registry.dispatch_cold("brep.prim3d.box",Dictionary::new().insert("width",number(1.0)).insert("depth",number(1.0)).insert("height",number(1.0))).unwrap();let geometry=primitive.get("solid").unwrap().as_dictionary().unwrap().clone();let mut input=Some(Dictionary::new().insert("a",Value::Dictionary(geometry.clone())).insert("b",Value::Dictionary(geometry)));drop(primitive);let mut cursor=OperatorPlanCursor::new();let mut job=None;
  for _ in 0..100000{match registry.dispatch_job("brep.bool.fuse",&mut input,&mut cursor,stock()).unwrap(){OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(value))=>{job=Some(value);break},OperatorPlanStep::Working=>{},_=>panic!("the actual Boolean operator admits its actual retained job")}}

@@ -17,7 +17,7 @@ pub use crate::viewer::stl::artifact_items_5::{native_codec};
 pub use crate::viewer::stl::artifact_items_6::{native_codecs};
 pub use crate::viewer::stl::artifact_items_7::{definition};
 pub use crate::viewer::stl::artifact_items_8::{formats};
-pub use crate::viewer::stl::artifact_items_9::{assembly, declaration, pilot_languages};
+pub use crate::viewer::stl::artifact_items_9::{assembly, carrier_entries, declaration, pilot_languages, StlBinaryCarrier, StlTextCarrier};
 
 #[path = "."]
 pub mod standards {

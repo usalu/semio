@@ -3,14 +3,11 @@
 //! inserted (the point-invertibility law).
 
 use crate::diff::{BitmapDiff, BitmapPinnedPatch, BitmapRow, BitmapPinnedDelta, BitmapPinnedModification};
-use crate::schema::snapshot::{pin_index, pin_key, BitmapPinnedPixel, BitmapSnapshot};
+use crate::schema::snapshot::{color_word, pin_index, pin_key, takes_pin, BitmapPinnedPixel, BitmapSnapshot};
 
 pub fn diff(payload: &super::PinPixel, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
-    if payload.x >= base.output.width || payload.y >= base.output.height {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("({}, {}) falls outside the {}×{} output.", payload.x, payload.y, base.output.width, base.output.height), [pin_key(payload.x, payload.y)]);
-    }
-    if payload.color as usize >= base.input.palette.len() {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Palette index {} is not in this document's palette.", payload.color), [pin_key(payload.x, payload.y)]);
+    if !takes_pin(base, payload.x, payload.y, color_word(payload.color)) {
+        return protocol::MutationOutcome::empty().warning("mutation.partial", format!("1 pixel(s) can no longer take this pin edit and were skipped, first at ({}, {}).", payload.x, payload.y));
     }
     let pin = BitmapPinnedPixel { x: payload.x, y: payload.y, color: payload.color };
     match pin_index(base, payload.x, payload.y) {

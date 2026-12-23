@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "id": "every-frame", "count": 4, "stride": 0, "maximum": 0, "minimum": 0, "indexes": [0, 1, 2, 3], "eligible": 4, "spread": false },
+    { "id": "stride-under-limit", "count": 12, "stride": 5, "maximum": 200, "minimum": 0, "indexes": [0, 5, 10], "eligible": 3, "spread": false },
+    { "id": "stride-at-limit", "count": 10, "stride": 5, "maximum": 2, "minimum": 0, "indexes": [0, 5], "eligible": 2, "spread": false },
+    { "id": "over-limit-spreads-first-to-last", "count": 31, "stride": 2, "maximum": 4, "minimum": 0, "indexes": [0, 10, 20, 30], "eligible": 16, "spread": true },
+    { "id": "limit-one", "count": 9, "stride": 1, "maximum": 1, "minimum": 0, "indexes": [0], "eligible": 9, "spread": true },
+    { "id": "empty", "count": 0, "stride": 5, "maximum": 200, "minimum": 0, "indexes": [], "eligible": 0, "spread": false },
+    { "id": "short-clip-keeps-every-frame", "count": 3, "stride": 5, "maximum": 200, "minimum": 24, "indexes": [0, 1, 2], "eligible": 3, "spread": false },
+    { "id": "two-second-clip-steps-finer", "count": 60, "stride": 5, "maximum": 200, "minimum": 24, "indexes": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58], "eligible": 30, "spread": false },
+    { "id": "sixty-second-clip-is-spread-to-the-limit", "count": 1800, "stride": 5, "maximum": 200, "minimum": 24, "indexes": [0, 9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 99, 108, 118, 127, 136, 145, 154, 163, 172, 181, 190, 199, 208, 217, 226, 235, 244, 253, 262, 271, 280, 289, 298, 307, 316, 325, 334, 344, 353, 362, 371, 380, 389, 398, 407, 416, 425, 434, 443, 452, 461, 470, 479, 488, 497, 506, 515, 524, 533, 542, 551, 560, 570, 579, 588, 597, 606, 615, 624, 633, 642, 651, 660, 669, 678, 687, 696, 705, 714, 723, 732, 741, 750, 759, 768, 777, 786, 796, 805, 814, 823, 832, 841, 850, 859, 868, 877, 886, 895, 904, 913, 922, 931, 940, 949, 958, 967, 976, 985, 994, 1003, 1013, 1022, 1031, 1040, 1049, 1058, 1067, 1076, 1085, 1094, 1103, 1112, 1121, 1130, 1139, 1148, 1157, 1166, 1175, 1184, 1193, 1202, 1211, 1220, 1229, 1239, 1248, 1257, 1266, 1275, 1284, 1293, 1302, 1311, 1320, 1329, 1338, 1347, 1356, 1365, 1374, 1383, 1392, 1401, 1410, 1419, 1428, 1437, 1446, 1455, 1465, 1474, 1483, 1492, 1501, 1510, 1519, 1528, 1537, 1546, 1555, 1564, 1573, 1582, 1591, 1600, 1609, 1618, 1627, 1636, 1645, 1654, 1663, 1672, 1681, 1691, 1700, 1709, 1718, 1727, 1736, 1745, 1754, 1763, 1772, 1781, 1790, 1799], "eligible": 360, "spread": true },
+    { "id": "limit-below-the-minimum-wins", "count": 30, "stride": 5, "maximum": 8, "minimum": 24, "indexes": [0, 4, 8, 12, 17, 21, 25, 29], "eligible": 10, "spread": true }
+  ]
+}

@@ -108,7 +108,8 @@ fn weighted_sample(image: &RasterImage, x: f64, y: f64) -> PixelColor {
     if alpha > 0.0 { [byte(rgb[0] / alpha), byte(rgb[1] / alpha), byte(rgb[2] / alpha), byte(alpha)] } else { [0; 4] }
 }
 
-fn stroke_segment_coverage(points:&[[f64;2]],size:f64,hardness:f64,x:u32,y:u32,index:usize)->f64{
+/// 🖊️ The coverage `0..=1` segment `index` of `points` (from the sample before it) lays at the centre of pixel `x`, `y`.
+pub fn stroke_segment_coverage(points:&[[f64;2]],size:f64,hardness:f64,x:u32,y:u32,index:usize)->f64{
     let to=points[index];let from=points[index.saturating_sub(1)];let radius=size/2.0;let(px,py)=(f64::from(x)+0.5,f64::from(y)+0.5);
     if px<from[0].min(to[0])-radius||px>from[0].max(to[0])+radius||py<from[1].min(to[1])-radius||py>from[1].max(to[1])+radius{return 0.0;}
     let(dx,dy)=(to[0]-from[0],to[1]-from[1]);let length=dx*dx+dy*dy;let t=if length==0.0{0.0}else{((px-from[0])*dx+(py-from[1])*dy)/length}.clamp(0.0,1.0);let(across,along)=(px-from[0]-t*dx,py-from[1]-t*dy);let distance=(across*across+along*along).sqrt();let core=radius*hardness;

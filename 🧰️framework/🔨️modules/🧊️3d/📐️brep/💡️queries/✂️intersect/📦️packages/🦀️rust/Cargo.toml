@@ -20,7 +20,8 @@ semio-framework-3d-brep-vector.workspace = true
 semio-framework-3d-brep-surface.workspace = true
 semio-framework-3d-brep-curve.workspace = true
 semio-framework-3d-brep-representation.workspace = true
+semio-framework-3d-brep-intersect-surfaces.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 semio-framework-async-macros.workspace = true
-semio-framework-geometry.workspace = true

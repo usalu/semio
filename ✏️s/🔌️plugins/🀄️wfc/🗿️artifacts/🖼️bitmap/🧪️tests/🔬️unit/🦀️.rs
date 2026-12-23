@@ -124,7 +124,7 @@ pub mod fixtures {
     pub fn cases() -> Vec<(&'static str, &'static str, BitmapSnapshot, BitmapMutation)> {
         vec![
             ("📌️pin-solution", "📌️keeps", base_with_pins(), pin_solution((0..24).map(|index| BitmapPinnedPixel { x: index % 6, y: index / 6, color: (index % 6 + index / 6) % 2 }).collect())),
-            ("↩️restore-pins", "↩️restores", BitmapSnapshot { pinned: (0..24).map(|index| BitmapPinnedPixel { x: index % 6, y: index / 6, color: (index % 6 + index / 6) % 2 }).collect(), ..base() }, restore_pins(base_with_pins().pinned)),
+            ("↩️restore-pins", "↩️restores", BitmapSnapshot { pinned: (0..24).map(|index| BitmapPinnedPixel { x: index % 6, y: index / 6, color: (index % 6 + index / 6) % 2 }).collect(), ..base() }, restore_pins(crate::mutations::restore_pins::RestorePins::of(&[(0, 0, Some(1)), (1, 0, None), (4, 3, Some(0))]).expect("three pixels"))),
             ("🎲️change-seed", "🎲️reseeds", base(), change_seed(99)),
             ("📐️resize-input", "📐️grows", base(), resize_input(6, 4)),
             ("🖌️set-input-pixels", "🖌️paints", base(), set_input_pixels(1, 0, 2, 2, ([1, 1, 1, 1]).to_vec())),

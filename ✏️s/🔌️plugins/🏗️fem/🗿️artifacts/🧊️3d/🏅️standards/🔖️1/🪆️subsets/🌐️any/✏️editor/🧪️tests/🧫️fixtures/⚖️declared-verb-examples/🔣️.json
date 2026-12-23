@@ -2,6 +2,7 @@
   "why": "Example invocations of the FEM 3D editor's verbs that act on its demo example (nodes n00_g n20_g n20_l1 n20_l2, frame e1, steel, hea200, slab sol1 on concrete, cases dead live, combination uls). The declared-verb law boots every probe with `setActiveExample` below and overlays these arguments on the staged declared defaults, so every declared argument is probed on an invocation that can act.",
   "verbs": {
     "setActiveExample": { "exampleId": "demo" },
+    "importMediaFile": { "name": "combinations.csv", "payload": "id,name,terms\nimported,Imported,[]\n" },
     "addBar": { "start": "n00_g", "end": "n20_g", "materialId": "steel", "sectionId": "hea200" },
     "addFrame": { "start": "n00_g", "end": "n20_g", "materialId": "steel", "sectionId": "hea200" },
     "addSupport": { "nodeId": "n20_l1" },

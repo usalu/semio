@@ -10,7 +10,7 @@ Patch: `step-d-asset-accessor-2.patch` (43 files, 1284 lines). It supersedes `st
 patch -p1 --dry-run < ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/step-d-asset-accessor-2.patch"
 ```
 
-Checked: dry run exit 0, 43 files, no offset, fuzz or reject; the copies it was made from were byte-equal to the tree at that moment; applying it to them gives the edited copies exactly. Run the dry run again before applying: sessions still edit these files.
+Re-cut the same evening after colour's publication rework (mark and tests for pending images now theirs, previews encode from a slice, one more read in `image-storage`, law count 3): dry run exit 0, 43 files. First cut: dry run exit 0, 43 files, no offset, fuzz or reject; the copies it was made from were byte-equal to the tree at that moment; applying it to them gives the edited copies exactly. Run the dry run again before applying: sessions still edit these files.
 
 ## The door (`X/🧬️schema/🖼️asset-pixels/🦀️.rs`, new, in the model crate)
 
@@ -39,7 +39,8 @@ Checked: dry run exit 0, 43 files, no offset, fuzz or reject; the copies it was 
 | `repaint-canvas` (every repaint mutation) | existing `mutation.apply.image-unmaterialized` (already EN/DE) |
 | pixel source, pixel compute, alpha lock, region inverse, pixel result source | refusal `raster.asset.pending` |
 | composite, stack preparation | refusal `raster.asset.pending` |
-| scene projection, `raster_asset`, image tiles | image left out; the inspector row is the visible text |
+| scene projection | the record stays in `assetsJson`, `"pending": true`, no `data`: both hosts keep the picture they show (changed 2026-12-23, `tiles-switch-accessor.patch`; tests in the scene projection and the access law) |
+| `raster_asset`, image tiles | image left out; the inspector row is the visible text |
 | set-active-example, inferences | predicate only (not loaded = not equal / ask the host for the child) |
 
 Not reachable with inline pixels, so behaviour is unchanged today. The notice row `raster.stack.image-unavailable` is removed: nothing raises that code any more.

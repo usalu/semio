@@ -42,3 +42,19 @@ async fn zero_frames_yields_zero_timelines() {
     let anim = ::semio_framework_async::poll::resolve_ready(SemioAnimationFromGif::deserialize(&gif)).expect("deserialize");
     assert!(anim.timelines.is_empty());
 }
+
+/// 🔮️ Frame delays written by the `gif` crate become the keyframe times.
+#[semio_framework_async_macros::async_test]
+async fn gif_written_by_the_third_party_gif_crate_imports_its_timing() {
+    let mut bytes = Vec::new();
+    {
+        let mut encoder = gif::Encoder::new(&mut bytes, 1, 1, &[0, 0, 0, 255, 255, 255]).expect("encoder");
+        for delay in [10u16, 20] {
+            encoder.write_frame(&gif::Frame { width: 1, height: 1, delay, buffer: std::borrow::Cow::Borrowed(&[0]), ..gif::Frame::default() }).expect("frame");
+        }
+    }
+    let snapshot = semio_s_artifact_stdio_gif::standards::v89a::subsets::any::io::decode_gif(&bytes).expect("decode");
+    let animation = ::semio_framework_async::poll::resolve_ready(SemioAnimationFromGif::deserialize(&snapshot)).expect("deserialize");
+    let times: Vec<f64> = animation.timelines[0].channels[0].keyframes.iter().map(|k| k.t).collect();
+    assert_eq!(times, vec![0.0, 0.1]);
+}

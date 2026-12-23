@@ -10,6 +10,10 @@
       "en": "Native growth requires a compiler owner that can stop and reap the work.",
       "de": "Native Wachstumskapazität benötigt einen Besitzer, der den Compiler stoppen und abwarten kann."
     },
+    "admission.growth-policy-key-missing": {
+      "en": "admission policy: growth declares no whole number \"{key}\"",
+      "de": "Zulassungsrichtlinie: growth nennt keine ganze Zahl \"{key}\""
+    },
     "admission.unknown-worker-class": {
       "en": "Unknown worker class {workerClass}",
       "de": "Unbekannte Worker-Klasse {workerClass}"

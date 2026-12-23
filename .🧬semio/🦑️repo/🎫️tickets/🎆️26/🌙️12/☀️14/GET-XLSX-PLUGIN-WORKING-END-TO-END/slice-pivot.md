@@ -207,7 +207,17 @@ The member package `↩️retained-inverse/🟰️eq` and the two files it reads
 ## First run of laws-B4 (build 11:58), pivot agent's share
 - grammar_conformance_law, native_grammar_describes_the_actual_owned_fields: schema fault. The snapshot grammar lacked the source-member list and the optional per-part XML tree; grammar updated.
 - complete_literal_native_file: outdated literal (no line-step list); added the empty list to text, binary and the TypeScript literal law.
-- relational_owned_requests_match_actual_allocator: open, 80 allocated bytes are not admitted in reconstruction; cause not found by reading. Temporary [BACKING] print in the law separates schema validation from the rest (remove after the next run).
+- relational_owned_requests_match_actual_allocator: product fault. XML reconstruction did not admit the page `From<Vec<XmlNode>>` allocates for a child list (80 bytes); it now admits XmlChildren::build_bytes. Lists over 64 nodes are covered by the formula but by no law. [BACKING] print removed.
 - implicit_worksheet_coordinates_edit_and_undo_without_moving_siblings: outdated law. An edit without formulas also emits update-formula-results with the changed areas (no results); the law now expects both.
 - array_creation_matches_independent_group_and_undoes: outdated law. Export now writes computed values of unstored array members; the law expects 3, 6, 9 in the reopened file and reads them with calamine too.
+- 13:41 run: array law then failed on the absent cell B3 (law fault: it now supplies its own unreferenced cell) and the implicit-coordinate law on the structured insert, which emits the same second mutation.
 - Not run since these changes; the TypeScript codec and laws were not run either.
+
+## After the reboot of 18:30
+- Rebuilt features-large checked: XmlChildren::build_bytes, its admission in the XML reconstruction, the grammar, both law fixes and the removed prints are present. One gap: the TypeScript literal law lacked the list added for named shared strings; fixed (four lists, nine bytes).
+
+## Stage xlsx-work/stages/calculation-split (not applied, not compiled)
+- Apply after halves A and B are green: first `python3 -I stages/calculation-split/tools/split.py` (regenerates tree/ and stage.json from base + features-large, asserts every edit), then `tools/measure.sh` (repo source counter).
+- Moves: environment types to 🧭️environment (package calculation-environment); widths, Roman numerals and the pattern engine to 🔤️text/🔠️forms (package text-forms); the literal draft evaluator to 🔍️draft-preview/🔢️literal (package literal-draft, depends on calculation; editor and calculation laws import from it).
+- Calculation: 11,419 lines / 598,876 bytes before (limits 11,264 / 589,824), 10,467 / 547,286 after (7 % below both, not the 10 % aimed at). Next candidate if more room is wanted: complex numbers, which needs a refusal type of its own like the distributions.
+- Cargo.lock edited by the script; `--locked` in the next build proves it.

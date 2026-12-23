@@ -8,6 +8,7 @@
     "layerId"
   ],
   "properties": {
+    "press": {"type": "string", "minLength": 1, "maxLength": 64},
     "layerId": {
       "type": "string",
       "minLength": 1,

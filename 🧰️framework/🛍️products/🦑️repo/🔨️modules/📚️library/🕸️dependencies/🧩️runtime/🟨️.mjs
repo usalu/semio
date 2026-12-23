@@ -45,6 +45,28 @@ export function runtimeComponentClosure(components, roots) {
   return [...selected].sort();
 }
 
+/** 🤝️ Normalizes one authored playground table: `hosted_by` boots the named host shell and the declaring component as its guest.
+ * @param {Readonly<Record<string, unknown>>} row
+ * @param {string} declaringPluginId
+ * @returns {{pluginId: string, guests?: readonly string[]}}
+ */
+export function hostedPlaygroundOwnerV1(row, declaringPluginId) {
+  const host = row.hosted_by;
+  if (host === undefined) return { pluginId: declaringPluginId };
+  if (typeof host !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(host) || host === declaringPluginId || row.app !== undefined) throw new Error(`Invalid hosted playground of ${declaringPluginId}`);
+  return { pluginId: host, guests: [declaringPluginId] };
+}
+
+/** 🌱️ The closure roots of one playground row: a hosted row keeps its host and guests app scoped, so the session never widens to the whole catalog.
+ * @param {{pluginId: string, app?: string, guests?: readonly string[]}} row
+ * @param {"boot" | "full"} [scope]
+ * @returns {{id: string, appScoped: boolean}[]}
+ */
+export function playgroundClosureRootsV1(row, scope = "full") {
+  const guests = row.guests ?? [];
+  return [{ id: row.pluginId, appScoped: scope === "boot" || row.app !== undefined || guests.length > 0 }, ...guests.map(id => ({ id, appScoped: true }))];
+}
+
 /** 📥️ Retains refused source admission independently of runtime closure facts. */
 export function runtimeInputAdmissionV1(components, roots, sourcePaths, sourceExists) {
  try { const selected=runtimeComponentClosure(components,roots);for(const path of sourcePaths)if(!sourceExists(path))return {schemaVersion:1,status:"refused",missing:{kind:"source",value:path}};return {schemaVersion:1,status:"admitted",selected}; }

@@ -14,13 +14,17 @@ test.each(cases)("$name", async row=>{
   return statement.getText(source).replace(/^export /u,"");
  });
  const code=ts.transpileModule(owners.join("\n")+";return fleetCheckoutReplicaV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
- const started:string[]=[],completed:string[]=[],millis=73,store="/fleet",executable="/reader";
+ const started:string[]=[],completed:string[]=[],millis=73,report=29,store="/fleet",executable="/reader";
  const take=async<T>(name:string,value:T):Promise<T>=>{
   started.push(name);
   if(row.hang.includes(name))return new Promise(()=>{});
   completed.push(name);return value;
  };
  const runBoundedOffloadPhaseV1=async<T>(work:(signal:AbortSignal)=>Promise<T>,options:{milliseconds:number})=>{
+  if(options.milliseconds===report){
+   if(row.hang.includes("divergence")){started.push("divergence");return {kind:"timeout"};}
+   return {kind:"done",value:await work(new AbortController().signal)};
+  }
   expect(options.milliseconds).toBe(millis);
   const controller=new AbortController();
   void work(controller.signal).catch(()=>{});
@@ -35,7 +39,7 @@ test.each(cases)("$name", async row=>{
   readAttestationV1:()=>take("attestation",{platform:"macos"}),
   readNamedReadyWorkerV1:()=>take("reader",{origin:"peer"}),
   fleetManifestDivergedOriginsV1:()=>take("divergence",new Set()),
-  CHECKOUT_TEST_POLICY_V1:{wait:{replicaMilliseconds:millis}},
+  CHECKOUT_TEST_POLICY_V1:{wait:{replicaMilliseconds:millis,divergenceMilliseconds:report}},
  };
  const open=new Function(...Object.keys(ports),code)(...Object.values(ports));
  const view=open("/checkout",()=>0,executable,()=>take("scheduler",undefined));
@@ -44,7 +48,8 @@ test.each(cases)("$name", async row=>{
  try{
   const result=db.query("select group_concat(value, ',') as pending from json_each(?1) where value not in (select value from json_each(?2))").get(JSON.stringify(row.started),JSON.stringify(completed)) as {pending:string};
   expect(started).toEqual(row.started);
-  expect(result.pending.split(",")).toEqual(row.pending);
+  expect(result.pending?.split(",")??[]).toEqual([...row.pending,...row.abandoned??[]]);
+  if(row.pending.length===0){expect(failure).toBeUndefined();return;}
   for(const language of ["en","de"] as const){
    const text=observation.messages[language];
    const sources=row.pending.map(name=>text.sources[name as keyof typeof text.sources].replace("{path}",()=>name==="reader"?executable:store)).join(", ");

@@ -15,6 +15,9 @@ use protocol::{MutationKind, SemanticDescriptor};
 pub struct ChangeStepDescription {
     pub id: String,
     pub new_description: Option<String>,
+    /// 🔒️ The value an undo expects to still hold; a different one refuses the event instead of overwriting it.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub expected: Option<crate::schema::diff::FormsOptionalText>,
 }
 
 impl<Op> MutationKind<FormsSnapshot, Op> for ChangeStepDescription

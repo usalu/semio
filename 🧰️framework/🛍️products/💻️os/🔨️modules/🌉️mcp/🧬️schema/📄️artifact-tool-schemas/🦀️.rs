@@ -26,7 +26,9 @@ pub fn invalid_artifact_id(_id: &str) -> GatewayError {
     GatewayError::new(GatewayErrorCode::InputInvalid, format!("artifact id must match {ARTIFACT_ID_PATTERN} and be at most {ARTIFACT_ID_MAX_LENGTH} characters"))
 }
 
-/// 🧷️ A digest of one exact framed Pack and SPR pair, distinct from an action guard.
+/// 🧷️ A digest of a document's current content alone: the head snapshot and every owned member, never the history, so equal
+/// content has an equal stamp whatever was edited, undone or redone on the way. It never guards a write: a stale base is
+/// refused on the history position, `expectedRevision`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SnapshotContentStamp {
@@ -35,17 +37,18 @@ pub struct SnapshotContentStamp {
     pub content_sha256: String,
 }
 
-/// 🔏️ Hashes the framed pair in bounded chunks, stopping when its caller withdraws the request.
-pub fn snapshot_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
-    composition_content_stamp(artifact_id, pack, spr, &[], cancelled)
+/// 🔏️ The stamp of a document without members: its current snapshot pack, hashed in bounded chunks, stopping when its
+/// caller withdraws the request.
+pub fn snapshot_content_stamp(artifact_id: &str, pack: &[u8], cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
+    composition_content_stamp(artifact_id, pack, &[], cancelled)
 }
 
-/// 🪆️ The stamp of a composed document: the framed pair followed by every owned member's key and pack, so a change in a member
-/// changes the stamp. A document without members stamps exactly as its pair.
-pub fn composition_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], children: &[(String, Vec<u8>)], mut cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
+/// 🪆️ The stamp of a composed document: its current snapshot pack followed by every owned member's key and pack, so a change
+/// in a member changes the stamp. A document without members stamps exactly as its snapshot.
+pub fn composition_content_stamp(artifact_id: &str, pack: &[u8], children: &[(String, Vec<u8>)], mut cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
     let mut hash = framework_hash::Sha256::new();
     hash.update(b"semio.mcp.snapshot-content/v1\0");
-    for part in [pack, spr].into_iter().chain(children.iter().flat_map(|(name, bytes)| [name.as_bytes(), bytes.as_slice()])) {
+    for part in std::iter::once(pack).chain(children.iter().flat_map(|(name, bytes)| [name.as_bytes(), bytes.as_slice()])) {
         if cancelled() { return None; }
         hash.update(&(part.len() as u64).to_be_bytes());
         for chunk in part.chunks(65536) {
@@ -58,7 +61,7 @@ pub fn composition_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], chi
 }
 
 pub fn snapshot_content_stamp_shape() -> serde_json::Value {
-    serde_json::json!({"type":"object","properties":{"kind":{"const":"snapshot-content/v1"},"artifactId":artifact_id_shape(),"contentSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["kind","artifactId","contentSha256"],"additionalProperties":false})
+    serde_json::json!({"type":"object","description":"Digest of the current content alone: equal content, equal stamp, whatever the history did. Guard a write with expectedRevision, never with this. — Prüfsumme nur des aktuellen Inhalts: gleicher Inhalt, gleicher Stempel, unabhängig vom Verlauf. Einen Schreibzugriff mit expectedRevision absichern, nie damit.","properties":{"kind":{"const":"snapshot-content/v1"},"artifactId":artifact_id_shape(),"contentSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["kind","artifactId","contentSha256"],"additionalProperties":false})
 }
 
 pub fn artifact_open_input_shape() -> serde_json::Value {
@@ -170,7 +173,7 @@ pub fn artifact_snapshot_input_schema() -> serde_json::Value {
 pub fn artifact_snapshot_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "artifactId": { "type": "string" }, "packBytes": { "type": "integer" }, "historyBasePackBytes": { "type": "integer" }, "sprBytes": { "type": "integer" }, "contentStamp": snapshot_content_stamp_shape(), "packUnavailable": pack_unavailable_shape(), "untrusted": untrusted_content_shape_with(untrusted_artifact_body_shape()) },
+        "properties": { "artifactId": { "type": "string" }, "packBytes": { "type": "integer" }, "historyBasePackBytes": { "type": "integer" }, "sprBytes": { "type": "integer" }, "contentStamp": { "anyOf": [snapshot_content_stamp_shape(), {"type":"null"}] }, "packUnavailable": pack_unavailable_shape(), "untrusted": untrusted_content_shape_with(untrusted_artifact_body_shape()) },
         "required": ["artifactId", "historyBasePackBytes", "sprBytes", "contentStamp", "untrusted"],
     })
 }

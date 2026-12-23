@@ -111,6 +111,62 @@
       },
       "fidelity": "Exact",
       "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "flow"
+      },
+      "fidelity": "Exact",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "flow"
+      },
+      "into": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
+    },
+    {
+      "from": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "fidelity": "Canonical",
+      "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.stdio.semio",
+        "standard": "v1",
+        "subset": "table"
+      },
+      "into": {
+        "artifactKind": "s.sequence.sequence",
+        "standard": "1",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": true
     }
   ],
   "invalidEntries": [

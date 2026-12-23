@@ -1,0 +1,13 @@
+{
+  "mutation": "setParameterSpec",
+  "parameter": {
+    "name": "count",
+    "kind": "number",
+    "default": {
+      "kind": "number",
+      "value": {
+        "bits": "4000000000000000"
+      }
+    }
+  }
+}

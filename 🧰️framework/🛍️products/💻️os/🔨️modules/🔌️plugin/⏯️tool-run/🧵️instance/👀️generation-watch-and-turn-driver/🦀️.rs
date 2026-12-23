@@ -127,17 +127,58 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.tool_runs.driver_cursor=index.saturating_add(1);
         self.tool_runs.selected=Some(index);
         self.watch_tool_run_generations();
-        if self.retire_tool_runs_until(cx)?{self.tool_runs.select_primary();return Ok(());}
-        let outcome=if self.tool_runs.select_run(run){if self.refold_tool_run(cx)?{Ok(())}else{self.drive_selected_tool_run(cx).await}}else{Ok(())};
-        if let Some((_,progress))=self.tool_runs.take_original_receipt(){cx.consume_retained(progress)?;cx.consume_fuel(progress.copied_items as u64);}
+        let retiring=match self.retire_tool_runs_until(cx){Ok(retiring)=>retiring,Err(failure)=>{self.report_tool_run_retirement_refusal(run,failure)?;true}};
+        if retiring{self.tool_runs.select_primary();return Ok(());}
+        let injected=self.tool_runs.entries.iter().find(|entry|entry.slot.run==run&&entry.slot.state==ToolRunState::Running).and_then(|entry|semio_framework_job::injected_fault(semio_framework_job::InjectionSite::ToolRun,&entry.tool_id));
+        let outcome=if let Some(fault)=injected{Err(fault.into())}else if self.tool_runs.select_run(run){if self.refold_tool_run(cx)?{Ok(())}else{self.drive_selected_tool_run(cx).await}}else{Ok(())};
+        if self.tool_runs.original_receipt_fits(cx.retained_grant()){if let Some((_,progress))=self.tool_runs.take_original_receipt(){cx.consume_retained(progress)?;cx.consume_fuel(progress.copied_items as u64);}}
+        let outcome=match outcome{Err(failure)=>self.contain_tool_run_failure(run,failure),settled=>settled};
         self.tool_runs.select_primary();
         outcome
+    }
+
+    /// 🫧️ Ends the one run a turn failure belongs to and lets the turn finish: a stepping run faults and discards its provisional changes, a finalizing run closes its publication and returns to complete. A failure no run can carry alone stays terminal.
+    fn contain_tool_run_failure(&mut self,run:u64,failure:semio_framework_job::OriginalTurnFailure)->Result<(),semio_framework_job::OriginalTurnFailure>{
+        let Some(fault)=semio_framework_job::contained_fault(&failure)else{return Err(failure)};
+        if !self.tool_runs.select_run(run){return Err(failure)}
+        let Some(entry)=selected_entry_mut!(self.tool_runs)else{return Err(failure)};
+        let generation=entry.slot.generation;
+        let ended=match entry.slot.state{
+            ToolRunState::Starting|ToolRunState::Running|ToolRunState::Paused=>self.settle_faulted_tool_run(run,generation),
+            ToolRunState::Finalizing=>match entry.finalize.as_mut(){
+                Some(finalize)if finalize.phase!=ToolRunFinalizePhase::Closing=>{finalize.phase=ToolRunFinalizePhase::Closing;finalize.rejected=true;self.tool_runs.close_current_job();true}
+                _=>false,
+            },
+            ToolRunState::Complete|ToolRunState::Finalized|ToolRunState::Aborting|ToolRunState::Aborted|ToolRunState::Faulted=>false,
+        };
+        if !ended{return Err(failure)}
+        eprintln!("tool run {run} stopped: {}: {}",fault.code.0,fault.message);
+        if let Some(entry)=selected_entry_mut!(self.tool_runs){entry.framework_step(ToolRunStepKind::Danger,semio_framework_tool_run::TOOL_RUN_REASON_TURN_REFUSED,&[]);}
+        self.mark_tool_run_document_dirty();
+        Ok(())
+    }
+
+    /// 🫧️ Records on the run that a retired owner needs more than any turn grants; the owner stays retained and the actor keeps serving. A refusal no turn can carry stays terminal.
+    fn report_tool_run_retirement_refusal(&mut self,run:u64,failure:semio_framework_job::OriginalTurnFailure)->Result<(),semio_framework_job::OriginalTurnFailure>{
+        let Some(fault)=semio_framework_job::contained_fault(&failure)else{return Err(failure)};
+        eprintln!("tool run {run} retirement refused: {}: {}",fault.code.0,fault.message);
+        if self.tool_runs.select_run(run){if let Some(entry)=selected_entry_mut!(self.tool_runs){entry.framework_step(ToolRunStepKind::Danger,semio_framework_tool_run::TOOL_RUN_REASON_TURN_REFUSED,&[]);}}
+        self.mark_tool_run_document_dirty();
+        Ok(())
     }
 
     /// 🚰️ Retirement units until nothing retires, a retirement blocks or the turn deadline. `true` while owners still
     /// retire or a unit released nothing: the runs wait for the next turn instead of displacing more.
     fn retire_tool_runs_until(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        Ok(self.tool_run_retire_step(cx)?.is_some())
+        loop {
+            let before = (cx.fuel_remaining(), cx.retained_progress());
+            if self.tool_run_retire_step(cx)?.is_none() {
+                return Ok(false);
+            }
+            if cx.should_yield() || before == (cx.fuel_remaining(), cx.retained_progress()) {
+                return Ok(true);
+            }
+        }
     }
 
     /// ⏯️ The selected run retains its original caller across native receiving and descriptor acknowledgement.

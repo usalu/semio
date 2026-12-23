@@ -110,6 +110,11 @@ def pack_words(words):
     return "".join(alphabet[(bits >> (6 * index)) & 63] for index in range((len(words) * 16 + 5) // 6))
 
 
+def stale_pin(base, key, tile):
+    """A pin the document can no longer take: its cell is masked or its restriction excludes the tile."""
+    return any(cell_key(cell) == key for cell in base["masked"]) or any(cell_key(row) == key and tile not in row["tileIds"] for row in base["restricted"])
+
+
 def packed_cells(payload, base):
     """🧳️ The coordinates and word of every cell a packed row changes."""
     for offset, word in enumerate(unpack_words(payload["pins"])):
@@ -270,13 +275,13 @@ def legacy_diff_for(kind, payload, base):
         held = {cell_key(cell): cell for cell in base["pinned"]}
         removed, patched, added = [], [], []
         for _, cell, word in packed_cells(payload, base):
+            if word != 0xFFFE and stale_pin(base, cell_key(cell), base["tiles"][word]["id"]):
+                continue
             key = cell_key(cell)
             if word == 0xFFFE:
                 removed += [key] if key in held else []
                 continue
             tile = base["tiles"][word]["id"]
-            if any(cell_key(row) == key and tile not in row["tileIds"] for row in base["restricted"]):
-                raise AssertionError("a pin outside its restriction is refused")
             if key not in held:
                 added.append(dict(cell, tileId=tile))
             elif held[key]["tileId"] != tile:
@@ -457,6 +462,8 @@ def inverse(base, kind, payload):
         steps = []
         for offset, cell, word in packed_cells(payload, base):
             key = cell_key(cell)
+            if word != 0xFFFE and stale_pin(base, key, tiles[word]):
+                continue
             if held.get(key) != (None if word == 0xFFFE else tiles[word]):
                 prior[offset] = 0xFFFE if key not in held else tiles.index(held[key])
         if any(word != 0xFFFF for word in prior):

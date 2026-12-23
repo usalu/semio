@@ -11,7 +11,7 @@ use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, Sess
 use semio_os_mcp_port::channel_port::ActivationScope;
 use semio_os_mcp_port::policy::{AgentPrincipal, authorize_capability_scopes};
 use semio_os_mcp_probe_document::probe_document::PROBE_SCHEMA;
-use semio_os_mcp_schema::schema::{SnapshotContentStamp, UntrustedSource, snapshot_content_stamp, untrusted_content};
+use semio_os_mcp_schema::schema::{SnapshotContentStamp, UntrustedSource, untrusted_content};
 use semio_os_mcp_wire::job_registry::{job_registry, JobRegistry};
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, GatewayBackend, InMemoryToolRegistry};
 use semio_os_mcp_workspace::headless_workspace_state::{HeadlessWorkspace, WorkspaceOrigin};
@@ -82,8 +82,7 @@ fn artifact_schema_resource_field(workspace: &Arc<HeadlessWorkspace>, artifact_i
 }
 
 fn readback_content_stamp(workspace: &HeadlessWorkspace, artifact_id: &str) -> Option<SnapshotContentStamp> {
-    let (pack, spr) = workspace.read_open_artifact_bytes(artifact_id).ok().flatten()?;
-    snapshot_content_stamp(artifact_id, &pack, &spr, semio_os_mcp_wire::notify::active_request_cancel_requested)
+    workspace.content_stamp(artifact_id, None, &ActivationScope::detached()).ok().flatten()
 }
 
 //#endregion 🔖️ArtifactMetadata
@@ -169,8 +168,9 @@ fn artifact_open_handler(workspace: &Option<Arc<HeadlessWorkspace>>, _owner: &Ar
                 workspace.await_hub_session_document_live(&artifact_id);
             }
             let folder_bound = match workspace.bind_folder_session_document(&artifact_id, &pack, &spr) { Ok(bound) => bound, Err(error) => return CallToolResult::tool_error(&error) };
-            let Some(content_stamp) = snapshot_content_stamp(&artifact_id, &pack, &spr, semio_os_mcp_wire::notify::active_request_cancel_requested) else {
-                return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Cancelled, "artifact content hashing was cancelled"));
+            let content_stamp = match workspace.content_stamp(&artifact_id, None, &ActivationScope::detached()) {
+                Ok(content_stamp) => content_stamp,
+                Err(error) => return CallToolResult::tool_error(&error),
             };
             let structured = serde_json::json!({
                 "artifactId": artifact_id,
@@ -340,8 +340,7 @@ fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: 
                 return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "artifact snapshot has no readable body"));
             };
             let current = structured.get("contentStamp").and_then(|value| serde_json::from_value::<SnapshotContentStamp>(value.clone()).ok());
-            let Some(current) = current else { return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "artifact snapshot has no content stamp")); };
-            if requested.as_ref().is_some_and(|stamp| stamp != &current) {
+            if requested.as_ref().is_some_and(|stamp| current.as_ref() != Some(stamp)) {
                 return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::PreconditionFailed, "only the current snapshot content is retrievable").with_details(serde_json::json!({"requested":requested,"current":current})));
             }
             page_artifact_body(&owner.session, &mut structured);

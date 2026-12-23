@@ -7,6 +7,7 @@ use std::f64::consts::PI;
 
 // #region 🔖️Fft
 /// 🔢️ Smallest power of two `>= n`; returns `1` for `n == 0`.
+#[inline]
 pub fn next_pow2(n: usize) -> usize {
     n.max(1).next_power_of_two()
 }
@@ -109,16 +110,19 @@ pub fn ifft2(re: &mut [f64], im: &mut [f64], w: usize, h: usize) {
 
 // #region 🔖️Window
 /// 🪟️ Symmetric Hann window of length `n`.
+#[inline]
 pub fn hann(n: usize) -> Vec<f64> {
     cosine_window(n, &[0.5, -0.5, 0.0])
 }
 
 /// 🪟️ Symmetric Hamming window of length `n`.
+#[inline]
 pub fn hamming(n: usize) -> Vec<f64> {
     cosine_window(n, &[0.54, -0.46, 0.0])
 }
 
 /// 🪟️ Symmetric Blackman window of length `n`.
+#[inline]
 pub fn blackman(n: usize) -> Vec<f64> {
     cosine_window(n, &[0.42, -0.5, 0.08])
 }
@@ -138,6 +142,7 @@ fn cosine_window(n: usize, coeffs: &[f64; 3]) -> Vec<f64> {
 
 // #region 🔖️Spectrum
 /// 📊️ Welch one-sided power spectral density: Hann-windowed segments with fractional `overlap`, zero-padded to a power of two, averaged periodograms with window-power normalization; bin `k` maps to frequency `k * fs / next_pow2(seg_len)`.
+#[inline]
 pub fn welch_psd(x: &[f64], seg_len: usize, overlap: f64) -> Vec<f64> {
     let spectra = averaged_segment_spectra(&[x, x], seg_len, overlap);
     let nfft = next_pow2(seg_len);
@@ -151,6 +156,7 @@ pub fn welch_psd(x: &[f64], seg_len: usize, overlap: f64) -> Vec<f64> {
 }
 
 /// 🔀️ Averaged one-sided cross-spectral density `S_ab = conj(A) * B` over Hann-windowed overlapping segments, returned as `(magnitude, phase)`; a delay of `d` samples in `b` shows as phase `-2 * PI * k * d / next_pow2(seg_len)` at bin `k`.
+#[inline]
 pub fn cross_spectrum(a: &[f64], b: &[f64], seg_len: usize, overlap: f64) -> (Vec<f64>, Vec<f64>) {
     let spectra = averaged_segment_spectra(&[a, b], seg_len, overlap);
     let nfft = next_pow2(seg_len);
@@ -324,6 +330,7 @@ pub fn gaussian_smooth_1d(x: &[f64], sigma: f64) -> Vec<f64> {
 }
 
 /// 📏️ Centered moving average over `window` samples with mirror-padded edges.
+#[inline]
 pub fn moving_average(x: &[f64], window: usize) -> Vec<f64> {
     assert!(window >= 1, "moving_average requires window >= 1");
     if x.is_empty() {

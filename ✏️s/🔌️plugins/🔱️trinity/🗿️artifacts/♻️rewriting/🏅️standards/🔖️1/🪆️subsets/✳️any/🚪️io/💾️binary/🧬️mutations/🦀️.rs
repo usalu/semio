@@ -42,8 +42,19 @@ fn prepared_operation_source(operation: &RewriteRuleMutation) -> Option<semio_os
     }
     match operation {
         EditWorkingGraph(value) => borrow(value, edit_working_graph::BINARY_TAG),
-        EditLhs(value) => borrow(value, edit_lhs::BINARY_TAG),
-        EditRhs(value) => borrow(value, edit_rhs::BINARY_TAG),
+        CreateRuleNode(value) => borrow(value, create_rule_node::BINARY_TAG),
+        ChangeRuleNode(value) => borrow(value, change_rule_node::BINARY_TAG),
+        DeleteRuleNode(value) => borrow(value, delete_rule_node::BINARY_TAG),
+        CreateRuleEdge(value) => borrow(value, create_rule_edge::BINARY_TAG),
+        ChangeRuleEdge(value) => borrow(value, change_rule_edge::BINARY_TAG),
+        DeleteRuleEdge(value) => borrow(value, delete_rule_edge::BINARY_TAG),
+        RenameRuleVariable(value) => borrow(value, rename_rule_variable::BINARY_TAG),
+        EditCondition(value) => borrow(value, edit_condition::BINARY_TAG),
+        SetAssignment(value) => borrow(value, set_assignment::BINARY_TAG),
+        RemoveAssignment(value) => borrow(value, remove_assignment::BINARY_TAG),
+        SetParameterSpec(value) => borrow(value, set_parameter_spec::BINARY_TAG),
+        RemoveParameterSpec(value) => borrow(value, remove_parameter_spec::BINARY_TAG),
+        ChangeStrategy(value) => borrow(value, change_strategy::BINARY_TAG),
         ChangeParameterBinding(value) => borrow(value, change_parameter_binding::BINARY_TAG),
         RemoveParameterBinding(value) => borrow(value, remove_parameter_binding::BINARY_TAG),
         ChangeRuleLayoutPoint(value) => borrow(value, change_rule_layout_point::BINARY_TAG),
@@ -56,8 +67,19 @@ fn prepared_operation_source(operation: &RewriteRuleMutation) -> Option<semio_os
 /// 🧾️ Direct-owner binary tags in aggregate declaration order.
 pub const BINARY_TAG_REGISTRY: &[(&str, u8)] = &[
     ("EditWorkingGraph", edit_working_graph::BINARY_TAG),
-    ("EditLhs", edit_lhs::BINARY_TAG),
-    ("EditRhs", edit_rhs::BINARY_TAG),
+    ("CreateRuleNode", create_rule_node::BINARY_TAG),
+    ("ChangeRuleNode", change_rule_node::BINARY_TAG),
+    ("DeleteRuleNode", delete_rule_node::BINARY_TAG),
+    ("CreateRuleEdge", create_rule_edge::BINARY_TAG),
+    ("ChangeRuleEdge", change_rule_edge::BINARY_TAG),
+    ("DeleteRuleEdge", delete_rule_edge::BINARY_TAG),
+    ("RenameRuleVariable", rename_rule_variable::BINARY_TAG),
+    ("EditCondition", edit_condition::BINARY_TAG),
+    ("SetAssignment", set_assignment::BINARY_TAG),
+    ("RemoveAssignment", remove_assignment::BINARY_TAG),
+    ("SetParameterSpec", set_parameter_spec::BINARY_TAG),
+    ("RemoveParameterSpec", remove_parameter_spec::BINARY_TAG),
+    ("ChangeStrategy", change_strategy::BINARY_TAG),
     ("ChangeParameterBinding", change_parameter_binding::BINARY_TAG),
     ("RemoveParameterBinding", remove_parameter_binding::BINARY_TAG),
     ("ChangeRuleLayoutPoint", change_rule_layout_point::BINARY_TAG),
@@ -80,19 +102,29 @@ pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::i
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::drag_rule_nodes;
 
-pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::edit_rhs;
-
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::edit_working_graph;
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::remove_rule_layout_point;
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::change_parameter_binding;
 
-pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::edit_lhs;
-
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::remove_parameter_binding;
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::set_rule_layout_points;
+
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::create_rule_node;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::change_rule_node;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::delete_rule_node;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::create_rule_edge;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::change_rule_edge;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::delete_rule_edge;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::rename_rule_variable;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::edit_condition;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::set_assignment;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::remove_assignment;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::set_parameter_spec;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::remove_parameter_spec;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::binary::mutations::change_strategy;
 
 mod native_codec {
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;

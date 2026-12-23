@@ -4,7 +4,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import laws from "./🔣️.json" with {type:"json"};
 import {WorkerWitnessReceiversV1,WorkerWitnessEscrowV1} from "../../🟦️.ts";
 import {ReservationSession} from "../../../🗃️state/🟦️.ts";
-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:26 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
 const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
 const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
 const page=(operation=17n,generation="4")=>({lane:17,token:{receiver:0,operation,generation:99n,sequence:2,attempt:1},payload:new TextEncoder().encode(JSON.stringify({version:1,kind:"fragment",operationId:String(operation),generation,index:0,bytes:[1]})),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1,2,3]}}});

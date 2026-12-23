@@ -4119,5 +4119,1264 @@
       "area": 4,
       "contours": 1
     }
+  },
+  {
+    "name": "holed operands union",
+    "input": {
+      "operation": "union",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                0,
+                12
+              ]
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                6,
+                2
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                16,
+                14
+              ],
+              [
+                6,
+                14
+              ]
+            ],
+            [
+              [
+                8,
+                11
+              ],
+              [
+                12,
+                11
+              ],
+              [
+                12,
+                5
+              ],
+              [
+                8,
+                5
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 182,
+      "contours": 3
+    }
+  },
+  {
+    "name": "holed operands difference",
+    "input": {
+      "operation": "difference",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                0,
+                12
+              ]
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                6,
+                2
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                16,
+                14
+              ],
+              [
+                6,
+                14
+              ]
+            ],
+            [
+              [
+                8,
+                11
+              ],
+              [
+                12,
+                11
+              ],
+              [
+                12,
+                5
+              ],
+              [
+                8,
+                5
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 86,
+      "contours": 2
+    }
+  },
+  {
+    "name": "holed operands intersection",
+    "input": {
+      "operation": "intersection",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                0,
+                12
+              ]
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                6,
+                2
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                16,
+                14
+              ],
+              [
+                6,
+                14
+              ]
+            ],
+            [
+              [
+                8,
+                11
+              ],
+              [
+                12,
+                11
+              ],
+              [
+                12,
+                5
+              ],
+              [
+                8,
+                5
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 22,
+      "contours": 2
+    }
+  },
+  {
+    "name": "holed operands xor",
+    "input": {
+      "operation": "xor",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                0,
+                12
+              ]
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                6,
+                2
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                16,
+                14
+              ],
+              [
+                6,
+                14
+              ]
+            ],
+            [
+              [
+                8,
+                11
+              ],
+              [
+                12,
+                11
+              ],
+              [
+                12,
+                5
+              ],
+              [
+                8,
+                5
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 160,
+      "contours": 3
+    }
+  },
+  {
+    "name": "second operand fills the hole exactly",
+    "input": {
+      "operation": "union",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                0,
+                12
+              ]
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                3,
+                3
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                3,
+                9
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 144,
+      "contours": 1
+    }
+  },
+  {
+    "name": "second operand fills the hole exactly xor",
+    "input": {
+      "operation": "xor",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                0,
+                12
+              ]
+            ],
+            [
+              [
+                3,
+                9
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                3,
+                3
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                3,
+                3
+              ],
+              [
+                9,
+                3
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                3,
+                9
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 144,
+      "contours": 1
+    }
+  },
+  {
+    "name": "partly shared edge union",
+    "input": {
+      "operation": "union",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                0
+              ],
+              [
+                8,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                8,
+                2
+              ],
+              [
+                14,
+                2
+              ],
+              [
+                14,
+                4
+              ],
+              [
+                8,
+                4
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 60,
+      "contours": 1
+    }
+  },
+  {
+    "name": "partly shared edge difference keeps the subject",
+    "input": {
+      "operation": "difference",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                0
+              ],
+              [
+                8,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                8,
+                2
+              ],
+              [
+                14,
+                2
+              ],
+              [
+                14,
+                4
+              ],
+              [
+                8,
+                4
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 48,
+      "contours": 1
+    }
+  },
+  {
+    "name": "collinear overlapping edges intersection",
+    "input": {
+      "operation": "intersection",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                4,
+                0
+              ],
+              [
+                14,
+                0
+              ],
+              [
+                14,
+                6
+              ],
+              [
+                4,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 36,
+      "contours": 1
+    }
+  },
+  {
+    "name": "collinear overlapping edges xor",
+    "input": {
+      "operation": "xor",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                4,
+                0
+              ],
+              [
+                14,
+                0
+              ],
+              [
+                14,
+                6
+              ],
+              [
+                4,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 48,
+      "contours": 2
+    }
+  },
+  {
+    "name": "coincident operands with opposite winding difference",
+    "input": {
+      "operation": "difference",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                0,
+                6
+              ],
+              [
+                10,
+                6
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 0,
+      "contours": 0
+    }
+  },
+  {
+    "name": "self crossing bowtie xor square",
+    "input": {
+      "operation": "xor",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                8
+              ],
+              [
+                8,
+                0
+              ],
+              [
+                0,
+                8
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                0,
+                8
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 32,
+      "contours": 3
+    }
+  },
+  {
+    "name": "doubly wound loop fills under nonzero",
+    "input": {
+      "operation": "union",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                10
+              ],
+              [
+                4,
+                10
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                14,
+                4
+              ],
+              [
+                14,
+                14
+              ],
+              [
+                0,
+                14
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 180,
+      "contours": 1
+    }
+  },
+  {
+    "name": "doubly wound loop opens under evenodd",
+    "input": {
+      "operation": "union",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                10
+              ],
+              [
+                4,
+                10
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                14,
+                4
+              ],
+              [
+                14,
+                14
+              ],
+              [
+                0,
+                14
+              ]
+            ]
+          ],
+          "fillRule": "evenodd"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 144,
+      "contours": 2
+    }
+  },
+  {
+    "name": "three input xor keeps odd coverage",
+    "input": {
+      "operation": "xor",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                9,
+                0
+              ],
+              [
+                9,
+                6
+              ],
+              [
+                0,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                3,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                6
+              ],
+              [
+                3,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                6,
+                0
+              ],
+              [
+                15,
+                0
+              ],
+              [
+                15,
+                6
+              ],
+              [
+                6,
+                6
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 54,
+      "contours": 3
+    }
+  },
+  {
+    "name": "four input intersection",
+    "input": {
+      "operation": "intersection",
+      "operands": [
+        {
+          "contours": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                10
+              ],
+              [
+                0,
+                10
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                2,
+                0
+              ],
+              [
+                12,
+                0
+              ],
+              [
+                12,
+                10
+              ],
+              [
+                2,
+                10
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                0,
+                3
+              ],
+              [
+                10,
+                3
+              ],
+              [
+                10,
+                13
+              ],
+              [
+                0,
+                13
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        },
+        {
+          "contours": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                8,
+                8
+              ],
+              [
+                1,
+                8
+              ]
+            ]
+          ],
+          "fillRule": "nonzero"
+        }
+      ],
+      "epsilon": 1e-8,
+      "maxEdges": 65536,
+      "maxParameters": 262144,
+      "maxAtomicEdges": 65536,
+      "maxSegments": 65536,
+      "maxWork": 10000000
+    },
+    "expected": {
+      "area": 30,
+      "contours": 1
+    }
   }
 ]

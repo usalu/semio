@@ -134,6 +134,39 @@ impl std::error::Error for MeshKernelError {}
 
 pub type MeshResult<T> = Result<T, MeshKernelError>;
 
+/// 🪶️ What a decimation reached against what was asked: it stops at the best mesh when no further edge can be collapsed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MeshDecimation {
+    pub requested_ratio: f32,
+    pub initial_vertices: usize,
+    pub initial_faces: usize,
+    pub vertices: usize,
+    pub faces: usize,
+}
+
+impl MeshDecimation {
+    /// 🎯️ The vertex count the requested ratio asks for, never below four.
+    pub fn target_vertices(&self) -> usize {
+        ((self.initial_vertices as f32 * self.requested_ratio).ceil() as usize).max(4)
+    }
+
+    /// 📊️ The share of the input vertices that remain.
+    pub fn achieved_ratio(&self) -> f32 {
+        self.vertices as f32 / self.initial_vertices.max(1) as f32
+    }
+
+    /// 🌐️ The English and German notice of a missed target, `None` when the target was reached.
+    pub fn adjusted(&self) -> Option<(String, String)> {
+        (self.vertices > self.target_vertices()).then(|| {
+            let (asked, reached) = (self.requested_ratio, self.achieved_ratio());
+            (
+                format!("Decimation stopped at ratio {reached:.3} instead of {asked:.3}: {} of {} faces remain, because no further edge can be collapsed without breaking the mesh.", self.faces, self.initial_faces),
+                format!("Die Vereinfachung endete beim Verhältnis {reached:.3} statt {asked:.3}: {} von {} Flächen bleiben, weil sich keine weitere Kante zusammenziehen lässt, ohne das Netz zu beschädigen.", self.faces, self.initial_faces),
+            )
+        })
+    }
+}
+
 #[derive(Clone,Copy)]
 pub enum MeshSourceVertex { Original(u32),Contributors(u32),Edge{a:u32,b:u32,t:f64},Face(u32),FaceSamples(u32),Weighted{vertices:[u32;4],weights:[f64;4]} }
 
@@ -223,4 +256,13 @@ pub enum MeshConvexIntersectionStep {
 pub trait MeshIntersectionKernel: semio_framework_value::retirement::RetireOwned {
     fn create(left:MeshPolygonSoup,right:MeshPolygonSoup)->MeshResult<Self> where Self: Sized;
     fn advance(&mut self)->MeshResult<MeshConvexIntersectionStep>;
+}
+
+impl MeshDecimation {
+    /// 📣️ The notice of a missed target, `None` when the target was reached.
+    pub fn notice(&self) -> Option<semio_framework_diagnostic::notice::Notice> {
+        let (english, german) = self.adjusted()?;
+        let params = [("requestedRatio", self.requested_ratio.to_string()), ("achievedRatio", self.achieved_ratio().to_string()), ("faces", self.faces.to_string())];
+        Some(semio_framework_diagnostic::notice::Notice::new("mesh.decimate.targetMissed", &params, english, german))
+    }
 }

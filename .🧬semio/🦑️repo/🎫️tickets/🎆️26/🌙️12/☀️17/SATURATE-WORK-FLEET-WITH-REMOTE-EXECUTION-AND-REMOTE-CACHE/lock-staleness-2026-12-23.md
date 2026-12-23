@@ -49,3 +49,21 @@ About 8 groups. Before stage 1 lands, this finds only what the old check sees.
 
 ## Not covered
 Direct live edits still bypass the gate. A check for that belongs in the lock keeper or a periodic lock check; not built.
+
+## Update, 23 December 14:50
+- The lock rule is live since 13:56. 187 locks are stale (188 at 14:45).
+- `lock-refresh-1` was refused: 12 bases moved. At 12:05 the new crate `semio-os-flow-host-edits` was inserted into them (21 lines each), and two of those got a further change at 14:12 and 14:14. Those two are now current; the other 10 are still stale.
+- New method: nothing in stock. `fleet-native-lock-stage.ts <stage> <scratch> 8 <stale list>` takes about 90 s for 8 workspaces, verifies each with `--locked` and takes the quietest locks first.
+
+## Proposal: a lighter gate for lock-only stages
+Today the `rust` gate runs `cargo check --keep-going --tests` for every member whose dependency set changed, in the member's own workspace.
+
+Skip that build when all of this holds:
+1. the changeset contains only `Cargo.lock` files;
+2. per lock, every registry or git entry afterwards (name, version, source, checksum) was there before (removals are allowed);
+3. per lock, every remaining registry or git package lists the same dependencies as before;
+4. per lock, `cargo update --workspace --locked --offline` passes (resolution only, seconds).
+
+Why nothing is missed: a lock only chooses versions. With no new or changed choice, the build is decided by the manifests and sources already on live, so a compile error would exist without this landing. The one case to keep building: a package name with two locked versions where a path crate gains an edge that either version satisfies; the rule should fall back to the build there.
+
+Not implemented.

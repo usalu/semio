@@ -115,7 +115,7 @@ pub fn gis_map_snapshot_from_geojson(features: &[GeoJsonFeature]) -> GisMapSnaps
 }
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, semio_framework_diagnostic::TextError> {
-    let text = std::str::from_utf8(bytes).map_err(|failure| error(failure.to_string()))?;
+    let text = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::utf8_source("gismap←geojson", bytes)?;
     let read = read_geojson_text(text).map_err(|failure| error(failure.to_string()))?;
-    Ok(gis_map_snapshot_from_geojson(&read.features))
+    crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::checked_import("gismap←geojson", gis_map_snapshot_from_geojson(&read.features))
 }

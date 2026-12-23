@@ -24,13 +24,13 @@ fn on_face(id: &str, solid_id: &str, index: usize, fixed: &[FemDof], spring: Fem
     FemSupport { id: id.into(), node_id: String::new(), fixed: fixed.to_vec(), spring, face: FemSupportFace { solid_id: solid_id.into(), index } }
 }
 
-fn bar(length: f64, size: f64, layers: u32, nodes: Vec<FemNodeValue>, supports: Vec<FemSupport>, loads: Vec<FemLoad>) -> Fem3dSnapshotValue {
+fn bar(length: f64, size: f64, layers: usize, nodes: Vec<FemNodeValue>, supports: Vec<FemSupport>, loads: Vec<FemLoad>) -> Fem3dSnapshotValue {
     Fem3dSnapshotValue {
         nodes,
         elements: vec![],
         materials: vec![FemMaterialValue { id: "m".into(), name: "m".into(), e: E, g: E / (2.0 * (1.0 + NU)), nu: NU, rho: 1.0, alpha: 0.0 }],
         sections: vec![],
-        solids: vec![FemSolid { id: "b".into(), name: "b".into(), outline: vec![[0.0, 0.0], [length, 0.0], [length, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers, mesh_size: Some(size), material_id: "m".into(), axis: FemAxis::Z }],
+        solids: vec![FemSolid { id: "b".into(), name: "b".into(), outline: vec![[0.0, 0.0], [length, 0.0], [length, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers, mesh_size: size, material_id: "m".into(), axis: FemAxis::Z }],
         supports,
         load_cases: vec![FemLoadCase { id: "c".into(), name: "c".into(), loads, self_weight: false }],
         combinations: vec![],

@@ -64,6 +64,10 @@ This table is the condition for landing. Every approval in this file is by readi
 | feat-history-split cut rules and Load handling | split laws incl. an_import_after_the_cut_keeps_its_way_back | not run (not compiled) |
 | features-large deletion admission and namedStrings (agreed) | what_takes_away_is_admitted_with_no_memory_free, a_cell_is_cleared_undone_and_redone_with_no_memory_free, what_does_not_fit_in_the_free_memory_is_refused, growth_stops_at_the_ceiling_and_saving_still_works, removed_text_stays_out_of_the_file_after_a_reload | not run (ceiling law red in laws-B4 12:01) |
 | feat-fallback-4 read-back and save shortcuts (agreed) | a_read_back_of_held_events_parses_no_pair_and_heals_damage, 8 whole_pack_reopen, both shell archive laws | not run on this change |
+| Folder compare-and-append, stages/cas (aafa010367e528522): agreed (read, not run) | 🧷️folder-archive-conflict 8, compare-and-append, hub durability, native durability, wait-helpers-and-folder-external-edit (restored record: no archive, unchanged, foreign edit; watcher on and off) | TS: author reports 8/8; Rust not compiled (46-cas queued); not run by me |
+| stages/own-actors (ae4a2f5ebf8f3b0b9): agreed (read, not run) | own-actors corpus and Rust law, db engine history-transition laws, fold invariants, own-actors wire, app-channel codec, history notices, ops text round trip | Rust not compiled; not run |
+| stages/delete-document (aafa010367e528522): agreed (read, not run) | 🗑️stored-document-deletion 13, route 1, shell 10, conflict 10, compare-and-append 4, hub durability 7, Rust twin | TS: author reports green; Rust parses only (job 245); not run by me |
+| xlsx-memory: source Apply records named strings and recalculates (ccc2f491, 623134068a1c, fee450c0): agreed (read, not run) | text_a_replaced_source_took_away_is_in_no_saved_file_until_undo, existing scrub and source-edit laws | not run |
 <!-- approvals:end -->
 
 Static review of `scratchpad/features-large/tree` layered over the live tree. No builds, no runs, no browser, no edits to code.
@@ -782,3 +786,143 @@ AGREED (read, not run): absent and `ca`-marked results are calculated, the mutat
 - LOW: `calculated_kinds` passes a default environment. Clock and entropy come from the held reading once anything was shown with a clock; the notation does not, so in a German session a formula coercing "1,5" sorts and filters differently from what is shown. Pass the job's host environment (`job.rs` has it).
 - LOW: `SortRun::step` calculates per 4,096-row slab; a long dependent chain without stored results is recalculated up to each slab inside one turn each (25 times at 100,000 rows). Calculate once per key and keep it.
 Counts when `sorting_and_filtering_formulas_do_not_depend_on_whether_their_results_are_stored` and the unstored-results law are green.
+
+## Folder compare-and-append, features-large (aafa010367e528522), by reading
+
+NOT approved. Nothing compiled or run by me.
+
+1. HIGH (2, confirmation for another archive). `localDocumentArchiveHolds` names no archive and `acknowledgeFolderRead` takes the latest read. A is merging, B is read back, A's `holds()` arrives: the base becomes B, `merged(ahead)` writes A plus own edits on base B, the server accepts, B's edits leave the folder until B is merged; a close or a failed merge in between keeps them out. Before the first confirmation `noteFolderRead` moves the base on every read. Fix: the confirmation carries the digest (or a sequence number) of what was merged. Law: two reads before one confirmation.
+2. MEDIUM (4). The native `compact` refuses when the newest record lacks history an earlier one holds (`shortened_document`); the dev server's `compactEventLog` has no such guard, so with finding 1 it can delete the only copy of B. Appended tails are kept.
+3. MEDIUM. After a 409 whose merge answers `ahead 0` (the folder already holds our edits, two tabs on a hub), nothing is written: pending edits are never released and `external-divergence` stays, since it clears only on a write or an echo in merge mode.
+4. MEDIUM (2, after 8). The queue stops, keeps the write and never takes the stored archive as base, so every later edit meets 409 again; only another folder change heals it. The person reads "The folder changed outside this app", with no way out named; close asks to discard and `beforeunload` warns, discarding loses the edits. Fix: reset the count per new capture, or retry with backoff. A program that never confirms is in this state after one 409.
+5. MEDIUM (1, lock). Two waiters on one stale lock: the second renames away the first's fresh lock, two writers, and torn-tail truncation can cut the other's record. A holder asleep for more than 30 s loses its lock and then removes the thief's. No owner token. One machine only: a replicated or synced folder gives no exclusion, a replicated `.lock` blocks, and a future mtime is never stale. A crash blocks writes for 30 s (each attempt fails after 10 s); the dev server blocks its event loop while waiting (`Atomics.wait`).
+6. HIGH for a native user, not new (3). `folder_diverged` is cleared only if the watcher finds the held archive back (or none). Otherwise nothing is written until the actor is gone, and every edit since is lost on close. Native needs the same merge-and-retry, or an export of the unsaved archive.
+7. LOW (suspected). Native `held` treats a newest record that is a pack/`.spr` put as "none" and overwrites it; the plain-folder endpoint compares and writes without the lock.
+8. Raw read (5): agreed. It needs `raw=1` and no client code sends it.
+
+Undo rule (6). Actor ids cannot separate tabs: hub ids are equal for two tabs, and ids of other live tabs are in the device list, so their edits present at load count as own. Harmful: Ctrl+Z silently reverts work from another window (reversible by redo there). Smallest honest solution: (a) an edit ingested from elsewhere after load is never own, whatever its actor (the store knows the origin); (b) hand the earlier ids only when this page is the only one holding a per-document Web Lock. With a second live tab, reload reaches own page only, and says so.
+
+## Folder compare-and-append, re-read in stages/cas (by reading)
+
+Closed: the confirmation names the merged archive and the base never returns to an older read; 409 after many tries is paced, not given up; lock takeover with owner token (one machine, stated); dev compaction keeps uncovered snapshots; a diverged native folder can merge.
+
+Open:
+1. MEDIUM, TS. `acknowledgeFolderRead` with `ahead 0` calls `dropSupersededFolderArchive`, which drops `queue.next`. An edit made after the merge and queued before the confirmation arrives is never written; it stays pending until another edit and is lost on close. Drop only a queued write whose `covered` lies within the forestalled edits, or none.
+2. MEDIUM, TS. The watcher path in `📁️folder/🟦️.ts` drops the queued write without noting it as forestalled, so a merge with `ahead 0` releases nothing and `external-divergence` stays.
+3. MEDIUM, Rust. The first divergence schedules no retry: `diverge_folder` runs inside `persist_write_archive` while `unsaved` is still `None`; `commit_archive` sets it afterwards. Only a further watcher event heals it; without a watcher, never. Schedule in the failure branch of `commit_archive`.
+4. MEDIUM, Rust, restored `.unsaved`. Its operations are appended to the folder but not delivered to the program (only foreign ones are), so a whole archive from the program removes them. With no archive in the folder at start `restore_unsaved_record` returns, and the first successful write deletes the record.
+LOW: before the first confirmation, or with no base, a handed-out read still moves the base; `retryLater` keeps the old base after the archive was deleted; two native processes share one record file; (suspected) re-appended local operations become one edit each, so undo grouping changes. Still open as stated by the author: the pack/`.spr` newest record reads as none.
+
+## stages/cas, second re-read (by reading)
+
+AGREED: TS 1 and 2, Rust 3, and Rust 4 for a folder without an archive.
+
+NOT approved, HIGH: a restored record beside an existing folder archive. `setup` sets `folder_held_hash` to the folder's archive, then `restore_unsaved_record` only sets `folder_diverged`. The retry probes `Held`, not `Foreign`, and calls `commit_archive`, which `persist_write_archive` refuses because of `folder_diverged`: it loops, never merges, the program never gets the restored edits, and every later edit is appended to the record only. If a watcher event comes, `handle_external_change` takes `Held`, clears the flag and writes the old record over the folder archive on a matching base: edits others stored since the record are erased. Fix: while `folder_diverged`, both `retry_folder_write` and `handle_external_change` merge whatever the probe says (or restore merges itself). Law: record made from archive A, folder now holds A plus another writer's edit, after restart both edits are on disk and in the program, with `watch_external` on and off. The new law uses an archive equal to the record's base, so it cannot see this.
+
+
+## stages/cas, third re-read (by reading)
+
+AGREED: while diverged, retry and external change merge whatever the probe says; an absent folder takes the unsaved archive. My HIGH is closed. Left open as before: the LOWs (base moving on hand-out before the first confirmation, stale base on retry after deletion, one record file for two native processes, undo grouping of re-appended edits, a pack/`.spr` newest record read as none).
+
+## stages/own-actors (ae4a2f5ebf8f3b0b9), by reading
+
+NOT approved. Nothing compiled or run by me.
+
+1. HIGH. A hub refuses a whole command batch when any envelope's actor differs from the socket's (`🌎️hub/🏗️bootstrap/🔌️document-socket`, `socket subject actor mismatch`). Undo and redo are now authored as the edit's own actor (`commit_transition_as(edit_author)`), so undoing a loaded edit of an earlier id on a hub document is refused and retracted: the undo springs back while `can_undo` stays true, and it is the newest candidate again. Edits queued in the same batch would be refused with it (batch composition not traced). Before this stage such a revert was never authored. Fix: offer as `Loaded` only what the hub will take (the session's actor) on a hub document, or let the hub and the fold accept a revert authored by the session for an earlier id it can attest. Law against the real socket check.
+2. HIGH (question 1 and 2). `EditOwnership::carry` returns the created ids and the list, not `arrived`. After a load of the same document in the same instance (undo of a load, restore, import: `🪜️maintenance-ladder`) every entry that had arrived from elsewhere counts as present at load. Input: tab B's id is listed (one device list, or equal hub ids); B's edit arrives in A; A undoes a file load; Ctrl+Z in A reverts B's edit. Fix: carry `arrived` too, and for a replacement of the same document treat every id the displaced log did not hold and this instance did not create as arrived. Law.
+3. MEDIUM, not new but against the rule: `kept_document_due` does not ask who made the load record, so Ctrl+Z can restore the document from before another person's load.
+4. To settle with the shell stage: it drops the page's current actor from the list. Where an id is stable across reloads (hub ids), exactly the earlier edits of that id are then missing.
+5. LOW: a member added after the load is wholly "present at load"; with a non-empty list `edit_origin` searches the log per applied id on every `can_undo` (cost not measured); a requested transaction id (`os.artifact/…`) applied by several replicas is "created" on each.
+
+Answers. (1) `OwnActors` arrives only as a host channel command; no other path into the list found; ids of created edits are random per store, so carrying them cannot claim another document's edits. (2) finding 2. (3) remote edits and transitions are noted as arrived on all ingest paths found (backbone, merge, atomic batch); retraction keeps the marks; compaction keeps ids. (4) undo of a non-tail edit goes through the same conflict path; redo ends after a newer own edit. (5) agreed: the mark lives only in the store; only the revert's author field differs (finding 1). (6) agreed: `can_undo`, the history rows and supersede undo use one predicate (`transition_is_own`), so they do not promise what undo will not do.
+
+## Follow-up (not repaired by stages/own-actors): undo of another person's load
+
+MEDIUM, exists in live. `kept_document_due` (`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧵️instance-root/🦀️.rs:33`) takes the newest
+load record of the log (`kept_load_header`, `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📥️kept-document/🦀️.rs:45`) without asking who wrote it, so
+Ctrl+Z (and `can_undo`) can restore the document from before another person's load. Not a one-line change: the header carries
+no author, and the load record of this page's own load is written into the archive, not through the store, so the ownership of
+`stages/own-actors` does not yet mark it as created here.
+
+
+## stages/own-actors, re-read (by reading)
+
+Closed: every undo and redo is authored by this instance, so the hub's actor check passes; `carry` keeps arrived ids and marks held ids the earlier log lacked. (After undoing a load, edits from before it count as arrived unless created here: safe, less undoable.) The mark survives the `.spr` records.
+
+Open:
+1. MEDIUM. The ops text has no field for it: `OpsHeaderLine::Revert`/`Reinstate` carry neither print nor parse `observed` (`🚪️io/📝️text`, files `🗒️text-files-parsed-document-and-ops-log` and `🔁️replay-ops-and-document-parsing`; only `Supersede` does). A take-over revert read back from text is refused by the fold and the undone edit returns. Add the field; law: print, parse, same effective history.
+2. Decision, not a defect of the rule as built: the fold's refusal of a foreign revert now yields to any client that sets `observed` to one of the named operations, and the hub checks only the sender's actor. A writer could always overwrite content, but could not withdraw another actor's edit. It stays visible under the sender's actor and is reversible. Accept it knowingly, or have the hub verify that the taken-over actor was issued to the same account.
+
+
+## stages/delete-document (aafa010367e528522), by reading
+
+Sound: only an app-storage folder, never a hub or file entry; compare under the writer lock; rename to a tombstone before removing; symlinks are not followed; unsaved native records refuse.
+
+To fix before landing:
+1. MEDIUM. The request's `documentId` is not tied to the folder. The server reads that id's newest archive, and for an id the log does not hold it is "none", which `if-none-match: *` matches: the whole folder goes, with whatever other documents its log holds. Admission accepts an explicit target folder, so two entries can share one. Refuse when the log holds a put of any other document (and, with `if-none-match`, any archive or pack/`.spr` put at all). Both twins; law.
+
+LOW: `isShared` looks only at open sessions, which the next line refuses anyway, so `shared` never occurs for a closed document; the digest is read at deletion time, not when the person was asked, so changes made while the question stood are deleted; a tab or native process that still holds the document can recreate the folder afterwards (its own edits are kept); `appDocumentFolder` checks the two parent names, not the app's data directory; pack/`.spr` puts read as "none" (as before).
+
+
+## stages/own-actors, third read
+
+AGREED. The hub now takes a marked revert or reinstate only for operations its own log records under the sender (unknown author refused), which closes the trust point for hub documents; a client under a `hub.v1.` id offers only that id's entries, so it never sends what would be refused; the ops text carries `observed`. Folder and file collaborators can still take over each other's edits with a marked transition; they can already rewrite the whole file.
+
+For the shell stage, now decisive (MEDIUM): its list omits the page's current actor. Under a hub id that stays the same across reloads, those are the only entries the store would offer, so after a reload nothing earlier is undoable on a hub document (today it is). Hand the current id too when it is a hub id.
+
+
+## stages/delete-document, re-read (by reading)
+
+Closed: only the one named, known, readable document and only known files; decided with the rename under the writer lock; the version is the one seen when asked; the Web Lock, outbox check and native open mark close the "open elsewhere" cases.
+
+1. MEDIUM. The dev server refuses every PUT to a folder in `deletedFolders` until it restarts, also a creation (`if-none-match: *`), and gives its watch a no-op. The folder is named by the document id, so a document with that id added again is never saved (409, `external-divergence`). Clear the entry on a write with no base; the "base without a log" refusal already stops stale pages. Law: delete, add again, save.
+2. MEDIUM, a changed behaviour beyond deletion. A folder that held an archive and holds none is never written again, for any folder, also one removed or emptied by another program or a sync tool: TS keeps the base and meets 409 for good, native retries and cannot even keep its `.unsaved` record when `.semio` is gone. The edits are lost on close; before, the folder was made again. Limit the rule to app-storage folders, or give the person "save here again".
+3. LOW: the TS `storedDocumentIds` lists archive puts only, so another document held only as pack/`.spr` puts is not seen (the native twin uses its own list; check it counts them); native tombstones are named by pid, so a failed removal blocks the next; native drops `open.lock` just before the rename.
+
+
+
+## stages/delete-document, third read
+
+AGREED: a write with no base clears the server's deletion memory; "never remake" applies only to app-storage documents (server, worker, native), so a chosen folder removed elsewhere is written again; all record kinds count; tombstone names are unique. LOW: a watch subscribed between the deletion and the first new write gets no changes until it reconnects.
+
+## stages/delete-document, fourth read ("do not recreate" only after a deletion here)
+
+AGREED (read, not run). The server remembers the deleted folder and the deleted archive and answers `deleted: true`; the worker then keeps the edits and says so; any other disappearance is a plain conflict and the complete archive is written again with a notice; the native side writes it again too. My earlier MEDIUM about folders removed elsewhere is closed. Counts when the route, storage, shell, conflict, compare-and-append and hub durability laws are green and the Rust twin compiles and passes. LOW: the memory is gone after a server restart, so a page still holding a deleted document would write it again (that needs a page the open checks did not see); the native comment above the `Ok(None)` merge arm still says nothing is made again.
+
+## Effect byte fields as octets (features-large) and stages/memory wire effects (21:10)
+
+YES, include (read, not run). Only the guest-internal effect wire changes; host encoders write from the typed `Effect`; nothing persisted holds the value form; `from_value` accepts octets, base64 and arrays. Freeing each effect after decoding loses nothing: the bytes live through the iteration and the fallback decodes them again. LOW: the serde fallback in `decode_wire_effect` rejects the base64 form of byte fields. Counts when `effect-octets` and `wire-effect-round-trip` are green.
+
+## Effect wire, narrowed difference (a53907d145266fcee, 8 files against xlsx-next, 21:30)
+
+YES, include (read, not run). Only `pack`/`spr` of the two document effects cross as octets; the record encoder never chunks them; all decoding goes through `decode_wire_effect`, which takes both forms. This replaces the earlier `Effect` codec change. LOW: `take_document_octets` empties `pack` before checking `spr`. Counts when `wire-effect-round-trip` is green.
+
+## Effect wire octets for every growing byte field (builder 6bc63623, decode 0301383f, law c5637cb7)
+
+YES (read, not run). All `Vec<u8>` fields of `Effect`, the clipboard fragment and the respond outcome are covered or are the stated exceptions; wire member names match the codec names; member order matches field order; absent optional fields take the old path; all-or-nothing on decode. Counts when `wire-effect-round-trip` is green.
+
+## stages/own-actors: paths of a marked Revert (ae4a2f5ebf8f3b0b9)
+
+Confirmed by reading: socket commands, atomic packets and agents all reach `engine.submit` under the socket actor; no other hub route submits client envelopes. No law for the atomic route. Not reviewed: members inheriting the actor list, and `stages/own-actors-gestures`.
+
+## stages/own-actors: members added later
+
+AGREED (read, not run): `member_carry` marks everything a later member holds as arrived once anything has arrived in the parent. Counts when the extended own-actors law is green.
+
+## stages/own-actors: atomic-route law
+
+AGREED (read, not run): `a_history_transition_forging_the_take_over_mark_is_refused_in_an_atomic_batch` covers the missing route (refusal code and unchanged head). Counts when green (job 245).
+
+## Source Apply and shared strings (xlsx-memory), read, not run
+
+Agreed. sha256 prefixes of all 7 files matched.
+
+- A string in use cannot be emptied: the save decides by index from every written cell and verifies every used entry before it replaces the table. Rich text, phonetic text, equal texts, two sheets and strings turned shared are index uses; table headers and pivot caches do not point into the table; an unread sheet or unreadable index keeps the table as held.
+- Unchanged Apply: the fix changes no saved content. That Apply drops the kept source bytes, so parts are written anew, was so before.
+- Undo, redo, reload: the replaced pack carries its own record; the law covers all three.
+- Another person: nothing added by this fix. Not checked: whether the command lane refuses an Apply of source text older than the document.
+- Old text that stays (as after a grid delete): cached results of uncalculable formulas, chart caches, items of a pivot cache still used, comments, data validations, defined names, custom properties, thumbnail.
+
+LOW (confirmed by reading): `🧱️base/🧬️schema/📸️snapshot/🧾️sources/🦀️.rs`, `keep_named_strings`, `!foreign.contains(text)`. Input: in the source, change the text of an entry no cell names, or add one without a cell. Result: the saved file holds it empty (the document keeps it). Fix: after a table change take the entries whose text is in `owned`, then add `named_strings` of every part of `after`. Law: an edited unnamed entry is still in the saved file.
+
+LOW: the hook recalculates with the default environment (no host clock or notation), unlike a grid edit.

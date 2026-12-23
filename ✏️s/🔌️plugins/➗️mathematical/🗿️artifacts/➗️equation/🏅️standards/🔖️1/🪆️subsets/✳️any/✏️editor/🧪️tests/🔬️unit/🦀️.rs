@@ -186,7 +186,7 @@ fn retained_schema_contract_and_factory_identity_are_exact() {
         assert_eq!(key.controller_id, "s.mathematical.equation@1/*#editor");
         assert_eq!(key.tool_id, *tool_id);
     }
-    assert_eq!(<EquationPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 8);
+    assert_eq!(<EquationPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 11);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -364,7 +364,7 @@ async fn command_ids_are_unique_and_the_full_row_set_is_covered() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 8, "every EquationCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 11, "every EquationCommand row must be covered by every_command()");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -397,6 +397,9 @@ pub(crate) fn every_command() -> Vec<EquationCommand> {
         EquationCommand::EditPoints(edit_points::EditPoints { geometry: EquationGeometry::default() }),
         EquationCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: crate::examples::demo::ID.into() }),
         EquationCommand::AddNode(crate::editor::equation::commands::add_node::AddNode { x: 12.0, y: 34.0 }),
+        EquationCommand::ExportDocument(crate::editor::equation::commands::export_document::ExportDocument { format: "md".into() }),
+        EquationCommand::LoadDocumentRequest(crate::editor::equation::commands::load_document_request::LoadDocumentRequest {}),
+        EquationCommand::ImportDocumentFile(crate::editor::equation::commands::import_document_file::ImportDocumentFile { name: "f.tex".into(), payload: "x^{2}".into() }),
     ]
 }
 

@@ -1,36 +1,38 @@
-//! 🔺️ Sparse diff builder for `SetSlotPins` — one patch per slot whose pin really moves. Words packed for another slot or
-//! tile list are refused whole.
+//! 🔺️ Sparse diff builder for `SetSlotPins` — one patch per slot whose pin really moves. A slot that no longer takes its
+//! pin is skipped and counted; a payload stored by position for another slot or tile list changes nothing.
 
 use crate::diff::{Wfc2dDiff, Wfc2dOptionalText, Wfc2dSlotPatch, Wfc2dSlotsDelta, Wfc2dSlotsModification};
 use crate::schema::snapshot::Wfc2dSnapshot;
-use crate::schema::snapshot::{slot_layout_digest, unpack_slot_words};
+use std::collections::HashSet;
 
 pub fn diff(payload: &super::SetSlotPins, base: &Wfc2dSnapshot) -> protocol::MutationOutcome<Wfc2dDiff> {
-    if payload.layout != slot_layout_digest(base) {
-        return protocol::MutationOutcome::error("mutation.target-missing", "The slots or tiles changed after these pins were packed.".to_string(), Vec::<String>::new());
-    }
-    let Some(words) = unpack_slot_words(&payload.pins, base.slots.len()) else {
-        return protocol::MutationOutcome::error("mutation.invariant", "The pins do not hold one word per slot.".to_string(), Vec::<String>::new());
+    let mut pending = match payload.listed(base) {
+        Ok(listed) => listed,
+        Err(super::Unreadable::Layout) => return protocol::MutationOutcome::empty().warning("mutation.partial", "These pins were too many to name and are stored by position; slots or tiles were added or removed since. Solve or select again. / Diese Anheftungen waren zu viele zum Benennen und sind nach Position gespeichert; seither wurden Slots oder Kacheln hinzugefügt oder entfernt. Erneut lösen oder auswählen.".to_string()),
+        Err(super::Unreadable::Payload) => return protocol::MutationOutcome::fatal("mutation.invariant", "The pins do not hold one tile per named slot. / Die Anheftungen enthalten nicht eine Kachel je benanntem Slot.".to_string(), Vec::<String>::new()),
     };
+    let total = pending.len();
+    let tiles: HashSet<&str> = base.tiles.iter().map(|tile| tile.id.as_str()).collect();
     let mut modified = Vec::new();
-    for (slot, word) in base.slots.iter().zip(words) {
-        let pin = match word {
-            super::KEEP_PIN => continue,
-            super::UNPIN => None,
-            index => match base.tiles.get(usize::from(index)) {
-                Some(tile) => Some(tile.id.clone()),
-                None => return protocol::MutationOutcome::error("mutation.invariant", "The pins name a tile the document does not have.".to_string(), Vec::<String>::new()),
-            },
+    for slot in &base.slots {
+        let Some(pin) = pending.get(slot.id.as_str()).copied() else {
+            continue;
         };
-        if pin.as_deref().is_some_and(|tile| slot.excludes(tile)) {
-            return protocol::MutationOutcome::error("mutation.invariant", "A slot does not allow the tile pinned to it; change or lift the restriction first.".to_string(), [slot.id.clone()]);
+        if pin.is_some_and(|tile| !tiles.contains(tile) || (!slot.allowed_tile_ids.is_empty() && !slot.allowed_tile_ids.iter().any(|allowed| allowed == tile))) {
+            continue;
         }
-        if slot.pinned_tile_id != pin {
-            modified.push(Wfc2dSlotsModification { id: slot.id.clone(), patch: Wfc2dSlotPatch { pinned_tile_id: Some(Wfc2dOptionalText { value: pin }), ..Default::default() } });
+        pending.remove(slot.id.as_str());
+        if slot.pinned_tile_id.as_deref() != pin {
+            modified.push(Wfc2dSlotsModification { id: slot.id.clone(), patch: Wfc2dSlotPatch { pinned_tile_id: Some(Wfc2dOptionalText { value: pin.map(str::to_string) }), ..Default::default() } });
         }
     }
-    if modified.is_empty() {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every named slot already has that pin.".to_string());
+    let unchanged = modified.is_empty();
+    let outcome = if unchanged { protocol::MutationOutcome::empty() } else { protocol::MutationOutcome::new(Wfc2dDiff { slots: Wfc2dSlotsDelta { modified, ..Default::default() }, ..Default::default() }) };
+    if !pending.is_empty() {
+        outcome.absorb_messages([super::skipped_notice(pending.into_keys(), total)])
+    } else if unchanged {
+        outcome.warning("mutation.no-op", "Every named slot already has that pin.".to_string())
+    } else {
+        outcome
     }
-    protocol::MutationOutcome::new(Wfc2dDiff { slots: Wfc2dSlotsDelta { modified, ..Default::default() }, ..Default::default() })
 }

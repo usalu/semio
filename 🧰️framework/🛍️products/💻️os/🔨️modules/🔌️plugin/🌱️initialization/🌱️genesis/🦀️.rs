@@ -18,7 +18,7 @@ impl OriginalStoreBirth{
   match status{
    semio_framework_job::OriginalConstructionStatus::Pending=>Ok(false),
    semio_framework_job::OriginalConstructionStatus::Ready=>self.admission.reset_step(cx),
-   semio_framework_job::OriginalConstructionStatus::Failed=>{self.admission.take_failure_into_step(&mut self.failure,cx)?;Err(invalid("original Store construction failed; its complete causes are retained").into())}
+   semio_framework_job::OriginalConstructionStatus::Failed=>{let refusal=self.admission.failure_refusal("Store genesis");self.admission.take_failure_into_step(&mut self.failure,cx)?;Err(refusal.into())}
   }
  }
  /// 🏛️ The resident admission a settled construction of the same owner continues over across turns.

@@ -106,6 +106,8 @@ pub const TOOL_RUN_REASON_CONFLICT: u16 = 0xFF01;
 pub const TOOL_RUN_REASON_TRACE_TRUNCATED: u16 = 0xFF02;
 /// 🧯️ Framework step: the provisional op cap `{0}` was reached and the run completed.
 pub const TOOL_RUN_REASON_PROVISIONAL_CAP: u16 = 0xFF03;
+/// 🫧️ Framework step: one step of the run could not be carried out in a turn, so the run stopped and nothing else did.
+pub const TOOL_RUN_REASON_TURN_REFUSED: u16 = 0xFF04;
 /// 🏷️ Prefix of the `group_id` stamped on the one `Edit` a finalized run publishes.
 pub const TOOL_RUN_GROUP_ID_PREFIX: &str = "toolRun:";
 //#endregion 🔖️Limits

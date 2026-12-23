@@ -112,23 +112,30 @@ pub fn fem2d_transform_targets(doc: &Fem2dSnapshot, selection_ids: &[String]) ->
             }
             Some(FEM2D_GRANULARITY_SUPPORT) => {
                 if let Some(support) = doc.supports.iter().find(|support| support.id == id) {
-                    nodes.insert(support.node_id.clone());
+                    if support.edge.region_id.is_empty() {
+                        nodes.insert(support.node_id.clone());
+                        if !support.edge.end_node_id.is_empty() {
+                            nodes.insert(support.edge.end_node_id.clone());
+                        }
+                    } else {
+                        regions.insert(support.edge.region_id.clone());
+                    }
                 }
             }
             Some(FEM2D_GRANULARITY_LOAD) => {
                 if let Some((_, load)) = crate::editor::fem2d::interaction::fem2d_load_owner(doc, target) {
                     match load {
-                        FemLoad::Nodal { node_id, .. } => {
+                        FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => {
                             nodes.insert(node_id.clone());
                         }
-                        FemLoad::MemberUdl { element_id: target, .. } => {
+                        FemLoad::MemberUdl { element_id: target, .. } | FemLoad::MemberThermal { element_id: target, .. } => {
                             if let Some(element) = doc.elements.iter().find(|element| element_id(element) == target) {
                                 let (start, end) = fem2d_element_endpoints(element);
                                 nodes.insert(start.to_string());
                                 nodes.insert(end.to_string());
                             }
                         }
-                        FemLoad::Area { region_id, .. } => {
+                        FemLoad::Area { region_id, .. } | FemLoad::Edge { region_id, .. } | FemLoad::Point { region_id, .. } | FemLoad::Thermal { region_id, .. } => {
                             regions.insert(region_id.clone());
                         }
                     }

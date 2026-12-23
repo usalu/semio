@@ -68,7 +68,7 @@ use document::{replace_snapshot_json, set_snapshot_json};
 use media::{export_mesh, import_mesh_file, load_mesh_request};
 use object::{delete_selection, duplicate_object};
 use mesh_edit::{bevel, decimate, dissolve, extrude, flip_faces, inset, loop_cut, merge, mirror, snap, subdivide, toggle_smooth, triangulate};
-use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_sample, paint_stroke};
+use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_layer, paint_sample, paint_stroke};
 use selection::{set_active_object, set_active_paint_layer};
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use transform::{rotate_selection, scale_selection, translate_selection};
@@ -167,7 +167,7 @@ pub async fn act(app: &mut LowpolyApp, action: &str, args: serde_json::Value) {
     let args = semio_framework_value::DslValue::from(&args);
     let result = dispatch_fixture_action(&mut app.0, action, Some(args), &action_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action} refused: {fault:?}"));
     if matches!(action, "interactionSelect" | "interactionHover" | "undo" | "redo") {
-        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, result).await.unwrap_or_else(|fault| panic!("{action} did not settle its reserved job: {fault:?}"));
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, result, app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} did not settle its reserved job: {fault:?}"));
     }
     settle(app, action).await;
 }

@@ -6,6 +6,7 @@ mod laws {
     //! `conformance_runs_after_deserialize` exercises the public constructor + `IoEntry.run`
     //! directly (no registry needed for that one at all).
     use super::*;
+    use semio_framework_io_schema::CARRIER_TEXT;
     use {semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
     const A: Dialect = Dialect { artifact_kind: "test.io-mechanism.a", standard: StandardId("1"), subset: SubsetId("*") };
@@ -93,8 +94,8 @@ mod laws {
         order2.insert(key(B, C).await, &BC);
         order2.insert(key(A, B).await, &AB);
 
-        let route1 = resolve_route(&order1, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).await.expect("route exists");
-        let route2 = resolve_route(&order2, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).await.expect("route exists");
+        let route1 = resolve_route(&order1, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).expect("route exists");
+        let route2 = resolve_route(&order2, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).expect("route exists");
         assert_eq!(route1.value, route2.value, "route must not depend on registration order");
     }
 
@@ -110,9 +111,9 @@ mod laws {
         registry.insert(key(C, D).await, &CD);
         registry.insert(key(D, E).await, &DE);
 
-        assert!(resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(D), 2).await.is_err(), "3 hops must fail a max_hops of 2");
-        assert!(resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(D), 3).await.is_ok(), "3 hops must succeed at the max_hops=3 ceiling");
-        assert!(resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(E), 10).await.is_err(), "4 hops must fail even when the caller asks for 10 — max_hops is hard-clamped to 3");
+        assert!(resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(D), 2).is_err(), "3 hops must fail a max_hops of 2");
+        assert!(resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(D), 3).is_ok(), "3 hops must succeed at max_hops 3");
+        assert_eq!(resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(E), 10).expect("4 hops are within the limit").value.hops.len(), 4);
     }
 
     #[semio_framework_async_macros::async_test]
@@ -125,7 +126,7 @@ mod laws {
         registry.insert(key(B, A).await, &BA);
         registry.insert(key(B, C).await, &BC);
 
-        let route = resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).await.expect("route exists despite a cycle in the graph");
+        let route = resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).expect("route exists despite a cycle in the graph");
         assert_eq!(route.value.hops.len(), 2, "the cycle edge B->A must never appear in the winning route");
     }
 
@@ -139,7 +140,7 @@ mod laws {
         registry.insert(key(A, B).await, &AB);
         registry.insert(key(B, C).await, &BC);
 
-        let route = resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).await.expect("route exists").value;
+        let route = resolve_route(&registry, &ArtifactDialect::from(A), &ArtifactDialect::from(C), 3).expect("route exists").value;
         assert_eq!(route.fidelity, IoFidelity::Exact, "the 2-hop all-Exact route must beat the shorter 1-hop Lossy direct route");
         assert_eq!(route.hops.len(), 2);
     }
@@ -157,6 +158,40 @@ mod laws {
 
         let found = resolve_identify(&registry, &IoPayload::Text("hello".to_string())).await;
         assert_eq!(found, vec![(ArtifactDialect::from(A), Confidence::High)], "only the carrier-origin entry may be sniffed");
+    }
+
+    /// 🪪️ LAW: raw bytes that are UTF-8 are identified by the text carrier's entries too; other bytes by the binary carrier's only.
+    #[semio_framework_async_macros::async_test]
+    async fn identify_sniffs_utf8_bytes_as_text() {
+        fn text_high(payload: &IoPayload) -> Confidence {
+            if matches!(payload, IoPayload::Text(text) if text.starts_with("<svg")) { Confidence::High } else { Confidence::None }
+        }
+        static TEXT: IoEntry = IoEntry { owned_serializer: None, from: CARRIER_TEXT, into: A, fidelity: IoFidelity::Exact, direction: IoEntryDirection::Import, sniff: Some(text_high), run: passthrough };
+        let mut registry: EntryMap = BTreeMap::new();
+        registry.insert(key(CARRIER_TEXT, A).await, &TEXT);
+
+        assert_eq!(resolve_identify(&registry, &IoPayload::Binary(b"<svg/>".to_vec())).await, vec![(ArtifactDialect::from(A), Confidence::High)]);
+        assert!(resolve_identify(&registry, &IoPayload::Binary(vec![0xff, 0xfe, 0x00])).await.is_empty());
+    }
+
+    /// 📨️ LAW: opening an imported composed payload keeps every member, owned by the new document; a plain pack opens alone.
+    #[semio_framework_async_macros::async_test]
+    async fn an_imported_carrier_opens_with_its_members_owned_by_the_new_document() {
+        let dialect = ArtifactDialect::from(A);
+        let parent = semio_framework_artifact_reference::ArtifactRef { artifact_id: "import-parent".into(), dialect: dialect.clone() };
+        let child = semio_framework_artifact_reference::ArtifactRef { artifact_id: "child".into(), dialect: ArtifactDialect::from(B) };
+        let owner = semio_os_store_envelope::owner::OwnerRef { parent: parent.clone(), slot: "slot".into(), child_id: "child".into() };
+        let envelope_pack = semio_os_store_text_io::text_format::genesis_member_envelope_pack("test.child", &child, &owner, &[7]).await.expect("member envelope");
+        let archived = |reference: &semio_framework_artifact_reference::ArtifactRef| semio_os_channel::DocumentArchiveArtifactRef { artifact_id: reference.artifact_id.clone(), artifact_kind: reference.dialect.artifact_kind.clone(), standard: reference.dialect.standard.clone(), subset: reference.dialect.subset.clone() };
+        let member = semio_os_channel::OwnedDocumentMemberPackEntry { ordinal: 0, reference: archived(&child), owner: semio_os_channel::DocumentArchiveOwnerRef { parent: archived(&parent), slot: "slot".into(), child_id: "child".into() }, envelope_pack: envelope_pack.clone() };
+        let carrier = semio_os_channel::encode_document_archive_bytes(&semio_os_channel::DocumentArchivePack { parent_pack: vec![1, 2], parent_spr: Vec::new(), members: vec![member] }).expect("carrier");
+
+        let opened = open_imported_document(carrier, "document-1", vec![3]).await.expect("opens");
+        assert_eq!((opened.parent_pack.as_slice(), opened.parent_spr.as_slice(), opened.members.len()), ([1, 2].as_slice(), [3].as_slice(), 1));
+        assert_eq!(opened.members[0].owner.parent.artifact_id, "document-1");
+        assert_ne!(opened.members[0].envelope_pack, envelope_pack, "the member history names the new owner");
+        let plain = open_imported_document(vec![9, 9], "document-1", vec![3]).await.expect("opens");
+        assert_eq!((plain.parent_pack, plain.members.len()), (vec![9, 9], 0));
     }
 
     #[semio_framework_async_macros::async_test]
@@ -248,6 +283,102 @@ mod laws {
         assert_eq!(text(with_control(|control|(entry.run)(&IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&parent)),control))), format!("{parent:?}|"));
         assert!(with_control(|control|(entry.run)(&IoPayload::Binary(composed_carrier(&parent, vec![1])),control)).is_err(), "a carrier with parent history is not a head carrier");
         assert!(with_control(|control|(entry.run)(&IoPayload::Binary(vec![semio_os_channel::DOCUMENT_ARCHIVE_VERSION, 0xff]),control)).is_err(), "a malformed carrier is refused");
+    }
+
+    /// 🧩️ A parent declaring one `content` child per listed id.
+    struct Composite(Vec<String>);
+    impl Composite {
+        fn value(&self) -> semio_framework_value::DslValue {
+            semio_framework_value::DslValue::Array(self.0.iter().cloned().map(semio_framework_value::DslValue::String).collect())
+        }
+        fn of(value: semio_framework_value::DslValue) -> Self {
+            Self(value.as_array().expect("composite ids").iter().map(|id| id.as_str().expect("composite id").to_string()).collect())
+        }
+    }
+    impl pack::snapshot::ArtifactPack for Composite {
+        fn encode_pack_with(&self, options: &pack::record::EncodeOptions) -> Result<Vec<u8>, pack::PackError> {
+            pack::snapshot::ArtifactPack::encode_pack_with(&self.value(), options)
+        }
+        fn decode_pack_with(bytes: &[u8], options: &pack::record::DecodeOptions) -> Result<Self, pack::PackError> {
+            <semio_framework_value::DslValue as pack::snapshot::ArtifactPack>::decode_pack_with(bytes, options).map(Self::of)
+        }
+        fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &pack::record::DecodeOptions) -> Result<Self, pack::PackError> {
+            <semio_framework_value::DslValue as pack::snapshot::ArtifactPack>::decode_pack_from_source(source, options).map(Self::of)
+        }
+    }
+    impl pack::snapshot::ArtifactNativeSnapshot for Composite {
+        fn decode_native_snapshot(payload: pack::snapshot::NativeSnapshotInput<'_>, control: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<Self, ValueError> {
+            <semio_framework_value::DslValue as pack::snapshot::ArtifactNativeSnapshot>::decode_native_snapshot(payload, control).map(Self::of)
+        }
+        fn encode_native_snapshot(&self, encoding: pack::snapshot::NativeSnapshotEncoding, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<IoPayload, ValueError> {
+            pack::snapshot::ArtifactNativeSnapshot::encode_native_snapshot(&self.value(), encoding, control)
+        }
+    }
+    impl semio_framework_schema_composition::ArtifactCompositionFields for Composite {
+        fn visit_child_refs<'a, V: semio_framework_schema_composition::ChildRefVisitor<'a>>(&'a self, visitor: &mut V) -> Result<(), V::Error> {
+            for id in &self.0 {
+                visitor.step()?;
+                visitor.child("content", semio_framework_schema_composition::ChildRefFields { child_id: id, artifact_id: id, artifact_kind: B.artifact_kind, standard: B.standard.0, subset: B.subset.0 })?;
+            }
+            Ok(())
+        }
+    }
+
+    /// 🧵️ `declared;supplied` comma lists: the parent declares the first ids and members are supplied for the second.
+    struct CompositeDeserializer;
+    impl ComposedDeserializer<Composite> for CompositeDeserializer {
+        const FROM: Dialect = C;
+        const INTO: Dialect = A;
+        const FIDELITY: IoFidelity = IoFidelity::Exact;
+
+        async fn deserialize(payload: &IoPayload, control: &mut IoRunControl<'_, '_>) -> IoResult<ComposedSnapshot<Composite>> {
+            let IoPayload::Text(text) = payload else { panic!("text fixture") };
+            let (declared, supplied) = text.split_once(';').expect("two lists");
+            let list = |text: &str| text.split(',').filter(|id| !id.is_empty()).map(str::to_string).collect::<Vec<_>>();
+            let mut members = Vec::new();
+            for id in list(supplied) {
+                let reference = semio_framework_artifact_reference::ArtifactRef { artifact_id: id.clone(), dialect: ArtifactDialect::from(B) };
+                members.push(ComposedMember::encode("content", &id, &reference, "test.member", &semio_framework_value::DslValue::String(format!("content of {id}")), control)?);
+            }
+            Ok(IoOutcome::clean(ComposedSnapshot { parent_id: "parent".into(), parent: Composite(list(declared)), members }))
+        }
+    }
+
+    /// 🔁️ Echoes every owned child a serializer receives with the content of its envelope.
+    struct CompositeEcho;
+    impl Serializer<Composite> for CompositeEcho {
+        const INTO: Dialect = C;
+        const FIDELITY: IoFidelity = IoFidelity::Exact;
+
+        async fn serialize(_: &Composite, children: &ArchiveChildren, _: &mut IoRunControl<'_, '_>) -> IoResult<IoPayload> {
+            let mut rows = Vec::new();
+            for (slot, child_id) in children.slots() {
+                let envelope = children.envelope(slot, child_id).expect("listed member");
+                let (pack, _) = semio_framework_async::poll::resolve_ready(semio_os_store_text_io::decode_document_pack_bytes(envelope)).expect("member envelope");
+                let content = <semio_framework_value::DslValue as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("member pack");
+                rows.push(format!("{slot}/{child_id}={}", content.as_str().expect("member text")));
+            }
+            Ok(IoOutcome::clean(IoPayload::Text(rows.join(","))))
+        }
+    }
+
+    /// 🗃️ LAW: a composed deserializer emits a head carrier its own serializer entry reads with equal members, the plain pack when the
+    /// parent owns nothing, and a typed refusal for a duplicate, missing or undeclared member.
+    #[semio_framework_async_macros::async_test]
+    async fn a_composed_deserializer_emits_the_carrier_its_serializer_reads() {
+        let importing = deserializer_entry_composed::<Composite, CompositeDeserializer>();
+        let exporting = serializer_entry::<Composite, CompositeEcho>(A);
+        assert_eq!((importing.direction, ArtifactDialect::from(importing.from), ArtifactDialect::from(importing.into)), (IoEntryDirection::Import, ArtifactDialect::from(C), ArtifactDialect::from(A)));
+        let import = |text: &str| with_control(|control| (importing.run)(&IoPayload::Text(text.into()), control));
+        let IoPayload::Binary(carrier) = import("one,two;one,two").expect("composed import").value else { panic!("binary carrier") };
+        assert_eq!(carrier.first(), Some(&semio_os_channel::DOCUMENT_ARCHIVE_VERSION));
+        let echoed = with_control(|control| (exporting.run)(&IoPayload::Binary(carrier), control)).expect("the carrier is accepted").value;
+        assert_eq!(echoed, IoPayload::Text("content/one=content of one,content/two=content of two".into()));
+        let IoPayload::Binary(plain) = import(";").expect("childless import").value else { panic!("binary pack") };
+        assert_eq!(plain, pack::snapshot::ArtifactPack::encode_pack(&Composite(Vec::new())));
+        for refused in ["one;one,one", "one,two;one", "one;one,two", "one;two"] {
+            assert!(import(refused).is_err(), "{refused} is refused");
+        }
     }
 
     /// 🧲️ LAW: the constructors declare the native side — a serializer entry exports out of its own dialect, a deserializer entry

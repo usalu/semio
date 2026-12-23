@@ -1,0 +1,9 @@
+{
+  "operationMaximumPayloadBytes": 262144,
+  "edits": [
+    { "id": "below-the-limit", "payloadBytes": 262144, "dependencies": [], "shared": true },
+    { "id": "above-the-limit", "payloadBytes": 262145, "dependencies": [], "shared": false },
+    { "id": "later-small", "payloadBytes": 16, "dependencies": [], "shared": true },
+    { "id": "undo-of-the-large-one", "payloadBytes": 16, "dependencies": ["above-the-limit"], "shared": false }
+  ]
+}

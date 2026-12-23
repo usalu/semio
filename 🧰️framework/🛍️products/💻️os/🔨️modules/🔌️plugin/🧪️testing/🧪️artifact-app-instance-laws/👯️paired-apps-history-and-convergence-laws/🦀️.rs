@@ -462,3 +462,163 @@ pub async fn assert_transaction_rollback_leaves_state_untouched<A: ArtifactApp>(
     assert_eq!(app.stores.store.generation(), generation_before, "rollback must not change the store generation");
     assert_eq!(app.stores.store.envelope().vcs.edits.len(), edits_before, "rollback must not add any edit");
 }
+
+/// 🤝️ Two edits of two people on one document: `setup` builds the base on the first replica, `first` is the one edit its
+/// author takes back, `second` is the other person's one edit, authored after `first` arrived, one that depends on `first`
+/// or one that lies elsewhere. Every command changes the probed document where it is authored.
+pub struct UndoMergePair<C> {
+    pub setup: Vec<C>,
+    pub first: C,
+    pub second: C,
+}
+
+type UndoMergeRow = (String, bool, Vec<(u32, String, Vec<String>)>);
+
+#[derive(Debug, PartialEq)]
+struct UndoMergeView<P> {
+    document: P,
+    edit_count: u32,
+    rows: Vec<UndoMergeRow>,
+}
+
+struct UndoMergeReplica<A: ArtifactApp, M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static> {
+    actor: String,
+    app: Box<VcsArtifactApp<A, M>>,
+    outbound: MemoryBackbone,
+}
+
+async fn undo_merge_view<A, M, P>(app: &mut VcsArtifactApp<A, M>, probe: &impl Fn(&VcsArtifactApp<A, M>) -> P) -> UndoMergeView<P>
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    let history = app.history_snapshot().await.expect("the replica reads its history");
+    let mut rows: Vec<UndoMergeRow> = history
+        .upserts
+        .iter()
+        .filter(|row| row.edit_id.is_some())
+        .map(|row| {
+            let mutations = row.mutations.iter().map(|mutation| (mutation.op_index, format!("{:?}", mutation.worst), mutation.messages.iter().map(|message| message.code.clone()).collect())).collect();
+            (row.author.clone().unwrap_or_default(), row.applied, mutations)
+        })
+        .collect();
+    rows.sort();
+    UndoMergeView { document: probe(app), edit_count: history.edit_count, rows }
+}
+
+async fn undo_merge_receive<A, M>(replicas: &mut [UndoMergeReplica<A, M>; 2], to: usize, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>)
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    let mut envelopes = Vec::new();
+    for message in replicas[1 - to].outbound.receive().await.expect("the other replica's outbound") {
+        if let BackboneMessage::Mutations { envelopes: operations } = message {
+            envelopes.extend(protocol::decode_envelopes(&operations).expect("decode envelopes"));
+        }
+    }
+    replicas[to].app.ingest_operations(&protocol::encode_envelopes(&envelopes), identity, cx).await.expect("the replica takes the events");
+    settle_registered_typed_operation(&mut *replicas[to].app, meta("local").instance_id, mounted_policy, identity, cx).await.expect("the received events settle");
+}
+
+/// ⚖️ [`assert_undo_keeps_replicas_converged_with_members`] for an app that composes no members.
+pub async fn assert_undo_keeps_replicas_converged<A, P, Manifest, Build>(channel: &str, manifest: Build, pair: &UndoMergePair<A::Command>, probe: impl Fn(&VcsArtifactApp<A>) -> P, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>)
+where
+    A::Command: semio_framework_value::ToValue,
+    A: ArtifactApp + Default,
+    P: PartialEq + std::fmt::Debug,
+    Manifest: std::future::Future<Output = App>,
+    Build: Fn() -> Manifest,
+{
+    assert_undo_keeps_replicas_converged_with_members::<A, store::NoMembers, P, Manifest, Build>(channel, manifest, pair, probe, mounted_policy, identity).await;
+}
+
+/// ⚖️ Undo and redo beside another person's edit: in every order of the fixture `👯️undo-merge` both replicas hold the same
+/// document and the same history rows with the same outcomes at every `compare`, the orders agree with each other, and
+/// neither edit is ever missing from a history.
+///
+/// Outcomes an editor's pair may have: none, `Info` or `Warning` on any operation of either edit, also when `second`
+/// depends on `first` and finds its target gone; then it folds as a no-op with a warning. Never `Error` or `Fatal`: under
+/// the default merge policy `Normal` a replica that receives such an edit after the undo quarantines it and drops it, while
+/// the replica that received it before keeps it. The law refuses both at every `compare`.
+pub async fn assert_undo_keeps_replicas_converged_with_members<A, M, P, Manifest, Build>(channel: &str, manifest: Build, pair: &UndoMergePair<A::Command>, probe: impl Fn(&VcsArtifactApp<A, M>) -> P, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>)
+where
+    A::Command: semio_framework_value::ToValue,
+    A: ArtifactApp + Default,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+    P: PartialEq + std::fmt::Debug,
+    Manifest: std::future::Future<Output = App>,
+    Build: Fn() -> Manifest,
+{
+    let plan: Value = serde_json::from_str(include_str!("../🧫️fixtures/👯️undo-merge/🔣️.json")).expect("the order of events");
+    let mut original_caller = OriginalFixtureCaller::admit().expect("closed original fixture caller admission");
+    let mut original_context = original_caller.context();
+    let cx = &mut original_context;
+    async {
+        let mut agreed = std::collections::HashMap::<String, UndoMergeView<P>>::new();
+        for order in plan["orders"].as_array().expect("orders") {
+            let order_id = order["id"].as_str().expect("order id");
+            let mut built = Vec::with_capacity(2);
+            for side in ["a", "b"] {
+                let actor = plan["actors"][side].as_str().expect("actor").to_string();
+                let mut app = new_registered_app_boxed_with_members::<A, M, _>(manifest(), protocol::ActorId(actor.clone().into()), mounted_policy, identity).await;
+                app.bind_instance_id(meta("local").instance_id).await;
+                let uri = format!("{channel}/{order_id}/{side}");
+                let (near, outbound) = MemoryBackbone::pair(&uri, &uri).await;
+                app.attach_backbone(store::os_store::backbone::Backbones::Memory(near)).await.expect("attach");
+                built.push(UndoMergeReplica { actor, app, outbound });
+            }
+            let Ok(mut replicas) = <[UndoMergeReplica<A, M>; 2]>::try_from(built) else { unreachable!() };
+            let receiver = meta("local").instance_id;
+            for command in &pair.setup {
+                let actor = replicas[0].actor.clone();
+                dispatch_original_fixture_command(&mut *replicas[0].app, command, &meta(&actor), mounted_policy, identity, cx).await.expect("setup applies");
+                settle_registered_typed_operation(&mut *replicas[0].app, receiver, mounted_policy, identity, cx).await.expect("setup publishes");
+            }
+            for step in order["steps"].as_array().expect("steps") {
+                let verb = step["do"].as_str().expect("step");
+                if verb == "compare" {
+                    let name = step["name"].as_str().expect("compare name").to_string();
+                    let a = undo_merge_view(&mut *replicas[0].app, &probe).await;
+                    let b = undo_merge_view(&mut *replicas[1].app, &probe).await;
+                    for row in a.rows.iter().chain(&b.rows) {
+                        assert!(row.2.iter().all(|operation| operation.1 != "Some(Error)" && operation.1 != "Some(Fatal)"), "{order_id}: an edit of {} ends in an error when {name}: {:?}", row.0, row.2);
+                    }
+                    assert_eq!(a, b, "{order_id}: the replicas differ when {name}");
+                    for replica in &replicas {
+                        assert!(a.rows.iter().any(|row| row.0 == replica.actor), "{order_id}: the edit of {} is missing when {name}", replica.actor);
+                    }
+                    match agreed.get(&name) {
+                        Some(other) => assert_eq!(&a, other, "{order_id}: the order of arrival changes what is {name}"),
+                        None => {
+                            agreed.insert(name, a);
+                        }
+                    }
+                    continue;
+                }
+                let at = usize::from(step["at"].as_str() == Some("b"));
+                let actor = replicas[at].actor.clone();
+                match verb {
+                    "first" | "second" => {
+                        let command = if verb == "first" { &pair.first } else { &pair.second };
+                        let before = probe(&*replicas[at].app);
+                        dispatch_original_fixture_command(&mut *replicas[at].app, command, &meta(&actor), mounted_policy, identity, cx).await.expect("the edit applies");
+                        settle_registered_typed_operation(&mut *replicas[at].app, receiver, mounted_policy, identity, cx).await.expect("the edit publishes");
+                        assert!(probe(&*replicas[at].app) != before, "{order_id}: the {verb} edit changes nothing");
+                    }
+                    "undo" | "redo" => settle_history_verb_as(&mut *replicas[at].app, verb, &meta(&actor), receiver, mounted_policy, identity, cx).await,
+                    "receive" => undo_merge_receive(&mut replicas, at, mounted_policy, identity, cx).await,
+                    other => panic!("{order_id}: unknown step {other}"),
+                }
+            }
+            for replica in &mut replicas {
+                replica.app.detach_backbone().await.expect("the replica releases its backbone");
+                close_registered_fixture_app(&mut *replica.app, mounted_policy, cx).expect("registered fixture original close");
+            }
+        }
+    }
+    .await;
+    let fuel = cx.fuel_remaining();
+    drop(original_context);
+    original_caller.retire(fuel).expect("original fixture caller paid terminal retirement");
+}

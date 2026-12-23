@@ -54,11 +54,11 @@ pub fn render(program: &ProgramSnapshot, cfg: &config::ArchitectRegisterWindowCo
         .filter_map(|entity| {
             let id = entity_id_from_json(entity)?;
             let name = entity_name_from_json(entity);
-            Some(BlockListStep {id:id.clone(),title:name.clone(),description:None,target:None,blocks:vec![BlockListBlock {id:format!("{id}-block"),label:name,kind:register.into(),description:None,target:None}]})
+            Some(BlockListStep {id:id.clone(),title:name.clone(),description:None,target:None,block_offset:None,block_count:None,blocks:vec![BlockListBlock {id:format!("{id}-block"),label:name,kind:register.into(),description:None,target:None,required:None,badges:None,preview:None}]})
         })
         .collect();
-    let palette=vec![BlockListPaletteEntry {block_kind:register.into(),label:register.into(),icon_id:"square".into()}];
-    let scene = BlockListScene { steps, palette, selected_id: None, dragging_id: None, domain_id: None };
+    let palette=vec![BlockListPaletteEntry {block_kind:register.into(),label:register.into(),icon_id:"square".into(),group:None}];
+    let scene = BlockListScene { steps, palette, selected_id: None, dragging_id: None, domain_id: None, selected_ids: None, commands: None, row_extent: None, selected_count: None };
     semio_plugin::scene_surface(ARCHITECT_BODY_REGISTER, semio_ui_contract::SurfaceKind::BlockList, &scene, semio_plugin::surface_name(locale, "Register", "Register"), None)
 }
 //#endregion 🔖️Render

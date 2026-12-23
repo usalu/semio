@@ -1,0 +1,335 @@
+{
+  "cases": [
+    {
+      "name": "nothing changed",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "1"
+      },
+      "drift": []
+    },
+    {
+      "name": "an answered question was deleted",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "1",
+        "b": "2"
+      },
+      "drift": [
+        {
+          "questionId": "b",
+          "label": "B",
+          "change": "removed"
+        }
+      ]
+    },
+    {
+      "name": "an unanswered question was deleted",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "1",
+        "b": ""
+      },
+      "drift": []
+    },
+    {
+      "name": "an answered question asks something else",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "single",
+                "options": [
+                  {
+                    "value": "x",
+                    "label": "X"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "single",
+                "options": [
+                  {
+                    "value": "x",
+                    "label": "X"
+                  },
+                  {
+                    "value": "y",
+                    "label": "Y"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "x"
+      },
+      "drift": [
+        {
+          "questionId": "a",
+          "label": "A",
+          "change": "changed"
+        }
+      ]
+    },
+    {
+      "name": "a description change asks the same",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text",
+                "description": "help"
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "1"
+      },
+      "drift": []
+    },
+    {
+      "name": "a new question appeared",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "a": "1"
+      },
+      "drift": [
+        {
+          "questionId": "c",
+          "label": "C",
+          "change": "added"
+        }
+      ]
+    },
+    {
+      "name": "an answered question is now hidden",
+      "seen": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "current": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "text",
+                "condition": {
+                  "kind": "const",
+                  "value": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "values": {
+        "b": "2"
+      },
+      "drift": [
+        {
+          "questionId": "b",
+          "label": "B",
+          "change": "removed"
+        }
+      ]
+    }
+  ]
+}

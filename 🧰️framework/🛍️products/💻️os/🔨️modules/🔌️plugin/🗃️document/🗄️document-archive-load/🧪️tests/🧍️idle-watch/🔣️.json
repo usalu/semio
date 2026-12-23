@@ -1,0 +1,7 @@
+{
+  "comment": "🧍️ Each turn gives the clock and the cursor after it; `faults` says whether the load faults on that turn.",
+  "runs": [
+    { "id": "burning-fuel-without-moving-faults", "turns": [ { "at": 0, "cursor": 1, "faults": false }, { "at": 29999999, "cursor": 1, "faults": false }, { "at": 30000000, "cursor": 1, "faults": true } ] },
+    { "id": "a-moved-cursor-restarts-the-wait", "turns": [ { "at": 0, "cursor": 1, "faults": false }, { "at": 29000000, "cursor": 2, "faults": false }, { "at": 58000000, "cursor": 2, "faults": false }, { "at": 59000000, "cursor": 2, "faults": true } ] }
+  ]
+}

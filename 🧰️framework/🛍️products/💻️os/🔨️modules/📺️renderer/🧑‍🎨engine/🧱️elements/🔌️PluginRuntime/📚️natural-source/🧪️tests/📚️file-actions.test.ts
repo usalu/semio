@@ -23,6 +23,22 @@ describe("file-taking actions", () => {
     expect(notices).toEqual(["import-size-limit big.pdf 10", "action-file-failed a.png undefined"]);
   });
 
+  it("sends several files as one operation, bytes joined and listed in order, and names each it leaves out", async () => {
+    const send = vi.fn(async () => {});
+    const notices: string[] = [];
+    await sendNaturalFilesToActionV1({
+      spec: { accept: [".png", ".svg"], mediaType: "application/octet-stream", maximumBytes: 10, maximumCount: 4 }, actionId: "importImage", args: new Uint8Array(), batchArgs: (files) => encodePackValue({ files }), instanceId: 4, send, word: (told) => ({ text: told.code, kind: "info", code: told.code }), show: () => {},
+      files: [new File(["abcd"], "a.png", { type: "image/png" }), new File(["x"], "notes.txt"), new File(["123456789"], "big.png"), new File(["efg"], "b.bin", { type: "image/svg+xml" })],
+      track: () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }),
+      notify: (notice, name) => notices.push(`${notice} ${name}`), current: () => true,
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    const [, declaration, action, file] = send.mock.calls[0] as unknown as [number, { extension: string }, { args: Uint8Array }, Blob];
+    expect([declaration.extension, file.size]).toEqual([".png", 7]);
+    expect(action.args).toEqual(encodePackValue({ files: [{ name: "a.png", mediaType: "image/png", byteLength: 4 }, { name: "b.bin", mediaType: "image/svg+xml", byteLength: 3 }] }));
+    expect(notices).toEqual(["action-file-failed notes.txt", "import-size-limit big.png"]);
+  });
+
   it("tells a success notice and a refusal through the shell's notice words", async () => {
     const packed = (code: string) => encodePackValue({ code, severity: "warning", params: { name: "a" } }) as Uint8Array;
     const shown: string[] = [];

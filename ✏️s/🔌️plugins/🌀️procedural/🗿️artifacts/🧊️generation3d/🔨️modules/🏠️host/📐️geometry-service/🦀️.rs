@@ -102,7 +102,7 @@ impl GeometryHost {
     }
 }
 
-/// 📥️ A geometry request: the snapshot stated in full, or the artifact document the gateway binds; optionally the selected generation whose values override the sliders.
+/// 📥️ A geometry request: the snapshot stated in full, or none when the gateway binds the artifact's snapshot pack beside it; optionally the selected generation whose values override the sliders.
 #[derive(Clone, Debug, ToValue, FromValue)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GeometryRequest {
@@ -114,15 +114,15 @@ pub struct GeometryRequest {
 
 impl GeometryRequest {
     /// 📸️ The snapshot this request evaluates, with the selected generation applied; ownership moves to the caller.
-    pub fn into_snapshot(self, document: Option<&[u8]>) -> Result<Generation3dSnapshot, String> {
+    pub fn into_snapshot(self, document: Option<&[u8]>) -> Result<Generation3dSnapshot, ArtifactInferenceExecutionError> {
         let mut snapshot = match (self.snapshot, document) {
             (Some(snapshot), None) => snapshot,
-            (None, Some(pack)) => <Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).map_err(|error| format!("artifact-document-decode:{error:?}"))?,
+            (None, Some(pack)) => <Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).map_err(|error| ArtifactInferenceExecutionError::new("generation3d.geometry.document", format!("{error:?}")))?,
             (Some(snapshot), Some(_)) => {
                 snapshot.retire_cold();
-                return Err("state exactly one of `snapshot` and `document`".into());
+                return Err(invalid("state `snapshot` or name the artifact, not both"));
             }
-            (None, None) => return Err("state `snapshot`, or name the artifact so `document` is bound".into()),
+            (None, None) => return Err(ArtifactInferenceExecutionError::new("artifact-inference.document-missing", "state `snapshot`, or name the artifact with `artifactId`")),
         };
         if let Some(selected) = self.generation.as_deref() {
             let patched = generation_host_snapshot_for(&snapshot.host_snapshot, snapshot.generation.as_state(), Some(selected));
@@ -195,7 +195,7 @@ fn result_of(engine: &GeometryEngine, step: &EngineStep, digest: &str) -> Geomet
         .evaluations()
         .map(|(id, evaluation)| {
             let record = Generation3dWidgetRecord::of(evaluation);
-            GeometryWidgetResult { id: id.clone(), dep: engine.dependency_hash(id).unwrap_or_default(), quality: record.quality, fault: record.fault, outputs: record.outputs }
+            GeometryWidgetResult { id: id.clone(), dep: engine.dependency_hash(id).unwrap_or_default(), quality: record.quality, fault: record.fault, outputs: record.outputs, notices: record.notices }
         })
         .collect();
     widgets.sort_unstable_by(|left, right| left.id.cmp(&right.id));
@@ -274,7 +274,7 @@ fn infer_geometry(request: &ArtifactInferenceExecutionRequest<'_>, context: &dyn
                     }
                     let text=std::str::from_utf8(request.canonical_payload).map_err(|error|invalid(error.to_string()))?;
                     let parsed:GeometryRequest=semio_framework_pack_json::from_json_str(text,semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error|invalid(error.to_string()))?;
-                    let snapshot=parsed.into_snapshot(document).map_err(invalid)?;
+                    let snapshot=parsed.into_snapshot(document)?;
                     host.checkpoint_published.set(false);
                     **admission=Some(EngineAdmission::new(digest.clone(),snapshot,mode,request.cancellation_id.to_string()));
                 }
@@ -304,11 +304,23 @@ fn infer_geometry(request: &ArtifactInferenceExecutionRequest<'_>, context: &dyn
             Some(WireArtifactInferenceDiagnostic { code: fault.code.clone(), message: fault.en.clone(), severity: "error".to_string(), parameters })
         })
         .collect();
+    let invalid_widgets = !diagnostics.is_empty();
+    let diagnostics: Vec<WireArtifactInferenceDiagnostic> = diagnostics
+        .into_iter()
+        .chain(result.widgets.iter().flat_map(|widget| {
+            widget.notices.iter().map(|notice| WireArtifactInferenceDiagnostic {
+                code: notice.code.as_str().to_string(),
+                message: notice.text.en.clone(),
+                severity: "warning".to_string(),
+                parameters: BTreeMap::from([("widget".to_string(), widget.id.clone()), ("de".to_string(), notice.text.de.clone())]),
+            })
+        }))
+        .collect();
     let quality = quality_name(weakest(result.widgets.iter().map(|widget| widget.quality)));
     Ok(ArtifactInferenceExecution {
         retirement_progress: receipt_since(before, cx.retained_progress()),
         canonical_payload: Some(semio_framework_pack_json::to_json_string(&result).into_bytes()),
-        validity: if diagnostics.is_empty() { "valid" } else { "invalid" }.to_string(),
+        validity: if invalid_widgets { "invalid" } else { "valid" }.to_string(),
         diagnostics,
         quality,
         complete: step.done,

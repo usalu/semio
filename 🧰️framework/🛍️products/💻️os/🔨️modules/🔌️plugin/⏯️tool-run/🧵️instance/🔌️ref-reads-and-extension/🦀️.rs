@@ -106,6 +106,9 @@ impl InstanceExtension for ToolRunExtension {
         if cx.retained_progress() != before {
             if !ctx.tool_runs.has_original_receipt() {
                 let progress = cx.fresh_retained_progress_since(before, reserved_before)?;
+                if (!progress.fits(*retained) || retained.maximum_depth == 0) && semio_framework_job::runtime_diagnostics_enabled() {
+                    eprintln!("tool run receipt exceeds the turn's opening quote: progress {progress:?} quote {retained:?} now {}", cx.retained_axes_text());
+                }
                 ctx.tool_runs.retain_original_receipt(*retained, progress)?;
             }
             return Ok(true);
@@ -118,8 +121,9 @@ impl InstanceExtension for ToolRunExtension {
             return None;
         }
         let (registry, locale) = (&ctx.tools.registry, view_state.locale);
-        let ready_tool = [view_state.active_utility_id.as_deref(), view_state.active_tool_id.as_deref()].into_iter().flatten().find(|tool_id| registry.tool_run(tool_id).is_some());
-        Some(ctx.tool_runs.panel(registry.controller_id(), locale, ready_tool, |tool_id| registry.tool_run(tool_id).map(|(label, _)| label.resolve(Terminology::Native, locale).to_string())))
+        let ready_tool = tool_run_ready_tool(view_state.active_utility_id.as_deref(), view_state.active_tool_id.as_deref(), &registry.tool_run_ids());
+        let blocked = ready_tool.and_then(|tool_id| A::tool_run_blocker(tool_id, ctx.stores.store.snapshot_ref())).map(|reason| reason.resolve(Terminology::Native, locale).to_string());
+        Some(ctx.tool_runs.panel(registry.controller_id(), locale, ready_tool, blocked.as_deref(), |tool_id| registry.tool_run(tool_id).map(|(label, _)| label.resolve(Terminology::Native, locale).to_string())))
     }
 
     fn after_app_render<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension>(ctx: &mut ExtensionCtx<'_, A, M, X>, body_key: &str, view_state: &ViewModel) -> Result<(), Fault> {

@@ -23,12 +23,13 @@ export function isActivatedOnDemand(entry: { readonly activationEvents?: readonl
  * (a launch that hosts every plugin at once, e.g. a shell/studio session), or the absence of a primary
  * id, passes the full registry through unchanged.
  */
-export function expandPluginRegistry(plugins: readonly PluginRegistryEntry[], primaryPluginId?: string, hostMode = false): readonly PluginRegistryEntry[] {
-  if (hostMode || !primaryPluginId) return plugins;
+export function expandPluginRegistry(plugins: readonly PluginRegistryEntry[], primaryPluginId?: string | readonly string[], hostMode = false): readonly PluginRegistryEntry[] {
+  if (hostMode || !primaryPluginId?.length) return plugins;
+  const primaries = new Set(typeof primaryPluginId === "string" ? [primaryPluginId] : primaryPluginId);
   const byId = new Map(plugins.map((entry) => [entry.pluginId, entry] as const));
-  const primaryEntries = plugins.filter((entry) => entry.pluginId === primaryPluginId);
+  const primaryEntries = plugins.filter((entry) => primaries.has(entry.pluginId));
   const consumes = new Set(primaryEntries.flatMap((entry) => entry.consumes ?? []));
-  const contributorEntries = plugins.filter((entry) => entry.pluginId !== primaryPluginId && !isActivatedOnDemand(entry) && (entry.contributes ?? []).some((tag) => consumes.has(tag)));
+  const contributorEntries = plugins.filter((entry) => !primaries.has(entry.pluginId) && !isActivatedOnDemand(entry) && (entry.contributes ?? []).some((tag) => consumes.has(tag)));
   const selected = new Map<string, PluginRegistryEntry>();
   const queue: PluginRegistryEntry[] = [...primaryEntries, ...contributorEntries];
   for (const entry of queue) selected.set(entry.pluginId, entry);

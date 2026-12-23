@@ -40,6 +40,7 @@
   },
   "$defs": {
     "GisMapBounds": {
+      "description": "Geographic bounding box; lonMin greater than lonMax means the box crosses the antimeridian (RFC 7946 §5.2).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -50,16 +51,24 @@
       ],
       "properties": {
         "lonMin": {
-          "type": "number"
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
         },
         "lonMax": {
-          "type": "number"
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
         },
         "latMin": {
-          "type": "number"
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
         },
         "latMax": {
-          "type": "number"
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
         }
       }
     }

@@ -42,6 +42,8 @@ semio-s-artifact-stdio-las-snapshot = { path = "../../📸️snapshot/📦️pac
 serde_json = { workspace = true }
 
 [dev-dependencies]
+las = "0.11"
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

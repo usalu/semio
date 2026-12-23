@@ -13,6 +13,7 @@
     "s.stdio.dxf",
     "s.stdio.gif",
     "s.stdio.gltf",
+    "s.stdio.html",
     "s.stdio.ifc",
     "s.stdio.jpg",
     "s.stdio.json",
@@ -29,8 +30,10 @@
     "s.stdio.stl",
     "s.stdio.svg",
     "s.stdio.tiff",
+    "s.stdio.tsv",
     "s.stdio.txt",
     "s.stdio.wav",
+    "s.stdio.xlsx",
     "s.stdio.xml",
     "s.stdio.zip"
   ],

@@ -38,7 +38,7 @@ async fn the_mounted_editor_analyzes_and_downloads_both_ifc_dialects() {
             let command = BimModelApp::command_from_action("exportModel", &mut Some(arguments), &mut None).expect("export action");
             let result = dispatch(&mut app, command).await;
             assert!(!result.edited_document());
-            let [Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }] = result.requested_effects.as_slice() else {
+            let [Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }, Effect::Notify { .. }] = result.requested_effects.as_slice() else {
                 panic!("expected the mounted IFC download: {:?}", result.requested_effects);
             };
             assert!(filename.ends_with(".ifc"));

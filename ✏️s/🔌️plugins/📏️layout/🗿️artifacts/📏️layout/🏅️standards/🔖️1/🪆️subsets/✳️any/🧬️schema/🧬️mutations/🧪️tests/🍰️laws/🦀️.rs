@@ -19,6 +19,8 @@ mod post_fixture;
 mod unit;
 #[path = "../🔬️kinds-catalog/🦀️.rs"]
 mod kinds_catalog;
+#[path = "../🧾️parity/🦀️.rs"]
+mod parity;
 #[path = "../✅️validation/🦀️.rs"]
 mod validation;
 #[path = "../🕸️graph/🦀️.rs"]

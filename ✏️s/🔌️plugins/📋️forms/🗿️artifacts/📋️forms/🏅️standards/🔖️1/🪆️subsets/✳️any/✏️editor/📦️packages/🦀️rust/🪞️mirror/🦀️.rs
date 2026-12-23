@@ -82,6 +82,13 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod import_table_file {
+                pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::import_table_file::*;
+                #[cfg(test)]
+                #[path = "../../../🎮️commands/📥️import-table-file/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod export_snapshot {
                 pub use semio_s_artifact_forms_forms_commands::editor::forms::commands::export_snapshot::*;
                 #[cfg(test)]

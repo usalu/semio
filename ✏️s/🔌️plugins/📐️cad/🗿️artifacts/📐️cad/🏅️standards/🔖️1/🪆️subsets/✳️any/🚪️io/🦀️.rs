@@ -6,6 +6,9 @@ extern crate semio_os_kernel as store;
 
 pub use semio_s_artifact_cad_cad_spatial_archive as spatial;
 
+#[path = "🕸️hubs/🦀️.rs"]
+pub mod hubs;
+
 //#region 🧩️Modules
 #[path = "."]
 pub mod import {
@@ -51,11 +54,11 @@ pub mod export {
 }
 //#endregion 🧩️Modules
 
-pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json"]
+pub fn import_stdio_kinds() -> Vec<&'static str> {
+    semio_s_artifact_cad_cad_model::snapshot::cad_import_stdio_kinds()
 }
-pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json"]
+pub fn export_stdio_kinds() -> Vec<&'static str> {
+    semio_s_artifact_cad_cad_model::snapshot::cad_export_stdio_kinds()
 }
 pub fn cad_to_wire(from: &semio_s_artifact_cad_cad_model::snapshot::CadSnapshot) -> Vec<u8> {
     pack::snapshot::ArtifactPack::encode_pack(from)
@@ -187,19 +190,19 @@ pub mod io_registry {
 // to stdio's real semio/mesh + semio/brep codecs is io by definition (rule 5), not artifact-engine
 // compute.
 use semio_framework_value::DslValue;
-use semio_framework::mesh_io::MeshImporter;
 use semio_plugin::{ArtifactDeserializer, ArtifactSerializer};
-use semio_s_artifact_stdio_obj::standards::v3_0::engine::encode_obj;
+use semio_s_artifact_cad_cad_model::snapshot::{cad_format_of_id, CadExportFidelity, CAD_TESSELLATION_TOLERANCE};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_brep_export::serializers::artifacts::step::v_ap214::any::SemioBrepToStep;
 use semio_s_artifact_stdio_semio_brep_import::deserializers::artifacts::step::v_ap214::any::SemioBrepFromStep;
-use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
+use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, AUTOMATIC_WELD};
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
 #[cfg(test)]
-use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf;
-use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::obj::v3_0::any::SemioMeshToObj;
-use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::stl::v_ascii::any::SemioMeshToStl;
+use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf as SemioMeshToGltfLaw;
+use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf;
+use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::stl::v_ascii::any::SemioMeshToStl;
 use semio_s_artifact_stdio_contract::part21::{parse_part21, write_part21};
 use semio_s_artifact_stdio_step::StepSnapshot;
 use semio_s_artifact_stdio_stl::standards::v_ascii::engine::encode_stl_binary;
@@ -210,55 +213,9 @@ pub struct CadSolidExport {
     pub data: DslValue,
     pub mime_type: String,
     pub encoding: Option<String>,
-}
-
-// 🌉️ Ticket 26/08/11/SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT W6: the
-// deprecated framework format-enum layer is retired in favor of the plain `"s.stdio.<format>"`
-// dialect id strings used throughout this ticket's io_dispatch/Dialect machinery.
-pub const CAD_SOLID_EXPORT_DIALECT_OBJ: &str = "s.stdio.obj";
-pub const CAD_SOLID_EXPORT_DIALECT_STL: &str = "s.stdio.stl";
-pub const CAD_SOLID_EXPORT_DIALECT_STEP: &str = "s.stdio.step";
-pub const CAD_SOLID_EXPORT_DIALECT_GLTF: &str = "s.stdio.gltf";
-pub const CAD_SOLID_EXPORT_DIALECT_DWG: &str = "s.stdio.dwg";
-
-/// 🧾️ One native-geometry export format: the single row the app manifest's format choice, the command's mapping, the downloaded file name, its media type and its payload encoding are all read from, so they cannot drift.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CadSolidExportFormat {
-    pub id: &'static str,
-    pub dialect: &'static str,
-    pub extension: &'static str,
-    pub mime_type: &'static str,
-    pub binary: bool,
-    pub label: &'static str,
-}
-
-/// 🧾️ Every native-geometry export format in the order the format choice offers it, the first being the default.
-pub static CAD_SOLID_EXPORT_FORMATS: [CadSolidExportFormat; 5] = [
-    CadSolidExportFormat { id: "step", dialect: CAD_SOLID_EXPORT_DIALECT_STEP, extension: "step", mime_type: "model/step", binary: false, label: "STEP" },
-    CadSolidExportFormat { id: "obj", dialect: CAD_SOLID_EXPORT_DIALECT_OBJ, extension: "obj", mime_type: "model/obj", binary: false, label: "OBJ" },
-    CadSolidExportFormat { id: "stl", dialect: CAD_SOLID_EXPORT_DIALECT_STL, extension: "stl", mime_type: "model/stl", binary: true, label: "STL" },
-    CadSolidExportFormat { id: "gltf", dialect: CAD_SOLID_EXPORT_DIALECT_GLTF, extension: "gltf", mime_type: "model/gltf+json", binary: false, label: "glTF" },
-    CadSolidExportFormat { id: "dwg", dialect: CAD_SOLID_EXPORT_DIALECT_DWG, extension: "dwg", mime_type: "image/vnd.dwg", binary: true, label: "DWG" },
-];
-
-/// 🧾️ The export format a choice id such as `"gltf"` names; `None` for an id the table does not hold.
-pub fn cad_solid_export_format_of_id(id: &str) -> Option<&'static CadSolidExportFormat> {
-    CAD_SOLID_EXPORT_FORMATS.iter().find(|format| format.id == id)
-}
-
-/// 🧾️ The export format a `s.stdio.<format>` dialect id names; `None` for a dialect the table does not hold.
-pub fn cad_solid_export_format_of_dialect(dialect_id: &str) -> Option<&'static CadSolidExportFormat> {
-    CAD_SOLID_EXPORT_FORMATS.iter().find(|format| format.dialect == dialect_id)
-}
-
-/// 🧾️ File extension for a `s.stdio.<format>` dialect id, as used in `export_solids_as`'s downloaded filename.
-fn cad_solid_export_extension(dialect_id: &str) -> Option<&'static str> {
-    cad_solid_export_format_of_dialect(dialect_id).map(|format| format.extension)
-}
-
-/// 📎️ MIME type for a `s.stdio.<format>` dialect id.
-fn cad_solid_export_mime_type(dialect_id: &str) -> Option<&'static str> {
-    cad_solid_export_format_of_dialect(dialect_id).map(|format| format.mime_type)
+    pub fidelity: CadExportFidelity,
+    /// 〰️ Curves the chosen format cannot hold and the file therefore lacks.
+    pub omitted_curves: usize,
 }
 
 /// 🌉️ Tessellates every solid in `solids` (via the live kernel) into one `SemioMeshSnapshot` —
@@ -301,62 +258,43 @@ fn step_text_from_semio_brep_snapshot(brep: &SemioBrepSnapshot) -> Option<String
     Some(write_part21(&step_snapshot.to_part21_document()))
 }
 
-/// 📤️ Encodes `solids` for `format`, routed through stdio's real semio-subset codecs
-/// instead of a local hand-rolled encoder: OBJ/STL tessellate `solids` (via the live kernel) into
-/// a `semio/mesh` snapshot and call stdio's own `SemioMeshToObj`/`SemioMeshToStl` + text/binary
-/// grammar encoders; STEP still SOURCES its geometry from the framework brep kernel's native
-/// `export_step` (the STEP owner’s AP214 writer — a real, working, geometry-exact encoder that
-/// lives one layer below this plugin, not ad-hoc plugin-level codec duplication) but the BYTES
-/// actually returned now come from re-encoding that text through a real `semio/brep` round trip
-/// (`StepSnapshot` → `SemioBrepFromStep` → `SemioBrepToStep` → `StepSnapshot` → Part-21 text),
-/// which both validates the kernel's output against stdio's AP214 entity-graph walk and produces
-/// the export from the SAME codec stdio/semio uses everywhere else. STL is base64-wrapped since it
-/// is a binary format, OBJ/STEP stay UTF-8 text. glTF (self-contained JSON with its buffer as a data URI) and DWG (base64-wrapped binary) tessellate the same way and are written by stdio's single `encode_mesh` writer.
-pub fn export_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], format: &str, stem: &str) -> Option<CadSolidExport> {
-    let extension = cad_solid_export_extension(format)?;
-    let filename = format!("{stem}.{extension}");
-    let mime_type = cad_solid_export_mime_type(format)?.to_string();
+/// 📤️ Encodes `solids` as the CAD format `format_id` of `CAD_FORMATS`. STEP keeps exact solids and curves: it is the BREP
+/// STEP owner's AP214 writer, round-tripped through `semio/brep` when the set holds no wire. Every other format carries
+/// triangles within [`CAD_TESSELLATION_TOLERANCE`], written by stdio's single mesh writers; curves cannot be held there and
+/// are counted in [`CadSolidExport::omitted_curves`]. `None` for an id that is not a solid export (`json` is the model
+/// space document) or when nothing is left to write.
+pub fn export_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], format_id: &str, stem: &str) -> Option<CadSolidExport> {
+    let format = cad_format_of_id(format_id)?;
+    let fidelity = format.export?;
     let (curves, surfaced): (Vec<GeometryHandle>, Vec<GeometryHandle>) = solids.iter().cloned().partition(|shape| kernel.wire_edge_ids(shape).is_ok());
-    if format == CAD_SOLID_EXPORT_DIALECT_STEP && !curves.is_empty() {
-        let text = semio_s_artifact_stdio_step::geometry::export_step(kernel, solids).ok()?;
-        return Some(CadSolidExport { filename, data: DslValue::String(text), mime_type, encoding: None });
+    let filename = format!("{stem}.{}", format.extensions[0]);
+    let export = |bytes: Vec<u8>, omitted_curves: usize| {
+        let (data, encoding) = if format.binary { (base64_codec::base64_standard_encode(bytes), Some("base64".to_string())) } else { (String::from_utf8(bytes).ok()?, None) };
+        Some(CadSolidExport { filename: filename.clone(), data: DslValue::String(data), mime_type: format.mime_type.into(), encoding, fidelity, omitted_curves })
+    };
+    if format.id == "step" {
+        let shapes = if curves.is_empty() { surfaced.as_slice() } else { solids };
+        if shapes.is_empty() {
+            return None;
+        }
+        let kernel_text = semio_s_artifact_stdio_step::geometry::export_step(kernel, shapes).ok()?;
+        let text = if curves.is_empty() { step_text_from_semio_brep_snapshot(&semio_brep_snapshot_from_step_text(&kernel_text)?)? } else { kernel_text };
+        return export(text.into_bytes(), 0);
     }
-    let solids = surfaced.as_slice();
-    if solids.is_empty() {
-        return None;
-    }
-    match format {
-        CAD_SOLID_EXPORT_DIALECT_OBJ => {
-            let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;
-            let obj_snapshot = ::semio_framework_async::poll::resolve_ready(SemioMeshToObj::serialize(&mesh_snapshot)).ok()?;
-            let text = encode_obj(&obj_snapshot);
-            Some(CadSolidExport { filename, data: DslValue::String(text), mime_type, encoding: None })
-        }
-        CAD_SOLID_EXPORT_DIALECT_STL => {
-            let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;
-            let stl_snapshot = ::semio_framework_async::poll::resolve_ready(SemioMeshToStl::serialize(&mesh_snapshot)).ok()?;
-            let bytes = encode_stl_binary(&stl_snapshot);
-            let encoded = base64_codec::base64_standard_encode(bytes);
-            Some(CadSolidExport { filename, data: DslValue::String(encoded), mime_type, encoding: Some("base64".into()) })
-        }
-        CAD_SOLID_EXPORT_DIALECT_STEP => {
-            let kernel_text = semio_s_artifact_stdio_step::geometry::export_step(kernel, solids).ok()?;
-            let brep_snapshot = semio_brep_snapshot_from_step_text(&kernel_text)?;
-            let text = step_text_from_semio_brep_snapshot(&brep_snapshot)?;
-            Some(CadSolidExport { filename, data: DslValue::String(text), mime_type, encoding: None })
-        }
-        CAD_SOLID_EXPORT_DIALECT_GLTF => {
-            let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;
-            let bytes = semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh_snapshot, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Gltf).ok()?;
-            Some(CadSolidExport { filename, data: DslValue::String(String::from_utf8(bytes).ok()?), mime_type, encoding: None })
-        }
-        CAD_SOLID_EXPORT_DIALECT_DWG => {
-            let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;
-            let bytes = semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh_snapshot, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Dwg).ok()?;
-            Some(CadSolidExport { filename, data: DslValue::String(base64_codec::base64_standard_encode(bytes)), mime_type, encoding: Some("base64".into()) })
-        }
-        _ => None,
-    }
+    let mesh = semio_mesh_snapshot_from_solids(kernel, &surfaced, CAD_TESSELLATION_TOLERANCE)?;
+    let encode = |format| semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh, format).ok();
+    let bytes = match format.id {
+        "gltf" => encode(SemioMeshFormat::Gltf)?,
+        "glb" => semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(&::semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh)).ok()?).ok()?,
+        "obj" => encode(SemioMeshFormat::Obj)?,
+        "stl" => encode_stl_binary(&::semio_framework_async::poll::resolve_ready(SemioMeshToStl::serialize(&mesh)).ok()?),
+        "ply" => encode(SemioMeshFormat::Ply)?,
+        "dwg" => encode(SemioMeshFormat::Dwg)?,
+        "dxf" => encode(SemioMeshFormat::Dxf)?,
+        "png" => encode(SemioMeshFormat::Png)?,
+        _ => return None,
+    };
+    export(bytes, curves.len())
 }
 //#endregion 🌉️SolidExport
 
@@ -390,7 +328,7 @@ pub fn cad_file_text_from_payload(payload: &DslValue) -> Option<std::borrow::Cow
 /// 🧊️ Imports actual STEP topology and transfers its owned snapshot with the model element.
 pub fn import_step_object(text: &str) -> Option<CadImportedObject> {
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle = semio_s_artifact_stdio_step::geometry::import_step(&mut kernel, text).ok()?.into_iter().next()?;
+    let (handle, _adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(&mut kernel, text).ok()?;
     Some(model_element_from_solid_handle(&kernel, "object-step", handle))
 }
 
@@ -398,25 +336,28 @@ pub fn import_step_object(text: &str) -> Option<CadImportedObject> {
 /// `import_step_object`'s doc comment for the returned shape's rationale.
 pub fn import_obj_object(text: &str) -> Option<CadImportedObject> {
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle = kernel.import_obj(text, 0.01).ok()?;
+    let handle = kernel.import_obj(text, AUTOMATIC_WELD).ok()?;
     Some(model_element_from_solid_handle(&kernel, "object-obj", handle))
 }
 
 /// 🧊️ Imports an STL payload into the shared kernel as a new `SemioModelElement`.
 pub fn import_stl_object(bytes: &[u8]) -> Option<CadImportedObject> {
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle = kernel.import_stl(bytes, 0.01).ok()?;
+    let handle = kernel.import_stl(bytes, AUTOMATIC_WELD).ok()?;
     Some(model_element_from_solid_handle(&kernel, "object-stl", handle))
 }
 
-/// 🧊️ Imports a GLB payload by decoding it to a tessellated mesh (via the shared
-/// `MeshImporter` codec) and re-importing that mesh into the kernel as a solid, matching the
-/// DWG-derived import path since GLB carries no exact B-Rep to preserve.
-pub fn import_glb_object(bytes: &[u8]) -> Option<CadImportedObject> {
-    let mesh = semio_framework::mesh_io::GlbImporter.import(bytes).ok()?;
+/// 🧊️ Imports a triangle-mesh file (glTF, GLB, PLY, DXF 3D faces) as one faceted solid: stdio's mesh reader, then the same
+/// OBJ bridge into the kernel as `import_obj_object`. A mesh without triangles, or one the kernel refuses, is `None`.
+pub fn import_mesh_object(format: SemioMeshFormat, kind: &str, bytes: &[u8]) -> Option<CadImportedObject> {
+    let mesh = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(bytes, format).ok()?;
+    if mesh.meshes.iter().all(|mesh| mesh.primitives.iter().all(|primitive| primitive.positions.is_empty())) {
+        return None;
+    }
+    let text = String::from_utf8(semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh, SemioMeshFormat::Obj).ok()?).ok()?;
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
-    let handle_id = mesh_to_obj_text_for_import(&mesh).and_then(|text| kernel.import_obj(&text, 0.01).ok())?;
-    Some(model_element_from_solid_handle(&kernel, "object-glb", handle_id))
+    let handle = kernel.import_obj(&text, AUTOMATIC_WELD).ok()?;
+    Some(model_element_from_solid_handle(&kernel, kind, handle))
 }
 
 /// 🌉️ Transfers actual topology out of the importer before its local kernel is dropped.
@@ -434,32 +375,11 @@ pub struct CadImportedObject {
     pub geometry: SemioBrepSnapshot,
 }
 
-/// 🌉️ Same OBJ-text bridge `cad_object_from_mesh` used before this wave's rewrite (reused, not
-/// reimplemented) — factored out so `import_glb_object` can mint a kernel handle without going
-/// through the geometry-import module's now-`pub(crate)`-only `CadObject`.
-fn mesh_to_obj_text_for_import(mesh: &semio_plugin::MeshData) -> Option<String> {
-    let snapshot = semio_s_artifact_cad_cad_model::geometry::semio_mesh_snapshot_from_mesh_data(mesh)?;
-    let obj_snapshot = ::semio_framework_async::poll::resolve_ready(SemioMeshToObj::serialize(&snapshot)).ok()?;
-    Some(encode_obj(&obj_snapshot))
-}
-
 /// 🗂️ Routes a `requestFileOpen` payload to the matching native-geometry import by the
 /// picked file's extension; returns `None` for anything else so the caller can fall back to the
 /// spatial-JSON document path.
 pub fn import_cad_object_by_extension(name: &str, payload: &DslValue) -> Option<CadImportedObject> {
-    if name.ends_with(".stp") || name.ends_with(".step") {
-        return import_step_object(&cad_file_text_from_payload(payload)?);
-    }
-    if name.ends_with(".obj") {
-        return import_obj_object(&cad_file_text_from_payload(payload)?);
-    }
-    if name.ends_with(".stl") {
-        return import_stl_object(&cad_file_bytes_from_payload(payload)?);
-    }
-    if name.ends_with(".glb") {
-        return import_glb_object(&cad_file_bytes_from_payload(payload)?);
-    }
-    None
+    import_admission::decode_cad_import_object(import_admission::CadImportFormat::of_name(name)?, payload).ok()
 }
 
 /// 🗂️ Routes a `requestFileOpen` payload whose picked file's extension is a drawing format to a whole CAD document: a `.dwg` is decoded by stdio's DWG reader and each non-empty layer becomes a real object of the document ([`cad_document_from_dwg`]). `None` when `name` is not a drawing file or carries no readable payload bytes.
@@ -638,6 +558,10 @@ pub fn cad_document_from_mesh(mesh: &semio_plugin::MeshData) -> Result<semio_fra
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+#[path = "🧪️tests/🔮️third-party-readers/🦀️.rs"]
+mod third_party_reader_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️dwg-import/🦀️.rs"]

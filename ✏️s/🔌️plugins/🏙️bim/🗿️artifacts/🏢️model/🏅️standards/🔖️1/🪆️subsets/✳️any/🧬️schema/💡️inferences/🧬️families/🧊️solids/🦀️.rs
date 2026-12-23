@@ -7,7 +7,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::infe
 use crate::standards::v1::subsets::any::schema::inferences::families::FamilySolidMesh;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{SolidBounds, SolidPoint};
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::profile::CHORD_TOLERANCE;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ExprPoint, ParametricProfile, SolidAxis, SolidShape};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ExprPoint, ParametricProfile, SolidAxis, SolidShape, Point3};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{FamilySolid, ModelSnapshot};
 use semio_framework_expression::{evaluate, parse, Kind, Value};
 use semio_framework_geometry::bulge::BulgeSeg;
@@ -132,6 +132,25 @@ fn flat(rows: &[[f64; 3]]) -> Vec<f64> {
     rows.iter().flatten().copied().collect()
 }
 
+/// 🔺️ The flat-shaded triangle mesh of literal points: every triangle owns its corners and its normal; a triangle of zero area is left out.
+fn faceted(points: &[Point3], indices: &[u32]) -> TriMesh {
+    let mut mesh = TriMesh::new();
+    for corners in indices.chunks_exact(3) {
+        let [a, b, c] = [corners[0], corners[1], corners[2]].map(|index| points[index as usize]);
+        let (u, v) = ([b.x - a.x, b.y - a.y, b.z - a.z], [c.x - a.x, c.y - a.y, c.z - a.z]);
+        let normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        let length = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
+        if length <= 1e-18 {
+            continue;
+        }
+        let first = mesh.positions.len() as u32;
+        mesh.positions.extend([[a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z]]);
+        mesh.normals.extend([normal.map(|value| value / length); 3]);
+        mesh.indices.push([first, first + 1, first + 2]);
+    }
+    mesh
+}
+
 fn mesh_of(name: &str, material: String, visible: bool, mesh: &TriMesh) -> FamilySolidMesh {
     let bounds = mesh.bounds().map_or_else(SolidBounds::default, |(lo, hi)| SolidBounds { min: SolidPoint { x: lo[0], y: lo[1], z: lo[2] }, max: SolidPoint { x: hi[0], y: hi[1], z: hi[2] } });
     FamilySolidMesh { name: name.to_string(), material, visible, positions: flat(&mesh.positions), normals: flat(&mesh.normals), indices: mesh.indices.iter().flatten().copied().collect(), bounds, volume: mesh.volume(), area: mesh.surface_area() }
@@ -197,6 +216,15 @@ pub fn evaluate_solid(id: &str, solid: &FamilySolid, env: &BTreeMap<String, Valu
                     }
                 }
                 _ => None,
+            }
+        }
+        SolidShape::Mesh { points, indices } => {
+            let count = points.len() as u32;
+            if indices.is_empty() || indices.len() % 3 != 0 || indices.iter().any(|&index| index >= count) {
+                cx.outline("indices", "a mesh needs triangles that index its points");
+                None
+            } else {
+                Some(faceted(points, indices))
             }
         }
         SolidShape::Revolution { profile, axis, angle } => {

@@ -75,6 +75,7 @@ pub mod editor {
         #[path = "."]
         pub mod commands {
             pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::connection;
+            pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::media;
             #[path = "."]
             pub mod example {
                 pub use semio_s_artifact_sequence_sequence_tests::editor::sequence::commands::example::*;

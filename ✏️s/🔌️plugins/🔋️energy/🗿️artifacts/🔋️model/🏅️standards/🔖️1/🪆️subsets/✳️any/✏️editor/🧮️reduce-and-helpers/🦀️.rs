@@ -1,7 +1,11 @@
 //! 🧮️ The editor reducer, its run-period, ordering and lookup helpers and the camera emit.
 
 use super::*;
-use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
+
+/// 📤️ An emission of host effects only: a download, a file dialog, a document load or a notice.
+fn effects_emit(effects: Vec<semio_plugin::kernel::Effect>) -> Emit<EnergyModelMutation, EnergyModelConfigMutation> {
+    Emit { effects, ui_scope: UiDirtyScope::None, ..Default::default() }
+}
 
 /// 📅️ The run-period field leaves that carry `was` to `now`, ordered so every intermediate period is a calendar interval
 /// whenever such an order exists — a field leaf refuses a period whose bounds disagree (`mutation.target-mismatch`), so
@@ -189,9 +193,17 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             set_glazing_material_property(&target, property, value)?
         }
         EnergyModelEditorCommand::SelectWeatherFile { value } => {
-            let target=semio_framework_artifact_reference::ArtifactRef::parse_uri(value).map_err(|_|Fault::from("Invalid EPW artifact address. / Ungültige EPW-Artefaktadresse."))?;
-            if target.dialect.artifact_kind!="s.stdio.epw"||target.dialect.standard!="energyplus"||target.dialect.subset!="*"{return Err(Fault::from("Select an EPW EnergyPlus artifact. / Ein EPW-EnergyPlus-Artefakt auswählen."));}
-            vec![crate::model_mutations::bind_weather_file(store::ArtifactLink{target,pin:store::LinkPin::Head,role:crate::model_mutations::WEATHER_LINK_ROLE.into()})]
+            let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| Fault::from(format!("{} / {}", error.en, error.de)))?;
+            vec![crate::model_mutations::bind_weather_file(link)]
+        }
+        EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format)?)),
+        EnergyModelEditorCommand::ExportResults { format } => {
+            let results = doc.original_tool_run().filter(|run| run.tool_id == crate::editor_edit::tools::simulation::TOOL_ID).and_then(|run| run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
+            let surface_name = |id: u32| model.surfaces.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone()).or_else(|| model.fenestrations.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone())).unwrap_or_default();
+            return Ok(effects_emit(crate::file_transfer::export_results(results.as_ref(), &surface_name, &model.name, format)?));
+        }
+        EnergyModelEditorCommand::ImportModel { payload, name } => {
+            return Ok(effects_emit(if payload.is_empty() { vec![crate::file_transfer::request_import()] } else { crate::file_transfer::import_model(payload, name)? }));
         }
         EnergyModelEditorCommand::ClearWeatherFile => step_if(doc.snapshot.weather_link.is_some(),crate::model_mutations::unbind_weather_file),
         EnergyModelEditorCommand::ApplyNativeMutation { .. } => return Err(Fault::from("app.command.original-admission-required")),

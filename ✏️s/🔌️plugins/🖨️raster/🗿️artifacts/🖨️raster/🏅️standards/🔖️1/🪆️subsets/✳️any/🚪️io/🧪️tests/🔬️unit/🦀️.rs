@@ -133,14 +133,15 @@ async fn composite_exports_a_blank_pixel_layer_as_transparent() {
 /// `negotiate_wire_format` picks workflow wires straight out of them.
 #[semio_framework_async_macros::async_test]
 async fn advertised_stdio_kinds_exclude_every_declined_hop() {
-    assert!(!export_stdio_kinds().contains(&"stdio.pdf"), "pdf export is declined");
     assert!(!export_stdio_kinds().contains(&"stdio.dwg"), "dwg export is declined");
     assert!(!import_stdio_kinds().contains(&"stdio.pdf"), "pdf import is declined");
-    assert!(import_stdio_kinds().contains(&"stdio.dwg"), "dwg import is real");
-    for kind in ["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.svg", "stdio.tiff"] {
+    assert!(!import_stdio_kinds().contains(&"stdio.dwg") && !import_stdio_kinds().contains(&"stdio.svg"), "vector import needs the native host");
+    for kind in ["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.tiff"] {
         assert!(export_stdio_kinds().contains(&kind), "{kind} export is real");
         assert!(import_stdio_kinds().contains(&kind), "{kind} import is real");
     }
+    assert!(export_stdio_kinds().contains(&"stdio.svg"), "svg export is real");
+    assert!(export_stdio_kinds().contains(&"stdio.pdf"), "pdf export is real");
     assert_eq!(crate::artifact_kind().export_stdio_kinds, export_stdio_kinds().to_vec());
     assert_eq!(crate::artifact_kind().import_stdio_kinds, import_stdio_kinds().to_vec());
 }

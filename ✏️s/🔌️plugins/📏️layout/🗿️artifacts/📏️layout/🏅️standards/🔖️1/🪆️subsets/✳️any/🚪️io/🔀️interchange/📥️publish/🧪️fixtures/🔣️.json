@@ -1,0 +1,31 @@
+{
+  "feature": "layout.interchange.publish",
+  "drawings": [
+    {
+      "id": "svg-shapes",
+      "format": "svg",
+      "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\" viewBox=\"0 0 200 100\"><path d=\"M 10 10 C 30 0 60 40 80 20\" fill=\"none\" stroke=\"#ff0000\" stroke-width=\"3\"/><text x=\"20\" y=\"60\" font-family=\"Anta\" font-size=\"14\" fill=\"#0000ff\">Grüße Layout</text></svg>",
+      "width": 200,
+      "height": 100,
+      "texts": [{ "content": "Grüße Layout", "size": 14, "x": 20, "baseline": 60, "color": [0, 0, 1, 1] }],
+      "curves": 1,
+      "strokeWidth": 3,
+      "stroke": [1, 0, 0, 1]
+    },
+    {
+      "id": "dxf-line",
+      "format": "dxf",
+      "source": "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nWalls\n10\n0.0\n20\n0.0\n30\n0.0\n11\n100.0\n21\n50.0\n31\n0.0\n0\nENDSEC\n0\nEOF\n",
+      "width": 100,
+      "height": 50,
+      "texts": [],
+      "curves": 0,
+      "layer": "Walls"
+    }
+  ],
+  "refusals": [
+    { "id": "svg-empty", "format": "svg", "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>", "error": "layout.import.empty" },
+    { "id": "unknown", "format": "odg", "source": "x", "error": "layout.interchange.unknown-format:odg" }
+  ],
+  "exports": { "text": "Layout export", "size": 18, "family": "Anta", "width": 300, "height": 200, "fill": [1, 0, 0, 1] }
+}

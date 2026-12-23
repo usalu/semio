@@ -238,7 +238,7 @@ export const TILE_PROXY_ASSET_PROVIDER_V1: AssetDeliveryProviderV1 = Object.free
   kind: "tile-proxy",
   middleware: (context, declaration) => {
     const spec = parseTileProxyAssetSpecV1(declaration);
-    return createTileProxyMiddleware(spec.route, resolve(context.root, spec.cache), spec.upstream, context.mode, spec.userAgent);
+    return createTileProxyMiddleware(spec.route, resolve(context.root, spec.cache), spec.upstream, context.mode, spec.userAgent, spec.maxZoom);
   },
   plugins: (context, declaration) => tileProxyVitePlugin(context.root, parseTileProxyAssetSpecV1(declaration), context.mode),
 });

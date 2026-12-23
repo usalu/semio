@@ -1,0 +1,131 @@
+{
+  "schema": "playbook.program",
+  "id": "site-check",
+  "version": "3",
+  "title": "Site check: façade & roof",
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Prepare",
+      "description": "Read the drawings first.\nThen walk the site.",
+      "blocks": [
+        {
+          "id": "name",
+          "label": "Project name",
+          "kind": "text",
+          "description": "As on the permit.",
+          "required": true,
+          "placeholder": "e.g. House 12",
+          "default": "House 12"
+        },
+        {
+          "id": "area",
+          "label": "Area",
+          "kind": "number",
+          "min": 0,
+          "max": 500.5,
+          "step": 0.5,
+          "unit": "m2",
+          "default": 120
+        },
+        {
+          "id": "finish",
+          "label": "Finish",
+          "kind": "single",
+          "options": [
+            {
+              "value": "paint",
+              "label": "Paint"
+            },
+            {
+              "value": "wood;oak",
+              "label": "Wood; oiled"
+            }
+          ],
+          "default": "paint"
+        },
+        {
+          "id": "origin",
+          "label": "Origin",
+          "kind": "vector",
+          "fields": [
+            {
+              "key": "x",
+              "label": "East",
+              "value": 1.5
+            },
+            {
+              "key": "y",
+              "value": -2
+            },
+            {
+              "key": "z"
+            }
+          ]
+        },
+        {
+          "id": "hint",
+          "label": "Hint",
+          "kind": "note",
+          "text": "Wear a helmet.\nTake photos of every corner."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Attach",
+      "description": "  indented  and doubled  spaces ",
+      "blocks": [
+        {
+          "id": "photo",
+          "label": "Photo",
+          "kind": "image",
+          "src": "https://example.org/a.png",
+          "accept": "image/png,image/jpeg",
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "finish"
+            },
+            "right": {
+              "kind": "const",
+              "value": "wood;oak"
+            }
+          }
+        },
+        {
+          "id": "pattern",
+          "label": "Pattern",
+          "kind": "generative.pattern",
+          "schema": "pattern.v1",
+          "exampleId": "demo",
+          "params": {
+            "count": 4,
+            "name": "a  b",
+            "nested": {
+              "on": true
+            }
+          }
+        },
+        {
+          "id": "odd",
+          "label": "id: not an attribute",
+          "kind": "note",
+          "text": "key: looks like an attribute"
+        },
+        {
+          "id": "blank",
+          "label": "",
+          "kind": "note",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Empty step",
+      "blocks": []
+    }
+  ]
+}

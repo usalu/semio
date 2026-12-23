@@ -1,4 +1,4 @@
-//! ↩️ `reorder-step` — undo reorders back to the BASE-state index; missing id ⇒ `Vec::new()`.
+//! ↩️ `reorder-step` — undo reorders back in front of the BASE-state neighbour; missing id ⇒ `Vec::new()`.
 
 use crate::standards::v1::subsets::any::schema::mutations::reorder_step::mutation::ReorderStep;
 use crate::{forms_steps, FormsSnapshot};
@@ -9,8 +9,9 @@ where
     Op: From<crate::standards::v1::subsets::any::schema::mutations::reorder_step::mutation::ReorderStep>,
 {
     Ok((|| {
-    match forms_steps(base).iter().position(|step| step.id == payload.id) {
-        Some(index) => vec![Op::from(ReorderStep { id: payload.id.clone(), to_index: index })],
+    let steps = forms_steps(base);
+    match steps.iter().position(|step| step.id == payload.id) {
+        Some(index) => vec![Op::from(ReorderStep { id: payload.id.clone(), before_id: steps.get(index + 1).map(|step| step.id.clone()) })],
         None => Vec::new(),
     }
 

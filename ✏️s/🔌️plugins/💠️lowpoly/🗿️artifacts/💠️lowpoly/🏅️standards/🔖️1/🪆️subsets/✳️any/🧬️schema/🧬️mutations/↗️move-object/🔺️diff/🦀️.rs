@@ -1,6 +1,6 @@
 //! 🔺️ `move-object` — sparse diff construction: whole-transform patch with only `position` changed
 //! (storage only supports a whole `LowpolyTransform` slot, so the untouched fields are read from base).
-//! Error `target-missing` when absent, Warning `no-op` when already at that position, Fatal
+//! Warning `no-op` when absent, Warning `no-op` when already at that position, Fatal
 //! `invariant` when the position is non-finite.
 
 use super::MoveObject;
@@ -11,7 +11,7 @@ use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObjectPatch, snaps
 //#region 🔖️Diff
 pub fn diff(payload: &MoveObject, base: &LowpolySnapshot) -> protocol::MutationOutcome<LowpolyDiff> {
     let Some(existing) = base.objects.iter().find(|object| object.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Object \"{}\" does not exist.", payload.id), [payload.id.clone()]);
+        return semio_s_artifact_lowpoly_lowpoly_model_diff::lowpoly_vanished_target(&payload.id, format!("Object \"{}\" does not exist.", payload.id));
     };
     if payload.new_position.iter().any(|value| !value.is_finite()) {
         return protocol::MutationOutcome::fatal("mutation.invariant", format!("Object \"{}\" position must be finite, got {:?}.", payload.id, payload.new_position), [payload.id.clone()]);

@@ -83,11 +83,18 @@ pub enum LowpolyMutation {
     ChangePaintLayerOpacity(semio_s_artifact_lowpoly_lowpoly_mut_paint::change_paint_layer_opacity::ChangePaintLayerOpacity),
     ChangePaintLayerBlendMode(semio_s_artifact_lowpoly_lowpoly_mut_paint::change_paint_layer_blend_mode::ChangePaintLayerBlendMode),
     EditPaintLayer(semio_s_artifact_lowpoly_lowpoly_mut_paint::edit_paint_layer::EditPaintLayer),
+    ReorderPaintLayer(semio_s_artifact_lowpoly_lowpoly_mut_paint::reorder_paint_layer::ReorderPaintLayer),
+    DuplicatePaintLayer(semio_s_artifact_lowpoly_lowpoly_mut_paint::duplicate_paint_layer::DuplicatePaintLayer),
     ApplyPaintStroke(semio_s_artifact_lowpoly_lowpoly_mut_paint::apply_paint_stroke::ApplyPaintStroke),
     MoveSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::move_selection::MoveSelection),
     RotateSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::rotate_selection::RotateSelection),
     ScaleSelection(semio_s_artifact_lowpoly_lowpoly_mut_geometry::scale_selection::ScaleSelection),
     SetVertexPositions(semio_s_artifact_lowpoly_lowpoly_mut_geometry::set_vertex_positions::SetVertexPositions),
+    SpliceMesh(semio_s_artifact_lowpoly_lowpoly_mut_geometry::splice_mesh::SpliceMesh),
+    CreateGroup(semio_s_artifact_lowpoly_lowpoly_mut_objects::create_group::CreateGroup),
+    DeleteGroup(semio_s_artifact_lowpoly_lowpoly_mut_objects::delete_group::DeleteGroup),
+    RenameGroup(semio_s_artifact_lowpoly_lowpoly_mut_objects::rename_group::RenameGroup),
+    ChangeGroupMembers(semio_s_artifact_lowpoly_lowpoly_mut_objects::change_group_members::ChangeGroupMembers),
 }
 
 //#region 🏷️Kinds
@@ -113,11 +120,18 @@ pub const KINDS: &[&str] = &[
     "change-paint-layer-opacity",
     "change-paint-layer-blend-mode",
     "edit-paint-layer",
+    "reorder-paint-layer",
+    "duplicate-paint-layer",
     "apply-paint-stroke",
     "move-selection",
     "rotate-selection",
     "scale-selection",
     "set-vertex-positions",
+    "splice-mesh",
+    "create-group",
+    "delete-group",
+    "rename-group",
+    "change-group-members",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations

@@ -7,7 +7,7 @@ fn every_declared_quota_axis_preserves_none_and_explicit_zero() {
     for row in rows.as_array().unwrap(){
         let field=row["field"].as_str().unwrap();
         macro_rules! axis {($field:ident)=>{if field==stringify!($field){let mut owner=PluginDescriptorRegistration::default();let mut base=QuotaSchema::default();base.$field=Some(row["base"].as_u64().unwrap());owner.quota(base);let mut incoming=QuotaSchema::default();incoming.$field=row["incoming"].as_u64();owner.quota(incoming);assert_eq!(owner.into_parts(&[]).unwrap().quotas.$field,Some(row["expected"].as_u64().unwrap()));}}}
-        axis!(memory_bytes);axis!(fuel_per_turn);axis!(turn_deadline_ms);axis!(tables);axis!(mailbox_len);axis!(message_bytes);axis!(outstanding_requests);axis!(timers);axis!(storage_bytes);axis!(network_bytes_per_min);axis!(ui_nodes);axis!(patch_bytes);axis!(patch_hz);axis!(blob_resident_bytes);axis!(gpu_ms_per_frame);axis!(background_ms_per_min);axis!(log_bytes_per_min);
+        axis!(memory_bytes);axis!(minimum_memory_bytes);axis!(fuel_per_turn);axis!(turn_deadline_ms);axis!(tables);axis!(mailbox_len);axis!(message_bytes);axis!(outstanding_requests);axis!(timers);axis!(storage_bytes);axis!(network_bytes_per_min);axis!(ui_nodes);axis!(patch_bytes);axis!(patch_hz);axis!(blob_resident_bytes);axis!(gpu_ms_per_frame);axis!(background_ms_per_min);axis!(log_bytes_per_min);
     }
 }
 

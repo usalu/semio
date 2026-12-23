@@ -1,5 +1,6 @@
-//! ➡️ Exact extrude/revolve/loft/sweep/pipe/helical-sweep. No sampled section counts, no fan
-//! caps, no `solid_from_triangle_soup`: every lateral face is either the recognized analytic
+//! ➡️ Extrude/revolve/loft/sweep/pipe/helical-sweep. Extrude, revolve, loft and the straight and
+//! circular-arc sweeps are exact; other sweep paths and helices are sampled at stations with one ruled
+//! face per profile edge between neighbours. No fan caps, no `solid_from_triangle_soup`: every lateral face is either the recognized analytic
 //! surface (`Plane`/`Cylinder`/`Cone`/`Torus`/`Sphere`) for the profile-edge kinds where that stays
 //! exact, or a NURBS surface built directly from the edge's own `to_nurbs()` control net (never
 //! sampled/fit through 3D points except where the profiles/path genuinely differ shape — loft's
@@ -19,9 +20,11 @@ mod frame;
 mod loft;
 #[path = "🌀️revolve/🦀️.rs"]
 mod revolve;
+#[path = "🧭️orientation/🦀️.rs"]
+mod orientation;
 
-use {semio_framework_3d_brep_construction::primitives::{make_planar_face_from_wire, planar_wire_support}, semio_framework_3d_brep_representation::topology::Wire};
-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+use {semio_framework_3d_brep_construction::primitives::{make_planar_face_from_wire, planar_wire_support, PrimitiveAdjustment, PrimitiveRefusal}, semio_framework_3d_brep_representation::topology::Wire};
+use semio_framework_3d_brep_construction::staged::{drive_solid, release_job, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
 use semio_framework_3d_brep_construction::transform::transform_face;
 use semio_framework_3d_brep_representation::arena::FaceId;
 use semio_framework_3d_brep_curve::Curve3;
@@ -29,9 +32,11 @@ use semio_framework_3d_brep_representation::error::KernelError;
 use semio_framework_3d_brep_surface::Surface;
 use semio_framework_3d_brep_representation::topology::history::OpRecorder;
 use semio_framework_3d_brep_representation::topology::Body;
+use semio_framework_3d_brep_vector::matrix::Affine3;
 use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 
 pub use loft::{loft_profiles, loft_ring, LoftJob};
+pub use orientation::turn_to_path;
 pub use revolve::{revolve_face, RevolveJob};
 
 // #region 🔖️Extrude
@@ -62,6 +67,10 @@ impl ExtrudeJob {
 impl StagedOperation for ExtrudeJob {
     fn progress(&self) -> StageProgress {
         self.plan.progress()
+    }
+
+    fn close(&mut self) -> bool {
+        !self.prism.release()
     }
 
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
@@ -120,6 +129,10 @@ impl StagedOperation for ExtrudeWireJob {
         self.plan.progress()
     }
 
+    fn close(&mut self) -> bool {
+        !(release_job(&mut self.child) || self.wire.release())
+    }
+
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("extrude wire job already finished".into()))?;
         if unit.phase == 0 {
@@ -164,6 +177,18 @@ const GUIDE: usize = 2;
 const ALIGN: usize = 3;
 const SEGMENTS: usize = 4;
 
+/// ➡️ The most stations a helical sweep samples.
+const MAXIMUM_HELIX_STATIONS: usize = 24_000;
+
+impl Rung for StationSource {
+    fn release(&mut self) -> bool {
+        match self {
+            Self::Path { wire, guide } => wire.release() || guide.release(),
+            Self::Helix { .. } => false,
+        }
+    }
+}
+
 /// ➡️ Resumable general sweep: the profile is carried along a chain of rotation-minimizing
 /// stations, one prism segment per station pair (`🧮️sweep-machinery::PrismBuilder` under
 /// `Placement::General`). Units are one path edge sampled, the frame propagation, one guide
@@ -207,8 +232,11 @@ impl StationSweepJob {
     /// stations per turn.
     fn helical(body: &Body, profile: FaceId, (axis_origin, axis_dir): (Pnt3, Vec3), radius: f64, pitch: f64, turns: f64) -> Result<Self, KernelError> {
         sweep_machinery::require_positive("helical radius", radius)?;
-        if !turns.is_finite() || turns.abs() <= 1e-12 {
+        if !turns.is_finite() || turns.abs() <= 1e-12 || !pitch.is_finite() {
             return Err(KernelError::InvalidInput("helical turns must be non-zero".into()));
+        }
+        if turns.abs() * 24.0 > MAXIMUM_HELIX_STATIONS as f64 {
+            return Err(PrimitiveRefusal::SweepTooLong.into());
         }
         let axis = axis_dir.normalized().ok_or_else(|| KernelError::InvalidInput("helical axis is zero-length".into()))?;
         Self::planar_profile_frame(body, profile, "helical_sweep")?;
@@ -227,6 +255,10 @@ impl StationSweepJob {
 impl StagedOperation for StationSweepJob {
     fn progress(&self) -> StageProgress {
         self.plan.progress()
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.source.release() || self.stations.release() || self.rmf.release() || self.frames.release() || self.prism.release() || self.laterals.release())
     }
 
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
@@ -277,13 +309,13 @@ impl StagedOperation for StationSweepJob {
             }
             ALIGN => {
                 let profile_frame = Self::planar_profile_frame(body, self.profile, "sweep")?;
-                let label = match self.source {
-                    StationSource::Path { .. } => "sweep",
-                    StationSource::Helix { .. } => "helical_sweep",
+                let align = match self.source {
+                    StationSource::Path { guide: None, .. } => Affine3::IDENTITY,
+                    _ => sweep_machinery::frame_to_affine(&self.frames[0]).compose(&sweep_machinery::frame_to_affine(&profile_frame).inverse().ok_or_else(|| KernelError::Operation("sweep: singular profile placement".into()))?),
                 };
-                let align = sweep_machinery::frame_to_affine(&self.frames[0]).compose(&sweep_machinery::frame_to_affine(&profile_frame).inverse().ok_or_else(|| KernelError::Operation(format!("{label}: singular profile placement")))?);
                 let profile_label = body.faces.get(self.profile).unwrap().label;
                 let aligned = transform_face(body, self.profile, &align, rec)?;
+                sweep_machinery::rationalize_conics(body, aligned)?;
                 rec.record_deleted(profile_label);
                 self.aligned = Some(aligned);
                 self.bottom = Some(aligned);
@@ -320,7 +352,44 @@ impl StagedOperation for StationSweepJob {
     }
 }
 
-/// ➡️ Resumable pipe/sweep/helical sweep. A single straight-line path delegates to [`ExtrudeJob`]
+/// ➡️ The sweep of a profile whose plane holds the path's start tangent: one unit turns the profile perpendicular to
+/// the path about its area centroid and slides it along the tangent into the plane through the path start (a profile
+/// centred on the start therefore stays there); the remaining units are the sweep of the turned profile.
+pub struct TurnedSweepJob {
+    profile: FaceId,
+    path: Wire,
+    align: Affine3,
+    sweep: Option<Box<SweepJob>>,
+}
+
+impl TurnedSweepJob {
+    fn close(&mut self) -> bool {
+        !(release_job(&mut self.sweep) || self.path.release())
+    }
+    fn progress(&self) -> StageProgress {
+        self.sweep.as_ref().map_or(StageProgress { done: 0, total: 1, phase: "turn", detail: None }, |sweep| {
+            let progress = sweep.progress();
+            StageProgress { done: progress.done + 1, total: progress.total + 1, ..progress }
+        })
+    }
+
+    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+        if let Some(sweep) = &mut self.sweep {
+            return sweep.advance(body, rec);
+        }
+        let label = body.faces.get(self.profile).ok_or_else(|| KernelError::MissingEntity("profile".into()))?.label;
+        let turned = transform_face(body, self.profile, &self.align, rec)?;
+        rec.record_deleted(label);
+        self.sweep = Some(Box::new(SweepJob::pipe(body, turned, &self.path, None)?));
+        Ok(StageStep::Working)
+    }
+}
+
+/// ➡️ Resumable pipe/sweep/helical sweep. Without a guide the profile is swept from where it lies: the
+/// path supplies the motion relative to its start, so its own position is irrelevant; only a profile whose plane holds
+/// the path's start tangent is turned first ([`TurnedSweepJob`]). With a guide the
+/// profile's plane coordinates become section coordinates at the path start, `x` toward the guide. A
+/// helical sweep places the profile's frame at the helix start. A single straight-line path delegates to [`ExtrudeJob`]
 /// (exact `Cylinder`/`Plane` fast paths); a single circular-arc path (no guide) delegates to
 /// [`revolve::RevolveJob`] (exact `Torus`/`Cylinder`/`Cone` fast paths, a circle profile along a
 /// circular path is an exact torus segment); any other path is a [`StationSweepJob`].
@@ -328,15 +397,21 @@ pub enum SweepJob {
     Extrude(ExtrudeJob),
     Revolve(RevolveJob),
     Stations(Box<StationSweepJob>),
+    Turned(Box<TurnedSweepJob>),
 }
 
 impl SweepJob {
     /// ➡️ Plans a sweep of `profile` along `path`, honouring `guide` if present (per-station
-    /// `x`-axis points at the guide's closest point). Circle/ellipse profile edges are refused on
-    /// the general path, not mis-parametrized — see `📓️w2c-sweeps.md` §pcurve.
+    /// `x`-axis points at the guide's closest point). Circle/ellipse profile edges become exact
+    /// rational B-spline edges on the general path.
     pub fn pipe(body: &Body, profile: FaceId, path: &Wire, guide: Option<&Wire>) -> Result<Self, KernelError> {
         if path.members.is_empty() {
             return Err(KernelError::InvalidInput("sweep path is empty".into()));
+        }
+        if guide.is_none() {
+            if let Some(align) = orientation::turn_to_path(body, profile, path)? {
+                return Ok(Self::Turned(Box::new(TurnedSweepJob { profile, path: path.clone(), align, sweep: None })));
+            }
         }
         if guide.is_none() && path.members.len() == 1 {
             let (edge_id, forward) = path.members[0];
@@ -365,6 +440,11 @@ impl SweepJob {
         Ok(Self::Stations(Box::new(StationSweepJob::along_path(body, profile, path, guide)?)))
     }
 
+    /// 🔧️ What this sweep changes about its input so that it has a result.
+    pub fn adjustment(&self) -> Option<PrimitiveAdjustment> {
+        matches!(self, Self::Turned(_)).then_some(PrimitiveAdjustment::ProfileTurnedToPath)
+    }
+
     /// ➡️ Plans a helical sweep of `profile` about `(axis_origin, axis_dir)`.
     pub fn helical(body: &Body, profile: FaceId, axis: (Pnt3, Vec3), radius: f64, pitch: f64, turns: f64) -> Result<Self, KernelError> {
         Ok(Self::Stations(Box::new(StationSweepJob::helical(body, profile, axis, radius, pitch, turns)?)))
@@ -377,6 +457,16 @@ impl StagedOperation for SweepJob {
             Self::Extrude(job) => job.progress(),
             Self::Revolve(job) => job.progress(),
             Self::Stations(job) => job.progress(),
+            Self::Turned(job) => job.progress(),
+        }
+    }
+
+    fn close(&mut self) -> bool {
+        match self {
+            Self::Extrude(job) => job.close(),
+            Self::Revolve(job) => job.close(),
+            Self::Stations(job) => job.close(),
+            Self::Turned(job) => job.close(),
         }
     }
 
@@ -385,6 +475,7 @@ impl StagedOperation for SweepJob {
             Self::Extrude(job) => job.advance(body, rec),
             Self::Revolve(job) => job.advance(body, rec),
             Self::Stations(job) => job.advance(body, rec),
+            Self::Turned(job) => job.advance(body, rec),
         }
     }
 }

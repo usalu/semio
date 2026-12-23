@@ -2,7 +2,7 @@
 //! tiled storage raises the limit in this file alone.
 use semio_framework_diagnostic::{Fault, FaultOrigin};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use semio_s_artifact_raster_raster_model::{RasterLayerNode, SemioImageSnapshot, find_layer};
+use semio_s_artifact_raster_raster_model::{RasterLayerNode, SemioImageSnapshot, find_layer, flatten_raster_layers};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 
 /// 🗄️ Encoded pixel bytes one document may hold: the folder archive carries snapshot and history together, and a quarter
@@ -86,6 +86,15 @@ pub fn admit_mutations(snapshot: &RasterSnapshot, mutations: &[RasterMutation], 
     admit_exchange(held_bytes(snapshot), released, raw, largest.0, largest.1, locale)
 }
 
+/// 👥️ Whether more than one layer or mask shows the image `key`, so replacing one use leaves it held.
+fn shown_again(snapshot: &RasterSnapshot, key: &str) -> bool {
+    flatten_raster_layers(&snapshot.layers).iter().flat_map(|layer| match layer {
+        RasterLayerNode::Pixel { image_key, mask, .. } => [image_key.as_deref(), mask.as_ref().and_then(|mask| mask.image_key.as_deref())],
+        RasterLayerNode::Group { mask, .. } => [None, mask.as_ref().and_then(|mask| mask.image_key.as_deref())],
+        _ => [None, None],
+    }).filter(|shown| *shown == Some(key)).count() > 1
+}
+
 /// ↔️ Judges resizing `layer_id` to `width × height`, only where that enlarges it.
 pub fn admit_resize(snapshot: &RasterSnapshot, layer_id: &str, width: u32, height: u32, locale: &str) -> Result<(), Fault> {
     let area = |width: u32, height: u32| u64::from(width) * u64::from(height);
@@ -94,7 +103,7 @@ pub fn admit_resize(snapshot: &RasterSnapshot, layer_id: &str, width: u32, heigh
         if area(width, height) <= area(*old_width, *old_height) {
             return Ok(());
         }
-        replaced = image_key.as_deref().and_then(|key| snapshot.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>()).map_or(0, |image| image_bytes(&image));
+        replaced = image_key.as_deref().filter(|key| !shown_again(snapshot, key)).and_then(|key| snapshot.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>()).map_or(0, |image| image_bytes(&image));
     }
     let raw = (width as usize).saturating_mul(height as usize).saturating_mul(4);
     admit_exchange(held_bytes(snapshot), replaced, raw, width, height, locale).map(|_| ())

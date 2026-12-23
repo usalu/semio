@@ -1,5 +1,5 @@
-/** 📍️ Relative rewriting `set-rule-layout-points` payload mirror of `SetRuleLayoutPoints`. */
-import type {Binary64} from "../../🟦️.ts";
+/** 📍️ Direct rewriting `set-rule-layout-points` payload mirror of `SetRuleLayoutPoints`. */
+import type { Binary64 } from "../../🟦️.ts";
 export interface RuleLayoutPlacement {
   key: string;
   x: Binary64;

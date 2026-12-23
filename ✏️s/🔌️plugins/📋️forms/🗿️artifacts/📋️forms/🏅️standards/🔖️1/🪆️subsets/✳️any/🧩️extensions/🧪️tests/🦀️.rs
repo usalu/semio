@@ -22,3 +22,32 @@ fn extension_render_inputs_match_shared_vectors() {
         assert_eq!(actual, item["expected"], "{}", item["name"]);
     }
 }
+
+fn registry_vectors() -> serde_json::Value {
+    serde_json::from_str(fixture_text!("../../../🧩️extensions/🧪️tests/🧫️fixtures/🔣️registry.json")).unwrap()
+}
+
+#[test]
+fn contributions_resolve_by_plugin_id_and_every_refused_one_is_named() {
+    let vectors = registry_vectors();
+    let registry = question_kind_registry(&semio_framework::parse_contributions(&vectors["contributions"].to_string()));
+    let kinds: Vec<_> = registry.kinds.iter().map(|row| serde_json::json!({ "pluginId": row.plugin_id, "questionKind": row.contribution.question_kind })).collect();
+    assert_eq!(serde_json::Value::from(kinds), vectors["expected"]["kinds"]);
+    let problems: Vec<_> = registry.problems.iter().map(|problem| {
+        let mut row = serde_json::json!({ "code": problem.code.as_str(), "pluginId": problem.plugin_id });
+        if let Some(kind) = &problem.question_kind { row["questionKind"] = kind.clone().into(); }
+        if let Some(winner) = &problem.winner { row["winner"] = winner.clone().into(); }
+        row
+    }).collect();
+    assert_eq!(serde_json::Value::from(problems), vectors["expected"]["problems"]);
+}
+
+#[test]
+fn extension_answers_are_parameter_objects() {
+    for item in registry_vectors()["answers"].as_array().unwrap() {
+        let question: FormQuestion = semio_framework_pack_json::from_json_str(&serde_json::json!({ "id": "q", "label": "Q", "kind": item["kind"], "required": item["required"] }).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let value = semio_framework_pack_json::parse(&item["value"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let error = crate::schema::validation::answer_error(&question, &crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl(&value));
+        assert_eq!(error.as_ref().map(|error| error.code.as_str()), item["code"].as_str(), "{}", item["name"]);
+    }
+}

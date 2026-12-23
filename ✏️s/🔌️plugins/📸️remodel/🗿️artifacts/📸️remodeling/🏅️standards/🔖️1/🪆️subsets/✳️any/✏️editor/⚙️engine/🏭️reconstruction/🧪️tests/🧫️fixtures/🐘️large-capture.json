@@ -1,0 +1,10 @@
+{
+  "schema": "remodeling.reconstruction.large-capture.v1",
+  "frames": 100,
+  "width": 1600,
+  "height": 1200,
+  "residentBudgetBytes": 50331648,
+  "maxStepMillisOptimised": 8,
+  "requestedFeatures": 4000,
+  "lattice": { "requestedVoxel": [0.005, 0.05, 1.0], "cellsAcrossObject": [128, 40, 24] }
+}

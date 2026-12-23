@@ -54,7 +54,7 @@ async fn geometry_exports_are_real() {
 #[semio_framework_async_macros::async_test]
 async fn io_declaration_registers_every_declared_hop() {
     let declaration = super::io();
-    assert_eq!(declaration.entries.len(), 7, "txt and json both ways, csv, stl and obj export only");
+    assert_eq!(declaration.entries.len(), 17, "one row per foreign format and direction");
     let own = "s.fem.fem3d";
     let mut foreign: Vec<&str> = Vec::new();
     for entry in declaration.entries {
@@ -63,7 +63,7 @@ async fn io_declaration_registers_every_declared_hop() {
     }
     foreign.sort_unstable();
     foreign.dedup();
-    assert_eq!(foreign, vec!["framework.io.text", "s.stdio.csv", "s.stdio.json", "s.stdio.obj", "s.stdio.stl"]);
+    assert_eq!(foreign, vec!["framework.io.text", "s.stdio.csv", "s.stdio.dwg", "s.stdio.dxf", "s.stdio.gltf", "s.stdio.json", "s.stdio.obj", "s.stdio.ply", "s.stdio.png", "s.stdio.stl", "s.stdio.xlsx"]);
 }
 
 #[test]

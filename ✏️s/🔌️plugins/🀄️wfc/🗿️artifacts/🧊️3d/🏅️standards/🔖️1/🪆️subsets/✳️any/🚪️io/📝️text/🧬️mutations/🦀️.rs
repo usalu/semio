@@ -140,17 +140,26 @@ pub enum Wfc3dOperationDsl {
         tile_ids: Option<Vec<String>>,
     },
     SetSlotPins {
-        layout: String,
+        slots: Option<Vec<String>>,
+        tiles: Option<Vec<String>>,
         pins: String,
+        layout: Option<String>,
     },
     SetSlotRestrictions {
-        layout: String,
+        slots: Option<Vec<String>>,
+        tiles: Option<Vec<String>>,
         tile_sets: String,
-        slots: String,
+        restrictions: String,
+        layout: Option<String>,
     },
     ReplaceContent {
         content: semio_framework_value::DslValue,
     },
+}
+
+/// 🗂️ A name list as the text form writes it: absent when empty.
+fn listed(names: &[String]) -> Option<Vec<String>> {
+    (!names.is_empty()).then(|| names.to_vec())
 }
 
 pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
@@ -158,8 +167,8 @@ pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
         Wfc3dMutation::CreateSlot(CreateSlot { index, slot }) => Wfc3dOperationDsl::CreateSlot { index: *index, slot: slot_to_dsl(slot) },
         Wfc3dMutation::DeleteSlot(DeleteSlot { id }) => Wfc3dOperationDsl::DeleteSlot { id: id.clone() },
         Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc3dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: (!tile_ids.is_empty()).then(|| tile_ids.clone()) },
-        Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }) => Wfc3dOperationDsl::SetSlotPins { layout: layout.clone(), pins: pins.clone() },
-        Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }) => Wfc3dOperationDsl::SetSlotRestrictions { layout: layout.clone(), tile_sets: tile_sets.clone(), slots: slots.clone() },
+        Wfc3dMutation::SetSlotPins(SetSlotPins { slots, tiles, pins, layout }) => Wfc3dOperationDsl::SetSlotPins { slots: listed(slots), tiles: listed(tiles), pins: pins.clone(), layout: (!layout.is_empty()).then(|| layout.clone()) },
+        Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout }) => Wfc3dOperationDsl::SetSlotRestrictions { slots: listed(slots), tiles: listed(tiles), tile_sets: tile_sets.clone(), restrictions: restrictions.clone(), layout: (!layout.is_empty()).then(|| layout.clone()) },
         Wfc3dMutation::ReplaceContent(ReplaceContent { content }) => Wfc3dOperationDsl::ReplaceContent { content: semio_framework_value::ToValue::to_value(content) },
         Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }) => Wfc3dOperationDsl::MoveSlot { id: id.clone(), x: *x, y: *y, z: *z },
         Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }) => Wfc3dOperationDsl::ResizeSlot { id: id.clone(), width: *width, height: *height, depth: *depth },
@@ -193,10 +202,10 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
         Wfc3dOperationDsl::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
         Wfc3dOperationDsl::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
         Wfc3dOperationDsl::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
-        Wfc3dOperationDsl::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
-        Wfc3dOperationDsl::SetSlotRestrictions { layout, tile_sets, slots } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        Wfc3dOperationDsl::SetSlotPins { slots, tiles, pins, layout } => Wfc3dMutation::SetSlotPins(SetSlotPins { slots: slots.unwrap_or_default(), tiles: tiles.unwrap_or_default(), pins, layout: layout.unwrap_or_default() }),
+        Wfc3dOperationDsl::SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { slots: slots.unwrap_or_default(), tiles: tiles.unwrap_or_default(), tile_sets, restrictions, layout: layout.unwrap_or_default() }),
         Wfc3dOperationDsl::ReplaceContent { content } => Wfc3dMutation::ReplaceContent(ReplaceContent {
-            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error} / ungültiger Dokumentinhalt: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
         }),
         Wfc3dOperationDsl::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
         Wfc3dOperationDsl::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
@@ -210,7 +219,7 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
         Wfc3dOperationDsl::ChangeTileMedia { id, media } => {
             let media: TileMedia3d = match media {
                 semio_framework_value::DslValue::Null => TileMedia3d::default(),
-                other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+                other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error} / ungültige Kachelmedien: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
             };
             Wfc3dMutation::ChangeTileMedia(ChangeTileMedia { id, media })
         }
@@ -220,7 +229,7 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
         Wfc3dOperationDsl::DragSlots { targets, dx, dy, dz } => Wfc3dMutation::DragSlots(DragSlots { targets, dx, dy, dz }),
         Wfc3dOperationDsl::SetSlotPositions { ids, xs, ys, zs } => {
             if xs.len() != ids.len() || ys.len() != ids.len() || zs.len() != ids.len() {
-                return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "set-slot-positions carries one x, y and z per id", semio_framework_diagnostic::TextSpan::at(1, 1)));
+                return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "set-slot-positions carries one x, y and z per id / set-slot-positions braucht je Kennung ein x, y und z", semio_framework_diagnostic::TextSpan::at(1, 1)));
             }
             let positions = ids.into_iter().zip(xs).zip(ys).zip(zs).map(|(((id, x), y), z)| Wfc3dSlotPosition { id, x, y, z }).collect();
             Wfc3dMutation::SetSlotPositions(SetSlotPositions { positions })
@@ -245,7 +254,7 @@ impl protocol::OpText for Wfc3dOperationDsl {
                 return <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record);
             }
         }
-        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,(format!("unknown wfc3d mutation line '{line}'")).to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))
+        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,(format!("unknown wfc3d mutation line '{line}' / unbekannte wfc3d-Mutationszeile '{line}'")).to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))
     }
     fn print_op(&self) -> String {
         let (keyword, record) = <Self as semio_framework_dsl_record::DslVariants>::to_named_record(self);

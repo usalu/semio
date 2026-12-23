@@ -257,6 +257,185 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/framework/value/intrinsic/schema.json"
         }
       }
+    },
+    "LowpolyMeshVertexRun": {
+      "title": "LowpolyMeshVertexRun",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "values"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/index"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/vertices/items"
+          }
+        }
+      }
+    },
+    "LowpolyMeshHalfedgeRun": {
+      "title": "LowpolyMeshHalfedgeRun",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "values"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/index"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/halfedges/items"
+          }
+        }
+      }
+    },
+    "LowpolyMeshFaceRun": {
+      "title": "LowpolyMeshFaceRun",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "values"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/index"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/faces/items"
+          }
+        }
+      }
+    },
+    "LowpolyMeshDelta": {
+      "title": "LowpolyMeshDelta",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vertices",
+        "vertexCount",
+        "halfedges",
+        "halfedgeCount",
+        "faces",
+        "faceCount",
+        "uvSeams",
+        "attributes",
+        "removedAttributes",
+        "materials",
+        "textures"
+      ],
+      "properties": {
+        "vertices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LowpolyMeshVertexRun"
+          }
+        },
+        "vertexCount": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/index"
+            }
+          ]
+        },
+        "halfedges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LowpolyMeshHalfedgeRun"
+          }
+        },
+        "halfedgeCount": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/index"
+            }
+          ]
+        },
+        "faces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LowpolyMeshFaceRun"
+          }
+        },
+        "faceCount": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/index"
+            }
+          ]
+        },
+        "uvSeams": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/index"
+              }
+            }
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/attributes/items"
+          }
+        },
+        "removedAttributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "materials": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/member"
+              }
+            }
+          ]
+        },
+        "textures": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/properties/textures/items"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -46,6 +46,8 @@ pub fn unit_cube_mesh_data() -> semio_plugin::MeshData {
 pub fn unit_cube_semio_mesh() -> SemioMeshSnapshot {
     semio_s_artifact_procedural_3d_mesh_bridge::semio_mesh_from_mesh_data(&unit_cube_mesh_data()).expect("the committed unit cube converts to a semio mesh")
 }
+/// 📐️ The drawing and STEP cases shared by the CAD exchange tests.
+pub const CAD_EXCHANGE_JSON: &str = include_str!("../../../🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json");
 //#endregion 🧊️Fixture
 
 //#region 📐️Projection
@@ -208,10 +210,18 @@ mod ply;
 mod gltf;
 #[path = "../../📤️export/🧵️serializers/🗿️artifacts/☁️las/🔖️1.0/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
 mod las;
-#[path = "../../📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
 mod dwg;
 #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
 mod txt;
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
+mod png_picture;
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
+mod json_document;
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
+mod dxf_exchange;
+#[path = "../../📤️export/🧵️serializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🧪️tests/🔁️round-trip/🦀️.rs"]
+mod step_exchange;
 // 📄️ The user-facing surface those eight leaves reach the user THROUGH — the roster, the download
 // envelope, the accept filter and the picked-file path. It shares this lane's fixture, projection
 // and third-party oracle rather than standing up a second copy of them.

@@ -1,6 +1,9 @@
-/** 🔺️ rewriting change-rule-layout-point/🔺️diff — mirror of the per-key upsert delta builder. */
-import type { ChangeRuleLayoutPoint, LayoutPoint } from "../🟦️.ts";
+/** 📏️ Sparse diff of `change-rule-layout-point`. */
+import type {ChangeRuleLayoutPoint} from "../🟦️.ts";
+import type { RewritingArtifact } from "../../../🟦️.ts";
+import { applied, samePoint, setEntries, unchanged, type MutationOutcome } from "../../🧰️support/🟦️.ts";
 
-export function diff(payload: ChangeRuleLayoutPoint): { ruleLayout: Record<string, LayoutPoint> } {
-  return { ruleLayout: { [payload.key]: payload.newPoint } };
+export function diff(payload: ChangeRuleLayoutPoint, base: RewritingArtifact): MutationOutcome {
+  if (samePoint(base.ruleLayout[payload.key], payload.newPoint)) return unchanged();
+  return applied({ ruleLayout: setEntries([[payload.key, payload.newPoint]]) });
 }

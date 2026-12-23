@@ -1,0 +1,62 @@
+type TestSource = { readonly directory: string; readonly url: string };
+
+/** 📥️ Holds the TypeScript twin of the history load to the neutral corpus, with `@noble/hashes` as the digest oracle and
+ * a sequential replay as the oracle of the replay base. */
+export async function registerHistoryLoadTests(vitest: NonNullable<ImportMeta["vitest"]>, source: TestSource, dependencies: Pick<typeof import("../../🟦️.ts"), "historyLoadDigest" | "encodeHistoryLoad" | "decodeHistoryLoad" | "historyReplayBase">): Promise<void> {
+  const { historyLoadDigest, encodeHistoryLoad, decodeHistoryLoad, historyReplayBase } = dependencies;
+  const { describe, expect, it } = vitest;
+  const { readFile } = await import("node:fs/promises");
+  const { dirname, join } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const { blake3 } = await import("@noble/hashes/blake3.js");
+
+  type Fixture = Readonly<{
+    packs: Readonly<Record<string, Readonly<{ entries: readonly string[]; packHex: string; digest: string }>>>;
+    cases: readonly Readonly<{ id: string; payloadHex: string; load?: Readonly<{ packDigest: string; lineId: string | null }>; malformed?: string }>[];
+    genesis: readonly string[];
+    edits: Readonly<Record<string, string>>;
+    loads: Readonly<Record<string, string>>;
+    history: Readonly<{ checkpoint: Readonly<{ applied: readonly string[]; document: readonly string[] }>; events: readonly Readonly<{ step: string; applied: readonly string[]; document: readonly string[] }>[] }>;
+    lines: readonly Readonly<{ step: string; applied: readonly string[]; base: string | null; replay: readonly string[]; document: readonly string[] }>[];
+  }>;
+  const fixture = JSON.parse(await readFile(join(dirname(fileURLToPath(source.url)), "🔗️causal/🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json"), "utf8")) as Fixture;
+  const bytes = (hex: string): Uint8Array => new Uint8Array(Buffer.from(hex, "hex"));
+  const hex = (value: Uint8Array): string => Buffer.from(value).toString("hex");
+
+  describe("history load", () => {
+    it("addresses every pack as the third-party BLAKE3 does", () => {
+      for (const [name, pack] of Object.entries(fixture.packs)) {
+        expect(historyLoadDigest(bytes(pack.packHex)), name).toBe(pack.digest);
+        expect(hex(blake3(bytes(pack.packHex))), name).toBe(pack.digest);
+      }
+    });
+
+    it("round-trips every accepted payload and refuses the rest", () => {
+      for (const row of fixture.cases) {
+        if (row.load) {
+          expect(hex(encodeHistoryLoad(row.load)), row.id).toBe(row.payloadHex);
+          expect(decodeHistoryLoad(bytes(row.payloadHex)), row.id).toEqual(row.load);
+        } else expect(() => decodeHistoryLoad(bytes(row.payloadHex)), row.id).toThrow(row.malformed!);
+      }
+    });
+
+    it("replays from the last load to the same document as a sequential replay", () => {
+      for (const row of fixture.lines) {
+        const { base, replay } = historyReplayBase(row.applied, (id) => id in fixture.loads);
+        expect({ base, replay }, row.step).toEqual({ base: row.base, replay: row.replay });
+        const sequential = row.applied.reduce<readonly string[]>((document, id) => (id in fixture.loads ? fixture.packs[fixture.loads[id]!]!.entries : [...document, fixture.edits[id]!]), fixture.genesis);
+        const snapshot = base === null ? fixture.genesis : fixture.packs[fixture.loads[base]!]!.entries;
+        expect([...snapshot, ...replay.map((id) => fixture.edits[id]!)], row.step).toEqual(sequential);
+        expect(sequential, row.step).toEqual(row.document);
+      }
+    });
+
+    it("replays every state of a history with a load, and the checkpoint before it, to the listed documents", () => {
+      for (const row of [...fixture.history.events, { step: "checkpoint", ...fixture.history.checkpoint }]) {
+        const { base, replay } = historyReplayBase(row.applied, (id) => id in fixture.loads);
+        const snapshot = base === null ? fixture.genesis : fixture.packs[fixture.loads[base]!]!.entries;
+        expect([...snapshot, ...replay.map((id) => fixture.edits[id]!)], row.step).toEqual(row.document);
+      }
+    });
+  });
+}

@@ -3,6 +3,7 @@
 # 🔺️ Sparse Terrain document changes; null means unchanged.
 # import GisTerrainArtifact from "../🔗️.graphql"
 type GisTerrainDiff {
+  """Vertical exaggeration, 0.5 to 5."""
   exaggeration: Float @state(class: ARTIFACT)
   importedMap: ImportedMapChange @state(class: ARTIFACT)
   elevationSource: ElevationSourceChange @state(class: ARTIFACT)

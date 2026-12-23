@@ -112,11 +112,20 @@ fn original_oblique_box_split_publishes_two_exact_signed_planar_solids() {
             assert!((total-size.into_iter().product::<f64>()).abs()<1e-9);
         }
         if index==0{
+            for row in fixture["beside"].as_array().unwrap(){
+                let before=counts();
+                let output=run_live_query(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"])),&mut caller,&mut born,&mut free);
+                assert_eq!((counts()[0],counts()[4]),(before[0]+2,before[4]+1));
+                let whole=row["whole"].as_str().unwrap();
+                let query=Dictionary::new().insert("geometry",output.get(whole).unwrap().clone());
+                let values=run_live_query(&registry,"brep.measure.volume",query,&mut caller,&mut born,&mut free);
+                assert!((read_channel_number(&values,"volume").unwrap()-size.into_iter().product::<f64>()).abs()<1e-9);
+            }
             for row in fixture["refused"].as_array().unwrap(){
                 let before=counts();
                 let mut job=Some(admit_live_job(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"]))));
                 run(&mut caller,stock(),&mut born,&mut free,|cx|{
-                    let result=job.as_mut().unwrap().step(cx).err().expect("contact and external split must refuse");
+                    let result=job.as_mut().unwrap().step(cx).err().expect("a plane without a normal must refuse");
                     assert!(format!("{result:?}").contains("InvalidValue"));
                     Ok(())
                 });
@@ -163,12 +172,8 @@ fn original_section_publishes_exact_sphere_and_oblique_cylinder_faces() {
         let before=counts();
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
         for refused in row["refusals"].as_array().unwrap(){
-            let mut job=Some(admit_live_job(&registry,operator,inputs(&refused["origin"],&refused["normal"])));
-            run(&mut caller,grant,&mut born,&mut free,|cx|{
-                assert!(job.as_mut().unwrap().step(cx).is_err());
-                Ok(())
-            });
-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
+            let output=run_live_query(&registry,operator,inputs(&refused["origin"],&refused["normal"]),&mut caller,&mut born,&mut free);
+            assert_eq!(output.get("faces").and_then(Value::as_dictionary).unwrap().len(),1);
             assert_eq!(counts(),before);
         }
         let authored=inputs(&row["planeOrigin"],&row["normal"]);
@@ -266,9 +271,8 @@ fn original_axial_cylinder_section_publishes_the_signed_rectangle_and_retires_it
         let normals=row["normals"].as_array().unwrap();
         let before=counts();
         for p in row["refusedPlaneOrigins"].as_array().unwrap(){
-            let mut job=Some(admit_live_job(&registry,operator,args(p,&normals[0])));
-            run(&mut caller,grant,&mut born,&mut free,|cx|{assert!(job.as_mut().unwrap().step(cx).is_err());Ok(())});
-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
+            let output=run_live_query(&registry,operator,args(p,&normals[0]),&mut caller,&mut born,&mut free);
+            assert_eq!(output.get("faces").and_then(Value::as_dictionary).unwrap().len(),1);
             assert_eq!(counts(),before);
         }
         let mut job=Some(admit_live_job(&registry,operator,args(&row["planeOrigin"],&normals[0])));

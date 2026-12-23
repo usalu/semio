@@ -36,7 +36,7 @@ mod native_codec {
 use crate::schema::mutations::EquationMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::EquationNodeLabel;
 use crate::standards::v1::subsets::{
-    equation::schema::mutations::change_coefficient::ChangeCoefficient,
+    equation::schema::mutations::{change_coefficient::ChangeCoefficient, change_expression::ChangeExpression},
     geometry::schema::mutations::{insert_point::InsertPoint, move_points::MovePoints, remove_point::RemovePoint, set_point_positions::{EquationPointPosition, SetPointPositions}},
     graph::schema::mutations::{
         change_graph_directed::ChangeGraphDirected, change_node_label::ChangeNodeLabel, connect_nodes::ConnectNodes, create_node::CreateNode, delete_node::DeleteNode, delete_nodes::DeleteNodes, disconnect_nodes::DisconnectNodes, move_node::MoveNode,
@@ -112,6 +112,7 @@ impl protocol::OpBinary for EquationMutation {
             EquationMutation::MoveNodes(_) => 15,
             EquationMutation::SetNodePositions(_) => 16,
             EquationMutation::SetPointPositions(_) => 17,
+            EquationMutation::ChangeExpression(_) => 18,
         };
         let mut out = vec![store::pack_rt::OP_BINARY_FORMAT, tag];
         match self {
@@ -168,6 +169,10 @@ impl protocol::OpBinary for EquationMutation {
                 store::pack_rt::write_varint_u64(&mut out, p.label.0);
                 write_str_bin(&mut out, &p.numer);
                 write_str_bin(&mut out, &p.denom);
+            }
+            EquationMutation::ChangeExpression(p) => {
+                write_str_bin(&mut out, &semio_framework_pack_json::to_json_string(&p.expression));
+                store::pack_rt::write_varint_u64(&mut out, p.next_label);
             }
             EquationMutation::MoveNodes(p) => {
                 store::pack_rt::write_varint_u64(&mut out, p.ids.len() as u64);
@@ -287,6 +292,12 @@ impl protocol::OpBinary for EquationMutation {
                     .collect::<Result<Vec<_>, _>>()
                     .map_err(|e| malformed("positions", reader.position(), e))?;
                 Ok(EquationMutation::SetPointPositions(SetPointPositions { positions }))
+            }
+            18 => {
+                let text = read_str_bin(&mut reader).map_err(|e| malformed("expression", reader.position(), e))?;
+                let expression = semio_framework_pack_json::from_json_str(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| malformed("expression", reader.position(), e.to_string()))?;
+                let next_label = reader.read_varint_u64().map_err(|e| malformed("nextLabel", reader.position(), e.to_string()))?;
+                Ok(EquationMutation::ChangeExpression(ChangeExpression { expression, next_label }))
             }
             other => Err(malformed("op tag", 1, format!("unknown tag {other}"))),
         }

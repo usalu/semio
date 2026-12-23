@@ -95,51 +95,12 @@ pub mod editor {
         #[cfg(test)]
         #[path = "../../../🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"]
         pub mod tests;
-        #[path = "."]
-        pub mod window_config {
-            pub use semio_s_artifact_trinity_rewriting_editor::editor::rewriting::window_config::*;
-            #[cfg(test)]
-            #[path = "../../../🪆️subsets/✳️any/✏️editor/🪟️window/🎚️config/🧪️tests/🔬️window-config-ownership/🦀️.rs"]
-            pub mod tests;
-        }
-        pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::ids;
-        pub use semio_s_artifact_trinity_rewriting_editor::editor::rewriting::ui;
-        pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::document;
-        pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::terminology;
-        #[path = "."]
-        pub mod commands {
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::node_graph_edit;
-            pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::commands::set_lhs;
-            pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::commands::add_rule_clause_command;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::set_active_example;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::add_working_node_command;
-            pub use semio_s_artifact_trinity_rewriting_editor::editor::rewriting::commands::set_lod_mode;
-        }
-        #[path = "."]
-        pub mod modes {
-            #[path = "."]
-            pub mod edit {
-                pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::modes::edit::*;
-            }
-        }
-        #[path = "."]
-        pub mod panels {
-            pub use semio_s_artifact_trinity_rewriting_editor::editor::rewriting::panels::*;
-            #[path = "."]
-            pub mod document {
-                pub use semio_s_artifact_trinity_rewriting_editor::editor::rewriting::panels::document::*;
-                pub use semio_s_artifact_trinity_rewriting_editor::editor::rewriting::panels::document::*;
-                #[cfg(test)]
-                #[path = "../../../🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
-                pub mod tests;
-            }
-        }
     }
 }
 #[path = "."]
 pub mod viewer {
     #[path = "."]
     pub mod rewriting {
-        pub use semio_s_artifact_trinity_rewriting_operations::viewer::rewriting::*;
+        pub use semio_s_artifact_trinity_rewriting_editor::viewer::rewriting::*;
     }
 }

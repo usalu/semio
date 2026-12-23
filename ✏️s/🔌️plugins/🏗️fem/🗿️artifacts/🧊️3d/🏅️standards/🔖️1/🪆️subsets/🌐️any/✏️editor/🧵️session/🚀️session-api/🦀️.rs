@@ -1,7 +1,6 @@
 //! 🚀️ Session API of the FEM 3D session: the initialization, snapshot read, reconcile and the live visual and solver publication. See [`super`].
 
 use super::*;
-pub use semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::{fem3d_snapshot_bundle, Fem3dFundedSnapshotWork, Fem3dSurfaceAdvance, Fem3dSurfaceDraw, Fem3dSurfaceDrawOrder, Fem3dSurfaceDrawPage, Fem3dSurfaceMeshAdvance, Fem3dSurfaceMeshBuild, Fem3dSurfaceSnapshotPlan, Fem3dSurfaceSnapshotPreflight, Fem3dSymbolPagesCopy};
 
 use semio_s_artifact_fem_3d_editor_results_window::editor::fem3d::modes::edit::windows::results::{Fem3dLiveSession, Fem3dResultFields, Fem3dResultRequest, Fem3dResultSource};
 
@@ -22,11 +21,6 @@ pub fn take_pending_effects_retry(app: u32) -> bool {
 /// 🖼️ Whether a completed rebind still owes an owned UI refresh.
 pub fn mounted_ui_refresh_pending(app: u32) -> bool {
     MOUNTED.with(|registry| { let registry = registry.borrow(); registry.app_slots.lookup(app).is_some_and(|slot| registry.ui_refresh_pending[slot.index()]) })
-}
-
-/// 🔔️ Asks the host to render the app again: the finished pass of the adaptive loop is in the history the mesh panel reads.
-pub(super) fn request_ui_refresh(app: u32) {
-    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); if let Some(slot) = registry.app_slots.lookup(app) { registry.ui_refresh_pending[slot.index()] = true; } })
 }
 
 /// 📬️ Acknowledges a rebind refresh only after the host has admitted its UI scope.
@@ -55,7 +49,7 @@ pub(super) fn record_terminal(identity: Identity, kind: semio_framework_value_re
 
 pub(super) type RequestKey = semio_framework_value_registry::fixed_request_owners::ContentRequestKey;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ConsumerKey { Model, Window(semio_plugin::WindowConfigAuthorityIdentity), ToolRun { run: u64, generation: u32 } }
+pub enum ConsumerKey { Model, Window(semio_plugin::WindowConfigAuthorityIdentity) }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct PhysicalRequestSpec { pub(super) family: u8, pub(super) namespace: u8, pub(super) index: usize }
 pub(super) fn physical_parts(snapshot: &Fem3dSnapshot, request: Fem3dResultRequest) -> Option<(PhysicalRequestSpec, &str)> {
@@ -314,13 +308,12 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem3dSnapshot>) -> 
             registry.release(shell);
             return Vec::new();
         }
-        let superseded = registry.results_superseded(render.app_instance_id, slot, previous);
-        let retain_results = !superseded && previous.is_some_and(|previous| registry.shells[previous.shell as usize].try_borrow().is_ok_and(|owner| owner.as_ref().is_some_and(|state| state.done && state.solver.as_ref().is_some_and(Fem3dSolverView::ready))));
+        let retain_results = previous.is_some_and(|previous| registry.shells[previous.shell as usize].try_borrow().is_ok_and(|owner| owner.as_ref().is_some_and(|state| state.done && state.solver.as_ref().is_some_and(Fem3dSolverView::ready))));
         if let Some(previous) = previous {
             let retained = if retain_results {
                 registry.retire_retained_results(render.app_instance_id, slot)
             } else {
-                (!superseded || registry.retire_retained_results(render.app_instance_id, slot)) && registry.retain_retiring(render.app_instance_id, previous.shell)
+                registry.retain_retiring(render.app_instance_id, previous.shell)
             };
             if !retained {
                 assert!(recovery.release(identity));
@@ -330,7 +323,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem3dSnapshot>) -> 
             }
             if retain_results { registry.retained_results[slot] = Some(previous); }
         }
-        let former = previous.filter(|_| !superseded).and_then(|previous| registry.shells[previous.shell as usize].try_borrow_mut().ok()?.as_mut()?.current.take());
+        let former = previous.and_then(|previous| registry.shells[previous.shell as usize].try_borrow_mut().ok()?.as_mut()?.current.take());
         if let Some(previous) = previous {
             if let Ok(owner) = registry.shells[previous.shell as usize].try_borrow() {
                 if let Some(state) = owner.as_ref() {
@@ -368,60 +361,16 @@ pub fn with_live_visual<R>(render: Option<AppRenderOperationContext>, build: imp
     build(owner.as_ref().and_then(|state| state.current.as_ref()))
 }
 
-/// 📊️ One solid's mesh report as the mesh panel's plain view.
-fn mesh_report_view(entry: &Fem3dSolidMeshReport) -> semio_s_fem_app_surface::MeshReportView {
-    let quality = &entry.quality;
-    semio_s_fem_app_surface::MeshReportView {
-        owner_id: entry.solid_id.clone(),
-        elements: quality.element_count,
-        nodes: quality.node_count,
-        min_angle_deg: quality.min_angle_deg,
-        max_angle_deg: quality.max_angle_deg,
-        max_aspect_ratio: quality.max_aspect_ratio,
-        min_edge: quality.min_edge,
-        max_edge: quality.max_edge,
-        angle_histogram: quality.angle_histogram.to_vec(),
-        bucket_deg: semio_s_fem_mesh::ANGLE_BUCKET_DEG,
-        singularities: entry.singularities.iter().map(|singularity| semio_s_fem_app_surface::SingularityView { at: singularity.at, size: singularity.size, kind: match singularity.kind {
-            semio_s_fem_mesh::SingularityKind::ReentrantCorner { angle_deg } => semio_s_fem_app_surface::SingularityKindView::ReentrantCorner { angle_deg },
-            semio_s_fem_mesh::SingularityKind::PointLoad => semio_s_fem_app_surface::SingularityKindView::PointLoad,
-            semio_s_fem_mesh::SingularityKind::PointSupport => semio_s_fem_app_surface::SingularityKindView::PointSupport,
-        } }).collect(),
-        truncated: entry.truncated,
-        error_estimate: None,
-    }
+/// 📊️ The mesh panel's per-solid reports; the mounted numerical build records none, so the list is empty.
+pub fn mesh_report_views(_render: Option<AppRenderOperationContext>) -> Vec<semio_s_fem_app_surface::MeshReportView> {
+    Vec::new()
 }
 
-/// 📊️ The mesh reports of the mounted build that belongs to this render, one per meshed solid, as plain views for the mesh panel; empty while no build matches.
-pub fn mesh_report_views(render: Option<AppRenderOperationContext>) -> Vec<semio_s_fem_app_surface::MeshReportView> {
-    let Some(render) = render else { return Vec::new() };
-    let shell = MOUNTED.with(|registry| {
-        let registry = registry.borrow();
-        let current = registry.current.iter().flatten().find(|current| current.matches(render))?;
-        Some(registry.shells[current.shell as usize].clone())
-    });
-    let Some(shell) = shell else { return Vec::new() };
-    let Ok(owner) = shell.try_borrow() else { return Vec::new() };
-    owner.as_ref().and_then(|state| state.numerical.as_ref()).map(|child| child.mesh_reports().iter().map(mesh_report_view).collect()).unwrap_or_default()
-}
-
-/// 🪜️ The error history of the adaptive loop for the readout: the mounted session's own passes while it runs (or after it ended), else the report of the cold loop of this document; `None` when `mesh.adaptive` is off or nothing has run.
-pub fn adaptive_history_view(render: Option<AppRenderOperationContext>, doc: &Fem3dSnapshot) -> Option<semio_s_fem_app_surface::AdaptiveHistoryView> {
-    let mounted = render.and_then(|render| {
-        let shell = MOUNTED.with(|registry| {
-            let registry = registry.borrow();
-            let current = registry.current.iter().flatten().find(|current| current.matches(render))?;
-            Some(registry.shells[current.shell as usize].clone())
-        })?;
-        let owner = shell.try_borrow().ok()?;
-        let status = &owner.as_ref()?.passes.status;
-        (status.enabled && !status.history.is_empty()).then(|| semio_s_fem_app_surface::AdaptiveHistoryView::new(&status.history, status.target_percent, status.iteration_limit, status.stop))
-    });
-    mounted.or_else(|| {
-        let report = semio_s_artifact_fem_3d_engine::fem3d_engine::fem3d_adaptive_report(doc)?;
-        let limit = doc.mesh.as_ref().map_or(0, |mesh| mesh.adaptive.max_iterations as usize);
-        Some(semio_s_fem_app_surface::AdaptiveHistoryView::new(&report.history, report.target_percent, limit, Some(report.stop)))
-    })
+/// 🪜️ The error history of the adaptive loop of the cold analysis of this document; `None` when `mesh.adaptive` is off or nothing has run. The live session refuses adaptive documents.
+pub fn adaptive_history_view(doc: &Fem3dSnapshot) -> Option<semio_s_fem_app_surface::AdaptiveHistoryView> {
+    let report = semio_s_artifact_fem_3d_engine::fem3d_engine::adaptive::fem3d_adaptive_report(doc)?;
+    let limit = doc.mesh.as_ref().map_or(0, |mesh| mesh.adaptive.max_iterations as usize);
+    Some(semio_s_fem_app_surface::AdaptiveHistoryView::new(&report.history, report.target_percent, limit, Some(report.stop)))
 }
 
 /// 🎯️ Configuration changes request a bounded source generation from the snapshot owner.
@@ -442,7 +391,7 @@ impl Fem3dResultBorrow<'_> {
     pub fn current_revision(&self) -> bool { self.current_revision }
     pub fn static_values(&self, index: usize) -> Option<[f64; 6]> {
         let equations = self.child.equations(index)?;
-        Some(std::array::from_fn(|axis| equations[axis].and_then(|equation| self.child.solved_scalar(equation)).map_or(0.0, |scalar| scalar.displacement)))
+        Some(std::array::from_fn(|axis| equations[axis].and_then(|equation| self.child.pcg.as_ref()?.visual_scalar(equation)).map_or(0.0, |scalar| scalar.displacement)))
     }
     pub fn mode_values(&self, index: usize) -> Option<([f64; 6], f64)> {
         let equations = self.child.equations(index)?;
@@ -458,80 +407,6 @@ impl Fem3dResultBorrow<'_> {
 }
 
 pub(super) fn select_result_shell(current: Option<u16>, retained: Option<u16>) -> Option<u16> { current.or(retained) }
-
-pub(super) fn surface_source_matches(current: Current, render: AppRenderOperationContext, ready: bool) -> bool {
-    ready && current.matches(render) && render.matches_revision(current.identity.app_instance_id, current.identity.base_revision, current.identity.generation, &current.identity.canonical_base_revision)
-}
-
-pub(super) fn surface_frame_matches(current: Current, render: AppRenderOperationContext, ready: bool, done: bool, visual_matches: bool) -> bool {
-    done && visual_matches && surface_source_matches(current, render, ready)
-}
-
-/// 🧱️ One bounded borrow of the exact source mesh, authored snapshot and published symbol pages.
-pub struct Fem3dSurfaceFrame<'a> {
-    pub child: &'a Fem3dNumericalChild,
-    pub snapshot: &'a Fem3dSnapshot,
-    pub visual: &'a Fem3dPageVisualLease,
-}
-
-/// 🪢️ Lends all three owners only while their original document generation remains live.
-pub fn with_mounted_surface_frame<R>(render: AppRenderOperationContext, read: impl FnOnce(Option<Fem3dSurfaceFrame<'_>>) -> R) -> R {
-    MOUNTED.with(|registry| {
-        let Ok(registry) = registry.try_borrow() else { return read(None) };
-        let Some(owner) = registry.requests.live_binding(render.app_instance_id, ConsumerKey::Model) else { return read(None) };
-        let Some(current) = registry.current[owner.index()] else { return read(None) };
-        if registry.shell_request[current.shell as usize] != Some(owner) || registry.retiring[current.shell as usize] { return read(None) }
-        let Ok(shell) = registry.shells[current.shell as usize].try_borrow() else { return read(None) };
-        let Some(state) = shell.as_ref() else { return read(None) };
-        let Some(visual) = state.current.as_ref() else { return read(None) };
-        if state.identity != current.identity || !surface_frame_matches(current, render, state.numerical_done, state.done, visual.matches(current.identity.freshness(0))) { return read(None) }
-        match (state.numerical.as_deref(), state.snapshot.as_deref()) {
-            (Some(child), Some(snapshot)) => read(Some(Fem3dSurfaceFrame { child, snapshot, visual })),
-            _ => read(None),
-        }
-    })
-}
-
-/// 🎟️ Admits exact mounted snapshot credits into the original render turn.
-pub fn begin_mounted_surface_preflight(render: AppRenderOperationContext, cx: &mut StepContext<'_>) -> Result<Option<semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dSurfaceSnapshotPreflight>, semio_framework_job::OriginalTurnFailure> {
-    use semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dSurfaceSnapshotPreflight;
-    let bytes = size_of::<Fem3dSurfaceSnapshotPreflight>();
-    let grant = cx.retained_grant();
-    if cx.should_yield() || cx.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return Ok(None); }
-    let preflight = with_mounted_surface_frame(render, |frame| frame.map(|frame| Fem3dSurfaceSnapshotPreflight::new(frame.child, frame.snapshot, frame.visual.snapshot(), frame.visual.snapshot().revision, cx.operation().0, cx.generation().0).ok_or_else(|| ValueError::invariant("mounted surface frame is incomplete"))).transpose())?;
-    if preflight.is_some() { cx.consume_fuel(1); cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?; }
-    Ok(preflight)
-}
-
-/// ⏭️ Advances the same preflight while its exact mounted frame is borrowed.
-pub fn advance_mounted_surface_preflight(render: AppRenderOperationContext, preflight: &mut semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dSurfaceSnapshotPreflight, cx: &mut StepContext<'_>) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> {
-    with_mounted_surface_frame(render, |frame| frame.map(|frame| {
-        if preflight.source() != frame.visual.snapshot() { return Err(ValueError::invariant("mounted surface pages changed").into()); }
-        preflight.advance(frame.child, frame.snapshot, cx)
-    }).transpose())
-}
-
-/// 🧱️ Lends the exact current model mesh and its snapshot for one bounded render operation.
-pub fn with_mounted_surface_source<R>(render: AppRenderOperationContext, read: impl FnOnce(Option<(&Fem3dNumericalChild, &Fem3dSnapshot)>) -> R) -> R {
-    MOUNTED.with(|registry| {
-        let Ok(registry) = registry.try_borrow() else { return read(None) };
-        let Some(owner) = registry.requests.live_binding(render.app_instance_id, ConsumerKey::Model) else { return read(None) };
-        let Some(current) = registry.current[owner.index()] else { return read(None) };
-        if registry.shell_request[current.shell as usize] != Some(owner) || registry.retiring[current.shell as usize] { return read(None) }
-        let Ok(shell) = registry.shells[current.shell as usize].try_borrow() else { return read(None) };
-        let Some(state) = shell.as_ref() else { return read(None) };
-        if state.identity != current.identity || !surface_source_matches(current, render, state.numerical_done) { return read(None) }
-        match (state.numerical.as_deref(), state.snapshot.as_deref()) {
-            (Some(child), Some(snapshot)) => read(Some((child, snapshot))),
-            _ => read(None),
-        }
-    })
-}
-
-/// 🪜️ Advances a render-owned surface build while its exact mounted source is borrowed.
-pub fn advance_mounted_surface_mesh(render: AppRenderOperationContext, build: &mut semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dSurfaceMeshBuild, cx: &mut StepContext<'_>) -> Result<Option<semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dSurfaceMeshAdvance>, semio_framework_job::OriginalTurnFailure> {
-    with_mounted_surface_source(render, |source| source.map(|(child, snapshot)| build.advance(child, snapshot, cx)).transpose())
-}
 
 pub(super) fn same_result_source(old: &Fem3dSnapshot, old_request: Fem3dResultRequest, new: &Fem3dSnapshot, new_request: Fem3dResultRequest) -> bool {
     old_request.mode == new_request.mode && old_request.buckling == new_request.buckling

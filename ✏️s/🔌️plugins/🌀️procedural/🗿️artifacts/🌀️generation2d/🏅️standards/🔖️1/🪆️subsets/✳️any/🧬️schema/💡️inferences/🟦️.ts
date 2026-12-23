@@ -2,6 +2,7 @@
 
 export interface Generation2dTopology {
   nodeCount: number;
+  /** 🔗️ Synapses whose two ends are widgets. */
   edgeCount: number;
   topoOrder: string[];
   depth: number;

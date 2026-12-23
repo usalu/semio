@@ -1,0 +1,148 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "nodes": {
+      "entries": {
+        "a": {
+          "precondition": "present",
+          "operation": {
+            "kind": "remove"
+          }
+        },
+        "z": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "z",
+              "kind": "Piece",
+              "role": "preserve",
+              "ensure": false,
+              "ports": [
+                {
+                  "id": "out",
+                  "direction": "out"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "entries": {
+        "e": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "e",
+              "kind": "Connection",
+              "role": "delete",
+              "ensure": false,
+              "directed": true,
+              "source": {
+                "node": "z",
+                "port": "out"
+              },
+              "target": {
+                "node": "b",
+                "port": "in"
+              }
+            }
+          }
+        },
+        "f": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "f",
+              "kind": "Connection",
+              "role": "create",
+              "ensure": false,
+              "directed": true,
+              "source": {
+                "node": "z",
+                "port": "out"
+              },
+              "target": {
+                "node": "n",
+                "port": "in"
+              }
+            }
+          }
+        },
+        "h": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "h",
+              "kind": "Connection",
+              "role": "forbid",
+              "group": "g",
+              "ensure": false,
+              "directed": true,
+              "source": {
+                "node": "z",
+                "port": "out"
+              },
+              "target": {
+                "node": "x",
+                "port": "in"
+              }
+            }
+          }
+        }
+      }
+    },
+    "condition": "z.name = \"core\"",
+    "assignments": {
+      "entries": {
+        "a.label": {
+          "precondition": "present",
+          "operation": {
+            "kind": "remove"
+          }
+        },
+        "z.label": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "z",
+              "property": "label",
+              "expression": "$label"
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": {
+    "entries": {
+      "a": {
+        "precondition": "present",
+        "operation": {
+          "kind": "remove"
+        }
+      },
+      "z": {
+        "precondition": "any",
+        "operation": {
+          "kind": "set",
+          "value": {
+            "x": {
+              "bits": "0000000000000000"
+            },
+            "y": {
+              "bits": "0000000000000000"
+            }
+          }
+        }
+      }
+    }
+  }
+}

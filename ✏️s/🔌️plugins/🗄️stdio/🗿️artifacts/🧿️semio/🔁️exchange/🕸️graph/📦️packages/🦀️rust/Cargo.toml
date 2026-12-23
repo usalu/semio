@@ -1,0 +1,40 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-stdio-exchange-graph"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🕸️ Neutral graphs to json, txt, GraphML, node and edge tables and drawings and back, composed from the stdio codecs."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+pack = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-stdio-exchange-table = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-png-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-snapshot = { path = "../../../../🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-drawing-svg-export = { workspace = true }
+semio-s-artifact-stdio-semio-graph-snapshot = { path = "../../../../🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-value-model = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
+
+[dev-dependencies]
+calamine = "0.36"
+csv = "1"
+lopdf = { version = "0.44", default-features = false }
+png = "0.18"
+quick-xml = "0.42"
+resvg = { workspace = true }

@@ -87,8 +87,8 @@ fn restart_label(locale: Locale, kind: Grid3dRestartKind) -> &'static str {
 
 /// 🎛️ The `change-solver` argument bag that installs `solver` — every row of the section dispatches the whole settings so one activation is one undoable mutation.
 fn solver_action(solver: &Grid3dSolver) -> UiAssemblyResult<(semio_plugin::ActionId, Option<semio_plugin::UiValue>)> {
-    let text_value = |value: &str| semio_plugin::UiText::try_from_str(value).map(semio_plugin::UiValue::Text).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver text admission failed"));
-    let mut map = semio_plugin::UiMapBuilder::try_new().ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver map admission failed"))?;
+    let text_value = |value: &str| semio_plugin::UiText::try_from_str(value).map(semio_plugin::UiValue::Text).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver text admission failed / Text des wfc-grid3d-Lösers nicht aufgenommen"));
+    let mut map = semio_plugin::UiMapBuilder::try_new().ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver map admission failed / Abbildung des wfc-grid3d-Lösers nicht aufgenommen"))?;
     let full = |_| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d solver map entry admission failed");
     map.push("heuristic".to_owned(), text_value(solver.heuristic.label())?).map_err(full)?;
     if let Some(budget) = solver.max_backtracks {
@@ -140,7 +140,7 @@ fn ui_label(value: impl AsRef<str>) -> UiAssemblyResult<Label> {
 }
 
 fn ui_text(value: &str) -> UiAssemblyResult<UiText> {
-    UiText::try_from_str(value).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d artifact tree text admission failed"))
+    UiText::try_from_str(value).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "wfc grid3d artifact tree text admission failed / Text des wfc-grid3d-Artefaktbaums nicht aufgenommen"))
 }
 
 fn pick_item(id: String, label: String, description: Option<String>, icon: &str, granularity: &str) -> UiAssemblyResult<semio_plugin::BuiltNode> {

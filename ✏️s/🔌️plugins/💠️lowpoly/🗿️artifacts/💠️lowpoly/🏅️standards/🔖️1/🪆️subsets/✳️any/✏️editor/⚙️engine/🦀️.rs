@@ -8,10 +8,14 @@
 
 
 use semio_framework_3d::mesh::{MeshModelingOps};
-use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolyPaintLayer, snapshot::LowpolySelection, snapshot::LowpolySnapshot, snapshot::LOWPOLY_PAINT_TEXTURE_SIZE};
+use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolyPaintLayer, snapshot::LowpolySelection, snapshot::LowpolySnapshot, snapshot::new_object_id};
 use semio_framework_3d::mesh::{EdgeId, FaceId, HalfedgeMesh, Vec3, VertexId};
 use semio_plugin::MeshData;
-use std::collections::HashMap;
+use std::sync::Arc;
+
+#[path = "🗃️cache/🦀️.rs"]
+mod cache;
+pub use cache::*;
 
 #[path = "⚠️errors/🦀️.rs"]
 mod errors;
@@ -19,49 +23,44 @@ pub use errors::LowpolyCoreError;
 
 //#region 🔖️ComputeSession
 /// 🛠️ Mutable compute session built from a projection clone plus ephemeral editing context
-/// (active object + selection) PLUS the session-local `mesh_workspace` cache (round 2 of ticket
-/// 26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM's round-trip law fix — `LowpolyObject` carries no live
-/// mesh content field at all any more, only the `🖌️session::LowpolyScratch` cache does). The program
-/// runs a mesh/paint edit against it, then reads the mutated `mesh_workspace`/pixels back out to
-/// construct the typed operation it emits. Never the source of truth.
+/// (active object + selection). Its kernel meshes come from the render cache ([`cached_mesh`]) and are copied only when an
+/// edit reaches them. The program runs a mesh/paint edit against it, then reads the mutated mesh state and pixels back
+/// out to construct the typed operation it emits. Never the source of truth.
 pub struct LowpolyDocument {
     snapshot: LowpolySnapshot,
     active_object_id: String,
     selection: LowpolySelection,
-    meshes: Vec<HalfedgeMesh>,
+    meshes: Vec<Arc<HalfedgeMesh>>,
     /// ✏️ Which `meshes` slots an edit reached through `active_mesh_mut` since the last
     /// `reload_meshes`/`sync_meshes_to_snapshot` — the only ones `sync_meshes_to_snapshot` re-encodes.
     /// Re-encoding every object's JSON on every edit cost `addPrimitive` 11.6 ms on the concrete-forest
     /// document in a debug build (the 8 ms interactive-step law), for objects the edit never touched.
     dirty: Vec<bool>,
-    next_object_serial: u32,
-    /// 🧶️ (`LowpolyScratch::mesh_workspace_map()`), updated in place by `sync_meshes_to_snapshot`/
-    /// `add_primitive`, and read back out via `mesh_workspace()` so the caller can merge it back into
-    /// its own session cache after a successful edit.
-    mesh_workspace: HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>,
+    id_seed: String,
 }
 
-fn prepare_paint_mesh(mesh: &mut HalfedgeMesh) {
-    let _ = mesh.unwrap_uv();
+fn prepare_paint_mesh(mesh: &mut HalfedgeMesh) -> Result<(), LowpolyCoreError> {
+    Ok(mesh.unwrap_uv()?)
 }
 
 impl LowpolyDocument {
-    pub fn new(snapshot: LowpolySnapshot, mesh_workspace: HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> Result<Self, LowpolyCoreError> {
+    pub fn new(snapshot: LowpolySnapshot) -> Result<Self, LowpolyCoreError> {
         let active_object_id = snapshot.objects.first().map(|object| object.id.clone()).unwrap_or_default();
-        Self::with_context(snapshot, active_object_id, LowpolySelection::default(), mesh_workspace)
+        Self::with_context(snapshot, active_object_id, LowpolySelection::default())
     }
 
-    pub fn with_context(snapshot: LowpolySnapshot, active_object_id: String, selection: LowpolySelection, mesh_workspace: HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> Result<Self, LowpolyCoreError> {
-        let next_object_serial = snapshot.objects.iter().filter_map(|object| object.id.strip_prefix("obj-")?.parse::<u32>().ok()).max().unwrap_or(100);
-        let mut doc = Self { snapshot, active_object_id, selection, meshes: Vec::new(), dirty: Vec::new(), next_object_serial, mesh_workspace };
+    pub fn with_context(snapshot: LowpolySnapshot, active_object_id: String, selection: LowpolySelection) -> Result<Self, LowpolyCoreError> {
+        let mut doc = Self { snapshot, active_object_id, selection, meshes: Vec::new(), dirty: Vec::new(), id_seed: String::new() };
         doc.reload_meshes()?;
-        doc.ensure_all_paint_buffers()?;
+        for layer in doc.snapshot.objects.iter().flat_map(|object| &object.paint_layers) {
+            layer.validate_pixels()?;
+        }
         Ok(doc)
     }
-    /// 🗺️ `sync_meshes_to_snapshot`/`add_primitive` — callers merge this back into their own session
-    /// cache (`LowpolyScratch::set_mesh_workspace_map`) after a successful edit.
-    pub fn mesh_workspace(&self) -> &HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState> {
-        &self.mesh_workspace
+
+    /// 🪪️ The authoring seed new object ids are minted from ([`new_object_id`]).
+    pub fn set_id_seed(&mut self, seed: &str) {
+        self.id_seed = seed.into();
     }
 
     pub fn snapshot(&self) -> &LowpolySnapshot {
@@ -80,15 +79,32 @@ impl LowpolyDocument {
         &self.selection
     }
 
+    /// 🎯️ Refuses a component selection that names a vertex, edge or face the active mesh no longer has, as happens after
+    /// an undo or another user's edit.
+    pub fn check_selection(&self) -> Result<(), LowpolyCoreError> {
+        let mesh = self.active_mesh()?;
+        let count = match self.selection.mode.as_str() {
+            "vertex" => mesh.vertex_count(),
+            "edge" => mesh.halfedge_count(),
+            "face" => mesh.face_count(),
+            _ => return Ok(()),
+        };
+        match self.selection.ids.iter().find(|id| **id as usize >= count) {
+            Some(id) => Err(LowpolyCoreError::SelectionStale(*id)),
+            None => Ok(()),
+        }
+    }
+
     pub fn ensure_all_paint_buffers(&mut self) -> Result<(),LowpolyCoreError> {
         for object in &self.snapshot.objects { for layer in &object.paint_layers { layer.validate_pixels()?; } }
         for object in &mut self.snapshot.objects {
+            let bytes = object.texture_side() * object.texture_side() * 4;
             if object.paint_layers.is_empty() {
                 object.paint_layers.push(LowpolyPaintLayer::new("Base"));
             }
             for layer in &mut object.paint_layers {
                 if layer.pixels.is_empty() {
-                    layer.pixels = semio_s_artifact_lowpoly_lowpoly_model::snapshot::empty_paint_pixels();
+                    layer.pixels = vec![0u8; bytes];
                 }
             }
         }
@@ -109,10 +125,7 @@ impl LowpolyDocument {
         self.meshes.clear();
         self.dirty.clear();
         for object in &self.snapshot.objects {
-            let state=object.mesh_state.as_ref().ok_or_else(||LowpolyCoreError::StaleMeshWorkspace(object.id.clone()))?;
-            let mesh=state.clone().into_mesh().map_err(|error|LowpolyCoreError::Managed(error))?;
-            self.mesh_workspace.insert(object.id.clone(),state.clone());
-            self.meshes.push(mesh);
+            self.meshes.push(Arc::clone(&cached_mesh(object)?.halfedge));
             self.dirty.push(false);
         }
         Ok(())
@@ -124,10 +137,9 @@ impl LowpolyDocument {
             if !*dirty {
                 continue;
             }
-            let state=semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(mesh.clone());
+            let state=semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(HalfedgeMesh::clone(mesh));
             object.mesh=Some(semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&object.id,&state));
-            object.mesh_state=Some(state.clone());
-            self.mesh_workspace.insert(object.id.clone(),state);
+            object.mesh_state=Some(state);
             *dirty = false;
         }
         Ok(())
@@ -142,16 +154,16 @@ impl LowpolyDocument {
         if let Some(dirty) = self.dirty.get_mut(idx) {
             *dirty = true;
         }
-        self.meshes.get_mut(idx).ok_or(LowpolyCoreError::MeshMissing)
+        self.meshes.get_mut(idx).map(Arc::make_mut).ok_or(LowpolyCoreError::MeshMissing)
     }
 
     pub fn active_mesh(&self) -> Result<&HalfedgeMesh, LowpolyCoreError> {
         let idx = self.active_index().ok_or(LowpolyCoreError::NoActiveObject)?;
-        self.meshes.get(idx).ok_or(LowpolyCoreError::MeshMissing)
+        self.meshes.get(idx).map(Arc::as_ref).ok_or(LowpolyCoreError::MeshMissing)
     }
 
     pub fn mesh_at(&self, index: usize) -> Option<&HalfedgeMesh> {
-        self.meshes.get(index)
+        self.meshes.get(index).map(Arc::as_ref)
     }
 
     pub fn object_index(&self, object_id: &str) -> Result<usize, LowpolyCoreError> {
@@ -259,92 +271,15 @@ impl LowpolyDocument {
             "ico_sphere" => HalfedgeMesh::ico_sphere_prim(0.5, 1),
             _ => return Err(LowpolyCoreError::UnknownPrimitive(kind.to_string())),
         }?;
-        prepare_paint_mesh(&mut mesh);
-        self.next_object_serial += 1;
-        let id = format!("obj-{}", self.next_object_serial);
-        let mesh_workspace=semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(mesh.clone());
-        let mesh_handle=semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&id,&mesh_workspace);
-        self.snapshot.objects.push(LowpolyObject { mesh_state:Some(mesh_workspace.clone()), id: id.clone(), name: kind.into(), transform: Default::default(), smooth_shading: false, mesh: Some(mesh_handle), paint_layers: vec![LowpolyPaintLayer::new("Base")], mesh_content:String::new() });
-        self.mesh_workspace.insert(id.clone(), mesh_workspace);
-        self.meshes.push(mesh);
+        prepare_paint_mesh(&mut mesh)?;
+        let id = new_object_id(&self.id_seed, &self.snapshot);
+        let state=semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(mesh.clone());
+        let mesh_handle=semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&id,&state);
+        self.snapshot.objects.push(LowpolyObject { texture_size: None, mesh_state:Some(state), id: id.clone(), name: kind.into(), transform: Default::default(), smooth_shading: false, mesh: Some(mesh_handle), paint_layers: vec![LowpolyPaintLayer::new("Base")], mesh_content:String::new() });
+        self.meshes.push(Arc::new(mesh));
         self.dirty.push(false);
         self.active_object_id = id.clone();
         Ok(id)
-    }
-
-    /// 🗑️ Deletes `faces` of the active mesh — the kernel has no face removal, so the mesh is rebuilt
-    /// from every face loop that survives (`from_faces`, orphan vertices dropped by the index compaction)
-    /// and re-unwrapped so the paint layer keeps a UV mapping. Deleting every face leaves an empty mesh.
-    pub fn delete_faces(&mut self, faces: &[FaceId]) -> Result<(), LowpolyCoreError> {
-        let idx = self.active_index().ok_or(LowpolyCoreError::NoActiveObject)?;
-        let mesh = self.meshes.get(idx).ok_or(LowpolyCoreError::MeshMissing)?;
-        let doomed: std::collections::HashSet<u32> = faces.iter().map(|face| face.0).collect();
-        let mut positions: Vec<[f32; 3]> = Vec::new();
-        let mut remap: HashMap<u32, u32> = HashMap::new();
-        let mut loops: Vec<Vec<u32>> = Vec::new();
-        for face in 0..mesh.face_count() as u32 {
-            if doomed.contains(&face) {
-                continue;
-            }
-            let mut compact = Vec::new();
-            for vertex in mesh.face_vertex_ids(FaceId(face))? {
-                let index = match remap.get(&vertex.0) {
-                    Some(index) => *index,
-                    None => {
-                        let position = mesh.vertex_position(vertex)?;
-                        positions.push([position.x(), position.y(), position.z()]);
-                        let index = (positions.len() - 1) as u32;
-                        remap.insert(vertex.0, index);
-                        index
-                    }
-                };
-                compact.push(index);
-            }
-            loops.push(compact);
-        }
-        let mut rebuilt = HalfedgeMesh::from_faces(&positions, &loops)?;
-        prepare_paint_mesh(&mut rebuilt);
-        *self.meshes.get_mut(idx).ok_or(LowpolyCoreError::MeshMissing)? = rebuilt;
-        if let Some(dirty) = self.dirty.get_mut(idx) {
-            *dirty = true;
-        }
-        Ok(())
-    }
-
-    /// 🗑️ Deletes every face that uses one of `vertices` (the faces variant of a vertex delete).
-    pub fn delete_vertices(&mut self, vertices: &[VertexId]) -> Result<(), LowpolyCoreError> {
-        let doomed: std::collections::HashSet<u32> = vertices.iter().map(|vertex| vertex.0).collect();
-        let mesh = self.active_mesh()?;
-        let mut faces = Vec::new();
-        for face in 0..mesh.face_count() as u32 {
-            if mesh.face_vertex_ids(FaceId(face))?.iter().any(|vertex| doomed.contains(&vertex.0)) {
-                faces.push(FaceId(face));
-            }
-        }
-        self.delete_faces(&faces)
-    }
-
-    /// 🗑️ Deletes every face that runs along one of `edges` (the faces variant of an edge delete).
-    pub fn delete_edges(&mut self, edges: &[EdgeId]) -> Result<(), LowpolyCoreError> {
-        let mesh = self.active_mesh()?;
-        let mut pairs: Vec<(u32, u32)> = Vec::new();
-        for edge in edges {
-            let (a, b) = mesh.edge_endpoints(*edge)?;
-            pairs.push((a.0.min(b.0), a.0.max(b.0)));
-        }
-        let mut faces = Vec::new();
-        for face in 0..mesh.face_count() as u32 {
-            let ring = mesh.face_vertex_ids(FaceId(face))?;
-            let along = (0..ring.len()).any(|index| {
-                let a = ring[index].0;
-                let b = ring[(index + 1) % ring.len()].0;
-                pairs.contains(&(a.min(b), a.max(b)))
-            });
-            if along {
-                faces.push(FaceId(face));
-            }
-        }
-        self.delete_faces(&faces)
     }
 
     pub fn ensure_paint_layer(&mut self, object_id: &str, layer_index: usize) -> Result<(), LowpolyCoreError> {
@@ -354,8 +289,12 @@ impl LowpolyDocument {
         if self.snapshot.objects[idx].paint_layers.is_empty() {
             self.snapshot.objects[idx].paint_layers.push(LowpolyPaintLayer::new("Base"));
         }
-        if layer_index >= self.snapshot.objects[idx].paint_layers.len() {
+        let bytes = self.snapshot.objects[idx].texture_side() * self.snapshot.objects[idx].texture_side() * 4;
+        let Some(layer) = self.snapshot.objects[idx].paint_layers.get_mut(layer_index) else {
             return Err(LowpolyCoreError::LayerIndexOutOfRange);
+        };
+        if layer.pixels.is_empty() {
+            layer.pixels = vec![0u8; bytes];
         }
         Ok(())
     }
@@ -408,7 +347,7 @@ impl LowpolyDocument {
 
     pub fn composite_layers(&self, object_id: &str) -> Result<Vec<u8>, LowpolyCoreError> {
         let idx = self.object_index(object_id)?;
-        Ok(semio_s_artifact_lowpoly_lowpoly_model::composite_layer_pixels(&self.snapshot.objects[idx].paint_layers)?)
+        Ok(semio_s_artifact_lowpoly_lowpoly_model::composite_layer_pixels(&self.snapshot.objects[idx].paint_layers, self.snapshot.objects[idx].texture_side())?)
     }
 
     /// 🖌️ Stamps a soft brush (or eraser) into a layer's pixel buffer in place.
@@ -433,17 +372,11 @@ impl LowpolyDocument {
 //#endregion 🔖️ComputeSession
 
 //#region 🔖️MediaExport
-/// 🔺️ Tessellates a lowpoly document's active object into a `MeshData` for media export. Depends on
-/// `LowpolyDocument`, so it lives beside it here rather than the pure conversions in the artifact's own
-/// schema (`crate::schema::mesh_data_from_transfer` et al). Takes the caller's
-/// session-local `mesh_workspace` cache explicitly (round 2 of this ticket's round-trip law fix) —
-/// `snapshot` alone no longer carries live mesh content, only the persisted `mesh` handle. Takes
-/// `snapshot` by reference now that `LowpolySnapshot` no longer round-trips through `serde_json::Value`
-/// (its `Serialize`/`Deserialize` are `cfg(test)`-only) — the caller already holds the typed snapshot,
-/// so the old JSON encode/decode pair was pure overhead, not a real boundary.
-pub fn lowpoly_mesh_from_document(snapshot: &LowpolySnapshot, mesh_workspace: &HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> Result<MeshData, String> {
-    let loaded = LowpolyDocument::new(snapshot.clone(), mesh_workspace.clone()).map_err(|e| e.to_string())?;
-    Ok(loaded.active_mesh().ok().and_then(|mesh| LowpolyDocument::tessellate_transfer_json(mesh).ok()).map(|transfer| semio_s_artifact_lowpoly_lowpoly_model::mesh_data_from_transfer(&transfer, None)).unwrap_or_default())
+/// 🔺️ The first object's render buffers for media export, from the render cache; a mesh that cannot be built or
+/// tessellated is an error, never an empty export. See [`cached_mesh`].
+pub fn lowpoly_mesh_from_document(snapshot: &LowpolySnapshot) -> Result<MeshData, LowpolyCoreError> {
+    let object = snapshot.objects.first().ok_or(LowpolyCoreError::NoActiveObject)?;
+    Ok(MeshData::clone(&*cached_mesh(object)?.data()?))
 }
 //#endregion 🔖️MediaExport
 

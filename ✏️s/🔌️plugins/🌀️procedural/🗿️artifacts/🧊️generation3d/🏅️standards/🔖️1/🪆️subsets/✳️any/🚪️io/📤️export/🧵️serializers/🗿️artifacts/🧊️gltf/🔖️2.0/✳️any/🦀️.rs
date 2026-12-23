@@ -37,6 +37,20 @@ pub fn serialize_mesh_bytes(mesh: &SemioMeshSnapshot) -> Result<Vec<u8>, semio_f
     Ok(semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::serialize_gltf_document(&serialize_mesh(mesh)?))
 }
 
+/// 📦️ Writes the mesh as one binary `.glb` container.
+pub fn serialize_mesh_glb_bytes(mesh: &SemioMeshSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
+    glb_bytes(&serialize_mesh(mesh)?)
+}
+
+/// 📦️ Writes enriched prepared surfaces as one binary `.glb` container.
+pub fn serialize_prepared_meshes_glb_bytes(meshes: &[MeshData]) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
+    glb_bytes(&serialize_prepared_meshes(meshes)?)
+}
+
+fn glb_bytes(snapshot: &GltfSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
+    semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(snapshot).map_err(|error| io_error(format!("generation3d→glb: {error}")))
+}
+
 /// 🎨️ Encodes retained prepared surfaces through the existing geometry and glTF owners.
 pub fn serialize_prepared_meshes(meshes: &[MeshData]) -> Result<GltfSnapshot, semio_framework_diagnostic::TextError> {
     serialize_prepared_meshes_controlled(meshes, &mut NativeEncodeControl::new(64_000_000, &mut |_| true))

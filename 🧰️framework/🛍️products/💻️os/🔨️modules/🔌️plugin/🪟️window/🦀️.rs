@@ -269,6 +269,21 @@ impl WindowResourceRequests<'_> {
             && paged_text_carrier_nodes(source) > inline_carrier_nodes
     }
 
+    /// 📮️ These requests with a first-page request added for every part of the content `references` of the surface `surface_id`, so content a publication names for the first time arrives with it.
+    pub fn with_content_pushed<'r>(&self, surface_id: &str, references: impl IntoIterator<Item = &'r str>) -> Vec<semio_framework::TreeWindowRequest> {
+        let owner = window_resource::WindowResource::owner_digest(self.window_id, &format!("{surface_id}/{}", window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY));
+        let mut asked = self.requests.to_vec();
+        for part in references.into_iter().flat_map(|reference| reference.split('+')) {
+            let Some((digest, bytes)) = part.split_once('.') else { continue };
+            let (Ok(digest), Ok(bytes)) = (u64::from_str_radix(digest, 16), bytes.parse()) else { continue };
+            let node_key = window_resource::WindowResource { owner, digest, bytes }.request_key();
+            if !asked.iter().any(|request| request.body_key == self.body_key && request.node_key == node_key) {
+                asked.push(semio_framework::TreeWindowRequest { body_key: self.body_key.to_owned(), node_key, open: None, offset: 1, rows: 1 });
+            }
+        }
+        asked
+    }
+
     /// 📏️ Bounds the retained nodes owned by this image's pending page.
     pub fn image_body_nodes(source: &str) -> usize {
         Self::image_body_nodes_up_to(source, TREE_WINDOW_BODY_NODE_BUDGET - 3)
@@ -349,6 +364,24 @@ pub fn scene_surface<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, s
 
 /// 🕸️ The body keys of the node graph lanes start with this.
 const NODE_GRAPH_LANE_PREFIX: &str = "framework.scene.nodeGraph.";
+
+/// 🪶️ [`scene_surface`] of a scene whose lanes all travel inline, or `None` when it would overdraw one publication's node, item or byte credits; the producer then shows a coarser scene.
+pub fn scene_surface_within_credits<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>) -> UiAssemblyResult<Option<BuiltNode>> {
+    let usage = surface_usage(scene_surface(id, kind, scene, name, description)?)?;
+    if usage.nodes + trace_reserve(T::SCHEMA)?.nodes > TREE_WINDOW_BODY_NODE_BUDGET || !SceneRoom::new(T::SCHEMA)?.fits(usage) { return Ok(None); }
+    scene_surface(id, kind, scene, name, description).map(Some)
+}
+
+/// 🚧️ [`scene_surface`] of a scene that is the whole body of its window, or `None` when the retained reconciler could refuse it for its node, item or byte limit; the producer then tells the person instead of publishing a surface that never arrives. A payload too large to fit the node limit is refused without being built.
+pub fn scene_surface_within_limits<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>) -> UiAssemblyResult<Option<BuiltNode>> {
+    let limits = semio_ui_runtime::SurfaceReconcileLimits::default();
+    let (_, lanes) = scene.split_lanes();
+    if 1 + lanes.iter().map(|lane| paged_text_carrier_nodes(&lane.payload)).sum::<usize>() > limits.max_nodes { return Ok(None); }
+    let mut usage = surface_usage(scene_surface(id, kind, scene, name, description)?)?;
+    let reserve = trace_reserve(T::SCHEMA)?;
+    if !usage.include(reserve.nodes, reserve.items, reserve.bytes) || !usage.fits(limits) { return Ok(None); }
+    scene_surface(id, kind, scene, name, description).map(Some)
+}
 
 const CONTENT_MEMBER: &str = "\"content\":\"";
 
@@ -602,9 +635,15 @@ pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: Sur
     let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
     let mut inline = vec![false; lanes.len()];
     let mut remaining = (resource_limit - segments.len()).min(WindowResourceRequests::image_page_nodes());
+    let mut room = SceneRoom::new(T::SCHEMA)?;
+    room.spend(surface_usage(surface(semio_ui_scene::encode(kind, &pages.spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))?)?);
+    let content_page = if requests.receives_content() && !pages.content.is_empty() { page_usage()? } else { Default::default() };
+    room.spend(content_page);
+    if !segments.is_empty() { room.spend(page_usage()?); }
     for (index, (_, payload)) in lanes.iter().enumerate().filter(|(_, (key, _))| T::overlay_lane(key)) {
         remaining = remaining.checked_sub(paged_text_carrier_nodes(payload).saturating_sub(1)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
         inline[index] = true;
+        room.spend(surface_usage(paged_text_carrier("overlay", payload)?)?);
     }
     let mut candidates: Vec<_> = lanes.iter().enumerate().filter(|(index, (_, payload))| !inline[*index] && !payload.is_empty()).map(|(index, (_, payload))| {
         let owned = segments.iter().filter(|segment| segment.lane == index).count();
@@ -612,7 +651,10 @@ pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: Sur
     }).collect();
     candidates.sort_unstable();
     for (cost, index) in candidates {
-        if cost <= remaining { inline[index] = true; remaining -= cost; }
+        if cost > remaining { continue; }
+        let (key, payload) = &lanes[index];
+        let usage = surface_usage(paged_text_carrier(key, payload)?)?;
+        if room.fits(usage) { inline[index] = true; remaining -= cost; room.spend(usage); }
     }
     let paged = |lane: usize| !inline[lane];
     let active = requests.requests.iter().filter(|request| request.body_key == requests.body_key && request.open.is_none() && request.rows == 1)
@@ -639,19 +681,87 @@ pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: Sur
         carriers.push(column().try_id(*key).map_err(|_| ui_assembly_error("scene-resource.lane"))?.try_children(children).map_err(|_| ui_assembly_error("scene-resource.segments"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?);
     }
     if requests.receives_content() {
-        carriers.extend(content_carrier(&pages.content, id, requests, &carriers)?);
+        room.release(content_page);
+        carriers.extend(content_carrier(&pages.content, id, requests, &carriers, room, trace_reserve(T::SCHEMA)?.nodes)?);
     }
     let surface = surface(props).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_| ui_assembly_error("scene-surface.label"))?;
     let surface = match description { Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?, None => surface };
     surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
 }
 
-/// 🧊️ The carrier of the content frames a surface answers with, sized to what the other carriers leave of the node budget.
-fn content_carrier(content: &SceneContent, id: &str, requests: &WindowResourceRequests<'_>, carriers: &[BuiltNode]) -> UiAssemblyResult<Option<BuiltNode>> {
-    let used = 2 + carriers.iter().map(built_nodes).sum::<usize>();
-    let leaf = (UI_TEXT_MAX_BYTES - 3) * (1 + UI_FIXED_LIST_ITEMS);
+/// 📼️ Longest trace lane text the host appends to a scene surface after its window has rendered it: one full delta, base64url encoded.
+pub const TOOL_RUN_TRACE_LANE_TEXT_BYTES: usize = semio_framework_tool_run::TOOL_RUN_TRACE_PAGE_BYTES_MAX.div_ceil(3) * 4;
+
+/// 📎️ What the trace lane of a scene of `schema` may charge beside the lanes its window publishes; nothing for a scene without that lane.
+fn trace_reserve(schema: &str) -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
+    if ![<semio_ui_scene::World3dScene as semio_ui_scene::SceneDoc>::SCHEMA, <semio_ui_scene::Canvas2dScene as semio_ui_scene::SceneDoc>::SCHEMA, <semio_ui_scene::Board2dScene as semio_ui_scene::SceneDoc>::SCHEMA].contains(&schema) { return Ok(Default::default()); }
+    static USAGE: std::sync::OnceLock<semio_ui_runtime::SurfaceReconcileUsage> = std::sync::OnceLock::new();
+    if let Some(usage) = USAGE.get() { return Ok(*usage); }
+    let usage = surface_usage(paged_text_carrier("trace", &"x".repeat(TOOL_RUN_TRACE_LANE_TEXT_BYTES))?)?;
+    Ok(*USAGE.get_or_init(|| usage))
+}
+
+/// 🧮️ The credits one publication of a scene surface may still spend: every reconcile limit less an eighth left to what a window puts around its surface and less what the host appends to it.
+#[derive(Clone, Copy)]
+struct SceneRoom {
+    items: usize,
+    bytes: usize,
+}
+
+impl SceneRoom {
+    fn new(schema: &str) -> UiAssemblyResult<Self> {
+        let limits = semio_ui_runtime::SurfaceReconcileLimits::default();
+        let mut room = Self { items: limits.max_items - limits.max_items / 8, bytes: limits.max_bytes - limits.max_bytes / 8 };
+        room.spend(trace_reserve(schema)?);
+        Ok(room)
+    }
+
+    fn fits(self, usage: semio_ui_runtime::SurfaceReconcileUsage) -> bool {
+        usage.items <= self.items && usage.bytes <= self.bytes
+    }
+
+    fn spend(&mut self, usage: semio_ui_runtime::SurfaceReconcileUsage) {
+        self.items = self.items.saturating_sub(usage.items);
+        self.bytes = self.bytes.saturating_sub(usage.bytes);
+    }
+
+    fn release(&mut self, usage: semio_ui_runtime::SurfaceReconcileUsage) {
+        self.items += usage.items;
+        self.bytes += usage.bytes;
+    }
+
+    /// 🍃️ How many full text leaves still fit.
+    fn leaves(self, leaf: semio_ui_runtime::SurfaceReconcileUsage) -> usize {
+        (self.items / leaf.items.max(1)).min(self.bytes / leaf.bytes.max(1))
+    }
+}
+
+fn surface_usage(node: BuiltNode) -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
+    semio_ui_runtime::surface_subtree_usage(&built_to_component_tree(node).root).map_err(|fault| ui_assembly_error_because("scene-resource.census", format!("{fault:?}")))
+}
+
+/// 🍃️ What one full text leaf of a carrier charges.
+fn leaf_usage() -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
+    static USAGE: std::sync::OnceLock<semio_ui_runtime::SurfaceReconcileUsage> = std::sync::OnceLock::new();
+    if let Some(usage) = USAGE.get() { return Ok(*usage); }
+    let usage = surface_usage(paged_text_carrier("leaf", &"x".repeat(TEXT_LEAF_BYTES))?)?;
+    Ok(*USAGE.get_or_init(|| usage))
+}
+
+/// 📄️ What the carrier of one resource page charges.
+fn page_usage() -> UiAssemblyResult<semio_ui_runtime::SurfaceReconcileUsage> {
+    static USAGE: std::sync::OnceLock<semio_ui_runtime::SurfaceReconcileUsage> = std::sync::OnceLock::new();
+    if let Some(usage) = USAGE.get() { return Ok(*usage); }
+    let usage = surface_usage(paged_text_carrier("page", &"x".repeat(window_resource::WINDOW_RESOURCE_PAGE_BYTES + 3))?)?;
+    Ok(*USAGE.get_or_init(|| usage))
+}
+
+/// 🧊️ The carrier of the content frames a surface answers with, sized to what the other carriers leave of the node, item and byte credits; its first page is always sent.
+fn content_carrier(content: &SceneContent, id: &str, requests: &WindowResourceRequests<'_>, carriers: &[BuiltNode], room: SceneRoom, appended: usize) -> UiAssemblyResult<Option<BuiltNode>> {
+    let used = 2 + appended + carriers.iter().map(built_nodes).sum::<usize>();
     let free = TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(used).max(WindowResourceRequests::image_page_nodes());
-    let frames = content.frames(id, requests, window_resource::WINDOW_RESOURCE_CONTENT_BATCH_BYTES.min((free - 1) * leaf))?;
+    let leaves = (free - 1).min(room.leaves(leaf_usage()?));
+    let frames = content.frames(id, requests, window_resource::WINDOW_RESOURCE_CONTENT_BATCH_BYTES.min(leaves * TEXT_LEAF_BYTES))?;
     if frames.is_empty() { return Ok(None); }
     paged_text_carrier(window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY, &frames).map(Some)
 }
@@ -785,7 +895,13 @@ fn borrowed_canvas_surface<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id:
     let surface = match description { Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?, None => surface };
     carriers.push(carrier);
     if let Some(content) = content {
-        carriers.extend(content_carrier(content, id, requests, &carriers)?);
+        let mut room = SceneRoom::new(<semio_ui_scene::Canvas2dScene as semio_ui_scene::SceneDoc>::SCHEMA)?;
+        room.spend(surface_usage(self::surface(semio_ui_scene::encode(SurfaceKind::Canvas2d, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))?)?);
+        for payload in overlay.iter().map(|overlay| &**overlay).chain(inline_layers.then_some(inline.as_str())) {
+            room.spend(surface_usage(paged_text_carrier("lane", payload)?)?);
+        }
+        room.spend(page_usage()?);
+        carriers.extend(content_carrier(content, id, requests, &carriers, room, trace_reserve(<semio_ui_scene::Canvas2dScene as semio_ui_scene::SceneDoc>::SCHEMA)?.nodes)?);
     }
     surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
 }

@@ -211,6 +211,28 @@ pub fn node_graph_evaluation(host_id: &str) -> Option<GraphEvaluation> {
     ENGINE_SURFACES.with(|cell| cell.borrow().get(host_id)?.sync_cache.evaluation.clone())
 }
 
+/// 🏷️ Every labelled mark of one surface as its target, the marked node's name (else the target) and the label — what a
+/// screen reader is told about a mark.
+pub fn node_graph_mark_names(host_id: &str) -> Vec<(String, String, String)> {
+    ENGINE_SURFACES.with(|cell| {
+        let surfaces = cell.borrow();
+        let dag = match surfaces.get(host_id).and_then(|entry| entry.node_graph.as_ref()) {
+            Some(NodeGraphEngine::Flow(host)) => &host.dag,
+            Some(NodeGraphEngine::Dag(host)) => &host.dag,
+            None => return Vec::new(),
+        };
+        dag.paint
+            .marks
+            .iter()
+            .filter_map(|mark| {
+                let label = mark.label.clone()?;
+                let name = dag.graph.host_snapshot.nodes.iter().find(|node| node.id == mark.target).map(|node| node.name.clone()).filter(|name| !name.is_empty()).unwrap_or_else(|| mark.target.clone());
+                Some((mark.target.clone(), name, label))
+            })
+            .collect()
+    })
+}
+
 /// 🫳️ The id and name of every node of one surface whose value rests on a held control.
 pub fn node_graph_provisional(host_id: &str) -> Vec<(String, String)> {
     ENGINE_SURFACES.with(|cell| {
@@ -407,6 +429,38 @@ pub fn node_graph_flow_widget_drop_action(x: f32, y: f32, drag_data: &HashMap<St
         return Some(ActionDescriptor { controller_id: (*controller_id).to_string(), action: "addWidget".into(), args: flow_widget_drop_args(&descriptor, world.0, world.1) });
     }
     None
+}
+
+/// 🛍️ The `nodeGraphEdit` of a palette item dropped on a surface whose scene opts in to `insert` rows.
+pub fn node_graph_insert_drop_action(x: f32, y: f32, drag_data: &HashMap<String, String>, surfaces: &[(&str, Rect, &str)]) -> Option<ActionDescriptor> {
+    let raw = drag_data.get(CATALOGUE_DRAG_MIME).or_else(|| drag_data.get(FLOW_WIDGET_DRAG_MIME))?;
+    let (surface_id, bounds, controller_id) = surfaces.iter().find(|(_, bounds, _)| bounds.contains(x, y))?;
+    node_graph_journalled_action(surface_id, controller_id, |dag| dag.drop_palette_item(raw, f64::from(x - bounds.x), f64::from(y - bounds.y)))
+}
+
+/// 🗑️ The `nodeGraphEdit` of a delete key on a surface whose scene opts in to `delete` rows.
+pub fn node_graph_delete_action(surface_id: &str, controller_id: &str, action: &KeyAction) -> Option<ActionDescriptor> {
+    if !matches!(action, KeyAction::Delete | KeyAction::Backspace) {
+        return None;
+    }
+    node_graph_journalled_action(surface_id, controller_id, flow::dag::DagHost::delete_selection_row)
+}
+
+fn node_graph_journalled_action(surface_id: &str, controller_id: &str, journal: impl FnOnce(&mut flow::dag::DagHost) -> bool) -> Option<ActionDescriptor> {
+    let wire = engine_surface_wire_id(surface_id)?;
+    let rows = ENGINE_SURFACES.with(|cell| {
+        let mut surfaces = cell.borrow_mut();
+        let dag = match surfaces.get_mut(surface_id)?.node_graph.as_mut()? {
+            NodeGraphEngine::Flow(host) => &mut host.dag,
+            NodeGraphEngine::Dag(host) => &mut host.dag,
+        };
+        if !journal(dag) {
+            return None;
+        }
+        let edits = dag.graph.take_graph_edits();
+        serde_json::from_str::<Value>(&flow::dag::dag_graph_edit_rows_json(&edits, None)).ok()
+    })?;
+    Some(ActionDescriptor { controller_id: controller_id.to_string(), action: "nodeGraphEdit".into(), args: Some(semio_framework::DslValue::from(json!({ "surfaceId": wire.as_str(), "operations": rows["operations"] }))) })
 }
 
 /// 📦️ `spawnApp` action when a catalogue app is dropped on a flow node-graph surface.

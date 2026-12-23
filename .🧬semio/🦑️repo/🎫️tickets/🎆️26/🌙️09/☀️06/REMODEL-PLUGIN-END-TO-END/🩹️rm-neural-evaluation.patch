@@ -1,0 +1,23 @@
+diff -ruN before/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🦀️.rs after/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🦀️.rs
+--- before/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🦀️.rs	2026-12-23 05:52:28
++++ after/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🦀️.rs	2026-12-23 05:52:28
+@@ -44,6 +44,7 @@
+ 
+ /// 🪜️ The walk that waits below a running function body.
+ #[derive(semio_framework_value::RetireOwned)]
++#[value(send_only)]
+ struct CallerFrame{topology:BudgetedEvalTopology,channels:EvalChannels,invocation:Invocation,remaining:Vec<String>,rank:usize,node:usize}
+ 
+ /// 🧾️ Settles a close ladder and stamps the cursor's own physical receipt onto its poll.
+diff -ruN before/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs after/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs
+--- before/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs	2026-12-23 05:52:28
++++ after/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs	2026-12-23 05:52:28
+@@ -632,7 +632,7 @@
+         let channels = self.child.take().expect("the finished body was just stored");
+         let answers = read_outputs(tree, &channels);
+         self.child = Some(channels);
+-        let answers = match answers {
++        let mut answers = match answers {
+             Ok(answers) => answers,
+             Err(Refused::Failed(output)) if self.mode == Mode::Once => {
+                 self.trash.push(std::mem::replace(&mut self.result, output));

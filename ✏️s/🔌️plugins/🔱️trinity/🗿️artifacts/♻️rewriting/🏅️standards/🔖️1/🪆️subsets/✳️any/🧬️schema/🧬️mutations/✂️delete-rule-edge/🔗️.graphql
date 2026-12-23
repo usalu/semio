@@ -1,0 +1,2 @@
+# 🧬️ DeleteRuleEdgeInput owns its declared typed payload.
+input DeleteRuleEdgeInput { var: String! }

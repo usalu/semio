@@ -147,5 +147,128 @@
       "zMax": 19,
       "maxTiles": 65536
     }
+  ],
+  "tiles": [
+    {
+      "name": "png",
+      "kind": "osm",
+      "hex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c6360000200000500017a5eab3f0000000049454e44ae426082",
+      "valid": true
+    },
+    {
+      "name": "png cut mid-chunk",
+      "kind": "osm",
+      "hex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b494441",
+      "valid": false
+    },
+    {
+      "name": "png without end chunk",
+      "kind": "osm",
+      "hex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c6360000200000500017a5eab3f",
+      "valid": false
+    },
+    {
+      "name": "html error page",
+      "kind": "osm",
+      "hex": "3c68746d6c3e3c2f68746d6c3e",
+      "valid": false
+    },
+    {
+      "name": "empty raster",
+      "kind": "osm",
+      "hex": "",
+      "valid": false
+    },
+    {
+      "name": "vector",
+      "kind": "vt",
+      "hex": "1a0578020a0161",
+      "valid": true
+    },
+    {
+      "name": "vector cut mid-layer",
+      "kind": "vt",
+      "hex": "1a0578020a",
+      "valid": false
+    },
+    {
+      "name": "vector html error page",
+      "kind": "vt",
+      "hex": "3c68746d6c3e3c2f68746d6c3e",
+      "valid": false
+    },
+    {
+      "name": "empty vector",
+      "kind": "vt",
+      "hex": "",
+      "valid": false
+    }
+  ],
+  "providers": [
+    {
+      "template": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "refused": true
+    },
+    {
+      "template": "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "refused": true
+    },
+    {
+      "template": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "refused": true
+    },
+    {
+      "template": "https://TILE.OpenStreetMap.org./{z}/{x}/{y}.png",
+      "refused": true
+    },
+    {
+      "template": "https://tiles.example.org/{z}/{x}/{y}.png",
+      "refused": false
+    },
+    {
+      "template": "https://tile.openstreetmap.org.example.org/{z}/{x}/{y}.png",
+      "refused": false
+    }
+  ],
+  "responses": [
+    {
+      "name": "transient then success",
+      "statuses": [
+        503,
+        200
+      ],
+      "requests": 2,
+      "downloaded": 1
+    },
+    {
+      "name": "rate limit then success",
+      "statuses": [
+        429,
+        429,
+        200
+      ],
+      "requests": 3,
+      "downloaded": 1
+    },
+    {
+      "name": "persistent server error",
+      "statuses": [
+        500,
+        500,
+        500
+      ],
+      "requests": 3,
+      "downloaded": 0,
+      "reason": "HTTP 500"
+    },
+    {
+      "name": "missing tile is final",
+      "statuses": [
+        404
+      ],
+      "requests": 1,
+      "downloaded": 0,
+      "reason": "HTTP 404"
+    }
   ]
 }

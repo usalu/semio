@@ -7,8 +7,9 @@ use semio_s_artifact_cad_cad_kit::{cad_solid_export_effect, cad_spatial_export_e
 use semio_s_artifact_cad_cad_modes::{windows::config::cad_pane_from_view, windows::config::runtime_of};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, decode_cad_import, CadImportDecoded, CadImportFormat, CadImportRefusal};
-use semio_s_artifact_cad_cad_io::{cad_solid_export_format_of_id, unwrap_spatial_load_payload, CAD_SOLID_EXPORT_DIALECT_STEP, CAD_SOLID_EXPORT_FORMATS};
-use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot};
+use semio_s_artifact_cad_cad_io::{unwrap_spatial_load_payload, CadSolidExport};
+use semio_s_artifact_cad_cad_model::{snapshot::cad_export_formats, snapshot::cad_format_of_id, snapshot::CadExportFidelity, snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CAD_TESSELLATION_TOLERANCE};
+use semio_ui_locale::{LocalizedLabel, Terminology, Locale};
 use semio_framework_value::DslValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -91,7 +92,7 @@ pub mod save_in_play {
 
     pub fn handle(_payload: &SaveInPlay, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
-        let effect = match export_solid_modelspace(&view, CAD_SOLID_EXPORT_DIALECT_STEP) {
+        let effect = match export_solid_modelspace(&view, "step") {
             Some(export) => cad_solid_export_effect(export),
             None => cad_spatial_export_effect(&export_spatial_json(&view, &doc.children, "modelspace", None)?, "cad.modelspace.spatial.json"),
         };
@@ -99,6 +100,27 @@ pub mod save_in_play {
     }
 }
 //#endregion 🔖️SaveInPlay
+
+//#region 🔖️ExportNotices
+/// 📣️ What the written file does not keep of the model, in the viewer's language: triangulation, picture-only output and curves left out.
+pub fn export_notices(export: &CadSolidExport, label_en: &str, label_de: &str, terminology: Terminology, locale: Locale) -> Vec<String> {
+    let mut notices = Vec::new();
+    let mut say = |en: String, de: String| notices.push(LocalizedLabel::native(&en, &de).resolve(terminology, locale).to_string());
+    match export.fidelity {
+        CadExportFidelity::Exact => {}
+        CadExportFidelity::Tessellated => say(
+            format!("{label_en}: exact surfaces were written as triangles within {CAD_TESSELLATION_TOLERANCE} model units."),
+            format!("{label_de}: Exakte Flächen wurden als Dreiecke mit höchstens {CAD_TESSELLATION_TOLERANCE} Modelleinheiten Abweichung geschrieben."),
+        ),
+        CadExportFidelity::Picture => say(format!("{label_en}: the file is a picture of the model and holds no geometry."), format!("{label_de}: Die Datei ist ein Bild des Modells und enthält keine Geometrie.")),
+    }
+    if export.omitted_curves > 0 {
+        let count = export.omitted_curves;
+        say(format!("{count} curve(s) are not in the file: {label_en} holds no curves. Export STEP to keep them."), format!("{count} Kurve(n) fehlen in der Datei: {label_de} enthält keine Kurven. STEP exportieren, um sie zu behalten."));
+    }
+    notices
+}
+//#endregion 🔖️ExportNotices
 
 //#region 🔖️SaveCurrent
 pub mod save_current {
@@ -112,13 +134,26 @@ pub mod save_current {
 
     pub fn handle(payload: &SaveCurrent, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let format = match payload.format.as_deref() {
-            None => &CAD_SOLID_EXPORT_FORMATS[0],
-            Some(id) => cad_solid_export_format_of_id(id).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("cad.export.unknown-format"), format!("the export format {id:?} is not one of the offered CAD export formats")).with_param("format", id))?,
+            None => cad_export_formats().next(),
+            Some(id) => cad_format_of_id(id).filter(|format| format.export.is_some()),
         };
+        let format = format.ok_or_else(|| {
+            let id = payload.format.as_deref().unwrap_or_default();
+            Fault::new(FaultOrigin::App, FaultCode::new("cad.export.unknown-format"), format!("the export format {id:?} is not one of the offered CAD export formats")).with_param("format", id)
+        })?;
         let pane = cad_pane_from_view(ctx.view_state.as_ref().ok_or_else(|| Fault::from("cad.window.invalid: current export has no host view context"))?)?;
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
-        let export = export_solid_for_pane(&view, pane, format.dialect).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-pane"), "The current pane has no solid to export."))?;
-        Ok(Emit::effect(cad_solid_export_effect(export)))
+        if format.id == "json" {
+            let export = export_spatial_json(&view, &doc.children, "current", Some(pane))?;
+            return Ok(Emit::effect(cad_spatial_export_effect(&export, &format!("cad-{}.spatial.json", pane.model_definition_id().replace('.', "-")))));
+        }
+        let export = export_solid_for_pane(&view, pane, format.id).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-pane"), "The current pane has no solid to export."))?;
+        let mut effects = Vec::new();
+        if let Some(view_state) = ctx.view_state.as_ref() {
+            effects.extend(export_notices(&export, format.label_en, format.label_de, view_state.terminology, view_state.locale).into_iter().map(|message| semio_framework::kernel::Effect::Notify { message }));
+        }
+        effects.insert(0, cad_solid_export_effect(export));
+        Ok(Emit { effects, ..Default::default() })
     }
 }
 //#endregion 🔖️SaveCurrent

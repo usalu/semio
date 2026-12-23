@@ -50,7 +50,7 @@ pub mod editor {
                 #[path = "../../../../../🎮️commands/🔗️connect-media-ports/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::context_menu_at;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::context_menu_at;
             #[path = "."]
             pub mod artifact_access {
                 pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::artifact_access::*;
@@ -84,7 +84,7 @@ pub mod editor {
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_eval_resolve;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_tessellate_resolve;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::flow_eval_tick;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::focus_selection;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::focus_selection;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::move_media_node;
             #[path = "."]
             pub mod node_graph_edit {
@@ -92,12 +92,12 @@ pub mod editor {
             }
             #[path = "."]
             pub mod node_graph_viewport {
-                pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::node_graph_viewport::*;
+                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::node_graph_viewport::*;
                 #[cfg(test)]
                 #[path = "../../../../../🎮️commands/🔭️node-graph-viewport/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod unit;
             }
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::open_spotlight;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::open_spotlight;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::patch_flow_widgets;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::remove_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::rename_flow_widget;
@@ -108,7 +108,7 @@ pub mod editor {
                 #[path = "../../../../../🎮️commands/🗺️reorganize/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::replace_image;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::replace_image;
             #[path = "."]
             pub mod set_active_example {
                 pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_active_example::*;
@@ -118,30 +118,30 @@ pub mod editor {
             }
             #[path = "."]
             pub mod set_catalogue_sections {
-                pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_catalogue_sections::*;
+                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_catalogue_sections::*;
                 #[cfg(test)]
                 #[path = "../../../../../🎮️commands/🛍️set-catalogue-sections/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod unit;
             }
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_cluster_view;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_factor;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_snap_enabled;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_cluster_view;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_grid_factor;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_grid_snap_enabled;
             #[path = "."]
             pub mod set_grid_visible {
-                pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_visible::*;
+                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_grid_visible::*;
                 #[cfg(test)]
                 #[path = "../../../../../🎮️commands/👁️set-grid-visible/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod unit;
             }
             #[path = "."]
             pub mod set_lod_mode {
-                pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_lod_mode::*;
+                pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_lod_mode::*;
                 #[cfg(test)]
                 #[path = "../../../../../🎮️commands/🔬️set-lod-mode/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod unit;
             }
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_mesh;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_off;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_preview_mesh;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_preview_off;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_proximity_distance;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::spotlight_commit;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_contributions;

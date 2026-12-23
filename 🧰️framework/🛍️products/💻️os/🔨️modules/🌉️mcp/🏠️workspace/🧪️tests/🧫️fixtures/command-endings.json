@@ -1,0 +1,7 @@
+[
+  { "ending": "turn refused", "nextInstance": "same" },
+  { "ending": "guest trapped after part of its answer", "nextInstance": "same", "answerBytes": 70000 },
+  { "ending": "call cancelled", "nextInstance": "same", "answerBytes": 16 },
+  { "ending": "call out of time", "nextInstance": "same" },
+  { "ending": "guest dropped, the next command is another instance's", "nextInstance": "other", "answerBytes": 16 }
+]

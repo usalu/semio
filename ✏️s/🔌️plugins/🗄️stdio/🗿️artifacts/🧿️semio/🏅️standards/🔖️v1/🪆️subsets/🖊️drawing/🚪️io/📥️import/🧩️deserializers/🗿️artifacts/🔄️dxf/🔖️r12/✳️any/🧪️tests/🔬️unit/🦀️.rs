@@ -79,3 +79,16 @@ async fn a_y_up_file_lands_upright() {
     }
     assert_eq!(points[3].len(), 3);
 }
+
+/// 🧪️ Every entity of the R2000 codec fixture either draws or is counted as dropped.
+#[semio_framework_async_macros::async_test]
+async fn modern_entities_draw_and_drops_are_counted() {
+    let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(include_str!("../../../../../../../../../../../../../../🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🧪️tests/🧫️fixtures/🆕️modern-entities/⬅️before.dxf")).expect("parse");
+    let drawing = ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize(&document)).expect("deserialize");
+    let DrawNode::Group { children, .. } = &drawing.layers.iter().find(|layer| layer.id == "walls").expect("walls").root else { panic!("group") };
+    assert_eq!(children.len(), 7);
+    let DrawNode::Group { children: lines, .. } = &children[3] else { panic!("mtext: {:?}", children[3]) };
+    let values: Vec<&str> = lines.iter().filter_map(|line| match line { DrawNode::Text { value, .. } => Some(value.as_str()), _ => None }).collect();
+    assert_eq!(values, ["Küche", "Fläche 1/2 °"]);
+    assert_eq!(dxf_dropped_entities(&document), vec![("HATCH".to_string(), 1), ("POINT".to_string(), 1)]);
+}

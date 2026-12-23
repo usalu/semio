@@ -1,0 +1,38 @@
+{
+  "description": "🔑️ Tree data rows with their authored node keys, and the key and layout kind each rendered treeitem must publish in document order.",
+  "items": [
+    {
+      "id": "r1",
+      "windowKey": "procedural-play-catalogue.brep/Primitives 3D",
+      "label": "Primitives 3D",
+      "defaultOpen": true,
+      "items": [
+        {
+          "id": "r2",
+          "windowKey": "procedural-play-catalogue.neuron.brep.prim3d.box",
+          "label": "Box"
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "windowKey": "n:size",
+      "label": "Size",
+      "control": "2"
+    }
+  ],
+  "rows": [
+    [
+      "procedural-play-catalogue.brep/Primitives 3D",
+      "group"
+    ],
+    [
+      "procedural-play-catalogue.neuron.brep.prim3d.box",
+      "leaf"
+    ],
+    [
+      "n:size",
+      "property"
+    ]
+  ]
+}

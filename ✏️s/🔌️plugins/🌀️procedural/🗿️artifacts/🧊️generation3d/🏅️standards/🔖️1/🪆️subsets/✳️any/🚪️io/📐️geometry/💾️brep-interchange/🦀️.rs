@@ -105,11 +105,19 @@ fn import_step(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
             return Err(empty("data"));
         }
         Ok(Pipeline::new(kind).once(move |work| {
-            let imported = semio_s_artifact_stdio_step_geometry::geometry::import_step(work.session.brep(), &data).map_err(kernel)?;
-            work.groups = vec![imported.into_iter().take(1).collect()];
-            if work.groups[0].is_empty() {
+            let read = semio_s_artifact_stdio_step_geometry::geometry::import_step_reported(work.session.brep(), &data, semio_s_artifact_stdio_step_geometry::geometry::StepLengthUnit::Millimetres).map_err(kernel)?;
+            let imported = read.shapes;
+            work.notices.extend(read.adjustments.iter().map(|adjustment| adjustment.notice()));
+            if imported.is_empty() {
                 return Err(WidgetFault::new(EMPTY, "The STEP text holds no solid.", "Der STEP-Text enthält keinen Körper.").at("data"));
             }
+            let shape = if imported.len() == 1 {
+                imported
+            } else {
+                work.notices.push(semio_s_artifact_stdio_step_geometry::geometry::StepAdjustment::SolidsCombined { count: imported.len() }.notice());
+                vec![work.session.brep().compound_sync(&imported).map_err(kernel)?]
+            };
+            work.groups = vec![shape];
             Ok(())
         }).exported("shape"))
     })

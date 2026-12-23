@@ -1,0 +1,139 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🔀️merge-order-laws/🦀️.rs
+@@ -0,0 +1,54 @@
++// 🔀️ Merge order laws: an edit is admitted by what it is, never by what a replica happened to show when it arrived.
++
++//#region 🧪️MergeOrderLaws
++async fn merge_order_replica(id: &str, n: Option<i32>, actor: &str) -> ArtifactStore<DemoSnapshot, DemoMutation> {
++    let envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", id, DemoSnapshot { n }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
++    ArtifactStore::new_with_actor(envelope, semio_os_spr::ActorId(actor.into()), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await
++}
++
++async fn merge_order_deliver(from: &ArtifactStore<DemoSnapshot, DemoMutation>, to: &mut ArtifactStore<DemoSnapshot, DemoMutation>) {
++    for event in from.event_log().expect("log") {
++        to.ingest_remote(event).await.expect("the replica takes the event");
++    }
++}
++
++fn merge_order_holds(a: &ArtifactStore<DemoSnapshot, DemoMutation>, b: &ArtifactStore<DemoSnapshot, DemoMutation>, expected: &serde_json::Value, context: &str) {
++    assert_eq!(a.snapshot_ref().n.map(i64::from), expected["n"].as_i64(), "{context}: the author of the first edit");
++    assert_eq!(b.snapshot_ref().n.map(i64::from), expected["n"].as_i64(), "{context}: the author of the second edit");
++    for store in [a, b] {
++        assert_eq!(Some(store.applied_edit_ids().len() as u64), expected["applied"].as_u64(), "{context}: every edit stays in history");
++    }
++    assert_eq!(outcomes_by_mutation(&a.mutation_outcomes().unwrap()), outcomes_by_mutation(&b.mutation_outcomes().unwrap()), "{context}: outcomes");
++}
++
++/// 🔀️ One replica gets the second edit after the first was undone, the other before (corpus `🔀️merge-order`): both hold the
++/// same document, the same applied edits and the same outcomes, after the undo and after the redo.
++#[semio_framework_async_macros::async_test]
++async fn an_edit_delivered_after_an_undo_is_judged_like_one_delivered_before_it() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔀️merge-order/🔣️.json")).unwrap();
++    let operation = |value: &serde_json::Value| match value["operation"].as_str().unwrap() {
++        "assign" => DemoMutation::AssignN(AssignN { n: value["n"].as_i64().map(|n| n as i32) }),
++        "delete" => DemoMutation::DeleteN(DeleteN {}),
++        _ => add(value["delta"].as_i64().unwrap() as i32),
++    };
++    for case in corpus["cases"].as_array().unwrap() {
++        let id = case["id"].as_str().unwrap();
++        let genesis = case["genesis"].as_i64().map(|n| n as i32);
++        let mut a = merge_order_replica(id, genesis, "actor-a").await;
++        let mut b = merge_order_replica(id, genesis, "actor-b").await;
++        apply(&mut a, vec![operation(&case["first"])]).await;
++        if case["secondSawFirst"].as_bool().unwrap() {
++            merge_order_deliver(&a, &mut b).await;
++        }
++        std::thread::sleep(std::time::Duration::from_millis(2));
++        apply(&mut b, vec![operation(&case["second"])]).await;
++        fixture_author(&mut a, ArtifactCommand::Undo).await.expect("undo");
++        merge_order_deliver(&b, &mut a).await;
++        merge_order_deliver(&a, &mut b).await;
++        merge_order_holds(&a, &b, &case["afterUndo"], &format!("{id} after the undo"));
++        fixture_author(&mut a, ArtifactCommand::Redo).await.expect("redo");
++        merge_order_deliver(&a, &mut b).await;
++        merge_order_holds(&a, &b, &case["afterRedo"], &format!("{id} after the redo"));
++    }
++}
++//#endregion 🧪️MergeOrderLaws
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs
+@@ -5,6 +5,7 @@
+ use super::*;
+ 
+ include!("🧰️supersede-replay-harness-fixtures/🦀️.rs");
++include!("🔀️merge-order-laws/🦀️.rs");
+ include!("🧫️supersede-corpus-and-interior-supersede-laws/🦀️.rs");
+ include!("🔂️replica-convergence-cancellation-and-prefix-ring-laws/🦀️.rs");
+ include!("🪢️fold-site-hydration-and-oversize-message-laws/🦀️.rs");
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🔀️merge-order/🔣️.json
+@@ -0,0 +1,45 @@
++{
++  "cases": [
++    {
++      "id": "undo-takes-what-the-later-edit-needs",
++      "genesis": null,
++      "first": {
++        "operation": "assign",
++        "n": 5
++      },
++      "second": {
++        "operation": "add",
++        "delta": 1
++      },
++      "secondSawFirst": true,
++      "afterUndo": {
++        "n": null,
++        "applied": 1
++      },
++      "afterRedo": {
++        "n": 6,
++        "applied": 2
++      }
++    },
++    {
++      "id": "undo-restores-what-the-concurrent-edit-needs",
++      "genesis": 0,
++      "first": {
++        "operation": "delete"
++      },
++      "second": {
++        "operation": "add",
++        "delta": 1
++      },
++      "secondSawFirst": false,
++      "afterUndo": {
++        "n": 1,
++        "applied": 1
++      },
++      "afterRedo": {
++        "n": null,
++        "applied": 2
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🔀️merge-order-laws/🟦️.ts
+@@ -0,0 +1,21 @@
++// 🔀️ Oracle of the fixture `🔀️merge-order`: the fold of the whole log in authoring order gives the expected values, and
++// the order of delivery plays no part in it.
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++
++type Operation = { operation: "assign" | "delete" | "add"; n?: number; delta?: number };
++type Expected = { n: number | null; applied: number };
++type Case = { id: string; genesis: number | null; first: Operation; second: Operation; afterUndo: Expected; afterRedo: Expected };
++
++const corpus: { cases: Case[] } = JSON.parse(readFileSync(new URL("../../🧫️fixtures/🔀️merge-order/🔣️.json", import.meta.url), "utf8"));
++
++const step = (n: number | null, op: Operation): number | null => (op.operation === "assign" ? op.n! : op.operation === "delete" ? null : n === null ? null : n + op.delta!);
++
++test("the fold of the log gives the fixture's values", () => {
++  for (const row of corpus.cases) {
++    assert.equal([row.second].reduce(step, row.genesis), row.afterUndo.n, row.id);
++    assert.equal([row.first, row.second].reduce(step, row.genesis), row.afterRedo.n, row.id);
++    assert.deepEqual([row.afterUndo.applied, row.afterRedo.applied], [1, 2], row.id);
++  }
++});

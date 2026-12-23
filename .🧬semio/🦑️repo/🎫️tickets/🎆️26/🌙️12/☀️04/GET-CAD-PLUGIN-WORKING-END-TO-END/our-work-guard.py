@@ -2,11 +2,12 @@
 """🛡️ Backs up the files this ticket changed and reports when lines of ours vanish from them, because another machine saved a version made from an older base.
 Also reports every new row of .cache/f/conflicts.json that this machine lost (loserOrigin of .cache/f/machine.json), once per row.
 Usage: our-work-guard.py save | check | list | accept <path>... (a deliberate rewrite of ours)      (from the repo root; backup in ~/.cache/semio-cad-ours, newest copy per file plus the one before)"""
-import difflib, json, os, shutil, subprocess, sys, time
+import difflib, hashlib, json, os, shutil, subprocess, sys, time
 ROOTS = ['✏️s/🔌️plugins/📐️cad', '✏️s/🔨️modules/🌐️spatial-kernel', '✏️s/🧑‍💻dev/📐️cad', '🧰️framework/🔨️modules/🧊️3d/📐️brep', '🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️engagement-keys', '🧰️framework/🔨️modules/🖱️ui/📜️declaration/📐️layout', '🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost']
 WORDS = ('engagementKey', 'routeEngagementKey', 'handle_engagement_key', 'worldToolPick', 'world_tool_pick', 'pointer-axis', 'world3d_axis_pointer', 'preview_revision', 'shortcut: row.shortcut', 'isTextControlIcon', 'revealActiveSearchInput', 'tool-line')
 AREAS = ['🧰️framework/🔨️modules/🖱️ui', '🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world', '🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer']
 STORE = os.path.expanduser('~/.cache/semio-cad-ours')
+START = 'a654c062bcc5d4f84310518539c4eae3cd8358d7'
 def git(*a): return subprocess.run(['git', '-c', 'core.quotepath=false', '--no-optional-locks', *a], capture_output=True).stdout.decode(errors='replace')
 def lines(text): return {x.strip() for x in text.split('\n') if len(x.strip()) > 14}
 def ours():
@@ -17,15 +18,26 @@ def ours():
     if os.path.exists(index): found |= set(json.load(open(index)))
     return sorted(p for p in found if '/target/' not in p and 'node_modules' not in p)
 def copy_of(path): return os.path.join(STORE, 'files', path)
+def older(paths):
+    found = {}
+    for commit in git('rev-list', '-12', 'HEAD').split()[1:]:
+        for row in git('ls-tree', '-r', commit, '--', *paths).split('\n'):
+            if '\t' in row: found.setdefault(row.split('\t', 1)[1], set()).add(row.split()[2])
+    for row in git('ls-tree', '-r', 'HEAD', '--', *paths).split('\n'):
+        if '\t' in row: found.get(row.split('\t', 1)[1], set()).discard(row.split()[2])
+    return found
+def blob(data): return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
 def lost():
     index = os.path.join(STORE, 'index.json')
     if not os.path.exists(index): return
-    for path in json.load(open(index)):
+    paths = json.load(open(index)); before = older(paths)
+    for path in paths:
         kept = copy_of(path)
         if not os.path.exists(path): yield path, -1, 0; continue
         old, new = open(kept, 'rb').read(), open(path, 'rb').read()
         if old == new: continue
-        base = lines(git('show', 'HEAD:' + path)); mine = lines(old.decode(errors='replace')) - base; gone = mine - lines(new.decode(errors='replace'))
+        if blob(new) in before.get(path, ()): yield path, len(lines(old.decode(errors='replace')) - lines(new.decode(errors='replace'))), len(lines(old.decode(errors='replace'))); continue
+        base = lines(git('show', START + ':' + path)); mine = lines(old.decode(errors='replace')) - base; gone = mine - lines(new.decode(errors='replace'))
         if len(mine) >= 3 and len(gone) >= max(3, .4 * len(mine)): yield path, len(gone), len(mine)
 def save():
     bad = {p for p, *_ in lost()}; paths = ours(); count = 0

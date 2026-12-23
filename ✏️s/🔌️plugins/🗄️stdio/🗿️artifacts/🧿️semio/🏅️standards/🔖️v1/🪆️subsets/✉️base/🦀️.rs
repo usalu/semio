@@ -318,10 +318,46 @@ macro_rules! semio_natural_file {
     };
 }
 
-/// 🔗️ One direction of one subset's conversions: `declare` adds the composer rows that write a semio dialect to an
-/// artifact declaration, `register` publishes all of the direction's rows into the process-wide io registry.
+/// 🔗️ One direction of one subset's conversions: `declare` adds its typed io edges to an artifact declaration, `register`
+/// publishes the same edges into the process-wide io mechanism. [`semio_io_conversion!`](crate::semio_io_conversion) builds both.
 #[derive(Clone, Copy)]
 pub struct SemioConversion {
     pub declare: fn(semio_plugin::app::ArtifactDeclarationBuilder<semio_plugin::app::DeclarationReady>) -> semio_plugin::app::ArtifactDeclarationBuilder<semio_plugin::app::DeclarationReady>,
     pub register: fn(),
+}
+
+pub use semio_os_kernel::io::io_mechanism::{io_register, IoEntry};
+pub use semio_plugin::{IoFidelity, Notice, Noticed};
+
+/// 🕳️ `result` with a notice that `count` of something were dropped or changed; unchanged when there were none. `en` and
+/// `de` follow the number.
+pub fn dropped<T>(result: Noticed<T>, code: &str, count: usize, en: &str, de: &str) -> Noticed<T> {
+    if count == 0 {
+        return result;
+    }
+    result.with(Notice::new(code, &[("count", count.to_string())], format!("{count} {en}"), format!("{count} {de}")))
+}
+
+/// 🧷️ Defines one direction module's `entries()` and `CONVERSION` over its `IoEntry` rows, each built by
+/// `semio_plugin::serializer_io_entry_of` or `semio_plugin::deserializer_io_entry_of`.
+#[macro_export]
+macro_rules! semio_io_conversion {
+    ($($edges:tt)+) => {
+        /// 🧾️ This direction's io edges, built once.
+        pub fn entries() -> &'static [$crate::IoEntry] {
+            static ENTRIES: ::std::sync::OnceLock<::std::vec::Vec<$crate::IoEntry>> = ::std::sync::OnceLock::new();
+            ENTRIES.get_or_init(|| ::std::vec![$($edges)+]).as_slice()
+        }
+
+        /// 🔌️ Declares and registers this direction's edges; consumers name it in `declaration` / `register`.
+        pub const CONVERSION: $crate::SemioConversion = $crate::SemioConversion { declare, register };
+
+        fn declare(builder: ::semio_plugin::app::ArtifactDeclarationBuilder<::semio_plugin::app::DeclarationReady>) -> ::semio_plugin::app::ArtifactDeclarationBuilder<::semio_plugin::app::DeclarationReady> {
+            builder.io_entries(entries())
+        }
+
+        fn register() {
+            $crate::io_register(entries()).expect("static Stdio registration must be available and conflict-free");
+        }
+    };
 }

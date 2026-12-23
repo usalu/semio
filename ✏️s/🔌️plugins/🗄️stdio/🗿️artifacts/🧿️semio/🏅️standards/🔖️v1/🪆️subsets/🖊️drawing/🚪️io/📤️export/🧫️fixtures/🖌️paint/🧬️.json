@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "$schema",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "./🧬️.json"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "drawing",
+          "samples",
+          "notices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "drawing": {
+            "type": "object"
+          },
+          "samples": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "rgb"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "rgb": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            }
+          },
+          "notices": {
+            "type": "object",
+            "required": [
+              "svg",
+              "png",
+              "dxf",
+              "dwg"
+            ],
+            "additionalProperties": false,
+            "patternProperties": {
+              "^(svg|png|dxf|dwg)$": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^export\\.[A-Za-z]+$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

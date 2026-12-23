@@ -64,6 +64,24 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_imperative_procedure_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod text {
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🔤️text/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod flow {
+                                            #[path = "../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -74,6 +92,24 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 pub use semio_s_artifact_imperative_procedure_viewer::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                        #[path = "."]
+                                        pub mod text {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🔤️text/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                        #[path = "."]
+                                        pub mod flow {
+                                            #[path = "../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

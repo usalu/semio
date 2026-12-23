@@ -19,6 +19,8 @@ mod backend_alias;
 mod enqueue;
 #[path = "📡️event/🦀️.rs"]
 mod event;
+#[path = "🔗️external-link/🦀️.rs"]
+mod external_link;
 #[path = "🪟️window/🦀️.rs"]
 mod window;
 
@@ -29,4 +31,5 @@ mod observed_allocator;
 pub use backend_alias::*;
 pub use enqueue::*;
 pub use event::*;
+pub use external_link::*;
 pub use window::*;

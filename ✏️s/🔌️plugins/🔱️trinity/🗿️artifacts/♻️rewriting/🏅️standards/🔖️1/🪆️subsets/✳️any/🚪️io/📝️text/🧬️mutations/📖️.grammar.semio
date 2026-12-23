@@ -3,11 +3,22 @@ grammar rewriting.mutations
 extension rewriting
 start line
 
-line = edit-working-graph / edit-lhs / edit-rhs / change-parameter-binding / remove-parameter-binding / change-rule-layout-point / remove-rule-layout-point / drag-rule-nodes / set-rule-layout-points
+line = edit-working-graph / create-rule-node / change-rule-node / delete-rule-node / create-rule-edge / change-rule-edge / delete-rule-edge / rename-rule-variable / edit-condition / set-assignment / remove-assignment / set-parameter-spec / remove-parameter-spec / change-strategy / change-parameter-binding / remove-parameter-binding / change-rule-layout-point / remove-rule-layout-point / drag-rule-nodes / set-rule-layout-points
 
 edit-working-graph = "edit-working-graph" SP text
-edit-lhs = "edit-lhs" SP text
-edit-rhs = "edit-rhs" SP text
+create-rule-node = "create-rule-node" SP text
+change-rule-node = "change-rule-node" SP text
+delete-rule-node = "delete-rule-node" SP text
+create-rule-edge = "create-rule-edge" SP text
+change-rule-edge = "change-rule-edge" SP text
+delete-rule-edge = "delete-rule-edge" SP text
+rename-rule-variable = "rename-rule-variable" SP text
+edit-condition = "edit-condition" SP text
+set-assignment = "set-assignment" SP text
+remove-assignment = "remove-assignment" SP text
+set-parameter-spec = "set-parameter-spec" SP text
+remove-parameter-spec = "remove-parameter-spec" SP text
+change-strategy = "change-strategy" SP text
 change-parameter-binding = "change-parameter-binding" SP key SP value
 remove-parameter-binding = "remove-parameter-binding" SP key
 change-rule-layout-point = "change-rule-layout-point" SP key SP point-block

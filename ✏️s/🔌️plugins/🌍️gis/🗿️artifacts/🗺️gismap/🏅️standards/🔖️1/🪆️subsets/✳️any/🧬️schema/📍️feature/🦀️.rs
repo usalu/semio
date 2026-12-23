@@ -64,6 +64,49 @@ pub struct MapFeaturePropertyValue {
     pub value: semio_framework_value::DslValue,
 }
 
+/// 📏️ Whether `value` is a finite number within `-limit..=limit`.
+fn within(value: &semio_framework_value::DslValue, limit: f64) -> bool {
+    value.as_f64().is_some_and(|number| (-limit..=limit).contains(&number))
+}
+
+/// 🪡️ Whether `value` is a vertex list of at least `minimum` `[lon, lat, …]` entries in range.
+fn is_path(value: &semio_framework_value::DslValue, minimum: usize) -> bool {
+    value.as_array().is_some_and(|vertices| {
+        vertices.len() >= minimum && vertices.iter().all(|vertex| matches!(vertex.as_array(), Some([lon, lat, ..]) if within(lon, 180.0) && within(lat, 90.0)))
+    })
+}
+
+/// 📐️ The first geometry entry of a `collection` payload that a map cannot draw: a longitude or latitude out of range, a
+/// route with fewer than two vertices, a region ring with fewer than three. Entries a payload does not carry are not judged.
+pub fn geometry_fault(collection: &str, data: &semio_framework_value::DslValue) -> Option<String> {
+    let minimum = if collection == "regions" { 3 } else { 2 };
+    data.as_object()?.iter().find_map(|(key, value)| {
+        let valid = match key.as_str() {
+            "lon" => within(value, 180.0),
+            "lat" => within(value, 90.0),
+            "points" | "ring" => is_path(value, minimum),
+            "holes" => value.as_array().is_some_and(|rings| rings.iter().all(|ring| is_path(ring, 3))),
+            _ => true,
+        };
+        (!valid).then(|| format!("Geometry entry \"{key}\" of {collection} is outside what a map can draw."))
+    })
+}
+
+/// 🚼️ The outcome code and message refusing a `create-*` into `collection` at `index`: a blank or taken id, an index past
+/// the end, or geometry a map cannot draw.
+pub fn creation_fault(collection: &str, features: &[MapFeature], index: usize, item: &MapFeature) -> Option<(&'static str, String)> {
+    if item.id.trim().is_empty() {
+        return Some(("mutation.invariant", format!("A new entry of {collection} needs an id.")));
+    }
+    if features.iter().any(|feature| feature.id == item.id) {
+        return Some(("mutation.duplicate-id", format!("An entry with id \"{}\" already exists in {collection}.", item.id)));
+    }
+    if index > features.len() {
+        return Some(("mutation.invariant", format!("Index {index} is past the end of the {} entries of {collection}.", features.len())));
+    }
+    geometry_fault(collection, &item.data).map(|fault| ("mutation.invariant", fault))
+}
+
 fn apply_property_edit(entries: &mut Vec<(String, semio_framework_value::DslValue)>, edit: &MapFeaturePropertyEdit) {
     let position = entries.iter().position(|(key, _)| *key == edit.key);
     match (&edit.set, position) {

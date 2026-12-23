@@ -115,6 +115,9 @@ pub fn inputs_from_channel_eval_json(json: &str) -> HistoryFoldIndex<String, Dic
 }
 
 pub fn preview_dict_from_connection(src: &Dictionary, from_port: &str, to_port: &str) -> Dictionary {
+    if src.get("error").and_then(|value| value.as_atom()).is_some() {
+        return src.clone();
+    }
     let payload = if from_port.is_empty() {
         src.clone()
     } else if let Some(dict) = src.get(from_port).and_then(|value| value.as_dictionary()) {

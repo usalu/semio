@@ -105,6 +105,10 @@ impl EnergyModelReadLease {
 pub fn next_entity_id(existing: impl Iterator<Item = EntityId>) -> EntityId {
     EntityId(existing.map(|id| id.0).max().unwrap_or(0).saturating_add(1))
 }
+/// 📥️ Every format an energy model reads, one mounted deserializer leaf each.
+pub const ENERGY_MODEL_IMPORT_STDIO_KINDS: &[&str] = &["stdio.epw", "stdio.idf", "stdio.ifc", "stdio.json", "stdio.txt", "stdio.zip"];
+/// 📤️ Every format an energy model or its results are written in, one mounted serializer leaf each.
+pub const ENERGY_MODEL_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.idf", "stdio.json", "stdio.txt", "stdio.xlsx", "stdio.zip"];
 pub fn artifact_kind() -> semio_framework_manifest_media::ArtifactKindSpec {
     use semio_framework_manifest_media::{MediaClass, MediaForm, MediaType, OsMediaCapability};
     semio_framework_manifest_media::ArtifactKindSpec {
@@ -118,8 +122,8 @@ pub fn artifact_kind() -> semio_framework_manifest_media::ArtifactKindSpec {
         schema: ENERGY_MODEL_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
+        export_stdio_kinds: ENERGY_MODEL_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: ENERGY_MODEL_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 pub const FACET: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves {

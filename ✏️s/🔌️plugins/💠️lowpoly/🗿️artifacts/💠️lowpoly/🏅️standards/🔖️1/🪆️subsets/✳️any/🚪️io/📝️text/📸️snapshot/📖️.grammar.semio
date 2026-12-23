@@ -13,7 +13,9 @@ start document
 # `s.stdio.semio@v1/mesh` child handle.
 artifact-mark = "semio lowpoly.lowpoly.dsl v1"
 document = artifact-mark doc-field*
-doc-field = {"schema" "=" TEXT} | {"objects" "=" "[" object* "]"}
+doc-field = {"schema" "=" TEXT} | {"objects" "=" "[" object* "]"} | {"groups" "=" "[" group* "]"}
+group = group-field+
+group-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"members" "=" "[" TEXT* "]"}
 object = object-field+
 object-field = {"id" "=" TEXT} | {"name" "=" TEXT} | {"smooth-shading" "=" BOOL} | {"mesh-content" "=" TEXT} | {"transform" "=" transform-field+} | {"mesh" "=" child-handle} | {"paint-layers" "=" "[" paint-layer* "]"}
 transform-field = {"position" "=" coord3} | {"rotation" "=" vec3} | {"scale" "=" vec3}

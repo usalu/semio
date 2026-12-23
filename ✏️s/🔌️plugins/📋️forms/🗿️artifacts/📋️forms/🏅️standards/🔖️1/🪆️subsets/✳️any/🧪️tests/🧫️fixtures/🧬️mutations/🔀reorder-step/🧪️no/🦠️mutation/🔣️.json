@@ -1,5 +1,5 @@
 {
   "mutation": "reorderStep",
   "id": "step-photos",
-  "toIndex": 1
+  "beforeId": "step-summary"
 }

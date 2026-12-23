@@ -62,3 +62,13 @@ the wfc editors, flow brep, process3d and generation3d still use them.
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🖼️image/🦀️.rs`
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🧊️mesh/🦀️.rs`
 - 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/📮️document-codec-replay-and-projection-gate-laws/🔣️pair-progress.json (g1-m14, 13:35)
+
+## Fetched from g1-m07, 23 December 17:31 (job turn verdict)
+
+`🧵️job/🦀️.rs` arrived at 17:16 declaring `turn_refusal` without its folder. Taken unchanged:
+
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🦀️.rs`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧬️schema/🔣️.json`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧪️tests/🦀️.rs`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧫️fixtures/🔣️.json`

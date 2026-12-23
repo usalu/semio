@@ -8,6 +8,10 @@ type Item = Record<string, unknown>
 type Case = { operator: string; kind: string; input: Item; output?: Item; error?: string; partial?: boolean }
 
 const math = create(all, {})
+const big = (value: number) => math.bignumber(value)
+const bigs = (values: number[]) => values.map(big)
+const between = (value: number, from: number, to: number) => math.divide(math.subtract(big(value), big(from)), math.subtract(big(to), big(from)))
+const along = (from: number, to: number, t: ReturnType<typeof between>) => math.add(big(from), math.multiply(math.subtract(big(to), big(from)), t))
 const cases = fixture.cases as unknown as Case[]
 
 const number = (value: unknown) => ({ $schema: "number", value: value as number })
@@ -79,6 +83,7 @@ formulas.import(
     root: (x: number, degree: number) => Math.sign(x) * Math.pow(Math.abs(x), 1 / degree),
     clamp: (x: number, low: number, high: number) => Math.min(Math.max(x, low), high),
     lerp: (from: number, to: number, t: number) => from + (to - from) * t,
+    snap: (x: number, step: number) => math.number(math.multiply(math.sign(big(x)), math.multiply(math.floor(math.add(math.abs(math.divide(big(x), big(step))), 0.5)), big(step))) as ReturnType<typeof big>),
     smoothStep: (x: number, low: number, high: number) => {
       const t = Math.min(Math.max((x - low) / (high - low), 0), 1)
       return t * t * (3 - 2 * t)
@@ -99,8 +104,7 @@ function output({ operator, input }: Case): Item {
   }
   const values = () => numbers(input.list)
   const vector = (key: string) => components(input[key])
-  const norm = (value: number[]) => real(math.norm(value))
-  const unit = (value: number[]) => value.map(component => component / norm(value))
+  const unit = (value: number[]) => bigs(value).map(component => real(math.divide(component, math.norm(bigs(value)))))
   const sample = () => ((input.sample as { value: boolean }).value ? "unbiased" : "uncorrected")
 
   switch (name) {

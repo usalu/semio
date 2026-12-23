@@ -1,0 +1,262 @@
+{
+ "id": "job-application",
+ "title": {
+  "en": "Job application",
+  "de": "Bewerbung"
+ },
+ "definition": {
+  "description": {
+   "en": "Apply for an open position in development or design.",
+   "de": "Bewerben Sie sich auf eine offene Stelle in Entwicklung oder Design."
+  },
+  "welcome": {
+   "title": {
+    "en": "Work with us",
+    "de": "Arbeiten Sie mit uns"
+   },
+   "text": {
+    "en": "Have your CV ready as a PDF. You can review everything before you send it.",
+    "de": "Halten Sie Ihren Lebenslauf als PDF bereit. Vor dem Absenden können Sie alles prüfen."
+   },
+   "button": {
+    "en": "Apply",
+    "de": "Jetzt bewerben"
+   }
+  },
+  "thanks": {
+   "title": {
+    "en": "Application received",
+    "de": "Bewerbung eingegangen"
+   },
+   "text": {
+    "en": "We will write to you within two weeks.",
+    "de": "Wir melden uns innerhalb von zwei Wochen bei Ihnen."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Send application",
+    "de": "Bewerbung absenden"
+   },
+   "showProgress": true,
+   "review": true
+  },
+  "steps": [
+   {
+    "id": "you",
+    "title": {
+     "en": "About you",
+     "de": "Zu Ihrer Person"
+    },
+    "blocks": [
+     {
+      "id": "name",
+      "label": {
+       "en": "Your name",
+       "de": "Ihr Name"
+      },
+      "kind": "text",
+      "required": true,
+      "rules": {
+       "maxLength": 100,
+       "message": {
+        "en": "Please use at most 100 characters.",
+        "de": "Bitte höchstens 100 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email address",
+       "de": "E-Mail-Adresse"
+      },
+      "kind": "email",
+      "required": true
+     },
+     {
+      "id": "role",
+      "label": {
+       "en": "Which position are you applying for?",
+       "de": "Für welche Stelle bewerben Sie sich?"
+      },
+      "kind": "single",
+      "required": true,
+      "appearance": "list",
+      "allowOther": true,
+      "options": [
+       {
+        "value": "developer",
+        "label": {
+         "en": "Software development",
+         "de": "Softwareentwicklung"
+        }
+       },
+       {
+        "value": "designer",
+        "label": {
+         "en": "Design",
+         "de": "Gestaltung"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "development",
+    "title": {
+     "en": "Development",
+     "de": "Entwicklung"
+    },
+    "blocks": [
+     {
+      "id": "languages",
+      "label": {
+       "en": "Which languages do you work with?",
+       "de": "Mit welchen Programmiersprachen arbeiten Sie?"
+      },
+      "kind": "multi",
+      "required": true,
+      "allowOther": true,
+      "options": [
+       {
+        "value": "rust",
+        "label": {
+         "en": "Rust",
+         "de": "Rust"
+        }
+       },
+       {
+        "value": "typescript",
+        "label": {
+         "en": "TypeScript",
+         "de": "TypeScript"
+        }
+       },
+       {
+        "value": "python",
+        "label": {
+         "en": "Python",
+         "de": "Python"
+        }
+       }
+      ]
+     },
+     {
+      "id": "repository",
+      "label": {
+       "en": "Link to a code sample",
+       "de": "Link zu einer Arbeitsprobe (Code)"
+      },
+      "kind": "url",
+      "placeholder": {
+       "en": "https://…",
+       "de": "https://…"
+      }
+     }
+    ],
+    "condition": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "role"
+     },
+     "right": {
+      "kind": "const",
+      "value": "developer"
+     }
+    }
+   },
+   {
+    "id": "design",
+    "title": {
+     "en": "Design",
+     "de": "Gestaltung"
+    },
+    "blocks": [
+     {
+      "id": "portfolio",
+      "label": {
+       "en": "Link to your portfolio",
+       "de": "Link zu Ihrem Portfolio"
+      },
+      "kind": "url",
+      "required": true,
+      "placeholder": {
+       "en": "https://…",
+       "de": "https://…"
+      }
+     },
+     {
+      "id": "tools",
+      "label": {
+       "en": "Which design tools do you use?",
+       "de": "Mit welchen Werkzeugen gestalten Sie?"
+      },
+      "kind": "text"
+     }
+    ],
+    "condition": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "role"
+     },
+     "right": {
+      "kind": "const",
+      "value": "designer"
+     }
+    }
+   },
+   {
+    "id": "documents",
+    "title": {
+     "en": "Documents and motivation",
+     "de": "Unterlagen und Motivation"
+    },
+    "blocks": [
+     {
+      "id": "cv",
+      "label": {
+       "en": "Your CV",
+       "de": "Ihr Lebenslauf"
+      },
+      "kind": "file",
+      "required": true,
+      "accept": ".pdf",
+      "description": {
+       "en": "One PDF file.",
+       "de": "Eine PDF-Datei."
+      }
+     },
+     {
+      "id": "start",
+      "label": {
+       "en": "Earliest start date",
+       "de": "Frühester Eintrittstermin"
+      },
+      "kind": "date"
+     },
+     {
+      "id": "motivation",
+      "label": {
+       "en": "Why would you like to join us?",
+       "de": "Warum möchten Sie zu uns kommen?"
+      },
+      "kind": "longText",
+      "required": true,
+      "rules": {
+       "minLength": 50,
+       "maxLength": 3000,
+       "message": {
+        "en": "Please write between 50 and 3000 characters.",
+        "de": "Bitte schreiben Sie zwischen 50 und 3000 Zeichen."
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

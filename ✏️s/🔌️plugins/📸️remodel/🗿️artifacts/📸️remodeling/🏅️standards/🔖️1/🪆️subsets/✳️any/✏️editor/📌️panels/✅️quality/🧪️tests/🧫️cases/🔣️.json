@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "report": {
+    "watertight": {
+      "isWatertight": false,
+      "closedFallbackUsed": true
+    },
+    "warnings": [
+      "mesh-not-watertight",
+      "gcp-checkpoint-rmse-missing",
+      "low overlap on frame 12"
+    ]
+  },
+  "languages": [
+    {
+      "locale": "en",
+      "watertight": "Watertight: No",
+      "closedFallback": "Closed via fallback: Yes",
+      "export": "Export QC Report",
+      "missing": "No quality report yet. Run a reconstruction first.",
+      "warnings": [
+        "The mesh is not watertight.",
+        "Ground control points are set, but their checkpoint error is not computed yet.",
+        "low overlap on frame 12"
+      ]
+    },
+    {
+      "locale": "de",
+      "watertight": "Wasserdicht: Nein",
+      "closedFallback": "Über Fallback geschlossen: Ja",
+      "export": "QC-Bericht exportieren",
+      "missing": "Noch kein Qualitätsbericht. Zuerst eine Rekonstruktion starten.",
+      "warnings": [
+        "Das Mesh ist nicht wasserdicht.",
+        "Passpunkte sind gesetzt, ihr Kontrollpunktfehler ist aber noch nicht berechnet.",
+        "low overlap on frame 12"
+      ]
+    }
+  ]
+}

@@ -1,3 +1,23 @@
-; abnf stdio.json mutations
-document = payload
-payload = *OCTET
+; abnf forms.forms mutations: one operation
+operation = format ordinal value
+format = %x01
+ordinal = %x00-0E ; createStep deleteStep reorderStep renameStep changeStepDescription createBlock deleteBlock moveBlockToStep replaceBlock changeBlockField changeFormTitle commitResponse discardResponse changeStepCondition changeFormSetting
+value = symbol-count *symbol field-count field-id tag-value node
+symbol-count = varint
+symbol = varint *OCTET ; length, UTF-8
+field-count = %x01
+field-id = %x01
+tag-value = %x11
+node = null / false / true / signed / unsigned / float / text / bytes / list / map
+null = %x12
+false = %x01
+true = %x02
+signed = %x03 varint ; zig-zag
+unsigned = %x04 varint
+float = %x05 8OCTET ; IEEE 754 little endian
+text = (%x06 varint) / inline
+inline = %x07 varint *OCTET
+bytes = %x08 varint *OCTET
+list = %x0C varint *node
+map = %x10 varint *(inline node)
+varint = *%x80-FF %x00-7F ; unsigned LEB128

@@ -1,5 +1,5 @@
 //! 🪆️ Scenario consumer uses the declared parent and sole retained rich child.
-use semio_repo_test_host::{Context, Json};
+use semio_repo_test_host::{parse_json, Context, Json};
 use semio_framework_value::FromValue;
 use semio_s_artifact_trinity_rewriting::standards::v1::subsets::any::schema::snapshot::{RewritingSnapshot};
 use semio_s_artifact_trinity_rewriting::standards::v1::subsets::any::io::text::snapshot::{decode_rewriting_snapshot_json};
@@ -43,14 +43,14 @@ pub fn full_projection(parent: &RewritingSnapshot) -> Result<Json, String> {
     ]))
 }
 
-pub fn touches_one(scenario: &str, member: &str, before: &RewritingSnapshot, after: &RewritingSnapshot) -> Result<(), String> {
+pub fn touches_one(scenario: &str, members: &[&str], before: &RewritingSnapshot, after: &RewritingSnapshot) -> Result<(), String> {
     let before = full_projection(before)?;
     let after = full_projection(after)?;
     let was = before.get("snapshot").ok_or("declared parent projection is absent")?;
     let now = after.get("snapshot").ok_or("declared parent projection is absent")?;
-    let moved: Vec<_> = ["workingGraph", "lhs", "rhs", "parameterBindings", "ruleLayout"].into_iter().filter(|field| was.get(field) != now.get(field) || *field == "workingGraph" && before.get("child") != after.get("child")).collect();
-    if moved != [member] {
-        return Err(format!("{scenario} requires only {member} to move, found {moved:?}"));
+    let moved: Vec<_> = ["workingGraph", "rule", "parameterBindings", "ruleLayout"].into_iter().filter(|field| was.get(field) != now.get(field) || *field == "workingGraph" && before.get("child") != after.get("child")).collect();
+    if moved != members {
+        return Err(format!("{scenario} requires exactly {members:?} to move, found {moved:?}"));
     }
     Ok(())
 }

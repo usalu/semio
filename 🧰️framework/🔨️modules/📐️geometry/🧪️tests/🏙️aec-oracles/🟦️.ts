@@ -1,10 +1,13 @@
 /** 🧫️ Third-party (`three`) reproduction of the language-agnostic geometry fixtures in `🧪️tests/🧫️fixtures/*` — arcs, loops, triangulation and extrusions. */
 import { expect, test } from "vitest";
-import { BufferAttribute, EllipseCurve, ExtrudeGeometry, Path, Shape, ShapeUtils, Triangle, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, EllipseCurve, ExtrudeGeometry, Path, Shape, ShapeUtils, Triangle, Vector2, Vector3 } from "three";
 import bulge from "../🧫️fixtures/🌙️bulge/🔣️.json";
 import loops from "../🧫️fixtures/➰️loops/🔣️.json";
 import triangulation from "../🧫️fixtures/🔺️triangulation/🔣️.json";
 import mesh from "../🧫️fixtures/🕸️mesh/🔣️.json";
+import derived from "../🧫️fixtures/🧭️derived-normals/🔣️.json";
+import refusals from "../🧫️fixtures/🚫️triangulation-refusals/🔣️.json";
+import Manifold from "manifold-3d";
 
 type Seg = { start: number[]; end: number[]; bulge: number };
 
@@ -87,6 +90,34 @@ for (const [index, c] of triangulation.entries()) {
     expect(index).toBeGreaterThanOrEqual(0);
   });
 }
+
+const solid = await Manifold();
+solid.setup();
+
+/** ✂️ Independent evidence from manifold-3d cross sections that a refused ring set really has the stated defect. */
+function defectOf(outer: number[][], holes: number[][][]): string {
+  const section = (points: number[][]) => new solid.CrossSection([points as [number, number][]], "EvenOdd");
+  const known = new Set([outer, ...holes].flat().map((p) => `${p[0]},${p[1]}`));
+  if (section(outer).toPolygons().flat().some((p) => !known.has(`${p[0]},${p[1]}`))) return "selfIntersecting";
+  if (section(outer).area() < 1e-12) return "degenerate";
+  if (holes.some((hole) => section(hole).subtract(section(outer)).area() > 1e-9)) return "holeOutside";
+  if (holes.some((hole, i) => holes.slice(i + 1).some((other) => section(hole).intersect(section(other)).area() > 1e-9))) return "overlappingHoles";
+  return "none";
+}
+
+for (const c of refusals) {
+  test(`manifold-3d confirms the triangulation refusal: ${c.name}`, () => {
+    expect(defectOf(c.outer, c.holes)).toBe(c.refusal);
+  });
+}
+
+test("three computeVertexNormals reproduces the normals derived from adjacent triangles", () => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float64Array(derived.positions.flat()), 3));
+  geometry.setIndex(derived.indices.flat());
+  geometry.computeVertexNormals();
+  Array.from(geometry.getAttribute("normal").array).forEach((value, i) => expect(value).toBeCloseTo(derived.normals.flat()[i]!, 6));
+});
 
 function meshStats(geometry: ExtrudeGeometry): { volume: number; area: number } {
   const g = geometry.index ? geometry.toNonIndexed() : geometry;

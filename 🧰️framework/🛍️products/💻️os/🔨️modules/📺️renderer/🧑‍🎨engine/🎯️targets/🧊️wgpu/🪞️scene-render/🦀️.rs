@@ -45,6 +45,10 @@ pub use scene_input::*;
 mod map_unavailable;
 pub use map_unavailable::render_map_unavailable;
 
+#[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🧭️map-chrome/🦀️.rs"]
+mod map_chrome;
+pub use map_chrome::render_map_chrome;
+
 #[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎛️transform-chips/🦀️.rs"]
 mod transform_chips;
 pub use transform_chips::paint_paint2d_transform_chips;

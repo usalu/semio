@@ -35,13 +35,13 @@ async fn layers_panel_lists_the_base_layer() {
 /// layers panel reads `paint_layers` alone, so the stack is all this law needs.
 fn oversized(layers: usize) -> (LowpolySnapshot, LowpolyConfig) {
     let mut snapshot = LowpolySnapshot::default();
-    snapshot.objects.push(semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyObject { mesh_state:None,
+    snapshot.objects.push(semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyObject { texture_size: None, mesh_state:None,
         id: "obj-0".into(),
         name: "Object 0".into(),
         transform: LowpolyTransform::default(),
         smooth_shading: false,
         mesh: None,
-        paint_layers: (0..layers).map(|index| LowpolyPaintLayer { name: format!("Layer {index}"), visible: true, opacity: 1.0, blend_mode: "normal".into(), pixels: Vec::new() }).collect(),
+        paint_layers: (0..layers).map(|index| LowpolyPaintLayer { id: format!("layer-{index}"), name: format!("Layer {index}"), visible: true, opacity: 1.0, blend_mode: "normal".into(), pixels: Vec::new() }).collect(),
         mesh_content: String::new(),
     });
     (snapshot, LowpolyConfig { active_object_id: "obj-0".into(), ..Default::default() })
@@ -106,3 +106,19 @@ fn the_layer_tree_declares_no_domain_and_selects_per_row_target() {
     assert!(!json.contains("\"onActivate\"") && !json.contains("\"onClick\""), "no row binds a button-like activation of its own: {json}");
 }
 //#endregion 🪟️WindowLaws
+
+/// 🖼️ Every row shows a picture of its own pixels, is draggable, drops and renames through `paintLayer`, and the move rows exist
+/// only where a move is possible.
+#[test]
+fn layer_rows_carry_thumbnails_drag_rename_and_bounded_moves() {
+    let (mut snapshot, config) = oversized(2);
+    snapshot.objects[0].texture_size = Some(16);
+    snapshot.objects[0].paint_layers[1].pixels = [255, 0, 0, 255].repeat(256);
+    let body = window_body(&snapshot, &config, Vec::new());
+    assert!(body.contains("data:image/png;base64,"), "the painted layer has a thumbnail");
+    assert!(body.contains("application/x-semio-tree-row-reorder"), "rows are draggable");
+    assert!(body.contains("rename"), "rows rename inline");
+    assert!(body.contains("100 % · Normal"), "the blend mode is named, not its id");
+    assert!(body.contains("lowpoly-layer-op:up"));
+    assert!(!body.contains("lowpoly-layer-op:down"), "the bottom layer cannot move down");
+}

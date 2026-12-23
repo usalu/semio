@@ -34,6 +34,7 @@ pub use semio_s_artifact_stdio_json_io::{contribution};
 pub use semio_s_artifact_stdio_json_io::{artifact_kind};
 
 pub use semio_s_artifact_stdio_json_io::{assembly, declaration, pilot_languages, pilot_subset_validators};
+pub use semio_s_artifact_stdio_json_io::{carrier_entries, JsonCarrier};
 
 //#region 🚪️DerivedIoRegistry
 pub use semio_s_artifact_stdio_json_io::io_registry;
@@ -183,3 +184,7 @@ pub use crate::standards::v_rfc8259::subsets::base::io::{JsonBuilderConstruction
 #[cfg(test)]
 #[path = "🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
 mod hoisted_snapshot_0;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

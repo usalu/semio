@@ -4,7 +4,7 @@ import { reactHostPort, sceneHostPort, BufferGeometry, DoubleSide, EdgesGeometry
 import { ToolRunProvisionalOutline, useToolRunProvisional } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { world3dGlbHitFaceId, type World3dSubElementPaint } from "../../📏️modelling/🟦️.tsx";
 import { runtimeDiagnosticsEnabled } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
-import { type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
+import { worldShadingOpacityV1, type WorldEnvironmentMaterialRecord, type WorldHoverComponent, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { PaintTexturedMesh } from "../../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, semanticColorsFromPalette, worldInstanceHighlighted, worldMeshMaterialRevision } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
@@ -39,6 +39,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   previewComponentIds,
   hoveredComponent,
   showEdges,
+  shading,
   pickEnabled,
   onPaintAt,
   paintFromHit,
@@ -78,6 +79,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   readonly previewComponentIds: ReadonlySet<number>;
   readonly hoveredComponent?: WorldHoverComponent;
   readonly showEdges?: boolean;
+  readonly shading?: string;
   readonly pickEnabled: boolean;
   readonly onPaintAt?: (objectId: string, u: number, v: number, origin: WorldPaintOrigin) => void;
   readonly paintFromHit: (objectId: string, mesh: WorldMeshData, event: { faceIndex?: number | null; uv?: { x: number; y: number } }, origin: WorldPaintOrigin) => void;
@@ -133,7 +135,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
     { ...instance, provisional, selected: chrome.selected, hovered: chrome.hovered, highlighted: worldInstanceHighlighted(chrome.highlighted, instance), celebrating: celebratingIds.has(instance.id) },
     chrome.previewSelected ?? previewInstanceSelected,
   );
-  const style = palette[styleKind];
+  const opacityFactor = worldShadingOpacityV1(shading);
+  const style = opacityFactor === 1 ? palette[styleKind] : { ...palette[styleKind], opacity: palette[styleKind].opacity * opacityFactor };
   const glbUsesEnvironmentColor = styleKind === "neutral" && environmentMaterial?.color != null;
   const glbColor = glbUsesEnvironmentColor ? environmentMaterial!.color! : style.meshColor;
   const glbEmissive = glbUsesEnvironmentColor && environmentMaterial?.emissive ? environmentMaterial.emissive : style.meshColor;
@@ -178,6 +181,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             geometry={geometry}
             appearance={appearance}
             style={style}
+            seeThrough={opacityFactor < 1}
+            orientation={shading === "orientation"}
             styleKind={styleKind}
             textureBase64={paintTextureBase64}
             flatShading={flatShading}

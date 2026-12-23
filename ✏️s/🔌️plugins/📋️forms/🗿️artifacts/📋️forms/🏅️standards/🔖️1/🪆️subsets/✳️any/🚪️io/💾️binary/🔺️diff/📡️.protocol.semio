@@ -1,3 +1,8 @@
-dialect protocol note.diff.pack
-magic = %x00
-payload = *OCTET
+dialect protocol
+protocol forms.diff
+version 1
+schema forms.forms.diff
+start record
+framing record
+field symbol_count varint
+field body bytes

@@ -113,7 +113,7 @@ pub fn activate_plugin_instance(
         config: Vec::new(),
         assets,
         capabilities: caps,
-        quotas: descriptor.quotas.clone(),
+        quotas: semio_framework::kernel::QuotaSchema { memory_bytes: None, ..descriptor.quotas.clone() },
     };
     let turn = crate::plugin_artifact_channel::with_headless_identity(|identity| semio_framework_async::block_on(runtime.execute_turn(&mut instance, &mut [open_event], budget, identity))).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("`{}` InstanceOpen turn faulted: {error}", entry.plugin_id)))?;
     let turn_status = format!("{:?}", turn.status);

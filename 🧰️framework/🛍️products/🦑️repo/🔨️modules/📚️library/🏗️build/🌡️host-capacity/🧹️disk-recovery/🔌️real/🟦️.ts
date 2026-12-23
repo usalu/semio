@@ -133,8 +133,9 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     return found.reduce((sum,item)=>item.state==="removed"?sum+item.bytes:sum,0);
    }};
    case "land-overlays":
-   case "land-overlays-cas":return{...base,collect:async({signal})=>{
-    const {remoteCleanProtectedNameV1,remoteWorkerOverlayNameV1}=await import("../../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts");
+   case "land-overlays-cas":return{...base,measure:async signal=>(await(await import("../../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts")).remoteCleanSurveyV1(root,signal===undefined?{}:{signal})).bytes,collect:async({signal})=>{
+    const {remoteCleanProtectedNameV1,remoteWorkerOverlayNameV1,remoteCleanSurveyV1,remoteCleanRefusalV1,remoteCleanOpenedV1}=await import("../../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts");
+    const {toolOverlayV1}=await import("../../../🚉️land/🎭️stage-run/🧹️retention/🟦️.ts"),opened=remoteCleanOpenedV1(signal);
     const children=await readdir(root,{withFileTypes:true}).catch(()=>[]),names=new Set(children.map(child=>child.name));
     let freed=0;
     for(const child of children){
@@ -144,8 +145,10 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
      if(!child.isDirectory()||landOverlayBaseLockedV1(base,alive))continue;
      const orphaned=landOverlayBaseOrphanedV1(base,alive);
      freed+=(await applyBoundV1({
-      directory:base,limit,dryRun,signal,recentMs:orphaned?undefined:bounds.landOverlays.maximumAgeMilliseconds,
-      candidate:entry=>!remoteCleanProtectedNameV1(entry.name)&&!remoteWorkerOverlayNameV1(entry.name),
+      directory:base,limit,dryRun,signal,
+      read:path=>remoteCleanSurveyV1(path,{...signal===undefined?{}:{signal},...orphaned?{}:{recentMs:bounds.landOverlays.maximumAgeMilliseconds}}),
+      refuse:async path=>await remoteCleanRefusalV1(path,{opened,...signal===undefined?{}:{signal}})!==undefined,
+      candidate:entry=>!remoteCleanProtectedNameV1(entry.name)&&!remoteWorkerOverlayNameV1(entry.name)&&toolOverlayV1(base,entry.name),
       select:entries=>orphaned?entries.map(entry=>entry.name):selectExpiredV1(entries,now(),bounds.landOverlays),
      })).freedBytes;
      if(orphaned&&!dryRun){

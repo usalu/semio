@@ -1,27 +1,37 @@
-{"cases":[
- {"name":"a check on a healthy fleet follows the fleet: cores plus free slots","arguments":["check","--manifest-path","x/Cargo.toml"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":{"jobs":64,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}},
- {"name":"a small fleet carries fewer jobs than the maximum","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"14"},"cores":10,"fixed":1024,"grant":{"jobs":24,"fixedMegabytes":1024,"perJobMegabytes":112,"localSlots":5}},
- {"name":"an explicit -j below the fleet width caps the jobs","arguments":["check","-j","3","-p","x"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":{"jobs":3,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":3}},
- {"name":"an explicit --jobs above the fleet width is cut to it","arguments":["build","--jobs=200"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"30"},"cores":10,"fixed":600,"grant":{"jobs":40,"fixedMegabytes":600,"perJobMegabytes":112,"localSlots":5}},
- {"name":"CARGO_BUILD_JOBS of the environment never caps an offloaded build","arguments":["clippy"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"30","CARGO_BUILD_JOBS":"3"},"cores":8,"fixed":514,"grant":{"jobs":38,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":4}},
- {"name":"a global flag before the subcommand is skipped","arguments":["--color","never","check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"20"},"cores":10,"fixed":514,"grant":{"jobs":30,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}},
- {"name":"a single core host keeps one local slot","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"7"},"cores":1,"fixed":514,"grant":{"jobs":8,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":1}},
- {"name":"a test run executes binaries here and keeps the local formula","arguments":["test"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":null},
- {"name":"a run keeps the local formula","arguments":["run"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":null},
- {"name":"no probe answer keeps the local formula","arguments":["check"],"environment":{},"cores":10,"fixed":514,"grant":null},
- {"name":"an empty fleet keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"0"},"cores":10,"fixed":514,"grant":null},
- {"name":"a malformed answer keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"many"},"cores":10,"fixed":514,"grant":null},
- {"name":"a negative answer keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"-4"},"cores":10,"fixed":514,"grant":null},
- {"name":"a -j after the delimiter belongs to the program and caps nothing","arguments":["check","--","-j","2"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"10"},"cores":10,"fixed":514,"grant":{"jobs":20,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}}
-],
-"reserved":[
+{
+ "cases": [
+  {"name": "a check on a healthy fleet follows the fleet: cores plus free slots", "arguments": ["check", "--manifest-path", "x/Cargo.toml"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": {"jobs": 64, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}},
+  {"name": "a small fleet carries fewer jobs than the maximum", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "14"}, "cores": 10, "fixed": 1024, "grant": {"jobs": 24, "fixedMegabytes": 1024, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}},
+  {"name": "an explicit -j below the fleet width caps the jobs", "arguments": ["check", "-j", "3", "-p", "x"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": {"jobs": 3, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 3}},
+  {"name": "an explicit --jobs above the fleet width is cut to it", "arguments": ["build", "--jobs=200"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "30"}, "cores": 10, "fixed": 600, "grant": {"jobs": 40, "fixedMegabytes": 600, "localUnitMegabytes": 1088, "perJobMegabytes": 112, "localSlots": 5}},
+  {"name": "CARGO_BUILD_JOBS of the environment never caps an offloaded build", "arguments": ["clippy"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "30", "CARGO_BUILD_JOBS": "3"}, "cores": 8, "fixed": 514, "grant": {"jobs": 38, "fixedMegabytes": 514, "localUnitMegabytes": 1088, "perJobMegabytes": 112, "localSlots": 4}},
+  {"name": "a global flag before the subcommand is skipped", "arguments": ["--color", "never", "check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "20"}, "cores": 10, "fixed": 514, "grant": {"jobs": 30, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}},
+  {"name": "a single core host keeps one local slot", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "7"}, "cores": 1, "fixed": 514, "grant": {"jobs": 8, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 1}},
+  {"name": "a test run executes binaries here and keeps the local formula", "arguments": ["test"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": null},
+  {"name": "a run keeps the local formula", "arguments": ["run"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": null},
+  {"name": "no probe answer keeps the local formula", "arguments": ["check"], "environment": {}, "cores": 10, "fixed": 514, "grant": null},
+  {"name": "an empty fleet keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "0"}, "cores": 10, "fixed": 514, "grant": null},
+  {"name": "a malformed answer keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "many"}, "cores": 10, "fixed": 514, "grant": null},
+  {"name": "a negative answer keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "-4"}, "cores": 10, "fixed": 514, "grant": null},
+  {"name": "a -j after the delimiter belongs to the program and caps nothing", "arguments": ["check", "--", "-j", "2"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "10"}, "cores": 10, "fixed": 514, "grant": {"jobs": 20, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}}
+ ],
+ "reserved": [
  {"name":"the whole booking carries every asked job","asked":64,"orchestration":514,"wrapper":112,"reserved":7682,"jobs":64},
  {"name":"a reduced start carries the jobs it has wrappers for","asked":64,"orchestration":514,"wrapper":112,"reserved":1410,"jobs":8},
  {"name":"more memory than asked never carries more jobs than asked","asked":20,"orchestration":514,"wrapper":112,"reserved":9000,"jobs":20},
  {"name":"a grant below the orchestrator still carries one job","asked":64,"orchestration":514,"wrapper":112,"reserved":400,"jobs":1},
- {"name":"a partial wrapper is not a job","asked":64,"orchestration":514,"wrapper":112,"reserved":1185,"jobs":5}
-],
-"booking":[
+ {"name":"a partial wrapper is not a job","asked":64,"orchestration":514,"wrapper":112,"reserved":1185,"jobs":5},
+  {"name": "the whole booking carries every asked job with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 8322, "jobs": 64, "localUnit": 640},
+  {"name": "a reduced start carries the jobs it has wrappers for with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 2050, "jobs": 8, "localUnit": 640},
+  {"name": "more memory than asked never carries more jobs than asked with a unit compiling here", "asked": 20, "orchestration": 514, "wrapper": 112, "reserved": 9640, "jobs": 20, "localUnit": 640},
+  {"name": "a grant below the orchestrator still carries one job with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 1040, "jobs": 1, "localUnit": 640},
+  {"name": "a partial wrapper is not a job with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 1825, "jobs": 5, "localUnit": 640},
+  {"name": "a reduced start keeps room for one unit that compiles here: the observed 2803 MB carry 10 jobs, not 15 and a 99 MB unit", "asked": 64, "orchestration": 1024, "localUnit": 640, "wrapper": 112, "reserved": 2803, "jobs": 10}
+ ],
+ "booking": [
  {"name":"64 jobs","jobs":64,"fixed":514,"wrapper":112,"whole":7682,"least":1410},
- {"name":"fewer jobs than the minimum start","jobs":3,"fixed":514,"wrapper":112,"whole":850,"least":850}
-]}
+ {"name":"fewer jobs than the minimum start","jobs":3,"fixed":514,"wrapper":112,"whole":850,"least":850},
+  {"name": "64 jobs with a unit compiling here", "jobs": 64, "fixed": 514, "wrapper": 112, "whole": 8322, "least": 2050, "localUnit": 640},
+  {"name": "fewer jobs than the minimum start with a unit compiling here", "jobs": 3, "fixed": 514, "wrapper": 112, "whole": 1490, "least": 1490, "localUnit": 640}
+ ]
+}

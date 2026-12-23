@@ -27,9 +27,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 return Err((plugin_sdk_fault(format!("action {} belongs to inactive mode {}", address.action_id, address.mode_id))).into());
             }
         }
-        let kind = match self.tools.registry.window_action(&address.window_kind_id, &address.action_id).await {
+        let kind = match self.tools.registry.addressed_action(&address.window_kind_id, &address.action_id).await {
             Some(definition) => definition.kind,
-            None => example_command_kind.or(reserved_kind).ok_or_else(|| plugin_sdk_fault(format!("window kind {} does not own action {}", address.window_kind_id, address.action_id)))?,
+            None => example_command_kind.or(reserved_kind).ok_or_else(|| self.tools.registry.address_fault(&address.window_kind_id, &address.action_id))?,
         };
         if !self.ingress.action_source_capture_ready(&address.action_id, cx){cx.note_silent_gate("action-invocation#source-capture-pending",None);return Ok(None)}
         let log_generation_before = self.history.log_generation;

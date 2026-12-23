@@ -10,7 +10,8 @@
     "renderMode",
     "vectorStyle",
     "lodMode",
-    "layerStrokeScale"
+    "layerStrokeScale",
+    "layerOrder"
   ],
   "properties": {
     "layerVisibility": {
@@ -41,6 +42,14 @@
       "additionalProperties": {
         "type": "number"
       },
+      "x-semio-state": "config"
+    },
+    "layerOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
       "x-semio-state": "config"
     }
   }

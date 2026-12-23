@@ -54,6 +54,12 @@ impl ArgSchema {
 }
 
 impl ActionArgDef {
+    /// 🫥️ Declares an argument for callers that supply it themselves (agents, rendered bindings): no form asks a person for it.
+    pub fn hidden(mut self) -> Self {
+        self.presentation = Some(ArgPresentation::Hidden);
+        self
+    }
+
     pub fn with_schema(id: impl Into<String>, label: impl Into<LocalizedLabel>, schema: ArgSchema) -> Self {
         Self { id: id.into(), label: label.into(), schema, presentation: None, required: false, nullable: false, default: None, description: None, group: None, order: None }
     }
@@ -182,6 +188,15 @@ impl ActionArgDef {
         vec![types, bytes]
     }
 
+    /// 📄️ A [`ActionArgDef::file_drop`] port whose command takes the text of the dropped file instead of a data URL.
+    pub fn file_drop_text(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {
+        let mut text = Self::toggle("fileDropText", LocalizedLabel::native("Dropped file read as text", "Abgelegte Datei als Text lesen"));
+        text.presentation = Some(ArgPresentation::Hidden);
+        let mut args = Self::file_drop(accept, maximum_bytes);
+        args.push(text);
+        args
+    }
+
     /// ❗️ Marks the argument as required — execution is blocked until it has an effective value.
     pub fn required(mut self) -> Self {
         self.required = true;
@@ -301,6 +316,7 @@ pub struct FileDropPort {
     pub action: String,
     pub accept: Vec<String>,
     pub maximum_bytes: u32,
+    pub read_as: &'static str,
 }
 
 impl FileDropPort {
@@ -308,7 +324,7 @@ impl FileDropPort {
     pub fn declared(action: &str, args: &[ActionArgDef]) -> Option<Self> {
         let schema = |id: &str| args.iter().find(|arg| arg.id == id).map(|arg| &arg.schema);
         let (Some(ArgSchema::String { options, .. }), Some(ArgSchema::Number { max: Some(maximum), .. })) = (schema("fileDrop"), schema("fileDropBytes")) else { return None };
-        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32 })
+        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32, read_as: if schema("fileDropText").is_some() { "text" } else { "dataUrl" } })
     }
 
     /// 🎯️ Whether the port takes a file, by extension or by media type, ignoring case.
@@ -348,7 +364,7 @@ mod media_clipboard_tests {
         assert_eq!(args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), [fixture["typesArg"].as_str().unwrap(), fixture["bytesArg"].as_str().unwrap()]);
         assert!(args.iter().all(|arg| !arg.required && arg.presentation == Some(ArgPresentation::Hidden)));
         let port = FileDropPort::declared("importModel", &args).expect("port");
-        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum });
+        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum, read_as: "dataUrl" });
         for file in fixture["files"].as_array().expect("files") {
             assert_eq!(port.takes(file["name"].as_str().unwrap(), file["mime"].as_str().unwrap()), file["taken"].as_bool().unwrap(), "{file}");
         }

@@ -5,6 +5,9 @@
     { "id": "demo-session", "fixture": "✏️editor/📚️examples/🎬️demo-session/🖼️assets/🎮️.cmd.semio" },
     { "id": "linked-asset", "fixture": "🖼️assets/🔗️linked-asset/🗣️.dsl.semio" }
   ],
+  "documents": [
+    { "id": "linked-asset", "fixture": "🖼️assets/🔗️linked-asset/🗣️.dsl.semio", "pages": 2, "frames": 6, "cardKinds": ["image", "model", "shape", "text", "vector"], "allowedWarnings": ["image-low-resolution"] }
+  ],
   "bootQuery": [
     { "search": "?example=demo", "fallback": null, "resolved": "demo", "offered": true },
     { "search": "?plugin=layout&example=demo-session", "fallback": null, "resolved": "demo-session", "offered": true },

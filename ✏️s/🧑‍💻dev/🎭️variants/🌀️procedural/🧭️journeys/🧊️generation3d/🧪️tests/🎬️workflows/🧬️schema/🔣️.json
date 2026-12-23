@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.procedural.generation3d.journeys.workflows.v1",
+  "description": "🎬️ What the generation3d workflow verifiers expect on the mounted page: the bundled examples with the widgets and previewed nodes their documents hold, the nodes the build journey connects, the solid extents (sorted, in model units) each step must show, the OBJ file the import journey delivers, and the generation3d documents the union, spline, STEP and sweep journeys open with what each must show after it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "version", "examples", "build", "generate", "imported", "documents", "tolerance"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "widgets", "previews"],
+        "properties": {
+          "id": { "$ref": "#/definitions/Id" },
+          "widgets": { "$ref": "#/definitions/Ids" },
+          "previews": { "$ref": "#/definitions/Ids" }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "connected", "edited"],
+      "properties": {
+        "source": { "$ref": "#/definitions/Id" },
+        "target": { "$ref": "#/definitions/Id" },
+        "connected": { "$ref": "#/definitions/Extents" },
+        "edited": { "$ref": "#/definitions/Extents" }
+      }
+    },
+    "generate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "initial", "changed"],
+      "properties": {
+        "node": { "$ref": "#/definitions/Id" },
+        "initial": { "$ref": "#/definitions/Extents" },
+        "changed": { "$ref": "#/definitions/Extents" }
+      }
+    },
+    "imported": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "node", "extents", "lines"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\.obj$" },
+        "node": { "$ref": "#/definitions/Id" },
+        "extents": { "$ref": "#/definitions/Extents" },
+        "lines": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[vf] " } }
+      }
+    },
+    "documents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["union", "spline", "step", "sweep"],
+      "properties": {
+        "union": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "node", "extents", "tolerance", "lines"],
+          "properties": { "file": { "$ref": "#/definitions/Document" }, "node": { "$ref": "#/definitions/Id" }, "extents": { "$ref": "#/definitions/Extents" }, "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 }, "lines": { "$ref": "#/definitions/Lines" } }
+        },
+        "sweep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "node", "points", "x", "radius", "extents", "tolerance", "lines"],
+          "properties": { "file": { "$ref": "#/definitions/Document" }, "node": { "$ref": "#/definitions/Id" }, "points": { "const": 2 }, "x": { "type": "string", "pattern": "^[1-9][0-9]*$" }, "radius": { "const": 1 }, "extents": { "$ref": "#/definitions/Extents" }, "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 }, "lines": { "$ref": "#/definitions/Lines" } }
+        },
+        "spline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "node", "points", "x", "extents", "lines"],
+          "properties": { "file": { "$ref": "#/definitions/Document" }, "node": { "$ref": "#/definitions/Id" }, "points": { "const": 2 }, "x": { "type": "string", "pattern": "^[1-9][0-9]*$" }, "extents": { "$ref": "#/definitions/Extents" }, "lines": { "$ref": "#/definitions/Lines" } }
+        },
+        "step": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "node", "source", "solids", "lines"],
+          "properties": {
+            "file": { "$ref": "#/definitions/Document" },
+            "node": { "$ref": "#/definitions/Id" },
+            "source": { "type": "string", "pattern": "\\.step$", "maxLength": 256 },
+            "solids": { "type": "array", "minItems": 2, "items": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "$ref": "#/definitions/Extents" }, "max": { "$ref": "#/definitions/Extents" } } } },
+            "lines": { "$ref": "#/definitions/Lines" }
+          }
+        }
+      }
+    }
+  
+  },
+  "definitions": {
+    "Document": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\.txt$" },
+    "Lines": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "Id": { "type": "string", "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$" },
+    "Ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/Id" } },
+    "Extents": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 } }
+  }
+}

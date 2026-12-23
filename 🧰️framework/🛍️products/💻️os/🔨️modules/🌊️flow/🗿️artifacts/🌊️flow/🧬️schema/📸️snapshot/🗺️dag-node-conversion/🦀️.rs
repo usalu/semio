@@ -41,10 +41,9 @@ fn widget_properties(widget: &Widget, kind_infos: &HistoryFoldIndex<String, Oper
         Widget::Neuron { neuron_kind, params, output_ports, .. } => {
             let mut bag = property_bag_from_dictionary(params);
             bag.remove(NODE_EXTENSION_PARAM);
-            if !output_ports.is_empty() {
-                bag.insert("count".into(), PropertyValue::Number(output_ports.len() as f64));
-            } else if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
-                bag.insert("count".into(), PropertyValue::Number(spec.min as f64));
+            if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
+                let count = if output_ports.is_empty() { spec.min } else { output_ports.len() };
+                bag.insert("count".into(), PropertyValue::Number(count as f64));
             }
             bag
         }

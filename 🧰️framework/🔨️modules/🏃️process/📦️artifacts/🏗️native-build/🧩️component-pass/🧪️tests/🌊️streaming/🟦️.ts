@@ -2,18 +2,19 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
-import { nativeBuildComponentStagePathV1, NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
+import { NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
 import { type NativeBuildPlanV1 } from "../../📋️contract/🟦️.ts";
 import { artifacts, header, stubCargo, stubWorkspace, runStub, stubJob } from "../🎭️stub/🟦️.ts";
 
 test("the driver streams each component the moment Cargo links it, runs profiles in parallel lanes and workspaces of one profile in sequence, under one jobserver", async () => {
   const root = mkdtempSync(join(artifacts, "s-")), cargo = stubCargo(root);
   const passes = [stubWorkspace(root, "hub", ["comp-a", "comp-b"], "release"), stubWorkspace(root, "ext", ["comp-c"], "release"), stubWorkspace(root, "hub2", ["comp-d"], "prototype")];
-  await runStub(root, { version: 1, passes }, cargo, {verifyStageWriters:true}, "ok", ({ outcome: run }) => {
+  const headers: number[][] = [];
+  await runStub(root, { version: 1, passes }, cargo, {verifyStageWriters:true, stages: (linked) => [{ name: "check", capacity: "io", after: [], run: async () => { headers.push([...readFileSync(linked.staged).subarray(0, 8)]); } }]}, "ok", ({ outcome: run }) => {
   if (!run) return;
   const outcome = run;
   expect([...outcome.staged].sort()).toEqual(["comp-a:release", "comp-b:release", "comp-c:release", "comp-d:prototype"]);
-  for (const pass of passes) for (const row of pass.packages) expect([...readFileSync(nativeBuildComponentStagePathV1(outcome.generation,pass,row)).subarray(0, 8)]).toEqual([...header]);
+  expect(headers).toEqual(passes.flatMap((pass) => pass.packages).map(() => [...header]));
   const calls = readFileSync(cargo.calls, "utf8").trim().split("\n").map((line) => JSON.parse(line));
   const span = (manifest: string) => ({ start: calls.find((row) => row.at && row.manifest === manifest).at, end: calls.find((row) => row.end && row.manifest === manifest).end });
   expect(span(passes[1]!.manifest).start).toBeGreaterThanOrEqual(span(passes[0]!.manifest).end);

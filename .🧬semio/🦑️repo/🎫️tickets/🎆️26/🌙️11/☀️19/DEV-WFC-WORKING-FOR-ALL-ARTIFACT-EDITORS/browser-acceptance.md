@@ -2,11 +2,53 @@
 
 State on 2026-12-23: brought up to date with the current editor sources, never run in a browser. No server, no component build; only the witness test ran (`repo test-file`).
 
+## Added on 2026-12-23, second round
+
+| Check | What it requires |
+| --- | --- |
+| `follow.*` (all five) | On a grown document an open slot is selected and the run started: the section changes at least twice without a click and keeps the selection; paused steps match graph text (wfc2d, wfc3d) or repaint the board (canvas editors, which have no text per cell); a new and a multiple selection during the run are followed; cancel restores the section of before the start; a completed run holds it, discard restores it, keep replaces it |
+| `*.count-words-agree` | Recorded only when broken: a contradiction taken back names a number above zero, "no … fits" goes with zero, inspector and canvas name the same number |
+| `legend.shown` | "Reading the grid / Das Raster lesen" (grid3d), "Reading the graph / Den Graphen lesen" (wfc3d) |
+| `names.*` | Selected slot names readable in the graph (wfc2d, wfc3d) and in the 3D preview labels |
+| `excluded-shown-unavailable` | The excluded candidate says so and has no pin button |
+| `digit-refused-both` | Two restricted targets: the notice says 2, in both languages (grid editors). wfc2d and wfc3d have no pin button for an excluded tile and their pin chord sends no tile, so no UI path reaches their counted notice |
+| `measure` (grid3d, wfc3d, `en` only) | 16³, 32³, 64³: bytes per step between page and workers, guest and page time, longest frame, cancel; written to `wfc-measure-<variant>-<stamp>.json`. Only cancel within 200 ms passes or fails |
+
+Limits of the measurement: bytes count binary buffers and string lengths of worker messages, not shared memory; guest time is the worker turnaround; 64³ is above the 65,536 slots of wfc3d and is recorded as skipped.
+
+wfc2d has no contradiction-taken-back wording with a count yet (`◻️2d/…/📌️panels/🔍️inspection/🦀️.rs:175-178`: "no tile fits" or "taken back" only), so the count rule has nothing to reject there until it does.
+
 ## Run
 
-`repo dev time-travel --universal --variant <bitmap|grid2d|wfc2d|grid3d|wfc3d> --serve <address>/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$T/🗑️generated/browser-<variant>"`
+The playgrounds are served from the frozen copy (`serve-frozen.sh <variant> <log>`, `shared-build-store.md` section 6), so the command runs with the copy as root.
 
-Optional: `WFC_ARCHIVE_REPLAY=<archive>` imports one exported archive; `WFC_CONTROL_ARCHIVES=<folder>` imports `<variant>-<slots>.semio-archive` as a graph workload instead of authoring it.
+- `--out` may be an absolute path: the reports go straight to the ticket of the live project.
+- `--scenario` must be relative and inside the root (`loadScenario` refuses an absolute path and `..`), and the copy holds no ticket folder. The scripts of both tickets are therefore synced into the copy before a run.
+
+Setup, then one of the five commands, in one zsh:
+
+```sh
+export LC_ALL=en_US.UTF-8
+live=/Users/ueli/Documents/semio; copy=$HOME/.cache/semio-wfc/serve
+cd "$live"
+T=$(ls -d .🧬semio/🦑*/🎫*/🎆*26/🌙*11/☀*19/DEV-WFC-WORKING-FOR-ALL-ARTIFACT-EDITORS)
+P=$(ls -d .🧬semio/🦑*/🎫*/🎆*26/🌙*09/☀*22/WFC-PRODUCTION-READY-END-TO-END)
+for d in "$T" "$P"; do mkdir -p "$copy/$d" && rsync -rpt --include='*.ts' --include='*.json' --exclude='*' "$live/$d/" "$copy/$d/"; done
+cd "$copy"
+unset REPO_ROOT; export SEMIO_LANGUAGE=en SEMIO_OFFLOAD=never SEMIO_REPO_SELF_REINSTALL=off
+```
+
+```sh
+repo dev time-travel --universal --variant bitmap --serve http://127.0.0.1:6041/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-bitmap"
+repo dev time-travel --universal --variant grid2d --serve http://127.0.0.1:6042/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-grid2d"
+repo dev time-travel --universal --variant wfc2d --serve http://127.0.0.1:6043/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-wfc2d"
+repo dev time-travel --universal --variant grid3d --serve http://127.0.0.1:6044/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-grid3d"
+repo dev time-travel --universal --variant wfc3d --serve http://127.0.0.1:6045/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-wfc3d"
+```
+
+Not run. Open points: the time travel command prepares Chromium under the root it is started in, so the first run downloads it into the copy (it is not in the staged caches; `SERVE_FROZEN_NETWORK=off` would block it); the acceptance record is published in the copy; the scenario reads editor sources from the copy, which is what the copy serves.
+
+Optional: `WFC_ARCHIVE_REPLAY=<archive>` imports one exported archive; `WFC_CONTROL_ARCHIVES=<folder>` imports `<variant>-<slots>.semio-archive` as a graph workload instead of authoring it (the wfc3d measurement needs `wfc3d-4096` and `wfc3d-32768`); `WFC_MEASURE=off` skips the measurement.
 
 | File | Holds |
 | --- | --- |
@@ -16,7 +58,7 @@ Optional: `WFC_ARCHIVE_REPLAY=<archive>` imports one exported archive; `WFC_CONT
 | `wfc-browser-cases.json`, `wfc-browser-schema.json` | per-editor data and its schema |
 | `wfc-acceptance-witness.test.ts` | rejects broken observations; SQLite and three.js state the same values independently; ids against editor sources |
 
-Checked here: `bun test` on the witness test (37 pass), `tsc --noEmit --strict` (no diagnostics in these four files; it reports some in the imported older scenario), the scenario module imports for all five variants with steps 101, 102, 106, 107.
+Checked here: `bun test` on the witness test (58 pass, run `20261223T182248526Z-591-po2yy4`), `tsc --noEmit --strict` (no diagnostics in these four files; it reports some in the imported older scenario), the scenario module imports for all five variants with steps 101, 102, 106, 107.
 
 The slot witness (`wfc-graph-slot-witness.ts`) and `importNoticeOutcome` are imported from `WFC-PRODUCTION-READY-END-TO-END`.
 
@@ -108,4 +150,4 @@ The derived click points have not met a real layout. A whole-surface drag assume
 
 Paths below `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/`, then `…/✏️editor/`. Line numbers as of 2026-12-23. Editors were not changed.
 
-One rule for all five editors (`production-contract.md`, "Pins and restrictions"): an excluded tile is refused on every way to pin, one excluded target among several refuses the whole edit and the notice says how many, and a pin never changes a restriction. The quiet dropping or lifting of restrictions found earlier in bitmap `✋️hand`, wfc2d `✋️manual-collapse`, grid3d `🎯️cell-selection` and wfc3d `🧺️batch-commands` was a fault; the editors are being changed. `excludedNotice` holds each editor's code and words as read on 2026-12-23 (`{n}` is the number affected). grid2d's notice states no number yet, so `pin-several` is expected to fail there until it does.
+One rule for all five editors (`production-contract.md`, "Pins and restrictions"): an excluded tile is refused on every way to pin, one excluded target among several refuses the whole edit and the notice says how many, and a pin never changes a restriction. The quiet dropping or lifting of restrictions found earlier in bitmap `✋️hand`, wfc2d `✋️manual-collapse`, grid3d `🎯️cell-selection` and wfc3d `🧺️batch-commands` was a fault; the editors are being changed. `excludedNotice` holds each editor's code and words as read on 2026-12-23 (`{n}` is the number affected). grid2d's notice now states the number too.

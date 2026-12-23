@@ -29,15 +29,17 @@ semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_histo
 #[path = "📦️archive.rs"]
 mod archive;
 
+#[path = "🤝️two-client/🦀️.rs"]
+mod two_client;
+
 #[path = "🖼️card-original.rs"]
 mod card_original;
 
 #[path = "🖍️drawing-render.rs"]
 mod drawing_render;
 
-#[path = "page-drawing-source.rs"]
-mod page_drawing_source;
-
+#[path = "🧺️arrangements.rs"]
+mod arrangements;
 #[path = "🌱️page-drawing-creation.rs"]
 mod page_drawing_creation;
 
@@ -111,6 +113,19 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "setWindowOption" => "set-window-option",
             "setTransformHandle" => "set-transform-handle",
             "pickImage" => "pick-image",
+            "selectNextFrame" => "select-next-frame",
+            "selectPreviousFrame" => "select-previous-frame",
+            "nudgeSelection" => "nudge-selection",
+            "duplicateSelection" => "duplicate-selection",
+            "alignSelection" => "align-selection",
+            "distributeSelection" => "distribute-selection",
+            "orderSelection" => "order-selection",
+            "flagSelection" => "flag-selection",
+            "arrangePage" => "arrange-page",
+            "zoomIn" => "zoom-in",
+            "zoomOut" => "zoom-out",
+            "zoomActual" => "zoom-actual",
+            "pickImportFile" => "pick-import-file",
             other => panic!("every_command() row {other} missing from this test's expected-keyword table"),
         }
     };
@@ -130,7 +145,7 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
 async fn optional_field_rows_round_trip_text_and_binary_either_way() {
     use semio_s_artifact_layout_layout_model::LayoutCamera;
     let cases: [(LayoutCommand, &str); 3] = [
-        (LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: Vec::new() }), "canvas-pointer-move x=1 y=2 width=800 height=600 samples=[ ]"),
+        (LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: Vec::new(), ..Default::default() }), "canvas-pointer-move x=1 y=2 width=800 height=600 samples=[ ]"),
         (LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "rect".into(), x: Some(1.0), y: None, page_id: None }), "add-frame kind=rect x=1"),
         (LayoutCommand::SetCamera(semio_s_artifact_layout_layout_editor_commands::set_camera::SetCamera { surface_id: None, camera: LayoutCamera { x: 1.0, y: 2.0, zoom: 1.5 } }), "camera camera { x=1 y=2 zoom=1.5 }"),
     ];
@@ -146,9 +161,9 @@ pub fn every_command() -> Vec<LayoutCommand> {
     vec![
         LayoutCommand::SetActivePage(semio_s_artifact_layout_layout_editor_commands::set_active_page::SetActivePage { page_id: "page-2".into() }),
         LayoutCommand::FocusPreflightIssue(semio_s_artifact_layout_layout_editor_panels::focus_preflight_issue::FocusPreflightIssue { object_id: Some("frame-1".into()), page_id: Some("page-1".into()) }),
-        LayoutCommand::CanvasPointerDown(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down::CanvasPointerDown { surface_id: Some("layout.play.blueprint".into()), button: 0, extend: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0 }),
-        LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]] }),
-        LayoutCommand::CanvasPointerUp(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { cancelled: false }),
+        LayoutCommand::CanvasPointerDown(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down::CanvasPointerDown { surface_id: Some("layout.play.blueprint".into()), button: 0, extend: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, ..Default::default() }),
+        LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]], ..Default::default() }),
+        LayoutCommand::CanvasPointerUp(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { cancelled: false, ..Default::default() }),
         LayoutCommand::CanvasDragOver(semio_s_artifact_layout_layout_editor_commands::canvas_drag_over::CanvasDragOver { surface_id: Some("layout.play.blueprint".into()), kind: "rect".into(), x: 1.0, y: 2.0, width: 800.0, height: 600.0 }),
         LayoutCommand::CanvasDragLeave(semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave::CanvasDragLeave {}),
         LayoutCommand::SetCamera(semio_s_artifact_layout_layout_editor_commands::set_camera::SetCamera { surface_id: None, camera: LayoutCamera { x: 1.0, y: 2.0, zoom: 1.5 } }),
@@ -180,6 +195,19 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::SetTransformHandle(semio_s_artifact_layout_layout_editor_commands::set_transform_handle::SetTransformHandle { handle: "move".into(), enabled: true }),
         LayoutCommand::ClearPageDrawing(semio_s_artifact_layout_layout_editor_commands::clear_page_drawing::ClearPageDrawing { page_id: "page-1".into() }),
         LayoutCommand::CreatePageDrawing(semio_s_artifact_layout_layout_editor_commands::create_page_drawing::CreatePageDrawing { page_id: "page-1".into() }),
+        LayoutCommand::NudgeSelection(semio_s_artifact_layout_layout_editor_commands::nudge_selection::NudgeSelection { direction: "left".into(), large: true }),
+        LayoutCommand::DuplicateSelection(semio_s_artifact_layout_layout_editor_commands::duplicate_selection::DuplicateSelection {}),
+        LayoutCommand::AlignSelection(semio_s_artifact_layout_layout_editor_commands::align_selection::AlignSelection { edge: "left".into() }),
+        LayoutCommand::DistributeSelection(semio_s_artifact_layout_layout_editor_commands::align_selection::DistributeSelection { axis: "horizontal".into() }),
+        LayoutCommand::OrderSelection(semio_s_artifact_layout_layout_editor_commands::order_selection::OrderSelection { to: "front".into() }),
+        LayoutCommand::FlagSelection(semio_s_artifact_layout_layout_editor_commands::flag_selection::FlagSelection { flag: "lock".into() }),
+        LayoutCommand::ArrangePage(semio_s_artifact_layout_layout_editor_commands::arrange_page::ArrangePage { operation: "duplicate".into(), page_id: Some("page-1".into()) }),
+        LayoutCommand::ZoomIn(semio_s_artifact_layout_layout_editor_commands::zoom_view::ZoomIn {}),
+        LayoutCommand::ZoomOut(semio_s_artifact_layout_layout_editor_commands::zoom_view::ZoomOut {}),
+        LayoutCommand::ZoomActual(semio_s_artifact_layout_layout_editor_commands::zoom_view::ZoomActual {}),
+        LayoutCommand::PickImportFile(semio_s_artifact_layout_layout_editor_commands::pick_import_file::PickImportFile {}),
+        LayoutCommand::SelectNextFrame(semio_s_artifact_layout_layout_editor_commands::select_frame::SelectNextFrame {}),
+        LayoutCommand::SelectPreviousFrame(semio_s_artifact_layout_layout_editor_commands::select_frame::SelectPreviousFrame {}),
         LayoutCommand::PickImage(semio_s_artifact_layout_layout_editor_commands::pick_image::PickImage {}),
         LayoutCommand::ImportFile(semio_s_artifact_layout_layout_editor_commands::import_file::ImportFile { payload: "data:image/png;base64,AA==".into(), name: "photo.png".into(), x: Some(1.0), y: None }),
     ]
@@ -556,7 +584,7 @@ fn command_from_action_bridges_host_control_contracts() {
     );
     assert_eq!(
         LayoutPlayApp::command_from_action("canvasPointerDown", &mut Some((args(serde_json::json!({ "surfaceId": "layout.play.blueprint", "button": 0, "shiftKey": true, "x": 10, "y": 20, "width": 800, "height": 600 }))).clone()), &mut None).expect("pointer down bridge"),
-        LayoutCommand::CanvasPointerDown(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down::CanvasPointerDown { surface_id: Some("layout.play.blueprint".into()), button: 0, extend: true, x: 10.0, y: 20.0, width: 800.0, height: 600.0 })
+        LayoutCommand::CanvasPointerDown(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down::CanvasPointerDown { surface_id: Some("layout.play.blueprint".into()), button: 0, extend: true, x: 10.0, y: 20.0, width: 800.0, height: 600.0, ..Default::default() })
     );
     assert!(LayoutPlayApp::command_from_action("patchFrame", &mut Some((args(serde_json::json!({ "field": "fill" }))).clone()), &mut None).is_err(), "a required field must not be defaulted silently");
 }
@@ -789,7 +817,7 @@ async fn registry_backed_add_frame_emits_operation() {
 async fn registry_backed_pointer_move_is_view_only() {
     let mut app = layout_app_with_registry().await;
     let (sx, sy) = test_screen_point(0.0, 0.0, 1.0, 800.0, 600.0, 156.0, 220.0);
-    let result = dispatch(&mut app, LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: sx, y: sy, width: 800.0, height: 600.0, samples: Vec::new() })).await;
+    let result = dispatch(&mut app, LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()), x: sx, y: sy, width: 800.0, height: 600.0, samples: Vec::new(), ..Default::default() })).await;
     assert!(result.mutations.is_empty(), "View action must not emit document operations");
 }
 //#endregion 🔖️CrossCutting

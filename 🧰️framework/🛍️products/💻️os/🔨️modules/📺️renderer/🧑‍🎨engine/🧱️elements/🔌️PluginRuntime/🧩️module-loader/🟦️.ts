@@ -32,7 +32,7 @@ import {
 import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
 import { DEFAULT_UI_DOCUMENT_LIMITS } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { activationReasonForAppId, type AppDefinition } from "@semio-tech/framework";
-import { descriptorPackageAssets, descriptorPackageComponents, fetchDescriptorManifest } from "@semio-tech/framework";
+import { descriptorPackageAssets, descriptorPackageComponents, descriptorPackageMemory, fetchDescriptorManifest } from "@semio-tech/framework";
 import { type PluginWasmHandle as KernelPluginWasmHandle } from "@semio-tech/framework";
 import { settleFailedInstanceOpen } from "@semio-tech/framework/actor/shard-client/heartbeat";
 import { type ShardEventEnvelope } from "@semio-tech/framework/actor/shard-client/wire";
@@ -41,6 +41,7 @@ import { hopTrace } from "@semio-tech/framework-trace";
 import { shardTurnCarriesNothingV1 } from "@semio-tech/framework-actor/wire-turn/more-work-drive";
 import { hostContinuations } from "@semio-tech/framework/async/continuation";
 import { continueOpeningWithTimers } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts";
+import { guestMemoryQuotasV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { createMountedActorTimerOwner } from "../🧵️turn-dispatch/actor-timers.ts";
 import { createRequestActorTimerOwner } from "../🧵️turn-dispatch/request-timers.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
@@ -97,7 +98,8 @@ function resolvePluginDescriptorAndRegistry(pluginId: string, moduleUrl: string,
     notePluginLoadProgress(pluginId);
     const assets = descriptorPackageAssets(resolved.manifest);
     const components = descriptorPackageComponents(resolved.manifest);
-    resolved.runtime.registerManifest({ pluginId, moduleUrl, caps: [], ...(manifestPluginId === pluginId ? {} : { manifestPluginId }), ...(assets.length === 0 ? {} : { assets }), ...(components === undefined ? {} : { components }) });
+    const memory = descriptorPackageMemory(resolved.manifest);
+    resolved.runtime.registerManifest({ pluginId, moduleUrl, caps: [], ...(manifestPluginId === pluginId ? {} : { manifestPluginId }), ...(assets.length === 0 ? {} : { assets }), ...(components === undefined ? {} : { components }), ...(memory === undefined ? {} : { memory }) });
     notePluginLoadProgress(pluginId);
     return resolved;
   });
@@ -136,9 +138,10 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         actorTimers.set(instanceId, { actorId, dispose: () => { unregisterOpeningLoss(); unregisterCancellation(); timers.dispose(); } });
         lifecycleByInstance.set(instanceId, lease);
         registry.touch(actorId);
+        const memoryBytes = registry.memoryGrantFor(pluginId);
         const opened = await submitPluginLifecycleTurn(
           lease,
-          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) } },
+          { kind: "open", input: { appId, purpose, actor: actor ?? currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue(guestMemoryQuotasV1(memoryBytes))) } },
           "Interactive",
         );
         const openingTurns = [opened.turn];

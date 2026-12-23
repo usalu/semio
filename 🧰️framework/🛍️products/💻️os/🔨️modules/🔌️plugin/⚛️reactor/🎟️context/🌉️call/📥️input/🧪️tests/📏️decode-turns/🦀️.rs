@@ -143,6 +143,7 @@ fn first_note_input_keeps_its_work_and_receipts_while_control_turns_stay_under_t
         for row in corpus["grants"].as_array().unwrap(){
             let name=row["name"].as_str().unwrap();let expected=&row["expected"];
             let(tally,turns,value,_)=measure(&wire,grant_of(row));
+            eprintln!("{name}: work {}, front {}, phases (steps, work) {:?}",tally.work,tally.front,tally.phases);
             assert_eq!(serde_json::to_vec(&value).unwrap().len(),wire.len(),"{name}: decoded value");
             assert_eq!(tally.fuel,tally.work,"{name}: fuel equals work");
             if let Some(front)=expected["frontWork"].as_u64(){assert_eq!(tally.front,front,"{name}: parse and source work units")}
@@ -176,33 +177,91 @@ fn generic_open_decodes_every_grant_count_under_every_profile() {
     }).unwrap().join().unwrap();
 }
 
-/// 📨️ The bytes of one Poll Input that offers a message event whose payload is a number array of `length` elements.
-fn message_wire(uri:&str,length:usize)->Vec<u8>{
+/// 📨️ The bytes of one Poll Input that offers a message event carrying `payload`, as one base64 text or as a number array.
+fn message_wire(uri:&str,payload:serde_json::Value)->Vec<u8>{
     let mut wire:serde_json::Value=serde_json::from_slice(&note_wire()).unwrap();
-    wire["Poll"]["events"]=serde_json::json!([{"message":{"source":{"backbone":{"uri":uri}},"payload":(0..length).map(|index|index%251).collect::<Vec<_>>()}}]);
+    wire["Poll"]["events"]=serde_json::json!([{"message":{"source":{"backbone":{"uri":uri}},"payload":payload}}]);
     serde_json::to_vec(&wire).unwrap()
 }
+fn payload_of(length:usize)->Vec<u8>{(0..length).map(|index|(index%251)as u8).collect()}
 
-/// 📈️ Receiving is linear in the payload: every further element costs the same number of control turns and work units.
+/// 📈️ A message payload is one base64 text: every length round-trips and costs a bounded number of further control turns.
 #[test]
-fn message_payload_steps_per_element_stay_constant(){
-    let law:serde_json::Value=serde_json::from_str(include_str!("📨️payload.json")).unwrap();
-    let grant=grant_of(&law["grant"]);
-    let lengths:Vec<usize>=law["lengths"].as_array().unwrap().iter().map(|length|usize::try_from(length.as_u64().unwrap()).unwrap()).collect();
-    let measured:Vec<(Tally,usize)>=lengths.iter().map(|&length|{
-        let wire=message_wire(law["uri"].as_str().unwrap(),length);
-        let started=std::time::Instant::now();
-        let(tally,turns,value,closed)=measure(&wire,grant);
-        let elapsed=started.elapsed();
-        assert_eq!(value["Poll"]["events"][0]["message"]["payload"].as_array().map(Vec::len),Some(length),"{value}");
-        eprintln!("payload {length}: wire {} bytes, steps {}, work {}, caller turns {turns}, {elapsed:?}, closed {closed:?}",wire.len(),tally.steps,tally.work);
-        for(phase,(steps,work))in &tally.phases{eprintln!("    {phase}: {steps} steps, {work} work")}
-        (tally,length)
-    }).collect();
-    let slopes:Vec<(f64,f64)>=measured.windows(2).map(|pair|{let elements=(pair[1].1-pair[0].1) as f64;((pair[1].0.steps as f64-pair[0].0.steps as f64)/elements,(pair[1].0.work as f64-pair[0].0.work as f64)/elements)}).collect();
-    let drift=law["maximumStepsPerElementDrift"].as_f64().unwrap();
-    for(index,&(steps,work))in slopes.iter().enumerate().skip(1){
-        assert!(steps<=slopes[0].0*(1.0+drift)+1.0,"steps per element grow with the payload at pair {index}: {slopes:?}");
-        assert!(work<=slopes[0].1*(1.0+drift)+1.0,"work per element grows with the payload at pair {index}: {slopes:?}");
+fn message_payload_turns_do_not_grow_with_its_length(){
+    std::thread::Builder::new().stack_size(64*1024*1024).spawn(||{
+        let law:serde_json::Value=serde_json::from_str(include_str!("📨️payload.json")).unwrap();
+        let grant=grant_of(&law["grant"]);
+        let mut empty=None;
+        for length in law["lengths"].as_array().unwrap().iter().map(|length|usize::try_from(length.as_u64().unwrap()).unwrap()){
+            let payload=payload_of(length);
+            let wire=message_wire(law["uri"].as_str().unwrap(),semio_framework_value::bytes::encode_base64(&payload).into());
+            let(tally,turns,value,_)=measure(&wire,grant);
+            assert_eq!(value["Poll"]["events"][0]["message"]["payload"],serde_json::json!(payload),"payload {length}");
+            eprintln!("payload {length}: wire {} bytes, steps {}, work {}, caller turns {turns}",wire.len(),tally.steps,tally.work);
+            let first=*empty.get_or_insert(tally.steps);
+            assert!(tally.steps<=first+law["maximumExtraSteps"].as_u64().unwrap(),"payload {length}: {} steps against {first} for none",tally.steps);
+        }
+    }).unwrap().join().unwrap();
+}
+
+/// 🚫️ The number-array form of a byte payload is refused.
+#[test]
+fn a_message_payload_written_as_a_number_array_is_refused(){
+    std::thread::Builder::new().stack_size(64*1024*1024).spawn(||{
+        let law:serde_json::Value=serde_json::from_str(include_str!("📨️payload.json")).unwrap();
+        let wire=message_wire(law["uri"].as_str().unwrap(),serde_json::json!(payload_of(3)));
+        assert!(std::panic::catch_unwind(||measure(&wire,grant_of(&law["grant"]))).is_err());
+    }).unwrap().join().unwrap();
+}
+
+thread_local! { static ADVANCING: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+fn advancing_clock() -> Option<u64> { let now = ADVANCING.get() + 1; ADVANCING.set(now); Some(now) }
+
+/// 📞️ The calls one input takes when each call decodes as far as `advance_in_turn` goes, under the grant a live guest is given.
+fn calls(wire:&[u8],clock:fn()->Option<u64>)->u64{
+    let stock=RetainedCloneGrant{maximum_items:5_000_000,maximum_copy_bytes:1<<29,maximum_capacity_bytes:1<<29,maximum_release_bytes:1<<29,maximum_depth:64};
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(952),Generation(2),stock,clock,2_000_000_000,2_000_000_000);
+    caller.retain_dispatch().unwrap();caller.admit_return_table();
+    let mut receiver=OriginalActorInputReceiving::new(OriginalNativeDecodePolicy{maximum_owned_bytes:stock.maximum_capacity_bytes},JsonReadLimits{maximum_bytes:1<<24,maximum_allocation_bytes:stock.maximum_capacity_bytes,maximum_depth:64,maximum_items:100_000});
+    let mut calls=0;
+    loop{
+        calls+=1;assert!(calls<100_000);
+        let admission=caller.turn(stock,|cx|receiver.advance_in_turn(wire,cx)).unwrap();
+        if admission==InputAdmission::Ready{break}assert_eq!(admission,InputAdmission::Pending);
     }
+    assert!(caller.turn(stock,|cx|cx.with_original_retirement(|cx|receiver.begin_close(None,cx))).unwrap());
+    for _ in 0..100_000{if receiver.terminal_is_empty(){break}caller.turn(stock,|cx|cx.with_original_retirement(|cx|receiver.advance(None,cx))).unwrap();}
+    assert!(receiver.terminal_is_empty());caller.retire(stock);
+    calls
+}
+
+/// 📞️ An input of many nodes is decoded in calls bounded by its bytes, with a clock that stands still and with one that advances.
+#[test]
+fn an_input_call_goes_on_while_input_budget_and_time_remain(){
+    std::thread::Builder::new().stack_size(64*1024*1024).spawn(||{
+        let rows:serde_json::Value=serde_json::from_str(include_str!("../generic-open.json")).unwrap();
+        for row in rows.as_array().unwrap(){
+            let wire=format!(" {}",row["wire"].as_str().unwrap());
+            for clock in [clock as fn()->Option<u64>,advancing_clock]{
+                let taken=calls(wire.as_bytes(),clock);
+                assert!(taken<=8+wire.len() as u64/1024,"{}: {taken} calls for {} bytes",row["name"],wire.len());
+            }
+        }
+    }).unwrap().join().unwrap();
+}
+
+thread_local! { static SLICE_STEP: std::cell::Cell<u64> = const { std::cell::Cell::new(1) }; }
+fn slicing_clock() -> Option<u64> { let now = ADVANCING.get() + SLICE_STEP.get(); ADVANCING.set(now); Some(now) }
+
+/// ⏲️ A call that ends at any point of the input slice leaves an input the next call can take up.
+#[test]
+fn an_input_call_cut_by_its_time_slice_is_taken_up_by_the_next(){
+    std::thread::Builder::new().stack_size(64*1024*1024).spawn(||{
+        let rows:serde_json::Value=serde_json::from_str(include_str!("../generic-open.json")).unwrap();
+        let wire=format!(" {}",rows[rows.as_array().unwrap().len()-1]["wire"].as_str().unwrap());
+        for step in [INPUT_SLICE_US*2,INPUT_SLICE_US,INPUT_SLICE_US/2,INPUT_SLICE_US/3,INPUT_SLICE_US/4,INPUT_SLICE_US/5,INPUT_SLICE_US/7,INPUT_SLICE_US/11,INPUT_SLICE_US/29,INPUT_SLICE_US/101]{
+            SLICE_STEP.set(step);
+            eprintln!("slice step {step}: {} calls",calls(wire.as_bytes(),slicing_clock));
+        }
+    }).unwrap().join().unwrap();
 }

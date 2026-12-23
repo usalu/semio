@@ -14,7 +14,7 @@ pub(super) fn loop_area(body: &Body, face: FaceId, loop_id: semio_framework_3d_b
         }
         _ => {
             let boundary = loop_uv_polygon_with(body, loop_id, surface, chord_tol, true)?;
-            let (m, _err) = loop_moments_of(surface, flipped, &boundary, chord_tol.max(1e-5), &[IDX_AREA]);
+            let (m, _err) = loop_moments_of(surface, flipped, &boundary, chord_tol, &[IDX_AREA]);
             Ok(m[IDX_AREA])
         }
     }
@@ -109,7 +109,7 @@ fn loop_volume_moments(body: &Body, face: FaceId, loop_id: semio_framework_3d_br
         }
         _ => {
             let boundary = loop_uv_polygon_with(body, loop_id, surface, chord_tol, true)?;
-            let (m, _err) = loop_moments_of(surface, flipped, &boundary, chord_tol.max(1e-5), wanted);
+            let (m, _err) = loop_moments_of(surface, flipped, &boundary, chord_tol, wanted);
             Ok((6.0 * m[IDX_VOL], 24.0 * m[IDX_MX], 24.0 * m[IDX_MY], 24.0 * m[IDX_MZ]))
         }
     }
@@ -159,12 +159,6 @@ fn loop_positions(body: &Body, loop_id: semio_framework_3d_brep_representation::
         pts.push(v.position);
     }
     Ok(pts)
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn face_surface(body: &Body, face: FaceId) -> Result<&Surface, KernelError> {
-    let face_ent = body.faces.get(face).ok_or_else(|| KernelError::MissingEntity("face".into()))?;
-    body.surfaces.get(face_ent.surface).ok_or_else(|| KernelError::MissingEntity("surface".into()))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

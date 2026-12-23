@@ -1,0 +1,37 @@
+{
+  "paths": {
+    "tracks": [
+      {
+        "id": "track-0",
+        "streamId": "clip",
+        "extent": [320, 240],
+        "samples": [
+          { "frameIndex": 0, "pixel": [220, 110], "position": [1.2, -0.2, 4] },
+          { "frameIndex": 2, "pixel": [208, 118], "position": [1.25, -0.04, 4] },
+          { "frameIndex": 4, "pixel": [196, 126] }
+        ]
+      }
+    ]
+  },
+  "trail": {
+    "image": [640, 480],
+    "frameIndex": 2,
+    "segments": [[440, 220], [416, 236]],
+    "marker": [416, 236]
+  },
+  "playback": {
+    "frames": [{ "index": 0, "timestampMs": 0 }, { "index": 2, "timestampMs": 80 }, { "index": 4, "timestampMs": 90 }, { "index": 6, "timestampMs": 5000 }],
+    "steps": [
+      { "from": 0, "to": 2, "delayMs": 80 },
+      { "from": 2, "to": 4, "delayMs": 33 },
+      { "from": 4, "to": 6, "delayMs": 1000 },
+      { "from": 6, "to": null }
+    ]
+  },
+  "units": [
+    { "checkpointRmse": null, "locale": "en", "unit": "units/s" },
+    { "checkpointRmse": null, "locale": "de", "unit": "Einheiten/s" },
+    { "checkpointRmse": 0.02, "locale": "en", "unit": "m/s" },
+    { "checkpointRmse": 0.02, "locale": "de", "unit": "m/s" }
+  ]
+}

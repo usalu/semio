@@ -230,7 +230,6 @@
         "label": "Dimension",
         "description": "Length",
         "required": true,
-        "default": 0,
         "min": 0,
         "max": 100,
         "step": 1
@@ -313,6 +312,290 @@
         "kind": "buildingComponent",
         "label": "Component"
       }
+    },
+    {
+      "name": "first rule creates the record",
+      "before": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q"
+      },
+      "field": "rules.minLength",
+      "value": 3,
+      "after": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q",
+        "rules": {
+          "minLength": 3
+        }
+      }
+    },
+    {
+      "name": "clearing the last rule drops the record",
+      "before": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q",
+        "rules": {
+          "pattern": "a+"
+        }
+      },
+      "field": "rules.pattern",
+      "value": "",
+      "after": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q"
+      }
+    },
+    {
+      "name": "inverted length rules",
+      "before": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q",
+        "rules": {
+          "maxLength": 2
+        }
+      },
+      "field": "rules.minLength",
+      "value": 5,
+      "error": "invalid-range"
+    },
+    {
+      "name": "a length is a whole number",
+      "before": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q"
+      },
+      "field": "rules.maxLength",
+      "value": 1.5,
+      "error": "invalid-value"
+    },
+    {
+      "name": "unknown rule",
+      "before": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q"
+      },
+      "field": "rules.nope",
+      "value": "x",
+      "error": "unknown-field"
+    },
+    {
+      "name": "appearance of a choice",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "field": "appearance",
+      "value": "buttons",
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "appearance": "buttons"
+      }
+    },
+    {
+      "name": "appearance of another kind",
+      "before": {
+        "id": "q",
+        "kind": "rating",
+        "label": "Q"
+      },
+      "field": "appearance",
+      "value": "buttons",
+      "error": "invalid-value"
+    },
+    {
+      "name": "allow another answer",
+      "before": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "field": "allowOther",
+      "value": true,
+      "after": {
+        "id": "q",
+        "kind": "multi",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "allowOther": true
+      }
+    },
+    {
+      "name": "image alternative text",
+      "before": {
+        "id": "q",
+        "kind": "image",
+        "label": "Q"
+      },
+      "field": "alt",
+      "value": "A map",
+      "after": {
+        "id": "q",
+        "kind": "image",
+        "label": "Q",
+        "alt": "A map"
+      }
+    },
+    {
+      "name": "choices as lines keep known values and drop stale defaults",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "default": "b"
+      },
+      "field": "optionLines",
+      "value": "A\n\nC",
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "option1",
+            "label": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "matrix rows as lines",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "field": "rowLines",
+      "value": "Speed\nPrice",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "rows": [
+          {
+            "value": "option1",
+            "label": "Speed"
+          },
+          {
+            "value": "option2",
+            "label": "Price"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no line left",
+      "before": {
+        "id": "q",
+        "kind": "ranking",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "field": "optionLines",
+      "value": " \n ",
+      "error": "empty"
+    },
+    {
+      "name": "rows only on a matrix",
+      "before": {
+        "id": "q",
+        "kind": "text",
+        "label": "Q"
+      },
+      "field": "rowLines",
+      "value": "x",
+      "error": "invalid-value"
     }
   ]
 }

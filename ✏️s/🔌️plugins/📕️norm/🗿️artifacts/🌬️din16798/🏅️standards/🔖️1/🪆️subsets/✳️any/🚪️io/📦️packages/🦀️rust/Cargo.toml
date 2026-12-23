@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 testkit = ["semio-s-artifact-norm-din16798-io-text/testkit"]
 
 [dependencies]
+semio-s-plugin-norm-io = { path = "../../../../../../../../../🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-norm-din16798-io-text = { path = "../../📝️text/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

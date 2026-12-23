@@ -39,6 +39,14 @@ pub mod export {
                 }
             }
             #[path = "."]
+            pub mod pdf {
+                #[path = "."]
+                pub mod v1_7 {
+                    #[path = "../📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs"]
+                    pub mod any;
+                }
+            }
+            #[path = "."]
             pub mod png {
                 #[path = "."]
                 pub mod v1_2 {

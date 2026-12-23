@@ -1,179 +1,219 @@
-# Raster image editor: feature audit (2026-12-23)
+# Raster image editor: feature audit (2026-12-23, after second wave; checked and corrected)
 
-Read-only audit. No cargo, no builds, no tests, no servers, no git-mutating commands, no source edits. Labels come from reading source. The phase-3 notes say the Rust written in the four sessions was never compiled, so every "complete" below is a source-chain label, not a verified run.
+First version: a read-only audit that ran no tests. This version: all 99 points re-checked. No cargo, no builds, no typecheck, no patch applied, no code changed. TypeScript tests were run with `bun test ./path` on the live tree (about 21:12); Rust results are read from existing logs.
 
-## Abbreviations
+## How to read
 
-- `RX` = `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any` (raster plugin subset). `E` = `RX/✏️editor`.
-- `PT` = `🧰️framework/🔨️modules/🗺️surface/🎨️paint` (surface paint host, Rust; wgpu side).
-- `W` = `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d` (wgpu engine that feeds PT).
-- `RH` = `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost` (React host).
-- `FW` = `🧰️framework`. `FWE` = `FW/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements` (renderer elements, where the React and wgpu shell live).
-- Line numbers are from the files as they are now.
-
-## Method
-
-1. The 39 features labelled partial or absent on 2026-12-22 were followed link by link: visible control, registered tool or command, mutation, undo, test. Each link was opened in its file.
-2. Canvas tools were checked in both hosts separately (PT/W for wgpu, RH for React).
-3. Keyboard use was checked per tool in both hosts (`E/🎭️modes/✏️edit/🦀️.rs:15-35` lists the 21 tools with keys).
-4. Every new label was checked against `E/🗣️terminology/🦀️.rs` (269 `native_en` rows, all with a `native_de`) and the app-assembly pairs.
-5. Common pixel-editor features in neither list were searched for in RX, PT, W, RH, and the framework renderer and shell. "No" means no source hit for the feature's identifiers, not a proof of absence.
-6. The 41 features that were complete are carried over unchanged. They were not re-checked in this pass.
+- **Live**: the current checkout. **With patch**: live plus `second-wave-mount.patch`. Bold = the two differ.
+- `there`: a person can reach it through a menu, tool, shortcut, panel/tool-option control or canvas/drop gesture. A registered command with none of these does not count. `partial`, `missing` as usual.
+- **Route**: `T` tool, `K` shortcut, `M` menu or command palette, `P` panel or tool-option control, `G` canvas or drop gesture, `A` shown automatically.
+- **Test status**: `tested` = a named test has a recorded passing run; `written` = no passing run that tests the feature; `none` = no code. A test file existing is not a pass.
+- **Runs**: `S` = run in this pass (bun, live tree, 0 fail). `V` = vitest run by another session (`notes-performance-react-2026-12-23.md`: `selection-focus` 83 then 85 pass, `navigator-camera` 11 pass). `N` = `notes-wave2-panels-2026-12-23.md`. Rust log names are files in `🗑️generated/`; `tests-1` ran on a copy of the tree from 06:00 on 12-23, before the second wave.
+- **A TypeScript pass is often not a test of the product.** Most `S` tests check a TypeScript twin or a fixture against a third-party library, while the app runs Rust. The Rust column says where product code itself passed. A Rust `ok` also only speaks for the tree of that run.
+- Abbreviations: `RX` = raster `✳️any` subset, `E` = `RX/✏️editor`, `cmd/` = `E/🎮️commands/`, `mut/` = `RX/🧬️schema/🧬️mutations/`, `pixels/` = `🧰️framework/🔨️modules/🔲️pixels/`, `paint/` = `🧰️framework/🔨️modules/🗺️surface/🎨️paint/`, `elements/` = renderer engine elements, `FW` = `🧰️framework`, `PT` = `paint/`, `RH` = `elements/🖌️Paint2dHost`, `W` = wgpu `⚙️EngineCanvas/…/🖌️paint2d`.
 
 ## Summary
 
-| Count | Value |
-|---|---|
-| Original features | 80 |
-| Re-checked (partial or absent on 12-22) | 39 |
-| Carried over unchanged (complete on 12-22, not re-checked) | 41 |
-| Re-checked: partial → complete | 11 |
-| Re-checked: partial → partial | 3 (U3, U4, I4) |
-| Re-checked: absent → complete | 20 |
-| Re-checked: absent → partial | 2 (L13, A2) |
-| Re-checked: absent → absent | 3 (I5, C3, C4) |
-| **Labels after this pass, all 80: complete** | **72** (41 carried + 31 re-checked) |
-| **Labels after this pass, all 80: partial** | **5** (U3, U4, I4, L13, A2) |
-| **Labels after this pass, all 80: absent** | **3** (I5, C3, C4) |
-| New features assessed (N1 to N19) | 19 |
-| New features that exist | 0 (N7 and N8 have pieces, listed in the table) |
-| New features absent | 19 |
+| 99 points (80 original, 19 new) | Live | With patch |
+|---|---|---|
+| there | **74** (original 73, new 1) | **85** (original 73, new 12) |
+| partial | **5** (L13, I4, U3, U4, N7) | **7** (the same plus N2, C3) |
+| missing | **20** | **7** (I5, C4, N13 to N17) |
+| only with the patch | | 11 `there` (N3, N4, N5, N6, N8, N9, N10, N11, N12, N18, N19) and 2 `partial` (N2, C3) |
 
-Keyboard: all 21 tools have a shortcut key (`E/🎭️modes/✏️edit/🦀️.rs:15-35`). The pixel tools, the transform tools and the text and shape tools have a keyboard path in both hosts (RH `✍️editing/🟦️.tsx` keyboard handler; PT `⌨️keyboard/🦀️.rs:240-341`, `🕹️transform-tool/🦀️.rs:468-522`, `🔤️content-tool/🦀️.rs:203-228`). One exception: the lasso (S3, `l`) selects a rectangle by keyboard in both hosts, not a polygon (RH lasso branch; `PT/⌨️keyboard/🦀️.rs:299-303`). The select-layers tool (`v`) is keyboard-driven through the manifest's `alt+arrow` layer commands (`app-assembly/🦀️.rs:377-380`); this was not traced per host.
+- **Test status** (all 99): tested 91, written 1 (U3), none 7. The first version said 66 / 25 / 8.
+- **Of the 91 tested**: 56 also have a Rust pass; 35 rest on TypeScript or vitest runs only (22 live points, all 13 patch points).
+- **The patch's Rust is not known to compile.** The last check of the patched snapshot that I found, `🗑️generated/second-wave-6a.txt` (18:20), ended with exit code 101 (`missing field \`style\`` in a `raster-model` test). No Rust test of the patch has run. Treat "with patch" as code that is mounted on paper, not as working features.
+- **A stricter reading of `there`** (only menu, tool or shortcut) removes the panel-only and gesture-only points: 34 of the 85 (L6, L7, L8, L9, L10, L11, M1, M2, M3, M4, S5, S6, S7, S11, P5, X3, X4, X7, X8, X9, A5, A6, A8, Z3, Z4, Z5, Z6, N1, N5, N6, N11, N12, N18, N19). That leaves 49 `there` with the patch and 2 (U1, U2) that are qualities, not commands.
+- The live tree was changing during this pass: kernels for quick mask, symmetry and pattern fill appeared in `pixels/` (third-round work, not used by the editor).
 
-Labels: every terminology row has an English and a German value. Two raster fault notices have no published EN/DE text, and one published notice is stale (see "Label check" below).
+## Check of the first version
 
-## Table
+**Sample, fixed by rule before opening any evidence:** of the rows marked `tested` (without K2 and N18, which are in the second group), grouped by section letter and ordered by the SHA-256 of the ID, take the first of each of the 13 sections and the second of the two largest (L, P): 15 points. Plus the 5 points marked unverifiable.
 
-Columns: **12-22** is the label on 2026-12-22. **Now** is the label after this pass. **Keyboard** applies to tools only. **EN/DE** is the label-pair check.
-
-| ID | Feature | 12-22 | Now | Chain (file:line) | Missing link or limit | Keyboard | EN/DE |
-|---|---|---|---|---|---|---|---|
-| L1 | Add layer (pixel, group, adjustment) | complete | complete (carried) | not re-checked | — | — | — |
-| L2 | Duplicate layer | complete | complete (carried) | not re-checked | — | — | — |
-| L3 | Delete layer | complete | complete (carried) | not re-checked | — | — | — |
-| L4 | Reorder layers | partial | **complete** | Tree row draggable `E/📌️panels/🗿️artifact/🦀️.rs:116`; drop dispatches `moveLayer` `:154`; bridge `E/🔁️action-bridge/🦀️.rs:202`; command `E/🎮️commands/🚚️move-layer/🦀️.rs:18-40`; mutation `RX/🧬️schema/🧬️mutations/↔️move-layer`; undo: document mutation | Drop handling is framework tree code (`FWE/🗣️Interpreter/🧱️node-tree/🟦️.tsx:239-241`); not run | — | yes (`app-assembly/🦀️.rs:210` "Move Layer / Ebene verschieben") |
-| L5 | Group layers | partial | **complete** | `groupLayers` `E/🔌️app-assembly/🦀️.rs:211`; bridge `E/🔁️action-bridge/🦀️.rs:203`; command `E/🎮️commands/🗂️arrange-layers/🦀️.rs:277` (group_layers); 2 test files in `arrange-layers` | Selection rule of the group command not read | — | yes (`app-assembly/🦀️.rs:211`) |
-| L6 | Rename layer | complete | complete (carried) | not re-checked | — | — | — |
-| L7 | Lock layer | complete | complete (carried) | not re-checked | — | — | — |
-| L8 | Layer visibility | complete | complete (carried) | not re-checked | — | — | — |
-| L9 | Layer opacity | complete | complete (carried) | not re-checked | — | — | — |
-| L10 | Blend modes | partial | **complete** | Typed enum `RX/🧬️schema/📐️layer-model/🦀️.rs:160` (16 variants, `ALL` at `:198`); mutation `change-layer-blend-mode` takes `RasterBlendMode`; patch validation `E/🎮️commands/🩹️patch-layer/🦀️.rs:25,108,118` | Blend formulas not reviewed (framework) | — | yes (`inspection/🦀️.rs:55,199`) |
-| L11 | Merge down | complete | complete (carried) | not re-checked | — | — | — |
-| L12 | Flatten image | complete | complete (carried) | not re-checked | — | — | — |
-| L13 | Merge or flatten a selected set | absent | **partial** | `mergeLayers` `app-assembly/🦀️.rs:221`; bridge `action-bridge/🦀️.rs:213`; command `E/🎮️commands/🧲️merge-layers` (sync handler refuses, job in `🧵️work`); rules `E/🖱️selection/🦀️.rs:62-63`, notices `RX/🧬️schema/📢️fault-notices/🦀️.rs:147-152` | Only adjacent, visible, normal-blend, non-adjustment layers in one group. No flatten of a selected set (flatten replaces all layers) | — | yes (`app-assembly/🦀️.rs:221` "Merge Selected Layers") |
-| M1 | Layer mask: add, remove, enable, invert, link, transform | complete | complete (carried) | not re-checked | — | — | — |
-| M2 | Mask from selection | complete | complete (carried) | not re-checked | — | — | — |
-| M3 | Paint into mask | complete | complete (carried) | not re-checked | — | — | — |
-| M4 | Clipping mask | absent | **complete** | Inspector toggle `E/📌️panels/🔍️inspection/🦀️.rs:98`, rows `:199`, value `:53`; `patchLayer` field `clipping` `E/🎮️commands/🩹️patch-layer/🦀️.rs:21`; mutation `RX/🧬️schema/🧬️mutations/✂️change-layer-clipping/🦀️.rs:11-35`; compositing `FW/🔨️modules/🔲️pixels/🧩️compositing/🦀️.rs:149-172`; tree marker `E/📌️panels/🗿️artifact/🦀️.rs:106-107` | Clipping tests are fixtures plus the compositor cases the notes describe; Rust not compiled | — | yes (`terminology` clipping_mask "Clipping mask / Schnittmaske") |
-| S1 | Rectangle select | complete | complete (carried) | not re-checked | — | yes (`m`) | — |
-| S2 | Ellipse select | complete | complete (carried) | not re-checked | — | yes (`o`, added after 12-22) | — |
-| S3 | Lasso select | complete | complete (pointer) | not re-checked | Keyboard creates a rectangle, not a polygon (`RH` lasso branch; `PT/⌨️keyboard/🦀️.rs:299-303`) | **partial** (rectangle only) | — |
-| S4 | Magic wand | complete | complete (carried) | not re-checked | — | yes (`w`, Enter at cursor) | — |
-| S5 | Colour-range selection | absent | **complete** | Row `E/📌️panels/🔍️inspection/🌈️operations/🦀️.rs:90` (`colorRange`, label `selection_color_range`); command `E/🎮️commands/🎯️select-pixels/🦀️.rs:99,205` | Selection is session config (`select-pixels/🦀️.rs:450` `Emit::config`), so it is not in document undo | Panel row only | yes (`selection_color_range` "Select Color Range / Farbbereich auswählen") |
-| S6 | Feather selection | absent | **complete** | Row `operations/🦀️.rs:90` (`feather`); refinement `RX/🧬️schema/🎯️selection/🪄️refinement/🦀️.rs:16-18`; radius `setSelectionRadius` `app-assembly/🦀️.rs:245`; tests in `🪄️refinement/🧪️tests` | Selection is session config, not undoable | Panel row only | yes (`selection_feather`) |
-| S7 | Grow or shrink selection | absent | **complete** | Rows `operations/🦀️.rs:90` (`grow`, `shrink`); same refinement file | Selection is session config, not undoable | Panel row only | yes (`selection_grow`, `selection_shrink`) |
-| S8 | Invert selection | complete | complete (carried) | not re-checked | — | yes (`mod+shift+i`, `app-assembly/🦀️.rs:384`) | — |
-| S9 | Select all | complete | complete (carried) | not re-checked | — | yes (`mod+a`, `app-assembly/🦀️.rs:382`) | — |
-| S10 | Deselect | complete | complete (carried) | not re-checked | — | yes (`mod+d`, `:383`) | — |
-| S11 | Selection modes: add, subtract, intersect | complete | complete (carried) | not re-checked | — | — | — |
-| P1 | Brush | complete | complete (carried) | not re-checked | — | yes (`b`) | — |
-| P2 | Pencil | absent | **complete** | Key `p`: `E/🎭️modes/✏️edit/🦀️.rs:24`; command `E/🎮️commands/🖌️paint-stroke/🦀️.rs:57,63,70` maps `pencil` to brush at hardness 1; RH `✍️editing/🖌️tools/🟦️.ts:25`; PT `🖌️pixel-tools/🦀️.rs:12`; tests `RX/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/✏️pencil` | Committed pencil stroke is binary by hardness 1; wgpu preview is antialiased (notes) | yes (`p`, arrows, Enter) | yes (`modes/edit/🦀️.rs:24` "Pencil / Bleistift") |
-| P3 | Eraser | partial | **complete** | Key `e`: `modes/edit/🦀️.rs:25`; PT `🖌️pixel-tools/🦀️.rs:13` maps `paintEraser`→`eraser`; RH `🖌️tools/🟦️.ts:26` maps `paintEraser`→`eraser`; allowlist `RX/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs:49` (`brush`, `eraser`) with the erase branch | None found. The 12-22 gap (no tool→value mapping) is closed in both hosts | yes (`e`, Enter) | yes (`modes/edit/🦀️.rs:25` "Eraser / Radiergummi") |
-| P4 | Bucket fill | complete | complete (carried) | not re-checked | Contiguous only | yes (`g`, Enter) | — |
-| P5 | Fill selection | complete | complete (carried) | not re-checked | — | — | — |
-| P6 | Gradient | absent | **complete** | Key `shift+g`: `modes/edit/🦀️.rs:27`; `paintGradient` `app-assembly/🦀️.rs:192-194`; command `E/🎮️commands/🌈️paint-gradient` (`commands/🦀️.rs:132`); mutation `RX/🧬️schema/🧬️mutations/🌈️gradient-fill/🦀️.rs:60-61`; RH `✍️editing/🟦️.tsx:401,524` and `🌈️gradient/🟦️.ts`; PT `gesture/🦀️.rs:182`; fixtures `gradient-fill/🧪️tests` | Live preview: RH has one (`gradientKey`, preview); wgpu preview per notes only | yes (arrows, Shift, Enter, Escape) | yes (`app-assembly/🦀️.rs:192` "Paint Gradient / Verlauf malen") |
-| P7 | Clone stamp | absent | **complete** | Key `s`: `modes/edit/🦀️.rs:28`; `retouchStroke` `app-assembly/🦀️.rs:195-197`; command `E/🎮️commands/🖌️retouch-stroke/🦀️.rs`; mutation `RX/🧬️schema/🧬️mutations/🖌️retouch-stroke/🦀️.rs:69` (clone); RH `retouchStrokeArgs` (`✍️editing/🟦️.tsx:12`), source `S` or Alt-click; PT `keyboard/🦀️.rs:159` (`Sampled("clone")`), source Alt+Enter | wgpu gives no notice when the source point is missing (React has `noSource`, `🖌️tools/🟦️.ts:54-62`) | yes (`s`; `S` sets source in RH, Alt+Enter in wgpu) | yes (`modes/edit/🦀️.rs:28` "Clone Stamp / Kopierstempel") |
-| P8 | Healing or spot heal | absent | **complete** | Key `j`: `modes/edit/🦀️.rs:29`; mutation kind `heal` `retouch-stroke/🦀️.rs:70`; kernel in framework `🔲️pixels/🎛️adjust/🩹️heal` (notes) | Kernel is Rust not compiled; TypeScript twin tested (notes) | yes (`j`) | yes (`modes/edit/🦀️.rs:29` "Healing Brush / Reparaturpinsel") |
-| P9 | Smudge | absent | **complete** | Key `r`: `modes/edit/🦀️.rs:30`; kind `smudge` `retouch-stroke/🦀️.rs:71` | Preview is an approximation (notes) | yes (`r`) | yes (`modes/edit/🦀️.rs:30` "Smudge / Verwischen") |
-| P10 | Dodge and burn | absent | **complete** | Keys `k` and `shift+k`: `modes/edit/🦀️.rs:31-32`; kinds `dodge`, `burn` with tonal range `retouch-stroke/🦀️.rs:72-73` | Preview is an approximation (notes) | yes (`k`, `shift+k`) | yes (`modes/edit/🦀️.rs:31-32` "Dodge / Abwedeln", "Burn / Nachbelichten") |
-| P11 | Colour picker | partial | **complete** | Key `i`: `modes/edit/🦀️.rs:33`; wgpu `keyboard/🦀️.rs:166,296-297` → `sample_color_local` → `publish_sample_color` (`W/🦀️.rs:413-415`, press at `:542-550`); React `✍️editing/🟦️.tsx:366` (eyedropper sets colour or mask value); command `setBrushColor` `app-assembly/🦀️.rs:239` | Session colour is config, not undoable (intended) | yes (`i`, Enter at cursor) | yes (`modes/edit/🦀️.rs:33` "Sample Color / Farbe aufnehmen") |
-| T1 | Text layer and text tool | absent | **complete** | Key `t`: `modes/edit/🦀️.rs:34`; `addTextLayer` `app-assembly/🦀️.rs:259-261`; `editLayerContent`, `rasterizeLayer`, `commitTextEdit`, `beginTextEdit`, `cancelTextEdit` `:265-282`; command folder `E/🎮️commands/🔤️layer-content`; mutation `RX/🧬️schema/🧬️mutations/🔤️change-layer-content`; render `RX/🖼️content-render`; RH `✍️editing/🔤️content/🟦️.ts:12` and `🔤️text-editor`; PT `🔤️content-tool/🦀️.rs:125,185`; inspector `E/📌️panels/🔍️inspection/🔤️content` | Weight 400 only; italic only for Libertinus Serif; no letter spacing; wgpu draft uses the shell font (notes); Rust not compiled | yes (`t`, arrows, Enter/Space, Escape; RH and wgpu) | yes (`content_text`, `font_family`, `italic`, `text_color` rows) |
-| T2 | Shapes (rectangle, ellipse, line, polygon) | absent | **complete** | Key `u`: `modes/edit/🦀️.rs:35`; `addShapeLayer` `app-assembly/🦀️.rs:262-264`; `setShapeKind` `:274-276`; config `shape_kind`; RH content tool (shape); PT `content-tool/🦀️.rs:238` | Polygon is a triangle from the drag; no point placement; existing shape's kind cannot be changed in the inspector (notes) | yes (`u`, Shift+arrows, Enter) | yes (`shape_kind`, `shape_polygon` rows) |
-| X1 | Move layer on canvas | partial | **complete** | Tool `transformMove` (`q`): `modes/edit/🦀️.rs:16`; RH `✍️editing/🔄️transform/🟦️.tsx:308-323`; PT `🖥️raster-host/🦀️.rs:193`; commands `E/🎮️commands/🔀️transform-layer` (2 test files), `👣️nudge-layer`; mutation `change-layer-transform` | — | yes (arrows; Shift 10 px per notes) | yes (`modes/edit/🦀️.rs:16` "Move / Verschieben") |
-| X2 | Scale, rotate, shear layer | partial | **complete** | Tool `transformFree` (`shift+t`): `modes/edit/🦀️.rs:17`; RH `🔄️transform/🟦️.tsx:239,376-378` (handles, flip buttons); PT `🕹️transform-tool/🦀️.rs:387` (`Handle`), keys `:468-522`; command `transform-layer` | wgpu shows no visible Apply or Cancel (notes); inspector has no vertical skew, pivot or constrain control (notes) | yes (Tab, Enter, Escape, arrows, `h`, `v`) | yes (`modes/edit/🦀️.rs:17` "Free Transform / Frei transformieren") |
-| X3 | Flip pixels horizontally or vertically | complete | complete (carried) | not re-checked | — | `h`, `v` in transform tool (notes) | — |
-| X4 | Rotate 90 degrees | complete | complete (carried) | not re-checked | — | — | — |
-| X5 | Rotate pixels by arbitrary angle | absent | **complete** | Free transform on a pixel selection: `E/🎮️commands/🫳️transform-selection/🦀️.rs:8,119-120` (`TransformJob` with a general `Matrix` and `Filter`); tool `transformFree` | Applies to the selected pixels. Whole-layer rotation is a non-destructive transform (X2). Selection move is config | yes (via `transformFree`) | yes (labels as `transformFree`) |
-| X6 | Crop to selection | complete | complete (carried) | not re-checked | Sync path inconsistency (12-22 note) | — | — |
-| X7 | Numeric crop and resize from the image grid | complete | complete (carried) | not re-checked | — | — | — |
-| X8 | Document canvas size and canvas resize | absent | **complete** | Inspector size section `E/📌️panels/🔍️inspection/📐️size`; command `E/🎮️commands/📏️change-canvas-size/🦀️.rs:36,56` (anchor `:20`); `crop-canvas` command folder; mutation `RX/🧬️schema/🧬️mutations/🖼️change-canvas` (tag 26); tests `change-canvas-size/🧪️tests` (2 files) and `change-canvas/🧪️tests` (TS 4 pass per notes) | Layers do not move on resize (anchor only); Rust not compiled | — | yes (`app-assembly/🦀️.rs:155-158` geometry rows) |
-| X9 | Image resize with resampling | complete | complete (carried) | not re-checked | — | — | — |
-| A1 | Levels | absent | **complete** | `addLayer` kind `levels` `app-assembly/🦀️.rs:288`; parameters `RX/🧬️schema/🎛️adjustment-params`; inspector `E/📌️panels/🔍️inspection/🎛️parameters`; mutations `change-layer-adjustment-kind` and `-parameter`; tests `adjustment-params/🧪️tests` | Rust not compiled | — | yes (`app-assembly/🦀️.rs:288` "Levels / Tonwertkorrektur") |
-| A2 | Curves | absent | **partial** | `addLayer` kind `curves` `app-assembly/🦀️.rs:289`; numeric point editor (2 to 16 pairs) in `🎛️parameters`; mutation `change-layer-adjustment-parameter` | No pointer-draggable curve in RH or PT; `Component` has no plot kind (notes) | — | yes (`app-assembly/🦀️.rs:289` "Curves / Gradationskurven") |
-| A3 | Hue and saturation | partial | **complete** | `addLayer` kind `hueSaturation` `app-assembly/🦀️.rs:290`; hue, saturation and lightness parameters in `🎛️parameters` | — | — | yes (`app-assembly/🦀️.rs:290` "Hue/Saturation / Farbton/Sättigung") |
-| A4 | Brightness and contrast | complete | complete (carried) | not re-checked | — | — | — |
-| A5 | Blur | complete | complete (carried) | not re-checked | — | — | — |
-| A6 | Sharpen | complete | complete (carried) | not re-checked | — | — | — |
-| A7 | Noise (add or reduce) | absent | **complete** | `addLayer` kind `noise` `app-assembly/🦀️.rs:294`; effect in `adjustment-params` (seed, amount, distribution, monochrome per notes) | Rust not compiled | — | yes (`app-assembly/🦀️.rs:294` "Noise / Rauschen") |
-| A8 | Invert | complete | complete (carried) | not re-checked | — | — | — |
-| A9 | Other pixel filters | complete | complete (carried) | not re-checked | — | — | — |
-| H1 | Undo, redo and editable history | complete | complete (carried) | not re-checked | — | `mod+z`, `mod+shift+z` | — |
-| K1 | Copy and cut layer pixels | partial | **complete** | Keys `mod+c`, `mod+x`: `FW/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs:179,182`; shell routes `copy`/`cut` to the app (`FWE/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs:122`); `E/📋️clipboard/🦀️.rs:61`; `E/📋️clipboard/✂️copy/🦀️.rs:83-84` | Shell routing and copy job read, not run. The raster manifest does not declare `copy`; the shell's framework action does | yes (`mod+c`, `mod+x`) | — (framework labels) |
-| K2 | Paste | partial | **complete** | Key `mod+v`: `FW/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs:185`; raster paste admission `E/📋️clipboard/🦀️.rs:61` (`PasteWork`); `importPngFile` with `media_clipboard` `app-assembly/🦀️.rs:142-144`; picker `E/🎮️commands/📥️import-png/🦀️.rs:16` | Non-image clipboard data is not read; not run | yes (`mod+v`) | yes (`importPngFile` "Add Image Layer / Bildebene hinzufügen") |
-| Z1 | Zoom | complete | complete (carried) | not re-checked | — | `mod+=`, `mod+-` (notes) | — |
-| Z2 | Pan | complete | complete (carried) | not re-checked | — | held Space pan (notes); `panCanvas` `app-assembly/🦀️.rs:363` | — |
-| Z3 | Recenter | complete | complete (carried) | not re-checked | — | — | — |
-| Z4 | Rulers | absent | **complete** | Drawing `PT/📏️rulers/🦀️.rs`, `PT/🖥️raster-host/🦀️.rs`; RH `🖌️Paint2dHost/📏️view-aids/🟦️.tsx`; settings `E/🎚️config/🧭️view-aids`; inspector section `E/📌️panels/🔍️inspection/🧭️view-aids`; tests `PT/📏️rulers/🧪️tests/🟦️.ts` (3 pass per notes) | Rulers are view settings, not undoable (by design) | — | yes (`rulers` "Rulers / Lineale") |
-| Z5 | Guides | absent | **complete** | Bridge `E/🔁️action-bridge/🦀️.rs:187-190` (`addGuide`, `moveGuide`, `removeGuide`, `clearGuides`); fold `app-assembly/🦀️.rs:159-162`; command `E/🎮️commands/🧭️view-aids/🦀️.rs:191`; mutation `change-guides` (tag 27); PT `🧭️view-aids/🦀️.rs:126`; RH `view-aids/🟦️.tsx` | Guide creation is pointer (ruler drag). Keyboard on a focused guide is in RH per notes | yes (RH: Enter on ruler, arrows, Delete; notes) | yes (`add_horizontal_guide`, `clear_guides` rows) |
-| Z6 | Snapping | absent | **complete** | PT `🧲️snapping/🦀️.rs`; RH `useViewSnap` in `🖌️Paint2dHost/🟦️.tsx`; setting `snapping` in `E/🎚️config/🧭️view-aids`; test in `PT/📏️rulers/🧪️tests` (snap case) | Snapping is a view setting, not undoable | — | yes (`snapping` "Snapping / Einrasten") |
-| I1 | Import PNG | complete | complete (carried) | not re-checked | — | — | — |
-| I2 | Import JPEG, GIF, BMP, TIFF, WebP | absent | **complete** | Stdio kinds `app-assembly/🦀️.rs:127` (bmp, gif, jpg, png, tiff); clipboard media list `:144` (includes `image/webp`); picker accept list `E/🎮️commands/📥️import-png/🦀️.rs:16` (includes `.webp`); ingress `E/🎞️reserved-import/🪜️base64`; decoders in `FW/🔨️modules/🔲️pixels` (`🧇️bmp`, `🗂️tiff`, `🕸️webp`); fault codes per notes | WebP has no stdio artifact kind; WebP enters through the picker and ingress, not a stdio kind. Not run | — | yes (`importPng` describe, `app-assembly/🦀️.rs:140`) |
-| I3 | Export PNG | complete | complete (carried) | not re-checked | — | — | — |
-| I4 | Export JPG, GIF, BMP, TIFF, SVG, JSON | partial | **partial** | JPEG `app-assembly/🦀️.rs:148-151`; BMP, TIFF, GIF, WebP `E/🎮️commands/📤️export-formats/🦀️.rs:10-13` (folded at `app-assembly/🦀️.rs:152-154`); SVG serializer only in `RX/🚪️io/🎹️derived-composition-and-registry/🦀️.rs:174-178` | No raster action or UI route for SVG; no JSON export action declared (native save is framework, I6) | — | yes (`export-formats` rows EN/DE) |
-| I5 | PSD and layered formats | absent | **absent** | No hits for `psd` in RX, PT, W, RH | — | — | — |
-| I6 | Save and open native document | complete | complete (carried) | not re-checked | — | — | — |
-| C3 | ICC and colour profiles | absent | **absent** | Composite output `RX/🚪️io/🧩️composite-and-media/🦀️.rs:205` (`colorspace: Rgba`, `icc: None`); no colour transform in RX | ICC appears only as a binary codec field (`🚪️io/💾️binary/…`), not applied | — | — |
-| C4 | Bit depth above 8 bits | absent | **absent** | Same line `:205` (`bit_depth: 8`); content render output is straight RGBA8 (notes) | — | — | — |
-| U1 | English and German labels | complete | complete (carried) | `E/🗣️terminology/🦀️.rs`: 269 EN rows, all with DE | — | — | yes |
-| U2 | Keyboard shortcuts | partial | **complete** | 21 tool keys `modes/edit/🦀️.rs:15-35`; manifest keybindings `app-assembly/🦀️.rs:367-388`; view keys from `RASTER_VIEW_COMMANDS` (folded at `:163-165`); framework `mod+c`, `mod+x`, `mod+v`; Space pan (notes) | Lasso by key selects a rectangle (see S3) | — | — |
-| U3 | Accessibility | partial | **partial** | RH `✍️editing/🟦️.tsx:853` (`role="status"`), `:866-867` (`aria-label`, `aria-description`), `:966` and `:968`, `:972` (`role="alert"`); `🔤️text-editor/🟦️.tsx:75-76` (`aria-label`, `aria-keyshortcuts`); live announcements (`setAnnouncement`) | No focus model for the canvas; no semantics evidence in PT or W; no assistive-technology run | — | yes (labels EN/DE) |
-| U4 | Multi-user (presence, concurrency) | partial | **partial** | Presence schema `E/👥️presence/🧬️schema/🔣️.json`; optimistic `expected` guards in `patch-layer` | No conflict UI in raster source; live multi-user not run | — | — |
-
-### New features (not in either list)
-
-| ID | Feature | Exists | Evidence (file:line or search result) |
+| ID | Said | Test and run | Verdict |
 |---|---|---|---|
-| N1 | History panel | No | Raster registers four panels (`app-assembly/🦀️.rs:135-138`: document, catalogue, masks, inspection). The framework has a command-history (time-travel) panel `FW/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel`, which raster does not register |
-| N2 | Layer styles (drop shadow, stroke, glow) | No | No hits for `dropShadow`, `layerStyle`, `bevel`, `outerGlow` |
-| N3 | Magic eraser | No | No tool id; manual route is `selectWand` (`w`) plus `deleteSelection` (`Delete`, `app-assembly/🦀️.rs:250,369`) |
-| N4 | Brush presets | No | No hits for `preset` in RX, PT, W, RH (PT has only transform pivot presets) |
-| N5 | Pressure sensitivity | No | The framework passes `pressure` in `PointerInfo` (`FW/🔨️modules/🖱️ui/🖥️host/📡️event/🦀️.rs:138`); no raster or paint code reads it |
-| N6 | Lock transparent pixels (alpha lock) | No | Layer `locked` is whole-layer only (`RX/🧬️schema/📐️layer-model/🦀️.rs`); no alpha-lock field |
-| N7 | Quick mask | No (pieces exist) | Mask from selection (M2) and paint target `mask` (M3) exist; no quick-mask mode or overlay toggle |
-| N8 | Zoom tool | No (zoom commands exist) | No zoom tool id in `RASTER_TOOL_DEFINITIONS`; commands `zoomIn`, `zoomOut`, `zoomToFit`, `zoomToActualSize` exist in `E/🎮️commands/🔭️view/📇️contracts/🦀️.rs` |
-| N9 | Export with scale | No | `exportPng`, `exportJpeg` and the export-format commands take no scale argument (`app-assembly/🦀️.rs:145-154`) |
-| N10 | Select by transparency | No | Selection methods are rectangle, ellipse, lasso, wand, all, invert, none, colorRange and refinements; no alpha method |
-| N11 | Auto-select layer | No | No auto-select option; layer picking is the `selectLayers` tool (`modes/edit/🦀️.rs:15`) |
-| N12 | Layer thumbnails | No | No `thumbnail` hits in RX, PT, W, RH; tree rows show an icon (`artifact/🦀️.rs:106-107`) |
-| N13 | Content-aware fill or inpainting | No | No `contentAware`, `inpaint` hits |
-| N14 | Pen or path tool | No | No `pen`, `bezier`, `pathTool` hits |
-| N15 | Symmetry painting | No | No `symmetr`, `mirrorBrush` hits |
-| N16 | Pattern fill | No | No `pattern` hits in RX, PT, W, RH |
-| N17 | Rotate canvas view | No | No `rotateView` hits; view commands are zoom, fit, actual size, recenter and pan |
-| N18 | Drop an image file onto the canvas | No | No file-drop handler in RX, PT, W or RH; `dataTransfer` hits are in unrelated framework components (tree, table, block list) |
-| N19 | Stroke selection (outline) | No | No `strokeSelection` hits |
+| L10 | tested | S `mut/🎨change-layer-blend-mode/🟦️.ts`: "sharp knows every separable mode"; `patch_layer::laws::blend_modes_form_a_closed_set_on_every_write_and_undo_exactly` (tests-1) | correct |
+| L8 | tested | `change_layer_visible_tests_hides_the_overlay_layer::applies_to_committed_after` (tests-1) | correct (Rust only) |
+| M2 | tested | S `cmd/🎭️mask-from-selection/🎭️mask-selection-oracle/🟦️.ts`: "matches the Sharp alpha-channel oracle"; `commands_mask_from_selection_tests::selection_mask_preserves_soft_coverage_and_round_trips_history` (tests-1) | correct |
+| S3 | tested | S `pixels/✍️editing/🟦️.ts`: "selection rasterization agrees with an independent SVG renderer"; `select_pixels::tests::long_lasso_keeps_4096_points_and_rejects_a_4097th` (tests-1) | correct |
+| P5 | tested | S `mut/🫗️fill-selection/🟦️.ts`: "every committed fill-selection"; `commands_fill_selection_tests::a_pixel_fill_is_one_leaf_with_the_session_colour_and_selection` (tests-1) | correct |
+| P10 | tested | S `mut/🖌️retouch-stroke/🟦️.ts`: "dodge and burn at strength 128" | correct (Rust retouch never run) |
+| T2 | tested | S `cmd/🔤️layer-content/🟦️.ts`: "sharp finds every new shape kind"; `tests::every_regular_polygon_fills_its_box` (tests-1) | correct |
+| X5 | tested | S `cmd/🫳️transform-selection/🟦️.ts`: "the selection transform matches Sharp"; `transform_selection::tests::the_lift_and_drop_answers_the_rows_sharp_checks` (tests-1) | correct |
+| A9 | tested | S `mut/🌈️apply-filter/🎛️effects/🟦️.ts`: "every case is what the kernel twin filters" | correct (no Rust pass for the filter kernels) |
+| H1 | tested | S `E/🔬️unit/⏪️history-panel/history-panel.test.ts`: "is the framework's"; `unit_tests::adjustment_parameter_controls_publish_and_restore_history` (tests-1) | correct; the history-panel test is a source check, the proof of undo is the Rust test |
+| K1 | tested | S `E/📋️clipboard/coverage.test.ts`: "keeps the alpha sharp composites"; `scanline::schema::tests::coverage_matches_selection_and_clear` (tests-1) | correct; 5 other Rust clipboard tests failed in tests-1 |
+| Z1 | tested | S `cmd/🔭️view/🟦️.test.ts`: "mathjs reproduces the fit-to-window zoom"; `tests::fit_and_relative_zoom_follow_the_neutral_cases` (tests-1) | correct |
+| I3 | tested | S `E/📤️export/🟦️.ts`: "Export PNG oracle preserves all RGBA channels"; `media_export_tests::png_command_download_survives_operation_retirement_and_preserves_history` (tests-1) | correct |
+| U1 | tested | S `E/🔬️unit/⏪️history-panel/history-panel.test.ts`: "in both languages"; `unit_tests::raster_labels_resolve_german_locale` (tests-1) | correct |
+| N6 | tested | S `pixels/✍️editing/🔒️alpha-lock/🟦️.ts`: "a locked edit keeps every alpha" | status, test and source correct; note wrong (inspector row exists; kernel is live) |
+| K2 | tested | S `elements/🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts`: "decides the paste lane and the paste point" | correct |
+| A2 | written, not run; patch | S `FW/🖱️ui/🧱️elements/📍️PointPlot/🟦️.ts`: "straight segments equal d3 curveLinear"; `tests::curve_points_are_added_and_removed_as_the_fixture_states` (tests-1) | **wrong**: live, not patch only; tests passed |
+| N5 | written, not run; patch | S `pixels/🖊️pressure/🟦️.ts`: "every probe of the fixture" | **wrong**: a test passes; a UI toggle exists |
+| N12 | written; patch | N `FW/🖱️ui/🖼️row-thumbnail` TS: 11 pass in notes-wave2-panels-2026-12-23.md (patch files) | **wrong**: tests exist, 11 pass recorded |
+| N18 | tested | S `cmd/📥️import-png/drop.test.ts`: "dispatches the import for each image" | correct |
+
+**3 of 20 were wrong** (A2, N5, N12), more than 2, so all 99 points were re-checked: route, test and run, live or patch. What changed: 24 points from `written` to `tested`; A2 from patch to live; notes for L4, N6, N7, N15, N16, K1, K2, N18. One status with the patch changed: **C3 from missing to partial** (found while re-checking the `missing` points). The first version also gave no live-only counts.
+
+## The five former unknowns
+
+K2, A2, N5, N12 and N18 are each traced to an answer by reading code; see their Note cells. None was run in a browser or a native window.
+
+## Table: original features
+
+The **12-22**, **Evidence** and most **Note** cells are carried over from the first version; line numbers in them were not re-checked.
+
+| ID | Feature | 12-22 | Live | With patch | Test status | Route | TypeScript test (run) | Rust test, passed (log) | Evidence | Note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| L1 | Add layer (pixel, group, adjustment) | complete | there | there | tested | M | S `cmd/➕️add-layer/🟦️.ts`: "recorded pixel size covers the canvas" | `unit_tests::add_layer_action_appends_and_undo_removes` (tests-1) | `E/🔌️app-assembly/🦀️.rs:168` | Kinds also cover levels, curves, hue/sat, colour balance, threshold, posterize, noise. Tests in `E/🎮️commands/➕️add-layer/🧪️tests`. |
+| L2 | Duplicate layer | complete | there | there | tested | K M | S `cmd/📋️duplicate-layer/🟦️.ts`: per-row cases | `duplicate_layer::laws::duplicate_keeps_parent_properties_and_undo` (tests-1) | `E/🔌️app-assembly/🦀️.rs:208` | `mod+j` (`:373`). |
+| L3 | Delete layer | complete | there | there | tested | K M P | S `cmd/🗑️delete-layer/🟦️.ts`: "releases exactly the images" | `delete_selection::laws::delete_clears_the_selection_or_removes_the_layer_in_one_undoable_edit` (tests-1) | `E/🔌️app-assembly/🦀️.rs:207` | Delete key runs `deleteSelection` (`:372`). |
+| L4 | Reorder layers | partial | there | there | tested | K M G | S `cmd/🗂️arrange-layers/🟦️.ts`: "raise swaps with the layer above" (fixture row) | `move_layer::laws::layer_drop_shared_vectors_match_json_tree_oracle` (tests-1) | `E/📌️panels/🗿️artifact/🦀️.rs:72-77` | Tree drag plus `mod+shift+arrowup/down`. Old claim "move-layer tests are Rust only" was wrong: arrange-layers has TS tests. |
+| L5 | Group layers | partial | there | there | tested | K M | S `cmd/🗂️arrange-layers/🟦️.ts`: "group two root layers above the topmost" (fixture row) | `arrange_layers::laws::arrangements_reshape_the_tree_and_undo` (tests-1) | `E/🔌️app-assembly/🦀️.rs:212` | `mod+g` (`:374`); arrange-layers tests Rust and TS. |
+| L6 | Rename layer | complete | there | there | tested | P | S `E/📌️panels/🗿️artifact/✏️rename/🧪️.test.ts`: "only locked layers refuse renaming" | `unit_tests::patch_layer_renames_and_toggles_visibility_round_trip` (tests-1) | `E/🎮️commands/🩹️patch-layer/🦀️.rs:21` | Inspector name row `E/📌️panels/🔍️inspection/🦀️.rs:201`. |
+| L7 | Lock layer | complete | there | there | tested | P | S `RX/🧬️schema/🔒️protection/🟦️.ts`: "Lock mutation schema" | `patch_layer::laws::property_commands_enforce_neutral_protection_capabilities` (tests-1) | `E/🎮️commands/🩹️patch-layer/🦀️.rs:23` | Inspector row `:201`. |
+| L8 | Layer visibility | complete | there | there | tested | P | — | `change_layer_visible_tests_hides_the_overlay_layer::applies_to_committed_after` (tests-1) | `E/🎮️commands/🩹️patch-layer/🦀️.rs:24` | `toggleLayerVisible` also registered (`app-assembly:204`). |
+| L9 | Layer opacity | complete | there | there | tested | P | — | `change_layer_opacity_tests_fades_the_highlight_layer_to_a_quarter::applies_to_committed_after` (tests-1) | `E/🎮️commands/🩹️patch-layer/🦀️.rs:25` | Inspector row `:201`. |
+| L10 | Blend modes | partial | there | there | tested | P | S `mut/🎨change-layer-blend-mode/🟦️.ts`: "sharp knows every separable mode" | `patch_layer::laws::blend_modes_form_a_closed_set_on_every_write_and_undo_exactly` (tests-1) | `E/🎮️commands/🩹️patch-layer/🦀️.rs:26` | 16 typed modes in `RX/🧬️schema/📐️layer-model/🦀️.rs` (`ALL`). Blend-mode mutation TS test exists. Formulas not reviewed. |
+| L11 | Merge down | complete | there | there | tested | P | S `cmd/🫳️merge-down/🟦️.ts`: "merge command rejects malformed targets" | `unit_tests::merge_down_retained_publication_keeps_other_layers_and_round_trips_history` (tests-1) | `E/🔌️app-assembly/🦀️.rs:173` | Normal-blend lower sibling only. Tests in `E/🎮️commands/🫳️merge-down/🧪️tests`. |
+| L12 | Flatten image | complete | there | there | tested | M | S `cmd/🥞️flatten-layers/🟦️.ts`: "preserves visible appearance" | `unit_tests::flatten_retained_publication_restores_the_original_stack_through_history` (tests-1) | `E/🔌️app-assembly/🦀️.rs:169` | Replaces all layers; undo restores. Tests Rust and TS. |
+| L13 | Merge or flatten a selected set | absent | partial | partial | tested | K M | S `cmd/🧲️merge-layers/🪢️selection/🟦️.ts`: "a split group equals its two halves" | `commands_merge_layers_tests::admission_matches_the_shared_vectors` (tests-1) | `E/🔌️app-assembly/🦀️.rs:222` | `mergeLayers` (`mod+e`, `:384`). Only adjacent, visible, normal-blend, non-adjustment layers in one group. No flatten of a selected set. |
+| M1 | Layer mask: add, remove, enable, invert, link, transform | complete | there | there | tested | P | S `RX/🧬️schema/🎭️mask/🟦️.ts`: "mask mutation fixture conforms" | `patch_layer::laws::inspector_mask_controls_emit_semantic_changes_and_restore_history` (tests-1) | `E/📌️panels/🔍️inspection/🦀️.rs:209-215` | Add/remove via `maskPresent` (`E/🎮️commands/🩹️patch-layer/🦀️.rs:54-60`). Tests `RX/🧬️schema/🧬️mutations/🎭️change-layer-mask/🧪️tests` and `RX/🧬️schema/🧪️tests/🎭️mask/🟦️.ts`. |
+| M2 | Mask from selection | complete | there | there | tested | P | S `cmd/🎭️mask-from-selection/🎭️mask-selection-oracle/🟦️.ts`: "matches the Sharp alpha-channel oracle" | `commands_mask_from_selection_tests::selection_mask_preserves_soft_coverage_and_round_trips_history` (tests-1) | `E/🔌️app-assembly/🦀️.rs:199` | Oracle TS test in `E/🎮️commands/🎭️mask-from-selection/🧪️tests`. |
+| M3 | Paint into mask | complete | there | there | tested | P | S `mut/🖌️paint-stroke/✏️pencil/🟦️.ts`: "every case is what the rasterizer twin paints" | `commands_paint_stroke_tests::a_mask_stroke_paints_the_session_mask_value_as_its_grey_level` (tests-1) | `E/🔌️app-assembly/🦀️.rs:242` | `setPaintTarget` switches pixels or mask. Pencil TS test covers the paint path. |
+| M4 | Clipping mask | absent | there | there | tested | P | S `pixels/🧩️compositing/🟦️.ts`: "clipping.cases" | — | `E/🎮️commands/🩹️patch-layer/🦀️.rs:22` | Inspector row `:201`, mutation `RX/🧬️schema/🧬️mutations/✂️change-layer-clipping/🦀️.rs`. Only Rust test (`🩹️patch-layer/🧪️tests`) mentions clipping; compositing not run. |
+| S1 | Rectangle select | complete | there | there | tested | T | S `pixels/✍️editing/🟦️.ts`: "selection rasterization agrees with an independent SVG renderer" | `select_pixels::tests::every_selection_method_matches_neutral_vectors_and_image_library_outputs` (tests-1) | `E/🎭️modes/✏️edit/🦀️.rs` (`selectMarquee`, key `m`) | No test names rectangle select. |
+| S2 | Ellipse select | complete | there | there | tested | T | S `pixels/✍️editing/🟦️.ts`: "selection rasterization agrees with an independent SVG renderer" | `select_pixels::tests::every_selection_method_matches_neutral_vectors_and_image_library_outputs` (tests-1) | `E/🎭️modes/✏️edit/🦀️.rs` (`selectEllipse`, key `o`) | Key `o` added after 12-22; tests are Rust (`E/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels`). |
+| S3 | Lasso select | complete | there | there | tested | T | S `pixels/✍️editing/🟦️.ts`: "selection rasterization agrees with an independent SVG renderer" | `select_pixels::tests::long_lasso_keeps_4096_points_and_rejects_a_4097th` (tests-1) | `RH/✍️editing/🟦️.tsx:797` | Pointer lasso is freeform. Keyboard creates a rectangle, not a polygon (`RH:932`). Tests in select-pixels companion. |
+| S4 | Magic wand | complete | there | there | tested | T | S `pixels/✍️editing/🟦️.ts`: "magic wand is contiguous" | `select_pixels::tests::every_selection_method_matches_neutral_vectors_and_image_library_outputs` (tests-1) | `E/🎭️modes/✏️edit/🦀️.rs` (`selectWand`, key `w`) | Enter at cursor. No test names the wand. |
+| S5 | Colour-range selection | absent | there | there | tested | P | S `RX/🧬️schema/🎯️selection/🪄️refinement/🟦️.ts`: "colour range equals libvips" | `select_pixels::tests::colour_range_reads_the_foreground_or_sample_and_refinement_needs_a_selection` (tests-1) | `E/📌️panels/🔍️inspection/🌈️operations/🦀️.rs:90` | Session config, not in document undo. Command `E/🎮️commands/🎯️select-pixels/🦀️.rs:99,205`. Rust tests only. |
+| S6 | Feather selection | absent | there | there | tested | P | S `RX/🧬️schema/🎯️selection/🪄️refinement/🟦️.ts`: "stays within the tolerance of a libvips Gaussian" | `refinement::tests::a_stopped_refinement_leaves_coverage_untouched_and_a_whole_canvas_stays_whole` (tests-1) | `RX/🧬️schema/🎯️selection/🪄️refinement/🦀️.rs:16-18` | Radius `setSelectionRadius` (`app-assembly:246`). Refinement tests Rust only. Selection is session config. |
+| S7 | Grow or shrink selection | absent | there | there | tested | P | S `RX/🧬️schema/🎯️selection/🪄️refinement/🟦️.ts`: "equals libvips morphology" | `refinement::tests::a_stopped_refinement_leaves_coverage_untouched_and_a_whole_canvas_stays_whole` (tests-1) | `RX/🧬️schema/🎯️selection/🪄️refinement/🦀️.rs:16-18` | Same as S6. |
+| S8 | Invert selection | complete | there | there | tested | K M | — | `select_pixels::tests::every_selection_method_matches_neutral_vectors_and_image_library_outputs` (tests-1) | `E/🔌️app-assembly/🦀️.rs:255` | `mod+shift+i` (`:387`). No test file in its folder. |
+| S9 | Select all | complete | there | there | tested | K M | — | `select_pixels::tests::every_selection_method_matches_neutral_vectors_and_image_library_outputs` (tests-1) | `E/🔌️app-assembly/🦀️.rs:253` | `mod+a` (`:385`). No test file in its folder. |
+| S10 | Deselect | complete | there | there | tested | K M | — | `select_pixels::tests::every_selection_method_matches_neutral_vectors_and_image_library_outputs` (tests-1) | `E/🔌️app-assembly/🦀️.rs:254` | `mod+d` (`:386`). No test file in its folder. |
+| S11 | Selection modes: add, subtract, intersect | complete | there | there | tested | P | S `pixels/✍️editing/🟦️.ts`: "selection merge operations preserve coverage" | `commands::set_selection_merge::tests::accepts_the_schema_merge_methods` (tests-1) | `E/🎮️commands/🎯️set-selection-merge/🦀️.rs:10` | `replace`, `add`, `subtract`, `intersect`. Reached from composite options `E/🎭️modes/✏️edit/🪟️windows/🖼️composite/☑️options/🎯️selection/🦀️.rs`. Only a fixture, no test. |
+| P1 | Brush | complete | there | there | tested | T | S `cmd/🖌️paint-stroke/🧵️work/🟦️.ts`: "chunks equal the unbroken stroke" | `commands_paint_stroke_tests::a_mask_stroke_paints_the_session_mask_value_as_its_grey_level` (tests-1) | `E/🔌️app-assembly/🦀️.rs:178` | `paintStroke`; key `b`. Paint-stroke Rust tests (carried). |
+| P2 | Pencil | absent | there | there | tested | T | S `mut/🖌️paint-stroke/✏️pencil/🟦️.ts`: "every pencil pixel is wholly painted" | — | `E/🎭️modes/✏️edit/🦀️.rs` (`paintPencil`, key `p`) | Commit is binary (hardness 1). TS test `RX/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/✏️pencil/🟦️.ts`. |
+| P3 | Eraser | partial | there | there | tested | T | S `pixels/✍️editing/🟦️.ts`: "painting uses source-over, interpolation, selection and erasure" | — | `RX/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs:49` | Key `e`; allowlist `brush`, `eraser`. Rust tests only. |
+| P4 | Bucket fill | complete | there | there | tested | T | S `mut/🪣️fill-region/🟦️.ts`: "every committed fill-region" | `commands_fill_region_tests::a_click_fills_with_the_session_colour_and_tolerance_from_the_clicked_pixel` (tests-1) | `E/🎭️modes/✏️edit/🦀️.rs` (`paintBucket`, key `g`) | Contiguous fill only. Tests `RX/🧬️schema/🧬️mutations/🪣️fill-region/🧪️tests/🟦️.ts`. |
+| P5 | Fill selection | complete | there | there | tested | P | S `mut/🫗️fill-selection/🟦️.ts`: "every committed fill-selection" | `commands_fill_selection_tests::a_pixel_fill_is_one_leaf_with_the_session_colour_and_selection` (tests-1) | `E/🔌️app-assembly/🦀️.rs:190` | Tests `RX/🧬️schema/🧬️mutations/🫗️fill-selection/🧪️tests/🟦️.ts`. |
+| P6 | Gradient | absent | there | there | tested | T | S `mut/🌈️gradient-fill/🟦️.ts`: "linear and radial gradients are the librsvg ramps" | — | `E/🔌️app-assembly/🦀️.rs:193` | Key `shift+g`. Tests `RX/🧬️schema/🧬️mutations/🌈️gradient-fill/🧪️tests/🟦️.ts`. Live preview only in RH; wgpu preview not run. |
+| P7 | Clone stamp | absent | there | there | tested | T | S `mut/🖌️retouch-stroke/🟦️.ts`: "a covering clone is sharp extract" | — | `E/🔌️app-assembly/🦀️.rs:196` | Key `s`. Source `S` in RH, Alt+Enter in wgpu. Retouch TS test names clone. wgpu gives no notice when source is missing. |
+| P8 | Healing brush | absent | there | there | tested | T | S `mut/🖌️retouch-stroke/🟦️.ts`: "healing a flat half" | — | `RX/🧬️schema/🧬️mutations/🖌️retouch-stroke/🧪️tests/🟦️.ts` | Key `j`. TS test names heal; kernel `FW/🔨️modules/🔲️pixels/🎛️adjust/🩹️heal` is Rust, not run. |
+| P9 | Smudge | absent | there | there | tested | T | S `mut/🖌️retouch-stroke/🟦️.ts`: "a full strength one dab smudge" | — | `RX/🧬️schema/🧬️mutations/🖌️retouch-stroke/🧪️tests/🟦️.ts` | Key `r`. TS test names smudge. Preview is an approximation. |
+| P10 | Dodge and burn | absent | there | there | tested | T | S `mut/🖌️retouch-stroke/🟦️.ts`: "dodge and burn at strength 128" | — | `RX/🧬️schema/🧬️mutations/🖌️retouch-stroke/🧪️tests/🟦️.ts` | Keys `k`, `shift+k`. TS test names dodge. Preview is an approximation. |
+| P11 | Colour picker | partial | there | there | tested | T | V `elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus`: "mask Sample Color reads …" | — | `FW/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs:107` | Key `i`; RH eyedropper `RH/✍️editing/🟦️.tsx:724`. Session colour is config (not undoable, intended). No test names the picker. |
+| T1 | Text layer and text tool | absent | there | there | tested | T | S `cmd/🔤️layer-content/🟦️.ts`: "layer content commands" | `tests::every_text_and_shape_payload_means_the_committed_content` (tests-1) | `E/🔌️app-assembly/🦀️.rs:260` | Key `t`. Tests `E/🎮️commands/🔤️layer-content/🧪️tests/🟦️.ts`. Weight 400 only; italic only for one font; no letter spacing. |
+| T2 | Shapes | absent | there | there | tested | T | S `cmd/🔤️layer-content/🟦️.ts`: "sharp finds every new shape kind" | `tests::every_regular_polygon_fills_its_box` (tests-1) | `E/🔌️app-assembly/🦀️.rs:263` | Key `u`. Shape names appear in layer-content TS test. Polygon is a triangle from the drag; no point placement. |
+| X1 | Move layer on canvas | partial | there | there | tested | T | S `cmd/🔀️transform-layer/🟦️.ts`: "composing the controls with the placement" | `patch_layer::laws::layer_transform_controls_apply_neutral_vectors_and_restore_exact_history` (tests-1) | `RH/✍️editing/🔄️transform/🟦️.tsx:308` | Tool `transformMove`, key `q`. Tests `E/🎮️commands/🔀️transform-layer/🧪️tests`. |
+| X2 | Scale, rotate, shear layer | partial | there | there | tested | T | S `cmd/🔀️transform-layer/🟦️.ts`: "Sharp's affine maps a probe pixel" | `transform_layer::tests::the_controls_compose_with_the_placement` (tests-1) | `RH/✍️editing/🔄️transform/🟦️.tsx:239` | Tool `transformFree`, key `shift+t`. wgpu shows no visible Apply or Cancel (notes). No pivot or constrain control (notes). |
+| X3 | Flip pixels horizontally or vertically | complete | there | there | tested | P | S `pixels/✍️editing/🟦️.ts`: "flips, rotations, crops and inversion" | — | `RH/✍️editing/🔄️transform/🟦️.tsx:15` | `flipHorizontal` and `flipVertical` labels; flip chip in `PT/🕹️transform-tool/🦀️.rs:261`. Key shortcuts not traced. No test. |
+| X4 | Rotate 90 degrees | complete | there | there | tested | P | S `mut/🔄️transform-image/🟦️.ts`: "every committed transform-image" | `commands_transform_image_tests::a_grid_change_is_one_leaf_naming_the_operation_and_its_extent` (tests-1) | `E/🔌️app-assembly/🦀️.rs:187` | `transformImage`. Tests `RX/🧬️schema/🧬️mutations/🔄️transform-image/🧪️tests/🟦️.ts`. |
+| X5 | Rotate pixels by arbitrary angle | absent | there | there | tested | T | S `cmd/🫳️transform-selection/🟦️.ts`: "the selection transform matches Sharp" | `transform_selection::tests::the_lift_and_drop_answers_the_rows_sharp_checks` (tests-1) | `E/🎮️commands/🫳️transform-selection/🦀️.rs:119-120` | Free transform on a pixel selection (`TransformJob`, general matrix). Tests `E/🎮️commands/🫳️transform-selection/🧪️tests/🟦️.ts`. |
+| X6 | Crop to selection | complete | there | there | tested | T | S `cmd/✂️crop-canvas/🟦️.ts`: "a crop inside the canvas" | `commands_transform_image_tests::a_crop_to_selection_is_the_neutral_crop_leaf_and_undoes_exactly` (tests-1) | `E/🎭️modes/✏️edit/🦀️.rs` (`transformCrop`, key `c`) | Command `cropCanvas` (`E/🎮️commands/📐️geometry/🦀️.rs:31`). Tests `E/🎮️commands/✂️crop-canvas/🧪️tests/🟦️.ts`. Sync path inconsistency (12-22 note). |
+| X7 | Numeric crop and resize from the image grid | complete | there | there | tested | P | S `cmd/🖼️resize-image/🟦️.ts`: "the kernel's nearest upscale is Sharp's" | `tests::an_image_resize_scales_pixels_placements_guides_and_canvas_and_undoes` (tests-1) | `E/🎮️commands/📐️geometry/🦀️.rs:29` | `resizeImage` (Image Size). Tests `E/🎮️commands/🖼️resize-image/🧪️tests/🟦️.ts`. |
+| X8 | Document canvas size and canvas resize | absent | there | there | tested | P | S `cmd/📏️change-canvas-size/🟦️.ts`: "anchored content stays where Sharp" | `change_canvas_size::tests::the_anchor_stays_where_it_is` (tests-1) | `E/🎮️commands/📐️geometry/🦀️.rs:30` | `changeCanvasSize`. Tests `E/🎮️commands/📏️change-canvas-size/🧪️tests/🟦️.ts`. Layers do not move on resize (anchor only). |
+| X9 | Image resize with resampling | complete | there | there | tested | P | S `cmd/🖼️resize-image/🟦️.ts`: "every placement row" | `resize_image::tests::a_placement_follows_the_scaled_document` (tests-1) | `E/🎮️commands/🖼️resize-image/🧪️tests/🟦️.ts` | Bilinear quality not verified (framework pixels not run). |
+| A1 | Levels | absent | there | there | tested | M | S `RX/🧬️schema/🎛️adjustment-params/🟦️.ts`: "composites like the oracle" | — | `E/🔌️app-assembly/🦀️.rs:289` | `addLayer` kind `levels`. Tests `RX/🧬️schema/🎛️adjustment-params/🧪️tests/🟦️.ts` name levels. |
+| A2 | Curves | absent | there | there | tested | M P | S `FW/🖱️ui/🧱️elements/📍️PointPlot/🟦️.ts`: "straight segments equal d3 curveLinear" | `tests::curve_points_are_added_and_removed_as_the_fixture_states` (tests-1) | `E/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs` | **Corrected:** the numeric point editor is live in the inspector; only the draggable plot is patch. Plot: inspector `parameters` → `ui::extension(POINT_PLOT_EXTENSION_ID)` → `ElementHosts` → `PointPlotHost` → `PointPlot` (wgpu: `📍️PointPlot/🎯️targets/🧊️wgpu`). The plot library is already live; the host and wiring are patch. |
+| A3 | Hue and saturation | partial | there | there | tested | M | S `RX/🧬️schema/🎛️adjustment-params/🟦️.ts`: "composites like the oracle" | — | `E/🔌️app-assembly/🦀️.rs:291` | `addLayer` kind `hueSaturation`. Tests `adjustment-params/🧪️tests/🟦️.ts`. |
+| A4 | Brightness and contrast | complete | there | there | tested | M | S `RX/🧬️schema/🎛️adjustment-params/🟦️.ts`: "composites like the oracle" | `tests::composite_applies_a_visible_brightness_adjustment` (tests-1) | `E/🔌️app-assembly/🦀️.rs:288` | `addLayer` kind `adjustment`. Filter tests in apply-filter. |
+| A5 | Blur | complete | there | there | tested | P | S `pixels/✍️editing/🟦️.ts`: "blur and sharpen at every radius" | — | `RX/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs` | `applyFilter` (`app-assembly:185`). Tests name blur. |
+| A6 | Sharpen | complete | there | there | tested | P | S `pixels/✍️editing/🟦️.ts`: "blur and sharpen at every radius" | — | `RX/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs` | Tests name sharpen. |
+| A7 | Noise (add or reduce) | absent | there | there | tested | M | S `RX/🧬️schema/🎛️adjustment-params/🟦️.ts`: "noise centres on its input" | — | `E/🔌️app-assembly/🦀️.rs:295` | `addLayer` kind `noise`. Tests `adjustment-params/🧪️tests` name noise. |
+| A8 | Invert | complete | there | there | tested | P | S `pixels/✍️editing/🟦️.ts`: "flips, rotations, crops and inversion" | `apply_filter_tests::a_filter_is_one_leaf_on_the_pixels_with_the_session_selection` (tests-1) | `RX/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs` | Filter `invert` in `applyFilter`. |
+| A9 | Other pixel filters | complete | there | there | tested | M P | S `mut/🌈️apply-filter/🎛️effects/🟦️.ts`: "every case is what the kernel twin filters" | — | `E/🔌️app-assembly/🦀️.rs:185` | Grayscale, colour balance, threshold, posterize, noise. Tests name grayscale, threshold and posterize. |
+| H1 | Undo, redo and editable history | complete | there | there | tested | K M | S `E/🔬️unit/⏪️history-panel/history-panel.test.ts`: "is the framework's" | `unit_tests::adjustment_parameter_controls_publish_and_restore_history` (tests-1) | `E/🔌️app-assembly/🦀️.rs:370-371` | `mod+z`, `mod+shift+z`. History panel test `E/🧪️tests/🔬️unit/⏪️history-panel/history-panel.test.ts`. |
+| K1 | Copy and cut layer pixels | partial | there | there | tested | K M | S `E/📋️clipboard/coverage.test.ts`: "keeps the alpha sharp composites" | `scanline::schema::tests::coverage_matches_selection_and_clear` (tests-1) | `FW/🔨️modules/🛂️manifest/🕹️actions/⏪️history-and-host-event-actions/🦀️.rs:179` | `mod+c`, `mod+x` (framework actions). Copy job `E/📋️clipboard/✂️copy/🦀️.rs`. Clipboard TS tests in `E/📋️clipboard/🧪️tests`. Raster manifest does not declare copy. 5 Rust clipboard encode tests FAILED in tests-1 (e.g. `full_layer_copy_encodes_and_closes_all_original_owners`); no later Rust run found. |
+| K2 | Paste | partial | there | there | tested | K M | S `elements/🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts`: "decides the paste lane and the paste point" | — | `E/🔌️app-assembly/🦀️.rs:145` | Traced: `mod+v` → shell reads the system clipboard (`image/*`, `application/pdf`, plain text) → `routeMediaFilesV1` to `importPngFile`. A file no port takes shows "This kind of file cannot be inserted here"; text with no file is forwarded as a paste of text, not as a new layer. |
+| Z1 | Zoom | complete | there | there | tested | K M | S `cmd/🔭️view/🟦️.test.ts`: "mathjs reproduces the fit-to-window zoom" | `tests::fit_and_relative_zoom_follow_the_neutral_cases` (tests-1) | `E/🎮️commands/🔭️view/📇️contracts/🦀️.rs:162-163` | `zoomIn`, `zoomOut` (`mod+=`, `mod+-`), actual size, fit. PT zoom TS tests in `PT/🔍️zoom/🧪️tests`. |
+| Z2 | Pan | complete | there | there | tested | T G | V `elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera`: "…while Pan overrides it" | — | `E/🔌️app-assembly/🦀️.rs:366` | `panCanvas` utility; Space pan in RH (`RH/✍️editing/🟦️.tsx:380`). No test names pan. |
+| Z3 | Recenter | complete | there | there | tested | G | V `elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera`: "blocks Navigator recenter while its Pan projection is pending" | `commands::recenter_composite::tests::recenter_preserves_zoom_and_window_settings` (tests-1) | `E/🔌️app-assembly/🦀️.rs:176` | `recenterComposite`. Test folder has no test file. |
+| Z4 | Rulers | absent | there | there | tested | P | S `paint/📏️rulers/🟦️.ts`: "ruler steps and ticks" | — | `PT/📏️rulers/🦀️.rs` | Setting `rulers` in view-aids (live). Tests `PT/📏️rulers/🧪️tests`. |
+| Z5 | Guides | absent | there | there | tested | P G | S `cmd/🧭️view-aids/🟦️.ts`: "accepted guide edit" | `tests::guide_edits_follow_the_shared_vectors` (tests-1) | `E/🎮️commands/🧭️view-aids/🦀️.rs:191` | `setViewAid`, `change-guides` mutation (tag 27). Rust tests only (`🧭️view-aids/🧪️tests`). |
+| Z6 | Snapping | absent | there | there | tested | P | S `paint/📏️rulers/🟦️.ts`: "snaps" | — | `PT/🧲️snapping/🦀️.rs` | Setting `snapping`. Snap case in `PT/📏️rulers/🧪️tests`. View setting, not undoable. |
+| I1 | Import PNG | complete | there | there | tested | M | S `cmd/📥️import-png/formats.test.ts`: per-row cases | `unit_tests::raster_file_picker_imports_png_as_one_undoable_layer` (tests-1) | `E/🔌️app-assembly/🦀️.rs:139` | `importPng`. Tests `E/🎮️commands/📥️import-png/🧪️tests/formats.test.ts`. |
+| I2 | Import JPEG, GIF, BMP, TIFF, WebP | absent | there | there | tested | M | S `cmd/📥️import-png/extended-formats.test.ts`: per-row cases | — | `E/🔌️app-assembly/🦀️.rs:127` | Stdio kinds bmp, gif, jpg, png, tiff; WebP via picker and clipboard. Tests `extended-formats.test.ts`. WebP has no stdio kind. |
+| I3 | Export PNG | complete | there | there | tested | M | S `E/📤️export/🟦️.ts`: "Export PNG oracle preserves all RGBA channels" | `media_export_tests::png_command_download_survives_operation_retirement_and_preserves_history` (tests-1) | `E/🔌️app-assembly/🦀️.rs:146` | `exportPng`. Export TS tests in `E/📤️export/🧪️tests`. |
+| I4 | Export JPG, GIF, BMP, TIFF, SVG, JSON | partial | partial | partial | tested | M | S `pixels/🕸️webp/✍️encode/🟦️.ts`: "sharp decodes the banded WebP file exactly" | `media_export_tests::export_jpeg_settings_follow_the_neutral_argument_cases` (tests-1) | `E/🎮️commands/📤️export-formats/🦀️.rs:10-13` | JPEG, BMP, TIFF, GIF, WebP exported. No raster route to SVG (serializer in `RX/🚪️io/🎹️derived-composition-and-registry/🦀️.rs:174-178`). No JSON export action. |
+| I5 | PSD and layered formats | absent | missing | missing | none | — | — | — | `E/🔌️app-assembly/🦀️.rs:127` | No `psd` in RX, PT, W or RH, live or patch. |
+| I6 | Save and open native document | complete | there | there | tested | M | S `E/💾️document/🟦️.ts`: "Editable archive fixture" | `editor_document_tests::editable_archive_restores_nested_masks_assets_adjustments_and_history` (tests-1) | `FW/🔨️modules/🛂️manifest/🗃️utility-tool-and-document-actions/🦀️.rs:131` | Save-artifact action in File menu. Tests `E/💾️document/🧪️tests/🟦️.ts`. |
+| C3 | ICC and colour profiles | absent | missing | **partial** | tested | M | S `pixels/🌈️colour/🟦️.ts`: "converted pixels stay within the tolerance of libvips" | — | `RX/🚪️io/🧩️composite-and-media/🦀️.rs` (patch) | **Corrected:** with the patch, import converts an embedded PNG/JPEG/TIFF/WebP profile (matrix and tone curve) to sRGB; CMYK, Lab and lookup-table profiles are refused. Export writes no profile; no wide gamut, no proofing. The kernel and `🎨️colour` import stage are on disk already but mounted only by the patch. The first version said "no colour transform". |
+| C4 | Bit depth above 8 bits | absent | missing | missing | none | — | — | — | `RX/🚪️io/🧩️composite-and-media/🦀️.rs:205` | `bit_depth: 8`. 16-bit TIFF is decoded but reduced to 8 bits. |
+| U1 | English and German labels | complete | there | there | tested | — | S `E/🔬️unit/⏪️history-panel/history-panel.test.ts`: "in both languages" | `unit_tests::raster_labels_resolve_german_locale` (tests-1) | `E/🗣️terminology/🦀️.rs` | 275 `native_en` rows in the live file (12-22 said 269); 35 test files reference terminology. |
+| U2 | Keyboard shortcuts | partial | there | there | tested | K | S `E/🔌️app-assembly/shortcuts.test.ts`: "every table row is declared once" | `shortcut_tests::keyboard_shortcuts_match_the_shared_table` (tests-1) | `E/🔌️app-assembly/🦀️.rs:370-391` | Manifest keybindings and 21 tool keys (`E/🎭️modes/✏️edit/🦀️.rs`). Patch adds `shift+a`, `shift+s`, `shift+o`, `n`, `shift+n`, `.`, `,`. Shortcut tests are Rust (`E/🔌️app-assembly/🧪️tests`). |
+| U3 | Accessibility | partial | partial | partial | written | — | — | — | `RH/✍️editing/🟦️.tsx` | `aria-label`, `aria-live`, `role="alert"`, `role="application"` present. No canvas focus model; no assistive-technology run. |
+| U4 | Multi-user (presence, concurrency) | partial | partial | partial | tested | — | — | `unit_tests::two_raster_clients_converge_after_a_dropped_connection` (tests-1) | `E/👥️presence/🧬️schema/🔣️.json` | One presence test file. Optimistic `expected` guards in `patch-layer`. No conflict UI. |
+
+## Table: new features
+
+| ID | Feature | 12-22 | Live | With patch | Test status | Route | TypeScript test (run) | Rust test, passed (log) | Evidence | Note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | History panel | — | there | there | tested | P | S `E/🔬️unit/⏪️history-panel/history-panel.test.ts`: "is the framework's" | — | `FW/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs` (framework appends the panel) | Old audit said no. The framework appends the time-travel panel to every app; test `E/🧪️tests/🔬️unit/⏪️history-panel/history-panel.test.ts` asserts it. |
+| N2 | Layer styles (drop shadow, stroke, glow) | — | missing | **partial** | tested | K P | S `mut/💄️change-layer-style/🟦️.ts`: "casts a shadow and undoes" | — | `E/🎮️commands/💄️layer-style/🦀️.rs` (live file, unregistered); registration in `E/🔌️app-assembly/🦀️.rs` (patch: `toggleDropShadow` `shift+s`, `toggleOutline` `shift+o`, `editLayerStyle`) | Only drop shadow and outline. No bevel, glow or inner shadow. Tests `RX/🧬️schema/🧬️mutations/💄️change-layer-style/🧪️tests/🟦️.ts` and `E/📋️clipboard/🧪️tests/layer-style.test.ts`. |
+| N3 | Magic eraser | — | missing | **there** | tested | T | S `pixels/✍️editing/🧽️similar/🟦️.ts`: "magic eraser takes and erases" | — | `E/🎮️commands/🧽️magic-erase/🦀️.rs` (live, unregistered); registration patch: `magicErase` in `app-assembly`, tool `paintMagicEraser` `shift+e` in `modes/edit` | Erases similar pixels to transparency; connected or all similar. The RH host already has a `magicEraser` branch (`RH/✍️editing/🟦️.tsx:796`). Mutation `RX/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs` Rust only. |
+| N4 | Brush presets | — | missing | **there** | tested | K P | S `E/🎚️config/🖌️paint-tools/🖊️presets/🟦️.ts`: "saving and deleting give" | — | `E/🎮️commands/🖌️set-paint-tool/🦀️.rs` (patch: `choosePreset`, `nextPreset`, `previousPreset`, `savePreset`, `deletePreset`); keys `n`, `shift+n`, `.`, `,` (patch) | Preset config is live (`E/🎚️config/🖌️paint-tools/🖊️presets/🦀️.rs`) with TS and Rust tests. No live UI to choose a preset. |
+| N5 | Pressure sensitivity | — | missing | **there** | tested | P | S `pixels/🖊️pressure/🟦️.ts`: "every probe of the fixture" | — | `E/🎮️commands/🖌️set-paint-tool/🦀️.rs` (patch: `pressureSize`, `pressureOpacity`) | **Corrected:** the tool options have `pressureSize`/`pressureOpacity` toggles (patch, `paint-tools::presets`). Traced: pen event → `Paint2dHost` `ps` → `paintStroke` → `quantize_pressure` → stroke leaf `brush.pressure_size`. wgpu: `paint2d_pointer_pressure` → gesture `pressures`. |
+| N6 | Lock transparent pixels (alpha lock) | — | missing | **there** | tested | P | S `pixels/✍️editing/🔒️alpha-lock/🟦️.ts`: "a locked edit keeps every alpha" | — | `E/🎮️commands/🩹️patch-layer/🦀️.rs` (patch: `alphaLocked`); `FW/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🦀️.rs` (patch) | **Corrected note:** there is an inspector row (`field_row("alphaLocked")`, patch); the alpha-lock kernel and its test are already live. |
+| N7 | Quick mask | — | partial | partial | tested | P | S `cmd/🎭️mask-from-selection/🎭️mask-selection-oracle/🟦️.ts`: "matches the Sharp alpha-channel oracle" | `commands_mask_from_selection_tests::selection_mask_preserves_soft_coverage_and_round_trips_history` (tests-1) | `E/🔌️app-assembly/🦀️.rs:199` (`maskFromSelection`) and `:242` (`setPaintTarget`) | Mask painting and mask from selection only; no quick-mask mode. A quick-mask kernel appeared in `pixels/🎭️quick-mask` during this pass (TS 10 pass), not used by the editor. |
+| N8 | Zoom tool | — | missing | **there** | tested | T | S `paint/🔍️zoom/🟦️.ts`: "pointer gestures" | — | `PT/🔍️zoom/🦀️.rs` (live crate); tool registration patch (`zoomCanvas`, key `z`) in `modes/edit` | Zoom crate has TS tests in `PT/🔍️zoom/🧪️tests`. Zoom commands live (`view/📇️contracts`). |
+| N9 | Export with scale | — | missing | **there** | tested | M | S `pixels/📤️export/📏️scale/🟦️.ts`: "libvips keeps the same aspect" | — | `E/🔌️app-assembly/🦀️.rs` (patch: `export_size_args`: percent, width, height) and `E/📤️export/🧵️work/📏️scale/🦀️.rs` (patch) | Export tests `E/📤️export/🧪️tests/🦀️.rs` in patch, Rust only. |
+| N10 | Select by transparency (opaque pixels) | — | missing | **there** | tested | K | S `cmd/🫥️select-opaque-pixels/🧮️coverage/🟦️.ts`: per-row cases | — | `E/🎮️commands/🫥️select-opaque-pixels/🦀️.rs` (live, unregistered); registration patch: `selectOpaquePixels` `shift+a` | Coverage TS test live: `E/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🧪️tests/🟦️.ts`. Opaque, not a colour-to-alpha selection. |
+| N11 | Auto-select layer | — | missing | **there** | tested | P | S `paint/👆️auto-pick/🟦️.ts`: "selection after a pick" | — | `PT/👆️auto-pick/🦀️.rs` (live crate); setting `autoSelect` (patch) in `view-aids` | Auto-pick TS test `PT/👆️auto-pick/🧪️tests/🟦️.ts`. Reachable through `setViewAid` (patch field). |
+| N12 | Layer thumbnails | — | missing | **there** | tested | A | N `FW/🖱️ui/🖼️row-thumbnail` TS: 11 pass in notes-wave2-panels-2026-12-23.md (patch files) | — | `E/📌️panels/🗿️artifact/🦀️.rs` (patch uses `semio-framework-ui-row-thumbnail`); crate `FW/🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust/Cargo.toml` (patch) | **Corrected:** tests exist. Traced: layers panel `layer_thumbnail` → PNG data URL as row icon → React `Icon` draws an image, wgpu `paint_row_thumbnail`. Pixel layers only; 32 made per render; mask, opacity and transform not applied. |
+| N13 | Content-aware fill or inpainting | — | missing | missing | none | — | — | — | no hits for `contentAware` or `inpaint` in RX, PT, W, RH, or patch | Heal and clone cover manual repair only. |
+| N14 | Pen or path tool | — | missing | missing | none | — | — | — | `E/🎭️modes/✏️edit/🦀️.rs` (tool list, no pen) | No `pen`, `bezier` or path tool in RX, PT, W, RH or patch. |
+| N15 | Symmetry painting | — | missing | missing | none | — | — | — | `E/🎭️modes/✏️edit/🦀️.rs` (tool list) | No tool or command. A kernel appeared in `pixels/🪞️symmetry` during this pass (TS 8 pass), not used by the editor. |
+| N16 | Pattern fill | — | missing | missing | none | — | — | — | `E/🔌️app-assembly/🦀️.rs` (no pattern command) | No tool or command. A kernel appeared in `pixels/🧶️pattern` during this pass (TS 7 pass), not used by the editor. |
+| N17 | Rotate canvas view | — | missing | missing | none | — | — | — | `E/🎮️commands/🔭️view/📇️contracts/🦀️.rs` (view commands: zoom, fit, actual size, recenter) | No `rotateView` in any host or patch. |
+| N18 | Drop an image file onto the canvas | — | missing | **there** | tested | G | S `cmd/📥️import-png/drop.test.ts`: "dispatches the import for each image" | — | `E/🔌️app-assembly/🦀️.rs` (patch: `file_drop` on `importPngFile`); shell route `FW/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts` (live) | Traced: patch adds `file_drop` to `importPngFile` → `Paint2dHost` has no `data-drawing-surface` → `importDroppedFilesV1` → `fileDropPortV1` → input funnel `droppedFileImportEffectV1`. Live without the patch, a dropped image opens as a new document. Never run in a browser. |
+| N19 | Stroke selection (outline) | — | missing | **there** | tested | P | S `cmd/🖊️stroke/🟦️.ts`: "equals libvips dilation minus erosion" | — | `E/🎮️commands/🖊️stroke/🦀️.rs:105` (`RASTER_STROKE_COMMANDS`: `strokeSelection`, `strokeShape`); registration patch in `app-assembly` | Tests `E/🎮️commands/🖊️stroke/🧪️tests/🟦️.ts` (live). Code live, unregistered until patch. |
 
 ## Label check (English and German, keyboard)
 
-- **Terminology:** 269 `native_en` rows; each has a `native_de`. All keys the phase-3 notes add are present (`content_text`, `font_family`, `italic`, `text_alignment`, `text_color`, `line_height`, `box_width`, `shape_kind`, `shape_rectangle`, `shape_polygon`, `turn_into_pixels`, `rulers`, `grid`, `snapping`, `clipping_mask`, `view_aids`, `add_horizontal_guide`, `clear_guides`, `selection_color_range`).
-- **Tool labels:** the 21 entries in `RASTER_TOOL_DEFINITIONS` are `[EN, DE]` pairs by type.
+Carried over from the first version; **not re-checked**.
+
+- **Terminology:** 275 `native_en` rows in the live `E/🗣️terminology/🦀️.rs` (12-22 said 269). Each row was counted as having a German value in the 12-22 audit; not re-counted row by row here.
+- **Tool labels:** the 21 live entries in `RASTER_TOOL_DEFINITIONS` are `[EN, DE]` pairs. The patch adds `paintMagicEraser` and `zoomCanvas`, with EN/DE labels.
 - **Fault notices, published table** (`RX/🧬️schema/📢️fault-notices/🦀️.rs`):
-  - `raster.paint-tool.invalid` is emitted by `set-paint-tool` (`E/🎮️commands/🖌️set-paint-tool/🦀️.rs:69`) but is not in the published table. It exists only in the separate list `E/🎮️commands/🚫️paint-refusal/🦀️.rs:34`, which the app does not publish.
-  - `raster.view-aid.invalid` is emitted by `E/🎮️commands/🧭️view-aids/🦀️.rs:191` and has no EN or DE notice anywhere.
-  - `raster.paint.tool-invalid` (`fault-notices/🦀️.rs:68`) still says "Only the brush and the eraser paint strokes", which omits the pencil. The updated text ("brush, pencil and eraser") is only in the unpublished `paint-refusal` list.
-  - `raster.paint.tool.invalid` (`fault-notices/🦀️.rs:19`) is never emitted (stale).
-  - `raster-layer-locked` (emitted by `paint-refusal/🦀️.rs:65`) is a bare identifier with no entry in the published table. How `refusal_notice_code` maps it was not read.
-- **Keyboard, wgpu-only gaps still open (notes, confirmed by reading):** no notice when a stroke is pressed on a locked layer (`W/✍️gesture/🦀️.rs:65` silently ignores it); no notice when clone or heal has no source point; retouch on a mask is refused only by the command, not at the press. React has all three (`🖌️tools/🟦️.ts:54-62`: `locked`, `pixelsOnly`, `noSource`).
+  - `raster.paint-tool.invalid` is emitted by `set-paint-tool` but not in the published table.
+  - `raster.view-aid.invalid` is emitted by `E/🎮️commands/🧭️view-aids/🦀️.rs:191` and has no EN or DE notice.
+  - `raster.paint.tool-invalid` still says "Only the brush and the eraser paint strokes", omitting the pencil.
+  - `raster.paint.tool.invalid` is never emitted (stale).
+  - `raster-layer-locked` is a bare identifier with no published entry.
+- **Keyboard, wgpu-only gaps:** no notice when a stroke is pressed on a locked layer (`W/✍️gesture/🦀️.rs` silently ignores it); no notice when clone or heal has no source point. RH has all three checks (`RH/✍️editing/🖌️tools/🟦️.ts:54-62`).
+
+## Still missing or partial
+
+Ordered by how many people would miss it (a judgement, not measured). Effort: S under half a day of agent work, M one to two days, L more.
+
+**Step 0: make the patch real** (compile, run its Rust tests, apply, browser pass). Until then 13 points are missing for users: ICC conversion on import (C3), layer styles (N2), magic eraser (N3), alpha lock (N6), zoom tool (N8), brush presets (N4), pressure toggles (N5), export with scale (N9), thumbnails (N12), file drop (N18), stroke selection (N19), select opaque (N10), auto-select layer (N11). Effort M to L.
+
+| Rank | ID | Feature | Status with patch | Effort | Why it matters |
+|---|---|---|---|---|---|
+| 1 | I5 | PSD and layered formats | missing | L | No layered exchange with other editors. |
+| 2 | N13 | Content-aware fill or inpainting | missing | L | Object removal; heal and clone only cover manual repair. |
+| 3 | N14 | Pen or path tool | missing | L | Precise paths and vector selections. |
+| 4 | N2 | Layer styles beyond drop shadow and outline | partial | M | No bevel, glow or inner shadow. |
+| 5 | N7 | Quick mask | partial | S | Kernel exists, unused: needs mode, overlay and key. |
+| 6 | C3 | ICC and colour profiles | partial | M to L | Import converts to sRGB; export writes no profile, CMYK and Lab are refused. |
+| 7 | C4 | Bit depth above 8 bits | missing | L | 16-bit TIFF is reduced to 8 bits. |
+| 8 | N15 | Symmetry painting | missing | S to M | Kernel exists, unused. |
+| 9 | N16 | Pattern fill | missing | S to M | Kernel exists, unused. |
+| 10 | N17 | Rotate canvas view | missing | M | Wanted when drawing. |
+| 11 | I4 | Export SVG and JSON | partial | S | No SVG route from the raster UI; no JSON export action. |
+| 12 | L13 | Merge or flatten a selected set | partial | S | Only adjacent layers in one group. |
+| 13 | U3 | Accessibility | partial | M | No canvas focus model, no assistive-technology run; the only test status `written`. |
+| 14 | U4 | Multi-user conflicts | partial | M | Presence exists, no conflict UI. |
+
+Larger items (I5, N13, N14, C3, C4) are described in `notes-larger-features-2026-12-23.md`.
 
 ## Could not determine by reading
 
-- **Compilation and tests.** No cargo was run, by instruction. The phase-3 notes say the new Rust was never compiled. Every "complete" for the 31 re-checked features that depends on new Rust is a source-chain label only.
-- **Runtime behaviour** of canvas tools in either host: pointer feel, previews, frame cost, caret and IME. The browser checks in the notes were not repeated.
-- **Framework-side drop and shell routing** (L4 tree drop, K1 and K2 shell copy and paste): read, not executed.
-- **Heal, smudge and dodge and burn correctness**, the 16 blend formulas, and bilinear quality (X9). Only dispatch and parameters were checked.
-- **Mapping of bare refusal identifiers** (`raster-layer-locked` and similar) to notices: the `refusal_notice_code` lookup was not read.
-- **Whether the framework shows a history panel for raster**: the time-travel component exists, but its use in the shell was not traced.
-- **Assistive-technology behaviour** (U3) and **multi-user conflicts** (U4).
-- **Carried-over features** (41 rows marked "complete (carried)") were not re-checked in this pass.
-- **Conflicting notes on wgpu Tab and Escape for paint2d:** the phase-3 notes say they were not added, but `PT/🕹️transform-tool/🦀️.rs:468-522` handles both keys. Not resolved by a run.
+- Runtime behaviour in either host (pointer feel, previews, caret, IME, drop, thumbnails): nothing was run in a browser or natively.
+- Whether the current live tree or the patched tree compiles and passes its Rust tests.
+- Correctness of heal, smudge, dodge and burn, blend formulas and bilinear quality in the Rust kernels beyond what the listed tests cover.
+- Assistive-technology behaviour (U3) and multi-user conflicts (U4).
+- Several framework test files fail under plain `bun test` because they need vitest (media clipboard, `space-pan`, `tool-keys`, `navigator-camera`, `selection-focus`); `space-pan` has never run anywhere.

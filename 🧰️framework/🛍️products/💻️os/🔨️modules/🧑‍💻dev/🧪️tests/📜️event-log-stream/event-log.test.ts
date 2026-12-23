@@ -3,9 +3,10 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, statSync, truncateSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import frame from "./🧫️archive-frame.json";
+import appends from "../../../🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json";
 import largeLaw from "../../../📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json";
 import { appendArchive, eventLogChecksum, eventLogPath, readLatestArchive } from "../../🔌️vite-plugins/🗄️backbone-storage/📜️event-log/🟦️.ts";
-import { encodeDocumentArchiveBytes } from "../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
 
 const MASK = (1n << 64n) - 1n;
 const splitmix = (seed: string, length: number) => {
@@ -119,4 +120,39 @@ test("native archive lengths reject malformed suffix and ignore a torn final rec
     writeFileSync(metadataPath, invalidMetadata);
     expect(() => readLatestArchive(metadataPath, frame.documentId)).toThrow();
   } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+/** ➕️ One append record framed by hand, as the native log writes it. */
+const appendRecord = (key: string, metadata: string, tail: Uint8Array): Uint8Array => {
+  const texts = [key, metadata].map((text) => Buffer.from(text));
+  const sized = (bytes: Uint8Array, width: 4 | 8) => { const head = Buffer.alloc(width); width === 4 ? head.writeUInt32LE(bytes.length) : head.writeBigUInt64LE(BigInt(bytes.length)); return Buffer.concat([head, bytes]); };
+  const payload = Buffer.concat([Buffer.from([5]), Buffer.alloc(8), sized(texts[0]!, 4), sized(texts[1]!, 4), sized(tail, 8), sized(new Uint8Array(0), 8)]);
+  const header = Buffer.alloc(24);
+  header.write("SEMIOEL1");
+  header.writeBigUInt64LE(BigInt(payload.length), 8);
+  header.writeBigUInt64LE(eventLogChecksum(payload), 16);
+  return Buffer.concat([header, payload]);
+};
+
+test("appended history reads joined, and an append torn at any byte reads as the last acknowledged state", () => {
+  const folder = mkdtempSync(join(tmpdir(), "semio-event-log-append-"));
+  try {
+    const path = eventLogPath(folder);
+    let spr = Buffer.from(appends.spr);
+    const carrier = () => ({ parent_pack: Buffer.from(appends.pack), parent_spr: spr, members: [] });
+    appendArchive(path, appends.document, appends.schema, encodeDocumentArchiveBytes(carrier()));
+    for (const tail of appends.tails) {
+      const acknowledged = readFileSync(path);
+      const complete = Buffer.concat([acknowledged, appendRecord(appends.document, appends.schema, Buffer.from(tail))]);
+      for (let cut = acknowledged.length; cut < complete.length; cut += 1) {
+        writeFileSync(path, complete.subarray(0, cut));
+        expect(Buffer.from(decodeDocumentArchiveBytes(readLatestArchive(path, appends.document)!).parent_spr as Uint8Array)).toEqual(spr);
+      }
+      writeFileSync(path, complete);
+      spr = Buffer.concat([spr, Buffer.from(tail)]);
+      expect(Buffer.from(decodeDocumentArchiveBytes(readLatestArchive(path, appends.document)!).parent_spr as Uint8Array)).toEqual(spr);
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

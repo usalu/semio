@@ -1,0 +1,143 @@
+{
+  "canvas": [
+    240,
+    160
+  ],
+  "cases": [
+    {
+      "name": "default family and size",
+      "value": "Hello AV",
+      "at": [
+        10,
+        60
+      ],
+      "size": null,
+      "lines": [
+        "Hello AV"
+      ]
+    },
+    {
+      "name": "authored size",
+      "value": "Hello AV",
+      "at": [
+        10,
+        60
+      ],
+      "size": 40,
+      "lines": [
+        "Hello AV"
+      ]
+    },
+    {
+      "name": "line breaks",
+      "value": "top\nmiddle\r\nend",
+      "at": [
+        20,
+        40
+      ],
+      "size": 28,
+      "lines": [
+        "top",
+        "middle",
+        "end"
+      ]
+    },
+    {
+      "name": "rotated and scaled",
+      "value": "turned",
+      "at": [
+        30,
+        20
+      ],
+      "size": 32,
+      "family": "Anta",
+      "transform": [
+        0.866,
+        0.5,
+        -0.5,
+        0.866,
+        40,
+        10
+      ],
+      "lines": [
+        "turned"
+      ]
+    },
+    {
+      "name": "second shipped family",
+      "value": "Grüße 12",
+      "at": [
+        10,
+        90
+      ],
+      "size": 36,
+      "family": "Kelly Slab",
+      "lines": [
+        "Grüße 12"
+      ]
+    }
+  ],
+  "adjusted": [
+    {
+      "name": "unknown family",
+      "value": "x",
+      "at": [
+        10,
+        60
+      ],
+      "size": 12,
+      "family": "Comic Sans",
+      "png": [
+        "export.fontSubstituted"
+      ],
+      "pdf": [
+        "export.fontSubstituted"
+      ]
+    },
+    {
+      "name": "relative size",
+      "value": "x",
+      "at": [
+        10,
+        60
+      ],
+      "size": "2em",
+      "png": [
+        "export.textSizeDefaulted"
+      ],
+      "pdf": [
+        "export.textSizeDefaulted"
+      ]
+    },
+    {
+      "name": "standard family without outlines",
+      "value": "x",
+      "at": [
+        10,
+        60
+      ],
+      "size": 12,
+      "family": "Arial",
+      "png": [
+        "export.fontSubstituted"
+      ],
+      "pdf": []
+    },
+    {
+      "name": "character without a glyph",
+      "value": "漢字",
+      "at": [
+        10,
+        60
+      ],
+      "size": 12,
+      "png": [
+        "export.glyphMissing"
+      ],
+      "pdf": [
+        "export.glyphMissing",
+        "export.textUnsearchable"
+      ]
+    }
+  ]
+}

@@ -157,7 +157,7 @@ export async function registerUiIntakeAdmissionTests(vitest: PluginRuntimeVitest
       };
       const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
       testState.sharedShardClient = client;
-      testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+      testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
       globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "intake-rounds", apps: [] } }), { headers: { "content-type": "application/json" } }));
       const consoleError = console.error;
       console.error = (...args: unknown[]) => { refusals.push(args.map(String).join(" ")); };
@@ -200,7 +200,7 @@ export async function registerUiIntakeAdmissionTests(vitest: PluginRuntimeVitest
       const previous = { registry: testState.sharedActivationRegistry, shard: testState.sharedShardClient, fetch: globalThis.fetch };
       const activations: { readonly pluginId: string; readonly actorId: string; readonly reason: string }[] = [];
       testState.sharedActivationRegistry = {
-        registerManifest: () => {},
+        registerManifest: () => {}, memoryGrantFor: () => null,
         activate: async (pluginId: string, actorId: string, reason: string) => { activations.push({ pluginId, actorId, reason }); },
         touch: () => {},
         cancel: () => {},

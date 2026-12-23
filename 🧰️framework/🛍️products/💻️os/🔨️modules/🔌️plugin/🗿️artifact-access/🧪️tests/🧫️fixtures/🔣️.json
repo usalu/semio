@@ -664,7 +664,196 @@
    "replies": [],
    "calls": []
   },
-  {"name": "kinds answers the kinds that can be created", "capabilities": ["registry-query"], "request": {"requestId": "k", "responseAction": "artifactAnswer", "op": "kinds"}, "replies": [{"requestId": "k", "ok": true, "value": ["s.note.note"]}], "calls": ["kinds"]},
-  {"name": "kinds needs registry-query", "capabilities": ["artifact-write"], "request": {"requestId": "k", "responseAction": "artifactAnswer", "op": "kinds"}, "replies": [{"requestId": "k", "ok": false, "error": {"code": "capability"}}], "calls": []}
+  {
+   "name": "kinds answers the kinds that can be created",
+   "capabilities": [
+    "registry-query"
+   ],
+   "request": {
+    "requestId": "k",
+    "responseAction": "artifactAnswer",
+    "op": "kinds"
+   },
+   "replies": [
+    {
+     "requestId": "k",
+     "ok": true,
+     "value": [
+      "s.note.note"
+     ]
+    }
+   ],
+   "calls": [
+    "kinds"
+   ]
+  },
+  {
+   "name": "kinds needs registry-query",
+   "capabilities": [
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "k",
+    "responseAction": "artifactAnswer",
+    "op": "kinds"
+   },
+   "replies": [
+    {
+     "requestId": "k",
+     "ok": false,
+     "error": {
+      "code": "capability"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "a read that asks for progress hears that the artifact is being opened",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "opening": true,
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "h",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    },
+    "progress": true
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "progress": {
+      "done": 0,
+      "total": 1,
+      "phase": "opening"
+     }
+    },
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": {
+      "artifact": {
+       "$schema": "artifact",
+       "spaceId": "h",
+       "artifactId": "x",
+       "kind": "k",
+       "pin": "live"
+      },
+      "revision": "r1",
+      "content": {
+       "n": 1
+      }
+     }
+    }
+   ],
+   "calls": [
+    "read:x",
+    "stop:x"
+   ]
+  },
+  {
+   "name": "a write into a closed hub artifact reports opening before its steps",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "opening": true,
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "write",
+    "progress": true,
+    "writes": [
+     {
+      "op": "update",
+      "mutationId": "m1",
+      "spaceId": "h",
+      "artifactId": "x",
+      "kind": "k",
+      "mutation": "set",
+      "inputs": {}
+     }
+    ]
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "progress": {
+      "done": 0,
+      "total": 1,
+      "phase": "opening"
+     }
+    },
+    {
+     "requestId": "r1",
+     "ok": true,
+     "progress": {
+      "done": 1,
+      "total": 1
+     }
+    },
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": [
+      {
+       "mutationId": "m1",
+       "artifactId": "new",
+       "revision": "r1"
+      }
+     ]
+    }
+   ],
+   "calls": [
+    "write:m1"
+   ]
+  },
+  {
+   "name": "a refusal of a closed hub artifact carries why",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "closed": true,
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "h",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "unavailable",
+      "reason": "closed"
+     }
+    }
+   ],
+   "calls": [
+    "read:x"
+   ]
+  }
  ]
 }

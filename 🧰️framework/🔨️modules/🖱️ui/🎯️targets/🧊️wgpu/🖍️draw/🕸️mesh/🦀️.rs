@@ -102,6 +102,8 @@ pub const SECTION_STENCIL_BIT: u32 = 0x80;
 
 /// 🚩️ The policy bit of `World3dGpuInstance::flags.x` that makes the lit mesh shader test the fragment against `World3dGlobals::clip_plane`.
 pub const SECTION_CLIP_FLAG: f32 = 32.0;
+/// 🧭️ The policy bit of the face-orientation display.
+pub const FACE_ORIENTATION_FLAG: f32 = 64.0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -162,6 +164,14 @@ impl World3dGpuInstance {
     pub fn with_section(mut self, role: crate::kernel_3d_scene::SceneSectionRole3d) -> Self {
         if role.clips() {
             self.flags[0] += SECTION_CLIP_FLAG;
+        }
+        self
+    }
+
+    /// 🧭️ Paints the instance by which side of each face is seen (policy bit [`FACE_ORIENTATION_FLAG`]).
+    pub fn with_face_orientation(mut self, on: bool) -> Self {
+        if on {
+            self.flags[0] += FACE_ORIENTATION_FLAG;
         }
         self
     }

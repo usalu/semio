@@ -43,6 +43,9 @@ use semio_plugin::WindowLayout;
 
 pub const LOWPOLY_PLAY_MODE_EDIT: &str = "edit";
 
+#[path = "🎛️operation-engagement/🦀️.rs"]
+mod operation_engagement;
+
 //#region 🔖️Definition
 /// 🧱️ Stitched into the app manifest by `crate::editor::lowpoly::create_lowpoly_app`.
 pub fn definition() -> ModeDefinition {
@@ -80,6 +83,7 @@ pub fn lowpoly_window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, s
         options::select::measure(config, labels, select),
         options::paint_params_brush::measure(config, labels),
         options::paint_params_eraser::measure(config, labels),
+        options::paint_params_fill::measure(config, labels),
     ]
 }
 //#endregion 🔖️SharedMeasures
@@ -136,7 +140,7 @@ pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_ut
         _ => labels.meshes,
     };
     let status = if selected_components > 0 { format!("{} · {selected_components} {} {}", utility.as_str(), status_granularity.as_str(), labels.selected.as_str()) } else { utility.as_str().to_string() };
-    WindowEngagement {
+    let engagement = WindowEngagement {
         session_active: Some(true),
         options: Some(vec![
             granularity("mesh", "box", labels.mesh, MESH_GRANULARITY_OBJECT),
@@ -171,10 +175,10 @@ pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_ut
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "lowpoly-status".into(), text: status }]),
         possible_engagements: Some(vec![
-            WindowEngagementPossible { id: "lowpoly.eng.extrude".into(), label: labels.extrude.into(), detail: None, shortcut: None, action: Some(lowpoly_window_action("extrude", None)) },
             WindowEngagementPossible { id: "lowpoly.eng.triangulate".into(), label: labels.triangulate.into(), detail: None, shortcut: None, action: Some(lowpoly_window_action("triangulate", None)) },
         ]),
         requested_utility: None,
-    }
+    };
+    operation_engagement::applied(engagement, config, labels)
 }
 //#endregion 🔖️SharedEngagement

@@ -5,6 +5,7 @@
   "namedInputs": {
     "default": [
       "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/🧬️schema/**/*",
+      "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/🧭️route/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🌱️value/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/⚠️diagnostic/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/📇️registry/**/*",

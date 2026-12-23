@@ -1,6 +1,6 @@
-//! 🖌️ Lowpoly play app — the `app_commands!` dispatch context (`LowpolyScratch`: the session-local mesh workspace
-//! cache, the dispatch's mesh-domain selection and the render-side paint texture cache) and the artifact-level
-//! local-only transient (`LowpolyTransient`): that cache plus every window's open paint gesture — its tool statechart
+//! 🖌️ Lowpoly play app — the `app_commands!` dispatch context (`LowpolyScratch`: the dispatch's mesh-domain selection
+//! and the render-side paint textures) and the artifact-level local-only transient (`LowpolyTransient`): every window's
+//! open paint gesture — its tool statechart
 //! configuration by stable ids, the admission and base revision it opened on, and its open `ToolTransaction`'s one
 //! provisional leaf. The gesture is artifact-level rather than window-level so the SIBLING windows paint its preview
 //! too (a stroke on the UV canvas shows on the model and back), keyed by the owning window id so two windows never
@@ -11,13 +11,19 @@
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument;
-use crate::try_build_doc;
+use crate::resolve_active_object_id;
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
-use semio_s_artifact_lowpoly_lowpoly_model::composite_layer_pixels;
-use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolyObjectPatch, snapshot::LowpolySelection, snapshot::LowpolySnapshot, snapshot::LOWPOLY_PAINT_TEXTURE_SIZE};
+use semio_s_artifact_lowpoly_lowpoly_model::PixelRun;
+use semio_s_artifact_lowpoly_lowpoly_mut_paint::edit_paint_layer::EditPaintLayer;
+use semio_s_artifact_lowpoly_lowpoly_mut_geometry::splice_mesh::SpliceMesh;
+use semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshDelta;
+use protocol::os_store::one_item as store_limits;
+use semio_s_artifact_lowpoly_lowpoly_engine::{cached_texture, show_previews, shown_texture, stroke_texture};
+use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolyObjectPatch, snapshot::LowpolySelection, snapshot::LowpolySnapshot};
 use machine::Command;
 use protocol::Mutation;
-use semio_plugin::Emit;
+use semio_plugin::{Emit, Fault};
 use semio_framework_tool_machine::{GesturePhase, GestureTool, ToolAbortReason, ToolMachineRunner, ToolRefusal, ToolStep, ToolTransaction, ToolTransactionState, ToolYield};
 use std::collections::{BTreeMap, HashMap};
 use pack::snapshot::ArtifactPack;
@@ -34,11 +40,11 @@ pub fn map_kernel_err(error: semio_framework_3d::mesh::MeshKernelError) -> Strin
 /// positions mapped through the paint-texture extent (UV canvas).
 pub fn paint_uv_from_command(u: Option<f32>, v: Option<f32>, x: Option<f32>, y: Option<f32>) -> Option<(f32, f32)> {
     if let (Some(u), Some(v)) = (u, v) {
-        return Some((u, v));
+        return (u.is_finite() && v.is_finite()).then_some((u, v));
     }
-    let x = x?;
-    let y = y?;
-    let size = LOWPOLY_PAINT_TEXTURE_SIZE as f64;
+    let x = x.filter(|x| x.is_finite())?;
+    let y = y.filter(|y| y.is_finite())?;
+    let size = f64::from(semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_UV_CANVAS_EXTENT);
     let u = ((x as f64 / size) + 0.5).clamp(0.0, 1.0);
     let v = (1.0 - ((y as f64 / size) + 0.5).clamp(0.0, 1.0)).clamp(0.0, 1.0);
     Some((u as f32, v as f32))
@@ -46,8 +52,7 @@ pub fn paint_uv_from_command(u: Option<f32>, v: Option<f32>, x: Option<f32>, y: 
 
 /// 🧮️ The changed-field patch turning `before` into `after` — an internal diff-fragment type (never a mutation
 /// payload itself), consumed by `semantic_mutation_for_patch` below to pick the one real semantic mutation kind a
-/// kernel edit touched. The `mesh_workspace` content comparison lives OUTSIDE this patch (see
-/// `semantic_mutation_for_patch`'s own `before_mesh_workspace`/`after_mesh_workspace` params).
+/// kernel edit touched. A mesh change shows in the content-addressed `mesh` handle.
 pub fn object_patch_diff(before: &LowpolyObject, after: &LowpolyObject) -> LowpolyObjectPatch {
     LowpolyObjectPatch {
         name: (before.name != after.name).then(|| after.name.clone()),
@@ -57,7 +62,8 @@ pub fn object_patch_diff(before: &LowpolyObject, after: &LowpolyObject) -> Lowpo
         scale: (before.transform.scale != after.transform.scale).then_some(after.transform.scale),
         mesh: (before.mesh != after.mesh).then(|| after.mesh.clone()),
         mesh_content: (before.mesh_content != after.mesh_content).then(|| after.mesh_content.clone()),
-        mesh_state: (before.mesh_state != after.mesh_state).then(|| after.mesh_state.clone()),
+        mesh_state: (before.mesh != after.mesh).then(|| after.mesh_state.clone()),
+        texture_size: (before.texture_size != after.texture_size).then(|| after.texture_side() as u32),
     }
 }
 
@@ -87,10 +93,10 @@ fn repositioned_vertices(before: &semio_s_artifact_lowpoly_lowpoly_model::manage
     (same_topology && !(rows.is_empty() && channels.is_empty())).then_some((rows, channels))
 }
 
-/// 🎯️ Maps an `object_patch_diff` result (plus the edit's before/after `mesh_workspace` content) to the one semantic
+/// 🎯️ Maps an `object_patch_diff` result (plus the object's mesh state before and after) to the one semantic
 /// `LowpolyMutation` it represents — a kernel mesh edit changes exactly one facet per commit (name XOR smooth-shading
 /// XOR one transform axis XOR mesh), so the first populated field wins.
-pub fn semantic_mutation_for_patch(id: String, before_transform: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTransform, patch: &LowpolyObjectPatch, before_mesh_workspace: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>, after_mesh_workspace: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> Option<LowpolyMutation> {
+pub fn semantic_mutation_for_patch(id: String, before_transform: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTransform, patch: &LowpolyObjectPatch, before_mesh: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>, after_mesh: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> Option<LowpolyMutation> {
     if let Some(new_name) = &patch.name {
         return Some(LowpolyMutation::RenameObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::rename_object::RenameObject { id, new_name: new_name.clone() }));
     }
@@ -106,90 +112,58 @@ pub fn semantic_mutation_for_patch(id: String, before_transform: &semio_s_artifa
     if let Some(scale) = patch.scale.filter(|scale| *scale != before_transform.scale) {
         return Some(LowpolyMutation::ScaleObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::scale_object::ScaleObject { id, new_scale: scale }));
     }
-    if before_mesh_workspace != after_mesh_workspace {
-        if after_mesh_workspace.is_none() {
+    if before_mesh != after_mesh {
+        if after_mesh.is_none() {
             return Some(LowpolyMutation::DeleteMesh(semio_s_artifact_lowpoly_lowpoly_mut_geometry::delete_mesh::DeleteMesh { id }));
         }
-        let state=after_mesh_workspace.expect("populated typed mesh state");
-        if let Some((positions, channels)) = before_mesh_workspace.and_then(|before| repositioned_vertices(before, state)) {
-            return Some(LowpolyMutation::SetVertexPositions(semio_s_artifact_lowpoly_lowpoly_mut_geometry::set_vertex_positions::SetVertexPositions { object_id: id, positions, channels }));
+        let state=after_mesh.expect("populated typed mesh state");
+        if let Some((positions, channels)) = before_mesh.and_then(|before| repositioned_vertices(before, state)) {
+            return Some(LowpolyMutation::SetVertexPositions(semio_s_artifact_lowpoly_lowpoly_mut_geometry::set_vertex_positions::SetVertexPositions { object_id: id, positions, channels, topology: None }));
         }
-        let handle = semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&id, state);
-        return Some(LowpolyMutation::CreateMesh(semio_s_artifact_lowpoly_lowpoly_mut_geometry::create_mesh::CreateMesh { id, child_id: handle.child_id, target: handle.target, mesh_workspace: String::new(), mesh_state:Some(state.clone()) }));
+        if let Some(before) = before_mesh.filter(|_| state.estimated_bytes() > LOWPOLY_PAINT_LEAF_BYTES) {
+            return Some(LowpolyMutation::SpliceMesh(SpliceMesh { object_id: id, delta: LowpolyMeshDelta::between(before, state), base: None }));
+        }
+        let handle = patch.mesh.clone().flatten().unwrap_or_else(|| semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&id, state));
+        return Some(LowpolyMutation::CreateMesh(semio_s_artifact_lowpoly_lowpoly_mut_geometry::create_mesh::CreateMesh { id, child_id: handle.child_id, target: handle.target, mesh_workspace: String::new(), mesh_state:Some(state.clone()), base: None }));
     }
     None
 }
 
-fn encode_rgba_png(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
-    let image = semio_framework_pixels::RasterImage { width, height, pixels: pixels.to_vec() };
-    semio_framework_pixels::encode_png(&image).map_err(|error| error.to_string())
-}
-
-fn fnv1a_u64(mut hash: u64, bytes: &[u8]) -> u64 {
-    let (chunks, remainder) = bytes.as_chunks::<8>();
-    for chunk in chunks {
-        let word = u64::from_le_bytes(*chunk);
-        hash ^= word;
-        hash = hash.wrapping_mul(0x100000001b3);
-    }
-    for &byte in remainder {
-        hash ^= byte as u64;
-        hash = hash.wrapping_mul(0x100000001b3);
-    }
-    hash
-}
-
-/// 🔧️ Runs a kernel mesh edit against a compute session built from the projection + config, then returns the
-/// resulting single semantic mutation. Takes `ctx` because the compute session's live `mesh_workspace` content for a
-/// the cache.
+/// 🔧️ Runs a kernel mesh edit against a compute session that holds the ACTIVE object alone (no paint pixels, so the
+/// cost follows that one mesh, not the document), then returns the resulting single semantic mutation.
 ///
-/// 🔊️ Every refusal is an `Err` naming its cause — a session that cannot be built, an edit the kernel rejects, an
-/// active object the projection does not carry — so a command that does nothing says why. An edit that changes
-/// nothing is still `Ok(Emit::default())`.
-pub fn mesh_edit(projection: &LowpolySnapshot, config: &LowpolyConfig, ctx: &mut LowpolyScratch, edit: impl FnOnce(&mut LowpolyDocument) -> Result<(), String>) -> Result<Emit<LowpolyMutation, semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfigMutation>, String> {
-    let mut doc = try_build_doc(projection, config, ctx).map_err(|error| format!("lowpoly mesh edit: compute session refused: {error}"))?;
-    let object_id = doc.active_object_id().to_string();
-    let before = projection.objects.iter().find(|object| object.id == object_id).cloned().ok_or_else(|| format!("lowpoly mesh edit: active object {object_id} is not in the document"))?;
-    ctx.set_mesh_workspace_map(doc.mesh_workspace().clone());
-    let before_mesh_workspace = ctx.mesh_workspace(&object_id).cloned();
-    edit(&mut doc).map_err(|error| format!("lowpoly mesh edit on {object_id} (selection {:?}): {error}", doc.selection()))?;
-    doc.sync_meshes_to_snapshot().map_err(|error| format!("lowpoly mesh edit: sync meshes: {error}"))?;
-    ctx.set_mesh_workspace_map(doc.mesh_workspace().clone());
-    let after = doc.snapshot().objects.iter().find(|object| object.id == object_id).cloned().ok_or_else(|| format!("lowpoly mesh edit: active object {object_id} vanished from the edited document"))?;
-    let after_mesh_workspace = ctx.mesh_workspace(&object_id).cloned();
-    let patch = object_patch_diff(&before, &after);
-    Ok(match semantic_mutation_for_patch(object_id, &before.transform, &patch, before_mesh_workspace.as_ref(), after_mesh_workspace.as_ref()) {
-        Some(mutation) => Emit::mutations(vec![mutation]),
-        None => Emit::default(),
-    })
+/// 🔊️ Every refusal is a [`Fault`]: no active object, a session that cannot be built, an edit the kernel rejects, and
+/// an edit that changes nothing.
+pub fn mesh_edit(projection: &LowpolySnapshot, config: &LowpolyConfig, ctx: &mut LowpolyScratch, edit: impl FnOnce(&mut LowpolyDocument) -> Result<(), String>) -> Result<Emit<LowpolyMutation, semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfigMutation>, Fault> {
+    let object_id = ctx.selection_object_id().filter(|id| projection.objects.iter().any(|object| object.id == *id)).map_or_else(|| resolve_active_object_id(projection, config), str::to_string);
+    let before = projection.objects.iter().find(|object| object.id == object_id).ok_or_else(|| LowpolyFaultKind::ObjectNoneActive.fault(format!("lowpoly mesh edit: active object {object_id:?} is not in the document")))?;
+    let target = LowpolyObject { paint_layers: Vec::new(), mesh_content: String::new(), ..before.clone() };
+    let mut doc = LowpolyDocument::with_context(LowpolySnapshot { schema: projection.schema.clone(), objects: vec![target], groups: Vec::new() }, object_id.clone(), ctx.current_selection().clone())?;
+    doc.check_selection()?;
+    edit(&mut doc).map_err(|error| LowpolyFaultKind::OperationRefused.fault(format!("lowpoly mesh edit on {object_id} (selection {:?}): {error}", doc.selection())))?;
+    doc.sync_meshes_to_snapshot()?;
+    let mut after = doc.snapshot().objects.iter().find(|object| object.id == object_id).cloned().ok_or_else(|| LowpolyFaultKind::Internal.fault(format!("lowpoly mesh edit: active object {object_id} vanished from the edited document")))?;
+    after.mesh_content.clone_from(&before.mesh_content);
+    let patch = object_patch_diff(before, &after);
+    match semantic_mutation_for_patch(object_id, &before.transform, &patch, before.mesh_state.as_ref(), after.mesh_state.as_ref()) {
+        Some(mutation) => Ok(Emit::mutations(lowpoly_fit_leaves(projection, vec![mutation]))),
+        None => Err(LowpolyFaultKind::NothingChanged.fault("the edit left the object as it was")),
+    }
 }
 //#endregion 🔖️MeshEdit
 
 //#region 🔖️LowpolyScratch
-/// 🗃️ Pure render-side cache of composited paint textures (base64 PNG per object), invalidated by a fingerprint over
-/// the rendered projection's paint pixels. Never serialized.
+/// 🖌️ The dispatch context every `🎮️commands/*` handler receives: the dispatch's mesh-domain selection, the render's
+/// paint textures and the window paint gestures the transient carries, passed through untouched so a republished
+/// transient never drops an open stroke.
 #[derive(Default)]
-pub struct PaintTextureLut {
-    fingerprint: Option<u64>,
-    pub textures: HashMap<String, String>,
-}
-
-/// 🖌️ The dispatch context every `🎮️commands/*` handler receives: the session-local `mesh_workspace` cache (live
-/// persist), the dispatch's mesh-domain selection, the paint texture cache and the window paint gestures the
-/// transient carries, passed through untouched so a republished cache never drops an open stroke.
 pub struct LowpolyScratch {
-    texture_cache: PaintTextureLut,
-    mesh_workspace: HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>,
+    textures: HashMap<String, String>,
     current_selection: LowpolySelection,
     selection_object_id: Option<String>,
     selected_object_ids: Vec<String>,
     paint: BTreeMap<String, LowpolyPaintGesture>,
-}
-
-impl Default for LowpolyScratch {
-    fn default() -> Self {
-        Self { texture_cache: PaintTextureLut::default(), mesh_workspace: semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_mesh_workspace(), current_selection: LowpolySelection::default(), selection_object_id: None, selected_object_ids: Vec::new(), paint: BTreeMap::new() }
-    }
+    uv: Vec<LowpolyUvDrag>,
 }
 
 impl LowpolyScratch {
@@ -219,52 +193,50 @@ impl LowpolyScratch {
     pub fn selection_object_id(&self) -> Option<&str> {
         self.selection_object_id.as_deref()
     }
-    pub fn mesh_workspace(&self, object_id: &str) -> Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState> {
-        self.mesh_workspace.get(object_id)
-    }
 
-    /// 🕸️ A clone of the full session-local mesh-workspace cache — `LowpolyDocument::with_context`'s input.
-    pub fn mesh_workspace_map(&self) -> HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState> {
-        self.mesh_workspace.clone()
-    }
-
-    /// 🕸️ Replaces the whole session-local mesh-workspace cache after a successful edit.
-    pub fn set_mesh_workspace_map(&mut self, map: HashMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) {
-        self.mesh_workspace = map;
-    }
-
-    fn paint_fingerprint(projection: &LowpolySnapshot) -> u64 {
-        let mut hash = 0xcbf29ce484222325u64;
-        for object in &projection.objects {
-            hash = fnv1a_u64(hash, object.id.as_bytes());
-            for layer in &object.paint_layers {
-                hash = fnv1a_u64(hash, &[layer.visible as u8]);
-                hash = fnv1a_u64(hash, &layer.opacity.to_le_bytes());
-                hash = fnv1a_u64(hash, &layer.pixels);
-            }
-        }
-        hash
-    }
-
-    /// 🎨️ Composites every object's paint stack of `projection` (the document with every open paint gesture previewed)
-    /// into the texture cache, unless its pixels did not change since the last refresh.
+    /// 🎨️ Collects every object's paint texture from the render cache, open paint gestures previewed: one live stroke
+    /// on an object is stamped incrementally, anything else (a fill, two windows on one object) is applied to a copy of
+    /// that object's layers. Only changed stacks are recomposited and re-encoded.
     pub fn refresh_texture_cache(&mut self, projection: &LowpolySnapshot) {
-        let fingerprint = Self::paint_fingerprint(projection);
-        if self.texture_cache.fingerprint == Some(fingerprint) {
-            return;
-        }
-        let mut textures = HashMap::new();
+        let gestures: Vec<(&String, LowpolyMutation)> = self.paint.iter().filter_map(|(window, gesture)| Some((window, gesture.leaf().ok()?))).collect();
+        let painted = |leaf: &LowpolyMutation| match leaf {
+            LowpolyMutation::ApplyPaintStroke(stroke) => Some(stroke.object_id.clone()),
+            LowpolyMutation::EditPaintLayer(fill) => Some(fill.object_id.clone()),
+            _ => None,
+        };
+        let mut previews = HashMap::new();
+        let mut applied: Option<Vec<LowpolyObject>> = None;
         for object in &projection.objects {
-            let Ok(composite) = composite_layer_pixels(&object.paint_layers) else { continue };
-            if let Ok(png_bytes) = encode_rgba_png(&composite, LOWPOLY_PAINT_TEXTURE_SIZE as u32, LOWPOLY_PAINT_TEXTURE_SIZE as u32) {
-                textures.insert(object.id.clone(), base64_codec::base64_standard_encode(png_bytes));
+            let on_object: Vec<&(&String, LowpolyMutation)> = gestures.iter().filter(|(_, leaf)| painted(leaf).as_deref() == Some(object.id.as_str())).collect();
+            let texture = match on_object.as_slice() {
+                [] => continue,
+                [(window, LowpolyMutation::ApplyPaintStroke(stroke))] if stroke.invariant_violation().is_none() => {
+                    let chart = stroke.chart(object);
+                    object.layer_position(stroke.layer_index, stroke.layer_id.as_deref()).and_then(|layer| stroke_texture(window, object, layer, &stroke.brush(chart.as_ref())).ok())
+                }
+                _ => applied.get_or_insert_with(|| LowpolyTransient { paint: self.paint.iter().map(|(window, gesture)| LowpolyWindowPaint { window: window.clone(), gesture: gesture.clone() }).collect(), uv: Vec::new() }.paint_preview_objects(projection)).iter().find(|shown| shown.id == object.id).and_then(|shown| cached_texture(shown).ok()),
+            };
+            if let Some(texture) = texture {
+                previews.insert(object.id.clone(), texture);
             }
         }
-        self.texture_cache = PaintTextureLut { fingerprint: Some(fingerprint), textures };
+        show_previews(previews, &self.paint.keys().cloned().collect::<Vec<_>>());
+        self.textures = projection.objects.iter().filter_map(|object| Some((object.id.clone(), shown_texture(object).and_then(|texture| texture.png_base64()).ok()?.to_string()))).collect();
+    }
+
+    /// 🧵️ `window`'s open texture drag.
+    pub fn uv_drag(&self, window: &str) -> Option<&LowpolyUvDrag> {
+        self.uv.iter().find(|drag| drag.window == window)
+    }
+
+    /// 👁️ `snapshot` with every open texture drag's provisional leaf applied, `None` while no drag moves anything.
+    pub fn uv_preview(&self, snapshot: &LowpolySnapshot) -> Option<LowpolySnapshot> {
+        let leaves = self.uv.iter().filter_map(|drag| <LowpolyMutation as semio_framework_value::FromValue>::from_value(drag.leaf.clone()?).ok());
+        leaves.fold(None, |shown, leaf| protocol::apply_mutation(shown.as_ref().unwrap_or(snapshot), &leaf).map(|(next, _)| next).ok().or(shown))
     }
 
     pub fn textures(&self) -> &HashMap<String, String> {
-        &self.texture_cache.textures
+        &self.textures
     }
 }
 //#endregion 🔖️LowpolyScratch
@@ -298,15 +270,6 @@ impl LowpolyPaintGesture {
 //#endregion 🖌️PaintGesture
 
 //#region 🔖️Transient
-/// 🕸️ One object's live half-edge mesh in the transient's mesh root.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
-pub struct LowpolyMeshEntry {
-    pub object_id: String,
-    pub state: semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState,
-}
-
 /// 🪟️ One window's open paint gesture in the transient, keyed by its owning window id.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -316,37 +279,44 @@ pub struct LowpolyWindowPaint {
     pub gesture: LowpolyPaintGesture,
 }
 
-/// 🫧️ Immutable request-owned Lowpoly editing session snapshot: the live mesh bytes of every object, ordered by object id,
-/// and every window's open paint gesture, ordered by window id.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection, semio_framework_value::CanonicalJsonTree)]
+/// 🧵️ One window's open drag on the texture channel: the box, lasso or island transform of the UV window. `path` holds texture
+/// points, `corners` what a transform moves, `leaf` the provisional edit every view previews until the release commits it.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct LowpolyUvDrag {
+    pub window: String,
+    pub object_id: String,
+    pub mode: String,
+    pub path: Vec<[f32; 2]>,
+    pub corners: Vec<u32>,
+    pub leaf: Option<semio_framework_value::DslValue>,
+}
+
+/// 🫧️ Immutable request-owned Lowpoly editing session snapshot: every window's open paint gesture, ordered by window id.
+/// No document content lives here, so a publication costs the size of the open gestures, never of the meshes.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", by_value_projection)]
 pub struct LowpolyTransient {
-    pub mesh_workspace: Vec<LowpolyMeshEntry>,
     #[value(default)]
     pub paint: Vec<LowpolyWindowPaint>,
-}
-
-impl Default for LowpolyTransient {
-    fn default() -> Self {
-        Self::of_workspace(semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_mesh_workspace(), Vec::new())
-    }
+    #[value(default)]
+    pub uv: Vec<LowpolyUvDrag>,
 }
 
 impl LowpolyTransient {
-    fn of_workspace(workspace: impl IntoIterator<Item = (String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState)>, paint: Vec<LowpolyWindowPaint>) -> Self {
-        let ordered: BTreeMap<String, semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState> = workspace.into_iter().collect();
-        Self { mesh_workspace: ordered.into_iter().map(|(object_id, state)| LowpolyMeshEntry { object_id, state }).collect(), paint }
+    /// 🧵️ The texture drag `window` has in flight.
+    pub fn uv(&self, window: &str) -> Option<&LowpolyUvDrag> {
+        self.uv.iter().find(|drag| drag.window == window)
     }
 
-    #[cfg(test)]
-    pub(crate) fn with_test_workspace_bytes(bytes: usize) -> Self {
-        let mut padding = semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::empty();
-        padding.materials.push(semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshMaterial { name: "padding".into(), value: semio_framework_value::DslValue::String("x".repeat(bytes)) });
-        let mut transient = Self::default();
-        transient.mesh_workspace.push(LowpolyMeshEntry { object_id: "test-padding".into(), state: padding });
-        transient.mesh_workspace.sort_by(|left, right| left.object_id.cmp(&right.object_id));
-        transient
+    /// 🪟️ This transient with `window`'s texture drag replaced by `drag` (`None` clears it).
+    pub fn with_uv(&self, window: &str, drag: Option<LowpolyUvDrag>) -> Self {
+        let mut uv: Vec<LowpolyUvDrag> = self.uv.iter().filter(|held| held.window != window).cloned().collect();
+        uv.extend(drag);
+        uv.sort_by(|left, right| left.window.cmp(&right.window));
+        Self { paint: self.paint.clone(), uv }
     }
 
     /// 🖌️ The paint gesture `window` has in flight.
@@ -359,16 +329,32 @@ impl LowpolyTransient {
         let mut paint: Vec<LowpolyWindowPaint> = self.paint.iter().filter(|entry| entry.window != window).cloned().collect();
         paint.extend(gesture.map(|gesture| LowpolyWindowPaint { window: window.to_string(), gesture }));
         paint.sort_by(|left, right| left.window.cmp(&right.window));
-        Self { mesh_workspace: self.mesh_workspace.clone(), paint }
+        Self { paint, uv: self.uv.clone() }
     }
 
-    /// 👁️ `document` with every window's provisional paint leaf applied — the preview every window of this instance
-    /// paints, never history; `None` when no gesture is open. A leaf that does not apply is skipped.
-    pub fn paint_preview(&self, document: &LowpolySnapshot) -> Option<LowpolySnapshot> {
-        (!self.paint.is_empty()).then(|| self.paint.iter().fold(document.clone(), |state, entry| match entry.gesture.leaf() {
-            Ok(leaf) => protocol::apply_mutation(&state, &leaf).map_or(state, |(next, _)| next),
-            Err(_) => state,
-        }))
+    /// 👁️ The painted objects with every window's provisional leaf applied to their paint layers — what the textures
+    /// show, never history. Only the paint layers of objects under a gesture are copied; a leaf that does not apply is
+    /// skipped (its commit reports why).
+    pub fn paint_preview_objects(&self, document: &LowpolySnapshot) -> Vec<LowpolyObject> {
+        let mut previews: Vec<LowpolyObject> = Vec::new();
+        for entry in &self.paint {
+            let Ok(leaf) = entry.gesture.leaf() else { continue };
+            let object_id = match &leaf {
+                LowpolyMutation::ApplyPaintStroke(stroke) => &stroke.object_id,
+                LowpolyMutation::EditPaintLayer(fill) => &fill.object_id,
+                _ => continue,
+            };
+            let held = previews.iter().position(|object| &object.id == object_id);
+            let Some(object) = held.map(|index| &previews[index]).or_else(|| document.objects.iter().find(|object| &object.id == object_id)) else { continue };
+            let light = LowpolyObject { id: object.id.clone(), name: String::new(), transform: object.transform.clone(), smooth_shading: false, mesh: None, paint_layers: object.paint_layers.clone(), mesh_content: String::new(), mesh_state: None, texture_size: object.texture_size };
+            let Ok((next, _)) = protocol::apply_mutation(&LowpolySnapshot { schema: document.schema.clone(), objects: vec![light], groups: Vec::new() }, &leaf) else { continue };
+            let Some(shown) = next.objects.into_iter().next() else { continue };
+            match held {
+                Some(index) => previews[index] = shown,
+                None => previews.push(shown),
+            }
+        }
+        previews
     }
 }
 
@@ -383,7 +369,7 @@ semio_plugin::transient_root! {
     envelope: "lowpoly.transient",
     extension: "lowpoly.transient",
     retained: true,
-    fields: { mesh_workspace: Vec<LowpolyMeshEntry>, paint: Vec<LowpolyWindowPaint> },
+    fields: { paint: Vec<LowpolyWindowPaint>, uv: Vec<LowpolyUvDrag> },
 }
 
 semio_os_kernel::original_pack_value_operation_receiving!(LowpolyTransientMutation);
@@ -412,22 +398,14 @@ impl semio_framework_pack_json::ArtifactCanonicalJsonTree for LowpolyTransientMu
 semio_plugin::window_transient_transfer! { state: LowpolyTransient, mutation: LowpolyTransientMutation }
 
 impl LowpolyScratch {
-    /// 🫧️ The dispatch context rehydrated from the live transient: its mesh cache and its window paint gestures.
+    /// 🫧️ The dispatch context rehydrated from the live transient: its window paint gestures.
     pub fn from_transient(transient: &LowpolyTransient, current_selection: LowpolySelection) -> Self {
-        Self {
-            texture_cache: PaintTextureLut::default(),
-            mesh_workspace: transient.mesh_workspace.iter().map(|entry| (entry.object_id.clone(), entry.state.clone())).collect(),
-            current_selection,
-            selection_object_id: None,
-            selected_object_ids: Vec::new(),
-            paint: transient.paint.iter().map(|entry| (entry.window.clone(), entry.gesture.clone())).collect(),
-        }
+        Self { current_selection, paint: transient.paint.iter().map(|entry| (entry.window.clone(), entry.gesture.clone())).collect(), uv: transient.uv.clone(), ..Self::default() }
     }
 
-    /// 🫧️ The transient this context republishes: its (possibly updated) mesh cache and the window paint gestures it
-    /// rehydrated, untouched.
+    /// 🫧️ The transient this context republishes: the window paint gestures it rehydrated, untouched.
     pub fn transient_snapshot(&self) -> LowpolyTransient {
-        LowpolyTransient::of_workspace(self.mesh_workspace.clone(), self.paint.iter().map(|(window, gesture)| LowpolyWindowPaint { window: window.clone(), gesture: gesture.clone() }).collect())
+        LowpolyTransient { paint: self.paint.iter().map(|(window, gesture)| LowpolyWindowPaint { window: window.clone(), gesture: gesture.clone() }).collect(), uv: self.uv.clone() }
     }
 }
 //#endregion 🔖️Transient
@@ -546,24 +524,102 @@ impl machine::Host<lowpoly_tool::LowpolyTool> for LowpolyToolHost {
 }
 
 /// 🛠️ Runs one gesture through a lowpoly tool at rest as ONE transaction of `<appId>#<verb>`, its ref minted from the
-/// admission's `authoring_seed` and the host clock. `None` when the gesture yields nothing: zero trace.
-pub fn lowpoly_tool_once(verb: &str, authoring_seed: &str, leaves: Vec<LowpolyMutation>) -> Option<(protocol::TransactionRef, Vec<LowpolyMutation>)> {
-    let mut runner = ToolMachineRunner::<lowpoly_tool::LowpolyTool, LowpolyToolHost>::start(format!("{LOWPOLY_TOOL_APP_ID}#{verb}"), protocol::ActorId(authoring_seed.into()), LowpolyToolContext::default(), LowpolyToolHost).ok()?;
-    match runner.send(lowpoly_tool::Event::Once(LowpolyToolRequest { leaves }), semio_framework_tool_machine::authoring_clock(0)).ok()? {
-        ToolStep::Committed(transaction, mutations) => Some((transaction, mutations)),
-        _ => None,
+/// admission's `authoring_seed` and the host clock. A gesture with no leaf, or one the tool refuses, is a fault.
+pub fn lowpoly_tool_once(verb: &str, authoring_seed: &str, leaves: Vec<LowpolyMutation>) -> Result<(protocol::TransactionRef, Vec<LowpolyMutation>), Fault> {
+    if leaves.is_empty() {
+        return Err(LowpolyFaultKind::NothingChanged.fault(format!("lowpoly {verb}: the gesture yields no operation")));
+    }
+    let refused = |cause: String| LowpolyFaultKind::Internal.fault(format!("lowpoly {verb}: the tool machine refused the gesture: {cause}"));
+    let mut runner = ToolMachineRunner::<lowpoly_tool::LowpolyTool, LowpolyToolHost>::start(format!("{LOWPOLY_TOOL_APP_ID}#{verb}"), protocol::ActorId(authoring_seed.into()), LowpolyToolContext::default(), LowpolyToolHost).map_err(|refusal| refused(refusal.code().to_string()))?;
+    match runner.send(lowpoly_tool::Event::Once(LowpolyToolRequest { leaves }), semio_framework_tool_machine::authoring_clock(0)).map_err(|refusal| refused(refusal.code().to_string()))? {
+        ToolStep::Committed(transaction, mutations) => Ok((transaction, mutations)),
+        _ => Err(refused("it did not commit".into())),
     }
 }
 
-/// 📤️ The emission of one one-shot gesture: its committed transaction as ONE edit stamped with the ref — plain when the
-/// view carries no admission (a render or test view without command authority) — or nothing.
-pub fn lowpoly_tool_emit(verb: &str, doc: &semio_plugin::ArtifactView<'_, LowpolySnapshot>, leaves: Vec<LowpolyMutation>) -> Emit<LowpolyMutation, semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfigMutation> {
-    let seed = doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default();
-    match lowpoly_tool_once(verb, seed, leaves) {
-        Some((transaction, mutations)) if !seed.is_empty() => Emit::commit_transaction(transaction, mutations),
-        Some((_, mutations)) => Emit::mutations(mutations),
-        None => Emit::default(),
+/// 📏️ The most pixel or mesh bytes one leaf carries: half of what one operation may encode to, so its wire form and its
+/// forward and inverse rows both stay inside the store's one-item accounting.
+pub const LOWPOLY_PAINT_LEAF_BYTES: usize = store_limits::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES / 2;
+
+/// 📏️ The wire and retained cost of a run beside its pixel bytes.
+const LOWPOLY_PAINT_RUN_OVERHEAD: usize = 48;
+
+/// 🪧️ States on every mesh leaf what it was made on: the mesh a whole or sparse change replaces (each part of a split change
+/// the mesh its predecessors leave), and the topology a leaf's vertex ids were named on. A leaf that already states it keeps it.
+fn lowpoly_stamp(snapshot: &LowpolySnapshot, leaves: &mut [LowpolyMutation]) {
+    let held = |id: &str| snapshot.objects.iter().find(|object| object.id == id);
+    let topology = |id: &str| held(id).and_then(|object| object.mesh_state.as_ref()).map(semio_s_artifact_lowpoly_lowpoly_model::snapshot::mesh_topology_id);
+    let handle = |id: &str| held(id).map(|object| object.mesh.as_ref().map_or_else(String::new, |mesh| mesh.child_id.clone()));
+    let mut spliced: BTreeMap<String, (semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState, String)> = BTreeMap::new();
+    for leaf in leaves {
+        match leaf {
+            LowpolyMutation::MoveSelection(leaf) if !leaf.vertex_ids.is_empty() => leaf.topology = leaf.topology.take().or_else(|| topology(&leaf.object_id)),
+            LowpolyMutation::RotateSelection(leaf) if !leaf.vertex_ids.is_empty() => leaf.topology = leaf.topology.take().or_else(|| topology(&leaf.object_id)),
+            LowpolyMutation::ScaleSelection(leaf) if !leaf.vertex_ids.is_empty() => leaf.topology = leaf.topology.take().or_else(|| topology(&leaf.object_id)),
+            LowpolyMutation::SetVertexPositions(leaf) => leaf.topology = leaf.topology.take().or_else(|| topology(&leaf.object_id)),
+            LowpolyMutation::CreateMesh(leaf) => leaf.base = leaf.base.take().or_else(|| handle(&leaf.id)),
+            LowpolyMutation::SpliceMesh(leaf) => {
+                if !spliced.contains_key(&leaf.object_id) {
+                    if let Some((state, child)) = held(&leaf.object_id).and_then(|object| object.mesh_state.clone()).zip(handle(&leaf.object_id)) {
+                        spliced.insert(leaf.object_id.clone(), (state, child));
+                    }
+                }
+                if let Some((state, child)) = spliced.get_mut(&leaf.object_id) {
+                    leaf.base = Some(child.clone());
+                    if leaf.delta.apply(state).is_ok() {
+                        *child = semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&leaf.object_id, state).child_id;
+                    }
+                }
+            }
+            _ => {}
+        }
     }
+}
+
+/// ✂️ `leaves` with every fill and mesh change larger than one operation split into several leaves, applied in order, so
+/// neither is refused for its size, each stating what it was made on in `snapshot`.
+pub fn lowpoly_fit_leaves(snapshot: &LowpolySnapshot, leaves: Vec<LowpolyMutation>) -> Vec<LowpolyMutation> {
+    let mut fitted = Vec::with_capacity(leaves.len());
+    for leaf in leaves {
+        let fill = match leaf {
+            LowpolyMutation::EditPaintLayer(fill) => fill,
+            LowpolyMutation::SpliceMesh(splice) => {
+                fitted.extend(splice.delta.split(LOWPOLY_PAINT_LEAF_BYTES).into_iter().map(|delta| LowpolyMutation::SpliceMesh(SpliceMesh { object_id: splice.object_id.clone(), delta, base: None })));
+                continue;
+            }
+            other => {
+                fitted.push(other);
+                continue;
+            }
+        };
+        let mut part = Vec::new();
+        let mut bytes = 0;
+        for run in fill.runs {
+            let mut offset = run.offset;
+            for piece in run.bytes.chunks(LOWPOLY_PAINT_LEAF_BYTES - LOWPOLY_PAINT_RUN_OVERHEAD & !3) {
+                if bytes + piece.len() + LOWPOLY_PAINT_RUN_OVERHEAD > LOWPOLY_PAINT_LEAF_BYTES && !part.is_empty() {
+                    fitted.push(LowpolyMutation::EditPaintLayer(EditPaintLayer { object_id: fill.object_id.clone(), layer_index: fill.layer_index, runs: std::mem::take(&mut part), layer_id: fill.layer_id.clone() }));
+                    bytes = 0;
+                }
+                bytes += piece.len() + LOWPOLY_PAINT_RUN_OVERHEAD;
+                part.push(PixelRun { offset, bytes: piece.to_vec() });
+                offset += piece.len() as u32;
+            }
+        }
+        if !part.is_empty() {
+            fitted.push(LowpolyMutation::EditPaintLayer(EditPaintLayer { object_id: fill.object_id, layer_index: fill.layer_index, runs: part, layer_id: fill.layer_id }));
+        }
+    }
+    lowpoly_stamp(snapshot, &mut fitted);
+    fitted
+}
+
+/// 📤️ The emission of one one-shot gesture: its committed transaction as ONE edit stamped with the ref — plain when the
+/// view carries no admission (a render or test view without command authority).
+pub fn lowpoly_tool_emit(verb: &str, doc: &semio_plugin::ArtifactView<'_, LowpolySnapshot>, leaves: Vec<LowpolyMutation>) -> Result<Emit<LowpolyMutation, semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfigMutation>, Fault> {
+    let seed = doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default();
+    let (transaction, mutations) = lowpoly_tool_once(verb, seed, lowpoly_fit_leaves(doc.snapshot, leaves))?;
+    Ok(if seed.is_empty() { Emit::mutations(mutations) } else { Emit::commit_transaction(transaction, mutations) })
 }
 
 /// 🛠️ One window's paint tool for one dispatch, a `🛠️tool-machine` runner scoped `<appId>#paint`, started at rest or
@@ -639,12 +695,16 @@ pub struct LowpolyPaintDrive {
 }
 
 /// 🛞️ Drives `window`'s paint tool through ONE dispatch on the shared streamed-gesture runner
-/// ([`semio_framework_tool_machine::drive_gesture`]) against the gesture this transient holds for that window; a refused
-/// start or tick raises its tool-transaction fault (`toolTransaction.closed` | `toolTransaction.unclosed`).
-pub fn lowpoly_paint_drive(transient: &LowpolyTransient, window: &str, phase: GesturePhase, tick: Option<LowpolyMutation>, authoring_seed: &str, base_revision: &str) -> Result<LowpolyPaintDrive, semio_plugin::Fault> {
-    let drive = semio_framework_tool_machine::drive_gesture::<LowpolyPaintTool>(transient.paint(window), LOWPOLY_PAINT_VERB, phase, tick, authoring_seed, base_revision)
-        .map_err(|refusal| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, refusal.code(), "the paint tool refused the dispatch"))?;
-    Ok(LowpolyPaintDrive { committed: drive.committed, transient: drive.next.map(|gesture| transient.with_paint(window, gesture)) })
+/// ([`semio_framework_tool_machine::drive_gesture`]) against the gesture this transient holds for that window. A brush or
+/// eraser stroke states its intent and replays onto any base, so it is not pinned to the revision it opened on; a fill
+/// holds pixels and is. A refused start or tick is a [`LowpolyFaultKind::GestureRefused`] fault.
+pub fn lowpoly_paint_drive(snapshot: &LowpolySnapshot, transient: &LowpolyTransient, window: &str, phase: GesturePhase, tick: Option<LowpolyMutation>, authoring_seed: &str, base_revision: &str) -> Result<LowpolyPaintDrive, Fault> {
+    let held = transient.paint(window);
+    let pinned = tick.clone().or_else(|| held.and_then(|gesture| gesture.leaf().ok()));
+    let base_revision = if matches!(pinned, Some(LowpolyMutation::ApplyPaintStroke(_))) { "" } else { base_revision };
+    let drive = semio_framework_tool_machine::drive_gesture::<LowpolyPaintTool>(held, LOWPOLY_PAINT_VERB, phase, tick, authoring_seed, base_revision)
+        .map_err(|refusal| LowpolyFaultKind::GestureRefused.fault(format!("the paint tool refused the dispatch: {}", refusal.code())))?;
+    Ok(LowpolyPaintDrive { committed: drive.committed.map(|(reference, leaves)| (reference, lowpoly_fit_leaves(snapshot, leaves))), transient: drive.next.map(|gesture| transient.with_paint(window, gesture)) })
 }
 //#endregion 🛠️Tool
 
@@ -652,4 +712,8 @@ pub fn lowpoly_paint_drive(transient: &LowpolyTransient, window: &str, phase: Ge
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/⏱️bench/🦀️.rs"]
+mod bench;
 //#endregion 🧪️Tests

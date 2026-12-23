@@ -4,8 +4,8 @@
     "rowsMillimetres": [[-3007, -1999, -1, 9], [-1125, 0, 3333, 6789], [125, 1234, 2875, 4001]]
   },
   "shape": [4, 3],
-  "maximumShape": [65, 65],
-  "maximumBytes": 233504,
+  "maximumShape": [129, 129],
+  "maximumBytes": 925728,
   "origin": [5.5604, 50.5874],
   "exaggeration": 1.5,
   "expected": {

@@ -30,13 +30,18 @@ use semio_framework_2d_compute::EngineHandles;
 pub const FORMS_VIEW_APP_ID: &str = "s.forms.forms@1/*#viewer";
 #[path = "🎮️commands/🧩️set-contributions/🦀️.rs"]
 mod set_contributions;
+#[path = "🎮️commands/🧭️go-to-view-page/🦀️.rs"]
+mod go_to_view_page;
+#[path = "🚶️walkthrough/🦀️.rs"]
+pub mod walkthrough;
 #[path = "🧵️retained-commands/🦀️.rs"]
 mod retained_commands;
 
 semio_plugin::view_commands! {
-    /// 👁️ The host projection changes configuration while the document remains read-only.
+    /// 👁️ The host projection and page navigation change configuration while the document remains read-only.
     pub enum FormsViewCommand for FormsSnapshot, FormsConfig, FormsConfigMutation {
         "setContributions" as "set-contributions" => set_contributions::SetContributions,
+        "goToViewPage" as "go-to-view-page" => go_to_view_page::GoToViewPage,
     }
 }
 
@@ -85,13 +90,17 @@ impl ArtifactViewer for FormsViewer {
 
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
-        if action != "setContributions" { return Err(Fault::from("Forms viewer action is not declared")); }
-        let payload = <set_contributions::SetContributions as semio_framework_value::FromValue>::from_value(args.take().ok_or_else(|| Fault::from("Forms viewer contribution arguments are absent"))?).map_err(|error| Fault::from(error.to_string()))?;
-        Ok(FormsViewCommand::SetContributions(payload))
+        let mut arguments = || args.take().ok_or_else(|| Fault::from("Forms viewer command arguments are absent"));
+        match action {
+            "setContributions" => <set_contributions::SetContributions as semio_framework_value::FromValue>::from_value(arguments()?).map(FormsViewCommand::SetContributions),
+            "goToViewPage" => <go_to_view_page::GoToViewPage as semio_framework_value::FromValue>::from_value(arguments()?).map(FormsViewCommand::GoToViewPage),
+            _ => return Err(Fault::from("Forms viewer action is not declared")),
+        }
+        .map_err(|error| Fault::from(error.to_string()))
     }
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::ViewerApp<Self>>) -> Result<(), Fault> {
-        registry.register(retained_commands::FormsViewContributionFactory::new(registry.controller_id()))
+        registry.register(retained_commands::FormsViewCommandFactory::new(registry.controller_id()))
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::ViewerApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_framework_job::OriginalConstructionAdmission,cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -119,7 +128,7 @@ impl ArtifactViewer for FormsViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
-            try_wizard::BODY_KEY => Ok(semio_plugin::built_to_component_tree(try_wizard::render(doc.snapshot, &semio_framework::parse_contributions(&cfg.snapshot.contributions_json), view_state)?)),
+            try_wizard::BODY_KEY => Ok(semio_plugin::built_to_component_tree(try_wizard::render(doc.snapshot, cfg.snapshot, view_state)?)),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -131,6 +140,8 @@ pub fn create_forms_viewer() -> semio_plugin::AppDefinition {
     Viewer::builder(FORMS_DIALECT)
         .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("setContributions", semio_ui_locale::LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", semio_plugin::ActionKind::View).with_args([semio_plugin::ActionArgDef::text("json", semio_ui_locale::LocalizedLabel::native("Contributions", "Beiträge"))]) })
         .action_interactive_job("setContributions", semio_plugin::InteractiveJobClassification::Migrated)
+        .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("goToViewPage", semio_ui_locale::LocalizedLabel::native("Go to Page", "Zu Seite gehen"), "view", semio_plugin::ActionKind::View).with_args([semio_plugin::ActionArgDef::text("screen", semio_ui_locale::LocalizedLabel::native("Screen", "Ansicht")), semio_plugin::ActionArgDef::text("page", semio_ui_locale::LocalizedLabel::native("Part", "Teil")), semio_plugin::ActionArgDef::text("value", semio_ui_locale::LocalizedLabel::native("Jump Target", "Sprungziel"))]) })
+        .action_interactive_job("goToViewPage", semio_plugin::InteractiveJobClassification::Migrated)
         .config(FormsViewer::config_spec()).document(["semio", "forms"]).icon_id("forms").mode_def(view::definition()).default_mode_id(view::FORMS_VIEW_MODE_VIEW).window_kind_def(try_wizard::definition()).default_layout(view::layout()).build_definition()
 }
 //#endregion 🔖️Manifest

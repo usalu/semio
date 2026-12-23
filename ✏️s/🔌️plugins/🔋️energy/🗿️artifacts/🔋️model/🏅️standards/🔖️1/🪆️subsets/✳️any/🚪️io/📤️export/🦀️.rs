@@ -20,5 +20,8 @@ pub mod txt;
 #[path = "🧵️serializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
 pub mod zip;
 
+#[path = "🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🦀️.rs"]
+pub mod semio;
+
 #[path = "⚡️idf/🦀️.rs"]
 pub mod idf;

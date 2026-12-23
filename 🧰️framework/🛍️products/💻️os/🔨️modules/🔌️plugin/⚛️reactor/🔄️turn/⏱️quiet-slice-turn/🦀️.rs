@@ -35,6 +35,21 @@ pub fn archive_maintenance_slice_open<E>(
     funded()
 }
 
+/// 🚰️ Whether the turn pumps live cleanup again after `pump` pumps: never past `limit` however long the turn lasts; within it the first always runs, a waiting command or a pressured instance keeps pumping, and a funded archive load repeats while its execution slice is open.
+#[doc(hidden)]
+pub fn live_cleanup_pump_open<E>(
+    pump: usize, limit: usize, urgent: bool, cancelled: bool, yielding: bool, started_us: Option<u64>, current_us: Option<u64>, slice_us: u64,
+    funded: impl FnOnce() -> Result<bool, E>,
+) -> Result<bool, E> {
+    if pump >= limit {
+        return Ok(false);
+    }
+    if pump == 0 || urgent {
+        return Ok(true);
+    }
+    archive_maintenance_slice_open(cancelled, yielding, started_us, current_us, slice_us, funded)
+}
+
 #[derive(Clone, Copy)]
 #[doc(hidden)]
 pub enum OpeningPacing {

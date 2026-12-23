@@ -1,7 +1,10 @@
-/** ↩️ rewriting remove-rule-layout-point/↩️inverse — mirror of the BASE-lookup restore inverse. */
-import type { RemoveRuleLayoutPoint } from "../🟦️.ts";
-import type { ChangeRuleLayoutPoint, LayoutPoint } from "../../📐️change-rule-layout-point/🟦️.ts";
+/** 🚯️ Concrete mutations of `remove-rule-layout-point` built from the base, replayed in reverse order. */
+import type {RemoveRuleLayoutPoint} from "../🟦️.ts";
+import { diff } from "../🔺️diff/🟦️.ts";
+import type { RewritingArtifact } from "../../../🟦️.ts";
+import type { RewriteRuleMutation } from "../../🟦️.ts";
 
-export function inverse(payload: RemoveRuleLayoutPoint, basePoint: LayoutPoint | undefined): ChangeRuleLayoutPoint[] {
-  return basePoint === undefined ? [] : [{ key: payload.key, newPoint: basePoint }];
+export function inverse(payload: RemoveRuleLayoutPoint, base: RewritingArtifact): RewriteRuleMutation[] {
+  if (diff(payload, base).status !== "applied") return [];
+  return [{ mutation: "changeRuleLayoutPoint", key: payload.key, newPoint: base.ruleLayout[payload.key]! }];
 }

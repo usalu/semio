@@ -9,4 +9,6 @@ message LowpolySnapshot {
   string schema = 1;
   // @state artifact
   repeated semio.s.lowpoly.lowpoly.artifact.LowpolyObject objects = 2;
+  // @state artifact
+  repeated semio.s.lowpoly.lowpoly.artifact.LowpolyGroup groups = 3;
 }

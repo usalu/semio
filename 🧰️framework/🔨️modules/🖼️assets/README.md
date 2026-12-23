@@ -17,6 +17,7 @@ Add or edit SVGs under `🔣️icons/`, then run the assets build dashboard comm
 - `anchor`
 - `animate`
 - `app-window`
+- `arc`
 - `architect`
 - `architect-graph`
 - `archive`
@@ -283,6 +284,7 @@ Add or edit SVGs under `🔣️icons/`, then run the assets build dashboard comm
 - `smile`
 - `sofa`
 - `sparkles`
+- `spiral`
 - `spline`
 - `split`
 - `square`
@@ -292,6 +294,7 @@ Add or edit SVGs under `🔣️icons/`, then run the assets build dashboard comm
 - `square-arrow-up-right`
 - `square-dashed`
 - `square-dashed-mouse-pointer`
+- `star`
 - `sticky-note`
 - `sun`
 - `table`

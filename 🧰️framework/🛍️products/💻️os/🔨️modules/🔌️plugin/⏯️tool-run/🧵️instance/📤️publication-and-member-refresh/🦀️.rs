@@ -3,6 +3,11 @@
 use super::*;
 use semio_framework::Fault;
 
+/// 📐️ What one step of a run's publication takes from a turn: a page of bytes, raised where a single indivisible owner needs more.
+const RUN_PUBLICATION_SHARE: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 32, maximum_copy_bytes: 512 << 10, maximum_capacity_bytes: 8 << 20, maximum_release_bytes: 512 << 10, maximum_depth: 4_096 };
+/// ⛽️ The work every publication step is funded with beyond its own quote: it pays the reply handoff of the quoted step and the small steps that follow it.
+const RUN_PUBLICATION_WORK: u64 = 64 << 10;
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> ToolRunCtx<'ctx, A, M, X> {
     pub(super) fn reject_tool_run_publication(&mut self, run: u64, generation: u32) -> Result<(), Fault> {
         let Some(entry) = selected_entry_mut!(self.tool_runs) else { return Ok(()) };
@@ -29,18 +34,35 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if !finalize.ingress.actor_ready(){let turn=finalize.ingress.admit_actor(&entry.actor,grant);semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(())}
             if finalize.ingress.transaction.is_none(){let clock=semio_framework_tool_machine::authoring_clock(run);if let Some(p)=finalize.ingress.admit_transaction(&entry.actor,&clock,self.app.instance_id().await,&entry.tool_id,grant)?{cx.consume_retained(p)?;cx.consume_fuel(p.copied_items as u64);}return Ok(())}
             let mut group=[0;32];let group=entry.identity.id.group_id_into(&mut group);
+            let payload=entry.operations.wire_bytes();entry.saving=Some(ToolRunSaving{payload,operations:entry.provisional.len() as u64,completed:0,total:payload.saturating_mul(4)});
             let admitted=self.stores.store.admit_apply_batch(cx.operation(),entry.base_generation,self.stores.store.content_revision(),&mut finalize.ingress.actor,&mut entry.provisional,HistoryLane::Document,self.stores.artifact_one_item_factory.as_ref(),&mut finalize.ingress.transaction,None,Some(group),true,grant);
             match admitted{Ok(Some((publication,p)))=>{finalize.publication=Some(publication);cx.consume_retained(p)?;cx.consume_fuel(p.copied_items as u64);},Ok(None)=>{},Err(error)=>return Err(error.into())}return Ok(())
         }
-        if !self.ingest.reclaim_document_snapshot_read_returns(&*self.stores).map_err(semio_framework_job::OriginalTurnFailure::from)?{return Ok(())}
+        if !self.ingest.reclaim_document_snapshot_read_returns(&mut *self.stores,&mut *self.interaction,cx)?{return Ok(())}
         let entry=selected_entry_required!(self.tool_runs,"publication advance")?;
         let publication=entry.finalize.as_mut().and_then(|finalize|finalize.publication.as_mut()).ok_or_else(||tool_run_slot_lost("publication advance owner"))?;
         let mut out=None;let mut stepped=None;
         let turn_ceiling = cx.original_turn_ceiling().0;
-        if !cx.with_native_receiving(&mut out, |native, issued| {
+        let untouched = cx.fuel_turn_untouched();
+        let floor = publication.receiving_floor(RUN_PUBLICATION_SHARE.maximum_copy_bytes)?;
+        let mut offered = None;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(turn_ceiling, floor) {
+            return Err(ValueError::new(ValueRefusalKind::WorkLimit, format!("original ToolRun publication needs {floor:?} at once, but no turn grants more than {turn_ceiling:?}")).into());
+        }
+        let available = cx.retained_grant();
+        let share = RetainedCloneGrant {
+            maximum_items: available.maximum_items.min(RUN_PUBLICATION_SHARE.maximum_items),
+            maximum_copy_bytes: available.maximum_copy_bytes.min(RUN_PUBLICATION_SHARE.maximum_copy_bytes).max(floor.copy_bytes),
+            maximum_capacity_bytes: available.maximum_capacity_bytes.min(RUN_PUBLICATION_SHARE.maximum_capacity_bytes).max(floor.capacity_bytes),
+            maximum_release_bytes: available.maximum_release_bytes.min(RUN_PUBLICATION_SHARE.maximum_release_bytes).max(floor.release_bytes),
+            maximum_depth: available.maximum_depth.min(RUN_PUBLICATION_SHARE.maximum_depth),
+        };
+        let work = publication.receiving_work(RUN_PUBLICATION_SHARE.maximum_copy_bytes, share)?.saturating_add(RUN_PUBLICATION_WORK);
+        if !cx.with_native_receiving_exact(&mut out, (share, work), |native, issued| {
+            offered = Some((issued, work));
             let grant = store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(issued);
             stepped = Some(self.stores.store.advance_apply_batch_with_turn_ceiling(
-                publication, issued.maximum_copy_bytes, grant, turn_ceiling, native,
+                publication, RUN_PUBLICATION_SHARE.maximum_copy_bytes.min(issued.maximum_copy_bytes), grant, turn_ceiling, native,
             ));
             Ok(())
         })? { return Ok(()); }
@@ -48,6 +70,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if outcome.source_refusal.is_some()||outcome.call.is_err(){return Err(semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::NativeSource(outcome)))}
         let result=stepped.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original ToolRun publication receiving step vanished"))?;
         cx.consume_fuel(publication.last_turn_work());
+        let mut moved=false;
+        if let Some(saving)=entry.saving.as_mut(){
+            let(completed,total)=publication.saving_progress(saving.payload,saving.operations);
+            let percent=|done:u64|u128::from(done)*100/u128::from(total.max(1));
+            moved=percent(completed)>percent(saving.completed);
+            saving.completed=saving.completed.max(completed);
+        }
         use store::os_store::one_item_publication::ArtifactStoreOneItemAdvance as Advance;
         match result{
             Ok(Advance::Published(..)|Advance::AwaitingAck(_))=>{
@@ -67,10 +96,28 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 cx.consume_retained(p.checked_add(RetainedCloneProgress{copied_bytes:coordination,..Default::default()})?)?;cx.consume_fuel(1);
                 let finalize=entry.finalize.as_mut().ok_or_else(||tool_run_slot_lost("publication acknowledgement owner"))?;finalize.published=true;finalize.phase=ToolRunFinalizePhase::Closing;self.mark_tool_run_document_dirty();
             },
+            Ok(Advance::PreparationRefused)=>{
+                let reason=publication.fault().map(str::to_owned).unwrap_or_else(||format!("{:?}",publication.receiving_preparation_refusal()));
+                return Err(ValueError::new(ValueRefusalKind::UnsupportedOwner,format!("original ToolRun publication preparation was refused: {reason}")).into())
+            }
+            Ok(Advance::Blocked) if semio_framework_job::runtime_diagnostics_enabled() => {
+                static SEEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let seen = SEEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if seen < 3 || seen.is_multiple_of(1000) {
+                    eprintln!("batch publication blocked in a run #{seen}: untouched {untouched} fuel {} floor {floor:?} offered {offered:?} wait {}", cx.fuel_remaining(), publication.commit_wait(offered.map_or_else(Default::default, |(issued, _)| issued)));
+                }
+            }
+            Ok(Advance::Blocked) if untouched => {
+                if let Some((witness, demand)) = publication.digest_wait() {
+                    return Err(ValueError::new(ValueRefusalKind::WorkLimit, format!("original ToolRun publication digest does not move in a fresh turn: witness {witness:?}, demand {demand:?}, turn {turn_ceiling:?}")).into());
+                }
+            }
             Err(store::os_vcs::VcsError::InverseRefused(error))=>return Err(error.into()),
             Err(error)=>return Err(error.into_fault().into()),
             _=>{},
-        }Ok(())
+        }
+        if moved{self.mark_tool_run_ui_dirty();}
+        Ok(())
     }
 
     /// 🎨️ The finalize SUCCEEDED, so the provisional ops are released — but the run's payload is

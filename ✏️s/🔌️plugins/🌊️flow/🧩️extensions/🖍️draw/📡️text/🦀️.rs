@@ -20,7 +20,7 @@ pub use contiguous::WireMaterialize;
 #[path = "🧑️owner/🦀️.rs"]
 mod owner;
 pub use owner::TextExtensionResources;
-use flow_extension_sdk::{DrawingTextDecimal, DrawingTextTransferOutput};
+use flow_extension_sdk::{DrawingTextDecimal, DrawingTextTransferOutput, LineCap, LineJoin, StrokeDash};
 use semio_framework_job::{OriginalDomainProjection, OriginalDomainView as View};
 use semio_framework_pack_json::{ArtifactCanonicalJsonTree as Tree, ArtifactCanonicalJsonNode as Node, ArtifactCanonicalJsonText as Text};
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedAllocationEffect, RetainedCloneProgress, RetainedWorkOutcome, RetirementDemand};
@@ -158,11 +158,19 @@ impl TextBindingDecode {
 }
 
 #[derive(semio_framework_value::RetireOwned)]
-pub struct TextStroke { pub color: [f64; 4], pub width: f64 }
+pub struct TextStroke { pub cap: &'static str, pub color: [f64; 4], pub dash: TextDash, pub join: &'static str, pub width: f64 }
 impl Tree for TextStroke {
-    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Object(4)) }
-    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> { ["cap", "color", "join", "width"].get(ordinal).copied().map(Text::from).ok_or_else(invalid) }
-    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> { match ordinal { 0 => Ok(&"butt"), 1 => Ok(&self.color), 2 => Ok(&"miter"), 3 => Ok(&self.width), _ => Err(invalid()) } }
+    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Object(5)) }
+    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> { ["cap", "color", "dash", "join", "width"].get(ordinal).copied().map(Text::from).ok_or_else(invalid) }
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> { match ordinal { 0 => Ok(&self.cap), 1 => Ok(&self.color), 2 => Ok(&self.dash), 3 => Ok(&self.join), 4 => Ok(&self.width), _ => Err(invalid()) } }
+}
+
+/// ➖️ The dash and gap lengths of a text outline, written as a JSON array.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct TextDash(pub StrokeDash);
+impl Tree for TextDash {
+    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Array(self.0.lengths().len())) }
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> { self.0.lengths().get(ordinal).map(|length| length as &dyn Tree).ok_or_else(invalid) }
 }
 
 #[derive(semio_framework_value::RetireOwned)]
@@ -205,7 +213,7 @@ impl TextReply {
             let binding = binding.take().unwrap();
             let source = source.take().unwrap();
             let view = source.view;
-            *output = Some(Self { binding, owner: Decimal(owner.take().unwrap()), epoch: Decimal(epoch.take().unwrap()), text: TextReplyBody { content: source.content, family: view.family.as_str(), x: view.x, y: view.y, size: view.size, transform: view.transform, opacity: view.opacity, fill: view.fill, stroke: view.stroke.map(|stroke| TextStroke { color: stroke.color, width: stroke.width }) } });
+            *output = Some(Self { binding, owner: Decimal(owner.take().unwrap()), epoch: Decimal(epoch.take().unwrap()), text: TextReplyBody { content: source.content, family: view.family.as_str(), x: view.x, y: view.y, size: view.size, transform: view.transform, opacity: view.opacity, fill: view.fill, stroke: view.stroke.map(|stroke| TextStroke { cap: match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" }, color: stroke.color, dash: TextDash(stroke.dash), join: match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" }, width: stroke.width }) } });
             Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
         })();
         RetainedWorkOutcome { result, work: effect.performed_since(before).expect("text reply admission receipt") }

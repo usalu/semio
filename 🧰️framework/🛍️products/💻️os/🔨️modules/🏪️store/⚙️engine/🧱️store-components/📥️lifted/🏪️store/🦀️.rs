@@ -43,7 +43,6 @@ use semio_os_store_text_io::ArtifactStoreSnapshot;
 use crate::lifted_document_materialize::{EMPTY_CHECKPOINT_MESSAGE, now_iso};
 use semio_os_store_initialization_runtime::lifted_document_materialize::now_ms;
 use crate::lifted_document_materialize::uncommitted_edit_ids;
-use semio_os_store_text_io::text_format::print_document_pack;
 use semio_os_store_text_io::text_format::mutation_ids;
 use semio_os_store_ledger::{ArtifactEditMessageLedger, fold_envelope_history, fold_event_log};
 use semio_os_store_ledger::{ARTIFACT_EDIT_MESSAGE_ID_BYTES, ARTIFACT_EDIT_MESSAGE_INDEX_CAPACITY, ArtifactStoreHistoryCommitReservation, CursorRevisionAccumulator, ColdReplayProjection, StackMirrorDirt, edit_timestamp, envelope_viewer_head, operation_semantic_kind, retire_replayed_projection, retire_scratch_operations};
@@ -82,7 +81,7 @@ pub use store_component_structs::{StoreCursor, StoreLog, StoreMintToken, StoreOw
 
 #[path = "📒️store-log-operations/🦀️.rs"]
 mod store_log_operations;
-pub use store_log_operations::RetainedTransitionKeySearch;
+pub use store_log_operations::{CheckoutRelease, RetainedTransitionKeySearch};
 
 #[path = "🏗️store-owners-retained-reads-and-retirements/🦀️.rs"]
 mod store_owners_retained_reads_and_retirements;

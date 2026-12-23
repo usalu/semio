@@ -228,6 +228,7 @@ pub fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecord, prop
                 let declared = std::mem::take(&mut scene.lanes);
                 merge_scene_lanes(document, record, &mut scene, &declared, |key| ui_scene::Paint2dSceneLane::from_body_key(key).map(ui_scene::Paint2dSceneLane::name));
                 scene.lanes = declared;
+                receive_paint(document, record, surface, &mut scene);
                 node.paint_2d = Some(scene);
             }
         }

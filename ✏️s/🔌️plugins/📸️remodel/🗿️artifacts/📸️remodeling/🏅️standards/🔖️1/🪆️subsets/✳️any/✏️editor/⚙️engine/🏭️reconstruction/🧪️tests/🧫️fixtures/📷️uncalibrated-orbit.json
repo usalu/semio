@@ -1,0 +1,9 @@
+{
+  "schema": "remodeling.reconstruction.uncalibrated-orbit.v1",
+  "document": "synthetic-orbit",
+  "frames": 33,
+  "residentFrames": 6,
+  "parameters": "document defaults",
+  "calibration": "none",
+  "expected": { "minDensePoints": 2000, "minTriangles": 200, "minExtentOverSparseExtent": 0.6, "maxExtentOverSparseExtent": 1.6 }
+}

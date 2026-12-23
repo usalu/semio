@@ -123,6 +123,16 @@ pub mod standards {
                     #[path = "."]
                     pub mod mutations {
                         #[path = "."]
+                        pub mod change_expression {
+                            #[path = "../../../../../../➗️equation/🧬️schema/🧬️mutations/🌳️change-expression/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../../../➗️equation/🧬️schema/🧬️mutations/🌳️change-expression/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../../../➗️equation/🧬️schema/🧬️mutations/🌳️change-expression/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_coefficient {
                             #[path = "../../../../../../➗️equation/🧬️schema/🧬️mutations/🎚️change/🦀️.rs"]
                             mod component;

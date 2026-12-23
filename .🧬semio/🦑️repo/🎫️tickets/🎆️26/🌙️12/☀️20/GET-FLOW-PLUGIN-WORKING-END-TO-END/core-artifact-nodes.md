@@ -61,11 +61,10 @@ Pure, schema first, JSON values: node ports from descriptors, reference values, 
 - `list` entries: `{artifact: <reference, pin "live">, name, writable}`.
 - `write` entry for `update`: the applied payload is `{...inputs, mutation}`, the JSON of the target document's mutation enum (`tag = "mutation"`, camelCase).
 - One transaction **per mutation id** (transaction id = mutation id, tool `os.artifact`), not one per run; each is undoable by itself. A repeated id answers `duplicate: true`. Two collaborators sending the same id before they have synced can still produce two events.
-- Browser host: open documents and the documents of the local catalog (space id `local`) are listed, read, watched, updated and described; a closed one is first opened in the background. Closed artifacts of a hub space that are not in the local catalog answer `unavailable` / `closed`.
+- Browser host: open documents and the documents of the local catalog (space id `local`) are listed, read, watched, updated and described; a closed one is first opened in the background. Closed artifacts of a hub space are opened in a hub session (below).
 - `create` makes a kept local document of the kind (needs a data folder, else `unavailable` / `no-data-folder`; unknown kind `unavailable` / `kind`). The answer carries the new `artifactId`; a repeated `mutationId` answers it again with `duplicate: true` (remembered on this device only). Optional `mutation` + `inputs` are its initial content.
 - One `update` applied by two collaborators before they sync is one event: the edit a requested transaction records is named `os.artifact/<mutationId>` on every replica.
-- Native host: the answerer exists, no port is installed (`unavailable`).
-- Native host: same schema and fixtures, no concrete port yet, so a permitted request answers `unavailable`.
+- Native host: the port exists, the shell lends it no bridge yet, so a permitted request answers `unavailable`.
 - Wiring items 1, 2 and 5 of the list above are done in the browser; item 6 is answered as described here.
 
 
@@ -110,95 +109,36 @@ Capability: `artifact-read` for `artifact`, `artifact-write` (the right to creat
 - The Flow create node asks `kinds` next to `list` and offers exactly that answer, so an empty space offers every creatable kind.
 - Closed documents are listed from the local catalog alone: kind and writability come from the surface id (`<dialect>#<role>`). The plugin loads only when the document is read, described or written.
 
-## Native port (design, no code yet; write after the shell crate compiles)
+## Hub sessions, native port and composed children (2026-12-23, night)
 
-`E` = `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements`, `W` = `E/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging`, `X` = `🔨️modules/🔌️plugin/🗿️artifact-access`.
+### Closed artifacts of a hub space
 
-### 1. Answerer (`X/🦀️.rs`, `X/🧪️tests/🦀️.rs`)
+- `write` rows of an update carry `spaceId` and `kind`. `read`, `describe` and `write` accept `progress: true`; the host then sends `{progress: {done, total, phase: "opening"}}` while it opens a session. A refusal carries `error.reason`, a write row `reason`: `offline`, `signed-out`, `session`, `program`, `kind`, `closed`, `no-data-folder`, `archive`.
+- A closed hub artifact is opened as a background program with a hub document session (the same `openDocument` route the space index uses, `predecessorClientInstanceId: null`, so it never takes over a session the person holds). A space known to be read-only opens the viewer, and a write then answers `missing-right`.
+- Release: a hub session is held only by a running request or a watch, and until the hub has acknowledged every change made through it. Then it is closed at once. Local background programs keep the resident limit of 4.
+- Cancel: `unwatch` of a read and `cancel` of a write abort an opening; the late session is released; a withdrawn read answers nothing. Watches of a requester that no longer runs are swept (`sweepArtifactWatchesV1`).
+- Short connection loss: an `offline` opening is retried after 0.5, 1, 2 and 4 s. A change made through an open session is in the program's log and the worker's queue at once; `publish` waits up to 5 s for the hub and the answer is "applied" either way, with the session held until the acknowledgement.
+- Idempotency: the mutation id is the transaction id, as before. A retry answers `duplicate: true`.
+- Flow: the node shows "Opening the artifact — cancel" or "Opening to write n/m — cancel", and the refusal text names the reason (English and German). "Load artifacts" starts the watches again.
 
-The port becomes async and is used generically, never as `dyn`; answers leave at once through `reply`, so progress is visible.
+### Composed documents (child leaves)
 
-```rust
-pub trait ArtifactAccessPortV1 {
-    async fn kinds(&mut self) -> Result<DslValue, ArtifactRefusalV1>;
-    async fn list(&mut self, space_id: Option<&str>) -> Result<DslValue, ArtifactRefusalV1>;
-    async fn describe(&mut self, artifact: Option<&DslValue>, kind: Option<&str>) -> Result<DslValue, ArtifactRefusalV1>;
-    async fn read(&mut self, artifact: &DslValue, watch: Option<&str>, action: &str, request_id: &str) -> Result<DslValue, ArtifactRefusalV1>;
-    fn stop(&mut self, key: &str);
-    fn may_write(&mut self, write: &DslValue) -> bool;
-    async fn write(&mut self, write: &DslValue) -> DslValue;
-}
-pub async fn answer_artifact_request_v1<P: ArtifactAccessPortV1>(payload: &[u8], owner: &str, capabilities: &[String], port: Option<&mut P>, reply: &mut impl FnMut(ArtifactReplyV1) -> bool, cancelled: &impl Fn(&str) -> bool)
-```
+- Address of a child: its slot, or `slot:childId` when the slot holds several.
+- `describe` lists each child's snapshot members, creatable members and mutations as `<address>/<name>`. `read` content gets the same member names beside the parent's own. A flow therefore offers `content/set-node-param` and can open `content/nodes`. Nothing on the Flow side is special to `s.flow.flow`.
+- The read revision is extended by a digest of the children, so watches fire on a child-only change.
+- Write: a value transaction whose `mutation` is `<address>/<kind>` becomes one `ChildEmit`, committed as a group under the mutation id. It carries the transaction reference (one undo step, same edit name on every replica), and a member log that already holds the id answers `transaction.already-applied`.
+- `ReferenceSpaceMember` gained `mutation_vocabulary`, `op_of_payload` and `holds_transaction` (blanket impl, `NoMembers`, both member macros, the test double).
+- Only direct children. A pinned (checkpoint) read carries no child members.
 
-`write` takes one entry and answers its row; the answerer loops, checks `cancelled(key)` before each, and sends progress after each.
+### Native port
 
-### 2. Program bridge (`E/🌉️ProgramBridge/🎯️targets/🧊️wgpu`)
+- New crate `semio-os-artifact-access` (`🔌️plugin/🗿️artifact-access`): the answerer, now async and answering through a callback, and `port` (`NativeArtifactPortV1<B: ArtifactBridgeV1>`), a port of the browser port with the same shared fixtures. Releases that the browser does on events happen on `trim()`, watch updates on `changes()`, dead requesters on `release_owners()`.
+- Not done: `ArtifactBridgeV1` for the wgpu shell (the `ProgramBridgeEntry` methods `read_decoded_state` and `prepare_owner_transaction`, the split of the kept-open and native-save paths, the drain queue). The shell passes no port, so a native request still answers `unavailable`.
 
-New `ProgramBridgeEntry` methods (`🌉️program-bridge-entry/🦀️.rs`), each with a `Wasm` arm in `🧳️wasm-program-exchange` and a `Js` arm calling the existing handle function:
+### Not done
 
-```rust
-pub async fn read_decoded_state(&self, instance: u32, query: &[u8]) -> Result<Vec<u8>, ProgramFault>;            // AppCommand::ReadState -> AppFrame::State; Js "readDecodedState"
-pub async fn prepare_owner_transaction(&self, instance: u32, txn: &str, mutation_id: &str, payload: &[u8]) -> Result<Vec<u8>, ProgramFault>; // TransactionPrepare with mutation_id/payload, empty plan; answers the rejection bytes; Js "transactionPrepare"
-```
-
-Commit and rollback reuse `transaction_turn`. A `plugin_artifact_create_activations()` table joins `plugin_artifact_kind_activations()`, generated from the `on-artifact-create:` catalog rows.
-
-### 3. Port (`W/🗿️artifact-access-port/🦀️.rs`, its own crate or a module of the shell crate)
-
-A port of `🏛️ShellHost/🗿️artifact-access-port/🟦️.ts`, tested first against that folder's `🧫️fixtures/🔣️.json` with a fake bridge.
-
-```rust
-pub struct ArtifactInstanceV1 { pub plugin_id: String, pub instance: u32, pub app_id: String, pub kind: String, pub name: String, pub space_id: String, pub writable: bool }
-pub struct ArtifactClosedV1 { pub document_id: String, pub kind: String, pub name: String, pub space_id: String, pub writable: bool }
-pub struct ArtifactWatchV1 { pub instance: ArtifactInstanceV1, pub artifact: DslValue, pub revision: u64, pub action: String, pub request_id: String }
-#[derive(Default)]
-pub struct ArtifactAccessStateV1 { resident: Vec<(String, ArtifactInstanceV1, bool)>, watches: BTreeMap<String, ArtifactWatchV1>, cancelled: BTreeSet<String> }
-pub trait ArtifactBridgeV1 {
-    fn instances(&self) -> Vec<ArtifactInstanceV1>;
-    fn closed(&self) -> Vec<ArtifactClosedV1>;
-    fn creatable(&self) -> Vec<String>;
-    fn title(&self, kind: &str) -> String;
-    async fn open(&mut self, document_id: &str) -> Result<ArtifactInstanceV1, &'static str>;
-    async fn spawn(&mut self, kind: &str, name: &str) -> Result<ArtifactInstanceV1, &'static str>;
-    async fn keep(&mut self, instance: &ArtifactInstanceV1) -> Result<(), String>;
-    async fn release(&mut self, instance: &ArtifactInstanceV1);
-    async fn identity(&self, instance: &ArtifactInstanceV1) -> Option<(String, u64)>;
-    async fn content(&self, instance: &ArtifactInstanceV1, checkpoint: Option<&str>) -> Result<DslValue, String>;
-    async fn description(&self, instance: &ArtifactInstanceV1) -> Result<DslValue, String>;
-    async fn claim(&mut self, instance: &ArtifactInstanceV1, document_id: &str) -> Option<String>;
-    async fn apply(&mut self, instance: &ArtifactInstanceV1, txn: &str, mutation: &DslValue) -> Option<String>;
-    async fn publish(&mut self, instance: &ArtifactInstanceV1) -> Result<(), String>;
-}
-```
-
-`release` also serves as `discard`. SHA-256 for the create identity comes from the framework's own digest.
-
-### 4. Shell bridge (`ArtifactBridgeV1 for ShellState`)
-
-| Method | Call site |
-|---|---|
-| `instances` | `self.docs.session`, the app sessions of `self.windows`, the port's `resident` |
-| `closed` | `local_catalog_read()` (`W/⏪️history/📎️local-folders`, to be `pub`); kind and `writable` from `surface.app_id` (`<dialect>#<role>`); no install |
-| `creatable`, `spawn` | manifests of `self.plugins.plugins` plus the create table; `self.plugins.install_plugin`, then `ProgramBridgeEntry::create_app`; data folder = `native_local_documents()` |
-| `open` | `install_plugin`, then the folder-archive reopen of `open_kept_file` (`🗂️kept-open.rs`) into a fresh instance that is not mounted in a window |
-| `keep` | `read_app_document_archive`, the folder writer of `finish_native_open`, `record_local_document` |
-| `release` | `destroy_app` |
-| `identity` / `content` / `description` | `read_app_document_identity`, `read_decoded_state` with `{"part":"document"}`, `{"part":"schema","kind":…}` |
-| `claim` / `apply` | `prepare_owner_transaction`, `transaction_turn` Commit or Rollback |
-| `publish` | archive write as in `keep`, then `refresh_history_snapshot` when the instance is the mounted one |
-
-`open` and `keep` are the two that need the shell crate to compile: the kept-open and native-save paths mount into a window today and must be split into "load or write" and "mount".
-
-### 5. Drain (`W`)
-
-- `⚙️settings-and-dock-persistence/🦀️.rs`, the `PublishEvent` arm: replace the call by a push to `self.plugins.pending_artifact_requests: Vec<PendingArtifactRequest { controller_id: String, owner: Option<(String, u32)>, payload: Vec<u8> }>`; a `cancel` request inserts into `cancelled` right there, so it overtakes a running write.
-- `🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs` `drain_deferred_actions`: take the queue next to `pending_extension_invocations`, await the answerer, push each reply onto `settle.deferred_actions` (`push_owned` with the owner); include the queue in both `parked` tests.
-- After the round: for each watch compare `identity` with `revision` and reply with a new snapshot; drop watches and `cancelled` entries of closed instances.
-
-### Order
-
-1. Answerer signature and its tests. 2. Bridge methods and the create table. 3. Port against the shared fixtures. 4. `ShellState` bridge: `closed`, `creatable`, `identity`, `content`, `description`, `apply`; then `spawn`, `claim`, `keep`, `open`, `release`. 5. Drain and watches. 6. Delete the `None` call and the two "Native host: no port" lines above.
+- `list` does not offer closed artifacts of a hub space; a flow reaches one through a reference picked while it was open.
+- Nothing ran live: no component was described or started.
 
 ## Row 13 follow-up (2026-12-23)
 

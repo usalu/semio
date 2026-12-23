@@ -1,0 +1,144 @@
+{
+  "model": {
+    "nodes": [
+      {
+        "id": "n1",
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      {
+        "id": "n2",
+        "x": 4.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    ],
+    "elements": [
+      {
+        "kind": "frame",
+        "id": "e1",
+        "start": "n1",
+        "end": "n2",
+        "materialId": "m1",
+        "sectionId": "s1",
+        "roll": 0.0
+      }
+    ],
+    "materials": [
+      {
+        "id": "m1",
+        "name": "S235",
+        "e": 210000000000.0,
+        "nu": 0.3,
+        "rho": 7850.0,
+        "g": 81000000000.0
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "name": "IPE300",
+        "area": 0.00538,
+        "iy": 8.36e-05,
+        "iz": 8.36e-05,
+        "j": 2e-07
+      }
+    ],
+    "supports": [
+      {
+        "id": "sup1",
+        "nodeId": "n1",
+        "fixed": [
+          "Tx",
+          "Ty",
+          "Tz",
+          "Rx",
+          "Ry",
+          "Rz"
+        ]
+      }
+    ],
+    "loadCases": [
+      {
+        "id": "lc1",
+        "name": "dead",
+        "selfWeight": false,
+        "loads": [
+          {
+            "kind": "nodal",
+            "id": "l1",
+            "nodeId": "n2",
+            "dof": "Tz",
+            "value": -12000.0
+          }
+        ]
+      }
+    ],
+    "combinations": [
+      {
+        "id": "c1",
+        "name": "ULS",
+        "terms": [
+          {
+            "caseId": "lc1",
+            "factor": 2.0
+          }
+        ]
+      }
+    ],
+    "analysis": {
+      "modalCount": 1,
+      "bucklingCount": 1,
+      "deformationScale": 50.0
+    },
+    "solids": []
+  },
+  "expected": {
+    "tables": {
+      "nodes": 2,
+      "elements": 1,
+      "materials": 1,
+      "sections": 1,
+      "supports": 1,
+      "loadCases": 1,
+      "loads": 1,
+      "combinations": 1
+    },
+    "results": {
+      "displacementRows": 4,
+      "tipDisplacement": -0.014581909318751423,
+      "supportForce": {
+        "lc1": 12000.0,
+        "c1": 24000.0
+      },
+      "dof": "Tz"
+    },
+    "lines": [
+      [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          4.0,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          3.0,
+          0.0
+        ]
+      ]
+    ]
+  }
+}

@@ -42,7 +42,7 @@ pub(super) fn energy_model_reduce(
     if let Some(camera) = camera_emit(command, _context.and_then(|context| context.view_state.as_deref())) {
         return camera;
     }
-    reduce(command, &ArtifactView::with_operation(snapshot, history, operation.clone()))
+    reduce(command, &ArtifactView::with_operation(snapshot, history, operation.clone()).with_original_tool_run(_context.and_then(|context| context.original_tool_run())))
 }
 
 pub(super) struct EnergyModelCommandJobFactory {
@@ -95,7 +95,7 @@ const fn energy_publication_contracts() -> [ArtifactToolPublicationContract; ENE
     while index < ENERGY_MODEL_RETAINED_TOOL_IDS.len() {
         let tool = ENERGY_MODEL_RETAINED_TOOL_IDS[index];
         rows[index].tool_id = tool;
-        if tool_id_matches(tool, SET_ACTIVE_EXAMPLE_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
+        if tool_id_matches(tool, SET_ACTIVE_EXAMPLE_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_MODEL_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_RESULTS_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::IMPORT_MODEL_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
         if tool_id_matches(tool, simulation::SET_SETTINGS_ACTION_ID) || tool_id_matches(tool, simulation::SET_RESULT_FIELD_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Config]; }
         if tool_id_matches(tool, model_window::SET_CAMERA_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
         index += 1;

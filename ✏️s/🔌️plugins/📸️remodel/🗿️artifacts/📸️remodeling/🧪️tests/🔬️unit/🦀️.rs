@@ -1,7 +1,7 @@
 use semio_framework_pack_json::{from_json_str, to_json_string, JsonMemberPolicy};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{
     default_remodeling_scene, mint_and_stash_mesh, remodeling_mesh_workspace, store_remodeling_asset,
-    ByteBuffer, CameraCalibration, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer,
+    RemodelingContentDigest, RemodelingContentKind, ByteBuffer, CameraCalibration, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer,
     FrameRef, GcpObservation, GeoProducts, GroundControlPoint, ImageAsset, MediaKind, MediaStream,
     MeshSource, MotionTrackSummary, QcReportSnapshot, RemodelingMesh, RemodelingSnapshot, RigExtrinsic,
     SparseCloud, TrackClass, VideoCodec, VideoSource, WatertightReportSnapshot,
@@ -69,6 +69,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
             is_closed: true,
             is_two_manifold: true,
             is_watertight: true,
+            filled_area_share: None,
         }),
     };
     scene.results.trajectory = Some(CameraTrajectory {
@@ -77,7 +78,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
             CameraPosePreview { camera_id: "cam-1".into(), rotation_wxyz: [0.999, 0.001, 0.0, 0.0], translation: [0.1, 0.0, 0.0] },
         ],
     });
-    scene.results.tracks.push(MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed_m_s: 1.2 });
+    scene.results.tracks.push(MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed: 1.2 });
     scene.results.geo = Some(GeoProducts { dsm_asset_id: Some("asset-dsm".into()), dtm_asset_id: Some("asset-dtm".into()), ortho_asset_id: Some("asset-ortho".into()) });
     scene.results.qc = Some(QcReportSnapshot {
         reprojection_rms_px: 0.5,
@@ -146,7 +147,7 @@ async fn byte_buffer_roundtrips_exactly() {
     let values = vec![0_u8, 128, 255, 64];
     let packed = ByteBuffer::from_u8_slice(&values);
     let value = serde_json::to_value(&packed).expect("serialize");
-    assert_eq!(value, serde_json::json!(values));
+    assert_eq!(value, serde_json::json!("AID/QA=="));
     let parsed: ByteBuffer = serde_json::from_value(value).expect("deserialize");
     assert_eq!(parsed, packed);
     assert_eq!(parsed.to_u8_vec(), values);
@@ -154,5 +155,42 @@ async fn byte_buffer_roundtrips_exactly() {
     let empty = ByteBuffer::default();
     assert!(empty.is_empty());
     assert_eq!(empty.to_u8_vec(), Vec::<u8>::new());
+}
+
+/// ⚖️ The neutral vectors: one base64 string in canonical JSON and serde, intrinsic octets in the value form and on the canonical tree,
+/// no list of numbers admitted, and content ids that depend on the bytes alone.
+#[semio_framework_async_macros::async_test]
+async fn byte_buffers_are_base64_text_and_keep_their_content_ids() {
+    use semio_framework_value::{DslValue, FromValue, ToValue};
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧮️buffers/🧫️fixtures/🔣️.json")).expect("law");
+    for row in law["rows"].as_array().expect("rows") {
+        let name = &row["name"];
+        let mut digest = RemodelingContentDigest::default();
+        for (hex, text) in row["hex"].as_array().expect("hex").iter().zip(row["base64"].as_array().expect("base64")) {
+            let hex = hex.as_str().expect("hex leaf");
+            let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).expect("octet")).collect();
+            let buffer = ByteBuffer::from_u8_slice(&bytes);
+            assert_eq!(semio_framework_pack_json::to_json_string(&buffer), format!("\"{}\"", text.as_str().expect("text")), "{name}");
+            assert_eq!(&serde_json::to_value(&buffer).expect("serde"), text, "{name}");
+            assert_eq!(buffer.to_value(), DslValue::Bytes(bytes.clone()), "{name}");
+            assert_eq!(ByteBuffer::from_value(DslValue::String(text.as_str().expect("text").to_string())).expect("base64"), buffer, "{name}");
+            assert_eq!(semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_octets(&buffer), Some(bytes.as_slice()), "{name}");
+            digest.record(&ByteBuffer::from_value(DslValue::Bytes(bytes)).expect("octets").0);
+        }
+        let kind = match row["kind"].as_str() {
+            Some("mesh") => RemodelingContentKind::Mesh,
+            Some("image") => RemodelingContentKind::Image,
+            _ => RemodelingContentKind::Sparse,
+        };
+        assert_eq!(digest.content_id(kind), row["contentId"].as_str().expect("content id"), "{name}");
+    }
+    for refused in law["refused"].as_array().expect("refused") {
+        let value = match refused.as_str() {
+            Some(text) => DslValue::String(text.to_string()),
+            None => DslValue::Array(refused.as_array().expect("list").iter().map(|octet| DslValue::uint(octet.as_u64().expect("octet"))).collect()),
+        };
+        assert!(ByteBuffer::from_value(value).is_err(), "{refused}");
+        assert!(serde_json::from_value::<ByteBuffer>(refused.clone()).is_err(), "{refused}");
+    }
 }
 

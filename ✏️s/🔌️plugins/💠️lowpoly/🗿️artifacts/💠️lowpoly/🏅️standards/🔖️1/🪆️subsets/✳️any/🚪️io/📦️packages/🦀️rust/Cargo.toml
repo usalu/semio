@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 semio-ui-locale = { workspace = true }
 semio-framework-schema-state = { workspace = true }
 semio-framework-3d = { workspace = true }
+semio-framework-deflate = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-os-kernel = { workspace = true }
@@ -43,12 +44,18 @@ semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-s-artifact-stdio-zip = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
-gltf = { workspace = true, features = ["import", "utils"] }
+gltf = { workspace = true, features = ["import", "utils", "names"] }
+tobj = "4"
+serde = { workspace = true }
+stl_io = "0.8"
+ply-rs = "0.1"
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
-semio-framework-pixels = { workspace = true }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

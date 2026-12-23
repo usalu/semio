@@ -73,6 +73,45 @@ pub(super) fn value_json(mut entries: Vec<(String, DslValue)>) -> Vec<(String, D
     entries
 }
 
+/// 🫳️ A layer row dropped on another one is the `move` op: `targetId` names the row the pointer released on, `dropPosition`
+/// the edge, and `value` becomes the index the dragged layer ends up at.
+fn layer_drop(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
+    let find = |name: &str| entries.iter().find(|(key, _)| key == name).map(|(_, value)| value);
+    if !matches!(find("op"), Some(DslValue::String(op)) if op == "drop") {
+        return entries;
+    }
+    let from = match find("index") {
+        Some(DslValue::Number(number)) => number.as_u64(),
+        _ => None,
+    };
+    let target = match find("target_id") {
+        Some(DslValue::String(row)) => row.rsplit(':').next().and_then(|index| index.parse::<u64>().ok()),
+        _ => None,
+    };
+    let after = matches!(find("drop_position"), Some(DslValue::String(position)) if position == "after");
+    if let (Some(from), Some(target)) = (from, target) {
+        let gap = target + u64::from(after);
+        put(&mut entries, "value", DslValue::Number(semio_framework_value::Number::UInt(if gap > from { gap - 1 } else { gap })));
+        put(&mut entries, "op", DslValue::String("move".into()));
+    }
+    entries.retain(|(key, _)| key != "target_id" && key != "drop_position");
+    entries
+}
+
+/// 🎚️ Moves a control's `value` into the field its `field` argument names.
+fn keyed(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
+    let field = entries.iter().find(|(key, _)| key == "field").and_then(|(_, value)| match value {
+        DslValue::String(name) => Some(snake(name)),
+        _ => None,
+    });
+    let value = entries.iter().find(|(key, _)| key == "value").map(|(_, value)| value.clone());
+    if let (Some(field), Some(value)) = (field, value) {
+        put(&mut entries, &field, value);
+    }
+    entries.retain(|(key, _)| key != "field" && key != "value");
+    entries
+}
+
 /// 📝️ Prints a control value into a `String` field (`"0.5"`, `"true"`, or the text itself).
 fn text_value(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
     if let Some(slot) = entries.iter_mut().find(|(key, _)| key == "value") {
@@ -123,6 +162,54 @@ fn gumball(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
     entries
 }
 
+/// 🖱️ The canvas host states screen points beside world points; the lowpoly UV canvas reads world units only.
+fn canvas(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
+    for (world, field) in [("world_x", "x"), ("world_y", "y"), ("world_samples", "samples")] {
+        if let Some((_, value)) = entries.iter().find(|(key, _)| key == world).cloned() {
+            put(&mut entries, field, value);
+        }
+    }
+    entries
+}
+
+fn float_of(value: &DslValue) -> Option<f64> {
+    match value {
+        DslValue::Number(semio_framework_value::Number::Float(v)) => Some(*v),
+        DslValue::Number(semio_framework_value::Number::UInt(v)) => Some(*v as f64),
+        DslValue::Number(semio_framework_value::Number::Int(v)) => Some(*v as f64),
+        _ => None,
+    }
+}
+
+fn float(value: f64) -> DslValue {
+    DslValue::Number(semio_framework_value::Number::Float(value))
+}
+
+/// 🧭️ The host states its gumball deltas in view space; the commands take document space
+/// ([`semio_s_artifact_lowpoly_lowpoly_model::axes`]).
+fn document_axes(mut entries: Vec<(String, DslValue)>, keys: [&str; 3], convert: fn([f64; 3]) -> [f64; 3]) -> Vec<(String, DslValue)> {
+    let view = keys.map(|key| entries.iter().find(|(existing, _)| existing == key).and_then(|(_, value)| float_of(value)));
+    if let [Some(x), Some(y), Some(z)] = view {
+        for (key, value) in keys.into_iter().zip(convert([x, y, z])) {
+            put(&mut entries, key, float(value));
+        }
+    }
+    entries
+}
+
+/// 🖱️ The World3d engagement pointer: its view-space position and grid modifiers, every number a float.
+fn engagement_pointer(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
+    entries.retain(|(key, _)| matches!(key.as_str(), "position" | "units_per_pixel" | "shift_key" | "ctrl_key"));
+    for (key, value) in &mut entries {
+        match value {
+            DslValue::Array(items) if key == "position" => *items = items.iter().map(|item| float(float_of(item).unwrap_or_default())).collect(),
+            _ if key == "units_per_pixel" => *value = float(float_of(value).unwrap_or_default()),
+            _ => {}
+        }
+    }
+    entries
+}
+
 fn decode<T: semio_framework_value::FromValue>(action: &str, entries: Vec<(String, DslValue)>) -> Result<T, Fault> {
     T::from_value(DslValue::Object(entries)).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-args"), format!("lowpoly action '{action}' arguments do not decode: {error}")))
 }
@@ -149,19 +236,51 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "snap" => LowpolyCommand::Snap(decode(action, none())?),
         "toggleSmooth" => LowpolyCommand::ToggleSmooth(decode(action, none())?),
         "unwrapActive" => LowpolyCommand::UnwrapActive(decode(action, none())?),
-        "markUvSeam" => LowpolyCommand::MarkUvSeam(decode(action, fold(args, &[("value", "seam"), ("ids", "edge_ids")], &[]))?),
+        "markUvSeam" => LowpolyCommand::MarkUvSeam(decode(action, fold(args, &[("value", "seam")], &[]))?),
         "clearSeam" => LowpolyCommand::ClearSeam(decode(action, none())?),
-        "translateSelection" => LowpolyCommand::TranslateSelection(decode(action, gumball(fold(args, &[("x", "dx"), ("y", "dy"), ("z", "dz")], &[("dx", zero()), ("dy", zero()), ("dz", zero())])))?),
-        "rotateSelection" => LowpolyCommand::RotateSelection(decode(action, gumball(fold(args, &[], &[("ax", zero()), ("ay", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("az", zero()), ("angle", zero())])))?),
-        "scaleSelection" => LowpolyCommand::ScaleSelection(decode(action, gumball(fold(args, &[("x", "sx"), ("y", "sy"), ("z", "sz")], &[("sx", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sy", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sz", DslValue::Number(semio_framework_value::Number::Float(1.0)))])))?),
+        "translateSelection" => LowpolyCommand::TranslateSelection(decode(action, document_axes(gumball(fold(args, &[("x", "dx"), ("y", "dy"), ("z", "dz")], &[("dx", zero()), ("dy", zero()), ("dz", zero())])), ["dx", "dy", "dz"], semio_s_artifact_lowpoly_lowpoly_model::axes::from_view))?),
+        "rotateSelection" => LowpolyCommand::RotateSelection(decode(action, document_axes(gumball(fold(args, &[], &[("ax", zero()), ("ay", zero()), ("az", float(1.0)), ("angle", zero())])), ["ax", "ay", "az"], semio_s_artifact_lowpoly_lowpoly_model::axes::from_view))?),
+        "scaleSelection" => LowpolyCommand::ScaleSelection(decode(action, document_axes(gumball(fold(args, &[("x", "sx"), ("y", "sy"), ("z", "sz")], &[("sx", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sy", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sz", DslValue::Number(semio_framework_value::Number::Float(1.0)))])), ["sx", "sy", "sz"], semio_s_artifact_lowpoly_lowpoly_model::axes::scale_from_view))?),
         "addPaintLayer" => LowpolyCommand::AddPaintLayer(decode(action, plain())?),
+        "paintLayer" => LowpolyCommand::PaintLayer(decode(action, value_json(layer_drop(fold(args, &[("layer_index", "index")], &[]))))?),
         "paintFill" => LowpolyCommand::PaintFill(decode(action, plain())?),
         "fillBucket" => LowpolyCommand::FillBucket(decode(action, plain())?),
         "importSnapshotJson" => LowpolyCommand::ImportSnapshotJson(decode(action, fold(args, &[("value", "json")], &[]))?),
         "replaceSnapshotJson" => LowpolyCommand::ReplaceSnapshotJson(decode(action, fold(args, &[("value", "json")], &[]))?),
-        "exportMesh" => LowpolyCommand::ExportMesh(decode(action, fold(args, &[("value", "format")], &[("format", DslValue::String("obj".into()))]))?),
-        "loadMeshRequest" => LowpolyCommand::LoadMeshRequest(decode(action, none())?),
+        "exportMesh" => LowpolyCommand::ExportMesh(decode(action, fold(args, &[("value", "format")], &[("format", DslValue::String("glb".into()))]))?),
+        "loadMeshRequest" => LowpolyCommand::LoadMeshRequest(decode(action, fold(args, &[("value", "mode")], &[]))?),
         "importMeshFile" => LowpolyCommand::ImportMeshFile(decode(action, fold(args, &[("filename", "name"), ("contents", "payload")], &[]))?),
+        "updatePrimitive" => LowpolyCommand::UpdatePrimitive(decode(action, keyed(plain()))?),
+        "knife" => LowpolyCommand::Knife(decode(action, none())?),
+        "knifePath" => LowpolyCommand::KnifePath(decode(action, fold(args, &[], &[("points", DslValue::Array(Vec::new()))]))?),
+        "fillHoles" => LowpolyCommand::FillHoles(decode(action, none())?),
+        "bridge" => LowpolyCommand::Bridge(decode(action, none())?),
+        "recalculateNormals" => LowpolyCommand::RecalculateNormals(decode(action, none())?),
+        "selectAll" => LowpolyCommand::SelectAll(decode(action, none())?),
+        "selectNone" => LowpolyCommand::SelectNone(decode(action, none())?),
+        "selectInvert" => LowpolyCommand::SelectInvert(decode(action, none())?),
+        "selectGrow" => LowpolyCommand::SelectGrow(decode(action, none())?),
+        "selectShrink" => LowpolyCommand::SelectShrink(decode(action, none())?),
+        "selectLoop" => LowpolyCommand::SelectLoop(decode(action, none())?),
+        "selectRing" => LowpolyCommand::SelectRing(decode(action, none())?),
+        "selectLinked" => LowpolyCommand::SelectLinked(decode(action, none())?),
+        "selectSimilar" => LowpolyCommand::SelectSimilar(decode(action, none())?),
+        "toggleObjectHidden" => LowpolyCommand::ToggleObjectHidden(decode(action, fold(args, OBJECT, &[]))?),
+        "toggleObjectLocked" => LowpolyCommand::ToggleObjectLocked(decode(action, fold(args, OBJECT, &[]))?),
+        "moveObjectOrder" => LowpolyCommand::MoveObjectOrder(decode(action, fold(args, &[("id", "object_id")], &[]))?),
+        "isolateSelection" => LowpolyCommand::IsolateSelection(decode(action, none())?),
+        "showAllObjects" => LowpolyCommand::ShowAllObjects(decode(action, none())?),
+        "groupObjects" => LowpolyCommand::GroupObjects(decode(action, plain())?),
+        "ungroupObjects" => LowpolyCommand::UngroupObjects(decode(action, fold(args, &[("id", "group_id")], &[]))?),
+        "renameGroup" => LowpolyCommand::RenameGroup(decode(action, fold(args, &[("id", "group_id")], &[]))?),
+        "selectGroup" => LowpolyCommand::SelectGroup(decode(action, fold(args, &[("id", "group_id")], &[]))?),
+        "joinObjects" => LowpolyCommand::JoinObjects(decode(action, none())?),
+        "separateSelection" => LowpolyCommand::SeparateSelection(decode(action, none())?),
+        "setObjectOrigin" => LowpolyCommand::SetObjectOrigin(decode(action, fold(args, &[("value", "to")], &[]))?),
+        "applyTransform" => LowpolyCommand::ApplyTransform(decode(action, none())?),
+        "setObjectTransform" => LowpolyCommand::SetObjectTransform(decode(action, fold(args, &[("id", "object_id")], &[]))?),
+        "alignObjects" => LowpolyCommand::AlignObjects(decode(action, plain())?),
+        "distributeObjects" => LowpolyCommand::DistributeObjects(decode(action, plain())?),
         "deleteSelection" => LowpolyCommand::DeleteSelection(decode(action, none())?),
         "duplicateObject" => LowpolyCommand::DuplicateObject(decode(action, fold(args, OBJECT, &[]))?),
         "engagementSubmit" => LowpolyCommand::EngagementSubmit(decode(action, text_value(fold(args, &[("text", "value"), ("input", "value")], &[])))?),
@@ -174,13 +293,34 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "setSunAzimuth" => LowpolyCommand::SetSunAzimuth(decode(action, fold(args, &[], &[("value", zero())]))?),
         "setSunElevation" => LowpolyCommand::SetSunElevation(decode(action, fold(args, &[], &[("value", zero())]))?),
         "setSunIntensity" => LowpolyCommand::SetSunIntensity(decode(action, fold(args, &[], &[("value", zero())]))?),
+        "startOperation" => LowpolyCommand::StartOperation(decode(action, fold(args, &[], &[]))?),
+        "updateOperation" => LowpolyCommand::UpdateOperation(decode(action, fold(args, &[], &[]))?),
+        "confirmOperation" => LowpolyCommand::ConfirmOperation(decode(action, none())?),
+        "cancelOperation" => LowpolyCommand::CancelOperation(decode(action, none())?),
+        "repeatOperation" => LowpolyCommand::RepeatOperation(decode(action, none())?),
+        "toggleSnapping" => LowpolyCommand::ToggleSnapping(decode(action, none())?),
+        "cameraView" => LowpolyCommand::CameraView(decode(action, fold(args, &[("value", "view")], &[]))?),
+        "frameCamera" => LowpolyCommand::FrameCamera(decode(action, fold(args, &[("value", "scope")], &[]))?),
+        "adjustOperation" => LowpolyCommand::AdjustOperation(decode(action, none())?),
+        "canvasEscape" => LowpolyCommand::CanvasEscape(decode(action, none())?),
+        "worldPointerDown" => LowpolyCommand::WorldPointerDown(decode(action, engagement_pointer(fold(args, &[], &[])))?),
+        "worldPointerMove" => LowpolyCommand::WorldPointerMove(decode(action, engagement_pointer(fold(args, &[], &[])))?),
+        "worldPointerUp" => LowpolyCommand::WorldPointerUp(decode(action, engagement_pointer(fold(args, &[], &[])))?),
         "setCamera" => LowpolyCommand::SetCamera(decode(action, camera(plain()))?),
         "paintSample" => LowpolyCommand::PaintSample(decode(action, plain())?),
         "paintStroke" => LowpolyCommand::PaintStroke(decode(action, plain())?),
         "paintAt" => LowpolyCommand::PaintAt(decode(action, plain())?),
-        "canvasPointerDown" => LowpolyCommand::CanvasPointerDown(decode(action, plain())?),
-        "canvasPointerMove" => LowpolyCommand::CanvasPointerMove(decode(action, plain())?),
-        "canvasPointerUp" => LowpolyCommand::CanvasPointerUp(decode(action, plain())?),
+        "canvasPointerDown" => LowpolyCommand::CanvasPointerDown(decode(action, canvas(plain()))?),
+        "canvasPointerMove" => LowpolyCommand::CanvasPointerMove(decode(action, canvas(plain()))?),
+        "canvasPointerUp" => LowpolyCommand::CanvasPointerUp(decode(action, canvas(plain()))?),
+        "packUvIslands" => LowpolyCommand::PackUvIslands(decode(action, none())?),
+        "averageUvScale" => LowpolyCommand::AverageUvScale(decode(action, none())?),
+        "projectUv" => LowpolyCommand::ProjectUv(decode(action, fold(args, &[("value", "kind")], &[]))?),
+        "seamByAngle" => LowpolyCommand::SeamByAngle(decode(action, fold(args, &[("value", "angle")], &[]))?),
+        "transformUv" => LowpolyCommand::TransformUv(decode(action, plain())?),
+        "snapUv" => LowpolyCommand::SnapUv(decode(action, none())?),
+        "alignUv" => LowpolyCommand::AlignUv(decode(action, fold(args, &[("value", "edge")], &[]))?),
+        "distributeUv" => LowpolyCommand::DistributeUv(decode(action, fold(args, &[("value", "axis")], &[]))?),
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the lowpoly editor has no command for action '{action}'"))),
     })
 }

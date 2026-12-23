@@ -152,8 +152,7 @@ fn blended(back: vec3<f32>, front: vec3<f32>, mode: u32) -> vec3<f32> {
     }
 }
 
-@fragment
-fn fs_composite(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+fn composited(position: vec4<f32>) -> vec4<f32> {
     let texel = position.xy * params.map.xy + params.map.zw;
     var source = source_at(texel);
     if (params.shadow.z > 0.0) {
@@ -164,7 +163,8 @@ fn fs_composite(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32
         }
         source += vec4<f32>(params.shadow_color.rgb * coverage, coverage) * (1.0 - source.a);
     }
-    let back = srgb_premultiplied(textureLoad(backdrop_tex, vec2<i32>(position.xy - params.backdrop.xy), 0));
+    var back = textureLoad(backdrop_tex, vec2<i32>(position.xy - params.backdrop.xy), 0);
+    if (params.mode.z == 1u) { back = srgb_premultiplied(back); }
     let opacity = params.filtering.x;
     var result: vec4<f32>;
     if (params.mode.x >= 16u) {
@@ -180,7 +180,18 @@ fn fs_composite(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32
         let mixed = blended(behind, front, params.mode.x);
         result = vec4<f32>(alpha * ((1.0 - back.a) * front + back.a * mixed) + (1.0 - alpha) * back.rgb, alpha + back.a * (1.0 - alpha));
     }
+    return result;
+}
+
+@fragment
+fn fs_composite(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let result = composited(position);
     if (result.a <= 0.0) { return vec4<f32>(0.0); }
     let straight = clamp(result.rgb / result.a, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(decode(straight) * result.a, result.a);
+}
+
+@fragment
+fn fs_composite_srgb(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    return composited(position);
 }

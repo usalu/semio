@@ -10,6 +10,7 @@ use crate::mirror::editor::puzzle2d::modes::edit::windows::selection;
 use std::collections::HashMap;
 use crate::Puzzle2dMutation;
 use semio_plugin::NoPresence as Puzzle2dPresence;
+use semio_plugin::{Media, MediaError};
 use semio_s_artifact_puzzle_2d_records::editor::puzzle2d::presence::Puzzle2dPresenceMutation;
 use semio_framework_2d_compute::EngineHandles;
 use semio_framework::kernel::ClipboardFragment;
@@ -303,7 +304,7 @@ impl ArtifactEditor for Puzzle2dPlayApp {
     /// payload is literally a puzzle2d manifest fragment (`portKinds`/`wireKinds`/`edgeKinds`/
     /// `nodeKinds`/`kindCompatibility` — `crate::standards::v1::subsets::any::schema::inferences::puzzle2d_manifest_fragment`),
     /// so this is a 2d↔2d vocabulary, not block3d's object/vortex-kind one; `Puzzle2dImportJob` does the
-    /// normalization one bounded row per step.
+    /// normalization one bounded row per step. `rewrite:in` takes a `trinity.rewrite.invocation` and rewrites the board.
     fn io() -> Option<AppIo> {
         let io = ::semio_framework_async::poll::resolve_ready(AppIo::from_artifact(
             "puzzle.2d",
@@ -321,6 +322,15 @@ impl ArtifactEditor for Puzzle2dPlayApp {
                 multiplicity: PortMultiplicity::Many,
             },
             MediaPortSpec {
+                id: crate::editor::puzzle2d::session::PUZZLE2D_REWRITE_INPUT_PORT.into(),
+                label: LocalizedLabel::native("Rewrite Rule", "Umschreibregel"),
+                direction: MediaPortDirection::In,
+                media_type: semio_s_artifact_trinity_rewriting_inferences::rule_media::REWRITE_MEDIA_TYPE,
+                kind_id: Some(semio_s_artifact_trinity_rewriting_inferences::rule_media::REWRITE_MEDIA_SCHEMA.into()),
+                required: false,
+                multiplicity: PortMultiplicity::One,
+            },
+            MediaPortSpec {
                 id: "design:out".into(),
                 label: LocalizedLabel::native("Puzzle Design", "Puzzle-Entwurf"),
                 direction: MediaPortDirection::Out,
@@ -330,6 +340,25 @@ impl ArtifactEditor for Puzzle2dPlayApp {
                 multiplicity: PortMultiplicity::Many,
             },
         ])))
+    }
+
+    /// 📤️ `design:out` answers the board document as JSON; `artifact:out` the packed document.
+    fn export_media(port: &str, doc: &ArtifactView<'_, Puzzle2dPlaySnapshot>) -> Result<Media, MediaError> {
+        let json = match port {
+            "design:out" => semio_framework_pack_json::to_json_string(&*doc.snapshot.typed),
+            "artifact:out" => {
+                let codec = <Puzzle2dPlaySnapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec().ok_or(MediaError::NotImplemented)?;
+                store::pack_rt::pack_value_to_base64(&(codec.encode)(doc.snapshot).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?)
+            }
+            _ => return Err(MediaError::NotImplemented),
+        };
+        let media_type = Self::io().map_or(MediaType { class: MediaClass::TwoD, form: MediaForm::Design }, |io| io.artifact_media_type);
+        Ok(Media { media_type, payload: semio_plugin::MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json } })
+    }
+
+    fn accepts_original_structured_media(port: &str, schema: &str, media_type: &MediaType) -> bool {
+        use semio_s_artifact_trinity_rewriting_inferences::rule_media::{REWRITE_MEDIA_SCHEMA, REWRITE_MEDIA_TYPE};
+        port == crate::editor::puzzle2d::session::PUZZLE2D_REWRITE_INPUT_PORT && schema == REWRITE_MEDIA_SCHEMA && media_type == &REWRITE_MEDIA_TYPE
     }
 
     /// 📋️ The `MediaType` a puzzle 2d copy writes and a paste accepts — without it the framework's

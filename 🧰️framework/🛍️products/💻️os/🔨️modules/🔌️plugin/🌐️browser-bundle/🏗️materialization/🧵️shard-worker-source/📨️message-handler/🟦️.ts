@@ -1,8 +1,11 @@
 /** 📨️ The shard worker lifecycle turn classification and message handler text. */
+import { isGuestTrapV1 } from "../🪤️guest-trap/🟦️.ts";
+
 /** 📬 Returns the worker text of the lifecycle turn classification and the message handler. */
 export function shardWorkerMessageHandlerSource(): string {
   return `const LIFECYCLE_TURN_EVENT_KINDS = ["instance-open", "instance-close", "instance-lifecycle-ack"];
 const REACTOR_TURN_DEADLINE_CODE = "plugin.reactor-turn-deadline";
+const isGuestTrap = ${isGuestTrapV1.toString()};
 
 function guestFaultRecord(error) {
   for (const value of [error, error?.payload, error?.payload?.val, error?.val]) {
@@ -88,7 +91,7 @@ self.addEventListener("message", async (event) => {
   let requestActor;
   try {
     if (kind === "activate") {
-      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true);
+      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true, msg.memoryBytes);
       entry.pendingAssets = msg.assets ?? [];
       reply(requestId, undefined);
       return;
@@ -265,6 +268,10 @@ self.addEventListener("message", async (event) => {
       : undefined;
     if (terminalActor) requestActor.terminalPoll = true;
     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
+    if ((terminalActor || isGuestTrap(error)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
+      requestActor.trapped = true;
+      self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration, message: String(error.message) });
+    }
     const traced = actors.get(actorId);
     if (!retryableLifecycle && typeof traced?.api?.guestTrace === "function") {
       const trace = traced.api.guestTrace();

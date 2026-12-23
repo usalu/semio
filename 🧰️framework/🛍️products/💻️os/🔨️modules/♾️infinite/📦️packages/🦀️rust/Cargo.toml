@@ -19,21 +19,8 @@ crate-type = ["rlib"]
 path = "🦀️.rs"
 
 [dependencies]
-semio-os-infinite-directed-presentation = { path = "../../🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }
-# 🎲️ The board family lives in producer crates (schema, engine, normal model/scene/focus/gestures/fill/host, dag model/graph/host); `src/🦀️.rs` re-exports them under the former `board` paths.
-semio-os-infinite-board-schema = { path = "../../🎲️board/🧬️schema/📦️packages/🦀️rust" }
-semio-os-infinite-board-engine = { path = "../../🎲️board/⚙️engine/📦️packages/🦀️rust" }
-semio-os-infinite-board-normal-model = { path = "../../🎲️board/🔌️ports/➡️directed/➕️normal/🗃️model/📦️packages/🦀️rust" }
-semio-os-infinite-board-normal-scene = { path = "../../🎲️board/🔌️ports/➡️directed/➕️normal/🖼️scene/📦️packages/🦀️rust" }
-semio-os-infinite-board-normal-focus = { path = "../../🎲️board/🔌️ports/➡️directed/➕️normal/🎯️focus/📦️packages/🦀️rust" }
-semio-os-infinite-board-normal-gestures = { path = "../../🎲️board/🔌️ports/➡️directed/➕️normal/🕹️gestures/📦️packages/🦀️rust" }
-semio-os-infinite-board-normal-fill = { path = "../../🎲️board/🔌️ports/➡️directed/➕️normal/🪣️fill/📦️packages/🦀️rust" }
-semio-os-infinite-board-normal-host = { path = "../../🎲️board/🔌️ports/➡️directed/➕️normal/🧭️host/📦️packages/🦀️rust" }
-semio-os-infinite-board-dag-model = { path = "../../🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/📦️packages/🦀️rust" }
-semio-os-infinite-board-dag-graph = { path = "../../🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/📦️packages/🦀️rust" }
-semio-os-infinite-board-dag-host = { path = "../../🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/📦️packages/🦀️rust" }
+semio-os-infinite-board = { path = "../../🎲️board/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
-semio-framework-canvas = { path = "../../../../../../🔨️modules/🖼️canvas/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
@@ -48,10 +35,6 @@ semio-framework-tool-run = { workspace = true }
 # helper is target-neutral and `semio-framework-job` already pulls this crate in on every target.
 semio-framework-async = { workspace = true }
 semio-framework = { path = "../../../../../../📦️packages/🦀️rust" }
-geometry = { path = "../../../../../../🔨️modules/📐️geometry/📦️packages/🦀️rust", package = "semio-framework-geometry" }
-semio-framework-graph-manifest = { path = "../../../../../../🔨️modules/🕸️graph/🛂️manifest/📦️packages/🦀️rust" }
-graph = { path = "../../../../../../🔨️modules/🕸️graph/⚙️engine/📦️packages/🦀️rust", package = "semio-framework-graph-engine" }
-semio-framework-graph-drawing = { path = "../../../../../../🔨️modules/🕸️graph/🖊️drawing/📦️packages/🦀️rust" }
 ui_styling = { path = "../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust", package = "semio-ui-styling" }
 semio-ui-viewport = { path = "../../../../../../🔨️modules/🖱️ui/🪟️viewport/📦️packages/🦀️rust" }
 semio-ui-runtime = { path = "../../../../../../🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust" }

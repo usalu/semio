@@ -17,6 +17,9 @@ pub fn diff_replace_block(payload: &ReplaceBlock, base: &FormsSnapshot) -> proto
     if existing == &payload.block {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Block \"{}\" is already unchanged.", payload.block.id));
     }
+    if payload.expected.as_ref().is_some_and(|expected| expected != existing) {
+        return protocol::MutationOutcome::error("mutation.target-mismatch", "It was changed elsewhere in the meantime, so nothing was overwritten.", [payload.block.id.clone()]);
+    }
     let question = FormsQuestionPatch { kind: (existing.kind != payload.block.kind).then(|| payload.block.kind.clone()), changes: BlockField::changes(existing, &payload.block) };
     let blocks = FormsQuestionsDelta::modification(payload.block.id.clone(), question);
     protocol::MutationOutcome::new(FormsDiff { steps: Some(FormsStepsDelta::modification(payload.step_id.clone(), FormsStepPatch { blocks: Some(blocks), ..Default::default() })), ..Default::default() })

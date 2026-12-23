@@ -29,11 +29,12 @@
     "draw.addLayer": true, "energy.create-zone": true, "fem.addNode": true, "forms.addStep": true, "gis.addFeature": true,
     "imperative.addStep": true, "lowpoly.addPrimitive": true, "note.addBlock": true, "playbook.addStep": true,
     "playbook-module-procedural.importSolidGeometry": true, "puzzle.addNode": true, "raster.addLayer": true, "reasoning.addNode": true,
-    "process.addStep": true, "sequence.addStep": true, "remodel.addStream": true, "shooting.addShot": true, "sourcing.curationSetCount": true, "space.renameArtifact": true, "space.createArtifact": true,
+    "process.addStep": true, "sequence.addStep": true, "remodel.addStream": true, "remodel.addGcp": true, "shooting.addShot": true, "sourcing.curationSetCount": true, "space.renameArtifact": true, "space.createArtifact": true,
     "trinity.patchNodes": true, "vcs.incrementCounter": true, "wfc.change-seed": true, "writer.setText": true, "stdio.setActiveExample": true,
     "block/block3d.addRepresentation": true, "block/block5d.addGripKind": true, "gis/gisterrain.setExaggeration": true,
     "puzzle/puzzle3d.duplicateSelection": true, "trinity/rewriting.addRuleClause": true
   },
+  "viewerVerbs": { "remodel": "addGcp" },
   "kindVerbs": {
     "space/space": "renameArtifact",
     "trinity/rewriting": "addRuleClause",

@@ -1,8 +1,46 @@
 //! 🧩️ Assemble display list of the layout scene: the assembly of one page display list from frames, stories, drawings, guides and layers. See [`super`].
 
 use super::*;
-use std::collections::HashSet;
-use semio_s_artifact_layout_layout_model::{ResolvedFrameRef, resolve_page_sources};
+use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
+use semio_s_artifact_layout_layout_model::{ImageLink, ResolvedFrameRef, resolve_page_sources};
+
+#[cfg(test)]
+thread_local! {
+    pub(super) static ROWS_INDEXED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 📇️ The stories and links of one snapshot by id, each indexed on the first lookup of an assembled list.
+struct Rows<'a> {
+    doc: &'a LayoutSnapshot,
+    stories: OnceCell<HashMap<&'a str, usize>>,
+    links: OnceCell<HashMap<&'a str, &'a ImageLink>>,
+}
+
+impl<'a> Rows<'a> {
+    fn new(doc: &'a LayoutSnapshot) -> Self {
+        Self { doc, stories: OnceCell::new(), links: OnceCell::new() }
+    }
+
+    fn index<V: Copy>(rows: impl Iterator<Item = (&'a str, V)>) -> HashMap<&'a str, V> {
+        let mut index = HashMap::new();
+        for (id, row) in rows {
+            #[cfg(test)]
+            ROWS_INDEXED.with(|count| count.set(count.get() + 1));
+            index.entry(id).or_insert(row);
+        }
+        index
+    }
+
+    fn story(&self, id: &str) -> Option<(usize, &'a TextStory)> {
+        let index = self.stories.get_or_init(|| Self::index(self.doc.stories.iter().enumerate().map(|(row, story)| (story.id.as_str(), row))));
+        index.get(id).map(|&row| (row, &self.doc.stories[row]))
+    }
+
+    fn link(&self, id: &str) -> Option<&'a ImageLink> {
+        self.links.get_or_init(|| Self::index(self.doc.links.iter().map(|link| (link.id.as_str(), link)))).get(id).copied()
+    }
+}
 
 //#region ⚙️Scene
 pub(super) fn assemble_display_list(engine: Option<&mut LayoutEngine>, doc: &LayoutSnapshot, page: &Page, active_page_id: &str, selected_ids: &[String], hovered_id: Option<&str>, chrome_blueprint: bool, proxy_band: bool, camera_x: f64, camera_y: f64, zoom: f64, deferred:bool, preview:Option<&semio_s_artifact_layout_layout_model::FrameBoundsPreview>) -> DisplayList {
@@ -29,6 +67,7 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
     let mut images = Vec::new();
     let mut guides = Vec::new();
     let mut cards = Vec::new();
+    let links = super::cards::CardLinks::new(doc);
     if chrome_blueprint && page.id == active_page_id && !deferred {
         guides.extend((0..).map_while(|index| page_guide_at(page, index)).map(|(kind, rect)| {
             DisplayGuide { rect, kind: kind.into() }
@@ -46,6 +85,7 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
         .and_then(|id| doc.parent_pages.iter().find(|parent| parent.id == id))
         .map_or(&[][..], |parent| parent.layers.as_slice());
     let mut next_stack = 1u32;
+    let lookup = Rows::new(doc);
     for item in resolved {
         let layers = if item.parent { parent_layers } else { &page.layers };
         if !item.visible() || layers.iter().any(|layer| layer.id == item.frame.layer_id() && !layer.visible) {
@@ -68,9 +108,9 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
                 if chrome_blueprint {
                     rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.2, 0.55, 0.9, 0.9])));
                 }
-                if !proxy_band {
-                    if let Some((story_index,story)) = doc.stories.iter().enumerate().find(|(_,s)| s.id == *story_id) {
-                        if deferred{let paragraph=default_paragraph(doc);text_runs.push(DisplayTextRun{deferred:Some(display_list_and_hit_testing::DisplayParagraph{page_index:source_page_index,parent:item.parent,frame_index:item.frame_index,story:story_index,width:(bounds.width.min(inset.x+inset.width)-inset.x.max(0.0)).max(0.0),height:(bounds.height.min(inset.y+inset.height)-inset.y.max(0.0)).max(0.0)}),rotation:0.0,center:[0.0;2],object_id:id.clone(),glyphs:Vec::new(),content:String::new(),origin_x:(bounds.x+inset.x.max(0.0))as f32,origin_y:(bounds.y+inset.y.max(0.0))as f32,font_size:paragraph.font_size as f32,stack:0,color:[0.0,0.0,0.0,1.0]});}else{
+                if !proxy_band || deferred {
+                    if let Some((story_index,story)) = lookup.story(story_id) {
+                        if deferred{let paragraph=default_paragraph(doc);text_runs.push(DisplayTextRun{deferred:Some(display_list_and_hit_testing::DisplayParagraph{page_index:source_page_index,parent:item.parent,frame_index:item.frame_index,story:story_index,width:(bounds.width.min(inset.x+inset.width)-inset.x.max(0.0)).max(0.0),height:(bounds.height.min(inset.y+inset.height)-inset.y.max(0.0)).max(0.0),bars:proxy_band}),rotation:0.0,center:[0.0;2],object_id:id.clone(),glyphs:Vec::new(),content:String::new(),origin_x:(bounds.x+inset.x.max(0.0))as f32,origin_y:(bounds.y+inset.y.max(0.0))as f32,font_size:paragraph.font_size as f32,stack:0,color:[0.0,0.0,0.0,1.0]});}else{
                         let paragraph = default_paragraph(doc);
                         let base_x = (bounds.x + inset.x.max(0.0)) as f32;
                         let base_y = (bounds.y + inset.y.max(0.0)) as f32;
@@ -113,13 +153,13 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
                 if chrome_blueprint {
                     rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.45, 0.3, 0.75, 0.9])));
                 }
-                cards.push(DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref()));
+                cards.push(DisplayCard::linked(&links, id, bounds, card_kind, content, link_id.as_deref()));
             }
             Frame::Image { id, link_id, .. } => {
-                let link = doc.links.iter().find(|l| l.id == *link_id);
+                let link = lookup.link(link_id);
                 let proxy_data_url = link.and_then(|link| link.proxy_data_url.as_ref()).filter(|url| !url.is_empty()).cloned();
                 let has_proxy = proxy_data_url.is_some();
-                let placeholder = link.is_none_or(|l| l.state.as_deref() == Some("missing") || l.proxy_data_url.is_none());
+                let placeholder = link.is_none_or(|l| l.state.as_deref() == Some("missing") || (l.proxy_data_url.is_none() && !l.hash.starts_with("blake3:")));
                 if chrome_blueprint {
                     rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.85, 0.45, 0.2, 0.9])));
                 }

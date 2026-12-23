@@ -73,6 +73,13 @@ async fn tool_run_ticks_render_the_overlay_while_the_committed_document_stays_un
     run_action(&mut app, "toolRunAbort", &mut caller).await;
     pump_until(&mut app, "abort settles", |app| app.tool_runs.state() == Some(ToolRunState::Aborted), &mut caller).await;
     assert!(render_text(&mut app, "main", &mut caller).await.contains(text(&expected["committedBodyText"])), "an aborted run renders the committed document again");
+    let panel: Value = serde_json::from_str(&render_text(&mut app, text(&panel_expected["bodyKey"]), &mut caller).await).expect("aborted panel projection parses");
+    let quiet = &panel_expected["aborted"];
+    let status = find_node(&panel, &panel_id(&panel_expected["status"]["id"], run)).expect("aborted status line");
+    assert_eq!(status["component"]["value"], quiet["status"], "an aborted run says only that nothing changed");
+    for id in quiet["absent"].as_array().expect("absent ids") {
+        assert!(find_node(&panel, &panel_id(id, run)).is_none(), "an aborted run keeps no {id}");
+    }
     close(&mut app, &mut caller);
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result

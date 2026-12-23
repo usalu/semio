@@ -84,6 +84,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn bounded_one_shot_reduce(input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, Self>) -> ArtifactMutationOutcome<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
         E::bounded_one_shot_reduce(input)
     }
+    fn tool_run_blocker(tool_id: &str, snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
+        E::tool_run_blocker(tool_id, snapshot)
+    }
     fn build_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<ToolRunJob>, Fault> {
         E::build_tool_run_job(request)
     }
@@ -102,6 +105,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn retained_typed_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         E::retained_typed_window_config_target(verb, command, view)
     }
+    fn command_admitted(command: &Self::Command, instance: u32, window: Option<&str>, operation: Option<u64>) -> bool {
+        E::command_admitted(command, instance, window, operation)
+    }
     fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         E::retained_window_transient_target(command, view)
     }
@@ -110,6 +116,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     fn operation_progress_scope() -> UiDirtyScope {
         E::operation_progress_scope()
+    }
+    fn config_follows_document_edit(verb: &str) -> bool {
+        E::config_follows_document_edit(verb)
     }
     fn host_event_demands(event:&HostEvent)->Option<semio_framework_value::RetirementDemand>{E::host_event_demands(event)}
     fn host_event(event: &HostEvent) -> Option<Self::Command> {

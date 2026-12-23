@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "red quadrilateral", "fill": [1, 0, 0], "corners": [[10, 10], [40, 10], [40, 30], [10, 30]], "style": "aci-1" },
+    { "name": "blue triangle", "fill": [0, 0, 1], "corners": [[5, -5], [25, -5], [15, 12.5]], "style": "aci-5" },
+    { "name": "black quadrilateral", "fill": [0, 0, 0], "corners": [[0, 0], [8, 1], [9, 7], [-1, 6]], "style": "aci-7" }
+  ]
+}

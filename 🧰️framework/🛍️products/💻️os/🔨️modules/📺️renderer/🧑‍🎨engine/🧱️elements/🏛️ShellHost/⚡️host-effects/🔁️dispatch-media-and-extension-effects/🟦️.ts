@@ -8,7 +8,7 @@ import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-trave
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { makeEffectDispatchOne, ownedEffectInvocationV1, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { declaredProgramCommandV1 } from "../../📨️program-invocation/🟦️.ts";
-import { requestMediaFramesSourceV1, runMediaFramesV1, scheduleDispatchAction } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, requestMediaFramesSourceV1, runMediaFramesV1, scheduleDispatchAction, type MediaImportNoticeV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { dispatchInvokeExtensionEffect } from "../../🔌️extension-runtime/🟦️.ts";
@@ -60,6 +60,7 @@ export async function applyRequestMediaFramesEffect({ loadedPlugins, isCurrentEf
   const source = pluginEntry ? await requestMediaFramesSourceV1(accept, payload) : null;
   if (pluginEntry && source) {
     const task = core.documentTransferRef.current.trackDocumentTransfer(source.name, baseSession.pluginId);
+    const notify = (notice: MediaImportNoticeV1) => core.showTransientNoticeRef.current(mediaImportNoticeTextV1(notice, core.uiLocaleRef.current), mediaImportNoticeSeverityV1(notice), `media-import.${notice.code}`);
     try {
       const current = () => isCurrentEffectOwner(effectOwner);
       const applyMediaResponse: EffectInvocationSink = async (response, target) => {
@@ -71,8 +72,11 @@ export async function applyRequestMediaFramesEffect({ loadedPlugins, isCurrentEf
         if (completion === null && current()) throw new Error("Media callback completion could not be confirmed");
       };
       const dispatchOne = makeEffectDispatchOne(pluginEntry, baseSession, applyMediaResponse, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null });
-      const outcome = await runMediaFramesV1({ frameAction, doneAction, fallbackAction, sampleStride: sampleStride ?? 0, maxFrames: maxFrames ?? 0, maxLongEdgePx: maxLongEdgePx ?? 0, fpsHint: fpsHint ?? 0, args: args as Record<string, unknown> | undefined }, source, dispatchOne, baseSession.app, task.signal, task.progress);
+      const outcome = await runMediaFramesV1({ frameAction, doneAction, fallbackAction, sampleStride: sampleStride ?? 0, maxFrames: maxFrames ?? 0, maxLongEdgePx: maxLongEdgePx ?? 0, fpsHint: fpsHint ?? 0, args: args as Record<string, unknown> | undefined }, source, dispatchOne, baseSession.app, task.signal, task.progress, undefined, notify);
       if (outcome === "cancelled") core.documentTransferRef.current.notifyDocumentTransfer("import-cancelled", source.name, "info");
+    } catch (error) {
+      console.error(`[os-shell] video import of "${source.name}" stopped`, error);
+      notify({ code: "interrupted", file: source.name });
     } finally {
       task.finish();
     }

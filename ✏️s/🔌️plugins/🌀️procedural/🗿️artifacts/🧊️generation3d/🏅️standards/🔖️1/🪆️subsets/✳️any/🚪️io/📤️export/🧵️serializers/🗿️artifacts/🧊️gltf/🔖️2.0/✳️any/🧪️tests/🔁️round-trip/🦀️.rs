@@ -48,3 +48,28 @@ fn gltf_import_refuses_bytes_that_are_not_gltf_instead_of_returning_an_empty_doc
     let error = import::deserialize_bytes(b"{\"not\": \"a gltf document\"}").expect_err("a json document that is not gltf must not import");
     assert!(error.to_string().contains("generation3d\u{2190}gltf"), "the error names the direction and format, got {error}");
 }
+
+#[test]
+fn glb_export_is_a_binary_container_the_third_party_gltf_reader_opens_as_the_cube() {
+    let bytes = export::serialize_mesh_glb_bytes(&unit_cube_semio_mesh()).expect("the unit cube exports as glb");
+    assert_eq!(&bytes[..4], b"glTF", "a .glb starts with the container magic");
+    let (document, buffers, _) = gltf::import_slice(&bytes).expect("the gltf crate opens our glb");
+    let primitive = document.meshes().next().expect("one mesh").primitives().next().expect("one primitive");
+    let reader = primitive.reader(|buffer| Some(&buffers[buffer.index()]));
+    let points: Vec<_> = reader.read_positions().expect("positions").collect();
+    let indices: Vec<_> = reader.read_indices().expect("indices").into_u32().collect();
+    let triangles: Vec<[[f64; 3]; 3]> = indices.chunks_exact(3).map(|face| [0, 1, 2].map(|corner| points[face[corner] as usize].map(f64::from))).collect();
+    let (volume, min, max) = crate::oracle_volume_and_bounds(&triangles);
+    crate::assert_close("glb: volume", volume, 1.0);
+    for axis in 0..3 {
+        crate::assert_close("glb: min", min[axis], 0.0);
+        crate::assert_close("glb: max", max[axis], 1.0);
+    }
+}
+
+#[test]
+fn glb_round_trip_preserves_the_unit_cube_as_editable_polygon_geometry() {
+    let bytes = export::serialize_mesh_glb_bytes(&unit_cube_semio_mesh()).expect("the unit cube exports as glb");
+    let document = import::deserialize_bytes(&bytes).expect("glb imports into an editable document");
+    assert_imported_polygon_is_unit_cube("glb editable import", document);
+}

@@ -10,6 +10,24 @@ pub const BIM_MODEL_DOCUMENT_SCHEMA: &str = "s.bim.model@1";
 /// 🪪️ This artifact's dialect: the canonical surface ids are `s.bim.model@1/*#editor` and `s.bim.model@1/*#viewer`.
 pub const BIM_MODEL_DIALECT: Dialect = Dialect { artifact_kind: "s.bim.model", standard: StandardId("1"), subset: SubsetId::ANY };
 
+//#region 🔖️StdioKinds
+/// 📥️ Every stdio kind a BIM model is read from: each names a mounted deserializer leaf.
+pub const BIM_MODEL_IMPORT_STDIO_KINDS: &[&str] = &["stdio.bcf", "stdio.ifc", "stdio.json"];
+
+/// 📤️ Every stdio kind a BIM model is written to: each names a mounted serializer leaf.
+pub const BIM_MODEL_EXPORT_STDIO_KINDS: &[&str] = &["stdio.bcf", "stdio.csv", "stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.ifc", "stdio.json", "stdio.pdf", "stdio.svg", "stdio.xlsx", "stdio.xml"];
+
+/// 📥️ The import kinds as owned ids.
+pub fn import_stdio_kinds() -> Vec<String> {
+    BIM_MODEL_IMPORT_STDIO_KINDS.iter().map(ToString::to_string).collect()
+}
+
+/// 📤️ The export kinds as owned ids.
+pub fn export_stdio_kinds() -> Vec<String> {
+    BIM_MODEL_EXPORT_STDIO_KINDS.iter().map(ToString::to_string).collect()
+}
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️ArtifactKind
 /// 🗂️ This artifact's `ArtifactKindSpec`, stitched into the app manifests.
 pub fn artifact_kind() -> ArtifactKindSpec {
@@ -24,8 +42,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: BIM_MODEL_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into()],
-        import_stdio_kinds: vec!["stdio.json".into()],
+        export_stdio_kinds: export_stdio_kinds(),
+        import_stdio_kinds: import_stdio_kinds(),
     }
 }
 //#endregion 🔖️ArtifactKind

@@ -66,6 +66,10 @@ pub enum VcsError {
     EditTooLarge { bytes: usize, capacity: usize },
     /// 🧷️ This unit spans documents; supersession requires changing all member documents together.
     UnitSpansDocuments { mutation_id: String, unit: String },
+    /// 🙈️ The edit was recorded but this replica's head does not show it, so it is not reported as made.
+    EditNotApplied { edit_id: String },
+    /// 🙅️ The checked-out checkpoint does not hold the undone edit, so redoing it would not be shown.
+    RedoNotShown { edit_id: String },
 }
 
 impl std::fmt::Display for VcsError {
@@ -104,6 +108,8 @@ impl std::fmt::Display for VcsError {
             Self::TooLarge { rows, capacity } => write!(formatter, "the edit needs {rows} staged rows where at most {capacity} are admitted"),
             Self::EditTooLarge { bytes, capacity } => write!(formatter, "the edit or one of its operations has {bytes} bytes where at most {capacity} sync"),
             Self::UnitSpansDocuments { mutation_id, unit } => write!(formatter, "operation {mutation_id} belongs to the cross-artifact unit {unit}, which one document alone cannot supersede"),
+            Self::RedoNotShown { edit_id } => write!(formatter, "the checked-out checkpoint does not show edit {edit_id}; switch to its line to redo it"),
+            Self::EditNotApplied { edit_id } => write!(formatter, "edit {edit_id} was recorded but the document does not show it"),
         }
     }
 }
@@ -132,7 +138,7 @@ impl From<MutationApplyError> for VcsError {
 
 /// 🚨️ Every `VcsError` is a module fault; the refusals a runtime surfaces as their own notices carry their own codes:
 /// `toolTransaction.open`, `toolTransaction.unknown`, `history.full` (its capacity the notice's `{n}` param),
-/// `history.replaying`, `mutation.too-large`, `sync.edit-too-large` and `history.unit-spans-documents`.
+/// `history.replaying`, `history.edit-not-applied`, `mutation.too-large`, `sync.edit-too-large` and `history.unit-spans-documents`.
 impl semio_framework_diagnostic::FaultFrom for VcsError {
     fn fault_origin(&self) -> semio_framework_diagnostic::FaultOrigin {
         semio_framework_diagnostic::FaultOrigin::Module
@@ -147,6 +153,8 @@ impl semio_framework_diagnostic::FaultFrom for VcsError {
             Self::TooLarge { .. } => "mutation.too-large",
             Self::EditTooLarge { .. } => "sync.edit-too-large",
             Self::UnitSpansDocuments { .. } => "history.unit-spans-documents",
+            Self::EditNotApplied { .. } => "history.edit-not-applied",
+            Self::RedoNotShown { .. } => "history.redo-not-shown",
             _ => "module.vcs",
         })
     }

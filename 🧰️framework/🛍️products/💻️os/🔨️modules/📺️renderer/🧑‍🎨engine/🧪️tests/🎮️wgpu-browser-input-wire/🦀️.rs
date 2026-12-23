@@ -85,7 +85,13 @@ fn dispatch_json(event: &DispatchEvent) -> Value {
         DispatchEvent::Scroll { x, y, delta_x, delta_y, modifiers } => {
             serde_json::json!({ "kind": "scroll", "x": f64::from(*x), "y": f64::from(*y), "deltaX": f64::from(*delta_x), "deltaY": f64::from(*delta_y), "shift": modifiers.shift, "ctrl": modifiers.ctrl, "alt": modifiers.alt, "meta": modifiers.meta })
         }
-        DispatchEvent::KeyDown { key, modifiers, repeat } => key_down_json(key, modifiers, *repeat),
+        DispatchEvent::KeyDown { key, modifiers, repeat, physical } => {
+            let mut value = key_down_json(key, modifiers, *repeat);
+            if let Some(physical) = physical {
+                value["physical"] = Value::from(physical.to_string());
+            }
+            value
+        }
         DispatchEvent::KeyUp { key, modifiers } => key_json("key-up", key, modifiers),
         DispatchEvent::Ime(ImeEvent::Start) => serde_json::json!({ "kind": "ime-start" }),
         DispatchEvent::Ime(ImeEvent::Cancel) => serde_json::json!({ "kind": "ime-cancel" }),

@@ -19,9 +19,40 @@
         "$ref": "#/$defs/LowpolyObject"
       },
       "x-semio-state": "artifact"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LowpolyGroup"
+      },
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
+    "LowpolyGroup": {
+      "title": "LowpolyGroup",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "LowpolyObject": {
       "title": "LowpolyObject",
       "type": "object",
@@ -45,6 +76,15 @@
         },
         "transform": {
           "$ref": "#/$defs/LowpolyTransform"
+        },
+        "textureSize": {
+          "type": "integer",
+          "enum": [
+            16,
+            32,
+            64,
+            128
+          ]
         },
         "smoothShading": {
           "type": "boolean"
@@ -133,6 +173,10 @@
         "pixels"
       ],
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "🪪️ Identity of the layer within its object; absent on the layer an object is born with."
+        },
         "name": {
           "type": "string"
         },
@@ -152,6 +196,26 @@
           "anyOf": [
             {
               "maxLength": 0
+            },
+            {
+              "minLength": 1368,
+              "maxLength": 1368,
+              "pattern": "^[A-Za-z0-9+/]{1365}[AQgw]==$"
+            },
+            {
+              "minLength": 5464,
+              "maxLength": 5464,
+              "pattern": "^[A-Za-z0-9+/]{5461}[AQgw]==$"
+            },
+            {
+              "minLength": 21848,
+              "maxLength": 21848,
+              "pattern": "^[A-Za-z0-9+/]{21845}[AQgw]==$"
+            },
+            {
+              "minLength": 87384,
+              "maxLength": 87384,
+              "pattern": "^[A-Za-z0-9+/]{87381}[AQgw]==$"
             },
             {
               "minLength": 349528,

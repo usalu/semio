@@ -96,8 +96,8 @@ impl<A: Puzzle3dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 }
                 if command.action_id() == "exportSnapshot" {
                     self.stage = Puzzle3dWindowCommandStage::Complete;
-                    return match export_snapshot::puzzle3d_export_publication(&puzzle3d_scene_snapshot_from_document(snapshot.typed()), &runtime.active_example_id)? {
-                        export_snapshot::Puzzle3dExportPublication::Inline(effect) => Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit::effect(effect))),
+                    return match export_snapshot::puzzle3d_export_publication(snapshot.typed(), &puzzle3d_scene_snapshot_from_document(snapshot.typed()), &runtime.active_example_id, &export_snapshot::puzzle3d_export_format(command.args()), &view.locale)? {
+                        export_snapshot::Puzzle3dExportPublication::Inline(effects) => Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() })),
                         export_snapshot::Puzzle3dExportPublication::Segmented(download) => Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteDownload { download: download, ephemeral: Default::default() }),
                         export_snapshot::Puzzle3dExportPublication::Refused(message) => Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit::effect(Effect::Notify { message }))),
                     };

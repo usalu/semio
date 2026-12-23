@@ -71,7 +71,7 @@ pub fn mask_row_id(target_id: &str) -> String {
     format!("{RASTER_TREE_PREFIX}.mask.{target_id}")
 }
 
-pub use semio_s_artifact_raster_raster_io::{document_sync_json, assets_json_from_document};
+pub use semio_s_artifact_raster_raster_io::{document_sync_json, assets_json_from_document, publish_raster_scene};
 
 /// 🖌️ The gradient and retouch settings both paint hosts read, the stops already resolved against the session colours.
 fn paint_tools(runtime: &RasterConfig) -> semio_plugin::Paint2dPaintTools {
@@ -91,10 +91,15 @@ pub use text_edit::text_overlay;
 
 /// 🎞️ The composite and navigator read the same document, session style and framework selection.
 pub fn raster_scene(document: &RasterSnapshot, runtime: &RasterConfig, active_utility: &str, view_mode: &str, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::Paint2dScene {
+    semio_plugin::Paint2dScene { assets_json: assets_json_from_document(document), ..raster_spine(document, runtime, active_utility, view_mode, selected_ids, hovered_id) }
+}
+
+/// 🦴️ [`raster_scene`] with an empty assets lane, which [`publish_raster_scene`] fills.
+pub fn raster_spine(document: &RasterSnapshot, runtime: &RasterConfig, active_utility: &str, view_mode: &str, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::Paint2dScene {
     semio_plugin::Paint2dScene {
         selection_cancellation:None, selection_merge: None, composite_window_id: None, composite_camera_json: None,
         document_sync_json: document_sync_json(document),
-        assets_json: assets_json_from_document(document),
+        assets_json: String::new(),
         camera_json: semio_framework_pack_json::to_json_string(&semio_s_artifact_raster_raster_model::RasterCamera::default()),
         selection_json: semio_framework_pack_json::to_json_string(&selected_ids.to_vec()),
         hovered_id: hovered_id.map(str::to_string),

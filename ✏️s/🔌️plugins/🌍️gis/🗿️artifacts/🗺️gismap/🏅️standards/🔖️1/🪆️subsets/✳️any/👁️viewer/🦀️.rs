@@ -11,41 +11,54 @@ use crate::{GisMapSnapshot, GISMAP_DIALECT, GIS_MAP_SCHEMA};
 use semio_framework::kernel::UiDirtyScope;
 use semio_plugin::retained_command::{ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
 use {semio_plugin::AppOperationContext,semio_plugin::ArtifactOwnedToolJobRequest,semio_plugin::ArtifactToolFactoryRegistry,semio_plugin::ArtifactToolPublicationContract,semio_plugin::ArtifactToolPublicationLane,semio_plugin::ArtifactView,semio_plugin::ArtifactViewer,semio_plugin::ConfigView,semio_framework_artifact_reference::Dialect,semio_plugin::Emit,semio_plugin::Fault,semio_plugin::FaultCode,semio_plugin::FaultOrigin,semio_plugin::HistoryView,semio_plugin::InteractiveJobClassification,semio_plugin::NoConfig,semio_plugin::NoConfigMutation,semio_plugin::NoDraftMutation,semio_plugin::NoPresence,semio_plugin::NoPresenceMutation,semio_plugin::NoTransient,semio_plugin::NoTransientMutation,semio_plugin::ToolExecutionContract,semio_plugin::ToolFactoryKey,semio_plugin::ToolJobFactoryError,semio_plugin::ViewEmit,semio_plugin::Viewer,semio_plugin::ViewerApp};
+use semio_plugin::{DomainTopology, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode};
 use semio_framework_2d_compute::EngineHandles;
+use semio_framework_value::DslValue;
+use std::collections::{BTreeMap, HashMap};
+
+#[path = "📌️panels/🗿️artifact/🦀️.rs"]
+pub mod document_panel;
+#[path = "📌️panels/🔍️inspection/🦀️.rs"]
+pub mod inspection_panel;
 
 //#region 🏷️ActionIds
-/// 🏷️ Every dispatchable verb of this VIEWER, exactly once: the map window's camera.
-///
-/// 🔒️ The whole list must stay config-only. A viewer's publication contracts may never name
-/// `ArtifactToolPublicationLane::Artifact`, and `setCamera` names `WindowConfig` — the lane that writes
-/// ONE window instance's own retained state and nothing else.
-pub const GIS_MAP_VIEW_TOOL_IDS: &[&str] = &[map::SET_CAMERA_ACTION_ID];
+/// 🏷️ Every dispatchable verb of this VIEWER, exactly once. All of them write ONE window instance's own retained view and nothing else:
+/// a viewer's publication contracts may never name `ArtifactToolPublicationLane::Artifact`.
+pub const GIS_MAP_VIEW_TOOL_IDS: &[&str] = &[map::SET_CAMERA_ACTION_ID, map::FIT_WORLD_ACTION_ID, map::FOCUS_FEATURE_ACTION_ID, map::TOGGLE_LAYER_VISIBILITY_ACTION_ID, map::SET_RENDER_MODE_ACTION_ID, map::SET_VECTOR_STYLE_ACTION_ID, map::SET_LOD_MODE_ACTION_ID];
 const GIS_MAP_VIEW_PAYLOAD_SCHEMA: &str = "gis.map.view-command.v1";
-/// 🎒️ Real bound for one viewer gesture's wire payload: a camera is three doubles, so 8 KiB is a real
-/// ceiling rather than a rubber stamp.
+/// 🎒️ Bound of one viewer gesture's wire payload: a camera or one id.
 const GIS_MAP_VIEW_RAW_BYTES: usize = 8_192;
 /// 🧮️ One window-config write per gesture.
 const GIS_MAP_VIEW_WORK_ITEMS: usize = 1;
 //#endregion 🏷️ActionIds
 
 //#region 🔖️Command
-/// 👁️ The viewer's typed command channel. It has exactly one row: the react `TiledMapHost` dispatches
-/// `setCamera` after every pan/zoom of ANY map window, read-only or not, and a window kind that does not
-/// declare and reduce it drops every gesture (`dropped action "setCamera" … no window kind declares it`).
+/// 👁️ The viewer's typed command channel.
 ///
 /// 🔒️ Row order is the binary variant ordinal: appending is safe, reordering is a wire break.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned)]
 pub enum GisMapViewCommand {
-    /// 🧭️ The camera as the canonical `{x,y,zoom}` JSON the host sends. One text field because a
-    /// `dsl::DslOps` variant binds scalars only — and because that string IS what
-    /// `TiledMapScene::camera_json` consumes.
+    /// 🧭️ The camera as the canonical `{x,y,zoom}` JSON the host sends.
     #[dsl(key = "setCamera")]
     SetCamera { camera: String },
+    #[dsl(key = "fitWorld")]
+    FitWorld,
+    #[dsl(key = "focusFeature")]
+    FocusFeature { feature_id: String },
+    #[dsl(key = "toggleLayerVisibility")]
+    ToggleLayerVisibility { layer_id: String },
+    #[dsl(key = "setRenderMode")]
+    SetRenderMode { value: String },
+    #[dsl(key = "setVectorStyle")]
+    SetVectorStyle { value: String },
+    #[dsl(key = "setLodMode")]
+    SetLodMode { value: String },
+    #[dsl(key = "moveLayer")]
+    MoveLayer { layer_id: String, direction: String },
 }
 
 impl Default for GisMapViewCommand {
-    /// 🌱️ An empty camera, which `camera_emit` refuses explicitly rather than applying — inventing a
-    /// camera here would let a malformed dispatch write a camera nobody asked for.
+    /// 🌱️ An empty camera, which `view_emit` refuses explicitly.
     fn default() -> Self {
         Self::SetCamera { camera: String::new() }
     }
@@ -56,6 +69,13 @@ impl GisMapViewCommand {
     pub fn action_id(&self) -> &'static str {
         match self {
             Self::SetCamera { .. } => map::SET_CAMERA_ACTION_ID,
+            Self::FitWorld => map::FIT_WORLD_ACTION_ID,
+            Self::FocusFeature { .. } => map::FOCUS_FEATURE_ACTION_ID,
+            Self::ToggleLayerVisibility { .. } => map::TOGGLE_LAYER_VISIBILITY_ACTION_ID,
+            Self::SetRenderMode { .. } => map::SET_RENDER_MODE_ACTION_ID,
+            Self::SetVectorStyle { .. } => map::SET_VECTOR_STYLE_ACTION_ID,
+            Self::SetLodMode { .. } => map::SET_LOD_MODE_ACTION_ID,
+            Self::MoveLayer { .. } => map::MOVE_LAYER_ACTION_ID,
         }
     }
 }
@@ -74,53 +94,96 @@ impl protocol::OpBinary for GisMapViewCommand {
 }
 //#endregion 🔖️Command
 
-//#region 🧭️Camera
-/// 🧭️ Turns one `setCamera` gesture into the addressed window-config write, or into an explicit
-/// refusal. This is the WHOLE behavior of the viewer's command channel.
-///
-/// 🔒️ The emitted `Emit` carries `window_config_mutations` and NOTHING else — no artifact mutation, no
-/// config mutation, no effect — the runtime half of the read-only guarantee whose compile-time half
-/// is `ViewEmit`.
-pub fn camera_emit(command: &GisMapViewCommand, view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<crate::standards::v1::subsets::any::schema::mutations::GisMapMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    let GisMapViewCommand::SetCamera { camera } = command;
-    let view = view_state.ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("gis.map.viewer.window-required"), "a camera change requires a concrete map window"))?;
-    if camera.is_empty() {
-        return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "setCamera carries no {x,y,zoom} camera"));
-    }
-    let value = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(camera, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("the camera is not a value: {error}")))?;
-    let camera = <map::config::GisMapViewerCamera as semio_framework_value::FromValue>::from_value(value).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("the camera is malformed: {error}")))?;
-    if !camera.is_valid() {
-        return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "the camera is not finite, or its zoom is not positive"));
-    }
-    let mutation = map::config::GisMapViewerWindowConfigMutation::SetCamera(map::config::SetCamera { camera });
+//#region 🧭️View
+fn refusal(code: &'static str, message: impl Into<String>) -> Fault {
+    Fault::new(FaultOrigin::App, FaultCode::new(code), message.into())
+}
+
+fn invalid(message: impl Into<String>) -> Fault {
+    refusal("app.command.invalid-payload", message)
+}
+
+fn parsed_camera(camera: &str) -> Result<map::config::GisMapViewerCamera, Fault> {
+    let value = semio_framework_pack_json::from_json_str::<DslValue>(camera, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| invalid(format!("the camera is not a value: {error}")))?;
+    let camera = <map::config::GisMapViewerCamera as semio_framework_value::FromValue>::from_value(value).map_err(|error| invalid(format!("the camera is malformed: {error}")))?;
+    camera.is_valid().then_some(camera).ok_or_else(|| invalid("the camera is not finite, or its zoom is not positive"))
+}
+
+fn known<'a>(value: &'a str, mut allowed: impl Iterator<Item = String>) -> Result<&'a str, Fault> {
+    allowed.any(|candidate| candidate == value).then_some(value).ok_or_else(|| invalid(format!("unknown value '{value}'")))
+}
+
+/// 🎥️ Turns one view command into the write of the addressed window's view, or into an explicit refusal. This is the WHOLE behavior of
+/// the viewer's command channel: it emits a window-config mutation and nothing else — no artifact mutation, no config mutation, no
+/// effect — the runtime half of the read-only guarantee whose compile-time half is `ViewEmit`.
+pub fn view_emit(command: &GisMapViewCommand, document: &GisMapSnapshot, window: &map::config::GisMapViewerWindowConfig, selected: &[String], view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<crate::standards::v1::subsets::any::schema::mutations::GisMapMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+    use map::config::GisMapViewerWindowConfigMutation as Mutation;
+    let view = view_state.ok_or_else(|| refusal("gis.map.viewer.window-required", "a view change requires a concrete map window"))?;
+    let camera = |camera| Mutation::SetCamera(map::config::SetCamera { camera });
+    let mutation = match command {
+        GisMapViewCommand::SetCamera { camera: json } => camera(parsed_camera(json)?),
+        GisMapViewCommand::FitWorld => camera(map::world_camera()),
+        GisMapViewCommand::FocusFeature { feature_id } => {
+            let id = Some(feature_id).filter(|id| !id.is_empty()).or_else(|| selected.first()).ok_or_else(|| refusal("gis.map.viewer.nothing-selected", "no feature is selected"))?;
+            camera(map::focus_camera(document, window.camera, id).ok_or_else(|| refusal("gis.map.viewer.feature-unframed", format!("the map cannot frame '{id}'")))?)
+        }
+        GisMapViewCommand::ToggleLayerVisibility { layer_id } => {
+            let layer_id = known(layer_id, crate::tile_coordinates::gis_policy::GIS_MAP_LAYER_KEYS.iter().map(|key| (*key).to_string()))?;
+            Mutation::SetLayerVisibility(map::config::SetLayerVisibility { layer_id: layer_id.to_string(), visible: window.hidden_layers.iter().any(|hidden| hidden == layer_id) })
+        }
+        GisMapViewCommand::SetRenderMode { value } => Mutation::SetRenderMode(map::config::SetRenderMode { value: known(value, map::RENDER_MODES.iter().map(|row| row.0.to_string()))?.to_string() }),
+        GisMapViewCommand::SetVectorStyle { value } => Mutation::SetVectorStyle(map::config::SetVectorStyle { value: known(value, map::VECTOR_STYLES.iter().map(|row| row.0.to_string()))?.to_string() }),
+        GisMapViewCommand::SetLodMode { value } => Mutation::SetLodMode(map::config::SetLodMode { value: known(value, map::lod_modes(semio_ui_locale::Locale::En).into_iter().map(|row| row.0))?.to_string() }),
+        GisMapViewCommand::MoveLayer { layer_id, direction } => {
+            let layer_id = known(layer_id, crate::tile_coordinates::gis_policy::gis_map_layer_order(&[]).into_iter())?;
+            let direction = known(direction, ["up", "down"].into_iter().map(str::to_string))?;
+            let order = crate::tile_coordinates::gis_policy::gis_map_moved_layer_order(&window.layer_order, layer_id, direction, |id| {
+                let features = match id {
+                    "positions" => &document.positions,
+                    "routes" => &document.routes,
+                    _ => &document.regions,
+                };
+                !features.is_empty() && !window.hidden_layers.iter().any(|hidden| hidden == id)
+            });
+            Mutation::SetLayerOrder(map::config::SetLayerOrder { order: order.unwrap_or_else(|| window.layer_order.clone()) })
+        }
+    };
+    let measures = matches!(command, GisMapViewCommand::ToggleLayerVisibility { .. } | GisMapViewCommand::SetRenderMode { .. } | GisMapViewCommand::SetVectorStyle { .. } | GisMapViewCommand::SetLodMode { .. });
+    let window_bodies = if matches!(command, GisMapViewCommand::SetCamera { .. }) { Vec::new() } else { vec![map::BODY_KEY.to_string()] };
     Ok(Emit {
         window_config_mutations: vec![map::config::addressed(view, mutation)?],
-        ui_scope: UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
+        ui_scope: UiDirtyScope::Partial { window_bodies, panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures, labels: false },
         ..Default::default()
     })
 }
 
-/// 🪪️ The bridge from a dispatched action's args to the typed command. The host's `camera` object is
-/// validated and canonicalized to the exact JSON string `TiledMapScene::camera_json` consumes, so a
-/// malformed gesture is refused at `camera_emit` rather than silently ignored.
-pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<GisMapViewCommand, Fault> {
-    if action != map::SET_CAMERA_ACTION_ID {
-        return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the gis map viewer has no command for action '{action}'")));
-    }
-    let camera = args
-        .and_then(|args| args.get("camera"))
-        .and_then(|value| {
-            let value = match value {
-                semio_framework_value::DslValue::String(text) => semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?,
-                other => other.clone(),
-            };
-            let camera = <map::config::GisMapViewerCamera as semio_framework_value::FromValue>::from_value(value).ok()?;
-            camera.is_valid().then(|| camera.scene_camera_json())
-        })
-        .unwrap_or_default();
-    Ok(GisMapViewCommand::SetCamera { camera })
+/// 🪪️ The bridge from a dispatched action's args to the typed command. A missing or malformed argument becomes an empty one, which
+/// [`view_emit`] refuses.
+pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<GisMapViewCommand, Fault> {
+    let text = |name: &str| args.and_then(|args| args.get(name)).and_then(DslValue::as_str).unwrap_or_default().to_string();
+    Ok(match action {
+        map::SET_CAMERA_ACTION_ID => {
+            let camera = args
+                .and_then(|args| args.get("camera"))
+                .and_then(|value| match value {
+                    DslValue::String(text) => parsed_camera(text).ok(),
+                    other => <map::config::GisMapViewerCamera as semio_framework_value::FromValue>::from_value(other.clone()).ok().filter(map::config::GisMapViewerCamera::is_valid),
+                })
+                .map(|camera| camera.scene_camera_json())
+                .unwrap_or_default();
+            GisMapViewCommand::SetCamera { camera }
+        }
+        map::FIT_WORLD_ACTION_ID => GisMapViewCommand::FitWorld,
+        map::FOCUS_FEATURE_ACTION_ID => GisMapViewCommand::FocusFeature { feature_id: text("featureId") },
+        map::TOGGLE_LAYER_VISIBILITY_ACTION_ID => GisMapViewCommand::ToggleLayerVisibility { layer_id: text("layerId") },
+        map::SET_RENDER_MODE_ACTION_ID => GisMapViewCommand::SetRenderMode { value: text("value") },
+        map::SET_VECTOR_STYLE_ACTION_ID => GisMapViewCommand::SetVectorStyle { value: text("value") },
+        map::SET_LOD_MODE_ACTION_ID => GisMapViewCommand::SetLodMode { value: text("value") },
+        map::MOVE_LAYER_ACTION_ID => GisMapViewCommand::MoveLayer { layer_id: text("layerId"), direction: text("direction") },
+        _ => return Err(refusal("app.command.unsupported", format!("the gis map viewer has no command for action '{action}'"))),
+    })
 }
-//#endregion 🧭️Camera
+//#endregion 🧭️View
 
 //#region 🧵️RetainedCommands
 fn gis_map_view_contract() -> ToolExecutionContract {
@@ -132,21 +195,23 @@ fn gis_map_view_extent(_command: &GisMapViewCommand, _snapshot: &GisMapSnapshot,
     Some(1)
 }
 
-/// 👁️ The one reducer the viewer's single tool runs. A `Migrated` verb without an exact app-owned
+/// 👁️ The one reducer the viewer's tools run. A `Migrated` verb without an exact app-owned
 /// reducer is refused with `interactive-job.missing-owned-reducer`, so this function existing is
 /// precisely what makes the read-only window's pan survive.
 #[expect(clippy::too_many_arguments, reason = "The retained command reducer implements the framework's eight-argument callback contract.")]
 fn gis_map_view_reduce(
     command: &GisMapViewCommand,
-    _snapshot: &GisMapSnapshot,
+    snapshot: &GisMapSnapshot,
     _config: &NoConfig,
     _history: &HistoryView,
-    _interaction: &protocol::InteractionState,
+    interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<ViewerApp<GisMapViewer>>>,
     _operation: &AppOperationContext,
 ) -> Result<Emit<crate::standards::v1::subsets::any::schema::mutations::GisMapMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    camera_emit(command, context.and_then(|context| context.view_state.as_deref()))
+    let window = context.and_then(|context| context.window_config.as_ref()).and_then(|window| window.get::<map::config::GisMapViewerWindowConfigOwner>()).cloned().unwrap_or_default();
+    let selected = interaction.selection.get(map::FEATURE_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+    view_emit(command, snapshot, &window, selected, context.and_then(|context| context.view_state.as_deref()))
 }
 
 pub struct GisMapViewCommandJobFactory {
@@ -184,7 +249,15 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for GisMapViewCommandJobFactory {
     const DOCUMENT_SCHEMA: &'static str = GIS_MAP_SCHEMA;
     /// 🔒️ WINDOW-CONFIG ONLY: naming `ArtifactToolPublicationLane::Artifact` here would be rejected
     /// against a viewer's own emit.
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: map::SET_CAMERA_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: map::SET_CAMERA_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::FIT_WORLD_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::FOCUS_FEATURE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::TOGGLE_LAYER_VISIBILITY_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::SET_RENDER_MODE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::SET_VECTOR_STYLE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: map::SET_LOD_MODE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ];
 }
 //#endregion 🧵️RetainedCommands
 
@@ -251,10 +324,8 @@ impl ArtifactViewer for GisMapViewer {
         command_from_action(action, args)
     }
 
-    /// 👁️ Structurally read-only. `ViewEmit` has no window-config lane at all, so the ONE verb this viewer
-    /// owns cannot be served here — `setCamera` is `InteractiveJobClassification::Migrated` and travels the
-    /// RETAINED route ([`gis_map_view_reduce`]). This arm makes that route's absence a loud refusal
-    /// rather than a silently dropped pan.
+    /// 👁️ Structurally read-only. `ViewEmit` has no window-config lane, so every verb travels the RETAINED route
+    /// ([`gis_map_view_reduce`]); this arm makes that route's absence a loud refusal.
     fn handle(
         _command: &Self::Command,
         _doc: &ArtifactView<'_, Self::Snapshot>,
@@ -263,7 +334,7 @@ impl ArtifactViewer for GisMapViewer {
         _view_state: Option<&semio_plugin::ViewModel>,
         _engines: &EngineHandles,
     ) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
-        Err(Fault::new(FaultOrigin::App, FaultCode::new("gis.map.viewer.retained-route-required"), "a viewer camera is a window-config write, which ViewEmit cannot carry — it must reach the retained reducer"))
+        Err(Fault::new(FaultOrigin::App, FaultCode::new("gis.map.viewer.retained-route-required"), "a viewer view change is a window-config write, which ViewEmit cannot carry — it must reach the retained reducer"))
     }
 
     /// 🧭️ The map window's own retained camera — one bounded window-config store, keyed by window
@@ -298,21 +369,87 @@ impl ArtifactViewer for GisMapViewer {
         factory: "GisMapViewCommandJobFactory",
         factory_type: GisMapViewCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(8_192, 1, 1, 16_384, 7_500),
-        tools: ["setCamera"]
+        tools: ["setCamera", "fitWorld", "focusFeature", "toggleLayerVisibility", "setRenderMode", "setVectorStyle", "setLodMode", "moveLayer"]
+    }
+
+    /// 🕹️ Every feature is a pickable target of the `features` domain.
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
+        let snapshot = doc.snapshot;
+        let ordered = snapshot.positions.iter().chain(&snapshot.routes).chain(&snapshot.regions).map(|feature| TopologyNode { id: feature.id.clone(), granularity: "feature".into(), parent: None }).collect();
+        Ok(InteractionTopology { domains: BTreeMap::from([(map::FEATURE_DOMAIN.to_string(), DomainTopology { ordered })]) })
+    }
+
+    /// 🕹️ A changed selection redraws the map marks and both panels; hover keeps the framework's scope.
+    fn interaction_scope(verb: semio_framework::InteractionVerb, _domains: &[&str]) -> Option<UiDirtyScope> {
+        matches!(verb, semio_framework::InteractionVerb::Select | semio_framework::InteractionVerb::ClearSelection | semio_framework::InteractionVerb::SelectAll).then(|| UiDirtyScope::Partial {
+            window_bodies: vec![map::BODY_KEY.to_string()],
+            panel_bodies: vec![inspection_panel::BODY_KEY.to_string(), document_panel::BODY_KEY.to_string()],
+            utilities: false,
+            tools: false,
+            engagements: false,
+            measures: false,
+            labels: false,
+        })
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        match body_key {
-            map::BODY_KEY => map::render(doc.snapshot, map::config::current(cfg), view_state.locale).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_ui_locale::LocalizedLabel::native(&format!("Unknown body: {body_key}"), &format!("Unbekannter Body: {body_key}")).resolve(view_state.terminology, view_state.locale))),
+        render_body(body_key, doc.snapshot, map::config::current(cfg), &map::Marks::default(), view_state)
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let marks = map::Marks { selected: interaction.selection(map::FEATURE_DOMAIN).ids.clone(), hovered: interaction.hover(map::FEATURE_DOMAIN, "pointer").ids.clone() };
+        render_body(body_key, doc.snapshot, map::config::current(cfg), &marks, view_state).map(Some).map_err(Into::into)
+    }
+
+    fn window_measures(_doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<semio_plugin::WindowMeasure>> {
+        let Some(id) = view_state.window_id.as_deref() else { return HashMap::new() };
+        if view_state.window_instances.iter().any(|window| window.id == id && window.window_kind_id != map::WINDOW_KIND_ID) {
+            return HashMap::new();
         }
+        HashMap::from([(id.to_string(), map::measures(map::config::current(cfg), view_state.locale))])
+    }
+}
+
+fn render_body(body_key: &str, snapshot: &GisMapSnapshot, window: Option<&map::config::GisMapViewerWindowConfig>, marks: &map::Marks, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    match body_key {
+        map::BODY_KEY => map::render(snapshot, window, marks, view_state.locale).map(semio_plugin::built_to_component_tree),
+        document_panel::BODY_KEY => document_panel::render(snapshot, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_KEY), view_state.locale).map(semio_plugin::built_to_component_tree),
+        inspection_panel::BODY_KEY => inspection_panel::render(snapshot, marks, view_state.locale).map(semio_plugin::built_to_component_tree),
+        _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_ui_locale::LocalizedLabel::native(&format!("Unknown body: {body_key}"), &format!("Unbekannter Body: {body_key}")).resolve(view_state.terminology, view_state.locale))),
     }
 }
 //#endregion 🔖️Viewer
 
 //#region 🔖️Manifest
 pub fn create_gismap_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(GISMAP_DIALECT).document(["semio", "gis", "2d"]).icon_id("gis2d").mode_def(view::definition()).default_mode_id(view::GIS_MAP_VIEW_MODE_VIEW).window_kind_def(map::definition()).default_layout(view::layout()).build_definition()
+    Viewer::builder(GISMAP_DIALECT)
+        .document(["semio", "gis", "2d"])
+        .icon_id("gis2d")
+        .mode_def(view::definition())
+        .default_mode_id(view::GIS_MAP_VIEW_MODE_VIEW)
+        .window_kind_def(map::definition())
+        .default_layout(view::layout())
+        .panel_tab_def(document_panel::definition())
+        .panel_tab_def(inspection_panel::definition())
+        .interaction(InteractionDefinition {
+            id: map::FEATURE_DOMAIN.into(),
+            label: semio_ui_locale::LocalizedLabel::native("Features", "Objekte"),
+            granularities: vec![GranularityDefinition { id: "feature".into(), label: semio_ui_locale::LocalizedLabel::native("Feature", "Objekt"), icon_id: "crosshair".into() }],
+            hierarchy: HierarchyProvider::Flat,
+            hover: HoverSpec::default(),
+            selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick, SelectionMethod::Rectangle, SelectionMethod::Lasso], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: true },
+        })
+        .window_kind_interactions(map::WINDOW_KIND_ID, vec![InteractionRef::new(map::FEATURE_DOMAIN)])
+        .build_definition()
 }
 //#endregion 🔖️Manifest
 

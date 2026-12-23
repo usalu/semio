@@ -66,14 +66,14 @@ export function defaultWfc2dSolver(): Wfc2dSolver {
 /** ✅ The canonical-shape check — the Rust `Wfc2dSolver::validate` twin; returns the refusal or `null`. */
 export function wfc2dSolverRefusal(solver: Wfc2dSolver): string | null {
   const { kind, base, factor } = solver.restart;
-  if (solver.heuristic !== "weighted-entropy" && solver.heuristic !== "mrv" && solver.heuristic !== "scanline") return "wfc2d solver heuristic differs";
-  if (kind !== "never" && kind !== "fixed" && kind !== "geometric" && kind !== "luby") return "wfc2d solver restart kind differs";
-  if (base !== undefined && (base < 1n || base > 18446744073709551615n)) return "wfc2d solver restart base differs";
-  if (!Number.isInteger(solver.maxAttempts) || solver.maxAttempts < 1 || solver.maxAttempts > 4294967295) return "wfc2d solver maxAttempts must be at least 1";
-  if (solver.maxBacktracks !== undefined && (solver.maxBacktracks < 0n || solver.maxBacktracks > 18446744073709551615n)) return "wfc2d solver maxBacktracks differs";
-  if (kind === "never") return base === undefined && factor === undefined ? null : "wfc2d solver restart never carries no base or factor";
-  if (kind === "geometric") return base !== undefined && base >= 1n && factor !== undefined && Number.isFinite(factor) && factor > 1 ? null : "wfc2d solver restart geometric carries a base of at least 1 and a finite factor above 1";
-  return base !== undefined && base >= 1n && factor === undefined ? null : "wfc2d solver restart fixed and luby carry a base of at least 1 and no factor";
+  if (solver.heuristic !== "weighted-entropy" && solver.heuristic !== "mrv" && solver.heuristic !== "scanline") return "wfc2d solver heuristic differs / Solver-Heuristik von wfc2d weicht ab";
+  if (kind !== "never" && kind !== "fixed" && kind !== "geometric" && kind !== "luby") return "wfc2d solver restart kind differs / Art des Solver-Neustarts von wfc2d weicht ab";
+  if (base !== undefined && (base < 1n || base > 18446744073709551615n)) return "wfc2d solver restart base differs / Neustartbasis des wfc2d-Solvers weicht ab";
+  if (!Number.isInteger(solver.maxAttempts) || solver.maxAttempts < 1 || solver.maxAttempts > 4294967295) return "wfc2d solver maxAttempts must be at least 1 / Solver-maxAttempts von wfc2d muss mindestens 1 sein";
+  if (solver.maxBacktracks !== undefined && (solver.maxBacktracks < 0n || solver.maxBacktracks > 18446744073709551615n)) return "wfc2d solver maxBacktracks differs / Solver-maxBacktracks von wfc2d weicht ab";
+  if (kind === "never") return base === undefined && factor === undefined ? null : "wfc2d solver restart never carries no base or factor / der wfc2d-Neustart never führt weder Basis noch Faktor";
+  if (kind === "geometric") return base !== undefined && base >= 1n && factor !== undefined && Number.isFinite(factor) && factor > 1 ? null : "wfc2d solver restart geometric carries a base of at least 1 and a finite factor above 1 / der wfc2d-Neustart geometric führt eine Basis von mindestens 1 und einen endlichen Faktor über 1";
+  return base !== undefined && base >= 1n && factor === undefined ? null : "wfc2d solver restart fixed and luby carry a base of at least 1 and no factor / die wfc2d-Neustarts fixed und luby führen eine Basis von mindestens 1 und keinen Faktor";
 }
 
 /** 📐️ Formats positive finite factors using fixed notation and rounds decimal ties upward, matching Rust Display. */
@@ -98,15 +98,15 @@ export function wfc2dSolverToText(solver: Wfc2dSolver): string {
 export function wfc2dSolverFromText(text: string): Wfc2dSolver {
   const fields = text.split(";");
   const [heuristic, maxBacktracks = "", kind, base = "", factor = "", maxAttempts = ""] = fields;
-  if (fields.length !== 6) throw new TypeError("wfc2d solver text needs six fields");
-  if (heuristic !== "weighted-entropy" && heuristic !== "mrv" && heuristic !== "scanline") throw new TypeError("wfc2d solver heuristic differs");
-  if (kind !== "never" && kind !== "fixed" && kind !== "geometric" && kind !== "luby") throw new TypeError("wfc2d solver restart kind differs");
+  if (fields.length !== 6) throw new TypeError("wfc2d solver text needs six fields / Solver-Text von wfc2d braucht sechs Felder");
+  if (heuristic !== "weighted-entropy" && heuristic !== "mrv" && heuristic !== "scanline") throw new TypeError("wfc2d solver heuristic differs / Solver-Heuristik von wfc2d weicht ab");
+  if (kind !== "never" && kind !== "fixed" && kind !== "geometric" && kind !== "luby") throw new TypeError("wfc2d solver restart kind differs / Art des Solver-Neustarts von wfc2d weicht ab");
   const unsigned = (value: string, digits: number) => value.length <= digits && /^(?:0|[1-9][0-9]*)$/u.test(value);
   if (!unsigned(maxAttempts, 10) || [maxBacktracks, base].some(value => value !== "" && !unsigned(value, 20))) {
-    throw new TypeError("wfc2d solver integer differs");
+    throw new TypeError("wfc2d solver integer differs / Solver-Ganzzahl von wfc2d weicht ab");
   }
   if (factor !== "" && (factor.length > 309 || !/^[1-9][0-9]*(?:\.[0-9]+)?$/u.test(factor))) {
-    throw new TypeError("wfc2d solver restart factor differs");
+    throw new TypeError("wfc2d solver restart factor differs / Neustartfaktor des wfc2d-Solvers weicht ab");
   }
   const solver: Wfc2dSolver = {
     heuristic,
@@ -118,7 +118,7 @@ export function wfc2dSolverFromText(text: string): Wfc2dSolver {
     },
     maxAttempts: Number(maxAttempts),
   };
-  if (wfc2dSolverToText(solver) !== text) throw new TypeError("wfc2d solver text is not canonical");
+  if (wfc2dSolverToText(solver) !== text) throw new TypeError("wfc2d solver text is not canonical / Solver-Text von wfc2d ist nicht kanonisch");
   return solver;
 }
 

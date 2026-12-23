@@ -251,3 +251,172 @@ fn unwrapping_replaces_only_the_active_named_uv_channel() {
 fn unwrapping_refuses_an_empty_mesh() {
     assert!(matches!(HalfedgeMesh::empty().unwrap_uv_job(),Err(MeshKernelError::EmptySelection)));
 }
+
+fn uv_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🛠️modeling/🧰️uv-tools.json")).unwrap()
+}
+
+fn points(value: &serde_json::Value) -> Vec<[f32; 2]> {
+    serde_json::from_value(value.clone()).unwrap()
+}
+
+fn close(found: &[(u32, [f32; 2])], expected: &[[f32; 2]]) {
+    assert_eq!(found.len(), expected.len());
+    for ((_, uv), want) in found.iter().zip(expected) {
+        assert!((uv[0] - want[0]).abs() < 1e-5 && (uv[1] - want[1]).abs() < 1e-5, "{found:?} differs from {expected:?}");
+    }
+}
+
+/// 🧱️ One quad face per outline, its corners carrying the outline as texture coordinates.
+fn textured(outlines: &[Vec<[f32; 2]>]) -> (HalfedgeMesh, Vec<Vec<u32>>) {
+    let positions: Vec<[f32; 3]> = outlines.iter().enumerate().flat_map(|(face, outline)| outline.iter().map(move |uv| [uv[0], uv[1], face as f32])).collect();
+    let faces: Vec<Vec<u32>> = (0..outlines.len() as u32).map(|face| (face * 4..face * 4 + 4).collect()).collect();
+    let mut mesh = HalfedgeMesh::from_faces(&positions, &faces).unwrap();
+    let groups: Vec<Vec<u32>> = (0..outlines.len()).map(|face| mesh.face_halfedge_ids(FaceId(face as u32)).unwrap()).collect();
+    for (face, group) in groups.iter().enumerate() {
+        let rows: Vec<(u32, [f32; 2])> = group.iter().map(|&corner| (corner, outlines[face][mesh.halfedges[corner as usize].vertex as usize % 4])).collect();
+        mesh.set_corner_uvs(&rows).unwrap();
+    }
+    let ordered = groups.iter().map(|group| {
+        let mut group = group.clone();
+        group.sort_by_key(|&corner| mesh.halfedges[corner as usize].vertex);
+        group
+    }).collect();
+    (mesh, ordered)
+}
+
+#[test]
+fn transforms_alignment_distribution_and_snapping_match_the_numpy_oracle() {
+    let fixture = uv_fixture();
+    let (mesh, groups) = textured(&[points(&fixture["quad"])]);
+    for case in fixture["transforms"].as_array().unwrap() {
+        let pair = |key: &str| -> [f32; 2] { serde_json::from_value(case[key].clone()).unwrap() };
+        let transform = UvTransform { pivot: pair("pivot"), translate: pair("translate"), angle: case["angle"].as_f64().unwrap() as f32, scale: pair("scale") };
+        close(&mesh.transform_uv_corners(&groups[0], &transform).unwrap(), &points(&case["expected"]));
+    }
+    let outlines: Vec<Vec<[f32; 2]>> = fixture["squares"].as_array().unwrap().iter().map(points).collect();
+    let (mesh, groups) = textured(&outlines);
+    let flat = |value: &serde_json::Value| -> Vec<[f32; 2]> { value.as_array().unwrap().iter().flat_map(points).collect() };
+    for (name, align) in [("left", UvAlign::Left), ("right", UvAlign::Right), ("bottom", UvAlign::Bottom), ("top", UvAlign::Top), ("centerU", UvAlign::CenterU), ("centerV", UvAlign::CenterV)] {
+        close(&mesh.align_uv_groups(&groups, align).unwrap(), &flat(&fixture["align"][name]));
+    }
+    for (name, horizontal) in [("u", true), ("v", false)] {
+        let mut found = mesh.distribute_uv_groups(&groups, horizontal).unwrap();
+        found.sort_by_key(|(corner, _)| mesh.halfedges[*corner as usize].vertex);
+        close(&found, &flat(&fixture["distribute"][name]));
+    }
+    let (mesh, groups) = textured(&[{
+        let mut outline = points(&fixture["snap"]["points"]);
+        outline.extend([[0.75, 0.75], [0.25, 0.75]]);
+        outline
+    }]);
+    close(&mesh.snap_uv_corners(&groups[0][..2], fixture["snap"]["texels"].as_u64().unwrap() as u32).unwrap(), &points(&fixture["snap"]["expected"]));
+}
+
+#[test]
+fn planar_and_camera_projections_match_the_numpy_oracle() {
+    let fixture = uv_fixture();
+    let projection = &fixture["projection"];
+    let triple = |key: &str| -> [f32; 3] { serde_json::from_value(projection[key].clone()).unwrap() };
+    let positions: Vec<[f32; 3]> = serde_json::from_value(projection["positions"].clone()).unwrap();
+    let mesh = HalfedgeMesh::from_faces(&positions, &[vec![0, 1, 2, 3]]).unwrap();
+    let ordered = |mut rows: Vec<(u32, [f32; 2])>| {
+        rows.sort_by_key(|(corner, _)| mesh.halfedges[*corner as usize].vertex);
+        rows
+    };
+    close(&ordered(mesh.project_uv(&[FaceId(0)], &UvProjection::Planar(UvView::along(UvAxis::Z))).unwrap()), &points(&projection["planar"]));
+    let view = UvView::camera(triple("eye"), triple("target"), triple("up"), projection["fov"].as_f64().unwrap() as f32).unwrap();
+    close(&ordered(mesh.project_uv(&[FaceId(0)], &UvProjection::Planar(view)).unwrap()), &points(&projection["camera"]));
+}
+
+fn triangles(mesh: &HalfedgeMesh) -> Vec<(usize, [[f64; 2]; 3], f64)> {
+    let mut out = Vec::new();
+    for face in 0..mesh.face_count() {
+        let corners = mesh.face_halfedge_ids(FaceId(face as u32)).unwrap();
+        let positions: Vec<Vec3> = corners.iter().map(|&corner| mesh.vertex_position(VertexId(mesh.halfedges[corner as usize].vertex)).unwrap()).collect();
+        for triangle in triangulate_polygon(&positions).unwrap() {
+            let uvs = triangle.map(|index| mesh.halfedges[corners[index] as usize].uv.map(f64::from));
+            let world = positions[triangle[1]].sub(positions[triangle[0]]).cross(positions[triangle[2]].sub(positions[triangle[0]])).length();
+            out.push((face, uvs, f64::from(world) * 0.5));
+        }
+    }
+    out
+}
+
+fn inside(point: [f64; 2], triangle: &[[f64; 2]; 3]) -> bool {
+    let side = |a: [f64; 2], b: [f64; 2]| (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]);
+    let sides = [side(triangle[0], triangle[1]), side(triangle[1], triangle[2]), side(triangle[2], triangle[0])];
+    sides.iter().all(|value| *value > 1e-9) || sides.iter().all(|value| *value < -1e-9)
+}
+
+#[test]
+fn charts_never_overlap_keep_their_margin_and_share_one_texel_density() {
+    for case in uv_fixture()["charts"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let margin = case["margin"].as_f64().unwrap();
+        let mesh = match name {
+            "box" => HalfedgeMesh::box_prim(1.0, 2.0, 3.0).unwrap(),
+            "cylinder" => HalfedgeMesh::cylinder_prim(1.0, 2.0, 12).unwrap(),
+            "sphere" => HalfedgeMesh::ico_sphere_prim(1.0, 2).unwrap(),
+            _ => HalfedgeMesh::cone_prim(1.0, 2.0, 12).unwrap(),
+        };
+        let (unwrapped, _) = drain(mesh.unwrap_uv_job_with(UvPackOptions { margin: margin as f32, rotate: true }).unwrap(), 9);
+        let islands = unwrapped.uv_islands().unwrap();
+        if let Some(expected) = case["islands"].as_u64() {
+            assert_eq!(islands.len() as u64, expected, "{name}");
+        }
+        let soup = triangles(&unwrapped);
+        for (face, uvs, _) in &soup {
+            for weights in [[1.0 / 3.0; 3], [0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]] {
+                let sample = std::array::from_fn(|axis| (0..3).map(|corner| uvs[corner][axis] * weights[corner]).sum::<f64>());
+                assert!(!soup.iter().any(|(other, triangle, _)| other != face && inside(sample, triangle)), "{name}: faces overlap");
+            }
+            assert!(uvs.iter().flatten().all(|value| (-1e-6..=1.0 + 1e-6).contains(value)), "{name}: outside the unit square");
+        }
+        let of = |face: usize| islands.iter().position(|island| island.contains(&FaceId(face as u32))).unwrap();
+        let mut boxes = vec![([f64::MAX; 2], [f64::MIN; 2]); islands.len()];
+        let mut areas = vec![(0.0, 0.0); islands.len()];
+        for (face, uvs, world) in &soup {
+            let island = of(*face);
+            for uv in uvs {
+                for axis in 0..2 {
+                    boxes[island].0[axis] = boxes[island].0[axis].min(uv[axis]);
+                    boxes[island].1[axis] = boxes[island].1[axis].max(uv[axis]);
+                }
+            }
+            areas[island].0 += ((uvs[1][0] - uvs[0][0]) * (uvs[2][1] - uvs[0][1]) - (uvs[1][1] - uvs[0][1]) * (uvs[2][0] - uvs[0][0])).abs() * 0.5;
+            areas[island].1 += world;
+        }
+        for a in 0..boxes.len() {
+            for b in a + 1..boxes.len() {
+                let gap = (0..2).map(|axis| (boxes[a].0[axis] - boxes[b].1[axis]).max(boxes[b].0[axis] - boxes[a].1[axis])).fold(f64::MIN, f64::max);
+                assert!(gap >= margin - 1e-5, "{name}: islands {a} and {b} are {gap} apart");
+            }
+        }
+        let densities: Vec<f64> = areas.iter().map(|(textured, world)| textured / world).collect();
+        let mean = densities.iter().sum::<f64>() / densities.len() as f64;
+        assert!(densities.iter().all(|density| (density - mean).abs() < 0.02 * mean), "{name}: {densities:?}");
+    }
+}
+
+#[test]
+fn packing_and_average_scale_keep_topology_seams_and_shapes() {
+    let mesh = HalfedgeMesh::box_prim(1.0, 2.0, 3.0).unwrap().unwrap_uv_job().unwrap().finish_drained().unwrap();
+    let face = mesh.face_halfedge_ids(FaceId(0)).unwrap();
+    let mut shrunk = mesh.clone();
+    let rows = shrunk.transform_uv_corners(&face, &UvTransform { pivot: shrunk.uv_centre(&face).unwrap(), scale: [0.5, 0.5], ..Default::default() }).unwrap();
+    shrunk.set_corner_uvs(&rows).unwrap();
+    let even = shrunk.clone().average_uv_scale_job().unwrap().finish_drained().unwrap();
+    assert!(even.uv_stretch().unwrap().iter().all(|ratio| (ratio - 1.0).abs() < 1e-3));
+    assert_eq!(even.polygon_soup(), mesh.polygon_soup());
+    let packed = even.pack_uv_job(UvPackOptions::default()).unwrap().finish_drained().unwrap();
+    assert_eq!(packed.uv_islands().unwrap().len(), 6);
+    assert!((0..mesh.halfedge_count() as u32).all(|edge| packed.is_uv_seam(EdgeId(edge)) == mesh.is_uv_seam(EdgeId(edge))));
+    assert!(matches!(packed.clone().pack_uv_job(UvPackOptions { margin: 0.45, rotate: true }).unwrap().finish_drained(), Err(MeshKernelError::InvalidInput(_))));
+}
+
+#[test]
+fn seams_by_angle_name_the_sharp_edges_only() {
+    assert_eq!(HalfedgeMesh::box_prim(1.0, 1.0, 1.0).unwrap().seam_edges_by_angle(30.0).unwrap().len(), 12);
+    assert!(HalfedgeMesh::ico_sphere_prim(1.0, 2).unwrap().seam_edges_by_angle(60.0).unwrap().is_empty());
+}

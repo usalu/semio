@@ -69,7 +69,12 @@ pub fn handle(payload: &PinSolution, doc: &ArtifactView<'_, BitmapSnapshot>) -> 
     }
 }
 
-/// 🔁️ One semantic solution replacement over the complete row-major output, or no edit when every pin already matches.
+/// 🧩️ The one packed pin edit that keeps a complete row-major solution, naming only the pixels it changes.
+pub fn solution_change(snapshot: &BitmapSnapshot, pins: &[BitmapPinnedPixel]) -> Option<BitmapMutation> {
+    crate::mutations::restore_pins::RestorePins::solution(snapshot.output.width, snapshot.output.height, pins, &snapshot.pinned).map(crate::mutations::restore_pins)
+}
+
+/// 🔁️ One packed pin edit over the pixels a complete solution changes, or no edit when every pin already matches.
 pub fn solution_operations(snapshot: &BitmapSnapshot, payload: &PinSolution) -> Result<Vec<BitmapMutation>, Fault> {
     if payload.contradiction {
         return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.solution.contradiction"), "wfc.bitmap.solution.contradiction"));
@@ -94,7 +99,7 @@ pub fn solution_operations(snapshot: &BitmapSnapshot, payload: &PinSolution) -> 
         }
     }
     match excluded_pins(snapshot, pins.iter().map(|pin| (pin.x, pin.y, pin.color))) {
-        0 => Ok(if changed { vec![crate::mutations::pin_solution(pins)] } else { Vec::new() }),
+        0 => Ok(if changed { solution_change(snapshot, &pins).into_iter().collect() } else { Vec::new() }),
         count => Err(excluded_fault(count)),
     }
 }

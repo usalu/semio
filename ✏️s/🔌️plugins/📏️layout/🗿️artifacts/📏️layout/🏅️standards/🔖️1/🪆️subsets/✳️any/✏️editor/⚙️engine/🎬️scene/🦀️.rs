@@ -76,3 +76,10 @@ pub use semio_s_artifact_layout_layout_text_engine::metadata_index;
 
 #[path = "🖼️canvas-layers/🦀️.rs"]
 pub mod canvas_layers;
+
+#[cfg(test)]
+#[path = "🧪️tests/⚡️canvas/🦀️.rs"]
+mod canvas_laws;
+
+#[path = "🔎️thumbnails/🦀️.rs"]
+pub mod thumbnails;

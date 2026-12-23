@@ -13,6 +13,22 @@ fn gaussian(state: &mut u64, sigma: f64) -> f64 {
 
 // #region 🔖️DistortionTests
 #[test]
+fn pixel_corner_calibrations_scale_linearly_and_project_onto_pixel_centres() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📐️pixel-corners/🔣️.json")).expect("fixture");
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let pixel = |name: &str| Some([number(&fixture[name][0]), number(&fixture[name][1])]);
+    let camera = |name: &str| number(&fixture["camera"][name]);
+    let stored = Intrinsics { fx: camera("fx"), fy: camera("fy"), cx: camera("cx"), cy: camera("cy"), skew: 0.0, distortion: Distortion::None };
+    let point = [number(&fixture["point"][0]), number(&fixture["point"][1]), number(&fixture["point"][2])];
+    assert_eq!(stored.in_pixel_centres().project(point), pixel("engine"));
+    assert_eq!(stored.in_pixel_centres().in_pixel_corners().project(point), pixel("stored"));
+    let scale = number(&fixture["scale"]);
+    let scaled = Intrinsics { fx: stored.fx * scale, fy: stored.fy * scale, cx: stored.cx * scale, cy: stored.cy * scale, ..stored };
+    assert_eq!(scaled.project(point), pixel("scaledStored"));
+    assert_eq!(scaled.in_pixel_centres().project(point), pixel("scaledEngine"));
+}
+
+#[test]
 fn project_unproject_round_trips_for_none_distortion() {
     let intr = Intrinsics { fx: 600.0, fy: 610.0, cx: 320.0, cy: 240.0, skew: 0.5, distortion: Distortion::None };
     for ix in -3..=3 {

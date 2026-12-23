@@ -32,6 +32,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
   id,
   label,
   ariaLabel,
+  nodeKey,
   icon,
   children,
   onClick,
@@ -82,6 +83,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             data-tree-group
             data-draggable={isDragHandle ? "true" : undefined}
             role="treeitem"
+            data-ui-node-key={nodeKey}
             aria-label={ariaLabel}
             {...sharedBorderlessBoxProps}
             aria-selected={isSelected}
@@ -158,6 +160,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
           data-tree-row-kind="group"
           data-tree-group
           role="treeitem"
+          data-ui-node-key={nodeKey}
           aria-label={ariaLabel}
           {...sharedBorderlessBoxProps}
           aria-selected={isSelected}
@@ -237,6 +240,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
         data-hover-scope
         data-tree-row-kind="property"
         role="treeitem"
+        data-ui-node-key={nodeKey}
         aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         aria-selected={isSelected}
@@ -281,6 +285,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
       data-hover-scope
       data-tree-row-kind="leaf"
       role="treeitem"
+      data-ui-node-key={nodeKey}
       aria-label={ariaLabel}
       {...sharedBorderlessBoxProps}
       aria-selected={isSelected}

@@ -119,7 +119,7 @@ impl PolygonWirePublication {
         let dir = finish - origin;
         let length = dir.x.hypot(dir.y).hypot(dir.z);
         if !length.is_finite() || length <= self.tolerance.value() {
-            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "polygonal wire has a collapsed edge"));
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.points-coincide: Two neighbouring points coincide / Zwei benachbarte Punkte fallen zusammen"));
         }
         let (id, mut receipt) = body.curves3.insert_reserved(Curve3::Line { origin, dir }, grant).map_err(|(error, _)| error)?;
         self.curve = Some(id);

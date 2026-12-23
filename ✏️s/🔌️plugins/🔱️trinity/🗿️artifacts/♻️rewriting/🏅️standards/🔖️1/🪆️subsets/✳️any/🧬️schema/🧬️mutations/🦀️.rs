@@ -10,12 +10,23 @@ use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 pub use crate::standards::v1::subsets::any::schema::mutations::change_parameter_binding::{change_parameter_binding, ChangeParameterBinding};
 pub use crate::standards::v1::subsets::any::schema::mutations::change_rule_layout_point::{change_rule_layout_point, ChangeRuleLayoutPoint};
 pub use crate::standards::v1::subsets::any::schema::mutations::edit_working_graph::{edit_working_graph, EditWorkingGraph};
-pub use crate::standards::v1::subsets::any::schema::mutations::edit_lhs::EditLhs;
-pub use crate::standards::v1::subsets::any::schema::mutations::edit_rhs::EditRhs;
 pub use crate::standards::v1::subsets::any::schema::mutations::remove_parameter_binding::RemoveParameterBinding;
 pub use crate::standards::v1::subsets::any::schema::mutations::remove_rule_layout_point::RemoveRuleLayoutPoint;
 pub use crate::standards::v1::subsets::any::schema::mutations::drag_rule_nodes::DragRuleNodes;
 pub use crate::standards::v1::subsets::any::schema::mutations::set_rule_layout_points::{RuleLayoutPlacement, SetRuleLayoutPoints};
+pub use crate::standards::v1::subsets::any::schema::mutations::create_rule_node::{create_rule_node, CreateRuleNode};
+pub use crate::standards::v1::subsets::any::schema::mutations::change_rule_node::{change_rule_node, ChangeRuleNode};
+pub use crate::standards::v1::subsets::any::schema::mutations::delete_rule_node::{delete_rule_node, DeleteRuleNode};
+pub use crate::standards::v1::subsets::any::schema::mutations::create_rule_edge::{create_rule_edge, CreateRuleEdge};
+pub use crate::standards::v1::subsets::any::schema::mutations::change_rule_edge::{change_rule_edge, ChangeRuleEdge};
+pub use crate::standards::v1::subsets::any::schema::mutations::delete_rule_edge::{delete_rule_edge, DeleteRuleEdge};
+pub use crate::standards::v1::subsets::any::schema::mutations::rename_rule_variable::{rename_rule_variable, RenameRuleVariable};
+pub use crate::standards::v1::subsets::any::schema::mutations::edit_condition::{edit_condition, EditCondition};
+pub use crate::standards::v1::subsets::any::schema::mutations::set_assignment::{set_assignment, SetAssignment};
+pub use crate::standards::v1::subsets::any::schema::mutations::remove_assignment::{remove_assignment, RemoveAssignment};
+pub use crate::standards::v1::subsets::any::schema::mutations::set_parameter_spec::{set_parameter_spec, SetParameterSpec};
+pub use crate::standards::v1::subsets::any::schema::mutations::remove_parameter_spec::{remove_parameter_spec, RemoveParameterSpec};
+pub use crate::standards::v1::subsets::any::schema::mutations::change_strategy::{change_strategy, ChangeStrategy};
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::mutations::support;
 pub(crate) use support::{offset_text};
 
@@ -28,8 +39,19 @@ pub(crate) use support::{offset_text};
 #[mutations(snapshot = RewritingSnapshot, diff = RewritingDiff, schema = "s.trinity.rewriting", reference = RewritingSnapshot, reference_diff = RewritingDiff)]
 pub enum RewriteRuleMutation {
     EditWorkingGraph(EditWorkingGraph),
-    EditLhs(EditLhs),
-    EditRhs(EditRhs),
+    CreateRuleNode(CreateRuleNode),
+    ChangeRuleNode(ChangeRuleNode),
+    DeleteRuleNode(DeleteRuleNode),
+    CreateRuleEdge(CreateRuleEdge),
+    ChangeRuleEdge(ChangeRuleEdge),
+    DeleteRuleEdge(DeleteRuleEdge),
+    RenameRuleVariable(RenameRuleVariable),
+    EditCondition(EditCondition),
+    SetAssignment(SetAssignment),
+    RemoveAssignment(RemoveAssignment),
+    SetParameterSpec(SetParameterSpec),
+    RemoveParameterSpec(RemoveParameterSpec),
+    ChangeStrategy(ChangeStrategy),
     ChangeParameterBinding(ChangeParameterBinding),
     RemoveParameterBinding(RemoveParameterBinding),
     ChangeRuleLayoutPoint(ChangeRuleLayoutPoint),
@@ -50,16 +72,6 @@ mod structural_correspondence_tests;
 /// 🏗️ Builder of the `drag_rule_nodes` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn drag_rule_nodes(targets: Vec<String>, dx: f64, dy: f64) -> RewriteRuleMutation {
     crate::standards::v1::subsets::any::schema::mutations::drag_rule_nodes::drag_rule_nodes::<RewriteRuleMutation>(targets, dx, dy)
-}
-
-/// 🏗️ Builder of the `edit_lhs` leaf for this aggregate; the leaf builder stays generic over its aggregate.
-pub fn edit_lhs(new_lhs: crate::standards::v1::subsets::any::schema::rule::Lhs) -> RewriteRuleMutation {
-    crate::standards::v1::subsets::any::schema::mutations::edit_lhs::edit_lhs::<RewriteRuleMutation>(new_lhs)
-}
-
-/// 🏗️ Builder of the `edit_rhs` leaf for this aggregate; the leaf builder stays generic over its aggregate.
-pub fn edit_rhs(new_rhs: crate::standards::v1::subsets::any::schema::rule::Rhs) -> RewriteRuleMutation {
-    crate::standards::v1::subsets::any::schema::mutations::edit_rhs::edit_rhs::<RewriteRuleMutation>(new_rhs)
 }
 
 /// 🏗️ Builder of the `remove_parameter_binding` leaf for this aggregate; the leaf builder stays generic over its aggregate.

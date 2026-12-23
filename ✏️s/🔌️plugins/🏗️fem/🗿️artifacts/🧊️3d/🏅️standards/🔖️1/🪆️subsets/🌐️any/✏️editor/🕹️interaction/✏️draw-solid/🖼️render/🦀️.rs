@@ -2,11 +2,12 @@
 
 use super::transient::DraftWindow;
 use super::super::window_model;
-use semio_framework_pack_json::{json, to_string};
+use semio_framework_pack_json::{Value, json, to_string};
 use semio_plugin::plugin_app_close_prelude::{Buildable, HasBase, HasChildren, InputKind, Trigger};
 use semio_plugin::{BuiltNode, PluginAssemblyError, UiAssemblyResult, UiMapBuilder, UiText, UiValue, WindowResourceRequests, World3dScene};
 use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::{fem3d_action, ui_label};
 use semio_ui_contract as ui;
+use semio_ui_contract::HasStackLayout;
 use semio_ui_locale::Locale;
 
 fn error() -> PluginAssemblyError {
@@ -25,7 +26,7 @@ fn preview(window: &DraftWindow) -> Option<String> {
             }
         }
     }
-    (!items.is_empty()).then(|| to_string(&items))
+    (!items.is_empty()).then(|| to_string(&Value::Array(items)))
 }
 
 fn text(value: &str) -> UiAssemblyResult<UiText> {

@@ -43,6 +43,7 @@ impl Default for ToolRunDriver {
 /// answer for it; [`ToolRunLedger::select_run`] addresses another.
 pub struct ToolRunLedger<A: ArtifactApp> {
     retiring_entries:Option<Box<ToolRunEntry<A>>>,
+    retirement_refused:bool,
     entry_retirement:Option<Box<ToolRunEntryRetirement<A>>>,
     pub next_run: u64,
     pub driver_cursor: usize,
@@ -77,7 +78,7 @@ pub struct ToolRunTraceWindow {
 impl<A: ArtifactApp> Default for ToolRunLedger<A> {
     fn default() -> Self {
         Self {
-            retiring_entries:None,entry_retirement:None,
+            retiring_entries:None,entry_retirement:None,retirement_refused:false,
             next_run: 1,
             driver_cursor: 0,
             entries: Vec::new(),
@@ -100,6 +101,17 @@ impl<A: ArtifactApp> Default for ToolRunLedger<A> {
     }
 }
 
+/// 🧾️ Joins posted effects into the uncollected receipt and widens its slot to cover them: the credit quoted before a turn's effects can be smaller than what the context admitted while they ran, and posted effects are never refused.
+fn cover_receipt(held:Option<(RetainedCloneGrant,RetainedCloneProgress)>,grant:RetainedCloneGrant,progress:RetainedCloneProgress)->Result<(RetainedCloneGrant,RetainedCloneProgress),Fault>{
+    let (slot,posted)=held.unwrap_or_default();
+    let total=posted.checked_add(progress).map_err(FaultFrom::into_fault)?;
+    Ok((RetainedCloneGrant{maximum_items:slot.maximum_items.max(grant.maximum_items).max(total.copied_items),maximum_copy_bytes:slot.maximum_copy_bytes.max(grant.maximum_copy_bytes).max(total.copied_bytes),maximum_capacity_bytes:slot.maximum_capacity_bytes.max(grant.maximum_capacity_bytes).max(total.retained_capacity_bytes),maximum_release_bytes:slot.maximum_release_bytes.max(grant.maximum_release_bytes).max(total.released_bytes),maximum_depth:slot.maximum_depth.max(grant.maximum_depth).max(1)},total))
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
+
 impl<A: ArtifactApp> ToolRunLedger<A> {
     /// 📐️ Reports real retained owner layouts for mounted construction regressions.
     #[cfg(any(test,feature="artifact-app-testing"))]
@@ -109,10 +121,11 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
     pub fn has_original_receipt(&self)->bool{self.original_receipt.is_some()}
     /// 🧾️ Transfers the actual caller grant and actual currencies without inventing another operation.
     pub fn take_original_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.original_receipt.take()}
+    /// ⚖️ Whether the uncollected receipt fits the credit still open this turn; a larger one waits for its collector.
+    pub fn original_receipt_fits(&self,open:RetainedCloneGrant)->bool{self.original_receipt.is_some_and(|(_,progress)|progress.fits(open))}
     pub fn retain_original_receipt(&mut self,grant:RetainedCloneGrant,progress:RetainedCloneProgress)->Result<(),Fault>{
         if progress==RetainedCloneProgress::default(){return Ok(());}
-        if self.original_receipt.is_some()||!progress.fits(grant)||grant.maximum_depth==0{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"ToolRun original receipt has no unchanged granted transport slot").with_retained_progress(progress).into_fault());}
-        self.original_receipt=Some((grant,progress));Ok(())
+        self.original_receipt=Some(cover_receipt(self.original_receipt,grant,progress)?);Ok(())
     }
     /// 👑️ The primary run: the non-terminal mutating run, else the most recent run.
     fn primary_index(&self) -> Option<usize> {
@@ -306,6 +319,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
             .map_or((entry.stage, entry.completed, entry.total), |view| {
                 (view.progress.stage, view.progress.completed, view.progress.total)
             });
+        let (completed, total) = entry.saving_bytes().map_or((completed, total), |(completed, total)| (completed, Some(total)));
         Some(protocol::PresenceToolRun {
             tool_id: entry.tool_id.clone(),
             state: protocol::PresenceToolRunState::from_wire_name(entry.slot.state.as_str())?,
@@ -498,6 +512,10 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         if self.has_original_receipt(){return Ok(Some(RetainedCloneStep::Progress(Default::default())));}
         if grant.maximum_items==0{return Ok(Some(RetainedCloneStep::Progress(Default::default())));}
         let demand=self.retirement_demands(store,grant.maximum_copy_bytes)?;if demand==RetirementDemand::default(){return Ok(None)}
+        if let semio_framework_job::TurnVerdict::Failed(refusal)=semio_framework_job::turn_verdict(demand,cx.original_turn_ceiling().0,0){
+            if self.retirement_refused&&!self.closing{return Ok(None);}
+            self.retirement_refused=true;return Err(refusal.fault("tool run retirement").into());
+        }
         if !tool_grant_funds(grant,demand){return Ok(Some(RetainedCloneStep::Progress(Default::default())));}
         if let Some(entry)=self.entry_retirement.as_mut(){
             if !entry.terminal_is_empty(){return entry.step(store,cx).map(Some)}

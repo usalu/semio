@@ -97,7 +97,7 @@ pub fn tile_to_dsl(tile: &Tile) -> TileDsl {
 pub fn tile_from_dsl(tile: TileDsl) -> Result<Tile, semio_framework_diagnostic::TextError> {
     let media: TileMedia3d = match tile.media {
         semio_framework_value::DslValue::Null => TileMedia3d::default(),
-        other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+        other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error} / ungültige Kachelmedien: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
     };
     Ok(Tile { id: tile.id, label: tile.label, weight: tile.weight, media })
 }

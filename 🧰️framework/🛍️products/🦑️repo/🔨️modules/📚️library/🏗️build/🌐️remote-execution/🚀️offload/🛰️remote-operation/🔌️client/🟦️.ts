@@ -26,6 +26,8 @@ import {remoteWorkspaceLockCurrentV1,type RemoteLockEnsureV1} from "../📌️pi
 import {remoteClosureOfAsyncV1} from "../📌️pins/🧮️closure/🟦️.ts";
 import {remoteMeasuredRecordV1} from "../📏️measured/🟦️.ts";
 import {fetchRemoteArtifactsV1} from "../📦️artifacts/🟦️.ts";
+import {CARRIED_SOURCE_OPERATION_V1,CARRIED_SOURCE_POLICY_V1,carriedDigestIsV1,CarriedSourceErrorV1,type CarriedSourceRequestV1} from "../🧳️carried-source/🟦️.ts";
+import {renewCarriedSourceV1,sendCarriedSourceV1,type CarriedSendProgressV1} from "../🧳️carried-source/📤️send/🟦️.ts";
 import remoteSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {nativePlacementV1,placementRegistrationsV1,resolveWorkerNameV1,retainedPlacementV1,workerNamesTextV1,type PlacementRequestV1} from "../🎯️placement/🟦️.ts";
 import {nativeRemoteRankingV1} from "../🎯️placement/🏅️ranking/🟦️.ts";
@@ -89,13 +91,13 @@ export function remoteDeclineOfV1(text:string|undefined):RemoteDeclineV1|undefin
 export type RemoteOperationOutcomeV1=Readonly<{kind:"done";worker:string;result:RemoteOperationResultV1;seconds:number;adopted?:Readonly<{generation:number;digest:string}>;written?:readonly string[]}>|Readonly<{kind:"fault";fault:RemoteFaultV1;worker?:string}>;
 
 /** 🔌️ The seams of one run: those of the checkout test (fake scheduler, store, clock, replica) plus the adoption of a sealed generation. */
-export type RemoteOperationPortsV1=CheckoutTestPortsV1&Readonly<{demand?:(report:import("../../../🟦️.ts").RemoteExecutionDemandReportV1)=>Promise<unknown>;nativeVerify?:(origin:string,text:string,signature:string)=>Promise<boolean>;processVerify?:(origin:string,text:string,signature:string)=>Promise<boolean>;adopt?:RemoteAdoptPortV1;candidates?:(platform?:CheckoutExecutionPlatformV1)=>Promise<readonly RemoteCandidateV1[]>;load?:()=>Promise<FleetLoadPreferenceV1|undefined>;table?:ReturnType<typeof remoteOperationTableV1>;fleetWorkers?:typeof import("../../🚦️admission/🟦️.ts").fleetWorkersV1;fetchArtifacts?:typeof fetchRemoteArtifactsV1;lock?:RemoteLockEnsureV1}>;
+export type RemoteOperationPortsV1=CheckoutTestPortsV1&Readonly<{demand?:(report:import("../../../🟦️.ts").RemoteExecutionDemandReportV1)=>Promise<unknown>;nativeVerify?:(origin:string,text:string,signature:string)=>Promise<boolean>;processVerify?:(origin:string,text:string,signature:string)=>Promise<boolean>;adopt?:RemoteAdoptPortV1;candidates?:(platform?:CheckoutExecutionPlatformV1)=>Promise<readonly RemoteCandidateV1[]>;load?:()=>Promise<FleetLoadPreferenceV1|undefined>;table?:ReturnType<typeof remoteOperationTableV1>;fleetWorkers?:typeof import("../../🚦️admission/🟦️.ts").fleetWorkersV1;fetchArtifacts?:typeof fetchRemoteArtifactsV1;sendSource?:typeof sendCarriedSourceV1;renewSource?:typeof renewCarriedSourceV1;lock?:RemoteLockEnsureV1}>;
 
 /** 🎯️ The requested worker or automatic placement with an optional minimum of its own. */
 export type RemotePlacementTargetV1=Extract<RemoteTargetV1,{kind:"worker"}>|Readonly<{kind:"any";capability:string;headroomMegabytes?:number}>;
 
 /** 🚀️ Runs one catalogue operation on a fleet worker: resolves it against the catalogue first (a refused operation or argument never leaves this machine), ships the request as the one input file of the checkout test action pinned to one worker at a time (with the capability as platform property), follows the live output (progress with rate and eta to `onProgress`), cancels the worker's process tree when the signal aborts (the scheduler cancels the action, the worker stops its recorded pids), and answers the structured result or a typed fault; a result that names a sealed generation is adopted by its digest through `ports.adopt`. */
-export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;retainedSource?:import("../📐️policy/🟦️.ts").RemoteRetainedSourceRequestV1;output?:string;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onPhase?:(phase:string)=>void;onInfrastructureFailure?:(phase?:OffloadFailurePhaseV1)=>void;onDeclined?:(worker:string,category:string,detail?:Readonly<{phase:"upload"|"execution";reason:string;faultCode?:string;text?:string}>)=>void;onWaiting?:(declines:readonly RemoteDeclineV1[],seconds:number,others:Readonly<Record<"en"|"de",string>>)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
+export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;retainedSource?:import("../📐️policy/🟦️.ts").RemoteRetainedSourceRequestV1;source?:string;onSource?:(progress:CarriedSendProgressV1)=>void;output?:string;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onPhase?:(phase:string)=>void;onInfrastructureFailure?:(phase?:OffloadFailurePhaseV1)=>void;onDeclined?:(worker:string,category:string,detail?:Readonly<{phase:"upload"|"execution";reason:string;faultCode?:string;text?:string}>)=>void;onWaiting?:(declines:readonly RemoteDeclineV1[],seconds:number,others:Readonly<Record<"en"|"de",string>>)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
  const ports=input.ports??{},cancelled=input.signal??new AbortController().signal,fault=(code:string,variables:Record<string,string|number>={},spoken?:Parameters<typeof remoteFaultV1>[2]):RemoteOperationOutcomeV1=>({kind:"fault",fault:remoteFaultV1(code,variables,spoken)});
  const resolved=resolveRemoteOperationV1(ports.table??remoteOperationTableV1(),input.id,input.arguments);
  if(!resolved.ok)return{kind:"fault",fault:resolved.fault};
@@ -104,6 +106,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
  if(input.nativeSource&&(remoteOperationProblemV1("NativeSourceRequest",input.nativeSource)||input.id!=="test-file"||input.arguments.json!==true||nativeFile===undefined||input.overlay!==undefined||input.platform!==`${input.nativeSource.platform}-${input.nativeSource.arch}`))return fault("refused-argument",{operation:input.id,detail:"one matching local native source test required"});
  if(input.retainedSource&&(remoteOperationProblemV1("RetainedSourceRequest",input.retainedSource)||input.id!=="dev process-matrix"||input.nativeSource!==undefined||input.overlay!==undefined))return fault("refused-argument",{operation:input.id,detail:"one exact retained Process matrix cut required"});
  if(input.id==="dev process-matrix"&&input.retainedSource===undefined)return fault("refused-argument",{operation:input.id,detail:"one exact retained Process matrix cut required"});
+ if((input.id===CARRIED_SOURCE_OPERATION_V1)!==(input.source!==undefined)||input.source!==undefined&&input.overlay!==undefined)return fault("refused-argument",{operation:input.id,detail:"source"});
  if(cancelled.aborted)return fault("cancelled",{operation:input.id});
  try{
   const enter=(phase:string):void=>input.onPhase?.(phase);
@@ -115,7 +118,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   if(ports.replica===undefined&&target.kind==="worker"&&reader===undefined)return fault("unavailable",{detail:"launcher-bound fleet reader unavailable"});
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root,undefined,reader,checkoutPollReadV1(input.root,input.environment));
   if(replica===undefined)return fault("unavailable",{detail:"no fleet"});
-  const cut=await replica.cut(cancelled);
+  const cut=input.source===undefined?await replica.cut(cancelled):{};
   if(cut===undefined)return fault("no-cut",{worker:target.kind==="worker"?target.name:"any",origin:replica.origin,file:replicaCutPathV1(input.root)});
   const decide=(request:PlacementRequestV1)=>reader===undefined?retainedPlacementV1(request):nativePlacementV1(reader,request,cancelled);
   let platform=input.platform;
@@ -194,6 +197,8 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   if(lock.kind==="refused")return fault("failed",{operation:input.id,code:"lock",tail:lock.detail});
   const overlaid=new Set(input.overlay?.entries?.map(row=>row.path)),pins=remotePinsOfV1(input.root,input.id,shipped).filter(pin=>!overlaid.has(pin.path));
   const closure=await remoteClosureOfAsyncV1(input.root,input.id,shipped,machinePathV1(input.root,".cache",...policy.pins.closure.directory.split("/")),cancelled);
+  let carriedSource:CarriedSourceRequestV1|undefined;
+  if(input.source!==undefined)try{enter("upload");const seams={ledger:machinePathV1(input.root,".cache",...CARRIED_SOURCE_POLICY_V1.sent.directory.split("/")),content,instance,signal:AbortSignal.any([cancelled,AbortSignal.timeout(CARRIED_SOURCE_POLICY_V1.timeouts.uploadMilliseconds)])};carriedSource=carriedDigestIsV1(input.source)?await (ports.renewSource??renewCarriedSourceV1)({manifest:input.source,...seams}):await (ports.sendSource??sendCarriedSourceV1)({source:input.source,...seams,...input.onSource===undefined?{}:{onProgress:input.onSource}});}catch(error){if(error instanceof CarriedSourceErrorV1)return fault("refused-argument",{operation:input.id,detail:error.message.slice(0,300)});throw error;}
   const turned:RemoteDeclineV1[]=[];let otherwise=false;
   for(const pin of target.kind==="any"?[...workers,undefined]:workers){
    if(cancelled.aborted)return fault("cancelled",{operation:input.id});
@@ -212,7 +217,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
    }
    if(pin!==undefined)input.claim?.add(pin);
    try{
-    const request:RemoteOperationRequestV1={version:1,kind:"operation",nonce:randomBytes(16).toString("hex"),operation:{id:input.id,arguments:shipped},target:target,cut,language:input.language,budget:input.budget,...input.nativeSource===undefined?{}:{nativeSource:input.nativeSource},...input.retainedSource===undefined?{}:{retainedSource:input.retainedSource},...input.overlay?.entries===undefined?{}:{overlay:input.overlay.entries},...floor===undefined?{}:{implementationFloor:floor},...pins.length===0?{}:{pins},...closure===undefined?{}:{closure}},problem=remoteOperationProblemV1("Request",request);
+    const request:RemoteOperationRequestV1={version:1,kind:"operation",nonce:randomBytes(16).toString("hex"),operation:{id:input.id,arguments:shipped},target:target,cut,language:input.language,budget:input.budget,...input.nativeSource===undefined?{}:{nativeSource:input.nativeSource},...input.retainedSource===undefined?{}:{retainedSource:input.retainedSource},...carriedSource===undefined?{}:{carriedSource},...input.overlay?.entries===undefined?{}:{overlay:input.overlay.entries},...floor===undefined?{}:{implementationFloor:floor},...pins.length===0?{}:{pins},...closure===undefined?{}:{closure}},problem=remoteOperationProblemV1("Request",request);
     if(problem!==undefined)return fault("refused-argument",{operation:input.id,detail:problem.slice(0,120)});
     const text=JSON.stringify(request);
     if(Buffer.byteLength(text)>policy.limits.maximumRequestBytes)return fault("refused-argument",{operation:input.id,detail:"size"});
@@ -261,7 +266,10 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
      const result=parsed as RemoteOperationResultV1;
      if((pin!==undefined&&result.origin!==pin)||result.operation!==input.id)return fault("result-identity",{operation:input.id});
       if(pin===undefined)input.onAccepted?.(result.origin);
-     if(result.fault!==undefined)return{kind:"fault",fault:result.fault,worker:result.origin};
+     if(result.fault!==undefined){
+      if(input.source!==undefined&&input.output!==undefined&&result.artifacts!==undefined&&result.artifacts.length>0)await (ports.fetchArtifacts??fetchRemoteArtifactsV1)({artifacts:result.artifacts,content,instance,output:input.output,signal:cancelled}).catch(()=>[]);
+      return{kind:"fault",fault:result.fault,worker:result.origin};
+     }
      remoteMeasuredRecordV1({root:input.root,memoRoot:input.memoRoot,id:input.id,arguments:input.arguments,exitCode:outputs.exitCode,...outputs.peakMegabytes===undefined?{}:{peakMegabytes:outputs.peakMegabytes}});
      if(input.nativeSource){try{
       if(outputs.exitCode!==0||!result.nativeSignature)throw refuseBuildV1("invalid","remote-execution.signed-successful-action-required");

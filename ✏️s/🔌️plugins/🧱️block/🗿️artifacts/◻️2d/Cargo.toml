@@ -180,6 +180,21 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqli
 [workspace.dependencies.semio-s-artifact-block-2d-io-write]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-plugin-block-hubs]
+path = "../../🌉️hubs/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-kit]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧰️kit/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-graph]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-table]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/📦️packages/🦀️rust"
+
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 unused_lifetimes = "warn"

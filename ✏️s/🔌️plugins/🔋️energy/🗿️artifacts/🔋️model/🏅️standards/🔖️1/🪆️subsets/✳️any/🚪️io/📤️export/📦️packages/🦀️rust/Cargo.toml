@@ -4,7 +4,7 @@ name = "semio-s-artifact-energy-model-export"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Energy model export: epJSON, JSON, TXT and ZIP serializers"
+description = "Energy model export: epJSON, IDF, JSON, TXT and ZIP serializers, csv and xlsx results"
 
 [package.metadata.semio]
 role = "library"
@@ -22,14 +22,19 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-pack-json-float = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/🎯️float-writer/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-artifact-stdio-exchange-table = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-plugin-energy-engine-air-exchange = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-precompute = { workspace = true }
+semio-s-plugin-energy-engine-results = { workspace = true }
 semio-s-plugin-energy-engine-schedule = { workspace = true }
 
 [dev-dependencies]
+calamine = "0.36"
+csv = "1"
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-plugin-energy-engine-bestest = { workspace = true }

@@ -1,0 +1,17 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "edges": {
+      "entries": {
+        "f": {
+          "precondition": "present",
+          "operation": {
+            "kind": "remove"
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

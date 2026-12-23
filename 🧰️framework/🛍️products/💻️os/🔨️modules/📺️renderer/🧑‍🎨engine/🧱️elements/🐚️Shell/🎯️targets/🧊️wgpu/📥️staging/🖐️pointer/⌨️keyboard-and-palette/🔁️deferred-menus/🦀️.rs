@@ -198,8 +198,9 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 debug_log(&format!("[TRACE] wgpu-shell vortex suggestions failed: {error}"));
             }
         }
+        self.settle.deferred_actions.promote_due(semio_renderer_wgpu_shell_async::chrome_now_ms());
         for _ in 0..SHELL_DEFERRED_CHAIN_ROUNDS {
-            let actions = std::mem::take(&mut self.settle.deferred_actions);
+            let actions = self.settle.deferred_actions.take_ready();
             let invocations = std::mem::take(&mut self.plugins.pending_extension_invocations);
             #[cfg(target_arch = "wasm32")]
             let file_opens = self.opening.submit_pending_file_opens(&mut self.settle);
@@ -278,7 +279,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
             if let Some((controller_id, port)) = self.file_drop_target(&name, "", None) {
                 self.settle.submit_shell_io(move || {
-                    let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some("dataUrl"), Some(port.maximum_bytes));
+                    let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some(port.read_as), Some(port.maximum_bytes));
                     ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
                 });
                 continue;
@@ -299,9 +300,10 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             for host::HostDroppedFile { token, name, size, mime, at } in host::take_host_dropped_files() {
                 worked += 1;
                 if let Some((controller_id, port)) = self.file_drop_target(&name, &mime, at) {
+                    let args = at.and_then(|[x, y]| self.input.canvas_drop_position((x, y)));
                     self.settle.submit_shell_io_future(async move {
-                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, "dataUrl", port.maximum_bytes).await;
-                        ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
+                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, port.read_as, port.maximum_bytes).await;
+                        ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args, multiple: false, refusal })
                     });
                     continue;
                 }
@@ -367,7 +369,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty();
         #[cfg(not(target_arch = "wasm32"))]
         let parked = !self.plugins.pending_extension_invocations.is_empty();
-        let armed_work = self.settle.shell_io_answered() || !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.context_holds.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
+        let armed_work = self.settle.shell_io_answered() || !self.settle.deferred_actions.is_empty() || self.settle.deferred_actions.next_due_ms().is_some_and(|due| due <= semio_renderer_wgpu_shell_async::chrome_now_ms()) || !self.settle.touch_gestures.is_empty() || !self.settle.context_holds.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
             || self.input.suggestion_search.is_some() || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() || self.settle.settle_pump.rendering.is_some();
         let computing = self.surfaces.live_compute_surfaces().any(|(surface_id, _)| !self.settle.settle_pump.watches.get(&surface_id).is_some_and(|watch| watch.standing));
         self.opening.icon_export.as_ref().is_some_and(|batch|batch.running()) || self.opening.video_render_running() || semio_renderer_wgpu_ui_engine::retained_ui_engine::ui_document_close_pending() || settle_pump_owes(self.settle.settling, self.docs.session.is_some(), armed_work, &self.settle.owed_refresh_scope, self.settle.settle_pump.owed, computing)

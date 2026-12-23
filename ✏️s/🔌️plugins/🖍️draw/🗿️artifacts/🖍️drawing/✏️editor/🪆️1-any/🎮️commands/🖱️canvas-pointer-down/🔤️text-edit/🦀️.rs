@@ -89,6 +89,8 @@ impl DrawingTextEdit {
             lines: layout.map(|layout| layout.lines.clone()).unwrap_or_default(),
             closing: self.layer_id.as_deref().is_some_and(|id| editable_text(document, id).is_none()),
             limit: Some(DRAFT_TEXT_BYTES as u32),
+            live: false,
+            revision: 0,
             actions: TextOverlayActions { input: "textEditInput".into(), commit: "textEditCommit".into(), cancel: "textEditCancel".into() },
         })
     }

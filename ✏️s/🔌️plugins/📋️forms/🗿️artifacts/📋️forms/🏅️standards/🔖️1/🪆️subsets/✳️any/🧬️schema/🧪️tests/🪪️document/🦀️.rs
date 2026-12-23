@@ -51,7 +51,7 @@ fn forms_document_contract_native_codec_identity() {
 fn forms_document_contract_distinct_child_owners_and_typed_refusal() {
     let before = FormsSnapshot::default();
     assert_ne!(before.structure.child_id, before.results.child_id);
-    let step = crate::FormStep { id: "added".into(), title: "Added".into(), description: None, blocks: Vec::new() };
+    let step = crate::FormStep { id: "added".into(), title: "Added".into(), description: None, blocks: Vec::new(), condition: None };
     let diff = FormsDiff { steps: Some(crate::schema::diff::FormsStepsDelta::insertion(before.definition.steps.len(), step)), ..Default::default() };
     let after = protocol::apply_diff_cold(&diff, &before).unwrap();
     assert_ne!(after.structure, before.structure, "apply re-derives the structure handle from the steps it leaves behind");

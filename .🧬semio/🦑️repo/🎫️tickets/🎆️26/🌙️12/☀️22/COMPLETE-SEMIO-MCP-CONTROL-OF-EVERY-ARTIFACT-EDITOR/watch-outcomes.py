@@ -6,7 +6,7 @@ while True:
         try: s = os.stat(f)
         except OSError: continue
         if s.st_mtime < start - 5: continue
-        if re.search(r'security-tests-\w', f): continue
+        if re.search(r'security-tests-\w|generated/(fleet|live-tree)/', f): continue
         old = seen.get(f, 0 if s.st_birthtime > start - 5 else s.st_size)
         with open(f, 'rb') as h: begin = h.read(400)
         if s.st_size < old or not begin.startswith(heads.get(f, b'')[:len(begin)]): old = 0

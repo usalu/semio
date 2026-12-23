@@ -1,9 +1,10 @@
-//! 🎨️ Style operators: fill, stroke, opacity and gradients.
+//! 🎨️ Style operators: fill, fill rule, stroke, opacity and gradients.
 
+use super::direct::direct_operator;
 use super::values::*;
 use flow_extension_sdk::authoring::{read_items, read_number};
-use flow_extension_sdk::{immediate_operator, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
-use neural_engine::{Dictionary, EvalError};
+use flow_extension_sdk::{DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
+use neural_engine::{with_notices, Dictionary, EvalError, Notice};
 
 fn restyle(input: &Dictionary, apply: impl FnOnce(&mut DrawingStore, &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError>) -> Result<Dictionary, EvalError> {
     let source = drawing(input, "drawing")?;
@@ -13,7 +14,7 @@ fn restyle(input: &Dictionary, apply: impl FnOnce(&mut DrawingStore, &DrawingHan
     })
 }
 
-immediate_operator!(
+direct_operator!(
     /// 🪣️ Solid fill.
     StyleFill, |input| {
         let color = color(input, "color", "color", [1.0, 1.0, 1.0, 1.0])?;
@@ -21,8 +22,16 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
-    /// 🖌️ Outline with width, cap, join and dash pattern.
+direct_operator!(
+    /// 🕳️ Which points the outlines paint: every wound area, or only those crossed an odd number of times.
+    StyleFillRule, |input| {
+        let rule = if optional(input, "rule").is_some() { choice(input, "rule", &[("nonzero", FillRule::Nonzero), ("evenodd", FillRule::Evenodd)])? } else { FillRule::Evenodd };
+        restyle(input, |store, handle| store.set_fill_rule(handle, rule))
+    }
+);
+
+direct_operator!(
+    /// 🖌️ Outline with width, cap, join, miter limit and dash pattern.
     StyleStroke, |input| {
         let color = color(input, "color", "color", [0.0, 0.0, 0.0, 1.0])?;
         let width = if optional(input, "width").is_some() { size(input, "width")? } else { 1.0 };
@@ -32,24 +41,31 @@ immediate_operator!(
         if optional(input, "dash").is_some() {
             for (index, value) in read_items(input, "dash")?.into_iter().enumerate() {
                 let length = flow_extension_sdk::authoring::atom_of(value).and_then(neural_engine::Atom::as_f64).filter(|length| length.is_finite() && *length >= 0.0);
-                dash.push(length.ok_or_else(|| refuse(format!("dash[{index}] must be a length")))?);
+                dash.push(length.ok_or_else(|| refuse(format!("dash[{index}] must be a length"), format!("dash[{index}] muss eine Länge sein")))?);
             }
         }
         if dash.len() > 64 || (!dash.is_empty() && dash.iter().all(|length| *length == 0.0)) {
-            return Err(refuse("dash needs at most 64 lengths with at least one above zero"));
+            return Err(refuse("dash needs at most 64 lengths with at least one above zero", "dash braucht höchstens 64 Längen, mindestens eine davon über null"));
         }
-        restyle(input, |store, handle| store.set_stroke(handle, StrokeStyle { color, width, cap, join, dash }))
+        let stated = if optional(input, "miterLimit").is_some() { read_number(input, "miterLimit")? } else { 4.0 };
+        let limit = stated.max(1.0);
+        let adjusted = (limit != stated).then(|| Notice::new("draw.stroke.miter-limited", &[("miterLimit", stated.to_string())], "A miter limit is at least 1; 1 is used.", "Eine Gehrungsgrenze ist mindestens 1; es wird 1 verwendet."));
+        let output = restyle(input, |store, handle| {
+            let stroked = store.set_stroke(handle, StrokeStyle { color, width, cap, join, dash })?;
+            store.set_miter_limit(&stroked, (limit != 4.0).then_some(limit))
+        })?;
+        Ok(with_notices(output, adjusted.as_slice()))
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// 🫥️ Opacity of the whole drawing.
     StyleOpacity, |input| {
-        let opacity = read_number(input, "opacity")?;
-        if !(0.0..=1.0).contains(&opacity) {
-            return Err(refuse("opacity must be between 0 and 1"));
-        }
-        restyle(input, |store, handle| store.set_opacity(handle, opacity))
+        let stated = read_number(input, "opacity")?;
+        let opacity = stated.clamp(0.0, 1.0);
+        let adjusted = (opacity != stated).then(|| Notice::new("draw.style.opacity-limited", &[("opacity", stated.to_string())], "Opacity lies between 0 and 1; the nearest of the two is used.", "Die Deckkraft liegt zwischen 0 und 1; der nächstliegende der beiden Werte wird verwendet."));
+        let output = restyle(input, |store, handle| store.set_opacity(handle, opacity))?;
+        Ok(with_notices(output, adjusted.as_slice()))
     }
 );
 
@@ -59,7 +75,7 @@ fn stops(input: &Dictionary) -> Result<Vec<GradientStop>, EvalError> {
     Ok(vec![GradientStop { offset: 0.0, color: start }, GradientStop { offset: 1.0, color: end }])
 }
 
-immediate_operator!(
+direct_operator!(
     /// 🌈️ Linear gradient fill.
     GradientLinear, |input| {
         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
@@ -68,7 +84,7 @@ immediate_operator!(
     }
 );
 
-immediate_operator!(
+direct_operator!(
     /// 🎯️ Radial gradient fill.
     GradientRadial, |input| {
         let [cx, cy] = numbers(input, ["cx", "cy"])?;

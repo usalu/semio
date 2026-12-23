@@ -21,6 +21,7 @@
 //!   fabricated values.
 //! - No normals/uvs/materials/textures — LAS has none of these concepts.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
@@ -37,6 +38,14 @@ impl ArtifactDeserializer for SemioMeshFromLas {
     type Into = SemioMeshSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        out = dropped(out, "semio.mesh-las.attributes", from.points.iter().filter(|point| point.intensity != 0 || point.classification != 0 || point.gps_time.is_some()).count(), "points lost intensity, classification or time.", "Punkte haben Intensität, Klassifikation oder Zeit verloren.");
+        out = dropped(out, "semio.mesh-las.records", from.vlrs.len(), "LAS variable length records were dropped.", "LAS-Zusatzdatensätze wurden verworfen.");
+        Ok(out)
+    }
 
     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let positions: Vec<SemioPoint3> = from.points.iter().map(|p| SemioPoint3 { x: p.x, y: p.y, z: p.z }).collect();

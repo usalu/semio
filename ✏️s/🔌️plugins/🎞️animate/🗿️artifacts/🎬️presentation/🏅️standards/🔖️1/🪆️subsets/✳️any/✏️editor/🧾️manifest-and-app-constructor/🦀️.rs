@@ -48,6 +48,25 @@ pub fn create_animate_presentation_app() -> semio_plugin::AppDefinition {
             .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
             .command(semio_plugin::CommandDefinition::new("copyPrompt", LocalizedLabel::native("Copy Prompt", "Prompt kopieren"), "document", "copy", ActionKind::Shell))
             .command(semio_plugin::CommandDefinition::new("exportVideoFromDeck", LocalizedLabel::native("Export Video From Deck", "Video aus Deck exportieren"), "transfer", "download", ActionKind::Shell))
+            .app_command("exportDeck", LocalizedLabel::native("Export Deck…", "Deck exportieren…"), "transfer", ActionKind::Shell)
+            .app_command("loadDeckRequest", LocalizedLabel::native("Import Deck…", "Deck importieren…"), "transfer", ActionKind::Shell)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importDeckFile", LocalizedLabel::native("Import Deck File", "Deck-Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .command_args("exportDeck", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+                ActionArgOption::new("pptx", LocalizedLabel::native("PowerPoint presentation (PPTX)", "PowerPoint-Präsentation (PPTX)")),
+                ActionArgOption::new("pdf", LocalizedLabel::native("PDF document", "PDF-Dokument")),
+                ActionArgOption::new("md", LocalizedLabel::native("Markdown outline", "Markdown-Gliederung")),
+                ActionArgOption::new("png", LocalizedLabel::native("Picture per slide (PNG)", "Bild je Folie (PNG)")),
+                ActionArgOption::new("json", LocalizedLabel::native("JSON data", "JSON-Daten")),
+                ActionArgOption::new("txt", LocalizedLabel::native("Text notation", "Textnotation")),
+            ]).required().default_value(&"pptx")])
+            .command_args("importDeckFile", ActionArgDef::file_drop(&crate::editor::animate::commands::media::PRESENTATION_IMPORT_EXTENSIONS, crate::editor::animate::commands::media::PRESENTATION_FILE_RAW_BYTES))
+            .action_interactive_job("exportDeck", InteractiveJobClassification::Migrated)
+            .action_interactive_job("loadDeckRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importDeckFile", InteractiveJobClassification::Migrated)
+            .action_destructive("importDeckFile")
+            .action_describe("exportDeck", LocalizedLabel::native("Downloads the deck (an overview, then one slide per tile) in the chosen format; a PNG export asks for the source picture when the deck only links it.", "Lädt das Deck (eine Übersicht, dann eine Folie je Kachel) im gewählten Format herunter; ein PNG-Export fragt nach dem Quellbild, wenn das Deck es nur verlinkt."))
+            .action_describe("loadDeckRequest", LocalizedLabel::native("Opens the host's file picker for a PPTX, PDF, Markdown, JSON or text deck.", "Öffnet die Dateiauswahl des Hosts für ein Deck als PPTX, PDF, Markdown, JSON oder Text."))
+            .action_describe("importDeckFile", LocalizedLabel::native("Replaces the tiles, and the source picture when the file states one, with those of an imported deck as one undoable edit.", "Ersetzt die Kacheln, und das Quellbild, wenn die Datei eines angibt, durch die eines importierten Decks als eine rückgängig machbare Änderung."))
             .action_with(semio_plugin::ActionDefinition::new("engagementInput", LocalizedLabel::native("Engagement Input", "Eingabe"), ActionKind::View, "hand"))
             .action_audience("engagementInput", semio_plugin::CapabilityAudience::Input)
             .action_with(semio_plugin::ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), ActionKind::View, "mouse-pointer"))

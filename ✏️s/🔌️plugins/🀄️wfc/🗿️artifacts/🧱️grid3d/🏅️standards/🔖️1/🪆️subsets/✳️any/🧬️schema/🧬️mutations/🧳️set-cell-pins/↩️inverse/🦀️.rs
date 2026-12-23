@@ -14,6 +14,7 @@ where
     };
     let index: BTreeMap<&str, u16> = base.tiles.iter().zip(0..super::UNPIN).map(|(tile, index)| (tile.id.as_str(), index)).collect();
     let held: BTreeMap<(u32, u32, u32), &str> = base.pinned.iter().map(|cell| ((cell.x, cell.y, cell.z), cell.tile_id.as_str())).collect();
+    let stale = super::stale_pins(base);
     let (width, height) = (base.width as usize, base.height as usize);
     let mut prior = vec![super::KEEP_PIN; words.len()];
     let mut moves = false;
@@ -24,12 +25,12 @@ where
         let at = payload.first as usize + offset;
         let cell = ((at % width) as u32, (at / width % height) as u32, (at / (width * height)) as u32);
         let pin = (word != super::UNPIN).then(|| base.tiles.get(usize::from(word)).map(|tile| tile.id.as_str())).flatten();
-        if held.get(&cell).copied() == pin {
+        if held.get(&cell).copied() == pin || pin.is_some_and(|tile| stale(cell, tile)) {
             continue;
         }
         *before = match held.get(&cell) {
             None => super::UNPIN,
-            Some(tile) => *index.get(tile).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "A cell is pinned to a tile the document does not have."))?,
+            Some(tile) => *index.get(tile).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "A cell is pinned to a tile the document does not have. / Eine Zelle ist an eine Kachel angeheftet, die das Dokument nicht hat."))?,
         };
         moves = true;
     }

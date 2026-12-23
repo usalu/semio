@@ -1,0 +1,79 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+@@ -327,7 +327,8 @@
+         let archive_bytes = semio_os_spr::encode_document_archive_bytes(&archive).map_err(|error| format!("artifact bootstrap archive failed: {error}"))?;
+         let previous = self.current_archive.clone();
+         if let Some(folder) = self.folder.as_ref().filter(|_| !self.folder_unshared) {
+-            folder.write_archive(&archive_bytes).await.map_err(|error| format!("artifact bootstrap persistence failed: {error}"))?;
++            let stored = folder.write_archive(&archive_bytes).await.map_err(|error| format!("artifact bootstrap persistence failed: {error}"))?;
++            self.folder_held_hash = Some(document_archive_hash(&stored));
+         }
+         let log = spr_history(&pair.spr).await.map_err(|error| format!("artifact bootstrap SPR failed: {error}"))?;
+         let events = history_events_in_turn(&log, &self.document_id, &self.schema, self.actor_identity_grant).map_err(|error| format!("artifact bootstrap SPR failed: {error}"))?;
+@@ -337,7 +338,9 @@
+         };
+         if let Err(error) = pushed {
+             if let (Some(folder), Some(previous)) = (self.folder.as_ref().filter(|_| !self.folder_unshared), previous) {
+-                let _ = folder.write_archive(&previous).await;
++                if let Ok(stored) = folder.write_archive(&previous).await {
++                    self.folder_held_hash = Some(document_archive_hash(&stored));
++                }
+             }
+             return Err(format!("artifact bootstrap event delivery failed: {error}"));
+         }
+@@ -346,7 +349,7 @@
+         self.current_spr = Some(pair.spr.clone());
+         self.current_archive = Some(archive_bytes.clone());
+         if self.folder.is_some() && !self.folder_unshared {
+-            self.last_written_hash = Some(document_archive_hash(&archive_bytes));
++            self.last_written_hash = self.folder_held_hash.clone();
+         }
+         self.emit(ArtifactEvent::DocumentArchiveReplaced { archive: archive_bytes });
+         self.server_frontier = Some(pending.baseline_frontier);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs
+@@ -302,7 +302,44 @@
+     assert!(channel.receive().await.expect("no duplicate store replay").is_empty());
+ }
+ 
++/// 🗃️ A folder an artifact bootstrap has just written is the folder this actor holds: the next edit is saved into it
++/// instead of being taken for an external change.
+ #[cfg(not(target_arch = "wasm32"))]
++#[tokio::test]
++async fn an_edit_after_a_bootstrap_is_saved_into_the_bound_folder() {
++    let (bootstrap, _) = demo_artifact_bootstrap(true).await;
++    let required = bootstrap.required_tail_frontier.clone();
++    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
++    let (_channel, remote) = ChannelBackbone::pair("native-bootstrap-folder-test").await;
++    let (_, receiver) = artifact_mailbox_pair();
++    let (events, mut event_rx) = broadcast::channel(32);
++    let mut actor = native_actor::ArtifactActor::new(
++        test_pool(),
++        ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }], watch_external: false, actor: "actor-bootstrap-folder-test".into() },
++        remote,
++        receiver,
++        events,
++        Arc::new(std::sync::RwLock::new(None)),
++        Arc::new(std::sync::RwLock::new(None)),
++        None,
++        semio_framework_async::CancelToken::root_now(),
++    )
++    .await;
++    actor.setup_test().await;
++    actor.start_artifact_bootstrap(bootstrap, "resume-folder".into(), required).await;
++    let edit = sample_operation_envelope("after-bootstrap", 8).await;
++    let _ = actor.handle_test_cmd(ArtifactActorMsg::LocalMutations { envelopes: vec![edit.clone()] }).await;
++
++    while let Ok(event) = event_rx.try_recv() {
++        assert!(!matches!(event, ArtifactEvent::Conflict(_)), "{event:?}");
++    }
++    assert!(actor.folder_write_acknowledgment_test().0, "the edit is saved");
++    let bytes = FolderEventLogStorage::new(dir.path().to_path_buf()).read_archive("demo").await.expect("read archive").expect("the folder holds the document");
++    let stored = spr_op_ids(&semio_os_spr::decode_document_archive_bytes(&bytes).await.expect("archive").parent_spr).await.expect("operation ids");
++    assert!(stored.contains(&edit.mutation_id.0), "{stored:?}");
++}
++
++#[cfg(not(target_arch = "wasm32"))]
+ #[semio_framework_async_macros::async_test]
+ async fn native_inline_and_chunked_bootstrap_install_the_same_typed_pair_after_cancelled_restart() {
+     use semio_os_store_backbone::Backbone;

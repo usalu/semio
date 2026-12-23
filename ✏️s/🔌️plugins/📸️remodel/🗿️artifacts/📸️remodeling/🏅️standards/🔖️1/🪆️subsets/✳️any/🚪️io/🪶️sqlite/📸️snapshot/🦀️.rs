@@ -126,9 +126,9 @@ entity!(MeshParams,9;0=>tsdf_voxel_size_mm:f32,1=>tsdf_truncation_mm:f32,2=>deci
 entity!(MotionParams,5;0=>enabled:bool,1=>max_tracks:u32,2=>track_window_px:u32,3=>min_track_quality:f32,4=>min_track_length_frames:u32);
 entity!(GeoParams,8;0=>enabled:bool,1=>origin_lon:Option<f64>,2=>origin_lat:Option<f64>,3=>origin_alt:Option<f64>,4=>gsd_m:f32,5=>dsm_cell_m:f32,6=>dtm_filter_radius_m:f32,7=>ortho_max_px:u32);
 entity!(CameraPosePreview,3;0=>camera_id:String,1=>rotation_wxyz:[f32;4],2=>translation:[f32;3]);
-entity!(MotionTrackSummary,4;0=>id:String,1=>length:u32,2=>class:TrackClass,3=>mean_speed_m_s:f32);
+entity!(MotionTrackSummary,4;0=>id:String,1=>length:u32,2=>class:TrackClass,3=>mean_speed:f32);
 entity!(GeoProducts,3;0=>dsm_asset_id:Option<String>,1=>dtm_asset_id:Option<String>,2=>ortho_asset_id:Option<String>);
-entity!(WatertightReportSnapshot,16;0=>vertex_count:u32,1=>triangle_count:u32,2=>boundary_edge_count:u32,3=>boundary_loop_count:u32,4=>non_manifold_edge_count:u32,5=>non_manifold_vertex_count:u32,6=>connected_components:u32,7=>consistently_oriented:bool,8=>euler_characteristic:i64,9=>genus:Option<i64>,10=>signed_volume:f64,11=>self_intersection_pairs:Option<u32>,12=>closed_fallback_used:bool,13=>is_closed:bool,14=>is_two_manifold:bool,15=>is_watertight:bool);
+entity!(WatertightReportSnapshot,17;0=>vertex_count:u32,1=>triangle_count:u32,2=>boundary_edge_count:u32,3=>boundary_loop_count:u32,4=>non_manifold_edge_count:u32,5=>non_manifold_vertex_count:u32,6=>connected_components:u32,7=>consistently_oriented:bool,8=>euler_characteristic:i64,9=>genus:Option<i64>,10=>signed_volume:f64,11=>self_intersection_pairs:Option<u32>,12=>closed_fallback_used:bool,13=>is_closed:bool,14=>is_two_manifold:bool,15=>is_watertight:bool,16=>filled_area_share:Option<f32>);
 entity!(MediaStream,8;0=>id:String,1=>name:String,2=>kind:MediaKind,3=>camera_id:Option<String>,4=>sync_offset_ms:f64,5=>fps_hint:f64;frames,source);
 entity!(CameraCalibration,11;0=>id:String,1=>label:String,2=>model:String,3=>fx:f64,4=>fy:f64,5=>cx:f64,6=>cy:f64,7=>skew:f64,9=>rms_reprojection_px:Option<f32>,10=>locked:bool;distortion);
 entity!(GroundControlPoint,4;0=>id:String,1=>name:String,2=>world_position:[f64;3];observations);

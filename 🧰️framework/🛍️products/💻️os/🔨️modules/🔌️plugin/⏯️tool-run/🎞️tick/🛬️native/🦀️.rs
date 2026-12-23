@@ -55,7 +55,15 @@ impl OriginalToolRunNativeState{
   self.phase=0;
   Ok(true)
  }
+ /// 🎞️ Receives one tick for as long as this turn's slice, fuel and retained grant keep moving it; cancellation lands between actions.
  pub fn receive_with_domain(&mut self,source:&dyn OriginalTickWireSource,identity:ToolRunIdentity,state:ToolRunState,mut domain:impl FnMut(&mut ToolRunTick,&mut StepContext<'_>)->Result<Option<u32>,OriginalTurnFailure>,mut trace:impl FnMut(&[ToolRunTracePage],&mut ToolRunTraceApplyCursor,&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  loop{
+   let before=(self.phase,cx.fuel_remaining(),cx.retained_progress());
+   if self.receive_one(source,identity,state,&mut domain,&mut trace,cx)?{return Ok(true)}
+   if cx.should_yield()||before==(self.phase,cx.fuel_remaining(),cx.retained_progress()){return Ok(false)}
+  }
+ }
+ fn receive_one(&mut self,source:&dyn OriginalTickWireSource,identity:ToolRunIdentity,state:ToolRunState,domain:&mut impl FnMut(&mut ToolRunTick,&mut StepContext<'_>)->Result<Option<u32>,OriginalTurnFailure>,trace:&mut impl FnMut(&[ToolRunTracePage],&mut ToolRunTraceApplyCursor,&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if self.closing||self.invalidated{return Err(invalid("original run presentation is closing").into())}
   if self.phase==RECEIVED{return Ok(true)}
   let owned=&mut *self.owned;

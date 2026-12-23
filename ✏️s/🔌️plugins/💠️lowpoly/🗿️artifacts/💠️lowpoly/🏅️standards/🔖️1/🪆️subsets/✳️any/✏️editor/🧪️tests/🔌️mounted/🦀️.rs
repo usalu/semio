@@ -76,7 +76,7 @@ use document::{replace_snapshot_json, set_snapshot_json};
 use media::{export_mesh, import_mesh_file, load_mesh_request};
 use object::{delete_selection, duplicate_object};
 use mesh_edit::{bevel, decimate, dissolve, extrude, flip_faces, inset, loop_cut, merge, mirror, snap, subdivide, toggle_smooth, triangulate};
-use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_sample, paint_stroke};
+use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_layer, paint_sample, paint_stroke};
 use selection::{set_active_object, set_active_paint_layer};
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use transform::{rotate_selection, scale_selection, translate_selection};
@@ -213,7 +213,7 @@ async fn gumball_rotate_scale_and_face_translate_land_through_the_host_shape() {
     let moved = (0..mesh_before.vertex_count() as u32).filter(|index| {
         let a = mesh_before.vertex_position(semio_framework_3d::mesh::VertexId(*index)).expect("position");
         let b = mesh_after.vertex_position(semio_framework_3d::mesh::VertexId(*index)).expect("position");
-        (a.z() - b.z()).abs() > 1e-4
+        (a.y() - b.y()).abs() > 1e-4
     }).count();
     let face_vertices = mesh_before.face_vertex_ids(semio_framework_3d::mesh::FaceId(0)).expect("face 0").len();
     assert!(moved > 0 && moved <= face_vertices.max(4), "only the picked face's vertices move: {moved} of {} (face has {face_vertices})", mesh_before.vertex_count());
@@ -224,18 +224,18 @@ async fn gumball_rotate_scale_and_face_translate_land_through_the_host_shape() {
 #[semio_framework_async_macros::async_test]
 async fn a_host_paint_drag_is_one_edit_and_a_blurred_drag_is_none() {
     let mut app = mounted();
-    let before = object(&app, "obj-1").paint_layers[0].materialized_pixels().expect("canonical paint layer");
+    let before = object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer");
     let edits = crate::context::committed_edits(&mut app).await;
     act(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.4, "v": 0.5, "phase": "stream" })).await;
     act(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.45, "v": 0.5, "phase": "stream" })).await;
-    assert_eq!(object(&app, "obj-1").paint_layers[0].materialized_pixels().expect("canonical paint layer"), before, "a streamed tick never reaches the document");
+    assert_eq!(object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer"), before, "a streamed tick never reaches the document");
     act(&mut app, "paintAt", serde_json::json!({ "phase": "commit" })).await;
-    assert_ne!(object(&app, "obj-1").paint_layers[0].materialized_pixels().expect("canonical paint layer"), before, "the release paints the stroke");
+    assert_ne!(object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer"), before, "the release paints the stroke");
     assert_eq!(crate::context::committed_edits(&mut app).await, edits + 1, "one drag is one edit");
-    let painted = object(&app, "obj-1").paint_layers[0].materialized_pixels().expect("canonical paint layer");
+    let painted = object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer");
     act(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.6, "v": 0.5, "phase": "stream" })).await;
     act(&mut app, "paintAt", serde_json::json!({ "phase": "abort", "reason": "blur" })).await;
-    assert_eq!(object(&app, "obj-1").paint_layers[0].materialized_pixels().expect("canonical paint layer"), painted, "a blurred drag paints nothing");
+    assert_eq!(object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer"), painted, "a blurred drag paints nothing");
     assert_eq!(crate::context::committed_edits(&mut app).await, edits + 1, "a blurred drag is no edit");
 }
 
@@ -257,7 +257,7 @@ async fn component_selection_reaches_the_model_scene() {
     let loaded = semio_s_artifact_lowpoly_lowpoly_view::build_doc(&snapshot, &config, &scratch).expect("document loads from persisted content");
     assert_eq!(world.granularity, "face");
     assert_eq!(world.active_object_id, "obj-1");
-    edit::windows::model::render(LowpolyView { snapshot: &snapshot, config: &config }, Some(&loaded), "move", &HashMap::new(), &world, &LowpolyLabels::NATIVE_EN).expect("the model scene renders from persisted content");
+    edit::windows::model::render(LowpolyView { snapshot: &snapshot, config: &config }, Some(&loaded), "move", &world, &LowpolyLabels::NATIVE_EN, None).expect("the model scene renders from persisted content");
 }
 
 /// 🔬️ Diagnostic twin: a transient-only threaded command (`snap` with nothing selected) before the first

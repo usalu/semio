@@ -15,7 +15,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::NormHost;
-use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities};
+use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities, export_inputs, export_report, request_import, import_file};
 use crate::modes::edit::windows::standard::{standard, ChecksWindowConfigOwner};
 use crate::modes::edit::windows::{buckling, connection, diagrams, profile, viewport};
 use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
@@ -86,6 +86,10 @@ semio_plugin::app_commands! {
         "pasteEntities" as "paste-entities" => paste_entities::PasteEntities,
         "moveEntity" as "move-entity" => move_entity::MoveEntity,
         "deleteEntities" as "delete-entities" => delete_entities::DeleteEntities,
+        "exportInputs" as "export-inputs" => export_inputs::ExportInputs,
+        "exportReport" as "export-report" => export_report::ExportReport,
+        "requestImport" as "request-import" => request_import::RequestImport,
+        "importFile" as "import-file" => import_file::ImportFile,
     }
 }
 //#endregion ðï¸Commands
@@ -155,7 +159,7 @@ impl ArtifactEditor for En1993PlayApp {
         factory: "En1993BoundedCommandJobFactory",
         factory_type: En1993BoundedCommandJobFactory,
         contract: semio_s_plugin_norm_app_surface::norm_bounded_contract(),
-        tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"]
+        tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities", "exportInputs", "exportReport", "requestImport", "importFile"]
     }
 
     /// 📎️ Norm application config and presence facets are both empty; Results windows register their own config.
@@ -271,6 +275,8 @@ pub fn live_handles(document: &En1993Snapshot, selection: &[semio_s_plugin_norm_
     viewport::handles_of(document, selection)
 }
 
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(En1993PlayApp, decode = semio_s_artifact_norm_en1993_io::text::snapshot::decode_en1993_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(En1993PlayApp, En1993Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_en1993_mutations::resolve, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1993PlayApp, entities = live_entities);
@@ -282,6 +288,8 @@ semio_s_plugin_norm_app_surface::norm_latency_bench!(En1993PlayApp, variant = "e
 semio_s_plugin_norm_app_surface::norm_owned_tool_job_factory!(En1993BoundedCommandJobFactory, En1993PlayApp);
 
 impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1993PlayApp {
+    const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
+
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1993_mutations::EDIT_RULES }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
@@ -392,6 +400,7 @@ pub fn create_en1993_app() -> semio_plugin::AppDefinition {
             .default_layout(workspace.default_layout());
     let builder = standard().editor_definitions().into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
     let builder = workspace.mode_definitions().into_iter().fold(builder, |builder, mode| builder.mode_def(mode));
+    let builder = semio_s_plugin_norm_app_surface::norm_exchange_actions!(builder, En1993PlayApp);
     workspace.named_layouts().into_iter().fold(builder, |builder, layout| builder.named_layout(layout))
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())

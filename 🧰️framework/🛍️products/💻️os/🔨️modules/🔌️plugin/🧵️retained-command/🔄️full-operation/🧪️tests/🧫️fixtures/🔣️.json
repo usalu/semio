@@ -366,7 +366,7 @@
       "terminal": true
     }
   ],
-  "download": {
+  "download": {"notices":["Guides are not stored in this format.","Hilfslinien werden in diesem Format nicht gespeichert."],
     "wireBytes": 16384,
     "payloadBytes": 16433,
     "chunkBytes": 4096,

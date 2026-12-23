@@ -247,5 +247,157 @@
       "removing": true,
       "holder": null
     }
+  ],
+  "owned": [
+    {
+      "name": "st-agent-0a1b2c",
+      "directory": true,
+      "beside": [
+        ".lock"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "directory": true,
+      "beside": [
+        ".sync.json"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "directory": true,
+      "beside": [],
+      "marker": true,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "directory": true,
+      "beside": [],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "directory": true,
+      "beside": [
+        ".lock"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "warm-0",
+      "directory": true,
+      "beside": [
+        ".lock"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "warm-1",
+      "directory": true,
+      "beside": [],
+      "marker": true,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "warm-1",
+      "directory": true,
+      "beside": [],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "warm-99",
+      "directory": true,
+      "beside": [
+        ".lock"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "third-build-staging",
+      "directory": true,
+      "beside": [],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "r6-ts-view",
+      "directory": true,
+      "beside": [],
+      "marker": true,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "xlsx-next",
+      "directory": true,
+      "beside": [
+        ".sync.json"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "next-round",
+      "directory": true,
+      "beside": [
+        ".lock"
+      ],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "directory": false,
+      "beside": [],
+      "marker": false,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json",
+      "directory": false,
+      "beside": [],
+      "marker": false,
+      "overlay": false,
+      "owned": true
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "directory": false,
+      "beside": [],
+      "marker": false,
+      "overlay": true,
+      "owned": false
+    },
+    {
+      "name": "notes.md",
+      "directory": false,
+      "beside": [],
+      "marker": false,
+      "overlay": false,
+      "owned": false
+    }
   ]
 }

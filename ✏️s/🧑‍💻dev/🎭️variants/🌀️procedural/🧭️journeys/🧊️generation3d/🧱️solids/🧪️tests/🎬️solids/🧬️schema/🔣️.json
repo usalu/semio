@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.procedural.generation3d.journeys.solids.v1",
+  "description": "🧱️ What the generation3d solid modelling journeys open and what the inspector must show: each number read from one output row of one node with its relative tolerance, the nodes a journey selects, the bounds geometry must have, the two nodes the catalogue journey connects and the keyboard nudge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "version",
+    "readings",
+    "selections",
+    "extents",
+    "connection",
+    "nudge"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "readings": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "node",
+          "port",
+          "value",
+          "tolerance"
+        ],
+        "properties": {
+          "row": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "node": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "port": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "value": {
+            "type": "number"
+          },
+          "tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 0.001
+          }
+        }
+      }
+    },
+    "selections": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+      }
+    },
+    "extents": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node",
+          "min",
+          "max"
+        ],
+        "properties": {
+          "node": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "min": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "max": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "target"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+        }
+      }
+    },
+    "nudge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "step"
+      ],
+      "properties": {
+        "node": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "step": {
+          "const": 16
+        }
+      }
+    }
+  }
+}

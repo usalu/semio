@@ -1,0 +1,88 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:31:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:31:27
+@@ -21,6 +21,14 @@
+ [lib]
+ path = "../../🦀️.rs"
+ 
++[[test]]
++name = "blob_port"
++path = "../../🫙️blob-port/🧪️tests/🦀️.rs"
++
++[[test]]
++name = "request_registry"
++path = "../../📮️requests/🧪️tests/🔬️unit/🦀️.rs"
++
+ [dependencies]
+ semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs	2026-12-23 17:31:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs	2026-12-23 17:31:27
+@@ -699,7 +699,3 @@
+         }
+     }
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:31:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:31:27
+@@ -1,4 +1,8 @@
+-use super::*;
++//! 📮️ The request registry through the crate's public API.
++use semio_framework::kernel::{Effect, RequestId};
++use semio_plugin_actor_host::requests::{RequestCloseStep, RequestRegistry, SharedRequestReceiver};
++use std::future::Future;
++use std::task::{Context, Poll, Waker};
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn resolve_before_first_poll_leaves_the_future_immediately_ready() {
+@@ -217,7 +221,7 @@
+     let mut caller=OriginalJobFixtureCaller::admit(OperationId(773), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
+     let instance = law["instance"].as_u64().unwrap() as u32;
+     let mut receiver = if document_original {
+-        let host = crate::Host::new(registry.for_instance(instance)).retained_original_host();
++        let host = semio_plugin_actor_host::Host::new(registry.for_instance(instance)).retained_original_host();
+         std::thread::spawn(move || {
+             host.original_open_retained("document".into(), "weather-head".into(), [1; 32], futures_test_waker().clone())
+         }).join().unwrap().unwrap()
+@@ -292,7 +296,7 @@
+     let law: serde_json::Value = serde_json::from_str(include_str!("upload.json")).unwrap();
+     let registry = RequestRegistry::new();
+     let instance = law["instance"].as_u64().unwrap() as u32;
+-    let host = crate::Host::new(registry.for_instance(instance)).retained_original_host();
++    let host = semio_plugin_actor_host::Host::new(registry.for_instance(instance)).retained_original_host();
+     let wake = futures_test_waker().clone();
+     let bytes: Vec<u8> = law["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+     let _open = host.original_upload_open_retained("document".into(), bytes.len() as u64, "image/png".into(), wake.clone()).unwrap();
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🦀️.rs	2026-12-23 17:31:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🦀️.rs	2026-12-23 17:31:27
+@@ -222,7 +222,3 @@
+     cx.consume_fuel(1);
+     Ok(())
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🧪️tests/🦀️.rs	2026-12-23 17:31:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🫙️blob-port/🧪️tests/🦀️.rs	2026-12-23 17:31:27
+@@ -1,7 +1,10 @@
+-use super::*;
+-use crate::requests::RequestRegistry;
+-use semio_framework::{MediaClass, MediaForm};
++//! 🫙️ The retained blob port through the crate's public API.
++use semio_framework::kernel::Effect;
++use semio_framework::{MediaClass, MediaForm, MediaType};
+ use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
++use semio_plugin_actor_host::blob_port::{BlobDemand, BlobOrder, BlobTransfer};
++use semio_plugin_actor_host::requests::RequestRegistry;
++use semio_plugin_actor_host::Host;
+ 
+ const GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 100_000, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
+ const TURNS: usize = 64;

@@ -11,7 +11,9 @@
           "const": "change-exaggeration"
         },
         "newExaggeration": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
         }
       },
       "required": [

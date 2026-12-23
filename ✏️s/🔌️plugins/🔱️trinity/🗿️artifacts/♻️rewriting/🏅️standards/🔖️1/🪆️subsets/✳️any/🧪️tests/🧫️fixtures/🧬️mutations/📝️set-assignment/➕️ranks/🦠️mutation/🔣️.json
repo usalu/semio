@@ -1,0 +1,8 @@
+{
+  "mutation": "setAssignment",
+  "assignment": {
+    "var": "a",
+    "property": "rank",
+    "expression": "1"
+  }
+}

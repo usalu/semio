@@ -1,10 +1,9 @@
-//! 👁️ Lowpoly viewer — the `view` mode: a single full-pane Model window, the read-only counterpart
-//! of the editor's `edit`/`paint` modes. Ticket 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET
-//! contract §1 only requires "one real view mode with ≥1 real window" for a viewer packet — a
-//! read-only UV/paint-layer window is a follow-up, not a purity or completeness requirement.
+//! 👁️ Lowpoly viewer — the `view` mode: the Model stack and the object list, the read-only counterpart of the editor's modes.
 
-use crate::modes::view::windows::model;
+use crate::modes::view::windows::model::DisplayMode;
+use crate::modes::view::windows::objects;
 use semio_ui_locale::LocalizedLabel;
+use semio_plugin::Axis;
 use semio_plugin::ModeDefinition;
 use semio_plugin::WindowLayout;
 use semio_plugin::WindowLayoutNode;
@@ -17,13 +16,10 @@ pub fn definition() -> ModeDefinition {
     ModeDefinition { id: LOWPOLY_VIEW_MODE_VIEW.into(), label: LocalizedLabel::native("View", "Ansicht"), icon_id: "eye".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
 }
 
-/// 🪟️ Single full-pane Model window — the read-only viewer has no quadrant layout to allocate.
+/// 🪟️ The object list beside one stack with a tab per display mode.
 pub fn layout() -> WindowLayout {
-    WindowLayout {
-        root: WindowLayoutNode::Stack { size: None,
-            active_window_id: None,
-            children: vec![WindowLayoutNode::Window { window_kind_id: model::WINDOW_KIND_ID.into(), title: None, instance_id: None, template_id: None, corner: None }],
-        },
-    }
+    let window = |id: &str| WindowLayoutNode::Window { window_kind_id: id.into(), title: None, instance_id: None, template_id: None, corner: None };
+    let stack = |size: f64, children: Vec<WindowLayoutNode>| WindowLayoutNode::Stack { size: Some(size), active_window_id: None, children };
+    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![stack(75.0, DisplayMode::ALL.iter().map(|mode| window(mode.window_kind_id())).collect()), stack(25.0, vec![window(objects::WINDOW_KIND_ID)])] } }
 }
 //#endregion 🔖️Definition

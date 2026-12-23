@@ -141,8 +141,35 @@ pub use crate::schema::snapshot::ObjSnapshot;
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("obj", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("obj", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("obj", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ A Wavefront `.obj` file; it states no end, so a cut at a line boundary stays a shorter valid file.
+pub struct ObjCarrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for ObjCarrier {
+    type Snapshot = crate::schema::snapshot::ObjSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::OBJ;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_TEXT;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Canonical;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<crate::schema::snapshot::ObjSnapshot>, String> {
+        let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+        semio_s_artifact_stdio_obj_inferences::natural_file::decode_obj(text).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
+    }
+    fn encode(snapshot: &crate::schema::snapshot::ObjSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        Ok(semio_s_artifact_stdio_contract::carrier::Carried::clean(semio_s_artifact_stdio_obj_inferences::natural_file::encode_obj(snapshot).into_bytes()))
+    }
+}
+
+/// 🛤️ The edges between `.obj` files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(ObjCarrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {

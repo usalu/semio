@@ -21,3 +21,11 @@ mod tests_halves_obj_hull_uniformly;
 
 #[path = "../../🌱️create-object/🧪️tests/🦀️.rs"]
 mod create_object_schema;
+#[path = "../../🗂️create-group/🧪️tests/🌱️founds/🦀️.rs"]
+mod tests_create_group;
+#[path = "../../🗑️delete-group/🧪️tests/🚫️dissolves/🦀️.rs"]
+mod tests_delete_group;
+#[path = "../../🔤️rename-group/🧪️tests/🔤️retitles/🦀️.rs"]
+mod tests_rename_group;
+#[path = "../../🧺️change-group-members/🧪️tests/🧺️gathers/🦀️.rs"]
+mod tests_change_group_members;

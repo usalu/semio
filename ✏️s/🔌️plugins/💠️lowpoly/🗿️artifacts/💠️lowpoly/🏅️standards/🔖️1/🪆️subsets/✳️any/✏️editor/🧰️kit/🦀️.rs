@@ -3,10 +3,17 @@
 
 extern crate semio_os_kernel as store;
 
+#[path = "🎥️framing/🦀️.rs"]
+pub mod framing;
+#[path = "🧭️gumball/🦀️.rs"]
+pub mod gumball;
+#[path = "🎛️operation/🦀️.rs"]
+pub mod operation;
+
 use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LOWPOLY_DOCUMENT_SCHEMA, snapshot::LowpolySnapshot};
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::terminology::LowpolyLabels, LowpolyView, utility_param_f64};
-use semio_plugin::{ActionDescriptor, WindowEngagement, WindowEngagementInput, WindowEngagementOption, WindowEngagementPossible, WindowEngagementStatus, WindowMeasure};
+use semio_plugin::{ActionDescriptor, WindowEngagement, WindowEngagementInput, WindowEngagementOption, WindowEngagementPossible, WindowEngagementStatus, WindowMeasure, MeasureSelectItem};
 use semio_ui_locale::LabelText;
 use pack::snapshot::ArtifactPack;
 
@@ -113,6 +120,56 @@ pub fn paint_utility_params_group(utility: &str, params: &serde_json::Value, lab
             slider("size", labels.brush_size, "brushSize", 16.0, 1.0, 128.0, 1.0),
             slider("opacity", labels.brush_opacity, "brushOpacity", 1.0, 0.0, 1.0, 0.05),
             slider("hardness", labels.brush_hardness, "brushHardness", 0.5, 0.0, 1.0, 0.05),
+            slider("spacing", labels.brush_spacing, "brushSpacing", 0.1, 0.02, 1.0, 0.02),
+            WindowMeasure::Toggle {
+                id: format!("lowpoly-measure-{utility}-square"),
+                icon_id: "square".into(),
+                label: Some(labels.brush_square.into()),
+                pressed: params.get("brushSquare").and_then(serde_json::Value::as_bool).unwrap_or(false),
+                text: None,
+                on_change: lowpoly_window_action("setUtilityParam", Some(semio_framework_value::DslValue::object([("key".to_string(), semio_framework_value::DslValue::String("brushSquare".to_string()))]))),
+            },
+        ],
+    }
+}
+/// 🪣️ Utility Options of the fill: what one click fills and, for the connected colour, how far a colour may differ.
+pub fn fill_utility_params_group(params: &serde_json::Value, labels: &LowpolyLabels) -> WindowMeasure {
+    let change = |key: &str| lowpoly_window_action("setUtilityParam", Some(semio_framework_value::DslValue::object([("key".to_string(), semio_framework_value::DslValue::String(key.to_string()))])));
+    let item = |value: &str, label: LabelText| MeasureSelectItem { id: format!("lowpoly-measure-fill-scope-{value}"), value: value.into(), label: label.into() };
+    WindowMeasure::Group {
+        id: "lowpoly-measure-paint-params-fill".into(),
+        label: labels.fill_group.into(),
+        default_open: Some(true),
+        active_utility_id: Some("fill".into()),
+        value: None,
+        min: None,
+        max: None,
+        step: None,
+        ready: None,
+        loading: None,
+        waiting: None,
+        on_change: None,
+        children: vec![
+            WindowMeasure::Select {
+                id: "lowpoly-measure-fill-scope".into(),
+                label: Some(labels.fill_scope.into()),
+                value: params.get("fillScope").and_then(serde_json::Value::as_str).unwrap_or("color").into(),
+                items: vec![item("color", labels.fill_scope_color), item("face", labels.fill_scope_face), item("island", labels.fill_scope_island), item("object", labels.fill_scope_object)],
+                on_change: change("fillScope"),
+            },
+            WindowMeasure::Slider {
+                id: "lowpoly-measure-fill-tolerance".into(),
+                label: Some(labels.fill_tolerance.into()),
+                value: utility_param_f64(params, "fillTolerance", 0.0),
+                min: 0.0,
+                max: 255.0,
+                step: Some(1.0),
+                ready: None,
+                loading: None,
+                disabled: None,
+                on_change: change("fillTolerance"),
+                waiting: None,
+            },
         ],
     }
 }

@@ -20,4 +20,6 @@ type SetNodePositions { positions: [EquationNodePosition!]! }
 type EquationPointPosition { index: Int! x: Float! y: Float! }
 type SetPointPositions { positions: [EquationPointPosition!]! }
 
-union EquationMutation = ChangeGraphDirected | UpdateGraphAlgorithm | CreateNode | DeleteNode | DeleteNodes | ChangeNodeLabel | MoveNode | ConnectNodes | DisconnectNodes | InsertPoint | RemovePoint | MovePoints | ChangeCoefficient | MoveNodes | SetNodePositions | SetPointPositions
+type ChangeExpression { expression: String! nextLabel: Int! }
+
+union EquationMutation = ChangeGraphDirected | UpdateGraphAlgorithm | CreateNode | DeleteNode | DeleteNodes | ChangeNodeLabel | MoveNode | ConnectNodes | DisconnectNodes | InsertPoint | RemovePoint | MovePoints | ChangeCoefficient | MoveNodes | SetNodePositions | SetPointPositions | ChangeExpression

@@ -26,7 +26,7 @@ layers-line = "layers" "=" "[" layer-items? "]"
 layer-items = layer {"," layer}*
 
 canvas = "[" number "," number "," option-rgba "]"
-style = "[" hex "," option-rgba "," option-rgba "," option-number "," option-number "]"
+style = "[" hex "," option-rgba "," option-rgba "," option-number "," option-number "," option-hex "]"
 layer = "[" hex "," hex "," bool "," node "]"
 
 # `DrawNode`: `P[segments,style]` (Path) / `T[value,at,style]` (Text) /

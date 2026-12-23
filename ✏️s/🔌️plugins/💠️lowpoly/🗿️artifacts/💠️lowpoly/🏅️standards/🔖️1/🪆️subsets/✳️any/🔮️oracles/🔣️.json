@@ -235,6 +235,28 @@
           ]
         },
         {
+          "mutationId": "reorder-paint-layer",
+          "sourceMutationDirectoryName": "↕️reorder-paint-layer",
+          "mutationDirectoryName": "↕️reorder-paint-layer",
+          "scenarios": [
+            {
+              "id": "lowers-the-top-layer-to-the-bottom",
+              "directoryName": "↕️lowers"
+            }
+          ]
+        },
+        {
+          "mutationId": "duplicate-paint-layer",
+          "sourceMutationDirectoryName": "👯️duplicate-paint-layer",
+          "mutationDirectoryName": "👯️duplicate-paint-layer",
+          "scenarios": [
+            {
+              "id": "copies-the-base-layer-above-itself",
+              "directoryName": "👯️copies"
+            }
+          ]
+        },
+        {
           "mutationId": "rename-object",
           "sourceMutationDirectoryName": "🏷️rename-object",
           "mutationDirectoryName": "🏷️rename-object",
@@ -415,6 +437,50 @@
               "directoryName": "📍️sets"
             }
           ]
+        },
+        {
+          "mutationId": "create-group",
+          "sourceMutationDirectoryName": "🗂️create-group",
+          "mutationDirectoryName": "🗂️create-group",
+          "scenarios": [
+            {
+              "id": "founds-a-group",
+              "directoryName": "🌱️founds"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-group",
+          "sourceMutationDirectoryName": "🗑️delete-group",
+          "mutationDirectoryName": "🗑️delete-group",
+          "scenarios": [
+            {
+              "id": "dissolves-a-group",
+              "directoryName": "🚫️dissolves"
+            }
+          ]
+        },
+        {
+          "mutationId": "rename-group",
+          "sourceMutationDirectoryName": "🔤️rename-group",
+          "mutationDirectoryName": "🔤️rename-group",
+          "scenarios": [
+            {
+              "id": "retitles-a-group",
+              "directoryName": "🔤️retitles"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-group-members",
+          "sourceMutationDirectoryName": "🧺️change-group-members",
+          "mutationDirectoryName": "🧺️change-group-members",
+          "scenarios": [
+            {
+              "id": "gathers-group-members",
+              "directoryName": "🧺️gathers"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -439,7 +505,14 @@
         "move-selection",
         "rotate-selection",
         "scale-selection",
-        "set-vertex-positions"
+        "set-vertex-positions",
+        "reorder-paint-layer",
+        "duplicate-paint-layer",
+        "splice-mesh",
+        "create-group",
+        "delete-group",
+        "rename-group",
+        "change-group-members"
       ]
     }
   ],
@@ -700,6 +773,46 @@
           ]
         },
         {
+          "id": "reorder-paint-layer",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "reorder-paint-layer",
+            "bridgeVersion": 1,
+            "variant": "ReorderPaintLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "duplicate-paint-layer",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "duplicate-paint-layer",
+            "bridgeVersion": 1,
+            "variant": "DuplicatePaintLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "rename-object",
           "capability": "lowpoly-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -901,6 +1014,86 @@
             "operation": "set-vertex-positions",
             "bridgeVersion": 1,
             "variant": "SetVertexPositions"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-group",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "create-group",
+            "bridgeVersion": 1,
+            "variant": "CreateGroup"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-group",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "delete-group",
+            "bridgeVersion": 1,
+            "variant": "DeleteGroup"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "rename-group",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "rename-group",
+            "bridgeVersion": 1,
+            "variant": "RenameGroup"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "lowpoly-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-group-members",
+          "capability": "lowpoly-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "rejected",
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "change-group-members",
+            "bridgeVersion": 1,
+            "variant": "ChangeGroupMembers"
           },
           "oracleRequirements": [
             {

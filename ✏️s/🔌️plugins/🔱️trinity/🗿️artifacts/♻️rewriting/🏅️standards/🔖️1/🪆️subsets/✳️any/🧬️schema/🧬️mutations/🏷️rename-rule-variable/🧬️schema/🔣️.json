@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/mutation/rename-rule-variable/schema.json",
+  "title": "RenameRuleVariable",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "from",
+    "to"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "renameRuleVariable"
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Variable",
+          "de": "Variable"
+        },
+        "description": {
+          "en": "Variable to rename.",
+          "de": "Umzubenennende Variable."
+        },
+        "role": "value",
+        "group": "value",
+        "order": 10
+      }
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "New name",
+          "de": "Neuer Name"
+        },
+        "description": {
+          "en": "Name the variable gets.",
+          "de": "Name, den die Variable erhält."
+        },
+        "role": "value",
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

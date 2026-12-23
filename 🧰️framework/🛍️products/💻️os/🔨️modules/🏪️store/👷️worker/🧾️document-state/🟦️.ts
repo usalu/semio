@@ -83,6 +83,8 @@ reconnectDelayMs: number;
    * their unapplied batch back at the FRONT; {@link flushMutationsToHubIfReady} drains it one bounded
    * batch at a time — this is the "flushed on reconnect" half of finding 5. */
   outbox: MutationEnvelope[];
+  /** 🏠️ Operations too large to be shared, by operation id: kept on this device, never sent to the hub. */
+  localOnly: Map<string, ExactWireMutationEnvelope>;
   pendingMutations: MutationEnvelope[];
   /** 🪢️ Exact causal bytes retained beside bound-port mutations until their terminal Ack. */
   exactLocalEnvelopes: WeakMap<MutationEnvelope, Readonly<{ envelope: ExactWireMutationEnvelope; bytes: number; messages: number }>>;

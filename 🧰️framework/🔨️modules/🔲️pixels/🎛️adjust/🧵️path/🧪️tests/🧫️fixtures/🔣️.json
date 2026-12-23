@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "name": "one point at the origin",
+      "points": [
+        [
+          0,
+          0
+        ]
+      ],
+      "text": "AA"
+    },
+    {
+      "name": "small steps",
+      "points": [
+        [
+          16,
+          16
+        ],
+        [
+          17,
+          15
+        ],
+        [
+          31,
+          15
+        ],
+        [
+          31,
+          15
+        ]
+      ],
+      "text": "gBgBCDcAAA"
+    },
+    {
+      "name": "large jumps and negatives",
+      "points": [
+        [
+          -524288,
+          524287
+        ],
+        [
+          524287,
+          -524288
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "text": "hgggB+//f+///B////B///fggggB"
+    },
+    {
+      "name": "a looping path",
+      "points": [
+        [
+          160,
+          160
+        ],
+        [
+          320,
+          176
+        ],
+        [
+          168,
+          200
+        ],
+        [
+          161,
+          161
+        ]
+      ],
+      "text": "gKgKgKgBxJwBPvC"
+    }
+  ],
+  "broken": [
+    "A",
+    "g",
+    "A!",
+    "ggggggggA A"
+  ]
+}

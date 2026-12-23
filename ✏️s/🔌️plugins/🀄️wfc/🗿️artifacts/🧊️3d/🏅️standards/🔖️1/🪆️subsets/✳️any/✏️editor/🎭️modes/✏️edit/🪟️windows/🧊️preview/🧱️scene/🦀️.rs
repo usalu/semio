@@ -83,6 +83,15 @@ impl PreviewMarks {
         marks
     }
 
+    /// ↩️ How many candidates a slot shown as contradicted has again: the search publishes after it has rewound, so the
+    /// mark of a step can stand beside a count above zero. `None` while nothing fits.
+    pub fn taken_back(&self, slot: &str) -> Option<u32> {
+        if self.conflict.as_deref() != Some(slot) {
+            return None;
+        }
+        self.counts.get(slot).copied().or_else(|| self.shown.contains_key(slot).then_some(1)).filter(|count| *count > 0)
+    }
+
     /// 🏃️ The live tick of a run.
     pub fn from_fill(payload: &Wfc3dFillTickPayload) -> Self {
         Self {
@@ -364,15 +373,21 @@ pub fn annotations(document: &Wfc3dSnapshot, marks: &PreviewMarks, selected: &[S
         }
         let anchor = centre(slot);
         let top = [anchor[0], anchor[1], slot.z + slot.depth];
-        if open || conflict || active || undone {
-            let sign = if conflict { "✕ " } else if active { "▶ " } else if undone { "↶ " } else { "" };
-            let count = if open { marks.counts.get(&slot.id).copied().unwrap_or(document.tiles.len() as u32) } else { 1 };
+        let selected_here = targets.contains(slot_target(&slot.id).as_str());
+        if open || conflict || active || undone || selected_here {
+            let name = if selected_here { slot.id.as_str() } else { "" };
+            let name = if selected_here && (open || conflict || active || undone) { format!("{name} · ") } else { name.to_string() };
+            let back = marks.taken_back(&slot.id);
+            let sign = if back.is_some() { "✕ ↶ " } else if conflict { "✕ " } else if active { "▶ " } else if undone { "↶ " } else { "" };
+            let count = if open { marks.counts.get(&slot.id).copied().unwrap_or(document.tiles.len() as u32).to_string() } else if conflict || active || undone { "1".to_string() } else { String::new() };
             let (restricted_en, restricted_de) = if open && !slot.restricted_tile_ids.is_empty() { (" restricted", " eingeschränkt") } else { ("", "") };
-            let tone = if conflict { World3dTone::Danger } else if active { World3dTone::Primary } else if undone { World3dTone::Warning } else { World3dTone::Neutral };
-            ranked.push((rank, index, World3dAnnotation::Leader(World3dLeader { id: format!("count:{}", slot.id), anchor: anchor.into(), label_offset_px: [0.0, -16.0], text: text(format!("{sign}{count}{restricted_en}"), format!("{sign}{count}{restricted_de}")), tone })));
+            let tone = if back.is_some() { World3dTone::Warning } else if conflict { World3dTone::Danger } else if active { World3dTone::Primary } else if undone { World3dTone::Warning } else { World3dTone::Neutral };
+            ranked.push((rank, index, World3dAnnotation::Leader(World3dLeader { id: format!("count:{}", slot.id), anchor: anchor.into(), label_offset_px: [0.0, -16.0], text: text(format!("{name}{sign}{count}{restricted_en}"), format!("{name}{sign}{count}{restricted_de}")), tone })));
         }
         let mut mark = |kind: &str, shape: World3dMarkerShape, label: World3dText, tone: World3dTone| ranked.push((rank, index, World3dAnnotation::Marker(World3dMarker { id: format!("{kind}:{}", slot.id), position: top.into(), shape, axis: None, text: label, tone })));
-        if conflict {
+        if let Some(back) = marks.taken_back(&slot.id) {
+            mark("conflict", World3dMarkerShape::Cross, text(format!("Contradicted, taken back · {back} possible again"), format!("Widerspruch, zurückgenommen · wieder {back} möglich")), World3dTone::Warning);
+        } else if conflict {
             mark("conflict", World3dMarkerShape::Cross, text("Contradiction: no candidate left", "Widerspruch: kein Kandidat übrig"), World3dTone::Danger);
         }
         if active {

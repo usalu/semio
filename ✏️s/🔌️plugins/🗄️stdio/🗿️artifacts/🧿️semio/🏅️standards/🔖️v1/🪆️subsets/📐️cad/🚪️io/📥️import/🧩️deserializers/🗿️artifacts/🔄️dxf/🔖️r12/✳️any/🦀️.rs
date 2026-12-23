@@ -4,17 +4,13 @@
 //! mismatches, both handled explicitly (never silently dropped):
 //! - **Dimensionality**: DXF entity points are `[f64;3]`; `cad`'s `SemioPoint2` is 2D-only (per
 //!   this subset's own spec). The `z` component is dropped — documented, not fabricated.
-//! - **R12 has no native ELLIPSE/DIMENSION entity** (both are later AutoCAD additions/still
-//!   AutoCAD-legal via generic group codes) — this codec's own R12 reader therefore has no typed
-//!   variant for either and both land in `DxfEntity::Other`. Since `CadEntity` DOES model
-//!   `Ellipse`/`Dimension` (part of the master plan's 9-variant vocabulary), this bridge defines
-//!   its OWN internally-consistent group-code convention for round-tripping them through
-//!   `Other{kind:"ELLIPSE"|"DIMENSION", group_codes}` (documented below) — a real, working
-//!   best-effort bridge, not a fabricated one, but NOT a claim of ISO/AutoCAD spec conformance
-//!   for these two kinds specifically (only this codec's own round trip is guaranteed).
-//! - Every OTHER `DxfEntity::Other` kind (3DFACE, POINT, SHAPE, ATTRIB, …) has no `CadEntity`
-//!   counterpart at all and is dropped on import (documented, `CadEntity` is a closed 9-variant
-//!   enum with no raw-retention escape hatch).
+//! - **Curves**: `ELLIPSE` maps to `CadEntity::Ellipse`. Polyline bulges become straight segments of at most 5 degrees and a
+//!   `SPLINE` becomes a polyline, since `CadEntity::Polyline` holds points only.
+//! - **Surfaces**: `3DFACE` becomes a `Solid`, every face of a `MESH` or polyface mesh a closed polyline. `MTEXT` becomes one
+//!   `Text` per line without its formatting codes.
+//! - `DIMENSION` has no typed `DxfEntity`: the bridge reads 10/20 definition point, 11/21 text position, 42 measurement and 1
+//!   text override from `Other{kind:"DIMENSION"}`.
+//! - `POINT` and every other `DxfEntity::Other` kind have no `CadEntity` and are dropped; [`dxf_dropped_entities`] counts them.
 //! - `handle` (DXF group code 5) is not specially typed by this codec's `DxfEntity` (it lands in
 //!   `unknown_group_codes` when present) — `CadEntityRecord.handle` is synthesized sequentially
 //!   (`"E{n}"` top-level, `"B{block}#{n}"` inside a block), a documented synthetic identity.
@@ -23,7 +19,8 @@ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
 use semio_s_artifact_stdio_semio_cad::schema::snapshot::{CadBlock, CadEntity, CadEntityRecord, CadLayer, SemioCadSnapshot, STDIO_SEMIOCAD_DOCUMENT_SCHEMA};
 use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_dxf::{
-    schema::snapshot::{DxfBlock, DxfEntity, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfLayer, DxfValue, DxfVertex},
+    schema::snapshot::{DxfBlock, DxfEntity, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfMText, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfLayer, DxfValue},
+    standards::v_r12::subsets::any::io::text::snapshot::drawing::bulged,
     DxfSnapshot,
 };
 
@@ -51,16 +48,6 @@ fn code_str(codes: &[(i32, DxfValue)], code: i32) -> String {
         .unwrap_or_default()
 }
 
-/// 🌙️ This bridge's own convention for a raw-retained `ELLIPSE` (R12 has no typed variant — see
-/// module doc): 10/20 center, 11/21 major-axis endpoint RELATIVE to center, 40 ratio, 41/42
-/// start/end param.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn ellipse_from_other(group_codes: &[(i32, DxfValue)]) -> CadEntity {
-    let center = SemioPoint2 { x: code_f64(group_codes, 10), y: code_f64(group_codes, 20) };
-    let major_axis_end = SemioPoint2 { x: center.x + code_f64(group_codes, 11), y: center.y + code_f64(group_codes, 21) };
-    CadEntity::Ellipse { center, major_axis_end, ratio: code_f64(group_codes, 40), start_param: code_f64(group_codes, 41), end_param: code_f64(group_codes, 42) }
-}
-
 /// 📏️ This bridge's own convention for a raw-retained `DIMENSION` (R12's own typed group-code
 /// table is complex/derived — see module doc): 10/20 definition point, 11/21 text position, 42
 /// measurement, 1 text override.
@@ -76,42 +63,80 @@ fn dimension_from_other(group_codes: &[(i32, DxfValue)]) -> CadEntity {
 //#endregion 🔖️OtherGroupCodes
 
 //#region 🔖️EntityMap
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn cad_entity_from_dxf(e: &DxfEntity) -> Option<CadEntity> {
-    match e {
-        DxfEntity::Line(DxfLine { start, end, .. }) => Some(CadEntity::Line { a: SemioPoint2 { x: start[0], y: start[1] }, b: SemioPoint2 { x: end[0], y: end[1] } }),
-        DxfEntity::Circle(DxfCircle { center, radius, .. }) => Some(CadEntity::Circle { center: SemioPoint2 { x: center[0], y: center[1] }, radius: *radius }),
-        DxfEntity::Arc(DxfArc { center, radius, start_angle, end_angle, .. }) => Some(CadEntity::Arc { center: SemioPoint2 { x: center[0], y: center[1] }, radius: *radius, start_angle: *start_angle, end_angle: *end_angle }),
-        DxfEntity::Polyline(DxfPolyline { vertices, closed, .. }) => Some(CadEntity::Polyline { vertices: vertices.iter().map(|v: &DxfVertex| SemioPoint2 { x: v.x, y: v.y }).collect(), closed: *closed }),
-        DxfEntity::Text(DxfText { position, height, value, .. }) => Some(CadEntity::Text { position: SemioPoint2 { x: position[0], y: position[1] }, height: *height, rotation: 0.0, content: value.clone() }),
-        DxfEntity::Solid(DxfSolid { points, .. }) => Some(CadEntity::Solid {
-            p1: SemioPoint2 { x: points[0][0], y: points[0][1] },
-            p2: SemioPoint2 { x: points[1][0], y: points[1][1] },
-            p3: SemioPoint2 { x: points[2][0], y: points[2][1] },
-            p4: SemioPoint2 { x: points[3][0], y: points[3][1] },
-        }),
-        DxfEntity::Insert(DxfInsert { block_name, position, scale, rotation, .. }) => {
-            Some(CadEntity::Insert { block_name: block_name.clone(), insertion_point: SemioPoint2 { x: position[0], y: position[1] }, scale: SemioPoint2 { x: scale[0], y: scale[1] }, rotation: *rotation })
-        }
-        DxfEntity::Other(DxfOther { kind, group_codes }) if kind == "ELLIPSE" => Some(ellipse_from_other(group_codes)),
-        DxfEntity::Other(DxfOther { kind, group_codes }) if kind == "DIMENSION" => Some(dimension_from_other(group_codes)),
-        DxfEntity::Other(DxfOther { .. }) => None,
-    }
+const SPLINE_STEPS: usize = 16;
+
+fn planar(p: [f64; 3]) -> SemioPoint2 {
+    SemioPoint2 { x: p[0], y: p[1] }
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn dxf_entity_layer(e: &DxfEntity) -> String {
-    match e {
-        DxfEntity::Line(DxfLine { layer, .. }) | DxfEntity::Circle(DxfCircle { layer, .. }) | DxfEntity::Arc(DxfArc { layer, .. }) | DxfEntity::Polyline(DxfPolyline { layer, .. }) | DxfEntity::Text(DxfText { layer, .. }) | DxfEntity::Solid(DxfSolid { layer, .. }) | DxfEntity::Insert(DxfInsert { layer, .. }) => {
-            layer.clone()
-        }
-        DxfEntity::Other(DxfOther { .. }) => String::new(),
+/// 🌙️ A polyline with every bulged edge flattened.
+fn polyline(vertices: &[(f64, f64, f64)], closed: bool) -> CadEntity {
+    let mut points: Vec<[f64; 2]> = vertices.first().map(|v| [v.0, v.1]).into_iter().collect();
+    for pair in vertices.windows(2) {
+        points.extend(bulged([pair[0].0, pair[0].1], [pair[1].0, pair[1].1], pair[0].2));
     }
+    if let (Some(first), Some(last)) = (vertices.first(), vertices.last().filter(|last| closed && last.2 != 0.0)) {
+        points.extend(bulged([last.0, last.1], [first.0, first.1], last.2));
+        points.pop();
+    }
+    CadEntity::Polyline { vertices: points.into_iter().map(|[x, y]| SemioPoint2 { x, y }).collect(), closed }
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn faces(vertices: &[[f64; 3]], faces: &[Vec<usize>]) -> Vec<CadEntity> {
+    faces.iter().map(|face| CadEntity::Polyline { vertices: face.iter().filter_map(|index| vertices.get(*index)).map(|p| planar(*p)).collect(), closed: true }).collect()
+}
+
+fn paragraphs(text: &DxfMText) -> Vec<CadEntity> {
+    let (sin, cos) = text.rotation.to_radians().sin_cos();
+    text.plain_text().split('\n').enumerate().filter(|(_, line)| !line.is_empty()).map(|(row, line)| {
+        let drop = text.height * (1.0 + row as f64 * 5.0 / 3.0);
+        CadEntity::Text { position: SemioPoint2 { x: text.position[0] + drop * sin, y: text.position[1] - drop * cos }, height: text.height, rotation: text.rotation, content: line.to_string() }
+    }).collect()
+}
+
+/// 🧩️ The cad entities one DXF entity becomes; empty when `cad` has none for it.
+fn cad_entities_from_dxf(e: &DxfEntity) -> Vec<CadEntity> {
+    vec![match e {
+        DxfEntity::Line(DxfLine { start, end, .. }) => CadEntity::Line { a: planar(*start), b: planar(*end) },
+        DxfEntity::Circle(DxfCircle { center, radius, .. }) => CadEntity::Circle { center: planar(*center), radius: *radius },
+        DxfEntity::Arc(DxfArc { center, radius, start_angle, end_angle, .. }) => CadEntity::Arc { center: planar(*center), radius: *radius, start_angle: *start_angle, end_angle: *end_angle },
+        DxfEntity::Polyline(DxfPolyline { vertices, closed, .. }) => polyline(&vertices.iter().map(|v| (v.x, v.y, v.bulge)).collect::<Vec<_>>(), *closed),
+        DxfEntity::LwPolyline(e) => polyline(&e.vertices.iter().map(|v| (v.x, v.y, v.bulge)).collect::<Vec<_>>(), e.closed),
+        DxfEntity::Ellipse(e) => CadEntity::Ellipse { center: planar(e.center), major_axis_end: SemioPoint2 { x: e.center[0] + e.major_axis[0], y: e.center[1] + e.major_axis[1] }, ratio: e.ratio, start_param: e.start_param, end_param: e.end_param },
+        DxfEntity::Spline(e) => {
+            let points = e.sample(SPLINE_STEPS);
+            if points.len() < 2 {
+                return Vec::new();
+            }
+            CadEntity::Polyline { vertices: points.into_iter().map(planar).collect(), closed: e.flags & 1 == 1 }
+        }
+        DxfEntity::Text(DxfText { position, height, value, .. }) => CadEntity::Text { position: planar(*position), height: *height, rotation: 0.0, content: value.clone() },
+        DxfEntity::MText(text) => return paragraphs(text),
+        DxfEntity::Solid(DxfSolid { points, .. }) => CadEntity::Solid { p1: planar(points[0]), p2: planar(points[1]), p3: planar(points[2]), p4: planar(points[3]) },
+        DxfEntity::Face3d(e) => CadEntity::Solid { p1: planar(e.points[0]), p2: planar(e.points[1]), p3: planar(e.points[3]), p4: planar(e.points[2]) },
+        DxfEntity::Mesh(e) => return faces(&e.vertices, &e.faces),
+        DxfEntity::PolyfaceMesh(e) => return faces(&e.vertices, &e.faces),
+        DxfEntity::Insert(DxfInsert { block_name, position, scale, rotation, .. }) => CadEntity::Insert { block_name: block_name.clone(), insertion_point: planar(*position), scale: SemioPoint2 { x: scale[0], y: scale[1] }, rotation: *rotation },
+        DxfEntity::Other(DxfOther { kind, group_codes }) if kind == "DIMENSION" => dimension_from_other(group_codes),
+        DxfEntity::Point(_) | DxfEntity::Other(DxfOther { .. }) => return Vec::new(),
+    }]
+}
+
+/// 🕳️ The entity kinds of `from` and its blocks that `cad` has no entity for, with how often each occurs.
+pub fn dxf_dropped_entities(from: &DxfSnapshot) -> Vec<(String, usize)> {
+    let mut dropped = std::collections::BTreeMap::<String, usize>::new();
+    for entity in from.entities.iter().chain(from.blocks.iter().flat_map(|block| &block.entities)).filter(|entity| cad_entities_from_dxf(entity).is_empty()) {
+        *dropped.entry(entity.kind_name().to_string()).or_default() += 1;
+    }
+    dropped.into_iter().collect()
+}
+
 fn records_from_entities(entities: &[DxfEntity], handle_prefix: &str) -> Vec<CadEntityRecord> {
-    entities.iter().enumerate().filter_map(|(i, e)| cad_entity_from_dxf(e).map(|entity| CadEntityRecord { handle: format!("{handle_prefix}{i}"), layer: dxf_entity_layer(e), entity })).collect()
+    entities.iter().enumerate().flat_map(|(i, e)| {
+        let parts = cad_entities_from_dxf(e);
+        let single = parts.len() == 1;
+        parts.into_iter().enumerate().map(move |(part, entity)| CadEntityRecord { handle: if single { format!("{handle_prefix}{i}") } else { format!("{handle_prefix}{i}.{part}") }, layer: e.layer().to_string(), entity })
+    }).collect()
 }
 //#endregion 🔖️EntityMap
 

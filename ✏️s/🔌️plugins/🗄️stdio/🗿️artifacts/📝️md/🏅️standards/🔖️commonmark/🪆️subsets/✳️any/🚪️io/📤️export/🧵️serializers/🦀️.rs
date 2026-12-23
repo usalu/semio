@@ -5,6 +5,7 @@
 //! write half, independently testable.
 
 use crate::schema::snapshot::{MdBlock, MdInline};
+use crate::standards::v_commonmark::subsets::any::io::import::deserializers::{parse_inline, parse_markdown_blocks};
 
 //#region 🔖️BlockRenderer
 /// 📤 Top-level entry: renders the complete block sequence back to CommonMark text. Documented
@@ -39,11 +40,13 @@ fn render_block(block: &MdBlock, out: &mut String) {
             out.push_str("\n\n");
         }
         MdBlock::Paragraph { inlines } => {
-            out.push_str(&render_inlines(inlines));
+            out.push_str(&escape_line_starts(&render_inlines(inlines)));
             out.push_str("\n\n");
         }
         MdBlock::CodeBlock { info, literal } => {
-            out.push_str("```");
+            let longest = literal.lines().map(|line| line.trim_start().chars().take_while(|&c| c == '`').count()).max().unwrap_or(0);
+            let fence = "`".repeat((longest + 1).max(3));
+            out.push_str(&fence);
             if let Some(i) = info {
                 out.push_str(i);
             }
@@ -52,7 +55,8 @@ fn render_block(block: &MdBlock, out: &mut String) {
             if !literal.is_empty() && !literal.ends_with('\n') {
                 out.push('\n');
             }
-            out.push_str("```\n\n");
+            out.push_str(&fence);
+            out.push_str("\n\n");
         }
         MdBlock::BlockQuote { blocks } => {
             let mut inner = String::new();
@@ -112,6 +116,45 @@ fn render_list_item(marker: &str, blocks: &[MdBlock], tight: bool, out: &mut Str
 //#endregion 🔖️BlockRenderer
 
 //#region 🔖️InlineRenderer
+/// 🛡️ Backslash-escapes `text` only when it would otherwise read back as markup.
+fn escape_text(text: &str) -> String {
+    if parse_inline(text) == [MdInline::Text { text: text.to_string() }] {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        if matches!(character, '\\' | '`' | '*' | '_' | '[' | ']' | '<') {
+            out.push('\\');
+        }
+        out.push(character);
+    }
+    out
+}
+
+/// 🚧️ Escapes paragraph lines that would otherwise open a heading, quote, list, break or code fence.
+fn escape_line_starts(text: &str) -> String {
+    text.split('\n').map(|line| {
+        if matches!(parse_markdown_blocks(line).first(), None | Some(MdBlock::Paragraph { .. } | MdBlock::HtmlBlock { .. })) {
+            return line.to_string();
+        }
+        let digits = line.chars().take_while(char::is_ascii_digit).count();
+        if line.chars().nth(digits).is_some_and(|character| character.is_ascii_punctuation()) {
+            format!("{}\\{}", &line[..digits], &line[digits..])
+        } else {
+            line.to_string()
+        }
+    }).collect::<Vec<_>>().join("\n")
+}
+
+/// 🧮️ A GFM table source: the first row is the header; pipes inside cells are escaped.
+pub fn render_gfm_table(rows: &[Vec<Vec<MdInline>>]) -> String {
+    let width = rows.iter().map(Vec::len).max().unwrap_or(0).max(1);
+    let line = |cells: Vec<String>| format!("| {} |", cells.join(" | "));
+    let row = |cells: &[Vec<MdInline>]| line((0..width).map(|column| cells.get(column).map(|inlines| render_inlines(inlines).replace('|', "\\|").replace('\n', " ")).unwrap_or_default()).collect());
+    let mut lines = vec![row(rows.first().map_or(&[][..], Vec::as_slice)), line(vec!["---".to_string(); width])];
+    lines.extend(rows.iter().skip(1).map(|cells| row(cells)));
+    lines.join("\n")
+}
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn render_inlines(inlines: &[MdInline]) -> String {
     let mut out = String::new();
@@ -124,7 +167,7 @@ fn render_inlines(inlines: &[MdInline]) -> String {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn render_inline(inline: &MdInline, out: &mut String) {
     match inline {
-        MdInline::Text { text } => out.push_str(text),
+        MdInline::Text { text } => out.push_str(&escape_text(text)),
         MdInline::Emphasis { inlines } => {
             out.push('*');
             out.push_str(&render_inlines(inlines));

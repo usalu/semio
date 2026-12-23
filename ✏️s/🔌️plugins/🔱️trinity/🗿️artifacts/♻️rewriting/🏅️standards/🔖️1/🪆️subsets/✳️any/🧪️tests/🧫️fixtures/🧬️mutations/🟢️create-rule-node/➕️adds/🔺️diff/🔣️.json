@@ -1,0 +1,24 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "nodes": {
+      "entries": {
+        "m": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "m",
+              "kind": "Cap",
+              "role": "create",
+              "ensure": false,
+              "ports": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

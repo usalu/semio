@@ -30,10 +30,10 @@ fn required(action: &str, args: Option<&DslValue>, keys: &[&str]) -> Result<Stri
     text(args, keys).ok_or_else(|| invalid(action, format!("missing {}", keys[0])))
 }
 
-/// 🔡️ `nodeIds` arrives as a list, a JSON-array string, or the rail's text field listing ids
-/// separated by commas or whitespace. An empty field means "the current node selection".
+/// 🔡️ Ids arrive as a list, a JSON-array string, or a text field listing ids separated by commas or whitespace. An empty
+/// field means the current selection.
 fn ids(args: Option<&DslValue>) -> Vec<String> {
-    match field(args, &["nodeIds", "node_ids", "ids"]) {
+    match field(args, &["ids", "nodeIds", "node_ids"]) {
         Some(DslValue::Array(items)) => items.iter().filter_map(|item| item.as_str().map(str::to_string)).collect(),
         Some(DslValue::String(text)) if text.trim_start().starts_with('[') => semio_framework_pack_json::from_json_str::<Vec<String>>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default(),
         Some(DslValue::String(text)) => text.split(|character: char| character == ',' || character.is_whitespace()).filter(|id| !id.is_empty()).map(str::to_string).collect(),
@@ -51,23 +51,46 @@ fn viewport(action: &str, args: Option<&DslValue>) -> Result<Viewport2d, Fault> 
 }
 
 pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<TrinityRewritingCommand, Fault> {
+    use TrinityRewritingCommand as Command;
     const SURFACE: &[&str] = &["surfaceId", "surface_id"];
+    let word = |key: &str| text(args, &[key]).unwrap_or_default();
+    let need = |key: &str| required(action, args, &[key]);
     Ok(match action {
-        "nodeGraphEdit" => TrinityRewritingCommand::NodeGraphEdit { surface_id: text(args, SURFACE).unwrap_or_default(), operations_json: required(action, args, &["operationsJson", "operations_json", "operations"])? },
-        "setLhsJson" => TrinityRewritingCommand::SetLhsJson { value: required(action, args, &["value", "json"])? },
-        "setRhsJson" => TrinityRewritingCommand::SetRhsJson { value: required(action, args, &["value", "json"])? },
-        "setParameter" => TrinityRewritingCommand::SetParameter { name: required(action, args, &["name"])?, value: text(args, &["value"]).unwrap_or_default() },
-        "addRuleClause" => TrinityRewritingCommand::AddRuleClause { kind: required(action, args, &["kind", "value"])? },
-        "resetRule" => TrinityRewritingCommand::ResetRule,
-        "setActiveExample" => TrinityRewritingCommand::SetActiveExample { example_id: required(action, args, &["exampleId", "example_id", "value", "id"])? },
-        "patchNodes" => TrinityRewritingCommand::PatchNodes { node_ids: ids(args), field: text(args, &["field"]).unwrap_or_else(|| "name".into()), value: required(action, args, &["value"])? },
-        "nodeGraphViewport" => TrinityRewritingCommand::SetViewport { surface_id: text(args, SURFACE), viewport: viewport(action, args)? },
-        "reorganize" => TrinityRewritingCommand::Reorganize,
-        "setLodMode" => TrinityRewritingCommand::SetLodMode { value: required(action, args, &["value", "mode"])? },
+        "nodeGraphEdit" => Command::NodeGraphEdit { surface_id: text(args, SURFACE).unwrap_or_default(), operations_json: required(action, args, &["operationsJson", "operations_json", "operations"])? },
+        "nodeGraphViewport" => Command::SetViewport { surface_id: text(args, SURFACE), viewport: viewport(action, args)? },
+        "setLodMode" => Command::SetLodMode { value: required(action, args, &["value", "mode"])? },
+        "resetRule" => Command::ResetRule,
+        "setActiveExample" => Command::SetActiveExample { example_id: required(action, args, &["exampleId", "example_id", "value", "id"])? },
+        "reorganize" => Command::Reorganize,
+        "patchNodes" => Command::PatchNodes { node_ids: ids(args), field: text(args, &["field"]).unwrap_or_else(|| "name".into()), value: need("value")? },
         "addWorkingNode" => {
             let coordinate = |key: &str| field(args, &[key]).and_then(DslValue::as_f64).ok_or_else(|| invalid(action, format!("missing numeric {key}")));
-            TrinityRewritingCommand::AddWorkingNode { kind: text(args, &["kind"]), name: text(args, &["name"]), x: coordinate("x")?, y: coordinate("y")? }
+            Command::AddWorkingNode { kind: text(args, &["kind"]), name: text(args, &["name"]), x: coordinate("x")?, y: coordinate("y")? }
         }
+        "addRuleNode" => Command::AddRuleNode { kind: word("kind") },
+        "addConnectedNode" => Command::AddConnected { kind: word("kind"), ids: ids(args) },
+        "connectSelected" => Command::ConnectSelected { ids: ids(args) },
+        "setRole" => Command::SetRole { role: required(action, args, &["role", "value"])?, ids: ids(args) },
+        "deleteRuleElements" => Command::DeleteElements { side: word("side"), ids: ids(args) },
+        "renameVariable" => Command::RenameVariable { var: word("var"), name: required(action, args, &["name", "value"])? },
+        "changeKind" => Command::ChangeKind { kind: text(args, &["kind", "value"]).unwrap_or_default(), ids: ids(args) },
+        "toggleDirected" => Command::ToggleDirected { var: need("var")? },
+        "toggleEnsure" => Command::ToggleEnsure { var: need("var")? },
+        "addPort" => Command::AddPort { var: need("var")?, name: required(action, args, &["name", "value"])?, direction: text(args, &["direction"]).unwrap_or_else(|| "in".into()) },
+        "removePort" => Command::RemovePort { var: need("var")?, port: need("port")? },
+        "setAssignment" => Command::SetAssignment { var: need("var")?, value: need("value")? },
+        "removeAssignment" => Command::RemoveAssignment { var: need("var")?, property: need("property")? },
+        "setCondition" => Command::SetCondition { value: word("value") },
+        "setStrategy" => Command::SetStrategy { field: need("field")?, value: need("value")? },
+        "setParameter" => Command::SetParameter { name: need("name")?, value: text(args, &["value", "pressed"]).unwrap_or_default(), commit: text(args, &["commit"]).as_deref() != Some("false") },
+        "addParameter" => Command::AddParameter { name: required(action, args, &["name", "value"])?, kind: word("kind") },
+        "removeParameter" => Command::RemoveParameter { name: need("name")? },
+        "ruleFromSelection" => Command::RuleFromSelection { ids: ids(args) },
+        "selectMatch" => Command::SelectMatch { to: required(action, args, &["to", "value"])? },
+        "scrubStep" => Command::ScrubStep { to: required(action, args, &["to", "value"])? },
+        "cancelPreview" => Command::CancelPreview,
+        "restartPreview" => Command::RestartPreview,
+        "applyRewrite" => Command::ApplyRewrite { confirmed: field(args, &["confirmed"]).is_some_and(|value| matches!(value, DslValue::Bool(true)) || value.as_str() == Some("true")) },
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the trinity rewriting editor has no command for action '{action}'"))),
     })
 }

@@ -18,6 +18,10 @@ pub fn import_stdio_kinds() -> &'static [&'static str] {
 pub fn export_stdio_kinds() -> &'static [&'static str] {
     &["stdio.json", "stdio.txt", "stdio.zip", "stdio.idf"]
 }
+#[path = "📇️routes/🦀️.rs"]
+pub mod routes;
+
+//#region 🎹️DerivedComposition
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::EnergyModelAnalyzer;
@@ -175,64 +179,3 @@ pub mod io_registry {
 
 
 
-pub mod derived_analysis {
-    use crate::snapshot::EnergyModelSnapshot;
-    use {semio_plugin::io::Analysis,semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactAnalyzer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-
-    #[derive(Debug, Default)]
-    pub struct EnergyModelParts {
-        pub snapshot: Option<EnergyModelSnapshot>,
-    }
-
-    pub struct EnergyModelAnalyzer;
-
-    impl ArtifactAnalyzer for EnergyModelAnalyzer {
-        type Parts = EnergyModelParts;
-        const DIALECT: Dialect = Dialect { artifact_kind: "s.energy.model", standard: StandardId("1"), subset: SubsetId("*") };
-
-        fn sniff(_source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
-            semio_plugin::io::Confidence::Medium
-        }
-
-        fn analyze(sources: &[AnalyzeSource<'_>]) -> Analysis<Self::Parts> {
-            let mut parts = EnergyModelParts::default();
-            let mut diagnostics = Vec::new();
-            let mut confidence = semio_plugin::io::Confidence::High;
-            for source in sources {
-                match source {
-                    AnalyzeSource::Text(text) => match <EnergyModelSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
-                        Ok(snapshot) => parts.snapshot = Some(snapshot),
-                        Err(err) => {
-                            confidence = semio_plugin::io::Confidence::Low;
-                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.text", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
-                        }
-                    },
-                    AnalyzeSource::Binary(bytes) => match <EnergyModelSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes) {
-                        Ok(snapshot) => parts.snapshot = Some(snapshot),
-                        Err(err) => {
-                            confidence = semio_plugin::io::Confidence::Low;
-                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.binary", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
-                        }
-                    },
-                }
-            }
-            Analysis { parts, dialect: Self::DIALECT, confidence, diagnostics }
-        }
-    }
-}
-pub use derived_analysis::*;
-
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn idf_export_admits_native_and_canonical_json_sources() {
-        let entries = super::io_registry::entries();
-        for kind in ["s.stdio.idf"] {
-            let entry = entries.iter().find(|entry| entry.writes.artifact_kind == kind).unwrap();
-            assert!(entry.reads.iter().any(|dialect| dialect.artifact_kind == "s.energy.model"));
-            assert!(entry.reads.iter().any(|dialect| dialect.artifact_kind == "s.stdio.json" && dialect.standard.0 == "rfc8259"));
-            assert!(!entry.reads.contains(&entry.writes));
-        }
-    }
-}

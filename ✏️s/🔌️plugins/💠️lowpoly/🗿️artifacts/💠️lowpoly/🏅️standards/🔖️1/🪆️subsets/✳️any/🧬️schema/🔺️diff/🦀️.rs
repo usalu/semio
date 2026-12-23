@@ -38,7 +38,7 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolyObjectPatch, LowpolyPaintLayer, LowpolySnapshot};
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyGroup, LowpolyObject, LowpolyObjectPatch, LowpolyPaintLayer, LowpolySnapshot};
 use framework_schema::ArtifactSchema;
 use protocol::{MutationDiff, Patchable};
 
@@ -53,6 +53,9 @@ pub struct LowpolyDiff {
     pub schema: Option<String>,
     #[state(artifact)]
     pub objects: Option<LowpolyObjectsDelta>,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub groups: Option<LowpolyGroupsDelta>,
 }
 //#endregion 🔖️Diff
 
@@ -70,7 +73,55 @@ impl protocol::list_delta::KeyOf<LowpolyObject> for LowpolyObjectKeys {
     fn key_of(row: &LowpolyObject) -> String { row.id.clone() }
 }
 
-/// 🩹 One patched object entry: the object's own field patch, then its paint-layer edits, then its mesh vertex positions and the Normal channels they rewrote, in that order.
+protocol::list_delta! {
+    /// 🗂️ Positional row delta for `groups`.
+    pub LowpolyGroupsDelta { removal: LowpolyGroupRemoval, insertion: LowpolyGroupInsertion, relocation: LowpolyGroupRelocation, modification: LowpolyGroupsModification, row: LowpolyGroup, patch: LowpolyGroupPatch, list: Vec<LowpolyGroup>, key: String = by LowpolyGroupKeys, values_only }
+}
+
+/// 🔑️ Keys the foreign `LowpolyGroup` rows of their list delta by `id`.
+pub(crate) struct LowpolyGroupKeys;
+
+impl protocol::list_delta::KeyOf<LowpolyGroup> for LowpolyGroupKeys {
+    type Key = String;
+    fn key_of(row: &LowpolyGroup) -> String { row.id.clone() }
+}
+
+/// 🩹 A group's field patch: its name and its whole member list.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", default)]
+pub struct LowpolyGroupPatch {
+    pub name: Option<String>,
+    pub members: Option<Vec<String>>,
+}
+
+impl protocol::list_delta::RowPatch<LowpolyGroup> for LowpolyGroupPatch {
+    fn commit_into(&self, row: &mut LowpolyGroup, _capability: protocol::ApplyCapability) -> Result<(), protocol::MutationApplyError> {
+        if let Some(name) = &self.name {
+            row.name = name.clone();
+        }
+        if let Some(members) = &self.members {
+            row.members = members.clone();
+        }
+        Ok(())
+    }
+    fn absorb(&mut self, later: Self) {
+        if later.name.is_some() {
+            self.name = later.name;
+        }
+        if later.members.is_some() {
+            self.members = later.members;
+        }
+    }
+    fn inverse(&self, row: &LowpolyGroup) -> Self {
+        Self { name: self.name.as_ref().map(|_| row.name.clone()), members: self.members.as_ref().map(|_| row.members.clone()) }
+    }
+    fn is_empty(&self) -> bool {
+        self.name.is_none() && self.members.is_none()
+    }
+}
+
+/// 🩹 One patched object entry: the object's own field patch, then its paint-layer edits, then its sparse mesh deltas, then
+/// its mesh vertex positions and the Normal channels they rewrote, in that order.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase", default)]
 pub struct LowpolyObjectPatchEntry {
@@ -78,6 +129,8 @@ pub struct LowpolyObjectPatchEntry {
     pub paint_layers: Option<LowpolyPaintLayersDelta>,
     pub mesh_vertices: Vec<LowpolyVertexPosition>,
     pub mesh_attributes: Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute>,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub mesh_deltas: Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshDelta>,
 }
 
 /// 🖌️ Ordered paint-layer edits under an object patch (layers are addressed by index and carry no identity).
@@ -96,6 +149,7 @@ pub enum LowpolyPaintEdit {
     Replace { index: u32, layer: LowpolyPaintLayer },
     Patch { index: u32, patch: LowpolyPaintLayerPatch },
     Stroke { index: u32, runs: Vec<PixelRun> },
+    Move { index: u32, to: u32 },
 }
 
 /// 📍️ One vertex of an object's managed mesh at an absolute position; the central applier writes it, recomputes the normals and
@@ -128,7 +182,17 @@ impl protocol::list_delta::RowPatch<LowpolyObject> for LowpolyObjectPatchEntry {
     fn commit_into(&self, row: &mut LowpolyObject, _capability: protocol::ApplyCapability) -> Result<(), protocol::MutationApplyError> {
         row.apply_patch(&self.patch);
         if let Some(paint) = &self.paint_layers {
-            row.paint_layers = paint_edits_after(&row.paint_layers, &paint.edits).map_err(|error| error.under(["paintLayers"]))?;
+            row.paint_layers = paint_edits_after(&row.paint_layers, &paint.edits, row.texture_side()).map_err(|error| error.under(["paintLayers"]))?;
+        }
+        if !self.mesh_deltas.is_empty() {
+            let mut state = row.mesh_state.take().ok_or_else(|| protocol::MutationApplyError::new("mutation.apply.missing-target", "a mesh delta needs the object's managed mesh").at(["meshDeltas"]))?;
+            for (index, delta) in self.mesh_deltas.iter().enumerate() {
+                delta.apply(&mut state).map_err(|_| protocol::MutationApplyError::new("mutation.apply.invalid-index", "the mesh delta does not fit the mesh").at(["meshDeltas".to_string(), index.to_string()]))?;
+            }
+            if self.patch.mesh.is_none() {
+                row.mesh = Some(semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&row.id, &state));
+            }
+            row.mesh_state = Some(state);
         }
         if !self.mesh_vertices.is_empty() || !self.mesh_attributes.is_empty() {
             let state = row.mesh_state.clone().ok_or_else(|| protocol::MutationApplyError::new("mutation.apply.missing-target", "mesh vertex positions need the object's managed mesh").at(["meshVertices"]))?;
@@ -162,12 +226,27 @@ impl protocol::list_delta::RowPatch<LowpolyObject> for LowpolyObjectPatchEntry {
             (None, None) => None,
             (first, later) => Some(LowpolyPaintLayersDelta { edits: canonical_paint_edits(first.iter().chain(later.iter()).flat_map(|delta| delta.edits.iter().cloned()).collect()) }),
         };
-        *self = Self { patch, paint_layers, mesh_vertices, mesh_attributes };
+        let mut mesh_deltas = if replaced { Vec::new() } else { std::mem::take(&mut self.mesh_deltas) };
+        mesh_deltas.extend(later.mesh_deltas);
+        *self = Self { patch, paint_layers, mesh_vertices, mesh_attributes, mesh_deltas };
     }
     fn inverse(&self, row: &LowpolyObject) -> Self {
         let restores_mesh = (!self.mesh_vertices.is_empty() || !self.mesh_attributes.is_empty()) && self.patch.mesh_state.is_none();
         let base_state = row.mesh_state.as_ref();
         let base_vertices = base_state.map(|state| state.vertices.as_slice()).unwrap_or_default();
+        let mut mesh_deltas = Vec::new();
+        if let Some(base) = base_state.filter(|_| !self.mesh_deltas.is_empty()) {
+            let mut state = base.clone();
+            for delta in &self.mesh_deltas {
+                let held = state.clone();
+                if delta.apply(&mut state).is_err() {
+                    break;
+                }
+                mesh_deltas.push(semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshDelta::between(&state, &held));
+            }
+            mesh_deltas.reverse();
+        }
+        let restores_mesh = restores_mesh || !mesh_deltas.is_empty();
         Self {
                         patch: LowpolyObjectPatch {
                 name: self.patch.name.as_ref().map(|_| row.name.clone()),
@@ -178,14 +257,16 @@ impl protocol::list_delta::RowPatch<LowpolyObject> for LowpolyObjectPatchEntry {
                 mesh: (restores_mesh || self.patch.mesh.is_some()).then(|| row.mesh.clone()),
                 mesh_content: self.patch.mesh_content.as_ref().map(|_| row.mesh_content.clone()),
                 mesh_state: self.patch.mesh_state.as_ref().map(|_| row.mesh_state.clone()),
+                texture_size: self.patch.texture_size.map(|_| row.texture_side() as u32),
             },
             paint_layers: self.paint_layers.as_ref().map(|paint| LowpolyPaintLayersDelta { edits: paint_edits_inverse(&row.paint_layers, &paint.edits) }),
             mesh_vertices: if restores_mesh { self.mesh_vertices.iter().filter_map(|vertex| base_vertices.get(vertex.vertex as usize).map(|held| LowpolyVertexPosition { vertex: vertex.vertex, position: held.position })).collect() } else { Vec::new() },
             mesh_attributes: if restores_mesh { self.mesh_attributes.iter().filter_map(|channel| base_state.and_then(|state| state.attributes.iter().find(|held| held.name == channel.name)).cloned()).collect() } else { Vec::new() },
+            mesh_deltas,
         }
     }
     fn is_empty(&self) -> bool {
-        self.patch == LowpolyObjectPatch::default() && self.paint_layers.as_ref().is_none_or(|paint| paint.edits.is_empty()) && self.mesh_vertices.is_empty() && self.mesh_attributes.is_empty()
+        self.patch == LowpolyObjectPatch::default() && self.paint_layers.as_ref().is_none_or(|paint| paint.edits.is_empty()) && self.mesh_vertices.is_empty() && self.mesh_attributes.is_empty() && self.mesh_deltas.is_empty()
     }
 }
 
@@ -200,6 +281,7 @@ fn compose_object_patch(first: &LowpolyObjectPatch, later: &LowpolyObjectPatch) 
         mesh: later.mesh.clone().or_else(|| first.mesh.clone()),
         mesh_content: later.mesh_content.clone().or_else(|| first.mesh_content.clone()),
         mesh_state: later.mesh_state.clone().or_else(|| first.mesh_state.clone()),
+        texture_size: later.texture_size.or(first.texture_size),
     }
 }
 
@@ -223,22 +305,22 @@ fn patch_layer(layer: &mut LowpolyPaintLayer, patch: &LowpolyPaintLayerPatch) {
     }
 }
 
-fn stroke_layer(layer: &mut LowpolyPaintLayer, runs: &[PixelRun]) -> Option<()> {
-    let mut pixels = layer.materialized_pixels().ok()?;
+fn stroke_layer(layer: &mut LowpolyPaintLayer, runs: &[PixelRun], side: usize) -> Option<()> {
+    let mut pixels = layer.materialized_pixels(side).ok()?;
     for run in runs {
         let start = run.offset as usize;
         let end = start.checked_add(run.bytes.len()).filter(|end| *end <= pixels.len())?;
         pixels[start..end].copy_from_slice(&run.bytes);
     }
     layer.pixels = pixels;
-    if layer.pixels.iter().all(|byte| *byte == 255) {
+    if layer.pixels.iter().all(|byte| *byte == 0) {
         layer.pixels = Vec::new();
     }
     Some(())
 }
 
 /// ▶️ Applies the paint-layer edits in order onto `layers`.
-pub fn paint_edits_after(layers: &[LowpolyPaintLayer], edits: &[LowpolyPaintEdit]) -> Result<Vec<LowpolyPaintLayer>, protocol::MutationApplyError> {
+pub fn paint_edits_after(layers: &[LowpolyPaintLayer], edits: &[LowpolyPaintEdit], side: usize) -> Result<Vec<LowpolyPaintLayer>, protocol::MutationApplyError> {
     for layer in layers { layer.validate_pixels().map_err(|error|paint_edit_error("lowpoly.paint.invalid-texture",&error.to_string(),0))?; }
     for (position,edit) in edits.iter().enumerate(){if let LowpolyPaintEdit::Insert{layer,..}|LowpolyPaintEdit::Replace{layer,..}=edit{layer.validate_pixels().map_err(|error|paint_edit_error("lowpoly.paint.invalid-texture",&error.to_string(),position))?;}}
     let mut next: Vec<LowpolyPaintLayer> = Vec::new();
@@ -252,8 +334,12 @@ pub fn paint_edits_after(layers: &[LowpolyPaintLayer], edits: &[LowpolyPaintEdit
             }
             LowpolyPaintEdit::Replace { index, layer } if (*index as usize) < next.len() => next[*index as usize] = layer.clone(),
             LowpolyPaintEdit::Patch { index, patch } if (*index as usize) < next.len() => patch_layer(&mut next[*index as usize], patch),
+            LowpolyPaintEdit::Move { index, to } if (*index as usize) < next.len() && (*to as usize) < next.len() => {
+                let layer = next.remove(*index as usize);
+                next.insert(*to as usize, layer);
+            }
             LowpolyPaintEdit::Stroke { index, runs } if (*index as usize) < next.len() => {
-                stroke_layer(&mut next[*index as usize], runs).ok_or_else(|| paint_edit_error("mutation.apply.invalid-index", "paint stroke byte range is out of bounds", position))?;
+                stroke_layer(&mut next[*index as usize], runs, side).ok_or_else(|| paint_edit_error("mutation.apply.invalid-index", "paint stroke byte range is out of bounds", position))?;
             }
             _ => return Err(paint_edit_error("mutation.apply.invalid-index", "paint layer index is out of range", position)),
         }
@@ -266,14 +352,14 @@ fn compose_layer_patches(first: &LowpolyPaintLayerPatch, later: &LowpolyPaintLay
 }
 
 fn merge_paint_edits(top: &LowpolyPaintEdit, next: &LowpolyPaintEdit) -> Option<Option<LowpolyPaintEdit>> {
-    use LowpolyPaintEdit::{Insert, Patch, Remove, Replace, Stroke};
+    use LowpolyPaintEdit::{Insert, Move, Patch, Remove, Replace, Stroke};
     let applied = |layer: &LowpolyPaintLayer, edit: &LowpolyPaintEdit| -> Option<LowpolyPaintLayer> {
         let at_zero = match edit {
             Patch { patch, .. } => Patch { index: 0, patch: patch.clone() },
             Stroke { runs, .. } => Stroke { index: 0, runs: runs.clone() },
             _ => return None,
         };
-        paint_edits_after(std::slice::from_ref(layer), &[at_zero]).ok()?.into_iter().next()
+        paint_edits_after(std::slice::from_ref(layer), &[at_zero], semio_s_artifact_lowpoly_lowpoly_model::paint_texture::paint_side(layer.pixels.len()).or_else(|| matches!(edit, Patch { .. }).then_some(0))?).ok()?.into_iter().next()
     };
     match (top, next) {
         (Insert { index, .. }, Remove { index: removed }) if index == removed => Some(None),
@@ -286,8 +372,30 @@ fn merge_paint_edits(top: &LowpolyPaintEdit, next: &LowpolyPaintEdit) -> Option<
         (Patch { index, patch: first }, Patch { index: at, patch: later }) if index == at => Some(Some(Patch { index: *index, patch: compose_layer_patches(first, later) })),
         (Stroke { index, runs: first }, Stroke { index: at, runs: later }) if index == at => Some(Some(Stroke { index: *index, runs: first.iter().chain(later).cloned().collect() })),
         (Remove { index }, Insert { index: at, layer }) if index == at => Some(Some(Replace { index: *index, layer: layer.clone() })),
+        (Move { index, to }, Move { index: from, to: end }) if to == from => Some((index != end).then(|| paint_move(*index, *end))),
+        (Move { index, to }, Move { index: from, to: end }) if index == from && to == end && index.abs_diff(*to) == 1 => Some(None),
         _ => None,
     }
+}
+
+/// ↕️ The canonical `move` edit: the two spellings of a swap of neighbours are one, written upwards.
+fn paint_move(index: u32, to: u32) -> LowpolyPaintEdit {
+    if index.abs_diff(to) == 1 { LowpolyPaintEdit::Move { index: index.min(to), to: index.max(to) } } else { LowpolyPaintEdit::Move { index, to } }
+}
+
+/// ↕️ The `move` edits that sort the surviving base layers back into base order, the farthest displaced first, so one
+/// recorded move is undone by one move.
+fn paint_moves_restoring(slots: &[Option<usize>]) -> Vec<LowpolyPaintEdit> {
+    let mut order: Vec<usize> = slots.iter().flatten().copied().collect();
+    let mut sorted = order.clone();
+    sorted.sort_unstable();
+    let mut moves = Vec::new();
+    while let Some((at, rank, _)) = order.iter().enumerate().map(|(at, origin)| (at, sorted.partition_point(|held| held < origin))).map(|(at, rank)| (at, rank, at.abs_diff(rank))).filter(|(_, _, distance)| *distance > 0).max_by_key(|(at, _, distance)| (*distance, usize::MAX - at)) {
+        let origin = order.remove(at);
+        order.insert(rank, origin);
+        moves.push(paint_move(at as u32, rank as u32));
+    }
+    moves
 }
 
 /// ➕️ Canonical form of an edit sequence: adjacent edits of one layer fold (insert∘remove cancels, patches compose, strokes
@@ -310,8 +418,8 @@ pub fn canonical_paint_edits(edits: Vec<LowpolyPaintEdit>) -> Vec<LowpolyPaintEd
 }
 
 /// ↩️ The edits that turn the layer list `edits` leaves behind back into `base`, read row by row off `base`: layers the edits
-/// inserted are removed (highest index first), layers they removed are reinserted at their base index (lowest first), and every
-/// surviving base layer they touched is written back — replaced whole, or only the metadata fields and pixel runs they touched.
+/// inserted are removed (highest index first), the survivors are moved back into base order, layers they removed are
+/// reinserted at their base index (lowest first), and every surviving base layer they touched is written back — replaced whole, or only the metadata fields and pixel runs they touched.
 fn paint_edits_inverse(base: &[LowpolyPaintLayer], edits: &[LowpolyPaintEdit]) -> Vec<LowpolyPaintEdit> {
     #[derive(Default)]
     struct Touch {
@@ -329,6 +437,10 @@ fn paint_edits_inverse(base: &[LowpolyPaintLayer], edits: &[LowpolyPaintEdit]) -
             LowpolyPaintEdit::Insert { index, .. } if *index as usize <= slots.len() => slots.insert(*index as usize, None),
             LowpolyPaintEdit::Remove { index } if (*index as usize) < slots.len() => {
                 slots.remove(*index as usize);
+            }
+            LowpolyPaintEdit::Move { index, to } if (*index as usize) < slots.len() && (*to as usize) < slots.len() => {
+                let slot = slots.remove(*index as usize);
+                slots.insert(*to as usize, slot);
             }
             LowpolyPaintEdit::Replace { index, .. } => {
                 if let Some(Some(origin)) = slots.get(*index as usize) {
@@ -363,13 +475,12 @@ fn paint_edits_inverse(base: &[LowpolyPaintLayer], edits: &[LowpolyPaintEdit]) -
         } else {
             let patch = LowpolyPaintLayerPatch { name: touch.name.then(|| layer.name.clone()), visible: touch.visible.then_some(layer.visible), opacity: touch.opacity.then_some(layer.opacity), blend_mode: touch.blend_mode.then(|| layer.blend_mode.clone()) };
             let metadata = (patch != LowpolyPaintLayerPatch::default()).then_some(LowpolyPaintEdit::Patch { index, patch });
-            let pixels = if layer.pixels.is_empty(){semio_s_artifact_lowpoly_lowpoly_model::snapshot::empty_paint_pixels()}else{layer.pixels.clone()};
-            let runs: Vec<PixelRun> = touch.runs.iter().map(|(offset, length)| PixelRun { offset: *offset, bytes: pixels.get(*offset as usize..*offset as usize + *length).map(<[u8]>::to_vec).unwrap_or_default() }).collect();
+            let runs: Vec<PixelRun> = touch.runs.iter().map(|(offset, length)| PixelRun { offset: *offset, bytes: if layer.pixels.is_empty() { vec![0; *length] } else { layer.pixels.get(*offset as usize..*offset as usize + *length).map(<[u8]>::to_vec).unwrap_or_default() } }).collect();
             metadata.into_iter().chain((!runs.is_empty()).then_some(LowpolyPaintEdit::Stroke { index, runs })).collect()
         };
         rows
     });
-    canonical_paint_edits(removals.chain(reinserts).chain(restores).collect())
+    canonical_paint_edits(removals.chain(paint_moves_restoring(&slots)).chain(reinserts).chain(restores).collect())
 }
 //#endregion 🔖️PaintEdits
 
@@ -381,6 +492,13 @@ impl protocol::ColdMutationDiff<LowpolySnapshot> for LowpolyDiff {
             self.schema = other.schema;
         }
         self.objects = match (self.objects.take(), other.objects) {
+            (Some(mut first), Some(later)) => {
+                first.absorb(later);
+                Some(first)
+            }
+            (first, later) => later.or(first),
+        };
+        self.groups = match (self.groups.take(), other.groups) {
             (Some(mut first), Some(later)) => {
                 first.absorb(later);
                 Some(first)
@@ -399,6 +517,9 @@ impl protocol::ColdMutationDiff<LowpolySnapshot> for LowpolyDiff {
         if let Some(delta) = &self.objects {
             next.objects = delta.commit_onto(&next.objects, capability).map_err(|error| error.under(["objects"]))?;
         }
+        if let Some(delta) = &self.groups {
+            next.groups = delta.commit_onto(&next.groups, capability).map_err(|error| error.under(["groups"]))?;
+        }
         next.validate_paint_pixels().map_err(|error|paint_edit_error("lowpoly.paint.invalid-texture",&error.to_string(),0))?;
         *unpublished = next;
         Ok(())
@@ -407,13 +528,13 @@ impl protocol::ColdMutationDiff<LowpolySnapshot> for LowpolyDiff {
 
 impl protocol::DiffAlgebra<LowpolySnapshot> for LowpolyDiff {
     fn is_empty(&self) -> bool {
-        self.schema.is_none() && self.objects.as_ref().is_none_or(LowpolyObjectsDelta::is_empty)
+        self.schema.is_none() && self.objects.as_ref().is_none_or(LowpolyObjectsDelta::is_empty) && self.groups.as_ref().is_none_or(LowpolyGroupsDelta::is_empty)
     }
 }
 
 impl protocol::ColdDiffAlgebra<LowpolySnapshot> for LowpolyDiff {
     fn inverse(&self, base: &LowpolySnapshot) -> Self {
-        Self { schema: self.schema.as_ref().map(|_| base.schema.clone()), objects: self.objects.as_ref().map(|delta| delta.inverse(&base.objects)) }
+        Self { schema: self.schema.as_ref().map(|_| base.schema.clone()), objects: self.objects.as_ref().map(|delta| delta.inverse(&base.objects)), groups: self.groups.as_ref().map(|delta| delta.inverse(&base.groups)) }
     }
 }
 
@@ -435,6 +556,21 @@ pub fn diff_objects_move(id: &str, to_index: usize, base: &LowpolySnapshot) -> L
         None => LowpolyObjectsDelta::default(),
     };
     LowpolyDiff { objects: Some(objects), ..LowpolyDiff::default() }
+}
+
+/// 🏗️ Group-add field delta (inserted at `index`, or appended when `index` is past the end).
+pub fn diff_group_add(index: usize, group: LowpolyGroup, base: &LowpolySnapshot) -> LowpolyDiff {
+    LowpolyDiff { groups: Some(LowpolyGroupsDelta::insertion(index.min(base.groups.len()), group)), ..LowpolyDiff::default() }
+}
+
+/// 🏗️ Group-remove field delta: the group at `index` of `base`.
+pub fn diff_group_remove(index: usize, base: &LowpolySnapshot) -> LowpolyDiff {
+    LowpolyDiff { groups: Some(LowpolyGroupsDelta::removal(&base.groups, index)), ..LowpolyDiff::default() }
+}
+
+/// 🏗️ Group-patch field delta.
+pub fn diff_group_patch(id: String, patch: LowpolyGroupPatch) -> LowpolyDiff {
+    LowpolyDiff { groups: Some(LowpolyGroupsDelta::modification(id, patch)), ..LowpolyDiff::default() }
 }
 
 fn diff_object_entry(id: String, entry: LowpolyObjectPatchEntry) -> LowpolyDiff {
@@ -460,6 +596,11 @@ pub fn diff_remove_paint_layer(object_id: String, index: usize) -> LowpolyDiff {
     diff_paint_edit(object_id, LowpolyPaintEdit::Remove { index: index as u32 })
 }
 
+/// 🏗️ Move-paint-layer field delta.
+pub fn diff_move_paint_layer(object_id: String, index: usize, to: usize) -> LowpolyDiff {
+    diff_paint_edit(object_id, paint_move(index as u32, to as u32))
+}
+
 /// 🏗️ Patch-paint-layer field delta.
 pub fn diff_patch_paint_layer(object_id: String, index: usize, patch: LowpolyPaintLayerPatch) -> LowpolyDiff {
     diff_paint_edit(object_id, LowpolyPaintEdit::Patch { index: index as u32, patch })
@@ -474,6 +615,11 @@ pub fn diff_paint_stroke(object_id: String, layer_index: usize, runs: Vec<PixelR
 /// content of the Normal channels the same motion rewrote.
 pub fn diff_mesh_vertices(object_id: String, mesh_vertices: Vec<LowpolyVertexPosition>, mesh_attributes: Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute>) -> LowpolyDiff {
     diff_object_entry(object_id, LowpolyObjectPatchEntry { mesh_vertices, mesh_attributes, ..Default::default() })
+}
+
+/// 🏗️ Sparse-mesh-change field delta of one object.
+pub fn diff_mesh_delta(object_id: String, delta: semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshDelta) -> LowpolyDiff {
+    diff_object_entry(object_id, LowpolyObjectPatchEntry { mesh_deltas: vec![delta], ..Default::default() })
 }
 //#endregion 🔖️Builders
 
@@ -648,23 +794,29 @@ pub fn lowpoly_selection_moves(state: &semio_s_artifact_lowpoly_lowpoly_model::m
     });
     Some(rows.collect::<Option<Vec<_>>>()?.into_iter().filter(|(_, position, base)| position.map(f32::to_bits) != base.map(f32::to_bits)).collect())
 }
+/// 👻️ A leaf whose target another person's edit removed folds as a warned no-op on every replica. An error would let the default
+/// merge policy drop the edit on the replica that receives it late and keep it on its author's, and would refuse the undo that removed the target.
+pub fn lowpoly_vanished_target(object_id: &str, reason: String) -> protocol::MutationOutcome<LowpolyDiff> {
+    protocol::MutationOutcome::new(LowpolyDiff::default()).absorb_messages([protocol::MutationMessage::warning("mutation.no-op", reason).at([object_id.to_string()])])
+}
+
 /// 🔺️ The sparse diff of applying an invariant-clean `motion` to `vertex_ids` (every vertex when empty) of `object_id`'s
 /// persisted mesh: one absolute position row per vertex the motion actually moves, computed from the BASE vertex positions and
 /// the motion alone — no mesh is cloned or edited, and the mesh handle is re-derived by the central applier. Each leaf's diff
-/// refuses its own payload invariant first; here Fatal `invariant` is a motion that degenerates the mesh, Error `target-missing`
+/// refuses its own payload invariant first; here Fatal `invariant` is a motion that degenerates the mesh, Warning `no-op` (see [`lowpoly_vanished_target`])
 /// an absent object, mesh or every named vertex, Warning `partial` the named vertices it skips and Warning `no-op` a motion that
 /// moves nothing.
 pub fn lowpoly_selection_motion_diff(base: &LowpolySnapshot, object_id: &str, vertex_ids: &[u32], motion: &LowpolySelectionMotion) -> protocol::MutationOutcome<LowpolyDiff> {
     let Some(object) = base.objects.iter().find(|object| object.id == object_id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Object \"{object_id}\" does not exist."), [object_id.to_string()]);
+        return lowpoly_vanished_target(object_id, format!("Object \"{object_id}\" does not exist."));
     };
     let Some(state) = object.mesh.as_ref().and(object.mesh_state.as_ref()) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Object \"{object_id}\" carries no mesh."), [object_id.to_string()]);
+        return lowpoly_vanished_target(object_id, format!("Object \"{object_id}\" carries no mesh."));
     };
     let count = u32::try_from(state.vertices.len()).unwrap_or(u32::MAX);
     let (present, skipped): (Vec<u32>, Vec<u32>) = if vertex_ids.is_empty() { ((0..count).collect(), Vec::new()) } else { vertex_ids.iter().partition(|id| **id < count) };
     if present.is_empty() {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("None of the {} named vertices exists on object \"{object_id}\".", vertex_ids.len()), [object_id.to_string()]);
+        return lowpoly_vanished_target(object_id, format!("None of the {} named vertices exists on object \"{object_id}\".", vertex_ids.len()));
     }
     let partial = (!skipped.is_empty()).then(|| protocol::MutationMessage::warning("mutation.partial", format!("{} of {} named vertices skipped (not on object \"{object_id}\"): {skipped:?}", skipped.len(), vertex_ids.len())).at([object_id.to_string()]));
     let no_op = || protocol::MutationMessage::warning("mutation.no-op", format!("The motion moves no vertex of object \"{object_id}\".")).at([object_id.to_string()]);

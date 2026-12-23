@@ -32,7 +32,7 @@ pub use semio_s_artifact_stdio_stl_viewer::{native_codecs};
 
 pub use semio_s_artifact_stdio_stl_examples::{contribution};
 
-pub use semio_s_artifact_stdio_stl_viewer::{assembly, declaration, pilot_languages};
+pub use semio_s_artifact_stdio_stl_viewer::{assembly, carrier_entries, declaration, pilot_languages, StlBinaryCarrier, StlTextCarrier};
 
 pub use semio_s_artifact_stdio_stl_viewer::{artifact_kind};
 //#region 🚪️DerivedIoRegistry
@@ -160,3 +160,7 @@ pub use crate::standards::v_ascii::subsets::any::io::{StlBuilderConstruction, St
 #[cfg(test)]
 #[path = "🏅️standards/🔖️ascii/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
 mod hoisted_snapshot_0;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

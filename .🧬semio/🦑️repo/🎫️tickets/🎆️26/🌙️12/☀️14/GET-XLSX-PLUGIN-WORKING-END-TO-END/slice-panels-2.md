@@ -414,3 +414,35 @@ The XML bytes of these books are not yet known (asked). If a plain integer cell 
 - Grid keys (20 chords) are a table `TABLE_GRID_KEYS` with en/de names, listed in the shortcut settings and rebindable; arrows, Enter, Tab, Escape, Delete, Backspace, Home/End and page keys stay fixed.
 - Laws: `excel-keys.test.ts` (8 pass), Rust `no_chord_is_bound_twice` over the editor's table plus the grid chords (`chords.json`, held equal to the TypeScript table).
 - Open: browser check of Alt+Q, Ctrl+P, Ctrl+1 (a browser may keep Ctrl+1 for tab switching), Alt+Q on macOS in the wgpu shell; the Rust laws were not run.
+
+## Stage reconstructed after the reboot (2026-12-23, about 18:55)
+
+- Stage now at `/Users/ueli/.l/3f08/xlsx-work/features-large`; landing scripts in `xlsx-work/bin` (`landing-check.py`, `landing-apply.py`, `landing-merge.py`, `landing-guard.py`, `landing-hourly.sh`, `register.py`; stage and live paths from `XLSX_STAGE`, `XLSX_LIVE`).
+- `stage.json`: 1801 bases, 813 new, 722 changed, 266 deletes (14:05: 801 new, 693 changed, 266 deletes).
+- Deletes were recomputed as the stdio files live has and `xlsx-next` lacks, unchanged since 14:22; all 24 of the 11:50 list are among them.
+- Restored from the 11:50 backup: 13 files of other plugins the rebuilt tree lacked. Restored from `xlsx-next`: trace allocator (`GuestHeap`), 6 browser drivers with the new search chord, the pack-hash claims file, and store/plugin files an agent wrote in the stage.
+- Base assumed to be HEAD (not provable): trace, activation registry, documentless laws, member facets, viewer head, program matrix. Activation registry may be a stale overlay copy, not a stage change; its owner should check.
+- Possibly lost: stage edits of `workbook-commit/preflight.rs` and `post-preflight.rs` made between 11:50 and 14:22 (both now equal the live file).
+- Set aside, not deleted: `xlsx-work/restore/dropped/` (overlay traces and files equal to live).
+- Merge onto live: not run. 51 recorded files have moved; the guard finds live unsettled.
+- Unproven bases settled: activation registry, trace export, trace allocator, viewer head, documentless laws and program matrix are now today's live plus the intended lines only (base = live). Member facets and space member were stale copies (confirmed by a2c83bf4ec7dd7a44) and are out of the stage. The healing law and its change in `close-host-drop-and-pair-merge` are in the stage, not compiled. Registry and documentless confirmed by a53907d145266fcee. Scripts: `bin/live-diff.sh` shows a stage file against live.
+
+## Candidate for the next check build (2026-12-23, live of 19:28)
+
+- `/Users/ueli/.l/3f08/xlsx-candidate` = clone of `xlsx-next` + live `🧰️framework`, `🌎️hub`, `✏️s` and top-level files + the stage (1795 paths applied, 0 differ). `xlsx-next` untouched. Live never became quiet; its only missing module targets are `🚧️declared-action-law` test modules (bim, fem, layout, playbook), which neither XLSX build compiles.
+- 38 moved stage files merged cleanly, 6 by hand: media export lifecycle (live's `advanced` replaces `moved`; live's optional yield in delivery), document transfer scope (retry and omitted-results both), shell core state imports, scene paging and its oracle (`paint-2d` and `table`), media export producer (both counters).
+- Locks resolve offline; only workspace crates differ (hub +36 -12, xlsx +2, framework -2), no new third-party crate. The stdio workspace lock needs `json-patch` from live, absent from the offline registry `xlsx-cargo-home`; neither XLSX build reads that workspace.
+- Semantic check (`bin/semantic.py`, static): no stage file uses a changed public name or signature in a way that needs adapting.
+- Component closure: 668 of 747 crates to recompile.
+- `bin/locks.sh`, `bin/semantic.py`, `bin/conflicts.py`. The guarded merge is on hold (`landing-guard.hold`) until the candidate is checked.
+- `json-patch` (for the landing, stdio workspace lock): `✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/📦️packages/🦀️rust/Cargo.toml` names it as a dev-dependency, `4.1.0`; it is in HEAD (last change of that line's history: 1bae6115bc56, 2026-10-16) and in the live stdio lock. Only the offline registry of `xlsx-cargo-home` lacks it; not a new crate of ours.
+- Live moves after the candidate: `live-moves-after-candidate.md` (`bin/observe.py`).
+- Approval table in `merge-features-1223.md` refreshed from the newest logs with `bin/approvals.py`; all those builds predate the candidate.
+
+## Grid laws, preview, "only our lines" (2026-12-23, about 20:40)
+
+- Grid laws: two of four failed alone, the other two only after them. Causes: (a) the view handed per-cell inputs the queued commit that only the packed editor can send, so a typed value was never committed; (b) the keyboard guard gave Alt+ArrowDown on a selected cell to the app although the grid's fixture says the cell owns it. Both failed already in the 14:22 stage (identical files). 26 of 26 grid laws and 274 of 274 interpreter laws pass on a clone of the new base with the fix.
+- Preview: xlsx-shell's cell-grid root change is staged; mine (growing-stack basis) is withdrawn.
+- Removed live lines: the 22 files with recent live lines read per removed line that lost a word; each removal is a rename or an extension by the stage (yielding controls, bracket chord table, paste hooks, typed bytes, table picks, XLSX mutation and calculation refactors). XLSX files with removals are unchanged in live since 22 December except files merged three-way. The puzzle drivers lacked the new search chord and have it now.
+- Still to merge later (live moved after the overlay's snapshot): mp3 and wav editor unit laws, the hub lock, one more (`landing-check.py`).
+- Bootstrap restore suite: 9 pass, 1 fails; the failure is live's own.

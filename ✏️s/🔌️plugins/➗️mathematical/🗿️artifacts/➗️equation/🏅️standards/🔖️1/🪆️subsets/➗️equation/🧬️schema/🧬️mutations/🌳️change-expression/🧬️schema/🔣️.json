@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/mathematical/equation/1/equation/mutation/change-expression/schema.json",
+  "title": "ChangeExpression",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "expression",
+    "nextLabel"
+  ],
+  "properties": {
+    "expression": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "integer",
+            "rational",
+            "symbol",
+            "add",
+            "mul",
+            "pow"
+          ]
+        }
+      },
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Expression",
+          "de": "Ausdruck"
+        },
+        "description": {
+          "en": "Root node kind with its labelled operands.",
+          "de": "Art des Wurzelknotens mit seinen gekennzeichneten Operanden."
+        }
+      }
+    },
+    "nextLabel": {
+      "type": "integer",
+      "minimum": 1,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Next label",
+          "de": "Nächste Kennung"
+        },
+        "description": {
+          "en": "Label the next new node receives.",
+          "de": "Kennung, die der nächste neue Knoten erhält."
+        },
+        "step": 1,
+        "precision": 0
+      }
+    }
+  }
+}

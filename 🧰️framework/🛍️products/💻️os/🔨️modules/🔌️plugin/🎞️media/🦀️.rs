@@ -66,7 +66,7 @@ impl ActiveMediaExport {
     }
 
     pub fn running_poll(&self) -> ArtifactMediaExportPoll {
-        ArtifactMediaExportPoll::Running { applied_progress: self.applied_progress, checkpoint_available: self.checkpoint_available }
+        ArtifactMediaExportPoll::Running { applied_progress: self.applied_progress, total_bytes: self.output_chunks.declared_total() as u64, checkpoint_available: self.checkpoint_available }
     }
 
     pub fn retire_nonterminal_outcome(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{

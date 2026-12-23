@@ -49,12 +49,11 @@ test("Manifold independently splits placed boxes in both authored normal orderin
   }
 });
 
-test("Manifold gives zero volume on one side of tangent and external planes", () => {
+test("Manifold leaves the whole box on one side of tangent and external planes", () => {
   const stock = Manifold.cube(fixture.cases[0]!.size as Vec3);
   try {
-    for (const row of fixture.refused) {
+    for (const row of fixture.beside) {
       const length = Math.hypot(...row.normal);
-      if (length === 0) continue;
       const normal = row.normal.map(value => value / length) as Vec3;
       const offset = row.point.reduce((sum, value, i) => sum + value * normal[i]!, 0);
       const results = stock.splitByPlane(normal, offset);
@@ -62,6 +61,7 @@ test("Manifold gives zero volume on one side of tangent and external planes", ()
         const volumes = results.map(shape => shape.volume()).sort((a, b) => a - b);
         expect(volumes[0]).toBeCloseTo(0, 10);
         expect(volumes[1]).toBeCloseTo(stock.volume(), 10);
+        expect(results[row.whole === "positive" ? 0 : 1]!.volume()).toBeCloseTo(stock.volume(), 10);
       } finally {
         for (const half of results) half.delete();
       }

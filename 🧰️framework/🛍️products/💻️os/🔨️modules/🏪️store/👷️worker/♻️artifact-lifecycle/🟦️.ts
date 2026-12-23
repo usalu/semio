@@ -52,6 +52,7 @@ export function newArtifactState(config: ArtifactActorConfig, runtimeKey: string
     facetBacklog: [],
 reconnectDelayMs: HUB_RECONNECT_MIN_MS,
     outbox: [],
+    localOnly: new Map(),
     pendingMutations: [],
     exactLocalEnvelopes: new WeakMap(),
     pendingDocumentBackboneBytes: 0,
@@ -151,6 +152,7 @@ function admitLocalMutations(
 
 import { localAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
 import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+import { setPayloadTransferPaused } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
 
 /** 🧷️ The folder lane's half of {@link relayAtomicHubPart}: the last part seals the group, stores it durably and relays it. */
 async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeof localAtomicDocumentFrames>[1]): Promise<readonly MutationEnvelope[]> {
@@ -229,6 +231,9 @@ const folder = folderBinding(state.config);
       break;
     case "publishPreview":
       sendWireFrame(state, { PreviewPublish: { key: message.key, seq: message.seq, payload: message.payload } }, "preview");
+      break;
+    case "payloadTransferPaused":
+      setPayloadTransferPaused(state, message.paused);
       break;
     case "externalChanged": {
       if (folderBinding(state.config)) void state.revalidateFolder();

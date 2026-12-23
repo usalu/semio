@@ -18,8 +18,9 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
-use crate::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+use crate::staged::{drive_face, drive_solid, Plan, Rung, StageDetail, StageOutput, StageProgress, StageStep, StagedOperation};
 use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
+use semio_framework_3d_brep_curve::bspline::KnotVector;
 use semio_framework_3d_brep_curve::{Curve2, Curve3};
 use semio_framework_3d_brep_representation::error::KernelError;
 use semio_framework_3d_brep_surface::Surface;
@@ -30,6 +31,72 @@ use semio_framework_3d_brep_representation::topology::{Body, Wire};
 use semio_framework_3d_brep_representation::topology::Edge;
 use semio_framework_3d_brep_vector::matrix::Frame3;
 use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec2, Vec3};
+
+/// ⬡️ The most sides a regular polygon wire may have.
+pub const MAXIMUM_POLYGON_SIDES: usize = 65_536;
+
+/// ⬡️ The sides a regular polygon wire is built with: more than [`MAXIMUM_POLYGON_SIDES`] are capped there. The first step of
+/// every polygon constructor.
+pub fn fit_polygon_sides(sides: usize) -> (usize, Option<PrimitiveAdjustment>) {
+    let used = sides.min(MAXIMUM_POLYGON_SIDES);
+    (used, (used < sides).then_some(PrimitiveAdjustment::PolygonSidesCapped { sides: used }))
+}
+
+/// 🌀️ The turns a helix is built with: without pitch it overlaps itself after one turn, so one full turn is built. The first
+/// step of every helix constructor.
+pub fn fit_helix_turns(pitch: f64, turns: f64) -> (f64, Option<PrimitiveAdjustment>) {
+    if pitch.abs() <= Tol::DEFAULT.value() && turns.abs() > 1.0 + 1e-12 {
+        (turns.signum(), Some(PrimitiveAdjustment::FlatHelixSingleTurn))
+    } else {
+        (turns, None)
+    }
+}
+
+/// ⭕️ The direction of a flat helix of exactly one turn, which is a circle and is published as one; `turns` is the fitted count.
+pub fn flat_helix_circle(pitch: f64, turns: f64) -> Option<f64> {
+    (pitch.abs() <= Tol::DEFAULT.value() && (turns.abs() - 1.0).abs() <= 1e-12).then(|| turns.signum())
+}
+
+/// 🪡️ Which points of a polyline become its corners, decided one point at a time so a retained job can yield between any two:
+/// a point repeating the previous corner is left out, and a closed line also drops trailing corners that repeat the first.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PointRun {
+    first: Option<[f64; 3]>,
+    last: Option<[f64; 3]>,
+    seen: usize,
+    kept: usize,
+    near_first: usize,
+}
+
+impl PointRun {
+    /// ➕️ Takes the next point and says whether it is a new corner.
+    pub fn push(&mut self, point: [f64; 3]) -> bool {
+        let same = |other: [f64; 3]| Pnt3::new(other[0], other[1], other[2]).distance(Pnt3::new(point[0], point[1], point[2])) <= Tol::DEFAULT.value();
+        self.seen += 1;
+        if self.last.is_some_and(same) {
+            return false;
+        }
+        match self.first {
+            None => self.first = Some(point),
+            Some(first) if same(first) => self.near_first += 1,
+            Some(_) => self.near_first = 0,
+        }
+        self.last = Some(point);
+        self.kept += 1;
+        true
+    }
+
+    /// 🔢️ The corners of the line through every point taken so far.
+    pub fn corners(&self, closed: bool) -> usize {
+        self.kept - if closed { self.near_first } else { 0 }
+    }
+
+    /// 🔧️ How many points were left out, if any.
+    pub fn adjustment(&self, closed: bool) -> Option<PrimitiveAdjustment> {
+        let count = self.seen - self.corners(closed);
+        (count > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count })
+    }
+}
 
 /// 🔺 Coplanar triangles grouped by quantized plane coordinates.
 pub type PlaneClusters = HashMap<(i64, i64, i64, i64), (Vec3, Vec<[usize; 3]>)>;
@@ -166,6 +233,10 @@ pub fn is_degenerate_edge(edge: &Edge, curve: &Curve3) -> bool {
 }
 
 // #endregion 🔖️Helpers
+
+#[path = "🚫️refusal/🦀️.rs"]
+mod refusal;
+pub use refusal::{PrimitiveAdjustment, PrimitiveRefusal};
 
 #[path = "🧊️analytic-solids/🦀️.rs"]
 mod analytic_solids;
@@ -305,100 +376,134 @@ pub fn solid_from_triangle_soup(body: &mut Body, triangles: &[[Pnt3; 3]], rec: &
     Ok(finish_solid(body, faces, rec))
 }
 
-/// 🧱 Rebuilds a solid bounded only by planar, straight-edged, hole-free faces with every group of edge-adjacent coplanar faces
-/// merged into one polygon face — an OBJ or STL box imports as 12 triangles and comes back as its 6 quads, so a boolean never
-/// has to imprint a diagonal that is not part of the shape. A merged face keeps the group's holes as inner loops (the union
-/// of four overlapping blocks around an uncovered centre has one top face with one hole). A group whose boundary pinches at
-/// a vertex or has no single outer loop keeps its faces unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
+/// 🧱 Phase indices of a [`MergeCoplanarJob`] plan.
+const COPLANAR_ADMIT: usize = 0;
+const COPLANAR_FACES: usize = 1;
+const COPLANAR_ADJACENCY: usize = 2;
+const COPLANAR_ROOTS: usize = 3;
+const COPLANAR_GROUPS: usize = 4;
+const COPLANAR_BUILD: usize = 5;
+
+/// 🧱 Resumable [`merge_coplanar_planar_faces`]: one unit admits the solid, one per face reads its polygon, one per face joins
+/// it with its coplanar neighbours, one collects the groups, one per group walks its boundary, one per merged outline builds
+/// its face and one closes the solid. Its result is the merged solid, or the input solid itself when the solid is not of that
+/// kind or nothing merges.
+pub struct MergeCoplanarJob {
+    solid: SolidId,
+    tol: f64,
+    faces: Vec<FaceId>,
+    polygons: Vec<Vec<VertexId>>,
+    frames: Vec<Frame3>,
+    extent: f64,
+    owner: HashMap<(VertexId, VertexId), usize>,
+    group: Vec<usize>,
+    roots: Vec<usize>,
+    group_roots: Vec<usize>,
+    members: Vec<Vec<usize>>,
+    merged_any: bool,
+    outlines: Vec<(Vec<Vec<VertexId>>, usize)>,
+    vertex_ids: HashMap<VertexId, VertexId>,
+    edge_map: HashMap<(VertexId, VertexId), EdgeId>,
+    built: Vec<FaceId>,
+    detail: StageDetail,
+    plan: Plan,
+}
+
+/// 🧱 The root of `i`'s group, halving the path on the way.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
-    if body.solids.get(solid).is_none_or(|data| !data.inners.is_empty()) {
-        return Ok(None);
+fn group_root(group: &mut [usize], mut i: usize) -> usize {
+    while group[i] != i {
+        group[i] = group[group[i]];
+        i = group[i];
     }
-    let faces = body.solid_faces(solid);
-    let mut polygons: Vec<Vec<VertexId>> = Vec::with_capacity(faces.len());
-    let mut frames: Vec<Frame3> = Vec::with_capacity(faces.len());
-    for &face in &faces {
-        let Some(data) = body.faces.get(face) else { return Ok(None) };
-        let (Some(outer), true, false) = (data.outer, data.inners.is_empty(), data.flipped) else { return Ok(None) };
-        let Some(Surface::Plane { frame }) = body.surfaces.get(data.surface).cloned() else { return Ok(None) };
+    i
+}
+
+impl MergeCoplanarJob {
+    /// 🧱 Plans the merge of `solid`'s coplanar faces; nothing is read before the first unit.
+    pub fn new(solid: SolidId, tol: f64) -> Self {
+        let plan = Plan::new(&[("merge-admit", 1), ("merge-faces", 0), ("merge-adjacency", 0), ("merge-roots", 1), ("merge-groups", 0), ("merge-build", 0), ("merge-close", 1)]);
+        Self { solid, tol, faces: Vec::new(), polygons: Vec::new(), frames: Vec::new(), extent: 1.0, owner: HashMap::new(), group: Vec::new(), roots: Vec::new(), group_roots: Vec::new(), members: Vec::new(), merged_any: false, outlines: Vec::new(), vertex_ids: HashMap::new(), edge_map: HashMap::new(), built: Vec::new(), detail: StageDetail::default(), plan }
+    }
+
+    /// 🏁️ Ends the job with the input solid: there is nothing to merge.
+    fn unchanged(&mut self) -> StageStep {
+        self.plan.settle();
+        StageStep::Done(StageOutput::Solid(self.solid))
+    }
+
+    /// 🧱 Reads the polygon of one face; `false` when the face is not a hole-free plane face with straight edges wound about its normal.
+    fn outline(&mut self, body: &Body, face: FaceId) -> bool {
+        let Some(data) = body.faces.get(face) else { return false };
+        let (Some(outer), true, false) = (data.outer, data.inners.is_empty(), data.flipped) else { return false };
+        let Some(Surface::Plane { frame }) = body.surfaces.get(data.surface).cloned() else { return false };
         let mut polygon = Vec::new();
         for coedge in body.loop_coedges(outer) {
-            let Some(edge) = body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)) else { return Ok(None) };
+            let Some(edge) = body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)) else { return false };
             if !matches!(body.curves3.get(edge.curve), Some(Curve3::Line { .. })) {
-                return Ok(None);
+                return false;
             }
-            let Some((start, _)) = body.coedge_endpoints(coedge) else { return Ok(None) };
+            let Some((start, _)) = body.coedge_endpoints(coedge) else { return false };
             polygon.push(start);
         }
         let points: Option<Vec<Pnt3>> = polygon.iter().map(|&v| body.vertices.get(v).map(|vertex| vertex.position)).collect();
-        let Some(normal) = points.and_then(|points| newell_normal(&points)) else { return Ok(None) };
+        let Some(normal) = points.and_then(|points| newell_normal(&points)) else { return false };
         if normal.dot(frame.z) <= 0.0 {
-            return Ok(None);
+            return false;
         }
-        polygons.push(polygon);
-        frames.push(frame);
-    }
-    let extent = polygons.iter().flatten().filter_map(|&v| body.vertices.get(v)).map(|vertex| vertex.position.to_vec().norm()).fold(1.0_f64, f64::max);
-    let offset_tol = tol.max(1e-7 * extent);
-    let mut owner: HashMap<(VertexId, VertexId), usize> = HashMap::new();
-    for (index, polygon) in polygons.iter().enumerate() {
+        let index = self.polygons.len();
         for i in 0..polygon.len() {
-            owner.insert((polygon[i], polygon[(i + 1) % polygon.len()]), index);
+            self.owner.insert((polygon[i], polygon[(i + 1) % polygon.len()]), index);
         }
+        self.extent = polygon.iter().filter_map(|&v| body.vertices.get(v)).map(|vertex| vertex.position.to_vec().norm()).fold(self.extent, f64::max);
+        self.polygons.push(polygon);
+        self.frames.push(frame);
+        true
     }
-    let mut group: Vec<usize> = (0..polygons.len()).collect();
-    fn find(group: &mut [usize], mut i: usize) -> usize {
-        while group[i] != i {
-            group[i] = group[group[i]];
-            i = group[i];
-        }
-        i
-    }
-    for (index, polygon) in polygons.iter().enumerate() {
+
+    /// 🧱 Joins face `index` with every coplanar face across one of its edges.
+    fn join(&mut self, index: usize) {
+        let offset_tol = self.tol.max(1e-7 * self.extent);
+        let polygon = &self.polygons[index];
         for i in 0..polygon.len() {
-            let Some(&other) = owner.get(&(polygon[(i + 1) % polygon.len()], polygon[i])) else { continue };
-            if other != index && frames[index].z.dot(frames[other].z) > 1.0 - 1e-9 && (frames[other].origin - frames[index].origin).dot(frames[index].z).abs() <= offset_tol {
-                let (a, b) = (find(&mut group, index), find(&mut group, other));
-                group[a.max(b)] = a.min(b);
+            let Some(&other) = self.owner.get(&(polygon[(i + 1) % polygon.len()], polygon[i])) else { continue };
+            if other != index && self.frames[index].z.dot(self.frames[other].z) > 1.0 - 1e-9 && (self.frames[other].origin - self.frames[index].origin).dot(self.frames[index].z).abs() <= offset_tol {
+                let (a, b) = (group_root(&mut self.group, index), group_root(&mut self.group, other));
+                self.group[a.max(b)] = a.min(b);
             }
         }
     }
-    let roots: Vec<usize> = (0..polygons.len()).map(|i| find(&mut group, i)).collect();
-    let mut merged_any = false;
-    let mut outlines: Vec<(Vec<Vec<VertexId>>, usize)> = Vec::new();
-    for root in (0..polygons.len()).filter(|&i| roots[i] == i) {
-        let members: Vec<usize> = (0..polygons.len()).filter(|&i| roots[i] == root).collect();
+
+    /// 🧱 Turns the group rooted at `root` into one outline, or keeps its faces as they are.
+    fn outline_group(&mut self, body: &Body, root: usize) {
+        let members = std::mem::take(&mut self.members[root]);
         if members.len() > 1 {
             let mut next: HashMap<VertexId, VertexId> = HashMap::new();
             let mut boundary_edges = 0usize;
             for &member in &members {
-                let polygon = &polygons[member];
+                let polygon = &self.polygons[member];
                 for i in 0..polygon.len() {
                     let (a, b) = (polygon[i], polygon[(i + 1) % polygon.len()]);
-                    if owner.get(&(b, a)).is_some_and(|other| roots[*other] == root) {
+                    if self.owner.get(&(b, a)).is_some_and(|other| self.roots[*other] == root) {
                         continue;
                     }
                     boundary_edges += 1;
                     next.insert(a, b);
                 }
             }
-            if let Some(loops) = boundary_loops(body, &next, boundary_edges, frames[members[0]].z) {
-                merged_any = true;
-                outlines.push((loops, members[0]));
-                continue;
+            if let Some(loops) = boundary_loops(body, &next, boundary_edges, self.frames[members[0]].z) {
+                self.merged_any = true;
+                self.outlines.push((loops, members[0]));
+                return;
             }
         }
-        outlines.extend(members.into_iter().map(|member| (vec![polygons[member].clone()], member)));
+        self.outlines.extend(members.into_iter().map(|member| (vec![self.polygons[member].clone()], member)));
     }
-    if !merged_any {
-        return Ok(None);
-    }
-    let tolerance = Tol::DEFAULT;
-    let mut vertex_ids: HashMap<VertexId, VertexId> = HashMap::new();
-    let mut edge_map: HashMap<(VertexId, VertexId), EdgeId> = HashMap::new();
-    let mut built = Vec::with_capacity(outlines.len());
-    for (loops, representative) in &outlines {
+
+    /// 🧱 Builds the face of outline `index`, sharing the vertices and edges of the faces built before it.
+    fn build(&mut self, body: &mut Body, index: usize, rec: &mut OpRecorder) -> Result<(), KernelError> {
+        let tolerance = Tol::DEFAULT;
+        let (loops, representative) = &self.outlines[index];
         let mut loop_members: Vec<Vec<(EdgeId, bool)>> = Vec::with_capacity(loops.len());
         let mut origin = None;
         for outline in loops {
@@ -409,24 +514,25 @@ pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, re
             origin.get_or_insert(points[0]);
             let mut news = Vec::with_capacity(outline.len());
             for (&old, &point) in outline.iter().zip(&points) {
-                news.push(*vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
+                news.push(*self.vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
             }
             let mut members = Vec::with_capacity(outline.len());
             for i in 0..outline.len() {
                 let j = (i + 1) % outline.len();
                 let key = (outline[i].min(outline[j]), outline[i].max(outline[j]));
-                members.push(match edge_map.get(&key) {
+                members.push(match self.edge_map.get(&key) {
                     Some(&existing) => (existing, body.edges.get(existing).is_some_and(|edge| edge.v0 == news[i])),
                     None => {
                         let edge = line_edge(body, points[i], points[j], news[i], news[j], tolerance, rec);
-                        edge_map.insert(key, edge);
+                        self.edge_map.insert(key, edge);
+                        self.detail.edges.push(edge);
                         (edge, true)
                     }
                 });
             }
             loop_members.push(members);
         }
-        let frame = Frame3::from_normal(origin.expect("a merged face has an outer loop"), frames[*representative].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
+        let frame = Frame3::from_normal(origin.expect("a merged face has an outer loop"), self.frames[*representative].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
         let surface = body.surfaces.insert(Surface::Plane { frame });
         let outer = make_loop(body, placeholder_face(), &loop_members[0]);
         let inners: Vec<LoopId> = loop_members[1..].iter().map(|members| make_loop(body, placeholder_face(), members)).collect();
@@ -437,9 +543,87 @@ pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, re
         for (loop_id, members) in std::iter::once(&outer).chain(&inners).zip(&loop_members) {
             attach_loop_pcurves(body, *loop_id, frame, members);
         }
-        built.push(face);
+        self.built.push(face);
+        Ok(())
     }
-    Ok(Some(finish_solid(body, built, rec)))
+}
+
+impl StagedOperation for MergeCoplanarJob {
+    fn progress(&self) -> StageProgress {
+        StageProgress { detail: Some(self.detail.clone()), ..self.plan.progress() }
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.faces.release() || self.polygons.release() || self.frames.release() || self.owner.release() || self.group.release() || self.roots.release() || self.group_roots.release() || self.members.release() || self.outlines.release() || self.vertex_ids.release() || self.edge_map.release() || self.built.release() || self.detail.edges.release())
+    }
+
+    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+        let unit = self.plan.take().ok_or_else(|| KernelError::Operation("coplanar merge job already finished".into()))?;
+        self.detail.edges.clear();
+        match unit.phase {
+            COPLANAR_ADMIT => {
+                if body.solids.get(self.solid).is_none_or(|data| !data.inners.is_empty()) {
+                    return Ok(self.unchanged());
+                }
+                self.faces = body.solid_faces(self.solid);
+                self.group = (0..self.faces.len()).collect();
+                self.detail.faces_total = self.faces.len();
+                self.plan.grow(COPLANAR_FACES, self.faces.len());
+                self.plan.grow(COPLANAR_ADJACENCY, self.faces.len());
+            }
+            COPLANAR_FACES => {
+                self.detail.face = unit.index;
+                if !self.outline(body, self.faces[unit.index]) {
+                    return Ok(self.unchanged());
+                }
+            }
+            COPLANAR_ADJACENCY => {
+                self.detail.face = unit.index;
+                self.join(unit.index);
+            }
+            COPLANAR_ROOTS => {
+                let count = self.polygons.len();
+                self.roots = (0..count).map(|i| group_root(&mut self.group, i)).collect();
+                self.group_roots = (0..count).filter(|&i| self.roots[i] == i).collect();
+                if self.group_roots.is_empty() {
+                    return Ok(self.unchanged());
+                }
+                self.members = vec![Vec::new(); count];
+                for i in 0..count {
+                    self.members[self.roots[i]].push(i);
+                }
+                self.plan.grow(COPLANAR_GROUPS, self.group_roots.len());
+            }
+            COPLANAR_GROUPS => {
+                let root = self.group_roots[unit.index];
+                self.detail.face = root;
+                self.outline_group(body, root);
+                if unit.index + 1 == self.group_roots.len() {
+                    if !self.merged_any {
+                        return Ok(self.unchanged());
+                    }
+                    self.detail.faces_total = self.outlines.len();
+                    self.plan.grow(COPLANAR_BUILD, self.outlines.len());
+                }
+            }
+            COPLANAR_BUILD => {
+                self.detail.face = unit.index;
+                self.build(body, unit.index, rec)?;
+            }
+            _ => return Ok(StageStep::Done(StageOutput::Solid(finish_solid(body, std::mem::take(&mut self.built), rec)))),
+        }
+        Ok(StageStep::Working)
+    }
+}
+
+/// 🧱 Rebuilds a solid bounded only by planar, straight-edged, hole-free faces with every group of edge-adjacent coplanar faces
+/// merged into one polygon face — an OBJ or STL box imports as 12 triangles and comes back as its 6 quads, so a boolean never
+/// has to imprint a diagonal that is not part of the shape. A merged face keeps the group's holes as inner loops (the union
+/// of four overlapping blocks around an uncovered centre has one top face with one hole). A group whose boundary pinches at
+/// a vertex or has no single outer loop keeps its faces unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+    Ok(Some(drive_solid(&mut MergeCoplanarJob::new(solid, tol), body, rec)?).filter(|&merged| merged != solid))
 }
 
 /// 🧱 The closed loops of a merged group's boundary: each directed boundary edge follows the one starting at its end, and the
@@ -524,9 +708,11 @@ pub fn make_polyline_wire(body: &mut Body, points: &[Pnt3], closed: bool, rec: &
         return Err(KernelError::InvalidInput("closed polyline needs at least 3 points".into()));
     }
     let tol = Tol::DEFAULT;
+    require_finite_points(points)?;
+    let n_edges = if closed { points.len() } else { points.len() - 1 };
+    require_distinct_corners(points, n_edges)?;
     let vertices: Vec<VertexId> = points.iter().map(|&p| make_vertex(body, p, tol, rec)).collect();
     let mut members = Vec::new();
-    let n_edges = if closed { points.len() } else { points.len() - 1 };
     for i in 0..n_edges {
         let j = (i + 1) % points.len();
         let eid = line_edge(body, points[i], points[j], vertices[i], vertices[j], tol, rec);
@@ -547,8 +733,8 @@ pub fn make_rectangle_wire(body: &mut Body, width: f64, height: f64, rec: &mut O
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn make_regular_polygon_wire(body: &mut Body, radius: f64, sides: usize, rec: &mut OpRecorder) -> Result<Wire, KernelError> {
     require_positive("polygon radius", radius)?;
-    if sides < 3 {
-        return Err(KernelError::InvalidInput(format!("polygon needs at least 3 sides, got {sides}")));
+    if !(3..=MAXIMUM_POLYGON_SIDES).contains(&sides) {
+        return Err(PrimitiveRefusal::PolygonSides.into());
     }
     let points: Vec<Pnt3> = (0..sides)
         .map(|i| {
@@ -559,15 +745,166 @@ pub fn make_regular_polygon_wire(body: &mut Body, radius: f64, sides: usize, rec
     make_polyline_wire(body, &points, true, rec)
 }
 
-/// 🧱 Planar face from a closed point loop (Newell normal); points must be non-collinear.
+/// 🧱 [`make_planar_face_from_points_fit`] without the report of what was adjusted.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn make_planar_face_from_points(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
-    if points.len() < 3 {
-        return Err(KernelError::InvalidInput("planar face needs at least 3 points".into()));
+    make_planar_face_from_points_fit(body, points, rec).map(|(face, _)| face)
+}
+
+/// 🫓️ The largest distance, relative to the loop's extent, up to which points off their best-fit plane are moved onto it.
+pub const PLANE_SNAP: f64 = 1e-4;
+
+/// 🧱 Face from a closed point loop; a repeated closing point is dropped. Points in one plane give a plane face, points within
+/// [`PLANE_SNAP`] of their best-fit plane are moved onto it, and four points farther off span a bilinear face through them.
+/// Collinear points, and five or more points farther off, are refused.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn make_planar_face_from_points_fit(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<(FaceId, Option<PrimitiveAdjustment>), KernelError> {
+    let mut job = PlanarFaceFitJob::new(points.to_vec());
+    let face = drive_face(&mut job, body, rec)?;
+    Ok((face, job.adjustment()))
+}
+
+/// 🪨️ The most corners one [`PlanarFaceFitJob`] unit builds vertices or edges for.
+const PLANAR_FACE_UNIT_CORNERS: usize = 64;
+
+/// 🫓️ [`make_planar_face_from_points_fit`] as a resumable operation: one unit decides what the points span, then the
+/// vertices and the edges are built [`PLANAR_FACE_UNIT_CORNERS`] at a time, then one unit attaches the face.
+pub struct PlanarFaceFitJob {
+    points: Vec<Pnt3>,
+    normal: Vec3,
+    bilinear: bool,
+    adjustment: Option<PrimitiveAdjustment>,
+    vertices: Vec<VertexId>,
+    members: Vec<(EdgeId, bool)>,
+    fitted: bool,
+    done: usize,
+}
+
+impl PlanarFaceFitJob {
+    /// 🫓️ Admits the points; nothing is checked or built before the first unit.
+    pub fn new(points: Vec<Pnt3>) -> Self {
+        Self { points, normal: Vec3::ZERO, bilinear: false, adjustment: None, vertices: Vec::new(), members: Vec::new(), fitted: false, done: 0 }
     }
-    let normal = newell_normal(points).ok_or_else(|| KernelError::InvalidInput("points are collinear".into()))?;
-    let wire = make_polyline_wire(body, points, true, rec)?;
-    make_planar_face_from_wire(body, &wire, points[0], normal, rec)
+
+    /// 🔧️ What was adjusted for points that leave their plane.
+    pub fn adjustment(&self) -> Option<PrimitiveAdjustment> {
+        self.adjustment
+    }
+
+    /// 🧮️ Replaces the points by the corners of the face, flattened where they are close to a plane.
+    fn fit(&mut self) -> Result<(), KernelError> {
+        if self.points.len() < 3 {
+            return Err(KernelError::InvalidInput("planar face needs at least 3 points".into()));
+        }
+        require_finite_points(&self.points)?;
+        let closed = self.points.len() > 3 && self.points[0].distance(self.points[self.points.len() - 1]) <= Tol::DEFAULT.value();
+        self.points.truncate(self.points.len() - usize::from(closed));
+        let points = &mut self.points;
+        self.normal = newell_normal(points).ok_or(PrimitiveRefusal::FaceDegenerate)?;
+        let normal = self.normal;
+        if require_coplanar(points, normal).is_err() {
+            let sum = points.iter().fold(Vec3::ZERO, |sum, &point| sum + (point - points[0]));
+            let centre = points[0] + sum * (1.0 / points.len() as f64);
+            let extent = points.iter().map(|&point| point.distance(centre)).fold(0.0_f64, f64::max);
+            let deviation = points.iter().map(|&point| (point - centre).dot(normal).abs()).fold(0.0_f64, f64::max);
+            if deviation <= PLANE_SNAP * extent {
+                for corner in points.iter_mut() {
+                    let height = (*corner - centre).dot(normal);
+                    *corner = *corner - normal * height;
+                }
+                self.adjustment = Some(PrimitiveAdjustment::PointsFlattened { deviation });
+            } else if points.len() == 4 {
+                self.bilinear = true;
+                self.adjustment = Some(PrimitiveAdjustment::FaceBilinear { deviation });
+                return Ok(());
+            } else {
+                return Err(PrimitiveRefusal::FaceNotPlanar.into());
+            }
+        }
+        if self.points.len() < 3 {
+            return Err(KernelError::InvalidInput("closed polyline needs at least 3 points".into()));
+        }
+        require_distinct_corners(&self.points, self.points.len())
+    }
+}
+
+impl StagedOperation for PlanarFaceFitJob {
+    fn progress(&self) -> StageProgress {
+        let corners = self.points.len();
+        let total = 2 + 2 * corners.div_ceil(PLANAR_FACE_UNIT_CORNERS);
+        let phase = if !self.fitted { "planar-face-fit" } else if self.vertices.len() < corners { "planar-face-vertices" } else if self.members.len() < corners { "planar-face-edges" } else { "planar-face" };
+        StageProgress { done: self.done.min(total), total, phase, detail: None }
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.points.release() || self.vertices.release() || self.members.release())
+    }
+
+    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+        self.done += 1;
+        if !self.fitted {
+            self.fit()?;
+            self.fitted = true;
+            return Ok(StageStep::Working);
+        }
+        if self.bilinear {
+            let face = make_bilinear_face(body, &self.points, rec)?;
+            self.done = self.progress().total;
+            return Ok(StageStep::Done(StageOutput::Face(face)));
+        }
+        let corners = self.points.len();
+        if self.vertices.len() < corners {
+            let end = corners.min(self.vertices.len() + PLANAR_FACE_UNIT_CORNERS);
+            for index in self.vertices.len()..end {
+                self.vertices.push(make_vertex(body, self.points[index], Tol::DEFAULT, rec));
+            }
+            return Ok(StageStep::Working);
+        }
+        if self.members.len() < corners {
+            let end = corners.min(self.members.len() + PLANAR_FACE_UNIT_CORNERS);
+            for i in self.members.len()..end {
+                let j = (i + 1) % corners;
+                let edge = line_edge(body, self.points[i], self.points[j], self.vertices[i], self.vertices[j], Tol::DEFAULT, rec);
+                self.members.push((edge, true));
+            }
+            return Ok(StageStep::Working);
+        }
+        let wire = Wire { members: std::mem::take(&mut self.members), vertices: std::mem::take(&mut self.vertices), closed: true };
+        let face = make_planar_face_from_wire(body, &wire, self.points[0], self.normal, rec)?;
+        Ok(StageStep::Done(StageOutput::Face(face)))
+    }
+
+    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+        self.adjustment.map(|adjustment| adjustment.notice()).into_iter().collect()
+    }
+}
+
+/// 🚧️ Refuses a polyline whose consecutive corners coincide.
+fn require_distinct_corners(points: &[Pnt3], edges: usize) -> Result<(), KernelError> {
+    if (0..edges).any(|i| points[i].distance(points[(i + 1) % points.len()]) <= Tol::DEFAULT.value()) {
+        return Err(PrimitiveRefusal::PointsCoincide.into());
+    }
+    Ok(())
+}
+
+/// 🪁️ The bilinear patch through four corners in loop order, bounded by the straight edges between them.
+fn make_bilinear_face(body: &mut Body, corners: &[Pnt3], rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
+    let wire = make_polyline_wire(body, corners, true, rec)?;
+    let knots = KnotVector::clamped_uniform(2, 1);
+    let surface = body.surfaces.insert(Surface::Nurbs {
+        u_knots: knots.clone(),
+        v_knots: knots,
+        controls: vec![vec![corners[0], corners[3]], vec![corners[1], corners[2]]],
+        weights: vec![vec![1.0; 2]; 2],
+    });
+    let face = attach_face(body, surface, &wire.members, false, Tol::DEFAULT, rec);
+    let sides = [((0.0, 0.0), (1.0, 0.0)), ((1.0, 0.0), (0.0, 1.0)), ((1.0, 1.0), (-1.0, 0.0)), ((0.0, 1.0), (0.0, -1.0))];
+    let pcurves: Vec<(Curve2Id, (f64, f64))> = sides
+        .iter()
+        .map(|&((u, v), (du, dv))| (body.curves2.insert(Curve2::Line { origin: Pnt2::new(u, v), dir: Vec2::new(du, dv) }), (0.0, 1.0)))
+        .collect();
+    set_outer_pcurves(body, face, &pcurves);
+    Ok(face)
 }
 
 /// 🧵️ Builds a one-edge wire over a curve's natural domain, with a single seam vertex when closed.
@@ -604,13 +941,27 @@ pub fn planar_wire_support(body: &Body, wire: &Wire) -> Result<(Pnt3, Vec3), Ker
     }
     let normal = newell_normal(&points)
         .filter(|normal| normal.norm().is_finite() && normal.norm() > 0.0)
-        .ok_or_else(|| KernelError::InvalidInput("profile boundary encloses no planar area".into()))?;
+        .ok_or(PrimitiveRefusal::FaceDegenerate)?;
+    require_coplanar(&points, normal)?;
+    Ok((points[0], normal))
+}
+
+/// 📐️ Refuses points farther from the plane through the first one than the kernel tolerance scaled by their extent.
+fn require_coplanar(points: &[Pnt3], normal: Vec3) -> Result<(), KernelError> {
     let origin = points[0];
     let extent = points.iter().map(|&point| point.distance(origin)).fold(1.0_f64, f64::max);
     if points.iter().any(|&point| (point - origin).dot(normal).abs() > Tol::DEFAULT.value() * extent) {
-        return Err(KernelError::InvalidInput("profile boundary must be planar".into()));
+        return Err(PrimitiveRefusal::FaceNotPlanar.into());
     }
-    Ok((origin, normal))
+    Ok(())
+}
+
+/// 🔢️ Refuses a point with a coordinate that is not finite.
+fn require_finite_points(points: &[Pnt3]) -> Result<(), KernelError> {
+    if points.iter().any(|point| ![point.x, point.y, point.z].iter().all(|coordinate| coordinate.is_finite())) {
+        return Err(PrimitiveRefusal::PointNotFinite.into());
+    }
+    Ok(())
 }
 
 /// 🧱 Planar face whose outer loop is an existing closed [`Wire`].
@@ -622,7 +973,11 @@ pub fn make_planar_face_from_wire(body: &mut Body, wire: &Wire, origin: Pnt3, no
     if wire.members.is_empty() {
         return Err(KernelError::InvalidInput("planar face wire is empty".into()));
     }
-    let frame = Frame3::from_normal(origin, normal).expect("plane frame");
+    for &(id, _) in &wire.members {
+        let edge = body.edges.get(id).ok_or_else(|| KernelError::MissingEntity(format!("edge {id:?}")))?;
+        body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity(format!("curve {:?}", edge.curve)))?;
+    }
+    let frame = Frame3::from_normal(origin, normal).ok_or(PrimitiveRefusal::FaceDegenerate)?;
     let surface = body.surfaces.insert(Surface::Plane { frame });
     let face = attach_face(body, surface, &wire.members, false, Tol::DEFAULT, rec);
     attach_planar_face_pcurves(body, face, frame, &wire.members);
@@ -827,6 +1182,10 @@ impl ConvexHullJob {
 impl StagedOperation for ConvexHullJob {
     fn progress(&self) -> StageProgress {
         self.plan.progress()
+    }
+
+    fn close(&mut self) -> bool {
+        !(self.input.release() || self.pts.release() || self.faces.release() || self.order.release() || self.vertex_ids.release() || self.groups.release() || self.edge_map.release() || self.solid_faces.release())
     }
 
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {

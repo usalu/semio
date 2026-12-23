@@ -8,7 +8,33 @@ export type LayoutTransformToolState = {
   transaction: { id: string; tool: string };
   entries: { key: string; mutation: Record<string, unknown> }[];
 };
-export type LayoutWindowTransient = { dropPreview: LayoutDropPreview; transformTool?: LayoutTransformToolState | null };
+export type LayoutDuplicateRun = { sources: string[]; copies: string[] };
+/** 🖐️ The Blueprint window's pointer gesture from press to release. */
+export type LayoutPointerGesture = {
+  kind: "marquee" | "move" | "resize" | "guide";
+  serial: string;
+  revision: string;
+  pageId: string;
+  pressScreen: number[];
+  press: number[];
+  zoom: number;
+  threshold: number;
+  travelled: boolean;
+  extend: boolean;
+  duplicate: boolean;
+  targets: string[];
+  pressed: string;
+  frame: number[];
+  rotation: number;
+  handle: number[];
+  delta: number[];
+  guide?: number | null;
+  axis: string;
+  position: number;
+  lines: number[][];
+  marquee: number[];
+};
+export type LayoutWindowTransient = { dropPreview: LayoutDropPreview; transformTool?: LayoutTransformToolState | null; duplicateRun?: LayoutDuplicateRun | null; pointer?: LayoutPointerGesture | null; textEdit?: string };
 export type LayoutWindowTransientMutation = { kind: "snapshot"; transient: LayoutWindowTransient };
 
 export function parseLayoutWindowTransient(value: unknown): LayoutWindowTransient {

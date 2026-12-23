@@ -125,7 +125,7 @@ pub fn terrain_tile_mesh_key(surface_id: &str, z: u32, x: u32, y: u32) -> String
 ///
 /// 📡️ A full request table is back-pressure, not a fault: the next frame re-offers the tile.
 pub fn reserve_terrain_tile_fetch(session_state: &mut WorldSessionState, terrain_state: &mut WorldTerrainState, assets_state: &mut WorldAssetsState, tile_url_template: &str, (z, x, y): (u32, u32, u32)) {
-    if terrain_state.terrain_tile_misses.contains(&(z, x, y)) {
+    if terrain_state.terrain_load_stopped() || terrain_state.terrain_tile_misses.contains(&(z, x, y)) {
         return;
     }
     let url = terrain_tile_url(tile_url_template, z, x, y);
@@ -159,23 +159,6 @@ pub fn apply_world3d_terrain_tile_bytes(terrain_state: &mut WorldTerrainState, u
     uploaded
 }
 
-/// 🎨️ Vertical hypsometric ramp — same stops as `getHypsometricTexture` in `world-terrain-layer.tsx`
-/// (green low ground -> tan -> grey -> white peaks), sampled at a band's center elevation ratio.
-pub fn hypsometric_color(t: f32) -> [f32; 4] {
-    let stops: [(f32, [f32; 3]); 4] =
-        [(0.0, [0x4b as f32 / 255.0, 0x6b as f32 / 255.0, 0x3a as f32 / 255.0]), (0.5, [0xa6 as f32 / 255.0, 0x8a as f32 / 255.0, 0x5b as f32 / 255.0]), (0.85, [0x8f as f32 / 255.0, 0x8f as f32 / 255.0, 0x8f as f32 / 255.0]), (1.0, [1.0, 1.0, 1.0])];
-    let t = t.clamp(0.0, 1.0);
-    for window in stops.windows(2) {
-        let (t0, c0) = window[0];
-        let (t1, c1) = window[1];
-        if t <= t1 {
-            let f = if (t1 - t0).abs() < 1e-6 { 0.0 } else { (t - t0) / (t1 - t0) };
-            return [c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f, c0[2] + (c1[2] - c0[2]) * f, 1.0];
-        }
-    }
-    [1.0, 1.0, 1.0, 1.0]
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldTerrainMeshPhase {
     Begin,
@@ -196,7 +179,7 @@ pub struct WorldTerrainSource {
     pub positions: Vec<f32>,
     pub normals: Vec<f32>,
     pub indices: Vec<u32>,
-    pub uvs: Vec<f32>,
+    pub colors: Vec<f32>,
 }
 
 pub struct WorldTerrainMeshCursor {
@@ -228,7 +211,7 @@ pub enum WorldTerrainMeshStep {
 impl WorldTerrainMeshCursor {
 
     pub fn new(surface_id: &str, (z,x,y):(u32,u32,u32), payload:TerrainTileMeshPayload, generation:u64, source_revision:u64, terrain_revision:u64, grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<(Self,semio_framework_value::retained_clone::RetainedCloneProgress),(WorldDynamicFault,TerrainTileMeshPayload)> {
-        if surface_id.len()>WORLD_DYNAMIC_ID_BYTE_CAPACITY || !payload.positions.len().is_multiple_of(3) || !payload.normals.len().is_multiple_of(3) || !payload.indices.len().is_multiple_of(3) || !payload.uvs.len().is_multiple_of(2) {
+        if surface_id.len()>WORLD_DYNAMIC_ID_BYTE_CAPACITY || !payload.positions.len().is_multiple_of(3) || !payload.normals.len().is_multiple_of(3) || !payload.indices.len().is_multiple_of(3) || !payload.colors.len().is_multiple_of(4) {
             return Err((if surface_id.len()>WORLD_DYNAMIC_ID_BYTE_CAPACITY {WorldDynamicFault::IdCapacity} else {WorldDynamicFault::ByteCapacity},payload));
         }
         if u32::try_from(payload.indices.len()/3).is_err() {return Err((WorldDynamicFault::InstanceCapacity,payload));}
@@ -253,16 +236,10 @@ impl WorldTerrainMeshCursor {
         Ok(result)
     }
 
-    /// 🎨️ The hypsometric colour of ONE vertex of a triangle, sampled from the tile mesh's own
-    /// per-vertex elevation ratio (`uvs[i * 2 + 1]`, what `build_terrain_tile_mesh` writes there and
-    /// what React's `getHypsometricTexture` samples with) — a continuous ramp, not a band bucket.
+    /// 🎨️ The painted colour of one vertex of a triangle; the ramp is resolved once per tile vertex by `TerrainPaint::vertex_colours`.
     fn vertex_color(&self, triangle: u32, vertex: u8) -> Result<[f32; 4], WorldDynamicFault> {
         let index = self.triangle_indices(triangle)?[usize::from(vertex)] as usize;
-        let elevation = self.payload.uvs.get(index * 2 + 1).copied().unwrap_or(0.0);
-        if !elevation.is_finite() {
-            return Err(WorldDynamicFault::ByteCapacity);
-        }
-        Ok(hypsometric_color(elevation))
+        self.payload.colors.as_chunks::<4>().0.get(index).copied().ok_or(WorldDynamicFault::StaleToken)
     }
 
     pub fn value(&self, triangle: u32, vertex: u8, normal: bool) -> Result<[f32; 3], WorldDynamicFault> {
@@ -404,11 +381,11 @@ impl WorldTerrainMeshCursor {
             WorldPlaceholderOwner::Empty=>{}
         }
         if self.source_retirement.is_none() {
-            let value=WorldTerrainSource{id:std::mem::take(&mut self.surface_id),positions:std::mem::take(&mut self.payload.positions),normals:std::mem::take(&mut self.payload.normals),indices:std::mem::take(&mut self.payload.indices),uvs:std::mem::take(&mut self.payload.uvs)};
+            let value=WorldTerrainSource{id:std::mem::take(&mut self.surface_id),positions:std::mem::take(&mut self.payload.positions),normals:std::mem::take(&mut self.payload.normals),indices:std::mem::take(&mut self.payload.indices),colors:std::mem::take(&mut self.payload.colors)};
             match semio_framework_value::retirement::controlled::ControlledRetirement::new(value) {
                 Ok(owner)=>self.source_retirement=Some(owner),
-                Err((error,WorldTerrainSource{id,positions,normals,indices,uvs}))=>{
-                    self.surface_id=id;self.payload.positions=positions;self.payload.normals=normals;self.payload.indices=indices;self.payload.uvs=uvs;
+                Err((error,WorldTerrainSource{id,positions,normals,indices,colors}))=>{
+                    self.surface_id=id;self.payload.positions=positions;self.payload.normals=normals;self.payload.indices=indices;self.payload.colors=colors;
                     return Err(WorldDynamicFault::Ownership(error.kind));
                 }
             }
@@ -427,7 +404,7 @@ impl WorldTerrainMeshCursor {
     }
 
     pub fn terminal_is_empty(&self)->bool {
-        matches!(self.owner,WorldPlaceholderOwner::Empty) && self.source_retirement.is_none() && self.payload.positions.capacity()==0 && self.payload.normals.capacity()==0 && self.payload.indices.capacity()==0 && self.payload.uvs.capacity()==0 && self.surface_id.capacity()==0
+        matches!(self.owner,WorldPlaceholderOwner::Empty) && self.source_retirement.is_none() && self.payload.positions.capacity()==0 && self.payload.normals.capacity()==0 && self.payload.indices.capacity()==0 && self.payload.colors.capacity()==0 && self.surface_id.capacity()==0
     }
 
 }
@@ -503,9 +480,7 @@ pub struct TerrainMeshOracleData {
 }
 
 /// 🏔️🎨️ Language-neutral oracle for `WorldTerrainMeshCursor`: the de-indexed, vertex-coloured tile
-/// mesh the cursor must produce — one triangle soup with the CONTINUOUS hypsometric ramp sampled per
-/// vertex from the tile's own elevation ratio, which is what React's textured `MeshStandardMaterial`
-/// shows.
+/// mesh the cursor must produce — one triangle soup carrying each tile vertex's painted colour.
 #[cfg(any(test, feature = "testkit"))]
 pub fn build_terrain_tile_mesh_oracle(mesh: &TerrainTileMeshPayload) -> Option<TerrainMeshOracleData> {
     let mut positions = Vec::new();
@@ -520,7 +495,7 @@ pub fn build_terrain_tile_mesh_oracle(mesh: &TerrainTileMeshPayload) -> Option<T
             let normal = mesh.normals.get(offset..offset + 3).unwrap_or(&[0.0, 0.0, 1.0]);
             positions.extend_from_slice(position);
             normals.extend_from_slice(normal);
-            colors.extend_from_slice(&hypsometric_color(mesh.uvs.get(*index as usize * 2 + 1).copied().unwrap_or(0.0)));
+            colors.extend_from_slice(mesh.colors.as_chunks::<4>().0.get(*index as usize)?);
         }
         indices.extend_from_slice(&[base, base + 1, base + 2]);
     }
@@ -529,8 +504,8 @@ pub fn build_terrain_tile_mesh_oracle(mesh: &TerrainTileMeshPayload) -> Option<T
 
 /// 🔄️ GPU-free half of `apply_terrain_style_if_changed`: applies `state.terrain_style` to the tile
 /// session and purges cached tile meshes from CPU-side maps whenever the tile source, project
-/// origin, or exaggeration changes (their old positions/heights are baked into cached geometry and
-/// would otherwise render stale). Returns the mesh keys the caller must also evict from the GPU.
+/// origin, exaggeration or paint changes (positions and colours are baked into cached geometry and
+/// would otherwise render stale). A paint change keeps the decoded elevation tiles. Returns the mesh keys the caller must also evict from the GPU.
 pub fn apply_terrain_style_if_changed_state(session_state: &mut WorldSessionState, scene_state: &mut WorldSceneState, terrain_state: &mut WorldTerrainState) -> Vec<String> {
     if !terrain_state.terrain_style_pending() {
         return Vec::new();
@@ -554,21 +529,25 @@ pub fn apply_terrain_style_if_changed_state(session_state: &mut WorldSessionStat
         }
     }
     terrain_state.terrain_revision = terrain_state.terrain_revision.wrapping_add(1).max(1);
-    let visible = std::mem::take(&mut terrain_state.terrain_visible_tiles);
-    for tile in visible {
-        terrain_state.forget_tile(tile);
-    }
     terrain_state.terrain_built_tiles.clear();
-    terrain_state.terrain_overlay_tiles.clear();
-    terrain_state.pending_terrain_tile_urls.clear();
-    terrain_state.terrain_tile_misses.clear();
-    if let Some(style) = &terrain_state.terrain_style {
-        terrain_state.terrain_session.set_project_origin(style.project_origin_lon, style.project_origin_lat);
-        terrain_state.terrain_session.set_exaggeration(style.exaggeration);
+    if terrain_state.terrain_geometry_pending() {
+        let visible = std::mem::take(&mut terrain_state.terrain_visible_tiles);
+        for tile in visible {
+            terrain_state.forget_tile(tile);
+        }
+        terrain_state.terrain_overlay_tiles.clear();
+        terrain_state.pending_terrain_tile_urls.clear();
+        terrain_state.terrain_tile_misses.clear();
+        if let Some(style) = &terrain_state.terrain_style {
+            terrain_state.terrain_session.set_project_origin(style.project_origin_lon, style.project_origin_lat);
+            terrain_state.terrain_session.set_exaggeration(style.exaggeration);
+        }
+        let elevation_grid = terrain_state.terrain_style.as_ref().and_then(|style| style.elevation_grid.clone());
+        terrain_state.terrain_session.set_elevation_grid(elevation_grid.clone());
+        terrain_state.terrain_applied_signature = terrain_state.terrain_style.as_ref().map(|style| (style.tile_url_template.clone(), style.project_origin_lon, style.project_origin_lat, style.exaggeration, elevation_grid));
     }
-    let elevation_grid = terrain_state.terrain_style.as_ref().and_then(|style| style.elevation_grid.clone());
-    terrain_state.terrain_session.set_elevation_grid(elevation_grid.clone());
-    terrain_state.terrain_applied_signature = terrain_state.terrain_style.as_ref().map(|style| (style.tile_url_template.clone(), style.project_origin_lon, style.project_origin_lat, style.exaggeration, elevation_grid));
+    terrain_state.terrain_applied_paint = terrain_state.terrain_style.as_ref().map(WorldTerrainStyle::paint);
+    terrain_state.terrain_session.set_sun(terrain_state.terrain_paint().sun());
     stale_keys
 }
 
@@ -578,10 +557,8 @@ pub fn apply_terrain_style_if_changed(session_state: &mut WorldSessionState, sce
     }
 }
 
-/// 🏔️ One terrain band's resolved GPU draw inputs: mesh key/version (already present in
-/// `state.meshes`/`state.mesh_versions`) plus the flat hypsometric color for that band.
 /// 🏔️ One terrain tile's resolved GPU draw inputs: mesh key/version (already present in
-/// `state.meshes`/`state.mesh_versions`). The hypsometric ramp rides the mesh's OWN per-vertex
+/// `state.meshes`/`state.mesh_versions`). The painted ramp rides the mesh's OWN per-vertex
 /// colours, so the instance tint is neutral white — one draw per tile, never one per colour band.
 pub struct TerrainTileDraw {
     pub tile: (u32, u32, u32),

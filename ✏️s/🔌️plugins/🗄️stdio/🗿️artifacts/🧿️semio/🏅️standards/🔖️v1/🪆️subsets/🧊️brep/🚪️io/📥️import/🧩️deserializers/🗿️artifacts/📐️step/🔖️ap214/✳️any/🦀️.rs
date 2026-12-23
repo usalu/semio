@@ -35,6 +35,7 @@
 //!   orientation is carried entirely by `ADVANCED_FACE.same_sense`, already captured as
 //!   `BrepFace.orientation`) — always imported as `true`.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use std::collections::HashMap;
 
 use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
@@ -307,6 +308,14 @@ impl ArtifactDeserializer for SemioBrepFromStep {
     type Into = SemioBrepSnapshot;
     const FROM: Dialect = STEP_DIALECT;
     const INTO: Dialect = SEMIO_BREP_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        out = dropped(out, "semio.step-brep.presentation", from.entities.iter().filter(|entity| matches!(entity.name.as_str(), "STYLED_ITEM" | "COLOUR_RGB")).count(), "STEP colors and styles were dropped.", "STEP-Farben und -Stile wurden verworfen.");
+        out = dropped(out, "semio.step-brep.products", from.entities.iter().filter(|entity| entity.name == "PRODUCT").count(), "STEP product records were dropped.", "STEP-Produktdatensätze wurden verworfen.");
+        Ok(out)
+    }
 
     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let resolver = Resolver::new(from);

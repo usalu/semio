@@ -78,6 +78,10 @@ export class Cells {
     this.tails[cell] = at;
   }
 
+  get length(): number {
+    return this.items.length;
+  }
+
   first(cell: number): number {
     return this.heads[cell]!;
   }

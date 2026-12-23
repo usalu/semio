@@ -127,7 +127,7 @@ impl<P:RetireOwned+Send+Sync> OriginalInferenceSource<P>{
 impl<P:RetireOwned+Send+Sync> Drop for OriginalInferenceSource<P>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original inference source requires paid typed closure")}}
 /// 🏁️ Maps a finished construction status to the step answer; a failed one moves its causes into the caller-owned slot first.
 fn settled(status:OriginalConstructionStatus,admission:&mut OriginalConstructionAdmission,failure:&mut Option<OriginalConstructionFailure>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
- match status{OriginalConstructionStatus::Ready=>admission.reset_step(cx),OriginalConstructionStatus::Pending=>Ok(false),OriginalConstructionStatus::Failed=>{if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}Err(changed().into())}}
+ match status{OriginalConstructionStatus::Ready=>admission.reset_step(cx),OriginalConstructionStatus::Pending=>Ok(false),OriginalConstructionStatus::Failed=>{let refusal=admission.failure_refusal("inference source");if !admission.take_failure_into_step(failure,cx)?{return Ok(false)}Err(refusal.into())}}
 }
 /// 🧾️ A finished grant-shaped retirement turn becomes a settled poll.
 fn poll(turn:RetainedWorkOutcome)->OriginalRetirementPoll{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work})}

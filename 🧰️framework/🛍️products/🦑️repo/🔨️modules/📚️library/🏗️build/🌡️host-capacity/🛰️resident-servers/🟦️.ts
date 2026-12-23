@@ -4,7 +4,7 @@ import table from "./🔣️.json" with {type:"json"};
 import {hostCapacityDirectoryV1,learnableHostRunV1,recordHostOutcomeV1,updateHostEstimateStoreV1,type HostRunV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 
 /** 📋️ The authored table of resident servers: the argument prefixes (and optional flag) of root commands that serve interactively for a long time. */
-export type ResidentServerTableV1=Readonly<{version:1;rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;observedPeakMegabytes?:number;priorMegabytes?:number;serviceMegabytes?:number}>[];learning:Readonly<{stepMegabytes:number}>;messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
+export type ResidentServerTableV1=Readonly<{version:1;orchestrators?:readonly Readonly<{segments:readonly string[];megabytes:number}>[];rows:readonly Readonly<{segments:readonly string[];flag?:string;retainReservation?:boolean;observedPeakMegabytes?:number;priorMegabytes?:number;serviceMegabytes?:number}>[];learning:Readonly<{stepMegabytes:number}>;messages:Readonly<Record<"en"|"de",Readonly<{background:string}>>>}>;
 
 /** 🛰️ Whether a root command is a resident interactive server (`dev mcp stdio …`, `dev hub`, `dev playground`, `dev storybook`, `os run … --watch`): its handshake or first answer must never wait for the capacity gate, so its own grant is requested in the background. Pure.
  * @see ./🧬️schema/🔣️.json
@@ -72,4 +72,12 @@ export function residentServiceReservationV1(args:readonly string[],policy:HostC
  if(prior===undefined)return undefined;
  const bound=hostClassBoundV1(policy,store,residentServiceLineageV1(args),nowMs);
  return bound.source==="measured"?Math.min(prior,Math.max(policy.memory.idle?.serviceKeepMegabytes??1,bound.megabytes)):prior;
+}
+
+/** 🎻️ The memory a build orchestrator holds for itself (`dev playground …`): the authored measure of its row, or what the process already holds when that is more; `undefined` for every other command. Pure.
+ * @see ./🧬️schema/🔣️.json
+ * @see ./🧪️tests/🎻️orchestrator/🟦️.ts */
+export function residentOrchestratorMegabytesV1(args:readonly string[],residentMegabytes:number,rows:ResidentServerTableV1=table as ResidentServerTableV1):number|undefined{
+ const head=args.slice(0,args.indexOf("--")<0?undefined:args.indexOf("--")),row=rows.orchestrators?.find(row=>row.segments.every((segment,index)=>head[index]===segment));
+ return row===undefined?undefined:Math.max(row.megabytes,Math.ceil(residentMegabytes));
 }

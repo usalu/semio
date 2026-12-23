@@ -112,7 +112,7 @@ impl<O> ResidentConstruction<O>{
             return Err(ValueError::invariant("original construction has no resident candidate").into());
         }
         if self.admission.is_failed() {
-            return Err(ValueError::invariant("original construction failed; its complete causes remain in the admission").into());
+            return Err(self.admission.failure_refusal(std::any::type_name::<O>()).into());
         }
         self.admission.close_step(context)
     }

@@ -169,7 +169,7 @@ impl ArtifactCommandWork<ViewerApp<Generation3dViewer>> for Generation3dViewDocu
         let cfg = ConfigView { snapshot: input.config, window: None };
         let emitted = {
             let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
-            if payload.format == "txt" { export_document::emit(payload, &doc, None) } else { self.instance_owner
+            if semio_s_artifact_procedural_3d_io::document_io::is_document_format(&payload.format) { export_document::emit(payload, &doc, None) } else { self.instance_owner
                 .with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.with_session(|session| export_document::retained_meshes(&doc, &cfg, session)))
                 .and_then(|meshes| meshes.and_then(|meshes| export_document::emit(payload, &doc, meshes.as_deref()))) }
         };

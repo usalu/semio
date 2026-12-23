@@ -40,7 +40,8 @@ fn refused(bytes: Vec<u8>, context: &str) {
     }
 }
 
-fn resealed(mut bytes: Vec<u8>) -> Vec<u8> {
+/// 🔏️ Recomputes the closing digest, so that a test reaches the check behind it.
+pub(super) fn resealed(mut bytes: Vec<u8>) -> Vec<u8> {
     let body = bytes.len() - CHECKPOINT_TRAILER_BYTES;
     let digest = fold_checkpoint(INPUT_DIGEST_SEED, &bytes[..body]).to_le_bytes();
     bytes[body..].copy_from_slice(&digest);

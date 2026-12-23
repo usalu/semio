@@ -1,0 +1,20 @@
+{
+ "name": "service.csv",
+ "content": "label,kind,options,required\nName,text,,yes\nPlan,single,Free|Pro,\n",
+ "summary": {
+  "title": false,
+  "settings": false,
+  "pagesAdded": 1,
+  "pagesRemoved": 0,
+  "questionsAdded": 2,
+  "questionsRemoved": 0,
+  "questionsChanged": 0,
+  "responsesAdded": 0,
+  "responsesPresent": 0,
+  "added": [
+   "Name",
+   "Plan"
+  ],
+  "removed": []
+ }
+}

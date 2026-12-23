@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import vectors from "./📋️path-vectors.json";
+import { GESTURE_LANE_MAX_BATCH_V1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, pointerSample } from "./🟦️.ts";
 
 test("one frame observes the latest state, flushes and cancels", () => {
@@ -41,7 +42,7 @@ test("committed lasso retains every ordered sample and rectangle retains its cor
   expect(localDragPath("lasso", [])).toEqual([]);
 });
 
-test("a stalled guest receives every captured sample in order", async () => {
+test("a stalled guest receives the newest captured samples in order", async () => {
   const actions: { name: string; args: Record<string, unknown> }[] = [];
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
@@ -54,6 +55,6 @@ test("a stalled guest receives every captured sample in order", async () => {
   await held;
   for (let i = 0; i < 10 && lane.inFlight(); i++) await Promise.resolve();
   const captured = actions.filter(action => action.name === "canvasPointerMove").flatMap(action => action.args.samples as number[][]).map(point => point[0]);
-  expect(captured).toEqual(Array.from({ length: 600 }, (_, i) => i + 1));
+  expect(captured).toEqual(Array.from({ length: GESTURE_LANE_MAX_BATCH_V1 }, (_, i) => 601 - GESTURE_LANE_MAX_BATCH_V1 + i));
   expect(actions.at(-1)?.name).toBe("canvasPointerUp");
 });

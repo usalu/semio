@@ -1,0 +1,9 @@
+{
+ "camera": { "width": 320, "height": 240, "fx": 256, "fy": 256, "cx": 160, "cy": 120 },
+ "point": [-0.23046875, -0.23046875, 1],
+ "stored": [101, 61],
+ "engine": [100.5, 60.5],
+ "scale": 0.5,
+ "scaledStored": [50.5, 30.5],
+ "scaledEngine": [50, 30]
+}

@@ -93,6 +93,7 @@ pub mod editor {
                 #[path = "../../../🎮️commands/📤️engagement-submit/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
+            pub use semio_s_artifact_animate_presentation_host::editor::animate::commands::media;
             #[path = "."]
             pub mod export_video_from_deck {
                 pub use semio_s_artifact_animate_presentation_host::editor::animate::commands::export_video_from_deck::*;

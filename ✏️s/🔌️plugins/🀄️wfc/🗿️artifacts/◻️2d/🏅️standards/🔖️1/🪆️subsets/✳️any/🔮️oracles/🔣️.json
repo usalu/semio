@@ -366,8 +366,8 @@
               "directoryName": "🔀️releases-a-pin-and-keeps-the-rest"
             },
             {
-              "id": "refuses-a-changed-layout",
-              "directoryName": "⛔️refuses-a-changed-layout"
+              "id": "skips-a-deleted-slot",
+              "directoryName": "⏭️skips-a-deleted-slot"
             }
           ]
         },
@@ -396,8 +396,8 @@
               "directoryName": "🧱️restricts-every-slot"
             },
             {
-              "id": "refuses-a-changed-layout",
-              "directoryName": "⛔️refuses-a-changed-layout"
+              "id": "skips-a-deleted-slot",
+              "directoryName": "⏭️skips-a-deleted-slot"
             }
           ]
         }

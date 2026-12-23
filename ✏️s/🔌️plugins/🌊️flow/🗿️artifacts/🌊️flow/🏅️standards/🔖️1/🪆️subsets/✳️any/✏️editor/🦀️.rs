@@ -13,8 +13,9 @@ use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProd
 use crate::editor::flow::commands::{
     add_widget, artifact_access, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_cancel, flow_eval_resolve, flow_eval_tick, flow_tessellate_resolve, focus_selection, move_media_node, node_graph_edit, node_graph_viewport,
     open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
-    set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit
+    set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit, export_graph, import_graph, import_graph_request
 };
+use crate::editor::flow::commands::graph_exchange::{FLOW_GRAPH_EXCHANGE_RAW_BYTES, FLOW_GRAPH_EXCHANGE_TOOL_IDS, FLOW_GRAPH_FILE_RAW_BYTES};
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use semio_plugin::{NoConfig, NoConfigMutation};
 use crate::editor::flow::modes::edit::windows::{compiled, main, preview as shape_preview};
@@ -110,8 +111,7 @@ pub use inspection_panel::FLOW_PLAY_BODY_INSPECTOR;
 pub use main::FLOW_PLAY_BODY_MAIN;
 pub use preview::FLOW_PLAY_BODY_GENERATE_PREVIEW;
 
-#[path = "🙈️internal-actions-and-context-menu/🦀️.rs"]
-pub(crate) mod internal_actions_and_context_menu;
+pub(crate) use semio_s_artifact_flow_flow_editor_panels::editor::flow::internal_actions_and_context_menu;
 use internal_actions_and_context_menu::{
     cluster_tree, flow_content_child, flow_context_menu_items, flow_internal_action,
 };
@@ -173,6 +173,11 @@ mod preview_tessellate_route;
 pub use preview_tessellate_route::{FlowTessellateJobFactory, FlowTessellateWork, FLOW_TESSELLATE_TOOL_IDS};
 use preview_tessellate_route::{FlowTessellateJobFactoryProofs, FLOW_TESSELLATE_RAW_BYTES};
 
+#[path = "📤️graph-exchange-route/🦀️.rs"]
+mod graph_exchange_route;
+pub use graph_exchange_route::{flow_graph_exchange_contract, FlowGraphExchangeJobFactory};
+use graph_exchange_route::{flow_graph_exchange_extent, flow_graph_exchange_reduce, FlowGraphExchangeJobFactoryProofs};
+
 #[path = "🎛️flow-play-app/🦀️.rs"]
 mod flow_play_app;
 pub use flow_play_app::FlowPlayApp;
@@ -209,6 +214,7 @@ mod original_host_effect;
 //#region 🧩️ArtifactItems5
 pub mod artifact_items_5 {
 use crate::{FLOW_DOCUMENT_SCHEMA};
+use semio_s_artifact_flow_flow_schema::{FLOW_EXPORT_STDIO_KINDS, FLOW_IMPORT_STDIO_KINDS};
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 
 //#region 🔖️ArtifactKind
@@ -226,8 +232,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: FLOW_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: FLOW_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: FLOW_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

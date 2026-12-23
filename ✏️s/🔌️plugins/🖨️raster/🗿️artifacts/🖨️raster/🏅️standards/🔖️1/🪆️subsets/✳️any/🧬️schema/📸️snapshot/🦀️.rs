@@ -34,6 +34,11 @@ pub struct RasterSnapshot {
     pub assets: RasterOwnedMap<RasterAssetChild>,
 }
 
+/// 📥️ The stdio kinds a raster document is built from, each through its own mounted deserializer leaf.
+pub const RASTER_IMPORT_STDIO_KINDS: &[&str] = &["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.tiff"];
+/// 📤️ The stdio kinds a raster document is written to, each through its own mounted serializer leaf.
+pub const RASTER_EXPORT_STDIO_KINDS: &[&str] = &["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.tiff"];
+
 /// 🧹️ Closes a whole snapshot's owned roots — the `assets` map and every adjustment-parameter map
 /// hidden in the layer forest. A `RasterSnapshot` is the projection type the framework's replay
 /// arithmetic builds and displaces (`MutationDiff::retire_projection`), and a bare drop of a

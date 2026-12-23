@@ -36,3 +36,13 @@ Pen and path tool, symmetry, pattern fill, content-aware fill, rotated canvas vi
 
 ## Required for release, coordinated separately
 Tiled storage (`plan-tiled-switch-2026-12-23.md`): all images in a document together are limited to about 2.3 megapixels today.
+
+## Waiting: shared marker for an edit that could not be transferred (content, 2026-12-23)
+
+Other people should see "a change by <name> could not be transferred" / "Eine Änderung von <name> konnte nicht übertragen werden" on the document until the change arrives or is undone. Only the marker is shared, never pixels. It needs hub protocol, hub storage and UI, schema first. It waits: the raster tile switch removes the cause for raster.
+
+Findings behind it (details in `notes-oversized-edit-2026-12-23.md` and `review-unshareable-edits*.md`):
+
+- An edit above 262,144 bytes of diff and inverse is kept only on the author's device; others see nothing of it and get no notice.
+- A checkpoint that contains a kept edit, and every later one, stays local, also after that edit is undone.
+- Deleting the affected layer instead of undoing leaves the kept entries and the notice.

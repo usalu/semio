@@ -499,9 +499,14 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const sourceOwnerIsActive = () => localDocumentOwner?.active !== false;
   const commitSource = async (text: string) => {
     const scope = sourceScope, result = prepareSource(text);
-    if (!sourceOwnerIsActive() || result?.kind !== "dispatch" || text === scene?.buffer && sourceIssuedRef.current?.scope !== scope) return;
-    sourceIssuedRef.current = { scope, text, scene };
-    const outcome = await onAction(result.action);
+    if (!sourceOwnerIsActive() || result?.kind !== "dispatch" && result?.kind !== "import" || text === scene?.buffer && sourceIssuedRef.current?.scope !== scope) return;
+    const issued = { scope, text, scene };
+    sourceIssuedRef.current = issued;
+    let outcome: unknown;
+    for (const action of result.kind === "import" ? result.actions : [result.action]) {
+      outcome = await onAction(action);
+      if (sourceIssuedRef.current !== issued) return;
+    }
     if (!mountedRef.current || activeSourceScopeRef.current !== scope || !sourceOwnerIsActive() || typeof outcome !== "object" || outcome === null || !("kind" in outcome) || outcome.kind !== "applied" || sourceDraftRef.current?.scope !== scope) return;
     writeSourceDraft(admitTextEditorSourceDraftV1(sourceDraftRef.current.value, text));
   };

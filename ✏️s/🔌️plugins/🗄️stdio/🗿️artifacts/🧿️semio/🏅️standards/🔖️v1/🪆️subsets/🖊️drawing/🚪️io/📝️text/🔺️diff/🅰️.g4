@@ -17,7 +17,7 @@ layerModified: number ':' layerDiff;
 layerAdded: number ':' layer;
 
 canvasDiff: '[' optionNumber ',' optionNumber ',' optionOptionRgba ']';
-styleDiff: '[' optionOptionRgba ',' optionOptionRgba ',' optionOptionNumber ',' optionOptionNumber ']';
+styleDiff: '[' optionOptionRgba ',' optionOptionRgba ',' optionOptionNumber ',' optionOptionNumber ',' optionOptionHex ']';
 layerDiff: '[' optionHex ',' optionHex ',' optionBool ',' optionNodeDiff ']';
 
 nodeDiff: 'P' '[' optionSegmentList ',' optionOptionHex ']'
@@ -44,7 +44,7 @@ optionOptionRgba: '[' '0' ']' | '[' '1' ',' optionRgba ']';
 optionOptionNumber: '[' '0' ']' | '[' '1' ',' optionNumber ']';
 optionOptionHex: '[' '0' ']' | '[' '1' ',' optionHex ']';
 
-style: '[' HEX ',' optionRgba ',' optionRgba ',' optionNumber ',' optionNumber ']';
+style: '[' HEX ',' optionRgba ',' optionRgba ',' optionNumber ',' optionNumber ',' optionHex ']';
 layer: '[' HEX ',' HEX ',' bool ',' node ']';
 node: 'P' '[' segmentList ',' optionHex ']'
     | 'T' '[' HEX ',' point2 ',' optionHex ']'

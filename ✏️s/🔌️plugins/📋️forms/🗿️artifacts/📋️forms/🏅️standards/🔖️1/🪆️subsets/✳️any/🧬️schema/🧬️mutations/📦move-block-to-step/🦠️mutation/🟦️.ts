@@ -4,5 +4,5 @@ export interface MoveBlockToStep {
   stepId: string;
   blockId: string;
   toStepId: string;
-  index: number;
+  beforeId: string | null;
 }

@@ -18,6 +18,9 @@
 //! that file's own doc header.
 
 use crate::editor::equation::commands::edit_equation;
+use crate::editor::equation::commands::files::{EQUATION_FILE_BYTES, EQUATION_FILE_RAW_BYTES, EQUATION_IMPORT_EXTENSIONS};
+use crate::editor::equation::commands::{export_document, import_document_file, load_document_request};
+use semio_s_artifact_mathematical_equation_io::exchange::Format;
 use crate::editor::equation::commands::edit_points;
 use crate::editor::equation::commands::node_graph_edit::EquationEditOperation;
 use crate::editor::equation::commands::{add_node, node_graph_edit, node_graph_viewport, set_active_example, set_algorithm, set_directed};
@@ -85,7 +88,7 @@ pub use retained_command_limits_and_work_state::{
     EQUATION_MAX_POINTS, EQUATION_TOOL_IDS,
 };
 use retained_command_limits_and_work_state::{
-    equation_contract, equation_leaf_retained_bytes, EquationCloseUnit, EquationWorkPhase,
+    equation_command_maximum_raw_bytes, equation_contract, equation_import_contract, equation_leaf_retained_bytes, EquationCloseUnit, EQUATION_IMPORT_PUBLICATION_CONTRACTS, EQUATION_IMPORT_RETAINED_RAW_BYTES, EQUATION_IMPORT_TOOL_IDS, EquationWorkPhase,
     EQUATION_PUBLICATION_CONTRACTS, EQUATION_RETAINED_PAYLOAD_SCHEMA, EQUATION_RETAINED_RAW_BYTES,
     EQUATION_RETAINED_WORK_ITEMS,
 };
@@ -95,7 +98,7 @@ pub(crate) use retained_command_limits_and_work_state::{
 
 #[path = "🛠️retained-command-work-and-job-factory/🦀️.rs"]
 mod retained_command_work_and_job_factory;
-pub use retained_command_work_and_job_factory::EquationCommandJobFactory;
+pub use retained_command_work_and_job_factory::{EquationCommandJobFactory, EquationImportJobFactory};
 
 
 #[path = "🎛️play-app-editor-and-constructor/🦀️.rs"]
@@ -123,6 +126,9 @@ semio_plugin::app_commands! {
         "editPoints" as "edit-points" => edit_points::EditPoints,
         "setActiveExample" as "set-active-example" => set_active_example::SetActiveExample,
         "addNode" as "add-node" => add_node::AddNode,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
+        "loadDocumentRequest" as "load-document-request" => load_document_request::LoadDocumentRequest,
+        "importDocumentFile" as "import-document-file" => import_document_file::ImportDocumentFile,
     }
 }
 //#endregion 🔖️Commands
@@ -159,8 +165,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: MATH_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: semio_s_artifact_mathematical_equation_snapshot::EQUATION_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: semio_s_artifact_mathematical_equation_snapshot::EQUATION_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

@@ -245,6 +245,11 @@ impl EngineSurfaceRetirement {
     fn close_raster_sync(cache: &mut RasterSyncCache) -> bool {
         if Self::close_string(&mut cache.document_sync_json)
             || Self::close_string(&mut cache.assets_json)
+            || cache.asset_digests.pop_first().is_some()
+            || cache.placeholders.pop_first().is_some()
+            || cache.awaited.pop_first().is_some()
+            || cache.slots.pop_first().is_some()
+            || cache.unpainted.pop_first().is_some()
             || Self::close_string(&mut cache.camera_json)
             || Self::close_string(&mut cache.selection_json)
             || Self::close_string(&mut cache.hovered_id)

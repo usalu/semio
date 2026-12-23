@@ -394,7 +394,6 @@ type CreateLayer {
   id: String!
   name: String!
   index: Int
-  remove: Boolean!
 }
 
 type SetFrameLayer {
@@ -407,7 +406,7 @@ type SetFrameLayer {
 type ReorderFrame {
   pageId: String!
   frameId: String!
-  forward: Boolean!
+  toIndex: Int!
 }
 
 type DragFrames {
@@ -448,6 +447,13 @@ type ReorderLayer { pageId: String! layerId: String! toIndex: Int! }
 type SetParentPageContent { id: String! layers: [Layer!]! frames: [Frame!]! }
 
 type ReplaceDocument { document: LayoutSnapshot! }
+
+type SetPageBackgroundDrawing { pageId: String! drawing: LayoutDrawingMember }
+
+type DeleteLayer {
+  pageId: String!
+  id: String!
+}
 
 union LayoutMutation =
     RenameLayout
@@ -509,3 +515,5 @@ union LayoutMutation =
   | ReorderLayer
   | SetParentPageContent
   | ReplaceDocument
+  | SetPageBackgroundDrawing
+  | DeleteLayer

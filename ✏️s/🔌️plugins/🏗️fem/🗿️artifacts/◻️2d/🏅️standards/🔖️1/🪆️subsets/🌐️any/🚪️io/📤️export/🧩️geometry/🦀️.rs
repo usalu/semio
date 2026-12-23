@@ -1,6 +1,8 @@
 //! 🌐️ Explicit installed FEM document to Semio mesh conversion owned by foreign export composition.
 
+use crate::files::member_prism;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
+use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemElement;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMesh;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
@@ -8,19 +10,8 @@ use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioPrimitive;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioTopology;
 
 //#region 🔖️SemioMeshBridge
-/// 🌉️ Builds a real `SemioMeshSnapshot` from every `FemRegion`'s genuinely triangulated,
-/// thickness-extruded solid boundary: `semio_s_fem_mesh::triangulate` the footprint (same call
-/// `build_nodes_and_elements` above already makes for its `Tri3Cst` regions), `extrude_tri_mesh`
-/// by the region's OWN `thickness`, `split_to_tets`, then `boundary_faces` for the outward-
-/// oriented outer surface — real, tested geometry (`semio_s_fem_mesh_derived`'s own volume/area-preservation
-/// tests), not fabricated bytes. Feeds the `s.stdio.obj`/`s.stdio.stl` export leaves, which hand
-/// this to stdio's real `SemioMeshToObj`/`SemioMeshToStl` bridge + `encode_obj`/`encode_stl_ascii`
-/// grammar — this function does no byte-level encoding itself.
-///
-/// `FemElement::Bar`/`Beam` line members carry no real cross-section PROFILE in the persisted
-/// data (only `area`/`iy`, scalar section properties) so no honest 3D solid can be derived from
-/// them — they contribute no geometry here. A pure bar/beam model (no `regions`) yields an empty,
-/// still-structurally-valid mesh (and thus an empty .obj/.stl) rather than a fabricated shape.
+/// 🌉️ The mesh of the model: every `FemRegion` triangulated and extruded by its own `thickness` (`triangulate`, `extrude_tri_mesh`, `split_to_tets`,
+/// `boundary_faces`), and every bar and beam as a square prism of its section area in the model plane.
 pub(crate) fn build_semio_mesh_snapshot(doc: &Fem2dSnapshot) -> SemioMeshSnapshot {
     let mut meshes = Vec::with_capacity(doc.regions.len());
     for region in &doc.regions {
@@ -34,6 +25,13 @@ pub(crate) fn build_semio_mesh_snapshot(doc: &Fem2dSnapshot) -> SemioMeshSnapsho
         let indices: Vec<u32> = faces.iter().flat_map(|f| f.iter().copied()).collect();
         meshes.push(SemioMesh { id: region.id.clone(), primitives: vec![SemioPrimitive { id: format!("{}-surface", region.id), topology: SemioTopology::Triangles, positions, indices, ..Default::default() }] });
     }
+    let position = |id: &str| doc.nodes.iter().find(|node| node.id.as_str() == id).map(|node| [node.x, node.y, 0.0]);
+    meshes.extend(doc.elements.iter().filter_map(|element| match element {
+        FemElement::Bar { id, start, end, section_id, .. } | FemElement::Beam { id, start, end, section_id, .. } => {
+            let area = doc.sections.iter().find(|section| &section.id == section_id)?.area;
+            member_prism(id, position(start)?, position(end)?, area)
+        }
+    }));
     SemioMeshSnapshot { meshes, ..Default::default() }
 }
 //#endregion 🔖️SemioMeshBridge

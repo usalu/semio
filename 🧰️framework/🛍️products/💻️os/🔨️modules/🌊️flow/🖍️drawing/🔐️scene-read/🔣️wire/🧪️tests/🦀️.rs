@@ -3,7 +3,13 @@ use super::*;
 fn view(row: &serde_json::Value) -> RectangleView {
     let number = |value: &serde_json::Value| value.as_f64().unwrap();
     let color = |value: &serde_json::Value| -> [f64; 4] { std::array::from_fn(|index| number(&value[index])) };
-    let stroke = row["stroke"].as_object().map(|stroke| RectangleStroke { color: color(&stroke["color"]), width: number(&stroke["width"]) });
+    let stroke = row["stroke"].as_object().map(|stroke| RectangleStroke {
+        cap: serde_json::from_value(stroke["cap"].clone()).unwrap(),
+        color: color(&stroke["color"]),
+        dash: StrokeDash::new(&stroke["dash"].as_array().unwrap().iter().map(number).collect::<Vec<_>>()).unwrap(),
+        join: serde_json::from_value(stroke["join"].clone()).unwrap(),
+        width: number(&stroke["width"]),
+    });
     RectangleView { x: number(&row["x"]), y: number(&row["y"]), width: number(&row["width"]), height: number(&row["height"]), fill: (!row["fill"].is_null()).then(|| color(&row["fill"])), stroke }
 }
 

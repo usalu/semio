@@ -101,3 +101,24 @@ Blocked on two framework errors (reported to the coordinator): `ArgPresentation`
 - Added the missing `restrict-pixels` `🚧️narrows` Rust test (its fixtures already existed) and its mount.
 - Verification: short check queued; no tests run since the switch.
 - The hand-written cold route is gone: `BitmapInferenceJob` implements `RetainedInferenceJob` and is published with `retained_job_inference_service`, which gives seed override, partial results with `solved`/`total`, and checkpoints. A partial result is `BitmapInferencePartial` (commit shape plus the `decided` mask, now in the schema leaf and TypeScript type). Service tests: admission with pins, restrictions, seed and checkpoint; decided pixels and counts; unreadable pack; the registered service over the pinned artifact.
+
+## Packed pin and restriction edits (2026-12-23)
+
+`restore-pins` and `restrict-pixels` carry an output rectangle with one packed word per pixel (byte words, two bytes only when a value does not fit) instead of pixel lists, so a select-all at 512×512 stays under 983,040 bytes of operations. Both name only addressed pixels; their inverses (and `pin-solution`'s and `resize-output`'s) name only what changed. Hand verbs and the pin-solution command publish these.
+
+Not yet compiled or run in Rust. TypeScript hand and schema suites pass (20/20 each), the Python oracle reports 0 failures (Pillow sample-carrier check stubbed). `repo test-file` on the mount-contract case failed with 4 scenarios passed and no readable cause. Open: retained turn budgets at 512×512 are untested.
+
+## Undo and merging with several users (2026-12-23, supersedes the open points above)
+
+- Packed operations skip stale pixels (outside a smaller output, colour gone, colour excluded), apply the rest and warn once with `mutation.partial` and the number; `Fatal` only for an invalid payload. All-stale edits also warn and change nothing (as wfc3d does), they are not `Fatal`.
+- `restrict-pixels` releases the pins its sets exclude itself (`mutation.cascade`); its inverse restores restrictions, then pins. The hand verb writes one operation.
+- Commands refuse addressed pixels outside the output with `wfc.bitmap.cells.outside` (en/de, count).
+- Checked: TypeScript hand and schema suites 20/20 each; Python oracle 20 vectors, 12 batch, 15 solver, 69 retained cases, 0 failures (Pillow carrier check stubbed).
+- Not checked: nothing of this is compiled or run in Rust; after the last full run, run the mount-contract feature case.
+
+## Replica convergence (2026-12-23, final round)
+
+- `pin-pixel`, `unpin-pixel`, `restore-pins`, `restrict-pixels` and `pin-solution` never end in `Error`/`Fatal` on a stale target: no-op or partial apply with `Warning` `mutation.partial` and the count; `Fatal` only for an invalid payload. `pin-pixel` now also skips a colour a restriction excludes.
+- `pin-solution` merges into the current pins: a payload is valid when it lists a rectangle from the origin in row-major order, so a solution replayed after a resize applies where it still fits.
+- Added `undo_keeps_replicas_converged_beside_another_users_pin` (dependent and independent pair) with the shared law.
+- TypeScript 20/20 and 20/20; Python oracle 20 vectors, 12 batch, 15 solver, 73 retained cases, 0 failures (Pillow stubbed). No Rust compiled or run.

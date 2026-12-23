@@ -1,6 +1,7 @@
 //! 🏭️ Direct store factory and child group route: the direct store job factory and the child group retained route with its work, factory and tool job implementations. See [`super`].
 
 use super::*;
+use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
 
 //#region 🧵️DirectStoreLaneRoutes
 /// 🧾️ The ONE execution contract the direct-Store route declares — returned by the factory and
@@ -333,6 +334,7 @@ pub(super) fn flow_build_retained_job(request:&mut Option<semio_plugin::Artifact
  use semio_framework_value::{RetirementDemand,RetainedCloneProgress,ValueError,ValueRefusalKind};
  fn admit<W:ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>>+'static>(request:&mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<FlowPlayApp>>>,output:&mut Option<semio_plugin::ErasedToolJob>,cx:&mut semio_framework_job::StepContext<'_>,raw:usize,items:usize,copy:usize,construct:impl FnOnce(&semio_plugin::ArtifactOwnedToolJobInputs<semio_plugin::EditorApp<FlowPlayApp>>)->W)->Result<bool,semio_framework_job::OriginalTurnFailure>{semio_plugin::retained_command::producer::admit_retained_tool_producer_measured(request,output,cx,FlowCommand::command_id,raw,items,false,RetirementDemand{copy_bytes:copy,depth:1,..Default::default()},|request,_|Ok((construct(request),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})))}
  let original=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Flow retained request is absent"))?;let tool=original.command.command_id();let alias=2*std::mem::size_of::<semio_plugin::ArtifactInstanceOperationOwnerHandle>();
+ if FLOW_GRAPH_EXCHANGE_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_GRAPH_EXCHANGE_RAW_BYTES,1,0,|_|semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool,flow_graph_exchange_reduce,flow_graph_exchange_extent))}
  if FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_CONTRIBUTIONS_RAW_BYTES,1,alias,|request|FlowContributionsWork::new(request.instance_operation_owner.clone()))}
  if FLOW_TESSELLATE_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_TESSELLATE_RAW_BYTES,1,alias,|request|FlowTessellateWork::new(request.instance_operation_owner.clone()))}
  let insert=matches!(&*original.command,FlowCommand::NodeGraphEdit(payload)if matches!(payload.operations.as_slice(),[super::node_graph_edit::FlowNodeGraphEditOp::InsertPort{..}]));

@@ -594,14 +594,14 @@ pub struct TextureView {
     pub image: remodeling_image::ImageRgba8,
 }
 
-fn image_gradient_magnitude(img: &remodeling_image::ImageRgba8, x: f32, y: f32) -> f32 {
+pub fn image_gradient_magnitude(img: &remodeling_image::ImageRgba8, x: f32, y: f32) -> f32 {
     let step = 1.0;
     let gx = img.sample_rgb(x + step, y)[0] - img.sample_rgb(x - step, y)[0];
     let gy = img.sample_rgb(x, y + step)[0] - img.sample_rgb(x, y - step)[0];
     (gx * gx + gy * gy).sqrt()
 }
 
-fn face_projected_area(mesh: &TriMesh, f: usize, intr: &remodeling_camera::Intrinsics, pose: &remodeling_camera::CameraPose) -> Option<f64> {
+pub fn face_projected_area(mesh: &TriMesh, f: usize, intr: &remodeling_camera::Intrinsics, pose: &remodeling_camera::CameraPose) -> Option<f64> {
     let tri = mesh.triangles[f];
     let mut px = [[0.0; 2]; 3];
     for k in 0..3 {
@@ -743,7 +743,7 @@ fn graph_cut_view_labels(mesh: &TriMesh, views: &[TextureView], visible: &[Vec<u
 /// 🎨️ Per-chart-pair radiometric leveling at UV seams: samples a 2px gutter of already-baked color
 /// on each side of a seam and solves a per-channel `gain * a + offset ≈ b` least-squares fit via
 /// `solve_llsq`, then rescales the second chart's baked pixels to match the first.
-fn level_seam(a_samples: &[[f32; 3]], b_samples: &[[f32; 3]]) -> [(f64, f64); 3] {
+pub fn level_seam(a_samples: &[[f32; 3]], b_samples: &[[f32; 3]]) -> [(f64, f64); 3] {
     let n = a_samples.len().min(b_samples.len());
     let mut out = [(1.0, 0.0); 3];
     if n < 2 {

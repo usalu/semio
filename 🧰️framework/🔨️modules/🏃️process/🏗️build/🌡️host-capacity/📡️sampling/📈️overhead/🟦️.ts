@@ -10,7 +10,7 @@ async function cargoFootprintsV1(rows:readonly HostProcessRowV1[]):Promise<Reado
  const darwin=systemDarwinFootprintPortV1();
  const footprints=new Map<number,number>();
  for(const row of rows){
-  const bytes=darwin?.footprint(row.pid)??(row.footprintKilobytes===undefined?undefined:row.footprintKilobytes*1024);
+  const bytes=darwin?.footprint(row.pid)??undefined;
   if(bytes!==undefined)footprints.set(row.pid,bytes);
  }
  return footprints;

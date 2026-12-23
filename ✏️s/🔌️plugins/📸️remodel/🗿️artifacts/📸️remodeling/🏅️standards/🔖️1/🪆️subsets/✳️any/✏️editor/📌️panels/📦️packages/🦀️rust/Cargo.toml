@@ -18,6 +18,7 @@ path = "🦀️.rs"
 [dependencies]
 semio-plugin = { workspace = true }
 semio-framework-tool-run = { workspace = true }
+semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-s-artifact-remodel-remodeling-cmd-ingest = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }

@@ -13,7 +13,7 @@ pub use semio_ui_scene_modelling::{
     WORLD3D_ANNOTATION_LABEL_GAP_PX, WORLD3D_ANNOTATION_MARKER_PX, WORLD3D_ANNOTATION_STROKE_PX, WORLD3D_LEGEND_TICKS_DEFAULT, WORLD3D_SCALAR_NO_DATA_RGB, WORLD3D_SCALAR_VALUES_MAX,
 };
 pub use semio_ui_scene_node_graph::{
-    NodeGraphEdgeRecord, NodeGraphFindItem, NodeGraphHover, NodeGraphInteractionDomain, NodeGraphNodeRecord, NodeGraphOperatorChannelRecord, NodeGraphOperatorRecord, NodeGraphOperatorVariadicRecord, NodeGraphPortRecord, NodeGraphScene,
+    NodeGraphEdgeRecord, NodeGraphFindItem, NodeGraphHover, NodeGraphInteractionDomain, NodeGraphMark, NodeGraphMarkTone, NodeGraphNodeRecord, NodeGraphOperatorChannelRecord, NodeGraphOperatorRecord, NodeGraphOperatorVariadicRecord, NodeGraphPortRecord, NodeGraphScene,
     NodeGraphSceneLane, NODE_GRAPH_SCENE_LANE_BODY_KEYS, NODE_GRAPH_SCENE_LANE_FIELDS, NODE_GRAPH_SCENE_LANE_NAMES,
 };
 pub use semio_ui_scene_plane::{
@@ -22,15 +22,15 @@ pub use semio_ui_scene_plane::{
     canvas2d_snapshot_close_step, canvas2d_snapshot_seal, canvas2d_snapshot_terminal_is_empty, canvas2d_snapshot_with_page, canvas2d_snapshot_write_terminal_is_empty, ink_canvas_default_selection_json, tiled_map_default_hover_json,
     tiled_map_default_layer_stroke_scale_json, tiled_map_default_layer_visibility_json, tiled_map_default_lod_mode, tiled_map_default_render_mode, tiled_map_default_selection_json, tiled_map_default_selection_method,
     canvas2d_layer_chunks, CANVAS2D_CHUNK_BUDGET, CANVAS2D_CHUNK_FLOOR, tiled_map_default_selection_mode, tiled_map_default_tile_url_template, tiled_map_default_vector_style, tiled_map_default_vector_tile_url_template, Board2dScene, Board2dSceneLane, Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming,
-    Canvas2dRejectedSnapshotPage, Canvas2dScene, Canvas2dSceneLane, Canvas2dSnapshotDescriptor, Canvas2dSnapshotFault, Canvas2dSnapshotLease, Canvas2dSnapshotPage, Canvas2dSnapshotWriteToken, InkCanvasInteractionDomain, InkCanvasScene, Paint2dScene,
+    Canvas2dRejectedSnapshotPage, Canvas2dScene, Canvas2dSceneLane, Canvas2dSnapshotDescriptor, Canvas2dSnapshotFault, Canvas2dSnapshotLease, Canvas2dSnapshotPage, Canvas2dSnapshotWriteToken, InkCanvasInteractionDomain, InkCanvasScene, InkSignature, InkSignatureCommit, InkSignatureValue, INK_SIGNATURE_MAX_BYTES, Paint2dScene,
     Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, Paint2dViewAids, Paint2dPaintTools, Paint2dGradientStop, Paint2dSceneLane, TiledMapScene, TiledMapSceneLane, BOARD2D_SCENE_LANE_BODY_KEYS, BOARD2D_SCENE_LANE_FIELDS, BOARD2D_SCENE_LANE_KEY_PREFIX, BOARD2D_SCENE_LANE_NAMES, BOARD2D_SCENE_LANE_OPTIONAL, CANVAS2D_SCENE_LANE_BODY_KEYS,
     CANVAS2D_SCENE_LANE_FIELDS, CANVAS2D_SCENE_LANE_KEY_PREFIX, CANVAS2D_SCENE_LANE_NAMES, CANVAS2D_SCENE_LANE_OPTIONAL, CANVAS2D_SCENE_LANE_OVERLAY, CANVAS2D_SNAPSHOT_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_BYTE_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_CAPACITY, PAINT2D_SCENE_LANE_BODY_KEYS,
-    PAINT2D_SCENE_LANE_FIELDS, PAINT2D_SCENE_LANE_KEY_PREFIX, PAINT2D_SCENE_LANE_NAMES, PAINT2D_SCENE_LANE_OPTIONAL, TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayEvent, TextOverlaySession, TextOverlayStyle, TextOverlayCaret, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlayStop, text_overlay_caret, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_vertical, TILEDMAP_SCENE_LANE_BODY_KEYS, TILEDMAP_SCENE_LANE_FIELDS, TILEDMAP_SCENE_LANE_KEY_PREFIX, TILEDMAP_SCENE_LANE_NAMES,
+    PAINT2D_SCENE_LANE_FIELDS, PAINT2D_SCENE_LANE_KEY_PREFIX, PAINT2D_SCENE_LANE_NAMES, PAINT2D_SCENE_LANE_OPTIONAL, TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayEvent, TextOverlaySession, TextOverlayStyle, TextOverlayCaret, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlayStop, text_overlay_caret, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_vertical, text_overlay_carry, text_overlay_lines, TextOverlayCluster, TILEDMAP_SCENE_LANE_BODY_KEYS, TILEDMAP_SCENE_LANE_FIELDS, TILEDMAP_SCENE_LANE_KEY_PREFIX, TILEDMAP_SCENE_LANE_NAMES,
     TILEDMAP_SCENE_LANE_OPTIONAL,
 };
 pub use semio_ui_scene_surface::{decode, encode, SurfaceDocError, SurfaceEncodeError};
 pub use semio_ui_scene_views::{
-    apply_draft_changes, compose_draft_step, rebase_text_edits, write_draft_changes_json_into, AppliedTextSplice, BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, DiffViewScene, DraftChange,
+    apply_draft_changes, compose_draft_step, rebase_text_edits, write_draft_changes_json_into, AppliedTextSplice, BlockListBadge, BlockListBlock, BlockListPaletteEntry, BlockListPreview, BlockListScene, BlockListSelectionTarget, BlockListStep, BLOCK_LIST_COMMANDS, BLOCK_LIST_PREVIEW_CONTROLS, BLOCK_LIST_WINDOW_ROWS, block_list_window_slices, DiffViewScene, DraftChange,
     DraftChangesJsonCursor, EventFeedScene, GraphTimelineScene, IconRenderScene, LocatedTextSplice, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, VirtualFileSystemScene, DRAFT_SPLICES_ARGUMENT, ICON_RENDER_REQUEST_LANE_KEY, TABLE_COLUMNS_LANE_KEY,
     TABLE_ROWS_LANE_KEY, TEXT_EDITOR_BUFFER_LANE_KEY, TEXT_EDITOR_TYPING_BUFFER_ARG, TEXT_EDITOR_TYPING_COMMIT_ARG, TEXT_EDITOR_TYPING_IDLE_MS, TEXT_SPLICE_CONTEXT_SCALARS, TEXT_SPLICE_MIN_TWO_SIDED_SCALARS,
 };

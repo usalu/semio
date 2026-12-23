@@ -9,21 +9,13 @@ extern crate semio_framework_schema as schema;
 use semio_s_artifact_raster_raster_model::{RasterAssetChild, RasterImageAsset, RasterOwnedMap, RASTER_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 
-/// 📥️ The stdio format kinds this artifact can genuinely BUILD a document from — the single source
-/// of truth `artifact_kind()` re-exports, so the workflow wire negotiator
-/// (`🧰️framework/🛍️products/💻️os/🖥️host/🔀️workflow/🦀️.rs`'s `negotiate_wire_format`) can never pick a hop that
-/// has no real decoder. `stdio.pdf` is absent on purpose: `PdfSnapshot`'s only per-page state is
-/// `{width, height, text}` (no image XObject model at all), so there is nothing to read pixels out
-/// of — the leaf itself says so with a typed `Err`.
+/// 📥️ [`RASTER_IMPORT_STDIO_KINDS`]. `stdio.svg` and `stdio.dwg` are absent: rasterizing vectors needs the native host renderer, which the plugin guest lacks.
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.bmp", "stdio.dwg", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.svg", "stdio.tiff"]
+    semio_s_artifact_raster_raster_model::snapshot::RASTER_IMPORT_STDIO_KINDS
 }
-/// 📤️ The stdio format kinds this artifact can genuinely EMIT — same single-source-of-truth rule as
-/// `import_stdio_kinds`. `stdio.dwg`/`stdio.pdf` are absent on purpose: both of stdio's own
-/// `s.stdio.semio/v1/drawing` bridges into those formats drop `DrawNode::Image` outright (their own
-/// module docs say so), so a raster composite would encode as an empty drawing/text-only page.
+/// 📤️ [`RASTER_EXPORT_STDIO_KINDS`]. `stdio.dwg` is absent: the drawing bridge drops raster images.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.svg", "stdio.tiff"]
+    semio_s_artifact_raster_raster_model::snapshot::RASTER_EXPORT_STDIO_KINDS
 }
 
 #[path = "💾️binary/🦀️.rs"]
@@ -45,7 +37,7 @@ pub use semio_s_artifact_raster_raster_io_media_bridge::testing;
 
 #[path = "🎞️scene-projection/🦀️.rs"]
 mod scene_projection;
-pub use scene_projection::{document_sync_json, assets_json_from_document, raster_readonly_scene};
+pub use scene_projection::{document_sync_json, assets_json_from_document, publish_raster_scene, raster_readonly_scene, raster_readonly_spine};
 
 //#region 🧪️Tests
 #[cfg(test)]

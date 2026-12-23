@@ -5,6 +5,7 @@
     "type": "object",
     "required": [
       "locale",
+      "play",
       "stream",
       "frame",
       "table",
@@ -17,6 +18,10 @@
           "en",
           "de"
         ]
+      },
+      "play": {
+        "type": "string",
+        "minLength": 1
       },
       "stream": {
         "type": "string",
@@ -32,8 +37,8 @@
       },
       "tables": {
         "type": "array",
-        "minItems": 6,
-        "maxItems": 6,
+        "minItems": 5,
+        "maxItems": 5,
         "items": {
           "type": "string",
           "minLength": 1

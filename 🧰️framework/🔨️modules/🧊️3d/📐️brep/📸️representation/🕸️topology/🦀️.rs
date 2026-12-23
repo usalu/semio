@@ -39,7 +39,7 @@ pub use reachability_walk::{EntityRef, ReachSet, ReachabilityJob, ReachabilitySt
 
 #[path = "🔗️merge-and-remap/🦀️.rs"]
 mod merge_and_remap;
-pub use merge_and_remap::{EntityCounts, MergeMap, Remap};
+pub use merge_and_remap::{BodyCopy, BodyTransfer, EntityCounts, MergeMap, Remap};
 
 // #region 🔖️History
 

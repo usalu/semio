@@ -11,8 +11,6 @@ use crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot;
 use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::write_json_pretty;
 use semio_s_artifact_stdio_json::{JsonSnapshot, STDIO_JSON_DOCUMENT_SCHEMA};
 
-pub fn register() {}
-
 pub fn serialize(snapshot: &ProgramSnapshot) -> Result<JsonSnapshot, semio_framework_diagnostic::TextError> {
     let _ = STDIO_JSON_DOCUMENT_SCHEMA;
     let projected=crate::standards::v1::subsets::any::io::program_json::convert(semio_framework_value::ToValue::to_value(snapshot),false).map_err(|message|semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message,semio_framework_diagnostic::TextSpan::at(1,1)))?;

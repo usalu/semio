@@ -21,11 +21,14 @@ fn request(bytes:&[u8])->MemberOpenRequest{
  MemberOpenRequest::new(OperationId(91),Generation(7),1000,expected,None,pages,semio_os_spr::ActorId("author".into())).admit(1).unwrap_or_else(|_|panic!("Value request admission"))
 }
 fn close_value<T:RetireOwned>(caller:&mut OriginalJobFixtureCaller,value:T){let mut close=ControlledRetirement::new(value).unwrap_or_else(|_|panic!("value retirement admission"));for _ in 0..100000{if close.terminal_is_empty(){return}match caller.with_effect(grant(),|effect|close.step(grant().maximum_copy_bytes,effect)).unwrap(){RetainedWorkPoll::Complete(turn)=>{turn.result.unwrap();},RetainedWorkPoll::Pending{..}=>panic!("retirement pending")}}panic!("value retirement stalled")}
-fn run(expected:SemioValueSnapshot){
+fn run(expected:SemioValueSnapshot){run_bounded(expected,None)}
+fn run_bounded(expected:SemioValueSnapshot,fuel:Option<u64>){
  let mut caller=OriginalJobFixtureCaller::admit(OperationId(91),Generation(7),RetainedCloneGrant{maximum_items:1<<40,maximum_copy_bytes:1<<34,maximum_capacity_bytes:1<<34,maximum_release_bytes:1<<34,maximum_depth:4096},||Some(1),u64::MAX,1<<40);caller.retain_dispatch().unwrap();
  let mut decoder=caller.admitted_decoder();let mut open=ValueOpen::begin(request(&expected.encode_pack())).unwrap_or_else(|_|panic!("Value open admission"));let mut failure=None;let mut ready=false;
  assert!(!open.terminal_is_empty());let demand=open.next_demand(grant().maximum_copy_bytes).unwrap();let denied=RetainedCloneGrant{maximum_items:0,..grant()};let(poll,heap)=caller.with_source_effect(denied,|effect|semio_framework_value_testing_allocator::observe_retirement_allocations(||open.close_step(grant().maximum_copy_bytes,effect))).unwrap_or_else(|_|panic!("denied source effect not admitted"));assert_eq!(heap,(0,0));match poll{RetainedWorkPoll::Complete(turn)=>assert_eq!(turn.result.unwrap().progress(),Default::default()),RetainedWorkPoll::Pending{..}=>panic!("denied retirement pending")};assert!(!open.terminal_is_empty());assert_eq!(open.next_demand(grant().maximum_copy_bytes).unwrap(),demand);
+ if let Some(fuel)=fuel{caller.renew_each_turn(fuel,u64::MAX);}
  for _ in 0..100000{match caller.turn_with_decoder(grant(),&mut decoder,|cx|open.step(cx,grant())){Ok(MemberSnapshotOpenStep::Ready)=>{ready=true;break},Ok(MemberSnapshotOpenStep::Pending(_))=>{},Ok(other)=>{failure=Some(format!("unexpected open: {other:?}"));break},Err(error)=>{failure=Some(format!("{error:?}"));break}}}
+ caller.renew_each_turn(1<<30,u64::MAX);
  if ready{let(result,heap)=caller.turn(grant(),|cx|Ok(semio_framework_value_testing_allocator::observe_retirement_allocations(||open.take_ready(cx).unwrap()))).unwrap();assert_eq!(heap,(0,0));let(snapshot,mut source)=result.expect("funded snapshot handoff");assert_eq!(snapshot,expected);close_value(&mut caller,snapshot);while !source.terminal_is_empty(){source.close_step(grant()).unwrap();}}
  for _ in 0..100000{if open.terminal_is_empty(){break}match caller.with_source_effect(grant(),|effect|open.close_step(grant().maximum_copy_bytes,effect)).unwrap(){RetainedWorkPoll::Complete(turn)=>{turn.result.unwrap();},RetainedWorkPoll::Pending{..}=>panic!("open retirement pending")}}
  assert!(open.terminal_is_empty());drop(open);for _ in 0..100000{if decoder.terminal_is_empty(){break}caller.turn(grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();}assert!(decoder.terminal_is_empty());close_value(&mut caller,expected);caller.retire(grant());assert!(ready,"Value original member failed: {failure:?}");
@@ -37,4 +40,10 @@ fn value_selected_member_opens_neutral_nested_bytes_and_ref_ordinal_records(){
  for row in corpus["cases"].as_array().unwrap(){
   let input=&row["sourceSnapshot"];let snapshot=SemioValueSnapshot::from_value(DslValue::from(input)).unwrap();assert_eq!(serde_json::Value::from(snapshot.to_value()),*input);run(snapshot);
  }
+}
+#[test]
+fn value_member_opens_a_large_record_under_bounded_turns(){
+ let items:Vec<serde_json::Value>=(0..2048).map(|index|serde_json::json!({"kind":"str","value":format!("photos/roll λ🙂 {index}.jpg")})).collect();
+ let input=serde_json::json!({"schema":"stdio.semio.value","root":{"kind":"list","items":items},"nodes":[]});
+ for fuel in [8192,65536,1048576]{let snapshot=SemioValueSnapshot::from_value(DslValue::from(&input)).unwrap();assert_eq!(serde_json::Value::from(snapshot.to_value()),input);run_bounded(snapshot,Some(fuel));}
 }

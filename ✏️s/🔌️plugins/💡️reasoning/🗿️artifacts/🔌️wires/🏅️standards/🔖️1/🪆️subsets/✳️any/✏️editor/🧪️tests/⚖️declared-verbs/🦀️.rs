@@ -10,7 +10,7 @@ use semio_plugin::artifact_app_laws::{assert_declared_verbs_honour_their_declara
 async fn every_declared_wires_verb_honours_its_declaration() {
     let examples = runtime_fixture_text("../../🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/⚖️declared-verb-examples.json");
     let probes = assert_declared_verbs_honour_their_declarations::<EditorApp<ReasoningWiresPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(create_wires_app, Some(examples), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
-    assert_eq!(probes.len(), 8, "the wires editor declares eight verbs");
+    assert_eq!(probes.len(), 11, "the wires editor declares eleven verbs");
     let relate = declared_verb_probe(&probes, "addRelationship");
     assert!(declared_verb_staged_wrote_document(relate), "the example relationship is written: {:?}", relate.windows);
     let canvas = &relate.windows[0];

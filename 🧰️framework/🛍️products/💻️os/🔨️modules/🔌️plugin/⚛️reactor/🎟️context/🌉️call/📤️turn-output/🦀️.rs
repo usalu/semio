@@ -5,10 +5,10 @@ use semio_framework_pack_json_source::SourceJsonEncoder;
 use semio_framework_kernel_json::KernelTurnJsonSource;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,RetireOwned,ValueError,ValueRefusalKind};
-use crate::original_input::retire_step;
+use semio_plugin_abi::actor_input_receipt::retire_step;
 use std::mem::ManuallyDrop;
 #[path="🌀️turn-result.rs"]
-pub mod inline_turn_result;
+mod inline_turn_result;
 use inline_turn_result::Inline;
 
 pub struct OriginalTurnOutput{

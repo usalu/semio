@@ -98,8 +98,10 @@ pub struct BooleanJob {
     pub(super) b: SolidId,
     pub(super) op: BooleanOp,
     pub(super) tol: f64,
+    /// 🍃️ `a` is an open sheet: only its pieces are selected and they are never closed into a solid.
+    sheet: bool,
     pub(super) pre_existing_solids: HashSet<SolidId>,
-    /// ♻️ Every edge/vertex that already existed when this job was planned. [`gc_orphan_edges_and_vertices`]
+    /// ♻️ Every edge/vertex that already existed when this job was planned. the orphan sweep of [`super::stitch_and_cleanup`]
     /// may free only what the job itself minted: a bare wire's edges carry no coedge at all, so a
     /// whole-arena orphan sweep would eat every live `Wire` handle's geometry as collateral.
     pub(super) protected_edges: HashSet<EdgeId>,
@@ -136,7 +138,7 @@ pub struct BooleanJob {
 }
 
 semio_framework_value::artifact_retire_leaf!(BooleanPhase);
-semio_framework_value::artifact_retire_struct!(BooleanJob {a,b,op,tol,result,cursor_a,cursor_b,apply_a,apply_b,classify_a,classify_b,units_done,units_total,phase,pre_existing_solids,protected_edges,protected_vertices,coincident_a,coincident_b,faces_a,faces_b,row,weld,pending_a,pending_b,pieces_a,pieces_b,selected,validation,reach});
+semio_framework_value::artifact_retire_struct!(BooleanJob {a,b,op,tol,sheet,result,cursor_a,cursor_b,apply_a,apply_b,classify_a,classify_b,units_done,units_total,phase,pre_existing_solids,protected_edges,protected_vertices,coincident_a,coincident_b,faces_a,faces_b,row,weld,pending_a,pending_b,pieces_a,pieces_b,selected,validation,reach});
 
 /// 🧱 The job's private working copy of `solid`, with every group of edge-adjacent coplanar planar facets (the triangles an
 /// OBJ or STL box imports as) merged into one polygon face ([`merge_coplanar_planar_faces`]), so no facet diagonal is imprinted.
@@ -179,10 +181,25 @@ impl BooleanJob {
     /// answered `missing handle: <digest>` for a node whose own parameters never moved
     /// (`📓️brep-boolean-input-lifetime-2026-09-15.md`).
     pub fn new(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+        Self::plan(body, (a, b), op, tol, false, rec)
+    }
+
+    /// 🍃️ [`BooleanJob::new`] for an open sheet `a` (its faces wrapped as a solid): [`BooleanOp::Intersect`] keeps the parts
+    /// inside or on the solid `b`, [`BooleanOp::Cut`] the parts outside it. The result wraps exactly the kept faces, unclosed.
+    pub(super) fn sheet(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+        for face in body.solid_faces(a) {
+            if let Some(surface) = body.faces.get(face).and_then(|face| body.surfaces.get(face.surface)).cloned() {
+                arrangement::ensure_boundary_pcurves(body, face, &surface, tol)?;
+            }
+        }
+        Self::plan(body, (a, b), op, tol, true, rec)
+    }
+
+    fn plan(body: &mut Body, (a, b): (SolidId, SolidId), op: BooleanOp, tol: f64, sheet: bool, rec: &mut OpRecorder) -> Result<Self, KernelError> {
         let pre_existing_solids: HashSet<SolidId> = body.solids.iter().map(|(id, _)| id).collect();
         let protected_edges: HashSet<EdgeId> = body.edges.iter().map(|(id, _)| id).collect();
         let protected_vertices: HashSet<VertexId> = body.vertices.iter().map(|(id, _)| id).collect();
-        let a = merged_operand(body, a, tol, rec)?;
+        let a = if sheet { copy_solid(body, a, rec)? } else { merged_operand(body, a, tol, rec)? };
         let b = merged_operand(body, b, tol, rec)?;
         let faces_a_all = body.solid_faces(a);
         let faces_b_all = body.solid_faces(b);
@@ -207,6 +224,7 @@ impl BooleanJob {
             b,
             op,
             tol,
+            sheet,
             pre_existing_solids,
             protected_edges,
             protected_vertices,
@@ -383,17 +401,17 @@ impl BooleanJob {
                         }
                     }
                     if self.classify_a >= self.pieces_a.len() {
-                        self.phase = BooleanPhase::ClassifyB;
+                        self.phase = if self.sheet { BooleanPhase::Stitch } else { BooleanPhase::ClassifyB };
                         continue;
                     }
                     let f = self.pieces_a[self.classify_a];
                     if let Some(&aligned) = self.coincident_a.get(&f) {
-                        if keep_coincident_boundary(self.op, aligned) {
+                        if if self.sheet { self.op == BooleanOp::Intersect } else { keep_coincident_boundary(self.op, aligned) } {
                             self.selected.push(f);
                         }
                     } else {
                         let class = classify_face_against_solid(body, f, self.b, self.tol)?;
-                        if keep_face(self.op, true, class) {
+                        if keep_face(self.op, true, class) && !(self.sheet && self.op == BooleanOp::Cut && class == PointClassification::OnBoundary) {
                             self.selected.push(f);
                         }
                     }
@@ -426,25 +444,15 @@ impl BooleanJob {
                         };
                         return Err(KernelError::Boolean(outcome));
                     }
-                    for &face in &self.selected {
-                        if let Some(surface) = body.faces.get(face).and_then(|f| body.surfaces.get(f.surface)).cloned() {
-                            arrangement::ensure_boundary_pcurves(body, face, &surface, self.tol)?;
-                        }
-                    }
-                    separate_contact_lumps(body, &self.selected, self.tol, rec);
-                    let selected_set: HashSet<FaceId> = self.selected.iter().copied().collect();
-                    let result = stitch_selected_faces(body, &self.selected, self.tol, rec)?;
-                    remove_solid_and_orphans(body, self.a, &selected_set, rec);
-                    remove_solid_and_orphans(body, self.b, &selected_set, rec);
-                    gc_orphan_edges_and_vertices(body, (&self.protected_edges, &self.protected_vertices), rec);
-                    let result = match merge_coplanar_planar_faces(body, result, self.tol, rec)? {
-                        Some(merged) => {
-                            remove_solid_and_orphans(body, result, &HashSet::new(), rec);
-                            merged
-                        }
-                        None => result,
-                    };
+                    let input = StitchInput { selected: self.selected.clone(), operands: [self.a, self.b], protected_edges: std::mem::take(&mut self.protected_edges), protected_vertices: std::mem::take(&mut self.protected_vertices), tol: self.tol, sheet: self.sheet };
+                    let result = stitch(body, input, rec)?;
                     self.result = Some(result);
+                    if self.sheet {
+                        self.phase = BooleanPhase::Complete;
+                        self.units_done += 1;
+                        spent += 1;
+                        continue;
+                    }
                     let reach = body.reachable_from(&[semio_framework_3d_brep_representation::topology::EntityRef::Solid(result)]);
                     let validation = BodyValidationJob::new(body);
                     self.reach = Some(reach);
@@ -491,7 +499,7 @@ impl BooleanJob {
     }
 }
 
-/// 🔀 Admits a boolean: runs the microsecond-cheap trivial/box fast paths in place and, when
+/// 🔀 Admits a boolean: drives the stepped screening ([`screen`]) in place and, when
 /// neither applies, hands back the general engine as a resumable [`BooleanJob`]. This is the
 /// entry point an interactive host drives; [`boolean_solid`] is the unbudgeted façade over it.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -502,15 +510,8 @@ pub fn boolean_job(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: 
     if a == b {
         return Err(KernelError::InvalidInput("boolean operands must be distinct solids".into()));
     }
-    let bb_a = solid_bounding_box(body, a)?;
-    let bb_b = solid_bounding_box(body, b)?;
-    if aabb_finite(&bb_a) && aabb_finite(&bb_b) {
-        if let Some(id) = trivial_topology_fast_path(body, a, b, (&bb_a, &bb_b), op, tol, rec)? {
-            return Ok(BooleanAdmission::Answered(id));
-        }
-        if let Some(id) = box_fast_path(body, a, b, (&bb_a, &bb_b), op, tol, rec)? {
-            return Ok(BooleanAdmission::Answered(id));
-        }
+    if let Some(id) = screen(body, a, b, op, tol, rec)? {
+        return Ok(BooleanAdmission::Answered(id));
     }
     Ok(BooleanAdmission::Job(BooleanJob::new(body, a, b, op, tol, rec)?))
 }

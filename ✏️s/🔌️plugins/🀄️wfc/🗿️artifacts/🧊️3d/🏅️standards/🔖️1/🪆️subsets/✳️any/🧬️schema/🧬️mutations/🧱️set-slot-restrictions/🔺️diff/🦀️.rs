@@ -1,39 +1,49 @@
-//! 🔺️ Sparse diff builder for `SetSlotRestrictions` — one patch per slot whose restriction really moves. Words packed
-//! for another slot or tile list are refused whole.
+//! 🔺️ Sparse diff builder for `SetSlotRestrictions` — one patch per slot whose restriction really moves, releasing a pin
+//! it excludes. A slot or tile that is gone is skipped and counted; a payload stored by position for another slot or tile
+//! list changes nothing.
 
-use crate::diff::{Wfc3dDiff, Wfc3dSlotPatch, Wfc3dSlotsDelta, Wfc3dSlotsModification};
+use crate::diff::{Wfc3dDiff, Wfc3dOptionalText, Wfc3dSlotPatch, Wfc3dSlotsDelta, Wfc3dSlotsModification};
 use crate::schema::snapshot::Wfc3dSnapshot;
-use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{slot_layout_digest, unpack_slot_words};
+use crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::{released_notice, Unreadable};
+use crate::standards::v1::subsets::any::schema::mutations::pin_slot::skipped_notice;
+use std::collections::HashSet;
 
 pub fn diff(payload: &super::SetSlotRestrictions, base: &Wfc3dSnapshot) -> protocol::MutationOutcome<Wfc3dDiff> {
-    let invariant = |reason: &str| protocol::MutationOutcome::error("mutation.invariant", reason.to_string(), Vec::<String>::new());
-    if payload.layout != slot_layout_digest(base) {
-        return protocol::MutationOutcome::error("mutation.target-missing", "The slots or tiles changed after these restrictions were packed.".to_string(), Vec::<String>::new());
-    }
-    let (Some(words), Some(sets)) = (unpack_slot_words(&payload.slots, base.slots.len()), super::unpack_tile_sets(&payload.tile_sets)) else {
-        return invariant("The restrictions do not hold one word per slot and whole tile sets.");
+    let mut pending = match payload.listed(base) {
+        Ok(listed) => listed,
+        Err(Unreadable::Layout) => return protocol::MutationOutcome::empty().warning("mutation.partial", "These restrictions were too many to name and are stored by position; slots or tiles were added or removed since, so none was applied. Solve or select again. / Diese Einschränkungen waren zu viele zum Benennen und sind nach Position gespeichert; seither wurden Slots oder Kacheln hinzugefügt oder entfernt, deshalb wurde keine übernommen. Erneut lösen oder auswählen.".to_string()),
+        Err(Unreadable::Payload) => return protocol::MutationOutcome::fatal("mutation.invariant", "The restrictions do not hold one whole tile set per named slot. / Die Einschränkungen enthalten nicht eine ganze Kachelmenge je benanntem Slot.".to_string(), Vec::<String>::new()),
     };
-    let mut listed = Vec::with_capacity(sets.len());
-    for set in &sets {
-        let Some(ids) = set.iter().map(|index| base.tiles.get(usize::from(*index)).map(|tile| tile.id.clone())).collect::<Option<Vec<_>>>() else {
-            return invariant("The restrictions name a tile the document does not have.");
-        };
-        listed.push(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::canonical_tile_ids(ids));
-    }
+    let total = pending.len();
+    let tiles: HashSet<&str> = base.tiles.iter().map(|tile| tile.id.as_str()).collect();
     let mut modified = Vec::new();
-    for (slot, word) in base.slots.iter().zip(words) {
-        if word == super::KEEP_RESTRICTION {
+    let mut released = Vec::new();
+    for slot in &base.slots {
+        if !pending.get(slot.id.as_str()).is_some_and(|tile_ids| tile_ids.iter().all(|tile| tiles.contains(tile.as_str()))) {
             continue;
         }
-        let Some(tile_ids) = listed.get(usize::from(word)) else {
-            return invariant("The restrictions name a tile set the operation does not carry.");
+        let Some(tile_ids) = pending.remove(slot.id.as_str()) else {
+            continue;
         };
-        if &slot.restricted_tile_ids != tile_ids {
-            modified.push(Wfc3dSlotsModification { id: slot.id.clone(), patch: Wfc3dSlotPatch { restricted_tile_ids: Some(tile_ids.clone()), ..Default::default() } });
+        if slot.restricted_tile_ids == tile_ids {
+            continue;
         }
+        let releases = !tile_ids.is_empty() && slot.pinned_tile_id.as_ref().is_some_and(|pin| !tile_ids.contains(pin));
+        if releases {
+            released.push(slot.id.as_str());
+        }
+        modified.push(Wfc3dSlotsModification { id: slot.id.clone(), patch: Wfc3dSlotPatch { restricted_tile_ids: Some(tile_ids), pinned_tile_id: releases.then_some(Wfc3dOptionalText { value: None }), ..Default::default() } });
     }
-    if modified.is_empty() {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every named slot already has that restriction.".to_string());
+    let unchanged = modified.is_empty();
+    let mut outcome = if unchanged { protocol::MutationOutcome::empty() } else { protocol::MutationOutcome::new(Wfc3dDiff { slots: Wfc3dSlotsDelta { modified, ..Default::default() }, ..Default::default() }) };
+    if !released.is_empty() {
+        outcome = outcome.absorb_messages([released_notice(released)]);
     }
-    protocol::MutationOutcome::new(Wfc3dDiff { slots: Wfc3dSlotsDelta { modified, ..Default::default() }, ..Default::default() })
+    if !pending.is_empty() {
+        outcome.absorb_messages([skipped_notice(pending.into_keys(), total)])
+    } else if unchanged {
+        outcome.warning("mutation.no-op", "Every named slot already has that restriction.".to_string())
+    } else {
+        outcome
+    }
 }

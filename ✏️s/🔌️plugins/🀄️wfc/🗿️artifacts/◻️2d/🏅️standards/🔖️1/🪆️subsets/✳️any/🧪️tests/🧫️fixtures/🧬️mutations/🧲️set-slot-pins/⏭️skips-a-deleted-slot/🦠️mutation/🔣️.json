@@ -1,0 +1,13 @@
+{
+  "SetSlotPins": {
+    "slots": [
+      "slot-a",
+      "slot-z"
+    ],
+    "tiles": [
+      "tile-roof"
+    ],
+    "pins": "AAAAAA==",
+    "layout": ""
+  }
+}

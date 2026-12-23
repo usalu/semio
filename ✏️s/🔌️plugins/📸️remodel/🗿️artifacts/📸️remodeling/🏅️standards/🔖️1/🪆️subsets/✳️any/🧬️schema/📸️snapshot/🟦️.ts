@@ -243,6 +243,7 @@ export interface WatertightReportSnapshot {
   isClosed: boolean;
   isTwoManifold: boolean;
   isWatertight: boolean;
+  filledAreaShare?: Binary32 | null;
 }
 
 export interface RemodelingMesh {
@@ -274,7 +275,7 @@ export interface MotionTrackSummary {
   id: string;
   length: number;
   class: TrackClass;
-  meanSpeedMS: Binary32;
+  meanSpeed: Binary32;
 }
 
 export interface GeoProducts {
@@ -348,6 +349,8 @@ export interface FieldSpec {
   dflt: () => unknown;
   /** 🔣 `#[serde(default)]` on this field alone (the container itself is not `default`). */
   jsonOptional?: boolean;
+  /** 🫥 `#[serde(skip_serializing_if = "Option::is_none")]` — the key is absent while the value is `null`. */
+  omittedWhenNone?: boolean;
   /** 🗣️ DSL key when the record's own `DslField` impl does not use the kebab rename. */
   dslKey?: string;
 }
@@ -533,7 +536,7 @@ export const DENSE_PARAMS_SPEC: RecordSpec = {
     f("window_radius_px", uint, () => 3),
     f("min_view_consistency", uint, () => 3),
     f("confidence_threshold", f32, () => 0.5),
-    f("max_points", uint, () => 500000),
+    f("max_points", uint, () => 100000),
   ],
 };
 
@@ -615,6 +618,7 @@ export const WATERTIGHT_REPORT_SPEC: RecordSpec = {
     f("is_closed", bool, () => false),
     f("is_two_manifold", bool, () => false),
     f("is_watertight", bool, () => false),
+    f("filled_area_share", opt(f32), () => null, { omittedWhenNone: true }),
   ],
 };
 
@@ -662,7 +666,7 @@ export const CAMERA_TRAJECTORY_SPEC: RecordSpec = {
 export const MOTION_TRACK_SUMMARY_SPEC: RecordSpec = {
   title: "MotionTrackSummary",
   serdeDefault: true,
-  fields: [f("id", text, () => ""), f("length", uint, () => 0), f("class", { k: "enum", of: TRACK_CLASSES }, () => "static"), f("mean_speed_m_s", f32, () => 0)],
+  fields: [f("id", text, () => ""), f("length", uint, () => 0), f("class", { k: "enum", of: TRACK_CLASSES }, () => "static"), f("mean_speed", f32, () => 0)],
 };
 
 export const GEO_PRODUCTS_SPEC: RecordSpec = {
@@ -818,10 +822,10 @@ export function decodeRecord(value: unknown, spec: RecordSpec, path: string): Re
   const out: Record<string, unknown> = {};
   for (const field of spec.fields) {
     const key = camelOf(field.name);
-    if (!(key in source)) {
+    if (!(key in source) && !field.omittedWhenNone) {
       fail(`${path}.${key}`, `missing required key for ${spec.title}`);
     }
-    out[key] = decodeValue(source[key], field.spec, `${path}.${key}`);
+    out[key] = key in source ? decodeValue(source[key], field.spec, `${path}.${key}`) : null;
   }
   return out;
 }

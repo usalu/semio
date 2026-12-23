@@ -49,6 +49,7 @@ semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-ply = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
@@ -61,6 +62,8 @@ semio-ui-contract = { workspace = true }
 semio-ui-scene = { workspace = true }
 
 [dev-dependencies]
+# 🔮 Test-only PNG ORACLE: the third-party `image` crate reads and writes the terrain height map.
+image = { version = "0.25", default-features = false, features = ["png"] }
 semio-os-store-test-support = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

@@ -142,6 +142,8 @@ pub struct PointerModifiers {
     pub meta: bool,
     /// ⌨️ Whether the key event this snapshot rides on is the OS auto-repeat of a held key; always `false` on pointer events.
     pub repeat: bool,
+    /// 🔢️ The digit or bracket of the pressed physical key, for chords a layout types another symbol on; `None` on pointer events.
+    pub physical: Option<char>,
 }
 
 impl PointerModifiers {

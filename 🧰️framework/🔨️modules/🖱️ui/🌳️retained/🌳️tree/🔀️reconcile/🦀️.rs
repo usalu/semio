@@ -51,7 +51,7 @@ pub use semio_ui_retained_tree_reveal_grace::UiRevealGrace;
 mod record_routing_and_actions;
 use record_routing_and_actions::{
     contract_label, drop_overlay, icon_name, input_kind, layout_routing_flags, menu_ref,
-    merge_scene_lanes, optional_contract_label, receive_manifest, record_action, record_action_or_inert,
+    merge_scene_lanes, optional_contract_label, receive_manifest, receive_paint, record_action, record_action_or_inert,
     record_consumes_subtree, record_intent_bindings, record_presence, row_activation,
     row_verb_action, stack_metrics, surface_kind, surface_plugin_id,
 };

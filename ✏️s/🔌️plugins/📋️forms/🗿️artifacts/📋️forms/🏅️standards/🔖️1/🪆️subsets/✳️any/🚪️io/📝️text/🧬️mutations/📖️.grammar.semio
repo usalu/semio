@@ -1,42 +1,34 @@
 dialect grammar
 grammar forms.forms.op
 extension forms
-use family-scene
 start mutation
 
-# Real grammar for `FormMutation`'s hand-rolled `OpText`
-# (🚪️io/📝️text/🧬️mutations/🦀️.rs's `print_forms_mutation`/`parse_forms_mutation`,
-# lines 135-167 — file's own doc comment, line 3-4: "one keyword per semantic verb, grammar
-# `keyword key1=value1 key2=value2 ...`") — 10 real verbs (create-step/delete-step/reorder-step/
-# rename-step/change-step-description/create-block/delete-block/move-block-to-step/replace-block/
-# change-form-title). This REPLACES the stale, cross-plugin copy-pasted "canvas layer" template
-# (`add-layer`/`set-stroke`/`move-layer`/`set-fill`) this file previously carried — the real
-# `FormMutation` enum's wire verbs are completely disjoint (forms is a step/block wizard, not a
-# layered canvas).
-mutation = commit-response | discard-response | create-step | delete-step | reorder-step | rename-step | change-step-description | create-block | delete-block | move-block-to-step | replace-block | change-form-title
+# One line per `FormMutation` (🚪️io/📝️text/🧬️mutations/🦀️.rs): the verb, then one field per member of the event's JSON
+# projection in kebab case. A value is a JSON literal; octets are b"hex". Line breaks inside text are JSON escapes.
 
-create-step = "create-step" SP "step=" step SP "index=" opt-usize
-delete-step = "delete-step" SP "id=" text
-reorder-step = "reorder-step" SP "id=" text SP "to-index=" usize
-rename-step = "rename-step" SP "id=" text SP "new-title=" text
-change-step-description = "change-step-description" SP "id=" text SP "new-description=" opt-text
-create-block = "create-block" SP "step-id=" text SP "block=" block SP "index=" opt-usize
-delete-block = "delete-block" SP "step-id=" text SP "id=" text
-move-block-to-step = "move-block-to-step" SP "step-id=" text SP "block-id=" text SP "to-step-id=" text SP "index=" usize
-replace-block = "replace-block" SP "step-id=" text SP "block=" block
-change-form-title = "change-form-title" SP "new-title=" opt-text
+mutation = create-step | delete-step | reorder-step | rename-step | change-step-description | create-block | delete-block | move-block-to-step | replace-block | change-block-field | change-form-title | commit-response | discard-response | change-step-condition | change-form-setting
 
-# `step`/`block` are whole `FormStep`/`FormQuestion` values, JSON-serialized then quoted
-# (`enc_step`/`enc_block`, lines 120-131) — a quoted JSON string, not a nested record grammar.
-# `text` is any other quoted-string scalar (`enc_str`/`dec_str`, lines 23-43, backslash/quote
-# escaped — the ONLY value kind allowed to contain a raw space, per `tokenize_args`, lines 78-114).
-step = quoted-text
-block = quoted-text
-text = quoted-text
-opt-text = "-" | quoted-text
-usize = OCTET+
-opt-usize = "-" | usize
-quoted-text = DQUOTE OCTET* DQUOTE
+create-step = "create-step" "step" "=" object "index" "=" count-or-null
+delete-step = "delete-step" "id" "=" TEXT
+reorder-step = "reorder-step" "id" "=" TEXT "before-id" "=" text-or-null
+rename-step = "rename-step" "id" "=" TEXT "new-title" "=" TEXT ( "expected" "=" TEXT )?
+change-step-description = "change-step-description" "id" "=" TEXT "new-description" "=" text-or-null ( "expected" "=" object )?
+create-block = "create-block" "step-id" "=" TEXT "block" "=" object "index" "=" count-or-null
+delete-block = "delete-block" "step-id" "=" TEXT "id" "=" TEXT
+move-block-to-step = "move-block-to-step" "step-id" "=" TEXT "block-id" "=" TEXT "to-step-id" "=" TEXT "before-id" "=" text-or-null
+replace-block = "replace-block" "step-id" "=" TEXT "block" "=" object ( "expected" "=" object )?
+change-block-field = "change-block-field" "block-id" "=" TEXT "field" "=" TEXT "value" "=" value ( "expected" "=" object )?
+change-form-title = "change-form-title" "new-title" "=" text-or-null ( "expected" "=" object )?
+commit-response = "commit-response" "response" "=" object "index" "=" count-or-null ( "restore" "=" boolean )?
+discard-response = "discard-response" "id" "=" TEXT
+change-step-condition = "change-step-condition" "id" "=" TEXT "new-condition" "=" object-or-null ( "expected" "=" object )?
+change-form-setting = "change-form-setting" "setting" "=" TEXT "value" "=" value ( "expected" "=" object )?
 
-commit-response = "commit-response" SP "response=" quoted-text SP "index=" opt-usize
-discard-response = "discard-response" SP "id=" text
+boolean = "true" | "false"
+value = "null" | "true" | "false" | INT | FLOAT | TEXT | octets | array | object
+text-or-null = "null" | TEXT
+count-or-null = "null" | INT
+object-or-null = "null" | object
+octets = "b" TEXT
+array = "[" ( value ( "," value )* )? "]"
+object = "{" ( TEXT ":" value ( "," TEXT ":" value )* )? "}"

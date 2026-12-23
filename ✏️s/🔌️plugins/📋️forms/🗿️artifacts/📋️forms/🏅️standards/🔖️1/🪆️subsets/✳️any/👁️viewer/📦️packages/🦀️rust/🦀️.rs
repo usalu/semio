@@ -3,10 +3,11 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
-pub use semio_s_artifact_forms_forms_snapshot::{FormsSnapshot, FormQuestion, FormStep, FORMS_DIALECT, FORMS_DOCUMENT_SCHEMA, forms_steps, forms_snapshot_with_state, forms_genesis_child_pack};
+pub use semio_s_artifact_forms_forms_snapshot::{FormsSnapshot, FormExpr, FormQuestion, FormStep, FORMS_DIALECT, FORMS_DOCUMENT_SCHEMA, forms_steps, forms_snapshot_with_state, forms_genesis_child_pack};
 pub use semio_s_artifact_forms_forms_snapshot::standards;
 pub use semio_s_artifact_forms_forms_config::forms_config;
 pub use semio_s_artifact_forms_forms_diff::question_extensions;
+pub use semio_s_artifact_forms_forms_diff::answering;
 pub use semio_s_artifact_forms_forms_mutations::op;
 pub mod schema { pub use semio_s_artifact_forms_forms_schema::schema::*; }
 

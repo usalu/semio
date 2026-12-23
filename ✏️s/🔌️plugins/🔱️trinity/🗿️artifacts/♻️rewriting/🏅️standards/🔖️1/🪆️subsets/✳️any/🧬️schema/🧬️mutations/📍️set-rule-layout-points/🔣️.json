@@ -7,7 +7,7 @@
   "aggregateVariant": "SetRuleLayoutPoints",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": "set-rule-layout-points",
-  "binaryTag": 8,
+  "binaryTag": 19,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",
   "outcomeClasses": [

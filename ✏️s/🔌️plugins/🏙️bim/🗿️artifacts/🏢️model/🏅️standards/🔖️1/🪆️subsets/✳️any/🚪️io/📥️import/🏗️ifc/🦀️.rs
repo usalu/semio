@@ -256,51 +256,11 @@ fn refused(name: &str, message: String) -> IoError {
     IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("{name}: {message}")))
 }
 
-/// 🏗️ The IFC 2x3 deserializer of the BIM model.
-pub struct Ifc2x3IntoModel;
 
-impl Deserializer<ModelSnapshot> for Ifc2x3IntoModel {
-    const FROM: Dialect = IFC_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Semantic;
-
-    async fn sniff(payload: &IoPayload) -> Confidence {
-        let head = head_of(payload);
-        if head.starts_with("ISO-10303-21") && head.contains("IFC2X3") {
-            Confidence::High
-        } else {
-            Confidence::None
-        }
-    }
-
-    async fn deserialize(payload: &IoPayload, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<ModelSnapshot> {
-        let _ = control;
-        let (model, notes) = import_ifc2x3(bytes_of(payload)).map_err(|message| refused("Ifc2x3IntoModel", message))?;
-        Ok(IoOutcome { value: model, diagnostics: diagnostics_of(notes) })
-    }
-}
-
-/// 🏗️ The IFC4 deserializer of the BIM model.
-pub struct Ifc4IntoModel;
-
-impl Deserializer<ModelSnapshot> for Ifc4IntoModel {
-    const FROM: Dialect = IFC4_DIALECT;
-    const FIDELITY: IoFidelity = IoFidelity::Semantic;
-
-    async fn sniff(payload: &IoPayload) -> Confidence {
-        let head = head_of(payload);
-        if head.starts_with("ISO-10303-21") && head.contains("'IFC4'") {
-            Confidence::High
-        } else {
-            Confidence::None
-        }
-    }
-
-    async fn deserialize(payload: &IoPayload, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<ModelSnapshot> {
-        let _ = control;
-        let (model, notes) = import_ifc4(bytes_of(payload)).map_err(|message| refused("Ifc4IntoModel", message))?;
-        Ok(IoOutcome { value: model, diagnostics: diagnostics_of(notes) })
-    }
-}
 //#endregion 🔖️Deserializer
 
+#[path = "../../📥️import/🧩️deserializers/🗿️artifacts/🏗️ifc/🔖️2x3/✳️any/🦀️.rs"]
+pub mod deserializer_ifc2x3;
 
+#[path = "../../📥️import/🧩️deserializers/🗿️artifacts/🏗️ifc/🔖️4/✳️any/🦀️.rs"]
+pub mod deserializer_ifc4;

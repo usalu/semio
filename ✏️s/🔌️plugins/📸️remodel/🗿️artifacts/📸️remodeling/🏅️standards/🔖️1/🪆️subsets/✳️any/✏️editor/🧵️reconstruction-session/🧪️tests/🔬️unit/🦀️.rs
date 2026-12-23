@@ -106,7 +106,7 @@ fn fixture_budget(document: &str) -> StepBudget {
 
 fn view_to_turn(view: JobOutcomeView<'_>) -> Turn {
     match view {
-        JobOutcomeView::PreviewReady { payload, .. } => Turn::Tick(ToolRunTick::decode(payload.single_page().expect("a tick is one payload page")).expect("tick decodes")),
+        JobOutcomeView::PreviewReady { payload, .. } => Turn::Tick(ToolRunTick::decode(&(0..payload.page_count()).filter_map(|index| payload.page(index)).flatten().copied().collect::<Vec<u8>>()).expect("tick decodes")),
         JobOutcomeView::CheckpointReady { state, .. } => Turn::Checkpoint(state.single_page().expect("checkpoint page").to_vec()),
         JobOutcomeView::Complete { .. } => Turn::Complete,
         JobOutcomeView::Fault { .. } => Turn::Fault,
@@ -117,6 +117,23 @@ fn view_to_turn(view: JobOutcomeView<'_>) -> Turn {
 
 
 const SOURCE_STOCK: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1_000_000_000, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: 1_000_000_000, maximum_release_bytes: 1_000_000_000, maximum_depth: 128 };
+
+/// 🏠️ The bytes a served application issues one turn (`ORIGINAL_SELF_ISSUED_GRANT` of the actor's retained turn).
+const HOST_TURN_BYTES: usize = 64 << 20;
+
+/// 🪙️ A close turn funds what the job quotes, up to the host's turn: one backing buffer is freed whole, in one step, and a turn that grants less than it never admits it.
+fn close_turn(job: &impl InteractiveJob) -> RetainedCloneGrant {
+    let fund = |quoted: Result<usize, ValueError>| quoted.expect("close demand").clamp(FUNDED_GRANT.maximum_release_bytes, HOST_TURN_BYTES);
+    let copy = fund(job.next_close_copy_byte_demand());
+    RetainedCloneGrant { maximum_copy_bytes: copy, maximum_capacity_bytes: fund(job.next_close_capacity_byte_demand(copy)), maximum_release_bytes: fund(job.next_close_release_byte_demand()), ..FUNDED_GRANT }
+}
+
+/// 🩺️ What a stalled close asks of its next turn, beside the grant it is offered.
+fn close_waits_for(job: &impl InteractiveJob) -> String {
+    let copy = job.next_close_copy_byte_demand();
+    let capacity = copy.as_ref().ok().map(|copy| job.next_close_capacity_byte_demand(*copy));
+    format!("demands copy {copy:?}, capacity {capacity:?}, release {:?}, depth {:?}; a turn grants {:?}", job.next_close_release_byte_demand(), job.next_close_depth_demand(), close_turn(job))
+}
 
 struct RunDriver {
     caller: Option<OriginalJobFixtureCaller>,
@@ -145,13 +162,13 @@ impl RunDriver {
         assert!(began, "original caller funded close admission");
         let mut stalled = 0;
         for _ in 0..10_000_000 {
-            let step = self.caller.as_mut().expect("original caller").refreshed_turn(FUNDED_GRANT, |cx| job.close_step(cx)).expect("funded job close");
+            let step = self.caller.as_mut().expect("original caller").refreshed_turn(close_turn(job), |cx| job.close_step(cx)).expect("funded job close");
             if matches!(step, InteractiveJobCloseStep::Complete { .. }) {
                 assert!(job.terminal_is_empty(), "closed job has no retained owner");
                 return;
             }
             stalled = if step.progress() == RetainedCloneProgress::default() { stalled + 1 } else { 0 };
-            assert!(stalled < 4_096, "original job retirement stalled before reporting Complete");
+            assert!(stalled < 4_096, "original job retirement stalled before reporting Complete: {}", close_waits_for(job));
         }
         panic!("job did not close");
     }
@@ -475,6 +492,17 @@ fn the_run_definition_matches_its_source_of_record_table() {
     assert_eq!(table["checkpoint"]["bytes"], ReconstructionRunCheckpoint::BYTES);
 }
 
+/// ⚖️ LAW: a trace row has no arguments, and none of the reasons it may carry shows a placeholder or a bracket for it.
+#[test]
+fn every_traced_reason_reads_complete_without_arguments() {
+    for reason in RECONSTRUCTION_TRACED_REASONS {
+        for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+            let text = semio_framework_tool_run::tool_run_format(reason.template().resolve(semio_ui_locale::Terminology::Native, locale), |_| None);
+            assert!(!text.is_empty() && !text.contains(['{', '}', '[', ']']), "{reason:?} {locale:?}: {text}");
+        }
+    }
+}
+
 #[test]
 fn the_checkpoint_round_trips_its_little_endian_layout_and_refuses_other_lengths() {
     let mut inputs = RemodelingContentDigest::default();
@@ -498,6 +526,30 @@ fn step_kind_id(kind: ToolRunStepKind) -> &'static str {
 
 fn fresh_run(document: Arc<RemodelingSnapshot>) -> ReconstructionRunJob {
     ReconstructionRunJob::new(identity(), document, None, 0)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_surface_without_triangles_is_a_problem_of_the_run_and_not_a_plain_success() {
+    let mut job = fresh_run(imported_document("checker").await);
+    job.observations.push(semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::EngineObservation::MeshExtracted { vertices: 0, triangles: 0 });
+    job.observe();
+    assert!(job.mesh_empty, "an empty surface is remembered until the run settles");
+    for reason in [ReconstructionRunReason::MeshEmpty, ReconstructionRunReason::ResultWithoutMesh] {
+        assert_ne!(reason.verdict(), ReconstructionRunReason::ResultReady.verdict(), "{} must not read as success", reason.id());
+    }
+    job.finish();
+    assert!(matches!(job.owed.back(), Some(Owed::Fault)) && !job.owed.iter().any(|owed| matches!(owed, Owed::Complete)), "a run without a mesh never completes");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_single_photo_fails_with_a_reason_that_names_the_frame_count() {
+    let mut document = Arc::unwrap_or_clone(imported_document("checker").await);
+    document.streams[0].frames.truncate(1);
+    let mut job = fresh_run(Arc::new(document));
+    let mirror = run_to_end(&mut job, whole_turns());
+    assert!(mirror.faulted);
+    let (_, reason, args) = mirror.steps.last().expect("a last step");
+    assert_eq!((*reason, args.as_slice()), (ReconstructionRunReason::TooFewFrames.code(), &[1u64][..]));
 }
 
 #[test]
@@ -562,7 +614,7 @@ async fn ingest_binds_the_source_calibration_and_keeps_duplicate_frame_indices_d
         if let Some(verdict) = job.ingest().expect("ingest step") {
             verdicts.push(verdict);
         }
-        if job.scene.is_none() {
+        if !job.ingesting() {
             break;
         }
     }
@@ -574,11 +626,11 @@ async fn ingest_binds_the_source_calibration_and_keeps_duplicate_frame_indices_d
     assert_eq!((left.image.width, left.image.height, left.capture.stream, left.timestamp_ms), (16, 16, 0, 0.0));
     let right_intrinsics = right.capture.intrinsics.expect("right calibration");
     let left_intrinsics = left.capture.intrinsics.expect("left calibration");
-    assert_eq!([right_intrinsics.fx, right_intrinsics.fy, right_intrinsics.cx, right_intrinsics.cy, right_intrinsics.skew], [9.0, 10.5, 8.25, 3.25, -0.25]);
+    assert_eq!([right_intrinsics.fx, right_intrinsics.fy, right_intrinsics.cx, right_intrinsics.cy, right_intrinsics.skew], [9.0, 10.5, 8.0, 3.0, -0.25]);
     let scale = 16.0 / 24.0;
-    assert_eq!([left_intrinsics.fx, left_intrinsics.fy, left_intrinsics.cx, left_intrinsics.cy, left_intrinsics.skew], [25.0 * scale, 22.0 * scale, 11.5 * scale - 0.5, 13.5 * scale - 0.5, 0.25 * scale]);
-    assert_eq!(right_intrinsics.project([0.0, 0.0, 1.0]), Some([8.25, 3.25]));
-    assert_eq!(left_intrinsics.project([0.0, 0.0, 1.0]), Some([11.5 * scale - 0.5, 13.5 * scale - 0.5]));
+    assert_eq!([left_intrinsics.fx, left_intrinsics.fy, left_intrinsics.cx, left_intrinsics.cy, left_intrinsics.skew], [25.0 * scale, 22.0 * scale, 11.0 * scale - 0.5, 13.0 * scale - 0.5, 0.25 * scale]);
+    assert_eq!(right_intrinsics.project([0.0, 0.0, 1.0]), Some([8.0, 3.0]));
+    assert_eq!(left_intrinsics.project([0.0, 0.0, 1.0]), Some([11.0 * scale - 0.5, 13.0 * scale - 0.5]));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -614,7 +666,7 @@ async fn the_run_matches_the_language_neutral_fixture() {
         let commits = mirror.ops.iter().filter(|op| matches!(op, RemodelingMutation::CommitReconstruction(_))).count() as u64;
         assert_eq!(appends, case["appendContentOps"].as_u64().expect("appends"), "{document}: append-content ops");
         assert_eq!(commits, case["commitReconstructionOps"].as_u64().expect("commits"), "{document}: commit ops");
-        assert!(mirror.ops.iter().all(|op| matches!(op, RemodelingMutation::AppendContent(_) | RemodelingMutation::CommitReconstruction(_))), "{document}: a run only appends content and commits the result");
+        assert!(mirror.ops.iter().all(|op| matches!(op, RemodelingMutation::AppendContent(_) | RemodelingMutation::ReplaceSparse(_) | RemodelingMutation::ReplaceTrajectory(_) | RemodelingMutation::ReplaceDense(_) | RemodelingMutation::CommitReconstruction(_))), "{document}: a run only appends content, shows its provisional view and dense cloud and commits the result");
         assert!(commits == 0 || matches!(mirror.ops.last(), Some(RemodelingMutation::CommitReconstruction(_))), "{document}: the commit is the last provisional op");
         if let Some(RemodelingMutation::CommitReconstruction(commit)) = mirror.ops.last() {
             let expected = case["registeredFrameRatio"].as_f64().expect("registered frame ratio");
@@ -749,10 +801,10 @@ async fn a_silent_ingest_advance_spends_its_original_work_unit() {
     job.owed.clear();
     let mut driver = RunDriver::new(never);
     for _ in 0..4096 {
-        if job.scene.is_none() { break; }
+        if !job.ingesting() { break; }
         assert!(step_once(&mut job, budget(law["fuelPerStep"].as_u64().unwrap(), u64::MAX), &mut driver).is_none());
     }
-    assert!(job.scene.is_none(), "the silent ingest unit ran");
+    assert!(!job.ingesting(), "the silent ingest unit ran");
     assert_eq!(job.decisions, law["expectedDecisions"].as_u64().unwrap());
     assert_eq!(format!("{:?}", job.engine.as_ref().unwrap().stage()), law["expectedEngineStage"].as_str().unwrap(), "one funded silent unit cannot also run the engine");
     driver.close_job(&mut job);
@@ -763,9 +815,9 @@ async fn a_single_unit_of_fuel_preserves_visible_evidence() {
     let law = &fixture()["fuel"];
     let mut job = fresh_run(imported_document(law["document"].as_str().expect("document")).await);
     let mirror = run_to_end(&mut job, budget(law["fuelPerStep"].as_u64().expect("fuel"), u64::MAX));
-    assert!(mirror.completed);
     assert_eq!(mirror.evidence_ticks, mirror.ticks, "every tick of a single-unit step shows at least one trace record, step or provisional op");
     let whole = run_to_end(&mut fresh_run(imported_document(law["document"].as_str().expect("document")).await), whole_turns());
+    assert_eq!((mirror.completed, mirror.faulted), (whole.completed, whole.faulted), "slicing by fuel never changes how the run ends");
     assert_eq!(mirror.verdicts, whole.verdicts, "slicing by fuel never changes the decisions");
     assert_eq!(mirror.ops, whole.ops, "slicing by fuel never changes the provisional result");
 }
@@ -840,6 +892,33 @@ async fn the_revalidate_job_keeps_the_result_on_an_unchanged_head_and_withdraws_
     }
 }
 
+/// 🌫️ The Model window fills during the dense stage, and everything it shows last lies where the published result lies.
+#[semio_framework_async_macros::async_test]
+async fn the_preview_fills_with_dense_points_in_the_frame_of_the_result() {
+    let document = imported_document("orbit-short").await;
+    let mirror = run_to_end(&mut fresh_run(Arc::clone(&document)), whole_turns());
+    let mut current = (*document).clone();
+    for op in &mirror.ops {
+        current = semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&current, op).expect("provisional op applies");
+    }
+    let triples = |values: Vec<f32>| values.chunks_exact(3).map(|point| [point[0], point[1], point[2]]).collect::<Vec<_>>();
+    let near = |point: &[f32; 3], cloud: &[[f32; 3]], tolerance: f32| cloud.iter().any(|other| (0..3).map(|axis| (point[axis] - other[axis]).powi(2)).sum::<f32>() <= tolerance * tolerance);
+    let shown: Vec<Vec<[f32; 3]>> = mirror.ops.iter().filter_map(|op| match op { RemodelingMutation::ReplaceDense(dense) => dense.dense.as_ref().map(|cloud| triples(cloud.positions.to_f32_vec())).filter(|points| !points.is_empty()), _ => None }).collect();
+    assert!(shown.len() >= 2 && shown.windows(2).all(|pair| pair[1].len() >= pair[0].len()), "the dense preview grows: {:?}", shown.iter().map(Vec::len).collect::<Vec<_>>());
+    let last = shown.last().expect("a dense preview");
+    assert!(!last.is_empty() && last.len() <= 8_192);
+    let dense = triples(current.results.dense.as_ref().expect("dense cloud").positions.to_f32_vec_from(&current.durable_artifacts));
+    let close = last.iter().step_by(last.len().div_ceil(200).max(1)).filter(|point| near(point, &dense, 0.1)).count();
+    assert!(close * 10 >= last.len().min(200) * 7, "{close} preview points lie on the published cloud");
+    assert_eq!(mirror.counter(ReconstructionRunCounter::DensePoints), dense.len() as u64);
+    let sparse = triples(current.results.sparse.as_ref().expect("sparse cloud").points.to_f32_vec_from(&current.durable_artifacts));
+    let preview = mirror.ops.iter().rev().find_map(|op| match op { RemodelingMutation::ReplaceSparse(sparse) => sparse.sparse.as_ref().map(|cloud| triples(cloud.points.to_f32_vec())).filter(|points| !points.is_empty()), _ => None }).expect("a sparse preview");
+    assert!(preview.len() == sparse.len() && preview.iter().all(|point| near(point, &sparse, 1e-4)), "the sparse preview is the published sparse cloud: {} of {}", preview.len(), sparse.len());
+    let published = &current.results.trajectory.as_ref().expect("trajectory").poses;
+    let path = mirror.ops.iter().rev().find_map(|op| match op { RemodelingMutation::ReplaceTrajectory(path) => path.trajectory.as_ref(), _ => None }).expect("a path preview");
+    assert!(path.poses.iter().all(|pose| published.iter().any(|other| other.camera_id == pose.camera_id && (0..3).all(|axis| (other.translation[axis] - pose.translation[axis]).abs() < 1e-4))), "the previewed cameras are the published ones");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn the_provisional_result_applies_onto_its_base_and_its_inverse_restores_the_base() {
     let document = imported_document("orbit-short").await;
@@ -852,7 +931,11 @@ async fn the_provisional_result_applies_onto_its_base_and_its_inverse_restores_t
         inverses.push(semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::inverse_remodeling_mutation(&current, op).expect("valid retained mutation inverse fixture"));
         current = semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&current, op).expect("provisional op applies");
     }
+    assert!(mirror.ops.iter().any(|op| matches!(op, RemodelingMutation::ReplaceSparse(_))) && mirror.ops.iter().any(|op| matches!(op, RemodelingMutation::ReplaceTrajectory(_))), "the run publishes its sparse cloud and camera path before the result");
     assert_ne!(current.results.mesh.source, MeshSource::Placeholder, "the committed result replaces the placeholder mesh");
+    let cloud = current.results.sparse.as_ref().expect("sparse cloud");
+    let colours = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::sparse_cloud_colours(&current).expect("a colour per sparse point");
+    assert_eq!(colours.len(), cloud.points.to_f32_vec_from(&current.durable_artifacts).len());
     assert!(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh(&current.durable_artifacts, &current.results.mesh.mesh).is_some(), "the committed mesh handle resolves from the appended content");
     for steps in inverses.into_iter().rev() {
         for step in steps {
@@ -863,7 +946,7 @@ async fn the_provisional_result_applies_onto_its_base_and_its_inverse_restores_t
 }
 
 #[semio_framework_async_macros::async_test]
-async fn an_enabled_motion_stage_adds_only_its_tracks_to_the_same_reconstruction() {
+async fn an_enabled_motion_stage_adds_only_its_tracks_and_paths_to_the_same_reconstruction() {
     let law = &fixture()["motion"];
     let document = imported_document(law["document"].as_str().expect("motion example")).await;
     let params = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MotionParams { enabled: true, ..document.params.motion.clone() };
@@ -872,7 +955,22 @@ async fn an_enabled_motion_stage_adds_only_its_tracks_to_the_same_reconstruction
     let with = run_to_end(&mut fresh_run(Arc::clone(&enabled)), budget(64, u64::MAX));
     assert!(with.completed);
     let (last, rest) = with.ops.split_last().expect("provisional ops");
-    assert_eq!(rest, without.ops.as_slice(), "the motion stage changes nothing else the run publishes");
+    let paths = |op: &&RemodelingMutation| matches!(op, RemodelingMutation::AppendContent(append) if append.mime.as_deref() == Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::MOTION_PATHS_MIME));
+    assert!(rest.iter().any(|op| paths(&op)) && !without.ops.iter().any(|op| paths(&op)), "a moving run publishes the paths of its tracks");
+    let mut bound = 0;
+    let others: Vec<RemodelingMutation> = rest.iter().filter(|op| !paths(op)).cloned().map(|mut op| {
+        if let RemodelingMutation::CommitReconstruction(commit) = &mut op {
+            let before = commit.assets.len();
+            commit.assets.retain(|asset| asset.id != semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::MOTION_PATHS_ASSET_ID);
+            bound += before - commit.assets.len();
+        }
+        op
+    }).collect();
+    assert_eq!(bound, 1, "the finalizing operation binds the paths once");
+    for (index, (moving, still)) in others.iter().zip(&without.ops).enumerate() {
+        assert!(moving == still, "beside its tracks and their paths the motion stage changes nothing the run publishes, but operation {index} is {:.600} with motion and {:.600} without", format!("{moving:?}"), format!("{still:?}"));
+    }
+    assert_eq!(others.len(), without.ops.len(), "beside its tracks and their paths the motion stage publishes no further operation");
     assert!(matches!(last, RemodelingMutation::ReplaceTracks(replace) if !replace.tracks.is_empty() && replace.tracks.len() <= params.max_tracks as usize && replace.tracks.iter().all(|track| track.length >= params.min_track_length_frames)), "{last:?}");
     let reported = |mirror: &Mirror, reason: ReconstructionRunReason| mirror.steps.iter().filter(|(_, code, _)| *code == reason.code()).count() as u64;
     assert_eq!(reported(&with, ReconstructionRunReason::MotionFrameTracked), with.counter(ReconstructionRunCounter::FramesAccepted), "every frame reports its tracked points");
@@ -966,6 +1064,38 @@ async fn print_run_fixture_cases() {
     }
 }
 
+/// 🧹️ Closes a run as soon as it shows each stage, and once more after it ended.
+#[semio_framework_async_macros::async_test]
+async fn a_run_closes_after_every_stage_and_after_completion() {
+    let document = imported_document("checker").await;
+    for boundary in (0..=ReconstructionRunStage::Products.index()).map(Some).chain([None]) {
+        let mut job = fresh_run(Arc::clone(&document));
+        let mut driver = RunDriver::new(never);
+        let mut mirror = Mirror::default();
+        loop {
+            match turn(&mut job, whole_turns(), &mut driver) {
+                Turn::Tick(tick) => {
+                    mirror.fold(tick);
+                    if boundary.is_some_and(|stage| mirror.stages.last().is_some_and(|seen| *seen >= stage)) { break; }
+                }
+                Turn::Complete | Turn::Fault => break,
+                Turn::Checkpoint(_) | Turn::Yield => {}
+                Turn::Cancelled => panic!("the run was cancelled by nobody"),
+            }
+        }
+        println!("[close] boundary {boundary:?}");
+        driver.close_job(&mut job);
+    }
+}
+
+/// 🐘️ A backing buffer is freed whole, so a run that retains one larger than a turn's release page closes only when its driver funds the quoted demand.
+#[semio_framework_async_macros::async_test]
+async fn a_run_retaining_a_backing_larger_than_a_release_page_closes() {
+    let mut job = fresh_run(imported_document("checker").await);
+    job.observations.reserve_exact(FUNDED_GRANT.maximum_release_bytes / std::mem::size_of::<EngineObservation>() + 1);
+    RunDriver::new(never).close_job(&mut job);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn cancellation_stops_publication_and_retires_the_run_with_its_original_caller() {
     let law: serde_json::Value = serde_json::from_str(include_str!("🔣️cancel.json")).expect("cancel fixture");
@@ -993,4 +1123,245 @@ async fn cancellation_stops_publication_and_retires_the_run_with_its_original_ca
     assert_eq!(job.engine.is_some(), law["engineRetainedAfterClose"].as_bool().expect("engine retired"));
     assert!(job.observations.is_empty());
     assert!(job.owed.is_empty());
+}
+
+static CANCEL_DURING_TURN: std::sync::Mutex<Option<semio_framework_job::CancelToken>> = std::sync::Mutex::new(None);
+static CLOCK_READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn cancelling_clock() -> Option<u64> {
+    if let Some(token) = CANCEL_DURING_TURN.lock().expect("token slot").as_ref() {
+        if CLOCK_READS.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 2 {
+            token.cancel_now();
+        }
+    }
+    Some(0)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_cancel_that_arrives_during_a_turn_stops_that_turn() {
+    let mut job = fresh_run(imported_document("checker").await);
+    let mut driver = RunDriver::new(cancelling_clock);
+    *CANCEL_DURING_TURN.lock().expect("token slot") = Some(driver.caller.as_ref().expect("original caller").cancel().clone());
+    let turn = try_turn(&mut job, whole_turns(), &mut driver).expect("the turn has an outcome");
+    assert!(CLOCK_READS.load(std::sync::atomic::Ordering::SeqCst) > 2, "the cancel arrived during the turn");
+    assert!(matches!(turn, Turn::Cancelled), "the turn ran on after its cancel");
+    CANCEL_DURING_TURN.lock().expect("token slot").take();
+    driver.close_job(&mut job);
+}
+
+/// 🖼️ Four identical flat photos of the largest still the importers keep.
+fn largest_still_document() -> Arc<RemodelingSnapshot> {
+    use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation;
+    let (width, height) = (3_200u32, 2_400u32);
+    assert_eq!(u64::from(width) * u64::from(height), semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::MAX_STILL_PIXELS);
+    let image = semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::ImageRgba8 { width, height, data: vec![128; width as usize * height as usize * 4] };
+    let png = semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::encode_png(&image).expect("photo encodes");
+    let mut scene = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene();
+    scene = apply_remodeling_mutation(&scene, &semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_ingest_params::update_ingest_params(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::IngestParams { frame_sample_stride: 1, downscale_long_edge_px: 0, ..scene.params.ingest.clone() })).expect("photos keep their size");
+    for index in 0..4u32 {
+        let asset_id = format!("large-frame-{index}");
+        let frame = FrameRef { index, timestamp_ms: f64::from(index) * 500.0, asset_id: asset_id.clone() };
+        let stream = if index == 0 {
+            semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_stream::create_stream(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaStream { id: "large".into(), name: "large".into(), kind: semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 2.0, frames: vec![frame], source: None })
+        } else {
+            add_stream_frame("large".into(), frame, semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind::ImageSequence)
+        };
+        for mutation in [create_asset(asset_id, semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset { mime: "image/png".into(), data: base64_codec::base64_standard_encode(&png), width, height }), stream] {
+            scene = apply_remodeling_mutation(&scene, &mutation).expect("photo import applies");
+        }
+    }
+    Arc::new(scene)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_run_holding_the_largest_photos_is_cancelled_and_closed() {
+    let mut job = fresh_run(largest_still_document());
+    let mut driver = RunDriver::new(never);
+    for _ in 0..1_000_000 {
+        if job.frames_decided >= 2 {
+            break;
+        }
+        let _ = step_once(&mut job, budget(1, u64::MAX), &mut driver);
+    }
+    assert_eq!(job.frames_decided, 2, "photos of the largest size are decoded and accepted");
+    for _ in 0..64 {
+        let _ = step_once(&mut job, budget(1, u64::MAX), &mut driver);
+    }
+    driver.caller.as_ref().expect("original caller").cancel().cancel_now();
+    let cancelled = (0..8).any(|_| matches!(step_once(&mut job, budget(1, u64::MAX), &mut driver), Some(Turn::Cancelled)));
+    assert!(cancelled, "the run stops within a few turns of the cancel");
+    driver.close_job(&mut job);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn bundle_adjustment_reports_iteration_and_error_and_cancels_within_bounded_turns() {
+    let mut job = fresh_run(imported_document("synthetic-orbit").await);
+    let mut driver = RunDriver::new(never);
+    let mut mirror = Mirror::default();
+    let reports = |mirror: &Mirror| mirror.steps.iter().filter(|(_, reason, _)| *reason == ReconstructionRunReason::BundleIteration.code()).count();
+    for _ in 0..1_000_000 {
+        if reports(&mirror) >= 2 {
+            break;
+        }
+        if let Some(Turn::Tick(tick)) = try_turn(&mut job, budget(8, u64::MAX), &mut driver) {
+            mirror.fold(tick);
+        }
+    }
+    assert!(reports(&mirror) >= 2, "the run panel receives bundle iterations");
+    let progress = mirror.last.as_ref().expect("progress");
+    assert_eq!(progress.stage, ReconstructionRunStage::Bundle.index());
+    assert!(progress.total.is_some_and(|total| progress.completed > 0 && progress.completed < total), "bundle progress {}/{:?}", progress.completed, progress.total);
+    assert_eq!(job.stage, ReconstructionRunStage::Bundle);
+    driver.caller.as_ref().expect("original caller").cancel().cancel_now();
+    let cancelled = (0..8).any(|_| matches!(step_once(&mut job, budget(8, u64::MAX), &mut driver), Some(Turn::Cancelled)));
+    assert!(cancelled, "the adjustment stops within a few turns of the cancel");
+    driver.close_job(&mut job);
+    assert!(job.engine.is_none());
+}
+
+#[path = "../🎯️accuracy/🦀️.rs"]
+mod accuracy;
+
+/// 🟥️ Side of the textured square composited into the orbit frames, in frame pixels.
+const PATCH_SIDE: u32 = 40;
+
+/// 📍️ Where the composited square's top-left corner is in frame `index` of a `width` by `height` frame.
+fn patch_origin(index: u32, width: u32, height: u32) -> [u32; 2] {
+    [width / 8 + index * (width / 64), height / 8 + index * (height / 96)]
+}
+
+/// 🎞️ `orbit-short` with motion tracking on and a square of blocky noise that crosses the frames on its own.
+async fn moving_patch_document() -> Arc<RemodelingSnapshot> {
+    use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation;
+    let mut scene = <RemodelingSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::PRIMARY_TEXT).expect("synthetic-orbit document parses");
+    for stream in &mut scene.streams {
+        stream.frames.truncate(ORBIT_SHORT_FRAMES);
+    }
+    let motion = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MotionParams { enabled: true, max_tracks: 256, track_window_px: 15, min_track_quality: 0.05, min_track_length_frames: 5 };
+    scene.params.motion = motion;
+    for (index, (asset_id, bytes)) in frames().take(ORBIT_SHORT_FRAMES).enumerate() {
+        let mut image = semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::decode_still_image(FRAME_MIME, bytes).expect("frame decodes");
+        let [left, top] = patch_origin(index as u32, image.width, image.height);
+        for y in 0..PATCH_SIDE {
+            for x in 0..PATCH_SIDE {
+                let shade = if (((x / 5) * 37 + (y / 5) * 91 + (x / 5) * (y / 5) * 13) % 7) < 3 { 255 } else { 0 };
+                let at = (((top + y) * image.width + left + x) * 4) as usize;
+                image.data[at..at + 4].copy_from_slice(&[shade, shade, shade, 255]);
+            }
+        }
+        let png = semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::encode_png(&image).expect("frame encodes");
+        let asset = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset { mime: FRAME_MIME.into(), data: base64_codec::base64_standard_encode(&png), width: image.width, height: image.height };
+        scene = apply_remodeling_mutation(&scene, &create_asset((*asset_id).into(), asset)).expect("patched frame applies");
+    }
+    Arc::new(scene)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_tracks_of_a_moving_object_are_in_the_finalized_document_and_follow_its_path() {
+    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::motion_paths;
+    let document = moving_patch_document().await;
+    let mirror = run_to_end(&mut fresh_run(Arc::clone(&document)), whole_turns());
+    assert!(mirror.completed, "the run completes");
+    let mut finalized = (*document).clone();
+    for op in &mirror.ops {
+        finalized = semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&finalized, op).expect("provisional op applies");
+    }
+    assert!(finalized.results.tracks.iter().any(|track| track.class == TrackClass::Moving), "{:?}", finalized.results.tracks);
+    let paths = motion_paths(&finalized);
+    let (width, height) = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_asset_dimensions(&finalized, &finalized.streams[0].frames[0].asset_id).expect("frame size");
+    let follows_the_patch = |path: &&semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::MotionPath| {
+        let offsets: Vec<[f64; 2]> = path.samples.iter().map(|sample| {
+            let pixel = path.scaled(sample, width, height);
+            let origin = patch_origin(sample.frame_index, width, height);
+            [pixel[0] - f64::from(origin[0]), pixel[1] - f64::from(origin[1])]
+        }).collect();
+        let first = offsets[0];
+        let side = f64::from(PATCH_SIDE);
+        (-2.0..side + 2.0).contains(&first[0]) && (-2.0..side + 2.0).contains(&first[1]) && offsets.iter().all(|offset| (offset[0] - first[0]).hypot(offset[1] - first[1]) < 1.5)
+    };
+    let followers = paths.iter().filter(follows_the_patch).count();
+    assert!(followers >= 1, "no moving track follows the patch: {paths:?}");
+}
+
+/// 🔭️ A run that starts from an unlocked focal length that is right or 20 % too long states in the document what it
+/// measured, with its uncertainty, within 2.5 % of the true focal length. The two starts do not end at the same value:
+/// which matches survive registration depends on the focal length the run starts from.
+#[semio_framework_async_macros::async_test]
+async fn the_lens_a_run_measured_is_in_the_finalized_document() {
+    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::lens_estimates;
+    let imported = imported_document("synthetic-orbit").await;
+    let truth = imported.calibration.cameras[0].fx;
+    let measured = [1.0, 1.2].map(|start| {
+        let mut document = (*imported).clone();
+        for camera in &mut document.calibration.cameras {
+            (camera.fx, camera.fy, camera.distortion, camera.locked) = (truth * start, truth * start, [0.0; 5], false);
+        }
+        let document = Arc::new(document);
+        let mirror = run_to_end(&mut fresh_run(Arc::clone(&document)), whole_turns());
+        assert!(mirror.completed, "the run completes");
+        let mut finalized = (*document).clone();
+        for op in &mirror.ops {
+            finalized = semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&finalized, op).expect("provisional op applies");
+        }
+        let lenses = lens_estimates(&finalized);
+        let [lens] = lenses.as_slice() else { panic!("one lens, got {lenses:?}") };
+        println!("measured focal {:.2} ± {:.2} of {truth} from start {start}, radial {:?}, rms {:.3}, {} cameras", lens.focal[0], lens.focal_sigma, lens.radial, lens.rms_px, lens.cameras);
+        assert!(lens.focal_sigma > 0.0 && lens.focal_sigma < 0.02 * truth && lens.cameras >= 20, "{lens:?}");
+        lens.focal[0]
+    });
+    assert!(measured.iter().all(|focal| (focal - truth).abs() <= 0.025 * truth), "{measured:?} of {truth}");
+}
+
+#[test]
+fn a_provisional_view_is_published_rarely_and_stays_bounded() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🛰️provisional-view/🔣️.json")).expect("provisional view fixture");
+    let pose = |index: usize| CameraPosePreview { camera_id: format!("cam-{index}"), rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [index as f32, 0.0, 0.0] };
+    let mut view = ProvisionalView::default();
+    for step in law["steps"].as_array().expect("steps") {
+        view.cameras = (0..step["cameras"].as_u64().expect("cameras") as usize).map(|index| (index, pose(index))).collect();
+        assert_eq!(view.due(step["dense"] == true), step["due"] == true, "{step}");
+    }
+    view.cameras = (0..1_000).map(|index| (index, pose(index))).collect();
+    view.points = (0..100_000).map(|index| (index, [index as f64, 0.0, 0.0])).collect();
+    let [RemodelingMutation::ReplaceSparse(sparse), RemodelingMutation::ReplaceTrajectory(path)] = view.mutations() else { panic!("a cloud and a path") };
+    assert!((PROVISIONAL_POINTS_MAX / 2..=PROVISIONAL_POINTS_MAX).contains(&(sparse.sparse.expect("cloud").points.to_f32_vec().len() / 3)));
+    assert!((PROVISIONAL_CAMERAS_MAX / 2..=PROVISIONAL_CAMERAS_MAX).contains(&path.trajectory.expect("path").poses.len()));
+}
+
+#[test]
+fn a_run_that_places_fewer_than_half_of_its_photos_warns() {
+    for (placed, frames, warns) in [(36, 36, false), (18, 36, false), (17, 36, true), (5, 36, true), (2, 3, false), (1, 3, true)] {
+        assert_eq!(too_few_placed(placed, frames), warns, "{placed} of {frames}");
+    }
+    assert_eq!(ReconstructionRunReason::FewCamerasPlaced.verdict(), ToolRunVerdict::Warning);
+}
+
+thread_local! { static STEPPING_CLOCK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+
+fn stepping_clock() -> Option<u64> {
+    Some(STEPPING_CLOCK.with(|clock| { clock.set(clock.get() + 100); clock.get() }))
+}
+
+/// 📣️ A preview ends the host's back-to-back driving of the job, so a running stage publishes at most one per interval of
+/// job clock, besides full ticks, stage changes and the trace owed before a checkpoint; the steps between yield quietly.
+#[semio_framework_async_macros::async_test]
+async fn a_run_publishes_a_bounded_number_of_previews_per_second() {
+    let mut job = fresh_run(imported_document("orbit-short").await);
+    let mut driver = RunDriver::new(stepping_clock);
+    let (mut partial, mut full, mut checkpoints, mut stages) = (0u64, 0u64, 0u64, std::collections::BTreeSet::new());
+    loop {
+        let deadline = stepping_clock().expect("clock") + 2_000;
+        match step_once(&mut job, budget(semio_framework_job::INTERACTIVE_LANE_FUEL, deadline), &mut driver) {
+            Some(Turn::Tick(tick)) if tick.encode().expect("tick encodes").len() >= TICK_FLUSH_BYTES => full += 1,
+            Some(Turn::Tick(_)) => partial += 1,
+            Some(Turn::Checkpoint(_)) => checkpoints += 1,
+            Some(Turn::Complete | Turn::Fault) => break,
+            _ => {}
+        }
+        stages.insert(job.engine.as_deref().map(|engine| format!("{:?}", engine.stage())));
+    }
+    let intervals = stepping_clock().expect("clock") / PREVIEW_INTERVAL_US;
+    driver.close_job(&mut job);
+    let bound = intervals + checkpoints + 2 * stages.len() as u64 + 2;
+    assert!(partial <= bound, "{partial} previews short of a full tick in {intervals} intervals, with {full} full ticks, {checkpoints} checkpoints and {} stages", stages.len());
 }

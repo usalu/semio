@@ -1,0 +1,23 @@
+{
+  "description": "Set operations with analytic volume and area (value = one + pi*π). Boxes are [min]+[size]; a cylinder runs from `at` along `axis`. Every case runs under every variant: position -> position*scale+offset, lengths -> lengths*scale.",
+  "tolerance": {"planar": 1e-09, "curved": 0.001},
+  "circularSegments": 512,
+  "variants": [
+    {"id": "unit", "scale": 1, "offset": [0, 0, 0], "planarTolerance": 1e-09},
+    {"id": "far", "scale": 1, "offset": [10000, 10000, 10000], "planarTolerance": 1e-06},
+    {"id": "small", "scale": 0.001, "offset": [0, 0, 0], "planarTolerance": 1e-06}
+  ],
+  "cases": [
+    {"id": "box-minus-cylinder", "planar": false, "start": {"kind": "box", "at": [0, 0, 0], "size": [4, 4, 2]}, "steps": [{"op": "cut", "tool": {"kind": "cylinder", "at": [2, 2, 0], "axis": "z", "radius": 1, "height": 2}}], "volume": {"one": 32, "pi": -2}, "area": {"one": 64, "pi": 2}},
+    {"id": "overlapping-boxes-unite", "planar": true, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "fuse", "tool": {"kind": "box", "at": [1, 1, 1], "size": [2, 2, 2]}}], "volume": {"one": 15, "pi": 0}, "area": {"one": 42, "pi": 0}},
+    {"id": "overlapping-boxes-cut", "planar": true, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "cut", "tool": {"kind": "box", "at": [1, 1, 1], "size": [2, 2, 2]}}], "volume": {"one": 7, "pi": 0}, "area": {"one": 24, "pi": 0}},
+    {"id": "overlapping-boxes-intersect", "planar": true, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "intersect", "tool": {"kind": "box", "at": [1, 1, 1], "size": [2, 2, 2]}}], "volume": {"one": 1, "pi": 0}, "area": {"one": 6, "pi": 0}},
+    {"id": "box-intersect-sphere", "planar": false, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "intersect", "tool": {"kind": "sphere", "at": [0, 0, 0], "radius": 1}}], "volume": {"one": 0, "pi": 0.16666666666666666}, "area": {"one": 0, "pi": 1.25}},
+    {"id": "coplanar-boxes-unite", "planar": true, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "fuse", "tool": {"kind": "box", "at": [1, 1, 0], "size": [2, 2, 2]}}], "volume": {"one": 14, "pi": 0}, "area": {"one": 38, "pi": 0}},
+    {"id": "coplanar-boxes-cut", "planar": true, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "cut", "tool": {"kind": "box", "at": [1, 1, 0], "size": [2, 2, 2]}}], "volume": {"one": 6, "pi": 0}, "area": {"one": 22, "pi": 0}},
+    {"id": "coplanar-boxes-intersect", "planar": true, "start": {"kind": "box", "at": [0, 0, 0], "size": [2, 2, 2]}, "steps": [{"op": "intersect", "tool": {"kind": "box", "at": [1, 1, 0], "size": [2, 2, 2]}}], "volume": {"one": 2, "pi": 0}, "area": {"one": 10, "pi": 0}},
+    {"id": "crossing-cylinders-unite", "planar": false, "start": {"kind": "cylinder", "at": [0, 0, -2], "axis": "z", "radius": 1, "height": 4}, "steps": [{"op": "fuse", "tool": {"kind": "cylinder", "at": [-2, 0, 0], "axis": "x", "radius": 1, "height": 4}}], "volume": {"one": -5.333333333333333, "pi": 8}, "area": {"one": -16, "pi": 20}},
+    {"id": "crossing-cylinders-intersect", "planar": false, "start": {"kind": "cylinder", "at": [0, 0, -2], "axis": "z", "radius": 1, "height": 4}, "steps": [{"op": "intersect", "tool": {"kind": "cylinder", "at": [-2, 0, 0], "axis": "x", "radius": 1, "height": 4}}], "volume": {"one": 5.333333333333333, "pi": 0}, "area": {"one": 16, "pi": 0}},
+    {"id": "chain-of-three", "planar": false, "start": {"kind": "box", "at": [0, 0, 0], "size": [4, 4, 2]}, "steps": [{"op": "cut", "tool": {"kind": "cylinder", "at": [1.5, 2, 0], "axis": "z", "radius": 1, "height": 2}}, {"op": "fuse", "tool": {"kind": "box", "at": [3, 1, 0.5], "size": [2, 2, 1]}}, {"op": "cut", "tool": {"kind": "box", "at": [-1, -1, -1], "size": [1.25, 2, 4]}}], "volume": {"one": 33.5, "pi": -2}, "area": {"one": 69.5, "pi": 2}}
+  ]
+}

@@ -166,10 +166,10 @@ impl IfcCursor {
         text.extend_from_slice(BATCH_TAIL.as_bytes());
         let header = parsed(text)?.header;
         let declares = |name: &str| header.file_schema.iter().any(|value| value.as_list().is_some_and(|items| items.iter().any(|item| item.as_str() == Some(name))));
-        let schema = match (declares("IFC2X3"), declares("IFC4")) {
+        let schema = match (declares("IFC2X3"), declares("IFC4") || declares("IFC4X3_ADD2")) {
             (true, _) => Schema::Ifc2x3,
             (false, true) => Schema::Ifc4,
-            (false, false) => return Err("only IFC 2x3 and IFC4 files are imported (IFC4.3 is not)".to_string()),
+            (false, false) => return Err("only IFC 2x3, IFC4 and IFC 4.3 files are imported".to_string()),
         };
         self.header = Some((schema, header));
         self.section = Section::Data;

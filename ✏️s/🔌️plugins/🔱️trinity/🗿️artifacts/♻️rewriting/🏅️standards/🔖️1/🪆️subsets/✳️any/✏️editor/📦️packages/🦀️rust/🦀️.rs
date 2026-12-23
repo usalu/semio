@@ -27,6 +27,7 @@ pub mod standards {
                     pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::rule;
                 }
                 pub use semio_s_artifact_trinity_rewriting_operations::standards::v1::subsets::any::content;
+                pub use semio_s_artifact_trinity_rewriting_operations::standards::v1::subsets::any::io;
             }
         }
     }
@@ -45,38 +46,49 @@ pub mod editor {
         #[path = "../../🦀️.rs"]
         mod component;
         pub use component::*;
-        pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::delete_rule_clause;
         #[path = "../../🪟️window/🎚️config/🦀️.rs"]
         pub mod window_config;
         pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::ids;
+        pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::terminology;
+        pub use crate::viewer::rewriting::{messages, rule_views};
         #[path = "../../🖌️ui/🦀️.rs"]
         pub mod ui;
-        pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::document;
-        pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::terminology;
+        #[path = "../../📄️document/🦀️.rs"]
+        pub mod document;
+        #[path = "../../📚️examples/🦀️.rs"]
+        pub mod examples;
+        #[path = "../../✋️rule-gestures/🦀️.rs"]
+        pub mod rule_gestures;
+        #[path = "../../🧱️canvases/🦀️.rs"]
+        pub mod canvases;
+        #[path = "../../🚦️outcome/🦀️.rs"]
+        pub mod outcome;
+        #[path = "../../🏃️preview/🦀️.rs"]
+        pub mod preview;
+        #[path = "../../🏁️apply/🦀️.rs"]
+        pub mod apply;
         #[path = "."]
         pub mod commands {
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::node_graph_edit;
-            pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::commands::set_lhs;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::set_rhs;
-            pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::commands::set_parameter;
-            pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::commands::add_rule_clause_command;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::reset_rule;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::set_active_example;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::patch_nodes;
-            pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::commands::add_working_node_command;
-            #[path = "."]
-            pub mod set_viewport {
-                #[path = "../../🎮️commands/🖥️set-viewport/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::commands::reorganize;
-            #[path = "."]
-            pub mod set_lod_mode {
-                #[path = "../../🎮️commands/🔬️set-lod/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
+            #[path = "../../🎮️commands/🕸️node-graph-edit/🦀️.rs"]
+            pub mod node_graph_edit;
+            #[path = "../../🎮️commands/🧾️rule-edits/🦀️.rs"]
+            pub mod rule_edits;
+            #[path = "../../🎮️commands/👁️preview-controls/🦀️.rs"]
+            pub mod preview_controls;
+            #[path = "../../🎮️commands/🩹️patch-nodes/🦀️.rs"]
+            pub mod patch_nodes;
+            #[path = "../../🎮️commands/➕️add-working-node/🦀️.rs"]
+            pub mod add_working_node_command;
+            #[path = "../../🎮️commands/♻️reset-rule/🦀️.rs"]
+            pub mod reset_rule;
+            #[path = "../../🎮️commands/🎯️set-active-example/🦀️.rs"]
+            pub mod set_active_example;
+            #[path = "../../🎮️commands/🧹️reorganize/🦀️.rs"]
+            pub mod reorganize;
+            #[path = "../../🎮️commands/🖥️set-viewport/🦀️.rs"]
+            pub mod set_viewport;
+            #[path = "../../🎮️commands/🔬️set-lod/🦀️.rs"]
+            pub mod set_lod_mode;
         }
         #[path = "."]
         pub mod modes {
@@ -85,60 +97,65 @@ pub mod editor {
                 pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::modes::edit::*;
                 #[path = "."]
                 pub mod windows {
-                    #[path = "."]
-                    pub mod before {
-                        #[path = "../../🎭️modes/✏️edit/🪟️windows/⬅️before/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                    #[path = "."]
-                    pub mod after {
-                        #[path = "../../🎭️modes/✏️edit/🪟️windows/⏭️after/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                    #[path = "."]
-                    pub mod lhs {
-                        #[path = "../../🎭️modes/✏️edit/🪟️windows/👈️lhs/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                    #[path = "."]
-                    pub mod rhs {
-                        #[path = "../../🎭️modes/✏️edit/🪟️windows/➡️rhs/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                    pub use semio_s_artifact_trinity_rewriting_tests_narrows_lhs::editor::rewriting::modes::edit::windows::jack;
-                    #[path = "."]
-                    pub mod parameters {
-                        #[path = "../../🎭️modes/✏️edit/🪟️windows/🎛️parameters/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/⬅️before/🦀️.rs"]
+                    pub mod before;
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/⏭️after/🦀️.rs"]
+                    pub mod after;
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/👈️lhs/🦀️.rs"]
+                    pub mod lhs;
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/➡️rhs/🦀️.rs"]
+                    pub mod rhs;
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/🔎️jack/🦀️.rs"]
+                    pub mod jack;
+                    #[path = "../../🎭️modes/✏️edit/🪟️windows/🎛️parameters/🦀️.rs"]
+                    pub mod parameters;
                 }
             }
         }
         #[path = "."]
         pub mod panels {
+            #[path = "../../📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod document;
+            #[path = "../../📌️panels/📚️catalogue/🦀️.rs"]
+            pub mod catalogue;
+            #[path = "../../📌️panels/🔍️inspection/🦀️.rs"]
+            pub mod inspection;
+        }
+    }
+}
+#[path = "."]
+pub mod viewer {
+    #[path = "."]
+    pub mod rewriting {
+        #[path = "../../../👁️viewer/🦀️.rs"]
+        mod component;
+        pub use component::*;
+        pub use semio_s_artifact_trinity_rewriting_layout::viewer::rewriting::{config, presence};
+        #[path = "../../../👁️viewer/🗨️messages/🦀️.rs"]
+        pub mod messages;
+        #[path = "../../../👁️viewer/🔭️rule-views/🦀️.rs"]
+        pub mod rule_views;
+        #[path = "../../../👁️viewer/🖼️rule-canvas/🦀️.rs"]
+        pub mod rule_canvas;
+        #[path = "."]
+        pub mod modes {
             #[path = "."]
-            pub mod document {
-                #[path = "../../📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod view {
+                #[path = "../../../👁️viewer/🎭️modes/👁️view/🦀️.rs"]
                 mod component;
                 pub use component::*;
-            }
-            #[path = "."]
-            pub mod catalogue {
-                #[path = "../../📌️panels/📚️catalogue/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod inspection {
-                #[path = "../../📌️panels/🔍️inspection/🦀️.rs"]
-                mod component;
-                pub use component::*;
+                #[path = "."]
+                pub mod windows {
+                    #[path = "../../../👁️viewer/🎭️modes/👁️view/🪟️windows/📜️rule/🦀️.rs"]
+                    pub mod rule;
+                    #[cfg(test)]
+                    #[path = "../../../👁️viewer/🎭️modes/👁️view/🪟️windows/📜️rule/🧪️tests/🔬️unit/🦀️.rs"]
+                    mod rule_tests;
+                }
             }
         }
+        #[cfg(test)]
+        #[path = "../../../👁️viewer/🧪️tests/🔬️unit/🦀️.rs"]
+        mod tests;
     }
 }

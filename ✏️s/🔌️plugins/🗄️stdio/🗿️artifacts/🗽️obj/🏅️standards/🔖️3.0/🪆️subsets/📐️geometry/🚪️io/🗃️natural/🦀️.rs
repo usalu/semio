@@ -350,7 +350,13 @@ pub fn encode_obj(snap: &ObjSnapshot) -> String {
     for vt in &snap.texcoords { write_obj_texcoord(&mut out, vt).expect("writing to String cannot fail"); }
     for vn in &snap.normals { write_obj_normal(&mut out, vn).expect("writing to String cannot fail"); }
 
-    let object_at = |i: usize| -> Option<&str> { snap.objects.iter().find(|o| o.faces.contains(&(i as u64))).map(|o| o.name.as_str()) };
+    let mut owners: HashMap<u64, &str> = HashMap::new();
+    for object in &snap.objects {
+        for &face in &object.faces {
+            owners.entry(face).or_insert(object.name.as_str());
+        }
+    }
+    let object_at = |i: usize| -> Option<&str> { owners.get(&(i as u64)).copied() };
     let groups_at = |i: usize| -> Vec<&str> { snap.groups.iter().filter(|g| g.faces.contains(&(i as u64))).map(|g| g.name.as_str()).collect() };
     let material_at = |i: usize| -> Option<&str> { snap.usemtl.iter().rev().find(|r| r.face_index_from <= i as u64).map(|r| r.material.as_str()) };
     let smoothing_at = |i: usize| -> Option<Option<u32>> { snap.smoothing_groups.iter().rev().find(|r| r.face_index_from <= i as u64).map(|r| r.group) };

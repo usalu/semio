@@ -125,6 +125,8 @@ if (import.meta.vitest) {
   await registerTablePickTests(import.meta.vitest, { UiDocumentStore, UiNodeView, tableWindowStepCellV1, tablePickRectangleV1 }, { url: import.meta.url });
   const { registerTests1: registerProgressTests } = await import("./🧪️tests/📶️progress/🟦️.tsx");
   await registerProgressTests(import.meta.vitest, { UiDocumentStore, UiNodeView }, { url: import.meta.url });
+  const { registerInputKindTests } = await import("./🧪️tests/🧪️input-kinds/🟦️.tsx");
+  await registerInputKindTests(import.meta.vitest, { UiDocumentStore, UiNodeView }, { url: import.meta.url });
   const { registerTests1: registerOverlayFlowTests } = await import("./🧪️tests/📐️overlay-flow/🟦️.tsx");
   await registerOverlayFlowTests(import.meta.vitest, { UiDocumentStore, UiNodeView, layoutSpecStyle }, { url: import.meta.url });
   const { registerTests1: registerSurfaceSceneLaneTests } = await import("./🧪️tests/🚚️surface-scene-lanes/🟦️.tsx");

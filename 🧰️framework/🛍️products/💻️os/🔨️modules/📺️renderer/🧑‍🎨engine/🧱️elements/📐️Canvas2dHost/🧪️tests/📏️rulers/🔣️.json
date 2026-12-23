@@ -1,0 +1,10 @@
+{
+  "insets": { "top": 30, "left": 0 },
+  "cases": [
+    { "at": [200, 35], "ruler": "horizontal" },
+    { "at": [5, 200], "ruler": "vertical" },
+    { "at": [5, 35], "ruler": null },
+    { "at": [200, 20], "ruler": null },
+    { "at": [200, 50], "ruler": null }
+  ]
+}

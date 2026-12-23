@@ -160,6 +160,8 @@ pub struct DagRowInput<'a> {
     pub zoom: f64,
     pub status: DagNodeEvalStatusKind,
     pub ghost: bool,
+    /// 👀️ Whether the node is hovered or has the focus, which shows its error below the Detail level.
+    pub attention: bool,
 }
 
 /// 🧱️ Collects the rows of one node in priority order: a row that would leave the node or cover an earlier one is not drawn.
@@ -290,7 +292,8 @@ fn title_candidates<'a>(node: &'a DagNodeSpec, facts: Option<&'a DagNodeFacts>, 
     let full = facts.and_then(|facts| facts.full_title.as_deref()).filter(|_| level == DagDrawLod::Micro);
     let title = facts.and_then(|facts| facts.title.as_deref()).unwrap_or(node.name.as_str());
     let short = facts.and_then(|facts| facts.short_title.as_deref()).unwrap_or(node.abbreviation.as_str());
-    [full.unwrap_or_default(), title, short, ""]
+    let code = node.abbreviation.char_indices().nth(2).map_or(node.abbreviation.as_str(), |(end, _)| &node.abbreviation[..end]);
+    [full.unwrap_or_default(), title, short, code]
 }
 
 /// 🔌️ Port label candidates of one level, longest first; an id is never among them.
@@ -310,6 +313,17 @@ pub fn dag_port_candidates<'a>(port: &'a IoPortSpec, facts: Option<&'a DagPortFa
 /// 🏷️ The abbreviation that sizes a port's column.
 pub fn dag_port_short_label(port: &IoPortSpec) -> &str {
     [port.abbreviation.as_str(), port.code.as_str(), port.label.as_str()].into_iter().find(|text| !text.trim().is_empty()).unwrap_or_default()
+}
+
+/// 🔢️ The count a cardinality sign stands for, as every other cardinality is written.
+fn cardinality_words(sign: &str) -> &str {
+    match sign {
+        "!" => "1",
+        "?" => "0..1",
+        "*" => "0..*",
+        "+" => "1..*",
+        other => other,
+    }
 }
 
 /// 📰️ Lays one node out.
@@ -340,12 +354,25 @@ pub fn dag_node_rows(input: DagRowInput<'_>) -> Vec<DagTextRow> {
 
 fn minimap_rows(sink: &mut RowSink<'_>) {
     let node = sink.input.node;
-    if !matches!(node.kind, DagNodeKind::Cluster { .. }) {
-        return;
-    }
     let px = ui_styling::metrics::label::DAG_TEXT_MIN_PX;
     let (x, y, budget) = (sink.zoomed(node.x), sink.zoomed(node.y), sink.zoomed(node.width));
-    sink.text("title", DagRowRole::Title, &title_candidates(node, sink.input.facts, DagDrawLod::Minimap), x, y, budget, px, DagRowAlign::Center, DagRowTone::Primary);
+    let titled = matches!(node.kind, DagNodeKind::Cluster { .. }) && sink.text("title", DagRowRole::Title, &title_candidates(node, sink.input.facts, DagDrawLod::Minimap), x, y, budget, px, DagRowAlign::Center, DagRowTone::Primary).is_some();
+    let shape = dag_node_shape(node, sink.input.facts);
+    let side = (sink.zoomed(node.width.min(node.height)) * 0.7).min(ICON_SCREEN_MIN);
+    if !titled && shape != DagNodeShape::Operator && side >= BADGE_SCREEN {
+        sink.push("icon", DagRowRole::Icon, format!("{DAG_SHAPE_ICON_PREFIX}{}", shape.id()), x, y, side, side, 0.0, DagRowAlign::Center, DagRowTone::Primary);
+    }
+}
+
+/// 🖼️ What the icon row of a node names: the icon of an operator, else the glyph of its shape.
+fn icon_name(sink: &RowSink<'_>) -> String {
+    let node = sink.input.node;
+    let shape = dag_node_shape(node, sink.input.facts);
+    if shape == DagNodeShape::Operator && !node.icon.trim().is_empty() {
+        node.icon.clone()
+    } else {
+        format!("{DAG_SHAPE_ICON_PREFIX}{}", shape.id())
+    }
 }
 
 fn status_marker(sink: &mut RowSink<'_>, x: f64, y: f64) -> bool {
@@ -375,10 +402,9 @@ fn overview_rows(sink: &mut RowSink<'_>) {
     let side = (sink.zoomed(node.width.min(node.height)) * 0.5).clamp(ICON_SCREEN_MIN, ICON_SCREEN_MAX);
     let (x, y) = (sink.zoomed(node.x), sink.zoomed(node.y));
     status_marker(sink, sink.right() - BADGE_SCREEN * 0.5, sink.top() + BADGE_SCREEN * 0.5);
+    let icon = icon_name(sink);
+    sink.push("icon", DagRowRole::Icon, icon, x, y, side, side, 0.0, DagRowAlign::Center, DagRowTone::Primary);
     mode_row(sink, x, sink.zoomed(node.y + node.height * 0.5) - dag_line_height(ui_styling::metrics::label::DAG_TEXT_MIN_PX) * 0.5, sink.zoomed(node.width), ui_styling::metrics::label::DAG_TEXT_MIN_PX, DagRowAlign::Center);
-    if !node.icon.trim().is_empty() {
-        sink.push("icon", DagRowRole::Icon, node.icon.clone(), x, y, side, side, 0.0, DagRowAlign::Center, DagRowTone::Primary);
-    }
 }
 
 fn header_rows(sink: &mut RowSink<'_>) {
@@ -402,7 +428,8 @@ fn header_rows(sink: &mut RowSink<'_>) {
             }
         }
     }
-    if side >= ICON_SCREEN_SMALLEST && !node.icon.trim().is_empty() && sink.push("icon", DagRowRole::Icon, node.icon.clone(), left, icon_y, side, side, 0.0, DagRowAlign::Left, DagRowTone::Primary).is_some() {
+    let icon = icon_name(sink);
+    if side >= ICON_SCREEN_SMALLEST && sink.push("icon", DagRowRole::Icon, icon, left, icon_y, side, side, 0.0, DagRowAlign::Left, DagRowTone::Primary).is_some() {
         left += side + sink.zoomed(DAG_ICON_GAP);
     }
     if let Some(width) = mode_row(sink, right, title_y, (right - left) * 0.5, dag_secondary_px(zoom), DagRowAlign::Right) {
@@ -446,7 +473,8 @@ fn control_rows(sink: &mut RowSink<'_>) {
             right -= width + INLINE_GAP;
         }
     }
-    let inner = right - left - 2.0 * INLINE_GAP;
+    let mark = if matches!(kind, DagControlKind::Choice | DagControlKind::Date) { 2.0 * height } else { 0.0 };
+    let inner = right - left - 2.0 * INLINE_GAP - mark;
     let shown = if height + FIT_EPSILON < dag_line_height(px) {
         String::new()
     } else if typed {
@@ -570,10 +598,11 @@ fn port_rows(sink: &mut RowSink<'_>) {
             let tone = if unresolved { DagRowTone::Error } else { DagRowTone::Primary };
             let shortest = candidates.iter().map(|text| canvas::text::label_table_width(text, px)).fold(f64::INFINITY, f64::min);
             let beside = facts.filter(|_| !inputs && level.shows_detail_text()).map(|facts| value_candidates(facts, level, budget - shortest - INLINE_GAP, px)).unwrap_or_default();
-            let reserved = beside.iter().filter(|text| !text.is_empty()).map(|text| canvas::text::label_table_width(text, px) + INLINE_GAP).fold(f64::INFINITY, f64::min);
+            let reserved = beside.iter().filter(|text| !text.is_empty() && *text != "•").map(|text| canvas::text::label_table_width(text, px) + INLINE_GAP).fold(f64::INFINITY, f64::min);
             let name_budget = if reserved.is_finite() && budget - reserved >= shortest { budget - reserved } else { budget };
             let mut taken = 0.0;
-            if let Some((text, width)) = dag_choose_label(&candidates, name_budget, px) {
+            let ending: Vec<&str> = candidates.iter().copied().chain(["•"]).collect();
+            if let Some((text, width)) = dag_choose_label(&ending, name_budget, px) {
                 if let Some(row) = sink.push(&format!("{side}/{}", port.id), DagRowRole::Port, text, edge, y, width, dag_line_height(px), px, align, tone) {
                     row.port = Some(port.id.clone());
                     row.input = inputs;
@@ -590,7 +619,7 @@ fn port_rows(sink: &mut RowSink<'_>) {
             }
             if two_lines {
                 let kind = facts.and_then(|facts| facts.type_label.as_deref()).unwrap_or_default();
-                let cardinality = if port.resolved == Some(false) { "?" } else { facts.and_then(|facts| facts.cardinality.as_deref()).unwrap_or(port.cardinality.as_str()) };
+                let cardinality = if port.resolved == Some(false) { "?" } else { facts.and_then(|facts| facts.cardinality.as_deref()).unwrap_or_else(|| cardinality_words(&port.cardinality)) };
                 let join = |parts: &[&str]| parts.iter().copied().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
                 let default = facts.and_then(|facts| facts.default.as_deref()).map(|value| format!("= {value}")).unwrap_or_default();
                 let lines = [join(&[kind, cardinality, &default]), join(&[kind, cardinality]), cardinality.to_string()];
@@ -623,7 +652,8 @@ fn footer_rows(sink: &mut RowSink<'_>) {
     let node = sink.input.node;
     let level = sink.input.level;
     let persistent = sink.input.facts.and_then(|facts| facts.error.as_ref()).is_some_and(|error| error.persistent);
-    if !level.shows_detail_text() && !(persistent && level.shows_controls()) {
+    let failed = sink.input.facts.is_some_and(|facts| facts.error.is_some());
+    if !level.shows_detail_text() && !((persistent || (sink.input.attention && failed)) && level.shows_controls()) {
         return;
     }
     let zoom = sink.input.zoom;
@@ -634,6 +664,10 @@ fn footer_rows(sink: &mut RowSink<'_>) {
     let facts = sink.input.facts;
     if let Some(error) = facts.and_then(|facts| facts.error.as_ref()) {
         sink.text("error", DagRowRole::Error, &[&error.message, &error.short, "!"], left, y, budget, px, DagRowAlign::Left, DagRowTone::Error);
+        return;
+    }
+    if let Some(notice) = facts.and_then(|facts| facts.notice.as_deref()) {
+        sink.text("notice", DagRowRole::Summary, &[notice, &dag_cut_typed_text(notice, budget, px), "ℹ"], left, y, budget, px, DagRowAlign::Left, DagRowTone::Secondary);
         return;
     }
     if level != DagDrawLod::Micro {

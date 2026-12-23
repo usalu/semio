@@ -1,8 +1,8 @@
 //! 📤️ The retained ISO STEP export joins paid geometry, pages and original download custody.
-use crate::{Iso16757Command, Iso16757PlayApp, step_output::{DownloadOutputHandoff, DownloadOutputStep, DownloadPublication}, step_session::StepGeometrySession};
+use crate::{Iso16757Command, Iso16757PlayApp, step_output::{DownloadOutputHandoff, DownloadOutputStep}, step_session::StepGeometrySession};
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, retirement::controlled::ControlledRetirement};
-use semio_plugin::{ArtifactToolCompletion, EditorApp, app::ArtifactOutputChunks, retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep}};
+use semio_plugin::{EditorApp, app::ArtifactOutputChunks, retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep}};
 use std::mem::size_of;
 
 type App = EditorApp<Iso16757PlayApp>;
@@ -21,7 +21,6 @@ pub(crate) struct GeometryStepWork {
     queue: ControlledRetirement<Queue>,
     handoff: Option<DownloadOutputHandoff>,
     pages_ready: bool,
-    publisher: DownloadPublication,
     closing: bool,
 }
 
@@ -30,7 +29,7 @@ impl GeometryStepWork {
         Self {
             session: StepGeometrySession::default(), session_ready: false,
             queue: ControlledRetirement::new(Queue { chunks: None }).unwrap_or_else(|_| unreachable!()),
-            handoff: None, pages_ready: false, publisher: DownloadPublication::default(), closing: false,
+            handoff: None, pages_ready: false, closing: false,
         }
     }
 
@@ -40,17 +39,15 @@ impl GeometryStepWork {
     }
 
     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
-        if !self.publisher.terminal_is_empty() || self.handoff.as_ref().is_some_and(|handoff| !handoff.terminal_is_empty()) {
-            return self.publisher.close_demands(self.handoff.as_ref(), body);
-        }
+        if let Some(handoff) = self.handoff.as_ref().filter(|handoff| !handoff.terminal_is_empty()) { return handoff.close_demands(body); }
         if !self.session.terminal_is_empty() { return self.session.close_demands(body); }
         if !self.queue.terminal_is_empty() { return self.queue.next_demand(body); }
         Ok(RetirementDemand::default())
     }
 
     fn advance_close(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
-        if !self.publisher.terminal_is_empty() || self.handoff.as_ref().is_some_and(|handoff| !handoff.terminal_is_empty()) {
-            self.publisher.advance_close(self.handoff.as_mut(), cx)?;
+        if let Some(handoff) = self.handoff.as_mut().filter(|handoff| !handoff.terminal_is_empty()) {
+            handoff.close_step(cx)?;
         } else if !self.session.terminal_is_empty() {
             self.session.close_step(cx)?;
         } else if !self.queue.terminal_is_empty() {
@@ -80,16 +77,10 @@ impl ArtifactCommandWork<App> for GeometryStepWork {
         };
         if !self.queue.terminal_is_empty() { return self.queue.next_demand(body); }
         if !self.pages_ready { return handoff.next_demand(); }
-        self.publisher.next_demand(handoff, body)
+        handoff.completion_demand()
     }
 
-    fn step(&mut self, _: &ArtifactCommandInputs<'_, App>, _: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
-        Err(ValueError::invariant("STEP export requires original claimed completion").into())
-    }
-
-    fn uses_claimed_completion(&self) -> bool { true }
-
-    fn step_with_completion(&mut self, input: &ArtifactCommandInputs<'_, App>, completion: &ArtifactToolCompletion<App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "STEP export cancelled").into()); }
         if self.session_ready { crate::commands::export_step_geometry::validate_input_authority(input, cx)?; }
         let before = cx.fuel_remaining();
@@ -113,8 +104,9 @@ impl ArtifactCommandWork<App> for GeometryStepWork {
             self.pages_ready = self.handoff.as_mut().unwrap().step(cx)? == DownloadOutputStep::Ready;
             "step-pages"
         } else {
-            if self.publisher.advance(self.handoff.as_mut().unwrap(), completion, cx)? {
-                return Ok(ArtifactCommandWorkStep::Progress { stage: "step-publication", preview: PREVIEW });
+            let mut download = None;
+            if self.handoff.as_mut().unwrap().take_completion(&mut download, cx)? {
+                if let Some(download) = download { return Ok(ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() }); }
             }
             "step-publication"
         };
@@ -131,7 +123,6 @@ impl ArtifactCommandWork<App> for GeometryStepWork {
     fn terminal_is_empty(&self) -> bool {
         self.closing && self.session.terminal_is_empty() && self.queue.terminal_is_empty()
             && self.handoff.as_ref().is_none_or(DownloadOutputHandoff::terminal_is_empty)
-            && self.publisher.terminal_is_empty()
     }
 
     fn terminal_frame_release_bytes(&self) -> Option<usize> { self.terminal_is_empty().then_some(size_of::<Self>()) }
@@ -157,7 +148,7 @@ const PUBLICATION: [semio_plugin::ArtifactToolPublicationContract; 1] = [
     semio_plugin::ArtifactToolPublicationContract { tool_id: TOOL_ID, lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
-/// 🏭 Owns the geometry STEP tool and its original claimed download contract.
+/// 🏭 Owns the geometry STEP tool and its download contract.
 pub(crate) struct StepGeometryExportFactory { keys: Vec<semio_framework::ToolFactoryKey> }
 
 impl StepGeometryExportFactory {

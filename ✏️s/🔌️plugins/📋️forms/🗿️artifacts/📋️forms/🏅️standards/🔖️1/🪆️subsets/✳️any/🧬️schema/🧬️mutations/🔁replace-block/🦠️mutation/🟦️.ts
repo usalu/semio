@@ -5,4 +5,5 @@ import type { FormQuestion } from "../../../🧱️form-model/🟦️.ts";
 export interface ReplaceBlock {
   stepId: string;
   block: FormQuestion;
+  expected?: FormQuestion | null;
 }

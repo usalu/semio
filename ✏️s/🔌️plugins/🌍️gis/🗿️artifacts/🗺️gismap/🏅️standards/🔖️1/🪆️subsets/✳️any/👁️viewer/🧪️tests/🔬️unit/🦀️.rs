@@ -15,7 +15,7 @@ use semio_plugin::{retained_command::ArtifactRetainedCommandJob, retained_comman
 use {semio_plugin::AppOperationContext, semio_plugin::ArtifactOwnedToolJobRequest, semio_plugin::ArtifactToolFactoryRegistry, semio_plugin::ArtifactToolPublicationContract, semio_plugin::ArtifactView, semio_plugin::ConfigView, semio_framework_artifact_reference::Dialect, semio_plugin::Emit, semio_plugin::Fault, semio_plugin::FaultCode, semio_plugin::FaultOrigin, semio_plugin::HistoryView, semio_plugin::InteractiveJobClassification, semio_plugin::NoConfig, semio_plugin::NoConfigMutation, semio_plugin::NoDraftMutation, semio_plugin::NoPresence, semio_plugin::NoPresenceMutation, semio_plugin::NoTransient, semio_plugin::NoTransientMutation, semio_plugin::ToolExecutionContract, semio_plugin::ToolFactoryKey, semio_plugin::ToolJobFactoryError, semio_plugin::ViewEmit};
 #[allow(unused_imports)]
 use semio_framework_2d_compute::EngineHandles;
-use crate::viewer::gismap::{GIS_MAP_VIEW_TOOL_IDS, camera_emit, command_from_action, GisMapViewCommandJobFactory};
+use crate::viewer::gismap::{GIS_MAP_VIEW_TOOL_IDS, command_from_action, GisMapViewCommandJobFactory};
 use crate::viewer::gismap::*;
 
 type GisViewerApp = semio_plugin::VcsArtifactApp<ViewerApp<GisMapViewer>, GisMapMembers>;
@@ -67,6 +67,10 @@ async fn viewer_dialect_matches_the_artifact_coordinate() {
 }
 
 //#region 🧭️ViewerCamera
+fn emit(command: &GisMapViewCommand, view: Option<&semio_plugin::ViewModel>) -> Result<semio_plugin::Emit<crate::standards::v1::subsets::any::schema::mutations::GisMapMutation, semio_plugin::NoConfigMutation, semio_plugin::NoDraftMutation>, semio_plugin::Fault> {
+    view_emit(command, &GisMapSnapshot::default(), &map::config::GisMapViewerWindowConfig::default(), &[], view)
+}
+
 fn map_view(window_kind_id: &str) -> semio_plugin::ViewModel {
     semio_plugin::ViewModel { window_id: Some("map-1".into()), window_instances: vec![semio_framework::ViewWindowInstance { id: "map-1".into(), window_kind_id: window_kind_id.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }
 }
@@ -78,7 +82,7 @@ async fn the_viewer_declares_and_owns_the_camera_verb() {
     let def = create_gismap_viewer();
     let window = def.window_kinds.iter().find(|window| window.id == map::WINDOW_KIND_ID).expect("the map window is declared");
     assert!(window.actions.iter().any(|action| action.id == map::SET_CAMERA_ACTION_ID), "{:?}", window.actions.iter().map(|action| action.id.as_str()).collect::<Vec<_>>());
-    assert_eq!(GIS_MAP_VIEW_TOOL_IDS, &[map::SET_CAMERA_ACTION_ID]);
+    assert!(GIS_MAP_VIEW_TOOL_IDS.iter().all(|id| window.actions.iter().any(|action| action.id == *id)));
     assert_eq!(<GisMapViewCommand as protocol::OpBinary>::TOOL_JOB_IDS, GIS_MAP_VIEW_TOOL_IDS);
     for window in &def.window_kinds {
         for action in semio_framework::window_kind_actions(&def, window) {
@@ -95,8 +99,8 @@ async fn the_viewer_declares_and_owns_the_camera_verb() {
 async fn the_camera_route_joins_its_exact_retained_factory_on_the_window_config_lane() {
     use semio_plugin::{ArtifactOwnedToolJobFactory, PluginApp};
     let contracts = <GisMapViewCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
-    assert_eq!(contracts.len(), 1);
-    assert_eq!(contracts[0].lanes, &[ArtifactToolPublicationLane::WindowConfig], "a viewer may never name the artifact lane");
+    assert_eq!(contracts.iter().map(|contract| contract.tool_id).collect::<Vec<_>>(), GIS_MAP_VIEW_TOOL_IDS);
+    assert!(contracts.iter().all(|contract| contract.lanes == [ArtifactToolPublicationLane::WindowConfig]), "a viewer may never name the artifact lane");
     let mut app = viewer_app().await;
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
     assert!(app.close_terminal_is_empty());
@@ -105,7 +109,7 @@ async fn the_camera_route_joins_its_exact_retained_factory_on_the_window_config_
 #[semio_framework_async_macros::async_test]
 async fn a_camera_gesture_becomes_an_addressed_window_config_write_and_nothing_else() {
     let command = GisMapViewCommand::SetCamera { camera: "{\"x\":1250.5,\"y\":-830.25,\"zoom\":3.5}".into() };
-    let emit = camera_emit(&command, Some(&map_view(map::WINDOW_KIND_ID))).expect("the camera is admissible");
+    let emit = emit(&command, Some(&map_view(map::WINDOW_KIND_ID))).expect("the camera is admissible");
     assert_eq!(emit.window_config_mutations.len(), 1, "one addressed window-config write");
     assert!(emit.artifact_mutations.is_empty(), "a viewer NEVER emits a document mutation");
     assert!(emit.config_mutations.is_empty());
@@ -115,10 +119,10 @@ async fn a_camera_gesture_becomes_an_addressed_window_config_write_and_nothing_e
 #[semio_framework_async_macros::async_test]
 async fn a_camera_gesture_without_a_concrete_map_window_is_refused_rather_than_written_anywhere() {
     let command = GisMapViewCommand::SetCamera { camera: "{\"x\":1.0,\"y\":1.0,\"zoom\":1.0}".into() };
-    assert!(camera_emit(&command, None).is_err(), "a camera is addressed at ONE window instance");
-    assert!(camera_emit(&command, Some(&map_view("gis2d-view-other"))).is_err(), "a camera addressed at another window kind must not write the map pane");
-    assert!(camera_emit(&GisMapViewCommand::default(), Some(&map_view(map::WINDOW_KIND_ID))).is_err(), "an empty camera is a refusal, never a silent no-op");
-    assert!(camera_emit(&GisMapViewCommand::SetCamera { camera: "{\"x\":1.0,\"y\":1.0,\"zoom\":0.0}".into() }, Some(&map_view(map::WINDOW_KIND_ID))).is_err(), "a zero zoom is not a camera");
+    assert!(emit(&command, None).is_err(), "a camera is addressed at ONE window instance");
+    assert!(emit(&command, Some(&map_view("gis2d-view-other"))).is_err(), "a camera addressed at another window kind must not write the map pane");
+    assert!(emit(&GisMapViewCommand::default(), Some(&map_view(map::WINDOW_KIND_ID))).is_err(), "an empty camera is a refusal, never a silent no-op");
+    assert!(emit(&GisMapViewCommand::SetCamera { camera: "{\"x\":1.0,\"y\":1.0,\"zoom\":0.0}".into() }, Some(&map_view(map::WINDOW_KIND_ID))).is_err(), "a zero zoom is not a camera");
 }
 
 /// 🌉️ LAW: the args bridge takes the host's `camera` object (the `TiledMapHost` sends `{x,y,zoom}`) or
@@ -164,4 +168,21 @@ async fn a_dispatched_pan_is_retained_by_its_window_and_rendered_back() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<GisMapViewer>>(create_gismap_viewer).await;
+}
+
+/// ⚖️ LAW: every view verb bridges from its args, writes exactly one window config and never the artifact; unknown values are refused.
+#[semio_framework_async_macros::async_test]
+async fn every_view_verb_writes_only_its_window_and_refuses_unknown_values() {
+    let view = map_view(map::WINDOW_KIND_ID);
+    for (action, args) in [("fitWorld", "{}"), ("toggleLayerVisibility", "{\"layerId\":\"roads\"}"), ("setRenderMode", "{\"value\":\"vector\"}"), ("setVectorStyle", "{\"value\":\"figureGround\"}"), ("setLodMode", "{\"value\":\"automatic\"}"), ("moveLayer", "{\"layerId\":\"routes\",\"direction\":\"up\"}")] {
+        let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(args, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("args");
+        let command = command_from_action(action, Some(&args)).expect("bridged");
+        assert_eq!(command.action_id(), action);
+        let emitted = emit(&command, Some(&view)).expect("admissible");
+        assert_eq!(emitted.window_config_mutations.len(), 1, "{action}");
+        assert!(emitted.artifact_mutations.is_empty() && emitted.config_mutations.is_empty() && emitted.effects.is_empty(), "{action}");
+    }
+    for action in ["toggleLayerVisibility", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "moveLayer"] {
+        assert!(emit(&command_from_action(action, None).expect("bridged"), Some(&view)).is_err(), "{action} without its argument is refused");
+    }
 }

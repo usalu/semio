@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "people": [
+    { "label": "user1", "email": "user1@semio.dev", "displayName": "User One", "password": "gm1-local-dev-pass-1" },
+    { "label": "user2", "email": "user2@semio.dev", "displayName": "User Two", "password": "gm1-local-dev-pass-2" }
+  ]
+}

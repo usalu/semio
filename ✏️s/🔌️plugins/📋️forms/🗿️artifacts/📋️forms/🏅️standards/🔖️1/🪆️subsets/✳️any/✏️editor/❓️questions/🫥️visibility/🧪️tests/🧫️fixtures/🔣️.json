@@ -1,250 +1,3659 @@
 {
-  "cases": [
+ "steps": [
+  {
+   "id": "p1",
+   "title": "One",
+   "blocks": [
     {
-      "name": "create answer reference",
-      "before": null,
-      "path": "",
-      "field": "kind",
-      "value": "var",
-      "after": {
-        "kind": "var",
-        "name": ""
-      }
+     "id": "name",
+     "kind": "text",
+     "label": "Name"
     },
     {
-      "name": "set referenced answer",
-      "before": {
-        "kind": "var",
-        "name": ""
+     "id": "age",
+     "kind": "number",
+     "label": "Age",
+     "min": 18
+    },
+    {
+     "id": "colors",
+     "kind": "multi",
+     "label": "Colours",
+     "options": [
+      {
+       "value": "red",
+       "label": "Red"
       },
-      "path": "",
-      "field": "name",
-      "value": "name",
-      "after": {
+      {
+       "value": "blue",
+       "label": "Blue"
+      }
+     ]
+    },
+    {
+     "id": "pet",
+     "kind": "single",
+     "label": "Pet",
+     "options": [
+      {
+       "value": "cat",
+       "label": "Cat"
+      },
+      {
+       "value": "dog",
+       "label": "Dog"
+      }
+     ]
+    },
+    {
+     "id": "news",
+     "kind": "boolean",
+     "label": "News"
+    },
+    {
+     "id": "born",
+     "kind": "date",
+     "label": "Born"
+    },
+    {
+     "id": "intro",
+     "kind": "note",
+     "label": "Intro",
+     "text": "Hello"
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "title": "Two",
+   "blocks": [
+    {
+     "id": "why",
+     "kind": "text",
+     "label": "Why"
+    },
+    {
+     "id": "later",
+     "kind": "text",
+     "label": "Later"
+    }
+   ]
+  }
+ ],
+ "edits": [
+  {
+   "name": "first rule reads the nearest earlier question",
+   "target": {
+    "question": "why"
+   },
+   "before": null,
+   "path": "",
+   "action": "add",
+   "value": "",
+   "after": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "a page rule reads the earlier pages only",
+   "target": {
+    "step": "p2"
+   },
+   "before": null,
+   "path": "",
+   "action": "add",
+   "value": "",
+   "after": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "the first question has nothing to read",
+   "target": {
+    "question": "name"
+   },
+   "before": null,
+   "path": "",
+   "action": "add",
+   "value": "",
+   "error": "no-earlier-question"
+  },
+  {
+   "name": "second rule wraps into all",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "add",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": null
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": ""
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": []
+         }
+        }
+       ]
+      }
+     },
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": null
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": ""
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": []
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "add inside a group",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "name"
+         },
+         "right": {
+          "kind": "const",
+          "value": null
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "name"
+         },
+         "right": {
+          "kind": "const",
+          "value": ""
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "name"
+         },
+         "right": {
+          "kind": "const",
+          "value": []
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "path": "",
+   "action": "add",
+   "value": "",
+   "after": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "name"
+         },
+         "right": {
+          "kind": "const",
+          "value": null
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "name"
+         },
+         "right": {
+          "kind": "const",
+          "value": ""
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "name"
+         },
+         "right": {
+          "kind": "const",
+          "value": []
+         }
+        }
+       ]
+      }
+     },
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": null
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": ""
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "born"
+         },
+         "right": {
+          "kind": "const",
+          "value": []
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "nested group takes the other mode",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     }
+    ]
+   },
+   "path": "",
+   "action": "addGroup",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "not",
+        "expr": {
+         "kind": "or",
+         "items": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "born"
+           },
+           "right": {
+            "kind": "const",
+            "value": null
+           }
+          },
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "born"
+           },
+           "right": {
+            "kind": "const",
+            "value": ""
+           }
+          },
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "born"
+           },
+           "right": {
+            "kind": "const",
+            "value": []
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "add in a nested group",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "news"
+        },
+        "right": {
+         "kind": "const",
+         "value": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "path": "1",
+   "action": "add",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "news"
+        },
+        "right": {
+         "kind": "const",
+         "value": true
+        }
+       },
+       {
+        "kind": "not",
+        "expr": {
+         "kind": "or",
+         "items": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "born"
+           },
+           "right": {
+            "kind": "const",
+            "value": null
+           }
+          },
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "born"
+           },
+           "right": {
+            "kind": "const",
+            "value": ""
+           }
+          },
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "born"
+           },
+           "right": {
+            "kind": "const",
+            "value": []
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "match any",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     }
+    ]
+   },
+   "path": "",
+   "action": "mode",
+   "value": "any",
+   "after": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "remove a rule",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     }
+    ]
+   },
+   "path": "0",
+   "action": "remove",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "removing the last rule of a group removes the group",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "news"
+        },
+        "right": {
+         "kind": "const",
+         "value": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "path": "1/0",
+   "action": "remove",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "removing the only rule always shows",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "remove",
+   "value": "",
+   "after": null
+  },
+  {
+   "name": "clear",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "news"
+      },
+      "right": {
+       "kind": "const",
+       "value": true
+      }
+     }
+    ]
+   },
+   "path": "",
+   "action": "clear",
+   "value": "",
+   "after": null
+  },
+  {
+   "name": "choose a choice question",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "question",
+   "value": "pet",
+   "after": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "keeping the comparison across questions",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "name"
+    },
+    "right": {
+     "kind": "const",
+     "value": "x"
+    }
+   },
+   "path": "",
+   "action": "question",
+   "value": "pet",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   }
+  },
+  {
+   "name": "a later question is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "question",
+   "value": "later",
+   "error": "unknown-question"
+  },
+  {
+   "name": "is on a single choice",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "is",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   }
+  },
+  {
+   "name": "is not",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "dog"
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "isNot",
+   "after": {
+    "kind": "not",
+    "expr": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "pet"
+     },
+     "right": {
+      "kind": "const",
+      "value": "dog"
+     }
+    }
+   }
+  },
+  {
+   "name": "does not contain",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "contains",
+    "left": {
+     "kind": "var",
+     "name": "colors"
+    },
+    "right": {
+     "kind": "const",
+     "value": "blue"
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "notContains",
+   "after": {
+    "kind": "not",
+    "expr": {
+     "kind": "contains",
+     "left": {
+      "kind": "var",
+      "name": "colors"
+     },
+     "right": {
+      "kind": "const",
+      "value": "blue"
+     }
+    }
+   }
+  },
+  {
+   "name": "is empty",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "empty",
+   "after": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": null
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": ""
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": []
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "number starts at the minimum",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "greater",
+   "after": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 18
+    }
+   }
+  },
+  {
+   "name": "date is before",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "born"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "before",
+   "after": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "born"
+    },
+    "right": {
+     "kind": "const",
+     "value": "2000-01-01"
+    }
+   }
+  },
+  {
+   "name": "an operator of another kind is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "path": "",
+   "action": "operator",
+   "value": "greater",
+   "error": "invalid-value"
+  },
+  {
+   "name": "choose a choice",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "dog",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "dog"
+    }
+   }
+  },
+  {
+   "name": "number from text",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 18
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "21",
+   "after": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 21
+    }
+   }
+  },
+  {
+   "name": "decimal number",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 18
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": 2.5,
+   "after": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 2.5
+    }
+   }
+  },
+  {
+   "name": "yes or no",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "news"
+    },
+    "right": {
+     "kind": "const",
+     "value": true
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "false",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "news"
+    },
+    "right": {
+     "kind": "const",
+     "value": false
+    }
+   }
+  },
+  {
+   "name": "date value",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "born"
+    },
+    "right": {
+     "kind": "const",
+     "value": "2000-01-01"
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "1990-05-17",
+   "after": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "born"
+    },
+    "right": {
+     "kind": "const",
+     "value": "1990-05-17"
+    }
+   }
+  },
+  {
+   "name": "text value",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "contains",
+    "left": {
+     "kind": "var",
+     "name": "name"
+    },
+    "right": {
+     "kind": "const",
+     "value": ""
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "Ada",
+   "after": {
+    "kind": "contains",
+    "left": {
+     "kind": "var",
+     "name": "name"
+    },
+    "right": {
+     "kind": "const",
+     "value": "Ada"
+    }
+   }
+  },
+  {
+   "name": "unknown choice is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "fish",
+   "error": "invalid-value"
+  },
+  {
+   "name": "wrong number is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 18
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "many",
+   "error": "invalid-value"
+  },
+  {
+   "name": "stale path is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     }
+    ]
+   },
+   "path": "9",
+   "action": "remove",
+   "value": "",
+   "error": "invalid-path"
+  },
+  {
+   "name": "malformed path is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "a",
+   "action": "remove",
+   "value": "",
+   "error": "invalid-path"
+  },
+  {
+   "name": "unknown action is refused",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "rename",
+   "value": "",
+   "error": "invalid-condition-edit"
+  },
+  {
+   "name": "page rule value",
+   "target": {
+    "step": "p2"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "value",
+   "value": "dog",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "dog"
+    }
+   }
+  },
+  {
+   "name": "repair a deleted question",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "gone"
+      },
+      "right": {
+       "kind": "const",
+       "value": "x"
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     }
+    ]
+   },
+   "path": "0",
+   "action": "repair",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "repair a later question",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "later"
+    },
+    "right": {
+     "kind": "const",
+     "value": "x"
+    }
+   },
+   "path": "",
+   "action": "repair",
+   "value": "",
+   "after": null
+  },
+  {
+   "name": "repair a removed choice",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "fish"
+    }
+   },
+   "path": "",
+   "action": "repair",
+   "value": "",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   }
+  },
+  {
+   "name": "repair a changed question",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": 3
+    }
+   },
+   "path": "",
+   "action": "repair",
+   "value": "",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   }
+  },
+  {
+   "name": "repair a wrong value",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": "old"
+    }
+   },
+   "path": "",
+   "action": "repair",
+   "value": "",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 18
+    }
+   }
+  },
+  {
+   "name": "repair leaves a sound rule",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "path": "",
+   "action": "repair",
+   "value": "",
+   "after": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   }
+  },
+  {
+   "name": "repair removes what cannot be shown",
+   "target": {
+    "question": "why"
+   },
+   "before": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "const",
+      "value": true
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     }
+    ]
+   },
+   "path": "0",
+   "action": "repair",
+   "value": "",
+   "after": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "issues": [
+  {
+   "name": "sound rules",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "greater",
+        "left": {
+         "kind": "var",
+         "name": "age"
+        },
+        "right": {
+         "kind": "const",
+         "value": 20
+        }
+       },
+       {
+        "kind": "not",
+        "expr": {
+         "kind": "or",
+         "items": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "name"
+           },
+           "right": {
+            "kind": "const",
+            "value": null
+           }
+          },
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "name"
+           },
+           "right": {
+            "kind": "const",
+            "value": ""
+           }
+          },
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "var",
+            "name": "name"
+           },
+           "right": {
+            "kind": "const",
+            "value": []
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "news"
+        },
+        "right": {
+         "kind": "const",
+         "value": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "deleted question",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "gone"
+    },
+    "right": {
+     "kind": "const",
+     "value": "x"
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "missing-question",
+     "question": "gone"
+    }
+   ]
+  },
+  {
+   "name": "own answer",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "why"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "why"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "why"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "later-question",
+     "question": "why"
+    }
+   ]
+  },
+  {
+   "name": "later question in a group",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "cat"
+      }
+     },
+     {
+      "kind": "not",
+      "expr": {
+       "kind": "or",
+       "items": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "later"
+         },
+         "right": {
+          "kind": "const",
+          "value": null
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "later"
+         },
+         "right": {
+          "kind": "const",
+          "value": ""
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "var",
+          "name": "later"
+         },
+         "right": {
+          "kind": "const",
+          "value": []
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "issues": [
+    {
+     "path": "1",
+     "code": "later-question",
+     "question": "later"
+    }
+   ]
+  },
+  {
+   "name": "same page is not earlier for a page",
+   "target": {
+    "step": "p2"
+   },
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "why"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "why"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "why"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "later-question",
+     "question": "why"
+    }
+   ]
+  },
+  {
+   "name": "removed choice",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "pet"
+        },
+        "right": {
+         "kind": "const",
+         "value": "fish"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "issues": [
+    {
+     "path": "0/0",
+     "code": "missing-option",
+     "question": "pet"
+    }
+   ]
+  },
+  {
+   "name": "removed choice of a multiple choice",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "contains",
+     "left": {
+      "kind": "var",
+      "name": "colors"
+     },
+     "right": {
+      "kind": "const",
+      "value": "green"
+     }
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "missing-option",
+     "question": "colors"
+    }
+   ]
+  },
+  {
+   "name": "changed kind",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "name"
+    },
+    "right": {
+     "kind": "const",
+     "value": 3
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "operator-mismatch",
+     "question": "name"
+    }
+   ]
+  },
+  {
+   "name": "changed value kind",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "news"
+    },
+    "right": {
+     "kind": "const",
+     "value": "yes"
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "value-mismatch",
+     "question": "news"
+    }
+   ]
+  },
+  {
+   "name": "a note has no answer",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "intro"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "intro"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "intro"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "issues": [
+    {
+     "path": "",
+     "code": "operator-mismatch",
+     "question": "intro"
+    }
+   ]
+  },
+  {
+   "name": "an expression the editor cannot show",
+   "target": {
+    "question": "why"
+   },
+   "condition": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "const",
+      "value": true
+     }
+    ]
+   },
+   "issues": [
+    {
+     "path": "0",
+     "code": "unsupported",
+     "question": ""
+    }
+   ]
+  }
+ ],
+ "sentences": [
+  {
+   "condition": null,
+   "en": "Always shown.",
+   "de": "Wird immer angezeigt."
+  },
+  {
+   "condition": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "pet"
+    },
+    "right": {
+     "kind": "const",
+     "value": "cat"
+    }
+   },
+   "en": "Shown when “Pet” is “Cat”.",
+   "de": "Angezeigt, wenn „Pet“ ist „Cat“."
+  },
+  {
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "news"
+     },
+     "right": {
+      "kind": "const",
+      "value": true
+     }
+    }
+   },
+   "en": "Shown when “News” is not Yes.",
+   "de": "Angezeigt, wenn „News“ ist nicht Ja."
+  },
+  {
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
         "kind": "var",
         "name": "name"
-      }
-    },
-    {
-      "name": "create equality",
-      "before": null,
-      "path": "",
-      "field": "kind",
-      "value": "eq",
-      "after": {
-        "kind": "eq",
-        "left": {
-          "kind": "var",
-          "name": ""
-        },
-        "right": {
-          "kind": "const",
-          "value": ""
-        }
-      }
-    },
-    {
-      "name": "edit equality constant",
-      "before": {
-        "kind": "eq",
-        "left": {
-          "kind": "var",
-          "name": "name"
-        },
-        "right": {
-          "kind": "const",
-          "value": ""
-        }
-      },
-      "path": "1",
-      "field": "value",
-      "value": "Ada",
-      "after": {
-        "kind": "eq",
-        "left": {
-          "kind": "var",
-          "name": "name"
-        },
-        "right": {
-          "kind": "const",
-          "value": "Ada"
-        }
-      }
-    },
-    {
-      "name": "append grouped rule",
-      "before": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "second"
-          }
-        ]
-      },
-      "path": "",
-      "field": "add",
-      "value": null,
-      "after": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "second"
-          },
-          {
-            "kind": "const",
-            "value": true
-          }
-        ]
-      }
-    },
-    {
-      "name": "remove grouped rule",
-      "before": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "second"
-          }
-        ]
-      },
-      "path": "0",
-      "field": "remove",
-      "value": null,
-      "after": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "second"
-          }
-        ]
-      }
-    },
-    {
-      "name": "nested edit preserves siblings",
-      "before": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "second"
-          }
-        ]
-      },
-      "path": "1",
-      "field": "name",
-      "value": "third",
-      "after": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "third"
-          }
-        ]
-      }
-    },
-    {
-      "name": "clear root condition",
-      "before": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "second"
-          }
-        ]
-      },
-      "path": "",
-      "field": "kind",
-      "value": "none",
-      "after": null
-    },
-    {
-      "name": "typed boolean constant",
-      "before": {
+       },
+       "right": {
         "kind": "const",
-        "value": ""
+        "value": null
+       }
       },
-      "path": "",
-      "field": "valueType",
-      "value": "boolean",
-      "after": {
-        "kind": "const",
-        "value": false
-      }
-    },
-    {
-      "name": "typed numeric constant",
-      "before": {
-        "kind": "const",
-        "value": ""
-      },
-      "path": "",
-      "field": "valueType",
-      "value": "number",
-      "after": {
-        "kind": "const",
-        "value": 0
-      }
-    },
-    {
-      "name": "stale path rejected",
-      "before": {
-        "kind": "and",
-        "items": [
-          {
-            "kind": "var",
-            "name": "first"
-          },
-          {
-            "kind": "var",
-            "name": "second"
-          }
-        ]
-      },
-      "path": "9",
-      "field": "name",
-      "value": "x",
-      "error": "invalid-path"
-    },
-    {
-      "name": "invalid field rejected",
-      "before": {
+      {
+       "kind": "eq",
+       "left": {
         "kind": "var",
-        "name": "first"
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
       },
-      "path": "",
-      "field": "value",
-      "value": "x",
-      "error": "invalid-condition-edit"
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
     }
-  ]
+   },
+   "en": "Shown when “Name” is answered.",
+   "de": "Angezeigt, wenn „Name“ ist beantwortet."
+  },
+  {
+   "condition": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": null
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": ""
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": []
+      }
+     }
+    ]
+   },
+   "en": "Shown when “Name” is empty.",
+   "de": "Angezeigt, wenn „Name“ ist leer."
+  },
+  {
+   "condition": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 20
+    }
+   },
+   "en": "Shown when “Age” is greater than 20.",
+   "de": "Angezeigt, wenn „Age“ ist größer als 20."
+  },
+  {
+   "condition": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 2.5
+    }
+   },
+   "en": "Shown when “Age” is less than 2.5.",
+   "de": "Angezeigt, wenn „Age“ ist kleiner als 2.5."
+  },
+  {
+   "condition": {
+    "kind": "contains",
+    "left": {
+     "kind": "var",
+     "name": "colors"
+    },
+    "right": {
+     "kind": "const",
+     "value": "red"
+    }
+   },
+   "en": "Shown when “Colours” contains “Red”.",
+   "de": "Angezeigt, wenn „Colours“ enthält „Red“."
+  },
+  {
+   "condition": {
+    "kind": "not",
+    "expr": {
+     "kind": "contains",
+     "left": {
+      "kind": "var",
+      "name": "name"
+     },
+     "right": {
+      "kind": "const",
+      "value": "x"
+     }
+    }
+   },
+   "en": "Shown when “Name” does not contain “x”.",
+   "de": "Angezeigt, wenn „Name“ enthält nicht „x“."
+  },
+  {
+   "condition": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "born"
+    },
+    "right": {
+     "kind": "const",
+     "value": "2000-01-01"
+    }
+   },
+   "en": "Shown when “Born” is before 2000-01-01.",
+   "de": "Angezeigt, wenn „Born“ ist vor 2000-01-01."
+  },
+  {
+   "condition": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "born"
+    },
+    "right": {
+     "kind": "const",
+     "value": "2000-01-01"
+    }
+   },
+   "en": "Shown when “Born” is after 2000-01-01.",
+   "de": "Angezeigt, wenn „Born“ ist nach 2000-01-01."
+  },
+  {
+   "condition": {
+    "kind": "and",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "pet"
+      },
+      "right": {
+       "kind": "const",
+       "value": "dog"
+      }
+     },
+     {
+      "kind": "or",
+      "items": [
+       {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "news"
+        },
+        "right": {
+         "kind": "const",
+         "value": true
+        }
+       },
+       {
+        "kind": "greater",
+        "left": {
+         "kind": "var",
+         "name": "age"
+        },
+        "right": {
+         "kind": "const",
+         "value": 20
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "en": "Shown when “Pet” is “Dog” and (“News” is Yes or “Age” is greater than 20).",
+   "de": "Angezeigt, wenn „Pet“ ist „Dog“ und („News“ ist Ja oder „Age“ ist größer als 20)."
+  },
+  {
+   "condition": {
+    "kind": "eq",
+    "left": {
+     "kind": "var",
+     "name": "gone"
+    },
+    "right": {
+     "kind": "const",
+     "value": "x"
+    }
+   },
+   "en": "Shown when a deleted question is “x”.",
+   "de": "Angezeigt, wenn eine gelöschte Frage ist „x“."
+  },
+  {
+   "condition": {
+    "kind": "const",
+    "value": true
+   },
+   "en": "Shown when a rule that cannot be shown holds.",
+   "de": "Angezeigt, wenn eine nicht darstellbare Regel gilt."
+  }
+ ],
+ "semantics": [
+  {
+   "expr": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": null
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": ""
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": []
+      }
+     }
+    ]
+   },
+   "answers": {},
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {},
+   "shown": false
+  },
+  {
+   "expr": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": null
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": ""
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": []
+      }
+     }
+    ]
+   },
+   "answers": {
+    "name": ""
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {
+    "name": ""
+   },
+   "shown": false
+  },
+  {
+   "expr": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": null
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": ""
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": []
+      }
+     }
+    ]
+   },
+   "answers": {
+    "name": null
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {
+    "name": null
+   },
+   "shown": false
+  },
+  {
+   "expr": {
+    "kind": "or",
+    "items": [
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": null
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": ""
+      }
+     },
+     {
+      "kind": "eq",
+      "left": {
+       "kind": "var",
+       "name": "name"
+      },
+      "right": {
+       "kind": "const",
+       "value": []
+      }
+     }
+    ]
+   },
+   "answers": {
+    "name": []
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {
+    "name": []
+   },
+   "shown": false
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {
+    "name": "Ada"
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "age"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {
+    "age": 0
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "news"
+       },
+       "right": {
+        "kind": "const",
+        "value": null
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "news"
+       },
+       "right": {
+        "kind": "const",
+        "value": ""
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "news"
+       },
+       "right": {
+        "kind": "const",
+        "value": []
+       }
+      }
+     ]
+    }
+   },
+   "answers": {
+    "news": false
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "pet"
+     },
+     "right": {
+      "kind": "const",
+      "value": "cat"
+     }
+    }
+   },
+   "answers": {},
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "pet"
+     },
+     "right": {
+      "kind": "const",
+      "value": "cat"
+     }
+    }
+   },
+   "answers": {
+    "pet": "cat"
+   },
+   "shown": false
+  },
+  {
+   "expr": {
+    "kind": "not",
+    "expr": {
+     "kind": "contains",
+     "left": {
+      "kind": "var",
+      "name": "colors"
+     },
+     "right": {
+      "kind": "const",
+      "value": "red"
+     }
+    }
+   },
+   "answers": {
+    "colors": [
+     "blue"
+    ]
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "contains",
+    "left": {
+     "kind": "var",
+     "name": "colors"
+    },
+    "right": {
+     "kind": "const",
+     "value": "red"
+    }
+   },
+   "answers": {
+    "colors": [
+     "red",
+     "blue"
+    ]
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 20
+    }
+   },
+   "answers": {
+    "age": 21
+   },
+   "shown": true
+  },
+  {
+   "expr": {
+    "kind": "greater",
+    "left": {
+     "kind": "var",
+     "name": "age"
+    },
+    "right": {
+     "kind": "const",
+     "value": 20
+    }
+   },
+   "answers": {},
+   "shown": false
+  },
+  {
+   "expr": {
+    "kind": "less",
+    "left": {
+     "kind": "var",
+     "name": "born"
+    },
+    "right": {
+     "kind": "const",
+     "value": "2000-01-01"
+    }
+   },
+   "answers": {
+    "born": "1999-12-31"
+   },
+   "shown": true
+  }
+ ],
+ "renames": [
+  {
+   "name": "a renamed choice is followed everywhere",
+   "question": "pet",
+   "old": "cat",
+   "new": "lion",
+   "conditions": {
+    "why": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": "cat"
+       }
+      },
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "pet"
+        },
+        "right": {
+         "kind": "const",
+         "value": "dog"
+        }
+       }
+      }
+     ]
+    },
+    "later": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "pet"
+        },
+        "right": {
+         "kind": "const",
+         "value": "cat"
+        }
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": "cat"
+       }
+      }
+     ]
+    },
+    "p2": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "pet"
+     },
+     "right": {
+      "kind": "const",
+      "value": "cat"
+     }
+    },
+    "news": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "name"
+     },
+     "right": {
+      "kind": "const",
+      "value": "cat"
+     }
+    }
+   },
+   "changed": {
+    "why": {
+     "kind": "and",
+     "items": [
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "pet"
+       },
+       "right": {
+        "kind": "const",
+        "value": "lion"
+       }
+      },
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "pet"
+        },
+        "right": {
+         "kind": "const",
+         "value": "dog"
+        }
+       }
+      }
+     ]
+    },
+    "later": {
+     "kind": "or",
+     "items": [
+      {
+       "kind": "not",
+       "expr": {
+        "kind": "eq",
+        "left": {
+         "kind": "var",
+         "name": "pet"
+        },
+        "right": {
+         "kind": "const",
+         "value": "lion"
+        }
+       }
+      },
+      {
+       "kind": "eq",
+       "left": {
+        "kind": "var",
+        "name": "name"
+       },
+       "right": {
+        "kind": "const",
+        "value": "cat"
+       }
+      }
+     ]
+    },
+    "p2": {
+     "kind": "eq",
+     "left": {
+      "kind": "var",
+      "name": "pet"
+     },
+     "right": {
+      "kind": "const",
+      "value": "lion"
+     }
+    }
+   }
+  },
+  {
+   "name": "a renamed choice of a multiple choice",
+   "question": "colors",
+   "old": "red",
+   "new": "crimson",
+   "conditions": {
+    "why": {
+     "kind": "not",
+     "expr": {
+      "kind": "contains",
+      "left": {
+       "kind": "var",
+       "name": "colors"
+      },
+      "right": {
+       "kind": "const",
+       "value": "red"
+      }
+     }
+    }
+   },
+   "changed": {
+    "why": {
+     "kind": "not",
+     "expr": {
+      "kind": "contains",
+      "left": {
+       "kind": "var",
+       "name": "colors"
+      },
+      "right": {
+       "kind": "const",
+       "value": "crimson"
+      }
+     }
+    }
+   }
+  }
+ ]
 }

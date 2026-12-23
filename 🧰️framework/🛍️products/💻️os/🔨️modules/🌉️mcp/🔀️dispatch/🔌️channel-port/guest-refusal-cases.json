@@ -1,0 +1,22 @@
+[
+  {
+    "faultCode": "mutation.target-missing",
+    "code": "NOT_FOUND"
+  },
+  {
+    "faultCode": "app.command.invalid-args",
+    "code": "INPUT_INVALID"
+  },
+  {
+    "faultCode": "app.command.invalid-payload",
+    "code": "INPUT_INVALID"
+  },
+  {
+    "faultCode": "capability.not-found",
+    "code": "NOT_FOUND"
+  },
+  {
+    "faultCode": "unnamed.guest.fault",
+    "code": "INTERNAL"
+  }
+]

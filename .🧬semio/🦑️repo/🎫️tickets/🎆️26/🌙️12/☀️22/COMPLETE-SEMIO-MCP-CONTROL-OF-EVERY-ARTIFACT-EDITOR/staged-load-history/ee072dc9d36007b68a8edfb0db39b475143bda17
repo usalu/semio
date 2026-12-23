@@ -1,0 +1,9 @@
+{
+  "loaded": { "count": 42, "label": "example" },
+  "steps": [
+    { "verb": "load", "shows": "loaded" },
+    { "verb": "undo", "shows": "replaced" },
+    { "verb": "redo", "shows": "loaded" },
+    { "verb": "undo", "shows": "replaced" }
+  ]
+}

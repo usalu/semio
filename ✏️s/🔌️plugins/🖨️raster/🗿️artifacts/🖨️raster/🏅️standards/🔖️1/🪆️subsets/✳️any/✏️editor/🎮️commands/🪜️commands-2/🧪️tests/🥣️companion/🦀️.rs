@@ -18,6 +18,20 @@ mod set_active_example {
     mod laws;
 }
 #[path = "."]
+mod add_layer {
+    use semio_s_artifact_raster_raster_editor_commands_2::commands::{add_layer, drop_layer_kind};
+
+    #[path = "../../../➕️add-layer/🧪️tests/🦀️.rs"]
+    mod laws;
+}
+#[path = "."]
+mod delete_layer {
+    use semio_s_artifact_raster_raster_editor_commands_2::commands::delete_layer::*;
+
+    #[path = "../../../🗑️delete-layer/🧪️tests/🦀️.rs"]
+    mod laws;
+}
+#[path = "."]
 mod duplicate_layer {
     use semio_s_artifact_raster_raster_editor_commands_2::commands::duplicate_layer::*;
 

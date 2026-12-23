@@ -1,0 +1,9 @@
+{
+  "codecStrings": [
+    { "id": "h264-constrained-baseline", "fourcc": "avc1", "configuration": "0142c01e", "expected": "avc1.42c01e" },
+    { "id": "hevc-main-level-4", "fourcc": "hvc1", "configuration": "010160000000b0000000000078", "expected": "hvc1.1.6.L120.B0" },
+    { "id": "hevc-main10-level-5-1", "fourcc": "hvc1", "configuration": "010220000000b0000000000099", "expected": "hvc1.2.4.L153.B0" },
+    { "id": "hevc-high-tier-no-constraints", "fourcc": "hev1", "configuration": "01216000000000000000000099", "expected": "hev1.1.6.H153" }
+  ],
+  "rotations": [0, 90, 180, 270]
+}

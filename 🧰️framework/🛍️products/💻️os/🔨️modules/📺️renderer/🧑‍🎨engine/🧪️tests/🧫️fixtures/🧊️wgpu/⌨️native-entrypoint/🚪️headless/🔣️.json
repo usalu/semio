@@ -27,7 +27,7 @@
       },
       "execution": "isolated",
       "executionProtocol": {
-        "appChannelVersion": 26
+        "appChannelVersion": 27
       },
       "hashes": {
         "wasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",

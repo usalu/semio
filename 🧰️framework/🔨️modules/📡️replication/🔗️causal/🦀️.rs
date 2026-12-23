@@ -69,15 +69,23 @@ pub struct MutationEnvelope {
     pub verb: Option<String>,
     /// 🌿️ The alternative the operation was authored on. `None` is the trunk.
     pub line: Option<String>,
-    /// 🖼️ The stored images the operation names, as [`semio_framework_replication_mutation::ImageReference::line`] writes
-    /// them; `None` for an operation that names none.
+    /// 🗂️ The stored images and byte files the operation names, as
+    /// [`semio_framework_replication_mutation::StoredReference::line`] writes them; `None` for an operation that names none.
     pub references: Option<String>,
 }
 
 impl MutationEnvelope {
-    /// 🖼️ The stored images this envelope names; empty for none, `None` when its line is not canonical.
+    /// 🗂️ Everything this envelope names; empty for none, `None` when its line is not canonical.
+    pub fn stored_references(&self) -> Option<Vec<semio_framework_replication_mutation::StoredReference>> {
+        self.references.as_deref().map_or(Some(Vec::new()), semio_framework_replication_mutation::StoredReference::parse)
+    }
+
+    /// 🖼️ The stored images among [`Self::stored_references`].
     pub fn image_references(&self) -> Option<Vec<semio_framework_replication_mutation::ImageReference>> {
-        self.references.as_deref().map_or(Some(Vec::new()), semio_framework_replication_mutation::ImageReference::parse)
+        Some(self.stored_references()?.into_iter().filter_map(|reference| match reference {
+            semio_framework_replication_mutation::StoredReference::Image(image) => Some(image),
+            semio_framework_replication_mutation::StoredReference::Bytes(_) => None,
+        }).collect())
     }
 }
 
@@ -849,9 +857,9 @@ pub fn mutation_envelopes_from_edit_since<P, Op: semio_framework_replication_mut
             },
         };
         let payload = op.encode_op()?;
-        let references = semio_framework_replication_mutation::ImageReference::line(&op.references());
+        let references = semio_framework_replication_mutation::StoredReference::line(&op.references());
         if references.as_ref().is_some_and(|line| line.len() > semio_framework_replication_mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES) {
-            return Err(semio_framework_replication_error::ProtocolError::LimitExceeded("causal image references"));
+            return Err(semio_framework_replication_error::ProtocolError::LimitExceeded("causal stored references"));
         }
         out.push(MutationEnvelope {
             mutation_id,
@@ -870,7 +878,7 @@ pub fn mutation_envelopes_from_edit_since<P, Op: semio_framework_replication_mut
 }
 //#endregion 🔖️Bridge
 
-pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 1_048_576;
+pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 2 * semio_framework_replication_ids::EDIT_MAXIMUM_BYTES;
 pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES: usize = 64;
 
 

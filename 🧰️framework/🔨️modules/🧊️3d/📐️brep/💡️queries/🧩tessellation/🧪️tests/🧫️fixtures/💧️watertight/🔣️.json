@@ -1,0 +1,20 @@
+{
+  "shapes": [
+    {"id": "box", "kind": "box", "size": [2, 1, 1], "deflection": 0.1, "volume": 2, "area": 10},
+    {"id": "cylinder-coarse", "kind": "cylinder", "radius": 1, "height": 2, "deflection": 0.2, "volume": 6.283185307179586, "area": 18.84955592153876, "segments": 5},
+    {"id": "cylinder-fine", "kind": "cylinder", "radius": 1, "height": 2, "deflection": 0.005, "volume": 6.283185307179586, "area": 18.84955592153876, "segments": 32},
+    {"id": "sphere", "kind": "sphere", "radius": 1, "deflection": 0.02, "volume": 4.1887902047863905, "area": 12.566370614359172, "segments": 16},
+    {"id": "cone", "kind": "cone", "radius": 1, "height": 2, "deflection": 0.01, "volume": 2.0943951023931953, "area": 10.166407384630519, "segments": 23}
+  ],
+  "refusals": [
+    {"id": "zero", "deflection": 0, "english": "deflection must be finite and positive", "german": "die Abweichung muss endlich und positiv sein"},
+    {"id": "negative", "deflection": -0.5, "english": "deflection must be finite and positive", "german": "die Abweichung muss endlich und positiv sein"},
+    {"id": "unbounded", "deflection": 1e-12, "english": "segments on one curve", "german": "Segmente auf einer Kurve"}
+  ],
+  "degenerateHole": {
+    "outer": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0]],
+    "hole": [[1, 1, 0], [2, 1, 0]],
+    "english": "would fill its hole",
+    "german": "ihr Loch ausfüllen"
+  }
+}

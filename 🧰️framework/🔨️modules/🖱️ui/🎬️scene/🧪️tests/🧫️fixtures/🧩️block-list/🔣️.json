@@ -16,9 +16,27 @@
             "target": {
               "granularity": "field",
               "id": "load"
+            },
+            "required": true,
+            "badges": [
+              {
+                "id": "condition",
+                "label": "Shown if Role is Engineer",
+                "iconId": "git-branch"
+              }
+            ],
+            "preview": {
+              "control": "choice",
+              "options": [
+                "Low",
+                "High"
+              ],
+              "placeholder": "Pick one"
             }
           }
-        ]
+        ],
+        "blockOffset": 0,
+        "blockCount": 1
       },
       {
         "id": "schedule",
@@ -34,11 +52,29 @@
       {
         "blockKind": "filter",
         "label": "Filter",
-        "iconId": "funnel"
+        "iconId": "funnel",
+        "group": "Refine"
       }
     ],
     "domainId": "fields",
-    "selectedId": "load"
+    "selectedId": "load",
+    "selectedIds": [
+      "load"
+    ],
+    "commands": [
+      "renameBlock",
+      "renameStep",
+      "removeBlocks",
+      "moveBlocks",
+      "duplicateBlocks",
+      "duplicateStep",
+      "copyBlocks",
+      "cutBlocks",
+      "pasteBlocks",
+      "addBlockAt"
+    ],
+    "rowExtent": 64,
+    "selectedCount": 1
   },
   "targetCases": [
     {
@@ -286,6 +322,255 @@
         "domainId": null,
         "selectedId": "load"
       }
+    },
+    {
+      "name": "unknown-preview-control",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": [
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "k",
+                "preview": {
+                  "control": "hologram"
+                }
+              }
+            ]
+          }
+        ],
+        "palette": []
+      }
+    },
+    {
+      "name": "empty-badge-id",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": [
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "k",
+                "badges": [
+                  {
+                    "id": "",
+                    "label": "x"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "palette": []
+      }
+    },
+    {
+      "name": "explicit-null-required",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": [
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "k",
+                "required": null
+              }
+            ]
+          }
+        ],
+        "palette": []
+      }
+    },
+    {
+      "name": "textual-required",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": [
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "k",
+                "required": "true"
+              }
+            ]
+          }
+        ],
+        "palette": []
+      }
+    },
+    {
+      "name": "unknown-command",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": []
+          }
+        ],
+        "palette": [],
+        "commands": [
+          "explode"
+        ]
+      }
+    },
+    {
+      "name": "empty-selected-id",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": []
+          }
+        ],
+        "palette": [],
+        "selectedIds": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "empty-palette-group",
+      "value": {
+        "steps": [],
+        "palette": [
+          {
+            "blockKind": "k",
+            "label": "K",
+            "iconId": "i",
+            "group": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "negative-block-count",
+      "value": {
+        "steps": [
+          {
+            "id": "s",
+            "title": "S",
+            "blocks": [],
+            "blockCount": -1
+          }
+        ],
+        "palette": []
+      }
+    }
+  ],
+  "windowCases": [
+    {
+      "name": "start",
+      "blockCounts": [
+        3,
+        0,
+        4
+      ],
+      "first": 0,
+      "count": 3,
+      "slices": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "across",
+      "blockCounts": [
+        3,
+        0,
+        4
+      ],
+      "first": 2,
+      "count": 6,
+      "slices": [
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "inside",
+      "blockCounts": [
+        100000,
+        100000
+      ],
+      "first": 50001,
+      "count": 60,
+      "slices": [
+        [
+          50000,
+          60
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "tail",
+      "blockCounts": [
+        3,
+        4
+      ],
+      "first": 7,
+      "count": 60,
+      "slices": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "beyond",
+      "blockCounts": [
+        3
+      ],
+      "first": 99,
+      "count": 5,
+      "slices": [
+        [
+          0,
+          0
+        ]
+      ]
     }
   ]
 }

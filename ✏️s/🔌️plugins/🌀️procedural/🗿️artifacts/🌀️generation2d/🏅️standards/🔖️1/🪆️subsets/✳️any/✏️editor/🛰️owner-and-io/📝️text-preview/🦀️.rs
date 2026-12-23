@@ -27,10 +27,8 @@ pub fn handle(
     Err(semio_plugin::Fault::from("Text response requires its original retained command"))
 }
 
-type App = super::super::EditorApp<super::super::Generation2dPlayApp>;
-
 /// 📮 Drives one original actor reply against the instance's pending Text reads.
-pub(crate) struct TextPreviewReplyWork {
+pub struct TextPreviewReplyWork {
     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     output: Option<DslValue>,
     close: RetainedCloneClose,
@@ -43,7 +41,7 @@ pub(crate) struct TextPreviewReplyWork {
 }
 
 impl TextPreviewReplyWork {
-    pub(crate) fn new(owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+    pub fn new(owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
         Self { owner, output: None, close: Default::default(), window: 0, admitted_window: false, scope: PreviewScopeCopy::new(), publishing: false, row: 0, closing: false }
     }
 
@@ -56,24 +54,24 @@ impl TextPreviewReplyWork {
         RetirementDemand { copy_bytes: std::mem::size_of::<Option<DslValue>>() + std::mem::size_of::<DslValue>(), depth: 1, ..Default::default() }
     }
 
-    fn complete(scope: Option<semio_framework::kernel::UiDirtyScope>) -> semio_plugin::retained_command::ArtifactCommandWorkStep<App> {
+    fn complete<A: super::super::Generation2dCommandApp>(scope: Option<semio_framework::kernel::UiDirtyScope>) -> semio_plugin::retained_command::ArtifactCommandWorkStep<A> {
         semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(semio_plugin::Emit {
             ui_scope: scope.unwrap_or(semio_framework::kernel::UiDirtyScope::None), ..Default::default()
         })
     }
 
-    fn progress() -> semio_plugin::retained_command::ArtifactCommandWorkStep<App> {
+    fn progress<A: super::super::Generation2dCommandApp>() -> semio_plugin::retained_command::ArtifactCommandWorkStep<A> {
         semio_plugin::retained_command::ArtifactCommandWorkStep::Progress { stage: "drawTextReceive", preview: br#"{"en":"Receiving drawing text","de":"Zeichnungstext wird empfangen"}"# }
     }
 }
 
-impl semio_plugin::retained_command::ArtifactCommandWork<App> for TextPreviewReplyWork {
+impl<A: super::super::Generation2dCommandApp> semio_plugin::retained_command::ArtifactCommandWork<A> for TextPreviewReplyWork {
     fn tool_id(&self) -> &'static str { "flowDrawTextResolve" }
 
     fn extent(
         &self, command: &super::super::Generation2dCommand, snapshot: &super::super::Generation2dSnapshot,
         interaction: &protocol::InteractionState,
-        _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>,
+        _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>,
     ) -> Option<usize> {
         super::super::generation2d_bounded_extent(command, snapshot, interaction)
     }
@@ -91,14 +89,14 @@ impl semio_plugin::retained_command::ArtifactCommandWork<App> for TextPreviewRep
         Ok(true)
     }
 
-    fn work_demands(&self, _input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, App>, body: usize) -> Result<RetirementDemand, ValueError> {
+    fn work_demands(&self, _input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, A>, body: usize) -> Result<RetirementDemand, ValueError> {
         if self.publishing { return self.scope.demands(body); }
         Ok(OwnedTextReadReply::intake_demand())
     }
 
     fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
 
-    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
         let super::super::Generation2dCommand::FlowDrawTextResolve(payload) = input.command else {
             return Err(ValueError::invariant("Text response work lost its command").into());
         };
@@ -189,25 +187,25 @@ impl semio_plugin::retained_command::ArtifactCommandWork<App> for TextPreviewRep
     }
 
     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> {
-        Ok(self.reply_close_demand(self.next_close_copy_byte_demand()?)?.release_bytes)
+        Ok(self.reply_close_demand(<Self as semio_plugin::retained_command::ArtifactCommandWork<A>>::next_close_copy_byte_demand(self)?)?.release_bytes)
     }
 
     fn next_close_depth_demand(&self) -> Result<usize, ValueError> {
-        Ok(self.reply_close_demand(self.next_close_copy_byte_demand()?)?.depth)
+        Ok(self.reply_close_demand(<Self as semio_plugin::retained_command::ArtifactCommandWork<A>>::next_close_copy_byte_demand(self)?)?.depth)
     }
 
     fn begin_close(&mut self) { self.closing = true; self.scope.begin_close(); }
 
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
-        self.begin_close();
+        <Self as semio_plugin::retained_command::ArtifactCommandWork<A>>::begin_close(self);
         if !self.scope.terminal_is_empty() {
             let step = self.scope.close_step(cx)?;
             return Ok(match step {
-                InteractiveJobCloseStep::Complete { progress } if !self.terminal_is_empty() => InteractiveJobCloseStep::Pending { progress },
+                InteractiveJobCloseStep::Complete { progress } if !<Self as semio_plugin::retained_command::ArtifactCommandWork<A>>::terminal_is_empty(self) => InteractiveJobCloseStep::Pending { progress },
                 step => step,
             });
         }
-        if self.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
+        if <Self as semio_plugin::retained_command::ArtifactCommandWork<A>>::terminal_is_empty(self) { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
         let body = cx.retained_grant().maximum_copy_bytes;
         let demand = self.reply_close_demand(body)?;
         let step = close_original_effect_step(cx, demand, |effect| {
@@ -220,7 +218,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<App> for TextPreviewRep
         })?;
         Ok(match step {
             InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked,
-            _ if self.terminal_is_empty() => InteractiveJobCloseStep::Complete { progress: step.progress() },
+            _ if <Self as semio_plugin::retained_command::ArtifactCommandWork<A>>::terminal_is_empty(self) => InteractiveJobCloseStep::Complete { progress: step.progress() },
             _ => InteractiveJobCloseStep::Pending { progress: step.progress() },
         })
     }

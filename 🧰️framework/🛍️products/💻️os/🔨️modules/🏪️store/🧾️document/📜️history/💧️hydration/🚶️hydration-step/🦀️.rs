@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "📇️head-seeding/🦀️.rs"]
+mod head_seeding;
+pub use head_seeding::HydrationHead;
+
 #[path = "📦️pack-scan-and-fold/🦀️.rs"]
 mod pack_scan_and_fold;
 
@@ -43,6 +47,7 @@ where
             Phase::DecodePack => self.step_decode_pack(cx),
             Phase::Begin => self.step_begin(cx),
             Phase::Fold => self.step_fold(cx, grant),
+            Phase::SeedHead => self.step_seed_head(cx),
             Phase::AdmitInitializationCatalog => self.step_admit_initialization_catalog(cx, grant),
             Phase::BindGenesis => self.step_bind_genesis(cx, grant),
             Phase::AdmitEnvelope => self.step_admit_envelope(cx, grant),

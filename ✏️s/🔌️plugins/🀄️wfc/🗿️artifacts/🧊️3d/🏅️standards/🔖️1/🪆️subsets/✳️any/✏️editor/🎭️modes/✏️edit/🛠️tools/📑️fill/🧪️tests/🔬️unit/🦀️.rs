@@ -674,3 +674,54 @@ fn a_result_is_stored_by_the_next_step_and_cancel_drops_it() {
         assert_eq!(port.has_effects(), !cancel);
     }
 }
+
+/// ↩️ Two tiles that must differ on a ring of three slots: every choice runs into a contradiction and is rewound. In every
+/// published step the mark of a contradicted slot fits the count of that step.
+#[test]
+fn a_contradiction_mark_fits_the_count_of_its_step() {
+    use crate::editor::wfc3d::modes::edit::windows::preview::scene::{annotations, PreviewMarks, PreviewView};
+    use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile};
+    use semio_plugin::World3dAnnotation;
+    let snapshot = Arc::new(crate::Wfc3dSnapshot {
+        seed: 7,
+        tiles: ["a", "b"].map(|id| Tile { id: id.into(), weight: 1.0, ..Default::default() }).to_vec(),
+        slots: (0..3).map(|index| Slot3d { id: format!("s{index}"), width: 1.0, height: 1.0, depth: 1.0, ..Default::default() }).collect(),
+        edges: (0..3).map(|index| SlotEdge { id: format!("e{index}"), from_slot_id: format!("s{index}"), to_slot_id: format!("s{}", (index + 1) % 3), relation: "beside".into() }).collect(),
+        rules: vec![GraphRule { id: "r".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), relation: None, allowed: true }],
+        ..Default::default()
+    });
+    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90_011, run: 1 }, [7; 32]);
+    let mut job = Wfc3dFillRunJob::new(own, snapshot.clone(), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut fold = Wfc3dFillFold::default();
+    let mut marked = 0;
+    for _ in 0..500_000 {
+        let Some(tick) = tick_payload(drive_once(&mut job, &mut driver, 1)) else { continue };
+        let done = tick.done;
+        fold.apply(&tick);
+        let marks = PreviewMarks::from_fill(&fold.as_payload());
+        if let Some(slot) = marks.conflict.clone() {
+            marked += 1;
+            let items = annotations(&snapshot, &marks, &[], PreviewView::default());
+            let said: Vec<&str> = items.iter().filter_map(|item| match item {
+                World3dAnnotation::Marker(marker) if marker.id == format!("conflict:{slot}") => Some(marker.text.en.as_str()),
+                _ => None,
+            }).collect();
+            let expected = match marks.taken_back(&slot) {
+                Some(back) => format!("Contradicted, taken back · {back} possible again"),
+                None => "Contradiction: no candidate left".to_owned(),
+            };
+            assert_eq!(said, [expected.as_str()]);
+            let count = items.iter().find_map(|item| match item {
+                World3dAnnotation::Leader(leader) if leader.id == format!("count:{slot}") => Some(leader.text.en.clone()),
+                _ => None,
+            });
+            assert_eq!(count, Some(marks.taken_back(&slot).map_or_else(|| "✕ 0".to_owned(), |back| format!("✕ ↶ {back}"))));
+        }
+        if done {
+            break;
+        }
+    }
+    driver.close(&mut job);
+    assert!(marked > 0, "the ring must publish at least one contradiction");
+}

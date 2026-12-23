@@ -1,0 +1,174 @@
+{
+ "id": "contact",
+ "title": {
+  "en": "Contact us",
+  "de": "Kontakt"
+ },
+ "definition": {
+  "description": {
+   "en": "Send us a message and we will get back to you.",
+   "de": "Schreiben Sie uns, wir melden uns bei Ihnen."
+  },
+  "thanks": {
+   "title": {
+    "en": "Thank you!",
+    "de": "Vielen Dank!"
+   },
+   "text": {
+    "en": "Your message has arrived. We usually reply within two working days.",
+    "de": "Ihre Nachricht ist angekommen. Wir antworten in der Regel innerhalb von zwei Arbeitstagen."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Send message",
+    "de": "Nachricht senden"
+   }
+  },
+  "steps": [
+   {
+    "id": "message",
+    "title": {
+     "en": "Your message",
+     "de": "Ihre Nachricht"
+    },
+    "blocks": [
+     {
+      "id": "name",
+      "label": {
+       "en": "Your name",
+       "de": "Ihr Name"
+      },
+      "kind": "text",
+      "required": true,
+      "rules": {
+       "maxLength": 100,
+       "message": {
+        "en": "Please use at most 100 characters.",
+        "de": "Bitte höchstens 100 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email address",
+       "de": "E-Mail-Adresse"
+      },
+      "kind": "email",
+      "required": true,
+      "description": {
+       "en": "We only use it to answer you.",
+       "de": "Wir verwenden sie nur, um Ihnen zu antworten."
+      }
+     },
+     {
+      "id": "topic",
+      "label": {
+       "en": "What is it about?",
+       "de": "Worum geht es?"
+      },
+      "kind": "single",
+      "required": true,
+      "appearance": "buttons",
+      "options": [
+       {
+        "value": "question",
+        "label": {
+         "en": "A question",
+         "de": "Eine Frage"
+        }
+       },
+       {
+        "value": "quote",
+        "label": {
+         "en": "A quote",
+         "de": "Ein Angebot"
+        }
+       },
+       {
+        "value": "problem",
+        "label": {
+         "en": "A problem",
+         "de": "Ein Problem"
+        }
+       }
+      ]
+     },
+     {
+      "id": "message",
+      "label": {
+       "en": "Message",
+       "de": "Nachricht"
+      },
+      "kind": "longText",
+      "required": true,
+      "placeholder": {
+       "en": "How can we help?",
+       "de": "Wie können wir helfen?"
+      },
+      "rules": {
+       "minLength": 10,
+       "maxLength": 2000,
+       "message": {
+        "en": "Please write between 10 and 2000 characters.",
+        "de": "Bitte schreiben Sie zwischen 10 und 2000 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "callback",
+      "label": {
+       "en": "Please call me back",
+       "de": "Bitte rufen Sie mich zurück"
+      },
+      "kind": "boolean"
+     },
+     {
+      "id": "phone",
+      "label": {
+       "en": "Phone number",
+       "de": "Telefonnummer"
+      },
+      "kind": "phone",
+      "required": true,
+      "condition": {
+       "kind": "truthy",
+       "expr": {
+        "kind": "var",
+        "name": "callback"
+       }
+      }
+     },
+     {
+      "id": "call-time",
+      "label": {
+       "en": "When can we reach you?",
+       "de": "Wann erreichen wir Sie?"
+      },
+      "kind": "time",
+      "description": {
+       "en": "On weekdays, between 08:00 and 18:00.",
+       "de": "Werktags zwischen 08:00 und 18:00 Uhr."
+      },
+      "rules": {
+       "earliest": "08:00",
+       "latest": "18:00",
+       "message": {
+        "en": "Please choose a time between 08:00 and 18:00.",
+        "de": "Bitte wählen Sie eine Zeit zwischen 08:00 und 18:00 Uhr."
+       }
+      },
+      "condition": {
+       "kind": "truthy",
+       "expr": {
+        "kind": "var",
+        "name": "callback"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

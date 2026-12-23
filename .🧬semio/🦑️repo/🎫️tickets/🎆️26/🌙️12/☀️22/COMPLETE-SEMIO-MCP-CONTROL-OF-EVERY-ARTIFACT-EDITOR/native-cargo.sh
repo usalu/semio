@@ -11,7 +11,7 @@ C="$HOME/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin"
 export PATH="$C:$PATH" RUSTC="$C/rustc" RUSTC_WRAPPER="${NATIVE_WRAPPER:-}" CARGO_BUILD_RUSTC="$C/rustc" CARGO_BUILD_RUSTC_WRAPPER="${NATIVE_WRAPPER:-}"
 export CARGO_HOME="$PWD/.cache/native-mcp/home" CARGO_TARGET_DIR="$PWD/.cache/native-mcp/t" CARGO_BUILD_BUILD_DIR="$PWD/.cache/native-mcp/b" CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 SEMIO_LANGUAGE=en
 export SEMIO_TEST_ARTIFACT_DIR="${SEMIO_TEST_ARTIFACT_DIR:-$PWD/.cache/native-mcp/test-artifacts}"; mkdir -p "$SEMIO_TEST_ARTIFACT_DIR"
-export SEMIO_PLUGIN_CATALOG="${SEMIO_PLUGIN_CATALOG:-$PWD/.cache/native-mcp/src/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated}"
+export SEMIO_PLUGIN_CATALOG="${SEMIO_PLUGIN_CATALOG:-${NATIVE_SOURCE:-$PWD/.cache/native-mcp/src}/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated}"
 hold=""
 [ "$1" != --hold ] || { hold=1; shift; }
 held=""; slot=$$
@@ -53,11 +53,16 @@ python3 ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMP
 since="$(python3 -c 'import time;print(int(time.time()*1000))')"
 most="${NATIVE_MEMORY:-3072}"
 while :; do
+  # a heavy link of the model wave runs alone (native-models.mjs linkStep): wait, unless this run is part of its turn
+  while [ -f "$PWD/.cache/native-mcp/heavy-link.lock" ] && read -r lockpid lockslot < "$PWD/.cache/native-mcp/heavy-link.lock" && kill -0 "$lockpid" 2>/dev/null && [ "$lockslot" != "$slot" ]; do
+    echo "native-cargo: a heavy link runs alone, waiting" >&2; sleep 15
+  done
   spare="$(repo capacity status 2>/dev/null | sed -n 's/.*floor [0-9]* MB, \(-*[0-9]*\) MB spare.*/\1/p' | head -1)"; spare="${spare:-0}"
   memory="$most"; [ "$spare" -ge "$most" ] || memory="$spare"; [ "$memory" -ge 1536 ] || memory=1536; [ "$memory" -le "$most" ] || memory="$most"
+  [ -z "$NATIVE_RESERVE" ] || memory="$NATIVE_RESERVE"
   jobs=$((memory / 700)); [ "$jobs" -le "${NATIVE_JOBS:-4}" ] || jobs="${NATIVE_JOBS:-4}"; [ -z "$NATIVE_LINK_JOBS" ] || jobs="$NATIVE_LINK_JOBS"
   for i in "${!args[@]}"; do [ "${args[$i]}" != --jobs ] || args[$((i + 1))]="$jobs"; done
-  repo capacity run --memory="$memory" --cpu="$jobs" --queued-since="$since" -- "$C/cargo" -Zunstable-options -C "$PWD/.cache/native-mcp/src" "${args[@]}" &
+  repo capacity run --memory="$memory" --cpu="$jobs" --queued-since="$since" -- "$C/cargo" -Zunstable-options -C "${NATIVE_SOURCE:-$PWD/.cache/native-mcp/src}" "${args[@]}" &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     free=$(df -m /System/Volumes/Data | awk 'END {print $4}')

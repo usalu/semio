@@ -7,7 +7,7 @@
   "required": [
     "pageId",
     "frameId",
-    "forward"
+    "toIndex"
   ],
   "properties": {
     "pageId": {
@@ -44,19 +44,23 @@
         "order": 20
       }
     },
-    "forward": {
-      "type": "boolean",
+    "toIndex": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0,
       "x-semio-ui": {
-        "widget": "toggle",
+        "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Bring forward",
-          "de": "Nach vorn holen"
+          "en": "Stack position",
+          "de": "Stapelposition"
         },
         "description": {
-          "en": "On moves the frame one step forward in the paint order, off one step backward.",
-          "de": "Ein holt den Rahmen in der Zeichenreihenfolge einen Schritt nach vorn, aus schiebt ihn einen Schritt zurück."
+          "en": "Zero-based position in the page's paint order; 0 is the back.",
+          "de": "Nullbasierte Position in der Zeichenreihenfolge der Seite; 0 ist ganz hinten."
         },
+        "step": 1,
+        "precision": 0,
         "group": "order",
         "order": 30
       }

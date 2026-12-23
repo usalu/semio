@@ -102,6 +102,14 @@ pub fn fit_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, selection_only:
     true
 }
 
+/// 📍️ The world point of a canvas2d surface under `(x, y)`; `None` for any other surface.
+pub fn canvas_2d_world_at(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32) -> Option<(f32, f32)> {
+    let canvas = scene.canvas_2d.as_ref()?;
+    let live = scene_state(&scene.host_id).viewport;
+    let viewport = if live.zoom > 0.0 { live } else { Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32 } };
+    Some(viewport.screen_to_world(x, y, bounds))
+}
+
 /// 📏️ Screen pixels kept free around fitted content.
 const CANVAS_VIEW_FIT_PADDING: f64 = 32.0;
 
@@ -371,6 +379,9 @@ pub fn render_component_scene_step(
             {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }
+            if scene.component_kind == SurfaceKind::Paint2d {
+                semio_renderer_wgpu_engine_board::paint2d::advance_paint2d_edits_into(scene, ctx.input);
+            }
             let progress = advance_raster_composite(scene);
             if cursor.observe_external_sample(progress.stage, progress.generation, progress.completed, progress.total, progress.done).is_err() {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
@@ -404,6 +415,9 @@ pub fn render_component_scene_step(
                 ctx.draw.push_scissor(bounds);
                 semio_renderer_wgpu_engine_graph::node_graph::paint_node_graph_labels(ctx, scene, bounds);
                 ctx.draw.pop_scissor();
+            } else if scene.component_kind == SurfaceKind::TiledMap {
+                render_map_chrome(scene, bounds, ctx, hosts.chrome_labels);
+                return cursor.finish();
             } else if !matches!(scene.component_kind, SurfaceKind::TextEditor | SurfaceKind::Paint2d) {
                 return cursor.finish();
             }
@@ -420,6 +434,7 @@ pub fn render_component_scene_step(
                 ctx.draw.push_scissor(bounds);
                 let accent = ctx.theme.diagram_accent;
                 let painted = crate::canvas_text_paint2d(scene, bounds, ctx.draw, ctx.atlas, ctx.input, accent) && paint_paint2d_overlays(ctx, scene, bounds) && paint_paint2d_transform_chips(scene, bounds, ctx, hosts.chrome_labels.german);
+                paint_paint2d_image_status(ctx, scene, bounds, hosts.chrome_labels.german);
                 ctx.draw.pop_scissor();
                 if !painted {
                     return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
@@ -601,6 +616,48 @@ fn render_map_unavailable_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: 
         }
         _ => cursor.finish(),
     }
+}
+
+/// 🩶️ Shows, in the label language, that a paint surface still misses a picture, how far it is and the control that
+/// stops or resumes it, and stages all of it for the pointer and the accessibility projection.
+fn paint_paint2d_image_status(ctx: &mut FrameworkWidgetContext<'_>, scene: &UiComponentSceneNode, bounds: Rect, german: bool) {
+    use semio_renderer_wgpu_scene_state::PaintImageState;
+    let surface_key = scene.pane_id.clone().unwrap_or_default();
+    let unavailable = semio_renderer_wgpu_engine_attach::engine_surface_attach::paint2d_missing_images(&scene.host_id).is_some_and(|(_, unavailable)| unavailable);
+    let loading = semio_renderer_wgpu_scene_state::paint_loading(&scene.surface_id, &surface_key);
+    let state = match loading {
+        Some(loading) if loading.cancelled => Some(PaintImageState::Cancelled),
+        Some(loading) if loading.running => Some(PaintImageState::Loading),
+        Some(_) => Some(PaintImageState::Unavailable),
+        None => unavailable.then_some(PaintImageState::Unavailable),
+    };
+    let notice = state.filter(|_| ctx.draw.try_reserve_retained_items(256).is_ok()).map(|state| {
+        let theme = ctx.theme;
+        let percent = loading.filter(|loading| state != PaintImageState::Unavailable && loading.total > 0).map(|loading| (loading.received * 100 / loading.total).min(100) as u8);
+        let status = semio_renderer_wgpu_scene_state::paint_image_status(german, state);
+        let message = percent.map_or_else(|| status.to_owned(), |percent| format!("{status} {percent} %"));
+        let action = (state != PaintImageState::Unavailable).then(|| semio_renderer_wgpu_scene_state::paint_loading_action(german, state == PaintImageState::Cancelled));
+        let size = ctx.atlas.measure_text(&message, theme.font_size_small);
+        let label = action.map(|action| ctx.atlas.measure_text(action, theme.font_size_small));
+        let pad = theme.padding_standard;
+        let height = theme.control_height + pad * 2.0;
+        let button_width = label.map_or(0.0, |label| label.0 + pad * 2.0);
+        let width = size.0 + pad * 2.0 + label.map_or(0.0, |_| button_width + theme.gap_standard);
+        let rect = [bounds.x + pad, bounds.y + bounds.h - height - pad, width, height];
+        ctx.draw.push_rounded(rect, theme.background, theme.border_radius);
+        semio_ui_wgpu_widget_kit::draw_text(ctx, &message, rect[0] + pad, rect[1] + (height + size.1) * 0.5, theme.font_size_small, theme.text_muted);
+        if let Some(percent) = percent {
+            ctx.draw.push_rounded([rect[0] + pad, rect[1] + height - pad * 0.5, size.0 * f32::from(percent) / 100.0, pad * 0.25], theme.accent, theme.border_radius);
+        }
+        let button = action.zip(label).map(|(action, label)| {
+            let button = [rect[0] + width - pad - button_width, rect[1] + pad, button_width, theme.control_height];
+            ctx.draw.push_rounded(button, theme.button, theme.border_radius);
+            semio_ui_wgpu_widget_kit::draw_text(ctx, action, button[0] + pad, button[1] + (button[3] + label.1) * 0.5, theme.font_size_small, theme.text);
+            (action, button)
+        });
+        semio_renderer_wgpu_scene_state::PaintImageNotice { surface_key: surface_key.clone(), message, rect, percent, button }
+    });
+    semio_renderer_wgpu_scene_state::stage_paint_image_notice(&scene.surface_id, &scene.host_id, notice);
 }
 
 /// 🧾️ Backdrop, message glyphs, button fill, icon and label glyphs.

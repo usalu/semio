@@ -22,7 +22,8 @@ use semio_framework::io_schema::{IoError, IoFidelity, IoOutcome, IoResult};
 use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
-use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::{applicable_entity, template_type, measure_type, definition_text, escape, COUNTED, library_report, ModelIntoIfc4};
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::{applicable_entity, template_type, measure_type, definition_text, escape, COUNTED, library_report};
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::serializer::ModelIntoIfc4;
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::model_to_part21;
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::{document_in, psets, rows, string};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::template_problem;

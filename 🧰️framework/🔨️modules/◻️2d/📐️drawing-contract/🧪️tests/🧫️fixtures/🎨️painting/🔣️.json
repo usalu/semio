@@ -1,0 +1,1535 @@
+{
+ "cases": [
+  {
+   "name": "linear-gradient",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "rect",
+       "x": 0,
+       "y": 0,
+       "width": 64,
+       "height": 64
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "linearGradient",
+       "x1": 0,
+       "y1": 0,
+       "x2": 64,
+       "y2": 0,
+       "stops": [
+        {
+         "offset": 0,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.5,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.5,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        },
+        {
+         "offset": 1,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"64\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"0.5\" stop-color=\"#ff0000\"/><stop offset=\"0.5\" stop-color=\"#0000ff\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient><rect width=\"64\" height=\"64\" fill=\"url(#g)\"/>",
+   "samples": [
+    {
+     "at": [
+      16,
+      32
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      48,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "radial-gradient",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "rect",
+       "x": 0,
+       "y": 0,
+       "width": 64,
+       "height": 64
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "radialGradient",
+       "cx": 32,
+       "cy": 32,
+       "r": 32,
+       "stops": [
+        {
+         "offset": 0,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.5,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.5,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        },
+        {
+         "offset": 1,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<radialGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" cx=\"32\" cy=\"32\" r=\"32\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"0.5\" stop-color=\"#ff0000\"/><stop offset=\"0.5\" stop-color=\"#0000ff\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></radialGradient><rect width=\"64\" height=\"64\" fill=\"url(#g)\"/>",
+   "samples": [
+    {
+     "at": [
+      32,
+      32
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      56,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      255,
+      255
+     ]
+    },
+    {
+     "at": [
+      1,
+      1
+     ],
+     "rgba": [
+      0,
+      0,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "gradient-offsets-clamped-and-ordered",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "rect",
+       "x": 0,
+       "y": 0,
+       "width": 64,
+       "height": 64
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "linearGradient",
+       "x1": 0,
+       "y1": 0,
+       "x2": 64,
+       "y2": 0,
+       "stops": [
+        {
+         "offset": -1,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.75,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.25,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        },
+        {
+         "offset": 2,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"64\" y2=\"0\"><stop offset=\"-1\" stop-color=\"#ff0000\"/><stop offset=\"0.75\" stop-color=\"#ff0000\"/><stop offset=\"0.25\" stop-color=\"#0000ff\"/><stop offset=\"2\" stop-color=\"#0000ff\"/></linearGradient><rect width=\"64\" height=\"64\" fill=\"url(#g)\"/>",
+   "samples": [
+    {
+     "at": [
+      40,
+      32
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      56,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "miter-below-limit-ten",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "path",
+       "segments": [
+        {
+         "kind": "move",
+         "to": [
+          4,
+          26
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          40,
+          32
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          4,
+          38
+         ]
+        }
+       ]
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 8,
+       "cap": "butt",
+       "join": "miter",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<path d=\"M 4 26 L 40 32 L 4 38\" fill=\"none\" stroke=\"#000\" stroke-width=\"8\" stroke-miterlimit=\"10\"/>",
+   "samples": [
+    {
+     "at": [
+      52,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      20,
+      28
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "miter-beyond-limit-ten",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "path",
+       "segments": [
+        {
+         "kind": "move",
+         "to": [
+          4,
+          30
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          40,
+          32
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          4,
+          34
+         ]
+        }
+       ]
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 8,
+       "cap": "butt",
+       "join": "miter",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<path d=\"M 4 30 L 40 32 L 4 34\" fill=\"none\" stroke=\"#000\" stroke-width=\"8\" stroke-miterlimit=\"10\"/>",
+   "samples": [
+    {
+     "at": [
+      52,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      20,
+      30
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cap-butt",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "line",
+       "x1": 16,
+       "y1": 32,
+       "x2": 48,
+       "y2": 32
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 12,
+       "cap": "butt",
+       "join": "miter",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<line x1=\"16\" y1=\"32\" x2=\"48\" y2=\"32\" stroke=\"#000\" stroke-width=\"12\" stroke-linecap=\"butt\"/>",
+   "samples": [
+    {
+     "at": [
+      12,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      10,
+      26
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      32,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cap-round",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "line",
+       "x1": 16,
+       "y1": 32,
+       "x2": 48,
+       "y2": 32
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 12,
+       "cap": "round",
+       "join": "miter",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<line x1=\"16\" y1=\"32\" x2=\"48\" y2=\"32\" stroke=\"#000\" stroke-width=\"12\" stroke-linecap=\"round\"/>",
+   "samples": [
+    {
+     "at": [
+      12,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      10,
+      26
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      32,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cap-square",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "line",
+       "x1": 16,
+       "y1": 32,
+       "x2": 48,
+       "y2": 32
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 12,
+       "cap": "square",
+       "join": "miter",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<line x1=\"16\" y1=\"32\" x2=\"48\" y2=\"32\" stroke=\"#000\" stroke-width=\"12\" stroke-linecap=\"square\"/>",
+   "samples": [
+    {
+     "at": [
+      12,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      11,
+      27
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      32,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join-miter",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "path",
+       "segments": [
+        {
+         "kind": "move",
+         "to": [
+          8,
+          48
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          48,
+          48
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          48,
+          8
+         ]
+        }
+       ]
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 12,
+       "cap": "butt",
+       "join": "miter",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<path d=\"M 8 48 L 48 48 L 48 8\" fill=\"none\" stroke=\"#000\" stroke-width=\"12\" stroke-linejoin=\"miter\"/>",
+   "samples": [
+    {
+     "at": [
+      52,
+      52
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      32,
+      48
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join-round",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "path",
+       "segments": [
+        {
+         "kind": "move",
+         "to": [
+          8,
+          48
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          48,
+          48
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          48,
+          8
+         ]
+        }
+       ]
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 12,
+       "cap": "butt",
+       "join": "round",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<path d=\"M 8 48 L 48 48 L 48 8\" fill=\"none\" stroke=\"#000\" stroke-width=\"12\" stroke-linejoin=\"round\"/>",
+   "samples": [
+    {
+     "at": [
+      53,
+      53
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      32,
+      48
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "join-bevel",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "path",
+       "segments": [
+        {
+         "kind": "move",
+         "to": [
+          8,
+          48
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          48,
+          48
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          48,
+          8
+         ]
+        }
+       ]
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 12,
+       "cap": "butt",
+       "join": "bevel",
+       "dash": []
+      }
+     }
+    ]
+   },
+   "svg": "<path d=\"M 8 48 L 48 48 L 48 8\" fill=\"none\" stroke=\"#000\" stroke-width=\"12\" stroke-linejoin=\"bevel\"/>",
+   "samples": [
+    {
+     "at": [
+      53,
+      53
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      32,
+      48
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dash",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "line",
+       "x1": 0,
+       "y1": 32,
+       "x2": 64,
+       "y2": 32
+      },
+      "opacity": 1,
+      "stroke": {
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "width": 8,
+       "cap": "butt",
+       "join": "miter",
+       "dash": [
+        8,
+        8
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<line x1=\"0\" y1=\"32\" x2=\"64\" y2=\"32\" stroke=\"#000\" stroke-width=\"8\" stroke-dasharray=\"8 8\"/>",
+   "samples": [
+    {
+     "at": [
+      4,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      12,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      20,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fill-rule-nonzero",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "path",
+       "segments": [
+        {
+         "kind": "move",
+         "to": [
+          4,
+          4
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          44,
+          4
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          44,
+          44
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          4,
+          44
+         ]
+        },
+        {
+         "kind": "close"
+        },
+        {
+         "kind": "move",
+         "to": [
+          20,
+          20
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          60,
+          20
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          60,
+          60
+         ]
+        },
+        {
+         "kind": "line",
+         "to": [
+          20,
+          60
+         ]
+        },
+        {
+         "kind": "close"
+        }
+       ]
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "solid",
+       "color": [
+        1,
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<path d=\"M 4 4 L 44 4 L 44 44 L 4 44 Z M 20 20 L 60 20 L 60 60 L 20 60 Z\" fill=\"#f00\"/>",
+   "samples": [
+    {
+     "at": [
+      32,
+      32
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      62,
+      62
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clip-follows-transform",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       8,
+       0
+      ],
+      "node": {
+       "kind": "rect",
+       "x": 0,
+       "y": 0,
+       "width": 64,
+       "height": 64
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "solid",
+       "color": [
+        1,
+        0,
+        0,
+        1
+       ]
+      },
+      "clip": [
+       {
+        "kind": "move",
+        "to": [
+         0,
+         0
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         32,
+         0
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         32,
+         64
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         0,
+         64
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ]
+     }
+    ]
+   },
+   "svg": "<clipPath id=\"c\"><path d=\"M 0 0 L 32 0 L 32 64 L 0 64 Z\"/></clipPath><g transform=\"translate(8 0)\" clip-path=\"url(#c)\"><rect width=\"64\" height=\"64\" fill=\"#f00\"/></g>",
+   "samples": [
+    {
+     "at": [
+      4,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      24,
+      32
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      48,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "empty-clip-hides",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "node": {
+       "kind": "rect",
+       "x": 0,
+       "y": 0,
+       "width": 64,
+       "height": 64
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "solid",
+       "color": [
+        1,
+        0,
+        0,
+        1
+       ]
+      },
+      "clip": []
+     }
+    ]
+   },
+   "svg": "<clipPath id=\"c\"/><rect width=\"64\" height=\"64\" fill=\"#f00\" clip-path=\"url(#c)\"/>",
+   "samples": [
+    {
+     "at": [
+      32,
+      32
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "transform-and-opacity",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       0,
+       4,
+       -4,
+       0,
+       48,
+       8
+      ],
+      "node": {
+       "kind": "rect",
+       "x": 0,
+       "y": 0,
+       "width": 8,
+       "height": 8
+      },
+      "opacity": 0.5,
+      "fill": {
+       "kind": "solid",
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<rect width=\"8\" height=\"8\" transform=\"matrix(0 4 -4 0 48 8)\" opacity=\"0.5\"/>",
+   "samples": [
+    {
+     "at": [
+      32,
+      24
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      128
+     ]
+    },
+    {
+     "at": [
+      8,
+      24
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "circle-is-a-true-curve",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1000,
+       0,
+       0,
+       1000,
+       -966.196179,
+       -17.038234
+      ],
+      "node": {
+       "kind": "circle",
+       "cx": 0,
+       "cy": 0,
+       "r": 1
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "solid",
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<circle r=\"1\" transform=\"matrix(1000 0 0 1000 -966.196179 -17.038234)\"/>",
+   "samples": [
+    {
+     "at": [
+      31,
+      31
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      34,
+      34
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ellipse-is-a-true-curve",
+   "scene": {
+    "width": 64,
+    "height": 64,
+    "nodes": [
+     {
+      "transform": [
+       1000,
+       0,
+       0,
+       1000,
+       -966.196179,
+       -17.038234
+      ],
+      "node": {
+       "kind": "ellipse",
+       "cx": 0,
+       "cy": 0,
+       "rx": 1,
+       "ry": 1
+      },
+      "opacity": 1,
+      "fill": {
+       "kind": "solid",
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    ]
+   },
+   "svg": "<ellipse rx=\"1\" ry=\"1\" transform=\"matrix(1000 0 0 1000 -966.196179 -17.038234)\"/>",
+   "samples": [
+    {
+     "at": [
+      31,
+      31
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      34,
+      34
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

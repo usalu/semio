@@ -83,6 +83,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
         .schema(schema::flow_artifact_schema_descriptor())
         .snapshot_inference::<standards::v1::subsets::any::schema::inferences::FlowInference, _>(standards::v1::subsets::any::schema::inferences::flow_artifact_inference_descriptor())
         .composers(standards::v1::subsets::any::io::io_registry::entries())
+        .io_entries(standards::v1::subsets::any::io::import::deserializers::artifacts::semio::v1::graph::flow_hub_io_entries())
         .document_codec::<EditorApp<editor::flow::FlowPlayApp>>()
         .try_build()
 }
@@ -127,6 +128,24 @@ pub mod sqlite {
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                    #[path = "."]
+                                    pub mod flow {
+                                        #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
+                                        mod component;
+                                        pub use component::*;
+                                    }
+                                    #[path = "."]
+                                    pub mod graph {
+                                        #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]
+                                        mod component;
+                                        pub use component::*;
+                                    }
+                                    }
+                                }
                                 pub use semio_s_artifact_flow_flow_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_flow_flow_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
@@ -138,6 +157,24 @@ pub mod sqlite {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod semio {
+                                    #[path = "."]
+                                    pub mod v1 {
+                                    #[path = "."]
+                                    pub mod flow {
+                                        #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
+                                        mod component;
+                                        pub use component::*;
+                                    }
+                                    #[path = "."]
+                                    pub mod graph {
+                                        #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🕸️graph/🦀️.rs"]
+                                        mod component;
+                                        pub use component::*;
+                                    }
+                                    }
+                                }
                                 pub use semio_s_artifact_flow_flow_tests::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_flow_flow_tests::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                             }
@@ -196,7 +233,7 @@ pub use semio_s_artifact_flow_flow_inferences::editor::flow::demo_session;
         pub mod commands {
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::add_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::connect_media_ports;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::context_menu_at;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::context_menu_at;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::delete_selection;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::disconnect;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::duplicate_widget;
@@ -205,26 +242,26 @@ pub use semio_s_artifact_flow_flow_inferences::editor::flow::demo_session;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_eval_resolve;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_tessellate_resolve;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::flow_eval_tick;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::focus_selection;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::focus_selection;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::move_media_node;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::node_graph_edit;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::node_graph_viewport;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::open_spotlight;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::node_graph_viewport;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::open_spotlight;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::patch_flow_widgets;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::remove_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::rename_flow_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::reorganize;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::replace_image;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::replace_image;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_active_example;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::artifact_access;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_catalogue_sections;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_cluster_view;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_factor;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_snap_enabled;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_visible;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_lod_mode;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_mesh;
-            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_off;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_catalogue_sections;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_cluster_view;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_grid_factor;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_grid_snap_enabled;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_grid_visible;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_lod_mode;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_preview_mesh;
+            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::commands::set_preview_off;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_proximity_distance;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::spotlight_commit;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_contributions;
@@ -249,9 +286,9 @@ pub use semio_s_artifact_flow_flow_inferences::editor::flow::demo_session;
 
                         #[path = "."]
                         pub mod options {
-                            pub use semio_s_artifact_flow_flow_mutations::editor::flow::modes::edit::windows::main::options::grid;
-                            pub use semio_s_artifact_flow_flow_mutations::editor::flow::modes::edit::windows::main::options::lod;
-                            pub use semio_s_artifact_flow_flow_mutations::editor::flow::modes::edit::windows::main::options::proximity;
+                            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::modes::edit::windows::main::options::grid;
+                            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::modes::edit::windows::main::options::lod;
+                            pub use semio_s_artifact_flow_flow_view_commands::editor::flow::modes::edit::windows::main::options::proximity;
                         }
                     }
 

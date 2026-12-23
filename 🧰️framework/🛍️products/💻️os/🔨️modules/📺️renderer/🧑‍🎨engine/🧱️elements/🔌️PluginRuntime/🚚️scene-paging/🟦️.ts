@@ -24,7 +24,7 @@ export function withScenePagingV1<T extends PagingView>(view: T, bodies: readonl
 export function withMountedScenePagingV1<T extends PagingView>(view: T, kinds: readonly WindowKind[]): T {
   const mounted = new Set((view.windowInstances ?? []).map(window => window.windowKindId));
   const bodies = kinds
-    .filter(kind => mounted.has(kind.id) && ["world-3d", "canvas-2d", "text-editor"].includes(kind.surfaceKind))
+    .filter(kind => mounted.has(kind.id) && ["world-3d", "canvas-2d", "paint-2d", "text-editor"].includes(kind.surfaceKind))
     .map(kind => kind.bodyKey);
   return withScenePagingV1(view, bodies);
 }

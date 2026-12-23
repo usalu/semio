@@ -56,7 +56,7 @@ const request=(extra:object={})=>({version:1 as const,kind:"operation" as const,
 const workerOf=(own:Partial<Parameters<typeof createRemoteOperationsV1>[0]>={})=>createRemoteOperationsV1({root:"/checkout",replica:replica({origin:"g1-m04"}),repo:"/bin/repo",environment:{PATH:"/bin",DROP:undefined},capabilities:["tools","graph"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:temporary(),...own});
 
 test("the catalogue marks exactly the allowed operations remote, each with a record the schema accepts, and refuses every other one",()=>{
- expect([...table.keys()].sort()).toEqual(["cache gc","cargo build","cargo check","dev process-matrix","doctor","fleet clean","graph","leases status","run","test-file","tools setup","tools verify","typecheck"]);
+ expect([...table.keys()].sort()).toEqual(["cache gc","cargo build","cargo carried","cargo check","dev process-matrix","doctor","fleet clean","graph","leases status","run","test-file","tools setup","tools verify","typecheck"]);
  const valid=ajv.compile(operationsSchema as never);
  expect(valid(catalogue),JSON.stringify(valid.errors?.[0])).toBe(true);
  const broken=JSON.parse(JSON.stringify(catalogue)) as {operations:{name:string;remote?:{mode:string}}[]};
@@ -187,8 +187,8 @@ test("a sealed generation is adopted by its digest: exactly the reported head is
 
 test("the store-safe cleanup removes only plain folders directly below its base and keeps links, files, absent folders, bad names and every folder that holds the checkout or a machine store",async()=>{
  const state=new Map<string,{directory:boolean;symbolicLink:boolean}>([["/b/hpilot",{directory:true,symbolicLink:false}],["/b/hheap",{directory:true,symbolicLink:false}],["/b/link",{directory:true,symbolicLink:true}],["/b/file",{directory:false,symbolicLink:false}],["/b/home",{directory:true,symbolicLink:false}],["/b/s",{directory:true,symbolicLink:false}]]),removed:string[]=[];
- const preview=await cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],dryRun:true,files:{status:path=>state.get(path),remove:path=>{removed.push(path);}}});expect(preview.removed).toEqual(["hpilot","hheap"]);expect(preview.kept.map(row=>row.name)).toEqual(["link","file","gone","../etc","home","s"]);expect(removed).toEqual([]);
- const done=await cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],files:{status:path=>state.get(path),remove:path=>{removed.push(path);}}});
+ const preview=await cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],dryRun:true,files:{status:path=>state.get(path),refusal:async()=>undefined,remove:path=>{removed.push(path);}}});expect(preview.removed).toEqual(["hpilot","hheap"]);expect(preview.kept.map(row=>row.name)).toEqual(["link","file","gone","../etc","home","s"]);expect(removed).toEqual([]);
+ const done=await cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],files:{status:path=>state.get(path),refusal:async()=>undefined,remove:path=>{removed.push(path);}}});
  expect(done.removed).toEqual(["hpilot","hheap"]);expect(removed).toEqual(["/b/hpilot","/b/hheap"]);
  expect(done.kept).toEqual([{name:"link",reason:"protected"},{name:"file",reason:"protected"},{name:"gone",reason:"absent"},{name:"../etc",reason:"name"},{name:"home",reason:"protected"},{name:"s",reason:"protected"}]);
  const real=temporary();mkdirSync(join(real,"a"));writeFileSync(join(real,"a","x"),"1");symlinkSync(join(real,"a"),join(real,"l"));

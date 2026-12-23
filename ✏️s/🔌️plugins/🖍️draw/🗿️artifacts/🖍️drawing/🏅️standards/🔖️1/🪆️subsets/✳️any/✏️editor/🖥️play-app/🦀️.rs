@@ -252,7 +252,7 @@ impl ArtifactEditor for DrawingPlayApp {
         registry.register(DrawingAddLayerCommandJobFactory::new(&controller))?;
         registry.register(DrawingRegionCommandJobFactory::new(&controller))?;
         registry.register(DrawingImageCommandJobFactory::new(&controller))?;
-        registry.register(DrawingSvgCommandJobFactory::new(&controller))?;
+        registry.register(DrawingImportCommandJobFactory::new(&controller))?;
         registry.register(DrawingExportCommandJobFactory::new(&controller))
     }
 
@@ -261,7 +261,7 @@ impl ArtifactEditor for DrawingPlayApp {
         let tool_id = original.tool_id.as_str();
         if DRAWING_EXPORT_TOOL_IDS.contains(&tool_id) {return export_job::build(request, output, cx);}
         if DRAWING_IMAGE_TOOL_IDS.contains(&tool_id) {return image_job::build(request, output, cx);}
-        if DRAWING_SVG_TOOL_IDS.contains(&tool_id) {return svg_job::build(request, output, cx);}
+        if DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) {return import_job::build(request, output, cx);}
         if DRAWING_REGION_TOOL_IDS.contains(&tool_id) {return region_job::build(request, output, cx);}
         if DRAWING_BOUNDED_TOOL_IDS.contains(&tool_id) || DRAWING_ADD_LAYER_TOOL_IDS.contains(&tool_id) {return drawing_bounded_tool_job(request, output, cx);}
         if DRAWING_GESTURE_TOOL_IDS.contains(&tool_id) {return drawing_gesture_tool_job(request, output, cx);}

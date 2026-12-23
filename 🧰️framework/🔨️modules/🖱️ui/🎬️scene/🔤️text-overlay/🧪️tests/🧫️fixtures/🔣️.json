@@ -757,6 +757,193 @@
           "value": "Hi"
         }
       ]
+    },
+    {
+      "name": "a live overlay types one run and reports the selection",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            },
+            "width": 120,
+            "live": true
+          }
+        },
+        {
+          "select": [
+            3,
+            3
+          ]
+        },
+        {
+          "input": "Hi!"
+        },
+        {
+          "commit": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "Hi!",
+          "typing": "a",
+          "selection": [
+            3,
+            3
+          ]
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "Hi!",
+          "selection": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a new revision replaces the value and carries the selection",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            },
+            "width": 120,
+            "live": true
+          }
+        },
+        {
+          "select": [
+            3,
+            3
+          ]
+        },
+        {
+          "input": "Hi!"
+        },
+        {
+          "sync": {
+            "id": "a",
+            "value": "oh Hi!",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            },
+            "width": 120,
+            "live": true,
+            "revision": 7
+          }
+        },
+        {
+          "input": "oh Hi!?"
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "Hi!",
+          "typing": "a",
+          "selection": [
+            3,
+            3
+          ]
+        },
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "oh Hi!?",
+          "typing": "a",
+          "selection": [
+            6,
+            6
+          ],
+          "revision": 7
+        }
+      ]
     }
   ],
   "layout": [
@@ -1365,5 +1552,473 @@
         "expected": 3
       }
     ]
-  }
+  },
+  "builds": [
+    {
+      "name": "empty value",
+      "value": "",
+      "clusters": [],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "one line",
+      "value": "ab",
+      "clusters": [
+        {
+          "start": 0,
+          "end": 1,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "line": 0,
+          "x": 8,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            },
+            {
+              "offset": 1,
+              "x": 8
+            },
+            {
+              "offset": 2,
+              "x": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "soft wrap keeps the break offset on both lines",
+      "value": "ab cd",
+      "clusters": [
+        {
+          "start": 0,
+          "end": 1,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "line": 0,
+          "x": 8,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        },
+        {
+          "start": 3,
+          "end": 4,
+          "line": 1,
+          "x": 0,
+          "advance": 8,
+          "top": 20,
+          "height": 20
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "line": 1,
+          "x": 8,
+          "advance": 8,
+          "top": 20,
+          "height": 20
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            },
+            {
+              "offset": 1,
+              "x": 8
+            },
+            {
+              "offset": 3,
+              "x": 16
+            }
+          ]
+        },
+        {
+          "top": 20,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 3,
+              "x": 0
+            },
+            {
+              "offset": 4,
+              "x": 8
+            },
+            {
+              "offset": 5,
+              "x": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hard breaks with an empty line",
+      "value": "a\n\nb",
+      "clusters": [
+        {
+          "start": 0,
+          "end": 1,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        },
+        {
+          "start": 3,
+          "end": 4,
+          "line": 1,
+          "x": 0,
+          "advance": 8,
+          "top": 40,
+          "height": 20
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            },
+            {
+              "offset": 1,
+              "x": 8
+            }
+          ]
+        },
+        {
+          "top": 20,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 2,
+              "x": 0
+            }
+          ]
+        },
+        {
+          "top": 40,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 3,
+              "x": 0
+            },
+            {
+              "offset": 4,
+              "x": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trailing break",
+      "value": "a\n",
+      "clusters": [
+        {
+          "start": 0,
+          "end": 1,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            },
+            {
+              "offset": 1,
+              "x": 8
+            }
+          ]
+        },
+        {
+          "top": 20,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 2,
+              "x": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leading break",
+      "value": "\nb",
+      "clusters": [
+        {
+          "start": 1,
+          "end": 2,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 20,
+          "height": 20
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            }
+          ]
+        },
+        {
+          "top": 20,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 1,
+              "x": 0
+            },
+            {
+              "offset": 2,
+              "x": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "offsets count UTF-16 code units",
+      "value": "é😀x",
+      "clusters": [
+        {
+          "start": 0,
+          "end": 2,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        },
+        {
+          "start": 2,
+          "end": 6,
+          "line": 0,
+          "x": 8,
+          "advance": 16,
+          "top": 0,
+          "height": 20
+        },
+        {
+          "start": 6,
+          "end": 7,
+          "line": 0,
+          "x": 24,
+          "advance": 8,
+          "top": 0,
+          "height": 20
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0
+            },
+            {
+              "offset": 1,
+              "x": 8
+            },
+            {
+              "offset": 3,
+              "x": 24
+            },
+            {
+              "offset": 4,
+              "x": 32
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a second box and a turned frame",
+      "value": "ab",
+      "clusters": [
+        {
+          "start": 0,
+          "end": 1,
+          "line": 0,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20,
+          "frame": [
+            100,
+            50,
+            0,
+            1
+          ]
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "line": 1,
+          "x": 0,
+          "advance": 8,
+          "top": 0,
+          "height": 20,
+          "frame": [
+            300,
+            50,
+            1,
+            0
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 0,
+              "x": 0,
+              "frame": [
+                100,
+                50,
+                0,
+                1
+              ]
+            },
+            {
+              "offset": 1,
+              "x": 8,
+              "frame": [
+                100,
+                58,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "top": 0,
+          "height": 20,
+          "stops": [
+            {
+              "offset": 1,
+              "x": 0,
+              "frame": [
+                300,
+                50,
+                1,
+                0
+              ]
+            },
+            {
+              "offset": 2,
+              "x": 8,
+              "frame": [
+                308,
+                50,
+                1,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "carries": [
+    {
+      "before": "hello",
+      "after": "oh hello",
+      "offset": 2,
+      "expected": 5
+    },
+    {
+      "before": "hello",
+      "after": "hello there",
+      "offset": 2,
+      "expected": 2
+    },
+    {
+      "before": "abcdef",
+      "after": "abXdef",
+      "offset": 6,
+      "expected": 6
+    },
+    {
+      "before": "abcdef",
+      "after": "af",
+      "offset": 3,
+      "expected": 1
+    },
+    {
+      "before": "a",
+      "after": "😀a",
+      "offset": 1,
+      "expected": 3
+    }
+  ]
 }

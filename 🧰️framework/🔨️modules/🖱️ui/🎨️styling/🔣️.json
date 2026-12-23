@@ -515,6 +515,10 @@
       "l": 0.62
     }
   },
+  "marks": {
+    "light": {"added": "#1e6b2c", "removed": "#a60009", "kept": "#555f5d", "forbidden": "#7a1fa2", "matched": "#00695f", "focused": "#1555b5", "muted": "#70766f"},
+    "dark": {"added": "#7ee08a", "removed": "#ff8a90", "kept": "#c4c4b9", "forbidden": "#d9a3ff", "matched": "#34d1bf", "focused": "#7fb4ff", "muted": "#91968f"}
+  },
   "appearances": {
     "light": {
       "board": {

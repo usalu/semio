@@ -64,14 +64,8 @@ fn pdf_export_prints_a_front_rect_after_the_image() {
     use semio_s_artifact_layout_layout_mutations::LayoutMutation;
     use protocol::{ColdMutation, Mutation, MutationDiff};
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    for _ in 0..8 {
-        let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-1".into(), forward: true });
-        let outcome = mutation.diff(&snapshot);
-        if outcome.diff().pages.is_none() {
-            break;
-        }
-        snapshot = protocol::apply_diff_cold(outcome.diff(), &snapshot).expect("forward");
-    }
+    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-1".into(), to_index: snapshot.pages[0].frames.len() - 1 });
+    snapshot = protocol::apply_diff_cold(mutation.diff(&snapshot).diff(), &snapshot).expect("front");
     let all = headless_batch_export(LayoutExportKind::Pdf, &snapshot, Some("page-1"), None).expect("page pdf");
     let bytes = decode_base64(&all.data).expect("base64 pdf");
     assert_pdf_structure(&bytes);

@@ -133,6 +133,18 @@ export function parseGeneration3dWidgetRecord(value: unknown, at = "$"): Generat
     quality: proceduralGeneration3dInferenceGuardMember(row["quality"], `${at}.quality`, generation3dGeometryQualities),
     fault: row["fault"] === null ? null : parseGeneration3dFaultRecord(row["fault"], `${at}.fault`),
     outputs: proceduralGeneration3dInferenceGuardArray(row["outputs"], `${at}.outputs`).map((item, index) => parseGeneration3dOutputRecord(item, `${at}.outputs[${index}]`)),
+    ...(row["notices"] === undefined ? {} : { notices: proceduralGeneration3dInferenceGuardArray(row["notices"], `${at}.notices`).map((item, index) => parseGeneration3dNoticeRecord(item, `${at}.notices[${index}]`)) }),
+  };
+}
+
+export function parseGeneration3dNoticeRecord(value: unknown, at = "$"): NonNullable<Generation3dWidgetRecord["notices"]>[number] {
+  const row = proceduralGeneration3dInferenceGuardObject(value, at);
+  const params = proceduralGeneration3dInferenceGuardObject(row["params"], `${at}.params`);
+  const text = proceduralGeneration3dInferenceGuardObject(row["text"], `${at}.text`);
+  return {
+    code: proceduralGeneration3dInferenceGuardString(row["code"], `${at}.code`),
+    params: Object.fromEntries(Object.entries(params).map(([name, param]) => [name, proceduralGeneration3dInferenceGuardString(param, `${at}.params.${name}`)])),
+    text: { en: proceduralGeneration3dInferenceGuardString(text["en"], `${at}.text.en`), de: proceduralGeneration3dInferenceGuardString(text["de"], `${at}.text.de`) },
   };
 }
 

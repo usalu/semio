@@ -28,6 +28,22 @@
     "responses": {
       "$ref": "#/$defs/FormsResponsesDelta",
       "x-semio-state": "artifact"
+    },
+    "description": {
+      "$ref": "#/$defs/FormsOptionalText",
+      "x-semio-state": "artifact"
+    },
+    "welcome": {
+      "$ref": "#/$defs/FormsOptionalWelcome",
+      "x-semio-state": "artifact"
+    },
+    "thanks": {
+      "$ref": "#/$defs/FormsOptionalThanks",
+      "x-semio-state": "artifact"
+    },
+    "settings": {
+      "$ref": "#/$defs/FormsOptionalSettings",
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -221,6 +237,16 @@
             },
             {
               "$ref": "#/$defs/FormsQuestionsDelta"
+            }
+          ]
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/FormsOptionalExpr"
             }
           ]
         }
@@ -425,6 +451,86 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 4294967295
+        }
+      }
+    },
+    "FormsOptionalWelcome": {
+      "title": "FormsOptionalWelcome",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/definition.json#/properties/welcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormsOptionalThanks": {
+      "title": "FormsOptionalThanks",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/definition.json#/properties/thanks"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormsOptionalSettings": {
+      "title": "FormsOptionalSettings",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/definition.json#/properties/settings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormsOptionalExpr": {
+      "title": "FormsOptionalExpr",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/forms/forms/definition.json#/$defs/Expression"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

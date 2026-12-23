@@ -1,7 +1,7 @@
 import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
 import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
+import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1,readBootSessionV1,processIdentityVerdictV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
@@ -31,12 +31,12 @@ export function hostCapacityDirectoryV1(environment:Readonly<Record<string,strin
 
 
 const bootAnchors=new Map<string,Readonly<{anchor:HostBootAnchorV1;stamp:number}>>();
-const readBootAnchor=(value:unknown):HostBootAnchorV1|undefined=>{const row=value as Partial<HostBootAnchorV1>|undefined;return Number.isSafeInteger(row?.bootAtMs)&&Number.isSafeInteger(row?.uptimeMs)?{bootAtMs:row!.bootAtMs!,uptimeMs:row!.uptimeMs!}:undefined;};
+const readBootAnchor=(value:unknown):HostBootAnchorV1|undefined=>{const row=value as Partial<HostBootAnchorV1>|undefined;return Number.isSafeInteger(row?.bootAtMs)&&Number.isSafeInteger(row?.uptimeMs)?{bootAtMs:row!.bootAtMs!,uptimeMs:row!.uptimeMs!,...typeof row!.bootSession==="string"?{bootSession:row!.bootSession}:{}}:undefined;};
 /** ⚓️ The boot instant of the grants in `directory`: read from the anchor of the boot (see `hostBootAnchorV1`), written when this is the first process of the boot, and kept while the anchor file is the one this process saw (its modification stamp), so the wall clock is read once and never moves it, yet a long-lived process follows a repair by the native gate (`LedgerTransaction::reconcile_boot`) instead of reclaiming live native grants against a boot that no longer exists. */
-export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.floor(uptime()*1000),persist=true):number{
+export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.floor(uptime()*1000),persist=true,bootSession:string|undefined=readBootSessionV1()):number{
  const path=join(directory,protocol.bootFile),known=bootAnchors.get(directory);
  if(known!==undefined&&known.stamp===modified(path))return known.anchor.bootAtMs;
- const stored=readBootAnchor(readJson(path)),anchor=hostBootAnchorV1(stored,nowMs,uptimeMs);
+ const stored=readBootAnchor(readJson(path)),anchor=hostBootAnchorV1(stored,nowMs,uptimeMs,bootSession);
  if(persist&&anchor!==stored)try{writeJson(path,anchor);}catch{}
  if(persist)bootAnchors.set(directory,{anchor,stamp:modified(path)});
  return anchor.bootAtMs;
@@ -44,6 +44,11 @@ export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.
 
 /** 🥾️ Uses the native physical boot epoch for new Darwin grants while retaining the shared anchor for ledger liveness. */
 export function hostGrantBootAtV1(directory:string,nowMs:number):number{return readDarwinBootTimeV1()??hostBootAtV1(directory,nowMs);}
+
+/** 🪪️ The boot facts of one grant against the anchored boot instant: `startSeen` is read only when the instants disagree, and is true when the process table positively shows the holder with the grant's start time, so no live holder loses its grant to a boot mismatch alone. */
+export function hostGrantBootFactsV1(grant:Readonly<{pid:number;startMs:number;bootAtMs:number}>,bootAtMs:number,read:typeof readProcessStartV1=readProcessStartV1):Readonly<{bootAtMs:number;startSeen:boolean}>{
+ return {bootAtMs,startSeen:Math.abs(grant.bootAtMs-bootAtMs)>protocol.bootToleranceMilliseconds&&grant.startMs>0&&processIdentityVerdictV1(grant,read(grant.pid))==="same"};
+}
 
 /** 🫀️ Whether the holder of a grant, waiter or lock lives: pid and, for records that carry it (every grant and waiter), creation time. */
 export const alive=(pid:number,startMs?:number):boolean=>processRecordAliveV1(pid,startMs);
@@ -163,13 +168,13 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
   if(lifted!==undefined){row=lifted;format=protocol.grantFormat;}
   if(!isCurrentFormatHostGrantV1(row,format)){
    const owner=isHostCapacityV1("GrantOwner",value)?value as Owner:undefined;
-   const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds:Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds&&currentOwner(owner);
+   const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds:(Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds||hostGrantBootFactsV1(owner,boot).startSeen)&&currentOwner(owner);
    if(live)rows.push(foreignHostGrantV1({id,value,format,modifiedAtMs}));
    else if(reclaim)reclaimStale(path,modifiedAtMs);
    continue;
   }
   const grant=row as HostGrantV1;
-  if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
+  if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,...hostGrantBootFactsV1(grant,boot),modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
   return retainChargedHostGrantsV1(rows,startOf,pid=>{const start=readProcessStartV1(pid);return typeof start==="number"?start:undefined;});

@@ -1,5 +1,7 @@
 {
   "import": [
+    "stdio.dwg",
+    "stdio.dxf",
     "stdio.gltf",
     "stdio.json",
     "stdio.las",
@@ -10,6 +12,8 @@
     "stdio.txt"
   ],
   "export": [
+    "stdio.dwg",
+    "stdio.dxf",
     "stdio.gltf",
     "stdio.json",
     "stdio.las",
@@ -20,6 +24,14 @@
     "stdio.txt"
   ],
   "dialects": {
+    "stdio.dwg": {
+      "composer": "s.stdio.dwg@ac1024/*",
+      "hop": "s.stdio.dwg@ac1024/*"
+    },
+    "stdio.dxf": {
+      "composer": "s.stdio.dxf@r12/*",
+      "hop": "s.stdio.dxf@r12/*"
+    },
     "stdio.gltf": {
       "composer": "s.stdio.gltf@2.0/*",
       "hop": "s.stdio.gltf@2.0/*"

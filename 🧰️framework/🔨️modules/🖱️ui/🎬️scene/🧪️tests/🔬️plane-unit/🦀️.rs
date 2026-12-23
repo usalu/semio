@@ -552,3 +552,49 @@ fn canvas2d_frame_bench() {
         }
     }
 }
+
+fn ink_signature(input: &serde_json::Value) -> InkSignature {
+    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
+    InkSignature {
+        label: text(&input["label"]),
+        locale: text(&input["locale"]),
+        disabled: input["disabled"].as_bool().expect("disabled"),
+        value: serde_json::from_value::<Option<serde_json::Value>>(input["value"].clone()).expect("value").map(|value| InkSignatureValue {
+            width: value["width"].as_u64().expect("width") as u32,
+            height: value["height"].as_u64().expect("height") as u32,
+            strokes: serde_json::from_value(value["strokes"].clone()).expect("strokes"),
+        }),
+        commit: input["commit"].as_object().map(|commit| InkSignatureCommit {
+            controller_id: text(&commit["controllerId"]),
+            action: text(&commit["action"]),
+            argument: text(&commit["argument"]),
+            arguments: commit["arguments"].as_object().expect("arguments").iter().map(|(key, value)| (key.clone(), text(value))).collect(),
+        }),
+    }
+}
+
+/// ⚖️ Law: the signature scene carries exactly the shared fixture document, which the TypeScript control reads.
+#[test]
+fn ink_signature_scenes_match_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../✒️ink-signature/🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["documents"].as_array().unwrap() {
+        let scene = InkCanvasScene::signature(&ink_signature(&row["input"]));
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.document_json).unwrap(), row["document"], "{}", row["name"]);
+        assert_eq!((scene.view_mode.as_str(), scene.active_utility.as_str()), ("signature", "pencil"));
+        assert_eq!(scene.interactive, row["interactive"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+/// ⚖️ Law: a stored signature larger than one scene document can carry is thinned and says so instead of failing the render.
+#[test]
+fn ink_signature_scenes_stay_inside_one_surface_document() {
+    let strokes = (0..512).map(|stroke| (0..78).map(|point| (stroke + point * 7) % 4096).collect::<Vec<u32>>()).collect::<Vec<_>>();
+    let scene = InkCanvasScene::signature(&InkSignature { label: "Signature".into(), locale: "en".into(), disabled: false, value: Some(InkSignatureValue { width: 4096, height: 4096, strokes }), commit: None });
+    let document: serde_json::Value = serde_json::from_str(&scene.document_json).unwrap();
+    assert_eq!(document["reduced"], true);
+    assert!(serde_json::to_string(&document["value"]).unwrap().len() <= INK_SIGNATURE_MAX_BYTES);
+    assert!(scene.encode_pack().unwrap().len() <= ui_contract::UiFixedBytes::default().capacity());
+    for stroke in document["value"]["strokes"].as_array().unwrap() {
+        assert_eq!(stroke.as_array().unwrap().len() % 2, 0);
+    }
+}

@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
+@@ -59,21 +59,11 @@
+         Ok(())
+     }
+ 
+-    /// 🔀️ Folds `order[k..]` from `base`, recomputing each op's `diff` against the shifted state (so
+-    /// its inverse is rebased and its messages collected) and deciding accept-vs-quarantine PER EDIT
+-    /// rather than atomically over the whole suffix (`26/08/16/MUTATION-OUTCOMES-MERGE-POLICIES-AND-FIRST-
+-    /// CLASS-CONFLICTS` §C6 step 7-8, H1 determinism fix). An edit already committed by an
+-    /// earlier `ingest_remote` call, once a later-arriving earlier-HLC envelope forces
+-    /// `order[k..]` to include it again, gets exactly the accept/quarantine verdict it would have
+-    /// gotten had every envelope in `order[k..]` arrived in true HLC order in the first place —
+-    /// so the merge converges to the same `applied_edit_ids`/state/conflicts regardless of which
+-    /// of two separate `ingest_remote` calls happened first. A quarantined edit's forward ops and
+-    /// `MutationMeta` are never touched (they stay exactly as recorded); only its diff/inverse/
+-    /// messages were freshly recomputed above, and it is simply left out of `committed_ids` — the
+-    /// same "diffs/inverses/messages get recomputed, forwards ops never rewritten" contract an
+-    /// `Undo` already relies on (id drops out of `applied_edit_ids`, the `Edit` record stays put).
+-    /// The loop itself is the [`EditReplay`] stepper in `Merge(policy)` mode, driven to completion here; every operation
+-    /// reads its effective input under `supersessions`.
++    /// 🔀️ Folds `order[k..]` from `base`, recomputing each op's `diff` against the shifted state, so its inverse is rebased
++    /// and its messages collected. A Report replay: every edit stays, one that no longer applies folds as a no-op with its
++    /// outcome, so the result is a function of the event log alone, never of arrival order or of the local merge policy.
++    /// An `Undo` delivered later replays the same way, which is what keeps replicas equal. Forward operations are never
++    /// rewritten.
+     pub fn replay_suffix_partitioned(
+         base: Arc<P>,
+         order: &[String],
+@@ -81,9 +71,8 @@
+         edits: &impl ReplayEdits<Mutation>,
+         schema: &str,
+         supersessions: &EffectiveSupersessions,
+-        policy: semio_os_spr::MergePolicy,
+     ) -> Result<EditReplayResult<P, Mutation>, VcsError> {
+-        EditReplay::new(ReplayMode::Merge(policy), base, order.to_vec(), k, schema, supersessions.clone(), edits)?.run(edits)
++        EditReplay::new(ReplayMode::Report, base, order.to_vec(), k, schema, supersessions.clone(), edits)?.run(edits)
+     }
+ 
+     //#region 📬️OneItemPublication
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+@@ -802,7 +802,7 @@
+             }
+         }
+     };
+-    let replay = StoreReplay::<P, Mutation>::replay_suffix_partitioned(base, &order, k, &OriginalReplayEdits::new(&store.log.envelope.vcs.edits,&batch), &store.log.envelope.schema, &store.live.supersessions, store.log.merge_policy);
++    let replay = StoreReplay::<P, Mutation>::replay_suffix_partitioned(base, &order, k, &OriginalReplayEdits::new(&store.log.envelope.vcs.edits,&batch), &store.log.envelope.schema, &store.live.supersessions);
+     let (state, committed_ids, quarantined_ids, rebased_inverse, replayed) = match replay {
+         Ok(mut replay) => {
+             let taken = (replay.take_state().expect("a finished merge replay holds its projection"), replay.take_committed(), replay.take_quarantined(), replay.take_rebased_undo_rows(), replay.take_replayed());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
+@@ -294,7 +294,7 @@
+                 return Err(error);
+             }
+         };
+-        let  replay = Self::replay_suffix_partitioned(store_log.envelope.vcs.genesis.facts().share_snapshot(), &fold.applied, 0, &OriginalReplayEdits::new(&store_log.envelope.vcs.edits,&admitted), &store_log.envelope.schema, &fold.supersessions, semio_os_spr::MergePolicy::LaissezFaire);
++        let  replay = Self::replay_suffix_partitioned(store_log.envelope.vcs.genesis.facts().share_snapshot(), &fold.applied, 0, &OriginalReplayEdits::new(&store_log.envelope.vcs.edits,&admitted), &store_log.envelope.schema, &fold.supersessions);
+         let (state, quarantined_ids, mut rebased_inverse, replayed) = match replay {
+             Ok(mut replay) => {
+                 let taken = (replay.take_state(), replay.take_quarantined(), replay.take_rebased_undo_rows().into_iter().collect::<HashMap<String, semio_framework_value_persistent::list::PagedList<Mutation, {usize::MAX}>>>(), replay.take_replayed());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs
+@@ -277,7 +277,7 @@
+     #[inline] pub async fn fold_current(&self) -> Result<P, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> { self.live.fold_current(&self.log).await }
+ 
+     /// 🪞️ Delegates to [`StoreReplay::replay_suffix_partitioned`].
+-    #[inline] pub fn replay_suffix_partitioned( base: Arc<P>, order: &[String], k: usize, edits: &impl ReplayEdits<Mutation>, schema: &str, supersessions: &EffectiveSupersessions, policy: semio_os_spr::MergePolicy, ) -> Result<EditReplayResult<P, Mutation>, VcsError> { StoreReplay::<P, Mutation>::replay_suffix_partitioned(base, order, k, edits, schema, supersessions, policy) }
++    #[inline] pub fn replay_suffix_partitioned( base: Arc<P>, order: &[String], k: usize, edits: &impl ReplayEdits<Mutation>, schema: &str, supersessions: &EffectiveSupersessions, ) -> Result<EditReplayResult<P, Mutation>, VcsError> { StoreReplay::<P, Mutation>::replay_suffix_partitioned(base, order, k, edits, schema, supersessions) }
+ 
+     /// 🪞️ Delegates to [`StoreLog::ensure_open_conflict_capacity`].
+     #[inline] fn ensure_open_conflict_capacity(&self, additional_open: usize) -> Result<(), VcsError> { self.log.ensure_open_conflict_capacity(additional_open) }

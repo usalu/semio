@@ -26,6 +26,9 @@ pub const NORM_RETAINED_PAYLOAD_SCHEMA: &str = "norm.tool-command.v1";
 /// 🎒️ Wire ceiling for one norm tool dispatch: the largest payload is an inserted row, a few dozen scalar quantities — kilobytes, never megabytes.
 pub const NORM_RETAINED_RAW_BYTES: usize = 524_288;
 
+/// 📤️ Output ceiling of one norm tool: an exported report or data file travels in its download effect.
+pub const NORM_RETAINED_OUTPUT_BYTES: usize = 4_194_304;
+
 /// 🚦️ Per-tool publication lanes, read straight off the command bodies: `set-field`/`insert-item`/`remove-item`/`apply-remedy` commit
 /// artifact mutations, and
 /// `selected-check` writes persisted-local state through the exact Results-window config lane.
@@ -70,6 +73,10 @@ pub const NORM_EDITOR_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] 
     ArtifactToolPublicationContract { tool_id: "pasteEntities", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "moveEntity", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "deleteEntities", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "exportInputs", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportReport", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "requestImport", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importFile", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 /// 📏️ Work items of a live command: a `setFields` bundle is one bounded step however many leaves it writes (one batched edit), as is every other live tool.
@@ -96,7 +103,7 @@ pub const fn publication_lane_id(lane: ArtifactToolPublicationLane) -> &'static 
 
 /// ⏱️ The one bounded-first-step contract all forty-five norm tool identities share.
 pub fn norm_bounded_contract() -> ToolExecutionContract {
-    ToolExecutionContract::bounded_first_step(NORM_RETAINED_RAW_BYTES, 64, 64, 65_536, 7_999)
+    ToolExecutionContract::bounded_first_step(NORM_RETAINED_RAW_BYTES, 64, 64, NORM_RETAINED_OUTPUT_BYTES, 7_999)
 }
 
 /// 🧵️ The per-app half of the shared factory: an editor states only how its own aggregated command enum
@@ -108,6 +115,14 @@ pub trait NormRetainedEditor: semio_plugin::ArtifactEditor<Config = NoConfig, Co
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = NORM_PUBLICATION_CONTRACTS;
     type Family: NormFamily<Document = Self::Snapshot, Mutation = Self::Mutation>;
     type ResultsWindowConfigOwner: WindowConfigOwner<State = semio_s_plugin_norm_results_config::schema::NormResultsWindowConfig, Mutation = semio_s_plugin_norm_results_config::mutations::NormResultsWindowConfigMutation>;
+
+    /// 📐️ The JSON schema of the snapshot: the import and export of the inputs is driven by it.
+    const INPUT_SCHEMA: &'static str;
+
+    /// 🧾️ The native record file of the norm, if it has one.
+    fn record_codec() -> Option<crate::NormRecordCodec<Self::Snapshot>> {
+        None
+    }
 
     /// 🪺️ The exact native edit vocabulary used by inspector form preparation.
     fn inspector_rules() -> &'static NormEditRules;

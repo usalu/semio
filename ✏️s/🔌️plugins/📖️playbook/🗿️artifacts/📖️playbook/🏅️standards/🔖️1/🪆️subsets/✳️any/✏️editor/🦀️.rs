@@ -503,7 +503,7 @@ impl ArtifactEditor for PlaybookPlayApp {
         let leaves = if steps.iter().any(|step| step.id == PLAYBOOK_IMPORTED_STEP_ID) {
             playbook_add_block_leaves(&content, PLAYBOOK_IMPORTED_STEP_ID, block, None)
         } else {
-            playbook_add_step_leaves(&content, &PlaybookStep { id: PLAYBOOK_IMPORTED_STEP_ID.into(), title: "Imported".into(), description: None, blocks: vec![block] })
+            playbook_add_step_leaves(&content, &PlaybookStep { id: PLAYBOOK_IMPORTED_STEP_ID.into(), title: "Imported".into(), description: None, blocks: vec![block], condition: None })
         }
         .map_err(refused)?;
         Ok(playbook_child_leaves_emit(doc.snapshot, leaves))

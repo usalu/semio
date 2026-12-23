@@ -1,12 +1,12 @@
 {
   "schema": "semio.fixture.document-archive-history-records/v1",
   "law": "The record bound of a whole-document archive History is derived from its byte ceiling and the smallest frame the SPR format can write, so no log inside the byte ceiling is refused for its number of records.",
-  "archiveMaximumBytes": 16777216,
+  "archiveMaximumBytes": 83886080,
   "minimumFrameBytes": 11,
-  "maximumRecords": 1525201,
+  "maximumRecords": 7626007,
   "cases": [
     { "name": "a-session-past-the-former-bound", "records": 20000, "accepted": true },
-    { "name": "at-the-bound", "records": 1525201, "accepted": true },
-    { "name": "one-record-over", "records": 1525202, "accepted": false }
+    { "name": "at-the-bound", "records": 7626007, "accepted": true },
+    { "name": "one-record-over", "records": 7626008, "accepted": false }
   ]
 }

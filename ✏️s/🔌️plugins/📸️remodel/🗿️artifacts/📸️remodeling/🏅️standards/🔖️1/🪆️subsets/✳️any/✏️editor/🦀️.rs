@@ -147,6 +147,7 @@ use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::set_active_example;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_camera;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_frame_cursor;
+use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::play_frames;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_layer_visibility;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_report_table;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_dense_params;

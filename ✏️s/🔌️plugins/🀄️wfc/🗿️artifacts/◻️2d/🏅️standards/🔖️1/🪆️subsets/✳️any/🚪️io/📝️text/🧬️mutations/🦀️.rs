@@ -133,16 +133,20 @@ pub enum Wfc2dOperationDsl {
         tile_ids: Vec<String>,
     },
     SetSlotPins {
-        layout: String,
+        slots: Vec<String>,
+        tiles: Vec<String>,
         pins: String,
+        layout: String,
     },
     ReplaceContent {
         content: semio_framework_value::DslValue,
     },
     SetSlotRestrictions {
-        layout: String,
+        slots: Vec<String>,
+        tiles: Vec<String>,
         tile_sets: String,
-        slots: String,
+        restrictions: String,
+        layout: String,
     },
 }
 
@@ -174,9 +178,9 @@ pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
         Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }) => Wfc2dOperationDsl::ChangeRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed },
         Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }) => Wfc2dOperationDsl::ChangeEdgeRelation { id: id.clone(), relation: relation.clone() },
         Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc2dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: tile_ids.clone() },
-        Wfc2dMutation::SetSlotPins(SetSlotPins { layout, pins }) => Wfc2dOperationDsl::SetSlotPins { layout: layout.clone(), pins: pins.clone() },
+        Wfc2dMutation::SetSlotPins(SetSlotPins { slots, tiles, pins, layout }) => Wfc2dOperationDsl::SetSlotPins { slots: slots.clone(), tiles: tiles.clone(), pins: pins.clone(), layout: layout.clone() },
         Wfc2dMutation::ReplaceContent(ReplaceContent { content }) => Wfc2dOperationDsl::ReplaceContent { content: semio_framework_value::ToValue::to_value(content) },
-        Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }) => Wfc2dOperationDsl::SetSlotRestrictions { layout: layout.clone(), tile_sets: tile_sets.clone(), slots: slots.clone() },
+        Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout }) => Wfc2dOperationDsl::SetSlotRestrictions { slots: slots.clone(), tiles: tiles.clone(), tile_sets: tile_sets.clone(), restrictions: restrictions.clone(), layout: layout.clone() },
     }
 }
 
@@ -198,7 +202,7 @@ pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation,
         Wfc2dOperationDsl::ChangeTileMedia { tile_id, media } => {
             let media: Wfc2dTileMedia = match media {
                 semio_framework_value::DslValue::Null => Wfc2dTileMedia::default(),
-                other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+                other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error} / ungültiges Kachelmedium: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
             };
             Wfc2dMutation::ChangeTileMedia(ChangeTileMedia { tile_id, media })
         }
@@ -207,7 +211,7 @@ pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation,
         Wfc2dOperationDsl::DragSlots { targets, dx, dy } => Wfc2dMutation::DragSlots(DragSlots { targets, dx, dy }),
         Wfc2dOperationDsl::SetSlotPositions { ids, xs, ys } => {
             if xs.len() != ids.len() || ys.len() != ids.len() {
-                return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "set-slot-positions carries one x and one y per id", semio_framework_diagnostic::TextSpan::at(1, 1)));
+                return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "set-slot-positions carries one x and one y per id / set-slot-positions führt je Id ein x und ein y", semio_framework_diagnostic::TextSpan::at(1, 1)));
             }
             let positions = ids.into_iter().zip(xs).zip(ys).map(|((id, x), y)| Wfc2dSlotPosition { id, x, y }).collect();
             Wfc2dMutation::SetSlotPositions(SetSlotPositions { positions })
@@ -216,10 +220,10 @@ pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation,
         Wfc2dOperationDsl::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wfc2dOperationDsl::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
         Wfc2dOperationDsl::RestrictSlot { id, tile_ids } => Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }),
-        Wfc2dOperationDsl::SetSlotPins { layout, pins } => Wfc2dMutation::SetSlotPins(SetSlotPins { layout, pins }),
-        Wfc2dOperationDsl::SetSlotRestrictions { layout, tile_sets, slots } => Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        Wfc2dOperationDsl::SetSlotPins { slots, tiles, pins, layout } => Wfc2dMutation::SetSlotPins(SetSlotPins { slots, tiles, pins, layout }),
+        Wfc2dOperationDsl::SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout } => Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout }),
         Wfc2dOperationDsl::ReplaceContent { content } => Wfc2dMutation::ReplaceContent(ReplaceContent {
-            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error} / ungültiger Dokumentinhalt: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
         }),
     })
 }
@@ -237,7 +241,7 @@ impl protocol::OpText for Wfc2dOperationDsl {
                 return <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record);
             }
         }
-        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,(format!("unknown wfc2d mutation line '{line}'")).to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))
+        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,(format!("unknown wfc2d mutation line '{line}' / unbekannte wfc2d-Mutationszeile '{line}'")).to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))
     }
     fn print_op(&self) -> String {
         let (keyword, record) = <Self as semio_framework_dsl_record::DslVariants>::to_named_record(self);

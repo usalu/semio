@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/pattern/component.json",
+  "title": "PatternFillV1",
+  "description": "A fill of a layer's pixels or mask with a repeating pattern, over the pixel selection (the whole image without one), stated as intent: the pattern is named by its tiled image, never copied. With `flood` the fill covers the region the bucket would take from that seed.",
+  "x-semio-operation": { "verb": "paint", "entity": "pattern", "kind": "fill-pattern", "record": "PaintedPattern", "scope": "document" },
+  "x-semio-tiles": { "neighbourhood": 0, "touched": "tiles of the selection bounds, or all tiles", "secondInput": "the pattern, at most 512 x 512" },
+  "x-semio-label": { "en": "Pattern fill", "de": "Musterfüllung" },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["layerId", "target", "pattern", "scale", "offset", "opacity", "selection", "flood"],
+  "properties": {
+    "layerId": { "type": "string", "minLength": 1, "maxLength": 256, "x-semio-ui": { "label": { "en": "Layer", "de": "Ebene" } } },
+    "target": { "enum": ["pixels", "mask"], "x-semio-ui": { "label": { "en": "Paint target", "de": "Malziel" }, "options": { "pixels": { "en": "Layer pixels", "de": "Ebenenpixel" }, "mask": { "en": "Mask", "de": "Maske" } } } },
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "root"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 512 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 512 },
+        "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "x-semio-ui": { "label": { "en": "Pattern", "de": "Muster" } }
+    },
+    "scale": { "type": "integer", "minimum": 1, "maximum": 16, "x-semio-ui": { "label": { "en": "Scale", "de": "Vergrößerung" } } },
+    "offset": { "type": "array", "items": { "type": "integer", "minimum": -16384, "maximum": 16384 }, "minItems": 2, "maxItems": 2, "x-semio-ui": { "label": { "en": "Offset", "de": "Versatz" } } },
+    "opacity": { "type": "number", "minimum": 0, "maximum": 1, "x-semio-ui": { "label": { "en": "Opacity", "de": "Deckkraft" } } },
+    "selection": {
+      "type": ["array", "null"],
+      "maxItems": 65536,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "length", "coverage"],
+        "properties": { "start": { "type": "integer", "minimum": 0 }, "length": { "type": "integer", "minimum": 1 }, "coverage": { "type": "integer", "minimum": 0, "maximum": 255 } }
+      },
+      "x-semio-ui": { "label": { "en": "Selection", "de": "Auswahl" } }
+    },
+    "flood": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["x", "y", "tolerance"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "tolerance": { "type": "integer", "minimum": 0, "maximum": 255 }
+      },
+      "x-semio-ui": { "label": { "en": "Fill region", "de": "Füllbereich" } }
+    }
+  }
+}

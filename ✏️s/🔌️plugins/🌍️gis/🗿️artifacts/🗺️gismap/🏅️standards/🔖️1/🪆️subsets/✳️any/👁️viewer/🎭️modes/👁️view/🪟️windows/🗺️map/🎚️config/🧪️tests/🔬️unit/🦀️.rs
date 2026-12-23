@@ -37,7 +37,7 @@ fn set_camera_replaces_the_camera_and_inverts_back_to_the_base() {
 
 #[test]
 fn re_setting_the_same_camera_is_a_declared_no_op() {
-    let base = GisMapViewerWindowConfig { camera: camera() };
+    let base = GisMapViewerWindowConfig { camera: camera(), ..Default::default() };
     let mutation = GisMapViewerWindowConfigMutation::SetCamera(SetCamera { camera: camera() });
     let outcome = mutation.diff(&base);
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.no-op"), "a debounced duplicate must not publish a change");
@@ -48,7 +48,7 @@ fn re_setting_the_same_camera_is_a_declared_no_op() {
 #[test]
 fn the_window_config_round_trips_through_its_text_and_binary_codecs() {
     use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
-    let config = GisMapViewerWindowConfig { camera: camera() };
+    let config = GisMapViewerWindowConfig { camera: camera(), ..Default::default() };
     assert_eq!(GisMapViewerWindowConfig::parse_dsl(&config.print_dsl()).expect("dsl round trip"), config);
     assert_eq!(GisMapViewerWindowConfig::decode_pack(&config.encode_pack()).expect("pack round trip"), config);
     let mutation = GisMapViewerWindowConfigMutation::SetCamera(SetCamera { camera: camera() });
@@ -61,4 +61,38 @@ fn the_owner_binds_the_viewer_map_window_kind() {
     use semio_plugin::WindowConfigOwner;
     assert_eq!(<GisMapViewerWindowConfigOwner as WindowConfigOwner>::WINDOW_KIND_ID, crate::viewer::gismap::modes::view::windows::map::WINDOW_KIND_ID);
     assert_eq!(<GisMapViewerWindowConfigOwner as WindowConfigOwner>::SCHEMA, "gis.mapviewerwindowcfg");
+}
+
+/// 🧫️ LAW: every committed neutral vector of every kind applies to its after-snapshot and inverts back to its before-snapshot.
+#[test]
+fn every_committed_vector_applies_and_inverts() {
+    use semio_framework_value::ToValue as _;
+    macro_rules! vector {
+        ($folder:literal) => {
+            (
+                include_str!(concat!("../🧫️fixtures/", $folder, "/📸️snapshot/⬅️before/🔣️.json")),
+                include_str!(concat!("../🧫️fixtures/", $folder, "/🦠️mutation/🔣️.json")),
+                include_str!(concat!("../🧫️fixtures/", $folder, "/📸️snapshot/➡️after/🔣️.json")),
+            )
+        };
+    }
+    for (before, mutation, after) in [
+        vector!("🎥️set-camera/✅️ok"),
+        vector!("🎥️set-camera/🟰️nop"),
+        vector!("👁️set-layer-visibility/✅️ok"),
+        vector!("👁️set-layer-visibility/🟰️nop"),
+        vector!("🖼️set-render-mode/✅️ok"),
+        vector!("🖼️set-render-mode/🟰️nop"),
+        vector!("🎨️set-vector-style/✅️ok"),
+        vector!("🎨️set-vector-style/🟰️nop"),
+        vector!("🔽️set-lod-mode/✅️ok"),
+        vector!("🔽️set-lod-mode/🟰️nop"),
+        vector!("↕️set-layer-order/✅️ok"),
+        vector!("↕️set-layer-order/🟰️nop"),
+    ] {
+        let report: serde_json::Value = serde_json::from_str(&io::text::mutations::gis_map_viewer_window_config_mutation_report_json(before, mutation, after).expect("report")).expect("json");
+        assert_eq!(report["snapshot"], report["expectedSnapshot"], "{mutation}");
+        assert_eq!(report["inverseSnapshot"], report["base"], "{mutation}");
+    }
+    assert_eq!(GisMapViewerWindowConfig::default().to_value().get("renderMode").and_then(semio_framework_value::DslValue::as_str), Some("combined"));
 }

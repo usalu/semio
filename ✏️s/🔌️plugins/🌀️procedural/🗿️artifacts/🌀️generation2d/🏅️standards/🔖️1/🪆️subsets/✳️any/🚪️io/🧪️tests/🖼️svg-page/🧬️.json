@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "$schema",
+    "pages",
+    "refused",
+    "carriedByTheStdioDrawing",
+    "adjusted"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "./🧬️.json"
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "raster",
+          "scenes",
+          "translation",
+          "svg"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "raster": {
+            "type": "boolean"
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/scene"
+            }
+          },
+          "translation": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "svg": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "refused": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "carriedByTheStdioDrawing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scene",
+          "paint",
+          "notices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "scene": {
+            "$ref": "#/$defs/scene"
+          },
+          "paint": {
+            "enum": [
+              "clip",
+              "gradient",
+              "cap",
+              "dash",
+              "miterLimit"
+            ]
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^export\\.[a-z][A-Za-z]*$"
+            }
+          },
+          "keptBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "adjusted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scene",
+          "notices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "scene": {
+            "$ref": "#/$defs/scene"
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^export\\.[a-z][A-Za-z]*$"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "scene": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "nodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "transform",
+              "node",
+              "opacity"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@
       "const": {
         "version": 1,
         "classes": {
-          "typecheck": {"megabytes": 3600, "measuredMegabytes": 3171, "lowerBound": true, "source": "H146 on g1-m10: the runner stopped the library typecheck at 3072 MB, a worker held 3268 MB; the typecheck file-budget row is 3600 MB"},
+          "typecheck": {"megabytes": 8448, "measuredMegabytes": 7167, "lowerBound": false, "source": "resident size of the largest compiler process of six land checks on g1-server, 2026-12-23, every 2 s, with the hub an overlay root: 4291 to 7167 MB; booked as the highest peak plus 15 percent"},
           "test-file": {"megabytes": 1536, "measuredMegabytes": 580, "lowerBound": false, "source": "physical footprint of the process tree on g1-server, 2026-12-22: 16 learned samples of the class have a median of 290 MB and a peak of 580 MB, seven files read beside the footprint tool peaked at 23 to 178 MB (54 to 236 MB resident); the earlier readings of 1418 to 3187 MB were resident sizes, which count shared pages once per process. 1536 MB is the test kind of the host capacity policy; a file that needs more declares its row of the file budget table or is sized by the peak it measured"},
           "cargo": {
            "megabytes": 6144,
@@ -27,7 +27,7 @@
         "swapActiveBasisPointsPerSecond": 10,
         "wardenHardTriggers": ["available", "headroom", "critical", "pressure", "swap", "swap-activity"],
         "yield": {"shareBasisPoints": 5000, "measured": false, "kinds": ["stage", "slice-worker", "pool-child", "local-unit"]},
-        "declared": {"minimumMegabytes": 512, "maximumMegabytes": 8192, "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"},
+        "declared": {"minimumMegabytes": 512, "maximumMegabytes": 16384, "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"},
         "ledger": {"stepMegabytes": 64, "source": "the step in which a machine measures the largest lent job its own lease decision admits (`need.ledger`): 7 decisions between the declared bounds"},
         "charge": {"startingBasisPoints": 6000, "measured": false, "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (a placed test file reaches its peak only after its snapshot is prepared), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"}
       }

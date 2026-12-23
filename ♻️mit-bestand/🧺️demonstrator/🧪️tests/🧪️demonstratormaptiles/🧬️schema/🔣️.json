@@ -94,8 +94,7 @@
         "properties": {
           "kind": {
             "enum": [
-              "vt",
-              "osm"
+              "vt"
             ]
           },
           "coordinate": {
@@ -138,7 +137,8 @@
         "additionalProperties": false,
         "required": [
           "name",
-          "warm"
+          "warm",
+          "complete"
         ],
         "properties": {
           "name": {
@@ -146,6 +146,9 @@
             "minLength": 1
           },
           "warm": {
+            "type": "boolean"
+          },
+          "complete": {
             "type": "boolean"
           }
         }

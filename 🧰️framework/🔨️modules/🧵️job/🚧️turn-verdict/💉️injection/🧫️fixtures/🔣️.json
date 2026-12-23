@@ -1,0 +1,13 @@
+{
+  "list": "tool-run:boolean, command:remodel.add-box,surface:*,media:export:stl,broken,:x,media:",
+  "takes": [
+    { "site": "command", "owner": "remodel.other", "injected": false },
+    { "site": "command", "owner": "remodel.add-box", "injected": true },
+    { "site": "command", "owner": "remodel.add-box", "injected": false },
+    { "site": "surface", "owner": "remodel.outliner", "injected": true },
+    { "site": "surface", "owner": "remodel.outliner", "injected": false },
+    { "site": "media", "owner": "stl", "injected": false },
+    { "site": "media", "owner": "export:stl", "injected": true },
+    { "site": "tool-run", "owner": "boolean", "injected": true }
+  ]
+}

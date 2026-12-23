@@ -70,13 +70,56 @@ impl semio_framework_dsl_record::DslField for Float32Buffer {
     }
 }
 
-/// 🧱 Literal octets owned by a snapshot or a typed reconstruction operation.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
+/// 🧱 Literal octets owned by a snapshot or a typed reconstruction operation: one base64 string wherever they are text,
+/// intrinsic octets wherever a codec carries them.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(transparent)]
 #[serde(transparent)]
-pub struct ByteBuffer(pub Vec<u8>);
+pub struct ByteBuffer(#[serde(serialize_with = "serialize_base64", deserialize_with = "deserialize_base64")] pub Vec<u8>);
 semio_framework_dsl_record::dsl_transparent_receiving!(ByteBuffer,Vec<u8>);
+
+/// 🔤️ The serde form of [`ByteBuffer`], the same base64 string its canonical JSON holds.
+fn serialize_base64<S: serde::Serializer>(bytes: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(&semio_framework_value::bytes::encode_base64(bytes))
+}
+
+/// 🔤️ Reads the serde form of [`ByteBuffer`].
+fn deserialize_base64<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::Error> {
+    semio_framework_value::bytes::decode_base64(&String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+}
+
+impl semio_framework_value::ToValue for ByteBuffer {
+    fn to_value(&self) -> semio_framework_value::DslValue { semio_framework_value::bytes::to_value(&self.0) }
+    fn to_value_controlled(&self, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<semio_framework_value::DslValue, semio_framework_value::ValueError> { semio_framework_value::bytes::to_value_controlled(&self.0, control) }
+}
+
+impl ByteBuffer {
+    /// 🚫️ A list of numbers is not octets here: only intrinsic bytes and their base64 string are.
+    fn refuse_list(value: &semio_framework_value::DslValue) -> Result<(), semio_framework_value::ValueError> {
+        match value {
+            semio_framework_value::DslValue::Array(_) => Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "expected literal octets or their base64 string")),
+            _ => Ok(()),
+        }
+    }
+}
+
+impl semio_framework_value::FromValue for ByteBuffer {
+    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
+        Self::refuse_list(&value)?;
+        semio_framework_value::bytes::from_value(value).map(Self)
+    }
+    fn from_value_controlled(value: &semio_framework_value::DslValue, control: &mut semio_framework_value::NativeDecodeControl<'_>) -> Result<Self, semio_framework_value::ValueError> {
+        Self::refuse_list(value)?;
+        semio_framework_value::bytes::from_value_controlled(value, control).map(Self)
+    }
+}
+
+impl semio_framework_pack_json::ArtifactCanonicalJsonTree for ByteBuffer {
+    fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
+        semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_node(semio_framework_pack_json::ArtifactCanonicalOctets::from_ref(&self.0))
+    }
+    fn canonical_tree_octets(&self) -> Option<&[u8]> { Some(&self.0) }
+}
 
 impl ByteBuffer {
     pub fn from_u8_slice(values: &[u8]) -> Self { Self(values.to_vec()) }

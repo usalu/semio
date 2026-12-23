@@ -23,6 +23,18 @@ fn bounded_text(value: &str) -> &str {
     &value[..value.floor_char_boundary(240)]
 }
 
+/// 🩹️ One elevation edit that gives every missing sample the given height: a disc about the centre covers the whole grid.
+fn fill_missing_action((width, height): (usize, usize), metres: f64) -> UiAssemblyResult<(semio_plugin::ActionId, Option<semio_plugin::UiValue>)> {
+    let refused = || semio_plugin::ui_assembly_error(BODY);
+    let mut arguments = semio_plugin::UiMapBuilder::try_new().ok_or_else(refused)?;
+    let operation = semio_plugin::UiValue::Text(semio_plugin::UiText::try_from_str("fill-missing").ok_or_else(refused)?);
+    let whole = |value: usize| semio_plugin::UiValue::Number(value as f64);
+    for (key, value) in [("operation", operation), ("column", whole(width / 2)), ("row", whole(height / 2)), ("radius", whole(width.max(height) - 1)), ("value", semio_plugin::UiValue::Number(metres))] {
+        arguments.push(key.to_owned(), value).map_err(|_| refused())?;
+    }
+    semio_plugin::ActionFactory::new(crate::editor::gis3d::GIS3D_PLAY_APP_ID).action("editElevation", Some(semio_plugin::UiValue::Map(arguments.finish())))
+}
+
 /// 📊️ Renders the current document's grid, sample statistics and editable feature IDs.
 pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResult<BuiltNode> {
     let localize = |en, de| LocalizedLabel::native(en, de).resolve(view.terminology, view.locale).to_owned();
@@ -39,7 +51,7 @@ pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResu
             });
         let dimensions = (grid.rows_millimetres[0].len(), grid.rows_millimetres.len());
         let absent = dimensions.0 * dimensions.1 - present;
-        let mut items = Vec::with_capacity(6);
+        let mut items = Vec::with_capacity(7);
         items.push(item("grid-size", "Grid Size", "Rastergröße", format!("{} × {}", dimensions.0, dimensions.1)));
         if present > 0 {
             let minimum = f64::from(minimum) / 1000.0;
@@ -50,10 +62,14 @@ pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResu
         }
         if absent > 0 {
             items.push(item("grid-missing-count", "Missing Samples", "Fehlende Rasterpunkte", absent.to_string()));
+            if present > 0 {
+                let mean = (sum as f64 / present as f64).round() / 1000.0;
+                items.push(semio_plugin::tree_item_with_action("grid-fill-missing", localize("Fill Missing Samples", "Fehlende Rasterpunkte füllen"), Some(format!("{mean:.3} m")), fill_missing_action(dimensions, mean)?));
+            }
         }
         items.extend([
-            item("grid-longitude", "Longitude Bounds", "Längengrade", format!("{west:.6}° → {east:.6}°")),
-            item("grid-latitude", "Latitude Bounds", "Breitengrade", format!("{south:.6}° → {north:.6}°")),
+            item("grid-longitude", "Longitude Range", "Längengradbereich", format!("{west:.6}° → {east:.6}°")),
+            item("grid-latitude", "Latitude Range", "Breitengradbereich", format!("{south:.6}° → {north:.6}°")),
         ]);
         let items = ui_node_list(items)?;
         data = data.section("elevation", Some(label(localize("Elevation", "Höhe"))?), true, items)?;

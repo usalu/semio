@@ -222,7 +222,7 @@
       "meshTolerance": 0.02
     },
     {
-      "name": "variable fillet ramps along the first edge",
+      "name": "variable fillet ramps along one selected edge",
       "kind": "brep.feature.filletVariable",
       "inputs": {
         "shape": {
@@ -233,6 +233,7 @@
             2
           ]
         },
+        "edges": {"edges": [{"from": [0, 0, 0], "to": [2, 0, 0]}]},
         "radiusStart": 0.1,
         "radiusEnd": 0.3
       },

@@ -80,7 +80,7 @@ export type Effect =
       };
     }
   // --- new variants (📓️design-abi.md §2's table; nothing constructs these yet) ---
-  | { readonly sendMessage: { readonly target: unknown; readonly payload: readonly number[] } }
+  | { readonly sendMessage: { readonly target: unknown; readonly payload: string } }
   | { readonly publishEvent: { readonly topic: string; readonly payload: readonly number[] } }
   | { readonly blobWrite: { readonly req: number; readonly mediaType: unknown; readonly bytes: readonly number[] } }
   | { readonly blobLoad: { readonly req: number; readonly hash: string } }
@@ -95,6 +95,7 @@ export type Effect =
   | { readonly linkResolve: { readonly req: number; readonly link: string } }
   | { readonly registryQuery: { readonly req: number; readonly kind: string; readonly filter?: unknown } }
   | { readonly ioCompose: { readonly req: number; readonly key: string; readonly sources: readonly string[] } }
+  | { readonly ioRun: { readonly req: number; readonly source: string; readonly target: string; readonly payload: readonly number[] } }
   | { readonly cacheDerive: { readonly req: number; readonly engineId: string; readonly input: readonly number[] } }
   | { readonly cacheRead: { readonly req: number; readonly engineId: string; readonly key: string } }
   | { readonly setTimer: { readonly id: number; readonly afterMs: number; readonly repeat?: boolean } }

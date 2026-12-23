@@ -11,7 +11,7 @@ where
 {
     Ok((|| {
     match forms_steps(base).iter().find(|step| step.id == payload.id) {
-        Some(step) => vec![Op::from(ChangeStepDescription { id: payload.id.clone(), new_description: step.description.clone() })],
+        Some(step) => vec![Op::from(ChangeStepDescription { id: payload.id.clone(), new_description: step.description.clone(), expected: Some(crate::schema::diff::FormsOptionalText { value: payload.new_description.clone() }) })],
         None => Vec::new(),
     }
 

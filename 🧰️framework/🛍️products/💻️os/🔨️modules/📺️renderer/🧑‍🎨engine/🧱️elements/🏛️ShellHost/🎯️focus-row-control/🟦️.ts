@@ -34,9 +34,9 @@ export function isFocusRowControlKeyV1(event: Readonly<{ key: string; ctrlKey: b
 
 const ROW_V1 = '[role="treeitem"]';
 const CONTROLS_V1 = 'input, textarea, select, button, [role="switch"], [role="checkbox"], [role="slider"], [role="spinbutton"]';
-const INPUT_KINDS_V1: Readonly<Record<string, string>> = { text: "text", search: "text", email: "text", url: "text", tel: "text", password: "text", number: "number", date: "date", "datetime-local": "date", month: "date", week: "date", time: "date", color: "color", file: "file", checkbox: "toggle", radio: "toggle", range: "slider", button: "button", submit: "button", reset: "button" };
+const INPUT_KINDS_V1: Readonly<Record<string, string>> = { text: "text", search: "text", email: "email", url: "url", tel: "tel", password: "text", number: "number", date: "date", "datetime-local": "dateTime", month: "date", week: "date", time: "time", color: "color", file: "file", checkbox: "toggle", radio: "toggle", range: "slider", button: "button", submit: "button", reset: "button" };
 
-/** 🧩️ The kind name the rule reads for a DOM control (the kind names of the Rust retained document: `text`, `longText`, `number`, `date`, `color`, `file`, `toggle`, `select`, `slider`, `button`). */
+/** 🧩️ The kind name the rule reads for a DOM control (the kind names of the Rust retained document: `text`, `longText`, `number`, `date`, `color`, `file`, `email`, `url`, `tel`, `time`, `dateTime`, `toggle`, `select`, `slider`, `button`). */
 export function rowControlKindOfElementV1(element: Element): string {
   const tag = element.tagName.toLowerCase();
   if (tag === "textarea") return "longText";

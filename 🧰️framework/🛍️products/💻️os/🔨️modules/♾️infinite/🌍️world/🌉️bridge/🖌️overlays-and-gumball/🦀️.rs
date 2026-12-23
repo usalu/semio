@@ -477,7 +477,7 @@ pub fn pick_gumball_handle_at(session_state: &WorldSessionState, camera_state: &
     let mut best: Option<(f32, GumballHandle)> = None;
     let axes = [(GumballHandle::MoveX, Vec3::new(1.0, 0.0, 0.0), [0.92, 0.25, 0.25, 1.0]), (GumballHandle::MoveY, Vec3::new(0.0, 1.0, 0.0), [0.25, 0.85, 0.35, 1.0]), (GumballHandle::MoveZ, Vec3::new(0.0, 0.0, 1.0), [0.35, 0.55, 0.95, 1.0])];
     for (handle, axis, _) in axes {
-        let end = pivot.add(axis.scale(extent));
+        let end = pivot.add(gumball_turned(gumball_state.gumball_frame, axis).scale(extent));
         if let Some(dist) = ray_segment_distance(origin, dir, pivot, end) {
             if dist <= pick_radius && best.as_ref().is_none_or(|(best_dist, _)| dist < *best_dist) {
                 best = Some((dist, handle));
@@ -563,7 +563,7 @@ pub fn append_gumball_geometry(
         if !config.admits(handle) {
             continue;
         }
-        let end = pivot.add(axis.scale(extent));
+        let end = pivot.add(gumball_turned(gumball_state.gumball_frame, axis).scale(extent));
         lines.push(LineVertex3d { position: pivot.to_array(), color });
         lines.push(LineVertex3d { position: end.to_array(), color });
     }
@@ -574,6 +574,7 @@ pub fn append_gumball_geometry(
         if !config.admits(handle) {
             continue;
         }
+        let normal = gumball_turned(gumball_state.gumball_frame, normal);
         let tangent_a = if normal.x.abs() > 0.9 { Vec3::new(0.0, 1.0, 0.0) } else { Vec3::new(1.0, 0.0, 0.0) };
         let tangent_b = normal.cross(tangent_a).normalize();
         let tangent_a = tangent_b.cross(normal).normalize();
@@ -605,6 +606,7 @@ pub fn append_gumball_geometry(
             };
             let bitangent = normal.cross(tangent).normalize();
             let tangent = bitangent.cross(normal).normalize();
+            let [tangent, bitangent, normal] = [tangent, bitangent, normal].map(|axis| gumball_turned(gumball_state.gumball_frame, axis));
             let rotation = quat_from_basis(tangent, bitangent, normal);
             translucent.push(SceneDraw3d {
                 mesh_key: GUMBALL_PLANE_MESH.into(),
@@ -624,7 +626,7 @@ pub fn apply_gumball_preview(selection_state: &mut WorldSelectionState, gumball_
     for draw in &mut scene_state.draws {
         for instance in &mut draw.instances {
             if selection_state.selected_ids.iter().any(|id| id == &instance.id) {
-                instance.model = gumball_preview_in_place(instance.model, handle, gumball_state.gumball_preview_translate, gumball_state.gumball_preview_angle, gumball_state.gumball_preview_scale);
+                instance.model = gumball_preview_in_place(instance.model, handle.axis_dir().unwrap_or(Vec3::ZERO), gumball_state.gumball_preview_translate, gumball_state.gumball_preview_angle, gumball_state.gumball_preview_scale);
             }
         }
     }
@@ -635,26 +637,22 @@ pub fn apply_gumball_preview(selection_state: &mut WorldSelectionState, gumball_
 /// verb's leaf (puzzle `rotate-selection`, shooting `rotate-assets`, …) turns each target about its own origin — and
 /// a scale stretches the instance's own local axis, as the per-axis factors of the scale leaves do. The gumball pivot
 /// only anchors the widget; the selection never orbits it, so the multi-object preview equals the committed state.
-pub fn gumball_preview_in_place(model: Mat4, handle: GumballHandle, translate: Vec3, angle: f32, scale: Vec3) -> Mat4 {
+pub fn gumball_preview_in_place(model: Mat4, turn_axis: Vec3, translate: Vec3, angle: f32, scale: Vec3) -> Mat4 {
     let mut preview = model;
     if translate.length() > 1e-4 {
         let next = Vec3::new(model.cols[3][0], model.cols[3][1], model.cols[3][2]).add(translate);
         preview.cols[3] = [next.x, next.y, next.z, model.cols[3][3]];
     } else if angle.abs() > 1e-6 {
-        if let Some(axis) = handle.axis_dir() {
+        if turn_axis.length() > 0.5 {
             for column in 0..3 {
-                let turned = rotate_vector(Vec3::new(model.cols[column][0], model.cols[column][1], model.cols[column][2]), axis, angle);
+                let turned = rotate_vector(Vec3::new(model.cols[column][0], model.cols[column][1], model.cols[column][2]), turn_axis, angle);
                 preview.cols[column] = [turned.x, turned.y, turned.z, model.cols[column][3]];
             }
         }
     } else {
-        let (column, factor) = match handle {
-            GumballHandle::ScaleX => (0, scale.x),
-            GumballHandle::ScaleY => (1, scale.y),
-            GumballHandle::ScaleZ => (2, scale.z),
-            _ => return preview,
-        };
-        preview.cols[column] = [model.cols[column][0] * factor, model.cols[column][1] * factor, model.cols[column][2] * factor, model.cols[column][3]];
+        for (column, factor) in [scale.x, scale.y, scale.z].into_iter().enumerate() {
+            preview.cols[column] = [model.cols[column][0] * factor, model.cols[column][1] * factor, model.cols[column][2] * factor, model.cols[column][3]];
+        }
     }
     preview
 }

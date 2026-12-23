@@ -152,9 +152,14 @@ use semio_framework_value::ToValue;
 
     /// 🔍️ Sends a pure preview to the mounted instance and retains the complete typed turn.
     pub async fn preview_command(client: &KernelClient, instance_id: u32, request: &semio_framework::kernel::PureCommandRequest) -> Result<(u64, ExchangeOutcome), ProgramFault> {
+        let command = encode_wire(request);
+        gateway_exchange(client, instance_id, |seq| AppCommand::PureCommand { seq, command, head: Vec::new() }).await
+    }
+
+    /// 📮️ Sends one gateway command and returns its sequence with the complete typed turn.
+    pub async fn gateway_exchange(client: &KernelClient, instance_id: u32, command: impl FnOnce(u64) -> AppCommand) -> Result<(u64, ExchangeOutcome), ProgramFault> {
         let seq = next_seq();
-        let outcome = exchange(client, instance_id, vec![AppCommand::PureCommand { seq, command: encode_wire(request), head: Vec::new() }]).await?;
-        Ok((seq, outcome))
+        Ok((seq, exchange(client, instance_id, vec![command(seq)]).await?))
     }
 
     /// 👥️ The latest `AppFrame::Ephemeral` every native guest instance published, by instance.

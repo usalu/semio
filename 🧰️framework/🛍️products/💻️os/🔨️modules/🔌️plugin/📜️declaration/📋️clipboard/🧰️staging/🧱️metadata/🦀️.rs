@@ -67,7 +67,7 @@ impl ClipboardMetadataText {
             });
             RetainedWorkOutcome { result, work: u128::from(work) }
         })?;
-        match status { OriginalConstructionStatus::Ready => Ok(true), OriginalConstructionStatus::Pending => Ok(false), OriginalConstructionStatus::Failed => Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "clipboard metadata construction failed; causes remain retained").into()) }
+        match status { OriginalConstructionStatus::Ready => Ok(true), OriginalConstructionStatus::Pending => Ok(false), OriginalConstructionStatus::Failed => Err(self.admission.failure_refusal("clipboard metadata").into()) }
     }
     /// 📤️ Moves the settled allocation once the destination header is funded.
     pub fn take_step(&mut self, output: &mut Option<String>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {

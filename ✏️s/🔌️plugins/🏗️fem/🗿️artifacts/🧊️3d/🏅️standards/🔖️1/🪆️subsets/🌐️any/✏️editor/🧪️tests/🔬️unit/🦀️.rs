@@ -97,9 +97,8 @@ fn fem3d_window_config_retained_command_fixture_matches_exact_routes_and_value_c
 #[semio_framework_async_macros::async_test]
 async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::ToolExecutionShape;
-    assert_eq!(FEM3D_RETAINED_TOOL_IDS.len(), 34);
-    assert_eq!(<Fem3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 34);
-    assert_eq!(FEM3D_RETAINED_PUBLICATION_CONTRACTS.len(), 34);
+    assert_eq!(<Fem3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), FEM3D_RETAINED_TOOL_IDS.len());
+    assert_eq!(FEM3D_RETAINED_PUBLICATION_CONTRACTS.len(), FEM3D_RETAINED_TOOL_IDS.len());
     assert_eq!(fem3d_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(ToolJobFactory::execution_contract(&Fem3dRetainedCommandJobFactory::new("s.fem.fem3d@1/*#editor")), fem3d_retained_contract());
     let mut sorted_ids = FEM3D_RETAINED_TOOL_IDS.to_vec();
@@ -175,13 +174,13 @@ fn every_command() -> Vec<Fem3dCommand> {
         Fem3dCommand::AddNode(add_node::AddNode { x: 1.0, y: 2.0, z: 3.0 }),
         Fem3dCommand::AddBar(add_bar::AddBar { start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "rod".into() }),
         Fem3dCommand::AddFrame(add_frame::AddFrame { start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "hea200".into(), roll: 0.5 }),
-        Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Steel".into(), e: 2.1e11, g: 8.077e10 }),
+        Fem3dCommand::AddMaterial(add_material::AddMaterial { nu: None, rho: None, alpha: None, name: "Steel".into(), e: 2.1e11, g: 8.077e10 }),
         Fem3dCommand::AddSection(add_section::AddSection { name: "HEA200".into(), area: 0.00538, iy: 0.0000369, iz: 0.0000133, j: 0.0000006 }),
         Fem3dCommand::AddSupport(add_support::AddSupport { node_id: "n1".into(), fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec() }),
         Fem3dCommand::AddNodalLoad(add_nodal_load::AddNodalLoad { node_id: "n1".into(), dof: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Tz, value: -5000.0, case_id: Some("live".into()) }),
         Fem3dCommand::AddMemberUdl(add_member_udl::AddMemberUdl { element_id: "e1".into(), wx: 0.0, wy: 0.0, wz: -500.0, case_id: None }),
         Fem3dCommand::AddAreaLoad(add_area_load::AddAreaLoad { solid_id: "sol1".into(), pressure: 5000.0, case_id: Some("dead".into()) }),
-        Fem3dCommand::AddSolid(add_solid::AddSolid { x: 0.0, y: 0.0, width: 4.0, depth: 2.0, height: 0.5, material_id: "concrete".into(), base_z: Some(0.0), layers: Some(2), mesh_size: None, axis: None }),
+        Fem3dCommand::AddSolid(add_solid::AddSolid { name: None, outline: None, holes: None, x: 0.0, y: 0.0, width: 4.0, depth: 2.0, height: 0.5, material_id: "concrete".into(), base_z: Some(0.0), layers: Some(2), mesh_size: None, axis: None }),
         Fem3dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "Live".into(), self_weight: false }),
         Fem3dCommand::AddCombination(add_combination::AddCombination { name: "ULS".into(), terms: "[[\"dead\",1.35],[\"live\",1.5]]".into() }),
         Fem3dCommand::SetSelfWeight(set_self_weight::SetSelfWeight { case_id: "dead".into(), enabled: true }),
@@ -206,6 +205,9 @@ fn every_command() -> Vec<Fem3dCommand> {
         Fem3dCommand::RotateSelection(rotate_selection::RotateSelection { ids: Vec::new(), ax: 0.0, ay: 0.0, az: 1.0, angle: 0.1, phase: Some("abort".into()), reason: Some("blur".into()) }),
         Fem3dCommand::ScaleSelection(scale_selection::ScaleSelection { ids: vec!["scope:1:5:solid4:sol1".into()], sx: 2.0, sy: 1.0, sz: 1.0, phase: None, reason: None }),
         Fem3dCommand::SetTransformGumballFlag(set_transform_gumball_flag::SetTransformGumballFlag { flag: "rotate".into(), pressed: Some(false) }),
+        Fem3dCommand::ExportMedia(export_media::ExportMedia { format: "xlsx".into() }),
+        Fem3dCommand::LoadMediaRequest(load_media_request::LoadMediaRequest {}),
+        Fem3dCommand::ImportMediaFile(import_media_file::ImportMediaFile { name: "a.csv".into(), payload: "id".into() }),
     ]
 }
 
@@ -219,7 +221,7 @@ async fn command_ids_are_unique_and_match_the_declared_manifest_actions() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 34, "every Fem3dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 37, "every Fem3dCommand row must be covered by every_command()");
 }
 
 /// 📝️ LAW: text and binary are two projections of the same command, for every single row.
@@ -277,6 +279,9 @@ async fn every_command_keeps_its_current_bytes() {
         "011f020561626f727404626c757207000c0001050000000000000000020500000000000000000305000000000000f03f04059a9999999999b93f050600060601",
         "0120011573636f70653a313a353a736f6c6964343a736f6c3104000c010600010500000000000000400205000000000000f03f0305000000000000f03f",
         "01210106726f74617465020006000101",
+        "01220104786c737801000600",
+        "01230000",
+        "01240205612e63737602696402000600010601",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), expected.len(), "the baseline hex list must cover every command row");
@@ -329,6 +334,9 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         "rotate-selection",
         "scale-selection",
         "set-transform-gumball-flag",
+        "export-media",
+        "load-media-request",
+        "import-media-file",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), expected_keys.len(), "every command row names its wire keyword");
@@ -547,7 +555,7 @@ async fn export_media_results_out_errors_without_load_cases_3d() {
 #[semio_framework_async_macros::async_test]
 async fn import_media_geometry_in_adds_a_new_solid_3d() {
     let mut app: Fem3dApp = context::fem3d_empty_app().await;
-    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Concrete".into(), e: 30e9, g: 12.5e9 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { nu: None, rho: None, alpha: None, name: "Concrete".into(), e: 30e9, g: 12.5e9 })).await;
     let snapshot = app.snapshot().expect("snapshot");
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::with_operation(&snapshot, &history, semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "fem3d-law".into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], retained: Default::default(), authoring_seed: "fem3d-law:local-operation".into() });

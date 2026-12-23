@@ -85,4 +85,24 @@ pub mod apply_paint_stroke {
     #[path = "../🖌️apply-paint-stroke/↩️inverse/🦀️.rs"]
     pub mod inverse;
 }
+#[path = "."]
+pub mod reorder_paint_layer {
+    #[path = "../↕️reorder-paint-layer/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "../↕️reorder-paint-layer/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "../↕️reorder-paint-layer/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
+#[path = "."]
+pub mod duplicate_paint_layer {
+    #[path = "../👯️duplicate-paint-layer/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "../👯️duplicate-paint-layer/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "../👯️duplicate-paint-layer/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
 //#endregion 🧩️Modules

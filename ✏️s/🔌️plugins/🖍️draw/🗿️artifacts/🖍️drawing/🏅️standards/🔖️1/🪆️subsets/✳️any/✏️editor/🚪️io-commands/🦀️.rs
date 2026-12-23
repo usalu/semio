@@ -16,17 +16,17 @@ pub const DRAWING_EXPORT_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPubl
     semio_plugin::ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
-pub const DRAWING_SVG_RAW_BYTES: usize = 16_777_216 + 4096;
+pub const DRAWING_IMPORT_RAW_BYTES: usize = 22_369_880 + 4096;
 
-pub const DRAWING_SVG_TOOL_IDS: &[&str] = &["importSvg"];
+pub const DRAWING_IMPORT_TOOL_IDS: &[&str] = &["importDocument"];
 
-pub const DRAWING_SVG_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "importSvg", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+pub const DRAWING_IMPORT_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "importDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
 //#region 🪢️TaxonomyMounts
 #[path = "../🎮️commands/📤️export-document/🧵️export/🦀️.rs"]
 pub mod export;
-#[path = "../🎮️commands/📥️import-svg/🧵️admission/🦀️.rs"]
-pub mod svg;
+#[path = "../🎮️commands/📥️import-document/🧵️admission/🦀️.rs"]
+pub mod import;
 //#endregion 🪢️TaxonomyMounts

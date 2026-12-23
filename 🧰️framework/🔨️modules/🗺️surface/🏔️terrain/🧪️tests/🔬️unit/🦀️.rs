@@ -352,7 +352,7 @@ fn authored_grid_width_height_and_storage_are_bounded() {
     assert_eq!(mesh.indices.len(), (width - 1) * (height - 1) * 6);
     let bytes = 4 * (mesh.positions.len() + mesh.normals.len() + mesh.indices.len() + mesh.uvs.len());
     assert_eq!(bytes as u64, fixture["maximumBytes"].as_u64().unwrap());
-    for [width, height] in [[1, 2], [2, 1], [66, 2], [2, 66]] {
+    for [width, height] in [[1, 2], [2, 1], [130, 2], [2, 130]] {
         grid.rows_millimetres = vec![vec![0; width]; height];
         assert!(!grid.is_valid());
         assert!(grid.mesh(5.556, 50.586, 1.0).is_none());
@@ -426,7 +426,7 @@ fn missing_terrain_keeps_existing_diagonals_for_mesh_picks_and_drape() {
                     let mut coordinates = vec![geographic(0.0, y), geographic(f64::from(width - 1), y)];
                     if reverse { coordinates.reverse(); }
                     let input = TerrainOverlays { routes: vec![TerrainOverlayRoute {
-                        id: "route".into(), name: "Route".into(), coordinates,
+                        id: "route".into(), name: "Route".into(), coordinates, elevation: None,
                     }], ..Default::default() };
                     let output = session.overlay_tile(0, 0, 0, &input).unwrap();
                     let segments = &output.routes[0].segments;

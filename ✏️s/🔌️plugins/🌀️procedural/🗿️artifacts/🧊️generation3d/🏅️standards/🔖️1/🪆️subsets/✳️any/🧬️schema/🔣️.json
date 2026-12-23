@@ -1816,8 +1816,11 @@
             "obj",
             "ply",
             "gltf",
+            "glb",
             "las",
             "dwg",
+            "png",
+            "json",
             "txt"
           ]
         },

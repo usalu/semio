@@ -3,6 +3,8 @@ import {mkdirSync, rmSync, readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {openSemio} from '../mcp-client.mjs'
 import {missing} from './acked.mjs'
+import {leaks} from './escrow.mjs'
+process.env.SEMIO_ESCROW_TRACE = '1'
 
 const [out, gateway] = process.argv.slice(2)
 process.env.SEMIO_MCP_COMPONENT_MODELS = readFileSync(process.env.SOAK_MODELS, 'utf8')
@@ -28,14 +30,15 @@ const edit = async () => { const prepared = await prepare(y += 20); const done =
 const check = async label => {
   const after = await edit(), lost = missing(out + '/space', acknowledged)
   if (lost.length || after.error) failures++
-  console.log(label, '| acknowledged', acknowledged.get('n1').length, '| lost', lost.length, lost.slice(0, 4).join(' '), after.error ? '| next edit failed' : '')
+  console.log(new Date().toTimeString().slice(0, 8), label, '| acknowledged', acknowledged.get('n1').length, '| lost', lost.length, lost.slice(0, 4).join(' '), after.error ? '| next edit failed' : '')
+  if (after.error) { await semio.close().catch(() => {}); semio = await open(); const again = await edit(); console.log(new Date().toTimeString().slice(0, 8), label, '| fresh gateway | lost', missing(out + '/space', acknowledged).length, again.error ? '| edit still fails ' + again.error : '| edit works') }
 }
 const abort = milliseconds => { const controller = new AbortController(); setTimeout(() => controller.abort('kill run'), milliseconds); return controller.signal }
 await call('artifact_create', {artifactId: 'n1', kind: appId})
 for (let index = 0; index < 5; index++) await edit()
 for (const delay of [200, 2000, 5000]) { console.log('prepare cancelled at', delay, (await prepare(y += 20, abort(delay))).error); await check(`cancel prepare ${delay}`) }
-for (const delay of [100, 1500, 3000, 5000]) { const prepared = await prepare(y += 20); console.log('invoke cancelled at', delay, (await invoke(prepared.value?.preparedHandle, abort(delay))).error); await check(`cancel invoke ${delay}`) }
-for (const delay of [200, 2000]) { console.log('undo cancelled at', delay, (await undo(abort(delay))).error); await check(`cancel undo ${delay}`) }
+for (const delay of [100, 1500, 3000, 5000]) { const prepared = await prepare(y += 20); if (!prepared.value?.preparedHandle) { console.log('invoke cancel', delay, 'SKIPPED, prepare failed', prepared.error); continue } console.log('invoke cancelled at', delay, (await invoke(prepared.value.preparedHandle, abort(delay))).error); await check(`cancel invoke ${delay}`) }
+for (const delay of [30, 200, 2000]) { console.log('undo cancelled at', delay, (await undo(abort(delay))).error); await check(`cancel undo ${delay}`) }
 for (const [phase, delay] of [['prepare', 2000], ['invoke', 500], ['invoke', 2500], ['undo', 1500]]) {
   const prepared = phase === 'invoke' ? await prepare(y += 20) : null
   const pending = phase === 'prepare' ? prepare(y += 20) : phase === 'invoke' ? invoke(prepared.value?.preparedHandle) : undo()
@@ -47,4 +50,6 @@ for (const [phase, delay] of [['prepare', 2000], ['invoke', 500], ['invoke', 250
 }
 await semio.close()
 console.log('acknowledged', acknowledged.get('n1').length, 'lost', missing(out + '/space', acknowledged).length, 'failed checks', failures)
-process.exit(failures ? 1 : 0)
+const escrow = leaks(out + '/server.log')
+console.log('escrow readings', escrow.commands, 'grown', escrow.grown.length, escrow.grown.slice(0, 3).join(' | '))
+process.exit(failures || escrow.grown.length || !escrow.commands ? 1 : 0)

@@ -12,7 +12,7 @@ pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::sc
 pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::response;
 pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::validation;
 use semio_framework_value_dictionary::{QuestionDictionary, QuestionDictionaryEntry};
-pub use validation::{can_advance, step_errors};
+pub use validation::{answer_error, can_advance, initial_answer, step_errors, FormsAnswerError};
 
 //#region 🔖️Artifact
 /// 🧬️ Form domain state and its derived composition slots.
@@ -100,7 +100,7 @@ pub fn configured_dictionary(spec:&FormsSnapshot)->Result<QuestionDictionary,sem
 //#region 🔖️DocumentHelpers
 /// 🌱️ The forms app's empty document — a single "Inputs" step with no blocks yet.
 pub fn empty_forms_snapshot() -> FormsSnapshot {
-    forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Inputs".into(), description: None, blocks: Vec::new() }])
+    forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Inputs".into(), description: None, blocks: Vec::new(), condition: None }])
 }
 
 
@@ -118,8 +118,8 @@ pub fn empty_forms_snapshot() -> FormsSnapshot {
 pub fn flatten_questions(spec: &FormsSnapshot) -> Vec<(String, FormQuestion)> {
     let mut pairs = Vec::new();
     for step in forms_steps(spec) {
-        for question in step.blocks {
-            pairs.push((step.title.clone(), question));
+        for question in &step.blocks {
+            pairs.push((step.title.clone(), question.clone()));
         }
     }
     pairs
@@ -136,8 +136,8 @@ pub struct QuestionLocation {
 /// command (`❓️question`, `🔘️option`, `📐️vector`) and the inspection panel share.
 pub fn locate_question(spec: &FormsSnapshot, question_id: &str) -> Option<QuestionLocation> {
     for step in forms_steps(spec) {
-        if let Some(question) = step.blocks.into_iter().find(|question| question.id == question_id) {
-            return Some(QuestionLocation { step_id: step.id, question });
+        if let Some(question) = step.blocks.iter().find(|question| question.id == question_id) {
+            return Some(QuestionLocation { step_id: step.id.clone(), question: question.clone() });
         }
     }
     None

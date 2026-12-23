@@ -7,6 +7,7 @@
 //! framework's `NoConfig`/`NoPresence`/`NoTransient` — a single-field metadata document needs no
 //! persisted per-session view state.
 
+use crate::editor::playground::commands::media::{self, export_document, import_document_file, open_document_request};
 use crate::editor::playground::commands::{change_schema, set_active_example};
 use crate::editor::playground::modes::edit;
 use crate::editor::playground::modes::edit::windows::main;
@@ -55,6 +56,9 @@ semio_plugin::app_commands! {
     pub enum PlaygroundCommand for PlaygroundSnapshot, PlaygroundMutation, NoConfig, NoConfigMutation {
         "changeSchema" as "change-schema" => change_schema::ChangeSchema,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
+        "openDocumentRequest" as "open-document-request" => open_document_request::OpenDocumentRequest,
+        "importDocumentFile" as "import-document-file" => import_document_file::ImportDocumentFile,
     }
 }
 //#endregion 🔖️Commands
@@ -64,7 +68,7 @@ semio_plugin::app_commands! {
 pub struct PlaygroundEditor;
 
 //#region 🧵️RetainedCommands
-const PLAYGROUND_RETAINED_TOOL_IDS: &[&str] = &["changeSchema", "setActiveExample"];
+const PLAYGROUND_RETAINED_TOOL_IDS: &[&str] = &["changeSchema", "setActiveExample", "exportDocument", "openDocumentRequest", "importDocumentFile"];
 pub const PLAYGROUND_RETAINED_PAYLOAD_SCHEMA: &str = "playground.playground.tool-command.v1";
 pub const PLAYGROUND_RETAINED_RAW_BYTES: usize = 8_192;
 pub const PLAYGROUND_RETAINED_WORK_ITEMS: usize = 1;
@@ -77,7 +81,8 @@ pub fn playground_retained_extent(command: &PlaygroundCommand, _snapshot: &Playg
     match command {
         PlaygroundCommand::ChangeSchema(payload) if payload.new_schema.len() <= PLAYGROUND_RETAINED_RAW_BYTES => Some(1),
         PlaygroundCommand::ChangeSchema(_) => None,
-        PlaygroundCommand::SetActiveExample(_) => Some(1),
+        PlaygroundCommand::ImportDocumentFile(payload) if payload.name.len() + payload.payload.len() > PLAYGROUND_RETAINED_RAW_BYTES => None,
+        PlaygroundCommand::SetActiveExample(_) | PlaygroundCommand::ExportDocument(_) | PlaygroundCommand::OpenDocumentRequest(_) | PlaygroundCommand::ImportDocumentFile(_) => Some(1),
     }
 }
 
@@ -89,10 +94,14 @@ fn playground_retained_reduce(
     history: &semio_plugin::HistoryView,
     _interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<PlaygroundEditor>>>,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<PlaygroundEditor>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<PlaygroundMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
+    let mut emit = command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })?;
+    if let (PlaygroundCommand::ImportDocumentFile(payload), Some(view)) = (command, context.and_then(|context| context.view_state.as_deref())) {
+        emit.effects.extend(media::notice(&payload.name, &payload.payload, view));
+    }
+    Ok(emit)
 }
 
 pub struct PlaygroundCommandJobFactory {
@@ -134,7 +143,13 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for PlaygroundCommandJobFactory {
     const TOOL_IDS: &'static [&'static str] = PLAYGROUND_RETAINED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = PLAYGROUND_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] =
-        &[ArtifactToolPublicationContract { tool_id: "changeSchema", lanes: &[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] }];
+        &[
+            ArtifactToolPublicationContract { tool_id: "changeSchema", lanes: &[ArtifactToolPublicationLane::Artifact] },
+            ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] },
+            ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+            ArtifactToolPublicationContract { tool_id: "openDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+            ArtifactToolPublicationContract { tool_id: "importDocumentFile", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ];
 }
 //#endregion 🧵️RetainedCommands
 
@@ -227,7 +242,14 @@ impl ArtifactEditor for PlaygroundEditor {
         tools: {
             "changeSchema" => ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500),
             "setActiveExample" => ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500),
+            "exportDocument" => ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500),
+            "openDocumentRequest" => ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500),
+            "importDocumentFile" => ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500),
         }
+    }
+
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+        media::fault_notices()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -275,6 +297,12 @@ impl ArtifactEditor for PlaygroundEditor {
             "setActiveExample" => {
                 let example_id = args.get("exampleId").or_else(|| args.get("example_id")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default();
                 Ok(PlaygroundCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: example_id.to_string() }))
+            }
+            "exportDocument" => Ok(PlaygroundCommand::ExportDocument(export_document::ExportDocument { format: args.get("format").and_then(semio_framework_value::DslValue::as_str).unwrap_or("json").to_string() })),
+            "openDocumentRequest" => Ok(PlaygroundCommand::OpenDocumentRequest(open_document_request::OpenDocumentRequest {})),
+            "importDocumentFile" => {
+                let text = |keys: [&str; 2]| keys.iter().find_map(|key| args.get(key).and_then(semio_framework_value::DslValue::as_str)).unwrap_or_default().to_string();
+                Ok(PlaygroundCommand::ImportDocumentFile(import_document_file::ImportDocumentFile { name: text(["name", "filename"]), payload: text(["payload", "contents"]) }))
             }
             other => Err(Fault::from(format!(
                 "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
@@ -344,6 +372,18 @@ pub fn create_playground_editor() -> semio_plugin::AppDefinition {
             LocalizedLabel::native("Loads the bundled demo playground's schema, or clears the schema for an empty example id.", "Lädt das Schema des mitgelieferten Demo-Playgrounds oder leert das Schema bei leerer Beispiel-Id."),
         )
         .action_destructive("changeSchema")
+        .app_command("exportDocument", LocalizedLabel::native("Export…", "Exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
+        .app_command("openDocumentRequest", LocalizedLabel::native("Import…", "Importieren…"), "transfer", semio_plugin::ActionKind::Shell)
+        .command(semio_plugin::CommandDefinition::bounded_catalog("importDocumentFile", LocalizedLabel::native("Import Document File", "Dokumentdatei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+        .command_args("exportDocument", vec![semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), media::export_options()).required().default_value(&"json")])
+        .command_args("importDocumentFile", media::import_drop_args())
+        .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+        .action_interactive_job("openDocumentRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importDocumentFile", InteractiveJobClassification::Migrated)
+        .action_destructive("importDocumentFile")
+        .action_describe("exportDocument", LocalizedLabel::native("Writes the playground document to a downloaded JSON or ZIP file.", "Schreibt das Playground-Dokument in eine heruntergeladene JSON- oder ZIP-Datei."))
+        .action_describe("openDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a JSON or ZIP playground file, which then replaces the document.", "Öffnet die Dateiauswahl des Hosts für eine JSON- oder ZIP-Playground-Datei, die dann das Dokument ersetzt."))
+        .action_describe("importDocumentFile", LocalizedLabel::native("Replaces the playground document with the content of an imported JSON or ZIP file, as one undoable edit.", "Ersetzt das Playground-Dokument durch den Inhalt einer importierten JSON- oder ZIP-Datei als eine rückgängig machbare Änderung."))
         .build_definition()
 }
 //#endregion 🔖️Manifest
@@ -372,6 +412,7 @@ pub const PLAYGROUND_DIALECT: Dialect = Dialect { artifact_kind: "s.demonstrator
 //#region 🧩️ArtifactItems3
 pub mod artifact_items_3 {
 use crate::{PLAYGROUND_DOCUMENT_SCHEMA};
+use semio_s_artifact_demonstrator_playground_schema::standards::v1::subsets::any::schema::artifact_items::{PLAYGROUND_EXPORT_STDIO_KINDS, PLAYGROUND_IMPORT_STDIO_KINDS};
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 
 //#region 🔖️ArtifactKind
@@ -388,8 +429,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: PLAYGROUND_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.zip".into()],
+        export_stdio_kinds: PLAYGROUND_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: PLAYGROUND_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

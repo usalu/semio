@@ -21,12 +21,15 @@ use semio_plugin::PluginApp;
 async fn the_example_catalogue_resolves_declared_ids_and_faults_on_the_rest() {
     let catalogue = example_catalogue();
     let ids: Vec<&str> = catalogue.iter().map(|source| source.id()).collect();
-    assert_eq!(ids, [crate::artifact::examples::demo::ID], "the catalogue is exactly the subset's declared example facets");
+    assert_eq!(ids, [crate::artifact::examples::demo::ID, crate::artifact::examples::alpine_valley::ID, crate::artifact::examples::volcano_crater::ID], "the catalogue is exactly the subset's declared example facets");
     let none = example_document("").expect("the empty id is the catalogue's none arm");
     assert_eq!(none, crate::artifact::standards::v1::subsets::any::io::text::snapshot::empty_gis_terrain_snapshot(), "the none arm is the flat unimported terrain");
     let demo = example_document(crate::artifact::examples::demo::ID).expect("the declared example resolves");
     assert_eq!(demo, crate::artifact::standards::v1::subsets::any::io::text::snapshot::default_terrain_document(), "the demo id resolves to the bundled reuse terrain itself");
     assert_eq!(demo.exaggeration, 1.5, "the resolved example carries the authored relief, not the flat default");
+    for id in [crate::artifact::examples::alpine_valley::ID, crate::artifact::examples::volcano_crater::ID] {
+        assert!(example_document(id).expect("the declared example resolves").elevation_source.is_some_and(|source| source.is_valid()), "{id} carries an admissible grid");
+    }
     assert!(example_document("reuse-terrain").is_err(), "an id outside the catalogue faults instead of loading the demo");
 }
 

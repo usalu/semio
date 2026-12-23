@@ -1,5 +1,10 @@
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::step_ceiling;
 use super::*;
+use semio_s_artifact_remodel_remodeling_mesh_atlas::editor::remodeling::engine::mesh::atlas::face_projected_area;
+use semio_s_artifact_remodel_remodeling_mesh_atlas::editor::remodeling::engine::mesh::atlas::image_gradient_magnitude;
+use semio_s_artifact_remodel_remodeling_mesh_atlas::editor::remodeling::engine::mesh::atlas::level_seam;
+use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::OrientError;
+use semio_s_artifact_remodel_remodeling_mesh_surface::editor::remodeling::engine::mesh::surface::TopologyError;
 use semio_s_artifact_remodel_remodeling_mesh_surface::editor::remodeling::engine::mesh::surface::HalfedgeTopology;
 use semio_s_artifact_remodel_remodeling_mesh_surface::editor::remodeling::engine::mesh::surface::DenseField;
 
@@ -94,7 +99,7 @@ fn render_sdf_depth_map(width: u32, height: u32, intr: &remodeling_camera::Intri
                 if depth > 0.0 {
                     let idx = (y * width + x) as usize;
                     dm.depth[idx] = depth as f32;
-                    dm.confidence[idx] = 1.0;
+                    dm.confidence[idx] = 255;
                 }
             }
         }
@@ -794,6 +799,67 @@ fn bake_texture_is_empty_with_no_views() {
 }
 
 #[test]
+fn filled_holes_are_reported_by_area_and_left_neutral() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️open-box/🔣️.json")).expect("open box fixture");
+    let point = |value: &serde_json::Value| std::array::from_fn::<f64, 3, _>(|axis| value[axis].as_f64().expect("coordinate"));
+    let mesh = TriMesh {
+        positions: fixture["positions"].as_array().expect("positions").iter().map(point).collect(),
+        triangles: fixture["triangles"].as_array().expect("triangles").iter().map(|triangle| std::array::from_fn(|corner| triangle[corner].as_u64().expect("index") as u32)).collect(),
+    };
+    let observed = mesh.triangles.len();
+    let gray = fixture["observedGray"].as_u64().expect("gray") as u8;
+    let views: Vec<TextureView> = fixture["cameraEyes"].as_array().expect("eyes").iter().map(|eye| TextureView { pose: look_at_pose(point(eye), [0.5, 0.5, 0.5]), intrinsics: intrinsics_for(128, 128), image: solid_color_image(128, 128, gray) }).collect();
+    let params = MeshParams { atlas_size: 256, taubin_iterations: 0, min_component_faces: 0, min_component_bbox_fraction: 0.0, ..MeshParams::default() };
+    let mut pipeline = MeshPipeline::from_mesh(mesh, params).with_views(views);
+    pipeline.interactive = true;
+    while pipeline_status(&mut pipeline) {}
+    let expected = &fixture["expected"];
+    let report = pipeline.report.as_ref().expect("watertight report");
+    assert!(report.is_watertight);
+    assert_eq!(pipeline.mesh.triangles.len() - observed, expected["filledTriangles"].as_u64().expect("count") as usize);
+    assert!((f64::from(report.filled_area_share) - expected["filledAreaShare"].as_f64().expect("share")).abs() < 1e-5, "share={}", report.filled_area_share);
+    let (uvs, atlas) = (pipeline.uvs.as_ref().expect("uvs"), pipeline.texture.as_ref().expect("texture"));
+    let neutral: [u8; 3] = std::array::from_fn(|channel| expected["neutralTexel"][channel].as_u64().expect("channel") as u8);
+    let plane = fixture["filledPlaneZ"].as_f64().expect("plane");
+    for triangle in &pipeline.mesh.triangles {
+        let [u, v] = std::array::from_fn(|axis| triangle.iter().map(|&vertex| f64::from(uvs[vertex as usize][axis])).sum::<f64>() / 3.0);
+        let at = (((1.0 - v) * f64::from(atlas.height)) as usize * atlas.width as usize + (u * f64::from(atlas.width)) as usize) * 4;
+        let filled = triangle.iter().all(|&vertex| (pipeline.mesh.positions[vertex as usize][2] - plane).abs() < 1e-9);
+        assert_eq!(atlas.data[at..at + 3], if filled { neutral } else { [gray; 3] }, "filled={filled}");
+    }
+}
+
+#[test]
+fn untextured_pipeline_produces_neither_texture_coordinates_nor_a_texturing_stage() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️open-box/🔣️.json")).expect("open box fixture");
+    let point = |value: &serde_json::Value| std::array::from_fn::<f64, 3, _>(|axis| value[axis].as_f64().expect("coordinate"));
+    let mesh = TriMesh {
+        positions: fixture["positions"].as_array().expect("positions").iter().map(point).collect(),
+        triangles: fixture["triangles"].as_array().expect("triangles").iter().map(|triangle| std::array::from_fn(|corner| triangle[corner].as_u64().expect("index") as u32)).collect(),
+    };
+    let views: Vec<TextureView> = fixture["cameraEyes"].as_array().expect("eyes").iter().map(|eye| TextureView { pose: look_at_pose(point(eye), [0.5, 0.5, 0.5]), intrinsics: intrinsics_for(128, 128), image: solid_color_image(128, 128, 128) }).collect();
+    let params = MeshParams { textured: false, taubin_iterations: 0, min_component_faces: 0, min_component_bbox_fraction: 0.0, ..MeshParams::default() };
+    let mut pipeline = MeshPipeline::from_mesh(mesh, params).with_views(views);
+    pipeline.interactive = true;
+    let absent = fixture["untexturedAbsentStages"].as_array().expect("absent stages");
+    while let MeshPipelineStatus::Working { stage, .. } = mesh_pipeline_step(&mut pipeline, 1) {
+        assert!(absent.iter().all(|name| name.as_str() != Some(stage)), "untextured pipeline reported {stage}");
+    }
+    let result = pipeline.result().expect("untextured mesh");
+    assert!(!result.positions.is_empty());
+    assert!(result.uvs.is_empty());
+    assert!(result.paint_texture_base64.is_none());
+}
+
+fn pipeline_status(pipeline: &mut MeshPipeline) -> bool {
+    match mesh_pipeline_step(pipeline, 1) {
+        MeshPipelineStatus::Done => false,
+        MeshPipelineStatus::Failed(message) => panic!("open box failed: {message}"),
+        MeshPipelineStatus::Working { .. } => true,
+    }
+}
+
+#[test]
 fn accepted_interactive_mesh_postprocess_steps_stay_below_hard_ceiling() {
     let mesh = make_uv_sphere(0.4, 12, 22);
     assert!(mesh.positions.len() <= 512);
@@ -817,51 +883,125 @@ fn accepted_interactive_mesh_postprocess_steps_stay_below_hard_ceiling() {
     assert!(pipeline.result().is_some());
 }
 
+/// 🪓️ One-item grants walk the box of 25 points per axis and its ring, 27 per axis, after the flood
+/// fill that carves free space has queued each of those points once at four per grant.
 #[test]
-fn accepted_tsdf_extraction_and_envelope_rejection_steps_stay_below_hard_ceiling() {
-    let volume = build_tsdf_from_sdf(0.16, 0.24, 0.38, sphere_sdf(0.38));
-    let mut accepted = TsdfExtractionPreparation::new(0.0, [-4; 3], [4; 3]);
+fn accepted_tsdf_extraction_steps_stay_below_hard_ceiling() {
+    let volume = build_tsdf_from_sdf(0.05, 0.2, 0.5, sphere_sdf(0.5));
+    let mut extraction = TsdfExtractionPreparation::new(0.0, [-12; 3], [12; 3]);
+    let points = 27usize.pow(3);
+    let (carving, walking) = (points.div_ceil(4), points);
     let mut steps = 0usize;
     loop {
         let started = std::time::Instant::now();
-        let complete = accepted.advance(&volume, 1);
-        step_ceiling::admit_step(started.elapsed(), format_args!("accepted TSDF extraction worker step {steps} exceeded 8 ms"));
+        let complete = extraction.advance(&volume, 1);
+        step_ceiling::admit_step(started.elapsed(), format_args!("TSDF extraction worker step {steps} exceeded 8 ms"));
         steps += 1;
         if complete {
             break;
         }
-        assert!(steps < 2_000, "accepted TSDF extraction failed to terminate");
+        assert!(steps <= carving + walking, "TSDF extraction failed to terminate");
     }
-    assert!(!accepted.exceeded(), "accepted TSDF fixture must stay inside the 512-element envelope");
-    let accepted = accepted.finish().expect("accepted TSDF extraction");
-    assert!(accepted.positions.len() <= 512);
-    assert!(accepted.triangles.len() <= 512);
+    assert!(!extraction.exceeded());
+    let mesh = extraction.finish().expect("extraction");
+    assert!(mesh.triangles.len() > 512, "a dense surface is no longer refused: {} triangles", mesh.triangles.len());
+}
 
-    let dense_volume = build_tsdf_from_sdf(0.05, 0.2, 0.5, sphere_sdf(0.5));
-    let mut rejected = TsdfExtractionPreparation::new(0.0, [-12; 3], [12; 3]);
+#[test]
+fn interactive_pipeline_keeps_a_large_surface_simplifies_it_and_colours_it() {
+    let (voxel, radius) = (0.02, 0.5);
+    let volume = build_tsdf_from_sdf(voxel, voxel * 4.0, radius, sphere_sdf(radius));
+    let bound = ((radius + voxel * 5.0) / voxel).ceil() as i32;
+    let views: Vec<TextureView> = orbit_views(1.5).into_iter().map(|pose| TextureView { pose, intrinsics: intrinsics_for(96, 96), image: solid_color_image(96, 96, 200) }).collect();
+    let params = MeshParams { target_triangles: 4_000, atlas_size: 512, ..MeshParams::default() };
+    let mut pipeline = MeshPipeline::new_bounded(volume, 0.0, [-bound; 3], [bound; 3], params).with_views(views);
     let mut steps = 0usize;
-    while !rejected.exceeded() {
-        let started = std::time::Instant::now();
-        let _ = rejected.advance(&dense_volume, 1);
-        step_ceiling::admit_step(started.elapsed(), format_args!("TSDF envelope-rejection worker step {steps} exceeded 8 ms"));
-        steps += 1;
-        assert!(steps < 20_000, "oversized TSDF extraction was not rejected");
+    loop {
+        match mesh_pipeline_step(&mut pipeline, 1) {
+            MeshPipelineStatus::Done => break,
+            MeshPipelineStatus::Failed(message) => panic!("large surface failed: {message}"),
+            MeshPipelineStatus::Working { .. } => steps += 1,
+        }
+        assert!(steps < 2_000_000, "pipeline failed to terminate");
     }
-    assert!(rejected.finish().is_none());
+    let mesh = pipeline.result().expect("mesh data");
+    let triangles = mesh.indices.len() / 3;
+    assert!((3_500..=4_000).contains(&triangles), "simplification reaches its target: {triangles}");
+    assert!(mesh.positions.chunks_exact(3).all(|p| ((p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt() - radius as f32).abs() < 3.0 * voxel as f32), "simplification stays on the surface");
+    assert_eq!(mesh.uvs.len() / 2, mesh.positions.len() / 3);
+    assert!(mesh.paint_texture_base64.is_some());
+    let report = pipeline.report().expect("report");
+    assert!(report.is_watertight, "simplification keeps the surface closed: {report:?}");
+    let texture = pipeline.texture.as_ref().expect("texture");
+    let size = texture.width as usize;
+    assert!(texture.height == texture.width && size.is_power_of_two() && size <= 512, "the atlas never exceeds the set maximum: {size}");
+    let mut owner = vec![usize::MAX; size * size];
+    let (mut covered, mut overlapped, mut coloured) = (0usize, 0usize, 0usize);
+    for (face, triangle) in mesh.indices.chunks_exact(3).enumerate() {
+        let corners: Vec<[f64; 2]> = triangle.iter().map(|&v| [f64::from(mesh.uvs[v as usize * 2]) * size as f64, (1.0 - f64::from(mesh.uvs[v as usize * 2 + 1])) * size as f64]).collect();
+        let centre = [(corners[0][0] + corners[1][0] + corners[2][0]) / 3.0, (corners[0][1] + corners[1][1] + corners[2][1]) / 3.0];
+        let at = (centre[1] as usize).min(size - 1) * size + (centre[0] as usize).min(size - 1);
+        coloured += usize::from(texture.data[at * 4].abs_diff(200) <= 2);
+        for y in 0..size {
+            let line = y as f64 + 0.5;
+            if corners.iter().all(|c| c[1] < line) || corners.iter().all(|c| c[1] > line) {
+                continue;
+            }
+            let crossings: Vec<f64> = (0..3)
+                .filter_map(|i| {
+                    let (a, b) = (corners[i], corners[(i + 1) % 3]);
+                    ((a[1] <= line) != (b[1] <= line)).then(|| a[0] + (line - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+                })
+                .collect();
+            let [left, right] = match crossings[..] {
+                [a, b] => [a.min(b), a.max(b)],
+                _ => continue,
+            };
+            for x in (left + 0.5).floor().max(0.0) as usize..((right + 0.5).floor().max(0.0) as usize).min(size) {
+                let slot = &mut owner[y * size + x];
+                covered += 1;
+                overlapped += usize::from(*slot != usize::MAX && *slot != face);
+                *slot = face;
+            }
+        }
+    }
+    assert!(covered > size * size / 5, "charts use the atlas: {covered}");
+    assert!(overlapped * 100 < covered, "charts do not overlap: {overlapped} of {covered}");
+    assert!(coloured * 10 >= triangles * 9, "faces carry the photographed colour: {coloured} of {triangles}");
+}
+
+/// 📐️ A denser photo asks for a larger atlas, never beyond the set maximum, and the charts then reach that density.
+#[test]
+fn the_atlas_takes_the_smallest_size_that_reaches_the_texel_density() {
+    let mesh = make_uv_sphere(0.4, 12, 22);
+    let unwrapped = |maximum: u32, density: Option<f64>| {
+        let mut preparation = BoundedUnwrapPreparation::new(&mesh, maximum).with_texel_density(density);
+        while !preparation.advance(&mesh, 64) {}
+        preparation.atlas_size()
+    };
+    assert_eq!(unwrapped(2048, None), 2048, "without a photo density the maximum is used");
+    assert_eq!(unwrapped(2048, Some(40.0)), 256);
+    assert_eq!(unwrapped(2048, Some(1.0e6)), 2048);
+    assert_eq!(unwrapped(512, Some(1.0e6)), 512);
+    let sizes: Vec<u32> = [40.0, 150.0, 300.0, 600.0].map(|density| unwrapped(2048, Some(density))).to_vec();
+    assert!(sizes.windows(2).all(|pair| pair[0] <= pair[1]) && sizes[0] < sizes[3], "{sizes:?}");
 }
 
 #[test]
 fn accepted_texture_bake_and_png_publication_steps_stay_below_hard_ceiling() {
     let mesh = make_uv_sphere(0.4, 12, 22);
-    let mut unwrap = BoundedUnwrapPreparation::new(&mesh);
+    let mut unwrapped = mesh.clone();
+    let mut unwrap = BoundedUnwrapPreparation::new(&mesh, 64);
     while !unwrap.advance(&mesh, 64) {}
+    let uvs = unwrap.finish(&mut unwrapped);
+    let mesh = unwrapped;
     let intrinsics = intrinsics_for(64, 64);
     let views = vec![TextureView { pose: look_at_pose([0.0, 0.0, -1.5], [0.0; 3]), intrinsics, image: checkerboard_image(64, 64, 8) }];
-    let mut preparation = BoundedTexturePreparation::new(64);
+    let mut preparation = BoundedTexturePreparation::new(64, 0);
     let mut steps = 0usize;
     loop {
         let started = std::time::Instant::now();
-        let complete = preparation.advance(&mesh, &unwrap.uvs, &views, 64);
+        let complete = preparation.advance(&mesh, &uvs, &views, 64);
         step_ceiling::admit_step(started.elapsed(), format_args!("texture bake step {steps} exceeded 8 ms"));
         steps += 1;
         if complete {
@@ -870,18 +1010,21 @@ fn accepted_texture_bake_and_png_publication_steps_stay_below_hard_ceiling() {
         assert!(steps < 200_000, "bounded texture preparation failed to terminate");
     }
     let texture = preparation.finish();
-    let mut png = BoundedTexturePngPreparation::new(&texture);
+    let mut jpeg = BoundedTextureJpegPreparation::new(&texture);
     loop {
         let started = std::time::Instant::now();
-        let complete = png.advance(&texture);
-        step_ceiling::admit_step(started.elapsed(), format_args!("texture PNG row exceeded 8 ms"));
+        let complete = jpeg.advance(&texture);
+        step_ceiling::admit_step(started.elapsed(), format_args!("texture JPEG step exceeded 8 ms"));
         if complete {
             break;
         }
     }
-    let encoded = png.finish();
-    let bytes = base64_codec::base64_standard_decode(encoded).expect("streamed texture PNG base64");
-    assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+    let bytes = base64_codec::base64_standard_decode(jpeg.finish()).expect("texture JPEG base64");
+    assert_eq!(bytes, remodeling_image::encode_jpeg(&texture, TEXTURE_JPEG_QUALITY), "bounded steps write the one-shot stream");
+    let decoded = zune_jpeg::JpegDecoder::new_with_options(zune_jpeg::zune_core::bytestream::ZCursor::new(&bytes), zune_jpeg::zune_core::options::DecoderOptions::default().jpeg_set_out_colorspace(zune_jpeg::zune_core::colorspace::ColorSpace::RGBA)).decode().expect("an independent decoder reads the stream");
+    assert_eq!(decoded.len(), texture.data.len());
+    let error: u64 = decoded.iter().zip(&texture.data).map(|(left, right)| u64::from(left.abs_diff(*right))).sum();
+    assert!(error < 4 * decoded.len() as u64, "mean absolute error {}", error as f64 / decoded.len() as f64);
 }
 // #endregion 🔖️TextureTests
 
@@ -963,4 +1106,11 @@ fn bounded_hole_fill_never_reuses_an_existing_edge_as_a_diagonal() {
     let report = validate_watertight(&mesh, false);
     assert_eq!(report.non_manifold_edge_count, 0, "{report:?}");
     assert_eq!(report.boundary_edge_count, 0, "{report:?}");
+}
+
+#[test]
+fn an_atlas_beyond_the_limit_fails_instead_of_shrinking() {
+    let params = MeshParams { atlas_size: MESH_ATLAS_EDGE_MAX * 2, ..MeshParams::default() };
+    let mut pipeline = MeshPipeline::new_bounded(remodeling_dense::TsdfVolume::new(0.05, 0.15), 0.0, [0; 3], [1; 3], params);
+    assert!(matches!(mesh_pipeline_step(&mut pipeline, 1), MeshPipelineStatus::Failed(message) if message.contains("4096 px")));
 }

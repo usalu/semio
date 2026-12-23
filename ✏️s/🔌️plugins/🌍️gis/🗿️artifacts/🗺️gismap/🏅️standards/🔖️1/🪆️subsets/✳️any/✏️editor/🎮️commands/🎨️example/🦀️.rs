@@ -10,7 +10,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 🎬️ The map's real example catalogue — the subset's own `📚️examples/*` facets, the single source
 /// the manifest's `exampleId` options, the navbar picker and [`set_active_example`] all read.
 pub fn example_catalogue() -> Vec<ExampleSource> {
-    vec![crate::examples::demo::source()]
+    vec![crate::examples::demo::source(), crate::examples::hiking::source()]
 }
 
 /// 🏷️ The catalogue id the manifest stages by default — the first declared example.

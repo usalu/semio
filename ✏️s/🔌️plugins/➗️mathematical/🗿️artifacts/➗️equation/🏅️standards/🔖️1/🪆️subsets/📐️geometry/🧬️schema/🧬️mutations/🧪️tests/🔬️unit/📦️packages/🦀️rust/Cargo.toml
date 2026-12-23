@@ -45,6 +45,7 @@ semio-framework-value = { path = "../../../../../../../../../../../../../../../�
 semio-s-artifact-mathematical-equation-mut-family = { path = "../../../../../../../🕸️graph/🧬️schema/🧬️mutations/➕️create-node/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-editor = { path = "../../../../../../../✳️any/✏️editor/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-examples = { path = "../../../../../../../✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust" }
+semio-s-artifact-mathematical-equation-io = { path = "../../../../../../../✳️any/🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-inferences = { path = "../../../../../../../✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-mutations = { path = "../../../../../../../✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
 semio-s-artifact-mathematical-equation-schema = { path = "../../../../../../../✳️any/🧬️schema/📦️packages/🦀️rust" }

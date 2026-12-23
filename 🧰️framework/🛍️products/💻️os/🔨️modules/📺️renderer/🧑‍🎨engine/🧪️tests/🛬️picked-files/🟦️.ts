@@ -144,3 +144,20 @@ describe("a large picked file", () => {
     await expect(pending).rejects.toThrow();
   });
 });
+
+describe("the page's way out to a link", () => {
+  it("opens an http address in an unrelated tab and refuses any other scheme", async () => {
+    const opened: unknown[][] = [];
+    const host = globalThis as { window?: unknown };
+    const previous = host.window;
+    host.window = { open: (...args: unknown[]) => opened.push(args) };
+    try {
+      const door = createWgpuPageHostIo();
+      await door(JSON.stringify({ op: "open-external-url", url: "https://example.com/" }), null);
+      await expect(door(JSON.stringify({ op: "open-external-url", url: "file:///etc/passwd" }), null)).rejects.toThrow("refused address");
+      expect(opened).toEqual([["https://example.com/", "_blank", "noopener,noreferrer"]]);
+    } finally {
+      host.window = previous;
+    }
+  });
+});

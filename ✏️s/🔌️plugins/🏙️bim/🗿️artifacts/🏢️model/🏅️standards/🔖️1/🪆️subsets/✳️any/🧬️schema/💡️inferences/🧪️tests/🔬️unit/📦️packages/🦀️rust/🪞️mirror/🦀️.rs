@@ -22,7 +22,7 @@ pub mod standards {
                         #[path = "."]
                         pub mod json {
                             #[cfg(test)]
-                            #[path = "../../../../../../../🚪️io/📤️export/🧾️json/🧪️tests/🔬️unit/🦀️.rs"]
+                            #[path = "../../../../../../../🚪️io/📤️export/⚠️diagnostics/🧪️tests/🔬️unit/🦀️.rs"]
                             pub mod tests;
                         }
                         #[path = "."]

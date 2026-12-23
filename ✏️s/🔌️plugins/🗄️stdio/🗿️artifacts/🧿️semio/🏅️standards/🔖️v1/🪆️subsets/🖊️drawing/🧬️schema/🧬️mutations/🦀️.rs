@@ -148,7 +148,7 @@ pub fn demo_mutation_cases() -> Vec<SemioDrawingMutation> {
             original: DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { metadata: None, value: "nested".into(), at: SemioPoint2 { x: 2.0, y: 2.0 }, style: None }] },
         }),
         SemioDrawingMutation::ReplacePath(replace_path::ReplacePath { at: path_node_path, new_segments: vec![PathSegment::Close] }),
-        SemioDrawingMutation::ReplaceFill(replace_fill::ReplaceFill { style_name: "s1".into(), new_fill: None }),
+        SemioDrawingMutation::ReplaceFill(replace_fill::ReplaceFill { style_name: "s1".into(), new_fill: None, new_gradient: Some(crate::schema::snapshot::DrawGradient { stops: vec![crate::schema::snapshot::DrawGradientStop { offset: 0.0, color: semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 } }], ..Default::default() }) }),
         SemioDrawingMutation::ChangeStrokeColor(change_stroke_color::ChangeStrokeColor { style_name: "s1".into(), new_color: None }),
         SemioDrawingMutation::ChangeStrokeWidth(change_stroke_width::ChangeStrokeWidth { style_name: "s1".into(), new_width: Some(3.0) }),
     ]

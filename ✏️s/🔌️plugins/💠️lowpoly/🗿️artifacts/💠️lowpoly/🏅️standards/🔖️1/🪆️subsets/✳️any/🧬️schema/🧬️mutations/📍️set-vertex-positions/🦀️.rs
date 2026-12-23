@@ -14,6 +14,9 @@ pub struct SetVertexPositions {
     pub object_id: String,
     pub positions: Vec<LowpolyVertexPosition>,
     pub channels: Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute>,
+    /// 🕸️ The mesh topology the vertex ids were named on ([`semio_s_artifact_lowpoly_lowpoly_model::snapshot::mesh_topology_id`]).
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub topology: Option<String>,
 }
 
 impl SetVertexPositions {

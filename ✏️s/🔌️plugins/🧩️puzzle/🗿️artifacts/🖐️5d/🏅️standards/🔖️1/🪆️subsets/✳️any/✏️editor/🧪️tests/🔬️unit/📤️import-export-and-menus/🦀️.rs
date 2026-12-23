@@ -139,11 +139,11 @@ fn export_publication_picks_its_lane_by_payload_size() {
     assert!(inline_budget < segmented_budget, "the inline page must be the narrower of the two budgets");
     for document in [concrete_forest_example_document(), nakagin_example_document(), capsule_dream_example_document()] {
         let bytes = export_snapshot::puzzle5d_export_json(&document).len();
-        let publication = export_snapshot::puzzle5d_export_publication(&document).expect("publication resolves");
+        let publication = export_snapshot::puzzle5d_export_publication(&document, "json", "en").expect("publication resolves");
         let arm = match publication {
             export_snapshot::Puzzle5dExportPublication::Inline(_) => "inline",
             export_snapshot::Puzzle5dExportPublication::Segmented(_) => "segmented",
-            export_snapshot::Puzzle5dExportPublication::Refused(_) => "refused",
+            export_snapshot::Puzzle5dExportPublication::Refused(_) | export_snapshot::Puzzle5dExportPublication::Failed(_) => "refused",
         };
         let expected = if bytes <= inline_budget {
             "inline"

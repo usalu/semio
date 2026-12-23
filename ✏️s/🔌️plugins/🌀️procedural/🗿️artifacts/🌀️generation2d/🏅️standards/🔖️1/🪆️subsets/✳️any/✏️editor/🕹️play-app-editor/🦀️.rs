@@ -2,8 +2,12 @@
 
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
+use semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN;
 
 //#region 🔖️Generation2dPlayApp
+/// 📨️ The request id of a paste handed to the stepped route.
+const PASTE_DISPATCH_REQUEST: u64 = 106;
+
 /// 🧪️ Unit struct apart from `eval_session`: every former runtime field lives in [`Generation2dConfig`],
 /// written through [`Generation2dConfigMutation`]s. The eval session is the one piece of state that is
 /// neither document nor view — it is threaded into every command handler as the `app_commands!`
@@ -132,7 +136,10 @@ impl ArtifactEditor for Generation2dPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(Generation2dBoundedCommandJobFactory::new(&controller))?;
-        registry.register(Generation2dContributionsJobFactory::new(&controller))
+        registry.register(Generation2dFlowEvalJobFactory::new(&controller))?;
+        registry.register(Generation2dGraphEditJobFactory::new(&controller))?;
+        registry.register(Generation2dContributionsJobFactory::new(&controller))?;
+        registry.register(Generation2dDrawingImportJobFactory::new(&controller))
     }
 
     /// 🎞️ `import-media` is the only reserved route generation2d owns. The framework registers the
@@ -157,7 +164,7 @@ impl ArtifactEditor for Generation2dPlayApp {
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
@@ -165,8 +172,12 @@ impl ArtifactEditor for Generation2dPlayApp {
         }
         let tool_id = original.command.command_id();
         let contributions = GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&tool_id);
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) { GENERATION2D_DRAWING_IMPORT_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
             Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, proof_invalidated: false, registered: false, invalidation: Default::default() })
+        } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
+            Box::new(Generation2dGraphEditWork { session: Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()), paste: None })
+        } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) {
+            Box::new(Generation2dDrawingImportWork::new(request.instance_operation_owner.clone()))
         } else if tool_id == "flowDrawTextResolve" {
             Box::new(text_preview::TextPreviewReplyWork::new(request.instance_operation_owner.clone()))
         } else if tool_id == "flowDrawTextScan" {
@@ -176,7 +187,7 @@ impl ArtifactEditor for Generation2dPlayApp {
         } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
             Box::new(Generation2dFlowEvalWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false,proof_captured:false,proof_token:None,receiver:None,closing:false })
         } else if GENERATION2D_PREVIEW_TOOL_IDS.contains(&tool_id) {
-            Box::new(Generation2dGenerationCommandWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false })
+            Box::new(Generation2dGenerationCommandWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false, form: Default::default() })
         } else {
             Box::new(Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()))
         } })
@@ -200,9 +211,15 @@ impl ArtifactEditor for Generation2dPlayApp {
             <Self as ArtifactEditor>::command_from_action,
             |command| match command {
                 Generation2dCommand::SetContributions(_) => GENERATION2D_CONTRIBUTIONS_RAW_BYTES,
+                Generation2dCommand::ImportDrawing(_) => GENERATION2D_DRAWING_IMPORT_RAW_BYTES,
+                Generation2dCommand::NodeGraphEdit(_) => GENERATION2D_GRAPH_EDIT_RAW_BYTES,
                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
             },
         ))
+    }
+
+    fn import_maximum_bytes(action: &str) -> usize {
+        if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action) { GENERATION2D_DRAWING_IMPORT_STAGING_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn command_id(command: &Generation2dCommand) -> &'static str {
@@ -216,6 +233,7 @@ impl ArtifactEditor for Generation2dPlayApp {
         let mut original_fault=original_fault;if !matches!(action,"flowEvalResolve"|"flowDrawTextResolve"|"flowTessellateResolve"){if let Some(fault)=original_fault.take(){return Err(fault)}}
         let mut args=args.get_or_insert(semio_framework_value::DslValue::Null);
         let str_arg = |keys: &[&str]| -> Option<String> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_str()).map(str::to_string)) };
+        let named_arg = |keys: &[&str]| -> Option<String> { str_arg(keys).filter(|value| !value.is_empty()) };
         let f64_arg = |keys: &[&str]| -> Option<f64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_f64())) };
         let u64_arg = |keys: &[&str]| -> Option<u64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_u64().or_else(|| value.as_f64().map(|number| number as u64)))) };
         let pointer_samples = || {
@@ -232,11 +250,27 @@ impl ArtifactEditor for Generation2dPlayApp {
 
         match action {
             "nodeGraphEdit" => {
-                semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
-                Ok(Generation2dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: args.get("operations").map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into()) }))
+                let paged: Option<String> = args.get("pastePages").and_then(semio_framework_value::DslValue::as_array).map(|pages| pages.iter().filter_map(semio_framework_value::DslValue::as_str).collect());
+                let pasted = paged.map(|text| {
+                    semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
+                        ("operation".to_string(), semio_framework_value::DslValue::String("paste".into())),
+                        ("text".to_string(), semio_framework_value::DslValue::String(text)),
+                        ("x".to_string(), semio_framework_value::DslValue::float(f64_arg(&["x"]).unwrap_or(0.0))),
+                        ("y".to_string(), semio_framework_value::DslValue::float(f64_arg(&["y"]).unwrap_or(0.0))),
+                    ])])
+                });
+                if pasted.is_none() {
+                    semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
+                }
+                let operations = pasted.as_ref().or_else(|| args.get("operations")).map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into());
+                let operations_json = match args.get("path") {
+                    Some(path) => format!("{{\"path\":{},\"operations\":{operations}}}", semio_framework_pack_json::to_json_string(path)),
+                    None => operations,
+                };
+                Ok(Generation2dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json }))
             }
             "moveMediaNode" => Ok(Generation2dCommand::MoveMediaNode(move_media_node::MoveMediaNode { node_id: str_arg(&["nodeId", "node_id", "id"]).unwrap_or_default(), x: f64_arg(&["x"]).unwrap_or(0.0), y: f64_arg(&["y"]).unwrap_or(0.0) })),
-            "addWidget" => Ok(Generation2dCommand::AddWidget(add_widget::AddWidget { kind: str_arg(&["kind"]).unwrap_or_else(|| "inputSlider".into()), neuron_kind: str_arg(&["neuronKind", "neuron_kind"]), format: str_arg(&["format"]), action: str_arg(&["action"]), x: f64_arg(&["x"]), y: f64_arg(&["y"]) })),
+            "addWidget" => Ok(Generation2dCommand::AddWidget(add_widget::AddWidget { kind: str_arg(&["kind"]).unwrap_or_else(|| "inputSlider".into()), neuron_kind: named_arg(&["neuronKind", "neuron_kind"]), format: named_arg(&["format"]), action: named_arg(&["action"]), x: f64_arg(&["x"]), y: f64_arg(&["y"]) })),
             "removeWidget" => Ok(Generation2dCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: str_arg(&["widgetId", "widget_id", "id"]).unwrap_or_default() })),
             "connectMediaPorts" => Ok(Generation2dCommand::ConnectMediaPorts(connect_media_ports::ConnectMediaPorts {
                 source_node_id: str_arg(&["sourceNodeId", "source_node_id"]).unwrap_or_default(),
@@ -251,7 +285,7 @@ impl ArtifactEditor for Generation2dPlayApp {
             "updateGenerationValues" => {
                 let value = args.get("value").map_or(semio_framework_value::DslValue::Null, |entry| entry.clone());
                 Ok(Generation2dCommand::UpdateGenerationValues(update_generation_values::UpdateGenerationValues {
-                    generation_id: str_arg(&["generationId", "generation_id"]),
+                    generation_id: named_arg(&["generationId", "generation_id"]),
                     question_id: str_arg(&["questionId", "question_id"]).unwrap_or_default(),
                     field_index: args.get("fieldIndex").filter(|value| !matches!(value, semio_framework_value::DslValue::Null))
                         .map(|value| semio_framework_artifact_playbook_playbook::generation_field_index(value).ok_or_else(|| Fault::from("Invalid generation field index"))).transpose()?,
@@ -267,7 +301,7 @@ impl ArtifactEditor for Generation2dPlayApp {
             "canvasPointerMove" => Ok(Generation2dCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { samples: pointer_samples() })),
             "canvasPointerUp" => Ok(Generation2dCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { cancelled: pointer_cancelled() })),
             "canvasWheel" => Ok(Generation2dCommand::CanvasWheel(canvas_wheel::CanvasWheel {})),
-            "selectGeneration" => Ok(Generation2dCommand::SelectGeneration(select_generation::SelectGeneration { id: str_arg(&["id"]) })),
+            "selectGeneration" => Ok(Generation2dCommand::SelectGeneration(select_generation::SelectGeneration { id: named_arg(&["id"]) })),
             "flowEvalTick" => Ok(Generation2dCommand::FlowEvalTick(semio_s_artifact_procedural_2d_preview_eval::FlowEvalTick {
                 window_id: str_arg(&["windowId", "window_id"]).unwrap_or_default(),
                 window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
@@ -285,6 +319,8 @@ impl ArtifactEditor for Generation2dPlayApp {
             }
             "flowEvalResolve" => Ok(Generation2dCommand::FlowEvalResolve(semio_s_artifact_procedural_2d_preview_eval::FlowEvalResolve::from_original_reply(args, original_fault))),
             "exportDocument" => Ok(Generation2dCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| GENERATION2D_SVG_FORMAT.into()) })),
+            "importDrawingRequest" => Ok(Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {})),
+            "importDrawing" => Ok(Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: str_arg(&["name"]).unwrap_or_default(), payload: str_arg(&["payload"]).unwrap_or_default() })),
             "setContributions" => Ok(Generation2dCommand::SetContributions(set_contributions::SetContributions {
                 json: str_arg(&["json"]).unwrap_or_default(),
                 page: u64_arg(&["page"]).unwrap_or_default(),
@@ -312,6 +348,46 @@ impl ArtifactEditor for Generation2dPlayApp {
         let result = command.dispatch(doc, cfg, &mut session);
         close_flow_session(&mut session);
         result
+    }
+
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(MediaType { class: MediaClass::TwoD, form: MediaForm::Flow })
+    }
+
+    /// 📋️ The selected nodes and the wires between them.
+    fn copy_fragment(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        use semio_plugin::kernel::{ClipboardError, ClipboardFragment};
+        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect();
+        let copied = node_graph_edit::clipboard::copy(&doc.snapshot.host_snapshot, &selected).ok_or(ClipboardError::EmptySelection)?;
+        if !node_graph_edit::clipboard::fits_clipboard(&copied) {
+            return Err(ClipboardError::Refused(Fault::from("the selection is too large for the clipboard; copy fewer nodes / die Auswahl ist zu groß für die Zwischenablage; weniger Knoten kopieren")));
+        }
+        Ok(ClipboardFragment {
+            schema: node_graph_edit::clipboard::GENERATION2D_CLIPBOARD_SCHEMA.into(),
+            media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Flow },
+            dsl_text: copied.text,
+            pack_bytes: None,
+            source_app: semio_s_artifact_procedural_2d_model::GENERATION2D_EDITOR_APP_ID.into(),
+            label: format!("{} nodes / Knoten", copied.nodes),
+        })
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, interaction: &InteractionView<'_>) -> Vec<Generation2dMutation> {
+        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect();
+        node_graph_edit::clipboard::cut(&doc.snapshot.host_snapshot, &selected).unwrap_or_default()
+    }
+
+    /// 📥️ Pastes onto the top level as one edit; a large fragment is re-dispatched to the stepped `nodeGraphEdit` route.
+    fn paste_emit(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
+        use node_graph_edit::clipboard::{paste, stepped_arguments, Pasted};
+        match paste(&doc.snapshot.host_snapshot, &fragment.dsl_text, placement).map_err(semio_plugin::kernel::ClipboardError::ParseFailed)? {
+            Pasted::Now(authored) => {
+                let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
+                emit.effects.extend(node_graph_edit::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
+                Ok(emit)
+            }
+            Pasted::Stepped { pages, at } => Ok(Emit { effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, at)), delay_ms: 0 }], ..Default::default() }),
+        }
     }
 
     /// 🕸️ `graph`'s `HierarchyProvider::Topology` — every top-level widget is a "node" (root unless

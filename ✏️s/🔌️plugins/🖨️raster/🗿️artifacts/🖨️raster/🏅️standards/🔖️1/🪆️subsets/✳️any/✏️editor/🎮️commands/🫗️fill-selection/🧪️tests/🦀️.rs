@@ -30,7 +30,7 @@ fn selected(target: &str) -> RasterConfig {
 }
 
 fn fill() -> FillSelection {
-    FillSelection { layer_id: "ink".into() }
+    FillSelection { layer_id: "ink".into(), press: None }
 }
 
 fn retire(snapshot: RasterSnapshot) {
@@ -78,7 +78,7 @@ fn a_fill_the_layer_or_the_session_cannot_take_is_refused() {
         retire(document);
     }
     let document = document(false, false);
-    assert!(fill_selection_leaf(&FillSelection { layer_id: "ghost".into() }, &document, &RasterConfig::default()).is_err(), "a missing layer is refused");
+    assert!(fill_selection_leaf(&FillSelection { layer_id: "ghost".into(), press: None }, &document, &RasterConfig::default()).is_err(), "a missing layer is refused");
     retire(document);
 }
 
@@ -92,6 +92,6 @@ fn the_handler_publishes_one_plain_edit() {
     let emit = handle(&fill(), &doc, &cfg).expect("the fill publishes");
     assert_eq!(emit.artifact_mutations.len(), 1);
     assert!(matches!(emit.artifact_mutations[0], RasterMutation::FillSelection(_)));
-    assert!(handle(&FillSelection { layer_id: "ghost".into() }, &doc, &cfg).is_err(), "a refused fill publishes nothing");
+    assert!(handle(&FillSelection { layer_id: "ghost".into(), press: None }, &doc, &cfg).is_err(), "a refused fill publishes nothing");
     retire(document);
 }

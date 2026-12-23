@@ -23,6 +23,49 @@ pub fn semio_transform_affine(t: &SemioTransform) -> [f64; 6] {
     [cos * t.scale.x, sin * t.scale.x, -sin * t.scale.y, cos * t.scale.y, t.translation.x, t.translation.y]
 }
 
+//#region 🔖️Axis
+/// 🧭️ Which way `y` points in a drawing: a page is y-down, a world (map or model space) is y-up. CAD files are y-up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DrawingAxis {
+    Page,
+    World,
+}
+
+impl DrawingAxis {
+    /// ↕️ `-1` when the drawing's `y` runs against the file's, `1` when it runs with it.
+    pub const fn sign(self) -> f64 {
+        match self {
+            Self::Page => -1.0,
+            Self::World => 1.0,
+        }
+    }
+
+    /// 🔁️ The `y` of the other space: a page is mirrored about `top`, a world is left as it is. Its own inverse.
+    pub fn map_y(self, y: f64, top: f64) -> f64 {
+        match self {
+            Self::Page => top - y,
+            Self::World => y,
+        }
+    }
+}
+
+/// 🪞️ `segments` with every `y` mirrored about `top`; arcs stay arcs and turn the other way.
+pub fn mirrored_y(segments: &[PathSegment], top: f64) -> Vec<PathSegment> {
+    let flip = |p: SemioPoint2| SemioPoint2 { x: p.x, y: top - p.y };
+    segments
+        .iter()
+        .map(|segment| match *segment {
+            PathSegment::MoveTo { to } => PathSegment::MoveTo { to: flip(to) },
+            PathSegment::LineTo { to } => PathSegment::LineTo { to: flip(to) },
+            PathSegment::QuadTo { c, to } => PathSegment::QuadTo { c: flip(c), to: flip(to) },
+            PathSegment::CubicTo { c1, c2, to } => PathSegment::CubicTo { c1: flip(c1), c2: flip(c2), to: flip(to) },
+            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => PathSegment::ArcTo { rx, ry, x_rotation: -x_rotation, large_arc, sweep: !sweep, to: flip(to) },
+            PathSegment::Close => PathSegment::Close,
+        })
+        .collect()
+}
+//#endregion 🔖️Axis
+
 //#region 🔖️Upright
 /// 🔃️ The node mirrored about the line `y = k / 2`: every `y` becomes `k - y`, arcs keep their radii and turn
 /// the other way, and so do group rotations. Mirroring twice gives the node back.
@@ -327,3 +370,73 @@ pub fn flatten(segments: &[PathSegment], pixel_scale: f64) -> Vec<Subpath> {
     subpaths
 }
 //#endregion 🔖️Flatten
+
+/// 🧱️ More dash periods along one outline than any painter can tell from a solid line; such an outline stays whole.
+pub const MAXIMUM_DASH_PERIODS: f64 = 65_536.0;
+
+/// ✂️ The painted pieces of `points` under an SVG dash pattern; a piece crossing the start of a closed path stays one.
+pub fn dashed_runs(points: &[[f64; 2]], closed: bool, dash: &[f64]) -> Vec<Vec<[f64; 2]>> {
+    let pattern: Vec<f64> = if dash.len() % 2 == 1 { dash.iter().chain(dash).copied().collect() } else { dash.to_vec() };
+    let count = if closed { points.len() } else { points.len() - 1 };
+    let total: f64 = (0..count).map(|index| distance(points[index], points[(index + 1) % points.len()])).sum();
+    if !(total <= pattern.iter().sum::<f64>() * MAXIMUM_DASH_PERIODS) {
+        return vec![points.iter().copied().chain(closed.then_some(points[0])).collect()];
+    }
+    let mut pieces: Vec<Vec<[f64; 2]>> = Vec::new();
+    let (mut phase, mut left) = (0usize, pattern[0]);
+    let mut piece = vec![points[0]];
+    for index in 0..count {
+        let (mut from, to) = (points[index], points[(index + 1) % points.len()]);
+        let mut length = distance(from, to);
+        while length > left {
+            let t = left / length;
+            let cut = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+            if phase % 2 == 0 {
+                piece.push(cut);
+                pieces.push(std::mem::take(&mut piece));
+            } else {
+                piece = vec![cut];
+            }
+            length -= left;
+            from = cut;
+            phase = (phase + 1) % pattern.len();
+            left = pattern[phase];
+        }
+        left -= length;
+        if phase % 2 == 0 {
+            piece.push(to);
+        }
+    }
+    if phase % 2 == 0 && !piece.is_empty() {
+        match pieces.first_mut() {
+            Some(first) if closed && distance(first[0], points[0]) <= 1e-9 => {
+                piece.extend(first.drain(..));
+                *first = piece;
+            }
+            _ => pieces.push(piece),
+        }
+    }
+    pieces
+}
+
+//#region 🔖️IndexColour
+/// 🎨️ The sRGB colour of AutoCAD colour index `index`, from 1 to 255; 7, black on paper, counts as black.
+pub fn aci_rgb(index: u8) -> [f64; 3] {
+    const BASE: [[f64; 3]; 9] = [[255.0, 0.0, 0.0], [255.0, 255.0, 0.0], [0.0, 255.0, 0.0], [0.0, 255.0, 255.0], [0.0, 0.0, 255.0], [255.0, 0.0, 255.0], [0.0, 0.0, 0.0], [128.0, 128.0, 128.0], [192.0, 192.0, 192.0]];
+    const GREY: [f64; 6] = [51.0, 91.0, 132.0, 173.0, 214.0, 255.0];
+    const VALUE: [f64; 5] = [255.0, 165.0, 127.0, 76.0, 38.0];
+    match index {
+        0..=9 => BASE[usize::from(index.max(1)) - 1],
+        250..=255 => [GREY[usize::from(index - 250)]; 3],
+        _ => {
+            let (hue, shade) = (f64::from(index / 10 - 1) * 15.0, index % 10);
+            let value = VALUE[usize::from(shade / 2)];
+            let low = if shade % 2 == 1 { value * 0.5 } else { 0.0 };
+            [5.0, 3.0, 1.0].map(|n: f64| {
+                let k = (n + hue / 60.0) % 6.0;
+                (value - (value - low) * k.min(4.0 - k).clamp(0.0, 1.0)).floor()
+            })
+        }
+    }
+}
+//#endregion 🔖️IndexColour

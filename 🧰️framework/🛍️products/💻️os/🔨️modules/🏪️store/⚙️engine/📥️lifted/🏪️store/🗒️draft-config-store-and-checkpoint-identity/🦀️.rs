@@ -20,7 +20,10 @@ where
     pub cursor: StoreCursor<P, Mutation>,
     pub live: StoreLive<P, Mutation>,
     pub replay: StoreReplay<P, Mutation>,
+    pub head: std::sync::Mutex<Option<semio_os_store_text_io::text_format::HistoryHeadSeal>>,
 }
+
+pub use semio_os_spr::HISTORY_HEAD_MAXIMUM_LATER_EDITS;
 
 impl<P, Mutation> ArtifactStore<P, Mutation>
 where
@@ -117,6 +120,7 @@ where
             pending_reprojection: None,
             pending_report: std::mem::ManuallyDrop::new(PendingCommandReport::default()),
         },
+        head: Default::default(),
     }
 }
 

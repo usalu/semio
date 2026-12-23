@@ -52,19 +52,11 @@ pub fn reserved_shell_chords_v1(shell_table: &[(String, String)], overrides: &[(
     reserved
 }
 
-/// 🔢️ What Shift types on a digit key of the US, German, Swiss and French layouts: a dispatched key carries no physical key, so a shifted digit chord matches by symbol here, by `KeyboardEvent.code` in React.
-fn shifted_digit_symbols(digit: &str) -> &'static [&'static str] {
-    match digit {
-        "1" => &["!", "+"],
-        "2" => &["@", "\""],
-        _ => &[],
-    }
-}
-
 //#endregion ⌨️WindowScope
 /// ⌨️ Whether a key event matches a keybinding chord such as `"mod+shift+z"`, `"ctrl+k"`, or `"escape"`.
 /// `"mod"` is the platform accelerator: meta on Apple hosts, ctrl elsewhere ([`semio_renderer_wgpu_host_base::host_platform_uses_meta`]), exactly React's `parseOwnedHotkeyChords`. Declared modifiers must be present and no
-/// undeclared accelerator/shift/alt may be held, so `mod+z` never fires for `mod+shift+z`.
+/// undeclared accelerator/shift/alt may be held, so `mod+z` never fires for `mod+shift+z`. Shift turns a digit or
+/// bracket key into a layout-dependent symbol (`+`, `è`, …), so a shifted digit or bracket chord matches the physical key.
 pub fn key_event_matches_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, chord: &str) -> bool {
     let mut want_mod = false;
     let mut want_shift = false;
@@ -95,7 +87,7 @@ pub fn key_event_matches_chord(action: &semio_ui_wgpu_input::KeyAction, modifier
         return false;
     }
     match action {
-        semio_ui_wgpu_input::KeyAction::Char(c) if want_shift && shifted_digit_symbols(&key_token).contains(&c.as_str()) => true,
+        semio_ui_wgpu_input::KeyAction::Char(_) if want_shift && modifiers.physical.is_some_and(|physical| key_token.chars().eq([physical])) => true,
         semio_ui_wgpu_input::KeyAction::Char(c) if modifiers.alt && !modifiers.meta && matches!(c.as_str(), "[" | "]") => false,
         semio_ui_wgpu_input::KeyAction::Char(c) => c.eq_ignore_ascii_case(&key_token) || (want_shift && matches!((key_token.as_str(), c.as_str()), ("[", "{") | ("]", "}"))),
         semio_ui_wgpu_input::KeyAction::Enter => key_token == "enter" || key_token == "return",

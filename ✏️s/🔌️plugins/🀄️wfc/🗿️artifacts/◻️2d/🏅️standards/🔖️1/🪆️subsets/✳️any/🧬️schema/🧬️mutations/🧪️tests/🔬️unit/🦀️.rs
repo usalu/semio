@@ -61,9 +61,9 @@ fn every_mutation_round_trips_through_both_op_codecs() {
         crate::schema::mutations::change_solver::change_solver(document.solver),
         crate::mutations::restrict_slot("room-a".into(), vec!["room".into(), "corridor".into()]),
         crate::mutations::restrict_slot("room-b".into(), Vec::new()),
-        crate::mutations::set_slot_pins(crate::schema::snapshot::slot_layout_digest(&document), crate::schema::snapshot::pack_slot_words(&[1, 0xfffe, 0xffff])),
+        crate::mutations::set_slot_pins(vec!["room-a".into(), "room-b".into()], vec!["room".into()], crate::schema::snapshot::pack_slot_words(&[0, 0xffff]), String::new()),
         crate::mutations::replace_content(crate::schema::mutations::replace_content::Wfc2dContent::of(&document)),
-        crate::mutations::set_slot_restrictions(crate::schema::snapshot::slot_layout_digest(&document), crate::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![0], Vec::new()]), crate::schema::snapshot::pack_slot_words(&[0, 1, 0xffff])),
+        crate::mutations::set_slot_restrictions(vec!["room-a".into(), "room-b".into()], vec!["room".into()], crate::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![0], Vec::new()]), crate::schema::snapshot::pack_slot_words(&[0, 1]), String::new()),
     ];
     assert_eq!(mutations.len(), KINDS.len() + 1);
     for mutation in &mutations {

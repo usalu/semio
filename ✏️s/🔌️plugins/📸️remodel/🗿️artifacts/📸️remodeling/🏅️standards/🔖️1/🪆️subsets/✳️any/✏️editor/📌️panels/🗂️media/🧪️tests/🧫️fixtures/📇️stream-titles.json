@@ -1,0 +1,60 @@
+{
+ "cases": [
+  {
+   "kind": "imageSequence",
+   "name": "frame-00.png",
+   "frames": 36,
+   "size": [
+    320,
+    240
+   ],
+   "en": "36 photos · 320 × 240",
+   "de": "36 Fotos · 320 × 240"
+  },
+  {
+   "kind": "imageSequence",
+   "name": "IMG_0001.jpg",
+   "frames": 1,
+   "size": [
+    3200,
+    2400
+   ],
+   "en": "1 photo · 3200 × 2400",
+   "de": "1 Foto · 3200 × 2400"
+  },
+  {
+   "kind": "imageSequence",
+   "name": "IMG_0001.jpg",
+   "frames": 2,
+   "size": null,
+   "en": "2 photos",
+   "de": "2 Fotos"
+  },
+  {
+   "kind": "video",
+   "name": "orbit.mp4",
+   "frames": 53,
+   "size": null,
+   "source": {
+    "width": 640,
+    "height": 480,
+    "durationMs": 1800
+   },
+   "en": "orbit.mp4 · 53 frames · 640 × 480 · 1.8 s",
+   "de": "orbit.mp4 · 53 Frames · 640 × 480 · 1,8 s"
+  },
+  {
+   "kind": "video",
+   "name": "one.mov",
+   "frames": 1,
+   "size": null,
+   "source": {
+    "width": 1920,
+    "height": 1080,
+    "durationMs": 40
+   },
+   "en": "one.mov · 1 frame · 1920 × 1080 · 0.0 s",
+   "de": "one.mov · 1 Frame · 1920 × 1080 · 0,0 s"
+  }
+ ]
+}

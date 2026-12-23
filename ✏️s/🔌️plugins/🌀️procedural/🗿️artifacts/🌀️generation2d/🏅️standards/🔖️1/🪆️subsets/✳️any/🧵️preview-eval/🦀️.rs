@@ -277,8 +277,54 @@ fn run_window_tick(window_id: &str, window_kind_id: &str, host_snapshot: &semio_
     }
     if !more && extension_invocations.is_empty() {
         extension_invocations.extend(session.claim_request().map(|request| ExtensionInvocation::notify("", semio_plugin::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY, request)));
+        semio_os_flow::retry_refused_drawing_scenes(session.eval_json());
+        extension_invocations.extend(semio_os_flow::next_drawing_scene_request(session.eval_json(), true).map(|(handle, from)| scene_read_invocation(window_id, window_kind_id, &handle, from)));
     }
     Ok((extension_invocations, changed))
+}
+
+/// 📨️ The request of one page of a drawing from the component that owns it; its answer returns on the evaluation's
+/// response route.
+pub fn scene_read_invocation(window_id: &str, window_kind_id: &str, handle: &str, from: usize) -> ExtensionInvocation {
+    ExtensionInvocation::new("flow-extension-draw", "readScene", semio_os_flow::drawing_scene_request_json(window_id, window_kind_id, handle, from), "flowEvalResolve")
+}
+
+/// 🪪️ The request id of a page deadline; its payload names the overdue request.
+const PREVIEW_EVAL_SCENE_DEADLINE_REQUEST: u64 = 106;
+
+/// ⏲️ One deadline per page request among `invocations`, so that a lost answer is asked for again.
+pub fn scene_read_deadlines(invocations: &[ExtensionInvocation]) -> Vec<Effect> {
+    invocations
+        .iter()
+        .filter(|invocation| invocation.capability == "readScene")
+        .filter_map(|invocation| semio_os_flow::drawing_scene_deadline(&invocation.request_json))
+        .map(|args| Effect::DispatchAction { req: semio_plugin::RequestId(PREVIEW_EVAL_SCENE_DEADLINE_REQUEST), action: "flowEvalResolve".into(), args: Some(args), delay_ms: semio_os_flow::DRAWING_SCENE_PAGE_DEADLINE_MS })
+        .collect()
+}
+
+/// 📬️ What one answered page or expired deadline leaves to do: at most one further request, and the exports that
+/// waited for the drawing.
+pub struct SceneReadStep {
+    pub invocation: Option<ExtensionInvocation>,
+    pub exports: Vec<String>,
+}
+
+fn reply_field<'a>(payload: &'a FlowEvalResolve, key: &str) -> Option<&'a semio_framework_value::DslValue> {
+    payload.original_input.as_ref().and_then(|input| input.get(key))
+}
+
+/// 🔎️ Whether a response is about a drawing page rather than an operator evaluation.
+pub fn is_scene_reply(payload: &FlowEvalResolve) -> bool {
+    reply_field(payload, "drawScene").is_some()
+}
+
+/// 🗜️ Keeps one answered page, or handles its overdue deadline, and asks for what follows. A drawing the evaluation
+/// no longer names is not continued, so a newer evaluation cancels the old read.
+pub fn resolve_scene_read(payload: &FlowEvalResolve, eval_json: &str) -> SceneReadStep {
+    let Some(handle) = reply_field(payload, "drawScene").and_then(semio_framework_value::DslValue::as_str) else { return SceneReadStep { invocation: None, exports: Vec::new() } };
+    let fault = payload.fault.as_ref().map(|fault| fault.get("message").and_then(semio_framework_value::DslValue::as_str).unwrap_or("no page was answered"));
+    let next = semio_os_flow::answer_drawing_scene_read(handle, &payload.output, fault, eval_json);
+    SceneReadStep { invocation: next.map(|(handle, from)| scene_read_invocation(&payload.window_id, &payload.window_kind_id, &handle, from)), exports: semio_os_flow::take_drawing_exports(handle, eval_json) }
 }
 
 /// 👆️ The hop a generate preview owes while no generation is selected: it ran, it has nothing to
@@ -359,3 +405,11 @@ mod cancellation_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/📨️scene-replies/🦀️.rs"]
+mod scene_reply_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚨️operator-fault/🦀️.rs"]
+mod operator_fault_tests;

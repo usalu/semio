@@ -6,11 +6,11 @@
 pub fn native_snapshot_codec()->store::os_store::serialization::ArtifactCodec{store::bare_artifact_codec::<crate::Grid3dSnapshot,crate::Grid3dMutation>(crate::WFC_GRID3D_DOCUMENT_SCHEMA.to_string())}
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.txt"]
+    crate::schema::snapshot::WFC_GRID3D_IMPORT_STDIO_KINDS
 }
 
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.txt"]
+    crate::schema::snapshot::WFC_GRID3D_EXPORT_STDIO_KINDS
 }
 
 //#region 🎹️DerivedComposition
@@ -21,6 +21,7 @@ pub mod derived_composition {
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.wfc.grid3d", standard: StandardId("1"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
 
     pub struct Grid3dComposerComposition;
 
@@ -29,11 +30,20 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_TXT]
+            &[DIALECT, DEP_JSON, DEP_TXT]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
             for source in sources {
+                if source.dialect == DEP_JSON {
+                    let bytes: &[u8] = match &source.payload {
+                        AnalyzeSource::Text(text) => text.as_bytes(),
+                        AnalyzeSource::Binary(binary) => binary,
+                    };
+                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(bytes) {
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::High, diagnostics: Vec::new() });
+                    }
+                }
                 if source.dialect != DIALECT && source.dialect != DEP_TXT {
                     continue;
                 }
@@ -46,7 +56,7 @@ pub mod derived_composition {
                     return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
                 }
             }
-            Err(ComposeError { message: "Grid3dComposerComposition: no source in a known read dialect".into(), diagnostics: Vec::new() })
+            Err(ComposeError { message: "Grid3dComposerComposition: no source in a known read dialect / Grid3dComposerComposition: keine Quelle in einem bekannten Lesedialekt".into(), diagnostics: Vec::new() })
         }
     }
 }

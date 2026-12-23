@@ -1,0 +1,694 @@
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts	2026-12-23 20:17:02
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts	2026-12-23 20:17:02
+@@ -46,6 +46,14 @@
+   return sorted.length === 0 ? null : sorted.map((reference) => (isByteReference(reference) ? `${reference.root}:${reference.byteSize}b` : `${reference.root}:${reference.width}x${reference.height}`)).join(",");
+ }
+ 
++/** 📚️ `parts` (a document and its members) as canonical lines: sorted, without repeats, as many lines as they need.
++ * @see ./🦀️.rs */
++export function storedReferenceLines(parts: readonly (readonly StoredReference[])[]): string[] {
++  const sorted = parts.flat().sort(order).filter((reference, at, all) => at === 0 || order(all[at - 1]!, reference) !== 0);
++  const perLine = Math.floor((ENVELOPE_REFERENCES_MAXIMUM_BYTES + 1) / 87);
++  return Array.from({ length: Math.ceil(sorted.length / perLine) }, (_, at) => storedReferenceLine(sorted.slice(at * perLine, (at + 1) * perLine))!);
++}
++
+ const ONE = /^([0-9a-f]{64}):(?:([1-9][0-9]{0,9})b|([1-9][0-9]{0,9})x([1-9][0-9]{0,9}))$/;
+ 
+ /** 👁️ The references of a canonical line; `null` when the line is not canonical or too long. */
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🦀️.rs	2026-12-23 20:17:02
+@@ -69,6 +69,14 @@
+         (!line.is_empty()).then_some(line)
+     }
+ 
++    /// 📚️ `parts` (a document and its members) as canonical lines: sorted, without repeats, as many lines as they need.
++    pub fn lines(parts: impl IntoIterator<Item = Vec<Self>>) -> Vec<String> {
++        let mut sorted: Vec<Self> = parts.into_iter().flatten().collect();
++        sorted.sort_unstable_by_key(Self::order);
++        sorted.dedup();
++        sorted.chunks((ENVELOPE_REFERENCES_MAXIMUM_BYTES + 1) / 87).filter_map(Self::line).collect()
++    }
++
+     /// 👁️ The references of a canonical line; `None` when the line is not canonical or too long.
+     pub fn parse(line: &str) -> Option<Vec<Self>> {
+         if line.len() > ENVELOPE_REFERENCES_MAXIMUM_BYTES {
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🗂️stored-references/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🗂️stored-references/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🗂️stored-references/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🗂️stored-references/🟦️.ts	2026-12-23 20:17:02
+@@ -0,0 +1,52 @@
++/** 🗂️ A tile document kept whole: the program states its image roots on the document backbone, the worker notes them, the
++ * folder write sends every blob they reach, and the images read from those blobs alone are the images that went in. */
++import { expect, test } from "bun:test";
++import { EncodeJob, ReadJob, type TiledImageRefV1 } from "../../../../../🔲️pixels/🧱️tiles/🟦️.ts";
++import { decodeBackboneMessage, encodeBackboneMessage, storedReferenceLinesOf } from "../../../../../🛰️backbone/🔀️message/🟦️.ts";
++import { documentBackboneEffectV1 } from "../../../../../🛰️backbone/🔗️binding/🟦️.ts";
++import { IndexedDbDouble } from "../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
++import { noteArchiveImages, writeFolderImages } from "../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🫧️images/🟦️.ts";
++import { storedReferenceLines, type StoredReference } from "../../🟦️.ts";
++import fixture from "../🧫️fixtures/🗂️stored-references/🔣️.json";
++
++Object.assign(globalThis, { indexedDB: globalThis.indexedDB ?? new IndexedDbDouble().factory });
++
++const pixelsOf = (width: number, height: number, seed: number) => Uint8Array.from({ length: width * height * 4 }, (_, at) => (at * seed + (at >> 9)) & 255);
++
++test("a document and its members are named once each", () => {
++  const { parent, members, lines } = fixture.merge;
++  expect(storedReferenceLines([parent, ...members] as StoredReference[][])).toEqual(lines);
++});
++
++test("a tile document keeps every image of the program's list", async () => {
++  const local = new Map<string, Uint8Array>(), kept = new Map<string, Uint8Array>();
++  const sizes = [[3, 2, 7], [200, 150, 11]] as const;
++  const images: TiledImageRefV1[] = sizes.map(([width, height, seed]) => {
++    const job = new EncodeJob(width, height);
++    job.step(pixelsOf(width, height, seed), local, Number.MAX_SAFE_INTEGER);
++    return job.result!;
++  });
++  const message = encodeBackboneMessage({ kind: "stored-references", lines: storedReferenceLines([images]) });
++  expect(documentBackboneEffectV1(message)).toBe("stored-references");
++  const document = {};
++  noteArchiveImages(document, storedReferenceLinesOf(message)!);
++  await writeFolderImages(document, new AbortController().signal, {
++    load: async (hash) => local.get(hash),
++    request: (async (url: string, init: RequestInit) => {
++      kept.set(new URL(url, "http://route.test").searchParams.get("hash")!, Uint8Array.from(init.body as Uint8Array));
++      return new Response(null, { status: 200 });
++    }) as typeof fetch,
++  });
++  sizes.forEach(([width, height, seed], at) => {
++    const output = new Uint8Array(width * height * 4);
++    new ReadJob(images[at]!, { x: 0, y: 0, width, height }).step(output, kept, Number.MAX_SAFE_INTEGER);
++    expect(output).toEqual(pixelsOf(width, height, seed));
++  });
++});
++
++test("the message round trips, and an unreadable line is refused", () => {
++  const message = { kind: "stored-references", lines: fixture.message.lines } as const;
++  expect(decodeBackboneMessage(encodeBackboneMessage(message))).toEqual(message);
++  expect(() => storedReferenceLinesOf(encodeBackboneMessage({ kind: "stored-references", lines: ["zz:1x1"] }))).toThrow();
++  expect(storedReferenceLinesOf(encodeBackboneMessage({ kind: "ack", opIds: [] }))).toBeNull();
++});
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🦀️.rs	2026-12-23 20:17:02
+@@ -80,3 +80,21 @@
+     }
+     assert_eq!(StoredReference::line(&[]), None);
+ }
++
++#[test]
++fn a_document_and_its_members_are_named_once_each() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🗂️stored-references/🔣️.json")).unwrap();
++    let read = |rows: &serde_json::Value| -> Vec<StoredReference> {
++        rows.as_array().unwrap().iter().map(|row| {
++            let root = parse_address_text(row["root"].as_str().unwrap()).unwrap();
++            match row["byteSize"].as_u64() {
++                Some(byte_size) => StoredReference::Bytes(ByteReference { root, byte_size }),
++                None => StoredReference::Image(crate::ImageReference { root, width: row["width"].as_u64().unwrap() as u32, height: row["height"].as_u64().unwrap() as u32 }),
++            }
++        }).collect()
++    };
++    let merge = &fixture["merge"];
++    let parts = std::iter::once(read(&merge["parent"])).chain(merge["members"].as_array().unwrap().iter().map(read));
++    let lines: Vec<&str> = merge["lines"].as_array().unwrap().iter().map(|line| line.as_str().unwrap()).collect();
++    assert_eq!(StoredReference::lines(parts), lines);
++}
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🧫️fixtures/🗂️stored-references/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🧫️fixtures/🗂️stored-references/🔣️.json
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🧫️fixtures/🗂️stored-references/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🧫️fixtures/🗂️stored-references/🔣️.json	2026-12-23 20:17:02
+@@ -0,0 +1,39 @@
++{
++ "message": {
++  "lines": [
++   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2x3,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:65537b"
++  ]
++ },
++ "merge": {
++  "parent": [
++   {
++    "root": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++    "byteSize": 65537
++   },
++   {
++    "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "width": 2,
++    "height": 3
++   }
++  ],
++  "members": [
++   [
++    {
++     "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++     "width": 2,
++     "height": 3
++    }
++   ],
++   [
++    {
++     "root": "0000000000000000000000000000000000000000000000000000000000000000",
++     "width": 1,
++     "height": 1
++    }
++   ]
++  ],
++  "lines": [
++   "0000000000000000000000000000000000000000000000000000000000000000:1x1,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2x3,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:65537b"
++  ]
++ }
++}
+diff -ruN a/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts b/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
+--- a/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 20:17:02
++++ b/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 20:17:02
+@@ -8,7 +8,7 @@
+ import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
+ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type CommandAckOutcome, commandAckOutcomeOfValueV1, commandBatchIdOfValueV1, decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+ import { parseStoredReferenceLine } from "../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+-import { parseDocumentBackboneTransportMessage, parseInboundDocumentBackboneMessage } from "../🔀️message/🟦️.ts";
++import { parseDocumentBackboneTransportMessage, parseInboundDocumentBackboneMessage, storedReferenceLinesOf } from "../🔀️message/🟦️.ts";
+ import type { PersistenceBinding } from "../🔑️persistence-binding/🟦️.ts";
+ 
+ //#region 🔖️BackboneWorkerProtocol
+@@ -31,7 +31,7 @@
+ export type ArtifactActorMsg =
+   | { readonly kind: "localMutations"; readonly envelopes: readonly MutationEnvelope[] }
+   | { readonly kind: "documentBackbone"; readonly message: Uint8Array }
+-  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: string }
++  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: readonly string[] }
+   | { readonly kind: "blobUploadPaused"; readonly paused: boolean }
+   | { readonly kind: "localDocumentArchiveCapture" }
+   | { readonly kind: "discardUnsaved" }
+@@ -118,7 +118,7 @@
+ 
+ export function wireArtifactActorMsg(message: ArtifactActorMsg): unknown {
+   if (message.kind === "documentBackbone") {
+-    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(message.message).message };
++    return { kind: "documentBackbone", message: storedReferenceLinesOf(message.message) === null ? parseDocumentBackboneTransportMessage(message.message).message : message.message };
+   }
+   if (message.kind === "localMutations") {
+     return { kind: "localMutations", envelopes: encodeCausalEnvelopeBatch(message.envelopes, replicationPackCodec) };
+@@ -133,15 +133,15 @@
+ export function parseArtifactActorMsg(message: Record<string, unknown>): ArtifactActorMsg {
+   if (message.kind === "documentBackbone") {
+     if (Object.keys(message).sort().join(",") !== "kind,message" || !(message.message instanceof Uint8Array) || message.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document backbone message");
+-    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(message.message).message };
++    return { kind: "documentBackbone", message: storedReferenceLinesOf(message.message) === null ? parseDocumentBackboneTransportMessage(message.message).message : message.message };
+   }
+   if (message.kind === "localMutations" && Array.isArray(message.envelopes) && message.envelopes.every((entry) => typeof entry === "number")) {
+     return { kind: "localMutations", envelopes: decodeCausalEnvelopeBatch(message.envelopes as readonly number[], replicationPackCodec) };
+   }
+   if (message.kind === "localDocumentArchive") {
+-    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && (typeof message.references !== "string" || parseStoredReferenceLine(message.references) === null)) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
++    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && (!Array.isArray(message.references) || !message.references.every((line) => typeof line === "string" && parseStoredReferenceLine(line) !== null))) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
+     decodeDocumentArchiveBytes(message.archive);
+-    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as string }) };
++    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as readonly string[] }) };
+   }
+   return message as ArtifactActorMsg;
+ }
+diff -ruN a/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts b/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts
+--- a/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 20:17:02
++++ b/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 20:17:02
+@@ -6,6 +6,7 @@
+ import { encodeSized, matchesEncoding, type ByteSink } from "../../📡️replication/🚪️io/💾️binary/🟦️.ts";
+ import { BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+ 
++import { parseStoredReferenceLine } from "../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+ import { atomicBackbonePart } from "../../📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
+ 
+ //#region 🔖️Backbone
+@@ -15,10 +16,11 @@
+   | { readonly kind: "mutations"; readonly envelopes: Uint8Array }
+   | { readonly kind: "ack"; readonly opIds: readonly string[] }
+   | { readonly kind: "member"; readonly owner: string; readonly slot: string; readonly childId: string; readonly envelopes: Uint8Array }
+-  | { readonly kind: "retract"; readonly mutationIds: readonly string[] };
++  | { readonly kind: "retract"; readonly mutationIds: readonly string[] }
++  | { readonly kind: "stored-references"; readonly lines: readonly string[] };
+ 
+ /** 🏷️ The Rust `BackboneMessage` variant ordinal of each kind. */
+-const BACKBONE_MESSAGE_ORDINALS = { genesis: 0, mutations: 1, ack: 2, member: 3, retract: 4 } as const;
++const BACKBONE_MESSAGE_ORDINALS = { genesis: 0, mutations: 1, ack: 2, member: 3, retract: 4, "stored-references": 5 } as const;
+ 
+ /** 🚶️ The admitted fields of one message as its canonical byte walk, and the byte bound of its kind. */
+ function backboneMessageWalk(message: BinaryBackboneMessage): Readonly<{ walk: (out: ByteSink) => void; admit: (length: number) => void }> {
+@@ -28,7 +30,7 @@
+     if (!(value instanceof Uint8Array) || value.length > maximum) throw new Error("backbone message: byte limit");
+     return value;
+   };
+-  const ids = message.kind === "ack" ? message.opIds : message.kind === "retract" ? message.mutationIds : null;
++  const ids = message.kind === "ack" ? message.opIds : message.kind === "retract" ? message.mutationIds : message.kind === "stored-references" ? message.lines : null;
+   const strings = ids ?? (message.kind === "member" ? [message.owner, message.slot, message.childId] : null);
+   if (strings !== null) {
+     if (strings.length > maximum / 2) throw new Error("backbone message: item limit");
+@@ -109,7 +111,7 @@
+     if (value > BigInt(maximum) || (pos[0] - start > 1 && bytes[pos[0] - 1] === 0)) throw new Error("backbone message: invalid count");
+     return Number(value);
+   };
+-  const tag = natural(BACKBONE_MESSAGE_ORDINALS.retract);
++  const tag = natural(BACKBONE_MESSAGE_ORDINALS["stored-references"]);
+   if (tag === 0 && bytes.length > BACKBONE_GENESIS_MAXIMUM_BYTES) throw new Error("backbone message: byte limit");
+   if (tag !== 0 && bytes.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone message: hot byte limit");
+   const take = (length: number) => {
+@@ -162,7 +164,7 @@
+         opIds.push(symbol);
+       } else throw new Error("backbone message: string tag");
+     }
+-    message = tag === BACKBONE_MESSAGE_ORDINALS.retract ? { kind: "retract", mutationIds: opIds } : { kind: "ack", opIds };
++    message = tag === BACKBONE_MESSAGE_ORDINALS.retract ? { kind: "retract", mutationIds: opIds } : tag === BACKBONE_MESSAGE_ORDINALS["stored-references"] ? { kind: "stored-references", lines: opIds } : { kind: "ack", opIds };
+   }
+   if (pos[0] !== bytes.length) throw new Error("backbone message: trailing bytes");
+   if (!matchesEncoding(backboneMessageWalk(message).walk, bytes)) throw new Error("backbone message: noncanonical record");
+@@ -184,6 +186,15 @@
+ export type DocumentBackboneTransportMessage =
+   | (DocumentBackboneMessage & Readonly<{ kind: "batch" }>)
+   | Readonly<{ kind: "atomic-part"; message: Uint8Array; part: Uint8Array }>;
++
++/** 🗺️ The stored-reference lines `message` states, `null` when it is another message. A line that cannot be read throws:
++ * it is never read as naming nothing. */
++export function storedReferenceLinesOf(message: Uint8Array): readonly string[] | null {
++  const parsed = borrowBackboneMessage(message);
++  if (parsed.kind !== "stored-references") return null;
++  if (!parsed.lines.every((line) => parseStoredReferenceLine(line) !== null)) throw new Error("backbone message: unreadable stored references");
++  return parsed.lines;
++}
+ 
+ /** 🧵️ Checks the original outer envelope and selects atomic custody before ordinary batch decoding. This is the port between
+  * a program and its own device, so it admits operations too large to be shared. */
+diff -ruN a/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts b/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts
+--- a/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts	2026-12-23 20:17:02
++++ b/🧰️framework/🔨️modules/🛰️backbone/🔗️binding/🟦️.ts	2026-12-23 20:17:02
+@@ -10,12 +10,12 @@
+ const DOCUMENT_BACKBONE_RECEIPT_SCHEMA_BYTES_V1 = new TextEncoder().encode(DOCUMENT_BACKBONE_RECEIPT_SCHEMA_V1);
+ 
+ /** 📬️ Guest Ack terminates at Shell as an ingest receipt, never as Hub command completion. */
+-export function documentBackboneEffectV1(bytes: Uint8Array): "mutations" | "remote-ingest-receipt" {
++export function documentBackboneEffectV1(bytes: Uint8Array): "mutations" | "remote-ingest-receipt" | "stored-references" {
+   const message = decodeBackboneMessage(bytes);
+   if (message.kind === "genesis") throw new Error("actor-document-port.genesis-requires-cold-pair");
+   if (message.kind === "retract") throw new Error("actor-document-port.retract-flows-to-the-store");
+   if (message.kind === "member") throw new Error("actor-document-port.member-lane-unavailable");
+-  return message.kind === "ack" ? "remote-ingest-receipt" : "mutations";
++  return message.kind === "ack" ? "remote-ingest-receipt" : message.kind === "stored-references" ? "stored-references" : "mutations";
+ }
+ 
+ export type DocumentBackboneControlV1 = Readonly<{
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs	2026-12-23 20:17:02
+@@ -399,7 +399,7 @@
+                     acked_op_ids.extend(op_ids);
+                 }
+                 member @ BackboneMessage::Member { .. } => self.wire.member_inbox.push_back(member),
+-                BackboneMessage::Ack { .. } => {}
++                BackboneMessage::Ack { .. } | BackboneMessage::StoredReferences { .. } => {}
+                 BackboneMessage::Retract { mutation_ids } => {
+                     reports.extend(self.withdraw(&mutation_ids).await?);
+                 }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts	2026-12-23 20:17:02
+@@ -1,5 +1,5 @@
+ import { relayAtomicHubPart } from "../📦️atomic-hub-group/🟦️.ts";
+-import { parseDocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { parseDocumentBackboneTransportMessage, storedReferenceLinesOf } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+ import type { ArtifactActorConfig, ArtifactActorMsg } from "../../../../🟦️";
+ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, HUB_RECONNECT_MIN_MS, noteAuthoredEnvelopeIds, localCommandRejectionV1 } from "../../../../🟦️";
+ import { DocumentBackboneBatchError } from "@semio-tech/framework-replication";
+@@ -167,6 +167,11 @@
+ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActorMsg): Promise<void> {
+   switch (message.kind) {
+     case "documentBackbone": {
++      const named = storedReferenceLinesOf(message.message);
++      if (named !== null) {
++        noteArchiveImages(state, named);
++        break;
++      }
+       if (hubBinding(state.config) !== null && !documentBackboneAdmissionReady(state)) {
+         rejectDocumentBackboneBootstrapAdmission(state, message.message.byteLength);
+         break;
+@@ -212,7 +217,7 @@
+       }
+ const folder = folderBinding(state.config);
+       if (folder) {
+-        noteArchiveImages(state, message.references ?? []);
++        if (message.references !== undefined) noteArchiveImages(state, message.references);
+         await persistFolderArchive(state, folder, message.archive, takeFolderCoverage(state));
+       }
+       break;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+@@ -48,7 +48,7 @@
+               priorMessages = this.session.artifact.pendingDocumentBackboneMessages,
+               priorRefused = this.session.artifact.refusedEdits.ids.size;
+             await handleLocalMsg(this.session.artifact, { kind: "documentBackbone", message: payload });
+-            if ((this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) && this.session.artifact.refusedEdits.ids.size === priorRefused) throw new Error("actor-document-port.admission-refused");
++            if (kind !== "stored-references" && (this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) && this.session.artifact.refusedEdits.ids.size === priorRefused) throw new Error("actor-document-port.admission-refused");
+           });
+           this.session.localEffectTail = work.then(
+             () => {},
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs	2026-12-23 20:17:02
+@@ -62,7 +62,7 @@
+                 let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
+                 self.relay_operations(&envelopes).await;
+             }
+-            BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } => {}
++            BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } | BackboneMessage::StoredReferences { .. } => {}
+             BackboneMessage::Member { .. } => return Err(semio_os_vcs::VcsError::Backbone("a composed member requires its exact member transport lane".into())),
+             BackboneMessage::Retract { .. } => return Err(semio_os_vcs::VcsError::Backbone("a retraction flows from the actor to its store, never back".into())),
+         }
+@@ -78,6 +78,9 @@
+                 }
+             }
+             ArtifactActorMsg::DocumentBackbone { message } => {
++                if let Ok(BackboneMessage::StoredReferences { .. }) = semio_os_store_backbone::decode_hot_backbone_message_exact(&message) {
++                    return;
++                }
+                 let envelopes = match decode_document_backbone_message_exact(&message) {
+                     Ok(envelopes) if envelopes.iter().all(|envelope| envelope.document_id.0 == self.document_id) => envelopes,
+                     Ok(envelopes) => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs	2026-12-23 20:17:02
+@@ -409,6 +409,10 @@
+                 false
+             }
+             ArtifactActorMsg::DocumentBackbone { message } => {
++                if let Ok(BackboneMessage::StoredReferences { lines }) = semio_os_store_backbone::decode_hot_backbone_message_exact(&message) {
++                    self.name_stored_references(&lines).await;
++                    return false;
++                }
+                 let envelopes = match decode_document_backbone_message_exact(&message) {
+                     Ok(envelopes) if envelopes.iter().all(|envelope| envelope.document_id.0 == self.document_id) => envelopes,
+                     Ok(envelopes) => {
+@@ -487,6 +491,7 @@
+             }
+             BackboneMessage::Genesis { pack } => self.persist_genesis(pack).await,
+             BackboneMessage::Ack { .. } => {}
++            BackboneMessage::StoredReferences { lines } => self.name_stored_references(&lines).await,
+             BackboneMessage::Member { .. } => return Err(semio_os_vcs::VcsError::Backbone("a composed member requires its exact member transport lane".into())),
+             BackboneMessage::Retract { .. } => return Err(semio_os_vcs::VcsError::Backbone("a retraction flows from the actor to its store, never back".into())),
+         }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs	2026-12-23 20:17:02
+@@ -390,6 +390,16 @@
+         true
+     }
+ 
++    /// 🗺️ Takes the program's list of what the document stores outside itself: a folder binding secures those trees before
++    /// its next log write, and a hub binding fetches what is not here, as no operation may name it (a snapshot seed).
++    pub(super) async fn name_stored_references(&mut self, lines: &[String]) {
++        if self.remember_archive_images(lines).await && self.hub_space_id.is_some() {
++            if let Ok(images) = parse_image_reference_lines(lines) {
++                self.fetch.add(images.into_iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })));
++            }
++        }
++    }
++
+     /// 🗃️ Remembers the images a whole document archive names. A line that cannot be read is reported and answers
+     /// `false`: that archive is not written.
+     pub(super) async fn remember_archive_images(&mut self, lines: &[String]) -> bool {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:17:02
+@@ -127,6 +127,25 @@
+     }
+ 
+     #[semio_framework_async_macros::async_test]
++    async fn images_the_program_names_are_secured_before_the_next_write() {
++        let directory = Folder::new("named");
++        let (references, blobs) = images();
++        let store = BlobFolder::in_folder(&directory.0);
++        let last = references.last().unwrap().root;
++        for (address, bytes) in blobs.iter().filter(|(address, _)| **address != last) {
++            place(&store, address, bytes);
++        }
++        let (mut actor, _observed) = actor(&directory).await;
++        let message = semio_os_store_backbone::BackboneMessage::StoredReferences { lines: image_reference_lines(&references) };
++        actor.handle_test_cmd(ArtifactActorMsg::DocumentBackbone { message: semio_os_spr::OpBinary::encode_op(&message).unwrap() }).await;
++        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: archive().await, references: Vec::new() }).await;
++        assert_eq!(actor.folder_writes_test(), 0, "a named image is missing");
++        place(&store, &last, &blobs[&last]);
++        actor.retry_folder_write_test().await;
++        assert_eq!(actor.folder_writes_test(), 1);
++    }
++
++    #[semio_framework_async_macros::async_test]
+     async fn an_archive_with_a_line_that_cannot_be_read_is_not_written() {
+         let directory = Folder::new("broken");
+         let (mut actor, mut observed) = actor(&directory).await;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs	2026-12-23 20:17:02
+@@ -6,7 +6,7 @@
+ pub fn decode_document_backbone_message_exact(message: &[u8]) -> Result<Vec<MutationEnvelope>, String> {
+     match decode_hot_backbone_message_exact(message).map_err(|error| error.to_string())? {
+         BackboneMessage::Mutations { envelopes } => decode_envelopes(&envelopes).map_err(|error| error.to_string()),
+-        BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } | BackboneMessage::Member { .. } | BackboneMessage::Retract { .. } => Err("document backbone requires a canonical mutation message".into()),
++        BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } | BackboneMessage::Member { .. } | BackboneMessage::Retract { .. } | BackboneMessage::StoredReferences { .. } => Err("document backbone requires a canonical mutation message".into()),
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/♻️retirement/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/♻️retirement/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/♻️retirement/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/♻️retirement/🦀️.rs	2026-12-23 20:17:02
+@@ -94,7 +94,7 @@
+     fn transfer_string(value: &mut String) -> Option<Vec<u8>> { (value.capacity() != 0).then(|| std::mem::take(value).into_bytes()) }
+     fn message_release(message: &BackboneMessage) -> usize {
+         match message {
+-            BackboneMessage::Ack { op_ids } | BackboneMessage::Retract { mutation_ids: op_ids } if op_ids.is_empty() => op_ids.capacity() * size_of::<String>(),
++            BackboneMessage::Ack { op_ids } | BackboneMessage::Retract { mutation_ids: op_ids } | BackboneMessage::StoredReferences { lines: op_ids } if op_ids.is_empty() => op_ids.capacity() * size_of::<String>(),
+             _ => 0,
+         }
+     }
+@@ -163,7 +163,7 @@
+             match message {
+                 BackboneMessage::Genesis { pack } if pack.capacity() != 0 => { *self.bytes = Some(std::mem::take(pack)); }
+                 BackboneMessage::Mutations{envelopes}=>{if envelopes.retained_bytes().terminal_is_empty(){drop(self.message.take());}else{*self.paged=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(std::mem::take(envelopes)).map_err(|(error,_)|error)?);}}
+-                BackboneMessage::Ack { op_ids } | BackboneMessage::Retract { mutation_ids: op_ids } => {
++                BackboneMessage::Ack { op_ids } | BackboneMessage::Retract { mutation_ids: op_ids } | BackboneMessage::StoredReferences { lines: op_ids } => {
+                     if let Some(id) = op_ids.pop() { *self.bytes = Some(id.into_bytes()); }
+                     else if op_ids.capacity() != 0 { drop(std::mem::take(op_ids)); }
+                     else { drop(self.message.take()); }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs	2026-12-23 20:17:02
+@@ -67,6 +67,9 @@
+     /// projection follows — the author converges with the hub, which never took them. No inverse exists for a
+     /// transition; a retraction is the refusal's exact compensation.
+     Retract { mutation_ids: Vec<String> },
++    /// 🗺️ Everything the document and its members store outside themselves now, as canonical stored-reference lines
++    /// (store→actor). Sent when the list changes; it replaces the one sent before.
++    StoredReferences { lines: Vec<String> },
+ }
+ 
+ impl BackboneMessage{
+@@ -313,6 +316,12 @@
+     pub fn pair(uri: &str) -> (Arc<BackboneChannelPorts>, Self) {
+         let state = Arc::new(Mutex::new(ActorBackboneChannelState { uri: uri.to_string(), inbound: VecDeque::new(), outbound: VecDeque::new(), inbound_bytes: 0, outbound_bytes: 0, accepting: true }));
+         (Arc::new(BackboneChannelPorts::Actor(ActorBackboneChannelPort { state: state.clone() })), Self { state })
++    }
++
++    /// 📤️ Queues `message` for the host, behind what the store already queued.
++    pub fn push_outbound(&self, uri: &str, message: &BackboneMessage) -> Result<(), VcsError> {
++        let bytes = message.encode_op().map_err(|error| VcsError::Serialize(error.to_string()))?;
++        push_actor_backbone_outbound(&self.state, uri, &bytes)
+     }
+ 
+     pub fn admits_same_channel(&self, other: &Self) -> bool {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs	2026-12-23 20:17:02
+@@ -69,6 +69,9 @@
+ 
+ /// 🏪️ Explicit OS application capabilities authored independently of snapshot encoding.
+ pub trait ArtifactStoreSnapshot {
++    /// 🗺️ Everything this snapshot stores outside itself, so that a host that keeps a copy of the document keeps those
++    /// blobs too; empty for a document that carries all of its content.
++    fn stored_references(&self) -> Vec<semio_os_spr::StoredReference> { Vec::new() }
+     fn paged_snapshot_birth_demand() -> Result<semio_framework_value::RetirementDemand, ValueError> where Self: Sized { Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "snapshot has no declared paged original receiver")) }
+     /// 🎈️ Bytes of memory the decoded snapshot takes per byte of its Pack, at most.
+     fn paged_snapshot_expansion() -> usize where Self: Sized { 4 }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs	2026-12-23 20:17:02
+@@ -106,6 +106,8 @@
+     /// `encode_document_pack_bytes` framing) — what gets persisted for a child and handed back to
+     /// `ChildStoreFactory::open` on reload. The full history, not just the current content.
+     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError>;
++    /// 🗺️ What this member's current snapshot stores outside itself.
++    fn stored_references(&self) -> Vec<semio_os_spr::StoredReference>;
+     /// 🔎️ This member's current content decoded as JSON.
+     async fn document_json(&self) -> Result<String, VcsError>;
+     /// 🪼️ Merges the event log of `envelope_pack` — another writer's persisted copy of THIS member — into it
+@@ -260,6 +262,10 @@
+         self.snapshot_json()
+     }
+ 
++    fn stored_references(&self) -> Vec<semio_os_spr::StoredReference> {
++        semio_os_store_text_io::ArtifactStoreSnapshot::stored_references(self.snapshot_ref())
++    }
++
+     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
+         let files = self.snapshot_pack().await?;
+         Ok(encode_document_pack_bytes(&files.pack, &files.spr).await)
+@@ -344,6 +350,10 @@
+         match *self {}
+     }
+ 
++    fn stored_references(&self) -> Vec<semio_os_spr::StoredReference> {
++        match *self {}
++    }
++
+     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
+         match *self {}
+     }
+@@ -412,6 +422,9 @@
+             }
+             async fn document_json(&self) -> Result<String, $crate::os_store::VcsError> {
+                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::document_json(m.as_ref()).await),+ }
++            }
++            fn stored_references(&self) -> Vec<$crate::os_spr::StoredReference> {
++                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::stored_references(m.as_ref())),+ }
+             }
+             async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
+                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::envelope_pack_bytes(m.as_ref()).await),+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts	2026-12-23 20:17:02
+@@ -197,9 +197,10 @@
+       runtimeKey, clientInstanceId: entry.clientInstanceId, scope: entry.scope ?? null, current,
+       send: message => {
+         if (!current() || backboneWorkerRef.current !== worker) return;
+-        if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
++        const kind = documentBackboneEffectV1(message);
++        if (kind === "remote-ingest-receipt") return;
+         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
+-        void entry.persistence.published().catch(error => failDocumentBackbone(runtimeKey, entry, error));
++        if (kind === "mutations") void entry.persistence.published().catch(error => failDocumentBackbone(runtimeKey, entry, error));
+       },
+       merge: (conflicts, report) => { if (current()) applyRemoteMergeRef.current(conflicts, report); },
+       prepared: port => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🗃️instance-registry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🗃️instance-registry/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🗃️instance-registry/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🗃️instance-registry/🦀️.rs	2026-12-23 20:17:02
+@@ -262,6 +262,8 @@
+     pub uri: Option<String>,
+     pub channel: Option<store::os_store::backbone::ActorBackboneChannelOwner>,
+     pub atomic: store::os_store::backbone::atomic_transport::AtomicDocumentBackboneWork,
++    /// 🗺️ The document generation last looked at and the stored references last stated to the host.
++    pub announced: ((u64, u64), Vec<String>),
+ }
+ impl RuntimeDocumentBackboneBindingV1 {
+     pub fn state(&self) -> semio_plugin_actor_host::document_backbone_binding::DocumentBackboneBindingStateV1 {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs	2026-12-23 20:17:02
+@@ -363,12 +363,13 @@
+                         binding.generation = command.binding_generation;
+                         binding.uri = Some(command.uri.clone());
+                         binding.channel = Some(owner);
++                        binding.announced = Default::default();
+                         None
+                     }
+                 } else if !bindings.can_insert(command.instance_id) {
+                     Some(("plugin.document-backbone.binding-capacity", owner))
+                 } else {
+-                    bindings.insert_admitted(command.instance_id, RuntimeDocumentBackboneBindingV1 { generation: command.binding_generation, uri: Some(command.uri.clone()), channel: Some(owner), atomic: Default::default() });
++                    bindings.insert_admitted(command.instance_id, RuntimeDocumentBackboneBindingV1 { generation: command.binding_generation, uri: Some(command.uri.clone()), channel: Some(owner), atomic: Default::default(), announced: Default::default() });
+                     None
+                 }
+             };
+@@ -422,6 +423,27 @@
+         frames.push(protocol::encode_app_frame(&protocol::AppFrame::Conflicts { in_reply_to: None, conflicts: encode_wire_serialized(&conflicts) }).await);
+     }
+     Ok(DocumentBackboneTurnOutputV1 { instance_id, document_changed: !reports.is_empty(), frames, effects: document_backbone_effects(&owner, uri)? })
++}
++pub async fn plugin_announce_stored_references<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> Result<(), Fault> {
++    let bound: Vec<u32> = runtime.document_backbones.try_borrow().map_err(|_| plugin_internal_fault("document backbone binding authority is busy"))?.entries().filter(|(_, binding)| binding.channel.is_some()).map(|(instance, _)| instance).collect();
++    for instance_id in bound {
++        let Some((seen, stated)) = runtime.document_backbones.try_borrow().map_err(|_| plugin_internal_fault("document backbone binding authority is busy"))?.get(instance_id).map(|binding| binding.announced.clone()) else { continue };
++        let looked = with_instances_mut(runtime, |list| {
++            let instance = find_instance(list, instance_id)?;
++            let generation = instance.app.stored_reference_generation();
++            Ok((generation != seen).then(|| (generation, instance.app.stored_reference_lines())))
++        })
++        .await;
++        let Ok(Some((generation, lines))) = looked else { continue };
++        let mut bindings = runtime.document_backbones.try_borrow_mut().map_err(|_| plugin_internal_fault("document backbone binding authority is busy"))?;
++        let Some(binding) = bindings.get_mut(instance_id) else { continue };
++        if lines != stated {
++            let (Some(uri), Some(owner)) = (binding.uri.as_deref(), binding.channel.as_ref()) else { continue };
++            owner.push_outbound(uri, &store::os_store::backbone::BackboneMessage::StoredReferences { lines: lines.clone() }).map_err(|error| plugin_internal_fault(error.to_string()))?;
++        }
++        binding.announced = (generation, lines);
++    }
++    Ok(())
+ }
+ pub fn plugin_drain_document_backbones<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> Result<Vec<Effect>, Fault> {
+     let bindings = runtime.document_backbones.try_borrow().map_err(|_| plugin_internal_fault("document backbone binding authority is busy"))?;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	2026-12-23 20:17:02
+@@ -133,6 +133,7 @@
+     let reconcile_work = drive_turn_reconcile(&mut effects, cx)?;
+     let executors = drive_turn_executors(&mut effects);
+     let resumes_remain = drain_task_resumes(runtime, &mut effects, 64, identity, cx);
++    semio_plugin_runtime_ops::ops_document::plugin_announce_stored_references(runtime).await?;
+     effects.extend(semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime)?);
+     let document_load_work = document_load_work || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.original_source_total_grant())?;
+     let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending() }, &effects)?;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs	2026-12-23 20:17:02
+@@ -591,6 +591,14 @@
+     fn document_base_revision(&self) -> Result<u64, Fault> {
+         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "canonical document revision is unavailable for this app"))
+     }
++    /// 🔢️ Changes whenever the document or one of its members does.
++    fn stored_reference_generation(&self) -> (u64, u64) {
++        (0, 0)
++    }
++    /// 🗺️ Everything the document and its members store outside themselves, as canonical stored-reference lines.
++    fn stored_reference_lines(&self) -> Vec<String> {
++        Vec::new()
++    }
+     async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> {
+         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive reading is unavailable for this app"))
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-23 20:17:02
+@@ -1159,6 +1159,13 @@
+ 
+     async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> { self.child_composition.document_archive(&self.stores).await }
+ 
++    fn stored_reference_generation(&self) -> (u64, u64) { (self.stores.store.generation_now(), self.child_composition.child_content_generation) }
++
++    fn stored_reference_lines(&self) -> Vec<String> {
++        let parent = store::os_store::serialization::ArtifactStoreSnapshot::stored_references(self.stores.store.snapshot_ref());
++        protocol::StoredReference::lines(std::iter::once(parent).chain(self.child_composition.member_stored_references()))
++    }
++
+     async fn load_config_pack(&mut self, files: &ArtifactPackFiles) -> Result<(), Fault> {
+         let parsed: store::os_store::text_format::ParsedDocumentText<A::Config, A::ConfigMutation> = store::os_store::text_format::parse_document_pack(&files.pack, &files.spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| error.into_fault())?;
+         self.stores.config_store.reset(parsed.into_envelope()).await.map_err(|error| error.into_fault())?;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs	2026-12-23 20:17:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs	2026-12-23 20:17:02
+@@ -18,6 +18,11 @@
+ use semio_ui_contract::*;
+ 
+ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
++    /// 🗺️ What each child member stores outside itself.
++    pub fn member_stored_references(&self) -> impl Iterator<Item = Vec<protocol::StoredReference>> + '_ {
++        self.children.entries().map(|entry| entry.member.stored_references())
++    }
++
+     /// 🗃️ Prints the parent pack and the child members of one generation-fenced document archive export.
+     pub async fn document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {
+         let parent_generation = stores.store.generation_now();

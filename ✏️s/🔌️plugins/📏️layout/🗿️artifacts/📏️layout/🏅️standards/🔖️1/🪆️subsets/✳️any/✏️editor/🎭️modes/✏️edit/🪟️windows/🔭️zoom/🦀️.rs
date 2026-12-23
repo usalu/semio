@@ -6,7 +6,7 @@ use crate::modes::edit::windows::blueprint::config::LayoutWindowSet;
 use crate::modes::edit::windows::config_record::LayoutFraming;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_model::{LayoutBounds, LayoutCamera, Page};
-use crate::set_window_option::{SHOW_GUIDES, SHOW_INHERITED_FRAMES, SHOW_MARGINS};
+use crate::set_window_option::{SHOW_GUIDES, SHOW_INHERITED_FRAMES, SHOW_MARGINS, SHOW_RULERS, SNAPPING};
 use semio_plugin::Fault;
 use semio_plugin::{ActionDefinition, ActionKind};
 use semio_ui_locale::LocalizedLabel;
@@ -76,6 +76,8 @@ pub fn window_option_set(option: &str, enabled: bool) -> Result<LayoutWindowSet,
         SHOW_GUIDES => set.show_guides = Some(enabled),
         SHOW_MARGINS => set.show_margins = Some(enabled),
         SHOW_INHERITED_FRAMES => set.show_inherited_frames = Some(enabled),
+        SHOW_RULERS => set.show_rulers = Some(enabled),
+        SNAPPING => set.snapping = Some(enabled),
         _ => return Err(crate::faults::WINDOW_OPTION_UNKNOWN.fault()),
     }
     Ok(set)

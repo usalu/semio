@@ -423,6 +423,54 @@ function* trapezoids(frame: SectionFrame, tolerance: number, edges: readonly Sec
   return { triangles, inside };
 }
 
+/**
+ * 📏️ The separate pieces of an even-odd area whose contours do not cross, in the order of their outer contours: the loops
+ * of an outer contour and its holes, and the piece's width: the shorter side of the rectangle with its area and the length
+ * of its contours, or the root of its area where no rectangle has both.
+ */
+export function sectionPieces(loops: readonly (readonly SectionPoint2[])[]): { loops: number[]; width: number }[] {
+  const boxes = loops.map((ring) => ring.reduce<HatchBounds>(([left, top, right, bottom], [x, y]) => [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)], [Infinity, Infinity, -Infinity, -Infinity]));
+  const holds = (ring: number, [x, y]: SectionPoint2): boolean => {
+    const [left, top, right, bottom] = boxes[ring]!, points = loops[ring]!;
+    if (x < left || x > right || y < top || y > bottom) return false;
+    let inside = false;
+    for (let index = 0; index < points.length; index++) {
+      const a = points[index]!, b = points[(index + 1) % points.length]!;
+      if (a[1] > y !== b[1] > y && x < a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1])) inside = !inside;
+    }
+    return inside;
+  };
+  const around = loops.map((ring, index) => {
+    if (ring.length < 3) return [];
+    const probe: SectionPoint2 = [(ring[0]![0] + ring[1]![0]) / 2, (ring[0]![1] + ring[1]![1]) / 2];
+    return loops.map((_, other) => other).filter((other) => other !== index && holds(other, probe));
+  });
+  const members = new Map<number, number[]>();
+  loops.forEach((ring, index) => {
+    if (ring.length < 3) return;
+    const depth = around[index]!.length;
+    const outer = depth % 2 === 0 ? index : (around[index]!.find((other) => around[other]!.length + 1 === depth) ?? index);
+    const list = members.get(outer);
+    if (list) list.push(index);
+    else members.set(outer, [index]);
+  });
+  return [...members.entries()].sort(([a], [b]) => a - b).map(([outer, rings]) => {
+    let area = 0, length = 0;
+    for (const ring of rings) {
+      const points = loops[ring]!;
+      let twice = 0;
+      for (let index = 0; index < points.length; index++) {
+        const a = points[index]!, b = points[(index + 1) % points.length]!;
+        twice += a[0] * b[1] - b[0] * a[1];
+        length += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      }
+      area += (ring === outer ? 0.5 : -0.5) * Math.abs(twice);
+    }
+    const positive = Math.max(0, area), rest = length * length - 16 * positive;
+    return { loops: rings, width: rest >= 0 ? (length - Math.sqrt(rest)) / 4 : Math.sqrt(positive) };
+  });
+}
+
 /** 🗺️ The rectangle hatch lines are limited to: minimum x, minimum y, maximum x, maximum y. */
 export type HatchBounds = readonly [number, number, number, number];
 

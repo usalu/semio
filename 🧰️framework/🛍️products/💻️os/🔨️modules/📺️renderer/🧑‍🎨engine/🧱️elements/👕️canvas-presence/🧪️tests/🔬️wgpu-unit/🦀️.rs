@@ -135,3 +135,18 @@ fn every_peer_overlay_names_itself_in_both_tongues() {
         assert_eq!(peer_tool_chip(name, case["tool"].as_str().expect("tool")), case["chip"].as_str().expect("chip"));
     }
 }
+
+/// 🌍️ A world pointer published by one window lands on the same pixel when another window of the same camera paints it.
+#[test]
+fn a_world_pointer_and_camera_round_trip_through_the_presence_overlay() {
+    let camera = WorldPresenceCamera { position: [4.0, -6.0, 3.0], target: [0.0, 0.0, 0.0], up: [0.0, 0.0, 1.0], fov: 45.0 };
+    let bounds = Rect::new(10.0, 20.0, 400.0, 300.0);
+    let view = world_presence_view("w", bounds, camera, Some((110.0, 95.0)));
+    assert_eq!(view.space, WORLD_PRESENCE_SPACE);
+    let peer = PresencePeer { actor: "b".into(), label: Some("Bea".into()), presence_pack: None, connected_at_ms: 0, user_id: None, role: None, drag_ghost_json: None, interaction: None, color: Some(3), surface: None, views: vec![view], ui: None, tool_run: None, principal_kind: None, active_tool: None, history_edit: None, typing: Vec::new() };
+    let overlays = world_peer_overlays(std::slice::from_ref(&peer), "w", bounds, camera, "a", 0, "world/w");
+    assert_eq!(overlays.cursors.len(), 1);
+    assert!((overlays.cursors[0].at[0] - 110.0).abs() < 0.01 && (overlays.cursors[0].at[1] - 95.0).abs() < 0.01, "{:?}", overlays.cursors[0].at);
+    assert_eq!(overlays.cursors[0].viewport, [0.0; 4], "a camera at this window's own eye is not in front of it");
+    assert!(world_peer_overlays(&[peer], "w", bounds, camera, "b", 0, "world/w").cursors.is_empty(), "the local actor is never painted");
+}

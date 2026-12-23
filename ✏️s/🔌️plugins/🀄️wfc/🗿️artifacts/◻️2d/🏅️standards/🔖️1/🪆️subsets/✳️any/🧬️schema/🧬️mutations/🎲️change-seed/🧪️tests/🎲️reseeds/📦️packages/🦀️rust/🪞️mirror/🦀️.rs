@@ -179,8 +179,8 @@ pub mod standards {
                             #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/🔀️releases-a-pin-and-keeps-the-rest/🦀️.rs"]
                             pub mod tests_releases_a_pin_and_keeps_the_rest;
                             #[cfg(test)]
-                            #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/⛔️refuses-a-changed-layout/🦀️.rs"]
-                            pub mod tests_refuses_a_changed_layout;
+                            #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/⏭️skips-a-deleted-slot/🦀️.rs"]
+                            pub mod tests_skips_a_deleted_slot;
                         }
                         #[path = "."]
                         pub mod replace_content {
@@ -203,8 +203,8 @@ pub mod standards {
                             #[path = "../../../../../../🧱️set-slot-restrictions/🧪️tests/🧱️restricts-every-slot/🦀️.rs"]
                             pub mod tests_restricts_every_slot;
                             #[cfg(test)]
-                            #[path = "../../../../../../🧱️set-slot-restrictions/🧪️tests/⛔️refuses-a-changed-layout/🦀️.rs"]
-                            pub mod tests_refuses_a_changed_layout;
+                            #[path = "../../../../../../🧱️set-slot-restrictions/🧪️tests/⏭️skips-a-deleted-slot/🦀️.rs"]
+                            pub mod tests_skips_a_deleted_slot;
                         }
                         #[path = "."]
                         pub mod create_tile {

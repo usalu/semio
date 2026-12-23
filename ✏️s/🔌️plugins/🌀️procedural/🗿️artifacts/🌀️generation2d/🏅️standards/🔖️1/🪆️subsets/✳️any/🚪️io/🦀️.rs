@@ -64,7 +64,7 @@ pub mod derived_composition {
                     }
                 }
             }
-            Err(ComposeError { message: "Generation2dComposerComposition: no source in a known read dialect".into(), diagnostics: Vec::new() })
+            Err(ComposeError { message: "Generation2dComposerComposition: no source in a known read dialect / Generation2dComposerComposition: keine Quelle in einem bekannten Lesedialekt".into(), diagnostics: Vec::new() })
         }
     }
 }
@@ -104,7 +104,7 @@ pub mod io_registry {
                 IoPayload::Text(t) => Generation2dAnyBuilder::from_text(t).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?,
                 IoPayload::Binary(b) => Generation2dAnyBuilder::from_binary(b).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?,
             };
-            return builder.build().map_err(|diagnostics| ComposeError { message: "Generation2dComposer export: build() failed".into(), diagnostics });
+            return builder.build().map_err(|diagnostics| ComposeError { message: "Generation2dComposer export: build() failed / Generation2dComposer-Export: build() ist fehlgeschlagen".into(), diagnostics });
         }
         if let Some(source) = sources.iter().find(|s| s.dialect == GENERATION2D_JSON_BRIDGE_DIALECT) {
             let bytes: Vec<u8> = match &source.payload {
@@ -113,27 +113,31 @@ pub mod io_registry {
             };
             return crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() });
         }
-        Err(ComposeError { message: "Generation2dComposer export: no native or json-bridge source provided".into(), diagnostics: Vec::new() })
+        Err(ComposeError { message: "Generation2dComposer export: no native or json-bridge source provided / Generation2dComposer-Export: keine native oder JSON-Quelle vorhanden".into(), diagnostics: Vec::new() })
+    }
+
+    /// 🎁️ A composed file whose adjustments travel as warnings naming both languages.
+    fn composed(dialect: Dialect, noticed: semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed<Vec<u8>>) -> Result<ComposedArtifact, ComposeError> {
+        let diagnostics = noticed.notices.into_iter().map(|notice| semio_framework_diagnostic::Diagnostic { code: notice.code, severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: format!("{} / {}", notice.text.en, notice.text.de), expected: None, scope: Default::default() }).collect();
+        Ok(ComposedArtifact { dialect, payload: IoPayload::Binary(noticed.value), diagnostics, confidence: semio_plugin::io::Confidence::Medium })
     }
 
     const EXPORT_SVG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.svg", standard: StandardId("1.1"), subset: SubsetId("*") };
     fn compose_export_svg(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::svg::v1_1::any::serialize_bytes(&snapshot);
+            let noticed = crate::export::serializers::artifacts::svg::v1_1::any::serialize_noticed(&snapshot);
             snapshot.retire_cold();
-            let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_SVG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+            composed(EXPORT_SVG_DIALECT, noticed.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?)
         })
     }
     const EXPORT_PNG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.png", standard: StandardId("1.2"), subset: SubsetId("*") };
     fn compose_export_png(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::png::v1_2::any::serialize_bytes(&snapshot);
+            let noticed = crate::export::serializers::artifacts::png::v1_2::any::serialize_noticed(&snapshot);
             snapshot.retire_cold();
-            let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_PNG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+            composed(EXPORT_PNG_DIALECT, noticed.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?)
         })
     }
     const EXPORT_JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
@@ -154,10 +158,19 @@ pub mod io_registry {
     fn compose_export_dxf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::dxf::v_r12::any::serialize_bytes(&snapshot);
+            let noticed = crate::export::serializers::artifacts::dxf::v_r12::any::serialize_noticed(&snapshot);
+            snapshot.retire_cold();
+            composed(EXPORT_DXF_DIALECT, noticed.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?)
+        })
+    }
+    const EXPORT_TXT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources).await?;
+            let bytes = crate::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot);
             snapshot.retire_cold();
             let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_DXF_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+            Ok(ComposedArtifact { dialect: EXPORT_TXT_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
     //#endregion 🔖️ExportEntries
@@ -171,6 +184,7 @@ pub mod io_registry {
                     ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_png },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_json },
                     ComposerEntry { writes: EXPORT_DXF_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_dxf },
+                    ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[GENERATION2D_DIALECT], compose: compose_export_txt },
                 ]
             })
             .as_slice()
@@ -179,134 +193,101 @@ pub mod io_registry {
 //#endregion 🚪️IoRegistry
 
 //#region 🖍️EvaluatedDrawing
-/// 🖍️ Flattened drawing scenes (the flow drawing kernel's `render_scene_json`: `nodes` of
-/// `{transform, node, fill, stroke, opacity}` with rect/ellipse/circle/line/polygon/path/text nodes)
-/// as one drawing, every node's transform applied to its own geometry — the picture every page export
-/// writes. Text is placed at its baseline with the node's transform applied to the anchor only.
+/// 🖍️ Kernel scenes as one `s.stdio.semio` drawing — what the stdio drawing codecs write.
 pub fn semio_drawing_from_scenes(scenes_json: &[String]) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
-    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
-    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
-    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
-    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
-    use semio_s_artifact_stdio_semio_drawing::schema::geometry::{flatten_segments, transformed_segments};
-    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, DrawingTextFamily, PathSegment, SemioDrawingSnapshot};
-    let p = |x: f64, y: f64| SemioPoint2 { x, y };
-    let point = |value: &semio_framework_pack_json::Value| -> Option<SemioPoint2> {
-        let pair = value.as_array()?;
-        Some(p(pair.first()?.as_f64()?, pair.get(1)?.as_f64()?))
-    };
-    let number = |value: &semio_framework_pack_json::Value, key: &str| value.get(key).and_then(|v| v.as_f64());
-    let colour = |value: Option<&semio_framework_pack_json::Value>, opacity: f64| -> Option<SemioRgba> {
-        let channels = value?.as_array()?;
-        let at = |i: usize| channels.get(i).and_then(|c| c.as_f64()).unwrap_or(1.0) as f32;
-        Some(SemioRgba { r: at(0), g: at(1), b: at(2), a: at(3) * opacity as f32 })
-    };
-    let ellipse = |cx: f64, cy: f64, rx: f64, ry: f64| {
-        vec![
-            PathSegment::MoveTo { to: p(cx + rx, cy) },
-            PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: false, sweep: true, to: p(cx - rx, cy) },
-            PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: false, sweep: true, to: p(cx + rx, cy) },
-            PathSegment::Close,
-        ]
-    };
+    let mut page = crate::export::page::Page::default();
+    for scene_json in scenes_json {
+        page.push_scene(scene_json)?;
+    }
+    Ok(drawing_of_page(page)?.value)
+}
+
+/// 📄️ The page as one `s.stdio.semio` drawing, with every transform applied to path geometry and kept on text, and what
+/// had to be adjusted. Gradients, clips, fill rules, dashes, caps and joins stay in each node's style.
+pub fn drawing_of_page(page: crate::export::page::Page) -> Result<semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>, String> {
+    use crate::export::page::{ellipse_outline, PageFill, PageItem, PageShape, PageStroke};
+    use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioPoint3, SemioRgba, SemioTransform};
+    use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, DrawingLossCode, Noticed};
+    use semio_s_artifact_stdio_semio_drawing::schema::geometry::transformed_segments;
+    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawFillRule, DrawGradient, DrawGradientKind, DrawGradientStop, DrawLayer, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, SemioDrawingSnapshot};
+    let frame = page.frame()?;
+    let mut notices = page.notices;
+    let rgba = |[r, g, b, a]: [f64; 4], opacity: f64| SemioRgba { r: r as f32, g: g as f32, b: b as f32, a: (a * opacity) as f32 };
     let mut styles = Vec::new();
     let mut children = Vec::new();
-    for scene_json in scenes_json {
-        let scene = semio_framework_pack_json::parse(scene_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
-        if let Some(error) = scene.get("error") {
-            return Err(format!("the drawing kernel refused the scene: {error:?}"));
-        }
-        for item in scene.get("nodes").and_then(|n| n.as_array()).cloned().unwrap_or_default() {
-            let Some(node) = item.get("node") else { continue };
-            let matrix: Vec<f64> = item.get("transform").and_then(|t| t.as_array()).map(|t| t.iter().filter_map(|v| v.as_f64()).collect()).unwrap_or_default();
-            let matrix = if matrix.len() == 6 { [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]] } else { [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] };
-            let opacity = item.get("opacity").and_then(|o| o.as_f64()).unwrap_or(1.0);
-            let fill = item.get("fill").filter(|f| f.get("kind").and_then(|k| k.as_str()) == Some("solid")).and_then(|f| colour(f.get("color"), opacity));
-            let stroke = item.get("stroke").and_then(|s| colour(s.get("color"), opacity));
-            let stroke_width = item.get("stroke").and_then(|s| number(s, "width"));
-            let name = format!("node-{}", styles.len());
-            let kind = node.get("kind").and_then(|k| k.as_str()).unwrap_or_default();
-            let segments: Vec<PathSegment> = match kind {
-                "rect" => {
-                    let (x, y, w, h) = (number(node, "x").unwrap_or(0.0), number(node, "y").unwrap_or(0.0), number(node, "width").unwrap_or(0.0), number(node, "height").unwrap_or(0.0));
-                    vec![PathSegment::MoveTo { to: p(x, y) }, PathSegment::LineTo { to: p(x + w, y) }, PathSegment::LineTo { to: p(x + w, y + h) }, PathSegment::LineTo { to: p(x, y + h) }, PathSegment::Close]
+    for PageItem { transform: matrix, shape, fill, stroke, opacity, clip, evenodd } in page.items {
+        let name = format!("node-{}", styles.len());
+        let [a, b, c, d, e, f] = matrix;
+        let affine = DrawingTextAffine { a, b, c, d, e, f };
+        let text = matches!(shape, PageShape::Text { .. });
+        let baked = !text && matrix != [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+        let scale = if text { 1.0 } else { (a * d - b * c).abs().sqrt() };
+        let mut paint = DrawPaint::default();
+        let stops = |stops: Vec<(f64, [f64; 4])>| -> Vec<DrawGradientStop> { stops.into_iter().map(|(offset, color)| DrawGradientStop { offset, color: rgba(color, opacity) }).collect() };
+        let fill = match fill {
+            None => None,
+            Some(PageFill::Solid(color)) => Some(rgba(color, opacity)),
+            Some(PageFill::Linear { line: [x1, y1, x2, y2], stops: line_stops }) => {
+                paint.gradient = Some(DrawGradient { kind: DrawGradientKind::Linear, start: SemioPoint2 { x: x1, y: y1 }, end: SemioPoint2 { x: x2, y: y2 }, radius: 0.0, stops: stops(line_stops), transform: baked.then_some(affine) });
+                None
+            }
+            Some(PageFill::Radial { circle: [cx, cy, radius], stops: circle_stops }) => {
+                paint.gradient = Some(DrawGradient { kind: DrawGradientKind::Radial, start: SemioPoint2 { x: cx, y: cy }, end: SemioPoint2 { x: cx, y: cy }, radius, stops: stops(circle_stops), transform: baked.then_some(affine) });
+                None
+            }
+        };
+        let (stroke, stroke_width) = match stroke {
+            None => (None, None),
+            Some(PageStroke { color, width, cap, join, miter_limit, dash }) => {
+                let conformal = (a.hypot(b) - c.hypot(d)).abs() <= 1e-9 && (a * c + b * d).abs() <= 1e-9;
+                if !text && !conformal {
+                    note_loss(&mut notices, DrawingLossCode::StrokeUnevenScale, &name);
                 }
-                "ellipse" => ellipse(number(node, "cx").unwrap_or(0.0), number(node, "cy").unwrap_or(0.0), number(node, "rx").unwrap_or(0.0), number(node, "ry").unwrap_or(0.0)),
-                "circle" => {
-                    let r = number(node, "r").unwrap_or(0.0);
-                    ellipse(number(node, "cx").unwrap_or(0.0), number(node, "cy").unwrap_or(0.0), r, r)
-                }
-                "line" => vec![PathSegment::MoveTo { to: p(number(node, "x1").unwrap_or(0.0), number(node, "y1").unwrap_or(0.0)) }, PathSegment::LineTo { to: p(number(node, "x2").unwrap_or(0.0), number(node, "y2").unwrap_or(0.0)) }],
-                "polygon" => {
-                    let points: Vec<SemioPoint2> = node.get("points").and_then(|v| v.as_array()).map(|list| list.iter().filter_map(point).collect()).unwrap_or_default();
-                    points.iter().enumerate().map(|(i, q)| if i == 0 { PathSegment::MoveTo { to: *q } } else { PathSegment::LineTo { to: *q } }).chain((!points.is_empty()).then_some(PathSegment::Close)).collect()
-                }
-                "path" => node
-                    .get("segments")
-                    .and_then(|s| s.as_array())
-                    .map(|list| {
-                        list.iter()
-                            .filter_map(|segment| match segment.get("kind")?.as_str()? {
-                                "move" => Some(PathSegment::MoveTo { to: point(segment.get("to")?)? }),
-                                "line" => Some(PathSegment::LineTo { to: point(segment.get("to")?)? }),
-                                "quad" => Some(PathSegment::QuadTo { c: point(segment.get("ctrl")?)?, to: point(segment.get("to")?)? }),
-                                "cubic" => Some(PathSegment::CubicTo { c1: point(segment.get("ctrl1")?)?, c2: point(segment.get("ctrl2")?)?, to: point(segment.get("to")?)? }),
-                                "arc" => Some(PathSegment::ArcTo { rx: number(segment, "rx")?, ry: number(segment, "ry")?, x_rotation: number(segment, "rotation")?, large_arc: segment.get("largeArc")?.as_bool()?, sweep: segment.get("sweep")?.as_bool()?, to: point(segment.get("to")?)? }),
-                                "close" => Some(PathSegment::Close),
-                                _ => None,
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-                "text" => {
-                    let x = number(node, "x").ok_or("text x is missing")?;
-                    let y = number(node, "y").ok_or("text y is missing")?;
-                    let size = number(node, "size").filter(|size| *size > 0.0).ok_or("text size is invalid")?;
-                    let family = node.get("family").and_then(|value| value.as_str()).and_then(DrawingTextFamily::parse).ok_or("text family is unsupported")?;
-                    let content = node.get("content").and_then(|value| value.as_str()).ok_or("text content is missing")?;
-                    let metadata = DrawingSourceTextMetadata { family: Some(DrawingNamedFamily::new(family.as_str().into()).map_err(|error| error.to_string())?), size: Some(DrawingSourceTextSize::unitless(size).map_err(|error| error.to_string())?), transform: Some(DrawingTextAffine { a: matrix[0], b: matrix[1], c: matrix[2], d: matrix[3], e: matrix[4], f: matrix[5] }) };
-                    styles.push(DrawStyle { name: name.clone(), fill: fill.or(Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: opacity as f32 })), stroke, stroke_width, opacity: None });
-                    children.push(DrawNode::Text { value: content.to_string(), at: p(x, y), style: Some(name), metadata: Some(metadata) });
-                    continue;
-                }
-                _ => continue,
-            };
-            if segments.is_empty() {
+                paint.cap = match cap {
+                    "round" => Some(DrawLineCap::Round),
+                    "square" => Some(DrawLineCap::Square),
+                    _ => None,
+                };
+                paint.join = match join {
+                    "round" => Some(DrawLineJoin::Round),
+                    "bevel" => Some(DrawLineJoin::Bevel),
+                    _ => None,
+                };
+                paint.miter_limit = paint.join.is_none().then_some(miter_limit);
+                paint.dash = dash.into_iter().map(|length| length * scale).collect();
+                (Some(rgba(color, opacity)), Some(width * scale))
+            }
+        };
+        paint.fill_rule = (evenodd && !text).then_some(DrawFillRule::Evenodd);
+        if let Some(clip) = clip {
+            paint.clip = if baked { transformed_segments(&clip, &matrix) } else { clip };
+            if paint.clip.is_empty() {
                 continue;
             }
-            styles.push(DrawStyle { name: name.clone(), fill, stroke, stroke_width, opacity: None });
-            children.push(DrawNode::Path { segments: transformed_segments(&segments, &matrix), style: Some(name) });
         }
-    }
-    let mut extent = semio_s_artifact_procedural_2d_io_text::drawing_frame::DrawingExtent::default();
-    for node in &children {
-        match node {
-            DrawNode::Path { segments, .. } => {
-                for (points, _) in flatten_segments(segments, 1.0) {
-                    for point in points { extent.include(point)?; }
-                }
+        match shape {
+            PageShape::Ellipse { center, radii } => children.push(DrawNode::Path { segments: transformed_segments(&ellipse_outline(center, radii), &matrix), style: Some(name.clone()) }),
+            PageShape::Path(segments) => children.push(DrawNode::Path { segments: transformed_segments(&segments, &matrix), style: Some(name.clone()) }),
+            PageShape::Text { x, y, content, size, family } => {
+                let metadata = DrawingSourceTextMetadata { family: Some(DrawingNamedFamily::new(family.into()).map_err(|error| error.to_string())?), size: Some(DrawingSourceTextSize::unitless(size).map_err(|error| error.to_string())?), transform: Some(affine) };
+                children.push(DrawNode::Text { value: content, at: SemioPoint2 { x, y }, style: Some(name.clone()), metadata: Some(metadata) });
             }
-            DrawNode::Text { at, metadata, .. } => {
-                let point = metadata.as_ref().and_then(|metadata| metadata.transform).map_or([at.x, at.y], |m| [m.a * at.x + m.c * at.y + m.e, m.b * at.x + m.d * at.y + m.f]);
-                extent.include(point)?;
-            }
-            _ => {}
         }
+        styles.push(DrawStyle { name, fill, stroke, stroke_width, opacity: None, paint: (!paint.is_plain()).then_some(paint) });
     }
-    let frame = extent.frame()?;
     let shift = SemioTransform { translation: SemioPoint3 { x: frame.translation[0], y: frame.translation[1], z: 0.0 }, ..SemioTransform::identity() };
-    Ok(SemioDrawingSnapshot {
+    let value = SemioDrawingSnapshot {
         canvas: DrawCanvas { width: frame.canvas[0], height: frame.canvas[1], background: None },
         styles,
         layers: vec![DrawLayer { id: "generation".into(), name: "generation".into(), visible: true, root: DrawNode::Group { transform: shift, children } }],
         ..SemioDrawingSnapshot::default()
-    })
+    };
+    Ok(Noticed { value, notices })
 }
 
-/// 🖍️ The document's evaluated drawing: its flow program run through the preview evaluator and
-/// every drawing it delivers into an output widget (`output_drawing_handles`) flattened by the flow
-/// drawing kernel — the picture the editor's `drawing:out` port publishes.
-pub fn generation2d_drawing(snapshot: &semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
+/// 🖍️ The kernel scenes of the document's evaluated drawing: its flow program run through the preview evaluator and
+/// every drawing it delivers into an output widget (`output_drawing_handles`) flattened by the flow drawing kernel.
+pub fn generation2d_scenes(snapshot: &semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot) -> Result<Vec<String>, String> {
     let eval_json = semio_s_artifact_procedural_2d_model::with_host(&snapshot.host_snapshot, |host| host.evaluate_with_seeds(|_| {}))
         .map_err(|error| error.into_message())?
         .map_err(|error| error.to_string())?;
@@ -315,7 +296,12 @@ pub fn generation2d_drawing(snapshot: &semio_s_artifact_procedural_2d_model::sna
         return Err(message.into());
     }
     let handles = semio_s_artifact_procedural_2d_io_text::snapshot::output_drawing_handles(&snapshot.host_snapshot, &outputs);
-    semio_drawing_from_scenes(&handles.iter().map(|handle| semio_os_flow::render_scene_json(handle)).collect::<Vec<_>>())
+    Ok(handles.iter().map(|handle| semio_os_flow::render_scene_json(handle)).collect())
+}
+
+/// 🖼️ The document's evaluated drawing — the picture the editor's `drawing:out` port publishes.
+pub fn generation2d_drawing(snapshot: &semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
+    semio_drawing_from_scenes(&generation2d_scenes(snapshot)?)
 }
 
 //#endregion 🖍️EvaluatedDrawing
@@ -458,6 +444,8 @@ semio_plugin::derive_artifact_facets!(
 
 #[path = "."]
 pub mod import {
+    #[path = "📥️import/🖊️drawing/🦀️.rs"]
+    pub mod drawing;
     #[path = "."]
     pub mod deserializers {
         #[path = "."]
@@ -491,6 +479,10 @@ pub mod import {
 }
 #[path = "."]
 pub mod export {
+    #[path = "📤️export/📄️page/🦀️.rs"]
+    pub mod page;
+    #[path = "📤️export/🗂️formats/🦀️.rs"]
+    pub mod formats;
     #[path = "."]
     pub mod serializers {
         #[path = "."]

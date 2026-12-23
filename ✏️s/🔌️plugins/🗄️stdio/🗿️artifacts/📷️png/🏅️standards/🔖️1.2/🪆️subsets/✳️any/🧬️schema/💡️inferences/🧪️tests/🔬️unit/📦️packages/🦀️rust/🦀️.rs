@@ -18,7 +18,7 @@ pub use semio_s_artifact_stdio_png_mutations::{native_codec};
 pub use crate::editor::png::artifact_items_4::{artifact_kind};
 pub use crate::editor::png::artifact_items_6::{native_codecs};
 pub use crate::editor::png::artifact_items_7::{definition};
-pub use crate::editor::png::artifact_items_9::{assembly, declaration, pilot_languages};
+pub use crate::editor::png::artifact_items_9::{assembly, carrier_entries, declaration, pilot_languages, PngCarrier};
 pub use crate::editor::png::artifact_items_10::{contribution};
 pub use crate::editor::png::artifact_items_11::{PNG_DIALECT};
 pub use crate::editor::png::artifact_items_12::{register};

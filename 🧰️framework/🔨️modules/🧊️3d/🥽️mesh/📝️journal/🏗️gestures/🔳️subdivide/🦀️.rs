@@ -40,7 +40,7 @@ impl MeshOverlay<'_> {
                 pieces.extend((0..count).map(|index| vec![corners[index], corners[(index + 1) % count], centre]));
             } else {
                 let points: Vec<Vec3> = (0..count).map(point).collect();
-                for [a, b, c] in triangulate_polygon(&points) {
+                for [a, b, c] in triangulate_polygon(&points)? {
                     let ids = [corners[a], corners[b], corners[c]];
                     let centre = ids.iter().fold(Vec3::ZERO, |sum, vertex| sum.add(Vec3(soup.positions[*vertex as usize]))).scale(1.0 / 3.0);
                     let centre = self.push_vertex(centre.0);
@@ -62,7 +62,7 @@ impl MeshOverlay<'_> {
                 continue;
             }
             let points: Vec<Vec3> = corners.iter().map(|vertex| Vec3(soup.positions[*vertex as usize])).collect();
-            let pieces: Vec<Vec<u32>> = triangulate_polygon(&points).into_iter().map(|[a, b, c]| vec![corners[a], corners[b], corners[c]]).collect();
+            let pieces: Vec<Vec<u32>> = triangulate_polygon(&points)?.into_iter().map(|[a, b, c]| vec![corners[a], corners[b], corners[c]]).collect();
             self.replace_with_pieces(face as u32, pieces, soup.smooth[face])?;
         }
         self.finish(Orphans::Keep)

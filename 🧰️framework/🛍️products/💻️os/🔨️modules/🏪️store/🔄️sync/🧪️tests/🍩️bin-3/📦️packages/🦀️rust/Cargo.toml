@@ -1,0 +1,47 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-os-store-sync-tests-3"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Companion test bin 3 of the Store sync: native actor folder, payload, socket reactor and host close laws"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "os-store-sync-tests-3"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+blake3 = "1.8"
+semio-framework-async = { workspace = true, features = ["entrypoint"] }
+semio-framework-async-macros = { path = "../../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-framework-blob-folder = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+semio-framework-pixels-tiles = { path = "../../../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-directory = { path = "../../../../../../📇️directory/📦️packages/🦀️rust" }
+semio-os-directory-client = { path = "../../../../../../📇️directory/🔌️client/📦️packages/🦀️rust", features = ["testkit"] }
+semio-os-spr = { path = "../../../../../../📡️spr/📦️packages/🦀️rust" }
+semio-os-store-backbone = { path = "../../../../../🔗️backbone/📦️packages/🦀️rust" }
+semio-os-store-text-io = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
+semio-plugin-component-receipt = { path = "../../../../../../🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/📦️packages/🦀️rust" }
+serde_json = "1.0.140"
+tokio = { version = "1", default-features = false, features = ["macros", "net", "rt", "sync", "time"] }
+
+[target.'cfg(not(all(target_arch = "wasm32", target_env = "p2")))'.dependencies]
+semio-os-store-sync = { path = "../../../../📦️packages/🦀️rust", features = ["testing"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+futures = "0.3"
+semio-os-store-sync-native = { path = "../../../../🖥️native/📦️packages/🦀️rust", features = ["testing"] }
+tokio-tungstenite = "0.26"

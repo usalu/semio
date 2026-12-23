@@ -60,6 +60,7 @@ message CreateMesh {
   semio.framework.schema.artifact_reference.ArtifactRef target = 3;
   string mesh_workspace = 4;
   optional semio.s.lowpoly.lowpoly.artifact.LowpolyMeshState mesh_state = 5;
+  optional string base = 6;
 }
 
 message DeleteMesh {
@@ -75,36 +76,57 @@ message InsertPaintLayer {
 message RemovePaintLayer {
   string object_id = 1;
   uint64 index = 2;
+  optional string layer_id = 3;
+}
+
+message ReorderPaintLayer {
+  string object_id = 1;
+  uint64 index = 2;
+  uint64 new_index = 3;
+  optional string layer_id = 4;
+}
+
+message DuplicatePaintLayer {
+  string object_id = 1;
+  uint64 index = 2;
+  string new_name = 3;
+  optional string layer_id = 4;
+  optional string new_id = 5;
 }
 
 message RenamePaintLayer {
   string object_id = 1;
   uint64 index = 2;
   string new_name = 3;
+  optional string layer_id = 4;
 }
 
 message ChangePaintLayerVisible {
   string object_id = 1;
   uint64 index = 2;
   bool new_visible = 3;
+  optional string layer_id = 4;
 }
 
 message ChangePaintLayerOpacity {
   string object_id = 1;
   uint64 index = 2;
   float new_opacity = 3;
+  optional string layer_id = 4;
 }
 
 message ChangePaintLayerBlendMode {
   string object_id = 1;
   uint64 index = 2;
   string new_blend_mode = 3;
+  optional string layer_id = 4;
 }
 
 message EditPaintLayer {
   string object_id = 1;
   uint64 layer_index = 2;
   repeated PixelRun runs = 3;
+  optional string layer_id = 4;
 }
 
 message StrokePoint {
@@ -120,13 +142,18 @@ message ApplyPaintStroke {
   float radius = 5;
   float hardness = 6;
   float opacity = 7;
-  repeated StrokePoint points = 8;
+  float spacing = 8;
+  bool square = 9;
+  repeated StrokePoint points = 10;
+  optional string layer_id = 11;
+  bool surface = 12;
 }
 
 message MoveSelection {
   string object_id = 1;
   repeated uint32 vertex_ids = 2;
   repeated float offset = 3;
+  optional string topology = 4;
 }
 
 message RotateSelection {
@@ -135,6 +162,7 @@ message RotateSelection {
   repeated float pivot = 3;
   repeated float axis = 4;
   float angle = 5;
+  optional string topology = 6;
 }
 
 message ScaleSelection {
@@ -142,17 +170,44 @@ message ScaleSelection {
   repeated uint32 vertex_ids = 2;
   repeated float pivot = 3;
   repeated float factor = 4;
+  optional string topology = 5;
 }
 
-message LowpolyVertexPositionRow {
+message LowpolyVertexPosition {
   uint32 vertex = 1;
   repeated float position = 2;
 }
 
 message SetVertexPositions {
   string object_id = 1;
-  repeated LowpolyVertexPositionRow positions = 2;
+  repeated LowpolyVertexPosition positions = 2;
   repeated semio.s.lowpoly.lowpoly.artifact.LowpolyMeshAttribute channels = 3;
+  optional string topology = 4;
+}
+
+message CreateGroup {
+  uint64 index = 1;
+  semio.s.lowpoly.lowpoly.artifact.LowpolyGroup group = 2;
+}
+
+message DeleteGroup {
+  string id = 1;
+}
+
+message RenameGroup {
+  string id = 1;
+  string new_name = 2;
+}
+
+message ChangeGroupMembers {
+  string id = 1;
+  repeated string members = 2;
+}
+
+message SpliceMesh {
+  string object_id = 1;
+  semio.s.lowpoly.lowpoly.artifact.LowpolyMeshDelta delta = 2;
+  optional string base = 3;
 }
 
 // 🎛️ Dispatch envelope — exactly one payload set, matching the Rust `LowpolyMutation` enum's
@@ -181,5 +236,12 @@ message LowpolyMutation {
     RotateSelection rotate_selection = 20;
     ScaleSelection scale_selection = 21;
     SetVertexPositions set_vertex_positions = 22;
+    CreateGroup create_group = 24;
+    DeleteGroup delete_group = 25;
+    RenameGroup rename_group = 26;
+    ChangeGroupMembers change_group_members = 27;
+    ReorderPaintLayer reorder_paint_layer = 28;
+    DuplicatePaintLayer duplicate_paint_layer = 29;
+    SpliceMesh splice_mesh = 23;
   }
 }

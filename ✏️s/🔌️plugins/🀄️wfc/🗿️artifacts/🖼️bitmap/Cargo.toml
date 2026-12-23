@@ -93,6 +93,9 @@ path = "../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive
 [workspace.dependencies.semio-s-plugin-wfc-engine]
 path = "../../⚙️engine/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-semio-image]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/📦️packages/🦀️rust"
+
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]

@@ -156,7 +156,8 @@
                 "open",
                 "take",
                 "write",
-                "close"
+                "close",
+                "cancel"
               ]
             }
           }

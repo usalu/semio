@@ -330,6 +330,8 @@ fn pick_targets_are_listed_and_translated_as_the_fixture_says() {
 }
 '''
 
+edit(INSTANCE + '🖼️render/📦️packages/🦀️rust/Cargo.toml', 'semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }\n', 'semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }\nsemio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }\n')
+
 if problems:
     sys.exit('\n'.join(problems))
 for path, text in writes.items():

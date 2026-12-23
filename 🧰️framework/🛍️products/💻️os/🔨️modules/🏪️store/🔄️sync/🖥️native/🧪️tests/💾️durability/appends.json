@@ -1,0 +1,8 @@
+{
+  "document": "doc",
+  "schema": "note.v1",
+  "pack": "genesis",
+  "spr": "log",
+  "tails": ["+edit-1", "+edit-2", "+undo-1"],
+  "documentSizes": [10, 10000]
+}

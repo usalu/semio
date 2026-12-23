@@ -1,0 +1,21 @@
+{
+  "corners": [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+  "triangles": [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]],
+  "offsets": [[0, 0, 0], [0.0004, 0, 0], [0, -0.0003, 0], [0, 0, 0.0002], [-0.0002, 0.0002, 0]],
+  "collapsedTriangle": [[0, 0, 0], [0.0003, 0, 0], [1, 0, 0]],
+  "coarse": {"tolerance": 0.001, "vertices": 8, "edges": 18, "faces": 12, "volume": 1},
+  "fine": {"tolerance": 0.000001, "faces": 12},
+  "fin": {
+    "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, -1, 0]],
+    "triangles": [[0, 1, 2], [1, 0, 3], [0, 1, 4]],
+    "english": "no edge may bound more than two faces",
+    "german": "keine Kante darf mehr als zwei Flächen begrenzen"
+  },
+  "automatic": {"jitterScale": 0.001, "vertices": 8, "faces": 12, "volume": 1, "dropped": 1},
+  "protected": [
+    {"name": "a cube far smaller than 0.1 stays a cube", "tolerance": 0, "points": [[0, 0, 0], [0.01, 0, 0], [0.01, 0.01, 0], [0, 0.01, 0], [0, 0, 0.01], [0.01, 0, 0.01], [0.01, 0.01, 0.01], [0, 0.01, 0.01]], "triangles": [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]], "vertices": 8, "faces": 12, "unwelded": 0, "volume": 0.000001},
+    {"name": "two corners of one face are never merged", "tolerance": 0.001, "points": [[0, 0, 0], [0.0005, 0, 0], [0, 1, 0], [0, 0, 1]], "triangles": [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]], "vertices": 4, "faces": 4, "unwelded": 1, "volume": 0.00008333333333333333},
+    {"name": "a weld that would pinch two bodies is undone", "tolerance": 0.001, "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [-0.0005, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]], "triangles": [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3], [4, 5, 6], [4, 7, 5], [4, 6, 7], [5, 7, 6]], "vertices": 8, "faces": 8, "unwelded": 1, "volume": 0.33325}
+  ],
+  "export": {"boxes": [[1, 1, 1], [2, 1, 1]], "triangles": 24, "volume": 3}
+}

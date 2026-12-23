@@ -120,3 +120,98 @@ No fixture was changed. For the last two, `store-run.sh` adds a temporary print 
 - One ladder unit is not one host turn; a pass repeats units until the slice or grant ends. Only the Fold phase batches actions inside one step (up to 1,024). No grant change made.
 - Native `store_from_pair` uses the cold parse path, without this grant.
 - The load-units law now measures `oneItem` and `production` grants.
+
+## Head record, binding layer (step 1a; live only, parse-checked, not compiled)
+
+- `REC_HEAD` 0x46 (non-critical; the retained decoder skips it): `format | history hash | state hash | state`. The history hash is the chain hash a commit would carry at that point, so it covers every earlier byte.
+- `encode_history_sealed`, `HistoryAppender::append_head` (the append-only save), `history_head` → `Absent | Stale | Corrupt | Current(state)`, `SprWriter::pending_chain_hash`.
+- Law `a_history_head_is_current_only_for_the_exact_records_it_was_made_from`, rows in `🧫️fixtures/📇️head-record`.
+- Missing: the store's `state` encoding (snapshot, cursor, fold), writing it on save, opening from it with full replay as fallback, the property test, the TypeScript twin. The draft JSON schema under `🧬️schema/📇️head` describes that state.
+
+## Head snapshot, step 1 (live only)
+
+Written: (1) state = `position JSON (cursor, changes, checkpoints, alternatives) + snapshot pack` (`🚪️io/📝️text/📇️head`); (2) `ArtifactStore::snapshot_pack`, the codec-factory applies/replays and the plugin's `document_pack`/files save seal it; no head with an open transaction, a pending re-projection or any supersession; a head that cannot be made is left out; (3) `store_from_pair` opens by a current head (`parse_decoded_document_spr_headed`, `ArtifactStore::open_settled`): no fold, no replay; absent, stale, corrupt or unreadable: replay, log line only for corrupt/unreadable; (4) property test `opening_by_head_equals_opening_by_replay_for_random_histories`; (5) TypeScript reader `📜️history/📇️head/🟦️.ts`, its law 9/9 passed (`repo test-file`, @noble/hashes BLAKE3). Rust: parse-checked only; one `check` turn queued (`head-check.sh`).
+
+What an opening by head loads later: nothing. Every edit is still decoded at open (forwards, persisted inverses, metadata), so undo, redo, checkout and past reads work at their usual cost.
+
+Not covered:
+- The guest/plugin open (`RetainedPersistedDocumentHydration`) does not read the head yet; it skips the record. This is the path of the 40 s load.
+- Decoding per edit is not skipped (lazy history, the earlier "step 3").
+- A torn or appended tail leaves the head stale, so that open replays.
+- No Rust-written golden bytes shared with the TypeScript reader yet.
+- Callers printing from a bare envelope (no live store) write no head.
+
+## Head format revised: written at points, later events allowed
+
+- Payload: `1 | edits u64 LE | transitions u64 LE | binding | state hash | state`; binding = BLAKE3 over the chain hash after the last covered edit record, the covered transition payload hashes and every composition/conflict/viewer payload hash (`head_binding`).
+- `history_head` → `Current { state, edits, transitions, later_edits, later_transitions }`; `encode_history_sealed` takes a `HistorySeal`; `HistoryAppender::append_head`.
+- Store: new head after a transition or `HISTORY_HEAD_EVERY_EDITS` = 64 edits, else the kept one is re-emitted (`ArtifactStore::head`). Opening replays only later plain edits from the head snapshot; later transitions replay everything.
+- Not done: bytes-since-head trigger, forced head on close, size/time numbers (size is the snapshot pack, so it grows with the document).
+- TypeScript twin updated, 10/10.
+
+## Policy bound and guest hydration (live only, parse-checked)
+
+- `HISTORY_HEAD_MAXIMUM_LATER_EDITS = 4`; law: no saved pair leaves more than 4 edits and no transition to replay; `ArtifactStore::settled_snapshot_pack` leaves none (no close or idle caller wired yet). The measured two-input rule (replay cost per edit, encode cost) is not implemented; the constant stands until numbers exist.
+- `append_history_events_to_spr` now carries a current head over (it dropped it before).
+- Guest hydration: `open_from_head(HydrationHead)` and phase `SeedHead` replace the fold; the Store target replays only later edits on the head snapshot; law `hydration_by_head_equals_hydration_by_replay_for_fewer_units`.
+- Finding: the plugin document load hydrates to an *envelope*; its replay happens afterwards in the store replacement (`ArtifactStoreInitializationRuntime`, fold from genesis). So the guest gains only the fold until the replacement takes the head snapshot and pushes covered edits without folding them. The plugin does not read the head yet.
+- Decision A measurements (binding check, snapshot decode at 100 KB / 1 MB / 10 MB, genesis decode) not made.
+- Save paths: every `print_document_pack`/`spr` rewrites the whole file (plugin document/files/ops/config/draft, gateway probe documents, window config, codec factory); the folder actor's append helper re-encodes the whole log too. No production path uses `HistoryAppender::append_head`. Frequency in normal editing not measured. Undo cost case not measured: each transition makes a new head.
+
+## Whole load path by head (live only, parse-checked)
+
+- The load reads the head against the saved parent history bytes and decodes its snapshot (one step each, `verified_history_head`), offers the position to hydration and the snapshot to the store replacement. `ArtifactStoreReplayInitializer::open_from_head` starts from that snapshot and commits covered edits without folding them; other initializer authorities ignore the offer and fold. Members of a composed document still replay.
+- Law `a_saved_pair_loads_by_its_head_as_it_loads_by_replay` (4 and 500 edits, plugin part-3). Its unit bound is expected to fail at 500: every edit is still decoded.
+- `settled_snapshot_pack` has no caller: the gateway persists only inside each command, before the acknowledgement, and no clean-close or idle persistence point was found. It needs that point first.
+- Transitions after the head still force a full replay (kept; numbers to follow the check).
+
+## Paths that write a whole document on an edit (for append-only saving)
+
+Bytes per edit for a document whose snapshot is about 1 MB: estimated from the format, not measured. Pack (genesis, about its size) + history (all edits) + head (the snapshot, about 1 MB, re-emitted even when kept).
+
+| Path | Writes per edit |
+| --- | --- |
+| gateway probe command with a folder: `commit_probe_command` (`🌉️mcp/🏠️workspace/🛂️gateway-backend/🔬️probe-documents/🦀️.rs`), before the ack; it also prints a baseline pair first | pack + about 1 MB head + all history, written once; encoded twice |
+| folder actor: `append_history_events_to_spr` (`🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs`) | decodes and re-encodes the whole log; head carried over, about 1 MB + all history |
+| plugin `document_pack`, `files`, config and draft state parts (`🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs`), window config (`🪟️window/🎚️config/🗄️store-owners`) | full print whenever the host asks |
+| codec factory apply and ledger replay (`🏪️store/📦️codec/🏭️factory`) | full print per apply |
+
+No production path calls `HistoryAppender::append_head`.
+
+## Step 3 design: edits decoded on first use (not written)
+
+- The history codec already keeps operations as raw payload bytes (`HistoryEdit.ops` / `inverse`); the typed decode happens in the store (`parse_decoded_document_spr_headed`, hydration `DecodeForward`/`DecodeInverse`/`DecodeMetadata`). So opening keeps the `HistoryEdit` records and only builds the index.
+- `Edit<Mutation>.forwards` / `inverse` become one cell: `Raw(Vec<OpPayload>) | Decoded(Vec<Mutation>)`. Id, actor, line, verb, timestamps, operation count and mutation ids stay outside it (history listing, cursor, undo targets, revision).
+- Access is fallible: `edit.forwards()? -> &[Mutation]`, error `HistoryEditDecodeError { edit_id, operation }`. No accessor returns an empty list for a failed decode. Printing writes `Raw` cells back unchanged, so a save never shortens a history.
+- Dropping: a decoded cell may return to `Raw` while it still holds its bytes (inverses rebased by a supersession are kept decoded).
+- Order of work, compiler-driven: (1) the cell type and accessor in `🌿️vcs`, fix every use the compiler names (about 270 `vcs.edits` uses in about 70 files); (2) parse and hydration leave cells `Raw` for edits a head covers; (3) revision: the accumulator hashes payload bytes, which must equal today's digest of the typed operations, or the head must carry the revision; (4) law: decoded-edit count after open, typed error on a corrupted payload with a valid hash, undo/redo/checkout/past read equality.
+- Open point to settle in (3) before code: whether the head must carry the revision chain. That would change the head state.
+
+## Members that still replay
+
+Editor kinds with owned members (`genesis_child_pack`): writer, equation, flow, gismap, presentation, sequence, program, process3d, wires, forms, cad, din18599, playbook, procedure, rewriting, jack, dag, puzzle 5d, curation. Member saves already carry a head (`envelope_pack_bytes` uses `snapshot_pack`). Missing: the member open reads neither the head nor its snapshot; `open_from_head` has to be called where each member hydration or initializer is made.
+
+## Format revision 2 and requests of the performance agent (live only, parse-checked; TypeScript law 10/10)
+
+- State: `through u64 | revision [32] | position length | position JSON (except, then, redo, checkpoint, alternative, ledgers) | snapshot`. A linear history's head is as large at 10,000 edits as at 10 (law). The revision is stored; no opening compares it yet.
+- `history_head_tail(spr, next)` appends next's head re-bound; `compacted_history(spr)` rewrites once heads outweigh the edit records plus two heads (law over 40 appends). The interval does not yet grow with the snapshot size: replay cost per edit is unmeasured, so the 4-edit constant decides alone.
+- `history_tail(spr, next)`, `text_format::print_history_records_from(envelope, edits, transitions)` for append-only saving.
+
+## Sliced snapshot coder (B): stopped at the coordinator's condition, no code written
+
+Exists: `ResumableDocumentEncoder` (`🎒️pack/🌱️value/⏳️resumable-document`): `RecordValue` + `RecordSpec` to bytes in bounded steps, unused outside its tests. Does not exist: a resumable decoder.
+Does not exist through a derive: each artifact implements `ArtifactPack` by hand and converts snapshot to record and back by hand (counts in `✏️s`: 220 `ArtifactPack` impls, 96 of them in snapshot folders; 290 `from_snapshot`/`into_snapshot` functions). Those conversions are one unbounded step each, in both directions, and no framework code can slice them.
+
+## Coder B stopped; decisions (coordinator)
+
+None of the options now; no artifact changes before the wave. Options: (1) slice record ↔ bytes only (change the 80 implementations that share the encoder call); (2) slice the conversions too, in every artifact; (3) head snapshot through the derived value conversion (does not help genesis, conversion stays one step). Counts in `✏️s`: 96 snapshot `ArtifactPack` impls, 220 impls in all, 290 `from_snapshot`/`into_snapshot` functions, 80 on the shared encoder.
+
+Owed after a green check, measured in the guest at 100 KB, 1 MB, 10 MB, each alone: snapshot→record, record→bytes, bytes→record, record→snapshot.
+
+The head decode at opening is its own load phase `DecodeHead` (before the document is open; a cancel takes effect on the turn after it).
+
+## Members open by their head (handed to the integrator, not compiled, not in live)
+
+- `members-apply.py` (source: `scratch-members/`): member open reads and verifies the head of the member's saved bytes, decodes its snapshot and offers both to its hydration, which replays only later edits. Law `members_of_a_saved_document_open_by_their_heads` (part-3): 3 and 50 edits, one undone; by head, with one unreadable head, by replay. Red without the change: the unit ordering `headed < damaged < replayed`. The state equalities only guard against breaking.
+- Not asserted: units independent of the edit count (every edit is still decoded at open).
+- Derived inverses: law and design only (`scratch-inverse/`); own build turns from tomorrow.

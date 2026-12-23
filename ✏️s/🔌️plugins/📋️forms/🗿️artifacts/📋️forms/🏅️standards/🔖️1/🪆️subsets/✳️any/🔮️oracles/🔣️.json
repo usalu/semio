@@ -50,6 +50,33 @@
       }
     },
     {
+      "id": "forms-collection-edits-json-patch",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "fast-json-patch",
+      "version": "3.1.1",
+      "source": {
+        "repository": "https://github.com/Starcounter-Jack/JSON-Patch",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "fast-json-patch",
+        "implementation": "RFC 6902 JSON Patch",
+        "version": "3.1.1"
+      },
+      "capabilities": [
+        "forms-1-mutate"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "rationale": "One applied vector per `forms-1-mutate` kind in `🧪️tests/🧫️fixtures/🧬️mutations/🔧collection-edits`. `🧬️schema/🧬️mutations/🧪️tests/🔧collection-edits` derives each after-document with fast-json-patch and admits each event with Ajv; the Rust law `collection_edits_match_the_third_party_patched_vectors` applies and inverts the same events."
+    },
+    {
       "id": "forms-response-json-patch",
       "kind": "third-party-library",
       "ecosystem": "javascript",

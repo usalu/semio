@@ -3,7 +3,7 @@
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::{ActionArgDef,ActionArgOption,ActionDefinition,ActionKind,ArtifactKindSpec,Editor,GranularityDefinition,HierarchyProvider,HoverSpec,InteractionDefinition,InteractionRef,MediaClass,MediaForm,MediaType,MergeMode,OsMediaCapability,SelectionMethod,SelectionMode,SelectionSpec};
 use semio_ui_locale::LocalizedLabel;
-use semio_s_artifact_layout_layout_editor_commands::{cards,import_file,LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
+use semio_s_artifact_layout_layout_editor_commands::{align_selection,arrange_page,cards,flag_selection,import_file,nudge_selection,order_selection,zoom_view,LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint,preview};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT;
@@ -35,13 +35,64 @@ fn frame_search_phrases() -> Vec<String> {
         .collect()
 }
 
+/// 🎚️ One select argument over `(value, en, de)` rows, preset to the first.
+fn choice<'a>(id: &str, en: &str, de: &str, rows: impl IntoIterator<Item = (&'a str, &'a str, &'a str)>) -> ActionArgDef {
+    let rows: Vec<_> = rows.into_iter().collect();
+    let first = rows.first().map_or("", |row| row.0);
+    ActionArgDef::select(id, LocalizedLabel::native(en, de), rows.into_iter().map(|(value, en, de)| ActionArgOption::new(value, LocalizedLabel::native(en, de))).collect()).default_value(&first)
+}
+
+/// 🧺️ The palette commands on the selection and on pages, with their labels, arguments, descriptions and chords.
+fn with_arrangements(editor: semio_plugin::EditorBuilder) -> semio_plugin::EditorBuilder {
+    let commands = [
+        ("nudgeSelection", "Nudge Selection", "Auswahl anstossen", "selection", "Moves the selected frames by one page unit, or ten, in one direction.", "Verschiebt die ausgewählten Rahmen um eine oder zehn Seiteneinheiten in eine Richtung.", vec![choice("direction", "Direction", "Richtung", nudge_selection::DIRECTIONS.map(|row| (row.0, row.1, row.2))), ActionArgDef::toggle("large", LocalizedLabel::native("Ten units", "Zehn Einheiten")).default_value(&false)]),
+        ("duplicateSelection", "Duplicate Selection", "Auswahl duplizieren", "selection", "Copies the selected frames beside themselves and selects the copies.", "Kopiert die ausgewählten Rahmen neben sich und wählt die Kopien aus.", vec![]),
+        ("alignSelection", "Align Selection", "Auswahl ausrichten", "selection", "Aligns the selected frames to each other, or one frame to its page.", "Richtet die ausgewählten Rahmen aneinander aus, oder einen Rahmen an seiner Seite.", vec![choice("edge", "Alignment", "Ausrichtung", align_selection::EDGES)]),
+        ("distributeSelection", "Distribute Selection", "Auswahl verteilen", "selection", "Spaces three or more selected frames evenly.", "Verteilt drei oder mehr ausgewählte Rahmen gleichmässig.", vec![choice("axis", "Direction", "Richtung", align_selection::AXES)]),
+        ("orderSelection", "Arrange Stacking", "Reihenfolge ändern", "selection", "Moves the selected frames forward or backward in the paint order.", "Schiebt die ausgewählten Rahmen in der Zeichenreihenfolge nach vorne oder hinten.", vec![choice("to", "Position", "Position", order_selection::ORDERS.map(|row| (row.0, row.1, row.2)))]),
+        ("flagSelection", "Lock or Hide Selection", "Auswahl sperren oder ausblenden", "selection", "Locks, unlocks, hides or shows the selected frames.", "Sperrt, entsperrt, blendet ausgewählte Rahmen aus oder ein.", vec![choice("flag", "Change", "Änderung", flag_selection::FLAGS.map(|row| (row.0, row.1, row.2)))]),
+        ("arrangePage", "Arrange Page", "Seite anordnen", "document", "Duplicates, deletes or moves the shown page.", "Dupliziert, löscht oder verschiebt die angezeigte Seite.", vec![choice("operation", "Operation", "Vorgang", arrange_page::PAGE_OPERATIONS.map(|row| (row.0, row.1, row.2)))]),
+    ];
+    let editor = [("selectNextFrame", "Select Next Frame", "Nächsten Rahmen auswählen", "Selects the next frame of the shown page in reading order.", "Wählt den nächsten Rahmen der angezeigten Seite in Lesereihenfolge aus."), ("selectPreviousFrame", "Select Previous Frame", "Vorherigen Rahmen auswählen", "Selects the previous frame of the shown page in reading order.", "Wählt den vorherigen Rahmen der angezeigten Seite in Lesereihenfolge aus.")].into_iter().fold(editor, |editor, (id, en, de, en_about, de_about)| {
+        editor.command(semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "selection", ActionKind::View)).action_describe(id, LocalizedLabel::native(en_about, de_about)).action_interactive_job(id, InteractiveJobClassification::Migrated)
+    });
+    let editor = commands.into_iter().fold(editor, |editor, (id, en, de, category, en_about, de_about, args)| {
+        let command = semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), category, ActionKind::Mutation);
+        let command = if id == "duplicateSelection" { command.with_keys("mod+d") } else { command };
+        editor.command(command).command_args(id, args).action_describe(id, LocalizedLabel::native(en_about, de_about)).action_interactive_job(id, InteractiveJobClassification::Migrated)
+    });
+    let editor = nudge_selection::DIRECTIONS.iter().fold(editor, |editor, (direction, .., key)| {
+        [(false, (*key).to_string()), (true, format!("shift+{key}"))].into_iter().fold(editor, |editor, (large, keys)| editor.keybinding_with_args(keys, "nudgeSelection", semio_framework::dsl_value!({ "direction": direction.to_string(), "large": large })))
+    });
+    let editor = order_selection::ORDERS.iter().fold(editor, |editor, (to, .., keys)| editor.keybinding_with_args(*keys, "orderSelection", semio_framework::dsl_value!({ "to": to.to_string() })));
+    with_text_editing(editor)
+}
+
+/// 🔤️ On-canvas text editing: what the canvas and its text field send, the Enter chord and the style of the selected text.
+fn with_text_editing(editor: semio_plugin::EditorBuilder) -> semio_plugin::EditorBuilder {
+    let inputs = [("canvasDoubleClick", "Canvas Double Click", "Leinwand-Doppelklick", ActionKind::View), ("textEditInput", "Type Text", "Text tippen", ActionKind::Mutation), ("textEditCommit", "Finish Text Editing", "Textbearbeitung beenden", ActionKind::Mutation), ("textEditCancel", "Cancel Text Editing", "Textbearbeitung abbrechen", ActionKind::View)];
+    let editor = inputs.into_iter().fold(editor, |editor, (id, en, de, kind)| {
+        editor.action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new(id, LocalizedLabel::native(en, de), kind, "text-cursor") }).action_audience(id, semio_plugin::CapabilityAudience::Input).action_interactive_job(id, InteractiveJobClassification::Migrated)
+    });
+    let commands = [
+        ("editText", "Edit Text", "Text bearbeiten", ActionKind::View, "Types into the selected text frame on the canvas.", "Schreibt auf der Leinwand in den ausgewählten Textrahmen.", vec![]),
+        ("styleTextSelection", "Style Selected Text", "Markierten Text formatieren", ActionKind::Mutation, "Sets the text last selected on the canvas in a character style.", "Setzt den zuletzt auf der Leinwand markierten Text in ein Zeichenformat.", vec![ActionArgDef::text("styleId", LocalizedLabel::native("Character style", "Zeichenformat"))]),
+    ];
+    commands.into_iter().fold(editor, |editor, (id, en, de, kind, en_about, de_about, args)| {
+        let command = semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "selection", kind);
+        let command = if id == "editText" { command.with_keys("enter") } else { command };
+        editor.command(command).command_args(id, args).action_describe(id, LocalizedLabel::native(en_about, de_about)).action_interactive_job(id, InteractiveJobClassification::Migrated)
+    })
+}
+
 //#region 🔖️Manifest
 /// 🧲️ Blueprint gesture actions update one window. Transform commands commit geometry to the shared document.
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
 /// Only the leaf action/keybinding declarations (which have no dedicated `_def` passthrough) are written
 /// out inline.
 pub fn create_layout_app() -> semio_plugin::AppDefinition {
-    Editor::builder(semio_s_artifact_layout_layout_model::LAYOUT_DIALECT)
+    let [zoom_in, zoom_out, zoom_actual] = zoom_view::definitions();
+    let editor = Editor::builder(semio_s_artifact_layout_layout_model::LAYOUT_DIALECT)
             .artifact_kind(ArtifactKindSpec {
                 id: "2d.layout".into(),
                 label: LocalizedLabel::native("Layout", "Layout"),
@@ -79,6 +130,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::text("pageId", LocalizedLabel::native("Page", "Seite")),
             ])
             .shell_command("pickImage", LocalizedLabel::native("Place Image", "Bild platzieren"), "document")
+            .shell_command("pickImportFile", LocalizedLabel::native("Import File…", "Datei importieren…"), "transfer")
             .shell_command("exportPng", LocalizedLabel::native("Export Png", "Png exportieren"), "transfer")
             .shell_command("exportSvg", LocalizedLabel::native("Export Svg", "Svg exportieren"), "transfer")
             .shell_command("exportPdf", LocalizedLabel::native("Export Pdf", "Pdf exportieren"), "transfer")
@@ -103,6 +155,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_with(layout_internal_action("canvasDragLeave", LocalizedLabel::native("Canvas Drag Leave", "Ziehen verlässt Leinwand"), ActionKind::View))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
             .action_describe("pickImage", LocalizedLabel::native("Opens the image file picker in the running app and places the chosen file in the layout; takes no arguments and needs a person to choose the file.", "Öffnet die Bilddateiauswahl in der laufenden App und platziert die gewählte Datei im Layout; braucht keine Argumente, die Datei muss eine Person auswählen."))
+            .action_describe("pickImportFile", LocalizedLabel::native("Opens the file picker: a layout, package or IDML file replaces the document, PDF and STEP add pages, DXF, DWG and pictures are placed on the page. A person has to choose the file.", "Öffnet die Dateiauswahl: Layout-, Paket- oder IDML-Datei ersetzt das Dokument, PDF und STEP fügen Seiten hinzu, DXF, DWG und Bilder werden auf der Seite platziert. Die Datei muss eine Person auswählen."))
             .action_describe("addPage", LocalizedLabel::native("Appends a new page to the layout document.", "Fügt dem Layoutdokument eine neue Seite hinzu."))
             .action_use_when("addPage", vec!["add a page".into(), "new page in the layout".into()])
             .action_describe("addFrame", LocalizedLabel::native("Places a new frame on a page — the box that holds an image, a text block or a nested artifact.", "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."))
@@ -127,8 +180,8 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_destructive("exportPackage")
             .action_destructive("exportStep")
             .action_destructive("exportIdml")
-            .action_describe("exportDxf", LocalizedLabel::native("Exports the page geometry as DXF; fills, colours and images are not carried.", "Exportiert die Seitengeometrie als DXF; Füllungen, Farben und Bilder entfallen."))
-            .action_describe("exportDwg", LocalizedLabel::native("Exports the page geometry as DWG; fills, colours and images are not carried.", "Exportiert die Seitengeometrie als DWG; Füllungen, Farben und Bilder entfallen."))
+            .action_describe("exportDxf", LocalizedLabel::native("Exports all pages side by side as DXF: outlines, text and solid fills in the nearest AutoCAD colours; images and transparency are not carried.", "Exportiert alle Seiten nebeneinander als DXF: Umrisse, Text und Vollfüllungen in den nächstliegenden AutoCAD-Farben; Bilder und Transparenz entfallen."))
+            .action_describe("exportDwg", LocalizedLabel::native("Exports all pages side by side as DWG: coloured outlines, text and fills as faces that show in shaded views; images and transparency are not carried.", "Exportiert alle Seiten nebeneinander als DWG: farbige Umrisse, Text und Füllungen als Flächen, die in schattierten Ansichten sichtbar sind; Bilder und Transparenz entfallen."))
             .action_describe("exportPackage", LocalizedLabel::native("Bundles the layout and every asset it references into one downloadable package.", "Bündelt das Layout und alle referenzierten Assets in ein herunterladbares Paket."))
             .action_describe("setActivePage", LocalizedLabel::native("Brings one page of the layout into view.", "Holt eine Seite des Layouts in die Ansicht."))
             .action_describe("focusPreflightIssue", LocalizedLabel::native("Selects the frame of one reported preflight issue and frames it in every Blueprint window.", "Wählt den Rahmen eines gemeldeten Preflight-Problems aus und zeigt ihn in jedem Blueprint-Fenster."))
@@ -153,6 +206,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("exportDwg", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportPackage", InteractiveJobClassification::Migrated)
             .action_interactive_job("pickImage", InteractiveJobClassification::Migrated)
+            .action_interactive_job("pickImportFile", InteractiveJobClassification::Migrated)
             .action_interactive_job("addFrame", InteractiveJobClassification::Migrated)
             .action_interactive_job("addPage", InteractiveJobClassification::Migrated)
             .action_interactive_job("patchPage", InteractiveJobClassification::Migrated)
@@ -206,13 +260,23 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setWindowOption", InteractiveJobClassification::Migrated)
             .action_describe("setTransformHandle", LocalizedLabel::native("Arms or disarms one handle of the Transform tool's gumball (move axes, rotate, scale axes or uniform scale) for every window.", "Schaltet einen Griff des Transformieren-Werkzeugs (Verschiebeachsen, Drehen, Skalierachsen oder gleichmäßiges Skalieren) für alle Fenster ein oder aus."))
             .action_interactive_job("setTransformHandle", InteractiveJobClassification::Migrated)
+            .action_with(zoom_in)
+            .action_with(zoom_out)
+            .action_with(zoom_actual)
+            .action_describe("zoomIn", LocalizedLabel::native("Zooms the window in about its centre.", "Vergrössert das Fenster um seine Mitte."))
+            .action_describe("zoomOut", LocalizedLabel::native("Zooms the window out about its centre.", "Verkleinert das Fenster um seine Mitte."))
+            .action_describe("zoomActual", LocalizedLabel::native("Shows the window at 100 % about its centre.", "Zeigt das Fenster mit 100 % um seine Mitte."))
+            .action_interactive_job("zoomIn", InteractiveJobClassification::Migrated)
+            .action_interactive_job("zoomOut", InteractiveJobClassification::Migrated)
+            .action_interactive_job("zoomActual", InteractiveJobClassification::Migrated)
             .window_kind_action_refs(LAYOUT_PLAY_WINDOW_BLUEPRINT, vec![
                 "streamTranslateSelection".into(), "streamRotateSelection".into(), "streamScaleSelection".into(), "abortTransform".into(),
-                "setActivePage".into(), "setCamera".into(), "zoomToPage".into(), "zoomToSelection".into(), "setWindowOption".into(),
+                "setActivePage".into(), "setCamera".into(), "zoomToPage".into(), "zoomIn".into(), "zoomOut".into(), "zoomActual".into(), "zoomToSelection".into(), "setWindowOption".into(),
                 "canvasPointerDown".into(), "canvasPointerMove".into(), "canvasPointerUp".into(),
                 "canvasDragOver".into(), "canvasDragLeave".into(), "canvasDrop".into(),
+                "canvasDoubleClick".into(), "textEditInput".into(), "textEditCommit".into(), "textEditCancel".into(),
             ])
-            .window_kind_action_refs(preview::LAYOUT_PLAY_WINDOW_PREVIEW, vec!["setActivePage".into(), "setCamera".into(), "zoomToPage".into()])
+            .window_kind_action_refs(preview::LAYOUT_PLAY_WINDOW_PREVIEW, vec!["setActivePage".into(), "setCamera".into(), "zoomToPage".into(), "zoomIn".into(), "zoomOut".into(), "zoomActual".into()])
             .interaction(InteractionDefinition {
                 id: LAYOUT_INTERACTION_ELEMENTS.into(),
                 label: LocalizedLabel::native("Elements", "Elemente"),
@@ -228,7 +292,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
                 },
             })
             .window_kind_interactions(LAYOUT_PLAY_WINDOW_BLUEPRINT, vec![InteractionRef::new(LAYOUT_INTERACTION_ELEMENTS)])
-            .io(semio_s_artifact_layout_layout_engine::layout_io())
-            .build_definition()
+            .io(semio_s_artifact_layout_layout_engine::layout_io());
+    with_arrangements(editor).build_definition()
 }
 //#endregion 🔖️Manifest

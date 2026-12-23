@@ -1,0 +1,36 @@
+{
+  "keys": [
+    { "keys": [["x", false]], "axis": 0, "plane": false, "typed": "" },
+    { "keys": [["x", false], ["x", false]], "axis": null, "plane": false, "typed": "" },
+    { "keys": [["x", false], ["z", false]], "axis": 2, "plane": false, "typed": "" },
+    { "keys": [["y", true]], "axis": 1, "plane": true, "typed": "" },
+    { "keys": [["y", false], ["y", true]], "axis": 1, "plane": true, "typed": "" },
+    { "keys": [["2", false], [",", false], ["5", false], [".", false]], "axis": null, "plane": false, "typed": "2.5" },
+    { "keys": [["4", false], ["-", false]], "axis": null, "plane": false, "typed": "-4" },
+    { "keys": [["-", false], ["-", false], ["7", false], ["1", false], ["Backspace", false]], "axis": null, "plane": false, "typed": "7" }
+  ],
+  "unhandled": ["a", "Shift", "Escape", "Enter", " "],
+  "motions": [
+    { "name": "free translate passes", "keys": [], "frame": [0, 0, 0, 1], "motion": { "kind": "translate", "vector": [1, 2, 3] }, "expected": { "kind": "translate", "vector": [1, 2, 3] } },
+    { "name": "axis lock keeps one component", "keys": [["y", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "translate", "vector": [1, 2, 3] }, "expected": { "kind": "translate", "vector": [0, 2, 0] } },
+    { "name": "plane lock drops one component", "keys": [["x", true]], "frame": [0, 0, 0, 1], "motion": { "kind": "translate", "vector": [1, 2, 3] }, "expected": { "kind": "translate", "vector": [0, 2, 3] } },
+    { "name": "locking across the handle carries its amount", "keys": [["y", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "translate", "vector": [-2, 0, 0] }, "expected": { "kind": "translate", "vector": [0, -2, 0] } },
+    { "name": "typed value along a locked axis", "keys": [["z", false], ["3", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "translate", "vector": [1, 2, 0.5] }, "expected": { "kind": "translate", "vector": [0, 0, 3] } },
+    { "name": "typed value along the drag direction", "keys": [["1", false], ["0", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "translate", "vector": [3, 4, 0] }, "expected": { "kind": "translate", "vector": [6, 8, 0] } },
+    { "name": "axis lock in a turned frame", "keys": [["x", false]], "frame": [0, 0, 0.7071067811865476, 0.7071067811865476], "motion": { "kind": "translate", "vector": [1, 2, 3] }, "expected": { "kind": "translate", "vector": [0, 2, 0] } },
+    { "name": "rotation locked to another axis", "keys": [["x", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "rotate", "axis": [0, 0, 1], "angle": 0.5 }, "expected": { "kind": "rotate", "axis": [1, 0, 0], "angle": 0.5 } },
+    { "name": "typed degrees", "keys": [["9", false], ["0", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "rotate", "axis": [0, 0, 1], "angle": 0.1 }, "expected": { "kind": "rotate", "axis": [0, 0, 1], "angle": 1.5707963267948966 } },
+    { "name": "locked against the drag axis", "keys": [["z", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "rotate", "axis": [0, 0, -1], "angle": 0.25 }, "expected": { "kind": "rotate", "axis": [0, 0, 1], "angle": -0.25 } },
+    { "name": "scale locked to one axis", "keys": [["y", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "scale", "factors": [2, 1, 1] }, "expected": { "kind": "scale", "factors": [1, 2, 1] } },
+    { "name": "scale locked to a plane", "keys": [["z", true]], "frame": [0, 0, 0, 1], "motion": { "kind": "scale", "factors": [1.5, 1, 1] }, "expected": { "kind": "scale", "factors": [1.5, 1.5, 1] } },
+    { "name": "typed factor", "keys": [["x", false], ["3", false]], "frame": [0, 0, 0, 1], "motion": { "kind": "scale", "factors": [1.2, 1, 1] }, "expected": { "kind": "scale", "factors": [3, 1, 1] } }
+  ],
+  "readouts": [
+    { "keys": [], "motion": { "kind": "translate", "vector": [1.5, 0, -2] }, "en": "Move 1.5; 0; -2", "de": "Verschieben 1,5; 0; -2" },
+    { "keys": [["x", false]], "motion": { "kind": "translate", "vector": [1.25, 0, 0] }, "en": "Move along X: 1.25", "de": "Verschieben entlang X: 1,25" },
+    { "keys": [["x", true]], "motion": { "kind": "translate", "vector": [0, 1, 2] }, "en": "Move in plane YZ: 1; 2", "de": "Verschieben in Ebene YZ: 1; 2" },
+    { "keys": [["z", false]], "motion": { "kind": "rotate", "axis": [0, 0, 1], "angle": 0.7853981633974483 }, "en": "Rotate about Z: 45°", "de": "Drehen um Z: 45°" },
+    { "keys": [], "motion": { "kind": "scale", "factors": [2, 1, 1] }, "en": "Scale: 2; 1; 1", "de": "Skalieren: 2; 1; 1" },
+    { "keys": [["y", false], ["-", false]], "motion": { "kind": "scale", "factors": [1, 1, 1] }, "en": "Scale along Y: 1 [-]", "de": "Skalieren entlang Y: 1 [-]" }
+  ]
+}

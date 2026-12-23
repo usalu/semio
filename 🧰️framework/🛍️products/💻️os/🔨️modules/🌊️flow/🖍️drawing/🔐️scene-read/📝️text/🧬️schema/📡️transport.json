@@ -188,10 +188,18 @@
                       "type": "number"
                     },
                     "cap": {
-                      "const": "butt"
+                      "enum": ["butt", "round", "square"]
                     },
                     "join": {
-                      "const": "miter"
+                      "enum": ["miter", "round", "bevel"]
+                    },
+                    "dash": {
+                      "type": "array",
+                      "maxItems": 16,
+                      "items": {
+                        "type": "number",
+                        "minimum": 0
+                      }
                     }
                   }
                 },

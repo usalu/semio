@@ -328,3 +328,7 @@ mod tests {
         caller.finish();
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🚫️size-refusals/🦀️.rs"]
+mod size_refusal_laws;

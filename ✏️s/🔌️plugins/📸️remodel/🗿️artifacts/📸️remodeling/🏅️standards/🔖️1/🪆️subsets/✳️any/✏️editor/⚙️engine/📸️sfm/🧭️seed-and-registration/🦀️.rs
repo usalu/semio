@@ -3,6 +3,29 @@
 use super::*;
 
 // #region 🔖️Incremental
+/// 🗺️ Keeps at most `count` correspondences, taking the cells of a grid over the picture in turn, so a dense patch of
+/// points does not decide a pose alone.
+fn spread_over_picture(points: &mut Vec<[f64; 3]>, pixels: &mut Vec<[f64; 2]>, count: usize) {
+    if pixels.len() <= count {
+        return;
+    }
+    let (width, height) = pixels.iter().fold((1.0f64, 1.0f64), |(width, height), pixel| (width.max(pixel[0]), height.max(pixel[1])));
+    let mut filled = [0usize; 64];
+    let mut order: Vec<(usize, usize)> = pixels
+        .iter()
+        .enumerate()
+        .map(|(index, pixel)| {
+            let cell = ((pixel[0].max(0.0) / width * 7.999) as usize) + 8 * ((pixel[1].max(0.0) / height * 7.999) as usize);
+            filled[cell] += 1;
+            (filled[cell], index)
+        })
+        .collect();
+    order.sort_unstable();
+    order.truncate(count);
+    *points = order.iter().map(|&(_, index)| points[index]).collect();
+    *pixels = order.iter().map(|&(_, index)| pixels[index]).collect();
+}
+
 impl IncrementalSfm {
     /// 🌱️ Seeds the reconstruction from an initial pair: estimates the essential matrix + relative pose via
     /// [`estimate_init_pair_essential`] (frame_a at identity, frame_b at the recovered relative pose), then
@@ -102,11 +125,7 @@ impl IncrementalSfm {
             }
         }
         let (ref_f, mut corr) = best.ok_or(SfmError::PnpFailed)?;
-        const MAX_TWO_VIEW_CORRS: usize = 64;
-        if corr.len() > MAX_TWO_VIEW_CORRS {
-            let step = corr.len().div_ceil(MAX_TWO_VIEW_CORRS);
-            corr = corr.into_iter().enumerate().filter_map(|(i, c)| (i % step == 0).then_some(c)).collect();
-        }
+        corr = evenly(corr.len(), MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES).map(|index| corr[index]).collect();
         let two_view = estimate_init_pair_essential(&corr, &self.intrinsics[ref_f], &self.intrinsics[frame], frame as u64).ok_or(SfmError::DegenerateGeometry)?;
         let TwoViewModel::Fundamental(e) = two_view.model else {
             return Err(SfmError::DegenerateGeometry);
@@ -200,7 +219,7 @@ impl IncrementalSfm {
         }
         let mut poses = Vec::with_capacity(track.len().min(MAX_INTERACTIVE_TRACK_OBSERVATIONS));
         let mut observations = Vec::with_capacity(track.len().min(MAX_INTERACTIVE_TRACK_OBSERVATIONS));
-        for &(frame, keypoint) in track.iter().take(MAX_INTERACTIVE_TRACK_OBSERVATIONS) {
+        for (frame, keypoint) in evenly(track.len(), MAX_INTERACTIVE_TRACK_OBSERVATIONS).map(|index| track[index]) {
             let Some(pose) = self.pose_of(frame) else { continue };
             poses.push((pose, self.intrinsics[frame]));
             observations.push(self.obs_px(frame, keypoint));
@@ -302,7 +321,7 @@ impl IncrementalSfm {
             }
             SeedPairPhase::Triangulate => {
                 for _ in 0..work_budget.max(1) {
-                    if preparation.cursor >= self.tracks.tracks.len().min(MAX_INTERACTIVE_TRACKS) {
+                    if preparation.cursor >= self.tracks.tracks.len() {
                         preparation.phase = SeedPairPhase::Done;
                         break;
                     }
@@ -321,7 +340,8 @@ impl IncrementalSfm {
         match preparation.phase {
             RegistrationPhase::Collect => {
                 for _ in 0..work_budget.max(1) {
-                    if preparation.cursor >= self.tracks.tracks.len().min(MAX_INTERACTIVE_TRACKS) {
+                    if preparation.cursor >= self.tracks.tracks.len() {
+                        spread_over_picture(&mut preparation.world_points, &mut preparation.observations, MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES);
                         preparation.phase = RegistrationPhase::Solve;
                         break;
                     }
@@ -329,10 +349,8 @@ impl IncrementalSfm {
                     preparation.cursor += 1;
                     let Some(&point) = self.points.get(&track_id) else { continue };
                     let Some(pixel) = self.track_obs_in(&self.tracks.tracks[track_id], preparation.frame) else { continue };
-                    if preparation.world_points.len() < MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES {
-                        preparation.world_points.push(point);
-                        preparation.observations.push(pixel);
-                    }
+                    preparation.world_points.push(point);
+                    preparation.observations.push(pixel);
                 }
             }
             RegistrationPhase::Solve => {
@@ -466,7 +484,7 @@ impl IncrementalSfm {
             }
             RegistrationPhase::TwoViewScale => {
                 let frame = preparation.frame;
-                let limit = self.tracks.tracks.len().min(MAX_INTERACTIVE_TRACKS);
+                let limit = self.tracks.tracks.len();
                 for _ in 0..work_budget.max(1) {
                     let fallback = preparation.two_view.as_mut().expect("two-view fallback");
                     if fallback.cursor >= limit {
@@ -540,7 +558,7 @@ impl IncrementalSfm {
             }
             RegistrationPhase::Triangulate => {
                 for _ in 0..work_budget.max(1) {
-                    if preparation.cursor >= self.tracks.tracks.len().min(MAX_INTERACTIVE_TRACKS) {
+                    if preparation.cursor >= self.tracks.tracks.len() {
                         preparation.phase = RegistrationPhase::Done;
                         break;
                     }

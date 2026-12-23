@@ -96,7 +96,14 @@ pub fn shown_states(document: &Grid3dSnapshot, payload: Option<&Grid3dFillPayloa
         };
     }
     let cells = |list: &[u32]| list.iter().map(|&index| index as usize).collect();
-    (states, Marks { active: payload.active.map(|index| index as usize), wave: cells(&payload.wave), contradiction: payload.conflict.map(|index| index as usize), undone: cells(&payload.undone) })
+    let conflict = payload.conflict.map(|index| index as usize);
+    let (contradiction, retracted) = match conflict {
+        Some(index) if states.get(index) == Some(&CellState::Contradiction) => (conflict, None),
+        _ => (None, conflict),
+    };
+    let mut undone: std::collections::BTreeSet<usize> = cells(&payload.undone);
+    undone.extend(retracted);
+    (states, Marks { active: payload.active.map(|index| index as usize), wave: cells(&payload.wave), contradiction, retracted, undone })
 }
 
 //#region 🔖️Render

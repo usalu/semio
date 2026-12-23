@@ -1064,8 +1064,7 @@
           "pageId": "page-1",
           "id": "layer-3",
           "name": "Ebene",
-          "index": null,
-          "remove": false
+          "index": null
         }
       },
       "output": {
@@ -1073,8 +1072,22 @@
           "pageId": "page-1",
           "id": "layer-3",
           "name": "Ebene",
-          "index": null,
-          "remove": false
+          "index": null
+        }
+      }
+    },
+    {
+      "name": "DeleteLayer",
+      "input": {
+        "DeleteLayer": {
+          "pageId": "page-1",
+          "id": "layer-2"
+        }
+      },
+      "output": {
+        "DeleteLayer": {
+          "pageId": "page-1",
+          "id": "layer-2"
         }
       }
     },
@@ -1101,14 +1114,14 @@
         "ReorderFrame": {
           "pageId": "page-1",
           "frameId": "text-1",
-          "forward": true
+          "toIndex": 1
         }
       },
       "output": {
         "ReorderFrame": {
           "pageId": "page-1",
           "frameId": "text-1",
-          "forward": true
+          "toIndex": 1
         }
       }
     },
@@ -2045,8 +2058,7 @@
           "pageId": "page-1",
           "id": "l",
           "name": "New",
-          "index": null,
-          "remove": false
+          "index": null
         }
       }
     },

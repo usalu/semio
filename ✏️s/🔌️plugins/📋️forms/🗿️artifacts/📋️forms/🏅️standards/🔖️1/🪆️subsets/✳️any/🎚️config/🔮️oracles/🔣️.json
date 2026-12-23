@@ -9,7 +9,7 @@
       "capabilities": [
         "forms-forms-1-any-editor-config-mutate"
       ],
-      "rationale": "`FormsConfigMutation` is the config state lane of `s.forms.forms`'s 🎚️config surface: it holds the host-declared contribution list (`contributionsJson`) projected into the forms app. This is this repository's own editor state record, not a published format, so no third party implements it. What is under test is that each kind (`replace-config`, `set-contributions`) changes exactly its own part of `FormsConfig`, that a kind declaring `no-op` leaves a record that already holds its value untouched with a warned `mutation.no-op`, and that every kind's computed inverse, read off the pre-mutation record, restores it exactly. Confidence comes from one committed, handcrafted (before, mutation, after, diff, outcome) vector per kind and declared outcome class under `../🧫️fixtures/`, exercised end to end through the production dispatch bridge, and from the inverse law as a metamorphic property.",
+      "rationale": "`FormsConfigMutation` is the config state lane of `s.forms.forms`'s 🎚️config surface: it holds the host-declared contribution list (`contributionsJson`) projected into the forms app, the pending import and the read-only viewer's position and the document tree's search text. This is this repository's own editor state record, not a published format, so no third party implements it. What is under test is that each kind (`replace-config`, `set-contributions`, `set-view-position`, `set-outline-search`) changes exactly its own part of `FormsConfig`, that a kind declaring `no-op` leaves a record that already holds its value untouched with a warned `mutation.no-op`, and that every kind's computed inverse, read off the pre-mutation record, restores it exactly. Confidence comes from one committed, handcrafted (before, mutation, after, diff, outcome) vector per kind and declared outcome class under `../🧫️fixtures/`, exercised end to end through the production dispatch bridge, and from the inverse law as a metamorphic property.",
       "substitutes": [
         "specification-vectors",
         "metamorphic-laws"
@@ -46,7 +46,9 @@
       "subsetDirectoryName": "✳️any",
       "kinds": [
         "replace-config",
-        "set-contributions"
+        "set-contributions",
+        "set-view-position",
+        "set-outline-search"
       ],
       "vectors": []
     }
@@ -89,6 +91,44 @@
             "operation": "set-contributions",
             "bridgeVersion": 1,
             "variant": "SetContributions"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "forms-forms-1-any-editor-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-view-position",
+          "capability": "forms-forms-1-any-editor-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "set-view-position",
+            "bridgeVersion": 1,
+            "variant": "SetViewPosition"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "forms-forms-1-any-editor-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-outline-search",
+          "capability": "forms-forms-1-any-editor-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "set-outline-search",
+            "bridgeVersion": 1,
+            "variant": "SetOutlineSearch"
           },
           "oracleRequirements": [
             {
@@ -228,6 +268,134 @@
       "reproducible": true,
       "family": "config-state-lane",
       "notes": "The owner's committed contract vector for `set-contributions` (🧫️fixtures/🔁️mutation-contracts.json), now a fixture bundle of its own."
+    },
+    {
+      "id": "set-view-position-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.forms.forms",
+        "standard": "1",
+        "subset": "any",
+        "surface": "🎚️config"
+      },
+      "mutation": "set-view-position",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🧭️set-view-position/✅️set/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:a2d3e60c5b387e704811f94657a9fc9ea0424318e28c75584e9c5608a6503ec7",
+          "bytes": 32
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🧭️set-view-position/✅️set/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:6d1e42fa0ee1830082a9854ac7478c17ae6c2a3f1abdfa5695622d95c6e8a117",
+          "bytes": 62
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🧭️set-view-position/✅️set/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:2c85d5613056b6ab79088ce3274bb51de33934e2080a404ba4c3263bfe1f33b7",
+          "bytes": 72
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🧭️set-view-position/✅️set/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7f74fac99432a1f293336a0a2ba0f9b35b7023c67eab811f2206cdd04e1c66f7",
+          "bytes": 43
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🧭️set-view-position/✅️set/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "The owner's committed contract vector for `set-view-position` (🧫️fixtures/🔁️mutation-contracts.json), now a fixture bundle of its own."
+    },
+    {
+      "id": "set-outline-search-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.forms.forms",
+        "standard": "1",
+        "subset": "any",
+        "surface": "🎚️config"
+      },
+      "mutation": "set-outline-search",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🔭️set-outline-search/✅️set/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:a2d3e60c5b387e704811f94657a9fc9ea0424318e28c75584e9c5608a6503ec7",
+          "bytes": 32
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🔭️set-outline-search/✅️set/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:17e1e491e44a4c3496327f71c3c7c7afdc06d537aa47c489f3f0b801269e9652",
+          "bytes": 52
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🔭️set-outline-search/✅️set/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:34da3ace962aae1d748a329b56c3371f2ce0c00de5b6ef694b1b03d31c30503c",
+          "bytes": 59
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🔭️set-outline-search/✅️set/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:2fd7bc2e8a8c007dfc5f699f1dca4e051681bff3e5bfb8911c97d68b38102fb8",
+          "bytes": 30
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🔭️set-outline-search/✅️set/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "The owner's committed contract vector for `set-outline-search` (🧫️fixtures/🔁️mutation-contracts.json), now a fixture bundle of its own."
     }
   ]
 }

@@ -36,7 +36,7 @@ impl FlowHost {
             }
             if let Some(channels) = channels.filter(|channels| channels.outputs.get(id).is_some()) {
                 let params = if let Widget::Neuron { params, .. } = widget { Some(params) } else { None };
-                flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: channels.inputs.get(id), outputs: channels.outputs.get(id), params, error: None });
+                flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: channels.inputs.get(id), outputs: channels.outputs.get(id), params, error: None, locale: self.dag.graph.scene.locale.as_deref() });
                 if let Some((text, error)) = reworded(channels.outputs.get(id), self.dag.graph.scene.locale.as_deref()).zip(facts.error.as_mut().filter(|error| !error.persistent)) {
                     *error = flow_evaluation_error(&text);
                 }
@@ -58,7 +58,7 @@ impl FlowHost {
             let previous = self.dag.graph.scene.facts.get(id);
             let mut facts = previous.cloned().unwrap_or_default();
             let params = if let Widget::Neuron { params, .. } = widget { Some(params) } else { None };
-            flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: inputs.get(id), outputs: outputs.get(id), params, error: errors.get(&id.to_string()).map(String::as_str) });
+            flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: inputs.get(id), outputs: outputs.get(id), params, error: errors.get(&id.to_string()).map(String::as_str), locale: self.dag.graph.scene.locale.as_deref() });
             if let Some((text, error)) = reworded(outputs.get(id), self.dag.graph.scene.locale.as_deref()).zip(facts.error.as_mut().filter(|error| !error.persistent)) {
                 *error = flow_evaluation_error(&text);
             }

@@ -52,6 +52,9 @@ semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
+semio-framework-schema-state = { workspace = true }
+semio-os-command = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-os-store-one-item = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
 semio-framework-tool-machine = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
@@ -95,6 +98,6 @@ serde_json = { workspace = true }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-s-artifact-fem-3d-editor-model-window = { workspace = true, features = ["testkit"] }
 semio-framework-replication = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust" }
-semio-os-command = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
 semio-s-artifact-fem-3d-diff = { workspace = true }
 semio-s-fem-material = { workspace = true }
+semio-os-command = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust", features = ["mutation-testing"] }

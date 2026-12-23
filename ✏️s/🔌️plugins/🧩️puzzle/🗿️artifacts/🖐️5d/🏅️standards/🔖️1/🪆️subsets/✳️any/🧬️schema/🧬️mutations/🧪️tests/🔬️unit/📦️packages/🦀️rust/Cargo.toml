@@ -16,6 +16,10 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-plugin-puzzle-hub-conversions = { path = "../../../../../../../../../../../../🔨️modules/🔀️hub-conversions/📦️packages/🦀️rust" }
+semio-s-artifact-block-5d-model = { path = "../../../../../../../../../../../../../🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-plugin-block = { path = "../../../../../../../../../../../../../🧱️block/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-5d-kind-catalogs = { path = "../../../../../🗂️kind-catalogs/📦️packages/🦀️rust" }
 machine = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
@@ -28,6 +32,7 @@ semio-framework-dsl = { path = "../../../../../../../../../../../../../../../�
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }
 semio-os-infinite = { workspace = true }
 semio-os-kernel = { workspace = true }
@@ -76,6 +81,7 @@ semio-s-artifact-stdio-semio-kit = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-plugin-puzzle-assembly = { workspace = true }
 semio-s-plugin-puzzle-board-scene = { workspace = true }
 semio-s-plugin-puzzle-jobs = { workspace = true }
 semio-s-plugin-puzzle-retained = { workspace = true }

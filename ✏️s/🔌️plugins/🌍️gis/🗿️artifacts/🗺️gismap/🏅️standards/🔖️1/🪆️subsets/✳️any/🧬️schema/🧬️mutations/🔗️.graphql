@@ -1,12 +1,24 @@
-# 🧬️ GIS map mutation schema — artifact-lane fields only.
+# 🧬️ GIS map direct mutations: one payload type per kind; the wire is externally tagged by the union member name.
+# import GisMapFeature from "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📍️feature/🔗️.graphql"
+# import DslValue from "🧰️framework/🔨️modules/🌱️value/🧬️schema/🔗️.graphql"
 
-type GisMapMutation {
-  positions: [GisMapFeature!]! @state(class: ARTIFACT)
-  routes: [GisMapFeature!]! @state(class: ARTIFACT)
-  regions: [GisMapFeature!]! @state(class: ARTIFACT)
-}
+type CreatePosition { index: Int! item: GisMapFeature! }
+type DeletePosition { id: String! }
+type ReplacePositionData { id: String! newData: DslValue! }
+type ReorderPositions { id: String! toIndex: Int! }
+type CreateRoute { index: Int! item: GisMapFeature! }
+type DeleteRoute { id: String! }
+type ReplaceRouteData { id: String! newData: DslValue! }
+type ReorderRoutes { id: String! toIndex: Int! }
+type CreateRegion { index: Int! item: GisMapFeature! }
+type DeleteRegion { id: String! }
+type ReplaceRegionData { id: String! newData: DslValue! }
+type ReorderRegions { id: String! toIndex: Int! }
+type SetPositionProperty { feature: String! key: String! value: DslValue! before: String }
+type RemovePositionProperty { feature: String! key: String! }
+type SetRouteProperty { feature: String! key: String! value: DslValue! before: String }
+type RemoveRouteProperty { feature: String! key: String! }
+type SetRegionProperty { feature: String! key: String! value: DslValue! before: String }
+type RemoveRegionProperty { feature: String! key: String! }
 
-type GisMapFeature {
-  id: String!
-  data: String!
-}
+union GisMapMutation = CreatePosition | DeletePosition | ReplacePositionData | ReorderPositions | CreateRoute | DeleteRoute | ReplaceRouteData | ReorderRoutes | CreateRegion | DeleteRegion | ReplaceRegionData | ReorderRegions | SetPositionProperty | RemovePositionProperty | SetRouteProperty | RemoveRouteProperty | SetRegionProperty | RemoveRegionProperty

@@ -203,7 +203,7 @@ mod subject {
             "textBox" => SlideShape::TextBox { frame: decode_frame(field(json, "frame")), blocks: decode_blocks(json, "blocks") },
             "picture" => SlideShape::Picture { frame: decode_frame(field(json, "frame")), image: decode_image(field(json, "image")) },
             "table" => SlideShape::Table { frame: decode_frame(field(json, "frame")), rows: decode_table_rows(json) },
-            "placeholder" => SlideShape::Placeholder { frame: decode_frame(field(json, "frame")), kind: decode_placeholder_kind(field(json, "kind")) },
+            "placeholder" => SlideShape::Placeholder { frame: decode_frame(field(json, "frame")), kind: decode_placeholder_kind(field(json, "kind")), blocks: decode_blocks(json, "blocks") },
             other => panic!("mutate-semio-presentation: unknown shape kind {other:?}"),
         }
     }
@@ -357,7 +357,7 @@ mod subject {
                 ("frame", frame_json(frame)),
                 ("rows", Json::Array(rows.iter().map(|row| object(vec![("cells", Json::Array(row.cells.iter().map(|cell| object(vec![("blocks", blocks_json(&cell.blocks))])).collect()))])).collect())),
             ]),
-            SlideShape::Placeholder { frame, kind } => object(vec![("shapeKind", text("placeholder")), ("frame", frame_json(frame)), ("kind", placeholder_kind_json(kind))]),
+            SlideShape::Placeholder { frame, kind, blocks } => object(vec![("shapeKind", text("placeholder")), ("frame", frame_json(frame)), ("kind", placeholder_kind_json(kind)), ("blocks", blocks_json(blocks))]),
         }
     }
     fn shapes_json(shapes: &[SlideShape]) -> Json {

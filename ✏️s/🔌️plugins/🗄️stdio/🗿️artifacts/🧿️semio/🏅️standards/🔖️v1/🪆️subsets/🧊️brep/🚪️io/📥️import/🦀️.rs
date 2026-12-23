@@ -1,5 +1,5 @@
 //! 📥️ The `brep` subset's import conversions: the deserializer leaves that carry `s.stdio.semio` `brep` documents into step, and the
-//! `CONVERSION` that registers and declares their composer rows.
+//! `CONVERSION` that registers and declares their io edges.
 
 #![allow(async_fn_in_trait)]
 
@@ -24,26 +24,11 @@ extern crate semio_os_kernel as store;
         }
     }
 
-use semio_s_artifact_stdio_semio_base::SemioConversion;
-use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+use semio_plugin::deserializer_io_entry_of;
 
-/// 🧾️ This direction's composer rows, built once.
-pub fn entries() -> &'static [ComposerEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![deserializer_entry_of::<deserializers::artifacts::step::v_ap214::any::SemioBrepFromStep>()]).as_slice()
-}
-
-/// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
-pub const CONVERSION: SemioConversion = SemioConversion { declare, register };
-
-fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDeclarationBuilder<DeclarationReady> {
-    static COMPOSERS: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    builder.composers(semio_s_artifact_stdio_semio_base::semio_written(entries(), &COMPOSERS))
-}
-
-fn register() {
-    register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
-}
+semio_s_artifact_stdio_semio_base::semio_io_conversion![
+    deserializer_io_entry_of::<deserializers::artifacts::step::v_ap214::any::SemioBrepFromStep>(),
+];
 
 /// 🖊️ DWG mesh import for the BREP artifact.
 pub mod dwg {
@@ -57,6 +42,11 @@ pub mod dwg {
             let drawing = semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::dwg_from_bytes(bytes)?;
             semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::dwg_drawing_to_mesh(&drawing)
         }
+    }
+
+    /// 📖️ Decodes the mesh of a DWG file, the opening step of a stepped import.
+    pub fn decode(data: &[u8]) -> Result<semio_framework_mesh_engine::MeshData, BrepError> {
+        semio_framework_mesh_engine::io::MeshImporter::import(&DwgImporter, data).map_err(|message| BrepError::Operation(format!("operation failed: {message}")))
     }
 
     /// 🕸️ Imports a DWG mesh into the BREP artifact's kernel.

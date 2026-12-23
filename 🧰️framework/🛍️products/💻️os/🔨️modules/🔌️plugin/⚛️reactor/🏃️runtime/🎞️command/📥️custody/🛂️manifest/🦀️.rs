@@ -21,6 +21,9 @@ use semio_framework_value::{DslValue, RetainedCloneProgress, RetirementDemand, V
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use std::mem::{ManuallyDrop, size_of};
 
+/// 🚪️ The fault that answers one refused command; `None` when the failure spent or retained anything and must fail the turn.
+pub fn refusal_answer(failure:&OriginalTurnFailure)->Option<Fault>{failure.plain_refusal().cloned()}
+
 #[path="metadata.rs"]mod metadata;
 use metadata::OriginalManifestMetadata;
 #[path="window-view.rs"]mod window_view;
@@ -32,7 +35,7 @@ use semio_framework_value::{RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPo
 
 pub struct OriginalManifestCommandReceiving{
  construction:semio_framework_job::OriginalConstructionAdmission,
- metadata:ManuallyDrop<Option<Box<OriginalManifestMetadata>>>,projection:ManuallyDrop<Option<Box<OriginalWindowViewBinding>>>,context_ready:bool,action_mode_active:bool,refresh:ManuallyDrop<Option<Box<OriginalSurfaceRefresh>>>,refresh_ready:bool,
+ metadata:ManuallyDrop<Option<Box<OriginalManifestMetadata>>>,projection:ManuallyDrop<Option<Box<OriginalWindowViewBinding>>>,context_ready:bool,action_mode_active:bool,refresh:ManuallyDrop<Option<Box<OriginalSurfaceRefresh>>>,refresh_ready:bool,charged:usize,
  pub identity:(semio_framework_job::OperationId,semio_framework_job::Generation),pub parent:usize,pub recipient:usize,pub clock:fn()->Option<u64>,deadline:u64,source:(usize,usize),
  loan:ManuallyDrop<Option<OriginalCallerSourceLoan>>,returning:bool,bytes:ManuallyDrop<Option<Vec<u8>>>,limits:store::os_pack::PackLimits,maximum:usize,parser:ManuallyDrop<Option<RetainedIntrinsicBody<'static>>>,raw_failure:ManuallyDrop<Option<OriginalCommandPackFailure>>,raw_place:ManuallyDrop<Option<semio_framework_job::OriginalDomainReservation<OriginalCommandPackFailure>>>,
  parsed:ManuallyDrop<Option<DslValue>>,args:ManuallyDrop<Option<DslValue>>,fields:[Option<String>;6],kind:u8,phase:u8,action:ManuallyDrop<Option<semio_framework::manifest::ActionAddress>>,action_close:ManuallyDrop<Option<ControlledRetirement<semio_framework::manifest::ActionAddress>>>,injection_source:ManuallyDrop<Option<DslValue>>,injection:ManuallyDrop<Option<Vec<(String,DslValue)>>>,injection_cursor:usize,injection_key:Option<String>,injection_value:Option<String>,injection_text:ManuallyDrop<Option<Vec<u8>>>,injection_text_close:ManuallyDrop<Option<ControlledRetirement<Vec<u8>>>>,address:ManuallyDrop<Option<ManifestCommandAddress>>,fault:ManuallyDrop<Option<Fault>>,closing:ManuallyDrop<Option<ControlledRetirement<DslValue>>>,fault_close:ManuallyDrop<Option<ControlledRetirement<Fault>>>,address_close:ManuallyDrop<Option<ControlledRetirement<ManifestCommandAddress>>>,result:ManuallyDrop<Option<InvocationResult>>,result_retirement:semio_framework_value::retained_clone::RetainedCloneClose,finished:bool,refusal:ManuallyDrop<Option<Fault>>,begun:bool,
@@ -76,12 +79,15 @@ impl OriginalManifestCommandReceiving{
   let d=RetirementDemand{copy_bytes:size_of::<Vec<u8>>(),..fixed::<Option<RetainedIntrinsicBody<'static>>>()};let mut created=None;
   funded(cx,d,|effect|{created=Some(match RetainedIntrinsicBody::new(RetainedIntrinsicInput::OwnedBytes(std::mem::take(source)),limits,maximum,effect){Ok(owner)=>(Some(owner),None),Err((original,RetainedIntrinsicInput::OwnedBytes(bytes)))=>{*source=bytes;(None,Some(OriginalCommandPackFailure{original}))},Err(_)=>unreachable!()});RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Progress(receipt(d))),work:1})})?;
   let Some((parser,raw_failure))=created else{return Ok(None)};
-  Ok(Some(Self{construction:Default::default(),metadata:ManuallyDrop::new(None),projection:ManuallyDrop::new(None),context_ready:false,action_mode_active:false,refresh:ManuallyDrop::new(None),refresh_ready:false,identity:(cx.operation(),cx.generation()),parent,recipient:cx.original_recipient_identity(),clock:cx.clock_source(),deadline:cx.deadline_us(),source:source_id,loan:ManuallyDrop::new(None),returning:false,bytes:ManuallyDrop::new(None),limits:stored_limits,maximum,parser:ManuallyDrop::new(parser),raw_failure:ManuallyDrop::new(raw_failure),raw_place:ManuallyDrop::new(None),parsed:ManuallyDrop::new(None),args:ManuallyDrop::new(None),fields:Default::default(),kind:if artifact{6}else{0},phase:0,action:ManuallyDrop::new(None),action_close:ManuallyDrop::new(None),injection_source:ManuallyDrop::new(None),injection:ManuallyDrop::new(None),injection_cursor:0,injection_key:None,injection_value:None,injection_text:ManuallyDrop::new(None),injection_text_close:ManuallyDrop::new(None),address:ManuallyDrop::new(None),fault:ManuallyDrop::new(None),closing:ManuallyDrop::new(None),fault_close:ManuallyDrop::new(None),address_close:ManuallyDrop::new(None),result:ManuallyDrop::new(None),result_retirement:Default::default(),finished:false,refusal:ManuallyDrop::new(None),begun:false}))
+  Ok(Some(Self{charged:0,construction:Default::default(),metadata:ManuallyDrop::new(None),projection:ManuallyDrop::new(None),context_ready:false,action_mode_active:false,refresh:ManuallyDrop::new(None),refresh_ready:false,identity:(cx.operation(),cx.generation()),parent,recipient:cx.original_recipient_identity(),clock:cx.clock_source(),deadline:cx.deadline_us(),source:source_id,loan:ManuallyDrop::new(None),returning:false,bytes:ManuallyDrop::new(None),limits:stored_limits,maximum,parser:ManuallyDrop::new(parser),raw_failure:ManuallyDrop::new(raw_failure),raw_place:ManuallyDrop::new(None),parsed:ManuallyDrop::new(None),args:ManuallyDrop::new(None),fields:Default::default(),kind:if artifact{6}else{0},phase:0,action:ManuallyDrop::new(None),action_close:ManuallyDrop::new(None),injection_source:ManuallyDrop::new(None),injection:ManuallyDrop::new(None),injection_cursor:0,injection_key:None,injection_value:None,injection_text:ManuallyDrop::new(None),injection_text_close:ManuallyDrop::new(None),address:ManuallyDrop::new(None),fault:ManuallyDrop::new(None),closing:ManuallyDrop::new(None),fault_close:ManuallyDrop::new(None),address_close:ManuallyDrop::new(None),result:ManuallyDrop::new(None),result_retirement:Default::default(),finished:false,refusal:ManuallyDrop::new(None),begun:false}))
  }
  pub fn identity(&self)->(semio_framework_job::OperationId,semio_framework_job::Generation){self.identity}
  fn admit_raw_failure(&mut self,cx:&mut StepContext<'_>)->Result<Option<OriginalTurnFailure>,OriginalTurnFailure>{if !self.raw_place.as_ref().is_some_and(|place|place.ready()){if self.raw_place.is_none(){*self.raw_place=Some(Default::default());}self.raw_place.as_mut().ok_or_else(||refusal("original command failure place"))?.prepare(cx)?;return Ok(None)}let place=self.raw_place.as_mut().ok_or_else(||refusal("original command failure place"))?;if !place.pending(){let original=&mut *self.raw_failure;place.with_body(cx,|_,slot|{*slot=original.take();Ok(())})?;}let admitted=semio_framework_job::admit_original_domain_failure(place,cx)?;if self.raw_place.as_ref().is_some_and(|place|place.terminal_is_empty()){*self.raw_place=None;}Ok(admitted)}
  pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if self.identity!=(cx.operation(),cx.generation())||self.parent!=cx.original_source_parent()?.source_identity()?||self.recipient!=cx.original_recipient_identity()||!std::ptr::fn_addr_eq(self.clock,cx.clock_source())||self.deadline!=cx.deadline_us(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original command receiving requires its exact immutable source and caller").into())}if let Some(bytes)=self.parser.as_ref().and_then(|parser|parser.input()){if self.source!=(bytes.as_ptr()as usize,bytes.len()){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original manifest immutable source identity changed").into())}}if !self.returning{if let Some(loan)=self.loan.as_ref(){loan.validate_context(cx)?}}Ok(())}
- pub fn advance_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;
+ pub fn advance_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  let mut charged=self.charged;let result=cx.charge_decoder(&mut charged,|cx|self.advance_owned(cx));self.charged=charged;result
+ }
+ fn advance_owned(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;
 if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original command receiving was cancelled").into())}if self.loan.is_none(){if !cx.original_source_parent()?.admit_loan(&mut *self.loan,cx)?{return Ok(false)}}if cx.should_yield(){return Ok(false)}
   if self.raw_failure.is_some()||self.raw_place.is_some(){return match self.admit_raw_failure(cx)?{Some(failure)=>Err(failure),None=>Ok(false)}}
   if self.phase==0{
@@ -132,7 +138,11 @@ if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"
  pub(crate) fn begin_dispatch(&mut self)->bool{!std::mem::replace(&mut self.begun,true)}
  pub fn finished(&self)->bool{self.finished}
  pub fn take_result(&mut self,cx:&mut StepContext<'_>)->Result<Option<ManifestOutcome>,OriginalTurnFailure>{if !self.source_terminal()||!paid(cx,size_of::<ManifestOutcome>())?{return Ok(None)}Ok(self.refusal.take().map(Err).or_else(||self.result.take().map(Ok)))}
- pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;
+ /// ♻️ Closes the command and, once it is empty, credits its decoder admission back.
+ pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  let mut charged=self.charged;let result=cx.charge_decoder(&mut charged,|cx|self.close_owned(cx));self.charged=charged;if result.is_ok()&&self.terminal_is_empty(){cx.release_decoder_ownership(std::mem::take(&mut self.charged))?;}result
+ }
+ fn close_owned(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;
   if !self.result_retirement.is_empty(){let body=cx.retained_grant().maximum_copy_bytes;let d=self.result_retirement.demands(body)?;retired_poll(cx,d,|effect|self.result_retirement.step_granted(body,effect))?;return Ok(false)}
   if cx.is_cancelled()&&self.result.is_some(){let d=self.result_retirement.next_owner_demands::<InvocationResult>(true,&None,cx.retained_grant().maximum_copy_bytes)?;begun(cx,d,|effect|self.result_retirement.begin_granted(&mut self.result,effect))?;return Ok(false)}
   if let Some(refresh)=self.refresh.as_mut(){if !refresh.close_step(cx)?{return Ok(false)}let d=OriginalSurfaceRefresh::release_demand();retired(cx,d,|_|{self.refresh.take();Ok(semio_framework_value::RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,released_bytes:d.release_bytes,..Default::default()}))})?;return Ok(false)}
@@ -336,7 +346,7 @@ impl OriginalDecodedPluginCommand{
   if self.receiving.is_none(){let artifact=self.artifact;let(source,_,receiving)=self.command_parts()?;let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),Some(source.len()))?;*receiving=OriginalManifestCommandReceiving::admit(source,artifact,limits,cx)?;return Ok(None)}
   if !self.receiving.as_ref().unwrap().finished(){
    let(_,view_state,receiving)=self.command_parts()?;let receiving=receiving.as_mut().unwrap();if !step_slice(cx,|cx|receiving.advance_step(cx))?{cx.note_silent_gate("manifest#receiving-advance-pending",None);return Ok(None)}
-   if receiving.metadata.is_none(){let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),None)?;OriginalManifestMetadata::admit(view_state,limits,cx,&mut receiving.construction,&mut receiving.metadata)?;return Ok(None)}
+   if receiving.metadata.is_none()||!receiving.construction.terminal_is_empty(){let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),None)?;OriginalManifestMetadata::admit(view_state,limits,cx,&mut receiving.construction,&mut receiving.metadata)?;return Ok(None)}
    {let actors=runtime.instance_actors.try_borrow().map_err(|_|refusal("original actor registry is busy"))?;let actor=actors.get(instance_id).ok_or_else(||refusal("original actor authority is absent"))?;let actor=std::str::from_utf8(&actor.bytes[..usize::from(actor.len)]).map_err(|_|refusal("original actor authority is malformed"))?;if !step_slice(cx,|cx|receiving.metadata.as_mut().unwrap().advance(actor,instance_id,cx))?{cx.note_silent_gate("manifest#metadata-advance-pending",None);return Ok(None)}}
 
    if picker_custody {
@@ -397,6 +407,15 @@ pub mod tests;
 #[doc(hidden)]
 #[cfg(feature="original-actor-context-testing")]
 pub fn original_manifest_metadata_law(){metadata::tests::original_manifest_metadata_retains_native_view_and_every_cancel_prefix()}
+#[doc(hidden)]
+#[cfg(feature="original-actor-context-testing")]
+/// 🖼️ Receives the view a session holds after importing many photos under bounded turns.
+pub fn original_manifest_imported_view_law(){metadata::tests::original_manifest_metadata_receives_imported_views_under_bounded_turns()}
+
+#[doc(hidden)]
+#[cfg(feature="original-actor-context-testing")]
+/// 🧾️ Runs many import-size commands on one decoder and follows its owned ledger.
+pub fn original_manifest_decoder_ownership_law(){metadata::tests::original_manifest_metadata_returns_its_decoder_ownership_after_every_command()}
 
 #[doc(hidden)]
 #[cfg(feature="original-actor-context-testing")]

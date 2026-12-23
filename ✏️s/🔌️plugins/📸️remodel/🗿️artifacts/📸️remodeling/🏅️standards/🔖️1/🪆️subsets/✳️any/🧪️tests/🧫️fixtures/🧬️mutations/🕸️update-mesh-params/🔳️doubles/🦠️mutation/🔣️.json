@@ -6,7 +6,7 @@
     "decimateTargetTriangles": 100000,
     "smoothingIterations": 4,
     "textureEnabled": true,
-    "textureSize": 4096,
+    "textureSize": 2048,
     "guaranteeWatertight": false,
     "holeFillMaxBoundaryVerts": 1024,
     "selfIntersectionCheck": true

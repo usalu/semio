@@ -12,6 +12,9 @@ mod tests;
 mod tagged;
 pub use tagged::OriginalTaggedPackValueReceiving;
 
+/// 🧺️ The most Work one batched receiving step spends before it returns to its caller's turn.
+const RECEIVING_BATCH_WORK:u64=1<<16;
+
 enum PackOperationTag {
     Format,
     Varint(RetainedVarintCursor),
@@ -154,18 +157,26 @@ impl<M:FromValue+RetireOwned> OriginalPackValueReceiving<M>{
    1=>{
     let record=self.record.as_mut().ok_or_else(||ValueError::invariant("original pack value record is absent"))?;
     if record.is_ready(){self.phase=2;perform(effect,1)?;return Ok(receipt(demand))}
-    record.step(source,native,&mut effect.nested(child)).result
+    if effect.maximum_work_units()<=1{return record.step(source,native,&mut effect.nested(child)).result}
+    let work=effect.remaining_work_units()?;record.advance(source,native,&mut effect.nested(child),work).result
    },
    2=>{let record=self.record.as_mut().ok_or_else(||ValueError::invariant("original pack value record is absent"))?;let turn=take_received_wire_value(record,&mut self.value.value,child);perform(effect,turn.work)?;let progress=turn.result?;if self.value.value.is_some(){self.phase=3}Ok(progress)},
    _=>{
     perform(effect,1)?;
-    if self.paid.saturating_add(demand.copy_bytes)<pack_value_conversion_quote::<M>(self.value.value.as_ref().ok_or_else(||ValueError::invariant("original pack value is absent"))?).copy_bytes{self.paid+=demand.copy_bytes;return Ok(receipt(demand))}
+    let owed=pack_value_conversion_quote::<M>(self.value.value.as_ref().ok_or_else(||ValueError::invariant("original pack value is absent"))?).copy_bytes.saturating_sub(self.paid);
+    if demand.copy_bytes<owed{let page=owed.min(grant.maximum_copy_bytes);if page<owed{self.paid+=page;return Ok(receipt(RetirementDemand{copy_bytes:page,..demand}))}}
+    let paid=RetirementDemand{copy_bytes:owed.max(demand.copy_bytes),..demand};
     let value=self.value.value.take().ok_or_else(||ValueError::invariant("original pack value is absent"))?;
-    let converted=M::from_value(renormalize_whole_number_floats(value)).map_err(|error|error.with_retained_progress(receipt(demand)))?;
+    let converted=M::from_value(renormalize_whole_number_floats(value)).map_err(|error|error.with_retained_progress(receipt(paid)))?;
     *self.output.value=Some(converted);self.phase=4;
-    Ok(receipt(demand))
+    Ok(receipt(paid))
    },
   }
+ }
+ /// 🧺️ Steps the record decoder under the offered Work, so one funded turn performs many parser actions; every other phase steps once.
+ fn batch(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->Option<RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>>{
+  if self.phase!=1||self.closing!=0||self.failed||self.record.as_ref().is_none_or(RetainedRecordReceiving::is_ready)||maximum_work_units<RetainedRecordReceiving::action_work_ceiling(){return None}
+  Some(match native.with_effect(grant,maximum_work_units.min(RECEIVING_BATCH_WORK),|control,effect|{let result=self.step_action(source,control,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}}){Ok(Some(turn))=>turn,Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0}})
  }
  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if self.closed{return Ok(Default::default())}
@@ -213,6 +224,9 @@ impl<M:FromValue+RetireOwned+OpBinaryReceiving<DomainFailure=ValueError,Receivin
  fn demands(&self,source:&[u8],body:usize)->Result<RetirementDemand,ValueError>{self.demands_inner(source,body)}
  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let result=self.step_action(source,native,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}
+ }
+ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+  match self.batch(source,native,body,grant,maximum_work_units){Some(turn)=>turn,None=>self.step(source,native,body,grant)}
  }
  fn domain_failure(&self)->Option<&ValueError>{None}
  fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())}

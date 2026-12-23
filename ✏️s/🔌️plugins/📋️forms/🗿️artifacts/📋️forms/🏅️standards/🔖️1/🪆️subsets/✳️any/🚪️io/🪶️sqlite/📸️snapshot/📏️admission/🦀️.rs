@@ -7,7 +7,7 @@ use store::sqlite_snapshot::{SqliteSnapshotControl,SqliteSnapshotPhase};
 #[path="🪪️identities/🦀️.rs"]pub mod identities;
 
 #[derive(Default)]
-pub struct Counts{pub rows:usize,pub bytes:usize,pub steps:usize,pub questions:usize,pub options:usize,pub fields:usize,pub responses:usize,pub answers:usize,pub conditions:usize,pub condition_items:usize,pub values:usize,pub octets:usize,pub array_elements:usize,pub object_members:usize}
+pub struct Counts{pub rows:usize,pub bytes:usize,pub steps:usize,pub questions:usize,pub options:usize,pub rules:usize,pub fields:usize,pub responses:usize,pub answers:usize,pub conditions:usize,pub condition_items:usize,pub values:usize,pub array_elements:usize,pub object_members:usize}
 struct Forecast<'c,'p>{counts:Counts,control:&'c mut SqliteSnapshotControl<'p>,phase:SqliteSnapshotPhase,units:usize}
 impl Forecast<'_,'_>{
  fn add(&mut self,rows:usize,bytes:usize)->Result<(),ValueError>{self.counts.rows=self.counts.rows.checked_add(rows).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms row count overflow"))?;self.counts.bytes=self.counts.bytes.checked_add(bytes).ok_or_else(||ValueError::new(ValueRefusalKind::OwnershipLimit,"Forms value byte count overflow"))?;self.control.check_rows(self.counts.rows)?;self.control.check_value_bytes(self.counts.bytes)?;self.step()}
@@ -30,17 +30,28 @@ impl Forecast<'_,'_>{
     DslValue::Number(semio_framework_value::Number::Int(_))=>{self.text("signed")?;self.add(0,8)?;}
     DslValue::Number(semio_framework_value::Number::Float(value))=>{self.text("float")?;self.add(0,if value.is_nan(){11}else if value.is_infinite(){32}else{22})?;}
     DslValue::String(value)=>{self.text("text")?;self.text(value)?;}
-    DslValue::Bytes(value)=>{self.text("bytes")?;self.repeated(value.len(),32)?;self.count(|c|&mut c.octets,value.len())?;}
+    DslValue::Bytes(value)=>{self.text("bytes")?;self.add(0,value.len())?;}
     DslValue::Array(values)=>{self.text("array")?;self.repeated(values.len(),32)?;self.count(|c|&mut c.array_elements,values.len())?;self.control.check_rows(self.counts.rows.checked_add(values.len().checked_mul(2).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms child row count overflow"))?).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms child row count overflow"))?)?;self.frontier(&mut pending,values.len())?;for value in values.iter().rev(){pending.push(value);self.step()?;}}
     DslValue::Object(values)=>{self.text("object")?;self.repeated(values.len(),32)?;self.count(|c|&mut c.object_members,values.len())?;self.control.check_rows(self.counts.rows.checked_add(values.len().checked_mul(2).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms child row count overflow"))?).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms child row count overflow"))?)?;self.frontier(&mut pending,values.len())?;for(name,value)in values.iter().rev(){self.text(name)?;pending.push(value);self.step()?;}}
    }
   }Ok(())
  }
  fn frontier<T>(&mut self,values:&mut Vec<T>,count:usize)->Result<(),ValueError>{let required=values.len().checked_add(count).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms frontier count overflow"))?;let bytes=required.checked_mul(size_of::<T>()).ok_or_else(||ValueError::new(ValueRefusalKind::OwnershipLimit,"Forms frontier byte count overflow"))?;self.control.check_value_bytes(self.counts.bytes.checked_add(bytes).ok_or_else(||ValueError::new(ValueRefusalKind::OwnershipLimit,"Forms frontier byte count overflow"))?)?;if required>values.capacity(){let mut next=store::sqlite_snapshot::transfer::reserve(required,self.control)?;next.append(values);*values=next;}Ok(())}
+ fn operand<'e>(&mut self,pending:&mut Vec<&'e FormExpr>,expr:&'e FormExpr)->Result<(),ValueError>{self.add(0,8)?;self.frontier(pending,1)?;pending.push(expr);Ok(())}
+ fn operands<'e>(&mut self,pending:&mut Vec<&'e FormExpr>,left:&'e FormExpr,right:&'e FormExpr)->Result<(),ValueError>{self.add(0,16)?;self.frontier(pending,2)?;pending.push(right);pending.push(left);Ok(())}
+ fn choices(&mut self,values:&Option<Vec<crate::FormQuestionOption>>)->Result<(),ValueError>{for option in values.iter().flatten(){if option.value.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms option identity differs"))}self.add(1,24)?;self.count(|c|&mut c.options,1)?;self.text(&option.value)?;self.text(&option.label)?;self.optional(&option.src)?;}Ok(())}
+ fn definition(&mut self,definition:&crate::schema::definition::FormsDefinition)->Result<(),ValueError>{
+  self.optional(&definition.description)?;
+  if let Some(page)=&definition.welcome{self.add(1,8)?;for text in[&page.title,&page.text,&page.button]{self.optional(text)?;}}
+  if let Some(page)=&definition.thanks{self.add(1,8)?;for text in[&page.title,&page.text]{self.optional(text)?;}}
+  if let Some(settings)=&definition.settings{self.add(1,8+8*[settings.show_progress.is_some(),settings.review.is_some(),settings.closed.is_some(),settings.response_limit.is_some()].into_iter().map(usize::from).sum::<usize>())?;self.optional(&settings.submit_label)?;}
+  Ok(())
+ }
+ fn rules(&mut self,rules:&crate::playbook::PlaybookBlockRules)->Result<(),ValueError>{self.add(1,8+8*[rules.min_length,rules.max_length,rules.min_selected,rules.max_selected].into_iter().flatten().count())?;self.count(|c|&mut c.rules,1)?;for text in[&rules.pattern,&rules.earliest,&rules.latest,&rules.message]{self.optional(text)?;}Ok(())}
  fn condition(&mut self,root:&FormExpr)->Result<(),ValueError>{
   let mut pending=Vec::new();self.frontier(&mut pending,1)?;pending.push(root);
   while let Some(value)=pending.pop(){self.add(2,16)?;self.count(|c|&mut c.conditions,1)?;
-   match value{FormExpr::Const{value}=>{self.text("const")?;self.add(0,8)?;self.value(&value)?;}FormExpr::Var{name}=>{self.text("var")?;self.text(name)?;}FormExpr::Eq{left,right}=>{self.text("eq")?;self.add(0,16)?;self.frontier(&mut pending,2)?;pending.push(right);pending.push(left);}FormExpr::Truthy{expr}=>{self.text("truthy")?;self.add(0,8)?;self.frontier(&mut pending,1)?;pending.push(expr);}FormExpr::And{items}|FormExpr::Or{items}=>{self.text(if matches!(value,FormExpr::And{..}){"and"}else{"or"})?;self.repeated(items.len(),32)?;self.count(|c|&mut c.condition_items,items.len())?;self.control.check_rows(self.counts.rows.checked_add(items.len().checked_mul(2).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms condition row count overflow"))?).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms condition row count overflow"))?)?;self.frontier(&mut pending,items.len())?;for value in items.iter().rev(){pending.push(value);self.step()?;}}}
+   match value{FormExpr::Const{value}=>{self.text("const")?;self.add(0,8)?;self.value(&value)?;}FormExpr::Var{name}=>{self.text("var")?;self.text(name)?;}FormExpr::Eq{left,right}=>{self.text("eq")?;self.operands(&mut pending,left,right)?;}FormExpr::Greater{left,right}=>{self.text("greater")?;self.operands(&mut pending,left,right)?;}FormExpr::Less{left,right}=>{self.text("less")?;self.operands(&mut pending,left,right)?;}FormExpr::Contains{left,right}=>{self.text("contains")?;self.operands(&mut pending,left,right)?;}FormExpr::Truthy{expr}=>{self.text("truthy")?;self.operand(&mut pending,expr)?;}FormExpr::Not{expr}=>{self.text("not")?;self.operand(&mut pending,expr)?;}FormExpr::And{items}|FormExpr::Or{items}=>{self.text(if matches!(value,FormExpr::And{..}){"and"}else{"or"})?;self.repeated(items.len(),32)?;self.count(|c|&mut c.condition_items,items.len())?;self.control.check_rows(self.counts.rows.checked_add(items.len().checked_mul(2).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms condition row count overflow"))?).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms condition row count overflow"))?)?;self.frontier(&mut pending,items.len())?;for value in items.iter().rev(){pending.push(value);self.step()?;}}}
   }Ok(())
  }
 }
@@ -50,14 +61,15 @@ pub fn forecast(snapshot:&FormsSnapshot,control:&mut SqliteSnapshotControl<'_>,p
   if child.1.dialect.artifact_kind!="s.stdio.semio"||child.1.dialect.standard!="v1"||child.1.dialect.subset!=subset{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms child coordinate differs"))}f.text(child.0)?;f.text(&child.1.artifact_id)?;f.text(&child.1.dialect.artifact_kind)?;f.text(&child.1.dialect.standard)?;f.text(&child.1.dialect.subset)?;
  }
  if snapshot.schema!="forms.form"{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms marker differs"))}
- for step in&snapshot.definition.steps{if step.id.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms step identity differs"))}f.add(1,24)?;f.count(|c|&mut c.steps,1)?;f.text(&step.id)?;f.text(&step.title)?;f.optional(&step.description)?;
+ f.definition(&snapshot.definition)?;
+ for step in&snapshot.definition.steps{if step.id.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms step identity differs"))}f.add(1,24)?;f.count(|c|&mut c.steps,1)?;f.text(&step.id)?;f.text(&step.title)?;f.optional(&step.description)?;if let Some(value)=&step.condition{f.add(0,8)?;f.condition(value)?;}
   for q in&step.blocks{
-   let option_count=q.options.as_ref().map_or(0,Vec::len);let field_count=q.fields.as_ref().map_or(0,Vec::len);f.control.check_rows(f.counts.rows.checked_add(1).and_then(|n|n.checked_add(option_count)).and_then(|n|n.checked_add(field_count)).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms question row count overflow"))?)?;
+   let option_count=q.options.as_ref().map_or(0,Vec::len).saturating_add(q.rows.as_ref().map_or(0,Vec::len));let field_count=q.fields.as_ref().map_or(0,Vec::len);f.control.check_rows(f.counts.rows.checked_add(1).and_then(|n|n.checked_add(option_count)).and_then(|n|n.checked_add(field_count)).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms question row count overflow"))?)?;
    if q.id.is_empty()||f.whitespace(&q.kind)?{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms question identity differs"))}if[q.min,q.max,q.step].into_iter().flatten().any(|n|!n.is_finite())||q.min.zip(q.max).is_some_and(|(a,b)|a>b)||q.step.is_some_and(|n|n<=0.0){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms finite range invariant differs"))}
-   f.add(1,40+usize::from(q.required.is_some())*8+usize::from(q.default.is_some())*8+usize::from(q.params.is_some())*8+usize::from(q.condition.is_some())*8)?;f.count(|c|&mut c.questions,1)?;f.text(&q.id)?;f.text(&q.label)?;
-   for text in[&q.description,&q.placeholder,&q.unit,&q.text,&q.schema,&q.src,&q.accept,&q.example_id]{f.optional(text)?;}
+   f.add(1,48+usize::from(q.allow_other.is_some())*8+usize::from(q.required.is_some())*8+usize::from(q.default.is_some())*8+usize::from(q.params.is_some())*8+usize::from(q.condition.is_some())*8)?;f.count(|c|&mut c.questions,1)?;f.text(&q.id)?;f.text(&q.label)?;
+   for text in[&q.description,&q.placeholder,&q.unit,&q.text,&q.schema,&q.src,&q.accept,&q.example_id,&q.appearance,&q.alt]{f.optional(text)?;}
    for _ in[q.min,q.max,q.step].into_iter().flatten(){f.add(0,22)?;}
-   for option in q.options.iter().flatten(){if option.value.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms option identity differs"))}f.add(1,24)?;f.count(|c|&mut c.options,1)?;f.text(&option.value)?;f.text(&option.label)?;}
+   f.choices(&q.options)?;f.choices(&q.rows)?;if let Some(rules)=&q.rules{f.rules(rules)?;}
    for field in q.fields.iter().flatten(){if field.key.is_empty()||field.value.is_some_and(|n|!n.is_finite()){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms vector invariant differs"))}f.add(1,24+usize::from(field.value.is_some())*22)?;f.count(|c|&mut c.fields,1)?;f.text(&field.key)?;f.optional(&field.label)?;}
    if let Some(value)=&q.default{f.value(&value)?;}if let Some(value)=&q.params{if !matches!(value,DslValue::Object(_)){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms params must own an object"))}f.value(&value)?;}if let Some(value)=&q.condition{f.condition(value)?;}
   }

@@ -97,9 +97,13 @@ fn the_packed_mutations_of_the_largest_document_round_trip_in_text_and_binary() 
     for count in [3, 65536] {
         let layout = "0".repeat(64);
         let words = pack_slot_words(&vec![0; count]);
+        let tiles = vec!["corridor".to_string(), "room".to_string()];
+        let named = vec!["room-a".to_string(), "room-b".to_string()];
         for (keyword, tag, operation) in [
-            ("set-slot-pins ", 22, mutation_builders::set_slot_pins(layout.clone(), words.clone())),
-            ("set-slot-restrictions ", 23, mutation_builders::set_slot_restrictions(layout.clone(), pack_tile_sets(&[vec![0, 1]]), words.clone())),
+            ("set-slot-pins ", 22, mutation_builders::set_slot_pins(Vec::new(), tiles.clone(), words.clone(), layout.clone())),
+            ("set-slot-pins ", 22, mutation_builders::set_slot_pins(named.clone(), tiles.clone(), words.clone(), String::new())),
+            ("set-slot-restrictions ", 23, mutation_builders::set_slot_restrictions(Vec::new(), tiles.clone(), pack_tile_sets(&[vec![0, 1]]), words.clone(), layout.clone())),
+            ("set-slot-restrictions ", 23, mutation_builders::set_slot_restrictions(named.clone(), tiles.clone(), pack_tile_sets(&[vec![0, 1]]), words.clone(), String::new())),
         ] {
             let line = mutation_text::print_op(&operation);
             assert!(line.starts_with(keyword), "{keyword}");

@@ -43,6 +43,8 @@ impl DrawingPlanCursor{
  fn fixed(&self)->RetirementDemand{RetirementDemand{copy_bytes:Self::HEADER+std::mem::size_of::<Frame>()*2,depth:self.frames.len().saturating_add(1),..Default::default()}}
  pub fn new(address:DrawingSourceAddress,placement:DrawingPlacement,target:LayoutBounds)->Self{Self{address,placement,target,preparation:None,phase:Phase::Birth,frames:PagedList::new(),pending:None,root:0,leaf:0,text_index:0,measuring:true,bounds:None,fit:DrawingAffine::identity(),path:Default::default(),asset:0,sample:None,last:Default::default(),closing:false,closed:false}}
  pub fn source_address(&self)->DrawingSourceAddress{self.address}
+ /// 🪙️ Work units the next action needs within one turn; a turn holding fewer leaves the cursor unchanged.
+ pub fn next_work_demand(&self,read:&ChildAdmissionRead<'_>,body:usize)->Result<u64,ValueError>{match self.preparation.as_ref(){Some(preparation)=>Ok(preparation.next_work_demand(read,body)?.max(1)),None=>Ok(1)}}
  pub fn last_receipt(&self)->VectorSceneReceipt{self.last}
  pub fn next_source_item_demand(&self)->usize{self.frames.len().saturating_add(2)}
  fn failure(&mut self,error:ValueError)->ValueError{self.pay(error.retained_progress());error.with_retained_progress(RetainedCloneProgress{copied_items:self.last.source_items,copied_bytes:self.last.copied_bytes,retained_capacity_bytes:self.last.retained_capacity_bytes,released_bytes:self.last.released_bytes})}

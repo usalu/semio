@@ -1,0 +1,2 @@
+# 🧬️ RemoveAssignmentInput owns its declared typed payload.
+input RemoveAssignmentInput { var: String! property: String! }

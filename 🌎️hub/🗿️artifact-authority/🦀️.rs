@@ -22,9 +22,9 @@ pub const GENESIS_CHECKPOINT_ID_V1_DOMAIN: &[u8] = b"semio.hub.artifact-genesis.
 /// 🧯️ Immutable production ceiling for one checkpoint's accepted operation count.
 pub const AUTHORITY_MAX_OPERATIONS: usize = 16_384;
 /// 🧯️ Immutable production ceiling for one checkpoint's total accepted operation bytes.
-pub const AUTHORITY_MAX_OPERATION_BYTES: u64 = 64 * 1024 * 1024;
+pub const AUTHORITY_MAX_OPERATION_BYTES: u64 = 80 * 1024 * 1024;
 /// 🧯️ Immutable production ceiling for a canonical pack plus SPR pair.
-pub const AUTHORITY_MAX_PAIR_BYTES: u64 = 64 * 1024 * 1024;
+pub const AUTHORITY_MAX_PAIR_BYTES: u64 = 80 * 1024 * 1024;
 
 /// 🪢️ The canonical artifact pair whose ownership transfers only inside a successful candidate.
 #[derive(Clone, Debug, PartialEq, Eq)]

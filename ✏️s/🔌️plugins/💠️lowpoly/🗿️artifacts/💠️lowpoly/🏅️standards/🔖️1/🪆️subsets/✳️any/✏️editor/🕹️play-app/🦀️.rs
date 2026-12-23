@@ -1,6 +1,13 @@
 //! 🕹️ Lowpoly play app: the `LowpolyPlayApp` editor with its media export, its render and the `ArtifactEditor` implementation.
 
 use super::*;
+
+#[path = "🖱️context-menu/🦀️.rs"]
+mod context_menu;
+#[path = "👁️operation-preview/🦀️.rs"]
+mod operation_preview;
+#[path = "../📚️examples/🌱️empty-state/🦀️.rs"]
+mod empty_state;
 use semio_framework_2d_compute::EngineHandles;
 use edit::windows::model::LOWPOLY_PLAY_BODY_MAIN;
 use semio_s_artifact_lowpoly_lowpoly_modes::editor::lowpoly::modes::paint::windows::uv::LOWPOLY_PLAY_BODY_UV;
@@ -12,11 +19,12 @@ use semio_s_artifact_lowpoly_lowpoly_kit::reset_document_effect;
 use semio_s_artifact_lowpoly_lowpoly_modes::lowpoly_window_engagement;
 use semio_s_artifact_lowpoly_lowpoly_modes::lowpoly_window_engagement_with_selection;
 use semio_s_artifact_lowpoly_lowpoly_modes::lowpoly_window_measures;
+use semio_s_artifact_lowpoly_lowpoly_commands::object::clipboard;
 
-fn lowpoly_export_media(port: &str, doc: &ArtifactView<'_, LowpolySnapshot>, scratch: &LowpolyScratch) -> Result<Media, MediaError> {
+fn lowpoly_export_media(port: &str, doc: &ArtifactView<'_, LowpolySnapshot>) -> Result<Media, MediaError> {
     match port {
         "mesh:out" => {
-            let mesh = semio_s_artifact_lowpoly_lowpoly_engine::lowpoly_mesh_from_document(doc.snapshot, &scratch.mesh_workspace_map()).map_err(|error| MediaError::Payload(port.into(), error))?;
+            let mesh = semio_s_artifact_lowpoly_lowpoly_engine::lowpoly_mesh_from_document(doc.snapshot).map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
             let mesh_document = semio_s_artifact_lowpoly_lowpoly_model::mesh_document_value(&mesh);
             let json = semio_framework_pack_json::to_json_string(&mesh_document);
             Ok(Media { media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh }, payload: MediaPayload::Structured { schema: "mesh.document".into(), json } })
@@ -37,10 +45,12 @@ fn lowpoly_render(
     view_state: &semio_plugin::ViewModel,
     scratch: &mut LowpolyScratch,
     interaction: Option<&InteractionView<'_>>,
-    preview: Option<&LowpolySnapshot>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let projection = preview.unwrap_or(doc.snapshot);
     let config = cfg.snapshot;
+    let drawn = semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(doc.snapshot, config);
+    let committed = if body_key == LOWPOLY_PLAY_BODY_MAIN { drawn.as_ref() } else { doc.snapshot };
+    let dragged = matches!(body_key, LOWPOLY_PLAY_BODY_MAIN | LOWPOLY_PLAY_BODY_UV).then(|| scratch.uv_preview(committed)).flatten();
+    let projection = dragged.as_ref().unwrap_or(committed);
     let empty_domain_selection = protocol::DomainSelection::default();
     let domain_selection = interaction.map_or(&empty_domain_selection, |interaction| interaction.selection(MESH_INTERACTION_DOMAIN));
     let world_selection = semio_s_artifact_lowpoly_lowpoly_view::world_selection_with_hover(projection, config, domain_selection, interaction.and_then(|interaction| interaction.active_granularity(MESH_INTERACTION_DOMAIN)), interaction.map(|interaction| interaction.hover(MESH_INTERACTION_DOMAIN, "pointer")));
@@ -50,12 +60,38 @@ fn lowpoly_render(
     if matches!(body_key, LOWPOLY_PLAY_BODY_MAIN | LOWPOLY_PLAY_BODY_UV) {
         scratch.refresh_texture_cache(projection);
     }
-    let texture_cache = scratch.textures().clone();
+    let texture_cache = scratch.textures();
     let view = LowpolyView { snapshot: projection, config };
     let loaded = matches!(body_key, LOWPOLY_PLAY_BODY_MAIN | LOWPOLY_PLAY_BODY_UV | LOWPOLY_PLAY_BODY_ARTIFACT).then(|| semio_s_artifact_lowpoly_lowpoly_view::build_doc(projection, config, scratch)).flatten();
     let node = match body_key {
-        LOWPOLY_PLAY_BODY_MAIN => edit::windows::model::render(view, loaded.as_ref(), active_utility, &texture_cache, &world_selection, labels),
-        LOWPOLY_PLAY_BODY_UV => paint_mode::windows::uv::render(view, loaded.as_ref(), &texture_cache, labels),
+        LOWPOLY_PLAY_BODY_MAIN if doc.snapshot.objects.is_empty() => empty_state::render(labels),
+        LOWPOLY_PLAY_BODY_MAIN => {
+            let shown = operation_preview::of(projection, config, &world_selection);
+            let view = shown.document.as_ref().map_or(view, |document| LowpolyView { snapshot: document, config });
+            let lines = with_seams(shown.lines, view.snapshot);
+            edit::windows::model::render(view, loaded.as_ref(), active_utility, &shown.selection, labels, lines)
+        }
+        LOWPOLY_PLAY_BODY_UV => {
+            let window = view_state.window_id.clone().unwrap_or_default();
+            let object = projection.objects.iter().find(|object| object.id == world_selection.active_object_id);
+            let mesh = object.and_then(|object| semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh(object).ok()).map(|mesh| {
+                let chosen = semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection { mode: world_selection.granularity.clone(), ids: world_selection.component_ids.clone(), ..Default::default() };
+                let typed = uv::transform_uv::pending(config).and_then(|pending| uv::transform_uv::transformed(&mesh.halfedge, &mesh_edit::component_selection(&chosen), config, &pending).ok());
+                typed.unwrap_or_else(|| mesh.halfedge.as_ref().clone())
+            });
+            paint_mode::windows::uv::render(
+                &paint_mode::windows::uv::UvWindow {
+                    config,
+                    mesh: mesh.as_ref(),
+                    granularity: &world_selection.granularity,
+                    ids: &world_selection.component_ids,
+                    utility: active_utility,
+                    marquee: scratch.uv_drag(&window).filter(|drag| matches!(drag.mode.as_str(), "uvSelect" | "uvLasso")).map(|drag| (drag.mode.as_str(), drag.path.as_slice())),
+                    texture: object.and_then(|object| texture_cache.get(&object.id)).map(String::as_str),
+                },
+                labels,
+            )
+        }
         LOWPOLY_PLAY_BODY_ARTIFACT => match &loaded {
             Some(loaded) => document_panel::render(view, loaded, labels, &semio_plugin::TreeWindows::for_body(view_state, LOWPOLY_PLAY_BODY_ARTIFACT)),
             None => semio_plugin::built_text_node(labels.failed_model.into())
@@ -83,6 +119,23 @@ fn lowpoly_render(
     Ok(semio_plugin::built_to_component_tree(node))
 }
 
+/// 🪡️ The model view's overlay lines: the open operation's, then every seam of the drawn objects.
+fn with_seams(lines: Option<String>, snapshot: &LowpolySnapshot) -> Option<String> {
+    let mut segments: Vec<serde_json::Value> = lines.as_deref().and_then(|lines| serde_json::from_str(lines).ok()).unwrap_or_default();
+    segments.extend(uv::seam_lines(snapshot));
+    (!segments.is_empty()).then(|| serde_json::Value::Array(segments).to_string())
+}
+
+/// 🕹️ The dispatch context of a clipboard verb: the live mesh selection, as a command would see it.
+fn lowpoly_clipboard_scratch(snapshot: &LowpolySnapshot, config: &LowpolyConfig, interaction: &InteractionView<'_>) -> LowpolyScratch {
+    let selected = interaction.selection(MESH_INTERACTION_DOMAIN);
+    let active = semio_s_artifact_lowpoly_lowpoly_view::active_object_for_selection(snapshot, config, selected);
+    let mut scratch = LowpolyScratch::from_transient(&LowpolyTransient::default(), selection_from_interaction(&active, interaction));
+    scratch.set_selection_object_id(semio_s_artifact_lowpoly_lowpoly_view::selection_object_id(snapshot, selected));
+    scratch.set_selected_object_ids(selected.ids.iter().filter_map(|raw| semio_s_artifact_lowpoly_lowpoly_view::parse_mesh_target_id(raw)).filter(|(_, component)| component.is_none()).map(|(id, _)| id).collect());
+    scratch
+}
+
 //#region 🔖️LowpolyPlayApp
 /// 🖌️ B1: sheds `RefCell<LowpolyPlayRuntime>` entirely — every former runtime field now lives in
 /// `LowpolyConfig`, written through `LowpolyConfigMutation`s emitted from `handle`. The one remaining
@@ -92,9 +145,17 @@ fn lowpoly_render(
 pub struct LowpolyPlayApp;
 
 impl ArtifactEditor for LowpolyPlayApp {
-    fn fault_notices()->&'static [(&'static str,semio_ui_locale::LocalizedLabel)] {
-        static NOTICES:std::sync::LazyLock<[(&str,semio_ui_locale::LocalizedLabel);3]>=std::sync::LazyLock::new(||[("lowpoly.paint.invalid-texture",semio_ui_locale::LocalizedLabel::native("The paint layer must be empty or contain exactly 256 × 256 RGBA pixels.","Die Malebene muss leer sein oder genau 256 × 256 RGBA-Pixel enthalten.")),("lowpoly.snapshot-json.capacity",semio_ui_locale::LocalizedLabel::native("Snapshot JSON must be at most 2 MiB.","Snapshot-JSON darf höchstens 2 MiB groß sein.")),("lowpoly.snapshot-json.invalid",semio_ui_locale::LocalizedLabel::native("The snapshot JSON is invalid.","Das Snapshot-JSON ist ungültig."))]);
-        &*NOTICES
+    /// 📏️ A model file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMeshFile" { semio_s_artifact_lowpoly_lowpoly_commands::media::LOWPOLY_MESH_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+            let mut notices = semio_s_artifact_lowpoly_lowpoly_model::faults::lowpoly_fault_notices().to_vec();
+            notices.extend([("lowpoly.snapshot-json.capacity", semio_ui_locale::LocalizedLabel::native("Snapshot JSON must be at most 2 MiB. Import a smaller document.", "Snapshot-JSON darf höchstens 2 MiB groß sein. Importieren Sie ein kleineres Dokument.")), ("lowpoly.snapshot-json.invalid", semio_ui_locale::LocalizedLabel::native("The snapshot JSON is invalid. Check the file and export it again.", "Das Snapshot-JSON ist ungültig. Prüfen Sie die Datei und exportieren Sie sie erneut."))]);
+            notices
+        });
+        NOTICES.as_slice()
     }
     /// 📶️ Live operation controls appear in both editing windows.
     fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
@@ -103,7 +164,9 @@ impl ArtifactEditor for LowpolyPlayApp {
 
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_lowpoly_lowpoly_examples::source()]
+        let mut examples = semio_s_artifact_lowpoly_lowpoly_examples::gallery::sources();
+        examples.push(semio_s_artifact_lowpoly_lowpoly_examples::source());
+        examples
     }
     type Snapshot = LowpolySnapshot;
     type Mutation = LowpolyMutation;
@@ -124,6 +187,22 @@ impl ArtifactEditor for LowpolyPlayApp {
     /// 🖱️ "Use selection" over the mesh domain: a row `lowpoly-document.<object>` names that object for an `object`
     /// reference, and a row `lowpoly-document.<object>.<granularity>.<n>` names the component number `n` for a reference of
     /// that granularity (`vertex`, `edge`, `face`); any other row names nothing.
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(clipboard::LOWPOLY_CLIPBOARD_MEDIA)
+    }
+    fn copy_fragment(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, interaction: &InteractionView<'_>) -> Result<semio_framework::kernel::ClipboardFragment, semio_framework::kernel::ClipboardError> {
+        clipboard::copy(doc.snapshot, cfg.snapshot, &lowpoly_clipboard_scratch(doc.snapshot, cfg.snapshot, interaction), semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_DIALECT.artifact_kind)
+    }
+    fn cut_fragment(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, interaction: &InteractionView<'_>) -> Result<semio_framework::kernel::ClipboardFragment, semio_framework::kernel::ClipboardError> {
+        clipboard::cut_copy(doc.snapshot, cfg.snapshot, &lowpoly_clipboard_scratch(doc.snapshot, cfg.snapshot, interaction), semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_DIALECT.artifact_kind)
+    }
+    fn cut_emit(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, interaction: &InteractionView<'_>) -> Emit<LowpolyMutation, LowpolyConfigMutation, Self::DraftMutation> {
+        clipboard::cut(doc, cfg, &mut lowpoly_clipboard_scratch(doc.snapshot, cfg.snapshot, interaction)).unwrap_or_default()
+    }
+    fn paste_emit(doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, fragment: &semio_framework::kernel::ClipboardFragment, placement: &semio_framework::kernel::PastePlacement) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation, Self::DraftMutation>, semio_framework::kernel::ClipboardError> {
+        clipboard::paste(doc.snapshot, doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()), fragment, placement)
+    }
+
     fn selection_reference_id(_snapshot: &Self::Snapshot, kinds: &[String], row: &str, _path: &str, _draft: &semio_framework_value::DslValue) -> Option<(String, Option<(String, String)>)> {
         let (object_id, component) = semio_s_artifact_lowpoly_lowpoly_view::parse_mesh_target_id(row)?;
         match component {
@@ -207,7 +286,7 @@ impl ArtifactEditor for LowpolyPlayApp {
             return Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("lowpoly.snapshot-json.capacity"), "Snapshot JSON exceeds its declared UTF-8 input budget").into());
         }
         if !lowpoly_command_admitted(&original.command, &original.snapshot, &original.config) {
-            return Err(Fault::from("lowpoly-retained-command-capacity").into());
+            return Err(semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind::DocumentTooLarge.fault("lowpoly-retained-command-capacity").into());
         }
         let tool_id = original.command.command_id();
         let maximum_raw_bytes = lowpoly_command_maximum_raw_bytes(&original.command);
@@ -233,12 +312,11 @@ impl ArtifactEditor for LowpolyPlayApp {
     /// inline — overriding `export_media` shadows the trait's provided body for every port on this app,
     /// not just the new one).
     fn export_media(port: &str, doc: &ArtifactView<'_, LowpolySnapshot>) -> Result<Media, MediaError> {
-        lowpoly_export_media(port, doc, &LowpolyScratch::default())
+        lowpoly_export_media(port, doc)
     }
 
-    fn export_media_with_request_context(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, port: &str, doc: &ArtifactView<'_, LowpolySnapshot>, transient: &semio_plugin::TransientView<'_, LowpolyTransient>) -> Result<Media, MediaError> {
-        let scratch = LowpolyScratch::from_transient(transient.snapshot, semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection::default());
-        lowpoly_export_media(port, doc, &scratch)
+    fn export_media_with_request_context(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, port: &str, doc: &ArtifactView<'_, LowpolySnapshot>, _transient: &semio_plugin::TransientView<'_, LowpolyTransient>) -> Result<Media, MediaError> {
+        lowpoly_export_media(port, doc)
     }
 
     /// 🎞️ `mesh:in` round-trips a `mesh.document` payload into a `reset_document_effect`; `document:in`
@@ -301,11 +379,14 @@ impl ArtifactEditor for LowpolyPlayApp {
         let selection = selection_from_interaction(&active, interaction);
         let mut scratch = LowpolyScratch::from_transient(&LowpolyTransient::default(), selection);
         scratch.set_selection_object_id(semio_s_artifact_lowpoly_lowpoly_view::selection_object_id(doc.snapshot, domain_selection));
-        command.dispatch(doc, cfg, &mut scratch)
+        scratch.set_selected_object_ids(domain_selection.ids.iter().filter_map(|raw| semio_s_artifact_lowpoly_lowpoly_view::parse_mesh_target_id(raw)).filter(|(_, component)| component.is_none()).map(|(id, _)| id).collect());
+        let emit = command.dispatch(doc, cfg, &mut scratch)?;
+        semio_s_artifact_lowpoly_lowpoly_commands::object::refuse_locked(cfg.snapshot, &emit.artifact_mutations)?;
+        Ok(emit)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        lowpoly_render(body_key, doc, cfg, view_state, &mut LowpolyScratch::default(), None, None)
+        lowpoly_render(body_key, doc, cfg, view_state, &mut LowpolyScratch::default(), None)
     }
 
     fn render_with_request_context(
@@ -320,12 +401,15 @@ impl ArtifactEditor for LowpolyPlayApp {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         let mut scratch = LowpolyScratch::from_transient(transient.snapshot, semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection::default());
-        let preview = transient.snapshot.paint_preview(doc.snapshot);
-        lowpoly_render(body_key, doc, cfg, view_state, &mut scratch, Some(interaction), preview.as_ref())
+        lowpoly_render(body_key, doc, cfg, view_state, &mut scratch, Some(interaction))
 
         })();
         rendered.map(Some).map_err(Into::into)
         }
+
+    fn context_menu_with_request_context(_request: &semio_plugin::ContextMenuRequest, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel, interaction: &InteractionView<'_>, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+        context_menu::of(cfg.snapshot, view_state, interaction, registry)
+    }
 
     fn window_engagements(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {
         let config = cfg.snapshot;
@@ -348,21 +432,30 @@ impl ArtifactEditor for LowpolyPlayApp {
         HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), engagement.clone()), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), engagement)])
     }
 
-    fn window_measures(_doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
+    fn window_measures(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         let config = cfg.snapshot;
         let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
         let measures = lowpoly_window_measures(config, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default());
-        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), measures.clone()), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), measures)])
+        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), measures), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), paint_mode::windows::uv::window_measures(config, labels, active_texture_side(doc.snapshot, config)))])
     }
 
     /// 🎛️ The live measures: the granularity/selection-mode toggles read the mesh domain's current
     /// state, so the pressed toggle IS the one the next pick uses (they used to be always-off).
-    fn window_measures_with_request_context(_doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
+    fn window_measures_with_request_context(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel, interaction: &InteractionView<'_>) -> HashMap<String, Vec<WindowMeasure>> {
         let config = cfg.snapshot;
         let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
         let select = semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::from_interaction(interaction);
         let measures = lowpoly_window_measures(config, labels, &select);
-        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), measures.clone()), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), measures)])
+        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), measures), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), paint_mode::windows::uv::window_measures(config, labels, active_texture_side(doc.snapshot, config)))])
     }
 }
+/// 📏️ The paint texture side of the active object, what one UV texel step is measured in.
+fn active_texture_side(snapshot: &LowpolySnapshot, config: &LowpolyConfig) -> usize {
+    let active = semio_s_artifact_lowpoly_lowpoly_view::resolve_active_object_id(snapshot, config);
+    snapshot.objects.iter().find(|object| object.id == active).map_or(semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_PAINT_DEFAULT_SIDE as usize, |object| object.texture_side())
+}
 //#endregion 🔖️LowpolyPlayApp
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

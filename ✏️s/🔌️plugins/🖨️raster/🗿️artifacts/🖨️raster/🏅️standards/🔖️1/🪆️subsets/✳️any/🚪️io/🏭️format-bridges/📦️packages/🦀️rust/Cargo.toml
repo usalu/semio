@@ -25,6 +25,7 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
 semio-os-host-media-raster = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🖥️host/🖼️media-export-raster/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
@@ -36,6 +37,7 @@ semio-s-artifact-stdio-bmp = { workspace = true }
 semio-s-artifact-stdio-gif = { workspace = true }
 semio-s-artifact-stdio-jpg = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-pdf = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-base-registry = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📇️registry/📦️packages/🦀️rust" }
@@ -47,7 +49,13 @@ semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-tiff = { workspace = true }
 
 [dev-dependencies]
+png = "0.17.16"
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-image-import = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📥️import/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
+lopdf = { version = "0.44", default-features = false }
+resvg = "0.45.1"

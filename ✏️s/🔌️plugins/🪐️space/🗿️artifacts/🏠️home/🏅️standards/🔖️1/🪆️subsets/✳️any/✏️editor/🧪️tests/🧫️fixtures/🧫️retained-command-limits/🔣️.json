@@ -158,6 +158,30 @@
         "HostOnly"
       ],
       "blocker": ""
+    },
+    {
+      "id": "exportDocument",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "openDocumentRequest",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "importDocumentFile",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
     }
   ],
   "boundaryCases": [

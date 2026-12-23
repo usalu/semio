@@ -1,0 +1,16 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+@@ -1,4 +1,4 @@
+-cargo-features = [ "trim-paths" ]
++cargo-features = [ "trim-paths", "profile-rustflags" ]
+ 
+ [workspace]
+ resolver = "2"
+@@ -490,3 +490,7 @@
+ 
+ [workspace.dependencies.semio-ui-scene]
+ path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust"
++
++# 🔤️ Debug and test builds name symbols by digest: the default `v0` names of the deeply generic framework types outweigh the code, and every test program links over them (ticket 26/09/05/RASTER-PLUGIN-END-TO-END `notes-tests-memory-2026-12-23.md`).
++[profile.dev]
++rustflags = [ "-Z", "unstable-options", "-C", "symbol-mangling-version=hashed" ]

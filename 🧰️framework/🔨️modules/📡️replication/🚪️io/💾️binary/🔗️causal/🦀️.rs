@@ -100,7 +100,7 @@ pub fn decode_envelope(bytes: &[u8], pos: &mut usize) -> Result<MutationEnvelope
     let verb = if flags & 0b10 != 0 { Some(semio_framework_replication_wire_core::read_str(bytes, pos)?) } else { None };
     let line = if flags & 0b100 != 0 { Some(semio_framework_replication_wire_core::read_str(bytes, pos)?) } else { None };
     let references = if flags & 0b1000 != 0 { Some(semio_framework_replication_wire_core::read_str(bytes, pos)?) } else { None };
-    if references.as_deref().is_some_and(|line| semio_framework_replication_mutation::ImageReference::parse(line).is_none()) {
+    if references.as_deref().is_some_and(|line| semio_framework_replication_mutation::StoredReference::parse(line).is_none()) {
         return Err(semio_framework_replication_error::ProtocolError::Malformed { what: "mutation envelope", offset: *pos as u64, detail: "image references are not canonical".to_string() });
     }
     Ok(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff: ArtifactDiff { schema: diff_schema, payload:crate::CausalPayload::try_from_slice(&diff_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal diff payload"))? }, inverse: InverseMutation { schema: inverse_schema, payload:crate::CausalPayload::try_from_slice(&inverse_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal inverse payload"))? }, timestamp, transaction, verb, line, references })
@@ -138,6 +138,8 @@ pub fn encode_envelopes(envelopes: &[MutationEnvelope]) -> Vec<u8> {
     out
 }
 
+#[path = "🫥️payload-reference/🦀️.rs"]
+pub mod payload_reference;
 #[path = "🧩️atomic-group.rs"]
 pub mod atomic_group;
 #[path = "🏪️atomic-hub.rs"]
@@ -145,7 +147,7 @@ pub mod atomic_hub;
 
 /// 📦️ The most bytes of one document-backbone batch, hence of one committed edit: a sender never splits an edit, so the hub
 /// accepts or refuses all of its operations together.
-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = 1_048_576;
+pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = semio_framework_replication_ids::EDIT_MAXIMUM_BYTES;
 /// ✂️ The bytes a sender fills a batch of several edits up to; one edit larger than this travels in a batch of its own.
 pub const DOCUMENT_BACKBONE_CUT_BYTES: usize = 262_144;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES: usize = 8_192;
@@ -217,7 +219,7 @@ fn read_document_backbone_text(bytes:&(impl ByteReadSource+?Sized),position:&mut
 /// 🪢️ Decodes one terminal canonical causal batch under the shared hot-port limits,
 /// checking every count and length before allocating its retained owner.
 pub fn decode_document_backbone_envelopes_exact_with_limits(bytes: &(impl ByteReadSource+?Sized), limits: DocumentBackboneBatchLimitsV1) -> Result<Vec<MutationEnvelope>, semio_framework_replication_error::ProtocolError> {
-    decode_document_backbone_envelopes_bounded(bytes, limits, Default::default())
+    decode_document_backbone_envelopes_bounded(bytes, limits, Default::default(), DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES)
 }
 
 /// 🧷️ Decodes a separately sealed original group while preserving the ordinary per-operation limits.
@@ -250,7 +252,7 @@ fn decode_atomic_backbone(
         maximum_payload_bytes: atomic_group::ATOMIC_BACKBONE_MAXIMUM_BYTES,
         ..Default::default()
     };
-    let events = decode_document_backbone_envelopes_bounded(&batch, ceiling, ceiling)?;
+    let events = decode_document_backbone_envelopes_bounded(&batch, ceiling, ceiling, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES)?;
     let Some((author, transaction)) = events.first().and_then(|event| event.transaction.as_ref().map(|tx| (&event.actor, tx))) else {
         return Err(document_backbone_batch_malformed(0, "atomic-group-transaction"));
     };
@@ -278,7 +280,7 @@ impl VerifiedAtomicEdit {
 }
 
 fn decode_document_backbone_envelopes_bounded(
-    bytes: &(impl ByteReadSource+?Sized), limits: DocumentBackboneBatchLimitsV1, ceiling: DocumentBackboneBatchLimitsV1,
+    bytes: &(impl ByteReadSource+?Sized), limits: DocumentBackboneBatchLimitsV1, ceiling: DocumentBackboneBatchLimitsV1, operation_maximum: usize,
 ) -> Result<Vec<MutationEnvelope>, semio_framework_replication_error::ProtocolError> {
     if limits.maximum_bytes > ceiling.maximum_bytes
         || limits.maximum_envelopes > ceiling.maximum_envelopes
@@ -330,7 +332,7 @@ fn decode_document_backbone_envelopes_bounded(
             target.push(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?);
         }
         let diff_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
-        let operation_limit = DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
+        let operation_limit = operation_maximum.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
         let diff_payload = read_document_backbone_payload(bytes, &mut position, operation_limit)?;
         total_payload_bytes += diff_payload.len();
         let inverse_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
@@ -354,7 +356,7 @@ fn decode_document_backbone_envelopes_bounded(
         let line = if flags & 0b100 != 0 { Some(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?) } else { None };
         let references_at = position;
         let references = if flags & 0b1000 != 0 { Some(read_document_backbone_text(bytes, &mut position, semio_framework_replication_mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES, "reference-bytes")?) } else { None };
-        if references.as_deref().is_some_and(|line| semio_framework_replication_mutation::ImageReference::parse(line).is_none()) {
+        if references.as_deref().is_some_and(|line| semio_framework_replication_mutation::StoredReference::parse(line).is_none()) {
             return Err(document_backbone_batch_malformed(references_at, "references"));
         }
         envelopes.push(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff: ArtifactDiff { schema: diff_schema, payload:diff_payload }, inverse: InverseMutation { schema: inverse_schema, payload:inverse_payload }, timestamp, transaction, verb, line, references });
@@ -370,8 +372,9 @@ pub fn decode_document_backbone_envelopes_exact(bytes: &(impl ByteReadSource+?Si
     decode_document_backbone_envelopes_exact_with_limits(bytes, DocumentBackboneBatchLimitsV1::default())
 }
 
-/// 🎯️ Inverse of [`encode_envelopes`].
-pub fn decode_envelopes(bytes:&(impl ByteReadSource+?Sized))->Result<Vec<MutationEnvelope>,semio_framework_replication_error::ProtocolError>{decode_document_backbone_envelopes_exact(bytes)}
+/// 🎯️ Inverse of [`encode_envelopes`] for what stays on this device (guest port, folder, outbox): one operation may carry
+/// more than a shared one, up to the batch bound. What a peer sends is judged by [`decode_document_backbone_envelopes_exact`].
+pub fn decode_envelopes(bytes:&(impl ByteReadSource+?Sized))->Result<Vec<MutationEnvelope>,semio_framework_replication_error::ProtocolError>{decode_document_backbone_envelopes_bounded(bytes, Default::default(), Default::default(), DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES)}
 
 /// 📦️ `count varint | (len varint | bytes) each` — a binary vec-of-op-payloads framing,
 /// replacing the `serde_json::json!({"inverse": [...]})` convention for `InverseMutation`

@@ -5,7 +5,7 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 
-pub use crate::standards::v1::subsets::any::schema::snapshot::EquationSnapshot;
+pub use crate::standards::v1::subsets::any::schema::snapshot::{export_stdio_kinds, import_stdio_kinds, EquationSnapshot, EQUATION_EXPORT_STDIO_KINDS, EQUATION_IMPORT_STDIO_KINDS};
 pub use crate::cas::expr::artifact_items_2::{EquationEdge, EquationGeometry, EquationGraph, EquationNode, EquationPoint};
 pub use crate::cas::expr::artifact_items_3::{EquationComputedChild, EquationNotationChild, EquationResultsChild};
 pub use crate::cas::expr::artifact_items_4::{equation_carrier_snapshot, equation_children, equation_computed_from_state, equation_derived_child, equation_derived_pack, equation_notation_from_graph, equation_results_from_graph, equation_snapshot_from_host_snapshot, equation_snapshot_with_state, genesis_equation_child_pack};
@@ -69,27 +69,6 @@ pub mod standards {
                     }
                     #[path = "../../../../🚪️io/🪶️sqlite/🦀️.rs"]
                     pub mod sqlite;
-                    #[path = "."]
-                    pub mod import {
-                        #[path = "."]
-                        pub mod deserializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                #[path = "."]
-                                pub mod txt {
-                                    #[path = "."]
-                                    pub mod v_utf_8 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }

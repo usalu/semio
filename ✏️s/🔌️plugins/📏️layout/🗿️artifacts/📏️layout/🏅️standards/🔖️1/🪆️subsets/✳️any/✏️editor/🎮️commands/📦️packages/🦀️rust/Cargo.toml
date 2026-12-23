@@ -19,6 +19,9 @@ path = "../../🦀️.rs"
 semio-s-artifact-draw-drawing-mutations = { workspace = true }
 semio-s-artifact-draw-drawing-editor = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
+semio-s-artifact-draw-drawing-geometry-base = { path = "../../../../../../../../../../../🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust" }
+semio-framework-surface-paint-snapping = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust" }
+semio-framework-surface-paint-rulers = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust" }
 semio-framework-io-ports = { workspace = true }
 pack = { workspace = true }
 semio-framework-pixels = { workspace = true }
@@ -45,17 +48,25 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-layout-layout-diff = { workspace = true }
 semio-s-artifact-layout-layout-engine = { workspace = true }
+semio-s-artifact-layout-layout-io = { workspace = true }
 semio-s-artifact-layout-layout-model = { workspace = true }
 semio-s-artifact-layout-layout-mutations = { workspace = true }
 semio-s-artifact-layout-layout-mutations-content = { workspace = true }
+semio-s-artifact-layout-layout-mutations-content-2 = { path = "../../../../🧬️schema/🧬️mutations/🔩️content-2/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-mutations-frames = { workspace = true }
 serde_json = { workspace = true }
 
 semio-framework-2d-engine = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust" }
 
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-s-artifact-layout-layout-io = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-drawing-import = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-drawing-export = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+base64_codec = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }

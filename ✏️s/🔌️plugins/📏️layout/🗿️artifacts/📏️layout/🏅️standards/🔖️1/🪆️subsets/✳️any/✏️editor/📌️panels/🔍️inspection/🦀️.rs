@@ -5,7 +5,7 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::bluepr
 use crate::terminology::{card_name, card_text, frame_word, LayoutLabels};
 use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_label, ui_value_map, ui_value_text, LayoutInteractionSnapshot};
 use semio_s_artifact_layout_layout_model::rgba_to_hex;
-use semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks;
+use semio_s_artifact_layout_layout_editor_commands::patch_document::{text_chunks, used_links};
 use semio_s_artifact_layout_layout_model::{Frame, Page, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
@@ -210,6 +210,14 @@ fn card_long_text(windows: &semio_plugin::TreeWindows<'_>, field: &str, label: &
     })
 }
 
+fn link_title(link: &semio_s_artifact_layout_layout_model::ImageLink) -> &str {
+    if link.path.is_empty() { &link.id } else { &link.path }
+}
+
+fn link_choices(document: &LayoutSnapshot) -> impl Iterator<Item = (&str, &str)> + Clone {
+    document.links.iter().map(|link| (link.id.as_str(), link_title(link)))
+}
+
 /// 🃏️ One control per descriptor field, then the linked file of cards that read one. `prefix` is `parent.` for shared parent frames.
 fn card_rows<'a>(windows: &'a semio_plugin::TreeWindows<'_>, prefix: &'a str, frame: &'a Frame, page_id: &'a str, document: &'a LayoutSnapshot, labels: &'a LayoutLabels) -> Vec<Row<'a>> {
     let Frame::Card { id, card_kind, content, link_id, .. } = frame else { return Vec::new() };
@@ -256,10 +264,7 @@ fn card_rows<'a>(windows: &'a semio_plugin::TreeWindows<'_>, prefix: &'a str, fr
     }
     if !descriptor.media.is_empty() {
         let key = format!("{prefix}linkId");
-        rows.push(lazy(move || {
-            let links = document.links.iter().map(|link| (link.id.as_str(), if link.path.is_empty() { link.id.as_str() } else { link.path.as_str() }));
-            choice_row(windows, "patchFrame", &key, labels.asset, link_id.as_deref().unwrap_or(""), std::iter::once(("", labels.thread_none.as_str())).chain(links), Some(id), Some(page_id))
-        }));
+        rows.push(lazy(move || choice_row(windows, "patchFrame", &key, labels.asset, link_id.as_deref().unwrap_or(""), std::iter::once(("", labels.thread_none.as_str())).chain(link_choices(document)), Some(id), Some(page_id))));
     }
     rows
 }
@@ -503,8 +508,11 @@ fn parent_frame_fields(windows: &semio_plugin::TreeWindows<'_>, document: &Layou
     if let Frame::Text { story_id, thread_next, wrap_mode, .. } = frame {
         nodes.push(select_row("patchFrame", "parent.wrapMode", labels.wrap_mode, wrap_mode, [("none", labels.wrap_none.as_str()), ("box", labels.wrap_box.as_str()), ("contour", labels.wrap_contour.as_str())], Some(frame.id()), Some(page_id))?);
         nodes.push(choice_row(windows, "patchFrame", "parent.storyId", labels.story, story_id, document.stories.iter().map(|story| (story.id.as_str(), story.id.as_str())), Some(frame.id()), Some(page_id))?);
-        let choices = parent.frames.iter().chain(document.pages.iter().flat_map(|page| &page.frames)).filter_map(|target| match target { Frame::Text { id, .. } if id != frame.id() => Some((id.as_str(), id.as_str())), _ => None });
+        let choices = parent.frames.iter().filter_map(|target| match target { Frame::Text { id, .. } if id != frame.id() => Some((id.as_str(), id.as_str())), _ => None });
         nodes.push(choice_row(windows, "patchFrame", "parent.threadNext", labels.thread_next, thread_next.as_deref().unwrap_or(""), std::iter::once(("", labels.thread_none.as_str())).chain(choices), Some(frame.id()), Some(page_id))?);
+    }
+    if let Frame::Image { link_id, .. } = frame {
+        nodes.push(choice_row(windows, "patchFrame", "parent.linkId", labels.asset, link_id, link_choices(document), Some(frame.id()), Some(page_id))?);
     }
     nodes.push(frame_button(frame.id(), page_id, "parent.forward", labels.bring_forward)?);
     nodes.push(frame_button(frame.id(), page_id, "parent.backward", labels.send_backward)?);
@@ -602,6 +610,16 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
         document_button(&format!("{}.capture", parent.id), &config.active_page_id, labels.capture_parent)?,
         document_button(&format!("{}.delete", parent.id), "true", labels.delete_parent_page)?,
     ]))?;
+    let used = used_links(document);
+    let mut link_rows: Vec<_> = document.links.iter().map(Some).collect();
+    if document.links.iter().any(|link| !used.contains(link.id.as_str())) { link_rows.insert(0, None); }
+    builder = builder.window_section(windows, "layout-play-inspector.links", Some(ui_label(labels.links.as_str())?), true, &link_rows, |row| match row {
+        None => document_button("deleteUnusedLinks", "true", labels.delete_unused_links),
+        Some(link) => {
+            let delete = (!used.contains(link.id.as_str())).then(|| document_button(&format!("link.{}.delete", link.id), "true", labels.delete_unused_link)).transpose()?;
+            grouped(&format!("layout-play-inspector.link.{}", link.id), link_title(link), delete)
+        }
+    })?;
     if let Some(page) = document.pages.iter().find(|page| page.id == config.active_page_id) {
         let page_values = page_fields(page, labels);
         let mut page_rows = field_rows(&page_values, "patchPage", None, Some(&page.id));
@@ -629,6 +647,8 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
             guide_input(&page.id, *index, "y", labels.y, guide.y)?,
             guide_input(&page.id, *index, "width", labels.width, guide.width)?,
             guide_input(&page.id, *index, "height", labels.height, guide.height)?,
+            page_button(&page.id, &format!("guide.{index}.moveEarlier"), labels.move_earlier)?,
+            page_button(&page.id, &format!("guide.{index}.moveLater"), labels.move_later)?,
             page_button(&page.id, &format!("guide.{index}.delete"), labels.delete_guide)?,
         ]))?;
         builder = builder.window_section(windows, "layout-play-inspector.layers", Some(ui_label(labels.layers.as_str())?), true, &page.layers, |layer| grouped(&format!("layout-play-inspector.layer.{}", layer.id), &layer.name, [
@@ -673,6 +693,9 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
         if local { frame_rows.push(lazy(|| thread_select(windows, frame_id, page_id, thread_next, document, labels))); }
     }
     if local { frame_rows.extend(card_rows(windows, "", &frame, page_id, document, labels)); }
+    if let Frame::Image { link_id, .. } = &frame {
+        if local { frame_rows.push(lazy(|| choice_row(windows, "patchFrame", "linkId", labels.asset, link_id, link_choices(document), Some(frame_id), Some(page_id)))); }
+    }
     if let Some(link_id) = frame.link_id() {
         if let Some(link) = document.links.iter().find(|link| link.id == link_id) {
             if matches!(frame, Frame::Card { .. }) {

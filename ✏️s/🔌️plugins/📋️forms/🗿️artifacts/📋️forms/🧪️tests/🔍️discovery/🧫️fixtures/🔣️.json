@@ -1,0 +1,52 @@
+{
+  "files": {
+    "a/🧪️tests/🟦️.ts": "import { test } from \"bun:test\";\ntest(\"used\", () => {});\n",
+    "a/🧪️tests/oracle/🟦️.ts": "export function testUsed(): void {}\n",
+    "b/c/🧪️tests/deep/🟦️.ts": "import{expect,test}from\"bun:test\";\ntest(\"deep\",()=>expect(1).toBe(1));\n",
+    "b/🧪️tests/forgotten/🟦️.ts": "export async function testForgotten(): Promise<void> {}\nexport function buildCorpus(): void {}\n",
+    "b/🧪️tests/command/🟦️.ts": "export async function runCommand(): Promise<void> {}\n",
+    "b/🧪️tests/🧫️fixtures/🟦️.ts": "import { test } from \"bun:test\";\ntest(\"fixture\", () => {});\n",
+    "b/🟦️.ts": "import { test } from \"bun:test\";\n",
+    "node_modules/x/🧪️tests/🟦️.ts": "import { test } from \"bun:test\";\n",
+    "p/📜️script.ts": "import { runCommand } from \"../b/🧪️tests/command/🟦️.ts\";\n",
+    "Cargo.toml": "[workspace]\nmembers = [\"one\", \"two/▶️\"]\n",
+    "one/Cargo.toml": "[package]\nname = \"crate-one\"\n",
+    "two/▶️/Cargo.toml": "[package]\nname = \"crate-two\"\n",
+    "c/🧪️tests/runner/🟦️.ts": "import { describe, it } from \"../../../shared/🟦️.ts\";\ndescribe(\"c\", () => it(\"runs\", () => {}));\n",
+    "c/🧪️tests/idle/🟦️.ts": "import assert from \"node:assert\";\nassert(true);\n",
+    "d/🧪️tests/case/🥒️.feature": "Feature: d\n"
+  },
+  "suites": [
+    "a/🧪️tests/🟦️.ts",
+    "b/c/🧪️tests/deep/🟦️.ts",
+    "c/🧪️tests/runner/🟦️.ts"
+  ],
+  "forgotten": [
+    "b/🧪️tests/forgotten/🟦️.ts#buildCorpus",
+    "c/🧪️tests/idle/🟦️.ts"
+  ],
+  "crates": [
+    "crate-one",
+    "crate-two"
+  ],
+  "unlisted": {
+    "three/Cargo.toml": "[package]\nname = \"crate-three\"\n"
+  },
+  "functions": [
+    {
+      "path": "a/🧪️tests/oracle/🟦️.ts",
+      "names": [
+        "testUsed"
+      ]
+    },
+    {
+      "path": "b/🧪️tests/forgotten/🟦️.ts",
+      "names": [
+        "testForgotten"
+      ]
+    }
+  ],
+  "owners": [
+    "d"
+  ]
+}

@@ -48,6 +48,11 @@ fn conditional_visibility_filters_blocks() {
                 example_id: None,
                 params: None,
                 condition: None,
+                rules: None,
+                appearance: None,
+                allow_other: None,
+                rows: None,
+                alt: None,
             },
             PlaybookBlock {
                 id: "team-size".into(),
@@ -70,8 +75,14 @@ fn conditional_visibility_filters_blocks() {
                 example_id: None,
                 params: None,
                 condition: Some(PlaybookExpr::Truthy { expr: Box::new(PlaybookExpr::Var { name: "show".into() }) }),
+                rules: None,
+                appearance: None,
+                allow_other: None,
+                rows: None,
+                alt: None,
             },
         ],
+        condition: None,
     };
     let mut values = PlaybookValues::new();
     values.insert("show".into(), DslValue::Bool(false));
@@ -104,6 +115,11 @@ fn minimal_block(id: &str, kind: &str) -> PlaybookBlock {
         example_id: None,
         params: None,
         condition: None,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
@@ -123,7 +139,7 @@ fn fully_populated_block() -> PlaybookBlock {
         step: Some(1.0),
         unit: Some("people".into()),
         text: Some("Some note text\nwith a newline".into()),
-        options: Some(vec![PlaybookBlockOption { value: "red".into(), label: "Red".into() }, PlaybookBlockOption { value: "blue".into(), label: "Blue".into() }]),
+        options: Some(vec![PlaybookBlockOption { value: "red".into(), label: "Red".into(), src: None }, PlaybookBlockOption { value: "blue".into(), label: "Blue".into(), src: None }]),
         fields: Some(vec![PlaybookVectorField { key: "x".into(), label: Some("X".into()), value: Some(1.5) }, PlaybookVectorField { key: "y".into(), label: None, value: None }]),
         schema: Some("solid.step".into()),
         src: Some("https://example.com/img.png".into()),
@@ -140,6 +156,11 @@ fn fully_populated_block() -> PlaybookBlock {
                 PlaybookExpr::Or { items: vec![PlaybookExpr::Var { name: "a".into() }, PlaybookExpr::Var { name: "b".into() }] },
             ],
         }),
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
@@ -150,8 +171,8 @@ fn sample_spec() -> PlaybookSpec {
         version: "1".into(),
         title: Some("Recipe".into()),
         steps: vec![
-            PlaybookStep { id: "s1".into(), title: "Basics".into(), description: Some("First step".into()), blocks: vec![minimal_block("b1", "text"), fully_populated_block()] },
-            PlaybookStep { id: "s2".into(), title: "Review".into(), description: None, blocks: Vec::new() },
+            PlaybookStep { id: "s1".into(), title: "Basics".into(), description: Some("First step".into()), blocks: vec![minimal_block("b1", "text"), fully_populated_block()], condition: None },
+            PlaybookStep { id: "s2".into(), title: "Review".into(), description: None, blocks: Vec::new(), condition: None },
         ],
     }
 }

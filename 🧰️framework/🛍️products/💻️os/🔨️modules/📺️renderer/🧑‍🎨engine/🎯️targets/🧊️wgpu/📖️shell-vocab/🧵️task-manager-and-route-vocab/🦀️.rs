@@ -59,6 +59,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     ("taskManager.tasks.lanes.toolCall", "Agent tool call", "Werkzeugaufruf des Agenten"),
     ("taskManager.tasks.lanes.toolRun", "Tool run", "Werkzeuglauf"),
     ("taskManager.tasks.lanes.documentTransfer", "Document import", "Dokumentimport"),
+    ("taskManager.tasks.lanes.documentExport", "Document export", "Dokumentexport"),
     ("taskManager.tasks.lanes.export", "Media export", "Medienexport"),
     ("taskManager.tasks.running", "Running", "Läuft"),
     ("taskManager.tasks.suspended", "Suspended", "Angehalten"),

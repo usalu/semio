@@ -393,7 +393,7 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   /** 📂️ Delivers declared media (`AppCommand::MediaIn`) and waits for its mutation commit: how a picked natural file enters a fresh instance. */
   readonly importAppMedia: (instanceId: number, port: string, descriptor: unknown, data: Uint8Array) => Promise<void>;
   /** 📚️ Captures the complete drawing, history and owned members before a surface transfer. */
-  readonly readAppDocumentArchive: (instanceId: number) => Promise<Uint8Array>;
+  readonly readAppDocumentArchive: (instanceId: number, signal?: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<Uint8Array>;
   /** 🧾️ The instance's whole history projection (`AppCommand::ReadHistory` → `HistorySnapshot`), the browser twin of the
    * native shell's `read_history` — what a restored document archive re-reads its rows and head from. */
   readonly readHistory: (instanceId: number) => Promise<unknown>;

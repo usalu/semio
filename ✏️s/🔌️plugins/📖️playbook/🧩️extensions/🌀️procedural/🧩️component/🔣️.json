@@ -3328,7 +3328,7 @@
           "blockKind": "buildingComponent",
           "defaultValueJson": "{\"height\":6,\"radius\":0.5,\"sides\":6}",
           "iconId": "building",
-          "label": "Building Component",
+          "label": "Parametric Column",
           "paramsBodyKey": "params",
           "previewBodyKey": "preview"
         }
@@ -3341,12 +3341,12 @@
           "iconId": "building",
           "label": {
             "native": {
-              "de": "Bauteil",
-              "en": "Building Component"
+              "de": "Parametrische Säule",
+              "en": "Parametric Column"
             },
             "reuse": {
-              "de": "Bauteil",
-              "en": "Building Component"
+              "de": "Parametrische Säule",
+              "en": "Parametric Column"
             }
           },
           "paramsBodyKey": "params",
@@ -3439,7 +3439,7 @@
           "blockKind": "buildingComponent",
           "defaultValueJson": "{\"height\":6,\"radius\":0.5,\"sides\":6}",
           "iconId": "building",
-          "label": "Building Component",
+          "label": "Parametric Column",
           "paramsBodyKey": "params",
           "previewBodyKey": "preview"
         }
@@ -3452,12 +3452,12 @@
           "iconId": "building",
           "label": {
             "native": {
-              "de": "Bauteil",
-              "en": "Building Component"
+              "de": "Parametrische Säule",
+              "en": "Parametric Column"
             },
             "reuse": {
-              "de": "Bauteil",
-              "en": "Building Component"
+              "de": "Parametrische Säule",
+              "en": "Parametric Column"
             }
           },
           "paramsBodyKey": "params",

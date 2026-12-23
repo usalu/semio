@@ -40,6 +40,7 @@ export class WasmScript extends BundleScript {
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     await runOwnedCommand(runtimeExecutableV1(), runtimeTestArgumentsV1([join(this.root, "../../🧪️tests/🧩️suite/🟦️.ts")]), this.repoRoot, "tool:owner", cmdBudgetMs(), {env: process.env});
+    await runOwnedCommand(runtimeExecutableV1(), runtimeTestArgumentsV1([join(this.root, "../../🧪️tests/✏️map-editing/🟦️.ts")]), this.repoRoot, "tool:owner", cmdBudgetMs(), {env: process.env});
     await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: SURFACE_PACKAGES, cwd: this.root, extraArgs: segments });
   }
 }

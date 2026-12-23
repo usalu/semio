@@ -44,6 +44,7 @@ semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/�
 semio-plugin-store-lifecycle = { path = "../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-transient-publication = { path = "../../../../🫧️transient/🧱️owner/📦️packages/🦀️rust" }
 semio-framework-schema-composition = { path = "../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
+semio-plugin-decl-empty-state = { path = "../../🫙️empty-state/📦️packages/🦀️rust" }
 semio-plugin-decl-tool-contract = { path = "../../🛬️lifted/👷️job/📦️packages/🦀️rust" }
 semio-framework-tool-machine = { workspace = true }
 semio-framework-tool-run = { workspace = true }

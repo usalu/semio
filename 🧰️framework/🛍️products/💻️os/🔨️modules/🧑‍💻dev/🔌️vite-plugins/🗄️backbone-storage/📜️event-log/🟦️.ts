@@ -1,9 +1,11 @@
 /** 📜️ The folder event log `.semio/events.semio` (`SEMIOEL1`), the one canonical on-disk store of folder documents shared with the native actor (`FolderEventLogStorage`). Records are `magic | length u64 | checksum u64 | payload`; an archive put carries kind 4, the document id as key and the schema as metadata. */
 import { closeSync, fsyncSync, ftruncateSync, fstatSync, mkdirSync, openSync, readSync, renameSync, rmSync, statSync, writeSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 
 const MAGIC = new TextEncoder().encode("SEMIOEL1");
 const ARCHIVE_PUT_EVENT = 4;
+const APPEND_EVENT = 5;
 const CHUNK = 64 * 1024;
 const HEADER = 24;
 /** 🪙️ Superseded bytes a log always may hold, so small documents are not rewritten on every save. The TS twin of `FOLDER_EVENT_COMPACTION_FLOOR_BYTES`. */
@@ -51,7 +53,8 @@ const readExact = (descriptor: number, target: Uint8Array, position: number): bo
 
 type Record = { readonly start: number; readonly length: number };
 type Scan = { readonly records: readonly Record[]; readonly validLength: number };
-type Latest = Readonly<{ start: number; dataAt: number; dataLength: number }>;
+type Span = Readonly<{ start: number; dataAt: number; dataLength: number }>;
+type Latest = Span & Readonly<{ tails: readonly Span[] }>;
 type Index = { ino: number; validLength: number; tailStart: number; tail: Uint8Array | null; latest: Map<string, Latest> };
 
 const indexes = new Map<string, Index>();
@@ -120,7 +123,7 @@ function advance(path: string, descriptor: number): Index {
     const base = start + HEADER;
     const head = new Uint8Array(13);
     if (length < head.length || !readExact(descriptor, head, base)) throw new Error("folder event log: truncated event");
-    if (head[0] !== ARCHIVE_PUT_EVENT && head[0] !== 1) continue;
+    if (head[0] !== ARCHIVE_PUT_EVENT && head[0] !== 1 && head[0] !== APPEND_EVENT) continue;
     const number = (at: number, size: 4 | 8): number => {
       if (at < 0 || at + size > length) throw new Error("folder event log: truncated field");
       const bytes = new Uint8Array(size);
@@ -150,8 +153,11 @@ function advance(path: string, descriptor: number): Index {
       metadataDecoder.decode(part, { stream: true });
     }
     metadataDecoder.decode();
-    if (head[0] === ARCHIVE_PUT_EVENT) fresh.latest.set(id, { start, dataAt, dataLength });
-    else fresh.latest.delete(id);
+    if (head[0] === ARCHIVE_PUT_EVENT) fresh.latest.set(id, { start, dataAt, dataLength, tails: [] });
+    else if (head[0] === APPEND_EVENT) {
+      const held = fresh.latest.get(id);
+      if (held !== undefined) fresh.latest.set(id, { ...held, tails: [...held.tails, { start, dataAt, dataLength }] });
+    } else fresh.latest.delete(id);
   }
   const last = records.at(-1);
   if (last !== undefined) Object.assign(fresh, { tailStart: last.start, tail: readTail(descriptor, last.start) });
@@ -160,16 +166,30 @@ function advance(path: string, descriptor: number): Index {
   return fresh;
 }
 
-/** 📖️ The newest archive of `documentId` in the log, or `null` when the log or the document is absent; only that archive's bytes are held and only the bytes appended since the last call are scanned. */
+const readSpan = (descriptor: number, span: Span): Uint8Array => {
+  const bytes = new Uint8Array(span.dataLength);
+  if (!readExact(descriptor, bytes, span.start + HEADER + span.dataAt)) throw new Error("folder event log: short read");
+  return bytes;
+};
+
+/** 🧵️ The archive with every appended tail joined onto its parent history log. */
+function joined(archive: Uint8Array, tails: readonly Uint8Array[]): Uint8Array {
+  const carrier = decodeDocumentArchiveBytes(archive);
+  const parts = [carrier.parent_spr as Uint8Array, ...tails];
+  const spr = new Uint8Array(parts.reduce((bytes, part) => bytes + part.length, 0));
+  parts.reduce((at, part) => (spr.set(part, at), at + part.length), 0);
+  return encodeDocumentArchiveBytes({ ...carrier, parent_spr: spr });
+}
+
+/** 📖️ The newest archive of `documentId` in the log with its appended history, or `null` when the log or the document is absent; only that document's bytes are held and only the bytes appended since the last call are scanned. */
 export function readLatestArchive(path: string, documentId: string): Uint8Array | null {
   if (!existsSync(path)) return null;
   const descriptor = openSync(path, "r");
   try {
     const entry = advance(path, descriptor).latest.get(documentId);
     if (entry === undefined) return null;
-    const archive = new Uint8Array(entry.dataLength);
-    if (!readExact(descriptor, archive, entry.start + HEADER + entry.dataAt)) throw new Error("folder event log: short read");
-    return archive;
+    const archive = readSpan(descriptor, entry);
+    return entry.tails.length === 0 ? archive : joined(archive, entry.tails.map((tail) => readSpan(descriptor, tail)));
   } finally {
     closeSync(descriptor);
   }
@@ -184,16 +204,17 @@ function compactEventLog(path: string): void {
   let ready = false;
   try {
     const { records, validLength } = scan(descriptor);
-    const latest = new Map<string, Readonly<{ record: Record; deleted: boolean }>>();
+    const latest = new Map<string, Readonly<{ records: readonly Record[]; deleted: boolean }>>();
     for (const record of records) {
       const head = new Uint8Array(13);
       if (record.length < head.length || !readExact(descriptor, head, record.start + HEADER)) throw new Error("folder event log: truncated event");
       const key = new Uint8Array(new DataView(head.buffer).getUint32(9, true));
       if (head.length + key.length > record.length || !readExact(descriptor, key, record.start + HEADER + head.length)) throw new Error("folder event log: short key");
       const blob = head[0] === 2 || head[0] === 3;
-      latest.set(`${blob ? "b" : "d"}${Buffer.from(key).toString("hex")}`, { record, deleted: head[0] === 3 });
+      const slot = `${blob ? "b" : "d"}${Buffer.from(key).toString("hex")}`;
+      latest.set(slot, { records: head[0] === APPEND_EVENT ? [...(latest.get(slot)?.records ?? []), record] : [record], deleted: head[0] === 3 });
     }
-    const live = [...latest.values()].filter((entry) => !entry.deleted).map((entry) => entry.record).sort((left, right) => left.start - right.start);
+    const live = [...latest.values()].filter((entry) => !entry.deleted).flatMap((entry) => entry.records).sort((left, right) => left.start - right.start);
     const kept = live.reduce((bytes, record) => bytes + HEADER + record.length, 0);
     if (validLength - kept <= Math.max(kept, FOLDER_EVENT_COMPACTION_FLOOR_BYTES)) return;
     const output = openSync(staged, "w");
@@ -268,7 +289,7 @@ export function appendArchive(path: string, documentId: string, schema: string, 
     }
     fsyncSync(descriptor);
     if (fstatSync(descriptor).size === position) {
-      index.latest.set(documentId, { start: validLength, dataAt: prefix.length, dataLength: archive.length });
+      index.latest.set(documentId, { start: validLength, dataAt: prefix.length, dataLength: archive.length, tails: [] });
       Object.assign(index, { validLength: position, tailStart: validLength, tail: header });
     } else indexes.delete(path);
     replaced = statSync(path).ino !== fstatSync(descriptor).ino;

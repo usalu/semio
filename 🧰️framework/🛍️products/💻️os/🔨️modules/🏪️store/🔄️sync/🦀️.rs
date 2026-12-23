@@ -51,7 +51,7 @@ pub use actor_message_bytes_status_and_events::{
 mod backbone_retention_bootstrap_and_command_acks;
 pub use backbone_retention_bootstrap_and_command_acks::{
     acknowledged_edited_head, decode_document_backbone_message_exact, frontier_reaches, validate_artifact_bootstrap_identity,
-    CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DocumentBackboneRetentionV1,
+    CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DocumentBackboneRetentionV1, is_shareable_operation, withhold_unshareable, withhold_unshareable_edit,
     ARTIFACT_BOOTSTRAP_DEADLINE_MS,
 };
 
@@ -106,7 +106,7 @@ use semio_framework_value::FromValue as FromValueTrait;
 use semio_framework_value::ToValue as ToValueTrait;
 use semio_framework_value::ValueError;
 use semio_os_spr::{PresencePeer, PresenceToolRun};
-use semio_os_spr::{decode_document_backbone_envelopes_exact, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, RuntimeFrontierSummary, ServerFrame};
+use semio_os_spr::{decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, RuntimeFrontierSummary, ServerFrame};
 use semio_os_spr::{ActorId, MutationId};
 use semio_os_store_backbone::{decode_hot_backbone_message_exact, BackboneMessage, Backbones, ChannelBackbone, ChannelBackboneRemote, BACKBONE_CHANNEL_MAXIMUM_BYTES, BACKBONE_CHANNEL_MAXIMUM_MESSAGES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES};
 use semio_os_store_text_io::ArtifactPackFiles;
@@ -319,3 +319,7 @@ mod document_echo_suppression_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🧪️command-rejection/🦀️.rs"]
 mod command_rejection_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🏠️local-only-operation/🦀️.rs"]
+mod local_only_operation_tests;

@@ -55,7 +55,7 @@ impl World3dCameraBoundsCursor {
 /// ⚖️ Every flag is `Option<bool>`, not `bool`: React's `resolveGumballConfig` reads each group as
 /// `config?.group !== false`, so an ABSENT key means ENABLED and only an explicit `false` hides a
 /// group. A plain `#[serde(default)] bool` would read every authored config as "all groups off".
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct World3dSceneGumballConfigRecord {
     #[serde(default)]
@@ -74,6 +74,19 @@ pub struct World3dSceneGumballConfigRecord {
     /// `worldGumballConfigForProjection`. `None` offers all three axes.
     #[serde(default)]
     pub plane: Option<String>,
+    /// 🧲️ Drag snap steps (world units, radians, factor), React's `GumballConfig` snap fields.
+    #[serde(default)]
+    translation_snap: Option<f64>,
+    #[serde(default)]
+    rotation_snap: Option<f64>,
+    #[serde(default)]
+    scale_snap: Option<f64>,
+    #[serde(default)]
+    shift_translation_snap: Option<f64>,
+    #[serde(default)]
+    shift_rotation_snap: Option<f64>,
+    #[serde(default)]
+    shift_scale_snap: Option<f64>,
 }
 
 impl World3dSceneGumballConfigRecord {
@@ -93,6 +106,12 @@ impl World3dSceneGumballConfigRecord {
             scale_planes: Some(scale_planes),
             scale_uniform: Some(scale_uniform),
             plane: None,
+            translation_snap: None,
+            rotation_snap: None,
+            scale_snap: None,
+            shift_translation_snap: None,
+            shift_rotation_snap: None,
+            shift_scale_snap: None,
         };
         if mode.starts_with("transform") {
             return flags(true, true, true, false, false, false);
@@ -104,6 +123,19 @@ impl World3dSceneGumballConfigRecord {
             return flags(false, false, false, true, true, true);
         }
         flags(true, true, false, false, false, false)
+    }
+
+    /// 🧲️ The active `[translate, rotate, scale]` snap steps, React's `gumballResolveDragSnaps`: a positive configured
+    /// step always applies; otherwise Shift applies the shift step, by default 15° and 10 % (translation has no default).
+    pub fn drag_snaps(&self, shift: bool) -> [Option<f64>; 3] {
+        let step = |configured: Option<f64>, held: Option<f64>, fallback: f64| {
+            configured.filter(|value| *value > 0.0).or_else(|| Some(held.unwrap_or(fallback)).filter(|value| shift && *value > 0.0))
+        };
+        [
+            step(self.translation_snap, self.shift_translation_snap, 0.0),
+            step(self.rotation_snap, self.shift_rotation_snap, std::f64::consts::PI / 12.0),
+            step(self.scale_snap, self.shift_scale_snap, 0.1),
+        ]
     }
 
     /// 🎛️ React's `gumballHandleEnabled` — the handle's own group flag ∩ the drafting-plane subset

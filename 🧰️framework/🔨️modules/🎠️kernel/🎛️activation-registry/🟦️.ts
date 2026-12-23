@@ -12,6 +12,7 @@ import {
 } from "../../🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🟦️.ts";
 import { fetchPackageAssets, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
 import { packageComponentForApp, type PackageComponents } from "../🧩️package-components/🟦️.ts";
+import { guestMemoryGrantBytesV1, type GuestMemoryDeclarationV1, type GuestMemoryDeviceClassV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { publishedPageUrl } from "../../🖼️assets/🌐️published-page/🟦️.ts";
 import { FONT_ASSET } from "../../🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
 import { OwnedResidentLedger } from "../../🌱️value/📦️packages/🟦️typescript/💾️resident/🟦️.ts";
@@ -36,6 +37,8 @@ export interface ActivationManifestEntry {
   readonly assets?: readonly PackageAssetDeclaration[];
   /** 🧩️ The components the plugin's descriptor declares: an activation loads only the one that owns its app. Absent for a package of one component. */
   readonly components?: PackageComponents;
+  /** 🎚️ The linear memory the plugin's descriptor asks for; absent for a plugin that runs at the default. */
+  readonly memory?: GuestMemoryDeclarationV1;
 }
 
 /** 🔐️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (terra-extension-activation): the web mirror of
@@ -107,6 +110,8 @@ export interface ActivationRegistryOptions {
    * `performance.memory`). Tests inject a fake reading; this is what keeps the derivation testable
    * without a real browser (CLAUDE.md: no direct dependency on an external implementation detail). */
   readonly memoryProbe?: MemoryProbe;
+  /** 🎚️ The device class guest memory grants are capped by; `desktop` when the host states none. */
+  readonly memoryDevice?: () => GuestMemoryDeviceClassV1;
   readonly fetchAssets?: (moduleUrl: string) => Promise<readonly ShardAsset[]>;
   /** ✅️ Fetches, verifies and returns the declared package assets of one plugin; default: from the page's own origin through
    * {@link PACKAGE_ASSET_ROUTE} (nothing without a page location). */
@@ -165,6 +170,7 @@ export class ActivationRegistry {
   private readonly shardClient: ShardClient;
   private readonly defaultBudget: ShardBudget;
   private readonly maxResidentActors: number;
+  private readonly memoryDevice: () => GuestMemoryDeviceClassV1;
   private readonly fetchAssets: (moduleUrl: string) => Promise<readonly ShardAsset[]>;
   private assetsPromise: Promise<readonly ShardAsset[]> | null = null;
   private readonly fetchPackageAssets: (declared: readonly PackageAssetDeclaration[]) => Promise<readonly ShardAsset[]>;
@@ -188,6 +194,7 @@ export class ActivationRegistry {
     this.shardClient = options.shardClient;
     this.defaultBudget = options.defaultBudget;
     this.maxResidentActors = options.maxResidentActors ?? residentActorCapFromMemory((options.memoryProbe ?? defaultMemoryProbe)());
+    this.memoryDevice = options.memoryDevice ?? (() => "desktop");
     this.fetchAssets = options.fetchAssets ?? defaultGuestSlimAssetFetcher;
     this.fetchPackageAssets = options.fetchPackageAssets ?? defaultPackageAssetFetcher;
     this.now = options.now ?? (() => Date.now());
@@ -203,6 +210,12 @@ export class ActivationRegistry {
       options.autoStartMetricsPublisher === true
         ? this.startRuntimeMetricsPublisher((topic, snapshot) => this.metricsBus.dispatchEvent(new CustomEvent(topic, { detail: snapshot })))
         : () => {};
+  }
+
+  /** 🎚️ Bytes of linear memory this device grants the plugin, or `null` when it declares nothing and runs as linked. */
+  memoryGrantFor(pluginId: string): number | null {
+    const declared = this.manifests.get(pluginId)?.memory;
+    return declared === undefined ? null : guestMemoryGrantBytesV1(declared, this.memoryDevice());
   }
 
   registerManifest(entry: ActivationManifestEntry): void {
@@ -308,7 +321,7 @@ export class ActivationRegistry {
     const component = packageComponentForApp(manifest.components ?? null, appId);
     await this.evictForMemoryPressure();
     const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
-    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component);
+    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component, this.memoryGrantFor(pluginId));
     this.actorComponent.set(actorId, component);
     this.markResident(actorId, pluginId);
     const activation = activationEventEnvelope(reason);
@@ -346,7 +359,7 @@ export class ActivationRegistry {
       try {
         const component = packageComponentForApp(manifest.components ?? null, null);
         const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
-        await this.shardClient.activate(childActorId, manifest.moduleUrl, this.grantsFor(extensionId), this.defaultBudget, assets, component);
+        await this.shardClient.activate(childActorId, manifest.moduleUrl, this.grantsFor(extensionId), this.defaultBudget, assets, component, this.memoryGrantFor(extensionId));
         this.actorComponent.set(childActorId, component);
         this.markResident(childActorId, extensionId);
         const activation = activationEventEnvelope(`${ON_EXTENSION_REQUEST_ACTIVATION_PREFIX}${this.manifests.get(pluginId)?.manifestPluginId ?? pluginId}`);
@@ -432,7 +445,7 @@ export class ActivationRegistry {
     if (!manifest) throw new Error(`ActivationRegistry.resume: no manifest for plugin ${pluginId}`);
     await this.evictForMemoryPressure();
     const assets = [...(await this.loadAssets(manifest.moduleUrl)), ...(await this.loadPackageAssets(manifest))];
-    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, this.actorComponent.get(actorId) ?? packageComponentForApp(manifest.components ?? null, null));
+    await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, this.actorComponent.get(actorId) ?? packageComponentForApp(manifest.components ?? null, null), this.memoryGrantFor(pluginId));
     const checkpoint = this.checkpoints.get(actorId);
     if (checkpoint) await this.shardClient.restore(actorId, checkpoint);
     this.markResident(actorId, pluginId);

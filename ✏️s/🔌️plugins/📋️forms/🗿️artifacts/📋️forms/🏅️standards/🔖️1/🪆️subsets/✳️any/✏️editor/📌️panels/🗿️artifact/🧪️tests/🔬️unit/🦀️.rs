@@ -60,6 +60,11 @@ fn question(step: usize, index: usize) -> FormQuestion {
         example_id: None,
         params: None,
         condition: None,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
@@ -72,6 +77,7 @@ fn oversized() -> FormsSnapshot {
             title: format!("Step {step}"),
             description: None,
             blocks: (0..if step == 0 { 120 } else { 2 }).map(|index| question(step, index)).collect(),
+            condition: None,
         })
         .collect();
     let mut snapshot = FormsSnapshot::default();
@@ -100,7 +106,7 @@ fn viewing(rows: u32, requests: Vec<TreeWindowRequest>) -> ViewModel {
 }
 
 fn build(spec: &FormsSnapshot, view: &ViewModel) -> BuiltNode {
-    render(spec, forms_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(view, FORMS_PLAY_BODY_ARTIFACT)).expect("forms document tree assembly")
+    render(spec, &crate::forms_config::FormsConfig::default(), forms_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(view, FORMS_PLAY_BODY_ARTIFACT)).expect("forms document tree assembly")
 }
 
 fn projection(node: BuiltNode) -> String {

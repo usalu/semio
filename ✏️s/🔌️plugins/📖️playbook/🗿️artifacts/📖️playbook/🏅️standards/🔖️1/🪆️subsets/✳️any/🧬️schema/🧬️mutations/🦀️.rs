@@ -234,7 +234,7 @@ pub fn playbook_step_from_node(node: &SemioFlowNode) -> Result<PlaybookStep, Str
         .filter(|param| param.key.starts_with(PLAYBOOK_BLOCK_PARAM_PREFIX))
         .map(|param| semio_framework_pack_json::from_json_str(&param.value, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| format!("step {:?}: {error}", node.id)))
         .collect::<Result<Vec<PlaybookBlock>, String>>()?;
-    Ok(PlaybookStep { id: node.id.clone(), title: node.label.clone(), description: param(PLAYBOOK_DESCRIPTION_PARAM).map(str::to_string), blocks })
+    Ok(PlaybookStep { id: node.id.clone(), title: node.label.clone(), description: param(PLAYBOOK_DESCRIPTION_PARAM).map(str::to_string), blocks, condition: None })
 }
 
 /// 🔁️ Flow content → its steps in step order ([`playbook_step_order`]).

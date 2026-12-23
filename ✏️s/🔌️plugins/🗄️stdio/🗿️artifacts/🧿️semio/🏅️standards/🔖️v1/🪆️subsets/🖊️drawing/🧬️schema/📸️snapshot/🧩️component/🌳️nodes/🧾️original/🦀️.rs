@@ -55,11 +55,11 @@ pub(crate)fn node_into(output:&mut DrawNode,value:&DslValue,control:&mut NativeD
 }
 /// 🫴️ Returns the actual complete or partial original node through the explicit recipient.
 pub fn decode_node(value:&DslValue,control:&mut NativeDecodeControl<'_>)->Result<DrawNode,ValueError>{workspace::decode(control,empty_node,|output,control|node_into(output,value,control,0))}
-fn empty_style()->DrawStyle{DrawStyle{name:String::new(),fill:None,stroke:None,stroke_width:None,opacity:None}}
+fn empty_style()->DrawStyle{DrawStyle{name:String::new(),fill:None,stroke:None,stroke_width:None,opacity:None,paint:None}}
 fn style_into(output:&mut DrawStyle,value:&DslValue,control:&mut NativeDecodeControl<'_>)->Result<(),ValueError>{
- let fields=object(value,&["name","fill","stroke","strokeWidth","opacity"],control)?;text_into(&mut output.name,text(required(fields,"name")?)?,control)?;
+ let fields=object(value,&["name","fill","stroke","strokeWidth","opacity","paint"],control)?;text_into(&mut output.name,text(required(fields,"name")?)?,control)?;
  output.fill=field(fields,"fill").filter(|v|!matches!(v,DslValue::Null)).map(|v|color(v,control)).transpose()?;output.stroke=field(fields,"stroke").filter(|v|!matches!(v,DslValue::Null)).map(|v|color(v,control)).transpose()?;output.stroke_width=field(fields,"strokeWidth").filter(|v|!matches!(v,DslValue::Null)).map(|v|number(v,control)).transpose()?;
- output.opacity=field(fields,"opacity").filter(|v|!matches!(v,DslValue::Null)).map(|v|{if !matches!(v,DslValue::Number(_)){return Err(refusal("Drawing opacity must be numeric"))}f32::from_value_controlled(v,control)}).transpose()?;control.checkpoint()
+ output.opacity=field(fields,"opacity").filter(|v|!matches!(v,DslValue::Null)).map(|v|{if !matches!(v,DslValue::Number(_)){return Err(refusal("Drawing opacity must be numeric"))}f32::from_value_controlled(v,control)}).transpose()?;output.paint=field(fields,"paint").filter(|v|!matches!(v,DslValue::Null)).map(|v|crate::schema::snapshot::DrawPaint::from_value_controlled(v,control)).transpose()?;control.checkpoint()
 }
 /// 🎨️ Retains the original named style before any field is materialized.
 pub fn decode_style(value:&DslValue,control:&mut NativeDecodeControl<'_>)->Result<DrawStyle,ValueError>{workspace::decode(control,empty_style,|output,control|style_into(output,value,control))}

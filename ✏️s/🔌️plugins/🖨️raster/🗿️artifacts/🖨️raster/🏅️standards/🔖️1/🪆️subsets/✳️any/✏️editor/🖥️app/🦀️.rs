@@ -144,7 +144,7 @@ impl RasterDownloadProofs {
         artifact_schema: "raster.document",
         factory: "RasterDownloadJobFactory",
         factory_type: media_export::RasterDownloadJobFactory,
-        tools: {"exportPng" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportJpeg" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportBmp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportTiff" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportGif" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportWebp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT}
+        tools: {"exportPng" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportJpeg" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportBmp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportTiff" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportGif" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportWebp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportSvg" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportPdf" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportJson" => media_export::RASTER_IMAGE_EXPORT_CONTRACT}
     }
 }
 
@@ -163,6 +163,11 @@ impl ArtifactEditor for RasterPlayApp {
     /// 📢️ The localized notices of the raster refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
+    }
+
+    /// 🪞️ The pixel selection these edits move, turn, drop or clear comes back with undo.
+    fn config_follows_document_edit(verb: &str) -> bool {
+        matches!(verb, "transformImage" | "transformSelection" | "nudgeLayer" | "deleteSelection")
     }
 
     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
@@ -239,9 +244,9 @@ impl ArtifactEditor for RasterPlayApp {
             if original.command.command_id()!=original.tool_id{return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"pixel command does not match its registered tool").into())}
             let tool=original.command.command_id();
             if tool=="paintStroke"{
-                return semio_plugin::retained_command::producer::admit_retained_tool_producer(request,output,cx,RasterCommand::command_id,RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_RETAINED_WORK_ITEMS,false,|_|semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStrokeWork::default());
+                return semio_plugin::retained_command::producer::admit_retained_tool_producer(request,output,cx,RasterCommand::command_id,RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_RETAINED_WORK_ITEMS,false,|_|PressedWork::new(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStrokeWork::default()));
             }
-            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request,output,cx,RasterCommand::command_id,RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_RETAINED_WORK_ITEMS,false,|_|semio_s_artifact_raster_raster_editor_commands::commands::pixel_edit::PixelLeafWork::new(tool));
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request,output,cx,RasterCommand::command_id,RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_RETAINED_WORK_ITEMS,false,|_|PressedWork::new(semio_s_artifact_raster_raster_editor_commands::commands::pixel_edit::PixelLeafWork::new(tool)));
         }
         if !raster_retained_accepts(&original.tool_id) {
             return Ok(false);
@@ -268,7 +273,7 @@ impl ArtifactEditor for RasterPlayApp {
         if let Some(tool) = RASTER_LAYER_BAKE_TOOL_IDS.iter().copied().find(|tool| *tool == tool_id) {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| semio_s_artifact_raster_raster_editor_content_work::LayerContentWork::new(tool));
         }
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| BoundedArtifactCommandWork::new(tool_id, raster_retained_reduce, raster_retained_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| PressedWork::new(BoundedArtifactCommandWork::new(tool_id, raster_retained_reduce, raster_retained_extent)))
     }
 
     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
@@ -319,6 +324,11 @@ impl ArtifactEditor for RasterPlayApp {
 
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
         Some(semio_plugin::no_transient_local_root_retirement_factory())
+    }
+
+    /// 🎫️ Names the press of a paint command from its admission on.
+    fn command_admitted(command: &RasterCommand, instance: u32, window: Option<&str>, operation: Option<u64>) -> bool {
+        crate::retained_commands::admit_press(command, instance, window, operation)
     }
 
     /// 🎯️ Captures the addressed origin or the Composite named by a Navigator gesture.
@@ -552,12 +562,14 @@ pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSn
         let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("selectLayers");
         let labels = raster_play_labels(view_state);
         let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
+        let requests = semio_plugin::WindowResourceRequests::scene(view_state, body_key);
         let node = match body_key {
             composite::RASTER_PLAY_BODY_COMPOSITE => {
                  let merge = composite::config::current_for_window(cfg).map_or("replace", |window| window.selection_merge.as_str());
-                 composite::render(document, config, composite::config::current_for_window(cfg), active_utility, merge, selected_ids, hovered_id, selection_cancellation(doc.operations(),view_state.window_id.as_deref()), view_state.locale)?
+                 let press_window = doc.render_operation_ref().map(|operation| operation.app_instance_id).zip(view_state.window_id.as_deref());
+                 composite::render_with_presses(document, config, composite::config::current_for_window(cfg), active_utility, merge, selected_ids, hovered_id, selection_cancellation(doc.operations(),view_state.window_id.as_deref()), view_state.locale, requests.as_ref(), press_window, doc.history)?
              },
-            navigator::RASTER_PLAY_BODY_NAVIGATOR => navigator::render(document, config, composite::config::current_for_window(cfg), doc.linked_window_config(), active_utility, selected_ids, hovered_id, view_state.locale)?,
+            navigator::RASTER_PLAY_BODY_NAVIGATOR => navigator::render(document, config, composite::config::current_for_window(cfg), doc.linked_window_config(), active_utility, selected_ids, hovered_id, view_state.locale, requests.as_ref())?,
             crate::panels::document::RASTER_PLAY_BODY_LAYERS => crate::panels::document::render(document, config, labels, &windows)?,
             crate::panels::masks::RASTER_PLAY_BODY_MASKS => crate::panels::masks::render(document, config, labels, &windows)?,
             crate::panels::catalogue::RASTER_PLAY_BODY_CATALOGUE => crate::panels::catalogue::render(labels, &windows)?,
@@ -579,4 +591,13 @@ fn selection_cancellation(operations:&[semio_plugin::ArtifactOperationProgress],
     let operation=matching.next()?;
     if matching.next().is_some(){return None;}
     Some(semio_plugin::Paint2dSelectionCancellation{actor:operation.actor.clone(),app_instance_id:operation.app_instance_id,window_id:window.into(),operation_id:format!("{:016x}",operation.operation_id),generation:format!("{:016x}",operation.generation)})
+}
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::RasterPlayApp>>(crate::editor::raster::create_raster_app).await;
+    }
 }

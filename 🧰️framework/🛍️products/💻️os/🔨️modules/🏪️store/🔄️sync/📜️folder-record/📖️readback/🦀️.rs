@@ -1,5 +1,5 @@
 //! 📖 Compares the current durable archive through the folder log's physical record boundary.
-use super::{extend_folder_checksum, BLOB_DELETE_EVENT, BLOB_PUT_EVENT, DOCUMENT_ARCHIVE_PUT_EVENT,
+use super::{extend_folder_checksum, BLOB_DELETE_EVENT, BLOB_PUT_EVENT, DOCUMENT_APPEND_EVENT, DOCUMENT_ARCHIVE_PUT_EVENT,
     DOCUMENT_PUT_EVENT, FOLDER_EVENT_MAGIC, MAX_FOLDER_EVENT_BYTES};
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
 
@@ -71,7 +71,7 @@ pub fn scan_folder(
         let mut head = [0; 9];
         record.read(&mut head)?;
         let kind = head[0];
-        if !matches!(kind, DOCUMENT_PUT_EVENT | BLOB_PUT_EVENT | BLOB_DELETE_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) {
+        if !matches!(kind, DOCUMENT_PUT_EVENT | BLOB_PUT_EVENT | BLOB_DELETE_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT | DOCUMENT_APPEND_EVENT) {
             return Err(invalid("unknown folder event kind"));
         }
         let matches_key = record.text(Some(document_id.as_bytes()), &mut page, cancelled)?;
@@ -86,6 +86,7 @@ pub fn scan_folder(
                 DocumentRecord::Pair { pack_start: primary_offset, pack_length: primary_length, spr_start: secondary_offset, spr_length: secondary_length, schema_matches }
             });
         }
+        if matches_key && kind == DOCUMENT_APPEND_EVENT { latest = None; }
         offset = end;
     }
     check_cancelled(cancelled)?;

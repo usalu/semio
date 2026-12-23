@@ -505,9 +505,20 @@ where
     #[cfg(any(test, feature = "protocol-laws"))]
     pub fn authority_inline_bytes(&self) -> Option<usize> { self.authority.as_ref().map(|authority| std::mem::size_of_val(authority.as_ref())) }
 
+    /// 🔭️ Names the state of the retained initializer for the live stall report.
+    pub fn diagnostic(&self) -> String {
+        let authority = self.authority.as_ref().map_or_else(|| String::from("released"), |authority| authority.diagnostic());
+        format!("{authority} cancel_requested={} terminal_handoff={}", self.cancel_arc_live && self.cancel_requested.load(std::sync::atomic::Ordering::Relaxed), self.terminal_handoff)
+    }
+
     /// 🧷️ Binds the replacement slot identity to the retained initializer authority before it first steps.
     pub fn bind_replacement(&mut self, replacement: semio_framework_job::ReplacementIdentity) {
         if let Some(authority) = self.authority.as_mut() { authority.bind_replacement(replacement); }
+    }
+
+    /// 📇️ Hands the verified history head to the retained initializer authority before it first steps.
+    pub fn open_from_head(&mut self, covered: usize, snapshot: P) {
+        if let Some(authority) = self.authority.as_mut() { authority.open_from_head(covered, snapshot); }
     }
 
     /// 📏️ Publish domain allocation demand without spending work or granting its release.

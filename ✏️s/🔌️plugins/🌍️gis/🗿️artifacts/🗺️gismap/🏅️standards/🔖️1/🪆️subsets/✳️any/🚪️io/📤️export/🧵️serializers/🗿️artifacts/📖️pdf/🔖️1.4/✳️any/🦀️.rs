@@ -1,4 +1,4 @@
-//! 🗺️ gismap → pdf — the map's page drawing (`gis_map_snapshot_to_drawing`: markers, routes and
+//! 🗺️ gismap → pdf — the map's page drawing (`page_drawing`: markers, routes and
 //! regions, north up) written as a one-page vector PDF 1.4 by `s.stdio.semio/v1/drawing`'s own pdf leaf.
 //!
 //! 🔖 `IoFidelity::Lossy`: a picture of the map — coordinates are shifted onto the page and feature
@@ -10,14 +10,14 @@ use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 use semio_plugin::io::{ComposeError, ComposedArtifact, ComposerEntry, ErasedComposeSource, IoPayload};
 use semio_plugin::{ArtifactCapability, ArtifactCapabilityKind, ArtifactDeclaration, ArtifactDefinitionError, ArtifactIdentity, ArtifactIdentityClaim, ArtifactIdentityNamespace};
 use semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::io_registry::rebuild_native_snapshot;
-use semio_s_artifact_gis_gismap::standards::v1::subsets::any::schema::drawing_bridge::gis_map_snapshot_to_drawing;
+use semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::export::serializers::artifacts::svg::v1_1::any::page_drawing;
 use semio_s_artifact_gis_gismap::{GisMapSnapshot, GISMAP_DIALECT};
 
 const EXPORT_PDF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.pdf", standard: StandardId("1.4"), subset: SubsetId("*") };
 
 /// 📄️ The map as PDF 1.4 bytes.
 pub fn serialize_bytes(snapshot: &GisMapSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
-    semio_s_artifact_stdio_semio_drawing_pdf_export::encode_drawing_pdf(&gis_map_snapshot_to_drawing(snapshot), "1.4").map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gismap→pdf: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))
+    semio_s_artifact_stdio_semio_drawing_pdf_export::encode_drawing_pdf(&page_drawing(snapshot), "1.4").map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gismap→pdf: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))
 }
 
 fn compose_export_pdf(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {

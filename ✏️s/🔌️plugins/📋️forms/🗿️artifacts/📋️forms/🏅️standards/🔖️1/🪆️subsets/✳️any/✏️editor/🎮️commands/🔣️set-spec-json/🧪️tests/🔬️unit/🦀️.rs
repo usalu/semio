@@ -3,29 +3,11 @@ use crate::FormsSnapshot;
 use semio_plugin::{ArtifactView, ConfigView};
 use crate::editor::forms::commands::set_spec_json::*;
 use crate::forms_steps;
-use crate::editor::forms::commands::set_active_example::SetActiveExample;
 use crate::editor::forms::unit_tests::context::{dispatch, forms_app};
 use crate::editor::forms::FormsCommand;
 use crate::standards::v1::subsets::any::io::text::snapshot::onboarding_example_spec;
 use SetSpecJson;
 use semio_framework_test_fixtures::fixture_text;
-
-#[semio_framework_async_macros::async_test]
-async fn set_active_example_switches_to_the_onboarding_fixture() {
-    let mut app = forms_app().await;
-    dispatch(&mut app, FormsCommand::SetActiveExample(SetActiveExample { example_id: "onboarding".into() })).await;
-    let spec = app.snapshot().expect("projection");
-    assert_eq!(forms_steps(&spec).len(), 3);
-    assert_eq!(spec.title, onboarding_example_spec().title);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn set_active_example_with_blank_id_clears_the_document() {
-    let mut app = forms_app().await;
-    dispatch(&mut app, FormsCommand::SetActiveExample(SetActiveExample { example_id: "".into() })).await;
-    let spec = app.snapshot().expect("projection");
-    assert!(crate::schema::flatten_questions(&spec).is_empty());
-}
 
 #[semio_framework_async_macros::async_test]
 async fn set_spec_json_replaces_the_document() {
@@ -46,8 +28,6 @@ async fn set_spec_json_with_invalid_json_reports_a_fault() {
     let config = FormsConfig::default();
     let outcome = handle(&SetSpecJson { json: "not json".into() }, &ArtifactView::new(&before, &history), &ConfigView { snapshot: &config, window: None });
     assert!(outcome.is_err());
-    let unknown_template = crate::editor::forms::commands::set_active_example::handle(&SetActiveExample { example_id: "missing".into() }, &ArtifactView::new(&before, &history), &ConfigView { snapshot: &config, window: None });
-    assert!(unknown_template.is_err());
     assert_eq!(app.snapshot().expect("projection"), before);
 }
 

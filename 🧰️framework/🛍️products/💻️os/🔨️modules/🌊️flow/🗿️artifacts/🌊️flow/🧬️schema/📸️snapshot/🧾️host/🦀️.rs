@@ -67,10 +67,9 @@ pub fn tree_from_host_snapshot(host_snapshot: &FlowHostSnapshot, kind_infos: &Hi
         .filter_map(|w| match w {
             Widget::Neuron { id, neuron_kind, params, output_ports, .. } => {
                 let mut params = params.clone();
-                if !output_ports.is_empty() {
-                    params = params.insert("count", NeuralValue::Atom(Atom::Decimal(output_ports.len() as f64)));
-                } else if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
-                    params = params.insert("count", NeuralValue::Atom(Atom::Decimal(spec.min as f64)));
+                if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
+                    let count = if output_ports.is_empty() { spec.min } else { output_ports.len() };
+                    params = params.insert("count", NeuralValue::Atom(Atom::Decimal(count as f64)));
                 }
                 Some(Neuron { id: id.clone(), kind: neuron_kind.clone(), params, tree: None })
             }

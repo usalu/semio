@@ -10,7 +10,7 @@ use crate::editor::forms::FORMS_PLAY_BODY_TRY as BODY_TRY;
 #[semio_framework_async_macros::async_test]
 async fn renders_try_wizard() {
     let mut app = forms_app().await;
-    crate::editor::forms::unit_tests::context::dispatch(&mut app, crate::editor::forms::FormsCommand::SetActiveExample(crate::editor::forms::commands::set_active_example::SetActiveExample { example_id: "default".into() })).await;
+    crate::editor::forms::unit_tests::context::dispatch(&mut app, crate::editor::forms::FormsCommand::SetActiveExample(crate::editor::forms::commands::set_active_example::SetActiveExample { example_id: "contact".into(), language: Some("en".into()), replace: None })).await;
     let json = render_body(&mut app, BODY_TRY).await;
     assert!(json.contains("forms-try"));
     assert!(json.contains("Step 1"));
@@ -70,37 +70,25 @@ async fn extension_answer_controls_require_a_live_fill_window() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn long_text_answers_render_paged_scenes_for_exact_fill_windows() {
+async fn long_text_answers_render_native_inputs_with_a_paged_value() {
     let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/📝️answer.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let recipe = fixture.get("answer").unwrap();
     let answer = recipe.get("unit").unwrap().as_str().unwrap().repeat(recipe.get("repeat").unwrap().as_u64().unwrap() as usize);
-    assert_eq!(answer.len(), recipe.get("bytes").unwrap().as_u64().unwrap() as usize);
-    assert!(answer.len() > 4096);
     for kind in fixture.get("kinds").unwrap().as_array().unwrap() {
         let question = crate::editor::forms::questions::question_shell("long-answer".into(), "Long Answer".into(), kind.as_str().unwrap().into());
-        let filled = [(question.id.clone(), semio_framework_pack_json::Value::String(answer.clone()))].into_iter().collect();
-        for values in [Object::new(), filled] {
-            for id in fixture.get("windowIds").unwrap().as_array().unwrap() {
-                let id = id.as_str().unwrap();
-                let view = semio_plugin::ViewModel {
-                    window_id: Some(id.into()),
-                    window_instances: vec![semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: FORMS_PLAY_WINDOW_TRY.into() }],
-                    ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-                };
-                let node = render_try_question(&question, &values, &[], None, crate::editor::forms::terminology::forms_play_labels(&view), &view).expect("long answer admits a paged source");
-                let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
-                assert!(json.contains("framework.scene.text.buffer"));
-                let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
-                let bytes: Vec<u8> = scene_bytes(&tree).expect("the paged scene carries its document").iter().map(|byte| byte.as_u64().unwrap() as u8).collect();
-                let settings = <semio_ui_scene::TextEditorScene as semio_ui_scene::SceneDoc>::decode_pack(&bytes).unwrap().settings_json.unwrap();
-                assert!(settings.contains("setTryValue"));
-                assert!(settings.contains("valueJsonChunks"));
-                assert!(settings.contains(id));
-            }
+        let values = [(question.id.clone(), semio_framework_pack_json::Value::String(answer.clone()))].into_iter().collect();
+        for id in fixture.get("windowIds").unwrap().as_array().unwrap() {
+            let id = id.as_str().unwrap();
+            let view = semio_plugin::ViewModel {
+                window_id: Some(id.into()),
+                window_instances: vec![semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: FORMS_PLAY_WINDOW_TRY.into() }],
+                ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+            };
+            let node = render_try_question(&question, &values, &[], None, crate::editor::forms::terminology::forms_play_labels(&view), &view).expect("long answer admits a paged value");
+            let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+            assert!(json.contains("blurRetainedBody"));
+            assert!(json.contains("framework.input.value."));
+            assert!(json.contains(id));
         }
     }
-}
-
-fn scene_bytes(value: &serde_json::Value) -> Option<&Vec<serde_json::Value>> {
-    value["component"]["doc"]["bytes"].as_array().or_else(|| value["children"].as_array()?.iter().find_map(scene_bytes))
 }

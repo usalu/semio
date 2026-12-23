@@ -12,6 +12,7 @@ pub mod standards {
                 pub mod schema {
                     pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::definition;
                     pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::response;
+                    pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::validation;
                     pub use semio_s_artifact_forms_forms_snapshot::standards::v1::subsets::any::schema::snapshot;
                     #[path = "."]
                     pub mod diff {
@@ -123,3 +124,8 @@ pub mod editor {
 
 #[path = "../../../../../🧩️extensions/🦀️.rs"]
 pub mod question_extensions;
+
+#[path = "../../../../../✍️answering/🦀️.rs"]
+pub mod answering;
+#[path = "../../../../../🖼️assets/🧩️templates/🦀️.rs"]
+pub mod templates;

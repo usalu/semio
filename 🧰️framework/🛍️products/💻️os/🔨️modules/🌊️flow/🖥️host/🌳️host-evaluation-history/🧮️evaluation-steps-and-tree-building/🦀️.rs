@@ -116,6 +116,7 @@ impl FlowHost {
                         snapshot.retire_cold();
 tree.retire_cold();
             seeds.retire_cold();
+            self.publish_held_baseline();
             return Ok(Vec::new());
         }
         let evaluated_generation = self.operator_registry_generation();
@@ -151,6 +152,17 @@ tree.retire_cold();
                 Ok(Vec::new())
             }
         }
+    }
+
+    /// ♻️ Shows the held baseline in a host that received it without having published it itself.
+    fn publish_held_baseline(&mut self) {
+        if !self.last_eval_json.is_empty() {
+            return;
+        }
+        let Some(channels) = self.previous_channels.clone() else { return };
+        self.apply_preview_outputs(&channels.outputs);
+        self.apply_export_outputs(&channels.outputs);
+        self.last_eval_json = build_channel_eval_json(&self.host_snapshot, &channels, &self.kind_infos);
     }
 
     /// 🔌️ Consumes the wave of contributed-extension eval requests the last budgeted step parked.

@@ -28,6 +28,34 @@
         "contributionsJson": "[{\"pluginId\":\"set\"}]"
       },
       "errors": 0
+    },
+    {
+      "kind": "set-view-position",
+      "mutation": {
+        "SetViewPosition": {
+          "screen": 2,
+          "page": 1
+        }
+      },
+      "expected": {
+        "contributionsJson": "[]",
+        "viewerScreen": 2,
+        "viewerPage": 1
+      },
+      "errors": 0
+    },
+    {
+      "kind": "set-outline-search",
+      "mutation": {
+        "SetOutlineSearch": {
+          "query": "name"
+        }
+      },
+      "expected": {
+        "contributionsJson": "[]",
+        "outlineSearch": "name"
+      },
+      "errors": 0
     }
   ]
 }

@@ -13,6 +13,7 @@ fn ring(v: &Value) -> Vec<Point> {
 
 fn check(name: &str, outer: &[Point], holes: &[Vec<Point>], area: f64, triangles: Option<usize>) {
     let t = triangulate(outer, holes);
+    assert_eq!(t.refusal, None, "{name}");
     assert!((t.area() - area).abs() <= 1e-9 * area.max(1.0), "{name}: area {} vs {area}", t.area());
     if let Some(count) = triangles {
         assert_eq!(t.triangles.len(), count, "{name}: triangle count");
@@ -137,6 +138,25 @@ fn subdivided_holes_keep_every_vertex_on_their_boundary() {
     assert!((t.area() - (25.0 - 4.0)).abs() < 1e-12, "area {}", t.area());
     let used: std::collections::BTreeSet<u32> = boundary_edges(&t).iter().flat_map(|(a, b)| [*a, *b]).collect();
     assert_eq!(used.len(), outer.len() + hole.len());
+}
+
+#[test]
+fn defective_ring_sets_are_refused_without_triangles() {
+    let cases: Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🚫️triangulation-refusals/🔣️.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let holes: Vec<Vec<Point>> = case["holes"].as_array().unwrap().iter().map(ring).collect();
+        let result = triangulate(&ring(&case["outer"]), &holes);
+        assert_eq!(result.refusal.map(TriangulationRefusal::id), case["refusal"].as_str(), "{}", case["name"]);
+        assert!(result.triangles.is_empty(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn every_refusal_speaks_english_and_german() {
+    for refusal in TriangulationRefusal::ALL {
+        let (english, german) = refusal.messages();
+        assert!(!english.is_empty() && !german.is_empty() && english != german, "{}", refusal.id());
+    }
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! 🧬️ FEM results window-transient schema — the running playback clock.
 
-/// ⏱️ Where the running playback sits this frame: the phase in `0..=1` and, for `pingPong`, the
-/// direction it is travelling. Present only while the window plays.
+/// ⏱️ The ephemeral playback of one results window: the phase in `0..=1`, whether it runs and, for
+/// `pingPong`, the direction it is travelling. Absent until a playback gesture; then the window rests at the full deformation.
 #[derive(Clone, Copy, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
@@ -9,6 +9,7 @@
 #[cfg_attr(test, serde(rename_all = "camelCase", deny_unknown_fields))]
 pub struct FemPlaybackClock {
     pub phase: f64,
+    pub playing: bool,
     pub reverse: bool,
 }
 

@@ -1,0 +1,27 @@
+[
+  {
+    "message": "invalid input: width must not be negative / width darf nicht negativ sein",
+    "en": "width must not be negative",
+    "de": "width darf nicht negativ sein"
+  },
+  {
+    "message": "invalid input: invalid input: a path needs a start / ein Pfad braucht einen Start",
+    "en": "a path needs a start",
+    "de": "ein Pfad braucht einen Start"
+  },
+  {
+    "message": "missing input: path",
+    "en": "missing input: path",
+    "de": "missing input: path"
+  },
+  {
+    "message": "a / b / c",
+    "en": "a / b / c",
+    "de": "a / b / c"
+  },
+  {
+    "message": "",
+    "en": "no message",
+    "de": "ohne Meldung"
+  }
+]

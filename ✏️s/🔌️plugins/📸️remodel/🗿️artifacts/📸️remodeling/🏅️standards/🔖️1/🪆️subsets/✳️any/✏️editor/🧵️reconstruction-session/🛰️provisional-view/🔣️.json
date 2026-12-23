@@ -1,0 +1,65 @@
+{
+  "note": "When a running reconstruction publishes its provisional cloud and path: at two registered cameras, at every doubling, and once when the dense stage starts.",
+  "steps": [
+    {
+      "cameras": 0,
+      "dense": false,
+      "due": false
+    },
+    {
+      "cameras": 1,
+      "dense": false,
+      "due": false
+    },
+    {
+      "cameras": 2,
+      "dense": false,
+      "due": true
+    },
+    {
+      "cameras": 3,
+      "dense": false,
+      "due": false
+    },
+    {
+      "cameras": 4,
+      "dense": false,
+      "due": true
+    },
+    {
+      "cameras": 7,
+      "dense": false,
+      "due": false
+    },
+    {
+      "cameras": 9,
+      "dense": false,
+      "due": true
+    },
+    {
+      "cameras": 17,
+      "dense": false,
+      "due": false
+    },
+    {
+      "cameras": 18,
+      "dense": false,
+      "due": true
+    },
+    {
+      "cameras": 20,
+      "dense": true,
+      "due": true
+    },
+    {
+      "cameras": 40,
+      "dense": true,
+      "due": false
+    },
+    {
+      "cameras": 80,
+      "dense": false,
+      "due": false
+    }
+  ]
+}

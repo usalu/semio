@@ -170,8 +170,20 @@ impl LayoutExportJob {
             .map(|loss| (loss.code, loss.subject.unwrap_or_default()))
             .filter(|(code, id)| !(painted && code == "layout.export.image-placeholder" && linked(id).is_some_and(|link| self.requires_original_image(link))))
             .chain(self.original_fallbacks().iter().map(|id| ("layout.export.original-unavailable".to_owned(), id.clone())))
+            .chain(self.omitted_pages().then(|| ("layout.export.other-pages-omitted".to_owned(), request.page_id.clone().unwrap_or_default())))
             .map(|(code, id)| (code, named(&id)))
             .collect()
+    }
+
+    /// 💬️ What the refused card frame `id` says about why, in English and German.
+    pub fn card_issue(&self, id: &str) -> Option<(String, String)> {
+        let issue = semio_s_artifact_layout_layout_io::card_scene::card_issue(&self.request.as_ref()?.snapshot, id)?;
+        Some((issue.en, issue.de))
+    }
+
+    /// 📄️ Whether the format holds one page of a document that has more.
+    fn omitted_pages(&self) -> bool {
+        self.request.as_ref().is_some_and(|request| matches!(request.kind, LayoutExportKind::Png | LayoutExportKind::Svg | LayoutExportKind::Step) && request.snapshot.pages.len() > 1)
     }
 
     /// ⚠️ The links whose cards were exported from the preview asset because the original was unavailable.

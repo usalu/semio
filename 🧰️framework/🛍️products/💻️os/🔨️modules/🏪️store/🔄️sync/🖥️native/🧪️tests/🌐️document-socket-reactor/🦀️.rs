@@ -1,7 +1,7 @@
-//! 🌐️ The document-socket reactor port: one shared reactor, entered scopes, detached tasks and the ordered event pump. See [`super`].
+//! 🌐️ The document-socket reactor port: one shared reactor, entered scopes, detached tasks and the ordered event pump.
 
-use super::{pump_events, DocumentSocketReactor};
 use semio_os_store_sync::ArtifactEvent;
+use semio_os_store_sync_native::native_actor::{pump_events, DocumentSocketReactor};
 use std::sync::mpsc;
 use std::time::Duration;
 

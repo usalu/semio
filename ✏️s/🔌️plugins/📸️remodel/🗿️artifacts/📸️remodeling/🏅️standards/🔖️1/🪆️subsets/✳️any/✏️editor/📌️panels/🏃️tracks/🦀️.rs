@@ -1,7 +1,7 @@
 //! 🏃️ Remodeling play app panel — the Tracks tab: the motion tracks a reconstruction run with motion tracking
 //! enabled committed, each static or moving.
 
-use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::{motion_paths::is_metric, terminology::RemodelingLabels};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingSnapshot, TrackClass};
 use semio_plugin::tree_item;
 use semio_plugin::BuiltNode;
@@ -32,6 +32,7 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
     } else {
         semio_plugin::ui_node_list([tree_item("remodeling-tracks.count", format!("{}: {}", labels.tracks.as_str(), scene.results.tracks.len()))])?
     };
+    let unit = if is_metric(scene) { labels.speed_metres } else { labels.speed_units };
     PanelTreeBuilder::new("remodeling-tracks")?
         .section("remodeling-tracks.motion", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_tracks.as_str())?), true, status)?
         .window_section(windows, "remodeling-tracks.tracks", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.tracks.as_str())?), true, &scene.results.tracks, |track| {
@@ -39,7 +40,7 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
                 TrackClass::Static => labels.track_static,
                 TrackClass::Moving => labels.track_moving,
             };
-            tree_item(format!("remodeling-tracks.track.{}", track.id), format!("{} ({}): {} {}, {:.2} m/s", track.id, class.as_str(), track.length, labels.frames.as_str(), track.mean_speed_m_s))
+            tree_item(format!("remodeling-tracks.track.{}", track.id), format!("{} ({}): {} {}, {:.2} {}", track.id, class.as_str(), track.length, labels.frames.as_str(), track.mean_speed, unit.as_str()))
         })?
         .build()
 }

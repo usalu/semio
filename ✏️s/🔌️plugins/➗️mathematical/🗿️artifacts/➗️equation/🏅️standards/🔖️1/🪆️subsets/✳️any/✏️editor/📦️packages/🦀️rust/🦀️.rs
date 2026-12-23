@@ -55,6 +55,16 @@ pub mod standards {
                 }
             }
             #[path = "."]
+            pub mod equation {
+                #[path = "."]
+                pub mod schema {
+                    #[path = "."]
+                    pub mod mutations {
+                        pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod geometry {
                 #[path = "."]
                 pub mod schema {
@@ -95,6 +105,9 @@ pub mod editor {
             pub mod set_directed;
             #[path = "../../🎮️commands/📏️edit-points/🦀️.rs"]
             pub mod edit_points;
+            #[path = "../../🎮️commands/📤️files/🦀️.rs"]
+            pub mod files;
+            pub use files::{export_document, import_document_file, load_document_request};
 
         #[cfg(test)]
         #[path = "../../🎮️commands/🧪️tests/🔬️unit/🦀️.rs"]

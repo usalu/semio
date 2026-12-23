@@ -36,6 +36,17 @@ pub fn tool_run_arg_u64(args: Option<&DslValue>, key: &str) -> Option<u64> {
 //#endregion 🔖️Driver
 
 //#region 🔖️Panel
+/// 🧭️ The run-declaring tool the panel offers and a `toolRunStart` without a tool id starts: the active utility or
+/// tool when it declares a run, else the only tool of the app that declares one, so the panel needs no prior
+/// selection.
+#[doc(hidden)]
+pub fn tool_run_ready_tool<'a>(active_utility: Option<&str>, active_tool: Option<&str>, declared: &[&'a str]) -> Option<&'a str> {
+    [active_utility, active_tool].into_iter().flatten().find_map(|active| declared.iter().copied().find(|id| *id == active)).or(match declared {
+        [only] => Some(*only),
+        _ => None,
+    })
+}
+
 pub(super) fn tool_run_step_text(definition: &ToolRunDefinition, step: &ToolRunStep, locale: Locale) -> String {
     let template = match ToolRunLabel::for_reason(step.reason) {
         Some(label) => label.text(locale).to_string(),
@@ -73,15 +84,15 @@ pub(super) fn tool_run_state_label(state: ToolRunState) -> ToolRunLabel {
 
 impl<A: ArtifactApp> ToolRunLedger<A> {
     /// 🪧️ The framework ToolRun panel (§2.6) as a `ComponentTree` root `framework.toolRun`: a ready group
-    /// `framework.toolRun.ready` with an enabled Start for `ready_tool` (the active run-declaring tool) while this
-    /// instance holds no run of it, then one group `framework.toolRun.<run>` per run, oldest first, labelled by
+    /// `framework.toolRun.ready` with a Start for `ready_tool` ([`tool_run_ready_tool`]) while this instance holds no
+    /// run of it, disabled and explained by `blocked` when the document cannot run it yet, then one group `framework.toolRun.<run>` per run, oldest first, labelled by
     /// `tool_label` of its tool.
-    pub fn panel(&mut self, controller_id: &str, locale: Locale, ready_tool: Option<&str>, tool_label: impl Fn(&str) -> Option<String>) -> UiAssemblyResult<BuiltNode> {
+    pub fn panel(&mut self, controller_id: &str, locale: Locale, ready_tool: Option<&str>, blocked: Option<&str>, tool_label: impl Fn(&str) -> Option<String>) -> UiAssemblyResult<BuiltNode> {
         let error = ui_assembly_error;
         let mut groups = BuiltChildren::default();
         if let Some(tool_id) = ready_tool.filter(|tool_id| !self.entries.iter().any(|entry| entry.tool_id == *tool_id)) {
             let label = tool_label(tool_id).unwrap_or_else(|| tool_id.to_string());
-            groups.try_push(tool_run_panel_ready_group(tool_id, controller_id, locale, &label)?).map_err(|_| error("tool-run-panel.groups"))?;
+            groups.try_push(tool_run_panel_ready_group(tool_id, controller_id, locale, &label, blocked)?).map_err(|_| error("tool-run-panel.groups"))?;
         }
         for entry in &mut self.entries {
             let label = tool_label(&entry.tool_id).unwrap_or_else(|| entry.tool_id.clone());

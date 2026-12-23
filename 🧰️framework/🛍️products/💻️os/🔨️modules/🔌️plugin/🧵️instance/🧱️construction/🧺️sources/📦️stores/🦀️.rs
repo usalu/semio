@@ -23,6 +23,7 @@ macro_rules! store_fields {
             14 presence_local_root_retirement_factory = live.presence_retirement;
             15 transient_local_root_retirement_factory = live.transient_retirement;
             16 unsupported_publication_contracts = live.unsupported;
+            17 config_followers = live.config_followers;
         }
     };
 }

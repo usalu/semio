@@ -14,6 +14,8 @@ import { readPackageReceiptIdentity, type PackageReceiptIdentity, type PackageRe
 import { actionSetsFault, resolveManifestActionSets, type PluginManifest } from "../../🛂️manifest/🟦️.ts";
 import { readPackageAssetDeclarations, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
 import { PackageComponentError, readPackageComponents, type PackageComponents } from "../🧩️package-components/🟦️.ts";
+import { parseIoEntryDescriptor, type IoEntryDescriptor } from "../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
+import type { GuestMemoryDeclarationV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { SemioFaultError } from "../🚨️fault/🟦️.ts";
 
 // #region 🎠️Kernel
@@ -68,13 +70,51 @@ export async function fetchDescriptorManifest(pluginId: string, moduleUrl: strin
   if (assets.length > 0) manifestPackageAssets.set(manifest, assets);
   const components = admitPackageComponents(pluginId, descriptor, manifest);
   if (components !== null) manifestPackageComponents.set(manifest, components);
+  const memory = readPackageMemory(pluginId, descriptor);
+  if (memory !== null) manifestPackageMemory.set(manifest, memory);
+  manifestIoEntries.set(manifest, readPackageIoEntries(pluginId, descriptor));
   return manifest;
+}
+
+/** 🚪️ The descriptor's `contributions.ioEntries`, the conversion hops the package registers with the host graph, or a typed descriptor fault. */
+function readPackageIoEntries(pluginId: string, descriptor: object): readonly IoEntryDescriptor[] {
+  const rows = (descriptor as { readonly contributions?: { readonly ioEntries?: unknown } }).contributions?.ioEntries;
+  if (rows === undefined) return [];
+  try {
+    if (!Array.isArray(rows)) throw new Error("IO entries must be an array");
+    return rows.map(parseIoEntryDescriptor);
+  } catch (error) {
+    throw descriptorFault(pluginId, "plugin.descriptor-invalid", `malformed io entry declaration: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+const manifestIoEntries = new WeakMap<PluginManifest, readonly IoEntryDescriptor[]>();
+
+/** 🚪️ The conversion hops the descriptor behind `manifest` declared when {@link fetchDescriptorManifest} read it; none for a manifest that was not read by it. */
+export function descriptorIoEntries(manifest: PluginManifest): readonly IoEntryDescriptor[] {
+  return manifestIoEntries.get(manifest) ?? [];
 }
 
 /** 🧩️ The descriptor's components against its own app roster, or a typed descriptor fault naming why they do not partition it. */
 function admitPackageComponents(pluginId: string, descriptor: object, manifest: PluginManifest): PackageComponents | null {
   try { return readPackageComponents(descriptor, manifest.apps.map(app => app.id)); }
   catch (error) { throw descriptorFault(pluginId, "plugin.descriptor-invalid", error instanceof PackageComponentError ? error.message : "malformed package component declaration"); }
+}
+
+/** 🎚️ The linear memory the descriptor's quotas ask for (`memoryBytes` wanted, `minimumMemoryBytes` required), or `null` when it asks for none. */
+function readPackageMemory(pluginId: string, descriptor: object): GuestMemoryDeclarationV1 | null {
+  const quotas = (descriptor as { readonly quotas?: { readonly memoryBytes?: unknown; readonly minimumMemoryBytes?: unknown } }).quotas;
+  const rows = [quotas?.memoryBytes, quotas?.minimumMemoryBytes];
+  if (rows.every(value => value === undefined)) return null;
+  if (rows.some(value => value !== undefined && !(Number.isSafeInteger(value) && (value as number) > 0))) throw descriptorFault(pluginId, "plugin.descriptor-invalid", "malformed memory quota");
+  return { wantedBytes: (rows[0] as number | undefined) ?? null, minimumBytes: (rows[1] as number | undefined) ?? null };
+}
+
+const manifestPackageMemory = new WeakMap<PluginManifest, GuestMemoryDeclarationV1>();
+
+/** 🎚️ The memory declaration of the descriptor behind `manifest`, read by {@link fetchDescriptorManifest}. */
+export function descriptorPackageMemory(manifest: PluginManifest): GuestMemoryDeclarationV1 | undefined {
+  return manifestPackageMemory.get(manifest);
 }
 
 const manifestPackageAssets = new WeakMap<PluginManifest, readonly PackageAssetDeclaration[]>();

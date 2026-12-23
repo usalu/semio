@@ -50,11 +50,11 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::MergeDown(semio_s_artifact_raster_raster_editor::commands::merge_down::MergeDown {layer_id:"l1".into()}),
         RasterCommand::MaskFromSelection(semio_s_artifact_raster_raster_editor::commands::mask_from_selection::MaskFromSelection {layer_id:"l1".into(),expected_image_key:None}),
         RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, gesture: None }),
-        RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: "l1".into(), x: 1.5, y: 0.25 }),
+        RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: "l1".into(), x: 1.5, y: 0.25, press: None }),
         RasterCommand::SetFillTolerance(semio_s_artifact_raster_raster_editor::commands::set_fill_tolerance::SetFillTolerance { value: 40 }),
-        RasterCommand::ApplyFilter(semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "l1".into(), filter: "posterize".into(), params: semio_framework_value::DslValue::Object(vec![("levels".into(), semio_framework_value::DslValue::uint(4))]) }),
-        RasterCommand::TransformImage(semio_s_artifact_raster_raster_editor::commands::transform_image::TransformImage { layer_id: "l1".into(), operation: "crop".into(), x: 1, y: 2, width: 3, height: 4, bilinear: false }),
-        RasterCommand::FillSelection(semio_s_artifact_raster_raster_editor::commands::fill_selection::FillSelection { layer_id: "l1".into() }),
+        RasterCommand::ApplyFilter(semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "l1".into(), filter: "posterize".into(), params: semio_framework_value::DslValue::Object(vec![("levels".into(), semio_framework_value::DslValue::uint(4))]), press: None }),
+        RasterCommand::TransformImage(semio_s_artifact_raster_raster_editor::commands::transform_image::TransformImage { layer_id: "l1".into(), operation: "crop".into(), x: 1, y: 2, width: 3, height: 4, bilinear: false, press: None }),
+        RasterCommand::FillSelection(semio_s_artifact_raster_raster_editor::commands::fill_selection::FillSelection { layer_id: "l1".into(), press: None }),
         RasterCommand::SetFilterKind(semio_s_artifact_raster_raster_editor::commands::set_filter_kind::SetFilterKind { value: "gamma".into() }),
         RasterCommand::SetFilterParameter(semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(1.25) }),
         RasterCommand::SetImageGrid(semio_s_artifact_raster_raster_editor::commands::set_image_grid::SetImageGrid { field: "width".into(), value: "32".into() }),
@@ -95,8 +95,8 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::ResizeImage(semio_s_artifact_raster_raster_editor::commands::resize_image::ResizeImage { width: 64, height: 48, filter: "lanczos".into(), constrain: true }),
         RasterCommand::ChangeCanvasSize(semio_s_artifact_raster_raster_editor::commands::change_canvas_size::ChangeCanvasSize { width: 64, height: 48, anchor: "center".into(), constrain: false }),
         RasterCommand::CropCanvas(semio_s_artifact_raster_raster_editor::commands::crop_canvas::CropCanvas { x: -1.5, y: 2.0, width: 3, height: 4 }),
-        RasterCommand::PaintGradient(semio_s_artifact_raster_raster_editor::commands::paint_gradient::PaintGradient { layer_id: "l1".into(), shape: "linear".into(), start_x: 0.0, start_y: 0.0, end_x: 8.0, end_y: 4.0, dither: true }),
-        RasterCommand::RetouchStroke(semio_s_artifact_raster_raster_editor::commands::retouch_stroke::RetouchStroke { layer_id: "l1".into(), kind: "clone".into(), offset_x: 4.0, offset_y: -2.0, range: "midtones".into(), xs: vec![1.0, 2.0], ys: vec![3.0, 4.0] }),
+        RasterCommand::PaintGradient(semio_s_artifact_raster_raster_editor::commands::paint_gradient::PaintGradient { layer_id: "l1".into(), shape: "linear".into(), start_x: 0.0, start_y: 0.0, end_x: 8.0, end_y: 4.0, dither: true, press: None }),
+        RasterCommand::RetouchStroke(semio_s_artifact_raster_raster_editor::commands::retouch_stroke::RetouchStroke { layer_id: "l1".into(), kind: "clone".into(), offset_x: 4.0, offset_y: -2.0, range: "midtones".into(), xs: vec![1.0, 2.0], ys: vec![3.0, 4.0], path: Vec::new(), press: None }),
         RasterCommand::IncreaseBrushHardness(semio_s_artifact_raster_raster_editor::commands::increase_brush_hardness::IncreaseBrushHardness {}),
         RasterCommand::DecreaseBrushHardness(semio_s_artifact_raster_raster_editor::commands::decrease_brush_hardness::DecreaseBrushHardness {}),
         RasterCommand::ResetColors(semio_s_artifact_raster_raster_editor::commands::reset_colors::ResetColors {}),
@@ -430,5 +430,26 @@ fn independent_json_serializer_fits_bake_and_mask_field_envelopes() {
     for sample in [0u8,128,255] {
         let encoded=serde_json::to_vec(&vec![sample;4096]).unwrap();
         assert!(encoded.len()<=4096*bake["maximumEncodedBytesPerSample"].as_u64().unwrap() as usize+2);
+    }
+}
+
+/// 🔢️ Tolerance and radius typed into an input arrive as text and reach the command as whole numbers.
+#[test]
+fn command_from_action_reads_typed_tolerance_and_radius_as_whole_numbers() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🔁️action-bridge/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let bridge = |row: &serde_json::Value| {
+        let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&serde_json::json!({ "value": row["value"] }).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        <RasterPlayApp as semio_plugin::ArtifactEditor>::command_from_action(row["action"].as_str().unwrap(), &mut Some(args), &mut None)
+    };
+    for row in fixture["cases"].as_array().unwrap() {
+        let value = row["expected"].as_u64().unwrap() as u32;
+        let expected = match row["action"].as_str().unwrap() {
+            "setFillTolerance" => RasterCommand::SetFillTolerance(semio_s_artifact_raster_raster_editor::commands::set_fill_tolerance::SetFillTolerance { value }),
+            _ => RasterCommand::SetSelectionRadius(semio_s_artifact_raster_raster_editor::commands::set_selection_radius::SetSelectionRadius { value }),
+        };
+        assert_eq!(bridge(row).unwrap_or_else(|error| panic!("{row}: {}", error.message)), expected, "{row}");
+    }
+    for row in fixture["refused"].as_array().unwrap() {
+        assert!(bridge(row).is_err(), "{row}");
     }
 }

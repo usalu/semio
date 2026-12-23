@@ -46,7 +46,7 @@ export function fleetCollectLinesV1(language:FleetCollectLanguageV1,row:FleetCol
   lines.push(say("line.class",{target:row.target,class:entry.class,outcome:say(`outcome.${entry.state}`),bytes:formatDiskBytesV1(entry.bytes)}));
   if(entry.unreferencedPreview!==undefined)lines.push(say("line.unreferenced-preview",{objects:entry.unreferencedPreview.objects,bytes:formatDiskBytesV1(entry.unreferencedPreview.bytes)}));
   for(const kept of entry.kept)lines.push("  "+say("line.kept",{target:row.target,count:kept.count,reason:reasonText(language,kept.reason),bytes:formatDiskBytesV1(kept.bytes)}));
-  for(const item of entry.keptItems??[])lines.push("  "+say("item.kept",{path:item.path,bytes:formatDiskBytesV1(item.bytes),reason:reasonText(language,item.reason)}));
+  for(const item of entry.keptItems??[])lines.push("  "+say("item.kept",{path:item.path,bytes:formatDiskBytesV1(item.bytes),reason:reasonText(language,item.reason)})+(item.ageHours===undefined?"":say("item.age",{hours:item.ageHours})));
   const unlisted=entry.kept.reduce((sum,kept)=>sum+kept.count,0)-(entry.keptItems?.length??0);
   if(entry.keptItems!==undefined&&unlisted>0)lines.push("  "+say("item.kept-more",{count:unlisted}));
   for(const item of entry.items)lines.push("  "+say(result.dryRun?"item.would-remove":"item.remove",{path:item.path,bytes:formatDiskBytesV1(item.bytes),reason:reasonText(language,item.reason)}));

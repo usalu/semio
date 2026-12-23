@@ -117,6 +117,24 @@ pub mod examples {
         #[path = "../../../../../../📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
         pub mod tests;
     }
+    #[cfg(test)]
+    #[path = "."]
+    pub mod alpine_valley {
+        #[path = "../../../../../../📚️examples/🏞️alpine-valley/🦀️.rs"]
+        mod component;
+        pub use component::source;
+        #[path = "../../../../../../📚️examples/🏞️alpine-valley/🧪️tests/🧩️example/🦀️.rs"]
+        pub mod tests;
+    }
+    #[cfg(test)]
+    #[path = "."]
+    pub mod volcano_crater {
+        #[path = "../../../../../../📚️examples/🌋️volcano-crater/🦀️.rs"]
+        mod component;
+        pub use component::source;
+        #[path = "../../../../../../📚️examples/🌋️volcano-crater/🧪️tests/🧩️example/🦀️.rs"]
+        pub mod tests;
+    }
 }
 #[path = "."]
 pub mod editor {

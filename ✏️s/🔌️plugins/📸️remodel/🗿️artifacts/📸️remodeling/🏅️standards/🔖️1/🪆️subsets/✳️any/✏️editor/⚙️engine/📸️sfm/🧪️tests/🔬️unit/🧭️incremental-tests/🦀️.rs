@@ -10,8 +10,8 @@ fn bounded_seed_fixture(degenerate: bool) -> (IncrementalSfm, SeedPairPreparatio
     let mut keypoints = vec![Vec::new(), Vec::new()];
     let mut tracks = Vec::new();
     let mut matches = Vec::new();
-    for index in 0..64usize {
-        let point = [((index % 8) as f64 - 3.5) * 0.12, ((index / 8) as f64 - 3.5) * 0.12, 4.0 + (index % 5) as f64 * 0.08];
+    for index in 0..MAX_INTERACTIVE_SEED_CORRESPONDENCES {
+        let point = [((index % 16) as f64 - 7.5) * 0.06, ((index / 16) as f64 - 7.5) * 0.06, 4.0 + (index % 5) as f64 * 0.08];
         let left_pixel = if degenerate { [256.0; 2] } else { reproject(&intrinsics, &left, point).expect("left projection") };
         let right_pixel = if degenerate { [256.0; 2] } else { reproject(&intrinsics, &right, point).expect("right projection") };
         keypoints[0].push(Keypoint { x: left_pixel[0] as f32, y: left_pixel[1] as f32, octave: 0, angle: 0.0, response: 1.0 });
@@ -61,6 +61,210 @@ fn bounded_triangulation_fixture(degenerate: bool) -> IncrementalSfm {
     let mut sfm = IncrementalSfm::new(vec![intrinsics; keypoints.len()], FeatureTracks { tracks: vec![track] }, keypoints, SfmConfig { min_track_length: 2, ..SfmConfig::default() });
     sfm.cameras = cameras;
     sfm
+}
+
+#[test]
+fn a_strict_cleanup_removes_outliers_beyond_the_triangulation_window() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪢️long-tracks.json")).expect("long track fixture");
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let index = |value: &serde_json::Value| value.as_u64().expect("index") as usize;
+    let (focal, centre) = (number(&fixture["focal"]), &fixture["principalPoint"]);
+    let intrinsics = Intrinsics { fx: focal, fy: focal, cx: number(&centre[0]), cy: number(&centre[1]), skew: 0.0, distortion: Distortion::None };
+    let views = index(&fixture["views"]);
+    let offset = [number(&fixture["offsetPixels"][0]), number(&fixture["offsetPixels"][1])];
+    let points: Vec<[f64; 3]> = fixture["points"].as_array().expect("points").iter().map(|point| std::array::from_fn(|axis| number(&point[axis]))).collect();
+    let corrupted: Vec<(usize, usize)> = fixture["corrupted"].as_array().expect("corrupted").iter().flat_map(|entry| entry["views"].as_array().expect("views").iter().map(|view| (index(&entry["point"]), index(view)))).collect();
+    let mut keypoints = vec![Vec::new(); views];
+    let mut cameras = Vec::new();
+    for (view, observations) in keypoints.iter_mut().enumerate() {
+        let pose = CameraPose(Se3 { r: So3::identity(), t: [view as f64 * number(&fixture["baselinePerView"]), 0.0, 0.0] });
+        for (track, &point) in points.iter().enumerate() {
+            let pixel = reproject(&intrinsics, &pose, point).expect("visible");
+            let shift = if corrupted.contains(&(track, view)) { offset } else { [0.0; 2] };
+            observations.push(Keypoint { x: (pixel[0] + shift[0]) as f32, y: (pixel[1] + shift[1]) as f32, octave: 0, angle: 0.0, response: 1.0 });
+        }
+        cameras.push((view, pose));
+    }
+    let tracks = (0..points.len()).map(|track| (0..views).map(|view| (view, track as u32)).collect()).collect();
+    let mut sfm = IncrementalSfm::new(vec![intrinsics; views], FeatureTracks { tracks }, keypoints, SfmConfig::default());
+    sfm.cameras = cameras;
+    sfm.points = points.iter().copied().enumerate().collect();
+    let mut cleanup = sfm.begin_bundle_with_tolerance(number(&fixture["cleanupTolerance"]));
+    assert!((0..1000).any(|_| sfm.advance_bundle(&mut cleanup, 16)));
+    let survivors: Vec<usize> = (0..points.len()).map(|track| sfm.feature_tracks().tracks[track].len()).collect();
+    let expected: Vec<usize> = fixture["expectedObservationsPerPoint"].as_array().expect("expected").iter().map(index).collect();
+    assert_eq!(survivors, expected);
+    assert!(corrupted.iter().all(|&(track, view)| sfm.feature_tracks().tracks[track].iter().all(|&(frame, _)| frame != view)));
+}
+
+/// 🔭️ What a reconstruction of the synthetic arc ends with.
+struct ArcOutcome {
+    focal: f64,
+    points: usize,
+    rms_px: f64,
+}
+
+/// 🎲️ A deterministic standard normal sample.
+fn arc_normal(rng: &mut Rng) -> f64 {
+    (-2.0 * rng.next_f64().max(1e-12).ln()).sqrt() * (std::f64::consts::TAU * rng.next_f64()).cos()
+}
+
+/// 🔭️ An arc of eight views of 120 points through a 272 px lens with `noise_px` pixel noise and every
+/// seventeenth observation 30 px off, reconstructed while assuming 320 px, over the engine's cleanup and adjustment rounds.
+fn reconstruct_arc(refine: bool, noise_px: f64) -> ArcOutcome {
+    let poses: Vec<CameraPose> = (0..8).map(|view| arc_pose(view, 0.16 * view as f64 - 0.56, 4.0)).collect();
+    reconstruct(ArcScene { poses, extent: [1.8, 1.4, 1.6], points: 120, true_focal: 272.0, assumed_focal: 320.0, noise_px }, refine)
+}
+
+/// 🎥️ A camera looking at the origin from `distance`, turned by `yaw` and pitched alternately up and down.
+fn arc_pose(view: usize, yaw: f64, distance: f64) -> CameraPose {
+    CameraPose(Se3 { r: So3::exp([if view % 2 == 0 { 0.2 } else { -0.15 }, yaw, 0.0]), t: [0.0, 0.0, distance] })
+}
+
+/// 🌍️ What a synthetic capture shows and what the reconstruction is told about its lens.
+struct ArcScene {
+    poses: Vec<CameraPose>,
+    extent: [f64; 3],
+    points: usize,
+    true_focal: f64,
+    assumed_focal: f64,
+    noise_px: f64,
+}
+
+/// 🏗️ Reconstructs `scene` over the engine's cleanup and adjustment rounds.
+fn reconstruct(scene: ArcScene, refine: bool) -> ArcOutcome {
+    let ArcScene { poses, extent, points, true_focal, assumed_focal, noise_px } = scene;
+    let truth = Intrinsics { fx: true_focal, fy: true_focal, cx: 160.0, cy: 120.0, skew: 0.0, distortion: Distortion::None };
+    let assumed = Intrinsics { fx: assumed_focal, fy: assumed_focal, ..truth };
+    let views = poses.len();
+    let mut rng = Rng::from_seed(7);
+    let mut keypoints = vec![Vec::new(); views];
+    let mut tracks = Vec::new();
+    let mut matches = Vec::new();
+    for index in 0..points {
+        let point = [((index * 37 % 101) as f64 / 101.0 - 0.5) * extent[0], ((index * 53 % 103) as f64 / 103.0 - 0.5) * extent[1], ((index * 71 % 107) as f64 / 107.0 - 0.5) * extent[2]];
+        for (view, pose) in poses.iter().enumerate() {
+            let pixel = reproject(&truth, pose, point).expect("visible");
+            let outlier = if (index * views + view) % 17 == 5 { 30.0 } else { 0.0 };
+            keypoints[view].push(Keypoint { x: (pixel[0] + noise_px * arc_normal(&mut rng) + outlier) as f32, y: (pixel[1] + noise_px * arc_normal(&mut rng)) as f32, octave: 0, angle: 0.0, response: 1.0 });
+        }
+        tracks.push((0..views).map(|view| (view, index as u32)).collect());
+        matches.push(Match { a: index as u32, b: index as u32, distance: 0 });
+    }
+    let mut sfm = IncrementalSfm::new(vec![assumed; views], FeatureTracks { tracks }, keypoints, SfmConfig { ransac_threshold_px: 4.0, ..SfmConfig::default() });
+    if refine {
+        sfm.refine_intrinsics(vec![Some(0); views]);
+    }
+    let second = if views > 8 { 2 } else { 3 };
+    let mut seed = SeedPairPreparation::new(0, second, &matches);
+    assert!((0..100_000).any(|_| sfm.advance_seed_pair(&mut seed, 8).expect("seed pair")));
+    for view in (1..views).filter(|&view| view != second) {
+        let mut registration = RegistrationPreparation::new(view);
+        assert!((0..100_000).any(|_| sfm.advance_registration(&mut registration, 8).expect("registration")), "view {view}");
+    }
+    for (tolerance, widening) in [(f64::INFINITY, None), (12.0, Some(4.0)), (6.0, Some(2.0))] {
+        let mut cleanup = sfm.begin_bundle_with_tolerance(tolerance);
+        assert!((0..100_000).any(|_| sfm.advance_bundle(&mut cleanup, 16)));
+        let loss = widening.map_or(RobustLoss::Huber(64.0), |widening| sfm.noise_loss(widening));
+        let frames = sfm.registered_frames();
+        let mut adjustment = sfm.begin_bundle_adjustment(&frames, &frames[..1], loss, 50).expect("adjustment");
+        assert!((0..100_000).any(|_| sfm.advance_bundle_adjustment(&mut adjustment, 256)));
+    }
+    let mut cleanup = sfm.begin_bundle();
+    assert!((0..100_000).any(|_| sfm.advance_bundle(&mut cleanup, 16)));
+    let (mut squared, mut count) = (0.0, 0usize);
+    for (&track, &point) in &sfm.points {
+        for &(frame, keypoint) in &sfm.tracks.tracks[track] {
+            let pose = sfm.pose_of(frame).expect("registered");
+            let predicted = reproject(&sfm.frame_calibration(frame), &pose, point).expect("in front");
+            let observed = sfm.obs_px(frame, keypoint);
+            squared += (predicted[0] - observed[0]).powi(2) + (predicted[1] - observed[1]).powi(2);
+            count += 1;
+        }
+    }
+    ArcOutcome { focal: sfm.frame_calibration(0).fx, points: sfm.points.len(), rms_px: (squared / count.max(1) as f64).sqrt() }
+}
+
+#[test]
+fn assumed_focal_length_is_recovered_and_outliers_leave_a_quiet_capture() {
+    let outcome = reconstruct_arc(true, 0.3);
+    assert!((outcome.focal - 272.0).abs() <= 0.02 * 272.0, "refined focal {}", outcome.focal);
+    assert!(outcome.rms_px < 1.0, "rms over the kept observations {}", outcome.rms_px);
+    assert!(outcome.points >= 110, "kept {} of 120 points", outcome.points);
+}
+
+#[test]
+fn a_noisy_capture_keeps_its_tracks() {
+    let outcome = reconstruct_arc(true, 1.5);
+    assert!((outcome.focal - 272.0).abs() <= 0.03 * 272.0, "refined focal {}", outcome.focal);
+    assert!(outcome.rms_px < 3.0, "rms over the kept observations {}", outcome.rms_px);
+    assert!(outcome.points >= 105, "kept {} of 120 points", outcome.points);
+}
+
+#[test]
+fn calibrated_intrinsics_stay_as_given() {
+    assert_eq!(reconstruct_arc(false, 0.3).focal, 320.0);
+}
+
+#[test]
+fn a_wrong_focal_length_returns_on_an_orbit_and_stays_bounded_on_a_plane() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔭️self-calibration.json")).expect("self-calibration fixture");
+    let number = |value: &serde_json::Value| value.as_f64().expect("fixture number");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let views = number(&case["views"]) as usize;
+        let arc = number(&case["arcDegrees"]).to_radians();
+        let distance = number(&fixture["cameraDistance"]);
+        let step = if arc >= std::f64::consts::TAU - 1e-9 { arc / views as f64 } else { arc / (views - 1) as f64 };
+        let poses = (0..views).map(|view| arc_pose(view, step * view as f64 - 0.5 * arc, distance)).collect();
+        let truth = number(&fixture["trueFocalPx"]);
+        let extent = std::array::from_fn(|axis| number(&case["extent"][axis]));
+        let outcome = reconstruct(ArcScene { poses, extent, points: number(&fixture["points"]) as usize, true_focal: truth, assumed_focal: number(&case["assumedFocalPx"]), noise_px: number(&case["noisePx"]) }, true);
+        println!("{}: focal {:.2} of {truth}, rms {:.3}, points {}", case["name"], outcome.focal, outcome.rms_px, outcome.points);
+        assert!((outcome.focal - truth).abs() <= number(&case["tolerance"]) * truth, "{}: refined focal {}", case["name"], outcome.focal);
+    }
+}
+
+/// 🔮️ The refined lens and its uncertainty agree with an independent mathjs solver on the same observations.
+#[test]
+fn the_lens_estimate_matches_an_independent_solver() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔭️lens-estimate.json")).expect("lens estimate fixture");
+    let number = |value: &serde_json::Value| value.as_f64().expect("fixture number");
+    let views = number(&fixture["views"]) as usize;
+    let assumed = number(&fixture["assumedFocalPx"]);
+    let lens = Intrinsics { fx: assumed, fy: assumed, cx: number(&fixture["raster"][0]) / 2.0, cy: number(&fixture["raster"][1]) / 2.0, skew: 0.0, distortion: Distortion::None };
+    let keypoints: Vec<Vec<Keypoint>> = (0..views).map(|view| fixture["observations"][view].as_array().expect("view").iter().map(|pixel| Keypoint { x: number(&pixel[0]) as f32, y: number(&pixel[1]) as f32, octave: 0, angle: 0.0, response: 1.0 }).collect()).collect();
+    let points = keypoints[0].len() as u32;
+    let tracks = (0..points).map(|index| (0..views).map(|view| (view, index)).collect()).collect();
+    let matches: Vec<Match> = (0..points).map(|index| Match { a: index, b: index, distance: 0 }).collect();
+    let mut sfm = IncrementalSfm::new(vec![lens; views], FeatureTracks { tracks }, keypoints, SfmConfig { ransac_threshold_px: 8.0, ..SfmConfig::default() });
+    sfm.refine_intrinsics(vec![Some(0); views]);
+    let mut seed = SeedPairPreparation::new(0, 3, &matches);
+    assert!((0..100_000).any(|_| sfm.advance_seed_pair(&mut seed, 8).expect("seed pair")));
+    for view in [1, 2, 4, 5] {
+        let mut registration = RegistrationPreparation::new(view);
+        assert!((0..100_000).any(|_| sfm.advance_registration(&mut registration, 8).expect("registration")), "view {view}");
+    }
+    let mut cleanup = sfm.begin_bundle_with_tolerance(f64::INFINITY);
+    assert!((0..100_000).any(|_| sfm.advance_bundle(&mut cleanup, 16)));
+    for _ in 0..4 {
+        let frames = sfm.registered_frames();
+        let mut adjustment = sfm.begin_bundle_adjustment(&frames, &frames[..1], RobustLoss::Trivial, 100).expect("adjustment");
+        assert!((0..100_000).any(|_| sfm.advance_bundle_adjustment(&mut adjustment, 256)));
+    }
+    let mut preparation = sfm.begin_lens_estimates(RobustLoss::Trivial).expect("a released lens");
+    assert!((0..100_000).any(|_| preparation.advance(4)));
+    let estimates = preparation.estimates();
+    let [estimate] = estimates.as_slice() else { panic!("one lens, got {}", estimates.len()) };
+    let expected = &fixture["expected"];
+    let Distortion::BrownConrady { k1, k2, .. } = estimate.intrinsics.distortion else { panic!("refined distortion") };
+    let [k1_sigma, k2_sigma] = estimate.radial_sigma.expect("radial sigma");
+    println!("focal {:.3} ± {:.3}, k1 {k1:.4} ± {k1_sigma:.4}, k2 {k2:.4} ± {k2_sigma:.4}, rms {:.4}", estimate.intrinsics.fx, estimate.focal_sigma_px, estimate.rms_px);
+    assert_eq!((estimate.cameras, estimate.observations), (views, views * points as usize));
+    assert!((estimate.intrinsics.fx - number(&expected["focalPx"])).abs() <= 0.3 * number(&expected["focalSigmaPx"]));
+    assert!((k1 - number(&expected["k1"])).abs() <= 0.3 * number(&expected["k1Sigma"]));
+    for (ours, key) in [(estimate.focal_sigma_px, "focalSigmaPx"), (k1_sigma, "k1Sigma"), (k2_sigma, "k2Sigma"), (estimate.rms_px, "rmsPx")] {
+        assert!((ours / number(&expected[key]) - 1.0).abs() <= 0.1, "{key}: {ours} against {}", expected[key]);
+    }
 }
 
 #[test]
@@ -171,7 +375,7 @@ fn maximum_registration_and_malformed_pnp_steps_stay_below_hard_ceiling_in_each_
         loop {
             let started = std::time::Instant::now();
             let result = sfm.advance_registration(&mut preparation, 1);
-            step_ceiling::admit_step(started.elapsed(), format_args!("64-correspondence one-hypothesis registration worker step {steps} exceeded 8 ms"));
+            step_ceiling::admit_step(started.elapsed(), format_args!("bounded one-hypothesis registration worker step {steps} exceeded 8 ms"));
             steps += 1;
             match result {
                 Ok(true) if !degenerate => break,
@@ -179,7 +383,7 @@ fn maximum_registration_and_malformed_pnp_steps_stay_below_hard_ceiling_in_each_
                 Ok(false) => {}
                 outcome => panic!("unexpected bounded registration outcome: {outcome:?}"),
             }
-            assert!(steps < MAX_INTERACTIVE_TRACKS + MAX_INTERACTIVE_REGISTRATION_ATTEMPTS as usize + 4, "bounded registration failed to terminate");
+            assert!(steps < 2 * sfm.tracks.tracks.len() + MAX_INTERACTIVE_REGISTRATION_ATTEMPTS as usize + 4, "bounded registration failed to terminate");
         }
         assert_eq!(preparation.world_points.len(), MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES);
     }
@@ -189,10 +393,10 @@ fn maximum_registration_and_malformed_pnp_steps_stay_below_hard_ceiling_in_each_
 fn maximum_track_triangulation_and_degenerate_geometry_steps_stay_below_hard_ceiling_in_each_build_profile() {
     for degenerate in [false, true] {
         let mut sfm = bounded_triangulation_fixture(degenerate);
-        let mut preparation = BundlePreparation { point_track_ids: Vec::new(), cursor: 0, phase: BundlePhase::Retriangulate, tolerance: 3.0 };
+        let mut preparation = BundlePreparation { point_track_ids: Vec::new(), cursor: 0, phase: BundlePhase::Retriangulate, tolerance: 3.0, noise: ResidualNoise::estimate(&[]) };
         let started = std::time::Instant::now();
         assert!(!sfm.advance_bundle(&mut preparation, 1));
-        step_ceiling::admit_step(started.elapsed(), format_args!("8-observation triangulation worker step exceeded 8 ms"));
+        step_ceiling::admit_step(started.elapsed(), format_args!("bounded triangulation worker step exceeded 8 ms"));
         assert_eq!(sfm.points.contains_key(&0), !degenerate);
     }
 }

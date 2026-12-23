@@ -42,12 +42,15 @@ fn fillet(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
 fn fillet_edges(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     feature(kind, &inputs, "shape", |inputs| Ok((inputs.number("radius")?, selected(inputs, "edges")?)), |work, (radius, edges)| {
         let edges = work.pick(0, &edges, SelectionKind::Edge, "edges")?;
-        Ok(BrepOperation::FilletEdges { shape: work.handle(0)?, edges, radius })
+        Ok(BrepOperation::FilletEdges { shape: work.handle(0)?, edges, radius, tangent_chain: false, radii: Vec::new() })
     })
 }
 
 fn fillet_variable(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
-    feature(kind, &inputs, "shape", |inputs| Ok((inputs.number("radiusStart")?, inputs.number("radiusEnd")?)), |work, (radius_start, radius_end)| Ok(BrepOperation::FilletVariable { shape: work.handle(0)?, radius_start, radius_end }))
+    feature(kind, &inputs, "shape", |inputs| Ok((inputs.number("radiusStart")?, inputs.number("radiusEnd")?, selected(inputs, "edges")?)), |work, (radius_start, radius_end, edges)| {
+        let edges = work.pick(0, &edges, SelectionKind::Edge, "edges")?;
+        Ok(BrepOperation::FilletVariable { shape: work.handle(0)?, edges, radius_start, radius_end })
+    })
 }
 
 fn chamfer(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
@@ -57,7 +60,7 @@ fn chamfer(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
 fn chamfer_edges(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     feature(kind, &inputs, "shape", |inputs| Ok((inputs.number("distance")?, selected(inputs, "edges")?)), |work, (distance, edges)| {
         let edges = work.pick(0, &edges, SelectionKind::Edge, "edges")?;
-        Ok(BrepOperation::ChamferEdges { shape: work.handle(0)?, edges, distance })
+        Ok(BrepOperation::ChamferEdges { shape: work.handle(0)?, edges, distance, tangent_chain: false })
     })
 }
 

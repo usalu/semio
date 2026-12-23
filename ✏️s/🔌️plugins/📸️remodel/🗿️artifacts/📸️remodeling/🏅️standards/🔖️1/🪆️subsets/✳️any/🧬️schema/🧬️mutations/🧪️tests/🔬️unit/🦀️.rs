@@ -1,4 +1,41 @@
 use super::*;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::append_content::append_content;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::add_gcp_observation::add_gcp_observation;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::add_stream_frame::add_stream_frame;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::change_stream_sync::change_stream_sync;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::commit_reconstruction;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_asset::create_asset;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::create_camera_calibration::create_camera_calibration;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::create_gcp::create_gcp;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::create_rig_extrinsic::create_rig_extrinsic;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_stream::create_stream;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::delete_asset::delete_asset;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::delete_camera_calibration::delete_camera_calibration;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::delete_gcp::delete_gcp;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::delete_rig_extrinsic::delete_rig_extrinsic;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::delete_stream::delete_stream;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::remove_gcp_observation::remove_gcp_observation;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::remove_stream_frame::remove_stream_frame;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_dense::replace_dense;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_geo_products::replace_geo_products;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_mesh_result::replace_mesh_result;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_qc::replace_qc;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_sparse::replace_sparse;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::replace_stream_source::replace_stream_source;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_tracks::replace_tracks;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_trajectory::replace_trajectory;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::update_camera_calibration::update_camera_calibration;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_dense_params::update_dense_params;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_feature_params::update_feature_params;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_geo_params::update_geo_params;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_ingest_params::update_ingest_params;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_match_params::update_match_params;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_mesh_params::update_mesh_params;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_motion_params::update_motion_params;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::update_rig_extrinsic::update_rig_extrinsic;
+use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::remove_content::remove_content;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_sfm_params::update_sfm_params;
+use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::ReconstructionAssetCommit;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraCalibration;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraPosePreview;
@@ -32,7 +69,7 @@ fn retained_parameter_vectors_match_cold_decisions() {
     for case in cases.as_array().unwrap() {
         let change = case["change"].as_object().unwrap();
         let value = change.values().next();
-        let op = match case["facet"].as_str().unwrap() {
+        let op: RemodelingMutation = match case["facet"].as_str().unwrap() {
             "ingest" => { let mut p = base.params.ingest.clone(); if let Some(v) = value { p.frame_sample_stride = v.as_u64().unwrap() as u32; } update_ingest_params(p) },
             "feature" => { let mut p = base.params.feature.clone(); if let Some(v) = value { p.target_count = v.as_u64().unwrap() as u32; } update_feature_params(p) },
             "matching" => { let mut p = base.params.matching.clone(); if let Some(v) = value { if change.contains_key("ratio_test") { p.ratio_test = v.as_f64().unwrap() as f32; } else { p.sequential_window = v.as_u64().unwrap() as u32; } } update_match_params(p) },
@@ -57,7 +94,7 @@ fn retained_parameter_message_vectors_match_cold_diagnostics() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️retained-params/💬️.json")).unwrap();
     let base = default_remodeling_scene();
     for case in cases.as_array().unwrap() {
-        let op = match case["facet"].as_str().unwrap() {
+        let op: RemodelingMutation = match case["facet"].as_str().unwrap() {
             "ingest" => { let mut p = base.params.ingest.clone(); p.min_sharpness = float(&case["a"]); p.max_frames = case["b"].as_u64().unwrap() as u32; p.frame_sample_stride = case["c"].as_u64().unwrap() as u32; update_ingest_params(p) },
             "feature" => { let mut p = base.params.feature.clone(); p.target_count = case["a"].as_u64().unwrap() as u32; p.edge_threshold = float(&case["b"]); update_feature_params(p) },
             "matching" => { let mut p = base.params.matching.clone(); p.ratio_test = float(&case["a"]); update_match_params(p) },
@@ -70,11 +107,7 @@ fn retained_parameter_message_vectors_match_cold_diagnostics() {
 }
 
 /// ⚖️ Both inverse laws at once: sequential replay restores the base, and the inverse rows' diffs sum to the negative diff.
-async fn laws<P, Op>(base: &P, mutation: &Op)
-where
-    P: Clone + PartialEq + std::fmt::Debug,
-    Op: protocol::Mutation<P>,
-{
+async fn laws(base: &RemodelingSnapshot, mutation: &RemodelingMutation) {
     protocol::os_spr::protocol_laws::assert_mutation_inverse_law(base, mutation).await;
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(mutation, base).await;
 }
@@ -148,6 +181,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
             is_closed: true,
             is_two_manifold: true,
             is_watertight: true,
+            filled_area_share: None,
         }),
     };
     scene.results.trajectory = Some(CameraTrajectory {
@@ -156,7 +190,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
             CameraPosePreview { camera_id: "cam-1".into(), rotation_wxyz: [0.999, 0.001, 0.0, 0.0], translation: [0.1, 0.0, 0.0] },
         ],
     });
-    scene.results.tracks.push(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed_m_s: 1.2 });
+    scene.results.tracks.push(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed: 1.2 });
     scene.results.geo = Some(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::GeoProducts { dsm_asset_id: Some("asset-dsm".into()), dtm_asset_id: Some("asset-dtm".into()), ortho_asset_id: Some("asset-ortho".into()) });
     scene.results.qc = Some(QcReportSnapshot {
         reprojection_rms_px: 0.5,
@@ -308,9 +342,9 @@ async fn results_and_content_inverse_law() {
 #[semio_framework_async_macros::async_test]
 async fn move_step_style_diff_absorb_law() {
     let base = populated_scene_fixture();
-    let d1 = change_stream_sync("stream-1".into(), 10.0).diff(&base).into_parts().0;
+    let d1 = change_stream_sync::<RemodelingMutation>("stream-1".into(), 10.0).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = change_stream_sync("stream-1".into(), 20.0).diff(&mid).into_parts().0;
+    let d2 = change_stream_sync::<RemodelingMutation>("stream-1".into(), 20.0).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -375,56 +409,64 @@ async fn concurrent_edits_across_different_op_families_converge() {
 async fn every_mutation_variant_roundtrips_through_op_text() {
     let scene = populated_scene_fixture();
 
-    semio_os_store_test_support::assert_op_line_round_trip(&create_stream(scene.streams[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&delete_stream("stream-1".into()));
-    semio_os_store_test_support::assert_op_line_round_trip(&change_stream_sync("stream-1".into(), 42.0));
-    semio_os_store_test_support::assert_op_line_round_trip(&add_stream_frame("stream-1".into(), FrameRef { index: 1, timestamp_ms: 33.0, asset_id: "asset-2".into() }, MediaKind::Video));
-    semio_os_store_test_support::assert_op_line_round_trip(&remove_stream_frame("stream-1".into(), 0));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_stream_source("stream-1".into(), scene.streams[0].source.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_stream_source("stream-1".into(), None));
-    semio_os_store_test_support::assert_op_line_round_trip(&create_asset("asset-1".into(), ImageAsset { mime: "image/jpeg".into(), data: "abcd".into(), width: 4, height: 4 }));
-    semio_os_store_test_support::assert_op_line_round_trip(&delete_asset("asset-2".into()));
-    semio_os_store_test_support::assert_op_line_round_trip(&create_camera_calibration(scene.calibration.cameras[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_camera_calibration(scene.calibration.cameras[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&delete_camera_calibration("cam-1".into()));
-    semio_os_store_test_support::assert_op_line_round_trip(&create_rig_extrinsic(scene.calibration.rig[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_rig_extrinsic(scene.calibration.rig[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&delete_rig_extrinsic(scene.calibration.rig[0].camera_id.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&create_gcp(scene.gcps[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&delete_gcp("gcp-1".into()));
-    semio_os_store_test_support::assert_op_line_round_trip(&add_gcp_observation("gcp-1".into(), scene.gcps[0].observations[0].clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&remove_gcp_observation("gcp-1".into(), 0));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_ingest_params(scene.params.ingest.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_feature_params(scene.params.feature.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_match_params(scene.params.matching.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_sfm_params(scene.params.sfm.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_dense_params(scene.params.dense.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_mesh_params(scene.params.mesh.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_motion_params(scene.params.motion.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&update_geo_params(scene.params.geo.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&append_content(AppendContent { content_id: "remodeling-asset-unit".into(), kind: RemodelingContentKind::Image, mime: Some("image/png".into()), width: 2, height: 3, first: 4, chunks: vec![ByteBuffer(vec![0, 1, 2])] }));
-    semio_os_store_test_support::assert_op_line_round_trip(&remove_content("remodeling-asset-unit".into(), 2));
-    semio_os_store_test_support::assert_op_line_round_trip(&commit_reconstruction(CommitReconstruction { sparse: scene.results.sparse.clone(), trajectory: scene.results.trajectory.clone(), mesh: Some(Box::new(scene.results.mesh.clone())), geo: scene.results.geo.clone(), qc: scene.results.qc.clone(), assets: vec![ReconstructionAssetCommit { id: "dsm".into(), content_id: Some("remodeling-asset-unit".into()) }, ReconstructionAssetCommit { id: "dtm".into(), content_id: None }] }));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_sparse(scene.results.sparse.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_sparse(None));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_dense(scene.results.dense.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_dense(None));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_mesh_result(Box::new(scene.results.mesh.clone())));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_trajectory(scene.results.trajectory.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_trajectory(None));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_tracks(scene.results.tracks.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_geo_products(scene.results.geo.clone()));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_geo_products(None));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_qc(scene.results.qc));
-    semio_os_store_test_support::assert_op_line_round_trip(&replace_qc(None));
+    semio_os_store_test_support::assert_op_line_round_trip(&create_stream::<RemodelingMutation>(scene.streams[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&delete_stream::<RemodelingMutation>("stream-1".into()));
+    semio_os_store_test_support::assert_op_line_round_trip(&change_stream_sync::<RemodelingMutation>("stream-1".into(), 42.0));
+    semio_os_store_test_support::assert_op_line_round_trip(&add_stream_frame::<RemodelingMutation>("stream-1".into(), FrameRef { index: 1, timestamp_ms: 33.0, asset_id: "asset-2".into() }, MediaKind::Video));
+    semio_os_store_test_support::assert_op_line_round_trip(&remove_stream_frame::<RemodelingMutation>("stream-1".into(), 0));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_stream_source::<RemodelingMutation>("stream-1".into(), scene.streams[0].source.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_stream_source::<RemodelingMutation>("stream-1".into(), None));
+    semio_os_store_test_support::assert_op_line_round_trip(&create_asset::<RemodelingMutation>("asset-1".into(), ImageAsset { mime: "image/jpeg".into(), data: "abcd".into(), width: 4, height: 4 }));
+    semio_os_store_test_support::assert_op_line_round_trip(&delete_asset::<RemodelingMutation>("asset-2".into()));
+    semio_os_store_test_support::assert_op_line_round_trip(&create_camera_calibration::<RemodelingMutation>(scene.calibration.cameras[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_camera_calibration::<RemodelingMutation>(scene.calibration.cameras[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&delete_camera_calibration::<RemodelingMutation>("cam-1".into()));
+    semio_os_store_test_support::assert_op_line_round_trip(&create_rig_extrinsic::<RemodelingMutation>(scene.calibration.rig[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_rig_extrinsic::<RemodelingMutation>(scene.calibration.rig[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&delete_rig_extrinsic::<RemodelingMutation>(scene.calibration.rig[0].camera_id.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&create_gcp::<RemodelingMutation>(scene.gcps[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&delete_gcp::<RemodelingMutation>("gcp-1".into()));
+    semio_os_store_test_support::assert_op_line_round_trip(&add_gcp_observation::<RemodelingMutation>("gcp-1".into(), scene.gcps[0].observations[0].clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&remove_gcp_observation::<RemodelingMutation>("gcp-1".into(), 0));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_ingest_params::<RemodelingMutation>(scene.params.ingest.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_feature_params::<RemodelingMutation>(scene.params.feature.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_match_params::<RemodelingMutation>(scene.params.matching.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_sfm_params::<RemodelingMutation>(scene.params.sfm.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_dense_params::<RemodelingMutation>(scene.params.dense.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_mesh_params::<RemodelingMutation>(scene.params.mesh.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_motion_params::<RemodelingMutation>(scene.params.motion.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&update_geo_params::<RemodelingMutation>(scene.params.geo.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&append_content::<RemodelingMutation>(AppendContent { content_id: "remodeling-asset-unit".into(), kind: RemodelingContentKind::Image, mime: Some("image/png".into()), width: 2, height: 3, first: 4, chunks: vec![ByteBuffer(vec![0, 1, 2])] }));
+    semio_os_store_test_support::assert_op_line_round_trip(&remove_content::<RemodelingMutation>("remodeling-asset-unit".into(), 2));
+    semio_os_store_test_support::assert_op_line_round_trip(&commit_reconstruction::<RemodelingMutation>(CommitReconstruction { sparse: scene.results.sparse.clone(), trajectory: scene.results.trajectory.clone(), mesh: Some(Box::new(scene.results.mesh.clone())), geo: scene.results.geo.clone(), qc: scene.results.qc.clone(), assets: vec![ReconstructionAssetCommit { id: "dsm".into(), content_id: Some("remodeling-asset-unit".into()) }, ReconstructionAssetCommit { id: "dtm".into(), content_id: None }] }));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_sparse::<RemodelingMutation>(scene.results.sparse.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_sparse::<RemodelingMutation>(None));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_dense::<RemodelingMutation>(scene.results.dense.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_dense::<RemodelingMutation>(None));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_mesh_result::<RemodelingMutation>(Box::new(scene.results.mesh.clone())));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_trajectory::<RemodelingMutation>(scene.results.trajectory.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_trajectory::<RemodelingMutation>(None));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_tracks::<RemodelingMutation>(scene.results.tracks.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_geo_products::<RemodelingMutation>(scene.results.geo.clone()));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_geo_products::<RemodelingMutation>(None));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_qc::<RemodelingMutation>(scene.results.qc));
+    semio_os_store_test_support::assert_op_line_round_trip(&replace_qc::<RemodelingMutation>(None));
 }
 //#endregion 🔖️OpText
 
-#[test]fn neutral_result_cases_match_cold_decisions_and_exact_inverse(){use protocol::ColdMutation;let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️retained-results/🔣️.json")).unwrap();let mut checked=0;for case in fixture["cases"].as_array().unwrap(){let field=case["field"].as_str().unwrap();if field=="mesh"{continue}let mut base=default_remodeling_scene();let original=case["original"].clone();let replacement=case["replacement"].clone();let op:RemodelingMutation=match field{"sparse"=>{base.results.sparse=serde_json::from_value(original).unwrap();replace_sparse(serde_json::from_value(replacement).unwrap())},"dense"=>{base.results.dense=serde_json::from_value(original).unwrap();replace_dense(serde_json::from_value(replacement).unwrap())},"trajectory"=>{base.results.trajectory=serde_json::from_value(original).unwrap();replace_trajectory(serde_json::from_value(replacement).unwrap())},"geo"=>{base.results.geo=serde_json::from_value(original).unwrap();replace_geo_products(serde_json::from_value(replacement).unwrap())},"qc"=>{base.results.qc=serde_json::from_value(original).unwrap();replace_qc(serde_json::from_value(replacement).unwrap())},"tracks"=>{base.results.tracks=serde_json::from_value(original).unwrap();replace_tracks(serde_json::from_value(replacement).unwrap())},_=>panic!("unknown result fixture")};let outcome=ColdMutation::diff(&op,&base);let actual=if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Error|semio_framework_diagnostic::Severity::Fatal)){"missing"}else if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Warning)){"no-op"}else{"changed"};assert_eq!(actual,case["status"].as_str().unwrap(),"{case}");if actual!="changed"{assert_eq!(outcome.messages().len(),1);assert_eq!(outcome.messages()[0].message,case["message"].as_str().unwrap());assert_eq!(outcome.messages()[0].code.0,case["code"].as_str().unwrap());}if actual=="missing"{assert_eq!(outcome.messages()[0].target,vec![base.id.clone()]);}let inverse=ColdMutation::inverse(&op,&base).unwrap();assert_eq!(inverse.len(),1);let inverse_value=match &inverse[0]{RemodelingMutation::ReplaceSparse(v)=>serde_json::to_value(&v.sparse).unwrap(),RemodelingMutation::ReplaceDense(v)=>serde_json::to_value(&v.dense).unwrap(),RemodelingMutation::ReplaceTrajectory(v)=>serde_json::to_value(&v.trajectory).unwrap(),RemodelingMutation::ReplaceGeoProducts(v)=>serde_json::to_value(&v.geo).unwrap(),RemodelingMutation::ReplaceQc(v)=>serde_json::to_value(&v.qc).unwrap(),RemodelingMutation::ReplaceTracks(v)=>serde_json::to_value(&v.tracks).unwrap(),_=>panic!("wrong inverse variant")};assert_eq!(inverse_value,case["inverse"],"{case}");if actual=="changed"{let next=protocol::apply_diff_cold(outcome.diff(),&base).unwrap();let back=ColdMutation::diff(&inverse[0],&next);let restored=protocol::apply_diff_cold(back.diff(),&next).unwrap();assert_eq!(restored,base,"{case}");}checked+=1;}assert_eq!(checked,24);}
+/// 🔢️ Reads every JSON number as binary64, so that a declared integer literal compares with its written float.
+fn wide(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
+        serde_json::Value::Array(rows) => rows.into_iter().map(wide).collect(),
+        serde_json::Value::Object(fields) => fields.into_iter().map(|(key, value)| (key, wide(value))).collect::<serde_json::Map<_, _>>().into(),
+        other => other,
+    }
+}
 
-#[test]fn neutral_mesh_cases_use_actual_handles_and_durable_content(){use protocol::ColdMutation;use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{placeholder_remodeling_mesh_handle,remodeling_mesh_content_handle,remodeling_content_is_complete,RemodelingDurableArtifact};fn projection(mesh:&RemodelingMesh)->serde_json::Value{serde_json::json!({"childId":&mesh.mesh.child_id,"handle":&mesh.mesh.target.artifact_id,"source":match mesh.source{MeshSource::Placeholder=>"placeholder",MeshSource::Reconstructed=>"reconstructed",MeshSource::Imported=>"imported"},"textureAssetId":&mesh.texture_asset_id})}let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️retained-results/🔣️.json")).unwrap();let mut checked=0;for case in fixture["cases"].as_array().unwrap().iter().filter(|c|c["field"]=="mesh"){let mut base=default_remodeling_scene();let content=case["durable"].as_str().unwrap();let mut old=RemodelingMesh::default();old.mesh=if content=="none"{placeholder_remodeling_mesh_handle()}else{remodeling_mesh_content_handle("mesh-content-1",1)};if content=="complete"{base.durable_artifacts.insert("mesh-content-1".into(),RemodelingDurableArtifact{kind:RemodelingContentKind::Mesh.wire().to_owned(),chunks:vec![ByteBuffer(vec![0])],..Default::default()});assert!(remodeling_content_is_complete(&base.durable_artifacts,"mesh-content-1",RemodelingContentKind::Mesh,1));}assert_eq!(projection(&old),case["original"]);base.results.mesh=old.clone();let mut replacement=old;replacement.source=if case["replacement"]["source"]=="imported"{MeshSource::Imported}else{MeshSource::Placeholder};assert_eq!(projection(&replacement),case["replacement"]);let op:RemodelingMutation=replace_mesh_result(Box::new(replacement));let outcome=ColdMutation::diff(&op,&base);let actual=if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Error|semio_framework_diagnostic::Severity::Fatal)){"mismatch"}else if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Warning)){"no-op"}else{"changed"};assert_eq!(actual,case["status"].as_str().unwrap(),"{case}");if actual!="changed"{assert_eq!(outcome.messages().len(),1);assert_eq!(outcome.messages()[0].message,case["message"].as_str().unwrap());assert_eq!(outcome.messages()[0].code.0,case["code"].as_str().unwrap());}if actual=="mismatch"{assert_eq!(outcome.messages()[0].target,vec![case["target"].as_str().unwrap().to_owned()]);}let inverse=ColdMutation::inverse(&op,&base).unwrap();assert_eq!(inverse.len(),1);let inverse_value=match &inverse[0]{RemodelingMutation::ReplaceMeshResult(value)=>projection(&value.mesh),_=>panic!("wrong mesh inverse variant")};assert_eq!(inverse_value,case["inverse"]);if actual=="changed"{let next=protocol::apply_diff_cold(outcome.diff(),&base).unwrap();let back=ColdMutation::diff(&inverse[0],&next);let restored=protocol::apply_diff_cold(back.diff(),&next).unwrap();assert_eq!(restored,base);}checked+=1;}assert_eq!(checked,4);}
+#[test]fn neutral_result_cases_match_cold_decisions_and_exact_inverse(){use protocol::ColdMutation;let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️retained-results/🔣️.json")).unwrap();let mut checked=0;for case in fixture["cases"].as_array().unwrap(){let field=case["field"].as_str().unwrap();if field=="mesh"{continue}let mut base=default_remodeling_scene();let original=case["original"].clone();let replacement=case["replacement"].clone();let op:RemodelingMutation=match field{"sparse"=>{base.results.sparse=serde_json::from_value(original).unwrap();replace_sparse(serde_json::from_value(replacement).unwrap())},"dense"=>{base.results.dense=serde_json::from_value(original).unwrap();replace_dense(serde_json::from_value(replacement).unwrap())},"trajectory"=>{base.results.trajectory=serde_json::from_value(original).unwrap();replace_trajectory(serde_json::from_value(replacement).unwrap())},"geo"=>{base.results.geo=serde_json::from_value(original).unwrap();replace_geo_products(serde_json::from_value(replacement).unwrap())},"qc"=>{base.results.qc=serde_json::from_value(original).unwrap();replace_qc(serde_json::from_value(replacement).unwrap())},"tracks"=>{base.results.tracks=serde_json::from_value(original).unwrap();replace_tracks(serde_json::from_value(replacement).unwrap())},_=>panic!("unknown result fixture")};let outcome=ColdMutation::diff(&op,&base);let actual=if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Error|semio_framework_diagnostic::Severity::Fatal)){"missing"}else if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Warning)){"no-op"}else{"changed"};assert_eq!(actual,case["status"].as_str().unwrap(),"{case}");if actual!="changed"{assert_eq!(outcome.messages().len(),1);assert_eq!(outcome.messages()[0].message,case["message"].as_str().unwrap());assert_eq!(outcome.messages()[0].code.0,case["code"].as_str().unwrap());}if actual=="missing"{assert_eq!(outcome.messages()[0].target,vec![base.id.clone()]);}let inverse=ColdMutation::inverse(&op,&base).unwrap();if actual!="changed"{assert!(inverse.is_empty(),"{case}");checked+=1;continue;}assert_eq!(inverse.len(),1);let inverse_value=match &inverse[0]{RemodelingMutation::ReplaceSparse(v)=>serde_json::to_value(&v.sparse).unwrap(),RemodelingMutation::ReplaceDense(v)=>serde_json::to_value(&v.dense).unwrap(),RemodelingMutation::ReplaceTrajectory(v)=>serde_json::to_value(&v.trajectory).unwrap(),RemodelingMutation::ReplaceGeoProducts(v)=>serde_json::to_value(&v.geo).unwrap(),RemodelingMutation::ReplaceQc(v)=>serde_json::to_value(&v.qc).unwrap(),RemodelingMutation::ReplaceTracks(v)=>serde_json::to_value(&v.tracks).unwrap(),_=>panic!("wrong inverse variant")};assert_eq!(wide(inverse_value),wide(case["inverse"].clone()),"{case}");if actual=="changed"{let next=protocol::apply_diff_cold(outcome.diff(),&base).unwrap();let back=ColdMutation::diff(&inverse[0],&next);let restored=protocol::apply_diff_cold(back.diff(),&next).unwrap();assert_eq!(restored,base,"{case}");}checked+=1;}assert_eq!(checked,24);}
+
+#[test]fn neutral_mesh_cases_use_actual_handles_and_durable_content(){use protocol::ColdMutation;use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{placeholder_remodeling_mesh_handle,remodeling_mesh_content_handle,remodeling_content_is_complete,RemodelingDurableArtifact};fn projection(mesh:&RemodelingMesh)->serde_json::Value{serde_json::json!({"childId":&mesh.mesh.child_id,"handle":&mesh.mesh.target.artifact_id,"source":match mesh.source{MeshSource::Placeholder=>"placeholder",MeshSource::Reconstructed=>"reconstructed",MeshSource::Imported=>"imported"},"textureAssetId":&mesh.texture_asset_id})}let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️retained-results/🔣️.json")).unwrap();let mut checked=0;for case in fixture["cases"].as_array().unwrap().iter().filter(|c|c["field"]=="mesh"){let mut base=default_remodeling_scene();let content=case["durable"].as_str().unwrap();let mut old=RemodelingMesh::default();old.mesh=if content=="none"{placeholder_remodeling_mesh_handle()}else{remodeling_mesh_content_handle("mesh-content-1",1)};if content=="complete"{base.durable_artifacts.cold_insert("mesh-content-1".into(),RemodelingDurableArtifact{kind:RemodelingContentKind::Mesh.wire().to_owned(),chunks:vec![ByteBuffer(vec![0])],..Default::default()});assert!(remodeling_content_is_complete(&base.durable_artifacts,"mesh-content-1",RemodelingContentKind::Mesh,1));}assert_eq!(projection(&old),case["original"]);base.results.mesh=old.clone();let mut replacement=old;replacement.source=if case["replacement"]["source"]=="imported"{MeshSource::Imported}else{MeshSource::Placeholder};assert_eq!(projection(&replacement),case["replacement"]);let op:RemodelingMutation=replace_mesh_result(Box::new(replacement));let outcome=ColdMutation::diff(&op,&base);let actual=if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Error|semio_framework_diagnostic::Severity::Fatal)){"mismatch"}else if outcome.messages().iter().any(|m|matches!(m.level,semio_framework_diagnostic::Severity::Warning)){"no-op"}else{"changed"};assert_eq!(actual,case["status"].as_str().unwrap(),"{case}");if actual!="changed"{assert_eq!(outcome.messages().len(),1);assert_eq!(outcome.messages()[0].message,case["message"].as_str().unwrap());assert_eq!(outcome.messages()[0].code.0,case["code"].as_str().unwrap());}if actual=="mismatch"{assert_eq!(outcome.messages()[0].target,vec![case["target"].as_str().unwrap().to_owned()]);}let inverse=ColdMutation::inverse(&op,&base).unwrap();if actual!="changed"{assert!(inverse.is_empty(),"{case}");checked+=1;continue;}assert_eq!(inverse.len(),1);let inverse_value=match &inverse[0]{RemodelingMutation::ReplaceMeshResult(value)=>projection(&value.mesh),_=>panic!("wrong mesh inverse variant")};assert_eq!(inverse_value,case["inverse"]);if actual=="changed"{let next=protocol::apply_diff_cold(outcome.diff(),&base).unwrap();let back=ColdMutation::diff(&inverse[0],&next);let restored=protocol::apply_diff_cold(back.diff(),&next).unwrap();assert_eq!(restored,base);}checked+=1;}assert_eq!(checked,4);}
 
 #[test]fn neutral_sparse_nan_is_not_equal_to_itself(){use protocol::ColdMutation;let f:serde_json::Value=serde_json::from_str(include_str!("../🧫️retained-results/🔣️.json")).unwrap();let case=&f["ieeeCases"][0];assert_eq!(case["sample"],"NaN");let cloud=SparseCloud{points:Float32Buffer::Inline{values:vec![f32::NAN]},colors:None};assert!(!(cloud==cloud));let mut base=default_remodeling_scene();base.results.sparse=Some(cloud.clone());let op:RemodelingMutation=replace_sparse(Some(cloud));let outcome=ColdMutation::diff(&op,&base);assert!(outcome.messages().is_empty());assert!(outcome.diff().results.as_ref().and_then(|results|results.sparse.as_ref()).is_some());assert_eq!(case["status"],"changed");}
 
-#[path = "../⚙️retained-params/🦀️.rs"]
-mod retained_params;

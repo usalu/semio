@@ -3,9 +3,10 @@
 use semio_framework_diagnostic::{Fault, FaultCode, FaultOrigin};
 use semio_framework_value::{ByteReadSource, DslValue};
 
-use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
+use semio_s_artifact_cad_cad_model::snapshot::{cad_format_of_id, CadPaneId, CAD_FORMATS};
+use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
 
-use super::{cad_file_bytes_from_payload, cad_file_text_from_payload, import_cad_document_by_extension, import_glb_object, import_obj_object, import_step_object, import_stl_object, CadImportedObject};
+use super::{cad_file_bytes_from_payload, cad_file_text_from_payload, import_cad_document_by_extension, import_mesh_object, import_obj_object, import_step_object, import_stl_object, CadImportedObject};
 
 //#region 🔖️Limits
 /// 📏️ The most bytes one CAD import accepts — the framework's raw original-media ceiling (`RAW_MEDIA_BYTES`), the largest file the paged picker route can lend one guest. The language-agnostic fixture `🧫️fixtures/📥️import-admission` declares the same number and the TypeScript twin reads it from there.
@@ -44,12 +45,15 @@ pub enum CadImportFormat {
     Obj,
     Stl,
     Glb,
+    Gltf,
+    Ply,
+    Dxf,
     Scene,
     Dwg,
 }
 
 impl CadImportFormat {
-    pub const ALL: [CadImportFormat; 6] = [Self::Step, Self::Obj, Self::Stl, Self::Glb, Self::Scene, Self::Dwg];
+    pub const ALL: [CadImportFormat; 9] = [Self::Step, Self::Obj, Self::Stl, Self::Glb, Self::Gltf, Self::Ply, Self::Dxf, Self::Scene, Self::Dwg];
 
     /// 🏷️ The format id fault notices and language-agnostic fixtures name.
     pub const fn id(self) -> &'static str {
@@ -58,33 +62,28 @@ impl CadImportFormat {
             Self::Obj => "obj",
             Self::Stl => "stl",
             Self::Glb => "glb",
+            Self::Gltf => "gltf",
+            Self::Ply => "ply",
+            Self::Dxf => "dxf",
             Self::Scene => "scene",
             Self::Dwg => "dwg",
         }
     }
 
-    /// 🚪️ The stdio kind this format is declared under in `CAD_IMPORT_STDIO_KINDS` — what Open File offers.
-    pub const fn stdio_kind(self) -> &'static str {
-        match self {
-            Self::Step => "step",
-            Self::Obj => "obj",
-            Self::Stl => "stl",
-            Self::Glb => "glb",
-            Self::Scene => "json",
-            Self::Dwg => "dwg",
-        }
+    /// 🧾️ The `CAD_FORMATS` row this format is read as.
+    fn row(self) -> &'static semio_s_artifact_cad_cad_model::snapshot::CadFormat {
+        let id = if self == Self::Scene { "json" } else { self.id() };
+        cad_format_of_id(id).filter(|row| row.import).unwrap_or_else(|| unreachable!("{id} is an import row of {} CAD formats", CAD_FORMATS.len()))
+    }
+
+    /// 🚪️ The stdio kind this format is declared under — what Open File offers.
+    pub fn stdio_kind(self) -> &'static str {
+        self.row().kind
     }
 
     /// 🏷️ The file extensions (lowercase, no dot) this format is read from — the one list the chooser, admission and the language-agnostic fixture share.
-    pub const fn extensions(self) -> &'static [&'static str] {
-        match self {
-            Self::Step => &["step", "stp"],
-            Self::Obj => &["obj"],
-            Self::Stl => &["stl"],
-            Self::Glb => &["glb"],
-            Self::Scene => &["json"],
-            Self::Dwg => &["dwg"],
-        }
+    pub fn extensions(self) -> &'static [&'static str] {
+        self.row().extensions
     }
 
     /// 🔎️ The format a file name's extension declares, ignoring case; `None` for every other extension.
@@ -94,7 +93,7 @@ impl CadImportFormat {
         Self::ALL.into_iter().find(|format| format.extensions().contains(&extension))
     }
 
-    /// 🔬️ The format a file's leading bytes declare, `total` being the whole file's length: DWG and GLB by magic, a binary STL by its exact triangle-count size, STEP by its exchange header, a scene by its JSON opening, an ASCII STL by `solid` and an OBJ by its first statement; `None` for everything else.
+    /// 🔬️ The format a file's leading bytes declare, `total` being the whole file's length: DWG and GLB by magic, a binary STL by its exact triangle-count size, STEP by its exchange header, PLY by its magic line, glTF text by a JSON opening that names glTF members, a scene by any other JSON opening, an ASCII STL by `solid`, DXF by its opening group and an OBJ by its first statement; `None` for everything else.
     pub fn sniff(head: &[u8], total: usize) -> Option<Self> {
         let head = &head[..head.len().min(CAD_IMPORT_SNIFF_BYTES)];
         if head.starts_with(b"AC10") {
@@ -114,11 +113,22 @@ impl CadImportFormat {
         if text.starts_with(b"ISO-10303-21") {
             return Some(Self::Step);
         }
+        if text.starts_with(b"ply\n") || text.starts_with(b"ply\r") {
+            return Some(Self::Ply);
+        }
         if text.starts_with(b"{") || text.starts_with(b"[") {
-            return Some(Self::Scene);
+            let holds = |needle: &[u8]| text.windows(needle.len()).any(|window| window == needle);
+            let gltf = !holds(b"spatial.") && [&b"\"asset\""[..], b"\"accessors\"", b"\"bufferViews\""].iter().any(|member| holds(member));
+            return Some(if gltf { Self::Gltf } else { Self::Scene });
         }
         if text.len() >= 5 && text[..5].eq_ignore_ascii_case(b"solid") {
             return Some(Self::Stl);
+        }
+        let mut groups = text.split(|byte| *byte == b'\n').map(<[u8]>::trim_ascii);
+        if let (Some(code), Some(value)) = (groups.next(), groups.next()) {
+            if (code == b"0" && value == b"SECTION") || code == b"999" {
+                return Some(Self::Dxf);
+            }
         }
         const OBJ_STATEMENTS: [&[u8]; 12] = [b"v", b"vt", b"vn", b"vp", b"f", b"l", b"p", b"o", b"g", b"s", b"mtllib", b"usemtl"];
         let statement = text.split(|byte| *byte == b'\n').map(<[u8]>::trim_ascii).find(|line| !line.is_empty() && !line.starts_with(b"#"))?;
@@ -127,7 +137,7 @@ impl CadImportFormat {
     }
 
     pub const fn is_object(self) -> bool {
-        matches!(self, Self::Step | Self::Obj | Self::Stl | Self::Glb)
+        !matches!(self, Self::Scene | Self::Dwg)
     }
 }
 //#endregion 🔖️Format
@@ -173,7 +183,7 @@ impl CadImportRefusal {
         let fault = |message: String| Fault::new(FaultOrigin::App, FaultCode::new(self.code()), message);
         match self {
             Self::Oversize { bytes } => fault(format!("a CAD import holds {bytes} bytes; it accepts at most {CAD_IMPORT_MAXIMUM_BYTES}")).with_param("bytes", bytes.to_string()).with_param("maximum", CAD_IMPORT_MAXIMUM_BYTES.to_string()),
-            Self::UnknownFormat => fault("the file is not a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file".to_string()),
+            Self::UnknownFormat => fault("the file is not a STEP, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file".to_string()),
             Self::Unreadable(format) => fault(format!("the file cannot be read as {}", format.id())).with_param("format", format.id()),
             Self::Memory { bytes } => fault(format!("a CAD import of {bytes} bytes needs more guest memory than is free")).with_param("bytes", bytes.to_string()),
             Self::Truncated { bytes, received } => fault(format!("the file ended after {received} of {bytes} bytes")).with_param("bytes", bytes.to_string()).with_param("received", received.to_string()),
@@ -326,7 +336,10 @@ pub fn decode_cad_import_object(format: CadImportFormat, payload: &DslValue) -> 
         CadImportFormat::Step => import_step_object(&cad_file_text_from_payload(payload).ok_or(unreadable.clone())?),
         CadImportFormat::Obj => import_obj_object(&cad_file_text_from_payload(payload).ok_or(unreadable.clone())?),
         CadImportFormat::Stl => import_stl_object(&cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
-        CadImportFormat::Glb => import_glb_object(&cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
+        CadImportFormat::Glb => import_mesh_object(SemioMeshFormat::Gltf, "object-glb", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
+        CadImportFormat::Gltf => import_mesh_object(SemioMeshFormat::Gltf, "object-gltf", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
+        CadImportFormat::Ply => import_mesh_object(SemioMeshFormat::Ply, "object-ply", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
+        CadImportFormat::Dxf => import_mesh_object(SemioMeshFormat::Dxf, "object-dxf", &cad_file_bytes_from_payload(payload).ok_or(unreadable.clone())?),
         CadImportFormat::Scene | CadImportFormat::Dwg => None,
     }
     .ok_or(unreadable)

@@ -1,19 +1,24 @@
 {
   "schema": "cad.io.declared-formats",
-  "note": "The stdio formats the cad io declares per direction. Each has a route in the io crate; ifc, png, glb export and gltf-text import have none and are not declared.",
+  "note": "The stdio kinds the cad io declares per direction, derived from 🚪️io/🧾️formats; glTF covers both the .gltf and the .glb container. png is a rendered picture and therefore export only.",
   "import": [
     "dwg",
-    "glb",
+    "dxf",
+    "gltf",
     "json",
     "obj",
+    "ply",
     "step",
     "stl"
   ],
   "export": [
     "dwg",
+    "dxf",
     "gltf",
     "json",
     "obj",
+    "ply",
+    "png",
     "step",
     "stl"
   ]

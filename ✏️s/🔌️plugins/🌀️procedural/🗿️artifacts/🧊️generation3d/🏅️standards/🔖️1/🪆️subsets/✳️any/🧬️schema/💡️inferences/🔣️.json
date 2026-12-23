@@ -82,6 +82,24 @@
         "outputs"
       ],
       "properties": {
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "params", "text"],
+            "properties": {
+              "code": { "type": "string" },
+              "params": { "type": "object", "additionalProperties": { "type": "string" } },
+              "text": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["en", "de"],
+                "properties": { "en": { "type": "string" }, "de": { "type": "string" } }
+              }
+            }
+          }
+        },
         "quality": {
           "enum": [
             "exact-analytic",

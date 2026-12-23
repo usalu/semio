@@ -1,7 +1,8 @@
 //! 🧪️ Original-bound retained parameter decisions, inverses and cancellation against neutral vectors.
 use super::*;
-use protocol::{ColdMutation, Mutation, RetainedMutationAdvance, RetainedMutationCloseContext, RetainedMutationDecision, RetainedMutationLeaf, RetainedMutationLeafPreparation};
-use semio_framework_value::{retirement::RetireOwned, RetirementDemand, retained_clone::{RetainedCloneGrant, RetainedCloneSource, RetainedCloneStep}};
+use protocol::{ColdMutation, Mutation, RetainedDone, RetainedMutationCloseContext, RetainedMutationDecision, RetainedMutationLeaf, RetainedMutationLeafPreparation, RetainedReply};
+use semio_framework_value::{retirement::RetireOwned, OriginalRetirementFailure, RetainedAllocationEffect, RetainedWorkOutcome, RetirementDemand, ValueError, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
+use semio_framework_value_clone_source_testing::{FixtureSource, drive::drive_reply};
 
 use semio_framework_value_testing_allocator as _;
 
@@ -27,19 +28,12 @@ fn denials(d: RetirementDemand) -> Vec<RetainedCloneGrant> {
     let g = grant(d);
     [Some(RetainedCloneGrant { maximum_items: 0, ..g }), (d.copy_bytes > 0).then_some(RetainedCloneGrant { maximum_copy_bytes: d.copy_bytes.saturating_sub(1), ..g }), (d.capacity_bytes > 0).then_some(RetainedCloneGrant { maximum_capacity_bytes: d.capacity_bytes.saturating_sub(1), ..g }), (d.release_bytes > 0).then_some(RetainedCloneGrant { maximum_release_bytes: d.release_bytes.saturating_sub(1), ..g }), (d.depth > 0).then_some(RetainedCloneGrant { maximum_depth: d.depth.saturating_sub(1), ..g })].into_iter().flatten().collect()
 }
-fn source<T: RetireOwned + Sync + 'static>(value: T) -> RetainedCloneSource<T> {
-    let mut admission = RetainedCloneSource::admission_owned(value, ());
-    let mut output = None;
-    for _ in 0..1000 {
-        if admission.terminal_is_empty() { break; }
-        let g = grant(admission.next_demand().unwrap());
-        if admission.phase() == "ready" { admission.take_output(&mut output, g).result.unwrap(); }
-        else { let mut actual = None; let turn = admission.advance(g, &mut actual); let progress = turn.result.unwrap().progress(); if let Some(bytes) = actual { assert_eq!(bytes, progress.retained_capacity_bytes); } }
-    }
-    output.expect("real original source admission")
+fn receipt(result: &Result<RetainedCloneStep, OriginalRetirementFailure>) -> RetainedCloneProgress {
+    match result { Ok(step) => step.progress(), Err(error) => error.retained_progress() }
 }
-fn close_source<T: RetireOwned + Sync + 'static>(source: &mut RetainedCloneSource<T>) {
-    while !source.terminal_is_empty() { source.close_step(grant(source.next_close_demand(4096).unwrap())).result.unwrap(); }
+/// 🧵️ Runs one reply-shaped owner call under the real original action, which checks the allocator against the recorded receipt.
+fn turn(g: RetainedCloneGrant, units: u64, call: impl for<'r> FnMut(&mut RetainedAllocationEffect<'_>, RetainedReply<'r>, bool) -> Result<RetainedDone<'r>, ValueError>) -> RetainedWorkOutcome<RetainedCloneStep, OriginalRetirementFailure> {
+    drive_reply(g, units, receipt, call)
 }
 fn close_messages(rows: Vec<protocol::MutationMessage>) {
     let mut ledger = protocol::MutationMessageLedgerRetirement::new(String::new(), rows);
@@ -58,10 +52,10 @@ where
     let expected_messages = cold.messages().to_vec();
     let expected_refusal = expected_messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal));
     let expected_inverse = operation.inverse(&base).unwrap();
-    let mut original = source(base);
-    let mut authored = source(payload);
+    let original = FixtureSource::from_owner(base);
+    let authored = FixtureSource::from_owner(payload);
     let mut owner = <<L as RetainedMutationLeaf<RemodelingSnapshot, RemodelingMutation>>::Preparation as RetainedMutationLeafPreparation<RemodelingSnapshot, RemodelingMutation, L>>::new();
-    let factory = semio_framework_value::factory::OwnedValueRetirementFactory::<RemodelingMutation>::default();
+    let factory: std::sync::Arc<dyn semio_framework_value::ArtifactOwnedValueRetirementFactory<RemodelingMutation>> = std::sync::Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<RemodelingMutation>::default());
     let context = RetainedMutationCloseContext { mutations: &factory };
     let mut retained_diff = None;
     let mut ready = false;
@@ -72,13 +66,16 @@ where
         let demand = owner.decision_demand(authored.borrow(), original.borrow(), 8, 4096).unwrap();
         let work = owner.decision_work_demand(authored.borrow(), original.borrow(), 8, 4096).unwrap();
         let g = grant(demand);
-        let (denied_work, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.decide(authored.borrow(), original.borrow(), 8, 0, g)); assert_eq!((born, released), (0, 0)); assert_eq!(denied_work.work, 0); assert_eq!(denied_work.result.unwrap().progress(), Default::default());
-        for denied in denials(demand) { let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.decide(authored.borrow(), original.borrow(), 8, 4096, denied)); assert_eq!((born, released), (0, 0)); assert_eq!(turn.work, 0); assert_eq!(turn.result.unwrap().progress(), Default::default()); }
-        let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.decide(authored.borrow(), original.borrow(), 8, 4096, g));
+        for (maximum, denied) in std::iter::once((0, g)).chain(denials(demand).into_iter().map(|denied| (4096, denied))) {
+            let outcome = turn(denied, work.max(1), |effect, reply, recover| owner.decide_reply(authored.borrow(), original.borrow(), 8, maximum, effect, reply, recover));
+            assert_eq!(outcome.work, 0);
+            assert_eq!(receipt(&outcome.result), Default::default());
+        }
+        let outcome = turn(g, work.max(1), |effect, reply, recover| owner.decide_reply(authored.borrow(), original.borrow(), 8, 4096, effect, reply, recover));
         decision_turns += 1;
-        assert!(turn.work <= work);
-        let step = turn.result.unwrap(); assert!(step.progress().fits(g)); assert_eq!((born, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
-        if matches!(step, RetainedMutationAdvance::Ready(_)) { ready = true; break; }
+        assert!(outcome.work <= u128::from(work));
+        let step = outcome.result.unwrap(); assert!(step.progress().fits(g));
+        if matches!(step, RetainedCloneStep::Complete(_)) { ready = true; break; }
     }
     if ready {
         match owner.take_decision() {
@@ -86,21 +83,25 @@ where
             RetainedMutationDecision::Admitted(diff, rows) => {
                 assert!(!expected_refusal);
                 assert_eq!(diff, expected_diff); assert_eq!(rows, expected_messages); close_messages(rows);
-                let mut actual_diff = source(diff);
+                let actual_diff = FixtureSource::from_owner(diff);
                 let mut inverse_ready = false;
                 for index in 0..2000 {
                     if inverse_cancel == Some(index) { break; }
                     let demand = owner.inverse_demand(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, 4096).unwrap();
                     let work = owner.inverse_work_demand(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, 4096).unwrap();
                     let g = grant(demand);
-                    let (denied_work, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.inverse(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, 0, g)); assert_eq!((born, released), (0, 0)); assert_eq!(denied_work.work, 0); assert_eq!(denied_work.result.unwrap().progress(), Default::default());
-                    for denied in denials(demand) { let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.inverse(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, 4096, denied)); assert_eq!((born, released), (0, 0)); assert_eq!(turn.work, 0); assert_eq!(turn.result.unwrap().progress(), Default::default()); }
-                    let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.inverse(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, 4096, g)); assert!(turn.work <= work);
+                    for (maximum, denied) in std::iter::once((0, g)).chain(denials(demand).into_iter().map(|denied| (4096, denied))) {
+                        let outcome = turn(denied, work.max(1), |effect, reply, recover| owner.inverse_reply(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, maximum, effect, reply, recover));
+                        assert_eq!(outcome.work, 0);
+                        assert_eq!(receipt(&outcome.result), Default::default());
+                    }
+                    let outcome = turn(g, work.max(1), |effect, reply, recover| owner.inverse_reply(authored.borrow(), original.borrow(), actual_diff.borrow(), 8, 4096, effect, reply, recover));
+                    assert!(outcome.work <= u128::from(work));
                     inverse_turns += 1;
-                    let step = turn.result.unwrap(); assert!(step.progress().fits(g)); assert_eq!((born, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
-                    if matches!(step, RetainedMutationAdvance::Ready(_)) { inverse_ready = true; break; }
+                    let step = outcome.result.unwrap(); assert!(step.progress().fits(g));
+                    if matches!(step, RetainedCloneStep::Complete(_)) { inverse_ready = true; break; }
                 }
-                if inverse_ready { let inverse = owner.take_inverse(); assert_eq!(inverse, expected_inverse); let mut inverse_source = source(inverse); close_source(&mut inverse_source); }
+                if inverse_ready { let inverse = owner.take_inverse(); assert_eq!(inverse, expected_inverse); drop(FixtureSource::from_owner(inverse)); }
                 else { assert!(inverse_cancel.is_some(), "funded inverse failed to become ready"); }
                 retained_diff = Some(actual_diff);
             },
@@ -110,12 +111,16 @@ where
     for _ in 0..4000 {
         if owner.terminal_is_empty() { break; }
         let d = owner.close_demand(context, 8).unwrap(); let work = owner.close_work_demand(context, 8).unwrap(); let g = grant(d);
-        for denied in denials(d) { let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(context, denied)); assert_eq!((born, released), (0, 0)); assert_eq!(turn.work, 0); assert_eq!(turn.result.unwrap().progress(), Default::default()); }
-        let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(context, g)); assert!(turn.work <= work); let progress = turn.result.unwrap().progress(); assert!(progress.fits(g)); assert_eq!((born, released), (progress.retained_capacity_bytes, progress.released_bytes));
+        for denied in denials(d) {
+            let outcome = turn(denied, work.max(1), |effect, reply, recover| owner.close_reply(context, None, 8, effect, reply, recover));
+            assert_eq!(outcome.work, 0);
+            assert_eq!(receipt(&outcome.result), Default::default());
+        }
+        let outcome = turn(g, work.max(1), |effect, reply, recover| owner.close_reply(context, None, 8, effect, reply, recover));
+        assert!(outcome.work <= u128::from(work)); assert!(outcome.result.unwrap().progress().fits(g));
     }
     assert!(owner.terminal_is_empty());
-    if let Some(diff) = retained_diff.as_mut() { close_source(diff); }
-    close_source(&mut authored); close_source(&mut original);
+    drop(retained_diff);
     (decision_turns, inverse_turns)
 }
 

@@ -4,7 +4,7 @@ use super::*;
 
 //#region 🔖️Builder
 //#region ⌨️Input
-/// ⌨️ A text/number/date/color/file input — `Component::Input`. Build with [`input`].
+/// ⌨️ A text, email, URL, phone, number, date, time, date-time, colour or file input — `Component::Input`. Build with [`input`].
 pub struct InputBuilder {
     pub(super) base: NodeBase,
     pub(super) kind: crate::InputKind,
@@ -23,12 +23,14 @@ pub struct InputBuilder {
     pub(super) publication_revision: Option<crate::UiPublicationRevision>,
     presentation: Option<crate::UiText>,
     completion: Option<crate::UiText>,
+    max_length: Option<u32>,
+    max_bytes: Option<u32>,
 }
 
 /// 🕳️ An input of `kind`, initially empty.
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
 pub fn input(kind: crate::InputKind) -> InputBuilder {
-    InputBuilder { base: NodeBase::leaf(), kind, value: crate::UiText::default(), placeholder: None, commit: None, min: None, max: None, step: None, accept: None, precision: None, snaps: crate::UiFixedList::default(), display_factor: None, limits: None, draft_target: None, publication_revision: None, presentation: None, completion: None }
+    InputBuilder { base: NodeBase::leaf(), kind, value: crate::UiText::default(), placeholder: None, commit: None, min: None, max: None, step: None, accept: None, precision: None, snaps: crate::UiFixedList::default(), display_factor: None, limits: None, draft_target: None, publication_revision: None, presentation: None, completion: None, max_length: None, max_bytes: None }
 }
 
 impl InputBuilder {
@@ -71,6 +73,18 @@ impl InputBuilder {
     /// 📎️ Sets the accepted file-type filter (`InputKind::File`).
     pub fn accept(mut self, accept: crate::UiText) -> Self {
         self.accept = Some(accept);
+        self
+    }
+
+    /// 🔡️ Sets the most Unicode scalar values a text-like field accepts (`Text`, `LongText`, `Email`, `Url`, `Tel`).
+    pub fn max_length(mut self, max_length: u32) -> Self {
+        self.max_length = Some(max_length);
+        self
+    }
+
+    /// 🐘️ Sets the most raw bytes a file field accepts, capped at [`crate::UI_INPUT_FILE_MAX_BYTES`] (`InputKind::File`).
+    pub fn max_bytes(mut self, max_bytes: u32) -> Self {
+        self.max_bytes = Some(max_bytes.min(crate::UI_INPUT_FILE_MAX_BYTES));
         self
     }
 
@@ -150,7 +164,7 @@ impl From<InputBuilder> for BuiltNode {
     fn from(builder: InputBuilder) -> Self {
         assemble(
             builder.base,
-            crate::Component::Input(crate::InputProps { kind: builder.kind, value: builder.value, placeholder: builder.placeholder, commit: builder.commit, min: builder.min, max: builder.max, step: builder.step, accept: builder.accept, precision: builder.precision, snaps: builder.snaps, display_factor: builder.display_factor, limits: builder.limits, draft_target: builder.draft_target, publication_revision: builder.publication_revision, presentation: builder.presentation, completion: builder.completion }),
+            crate::Component::Input(crate::InputProps { kind: builder.kind, value: builder.value, placeholder: builder.placeholder, commit: builder.commit, min: builder.min, max: builder.max, step: builder.step, accept: builder.accept, precision: builder.precision, snaps: builder.snaps, display_factor: builder.display_factor, limits: builder.limits, draft_target: builder.draft_target, publication_revision: builder.publication_revision, presentation: builder.presentation, completion: builder.completion, max_length: builder.max_length, max_bytes: builder.max_bytes }),
         )
     }
 }

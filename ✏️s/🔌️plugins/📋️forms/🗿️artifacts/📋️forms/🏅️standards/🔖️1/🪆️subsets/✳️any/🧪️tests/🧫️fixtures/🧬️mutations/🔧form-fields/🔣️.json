@@ -1,0 +1,712 @@
+{
+  "definition": {
+    "steps": [
+      {
+        "id": "one",
+        "title": "One",
+        "blocks": [
+          {
+            "id": "gate",
+            "label": "Gate",
+            "kind": "boolean"
+          }
+        ]
+      },
+      {
+        "id": "two",
+        "title": "Two",
+        "blocks": []
+      }
+    ],
+    "settings": {
+      "review": true
+    }
+  },
+  "cases": [
+    {
+      "name": "set a page condition",
+      "mutation": {
+        "mutation": "changeStepCondition",
+        "id": "two",
+        "newCondition": {
+          "kind": "truthy",
+          "expr": {
+            "kind": "var",
+            "name": "gate"
+          }
+        }
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/steps/1/condition",
+          "value": {
+            "kind": "truthy",
+            "expr": {
+              "kind": "var",
+              "name": "gate"
+            }
+          }
+        }
+      ],
+      "inverse": {
+        "mutation": "changeStepCondition",
+        "id": "two",
+        "newCondition": null,
+        "expected": {
+          "value": {
+            "kind": "truthy",
+            "expr": {
+              "kind": "var",
+              "name": "gate"
+            }
+          }
+        }
+      },
+      "target": [
+        "two"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [],
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "gate"
+              }
+            }
+          }
+        ],
+        "settings": {
+          "review": true
+        }
+      }
+    },
+    {
+      "name": "clearing an absent page condition changes nothing",
+      "mutation": {
+        "mutation": "changeStepCondition",
+        "id": "two",
+        "newCondition": null
+      },
+      "patch": [],
+      "inverse": {
+        "mutation": "changeStepCondition",
+        "id": "two",
+        "newCondition": null,
+        "expected": {
+          "value": null
+        }
+      },
+      "target": [
+        "two"
+      ],
+      "outcome": "no-op",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        }
+      }
+    },
+    {
+      "name": "set the description",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "description",
+        "value": "About"
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/description",
+          "value": "About"
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "description",
+        "value": null,
+        "expected": {
+          "setting": "description",
+          "value": "About"
+        }
+      },
+      "target": [
+        "description"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        },
+        "description": "About"
+      }
+    },
+    {
+      "name": "set the welcome page",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "welcome",
+        "value": {
+          "title": "Hi",
+          "button": "Start"
+        }
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/welcome",
+          "value": {
+            "title": "Hi",
+            "button": "Start"
+          }
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "welcome",
+        "value": null,
+        "expected": {
+          "setting": "welcome",
+          "value": {
+            "title": "Hi",
+            "button": "Start"
+          }
+        }
+      },
+      "target": [
+        "welcome"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        },
+        "welcome": {
+          "title": "Hi",
+          "button": "Start"
+        }
+      }
+    },
+    {
+      "name": "set the thanks page",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "thanks",
+        "value": {
+          "text": "Done"
+        }
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/thanks",
+          "value": {
+            "text": "Done"
+          }
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "thanks",
+        "value": null,
+        "expected": {
+          "setting": "thanks",
+          "value": {
+            "text": "Done"
+          }
+        }
+      },
+      "target": [
+        "thanks"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        },
+        "thanks": {
+          "text": "Done"
+        }
+      }
+    },
+    {
+      "name": "set the submit label",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "submitLabel",
+        "value": "Send"
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/settings/submitLabel",
+          "value": "Send"
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "submitLabel",
+        "value": null,
+        "expected": {
+          "setting": "submitLabel",
+          "value": "Send"
+        }
+      },
+      "target": [
+        "submitLabel"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true,
+          "submitLabel": "Send"
+        }
+      }
+    },
+    {
+      "name": "show progress",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "showProgress",
+        "value": true
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/settings/showProgress",
+          "value": true
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "showProgress",
+        "value": null,
+        "expected": {
+          "setting": "showProgress",
+          "value": true
+        }
+      },
+      "target": [
+        "showProgress"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true,
+          "showProgress": true
+        }
+      }
+    },
+    {
+      "name": "clearing the only setting removes the settings",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "review",
+        "value": null
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/settings"
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "review",
+        "value": true,
+        "expected": {
+          "setting": "review",
+          "value": null
+        }
+      },
+      "target": [
+        "review"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "repeating a setting changes nothing",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "review",
+        "value": true
+      },
+      "patch": [],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "review",
+        "value": true,
+        "expected": {
+          "setting": "review",
+          "value": true
+        }
+      },
+      "target": [
+        "review"
+      ],
+      "outcome": "no-op",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        }
+      }
+    },
+    {
+      "name": "close the form",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "closed",
+        "value": true
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/settings/closed",
+          "value": true
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "closed",
+        "value": null,
+        "expected": {
+          "setting": "closed",
+          "value": true
+        }
+      },
+      "target": [
+        "closed"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true,
+          "closed": true
+        }
+      }
+    },
+    {
+      "name": "limit responses",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "responseLimit",
+        "value": 100
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/settings/responseLimit",
+          "value": 100
+        }
+      ],
+      "inverse": {
+        "mutation": "changeFormSetting",
+        "setting": "responseLimit",
+        "value": null,
+        "expected": {
+          "setting": "responseLimit",
+          "value": 100
+        }
+      },
+      "target": [
+        "responseLimit"
+      ],
+      "outcome": "applied",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true,
+          "responseLimit": 100
+        }
+      }
+    },
+    {
+      "name": "an undo does not overwrite a page condition set elsewhere",
+      "mutation": {
+        "mutation": "changeStepCondition",
+        "id": "two",
+        "newCondition": {
+          "kind": "truthy",
+          "expr": {
+            "kind": "var",
+            "name": "gate"
+          }
+        },
+        "expected": {
+          "value": {
+            "kind": "var",
+            "name": "gate"
+          }
+        }
+      },
+      "patch": [],
+      "inverse": null,
+      "target": [
+        "two"
+      ],
+      "outcome": "mutation.target-mismatch",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        }
+      }
+    },
+    {
+      "name": "an undo does not overwrite a setting changed elsewhere",
+      "mutation": {
+        "mutation": "changeFormSetting",
+        "setting": "review",
+        "value": null,
+        "expected": {
+          "setting": "review",
+          "value": false
+        }
+      },
+      "patch": [],
+      "inverse": null,
+      "target": [
+        "review"
+      ],
+      "outcome": "mutation.target-mismatch",
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "gate",
+                "label": "Gate",
+                "kind": "boolean"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": []
+          }
+        ],
+        "settings": {
+          "review": true
+        }
+      }
+    }
+  ]
+}

@@ -34,3 +34,20 @@ async fn deserialize_exposes_real_sample_timing_as_a_step_scalar_channel() {
     assert_eq!(ch.keyframes[0].value, AnimValue::Scalar { value: 0.0 });
     assert_eq!(ch.keyframes[1].value, AnimValue::Scalar { value: 1.0 });
 }
+
+/// 🔮️ Sample durations written by the `mp4` crate become the keyframe times.
+#[semio_framework_async_macros::async_test]
+async fn mp4_written_by_the_third_party_mp4_crate_imports_its_timing() {
+    let config = mp4::Mp4Config { major_brand: "isom".parse().expect("brand"), minor_version: 0, compatible_brands: Vec::new(), timescale: 1_000 };
+    let mut writer = mp4::Mp4Writer::write_start(std::io::Cursor::new(Vec::new()), &config).expect("start");
+    let media_conf = mp4::MediaConfig::AvcConfig(mp4::AvcConfig { width: 16, height: 16, seq_param_set: vec![0x67, 0x42, 0x00, 0x0A], pic_param_set: vec![0x68, 0xCE] });
+    writer.add_track(&mp4::TrackConfig { track_type: mp4::TrackType::Video, timescale: 1_000, language: "und".into(), media_conf }).expect("track");
+    for (start_time, duration) in [(0u64, 100u32), (100, 200)] {
+        writer.write_sample(1, &mp4::Mp4Sample { start_time, duration, rendering_offset: 0, is_sync: true, bytes: vec![0, 0, 0, 1].into() }).expect("sample");
+    }
+    writer.write_end().expect("end");
+    let snapshot = semio_s_artifact_stdio_mp4::standards::isobmff::subsets::any::io::decode_mp4(&writer.into_writer().into_inner()).expect("decode");
+    let animation = ::semio_framework_async::poll::resolve_ready(SemioAnimationFromMp4::deserialize(&snapshot)).expect("deserialize");
+    let times: Vec<f64> = animation.timelines[0].channels[0].keyframes.iter().map(|k| k.t).collect();
+    assert_eq!(times, vec![0.0, 0.1]);
+}

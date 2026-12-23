@@ -12,6 +12,18 @@
     "g2d-examples": {
       "kind": "rust-examples",
       "directory": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples"
+    },
+    "flow-words": {
+      "kind": "json-files",
+      "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue/🌐️translations"
+    },
+    "draw-words": {
+      "kind": "json-files",
+      "directory": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations"
+    },
+    "list-words": {
+      "kind": "json-files",
+      "directory": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/🌐️translations"
     }
   },
   "mount": {
@@ -50,7 +62,8 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
         "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
-        "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg/🔣️.json"
+        "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg/🔣️.json",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas"
       ]
     },
     {
@@ -71,6 +84,644 @@
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document",
         "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg",
         "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📤️export"
+      ]
+    },
+    {
+      "id": "undo-redo",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/↩️undo-redo/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph"
+      ]
+    },
+    {
+      "id": "build",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🏗️build/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas"
+      ]
+    },
+    {
+      "id": "generate",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧬️generate/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🖼️semantic-ui",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg/🔣️.json"
+      ]
+    },
+    {
+      "id": "gradient-page",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient-page/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient"
+      ]
+    },
+    {
+      "id": "gradient-cad",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📐️gradient-cad/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient"
+      ]
+    },
+    {
+      "id": "empty-export",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔌️empty-export/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔌️empty-export"
+      ]
+    },
+    {
+      "id": "operators-path",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🛤️operators-path/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost"
+      ]
+    },
+    {
+      "id": "operators-star",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/⭐️operators-star/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost"
+      ]
+    },
+    {
+      "id": "operators-pivot",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔄️operators-pivot/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost"
+      ]
+    },
+    {
+      "id": "preview-shapes-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-shapes-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-shapes-2",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-shapes-2/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-paths-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-paths-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-sources-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-sources-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-path-edit-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-path-edit-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-path-grow-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-path-grow-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-path-measure-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-path-measure-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-style-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-style-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-paint-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-paint-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-transform-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-transform-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-transform-2",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-transform-2/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-transform-3",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-transform-3/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-array-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-array-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-inspect-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-inspect-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-inspect-2",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-inspect-2/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-export-operators-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-export-operators-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-two-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-two-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-two-2",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-two-2/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-two-3",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-two-3/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-two-4",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-two-4/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-two-5",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-two-5/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-two-6",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-two-6/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-list-1",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-list-1/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-list-2",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-list-2/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-list-3",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-list-3/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "preview-group-name",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-group-name/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
+      ]
+    },
+    {
+      "id": "duplicate",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👯️duplicate/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🕸️graph",
+        "🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit"
+      ]
+    },
+    {
+      "id": "group",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📦️group/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🕸️graph",
+        "🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit"
+      ]
+    },
+    {
+      "id": "reconnect",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔀️reconnect/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🕸️graph",
+        "🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit"
+      ]
+    },
+    {
+      "id": "copy-paste",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📋️copy-paste/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🕸️graph",
+        "🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit"
+      ]
+    },
+    {
+      "id": "large-document",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🗻️large-document/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🕸️graph",
+        "🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit"
+      ]
+    },
+    {
+      "id": "export-formats",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🗂️export-formats/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🗂️export-formats",
+        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io"
+      ]
+    },
+    {
+      "id": "import-svg",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📥️import-svg/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📥️import",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests"
+      ]
+    },
+    {
+      "id": "import-dxf",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📥️import-dxf/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📥️import",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests"
       ]
     }
   ]

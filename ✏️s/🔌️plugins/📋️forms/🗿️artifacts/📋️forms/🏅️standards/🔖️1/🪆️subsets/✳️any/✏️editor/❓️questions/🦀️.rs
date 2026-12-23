@@ -4,6 +4,8 @@ pub use semio_s_artifact_forms_forms_diff::editor::forms::questions::visibility;
 pub use semio_s_artifact_forms_forms_tests_3::editor::forms::questions::placement;
 
 use crate::{FormQuestion, FormVectorField};
+use crate::playbook::PlaybookBlockRules;
+use crate::editor::forms::support::appearances;
 use crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl;
 use semio_framework_pack_json::Value;
 
@@ -35,15 +37,36 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
         "accept" => next.accept = optional_text()?,
         "exampleId" => next.example_id = optional_text()?,
         "required" => next.required = Some(value.as_bool().ok_or("invalid-value")?),
+        "allowOther" => {
+            if !matches!(next.kind.as_str(), "single" | "multi") { return Err("invalid-value".into()); }
+            next.allow_other = value.as_bool().ok_or("invalid-value")?.then_some(true);
+        }
+        "appearance" => {
+            let appearance = optional_text()?.filter(|appearance| !appearance.is_empty());
+            if appearance.as_deref().is_some_and(|appearance| !appearances(&next.kind).contains(&appearance)) { return Err("invalid-value".into()); }
+            next.appearance = appearance;
+        }
+        "alt" => next.alt = optional_text()?.filter(|alt| !alt.is_empty()),
+        "optionLines" => {
+            if !matches!(next.kind.as_str(), "single" | "multi" | "ranking" | "matrix" | "scale") { return Err("invalid-value".into()); }
+            let options = placement::edits::bulk_options(next.options.as_deref().unwrap_or_default(), value.as_str().ok_or("invalid-value")?).map_err(option_line_error)?;
+            retain_default(&mut next, &options);
+            next.options = Some(options);
+        }
+        "rowLines" => {
+            if next.kind != "matrix" { return Err("invalid-value".into()); }
+            next.rows = Some(placement::edits::bulk_options(next.rows.as_deref().unwrap_or_default(), value.as_str().ok_or("invalid-value")?).map_err(option_line_error)?);
+        }
+        rule if rule.starts_with("rules.") => next.rules = patch_rules(next.rules.take(), &rule["rules.".len()..], value)?,
         "min" => next.min = number()?,
         "max" => next.max = number()?,
         "step" => next.step = number()?,
         "default" => {
             if !value.is_null() {
                 let valid = match next.kind.as_str() {
-                    "number" | "slider" => value.as_f64().is_some_and(f64::is_finite),
+                    "number" | "slider" | "rating" | "scale" => value.as_f64().is_some_and(f64::is_finite),
                     "boolean" => value.as_bool().is_some(),
-                    "text" | "longText" | "date" | "color" | "single" => value.as_str().is_some(),
+                    "text" | "longText" | "email" | "url" | "phone" | "date" | "time" | "dateTime" | "color" | "single" => value.as_str().is_some(),
                     "multi" => value.as_array().is_some_and(|items| items.iter().all(|item| item.as_str().is_some())),
                     _ => true,
                 };
@@ -63,6 +86,48 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
 }
 
 
+
+fn option_line_error(code: String) -> String { code.rsplit('.').next().unwrap_or("invalid-value").to_owned() }
+
+/// 🧹️ Drops selected defaults that no longer name a choice.
+fn retain_default(question: &mut FormQuestion, options: &[crate::FormQuestionOption]) {
+    let known = |value: &semio_framework_value::DslValue| matches!(value, semio_framework_value::DslValue::String(value) if options.iter().any(|option| option.value == *value));
+    match &mut question.default {
+        Some(semio_framework_value::DslValue::Array(items)) => items.retain(&known),
+        Some(value) if !known(value) => question.default = None,
+        _ => {}
+    }
+}
+
+/// 📏️ Changes one validation rule; a record without any rule is absent.
+fn patch_rules(rules: Option<PlaybookBlockRules>, field: &str, value: &Value) -> Result<Option<PlaybookBlockRules>, String> {
+    let mut rules = rules.unwrap_or(PlaybookBlockRules { min_length: None, max_length: None, pattern: None, min_selected: None, max_selected: None, earliest: None, latest: None, message: None });
+    let empty = value.is_null() || value.as_str() == Some("");
+    let count = || -> Result<Option<u32>, String> {
+        if empty { return Ok(None); }
+        let number = value.as_f64().or_else(|| value.as_str().and_then(|text| text.trim().parse().ok())).ok_or("invalid-value")?;
+        if number.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&number) { return Err("invalid-value".into()); }
+        Ok(Some(number as u32))
+    };
+    let text = || -> Result<Option<String>, String> {
+        if empty { return Ok(None); }
+        value.as_str().map(|text| Some(text.to_owned())).ok_or_else(|| "invalid-value".to_string())
+    };
+    match field {
+        "minLength" => rules.min_length = count()?,
+        "maxLength" => rules.max_length = count()?,
+        "minSelected" => rules.min_selected = count()?,
+        "maxSelected" => rules.max_selected = count()?,
+        "pattern" => rules.pattern = text()?,
+        "earliest" => rules.earliest = text()?,
+        "latest" => rules.latest = text()?,
+        "message" => rules.message = text()?,
+        _ => return Err("unknown-field".into()),
+    }
+    if rules.min_length.zip(rules.max_length).is_some_and(|(min, max)| min > max) || rules.min_selected.zip(rules.max_selected).is_some_and(|(min, max)| min > max) { return Err("invalid-range".into()); }
+    let blank = rules.min_length.is_none() && rules.max_length.is_none() && rules.pattern.is_none() && rules.min_selected.is_none() && rules.max_selected.is_none() && rules.earliest.is_none() && rules.latest.is_none() && rules.message.is_none();
+    Ok((!blank).then_some(rules))
+}
 
 /// 🌱️ A blank question of the given `kind`/`id` — every field defaulted to `None`.
 pub fn question_shell(id: String, label: String, kind: String) -> FormQuestion {
@@ -87,65 +152,76 @@ pub fn question_shell(id: String, label: String, kind: String) -> FormQuestion {
         example_id: None,
         params: None,
         condition: None,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
 /// 🌱️ A freshly created question, seeded with sensible per-kind defaults — shared by `addQuestion` and
 /// `dropQuestionKind`.
 pub fn default_question_for_kind(kind: &str, id: String) -> FormQuestion {
+    let shell = |label: &str| question_shell(id.clone(), label.into(), kind.into());
+    let choices = |labels: &[&str]| Some(labels.iter().zip(["a", "b", "c"]).map(|(label, value)| crate::FormQuestionOption { value: value.into(), label: (*label).into(), src: None }).collect::<Vec<_>>());
+    let placeholder = |label: &str, text: &str| { let mut question = shell(label); question.placeholder = Some(text.into()); question };
     match kind {
-        "text" => {
-            let mut question = question_shell(id, "Text".into(), "text".into());
-            question.placeholder = Some("Enter text".into());
-            question
-        }
-        "longText" => {
-            let mut question = question_shell(id, "Long Text".into(), "longText".into());
-            question.placeholder = Some("Enter long text".into());
-            question
-        }
-        "number" => {
-            let mut question = question_shell(id, "Number".into(), "number".into());
-            question.default = Some(value_to_dsl(&Value::from(0)));
+        "text" => placeholder("Text", "Enter text"),
+        "longText" => placeholder("Long Text", "Enter long text"),
+        "email" => placeholder("Email", "name@example.com"),
+        "url" => placeholder("Web Address", "https://example.com"),
+        "phone" => placeholder("Phone", "+41 00 000 00 00"),
+        "number" | "slider" => {
+            let mut question = shell(if kind == "number" { "Number" } else { "Slider" });
             question.min = Some(0.0);
             question.max = Some(100.0);
             question.step = Some(1.0);
             question
         }
-        "slider" => {
-            let mut question = question_shell(id, "Slider".into(), "slider".into());
-            question.default = Some(value_to_dsl(&Value::from(50)));
-            question.min = Some(0.0);
-            question.max = Some(100.0);
-            question.step = Some(1.0);
-            question
-        }
-        "boolean" => {
-            let mut question = question_shell(id, "Boolean".into(), "boolean".into());
-            question.default = Some(value_to_dsl(&Value::from(false)));
-            question
-        }
+        "boolean" => shell("Boolean"),
         "single" | "multi" => {
-            let mut question = question_shell(id, if kind == "single" { "Single Select" } else { "Multi Select" }.into(), kind.into());
-            question.default = if kind == "multi" { Some(value_to_dsl(&Value::Array(vec![]))) } else { None };
-            question.options = Some(vec![crate::FormQuestionOption { value: "a".into(), label: "Option A".into() }, crate::FormQuestionOption { value: "b".into(), label: "Option B".into() }]);
+            let mut question = shell(if kind == "single" { "Single Select" } else { "Multi Select" });
+            question.options = choices(&["Option A", "Option B"]);
+            question
+        }
+        "ranking" => {
+            let mut question = shell("Ranking");
+            question.options = choices(&["Option A", "Option B", "Option C"]);
+            question
+        }
+        "matrix" => {
+            let mut question = shell("Matrix");
+            question.options = choices(&["Option A", "Option B", "Option C"]);
+            question.rows = choices(&["Row A", "Row B"]);
+            question
+        }
+        "rating" => {
+            let mut question = shell("Rating");
+            question.max = Some(5.0);
+            question
+        }
+        "scale" => {
+            let mut question = shell("Scale");
+            question.min = Some(0.0);
+            question.max = Some(10.0);
+            question.options = choices(&["Low", "High"]);
             question
         }
         "note" => {
-            let mut question = question_shell(id, "Note".into(), "note".into());
+            let mut question = shell("Note");
             question.text = Some("Informational note".into());
             question
         }
-        "date" => question_shell(id, "Date".into(), "date".into()),
-        "color" => {
-            let mut question = question_shell(id, "Color".into(), "color".into());
-            question.default = Some(value_to_dsl(&Value::from("#336699")));
-            question
-        }
-        "image" => question_shell(id, "Image".into(), "image".into()),
-        "file" => question_shell(id, "File".into(), "file".into()),
+        "date" => shell("Date"),
+        "time" => shell("Time"),
+        "dateTime" => shell("Date and Time"),
+        "signature" => shell("Signature"),
+        "color" => shell("Color"),
+        "image" => shell("Image"),
+        "file" => shell("File"),
         "vector" => {
-            let mut question = question_shell(id, "Vector".into(), "vector".into());
+            let mut question = shell("Vector");
             question.schema = Some("vec3".into());
             question.step = Some(0.1);
             question.fields = Some(vec![
@@ -155,7 +231,7 @@ pub fn default_question_for_kind(kind: &str, id: String) -> FormQuestion {
             ]);
             question
         }
-        _ => question_shell(id, kind.into(), kind.into()),
+        _ => shell(kind),
     }
 }
 
@@ -173,6 +249,16 @@ pub fn patch_choice(question: &FormQuestion, option_value: &str, field: &str, va
             Some(name)
         }
         "remove" => { options.remove(index); None }
+        "src" => {
+            let src = if value.is_null() { "" } else { value.as_str().ok_or("invalid-value")? };
+            options[index].src = (!src.is_empty()).then(|| src.to_owned());
+            return Ok(next);
+        }
+        "up" | "down" => {
+            let to = if field == "up" { index.checked_sub(1) } else { Some(index + 1).filter(|to| *to < options.len()) };
+            if let Some(to) = to { options.swap(index, to); }
+            return Ok(next);
+        }
         "default" => {
             if next.kind != "multi" { return Err("invalid-value".into()); }
             let enabled = value.as_bool().ok_or("invalid-value")?;

@@ -5,7 +5,7 @@
 //! Flags: `i` ignores case, `m` lets `^` `$` match at every line, `s` lets `.` match line breaks. Back references and look-around are refused.
 //! @see https://swtch.com/~rsc/regexp/regexp2.html
 
-use crate::work::{refuse, Tick};
+use super::super::work::{refuse, Tick};
 use neural_engine::EvalError;
 use std::sync::Arc;
 

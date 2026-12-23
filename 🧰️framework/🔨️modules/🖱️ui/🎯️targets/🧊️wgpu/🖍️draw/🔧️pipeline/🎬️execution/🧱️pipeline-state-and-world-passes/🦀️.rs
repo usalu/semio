@@ -245,7 +245,7 @@ impl UiPipelines {
                         instance.material.metalness,
                         instance.material.roughness,
                         draw_call.shadow_role.receives,
-                    ));
+                    ).with_face_orientation(instance.material.face_orientation));
                 }
                 pass_draws.push(WorldDrawRange { mesh_key: draw_call.mesh_key.clone(), mesh_version: draw_call.mesh_version, instance_offset, instance_count });
             }
@@ -265,7 +265,7 @@ impl UiPipelines {
                         instance.material.metalness,
                         instance.material.roughness,
                         draw_call.shadow_role.receives,
-                    ));
+                    ).with_face_orientation(instance.material.face_orientation));
                 }
                 translucent_draws.push(WorldDrawRange { mesh_key: draw_call.mesh_key.clone(), mesh_version: draw_call.mesh_version, instance_offset, instance_count });
             }

@@ -78,7 +78,7 @@ mod error_words;
 pub use error_words::flow_error_text;
 #[path = "../🧾️node-facts/🏠️host-glue/🦀️.rs"]
 mod node_facts;
-pub use semio_os_flow_host_node_facts::{flow_distinct_names, flow_node_names, FlowNameSource};
+pub use semio_os_flow_host_node_facts::{flow_distinct_names, flow_label_nodes, flow_node_names, FlowNameSource};
 
 #[path = "../📐️widget-size/🦀️.rs"]
 mod widget_size;

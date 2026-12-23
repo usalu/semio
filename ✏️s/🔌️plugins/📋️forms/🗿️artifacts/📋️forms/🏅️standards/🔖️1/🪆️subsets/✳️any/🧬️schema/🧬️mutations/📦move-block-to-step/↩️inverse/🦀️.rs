@@ -1,5 +1,5 @@
 //! ↩️ `move-block-to-step` — undo moves the block back from its new (destination) step to its
-//! BASE-state step, at its BASE-state index; missing source step or block ⇒ `Vec::new()`.
+//! BASE-state step, in front of its BASE-state neighbour; missing source step or block ⇒ `Vec::new()`.
 
 use crate::standards::v1::subsets::any::schema::mutations::move_block_to_step::mutation::MoveBlockToStep;
 use crate::{forms_steps, FormsSnapshot};
@@ -17,7 +17,7 @@ where
     let Some(original_index) = source_step.blocks.iter().position(|block| block.id == payload.block_id) else {
         return Vec::new();
     };
-    vec![Op::from(MoveBlockToStep { step_id: payload.to_step_id.clone(), block_id: payload.block_id.clone(), to_step_id: payload.step_id.clone(), index: original_index })]
+    vec![Op::from(MoveBlockToStep { step_id: payload.to_step_id.clone(), block_id: payload.block_id.clone(), to_step_id: payload.step_id.clone(), before_id: source_step.blocks.get(original_index + 1).map(|block| block.id.clone()) })]
 
     })())
 }

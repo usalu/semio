@@ -38,6 +38,7 @@ pub struct TransformImage {
     pub width: u32,
     pub height: u32,
     pub bilinear: bool,
+    pub press: Option<String>,
 }
 
 /// 📐️ Resolves an Inspector grid operation against its admitted configuration snapshot.

@@ -71,5 +71,11 @@
       "wasm32": 2147483647,
       "admitted": true
     }
-  ]
+  ],
+  "boundedTurns": {
+    "rows": 2048,
+    "row": "photos/roll λ🙂.jpg",
+    "turnFuel": [8192, 65536, 1048576],
+    "turnCapacityBytes": [16777216, 1048576]
+  }
 }

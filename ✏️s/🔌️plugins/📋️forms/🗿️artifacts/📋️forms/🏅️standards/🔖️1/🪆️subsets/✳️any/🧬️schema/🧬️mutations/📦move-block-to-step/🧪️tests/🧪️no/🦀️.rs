@@ -58,6 +58,11 @@ fn block(id: &str, label: &str) -> FormQuestion {
         example_id: None,
         params: None,
         condition: None,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
@@ -68,7 +73,7 @@ fn before() -> FormsSnapshot {
     let FormMutation::MoveBlockToStep(payload) = mutation() else {
         panic!("no-ops-when-the-block-stays-at-its-index-in-its-own-step's committed mutation must be a move-block-to-step");
     };
-    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.step_id.clone(), title: "Basics".into(), description: None, blocks: vec![block(&payload.block_id, "Site name"), block("q-visit-date", "Visit date")] }]);
+    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.step_id.clone(), title: "Basics".into(), description: None, blocks: vec![block(&payload.block_id, "Site name"), block("q-visit-date", "Visit date")], condition: None }]);
     snapshot
 }
 

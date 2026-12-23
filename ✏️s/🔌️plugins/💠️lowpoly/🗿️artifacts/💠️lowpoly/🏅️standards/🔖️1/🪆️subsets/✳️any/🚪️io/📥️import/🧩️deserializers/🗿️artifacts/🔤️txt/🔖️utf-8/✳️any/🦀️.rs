@@ -7,8 +7,6 @@ use semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::tex
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_stdio_txt::TxtSnapshot;
 
-pub fn register() {}
-
 pub fn deserialize(from: &TxtSnapshot) -> Result<LowpolySnapshot, semio_framework_diagnostic::TextError> {
     parse_dsl(&from.to_body())
 }

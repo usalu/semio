@@ -15,12 +15,21 @@ pub(super) struct SharedBorderPaint {
     pub side: u8,
 }
 
+/// 🎨️ The values translucent paint mixes in: linear light for interface chrome, encoded sRGB for document content, as a web canvas mixes it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PaintSpace {
+    #[default]
+    Linear,
+    Srgb,
+}
+
 #[derive(Clone, Default)]
 pub struct DrawLayer {
     pub scissor: Option<ScissorRect>,
     pub clip: Option<ClipRegion>,
     pub foreground_of: Option<usize>,
     pub group: Option<GroupAlpha>,
+    pub space: PaintSpace,
     pub ui_instances: Vec<UiInstance>,
     pub raster_instances: Vec<(String, UiInstance)>,
     pub vector_vertices: Vec<VectorVertex>,
@@ -61,6 +70,7 @@ pub struct DrawList {
     /// chrome landing on top of its own content (ticket 26/09/17 packet W15a). Nothing else changes
     /// bucket: a caller that never opens a pair paints exactly where it always did.
     pub(super) overlay_route: u32,
+    pub(super) srgb_paint: u32,
 }
 
 impl Clone for DrawList {
@@ -74,7 +84,7 @@ impl Clone for DrawList {
             prepared_items: self.prepared_items, prepared_bytes: self.prepared_bytes, border_finalize,
             border_retained_bytes: 0, border_finalized: self.border_finalized,
             retained_append: self.retained_append.clone(), append_sequence: self.append_sequence,
-            overlay_route: self.overlay_route,
+            overlay_route: self.overlay_route, srgb_paint: self.srgb_paint,
         }
     }
 }
@@ -127,6 +137,7 @@ impl Default for DrawList {
             retained_append: None,
             append_sequence: 0,
             overlay_route: 0,
+            srgb_paint: 0,
         };
         list.layers.push(DrawLayer::default());
         list

@@ -389,21 +389,23 @@ async fn save_selected_emits_download_effect() {
 /// 📤️ Every format the shared export table holds is offered by `saveCurrent` in the table's order with its own labels, and the command downloads the pane's real solids under that format's extension and media type, binary formats as base64 and text formats as text.
 #[semio_framework_async_macros::async_test]
 async fn save_current_offers_and_downloads_every_shared_export_format() {
-    use semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_FORMATS;
+    use semio_s_artifact_cad_cad_model::snapshot::{cad_export_formats, CadExportFidelity};
     let definition = create_cad_app();
     let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "saveCurrent").expect("saveCurrent is offered");
     let semio_framework::ArgSchema::String { options, .. } = &action.args.iter().find(|arg| arg.id == "format").expect("format argument").schema else { panic!("the format argument is a choice") };
     let offered: Vec<&str> = options.iter().map(|option| option.value.as_str()).collect();
-    assert_eq!(offered, CAD_SOLID_EXPORT_FORMATS.iter().map(|format| format.id).collect::<Vec<_>>());
+    assert_eq!(offered, cad_export_formats().map(|format| format.id).collect::<Vec<_>>());
     assert!(offered.contains(&"gltf") && offered.contains(&"dwg"));
     let app = CadPlayApp::default();
     let scene = semio_s_artifact_cad_cad_inferences::forest_play_scene();
     let config = CadConfig::default();
-    for format in CAD_SOLID_EXPORT_FORMATS {
+    for format in cad_export_formats() {
         let emit = drive_in_window(&app, &scene, "saveCurrent", Some(json!({ "format": format.id })), &config, "building-right", building::WINDOW_KIND_ID).unwrap_or_else(|fault| panic!("{}: {fault:?}", format.id));
         assert!(emit.artifact_mutations.is_empty(), "export must not mutate the document");
-        let [Effect::DownloadMediaExport { filename, mime_type, data, encoding }] = emit.effects.as_slice() else { panic!("{}: expected one download effect", format.id) };
-        assert!(filename.ends_with(&format!(".{}", format.extension)), "{filename}");
+        let [Effect::DownloadMediaExport { filename, mime_type, data, encoding }, notices @ ..] = emit.effects.as_slice() else { panic!("{}: expected a download effect first", format.id) };
+        assert_eq!(notices.is_empty(), format.export == Some(CadExportFidelity::Exact), "{}: a lossy file is announced", format.id);
+        assert!(notices.iter().all(|notice| matches!(notice, Effect::Notify { .. })), "{}", format.id);
+        assert!(filename.ends_with(&format!(".{}", format.extensions[0])), "{filename}");
         assert_eq!(mime_type, format.mime_type);
         assert!(!data.is_empty(), "{}", format.id);
         assert_eq!(encoding.as_deref(), format.binary.then_some("base64"), "{}: binary formats travel as base64, text formats as text", format.id);
@@ -412,7 +414,7 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
         }
     }
     let default_format = drive_in_window(&app, &scene, "saveCurrent", None, &config, "building-right", building::WINDOW_KIND_ID).expect("no format means the first offered format");
-    assert!(matches!(default_format.effects.as_slice(), [Effect::DownloadMediaExport { filename, .. }] if filename.ends_with(&format!(".{}", CAD_SOLID_EXPORT_FORMATS[0].extension))));
+    assert!(matches!(default_format.effects.as_slice(), [Effect::DownloadMediaExport { filename, .. }] if filename.ends_with(&format!(".{}", cad_export_formats().next().unwrap().extensions[0]))));
 }
 
 /// 🚫️ A format the table does not hold is a typed refusal that names it and has a registered English and German notice, never a silent STEP export.

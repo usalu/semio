@@ -196,7 +196,8 @@ pub fn plan_world3d_paint_release(session_state: &WorldSessionState, selection_s
 pub fn world3d_cancel_owed(selection_state: &WorldSelectionState, authority_state: &WorldAuthorityState) -> bool {
     let gumball = authority_state.interaction_authority.as_ref().and_then(|authority| authority.gumball.as_ref()).is_some_and(|gesture| gesture.live && gesture.streamed);
     let handle = authority_state.interaction_authority.as_ref().is_some_and(|authority| authority.handles.is_armed());
-    gumball || handle || (selection_state.interaction_mode == "paint" && selection_state.paint_stroke_active)
+    let measure = authority_state.interaction_authority.as_ref().is_some_and(|authority| authority.terrain_measure.from.is_some());
+    gumball || handle || measure || (selection_state.interaction_mode == "paint" && selection_state.paint_stroke_active)
 }
 
 /// 🧯️ A host cancel of an open paint stroke: ONE `paintAt` with `phase: "abort"` and the `reason`, clearing
@@ -662,7 +663,15 @@ pub struct WorldInteractionAuthority {
     pub right_press: Option<[f32; 2]>,
     pub(crate) right_dragged: bool,
     pub(crate) terrain_press: Option<semio_os_infinite_world_model::WorldTerrainStroke>,
+    /// 🚧️ Whether the last terrain stroke was cut at the sample limit.
+    pub terrain_stroke_limited: bool,
     pub(crate) terrain_position_press: Option<TerrainPositionPress>,
+    /// 📏️ The ephemeral picks of the terrain measure utility.
+    pub terrain_measure: TerrainMeasureState,
+    pub(crate) terrain_measure_press: Option<[f32; 2]>,
+    pub(crate) terrain_button_press: bool,
+    /// 🚦️ A retry or cancel press the host has not applied yet.
+    pub terrain_load_request: Option<TerrainOverlayAction>,
     pub(crate) engagement_press: bool,
     pub(crate) left_orbit: bool,
     pub(crate) left_orbit_origin: [f32; 2],
@@ -680,7 +689,7 @@ pub struct WorldInteractionAuthority {
 
 impl Default for WorldInteractionAuthority {
     fn default() -> Self {
-        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_position_press: None, engagement_press: false, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
+        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
     }
 }
 //#endregion 🧵️WorldInteractionTransaction

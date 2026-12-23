@@ -29,6 +29,11 @@ fn sample_block(id: &str, label: &str, kind: &str) -> PlaybookBlock {
         example_id: None,
         params: None,
         condition: None,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
@@ -48,7 +53,7 @@ async fn definition_restamps_the_tree_window_kit_with_this_windows_own_id_and_bo
 
 #[semio_framework_async_macros::async_test]
 async fn render_nests_every_blocks_label_and_kind_under_its_own_step() {
-    let step = PlaybookStep { id: "s1".into(), title: "Intro".into(), description: None, blocks: vec![sample_block("b1", "Name", "text")] };
+    let step = PlaybookStep { id: "s1".into(), title: "Intro".into(), description: None, blocks: vec![sample_block("b1", "Name", "text")], condition: None };
     let spec = spec_with_steps(Some("Recipe"), vec![step]);
     let node = render(&spec, &semio_plugin::TreeWindows::unhosted()).expect("steps tree");
     let json = projected_body(node);
@@ -58,7 +63,7 @@ async fn render_nests_every_blocks_label_and_kind_under_its_own_step() {
 
 #[semio_framework_async_macros::async_test]
 async fn render_falls_back_to_the_step_id_when_the_title_is_empty() {
-    let step = PlaybookStep { id: "s1".into(), title: String::new(), description: None, blocks: Vec::new() };
+    let step = PlaybookStep { id: "s1".into(), title: String::new(), description: None, blocks: Vec::new(), condition: None };
     let spec = spec_with_steps(None, vec![step]);
     let node = render(&spec, &semio_plugin::TreeWindows::unhosted()).expect("steps tree");
     let json = projected_body(node);
@@ -87,7 +92,7 @@ const MEASURED_VIEWPORT_ROWS: u32 = 4;
 
 /// 🧱️ A recipe with far more blocks in one step than the 32 siblings this window used to refuse outright.
 fn oversized_spec(blocks: usize) -> crate::PlaybookSpec {
-    let step = PlaybookStep { id: "s1".into(), title: "Intro".into(), description: None, blocks: (0..blocks).map(|index| sample_block(&format!("b{index}"), &format!("Field {index}"), "text")).collect() };
+    let step = PlaybookStep { id: "s1".into(), title: "Intro".into(), description: None, blocks: (0..blocks).map(|index| sample_block(&format!("b{index}"), &format!("Field {index}"), "text")).collect(), condition: None };
     spec_with_steps(Some("Recipe"), vec![step])
 }
 

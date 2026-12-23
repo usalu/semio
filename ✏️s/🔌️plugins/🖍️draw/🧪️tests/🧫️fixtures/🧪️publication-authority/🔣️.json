@@ -9,7 +9,7 @@
         "DRAWING_ADD_LAYER_TOOL_IDS",
         "DRAWING_REGION_TOOL_IDS",
         "DRAWING_IMAGE_TOOL_IDS",
-        "DRAWING_SVG_TOOL_IDS",
+        "DRAWING_IMPORT_TOOL_IDS",
         "DRAWING_EXPORT_TOOL_IDS"
       ],
       "sources": [
@@ -277,7 +277,7 @@
           ]
         },
         {
-          "id": "importSvg",
+          "id": "importDocument",
           "lanes": [
             "host-only"
           ]

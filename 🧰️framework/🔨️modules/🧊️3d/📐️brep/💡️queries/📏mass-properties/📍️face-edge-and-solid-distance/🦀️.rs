@@ -1,4 +1,4 @@
-//! 📍️ Face, edge and solid distance: face area, edge length, the solid to solid distance and overlap tests and the closest point on a solid. See [`super`].
+//! 📍️ Face, edge and solid distance: face area, edge length, and the exact solid to solid distance and overlap tests. See [`super`].
 
 use super::*;
 
@@ -29,42 +29,121 @@ pub fn edge_length(body: &Body, edge: EdgeId) -> Result<f64, KernelError> {
 // #endregion 🔖️FaceEdge
 
 // #region 🔖️Distance
-/// 📏 Minimum distance between two closed solids — `0.0` only when a real point-in-solid
-/// classification (not a coarse sample-point-happens-to-be-close heuristic) finds one solid
-/// genuinely containing a point of the other; otherwise the TRUE minimum via vertex/face, face
-/// sample point/face, and edge/edge candidates (§6.11: "overlapping-solid distance can sample face
-/// points and miss edge-edge/interior extrema").
+/// 📏 Minimum distance between two solid regions, `0.0` when they touch or overlap or one contains the other: exact for
+/// planar-faced solids with straight edges, full spheres and a full sphere beside such a solid, otherwise the realised
+/// upper bound of a [`SeparationJob`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn distance_solid_solid(body: &Body, a: SolidId, b: SolidId) -> Result<f64, KernelError> {
-    let bb_a = solid_bounding_box(body, a)?;
-    let bb_b = solid_bounding_box(body, b)?;
-    let separated = axis_aligned_box_distance(&bb_a, &bb_b);
-    if separated > 1e-9 {
-        return Ok(separated);
+    match (full_sphere(body, a), full_sphere(body, b)) {
+        (Some((ca, ra, _)), Some((cb, rb, _))) => Ok((ca.distance(cb) - ra - rb).max(0.0)),
+        (Some((center, radius, _)), None) if is_polyhedron(body, b)? => ball_distance(body, center, radius, b),
+        (None, Some((center, radius, _))) if is_polyhedron(body, a)? => ball_distance(body, center, radius, a),
+        (None, None) if is_polyhedron(body, a)? && is_polyhedron(body, b)? => polyhedron_distance(body, a, b),
+        _ => Ok(SeparationJob::new(body, SeparationOperand::solid(body, a), SeparationOperand::solid(body, b))?.run(body)?.upper),
     }
-    if solids_overlap(body, a, b)? {
+}
+
+fn ball_distance(body: &Body, center: Pnt3, radius: f64, solid: SolidId) -> Result<f64, KernelError> {
+    use semio_framework_3d_brep_representation::contract::PointClassification;
+    if !matches!(crate::classification::point_in_solid(body, solid, center, 1e-9)?, PointClassification::Outside) {
+        return Ok(0.0);
+    }
+    Ok((closest_point_on_solid(body, solid, center)?.1 - radius).max(0.0))
+}
+
+fn is_polyhedron(body: &Body, solid: SolidId) -> Result<bool, KernelError> {
+    let faces = body.solid_faces(solid);
+    if faces.is_empty() {
+        return Err(KernelError::MissingEntity("solid has no faces".into()));
+    }
+    for face in faces {
+        let planar = matches!(face_surface(body, face)?, Surface::Plane { .. });
+        let straight = body.face_coedges(face).into_iter().all(|coedge| {
+            body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)).and_then(|edge| body.curves3.get(edge.curve)).is_some_and(|curve| matches!(curve, Curve3::Line { .. }))
+        });
+        if !planar || !straight {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn polyhedron_distance(body: &Body, a: SolidId, b: SolidId) -> Result<f64, KernelError> {
+    use semio_framework_3d_brep_representation::contract::PointClassification;
+    let (edges_a, edges_b) = (segments(body, a)?, segments(body, b)?);
+    if pierces(body, &edges_a, b)? || pierces(body, &edges_b, a)? {
         return Ok(0.0);
     }
     let mut best = f64::INFINITY;
-    for face in body.solid_faces(a) {
-        for p in face_sample_points(body, face)? {
-            let (_, d) = closest_point_on_solid(body, b, p)?;
-            best = best.min(d);
+    for (edges, other) in [(&edges_a, b), (&edges_b, a)] {
+        for &(vertex, _) in edges.iter() {
+            if matches!(crate::classification::point_in_solid(body, other, vertex, 1e-9)?, PointClassification::Inside) {
+                return Ok(0.0);
+            }
+            best = best.min(closest_point_on_solid(body, other, vertex)?.1);
         }
     }
-    for face in body.solid_faces(b) {
-        for p in face_sample_points(body, face)? {
-            let (_, d) = closest_point_on_solid(body, a, p)?;
-            best = best.min(d);
+    for &(p, q) in &edges_a {
+        for &(r, s) in &edges_b {
+            best = best.min(segment_distance(p, q, r, s));
         }
-    }
-    if let Some(d) = edge_edge_closest_distance(body, a, b) {
-        best = best.min(d);
     }
     if !best.is_finite() {
         return Err(KernelError::Operation("distance_solid_solid: no finite candidate distance found".into()));
     }
     Ok(best)
+}
+
+/// ✂️ Both directed ends of every edge, so each vertex leads one segment.
+fn segments(body: &Body, solid: SolidId) -> Result<Vec<(Pnt3, Pnt3)>, KernelError> {
+    let mut out = Vec::new();
+    for id in solid_unique_edges(body, solid) {
+        let edge = body.edges.get(id).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+        let curve = body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?;
+        let (start, end) = (curve.eval(edge.range.0), curve.eval(edge.range.1));
+        out.extend([(start, end), (end, start)]);
+    }
+    Ok(out)
+}
+
+fn pierces(body: &Body, edges: &[(Pnt3, Pnt3)], solid: SolidId) -> Result<bool, KernelError> {
+    for face in body.solid_faces(solid) {
+        let Surface::Plane { frame } = face_surface(body, face)? else { continue };
+        let Some(normal) = frame.z.normalized() else { continue };
+        for &(p, q) in edges {
+            let (from, to) = ((p - frame.origin).dot(normal), (q - frame.origin).dot(normal));
+            if from < -1e-9 && to > 1e-9 && closest_point_on_face(body, face, p + (q - p) * (from / (from - to)))?.1 <= 1e-9 {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn segment_distance(p: Pnt3, q: Pnt3, r: Pnt3, s: Pnt3) -> f64 {
+    let (first, second, offset) = (q - p, s - r, p - r);
+    let (a, e, f) = (first.dot(first), second.dot(second), second.dot(offset));
+    let (u, v) = if a <= 1e-30 {
+        (0.0, if e <= 1e-30 { 0.0 } else { (f / e).clamp(0.0, 1.0) })
+    } else {
+        let c = first.dot(offset);
+        if e <= 1e-30 {
+            ((-c / a).clamp(0.0, 1.0), 0.0)
+        } else {
+            let b = first.dot(second);
+            let denominator = a * e - b * b;
+            let u = if denominator > 1e-14 * a * e { ((b * f - c * e) / denominator).clamp(0.0, 1.0) } else { 0.0 };
+            let v = (b * u + f) / e;
+            if v < 0.0 {
+                ((-c / a).clamp(0.0, 1.0), 0.0)
+            } else if v > 1.0 {
+                (((b - c) / a).clamp(0.0, 1.0), 1.0)
+            } else {
+                (u, v)
+            }
+        }
+    };
+    (p + first * u).distance(r + second * v)
 }
 
 /// 📏 `true` when a sample point on either solid's boundary is genuinely `Inside` the other, per
@@ -102,86 +181,4 @@ pub(super) fn solid_unique_edges(body: &Body, solid: SolidId) -> Vec<EdgeId> {
     }
     seen.into_iter().collect()
 }
-
-/// 📏 Nearest approach between every edge of `a` and every edge of `b`, sampling one curve against
-/// the other's `curve_ops::closest_parameter` in both directions — a practical (sampling-refined,
-/// not a certified global continuous optimum) edge/edge extremum candidate the old face-sample-only
-/// distance missed entirely.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn edge_edge_closest_distance(body: &Body, a: SolidId, b: SolidId) -> Option<f64> {
-    let edges_a = solid_unique_edges(body, a);
-    let edges_b = solid_unique_edges(body, b);
-    let mut best: Option<f64> = None;
-    for &ea in &edges_a {
-        for &eb in &edges_b {
-            if let Some(d) = edge_edge_min_distance(body, ea, eb) {
-                best = Some(best.map_or(d, |b: f64| b.min(d)));
-            }
-        }
-    }
-    best
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn edge_edge_min_distance(body: &Body, ea: EdgeId, eb: EdgeId) -> Option<f64> {
-    let edge_a = body.edges.get(ea)?;
-    let edge_b = body.edges.get(eb)?;
-    let curve_a = body.curves3.get(edge_a.curve)?;
-    let curve_b = body.curves3.get(edge_b.curve)?;
-    const SAMPLES: usize = 12;
-    let mut best = f64::INFINITY;
-    for i in 0..=SAMPLES {
-        let s = i as f64 / SAMPLES as f64;
-        let t = edge_a.range.0 + (edge_a.range.1 - edge_a.range.0) * s;
-        let closest = curve_ops::closest_parameter(curve_b, edge_b.range, curve_a.eval(t), 1e-9);
-        best = best.min(closest.distance);
-    }
-    for i in 0..=SAMPLES {
-        let s = i as f64 / SAMPLES as f64;
-        let t = edge_b.range.0 + (edge_b.range.1 - edge_b.range.0) * s;
-        let closest = curve_ops::closest_parameter(curve_a, edge_a.range, curve_b.eval(t), 1e-9);
-        best = best.min(closest.distance);
-    }
-    Some(best)
-}
-
-/// 📏 Closest point on `solid` to `point` and the Euclidean distance.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn closest_point_on_solid(body: &Body, solid: SolidId, point: Pnt3) -> Result<(Pnt3, f64), KernelError> {
-    let faces = body.solid_faces(solid);
-    if faces.is_empty() {
-        return Err(KernelError::MissingEntity("solid has no faces".into()));
-    }
-    let mut best_p = point;
-    let mut best_d = f64::INFINITY;
-    for face in faces {
-        let (p, d) = closest_point_on_face(body, face, point)?;
-        if d < best_d {
-            best_d = d;
-            best_p = p;
-        }
-    }
-    Ok((best_p, best_d))
-}
 // #endregion 🔖️Distance
-
-// #region 🔖️Loops
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn axis_aligned_box_distance(a: &AxisAlignedBox, b: &AxisAlignedBox) -> f64 {
-    let dx = gap_1d(a.min.x, a.max.x, b.min.x, b.max.x);
-    let dy = gap_1d(a.min.y, a.max.y, b.min.y, b.max.y);
-    let dz = gap_1d(a.min.z, a.max.z, b.min.z, b.max.z);
-    (dx * dx + dy * dy + dz * dz).sqrt()
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn gap_1d(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
-    if a1 < b0 {
-        b0 - a1
-    } else if b1 < a0 {
-        a0 - b1
-    } else {
-        0.0
-    }
-}
-// #endregion 🔖️Loops

@@ -132,7 +132,7 @@ use ui_values_and_context_menus::layout_context_menu_items;
 
 #[path = "🧵️retained-command-factories/🦀️.rs"]
 mod retained_command_factories;
-use retained_command_factories::{LayoutFileJobFactory, LAYOUT_FILE_RAW_BYTES, LAYOUT_FILE_TOOL, LAYOUT_RETAINED_RAW_BYTES, LAYOUT_RETAINED_TOOL_IDS, LAYOUT_RETAINED_WORK_ITEMS, layout_bounded_first_step_tool_proofs, LayoutRetainedCommandJobFactory, LayoutWindowWork};
+use retained_command_factories::{LayoutFileJobFactory, LAYOUT_DOCUMENT_FILE_TOOL, LAYOUT_FILE_RAW_BYTES, LAYOUT_FILE_TOOL, LAYOUT_RETAINED_RAW_BYTES, LAYOUT_RETAINED_TOOL_IDS, LAYOUT_RETAINED_WORK_ITEMS, layout_bounded_first_step_tool_proofs, LayoutRetainedCommandJobFactory, LayoutWindowWork};
 
 #[path = "📂️image-picker/🦀️.rs"]
 mod image_picker;
@@ -223,6 +223,9 @@ semio_plugin::app_commands! {
         "clearPageDrawing" as "clear-page-drawing" => clear_page_drawing::ClearPageDrawing,
         "pickImage" as "pick-image" => pick_image::PickImage,
         "createPageDrawing" as "create-page-drawing" => create_page_drawing::CreatePageDrawing,
+        "importDocument" as "import-document" => import_document::ImportDocument,
+        "importDocumentRequest" as "import-document-request" => import_document_request::ImportDocumentRequest,
+        "exportJson" as "export-json" => export_json::ExportJson,
     }
 }
 
@@ -234,7 +237,7 @@ use semio_s_artifact_layout_layout_editor_commands::canvas;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;
-use semio_s_artifact_layout_layout_editor_commands::import_file;
+use semio_s_artifact_layout_layout_editor_commands::{export_json, import_document, import_document_request, import_file};
 use semio_s_artifact_layout_layout_editor_commands::clear_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::create_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;

@@ -342,6 +342,15 @@ macro_rules! space_member_delegation {
             async fn redo(&mut self, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::redo(m.as_mut(), identity).await),+ }
             }
+            fn mutation_vocabulary(&self) -> (&'static [$crate::os_spr::MutationLeafDescriptor], &'static [&'static str]) {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::mutation_vocabulary(m.as_ref())),+ }
+            }
+            fn op_of_payload(&self, kind: &str, payload: ::semio_framework_value::DslValue) -> Result<Vec<u8>, String> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::op_of_payload(m.as_ref(), kind, payload)),+ }
+            }
+            fn holds_transaction(&self, id: &str) -> bool {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::holds_transaction(m.as_ref(), id)),+ }
+            }
             async fn preview_wire(&self, ops: &[Vec<u8>]) -> Vec<$crate::os_spr::MutationMessage> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::preview_wire(m.as_ref(), ops).await),+ }
             }

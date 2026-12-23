@@ -44,7 +44,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<Wfc2dSnapshot, Op> for RestrictSlot
 where
-    Op: protocol::ColdMutation<Wfc2dSnapshot, ReferenceDiff = Wfc2dDiff> + From<RestrictSlot>,
+    Op: protocol::ColdMutation<Wfc2dSnapshot, ReferenceDiff = Wfc2dDiff> + From<RestrictSlot> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot>,
 {
     fn diff(&self, base: &Wfc2dSnapshot) -> protocol::MutationOutcome<Wfc2dDiff> {
         super::diff::diff(self, base)

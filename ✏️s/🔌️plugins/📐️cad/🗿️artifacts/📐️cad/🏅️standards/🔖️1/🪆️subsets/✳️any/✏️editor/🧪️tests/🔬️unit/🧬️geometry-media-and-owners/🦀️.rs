@@ -228,7 +228,7 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         if bounds != expected_bounds { return Err(format!("rendered OBJ bounds differ: {bounds:?}, expected {expected_bounds:?}")); }
         let mut kernel = cad_brep_kernel();
         let solids = semio_s_artifact_cad_cad_inferences::pane_world_solids(&mut kernel, std::slice::from_ref(object), pane.geometry(CadPaneId::Shape));
-        let export = export_solids_as(&mut kernel, &solids, semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_DIALECT_OBJ, "owned-geometry").ok_or("owned topology did not export")?;
+        let export = export_solids_as(&mut kernel, &solids, "obj", "owned-geometry").ok_or("owned topology did not export")?;
         let exported = semio_s_artifact_cad_cad_io::import_obj_object(export.data.as_str().ok_or("OBJ export was not text")?).ok_or("owned OBJ export did not parse")?;
         let exported_mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&exported.geometry)?;
         let exported_bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| exported_mesh.positions.chunks_exact(3).map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();
@@ -236,7 +236,7 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         let mut moved = object.clone();
         moved.origin = serde_json::from_value(witness["translation"].clone()).map_err(|error| format!("invalid OBJ translation witness: {error}"))?;
         let moved_solids = semio_s_artifact_cad_cad_inferences::pane_world_solids(&mut kernel, std::slice::from_ref(&moved), pane.geometry(CadPaneId::Shape));
-        let moved_export = export_solids_as(&mut kernel, &moved_solids, semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_DIALECT_OBJ, "owned-geometry-moved").ok_or("translated open OBJ did not export")?;
+        let moved_export = export_solids_as(&mut kernel, &moved_solids, "obj", "owned-geometry-moved").ok_or("translated open OBJ did not export")?;
         let moved_import = semio_s_artifact_cad_cad_io::import_obj_object(moved_export.data.as_str().ok_or("translated OBJ export was not text")?).ok_or("translated OBJ export did not parse")?;
         let moved_mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&moved_import.geometry)?;
         let moved_bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| moved_mesh.positions.chunks_exact(3).map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();

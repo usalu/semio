@@ -47,6 +47,25 @@
         "group": "identity",
         "order": 20
       }
+    },
+    "expected": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Expected value",
+          "de": "Erwarteter Wert"
+        },
+        "description": {
+          "en": "The value an undo expects to still hold; another one refuses the change.",
+          "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+        },
+        "group": "record",
+        "order": 90
+      }
     }
   }
 }

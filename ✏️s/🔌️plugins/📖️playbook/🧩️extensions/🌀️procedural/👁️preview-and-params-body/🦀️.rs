@@ -79,7 +79,7 @@ pub(super) fn evaluated_preview_payload(owner: &mut ModuleGeometryOwner, host_sn
 pub(super) fn render_preview_body(owner: &mut ModuleGeometryOwner, payload: &ModuleRenderPayload, labels: &ModuleLabels) -> UiAssemblyResult<BuiltNode> {
     let slug = payload.example_id.as_str();
     let Some(snapshot_json) = learning_program_json(slug) else {
-        return text_node(format!("Unknown learning example: {slug}"));
+        return text_node(format!("{}: {slug}", labels.unknown_example.as_str()));
     };
     let host_snapshot: FlowHostSnapshot = semio_framework_pack_json::from_json_str(snapshot_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| FlowHostSnapshot::default());
     let params = effective_params(payload);
@@ -117,10 +117,10 @@ pub(super) fn evaluated_preview_geometry_handles(owner: &mut ModuleGeometryOwner
     handles
 }
 
-fn media_button(payload: &ModuleRenderPayload, format: &str, import: bool) -> UiAssemblyResult<BuiltNode> {
-    let verb = if import { "Import" } else { "Export" };
+fn media_button(payload: &ModuleRenderPayload, format: &str, import: bool, labels: &ModuleLabels) -> UiAssemblyResult<BuiltNode> {
+    let verb = if import { &labels.import_format } else { &labels.export_format };
     let icon = if import { "import" } else { "export" };
-    let label = format!("{verb} {}", format.to_uppercase());
+    let label = verb.as_str().replace("{}", &format.to_uppercase());
     bind_control(
         button(ui_label(&label)?).icon(ui_text(icon)?),
         &format!("playbook-module.{icon}.{format}"),
@@ -170,7 +170,7 @@ pub(super) fn render_question_control(question: &PlaybookBlock, value: &Value, p
 pub(super) fn render_params_body(payload: &ModuleRenderPayload, labels: &ModuleLabels, parent_window: Option<(&str, &str)>, embedded: bool) -> UiAssemblyResult<BuiltNode> {
     let slug = payload.example_id.as_str();
     let Some(snapshot_json) = learning_program_json(slug) else {
-        return text_node(format!("Unknown learning example: {slug}"));
+        return text_node(format!("{}: {slug}", labels.unknown_example.as_str()));
     };
     let host_snapshot: FlowHostSnapshot = semio_framework_pack_json::from_json_str(snapshot_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginAssemblyError::new("procedural.learning-program", error.to_string()))?;
     let spec = flow_host_snapshot_to_form_spec(&host_snapshot, &PlaybookFlowFormProducer);
@@ -192,8 +192,8 @@ pub(super) fn render_params_body(payload: &ModuleRenderPayload, labels: &ModuleL
         column = ui_admit(column.try_child(render_question_control(question, &value, payload, parent_window, Some(&initial))?))?;
     }
     for format in SOLID_MEDIA_FORMATS.into_iter().filter(|_| !embedded) {
-        column = ui_admit(column.try_child(media_button(payload, format, false)?))?;
-        column = ui_admit(column.try_child(media_button(payload, format, true)?))?;
+        column = ui_admit(column.try_child(media_button(payload, format, false, labels)?))?;
+        column = ui_admit(column.try_child(media_button(payload, format, true, labels)?))?;
     }
     ui_admit(column.try_build())
 }

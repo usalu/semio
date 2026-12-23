@@ -30,7 +30,7 @@ fn selected() -> RasterConfig {
 
 fn filter(name: &str, amount: f64) -> ApplyFilter {
     let params = if matches!(name, "invert" | "flipVertical" | "emboss") { semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params() } else { semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(amount) };
-    ApplyFilter { layer_id: "ink".into(), filter: name.into(), params }
+    ApplyFilter { layer_id: "ink".into(), filter: name.into(), params, press: None }
 }
 
 fn retire(snapshot: RasterSnapshot) {

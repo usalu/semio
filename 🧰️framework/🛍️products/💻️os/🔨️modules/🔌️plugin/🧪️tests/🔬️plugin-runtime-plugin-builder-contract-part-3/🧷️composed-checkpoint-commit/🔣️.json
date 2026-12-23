@@ -1,0 +1,5 @@
+{
+  "headLoad": { "edits": [4, 500], "growthBound": 2.0 },
+  "atCheckpoint": { "member": 7 },
+  "beforeLoad": { "member": 42 }
+}

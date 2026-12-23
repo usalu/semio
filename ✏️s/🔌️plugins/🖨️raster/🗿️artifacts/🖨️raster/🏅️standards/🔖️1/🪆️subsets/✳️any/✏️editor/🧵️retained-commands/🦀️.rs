@@ -20,6 +20,10 @@ use semio_plugin::Fault;
 use semio_plugin::NoDraftMutation;
 use semio_s_artifact_raster_raster_editor_view::commands::zoom::{camera_patch, ViewZoom};
 
+#[path = "🖊️pressed-work/🦀️.rs"]
+mod pressed_work;
+pub(super) use pressed_work::{admit_press, PressedWork};
+
 //#region 🧵️RetainedCommands
 pub use semio_s_artifact_raster_raster_editor_view::contracts::RASTER_RETAINED_TOOL_IDS;
 pub(super) use semio_s_artifact_raster_raster_editor_view::contracts::RASTER_PUBLICATION_CONTRACTS;

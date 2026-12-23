@@ -15,12 +15,15 @@ pub struct CreateMesh {
     #[canonical_json(tree)]
     #[value(with="semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::json")]
     pub mesh_state: Option<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>,
+    /// 🕸️ The mesh this change was made on: the child id of the object's mesh handle, empty for an object without a mesh.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
 }
 
 impl CreateMesh {
     /// 🕸️ The create-mesh row that sets `mesh` back onto `object` exactly as it holds it: the mesh entity's own replace-by-base value.
     pub fn holding(object: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyObject, handle: &store::os_store::artifact_child::ArtifactChild<semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot>) -> Self {
-        Self { id: object.id.clone(), child_id: handle.child_id.clone(), target: handle.target.clone(), mesh_workspace: object.mesh_content.clone(), mesh_state: object.mesh_state.clone() }
+        Self { id: object.id.clone(), child_id: handle.child_id.clone(), target: handle.target.clone(), mesh_workspace: object.mesh_content.clone(), mesh_state: object.mesh_state.clone(), base: None }
     }
 }
 

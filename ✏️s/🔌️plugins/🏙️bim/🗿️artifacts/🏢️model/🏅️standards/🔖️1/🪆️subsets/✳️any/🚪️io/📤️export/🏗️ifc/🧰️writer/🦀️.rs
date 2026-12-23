@@ -11,6 +11,7 @@ pub type V = Part21Value;
 pub enum Schema {
     Ifc2x3,
     Ifc4,
+    Ifc4x3,
 }
 
 impl Schema {
@@ -19,14 +20,20 @@ impl Schema {
         match self {
             Schema::Ifc2x3 => "IFC2X3",
             Schema::Ifc4 => "IFC4",
+            Schema::Ifc4x3 => "IFC4X3_ADD2",
         }
     }
 
-    /// 🎚️ `v2x3` for IFC 2x3, `v4` for IFC4.
+    /// 🆕️ Whether the entity shapes of IFC4 apply: IFC4 and IFC 4.3.
+    pub fn modern(self) -> bool {
+        self != Schema::Ifc2x3
+    }
+
+    /// 🎚️ `v2x3` for IFC 2x3, `v4` for IFC4 and IFC 4.3.
     pub fn pick<T>(self, v2x3: T, v4: T) -> T {
         match self {
             Schema::Ifc2x3 => v2x3,
-            Schema::Ifc4 => v4,
+            Schema::Ifc4 | Schema::Ifc4x3 => v4,
         }
     }
 }

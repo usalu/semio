@@ -1,0 +1,47 @@
+{
+  "description": "Full circles: deflection used, segment count and sagitta r(1-cos(pi/n)) with n = ceil(2pi/min(2acos(1-used/r),1.4)), capped at 200000. A deflection that is not positive becomes a thousandth of the largest extent (2r).",
+  "cases": [
+    {
+      "name": "zero deflection takes the default",
+      "radius": 10,
+      "deflection": 0,
+      "used": 0.02,
+      "segments": 50,
+      "achieved": 0.01973271571728438,
+      "codes": [
+        "tessellation.default-deflection"
+      ]
+    },
+    {
+      "name": "negative deflection takes the default",
+      "radius": 10,
+      "deflection": -1,
+      "used": 0.02,
+      "segments": 50,
+      "achieved": 0.01973271571728438,
+      "codes": [
+        "tessellation.default-deflection"
+      ]
+    },
+    {
+      "name": "an ordinary deflection is met",
+      "radius": 10,
+      "deflection": 0.5,
+      "used": 0.5,
+      "segments": 10,
+      "achieved": 0.48943483704846424,
+      "codes": []
+    },
+    {
+      "name": "a deflection beyond the segment budget keeps the budget",
+      "radius": 1,
+      "deflection": 1e-12,
+      "used": 1e-12,
+      "segments": 200000,
+      "achieved": 1.2337005501108024e-10,
+      "codes": [
+        "tessellation.deflection-not-reached"
+      ]
+    }
+  ]
+}

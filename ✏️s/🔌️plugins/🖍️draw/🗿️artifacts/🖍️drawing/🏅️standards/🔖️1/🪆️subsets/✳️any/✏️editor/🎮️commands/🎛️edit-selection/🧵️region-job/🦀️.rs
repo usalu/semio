@@ -1,5 +1,6 @@
 //! 🧵️ Retains cancellable outline stroke, path offset, Boolean flattening and text measuring until one undoable edit is ready.
-use crate::{DrawingCommand, DrawingPlayApp, DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_REGION_PUBLICATION_CONTRACTS, DRAWING_REGION_TOOL_IDS};
+use semio_s_artifact_draw_drawing_editor_interaction::DrawingApp;
+use crate::{DrawingCommand, RegionCommandSource, DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_REGION_PUBLICATION_CONTRACTS, DRAWING_REGION_TOOL_IDS};
 use semio_framework::Fault;
 use semio_framework_value::{retirement::controlled::ControlledRetirement, retained_clone::RetainedCloneProgress, ValueError};
 use semio_plugin::component::Emit;
@@ -30,8 +31,6 @@ use std::collections::{BTreeMap, BTreeSet};
 mod erase;
 #[path = "📉️simplify/🦀️.rs"]
 mod simplify;
-
-pub type App = semio_plugin::EditorApp<DrawingPlayApp>;
 
 const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 const MAX_TARGETS: usize = 64;
@@ -176,7 +175,8 @@ pub fn preview_request(payload: &PreviewPathOperation, previous: Option<PreviewR
 /// 🗺️ The regions a preview computes, all in drawing coordinates.
 pub fn preview_regions(document: &DrawingSnapshot, preview: &PreviewRequest) -> Result<Vec<RegionRequest>, Fault> {
     if preview.operation == "offset" {
-        let command = DrawingCommand::OffsetPath(OffsetPath { distance: preview.distance, join: preview.join.clone(), ids: preview.ids.clone() });
+        let payload = OffsetPath { distance: preview.distance, join: preview.join.clone(), ids: preview.ids.clone() };
+        let command = DrawingCommand::OffsetPath(&payload);
         return preview.ids.iter().map(|id| request(document, &command, id)).collect();
     }
     let operation = boolean_operation(&preview.operation)?;
@@ -304,7 +304,7 @@ fn collect_operands(document: &DrawingSnapshot, layer: &DrawingLayerNode, out: &
     Ok(())
 }
 
-fn selected_ids(payload: &[String], input: &ArtifactCommandInputs<'_, App>) -> Vec<String> {
+fn selected_ids<A: DrawingApp>(payload: &[String], input: &ArtifactCommandInputs<'_, A>) -> Vec<String> {
     if payload.is_empty() { input.interaction.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default() } else { payload.to_vec() }
 }
 
@@ -339,30 +339,31 @@ fn measured(jobs: &[Step]) -> Result<BTreeMap<String, [f64; 4]>, Fault> {
 }
 
 /// 🏁️ The edit of an arrangement, a fit or any other selection operation once every text it reads is measured.
-fn finish_selection(input: &ArtifactCommandInputs<'_, App>, texts: &BTreeMap<String, [f64; 4]>, cancel: semio_framework_job::CancelToken) -> Result<(Emit<DrawingMutation, semio_plugin::NoConfigMutation>, u64), Fault> {
+fn finish_selection<A: DrawingApp>(input: &ArtifactCommandInputs<'_, A>, command: &DrawingCommand, texts: &BTreeMap<String, [f64; 4]>, cancel: semio_framework_job::CancelToken) -> Result<(Emit<DrawingMutation, semio_plugin::NoConfigMutation>, u64), Fault> {
     let mut session = DrawingSession::new(crate::DRAWING_DEFAULT_UTILITY, &input.operation.authoring_seed);
     session.identity_cancel = Some(cancel);
     if let Some(view) = input.context.and_then(|context| context.view_state.as_deref()) { session.labels = semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view); }
     session.interaction.ids = selected_ids(&[], input);
     session.interaction.points = input.interaction.selection.get(DRAWING_POINT_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
     session.interaction.options = input.interaction.selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
-    let emit = match input.command {
+    let emit = match command {
         DrawingCommand::FitArtboardToDrawing(_) => Emit::mutations(artboard::plan_fit_measured(input.snapshot, texts)?),
         DrawingCommand::SetArtboardSize(payload) => Emit::mutations(artboard::plan_size_measured(input.snapshot, &payload.dimension, payload.value, texts)?),
         DrawingCommand::EditSelection(payload) if edit_selection::measures(&payload.operation) => {
             let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
             edit_selection::handle_measured(payload, &doc, &mut session, texts)?
         }
-        _ => {
+        DrawingCommand::EditSelection(payload) => {
             let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
             let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
-            input.command.dispatch(&doc, &cfg, &mut session)?
+            edit_selection::handle(payload, &doc, &cfg, &mut session)?
         }
+        _ => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-command-required")),
     };
     Ok((emit, session.identity_checkpoints))
 }
 
-fn payload_ids(command: &DrawingCommand) -> Option<&[String]> {
+fn payload_ids<'a>(command: &'a DrawingCommand<'_>) -> Option<&'a [String]> {
     match command {
         DrawingCommand::EditSelection(payload) => Some(&payload.ids),
         DrawingCommand::FitArtboardToDrawing(_) | DrawingCommand::SetArtboardSize(_) => Some(&[]),
@@ -412,7 +413,8 @@ struct Workspace {
     at: usize,
 }
 
-pub struct Work {
+pub struct Work<A> {
+    app: std::marker::PhantomData<fn() -> A>,
     tool_id: &'static str,
     ids: Vec<String>,
     workspace: Option<ControlledRetirement<Workspace>>,
@@ -425,34 +427,36 @@ pub struct Work {
     closing: bool,
 }
 
-impl Work {
+impl<A> Work<A> {
     pub fn new(tool_id: &'static str) -> Self {
-        Self { tool_id, ids: Vec::new(), workspace: None, identity: None, known: BTreeMap::new(), preview: None, gathered: false, crossed_text: false, complete: false, closing: false }
+        Self { app: std::marker::PhantomData, tool_id, ids: Vec::new(), workspace: None, identity: None, known: BTreeMap::new(), preview: None, gathered: false, crossed_text: false, complete: false, closing: false }
     }
 }
 
-impl ArtifactCommandWork<App> for Work {
+impl<A: DrawingApp> ArtifactCommandWork<A> for Work<A> where A::Command: RegionCommandSource {
     fn terminal_frame_release_bytes(&self) -> Option<usize> { self.terminal_is_empty().then_some(size_of::<Self>()) }
     fn tool_id(&self) -> &'static str { self.tool_id }
-    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, App>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, A>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
         Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() })
     }
-    fn extent(&self, command: &DrawingCommand, snapshot: &DrawingSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
-        let ids = payload_ids(command)?;
-        (!self.complete && command.command_id() == self.tool_id && ids.len() <= 4096 && snapshot.layers.len() + snapshot.assets.len() <= 4096 && interaction.selection.values().all(|value| value.ids.len() <= 4096)).then_some(1)
+    fn extent(&self, source: &A::Command, snapshot: &DrawingSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
+        let command = source.region_command()?;
+        let ids = payload_ids(&command)?;
+        (!self.complete && source.region_command_id() == self.tool_id && ids.len() <= 4096 && snapshot.layers.len() + snapshot.assets.len() <= 4096 && interaction.selection.values().all(|value| value.ids.len() <= 4096)).then_some(1)
     }
-    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, semio_framework_job::OriginalTurnFailure> {
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
         if self.complete || self.closing { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-work-terminal").into()); }
         if cx.is_cancelled() { return Err(Fault::from("drawing.operation.cancelled").into()); }
+        let command = &input.command.region_command().ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-command-required"))?;
         let identity = input.snapshot as *const DrawingSnapshot as usize;
         if self.identity.is_some_and(|previous| previous != identity) { return Err(Fault::from("drawing.operation.path-operation-source-changed").into()); }
         self.identity = Some(identity);
         let owner = self.workspace.get_or_insert_with(|| ControlledRetirement::new(Workspace { jobs: Vec::new(), at: 0 }).unwrap_or_else(|_| unreachable!()));
         let workspace = owner.original_mut().ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-retirement-started"))?;
-        if matches!(input.command, DrawingCommand::EditSelection(_) | DrawingCommand::FitArtboardToDrawing(_) | DrawingCommand::SetArtboardSize(_)) {
+        if matches!(command, DrawingCommand::EditSelection(_) | DrawingCommand::FitArtboardToDrawing(_) | DrawingCommand::SetArtboardSize(_)) {
             if workspace.jobs.is_empty() {
-                let selected = selected_ids(payload_ids(input.command).unwrap_or_default(), input);
-                let texts = measured_texts(input.snapshot, input.command, &selected);
+                let selected = selected_ids(payload_ids(command).unwrap_or_default(), input);
+                let texts = measured_texts(input.snapshot, command, &selected);
                 if !texts.is_empty() { self.known = semio_s_artifact_draw_drawing_scene_mounted::text_rectangles(input.operation.app_instance_id, input.operation.canonical_base_revision); }
                 for id in texts.iter().filter(|id| !self.known.contains_key(*id)) {
                     workspace.jobs.push(Step::Glyphs(glyph_outline::measure(input.snapshot, id, 1_000_000_000)?));
@@ -469,12 +473,12 @@ impl ArtifactCommandWork<App> for Work {
             }
             let mut texts = std::mem::take(&mut self.known);
             texts.extend(measured(&workspace.jobs)?);
-            let (emit, checkpoints) = finish_selection(input, &texts, cx.cancel_token())?;
+            let (emit, checkpoints) = finish_selection(input, command, &texts, cx.cancel_token())?;
             cx.consume_fuel(checkpoints.min(cx.fuel_remaining()));
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
-        if let Some(command) = match input.command { DrawingCommand::ErasePaths(command) if !self.gathered => Some(command), _ => None } {
+        if let Some(command) = match command { DrawingCommand::ErasePaths(command) if !self.gathered => Some(command), _ => None } {
             let selected = selected_ids(&command.ids, input);
             if workspace.jobs.is_empty() {
                 let texts = erase::text_layers(input.snapshot, &selected);
@@ -509,22 +513,22 @@ impl ArtifactCommandWork<App> for Work {
             }
             return Ok(ArtifactCommandWorkStep::Progress { stage: "path-region-gather", preview: br#"{"en":"Reading paths","de":"Pfade werden gelesen"}"# });
         }
-        if matches!(input.command, DrawingCommand::PreviewPathOperation(command) if command.operation == "cancel") {
+        if matches!(command, DrawingCommand::PreviewPathOperation(command) if command.operation == "cancel") {
             region_preview::cancel(input.operation.app_instance_id);
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
         }
         if workspace.jobs.is_empty() {
-            let payload = payload_ids(input.command).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-command-required"))?;
+            let payload = payload_ids(command).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-region-command-required"))?;
             let selected = selected_ids(payload, input);
-            let simplifying = match input.command {
+            let simplifying = match command {
                 DrawingCommand::SimplifyPaths(command) => Some(command.tolerance),
                 DrawingCommand::PreviewPathOperation(command) if command.operation == "simplify" => Some(command.distance.unwrap_or(1.0)),
                 _ => None,
             };
             if let Some(tolerance) = simplifying {
                 let (ids, jobs): (Vec<_>, Vec<_>) = simplify::gather(input.snapshot, &selected, tolerance)?.into_iter().unzip();
-                if let DrawingCommand::PreviewPathOperation(payload) = input.command {
+                if let DrawingCommand::PreviewPathOperation(payload) = command {
                     let (instance, revision) = (input.operation.app_instance_id, input.operation.canonical_base_revision);
                     let preview = PreviewRequest { operation: payload.operation.clone(), ids: selected.clone(), distance: tolerance, join: "miter".to_owned() };
                     self.preview = Some(region_preview::begin(instance, revision, preview));
@@ -537,7 +541,7 @@ impl ArtifactCommandWork<App> for Work {
             self.ids = selected_drawing_layers(input.snapshot, &selected).into_iter().map(|layer| layer_base(layer).id.to_string_owner()).collect();
             if self.ids.is_empty() || self.ids.len() > MAX_TARGETS { return Err(Fault::from("drawing.selection.range").into()); }
             let mut segments = 0;
-            if let DrawingCommand::PreviewPathOperation(payload) = input.command {
+            if let DrawingCommand::PreviewPathOperation(payload) = command {
                 let (instance, revision) = (input.operation.app_instance_id, input.operation.canonical_base_revision);
                 let preview = preview_request(payload, region_preview::request(instance, revision), self.ids.clone());
                 for request in preview_regions(input.snapshot, &preview)? {
@@ -551,14 +555,14 @@ impl ArtifactCommandWork<App> for Work {
                 return Ok(ArtifactCommandWorkStep::Progress { stage: "path-region-gather", preview: br#"{"en":"Reading paths","de":"Pfade werden gelesen"}"# });
             }
             for id in &self.ids {
-                if matches!(input.command, DrawingCommand::OutlineStroke(_)) && glyph_outline::is_text(input.snapshot, id) {
+                if matches!(command, DrawingCommand::OutlineStroke(_)) && glyph_outline::is_text(input.snapshot, id) {
                     workspace.jobs.push(Step::Glyphs(glyph_outline::job(input.snapshot, id, 1_000_000_000)?));
                     continue;
                 }
-                let request = request(input.snapshot, input.command, id)?;
+                let request = request(input.snapshot, command, id)?;
                 segments += segment_count(&request);
                 if segments > MAX_SEGMENTS { return Err(Fault::from("drawing.selection.the-selected-geometry-is-too-large").into()); }
-                let tolerance = fit_tolerance(input.snapshot, input.command, id)?;
+                let tolerance = fit_tolerance(input.snapshot, command, id)?;
                 workspace.jobs.push(Step::Region(Region { job: RegionJob::new(request), tolerance, prepared: false, spans: Vec::new(), curves: Vec::new() }));
             }
             cx.consume_fuel(1);
@@ -627,25 +631,25 @@ impl ArtifactCommandWork<App> for Work {
         for (id, step) in self.ids.iter().zip(&workspace.jobs) {
             match step {
                 Step::Region(region) => { region_ids.push(id.clone()); results.push(assemble_rings(&region.spans, &region.curves)); }
-                Step::Glyphs(_) if matches!(input.command, DrawingCommand::ErasePaths(_)) => {}
+                Step::Glyphs(_) if matches!(command, DrawingCommand::ErasePaths(_)) => {}
                 Step::Glyphs(job) => { glyph_outline::replace(input.snapshot, id, job, &mut texts)?; selected.push(id.clone()); }
                 Step::Split(split) => if split.touched { region_ids.push(id.clone()); results.push(split.segments.clone()); }
                 Step::Simplify(job) => if job.changed() { region_ids.push(id.clone()); results.push(job.segments.clone()); }
             }
         }
-        if matches!(input.command, DrawingCommand::SimplifyPaths(_)) {
+        if matches!(command, DrawingCommand::SimplifyPaths(_)) {
             let mutations = simplify::publish(input.snapshot, &region_ids, &results)?;
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(mutations)));
         }
-        if matches!(input.command, DrawingCommand::ErasePaths(_)) {
+        if matches!(command, DrawingCommand::ErasePaths(_)) {
             let emit = erase::publish(input.snapshot, self.crossed_text, input.context.and_then(|context| context.view_state.as_deref()).map_or(&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN, |view| semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view)), &region_ids, &results)?;
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
         let mut session = DrawingSession::new(crate::DRAWING_DEFAULT_UTILITY, &input.operation.authoring_seed);
         session.identity_cancel = Some(cx.cancel_token());
-        let (mutations, selection) = session.with_identity_control(|control| publish(input.snapshot, input.command, &region_ids, &results, &input.operation, control))?;
+        let (mutations, selection) = session.with_identity_control(|control| publish(input.snapshot, command, &region_ids, &results, &input.operation, control))?;
         cx.consume_fuel(session.identity_checkpoints.min(cx.fuel_remaining()));
         self.complete = true;
         texts.extend(mutations);
@@ -671,19 +675,20 @@ impl ArtifactCommandWork<App> for Work {
     fn terminal_is_empty(&self) -> bool { self.closing && self.workspace.as_ref().is_none_or(|owner| owner.terminal_is_empty()) }
 }
 
-pub struct DrawingRegionCommandJobFactory {
+pub struct DrawingRegionCommandJobFactory<A> {
     keys: Vec<semio_framework::ToolFactoryKey>,
+    app: std::marker::PhantomData<fn() -> A>,
 }
 
-impl DrawingRegionCommandJobFactory {
+impl<A> DrawingRegionCommandJobFactory<A> {
     pub fn new(controller: &str) -> Self {
-        Self { keys: DRAWING_REGION_TOOL_IDS.iter().map(|tool| semio_framework::ToolFactoryKey::new(controller, *tool)).collect() }
+        Self { keys: DRAWING_REGION_TOOL_IDS.iter().map(|tool| semio_framework::ToolFactoryKey::new(controller, *tool)).collect(), app: std::marker::PhantomData }
     }
 }
 
-impl semio_framework::ToolJobFactory for DrawingRegionCommandJobFactory {
-    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<App>;
-    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<App>;
+impl<A: DrawingApp> semio_framework::ToolJobFactory for DrawingRegionCommandJobFactory<A> where A::Command: RegionCommandSource + 'static {
+    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<A>;
+    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<A>;
     fn keys(&self) -> &[semio_framework::ToolFactoryKey] { &self.keys }
     fn payload_schema_id(&self) -> &str { DRAWING_BOUNDED_PAYLOAD_SCHEMA }
     fn classification(&self) -> semio_framework::InteractiveJobClassification { semio_framework::InteractiveJobClassification::Migrated }
@@ -691,17 +696,17 @@ impl semio_framework::ToolJobFactory for DrawingRegionCommandJobFactory {
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes:65536,checkpoint_resume:false);
 }
 
-impl semio_plugin::ArtifactOwnedToolJobFactory for DrawingRegionCommandJobFactory {
-    type Owner = App;
+impl<A: DrawingApp> semio_plugin::ArtifactOwnedToolJobFactory for DrawingRegionCommandJobFactory<A> where A::Command: RegionCommandSource + 'static {
+    type Owner = A;
     const TOOL_IDS: &'static [&'static str] = DRAWING_REGION_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = DRAWING_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = DRAWING_REGION_PUBLICATION_CONTRACTS;
 }
 
-pub fn build(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<App>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+pub fn build<A: DrawingApp>(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<A>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> where A::Command: RegionCommandSource + 'static {
     let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original path operation request is absent"))?;
     let tool_id = DRAWING_REGION_TOOL_IDS.iter().copied().find(|id| *id == original.tool_id).ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "unknown path operation"))?;
-    let work = Work::new(tool_id);
-    if <Work as ArtifactCommandWork<App>>::extent(&work, &original.command, &original.snapshot, &original.interaction_state, Some(&original.context)) != Some(1) { return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::OwnershipLimit, "Path operation exceeds its registered source capacity").into()); }
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, DrawingCommand::command_id, 65536, 4096, false, |_| work)
+    let work = Work::<A>::new(tool_id);
+    if <Work<A> as ArtifactCommandWork<A>>::extent(&work, &original.command, &original.snapshot, &original.interaction_state, Some(&original.context)) != Some(1) { return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::OwnershipLimit, "Path operation exceeds its registered source capacity").into()); }
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, <A::Command as RegionCommandSource>::region_command_id, 65536, 4096, false, |_| work)
 }

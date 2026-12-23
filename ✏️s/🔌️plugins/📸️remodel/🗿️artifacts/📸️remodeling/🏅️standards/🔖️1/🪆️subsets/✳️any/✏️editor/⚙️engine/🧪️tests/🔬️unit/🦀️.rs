@@ -104,3 +104,30 @@ fn raster_png_portable_vectors_match_independent_decoder() {
         assert_eq!(&pixels[..info.buffer_size()], expected.as_slice(), "{id}");
     }
 }
+
+#[test]
+fn every_stored_frame_reaches_the_pipeline_whatever_the_import_stride() {
+    for frame_sample_stride in [1, 5, 30] {
+        let mut params = ReconstructionParams::default();
+        params.ingest.frame_sample_stride = frame_sample_stride;
+        assert_eq!(build_engine_params(&params).ingest.stride, 1, "import stride {frame_sample_stride}");
+    }
+}
+
+/// 🎛️ Detector, octaves and edge threshold reach the engine, and the remaining stage settings are stated for their stages.
+#[test]
+fn every_document_setting_has_an_engine_value() {
+    let mut params = ReconstructionParams::default();
+    params.feature.detector = FeatureDetector::Akaze;
+    params.feature.octaves = 2;
+    params.feature.edge_threshold = 6.5;
+    let detector = build_engine_params(&params).detector;
+    assert_eq!((detector.policy, detector.octaves, detector.edge_threshold), (remodeling_feature::DetectorPolicy::Akaze, Some(2), Some(6.5)));
+    params.matching.loop_closure = false;
+    params.sfm.ransac_iterations = 250;
+    params.geo.origin_lat = Some(47.0);
+    let settings = build_stage_settings(&params);
+    assert_eq!((settings.loop_closure, settings.ransac_iterations, settings.geo_origin), (false, 250, None));
+    params.geo.origin_lon = Some(8.0);
+    assert_eq!(build_stage_settings(&params).geo_origin, Some([47.0, 8.0, 0.0]));
+}

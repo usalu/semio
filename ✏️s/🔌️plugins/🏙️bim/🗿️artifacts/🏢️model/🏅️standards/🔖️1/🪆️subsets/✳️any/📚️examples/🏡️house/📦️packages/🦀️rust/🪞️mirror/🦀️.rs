@@ -36,7 +36,7 @@ pub mod standards {
                         }
                         #[path = "."]
                         pub mod json {
-                            #[path = "../../../../../🚪️io/📤️export/🧾️json/🧱️codec/🦀️.rs"]
+                            #[path = "../../../../../🚪️io/📤️export/⚠️diagnostics/🧱️codec/🦀️.rs"]
                             pub mod codec;
                         }
                         #[path = "."]

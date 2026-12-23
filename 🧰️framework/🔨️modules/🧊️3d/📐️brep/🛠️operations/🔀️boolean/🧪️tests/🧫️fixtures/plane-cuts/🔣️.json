@@ -1,0 +1,330 @@
+{
+ "tolerance": {
+  "relative": 0.002
+ },
+ "circularSegments": 512,
+ "adjustment": {
+  "code": "split.plane-beside-solid",
+  "en": "The plane misses or only touches the solid",
+  "de": "Die Ebene verfehlt oder berührt den Körper nur"
+ },
+ "surfaceIntersection": [
+  {
+   "error": "tangent",
+   "refused": false
+  },
+  {
+   "error": "unresolved",
+   "refused": true
+  },
+  {
+   "error": "degenerate",
+   "refused": true
+  }
+ ],
+ "cases": [
+  {
+   "id": "box-mid-plane",
+   "solid": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "origin": [
+    0,
+    0,
+    1
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "positive": {
+    "volume": 4,
+    "area": 16
+   },
+   "negative": {
+    "volume": 4,
+    "area": 16
+   },
+   "section": {
+    "faces": 1,
+    "area": 4
+   }
+  },
+  {
+   "id": "box-oblique-hexagon",
+   "solid": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "origin": [
+    1,
+    1,
+    1
+   ],
+   "normal": [
+    1,
+    1,
+    1
+   ],
+   "positive": {
+    "volume": 4,
+    "area": 17.196152422706632
+   },
+   "negative": {
+    "volume": 4,
+    "area": 17.196152422706632
+   },
+   "section": {
+    "faces": 1,
+    "area": 5.196152422706632
+   }
+  },
+  {
+   "id": "l-prism-non-convex",
+   "solid": {
+    "kind": "prism",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    "height": 2
+   },
+   "origin": [
+    2,
+    0,
+    0
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "positive": {
+    "volume": 2,
+    "area": 10
+   },
+   "negative": {
+    "volume": 8,
+    "area": 28
+   },
+   "section": {
+    "faces": 1,
+    "area": 2
+   }
+  },
+  {
+   "id": "u-prism-two-regions",
+   "solid": {
+    "kind": "prism",
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    "height": 1
+   },
+   "origin": [
+    0,
+    2,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "positive": {
+    "volume": 2,
+    "area": 12
+   },
+   "negative": {
+    "volume": 5,
+    "area": 22
+   },
+   "section": {
+    "faces": 2,
+    "area": 2
+   }
+  },
+  {
+   "id": "cylinder-across-axis",
+   "solid": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2
+   },
+   "origin": [
+    0,
+    0,
+    0.5
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "positive": {
+    "volume": 4.71238898038469,
+    "area": 15.707963267948966
+   },
+   "negative": {
+    "volume": 1.5707963267948966,
+    "area": 9.42477796076938
+   },
+   "section": {
+    "faces": 1,
+    "area": 3.141592653589793
+   }
+  },
+  {
+   "id": "sphere-cap",
+   "solid": {
+    "kind": "sphere",
+    "radius": 1
+   },
+   "origin": [
+    0,
+    0,
+    0.5
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "positive": {
+    "volume": 0.6544984694978736,
+    "area": 5.497787143782138
+   },
+   "negative": {
+    "volume": 3.534291735288517,
+    "area": 11.780972450961723
+   },
+   "section": {
+    "faces": 1,
+    "area": 2.356194490192345
+   }
+  },
+  {
+   "id": "box-face-plane",
+   "solid": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "origin": [
+    0,
+    0,
+    2
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "positive": null,
+   "negative": {
+    "volume": 8,
+    "area": 24
+   },
+   "section": {
+    "faces": 1,
+    "area": 4
+   }
+  },
+  {
+   "id": "box-plane-misses",
+   "solid": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ]
+   },
+   "origin": [
+    0,
+    0,
+    5
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "positive": null,
+   "negative": {
+    "volume": 8,
+    "area": 24
+   },
+   "section": {
+    "faces": 0,
+    "area": 0
+   }
+  }
+ ]
+}

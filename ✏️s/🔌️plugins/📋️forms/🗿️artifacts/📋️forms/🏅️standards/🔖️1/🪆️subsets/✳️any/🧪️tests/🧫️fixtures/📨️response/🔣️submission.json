@@ -147,7 +147,8 @@
         "errors": [
           {
             "questionId": "length",
-            "code": "step"
+            "code": "step",
+            "bound": 2
           }
         ]
       }

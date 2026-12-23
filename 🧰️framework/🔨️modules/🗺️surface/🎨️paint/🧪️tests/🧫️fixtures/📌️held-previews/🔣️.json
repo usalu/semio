@@ -1,0 +1,1142 @@
+{
+ "sequence": {
+  "layer": "ink",
+  "strokes": 20,
+  "lag": 3
+ },
+ "ledger": [
+  {
+   "name": "before presses a preview goes when its layer shows other pixels",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": null
+       }
+      }
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d0"
+       }
+      }
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d1"
+       }
+      }
+     },
+     "ends": [
+      "a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an empty presses member already counts",
+   "steps": [
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d0",
+        "shown": "d0"
+       }
+      },
+      "presses": {}
+     },
+     "ends": []
+    },
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d9",
+        "shown": "d9"
+       }
+      },
+      "presses": {}
+     },
+     "ends": []
+    }
+   ]
+  },
+  {
+   "name": "applied waits for the named picture",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d0"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": null
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d1"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a superseded picture that contains the press is as good",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d0"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": []
+    },
+    {
+     "add": {
+      "press": "b",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d2",
+        "shown": "d0"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a",
+         "b"
+        ]
+       }
+      }
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d2",
+        "shown": "d1"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a",
+         "b"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "a"
+     ]
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d2",
+        "shown": "d2"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a",
+         "b"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "refused and withdrawn end the right preview",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "add": {
+      "press": "b",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "add": {
+      "press": "c",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d0",
+        "shown": "d0"
+       }
+      },
+      "presses": {
+       "ink": {
+        "refused": [
+         "b"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "b"
+     ]
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d0"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ],
+        "withdrawn": [
+         "c"
+        ],
+        "refused": [
+         "b"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "c"
+     ]
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d1"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "another person's picture ends nothing",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "peer",
+        "shown": "peer"
+       }
+      },
+      "presses": {}
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "peer2",
+        "shown": "peer2"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "someone"
+        ]
+       }
+      }
+     },
+     "ends": []
+    }
+   ]
+  },
+  {
+   "name": "two layers end on their own",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "add": {
+      "press": "p",
+      "layer": "paper",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d0",
+        "shown": "d0"
+       },
+       "paper/pixels": {
+        "named": "q1",
+        "shown": "q1"
+       }
+      },
+      "presses": {
+       "paper": {
+        "applied": [
+         "p"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "p"
+     ]
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d1"
+       },
+       "paper/pixels": {
+        "named": "q1",
+        "shown": "q1"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a press older than the oldest remembered one is contained",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "add": {
+      "press": "b",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d1"
+       }
+      },
+      "presses": {
+       "ink": {
+        "applied": [
+         "b"
+        ],
+        "oldest": "b"
+       }
+      }
+     },
+     "ends": [
+      "a",
+      "b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an unknown oldest press says nothing",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {
+       "ink/pixels": {
+        "named": "d1",
+        "shown": "d1"
+       }
+      },
+      "presses": {
+       "ink": {
+        "oldest": "gone"
+       }
+      }
+     },
+     "ends": []
+    }
+   ]
+  },
+  {
+   "name": "a layer without a picture keeps the preview until contained",
+   "steps": [
+    {
+     "add": {
+      "press": "a",
+      "layer": "ink",
+      "target": "pixels",
+      "seen": "d0"
+     }
+    },
+    {
+     "publication": {
+      "pictures": {},
+      "presses": {}
+     },
+     "ends": []
+    },
+    {
+     "publication": {
+      "pictures": {},
+      "presses": {
+       "ink": {
+        "applied": [
+         "a"
+        ]
+       }
+      }
+     },
+     "ends": [
+      "a"
+     ]
+    }
+   ]
+  }
+ ],
+ "composite": {
+  "size": [
+   8,
+   4
+  ],
+  "base": [
+   200,
+   100,
+   50,
+   255
+  ],
+  "strokes": [
+   {
+    "press": "s1",
+    "rect": [
+     0,
+     0,
+     5,
+     3
+    ],
+    "rgba": [
+     10,
+     20,
+     250,
+     128
+    ],
+    "blend": "over"
+   },
+   {
+    "press": "s2",
+    "rect": [
+     2,
+     1,
+     7,
+     4
+    ],
+    "rgba": [
+     240,
+     10,
+     10,
+     128
+    ],
+    "blend": "over"
+   },
+   {
+    "press": "s3",
+    "rect": [
+     4,
+     0,
+     8,
+     2
+    ],
+    "rgba": [
+     0,
+     0,
+     0,
+     128
+    ],
+    "blend": "erase"
+   }
+  ],
+  "views": [
+   {
+    "contains": [],
+    "rgba": [
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     127,
+     200,
+     100,
+     50,
+     127,
+     200,
+     100,
+     50,
+     127,
+     200,
+     100,
+     50,
+     127,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     127,
+     220,
+     55,
+     30,
+     127,
+     220,
+     55,
+     30,
+     127,
+     200,
+     100,
+     50,
+     127,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     200,
+     100,
+     50,
+     255,
+     200,
+     100,
+     50,
+     255,
+     200,
+     100,
+     50,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     200,
+     100,
+     50,
+     255
+    ]
+   },
+   {
+    "contains": [
+     "s1"
+    ],
+    "rgba": [
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     127,
+     200,
+     100,
+     50,
+     127,
+     200,
+     100,
+     50,
+     127,
+     200,
+     100,
+     50,
+     127,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     127,
+     220,
+     55,
+     30,
+     127,
+     220,
+     55,
+     30,
+     127,
+     200,
+     100,
+     50,
+     127,
+     105,
+     60,
+     150,
+     255,
+     105,
+     60,
+     150,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     255,
+     173,
+     35,
+     80,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     200,
+     100,
+     50,
+     255,
+     200,
+     100,
+     50,
+     255,
+     200,
+     100,
+     50,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     220,
+     55,
+     30,
+     255,
+     200,
+     100,
+     50,
+     255
+    ]
+   }
+  ],
+  "refused": {
+   "press": "s2",
+   "rgba": [
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    127,
+    200,
+    100,
+    50,
+    127,
+    200,
+    100,
+    50,
+    127,
+    200,
+    100,
+    50,
+    127,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    127,
+    200,
+    100,
+    50,
+    127,
+    200,
+    100,
+    50,
+    127,
+    200,
+    100,
+    50,
+    127,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    105,
+    60,
+    150,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255,
+    200,
+    100,
+    50,
+    255
+   ]
+  }
+ },
+ "host": {
+  "size": 64,
+  "screen": 100,
+  "brush": {
+   "size": 6,
+   "opacity": 0.5
+  },
+  "base": [
+   180,
+   180,
+   180,
+   255
+  ],
+  "strokes": [
+   [
+    24,
+    24
+   ],
+   [
+    33,
+    25
+   ],
+   [
+    42,
+    24
+   ],
+   [
+    51,
+    25
+   ],
+   [
+    60,
+    24
+   ],
+   [
+    24,
+    36
+   ],
+   [
+    33,
+    35
+   ],
+   [
+    42,
+    36
+   ],
+   [
+    51,
+    35
+   ],
+   [
+    60,
+    36
+   ],
+   [
+    24,
+    46
+   ],
+   [
+    33,
+    47
+   ],
+   [
+    42,
+    46
+   ],
+   [
+    51,
+    47
+   ],
+   [
+    60,
+    46
+   ],
+   [
+    24,
+    58
+   ],
+   [
+    33,
+    57
+   ],
+   [
+    42,
+    58
+   ],
+   [
+    51,
+    57
+   ],
+   [
+    60,
+    58
+   ]
+  ]
+ },
+ "lost": [{"name": "a failed stroke is sent once more under its press", "steps": [{"paint": 0}, {"publication": {"session": "g1", "failed": [0]}, "held": [0], "resent": [0], "lost": 0}, {"publication": {"session": "g1", "failed": [0], "withdrawn": []}, "held": [0], "resent": [], "lost": 0}]}, {"name": "a stroke that fails again is refused and counted as lost", "steps": [{"paint": 0}, {"publication": {"session": "g1", "failed": [0]}, "held": [0], "resent": [0], "lost": 0}, {"publication": {"session": "g1", "refused": [0]}, "held": [], "resent": [], "lost": 1}]}, {"name": "a plain refusal is the guest's to tell", "steps": [{"paint": 0}, {"publication": {"session": "g1", "refused": [0]}, "held": [], "resent": [], "lost": 0}]}, {"name": "a failed stroke is not sent again with another brush", "steps": [{"paint": 0}, {"brush": 9}, {"publication": {"session": "g1", "failed": [0]}, "held": [], "resent": [], "lost": 1}]}, {"name": "a new guest session ends every preview and loses those not contained", "steps": [{"paint": 0}, {"paint": 2}, {"publication": {"session": "g1", "applied": [0]}, "held": [0, 2], "resent": [], "lost": 0}, {"publication": {"session": "g2"}, "held": [], "resent": [], "lost": 1}]},
+  {"name": "a turned down dispatch is sent once more", "steps": [{"paint": 0}, {"reject": 0, "held": [0], "resent": [0], "lost": 0}]},
+  {"name": "a second dispatch turned down too loses the stroke", "steps": [{"paint": 0}, {"reject": 0, "held": [0], "resent": [0], "lost": 0}, {"reject": 0, "held": [], "resent": [], "lost": 1}]}
+ ]
+}

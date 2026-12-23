@@ -143,11 +143,13 @@ pub enum ToolRunLabel {
     ConflictStep,
     TraceTruncatedStep,
     ProvisionalCapStep,
+    TurnRefusedStep,
     ProgressValueText,
+    SavingValueText,
 }
 
 impl ToolRunLabel {
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 25] = [
         Self::StateStarting,
         Self::StateRunning,
         Self::StatePaused,
@@ -170,7 +172,9 @@ impl ToolRunLabel {
         Self::ConflictStep,
         Self::TraceTruncatedStep,
         Self::ProvisionalCapStep,
+        Self::TurnRefusedStep,
         Self::ProgressValueText,
+        Self::SavingValueText,
     ];
 
     /// 🔑️ `(key, en, de)` row of this label.
@@ -198,7 +202,9 @@ impl ToolRunLabel {
             Self::ConflictStep => ("conflictStep", "{0} provisional changes conflict with the current artifact", "{0} vorläufige Änderungen stehen im Konflikt mit dem aktuellen Artefakt"),
             Self::TraceTruncatedStep => ("traceTruncatedStep", "Oldest {0} rejected attempts are no longer shown", "Die ältesten {0} verworfenen Versuche werden nicht mehr angezeigt"),
             Self::ProvisionalCapStep => ("provisionalCapStep", "Provisional change limit of {0} reached, run completed", "Grenze von {0} vorläufigen Änderungen erreicht, Lauf abgeschlossen"),
+            Self::TurnRefusedStep => ("turnRefusedStep", "Stopped: a step needs more than the program can do at once", "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann"),
             Self::ProgressValueText => ("progressValueText", "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)", "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)"),
+            Self::SavingValueText => ("savingValueText", "Saving … {pct} %", "Wird gespeichert … {pct} %"),
         }
     }
 
@@ -231,14 +237,36 @@ impl ToolRunLabel {
             TOOL_RUN_REASON_CONFLICT => Some(Self::ConflictStep),
             TOOL_RUN_REASON_TRACE_TRUNCATED => Some(Self::TraceTruncatedStep),
             TOOL_RUN_REASON_PROVISIONAL_CAP => Some(Self::ProvisionalCapStep),
+            TOOL_RUN_REASON_TURN_REFUSED => Some(Self::TurnRefusedStep),
             _ => None,
         }
     }
 }
 
-/// 🔣️ Single-pass `{name}` substitution; unknown or unterminated placeholders stay literal.
+/// 🔣️ Single-pass `{name}` substitution; unknown or unterminated placeholders stay literal. A `[…]` part holding a placeholder
+/// is shown without its brackets when every value in it is known and is left out otherwise, so one template also names a row
+/// that has no arguments.
 pub fn tool_run_format(template: &str, value: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some((open, length)) = rest.find('[').and_then(|open| rest[open + 1..].find(']').map(|length| (open, length))) {
+        tool_run_substitute(&mut out, &rest[..open], &value);
+        let part = &rest[open + 1..open + 1 + length];
+        let mut filled = String::with_capacity(part.len());
+        if !part.contains('{') {
+            out.push_str(&rest[open..open + length + 2]);
+        } else if tool_run_substitute(&mut filled, part, &value) {
+            out.push_str(&filled);
+        }
+        rest = &rest[open + length + 2..];
+    }
+    tool_run_substitute(&mut out, rest, &value);
+    out
+}
+
+/// 🧩️ Appends `template` with its known placeholders filled; `false` when one stayed literal.
+fn tool_run_substitute(out: &mut String, template: &str, value: &impl Fn(&str) -> Option<String>) -> bool {
+    let mut complete = true;
     let mut rest = template;
     while let Some(open) = rest.find('{') {
         out.push_str(&rest[..open]);
@@ -251,10 +279,11 @@ pub fn tool_run_format(template: &str, value: impl Fn(&str) -> Option<String>) -
             None => {
                 out.push('{');
                 rest = after;
+                complete = false;
             }
         }
     }
     out.push_str(rest);
-    out
+    complete
 }
 //#endregion 🔖️Labels

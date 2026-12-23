@@ -1,8 +1,9 @@
 /** 🔀️ Binary backbone message: the ordinal-tagged binary message codec and the document backbone message parsers. */
 
 import type { ExactWireMutationEnvelope } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
-import { decodeDocumentBackboneEnvelopeBatchExact, writeVarintU64 } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
-import { PACK_TAG_LIST, PACK_TAG_STR, PACK_TAG_STR_INLINE, packBuildSymbols, packEncodeString, packPushBytes, packReadVarintBigInt } from "../../🎁️packs/🟦️.ts";
+import { decodeDocumentBackboneEnvelopeBatchExact, decodeLocalDocumentBackboneBatch } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+import { PACK_TAG_LIST, PACK_TAG_STR, PACK_TAG_STR_INLINE, packBuildSymbols, packEncodeString, packReadVarintBigInt } from "../../🎁️packs/🟦️.ts";
+import { encodeSized, matchesEncoding, type ByteSink } from "../../📡️replication/🚪️io/💾️binary/🟦️.ts";
 import { BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
 
 import { atomicBackbonePart } from "../../📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
@@ -19,8 +20,8 @@ export type BinaryBackboneMessage =
 /** 🏷️ The Rust `BackboneMessage` variant ordinal of each kind. */
 const BACKBONE_MESSAGE_ORDINALS = { genesis: 0, mutations: 1, ack: 2, member: 3, retract: 4 } as const;
 
-/** 📤️ Canonical Store OpBinary: version, variant, symbol table and exact record fields. */
-export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Array {
+/** 🚶️ The admitted fields of one message as its canonical byte walk, and the byte bound of its kind. */
+function backboneMessageWalk(message: BinaryBackboneMessage): Readonly<{ walk: (out: ByteSink) => void; admit: (length: number) => void }> {
   const maximum = message.kind === "genesis" ? BACKBONE_GENESIS_MAXIMUM_BYTES : BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES;
   const encoder = new TextEncoder();
   const checkedBytes = (value: Uint8Array) => {
@@ -40,46 +41,66 @@ export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Arra
   else throw new Error("backbone message: unknown kind");
   const symbols = strings !== null ? packBuildSymbols(strings) : [];
   const symbolIndex = new Map(symbols.map((value, index) => [value, index] as const));
-  const out: number[] = [1, BACKBONE_MESSAGE_ORDINALS[message.kind]];
-  const bounded = () => { if (out.length > maximum) throw new Error("backbone message: byte limit"); };
-  writeVarintU64(out, symbols.length);
-  for (const symbol of symbols) {
-    const bytes = encoder.encode(symbol);
-    writeVarintU64(out, bytes.length);
-    packPushBytes(out, bytes);
-    bounded();
-  }
-  writeVarintU64(out, message.kind === "member" ? 4 : 1);
-  const byteField = (id: number, bytes: Uint8Array) => {
-    writeVarintU64(out, id);
-    out.push(0x08);
-    writeVarintU64(out, bytes.length);
-    packPushBytes(out, bytes);
-    bounded();
+  const string = (out: ByteSink, value: string): void => {
+    const scratch: number[] = [];
+    packEncodeString(value, symbolIndex, scratch);
+    out.bytes(Uint8Array.from(scratch));
   };
-  if (message.kind === "genesis") {
-    byteField(0, message.pack);
-  } else if (message.kind === "mutations") {
-    byteField(0, message.envelopes);
-  } else if (message.kind === "member") {
-    for (const [id, value] of [message.owner, message.slot, message.childId].entries()) {
-      writeVarintU64(out, id);
-      packEncodeString(value, symbolIndex, out);
-      bounded();
+  const walk = (out: ByteSink): void => {
+    out.byte(1);
+    out.byte(BACKBONE_MESSAGE_ORDINALS[message.kind]);
+    out.varint(symbols.length);
+    for (const symbol of symbols) {
+      const bytes = encoder.encode(symbol);
+      out.varint(bytes.length);
+      out.bytes(bytes);
     }
-    byteField(3, message.envelopes);
-  } else {
-    out.push(0, PACK_TAG_LIST);
-    writeVarintU64(out, ids!.length);
-    for (const value of ids!) { packEncodeString(value, symbolIndex, out); bounded(); }
-  }
-  bounded();
-  return new Uint8Array(out);
+    out.varint(message.kind === "member" ? 4 : 1);
+    const byteField = (id: number, bytes: Uint8Array): void => {
+      out.varint(id);
+      out.byte(0x08);
+      out.varint(bytes.length);
+      out.bytes(bytes);
+    };
+    if (message.kind === "genesis") {
+      byteField(0, message.pack);
+    } else if (message.kind === "mutations") {
+      byteField(0, message.envelopes);
+    } else if (message.kind === "member") {
+      for (const [id, value] of [message.owner, message.slot, message.childId].entries()) {
+        out.varint(id);
+        string(out, value);
+      }
+      byteField(3, message.envelopes);
+    } else {
+      out.byte(0);
+      out.byte(PACK_TAG_LIST);
+      out.varint(ids!.length);
+      for (const value of ids!) string(out, value);
+    }
+  };
+  const admit = (length: number): void => {
+    if (length > maximum) throw new Error("backbone message: byte limit");
+  };
+  return { walk, admit };
+}
+
+/** 📤️ Canonical Store OpBinary: version, variant, symbol table and exact record fields. */
+export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Array {
+  const { walk, admit } = backboneMessageWalk(message);
+  return encodeSized(walk, admit);
 }
 
 /** 📥️ Bounded exact record decoding, with canonical bytes checked before admission. */
 export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage {
-  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > BACKBONE_GENESIS_MAXIMUM_BYTES) throw new Error("backbone message: byte limit");
+  const message = borrowBackboneMessage(bytes);
+  if (message.kind === "genesis") return { ...message, pack: message.pack.slice() };
+  return message.kind === "mutations" || message.kind === "member" ? { ...message, envelopes: message.envelopes.slice() } : message;
+}
+
+/** 🫳️ The decoded message with its byte fields still views into `bytes`, for a caller that does not keep them. */
+function borrowBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage {
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > Math.max(BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES)) throw new Error("backbone message: byte limit");
   if (bytes[0] !== 1) throw new Error("backbone message: invalid format");
   const pos: [number] = [1];
   const natural = (maximum: number) => {
@@ -89,6 +110,7 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
     return Number(value);
   };
   const tag = natural(BACKBONE_MESSAGE_ORDINALS.retract);
+  if (tag === 0 && bytes.length > BACKBONE_GENESIS_MAXIMUM_BYTES) throw new Error("backbone message: byte limit");
   if (tag !== 0 && bytes.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone message: hot byte limit");
   const take = (length: number) => {
     if (length > bytes.length - pos[0]) throw new Error("backbone message: truncated bytes");
@@ -107,7 +129,7 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
   const byteField = (id: number) => {
     if (natural(3) !== id) throw new Error("backbone message: field id");
     expectTag(0x08);
-    return take(natural(bytes.length - pos[0])).slice();
+    return take(natural(bytes.length - pos[0]));
   };
   let message: BinaryBackboneMessage;
   if (tag === 0) {
@@ -143,42 +165,43 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
     message = tag === BACKBONE_MESSAGE_ORDINALS.retract ? { kind: "retract", mutationIds: opIds } : { kind: "ack", opIds };
   }
   if (pos[0] !== bytes.length) throw new Error("backbone message: trailing bytes");
-  const canonical = encodeBackboneMessage(message);
-  if (canonical.length !== bytes.length || canonical.some((value, index) => value !== bytes[index])) throw new Error("backbone message: noncanonical record");
+  if (!matchesEncoding(backboneMessageWalk(message).walk, bytes)) throw new Error("backbone message: noncanonical record");
   return message;
 }
 
 export type DocumentBackboneMessage = Readonly<{ message: Uint8Array; envelopes: readonly ExactWireMutationEnvelope[] }>;
 
-/** 🪢 Admits one canonical hot mutation message and its exact bounded causal batch. */
+/** 🪢 Admits one canonical hot mutation message and its exact bounded causal batch. The admitted `message` is the caller's own
+ * array, held once; the envelopes own their payloads. */
 export function parseDocumentBackboneMessage(message: Uint8Array): DocumentBackboneMessage {
   if (!(message instanceof Uint8Array) || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("document backbone: hot byte limit");
-  const parsed = decodeBackboneMessage(message);
+  const parsed = borrowBackboneMessage(message);
   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
   const envelopes = decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes);
-  return { message: message.slice(), envelopes };
+  return { message, envelopes };
 }
 
 export type DocumentBackboneTransportMessage =
   | (DocumentBackboneMessage & Readonly<{ kind: "batch" }>)
   | Readonly<{ kind: "atomic-part"; message: Uint8Array; part: Uint8Array }>;
 
-/** 🧵️ Checks the original outer envelope and selects atomic custody before ordinary batch decoding. */
+/** 🧵️ Checks the original outer envelope and selects atomic custody before ordinary batch decoding. This is the port between
+ * a program and its own device, so it admits operations too large to be shared. */
 export function parseDocumentBackboneTransportMessage(message: Uint8Array): DocumentBackboneTransportMessage {
-  const parsed = decodeBackboneMessage(message);
+  const parsed = borrowBackboneMessage(message);
   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
   if (atomicBackbonePart(parsed.envelopes) !== undefined) {
-    return { kind: "atomic-part", message: message.slice(), part: parsed.envelopes };
+    return { kind: "atomic-part", message, part: parsed.envelopes.slice() };
   }
-  return { kind: "batch", message: message.slice(), envelopes: decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes) };
+  return { kind: "batch", message, envelopes: decodeLocalDocumentBackboneBatch(parsed.envelopes) };
 }
 
 /** 🔙️ Admits one canonical hot message an actor hands its store: a mutation batch, exactly as
  * {@link parseDocumentBackboneMessage} admits it, or the retraction of history transitions the hub refused. */
 export function parseInboundDocumentBackboneMessage(message: Uint8Array): Uint8Array {
   if (!(message instanceof Uint8Array) || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("document backbone: hot byte limit");
-  if (decodeBackboneMessage(message).kind === "retract") return message.slice();
-  return parseDocumentBackboneTransportMessage(message).message;
+  if (borrowBackboneMessage(message).kind !== "retract") parseDocumentBackboneTransportMessage(message);
+  return message.slice();
 }
 //#endregion 🔀️BackboneMessage
 //#endregion 🔖️Backbone

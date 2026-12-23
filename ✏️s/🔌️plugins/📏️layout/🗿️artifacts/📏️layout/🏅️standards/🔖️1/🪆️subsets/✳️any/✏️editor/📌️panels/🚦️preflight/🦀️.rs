@@ -13,6 +13,9 @@
 use crate::terminology::preflight_msg;
 use crate::terminology::LayoutLabels;
 use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_value_map, ui_value_text};
+use semio_s_artifact_layout_layout_engine::scene::cards as scene_cards;
+use scene_cards::host::{self as cards_host, contract::{CardProgress, CardSeverity}, CardStatus};
+use scene_cards::{CardLinks, DisplayCard};
 use semio_s_artifact_layout_layout_model::Frame;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::tree_item_desc;
@@ -127,17 +130,34 @@ fn link_issues(issues: &mut Vec<PreflightIssue>, link: Option<&semio_s_artifact_
     issues.push(frame_issue(severity, code, preflight_msg(template, &[frame_id]), frame_id, page_id));
 }
 
-/// 🧾️ What the card's own job found, once any surface has finished drawing it.
-fn job_issues(issues: &mut Vec<PreflightIssue>, doc: &LayoutSnapshot, frame: &Frame, page_id: &str, labels: &LayoutLabels) {
-    use semio_s_artifact_layout_layout_engine::scene::cards::{host, host::contract::CardSeverity, DisplayCard};
+/// 🎟️ Card job turns one preflight run spends; unfinished cards are listed as being checked and the panel is rendered again.
+const CARD_PREFLIGHT_TURNS: usize = 16;
+
+/// 🧾️ What the card's own job finds, running it a bounded number of turns when no surface has finished it yet.
+fn job_issues(issues: &mut Vec<PreflightIssue>, links: &CardLinks<'_>, frame: &Frame, page_id: &str, labels: &LayoutLabels, turns: &mut usize) {
     let Frame::Card { id, bounds, card_kind, content, link_id, .. } = frame else { return };
-    let card = DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref());
-    let Some(finished) = host::shared(|host| host.peek(&card.kind, &card.content, card.asset_hash, [bounds.width, bounds.height])) else { return };
-    for issue in &finished.issues {
-        let severity = if issue.severity == CardSeverity::Error { "error" } else { "warning" };
-        let finding = if labels.language.as_str() == "de" { &issue.de } else { &issue.en };
-        let message = preflight_msg(labels.preflight_card_issue, &[id, finding]);
-        issues.push(frame_issue(severity, issue.code, message, id, page_id));
+    let card = DisplayCard::linked(links, id, bounds, card_kind, content, link_id.as_deref());
+    let findings = || cards_host::shared(|host| host.findings(&card.kind, &card.content, card.asset_hash, [bounds.width, bounds.height]));
+    let mut found = findings();
+    let mut progress = Default::default();
+    while found.is_none() && *turns > 0 {
+        *turns -= 1;
+        progress = match scene_cards::advance(&card).status {
+            CardStatus::Stale(progress) | CardStatus::Partial(progress) | CardStatus::Pending(progress) => progress,
+            CardStatus::Ready | CardStatus::Refused => progress,
+        };
+        found = findings();
+    }
+    let german = labels.language.as_str() == "de";
+    let mut push = |severity: &str, code: &str, finding: &str| issues.push(frame_issue(severity, code, preflight_msg(labels.preflight_card_issue, &[id, finding]), id, page_id));
+    let Some(found) = found else {
+        scene_cards::request_refresh();
+        let CardProgress { done, total } = progress;
+        let finding = if german { format!("Wird noch geprüft ({done} von {total})") } else { format!("Still being checked ({done} of {total})") };
+        return push("info", "card.checking", &finding);
+    };
+    for issue in &found {
+        push(if issue.severity == CardSeverity::Error { "error" } else { "warning" }, issue.code, if german { &issue.de } else { &issue.en });
     }
 }
 
@@ -155,7 +175,10 @@ fn invalid_field(descriptor: &cards::CardDescriptor, content: &str) -> Option<St
 /// panel's tree and the export package's zip manifest.
 pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<PreflightIssue> {
     let index = PreflightIndex::new(doc);
+    let links = CardLinks::new(doc);
+    let mut turns = CARD_PREFLIGHT_TURNS;
     let mut issues = Vec::new();
+    scene_cards::begin_pass();
     for page in &doc.pages {
         let resolved = semio_s_artifact_layout_layout_model::resolve_page(doc, page);
         for entry in resolved {
@@ -194,8 +217,8 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
                     if !card.descriptor.media.is_empty() {
                         link_issues(&mut issues, link, frame.id(), &page.id, labels);
                     }
-                    if issues.len() == reported {
-                        job_issues(&mut issues, doc, frame, &page.id, labels);
+                    if issues[reported..].iter().all(|issue| issue.severity != "error") {
+                        job_issues(&mut issues, &links, frame, &page.id, labels, &mut turns);
                     }
                 }
                 Frame::Text { story_id, thread_next, .. } => {

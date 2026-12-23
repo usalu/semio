@@ -14,7 +14,7 @@ macro_rules! turn {
 
 #[path = "🔣️wire/🦀️.rs"]
 mod wire;
-pub use wire::{decode_rectangle_projection, encode_rectangle_projection, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
+pub use wire::{decode_rectangle_projection, encode_rectangle_projection, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY};
 pub(in crate::store_and_geometry) use wire::rectangle_view;
 use wire::{portable_fill, portable_stroke};
 

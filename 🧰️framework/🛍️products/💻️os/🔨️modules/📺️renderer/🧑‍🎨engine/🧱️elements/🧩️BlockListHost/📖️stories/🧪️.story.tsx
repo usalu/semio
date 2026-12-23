@@ -1,8 +1,8 @@
 // #region 🧲️Header
 // 💻️ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧩️BlockListHost/📖️stories/🧪️.story.tsx
 // Specs: Host the framework renderer's `🧩️BlockListHost` with zero WASM engine — the Blockly-like step/block
-// editor is pure `dnd-kit` + declarative JSON, so a story-local reducer round-trips `addStep`/`removeStep`/
-// `moveStep`/`addBlock`/`removeBlock`/`moveBlock` for real.
+// editor draws one declarative scene, so a story-local reducer round-trips `addStep`/`removeStep`/
+// `moveStep`/`addBlock`/`removeBlock`/`moveBlock`/`renameStep`/`renameBlock` for real.
 // Summary: `reduceStoryBlockListAction` mirrors `🧩️BlockListHost`'s dispatched actions (`framework/os/renderer/js/react/index.tsx`).
 // Clicking a palette entry's `addBlock` carries the exact current `stepId` resolved by the host.
 // 2026 Ueli Saluz <ueli@semio-tech.com>
@@ -72,6 +72,10 @@ function reduceStoryBlockListAction(state: StoryBlockListState, descriptor: Acti
       const block: StoryBlock = { id: `block-${blockCounter}`, label: storyPaletteLabel(state.palette, kind), kind };
       return { ...state, blockCounter, steps: state.steps.map((step) => (step.id === targetStepId ? { ...step, blocks: [...step.blocks, block] } : step)) };
     }
+    case "renameStep":
+      return { ...state, steps: state.steps.map((step) => (step.id === args.stepId ? { ...step, title: String(args.title) } : step)) };
+    case "renameBlock":
+      return { ...state, steps: state.steps.map((step) => ({ ...step, blocks: step.blocks.map((block) => (block.id === args.blockId ? { ...block, label: String(args.title) } : block)) })) };
     case "removeBlock": {
       const stepId = String(args.stepId ?? "");
       const blockId = String(args.blockId ?? "");
@@ -117,7 +121,7 @@ function BlockListStoryHost({ initialSteps }: { readonly initialSteps: readonly 
     setState((current) => reduceStoryBlockListAction(current, descriptor));
   }, []);
 
-  const scene: BlockListScene = useMemo(() => ({ steps: state.steps, palette: state.palette }), [state]);
+  const scene: BlockListScene = useMemo(() => ({ steps: state.steps, palette: state.palette, commands: ["renameStep", "renameBlock"] }), [state]);
   const node: UiComponentSceneNode = useMemo(() => ({ type: "componentScene", surfaceId: "block-list.story.overview", controllerId: STORY_BLOCK_LIST_CONTROLLER_ID, componentKind: "block-list", blockList: scene }), [scene]);
   const debug = useMemo(() => JSON.stringify({ steps: state.steps.map((step) => ({ id: step.id, blocks: step.blocks.map((block) => block.id) })) }), [state]);
 

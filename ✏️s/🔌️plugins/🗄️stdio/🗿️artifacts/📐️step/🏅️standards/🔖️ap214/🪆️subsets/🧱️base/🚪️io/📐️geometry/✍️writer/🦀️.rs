@@ -7,6 +7,12 @@ pub(super) struct ProductIds {
     pub(super) definition: u64,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct ApplicationIds {
+    application: u64,
+    mechanical: u64,
+}
+
 pub(super) struct StepWriteContext {
     pub(super) next: u64,
     pub(super) entities: String,
@@ -70,15 +76,20 @@ impl StepWriteContext {
         ctx
     }
 
-    pub(super) fn write_product_structure(&mut self) -> ProductIds {
+    pub(super) fn write_application(&mut self) -> ApplicationIds {
         let app_context = self.next_id();
         self.write_entity(app_context, "APPLICATION_CONTEXT", "'configuration controlled 3D design of mechanical parts and assemblies')");
         let mech_context = self.next_id();
         self.write_entity(mech_context, "MECHANICAL_CONTEXT", &format!("'', #{app_context}, 'mechanical')"));
         let protocol_def = self.next_id();
         self.write_entity(protocol_def, "APPLICATION_PROTOCOL_DEFINITION", &format!("'international standard', 'config_control_design', 1994, #{app_context})"));
+        ApplicationIds { application: app_context, mechanical: mech_context }
+    }
+
+    /// 📦️ One product with its own definition inside the shared application context.
+    pub(super) fn write_product(&mut self, ApplicationIds { application: app_context, mechanical: mech_context }: ApplicationIds, name: &str) -> ProductIds {
         let product = self.next_id();
-        self.write_entity(product, "PRODUCT", &format!("'semio_solid', 'semio_solid', '', (#{mech_context}))"));
+        self.write_entity(product, "PRODUCT", &format!("'{name}', '{name}', '', (#{mech_context}))"));
         let formation = self.next_id();
         self.write_entity(formation, "PRODUCT_DEFINITION_FORMATION", &format!("'', '', #{product})"));
         let def_context = self.next_id();
@@ -86,6 +97,18 @@ impl StepWriteContext {
         let definition = self.next_id();
         self.write_entity(definition, "PRODUCT_DEFINITION", &format!("'design', '', #{formation}, #{def_context})"));
         ProductIds { definition }
+    }
+
+    /// 🧩️ The shape of one product: its definition shape and the representations of its items.
+    pub(super) fn write_shape(&mut self, product: ProductIds, context: u64, representations: &[(&str, u64)]) {
+        let shape = self.next_id();
+        self.write_entity(shape, "PRODUCT_DEFINITION_SHAPE", &format!("'','',#{})", product.definition));
+        for &(entity, item) in representations {
+            let representation = self.next_id();
+            self.write_entity(representation, entity, &format!("'semio export', (#{item}), #{context})"));
+            let definition = self.next_id();
+            self.write_entity(definition, "SHAPE_DEFINITION_REPRESENTATION", &format!("#{shape}, #{representation})"));
+        }
     }
 
     fn write_vertex(&mut self, body: &Body, vid: VertexId) -> Result<u64, StepError> {
@@ -164,18 +187,12 @@ impl StepWriteContext {
         id
     }
 
-    /// 🧵️ One `EDGE_BASED_WIREFRAME_MODEL` with a connected edge set per wire, keeping every edge's exact curve and trim.
-    pub(super) fn write_wireframe(&mut self, body: &Body, wires: &[Vec<EdgeId>]) -> Result<u64, StepError> {
-        let mut sets = Vec::with_capacity(wires.len());
-        for wire in wires {
-            let edges = wire.iter().map(|edge| self.write_edge_curve(body, *edge).map(|id| format!("#{id}"))).collect::<Result<Vec<_>, _>>()?;
-            let set = self.next_id();
-            self.write_entity(set, "CONNECTED_EDGE_SET", &format!("'', ({}))", edges.join(", ")));
-            sets.push(format!("#{set}"));
-        }
-        let model = self.next_id();
-        self.write_entity(model, "EDGE_BASED_WIREFRAME_MODEL", &format!("'', ({}))", sets.join(", ")));
-        Ok(model)
+    /// 🧵️ One connected edge set of a wire, keeping every edge's exact curve and trim.
+    fn write_wire_set(&mut self, body: &Body, wire: &[EdgeId]) -> Result<String, StepError> {
+        let edges = wire.iter().map(|edge| self.write_edge_curve(body, *edge).map(|id| format!("#{id}"))).collect::<Result<Vec<_>, _>>()?;
+        let set = self.next_id();
+        self.write_entity(set, "CONNECTED_EDGE_SET", &format!("'', ({}))", edges.join(", ")));
+        Ok(format!("#{set}"))
     }
 
     fn write_edge_loop(&mut self, body: &Body, loop_id: semio_framework_3d_brep_representation::arena::LoopId) -> Result<u64, StepError> {
@@ -292,37 +309,6 @@ impl StepWriteContext {
         Ok(advanced_face)
     }
 
-    fn write_shell(&mut self, body: &Body, shell_id: semio_framework_3d_brep_representation::arena::ShellId) -> Result<u64, StepError> {
-        let shell = body.shells.get(shell_id).ok_or(StepError::Syntax("missing shell".to_string()))?;
-        let mut face_step_ids = Vec::new();
-        for &face_id in &shell.faces {
-            face_step_ids.push(self.write_face(body, face_id)?);
-        }
-        let refs: Vec<String> = face_step_ids.iter().map(|id| format!("#{id}")).collect();
-        let closed_shell = self.next_id();
-        self.write_entity(closed_shell, "CLOSED_SHELL", &format!("'', ({}))", refs.join(", ")));
-        Ok(closed_shell)
-    }
-
-    pub(super) fn write_solid(&mut self, body: &Body, solid_id: SolidId) -> Result<u64, StepError> {
-        let solid = body.solids.get(solid_id).ok_or(StepError::Syntax("missing solid".to_string()))?;
-        let shell = self.write_shell(body, solid.outer)?;
-        let brep = self.next_id();
-        if solid.inners.is_empty() {
-            self.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{shell})"));
-            return Ok(brep);
-        }
-        let mut voids = Vec::new();
-        for &inner in &solid.inners {
-            let void_shell = self.write_shell(body, inner)?;
-            let oriented = self.next_id();
-            self.write_entity(oriented, "ORIENTED_CLOSED_SHELL", &format!("'', *, #{void_shell}, .T.)"));
-            voids.push(format!("#{oriented}"));
-        }
-        self.write_entity(brep, "BREP_WITH_VOIDS", &format!("'', #{shell}, ({}))", voids.join(", ")));
-        Ok(brep)
-    }
-
     pub(super) fn finish(self) -> String {
         let mut out = String::new();
         let _ = writeln!(out, "ISO-10303-21;");
@@ -336,6 +322,115 @@ impl StepWriteContext {
         let _ = writeln!(out, "ENDSEC;");
         let _ = writeln!(out, "END-ISO-10303-21;");
         out
+    }
+}
+
+/// 🪜️ A STEP document written one face, wire or closing record per turn.
+pub(super) struct StepTextWrite {
+    context: StepWriteContext,
+    solids: Vec<SolidId>,
+    wires: Vec<Vec<EdgeId>>,
+    length_prefix: &'static str,
+    head: Option<(u64, ApplicationIds, ProductIds)>,
+    solid: usize,
+    shell: usize,
+    faces: Vec<String>,
+    outer: u64,
+    brep: u64,
+    voids: Vec<String>,
+    breps: Vec<u64>,
+    sets: Vec<String>,
+    remaining: usize,
+}
+
+impl StepTextWrite {
+    /// 🕸️ Solids are written as advanced B-rep, wires beside them as an edge-based wireframe.
+    pub(super) fn new(solids: Vec<SolidId>, wires: Vec<Vec<EdgeId>>, length_prefix: &'static str) -> Self {
+        Self { context: StepWriteContext::new(), solids, wires, length_prefix, head: None, solid: 0, shell: 0, faces: Vec::new(), outer: 0, brep: 0, voids: Vec::new(), breps: Vec::new(), sets: Vec::new(), remaining: 1 }
+    }
+
+    /// 📈️ Turns still known to be ahead.
+    pub(super) fn remaining(&self) -> usize {
+        self.remaining
+    }
+
+    /// 👣️ Writes the next record group; answers the document once.
+    pub(super) fn step(&mut self, body: &Body) -> Result<Option<String>, StepError> {
+        let Some((representation_context, application, product)) = self.head.as_ref().map(|(context, application, product)| (*context, *application, product.definition)) else {
+            return self.open(body).map(|()| None);
+        };
+        self.remaining = self.remaining.saturating_sub(1).max(1);
+        if let Some(&solid_id) = self.solids.get(self.solid) {
+            let solid = body.solids.get(solid_id).ok_or(StepError::Syntax("missing solid".to_string()))?;
+            let shell_id = if self.shell == 0 { solid.outer } else { solid.inners[self.shell - 1] };
+            let shell = body.shells.get(shell_id).ok_or(StepError::Syntax("missing shell".to_string()))?;
+            if let Some(&face) = shell.faces.get(self.faces.len()) {
+                let face = self.context.write_face(body, face)?;
+                self.faces.push(format!("#{face}"));
+                return Ok(None);
+            }
+            let closed = self.context.next_id();
+            self.context.write_entity(closed, "CLOSED_SHELL", &format!("'', ({}))", std::mem::take(&mut self.faces).join(", ")));
+            if self.shell == 0 {
+                self.outer = closed;
+                self.brep = self.context.next_id();
+            } else {
+                let oriented = self.context.next_id();
+                self.context.write_entity(oriented, "ORIENTED_CLOSED_SHELL", &format!("'', *, #{closed}, .T.)"));
+                self.voids.push(format!("#{oriented}"));
+            }
+            if self.shell < solid.inners.len() {
+                self.shell += 1;
+                return Ok(None);
+            }
+            let brep = self.brep;
+            if self.voids.is_empty() {
+                self.context.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{})", self.outer));
+            } else {
+                self.context.write_entity(brep, "BREP_WITH_VOIDS", &format!("'', #{}, ({}))", self.outer, std::mem::take(&mut self.voids).join(", ")));
+            }
+            self.breps.push(brep);
+            self.shell = 0;
+            self.solid += 1;
+            return Ok(None);
+        }
+        if let Some(wire) = self.wires.get(self.sets.len()) {
+            let set = self.context.write_wire_set(body, wire)?;
+            self.sets.push(set);
+            return Ok(None);
+        }
+        Ok(Some(self.close(representation_context, application, ProductIds { definition: product })))
+    }
+
+    fn open(&mut self, body: &Body) -> Result<(), StepError> {
+        if self.solids.is_empty() && self.wires.is_empty() {
+            return Err(StepError::Syntax("no shapes to export".to_string()));
+        }
+        let representation_context = self.context.write_geometric_context(self.length_prefix);
+        let application = self.context.write_application();
+        let product = self.context.write_product(application, "semio_solid");
+        self.head = Some((representation_context, application, product));
+        let shells = self.solids.iter().filter_map(|id| body.solids.get(*id)).flat_map(|solid| std::iter::once(solid.outer).chain(solid.inners.iter().copied()));
+        self.remaining = shells.filter_map(|id| body.shells.get(id)).map(|shell| shell.faces.len() + 1).sum::<usize>() + self.wires.len() + 1;
+        Ok(())
+    }
+
+    fn close(&mut self, representation_context: u64, application: ApplicationIds, product: ProductIds) -> String {
+        let mut representations = Vec::new();
+        if let Some(&first) = self.breps.first() {
+            representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", first));
+        }
+        if !self.sets.is_empty() {
+            let model = self.context.next_id();
+            self.context.write_entity(model, "EDGE_BASED_WIREFRAME_MODEL", &format!("'', ({}))", self.sets.join(", ")));
+            representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", model));
+        }
+        self.context.write_shape(product, representation_context, &representations);
+        for (index, &brep) in self.breps.iter().enumerate().skip(1) {
+            let product = self.context.write_product(application, &format!("semio_solid_{}", index + 1));
+            self.context.write_shape(product, representation_context, &[("ADVANCED_BREP_SHAPE_REPRESENTATION", brep)]);
+        }
+        std::mem::replace(&mut self.context, StepWriteContext::new()).finish()
     }
 }
 

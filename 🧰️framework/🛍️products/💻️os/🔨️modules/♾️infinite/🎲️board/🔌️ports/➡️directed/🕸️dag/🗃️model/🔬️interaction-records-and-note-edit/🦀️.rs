@@ -176,4 +176,7 @@ pub enum DagGraphEdit {
     Move { gesture_id: String, node_ids: Vec<String>, dx: f64, dy: f64 },
     SetSlider { node_id: String, value: f64 },
     InsertPort { node_id: String, side: DagPortSide, index: usize },
+    Insert { kind: String, neuron_kind: String, x: f64, y: f64 },
+    InsertWired { neuron_kind: String, x: f64, y: f64, node_id: String, port_id: String, direction: DagPortSide, new_port_id: String },
+    Delete { node_ids: Vec<String>, synapse_ids: Vec<String> },
 }

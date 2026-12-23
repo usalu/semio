@@ -85,3 +85,12 @@ async fn nodes_graph_round_trips_through_dereferenced_json() {
         other => panic!("expected value, got {other:?}"),
     }
 }
+
+/// 🔮️ `serde_json` reads the exported text with the same structure.
+#[semio_framework_async_macros::async_test]
+async fn json_text_is_read_by_the_third_party_serde_json_crate() {
+    let root = SemioValue::List { items: vec![SemioValue::Null, SemioValue::Bool { value: true }, SemioValue::Int { lexeme: "-7".into() }, SemioValue::Str { value: "Ä \"q\"".into() }] };
+    let value = json_value_from_semio(&root, &HashMap::new(), &mut HashSet::new()).expect("value->json");
+    let written = semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::write_json_text(&value);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&written).expect("json"), serde_json::json!([null, true, -7, "Ä \"q\""]));
+}

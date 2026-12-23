@@ -67,6 +67,7 @@ The user restarted the goal. Both guards run again. Memory grants above about 29
 - No local compile probes outside the queue. Batch test packages.
 
 ## For the user's decision (collected 2026-12-23)
+- Replication on g1-m14 never finishes its re-check (blocker g1-m14-487); a source fix is being written, but the running service only changes with a new native, and the `native` stage is held for the whole fleet (`✋️holds/🔣️holds.json`). Whether that hold is lifted is the user's decision (2026-12-23 17:25).
 - Approvals: the gateway asks a human before every agent action that deletes, removes, clears, replaces or resets, also when it can be undone. contract.md asks only for discarding a conflicting change, removing or quarantining a plugin and replacing a whole document. Kept strict; numbers per verb in report-editors.md.
 - Same-user trust boundary of the bridge offer (report-security.md): while no shell is attached, any program of the same OS user can read the offer; a browser shell's dev server gives it to any local account.
 - (11:58) test-each.py gives the build turn back as soon as its binaries are built; the tests run beside the next build. So a script must not change the build copy after test-each.py returns: undo probes in a new --hold turn, or do it before the tests start.

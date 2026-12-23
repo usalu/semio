@@ -33,6 +33,13 @@ export interface UnifiedGumballProps {
   readonly onDragCancel?: (reason: GumballDragCancelReason) => void;
   readonly onDraggingChanged?: (active: boolean) => void;
   readonly onHandleHit?: (kind: GumballHandleKind | null) => void;
+  readonly modifier?: GumballDragModifier;
+}
+
+/** ⌨️ Keyboard control of a running drag: `key` answers whether the key changed the drag, `constrain` where the pose ends up. */
+export interface GumballDragModifier {
+  readonly key: (key: string, shiftKey: boolean) => boolean;
+  readonly constrain: (kind: GumballHandleKind, before: GumballPose, after: GumballPose) => GumballPose;
 }
 
 export function gumballApplyHandleVisualMaterial(root: THREE.Object3D, material: THREE.MeshBasicMaterial): void {
@@ -305,7 +312,7 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
         let angle = gumballAxisRotateAngle(state.startRotateVec, currentVec, axisDir);
         angle = gumballSnapScalar(angle, rotationSnap);
         const deltaQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(axisDir[0], axisDir[1], axisDir[2]), angle);
-        target.quaternion.copy(quat).multiply(deltaQuat);
+        target.quaternion.copy(deltaQuat).multiply(quat);
       } else if (kind === "scaleX" || kind === "scaleY" || kind === "scaleZ") {
         const localAxis = GUMBALL_AXIS_BY_KIND[kind]!;
         const axisDir = gumballWorldAxis(localAxis, quat);
@@ -345,6 +352,12 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
         if (scaleSnap && scaleSnap > 0) factor = gumballSnapScalar(factor, scaleSnap);
         target.scale.set(state.before.scale[0] * factor, state.before.scale[1] * factor, state.before.scale[2] * factor);
       }
+      if (props.modifier) {
+        const pose = props.modifier.constrain(kind, state.before, gumballPoseFromObject3D(target));
+        target.position.set(...pose.position);
+        target.quaternion.set(...pose.quaternion);
+        target.scale.set(...pose.scale);
+      }
       target.updateMatrixWorld(true);
       props.onDrag?.(kind, gumballPoseFromObject3D(target));
       invalidate();
@@ -352,6 +365,7 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
     [camera, config, invalidate, props],
   );
 
+  const endDragRef = reactHostPort.useRef<(event: GumballDragEndEvent, mounted?: boolean) => void>(() => {});
   const onWindowMoveRef = reactHostPort.useRef<(event: PointerEvent) => void>(() => {});
   const onWindowEndRef = reactHostPort.useRef<(event: Event) => void>(() => {});
   const onWindowKeyRef = reactHostPort.useRef<(event: KeyboardEvent) => void>(() => {});
@@ -404,14 +418,27 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
 
   const onWindowKey = reactHostPort.useCallback(
     (event: KeyboardEvent) => {
-      if (event.key !== "Shift") return;
       const state = dragRef.current;
       if (!state) return;
       const pointer = dragPointerRef.current;
-      applyDrag(state, pointer.ndcX, pointer.ndcY, event.type === "keydown");
+      if (event.key === "Shift") {
+        dragPointerRef.current = { ...pointer, shiftKey: event.type === "keydown" };
+      } else {
+        if (event.type !== "keydown" || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === "Enter" || event.key === "Escape") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          endDragRef.current(event.key === "Enter" ? "pointerup" : "pointercancel");
+          return;
+        }
+        if (!props.modifier?.key(event.key, event.shiftKey)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      applyDrag(state, pointer.ndcX, pointer.ndcY, dragPointerRef.current.shiftKey);
       invalidate();
     },
-    [applyDrag, invalidate],
+    [applyDrag, invalidate, props],
   );
 
   onWindowMoveRef.current = onWindowMove;
@@ -419,7 +446,6 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
     if (event.type === "blur" || (event as PointerEvent).pointerId === dragRef.current?.pointerId) endDrag(event.type as GumballDragEndEvent);
   };
   onWindowKeyRef.current = onWindowKey;
-  const endDragRef = reactHostPort.useRef(endDrag);
   endDragRef.current = endDrag;
   reactHostPort.useEffect(() => () => endDragRef.current("pointercancel", false), []);
 

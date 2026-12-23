@@ -1,0 +1,138 @@
+{
+ "composite": {
+  "document": {
+   "schema": "raster.document",
+   "layers": [
+    {
+     "kind": "pixel",
+     "id": "base",
+     "imageKey": "base",
+     "visible": true,
+     "opacity": 1,
+     "blendMode": "normal",
+     "transform": {
+      "x": 0,
+      "y": 0,
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "d": 1
+     },
+     "width": 4,
+     "height": 4,
+     "mask": {
+      "enabled": true,
+      "linked": true,
+      "invert": false,
+      "imageKey": "mask-coming",
+      "width": 4,
+      "height": 4,
+      "transform": {
+       "x": 0,
+       "y": 0,
+       "a": 1,
+       "b": 0,
+       "c": 0,
+       "d": 1
+      }
+     }
+    },
+    {
+     "kind": "pixel",
+     "id": "coming",
+     "imageKey": "coming",
+     "visible": true,
+     "opacity": 1,
+     "blendMode": "normal",
+     "transform": {
+      "x": 0,
+      "y": 0,
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "d": 1
+     },
+     "width": 4,
+     "height": 4
+    }
+   ]
+  },
+  "uploaded": "base",
+  "size": [
+   4,
+   4
+  ],
+  "rgba": [
+   220,
+   30,
+   40,
+   255
+  ]
+ },
+ "uploads": {
+  "size": [
+   40,
+   40
+  ],
+  "colors": {
+   "first": [
+    220,
+    30,
+    40,
+    255
+   ],
+   "skipped": [
+    20,
+    200,
+    60,
+    255
+   ],
+   "last": [
+    10,
+    40,
+    230,
+    255
+   ]
+  },
+  "steps": [
+   {
+    "begin": "k1",
+    "color": "first"
+   },
+   {
+    "advance": 300
+   },
+   {
+    "share": [
+     "k1",
+     "k2"
+    ]
+   },
+   {
+    "release": "k1"
+   },
+   {
+    "begin": "k2",
+    "color": "skipped"
+   },
+   {
+    "share": [
+     "k2",
+     "k3"
+    ]
+   },
+   {
+    "release": "k2"
+   },
+   {
+    "begin": "k3",
+    "color": "last"
+   }
+  ],
+  "key": "k3",
+  "shown": [
+   "first",
+   "last"
+  ]
+ }
+}

@@ -9,7 +9,7 @@ use crate::mutations::apply::{apply_form_edit_mutation};
 use semio_framework_test_fixtures::fixture_text;
 
 fn sample_step(id: &str) -> FormStep {
-    FormStep { id: id.into(), title: format!("Step {id}"), description: None, blocks: Vec::new() }
+    FormStep { id: id.into(), title: format!("Step {id}"), description: None, blocks: Vec::new(), condition: None }
 }
 
 fn sample_block(id: &str) -> FormQuestion {
@@ -34,6 +34,11 @@ fn sample_block(id: &str) -> FormQuestion {
         example_id: None,
         params: None,
         condition: None,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
@@ -46,7 +51,7 @@ fn base_snapshot_with_steps(steps: Vec<FormStep>) -> FormsSnapshot {
 }
 
 fn steps_of(snapshot: &FormsSnapshot) -> Vec<FormStep> {
-    crate::forms_steps(snapshot)
+    crate::forms_steps(snapshot).to_vec()
 }
 
 #[semio_framework_async_macros::async_test]
@@ -92,7 +97,7 @@ async fn delete_step_inverse_recreates_step_with_its_blocks_at_original_index() 
 #[semio_framework_async_macros::async_test]
 async fn reorder_step_round_trips() {
     let base = base_snapshot();
-    let mutation = FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: "s2".into(), to_index: 0 });
+    let mutation = FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: "s2".into(), before_id: Some("s1".into()) });
     let after = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("valid mutation diff");
     assert_eq!(steps_of(&after)[0].id, "s2");
 
@@ -107,7 +112,7 @@ async fn reorder_step_round_trips() {
 #[semio_framework_async_macros::async_test]
 async fn rename_step_and_change_description_round_trip() {
     let base = base_snapshot();
-    let rename = FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "s1".into(), new_title: "Renamed".into() });
+    let rename = FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "s1".into(), new_title: "Renamed".into(), expected: None });
     let after_rename = protocol::apply_diff_cold(rename.diff(&base).diff(), &base).expect("valid mutation diff");
     assert_eq!(steps_of(&after_rename)[0].title, "Renamed");
     let undo = rename.inverse(&base).expect("valid retained mutation inverse fixture");
@@ -117,7 +122,7 @@ async fn rename_step_and_change_description_round_trip() {
     }
     assert_eq!(steps_of(&state), steps_of(&base));
 
-    let change = FormMutation::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: "s1".into(), new_description: Some("desc".into()) });
+    let change = FormMutation::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: "s1".into(), new_description: Some("desc".into()), expected: None });
     let after_change = protocol::apply_diff_cold(change.diff(&base).diff(), &base).expect("valid mutation diff");
     assert_eq!(steps_of(&after_change)[0].description.as_deref(), Some("desc"));
     let undo = change.inverse(&base).expect("valid retained mutation inverse fixture");
@@ -170,7 +175,7 @@ async fn move_block_to_step_round_trips_across_steps() {
     let mut step1 = sample_step("s1");
     step1.blocks = vec![sample_block("b1")];
     let base = base_snapshot_with_steps(vec![step1, sample_step("s2")]);
-    let mutation = FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s1".into(), block_id: "b1".into(), to_step_id: "s2".into(), index: 0 });
+    let mutation = FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s1".into(), block_id: "b1".into(), to_step_id: "s2".into(), before_id: None });
     let after = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("valid mutation diff");
     assert!(steps_of(&after)[0].blocks.is_empty());
     assert!(steps_of(&after)[1].blocks.iter().any(|block| block.id == "b1"));
@@ -188,7 +193,7 @@ async fn move_block_to_step_reorders_within_the_same_step() {
     let mut step1 = sample_step("s1");
     step1.blocks = vec![sample_block("b1"), sample_block("b2")];
     let base = base_snapshot_with_steps(vec![step1, sample_step("s2")]);
-    let mutation = FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s1".into(), block_id: "b2".into(), to_step_id: "s1".into(), index: 0 });
+    let mutation = FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s1".into(), block_id: "b2".into(), to_step_id: "s1".into(), before_id: Some("b1".into()) });
     let after = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("valid mutation diff");
     assert_eq!(steps_of(&after)[0].blocks.iter().map(|block| block.id.clone()).collect::<Vec<_>>(), vec!["b2".to_string(), "b1".to_string()]);
 
@@ -207,7 +212,7 @@ async fn replace_block_round_trips() {
     let base = base_snapshot_with_steps(vec![step1, sample_step("s2")]);
     let mut replacement = sample_block("b1");
     replacement.label = "Renamed block".into();
-    let mutation = FormMutation::ReplaceBlock(replace_block::mutation::ReplaceBlock { step_id: "s1".into(), block: replacement });
+    let mutation = FormMutation::ReplaceBlock(replace_block::mutation::ReplaceBlock { step_id: "s1".into(), block: replacement, expected: None });
     let after = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("valid mutation diff");
     assert_eq!(steps_of(&after)[0].blocks[0].label, "Renamed block");
 
@@ -235,8 +240,8 @@ async fn change_block_field_sets_one_field_and_round_trips() {
     let mut step2 = sample_step("s2");
     step2.blocks = vec![number_block("b2")];
     let base = base_snapshot_with_steps(vec![sample_step("s1"), step2]);
-    for change in [BlockField::Max(Some(40.0)), BlockField::Label("Area".into()), BlockField::Unit(Some("m²".into())), BlockField::Step(None), BlockField::Options(Some(vec![crate::FormQuestionOption { value: "a".into(), label: "A".into() }]))] {
-        let mutation = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b2".into(), change: change.clone() });
+    for change in [BlockField::Max(Some(40.0)), BlockField::Label("Area".into()), BlockField::Unit(Some("m²".into())), BlockField::Step(None), BlockField::Options(Some(vec![crate::FormQuestionOption { value: "a".into(), label: "A".into(), src: None }]))] {
+        let mutation = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b2".into(), change: change.clone(), expected: None });
         let outcome = mutation.diff(&base);
         assert!(outcome.messages().is_empty(), "{change:?}: {:?}", outcome.messages());
         let after = applied(&base, &mutation);
@@ -260,7 +265,7 @@ async fn change_block_field_refuses_broken_invariants_as_fatal() {
     let mut step1 = sample_step("s1");
     step1.blocks = vec![number_block("b1")];
     let base = base_snapshot_with_steps(vec![step1]);
-    let repeated = vec![crate::FormQuestionOption { value: "a".into(), label: "A".into() }, crate::FormQuestionOption { value: "a".into(), label: "B".into() }];
+    let repeated = vec![crate::FormQuestionOption { value: "a".into(), label: "A".into(), src: None }, crate::FormQuestionOption { value: "a".into(), label: "B".into(), src: None }];
     for (change, code) in [
         (BlockField::Min(Some(150.0)), "mutation.invariant"),
         (BlockField::Max(Some(-1.0)), "mutation.invariant"),
@@ -269,7 +274,7 @@ async fn change_block_field_refuses_broken_invariants_as_fatal() {
         (BlockField::Params(Some(semio_framework_value::DslValue::Bool(true))), "mutation.invariant"),
         (BlockField::Options(Some(repeated)), "mutation.duplicate-id"),
     ] {
-        let outcome = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b1".into(), change: change.clone() }).diff(&base);
+        let outcome = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b1".into(), change: change.clone(), expected: None }).diff(&base);
         assert_eq!((outcome.worst_level(), outcome.messages().first().map(|message| message.code.0.clone())), (Some(semio_framework_diagnostic::Severity::Fatal), Some(code.to_string())), "{change:?}");
         assert_fatal_never_applies(&outcome).await;
     }
@@ -281,8 +286,8 @@ async fn change_block_field_missing_target_is_error_and_a_repeat_is_a_no_op() {
     let mut step1 = sample_step("s1");
     step1.blocks = vec![number_block("b1")];
     let base = base_snapshot_with_steps(vec![step1]);
-    assert_missing_target_is_error(&base, &FormMutation::ChangeBlockField(ChangeBlockField { block_id: "missing".into(), change: BlockField::Min(Some(1.0)) })).await;
-    let repeat = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b1".into(), change: BlockField::Min(Some(0.0)) }).diff(&base);
+    assert_missing_target_is_error(&base, &FormMutation::ChangeBlockField(ChangeBlockField { block_id: "missing".into(), change: BlockField::Min(Some(1.0)), expected: None })).await;
+    let repeat = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b1".into(), change: BlockField::Min(Some(0.0)), expected: None }).diff(&base);
     assert_eq!(repeat.messages().first().map(|message| (message.code.0.as_str(), message.level)), Some(("mutation.no-op", semio_framework_diagnostic::Severity::Warning)));
 }
 
@@ -298,7 +303,7 @@ fn block_field_changes_name_every_differing_field_in_order() {
 /// 🏷️ A `change-block-field` row is labelled from its field in every locale.
 #[test]
 fn change_block_field_is_labelled_from_its_field() {
-    let mutation = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "q-area".into(), change: BlockField::Min(Some(1.0)) });
+    let mutation = FormMutation::ChangeBlockField(ChangeBlockField { block_id: "q-area".into(), change: BlockField::Min(Some(1.0)), expected: None });
     let label = <FormMutation as SemanticMutation<FormsSnapshot>>::label(&mutation);
     assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), "Change minimum of question \"q-area\"");
     assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De), "Minimum der Frage \"q-area\" ändern");
@@ -309,7 +314,7 @@ fn change_block_field_is_labelled_from_its_field() {
 #[semio_framework_async_macros::async_test]
 async fn change_form_title_round_trips_including_clearing() {
     let base = base_snapshot();
-    let mutation = FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: Some("Renamed".into()) });
+    let mutation = FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: Some("Renamed".into()), expected: None });
     let after = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("valid mutation diff");
     assert_eq!(after.title.as_deref(), Some("Renamed"));
 
@@ -320,14 +325,14 @@ async fn change_form_title_round_trips_including_clearing() {
     }
     assert_eq!(state, base);
 
-    let clear = FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: None });
+    let clear = FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: None, expected: None });
     assert_eq!(protocol::apply_diff_cold(clear.diff(&base).diff(), &base).expect("valid mutation diff").title, None);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn semantic_kinds_cover_every_variant() {
     assert_eq!(FormMutation::kinds().len(), 13);
-    let mutation = FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "s1".into(), new_title: "x".into() });
+    let mutation = FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "s1".into(), new_title: "x".into(), expected: None });
     assert_eq!(mutation.semantics().kind, "rename-step");
     assert_eq!(mutation.semantics().record, "RenamedStep");
 }
@@ -335,7 +340,7 @@ async fn semantic_kinds_cover_every_variant() {
 #[semio_framework_async_macros::async_test]
 async fn apply_form_edit_mutation_and_inverse_form_mutation_delegate_to_the_derive() {
     let base = base_snapshot();
-    let mutation = FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: Some("Delegated".into()) });
+    let mutation = FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: Some("Delegated".into()), expected: None });
     assert_eq!(apply_form_edit_mutation(&base, &mutation).expect("valid mutation diff").title.as_deref(), Some("Delegated"));
     assert_eq!(inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture"), mutation.inverse(&base).expect("valid retained mutation inverse fixture"));
 }
@@ -355,31 +360,31 @@ async fn delete_family_missing_target_is_error() {
 #[semio_framework_async_macros::async_test]
 async fn rename_family_missing_target_is_error() {
     let base = base_snapshot();
-    assert_missing_target_is_error(&base, &FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "missing".into(), new_title: "x".into() })).await;
+    assert_missing_target_is_error(&base, &FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "missing".into(), new_title: "x".into(), expected: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn reorder_family_missing_target_is_error() {
     let base = base_snapshot();
-    assert_missing_target_is_error(&base, &FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: "missing".into(), to_index: 0 })).await;
+    assert_missing_target_is_error(&base, &FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: "missing".into(), before_id: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn change_family_missing_target_is_error() {
     let base = base_snapshot();
-    assert_missing_target_is_error(&base, &FormMutation::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: "missing".into(), new_description: None })).await;
+    assert_missing_target_is_error(&base, &FormMutation::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: "missing".into(), new_description: None, expected: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn move_family_missing_target_is_error() {
     let base = base_snapshot();
-    assert_missing_target_is_error(&base, &FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "missing".into(), block_id: "b1".into(), to_step_id: "s2".into(), index: 0 })).await;
+    assert_missing_target_is_error(&base, &FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "missing".into(), block_id: "b1".into(), to_step_id: "s2".into(), before_id: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn replace_family_missing_target_is_error() {
     let base = base_snapshot();
-    assert_missing_target_is_error(&base, &FormMutation::ReplaceBlock(replace_block::mutation::ReplaceBlock { step_id: "missing".into(), block: sample_block("b1") })).await;
+    assert_missing_target_is_error(&base, &FormMutation::ReplaceBlock(replace_block::mutation::ReplaceBlock { step_id: "missing".into(), block: sample_block("b1"), expected: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -426,15 +431,15 @@ async fn middle_row_edits_restore_their_original_index() {
     let mutations = vec![
         FormMutation::DeleteStep(delete_step::mutation::DeleteStep { id: "s2".into() }),
         FormMutation::CreateStep(create_step::mutation::CreateStep { step: sample_step("s9"), index: Some(2) }),
-        FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: "s2".into(), to_index: 3 }),
+        FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: "s2".into(), before_id: None }),
         FormMutation::DeleteBlock(delete_block::mutation::DeleteBlock { step_id: "s2".into(), id: "b2".into() }),
         FormMutation::CreateBlock(create_block::mutation::CreateBlock { step_id: "s2".into(), block: sample_block("b9"), index: Some(1) }),
-        FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s2".into(), block_id: "b2".into(), to_step_id: "s2".into(), index: 0 }),
-        FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s2".into(), block_id: "b2".into(), to_step_id: "s3".into(), index: 0 }),
-        FormMutation::ReplaceBlock(replace_block::mutation::ReplaceBlock { step_id: "s2".into(), block: FormQuestion { kind: "number".into(), label: "Changed".into(), ..sample_block("b2") } }),
-        FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b2".into(), change: BlockField::Label("Renamed".into()) }),
+        FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s2".into(), block_id: "b2".into(), to_step_id: "s2".into(), before_id: None }),
+        FormMutation::MoveBlockToStep(move_block_to_step::mutation::MoveBlockToStep { step_id: "s2".into(), block_id: "b2".into(), to_step_id: "s3".into(), before_id: None }),
+        FormMutation::ReplaceBlock(replace_block::mutation::ReplaceBlock { step_id: "s2".into(), block: FormQuestion { kind: "number".into(), label: "Changed".into(), ..sample_block("b2") }, expected: None }),
+        FormMutation::ChangeBlockField(ChangeBlockField { block_id: "b2".into(), change: BlockField::Label("Renamed".into()), expected: None }),
         FormMutation::DiscardResponse(crate::schema::mutations::discard_response::mutation::DiscardResponse { id: "r2".into() }),
-        FormMutation::CommitResponse(crate::schema::mutations::commit_response::mutation::CommitResponse { response: crate::schema::response::FormsResponse { id: "r9".into(), submitted_at: 2, definition_version: "1".into(), answers: Vec::new() }, index: Some(1) }),
+        FormMutation::CommitResponse(crate::schema::mutations::commit_response::mutation::CommitResponse { response: crate::schema::response::FormsResponse { id: "r9".into(), submitted_at: 2, definition_version: "1".into(), answers: Vec::new() }, index: Some(1), restore: None }),
     ];
     for mutation in mutations {
         protocol::os_spr::protocol_laws::assert_mutation_inverse_law(&base, &mutation).await;
@@ -442,3 +447,52 @@ async fn middle_row_edits_restore_their_original_index() {
     }
 }
 //#endregion 🧪️MiddleRowLaws
+
+//#region 🔧️FormFields
+/// ⚖️ The page-condition and form-setting events against the shared, independently patched definitions.
+#[semio_framework_async_macros::async_test]
+async fn form_field_events_match_the_shared_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🔧form-fields/🔣️.json")).unwrap();
+    let definition = |value: &serde_json::Value| -> crate::schema::definition::FormsDefinition { semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap() };
+    let initial = definition(&fixture["definition"]);
+    let mut base = crate::forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), None, &initial.steps);
+    base.definition = initial;
+    for case in fixture["cases"].as_array().unwrap() {
+        let parse = |value: &serde_json::Value| -> FormMutation { semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap() };
+        let mutation = parse(&case["mutation"]);
+        if case["outcome"] == "mutation.target-mismatch" {
+            let outcome = <FormMutation as ColdMutation<FormsSnapshot>>::diff(&mutation, &base);
+            assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.target-mismatch"), "{}", case["name"]);
+            continue;
+        }
+        let undo = mutation.inverse(&base).expect("inverse");
+        assert_eq!(undo, vec![parse(&case["inverse"])], "{}", case["name"]);
+        let after = apply_form_edit_mutation(&base, &mutation).expect("applies");
+        assert_eq!(after.definition, definition(&case["after"]), "{}", case["name"]);
+    }
+}
+//#endregion 🔧️FormFields
+
+//#region 🔧️CollectionEdits
+/// ⚖️ Every `forms-1-mutate` kind reaches the document fast-json-patch derives from the same vectors, and its inverse returns.
+#[semio_framework_async_macros::async_test]
+async fn collection_edits_match_the_third_party_patched_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🔧collection-edits/🔣️.json")).unwrap();
+    let document = |value: &serde_json::Value| -> (Option<String>, crate::schema::definition::FormsDefinition) {
+        let mut members = value.clone();
+        let title = members.as_object_mut().unwrap().remove("title").map(|title| title.as_str().unwrap().to_string());
+        (title, semio_framework_pack_json::from_json_str(&members.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())
+    };
+    let (title, initial) = document(&fixture["before"]);
+    let mut base = crate::forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), title, &initial.steps);
+    base.definition = initial;
+    for case in fixture["cases"].as_array().unwrap() {
+        let mutation: FormMutation = semio_framework_pack_json::from_json_str(&case["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let after = apply_form_edit_mutation(&base, &mutation).expect("applies");
+        let (title, definition) = document(&case["after"]);
+        assert_eq!((&after.title, &after.definition), (&title, &definition), "{}", case["name"]);
+        let restored = mutation.inverse(&base).expect("inverse").iter().fold(after, |current, step| apply_form_edit_mutation(&current, step).expect("inverse applies"));
+        assert_eq!((&restored.title, &restored.definition), (&base.title, &base.definition), "{}", case["name"]);
+    }
+}
+//#endregion 🔧️CollectionEdits

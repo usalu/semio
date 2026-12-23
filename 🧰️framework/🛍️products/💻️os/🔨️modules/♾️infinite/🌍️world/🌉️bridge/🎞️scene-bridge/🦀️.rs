@@ -399,6 +399,10 @@ pub struct World3dSceneSelectionRecord {
     #[serde(default)]
     pub engagement_on_selection: bool,
     #[serde(default)]
+    pub engagement_gesture: bool,
+    #[serde(default)]
+    pub shading: Option<String>,
+    #[serde(default)]
     pub method: Option<String>,
     #[serde(default)]
     pub ids: Vec<String>,
@@ -438,6 +442,13 @@ pub struct World3dSceneSelectionRecord {
     /// ⚡️ `selection_json.gumballLiveDispatch` — React's `WorldSelectionRecord.gumballLiveDispatch`.
     #[serde(default)]
     pub gumball_live_dispatch: Option<bool>,
+    /// 🧭️ `selection_json.gumballFrame` — React's `WorldSelectionRecord.gumballFrame`.
+    #[serde(default)]
+    pub gumball_frame: Option<[f32; 4]>,
+    #[serde(default)]
+    pub marquee_visible_only: bool,
+    #[serde(default)]
+    pub double_click_action: Option<String>,
 }
 
 fn deserialize_hover_source_window<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<Option<String>>, D::Error> {
@@ -833,17 +844,22 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         || instance_hover_changed || selection_state.component_ids!=component_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
         || selection_state.active_object_id!=record.active_object_id || gumball_state.gumball_config!=record.gumball_config || gumball_state.gumball_live_dispatch!=record.gumball_live_dispatch.unwrap_or(false)
+        || gumball_state.gumball_frame!=record.gumball_frame.unwrap_or([0.0, 0.0, 0.0, 1.0])
+        || selection_state.marquee_visible_only!=record.marquee_visible_only || selection_state.double_click_action!=record.double_click_action
         || record.method.as_ref().is_some_and(|method|selection_state.selection_method!=*method) || record.granularity.as_ref().is_some_and(|granularity|selection_state.granularity!=*granularity)
         || record.targets.as_ref().is_some_and(|targets|selection_state.selection_targets!=*targets) || record.show_edges.is_some_and(|show_edges|selection_state.show_edges!=show_edges)
         || record.transform_mode.as_ref().is_some_and(|mode|gumball_state.transform_mode!=*mode)
         || selection_state.engagement_session_active != record.engagement_session_active
         || selection_state.engagement_plane != record.engagement_plane.unwrap_or_default()
         || selection_state.engagement_drag != record.engagement_drag
-        || selection_state.engagement_on_selection != record.engagement_on_selection;
+        || selection_state.engagement_on_selection != record.engagement_on_selection
+        || selection_state.shading != semio_os_infinite_world_components::WorldShading::from_wire(record.shading.as_deref());
     selection_state.engagement_session_active = record.engagement_session_active;
     selection_state.engagement_plane = record.engagement_plane.unwrap_or_default();
     selection_state.engagement_drag = record.engagement_drag;
     selection_state.engagement_on_selection = record.engagement_on_selection;
+    selection_state.engagement_gesture = record.engagement_gesture;
+    selection_state.shading = semio_os_infinite_world_components::WorldShading::from_wire(record.shading.as_deref());
     if let Some(method) = record.method {
         selection_state.selection_method = method;
     }
@@ -878,6 +894,9 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     }
     gumball_state.gumball_config = record.gumball_config;
     gumball_state.gumball_live_dispatch = record.gumball_live_dispatch.unwrap_or(false);
+    gumball_state.gumball_frame = record.gumball_frame.unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    selection_state.marquee_visible_only = record.marquee_visible_only;
+    selection_state.double_click_action = record.double_click_action;
     if changed {advance_world3d_view_revision(session_state, scene_state);}
 }
 

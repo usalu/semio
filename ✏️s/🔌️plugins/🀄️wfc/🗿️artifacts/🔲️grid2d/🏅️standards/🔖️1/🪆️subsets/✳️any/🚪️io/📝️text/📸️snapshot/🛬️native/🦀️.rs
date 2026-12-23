@@ -11,19 +11,19 @@ use store::sqlite_snapshot::{SqliteSnapshotControl,SqliteSnapshotPhase,SnapshotE
 use semio_framework_value::ValueError;
 fn invalid(message:impl Into<String>)->ValueError{ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,message)}
 fn error(error:ValueError)->TextError{TextError::from_value_error(error,semio_framework_diagnostic::TextSpan::at(1,1))}
-fn add(rows:&mut usize,count:usize,maximum:usize)->Result<(),ValueError>{*rows=rows.checked_add(count).filter(|n|*n<=maximum).ok_or_else(||invalid("grid2d native rows exceed caller limit"))?;Ok(())}
+fn add(rows:&mut usize,count:usize,maximum:usize)->Result<(),ValueError>{*rows=rows.checked_add(count).filter(|n|*n<=maximum).ok_or_else(||invalid("grid2d native rows exceed caller limit / Native Grid2d-Zeilen überschreiten die Grenze des Aufrufers"))?;Ok(())}
 fn field<'a>(v:&'a DslValue,key:&str,c:&mut NativeDecodeControl<'_>)->Result<Option<&'a DslValue>,ValueError>{
- let DslValue::Object(items)=v else{return Err(invalid("grid2d native media object differs"))};let mut found=None;
- for(name,value)in items{c.step()?;if name==key{if found.is_some(){return Err(invalid("grid2d native media has duplicate fields"))}found=Some(value)}}Ok(found)
+ let DslValue::Object(items)=v else{return Err(invalid("grid2d native media object differs / Natives Grid2d-Medienobjekt weicht ab"))};let mut found=None;
+ for(name,value)in items{c.step()?;if name==key{if found.is_some(){return Err(invalid("grid2d native media has duplicate fields / Natives Grid2d-Medium hat doppelte Felder"))}found=Some(value)}}Ok(found)
 }
-fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslValue::Array(items))=>Ok(items),None=>Ok(&[]),_=>Err(invalid("grid2d native media collection differs"))}}
-fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("grid2d native table shape differs"))}}
+fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslValue::Array(items))=>Ok(items),None=>Ok(&[]),_=>Err(invalid("grid2d native media collection differs / Native Grid2d-Mediensammlung weicht ab"))}}
+fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("grid2d native table shape differs / Form der nativen Grid2d-Tabelle weicht ab"))}}
 fn admit_record(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<(),ValueError>{
  c.scoped_stage(|c|{c.begin_stage(0)?;let mut rows=1usize;add(&mut rows,0,maximum)?;for id in[8,9,10,11,13]{add(&mut rows,table(record,id)?.len(),maximum)?;}
- for restriction in table(record,13)?{c.step()?;let FieldValue::Record(restriction)=restriction else{return Err(invalid("grid2d native restriction row differs"))};add(&mut rows,table(restriction,2)?.len(),maximum)?;}
- for tile in table(record,8)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("grid2d native tile row differs"))};add(&mut rows,1,maximum)?;
-  let media=match tile.get(4){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("grid2d native media field differs"))};
-  match field(media,"kind",c)?{Some(DslValue::String(kind))if kind=="bitmap"=>add(&mut rows,array(field(media,"palette",c)?)?.len(),maximum)?,Some(DslValue::String(kind))if kind=="vector"=>{let paths=array(field(media,"paths",c)?)?;add(&mut rows,paths.len(),maximum)?;for path in paths{add(&mut rows,array(field(path,"segments",c)?)?.len(),maximum)?;for key in["fill","stroke"]{if field(path,key,c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}}}},Some(DslValue::String(kind))if kind=="image"=>{},_=>return Err(invalid("grid2d native media kind differs"))}
+ for restriction in table(record,13)?{c.step()?;let FieldValue::Record(restriction)=restriction else{return Err(invalid("grid2d native restriction row differs / Native Grid2d-Einschränkungszeile weicht ab"))};add(&mut rows,table(restriction,2)?.len(),maximum)?;}
+ for tile in table(record,8)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("grid2d native tile row differs / Native Grid2d-Kachelzeile weicht ab"))};add(&mut rows,1,maximum)?;
+  let media=match tile.get(4){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("grid2d native media field differs / Natives Grid2d-Medienfeld weicht ab"))};
+  match field(media,"kind",c)?{Some(DslValue::String(kind))if kind=="bitmap"=>add(&mut rows,array(field(media,"palette",c)?)?.len(),maximum)?,Some(DslValue::String(kind))if kind=="vector"=>{let paths=array(field(media,"paths",c)?)?;add(&mut rows,paths.len(),maximum)?;for path in paths{add(&mut rows,array(field(path,"segments",c)?)?.len(),maximum)?;for key in["fill","stroke"]{if field(path,key,c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}}}},Some(DslValue::String(kind))if kind=="image"=>{},_=>return Err(invalid("grid2d native media kind differs / Native Grid2d-Medienart weicht ab"))}
  }c.checkpoint()})
 }
 pub(crate)fn construct(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<Grid2dSnapshot,ValueError>{

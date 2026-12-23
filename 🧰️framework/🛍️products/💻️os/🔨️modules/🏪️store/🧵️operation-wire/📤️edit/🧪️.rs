@@ -54,3 +54,26 @@ fn original_caller_admits_edit_message_and_real_cancel_only_allows_original_reti
         while !decoder.terminal_is_empty(){let d=decoder.retirement_demands(4096).unwrap();let(result,h)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(fund(d),|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))));result.unwrap();assert_eq!((h.requested_bytes,h.released_bytes),(caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes));}caller.retire(stock());
     }
 }
+
+#[test]
+fn a_wide_copy_grant_writes_the_same_causal_bytes_and_returns_them_a_page_at_a_time(){
+    let mut f:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let repeat=f["callerRepeat"].as_u64().unwrap()as usize*4;for field in ["forwards","inverse"]{for value in f[field].as_array_mut().unwrap(){*value=serde_json::Value::String(value.as_str().unwrap().repeat(repeat));}}
+    let run=|window:usize|{
+        let widened=|d:RetirementDemand|{let mut g=fund(d);if d.capacity_bytes==0{g.maximum_copy_bytes=g.maximum_copy_bytes.max(window);}g};
+        let edit=fixture_edit(&f);let(mut source,_,_)=semio_framework_value::testing::admit_owned_source(edit,());let mut original=Some(crate::effect_fixture::alias(&source).0);
+        let wire=ArtifactOperationWire::canonical().with_original_target(semio_os_store_one_item_publication::lifted_prepared_operation_wire::whole_document_target::<String>);
+        let(mut owner,_)=ArtifactOriginalEditWire::admit(&mut original,wire,1<<20,4<<20,fund(ArtifactOriginalEditWire::<String>::birth_demands())).unwrap().unwrap();
+        let headers=OriginalEditWireHeaders{document:f["document"].as_str().unwrap(),schema:f["schema"].as_str().unwrap(),observed:f["observed"].as_str()};
+        let(mut turns,mut closing)=(0usize,0usize);
+        while !owner.payload_ready(){let g=widened(owner.demands(4096).unwrap());let(step,h)=semio_framework_trace::observe_heap_allocations_on_this_thread(||crate::effect_fixture::fx(g,|e|owner.advance(headers,e)).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((h.requested_bytes,h.released_bytes),(p.retained_capacity_bytes,p.released_bytes));turns+=1;assert!(turns<1<<20);}
+        let bytes:Vec<u8>=owner.output.iter().collect();
+        owner.begin_close();while !owner.terminal_is_empty(){let g=widened(owner.close_demands(4096).unwrap());let(step,h)=semio_framework_trace::observe_heap_allocations_on_this_thread(||crate::effect_fixture::fx(g,|e|owner.close_step(e)).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((h.requested_bytes,h.released_bytes),(p.retained_capacity_bytes,p.released_bytes));closing+=1;assert!(closing<1<<20);}
+        while !source.terminal_is_empty(){let d=source.next_close_demand(4096).unwrap();crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d),|e|source.close_step(4096,e))).result.unwrap();}
+        (bytes,turns,closing)
+    };
+    let(narrow,narrow_turns,narrow_closing)=run(0);let(wide,wide_turns,wide_closing)=run(1<<16);
+    assert_eq!(wide,narrow);
+    let rows=semio_framework_replication_causal::binary::decode_envelopes(&wide).unwrap();
+    for(i,row)in rows.iter().enumerate(){assert_eq!(row.diff.payload.to_vec_owner(),[b"op".as_slice(),serde_json::to_vec(f["forwards"][i].as_str().unwrap()).unwrap().as_slice()].concat());}
+    assert!(wide_turns*8<narrow_turns,"wide {wide_turns} narrow {narrow_turns}");assert!(wide_closing*8<narrow_closing,"wide {wide_closing} narrow {narrow_closing}");
+}

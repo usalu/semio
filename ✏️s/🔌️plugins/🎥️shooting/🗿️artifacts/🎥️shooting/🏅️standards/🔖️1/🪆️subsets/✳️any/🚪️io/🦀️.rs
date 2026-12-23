@@ -1,11 +1,43 @@
-//! 🚪️ IO s.shooting (1/✳️any) — registration now flows through 🎹️composer::register
-//! (called once from ⚙️engine::register), not per-leaf register().
+//! 🚪️ IO s.shooting (1/✳️any) — the `IoEntry` rows of [`entries`] and the legacy composer rows of [`io_registry`].
 pub fn import_stdio_kinds() -> &'static [&'static str] {
     &["stdio.json", "stdio.txt"]
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
     &["stdio.json", "stdio.txt"]
 }
+//#region 🔖️Hubs
+#[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🔺️mesh/🦀️.rs"]
+pub mod shooting_into_semio_mesh;
+#[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🔺️mesh/🦀️.rs"]
+pub mod semio_mesh_into_shooting;
+#[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🖼️image/🦀️.rs"]
+pub mod semio_image_into_shooting;
+
+/// 🧾️ The conversion graph rows of `s.shooting.shooting@1/*`.
+pub fn entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
+    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
+    use crate::{ShootingSnapshot, SHOOTING_DIALECT};
+    use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
+    static ENTRIES: std::sync::OnceLock<Vec<IoEntry>> = std::sync::OnceLock::new();
+    ENTRIES.get_or_init(|| {
+        vec![
+            serializer_entry::<ShootingSnapshot, export::json::v_rfc8259::any::ShootingIntoJson>(SHOOTING_DIALECT),
+            deserializer_entry::<ShootingSnapshot, import::json::v_rfc8259::any::JsonIntoShooting>(SHOOTING_DIALECT),
+            serializer_entry::<ShootingSnapshot, export::txt::v_utf_8::any::ShootingIntoTxt>(SHOOTING_DIALECT),
+            deserializer_entry::<ShootingSnapshot, import::txt::v_utf_8::any::TxtIntoShooting>(SHOOTING_DIALECT),
+            serializer_entry::<ShootingSnapshot, self::shooting_into_semio_mesh::ShootingIntoSemioMesh>(SHOOTING_DIALECT),
+            deserializer_entry::<ShootingSnapshot, self::semio_mesh_into_shooting::SemioMeshIntoShooting>(SHOOTING_DIALECT),
+            deserializer_entry::<ShootingSnapshot, self::semio_image_into_shooting::SemioImageIntoShooting>(SHOOTING_DIALECT),
+        ]
+    })
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️hubs/🦀️.rs"]
+mod hub_tests;
+//#endregion 🔖️Hubs
+
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::standards::v1::subsets::any::io::ShootingAnalyzer;

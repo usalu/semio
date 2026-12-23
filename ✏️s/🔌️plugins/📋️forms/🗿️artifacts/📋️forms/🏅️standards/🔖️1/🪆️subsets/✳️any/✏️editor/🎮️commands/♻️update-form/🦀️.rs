@@ -12,5 +12,5 @@ pub struct UpdateForm {
 }
 
 pub fn handle(payload: &UpdateForm, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![FormMutation::ChangeFormTitle(crate::mutations::change_form_title::mutation::ChangeFormTitle { new_title: Some(payload.title.clone()).filter(|title| !title.is_empty()) })]))
+    Ok(Emit::mutations(vec![FormMutation::ChangeFormTitle(crate::mutations::change_form_title::mutation::ChangeFormTitle { new_title: Some(payload.title.clone()).filter(|title| !title.is_empty()), expected: None })]))
 }

@@ -3,7 +3,7 @@
 //! A mesh compute describes its work as a closure that runs inside the first step, so cloning the input mesh and building the kernel job are charged to the caller like every other unit. A machine advances in batches of [`BATCH`] kernel units per fuel, reports monotone progress, turns a kernel panic into a fault and drops its kernel job on cancel.
 #![allow(clippy::result_large_err)]
 
-use semio_framework_3d::mesh::{MeshModelingOps};
+use semio_framework_3d::mesh::{MeshDecimation, MeshModelingOps, TriangulationRefusal};
 use semio_s_artifact_procedural_3d_model::catalogue::{Kind, Quality};
 use semio_s_artifact_procedural_3d_geometry_compute::WidgetJob;
 use semio_s_artifact_procedural_3d_geometry_compute::WidgetStep;
@@ -57,8 +57,24 @@ fn stopped_fault() -> WidgetFault {
     WidgetFault::new(KERNEL_STOPPED, "The mesh kernel stopped unexpectedly while computing this widget.", "Der Netzkern wurde beim Berechnen dieses Widgets unerwartet beendet.")
 }
 
+/// 🌐️ The German text of a typed kernel refusal stated by its English `detail`.
+fn refusal_texts(detail: &str) -> Option<(&'static str, &'static str)> {
+    TriangulationRefusal::ALL
+        .into_iter()
+        .map(TriangulationRefusal::messages)
+        .find(|(english, _)| *english == detail)
+}
+
 /// 🛠️ The localized fault of a refused mesh kernel call.
 pub fn mesh_fault(error: &MeshKernelError) -> WidgetFault {
+    let detail = match error {
+        MeshKernelError::InvalidInput(detail) => Some(detail.clone()),
+        MeshKernelError::Retained(detail) => Some(detail.to_string()),
+        _ => None,
+    };
+    if let Some((english, german)) = detail.as_deref().and_then(refusal_texts) {
+        return WidgetFault::new(MESH_KERNEL, english, german);
+    }
     match error {
         MeshKernelError::InvalidHandle => WidgetFault::new(MESH_HANDLE, "The operation refers to a mesh element that does not exist.", "Die Operation verweist auf ein Netzelement, das nicht existiert."),
         MeshKernelError::NonManifold => WidgetFault::new(MESH_NON_MANIFOLD, "The mesh is not manifold where the operation works, so it cannot continue.", "Das Netz ist dort, wo die Operation arbeitet, nicht mannigfaltig; sie kann nicht fortgesetzt werden."),
@@ -231,6 +247,10 @@ pub trait Machine: Send {
     fn advance(&mut self, cx: &mut StepContext<'_>) -> Result<Flow, WidgetFault>;
     /// 💧️ Drops whatever the machine holds.
     fn cancel(&mut self);
+    /// 📣️ What a finished machine adjusted.
+    fn notices(&self) -> Vec<semio_s_artifact_procedural_3d_geometry_value::Notice> {
+        Vec::new()
+    }
 }
 
 type Build = Box<dyn FnOnce() -> Result<Box<dyn Machine>, WidgetFault> + Send>;
@@ -274,8 +294,8 @@ impl WidgetJob for MachineJob {
             Ok(Ok(Flow::Working(progress))) => WidgetStep::Working { progress: progress.clamp(0.0, 0.999) },
             Ok(Ok(Flow::Done(outputs))) => {
                 self.finished = true;
-                self.machine = None;
-                WidgetStep::Done(WidgetEvaluation::ok(outputs, self.quality))
+                let notices = self.machine.take().map_or_else(Vec::new, |machine| machine.notices());
+                WidgetStep::Done(WidgetEvaluation::ok(outputs, self.quality).with_notices(notices))
             }
             Ok(Err(fault)) => self.fault(fault),
             Err(_) => self.fault(stopped_fault()),
@@ -381,6 +401,44 @@ impl<J: Stepper> Machine for Modeling<J> {
 pub fn modeling<J: Stepper + 'static>(kind: &Kind, make: impl FnOnce() -> Result<J, WidgetFault> + Send + 'static) -> Box<dyn WidgetJob> {
     run(kind, move || Ok(Box::new(Modeling(make()?)) as Box<dyn Machine>))
 }
+struct Decimating {
+    job: MeshModelingJob,
+    asked: (f32, usize, usize),
+    notices: Vec<semio_s_artifact_procedural_3d_geometry_value::Notice>,
+}
+
+impl Machine for Decimating {
+    fn advance(&mut self, cx: &mut StepContext<'_>) -> Result<Flow, WidgetFault> {
+        match modeling_slice(&mut self.job, fuel_budget(cx).saturating_mul(BATCH), cx).kernel()? {
+            MeshModelingStep::Working(progress) => Ok(Flow::Working(ratio(progress))),
+            MeshModelingStep::Done(mesh) => {
+                let (requested_ratio, initial_vertices, initial_faces) = self.asked;
+                let report = MeshDecimation { requested_ratio, initial_vertices, initial_faces, vertices: mesh.vertex_count(), faces: mesh.face_count() };
+                self.notices = report.notice().into_iter().collect();
+                Ok(Flow::Done(mesh_output(mesh)))
+            }
+            MeshModelingStep::Cancelled(_) => Err(cancelled_fault()),
+        }
+    }
+
+    fn cancel(&mut self) {
+        self.job.cancel();
+    }
+
+    fn notices(&self) -> Vec<semio_s_artifact_procedural_3d_geometry_value::Notice> {
+        self.notices.clone()
+    }
+}
+
+/// 🪶️ Starts a decimation of the mesh `make` reads inside the first step; a missed target is reported.
+pub fn decimating(kind: &Kind, make: impl FnOnce() -> Result<(HalfedgeMesh, f32), WidgetFault> + Send + 'static) -> Box<dyn WidgetJob> {
+    run(kind, move || {
+        let (mesh, ratio) = make()?;
+        let asked = (ratio, mesh.vertex_count(), mesh.face_count());
+        Ok(Box::new(Decimating { job: mesh.decimate_job_owned(ratio).kernel()?, asked, notices: Vec::new() }) as Box<dyn Machine>)
+    })
+}
+
 /// 🔎️ Reads a polygon source in bounded slices: it answers `None` until the whole text is read.
 pub type Parse = Box<dyn FnMut(usize, &mut StepContext<'_>) -> Result<Option<PolygonMeshSource>, WidgetFault> + Send>;
 

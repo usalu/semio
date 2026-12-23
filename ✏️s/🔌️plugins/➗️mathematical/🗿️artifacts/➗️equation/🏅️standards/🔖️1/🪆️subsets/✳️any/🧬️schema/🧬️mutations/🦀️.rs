@@ -27,7 +27,7 @@ use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToVa
 // This catalog stays in `✳️any` (the closed enum every subset's manifest is measured against) and
 // reaches every leaf by its new absolute path.
 use crate::standards::v1::subsets::{
-    equation::schema::mutations::change_coefficient,
+    equation::schema::mutations::{change_coefficient, change_expression},
     geometry::schema::mutations::{insert_point, move_points, remove_point, set_point_positions},
     graph::schema::mutations::{change_graph_directed, change_node_label, connect_nodes, create_node, delete_node, delete_nodes, disconnect_nodes, move_node, move_nodes, set_node_positions, update_graph_algorithm},
 };
@@ -53,6 +53,7 @@ pub enum EquationMutation {
     MoveNodes(move_nodes::MoveNodes),
     SetNodePositions(set_node_positions::SetNodePositions),
     SetPointPositions(set_point_positions::SetPointPositions),
+    ChangeExpression(change_expression::ChangeExpression),
 }
 //#endregion 🔖️Mutations
 
@@ -88,6 +89,7 @@ pub const KINDS: &[&str] = &[
     "move-nodes",
     "set-node-positions",
     "set-point-positions",
+    "change-expression",
 ];
 //#endregion 🔖️Kinds
 

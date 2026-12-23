@@ -22,12 +22,12 @@ pub fn close_flow_session(session: &mut FlowEvalSession) {
     }
 }
 
-pub(super) fn categorized_action(id: &str, label: LocalizedLabel, kind: ActionKind, category: &str) -> ActionDefinition {
+pub fn categorized_action(id: &str, label: LocalizedLabel, kind: ActionKind, category: &str) -> ActionDefinition {
     ActionDefinition::bounded_catalog(id, label, kind).with_category(category)
 }
 
 /// 🧵️ Classifies the internal flow continuation as backed by its bounded first-step factory.
-pub(super) fn migrated_command(mut definition: CommandDefinition) -> CommandDefinition {
+pub fn migrated_command(mut definition: CommandDefinition) -> CommandDefinition {
     definition.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     definition
 }
@@ -38,22 +38,22 @@ pub(super) fn migrated_command(mut definition: CommandDefinition) -> CommandDefi
 /// is a patched fixture of its own and one session holds one evaluation. Mirrors
 /// `Generation3dInstanceOperationOwner` and the framework's reference `FlowInstanceOperationOwner`.
 pub struct Generation2dInstanceOperationOwner {
-    pub(super) operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner,
-    pub(super) eval_session: Option<Box<FlowEvalSession>>,
-    pub(super) generation_session: Option<Box<FlowEvalSession>>,
-    pub(super) run_link: PreviewEvalRunLink,
-    pub(super) export_proof: export_input::ExportEvaluationProof,
-    pub(super) text_replies: text_preview::TextPreviewReads,
-    pub(super) closing: bool,
+    pub operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner,
+    pub eval_session: Option<Box<FlowEvalSession>>,
+    pub generation_session: Option<Box<FlowEvalSession>>,
+    pub run_link: PreviewEvalRunLink,
+    pub export_proof: export_input::ExportEvaluationProof,
+    pub text_replies: text_preview::TextPreviewReads,
+    pub closing: bool,
 }
 
 impl Generation2dInstanceOperationOwner {
-    pub(super) fn new() -> Self {
+    pub fn new() -> Self {
         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
         Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), text_replies: Default::default(), closing: false }
     }
 
-    pub(super) fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+    pub fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
         if self.closing {
             return Err(Fault::from("generation2d-eval-session-closing"));
         }
@@ -71,13 +71,13 @@ impl Generation2dInstanceOperationOwner {
 
     /// 🩹️ Owes the attached previews exactly what this gesture's own emit says it owes them, and puts
     /// the run start that debt needs on that same emit when no run is live to be woken instead.
-    pub(super) fn owe_attached_previews_for_mutations(&mut self, windows: &[PreviewEvalWindow<'_>], unserved: &[String], emit: &mut Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, grant: semio_framework_value::RetainedCloneGrant) -> Result<bool, Fault> {
+    pub fn owe_attached_previews_for_mutations(&mut self, windows: &[PreviewEvalWindow<'_>], unserved: &[String], emit: &mut Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, grant: semio_framework_value::RetainedCloneGrant) -> Result<bool, Fault> {
         let (sessions, link) = self.parts()?;
         semio_s_artifact_procedural_2d_preview_eval::owe_attached_previews_for_mutations(sessions, link, windows, unserved, emit, grant).map_err(|error| Fault::from(error.to_string()))
     }
 
     /// 🚦️ Owes the attached previews an evaluation unconditionally and carries the run start the debt needs.
-    pub(super) fn owe_attached_previews_carrying(&mut self, windows: &[PreviewEvalWindow<'_>], unserved: &[String], emit: &mut Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, grant: semio_framework_value::RetainedCloneGrant) -> Result<(), Fault> {
+    pub fn owe_attached_previews_carrying(&mut self, windows: &[PreviewEvalWindow<'_>], unserved: &[String], emit: &mut Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, grant: semio_framework_value::RetainedCloneGrant) -> Result<(), Fault> {
         let (sessions, link) = self.parts()?;
         semio_s_artifact_procedural_2d_preview_eval::owe_attached_previews_carrying(sessions, link, windows, unserved, emit, grant).map_err(|error| Fault::from(error.to_string()))
     }
@@ -85,7 +85,7 @@ impl Generation2dInstanceOperationOwner {
 
 impl Generation2dInstanceOperationOwner {
     /// 🪟️ Borrows the accepted body only for this render's exact live preview mount and document.
-    pub(super) fn rendered_text<'a>(&'a self, doc: &ArtifactView<'_, Generation2dSnapshot>, view: &semio_plugin::ViewModel, kind: &str, handle: &str) -> Option<&'a semio_framework_value::DslValue> {
+    pub fn rendered_text<'a>(&'a self, doc: &ArtifactView<'_, Generation2dSnapshot>, view: &semio_plugin::ViewModel, kind: &str, handle: &str) -> Option<&'a semio_framework_value::DslValue> {
         if self.closing { return None; }
         let window_id = view.window_id.as_deref()?;
         if !view.window_instances.iter().any(|window| window.id == window_id && window.window_kind_id == kind) { return None; }

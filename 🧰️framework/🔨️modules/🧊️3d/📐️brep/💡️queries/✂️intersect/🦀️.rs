@@ -1,6 +1,7 @@
 //! ✂️ Curve/curve, curve/surface, and surface/surface intersection math. Split into local
-//! submodules under this directory (one per intersection kind, plus an `intersection_numerics` numeric-plumbing
-//! module) rather than the old single-file layout, once the surface/surface rewrite (exact p-curves
+//! submodules under this directory (one per intersection kind; surface/surface, the shared numeric plumbing and the
+//! refusals live in the lower crate `semio-framework-3d-brep-intersect-surfaces` in `🏄️surfaces`) rather than the
+//! old single-file layout, once the surface/surface rewrite (exact p-curves
 //! on both supports, coaxial meridian-profile solving, certified general marching) made one file
 //! unwieldy — still "one compute subdir, not a 1:1 file mapping" per the `🔺️euler`/imprint
 //! precedent, just mounted as real child files instead of inline `mod` blocks.
@@ -21,54 +22,14 @@ pub mod convex_box;
 pub mod curve_curve;
 #[path = "➿️curve-surface/🦀️.rs"]
 pub mod curve_surface;
-#[path = "🤝️intersection-numerics/🦀️.rs"]
-mod intersection_numerics;
-#[path = "🏄️surface-surface/🦀️.rs"]
-pub mod surface_surface;
+use semio_framework_3d_brep_intersect_surfaces::intersection_numerics;
+pub use semio_framework_3d_brep_intersect_surfaces::{surface_surface, EvaluationRefusal, LineIntersectionRefusal};
 
 // #endregion 🔖️Submodules
 
 // #region 🔖️Reexports
-pub use curve_curve::{intersect_curve_curve, intersect_line_line_unique, intersect_original_curve_curve, CurveCurveHit};
+pub use curve_curve::{intersect_curve_curve, intersect_line_line_unique, intersect_original_curve_curve, CurveContacts, CurveCurveHit};
 pub use curve_surface::{intersect_curve_surface, intersect_line_plane_unique, intersect_original_curve_plane, CurveSurfaceHit};
 
-/// ⚖️ Allocation-free refusal from the bounded linear intersection equations.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum LineIntersectionRefusal {
-    InvalidTolerance,
-    InvalidRange,
-    InvalidSpline,
-    ContactCapacity,
-    DegenerateDirection,
-    DegenerateConic,
-    Infinite,
-    NonFinite,
-    UnresolvedContact,
-}
-
-impl LineIntersectionRefusal {
-    pub const fn message(self) -> &'static str {
-        match self {
-            Self::InvalidTolerance => "tolerance must be positive and finite",
-            Self::InvalidRange => "intersection trim must have finite ordered endpoints within the source domain",
-            Self::InvalidSpline => "plane intersection requires a continuous spline with finite knots and positive finite weights",
-            Self::ContactCapacity => "plane intersection has more than four distinct contacts",
-            Self::DegenerateDirection => "zero-length line direction",
-            Self::DegenerateConic => "conic intersection requires finite radii larger than tolerance",
-            Self::Infinite => "infinitely many intersections",
-            Self::NonFinite => "intersection requires finite arithmetic",
-            Self::UnresolvedContact => "contact could not be isolated within the admitted precision",
-        }
-    }
-}
-
-impl From<LineIntersectionRefusal> for semio_framework_3d_brep_representation::error::IntersectError {
-    fn from(error: LineIntersectionRefusal) -> Self {
-        match error {
-            LineIntersectionRefusal::Infinite => Self::Tangent,
-            _ => Self::Degenerate(error.message().into()),
-        }
-    }
-}
 pub use surface_surface::{intersect_original_analytic_surfaces, intersect_plane_plane_curve, intersect_surface_surface, ExactSurfaceRefusal, IntCurve, IntCurveKind};
 // #endregion 🔖️Reexports

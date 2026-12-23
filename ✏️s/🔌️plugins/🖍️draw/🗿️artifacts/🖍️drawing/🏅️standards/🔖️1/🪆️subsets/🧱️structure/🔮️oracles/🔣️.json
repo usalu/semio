@@ -541,5 +541,13 @@
       "family": "svg",
       "notes": "Two nodes swap structural address; the reader's own path-addressed comparison sees the same tag set at swapped positions."
     }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-draw-drawing-mutations",
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+      "rationale": "The Drawing subject applies typed mutations and their inverse through the text bridge of its mutation crate."
+    }
   ]
 }

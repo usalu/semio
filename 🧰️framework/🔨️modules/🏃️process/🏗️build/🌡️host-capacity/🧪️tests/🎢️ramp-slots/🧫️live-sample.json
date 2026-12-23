@@ -8,7 +8,7 @@
   "load": 68.03,
   "openFiles": 10551,
   "openFilesMaximum": 245760,"attachedImages": null,
-  "platform": "darwin",
+  "platform": "linux",
   "pressure": "normal",
   "swapOutMegabytesPerSecond": 0,
   "swapUsedMegabytes": 4091,

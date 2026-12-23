@@ -46,11 +46,14 @@ pub(super) const REMODELING_RETAINED_TOOL_IDS: &[&str] = &[
     "exportQcReport",
     "setActiveExample",
     "importAbort",
+    "playFrames",
 ];
 
 const REMODELING_RETAINED_PAYLOAD_SCHEMA: &str = "remodeling.scene.tool-command.v1";
 
-pub(super) const REMODELING_RETAINED_RAW_BYTES: usize = 65_536;
+/// 📦️ Largest encoded command one retained route admits: a reassembled import carries a whole photo or video as its
+/// data URL, plus the command's framing.
+pub(super) const REMODELING_RETAINED_RAW_BYTES: usize = semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES + 65_536;
 
 pub(super) const REMODELING_RETAINED_WORK_ITEMS: usize = 4_096;
 
@@ -92,7 +95,8 @@ const REMODELING_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     artifact_route("clearResult"),
     window_config_route("setCamera"),
     window_config_route("setLayerVisibility"),
-    window_config_route("setFrameCursor"),
+    time_cursor_route("setFrameCursor"),
+    time_cursor_route("playFrames"),
     window_config_route("setReportTable"),
     host_route("importFrames"),
     host_route("importVideo"),
@@ -116,12 +120,17 @@ const fn window_config_route(tool_id: &'static str) -> semio_plugin::ArtifactToo
     semio_plugin::ArtifactToolPublicationContract { tool_id, lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] }
 }
 
+/// 🕰️ One row of a route that moves the time cursor: the Frames window's cursor and the cursor every window reads.
+const fn time_cursor_route(tool_id: &'static str) -> semio_plugin::ArtifactToolPublicationContract {
+    semio_plugin::ArtifactToolPublicationContract { tool_id, lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig, semio_plugin::ArtifactToolPublicationLane::Transient] }
+}
+
 /// 🐚️ One shell-effect-only publication row.
 const fn host_route(tool_id: &'static str) -> semio_plugin::ArtifactToolPublicationContract {
     semio_plugin::ArtifactToolPublicationContract { tool_id, lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] }
 }
 
-fn remodeling_retained_contract() -> ToolExecutionContract {
+pub(super) fn remodeling_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(REMODELING_RETAINED_RAW_BYTES, REMODELING_RETAINED_WORK_ITEMS, 1, 262_144, 7_500)
 }
 
@@ -140,7 +149,7 @@ pub(super) fn remodeling_retained_extent(command: &RemodelingCommand, snapshot: 
 }
 
 /// 📊️ The tables the Report window offers.
-const REMODELING_REPORT_TABLES: [&str; 6] = ["frames", "cameras", "tracks", "gcps", "qcStages", "matches"];
+const REMODELING_REPORT_TABLES: [&str; 5] = ["frames", "cameras", "tracks", "gcps", "qcStages"];
 
 pub(super) fn remodeling_window_config_mutation(
     command: &RemodelingCommand,
@@ -159,14 +168,10 @@ pub(super) fn remodeling_window_config_mutation(
                 "sparse" => config.layers.sparse = payload.visible,
                 "cameras" => config.layers.cameras = payload.visible,
                 "gcps" => config.layers.gcps = payload.visible,
+                "motion" => config.layers.motion = payload.visible,
                 layer => return Err(Fault::new(FaultOrigin::App, FaultCode::new("remodeling.view.unknown-layer"), format!("no model layer \"{layer}\""))),
             }
             model::windows::model::config::addressed_layers(view, config.layers).map(Some)
-        }
-        RemodelingCommand::SetFrameCursor(payload) => {
-            let mut config = capture::windows::frames::config::from_snapshot(snapshot);
-            config.frame_cursor = capture::windows::frames::config::RemodelingFrameCursor { stream_id: payload.stream_id.clone(), frame_index: payload.frame_index };
-            capture::windows::frames::config::addressed(view, config).map(Some)
         }
         RemodelingCommand::SetReportTable(payload) => {
             if !REMODELING_REPORT_TABLES.contains(&payload.table.as_str()) {
@@ -178,6 +183,74 @@ pub(super) fn remodeling_window_config_mutation(
         }
         _ => Ok(None),
     }
+}
+
+/// 📤️ A command's emission with what the presentation context adds to it: the QC export says what it did and words its fault.
+pub(super) fn remodeling_dispatch(
+    command: &RemodelingCommand,
+    doc: &ArtifactView<'_, RemodelingSnapshot>,
+    cfg: &ConfigView<'_, NoConfig>,
+    view: Option<&semio_plugin::ViewModel>,
+) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    if !matches!(command, RemodelingCommand::ExportQcReport(_)) {
+        return command.dispatch(doc, cfg);
+    }
+    let mut emit = command.dispatch(doc, cfg).map_err(|fault| export_qc_report::localized_fault(fault, view))?;
+    emit.effects.extend(export_qc_report::notice(doc, view));
+    Ok(emit)
+}
+
+/// ⏱️ The request id of the playback timer.
+const REMODELING_PLAYBACK_REQUEST: u64 = 1;
+
+/// 🕰️ Moves the Frames window's cursor for a hand-picked frame, a press of play or pause, or a due playback
+/// timer: the window's cursor, the time cursor and play state the windows read, and the next timer. A timer that no
+/// longer counts changes nothing.
+fn remodeling_time_cursor(
+    command: &RemodelingCommand,
+    scene: &RemodelingSnapshot,
+    snapshot: Option<&semio_plugin::WindowConfigSnapshot>,
+    view: &semio_plugin::ViewModel,
+    current: &transient::RemodelingTransient,
+) -> Result<(Emit<RemodelingMutation, NoConfigMutation>, Vec<transient::RemodelingTransientMutation>), Fault> {
+    let mut emit = Emit::default();
+    let mut config = capture::windows::frames::config::from_snapshot(snapshot);
+    let mut next = current.clone();
+    let (window_id, delay) = match command {
+        RemodelingCommand::SetFrameCursor(payload) => {
+            config.frame_cursor = capture::windows::frames::config::RemodelingFrameCursor { stream_id: payload.stream_id.clone(), frame_index: payload.frame_index };
+            next.playing_window = None;
+            (view.window_id.clone(), None)
+        }
+        RemodelingCommand::PlayFrames(payload) => {
+            let window_id = payload.window_id.clone().or_else(|| view.window_id.clone());
+            let state = capture::windows::frames::Playback { playing: window_id.is_some() && window_id == current.playing_window, generation: current.playback };
+            let Some((cursor, state, delay)) = capture::windows::frames::playback(scene, &config.frame_cursor, state, payload.playback) else { return Ok((emit, Vec::new())) };
+            config.frame_cursor = cursor;
+            next.playback = state.generation;
+            next.playing_window = window_id.clone().filter(|_| state.playing);
+            (window_id, delay)
+        }
+        _ => return Ok((emit, Vec::new())),
+    };
+    let window_id = window_id.ok_or_else(|| Fault::from("remodeling-frames-window-required"))?;
+    if !view.window_instances.iter().any(|window| window.id == window_id && window.window_kind_id == capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES) {
+        return Err(Fault::from("remodeling-frames-window-kind-required"));
+    }
+    if let Some((stream, frame_index)) = capture::windows::frames::cursored_frame(scene, &config.frame_cursor) {
+        next.stream_id = Some(stream.id.clone());
+        next.frame_index = frame_index;
+    }
+    if let (Some(delay_ms), RemodelingCommand::PlayFrames(_)) = (delay, command) {
+        let args = semio_framework_value::DslValue::object([
+            ("windowId".to_string(), semio_framework_value::DslValue::String(window_id.clone())),
+            ("windowKindId".to_string(), semio_framework_value::DslValue::String(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES.to_string())),
+            ("playback".to_string(), semio_framework_value::DslValue::uint(u64::from(next.playback))),
+        ]);
+        emit.effects.push(semio_plugin::Effect::DispatchAction { req: semio_plugin::RequestId(REMODELING_PLAYBACK_REQUEST), action: "playFrames".into(), args: Some(args), delay_ms });
+    }
+    emit.window_config_mutations.push(capture::windows::frames::config::addressed_window(&window_id, config));
+    Ok((emit, vec![transient::RemodelingTransientMutation::Snapshot { transient: next }]))
 }
 
 pub(super) struct RemodelingWindowCommandWork { pub(super) tool_id: &'static str, completed: bool }
@@ -220,8 +293,16 @@ impl ArtifactCommandWork<EditorApp<RemodelingPlayApp>> for RemodelingWindowComma
             self.completed = true;
             return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { window_transient, ..Default::default() } });
         }
-        let mut emit = input.command.dispatch(&document, &config_view)?;
-        if matches!(input.command, RemodelingCommand::SetCamera(_) | RemodelingCommand::SetLayerVisibility(_) | RemodelingCommand::SetFrameCursor(_) | RemodelingCommand::SetReportTable(_)) {
+        if matches!(input.command, RemodelingCommand::SetFrameCursor(_) | RemodelingCommand::PlayFrames(_)) {
+            let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("remodeling-window-view-required"))?;
+            let current = input.context.map(|context| context.transient.as_ref()).ok_or_else(|| Fault::from("remodeling-window-view-required"))?;
+            let (emit, transient) = remodeling_time_cursor(input.command, input.snapshot, window, view, current)?;
+            self.completed = true;
+            return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient, ..Default::default() } });
+        }
+        let view = input.context.and_then(|context| context.view_state.as_deref());
+        let mut emit = remodeling_dispatch(input.command, &document, &config_view, view)?;
+        if matches!(input.command, RemodelingCommand::SetCamera(_) | RemodelingCommand::SetLayerVisibility(_) | RemodelingCommand::SetReportTable(_)) {
             let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("remodeling-window-view-required"))?;
             if let Some(mutation) = remodeling_window_config_mutation(input.command, window, view)? { emit.window_config_mutations.push(mutation); }
         }

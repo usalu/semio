@@ -35,8 +35,25 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             return TransactionPrepareOutcome { foreign: Vec::new(), rejection };
         }
         let value_form = prepared_ops.is_empty() && mutation_id == TRANSACTION_VALUE_PAYLOAD;
-        if value_form && self.stores.store.envelope().vcs.edits.iter().any(|edit| edit.mutation_meta.iter().any(|meta| meta.transaction.as_ref().is_some_and(|transaction| transaction.id == txn_id))) {
+        if value_form && (self.stores.store.envelope().vcs.edits.iter().any(|edit| edit.mutation_meta.iter().any(|meta| meta.transaction.as_ref().is_some_and(|transaction| transaction.id == txn_id))) || self.child_composition.children.entries_physical().any(|entry| entry.member.holds_transaction(txn_id))) {
             return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.already-applied", format!("transaction {txn_id:?} is already in this document's history"))) };
+        }
+        let value = match value_form.then(|| {
+            std::str::from_utf8(payload)
+                .map_err(|error| error.to_string())
+                .and_then(|text| semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string()))
+        }) {
+            Some(Err(error)) => return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.unknown-mutation", format!("value payload is not JSON: {error}"))) },
+            other => other.and_then(Result::ok),
+        };
+        if let Some((value, address)) = value.as_ref().and_then(|value| Some((value, value.get("mutation").and_then(semio_framework_value::DslValue::as_str).and_then(split_mutation_address_v1)?))) {
+            return match self.prepare_member_value(address, value).await {
+                Ok(child) => {
+                    self.txn.pending_transaction = Some(PendingTransaction { txn_id: txn_id.to_string(), ops: Vec::new(), children: vec![child], origin: protocol::MutationOrigin::Transaction { initiator: protocol::ForeignTarget { artifact_id: String::new(), artifact_kind: String::new(), dialect: None } }, transaction: Some(protocol::TransactionRef { id: txn_id.to_string(), tool: protocol::TransactionRef::REQUESTED_TOOL.to_string() }), base_generation: self.stores.store.generation() });
+                    TransactionPrepareOutcome { foreign: Vec::new(), rejection: None }
+                }
+                Err(rejection) => TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(rejection) },
+            };
         }
         let children = match ChildEmit::decode_groups(prepared_child_ops) {
             Ok(children) => children,
@@ -62,11 +79,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 }
             }
             (decoded, origin.unwrap_or_default())
-        } else if value_form {
-            let decoded = std::str::from_utf8(payload)
-                .map_err(|error| error.to_string())
-                .and_then(|text| semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string()))
-                .and_then(|value| requested_mutation::<A::Snapshot, A::Mutation>(value).map_err(|error| error.to_string()));
+        } else if let Some(value) = value {
+            let decoded = requested_mutation::<A::Snapshot, A::Mutation>(value).map_err(|error| error.to_string());
             match decoded {
                 Ok(op) => (vec![op], protocol::MutationOrigin::Transaction { initiator: protocol::ForeignTarget { artifact_id: String::new(), artifact_kind: String::new(), dialect: None } }),
                 Err(error) => {
@@ -132,7 +146,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         }
         let PendingTransaction { txn_id, ops, children, origin, transaction, .. } = pending;
         if !children.is_empty() {
-            return self.as_dispatch().commit_transaction_group(&txn_id, ops, children, origin, meta, identity).await;
+            return self.as_dispatch().commit_transaction_group(&txn_id, ops, children, origin, transaction, meta, identity).await;
         }
         let label = ops.first().map(|op| protocol::SemanticMutation::<A::Snapshot>::label(op));
         self.stores.store.dispatch(ArtifactCommand::Apply { mutations: ops, transaction }, identity).await.map_err(|error| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.commit-failed", format!("{error:?}")))?;
@@ -142,6 +156,42 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let edit_id = self.stores.store.envelope().vcs.edits.last().map(|edit| edit.id.clone()).unwrap_or_default();
         self.tools.record_command(&mut self.history, &format!("transaction:{txn_id}"), ActionKind::Mutation, label, Some(edit_id.clone()), Vec::new(), None);
         Ok(edit_id)
+    }
+}
+
+/// 🏠️ The address of a composed child: its slot, followed by `:<child id>` only when the slot holds several.
+pub fn member_address_v1(slot: &str, child_id: &str, in_slot: usize) -> String {
+    if in_slot == 1 { slot.to_string() } else { format!("{slot}:{child_id}") }
+}
+
+/// 🧭️ `(slot, child id, mutation kind)` of a mutation name that addresses a composed child, `None` for the artifact's own.
+pub fn split_mutation_address_v1(name: &str) -> Option<(&str, Option<&str>, &str)> {
+    let (address, kind) = name.rsplit_once('/')?;
+    let (slot, child_id) = address.split_once(':').map_or((address, None), |(slot, child_id)| (slot, Some(child_id)));
+    Some((slot, child_id, kind))
+}
+
+impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> MembersCtx<'ctx, A, M, X> {
+    /// 🪆️ The one op a value payload addressed to a composed child stages, refused unless that child takes it.
+    async fn prepare_member_value(&self, (slot, child_id, kind): (&str, Option<&str>, &str), value: &semio_framework_value::DslValue) -> Result<ChildEmit, Fault> {
+        let refuse = |code: &'static str, message: String| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, code, message);
+        let mut held = self.child_composition.children.keyed_entries().filter(|(key, _)| key.owner.is_empty() && key.slot == slot && child_id.is_none_or(|child_id| child_id == key.child_id));
+        let (Some((key, entry)), None) = (held.next(), held.next()) else {
+            return Err(refuse("transaction.member-rejected", format!("no single owned child answers to slot {slot:?}")));
+        };
+        let payload = semio_framework_value::DslValue::object(value.as_object().unwrap_or_default().iter().filter(|(key, _)| key.as_str() != "mutation").cloned());
+        let op = entry.member.op_of_payload(kind, payload).map_err(|error| refuse("transaction.unknown-mutation", error))?;
+        let messages = entry.member.preview_wire(std::slice::from_ref(&op)).await;
+        if messages.iter().any(|message| protocol::MergePolicy::default().rejects(message.level)) {
+            return Err(refuse("transaction.member-rejected", format!("mutation outcome was rejected: {messages:?}")));
+        }
+        let (descriptors, _) = entry.member.mutation_vocabulary();
+        let display_name = descriptors.iter().find(|descriptor| descriptor.semantic_kind == kind).map_or(kind, |descriptor| descriptor.display_name);
+        let mut child = ChildEmit::open(slot, key.child_id, 1);
+        child.op_schema = semio_framework::kernel::SchemaId(kind.to_string());
+        child.labels.push(protocol::LocalizedLabel::native(display_name, display_name));
+        child.ops.push(op);
+        Ok(child)
     }
 }
 

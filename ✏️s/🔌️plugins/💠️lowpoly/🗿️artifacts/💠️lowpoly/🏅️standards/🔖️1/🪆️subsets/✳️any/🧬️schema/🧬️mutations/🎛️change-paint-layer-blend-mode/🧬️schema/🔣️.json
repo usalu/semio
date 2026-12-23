@@ -62,6 +62,21 @@
           "de": "Wie die Ebene mit den darunterliegenden Ebenen verrechnet wird, z. B. normal oder multiply."
         }
       }
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "target",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "The identity of the addressed layer; the edit follows it wherever it moves.",
+          "de": "Die Kennung der adressierten Ebene; die Bearbeitung folgt ihr, wohin sie auch wandert."
+        }
+      }
     }
   }
 }

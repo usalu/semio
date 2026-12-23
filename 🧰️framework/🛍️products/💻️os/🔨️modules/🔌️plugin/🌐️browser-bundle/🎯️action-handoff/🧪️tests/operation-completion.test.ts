@@ -10,7 +10,7 @@ const { kind: _kind, payload: _payload, ...owner } = fixture.request;
 const started = { operationId: "18446744073709551615", generation: "0" };
 const clientInstanceId = "2ed849c7-6e0c-44be-9acf-3b2dc555bbfa";
 const terminal = {
-  ...owner, appChannelVersion: 26, kind: "browser-actor-operation-completion", started,
+  ...owner, appChannelVersion: 27, kind: "browser-actor-operation-completion", started,
 } satisfies BrowserActorOperationCompletionV1;
 
 test("operation completions have a closed schema and survive the Backbone wire", () => {
@@ -38,7 +38,7 @@ test("operation completions have a closed schema and survive the Backbone wire",
 function command(observeOperation = true) {
   let sent!: BrowserActorActionRequestV1;
   const mailbox = new BrowserActorActionMailboxV1(request => { sent = request; });
-  const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 26 }, fixture.actionInvocation, fixture.commandViewState, observeOperation);
+  const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 27 }, fixture.actionInvocation, fixture.commandViewState, observeOperation);
   const response = { ...fixture.acknowledged, commit: null, actionSequence: sent.actionSequence, started };
   return { mailbox, sent, admitted, response, event: { ...terminal, actionSequence: sent.actionSequence } };
 }

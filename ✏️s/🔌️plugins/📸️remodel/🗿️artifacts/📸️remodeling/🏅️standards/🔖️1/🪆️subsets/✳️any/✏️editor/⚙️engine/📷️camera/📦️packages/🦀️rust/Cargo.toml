@@ -21,3 +21,6 @@ semio-framework-value = { workspace = true }
 semio-s-artifact-remodel-remodeling-algebra = { workspace = true }
 semio-s-artifact-remodel-remodeling-lie = { workspace = true }
 semio-s-artifact-remodel-remodeling-optimize = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

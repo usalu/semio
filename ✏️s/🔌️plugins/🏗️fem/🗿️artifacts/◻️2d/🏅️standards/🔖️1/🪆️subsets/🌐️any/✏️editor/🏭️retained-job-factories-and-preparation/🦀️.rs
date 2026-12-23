@@ -37,7 +37,7 @@ impl ToolJobFactory for Fem2dRetainedCommandJobFactory {
         fem2d_tool_contract(&key.tool_id)
     }
 
-    semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: FEM2D_RETAINED_RAW_BYTES, checkpoint_resume: false);
+    semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: FEM2D_IMPORT_RAW_BYTES, checkpoint_resume: false);
 
     
 }

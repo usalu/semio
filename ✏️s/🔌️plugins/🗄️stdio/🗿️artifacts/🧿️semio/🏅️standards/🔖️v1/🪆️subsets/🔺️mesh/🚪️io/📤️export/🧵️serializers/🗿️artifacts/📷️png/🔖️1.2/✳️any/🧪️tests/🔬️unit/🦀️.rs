@@ -1,4 +1,8 @@
 use super::*;
+use crate::serializers::artifacts::semio::v1::drawing::{primitive_triangles, MESH_VIEW_EDGE, MESH_VIEW_MARGIN};
+use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode;
+use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioPrimitive, SemioTopology};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMesh;
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9

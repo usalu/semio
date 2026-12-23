@@ -21,6 +21,7 @@
 //!   embedded PBR values or texture bytes to map) — `materials`/`textures` stay empty,
 //!   `material_id` stays `None`.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioUv;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
@@ -82,6 +83,15 @@ impl ArtifactDeserializer for SemioMeshFromObj {
     type Into = SemioMeshSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::deserialize(from).await?);
+        out = dropped(out, "semio.mesh-obj.groups", from.groups.len(), "OBJ groups were dropped.", "OBJ-Gruppen wurden verworfen.");
+        out = dropped(out, "semio.mesh-obj.material-uses", from.usemtl.len() + usize::from(from.mtllib.is_some()), "OBJ material references were dropped.", "OBJ-Materialverweise wurden verworfen.");
+        out = dropped(out, "semio.mesh-obj.smoothing", from.smoothing_groups.len(), "OBJ smoothing ranges were dropped.", "OBJ-Glättungsbereiche wurden verworfen.");
+        Ok(out)
+    }
 
     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let build_primitive = |id: String, face_indices: Vec<u64>| -> Result<SemioPrimitive, store::PackError> {

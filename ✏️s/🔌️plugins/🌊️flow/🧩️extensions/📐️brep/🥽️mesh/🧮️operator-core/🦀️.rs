@@ -26,6 +26,7 @@ use semio_framework_3d::mesh::MirrorAxis;
 use semio_framework_3d::mesh::MeshModelingOps;
 use semio_framework_3d::mesh::{MeshModelingJob, MeshSurfaceJob};
 use semio_framework_3d::mesh::MeshModelingStep;
+use semio_framework_3d::mesh::MeshDecimation;
 use semio_framework_3d::mesh::MeshModelingProgress;
 use semio_framework_3d::mesh::MeshTessellationJob;
 use semio_framework_3d::mesh::MeshTessellationStep;
@@ -105,6 +106,7 @@ pub struct MeshOperatorJob {
     pub import: Option<MeshImportState>,
     pub preparation: Option<MeshPreparation>,
     pub retirement: Option<MeshRetirement>,
+    pub decimation:Option<(f32,usize,usize)>,
     pub pending_output:Option<Dictionary>,
     pub value_retirement:neural_engine::ValueRetirement,
     pub receipt:RetainedCloneProgress,
@@ -334,6 +336,7 @@ impl MeshAnalysisState {
 pub struct MeshOutputState {
     pub json_only:bool,
     pub obj_only:bool,
+    pub decimation:Option<MeshDecimation>,
     pub obj_channels:semio_framework_3d::mesh::MeshObjChannels,
     pub binary: Option<BinaryMeshFormat>,
     pub binary_writer: Option<BinaryMeshWriter>,
@@ -367,7 +370,7 @@ impl MeshOutputState {
     pub fn new(mesh: HalfedgeMesh) -> Result<Self, EvalError> {
         if mesh.vertex_count() < 3 || mesh.face_count() == 0 { return Err(invalid("mesh operation produced empty geometry")); }
         if mesh.vertex_count() > LIMIT || mesh.face_count() > LIMIT || mesh.halfedge_count() > LIMIT * 6 { return Err(invalid("result exceeds mesh capacity (100000 vertices, 100000 faces, 600000 corners)")); }
-        Ok(Self {json_only:false,obj_only:false,obj_channels:Default::default(),binary:None,binary_writer:None,tessellation: Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)), encoder: None, phase: 0, vertex: 0, face: 0, start: EdgeId(0), next: EdgeId(0), flipped: false, corners: Vec::new(), halfedges: Vec::new(), edge_remap: HashMap::new(),serialized_corners:Vec::new(),serialized_edges:Vec::new(),corner_remapped:false,edge_remapped:false,metadata:Default::default(), surface_group: 0, surface_written: false, corner_base: 0, preview_data: None, cursor: 0, data: "{\"vertices\":[".into(), bytes: Vec::new(), preview: String::new() })
+        Ok(Self {json_only:false,obj_only:false,decimation:None,obj_channels:Default::default(),binary:None,binary_writer:None,tessellation: Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)), encoder: None, phase: 0, vertex: 0, face: 0, start: EdgeId(0), next: EdgeId(0), flipped: false, corners: Vec::new(), halfedges: Vec::new(), edge_remap: HashMap::new(),serialized_corners:Vec::new(),serialized_edges:Vec::new(),corner_remapped:false,edge_remapped:false,metadata:Default::default(), surface_group: 0, surface_written: false, corner_base: 0, preview_data: None, cursor: 0, data: "{\"vertices\":[".into(), bytes: Vec::new(), preview: String::new() })
     }
     pub fn phase(&self) -> &'static str { ["mesh-output-vertices", "mesh-output-face-corners", "mesh-output-face-json", "mesh-output-tessellate", "mesh-output-edge-identities", "mesh-output-pack", "mesh-output-base64", "mesh-output-done","mesh-output-metadata","mesh-output-json-done","mesh-output-obj-uv-scan","mesh-output-obj-uv","mesh-output-surface","mesh-output-binary","mesh-output-binary-write","mesh-output-obj-attributes","mesh-output-obj-normal"][self.phase as usize] }
     pub fn estimate(&self) -> usize { let mesh = self.tessellation.as_ref().unwrap().source(); mesh.vertex_count().saturating_add(mesh.face_count().saturating_mul(4)).saturating_add(mesh.halfedge_count().saturating_mul(24)).saturating_add(1) }
@@ -438,7 +441,10 @@ impl MeshOutputState {
             }
             7 => {
                 let mesh = Dictionary::with_schema("mesh").insert("data", Value::Atom(Atom::String(std::mem::take(&mut self.data)))).insert("preview", Value::Atom(Atom::String(std::mem::take(&mut self.preview))));
-                return Ok(Some(channel_output("meshOut",mesh)));
+                let output=channel_output("meshOut",mesh);
+                let Some(report)=self.decimation else {return Ok(Some(output));};
+                let notices:Vec<neural_engine::Notice>=report.notice().into_iter().collect();
+                return Ok(Some(neural_engine::with_notices(output,&notices)));
             }
             8 => { self.advance_metadata()?; }
             9=>return Ok(Some(channel_output("text",text_dictionary(std::mem::take(&mut self.data))))),
@@ -537,7 +543,7 @@ impl MeshOperatorJob {
             "importStl" => MeshSourcePreparation::Binary(BinaryMeshSource::new(BinaryMeshFormat::Stl)),
             "importGlb" => MeshSourcePreparation::Binary(BinaryMeshSource::new(BinaryMeshFormat::Glb)),
             _ => MeshSourcePreparation::Polygon(PolygonSourcePreparation::new()),
-        }),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
+        }),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
     }
     pub fn source_text<'a>(operation:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {if uses_source_text(operation) {return input.get("data").and_then(Value::as_dictionary).and_then(|text|text.get("value")).and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid("data must be text"));}Self::named_mesh_text("mesh",input)}
     fn named_mesh_text<'a>(channel:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {
@@ -716,7 +722,7 @@ impl MeshOperatorJob {
         }
     }
     pub fn to_brep(session:Session,mesh:HalfedgeMesh,tolerance:f64)->Result<Self,EvalError> {
-        Ok(Self {job:None,surface:None,brep_job:None,preparation:None,retirement:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,import:Some(MeshImportState {session:Some(session),tessellation:Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)),cursor:None,tolerance,source_retirement:None,transfer_retirement:None,fault:None}),modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:0,units_total:1,phase:"mesh-to-brep-tessellate"}})
+        Ok(Self {job:None,surface:None,brep_job:None,preparation:None,retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,import:Some(MeshImportState {session:Some(session),tessellation:Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)),cursor:None,tolerance,source_retirement:None,transfer_retirement:None,fault:None}),modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:0,units_total:1,phase:"mesh-to-brep-tessellate"}})
     }
     pub fn step_import(&mut self,budget:usize,grant:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<neural_engine::OperatorJobStep,EvalError> {
         if grant.maximum_items==0 || grant.maximum_depth==0 {return Ok(neural_engine::OperatorJobStep::Working(self.progress));}
@@ -766,14 +772,14 @@ impl MeshOperatorJob {
     }
     pub fn from_brep(session:Session,shape:GeometryHandle,deflection:f64)->Result<Self,EvalError> {
         let job=session.with_kernel_read(|kernel|kernel.tessellate_job_sync(&shape,deflection).map_err(|error|map_kernel_error(&error)))?;
-        let progress=job.progress();Ok(Self {job:None,surface:None,brep_job:Some((session,shape,job)),import:None,preparation:None,retirement:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:progress.units_done,units_total:progress.units_total,phase:progress.phase.tag()}})
+        let progress=job.progress();Ok(Self {job:None,surface:None,brep_job:Some((session,shape,job)),import:None,preparation:None,retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:progress.units_done,units_total:progress.units_total,phase:progress.phase.tag()}})
     }
     pub fn modeling_progress(&self,progress:MeshModelingProgress)->neural_engine::OperatorProgress {let mut progress=operator_progress(progress);progress.units_done=progress.units_done.saturating_add(self.modeling_base);progress.units_total=progress.units_total.saturating_add(self.modeling_base);progress}
     pub fn analysis(mesh:HalfedgeMesh)->Result<Self,EvalError> {
         Ok(Self::with_output(MeshJobOutput::Analysis(MeshAnalysisState::new(mesh)?)))
     }
     fn with_output(output: MeshJobOutput) -> Self {
-        Self { job: None, surface: None, brep_job: None, import: None, preparation: None, retirement: None, pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None, fault: None, modeling_base: 0, progress: neural_engine::OperatorProgress { units_done: 0, units_total: output.estimate(), phase: output.phase() }, output: Some(output), cancelled: false }
+        Self { job: None, surface: None, brep_job: None, import: None, preparation: None, retirement: None, decimation: None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None, fault: None, modeling_base: 0, progress: neural_engine::OperatorProgress { units_done: 0, units_total: output.estimate(), phase: output.phase() }, output: Some(output), cancelled: false }
     }
     pub fn obj(mesh:HalfedgeMesh)->Result<Self,EvalError> {let mut job=Self::output(mesh)?;let Some(MeshJobOutput::Mesh(output))=&mut job.output else {unreachable!()};output.obj_only=true;output.data="# kernel_3d_mesh OBJ export\n".into();Ok(job)}
     pub fn binary(mesh: HalfedgeMesh, format: BinaryMeshFormat) -> Result<Self, EvalError> {
@@ -831,7 +837,9 @@ impl MeshOperatorJob {
             }
             MeshModelingStep::Done(mesh) => {
                 let progress=job.progress();self.progress=neural_engine::OperatorProgress {units_done:progress.units_done.saturating_add(self.modeling_base),units_total:progress.units_total.saturating_add(self.modeling_base),phase:progress.phase};
-                self.retirement=Some(MeshRetirement::Modeling(self.job.take().unwrap()));self.output = Some(MeshJobOutput::Mesh(MeshOutputState::new(mesh)?));
+                self.retirement=Some(MeshRetirement::Modeling(self.job.take().unwrap()));
+                let decimation=self.decimation.map(|(requested_ratio,initial_vertices,initial_faces)|MeshDecimation{requested_ratio,initial_vertices,initial_faces,vertices:mesh.vertex_count(),faces:mesh.face_count()});
+                let mut state=MeshOutputState::new(mesh)?;state.decimation=decimation;self.output = Some(MeshJobOutput::Mesh(state));
                 self.progress.units_total = self.progress.units_done.saturating_add(self.output.as_ref().unwrap().estimate());
                 self.progress.phase = self.output.as_ref().unwrap().phase();
                 return Ok(neural_engine::OperatorJobStep::Working(self.progress));
@@ -1043,7 +1051,7 @@ impl MeshOperation {
             "torus" => Some(HalfedgeMesh::torus_primitive_job(positive(input,"major")?, positive(input,"minor")?, count(input,"segments",3,1024)?, count(input,"rings",3,1024)?)),
             "uvSphere" => Some(HalfedgeMesh::uv_sphere_primitive_job(positive(input,"radius")?, count(input,"segments",3,1024)?, count(input,"rings",2,1024)?)),
             "sphere"=>Some(HalfedgeMesh::sphere_primitive_job(positive(input,"radius")?,count(input,"subdivisions",0,5)?)),_=>None,
-        };if let Some(job)=primitive {let job=job.map_err(mesh_error)?;let progress=operator_progress(job.progress());return Ok(Some(MeshOperatorJob {job:Some(job),surface:None,brep_job:None,import:None,preparation:None,retirement:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false}));}
+        };if let Some(job)=primitive {let job=job.map_err(mesh_error)?;let progress=operator_progress(job.progress());return Ok(Some(MeshOperatorJob {job:Some(job),surface:None,brep_job:None,import:None,preparation:None,retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false}));}
         if self.0=="fromBrep" {return Ok(Some(MeshOperatorJob::from_brep(self.1.clone(),read_geometry(input,"geometry")?,positive(input,"deflection")? as f64)?));}
         if matches!(self.0,"combine"|"intersect"|"difference"|"union"|"toBrep"|"analyze"|"exportObj"|"exportJson"|"exportStl"|"exportGlb"|"inspectVertex"|"inspectEdge"|"inspectFace"|"setShading"|"recomputeNormals"|"markSeams"|"unwrapUv") {return Ok(Some(MeshOperatorJob::preparation(self.0,self.1.clone(),input)?));}
         if !matches!(self.0, "bevel" | "decimate" | "mirror" | "mergeVertices" | "mergeCoplanar" | "dissolveEdges" | "dissolveVertices" | "bridge" | "extrudeBoundary" | "weld" | "subdivide" | "loopCut" | "knifeCut" | "extrude" | "inset" | "orient" | "fillHoles" | "transform" | "translate" | "rotate" | "scale" | "translateComponents" | "rotateComponents" | "scaleComponents" | "moveVertices" | "triangulate" | "snapVertices" | "moveProportional" | "deleteFaces" | "flip") {
@@ -1090,7 +1098,7 @@ impl Operator for MeshOperation {
 impl MeshOperatorJob {
     pub fn owned_plan(operation:&'static str,session:Session,input:&Dictionary,mesh:HalfedgeMesh)->Result<Self,EvalError> {
         match operation {
-            "toBrep"=>return Self::to_brep(session,mesh,positive(input,"tolerance")? as f64),
+            "toBrep"=>return Self::to_brep(session,mesh,scalar(input,"tolerance")? as f64),
             "analyze"=>return Self::analysis(mesh),
             "exportObj"=>return Self::obj(mesh),
             "exportJson"=>return Self::json(mesh),
@@ -1122,7 +1130,7 @@ impl MeshOperatorJob {
             }.map_err(mesh_error)?;
             let progress = operator_progress(job.progress());
             return Ok(Self { job: None, surface: Some(job), brep_job: None, import: None, preparation: None, retirement: None,
-                pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None,
+                decimation: None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None,
                 fault: None, modeling_base: 0, output: None, progress, cancelled: false });
         }
         let source_vertices=mesh.vertex_count();let source_corners=mesh.halfedge_count();let source_faces=mesh.face_count();
@@ -1177,8 +1185,9 @@ impl MeshOperatorJob {
             if tolerance < 0.0 { return Err(invalid("merge tolerance must be nonnegative")); }
             mesh.merge_vertices_job_owned(&ids,mode,tolerance).map_err(mesh_error)?
         };
+        let decimation=if operation=="decimate" {Some((positive(input,"ratio")?,source_vertices,source_faces))}else {None};
         let progress = operator_progress(job.progress());
-        Ok(MeshOperatorJob { job: Some(job), surface: None, brep_job:None,import:None,preparation:None,retirement:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output: None, progress, cancelled: false })
+        Ok(MeshOperatorJob { job: Some(job), surface: None, brep_job:None,import:None,preparation:None,retirement:None,decimation,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output: None, progress, cancelled: false })
     }
 }
 

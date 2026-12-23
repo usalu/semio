@@ -98,6 +98,6 @@ fn sqlite_snapshot_grid3d_closed_independent_complete_semantic_admission(){
 fn sqlite_snapshot_grid3d_refuses_a_cell_restricted_to_no_tiles(){
  let mut source=fixture();source.restricted[0].tile_ids.clear();
  let refusal=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap_err().to_string();
- assert!(refusal.contains("Cell 1:1:2 needs at least one allowed tile."),"{refusal}");
+ assert!(refusal.contains("Cell 1:1:2 needs at least one allowed tile. / Zelle 1:1:2 braucht mindestens eine erlaubte Kachel."),"{refusal}");
  for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{assert!(original_owners::with_encoding(|native_owner|encode_native(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()),native_owner)).is_err());}
 }

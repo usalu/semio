@@ -120,7 +120,7 @@ fn finish(caller: &mut OriginalWorkFixture, work: &mut Work, input: &ArtifactCom
 }
 #[test]
 fn original_wire_hook_builds_actual_editor_commands_before_owned_event_receiving() {
-    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/command-wire.json")).unwrap();
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧪️tests/command-wire.json")).unwrap();
     for row in fixture["valid"].as_array().unwrap(){
         let parsed=semio_framework_pack_json::parse(&row["EditSnapshot"]["event"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let event=editing::SnapshotEditEvent::from_value(semio_framework_pack_json::to_dsl_value(&parsed)).unwrap();
@@ -287,7 +287,7 @@ fn declared_reference_inputs_and_whole_wrappers_share_target_and_set_guards() {
 
 #[test]
 fn unfunded_contiguous_existing_body_stays_borrowed_and_cancel_refuses_before_publication() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/source-owners.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/source-owners.json")).unwrap();
     let short: RetainedCloneGrant = serde_json::from_value(fixture["shortLoan"].clone()).unwrap();
     let case = &fixture["deniedExistingBody"];
     let bytes = case["textBytes"].as_u64().unwrap() as usize;
@@ -344,7 +344,7 @@ fn unfunded_contiguous_existing_body_stays_borrowed_and_cancel_refuses_before_pu
 
 #[test]
 fn whole_replacement_borrows_the_large_old_body_under_the_short_original_loan() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/source-owners.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/source-owners.json")).unwrap();
     let case = &fixture["borrowedWholeReplacement"];
     let short: RetainedCloneGrant = serde_json::from_value(fixture["shortLoan"].clone()).unwrap();
     let mut snapshot = wall(9).as_ref().clone();
@@ -382,7 +382,7 @@ fn whole_replacement_borrows_the_large_old_body_under_the_short_original_loan() 
 
 #[test]
 fn wrong_reference_wrapper_refuses_before_receiving_a_large_payload() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/source-owners.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/source-owners.json")).unwrap();
     let case = &fixture["rejectedReferenceWrapper"];
     let snapshot = IfcSnapshot {
         entities: vec![
@@ -531,6 +531,6 @@ fn real_retained_domain_validation_resumes_at_one_original_fuel_per_turn() {
     caller.finish();
 }
 
-#[path="type_value_select_input_tests.rs"]
+#[path="../type_value_select_input_tests.rs"]
 mod type_value_select_input_tests;
 

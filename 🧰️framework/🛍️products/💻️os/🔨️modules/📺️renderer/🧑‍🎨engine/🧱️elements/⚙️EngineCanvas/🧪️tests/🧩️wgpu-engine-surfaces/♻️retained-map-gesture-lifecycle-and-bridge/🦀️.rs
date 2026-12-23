@@ -245,3 +245,33 @@ fn map_unavailable_notice_is_staged_and_retried_through_its_button_rect() {
     assert!(!tiled_map_unavailable(surface_id) && map_unavailable_notice(surface_id).is_none());
     assert!(!retry_tiled_map(surface_id), "a second retry has nothing pending");
 }
+
+/// 🧭️ The painted chrome is staged as nodes: links open only https attribution URLs, by activation or pointer, and a given-up map stages none.
+#[test]
+fn map_chrome_nodes_are_staged_and_their_credit_links_request_https_urls_only() {
+    use semio_framework_surface::tiled_map::map_credits;
+    use semio_renderer_wgpu_engine_board::tiled_map::{activate_map_chrome_at, activate_map_chrome_node, map_chrome_nodes, stage_map_chrome_nodes, take_map_open_url, tiled_map_device_lost, MapChromeNode, MapChromeRole};
+    let surface_id = "map.chrome.nodes";
+    for (german, label) in [(false, "© OpenStreetMap contributors"), (true, "© OpenStreetMap-Mitwirkende")] {
+        let (name, url) = map_credits("image", german)[0];
+        assert_eq!(name, label);
+        stage_map_chrome_nodes(surface_id, vec![
+            MapChromeNode { part: "status".into(), role: MapChromeRole::Status, label: "Loading map tiles: 0 of 4".into(), url: None, rect: Rect { x: 0.0, y: 0.0, w: 10.0, h: 10.0 } },
+            MapChromeNode { part: "credit.0".into(), role: MapChromeRole::Link, label: name.into(), url: Some(url), rect: Rect { x: 20.0, y: 0.0, w: 10.0, h: 10.0 } },
+            MapChromeNode { part: "credit.1".into(), role: MapChromeRole::Link, label: "other".into(), url: Some("https://example.test"), rect: Rect { x: 40.0, y: 0.0, w: 10.0, h: 10.0 } },
+        ]);
+        assert_eq!(map_chrome_nodes(surface_id).len(), 3);
+        assert!(!activate_map_chrome_node(surface_id, "status"), "the status line is not activatable");
+        assert!(!activate_map_chrome_node(surface_id, "credit.1"), "only attribution URLs open");
+        assert_eq!(take_map_open_url(), None);
+        assert!(activate_map_chrome_node(surface_id, "credit.0"));
+        assert_eq!(take_map_open_url().as_deref(), Some(url));
+        assert!(url.starts_with("https://"));
+        assert!(activate_map_chrome_at(surface_id, 21.0, 1.0));
+        assert_eq!(take_map_open_url().as_deref(), Some(url));
+        assert!(!activate_map_chrome_at(surface_id, 1.0, 1.0));
+    }
+    tiled_map_device_lost(surface_id);
+    tiled_map_device_lost(surface_id);
+    assert!(map_chrome_nodes(surface_id).is_empty());
+}

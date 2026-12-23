@@ -100,7 +100,7 @@ pub fn plugin() -> Result<Plugin<ProceduralApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Procedural", "Prozedural"))
         .version("0.1.0")
         .package_id("semio:procedural")
-        .artifact(semio_s_artifact_procedural_generation2d_pdf_export::declaration().map_err(PluginAssemblyError::definition)?)
+        .artifact(semio_s_artifact_procedural_generation2d::declaration().map_err(PluginAssemblyError::definition)?)
         .artifact(semio_s_artifact_procedural_generation3d::declaration().map_err(PluginAssemblyError::definition)?)
         .host_media_handler(HostMediaHandlerDeclaration::mesh_import(
             "s.procedural.host-media.mesh-import",

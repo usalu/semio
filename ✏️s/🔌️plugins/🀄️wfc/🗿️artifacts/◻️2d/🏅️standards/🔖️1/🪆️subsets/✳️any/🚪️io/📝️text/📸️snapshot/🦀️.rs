@@ -88,7 +88,7 @@ pub fn tile_to_dsl(tile: &Wfc2dTile) -> Wfc2dTileDsl {
 pub fn tile_from_dsl(tile: Wfc2dTileDsl) -> Result<Wfc2dTile, semio_framework_diagnostic::TextError> {
     let media: Wfc2dTileMedia = match tile.media {
         semio_framework_value::DslValue::Null => Wfc2dTileMedia::default(),
-        other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+        other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error} / ungültiges Kachelmedium: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
     };
     Ok(Wfc2dTile { id: tile.id, label: tile.label, weight: tile.weight, media })
 }

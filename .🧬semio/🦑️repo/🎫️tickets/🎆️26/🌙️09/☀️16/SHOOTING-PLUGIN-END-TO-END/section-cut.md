@@ -11,7 +11,7 @@ Contract: `clean-drawing-contract.md`, "Section cut". Done: kernel (Rust, TypeSc
 ## Choices
 - A cut at the plane is the limit of a cut just beyond it: a face in the plane stays, a body standing on it is cut with its footprint.
 - A body is capped when its contour closes; dangling and odd parts give lines only.
-- `hatch`: `solid` paints the cap in the ink; `none` leaves it blank; `lines`, `cross` draw ink on a blank cap. Ink is `fill`, else half the surface colour. Blank is the background colour, else white; a drawing without fills has no blank path. Spacing 1.5 mm, width 0.5 px at 96 dpi.
+- `hatch`: `solid` paints the cap in the ink; `none` leaves it blank; `lines`, `cross` draw ink on a blank cap. Ink is `fill`, else half the surface colour. Blank is the background colour, else white; a drawing without fills has no blank path. Spacing 1.5 mm, width 0.75 px at 96 dpi. Pieces narrower than spacing plus section line width are solid ink (`sectionPieces` / `section::pieces`, fixture list `pieces`).
 - Touching or overlapping cut faces of one target layer, ink and opacity are one region without inner lines. Faces that differ in layer, ink or opacity stay separate. Gaps of up to twice the section tolerance (1e-6 of the model diagonal) close; corners keep their exact input position. A body cut with one contour that touches no other keeps that contour as it was; the parts of one body are united in the same way.
 - Where two faces of one body meet inside its area there is no section line. Double faces outside an area, such as thin sheets, keep theirs.
 - Trapezoids split where contours cross, so the even-odd area of a body is exact and the union can rely on it.

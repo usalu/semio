@@ -1,0 +1,22 @@
+{
+  "declaringPluginId": "sketch",
+  "toml": "variant = \"sketch-hub\"\nhosted_by = \"shell\"\nports = { react = 6001, wgpu = 6101 }\nhub = \"http://127.0.0.1:8787\"\n",
+  "components": [
+    { "pluginId": "shell", "dependsOn": [], "consumes": [], "contributes": ["index"], "host": { "landing": "home", "shell": "studio" } },
+    { "pluginId": "sketch", "dependsOn": ["engine"], "consumes": ["tools"], "contributes": [] },
+    { "pluginId": "engine", "dependsOn": [], "consumes": [], "contributes": [] },
+    { "pluginId": "pencil", "dependsOn": [], "consumes": [], "contributes": ["tools"] },
+    { "pluginId": "heavy", "dependsOn": [], "consumes": [], "contributes": [] }
+  ],
+  "expected": {
+    "pluginId": "shell",
+    "guests": ["sketch"],
+    "plugins": ["engine", "pencil", "shell", "sketch"],
+    "hostAlone": ["engine", "heavy", "pencil", "shell", "sketch"]
+  },
+  "refused": [
+    { "hosted_by": "sketch" },
+    { "hosted_by": "Shell Host" },
+    { "hosted_by": "shell", "app": "editor" }
+  ]
+}

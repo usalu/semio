@@ -63,7 +63,7 @@ fn sweep_a() -> SemioPresentationSnapshot {
     SemioPresentationSnapshot {
         schema: "stdio.semio.presentation".into(),
         masters: vec![
-            SlideMaster { id: "keep".into(), shapes: vec![SlideShape::Placeholder { frame: frame(0.0, 0.0, 5.0, 5.0), kind: PlaceholderKind::Title }] },
+            SlideMaster { id: "keep".into(), shapes: vec![SlideShape::Placeholder { frame: frame(0.0, 0.0, 5.0, 5.0), kind: PlaceholderKind::Title, blocks: Vec::new() }] },
             SlideMaster { id: "toModify".into(), shapes: Vec::new() },
             SlideMaster { id: "toRemove".into(), shapes: Vec::new() },
         ],
@@ -81,8 +81,8 @@ fn sweep_b() -> SemioPresentationSnapshot {
     SemioPresentationSnapshot {
         schema: "stdio.semio.presentation".into(),
         masters: vec![
-            SlideMaster { id: "keep".into(), shapes: vec![SlideShape::Placeholder { frame: frame(0.0, 0.0, 5.0, 5.0), kind: PlaceholderKind::Title }] },
-            SlideMaster { id: "toModify".into(), shapes: vec![SlideShape::Placeholder { frame: frame(1.0, 1.0, 2.0, 2.0), kind: PlaceholderKind::Body }] },
+            SlideMaster { id: "keep".into(), shapes: vec![SlideShape::Placeholder { frame: frame(0.0, 0.0, 5.0, 5.0), kind: PlaceholderKind::Title, blocks: Vec::new() }] },
+            SlideMaster { id: "toModify".into(), shapes: vec![SlideShape::Placeholder { frame: frame(1.0, 1.0, 2.0, 2.0), kind: PlaceholderKind::Body, blocks: Vec::new() }] },
             SlideMaster { id: "addedMaster".into(), shapes: Vec::new() },
         ],
         layouts: vec![SlideLayout { id: "keepLayout".into(), master_id: "keep".into(), shapes: Vec::new() }, SlideLayout { id: "addedLayout".into(), master_id: "toModify".into(), shapes: Vec::new() }],
@@ -293,7 +293,7 @@ async fn op_text_binary_roundtrip_law() {
         SemioPresentationMutation::SetSlideLayout(set_slide_layout::SetSlideLayout { index: 0, layout_id: Some("other".into()) }),
         SemioPresentationMutation::SetSlideLayout(set_slide_layout::SetSlideLayout { index: 0, layout_id: None }),
         SemioPresentationMutation::SetSlideNotes(set_slide_notes::SetSlideNotes { index: 1, notes: vec![text_block("hello world")] }),
-        SemioPresentationMutation::InsertShape(insert_shape::InsertShape { slide_index: 0, shape_index: 0, shape: SlideShape::Placeholder { frame: frame(0.0, 0.0, 1.0, 1.0), kind: PlaceholderKind::Other { value: "custom".into() } } }),
+        SemioPresentationMutation::InsertShape(insert_shape::InsertShape { slide_index: 0, shape_index: 0, shape: SlideShape::Placeholder { frame: frame(0.0, 0.0, 1.0, 1.0), kind: PlaceholderKind::Other { value: "custom".into() }, blocks: Vec::new() } }),
         SemioPresentationMutation::RemoveShape(remove_shape::RemoveShape { slide_index: 0, shape_index: 0 }),
         SemioPresentationMutation::SetShapeFrame(set_shape_frame::SetShapeFrame { slide_index: 0, shape_index: 0, frame: frame(1.5, 2.5, 3.5, 4.5) }),
         SemioPresentationMutation::SetTextBoxBlocks(set_textbox_blocks::SetTextBoxBlocks {

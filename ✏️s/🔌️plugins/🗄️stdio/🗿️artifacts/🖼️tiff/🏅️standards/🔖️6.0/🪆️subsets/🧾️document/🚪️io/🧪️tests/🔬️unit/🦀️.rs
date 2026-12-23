@@ -87,3 +87,28 @@ fn native_baseline_observations_match_independent_tiff_fields(){
  let mut progress=|_|true;assert!(inspect_tiff_native_controlled(input,&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1,&mut progress),usize::MAX).is_err());
  let mut checkpoints=0;let mut cancel=|_|{checkpoints+=1;checkpoints<3};assert!(inspect_tiff_native_controlled(input,&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1_000_000,&mut cancel),usize::MAX).is_err());assert_eq!(checkpoints,3);
 }
+
+#[test]
+fn files_the_tiff_crate_writes_with_lzw_deflate_and_the_horizontal_predictor_decode_to_the_same_words() {
+    use tiff::encoder::{colortype, compression::DeflateLevel, Compression, TiffEncoder};
+    use tiff::tags::Predictor;
+    let (width, height) = (31u32, 17u32);
+    let eight: Vec<u8> = (0..width * height * 3).map(|at| (at * 7 % 251) as u8).collect();
+    let sixteen: Vec<u16> = (0..width * height * 3).map(|at| (at * 4099 % 65521) as u16).collect();
+    for compression in [Compression::Uncompressed, Compression::Lzw, Compression::Deflate(DeflateLevel::Balanced)] {
+        for predictor in [Predictor::None, Predictor::Horizontal] {
+            for wide in [false, true] {
+                let mut file = std::io::Cursor::new(Vec::new());
+                let mut encoder = TiffEncoder::new(&mut file).unwrap().with_compression(compression).with_predictor(predictor);
+                if wide {
+                    encoder.write_image::<colortype::RGB16>(width, height, &sixteen).unwrap();
+                } else {
+                    encoder.write_image::<colortype::RGB8>(width, height, &eight).unwrap();
+                }
+                let words: Vec<u64> = decode_tiff(file.get_ref()).unwrap().ifds[0].blocks[0].samples.iter().map(|word| word.word()).collect();
+                let expected: Vec<u64> = if wide { sixteen.iter().map(|value| u64::from(*value)).collect() } else { eight.iter().map(|value| u64::from(*value)).collect() };
+                assert_eq!(words, expected, "{compression:?} {predictor:?} wide={wide}");
+            }
+        }
+    }
+}

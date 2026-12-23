@@ -1,4 +1,4 @@
-//! 🚪️ Drawing to PDF 1.4: bytes come only from the owned job-driven export (`DocumentVectorJob` then `PdfWriteJob`); the page is the artboard and every node keeps its own matrix.
+//! 🚪️ Drawing to PDF 1.4: bytes come from the owned job-driven export, driven to completion here (`DocumentVectorJob` then `PdfWriteJob`); the page is the artboard and every node keeps its own matrix.
 
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
@@ -13,8 +13,8 @@ impl Serializer<DrawingSnapshot> for DrawingIntoPdf {
     const INTO: Dialect = PDF_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     const OWNED_FACTORY: Option<semio_os_kernel::io::io_mechanism::OwnedSerializerFactory> = Some(crate::owned::PDF_FACTORY);
-    async fn serialize(_: &DrawingSnapshot, _: &ArchiveChildren, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        Err(crate::owned_only_refusal("s.stdio.pdf"))
+    async fn serialize(from: &DrawingSnapshot, _: &ArchiveChildren, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
+        crate::owned::export_inline(from, "pdf", control)
     }
 }
 

@@ -251,3 +251,63 @@ export const dismissedKeepsPreview = (removed: boolean, solved: string | null, s
 
 /** 🌱️ A document change hides the prior solution and a refill draws a new one. */
 export const refilled = (solved: string | null, edited: string | null, again: string | null): boolean => solved !== null && edited !== null && again !== null && edited !== solved && again !== edited;
+
+export type Sight = Readonly<{ key: string | null; text: string; state: SlotState | null; count: number | null; board: string | null }>;
+export type Traffic = Readonly<{ at: number; out: boolean; bytes: number }>;
+export type Mirror = Readonly<Partial<Record<SlotState, Text>>>;
+
+/** 🛰️ The section of the kept selection changes at least twice, counted from the text before the start. */
+export const inspectorFollowed = (before: string, samples: readonly Sight[], key: string): boolean =>
+  before !== "" && samples.every(sample => sample.key === key && sample.text !== "") && samples.filter((sample, index) => sample.text !== (index ? samples[index - 1]!.text : before)).length >= 2;
+
+/** 🪞️ The graph or board text of one slot states the inspected state and candidate count; a caption cut before its body states nothing wrong. */
+export function mirrored(sight: Sight, mirror: Mirror, locale: Locale): boolean {
+  const words = sight.state === null ? undefined : mirror[sight.state]?.[locale];
+  if (sight.board === null || words === undefined || sight.count === null) return false;
+  const at = sight.board.indexOf(words.replace("{n}", String(sight.count)));
+  return (at >= 0 && (!words.startsWith("{n}") || !/\d/u.test(sight.board[at - 1] ?? ""))) || sight.board.endsWith("…");
+}
+
+/** 🖼️ A canvas has no text per cell: whenever the inspected state or count of the same selection changes, the board has repainted. */
+export const boardRepainted = (samples: readonly Sight[]): boolean => samples.length > 1 && samples.every(sample => sample.board !== null)
+  && samples.slice(1).every((sample, index) => sample.key !== samples[index]!.key || (sample.state === samples[index]!.state && sample.count === samples[index]!.count) || sample.board !== samples[index]!.board);
+
+/** 🕰️ A finished run's section stays as it was until it is kept or discarded. */
+export const sectionStays = (before: string, finished: string, later: string): boolean => finished !== "" && finished !== before && later === finished;
+
+/** 🧹️ A cancelled or discarded run leaves the section as it was before the start. */
+export const sectionGone = (before: string, during: string, after: string): boolean => before !== "" && during !== before && after === before;
+
+const TAKEN_BACK = /contradicted, taken back|widerspruch, zurückgenommen/iu;
+const AGAIN = /(\d+) (?:possible again|wieder möglich)|wieder (\d+) möglich/iu;
+const NOTHING_FITS = /no (?:tile|colour|candidate)s? (?:fits|left)|keine (?:kachel|farbe) passt|kein kandidat übrig/iu;
+const again = (line: string): number | null => { const found = AGAIN.exec(line); return found ? Number(found[1] ?? found[2]) : null; };
+
+/** ⚖️ A take-back names a number above zero, "no … fits" goes with a count of zero only, and inspector and board name the same number. */
+export function countWordsAgree(inspector: readonly string[], board: readonly string[], count: number | null): boolean {
+  const lines = [...inspector, ...board];
+  const named = lines.map(again).filter(value => value !== null);
+  if (lines.some(line => TAKEN_BACK.test(line) && !(Number(again(line)) > 0)) || named.some(value => !(value! > 0))) return false;
+  if (lines.some(line => NOTHING_FITS.test(line)) && (named.length > 0 || (count !== null && count !== 0))) return false;
+  return new Set(named).size <= 1;
+}
+
+export const legendShown = (rows: readonly Row[], title: Text, locale: Locale): boolean => rows.some(row => row.label === title[locale]) && rows.filter(row => /legend\./u.test(row.id)).length >= 5;
+
+/** 🪧️ Every selected slot's name appears in the window's own text. */
+export const namesShown = (texts: readonly string[], ids: readonly string[]): boolean => ids.length > 0 && ids.every(id => texts.some(text => text.includes(id)));
+
+/** 🚫️ An excluded candidate says it is unavailable and offers no pin button. */
+export const unavailableShown = (rows: readonly Row[], words: Text, offered: boolean, locale: Locale): boolean => !offered && rows.some(row => row.text.includes(words[locale]));
+
+/** ⏱️ One step split at the last answer of the guest: worker turnaround, then the page until the painted frame. */
+export function stepCost(traffic: readonly Traffic[], clicked: number, painted: number): { bytesOut: number; bytesIn: number; guestMs: number; pageMs: number } | null {
+  const during = traffic.filter(row => row.at >= clicked && row.at <= painted);
+  const sent = during.filter(row => row.out), received = during.filter(row => !row.out);
+  if (!sent.length || !received.length) return null;
+  const answered = Math.max(...received.map(row => row.at));
+  const total = (rows: readonly Traffic[]) => rows.reduce((sum, row) => sum + row.bytes, 0);
+  return { bytesOut: total(sent), bytesIn: total(received), guestMs: answered - Math.min(...sent.map(row => row.at)), pageMs: painted - answered };
+}
+
+export const cancelPrompt = (ms: number | null, limit: number): boolean => ms !== null && ms >= 0 && ms <= limit;

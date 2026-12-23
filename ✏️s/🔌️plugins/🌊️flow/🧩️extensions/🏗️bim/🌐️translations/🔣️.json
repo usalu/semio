@@ -1,5 +1,6 @@
 {
  "bim.element.material": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Material",
    "de": "Material"
@@ -40,6 +41,7 @@
   }
  },
  "bim.element.space": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Space",
    "de": "Raum"
@@ -92,6 +94,7 @@
   }
  },
  "bim.element.wall": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Wall",
    "de": "Wand"
@@ -144,6 +147,7 @@
   }
  },
  "bim.element.slab": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Slab",
    "de": "Decke"
@@ -196,6 +200,7 @@
   }
  },
  "bim.element.column": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Column",
    "de": "Stütze"
@@ -248,6 +253,7 @@
   }
  },
  "bim.element.window": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Window",
    "de": "Fenster"
@@ -288,6 +294,7 @@
   }
  },
  "bim.element.beam": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Beam",
    "de": "Träger"
@@ -344,6 +351,7 @@
   }
  },
  "bim.element.door": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Door",
    "de": "Tür"
@@ -384,6 +392,7 @@
   }
  },
  "bim.element.opening": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Opening",
    "de": "Aussparung"
@@ -424,6 +433,7 @@
   }
  },
  "bim.element.roof": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Roof",
    "de": "Dach"
@@ -492,6 +502,7 @@
   }
  },
  "bim.element.stair": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Stair",
    "de": "Treppe"
@@ -507,7 +518,7 @@
    },
    "rise": {
     "en": "Rise",
-    "de": "Geschosssteigung"
+    "de": "Steighöhe"
    },
    "maxRiser": {
     "en": "Maximum riser",
@@ -544,6 +555,7 @@
   }
  },
  "bim.element.railing": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Railing",
    "de": "Geländer"
@@ -592,6 +604,7 @@
   }
  },
  "bim.element.curtainWall": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Curtain Wall",
    "de": "Vorhangfassade"
@@ -652,6 +665,7 @@
   }
  },
  "bim.element.foundation": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Foundation",
    "de": "Fundament"
@@ -708,6 +722,7 @@
   }
  },
  "bim.element.furniture": {
+  "group": {"en": "Elements", "de": "Bauteile"},
   "name": {
    "en": "Furniture",
    "de": "Möbel"
@@ -760,6 +775,7 @@
   }
  },
  "bim.assemble.story": {
+  "group": {"en": "Assembly", "de": "Baugruppen"},
   "name": {
    "en": "Assemble Story",
    "de": "Geschoss zusammensetzen"
@@ -796,6 +812,7 @@
   }
  },
  "bim.assemble.building": {
+  "group": {"en": "Assembly", "de": "Baugruppen"},
   "name": {
    "en": "Assemble Building",
    "de": "Gebäude zusammensetzen"
@@ -820,6 +837,7 @@
   }
  },
  "bim.structure.site": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Site",
    "de": "Grundstück"
@@ -860,6 +878,7 @@
   }
  },
  "bim.structure.grid": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Grid",
    "de": "Achsraster"
@@ -896,6 +915,7 @@
   }
  },
  "bim.structure.storeys": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Storeys",
    "de": "Geschossstapel"
@@ -928,6 +948,7 @@
   }
  },
  "bim.structure.populate": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Populate Story",
    "de": "Geschoss füllen"
@@ -952,6 +973,7 @@
   }
  },
  "bim.structure.zone": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Zone",
    "de": "Zone"
@@ -980,6 +1002,7 @@
   }
  },
  "bim.structure.group": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Group",
    "de": "Gruppe"
@@ -1004,6 +1027,7 @@
   }
  },
  "bim.structure.place": {
+  "group": {"en": "Structure", "de": "Struktur"},
   "name": {
    "en": "Place In Host",
    "de": "In Bauteil platzieren"
@@ -1044,6 +1068,7 @@
   }
  },
  "bim.data.setProperty": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Set Property",
    "de": "Merkmal setzen"
@@ -1076,6 +1101,7 @@
   }
  },
  "bim.data.getProperty": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Get Property",
    "de": "Merkmal lesen"
@@ -1104,6 +1130,7 @@
   }
  },
  "bim.data.properties": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Properties",
    "de": "Merkmale"
@@ -1128,6 +1155,7 @@
   }
  },
  "bim.data.classify": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Classify",
    "de": "Klassifizieren"
@@ -1156,6 +1184,7 @@
   }
  },
  "bim.data.layer": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Layer",
    "de": "Schicht"
@@ -1184,6 +1213,7 @@
   }
  },
  "bim.data.setLayers": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Set Layers",
    "de": "Schichtaufbau setzen"
@@ -1208,6 +1238,7 @@
   }
  },
  "bim.data.layers": {
+  "group": {"en": "Data", "de": "Daten"},
   "name": {
    "en": "Layers",
    "de": "Schichtaufbau lesen"
@@ -1232,6 +1263,7 @@
   }
  },
  "bim.query.byType": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Elements By Type",
    "de": "Bauteile nach Typ"
@@ -1260,6 +1292,7 @@
   }
  },
  "bim.query.byStory": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Elements By Story",
    "de": "Bauteile nach Geschoss"
@@ -1288,6 +1321,7 @@
   }
  },
  "bim.query.byProperty": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Elements By Property",
    "de": "Bauteile nach Merkmal"
@@ -1324,6 +1358,7 @@
   }
  },
  "bim.query.count": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Count Elements",
    "de": "Bauteile zählen"
@@ -1352,6 +1387,7 @@
   }
  },
  "bim.query.tree": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Element Tree",
    "de": "Bauteilbaum"
@@ -1376,6 +1412,7 @@
   }
  },
  "bim.query.parents": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Parents",
    "de": "Übergeordnete"
@@ -1400,6 +1437,7 @@
   }
  },
  "bim.query.children": {
+  "group": {"en": "Query", "de": "Abfragen"},
   "name": {
    "en": "Children",
    "de": "Untergeordnete"
@@ -1424,6 +1462,7 @@
   }
  },
  "bim.measure.floorArea": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Floor Area",
    "de": "Geschossfläche"
@@ -1444,6 +1483,7 @@
   }
  },
  "bim.measure.grossVolume": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Gross Volume",
    "de": "Bruttorauminhalt"
@@ -1464,6 +1504,7 @@
   }
  },
  "bim.measure.area": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Element Area",
    "de": "Bauteilfläche"
@@ -1496,6 +1537,7 @@
   }
  },
  "bim.measure.volume": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Element Volume",
    "de": "Bauteilvolumen"
@@ -1528,6 +1570,7 @@
   }
  },
  "bim.measure.wallLength": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Wall Length",
    "de": "Wandlänge"
@@ -1552,6 +1595,7 @@
   }
  },
  "bim.measure.windowToFloor": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Window To Floor",
    "de": "Fensterflächenanteil"
@@ -1580,6 +1624,7 @@
   }
  },
  "bim.measure.materials": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Material Quantities",
    "de": "Materialmengen"
@@ -1608,6 +1653,7 @@
   }
  },
  "bim.measure.storyAreas": {
+  "group": {"en": "Measure", "de": "Messen"},
   "name": {
    "en": "Story Areas",
    "de": "Geschossflächen"
@@ -1644,6 +1690,7 @@
   }
  },
  "bim.check.model": {
+  "group": {"en": "Check", "de": "Prüfen"},
   "name": {
    "en": "Check Model",
    "de": "Modell prüfen"
@@ -1676,6 +1723,7 @@
   }
  },
  "bim.material": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Material schema",
    "de": "Material-Schema"
@@ -1732,6 +1780,7 @@
   }
  },
  "bim.space": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Space schema",
    "de": "Raum-Schema"
@@ -1780,6 +1829,7 @@
   }
  },
  "bim.wall": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Wall schema",
    "de": "Wand-Schema"
@@ -1828,9 +1878,10 @@
   }
  },
  "bim.slab": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Slab schema",
-   "de": "Decke-Schema"
+   "de": "Decken-Schema"
   },
   "summary": {
    "en": "Constructs, takes apart or changes a slab",
@@ -1876,6 +1927,7 @@
   }
  },
  "bim.column": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Column schema",
    "de": "Stütze-Schema"
@@ -1924,6 +1976,7 @@
   }
  },
  "bim.window": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Window schema",
    "de": "Fenster-Schema"
@@ -1972,6 +2025,7 @@
   }
  },
  "bim.story": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Storey schema",
    "de": "Geschoss-Schema"
@@ -2028,6 +2082,7 @@
   }
  },
  "bim.building": {
+  "group": {"en": "Schemas", "de": "Schemata"},
   "name": {
    "en": "Building schema",
    "de": "Gebäude-Schema"

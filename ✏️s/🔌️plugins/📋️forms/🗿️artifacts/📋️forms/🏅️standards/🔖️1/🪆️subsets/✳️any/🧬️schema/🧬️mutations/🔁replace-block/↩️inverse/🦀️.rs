@@ -15,7 +15,7 @@ where
         return Vec::new();
     };
     match step.blocks.iter().find(|block| block.id == payload.block.id) {
-        Some(original) => vec![Op::from(ReplaceBlock { step_id: payload.step_id.clone(), block: original.clone() })],
+        Some(original) => vec![Op::from(ReplaceBlock { step_id: payload.step_id.clone(), block: original.clone(), expected: Some(payload.block.clone()) })],
         None => Vec::new(),
     }
 

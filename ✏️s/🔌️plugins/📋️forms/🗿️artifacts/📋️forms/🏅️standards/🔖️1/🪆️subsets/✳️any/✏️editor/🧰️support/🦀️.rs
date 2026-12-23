@@ -79,3 +79,62 @@ pub fn parse_value_json(value_json: &str) -> Value {
     semio_framework_pack_json::parse(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or(Value::Null)
 }
 //#endregion 🔖️Values
+
+//#region 🔖️Faults
+/// 🚨️ A refused authoring input; its code selects the localized notice the shell shows.
+pub fn forms_fault(code: impl Into<String>) -> semio_plugin::Fault {
+    let code = code.into();
+    semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code.clone()), code)
+}
+
+const FAULT_NOTICES: &[(&str, &str, &str)] = &[
+    ("forms.question.missing", "This question no longer exists.", "Diese Frage gibt es nicht mehr."),
+    ("forms.question.missing-step", "This page no longer exists.", "Diese Seite gibt es nicht mehr."),
+    ("forms.question.missing-target", "The place to move to no longer exists.", "Das Ziel gibt es nicht mehr."),
+    ("forms.question.invalid-position", "A question cannot go there.", "Dorthin kann keine Frage gelegt werden."),
+    ("forms.question.duplicate-question", "This question already exists.", "Diese Frage gibt es schon."),
+    ("forms.question.invalid-question", "This question is not valid.", "Diese Frage ist ungültig."),
+    ("forms.step.missing", "This page no longer exists.", "Diese Seite gibt es nicht mehr."),
+    ("forms.step.unknown-field", "This page has no such setting.", "Diese Seite hat keine solche Einstellung."),
+    ("forms.selection.empty", "Select a question or a page first.", "Zuerst eine Frage oder Seite auswählen."),
+    ("forms.selection.unmovable", "The selection cannot move further.", "Die Auswahl lässt sich nicht weiter verschieben."),
+    ("forms.options.empty", "Enter at least one line.", "Mindestens eine Zeile eingeben."),
+    ("forms.options.too-many", "Enter at most 200 lines.", "Höchstens 200 Zeilen eingeben."),
+    ("forms.choice.missing-question", "This question no longer exists.", "Diese Frage gibt es nicht mehr."),
+    ("forms.choice.missing-option", "This choice no longer exists.", "Diese Auswahlmöglichkeit gibt es nicht mehr."),
+    ("forms.choice.invalid-json", "The choice value is not readable.", "Der Wert der Auswahl ist nicht lesbar."),
+    ("forms.choice.invalid-value", "The choice value is not valid.", "Der Wert der Auswahl ist ungültig."),
+    ("forms.choice.duplicate-option", "Another choice already has this value.", "Eine andere Auswahl hat bereits diesen Wert."),
+    ("forms.choice.unknown-field", "A choice has no such property.", "Eine Auswahl hat keine solche Eigenschaft."),
+    ("forms.vector.missing", "This component no longer exists.", "Diese Komponente gibt es nicht mehr."),
+    ("forms.vector.duplicate-field", "This component already exists.", "Diese Komponente gibt es schon."),
+    ("forms.patch.invalid-value", "This value is not valid for the question.", "Dieser Wert passt nicht zur Frage."),
+    ("forms.patch.invalid-range", "The minimum must not exceed the maximum, and the step must be positive.", "Das Minimum darf das Maximum nicht übersteigen, und die Schrittweite muss positiv sein."),
+    ("forms.patch.invalid-rules", "These rules contradict each other or use an unsupported pattern.", "Diese Regeln widersprechen sich oder verwenden ein nicht unterstütztes Muster."),
+    ("forms.patch.unknown-field", "The question has no such setting.", "Die Frage hat keine solche Einstellung."),
+    ("forms.patch.invalid-json", "The entered value is not readable.", "Der eingegebene Wert ist nicht lesbar."),
+    ("forms.patch.invalid-condition", "This condition is not valid.", "Diese Bedingung ist ungültig."),
+    ("forms.patch.invalid-target", "The questions to change are not valid.", "Die zu ändernden Fragen sind ungültig."),
+    ("forms.form.invalid-value", "This value is not valid for the setting.", "Dieser Wert passt nicht zur Einstellung."),
+    ("forms.form.unknown-field", "The form has no such setting.", "Das Formular hat keine solche Einstellung."),
+    ("forms.window.context-required", "This view change needs an open window.", "Diese Ansichtsänderung braucht ein offenes Fenster."),
+];
+
+/// 📣️ The English and German notice of every authoring fault.
+pub fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+    static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| FAULT_NOTICES.iter().map(|(code, en, de)| (*code, semio_ui_locale::LocalizedLabel::native(*en, *de))).collect());
+    NOTICES.as_slice()
+}
+//#endregion 🔖️Faults
+
+//#region 🔖️Appearances
+/// 🎨️ The appearances a kind offers; the first is what an absent value means.
+pub fn appearances(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "single" => &["menu", "list", "buttons", "images"],
+        "multi" => &["list", "buttons", "images"],
+        "rating" => &["star", "heart", "number"],
+        _ => &[],
+    }
+}
+//#endregion 🔖️Appearances

@@ -3251,7 +3251,7 @@
               ],
               "properties": {
                 "appChannelVersion": {
-                  "const": 26
+                  "const": 27
                 }
               }
             },
@@ -4964,7 +4964,7 @@
               ],
               "properties": {
                 "appChannelVersion": {
-                  "const": 26
+                  "const": 27
                 }
               }
             },
@@ -5196,7 +5196,7 @@
               ],
               "properties": {
                 "appChannelVersion": {
-                  "const": 26
+                  "const": 27
                 }
               }
             },

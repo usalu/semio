@@ -1,8 +1,11 @@
 //! 🛠️ Table-driven operator declaration: channel specifications, argument reading with the declared defaults and the engine boundary.
 
 use super::model::{Data, NODE_LIMIT};
+use super::retained::Stepped;
 use flow_extension_sdk::authoring::support::{Dictionary, EvalError, Operator, OperatorPlanAdmission, RetainedCloneGrant, RetainedCloneProgress, ValueError};
 use neural_engine::{Atom, ChannelSpec, ColdDictionaryBuilder, OperatorImpl, OperatorInfo, Registry, Value, VariadicSpec};
+use std::future::Future;
+use std::pin::Pin;
 
 pub const ELEMENTS: &[&str] = &["material", "space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture"];
 pub const MODELS: &[&str] = &["site", "building", "story", "space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture"];
@@ -23,6 +26,23 @@ pub enum Type {
 
 pub type Outputs = Result<Vec<(&'static str, Data)>, String>;
 
+pub type Task = Pin<Box<dyn Future<Output = Outputs> + Send>>;
+
+/// 🏃️ How an operator runs: at once when its work is bounded, or as a stepped job when it grows with the model.
+#[derive(Clone, Copy)]
+pub enum Run {
+    Bounded(fn(&Arguments) -> Outputs),
+    Growing(fn(Arguments) -> Task),
+}
+
+/// 🪜️ Wraps an async operator function as a growing run.
+macro_rules! growing {
+    ($run:ident) => {
+        super::operator::Run::Growing(|args| Box::pin(async move { $run(&args, &mut super::model::Pace::default()).await }))
+    };
+}
+pub(crate) use growing;
+
 /// 📇️ One operator: its catalogue data, channels and pure function.
 pub struct Definition {
     pub id: &'static str,
@@ -33,7 +53,23 @@ pub struct Definition {
     pub group: &'static str,
     pub inputs: &'static [(&'static str, Type)],
     pub outputs: &'static [(&'static str, &'static [&'static str])],
-    pub run: fn(&Arguments) -> Outputs,
+    pub run: Run,
+}
+
+impl Definition {
+    /// 🧾️ The arguments of one evaluation: the connected values with the declared defaults filled in.
+    pub fn arguments(&self, mut values: Data) -> Arguments {
+        for (name, kind) in self.inputs {
+            if values.get(name).is_none() {
+                match kind {
+                    Type::Number(default) => values.set(name, Data::Number(*default)),
+                    Type::Text(default) | Type::Scalar(default) => values.set(name, Data::text(*default)),
+                    _ => {}
+                }
+            }
+        }
+        Arguments { values }
+    }
 }
 
 /// 🏷️ Code, abbreviation and full name of every channel, unique across the extension.
@@ -121,7 +157,7 @@ pub fn labels(channel: &str) -> (&'static str, &'static str, &'static str) {
         "space" => ("Sp", "Spc", "Space"),
         "spaces" => ("Ss", "Spcs", "Spaces"),
         "specificHeat" => ("SH", "Heat", "SpecificHeat"),
-        "stair" => ("Sa", "Stai", "Stair"),
+        "stair" => ("Sa", "Step", "Stair"),
         "stories" => ("Sr", "Stys", "Stories"),
         "story" => ("So", "Sty", "Story"),
         "strength" => ("Sg", "Str", "Strength"),
@@ -216,7 +252,8 @@ impl Arguments {
 
     /// 📃️ The items of a list or variadic input, each of one of the kinds.
     pub fn elements(&self, key: &str, kinds: &[&str]) -> Result<Vec<&Data>, String> {
-        let items = flattened(self.values.list_at(key));
+        let single = self.get(key).filter(|value| value.kind() != "list");
+        let items = flattened(single.map_or_else(|| self.values.list_at(key), |value| vec![value]));
         if items.len() > NODE_LIMIT {
             return Err(format!("{key} has more than {NODE_LIMIT} items"));
         }
@@ -267,6 +304,8 @@ fn decode_dictionary(dictionary: &Dictionary) -> Data {
     Data::Map(dictionary.iter().map(|(key, value)| (key.clone(), decode(value))).collect())
 }
 
+pub const NOT_FINITE: &str = "the result is not a finite number";
+
 fn finite(value: &Data) -> bool {
     match value {
         Data::Number(value) => value.is_finite(),
@@ -292,23 +331,13 @@ fn encode(value: Data) -> Value {
     })
 }
 
-struct Runner(&'static Definition);
+struct Runner(&'static Definition, fn(&Arguments) -> Outputs);
 
 impl Operator for Runner {
     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-        let mut values = decode_dictionary(input);
-        for (name, kind) in self.0.inputs {
-            if values.get(name).is_none() {
-                match kind {
-                    Type::Number(default) => values.set(name, Data::Number(*default)),
-                    Type::Text(default) | Type::Scalar(default) => values.set(name, Data::text(*default)),
-                    _ => {}
-                }
-            }
-        }
-        let outputs = (self.0.run)(&Arguments { values }).map_err(EvalError::InvalidInput)?;
+        let outputs = (self.1)(&self.0.arguments(decode_dictionary(input))).map_err(EvalError::InvalidInput)?;
         if outputs.iter().any(|(_, value)| !finite(value)) {
-            return Err(EvalError::InvalidInput("the result is not a finite number".into()));
+            return Err(EvalError::InvalidInput(NOT_FINITE.into()));
         }
         let mut builder = ColdDictionaryBuilder::new();
         for (name, value) in outputs {
@@ -318,13 +347,13 @@ impl Operator for Runner {
     }
 
     fn step_plan(&self, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
-        OperatorPlanAdmission::immediate(input, grant)
+        neural_engine::admit_direct(Box::new(Runner(self.0, self.1)), input, grant)
     }
     fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> {
         Ok(0)
     }
     fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, ValueError> {
-        Ok(0)
+        Ok(neural_engine::direct_route_bytes(size_of::<Self>()))
     }
     fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> {
         Ok(0)
@@ -376,6 +405,10 @@ pub fn register(registry: &mut Registry, definitions: &'static [Definition]) {
             ..Default::default()
         };
         let produces: Vec<&str> = definition.outputs.iter().flat_map(|(_, types)| types.iter().copied()).collect();
-        registry.register_operator(info, vec![OperatorImpl { schemas: vec![], operator: Box::new(Runner(definition)) }], &produces);
+        let operator: Box<dyn Operator> = match definition.run {
+            Run::Bounded(run) => Box::new(Runner(definition, run)),
+            Run::Growing(run) => Box::new(Stepped(definition, run)),
+        };
+        registry.register_operator(info, vec![OperatorImpl { schemas: vec![], operator }], &produces);
     }
 }

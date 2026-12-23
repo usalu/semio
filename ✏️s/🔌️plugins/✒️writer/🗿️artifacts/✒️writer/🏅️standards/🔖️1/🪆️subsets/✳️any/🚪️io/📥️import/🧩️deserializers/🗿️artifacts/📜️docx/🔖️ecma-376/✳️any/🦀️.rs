@@ -1,44 +1,26 @@
-//! 📥️ Foreign leaf — deserialize `WriterSnapshot` FROM `s.stdio.docx@ecma-376/*`. Docx's native
-//! `Binary` `IoPayload` is its own pack (`DocxSnapshot::decode_pack`); each paragraph's runs are
-//! concatenated, paragraphs joined by newlines — the honest text projection of the typed docx
-//! document (non-`Paragraph` blocks, e.g. tables, are honestly skipped rather than fabricating
-//! text).
+//! 📥️ A Word document as a writer document: headings, lists, tables and formatting become markdown.
 
-use crate::{writer_snapshot_with_text, WriterSnapshot, WRITER_DOCUMENT_SCHEMA};
-use semio_os_kernel::io::io_mechanism::Deserializer;
-use semio_framework::io_schema::{IoError, IoFidelity, IoOutcome, IoPayload, IoResult};
-use {semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxBlock;
+use crate::standards::v1::subsets::any::io::exchange::{io_refusal, leaf_snapshot, WriterFileFormat};
+use crate::WriterSnapshot;
+use semio_framework::io_schema::{IoFidelity, IoPayload, IoResult};
+use semio_s_artifact_stdio_docx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_docx;
 use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxSnapshot;
+use semio_os_kernel::io::io_mechanism::Deserializer;
 
-pub const DOCX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.docx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
+pub const DOCX_DIALECT: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.docx", standard: semio_framework_artifact_reference::StandardId("ecma-376"), subset: semio_framework_artifact_reference::SubsetId("*") };
 
 //#region 🔖️Deserializer
 pub struct DocxIntoWriter;
 impl Deserializer<WriterSnapshot> for DocxIntoWriter {
-    const FROM: Dialect = DOCX_DIALECT;
-    /// 🪧️ Lossy: only paragraph run text survives — `schema`/`id`/`uri`/`language_id` have no home
-    /// in a docx package, tables are dropped, and run-level formatting is not modeled.
+    const FROM: semio_framework_artifact_reference::Dialect = DOCX_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     async fn deserialize(payload: &IoPayload, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<WriterSnapshot> {
         let IoPayload::Binary(bytes) = payload else {
-            return Err(IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "DocxIntoWriter: expected a binary payload".to_string())));
+            return Err(io_refusal("DocxIntoWriter", "unexpected payload kind"));
         };
-        let docx = <DocxSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("DocxIntoWriter: {error}"))))?;
-        let document = docx.project_document().map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("DocxIntoWriter: {error}"))))?;
-        let text = document
-            .body
-            .iter()
-            .filter_map(|block| match block {
-                DocxBlock::Paragraph(p) => Some(p.runs.iter().map(|r| r.text.as_str()).collect::<String>()),
-                DocxBlock::Table(_) => None,
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        let snapshot = writer_snapshot_with_text(WRITER_DOCUMENT_SCHEMA, "docx-import", "plain", "writer://docx-import", &text);
-        Ok(IoOutcome { value: snapshot, diagnostics: Vec::new() })
+        let docx = <DocxSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| io_refusal("DocxIntoWriter", error))?;
+        let file = encode_docx(&docx).map_err(|error| io_refusal("DocxIntoWriter", error))?;
+        leaf_snapshot(&file, WriterFileFormat::Docx)
     }
 }
 //#endregion 🔖️Deserializer
-
-

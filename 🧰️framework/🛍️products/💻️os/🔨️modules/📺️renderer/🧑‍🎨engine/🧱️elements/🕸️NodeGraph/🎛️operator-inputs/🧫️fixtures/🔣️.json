@@ -351,5 +351,6 @@
       "value": 1,
       "next": null
     }
-  ]
+  ],
+  "numeric": {"nodes": [{"id": "n", "inputs": [{"id": "n@plain", "valueType": "number"}, {"id": "n@round", "valueType": "boolean"}], "outputs": []}], "params": {"plain": {"$schema": "number", "value": 30}}, "editor": {"key": "n/plain", "kind": "number", "name": "PLAIN", "value": 30, "choices": [], "left": 300, "top": 412, "width": 20, "height": 16}, "typed": "45,5", "sent": 45.5}
 }

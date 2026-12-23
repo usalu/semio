@@ -19,6 +19,7 @@ path = "🦀️.rs"
 testkit = []
 
 [dependencies]
+base64_codec.workspace = true
 semio-ui-contract.workspace = true
 semio-framework = { path = "../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-framework-2d-compute = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }

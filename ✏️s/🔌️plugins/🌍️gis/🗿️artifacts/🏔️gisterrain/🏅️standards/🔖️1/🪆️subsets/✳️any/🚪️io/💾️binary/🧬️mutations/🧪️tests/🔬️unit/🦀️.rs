@@ -84,10 +84,11 @@ async fn gis3d_terrain_document_text_round_trips_through_store() {
     use semio_plugin::ArtifactOwnedDisposer;
     let mut disposer = semio_plugin::ArtifactDocumentStoreDisposer::<GisTerrainSnapshot, GisTerrainMutation>::new();
     let page = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES;
+    let mut closing = semio_plugin::ArtifactColdClose::new();
     for _ in 0..100_000 {
         let demand = disposer.retirement_demands(&store, page).expect("the terrain document store quotes its next close turn");
         let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes.max(page), maximum_depth: demand.depth.max(1) };
-        match disposer.close_step(&mut store, grant).expect("terrain document store close step") {
+        match closing.step(&mut disposer, &mut store, grant).expect("terrain document store close step") {
             semio_plugin::PluginLifecycleStep::Progress(progress) => {
                 assert!(progress.copied_items <= 1);
                 assert!(progress.released_bytes <= grant.maximum_release_bytes);

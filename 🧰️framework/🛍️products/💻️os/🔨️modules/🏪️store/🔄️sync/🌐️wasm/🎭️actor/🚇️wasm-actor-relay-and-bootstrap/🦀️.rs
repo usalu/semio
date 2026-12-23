@@ -14,6 +14,13 @@ impl WasmActor {
             return;
         }
         note_authored_envelopes(&mut self.applied_op_ids, envelopes);
+        let shared = withhold_unshareable_edit(&mut self.local_only, envelopes);
+        self.document_backbone_retention.release(&self.local_only);
+        let envelopes = shared.as_ref();
+        if envelopes.is_empty() {
+            self.emit_status_if_changed();
+            return;
+        }
         let Some(socket_actor) = self.socket_actor.as_ref() else {
             self.queue_outbox(envelopes.iter().cloned());
             return;

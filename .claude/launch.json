@@ -56,6 +56,15 @@
       "port": 6090
     },
     {
+      "name": "flow-react",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground flow react prototype"
+      ],
+      "port": 6016
+    },
+    {
       "name": "process3d-react",
       "runtimeExecutable": "repo",
       "runtimeArgs": [
@@ -209,9 +218,12 @@
       "port": 6079
     },
     {
-      "name": "raster-react-frozen",
+      "name": "raster-react-cut",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd /private/tmp/r4/app && SEMIO_WORKSPACE_ROOT=/private/tmp/r4/app SEMIO_VITE_HMR=0 SEMIO_LANGUAGE=en SEMIO_OWNER_POOL=off SEMIO_OFFLOAD=off SEMIO_UNIT_CACHE_REMOTE=off exec repo ./📜️script.ts dev playground raster react prototype"],
+      "runtimeArgs": [
+        "-c",
+        "SEMIO_VITE_HMR=0 SEMIO_LANGUAGE=en SEMIO_OWNER_POOL=off SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off exec repo ./📜️script.ts dev playground raster react prototype --source-cut"
+      ],
       "port": 6060
     },
     {
@@ -282,6 +294,50 @@
         "serve"
       ],
       "port": 6080
+    },
+    {
+      "name": "lowpoly-react",
+      "runtimeExecutable": "zsh",
+      "runtimeArgs": [
+        ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️22/GET-LOWPOLY-WORKING-END-TO-END/lowpoly-serve.sh"
+      ],
+      "port": 6078
+    },
+    {
+      "name": "gis2d-react",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && S_OS_PORT=6040 SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground gis2d react prototype"
+      ],
+      "port": 6040
+    },
+    {
+      "name": "gis3d-react",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && S_OS_PORT=6083 SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground gis3d react prototype"
+      ],
+      "port": 6083
+    },
+    {
+      "name": "gis2d-wgpu",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground gis2d wgpu prototype"
+      ],
+      "port": 6140
+    },
+    {
+      "name": "gis3d-wgpu",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground gis3d wgpu prototype"
+      ],
+      "port": 6183
     }
   ]
 }

@@ -22,7 +22,7 @@ import {decodeRemodelingSnapshot, remodelingSnapshotToJsonText} from "../../../�
 import {defaultRemodelingScene, type RemodelingSnapshot} from "../../📸️snapshot/🟦️.ts";
 import {applyRemodelingDiff, remodelingDiffLanes, remodelingLane, type RemodelingContentRow} from "../../🔺️diff/🟦️.ts";
 import {decodeRemodelingDiff, remodelingDiffToJsonText} from "../../../🚪️io/📝️text/🔺️diff/🔣️json/🟦️.ts";
-import {REMODELING_MUTATION_TAGS, applyRemodelingMutation, remodelingMutationOutcome} from "../../🧬️mutations/🟦️.ts";
+import {REMODELING_MUTATION_TAGS, applyRemodelingMutation, remodelingMutationOutcome, meshLeafUnits, remodelingContentIsComplete} from "../../🧬️mutations/🟦️.ts";
 import {decodeRemodelingMutation} from "../../../🚪️io/📝️text/🧬️mutations/🔣️json/🟦️.ts";
 import {remodelingArtifactFromSnapshot, remodelingArtifactToSnapshot} from "../../🟦️.ts";
 import { remodelingSnapshotFromDslText } from "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🟦️.ts";
@@ -43,6 +43,49 @@ describe("portable durable content rows", () => {
     if (vector.refused) expect(apply).toThrow();
     else expect(apply().durableArtifacts.asset?.chunks ?? []).toEqual(bytes(vector.expected!));
     expect(base).toEqual(original);
+  });
+});
+describe("byte buffers as base64", () => {
+  const law = JSON.parse(readFileSync(join(here, "../../📸️snapshot/🧮️buffers/🧫️fixtures/🔣️.json"), "utf8")) as { rows: { name: string; kind: string; hex: string[]; base64: string[]; contentId: string }[]; refused: unknown[] };
+  const bytes = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], pair => Number.parseInt(pair, 16));
+  const mask = (1n << 64n) - 1n;
+  const turn = (word: bigint, by: bigint) => ((word << by) | (word >> (64n - by))) & mask;
+  const contentId = (kind: string, leaves: Uint8Array[]) => {
+    const words = [0x6c62272e07bb0142n, 0x62b821756295c58dn, 0x9e3779b185ebca87n, 0xc2b2ae3d27d4eb4fn];
+    let length = 0n;
+    for (const leaf of leaves) for (const value of leaf) {
+      const byte = BigInt(value);
+      length += 1n;
+      words[0] = ((words[0]! ^ byte) * 0x00000100000001b3n) & mask;
+      words[1] = ((words[1]! ^ turn(words[0]!, 17n) ^ length) * 0x9e3779b185ebca87n) & mask;
+      words[2] = ((words[2]! ^ turn(words[1]!, 29n) ^ byte) * 0xc2b2ae3d27d4eb4fn) & mask;
+      words[3] = ((words[3]! ^ turn(words[2]!, 41n) ^ turn(length, 7n)) * 0x165667b19e3779f9n) & mask;
+    }
+    const hex = (word: bigint) => word.toString(16).padStart(16, "0");
+    return `remodeling-${kind === "mesh" ? "mesh" : "asset"}-${words.map(hex).join("")}-${hex(length)}`;
+  };
+  const snapshotWith = (chunks: unknown[]) => {
+    const base = JSON.parse(remodelingSnapshotToJsonText(defaultRemodelingScene()));
+    return { ...base, durableArtifacts: { asset: { kind: "mesh", mime: null, width: 0, height: 0, chunks } } };
+  };
+  it.each(law.rows)("$name reads and writes its base64 text and keeps its content id", row => {
+    const decoded = decodeRemodelingSnapshot(snapshotWith(row.base64));
+    expect(decoded.durableArtifacts.asset!.chunks).toEqual(row.hex.map(bytes));
+    expect(JSON.parse(remodelingSnapshotToJsonText(decoded)).durableArtifacts.asset.chunks).toEqual(row.base64);
+    expect(row.hex.map(hex => Buffer.from(hex, "hex").toString("base64"))).toEqual(row.base64);
+    expect(contentId(row.kind, decoded.durableArtifacts.asset!.chunks)).toBe(row.contentId);
+  });
+  it.each(law.refused)("refuses %j", value => {
+    expect(() => decodeRemodelingSnapshot(snapshotWith([value]))).toThrow();
+  });
+});
+describe("packed mesh leaves", () => {
+  const fixture = JSON.parse(readFileSync(join(here, "../../📸️snapshot/🕸️mesh-handles/🧫️fixtures/🔣️.json"), "utf8")) as { cases: { id: string; leaf: string; units: number | null }[]; meshes: { id: string; leaves: string[]; resolves: boolean }[] };
+  const bytes = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], pair => Number.parseInt(pair, 16));
+  it.each(fixture.cases)("counts the scalars of $id", vector => expect(meshLeafUnits(bytes(vector.leaf))).toBe(vector.units));
+  it.each(fixture.meshes)("resolves $id as Rust does", vector => {
+    const store = { packed: { kind: "mesh" as const, mime: null, width: 0, height: 0, chunks: vector.leaves.map(bytes) } };
+    expect(remodelingContentIsComplete(store, "packed", "mesh", BigInt(vector.leaves.length))).toBe(vector.resolves);
   });
 });
 const subset = join(here, "../../..");

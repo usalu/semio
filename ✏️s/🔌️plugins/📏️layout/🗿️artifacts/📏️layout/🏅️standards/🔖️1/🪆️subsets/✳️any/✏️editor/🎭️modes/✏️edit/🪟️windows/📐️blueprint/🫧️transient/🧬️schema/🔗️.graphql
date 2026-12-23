@@ -23,7 +23,40 @@ type LayoutTransformToolState {
   entries: [LayoutTransformToolEntry!]!
 }
 
+type LayoutDuplicateRun {
+  sources: [String!]!
+  copies: [String!]!
+}
+
+type LayoutPointerGesture {
+  kind: String!
+  serial: String!
+  revision: String!
+  pageId: String!
+  pressScreen: [Float!]!
+  press: [Float!]!
+  zoom: Float!
+  threshold: Float!
+  travelled: Boolean!
+  extend: Boolean!
+  duplicate: Boolean!
+  targets: [String!]!
+  pressed: String!
+  frame: [Float!]!
+  rotation: Float!
+  handle: [Float!]!
+  delta: [Float!]!
+  guide: Int
+  axis: String!
+  position: Float!
+  lines: [[Float!]!]!
+  marquee: [Float!]!
+}
+
 type LayoutWindowTransient {
   dropPreview: LayoutDropPreview!
   transformTool: LayoutTransformToolState
+  textEdit: String
+  duplicateRun: LayoutDuplicateRun
+  pointer: LayoutPointerGesture
 }

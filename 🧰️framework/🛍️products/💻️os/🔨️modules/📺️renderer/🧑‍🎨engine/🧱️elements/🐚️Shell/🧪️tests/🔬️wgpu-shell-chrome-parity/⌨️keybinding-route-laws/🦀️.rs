@@ -61,7 +61,7 @@ fn fixture_key_event(event: &Value) -> (KeyAction, PointerModifiers) {
     let flag = |name: &str| event[name].as_bool().unwrap_or(false);
     let accelerator = flag("ctrlKey") || flag("metaKey");
     let apple = semio_renderer_wgpu_host_base::host_platform_uses_meta();
-    let modifiers = PointerModifiers { ctrl: accelerator && !apple, meta: accelerator && apple, shift: flag("shiftKey"), alt: flag("altKey"), repeat: false };
+    let modifiers = PointerModifiers { ctrl: accelerator && !apple, meta: accelerator && apple, shift: flag("shiftKey"), alt: flag("altKey"), repeat: false, physical: event["code"].as_str().and_then(ui_render::chord_physical_v1) };
     (KeyAction::Char(event["key"].as_str().expect("⌨️ event key").to_string()), modifiers)
 }
 
@@ -137,7 +137,7 @@ fn alt_composed_keys_match_and_typed_brackets_do_not() {
         semio_renderer_wgpu_host_base::set_host_platform_uses_meta(row["platform"] == "mac");
         let event = &row["event"];
         let flag = |name: &str| event[name].as_bool().unwrap_or(false);
-        let modifiers = PointerModifiers { ctrl: flag("ctrlKey"), meta: flag("metaKey"), shift: flag("shiftKey"), alt: flag("altKey"), repeat: false };
+        let modifiers = PointerModifiers { ctrl: flag("ctrlKey"), meta: flag("metaKey"), shift: flag("shiftKey"), alt: flag("altKey"), repeat: false, physical: None };
         let action = KeyAction::Char(row["chordKey"].as_str().expect("⌨️ chord key").to_string());
         let matched = semio_renderer_wgpu_shell_docs::key_event_matches_chord(&action, &modifiers, row["chord"].as_str().expect("⌨️ chord"));
         assert_eq!(matched, row["matches"].as_bool().expect("⌨️ matches"), "{row}");

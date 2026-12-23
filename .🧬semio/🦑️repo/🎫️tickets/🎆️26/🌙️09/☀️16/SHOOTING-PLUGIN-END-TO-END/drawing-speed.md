@@ -133,3 +133,30 @@ The first repeat runs on a cold page. Measured before the last change, which tou
 
 - Open: timings after the change, and the byte comparison of the drawings (`native-drawing-identity.rs`). Both need an optimized test build.
 - The exporter is now its own crate, `semio-renderer-wgpu-icon-export-vector` (3245 of 4000 active lines; the remaining export crate has 1455). The split is not compiled yet. `native-svg-export-isolation.py` builds the harness from the new crate root, without the preview; the adapted harness has not run yet.
+
+## Follow-up: pins on a cold page and shaded pins camera (React)
+
+### Changes (TypeScript only, output byte-identical)
+- `📐️line-visibility`: the search of one edge is a resumable method (`begin`, then `resume` while a bounded step was not enough) in place of a generator per edge; `classify` stays the generator over it. No nested destructuring and no closure per edge; `splice` only when coverage runs really merge.
+- `🖋️drawing/🔭️view`: a segment is classified by a plain call that returns a scan only when its edge needs more than one step, or when outlines are split; one facing buffer for all bodies.
+- `🗺️fill-regions`: the ray of `label` looks only at the face's own border when the face has no holes and at most 64 half-edges, else it reads one flat run per cell instead of linked lists; backing ranks are kept per cycle in an array.
+- `✂️surface-intersections`: a leaf pair is rejected at the second shared corner; a corner far off in x costs no square root; the second side test allocates nothing before it passes.
+- `🖋️drawing/📤️svg`: `coordinate` puts numbers together from integers; `escape` skips strings without special characters.
+- `🧺️flat-lists`: `Cells.length`.
+
+### Chromium, 100k pins, 512 x 512, ms: before and after, alternating, one browser per case, 4 rounds of 3 repeats, load average 4 to 8
+Medians; "cold" is the first drawing of a fresh browser.
+
+| style | cold before -> after | warm first | new camera |
+| --- | --- | --- | --- |
+| flat | 511 -> 464 | 444 -> 403 | 333 -> 261 |
+| shaded | 574 -> 511 | 536 -> 471 | 539 -> 438 |
+
+`react-drawing-benchmark.mjs pins` afterwards, load 7: flat first 486, 407, 382 and camera 286, 271, 239; shaded first 550, 479, 426 and camera 465, 411, 409. Longest block 21 ms.
+
+### Still over 500 ms
+The cold first drawing of shaded pins: median 511 (494 to 523), 550 in the one benchmark run. Flat cold (464) and both camera changes (261, 438) are under, the shaded camera with about 12 % margin. A cold page pays baking, surface contacts and compilation on top of a camera change.
+
+Candidates not done: fill regions in a worker beside the line cleanup; a cheaper bake and pair traversal for surface contacts.
+
+Proof: `drawing-identity.py check` against a baseline written before the changes (all 14 scenes pass); `run-typescript-suite.py` 366 pass; spans of 24,000 random edges equal the old search when a step is cut to 3 units (2.5 million resumptions); `tsc --noEmit --strict` on `🖋️drawing/🟦️.ts` passes. The baseline predates the textured-material change.

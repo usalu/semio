@@ -401,6 +401,12 @@ pub async fn write_clipboard_text(_text: &str) -> bool {
     false
 }
 
+/// 🔗️ Hands an accepted address to the page, which opens it in a new tab; `false` when the page refused it.
+#[cfg(target_arch = "wasm32")]
+pub async fn open_external_link_in_page(address: &str) -> bool {
+    host_io_call(&serde_json::json!({ "op": "open-external-url", "url": address }).to_string(), None).await.is_ok()
+}
+
 /// 🖼️ What an icon selector stores for one picked image (React's `onPickFiles`): an SVG as its trimmed text, any other
 /// image as its trimmed `data:image/<type>;base64,` URL. `None` for a file that is neither an accepted image nor readable.
 pub fn icon_import_value(name: &str, data_url: &str) -> Option<String> {

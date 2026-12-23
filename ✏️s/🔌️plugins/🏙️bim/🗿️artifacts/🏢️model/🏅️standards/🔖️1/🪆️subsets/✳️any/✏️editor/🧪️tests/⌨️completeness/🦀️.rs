@@ -520,7 +520,7 @@ async fn the_mounted_issues_command_downloads_a_bcf_archive() {
     let arguments = semio_plugin::DslValue::object([("format".to_string(), semio_plugin::DslValue::String("bcf".into()))]);
     let command = BimModelApp::command_from_action("exportModel", &mut Some(arguments), &mut None).expect("issues action");
     let result = dispatch(&mut app, command).await;
-    let [Effect::DownloadMediaExport { filename, mime_type, data, encoding: Some(encoding) }] = result.requested_effects.as_slice() else {
+    let [Effect::DownloadMediaExport { filename, mime_type, data, encoding: Some(encoding) }, Effect::Notify { .. }] = result.requested_effects.as_slice() else {
         panic!("expected the mounted BCF archive: {:?}", result.requested_effects);
     };
     assert!(filename.ends_with(".bcfzip"));

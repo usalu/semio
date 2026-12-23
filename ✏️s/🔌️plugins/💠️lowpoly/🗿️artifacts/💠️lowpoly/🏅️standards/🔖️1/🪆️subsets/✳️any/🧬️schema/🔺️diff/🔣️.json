@@ -31,9 +31,123 @@
         }
       ],
       "x-semio-state": "artifact"
+    },
+    "groups": {
+      "$ref": "#/$defs/LowpolyGroupsDelta",
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
+    "LowpolyGroupsDelta": {
+      "title": "LowpolyGroupsDelta",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "index"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "inserted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "row"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "row": {
+                "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/artifact.json#/$defs/LowpolyGroup"
+              }
+            }
+          }
+        },
+        "moved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "modified": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "patch"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "patch": {
+                "title": "LowpolyGroupPatch",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "members": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "LowpolyObjectsDelta": {
       "title": "LowpolyObjectsDelta",
       "type": "object",
@@ -181,6 +295,12 @@
           "items": {
             "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json#/properties/attributes/items"
           }
+        },
+        "meshDeltas": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json#/$defs/LowpolyMeshDelta"
+          }
         }
       }
     },
@@ -205,6 +325,20 @@
             {
               "type": "string"
             }
+          ]
+        },
+        "textureSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            16,
+            32,
+            64,
+            128,
+            256,
+            null
           ]
         },
         "smoothShading": {
@@ -504,6 +638,28 @@
               "items": {
                 "$ref": "#/$defs/PixelRun"
               }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "index",
+            "to"
+          ],
+          "properties": {
+            "op": {
+              "const": "move"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }

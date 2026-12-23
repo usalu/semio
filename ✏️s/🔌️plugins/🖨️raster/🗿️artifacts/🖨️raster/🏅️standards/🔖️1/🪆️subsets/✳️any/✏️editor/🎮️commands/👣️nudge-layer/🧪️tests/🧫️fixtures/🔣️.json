@@ -8,5 +8,11 @@
     { "name": "no step", "payload": { "dx": 0, "dy": 0 }, "locked": false, "expected": null },
     { "name": "a locked layer", "payload": { "dx": 1, "dy": 0 }, "locked": true, "expected": "raster-layer-locked" },
     { "name": "a step beyond the limit", "payload": { "dx": 2000000, "dy": 0 }, "locked": false, "expected": "raster.transform.invalid" }
+  ],
+  "groupCases": [
+    {"name": "a group of unlocked layers", "groupLocked": false, "childLocked": false, "depth": 1, "expected": {"x": 2, "y": -1}},
+    {"name": "a group holding a locked layer", "groupLocked": false, "childLocked": true, "depth": 1, "expected": "raster-layer-locked"},
+    {"name": "a locked layer two groups down", "groupLocked": false, "childLocked": true, "depth": 2, "expected": "raster-layer-locked"},
+    {"name": "a locked group", "groupLocked": true, "childLocked": false, "depth": 1, "expected": "raster-layer-locked"}
   ]
 }

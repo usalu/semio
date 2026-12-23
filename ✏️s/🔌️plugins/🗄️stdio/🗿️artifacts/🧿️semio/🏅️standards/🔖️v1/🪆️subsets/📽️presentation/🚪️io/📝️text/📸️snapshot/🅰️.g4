@@ -22,7 +22,7 @@ shape
   : 'X' '[' frame ',' '[' (block (',' block)*)? ']' ']'
   | 'P' '[' frame ',' image ']'
   | 'T' '[' frame ',' '[' (row (',' row)*)? ']' ']'
-  | 'H' '[' frame ',' placeholderKind ']'
+  | 'H' '[' frame ',' '[' placeholderKind ',' '[' (block (',' block)*)? ']' ']' ']'
   ;
 
 frame: '[' point2 ',' INT ',' INT ']';

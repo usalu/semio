@@ -20,8 +20,8 @@ pub mod engagement_input;
 pub mod export_document;
 #[path = "📥️import-image/🦀️.rs"]
 pub mod import_image;
-#[path = "📥️import-svg/🦀️.rs"]
-pub mod import_svg;
+#[path = "📥️import-document/🦀️.rs"]
+pub mod import_document;
 #[path = "🪂️drop-on-layer-tree/🦀️.rs"]
 pub mod drop_on_layer_tree;
 #[path = "🔁️cycle-selection/🦀️.rs"]

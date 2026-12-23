@@ -11,7 +11,7 @@ export class ShardExactActivations {
   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
 
   /** 🧩️ `component` names the deployable component of the module the actor runs (the package descriptor's `components`); `null` runs the module's only, or first, component. */
-  async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null): Promise<void> {
+  async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null, memoryBytes: number | null = null): Promise<void> {
     if (this.state.actorActivations.get(actorId)?.available) throw new Error("actor-close.activation-already-owned");
     if (this.state.activationGeneration >= 0xffffffffffffffffn) throw new Error("actor-close.activation-generation-exhausted");
     const requestId = this.hub.transport.nextRequestId();
@@ -22,7 +22,7 @@ export class ShardExactActivations {
     this.state.activationGeneration = generation;
     this.state.actorActivations.set(actorId, activation);
     this.state.actorsPastFirstTurn.delete(actorId);
-    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, caps, budget, assets, coreModules: this.state.coreModules.seeds(), guestTrace: this.state.guestTrace }, requestId);
+    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, memoryBytes, caps, budget, assets, coreModules: this.state.coreModules.seeds(), guestTrace: this.state.guestTrace }, requestId);
     activation.activated = true;
     if (this.state.guestTrace) (globalThis as { __semioGuestTraceTake?: (actorId: string) => Promise<unknown> }).__semioGuestTraceTake = (traced) => this.takeGuestTrace(traced);
   }

@@ -1,0 +1,62 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
+index 37b7f25..be1506e 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
+@@ -35,6 +35,13 @@ export function unitPressuredV1(peak: Readonly<{ peakRssBytes: number; peakCharg
+   return peak.swapped || peak.peakChargedBytes - peak.peakRssBytes >= pressureChargedMinimumBytes && peak.peakChargedBytes > pressureChargedFactor * peak.peakRssBytes;
+ }
+ 
++/** 🪙️ What a measured unit is charged: the memory it owns (`peakOwnedBytes`, footprint on macOS, anonymous and shared pages on Linux, private commit on Windows, summed over the compiler and its linker) plus `mappedShareBasisPoints` of the resident pages above it, which are mapped input files the host can drop. `null` for a unit whose owned peak was never measured: it is measured again, never derived from its resident peak.
++ * @see ./🧪️tests/🪙️charged-estimate/🟦️.ts */
++export function chargedPeakBytesV1(peak: Readonly<{ peakRssBytes: number; peakOwnedBytes?: number }>): number | null {
++  if (!peak.peakOwnedBytes) return null;
++  return peak.peakOwnedBytes + Math.ceil(Math.max(0, peak.peakRssBytes - peak.peakOwnedBytes) * LEARNED_PEAKS_POLICY_V1.mappedShareBasisPoints / 10000);
++}
++
+ /** 🚦️ The estimate a unit is admitted with: its prediction, unless that exceeds what this host can ever carry (`capacityBytes`) while its trusted history fits, then the trusted estimate. A unit is never held for ever by an inflated forecast (a cancellation record, a link floor, a conservative fallback) that its own trusted measurements contradict.
+  * @see ./🧪️tests/🚦️forward-progress/🟦️.ts */
+ export function forwardProgressBytesV1(input: Readonly<{ predictedBytes: number; trustedBytes: number | null; capacityBytes: number }>): number {
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json
+new file mode 100644
+index 0000000..b412606
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🔣️.json
+@@ -0,0 +1,9 @@
++[
++ {"name": "near real test link, 4.30 GiB resident", "peakRssBytes": 4618960896, "peakOwnedBytes": 2167771960, "chargedBytes": 2780569194},
++ {"name": "complete relink of one test closure", "peakRssBytes": 2081144832, "peakOwnedBytes": 1215826008, "chargedBytes": 1432155714},
++ {"name": "complete relink, small", "peakRssBytes": 902545408, "peakOwnedBytes": 364512552, "chargedBytes": 499020766},
++ {"name": "owned above resident counts in full", "peakRssBytes": 268435456, "peakOwnedBytes": 1073741824, "chargedBytes": 1073741824},
++ {"name": "nothing mapped", "peakRssBytes": 1048576, "peakOwnedBytes": 1048576, "chargedBytes": 1048576},
++ {"name": "row stored before the owned peak was measured", "peakRssBytes": 6719291392, "chargedBytes": null},
++ {"name": "owned peak never sampled", "peakRssBytes": 6719291392, "peakOwnedBytes": 0, "chargedBytes": null}
++]
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts
+new file mode 100644
+index 0000000..5361d12
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧪️tests/🪙️charged-estimate/🟦️.ts
+@@ -0,0 +1,9 @@
++import{expect,test}from"bun:test";
++import{Database}from"bun:sqlite";
++import{LEARNED_PEAKS_POLICY_V1,chargedPeakBytesV1}from"../../🟦️.ts";
++import rows from"./🔣️.json" with{type:"json"};
++
++test("a unit is charged its owned memory plus a share of the mapped pages, and an unmeasured one nothing derived",()=>{
++ using db=new Database(":memory:");const oracle=db.query("SELECT CASE WHEN COALESCE(?2,0)=0 THEN NULL ELSE ?2+(MAX(0,?1-?2)*?3+9999)/10000 END AS charged");
++ for(const row of rows){const owned=(row as{peakOwnedBytes?:number}).peakOwnedBytes;expect(chargedPeakBytesV1({peakRssBytes:row.peakRssBytes,peakOwnedBytes:owned}),row.name).toBe(row.chargedBytes);expect((oracle.get(row.peakRssBytes,owned??null,LEARNED_PEAKS_POLICY_V1.mappedShareBasisPoints) as{charged:number|null}).charged,row.name).toBe(row.chargedBytes);}
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json
+index ed73382..2fa5568 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json
+@@ -16,7 +16,8 @@
+         "unitHistoryGrowthFactor": 1.1,
+         "forecastSizeToleranceBasisPoints": 2500,
+     "pressureChargedFactor": 2,
+-    "pressureChargedMinimumBytes": 268435456
++    "pressureChargedMinimumBytes": 268435456,
++        "mappedShareBasisPoints": 2500
+       }
+     },
+     "ObservationV1": {

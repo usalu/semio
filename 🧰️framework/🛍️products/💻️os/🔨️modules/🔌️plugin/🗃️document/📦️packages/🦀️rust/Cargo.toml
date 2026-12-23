@@ -23,10 +23,11 @@ path = "../../🦀️.rs"
 
 [features]
 artifact-app-testing = []
-media-turn-testing = []
+media-turn-testing = ["semio-plugin-media-artifact/media-turn-testing"]
 
 [dependencies]
 semio-framework-hash = { workspace = true }
+semio-plugin-media-artifact = { path = "../../../🎞️media/📦️packages/🦀️rust" }
 semio-plugin-operation = { path = "../../../♻️cancellation/📦️packages/🦀️rust" }
 semio-plugin-decl-views = { path = "../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
 semio-plugin-decl-media = { path = "../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }

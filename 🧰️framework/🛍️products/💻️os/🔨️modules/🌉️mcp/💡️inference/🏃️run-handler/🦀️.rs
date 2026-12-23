@@ -27,7 +27,7 @@ pub(crate) fn guest_result_can_use_workspace_source(item: &DeclaredInference, ar
 
 /// 🔏️ Binds a guest result to the selected declaration, exact source snapshot and authenticated subject.
 pub(crate) fn guest_inference_source(workspace: &HeadlessWorkspace, item: &DeclaredInference, artifact_id: &str, pack: &[u8], children: &[(String, Vec<u8>)], cancelled: impl FnMut() -> bool) -> Result<semio_os_mcp_workspace::inference_facade::GuestInferenceSource, GatewayError> {
-    let snapshot = semio_os_mcp_schema::schema::composition_content_stamp(artifact_id, pack, &[], children, cancelled)
+    let snapshot = semio_os_mcp_schema::schema::composition_content_stamp(artifact_id, pack, children, cancelled)
         .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "inference source observation cancelled"))?;
     let declaration = serde_json::to_value(item).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("could not serialize inference declaration: {error}")))?;
     let hub_subject = match workspace.origin() {

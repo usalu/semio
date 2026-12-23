@@ -203,7 +203,7 @@ immediate_operator!(
     /// 🎯️ Takes the dictionary entry of a key, else the default.
     Match, |input| {
         let key = key_of(input)?;
-        let cases = input.get("dictionary").and_then(Value::as_dictionary).filter(|cases| cases.schema() != Some("list")).ok_or_else(|| invalid("dictionary expects a dictionary"))?;
+        let cases = input.get("dictionary").and_then(Value::as_dictionary).filter(|cases| !matches!(cases.schema(), Some("list" | "number" | "text" | "boolean"))).ok_or_else(|| invalid("dictionary expects a dictionary"))?;
         let entry = (key != "$schema").then(|| cases.get(&key)).flatten();
         result(match entry {
             Some(entry) => wired(Some(entry)),
@@ -416,6 +416,7 @@ pub fn register(registry: &mut Registry) {
     add(registry, entry("Combine", "logic.any", "Any", "Any", "☝️", "True when some item of a list is true"), booleans_list(), boolean_output(), scan_operator(Scan::Any));
     add(registry, entry("Combine", "logic.none", "None", "None", "🚫️", "True when no item of a list is true"), booleans_list(), boolean_output(), scan_operator(Scan::None));
     add(registry, entry("Combine", "logic.countTrue", "Count True", "CntT", "🧮️", "Counts the true items of a list"), booleans_list(), channel(["C", "Cnt", "count", "Count"], &["number"]), scan_operator(Scan::CountTrue));
+    add(registry, entry("Combine", "logic.firstTrue", "First True", "1stT", "🔎️", "Index of the first true item, -1 when none"), booleans_list(), channel(["I", "idx", "index", "Index"], &["number"]), scan_operator(Scan::FirstTrue));
 
     let choice = vec![boolean_input(["C", "cond", "condition", "Condition"], false), any_input(["T", "then", "whenTrue", "When True"]), any_input(["F", "else", "whenFalse", "When False"])];
     add(registry, entry("Choose", "logic.select", "Select", "Sel", "🔀️", "Takes one of two values by a condition"), choice, result_output(), Select);

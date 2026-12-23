@@ -11,22 +11,26 @@ pub struct ImageGray {
 
 impl ImageGray {
     /// 🌫️ Zero-filled grayscale image of the given size.
+    #[inline]
     pub fn new(width: u32, height: u32) -> Self {
         Self { width, height, data: vec![0.0; (width as usize) * (height as usize)] }
     }
 
     /// 🔍️ Pixel value at integer coordinates `(x, y)`.
+    #[inline]
     pub fn get(&self, x: u32, y: u32) -> f32 {
         self.data[(y * self.width + x) as usize]
     }
 
     /// ✏️ Writes the pixel value at integer coordinates `(x, y)`.
+    #[inline]
     pub fn set(&mut self, x: u32, y: u32, value: f32) {
         self.data[(y * self.width + x) as usize] = value;
     }
 
     /// 🎚️ Grayscale conversion of an RGBA image via BT.601 luma weights `0.299 R + 0.587 G + 0.114 B`, normalized to `[0, 1]`.
     /// <https://en.wikipedia.org/wiki/Rec._601>
+    #[inline]
     pub fn from_rgba8_luma(src: &ImageRgba8) -> Self {
         let mut out = Self::new(src.width, src.height);
         for (dst, px) in out.data.iter_mut().zip(src.data.as_chunks::<4>().0.iter()) {
@@ -64,11 +68,13 @@ pub struct ImageRgba8 {
 
 impl ImageRgba8 {
     /// 🎨️ Zero-filled (transparent black) RGBA image of the given size.
+    #[inline]
     pub fn new(width: u32, height: u32) -> Self {
         Self { width, height, data: vec![0; (width as usize) * (height as usize) * 4] }
     }
 
     /// 🔍️ RGBA pixel at integer coordinates `(x, y)`.
+    #[inline]
     pub fn get_rgba(&self, x: u32, y: u32) -> [u8; 4] {
         let idx = ((y * self.width + x) * 4) as usize;
         [self.data[idx], self.data[idx + 1], self.data[idx + 2], self.data[idx + 3]]
@@ -103,7 +109,7 @@ impl ImageRgba8 {
 // #endregion 🔖️Types
 
 // #region 🔖️Codec
-/// ⚠️ Error type for image codec operations (PNG, JPEG); `Dimensions` signals a size/buffer mismatch before any encoding is attempted, and `UnsupportedJpeg` flags progressive/arithmetic/non-baseline JPEG variants stdio's shared `jpg::engine` codec deliberately does not attempt.
+/// ⚠️ Error type for image codec operations (PNG, JPEG); `Dimensions` signals a size/buffer mismatch before any encoding is attempted, and `UnsupportedJpeg` flags the extended/lossless/arithmetic JPEG variants stdio's shared `jpg` codec does not decode.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ImageError {
     Decode(String),
@@ -113,6 +119,7 @@ pub enum ImageError {
 }
 
 impl std::fmt::Display for ImageError {
+    #[inline]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Decode(msg) => write!(f, "image decode failed: {msg}"),
@@ -130,12 +137,14 @@ impl std::error::Error for ImageError {}
 /// (`semio_framework_pixels::decode_png`) — the photogrammetry pipeline needs a raster, never a
 /// `s.stdio.png` document (whose snapshot keeps the encoded bytes).
 /// <https://www.w3.org/TR/png-3/>
+#[inline]
 pub fn decode_png(bytes: &[u8]) -> Result<ImageRgba8, ImageError> {
     let image = semio_framework_pixels::decode_png(bytes).map_err(|error| ImageError::Decode(error.to_string()))?;
     Ok(ImageRgba8 { width: image.width, height: image.height, data: image.pixels })
 }
 
 /// 📤️ Encodes an RGBA image as an 8-bit RGBA PNG byte stream through `semio_framework_pixels::encode_png`.
+#[inline]
 pub fn encode_png(img: &ImageRgba8) -> Result<Vec<u8>, ImageError> {
     let expected_len = (img.width as usize) * (img.height as usize) * 4;
     if img.width == 0 || img.height == 0 || img.data.len() != expected_len {
@@ -152,6 +161,7 @@ pub fn encode_png(img: &ImageRgba8) -> Result<Vec<u8>, ImageError> {
 /// `bit_depth`/`color_type` fields (see that function's own `EncodeScopeNote`) — it has no 16-bit
 /// grayscale encode path. `semio-framework-pixels::encode_png_gray16` (framework tier, no
 /// third-party dependency) fills that gap directly.
+#[inline]
 pub fn encode_png_gray16(data: &[u16], width: u32, height: u32) -> Result<Vec<u8>, ImageError> {
     if width == 0 || height == 0 || data.len() != (width as usize) * (height as usize) {
         return Err(ImageError::Dimensions);
@@ -163,20 +173,43 @@ pub fn encode_png_gray16(data: &[u16], width: u32, height: u32) -> Result<Vec<u8
 // #region 🔖️JpegViaStdio
 /// 📥️ Decodes a JFIF/JPEG byte stream into RGBA by calling stdio's real
 /// `jpg::engine::decode_jpg` in-process (same extraction rationale as `decode_png` above).
-/// Baseline sequential only — progressive/arithmetic/lossless SOFn variants surface as
-/// `ImageError::UnsupportedJpeg`, matching this function's pre-extraction contract.
+/// Baseline and Huffman progressive frames decode; extended/arithmetic/lossless SOFn variants surface as
+/// `ImageError::UnsupportedJpeg`.
+#[inline]
 pub fn decode_jpeg(bytes: &[u8]) -> Result<ImageRgba8, ImageError> {
-    let snapshot = semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::decode_jpg(bytes).map_err(|error| match error {
+    let snapshot = semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::decode_jpg(bytes).map_err(jpeg_refusal)?;
+    Ok(ImageRgba8 { width: snapshot.image.width, height: snapshot.image.height, data: snapshot.image.pixels })
+}
+
+/// 📏️ Width and height of a JPEG's frame, read from its header.
+#[inline]
+pub fn jpeg_size(bytes: &[u8]) -> Result<(u32, u32), ImageError> {
+    semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::jpg_frame_size(&bytes).map_err(jpeg_refusal)
+}
+
+/// 🔬️ Decodes a `frame` sized JPEG at the strongest DCT-domain reduction whose raster still covers `keep`.
+#[inline]
+pub fn decode_jpeg_covering(bytes: &[u8], frame: (u32, u32), keep: (u32, u32)) -> Result<ImageRgba8, ImageError> {
+    use semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::{decode_jpg_reduced, jpg_reduction};
+    let snapshot = decode_jpg_reduced(bytes, jpg_reduction(frame, keep)).map_err(jpeg_refusal)?;
+    Ok(ImageRgba8 { width: snapshot.image.width, height: snapshot.image.height, data: snapshot.image.pixels })
+}
+
+fn jpeg_refusal(error: semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgError) -> ImageError {
+    match error {
         semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgError::Unsupported(msg) => ImageError::UnsupportedJpeg(msg),
         semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgError::Malformed(msg) => ImageError::Decode(msg),
-    })?;
-    Ok(ImageRgba8 { width: snapshot.image.width, height: snapshot.image.height, data: snapshot.image.pixels })
+    }
 }
 
 //#region 🔖️BoundedDecode
 const MAX_PNG_ROW_PIXELS: u32 = 4_096;
-const MAX_JPEG_COMPRESSED_BYTES: usize = 131_072;
-const MAX_STILL_PIXELS: u64 = 262_144;
+/// 🧱️ Largest JPEG file of one stored still, and of the bounded still decoder. Importers lower the quality first and make
+/// the raster smaller only when that is not enough. The reconstruction run admits still inputs up to 1 114 112 bytes.
+pub const MAX_JPEG_COMPRESSED_BYTES: usize = 1 << 20;
+/// 🖼️ Largest still the bounded decoder admits and the importers reduce to: a 3200 by 2400 photo, whose RGBA raster
+/// stays below the 64 MiB one worker turn may release.
+pub const MAX_STILL_PIXELS: u64 = 7_680_000;
 const COMPRESSED_ROPE_LEAF_BYTES: usize = 4_096;
 /// ⏱️ MCUs (then RGBA output rows) one JPEG decoder microstep advances: a 4:2:0 MCU is six
 /// Huffman-decoded, dequantized, inverse-transformed 8x8 blocks, which keeps one unit far below
@@ -214,12 +247,14 @@ pub struct CompressedChunkRope {
 }
 
 impl Clone for CompressedChunkRope {
+    #[inline]
     fn clone(&self) -> Self {
         Self { chunks: self.chunks.clone(), len: self.len, reads: semio_framework_value::retirement::arc_custody::ArcLease(self.reads.0.clone()) }
     }
 }
 
 impl Default for CompressedChunkRope {
+    #[inline]
     fn default() -> Self {
         Self { chunks: Vec::new(), len: 0, reads: semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(CompressedRopeReadCounters::default())) }
     }
@@ -234,6 +269,7 @@ impl CompressedChunkRope {
         self.reads.0.as_deref().expect("compressed rope counters lease is live")
     }
 
+    #[inline]
     pub fn from_leaves(leaves: impl IntoIterator<Item = std::sync::Arc<Vec<u8>>>, max_bytes: usize) -> Result<Self, ImageError> {
         let mut rope = Self::default();
         for leaf in leaves {
@@ -259,10 +295,12 @@ impl CompressedChunkRope {
         Ok(())
     }
 
+    #[inline]
     pub fn len(&self) -> usize {
         self.len
     }
 
+    #[inline]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -301,10 +339,12 @@ impl CompressedChunkRope {
 }
 
 impl semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgByteSource for CompressedChunkRope {
+    #[inline]
     fn len(&self) -> usize {
         self.len
     }
 
+    #[inline]
     fn byte(&self, index: usize) -> Option<u8> {
         CompressedChunkRope::byte(self, index)
     }
@@ -363,17 +403,22 @@ struct OpaqueOwner<T>(T);
 
 impl<T> std::ops::Deref for OpaqueOwner<T> {
     type Target = T;
+    #[inline]
     fn deref(&self) -> &T { &self.0 }
 }
 
 impl<T> std::ops::DerefMut for OpaqueOwner<T> {
+    #[inline]
     fn deref_mut(&mut self) -> &mut T { &mut self.0 }
 }
 
 impl<T: Send + 'static> semio_framework_value::retirement::RetireOwned for OpaqueOwner<T> {
     type RetirementCursor = OpaqueOwnerRetirement<T>;
+    #[inline]
     fn retirement_seed(self) -> Self::RetirementCursor { OpaqueOwnerRetirement(Some(self.0)) }
+    #[inline]
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<OpaqueOwnerRetirement<T>>()) }
+    #[inline]
     fn controlled_retirement_supported() -> bool { true }
 }
 
@@ -402,14 +447,21 @@ impl<T: Send + 'static> OpaqueOwnerRetirement<T> {
 
 impl<T: Send + 'static> semio_framework_value::retirement::RetirementCursor for OpaqueOwnerRetirement<T> {
     semio_framework_value::native_retirement_reply!();
+    #[inline]
     fn next_computational_work(&self, _: usize) -> Result<u64, semio_framework_value::ValueError> { Ok(u64::from(self.0.is_some())) }
+    #[inline]
     fn next_demand(&self, _: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::RetirementDemand { copy_bytes: if self.0.is_some() { size_of::<Option<T>>() } else { 0 }, depth: usize::from(self.0.is_some()), ..Default::default() })
     }
+    #[inline]
     fn terminal_is_empty(&self) -> bool { self.0.is_none() }
+    #[inline]
     fn next_work_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.next_demand(0)?.copy_bytes) }
+    #[inline]
     fn next_close_byte_demand(&self) -> Option<usize> { Some(0) }
+    #[inline]
     fn next_birth_bytes(&self, _: usize) -> Option<usize> { Some(0) }
+    #[inline]
     fn terminal_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
 }
 
@@ -433,6 +485,7 @@ pub struct BoundedStillDecoder {
 }
 
 impl BoundedStillDecoder {
+    #[inline]
     pub fn new(mime: &str, rope: CompressedChunkRope) -> Self {
         Self { state: BoundedDecodeState::Probe { mime: mime.into(), rope } }
     }
@@ -525,15 +578,44 @@ impl BoundedStillDecoder {
 //#endregion 🔖️BoundedDecode
 
 /// 📤️ Encodes an RGBA image as baseline sequential JPEG via stdio's real
-/// `jpg::engine::encode_jpg`, at the given IJG-convention quality (`1..=100`). Infallible for any
-/// `ImageRgba8` (its own invariants already guarantee `data.len() == width * height * 4`),
-/// matching this function's pre-extraction (non-`Result`) signature.
+/// `jpg::engine::encode_jpg`, at the given IJG-convention quality (`1..=100`). JPEG has no alpha
+/// channel, so alpha is dropped and the stored colors are written as they are. Infallible for any
+/// `ImageRgba8` (its own invariants already guarantee `data.len() == width * height * 4`).
+#[inline]
 pub fn encode_jpeg(image: &ImageRgba8, quality: u8) -> Vec<u8> {
-    let snapshot = semio_s_artifact_stdio_jpg::JpgSnapshot { image: semio_s_artifact_stdio_jpg::JpgImage { width: image.width, height: image.height, pixels: image.data.clone(), ..Default::default() }, ..Default::default() };
-    semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::encode_jpg(&snapshot, &semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgEncodeOptions{quality:quality,..Default::default()}).expect("a valid ImageRgba8 always encodes")
+    let mut encoding = BoundedJpegEncoding::new(image.width, image.height, quality);
+    while !encoding.advance(image, usize::MAX) {}
+    encoding.finish()
+}
+/// 🧵️ [`encode_jpeg`] in bounded steps: every [`Self::advance`] appends a few minimum coded units.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct BoundedJpegEncoding(semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgBoundedEncoder);
+
+impl BoundedJpegEncoding {
+    /// 🌱️ Writes the headers of a `width` by `height` image at the given quality; the image must not be empty.
+    #[inline]
+    pub fn new(width: u32, height: u32, quality: u8) -> Self {
+        let snapshot = semio_s_artifact_stdio_jpg::JpgSnapshot { image: semio_s_artifact_stdio_jpg::JpgImage { width, height, ..Default::default() }, ..Default::default() };
+        Self(semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgBoundedEncoder::new(&snapshot, &semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgEncodeOptions { quality, ..Default::default() }).expect("a non-empty image of JPEG size"))
+    }
+
+    /// ⏭️ Appends up to `units` coded units of `image`; `true` once all are written.
+    #[inline]
+    pub fn advance(&mut self, image: &ImageRgba8, units: usize) -> bool {
+        self.0.advance(&image.data, units).expect("an RGBA image of the announced size")
+    }
+
+    #[inline]
+    pub fn finish(self) -> Vec<u8> {
+        self.0.finish()
+    }
 }
 // #endregion 🔖️JpegViaStdio
 // #endregion 🔖️Codec
+
+#[path = "📷️photo/🦀️.rs"]
+mod photo;
+pub use photo::*;
 
 // #region 🔖️Filter
 fn mirror_index(i: i64, n: i64) -> i64 {
@@ -644,6 +726,7 @@ impl IntegralImage {
     }
 
     /// ➕️ Sum of pixel values over the inclusive-exclusive rectangle `x in [x0, x1), y in [y0, y1)`.
+    #[inline]
     pub fn rect_sum(&self, x0: u32, y0: u32, x1: u32, y1: u32) -> f64 {
         let stride = self.width as usize + 1;
         let (x0, y0, x1, y1) = (x0 as usize, y0 as usize, x1 as usize, y1 as usize);
@@ -651,6 +734,7 @@ impl IntegralImage {
     }
 
     /// ➕️ Sum of squared pixel values over the inclusive-exclusive rectangle `x in [x0, x1), y in [y0, y1)`.
+    #[inline]
     pub fn rect_sq_sum(&self, x0: u32, y0: u32, x1: u32, y1: u32) -> f64 {
         let stride = self.width as usize + 1;
         let (x0, y0, x1, y1) = (x0 as usize, y0 as usize, x1 as usize, y1 as usize);
@@ -708,6 +792,7 @@ pub fn scharr_gradients(img: &ImageGray) -> GradientField {
 }
 
 /// 🧭️ Per-pixel gradient magnitude `√(gx² + gy²)` and orientation `atan2(gy, gx)` in radians, both row-major.
+#[inline]
 pub fn gradient_magnitude_orientation(g: &GradientField) -> (Vec<f32>, Vec<f32>) {
     let mut magnitude = Vec::with_capacity(g.gx.len());
     let mut orientation = Vec::with_capacity(g.gx.len());
@@ -756,6 +841,7 @@ pub struct Patch {
 }
 
 /// 🎡️ Sine and cosine that steer a patch sampling grid by `rotation` radians, evaluated in `f64` and rounded once so every host samples the same positions.
+#[inline]
 pub fn patch_steering(rotation: f32) -> (f32, f32) {
     let (sin, cos) = f64::from(rotation).sin_cos();
     (sin as f32, cos as f32)
@@ -804,6 +890,7 @@ pub fn zncc(a: &Patch, b: &Patch) -> f32 {
 }
 
 /// 📏️ Sum of squared differences between two patches (mismatched sizes compare only the overlapping prefix).
+#[inline]
 pub fn ssd(a: &Patch, b: &Patch) -> f32 {
     a.data.iter().zip(b.data.iter()).map(|(&pa, &pb)| (pa - pb) * (pa - pb)).sum()
 }
@@ -836,6 +923,7 @@ pub fn census_transform(img: &ImageGray, radius: u32) -> Vec<u64> {
 }
 
 /// 🧮️ Hamming distance between two census codes.
+#[inline]
 pub fn hamming_cost_census(a: u64, b: u64) -> u32 {
     (a ^ b).count_ones()
 }
@@ -878,6 +966,7 @@ pub fn warp_homography(img: &ImageGray, h: &[[f64; 3]; 3], out_w: u32, out_h: u3
 }
 
 /// 🔀️ Generic remap: output pixel `i` (row-major over `out_w × out_h`) samples the source bilinearly at `(map_x[i], map_y[i])`.
+#[inline]
 pub fn remap(img: &ImageGray, map_x: &[f32], map_y: &[f32], out_w: u32, out_h: u32) -> ImageGray {
     let mut out = ImageGray::new(out_w, out_h);
     for ((dst, &mx), &my) in out.data.iter_mut().zip(map_x.iter()).zip(map_y.iter()) {

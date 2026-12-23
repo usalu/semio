@@ -1,4 +1,7 @@
-module Stdio_json_snapshot;
-type Document = unit {
-    payload: bytes &eod;
+module Forms_snapshot;
+public type Document = unit {
+    magic: b"\x89\x53\x45\x4d\x0d\x0a\x1a\x0a";
+    token_length: uint32 &byte-order=spicy::ByteOrder::Little;
+    token: bytes &size=self.token_length;
+    pack: bytes &eod;
 };

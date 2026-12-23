@@ -19,10 +19,22 @@ export type MapLayerIds = Readonly<Record<string, readonly string[]>>;
 export type MapOverlayLayerInfo = { readonly id: string; readonly geometry: string; readonly granularity?: string };
 
 /** 🏷️ The popup facts of one pickable overlay feature. */
-type MapOverlayMeta = { readonly label?: string; readonly icon?: IconName; readonly link?: string };
+type MapOverlayMeta = { readonly label?: string; readonly icon?: IconName; readonly link?: string; readonly anchor?: MapLonLat };
 
-/** 📇️ The descriptor's declared overlay layers plus the popup facts of every pickable feature, by granularity then id. */
-type MapOverlayIndex = { readonly layers: readonly MapOverlayLayerInfo[]; readonly meta: ReadonlyMap<string, ReadonlyMap<string, MapOverlayMeta>> };
+/** 🌐️ One `[longitude, latitude]` pair. */
+export type MapLonLat = readonly [number, number];
+
+/** ✏️ One overlay feature's geometry and authored style; a region ring is open. */
+export type MapOverlayShape = { readonly layerId: string; readonly id: string; readonly label?: string; readonly coordinates: readonly MapLonLat[]; readonly color?: string; readonly width?: number; readonly opacity?: number };
+
+/** 📇️ The descriptor's declared overlay layers, the shapes of their features and the popup facts of every pickable one, by granularity then id. */
+type MapOverlayIndex = { readonly layers: readonly MapOverlayLayerInfo[]; readonly shapes: readonly MapOverlayShape[]; readonly meta: ReadonlyMap<string, ReadonlyMap<string, MapOverlayMeta>>; readonly reorderable?: boolean };
+
+/** 🛠️ The map window's toolbar tools. */
+const MAP_TOOLS = ["select", "drawPoint", "drawLine", "drawPolygon", "editVertices", "measure"] as const;
+export type MapTool = (typeof MAP_TOOLS)[number];
+/** 🎛️ The descriptor's `editing` member. */
+export type MapEditing = { readonly tool: MapTool; readonly snap: boolean };
 
 export type VisibleTileRow = { z: number; x: number; y: number; key: string };
 
@@ -35,6 +47,8 @@ const MAP_FEATURE_GRANULARITY = "feature";
 const MAP_HOVER_CHANNEL = "pointer";
 export const MAP_MARQUEE_THRESHOLD_PX = 6;
 export const MAX_CONCURRENT_TILE_FETCHES = 12;
+/** 🧱️ The largest tile response body the browser accepts, the same ceiling as the tile proxy and prefetch. */
+export const MAX_TILE_BYTES = 2 * 1024 * 1024;
 export const TILE_REFRESH_DEBOUNCE_MS = 120;
 /** 🪣️ Byte ceilings for the JS-side raster/vector tile caches (`MapRenderer.tileCache` /
  * `vectorTileCache`) — an entry-count cap would be dishonest here since vector tile payloads vary
@@ -63,6 +77,29 @@ export const MAP_VELLO_THEME_FALLBACK_RGBA = {
 
 //#endregion Types
 //#region Parsing
+const MAP_DESCRIPTOR_CACHE_SIZE = 4;
+
+/** 🧠️ Remembers the results of the last few descriptor texts, so a frame that repeats one never parses it again. */
+function recentByText<T>(read: (text: string) => T): (text: string) => T {
+  const recent: { text: string; value: T }[] = [];
+  return (text) => {
+    const hit = recent.find((row) => row.text === text);
+    if (hit) return hit.value;
+    const value = read(text);
+    recent.unshift({ text, value });
+    recent.length = Math.min(recent.length, MAP_DESCRIPTOR_CACHE_SIZE);
+    return value;
+  };
+}
+
+const readMapDescriptor = recentByText((text): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+});
+
 export function parseVisibleTilesJson(raw: string): VisibleTileRow[] {
   try {
     const rows = JSON.parse(raw) as VisibleTileRow[];
@@ -120,31 +157,78 @@ export function parseMapScreenPoint(raw: string): { x: number; y: number } | nul
   }
 }
 
-export const EMPTY_MAP_OVERLAY_INDEX: MapOverlayIndex = { layers: [], meta: new Map() };
-
-/** 📇️ Reads the overlay layers the descriptor's `policy.overlays` declares and the `label`/`icon`/`link` of every feature of a pickable one under `overlays`. */
-export function parseMapOverlayIndex(mapDescriptorJson: string): MapOverlayIndex {
+/** 🌐️ The `[lon, lat]` the map session reports under a screen point, `null` off the projected world. */
+export function parseMapLonLat(raw: string | undefined): MapLonLat | null {
+  if (raw === undefined) return null;
   try {
-    const descriptor = JSON.parse(mapDescriptorJson) as {
-      overlays?: Record<string, Array<{ id?: unknown; label?: unknown; icon?: unknown; link?: unknown }>>;
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) && typeof value[0] === "number" && typeof value[1] === "number" ? [value[0], value[1]] : null;
+  } catch {
+    return null;
+  }
+}
+
+export const EMPTY_MAP_OVERLAY_INDEX: MapOverlayIndex = { layers: [], shapes: [], meta: new Map() };
+
+/** 🎛️ The `editing` member of the descriptor; a missing or unknown one selects with snapping. */
+export function parseMapEditing(mapDescriptorJson: string): MapEditing {
+  try {
+    const { editing } = readMapDescriptor(mapDescriptorJson) as { editing?: { tool?: unknown; snap?: unknown } };
+    return { tool: MAP_TOOLS.find((tool) => tool === editing?.tool) ?? "select", snap: editing?.snap !== false };
+  } catch {
+    return { tool: "select", snap: true };
+  }
+}
+
+/** 📐️ A feature's screen geometry: its point, or the polyline of a line or area; `null` when unknown. */
+export function parseMapScreenShape(raw: string): readonly (readonly [number, number])[] | null {
+  const point = parseMapScreenPoint(raw);
+  if (!point) return null;
+  const { polyline } = JSON.parse(raw) as { polyline?: unknown };
+  return Array.isArray(polyline) ? polyline.filter((row): row is [number, number] => Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number") : [[point.x, point.y]];
+}
+
+/** 📇️ Reads the overlay layers the descriptor's `policy.overlays` declares, the shapes of their features and the `label`/`icon`/`link` of every feature of a pickable one under `overlays`. */
+export function parseMapOverlayIndex(mapDescriptorJson: string): MapOverlayIndex {
+  return readMapOverlayIndex(mapDescriptorJson);
+}
+
+const readMapOverlayIndex = recentByText((mapDescriptorJson): MapOverlayIndex => {
+  try {
+    const descriptor = readMapDescriptor(mapDescriptorJson) as {
+      overlays?: Record<string, Array<{ id?: unknown; label?: unknown; icon?: unknown; link?: unknown; coordinates?: unknown; color?: unknown; width?: unknown; opacity?: unknown }>>;
       policy?: { overlays?: Array<{ id?: unknown; geometry?: unknown; granularity?: unknown }> };
+      reorderLayers?: unknown;
     };
     const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
+    const place = (value: unknown): MapLonLat | undefined => (Array.isArray(value) && typeof value[0] === "number" && typeof value[1] === "number" ? [value[0], value[1]] : undefined);
+    const anchor = (value: unknown): MapLonLat | undefined => (Array.isArray(value) ? place(value[0]) : undefined);
     const layers: MapOverlayLayerInfo[] = (descriptor.policy?.overlays ?? []).flatMap((row) => (typeof row.id === "string" ? [{ id: row.id, geometry: text(row.geometry) ?? "point", ...(typeof row.granularity === "string" ? { granularity: row.granularity } : {}) }] : []));
+    const size = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+    const shapes: MapOverlayShape[] = layers.flatMap((layer) =>
+      (descriptor.overlays?.[layer.id] ?? []).flatMap((row) => {
+        const coordinates: MapLonLat[] = [];
+        for (const pair of Array.isArray(row.coordinates) ? row.coordinates : []) {
+          const at = place(pair);
+          if (at) coordinates.push(at);
+        }
+        return typeof row.id === "string" && coordinates.length > 0 ? [{ layerId: layer.id, id: row.id, label: text(row.label), coordinates, color: text(row.color), width: size(row.width), opacity: size(row.opacity) }] : [];
+      }),
+    );
     const meta = new Map<string, Map<string, MapOverlayMeta>>();
     for (const layer of layers) {
       if (!layer.granularity) continue;
       const rows = meta.get(layer.granularity) ?? new Map<string, MapOverlayMeta>();
       for (const row of descriptor.overlays?.[layer.id] ?? []) {
-        if (typeof row.id === "string") rows.set(row.id, { label: text(row.label), icon: text(row.icon) as IconName | undefined, link: text(row.link) });
+        if (typeof row.id === "string") rows.set(row.id, { label: text(row.label), icon: text(row.icon) as IconName | undefined, link: text(row.link), anchor: anchor(row.coordinates) });
       }
       meta.set(layer.granularity, rows);
     }
-    return { layers, meta };
+    return { layers, shapes, meta, reorderable: descriptor.reorderLayers === true };
   } catch {
     return EMPTY_MAP_OVERLAY_INDEX;
   }
-}
+});
 
 /** 🕹️ `interactionSelect` args for a map feature pick/marquee against the framework-owned
  * `"features"` domain's `"feature"` granularity — the tiled-map twin of `World3dHost`'s

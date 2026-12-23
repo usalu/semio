@@ -59,14 +59,25 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
 
     pub(super) fn fault_tool_run(&mut self, run: u64, generation: u32) {
-        if self.apply_tool_run_driver_event(ToolRunEvent::JobFault { run, generation }) == Some(ToolRunEffect::DiscardProvisional) {
-            self.tool_runs.close_current_job();
-            self.tool_runs.discard_provisional();
+        if self.settle_faulted_tool_run(run, generation) {
             if let Some(entry) = selected_entry_mut!(self.tool_runs) {
                 entry.framework_step(ToolRunStepKind::Danger, TOOL_RUN_REASON_CONFLICT, &[ToolRunStepArg::Unsigned(0)]);
             }
             self.mark_tool_run_document_dirty();
         }
+    }
+
+    /// 🛑️ Ends a faulted run keeping where it stopped and why; `false` when the run was not one a fault could end.
+    fn settle_faulted_tool_run(&mut self, run: u64, generation: u32) -> bool {
+        if self.apply_tool_run_driver_event(ToolRunEvent::JobFault { run, generation }) != Some(ToolRunEffect::DiscardProvisional) {
+            return false;
+        }
+        if let Some(entry) = selected_entry_mut!(self.tool_runs) {
+            entry.keep_job_progress();
+        }
+        self.tool_runs.close_current_job();
+        self.tool_runs.discard_provisional();
+        true
     }
 
     /// 🦶️ The mounted caller lends the same original source, decoder and page ledger to native tick receiving.
@@ -119,13 +130,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                     return Ok(())
                 }
-                semio_framework_job::JobOutcomeView::Fault{detail,..}=>{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original fault requires its retained diagnostic receiving owner").into())},
+                semio_framework_job::JobOutcomeView::Fault{..}=>{},
                 semio_framework_job::JobOutcomeView::Complete{state,output,..}if state.is_some()||output.is_some()=>{},
                 _=>{},
             }
             if !cx.retained_work_can_enter(RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()}){return Ok(())}
             job.outcome_received=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()})?;cx.consume_fuel(1);
-            if matches!(kind, semio_framework_job::JobOutcomeKind::Cancelled | semio_framework_job::JobOutcomeKind::Fault) { self.fault_tool_run(run,generation); }
+            match kind {
+                semio_framework_job::JobOutcomeKind::Fault => { if self.settle_faulted_tool_run(run,generation) { self.mark_tool_run_document_dirty(); } }
+                semio_framework_job::JobOutcomeKind::Cancelled => self.fault_tool_run(run,generation),
+                _ => {}
+            }
             return Ok(())
         }
         let fuel=semio_framework_job::INTERACTIVE_LANE_FUEL;let deadline=cx.deadline_us();
@@ -254,8 +269,27 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 Ok(())
             }
             ToolRunFinalizePhase::Revalidating => self.step_tool_run_job(cx),
-            ToolRunFinalizePhase::Publishing => self.publish_tool_run(cx).await,
-            ToolRunFinalizePhase::Closing => {let Some(entry)=selected_entry_mut!(self.tool_runs)else{return Ok(())};if !entry.operations.terminal_is_empty(){entry.operations.close_step(&self.stores.store,cx)?;return Ok(())}self.close_tool_run_publication(cx)},
+            ToolRunFinalizePhase::Publishing => loop {
+                let before = (cx.fuel_remaining(), cx.retained_progress());
+                self.publish_tool_run(cx).await?;
+                let publishing = selected_entry_mut!(self.tool_runs).and_then(|entry| entry.finalize.as_ref()).is_some_and(|finalize| finalize.phase == ToolRunFinalizePhase::Publishing);
+                if !publishing || cx.should_yield() || before == (cx.fuel_remaining(), cx.retained_progress()) {
+                    break Ok(());
+                }
+            },
+            ToolRunFinalizePhase::Closing => loop {
+                let before = (cx.fuel_remaining(), cx.retained_progress());
+                let Some(entry) = selected_entry_mut!(self.tool_runs) else { return Ok(()) };
+                if entry.operations.terminal_is_empty() {
+                    self.close_tool_run_publication(cx)?;
+                } else {
+                    entry.operations.close_step(&self.stores.store, cx)?;
+                }
+                let closing = selected_entry_mut!(self.tool_runs).and_then(|entry| entry.finalize.as_ref()).is_some_and(|finalize| finalize.phase == ToolRunFinalizePhase::Closing);
+                if !closing || cx.should_yield() || before == (cx.fuel_remaining(), cx.retained_progress()) {
+                    break Ok(());
+                }
+            },
         }
     }
 

@@ -64,12 +64,15 @@ impl RasterStackAssets<'_> {
 }
 
 /// 📐️ The top left corner of the composite view: the least corner of every visible pixel layer, computed as the stack job does.
-pub fn raster_view_origin(document:&RasterSnapshot)->Option<[f64;2]> {
-    fn visit(document:&RasterSnapshot,layers:&[RasterLayerNode],parent:[f64;6],depth:usize,corner:&mut [f64;2]){
+pub fn raster_view_origin(document:&RasterSnapshot)->Option<[f64;2]> {raster_view_bounds(document).map(|[left,top,_,_]|[left,top])}
+
+/// 📏️ `[left, top, right, bottom]` of every visible pixel layer in document space.
+pub fn raster_view_bounds(document:&RasterSnapshot)->Option<[f64;4]> {
+    fn visit(document:&RasterSnapshot,layers:&[RasterLayerNode],parent:[f64;6],depth:usize,bounds:&mut [f64;4]){
         for layer in layers.iter().filter(|layer|layer_visible(layer)){
             let transform=semio_s_artifact_raster_raster_model::layer_transform(layer).as_affine();
             match layer{
-                RasterLayerNode::Group {children,..} if depth<32=>visit(document,children,multiply(parent,transform),depth+1,corner),
+                RasterLayerNode::Group {children,..} if depth<32=>visit(document,children,multiply(parent,transform),depth+1,bounds),
                 RasterLayerNode::Pixel {image_key,width,height,..}=>{
                     let image=image_key.as_ref().and_then(|key|document.assets.get(key)).and_then(|asset|asset.local_owner::<SemioImageSnapshot>());
                     let (source_width,source_height)=image.as_ref().map_or((1,1),|image|(image.width,image.height));
@@ -77,16 +80,17 @@ pub fn raster_view_origin(document:&RasterSnapshot)->Option<[f64;2]> {
                     let (across,down)=(extent(*width,source_width),extent(*height,source_height));
                     let world=multiply(parent,multiply(transform,[across/f64::from(source_width),0.0,0.0,down/f64::from(source_height),-across/2.0,-down/2.0]));
                     for (x,y) in [(0.0,0.0),(f64::from(source_width),0.0),(0.0,f64::from(source_height)),(f64::from(source_width),f64::from(source_height))]{
-                        corner[0]=corner[0].min(world[0]*x+world[2]*y+world[4]);corner[1]=corner[1].min(world[1]*x+world[3]*y+world[5]);
+                        let (x,y)=(world[0]*x+world[2]*y+world[4],world[1]*x+world[3]*y+world[5]);
+                        bounds[0]=bounds[0].min(x);bounds[1]=bounds[1].min(y);bounds[2]=bounds[2].max(x);bounds[3]=bounds[3].max(y);
                     }
                 }
                 _=>{}
             }
         }
     }
-    let mut corner=[f64::INFINITY;2];
-    visit(document,&document.layers,[1.0,0.0,0.0,1.0,0.0,0.0],0,&mut corner);
-    corner.iter().all(|value|value.is_finite()).then_some(corner)
+    let mut bounds=[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY];
+    visit(document,&document.layers,[1.0,0.0,0.0,1.0,0.0,0.0],0,&mut bounds);
+    bounds.iter().all(|value|value.is_finite()).then_some(bounds)
 }
 
 /// 🧵️ Copies each unique source image in bounded grants from one captured immutable document.
@@ -196,9 +200,12 @@ pub fn raster_composite_job(document:&RasterSnapshot)->Result<RasterStackJob,Str
 }
 
 /// 🖼️ Flattens the canvas rectangle of the visible layers through the shared compositor into the image export hub.
-pub fn raster_composite_image(document:&RasterSnapshot)->Result<SemioImageSnapshot,String> {
+pub fn raster_composite_image(document:&RasterSnapshot)->Result<SemioImageSnapshot,String> {raster_composite_image_with(document,&mut ||Ok(()))}
+
+/// ⏱️ [`raster_composite_image`] that asks `checkpoint` between bounded turns, so a caller can cancel.
+pub fn raster_composite_image_with(document:&RasterSnapshot,checkpoint:&mut dyn FnMut()->Result<(),String>)->Result<SemioImageSnapshot,String> {
     let mut job=raster_composite_job(document)?;
-    while !advance_stack(&mut job,65536)?.done {}
+    loop {checkpoint()?;if advance_stack(&mut job,65536)?.done {break;}}
     let output=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).map_err(|e|e.to_string())?;
     if output.empty{return Err("no visible pixel layer: there is nothing to flatten into a raster composite".into());}
     let image=output.image;

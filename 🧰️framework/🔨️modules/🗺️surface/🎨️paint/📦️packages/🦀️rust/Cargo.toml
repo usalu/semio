@@ -27,6 +27,7 @@ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀�
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 semio-framework-pixels = { path = "../../../../🔲️pixels/📦️packages/🦀️rust" }
+semio-framework-pixels-adjust = { path = "../../../../🔲️pixels/🎛️adjust/📦️packages/🦀️rust" }
 semio-framework-pixels-resample = { path = "../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
 ui_styling = { path = "../../../../🖱️ui/🎨️styling/📦️packages/🦀️rust", package = "semio-ui-styling" }
 semio-framework-surface-paint-transform-gesture = { path = "../../🔄️transform-gesture/📦️packages/🦀️rust" }

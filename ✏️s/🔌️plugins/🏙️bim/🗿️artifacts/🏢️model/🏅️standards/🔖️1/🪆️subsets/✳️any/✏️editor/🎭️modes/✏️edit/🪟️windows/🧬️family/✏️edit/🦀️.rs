@@ -9,7 +9,7 @@ use semio_s_artifact_bim_model_mut_any_109::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_mut_any_42::standards::v1::subsets::any::schema::mutations::set_family::SetFamily;
 use semio_s_artifact_bim_model_mut_any_109::standards::v1::subsets::any::schema::mutations::set_family_parameter::SetFamilyParameter;
 use semio_s_artifact_bim_model_mut_any_43::standards::v1::subsets::any::schema::mutations::set_family_solid::SetFamilySolid;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ExprPoint, ExprPoint3, FamilyCategory, ParameterKind, ParametricProfile, SolidAxis, SolidShape};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ExprPoint, ExprPoint3, FamilyCategory, ParameterKind, ParametricProfile, SolidAxis, SolidShape, Point3};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{FamilySolid, ModelSnapshot};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 
@@ -25,7 +25,7 @@ pub struct Edit {
 /// 🔤️ The tokens of the parameter kinds, the categories, the solid shapes and the axes, in display order.
 pub const KINDS: [ParameterKind; 7] = [ParameterKind::Length, ParameterKind::Angle, ParameterKind::Real, ParameterKind::Integer, ParameterKind::Boolean, ParameterKind::Text, ParameterKind::Material];
 pub const CATEGORIES: [FamilyCategory; 9] = [FamilyCategory::Furniture, FamilyCategory::Equipment, FamilyCategory::Casework, FamilyCategory::Plumbing, FamilyCategory::Lighting, FamilyCategory::Mechanical, FamilyCategory::Electrical, FamilyCategory::Generic, FamilyCategory::Profile];
-pub const SHAPES: [&str; 4] = ["Cuboid", "Extrusion", "Revolution", "Sweep"];
+pub const SHAPES: [&str; 5] = ["Cuboid", "Extrusion", "Revolution", "Sweep", "Mesh"];
 pub const AXES: [SolidAxis; 3] = [SolidAxis::X, SolidAxis::Y, SolidAxis::Z];
 
 fn token_of<T: std::fmt::Debug + Copy>(all: &[T], text: &str) -> Option<T> {
@@ -49,6 +49,7 @@ pub fn shape_token(shape: &SolidShape) -> &'static str {
         SolidShape::Extrusion { .. } => SHAPES[1],
         SolidShape::Revolution { .. } => SHAPES[2],
         SolidShape::Sweep { .. } => SHAPES[3],
+        SolidShape::Mesh { .. } => SHAPES[4],
     }
 }
 
@@ -93,6 +94,7 @@ pub fn default_shape(token: &str) -> Option<SolidShape> {
         "Cuboid" => SolidShape::Cuboid { x: "0 m".into(), y: "0 m".into(), z: "0 m".into(), width: "100 mm".into(), depth: "100 mm".into(), height: "100 mm".into() },
         "Extrusion" => SolidShape::Extrusion { profile: square(), base: "0 m".into(), height: "100 mm".into() },
         "Revolution" => SolidShape::Revolution { profile: polygon(), axis: SolidAxis::Z, angle: "360 deg".into() },
+        "Mesh" => SolidShape::Mesh { points: [(0.0, 0.0, 0.0), (0.1, 0.0, 0.0), (0.0, 0.1, 0.0), (0.0, 0.0, 0.1)].map(|(x, y, z)| Point3 { x, y, z }).to_vec(), indices: vec![0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3] },
         "Sweep" => SolidShape::Sweep { profile: ParametricProfile::Rectangle { width: "50 mm".into(), depth: "50 mm".into() }, path: vec![point("0 m", "0 m"), point("1 m", "0 m")] },
         _ => return None,
     })

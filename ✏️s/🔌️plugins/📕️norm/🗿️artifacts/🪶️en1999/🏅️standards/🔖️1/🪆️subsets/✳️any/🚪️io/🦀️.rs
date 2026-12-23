@@ -191,3 +191,15 @@ semio_plugin::derive_artifact_facets!(
 );
 
 pub use semio_s_artifact_norm_en1999_mutations::mutation_bridge::*;
+
+//#region 🔖️HubEdges
+/// 🏷️ The native dialect every hub edge of this artifact starts from or ends in.
+pub const NATIVE: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.norm-eurocode-materials.en1999", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
+
+/// 🛤️ The hub edges of this artifact: semio value both ways, semio table and document out.
+pub fn io_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    use semio_s_artifact_norm_en1999_model::En1999Snapshot;
+    static ENTRIES: std::sync::OnceLock<Vec<semio_os_kernel::io::io_mechanism::IoEntry>> = std::sync::OnceLock::new();
+    ENTRIES.get_or_init(|| semio_s_plugin_norm_io::entries::<En1999Snapshot>(NATIVE)).as_slice()
+}
+//#endregion 🔖️HubEdges

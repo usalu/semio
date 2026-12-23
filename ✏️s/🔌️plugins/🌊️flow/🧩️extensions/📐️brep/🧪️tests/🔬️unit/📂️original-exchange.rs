@@ -62,6 +62,46 @@ fn original_step_import_certifies_authored_closed_shells_and_retires_an_index() 
             assert_eq!(read_channel_number(&value, channel).unwrap(), row[channel].as_f64().unwrap());
         }
     }
+    let two = include_str!("🧫️two-boxes.step");
+    let before = handles();
+    let mut job = Some(admit_live_job(&registry, "brep.io.importStep", input(two)));
+    let mut output = None;
+    for _ in 0..20000 {
+        let copy = job.as_ref().unwrap().next_step_copy_byte_demand().unwrap().max(128);
+        run(&mut caller, Grant { maximum_items: 1, maximum_copy_bytes: copy, ..stock() }, &mut born, &mut free, |cx| {
+            let (step, _) = job.as_mut().unwrap().step(cx).unwrap();
+            if let neural_engine::OperatorJobStep::Done(value) = step { output = Some(value); }
+            Ok(())
+        });
+        if output.is_some() { break; }
+        assert_eq!(handles(), before);
+    }
+    close_live_job(&mut job, &mut caller, &mut born, &mut free);
+    let output = neural_engine::ColdOwner::new(output.expect("certified STEP compound"));
+    let handle = read_geometry(&output, "geometry").unwrap();
+    let shape = session.with_kernel_read(|kernel| kernel.export_shape(&handle).map_err(|error| map_kernel_error(&error))).unwrap();
+    assert!(matches!(shape.root, semio_framework_3d_brep_engine::ShapeRoot::Compound { ref solids, .. } if solids.len() == 2));
+    assert_eq!(handles().len(), before.len() + 1);
+    let export_input = Dictionary::new().insert("geometry", output.get("geometry").unwrap().clone());
+    let before = handles();
+    let mut export = Some(admit_live_job(&registry, "brep.io.exportStep", export_input));
+    let mut text = None;
+    for _ in 0..40000 {
+        let copy = export.as_ref().unwrap().next_step_copy_byte_demand().unwrap().max(128);
+        run(&mut caller, Grant { maximum_items: 1, maximum_copy_bytes: copy, ..stock() }, &mut born, &mut free, |cx| {
+            if let neural_engine::OperatorJobStep::Done(value) = export.as_mut().unwrap().step(cx).unwrap().0 { text = Some(value); }
+            Ok(())
+        });
+        if text.is_some() { break; }
+    }
+    close_live_job(&mut export, &mut caller, &mut born, &mut free);
+    let text = neural_engine::ColdOwner::new(text.expect("STEP compound output"));
+    let document = semio_s_spatial_kernel_semio_session::read_text(&text, "step").unwrap();
+    for entity in ["PRODUCT", "MANIFOLD_SOLID_BREP", "SHAPE_DEFINITION_REPRESENTATION"] {
+        let marker = format!(" = {entity}(");
+        assert_eq!(document.lines().filter(|line| line.contains(&marker)).count(), 2, "{entity}");
+    }
+    assert_eq!(handles(), before);
     let before = handles();
     let mut job = Some(admit_live_job(&registry, "brep.io.importStep", input(authored[1])));
     let mut allocated = false;

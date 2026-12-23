@@ -1,0 +1,214 @@
+{
+  "views": [
+    {
+      "view": "front",
+      "position": [
+        3,
+        4,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        -5,
+        0
+      ]
+    },
+    {
+      "view": "back",
+      "position": [
+        3,
+        4,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        5,
+        0
+      ]
+    },
+    {
+      "view": "right",
+      "position": [
+        3,
+        4,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        5,
+        0,
+        0
+      ]
+    },
+    {
+      "view": "left",
+      "position": [
+        3,
+        4,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        -5,
+        0,
+        0
+      ]
+    },
+    {
+      "view": "top",
+      "position": [
+        3,
+        4,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "view": "bottom",
+      "position": [
+        3,
+        4,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        -5
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "points": [
+        [
+          -1,
+          -1,
+          -1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "position": [
+        4,
+        -4,
+        3
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "fov": 45,
+      "expectedPosition": [
+        3.110152719,
+        -3.110152719,
+        2.332614539
+      ],
+      "expectedTarget": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "points": [
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ],
+      "position": [
+        0,
+        -10,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "fov": 60,
+      "expectedPosition": [
+        3.0,
+        -2.2,
+        0.0
+      ],
+      "expectedTarget": [
+        3.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "points": [
+        [
+          5,
+          5,
+          5
+        ]
+      ],
+      "position": [
+        8,
+        5,
+        5
+      ],
+      "target": [
+        5,
+        5,
+        5
+      ],
+      "fov": 90,
+      "expectedPosition": [
+        5.38890873,
+        5.0,
+        5.0
+      ],
+      "expectedTarget": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    }
+  ]
+}

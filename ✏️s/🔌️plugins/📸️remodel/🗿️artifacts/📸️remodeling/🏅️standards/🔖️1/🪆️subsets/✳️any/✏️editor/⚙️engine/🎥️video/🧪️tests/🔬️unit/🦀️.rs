@@ -164,6 +164,18 @@ fn mp4_probe_wraps_stdio_decode_errors_as_container() {
     assert!(matches!(container_providers::mp4::probe(b"not an mp4 at all"), Err(VideoError::Container(_))));
 }
 
+/// ⏱️ Presentation times start where the track's edit list starts, as a player shows them.
+#[test]
+fn mp4_probe_times_frames_from_the_edit_list() {
+    use semio_s_artifact_stdio_mp4::standards::isobmff::subsets::any::schema::snapshot::{Mp4Edit, Mp4Track, Mp4TrackMetadata};
+    let sample = |cts_offset| Mp4Sample { data: vec![0xFF, 0xD8, 0xFF, 0xD9], duration: 100, cts_offset, sync: true };
+    let metadata = Mp4TrackMetadata { edits: vec![Mp4Edit { segment_duration: 300, media_time: 100, media_rate_integer: 1, media_rate_fraction: 0 }], ..Default::default() };
+    let track = Mp4Track { track_id: 1, timescale: 1000, codec: Mp4Codec::jpeg(Mp4CodecFormat::Jpeg), width: 8, height: 8, metadata, chunk_sample_counts: vec![3], samples: vec![sample(100), sample(200), sample(0)] };
+    let snapshot = Mp4Snapshot { schema: STDIO_MP4_DOCUMENT_SCHEMA.into(), ftyp: Mp4Ftyp { major_brand: "isom".into(), minor_version: 0, compatible_brands: vec!["isom".into()] }, movie: Default::default(), tracks: vec![track] };
+    let probe = container_providers::mp4::probe(&mp4_engine::encode_mp4(&snapshot)).expect("probes");
+    assert_eq!(probe.samples.iter().map(|sample| sample.timestamp_ms).collect::<Vec<_>>(), vec![0.0, 200.0, 100.0]);
+}
+
 #[test]
 fn mp4_probe_reports_no_video_track_when_none_present() {
     let snapshot = Mp4Snapshot { schema: STDIO_MP4_DOCUMENT_SCHEMA.into(), ftyp: Mp4Ftyp { major_brand: "isom".into(), minor_version: 0, compatible_brands: vec!["isom".into()] }, movie: Default::default(), tracks: vec![] };
@@ -259,7 +271,7 @@ fn extract_frames_mjpeg_applies_stride_and_max_frames_exactly() {
     let extracted: Vec<ExtractedFrame> = extract_frames(&mp4, &opts).expect("extracts").map(|f| f.expect("frame decodes")).collect();
     assert_eq!(extracted.len(), 2);
     assert_eq!(extracted[0].index, 0);
-    assert_eq!(extracted[1].index, 3);
+    assert_eq!(extracted[1].index, 9);
 }
 
 #[test]
@@ -368,7 +380,21 @@ fn resize_to_max_long_edge_downscales_preserving_aspect_ratio() {
 #[test]
 fn select_sample_indices_treats_stride_zero_as_one_and_respects_max_frames() {
     let opts = VideoIngestOptions { stride: 0, max_frames: 3, max_long_edge_px: 0 };
-    assert_eq!(select_sample_indices(10, &opts), vec![0, 1, 2]);
+    assert_eq!(select_sample_indices(10, &opts), vec![0, 5, 9]);
+}
+
+/// 🎯️ The language-neutral frame plan the host importer follows too.
+#[test]
+fn select_sample_indices_follows_the_shared_frame_plan() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🎞️frame-plan/🧪️tests/🔣️.json")).expect("frame plan corpus");
+    for case in corpus["cases"].as_array().expect("cases") {
+        let number = |key: &str| case[key].as_u64().expect("number") as u32;
+        let stride = if number("minimum") == 0 { number("stride") } else { floored_stride(number("count") as usize, number("stride"), number("maximum")) };
+        assert!([0, MINIMUM_CLIP_FRAMES].contains(&number("minimum")), "{}", case["id"]);
+        let opts = VideoIngestOptions { stride, max_frames: number("maximum"), max_long_edge_px: 0 };
+        let expected = case["indexes"].as_array().expect("indexes").iter().map(|index| index.as_u64().expect("index") as usize).collect::<Vec<_>>();
+        assert_eq!(select_sample_indices(number("count") as usize, &opts), expected, "{}", case["id"]);
+    }
 }
 
 #[test]

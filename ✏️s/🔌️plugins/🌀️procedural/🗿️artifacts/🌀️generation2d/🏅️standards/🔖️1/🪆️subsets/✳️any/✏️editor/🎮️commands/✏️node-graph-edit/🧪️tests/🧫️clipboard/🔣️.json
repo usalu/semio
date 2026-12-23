@@ -1,0 +1,196 @@
+{
+ "document": {
+  "schema": "flow.host_snapshot",
+  "camera": {
+   "x": 0,
+   "y": 0,
+   "zoom": 1
+  },
+  "widgets": [
+   {
+    "kind": "inputSlider",
+    "id": "a",
+    "label": "a",
+    "value": 3,
+    "min": 0,
+    "max": 10,
+    "step": 1
+   },
+   {
+    "kind": "inputSlider",
+    "id": "b",
+    "label": "b",
+    "value": 3,
+    "min": 0,
+    "max": 10,
+    "step": 1
+   },
+   {
+    "kind": "neuron",
+    "id": "add",
+    "neuronKind": "math.add",
+    "params": {},
+    "inputPorts": [],
+    "outputPorts": [],
+    "preview": true
+   },
+   {
+    "kind": "neuron",
+    "id": "mul",
+    "neuronKind": "math.multiply",
+    "params": {},
+    "inputPorts": [],
+    "outputPorts": [],
+    "preview": true
+   }
+  ],
+  "synapses": [
+   {
+    "id": "s1",
+    "from": "a",
+    "to": "add",
+    "fromPort": "number",
+    "toPort": "a"
+   },
+   {
+    "id": "s2",
+    "from": "add",
+    "to": "mul",
+    "fromPort": "sum",
+    "toPort": "a"
+   }
+  ],
+  "layout": {
+   "a": {
+    "x": 0,
+    "y": 0
+   },
+   "b": {
+    "x": 0,
+    "y": 100
+   },
+   "add": {
+    "x": 200,
+    "y": 0
+   },
+   "mul": {
+    "x": 400,
+    "y": 0
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "two-wired-nodes",
+   "selected": [
+    "a",
+    "add"
+   ],
+   "copy": {
+    "nodes": [
+     "a",
+     "add"
+    ],
+    "wires": [
+     "a:number>add:a"
+    ]
+   },
+   "paste": {
+    "nodes": [
+     "a",
+     "a_2",
+     "add",
+     "add_2",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "a_2:number>add_2:a",
+     "add:sum>mul:a"
+    ]
+   },
+   "cut": {
+    "nodes": [
+     "b",
+     "mul"
+    ],
+    "wires": []
+   }
+  },
+  {
+   "id": "a-handle-id-and-a-selected-wire",
+   "selected": [
+    "mul@a",
+    "s2"
+   ],
+   "copy": {
+    "nodes": [
+     "mul"
+    ],
+    "wires": []
+   },
+   "paste": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul",
+     "mul_2"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "add:sum>mul:a"
+    ]
+   },
+   "cut": {
+    "nodes": [
+     "a",
+     "add",
+     "b"
+    ],
+    "wires": [
+     "a:number>add:a"
+    ]
+   }
+  },
+  {
+   "id": "a-wire-alone-is-no-copy",
+   "selected": [
+    "s1"
+   ],
+   "copy": null,
+   "cut": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "add:sum>mul:a"
+    ]
+   }
+  },
+  {
+   "id": "targets-of-a-level-that-is-gone-touch-nothing-outside-it",
+   "selected": [
+    "gone::a",
+    "gone::s1"
+   ],
+   "copy": null,
+   "cut": {
+    "nodes": [
+     "a",
+     "add",
+     "b",
+     "mul"
+    ],
+    "wires": [
+     "a:number>add:a",
+     "add:sum>mul:a"
+    ]
+   }
+  }
+ ]
+}

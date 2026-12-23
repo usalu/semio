@@ -115,21 +115,23 @@ export function describeForeignHostGrantV1(language:"en"|"de",foreign:HostForeig
 }
 
 /** 📕️ Closed liveness facts shared by ordinary accounting and inherited admission. */
-export type HostGrantLivenessV1=Readonly<{grant:HostGrantV1;expectedId:string;pidAlive:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number}>;
+export type HostGrantLivenessV1=Readonly<{grant:HostGrantV1;expectedId:string;pidAlive:boolean;startSeen?:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number}>;
 
 /** 🚀️ Requires the same live instance, boot and heartbeat before a grant can carry admission. */
 export function isCurrentHostGrantV1(value:unknown,policy:HostCapacityPolicyV1):boolean{
  if(!isHostCapacityV1("GrantLiveness",value))return false;
  const facts=value as HostGrantLivenessV1;
- return facts.pidAlive&&facts.grant.id===facts.expectedId&&Math.abs(facts.grant.bootAtMs-facts.bootAtMs)<=schema.definitions.Protocol.const.bootToleranceMilliseconds&&facts.nowMs-facts.modifiedAtMs<=policy.wait.staleMilliseconds;
+ return facts.pidAlive&&facts.grant.id===facts.expectedId&&(facts.startSeen===true||Math.abs(facts.grant.bootAtMs-facts.bootAtMs)<=schema.definitions.Protocol.const.bootToleranceMilliseconds)&&facts.nowMs-facts.modifiedAtMs<=policy.wait.staleMilliseconds;
 }
 
 /** ⚓️ The boot instant of this boot, written once beside the grants: `bootAtMs` (the wall clock minus the uptime at the first reader, to the second) and the uptime of that reader. */
-export type HostBootAnchorV1=Readonly<{bootAtMs:number;uptimeMs:number}>;
+export type HostBootAnchorV1=Readonly<{bootAtMs:number;uptimeMs:number;bootSession?:string}>;
 
-/** 🕰️ Decides the anchor of the boot a process runs in. The instant a grant carries must not follow the wall clock (a step of the clock, by the user, a time service or a resumed virtual machine, moves `now - uptime` by the step wherever the uptime is monotonic, and made every running grant look like a grant of another boot): an anchor taken at an uptime that is not later than ours belongs to this boot and stays as it is; none, or one taken later than now (the uptime ran backwards, so the machine restarted since), is replaced by one taken from the wall clock and the uptime. A restart that is quicker than a heartbeat of the grants is also refused by their age. Pure and deterministic. */
-export function hostBootAnchorV1(anchor:HostBootAnchorV1|undefined,wallMs:number,uptimeMs:number):HostBootAnchorV1{
- return anchor!==undefined&&uptimeMs>=anchor.uptimeMs?anchor:Object.freeze({bootAtMs:Math.round((wallMs-uptimeMs)/1000)*1000,uptimeMs});
+/** 🕰️ Decides the anchor of the boot a process runs in. The instant a grant carries must not follow the wall clock (a step of the clock moves `now - uptime` and made every running grant look like a grant of another boot), so an anchor of this boot stays as it is. With a readable boot session identity (`readBootSessionV1`) the anchor is of this boot exactly when it names it, however close two reboots are; without one an anchor taken at an uptime not later than ours stays, and one taken later (the uptime ran backwards) is replaced. Pure.
+ * @see ../🧪️tests/⚓️boot-anchor/reconcile.json */
+export function hostBootAnchorV1(anchor:HostBootAnchorV1|undefined,wallMs:number,uptimeMs:number,bootSession?:string):HostBootAnchorV1{
+ if(anchor!==undefined&&(bootSession===undefined?uptimeMs>=anchor.uptimeMs:anchor.bootSession===bootSession))return anchor;
+ return Object.freeze({bootAtMs:Math.round((wallMs-uptimeMs)/1000)*1000,uptimeMs,...bootSession===undefined?{}:{bootSession}});
 }
 
 /** 🛑️ Why a grant offered by a replaced command cannot be taken over. */

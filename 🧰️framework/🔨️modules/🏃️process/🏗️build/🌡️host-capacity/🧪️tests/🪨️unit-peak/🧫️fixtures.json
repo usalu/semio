@@ -90,7 +90,7 @@
  "host": {
   "version": 1,
   "atMs": 1000000,
-  "platform": "darwin",
+  "platform": "linux",
   "cores": 8,
   "totalMegabytes": 16384,
   "availableMegabytes": 12000,

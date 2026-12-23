@@ -2,6 +2,9 @@
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_scene::preparation::{DocumentRasterJob, DocumentRasterRetirement, DocumentSceneViewport, DocumentVectorJob, DocumentVectorRetirement, DocumentScenePlan, DocumentSceneLimits, DocumentAlgorithmLimits, DocumentSceneNode, DocumentSceneContent, RasterSelection};
 use semio_plugin::Fault;
+use semio_framework::io_schema::{IoError,IoOutcome,IoPayload,IoResult};
+use semio_os_kernel::io::io_mechanism::IoRunControl;
+use semio_s_artifact_draw_drawing_io::losses::Losses;
 use semio_framework_job::OriginalDomainFailure;
 use semio_framework_pixels::{RasterImage, png_encoding::PngEncodeJob};
 use semio_framework_value::RetirementDemand;
@@ -23,7 +26,7 @@ fn backdrop(plan:&mut DocumentScenePlan,[x,y,width,height]:[f64;4]){
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 struct OutputOwners{selection:Vec<String>,title:Option<String>,semio_styles:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawStyle>,semio_nodes:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode>,semio_drawing:Option<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>,pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,svg:Option<SvgWriteJob>,svg_close:Option<SvgWriteRetirement>,paint:Option<ScenePaintJob>,paint_close:Option<ScenePaintRetirement>,painted:Option<PreparedScene>,plan:Option<DocumentScenePlan>,image:Option<RasterImage>,encoder:Option<PngEncodeJob>,raw:Option<OwnedSerializerOutput>,failure:Option<String>}
-pub struct ExportProducer{canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,vector:Option<DocumentVectorJob<'static>>,vector_close:Option<DocumentVectorRetirement<'static>>,view_box:Option<[f64;4]>,bounds:Option<[f64;4]>,bound_at:usize,raster:Option<DocumentRasterJob<'static>>,raster_close:Option<DocumentRasterRetirement<'static>>,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,output:ControlledRetirement<OutputOwners>,pub phase:&'static str,pixel:usize,options:ExportOptions,transparent:bool,complete:bool,closing:bool}
+pub struct ExportProducer<'a>{borrowed:Option<&'a DrawingSnapshot>,canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,vector:Option<DocumentVectorJob<'a>>,vector_close:Option<DocumentVectorRetirement<'a>>,view_box:Option<[f64;4]>,bounds:Option<[f64;4]>,bound_at:usize,raster:Option<DocumentRasterJob<'a>>,raster_close:Option<DocumentRasterRetirement<'a>>,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,output:ControlledRetirement<OutputOwners>,pub phase:&'static str,pixel:usize,options:ExportOptions,transparent:bool,complete:bool,closing:bool}
 fn held()->Fault{Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export lost its working state")}
 fn admit_png_encoder(cx: &mut StepContext<'_>, image: &mut Option<RasterImage>, encoder: &mut Option<PngEncodeJob>) -> Result<bool, Fault> {
     let demand = PngEncodeJob::<RasterImage>::birth_demand(image.as_ref().ok_or_else(held)?, RAW_OUTPUT_LIMIT)
@@ -70,13 +73,17 @@ fn advance_png_encoder(cx: &mut StepContext<'_>, encoder: &mut PngEncodeJob) -> 
 /// 🌍️ Grows the canvas of a drawing without an artboard to a resolved node's exact far corner.
 fn grow_canvas(canvas:&mut(u32,u32),plan:&semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan,node:&semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode){if let Ok(Some(view))=semio_s_artifact_draw_drawing_scene::view::view(plan,node){if let Some([_,_,right,bottom])=view.bounds(){*canvas=(canvas.0.max(right.round().max(1.0) as u32),canvas.1.max(bottom.round().max(1.0) as u32));}}}
 fn extent(document:&DrawingSnapshot,options:&ExportOptions)->Result<(u32,u32,f64,f64),Fault>{let world=document.artboard.as_ref().map_or([1024.0,1024.0],|board|[board.width,board.height]);RasterSelection::extent(world,options.width,options.height,options.scale.unwrap_or(1.0)).ok_or_else(||Fault::from("drawing.export.png-size"))}
-impl ExportProducer{
- pub fn new(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,mut options:ExportOptions)->Self{let output=ControlledRetirement::new(OutputOwners{selection:std::mem::take(&mut options.selection),title:None,semio_styles:Vec::new(),semio_nodes:Vec::new(),semio_drawing:None,pdf:None,pdf_close:None,svg:None,svg_close:None,paint:None,paint_close:None,painted:None,plan:None,image:None,encoder:None,raw:Some(OwnedSerializerOutput::empty()),failure:None}).unwrap_or_else(|_|unreachable!());Self{canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,vector:None,vector_close:None,view_box:None,bounds:None,bound_at:0,raster:None,raster_close:None,read:Some(read),read_close:None,output,phase:"prepare",pixel:0,transparent:options.transparent,options,complete:false,closing:false}}
+impl<'a> ExportProducer<'a>{
+ /// 🔗️ Produces from a borrowed document, for the synchronous io route that already holds it.
+ pub fn borrowed(document:&'a DrawingSnapshot,options:ExportOptions)->Self{let mut producer=Self::from_source(None,options);producer.borrowed=Some(document);producer}
+ pub fn new(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,options:ExportOptions)->Self{Self::from_source(Some(read),options)}
+ fn document(&self)->Option<&DrawingSnapshot>{self.borrowed.or_else(||self.read.as_ref().map(|read|read.get()))}
+ fn from_source(read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,mut options:ExportOptions)->Self{let output=ControlledRetirement::new(OutputOwners{selection:std::mem::take(&mut options.selection),title:None,semio_styles:Vec::new(),semio_nodes:Vec::new(),semio_drawing:None,pdf:None,pdf_close:None,svg:None,svg_close:None,paint:None,paint_close:None,painted:None,plan:None,image:None,encoder:None,raw:Some(OwnedSerializerOutput::empty()),failure:None}).unwrap_or_else(|_|unreachable!());Self{borrowed:None,canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,vector:None,vector_close:None,view_box:None,bounds:None,bound_at:0,raster:None,raster_close:None,read,read_close:None,output,phase:"prepare",pixel:0,transparent:options.transparent,options,complete:false,closing:false}}
  pub fn pending_source(&self)->Option<&store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{self.read.as_ref()}
- pub fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{if let Some(job)=&self.vector{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.vector_close{close.snapshot_authority_matches(generation,revision)}else if let Some(job)=&self.raster{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.raster_close{close.snapshot_authority_matches(generation,revision)}else{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))}}
+ pub fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{if self.borrowed.is_some(){true}else if let Some(job)=&self.vector{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.vector_close{close.snapshot_authority_matches(generation,revision)}else if let Some(job)=&self.raster{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.raster_close{close.snapshot_authority_matches(generation,revision)}else{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))}}
  pub fn output(&self)->Option<&OwnedSerializerOutput>{self.complete.then(||self.output.original()?.raw.as_ref()).flatten()}
  pub fn take_output(&mut self)->Option<OwnedSerializerOutput>{if self.complete{self.output.original_mut()?.raw.take()}else{None}}
- fn initialize(&mut self)->Result<(),Fault>{let selected=!self.output.original().ok_or_else(held)?.selection.is_empty();if selected&&!["png","svg","pdf"].contains(&self.options.format){return Err(Fault::from("drawing.export.selection-formats"));}if !["png","svg","pdf","dxf","dwg","txt","json"].contains(&self.options.format){return Err(Fault::from("drawing.export.format"));}{let document=self.read.as_ref().ok_or_else(held)?.get();self.canvas=document.artboard.as_ref().map_or((1024,1024),|board|(board.width.max(1.0).round() as u32,board.height.max(1.0).round() as u32));}self.view_box=self.read.as_ref().unwrap().get().artboard.as_ref().map(|board|[0.0,0.0,board.width,board.height]);if self.options.format=="json"{let text=crate::serializers::artifacts::json::v_rfc8259::any::drawing_snapshot_json_text(self.read.as_ref().unwrap().get());if text.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("drawing.export.json-export-exceeds-the-output-limit"));}self.output.original_mut().ok_or_else(held)?.raw.as_mut().ok_or_else(held)?.contiguous=text.into_bytes();self.phase="output";}else if self.options.format=="png"{let(width,height,x,y)=if selected{(1,1,1.0,1.0)}else{extent(self.read.as_ref().unwrap().get(),&self.options)?};let mut producer=DocumentRasterJob::from_snapshot_read(self.read.take().unwrap(),DocumentSceneLimits::default(),DocumentSceneViewport{width,height,origin:[0.0;2],tolerance:0.01,max_pixels:67108864,max_source_bytes:268439552},DocumentAlgorithmLimits::default());if let Err(error)=producer.set_pixel_scale(x,y){self.raster=Some(producer);return Err(semio_s_artifact_draw_drawing_model::drawing_fault(error));}if selected{let ids=std::mem::take(&mut self.output.original_mut().ok_or_else(held)?.selection);producer.set_selection(RasterSelection{ids,width:self.options.width,height:self.options.height,scale:self.options.scale.unwrap_or(1.0)});}self.raster=Some(producer);self.phase="raster";}else{self.vector=Some(DocumentVectorJob::from_snapshot_read(self.read.take().unwrap(),DocumentSceneLimits::default(),DocumentAlgorithmLimits::default()));self.phase="vector-prepare";}Ok(())}
+ fn initialize(&mut self)->Result<(),Fault>{let selected=!self.output.original().ok_or_else(held)?.selection.is_empty();if selected&&!["png","svg","pdf"].contains(&self.options.format){return Err(Fault::from("drawing.export.selection-formats"));}if !["png","svg","pdf","dxf","dwg","txt","json"].contains(&self.options.format){return Err(Fault::from("drawing.export.format"));}let canvas=self.document().ok_or_else(held)?.artboard.as_ref().map_or((1024,1024),|board|(board.width.max(1.0).round() as u32,board.height.max(1.0).round() as u32));self.canvas=canvas;let view_box=self.document().ok_or_else(held)?.artboard.as_ref().map(|board|[0.0,0.0,board.width,board.height]);self.view_box=view_box;if self.options.format=="json"{let text=crate::serializers::artifacts::json::v_rfc8259::any::drawing_snapshot_json_text(self.document().ok_or_else(held)?);if text.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("drawing.export.json-export-exceeds-the-output-limit"));}self.output.original_mut().ok_or_else(held)?.raw.as_mut().ok_or_else(held)?.contiguous=text.into_bytes();self.phase="output";}else if self.options.format=="png"{let(width,height,x,y)=if selected{(1,1,1.0,1.0)}else{extent(self.document().ok_or_else(held)?,&self.options)?};let viewport=DocumentSceneViewport{width,height,origin:[0.0;2],tolerance:0.01,max_pixels:67108864,max_source_bytes:268439552};let mut producer=match self.borrowed{Some(document)=>DocumentRasterJob::new(document,DocumentSceneLimits::default(),viewport,DocumentAlgorithmLimits::default()).map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?,None=>DocumentRasterJob::from_snapshot_read(self.read.take().ok_or_else(held)?,DocumentSceneLimits::default(),viewport,DocumentAlgorithmLimits::default())};if let Err(error)=producer.set_pixel_scale(x,y){self.raster=Some(producer);return Err(semio_s_artifact_draw_drawing_model::drawing_fault(error));}if selected{let ids=std::mem::take(&mut self.output.original_mut().ok_or_else(held)?.selection);producer.set_selection(RasterSelection{ids,width:self.options.width,height:self.options.height,scale:self.options.scale.unwrap_or(1.0)});}self.raster=Some(producer);self.phase="raster";}else{let producer=match self.borrowed{Some(document)=>DocumentVectorJob::new(document,DocumentSceneLimits::default(),DocumentAlgorithmLimits::default()).map_err(semio_s_artifact_draw_drawing_model::drawing_fault)?,None=>DocumentVectorJob::from_snapshot_read(self.read.take().ok_or_else(held)?,DocumentSceneLimits::default(),DocumentAlgorithmLimits::default())};self.vector=Some(producer);self.phase="vector-prepare";}Ok(())}
  pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
   if !self.output.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{copy_bytes:self.output.next_copy_byte_demand()?,capacity_bytes:self.output.next_capacity_byte_demand(body)?,release_bytes:self.output.next_release_byte_demand()?,depth:self.output.next_depth_demand()?});}
   if let Some(read)=&self.read_close{return store::os_store::snapshot_read::artifact_retirement_box_demands(read,body);}
@@ -90,7 +97,7 @@ impl ExportProducer{
   if !self.source_authority_matches(generation,revision){return Err(Fault::from("drawing.export.export-source-authority-changed"));}
   if self.complete{return Ok(true);}if cx.should_yield(){return Ok(false);}
   if self.phase=="prepare" {
-   if matches!(self.options.format,"dxf"|"dwg") {
+   if matches!(self.options.format,"dxf"|"dwg") && self.borrowed.is_none() {
     if let Some(title)=self.read.as_ref().ok_or_else(held)?.get().title.as_ref() {
      if self.output.original().ok_or_else(held)?.title.is_none() {
       let bytes=title.len();
@@ -133,7 +140,7 @@ impl ExportProducer{
     "vector-paint"=>{let progress=owners.paint.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}if progress.done{let(close,painted)=owners.paint.take().ok_or_else(held)?.into_retirement();owners.paint_close=Some(close);owners.painted=painted;self.phase="vector-bounds";}},
     "vector-bounds"=>{let painted=owners.painted.as_mut().unwrap();if self.bound_at<painted.geometry.len(){if painted.plan.nodes[self.bound_at].visible{if let Some(b)=painted.geometry[self.bound_at].bounds.or(painted.geometry[self.bound_at].geometry_bounds){self.bounds=Some(self.bounds.map_or(b,|a|[a[0].min(b[0]),a[1].min(b[1]),a[2].max(b[2]),a[3].max(b[3])]));}}self.bound_at+=1;cx.consume_fuel(1);continue;}let[x1,y1,x2,y2]=self.bounds.unwrap_or([0.0,0.0,1024.0,768.0]);let mut plan=std::mem::take(&mut painted.plan);let view_box=[x1,y1,(x2-x1).max(1.0),(y2-y1).max(1.0)];if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format=="pdf"{owners.pdf=Some(PdfWriteJob::new(plan,PdfWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="pdf-write";}else{owners.svg=Some(SvgWriteJob::new(plan,SvgWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="svg-write";}cx.consume_fuel(1);},
     "txt-write"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if node.visible{if let semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Glyphs{content,..}=&node.content{let raw=&mut owners.raw.as_mut().ok_or_else(held)?.contiguous;for line in semio_framework_2d::text::drawing_text_lines(content).filter(|line|!line.is_empty()){raw.extend_from_slice(line.as_bytes());raw.push(b'\n');}if raw.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("drawing.export.txt-export-exceeds-the-output-limit"));}}}self.project_at+=1;cx.consume_fuel(1);continue;}let raw=&mut owners.raw.as_mut().ok_or_else(held)?.contiguous;if raw.is_empty(){raw.push(b'\n');}self.phase="output";cx.consume_fuel(1);},
-    "semio-project"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if let Some(child)=crate::semio_drawing_node_from_plan_node(node,&mut owners.semio_styles){owners.semio_nodes.push(child);}if self.view_box.is_none(){grow_canvas(&mut self.canvas,plan,node);}self.project_at+=1;cx.consume_fuel(1);continue;}owners.semio_drawing=Some(crate::semio_drawing_snapshot(self.canvas,owners.title.take(),std::mem::take(&mut owners.semio_styles),std::mem::take(&mut owners.semio_nodes)));self.phase="semio-encode";cx.consume_fuel(1);},
+    "semio-project"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if let Some(child)=crate::semio_drawing_node_from_plan_node(node,&mut owners.semio_styles){owners.semio_nodes.push(child);}if self.view_box.is_none(){grow_canvas(&mut self.canvas,plan,node);}self.project_at+=1;cx.consume_fuel(1);continue;}owners.semio_drawing=Some(crate::semio_drawing_snapshot(self.canvas,owners.title.take().or_else(||self.borrowed.and_then(|document|document.title.as_ref()).map(|title|title.to_string_owner())),std::mem::take(&mut owners.semio_styles),std::mem::take(&mut owners.semio_nodes)));self.phase="semio-encode";cx.consume_fuel(1);},
     "semio-encode"=>{let drawing=owners.semio_drawing.as_ref().ok_or_else(held)?;let format=if self.options.format=="dxf"{semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dxf}else{semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg};owners.raw.as_mut().ok_or_else(held)?.contiguous=semio_s_artifact_stdio_semio_drawing_export::encode_drawing(drawing,format).map_err(Fault::from)?;cx.consume_fuel(1);self.phase="output";},
     "pdf-write"=>{let progress=owners.pdf.as_mut().unwrap().advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.pdf.take().unwrap().into_retirement();owners.pdf_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
     "svg-write"=>{let progress=owners.svg.as_mut().unwrap().advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
@@ -211,6 +218,105 @@ impl ExportProducer{
  pub fn terminal_is_empty(&self)->bool{self.closing&&self.vector.is_none()&&self.vector_close.is_none()&&self.raster.is_none()&&self.raster_close.is_none()&&self.read.is_none()&&self.read_close.is_none()&&self.output.terminal_is_empty()}
 }
 
+const INLINE_GRANT:RetainedCloneGrant=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
+const INLINE_FUEL:u64=4096;
+const INLINE_STALL_LIMIT:u32=4096;
+const INLINE_RETIREMENT_LIMIT:u64=1<<32;
+const INLINE_RETIREMENT_BODY:usize=4096;
+
+fn inline_refusal(kind:ValueRefusalKind,message:impl Into<String>)->IoError{IoError::from_value_error(ValueError::new(kind,message.into()))}
+
+/// 🎟️ Lends one bounded step context to a drawing job driven on the calling thread.
+pub(crate) fn inline_turn<R>(cancel:&semio_framework_job::CancelToken,run:impl FnOnce(&mut StepContext<'_>)->R)->R{
+ let(mut sequence,mut spent)=(0,RetainedCloneProgress::default());
+ let mut cx=StepContext::new(semio_framework_job::OperationId(1),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(INLINE_FUEL,u64::MAX,INLINE_GRANT),cancel.clone(),semio_framework_job::default_now_us,&mut sequence,&mut spent);
+ run(&mut cx)
+}
+
+/// ♻️ Closes one retained owner under exactly the grant it quotes, until it reports terminal emptiness.
+pub(crate) fn inline_close<T>(owner:&mut T,terminal:impl Fn(&T)->bool,demands:impl Fn(&T,usize)->Result<RetirementDemand,ValueError>,mut step:impl FnMut(&mut T,&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll)->Result<(),ValueError>{
+ for _ in 0..INLINE_RETIREMENT_LIMIT{
+  if terminal(owner){return Ok(());}
+  let demand=demands(owner,0)?;
+  let capacity=demands(owner,demand.copy_bytes.max(demand.release_bytes).max(INLINE_RETIREMENT_BODY))?.capacity_bytes;
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:capacity,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};
+  let mut turn=semio_framework_job::OriginalRetirementPump::new().turn(1<<24,u64::MAX,semio_framework_job::default_now_us,grant)?;
+  if let Some((RetainedWorkPoll::Complete(outcome),_))=turn.with_effect(|effect|step(owner,effect))?{
+   outcome.result.map_err(|failure|ValueError::new(ValueRefusalKind::InvariantViolated,format!("drawing retirement failed: {failure:?}")))?;
+  }
+ }
+ Err(ValueError::literal(ValueRefusalKind::WorkLimit,"drawing retirement did not reach terminal emptiness"))
+}
+
+/// 🧹️ Retires one returned owner; an owner that cannot be closed is leaked instead of aborting the caller.
+pub(crate) fn inline_retire<T:semio_framework_value::retirement::RetireOwned>(value:T)->Result<(),ValueError>{
+ let mut owner=ControlledRetirement::retain(value);
+ let closed=inline_close(&mut owner,|owner|owner.terminal_is_empty(),|owner,body|owner.next_demand(body.max(INLINE_RETIREMENT_BODY)),|owner,effect|owner.step(effect.grant().maximum_copy_bytes,effect));
+ if closed.is_err(){std::mem::forget(owner);}
+ closed
+}
+
+fn drive_export(producer:&mut ExportProducer<'_>,control:&mut IoRunControl<'_,'_>)->Result<(),IoError>{
+ let cancel=semio_framework_job::root_cancel_token();
+ let mut stalled=0;
+ loop{
+  control.checkpoint().map_err(IoError::from_value_error)?;
+  let(done,idle)=inline_turn(&cancel,|cx|{
+   let done=producer.advance(0,[0;32],cx);
+   (done,cx.fuel_remaining()==INLINE_FUEL&&cx.retained_progress()==RetainedCloneProgress::default())
+  });
+  if done.map_err(|fault|inline_refusal(ValueRefusalKind::InvalidValue,fault.message))?{return Ok(());}
+  stalled=if idle{stalled+1}else{0};
+  if stalled>=INLINE_STALL_LIMIT{return Err(inline_refusal(ValueRefusalKind::WorkLimit,format!("drawing export made no progress in stage {}",producer.phase)));}
+ }
+}
+
+/// 📉️ What one file format cannot carry of this document, one kind per diagnostic.
+fn file_export_losses(document:&DrawingSnapshot,format:&str)->Losses{
+ use semio_s_artifact_draw_drawing_model::{layer_base,DrawingLayerNode,FillStyle};
+ let mut losses=Losses::new("draw.export");
+ let flat_cad=matches!(format,"dxf"|"dwg");
+ if format=="png"{losses.add("vector-geometry-rasterized");}
+ if matches!(format,"png"|"txt"|"dxf"|"dwg"){losses.add("document-identity");}
+ let mut pending:Vec<&DrawingLayerNode>=document.layers.iter().collect();
+ while let Some(node)=pending.pop(){
+  let base=layer_base(node);
+  if !base.visible{losses.add("hidden-layer");continue;}
+  if base.locked{losses.add("lock-state");}
+  if format!="svg"{losses.add("layer-structure");}
+  let text=matches!(node,DrawingLayerNode::Text(_));
+  if format=="txt"&&!text&&!matches!(node,DrawingLayerNode::Group(_)){losses.add("non-text-content");}
+  if format=="txt"&&text{losses.add("text-styling");}
+  if matches!(node,DrawingLayerNode::Shape(_)|DrawingLayerNode::Boolean(_)|DrawingLayerNode::Trace(_)){losses.add("parametric-geometry");}
+  if flat_cad{
+   if matches!(node,DrawingLayerNode::Image(_)){losses.add("image");}
+   if matches!(base.attributes.fill,Some(FillStyle::LinearGradient{..}|FillStyle::RadialGradient{..}|FillStyle::ConicGradient{..}|FillStyle::Pattern{..})){losses.add("gradient-or-pattern-fill");}
+   if base.attributes.stroke.is_some(){losses.add("stroke-detail");}
+  }
+  if let DrawingLayerNode::Group(group)=node{pending.extend(group.children.iter());}
+ }
+ losses
+}
+
+/// 🚚️ Runs the one export producer to completion for the synchronous io route, checkpointing the caller between bounded steps.
+///
+/// Canvas units, x right, y down; the artboard is the page.
+pub fn export_inline(document:&DrawingSnapshot,format:&'static str,control:&mut IoRunControl<'_,'_>)->IoResult<IoPayload>{
+ let mut producer=ExportProducer::borrowed(document,ExportOptions{format,width:None,height:None,transparent:true,scale:None,selection:Vec::new()});
+ let driven=drive_export(&mut producer,control);
+ let output=if driven.is_ok(){producer.take_output()}else{None};
+ producer.begin_close();
+ let closed=inline_close(&mut producer,|producer|producer.terminal_is_empty(),|producer,body|producer.close_demands(body),|producer,effect|producer.close_step(effect));
+ if closed.is_err(){std::mem::forget(producer);}
+ let bytes=output.as_ref().map(|output|(0..output.page_count()).filter_map(|index|output.page(index)).flat_map(|page|page.iter().copied()).collect::<Vec<u8>>());
+ if let Some(output)=output{inline_retire(output).map_err(IoError::from_value_error)?;}
+ driven?;
+ closed.map_err(IoError::from_value_error)?;
+ let bytes=bytes.ok_or_else(||inline_refusal(ValueRefusalKind::InvariantViolated,"drawing export completed without output"))?;
+ let value=if matches!(format,"svg"|"dxf"|"txt"){match String::from_utf8(bytes){Ok(text)=>IoPayload::Text(text),Err(error)=>IoPayload::Binary(error.into_bytes())}}else{IoPayload::Binary(bytes)};
+ Ok(IoOutcome{value,diagnostics:file_export_losses(document,format).diagnostics()})
+}
+
 use semio_os_kernel::io::io_mechanism::{OwnedSerializerRequest,OwnedSerializerRefusal,OwnedSerializerAdmission,OwnedSerializerFactory,OwnedSerializerJob,OwnedSerializerStep,OwnedSerializerOutputHandoff,OwnedSerializerFaultHandoff};
 use semio_s_artifact_draw_drawing_host::outcome::DrawingJobTurn;
 use semio_framework_artifact_reference::ArtifactDialect;
@@ -219,7 +325,7 @@ use semio_framework_job::{InteractiveJob,InteractiveJobCloseStep,JobOutcomeBorro
 use semio_s_artifact_draw_drawing_host::outcome::DrawingJobOutcomes;
 #[derive(semio_framework_value::RetireOwned)]
 struct SerializerMetadata{route:(ArtifactDialect,ArtifactDialect),options:DslValue,failure:Option<Fault>}
-struct DrawingOwnedSerializerJob{producer:ExportProducer,metadata:ControlledRetirement<SerializerMetadata>,generation:u64,revision:[u8;32],finished:bool,closing:bool,cancelled:bool,failed:bool,outcomes:DrawingJobOutcomes}
+struct DrawingOwnedSerializerJob{producer:ExportProducer<'static>,metadata:ControlledRetirement<SerializerMetadata>,generation:u64,revision:[u8;32],finished:bool,closing:bool,cancelled:bool,failed:bool,outcomes:DrawingJobOutcomes}
 impl DrawingOwnedSerializerJob{
  fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if !self.outcomes.terminal_is_empty(){return self.outcomes.retirement_demands();}if !self.metadata.terminal_is_empty(){Ok(semio_framework_value::RetirementDemand{copy_bytes:self.metadata.next_copy_byte_demand()?,capacity_bytes:self.metadata.next_capacity_byte_demand(body)?,release_bytes:self.metadata.next_release_byte_demand()?,depth:self.metadata.next_depth_demand()?})}else{self.producer.close_demands(body)}}
 }

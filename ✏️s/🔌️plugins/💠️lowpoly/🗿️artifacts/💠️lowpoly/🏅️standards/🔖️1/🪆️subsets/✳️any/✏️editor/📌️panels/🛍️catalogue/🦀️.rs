@@ -1,4 +1,4 @@
-//! 🛍️ Lowpoly play app panel — the primitive catalogue (box / plane / cylinder / cone / ico sphere).
+//! 🛍️ Lowpoly play app panel — the primitive catalogue (every parametric primitive of the mesh kernel).
 
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::terminology::primitive_catalog_label, editor::lowpoly::terminology::LowpolyLabels};
 use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, ui_label, ui_value_map, ui_value_text};
@@ -19,7 +19,7 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 //#region 🔖️Constants
 pub const LOWPOLY_PLAY_BODY_CATALOGUE: &str = "lowpoly.play.catalogue";
 
-const PRIMITIVE_CATALOG: &[(&str, &str, &str)] = &[("box", "Cube", "box"), ("plane", "Plane", "square"), ("cylinder", "Cylinder", "cylinder"), ("cone", "Cone", "triangle"), ("ico_sphere", "Ico Sphere", "globe")];
+const PRIMITIVE_CATALOG: &[(&str, &str, &str)] = &[("box", "Cube", "box"), ("plane", "Plane", "square"), ("cylinder", "Cylinder", "cylinder"), ("cone", "Cone", "triangle"), ("ico_sphere", "Ico Sphere", "globe"), ("sphere", "UV Sphere", "globe"), ("torus", "Torus", "circle"), ("pyramid", "Pyramid", "triangle"), ("wedge", "Wedge", "triangle"), ("stairs", "Stairs", "square"), ("tube", "Tube", "cylinder")];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition

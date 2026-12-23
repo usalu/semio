@@ -19,7 +19,7 @@ Detail notes: `notes-document-phase3-2026-12-23.md`, `notes-geometry-commands-20
 ## Still open
 
 - Compile and run all Rust tests; `update --offline` for the new crates in the raster `Cargo.lock`.
-- Undo of a selection transform restores pixels but not the moved selection (the selection is editor config, outside document history). Needs a framework way to undo a command's config edit with its document edit.
+- Undo of a selection transform now also restores the moved selection (raster-colour, `notes-config-follows-undo-2026-12-23.md`; not compiled, lost on reload).
 - Not built: mutations `transform-selection` and `resize-document` (the commands emit existing mutations in one edit, so concurrent replay follows those); `transform-image` still has `bilinear` instead of a filter; job previews are stage labels only; a mask selection previews only its outline.
 - A visible adjustment or mask-blend layer cannot be a clipping base.
 - Over-limit test crate reported by the model work: `raster-tests` (raster-build moved test modules since; re-measure).

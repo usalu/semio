@@ -1,20 +1,23 @@
 //! 🗺️ GIS map viewer — the Map window: a read-only tiled-map render of the document's
-//! positions/routes/regions plus the GIS map policy, built from the same `crate::tile_coordinates::gis_policy::gis_map_scene_descriptor_json`
-//! pure snapshot→descriptor helper the editor's own Map window uses — this file itself imports
-//! nothing from the sibling editor surface (`policyViewerPurityBreaches` forbids it outright). No
-//! layer toggles and no selection: a viewer has no utilities that edit and emits no document mutation.
+//! positions/routes/regions plus the GIS map policy. This file imports nothing from the sibling editor surface
+//! (`policyViewerPurityBreaches` forbids it outright).
 //!
-//! 🧭️ It DOES pan, though, and the react `TiledMapHost` dispatches `setCamera` on its own after every
-//! pan/zoom whether the window is read-only or not. A window kind that does not declare that verb
-//! drops every gesture (`dropped action "setCamera" … no window kind declares it`, S15 session 11),
-//! so this one declares it and retains the camera in its own window config — the config lane, never
-//! the artifact lane, which is what keeps the surface structurally read-only.
+//! 🧭️ Everything a viewer may change is how ONE window looks: camera, hidden layers, render mode, vector style and level of detail,
+//! all retained in that window's config, never in the artifact lane. Selection and hover are the framework-owned `"features"`
+//! interaction domain.
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
 
-use crate::tile_coordinates::gis_policy::gis_map_scene_descriptor_json;
+use crate::tile_coordinates::gis_policy::{gis_map_extension, gis_map_lod_names, gis_map_overlays_value, gis_map_scene_descriptor_json, GIS_MAP_LAYER_KEYS};
 use crate::GisMapSnapshot;
+use semio_framework_surface::tiled_map::{MapHost, MAP_LOD_MODE_AUTOMATIC};
+use semio_framework_value::DslValue;
+use semio_plugin::surface_name;
+use semio_plugin::ActionArgOption;
+use semio_plugin::ActionDescriptor;
+use semio_plugin::MeasureSelectItem;
+use semio_plugin::WindowMeasure;
 use semio_plugin::plugin_app_close_prelude::SurfaceKind as ContractSurfaceKind;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
@@ -39,6 +42,35 @@ pub const GIS_MAP_VIEW_DEFAULT_CAMERA_JSON: &str = r#"{"x":0,"y":0,"zoom":1}"#;
 /// 🧭️ The camera verb the react `TiledMapHost` dispatches after every pan/zoom. It is NOT
 /// framework-reserved: undeclared, it lands as `dropped action "setCamera" … no window kind declares it`.
 pub const SET_CAMERA_ACTION_ID: &str = "setCamera";
+pub const FIT_WORLD_ACTION_ID: &str = "fitWorld";
+pub const FOCUS_FEATURE_ACTION_ID: &str = "focusFeature";
+pub const TOGGLE_LAYER_VISIBILITY_ACTION_ID: &str = "toggleLayerVisibility";
+pub const SET_RENDER_MODE_ACTION_ID: &str = "setRenderMode";
+pub const SET_VECTOR_STYLE_ACTION_ID: &str = "setVectorStyle";
+pub const SET_LOD_MODE_ACTION_ID: &str = "setLodMode";
+pub const MOVE_LAYER_ACTION_ID: &str = "moveLayer";
+/// 🕹️ The framework-owned interaction domain the `TiledMapHost` picks and hovers features in.
+pub const FEATURE_DOMAIN: &str = "features";
+/// 🪪️ The controller the viewer's chrome dispatches to.
+pub const CONTROLLER_ID: &str = "s.gis.gismap@1/*#viewer";
+/// 🗂️ The layer toggles as `(icon, English, German)`, in the order of [`GIS_MAP_LAYER_KEYS`].
+pub const LAYERS: [(&str, &str, &str); 11] = [
+    ("layers", "Raster", "Raster"),
+    ("cloud", "Water", "Wasser"),
+    ("trees", "Land", "Land"),
+    ("compass", "Roads", "Straßen"),
+    ("building", "Buildings", "Gebäude"),
+    ("square-dashed", "Borders", "Grenzen"),
+    ("type", "Labels", "Beschriftungen"),
+    ("crosshair", "Positions", "Positionen"),
+    ("tags", "Position Labels", "Positionsbeschriftungen"),
+    ("git-branch", "Routes", "Routen"),
+    ("layers", "Regions", "Regionen"),
+];
+/// 🖼️ The render modes as `(value, English, German)`.
+pub const RENDER_MODES: [(&str, &str, &str); 3] = [("image", "Image", "Bild"), ("vector", "Vector", "Vektor"), ("combined", "Combined", "Kombiniert")];
+/// 🎨️ The vector styles as `(value, English, German)`.
+pub const VECTOR_STYLES: [(&str, &str, &str); 3] = [("colored", "Colored", "Farbig"), ("figureGround", "Figure Ground", "Figur-Grund"), ("invertedFigure", "Inverted Figure", "Invertierte Figur")];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -54,6 +86,57 @@ pub fn set_camera_action() -> ActionDefinition {
     action
 }
 
+fn view_action(id: &str, label: LocalizedLabel, description: LocalizedLabel, args: Vec<ActionArgDef>) -> ActionDefinition {
+    let mut action = ActionDefinition::bounded_catalog(id, label, ActionKind::View).describe(description).with_args(args);
+    action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
+    action
+}
+
+fn options(rows: &[(&str, &str, &str)]) -> Vec<ActionArgOption> {
+    rows.iter().map(|(value, english, german)| ActionArgOption::new(*value, LocalizedLabel::native(*english, *german))).collect()
+}
+
+/// 🔭️ The automatic level of detail plus every band of the GIS policy, as `(value, name)` rows; band names are map vocabulary.
+pub fn lod_modes(locale: semio_plugin::Locale) -> Vec<(String, String)> {
+    std::iter::once((MAP_LOD_MODE_AUTOMATIC.to_string(), surface_name(locale, "Automatic", "Automatisch").to_string()))
+        .chain(gis_map_lod_names().into_iter().map(|(id, english, german)| (id.to_string(), surface_name(locale, english, german).to_string())))
+        .collect()
+}
+
+/// 🧱️ Every read-only verb of the map window.
+pub fn actions() -> Vec<ActionDefinition> {
+    let layers = GIS_MAP_LAYER_KEYS.iter().zip(LAYERS).map(|(key, (_, english, german))| ActionArgOption::new(*key, LocalizedLabel::native(english, german))).collect();
+    let lods = lod_modes(semio_plugin::Locale::En).into_iter().zip(lod_modes(semio_plugin::Locale::De)).map(|((value, english), (_, german))| ActionArgOption::new(value, LocalizedLabel::native(&english, &german))).collect();
+    vec![
+        set_camera_action(),
+        view_action(FIT_WORLD_ACTION_ID, LocalizedLabel::native("Fit world", "Welt einpassen"), LocalizedLabel::native("Shows the whole world in the map window.", "Zeigt die ganze Welt im Kartenfenster."), Vec::new()),
+        view_action(
+            FOCUS_FEATURE_ACTION_ID,
+            LocalizedLabel::native("Focus feature", "Objekt fokussieren"),
+            LocalizedLabel::native("Centres the map window on a position or route; without an id on the selected one.", "Zentriert das Kartenfenster auf eine Position oder Route; ohne Id auf die ausgewählte."),
+            vec![ActionArgDef::text("featureId", LocalizedLabel::native("Feature", "Objekt")).default_value(&"")],
+        ),
+        view_action(
+            TOGGLE_LAYER_VISIBILITY_ACTION_ID,
+            LocalizedLabel::native("Toggle layer visibility", "Ebenensichtbarkeit umschalten"),
+            LocalizedLabel::native("Shows or hides one layer in this map window.", "Blendet eine Ebene in diesem Kartenfenster ein oder aus."),
+            vec![ActionArgDef::select("layerId", LocalizedLabel::native("Layer", "Ebene"), layers).required()],
+        ),
+        view_action(
+            MOVE_LAYER_ACTION_ID,
+            LocalizedLabel::native("Move layer", "Ebene verschieben"),
+            LocalizedLabel::native("Draws the positions, routes or regions layer above or below its neighbour in this map window.", "Zeichnet die Ebene der Orte, Routen oder Gebiete in diesem Kartenfenster über oder unter ihre Nachbarebene."),
+            vec![
+                ActionArgDef::select("layerId", LocalizedLabel::native("Layer", "Ebene"), vec![ActionArgOption::new("positions", LocalizedLabel::native("Positions", "Orte")), ActionArgOption::new("routes", LocalizedLabel::native("Routes", "Routen")), ActionArgOption::new("regions", LocalizedLabel::native("Regions", "Gebiete"))]).required(),
+                ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), vec![ActionArgOption::new("up", LocalizedLabel::native("Up", "Nach oben")), ActionArgOption::new("down", LocalizedLabel::native("Down", "Nach unten"))]).required(),
+            ],
+        ),
+        view_action(SET_RENDER_MODE_ACTION_ID, LocalizedLabel::native("Set render mode", "Darstellungsmodus festlegen"), LocalizedLabel::native("Draws image tiles, vector tiles or both.", "Zeichnet Bildkacheln, Vektorkacheln oder beide."), vec![ActionArgDef::select("value", LocalizedLabel::native("Render mode", "Darstellungsmodus"), options(&RENDER_MODES)).required()]),
+        view_action(SET_VECTOR_STYLE_ACTION_ID, LocalizedLabel::native("Set vector style", "Vektorstil festlegen"), LocalizedLabel::native("Paints the vector tiles colored or as figure-ground.", "Malt die Vektorkacheln farbig oder als Figur-Grund."), vec![ActionArgDef::select("value", LocalizedLabel::native("Vector style", "Vektorstil"), options(&VECTOR_STYLES)).required()]),
+        view_action(SET_LOD_MODE_ACTION_ID, LocalizedLabel::native("Set level of detail", "Detailstufe festlegen"), LocalizedLabel::native("Pins a level of detail or follows the zoom.", "Fixiert eine Detailstufe oder folgt dem Zoom."), vec![ActionArgDef::select("value", LocalizedLabel::native("Level of detail", "Detailstufe"), lods).required()]),
+    ]
+}
+
 /// 🧱️ Stitched into the viewer manifest by `crate::viewer::gismap::create_gismap_viewer`.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
@@ -64,7 +147,7 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::TiledMap,
         icon_id: "globe".into(),
         options: WindowOptions::default(),
-        actions: vec![set_camera_action()],
+        actions: actions(),
         utilities: Vec::new(),
         interactions: Vec::new(),
         params_schema: None,
@@ -74,17 +157,124 @@ pub fn definition() -> WindowKindDefinition {
         capabilities: Vec::new(),
     }
 }
+
+fn descriptor(action: &str, args: Option<DslValue>) -> ActionDescriptor {
+    ActionDescriptor { controller_id: CONTROLLER_ID.into(), action: action.into(), args }
+}
+
+fn select(id: &str, label: &str, value: &str, rows: Vec<(String, String)>, action: &str) -> WindowMeasure {
+    WindowMeasure::Select { id: id.into(), label: Some(label.into()), value: value.into(), items: rows.into_iter().map(|(value, label)| MeasureSelectItem { id: value.clone(), value, label }).collect(), on_change: descriptor(action, None) }
+}
+
+/// 🎚️ The window chrome: render mode, vector style, level of detail and the layer toggles of one window.
+pub fn measures(window: Option<&config::GisMapViewerWindowConfig>, locale: semio_plugin::Locale) -> Vec<WindowMeasure> {
+    let window = window.cloned().unwrap_or_default();
+    let rows = |table: &[(&str, &str, &str)]| table.iter().map(|(value, english, german)| ((*value).to_string(), surface_name(locale, english, german).to_string())).collect();
+    let layers = GIS_MAP_LAYER_KEYS
+        .iter()
+        .zip(LAYERS)
+        .map(|(key, (icon, english, german))| WindowMeasure::Toggle {
+            id: format!("gis2d-view-window.layer.{key}"),
+            icon_id: icon.into(),
+            label: Some(surface_name(locale, english, german).into()),
+            pressed: !window.hidden_layers.iter().any(|hidden| hidden == key),
+            text: None,
+            on_change: descriptor(TOGGLE_LAYER_VISIBILITY_ACTION_ID, Some(DslValue::object([("layerId".to_string(), DslValue::String((*key).to_string()))]))),
+        })
+        .collect();
+    vec![
+        select("gis2d-view-window.render-mode", surface_name(locale, "Render mode", "Darstellungsmodus"), &window.render_mode, rows(&RENDER_MODES), SET_RENDER_MODE_ACTION_ID),
+        select("gis2d-view-window.vector-style", surface_name(locale, "Vector style", "Vektorstil"), &window.vector_style, rows(&VECTOR_STYLES), SET_VECTOR_STYLE_ACTION_ID),
+        select("gis2d-view-window.lod-mode", surface_name(locale, "Level of detail", "Detailstufe"), &window.lod_mode, lod_modes(locale), SET_LOD_MODE_ACTION_ID),
+        WindowMeasure::Group {
+            id: "gis2d-view-window.layers".into(),
+            label: surface_name(locale, "Layers", "Ebenen").into(),
+            default_open: Some(true),
+            active_utility_id: None,
+            value: None,
+            min: None,
+            max: None,
+            step: None,
+            ready: None,
+            loading: None,
+            waiting: None,
+            on_change: None,
+            children: layers,
+        },
+    ]
+}
 //#endregion 🔖️Definition
 
+//#region 🔖️Camera
+/// 🗂️ `"position"`, `"route"` or `"region"` by membership in the document, `None` for an id it does not carry.
+pub fn feature_kind(document: &GisMapSnapshot, id: &str) -> Option<&'static str> {
+    [("position", &document.positions), ("route", &document.routes), ("region", &document.regions)].into_iter().find(|(_, features)| features.iter().any(|feature| feature.id == id)).map(|(kind, _)| kind)
+}
+
+fn camera_of(host: &MapHost) -> config::GisMapViewerCamera {
+    let [x, y, zoom] = host.camera();
+    config::GisMapViewerCamera { x, y, zoom }
+}
+
+/// 🌍️ The camera showing the whole world.
+pub fn world_camera() -> config::GisMapViewerCamera {
+    let mut host = MapHost::with_extension(gis_map_extension());
+    host.fit_world_camera();
+    camera_of(&host)
+}
+
+/// 🔍️ The camera framing the document's feature `id` seen from `current`; `None` when the map cannot frame it.
+pub fn focus_camera(document: &GisMapSnapshot, current: config::GisMapViewerCamera, id: &str) -> Option<config::GisMapViewerCamera> {
+    let kind = feature_kind(document, id)?;
+    let mut host = MapHost::with_extension(gis_map_extension());
+    host.sync_map_json(&semio_framework_pack_json::to_json_string(&DslValue::object([("overlays".to_string(), gis_map_overlays_value(document))]))).ok()?;
+    if current == config::GisMapViewerCamera::default() {
+        host.fit_world_camera();
+    } else {
+        host.set_camera(current.x, current.y, current.zoom);
+    }
+    host.focus_feature(kind, id).then(|| camera_of(&host))
+}
+//#endregion 🔖️Camera
+
 //#region 🔖️Render
-/// 👁️ Pure `(GisMapSnapshot, retained camera) -> UiNode` read: the window's retained camera, or the
-/// default the host fits to the world while it has never been panned; default render mode
-/// (`TiledMapScene::base`'s own defaults already match the editor map's "combined"/"colored"/
-/// "automatic"), every layer visible, nothing selected/hovered.
-pub fn render(document: &GisMapSnapshot, window: Option<&config::GisMapViewerWindowConfig>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    let camera_json = window.map_or_else(|| GIS_MAP_VIEW_DEFAULT_CAMERA_JSON.to_string(), |window| window.camera.scene_camera_json());
-    let scene = TiledMapScene::base(gis_map_scene_descriptor_json(document), camera_json);
-    scene_surface(SURFACE_ID, ContractSurfaceKind::TiledMap, &scene, semio_plugin::surface_name(locale, "Map", "Karte"), None)
+/// 🕹️ The live selection and hover of the [`FEATURE_DOMAIN`] domain.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Marks {
+    pub selected: Vec<String>,
+    pub hovered: Vec<String>,
+}
+
+impl Marks {
+    /// 🗺️ The `{positions, routes, regions}` shape the `TiledMapHost` highlights.
+    pub fn selection_json(&self, document: &GisMapSnapshot) -> String {
+        let bag = |kind: &str| self.selected.iter().filter(|id| feature_kind(document, id) == Some(kind)).collect::<Vec<_>>();
+        serde_json::json!({ "positions": bag("position"), "routes": bag("route"), "regions": bag("region") }).to_string()
+    }
+
+    /// 🐁️ The `{kind, id}` hover shape of the `TiledMapHost`, `"null"` when no document feature is hovered.
+    pub fn hover_json(&self, document: &GisMapSnapshot) -> String {
+        self.hovered
+            .first()
+            .and_then(|id| feature_kind(document, id).map(|kind| serde_json::json!({ "kind": kind, "id": id }).to_string()))
+            .unwrap_or_else(|| "null".to_string())
+    }
+}
+
+/// 👁️ Pure `(document, retained view, marks) -> UiNode` read. A window without a camera of its own publishes the default camera
+/// string the host fits to the world.
+pub fn render(document: &GisMapSnapshot, window: Option<&config::GisMapViewerWindowConfig>, marks: &Marks, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+    let window = window.cloned().unwrap_or_default();
+    let camera_json = if window.camera == config::GisMapViewerCamera::default() { GIS_MAP_VIEW_DEFAULT_CAMERA_JSON.to_string() } else { window.camera.scene_camera_json() };
+    let mut scene = TiledMapScene::base(gis_map_scene_descriptor_json(document, &window.layer_order), camera_json);
+    let visibility: std::collections::BTreeMap<&str, bool> = GIS_MAP_LAYER_KEYS.iter().map(|key| (*key, !window.hidden_layers.iter().any(|hidden| hidden == key))).collect();
+    scene.layer_visibility_json = serde_json::to_string(&visibility).unwrap_or_else(|_| "{}".into());
+    scene.render_mode = window.render_mode;
+    scene.vector_style = window.vector_style;
+    scene.lod_mode = window.lod_mode;
+    scene.selection_json = marks.selection_json(document);
+    scene.hover_json = marks.hover_json(document);
+    scene_surface(SURFACE_ID, ContractSurfaceKind::TiledMap, &scene, surface_name(locale, "Map", "Karte"), None)
 }
 //#endregion 🔖️Render
 

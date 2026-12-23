@@ -1,6 +1,8 @@
 //! 📖️ Explicit shared parent-frame edits use the native parent-content mutation.
 
 use super::*;
+use crate::faults::{LINK_REQUIRED, LINK_UNKNOWN, PARENT_FRAME_INVALID};
+use semio_s_artifact_layout_layout_model::validation::normalize_parent_content;
 use semio_s_artifact_layout_layout_mutations_content::set_parent_page_content::SetParentPageContent;
 
 fn numeric(value: &str) -> Option<f64> { value.parse::<f64>().ok().filter(|number| number.is_finite()) }
@@ -20,24 +22,42 @@ pub(super) fn handle(payload: &PatchFrame, document: &LayoutSnapshot, page: &Pag
             return Ok(Emit::default());
         }
     } else if !update(&mut frames[index], field, &payload.value, document, parent) {
-        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, "layout.parent-frame.invalid", "The parent-frame field does not accept this value."));
+        return Err(if field == "threadNext" { THREAD_INVALID.fault() } else { PARENT_FRAME_INVALID.fault() });
+    }
+    if matches!(field, "storyId" | "threadNext") {
+        let mut candidate = parent.clone();
+        candidate.frames = frames.clone();
+        if normalize_parent_content(document, &mut candidate).is_err() {
+            return Err(THREAD_INVALID.fault());
+        }
     }
     Ok(Emit::mutations(vec![LayoutMutation::SetParentPageContent(SetParentPageContent { id: parent.id.clone(), layers: parent.layers.clone(), frames })]))
 }
 
-/// 🃏️ Writes a card field or its linked file into a shared frame; `false` when nothing changes.
+/// 🃏️ Writes a card field or the linked file into a shared frame; `false` when nothing changes.
 fn update_card(frame: &mut Frame, field: &str, value: &str, document: &LayoutSnapshot) -> Result<bool, Fault> {
-    let Frame::Card { card_kind, content, link_id, .. } = frame else { return Err(CARD_VALUE_INVALID.fault()) };
     if let Some(path) = field.strip_prefix("card.") {
+        let Frame::Card { card_kind, content, .. } = frame else { return Err(CARD_VALUE_INVALID.fault()) };
         return Ok(cards::edit(card_kind, content, path, value)?.map(|next| *content = next).is_some());
     }
     if !value.is_empty() && document.links.iter().all(|link| link.id != value) {
-        return Err(CARD_VALUE_INVALID.fault());
+        return Err(LINK_UNKNOWN.fault());
     }
-    let next = (!value.is_empty()).then(|| value.to_string());
-    let changed = *link_id != next;
-    *link_id = next;
-    Ok(changed)
+    match frame {
+        Frame::Card { link_id, .. } => {
+            let next = (!value.is_empty()).then(|| value.to_string());
+            let changed = *link_id != next;
+            *link_id = next;
+            Ok(changed)
+        }
+        Frame::Image { .. } if value.is_empty() => Err(LINK_REQUIRED.fault()),
+        Frame::Image { link_id, .. } => {
+            let changed = link_id != value;
+            *link_id = value.into();
+            Ok(changed)
+        }
+        _ => Err(FRAME_KIND_MISMATCH.fault()),
+    }
 }
 
 fn update(frame: &mut Frame, field: &str, value: &str, document: &LayoutSnapshot, parent: &semio_s_artifact_layout_layout_model::ParentPage) -> bool {
@@ -82,10 +102,10 @@ fn update(frame: &mut Frame, field: &str, value: &str, document: &LayoutSnapshot
             }
             "storyId" if document.stories.iter().any(|story| story.id == value) => { *story_id = value.into(); true }
             "threadNext" => {
-                if !value.is_empty() && (value == id.as_str() || !parent.frames.iter().chain(document.pages.iter().flat_map(|page| &page.frames)).any(|frame| matches!(frame, Frame::Text { id, .. } if id == value))) { return false }
+                if !value.is_empty() && (value == id.as_str() || !parent.frames.iter().any(|frame| matches!(frame, Frame::Text { id, .. } if id == value))) { return false }
                 *thread_next = (!value.is_empty()).then(|| value.into()); true
             }
-            "wrapMode" if matches!(value, "none" | "box" | "contour") => { *wrap_mode = value.into(); true }
+            "wrapMode" if WRAP_MODES.contains(&value) => { *wrap_mode = value.into(); true }
             _ => false,
         },
         Frame::Image { .. } | Frame::Card { .. } => false,

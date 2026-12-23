@@ -16,6 +16,15 @@ pub use schema::snapshot::DxfOther;
 pub use schema::snapshot::DxfPolyline;
 pub use schema::snapshot::DxfSolid;
 pub use schema::snapshot::DxfText;
+pub use schema::snapshot::DxfLwVertex;
+pub use schema::snapshot::DxfLwPolyline;
+pub use schema::snapshot::DxfEllipse;
+pub use schema::snapshot::DxfSpline;
+pub use schema::snapshot::DxfMText;
+pub use schema::snapshot::DxfFace3d;
+pub use schema::snapshot::DxfPoint;
+pub use schema::snapshot::DxfMesh;
+pub use schema::snapshot::DxfPolyfaceMesh;
 pub mod schema {
     pub use super::standards::v_r12::subsets::any::schema::*;
 }

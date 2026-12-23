@@ -30,18 +30,42 @@ async fn authenticated_session(directory: &Arc<semio_hub_directory_dispatch::Hub
 
 /// 🗺️ Materializes the current Map base through the verified active checkpoint pair reader alone.
 ///
-/// The pair's pack is the genesis snapshot, so the owning binding replays its log to the checkpoint's head.
+/// The pair's pack is the genesis snapshot, so the owning binding replays its log to the checkpoint's head, on a
+/// blocking thread that stops at the operation's cancellation, its deadline, or the drop of this future.
 /// A client-supplied Map pack is never accepted.
-pub async fn map_base(proposals: &dyn semio_hub_inference_binding::MapInferenceProposalBindingV1, rebootstrap: &Arc<semio_hub_lag_rebootstrap::VerifiedRebootstrapSource>, scope: &DocumentScope, deadline_ms: u64, control: &InferenceMapBaseControlV1) -> Result<InferenceMapBaseV1, InferenceRouteErrorV1> {
+pub async fn map_base(proposals: &Arc<dyn semio_hub_inference_binding::MapInferenceProposalBindingV1>, rebootstrap: &Arc<semio_hub_lag_rebootstrap::VerifiedRebootstrapSource>, scope: &DocumentScope, deadline_ms: u64, control: &InferenceMapBaseControlV1) -> Result<InferenceMapBaseV1, InferenceRouteErrorV1> {
     let context = semio_hub_lag_rebootstrap::RebootstrapContext::new(deadline_ms, control);
     let pair = rebootstrap.active_pair(scope, &context).await.map_err(|_| InferenceRouteErrorV1::Unavailable)?;
     let selection = &pair.selection;
+    let history = Arc::new(pair.pair().clone());
+    let abandoned = InferenceMapBaseAbandonV1::default();
+    let (binding, replayed, dropped, operation) = (proposals.clone(), history.clone(), abandoned.0.clone(), control.control.clone());
+    let current = tokio::task::spawn_blocking(move || binding.current_parent(&replayed.pack, &replayed.spr, &|| dropped.load(std::sync::atomic::Ordering::Acquire) || operation.checkpoint(operation.progress().0).is_err()))
+        .await
+        .map_err(|_| InferenceRouteErrorV1::Storage)?;
+    let current = match current {
+        Ok(current) => current,
+        Err(_) => {
+            control.control.checkpoint(control.control.progress().0)?;
+            return Err(InferenceRouteErrorV1::Storage);
+        }
+    };
     Ok(InferenceMapBaseV1 {
         frontier: selection.baseline_frontier.clone(),
         descriptor_digest: directory::os_directory::io::binary::artifact_hash::hex_lower(&selection.descriptor_digest_v1.0),
-        pack: InferencePrivateBytesV1::new(proposals.current_parent(&pair.pair().pack, &pair.pair().spr).map_err(|_| InferenceRouteErrorV1::Storage)?, semio_hub_inference::schema::INPUT_MAX_BYTES)?,
-        history: Some(Arc::new(pair.pair().clone())),
+        pack: InferencePrivateBytesV1::new(current, semio_hub_inference::schema::INPUT_MAX_BYTES)?,
+        history: Some(history),
     })
+}
+
+/// 🚪️ Tells a detached base replay that its awaiting caller is gone.
+#[derive(Default)]
+struct InferenceMapBaseAbandonV1(Arc<std::sync::atomic::AtomicBool>);
+
+impl Drop for InferenceMapBaseAbandonV1 {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::Release);
+    }
 }
 
 /// ⏱️ Bounded transfer control for one base materialization; it never reports outside its deadline.
@@ -74,7 +98,7 @@ async fn finish_retained_gis_map_job(owner: RetainedInferenceRunOwnerV1, outcome
             let checked = match checked {
                 Ok(()) => {
                     let base_control = InferenceMapBaseControlV1 { deadline_ms: owner.expires_at_ms, now_ms, control: owner.control.clone() };
-                    map_base(owner.runtime.proposals().as_ref(), &owner.rebootstrap, &owner.scope, base_control.deadline_ms, &base_control).await.and_then(|current| owner.runtime.compare_frozen(&owner.identity, &owner.scope, &current))
+                    map_base(owner.runtime.proposals(), &owner.rebootstrap, &owner.scope, base_control.deadline_ms, &base_control).await.and_then(|current| owner.runtime.compare_frozen(&owner.identity, &owner.scope, &current))
                 }
                 Err(error) => Err(error),
             };
@@ -152,7 +176,7 @@ pub async fn submit_gis_map_job(context: InferenceRouteContextV1<'_>, body: &[u8
     let (receipt, identity, admission) = {
         let _guard = gate.lock().await;
         let descriptor = context.directory.get_document_descriptor(&context.scope).await.map_err(|_| InferenceRouteErrorV1::Storage)?.ok_or(InferenceRouteErrorV1::NotFound)?;
-        let base = map_base(context.runtime.proposals().as_ref(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
+        let base = map_base(context.runtime.proposals(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
         let identity = semio_hub_inference_catalog::identity_from_frozen_binding(
             runtime.binding(),
             semio_hub_inference_catalog::InferenceIdentitySourceV1 {
@@ -243,7 +267,7 @@ pub async fn read_gis_map_job_events(context: InferenceRouteContextV1<'_>, job_i
     semio_hub_inference_catalog::authorization::check_live_inference_author(context.directory, &identity, &context.scope, || i64::try_from(context.now_ms).unwrap_or(i64::MAX), &control).await?;
     let page = runtime.ledger().events(job_id, &reader(&identity), after, context.now_ms)?;
     let base_control = InferenceMapBaseControlV1 { deadline_ms: context.now_ms.saturating_add(semio_hub_inference::schema::JOB_MAX_LIFETIME_MS), now_ms: context.now_ms, control };
-    let current = map_base(context.runtime.proposals().as_ref(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
+    let current = map_base(context.runtime.proposals(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
     let stale = runtime.compare_frozen(&identity, &context.scope, &current).is_err();
     let preview = if !stale && !page.cancel_requested && page.state == semio_hub_inference::schema::InferenceJobStateV1::Succeeded && page.proposal_state == semio_hub_inference::schema::InferenceProposalStateV1::Offered {
         let proposal_hash = page.proposal_hash.as_deref().ok_or(InferenceRouteErrorV1::Conflict)?;
@@ -317,7 +341,7 @@ pub async fn approve_gis_map_job(context: InferenceApprovalRouteContextV1<'_>, j
         return Err(InferenceRouteErrorV1::Conflict);
     }
     let base_control = InferenceMapBaseControlV1 { deadline_ms: context.now_ms.saturating_add(semio_hub_inference::schema::JOB_MAX_LIFETIME_MS), now_ms: context.now_ms, control };
-    let base = map_base(context.runtime.proposals().as_ref(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
+    let base = map_base(context.runtime.proposals(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
     runtime.compare_frozen(&identity, &context.scope, &base)?;
     let command = match runtime.ledger().approval_recovery_by_mutation(&approval_mutation_id(&approval.job_id, &approval.proposal_hash))? {
         Some((outbox, _, false)) if outbox.job_id == approval.job_id && outbox.proposal_hash == approval.proposal_hash => outbox.command,
@@ -366,7 +390,7 @@ pub async fn undo_gis_map_approval(context: InferenceApprovalRouteContextV1<'_>,
         return Err(InferenceRouteErrorV1::Conflict);
     }
     let base_control = InferenceMapBaseControlV1 { deadline_ms: context.now_ms.saturating_add(semio_hub_inference::schema::JOB_MAX_LIFETIME_MS), now_ms: context.now_ms, control };
-    let base = map_base(context.runtime.proposals().as_ref(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
+    let base = map_base(context.runtime.proposals(), context.rebootstrap, &context.scope, base_control.deadline_ms, &base_control).await?;
     let current = directory::os_directory::EditedArtifactFrontierV1 {
         document_id: base.frontier.document_id.clone(),
         head_edit_ordinal: base.frontier.head_edit_ordinal,

@@ -8,6 +8,23 @@ use crate::{AnimationChild, PresentationChild};
 use schema::ArtifactSchema;
 
 
+//#region 🔖️Kinds
+/// 📥️ The file kinds a presentation is opened from, each with a mounted deserializer leaf.
+pub const PRESENTATION_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.md", "stdio.pdf", "stdio.pptx", "stdio.txt"];
+/// 📤️ The file kinds a presentation is written to, each with a mounted serializer leaf.
+pub const PRESENTATION_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.md", "stdio.pdf", "stdio.png", "stdio.pptx", "stdio.txt"];
+
+/// 📥️ [`PRESENTATION_IMPORT_STDIO_KINDS`].
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    PRESENTATION_IMPORT_STDIO_KINDS
+}
+
+/// 📤️ [`PRESENTATION_EXPORT_STDIO_KINDS`].
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    PRESENTATION_EXPORT_STDIO_KINDS
+}
+//#endregion 🔖️Kinds
+
 //#region 🔖️Snapshot
 /// 📸️ Persisted presentation document snapshot — a composed `presentation` deck (shared source figure +
 /// named tile crops, see `crate::presentation_snapshot_from_source_tiles`) plus a

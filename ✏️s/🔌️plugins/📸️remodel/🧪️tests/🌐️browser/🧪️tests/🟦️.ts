@@ -342,7 +342,7 @@ test("an open panel tab is never pressed again", async () => {
   expect(clicked).toEqual(["folded"]);
 });
 
-test("windows and viewer pass only when all four conditions are observed", async () => {
+test("windows and viewer pass only when every condition is observed", async () => {
   const { inspectRemodelViewerV1, inspectRemodelWindowsV1 } = await import("../🧭️journey/🟦️.ts");
   const { default: cases } = await import("../🧫️fixtures/👁️viewer.json");
   const { default: schema } = await import("../🧬️schema/👁️viewer.json");
@@ -354,11 +354,12 @@ test("windows and viewer pass only when all four conditions are observed", async
   const db = new DatabaseSync(":memory:");
   vi.useFakeTimers();
   try {
-    const oracle = db.prepare("SELECT CASE WHEN min(json_extract(?1,'$.independent'), json_extract(?1,'$.bound'), json_extract(?1,'$.rendered'), json_extract(?1,'$.archivesEqual'))=0 OR json_extract(?1,'$.reload')='forgets' THEN 'failed' WHEN json_extract(?1,'$.reload')='keeps' THEN 'passed' ELSE 'unexecuted' END AS status");
+    const oracle = db.prepare("SELECT CASE WHEN min(json_extract(?1,'$.independent'), json_extract(?1,'$.bound'), json_extract(?1,'$.rendered'), json_extract(?1,'$.archivesEqual'))=0 OR json_extract(?1,'$.reload')='forgets' OR json_extract(?1,'$.viewer')<>'reads' THEN 'failed' WHEN json_extract(?1,'$.reload')='keeps' THEN 'passed' ELSE 'unexecuted' END AS status");
     for (const row of cases) {
       const initial = (measure: string) => measure.endsWith("frame-index") ? "0" : measure.endsWith("report-table") ? "frames" : "true";
       const values = new Map<string, string>(), windows = new Map<string, string[]>();
-      let mode = "model", reloads = 0;
+      let mode = "model", reloads = 0, edited = false;
+      const pictures: string[] = [];
       const kinds: Record<string, string> = { model: "remodeling-main", capture: "remodeling-frames", analyze: "remodeling-report" };
       const surface = (role: string, window: string) => ({ text: "", visible: true, attributes: { "data-surface-app-id": "s.remodel.remodeling@1/*#" + role, "data-surface-role": role, "data-surface-session-instance-id": "1", "data-surface-window-id": window, "data-surface-window-kind-id": kinds[mode]!, "data-surface-space-id": "space", "data-surface-document-id": "doc" } });
       const control = (selector: string) => /\[id="([^"/]+)\/([^"]+)"\]/u.exec(decode(selector));
@@ -369,6 +370,7 @@ test("windows and viewer pass only when all four conditions are observed", async
         census: async () => ({ count: 70, rendered: row.rendered ? 70 : 0, digest: "d" }),
         observe: async (selector: string) => {
           if (selector === "[data-surface-app-id][data-surface-window-id]") return role === "viewer" && !row.bound ? [] : [surface(role, "w")];
+          if (role === "viewer" && !selector.includes("exportArtifactDocument") && /"\.\w+"|panel-tab-button|toolRun|action\.(?:un|re)do/u.test(selector)) return row.viewer === "offers" && selector.includes(".importFrames") ? [{ text: "", visible: true, attributes: {} }] : [];
           if (selector.includes("canvas:visible") || selector.includes(".measures.unfold")) return [];
           const found = control(selector);
           if (selector.endsWith('[role="slider"]')) return [{ text: "", visible: true, attributes: { "aria-valuenow": "0", "aria-valuemax": "2", "aria-disabled": null } }];
@@ -378,16 +380,17 @@ test("windows and viewer pass only when all four conditions are observed", async
         },
         click: async (selector: string) => { if (control(selector)) chosen = selector; else if (selector.startsWith('[role="option"]')) change(chosen, "gcps"); },
         press: async (selector: string, key: string) => {
+          if (role === "viewer") { edited ||= row.viewer === "writes"; return; }
           const nav = /modes\.(\w+)"/u.exec(selector)?.[1];
           if (nav) { mode = nav; if (key.endsWith("+N")) windows.set(mode, [mode + "-1", mode + "-2"]); }
           else if (key === "Space") change(selector, "false");
           else if (key === "ArrowRight") change(selector.replace(' [role="slider"]', ""), "1");
         },
         chooseFiles: async () => {},
-        download: async () => ({ name: "a.semio-archive", mime: null, bytes: role === "viewer" && !row.archivesEqual ? other : archive }),
+        download: async () => ({ name: "a.semio-archive", mime: null, bytes: edited || (role === "viewer" && !row.archivesEqual) ? other : archive }),
       });
       const reload = async (actor: "a" | "b") => { expect(actor).toBe("a"); reloads++; if (row.reload === "throws") throw Error("unreachable hub"); if (row.reload === "forgets") values.clear(); };
-      const context = { spaceId: "space", documentId: "doc", locale: "en" as const, signal: new AbortController().signal, a: port("editor"), b: port("viewer"), ...(row.reload === "absent" ? {} : { reload }) };
+      const context = { spaceId: "space", documentId: "doc", locale: "en" as const, signal: new AbortController().signal, a: port("editor"), b: port("viewer"), capture: async (name: string) => { pictures.push(name); }, ...(row.reload === "absent" ? {} : { reload }) };
       const run = (async () => inspectRemodelViewerV1(context, await inspectRemodelWindowsV1(context)))();
       await vi.runAllTimersAsync();
       const [check] = await run;
@@ -395,6 +398,7 @@ test("windows and viewer pass only when all four conditions are observed", async
       expect(check!.status, row.name).toBe((oracle.get(JSON.stringify(row)) as { status: string }).status);
       expect(check!.evidence.length).toBeGreaterThan(0);
       expect(reloads).toBeLessThanOrEqual(1);
+      expect(pictures).toEqual(row.bound ? ["viewer"] : []);
     }
   } finally { vi.useRealTimers(); db.close(); }
 });

@@ -22,6 +22,7 @@
     "semio.history.original-retained-deflate.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/🧬️schema/🔣️.json",
     "semio.history.original-source/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/👁️source/🧬️schema/🔣️.json",
     "semio.history.original-transition-payload-validation.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🧬️schema/🔣️.json",
+    "semio.spr.history-head": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/📇️head/🔣️.json",
     "semio://framework/app-document-identity/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧬️schema/🪪️document-identity/🔣️.json",
     "semio://framework/app-document-witness/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧬️schema/🪪️document-witness/🔣️.json"
   }

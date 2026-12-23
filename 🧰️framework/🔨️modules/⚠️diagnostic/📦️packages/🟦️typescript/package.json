@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./controlled": "./🎛️controlled/🟦️.ts",
+    "./notice": "./📣️notice/🟦️.ts",
     "./retained": "./🧾️retained/🟦️.ts",
     "./testing/fixtures": "./🧪️testing/🧫️fixtures/🟦️.ts",
     "./text-error": "./🚧️text-error/🟦️.ts"

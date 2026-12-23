@@ -4,7 +4,7 @@ use crate::diff::Grid2dDiff;
 use crate::schema::snapshot::{Grid2dSnapshot, WfcCellAssignment2d};
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 //#region 🔖️AssignCells
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
@@ -21,6 +21,15 @@ where
     Op: From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
 {
     Op::from(AssignCells { cells })
+}
+
+/// 🩹️ What of an assignment `base` can still take, the same on every replica and in every replay: `None` for a cell outside the grid, for a pin whose tile is gone or whose cell is a hole,
+/// and for a restriction none of whose tiles is left; deleted tiles leave a restriction that keeps others.
+pub fn applicable(base: &Grid2dSnapshot, tiles: &HashSet<&str>, masked: &HashSet<(u32, u32)>, cell: &WfcCellAssignment2d) -> Option<WfcCellAssignment2d> {
+    let inside = cell.x < base.width && cell.y < base.height;
+    let pin_fits = cell.pinned.as_deref().is_none_or(|pin| tiles.contains(pin) && !cell.masked.unwrap_or_else(|| masked.contains(&(cell.x, cell.y))));
+    let allowed: Vec<String> = cell.allowed.iter().filter(|tile| tiles.contains(tile.as_str())).cloned().collect();
+    (inside && pin_fits && (cell.allowed.is_empty() || !allowed.is_empty())).then(|| WfcCellAssignment2d { allowed, ..cell.clone() })
 }
 
 /// 🧾️ The hand state every masked, pinned or restricted cell of `base` carries, keyed by `(x, y)`; `masked` is stated for holes only.

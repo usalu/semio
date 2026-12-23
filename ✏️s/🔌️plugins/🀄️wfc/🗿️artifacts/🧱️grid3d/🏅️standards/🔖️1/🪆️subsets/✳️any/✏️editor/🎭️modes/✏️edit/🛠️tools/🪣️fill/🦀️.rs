@@ -675,7 +675,7 @@ impl Grid3dFillRunJob {
         self.marked = marked;
         self.ticks = self.ticks.wrapping_add(1);
         let width = code_width(self.tile_ids.len());
-        let (first, count) = self.codes.as_ref().map_or((0, 0), |_| cell_window(&self.snapshot, width, active.or(conflict).unwrap_or(0) as usize));
+        let (first, count) = self.codes.as_ref().map_or((0, 0), |_| cell_window(&self.snapshot, width, conflict.or(active).unwrap_or(0) as usize));
         Grid3dFillPayload {
             source_revision: self.identity.base_revision.to_vec(),
             tiles: self.tile_ids.clone(),
@@ -835,7 +835,7 @@ impl Grid3dFillRunJob {
             Some(codes) => {
                 let runs = part_runs(Self::cell_count(&self.snapshot), width, PART_TEXT_LIMIT);
                 let total = if runs.len() > 1 { runs.len() as u32 } else { 0 };
-                runs.iter().zip(0..).map(|(&(first, count), part)| Grid3dFillPayload { first: first as u32, count: count as u32, cells: codes.window(first, count), active: None, conflict: None, wave: Vec::new(), undone: Vec::new(), changed: None, part: if total == 0 { 0 } else { part }, parts: total, ..self.last_payload.clone() }).collect()
+                runs.iter().zip(0..).map(|(&(first, count), part)| Grid3dFillPayload { first: first as u32, count: count as u32, cells: codes.window(first, count), active: None, wave: Vec::new(), undone: Vec::new(), changed: None, part: if total == 0 { 0 } else { part }, parts: total, ..self.last_payload.clone() }).collect()
             }
             None => vec![self.last_payload.clone()],
         };
@@ -1073,7 +1073,7 @@ impl InteractiveJob for Grid3dFillRunJob {
             JobOutcomeKind::Yield => descriptor.yielded(),
             JobOutcomeKind::Cancelled => descriptor.cancelled(),
             JobOutcomeKind::Complete => descriptor.complete(None, None),
-            _ => self.publication.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "fill outcome has no staged publication"))?.borrow_outcome(descriptor),
+            _ => self.publication.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "fill outcome has no staged publication / Füllergebnis hat keine vorbereitete Veröffentlichung"))?.borrow_outcome(descriptor),
         }
     }
 
@@ -1170,6 +1170,36 @@ mod publication_laws {
         assert!(!port.has_effects());
         assert!(!job.committed);
         let mut driver=semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1));
+        driver.close(&mut job);
+    }
+    #[test]
+    fn the_stored_result_names_the_cell_the_search_failed_at() {
+        let identity = ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 1 }, [7; 32]);
+        let port = semio_plugin::ToolRunJobPort::default();
+        let mut document = crate::examples::blocks::snapshot();
+        (document.width, document.height, document.depth) = (2, 1, 1);
+        (document.cell_sizes_x, document.cell_sizes_y, document.cell_sizes_z) = (vec![1.0; 2], vec![1.0], vec![1.0]);
+        (document.periodic_x, document.periodic_y, document.periodic_z) = (false, false, false);
+        document.rules.clear();
+        document.pinned.clear();
+        document.masked.clear();
+        document.restricted.clear();
+        let mut job = Grid3dFillRunJob::new(identity, Arc::new(document), port.clone());
+        let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1));
+        for _ in 0..500_000 {
+            if job.committed {
+                break;
+            }
+            driver.step(&mut job, 64, |_| ());
+        }
+        let stored = std::iter::from_fn(|| port.pop_effect())
+            .find_map(|effect| match effect {
+                semio_framework::kernel::Effect::DispatchAction { args: Some(args), .. } => args.get("payloadJson").and_then(semio_framework_value::DslValue::as_str).and_then(|json| Grid3dFillPayload::decode(json.as_bytes())),
+                _ => None,
+            })
+            .expect("the result is stored");
+        assert!(stored.contradiction);
+        assert!(stored.conflict.is_some());
         driver.close(&mut job);
     }
     #[test]

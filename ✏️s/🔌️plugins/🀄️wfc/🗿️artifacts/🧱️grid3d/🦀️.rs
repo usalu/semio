@@ -177,6 +177,7 @@ pub mod standards {
 
                 pub mod io {
     pub use semio_s_artifact_wfc_grid3d_tests::standards::v1::subsets::any::io::*;
+    pub use semio_s_artifact_wfc_grid3d_snapshot::standards::v1::subsets::any::io::export;
     pub mod binary {
         pub use semio_s_artifact_wfc_grid3d_tests::standards::v1::subsets::any::io::binary::*;
         pub use semio_s_artifact_wfc_grid3d_snapshot::standards::v1::subsets::any::io::binary::diff;

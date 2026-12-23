@@ -201,3 +201,64 @@ async fn extension_bundle_extends_flow_and_evaluates() {
     original_caller.host_turn(|cx| semio_plugin::plugin_runtime::extension_dispose_cold(cx)).unwrap();
     original_caller.retire_host().expect("original extension fixture source close");
 }
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+}
+
+#[path = "../../../🧪️tests/🚚️job-driver/🦀️.rs"]
+mod job_driver;
+
+#[test]
+fn every_shared_case_is_the_same_direct_and_retained() {
+    let registry = ColdOwner::new(module_registry());
+    let mut caller = semio_plugin::app::OriginalFixtureCaller::admit().unwrap();
+    for case in fixtures() {
+        let mut outputs = Outputs::new();
+        for step in case.get("steps").and_then(Json::as_array).into_iter().flatten() {
+            let operator = text_at(step, "operator");
+            job_driver::assert_direct_equals_retained(&registry, &mut caller, operator, || input_of(step, &outputs));
+            let output = registry.dispatch_cold(operator, input_of(step, &outputs)).unwrap();
+            outputs.insert(text_at(step, "as").to_string(), output);
+        }
+        job_driver::assert_direct_equals_retained(&registry, &mut caller, text_at(&case, "operator"), || input_of(&case, &outputs));
+    }
+    caller.retire_host().unwrap();
+}
+
+/// 🏙️ A grid of fifty by fifty axes: far more than one slice of work.
+fn large_grid() -> Dictionary {
+    let spacings = || listed((0..49).map(|_| typed("number", Atom::Decimal(3.0))));
+    Dictionary::new().insert("xSpacings", spacings()).insert("ySpacings", spacings())
+}
+
+#[test]
+fn a_growing_operator_reports_progress_over_many_steps() {
+    let registry = ColdOwner::new(module_registry());
+    let mut caller = semio_plugin::app::OriginalFixtureCaller::admit().unwrap();
+    let mut job = job_driver::admit(&registry, "bim.structure.grid", large_grid()).unwrap().expect("a job");
+    let driven = job_driver::drive(job.as_mut(), &mut caller);
+    job_driver::close(job.as_mut());
+    assert!(driven.steps > 20, "only {} steps", driven.steps);
+    let output = driven.output.unwrap();
+    assert!(lookup(&output, "labels.2499.value").is_some());
+    caller.retire_host().unwrap();
+}
+
+#[test]
+fn a_growing_operator_stops_when_cancelled() {
+    let registry = ColdOwner::new(module_registry());
+    let mut caller = semio_plugin::app::OriginalFixtureCaller::admit().unwrap();
+    for turns in [0, 3, 40] {
+        let mut job = job_driver::admit(&registry, "bim.structure.grid", large_grid()).unwrap().expect("a job");
+        for _ in 0..turns {
+            job_driver::step(job.as_mut(), &mut caller).unwrap();
+        }
+        job.cancel();
+        assert!(matches!(job_driver::step(job.as_mut(), &mut caller), Ok(neural_engine::OperatorJobStep::Cancelled(_))), "after {turns} turns");
+        job_driver::close(job.as_mut());
+    }
+    caller.retire_host().unwrap();
+}

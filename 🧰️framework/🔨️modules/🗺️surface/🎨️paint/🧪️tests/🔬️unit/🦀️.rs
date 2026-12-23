@@ -646,7 +646,7 @@ fn native_long_stroke_streams_batches_and_commits_the_rest_under_one_press() {
     edits.extend(host.take_paint_edit());
     let phases: Vec<Option<&str>> = edits.iter().map(|edit| edit.phase).collect();
     assert_eq!(phases, [Some("stream"), Some("stream"), Some("commit")]);
-    assert!(edits.iter().all(|edit| edit.gesture.is_some() && edit.gesture == edits[0].gesture && edit.action() == "paintStroke" && edit.tool == "brush"), "one press, one tool");
+    assert!(edits.iter().all(|edit| !edit.press.is_empty() && edit.press == edits[0].press && edit.action() == "paintStroke" && edit.tool == "brush"), "one press, one tool");
     assert_eq!(edits.iter().map(|edit| edit.points.len()).collect::<Vec<_>>(), [RASTER_STROKE_STREAM_BATCH, RASTER_STROKE_STREAM_BATCH, 10]);
     let xs: Vec<f64> = edits.iter().flat_map(|edit| edit.points.iter().map(|point| point[0])).collect();
     assert_eq!(xs, (0..42).map(|step| xs[0] + f64::from(step)).collect::<Vec<_>>(), "every sample once, in drawing order");
@@ -655,7 +655,7 @@ fn native_long_stroke_streams_batches_and_commits_the_rest_under_one_press() {
         host.pointer_up_screen(105.0, 100.0);
         host.take_paint_edit().expect("a short stroke")
     };
-    assert_eq!((short.phase, short.gesture.as_deref(), short.points.len()), (None, None, 2), "a short stroke is still one whole dispatch");
+    assert_eq!((short.phase, short.press == edits[0].press, short.points.len()), (None, false, 2), "a short stroke is still one whole dispatch");
 }
 
 /// 🧯️ A streamed stroke the host drops (cancel, utility switch) leaves the abort of its press; an unstreamed one leaves nothing.
@@ -669,12 +669,12 @@ fn native_dropped_streamed_stroke_leaves_the_abort_of_its_press() {
     for step in 1..=20 {
         host.pointer_move_screen(100.0 + f64::from(step), 100.0);
         if let Some(edit) = host.take_paint_edit() {
-            press = edit.gesture;
+            press = Some(edit.press);
         }
     }
     host.pointer_cancel_screen();
     let abort = host.take_paint_edit().expect("the streamed stroke leaves its abort");
-    assert_eq!((abort.phase, abort.reason, abort.gesture.clone(), abort.points.len()), (Some("abort"), Some("captureLost"), press, 0));
+    assert_eq!((abort.phase, abort.reason, Some(abort.press.clone()), abort.points.len()), (Some("abort"), Some("captureLost"), press, 0));
     host.pointer_down_screen(100.0, 100.0, 0);
     host.pointer_move_screen(103.0, 100.0);
     host.set_active_utility("paintEraser");
@@ -1114,7 +1114,7 @@ fn native_stroke_rolls_over_at_the_point_cap() {
     host.pointer_up_screen(2601.0, 200.0);
     edits.extend(host.take_paint_edit());
     let total: usize = edits.iter().map(|edit| edit.points.len()).sum();
-    assert!(edits.iter().all(|edit| edit.gesture == edits[0].gesture), "one press id");
+    assert!(edits.iter().all(|edit| edit.press == edits[0].press), "one press id");
     assert_eq!(edits.last().unwrap().phase, Some("commit"));
     assert_eq!(total, 2602 + edits.iter().filter(|edit| edit.phase == Some("stream")).count().min(0), "every sample once");
 }
@@ -1224,6 +1224,49 @@ fn uploads_shares_and_releases_keep_exactly_the_named_images() {
     }
     assert!(!host.share_image_key("absent","base"));
     assert!(Arc::ptr_eq(&host.buffers.paint["base"],&host.buffers.paint["copy"])&&Arc::ptr_eq(&host.buffers.paint["twin"],&host.buffers.paint["twin-copy"]));
+}
+
+fn missing_images_fixture()->serde_json::Value{serde_json::from_str(include_str!("../🧫️fixtures/🫥️missing-images/🔣️.json")).unwrap()}
+fn solid(size:&serde_json::Value,rgba:&serde_json::Value)->Vec<u8>{
+    let rgba:[u8;4]=serde_json::from_value(rgba.clone()).unwrap();
+    encoded(&image::RgbaImage::from_pixel(size[0].as_u64().unwrap() as u32,size[1].as_u64().unwrap() as u32,image::Rgba(rgba)))
+}
+
+/// 🫥️ A layer whose picture has not arrived is transparent and a mask whose picture has not arrived hides nothing.
+#[test]
+fn a_missing_picture_is_transparent_and_a_missing_mask_hides_nothing() {
+    let fixture=missing_images_fixture();let case=&fixture["composite"];
+    let mut host=RasterHost::new();
+    host.sync_document_json(&case["document"].to_string()).unwrap();
+    host.upload_raster_image_key(case["uploaded"].as_str().unwrap(),&solid(&case["size"],&case["rgba"])).unwrap();
+    complete_composite(&mut host);
+    let composite=host.composite_pixels().unwrap();
+    assert_eq!(serde_json::json!([composite.width,composite.height]),case["size"]);
+    let expected:[u8;4]=serde_json::from_value(case["rgba"].clone()).unwrap();
+    assert!(composite.pixels.chunks_exact(4).all(|pixel|pixel==expected));
+}
+
+/// 🚰️ A key that keeps being renamed and repainted receives the picture whose decode is under way, skips the outdated ones
+/// that had not begun and ends on the newest.
+#[test]
+fn a_key_that_keeps_changing_still_receives_pictures() {
+    let fixture=missing_images_fixture();let case=&fixture["uploads"];
+    let mut host=RasterHost::new();
+    for step in case["steps"].as_array().unwrap(){
+        if let Some(key)=step["begin"].as_str(){host.begin_upload_image_key(key,&solid(&case["size"],&case["colors"][step["color"].as_str().unwrap()])).unwrap();}
+        if let Some(grant)=step["advance"].as_u64(){host.advance_uploads(grant as usize).unwrap();}
+        if let Some(pair)=step["share"].as_array(){assert!(host.share_image_key(pair[0].as_str().unwrap(),pair[1].as_str().unwrap()));}
+        if let Some(key)=step["release"].as_str(){host.release_image_key(key);}
+    }
+    let key=case["key"].as_str().unwrap();
+    let mut shown:Vec<[u8;4]>=Vec::new();
+    for _ in 0..4096{
+        if let Some(image)=host.buffers.paint.get(key){let pixel:[u8;4]=image.pixels[..4].try_into().unwrap();if shown.last()!=Some(&pixel){shown.push(pixel);}}
+        if !host.uploads_pending(){break;}
+        host.advance_uploads(300).unwrap();
+    }
+    let expected:Vec<[u8;4]>=case["shown"].as_array().unwrap().iter().map(|name|serde_json::from_value(case["colors"][name.as_str().unwrap()].clone()).unwrap()).collect();
+    assert_eq!(shown,expected);
 }
 
 fn perimeter_runs(pieces:Vec<([f64;2],[f64;2])>,rect:[f64;4])->Vec<(f64,f64)> {
@@ -1372,3 +1415,36 @@ fn pixel_tool_gradient_takes_two_keyboard_points() {
     let edit = host.take_paint_edit().unwrap();
     assert_eq!((edit.action(), edit.points.len()), ("paintGradient", 2));
 }
+
+/// 🧵️ A released retouch stroke keeps every sample: its path goes as text pages, not simplified.
+#[test]
+fn a_long_retouch_path_keeps_every_sample(){
+    let long:Vec<[i32;2]>=(0..2048).map(|step|{let angle=f64::from(step)/100.0;[((500.0+400.0*angle.cos())*16.0) as i32,((500.0+400.0*angle.sin())*16.0) as i32]}).collect();
+    let pages=encode_path(&long);
+    assert!(pages.concat().len()<=gesture::RETOUCH_PATH_BYTES);
+    assert_eq!(semio_framework_pixels_adjust::decode_path(pages.iter().map(String::as_str)).unwrap(),long);
+}
+
+#[test]
+fn a_new_key_sharing_the_old_picture_holds_the_preview(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🎯️selection/sample-color.json")).unwrap();
+    let mut document=serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"p","imageKey":"before","width":8,"height":8,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]});
+    let mut host=RasterHost::new();host.set_size(100,100,1.0);
+    host.sync_document_json(&document.to_string()).unwrap();host.upload_raster_image_key("before",&png_bytes(8,8)).unwrap();host.sync_interaction(&["p".into()],None);
+    host.set_active_utility("paintBrush");
+    let inside:[f64;2]=serde_json::from_value(fixture["inside"].clone()).unwrap();
+    host.pointer_down_screen(inside[0],inside[1],0);host.pointer_up_screen(inside[0],inside[1]);
+    assert_eq!(host.held_presses().len(),1,"the released stroke keeps its preview");
+    assert!(host.share_image_key("before","after"));
+    document["layers"][0]["imageKey"]="after".into();host.sync_document_json(&document.to_string()).unwrap();
+    while !host.advance_composite(32).unwrap().done{}
+    host.advance_held();
+    assert_eq!(host.held_presses().len(),1,"a new key that shares the old picture is not the result");
+    host.upload_raster_image_key("after",&png_bytes(4,4)).unwrap();
+    while !host.advance_composite(32).unwrap().done{}
+    host.advance_held();
+    assert!(host.held_presses().is_empty(),"the new bytes end the hold");
+}
+
+#[path = "📌️held-previews/🦀️.rs"]
+mod held_previews;

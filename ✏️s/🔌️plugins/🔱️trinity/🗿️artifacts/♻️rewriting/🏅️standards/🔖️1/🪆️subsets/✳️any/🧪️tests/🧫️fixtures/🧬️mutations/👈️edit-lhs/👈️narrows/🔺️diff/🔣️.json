@@ -1,9 +1,0 @@
-{
-  "workingGraph": null,
-  "lhs": {
-    "whereClause": "c.name != 'shaft'"
-  },
-  "rhs": null,
-  "parameterBindings": null,
-  "ruleLayout": null
-}

@@ -28,7 +28,7 @@ function browserLaunchArgs(): readonly string[] {
 
 export default defineConfig({
   testDir: resolve(playDir, "🧪️tests"),
-  testMatch: ["🎭️acceptance/🟦️.ts"],
+  testMatch: ["🎭️acceptance/🟦️.ts", "🎭️acceptance/📋️forms-journeys/🟦️.ts"],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

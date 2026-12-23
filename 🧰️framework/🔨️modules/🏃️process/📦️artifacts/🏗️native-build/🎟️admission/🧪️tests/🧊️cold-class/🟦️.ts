@@ -12,10 +12,12 @@ import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json";
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"host-release-00",profile:"release",target:"host"};
+type Mount={inline:[string,string][];name:string;path:string};
+const mounted=(mount:Mount):string=>mount.inline.map(([name,path])=>`#[path = "${path}"]\nmod ${name} {\n`).join("")+`#[path = "${mount.path}"]\nmod ${mount.name};\n`+"}\n".repeat(mount.inline.length);
 const sizeOf=async(tree:(typeof corpus.trees)[number])=>{
  const root=mkdtempSync(join(hermeticScratchRootV1("cold-class"),"cold-tree-"));
  try{
-  for(const [path,lines,mods] of tree.files as [string,number,string[]][]){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),path.endsWith(".rs")?mods.map(mod=>`mod ${mod};\n`).join("")+"\n".repeat(lines-mods.length):"x");}
+  for(const [path,lines,mods,mounts=[]] of tree.files as unknown as [string,number,string[],Mount[]?][]){mkdirSync(dirname(join(root,path)),{recursive:true});const text=mods.map(mod=>`mod ${mod};\n`).join("")+mounts.map(mounted).join("");writeFileSync(join(root,path),path.endsWith(".rs")?text+"\n".repeat(lines-text.split("\n").length+1):"x");}
   return Math.round(await sourceKlocV1(join(root,"lib.rs"))*1000);
  }finally{rmSync(root,{recursive:true,force:true});}
 };
@@ -24,7 +26,7 @@ const estimate=(item:(typeof corpus.estimates)[number])=>predictPeakBytesV1([],{
 
 test("the corpus states the policy constants of the schema",()=>{
  const policy=ADMISSION_POLICY_V1;
- expect(corpus.policy).toEqual({externalBaseBytes:policy.coldExternalBaseBytes,externalBytesPerKloc:policy.coldExternalBytesPerKloc,floorBytes:policy.floorBytes,workspaceBaseBytes:policy.coldBaseBytes,workspaceBytesPerKloc:policy.coldBytesPerKloc,markers:policy.externalSourceMarkers,skipDirectories:policy.sourceSkipDirectories,manifestFile:policy.packageManifestFile});
+ expect(corpus.policy).toEqual({externalBaseBytes:policy.coldExternalBaseBytes,externalBytesPerKloc:policy.coldExternalBytesPerKloc,floorBytes:policy.floorBytes,workspaceBaseBytes:policy.coldBaseBytes,workspaceBytesPerKloc:policy.coldBytesPerKloc,markers:policy.externalSourceMarkers,skipDirectories:policy.sourceSkipDirectories,manifestFile:policy.packageManifestFile,packageDirectory:policy.packageDirectory});
 });
 
 test("cold estimates, the external class and the own source size equal the independent Python oracle",async()=>{

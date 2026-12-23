@@ -2,5 +2,6 @@ syntax = "proto3";
 package semio.s.gis.gisterrain.mutation;
 
 message ChangeExaggeration {
+  // Vertical exaggeration, 0.5 to 5.
   double new_exaggeration = 1;
 }

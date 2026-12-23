@@ -61,6 +61,11 @@ pub mod create_layer_unit {
     pub mod tests_unit;
 }
 #[path = "."]
+pub mod delete_layer_unit {
+    #[path = "../../../🗑️delete-layer/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests_unit;
+}
+#[path = "."]
 pub mod set_frame_layer_unit {
     #[path = "../../../🧲set-frame-layer/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests_unit;

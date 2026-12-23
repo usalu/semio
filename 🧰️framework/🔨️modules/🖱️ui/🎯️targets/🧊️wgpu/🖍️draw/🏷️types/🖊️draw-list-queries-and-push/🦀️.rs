@@ -111,12 +111,36 @@ impl DrawList {
         }
     }
 
+    /// 🎨️ The space paint pushed now mixes in.
+    pub fn paint_space(&self) -> PaintSpace {
+        if self.srgb_paint > 0 { PaintSpace::Srgb } else { PaintSpace::Linear }
+    }
+
+    /// 🖼️ Opens document content: until the matching [`DrawList::end_srgb_paint`] translucent paint mixes in sRGB, as on a web canvas.
+    pub fn begin_srgb_paint(&mut self) {
+        self.step_srgb_paint(self.srgb_paint.saturating_add(1));
+    }
+
+    /// ⏹️ Closes the innermost sRGB paint.
+    pub fn end_srgb_paint(&mut self) {
+        self.step_srgb_paint(self.srgb_paint.saturating_sub(1));
+    }
+
+    fn step_srgb_paint(&mut self, depth: u32) {
+        if !self.claim_retained_output(1, size_of::<DrawLayer>()) {
+            return;
+        }
+        self.srgb_paint = depth;
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
+    }
+
     pub fn clear(&mut self) {
         assert!(self.retained_append.is_none() && self.border_finalize.is_none(), "draw transaction is active");
         self.border_finalize = None;
         self.border_retained_bytes = 0;
         self.border_finalized = false;
         self.overlay_route = 0;
+        self.srgb_paint = 0;
         self.scene_passes.clear();
         self.shared_borders.clear();
         self.layers.clear();
@@ -139,7 +163,7 @@ impl DrawList {
             scissor = parent.intersect(&scissor);
         }
         self.scissor_stack.push(scissor);
-        self.layers.push(DrawLayer { scissor: Some(scissor), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: Some(scissor), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
     }
 
     pub fn pop_scissor(&mut self) {
@@ -148,7 +172,7 @@ impl DrawList {
         }
         self.scissor_stack.pop();
         let parent = self.scissor_stack.last().copied();
-        self.layers.push(DrawLayer { scissor: parent, clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: parent, clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
     }
 
     /// 🗜️ Clips paint to vertically disjoint scanline groups with ordered spans of logical pixels.
@@ -181,7 +205,7 @@ impl DrawList {
             clip = parent.intersect(&clip);
         }
         self.clip_stack.push(clip.clone());
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: Some(clip), foreground_of: self.active_foreground_of(), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: Some(clip), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
         true
     }
 
@@ -191,7 +215,7 @@ impl DrawList {
             return;
         }
         self.clip_stack.pop();
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
     }
 
     pub fn push_scene_pass(&mut self, mut pass: ScenePass3d) {
@@ -215,7 +239,7 @@ impl DrawList {
         }
         let layer_index = self.layers.len() - 1;
         let layer = &self.layers[layer_index];
-        let following = DrawLayer { scissor: layer.scissor, clip: layer.clip.clone(), foreground_of: layer.foreground_of, group: layer.group.map(GroupAlpha::continued), ..DrawLayer::default() };
+        let following = DrawLayer { scissor: layer.scissor, clip: layer.clip.clone(), foreground_of: layer.foreground_of, group: layer.group.map(GroupAlpha::continued), space: layer.space, ..DrawLayer::default() };
         pass.layer_index = layer_index;
         pass.ui_watermark = layer.ui_instances.len();
         pass.vector_watermark = layer.vector_vertices.len();
@@ -337,7 +361,7 @@ impl DrawList {
         }
         let index = self.glass_regions.len();
         let layer_index = self.layers.len();
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
         self.glass_regions.push(GlassRegion { layer_index, rect, radius, tint: style.tint, alpha: style.alpha, blur_px: style.blur_px, saturate: style.saturate });
         index
     }
@@ -347,7 +371,7 @@ impl DrawList {
             return;
         }
         self.glass_content_stack.push(region);
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: Some(region), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: Some(region), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
     }
 
     pub fn end_glass_content(&mut self) {
@@ -355,7 +379,7 @@ impl DrawList {
             return;
         }
         self.glass_content_stack.pop();
-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), ..DrawLayer::default() });
+        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group(), space: self.paint_space(), ..DrawLayer::default() });
     }
 
     pub fn push_glyph(&mut self, rect: [f32; 4], color: Rgba, uv_rect: [f32; 4]) {

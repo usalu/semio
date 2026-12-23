@@ -6,7 +6,7 @@
 use semio_framework_test_fixtures::fixture_text;
 
 use super::{
-    guest_host_answer_pages, guest_linear_memory_bytes, guest_linear_memory_install_peak_ceiling_bytes, guest_linear_memory_over_refusal_ceiling, guest_linear_memory_percent, guest_linear_memory_refusal_ceiling_bytes, peak_heap_bytes, reset_heap_peak, retained_heap_bytes,
+    grant_guest_linear_memory, guest_host_answer_pages, guest_linear_memory_bytes, guest_linear_memory_grant_bytes, guest_linear_memory_install_peak_ceiling_bytes, guest_linear_memory_over_refusal_ceiling, guest_linear_memory_percent, guest_linear_memory_refusal_ceiling_bytes, peak_heap_bytes, reset_heap_peak, retained_heap_bytes,
     GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES, GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT, GUEST_LINEAR_MEMORY_MAXIMUM_BYTES, GUEST_LINEAR_MEMORY_REFUSAL_PERCENT, GUEST_LINEAR_MEMORY_STACK_BYTES,
 };
 
@@ -124,4 +124,18 @@ fn the_heap_witness_counters_are_readable_and_resettable() {
 #[test]
 fn the_guest_reading_is_wasm_only() {
     assert_eq!(guest_linear_memory_bytes().is_some(), cfg!(target_arch = "wasm32"));
+}
+
+#[test]
+fn the_ceilings_follow_the_grant_in_both_directions_and_stay_at_the_linked_maximum_without_one() {
+    const GIB: usize = 1_073_741_824;
+    grant_guest_linear_memory(None);
+    assert_eq!(guest_linear_memory_grant_bytes(), GUEST_LINEAR_MEMORY_MAXIMUM_BYTES);
+    for grant in [2 * GIB, GUEST_LINEAR_MEMORY_MAXIMUM_BYTES / 2] {
+        grant_guest_linear_memory(Some(grant as u64));
+        assert_eq!(guest_linear_memory_refusal_ceiling_bytes(), (grant as u64 * GUEST_LINEAR_MEMORY_REFUSAL_PERCENT as u64 / 100) as usize);
+        assert_eq!(guest_linear_memory_install_peak_ceiling_bytes(), (grant as u64 * GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT as u64 / 100) as usize);
+        assert_eq!(guest_linear_memory_percent(grant), 100);
+    }
+    grant_guest_linear_memory(Some(GUEST_LINEAR_MEMORY_MAXIMUM_BYTES as u64));
 }

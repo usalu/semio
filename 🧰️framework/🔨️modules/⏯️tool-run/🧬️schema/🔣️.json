@@ -1012,7 +1012,9 @@
         "conflictStep",
         "traceTruncatedStep",
         "provisionalCapStep",
-        "progressValueText"
+        "turnRefusedStep",
+        "progressValueText",
+        "savingValueText"
       ]
     },
     "ToolRunSettingsPointer": {

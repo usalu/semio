@@ -310,3 +310,9 @@ fn the_manifest_lists_every_operator() {
     let registry = registry();
     assert!(registry.operator_infos().all(|info| manifest.contains(&info.id)));
 }
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+}

@@ -59,6 +59,8 @@ const POLE_BRANCH_TOL: f64 = 1e-9;
 const MAX_REFINE_ITERS: usize = 8;
 const MAX_CURVE_SUBDIV_DEPTH: u32 = 12;
 const MAX_INTERIOR_POINTS: usize = 20_000;
+const MAX_CURVE_SEGMENTS: usize = 200_000;
+const DEFAULT_RELATIVE_DEFLECTION: f64 = 1e-3;
 
 // #endregion 🔖️Constants
 
@@ -73,6 +75,14 @@ pub struct TessellationReport {
     pub max_angular: f64,
     /// 🚧 Faces whose interior could not be refined to the tolerances within the point budget.
     pub unconverged_faces: u32,
+    /// 📥️ The deflection the caller asked for.
+    pub requested_deflection: f64,
+    /// 📏️ The deflection the mesh was built with: the requested one, or the default for one that is not positive.
+    pub deflection: f64,
+    /// ➰️ Edges and curves whose segment or subdivision budget ran out before the deflection was met.
+    pub capped_edges: u32,
+    /// 🕳️ Inner loops with fewer than three distinct points, which bound no area and were left out.
+    pub skipped_holes: u32,
 }
 
 // #endregion 🔖️Report
@@ -118,15 +128,32 @@ pub fn tessellate_face_with_report(body: &Body, face: FaceId, deflection: f64) -
 
 /// 🧩 Samples `edge` to a deflection-bounded polyline and returns packed xyz `f32` positions.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn sample_edge_polyline(body: &Body, edge: EdgeId, deflection: f64) -> Vec<f32> {
-    match sample_edge_points(body, edge, deflection.max(1e-9)) {
-        Ok(points) => points.iter().flat_map(|&(_, p)| [p.x as f32, p.y as f32, p.z as f32]).collect(),
-        Err(_) => Vec::new(),
-    }
+pub fn sample_edge_polyline(body: &Body, edge: EdgeId, deflection: f64) -> Result<Vec<f32>, KernelError> {
+    require_finite_deflection(deflection)?;
+    let deflection = if deflection > 0.0 { deflection } else { default_deflection(edges_extent(body, &[edge])) };
+    Ok(sample_edge_points(body, edge, deflection)?.iter().flat_map(|&(_, p)| [p.x as f32, p.y as f32, p.z as f32]).collect())
+}
+
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn require_deflection(deflection: f64) -> Result<(), TessellationRefusal> {
+    if deflection.is_finite() && deflection > 0.0 { Ok(()) } else { Err(TessellationRefusal::InvalidDeflection(deflection)) }
+}
+
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn require_finite_deflection(deflection: f64) -> Result<(), TessellationRefusal> {
+    if deflection.is_finite() { Ok(()) } else { Err(TessellationRefusal::InvalidDeflection(deflection)) }
+}
+
+/// 📏️ The deflection used when the caller's is not positive: a thousandth of the geometry's largest extent.
+fn default_deflection(extent: f64) -> f64 {
+    DEFAULT_RELATIVE_DEFLECTION * if extent.is_finite() && extent > 0.0 { extent } else { 1.0 }
 }
 
 // #endregion 🔖️Api
 
+#[path = "🚫️refusal/🦀️.rs"]
+mod refusal;
+pub use refusal::{TessellationAdjustment, TessellationRefusal};
 #[path = "⏱️tessellation-job/🦀️.rs"]
 mod tessellation_job;
 #[path="📐️planar-preview/🦀️.rs"]
@@ -145,7 +172,7 @@ pub use tessellation_job::{TessellationInput, TessellationJob, TessellationPhase
 
 #[path = "🧵️edge-sampling/🦀️.rs"]
 mod edge_sampling;
-use edge_sampling::{curve_kind_of, polyline_length, push_polyline_segments, sample_edge_points, surface_kind_of};
+use edge_sampling::{chord_deviation, curve_extent, curve_kind_of, edges_extent, polyline_length, push_polyline_segments, sample_edge_points, surface_kind_of};
 
 #[path = "🧊️face-meshing/🦀️.rs"]
 mod face_meshing;

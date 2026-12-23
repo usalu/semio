@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-geometry-solids = { path = "../../../📐️geometry/🕸️mesh/📦️packages/🦀️rust" }
 semio-framework-mesh-model = { path = "../../📋️model/📦️packages/🦀️rust" }
 semio-framework-mesh-component-references = { path = "../../🎯️component-references/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }

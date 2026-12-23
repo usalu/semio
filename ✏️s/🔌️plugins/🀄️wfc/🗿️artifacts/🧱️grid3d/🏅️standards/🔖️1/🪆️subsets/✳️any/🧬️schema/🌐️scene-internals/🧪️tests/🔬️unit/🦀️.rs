@@ -56,7 +56,7 @@ fn the_volume_catalogue_holds_one_mesh_per_look_never_one_per_cell() {
 #[test]
 fn search_marks_and_states_change_shape_not_only_colour() {
     let snapshot = document();
-    let marks = Marks { active: Some(0), wave: [1].into(), contradiction: Some(2), undone: [3].into() };
+    let marks = Marks { active: Some(0), wave: [1].into(), contradiction: Some(2), retracted: None, undone: [3].into() };
     let (meshes, instances) = drawn(&snapshot, Layers::default(), &marks);
     for suffix in ["|active", "|wave", "|undone", "contradiction"] {
         assert!(instances.contains(suffix) && meshes.contains(suffix), "{suffix} has its own mesh");

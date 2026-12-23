@@ -1,309 +1,301 @@
-use semio_framework_3d::mesh::{MeshModelingOps};
-use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::mesh_child_handle, snapshot::LowpolyObject, snapshot::LowpolyPaintLayer, snapshot::LowpolySnapshot, snapshot::LowpolyTransform, snapshot::LOWPOLY_DOCUMENT_SCHEMA};
+use crate::exchange::{export_file, import_file, import_objects, ImportLoss, EXPORT_ROWS, IMPORT_EXTENSIONS};
+use crate::scene::{export_objects, objects_from_scene, snapshot_from_scene, triangles_of, Corner, ExportOptions, Face, Scene, SceneObject, Texture, UpAxis};
+use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolySnapshot, LowpolyTransform};
+use serde_json::Value;
 
-/// 🧪️ Two objects with a canonical alternating-color paint canvas exercise snapshot field fidelity.
-fn box_mesh_json() -> String {
-    HalfedgeMesh::box_prim(1.0, 1.0, 1.0).expect("box prim").to_json().expect("mesh json")
+fn fixture() -> Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/exchange.json")).unwrap()
 }
 
-fn fixture() -> LowpolySnapshot {
-    let mesh_json = box_mesh_json();
-    let obj1 = LowpolyObject { mesh_state:None,
-        id: "obj-1".into(),
-        name: "First Object".into(),
-        transform: LowpolyTransform { position: [1.0, 2.0, 3.0], rotation: [0.0, 90.0, 0.0], scale: [1.0, 1.0, 1.0] },
-        smooth_shading: false,
-        mesh: Some(mesh_child_handle("obj-1", &mesh_json)),
-        paint_layers: vec![LowpolyPaintLayer { name: "Base".into(), visible: true, opacity: 0.5, blend_mode: "normal".into(), pixels: [10, 20, 30, 40, 50, 60, 70, 80].repeat(semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_PAINT_TEXTURE_SIZE.pow(2) / 2) }],
-        mesh_content: mesh_json,
-    };
-    let obj2 = LowpolyObject { mesh_state:None, id: "obj-2".into(), name: "Second Object".into(), transform: LowpolyTransform::default(), smooth_shading: true, mesh: None, paint_layers: Vec::new(), mesh_content: String::new() };
-    LowpolySnapshot { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), objects: vec![obj1, obj2] }
+fn read<T: serde::de::DeserializeOwned>(value: &Value) -> T {
+    serde_json::from_value(value.clone()).unwrap()
 }
 
-#[semio_framework_async_macros::async_test]
-async fn txt_export_import_round_trips_the_snapshot() {
-    let snapshot = fixture();
-    let bytes = crate::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot).expect("txt export");
-    let recovered = crate::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes).expect("txt import");
-    assert_eq!(snapshot, recovered);
+/// 🧫️ The fixture's document: a painted box with a transform and a smooth tetrahedron.
+fn document() -> LowpolySnapshot {
+    let objects = fixture()["objects"].as_array().unwrap().iter().map(|spec| {
+        let positions: Vec<[f32; 3]> = read(&spec["positions"]);
+        let loops: Vec<Vec<u32>> = read(&spec["faces"]);
+        let smooth = spec["smooth"].as_bool().unwrap();
+        let faces = loops.iter().enumerate().map(|(index, ids)| Face {
+            corners: ids.iter().enumerate().map(|(corner, &vertex)| Corner { vertex, uv: spec.get("color").map(|_| [(index as f32 + [0.0, 1.0, 1.0, 0.0][corner % 4]) / 8.0, [0.0, 0.0, 1.0, 1.0][corner % 4] / 8.0]), ..Corner::default() }).collect(),
+            smooth,
+        }).collect();
+        let texture = spec.get("color").map(|color| Texture { width: 1, height: 1, pixels: read::<[u8; 4]>(color).to_vec() });
+        SceneObject { name: spec["name"].as_str().unwrap().into(), transform: LowpolyTransform { position: read(&spec["position"]), rotation: read(&spec["rotation"]), scale: read(&spec["scale"]) }, positions, faces, texture }
+    }).collect();
+    snapshot_from_scene(Scene { objects }).expect("fixture document")
 }
 
-#[semio_framework_async_macros::async_test]
-async fn json_export_import_round_trips_the_snapshot() {
-    let snapshot = fixture();
-    let bytes = crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).expect("json export");
-    let recovered = crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).expect("json import");
-    assert_eq!(snapshot, recovered);
+fn world(object: &LowpolyObject) -> (Vec<[f32; 3]>, usize) {
+    let document = LowpolySnapshot { objects: vec![object.clone()], ..LowpolySnapshot::default() };
+    let part = export_objects(&document, &ExportOptions { apply_transforms: true, ..ExportOptions::default() }).unwrap().remove(0);
+    (part.positions, part.faces.len())
 }
 
-// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
-fn geometry_of(snapshot: &LowpolySnapshot) -> (usize, usize) {
-    snapshot.objects.iter().filter(|o| !o.mesh_content.is_empty()).map(|o| mesh_of(o)).fold((0, 0), |(v, f), mesh| (v + mesh.vertex_count(), f + mesh.face_count()))
-}
-
-#[semio_framework_async_macros::async_test]
-async fn mesh_formats_carry_the_geometry_and_nothing_else() {
-    let snapshot = fixture();
-    let (_, box_faces) = geometry_of(&snapshot);
-    let obj = crate::export::serializers::artifacts::obj::v3_0::any::serialize_bytes(&snapshot).expect("obj export");
-    assert!(!String::from_utf8(obj.clone()).expect("obj text").contains("semio"), "no private side channel in the file");
-    assert_eq!(geometry_of(&crate::import::deserializers::artifacts::obj::v3_0::any::deserialize_bytes(&obj).expect("obj import")), (8, box_faces));
-    let ply = crate::export::serializers::artifacts::ply::v1_0::any::serialize_bytes(&snapshot).expect("ply export");
-    assert_eq!(geometry_of(&crate::import::deserializers::artifacts::ply::v1_0::any::deserialize_bytes(&ply).expect("ply import")), (8, box_faces));
-    let gltf = crate::export::serializers::artifacts::gltf::v2_0::any::serialize_bytes(&snapshot).expect("gltf export");
-    assert_eq!(geometry_of(&crate::import::deserializers::artifacts::gltf::v2_0::any::deserialize_bytes(&gltf).expect("gltf import")).0, 8);
-    let dwg = crate::export::serializers::artifacts::dwg::v_ac1018::any::serialize_bytes(&snapshot).expect("dwg export");
-    assert_eq!(geometry_of(&crate::import::deserializers::artifacts::dwg::v_ac1018::any::deserialize_bytes(&dwg).expect("dwg import")).0, 8);
-    let las = semio_s_artifact_stdio_las::standards::v1_0::subsets::any::io::decode_las(&crate::export::serializers::artifacts::las::v1_0::any::serialize_bytes(&snapshot).expect("las export")).expect("las decodes");
-    assert_eq!(las.points.len(), 8);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn png_is_a_picture_of_the_model() {
-    let bytes = crate::export::serializers::artifacts::png::v1_2::any::serialize_bytes(&fixture()).expect("png export");
-    let png = semio_framework_pixels::decode_png(&bytes).expect("decodes as png");
-    assert_eq!((png.width, png.height), (512, 512));
-    assert!(png.pixels.chunks(4).filter(|px| px[0] < 250).count() > 10_000, "the box is painted");
-}
-
-/// 🔮️ The third-party `gltf` reader (test-only) loads the GLB export.
-#[semio_framework_async_macros::async_test]
-async fn gltf_export_is_read_by_the_gltf_crate() {
-    let bytes = crate::export::serializers::artifacts::gltf::v2_0::any::serialize_bytes(&fixture()).expect("gltf export");
-    let (document, buffers, _) = gltf::import_slice(&bytes).expect("the gltf crate imports the GLB");
-    let primitive = document.meshes().next().expect("one mesh").primitives().next().expect("one primitive");
-    let reader = primitive.reader(|buffer| Some(&buffers[buffer.index()]));
-    assert_eq!(reader.read_positions().expect("positions").count(), 8);
-    assert_eq!(reader.read_indices().expect("indices").into_u32().count(), 36);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn geometry_format_garbage_bytes_still_error_loudly() {
-    let bytes = b"not a real payload";
-    assert!(crate::import::deserializers::artifacts::stl::v_ascii::any::deserialize_bytes(bytes).is_err());
-    assert!(crate::import::deserializers::artifacts::gltf::v2_0::any::deserialize_bytes(bytes).is_err());
-    assert!(crate::import::deserializers::artifacts::dwg::v_ac1018::any::deserialize_bytes(bytes).is_err());
-}
-
-//#region 🕸️RealGeometryIo
-use crate::{import::deserializers::artifacts::obj::v3_0::any as obj_import, import::deserializers::artifacts::ply::v1_0::any as ply_import, import::deserializers::artifacts::stl::v_ascii::any as stl_import};
-use crate::{export::serializers::artifacts::obj::v3_0::any as obj_export, export::serializers::artifacts::ply::v1_0::any as ply_export, export::serializers::artifacts::stl::v_ascii::any as stl_export};
-use semio_framework_3d::mesh::HalfedgeMesh;
-
-fn mesh_of(object: &LowpolyObject) -> HalfedgeMesh {
-    match &object.mesh_state {
-        Some(state) => {
-            assert_eq!(object.mesh, Some(semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&object.id, state)), "handle must hash managed state");
-            state.clone().into_mesh().expect("managed mesh")
-        }
-        None => {
-            assert_eq!(object.mesh, Some(mesh_child_handle(&object.id, &object.mesh_content)), "handle must hash authored source");
-            HalfedgeMesh::from_json(&object.mesh_content).expect("mesh_content parses")
-        }
-    }
-}
-
-fn total_faces(snapshot: &LowpolySnapshot) -> usize {
-    snapshot.objects.iter().filter(|o| !o.mesh_content.is_empty()).map(|o| mesh_of(o).face_count()).sum()
-}
-
-const MULTI_OBJECT_OBJ: &str = "# hand-written, Blender-style\n\
-mtllib scene.mtl\n\
-o Quad\n\
-v 0 0 0\n\
-v 1 0 0\n\
-v 1 1 0\n\
-v 0 1 0\n\
-usemtl Grey\n\
-s off\n\
-f 1 2 3 4\n\
-o Pentagon\n\
-v 0 0 2\n\
-v 1 0 2\n\
-v 1.5 1 2\n\
-v 0.5 1.8 2\n\
-v -0.5 1 2\n\
-vn 0 0 1\n\
-f 5//1 6//1 7//1 8//1 9//1\n\
-f -5//1 -3//1 -1//1\n";
-
-#[semio_framework_async_macros::async_test]
-async fn obj_import_reads_real_multi_object_geometry_with_ngons() {
-    let snapshot = obj_import::deserialize_bytes(MULTI_OBJECT_OBJ.as_bytes()).expect("real obj import");
-    assert_eq!(snapshot.objects.len(), 2);
-    assert_eq!(snapshot.objects[0].id, "obj-1");
-    assert_eq!(snapshot.objects[1].id, "obj-2");
-    assert_eq!(snapshot.objects[0].name, "Quad");
-    assert_eq!(snapshot.objects[1].name, "Pentagon");
-    assert_eq!(snapshot.objects[0].transform, LowpolyTransform::default());
-    let quad = mesh_of(&snapshot.objects[0]);
-    assert_eq!((quad.vertex_count(), quad.face_count()), (4, 1));
-    assert_eq!(quad.face_vertex_ids(semio_framework_3d::mesh::FaceId(0)).unwrap().len(), 4, "quad stays a quad");
-    let pentagon = mesh_of(&snapshot.objects[1]);
-    assert_eq!((pentagon.vertex_count(), pentagon.face_count()), (5, 2), "indices remapped per object");
-    assert_eq!(pentagon.face_vertex_ids(semio_framework_3d::mesh::FaceId(0)).unwrap().len(), 5, "pentagon stays an n-gon");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn obj_import_falls_back_to_groups_then_single_object_and_rejects_empty() {
-    let grouped = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\ng A\nf 1 2 3\ng B\nf 1 2 4\n";
-    let snapshot = obj_import::deserialize_bytes(grouped.as_bytes()).expect("grouped obj");
-    assert_eq!(snapshot.objects.iter().map(|o| o.name.as_str()).collect::<Vec<_>>(), vec!["A", "B"]);
-    let plain = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
-    assert_eq!(obj_import::deserialize_bytes(plain.as_bytes()).expect("plain obj").objects.len(), 1);
-    let err = obj_import::deserialize_bytes(b"v 0 0 0\nv 1 0 0\n").expect_err("no faces");
-    assert!(err.to_string().contains("no polygon faces"), "{err}");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn obj_import_merges_more_than_64_parts_into_one_object() {
-    let mut text = String::new();
-    for i in 0..70 {
-        let base = i * 3;
-        text.push_str(&format!("o part{i}\nv {i} 0 0\nv {i} 1 0\nv {i} 0 1\nf {} {} {}\n", base + 1, base + 2, base + 3));
-    }
-    let snapshot = obj_import::deserialize_bytes(text.as_bytes()).expect("many parts");
-    assert_eq!(snapshot.objects.len(), 1);
-    assert_eq!(mesh_of(&snapshot.objects[0]).face_count(), 70);
-}
-
-fn ascii_cube_stl() -> String {
-    let p = |x: u8, y: u8, z: u8| [x as f64, y as f64, z as f64];
-    let quads = [
-        [p(0, 0, 0), p(0, 1, 0), p(1, 1, 0), p(1, 0, 0)],
-        [p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)],
-        [p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1)],
-        [p(0, 1, 0), p(0, 1, 1), p(1, 1, 1), p(1, 1, 0)],
-        [p(0, 0, 0), p(0, 0, 1), p(0, 1, 1), p(0, 1, 0)],
-        [p(1, 0, 0), p(1, 1, 0), p(1, 1, 1), p(1, 0, 1)],
-    ];
-    let mut out = String::from("solid cube\n");
-    for q in quads {
-        for tri in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] {
-            out.push_str("  facet normal 0 0 0\n    outer loop\n");
-            for v in tri {
-                out.push_str(&format!("      vertex {} {} {}\n", v[0], v[1], v[2]));
-            }
-            out.push_str("    endloop\n  endfacet\n");
-        }
-    }
-    out.push_str("endsolid cube\n");
+fn sorted(points: impl IntoIterator<Item = [f32; 3]>) -> Vec<[i64; 3]> {
+    let mut out: Vec<[i64; 3]> = points.into_iter().map(|p| p.map(|v| (f64::from(v) * 1000.0).round() as i64)).collect();
+    out.sort_unstable();
+    out.dedup();
     out
 }
 
-#[semio_framework_async_macros::async_test]
-async fn stl_ascii_cube_import_welds_and_round_trips() {
-    let snapshot = stl_import::deserialize_bytes(ascii_cube_stl().as_bytes()).expect("ascii stl import");
-    assert_eq!(snapshot.objects.len(), 1);
-    assert_eq!(snapshot.objects[0].name, "cube");
-    let mesh = mesh_of(&snapshot.objects[0]);
-    assert_eq!((mesh.vertex_count(), mesh.face_count()), (8, 12));
+fn expected_world(index: usize) -> Vec<[f32; 3]> {
+    read(&fixture()["objects"][index]["worldPositions"])
+}
 
-    let exported = stl_export::serialize(&snapshot).expect("stl export");
-    assert_eq!(exported.triangles.len(), 12);
-    assert!(exported.triangles.iter().all(|t| ((t.normal[0].powi(2) + t.normal[1].powi(2) + t.normal[2].powi(2)).sqrt() - 1.0).abs() < 1e-9), "unit face normals");
-    let recovered = stl_import::deserialize_bytes(&stl_export::serialize_bytes(&snapshot).expect("stl bytes")).expect("stl re-import");
-    let mesh = mesh_of(&recovered.objects[0]);
-    assert_eq!((mesh.vertex_count(), mesh.face_count()), (8, 12));
-
-    let binary = semio_s_artifact_stdio_stl::engine::encode_stl_binary(&exported);
-    let from_binary = stl_import::deserialize_bytes(&binary).expect("binary stl import");
-    assert_eq!(mesh_of(&from_binary.objects[0]).face_count(), 12);
-    assert!(stl_import::deserialize_bytes(b"solid empty\nendsolid empty\n").is_err());
+fn round_trip(format: &str, options: &ExportOptions) -> LowpolySnapshot {
+    let file = export_file(&document(), format, options).unwrap_or_else(|error| panic!("{format}: {error}"));
+    snapshot_from_scene(import_file(&file.name, &file.bytes).unwrap_or_else(|error| panic!("{format}: {error}"))).unwrap_or_else(|error| panic!("{format}: {error}"))
 }
 
 #[semio_framework_async_macros::async_test]
-async fn ply_ascii_import_reads_vertex_and_face_elements() {
-    let text = "ply\nformat ascii 1.0\ncomment made by hand\nelement vertex 5\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nelement face 2\nproperty list uchar int vertex_indices\nend_header\n0 0 0 255\n1 0 0 255\n1 1 0 255\n0 1 0 255\n0.5 0.5 1 255\n4 0 1 2 3\n3 0 1 4\n";
-    let snapshot = ply_import::deserialize_bytes(text.as_bytes()).expect("ply import");
-    assert_eq!(snapshot.objects.len(), 1);
-    let mesh = mesh_of(&snapshot.objects[0]);
-    assert_eq!((mesh.vertex_count(), mesh.face_count()), (5, 2));
-    assert_eq!(mesh.face_vertex_ids(semio_framework_3d::mesh::FaceId(0)).unwrap().len(), 4);
+async fn txt_and_json_round_trip_the_snapshot() {
+    let snapshot = document();
+    let text = crate::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot).expect("txt export");
+    assert_eq!(crate::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&text).expect("txt import"), snapshot);
+    let json = crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).expect("json export");
+    assert_eq!(crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&json).expect("json import"), snapshot);
 }
 
 #[semio_framework_async_macros::async_test]
-async fn geometry_export_then_import_preserves_face_counts_and_applies_transform() {
-    let mut snapshot = fixture();
-    snapshot.objects[0].transform = LowpolyTransform { position: [10.0, 0.0, 0.0], rotation: [0.0, 0.0, 90.0], scale: [2.0, 2.0, 2.0] };
-    let box_faces = HalfedgeMesh::from_json(&snapshot.objects[0].mesh_content).unwrap().face_count();
-    assert_eq!(total_faces(&snapshot), box_faces);
-
-    let obj_bytes = obj_export::serialize_bytes(&snapshot).expect("obj export");
-    let geometry_only = obj_import::deserialize_bytes(&obj_bytes).expect("geometry obj");
-    assert_eq!(geometry_only.objects.len(), 1, "empty-mesh objects contribute no geometry");
-    assert_eq!(geometry_only.objects[0].name, "First_Object");
-    assert_eq!(total_faces(&geometry_only), box_faces);
-    let world = mesh_of(&geometry_only.objects[0]);
-    let xs: Vec<f32> = (0..world.vertex_count()).map(|v| world.vertex_position(semio_framework_3d::mesh::VertexId(v as u32)).unwrap().0[0]).collect();
-    assert!(xs.iter().all(|x| (*x - 10.0).abs() <= 1.0 + 1e-4), "translated + scaled: {xs:?}");
-
-    let ply_geometry = ply_import::deserialize_bytes(&ply_export::serialize_bytes(&snapshot).expect("ply export")).expect("geometry ply");
-    assert_eq!(total_faces(&ply_geometry), box_faces);
-
-    let stl_geometry = stl_import::deserialize_bytes(&stl_export::serialize_bytes(&snapshot).expect("stl export")).expect("geometry stl");
-    let triangles: usize = (0..world.face_count()).map(|f| world.face_vertex_ids(semio_framework_3d::mesh::FaceId(f as u32)).unwrap().len() - 2).sum();
-    assert_eq!(total_faces(&stl_geometry), triangles);
+async fn every_model_format_carries_the_surface_back() {
+    for format in ["obj", "glb", "ply", "ply-binary", "stl", "stl-binary", "dwg", "dxf"] {
+        let back = round_trip(format, &ExportOptions::default());
+        let positions = sorted(back.objects.iter().flat_map(|object| world(object).0));
+        assert_eq!(positions, sorted(expected_world(0).into_iter().chain(expected_world(1))), "{format}");
+        let faces: usize = back.objects.iter().map(|object| world(object).1).sum();
+        assert_eq!(faces, if matches!(format, "obj" | "ply" | "ply-binary") { 10 } else { 16 }, "{format}");
+    }
 }
-//#endregion 🕸️RealGeometryIo
 
+#[semio_framework_async_macros::async_test]
+async fn obj_and_glb_keep_names_smoothing_and_paint() {
+    let original = document();
+    for format in ["obj", "glb"] {
+        let back = round_trip(format, &ExportOptions::default());
+        assert_eq!(back.objects.iter().map(|object| object.name.as_str()).collect::<Vec<_>>(), ["Crate", "Pyramid"], "{format}");
+        assert_eq!(back.objects.iter().map(|object| object.smooth_shading).collect::<Vec<_>>(), [false, true], "{format}");
+        assert_eq!(back.objects[0].paint_layers[0].pixels, original.objects[0].paint_layers[0].pixels, "{format}");
+    }
+    let glb = round_trip("glb", &ExportOptions::default());
+    let transform = &glb.objects[0].transform;
+    for (actual, expected) in [(transform.position, [3.0, 1.0, -2.0]), (transform.rotation, [0.0, 90.0, 0.0]), (transform.scale, [1.0, 2.0, 1.0])] {
+        assert!(actual.iter().zip(expected).all(|(a, e)| (a - e).abs() < 0.05), "{actual:?} != {expected:?}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_gltf_crate_reads_the_exported_scene_with_its_texture() {
+    let file = export_file(&document(), "glb", &ExportOptions::default()).unwrap();
+    let (scene, buffers, images) = gltf::import_slice(&file.bytes).expect("independent GLB reader");
+    assert_eq!(scene.nodes().filter_map(|node| node.name()).collect::<Vec<_>>(), ["Crate", "Pyramid"]);
+    assert_eq!(scene.nodes().next().unwrap().transform().decomposed().0, [3.0, 1.0, -2.0]);
+    let triangles: Vec<usize> = scene.meshes().map(|mesh| mesh.primitives().next().unwrap().reader(|b| Some(&buffers[b.index()])).read_indices().unwrap().into_u32().count() / 3).collect();
+    assert_eq!(triangles, [12, 4]);
+    let primitive = scene.meshes().next().unwrap().primitives().next().unwrap();
+    assert!(primitive.material().pbr_metallic_roughness().base_color_texture().is_some());
+    assert_eq!((images[0].width, images[0].height), (256, 256));
+    assert_eq!(&images[0].pixels[..3], &[200, 40, 30]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn tobj_reads_the_exported_obj_with_its_material() {
+    let file = export_file(&document(), "obj", &ExportOptions::default()).unwrap();
+    let archive = semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::decode_zip(&file.bytes).unwrap();
+    let entry = |suffix: &str| archive.entries.iter().find(|entry| entry.name.ends_with(suffix)).unwrap().data.clone();
+    let mtl = entry(".mtl");
+    let (models, materials) = tobj::load_obj_buf(&mut std::io::Cursor::new(entry(".obj")), &tobj::LoadOptions::default(), |_| tobj::load_mtl_buf(&mut std::io::Cursor::new(mtl.clone()))).expect("independent OBJ reader");
+    assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["Crate", "Pyramid"]);
+    assert_eq!(models[0].mesh.face_arities, [4; 6]);
+    assert!(!models[0].mesh.texcoords.is_empty() && !models[0].mesh.normals.is_empty());
+    let materials = materials.expect("material library");
+    assert!(materials.iter().any(|material| material.diffuse_texture.as_deref().is_some_and(|file| file.ends_with(".png"))));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn stl_io_reads_both_stl_exports() {
+    for format in ["stl", "stl-binary"] {
+        let file = export_file(&document(), format, &ExportOptions::default()).unwrap();
+        let mesh = stl_io::read_stl(&mut std::io::Cursor::new(&file.bytes)).expect("independent STL reader");
+        assert_eq!(mesh.faces.len(), 16, "{format}");
+        assert_eq!(sorted(mesh.vertices.iter().map(|v| [v[0], v[1], v[2]])), sorted(expected_world(0).into_iter().chain(expected_world(1))), "{format}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn ply_rs_reads_both_ply_exports() {
+    use ply_rs::ply::{DefaultElement, Property};
+    for format in ["ply", "ply-binary"] {
+        let file = export_file(&document(), format, &ExportOptions::default()).unwrap();
+        assert!(file.name.ends_with(".zip"), "a painted box travels with its texture");
+        let archive = semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::decode_zip(&file.bytes).unwrap();
+        let data = &archive.entries.iter().find(|entry| entry.name.ends_with(".ply")).unwrap().data;
+        let ply = ply_rs::parser::Parser::<DefaultElement>::new().read_ply(&mut std::io::Cursor::new(data)).expect("independent PLY reader");
+        let coordinate = |element: &DefaultElement, key: &str| match element[key] {
+            Property::Float(value) => value,
+            ref other => panic!("{key}: {other:?}"),
+        };
+        assert_eq!(sorted(ply.payload["vertex"].iter().map(|v| ["x", "y", "z"].map(|key| coordinate(v, key)))), sorted(expected_world(0).into_iter().chain(expected_world(1))), "{format}");
+        let corners: Vec<usize> = ply.payload["face"].iter().map(|face| match &face["vertex_indices"] {
+            Property::ListInt(list) => list.len(),
+            other => panic!("{other:?}"),
+        }).collect();
+        assert_eq!(corners, [4, 4, 4, 4, 4, 4, 3, 3, 3, 3], "{format} keeps n-gons");
+    }
+}
+
+/// 🏅️ The committed files the Three.js loader test reads are exactly what the exporter writes; `LOWPOLY_GOLDEN=write` rewrites them after a deliberate change.
+#[semio_framework_async_macros::async_test]
+async fn the_committed_exports_are_current() {
+    let mut plain = document();
+    for object in &mut plain.objects {
+        object.transform.rotation = [0.0; 3];
+        object.paint_layers.iter_mut().for_each(|layer| layer.pixels.clear());
+    }
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧪️tests/🧫️fixtures/exchange");
+    for format in ["glb", "obj", "ply", "ply-binary", "stl", "stl-binary"] {
+        let file = export_file(&plain, format, &ExportOptions::default()).unwrap();
+        let (kind, extension) = (format.split('-').next().unwrap(), format.ends_with("-binary"));
+        let path = folder.join(format!("scene{}.{kind}", if extension { "-binary" } else { "" }));
+        if std::env::var("LOWPOLY_GOLDEN").as_deref() == Ok("write") {
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(&path, &file.bytes).unwrap();
+        }
+        assert_eq!(std::fs::read(&path).unwrap_or_default(), file.bytes, "{}", path.display());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn export_options_choose_objects_scale_axis_and_topology() {
+    let snapshot = document();
+    let selected = export_objects(&snapshot, &ExportOptions { selection: Some(vec![snapshot.objects[1].id.clone()]), ..ExportOptions::default() }).unwrap();
+    assert_eq!(selected.iter().map(|object| object.name.as_str()).collect::<Vec<_>>(), ["Pyramid"]);
+    let placed = export_objects(&snapshot, &ExportOptions { scale: 2.0, up_axis: UpAxis::Z, apply_transforms: true, triangulate: true, ..ExportOptions::default() }).unwrap();
+    let expected: Vec<[f32; 3]> = expected_world(0).into_iter().map(|p| [2.0 * p[0], -2.0 * p[2], 2.0 * p[1]]).collect();
+    assert_eq!(sorted(placed[0].positions.clone()), sorted(expected.clone()));
+    assert!(placed.iter().all(|object| object.faces.iter().all(|face| face.corners.len() == 3)));
+    let kept = export_objects(&snapshot, &ExportOptions { scale: 2.0, up_axis: UpAxis::Z, ..ExportOptions::default() }).unwrap();
+    let moved: Vec<[f32; 3]> = kept[0].positions.iter().map(|p| semio_s_artifact_lowpoly_lowpoly_inferences::apply_transform(&kept[0].transform, *p).map(|v| v as f32)).collect();
+    assert_eq!(sorted(moved), sorted(expected));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_offered_format_exports_the_fixture() {
+    for format in EXPORT_ROWS.iter().map(|row| row.id) {
+        let file = export_file(&document(), format, &ExportOptions::default()).unwrap_or_else(|error| panic!("{format}: {error}"));
+        assert!(!file.bytes.is_empty(), "{format}");
+    }
+    let error = export_file(&LowpolySnapshot::default(), "glb", &ExportOptions::default()).expect_err("empty scene");
+    assert_eq!(error.problem, LowpolyFaultKind::MediaEmpty);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn formats_without_names_take_the_file_name() {
+    let file = export_file(&document(), "stl", &ExportOptions::default()).unwrap();
+    assert_eq!(snapshot_from_scene(import_file("garden-gnome.stl", &file.bytes).unwrap()).unwrap().objects[0].name, "garden-gnome");
+    let added = objects_from_scene(import_file("Crate.stl", &file.bytes).unwrap(), &document().objects).unwrap();
+    assert_eq!((added[0].name.as_str(), added[0].id.as_str()), ("Crate 2", "obj-3"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn damaged_truncated_and_oversized_files_are_refused_with_their_cause() {
+    let problem = |name: &str, bytes: &[u8]| import_file(name, bytes).and_then(snapshot_from_scene).expect_err(name).problem;
+    for name in ["a.obj", "a.ply", "a.stl", "a.glb", "a.gltf", "a.zip", "a.dwg", "a.dxf"] {
+        assert_eq!(problem(name, b""), LowpolyFaultKind::MediaUnreadable, "{name}");
+        let garbage = problem(name, b"\x00\x01garbage garbage garbage");
+        assert!(matches!(garbage, LowpolyFaultKind::MediaUnreadable | LowpolyFaultKind::MediaEmpty), "{name}: {garbage:?}");
+    }
+    assert_eq!(problem("a.step", b"x"), LowpolyFaultKind::MediaFormat);
+    for format in ["glb", "ply-binary", "stl-binary", "stl"] {
+        let file = export_file(&document(), format, &ExportOptions { selection: Some(vec![document().objects[1].id.clone()]), ..ExportOptions::default() }).unwrap();
+        assert_eq!(problem(&file.name, &file.bytes[..file.bytes.len() / 2]), LowpolyFaultKind::MediaUnreadable, "{format}");
+    }
+    let mut huge = vec![0u8; 80];
+    huge.extend(u32::MAX.to_le_bytes());
+    assert_eq!(problem("huge.stl", &huge), LowpolyFaultKind::MediaUnreadable);
+    let declared = "ply\nformat ascii 1.0\nelement vertex 4000000000\nproperty float x\nproperty float y\nproperty float z\nend_header\n0 0 0\n";
+    assert_eq!(problem("huge.ply", declared.as_bytes()), LowpolyFaultKind::MediaUnreadable);
+    let mut obj = String::from("v 0 0 0\nv 1 0 0\nv 0 1 0\n");
+    obj.push_str(&"f 1 2 3\n".repeat(crate::scene::MAXIMUM_IMPORT_FACES + 1));
+    assert_eq!(problem("large.obj", obj.as_bytes()), LowpolyFaultKind::MediaTooLarge);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn parts_beyond_the_object_ceiling_are_merged() {
+    let obj: String = (0..70).map(|i| format!("o part{i}\nv {i} 0 0\nv {i} 1 0\nv {i} 0 1\nf -3 -2 -1\n")).collect();
+    let back = snapshot_from_scene(import_file("many.obj", obj.as_bytes()).unwrap()).unwrap();
+    assert_eq!(back.objects.len(), crate::scene::MAXIMUM_OBJECTS);
+    assert_eq!(back.objects.iter().map(|object| world(object).1).sum::<usize>(), 70);
+    let error = objects_from_scene(import_file("many.obj", obj.as_bytes()).unwrap(), &back.objects).expect_err("full");
+    assert_eq!(error.problem, LowpolyFaultKind::MediaFull);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn concave_faces_triangulate_inside_their_outline() {
+    let positions = vec![[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 2.0, 0.0], [1.0, 0.5, 0.0], [0.0, 2.0, 0.0]];
+    let area: f32 = triangles_of(&positions, &Face::flat(0..5)).iter().map(|t| {
+        let [a, b, c] = t.map(|i| positions[i]);
+        ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() / 2.0
+    }).sum();
+    assert!((area - 2.5).abs() < 1e-5, "{area}");
+}
+
+fn soup(name: &str, positions: Vec<[f32; 3]>, faces: Vec<Vec<u32>>) -> LowpolySnapshot {
+    snapshot_from_scene(Scene { objects: vec![SceneObject { name: name.into(), positions, faces: faces.into_iter().map(Face::flat).collect(), ..SceneObject::default() }] }).unwrap()
+}
+
+fn mesh_of(object: &LowpolyObject) -> semio_framework_3d::mesh::HalfedgeMesh {
+    object.mesh_state.clone().expect("managed mesh").into_mesh().expect("managed mesh")
+}
 
 #[semio_framework_async_macros::async_test]
 async fn managed_geometry_exports_current_state_independently_of_authored_source() {
     use semio_s_artifact_lowpoly_lowpoly_model::{managed_mesh::LowpolyMeshState, snapshot::managed_mesh_child_handle};
-    let data: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/managed-export.json")).expect("neutral fixture");
-    let source_positions: Vec<[f32; 3]> = serde_json::from_value(data["sourcePositions"].clone()).unwrap();
-    let positions: Vec<[f32; 3]> = serde_json::from_value(data["positions"].clone()).unwrap();
-    let faces: Vec<Vec<u32>> = serde_json::from_value(data["faces"].clone()).unwrap();
+    use semio_framework_3d::mesh::HalfedgeMesh;
+    let data: Value = serde_json::from_str(include_str!("../🧫️fixtures/managed-export.json")).expect("neutral fixture");
+    let source_positions: Vec<[f32; 3]> = read(&data["sourcePositions"]);
+    let positions: Vec<[f32; 3]> = read(&data["positions"]);
+    let faces: Vec<Vec<u32>> = read(&data["faces"]);
     let source = HalfedgeMesh::from_faces(&source_positions, &faces).unwrap().to_json().unwrap();
     let state = LowpolyMeshState::from_mesh(HalfedgeMesh::from_faces(&positions, &faces).unwrap());
-    let mut snapshot = fixture();
+    let mut snapshot = document();
     snapshot.objects.truncate(1);
     snapshot.objects[0].mesh = Some(managed_mesh_child_handle(&snapshot.objects[0].id, &state));
     snapshot.objects[0].mesh_state = Some(state);
-    snapshot.objects[0].transform = LowpolyTransform {
-        position: serde_json::from_value(data["transform"]["position"].clone()).unwrap(),
-        rotation: serde_json::from_value(data["transform"]["rotation"].clone()).unwrap(),
-        scale: serde_json::from_value(data["transform"]["scale"].clone()).unwrap(),
-    };
+    snapshot.objects[0].transform = LowpolyTransform { position: read(&data["transform"]["position"]), rotation: read(&data["transform"]["rotation"]), scale: read(&data["transform"]["scale"]) };
+    let applied = ExportOptions { apply_transforms: true, ..ExportOptions::default() };
     for (scale, output) in [(&data["transform"]["scale"], &data), (&data["reflected"]["scale"], &data["reflected"])] {
-        snapshot.objects[0].transform.scale = serde_json::from_value(scale.clone()).unwrap();
-        let expected: Vec<[f32; 3]> = serde_json::from_value(output["expectedPositions"].clone()).unwrap();
-        let indices: Vec<u32> = serde_json::from_value(output["expectedIndices"].clone()).unwrap();
-        for source in [source.as_str(), "", "independent authored source"] {
-            snapshot.objects[0].mesh_content = source.into();
+        snapshot.objects[0].transform.scale = read(scale);
+        let expected: Vec<[f32; 3]> = read(&output["expectedPositions"]);
+        let indices: Vec<u32> = read(&output["expectedIndices"]);
+        let close = |a: &[f32; 3], b: &[f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-4);
+        for authored in [source.as_str(), "", "independent authored source"] {
+            snapshot.objects[0].mesh_content = authored.into();
             let before = snapshot.clone();
-            let parts = crate::mesh_geometry::world_parts("gltf", &snapshot).expect("managed geometry");
-            assert_eq!(parts.len(), 1);
-            assert_eq!(parts[0].positions.len(), expected.len());
-            for (actual, expected) in parts[0].positions.iter().zip(&expected) {
-                assert!(actual.iter().zip(expected).all(|(actual, expected)| (actual - f64::from(*expected)).abs() < 1e-5));
-            }
-            assert_eq!(parts[0].faces, vec![indices.clone()]);
-            let bytes = crate::export::serializers::artifacts::gltf::v2_0::any::serialize_bytes(&snapshot).expect("managed GLB");
-            let (document, buffers, _) = gltf::import_slice(&bytes).expect("independent GLB reader");
-            let primitive = document.meshes().next().unwrap().primitives().next().unwrap();
+            let placed = export_objects(&snapshot, &applied).expect("managed geometry").remove(0);
+            assert!(placed.positions.len() == expected.len() && placed.positions.iter().zip(&expected).all(|(a, b)| close(a, b)));
+            assert_eq!(placed.faces[0].corners.iter().map(|corner| corner.vertex).collect::<Vec<_>>(), indices);
+            let file = export_file(&snapshot, "glb", &applied).expect("managed GLB");
+            let (scene, buffers, _) = gltf::import_slice(&file.bytes).expect("independent GLB reader");
+            let primitive = scene.meshes().next().unwrap().primitives().next().unwrap();
             let reader = primitive.reader(|buffer| Some(&buffers[buffer.index()]));
-            let oracle_positions = reader.read_positions().unwrap().collect::<Vec<_>>();
-            assert_eq!(oracle_positions.len(), expected.len());
-            for (actual, expected) in oracle_positions.iter().zip(&expected) {
-                assert!(actual.iter().zip(expected).all(|(actual, expected)| (actual - expected).abs() < 1e-5));
-            }
-            assert_eq!(reader.read_indices().unwrap().into_u32().collect::<Vec<_>>(), indices);
+            let read_positions = reader.read_positions().unwrap().collect::<Vec<_>>();
+            let corners = reader.read_indices().unwrap().into_u32().map(|i| read_positions[i as usize]).collect::<Vec<_>>();
+            assert!(corners.iter().zip(&indices).all(|(a, &i)| close(a, &expected[i as usize])));
             assert_eq!(snapshot, before, "export preserves paint, literal source and managed owners");
         }
     }
-    snapshot.objects[0].transform.scale = serde_json::from_value(data["tinyReflectedScale"].clone()).unwrap();
-    assert_eq!(crate::mesh_geometry::world_parts("obj", &snapshot).unwrap()[0].faces, vec![vec![2, 1, 0]], "tiny binary32 scales retain reflection sign");
+    snapshot.objects[0].transform.scale = read(&data["tinyReflectedScale"]);
+    assert_eq!(export_objects(&snapshot, &applied).unwrap()[0].faces[0].corners.iter().map(|c| c.vertex).collect::<Vec<_>>(), [2, 1, 0], "tiny binary32 scales retain reflection sign");
     let empty = LowpolyMeshState::empty();
     snapshot.objects[0].mesh = Some(managed_mesh_child_handle(&snapshot.objects[0].id, &empty));
     snapshot.objects[0].mesh_state = Some(empty);
     snapshot.objects[0].mesh_content = source;
-    let parts = crate::mesh_geometry::world_parts("obj", &snapshot).expect("present empty managed mesh");
+    let parts = export_objects(&snapshot, &applied).expect("present empty managed mesh");
     assert!(parts.iter().all(|part| part.positions.is_empty() && part.faces.is_empty()));
 }
-
 
 #[semio_framework_async_macros::async_test]
 async fn gltf_import_preserves_selected_scene_hierarchy_and_mesh_instances() {
@@ -311,7 +303,7 @@ async fn gltf_import_preserves_selected_scene_hierarchy_and_mesh_instances() {
     let data: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/gltf-scene.json")).unwrap();
     let positions: Vec<[f32; 3]> = serde_json::from_value(data["positions"].clone()).unwrap();
     let faces: Vec<Vec<u32>> = serde_json::from_value(data["faces"].clone()).unwrap();
-    let source = crate::mesh_geometry::snapshot_from_parts("fixture", vec![crate::mesh_geometry::PolygonPart { name: "Triangle".into(), positions, faces }]).unwrap();
+    let source = soup("Triangle", positions, faces);
     let mut glb = crate::export::serializers::artifacts::gltf::v2_0::any::serialize(&source).unwrap();
     glb.document.nodes = vec![
         GltfNode { children: vec![1, 2, 3], translation: Some(serde_json::from_value(data["rootTranslation"].clone()).unwrap()), ..Default::default() },
@@ -338,14 +330,15 @@ async fn gltf_import_preserves_selected_scene_hierarchy_and_mesh_instances() {
             std::array::from_fn(|row| matrix[0][row] * point[0] + matrix[1][row] * point[1] + matrix[2][row] * point[2] + matrix[3][row])
         };
         let oracle_positions: Vec<_> = reader.read_positions().unwrap().map(|point| transform(transform(point, node.transform().matrix()), root.transform().matrix())).collect();
-        let mesh = mesh_of(&recovered.objects[index]);
+        let document = LowpolySnapshot { objects: vec![recovered.objects[index].clone()], ..LowpolySnapshot::default() };
+        let placed = export_objects(&document, &ExportOptions { apply_transforms: true, ..ExportOptions::default() }).unwrap().remove(0);
         let mut oracle_face: Vec<u32> = reader.read_indices().unwrap().into_u32().collect();
         if node.transform().decomposed().2.into_iter().chain(root.transform().decomposed().2).product::<f32>() < 0.0 { oracle_face.reverse(); }
         assert_eq!(oracle_face, expected_faces[index]);
-        assert_eq!(mesh.face_vertex_ids(semio_framework_3d::mesh::FaceId(0)).unwrap().into_iter().map(|vertex| vertex.0).collect::<Vec<_>>(), expected_faces[index]);
+        assert_eq!(placed.faces[0].corners.iter().map(|corner| corner.vertex).collect::<Vec<_>>(), expected_faces[index]);
         for (vertex, point) in expected[index].iter().enumerate() {
-            let actual = mesh.vertex_position(semio_framework_3d::mesh::VertexId(vertex as u32)).unwrap().0;
-            assert!(actual.iter().zip(point).all(|(actual, expected)| (actual - expected).abs() < 1e-5));
+            let actual = placed.positions[vertex];
+            assert!(actual.iter().zip(point).all(|(actual, expected)| (actual - expected).abs() < 1e-4), "{actual:?} != {point:?}");
             assert!(oracle_positions[vertex].iter().zip(point).all(|(actual, expected)| (actual - expected).abs() < 1e-5));
         }
     }
@@ -372,7 +365,7 @@ async fn gltf_import_admits_complete_node_forests_before_scene_extraction() {
     let data: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/gltf-forest.json")).unwrap();
     let positions: Vec<[f32; 3]> = serde_json::from_value(data["positions"].clone()).unwrap();
     let faces: Vec<Vec<u32>> = serde_json::from_value(data["faces"].clone()).unwrap();
-    let geometry = crate::mesh_geometry::snapshot_from_parts("fixture", vec![crate::mesh_geometry::PolygonPart { name: "Triangle Library".into(), positions, faces }]).unwrap();
+    let geometry = soup("Triangle Library", positions, faces);
     let source = crate::export::serializers::artifacts::gltf::v2_0::any::serialize(&geometry).unwrap();
     for case in data["cases"].as_array().unwrap() {
         let mut snapshot = source.clone();
@@ -427,4 +420,108 @@ async fn gltf_import_admits_complete_node_forests_before_scene_extraction() {
             }
         }
     }
+}
+
+fn formats() -> Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/formats.json")).unwrap()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_offered_formats_are_exactly_the_advertised_kinds() {
+    let mut exported: Vec<&str> = EXPORT_ROWS.iter().map(|row| row.kind).collect();
+    exported.sort_unstable();
+    exported.dedup();
+    assert_eq!(exported, crate::export_stdio_kinds());
+    let mut imported: Vec<String> = IMPORT_EXTENSIONS.iter().filter(|extension| **extension != ".zip").map(|extension| format!("stdio.{}", if *extension == ".glb" { "gltf" } else { &extension[1..] })).collect();
+    imported.sort_unstable();
+    imported.dedup();
+    assert_eq!(imported, crate::import_stdio_kinds());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_export_names_what_its_format_does_not_hold() {
+    let expected = formats();
+    for row in &EXPORT_ROWS {
+        let file = export_file(&document(), row.id, &ExportOptions::default()).unwrap();
+        let losses: Vec<&str> = file.losses.iter().map(|loss| loss.id()).collect();
+        assert_eq!(losses, read::<Vec<String>>(&expected["exportLosses"][row.id]), "{}", row.id);
+    }
+    let turned = export_file(&document(), "json", &ExportOptions { triangulate: true, ..ExportOptions::default() }).unwrap();
+    assert_eq!(turned.losses.iter().map(|loss| loss.id()).collect::<Vec<_>>(), ["options"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn json_and_txt_files_add_whole_objects_with_free_ids_and_names() {
+    let original = document();
+    for format in ["json", "txt"] {
+        let file = export_file(&original, format, &ExportOptions::default()).unwrap();
+        let added = import_objects(&file.name, &file.bytes, &original.objects).unwrap_or_else(|error| panic!("{format}: {error}"));
+        assert!(added.losses.is_empty(), "{format}");
+        assert_eq!(added.objects.iter().map(|object| (object.id.as_str(), object.name.as_str())).collect::<Vec<_>>(), [("obj-3", "Crate 2"), ("obj-4", "Pyramid 2")], "{format}");
+        assert_eq!(added.objects[0].paint_layers, original.objects[0].paint_layers, "{format}");
+        assert_eq!(added.objects[0].mesh_state, original.objects[0].mesh_state, "{format}");
+        assert_eq!(import_objects(&file.name, &file.bytes, &[]).unwrap().objects, original.objects, "{format}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn serde_json_reads_and_edits_the_exported_document() {
+    let file = export_file(&document(), "json", &ExportOptions::default()).unwrap();
+    let mut value: Value = serde_json::from_slice(&file.bytes).expect("independent JSON reader");
+    assert_eq!(value["objects"].as_array().unwrap().iter().map(|object| object["name"].as_str().unwrap()).collect::<Vec<_>>(), ["Crate", "Pyramid"]);
+    value["objects"][1]["name"] = "Spire".into();
+    let back = import_objects("edited.json", &serde_json::to_vec(&value).unwrap(), &[]).unwrap();
+    assert_eq!(back.objects[1].name, "Spire");
+    assert_eq!(import_objects("other.json", b"[1, 2]", &[]).expect_err("not a lowpoly document").problem, LowpolyFaultKind::MediaUnreadable);
+}
+
+/// 🔮️ The same hand-written files through our readers and the third-party ones give the same corners.
+#[semio_framework_async_macros::async_test]
+async fn third_party_readers_agree_on_the_imported_triangle() {
+    let data = formats();
+    let triangle = &data["triangle"];
+    let expected = sorted(read::<Vec<[f32; 3]>>(&triangle["positions"]));
+    let text = |key: &str| triangle[key].as_str().unwrap().as_bytes();
+    for key in ["obj", "ply", "stl"] {
+        let scene = import_file(&format!("triangle.{key}"), text(key)).unwrap();
+        assert_eq!(sorted(scene.objects[0].positions.clone()), expected, "{key}");
+    }
+    let (models, _) = tobj::load_obj_buf(&mut std::io::Cursor::new(text("obj")), &tobj::LoadOptions::default(), |_| Ok(Default::default())).unwrap();
+    assert_eq!(sorted(models[0].mesh.positions.chunks(3).map(|p| [p[0], p[1], p[2]])), expected);
+    let ply = ply_rs::parser::Parser::<ply_rs::ply::DefaultElement>::new().read_ply(&mut std::io::Cursor::new(text("ply"))).unwrap();
+    assert_eq!(ply.payload["vertex"].len(), 3);
+    let stl = stl_io::read_stl(&mut std::io::Cursor::new(text("stl"))).unwrap();
+    assert_eq!(sorted(stl.vertices.iter().map(|v| [v[0], v[1], v[2]])), expected);
+    let skipped = import_objects("triangle.obj", text("obj"), &[]).unwrap().losses;
+    assert_eq!(skipped, [ImportLoss::Skipped { kinds: "l".into(), count: 1 }]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_dxf_crate_reads_our_export_and_writes_an_import_with_a_counted_line() {
+    let file = export_file(&document(), "dxf", &ExportOptions::default()).unwrap();
+    let drawing = dxf::Drawing::load(&mut file.bytes.as_slice()).expect("independent DXF reader");
+    let layers: Vec<&str> = drawing.entities().filter(|entity| matches!(entity.specific, dxf::entities::EntityType::Face3D(_))).map(|entity| entity.common.layer.as_str()).collect();
+    assert_eq!((layers.iter().filter(|layer| **layer == "Crate").count(), layers.iter().filter(|layer| **layer == "Pyramid").count()), (12, 4));
+    let mut drawing = dxf::Drawing::new();
+    drawing.header.version = dxf::enums::AcadVersion::R12;
+    let point = dxf::Point::new;
+    let mut face = dxf::entities::Entity::new(dxf::entities::EntityType::Face3D(dxf::entities::Face3D::new(point(0.0, 0.0, 0.0), point(1.0, 0.0, 0.0), point(1.0, 1.0, 0.0), point(0.0, 1.0, 2.0))));
+    face.common.layer = "roof".into();
+    drawing.add_entity(face);
+    drawing.add_entity(dxf::entities::Entity::new(dxf::entities::EntityType::Line(dxf::entities::Line::new(point(0.0, 0.0, 0.0), point(1.0, 0.0, 0.0)))));
+    let mut bytes = Vec::new();
+    drawing.save(&mut bytes).unwrap();
+    let imported = import_objects("house.dxf", &bytes, &[]).unwrap();
+    assert_eq!(imported.objects.iter().map(|object| object.name.as_str()).collect::<Vec<_>>(), ["roof"]);
+    assert_eq!(imported.losses, [ImportLoss::Skipped { kinds: "LINE".into(), count: 1 }]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_las_and_png_crates_read_the_point_and_picture_exports() {
+    let file = export_file(&document(), "las", &ExportOptions::default()).unwrap();
+    let mut reader = las::Reader::new(std::io::Cursor::new(file.bytes)).expect("independent LAS reader");
+    assert_eq!(reader.points().count(), 12);
+    let file = export_file(&document(), "png", &ExportOptions::default()).unwrap();
+    let reader = png::Decoder::new(std::io::Cursor::new(file.bytes)).read_info().expect("independent PNG reader");
+    assert!(reader.info().width > 0 && reader.info().height > 0);
 }

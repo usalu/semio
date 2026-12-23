@@ -1,0 +1,62 @@
+{
+  "columns": 318,
+  "rows": 318,
+  "textureEdge": 1024,
+  "vertices": 101761,
+  "triangles": 202248,
+  "tickBytes": 262144,
+  "unstorableTriangles": 1048577,
+  "bytesPerVertexMaximum": 26,
+  "positionTolerance": 2e-05,
+  "normalTolerance": 0.012,
+  "uvTolerance": 2e-05,
+  "tilted": {
+    "positions": [
+      -1000.0,
+      0.5,
+      3.25,
+      999.0,
+      0.5,
+      -7.5,
+      12.125,
+      812.0,
+      0.0,
+      1.0,
+      -640.0,
+      511.0
+    ],
+    "normals": [
+      0.267261,
+      0.534522,
+      0.801784,
+      -0.801784,
+      0.267261,
+      -0.534522,
+      0.199007,
+      -0.895533,
+      0.398015,
+      -0.57735,
+      -0.57735,
+      -0.57735
+    ],
+    "uvs": [
+      -0.5,
+      0.0,
+      1.0,
+      2.5,
+      0.25,
+      0.75,
+      1.0,
+      1.0
+    ],
+    "indices": [
+      0,
+      1,
+      2,
+      0,
+      2,
+      3
+    ],
+    "jpegBase64": "/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAEKADAAQAAAABAAAACAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgACAAQAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICAwICAwUDAwMFBgUFBQUGCAYGBgYGCAoICAgICAgKCgoKCgoKCgwMDAwMDA4ODg4ODw8PDw8PDw8PD//bAEMBAgICBAQEBwQEBxALCQsQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEP/dAAQAAf/aAAwDAQACEQMRAD8A8D8J/sqfc/0P/wAdr6Z8J/sqfc/0P/x2vb/CfVPwr6Z8J9E/CvmuMfE3ONf3v9fefnf0bfGHPv3f77t3/wAz/9k="
+  }
+}

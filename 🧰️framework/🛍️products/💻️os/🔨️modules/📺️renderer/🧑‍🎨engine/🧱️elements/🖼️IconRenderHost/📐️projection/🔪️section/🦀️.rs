@@ -557,6 +557,43 @@ impl Trapezoids {
     }
 }
 
+/// 📏️ The separate pieces of an even-odd area whose contours do not cross, in the order of their outer contours: the loops of
+/// an outer contour and its holes, and the piece's width: the shorter side of the rectangle with its area and the length
+/// of its contours, or the root of its area where no rectangle has both.
+pub fn pieces(loops: &[Vec<Point2>]) -> Vec<(Vec<usize>, f64)> {
+    fn edges(ring: &[Point2]) -> impl Iterator<Item = (Point2, Point2)> + '_ {
+        (0..ring.len()).map(|at| (ring[at], ring[(at + 1) % ring.len()]))
+    }
+    let boxes: Vec<[f64; 4]> = loops.iter().map(|ring| ring.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])])).collect();
+    let holds = |ring: usize, [x, y]: Point2| {
+        let [left, top, right, bottom] = boxes[ring];
+        x >= left && x <= right && y >= top && y <= bottom && edges(&loops[ring]).filter(|(a, b)| (a[1] > y) != (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])).count() % 2 == 1
+    };
+    let around: Vec<Vec<usize>> = loops.iter().enumerate().map(|(index, ring)| {
+        if ring.len() < 3 {
+            return Vec::new();
+        }
+        let probe = [(ring[0][0] + ring[1][0]) * 0.5, (ring[0][1] + ring[1][1]) * 0.5];
+        (0..loops.len()).filter(|&other| other != index && holds(other, probe)).collect()
+    }).collect();
+    let mut members: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for index in (0..loops.len()).filter(|&index| loops[index].len() > 2) {
+        let depth = around[index].len();
+        let outer = if depth % 2 == 0 { index } else { around[index].iter().copied().find(|&other| around[other].len() + 1 == depth).unwrap_or(index) };
+        members.entry(outer).or_default().push(index);
+    }
+    members.into_iter().map(|(outer, rings)| {
+        let (mut area, mut length) = (0.0, 0.0);
+        for &ring in &rings {
+            let twice: f64 = edges(&loops[ring]).map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum();
+            area += if ring == outer { 0.5 } else { -0.5 } * twice.abs();
+            length += edges(&loops[ring]).map(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1])).sum::<f64>();
+        }
+        let (area, rest) = (f64::max(area, 0.0), length * length - 16.0 * area);
+        (rings, if rest >= 0.0 { (length - rest.sqrt()) / 4.0 } else { area.sqrt() })
+    }).collect()
+}
+
 /// ▨️ Parallel lines `spacing` apart, counter-clockwise by `degrees` on a y-down sheet and anchored at its origin, clipped
 /// to the even-odd area of closed loops and to `bounds` (minimum x, minimum y, maximum x, maximum y).
 pub struct Hatching {

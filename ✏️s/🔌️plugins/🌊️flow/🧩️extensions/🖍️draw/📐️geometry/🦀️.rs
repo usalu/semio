@@ -1,12 +1,14 @@
 //! 📐️ Pure planar geometry of the draw operators: segment builders, flattening, measurement and path editing.
 //! @see https://www.w3.org/TR/SVG11/implnote.html#ArcImplementationNotes
 
-use flow_extension_sdk::{Affine2D, DrawingNode, DrawingScene};
+use flow_extension_sdk::{Affine2D, DrawingNode, DrawingScene, FillRule};
 use semio_framework_2d::{PathSegment, Vec2};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 /// 📏️ Most points one flattened drawing may hold, bounding the work of every measuring operator.
 pub const MAX_POINTS: usize = 20_000;
+/// ✳️ Most points of a contour that is tested for crossing edges one pair at a time.
+const CROSSING_LIMIT: usize = 1_000;
 /// ⭕️ Cubic control distance of a quarter circle, equal to the drawing kernel's.
 const QUARTER: f64 = 0.552_284_749_8;
 
@@ -100,6 +102,21 @@ pub fn rounded_rect(x: f64, y: f64, width: f64, height: f64, radius: f64) -> Vec
     segments
 }
 
+/// 🌓️ Circular arc from one point to another that turns by `sweep` radians, less than a full circle; straight when there is no turn or no chord.
+pub fn arc_to(from: Vec2, to: Vec2, sweep: f64) -> Vec<PathSegment> {
+    let chord = distance(from, to);
+    if chord == 0.0 || sweep.abs() < 1e-9 {
+        return vec![PathSegment::Line { to }];
+    }
+    let along = times(sub(to, from), 1.0 / chord);
+    let center = add(times(add(from, to), 0.5), times([-along[1], along[0]], chord / 2.0 / (sweep / 2.0).tan()));
+    let mut segments = arc_cubics(center, distance(from, center), (from[1] - center[1]).atan2(from[0] - center[0]), sweep);
+    if let Some(PathSegment::Cubic { to: last, .. }) = segments.last_mut() {
+        *last = to;
+    }
+    segments
+}
+
 /// 🌈️ Smooth contour through every point (uniform Catmull-Rom as cubics).
 /// @see https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull%E2%80%93Rom_spline
 pub fn spline(points: &[Vec2], closed: bool) -> Vec<PathSegment> {
@@ -158,17 +175,24 @@ pub fn svg_arc(from: Vec2, radii: Vec2, rotation_degrees: f64, large: bool, swee
     segments
 }
 
-/// 🔄️ Applies an affine transform to every point of arc-free segments.
+/// 🔄️ Applies an affine transform to every point; elliptical arcs are turned into cubics first, which transform exactly.
 pub fn transform(segments: &[PathSegment], matrix: Affine2D) -> Vec<PathSegment> {
     let at = |point: Vec2| matrix.transform_point(point);
-    segments
+    let expanded;
+    let plain = if segments.iter().any(|segment| matches!(segment, PathSegment::Arc { .. })) {
+        expanded = segments_of(&contours(segments));
+        &expanded[..]
+    } else {
+        segments
+    };
+    plain
         .iter()
         .map(|segment| match *segment {
             PathSegment::Move { to } => PathSegment::Move { to: at(to) },
             PathSegment::Line { to } => PathSegment::Line { to: at(to) },
             PathSegment::Quad { ctrl, to } => PathSegment::Quad { ctrl: at(ctrl), to: at(to) },
             PathSegment::Cubic { ctrl1, ctrl2, to } => PathSegment::Cubic { ctrl1: at(ctrl1), ctrl2: at(ctrl2), to: at(to) },
-            PathSegment::Close => PathSegment::Close,
+            PathSegment::Close | PathSegment::Arc { .. } => segment.clone(),
         })
         .collect()
 }
@@ -184,6 +208,18 @@ fn end_of(segment: &PathSegment) -> Option<Vec2> {
     match *segment {
         PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Quad { to, .. } | PathSegment::Cubic { to, .. } | PathSegment::Arc { to, .. } => Some(to),
         PathSegment::Close => None,
+    }
+}
+
+impl Contour {
+    /// 🖊️ Where the next appended segment starts.
+    pub fn pen(&self) -> Vec2 {
+        if self.closed { self.start } else { self.body.last().and_then(end_of).unwrap_or(self.start) }
+    }
+
+    /// 🚩️ Whether the contour only marks the start of a path still to be drawn.
+    pub fn is_anchor(&self) -> bool {
+        !self.closed && matches!(self.body.as_slice(), [PathSegment::Line { to }] if *to == self.start)
     }
 }
 
@@ -313,6 +349,7 @@ pub fn flatten(segments: &[PathSegment]) -> Option<Vec<Flat>> {
 pub struct Leaf {
     pub segments: Vec<PathSegment>,
     pub text: bool,
+    pub rule: FillRule,
 }
 
 /// 🔤️ Box of a text node around its baseline origin, from the font-independent fallback extent.
@@ -340,7 +377,7 @@ pub fn leaves(scene: &DrawingScene) -> Vec<Leaf> {
                 }
                 DrawingNode::Group { .. } => (Vec::new(), false),
             };
-            Leaf { segments: transform(&local, node.transform), text }
+            Leaf { segments: transform(&local, node.transform), text, rule: node.fill_rule.unwrap_or_default() }
         })
         .collect()
 }
@@ -369,8 +406,18 @@ pub fn area(flats: &[Flat]) -> f64 {
     flats.iter().filter(|flat| flat.closed).map(|flat| signed_area(&flat.points)).sum::<f64>().abs()
 }
 
-/// 🎯️ Whether a point lies inside (non-zero winding) or on the boundary of the closed contours of one shape.
-pub fn contains(flats: &[Flat], point: Vec2) -> bool {
+/// ✳️ Whether two edges of a contour cross each other; contours beyond [`CROSSING_LIMIT`] points count as crossing.
+pub fn crosses_itself(flat: &Flat) -> bool {
+    if flat.points.len() > CROSSING_LIMIT {
+        return true;
+    }
+    let edges: Vec<(Vec2, Vec2)> = flat.walk().collect();
+    let side = |a: Vec2, b: Vec2, p: Vec2| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    edges.iter().enumerate().any(|(index, &(a, b))| edges[index + 1..].iter().any(|&(c, d)| side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0))
+}
+
+/// 🎯️ Whether a point lies inside, by the shape's fill rule, or on the boundary of its closed contours.
+pub fn contains(flats: &[Flat], point: Vec2, rule: FillRule) -> bool {
     let mut winding = 0i32;
     for flat in flats.iter().filter(|flat| flat.closed) {
         for (a, b) in flat.walk() {
@@ -385,26 +432,32 @@ pub fn contains(flats: &[Flat], point: Vec2) -> bool {
             }
         }
     }
-    winding != 0
+    match rule {
+        FillRule::Nonzero => winding != 0,
+        FillRule::Evenodd => winding % 2 != 0,
+    }
+}
+
+/// 📍️ Points and unit tangents at ascending distances along flattened contours, in one walk; distances past the end give the last point.
+pub fn samples(flats: &[Flat], stations: &[f64]) -> Vec<(Vec2, Vec2)> {
+    let edges: Vec<(Vec2, Vec2, f64)> = flats.iter().flat_map(Flat::walk).map(|(a, b)| (a, b, distance(a, b))).filter(|edge| edge.2 > 0.0).collect();
+    let (mut index, mut passed) = (0, 0.0);
+    let mut samples = Vec::with_capacity(stations.len());
+    for &station in stations {
+        while index + 1 < edges.len() && station - passed > edges[index].2 {
+            passed += edges[index].2;
+            index += 1;
+        }
+        let Some(&(a, b, edge)) = edges.get(index) else { break };
+        let tangent = times(sub(b, a), 1.0 / edge);
+        samples.push((add(a, times(tangent, (station - passed).clamp(0.0, edge))), tangent));
+    }
+    samples
 }
 
 /// 📍️ Point and unit tangent at a distance along flattened contours.
 pub fn sample(flats: &[Flat], at: f64) -> Option<(Vec2, Vec2)> {
-    let mut remaining = at.max(0.0);
-    let mut last = None;
-    for (a, b) in flats.iter().flat_map(Flat::walk) {
-        let edge = distance(a, b);
-        if edge <= 0.0 {
-            continue;
-        }
-        let tangent = times(sub(b, a), 1.0 / edge);
-        if remaining <= edge {
-            return Some((add(a, times(tangent, remaining)), tangent));
-        }
-        remaining -= edge;
-        last = Some((b, tangent));
-    }
-    last
+    samples(flats, &[at]).pop()
 }
 
 /// 🪄️ Parallel contour with mitred corners (bevelled beyond a ratio of four); positive grows a closed contour.
@@ -526,14 +579,14 @@ pub fn parse_svg_path(data: &str) -> Result<Vec<PathSegment>, String> {
                 *at += 1;
             }
         }
-        data[start..*at].parse::<f64>().ok().filter(|value| value.is_finite()).ok_or_else(|| format!("path data expects a number at position {start}"))
+        data[start..*at].parse::<f64>().ok().filter(|value| value.is_finite()).ok_or_else(|| format!("path data expects a number at position {start} / Pfaddaten erwarten eine Zahl an Position {start}"))
     };
     let flag = |at: &mut usize| -> Result<bool, String> {
         skip(at);
         let value = match bytes.get(*at) {
             Some(b'0') => false,
             Some(b'1') => true,
-            _ => return Err(format!("path data expects a flag at position {at}")),
+            _ => return Err(format!("path data expects a flag at position {at} / Pfaddaten erwarten ein Flag an Position {at}")),
         };
         *at += 1;
         Ok(value)
@@ -548,10 +601,10 @@ pub fn parse_svg_path(data: &str) -> Result<Vec<PathSegment>, String> {
             command = byte;
             at += 1;
         } else if command == 0 || command.eq_ignore_ascii_case(&b'z') {
-            return Err(format!("path data expects a command at position {at}"));
+            return Err(format!("path data expects a command at position {at} / Pfaddaten erwarten einen Befehl an Position {at}"));
         }
         if segments.is_empty() && !command.eq_ignore_ascii_case(&b'm') {
-            return Err("path data must start with a move command".into());
+            return Err("path data must start with a move command / Pfaddaten müssen mit einem Move-Befehl beginnen".into());
         }
         let base = if command.is_ascii_lowercase() { pen } else { [0.0, 0.0] };
         let point = |at: &mut usize| -> Result<Vec2, String> {
@@ -604,11 +657,11 @@ pub fn parse_svg_path(data: &str) -> Result<Vec<PathSegment>, String> {
                 segments.push(PathSegment::Close);
                 pen = start;
             }
-            other => return Err(format!("unknown path command {}", other as char)),
+            other => return Err(format!("unknown path command {} / unbekannter Pfadbefehl {}", other as char, other as char)),
         }
         (cubic, quad) = (next_cubic, next_quad);
         if segments.len() > MAX_POINTS {
-            return Err("path data is too long".into());
+            return Err("path data is too long / Pfaddaten sind zu lang".into());
         }
     }
     Ok(segments)

@@ -112,6 +112,10 @@ semio-framework-async-macros = { workspace = true }
 semio-framework-trace = { workspace = true }
 serde = { workspace = true }
 parry3d = "0.17"
+gltf = { version = "1.4", default-features = false, features = ["import", "utils"] }
+png = "0.18.1"
+dxf = "0.6"
+ruststep = "0.4"
 fnv = "1.0.7"
 semio-s-artifact-procedural-3d-editor-config = { workspace = true }
 semio-s-artifact-procedural-3d-envelope = { workspace = true }

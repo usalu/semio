@@ -438,6 +438,7 @@
       "package": "semio-s-artifact-stdio-semio-presentation-import",
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
+        "semio-s-artifact-stdio-pdf",
         "semio-s-artifact-stdio-pptx-base-model"
       ]
     },
@@ -447,6 +448,7 @@
       "package": "semio-s-artifact-stdio-semio-presentation-export",
       "manifest": "🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
       "targets": [
+        "semio-s-artifact-stdio-pdf",
         "semio-s-artifact-stdio-pptx-base-model"
       ]
     },

@@ -170,8 +170,7 @@ if (kind == 3) {
 }
 return in.color;
 }
-@fragment
-fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
+fn covered_fragment(in: VertexOutput) -> vec4<f32> {
 let kind = i32(in.params.z + 0.5);
 let color = paint_fragment(in);
 let clipped = kind >= 6 && kind <= 9 && in.params.w > 0.5 && (any(in.logical_position < in.border_clip.xy) || any(in.logical_position >= in.border_clip.zw));
@@ -182,6 +181,21 @@ let antialias = max(fwidth(distance), 0.0001);
 let coverage = 1.0 - smoothstep(-antialias * 0.5, antialias * 0.5, distance);
 let enabled = in.clip_ellipse.z > 0.0 && in.clip_ellipse.w > 0.0;
 return vec4<f32>(color.rgb, color.a * select(1.0, coverage, enabled) * select(1.0, 0.0, clipped));
+}
+fn srgb_encoded(value: vec3<f32>) -> vec3<f32> {
+let linear = clamp(value, vec3<f32>(0.0), vec3<f32>(1.0));
+return select(1.055 * pow(linear, vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055), linear * 12.92, linear <= vec3<f32>(0.0031308));
+}
+
+@fragment
+fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
+return covered_fragment(in);
+}
+
+@fragment
+fn fs_srgb(in: VertexOutput) -> @location(0) vec4<f32> {
+let color = covered_fragment(in);
+return vec4<f32>(srgb_encoded(color.rgb), color.a);
 }
 "#;
 
@@ -212,9 +226,20 @@ out.color = vertex.color;
 return out;
 }
 
+fn srgb_encoded(value: vec3<f32>) -> vec3<f32> {
+let linear = clamp(value, vec3<f32>(0.0), vec3<f32>(1.0));
+return select(1.055 * pow(linear, vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055), linear * 12.92, linear <= vec3<f32>(0.0031308));
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 return in.color;
+}
+
+@fragment
+fn fs_srgb(in: VertexOutput) -> @location(0) vec4<f32> {
+let color = in.color;
+return vec4<f32>(srgb_encoded(color.rgb), color.a);
 }
 "#;
 

@@ -1,0 +1,2 @@
+# 🧬️ ChangeStrategyInput owns its declared typed payload.
+input ChangeStrategyInput { newStrategy: RuleStrategyInput! }

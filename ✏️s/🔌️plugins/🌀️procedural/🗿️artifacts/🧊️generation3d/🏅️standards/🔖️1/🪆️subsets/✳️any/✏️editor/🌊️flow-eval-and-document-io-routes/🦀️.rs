@@ -415,7 +415,7 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumen
         let emit = match input.command {
             Generation3dCommand::ImportDocumentRequest(payload) => import_document_request::emit(payload, &doc.snapshot.host_snapshot)?,
             Generation3dCommand::ExportDocument(payload) => {
-                let meshes = if payload.format == "txt" { None } else {
+                let meshes = if semio_s_artifact_procedural_3d_io::document_io::is_document_format(&payload.format) { None } else {
                     self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.with_session(|session| export_document::retained_meshes(&doc, &cfg, session, payload.widget_id.as_deref())))??
                 };
                 export_document::emit(payload, &doc, meshes.as_deref())?

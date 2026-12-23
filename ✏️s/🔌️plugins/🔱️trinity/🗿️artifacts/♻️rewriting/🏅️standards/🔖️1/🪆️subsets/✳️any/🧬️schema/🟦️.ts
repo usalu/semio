@@ -1,25 +1,50 @@
-/** ♻️ Complete Rewriting state owns its rule program and composed Jack parent. */
+/** ♻️ Complete Rewriting state owns one role-marked rule graph and its composed Jack parent. */
 import {parsePropertyValue,propertyText,type PropertyValue} from "@semio-tech/framework/graph/manifest/value";
 import {type Binary64,parseBinary64} from "@semio-tech/framework/value/ieee754";
 export {parsePropertyValue};export type{PropertyValue,Binary64};
 import {parseJackSnapshot,type JackSnapshot} from "@semio-tech/trinity-jack/standards/1/subsets/any/schema/snapshot";
 export type {JackSnapshot};
-export interface RewritingArtifact{workingGraph:JackSnapshot;lhs:Lhs;rhs:Rhs;parameterBindings:Record<string,PropertyValue>;ruleLayout:Record<string,LayoutPoint>}
-export interface Pattern{leftVar:string;leftKind:string;edgeVar?:string;edgeKind?:string;rightVar?:string;rightKind?:string}
-export interface Lhs{pattern:Pattern;whereClause?:string}
-export interface Assignment{var:string;prop:string;value:PropertyValue}
-export interface ParameterSpec{name:string;kind:"string"|"number"|"boolean";default:PropertyValue}
-export interface Rhs{create:Pattern[];delete:string[];set:Assignment[];merge:Pattern[];parameters:ParameterSpec[]}
+export const RULE_ROLES=["preserve","delete","create","forbid"]as const,RULE_PORT_DIRECTIONS=["in","out","undirected"]as const,PARAMETER_KINDS=["string","number","boolean"]as const,RULE_MODES=["once","all","exhaustive"]as const,RULE_DANGLINGS=["delete","refuse"]as const;
+export type RuleRole=typeof RULE_ROLES[number];
+export type RulePortDirection=typeof RULE_PORT_DIRECTIONS[number];
+export type ParameterKind=typeof PARAMETER_KINDS[number];
+export type RuleMode=typeof RULE_MODES[number];
+export type RuleDangling=typeof RULE_DANGLINGS[number];
+export interface RulePort{id:string;kind?:string;direction?:RulePortDirection}
+export interface RuleNode{var:string;kind?:string;role:RuleRole;group?:string;ensure:boolean;ports:RulePort[]}
+export interface RuleEndpoint{node:string;port?:string}
+export interface RuleEdge{var:string;kind?:string;role:RuleRole;group?:string;ensure:boolean;directed:boolean;source:RuleEndpoint;target:RuleEndpoint}
+export interface RuleAssignment{var:string;property:string;expression:string}
+export interface ParameterSpec{name:string;kind:ParameterKind;default:PropertyValue}
+export interface RuleLimits{steps:number;elements:number;matches:number}
+export interface RuleStrategy{mode:RuleMode;dangling:RuleDangling;injective:boolean;limits:RuleLimits}
+export interface Rule{nodes:RuleNode[];edges:RuleEdge[];condition?:string;assignments:RuleAssignment[];parameters:ParameterSpec[];strategy:RuleStrategy}
 export interface LayoutPoint{x:Binary64;y:Binary64}
+export interface RewritingArtifact{workingGraph:JackSnapshot;rule:Rule;parameterBindings:Record<string,PropertyValue>;ruleLayout:Record<string,LayoutPoint>}
 function record(value:unknown,required:readonly string[]=[],optional:readonly string[]=[]):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))throw Error("rewriting object required");const row=value as Record<string,unknown>;if(required.some(key=>!Object.hasOwn(row,key))||(required.length&&Object.keys(row).some(key=>!required.includes(key)&&!optional.includes(key))))throw Error("rewriting fields differ");return row;}
-function list<T>(value:unknown,parse:(value:unknown)=>T):T[]{if(!Array.isArray(value))throw Error("rewriting ordered list required");return value.map(parse);}
-/** 🔗️ Preserve independently optional pattern companions. */
-export function parsePattern(value:unknown):Pattern{const row=record(value,["leftVar","leftKind"],["edgeVar","edgeKind","rightVar","rightKind"]);return{leftVar:propertyText(row.leftVar),leftKind:propertyText(row.leftKind),...Object.fromEntries(["edgeVar","edgeKind","rightVar","rightKind"].filter(key=>Object.hasOwn(row,key)).map(key=>[key,propertyText(row[key])]))};}
-/** ◀️ Own the match pattern and optional literal predicate. */
-export function parseLhs(value:unknown):Lhs{const row=record(value,["pattern"],["whereClause"]);return{pattern:parsePattern(row.pattern),...(Object.hasOwn(row,"whereClause")?{whereClause:propertyText(row.whereClause)}:{})};}
-/** ▶️ Own every ordered program operation and typed dynamic property. */
-export function parseRhs(value:unknown,property:(value:unknown)=>PropertyValue=parsePropertyValue):Rhs{const row=record(value,["create","delete","set","merge","parameters"]);return{create:list(row.create,parsePattern),delete:list(row.delete,propertyText),set:list(row.set,value=>{const row=record(value,["var","prop","value"]);return{var:propertyText(row.var),prop:propertyText(row.prop),value:property(row.value)};}),merge:list(row.merge,parsePattern),parameters:list(row.parameters,value=>{const row=record(value,["name","kind","default"]);if(row.kind!=="string"&&row.kind!=="number"&&row.kind!=="boolean")throw Error("rewriting parameter kind differs");return{name:propertyText(row.name),kind:row.kind,default:property(row.default)};})};}
+function list<T>(value:unknown,parse:(value:unknown)=>T):T[]{if(!Array.isArray(value))throw Error("rewriting ordered list required");return value.map(item=>parse(item));}
+function flag(value:unknown):boolean{if(typeof value!=="boolean")throw Error("rewriting boolean required");return value;}
+function member<T extends string>(value:unknown,members:readonly T[]):T{if(!members.includes(value as T))throw Error("rewriting enumeration differs");return value as T;}
+function identifier(value:unknown):string{const text=propertyText(value);if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(text))throw Error("rewriting identifier required");return text;}
+function count(value:unknown):number{if(!Number.isInteger(value)||(value as number)<1||(value as number)>0xffffffff)throw Error("rewriting limit differs");return value as number;}
+function optional<K extends string,T>(row:Record<string,unknown>,key:K,parse:(value:unknown)=>T):{[P in K]?:T}{return(Object.hasOwn(row,key)?{[key]:parse(row[key])}:{})as{[P in K]?:T};}
+/** 🔌️ A named port of a rule node. */
+export function parseRulePort(value:unknown):RulePort{const row=record(value,["id"],["kind","direction"]),id=propertyText(row.id);if(!id)throw Error("rewriting port id required");return{id,...optional(row,"kind",propertyText),...optional(row,"direction",item=>member(item,RULE_PORT_DIRECTIONS))};}
+/** ⚪️ A rule graph node keyed by its variable. */
+export function parseRuleNode(value:unknown):RuleNode{const row=record(value,["var","role","ensure","ports"],["kind","group"]);return{var:identifier(row.var),...optional(row,"kind",propertyText),role:member(row.role,RULE_ROLES),...optional(row,"group",propertyText),ensure:flag(row.ensure),ports:list(row.ports,parseRulePort)};}
+/** 📍️ One end of a rule edge. */
+export function parseRuleEndpoint(value:unknown):RuleEndpoint{const row=record(value,["node"],["port"]);return{node:identifier(row.node),...optional(row,"port",propertyText)};}
+/** ➰️ A rule graph edge keyed by its variable. */
+export function parseRuleEdge(value:unknown):RuleEdge{const row=record(value,["var","role","ensure","directed","source","target"],["kind","group"]);return{var:identifier(row.var),...optional(row,"kind",propertyText),role:member(row.role,RULE_ROLES),...optional(row,"group",propertyText),ensure:flag(row.ensure),directed:flag(row.directed),source:parseRuleEndpoint(row.source),target:parseRuleEndpoint(row.target)};}
+/** 🖊️ A property assignment keyed by variable and property. */
+export function parseRuleAssignment(value:unknown):RuleAssignment{const row=record(value,["var","property","expression"]);return{var:identifier(row.var),property:identifier(row.property),expression:propertyText(row.expression)};}
+/** 🎚️ A declared rule parameter with its typed default. */
+export function parseParameterSpec(value:unknown,property:(value:unknown)=>PropertyValue=parsePropertyValue):ParameterSpec{const row=record(value,["name","kind","default"]);return{name:identifier(row.name),kind:member(row.kind,PARAMETER_KINDS),default:property(row.default)};}
+/** ♟️ The application strategy of a rule. */
+export function parseRuleStrategy(value:unknown):RuleStrategy{const row=record(value,["mode","dangling","injective","limits"]),limits=record(row.limits,["steps","elements","matches"]);return{mode:member(row.mode,RULE_MODES),dangling:member(row.dangling,RULE_DANGLINGS),injective:flag(row.injective),limits:{steps:count(limits.steps),elements:count(limits.elements),matches:count(limits.matches)}};}
+/** 📜️ One rule graph whose elements carry a role. */
+export function parseRule(value:unknown,property:(value:unknown)=>PropertyValue=parsePropertyValue):Rule{const row=record(value,["nodes","edges","assignments","parameters","strategy"],["condition"]);return{nodes:list(row.nodes,parseRuleNode),edges:list(row.edges,parseRuleEdge),...optional(row,"condition",propertyText),assignments:list(row.assignments,parseRuleAssignment),parameters:list(row.parameters,item=>parseParameterSpec(item,property)),strategy:parseRuleStrategy(row.strategy)};}
 /** 📐️ Both coordinates retain the actual native binary64 word. */
 export function parseLayoutPoint(value:unknown):LayoutPoint{const row=record(value,["x","y"]);return{x:parseBinary64(row.x),y:parseBinary64(row.y)};}
 /** 🪪️ Parse the full domain parent through the actual Jack and property owners. */
-export function parseRewritingArtifact(value:unknown):RewritingArtifact{const row=record(value,["workingGraph","lhs","rhs","parameterBindings","ruleLayout"]);return{workingGraph:parseJackSnapshot(row.workingGraph),lhs:parseLhs(row.lhs),rhs:parseRhs(row.rhs),parameterBindings:Object.fromEntries(Object.entries(record(row.parameterBindings)).map(([key,value])=>[propertyText(key),parsePropertyValue(value)])),ruleLayout:Object.fromEntries(Object.entries(record(row.ruleLayout)).map(([key,value])=>[propertyText(key),parseLayoutPoint(value)]))};}
+export function parseRewritingArtifact(value:unknown):RewritingArtifact{const row=record(value,["workingGraph","rule","parameterBindings","ruleLayout"]);return{workingGraph:parseJackSnapshot(row.workingGraph),rule:parseRule(row.rule),parameterBindings:Object.fromEntries(Object.entries(record(row.parameterBindings)).map(([key,value])=>[propertyText(key),parsePropertyValue(value)])),ruleLayout:Object.fromEntries(Object.entries(record(row.ruleLayout)).map(([key,value])=>[propertyText(key),parseLayoutPoint(value)]))};}

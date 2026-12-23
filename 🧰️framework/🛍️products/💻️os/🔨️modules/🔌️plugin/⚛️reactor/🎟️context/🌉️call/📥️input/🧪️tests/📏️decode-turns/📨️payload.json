@@ -1,6 +1,6 @@
 {
 "uri":"backbone:document",
-"lengths":[16,64,256,1024],
+"lengths":[0,1,2,3,500,65536],
 "grant":{"items":4096,"copyBytes":1048576,"capacityBytes":1048576,"releaseBytes":1048576,"depth":64},
-"maximumStepsPerElementDrift":0.25
+"maximumExtraSteps":200
 }

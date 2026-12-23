@@ -10,7 +10,7 @@ where
     Op: From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_slot::UnpinSlot>,
 {
     Ok((|| {
-    let Some(slot) = base.slots.iter().find(|slot| slot.id == payload.id) else {
+    let Some(slot) = base.slots.iter().find(|slot| slot.id == payload.id && !slot.excludes(&payload.tile_id) && base.tiles.iter().any(|tile| tile.id == payload.tile_id)) else {
         return Vec::new();
     };
     match &slot.pinned_tile_id {

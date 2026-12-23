@@ -121,6 +121,22 @@ fn puzzle3d_default_object_kind(options: &[ActionArgOption]) -> String {
 
 /// 🗂️ The one `objectKind` select both the standalone `addObjectKind` arg form and the "Add Object"
 /// dialog declare — built twice from the same catalog so the two forms can never drift apart.
+fn puzzle3d_export_format_arg() -> ActionArgDef {
+    let option = |value: &str, en: &str, de: &str| ActionArgOption::new(value, LocalizedLabel::native(en, de));
+    ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+        option("json", "JSON — the whole puzzle", "JSON – das gesamte Puzzle"),
+        option("zip", "ZIP — the whole puzzle as an archive", "ZIP – das gesamte Puzzle als Archiv"),
+        option("txt", "Text — the whole puzzle", "Text – das gesamte Puzzle"),
+        option("glb", "GLB — 3D model", "GLB – 3D-Modell"),
+        option("gltf", "glTF — 3D model", "glTF – 3D-Modell"),
+        option("obj", "OBJ — surfaces without materials", "OBJ – Flächen ohne Materialien"),
+        option("stl", "STL — surfaces without materials", "STL – Flächen ohne Materialien"),
+        option("ply", "PLY — surfaces without materials", "PLY – Flächen ohne Materialien"),
+        option("png", "PNG — a picture, not a model", "PNG – ein Bild, kein Modell"),
+    ])
+    .default_value(&"json")
+}
+
 fn puzzle3d_object_kind_arg() -> ActionArgDef {
     let options = puzzle3d_object_kind_options();
     let default = puzzle3d_default_object_kind(&options);
@@ -249,6 +265,8 @@ fn create_puzzle3d_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semi
             .action_with(ActionDefinition::new("worldPointerDown", LocalizedLabel::native("World Pointer Down", "Welt-Zeiger gedrückt"), ActionKind::View, "mouse-pointer"))
             .action_audience("worldPointerDown", semio_plugin::CapabilityAudience::Input)
             .command_args("addObjectKind", vec![puzzle3d_object_kind_arg()])
+            .command_args("exportSnapshot", vec![puzzle3d_export_format_arg()])
+            .command_args("importSnapshot", ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES as u32))
             .utility(semio_s_artifact_puzzle_3d_editor_transform::definition())
             .utility(utilities::brush::definition(puzzle3d_localized(|l| l.brush)))
             .utility(utilities::volume_brush::definition(puzzle3d_localized(|l| l.volume_brush)))
@@ -415,14 +433,14 @@ fn create_puzzle3d_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semi
             .action_describe("translateSelection", LocalizedLabel::native("Moves the selected objects by dx and dy.", "Verschiebt die ausgewählten Objekte um dx und dy."))
             .action_describe("rotateSelection", LocalizedLabel::native("Rotates the selected objects by the given angle.", "Dreht die ausgewählten Objekte um den angegebenen Winkel."))
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected objects by the given factor.", "Skaliert die ausgewählten Objekte um den angegebenen Faktor."))
-            .action_describe("exportSnapshot", LocalizedLabel::native("Writes the whole 3D puzzle as JSON to a downloaded file named after the active example on the user's machine.", "Schreibt das gesamte 3D-Puzzle als JSON in eine heruntergeladene, nach dem aktiven Beispiel benannte Datei auf dem Rechner des Nutzers."))
+            .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the 3D puzzle in the chosen format (JSON, ZIP, text, GLB, glTF, OBJ, STL, PLY or PNG), named after the active example.", "Lädt das 3D-Puzzle im gewählten Format herunter (JSON, ZIP, Text, GLB, glTF, OBJ, STL, PLY oder PNG), benannt nach dem aktiven Beispiel."))
             
 }
 
 /// 🧲️ The manifest slice 5 of 5 of `create_puzzle3d_app`: its builder calls.
 fn create_puzzle3d_app_part_5(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
-    builder.action_describe("openImportSnapshot", LocalizedLabel::native("Opens the host's file picker for a 3D puzzle JSON file; the chosen file then replaces the whole puzzle.", "Öffnet die Dateiauswahl des Hosts für eine 3D-Puzzle-JSON-Datei; die gewählte Datei ersetzt dann das gesamte Puzzle."))
-            .action_describe("importSnapshot", LocalizedLabel::native("Replaces the whole 3D puzzle with one read from an imported JSON file; the previous puzzle is discarded.", "Ersetzt das gesamte 3D-Puzzle durch eines aus einer importierten JSON-Datei; das bisherige Puzzle wird verworfen."))
+    builder.action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON or ZIP file replaces the whole puzzle, a GLB or glTF file adds one object.", "Öffnet die Dateiauswahl: eine JSON- oder ZIP-Datei ersetzt das gesamte Puzzle, eine GLB- oder glTF-Datei fügt ein Objekt hinzu."))
+            .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened file: JSON or ZIP replaces the whole 3D puzzle, GLB or glTF adds one object that can be undone.", "Liest eine geöffnete Datei: JSON oder ZIP ersetzt das gesamte 3D-Puzzle, GLB oder glTF fügt ein widerrufbares Objekt hinzu."))
             .action_describe("setSelectionFlag", LocalizedLabel::native("Sets one flag (such as hidden or locked) on the given or selected objects.", "Setzt eine Markierung (etwa verborgen oder gesperrt) auf den angegebenen oder ausgewählten Objekte."))
             .action_describe("setSelectionHidden", LocalizedLabel::native("Sets the given or selected objects hidden or shown, to exactly the value passed; repeating it changes nothing.", "Verbirgt die angegebenen oder ausgewählten Objekte oder zeigt sie, genau auf den übergebenen Wert; eine Wiederholung ändert nichts."))
             .action_describe("setSelectionLocked", LocalizedLabel::native("Sets the given or selected objects locked or unlocked, to exactly the value passed; repeating it changes nothing.", "Sperrt die angegebenen oder ausgewählten Objekte oder entsperrt sie, genau auf den übergebenen Wert; eine Wiederholung ändert nichts."))

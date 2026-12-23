@@ -1,0 +1,17 @@
+{
+  "message": "invalid input: radius must be positive",
+  "en": {
+    "inspector": "Evaluation failed: invalid input: radius must be positive",
+    "graph": "Error: invalid input: radius must be positive",
+    "value": "Value: 37.5"
+  },
+  "de": {
+    "inspector": "Auswertung fehlgeschlagen: invalid input: radius must be positive",
+    "graph": "Fehler: invalid input: radius must be positive",
+    "value": "Wert: 37.5"
+  },
+  "preview": {
+    "$schema": "number",
+    "value": 37.5
+  }
+}

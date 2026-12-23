@@ -10,7 +10,6 @@ use semio_framework_value::{
 };
 
 use super::super::{Generation2dInstanceOperationOwner, Generation2dPlayApp};
-use semio_s_artifact_procedural_2d_svg_publication::selector;
 
 type Inputs<'a> = ArtifactCommandInputs<'a, EditorApp<Generation2dPlayApp>>;
 
@@ -29,8 +28,12 @@ pub(super) struct SvgEvaluationLease {
 }
 
 impl SvgEvaluationLease {
+    pub(super) fn holds_channels(&self) -> bool {
+        self.channels.is_some()
+    }
+
     /// 📌️ Captures one immutable alias to the completed evaluation channels.
-    fn acquire(&mut self, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>) -> Result<EvaluationTurn<()>, OriginalTurnFailure> {
+    pub(super) fn acquire(&mut self, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>) -> Result<EvaluationTurn<()>, OriginalTurnFailure> {
         with_document_evaluation(input, owner, cx, |session, cx| {
             let demand = session.eval_channels_lease_demand()?;
             if !cx.retained_work_can_enter(demand) || cx.fuel_remaining() < session.eval_channels_lease_work_demand()? {
@@ -43,22 +46,9 @@ impl SvgEvaluationLease {
             cx.consume_work(work);
             let step = turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?;
             cx.consume_retained(step.progress())?;
-            if work != turn.work { return Err(ValueError::invariant("SVG evaluation alias Work did not match its original receipt").into()); }
+            if work != turn.work { return Err(ValueError::invariant("export evaluation alias Work did not match its original receipt").into()); }
             Ok(())
         })
-    }
-
-    /// 🔎️ Selects only drawing handles delivered into output widgets in the committed snapshot.
-    pub(super) fn select(
-        &mut self, selector: &mut selector::FlowOutputSelector, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>,
-    ) -> Result<EvaluationTurn<selector::OutputSelection>, OriginalTurnFailure> {
-        if self.channels.is_none() {
-            return Ok(match self.acquire(input, owner, cx)? {
-                EvaluationTurn::Failed => EvaluationTurn::Failed,
-                _ => EvaluationTurn::Pending,
-            });
-        }
-        self.with_channels(input, owner, cx, |channels, cx| selector.step(&input.snapshot.host_snapshot, channels, cx))
     }
 
     /// 📖️ Projects the exact captured channels while the live baseline still owns them.
@@ -66,9 +56,9 @@ impl SvgEvaluationLease {
         &self, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>,
         capture: impl FnOnce(&EvalChannels, &mut StepContext<'_>) -> Result<T, OriginalTurnFailure>,
     ) -> Result<EvaluationTurn<T>, OriginalTurnFailure> {
-        let channels = self.channels.as_ref().ok_or_else(|| ValueError::invariant("SVG projection requires its retained evaluation channels"))?;
+        let channels = self.channels.as_ref().ok_or_else(|| ValueError::invariant("export projection requires its retained evaluation channels"))?;
         with_document_evaluation(input, owner, cx, |session, cx| {
-            if !session.owns_eval_channels(channels) { return Err(ValueError::invariant("SVG projection lost its captured evaluation baseline").into()); }
+            if !session.owns_eval_channels(channels) { return Err(ValueError::invariant("export projection lost its captured evaluation baseline").into()); }
             capture(channels.get(), cx)
         })
     }
@@ -117,15 +107,15 @@ pub(super) fn with_document_evaluation<T>(
     let current = input.snapshot_read.source.is_some_and(|source| source.matches(cx))
         && input.snapshot_read.original.and_then(|read| read.try_borrow().ok()).is_some_and(|read| read.as_ref().is_some_and(|read| std::ptr::eq(read.get(), input.snapshot) && read.commit_authority_matches(operation.generation, operation.canonical_base_revision)))
         && input.context.is_some_and(|context| context.canonical_base_revision == operation.canonical_base_revision);
-    if !current { return Err(ValueError::invariant("SVG original snapshot authority changed").into()); }
+    if !current { return Err(ValueError::invariant("export original snapshot authority changed").into()); }
     cx.consume_work(1);
     Ok(owner.with_original_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
         if owner.closing {
-            return Err(ValueError::literal(ValueRefusalKind::Canceled, "SVG source is closing").into());
+            return Err(ValueError::literal(ValueRefusalKind::Canceled, "export source is closing").into());
         }
         if owner.export_proof.failed(operation.generation, operation.canonical_base_revision) { return Ok(EvaluationTurn::Failed); }
         if !owner.export_proof.authorizes(operation.generation, operation.canonical_base_revision) { return Ok(EvaluationTurn::Pending); }
-        let session = owner.eval_session.as_mut().ok_or_else(|| ValueError::invariant("SVG source lost its document evaluation"))?;
+        let session = owner.eval_session.as_mut().ok_or_else(|| ValueError::invariant("export source lost its document evaluation"))?;
         capture(session, cx).map(EvaluationTurn::Ready)
     })?.unwrap_or(EvaluationTurn::Pending))
 }

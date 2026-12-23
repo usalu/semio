@@ -1,10 +1,46 @@
-//! 📤️ Generation3d export serializers: one leaf per foreign format (dwg, gltf, json, las, obj, ply, stl, txt) turning a document into bytes.
+//! 📤️ Generation3d export serializers: one leaf per foreign format (dwg, dxf, gltf, json, las, obj, ply, png, step, stl, txt) turning a document into bytes.
 
 
 #[path = "."]
 pub mod serializers {
     #[path = "."]
     pub mod artifacts {
+        #[path = "."]
+        pub mod dxf {
+            #[path = "."]
+            pub mod v_r12 {
+                #[path = "."]
+                pub mod any {
+                    #[path = "🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+        }
+        #[path = "."]
+        pub mod step {
+            #[path = "."]
+            pub mod v_ap214 {
+                #[path = "."]
+                pub mod any {
+                    #[path = "🧵️serializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+        }
+        #[path = "."]
+        pub mod png {
+            #[path = "."]
+            pub mod v1_2 {
+                #[path = "."]
+                pub mod any {
+                    #[path = "🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+        }
         #[path = "."]
         pub mod las {
             #[path = "."]
@@ -56,10 +92,10 @@ pub mod serializers {
         #[path = "."]
         pub mod dwg {
             #[path = "."]
-            pub mod v_ac1018 {
+            pub mod v_ac1024 {
                 #[path = "."]
                 pub mod any {
-                    #[path = "🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs"]
+                    #[path = "🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
                     mod component;
                     pub use component::*;
                 }

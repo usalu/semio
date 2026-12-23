@@ -188,6 +188,7 @@ fn run_live_query(registry: &Registry, operator: &str, input: Dictionary, caller
 }
 
 fn admit_live_job(registry: &Registry, operator: &str, input: Dictionary) -> Box<dyn OperatorJob> {
+    let _certified = semio_s_plugin_flow_brep::certified_routes_only();
     let mut input = Some(input);
     let mut plan = OperatorPlanCursor::new();
     for _ in 0..10000 {
@@ -223,6 +224,11 @@ fn close_live_job(job: &mut Option<Box<dyn OperatorJob>>, caller: &mut OriginalJ
     assert!(job.is_none());
 }
 
+fn assert_empty_group(session: &semio_s_spatial_kernel_semio_session::Session, output: &Dictionary) {
+    let handle = semio_s_spatial_kernel_semio_session::read_geometry(output, "solid").unwrap();
+    session.with_kernel(|kernel| { assert!(kernel.explode_sync(&handle).unwrap().is_empty()); Ok(()) }).unwrap();
+}
+
 fn retained_boolean_result(
     registry: &Registry, operator: &str, input: Dictionary,
     caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize,
@@ -246,4 +252,55 @@ fn retained_result_with_copy_grant(
     }
     close_live_job(&mut job, caller, born, free);
     neural_engine::ColdOwner::new(output.unwrap_or_else(|| panic!("{operator} must complete under original one-item stock")))
+}
+
+/// 📦️ The volume of the solid one output names.
+#[allow(dead_code)]
+fn output_volume(registry: &Registry, output: &Dictionary) -> f64 {
+    let read = Dictionary::new().insert("geometry", output.get("solid").unwrap().clone());
+    let measured = registry.dispatch_cold("brep.measure.volume", read).unwrap();
+    semio_s_spatial_kernel_semio_session::read_channel_number(&measured, "volume").unwrap()
+}
+
+/// 🚫️ Drives the retained job until it refuses and returns the refusal.
+#[allow(dead_code)]
+fn retained_refusal(registry: &Registry, operator: &str, input: Dictionary, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> String {
+    let mut job = Some(admit_live_job(registry, operator, input));
+    let mut refusal = None;
+    for _ in 0..512 {
+        run(caller, stock(), born, free, |cx| {
+            if let Err(error) = job.as_mut().unwrap().step(cx) { refusal = Some(error); }
+            Ok(())
+        });
+        if refusal.is_some() { break; }
+    }
+    close_live_job(&mut job, caller, born, free);
+    format!("{:?}", refusal.unwrap_or_else(|| panic!("{operator} must refuse")))
+}
+
+/// 🪜️ The retained job ends as the direct operator does: with the same notices and volume, whose notice codes and volume are returned, or with a refusal on both.
+#[allow(dead_code)]
+fn assert_follows_direct(registry: &Registry, operator: &str, input: Dictionary, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> Option<(Vec<String>, f64)> {
+    let notices = |output: &Dictionary| neural_engine::output_notices(output).iter().map(|found| {
+        let notice = &found.notice;
+        let params: std::collections::BTreeMap<String, String> = notice.params.0.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
+        (notice.code.as_str().to_string(), notice.text.en.to_string(), notice.text.de.to_string(), params)
+    }).collect::<Vec<_>>();
+    let Ok(direct) = registry.dispatch_cold(operator, input.clone()) else {
+        retained_refusal(registry, operator, input, caller, born, free);
+        return None;
+    };
+    let retained = run_live_query(registry, operator, input, caller, born, free);
+    assert_eq!(notices(&retained), notices(&direct), "{operator}");
+    let volume = output_volume(registry, &retained);
+    assert!((volume - output_volume(registry, &direct)).abs() < 1e-6, "{operator}");
+    Some((notices(&retained).into_iter().map(|notice| notice.0).collect(), volume))
+}
+
+/// ✅️ A request whose adjusted result is known: these notices and this volume, on both paths.
+#[allow(dead_code)]
+fn assert_adjusted(registry: &Registry, operator: &str, input: Dictionary, codes: &[&str], volume: f64, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) {
+    let (found, measured) = assert_follows_direct(registry, operator, input, caller, born, free).unwrap_or_else(|| panic!("{operator} must adjust"));
+    assert_eq!(found, codes, "{operator}");
+    assert!((measured - volume).abs() < 1e-3 * volume, "{operator}: {measured} instead of {volume}");
 }

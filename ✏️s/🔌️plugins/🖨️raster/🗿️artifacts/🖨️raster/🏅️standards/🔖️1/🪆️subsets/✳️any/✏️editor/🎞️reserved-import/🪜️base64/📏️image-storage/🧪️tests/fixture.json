@@ -1,25 +1,34 @@
 {
-  "archiveBytes": 16777216,
+  "archiveBytes": 83886080,
   "syncOperationBytes": 262144,
-  "imageBytesBudget": 12582912,
+  "imageBytesBudget": 62914560,
   "syncableImageBytes": 258048,
   "cases": [
-    { "entry": "file-import-png", "width": 1536, "height": 1536, "rawBytes": 9437184, "heldBytes": 0, "admitted": true, "noticed": true },
-    { "entry": "file-import-png", "width": 1536, "height": 1536, "rawBytes": 9437185, "heldBytes": 0, "admitted": false, "noticed": true },
-    { "entry": "file-import-jpeg", "width": 1536, "height": 1536, "rawBytes": 9437184, "heldBytes": 0, "admitted": true, "noticed": true },
-    { "entry": "file-import-jpeg", "width": 1536, "height": 1536, "rawBytes": 9437185, "heldBytes": 0, "admitted": false, "noticed": true },
+    { "entry": "file-import-png", "width": 3072, "height": 3840, "rawBytes": 47185920, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "file-import-png", "width": 3072, "height": 3840, "rawBytes": 47185921, "heldBytes": 0, "admitted": false, "noticed": true },
+    { "entry": "file-import-jpeg", "width": 3072, "height": 3840, "rawBytes": 47185920, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "file-import-jpeg", "width": 3072, "height": 3840, "rawBytes": 47185921, "heldBytes": 0, "admitted": false, "noticed": true },
     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258048, "heldBytes": 0, "admitted": true, "noticed": false },
     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258049, "heldBytes": 0, "admitted": true, "noticed": true },
-    { "entry": "system-paste", "width": 1536, "height": 768, "rawBytes": 4718592, "heldBytes": 6291456, "admitted": true, "noticed": true },
-    { "entry": "system-paste", "width": 1536, "height": 768, "rawBytes": 4718593, "heldBytes": 6291456, "admitted": false, "noticed": true },
-    { "entry": "layer-paste", "width": 1536, "height": 768, "rawBytes": 4718592, "heldBytes": 6291456, "admitted": true, "noticed": true },
-    { "entry": "layer-paste", "width": 1536, "height": 768, "rawBytes": 4718593, "heldBytes": 6291456, "admitted": false, "noticed": true },
-    { "entry": "layer-resize", "width": 1536, "height": 1536, "rawBytes": 9437184, "heldBytes": 0, "admitted": true, "noticed": true },
-    { "entry": "layer-resize", "width": 1536, "height": 1536, "rawBytes": 9437185, "heldBytes": 0, "admitted": false, "noticed": true },
-    { "entry": "merge-down", "width": 1536, "height": 768, "rawBytes": 4718592, "heldBytes": 12582912, "releasedBytes": 6291456, "admitted": true, "noticed": true },
-    { "entry": "merge-down", "width": 1536, "height": 768, "rawBytes": 4718593, "heldBytes": 12582912, "releasedBytes": 6291456, "admitted": false, "noticed": true },
-    { "entry": "flatten-shrinking-an-overfull-document", "width": 1000, "height": 750, "rawBytes": 3000000, "heldBytes": 20000000, "releasedBytes": 6000000, "admitted": true, "noticed": true },
-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 11534336, "admitted": true, "noticed": true },
-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 11534336, "admitted": false, "noticed": true }
-  ]
+    { "entry": "system-paste", "width": 1536, "height": 3840, "rawBytes": 23592960, "heldBytes": 31457280, "admitted": true, "noticed": true },
+    { "entry": "system-paste", "width": 1536, "height": 3840, "rawBytes": 23592961, "heldBytes": 31457280, "admitted": false, "noticed": true },
+    { "entry": "layer-paste", "width": 1536, "height": 3840, "rawBytes": 23592960, "heldBytes": 31457280, "admitted": true, "noticed": true },
+    { "entry": "layer-paste", "width": 1536, "height": 3840, "rawBytes": 23592961, "heldBytes": 31457280, "admitted": false, "noticed": true },
+    { "entry": "layer-resize", "width": 3072, "height": 3840, "rawBytes": 47185920, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "layer-resize", "width": 3072, "height": 3840, "rawBytes": 47185921, "heldBytes": 0, "admitted": false, "noticed": true },
+    { "entry": "merge-down", "width": 1536, "height": 3840, "rawBytes": 23592960, "heldBytes": 62914560, "releasedBytes": 31457280, "admitted": true, "noticed": true },
+    { "entry": "merge-down", "width": 1536, "height": 3840, "rawBytes": 23592961, "heldBytes": 62914560, "releasedBytes": 31457280, "admitted": false, "noticed": true },
+    { "entry": "flatten-shrinking-an-overfull-document", "width": 2500, "height": 1500, "rawBytes": 15000000, "heldBytes": 100000000, "releasedBytes": 30000000, "admitted": true, "noticed": true },
+    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 61865984, "admitted": true, "noticed": true },
+    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 61865984, "admitted": false, "noticed": true }
+  ],
+  "resize": {
+    "from": { "width": 1024, "height": 1024 },
+    "to": { "width": 3072 },
+    "cases": [
+      {"name": "the replaced image leaves room for the larger one", "onePixelImages": 0, "twin": false, "heldBytes": 5592408, "admitted": true},
+      {"name": "another image still counts", "onePixelImages": 1, "twin": false, "heldBytes": 5592416, "admitted": false},
+      {"name": "an image a second layer shows stays counted", "onePixelImages": 0, "twin": true, "heldBytes": 5592408, "admitted": false}
+    ]
+  }
 }

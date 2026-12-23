@@ -20,6 +20,7 @@ pub struct ApplyFilter {
     pub layer_id: String,
     pub filter: String,
     pub params: DslValue,
+    pub press: Option<String>,
 }
 
 /// 🎛️ Resolves an Inspector filter against its admitted configuration without reallocating its owned string.

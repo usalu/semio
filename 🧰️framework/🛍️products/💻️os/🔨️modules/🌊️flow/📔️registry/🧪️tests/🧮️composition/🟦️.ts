@@ -4,8 +4,9 @@ import Ajv from "ajv";
 import { expect, test } from "bun:test";
 import schema from "../../../🧩️extensions/🧬️schema/🔣️.json";
 import fixture from "../🧫️fixtures/🔣️composition.json";
+import lifecycle from "../🧫️fixtures/🔣️lifecycle.json";
 
-type Channel = { name: string };
+type Channel = { name: string; valueTypes?: string[] };
 type Operator = { id: string; inputs: Channel[]; outputs: Channel[] };
 type Control = { operator: string; channel: string; kind: string; min?: number; max?: number; step?: number; choices?: string[] };
 type Display = { kind: string; operator?: string; channel?: string; valueType?: string };
@@ -53,6 +54,10 @@ function compose(contributions: readonly Contribution[]) {
       refuse("unreadable", "manifest");
       continue;
     }
+    if (!/^\d+(\.\d+){0,2}(-[0-9A-Za-z.-]+)?$/u.test(manifest.version)) {
+      refuse("invalidVersion", "version", manifest.version);
+      continue;
+    }
     loaded.push(id);
     const contributes = manifest.contributes!;
     const own = new Map<string, Operator>();
@@ -62,7 +67,7 @@ function compose(contributions: readonly Contribution[]) {
       else if (held.text !== JSON.stringify(entry)) refuse("duplicateSchema", "schemas", entry.id, held.owner);
     }
     for (const operator of contributes.operators ?? []) {
-      const owner = operators.get(operator.id);
+      const owner = fixture.builtIn.includes(operator.id) ? "flow" : operators.get(operator.id);
       if (owner) refuse("duplicateOperator", "operators", operator.id, owner);
       else {
         operators.set(operator.id, id);
@@ -71,7 +76,10 @@ function compose(contributions: readonly Contribution[]) {
     }
     for (const { from, to, operator } of contributes.conversions ?? []) {
       const held = conversions.get(`${from}>${to}`);
-      if (!own.has(operator)) refuse("unknownOperator", "conversions", operator);
+      const converter = own.get(operator);
+      const carries = (channel: Channel | undefined, type: string) => channel !== undefined && (!channel.valueTypes?.length || channel.valueTypes.includes(type));
+      if (!converter) refuse("unknownOperator", "conversions", operator);
+      else if (!carries(converter.inputs[0], from) || !carries(converter.outputs[0], to)) refuse("invalidConversion", "conversions", `${from} → ${to}`, operator);
       else if (held) refuse("duplicateConversion", "conversions", `${from} → ${to}`, held.owner);
       else conversions.set(`${from}>${to}`, { owner: id, operator });
     }
@@ -142,5 +150,22 @@ test("a node keeps every wire while its extension is missing", () => {
     const wires = node.wires as { into?: string; outOf?: string }[];
     expect(ports(operator?.inputs ?? [], wires.flatMap((wire) => (wire.into ? [wire.into] : [])))).toEqual(scenario.inputs);
     expect(ports(operator?.outputs ?? [], wires.flatMap((wire) => (wire.outOf ? [wire.outOf] : [])))).toEqual(scenario.outputs);
+  }
+});
+
+test("install, use, disable, update and remove compose as the lifecycle fixture says", () => {
+  const manifests = lifecycle.manifests as unknown as Record<string, unknown>;
+  let before = compose([]);
+  for (const step of lifecycle.steps) {
+    const disabled = step.disabled as readonly string[];
+    const after = compose((step.installed as { pluginId: string; manifest: string }[]).filter((row) => !disabled.includes(row.pluginId)).map((row) => ({ pluginId: row.pluginId, manifest: manifests[row.manifest] })));
+    const expected = step.expected;
+    expect(after.loaded, step.id).toEqual(expected.loaded);
+    expect([...after.operators.keys()].sort(), step.id).toEqual([...expected.operators].sort());
+    expect(after.conversions.get(`number>${lifecycle.amount}`)?.operator ?? null, step.id).toEqual(expected.conversion);
+    expect(after.diagnostics.map(row).sort(), step.id).toEqual((expected.diagnostics as Diagnostic[]).map(row).sort());
+    const changed = (id: string) => JSON.stringify(before.table.get(id)) !== JSON.stringify(after.table.get(id));
+    expect([...new Set([...before.operators, ...after.operators].filter(([, extension]) => changed(extension)).map(([operator]) => operator))].sort(), step.id).toEqual([...expected.changed].sort());
+    before = after;
   }
 });

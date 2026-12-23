@@ -2,8 +2,8 @@
 import { childElementId } from "@semio-tech/ui-react";
 import { focusWhenMountedV1 } from "../../../🎯️focus-return/🟦️.ts";
 import { type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
-import { useCallback, useMemo, useState } from "../../../⚛️react-port/🟦️.ts";
-import { type AppRef, type AppRole, AppRouter, type AppRouterManifest, type ArtifactDialect, artifactKindActivationOwner, dialectCoordinate, parseDialectCoordinate, parseSurfaceAppId, EMPTY_OPENING_PREFERENCES, foldOpeningPreferences, type OpeningConfigMutation, type OpeningPreferences, type ConflictResolution, type MergePolicy } from "@semio-tech/framework";
+import { useCallback, useEffect, useMemo, useState } from "../../../⚛️react-port/🟦️.ts";
+import { type AppRef, type AppRole, AppRouter, type AppRouterManifest, type ArtifactDialect, artifactKindActivationOwner, descriptorIoEntries, dialectCoordinate, IoEntryGraph, parseDialectCoordinate, parseSurfaceAppId, EMPTY_OPENING_PREFERENCES, foldOpeningPreferences, type OpeningConfigMutation, type OpeningPreferences, type ConflictResolution, type MergePolicy } from "@semio-tech/framework";
 import { resolveArtifactOpeningRelay, type ResolvedArtifactOpeningRelay } from "@semio-tech/framework/backbone";
 import { localProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { EMPTY_APP_LABELS_OVERLAY, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -46,6 +46,11 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterDirecto
       ),
     [localPrograms, registry],
   );
+  /** 🚪️ The typed conversion graph over every loaded plugin's declared `ioEntries`, the browser twin of the host `IoRouter`. */
+  const ioEntryGraph = useMemo(() => IoEntryGraph.build(localPrograms.map((entry) => ({ pluginId: entry.handle.pluginId, entries: descriptorIoEntries(entry.manifest) }))), [localPrograms]);
+  useEffect(() => {
+    for (const conflict of ioEntryGraph.conflicts) console.error(`[os-shell] io entries of "${conflict.pluginId}" left out: ${conflict.entry} is owned by "${conflict.ownerPluginId}"`);
+  }, [ioEntryGraph]);
   /** 🧯️ `pluginId -> the surface fault that excluded it from {@link appRouter}` — merged onto the
    * plugin's own status so an excluded plugin is visible instead of silently unroutable. */
   const routerFaultByPluginId = useMemo(() => new Map(appRouter.pluginFaults().map((fault) => [fault.scope.pluginId ?? "", fault] as const)), [appRouter]);
@@ -209,5 +214,5 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterDirecto
     if (openedWindowId !== null) focusWhenMountedV1(document, childElementId("framework.window", openedWindowId));
     void Promise.resolve().then(() => target.plugin.openArtifact(nextSession.instanceId, canonicalSurfaceId(dialect, role), role === "editor" ? 1 : 0, nextSession.pluginId, nextSession.app.id)).catch((commandError) => console.warn("[os-shell] opening notification refused", commandError));
   }, [uiLocale, uiTerminology]);
-  return { openingPreferences, shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict, session, pluginSupervisorByIdRef, showTransientNoticeRef, applyRemoteMergeRef, routerFaultByPluginId, dispatchSetMergePolicy };
+  return { openingPreferences, shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict, session, pluginSupervisorByIdRef, showTransientNoticeRef, applyRemoteMergeRef, routerFaultByPluginId, dispatchSetMergePolicy, ioEntryGraph };
 }

@@ -26,6 +26,11 @@ where
     fn progress(&self) -> (u64, u64) {
         (0, 0)
     }
+    /// 🔭️ Names where this initializer stands for the live stall report; reads no history.
+    fn diagnostic(&self) -> String {
+        let (folded, total) = self.progress();
+        format!("folded={folded}/{total}")
+    }
     /// 📏️ Quotes an indivisible next business step before the worker enters its callback.
     fn next_step_demands(&self) -> Result<RetirementDemand, ValueError> { Ok(Default::default()) }
     /// 🪙️ Quotes the smallest grant, items included, the next indivisible business step makes progress under; a host whose largest grant is below it can never run that step. Defaults to the physical quote with one item.
@@ -35,6 +40,9 @@ where
     }
     /// 🧷️ Binds the replacement slot identity this initializer belongs to, so its staleness is judged against the store's current slot; an initializer without staleness semantics ignores it.
     fn bind_replacement(&mut self, _replacement: semio_framework_job::ReplacementIdentity) {}
+    /// 📇️ Offers the verified history head of the envelope before the first step: `covered` leading applied edits are
+    /// already in `snapshot`. An authority that cannot start from it drops it and folds the whole history.
+    fn open_from_head(&mut self, _covered: usize, _snapshot: P) {}
     fn request_cancel(&mut self);
     fn take_candidate(&mut self) -> Option<ArtifactStore<P, M>>;
     #[inline(never)]

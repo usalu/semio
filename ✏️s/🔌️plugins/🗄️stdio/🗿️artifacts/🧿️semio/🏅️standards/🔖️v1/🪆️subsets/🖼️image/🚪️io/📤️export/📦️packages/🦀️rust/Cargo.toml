@@ -16,15 +16,19 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-default = ["bmp", "gif", "jpg", "tiff"]
+default = ["bmp", "gif", "jpg", "pdf", "svg", "tiff"]
 bmp = ["dep:semio-s-artifact-stdio-bmp"]
 gif = ["dep:semio-s-artifact-stdio-gif"]
 jpg = ["dep:semio-s-artifact-stdio-jpg"]
+pdf = ["dep:semio-s-artifact-stdio-pdf"]
+svg = ["dep:semio-s-artifact-stdio-svg"]
 tiff = ["dep:semio-s-artifact-stdio-tiff"]
 
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-value = { workspace = true }
@@ -34,12 +38,22 @@ semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-s-artifact-stdio-bmp = { workspace = true, optional = true }
 semio-s-artifact-stdio-gif = { workspace = true, optional = true }
 semio-s-artifact-stdio-jpg = { workspace = true, optional = true }
+semio-s-artifact-stdio-pdf = { workspace = true, optional = true }
 semio-s-artifact-stdio-png = { workspace = true }
+semio-s-artifact-stdio-svg = { workspace = true, optional = true }
 semio-s-artifact-stdio-tiff = { workspace = true, optional = true }
 # /🧩️ Capability Dependencies
+semio-framework-diagnostic = { workspace = true }
+semio-s-artifact-stdio-semio-document = { workspace = true }
+semio-s-artifact-stdio-semio-video-model = { workspace = true }
 
 [dev-dependencies]
-semio-framework-async = { workspace = true }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
+lopdf = "0.44"
+resvg = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }
+semio-s-artifact-stdio-semio-image-import = { workspace = true }

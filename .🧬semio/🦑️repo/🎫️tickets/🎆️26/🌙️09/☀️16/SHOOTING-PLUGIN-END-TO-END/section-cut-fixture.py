@@ -77,6 +77,23 @@ hatches = [
     hatch("clipped-by-bounds", [square(-10, -10, 20)], 5.0, 0, [-4, -4, 4, 4], 1, 8),
     hatch("outside", [square(200, 200, 10)], 2.0, 45, wide, 0, 0),
 ]
+def rect(x, y, width, height):
+    return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
+
+def piece(loops, outline, holes=()):
+    area = outline[0] * outline[1] - sum(width * height for width, height in holes)
+    length = 2 * (outline[0] + outline[1]) + sum(2 * (width + height) for width, height in holes)
+    rest = length ** 2 - 16 * area
+    return {"loops": loops, "width": round((length - math.sqrt(rest)) / 4 if rest >= 0 else math.sqrt(area), 9)}
+
+pieces = [
+    {"name": "strip", "loops": [rect(0, 0, 100, 4)], "pieces": [piece([0], (100, 4))]},
+    {"name": "ring", "loops": [rect(2, 2, 6, 6), rect(0, 0, 10, 10)], "pieces": [piece([0, 1], (10, 10), [(6, 6)])]},
+    {"name": "apart", "loops": [rect(0, 0, 40, 30), rect(50, 0, 3, 60)], "pieces": [piece([0], (40, 30)), piece([1], (3, 60))]},
+    {"name": "island", "loops": [rect(0, 0, 30, 30), rect(5, 5, 20, 20), rect(10, 10, 10, 10)], "pieces": [piece([0, 1], (30, 30), [(20, 20)]), piece([2], (10, 10))]},
+    {"name": "compact", "loops": [[[0, 0], [8, 0], [12, 7], [8, 14], [0, 14], [-4, 7]]], "pieces": [{"loops": [0], "width": round(math.sqrt(168), 9)}]},
+    {"name": "empty", "loops": [[[0, 0], [1, 0]]], "pieces": []},
+]
 scale = 50
 spacing = 1.5 / 25.4 * 96
 room = [
@@ -145,5 +162,5 @@ notes = [
     "unions: each member is a box of one look and its own body, or of the given body. In one body coincident sides leave no contour line. groups list the members whose cut faces touch and look the same; areas are the united areas as [loops, even-odd area, summed length of all loops], largest area first.",
 ]
 target.parent.mkdir(parents=True, exist_ok=True)
-target.write_text(json.dumps({"notes": notes, "cases": cases, "hatches": hatches, "unions": unions, "drawings": drawings, "agreement": agreement}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+target.write_text(json.dumps({"notes": notes, "cases": cases, "hatches": hatches, "pieces": pieces, "unions": unions, "drawings": drawings, "agreement": agreement}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 print(target, len(cases), len(hatches), len(unions))

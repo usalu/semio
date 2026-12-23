@@ -1,0 +1,1215 @@
+{
+ "tolerance": 1e-09,
+ "volumes": [
+  {
+   "name": "box",
+   "shape": {
+    "kind": "box",
+    "size": [
+     2,
+     3,
+     4
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "volume": 24
+  },
+  {
+   "name": "placed box",
+   "shape": {
+    "kind": "box",
+    "size": [
+     2,
+     3,
+     4
+    ],
+    "rotate": [
+     30,
+     0,
+     45
+    ],
+    "translate": [
+     5,
+     -1,
+     2
+    ]
+   },
+   "volume": 24
+  },
+  {
+   "name": "sphere",
+   "shape": {
+    "kind": "sphere",
+    "radius": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     1,
+     2,
+     3
+    ]
+   },
+   "volume": 33.510321638291124
+  }
+ ],
+ "bounds": [
+  {
+   "name": "translated sphere",
+   "shape": {
+    "kind": "sphere",
+    "radius": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     1,
+     2,
+     3
+    ]
+   },
+   "min": [
+    -1,
+    0,
+    1
+   ],
+   "max": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "rotated sphere",
+   "shape": {
+    "kind": "sphere",
+    "radius": 2,
+    "rotate": [
+     30,
+     20,
+     10
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "min": [
+    -2,
+    -2,
+    -2
+   ],
+   "max": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "tilted cylinder",
+   "shape": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 4,
+    "rotate": [
+     30,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "min": [
+    -1,
+    -2.8660254037844384,
+    -0.5
+   ],
+   "max": [
+    1,
+    0.8660254037844386,
+    3.9641016151377544
+   ]
+  },
+  {
+   "name": "tilted cone",
+   "shape": {
+    "kind": "cone",
+    "radius": 1.5,
+    "height": 3,
+    "rotate": [
+     30,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "min": [
+    -1.5,
+    -1.5,
+    -0.75
+   ],
+   "max": [
+    1.5,
+    1.299038105676658,
+    2.598076211353316
+   ]
+  },
+  {
+   "name": "flat torus",
+   "shape": {
+    "kind": "torus",
+    "major": 3,
+    "minor": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "min": [
+    -4,
+    -4,
+    -1
+   ],
+   "max": [
+    4,
+    4,
+    1
+   ]
+  },
+  {
+   "name": "tilted torus",
+   "shape": {
+    "kind": "torus",
+    "major": 3,
+    "minor": 1,
+    "rotate": [
+     30,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "min": [
+    -4,
+    -3.598076211353316,
+    -2.5
+   ],
+   "max": [
+    4,
+    3.598076211353316,
+    2.5
+   ]
+  },
+  {
+   "name": "turned box",
+   "shape": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ],
+    "rotate": [
+     0,
+     0,
+     45
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "min": [
+    -1.4142135623730951,
+    0,
+    0
+   ],
+   "max": [
+    1.4142135623730951,
+    2.8284271247461903,
+    2
+   ]
+  }
+ ],
+ "distances": [
+  {
+   "name": "face gap",
+   "a": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     3,
+     0,
+     0
+    ]
+   },
+   "distance": 2
+  },
+  {
+   "name": "corner gap",
+   "a": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     2,
+     3,
+     4
+    ]
+   },
+   "distance": 3.7416573867739413
+  },
+  {
+   "name": "diagonal face",
+   "a": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     45
+    ],
+    "translate": [
+     2,
+     2,
+     0
+    ]
+   },
+   "distance": 1.4142135623730951
+  },
+  {
+   "name": "edge toward face",
+   "a": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     45
+    ],
+    "translate": [
+     2.5,
+     0,
+     0
+    ]
+   },
+   "distance": 0.7928932188134524
+  },
+  {
+   "name": "touching",
+   "a": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     1,
+     0,
+     0
+    ]
+   },
+   "distance": 0
+  },
+  {
+   "name": "overlapping",
+   "a": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "distance": 0
+  },
+  {
+   "name": "crossing bars",
+   "a": {
+    "kind": "box",
+    "size": [
+     10,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     10,
+     3
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     4.5,
+     -4.5,
+     -1
+    ]
+   },
+   "distance": 0
+  },
+  {
+   "name": "nested boxes",
+   "a": {
+    "kind": "box",
+    "size": [
+     10,
+     10,
+     10
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     4,
+     4,
+     4
+    ]
+   },
+   "distance": 0
+  },
+  {
+   "name": "separated balls",
+   "a": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "radius": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     3,
+     4,
+     12
+    ]
+   },
+   "distance": 10
+  },
+  {
+   "name": "nested balls",
+   "a": {
+    "kind": "sphere",
+    "radius": 3,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0.5,
+     0,
+     0
+    ]
+   },
+   "distance": 0
+  },
+  {
+   "name": "ball off a face",
+   "a": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     5,
+     1,
+     1
+    ]
+   },
+   "distance": 2
+  },
+  {
+   "name": "ball off an edge",
+   "a": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     5,
+     6,
+     1
+    ]
+   },
+   "distance": 4
+  },
+  {
+   "name": "ball inside a box",
+   "a": {
+    "kind": "sphere",
+    "radius": 0.5,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     1,
+     1,
+     1
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     2,
+     2,
+     2
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "distance": 0
+  }
+ ],
+ "curved": [
+  {
+   "name": "sphere over a torus",
+   "a": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     5
+    ]
+   },
+   "b": {
+    "kind": "torus",
+    "major": 3,
+    "minor": 0.5,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "distance": 4.330951894845301,
+   "within": 0.001
+  },
+  {
+   "name": "cylinder beside a box",
+   "a": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     3,
+     -0.5,
+     0.5
+    ]
+   },
+   "distance": 2,
+   "within": 0.001
+  },
+  {
+   "name": "skew cylinders",
+   "a": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 4,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "radius": 0.5,
+    "height": 4,
+    "rotate": [
+     90,
+     0,
+     0
+    ],
+    "translate": [
+     4,
+     2,
+     2
+    ]
+   },
+   "distance": 2.5,
+   "within": 0.001
+  },
+  {
+   "name": "box above a cone apex",
+   "a": {
+    "kind": "cone",
+    "radius": 1,
+    "height": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     -0.5,
+     -0.5,
+     3
+    ]
+   },
+   "distance": 1,
+   "within": 0.001
+  },
+  {
+   "name": "sphere in a torus hole",
+   "a": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "torus",
+    "major": 3,
+    "minor": 0.5,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "distance": 1.5,
+   "within": 0.001
+  },
+  {
+   "name": "linked tori",
+   "a": {
+    "kind": "torus",
+    "major": 2,
+    "minor": 0.25,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "torus",
+    "major": 2,
+    "minor": 0.25,
+    "rotate": [
+     90,
+     0,
+     0
+    ],
+    "translate": [
+     2,
+     0,
+     0
+    ]
+   },
+   "distance": 1.5,
+   "within": 0.001
+  },
+  {
+   "name": "cylinder inside a box",
+   "a": {
+    "kind": "box",
+    "size": [
+     4,
+     4,
+     4
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "cylinder",
+    "radius": 0.5,
+    "height": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     2,
+     2,
+     1
+    ]
+   },
+   "distance": 0,
+   "within": 0.001
+  },
+  {
+   "name": "cylinder touching a box",
+   "a": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     1,
+     -0.5,
+     0.5
+    ]
+   },
+   "distance": 0,
+   "within": 0.001
+  },
+  {
+   "name": "sphere cutting a cylinder",
+   "a": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     1.5,
+     0,
+     1
+    ]
+   },
+   "distance": 0,
+   "within": 0.001
+  },
+  {
+   "name": "box above a sphere pole",
+   "a": {
+    "kind": "sphere",
+    "radius": 1,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "b": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     -0.5,
+     -0.5,
+     2
+    ]
+   },
+   "distance": 1,
+   "within": 0.001
+  }
+ ],
+ "insideOut": [
+  {
+   "name": "inside-out box",
+   "shape": {
+    "kind": "box",
+    "size": [
+     2,
+     3,
+     4
+    ],
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "volume": 24,
+   "centroid": [
+    1,
+    1.5,
+    2
+   ],
+   "inertia": [
+    50.0,
+    40.0,
+    26.0
+   ]
+  },
+  {
+   "name": "inside-out sphere",
+   "shape": {
+    "kind": "sphere",
+    "radius": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "volume": 33.510321638291124,
+   "centroid": [
+    0,
+    0,
+    0
+   ],
+   "inertia": [
+    53.6165146212658,
+    53.6165146212658,
+    53.6165146212658
+   ]
+  },
+  {
+   "name": "inside-out cylinder",
+   "shape": {
+    "kind": "cylinder",
+    "radius": 1,
+    "height": 2,
+    "rotate": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   },
+   "volume": 6.283185307179586,
+   "centroid": [
+    0,
+    0,
+    1
+   ],
+   "inertia": [
+    3.665191429188092,
+    3.665191429188092,
+    3.141592653589793
+   ]
+  }
+ ],
+ "insideOutTolerance": 0.001
+}

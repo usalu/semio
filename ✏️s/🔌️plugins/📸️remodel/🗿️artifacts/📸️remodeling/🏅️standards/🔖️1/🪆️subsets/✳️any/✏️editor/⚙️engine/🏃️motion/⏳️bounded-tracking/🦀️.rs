@@ -44,6 +44,8 @@ impl MotionConfig {
 #[derive(Clone, Copy, Debug)]
 pub struct MotionView<'a> {
     pub stream: u32,
+    /// 🔢️ The frame's index within its stream.
+    pub frame: u32,
     pub timestamp_ms: f64,
     pub width: u32,
     pub height: u32,
@@ -52,14 +54,26 @@ pub struct MotionView<'a> {
     pub camera: Option<(CameraPose, Intrinsics)>,
 }
 
-/// 🛤️ One classified track. `mean_speed` is path length over duration in reconstruction units per second
-/// (metres only where the reconstruction is metric) and `0` for a static track.
+/// 📍️ Where a moving track is in one frame. `pixel` is in the tracked image's extent; `position` is the
+/// triangulation over the neighbouring frames, which holds only as far as the point rests within that window.
 #[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::RetireOwned)]
+pub struct MotionSample {
+    pub frame: u32,
+    pub pixel: [f32; 2],
+    pub position: Option<[f64; 3]>,
+}
+
+/// 🛤️ One classified track. `mean_speed` is path length over duration in reconstruction units per second
+/// (metres only where the reconstruction is metric) and `0` for a static track, whose `samples` are empty.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
 pub struct MotionTrack {
     pub id: u32,
     pub length: u32,
     pub moving: bool,
     pub mean_speed: f64,
+    pub stream: u32,
+    pub extent: [u32; 2],
+    pub samples: Vec<MotionSample>,
 }
 
 /// 📡️ What one unit yielded.
@@ -291,9 +305,18 @@ impl MotionPreparation {
         let Some(point) = semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::triangulate_dlt(&poses, &observations) else { return };
         let squared: f64 = poses.iter().zip(&observations).map(|((pose, intrinsics), &pixel)| remodeling_camera::reprojection_residual(intrinsics, pose, point, pixel).iter().map(|value| value * value).sum::<f64>()).sum();
         let moving = (squared / observations.len() as f64).sqrt() > self.config.static_threshold_px;
+        let mut samples = Vec::new();
         let mean_speed = if moving {
             let timestamps: std::collections::HashMap<u32, f64> = track.samples.iter().map(|&(view, _, _)| (view, views[view as usize].timestamp_ms / 1000.0)).collect();
             let trajectory = triangulate_tracks(&cameras, std::slice::from_ref(track), &timestamps).remove(0);
+            samples = track
+                .samples
+                .iter()
+                .map(|&(view, x, y)| {
+                    let at = timestamps.get(&view).and_then(|time| trajectory.samples.iter().find(|sample| sample.0 == *time));
+                    MotionSample { frame: views[view as usize].frame, pixel: [x, y], position: at.map(|sample| sample.1) }
+                })
+                .collect();
             match (trajectory.samples.first(), trajectory.samples.last()) {
                 (Some(first), Some(last)) if last.0 > first.0 => arc_length(&trajectory) / (last.0 - first.0),
                 _ => 0.0,
@@ -301,6 +324,7 @@ impl MotionPreparation {
         } else {
             0.0
         };
-        self.moving.push(MotionTrack { id: track.id, length: track.samples.len() as u32, moving, mean_speed });
+        let first = &views[track.samples[0].0 as usize];
+        self.moving.push(MotionTrack { id: track.id, length: track.samples.len() as u32, moving, mean_speed, stream: first.stream, extent: [first.width, first.height], samples });
     }
 }

@@ -102,7 +102,7 @@ fn document(width: f64, radius: f64) -> Generation3dSnapshotRead {
 }
 
 fn request_text(read: Generation3dSnapshotRead, generation: Option<&str>) -> String {
-    let request = GeometryRequest { snapshot: Some(read.into_inner()), document: None, generation: generation.map(str::to_string) };
+    let request = GeometryRequest { snapshot: Some(read.into_inner()), generation: generation.map(str::to_string) };
     let text = semio_framework_pack_json::to_json_string(&request);
     request.snapshot.expect("moved in above").retire_cold();
     text
@@ -115,9 +115,13 @@ struct Call<'a> {
     mode: WireArtifactInferenceCacheMode,
 }
 
-fn call(host: &GeometryHost, call: Call<'_>) -> Result<OriginalOracle<ArtifactInferenceExecution>, OriginalOracle<ArtifactInferenceExecutionError>> {
+fn call(host: &GeometryHost, stated: Call<'_>) -> Result<OriginalOracle<ArtifactInferenceExecution>, OriginalOracle<ArtifactInferenceExecutionError>> {
+    call_bound(host, stated, &[])
+}
+
+fn call_bound(host: &GeometryHost, call: Call<'_>, dependencies: &[(String, Vec<u8>)]) -> Result<OriginalOracle<ArtifactInferenceExecution>, OriginalOracle<ArtifactInferenceExecutionError>> {
     let budgets = WireArtifactInferenceBudget { allocation_bytes: 1 << 24, work_units: call.work_units, recursion_depth: 8 };
-    let request = ArtifactInferenceExecutionRequest { operation:17,generation:9,cancelled:false, retained:semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1048576,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:128}, policy: &[], budgets: &budgets, cancellation_id: "geometry-test", previous_state: call.previous, requested_cache_mode: call.mode, canonical_payload: call.payload.as_bytes(), dependencies: &[] };
+    let request = ArtifactInferenceExecutionRequest { operation:17,generation:9,cancelled:false, retained:semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1048576,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:128}, policy: &[], budgets: &budgets, cancellation_id: "geometry-test", previous_state: call.previous, requested_cache_mode: call.mode, canonical_payload: call.payload.as_bytes(), dependencies };
     host.infer(&request,Some(&host.host))
 }
 
@@ -249,7 +253,7 @@ fn the_registered_metadata_publishes_the_widget_step_contract_and_both_schemas_p
         let parsed: serde_json::Value = serde_json::from_str(schema).expect("the schema is JSON");
         assert_eq!(parsed["type"], "object");
     }
-    assert!(contract.artifact_binding.is_some_and(|binding| binding.field == "document" && !binding.required));
+    assert!(contract.artifact_binding.is_some_and(|binding| binding.field.is_empty() && binding.encoding == semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER && !binding.required));
     semio_plugin::register_artifact_inference_service(geometry_inference_service()).expect("the service registers without conflict");
     assert!(semio_plugin::artifact_inference_service("s.procedural.generation3d", "s.procedural.generation3d.inference").expect("registry reads").is_some());
 }
@@ -392,7 +396,7 @@ fn invalid_requests_and_budgets_are_refused_by_name() {
     assert!(minimum > 1);
     assert_eq!(refusal(&payload, minimum - 1).code, "generation3d.geometry.invalid-request");
     assert!(host.terminal_is_empty());
-    assert_eq!(refusal("{}", 10).code, "generation3d.geometry.invalid-request");
+    assert_eq!(refusal("{}", minimum).code, "artifact-inference.document-missing");
     assert_eq!(refusal("{\"snapshot\": 3}", 10).code, "generation3d.geometry.invalid-request");
     assert_eq!(refusal("not json", 10).code, "generation3d.geometry.invalid-request");
     let tight = WireArtifactInferenceBudget { allocation_bytes: 8, work_units: 10, recursion_depth: 1 };
@@ -429,5 +433,53 @@ fn a_selected_generation_overrides_the_slider_values_it_names() {
     assert_eq!(output(&plain, "ball"), output(&tall, "ball"));
     assert_ne!(output(&plain, "box"), output(&tall, "box"));
     assert_eq!(output(&tall, "view"), output(&tall, "box"));
+}
+fn refusal_cases(fixture: &serde_json::Value) -> Vec<(Vec<(String, Vec<u8>)>, String)> {
+    fixture["documentRefusals"]
+        .as_array()
+        .expect("document refusals")
+        .iter()
+        .map(|case| {
+            let pack = case["pack"].as_array().map(|bytes| bytes.iter().map(|byte| byte.as_u64().expect("octet") as u8).collect::<Vec<u8>>());
+            (pack.map(|pack| (semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), pack)).into_iter().collect(), case["code"].as_str().expect("code").to_string())
+        })
+        .collect()
+}
+
+fn bound_pack(width: f64) -> Vec<(String, Vec<u8>)> {
+    let snapshot = document(width, 1.5).into_inner();
+    let pack = <Generation3dSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot);
+    snapshot.retire_cold();
+    vec![(semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), pack)]
+}
+
+fn completed_bound(host: &GeometryHost, dependencies: &[(String, Vec<u8>)]) -> Vec<GeometryWidgetResult> {
+    let mut previous = None;
+    for _ in 0..100 {
+        let execution = call_bound(host, Call { payload: "{}", work_units: 1000, previous: previous.as_deref(), mode: WireArtifactInferenceCacheMode::Incremental }, dependencies).expect("the service answers a bound document");
+        if execution.complete { return typed(&execution).widgets; }
+        previous = execution.canonical_payload.clone();
+    }
+    panic!("the bound document never completed");
+}
+
+#[test]
+fn a_bound_document_evaluates_like_the_stated_snapshot_and_each_document_is_its_own_run() {
+    let host = GeometryHost::default();
+    for width in [2.0, 3.0] {
+        let (_, stated) = completed_document(&GeometryHost::default(), &request_text(document(width, 1.5), None), 1000);
+        assert_eq!(completed_bound(&host, &bound_pack(width)), typed(&stated).widgets, "{width}");
+    }
+}
+
+#[test]
+fn a_missing_or_undecodable_document_is_refused_by_name() {
+    let host = GeometryHost::default();
+    let units = host.caller.borrow().caller.as_ref().unwrap().source_parent().loan_admission_work_demand().unwrap().max(1000);
+    for (dependencies, code) in refusal_cases(&fixture()) {
+        let error = call_bound(&host, Call { payload: "{}", work_units: units, previous: None, mode: WireArtifactInferenceCacheMode::Incremental }, &dependencies).err().expect("the service refuses");
+        assert_eq!(error.code, code);
+    }
+    assert!(host.terminal_is_empty());
 }
 //#endregion 🧪️Refusals

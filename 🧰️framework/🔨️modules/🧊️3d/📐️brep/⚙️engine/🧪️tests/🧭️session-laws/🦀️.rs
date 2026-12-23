@@ -34,7 +34,7 @@ fn funded_arc_keeps_its_recipe_and_grants_across_the_registry_boundary() {
     }
     assert!(kernel.publish_analytic_geometry(&mut plan, handle.0.clone(), grant).unwrap().fits(grant));
     for fraction in fixture["sampleFractions"].as_array().unwrap() {
-        let point = kernel.curve_point_sync(&handle, start + fraction.as_f64().unwrap() * (end - start)).unwrap();
+        let point = kernel.curve_point_sync(&handle, start + fraction.as_f64().unwrap() * (end - start)).unwrap().0;
         let to_point = |p: [f64; 3]| parry3d::math::Point::new(p[0] as f32, p[1] as f32, p[2] as f32);
         let observed = parry3d::na::distance(&to_point(center), &to_point(point));
         assert!((f64::from(observed) - radius).abs() < 1e-6);

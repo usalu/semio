@@ -20,12 +20,13 @@ struct CanvasPointerWire {
     pub(crate) modifiers: SceneModifiers,
     cancelled: Option<bool>,
     sampled: bool,
+    ruler: Option<&'static str>,
 }
 
 impl CanvasPointerWire {
     pub(crate) fn new(inner: Rect, viewport: &Viewport, x: f32, y: f32) -> Self {
         let (world_x, world_y) = viewport.screen_to_world(x, y, inner);
-        Self { screen_x: x - inner.x, screen_y: y - inner.y, world_x, world_y, width: inner.w, height: inner.h, button: None, modifiers: SceneModifiers::default(), cancelled: None, sampled: false }
+        Self { screen_x: x - inner.x, screen_y: y - inner.y, world_x, world_y, width: inner.w, height: inner.h, button: None, modifiers: SceneModifiers::default(), cancelled: None, sampled: false, ruler: None }
     }
 
     pub(crate) fn button(mut self, button: i16, modifiers: SceneModifiers) -> Self {
@@ -47,7 +48,7 @@ impl CanvasPointerWire {
     }
 }
 
-const CANVAS_POINTER_WIRE_KEYS: &[&str] = &["surfaceId", "x", "y", "width", "height", "shift", "ctrl", "meta", "alt", "space", "extend", "worldX", "worldY", "button", "cancelled", "samples", "worldSamples", "pressure", "pressures", "pointerType", "pen", "touch"];
+const CANVAS_POINTER_WIRE_KEYS: &[&str] = &["surfaceId", "x", "y", "width", "height", "shift", "ctrl", "meta", "alt", "space", "extend", "worldX", "worldY", "button", "cancelled", "samples", "worldSamples", "pressure", "pressures", "pointerType", "pen", "touch", "ruler"];
 
 fn canvas_pointer_action_bytes(scene: &UiComponentSceneNode, action: &str) -> Result<usize, semio_ui_action::BoundedActionFault> {
     canvas_pointer_action_address_bytes(&scene.controller_id, &scene.surface_id, action)
@@ -84,6 +85,9 @@ fn write_canvas_pointer_action_address(batch: &mut semio_ui_action::BoundedActio
         builder.number(Some("worldY"), f64::from(wire.world_y))?;
         if let Some(button) = wire.button {
             builder.number(Some("button"), f64::from(button))?;
+        }
+        if let Some(ruler) = wire.ruler {
+            builder.string(Some("ruler"), ruler)?;
         }
         if let Some(cancelled) = wire.cancelled {
             builder.boolean(Some("cancelled"), cancelled)?;
@@ -587,7 +591,10 @@ pub fn canvas_pointer_button_into(
         return Ok(true);
     }
     let base = CanvasPointerWire::new(inner, &viewport, x, y);
-    let wire = if down { base.button(button, modifiers) } else { base.release(modifiers, false) };
+    let mut wire = if down { base.button(button, modifiers) } else { base.release(modifiers, false) };
+    if semio_renderer_wgpu_scene_state::canvas_shows_rulers(scene) {
+        wire.ruler = semio_renderer_wgpu_scene_state::canvas_ruler_at(f64::from(wire.screen_x), f64::from(wire.screen_y), 0.0, 0.0);
+    }
     let pointer_action = if down { "canvasPointerDown" } else { "canvasPointerUp" };
     let pointer_bytes = canvas_pointer_action_bytes(scene, pointer_action)?;
     let now_ms = semio_framework_job::default_now_ms().expect("Canvas input requires the installed monotonic host clock") as f64;

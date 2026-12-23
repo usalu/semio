@@ -1,8 +1,45 @@
 //! 📜️ Manifest of the remodeling editor: the app definition stitched from one definition per taxonomy node. See [`super`].
 
 use super::*;
+use semio_framework::manifest::ArgSchema;
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::params::{ParamControl, ParamGroup, PARAM_GROUPS};
 
 //#region 🔖️Manifest
+/// 🗂️ The settings group a parameter command changes.
+fn param_group(action: &str) -> &'static ParamGroup {
+    PARAM_GROUPS.iter().find(|group| group.action == action).expect("every parameter command has a settings group")
+}
+
+/// 🏷️ The command name of a settings group.
+fn param_group_label(action: &str) -> LocalizedLabel {
+    let group = param_group(action);
+    LocalizedLabel::native(group.command_en, group.command_de)
+}
+
+/// 🔘️ A switch that stays unset until someone flips it, so submitting the form never writes `false` by itself.
+fn optional_toggle(id: &str, label: LocalizedLabel) -> ActionArgDef {
+    let mut toggle = ActionArgDef::toggle(id, label);
+    toggle.nullable = true;
+    toggle
+}
+
+/// 🧾️ The form of a parameter command: every field starts empty and only a filled field changes its setting, so no
+/// form ever states a value the document does not hold.
+fn param_args(action: &str) -> Vec<ActionArgDef> {
+    param_group(action)
+        .fields
+        .iter()
+        .map(|field| {
+            let label = LocalizedLabel::native(field.en, field.de);
+            match field.control {
+                ParamControl::Number { min, max, step, integer } => ActionArgDef::with_schema(field.id, label, ArgSchema::number(Some(min), Some(max), Some(step), integer)),
+                ParamControl::Toggle => optional_toggle(field.id, label),
+                ParamControl::Choice(choices) => ActionArgDef::select(field.id, label, choices.iter().map(|choice| ActionArgOption::new(choice.id, LocalizedLabel::native(choice.en, choice.de))).collect()),
+            }
+        })
+        .collect()
+}
+
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
 /// Only the leaf action/utility declarations (which have no dedicated `_def` passthrough) are written
 /// out inline.
@@ -70,23 +107,23 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_destructive("removeStream")
             .command_args("removeStream", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required()])
             .mutation_command("setStreamSync", LocalizedLabel::native("Set Stream Sync", "Stream-Synchronisation festlegen"), "document")
-            .command_args("setStreamSync", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required(), ActionArgDef::number("syncOffsetMs", LocalizedLabel::native("Sync Offset (ms)", "Sync-Versatz (ms)")).default_value(&0)])
+            .command_args("setStreamSync", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required(), ActionArgDef::number("syncOffsetMs", LocalizedLabel::native("Sync Offset (ms)", "Sync-Versatz (ms)")).required()])
             .mutation_command("editCalibration", LocalizedLabel::native("Edit Calibration", "Kalibrierung bearbeiten"), "document")
             .command_args("editCalibration", vec![
                 ActionArgDef::text("cameraId", LocalizedLabel::native("Camera Id", "Kamera-Id")).required(),
                 ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")),
-                ActionArgDef::select("model", LocalizedLabel::native("Model", "Modell"), vec![ActionArgOption::new("pinhole", LocalizedLabel::native("Pinhole", "Lochkamera")), ActionArgOption::new("brownConrady", LocalizedLabel::native("Brown-Conrady", "Brown-Conrady")), ActionArgOption::new("fisheye", LocalizedLabel::native("Fisheye", "Fischauge"))]).default_value(&"pinhole"),
-                ActionArgDef::number("fx", LocalizedLabel::native("fx", "fx")).default_value(&1000),
-                ActionArgDef::number("fy", LocalizedLabel::native("fy", "fy")).default_value(&1000),
-                ActionArgDef::number("cx", LocalizedLabel::native("cx", "cx")).default_value(&0),
-                ActionArgDef::number("cy", LocalizedLabel::native("cy", "cy")).default_value(&0),
-                ActionArgDef::number("skew", LocalizedLabel::native("Skew", "Scherung")).default_value(&0),
-                ActionArgDef::number("k1", LocalizedLabel::native("k1", "k1")).default_value(&0),
-                ActionArgDef::number("k2", LocalizedLabel::native("k2", "k2")).default_value(&0),
-                ActionArgDef::number("k3", LocalizedLabel::native("k3", "k3")).default_value(&0),
-                ActionArgDef::number("p1", LocalizedLabel::native("p1 / k4 (fisheye)", "p1 / k4 (Fischauge)")).default_value(&0),
-                ActionArgDef::number("p2", LocalizedLabel::native("p2", "p2")).default_value(&0),
-                ActionArgDef::toggle("locked", LocalizedLabel::native("Locked", "Gesperrt")).default_value(&false),
+                ActionArgDef::select("model", LocalizedLabel::native("Model", "Modell"), vec![ActionArgOption::new("pinhole", LocalizedLabel::native("Pinhole", "Lochkamera")), ActionArgOption::new("brownConrady", LocalizedLabel::native("Brown-Conrady", "Brown-Conrady")), ActionArgOption::new("fisheye", LocalizedLabel::native("Fisheye", "Fischauge"))]),
+                ActionArgDef::number("fx", LocalizedLabel::native("fx", "fx")),
+                ActionArgDef::number("fy", LocalizedLabel::native("fy", "fy")),
+                ActionArgDef::number("cx", LocalizedLabel::native("cx", "cx")),
+                ActionArgDef::number("cy", LocalizedLabel::native("cy", "cy")),
+                ActionArgDef::number("skew", LocalizedLabel::native("Skew", "Scherung")),
+                ActionArgDef::number("k1", LocalizedLabel::native("k1", "k1")),
+                ActionArgDef::number("k2", LocalizedLabel::native("k2", "k2")),
+                ActionArgDef::number("k3", LocalizedLabel::native("k3", "k3")),
+                ActionArgDef::number("p1", LocalizedLabel::native("p1 / k4 (fisheye)", "p1 / k4 (Fischauge)")),
+                ActionArgDef::number("p2", LocalizedLabel::native("p2", "p2")),
+                optional_toggle("locked", LocalizedLabel::native("Locked", "Gesperrt")),
             ])
             .mutation_command("calibrateCameras", LocalizedLabel::native("Calibrate Cameras", "Kameras kalibrieren"), "document")
             .mutation_command("addGcp", LocalizedLabel::native("Add Ground Control Point", "Passpunkt hinzufügen"), "document")
@@ -107,77 +144,22 @@ pub fn create_remodeling_app() -> AppDefinition {
                 ActionArgDef::number("pixelX", LocalizedLabel::native("Pixel X", "Pixel X")).required(),
                 ActionArgDef::number("pixelY", LocalizedLabel::native("Pixel Y", "Pixel Y")).required(),
             ])
-            .mutation_command("setIngestParams", LocalizedLabel::native("Set Ingest Params", "Ingest-Parameter festlegen"), "settings")
-            .command_args("setIngestParams", vec![
-                ActionArgDef::number("frameSampleStride", LocalizedLabel::native("Frame Sample Stride", "Frame-Abtastschrittweite")).default_value(&5),
-                ActionArgDef::number("maxFrames", LocalizedLabel::native("Max Frames", "Max. Frames")).default_value(&200),
-                ActionArgDef::number("downscaleLongEdgePx", LocalizedLabel::native("Downscale Long Edge (px)", "Verkleinerung lange Kante (px)")).default_value(&1600),
-                ActionArgDef::slider("minSharpness", LocalizedLabel::native("Min Sharpness", "Min. Schärfe"), 0.0, 1.0).default_value(&0.3),
-            ])
-            .mutation_command("setFeatureParams", LocalizedLabel::native("Set Feature Params", "Feature-Parameter festlegen"), "settings")
-            .command_args("setFeatureParams", vec![
-                ActionArgDef::select("detector", LocalizedLabel::native("Detector", "Detektor"), vec![ActionArgOption::new("orb", LocalizedLabel::native("ORB", "ORB")), ActionArgOption::new("akaze", LocalizedLabel::native("AKAZE", "AKAZE")), ActionArgOption::new("harris", LocalizedLabel::native("Harris", "Harris"))]).default_value(&"orb"),
-                ActionArgDef::number("targetCount", LocalizedLabel::native("Target Count", "Ziel-Anzahl")).default_value(&4000),
-                ActionArgDef::number("octaves", LocalizedLabel::native("Octaves", "Oktaven")).default_value(&4),
-                ActionArgDef::slider("edgeThreshold", LocalizedLabel::native("Edge Threshold", "Kanten-Schwelle"), 1.0, 50.0).default_value(&10.0),
-            ])
-            .mutation_command("setMatchParams", LocalizedLabel::native("Set Match Params", "Match-Parameter festlegen"), "settings")
-            .command_args("setMatchParams", vec![
-                ActionArgDef::select("matcher", LocalizedLabel::native("Matcher", "Matcher"), vec![ActionArgOption::new("brute-force", LocalizedLabel::native("Brute Force", "Brute Force")), ActionArgOption::new("kd-tree", LocalizedLabel::native("KD-Tree", "KD-Baum"))]).default_value(&"brute-force"),
-                ActionArgDef::slider("ratioTest", LocalizedLabel::native("Ratio Test", "Verhältnistest"), 0.1, 1.0).default_value(&0.8),
-                ActionArgDef::toggle("crossCheck", LocalizedLabel::native("Cross Check", "Kreuzprüfung")).default_value(&true),
-                ActionArgDef::number("sequentialWindow", LocalizedLabel::native("Sequential Window", "Sequenzielles Fenster")).default_value(&8),
-                ActionArgDef::number("maxPairsPerFrame", LocalizedLabel::native("Max Pairs Per Frame", "Max. Paare pro Frame")).default_value(&16),
-                ActionArgDef::toggle("loopClosure", LocalizedLabel::native("Loop Closure", "Schleifenschluss")).default_value(&true),
-            ])
-            .mutation_command("setSfmParams", LocalizedLabel::native("Set SfM Params", "SfM-Parameter festlegen"), "settings")
-            .command_args("setSfmParams", vec![
-                ActionArgDef::number("ransacIterations", LocalizedLabel::native("RANSAC Iterations", "RANSAC-Iterationen")).default_value(&1000),
-                ActionArgDef::slider("ransacThresholdPx", LocalizedLabel::native("RANSAC Threshold (px)", "RANSAC-Schwelle (px)"), 0.1, 10.0).default_value(&2.0),
-                ActionArgDef::number("minTrackLength", LocalizedLabel::native("Min Track Length", "Min. Spurlänge")).default_value(&3),
-                ActionArgDef::number("baMaxIterations", LocalizedLabel::native("BA Max Iterations", "BA Max. Iterationen")).default_value(&50),
-                ActionArgDef::select("robustLoss", LocalizedLabel::native("Robust Loss", "Robuster Verlust"), vec![ActionArgOption::new("l2", LocalizedLabel::native("L2", "L2")), ActionArgOption::new("huber", LocalizedLabel::native("Huber", "Huber")), ActionArgOption::new("cauchy", LocalizedLabel::native("Cauchy", "Cauchy"))]).default_value(&"huber"),
-                ActionArgDef::slider("huberDeltaPx", LocalizedLabel::native("Huber Delta (px)", "Huber-Delta (px)"), 0.1, 10.0).default_value(&1.5),
-            ])
-            .mutation_command("setDenseParams", LocalizedLabel::native("Set Dense Params", "Dense-Parameter festlegen"), "settings")
-            .command_args("setDenseParams", vec![
-                ActionArgDef::select("resolution", LocalizedLabel::native("Resolution", "Auflösung"), vec![ActionArgOption::new("low", LocalizedLabel::native("Low", "Niedrig")), ActionArgOption::new("medium", LocalizedLabel::native("Medium", "Mittel")), ActionArgOption::new("high", LocalizedLabel::native("High", "Hoch"))]).default_value(&"medium"),
-                ActionArgDef::number("windowRadiusPx", LocalizedLabel::native("Window Radius (px)", "Fensterradius (px)")).default_value(&3),
-                ActionArgDef::number("minViewConsistency", LocalizedLabel::native("Min View Consistency", "Min. Ansichtskonsistenz")).default_value(&3),
-                ActionArgDef::slider("confidenceThreshold", LocalizedLabel::native("Confidence Threshold", "Konfidenzschwelle"), 0.0, 1.0).default_value(&0.5),
-                ActionArgDef::number("maxPoints", LocalizedLabel::native("Max Points", "Max. Punkte")).default_value(&500_000),
-            ])
-            .mutation_command("setMeshParams", LocalizedLabel::native("Set Mesh Params", "Mesh-Parameter festlegen"), "settings")
-            .command_args("setMeshParams", vec![
-                ActionArgDef::slider("tsdfVoxelSizeMm", LocalizedLabel::native("TSDF Voxel Size (mm)", "TSDF-Voxelgröße (mm)"), 1.0, 20.0).default_value(&5.0),
-                ActionArgDef::slider("tsdfTruncationMm", LocalizedLabel::native("TSDF Truncation (mm)", "TSDF-Trunkierung (mm)"), 2.0, 60.0).default_value(&20.0),
-                ActionArgDef::number("decimateTargetTriangles", LocalizedLabel::native("Decimate Target Triangles", "Ziel-Dreiecke (Dezimierung)")).default_value(&200_000),
-                ActionArgDef::number("smoothingIterations", LocalizedLabel::native("Smoothing Iterations", "Glättungs-Iterationen")).default_value(&2),
-                ActionArgDef::toggle("textureEnabled", LocalizedLabel::native("Texture Enabled", "Textur aktiviert")).default_value(&true),
-                ActionArgDef::select("textureSize", LocalizedLabel::native("Texture Size", "Texturgröße"), vec![ActionArgOption::new("1024", LocalizedLabel::native("1024", "1024")), ActionArgOption::new("2048", LocalizedLabel::native("2048", "2048")), ActionArgOption::new("4096", LocalizedLabel::native("4096", "4096"))]).default_value(&"2048"),
-                ActionArgDef::toggle("guaranteeWatertight", LocalizedLabel::native("Guarantee Watertight", "Wasserdichtheit garantieren")).default_value(&true),
-                ActionArgDef::number("holeFillMaxBoundaryVerts", LocalizedLabel::native("Hole Fill Max Boundary Verts", "Max. Randpunkte für Lochfüllung")).default_value(&512),
-                ActionArgDef::toggle("selfIntersectionCheck", LocalizedLabel::native("Self-Intersection Check", "Selbstüberschneidungsprüfung")).default_value(&false),
-            ])
-            .mutation_command("setMotionParams", LocalizedLabel::native("Set Motion Params", "Bewegungs-Parameter festlegen"), "settings")
-            .command_args("setMotionParams", vec![
-                ActionArgDef::toggle("enabled", LocalizedLabel::native("Enabled", "Aktiviert")).default_value(&false),
-                ActionArgDef::number("maxTracks", LocalizedLabel::native("Max Tracks", "Max. Spuren")).default_value(&64),
-                ActionArgDef::number("trackWindowPx", LocalizedLabel::native("Track Window (px)", "Spurfenster (px)")).default_value(&21),
-                ActionArgDef::slider("minTrackQuality", LocalizedLabel::native("Min Track Quality", "Min. Spurqualität"), 0.0, 1.0).default_value(&0.3),
-                ActionArgDef::number("minTrackLengthFrames", LocalizedLabel::native("Min Track Length (frames)", "Min. Spurlänge (Frames)")).default_value(&5),
-            ])
-            .mutation_command("setGeoParams", LocalizedLabel::native("Set Geo Params", "Geo-Parameter festlegen"), "settings")
-            .command_args("setGeoParams", vec![
-                ActionArgDef::toggle("enabled", LocalizedLabel::native("Enabled", "Aktiviert")).default_value(&false),
-                ActionArgDef::number("originLon", LocalizedLabel::native("Origin Longitude", "Ursprung Längengrad")).default_value(&0),
-                ActionArgDef::number("originLat", LocalizedLabel::native("Origin Latitude", "Ursprung Breitengrad")).default_value(&0),
-                ActionArgDef::number("originAlt", LocalizedLabel::native("Origin Altitude", "Ursprung Höhe")).default_value(&0),
-                ActionArgDef::slider("gsdM", LocalizedLabel::native("Ground Sample Distance (m)", "Bodenauflösung (m)"), 0.01, 1.0).default_value(&0.05),
-                ActionArgDef::slider("dsmCellM", LocalizedLabel::native("DSM Cell Size (m)", "DOM-Zellgröße (m)"), 0.01, 5.0).default_value(&0.1),
-                ActionArgDef::slider("dtmFilterRadiusM", LocalizedLabel::native("DTM Filter Radius (m)", "DGM-Filterradius (m)"), 0.1, 10.0).default_value(&2.0),
-                ActionArgDef::number("orthoMaxPx", LocalizedLabel::native("Ortho Max (px)", "Ortho Max. (px)")).default_value(&4096),
-            ])
+            .mutation_command("setIngestParams", param_group_label("setIngestParams"), "settings")
+            .command_args("setIngestParams", param_args("setIngestParams"))
+            .mutation_command("setFeatureParams", param_group_label("setFeatureParams"), "settings")
+            .command_args("setFeatureParams", param_args("setFeatureParams"))
+            .mutation_command("setMatchParams", param_group_label("setMatchParams"), "settings")
+            .command_args("setMatchParams", param_args("setMatchParams"))
+            .mutation_command("setSfmParams", param_group_label("setSfmParams"), "settings")
+            .command_args("setSfmParams", param_args("setSfmParams"))
+            .mutation_command("setDenseParams", param_group_label("setDenseParams"), "settings")
+            .command_args("setDenseParams", param_args("setDenseParams"))
+            .mutation_command("setMeshParams", param_group_label("setMeshParams"), "settings")
+            .command_args("setMeshParams", param_args("setMeshParams"))
+            .mutation_command("setMotionParams", param_group_label("setMotionParams"), "settings")
+            .command_args("setMotionParams", param_args("setMotionParams"))
+            .mutation_command("setGeoParams", param_group_label("setGeoParams"), "settings")
+            .command_args("setGeoParams", param_args("setGeoParams"))
             .mutation_command("resetPlaceholderMesh", LocalizedLabel::native("Reset Placeholder Mesh", "Platzhalter-Mesh zurücksetzen"), "document")
             .mutation_command("clearSparse", LocalizedLabel::native("Clear Sparse Cloud", "Dünne Punktwolke löschen"), "document")
             .action_destructive("clearSparse")
@@ -194,7 +176,17 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setLayerVisibility", LocalizedLabel::native("Set Layer Visibility", "Ebenensichtbarkeit festlegen"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setFrameCursor", LocalizedLabel::native("Set Frame Cursor", "Frame-Cursor festlegen"), ActionKind::View) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("playFrames", LocalizedLabel::native("Play or Pause Frames", "Bilder abspielen oder anhalten"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setReportTable", LocalizedLabel::native("Set Report Table", "Berichtstabelle festlegen"), ActionKind::View) })
+            .command(semio_plugin::CommandDefinition::new("importModel", LocalizedLabel::native("Import Model…", "Modell importieren…"), "transfer", "hard-drive", ActionKind::Shell))
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importModelFile", LocalizedLabel::native("Import Model File", "Modelldatei importieren"), ActionKind::Mutation) })
+            .command(semio_plugin::CommandDefinition::bounded_catalog("exportModel", LocalizedLabel::native("Export As…", "Exportieren als…"), "transfer", ActionKind::Shell))
+            .command_args("exportModel", vec![ActionArgDef::select(
+                "format",
+                LocalizedLabel::native("Format", "Format"),
+                semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::exchange_export_formats().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label, format.label))).collect(),
+            )
+            .default_value(&"glb")])
             .command(semio_plugin::CommandDefinition::bounded_catalog("exportQcReport", LocalizedLabel::native("Export QC Report", "QC-Bericht exportieren"), "transfer", ActionKind::Shell))
             .utility(UtilityDefinition { category: Some(UtilityCategory::Selection), ..UtilityDefinition::new("select", LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer-2") })
             .utility(UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new("sculpt", LocalizedLabel::native("Sculpt", "Formen"), "paintbrush") })
@@ -215,6 +207,9 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_interactive_job("importVideoDone", InteractiveJobClassification::Migrated)
             .action_interactive_job("importVideoBytesPayload", InteractiveJobClassification::Migrated)
             .action_interactive_job("importAbort", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importModel", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importModelFile", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportModel", InteractiveJobClassification::Migrated)
             .action_interactive_job("addStream", InteractiveJobClassification::Migrated)
             .action_interactive_job("removeStream", InteractiveJobClassification::Migrated)
             .action_interactive_job("setStreamSync", InteractiveJobClassification::Migrated)
@@ -243,12 +238,15 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_interactive_job("setLayerVisibility", InteractiveJobClassification::Migrated)
             .action_interactive_job("setFrameCursor", InteractiveJobClassification::Migrated)
             .action_interactive_job("setReportTable", InteractiveJobClassification::Migrated)
+            .action_interactive_job("playFrames", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportQcReport", InteractiveJobClassification::Migrated)
-            .action_destructive("exportQcReport")
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
             .io(remodeling_io())
             .action_describe("importFrames", LocalizedLabel::native("Opens the host's file picker for PNG or JPEG images and videos; every chosen file is imported as frames for the reconstruction.", "Öffnet die Dateiauswahl des Hosts für PNG- oder JPEG-Bilder und Videos; jede gewählte Datei wird als Einzelbilder für die Rekonstruktion importiert."))
             .action_describe("importFramePayload", LocalizedLabel::native("Adds one image (name and data-URL payload) as a frame; the first image of a batch starts a new image-sequence stream, later ones join it.", "Fügt ein Bild (Name und Data-URL-Inhalt) als Einzelbild hinzu; das erste Bild eines Stapels beginnt einen neuen Bildsequenz-Stream, weitere schließen sich an."))
+            .action_describe("importModel", LocalizedLabel::native("Opens the host's file picker for a 3D model or a remodeling document.", "Öffnet die Dateiauswahl des Hosts für ein 3D-Modell oder ein Remodeling-Dokument."))
+            .action_describe("importModelFile", LocalizedLabel::native("Makes the mesh or points of an opened or dropped model file the document's result, or loads a JSON or DSL document.", "Macht Netz oder Punkte einer geöffneten oder abgelegten Modelldatei zum Ergebnis des Dokuments, oder lädt ein JSON- oder DSL-Dokument."))
+            .action_describe("exportModel", LocalizedLabel::native("Downloads the document in the chosen format and names what that format cannot hold.", "Lädt das Dokument im gewählten Format herunter und nennt, was das Format nicht aufnehmen kann."))
             .action_describe("importVideo", LocalizedLabel::native("Opens the host's video picker; the chosen video is sampled into frames according to the ingest parameters (stride, frame limit, downscaling).", "Öffnet die Videoauswahl des Hosts; das gewählte Video wird gemäß den Ingest-Parametern (Schrittweite, Bildgrenze, Verkleinerung) in Einzelbilder zerlegt."))
             .action_describe("importVideoFramePayload", LocalizedLabel::native("Adds one sampled video frame (data URL) to the current video stream, skipping frames too blurry for the ingest sharpness threshold.", "Fügt dem aktuellen Video-Stream ein abgetastetes Videobild (Data-URL) hinzu und überspringt Bilder, die für die Schärfeschwelle des Ingests zu unscharf sind."))
             .action_describe("importAbort", LocalizedLabel::native("Reverts the import that is still streaming frames into the last stream, leaving no edit, no history row and no trace.", "Verwirft den Import, der noch Bilder in den letzten Stream streamt, ohne Bearbeitung, Verlaufszeile oder Spur."))
@@ -256,20 +254,20 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_describe("importVideoBytesPayload", LocalizedLabel::native("Imports a whole video file as bytes when the host cannot sample frames itself; the plugin decodes and samples it.", "Importiert eine ganze Videodatei als Bytes, wenn der Host keine Einzelbilder abtasten kann; das Plugin dekodiert und tastet sie selbst ab."))
             .action_describe("addStream", LocalizedLabel::native("Adds an empty media stream (image sequence or video) with the given name, optionally bound to a calibrated camera by id.", "Fügt einen leeren Medien-Stream (Bildsequenz oder Video) mit dem angegebenen Namen hinzu, optional an eine kalibrierte Kamera gebunden."))
             .action_describe("removeStream", LocalizedLabel::native("Removes one media stream by id together with all of its frames.", "Entfernt einen Medien-Stream anhand seiner Id samt aller seiner Einzelbilder."))
-            .action_describe("setStreamSync", LocalizedLabel::native("Sets the time offset in milliseconds that aligns one stream with the other streams.", "Legt den Zeitversatz in Millisekunden fest, der einen Stream mit den anderen Streams abgleicht."))
+            .action_describe("setStreamSync", LocalizedLabel::native("Sets one stream's time offset in milliseconds. You type the value; nothing measures it, and motion tracking follows each stream on its own.", "Legt den Zeitversatz eines Streams in Millisekunden fest. Den Wert geben Sie ein; nichts misst ihn, und die Bewegungsverfolgung betrachtet jeden Stream einzeln."))
             .action_describe("editCalibration", LocalizedLabel::native("Sets the intrinsics of one camera: model, focal lengths fx and fy, principal point cx and cy, skew, radial k1 to k3 and tangential p1 and p2 distortion, and whether it is locked.", "Legt die inneren Parameter einer Kamera fest: Modell, Brennweiten fx und fy, Hauptpunkt cx und cy, Scherung, radiale Verzeichnung k1 bis k3, tangentiale p1 und p2 und ob sie gesperrt ist."))
-            .action_describe("calibrateCameras", LocalizedLabel::native("Creates an initial calibration for every camera a stream is bound to that has none yet, estimated from the size of that stream's first frame.", "Erzeugt für jede an einen Stream gebundene Kamera ohne Kalibrierung eine Anfangskalibrierung, geschätzt aus der Größe des ersten Bildes dieses Streams."))
+            .action_describe("calibrateCameras", LocalizedLabel::native("Writes the focal length, principal point and distortion the last reconstruction measured into the cameras that are not locked. A camera without a measurement gets default intrinsics guessed from the size of its first frame, which the next reconstruction refines.", "Schreibt Brennweite, Hauptpunkt und Verzeichnung, die die letzte Rekonstruktion gemessen hat, in die nicht gesperrten Kameras. Eine Kamera ohne Messung erhält aus der Größe ihres ersten Bildes geschätzte Standard-Intrinsik, die die nächste Rekonstruktion verfeinert."))
             .action_describe("addGcp", LocalizedLabel::native("Adds a ground control point with a name and known world coordinates X, Y and Z for georeferencing the reconstruction.", "Fügt einen Passpunkt mit Namen und bekannten Weltkoordinaten X, Y und Z zur Georeferenzierung der Rekonstruktion hinzu."))
             .action_describe("removeGcp", LocalizedLabel::native("Removes one ground control point by id from the reconstruction.", "Entfernt einen Passpunkt anhand seiner Id aus der Rekonstruktion."))
             .action_describe("placeGcpObservation", LocalizedLabel::native("Marks where a ground control point appears in one frame of a stream, at pixel x and y.", "Markiert, wo ein Passpunkt in einem Einzelbild eines Streams erscheint, an Pixel x und y."))
-            .action_describe("setIngestParams", LocalizedLabel::native("Sets how frames are ingested: sampling stride, maximum frame count, downscaling of the long edge in pixels and the minimum sharpness a frame needs.", "Legt fest, wie Einzelbilder aufgenommen werden: Abtastschrittweite, maximale Bildanzahl, Verkleinerung der langen Kante in Pixeln und die nötige Mindestschärfe."))
+            .action_describe("setIngestParams", LocalizedLabel::native("Changes only the filled fields. Sets how frames are ingested: sampling stride, maximum frame count, downscaling of the long edge in pixels and the minimum sharpness a frame needs.", "Ändert nur die ausgefüllten Felder. Legt fest, wie Einzelbilder aufgenommen werden: Abtastschrittweite, maximale Bildanzahl, Verkleinerung der langen Kante in Pixeln und die nötige Mindestschärfe."))
             .action_describe("setFeatureParams", LocalizedLabel::native("Sets the feature detection parameters: detector, target feature count, octaves and edge threshold.", "Legt die Parameter der Merkmalserkennung fest: Detektor, angestrebte Merkmalsanzahl, Oktaven und Kantenschwelle."))
-            .action_describe("setMatchParams", LocalizedLabel::native("Sets the feature matching parameters: matcher, ratio test, cross check, sequential window, maximum pairs per frame and loop closure.", "Legt die Parameter der Merkmalszuordnung fest: Zuordner, Verhältnistest, Kreuzprüfung, sequenzielles Fenster, maximale Paare pro Bild und Schleifenschluss."))
+            .action_describe("setMatchParams", LocalizedLabel::native("Sets the feature matching parameters: ratio test, cross check, sequential window, maximum pairs per frame and loop closure.", "Legt die Parameter der Merkmalszuordnung fest: Verhältnistest, Kreuzprüfung, sequenzielles Fenster, maximale Paare pro Bild und Schleifenschluss."))
             .action_describe("setSfmParams", LocalizedLabel::native("Sets the structure-from-motion parameters: RANSAC iterations and threshold, minimum track length, bundle adjustment iterations and the robust loss with its Huber delta.", "Legt die Structure-from-Motion-Parameter fest: RANSAC-Iterationen und -Schwelle, minimale Spurlänge, Iterationen der Bündelausgleichung und die robuste Verlustfunktion mit Huber-Delta."))
             .action_describe("setDenseParams", LocalizedLabel::native("Sets the dense reconstruction parameters: resolution, window radius, minimum view consistency, confidence threshold and maximum point count.", "Legt die Parameter der dichten Rekonstruktion fest: Auflösung, Fensterradius, minimale Ansichtskonsistenz, Konfidenzschwelle und maximale Punktanzahl."))
             .action_describe("setMeshParams", LocalizedLabel::native("Sets the meshing parameters: TSDF voxel size and truncation, target triangle count, smoothing, texturing and texture size, watertightness, hole filling and self-intersection check.", "Legt die Vernetzungsparameter fest: TSDF-Voxelgröße und -Abschneidung, angestrebte Dreieckszahl, Glättung, Texturierung und Texturgröße, Wasserdichtheit, Lochfüllung und Selbstschnittprüfung."))
             .action_describe("setMotionParams", LocalizedLabel::native("Sets the motion tracking parameters: whether tracking runs, maximum tracks, window size, minimum track quality and minimum track length in frames.", "Legt die Parameter der Bewegungsverfolgung fest: ob verfolgt wird, maximale Spuren, Fenstergröße, minimale Spurqualität und minimale Spurlänge in Bildern."))
-            .action_describe("setGeoParams", LocalizedLabel::native("Sets the georeferencing parameters: whether geo products are made, origin longitude, latitude and altitude, ground sample distance, DSM cell size, DTM filter radius and orthophoto size.", "Legt die Georeferenzierungsparameter fest: ob Geoprodukte entstehen, Ursprungslänge, -breite und -höhe, Bodenauflösung, DSM-Zellgröße, DTM-Filterradius und Orthofotogröße."))
+            .action_describe("setGeoParams", LocalizedLabel::native("Sets the georeferencing parameters: whether geo products are made and the DSM cell size.", "Legt die Georeferenzierungsparameter fest: ob Geoprodukte entstehen und die DOM-Zellgröße."))
             .action_describe("resetPlaceholderMesh", LocalizedLabel::native("Replaces the reconstructed mesh with the built-in placeholder mesh; the previous mesh result is discarded.", "Ersetzt das rekonstruierte Netz durch das eingebaute Platzhalternetz; das bisherige Netzergebnis wird verworfen."))
             .action_describe("clearSparse", LocalizedLabel::native("Discards the sparse point cloud of the reconstruction.", "Verwirft die dünne Punktwolke der Rekonstruktion."))
             .action_describe("clearDense", LocalizedLabel::native("Discards the dense point cloud of the reconstruction.", "Verwirft die dichte Punktwolke der Rekonstruktion."))

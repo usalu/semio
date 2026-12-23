@@ -2,6 +2,8 @@
 //! config's `report_table` selects.
 
 use crate::editor::remodeling::modes::analyze::windows::report::config::RemodelingReportWindowConfig;
+use crate::editor::remodeling::transient::RemodelingTransient;
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::is_metric;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -73,8 +75,9 @@ fn optional_number(value: Option<f32>) -> Value {
 }
 
 /// 📊️ The `(columns_json, rows_json)` pair for one dataset name; any unknown name falls back to the
-/// frame list.
-fn report_table_json(scene: &RemodelingSnapshot, table: &str) -> (String, String) {
+/// frame list, which marks the frame the time cursor is on. Speeds are metres per second only for a metric
+/// reconstruction.
+fn report_table_json(scene: &RemodelingSnapshot, table: &str, cursor: &RemodelingTransient, labels: &RemodelingLabels) -> (String, String) {
     let (columns, rows): (Vec<Value>, Vec<Value>) = match table {
         "cameras" => (
             vec![column("id", "Id"), column("model", "Model"), column("fx", "fx"), column("fy", "fy"), column("rms", "RMS (px)")],
@@ -88,13 +91,13 @@ fn report_table_json(scene: &RemodelingSnapshot, table: &str) -> (String, String
                 .collect(),
         ),
         "tracks" => (
-            vec![column("id", "Id"), column("length", "Length"), column("class", "Class"), column("speed", "Mean Speed (m/s)")],
+            vec![column("id", "Id"), column("length", "Length"), column("class", "Class"), column("speed", &format!("{} ({})", labels.mean_speed.as_str(), if is_metric(scene) { labels.speed_metres } else { labels.speed_units }.as_str()))],
             scene
                 .results
                 .tracks
                 .iter()
                 .map(|track| {
-                    row([("id", Value::from(track.id.as_str())), ("length", Value::from(u64::from(track.length))), ("class", Value::from(format!("{:?}", track.class))), ("speed", Value::from(f64::from(track.mean_speed_m_s)))])
+                    row([("id", Value::from(track.id.as_str())), ("length", Value::from(u64::from(track.length))), ("class", Value::from(format!("{:?}", track.class))), ("speed", Value::from(f64::from(track.mean_speed)))])
                 })
                 .collect(),
         ),
@@ -119,18 +122,20 @@ fn report_table_json(scene: &RemodelingSnapshot, table: &str) -> (String, String
             vec![column("check", "Check"), column("value", "Value")],
             scene.results.qc.as_ref().map_or_else(Vec::new, |qc| {
                 let mut rows = vec![row([("check", Value::from("reprojectionRmsPx")), ("value", Value::from(qc.reprojection_rms_px))]), row([("check", Value::from("registeredFrameRatio")), ("value", Value::from(f64::from(qc.registered_frame_ratio)))])];
-                rows.extend(qc.warnings.iter().map(|warning| row([("check", Value::from("warning")), ("value", Value::from(warning.as_str()))])));
+                rows.extend(qc.watertight.as_ref().and_then(|watertight| watertight.filled_area_share).map(|share| row([("check", Value::from("filledAreaShare")), ("value", Value::from(f64::from(share)))])));
+                rows.extend(qc.warnings.iter().map(|code| row([("check", Value::from("warning")), ("value", Value::from(labels.qc_warning(code)))])));
                 rows
             }),
         ),
         _ => (
-            vec![column("streamId", "Stream"), column("index", "Index"), column("timestampMs", "Timestamp (ms)"), column("assetId", "Asset")],
+            vec![column("streamId", "Stream"), column("index", "Index"), column("timestampMs", "Timestamp (ms)"), column("assetId", "Asset"), column("current", labels.current_frame.as_str())],
             scene
                 .streams
                 .iter()
                 .flat_map(|stream| {
                     stream.frames.iter().map(move |frame| {
-                        row([("streamId", Value::from(stream.id.as_str())), ("index", Value::from(u64::from(frame.index))), ("timestampMs", Value::from(frame.timestamp_ms)), ("assetId", Value::from(frame.asset_id.as_str()))])
+                        let current = cursor.stream_id.as_deref() == Some(stream.id.as_str()) && cursor.frame_index == frame.index;
+                        row([("streamId", Value::from(stream.id.as_str())), ("index", Value::from(u64::from(frame.index))), ("timestampMs", Value::from(frame.timestamp_ms)), ("assetId", Value::from(frame.asset_id.as_str())), ("current", Value::from(if current { "●" } else { "" }))])
                     })
                 })
                 .collect(),
@@ -139,8 +144,8 @@ fn report_table_json(scene: &RemodelingSnapshot, table: &str) -> (String, String
     (semio_framework_pack_json::to_string(&semio_framework_pack_json::array(columns)), semio_framework_pack_json::to_string(&semio_framework_pack_json::array(rows)))
 }
 
-pub fn render(scene: &RemodelingSnapshot, config: &RemodelingReportWindowConfig, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    let (columns_json, rows_json) = report_table_json(scene, &config.report_table);
+pub fn render(scene: &RemodelingSnapshot, config: &RemodelingReportWindowConfig, cursor: &RemodelingTransient, labels: &RemodelingLabels, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+    let (columns_json, rows_json) = report_table_json(scene, &config.report_table, cursor, labels);
     semio_plugin::scene_surface(REMODELING_PLAY_SURFACE_REPORT, ContractSurfaceKind::Table, &TableScene::base(columns_json, rows_json), semio_plugin::surface_name(locale, "Report", "Bericht"), None)
 }
 //#endregion 🔖️Scene

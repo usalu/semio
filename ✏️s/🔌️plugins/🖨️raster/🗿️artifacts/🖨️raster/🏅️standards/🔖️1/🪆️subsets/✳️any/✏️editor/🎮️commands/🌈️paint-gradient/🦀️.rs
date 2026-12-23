@@ -22,6 +22,8 @@ pub struct PaintGradient {
     pub end_x: f64,
     pub end_y: f64,
     pub dither: bool,
+    /// 🖊️ The host's ephemeral press id; this session's only, never stored in the edit.
+    pub press: Option<String>,
 }
 
 /// 🧱️ The leaf of one drag under the session `config`, clipped to `clip`; the failed law as its notice code.

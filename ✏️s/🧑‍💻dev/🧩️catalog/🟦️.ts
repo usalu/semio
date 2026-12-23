@@ -15,7 +15,7 @@ export function composeSpecificOsCatalogV1(baseUrl: string, control: PluginCatal
     version: 1,
     targets: targets.map(row => ({ pluginId: row.pluginId, wasmOut: row.wasmOut, role: row.role, capabilities: row.capabilities, ...(row.role === "extension" ? { extends: row.extends } : {}), contributes: row.contributes, consumes: row.consumes, dependsOn: row.dependsOn, activationEvents: row.activationEvents, moduleUrl: new URL(row.role === "extension" ? extensionModuleUrl(row.pluginId) : pluginModuleUrl(row.pluginId), baseUrl).href })),
     hosts: PLUGIN_HOST_CONFIGS.filter(row=>installed.has(row.pluginId)).map(row => ({ pluginId: row.pluginId, landingAppId: row.landingAppId, hostAppId: row.hostAppId })),
-    playgrounds: PLAYGROUND_BUILD_TARGETS.filter(row => installed.has(row.pluginId)).map(row => ({ variant: row.variant, pluginId: row.pluginId, aliases: row.aliases, ...(row.app === undefined ? {} : { app: row.app }) })),
+    playgrounds: PLAYGROUND_BUILD_TARGETS.filter(row => installed.has(row.pluginId)).map(row => ({ variant: row.variant, pluginId: row.pluginId, ...("guests" in row ? { guests: row.guests } : {}), aliases: row.aliases, ...(row.app === undefined ? {} : { app: row.app }) })),
   }, control);
   return { rows, catalog: pluginCatalogV1(rows) };
 }

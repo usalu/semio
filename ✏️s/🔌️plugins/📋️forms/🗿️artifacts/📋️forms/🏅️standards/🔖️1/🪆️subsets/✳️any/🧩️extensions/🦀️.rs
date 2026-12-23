@@ -33,9 +33,9 @@ pub fn render_payload(question: &FormQuestion, values: &Object, controller_id: &
 
 
 
-/// 🗂️ Schema-owned provider metadata for every contributed question kind.
+/// 🗂️ Schema-owned provider metadata for every contributed question kind; `🧬️schema/🔣️contribution.json` and `📓️contributing.md` define it.
 #[derive(Clone, Debug, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct QuestionKindContribution {
     pub app_id: String,
     pub question_kind: String,
@@ -62,28 +62,84 @@ fn ui_value_map<const N: usize>(mut entries: [(&str, UiValue); N]) -> UiAssembly
 }
 pub const FORMS_QUESTION_KIND_TOPIC: &str = "forms.questionKind";
 
-/// 🎯️ A resolved question-kind contribution's routing fields, sourced from the open `forms.questionKind`
-/// topic shape.
-struct QuestionKindRoute {
-    app_id: String,
-    params_body_key: String,
-    preview_body_key: String,
+/// 🚨️ Why a contribution is not offered as authored.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuestionKindProblemCode {
+    Invalid,
+    Reserved,
+    Duplicate,
 }
 
-fn question_kind_route_from_topic(topic_contribution: &semio_plugin::TopicContribution, kind: &str) -> Option<QuestionKindRoute> {
-    if topic_contribution.topic != FORMS_QUESTION_KIND_TOPIC {
-        return None;
+impl QuestionKindProblemCode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Invalid => "invalid",
+            Self::Reserved => "reserved",
+            Self::Duplicate => "duplicate",
+        }
     }
-    let payload = topic_contribution.decode::<QuestionKindContribution>().ok()?;
-    (payload.question_kind == kind).then_some(QuestionKindRoute { app_id: payload.app_id, params_body_key: payload.params_body_key, preview_body_key: payload.preview_body_key })
 }
 
-/// 🗂️ Reads the open `TopicContribution` (`"forms.questionKind"` topic) shape per entry.
-fn find_question_kind_contribution<'a>(contributions: &'a [ProgramContributionEntry], kind: &str) -> Option<(&'a str, QuestionKindRoute)> {
-    contributions.iter().find_map(|entry| {
-        let route = entry.topic_contribution.as_ref().and_then(|topic_contribution| question_kind_route_from_topic(topic_contribution, kind))?;
-        Some((entry.plugin_id.as_str(), route))
-    })
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QuestionKindProblem {
+    pub code: QuestionKindProblemCode,
+    pub plugin_id: String,
+    pub question_kind: Option<String>,
+    pub winner: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct RegisteredQuestionKind {
+    pub plugin_id: String,
+    pub contribution: QuestionKindContribution,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct QuestionKindRegistry {
+    pub kinds: Vec<RegisteredQuestionKind>,
+    pub problems: Vec<QuestionKindProblem>,
+}
+
+impl QuestionKindRegistry {
+    pub fn find(&self, kind: &str) -> Option<&RegisteredQuestionKind> {
+        self.kinds.iter().find(|row| row.contribution.question_kind == kind)
+    }
+}
+
+fn decode_contribution(topic_contribution: &semio_plugin::TopicContribution) -> Option<QuestionKindContribution> {
+    let contribution = topic_contribution.decode::<QuestionKindContribution>().ok()?;
+    let label = &contribution.label;
+    let filled = [&contribution.app_id, &contribution.question_kind, &contribution.icon_id, &contribution.params_body_key, &contribution.preview_body_key].iter().all(|text| !text.is_empty());
+    let labelled = [semio_ui_locale::Terminology::Native, semio_ui_locale::Terminology::Reuse].iter().all(|terminology| [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De].iter().all(|locale| !label.resolve(*terminology, *locale).is_empty()));
+    let defaulted = contribution.default_value_json.as_deref().is_none_or(|source| matches!(semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject), Ok(Value::Object(_))));
+    (filled && labelled && defaulted).then_some(contribution)
+}
+
+/// 🗂️ Every usable contributed kind and every refused contribution, independent of the order the host pushed them in: the lowest plugin id owns a kind.
+pub fn question_kind_registry(contributions: &[ProgramContributionEntry]) -> QuestionKindRegistry {
+    let mut ordered: Vec<_> = contributions.iter().filter_map(|entry| entry.topic_contribution.as_ref().filter(|topic| topic.topic == FORMS_QUESTION_KIND_TOPIC).map(|topic| (entry.plugin_id.as_str(), topic))).collect();
+    ordered.sort_by_key(|(plugin_id, _)| *plugin_id);
+    let mut registry = QuestionKindRegistry::default();
+    for (position, (plugin_id, topic)) in ordered.iter().enumerate() {
+        if ordered[..position].iter().any(|(earlier, seen)| earlier == plugin_id && seen.payload == topic.payload) {
+            continue;
+        }
+        let problem = |code, question_kind: Option<String>, winner: Option<String>| QuestionKindProblem { code, plugin_id: plugin_id.to_string(), question_kind, winner };
+        let Some(contribution) = decode_contribution(topic) else {
+            let kind = topic.payload.get("questionKind").and_then(semio_framework_value::DslValue::as_str).filter(|kind| !kind.is_empty()).map(str::to_owned);
+            registry.problems.push(problem(QuestionKindProblemCode::Invalid, kind, None));
+            continue;
+        };
+        let kind = contribution.question_kind.clone();
+        if !crate::playbook::is_extension_block_kind(&kind) {
+            registry.problems.push(problem(QuestionKindProblemCode::Reserved, Some(kind), None));
+        } else if let Some(winner) = registry.find(&kind).map(|row| row.plugin_id.clone()) {
+            registry.problems.push(problem(QuestionKindProblemCode::Duplicate, Some(kind), Some(winner)));
+        } else {
+            registry.kinds.push(RegisteredQuestionKind { plugin_id: plugin_id.to_string(), contribution });
+        }
+    }
+    registry
 }
 
 /// 🧩️ Renders a contributed (extension) question kind as a pair of external slots (params editor +
@@ -92,10 +148,15 @@ fn find_question_kind_contribution<'a>(contributions: &'a [ProgramContributionEn
 pub fn render_extension_question(question: &FormQuestion, values: &Object, contributions: &[ProgramContributionEntry], controller_id: &str, surface: ExtensionSurface<'_>, interactive: bool, unavailable_label: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     use semio_ui_contract::{self as ui, Buildable, HasBase, HasChildren};
     let key = format!("{}.extension", question.id);
-    let Some((plugin_id, route)) = find_question_kind_contribution(contributions, &question.kind) else {
+    let registry = question_kind_registry(contributions);
+    let Some(RegisteredQuestionKind { plugin_id, contribution: route }) = registry.find(&question.kind) else {
         return ui_admit(ui_admit(ui::text(ui_label(format!("{}: {}", unavailable_label, question.kind))?).try_id(&key))?.try_build());
     };
-    let payload = render_payload(question, values, controller_id, surface, interactive).to_string();
+    let mut authored = question.clone();
+    if authored.params.is_none() {
+        authored.params = route.default_value_json.as_deref().and_then(|source| semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).map(|value| crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl(&value));
+    }
+    let payload = render_payload(&authored, values, controller_id, surface, interactive).to_string();
     let mut column = ui_admit(ui::column().try_id(&key))?;
     for body_key in [&route.params_body_key, &route.preview_body_key] {
         let props = ui_value_map([("bodyKey", ui_value_text(body_key)?), ("paramsJsonChunks", ui_admit(ui::UiValue::try_text_chunks(&payload, 65_536))?)])?;

@@ -14,7 +14,7 @@ async fn collects_headings_and_counts_across_masters_layouts_slides_and_notes() 
     let snapshot = SemioPresentationSnapshot {
         schema: STDIO_SEMIOPRESENTATION_DOCUMENT_SCHEMA.into(),
         masters: vec![SlideMaster { id: "m1".into(), shapes: vec![SlideShape::TextBox { frame: frame(), blocks: vec![DocBlock::Heading { level: 1, style_id: None, runs: vec![DocRun::plain("Title Master")] }] }] }],
-        layouts: vec![SlideLayout { id: "l1".into(), master_id: "m1".into(), shapes: vec![SlideShape::Placeholder { frame: frame(), kind: PlaceholderKind::Title }] }],
+        layouts: vec![SlideLayout { id: "l1".into(), master_id: "m1".into(), shapes: vec![SlideShape::Placeholder { frame: frame(), kind: PlaceholderKind::Title, blocks: Vec::new() }] }],
         slides: vec![Slide {
             id: "s1".into(),
             layout_id: Some("l1".into()),

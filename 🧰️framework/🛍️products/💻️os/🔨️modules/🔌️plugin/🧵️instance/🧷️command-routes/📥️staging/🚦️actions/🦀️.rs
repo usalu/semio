@@ -281,7 +281,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")).into());
         };
         if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await}
-        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
+        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
             semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
             semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
             semio_framework::kernel::ImportArguments::NotAnImport => (),
@@ -388,7 +388,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
         if source.assembled.is_none() {
-            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
+            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
                 semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
                 semio_framework::kernel::ImportArguments::NotAnImport => (),
@@ -417,11 +417,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// refuses its absence there; the gateway admits an omission only behind a passed MCP `expectedRevision` (the
     /// document-level stale-write guard), and its prepare→invoke pair refuses a document that moved in between.
     async fn fill_agent_revisions(&mut self, address: &semio_framework::manifest::ActionAddress, arguments: &mut BTreeMap<String, DslValue>) -> Result<(), Fault> {
-        let declared = match address.window_kind_id.as_str() {
-            "*" => self.tools.registry.get(&address.action_id).map(|action| action.args.clone()),
-            kind => self.tools.registry.window_action(kind, &address.action_id).await.map(|action| action.args.clone()),
-        }
-        .unwrap_or_default();
+        let declared = self.tools.registry.addressed_action(&address.window_kind_id, &address.action_id).await.map(|action| action.args.clone()).unwrap_or_default();
         let omitted: Vec<_> = declared.into_iter().filter(|arg| !arguments.contains_key(&arg.id)).collect();
         for arg in omitted.iter() {
             let semio_framework::manifest::ArgSchema::String { format: Some(format), .. } = &arg.schema else { continue };
@@ -495,8 +491,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if reserved_kind.is_none() && !self.tools.registry.has_mode(&address.mode_id).await {
             return Err((plugin_sdk_fault(format!("unknown action mode owner {}", address.mode_id))).into());
         }
-        if address.window_kind_id != "*" && reserved_kind.is_none() && self.tools.registry.window_action(&address.window_kind_id, &address.action_id).await.is_none() {
-            return Err((plugin_sdk_fault(format!("window kind {} does not own action {}", address.window_kind_id, address.action_id))).into());
+        if reserved_kind.is_none() && !matches!(address.action_id.as_str(), "copy" | "cut" | "paste") && self.tools.registry.addressed_action(&address.window_kind_id, &address.action_id).await.is_none() {
+            return Err(self.tools.registry.address_fault(&address.window_kind_id, &address.action_id).into());
         }
         let context = meta.view_state.as_deref().ok_or_else(|| plugin_sdk_fault("addressed action requires the caller's explicit language and terminology context"))?;
         semio_plugin_reactor_app::admit_addressed_action_view(context, &invocation.address)?;

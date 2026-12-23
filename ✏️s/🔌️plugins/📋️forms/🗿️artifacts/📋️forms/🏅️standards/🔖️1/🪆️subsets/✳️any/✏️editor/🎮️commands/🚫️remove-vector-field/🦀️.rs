@@ -1,6 +1,7 @@
 //! 📐️ 📐️ Forms play app commands command — `remove-vector-field`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::mutations::update_block_operations;
 use crate::{op::FormMutation, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -24,8 +25,10 @@ pub struct RemoveVectorField {
 }
 
 pub fn handle(payload: &RemoveVectorField, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
+    let location = crate::schema::locate_question(doc.snapshot, &payload.question_id).ok_or_else(|| forms_fault("forms.vector.missing"))?;
+    if !location.question.fields.iter().flatten().any(|entry| entry.key == payload.field_key) { return Err(forms_fault("forms.vector.missing")); }
     match remove_vector_field(doc.snapshot, &payload.question_id, &payload.field_key) {
         Some(operations) => Ok(Emit::mutations(operations)),
-        None => Ok(Emit::default()),
+        None => Err(forms_fault("forms.vector.missing")),
     }
 }

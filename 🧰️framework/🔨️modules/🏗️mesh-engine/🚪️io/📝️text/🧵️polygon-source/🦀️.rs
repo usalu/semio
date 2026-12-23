@@ -61,7 +61,7 @@ fn mesh_source_decode_admission(control:&semio_framework_value_native_owned::nat
 #[derive(semio_framework_value_derive::RetireOwned)]
 #[value(send_only)]
 pub struct PolygonSourcePreparation {
-    parser:Option<json::JsonParseCursor>,projection:Option<json::JsonValueProjection>,decoding:Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>,stage:u8,
+    pub(super) parser:Option<json::JsonParseCursor>,pub(super) projection:Option<json::JsonValueProjection>,decoding:Option<semio_framework_value_native_owned::native_decoding::NativeDecodeContinuation>,pub(super) stage:u8,
     raw:Option<pack::value::DslValue>,vertices:SourceRows<pack::value::DslValue>,faces:SourceRows<pack::value::DslValue>,
     surface: SourceRows<pack::value::DslValue>,
     surface_seen: HistoryFoldIndex<(u8, u32), ()>,
@@ -69,7 +69,7 @@ pub struct PolygonSourcePreparation {
     attributes:SourceRows<(String,pack::value::DslValue)>,materials:SourceRows<(String,pack::value::DslValue)>,textures:SourceRows<(String,pack::value::DslValue)>,
     source:PolygonMeshSource,face:Vec<u32>,indices:SourceRows<pack::value::DslValue>,seen:Vec<u32>,corners:usize,
     current:Option<(String,pack::value::DslValue)>,attribute:Option<(String,MeshAttribute)>,texture:Option<(String,MeshTexture)>,
-    garbage:Vec<pack::value::DslValue>,index_backing:Option<Vec<pack::value::DslValue>>,retirement:Option<Box<dyn pack::value::ErasedSnapshotRetirement>>,name:Option<String>,index:usize,field:usize,texture_bytes:usize,
+    garbage:Vec<pack::value::DslValue>,index_backing:Option<Vec<pack::value::DslValue>>,pub(super) retirement:Option<Box<dyn pack::value::ErasedSnapshotRetirement>>,name:Option<String>,index:usize,field:usize,texture_bytes:usize,
 }
 impl PolygonSourcePreparation {
     /// 🌱️ Starts without reading or cloning source text.

@@ -3,4 +3,14 @@ package semio.app.forms.forms;
 message FormsConfig {
   // @state config Host contribution projection.
   string contributions_json = 1;
+  // @state config Summary of the file waiting to be imported.
+  string import_preview = 2;
+  // @state config Read content of the file waiting to be imported.
+  string import_document = 3;
+  // @state config Screen the read-only viewer shows.
+  uint32 viewer_screen = 4;
+  // @state config Part of that screen.
+  uint32 viewer_page = 5;
+  // @state config Text the document tree is filtered by.
+  string outline_search = 6;
 }

@@ -14,6 +14,7 @@
           "--use-webgpu-adapter=swiftshader",
           "--ignore-gpu-blocklist"
         ],
+        "scriptHeapMegabytes": 1024,
         "executables": [
           "chromium",
           "chromium-headless-shell"

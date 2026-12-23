@@ -51,8 +51,10 @@ message Wfc2dRestrictSlot {
 }
 
 message Wfc2dSetSlotPins {
-  string layout = 1;
-  string pins = 2;
+  repeated string slots = 1;
+  repeated string tiles = 2;
+  string pins = 3;
+  string layout = 4;
 }
 
 message Wfc2dContent {
@@ -69,9 +71,11 @@ message Wfc2dReplaceContent {
 }
 
 message Wfc2dSetSlotRestrictions {
-  string layout = 1;
-  string tile_sets = 2;
-  string slots = 3;
+  repeated string slots = 1;
+  repeated string tiles = 2;
+  string tile_sets = 3;
+  string restrictions = 4;
+  string layout = 5;
 }
 
 message Wfc2dCreateTile {

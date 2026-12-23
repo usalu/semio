@@ -218,3 +218,9 @@ async fn a_removed_maximum_handle_is_not_reused_by_the_next_record() {
     let second = layer_records(&again).into_iter().find(|(_, name)| name == "SECOND").unwrap().0;
     assert!(second > first, "the removed record's handle {first:#x} is not reused (got {second:#x})");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DwgAc1024Editor>>(create_dwg_ac1024_editor).await;
+}

@@ -2,6 +2,9 @@
 
 use semio_s_artifact_layout_layout_mutations_content::change_data_fields::ChangeDataFields;
 use crate::config::{LayoutConfigMutation, LayoutConfig};
+use crate::faults::{at_least, number, positive, LINK_IN_USE, LINK_UNKNOWN};
+use semio_s_artifact_layout_layout_mutations_content::delete_link::DeleteLink;
+use std::collections::HashSet;
 use semio_s_artifact_layout_layout_mutations_content::change_print_target::ChangePrintTarget;
 use semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout;
 use semio_s_artifact_layout_layout_mutations_frames::update_grid::UpdateGrid;
@@ -131,22 +134,57 @@ fn detail_mutation(document: &LayoutSnapshot, field: &str, value: &str) -> Optio
     None
 }
 
+/// 🔗️ The ids of the links a page frame or a shared parent frame still shows.
+pub fn used_links(document: &LayoutSnapshot) -> HashSet<&str> {
+    document.pages.iter().flat_map(|page| &page.frames).chain(document.parent_pages.iter().flat_map(|page| &page.frames)).filter_map(|frame| frame.link_id()).collect()
+}
+
+/// 🗑️ Deletes one unused link (`link.<id>.delete`) or all of them (`deleteUnusedLinks`); `None` for any other field.
+fn link_deletion(document: &LayoutSnapshot, field: &str) -> Option<Result<Vec<LayoutMutation>, Fault>> {
+    let delete = |id: &str| LayoutMutation::DeleteLink(DeleteLink { id: id.into() });
+    if field == "deleteUnusedLinks" {
+        let used = used_links(document);
+        return Some(Ok(document.links.iter().filter(|link| !used.contains(link.id.as_str())).map(|link| delete(&link.id)).collect()));
+    }
+    let id = field.strip_prefix("link.")?.strip_suffix(".delete")?;
+    Some(if document.links.iter().all(|link| link.id != id) {
+        Err(LINK_UNKNOWN.fault())
+    } else if used_links(document).contains(id) {
+        Err(LINK_IN_USE.fault())
+    } else {
+        Ok(vec![delete(id)])
+    })
+}
+
+/// 🛂️ Refuses text a numeric style or parent-page field cannot hold; a character style inherits from an empty one.
+fn check_value(document: &LayoutSnapshot, field: &str, value: &str) -> Result<(), Fault> {
+    let Some((id, key)) = split_field(field) else { return Ok(()) };
+    let character = document.character_styles.iter().any(|style| style.id == id);
+    let paragraph = document.paragraph_styles.iter().any(|style| style.id == id);
+    let parent = document.parent_pages.iter().any(|page| page.id == id);
+    if !(character || paragraph || parent) || (character && value.trim().is_empty()) {
+        return Ok(());
+    }
+    match key {
+        "fontSize" | "width" | "height" => positive(value).map(drop),
+        "fontWeight" => at_least(value, 0.0).map(drop),
+        "leading" | "tracking" | "colorAlpha" => number(value).map(drop),
+        _ => Ok(()),
+    }
+}
+
 pub fn handle(payload: &PatchDocument, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     if payload.field.starts_with("story.") && payload.field.contains(".content.chunk.") { return structure::guarded_text(doc.snapshot, &payload.field, &payload.value) }
     if (payload.field.starts_with("data.") && (payload.field.contains(".value.chunk.") || payload.field.contains(".value.bytes.") || payload.field.contains(".at."))) || payload.field.starts_with("clearDataFields.at.") { return data_fields::guarded(doc.snapshot, &payload.field, &payload.value).map(|mutation| Emit::mutations(vec![mutation])) }
+    if let Some(mutations) = link_deletion(doc.snapshot, &payload.field) { return mutations.map(Emit::mutations) }
+    check_value(doc.snapshot, &payload.field, &payload.value)?;
     let grid = &doc.snapshot.grid;
     let mutation = match payload.field.as_str() {
         "name" => LayoutMutation::RenameLayout(RenameLayout { new_name: payload.value.clone() }),
         "printTarget" => LayoutMutation::ChangePrintTarget(ChangePrintTarget { new_print_target: present(&payload.value) }),
 
-        "baselineGrid" => match payload.value.parse::<f64>() {
-            Ok(baseline_grid) => LayoutMutation::UpdateGrid(UpdateGrid { baseline_grid, baseline_offset: grid.baseline_offset, snap_to_baseline: grid.snap_to_baseline }),
-            Err(_) => return Ok(Emit::default()),
-        },
-        "baselineOffset" => match payload.value.parse::<f64>() {
-            Ok(baseline_offset) => LayoutMutation::UpdateGrid(UpdateGrid { baseline_grid: grid.baseline_grid, baseline_offset, snap_to_baseline: grid.snap_to_baseline }),
-            Err(_) => return Ok(Emit::default()),
-        },
+        "baselineGrid" => LayoutMutation::UpdateGrid(UpdateGrid { baseline_grid: at_least(&payload.value, 0.0)?, baseline_offset: grid.baseline_offset, snap_to_baseline: grid.snap_to_baseline }),
+        "baselineOffset" => LayoutMutation::UpdateGrid(UpdateGrid { baseline_grid: grid.baseline_grid, baseline_offset: number(&payload.value)?, snap_to_baseline: grid.snap_to_baseline }),
         "snapToBaseline" => LayoutMutation::UpdateGrid(UpdateGrid { baseline_grid: grid.baseline_grid, baseline_offset: grid.baseline_offset, snap_to_baseline: flag(&payload.value) }),
         _ => match detail_mutation(doc.snapshot, &payload.field, &payload.value) {
             Some(mutation) => mutation,

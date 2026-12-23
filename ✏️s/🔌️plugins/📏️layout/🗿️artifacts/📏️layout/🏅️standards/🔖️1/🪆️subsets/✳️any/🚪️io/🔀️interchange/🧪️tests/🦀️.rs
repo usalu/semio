@@ -29,6 +29,8 @@ mod json_export;
 fn draft(plan:&LayoutImportSourcePlan)->&LayoutSnapshot{match plan{LayoutImportSourcePlan::Document{document,..}=>document,LayoutImportSourcePlan::External{..}=>panic!("mapped document source plan required")}}
 fn pending(plan:&LayoutImportSourcePlan)->&[PendingDrawingSource]{match plan{LayoutImportSourcePlan::Document{drawing_sources,..}=>drawing_sources,LayoutImportSourcePlan::External{..}=>panic!("mapped drawing source plan required")}}
 #[path = "🔮️oracle/🦀️.rs"] mod oracle;
+#[path = "../📥️publish/🧪️tests/🦀️.rs"]
+mod publish;
 fn fixtures() -> serde_json::Value { serde_json::from_str(fixture_text!("../../🔀️interchange/🧪️fixtures/🔣️.json")).unwrap() }
 fn document(name: &str) -> LayoutSnapshot {
     let mut doc = empty_layout_snapshot();

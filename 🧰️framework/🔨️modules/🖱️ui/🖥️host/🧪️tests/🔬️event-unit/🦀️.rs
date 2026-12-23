@@ -60,8 +60,8 @@ fn browser_key_events_carry_the_auto_repeat_bit() {
         }
     };
     let held = EventModifiers { shift: true, ..Default::default() };
-    assert_eq!(decode_browser_host_event(&event(BROWSER_EVENT_KEY_DOWN, 1 | 16), canvas, listener), Ok(BrowserHostEvent::Dispatch(DispatchEvent::KeyDown { key: "a".into(), modifiers: held, repeat: true })));
-    assert_eq!(decode_browser_host_event(&event(BROWSER_EVENT_KEY_DOWN, 1), canvas, listener), Ok(BrowserHostEvent::Dispatch(DispatchEvent::KeyDown { key: "a".into(), modifiers: held, repeat: false })));
+    assert_eq!(decode_browser_host_event(&event(BROWSER_EVENT_KEY_DOWN, 1 | 16), canvas, listener), Ok(BrowserHostEvent::Dispatch(DispatchEvent::KeyDown { key: "a".into(), modifiers: held, repeat: true, physical: None })));
+    assert_eq!(decode_browser_host_event(&event(BROWSER_EVENT_KEY_DOWN, 1), canvas, listener), Ok(BrowserHostEvent::Dispatch(DispatchEvent::KeyDown { key: "a".into(), modifiers: held, repeat: false, physical: None })));
     assert_eq!(decode_browser_host_event(&event(BROWSER_EVENT_KEY_UP, 1 | 16), canvas, listener), Ok(BrowserHostEvent::Dispatch(DispatchEvent::KeyUp { key: "a".into(), modifiers: held })));
 }
 
@@ -247,7 +247,7 @@ fn chord_keys_follow_the_shared_layout_rows() {
         let flag = |name: &str| event[name].as_bool().unwrap_or(false);
         let (key, code) = (event["key"].as_str().unwrap(), event["code"].as_str().unwrap());
         for unmodified in [row["unmodified"].as_str(), None] {
-            assert_eq!(chord_key_v1(key, unmodified, code, flag("metaKey"), flag("altKey")), row["chordKey"].as_str().unwrap(), "{row}");
+            assert_eq!(chord_key_v1(key, unmodified, code, flag("metaKey"), flag("ctrlKey"), flag("altKey")), row["chordKey"].as_str().unwrap(), "{row}");
         }
     }
 }

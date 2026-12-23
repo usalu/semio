@@ -45,6 +45,16 @@ pub struct EventModifiers {
     pub meta: bool,
 }
 
+/// 🔢️ The digit or bracket a physical key (W3C `KeyboardEvent.code`) stands for in a chord, whatever the layout types on it.
+// 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
+pub fn chord_physical_v1(code: &str) -> Option<char> {
+    match code {
+        "BracketLeft" => Some('['),
+        "BracketRight" => Some(']'),
+        _ => code.strip_prefix("Digit").filter(|digit| digit.len() == 1).and_then(|digit| digit.chars().next()).filter(char::is_ascii_digit),
+    }
+}
+
 /// 🈶️ IME composition lifecycle — ported from `events.rs::ImeEvent` verbatim.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ImeEvent {
@@ -88,8 +98,8 @@ pub enum DispatchEvent {
     PointerUp { pointer: PointerInfo, x: f32, y: f32, button: PointerButton, modifiers: EventModifiers },
     PointerMove { pointer: PointerInfo, x: f32, y: f32, modifiers: EventModifiers },
     Scroll { x: f32, y: f32, delta_x: f32, delta_y: f32, modifiers: EventModifiers },
-    /// ⌨️ `repeat` is the OS auto-repeat of a held key (DOM `KeyboardEvent.repeat`, winit `KeyEvent::repeat`).
-    KeyDown { key: String, modifiers: EventModifiers, repeat: bool },
+    /// ⌨️ `repeat` is the OS auto-repeat of a held key (DOM `KeyboardEvent.repeat`, winit `KeyEvent::repeat`); `physical` is [`chord_physical_v1`] of the pressed key.
+    KeyDown { key: String, modifiers: EventModifiers, repeat: bool, physical: Option<char> },
     KeyUp { key: String, modifiers: EventModifiers },
     TextInput { text: String },
     Paste { text: String },

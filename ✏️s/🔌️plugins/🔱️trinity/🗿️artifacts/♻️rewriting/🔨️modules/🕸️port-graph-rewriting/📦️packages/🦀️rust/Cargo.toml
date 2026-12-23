@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-trinity-port-graph-rewriting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Budgeted, deterministic rewriting of port graphs with two-sided rules"
+
+[package.metadata.semio]
+role = "library"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-graph-manifest = { workspace = true }
+semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+
+[[test]]
+name = "port-graph-rewriting"
+path = "../../🧪️tests/🦀️.rs"
+
+[[bench]]
+name = "port-graph-rewriting"
+path = "../../⏱️bench/🦀️.rs"
+harness = false

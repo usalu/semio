@@ -1,0 +1,40 @@
+[package]
+workspace = "../../.."
+name = "semio-s-plugin-block-hubs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Block kinds projected to and from the semio drawing, mesh, table, graph and kit hubs"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+mesh = ["dep:semio-framework-async", "dep:semio-framework-io-base64", "dep:semio-plugin", "dep:semio-s-artifact-stdio-gltf-model", "dep:semio-s-artifact-stdio-semio-mesh", "dep:semio-s-artifact-stdio-semio-mesh-export", "dep:semio-s-artifact-stdio-semio-mesh-import"]
+
+[dependencies]
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework = { path = "../../../../../../🧰️framework/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-pack = { path = "../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-s-plugin-block = { path = "../../../📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-base = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-drawing = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-graph = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-kit = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧰️kit/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-table = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-value-model = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-async = { path = "../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust", optional = true }
+semio-framework-io-base64 = { path = "../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", optional = true }
+semio-plugin = { path = "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", optional = true }
+semio-s-artifact-stdio-gltf-model = { path = "../../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust", optional = true }
+semio-s-artifact-stdio-semio-mesh = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/📦️packages/🦀️rust", optional = true }
+semio-s-artifact-stdio-semio-mesh-export = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust", default-features = false, optional = true }
+semio-s-artifact-stdio-semio-mesh-import = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust", default-features = false, optional = true }

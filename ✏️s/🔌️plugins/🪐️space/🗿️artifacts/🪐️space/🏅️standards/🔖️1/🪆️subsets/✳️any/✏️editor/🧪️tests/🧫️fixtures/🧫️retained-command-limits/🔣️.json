@@ -95,6 +95,12 @@
       "lanes": [
         "HostOnly"
       ]
+    },
+    {
+      "toolId": "exportDocument",
+      "lanes": [
+        "HostOnly"
+      ]
     }
   ],
   "routes": [
@@ -181,6 +187,12 @@
       "execution": "bounded",
       "status": "Migrated",
       "feature": "open the invite dialog, publishing nothing"
+    },
+    {
+      "id": "exportDocument",
+      "execution": "bounded",
+      "status": "Migrated",
+      "feature": "download the artifact index as JSON, text or ZIP, publishing nothing"
     }
   ],
   "oracle": {

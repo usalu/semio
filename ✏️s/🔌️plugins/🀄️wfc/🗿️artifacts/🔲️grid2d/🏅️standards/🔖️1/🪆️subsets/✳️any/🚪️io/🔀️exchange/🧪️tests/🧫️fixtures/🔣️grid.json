@@ -1,0 +1,33 @@
+{
+  "grid": {
+    "schema": "s.wfc.grid2d",
+    "seed": 7,
+    "solver": { "heuristic": "weighted-entropy", "restart": { "kind": "never" }, "maxAttempts": 1 },
+    "width": 3,
+    "height": 1,
+    "cellWidth": 1,
+    "cellHeight": 1,
+    "periodicX": false,
+    "periodicY": false,
+    "tiles": [
+      { "id": "checker", "weight": 1, "media": { "kind": "bitmap", "width": 2, "height": 2, "palette": [{ "r": 0, "g": 0, "b": 255, "a": 255 }, { "r": 0, "g": 255, "b": 0, "a": 255 }], "pixels": "AAEBAA==" } },
+      { "id": "red", "weight": 1, "media": { "kind": "vector", "paths": [{ "segments": [{ "kind": "moveTo", "to": { "x": 0, "y": 0 } }, { "kind": "lineTo", "to": { "x": 1, "y": 0 } }, { "kind": "lineTo", "to": { "x": 1, "y": 1 } }, { "kind": "lineTo", "to": { "x": 0, "y": 1 } }, { "kind": "close" }], "fill": { "r": 255, "g": 0, "b": 0, "a": 255 }, "strokeWidth": 0 }] } }
+    ],
+    "rules": [{ "id": "r", "tileAId": "red", "tileBId": "checker", "direction": "RIGHT", "allowed": true }],
+    "pinned": [{ "x": 0, "y": 0, "tileId": "red" }],
+    "masked": []
+  },
+  "assignments": [{ "x": 1, "y": 0, "tileId": "checker" }],
+  "expected": {
+    "width": 1056,
+    "height": 373,
+    "shapes": 8,
+    "notices": ["export.wfc.unsolved", "export.wfc.problem"],
+    "pixels": [
+      { "x": 186, "y": 186, "rgba": [255, 0, 0, 255] },
+      { "x": 442, "y": 101, "rgba": [0, 0, 255, 255] },
+      { "x": 612, "y": 101, "rgba": [0, 255, 0, 255] },
+      { "x": 612, "y": 271, "rgba": [0, 0, 255, 255] }
+    ]
+  }
+}

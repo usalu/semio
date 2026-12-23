@@ -17,7 +17,7 @@ export interface NativeStoragePortV1{
  measure?(backing:NativeStorageBackingV1,request:Readonly<{mode:"reserve"|"commit"|"recheck"|"quote"|"reclaim";requestBytes:number}>,control:ResourceLeaseControl):Promise<void>;
  check?(control:ResourceLeaseControl):void;
 }
-export type NativeStorageObservationPortV1=Pick<NativeStoragePortV1,"withOperation"|"observe"|"recheck">&Readonly<{check(control:ResourceLeaseControl):void}>;
+export type NativeStorageObservationPortV1=Pick<NativeStoragePortV1,"withJournal"|"withOperation"|"observe"|"recheck">&Readonly<{check(control:ResourceLeaseControl):void}>;
 /** 📚️ Returns detached current journal DATA, never an allocation or a writer continuation. */
 export type NativeStorageJournalObservationV1=Readonly<{version:1;backing:NativeStorageBackingV1;state:NativeStorageStateV1;journalSha256:string;journalBytes:number}>;
 /** 🧱️ The directory, lease root, byte bounds and caller control one fixed native platform image is opened with. */

@@ -26,7 +26,8 @@ use semio_s_artifact_bim_model_wall_geometry::standards::v1::subsets::any::io::e
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::{opt_text, rf, unset, Ifc, V};
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::{document, house, quantity, rows, string, tags};
-use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::{export_ifc2x3, model_to_part21, ModelIntoIfc2x3, inferred_to_part21};
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::{export_ifc2x3, model_to_part21, inferred_to_part21};
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::serializer::ModelIntoIfc2x3;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec;
 use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::io::export::ifc::brep;
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls;
@@ -45,7 +46,8 @@ fn walk(value: &Part21Value, visit: &mut impl FnMut(u64)) {
 
 #[test]
 fn bcf_selections_resolve_to_authored_products_in_both_ifc_dialects() {
-    use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{export_bcf, read_document};
+    use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::export_bcf;
+    use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::read_document;
     use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IssuePriority, IssueStatus};
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Issue;
     let mut model = house();

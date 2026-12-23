@@ -73,7 +73,9 @@ impl FlowHostGhostWidgets for FlowHost {
         let before = self.host_snapshot.widgets.len();
         let touching: Vec<String> = self.host_snapshot.synapses.iter().filter(|s| s.from == widget_id || s.to == widget_id).map(|s| s.id.clone()).collect();
         let had_layout = self.host_snapshot.layout.contains_key(widget_id);
-        self.host_snapshot.widgets.retain(|w| widget_id_for(w) != widget_id);
+        let (removed, kept): (Vec<Widget>, Vec<Widget>) = std::mem::take(&mut self.host_snapshot.widgets).into_iter().partition(|w| widget_id_for(w) == widget_id);
+        self.host_snapshot.widgets = kept;
+        removed.into_iter().for_each(Widget::retire_cold);
         if self.host_snapshot.widgets.len() == before {
             return Err(FlowCoreError::UnknownWidget(widget_id.to_string()));
         }

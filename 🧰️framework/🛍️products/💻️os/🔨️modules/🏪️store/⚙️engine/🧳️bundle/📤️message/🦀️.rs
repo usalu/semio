@@ -1,4 +1,6 @@
 //! 📤️ The original staged edit prepares causal bytes before its atomic Store publication.
+//!
+//! A causal payload is always the operation's `OpBinary::encode_op` bytes, the encoding persisted history and every receiver decode.
 use super::*;
 
 fn prepared_message_turn<R>(receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,
@@ -6,8 +8,7 @@ fn prepared_message_turn<R>(receiving:&mut semio_framework_value_native_owned::n
     run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R,
 ) -> Result<Option<R>,ValueError> {
     if demand.capacity_bytes!=0 { return receiving.with_allocated_effect(demand,step_work(demand),|_,effect|run(effect)); }
-    let grant=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes,
-        maximum_capacity_bytes:0,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth,..caller};
+    let grant=semio_framework_value::RetainedCloneGrant{maximum_capacity_bytes:0,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth,..caller};
     receiving.with_effect(grant,step_work(demand),|_,effect|run(effect))
 }
 
@@ -27,7 +28,7 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
    let observed=stage.observed_source.map(|key|store.log.envelope.vcs.edits.get_key(key).and_then(|edit|edit.mutation_meta.last()).and_then(|meta|meta.mutation_id.as_ref()).map(|id|id.0.as_str()).ok_or_else(||VcsError::InverseRefused(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"observed original operation changed before message preparation")))).transpose()?;
    let mut spent=RetainedCloneProgress::default();
    let mut remaining=grant.retained_grant();
-   for _ in 0..64 {
+   while remaining.maximum_items != 0 {
        if owner.ready() { break; }
        let next=(|| -> Result<Option<RetainedCloneProgress>,ValueError> {
            let demand=owner.next_message_demand(body)?;
@@ -58,7 +59,7 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
   if let Some(key)=next{let edit=store.log.envelope.vcs.edits.get_key(key).expect("original observed census retains its ledger key");let actor=publication.authority.as_ref().expect("original observed census retains its author").actor();stage.observed_source=Some(key);if edit.actor.as_deref().is_some_and(|author|author!=actor){if edit.mutation_meta.last().and_then(|meta|meta.mutation_id.as_ref()).is_none(){return Err(VcsError::InverseRefused(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"observed original edit lacks its canonical last mutation identity")))}stage.observed_complete=true;}}
   else{stage.observed_source=None;stage.observed_complete=true;}
   RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}
- }else{let Some((owner,receipt))=admit(&mut stage.edit,wire,grant.retained_grant()).map_err(refusal)?else{return Ok(Some(ArtifactStoreOneItemAdvance::Blocked))};stage.message_owner=Some(owner);receipt};
+ }else{let causal=semio_os_store_one_item_publication::lifted_prepared_operation_wire::ArtifactOperationWire{source:semio_os_store_one_item_publication::lifted_prepared_operation_wire::encoded_operation_source::<M>,..wire};let Some((owner,receipt))=admit(&mut stage.edit,causal,grant.retained_grant()).map_err(refusal)?else{return Ok(Some(ArtifactStoreOneItemAdvance::Blocked))};stage.message_owner=Some(owner);receipt};
  Ok(Some(if progress==Default::default(){ArtifactStoreOneItemAdvance::Blocked}else{ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),progress)}))
 }
 

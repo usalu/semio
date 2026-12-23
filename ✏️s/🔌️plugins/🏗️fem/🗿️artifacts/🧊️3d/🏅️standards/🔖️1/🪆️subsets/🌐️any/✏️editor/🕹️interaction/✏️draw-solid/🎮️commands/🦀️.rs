@@ -1,10 +1,11 @@
 //! 🎮️ Window-authorized drawing actions shared by the shell input and retained reducer.
 
-use super::{DIALOG, UTILITY, transient::{DraftMutation, DraftOwner, DraftWindow, SetDraft}};
+use super::{DIALOG, UTILITY, transient::{DraftMutation, DraftOwner, DraftWindow, SetFootprintDraft}};
 use super::super::{Fem3dMutation, Fem3dSnapshot};
 use semio_framework_dsl_record_derive::DslRecord;
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation, UiDirtyScope, ViewModel, WindowTransientMutation, WindowTransientSnapshot};
+use semio_framework::kernel::UiDirtyScope;
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation, ViewModel, WindowTransientMutation, WindowTransientSnapshot};
 
 #[derive(Clone, Debug, PartialEq, DslRecord, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "world-pointer-down")]
@@ -35,6 +36,7 @@ pub struct FinishDrawnSolid {
 pub struct SetSolidDraftPlane {
     pub field: String,
     pub value: String,
+    pub pane: Option<String>,
 }
 
 pub(crate) enum Edit<'a> {
@@ -58,7 +60,8 @@ pub(crate) fn addressed_window<'a>(edit: &Edit<'_>, view: Option<&'a ViewModel>)
     }
     let (window, kind) = super::super::focus_entity::addressed_window(view)?;
     let pane = match edit {
-        Edit::Point(_) | Edit::Plane(_) => None,
+        Edit::Point(_) => None,
+        Edit::Plane(edit) => edit.pane.as_deref(),
         Edit::Cancel(edit) => edit.pane.as_deref(),
         Edit::Ring(edit) => edit.pane.as_deref(),
         Edit::Solid(edit) => edit.pane.as_deref(),
@@ -103,7 +106,7 @@ pub(crate) fn reduce(edit: Edit<'_>, view: Option<&ViewModel>, captured: Option<
     if before == &next && effects.is_empty() {
         return Ok(Reduction { emit: Emit { ui_scope: UiDirtyScope::None, ..Default::default() }, transient: Vec::new() });
     }
-    let mutation = WindowTransientMutation::of::<DraftOwner>(window, DraftMutation::SetDraft(SetDraft { window: next }));
+    let mutation = WindowTransientMutation::of::<DraftOwner>(window, DraftMutation::SetFootprintDraft(SetFootprintDraft { window: next }));
     let ui_scope = UiDirtyScope::Partial {
         window_bodies: vec![super::super::window_model::FEM3D_BODY_MODEL.into()],
         panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false,

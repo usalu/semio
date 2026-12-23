@@ -38,7 +38,9 @@ pub(crate) const MAX_BITMAP_PINS: usize = 65_536;
 pub(crate) const MAX_BITMAP_OUTPUT_BYTES: usize = 4 << 20;
 /// 📝️ How many base64 characters one encode step appends — well under one payload page, so a step
 /// never needs a page it cannot admit.
-pub(crate) const BITMAP_ENCODE_CHUNK: usize = 1_024;
+pub(crate) const BITMAP_ENCODE_CHUNK: usize = 8_192;
+/// 📏️ The most bytes one entropy value and its separator take.
+pub(crate) const ENTROPY_ENTRY_BYTES: usize = 32;
 /// 🏎️ The headless adapter is a BATCH driver, not an interactive one: a single fuel unit per session
 /// step turns one small collapse into tens of thousands of session round trips (a 6 × 4 output took
 /// over a minute that way, measured). A large fuel budget per step keeps every step bounded while

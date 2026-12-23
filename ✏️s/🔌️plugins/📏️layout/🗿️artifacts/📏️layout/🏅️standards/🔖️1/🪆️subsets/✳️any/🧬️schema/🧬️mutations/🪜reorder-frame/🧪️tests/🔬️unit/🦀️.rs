@@ -12,7 +12,7 @@ fn reorder_frame_brings_a_frame_forward_and_inverse_sends_it_back() {
     let pos = base.pages[0].frames.iter().position(|frame| frame.id() == "frame-1").unwrap();
     base.pages[0].frames.insert(pos, extra);
     let ids: Vec<String> = base.pages[0].frames.iter().map(|frame| frame.id().to_string()).collect();
-    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-2".into(), forward: true });
+    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-2".into(), to_index: pos + 1 });
     let next = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("forward");
     let next_ids: Vec<String> = next.pages[0].frames.iter().map(|frame| frame.id().to_string()).collect();
     assert_eq!(next_ids[pos], "frame-1");
@@ -29,14 +29,8 @@ fn reorder_frame_brings_a_frame_forward_and_inverse_sends_it_back() {
 #[test]
 fn a_rect_brought_to_the_front_paints_after_the_image() {
     let mut base = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    for _ in 0..8 {
-        let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-1".into(), forward: true });
-        let outcome = mutation.diff(&base);
-        if outcome.diff().pages.is_none() {
-            break;
-        }
-        base = protocol::apply_diff_cold(outcome.diff(), &base).expect("forward");
-    }
+    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-1".into(), to_index: base.pages[0].frames.len() - 1 });
+    base = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("front");
     assert_eq!(base.pages[0].frames.last().unwrap().id(), "frame-1");
     let mut engine = semio_s_artifact_layout_layout_engine::scene::layout_engine_and_views::LayoutEngine::new();
     let list = semio_s_artifact_layout_layout_engine::scene::layout_engine_and_views::build_display_list_for_page(&mut engine, &base, &base.pages[0], "", &[], None, false);
@@ -47,11 +41,17 @@ fn a_rect_brought_to_the_front_paints_after_the_image() {
 }
 
 #[test]
-fn reorder_frame_refuses_the_front_of_the_stack() {
+fn reorder_frame_ignores_the_held_position_and_refuses_past_the_end() {
     let base = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    let front = base.pages[0].frames.last().unwrap().id().to_string();
-    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: front, forward: true });
-    assert!(mutation.diff(&base).diff().pages.is_none());
+    let count = base.pages[0].frames.len();
+    let front = base.pages[0].frames[count - 1].id().to_string();
+    for (to_index, code) in [(count - 1, "mutation.no-op"), (count, "mutation.target-missing")] {
+        let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: front.clone(), to_index });
+        let outcome = mutation.diff(&base);
+        assert_eq!(outcome.messages()[0].code.0, code);
+        assert!(outcome.diff().pages.is_none());
+        assert!(mutation.inverse(&base).expect("refusal").is_empty());
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -62,6 +62,6 @@ async fn reorder_frame_of_a_middle_row_inverse_diffs_sum_to_negative_diff() {
     *id = "frame-0".into();
     base.pages[0].frames.insert(0, extra);
     assert!(base.pages[0].frames.len() >= 3, "the moved frame must have neighbours on both sides");
-    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-1".into(), forward: true });
+    let mutation = LayoutMutation::ReorderFrame(ReorderFrame { page_id: "page-1".into(), frame_id: "frame-1".into(), to_index: 2 });
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
 }

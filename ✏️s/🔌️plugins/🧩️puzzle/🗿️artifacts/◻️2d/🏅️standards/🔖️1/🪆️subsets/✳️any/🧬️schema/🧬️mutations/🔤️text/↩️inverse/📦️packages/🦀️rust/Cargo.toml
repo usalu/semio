@@ -16,6 +16,9 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-plugin-puzzle-hub-conversions = { path = "../../../../../../../../../../../../🔨️modules/🔀️hub-conversions/📦️packages/🦀️rust" }
+semio-s-artifact-block-2d-model = { path = "../../../../../../../../../../../../../🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-plugin-block = { path = "../../../../../../../../../../../../../🧱️block/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 machine = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }
@@ -73,6 +76,8 @@ semio-s-artifact-stdio-pdf = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-plugin-puzzle-board-scene = { workspace = true }
@@ -84,6 +89,9 @@ serde_json = { workspace = true }
 semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+lopdf = { version = "0.44", default-features = false }
+roxmltree = "0.20"
+png = "0.18"
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 acadrust = { version = "0.5.5", default-features = false }

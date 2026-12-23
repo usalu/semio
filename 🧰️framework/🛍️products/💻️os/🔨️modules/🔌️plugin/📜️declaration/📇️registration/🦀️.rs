@@ -48,6 +48,7 @@ pub struct ArtifactRegistrationPlan {
     pub formats: Vec<semio_os_kernel::io::FormatDescriptor>,
     pub subset_validators: Vec<&'static SubsetValidatorEntry>,
     pub composers: Vec<&'static ComposerEntry>,
+    io_entries: Vec<&'static semio_os_kernel::io::io_mechanism::IoEntry>,
     languages: Vec<semio_framework_dsl::LanguageSpec>,
     document_codecs: Vec<store::os_store::serialization::ArtifactCodec>,
     document_bindings: Vec<semio_os_kernel::io::ArtifactCodecBinding>,
@@ -81,6 +82,7 @@ impl ArtifactRegistrationPlan {
             formats: Vec::new(),
             subset_validators: Vec::new(),
             composers: Vec::new(),
+            io_entries: Vec::new(),
             languages: Vec::new(),
             document_codecs: Vec::new(),
             document_bindings: Vec::new(),
@@ -102,6 +104,7 @@ impl ArtifactRegistrationPlan {
                 plan.formats.extend(declaration.formats.iter().cloned());
                 plan.subset_validators.extend(declaration.subset_validators.iter().copied());
                 plan.composers.extend(declaration.composers.iter().copied());
+                plan.io_entries.extend(declaration.io_entries.iter().copied());
                 plan.languages.extend(declaration.languages.iter().map(|spec| **spec));
                 for spec in declaration.document_codecs.iter() {
                     let codec = spec.codec();
@@ -150,6 +153,7 @@ impl ArtifactRegistrationPlan {
             formats,
             subset_validators,
             composers,
+            io_entries,
             languages,
             document_codecs,
             document_bindings,
@@ -199,7 +203,7 @@ impl ArtifactRegistrationPlan {
                 owner_mutations: BTreeMap::new(),
                 contributed_mutations: BTreeMap::new(),
             },
-            semio_os_kernel::io::ArtifactAssemblyRegistryPlan { composer_entries: composers, subset_validators, format_descriptors: formats, document_codecs, document_bindings, dialect_migrations: migrations, native_snapshots, catalog_bindings:Vec::new() },
+            semio_os_kernel::io::ArtifactAssemblyRegistryPlan { composer_entries: composers, subset_validators, format_descriptors: formats, document_codecs, document_bindings, dialect_migrations: migrations, native_snapshots, catalog_bindings:Vec::new(), io_entries },
         ))
     }
 }

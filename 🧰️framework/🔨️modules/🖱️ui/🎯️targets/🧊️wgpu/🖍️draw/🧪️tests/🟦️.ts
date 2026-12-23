@@ -3,6 +3,8 @@ import{Database}from"bun:sqlite";
 import Ajv from"ajv";
 import{createCanvas}from"@napi-rs/canvas";
 import sharp from"sharp";
+import{Color,SRGBColorSpace}from"three";
+import paint from"./🎨️paint-space/🔣️.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
 import clips from"../../../../🧪️tests/🧫️fixtures/🖥️prepared-gpu-clip-pieces/🔣️.json"with{type:"json"};
@@ -159,3 +161,5 @@ test("native Source-only world depth blend and side policies remain exact throug
   const mesh=readFileSync(resolve(import.meta.dir,"../🕸️mesh/🦀️.rs"),"utf8"),execution=readModuleTreeSource(resolve(import.meta.dir,"../🎮️execution/🦀️.rs"));expect(mesh).toContain("if pass.render_profile == SceneRenderProfile3d::NeutralFlatLit { 1.0 } else { 0.0 }");expect(mesh).toContain("if pass.shadow.enabled { 1.0 } else { 0.0 }");expect(mesh).toContain("0.0,\n                1.0,");expect(execution).toContain("DrawMeasureCursor::PassTexturedInstance { pass, draw: draw_index, instance } =>");expect(execution).toContain("encode_prepared_world_textured(");expect(execution).toContain("if world_encoded { composite.world_encoded_view() } else { composite.view() }");
   const expected=new Set(encodedPipelines.pipelines);for(const control of encodedPipelines.controls){const labels=new Set(control.labels),accepted=control.labels.length===expected.size&&labels.size===expected.size&&[...labels].every(label=>expected.has(label))&&control.targets.length===control.labels.length&&control.targets.every(value=>value===1);expect(accepted,control.id).toBe(control.accepted);}
 },20000);
+
+test("WGPU paint spaces match an independent web canvas in sRGB and three.js in linear light",()=>{const css=(color:readonly number[])=>`rgb(${color.join(",")})`,linear=(color:readonly number[])=>new Color().setRGB(color[0]!/255,color[1]!/255,color[2]!/255,SRGBColorSpace);const near=(actual:ArrayLike<number>,expected:readonly number[],name:string)=>expected.forEach((channel,index)=>expect(Math.abs(actual[index]!-channel),`${name}: channel ${index} is ${actual[index]}`).toBeLessThanOrEqual(paint.tolerance));for(const row of paint.cases){const canvas=createCanvas(4,4),context=canvas.getContext("2d");context.fillStyle=css(paint.backdrop);context.fillRect(0,0,4,4);const group="group"in row?createCanvas(4,4):null,target=group?group.getContext("2d"):context;for(const{color,alpha}of row.paints){target.globalAlpha=alpha;target.fillStyle=css(color);target.fillRect(0,0,4,4);}if(group){context.globalAlpha=row.group!;context.drawImage(group,0,0);}near(context.getImageData(2,2,1,1).data,row.srgb,row.name);if(!("linear"in row))continue;const mixed=linear(paint.backdrop);for(const{color,alpha}of row.paints)mixed.lerp(linear(color),alpha);const shown={r:0,g:0,b:0};mixed.getRGB(shown,SRGBColorSpace);near([shown.r,shown.g,shown.b].map(channel=>Math.round(channel*255)),row.linear!,row.name);}});

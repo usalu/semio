@@ -44,6 +44,7 @@ pub use derived_composition::*;
 use crate::schema::snapshot::{BmpImage, BmpNativeSample, BmpPaletteEntry, BmpPixels, BmpProfile, BmpRowOrder};
 use crate::{BmpMutation, BmpSnapshot, STDIO_BMP_DOCUMENT_SCHEMA};
 use semio_framework_value::{NativeEncodeControl, ValueError, ValueRefusalKind};
+use semio_framework_diagnostic::notice::Noticed;
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 fn native_invalid(message:impl Into<String>)->ValueError {ValueError::new(ValueRefusalKind::InvalidValue,message)}
 
@@ -51,6 +52,8 @@ const BMP_MAGIC: [u8; 2] = *b"BM";
 const BITMAPINFOHEADER_SIZE: u32 = 40;
 const BI_RGB: u32 = 0;
 const BI_BITFIELDS: u32 = 3;
+const BITMAPV4HEADER_SIZE: u32 = 108;
+const LCS_SRGB: u32 = 0x7352_4742;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BmpPngPreview { pub width: u32, pub height: u32, pub bytes: Vec<u8> }
@@ -67,6 +70,9 @@ pub struct BmpLayout {
 #[path = "🧩️layout/🦀️.rs"]
 pub(crate) mod layout;
 
+#[path = "🪆️headers/🦀️.rs"]
+mod headers;
+
 fn range<'a>(bytes: &'a [u8], offset: usize, len: usize, name: &str) -> Result<&'a [u8], String> { bytes.get(offset..offset.checked_add(len).ok_or("bmp: native range overflow")?).ok_or_else(|| format!("bmp: truncated {name}")) }
 fn checked_row_geometry(width: u32, bits_per_pixel: u16) -> Result<(usize, usize), String> { let bits = (width as usize).checked_mul(bits_per_pixel as usize).ok_or("bmp: native row extent overflow")?; Ok((bits.div_ceil(32).checked_mul(4).ok_or("bmp: native row stride overflow")?, bits.div_ceil(8))) }
 pub(crate) fn row_bytes(width: u32, bits_per_pixel: u16) -> usize { checked_row_geometry(width, bits_per_pixel).expect("admitted native row").0 }
@@ -78,11 +84,26 @@ fn component(word: u32, mask: u32) -> u32 { if mask == 0 { 0 } else { (word & ma
 
 pub fn decode_bmp(bytes:&[u8])->Result<BmpSnapshot,String> {let mut progress=|_|true;let mut control=NativeDecodeControl::new(512*1024*1024,&mut progress);decode_bmp_controlled(bytes,&mut control).map_err(ValueError::into_message)}
 
+/// 📖️ Reads v3 and its header and compression variants; [`decode_bmp_noticed`] also names what a variant loses.
 pub fn decode_bmp_controlled(bytes:&[u8],control:&mut NativeDecodeControl<'_>)->Result<BmpSnapshot,ValueError> {
+    match headers::normalize(bytes).map_err(native_invalid)? {
+        Some(variant) => { control.charge(variant.bytes.len())?; decode_v3(&variant.bytes,variant.alpha_mask,control) }
+        None => decode_v3(bytes,0,control),
+    }
+}
+
+/// 📖️ Decodes any supported BMP and reports every part of the source the v3 snapshot does not keep.
+pub fn decode_bmp_noticed(bytes:&[u8])->Result<Noticed<BmpSnapshot>,String> {
+    let notices=headers::normalize(bytes)?.map(|variant|variant.notices).unwrap_or_default();
+    Ok(Noticed { value: decode_bmp(bytes)?, notices })
+}
+
+fn decode_v3(bytes:&[u8],alpha_mask:u32,control:&mut NativeDecodeControl<'_>)->Result<BmpSnapshot,ValueError> {
     let layout = bmp_layout_bytes(bytes).map_err(native_invalid)?;
     let mut palette=control.allocate_vec(layout.palette_entries)?;control.begin_stage(layout.palette_entries)?;
     for index in 0..layout.palette_entries {let offset=layout.palette_offset+index*4;let entry=&bytes[offset..offset+4];palette.push(BmpPaletteEntry {b:entry[0],g:entry[1],r:entry[2],reserved:entry[3]});control.step()?;}
-    let masks = if layout.profile == BmpProfile::DirectRgb24 { [0xff0000, 0xff00, 0xff, 0] } else { layout.masks };
+    let mut masks = if layout.profile == BmpProfile::DirectRgb24 { [0xff0000, 0xff00, 0xff, 0] } else { layout.masks };
+    if layout.profile.bitfields() { masks[3] = alpha_mask; }
     let count = (layout.width as usize).checked_mul(layout.height as usize).ok_or_else(||native_invalid("bmp: native sample count overflow"))?;
     let pixels = if layout.profile.is_indexed() {
         let mut indices=control.allocate_vec(count)?;control.begin_stage(count)?;
@@ -111,8 +132,10 @@ pub fn encode_bmp_controlled(snapshot:&BmpSnapshot,control:&mut NativeEncodeCont
     let image = &snapshot.image;
     let depth = image.profile.bits_per_pixel();
     let (stride, _) = checked_row_geometry(image.width,depth).map_err(native_invalid)?;
-    let mask_bytes = if image.profile.bitfields() { 12 } else { 0 };
-    let offset = 54usize.checked_add(mask_bytes).and_then(|n| n.checked_add(image.palette.len().checked_mul(4)?)).and_then(|n| n.checked_add(image.opaque_gap.len())).ok_or_else(||native_invalid("bmp: metadata extent overflow"))?;
+    let header = if image.masks[3] != 0 { BITMAPV4HEADER_SIZE } else { BITMAPINFOHEADER_SIZE };
+    let mask_bytes = if image.profile.bitfields() && header == BITMAPINFOHEADER_SIZE { 12 } else { 0 };
+    let base = 14 + header as usize;
+    let offset = base.checked_add(mask_bytes).and_then(|n| n.checked_add(image.palette.len().checked_mul(4)?)).and_then(|n| n.checked_add(image.opaque_gap.len())).ok_or_else(||native_invalid("bmp: metadata extent overflow"))?;
     let pixels_extent = stride.checked_mul(image.height as usize).ok_or_else(||native_invalid("bmp: native raster extent overflow"))?;
     let total = offset.checked_add(pixels_extent).and_then(|n| n.checked_add(image.opaque_trailer.len())).ok_or_else(||native_invalid("bmp: native file extent overflow"))?;
     let mut bytes=control.allocate_vec(total)?;control.begin_stage(total)?;while bytes.len()<total {let added=(total-bytes.len()).min(256);bytes.resize(bytes.len()+added,0);control.advance(added)?;}
@@ -120,15 +143,16 @@ pub fn encode_bmp_controlled(snapshot:&BmpSnapshot,control:&mut NativeEncodeCont
     bytes[2..6].copy_from_slice(&u32::try_from(total).map_err(|_|native_invalid("bmp: native file exceeds v3 limits"))?.to_le_bytes());
     bytes[6..8].copy_from_slice(&image.reserved_1.to_le_bytes()); bytes[8..10].copy_from_slice(&image.reserved_2.to_le_bytes());
     bytes[10..14].copy_from_slice(&u32::try_from(offset).map_err(|_|native_invalid("bmp: native offset exceeds v3 limits"))?.to_le_bytes());
-    bytes[14..18].copy_from_slice(&BITMAPINFOHEADER_SIZE.to_le_bytes()); bytes[18..22].copy_from_slice(&(image.width as i32).to_le_bytes());
+    bytes[14..18].copy_from_slice(&header.to_le_bytes()); bytes[18..22].copy_from_slice(&(image.width as i32).to_le_bytes());
     let height = if image.row_order == BmpRowOrder::TopDown { -(image.height as i32) } else { image.height as i32 };
     bytes[22..26].copy_from_slice(&height.to_le_bytes()); bytes[26..28].copy_from_slice(&1u16.to_le_bytes()); bytes[28..30].copy_from_slice(&depth.to_le_bytes());
     bytes[30..34].copy_from_slice(&(if image.profile.bitfields() { BI_BITFIELDS } else { BI_RGB }).to_le_bytes());
     bytes[34..38].copy_from_slice(&u32::try_from(pixels_extent).map_err(|_|native_invalid("bmp: native raster exceeds v3 limits"))?.to_le_bytes());
     bytes[38..42].copy_from_slice(&image.x_pixels_per_meter.to_le_bytes()); bytes[42..46].copy_from_slice(&image.y_pixels_per_meter.to_le_bytes());
     bytes[46..50].copy_from_slice(&image.colors_used.to_le_bytes()); bytes[50..54].copy_from_slice(&image.colors_important.to_le_bytes());
-    let mut cursor = 54;
-    if image.profile.bitfields() { for mask in &image.masks[..3] { bytes[cursor..cursor + 4].copy_from_slice(&mask.to_le_bytes()); cursor += 4; } }
+    let mut cursor = base;
+    if header == BITMAPV4HEADER_SIZE { for (at, word) in [image.masks[0], image.masks[1], image.masks[2], image.masks[3], LCS_SRGB].into_iter().enumerate() { bytes[54 + at * 4..58 + at * 4].copy_from_slice(&word.to_le_bytes()); } }
+    else if image.profile.bitfields() { for mask in &image.masks[..3] { bytes[cursor..cursor + 4].copy_from_slice(&mask.to_le_bytes()); cursor += 4; } }
     control.begin_stage(image.palette.len())?;
     for entry in &image.palette { bytes[cursor..cursor + 4].copy_from_slice(&[entry.b, entry.g, entry.r, entry.reserved]); cursor += 4;control.step()?; }
     control.begin_stage(image.opaque_gap.len())?;for (index,piece) in image.opaque_gap.chunks(256).enumerate() {let start=cursor+index*256;bytes[start..start+piece.len()].copy_from_slice(piece);control.advance(piece.len())?;}

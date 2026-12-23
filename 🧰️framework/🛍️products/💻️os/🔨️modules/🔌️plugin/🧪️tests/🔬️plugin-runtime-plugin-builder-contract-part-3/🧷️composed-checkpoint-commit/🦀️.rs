@@ -246,6 +246,48 @@
         result
     }
 
+    /// 📇️ The whole load path: saved bytes opened in the reactor. A pair closed by its history head opens into the same
+    /// document, history and revision as one that replays, and in nearly as few units for a long history as for a short one.
+    #[semio_framework_async_macros::async_test]
+    async fn a_saved_pair_loads_by_its_head_as_it_loads_by_replay() {
+        let law: Value = serde_json::from_str(include_str!("🔣️.json")).expect("head load law");
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;
+        let result = async {
+        let mounted_policy = artifact_app_laws::fixture_mounted_policy();
+        let mut by_head = Vec::new();
+        for count in law["headLoad"]["edits"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap()) {
+            let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
+            let mut source = contract_composed_app(mounted_policy, &mut identity).await;
+            for _ in 0..count {
+                source.dispatch_typed(TestCommand::Increment, &meta(), &mut identity, cx).await.expect("edit");
+            }
+            let headed = source.stores.test_store().await.snapshot_pack().await.expect("the pair saves with its head");
+            let plain = store::os_store::text_format::print_document_pack(source.stores.test_store().await.envelope()).await.expect("the pair saves without a head");
+            assert_ne!(headed.spr, plain.spr, "{count} edits: the saved pair carries a head");
+            artifact_app_laws::close_registered_fixture_app(&mut source.0,source.1,cx).expect("source fixture paid terminal close");
+            let mut opened = Vec::new();
+            for files in [headed, plain] {
+                let mut app = contract_composed_app(mounted_policy, &mut identity).await;
+                let load = semio_framework::kernel::Effect::LoadDocument { pack: files.pack, spr: files.spr };
+                let before = cx.original_work_units_spent();
+                assert_eq!(artifact_app_laws::load_published_documents(&mut *app, std::slice::from_ref(&load), &mut identity, cx).await.expect("load"), 1);
+                let units = cx.original_work_units_spent() - before;
+                let projection = app.snapshot().expect("projection").count;
+                let store = app.stores.test_store().await;
+                let history = (store.applied_edit_ids().iter().cloned().collect::<Vec<_>>(), store.redo_edit_ids().iter().cloned().collect::<Vec<_>>(), store.current_checkpoint_id().map(str::to_string), store.content_revision());
+                opened.push((units, projection, history));
+                artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("loaded fixture paid terminal close");
+            }
+            let (head, replay) = (&opened[0], &opened[1]);
+            assert_eq!((head.1, &head.2), (replay.1, &replay.2), "{count} edits: both openings give the same document and history");
+            eprintln!("load of {count} edits: {} units by head, {} by replay", head.0, replay.0);
+            by_head.push(head.0);
+        }
+        let bound = law["headLoad"]["growthBound"].as_f64().unwrap();
+        assert!((by_head[by_head.len() - 1] as f64) <= by_head[0] as f64 * bound, "loading by head grows with the history: {by_head:?} units");
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     /// ⏪️ A load over a composed document keeps parent and member: undo brings both back, and a checkpoint from before the
     /// load is still there to check out, which drags the member back to its pinned state.
     #[semio_framework_async_macros::async_test]

@@ -21,6 +21,7 @@ pub enum ShellSyncRemote {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShellSyncPill {
     Persisted,
+    LocalOnly,
     Pending(usize),
     Remote(ShellSyncRemote),
     Recovering { received_bytes: u64, total_bytes: u64, received_chunks: u32, total_chunks: u32 },

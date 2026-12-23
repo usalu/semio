@@ -1,0 +1,9 @@
+{"source":{"box":[4,4,2],"radius":1},
+ "cancelAfter":3,
+ "cases":[
+  {"name":"linear apart","operator":"brep.xform.linearPattern","instances":6,"volume":182.57523,"inputs":{"direction":[1,0,0],"spacing":8,"count":6}},
+  {"name":"linear overlapping","operator":"brep.xform.linearPattern","instances":3,"volume":62.4292,"inputs":{"direction":[1,0,0],"spacing":2,"count":3}},
+  {"name":"circular","operator":"brep.xform.circularPattern","instances":4,"volume":121.71682,"inputs":{"axis":[0,0,1],"count":4}},
+  {"name":"grid","operator":"brep.xform.gridPattern","instances":6,"volume":182.57523,"inputs":{"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":3,"countY":2}},
+  {"name":"one instance","operator":"brep.xform.linearPattern","instances":1,"volume":30.4292,"inputs":{"direction":[1,0,0],"spacing":8,"count":1}}
+]}

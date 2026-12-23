@@ -9,6 +9,17 @@ import { decodeFaultFromWire, faultDisplayMessage } from "../📋️report-decod
 import type { ReplyLedger } from "../📮️reply-ledger/🟦️.ts";
 
 //#region 🔖️AppChannelClient
+/** ⏹️ `reply`, or the signal's reason as soon as it aborts — the caller stops waiting while the reply settles unheard. */
+function abandonedOnAbort<T>(reply: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (signal === undefined) return reply;
+  return new Promise<T>((resolve, reject) => {
+    const abandon = (): void => reject(signal.reason);
+    if (signal.aborted) abandon();
+    else signal.addEventListener("abort", abandon, { once: true });
+    reply.then(resolve, reject).finally(() => signal.removeEventListener("abort", abandon));
+  });
+}
+
 /** 🚚️ Moves whole documents in and out of one app instance, keeping the document pack cache in step with what it loaded or read. */
 export class ArchiveTransfer {
   private readonly ledger: ReplyLedger;
@@ -92,10 +103,15 @@ export class ArchiveTransfer {
     }
   }
 
-  /** 📥️ Reads one generation-fenced root envelope and its complete recursive owned-member closure. */
-  async read(): Promise<DocumentArchivePack> {
+  /** 📥️ Reads one generation-fenced root envelope and its complete recursive owned-member closure. `signal` cancels at once:
+   * the read rejects with its reason without waiting for the guest, whose late reply is dropped and never cached; a cancel
+   * before admission sends nothing. `progress` hears the read start with an open total and end with the archive's bytes — the
+   * guest encodes the closure in one turn, so there is no count in between. */
+  async read(signal?: AbortSignal, progress?: (completed: number, total: number | null) => void): Promise<DocumentArchivePack> {
+    signal?.throwIfAborted();
     const seq = this.ledger.nextSeq();
-    const frames = await this.ledger.send({ ReadDocumentArchive: { seq } });
+    progress?.(0, null);
+    const frames = await abandonedOnAbort(this.ledger.send({ ReadDocumentArchive: { seq } }), signal);
     const label = channelLabel("readDocumentArchive", this.appId);
     throwOnFault(frames, label);
     const response = frames.find(
@@ -104,6 +120,9 @@ export class ArchiveTransfer {
     );
     if (!response) throw new Error(`${label}: missing DocumentArchive frame for seq ${seq}`);
     this.cache.remember(Uint8Array.from(response.DocumentArchive.archive.parent_pack), Uint8Array.from(response.DocumentArchive.archive.parent_spr));
+    const { parent_pack, parent_spr, members } = response.DocumentArchive.archive;
+    const bytes = members.reduce((total, entry) => total + entry.envelope_pack.length, parent_pack.length + parent_spr.length);
+    progress?.(bytes, bytes);
     return {
       parent_pack: Uint8Array.from(response.DocumentArchive.archive.parent_pack),
       parent_spr: Uint8Array.from(response.DocumentArchive.archive.parent_spr),

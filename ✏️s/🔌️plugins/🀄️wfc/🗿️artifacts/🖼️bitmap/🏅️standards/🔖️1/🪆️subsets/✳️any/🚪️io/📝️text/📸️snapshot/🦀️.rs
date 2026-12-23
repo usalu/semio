@@ -211,7 +211,7 @@ pub fn decode_sqlite_snapshot_native(payload:&store::io_schema::IoPayload,contro
 
 /// 🛫️ Admits every owned bitmap native field before its canonical record and physical output.
 pub fn encode_sqlite_snapshot_native(document:&BitmapSnapshot,encoding:store::sqlite_snapshot::SnapshotEncoding,control:&mut store::sqlite_snapshot::SqliteSnapshotControl<'_>,native_owner:&mut semio_os_kernel::NativeSnapshotEncodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<store::io_schema::IoPayload>>)->store::os_store::serialization::SnapshotReceivingOutcome {if let Err(error)=(||->Result<(),semio_framework_value::ValueError>{
-    let rows=4usize.checked_add(document.input.palette.len()).and_then(|n|n.checked_add(document.pinned.len())).and_then(|n|n.checked_add(document.restricted.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,"bitmap native entity count overflow"))?;
+    let rows=4usize.checked_add(document.input.palette.len()).and_then(|n|n.checked_add(document.pinned.len())).and_then(|n|n.checked_add(document.restricted.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,"bitmap native entity count overflow / Die Anzahl der Bitmap-Einträge läuft über"))?;
     control.check_rows(rows)?;document.admit_sqlite_values(control,store::sqlite_snapshot::SqliteSnapshotPhase::EncodeNative)?;Ok(())})(){return semio_framework_value::RetainedWorkOutcome{result:Err(store::sqlite_snapshot::SqliteStageFailure::NotStarted(error)),work:0}}store::encode_sqlite_snapshot_record_native(encoding,<BitmapSnapshot as pack::snapshot::ArtifactDsl>::envelope_id(),BitmapSnapshotDsl::__dsl_spec_producer(), &mut |native|project_native_record(document,native),control,native_owner,output)}
 
 impl pack::snapshot::ArtifactDsl for BitmapSnapshot {
@@ -345,13 +345,13 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
 }
 
 /// 🖼️ Decodes the physical base64 spelling into intrinsic palette octets.
-pub fn decode_pixel_text(text:&str)->Result<Vec<u8>,semio_framework_value::ValueError>{decode_base64(text).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"Bitmap pixels require canonical base64"))}
+pub fn decode_pixel_text(text:&str)->Result<Vec<u8>,semio_framework_value::ValueError>{decode_base64(text).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"Bitmap pixels require canonical base64 / Bitmap-Pixel brauchen kanonisches Base64"))}
 
 /// 🫴️ Binds the literal bitmap fields under original native admission.
 pub fn construct_native_record(record:&semio_framework_dsl_record::RecordValue,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,maximum_rows:usize)->Result<BitmapSnapshot,semio_framework_value::ValueError>{
         let parsed=BitmapSnapshotDsl::__dsl_from_record_controlled(record,native)?;
-        let entities=parsed.palette.len().checked_add(parsed.pinned.len()).and_then(|n|n.checked_add(parsed.restricted.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count overflow").to_string()))?;
-        if entities.checked_add(4).is_none_or(|rows|rows>maximum_rows){return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count exceeds caller limit").to_string()));}
+        let entities=parsed.palette.len().checked_add(parsed.pinned.len()).and_then(|n|n.checked_add(parsed.restricted.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count overflow / Die Anzahl der Bitmap-Einträge läuft über").to_string()))?;
+        if entities.checked_add(4).is_none_or(|rows|rows>maximum_rows){return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count exceeds caller limit / Zu viele Bitmap-Einträge für den Aufrufer").to_string()));}
         native.scoped_stage(|native|{
             native.begin_stage(entities)?;
             let mut palette=native.allocate_vec::<BitmapColor>(parsed.palette.len())?;
@@ -424,7 +424,7 @@ pub fn bitmap_json_bind<T: semio_framework_value::FromValue>(value: semio_framew
                     match value {
                         DslValue::Null if name == "inputPixels" => Ok(DslValue::Null),
                         DslValue::String(encoded) => decode_pixel_text(&encoded).map(DslValue::Bytes),
-                        _ => Err(ValueError::new(ValueRefusalKind::InvalidValue, "physical byte fields require base64 strings")),
+                        _ => Err(ValueError::new(ValueRefusalKind::InvalidValue, "physical byte fields require base64 strings / Physische Bytefelder brauchen Base64-Zeichenketten")),
                     }
                 } else { decode(value) };
                 result.map(|value| (name.clone(), value)).map_err(|error| error.under(name))

@@ -419,6 +419,18 @@ def prism(ring, base, height):
     return polygon.area * height, 2 * polygon.area + polygon.length * height, 4 * n - 4, corners.min(axis=0), corners.max(axis=0)
 
 
+def faceted(points, indices):
+    """🔺️ Volume (divergence theorem), area, triangles and corners of a literal triangle mesh; a triangle of zero area is left out."""
+    corners = np.array([[p["x"], p["y"], p["z"]] for p in points], dtype=float)
+    faces = corners[np.array(indices).reshape(-1, 3)]
+    normals = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    lengths = np.linalg.norm(normals, axis=1)
+    kept = faces[lengths > 1e-18]
+    volume = float(np.einsum("ij,ij->", kept[:, 0], np.cross(kept[:, 1], kept[:, 2])) / 6.0)
+    used = kept.reshape(-1, 3)
+    return abs(volume), float(lengths[lengths > 1e-18].sum() / 2.0), len(kept), used.min(axis=0), used.max(axis=0)
+
+
 def sweep(ring, path, base):
     """➰️ A section swept along straight plan segments with mitered corners: volume = section area x path length (a centred section)."""
     points = [np.array(p, dtype=float) for p in path]
@@ -512,6 +524,11 @@ def solid_row(snapshot, solid_id, solid, env, names, issues):
         if None not in corner and None not in size:
             ring = [(corner[0], corner[1]), (corner[0] + size[0], corner[1]), (corner[0] + size[0], corner[1] + size[1]), (corner[0], corner[1] + size[1])]
             measures = prism(ring, corner[2], size[2])
+    elif tag == "Mesh":
+        if body["indices"] and len(body["indices"]) % 3 == 0 and max(body["indices"]) < len(body["points"]):
+            measures = faceted(body["points"], body["indices"])
+        else:
+            slots.note("outline", "indices")
     elif tag == "Sweep":
         ring = section(slots, "profile", body["profile"])
         points = []

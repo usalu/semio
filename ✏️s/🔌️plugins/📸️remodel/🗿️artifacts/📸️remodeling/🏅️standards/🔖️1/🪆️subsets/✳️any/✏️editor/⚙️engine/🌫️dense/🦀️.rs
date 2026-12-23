@@ -11,8 +11,6 @@ use semio_s_artifact_remodel_remodeling_algebra::standards::v1::subsets::any::sc
 use semio_s_artifact_remodel_remodeling_algebra::standards::v1::subsets::any::schema::algebra_internals::MatD;
 use semio_s_artifact_remodel_remodeling_spatial::standards::v1::subsets::any::schema::spatial_internals::KdTree;
 
-const MAX_INTERACTIVE_FUSED_POINTS: usize = 512;
-
 // #region 🔖️PointCloud
 /// 🏷️ Per-point semantic classification label produced by ground/planar segmentation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
@@ -43,21 +41,25 @@ fn to_f64_3(n: [f32; 3]) -> [f64; 3] {
 
 impl PointCloud {
     /// ☁️ Empty point cloud with no optional attributes.
+    #[inline]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// ☁️ Point cloud built from bare positions, with every optional attribute unset.
+    #[inline]
     pub fn from_positions(positions: Vec<[f64; 3]>) -> Self {
         Self { positions, ..Self::default() }
     }
 
     /// 🔢️ Number of points.
+    #[inline]
     pub fn len(&self) -> usize {
         self.positions.len()
     }
 
     /// 🔢️ Whether the cloud holds no points.
+    #[inline]
     pub fn is_empty(&self) -> bool {
         self.positions.is_empty()
     }
@@ -77,19 +79,48 @@ pub struct DepthMap {
     pub width: u32,
     pub height: u32,
     pub depth: Vec<f32>,
-    pub normal: Vec<[f32; 3]>,
-    pub confidence: Vec<f32>,
+    pub normal: Vec<PackedNormal>,
+    pub confidence: Vec<u8>,
+}
+
+/// 🗜️ A unit normal of a [`DepthMap`], each component in 127ths.
+pub type PackedNormal = [i8; 3];
+
+/// 🗜️ Packs a normal into a [`PackedNormal`]; the zero normal stays zero.
+#[inline]
+pub fn pack_normal(normal: [f32; 3]) -> PackedNormal {
+    normal.map(|component| (component.clamp(-1.0, 1.0) * 127.0).round() as i8)
+}
+
+/// 🗜️ The normal a [`PackedNormal`] stands for.
+#[inline]
+pub fn unpack_normal(normal: PackedNormal) -> [f32; 3] {
+    normal.map(|component| f32::from(component) / 127.0)
+}
+
+/// 🗜️ A confidence in `[0, 1]` in 255ths.
+#[inline]
+pub fn pack_confidence(confidence: f32) -> u8 {
+    (confidence.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// 🗜️ The confidence a packed one stands for.
+#[inline]
+pub fn unpack_confidence(confidence: u8) -> f32 {
+    f32::from(confidence) / 255.0
 }
 
 impl DepthMap {
     /// 🌊️ Zero-filled depth map (every pixel invalid) of the given size.
+    #[inline]
     pub fn new(width: u32, height: u32) -> Self {
         let n = (width as usize) * (height as usize);
-        Self { width, height, depth: vec![0.0; n], normal: vec![[0.0; 3]; n], confidence: vec![0.0; n] }
+        Self { width, height, depth: vec![0.0; n], normal: vec![[0; 3]; n], confidence: vec![0; n] }
     }
 
     /// 🔍️ Valid depth at `(x, y)`, or `None` if out of bounds or the pixel carries the invalid
     /// sentinel (`<= 0` or non-finite).
+    #[inline]
     pub fn get(&self, x: u32, y: u32) -> Option<f32> {
         if x >= self.width || y >= self.height {
             return None;
@@ -106,8 +137,8 @@ fn depthmap_index(width: u32, x: u32, y: u32) -> usize {
 /// 🚫️ Resets one pixel to the invalid sentinel across all three buffers.
 fn depthmap_invalidate(map: &mut DepthMap, idx: usize) {
     map.depth[idx] = 0.0;
-    map.normal[idx] = [0.0; 3];
-    map.confidence[idx] = 0.0;
+    map.normal[idx] = [0; 3];
+    map.confidence[idx] = 0;
 }
 // #endregion 🔖️DepthMap
 

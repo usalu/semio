@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "../..
 import { useCanvasAppearanceSync } from "@semio-tech/ui-react";
 import { createMapSession } from "../../🪪️WasmSessionLoader/🟦️.tsx";
 import { DEFAULT_CAMERA_JSON, type MapCamera, type MapRenderMode, parseCameraJson, parseMapScreenPoint } from "../📐️map-parsing/🟦️.ts";
-import { MapRenderer } from "../🖼️map-renderer/🟦️.ts";
+import { EMPTY_MAP_TILE_STATUS, MapRenderer } from "../🖼️map-renderer/🟦️.ts";
 import type { MapCore1 } from "../🧰️map-state/🟦️.ts";
 
 type MapRendererFailure = "session" | "canvas2d" | "scene" | "tile-refresh" | "recovery" | "startup-timeout";
@@ -18,13 +18,14 @@ const KEYBOARD_ZOOM = new Map([["+", -120], ["=", -120], ["-", 120]]);
 // #region TiledMapHost
 /** 🎞️ Creates the renderer, keeps it in step with the scene lanes and installs the wheel zoom. */
 export function useMapRenderEffects(core: MapCore1) {
-  const { canvasRef, clampCamera, containerRef, dispatchCameraRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rendererRef, resolveMapPaneElement, scene, setContextMenu, setMarqueeOverlay, shellScope, userAdjustedCameraRef } = core;
+  const { canvasRef, clampCamera, containerRef, dispatchCameraRef, frameListenersRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rendererRef, resolveMapPaneElement, scene, setContextMenu, setMarqueeOverlay, setTileStatus, shellScope, userAdjustedCameraRef } = core;
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [canvasRevision, setCanvasRevision] = useState(0);
   const [rendererFailure, setRendererFailure] = useState<MapRendererFailure | null>(null);
   const rendererUnavailable = rendererFailure !== null;
   const recoveryCamera = useRef<MapCamera | null>(null);
   const pendingCanvas = useRef<((canvas: HTMLCanvasElement | null) => void) | null>(null);
+  const placePopup = useRef<(() => void) | null>(null);
   const latestScene = useRef(scene);
   latestScene.current = scene;
   const retryRenderer = useCallback(() => {
@@ -64,6 +65,7 @@ export function useMapRenderEffects(core: MapCore1) {
       if (resizeRafId !== null && typeof globalThis.cancelAnimationFrame === "function") globalThis.cancelAnimationFrame(resizeRafId);
       if (rendererRef.current === renderer) rendererRef.current = null;
       renderer?.dispose();
+      setTileStatus(EMPTY_MAP_TILE_STATUS);
     };
     const fail = (failure: MapRendererFailure): void => {
       if (disposed) return;
@@ -128,6 +130,11 @@ export function useMapRenderEffects(core: MapCore1) {
       bootFailure = "scene";
       const next = new MapRenderer(scene.tileUrlTemplate, scene.vectorTileUrlTemplate, session);
       renderer = next;
+      next.onTileStatus = setTileStatus;
+      next.onFrame = () => {
+        placePopup.current?.();
+        for (const listener of frameListenersRef.current) listener();
+      };
       let { w, h } = readContainerSize();
       for (let attempt = 0; attempt < 240 && (w < 64 || h < 64); attempt += 1) {
         await new Promise<void>((resolve) => {
@@ -272,21 +279,41 @@ export function useMapRenderEffects(core: MapCore1) {
   }, [clampCamera, scene?.cameraJson]);
 
   useEffect(() => {
-    if (!popupFeature || rendererUnavailable) return undefined;
-    let raf = 0;
-    const tick = () => {
-      const screen = rendererRef.current?.session.featureScreenJson(popupFeature.kind, popupFeature.id);
-      const parsed = parseMapScreenPoint(screen ?? "null");
-      const popup = popupRef.current;
-      if (parsed && popup) {
-        popup.style.left = `${parsed.x}px`;
-        popup.style.top = `${parsed.y}px`;
-      }
-      raf = requestAnimationFrame(tick);
+    const recover = (): void => {
+      if (document.visibilityState !== "hidden") rendererRef.current?.recoverTiles();
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [popupFeature, rendererUnavailable]);
+    window.addEventListener("online", recover);
+    document.addEventListener("visibilitychange", recover);
+    return () => {
+      window.removeEventListener("online", recover);
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, [rendererRef]);
+
+  const retryTiles = useCallback(() => rendererRef.current?.retryTiles(), [rendererRef]);
+
+  useEffect(() => {
+    if (!popupFeature || rendererUnavailable) return undefined;
+    let placed = "";
+    const place = () => {
+      const session = rendererRef.current?.session;
+      const popup = popupRef.current;
+      const view = session && popup ? `${session.cameraJson()}|${canvasRef.current?.width}x${canvasRef.current?.height}` : "";
+      if (session && popup && view !== placed) {
+        const parsed = parseMapScreenPoint(session.featureScreenJson(popupFeature.kind, popupFeature.id));
+        if (parsed) {
+          popup.style.left = `${parsed.x}px`;
+          popup.style.top = `${parsed.y}px`;
+          placed = view;
+        }
+      }
+    };
+    placePopup.current = place;
+    place();
+    return () => {
+      placePopup.current = null;
+    };
+  }, [popupFeature, rendererUnavailable, scene?.mapDescriptorJson]);
 
   const applyWheelZoom = useCallback(
     (event: WheelEvent): void => {
@@ -337,7 +364,7 @@ export function useMapRenderEffects(core: MapCore1) {
     mirrorSessionCameraToReact();
     renderer.scheduleRefreshTiles();
   }, [canvasRef, mirrorSessionCameraToReact, panningRef, rendererRef, userAdjustedCameraRef]);
-  return { onMapKeyDown, renderAttempt: canvasRevision, rendererFailure, rendererUnavailable, retryRenderer };
+  return { onMapKeyDown, renderAttempt: canvasRevision, rendererFailure, rendererUnavailable, retryRenderer, retryTiles };
 }
 
 export type MapCore2 = MapCore1 & ReturnType<typeof useMapRenderEffects>;

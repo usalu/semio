@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 
 use {semio_framework_3d_brep_construction::euler::{add_shell, add_solid, make_vertex, retire_solid_scaffold}, semio_framework_3d_brep_representation::topology::make_loop};
 use semio_framework_3d_brep_intersect::{intersect_surface_surface, IntCurve};
+use semio_framework_3d_brep_offset_blend::exact_pcurve;
 use semio_framework_3d_brep_construction::primitives::{attach_face, finish_solid, line_edge};
 use semio_framework_3d_brep_construction::staged::{drive_face, drive_solid};
 use semio_framework_3d_brep_representation::arena::{CoedgeId, EdgeId, FaceId, LoopId, SolidId, VertexId};
@@ -35,7 +36,8 @@ const OFFSET_TOL: f64 = 1e-6;
 
 // #region 🔖️Corner
 
-/// ↔️ Corner treatment for [`offset_solid`]. `Sharp` recomputes every edge/vertex as an exact
+/// ↔️ Corner treatment for [`offset_solid`]. `Round` applies to outward (positive) offsets only; an
+/// inward offset always trims sharp. `Sharp` recomputes every edge/vertex as an exact
 /// intersection of the adjacent offset surfaces (correct for planar-only solids and for the
 /// concave-trim case, since the SSI naturally produces the trimmed corner). `Round` runs `Sharp`
 /// first, then inserts a rolling-ball [`fillet_edges`] strip of radius `|distance|` at every edge
@@ -68,21 +70,24 @@ pub fn offset_surface(surface: &Surface, distance: f64, tol: f64) -> Result<Surf
         Surface::Cylinder { frame, radius } => {
             let r = radius + distance;
             if r <= tol {
-                return Err(KernelError::Operation("cylinder offset collapsed the radius".into()));
+                return Err(OffsetRefusal::RadiusCollapses.into());
             }
             Ok(Surface::Cylinder { frame: *frame, radius: r })
         }
         Surface::Sphere { frame, radius } => {
             let r = radius + distance;
             if r <= tol {
-                return Err(KernelError::Operation("sphere offset collapsed the radius".into()));
+                return Err(OffsetRefusal::RadiusCollapses.into());
             }
             Ok(Surface::Sphere { frame: *frame, radius: r })
         }
         Surface::Torus { frame, major_radius, minor_radius } => {
             let r = minor_radius + distance;
             if r <= tol {
-                return Err(KernelError::Operation("torus offset collapsed the minor radius".into()));
+                return Err(OffsetRefusal::RadiusCollapses.into());
+            }
+            if r >= major_radius - tol {
+                return Err(OffsetRefusal::TorusSelfIntersects.into());
             }
             Ok(Surface::Torus { frame: *frame, major_radius: *major_radius, minor_radius: r })
         }
@@ -122,12 +127,12 @@ fn offset_nurbs_surface(u_knots: &KnotVector, v_knots: &KnotVector, controls: &[
             let u = greville(&u_knots, i).clamp(u_knots.domain().0, u_knots.domain().1);
             for (j, &p) in row.iter().enumerate() {
                 let v = greville(&v_knots, j).clamp(v_knots.domain().0, v_knots.domain().1);
-                let n = original.normal(u, v).unwrap_or(Vec3::Z);
+                let n = original.normal(u, v).ok_or_else(|| KernelError::from(OffsetRefusal::NurbsNormalUndefined))?;
                 offset_controls[i][j] = p + n * distance;
             }
         }
         let candidate = Surface::Nurbs { u_knots: u_knots.clone(), v_knots: v_knots.clone(), controls: offset_controls.clone(), weights: weights.clone() };
-        let max_err = max_offset_deviation(&original, &candidate, distance, 8);
+        let max_err = max_offset_deviation(&original, &candidate, distance, 8)?;
         if max_err <= tol {
             return Ok(candidate);
         }
@@ -155,7 +160,7 @@ fn all_span_midpoints(knots: &KnotVector) -> Vec<f64> {
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn max_offset_deviation(original: &Surface, candidate: &Surface, distance: f64, samples: usize) -> f64 {
+fn max_offset_deviation(original: &Surface, candidate: &Surface, distance: f64, samples: usize) -> Result<f64, KernelError> {
     let (u0, u1) = original.domain().0;
     let (v0, v1) = original.domain().1;
     let mut max_err = 0.0f64;
@@ -163,13 +168,13 @@ fn max_offset_deviation(original: &Surface, candidate: &Surface, distance: f64, 
         for j in 0..samples {
             let u = u0 + (u1 - u0) * (i as f64 + 0.5) / samples as f64;
             let v = v0 + (v1 - v0) * (j as f64 + 0.5) / samples as f64;
-            let n = original.normal(u, v).unwrap_or(Vec3::Z);
+            let n = original.normal(u, v).ok_or_else(|| KernelError::from(OffsetRefusal::NurbsNormalUndefined))?;
             let truth = original.eval(u, v) + n * distance;
             let got = candidate.eval(u, v);
             max_err = max_err.max(truth.distance(got));
         }
     }
-    max_err
+    Ok(max_err)
 }
 
 /// ↔️ Inserts one `u`-knot across every `v`-row of a control/weight grid via Boehm's algorithm
@@ -235,6 +240,24 @@ pub fn offset_face(body: &mut Body, face: FaceId, distance: f64, rec: &mut OpRec
     drive_face(&mut OffsetFaceJob::new(body, face, distance)?, body, rec)
 }
 
+/// 🧭️ `-1` for a radial surface whose frame a reflection made left-handed: its `du × dv` then points
+/// toward the axis or centre, while [`offset_surface`] changes radii radially.
+fn radial_handedness(surface: &Surface) -> f64 {
+    match surface {
+        Surface::Cylinder { frame, .. } | Surface::Cone { frame, .. } | Surface::Sphere { frame, .. } | Surface::Torus { frame, .. } if frame.x.cross(frame.y).dot(frame.z) < 0.0 => -1.0,
+        _ => 1.0,
+    }
+}
+
+/// 📏️ The [`offset_surface`] distance that moves a face outward by `distance`.
+pub(crate) fn outward_distance(surface: &Surface, flipped: bool, distance: f64) -> f64 {
+    if flipped {
+        -distance * radial_handedness(surface)
+    } else {
+        distance * radial_handedness(surface)
+    }
+}
+
 /// ↔️ The point map that carries a surface onto its own offset, when that map is a genuine affine
 /// one — which it is for every analytic support this kernel builds:
 ///
@@ -267,156 +290,6 @@ fn offset_point_map(old: &Surface, new: &Surface) -> Option<Affine3> {
 /// ↔️ Sets `pcurve`/`prange` on every coedge of `face`'s loops from `edge_geom` (keyed by the
 /// coedge's *own* edge — one 3D curve/range shared by every coedge that uses it) by fitting via
 /// [`Surface::project_curve`] (exact shortcut for Plane/Line/Circle, certified fit otherwise).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-/// ↔️ Exact p-curve for a `Curve3::Circle` lying in a `Surface::Plane`, EVEN when the circle's
-/// own frame is rotated relative to the plane's `x`/`y` axes (a rebuilt cap boundary, e.g. an
-/// offset cylinder's cap circle, is coplanar with its cap plane but virtually never axis-aligned
-/// with it — `analytic_pcurve_shortcut`'s own axis-aligned shortcut, `➰️⁄curve/🦀️.rs`, does not
-/// cover this). Represented as a `Curve2::Ellipse` with `major_radius == minor_radius` (an exact
-/// circle) and `x_axis` the circle's own `x` mapped into the plane's local frame —
-/// `Curve2::Ellipse::eval` computes its `y` term via `x_axis.perp()`, a FIXED right-handed
-/// rotation in the plane's own local frame; when the circle's frame is left-handed relative to the
-/// plane's (its `z` anti-parallel to the plane's `z`), negating `minor_radius` flips that term's
-/// sign to match — exact for either handedness, no numeric fit. Bypasses `Surface::project_curve`'s
-/// general fit entirely, which measured multiple orders of magnitude too unstable for a full
-/// closed loop in this exact scenario (confirmed by a direct debug run: a rebuilt cylinder cap's
-/// sampled area/volume via the general fit came out ~10⁵× too large; this exact construction
-/// fixes it outright).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn exact_pcurve_for_circle_on_plane(surface: &Surface, curve: &Curve3) -> Option<Curve2> {
-    let Surface::Plane { frame } = surface else { return None };
-    let Curve3::Circle { frame: cf, radius } = curve else { return None };
-    if cf.z.cross(frame.z).norm() > 1e-9 {
-        return None;
-    }
-    let lo = frame.to_local(cf.origin);
-    if lo.z.abs() > 1e-6 {
-        return None;
-    }
-    let ax = frame.to_local_vector(cf.x);
-    let sign = if cf.z.dot(frame.z) >= 0.0 { 1.0 } else { -1.0 };
-    Some(Curve2::Ellipse { center: Pnt2::new(lo.x, lo.y), x_axis: Vec2::new(ax.x, ax.y), major_radius: *radius, minor_radius: sign * *radius })
-}
-
-/// ↔️ [`exact_pcurve_for_circle_on_plane`]'s twin for a native azimuthal `Curve3::Circle` on a
-/// coaxial `Surface::Cylinder` (a rebuilt lateral face's own cap-boundary seam edge): the circle
-/// maps to a straight LINE in `(u, v)` — constant `v` (its height along the axis), `u` affine in
-/// the circle's own parameter (slope `±1` depending on the two frames' relative handedness) — the
-/// same affine relationship the intersect module's own `linear_pcurve_on_axisymmetric` exploits
-/// internally for rulings, applied here to the azimuthal direction instead, for the general
-/// `Surface::project_curve` call path (which has no such shortcut of its own for a
-/// non-plane target). `None` when the circle is not exactly coaxial/co-radius with the cylinder.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn exact_pcurve_for_circle_on_cylinder(surface: &Surface, curve: &Curve3) -> Option<Curve2> {
-    let Surface::Cylinder { frame, radius } = surface else { return None };
-    let Curve3::Circle { frame: cf, radius: cr } = curve else { return None };
-    if (cr - radius).abs() > 1e-9 {
-        return None;
-    }
-    if cf.z.cross(frame.z).norm() > 1e-9 {
-        return None;
-    }
-    let rel = cf.origin - frame.origin;
-    let v0 = rel.dot(frame.z);
-    if (rel - frame.z * v0).norm() > 1e-6 {
-        return None;
-    }
-    let cx = frame.x.dot(cf.x);
-    let cy = frame.y.dot(cf.x);
-    let phi = cy.atan2(cx);
-    let sign = if cf.z.dot(frame.z) >= 0.0 { 1.0 } else { -1.0 };
-    Some(Curve2::Line { origin: Pnt2::new(phi, v0), dir: Vec2::new(sign, 0.0) })
-}
-
-/// ↔️ [`exact_pcurve_for_circle_on_cylinder`]'s ruling-direction twin: a `Curve3::Line` parallel to
-/// a coaxial `Surface::Cylinder`'s own axis (a rebuilt lateral face's own seam edge) maps to a
-/// straight `(u, v)` line too — constant `u`, `v` affine in the line's own parameter.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn exact_pcurve_for_line_on_cylinder(surface: &Surface, curve: &Curve3) -> Option<Curve2> {
-    let Surface::Cylinder { frame, radius } = surface else { return None };
-    let Curve3::Line { origin, dir } = curve else { return None };
-    if dir.cross(frame.z).norm() > 1e-9 * dir.norm().max(1.0) {
-        return None;
-    }
-    let rel = *origin - frame.origin;
-    let v0 = rel.dot(frame.z);
-    let radial = rel - frame.z * v0;
-    if (radial.norm() - radius).abs() > 1e-6 {
-        return None;
-    }
-    let u0 = (frame.y.dot(radial) / radius).atan2(frame.x.dot(radial) / radius);
-    Some(Curve2::Line { origin: Pnt2::new(u0, v0), dir: Vec2::new(0.0, dir.dot(frame.z)) })
-}
-
-/// ↔️ Tries every exact (non-fitted) p-curve shortcut this file knows for a rebuilt face's own
-/// surface/curve pair before falling back to [`Surface::project_curve`]'s general numeric fit —
-/// see [`exact_pcurve_for_circle_on_plane`], [`exact_pcurve_for_circle_on_cylinder`] and
-/// [`exact_pcurve_for_line_on_cylinder`].
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn exact_pcurve(surface: &Surface, curve: &Curve3, range: (f64, f64)) -> Option<Curve2> {
-    exact_pcurve_for_circle_on_plane(surface, curve)
-        .or_else(|| exact_pcurve_for_circle_on_cylinder(surface, curve))
-        .or_else(|| exact_pcurve_for_line_on_cylinder(surface, curve))
-        .or_else(|| exact_pcurve_on_ruled_boundary(surface, curve, range))
-}
-
-/// ↔️ The exact p-curve of a boundary that is an ISO-LINE of its own NURBS patch — which every
-/// boundary of a ruled/lofted/blend patch is, since those patches are built ALONG their boundaries.
-///
-/// The image is then a straight line in `(u, v)`: one coordinate constant, the other affine in the
-/// edge's own parameter. Without this, every such boundary went through `Surface::project_curve`'s
-/// general fit — which, on a NURBS support, inverts each of up to 1025 samples with a `1e-9`
-/// Bézier-subdivision `closest_uv` and re-interpolates the lot, once per doubling, per edge, per
-/// face: measured in MINUTES for a four-sided planar thicken whose whole answer is four straight
-/// lines. Every candidate is VERIFIED against the real curve before it is returned, so a boundary
-/// whose own parameter is NOT affine in the patch's (a circular rail, whose `to_nurbs` parameter is
-/// a Möbius map of angle rather than angle itself) correctly falls through to the fit.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn exact_pcurve_on_ruled_boundary(surface: &Surface, curve: &Curve3, range: (f64, f64)) -> Option<Curve2> {
-    let Surface::Nurbs { u_knots, v_knots, .. } = surface else { return None };
-    let ((u_lo, u_hi), (v_lo, v_hi)) = (u_knots.domain(), v_knots.domain());
-    let span = range.1 - range.0;
-    if !(span.abs() > 1e-15) {
-        return None;
-    }
-    let deviation = |candidate: &Curve2| {
-        (0..=12)
-            .map(|i| {
-                let t = range.0 + span * f64::from(i) / 12.0;
-                let uv = candidate.eval(t);
-                surface.eval(uv.x, uv.y).distance(curve.eval(t))
-            })
-            .fold(0.0f64, f64::max)
-    };
-    let along = |konst: f64, (lo, hi): (f64, f64), swept_is_u: bool| {
-        let rate = (hi - lo) / span;
-        let base = lo - rate * range.0;
-        if swept_is_u {
-            Curve2::Line { origin: Pnt2::new(base, konst), dir: Vec2::new(rate, 0.0) }
-        } else {
-            Curve2::Line { origin: Pnt2::new(konst, base), dir: Vec2::new(0.0, rate) }
-        }
-    };
-    let forward = (u_lo, u_hi);
-    let backward = (u_hi, u_lo);
-    let up = (v_lo, v_hi);
-    let down = (v_hi, v_lo);
-    [
-        Curve2::Line { origin: Pnt2::new(0.0, v_lo), dir: Vec2::new(1.0, 0.0) },
-        Curve2::Line { origin: Pnt2::new(0.0, v_hi), dir: Vec2::new(1.0, 0.0) },
-        along(v_lo, forward, true),
-        along(v_hi, forward, true),
-        along(v_lo, backward, true),
-        along(v_hi, backward, true),
-        along(u_lo, up, false),
-        along(u_hi, up, false),
-        along(u_lo, down, false),
-        along(u_hi, down, false),
-    ]
-    .into_iter()
-    .find(|candidate| deviation(candidate) <= 1e-9)
-}
-
 pub(crate) fn set_face_pcurves(body: &mut Body, face: FaceId, surface: &Surface, edge_geom: &HashMap<EdgeId, (Curve3, (f64, f64))>, tol: f64) {
     let face_data = body.faces.get(face).unwrap();
     let mut loops = Vec::new();
@@ -558,97 +431,28 @@ fn average_normal(normals: &[Vec3]) -> Result<Vec3, KernelError> {
     sum.normalized().ok_or_else(|| KernelError::Operation("averaged normal is degenerate".into()))
 }
 
-/// ↔️ Gaussian elimination with partial pivoting for the symmetric `3×3` system `a·x = b`; `None`
-/// when `a` is numerically singular (touched normals collapse to fewer than 3 independent
-/// directions — callers fall back to a lower-dimensional-safe approximation in that case).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn solve3(mut a: [[f64; 3]; 3], mut b: [f64; 3]) -> Option<Vec3> {
-    for col in 0..3 {
-        let mut piv = col;
-        for r in (col + 1)..3 {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        if a[piv][col].abs() < 1e-12 {
-            return None;
-        }
-        a.swap(col, piv);
-        b.swap(col, piv);
-        for r in (col + 1)..3 {
-            let f = a[r][col] / a[col][col];
-            let pivot = a[col];
-            for (value, &pivot_value) in a[r][col..].iter_mut().zip(&pivot[col..]) {
-                *value -= f * pivot_value;
-            }
-            b[r] -= f * b[col];
-        }
-    }
-    let mut x = [0.0_f64; 3];
-    for i in (0..3).rev() {
-        let mut s = b[i];
-        for j in (i + 1)..3 {
-            s -= a[i][j] * x[j];
-        }
-        x[i] = s / a[i][i];
-    }
-    Some(Vec3::new(x[0], x[1], x[2]))
+/// ↔️ The smallest displacement `Δ` satisfying `n · Δ = c` for every `(unit normal, signed distance)`
+/// constraint, by successive orthogonalization; `None` when the constraints contradict each other,
+/// i.e. the faces at a corner no longer meet in one point.
+fn solve_displacement(constraints: &[(Vec3, f64)]) -> Option<Vec3> {
+    let delta = independent_displacement(constraints);
+    let scale = constraints.iter().fold(1.0_f64, |max, &(_, distance)| max.max(distance.abs()));
+    constraints.iter().all(|&(normal, distance)| (normal.dot(delta) - distance).abs() <= 1e-6 * scale).then_some(delta)
 }
 
-/// ↔️ The exact vertex displacement `Δ` satisfying `n_i · Δ = distance` for every touched face's
-/// (outward-corrected) normal `n_i` — the real constraint a uniform-`distance` offset places on a
-/// vertex shared by `k` faces (each face's plane/surface genuinely shifts by `distance` along its
-/// own normal, W1-E/W2-D's own offset convention): solved via the `3×3` normal equations
-/// `(NᵀN)·Δ = distanceΣn_i` (exact for the common `k ≤ 3` independent-normal case — a box corner's
-/// three mutually orthogonal planes reduce this to `Δ = distance·(n0+n1+n2)`, NOT the naive
-/// normalized-average-direction guess a single-face vertex would use). Falls back to the
-/// normalized-average-direction approximation only when the touched normals are numerically
-/// collinear (a smooth, non-corner vertex — `k` directions but 1 independent one).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn solve_vertex_displacement(normals: &[Vec3], distance: f64) -> Vec3 {
-    let mut a = [[0.0_f64; 3]; 3];
-    let mut b = [0.0_f64; 3];
-    for n in normals {
-        let v = [n.x, n.y, n.z];
-        for i in 0..3 {
-            for j in 0..3 {
-                a[i][j] += v[i] * v[j];
-            }
-            b[i] += v[i] * distance;
+/// ↔️ The smallest displacement meeting every constraint that is independent of the earlier ones.
+fn independent_displacement(constraints: &[(Vec3, f64)]) -> Vec3 {
+    let mut basis: Vec<Vec3> = Vec::with_capacity(3);
+    let mut delta = Vec3::ZERO;
+    for &(normal, distance) in constraints {
+        let free = basis.iter().fold(normal, |rest, &axis| rest - axis * rest.dot(axis));
+        if basis.len() < 3 && free.norm() > 1e-7 {
+            let axis = free * (1.0 / free.norm());
+            delta = delta + axis * ((distance - normal.dot(delta)) / normal.dot(axis));
+            basis.push(axis);
         }
     }
-    a[0][0] += 1e-12;
-    a[1][1] += 1e-12;
-    a[2][2] += 1e-12;
-    solve3(a, b).unwrap_or_else(|| {
-        let sum = normals.iter().fold(Vec3::ZERO, |acc, &n| acc + n);
-        sum.normalized().map_or(Vec3::ZERO, |u| u * distance)
-    })
-}
-
-/// ↔️ The point common to every plane in `planes` (unit normal, signed offset `n·x = c` pairs) —
-/// the exact multi-face vertex position for [`draft_angle`], where each touched face's plane
-/// equation is already fully known (rotated for a drafted face, unchanged otherwise), unlike
-/// [`solve_vertex_displacement`]'s uniform-`distance` delta form. Solved via the same `3×3` normal
-/// equations `(NᵀN)·x = Nᵀc`; `None` when fewer than 3 independent planes are touched (falls back to
-/// the caller's own anchor, e.g. the original vertex position).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn solve_plane_point(planes: &[(Vec3, f64)]) -> Option<Pnt3> {
-    let mut a = [[0.0_f64; 3]; 3];
-    let mut b = [0.0_f64; 3];
-    for &(n, c) in planes {
-        let v = [n.x, n.y, n.z];
-        for i in 0..3 {
-            for j in 0..3 {
-                a[i][j] += v[i] * v[j];
-            }
-            b[i] += v[i] * c;
-        }
-    }
-    a[0][0] += 1e-12;
-    a[1][1] += 1e-12;
-    a[2][2] += 1e-12;
-    solve3(a, b).map(|v| Pnt3::new(v.x, v.y, v.z))
+    delta
 }
 
 /// ↔️ Reparametrizes an isocurve `curve3(s) = surface.eval(const, s)` (or `eval(s, const)`) so it
@@ -697,8 +501,6 @@ pub fn offset_solid(body: &mut Body, solid: SolidId, distance: f64, rec: &mut Op
 
 // #region 🔖️Thicken
 
-/// ↔️ [`ruled_surface_from_curves`], `pub(crate)` so [`crate::blend`]'s chamfer can reuse the same
-/// straight-ruling construction between its two tangent-line boundaries.
 /// ↔️ Builds a ruled surface between exact directed curve trims on a common unit parameter domain.
 /// Fits both to NURBS, preserving reversed endpoints, and lofts a degree-1 `v`-direction between
 /// compatible control nets. Different degrees, knot spacing or control counts refuse construction.
@@ -760,7 +562,7 @@ pub fn thicken_face(body: &mut Body, face: FaceId, distance: f64, rec: &mut OpRe
 /// The `-thickness` offset is only ever a SCAFFOLD here: `offset_solid_with_corner` wraps its
 /// faces in a solid of its own, and those faces are then flipped to face into the cavity. Left in
 /// the body that wrapper is a solid whose outer shell integrates to −V, which
-/// [`semio_framework_3d_brep_validation::validate_body`]
+/// `validate_body`
 /// reports as `shell-orientation-inward` forever after — and since `Brep::validate_gate_sync`
 /// validates the whole body, it refused EVERY preview taken from that kernel, not only the shelled
 /// solid (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`, `🐚️box-shell-preview`: the served preview
@@ -786,44 +588,38 @@ pub fn shell_solid_with_open_faces(body: &mut Body, solid: SolidId, thickness: f
 
 // #region 🔖️Draft
 
-/// ↔️ Rotates `surface` about the line where it meets `neutral_plane` by `angle` — exact for
-/// `Plane` (rigid rotation, stays a plane) and `Cylinder` (becomes a `Cone`: same-radius circle at
-/// the neutral-plane crossing, apex on the axis at `radius / tan(angle)` beyond it, opening toward
-/// `pull`); every other kind rotates its control net/frame rigidly about the same line as a
-/// documented best-effort (a true taper needs a per-point radial reprojection this pass does not
-/// implement).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn draft_one_surface(surface: &Surface, neutral_plane: &Surface, pull: Vec3, angle: f64, tol: f64) -> Result<Surface, KernelError> {
-    match surface {
+/// 📐️ Rotates a planar face about the line where it meets the neutral plane, or turns a cylinder
+/// whose axis is the neutral normal into the cone through the same circle on that plane, so that for
+/// a positive `angle` the face moves into the material along `pull` (the mould-release taper) and out
+/// of it against `pull`.
+fn draft_one_surface(surface: &Surface, flipped: bool, (origin, normal): (Pnt3, Vec3), pull: Vec3, angle: f64) -> Result<Surface, KernelError> {
+    let frame = match surface {
+        Surface::Plane { frame } => frame,
         Surface::Cylinder { frame, radius } => {
-            let denom = frame.z.dot(match neutral_plane {
-                Surface::Plane { frame: nf } => nf.z,
-                _ => return Err(KernelError::Operation("draft neutral plane must be a plane".into())),
-            });
-            if denom.abs() <= 1e-9 {
-                return Err(KernelError::Operation("draft: cylinder axis is parallel to the neutral plane".into()));
+            let along = frame.z.dot(pull);
+            if frame.z.cross(normal).norm() > 1e-9 || along.abs() <= 1e-9 {
+                return Err(OffsetRefusal::DraftPullDoesNotTaper.into());
             }
-            let Surface::Plane { frame: nf } = neutral_plane else { unreachable!() };
-            let t = (nf.origin - frame.origin).dot(nf.z) / denom;
-            let crossing = frame.origin + frame.z * t;
-            let tan_a = angle.abs().tan();
-            if tan_a.abs() <= 1e-12 {
-                return Err(KernelError::Operation("draft angle too small for a cylinder-to-cone taper".into()));
-            }
-            let apex_offset = radius / tan_a;
-            let sign = if pull.dot(frame.z) >= 0.0 { 1.0 } else { -1.0 };
-            let apex = crossing - frame.z * (apex_offset * sign);
-            Ok(Surface::Cone { frame: Frame3 { origin: apex, x: frame.x, y: frame.y, z: frame.z }, half_angle: angle.abs() })
+            let axis = frame.z * along.signum();
+            let foot = frame.origin + frame.z * ((origin - frame.origin).dot(normal) / frame.z.dot(normal));
+            let slope = angle.tan() * outward_distance(surface, flipped, 1.0).signum();
+            let apex = foot + axis * (radius / slope);
+            return Ok(Surface::Cone { frame: Frame3 { origin: apex, x: frame.x, y: frame.y, z: axis * -slope.signum() }, half_angle: angle.abs() });
         }
-        _ => {
-            let branches = intersect_surface_surface(surface, neutral_plane, tol)?;
-            let (origin, dir) =
-                branches.into_iter().find_map(|c| if let Curve3::Line { origin, dir } = c.curve3 { Some((origin, dir)) } else { None }).ok_or_else(|| KernelError::Operation("draft: face does not meet the neutral plane in a line".into()))?;
-            let axis = dir.normalized().ok_or_else(|| KernelError::Operation("degenerate draft rotation axis".into()))?;
-            let map = Affine3::rotation_about(origin, axis, angle);
-            Ok(surface.transformed(&map))
-        }
+        _ => return Err(OffsetRefusal::DraftPullDoesNotTaper.into()),
+    };
+    let outward = if flipped { -frame.z } else { frame.z };
+    let line = outward.cross(normal);
+    if line.norm() <= 1e-9 {
+        return Err(OffsetRefusal::DraftFaceParallelToNeutral.into());
     }
+    let axis = line * (1.0 / line.norm());
+    let sense = axis.dot(outward.cross(pull));
+    if sense.abs() <= 1e-9 {
+        return Err(OffsetRefusal::DraftPullDoesNotTaper.into());
+    }
+    let onto = solve_displacement(&[(normal, 0.0), (outward, outward.dot(frame.origin - origin))]).ok_or_else(|| KernelError::from(OffsetRefusal::DraftFaceParallelToNeutral))?;
+    Ok(surface.transformed(&Affine3::rotation_about(origin + onto, axis * sense.signum(), angle)))
 }
 
 /// ↔️ Applies `angle` of draft to `faces` of `solid` about the plane through `neutral_origin` with
@@ -841,12 +637,24 @@ pub fn draft_angle(body: &mut Body, solid: SolidId, faces: &[FaceId], pull_dir: 
 
 // #region 🔖️Jobs
 
-#[path = "../🎨️blend/🦀️.rs"]
-pub mod blend;
+/// 🎨️ Fillet and chamfer, the lower crate of this one.
+pub use semio_framework_3d_brep_offset_blend as blend;
+
+#[path = "🚫️refusal/🦀️.rs"]
+mod refusal;
+pub use refusal::{OffsetAdjustment, OffsetRefusal};
+
+#[path = "🧭️supports/🦀️.rs"]
+mod supports;
+use supports::{carried_pcurve, has_sharp_edge, line_or_circle, meet, tangent_at};
+
+#[path = "🔷️convex/🦀️.rs"]
+mod convex;
+use convex::{planar_solid, ConvexPlanes};
 
 #[path = "⏱️jobs/🦀️.rs"]
 mod jobs;
-pub use jobs::{ClosedShellJob, DraftJob, OffsetFaceJob, OffsetSolidJob, OpenShellJob, ShellJob, ThickenJob};
+pub use jobs::{ClosedShellJob, DraftJob, OffsetFaceJob, OffsetSolidJob, OpenShellJob, ReshapedShellJob, ShellJob, ThickenJob};
 
 // #endregion 🔖️Jobs
 
@@ -858,5 +666,9 @@ pub(crate) use semio_framework_3d_testing_support as test_support;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/⚖️law/🦀️.rs"]
+mod law_tests;
 
 // #endregion 🔖️Tests

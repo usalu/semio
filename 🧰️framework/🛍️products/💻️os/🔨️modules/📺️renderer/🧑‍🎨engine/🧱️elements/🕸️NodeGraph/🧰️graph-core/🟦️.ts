@@ -26,7 +26,9 @@ import {
   type NodeGraphInteractionDomain,
   type NodeGraphPortRecord,
   type NodeGraphScene,
-  type Viewport2d
+  type Viewport2d,
+  type AppCatalogue,
+  type AppCatalogueConversion,
 } from "@semio-tech/framework";
 import { graphKeyIntent, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
 
@@ -127,6 +129,17 @@ export function portValueTypes(port: NodeGraphPortRecord | undefined): readonly 
 export function portValueTypesCompatible(source: readonly string[], target: readonly string[]): boolean {
   if (source.length === 0 || target.length === 0 || source.includes("list")) return true;
   return source.some((provided) => target.includes(provided));
+}
+
+/** 🔀️ Every conversion the installed flow extensions declare. */
+export function catalogueConversions(catalogue: AppCatalogue | undefined): readonly AppCatalogueConversion[] {
+  return (catalogue?.extensions ?? []).flatMap((extension) => extension.conversions ?? []);
+}
+
+/** 🔌️ Whether a person may wire two operator ports: compatible types, or a declared conversion between one pair of them.
+ * The twin of the Rust host rule `port_value_types_compatible` or `flow_conversion_for_types`. */
+export function portValueTypesConnectable(source: readonly string[], target: readonly string[], conversions: readonly AppCatalogueConversion[] = []): boolean {
+  return portValueTypesCompatible(source, target) || conversions.some((conversion) => source.includes(conversion.from) && target.includes(conversion.to));
 }
 
 /** 🔌️ Whether the wire a drag would draw between two node records may land — the predicate React

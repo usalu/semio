@@ -45,9 +45,10 @@ export class ReservationDocumentBackbone {
           const work = this.session.localEffectTail.then(async () => {
             if (this.session.localEffectFailure !== null) throw this.session.localEffectFailure;
             const priorBytes = this.session.artifact.pendingDocumentBackboneBytes,
-              priorMessages = this.session.artifact.pendingDocumentBackboneMessages;
+              priorMessages = this.session.artifact.pendingDocumentBackboneMessages,
+              priorKept = this.session.artifact.localOnly?.size;
             await handleLocalMsg(this.session.artifact, { kind: "documentBackbone", message: payload });
-            if (this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) throw new Error("actor-document-port.admission-refused");
+            if ((this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) && this.session.artifact.localOnly?.size === priorKept) throw new Error("actor-document-port.admission-refused");
           });
           this.session.localEffectTail = work.then(
             () => {},

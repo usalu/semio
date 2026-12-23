@@ -338,3 +338,22 @@ fn refused_enter_does_not_create_a_submission_witness() {
     assert!(tree.node(field).unwrap().state.edit.is_some());
 }
 //#endregion 🖊️TextKeyboardLawTests
+
+/// 🔡️ Every `maxLength` row of the shared `🧫️input-constraints` corpus, typed into a focused empty field: the draft keeps
+/// exactly the fixture's prefix, counted in Unicode scalar values.
+#[test]
+fn a_bounded_text_field_admits_only_its_length_of_typed_text() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🧬️contract/🧪️tests/🧫️fixtures/🧫️input-constraints/🔣️.json")).expect("input constraints fixture");
+    for row in fixture["maxLength"].as_array().expect("maxLength rows") {
+        let UiNode::Input(mut input) = draft_field("text", "") else { unreachable!() };
+        input.max_length = row["maxLength"].as_u64().map(|max| max as u32);
+        let mut tree = UiTree::new();
+        let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 100.0));
+        let field = leaf(&mut tree, Some(root), 1, UiNode::Input(input), (0.0, 0.0, 120.0, 24.0));
+        let mut router = EventRouter::new("main");
+        router.focus.set_focus(&mut tree, Some(field), true);
+        router.dispatch(&mut tree, root, &UiEvent::TextInput { text: row["text"].as_str().expect("text").into() });
+        let draft = tree.node(field).and_then(|node| node.state.edit.as_ref()).map(|edit| edit.text.clone());
+        assert_eq!(draft.as_deref(), row["expected"].as_str(), "{}", row["case"]);
+    }
+}

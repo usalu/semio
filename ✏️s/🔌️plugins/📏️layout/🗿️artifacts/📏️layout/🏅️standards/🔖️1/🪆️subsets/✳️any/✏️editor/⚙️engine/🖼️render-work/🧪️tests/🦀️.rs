@@ -82,6 +82,9 @@ fn preview_prepares_flow_only_when_a_story_is_visible() {
         assert_eq!(work.owners.text.flow_projection_ready(), expected);
         let layers: Value = serde_json::from_str(&work.owners.output).unwrap();
         assert_eq!(layers.as_array().unwrap().iter().any(|layer| layer["id"].as_str().is_some_and(|id| id.contains(".glyph."))), expected);
+        let bars = view["lineBars"].as_bool().unwrap();
+        let boxed = layers.as_array().unwrap().iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.contains(".glyph."))).all(|layer| layer["segments"].as_array().unwrap().len() == 5);
+        assert!(!bars || boxed, "text below the legible zoom is one closed box per line");
         retire(work);
     }
 }
@@ -219,4 +222,30 @@ fn empty_document_publishes_zero_canvas_layers() {
     drive(&mut work, &document);
     assert_eq!(work.owners.output, "[]");
     retire(work);
+}
+
+#[test]
+fn a_render_with_slow_cards_publishes_after_its_turn_budget_and_finishes_over_refreshes() {
+    use semio_s_artifact_layout_layout_model::{Frame, LayoutBounds};
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let layer_id = document.pages[0].layers[0].id.clone();
+    let markdown = "a\\n\\n".repeat(12_000);
+    document.pages[0].frames = vec![Frame::Card { id: "slow".into(), layer_id, bounds: LayoutBounds { x: 0.0, y: 0.0, width: 400.0, height: 4_000.0, rotation: 0.0 }, locked: None, visible: None, card_kind: "text".into(), content: format!("{{\"markdown\":\"{markdown}\"}}"), link_id: None }];
+    let page = document.pages[0].id.clone();
+    let mut renders = 0;
+    loop {
+        let mut work = LayoutRenderWork::new();
+        work.prepare(&document, CanvasRenderInput::preview(&page, [0.0, 0.0, 1.0])).unwrap();
+        drive(&mut work, &document);
+        assert!(work.card_turns <= CARD_TURNS_PER_RENDER);
+        assert!(work.owners.output.contains("slow.card."), "every render shows the card: {}", work.owners.output.len());
+        retire(work);
+        renders += 1;
+        crate::scene::cards::assign_refresh(1);
+        if !crate::scene::cards::take_refresh(1) {
+            break;
+        }
+        assert!(renders < 1_000, "the card never finished");
+    }
+    assert!(renders > 1, "the card is slower than one render");
 }

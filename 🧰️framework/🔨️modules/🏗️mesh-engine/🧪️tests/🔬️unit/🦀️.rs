@@ -8,6 +8,7 @@ mod test_inputs;
 #[path = "../../🧪️allocation/🦀️.rs"]
 mod component_reference_custody_tests;
 use crate::test_inputs::{assert_positions_close, tetra_mesh_fixture};
+use semio_framework_pack_json as json;
 use std::collections::BTreeMap;
 
 #[test]

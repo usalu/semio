@@ -36,4 +36,5 @@ semio-s-artifact-puzzle-5d-mut-any-5 = { path = "../../../../../../🧬️schema
 semio-s-artifact-puzzle-5d-mut-any-8 = { path = "../../../../../../🧬️schema/🧬️mutations/🔐change-target-volume-locked/🧪️tests/🚫️rejects/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-5d-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-5d-tests = { path = "../../../../../../🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-s-plugin-puzzle-assembly = { workspace = true }
 semio-s-plugin-puzzle-retained = { workspace = true }

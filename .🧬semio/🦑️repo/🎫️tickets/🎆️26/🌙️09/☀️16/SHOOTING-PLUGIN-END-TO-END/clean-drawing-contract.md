@@ -47,6 +47,17 @@ Input: triangles in world coordinates with a body identity. Output: segments whe
 
 `shaded` (light per facet, equal colours merge), `flat` (one colour per material) and `tones` (light in a chosen number of steps).
 
+## Textured materials
+
+A primitive with a base colour texture is painted with one colour: the mean of the texture in linear light, times the base colour factor. Vertex colours, lights, tones and the section ink then apply as for any colour. `fillColor` of the drawing or the mapping replaces it.
+
+- The mean is weighted by the area each triangle covers in texture space and by the texels' alpha. It follows the sampler's wrap modes and the texture transform. Where no triangle has any area, as with a palette, each triangle counts the texel at its centre. A primitive that covers nothing opaque keeps its factor.
+- Textures larger than 256 texels per side are box filtered to 256, which keeps their mean.
+- It is computed once per model, in bounded steps, and cached.
+- Opacity still comes from the material alone.
+- One colour per primitive keeps regions merged. PNG `flat` and `tones` show the same colour as SVG; PNG `shaded` draws the texture itself.
+- One fixture drives Rust and TypeScript (`🧪️tests/🧫️fixtures/🎨️texture-mean`); `sharp` and three.js confirm it.
+
 ## Layers
 
 Each source layer is a group that holds the class groups. Without a mapping the source name is used. A mapping entry selects a source layer and may set a target name, colour, line weight, fill and visibility. Several sources may map to one target.
@@ -155,3 +166,4 @@ One colour for a whole touching set would be smaller still, but a border pixel w
 - Everything else follows the present rules on the remaining geometry: no visible, hidden or intersection line and no fill from the removed half.
 - SVG and PNG agree. The scene view shows the plane of the active shot.
 - Commands: `setShotSection`, `clearShotSection`; presets "horizontal cut at height" (plan, 1 m above the lowest floor by default) and "vertical cut" through the model centre along x or y.
+- Hatch lines are 0.75 px wide at 96 dpi. A piece of a cut face (an outer contour with its holes) whose width is less than the hatch spacing plus the section line width cannot show hatch and is filled with the ink (thin sections, ISO 128-50). Its width is the shorter side of the rectangle with the same area and contour length, or the root of its area where no rectangle has both.

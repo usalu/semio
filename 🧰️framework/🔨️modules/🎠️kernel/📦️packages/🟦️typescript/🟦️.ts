@@ -1,14 +1,13 @@
 /** 📦️ `@semio-tech/framework-kernel` — the package entry of the `🎠️kernel` module: plugin runtime, leases, invocation responses, and playground boot. It lists the public names of the kernel children (each child owns one concern) and re-exports the modules the kernel has always fronted; domain code lives in the children, never here. */
 
 //#region 🎠️Kernel
-export {
-  descriptorPackageAssets,
+export { descriptorIoEntries, descriptorPackageAssets,
   descriptorPackageComponents,
+  descriptorPackageMemory,
   fetchDescriptorManifest,
   fetchPackageDescriptor,
   PLUGIN_DESCRIPTOR_CODE_UNIT_CAPACITY,
-  pluginDescriptorUrl
-} from "../../🛂️descriptor-admission/🟦️.ts";
+  pluginDescriptorUrl } from "../../🛂️descriptor-admission/🟦️.ts";
 export type { PluginPackageDescriptor } from "../../🛂️descriptor-admission/🟦️.ts";
 export { PACKAGE_COMPONENT_ID, PACKAGE_COMPONENT_MAXIMUM, PackageComponentError, packageComponentForApp, readPackageComponents } from "../../🧩️package-components/🟦️.ts";
 export type { PackageComponentDeclaration, PackageComponents } from "../../🧩️package-components/🟦️.ts";
@@ -30,8 +29,8 @@ export type {
 } from "../../🔖️artifact-contribution/🟦️.ts";
 export { AppRouter, SURFACE_FAULT_CODES } from "../../🧭️app-router/🟦️.ts";
 export type { AppRouterManifest } from "../../🧭️app-router/🟦️.ts";
-export { ioConfidenceFromRank, IoEntryGraph, ioIdentify, ioRun } from "../../🚪️io-router/🟦️.ts";
-export type { IoConfidence, IoEntryGraphPlugin, IoHopRunner, IoSniffRunner } from "../../🚪️io-router/🟦️.ts";
+export { IO_ROUTE_MAX_HOPS, ioConfidenceFromRank, IoEntryGraph, ioIdentify, ioRun } from "../../🚪️io-router/🟦️.ts";
+export type { IoConfidence, IoEntryConflict, IoEntryGraphPlugin, IoHopRunner, IoSniffRunner } from "../../🚪️io-router/🟦️.ts";
 export {
   decodeOpeningConfigMutation,
   decodeOpeningPreferences,

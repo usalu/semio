@@ -124,6 +124,7 @@
     "https://semio.tech/schema/build-script-offload/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/☁️offload/🧬️schema/🔣️.json",
     "https://semio.tech/schema/checkout-test-offload/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🧬️schema/🔣️.json",
     "https://semio.tech/schema/command-offload/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧰️command/🧬️schema/🔣️.json",
+    "https://semio.tech/schema/remote-operation/carried-source/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/🧬️schema/🔣️.json",
     "https://semio.tech/schema/remote-operation/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json",
     "https://semio.tech/schema/repo/build/workspace-test-selection": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🌐️workspace/🧬️schema/🔣️.json",
     "https://semio.tech/schema/repo/remote-cache/admission.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🖥️server/🚦️admission/🧬️schema/🔣️.json",

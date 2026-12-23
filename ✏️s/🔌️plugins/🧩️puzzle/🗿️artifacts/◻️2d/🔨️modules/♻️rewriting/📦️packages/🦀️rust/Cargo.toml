@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-puzzle-2d-rewriting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Puzzle 2d port graph rewriting and ordered rewrite effect admission"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-s-artifact-puzzle-2d-mutations = { path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-records = { path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️records/📦️packages/🦀️rust" }
+semio-s-trinity-port-graph-rewriting = { path = "../../../../../../../🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

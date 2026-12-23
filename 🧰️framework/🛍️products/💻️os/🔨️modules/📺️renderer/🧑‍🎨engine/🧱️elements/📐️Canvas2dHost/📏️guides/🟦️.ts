@@ -69,8 +69,17 @@ export function drawCanvasGridGuideV1(ctx: CanvasRenderingContext2D, grid: Canva
   return lines;
 }
 
-/** 📏️ Draws the top and left rulers in screen pixels, below the window chrome `insets`; `ctx` carries only the device pixel ratio. */
-export function drawCanvasRulersV1(ctx: CanvasRenderingContext2D, camera: CanvasCamera, width: number, height: number, insets: { readonly top: number; readonly left: number }, colors: { readonly fill: string; readonly ink: string }): void {
+/** 📏️ The guide axis a press on a ruler strip pulls out: the top ruler makes `horizontal` guides, the left one `vertical` ones; `null` off the strips and in their corner. */
+export function canvasRulerAtV1(x: number, y: number, insets: { readonly top: number; readonly left: number }): "horizontal" | "vertical" | null {
+  const size = CANVAS_RULER_THICKNESS_PX;
+  const top = Math.max(0, insets.top), left = Math.max(0, insets.left);
+  const onTop = y >= top && y < top + size, onLeft = x >= left && x < left + size;
+  if (onTop && x >= left + size) return "horizontal";
+  return onLeft && y >= top + size ? "vertical" : null;
+}
+
+/** 📏️ Draws the top and left rulers in screen pixels, below the window chrome `insets`, with a marker across each at the `pointer`; `ctx` carries only the device pixel ratio. */
+export function drawCanvasRulersV1(ctx: CanvasRenderingContext2D, camera: CanvasCamera, width: number, height: number, insets: { readonly top: number; readonly left: number }, colors: { readonly fill: string; readonly ink: string }, pointer?: readonly [number, number] | null): void {
   const zoom = camera.zoom || 1;
   const step = canvasRulerStepV1(zoom);
   const size = CANVAS_RULER_THICKNESS_PX;
@@ -114,6 +123,16 @@ export function drawCanvasRulersV1(ctx: CanvasRenderingContext2D, camera: Canvas
         }
       }
     }
+    ctx.stroke();
+  }
+  if (pointer) {
+    const [x, y] = pointer;
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, top + size);
+    ctx.moveTo(left, y);
+    ctx.lineTo(left + size, y);
     ctx.stroke();
   }
   ctx.fillStyle = colors.fill;

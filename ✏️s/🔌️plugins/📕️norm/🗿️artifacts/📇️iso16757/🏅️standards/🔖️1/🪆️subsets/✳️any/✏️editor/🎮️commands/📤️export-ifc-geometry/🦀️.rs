@@ -2,10 +2,10 @@
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, retirement::controlled::ControlledRetirement};
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_plugin::{ArtifactToolCompletion, ArtifactView, ConfigView, EditorApp, Emit, Fault, NoConfig, NoConfigMutation, app::ArtifactOutputChunks, retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep}};
+use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault, NoConfig, NoConfigMutation, app::ArtifactOutputChunks, retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep}};
 use semio_s_artifact_norm_iso16757_model::{Iso16757Snapshot, part_2::{GeometryNode, GeometryObject}};
 use semio_s_artifact_norm_iso16757_mutations::Iso16757Mutation;
-use crate::{Iso16757Command, Iso16757PlayApp, step_output::{DownloadOutputHandoff, DownloadOutputStep, DownloadPublication}};
+use crate::{Iso16757Command, Iso16757PlayApp, step_output::{DownloadOutputHandoff, DownloadOutputStep}};
 use std::mem::size_of;
 
 #[path = "📜️serializer.rs"]
@@ -34,14 +34,13 @@ struct Seed {
     chunks: Option<ArtifactOutputChunks>,
 }
 
-/// 🧵️ Projects one selected object and publishes its IFC receipt under the held source claim.
+/// 🧵️ Projects one selected object and completes with its IFC receipt as a download.
 pub struct GeometryIfcWork {
     tool_id: &'static str,
     seed: ControlledRetirement<Seed>,
     position: usize,
     receipt: Option<GeometryReceipt>,
     handoff: Option<DownloadOutputHandoff>,
-    publication: DownloadPublication,
     pages_ready: bool,
     closing: bool,
 }
@@ -49,7 +48,7 @@ pub struct GeometryIfcWork {
 impl GeometryIfcWork {
     pub fn new(tool_id: &'static str) -> Self {
         let seed = ControlledRetirement::new(Seed { source: None, chunks: None }).unwrap_or_else(|_| unreachable!());
-        Self { tool_id, seed, position: 0, receipt: None, handoff: None, publication: DownloadPublication::default(), pages_ready: false, closing: false }
+        Self { tool_id, seed, position: 0, receipt: None, handoff: None, pages_ready: false, closing: false }
     }
 
     fn progress(before: u64, stage: &'static str, cx: &mut StepContext<'_>) -> ArtifactCommandWorkStep<App> {
@@ -109,7 +108,6 @@ impl GeometryIfcWork {
     }
 
     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
-        if !self.publication.terminal_is_empty() { return self.publication.close_demands(self.handoff.as_ref(), body); }
         if let Some(handoff) = self.handoff.as_ref().filter(|handoff| !handoff.terminal_is_empty()) { return handoff.close_demands(body); }
         self.seed.next_demand(body)
     }
@@ -146,7 +144,7 @@ impl ArtifactCommandWork<App> for GeometryIfcWork {
     fn work_demands(&self, _: &ArtifactCommandInputs<'_, App>, body: usize) -> Result<RetirementDemand, ValueError> {
         if let Some(handoff) = &self.handoff {
             if !self.seed.terminal_is_empty() { return self.seed.next_demand(body); }
-            return if self.pages_ready { self.publication.next_demand(handoff, body) } else { handoff.next_demand() };
+            return if self.pages_ready { handoff.completion_demand() } else { handoff.next_demand() };
         }
         let Some(receipt) = &self.receipt else { return Ok(Self::receipt_demand()); };
         let seed = self.seed.original().ok_or_else(|| ValueError::invariant("IFC receipt seed is closed"))?;
@@ -157,13 +155,7 @@ impl ArtifactCommandWork<App> for GeometryIfcWork {
         }
     }
 
-    fn step(&mut self, _: &ArtifactCommandInputs<'_, App>, _: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
-        Err(ValueError::invariant("IFC geometry export requires original claimed completion").into())
-    }
-
-    fn uses_claimed_completion(&self) -> bool { true }
-
-    fn step_with_completion(&mut self, input: &ArtifactCommandInputs<'_, App>, completion: &ArtifactToolCompletion<App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "IFC geometry export cancelled").into()); }
         Self::authority(input, cx)?;
         let Iso16757Command::ExportIfcGeometry(command) = input.command else { return Err(ValueError::invariant("IFC geometry command changed").into()); };
@@ -181,8 +173,9 @@ impl ArtifactCommandWork<App> for GeometryIfcWork {
                 self.pages_ready = handoff.step(cx)? == DownloadOutputStep::Ready;
                 "ifc-geometry-pages"
             } else {
-                if self.publication.advance(handoff, completion, cx)? {
-                    return Ok(ArtifactCommandWorkStep::Progress { stage: "ifc-geometry-publication", preview: PREVIEW });
+                let mut download = None;
+                if handoff.take_completion(&mut download, cx)? {
+                    if let Some(download) = download { return Ok(ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() }); }
                 }
                 "ifc-geometry-publication"
             }
@@ -210,7 +203,7 @@ impl ArtifactCommandWork<App> for GeometryIfcWork {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.seed.terminal_is_empty() && self.publication.terminal_is_empty()
+        self.closing && self.seed.terminal_is_empty()
             && self.handoff.as_ref().is_none_or(DownloadOutputHandoff::terminal_is_empty)
     }
 
@@ -226,9 +219,7 @@ impl ArtifactCommandWork<App> for GeometryIfcWork {
         let before = cx.retained_progress();
         let reserved_before = cx.reserved_return_progress();
         let fuel = cx.fuel_remaining();
-        if !self.publication.terminal_is_empty() {
-            cx.with_original_retirement(|cx| self.publication.advance_close(self.handoff.as_mut(), cx))?;
-        } else if let Some(handoff) = self.handoff.as_mut().filter(|handoff| !handoff.terminal_is_empty()) {
+        if let Some(handoff) = self.handoff.as_mut().filter(|handoff| !handoff.terminal_is_empty()) {
             handoff.close_step(cx)?;
         } else {
             let demand = self.seed.next_demand(cx.retained_grant().maximum_copy_bytes)?;

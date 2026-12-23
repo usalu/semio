@@ -1,0 +1,43 @@
+{
+  "note": "Two quads in two meshes with their own textures and one untextured, tinted quad; every primitive must survive import and keep its colour.",
+  "primitives": [
+    {
+      "x": 0,
+      "texture": [
+        220,
+        40,
+        40,
+        255
+      ],
+      "baseColor": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "x": 2,
+      "texture": [
+        30,
+        60,
+        200,
+        255
+      ],
+      "baseColor": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "x": 4,
+      "texture": null,
+      "baseColor": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "textureEdge": 8
+}

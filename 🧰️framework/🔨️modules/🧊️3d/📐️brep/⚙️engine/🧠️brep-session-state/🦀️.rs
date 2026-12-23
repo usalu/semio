@@ -1,12 +1,27 @@
 //! 🧠️ Native B-Rep session and resumable general Boolean jobs.
 
 use super::*;
+use semio_framework_3d_brep_native_face_publication::PolygonFacePublishing;
 use semio_framework_value::retirement::{RetireOwned, RetirementSupport};
 
-/// 🧭️ A native B-Rep session.
+/// 🧭️ A native B-Rep session: the [`BrepSession`] it dereferences to, plus everything that plans and runs work on it.
 #[repr(transparent)]
 pub struct Brep {
-    pub(super) native: BrepRegistry,
+    session: BrepSession,
+}
+
+impl std::ops::Deref for Brep {
+    type Target = BrepSession;
+
+    fn deref(&self) -> &BrepSession {
+        &self.session
+    }
+}
+
+impl std::ops::DerefMut for Brep {
+    fn deref_mut(&mut self) -> &mut BrepSession {
+        &mut self.session
+    }
 }
 
 impl RetireOwned for Brep {
@@ -17,7 +32,7 @@ impl RetireOwned for Brep {
     }
 
     fn retirement_seed(self) -> Self::RetirementCursor {
-        self.native.retirement_seed()
+        self.session.native.retirement_seed()
     }
 
     fn controlled_retirement_supported() -> bool {
@@ -38,17 +53,20 @@ impl Default for Brep {
 impl Brep {
     /// 🏗️ Empty native kernel session.
     pub fn new() -> Self {
-        Self { native: BrepRegistry::new() }
+        Self { session: BrepSession::new() }
     }
 
-    /// 🧭️ The native registry behind this session, read by the resumable cursors that live above the engine.
-    pub fn native(&self) -> &BrepRegistry {
-        &self.native
+    /// 🧮️ Faces of the one rounded-box fillet that defeaturing removes as a whole.
+    pub const DEFEATURE_FACE_COUNT: usize = BrepRegistry::DEFEATURE_FACE_COUNT;
+
+    /// 📬️ Publishes every face of a staged polygon section under one grant.
+    pub fn publish_polygon_section(&mut self, section: &mut PolygonSectionSet, keys: &mut [String; SECTION_FACE_LIMIT], grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> {
+        self.native.publish_polygon_section(section, keys, grant)
     }
 
-    /// 🧭️ The native registry behind this session, settled by the resumable cursors that live above the engine.
-    pub fn native_mut(&mut self) -> &mut BrepRegistry {
-        &mut self.native
+    /// 📬️ Publishes both solids of a staged plane split under one grant.
+    pub fn publish_solid_pair(&mut self, pair: &mut [SolidPublication; 2], keys: &mut [String; 2], grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> {
+        self.native.publish_solid_pair(pair, keys, grant)
     }
 }
 

@@ -27,10 +27,13 @@ impl ArtifactActor {
     }
 
     /// ⏯️ A person pauses or resumes the upload; resuming also forgets a fault.
-    pub(super) async fn set_blob_upload_paused(&mut self, paused: bool) {
+    pub async fn set_blob_upload_paused(&mut self, paused: bool) {
         self.upload_paused = paused;
-        if !paused {
+        if paused {
+            self.cancel_payload_jobs();
+        } else {
             self.resume_blob_transfers();
+            self.resume_payload_jobs().await;
         }
         self.emit_status_if_changed().await;
     }
@@ -52,7 +55,8 @@ impl ArtifactActor {
     }
 
     /// 👣️ One bounded turn of both transfers on a live socket; `true` while another turn has work without a reply.
-    pub(super) async fn advance_blobs(&mut self) -> bool {
+    pub async fn advance_blobs(&mut self) -> bool {
+        self.advance_payloads().await;
         if self.semio_hub.is_none() || !self.socket_actor_confirmed || self.artifact_bootstrap.is_some() || self.required_tail_frontier.is_some() {
             return false;
         }
@@ -159,6 +163,7 @@ impl ArtifactActor {
         for link in envelope_image_links(&sent).unwrap_or_default() {
             self.held_roots.remove(&link.hash);
         }
+        self.forget_stored_payloads();
         let later = std::mem::take(&mut self.outbox);
         self.queue_outbox(sent.into_iter().chain(later));
         self.upload.reset();

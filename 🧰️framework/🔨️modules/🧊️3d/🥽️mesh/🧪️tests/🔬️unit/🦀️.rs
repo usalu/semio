@@ -225,7 +225,7 @@ async fn ear_clipping_triangulates_concave_l_polygon() {
     for &(x, y) in &corners {
         positions.push(Vec3::new(x, y, 0.0));
     }
-    let triangles = triangulate_polygon(&positions);
+    let triangles = triangulate_polygon(&positions).unwrap();
     assert_eq!(triangles.len(), corners.len() - 2);
     let shoelace = |pts: &[(f64, f64)]| -> f64 {
         let n = pts.len();
@@ -874,4 +874,75 @@ fn the_seam_set_encodes_in_ascending_order() {
         assert_eq!(HalfedgeMesh::from_json(&mesh.to_json().unwrap()).unwrap().to_json().unwrap(), mesh.to_json().unwrap());
         assert_eq!(mesh.to_value(), first);
     }
+}
+
+fn polygon_kernel_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🔺️polygon-kernel/🔣️.json")).unwrap()
+}
+
+fn triangle_area(positions: &[f32], indices: &[u32]) -> f64 {
+    indices.chunks_exact(3).map(|triangle| {
+        let [a, b, c] = [0, 1, 2].map(|corner| std::array::from_fn::<f64, 3, _>(|axis| f64::from(positions[triangle[corner] as usize * 3 + axis])));
+        let u: [f64; 3] = std::array::from_fn(|axis| b[axis] - a[axis]);
+        let v: [f64; 3] = std::array::from_fn(|axis| c[axis] - a[axis]);
+        [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]].iter().map(|value| value * value).sum::<f64>().sqrt() / 2.0
+    }).sum()
+}
+
+#[test]
+fn faces_tessellate_exactly_or_are_refused_by_job_and_triangulator() {
+    for row in polygon_kernel_fixture()["faces"].as_array().unwrap() {
+        let positions: Vec<[f32; 3]> = serde_json::from_value(row["positions"].clone()).unwrap();
+        let points: Vec<Vec3> = positions.iter().map(|&point| Vec3(point)).collect();
+        let mesh = HalfedgeMesh::from_faces(&positions, &[(0..positions.len() as u32).collect()]).unwrap();
+        if row["refusal"].is_null() {
+            let transfer = mesh.tessellate().unwrap();
+            assert_eq!(transfer.indices.len() as u64 / 3, row["triangles"].as_u64().unwrap(), "{}", row["name"]);
+            assert!((triangle_area(&transfer.positions, &transfer.indices) - row["area"].as_f64().unwrap()).abs() < 1e-5, "{}", row["name"]);
+            assert_eq!(triangulate_polygon(&points).unwrap().len() as u64, row["triangles"].as_u64().unwrap(), "{}", row["name"]);
+        } else {
+            assert!(mesh.tessellate().is_err(), "{}", row["name"]);
+            assert!(triangulate_polygon(&points).is_err(), "{}", row["name"]);
+        }
+    }
+}
+
+#[test]
+fn hole_bridges_stay_visible() {
+    let fixture = polygon_kernel_fixture();
+    let case = &fixture["holes"];
+    let positions: Vec<[f32; 3]> = serde_json::from_value(case["positions"].clone()).unwrap();
+    let outer: Vec<u32> = serde_json::from_value(case["outer"].clone()).unwrap();
+    let holes: Vec<Vec<u32>> = serde_json::from_value(case["holes"].clone()).unwrap();
+    let mesh = HalfedgeMesh::from_face_loops(&positions, &[(outer, holes)]).unwrap();
+    assert_eq!(mesh.face_count() as u64, case["triangles"].as_u64().unwrap());
+    let transfer = mesh.tessellate().unwrap();
+    assert!((triangle_area(&transfer.positions, &transfer.indices) - case["area"].as_f64().unwrap()).abs() < 1e-3);
+}
+
+#[test]
+fn decimation_short_of_its_target_returns_the_best_mesh_and_says_so() {
+    let fixture = polygon_kernel_fixture();
+    let case = &fixture["shortDecimation"];
+    let positions: Vec<[f32; 3]> = serde_json::from_value(case["positions"].clone()).unwrap();
+    let faces: Vec<Vec<u32>> = serde_json::from_value(case["faces"].clone()).unwrap();
+    let mut mesh = HalfedgeMesh::from_faces(&positions, &faces).unwrap();
+    let before = mesh.to_obj().unwrap();
+    let report = mesh.decimate(case["ratio"].as_f64().unwrap() as f32).unwrap();
+    assert_eq!(mesh.to_obj().unwrap(), before);
+    assert_eq!((report.vertices, report.faces), (positions.len(), faces.len()));
+    assert_eq!(f64::from(report.achieved_ratio()), case["achievedRatio"].as_f64().unwrap());
+    let (english, german) = report.adjusted().expect("a missed target is reported");
+    assert!(english.contains("instead of") && german.contains("statt"));
+}
+
+#[test]
+fn retained_jobs_finish_with_cancellation_and_keep_their_counts() {
+    let mesh = HalfedgeMesh::box_prim(1.0, 1.0, 1.0).unwrap();
+    assert!(mesh.extrude_faces_job(&[FaceId(0)], 0.5).unwrap().finish_with_progress(|_| false).is_err());
+    let mut split = mesh.clone();
+    split.triangulate().unwrap();
+    let mut job = split.merge_coplanar_faces_job().unwrap();
+    let merged = job.finish_with_progress(|_| true).unwrap();
+    assert_eq!((merged.face_count(), job.coplanar_merge_count()), (6, Some(6)));
 }

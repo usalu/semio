@@ -80,13 +80,18 @@ fn check_oriented_box_finish(fixture_text:&str,parameter:&str){
         let before=counts();
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
         if index>=cases.len(){
-            let mut refused=Some(admit_live_job(&registry,operator,input));
-            run(&mut caller,grant,&mut born,&mut free,|cx|{
-                assert!(refused.as_mut().unwrap().step(cx).is_err());
-                Ok(())
-            });
-            close_live_job(&mut refused,&mut caller,&mut born,&mut free);
-            assert_eq!(counts(),before);
+            let whole:f64=size.into_iter().product();
+            match row["name"].as_str().unwrap(){
+                "zero distance"=>assert_adjusted(&registry,operator,input,&["blend.amount-zero"],whole,&mut caller,&mut born,&mut free),
+                "collapsed adjacent face"=>assert_adjusted(&registry,operator,input,&[],whole-0.5*amount*amount*size[2],&mut caller,&mut born,&mut free),
+                "collapsed tangent span"=>assert_adjusted(&registry,operator,input,&[],whole-(1.0-std::f64::consts::FRAC_PI_4)*amount*amount*size[2],&mut caller,&mut born,&mut free),
+                "repeated edge"=>{
+                    let single=cases.iter().find(|case|case["name"]=="local height").unwrap();
+                    assert_adjusted(&registry,operator,input,&[],single["volume"].as_f64().unwrap(),&mut caller,&mut born,&mut free);
+                }
+                "foreign edge"=>assert!(assert_follows_direct(&registry,operator,input,&mut caller,&mut born,&mut free).is_none()),
+                _=>{assert_follows_direct(&registry,operator,input,&mut caller,&mut born,&mut free);}
+            }
             caller.retire(stock());
             continue;
         }
@@ -212,7 +217,7 @@ fn original_oriented_all_edge_box_chamfer_publishes_exact_bevel_and_corner_plane
         }).unwrap();
         let before=counts();
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
-        for refused in row["refused"].as_array().unwrap(){
+        for refused in row["refused"].as_array().unwrap().iter().filter(|refused|refused.as_f64().unwrap()<0.0){
             let mut job=Some(admit_live_job(&registry,operator,input(refused.as_f64().unwrap())));
             run(&mut caller,grant,&mut born,&mut free,|cx|{
                 assert!(job.as_mut().unwrap().step(cx).is_err());
@@ -280,6 +285,12 @@ fn original_oriented_all_edge_box_chamfer_publishes_exact_bevel_and_corner_plane
         let (area,volume)=preview_area_volume(&mesh);
         assert!((area-row["area"].as_f64().unwrap()).abs()<1e-4);
         assert!((volume-row["volume"].as_f64().unwrap()).abs()<1e-4);
+        let largest=size.into_iter().fold(f64::INFINITY,f64::min)/2.0;
+        for amount in row["refused"].as_array().unwrap().iter().map(|amount|amount.as_f64().unwrap()).filter(|&amount|amount>=0.0){
+            let (codes,volume):(&[&str],f64)=if amount==0.0{(&["blend.amount-zero"],size.into_iter().product())}
+                else{(if amount>largest{&["blend.amount-clamped"]}else{&[]},row["limitVolume"].as_f64().unwrap())};
+            assert_adjusted(&registry,operator,input(amount),codes,volume,&mut caller,&mut born,&mut free);
+        }
         caller.retire(stock());
     }
 }

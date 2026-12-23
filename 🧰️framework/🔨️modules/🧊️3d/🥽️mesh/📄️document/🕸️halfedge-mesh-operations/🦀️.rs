@@ -162,7 +162,7 @@ impl HalfedgeMesh {
                 faces.push(outer.clone());
                 continue;
             }
-            for tri in triangulate_indexed_polygon_with_holes(positions, outer, holes) {
+            for tri in triangulate_indexed_polygon_with_holes(positions, outer, holes)? {
                 faces.push(tri.to_vec());
             }
         }

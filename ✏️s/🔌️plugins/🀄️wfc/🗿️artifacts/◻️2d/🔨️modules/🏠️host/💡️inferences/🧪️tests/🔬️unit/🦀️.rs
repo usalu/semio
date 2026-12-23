@@ -446,8 +446,10 @@ fn a_whole_solve_grant_settles_the_solve_in_a_bounded_state_walk() {
     let ceiling = grant["maxCrossings"].as_u64().expect("crossings") as usize;
     let started = std::time::Instant::now();
     let mut crossings = 0usize;
+    let mut stages = std::collections::BTreeMap::<String, usize>::new();
     let completed = (0..5_000_000).find_map(|_| {
         crossings += 1;
+        *stages.entry(format!("{:?}", job.stage())).or_default() += 1;
         driver.step(&mut job, fuel, |outcome| match outcome {
             Some(JobOutcomeBorrow::Complete { .. }) => Some(true),
             Some(JobOutcomeBorrow::Fault { .. } | JobOutcomeBorrow::Cancelled { .. }) => Some(false),
@@ -457,7 +459,7 @@ fn a_whole_solve_grant_settles_the_solve_in_a_bounded_state_walk() {
     let relayed = started.elapsed();
     driver.close(&mut job);
     assert_eq!(completed, Some(true));
-    assert!(crossings <= ceiling, "{crossings} crossings under a whole-solve grant ({relayed:?}); the law allows {ceiling}");
+    assert!(crossings <= ceiling, "{crossings} crossings under a whole-solve grant ({relayed:?}); the law allows {ceiling}; per stage {stages:?}");
     let ratio = relayed.as_secs_f64() / native.as_secs_f64();
     assert!(ratio <= grant["maxWallRatioToHeadlessNative"].as_f64().expect("wall ratio"), "{relayed:?} against {native:?} headless ({ratio:.2}x)");
 }

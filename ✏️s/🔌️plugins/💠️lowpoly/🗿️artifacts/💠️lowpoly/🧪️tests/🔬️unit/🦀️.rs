@@ -7,17 +7,17 @@ use semio_s_artifact_lowpoly_lowpoly_model::LowpolyArtifact;
 async fn object_patch_apply_mutates_and_inverse_restores_all_fields() {
     let mesh_workspace = "{}".to_string();
     let original_mesh = mesh_child_handle("obj-1", &mesh_workspace);
-    let mut object = LowpolyObject { mesh_state:None, id: "obj-1".into(), name: "Original".into(), transform: LowpolyTransform::default(), smooth_shading: false, mesh: Some(original_mesh), paint_layers: vec![LowpolyPaintLayer::new("Base")], mesh_content: String::new() };
+    let mut object = LowpolyObject { texture_size: None, mesh_state:None, id: "obj-1".into(), name: "Original".into(), transform: LowpolyTransform::default(), smooth_shading: false, mesh: Some(original_mesh), paint_layers: vec![LowpolyPaintLayer::new("Base")], mesh_content: String::new() };
     let original = object.clone();
     let new_mesh_workspace = "{\"changed\":true}".to_string();
     let new_mesh = mesh_child_handle("obj-1", &new_mesh_workspace);
-    let patch = LowpolyObjectPatch { name: Some("Renamed".into()), smooth_shading: Some(true), position: Some([1.0, 2.0, 3.0]), rotation: None, scale: None, mesh: Some(Some(new_mesh.clone())), mesh_content: None, mesh_state:None };
+    let patch = LowpolyObjectPatch { texture_size: None, name: Some("Renamed".into()), smooth_shading: Some(true), position: Some([1.0, 2.0, 3.0]), rotation: None, scale: None, mesh: Some(Some(new_mesh.clone())), mesh_content: None, mesh_state:None };
     object.apply_patch(&patch);
     assert_eq!(object.name, "Renamed");
     assert!(object.smooth_shading);
     assert_eq!(object.transform.position, [1.0, 2.0, 3.0]);
     assert_eq!(object.mesh, Some(new_mesh));
-    let inverse = LowpolyObjectPatch { name: Some(original.name.clone()), smooth_shading: Some(original.smooth_shading), position: Some(original.transform.position), rotation: None, scale: None, mesh: Some(original.mesh.clone()), mesh_content: None, mesh_state: None };
+    let inverse = LowpolyObjectPatch { texture_size: None, name: Some(original.name.clone()), smooth_shading: Some(original.smooth_shading), position: Some(original.transform.position), rotation: None, scale: None, mesh: Some(original.mesh.clone()), mesh_content: None, mesh_state: None };
     object.apply_patch(&inverse);
     assert_eq!(object, original);
 }

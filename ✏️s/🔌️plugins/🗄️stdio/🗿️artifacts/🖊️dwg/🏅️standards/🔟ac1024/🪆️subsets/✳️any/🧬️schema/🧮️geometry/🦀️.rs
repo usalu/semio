@@ -411,14 +411,15 @@ pub enum DwgPathSegment {
     Close,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn arc_bulge(from: [f64; 2], to: [f64; 2], radius: f64, sweep: bool) -> f64 {
+fn arc_bulge(from: [f64; 2], to: [f64; 2], radius: f64, large_arc: bool, sweep: bool) -> f64 {
     let dx = to[0] - from[0];
     let dy = to[1] - from[1];
     let chord = (dx * dx + dy * dy).sqrt();
     if chord < 1e-9 || radius < 1e-9 {
         return 0.0;
     }
-    let included_angle = 2.0 * (chord * 0.5 / radius).clamp(-1.0, 1.0).asin();
+    let minor = 2.0 * (chord * 0.5 / radius).clamp(-1.0, 1.0).asin();
+    let included_angle = if large_arc { std::f64::consts::TAU - minor } else { minor };
     let bulge = (included_angle / 4.0).tan();
     if sweep {
         bulge
@@ -489,8 +490,8 @@ pub fn paths_to_dwg_drawing(paths: &[Vec<DwgPathSegment>]) -> DwgDrawing {
                     });
                     cursor = *to;
                 }
-                DwgPathSegment::Arc { rx, sweep, to, .. } => {
-                    let bulge = arc_bulge(cursor, *to, *rx, *sweep);
+                DwgPathSegment::Arc { rx, large_arc, sweep, to, .. } => {
+                    let bulge = arc_bulge(cursor, *to, *rx, *large_arc, *sweep);
                     if let Some(last) = bulges.last_mut() {
                         *last = bulge;
                     }

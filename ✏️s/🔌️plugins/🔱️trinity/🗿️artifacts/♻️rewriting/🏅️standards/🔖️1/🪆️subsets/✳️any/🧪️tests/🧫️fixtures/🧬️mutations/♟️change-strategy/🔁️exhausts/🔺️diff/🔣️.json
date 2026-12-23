@@ -1,0 +1,17 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "strategy": {
+      "mode": "exhaustive",
+      "dangling": "refuse",
+      "injective": false,
+      "limits": {
+        "steps": 8,
+        "elements": 64,
+        "matches": 16
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

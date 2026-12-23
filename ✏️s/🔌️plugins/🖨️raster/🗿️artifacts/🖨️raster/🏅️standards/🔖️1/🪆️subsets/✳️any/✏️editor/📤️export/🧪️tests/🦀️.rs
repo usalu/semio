@@ -390,7 +390,7 @@ fn original_download_completion_preserves_source_until_admitted_and_keeps_it_aft
     let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut chunks=None;
     caller.turn(loan(),|cx|ArtifactOutputChunks::original_birth_admit(law["outputPageBytes"].as_u64().unwrap()as usize,&mut chunks,cx)).unwrap();let chunks=chunks.unwrap();
     caller.turn(loan(),|cx|chunks.seal_original(cx)).unwrap();
-    let mut source=Some(ArtifactDownloadOutput{filename:law["filename"].as_str().unwrap().into(),mime_type:law["mimeType"].as_str().unwrap().into(),encoding:Some(law["encoding"].as_str().unwrap().into()),chunks,media_export_handle:None,media_export_metadata:None});
+    let mut source=Some(ArtifactDownloadOutput{filename:law["filename"].as_str().unwrap().into(),mime_type:law["mimeType"].as_str().unwrap().into(),encoding:Some(law["encoding"].as_str().unwrap().into()),chunks,media_export_handle:None,media_export_metadata:None,notices:Vec::new()});
     let pointer=source.as_ref().unwrap().filename.as_ptr();let identity=source.as_ref().unwrap().chunks.original_identity();let mut published=false;
     let copied=size_of::<ArtifactDownloadOutput>()+size_of::<EphemeralEmit<EditorApp<RasterPlayApp>>>()+size_of::<bool>();
     for axis in law["deniedAxes"].as_array().unwrap(){let mut grant=loan();match axis.as_str().unwrap(){"items"=>grant.maximum_items=0,"copy"=>grant.maximum_copy_bytes=copied-1,"depth"=>grant.maximum_depth=0,_=>unreachable!()}caller.turn(grant,|cx|{assert!(!completion.complete_download_original(&mut source,&mut published,cx)?);Ok(())}).unwrap();assert_eq!(source.as_ref().unwrap().filename.as_ptr(),pointer);assert!(!published);}
@@ -459,5 +459,21 @@ async fn format_commands_download_one_file_each_and_preserve_the_document() {
         let download=&receipt.downloads[0];assert_eq!(Some(download.filename.as_str()),expected["filename"].as_str());assert_eq!(Some(download.mime_type.as_str()),expected["mime"].as_str());assert_eq!(download.encoding.as_deref(),Some("base64"));
         let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).unwrap();assert!(bytes.starts_with(expected["signature"].as_str().unwrap().as_bytes()));
         let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
+    }
+}
+
+#[test]
+fn document_exports_stream_the_stdio_leaf_bytes() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let pixels:Vec<u8>=serde_json::from_value(fixture["image"]["pixels"].clone()).unwrap();
+    for (row,kind) in fixture["documentFormats"].as_array().unwrap().iter().zip([DocumentExport::Svg,DocumentExport::Pdf,DocumentExport::Json]) {
+        let document=document(2,2,pixels.clone());
+        let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::document(kind);let mut output=Vec::new();
+        assert_eq!((work.filename(),work.mime_type()),(row["filename"].as_str().unwrap(),row["mime"].as_str().unwrap()));
+        for _ in 0..1000 {if let Some(page)=advance_work(&mut work,&document,&mut caller).unwrap(){output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
+        assert!(work.done,"{row} stopped at {}",work.stage());
+        let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();
+        assert!(bytes.starts_with(row["prefix"].as_str().unwrap().as_bytes()),"{row}");
+        close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
     }
 }

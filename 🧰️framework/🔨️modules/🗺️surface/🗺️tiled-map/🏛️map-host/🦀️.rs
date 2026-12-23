@@ -53,15 +53,29 @@ pub struct MapHost {
     interaction_revision: u64,
     /// 🧊️ (d) ephemeral frame-cache — last built vector-tile-layer `Scene`, reused via a screen-space
     /// translate on a pure pan; any other camera/style/data change invalidates via `vector_scene_cache_key`.
-    vector_scene_cache: RefCell<Option<CachedVectorScene>>,
+    vector_scene_cache: RefCell<Option<CachedLayerScene>>,
     /// 🔢️ (d) diagnostics — bumps once per real vector-scene rebuild (cache miss); tests assert on it.
     pub(super) vector_scene_rebuild_count: std::cell::Cell<u64>,
+    /// 🧊️ (d) ephemeral frame-cache — last built overlay `Scene`, translated on a pure pan like `vector_scene_cache`.
+    overlay_scene_cache: RefCell<Option<CachedLayerScene>>,
+    /// 🔢️ (d) diagnostics — bumps once per real overlay-scene rebuild (cache miss); tests assert on it.
+    pub(super) overlay_scene_rebuild_count: std::cell::Cell<u64>,
+    /// 📍️ (d) lazily built grid over `overlays`, discarded whenever they are replaced.
+    overlay_index: std::cell::OnceCell<OverlayIndex>,
+    /// 🔢️ (d) bumps whenever `overlays` are replaced.
+    overlay_revision: u64,
+    /// 🔢️ (d) bumps whenever the selected or hovered features change.
+    marks_revision: u64,
+    /// ✏️ (c) Preview/Effect — the active map tool with its draft, vertex drag and focus.
+    pub(super) edit: MapEditSession,
+    /// 🖍️ (d) whether this host paints the editing preview itself; a browser host draws its own.
+    pub(super) paints_editing: bool,
 }
 
-/// 🧊️ Last vector-tile-layer `Scene` this host built, plus the inputs it was built from — a hit on
+/// 🧊️ Last vector-tile or overlay layer `Scene` this host built, plus the inputs it was built from — a hit on
 /// `key` with an unchanged camera reuses `scene` as-is, a hit with only `camera.x`/`camera.y` moved
 /// reuses it translated, anything else triggers a rebuild.
-struct CachedVectorScene {
+struct CachedLayerScene {
     scene: Scene,
     key: u64,
     anchor_x: f64,
@@ -108,6 +122,13 @@ impl MapHostRetirement {
             interaction_revision: _,
             vector_scene_cache: _,
             vector_scene_rebuild_count: _,
+            overlay_scene_cache: _,
+            overlay_scene_rebuild_count: _,
+            overlay_index: _,
+            overlay_revision: _,
+            marks_revision: _,
+            edit: _,
+            paints_editing: _,
         } = host;
         Self { overlays, tile_images, vector_tiles, raster_touch: raster_touch.into_inner(), vector_touch: vector_touch.into_inner(), forced_lod_id, vector_style, layer_visibility, layer_weights, events, selected, hovered_kind, hovered_id, released: false }
     }
@@ -205,6 +226,13 @@ impl Default for MapHost {
             interaction_revision: 0,
             vector_scene_cache: RefCell::new(None),
             vector_scene_rebuild_count: std::cell::Cell::new(0),
+            overlay_scene_cache: RefCell::new(None),
+            overlay_scene_rebuild_count: std::cell::Cell::new(0),
+            overlay_index: std::cell::OnceCell::new(),
+            overlay_revision: 0,
+            marks_revision: 0,
+            edit: MapEditSession::default(),
+            paints_editing: false,
         }
     }
 }

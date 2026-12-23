@@ -3,10 +3,10 @@
   "version": 1,
   "classes": {
    "typecheck": {
-    "megabytes": 3600,
-    "measuredMegabytes": 3171,
-    "lowerBound": true,
-    "source": "H146 on g1-m10: the runner stopped the library typecheck at 3072 MB, a worker held 3268 MB; the typecheck file-budget row is 3600 MB"
+    "megabytes": 8448,
+    "measuredMegabytes": 7167,
+    "lowerBound": false,
+    "source": "resident size of the largest compiler process of six land checks on g1-server, 2026-12-23, every 2 s, with the hub an overlay root: 4291 to 7167 MB; booked as the highest peak plus 15 percent"
    },
    "test-file": {
     "megabytes": 1536,
@@ -54,7 +54,7 @@
   },
   "declared": {
    "minimumMegabytes": 512,
-   "maximumMegabytes": 8192,
+   "maximumMegabytes": 16384,
    "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"
   },
   "ledger": {
@@ -607,22 +607,19 @@
    "perFile": {
     "placed": [
      {
-      "file": "d/huge.ts",
+      "file": "d/tiny.ts",
       "worker": "g1-m03",
       "need": 1536
      },
      {
-      "file": "d/tiny.ts",
-      "worker": "g1-m07",
-      "need": 1536
-     },
-     {
       "file": "d/ok.ts",
-      "worker": "g1-m10",
+      "worker": "g1-m07",
       "need": 1400
      }
     ],
-    "waiting": []
+    "waiting": [
+     "d/huge.ts"
+    ]
    },
    "flat": {
     "placed": [
@@ -931,7 +928,7 @@
    "perFile": {
     "placed": [
      {
-      "file": "d/huge.ts",
+      "file": "d/tiny.ts",
       "worker": "g1-m11",
       "need": 1536
      },
@@ -942,7 +939,7 @@
      }
     ],
     "waiting": [
-     "d/tiny.ts"
+     "d/huge.ts"
     ]
    },
    "flat": {

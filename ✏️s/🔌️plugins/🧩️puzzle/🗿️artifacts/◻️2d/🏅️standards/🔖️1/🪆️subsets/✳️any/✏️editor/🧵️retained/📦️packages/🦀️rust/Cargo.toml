@@ -19,6 +19,7 @@ path = "🦀️.rs"
 testkit = ["semio-s-artifact-puzzle-2d-board-host/testkit", "semio-s-artifact-puzzle-2d-engine/testkit", "semio-s-artifact-puzzle-2d-graph-manifest/testkit", "semio-s-artifact-puzzle-2d-interaction/testkit", "semio-s-artifact-puzzle-2d-mut-any/testkit", "semio-s-artifact-puzzle-2d-mut-any-10/testkit", "semio-s-artifact-puzzle-2d-mut-any-2/testkit", "semio-s-artifact-puzzle-2d-mut-any-6/testkit", "semio-s-artifact-puzzle-2d-mut-any-7/testkit", "semio-s-artifact-puzzle-2d-mut-any-8/testkit", "semio-s-artifact-puzzle-2d-mutations/testkit", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit", "semio-s-artifact-puzzle-2d-tests/testkit", "semio-s-artifact-puzzle-2d-text-inverse/testkit"]
 
 [dependencies]
+base64_codec = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 machine = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }
 semio-framework = { workspace = true }

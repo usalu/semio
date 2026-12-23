@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["cases"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "grant", "receipts", "covered"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "grant": { "$ref": "#/definitions/grant" },
+          "receipts": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/progress" } },
+          "covered": {
+            "type": "object",
+            "required": ["grant", "progress"],
+            "additionalProperties": false,
+            "properties": { "grant": { "$ref": "#/definitions/grant" }, "progress": { "$ref": "#/definitions/progress" } }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "grant": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "integer", "minimum": 0 } },
+    "progress": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "integer", "minimum": 0 } }
+  }
+}

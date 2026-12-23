@@ -44,6 +44,9 @@ pub mod standards {
                         }
                         #[path = "."]
                         pub mod restrict_pixels {
+                            pub use semio_s_artifact_wfc_bitmap_mut_family_2::standards::v1::subsets::any::schema::mutations::restrict_pixels::*;
+                            pub use semio_s_artifact_wfc_bitmap_mut_family_2::standards::v1::subsets::any::schema::mutations::restrict_pixels::diff;
+                            pub use semio_s_artifact_wfc_bitmap_mut_family_2::standards::v1::subsets::any::schema::mutations::restrict_pixels::inverse;
                             #[cfg(test)]
                             #[path = "../../../../../../🚧️restrict-pixels/🧪️tests/🚧️narrows/🦀️.rs"]
                             pub mod tests_narrows_the_addressed_cells_only;

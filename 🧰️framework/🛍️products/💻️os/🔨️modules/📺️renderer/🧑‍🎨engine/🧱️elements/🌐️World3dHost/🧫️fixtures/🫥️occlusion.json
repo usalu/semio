@@ -1,0 +1,16 @@
+{
+  "positions": [-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1],
+  "faces": [
+    { "name": "bottom", "corners": [0, 3, 2, 1] },
+    { "name": "top", "corners": [4, 5, 6, 7] },
+    { "name": "front", "corners": [0, 1, 5, 4] },
+    { "name": "back", "corners": [2, 3, 7, 6] },
+    { "name": "left", "corners": [3, 0, 4, 7] },
+    { "name": "right", "corners": [1, 2, 6, 5] }
+  ],
+  "views": [
+    { "eye": [0, -6, 0], "visibleFaces": ["front"], "visibleVertices": [0, 1, 4, 5] },
+    { "eye": [5, -6, 4], "visibleFaces": ["top", "front", "right"], "visibleVertices": [0, 1, 2, 4, 5, 6, 7] },
+    { "direction": [0, 0, -1], "visibleFaces": ["top"], "visibleVertices": [4, 5, 6, 7] }
+  ]
+}

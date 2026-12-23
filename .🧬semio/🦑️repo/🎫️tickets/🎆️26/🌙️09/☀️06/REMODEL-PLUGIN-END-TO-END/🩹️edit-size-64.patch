@@ -1,0 +1,483 @@
+diff -ruN a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock	2026-12-23 07:27:39
++++ b/Cargo.lock	2026-12-23 07:27:39
+@@ -12496,6 +12496,7 @@
+ dependencies = [
+  "semio-framework-hash",
+  "semio-framework-io-control",
++ "semio-framework-replication-ids",
+  "semio-framework-trace-memory-testing",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+diff -ruN a/🌎️hub/🗿️artifact-authority/🦀️.rs b/🌎️hub/🗿️artifact-authority/🦀️.rs
+--- a/🌎️hub/🗿️artifact-authority/🦀️.rs	2026-12-23 07:27:39
++++ b/🌎️hub/🗿️artifact-authority/🦀️.rs	2026-12-23 07:27:39
+@@ -22,9 +22,9 @@
+ /// 🧯️ Immutable production ceiling for one checkpoint's accepted operation count.
+ pub const AUTHORITY_MAX_OPERATIONS: usize = 16_384;
+ /// 🧯️ Immutable production ceiling for one checkpoint's total accepted operation bytes.
+-pub const AUTHORITY_MAX_OPERATION_BYTES: u64 = 64 * 1024 * 1024;
++pub const AUTHORITY_MAX_OPERATION_BYTES: u64 = 80 * 1024 * 1024;
+ /// 🧯️ Immutable production ceiling for a canonical pack plus SPR pair.
+-pub const AUTHORITY_MAX_PAIR_BYTES: u64 = 64 * 1024 * 1024;
++pub const AUTHORITY_MAX_PAIR_BYTES: u64 = 80 * 1024 * 1024;
+ 
+ /// 🪢️ The canonical artifact pair whose ownership transfers only inside a successful candidate.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+diff -ruN a/🧰️framework/🔨️modules/🎁️packs/🟦️.ts b/🧰️framework/🔨️modules/🎁️packs/🟦️.ts
+--- a/🧰️framework/🔨️modules/🎁️packs/🟦️.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/🎁️packs/🟦️.ts	2026-12-23 07:27:39
+@@ -21,7 +21,7 @@
+   writeF64,
+   writeVarintU64
+ } from "../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+-import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../⏱️trace/🧮️memory/🟦️.ts";
++import { EDIT_MAXIMUM_BYTES } from "../📡️replication/🆔️ids/🟦️.ts";
+ 
+ export const replicationPackCodec = { encode: encodePackValue, decode: decodePackValue };
+ 
+@@ -1046,6 +1046,6 @@
+ /** 📦️ Largest packed invocation-result field the command transport carries — the twin of
+  * `INVOCATION_RESULT_PACK_MAXIMUM_BYTES` in `📡️spr/🧵️channel/🦀️.rs`, which reads the one declared
+  * assembled host-answer budget rather than a page count of its own. */
+-export const INVOCATION_RESULT_PACK_MAXIMUM_BYTES = GUEST_HOST_ANSWER_CEILING_BYTES;
++export const INVOCATION_RESULT_PACK_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES;
+ //#endregion 🔖️Types
+ //#endregion 🔖️AppChannelCodec
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🟦️.ts	2026-12-23 07:27:39
+@@ -0,0 +1,4 @@
++/** 📏️ Limits every replication participant shares; twin of `🦀️.rs`. */
++
++/** 📏️ The most bytes one edit holds, everywhere on its path. */
++export const EDIT_MAXIMUM_BYTES = 64 * 1024 * 1024;
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs	2026-12-23 07:27:39
+@@ -27,6 +27,8 @@
+ /// 🌱️ Explicit actor for standalone genesis and named local test contexts.
+ pub const LOCAL_ACTOR_ID: &str = "local";
+ 
++/// 📏️ The most bytes one edit holds, everywhere on its path; twin of `🟦️.ts`.
++pub const EDIT_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
+ 
+ /// 📄️ A stable identifier for one document.
+ /// 🌱️ Same reason as `MutationId` above — real `🎠️kernel` consumer.
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs	2026-12-23 07:27:39
+@@ -25,7 +25,7 @@
+ /// among them (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+ pub const COMMAND_MAXIMUM_PAGES: usize = COMMAND_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
+ pub const COMMAND_BATCH_MAXIMUM_ITEMS: usize = 64;
+-pub const INVOCATION_RESULT_PACK_MAXIMUM_BYTES: usize = COMMAND_MAXIMUM_BYTES;
++pub const INVOCATION_RESULT_PACK_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
+ 
+ #[path = "📥️natural-source.rs"]
+ mod natural_source;
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 07:27:39
+@@ -774,7 +774,7 @@
+     "COMMAND_MAXIMUM_BYTES": "semio_framework_trace::GUEST_HOST_ANSWER_CEILING_BYTES",
+     "COMMAND_MAXIMUM_PAGES": "COMMAND_MAXIMUM_BYTES/COMMAND_PAGE_MAXIMUM_BYTES",
+     "COMMAND_BATCH_MAXIMUM_ITEMS": "64",
+-    "INVOCATION_RESULT_PACK_MAXIMUM_BYTES": "COMMAND_MAXIMUM_BYTES"
++    "INVOCATION_RESULT_PACK_MAXIMUM_BYTES": "64 * 1024 * 1024"
+   },
+   "sourceCases": [
+     {
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs	2026-12-23 07:27:39
+@@ -856,7 +856,7 @@
+ }
+ //#endregion 🔖️Bridge
+ 
+-pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 32 * 1024 * 1024;
++pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES: usize = 2 * semio_framework_replication_ids::EDIT_MAXIMUM_BYTES;
+ pub const DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES: usize = 64;
+ 
+ 
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json	2026-12-23 07:27:39
+@@ -1,7 +1,7 @@
+ {
+   "schema": "semio.replication.document-backbone-batch.v1",
+   "wire": "causal-envelope-batch-v1",
+-  "retention": { "maximumBytes": 33554432, "maximumMessages": 64 },
++  "retention": { "maximumBytes": 134217728, "maximumMessages": 64 },
+   "cases": [
+     {
+       "id": "empty-canonical",
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	2026-12-23 07:27:39
+@@ -139,7 +139,7 @@
+ pub mod atomic_hub;
+ 
+ /// 📦️ The most bytes of one document-backbone batch, hence of one committed edit: as large in transit as it may be in storage.
+-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = 16 * 1024 * 1024;
++pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = semio_framework_replication_ids::EDIT_MAXIMUM_BYTES;
+ /// ✂️ The bytes a sender fills a batch of several edits up to; one edit larger than this travels in a batch of its own.
+ pub const DOCUMENT_BACKBONE_CUT_BYTES: usize = 262_144;
+ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES: usize = 8_192;
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-23 07:27:39
+@@ -1,12 +1,13 @@
+ import type { ExactWireMutationEnvelope } from "../../../../🔖️sync-protocol/🟦️.ts";
+ 
++import { EDIT_MAXIMUM_BYTES } from "../../../../🆔️ids/🟦️.ts";
+ import { ATOMIC_BACKBONE_MAXIMUM_BYTES } from "./🧩️atomic-group/🟦️.ts";
+ 
+ const MUTATION_DAG_CAPACITY = 8_192;
+ const MUTATION_DAG_IDENTIFIER_BYTES = 256;
+ 
+ export const DOCUMENT_BACKBONE_BATCH_LIMITS = {
+-  maximumBytes: 16 * 1024 * 1024,
++  maximumBytes: EDIT_MAXIMUM_BYTES,
+   maximumEnvelopes: MUTATION_DAG_CAPACITY,
+   maximumDependenciesPerEnvelope: MUTATION_DAG_CAPACITY,
+   maximumTotalDependencies: MUTATION_DAG_CAPACITY,
+@@ -14,7 +15,7 @@
+   maximumTotalTargetSegments: MUTATION_DAG_CAPACITY,
+   maximumIdentifierBytes: MUTATION_DAG_IDENTIFIER_BYTES,
+   maximumSchemaBytes: MUTATION_DAG_IDENTIFIER_BYTES,
+-  maximumPayloadBytes: 16 * 1024 * 1024,
++  maximumPayloadBytes: EDIT_MAXIMUM_BYTES,
+ } as const;
+ 
+ /** ✂️ The bytes a sender fills a batch of several edits up to; one edit larger than this travels in a batch of its own. */
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs	2026-12-23 07:27:39
+@@ -6,7 +6,7 @@
+ use std::mem::size_of;
+ 
+ /// 📐️ The most canonical bytes one edit holds: commit refuses above it and a sealer checkpoint restores up to it.
+-pub const CANONICAL_EDIT_MAXIMUM_BYTES:u64=16*1024*1024;
++pub const CANONICAL_EDIT_MAXIMUM_BYTES:u64=semio_framework_replication_ids::EDIT_MAXIMUM_BYTES as u64;
+ /// 🚧️ The refusal reason of an edit over [`CANONICAL_EDIT_MAXIMUM_BYTES`], equal to the Store's fault code.
+ pub const CANONICAL_EDIT_TOO_LARGE:&str="sync.edit-too-large";
+ 
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🟦️.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/📡️replication/🟦️.ts	2026-12-23 07:27:39
+@@ -6,6 +6,7 @@
+ 
+ /// <reference types="vitest/importMeta" />
+ export { encodeScopedIdentity, decodeScopedIdentity, SCOPED_IDENTITY_MAX_BYTES, SCOPED_IDENTITY_MAX_SEGMENTS } from "./🧾️wire/🪪️scoped-identity/🟦️.ts";
++import { EDIT_MAXIMUM_BYTES } from "./🆔️ids/🟦️.ts";
+ import { artifactBootstrapSha256, artifactBootstrapAggregateHash, ArtifactBootstrapAssembler } from "./🚪️io/📥️bootstrap/🟦️.ts";
+ export { ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS, artifactBootstrapSha256, artifactBootstrapAggregateHash, ArtifactBootstrapAssembler } from "./🚪️io/📥️bootstrap/🟦️.ts";
+ export type { ArtifactBootstrapLimits, ArtifactBootstrapProgress, ArtifactBootstrapControl } from "./🚪️io/📥️bootstrap/🟦️.ts";
+@@ -195,7 +196,7 @@
+ //#endregion 🔖️HistoryEditing
+ 
+ export const DOCUMENT_BACKBONE_RETENTION_LIMITS = {
+-  maximumBytes: 32 * 1024 * 1024,
++  maximumBytes: 2 * EDIT_MAXIMUM_BYTES,
+   maximumMessages: 64,
+ } as const;
+ /** 🗃️ A durable place a document synchronizes with — mirrors Rust `PersistenceBinding`. `surface`
+diff -ruN a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	2026-12-23 07:27:39
+@@ -16,13 +16,14 @@
+   writeStr,
+   writeVarintU64
+ } from "../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
++import { EDIT_MAXIMUM_BYTES } from "../📡️replication/🆔️ids/🟦️.ts";
+ import { isPackInteger, packUIntSafeOrNull, type PackValue } from "../🎁️packs/🟦️.ts";
+ 
+ //#region 🔖️Backbone
+ //#region 🔀️BackboneMessage
+-export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = 16 * 1024 * 1024;
++export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES;
+ export const BACKBONE_GENESIS_MAXIMUM_BYTES = 4 * 1024 * 1024;
+-export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = 16 * 1024 * 1024;
++export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES + 16 * 1024 * 1024;
+ //#endregion 🔀️BackboneMessage
+ //#endregion 🔖️Backbone
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🗄️document-archive-authority/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🗄️document-archive-authority/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🗄️document-archive-authority/🔣️.json	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🗄️document-archive-authority/🔣️.json	2026-12-23 07:27:39
+@@ -1,15 +1,15 @@
+ {
+   "schema": "semio.fixture.document-archive-authority/v1",
+   "law": "A document folder holds every admitted edit or says that it does not: an archive up to the fixed byte authority saves and reopens byte for byte, one byte more is refused by the codec, and an actor that meets the refusal keeps the folder unchanged and unsaved until a complete archive that fits arrives. The hub lane carries no message above its own byte limit.",
+-  "maximumArchiveBytes": 16777216,
+-  "backboneMessageMaximumBytes": 262144,
++  "maximumArchiveBytes": 83886080,
++  "backboneMessageMaximumBytes": 67108864,
+   "codec": [
+-    { "name": "at-the-limit", "historyBytes": 16777208, "archiveBytes": 16777216, "accepted": true },
+-    { "name": "one-byte-over", "historyBytes": 16777209, "archiveBytes": 16777217, "accepted": false }
++    { "name": "at-the-limit", "historyBytes": 83886072, "archiveBytes": 83886080, "accepted": true },
++    { "name": "one-byte-over", "historyBytes": 83886073, "archiveBytes": 83886081, "accepted": false }
+   ],
+   "backbone": [
+-    { "name": "at-the-limit", "messageBytes": 262144, "accepted": true },
+-    { "name": "one-byte-over", "messageBytes": 262145, "accepted": false }
++    { "name": "at-the-limit", "messageBytes": 67108864, "accepted": true },
++    { "name": "one-byte-over", "messageBytes": 67108865, "accepted": false }
+   ],
+   "saved": [
+     { "name": "stroke-of-20000-points", "edits": 1, "forwardBytes": 320000, "inverseBytes": 16384 },
+@@ -19,9 +19,9 @@
+     { "name": "64-layers-of-128-by-128", "edits": 64, "forwardBytes": 65536, "inverseBytes": 1 },
+     { "name": "long-session-of-10000-edits", "edits": 10000, "forwardBytes": 64, "inverseBytes": 16 }
+   ],
+-  "overflow": { "editBytes": 16777216, "laterEditBytes": 16 },
++  "overflow": { "editBytes": 83886080, "laterEditBytes": 16 },
+   "rasterPixelBytes": [
+-    { "name": "photo-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 1, "bytes": 64000000, "fits": false },
++    { "name": "photo-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 1, "bytes": 64000000, "fits": true },
+     { "name": "64-layers-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 64, "bytes": 4096000000, "fits": false }
+   ]
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🦀️.rs	2026-12-23 07:27:39
+@@ -1,6 +1,6 @@
+ //! 🔏️ Store-owned canonical JSON traversal, byte accounting, and exact one-item sealing.
+ 
+-use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES, ArtifactStoreOneItemGrant};
++use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ArtifactStoreOneItemGrant};
+ use std::sync::Arc;
+ use semio_framework_value::{DslValue, ErasedSnapshotRetirement, SnapshotRetirementFactory, ValueError};
+ use semio_os_spr::{Edit, HybridLogicalTimestamp, Mutation, MutationId, MutationMeta, UndoPolicy};
+@@ -43,7 +43,7 @@
+ //#region 🧬️TypedCanonicalSource
+ pub const ARTIFACT_CANONICAL_JSON_DEPTH: usize = 64;
+ pub const ARTIFACT_CANONICAL_JSON_CHUNK_BYTES: usize = 256;
+-pub const CANONICAL_EDIT_MAXIMUM_BYTES: u64 = 16 * ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES as u64;
++pub const CANONICAL_EDIT_MAXIMUM_BYTES: u64 = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES as u64;
+ pub const CANONICAL_EDIT_MAXIMUM_OVERHEAD_BYTES: u64 = b"semio.artifact.cursor.v2".len() as u64 + 3 * 8 + b"edit".len() as u64 + 4 * ARTIFACT_STORE_ONE_ITEM_ID_BYTES as u64;
+ 
+ /// ⚠️ Exact initialized output prefix retained even when typed canonical traversal fails.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust/Cargo.toml	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust/Cargo.toml	2026-12-23 07:27:39
+@@ -24,6 +24,7 @@
+ [dependencies]
+ semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-hash = { workspace = true }
++semio-framework-replication-ids = { path = "../../../../../../../../🔨️modules/📡️replication/🆔️ids/📦️packages/🦀️rust" }
+ semio-framework-value-persistent = { path = "../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json	2026-12-23 07:27:39
+@@ -1,7 +1,7 @@
+ {
+  "schema": "semio.document-archive.reopen-route/v1",
+  "contiguousMaximum": 4194304,
+- "authority": 16777216,
++ "authority": 83886080,
+  "cases": [
+   {
+    "name": "empty",
+@@ -54,14 +54,14 @@
+   },
+   {
+    "name": "exact persisted authority, memberless",
+-   "extent": 16777216,
++   "extent": 83886080,
+    "first": 1,
+    "last": 0,
+    "route": "paged"
+   },
+   {
+    "name": "above the persisted authority",
+-   "extent": 16777217,
++   "extent": 83886081,
+    "first": 1,
+    "last": 0,
+    "route": "refused"
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs	2026-12-23 07:27:39
+@@ -1,6 +1,6 @@
+ //! 🧬️ Flat recursive-document carrier identity and owned member contract.
+ pub const DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS: usize = 1_024;
+-pub const DOCUMENT_ARCHIVE_MAXIMUM_BYTES: usize = 16 * 1_024 * 1_024;
++pub const DOCUMENT_ARCHIVE_MAXIMUM_BYTES: usize = semio_framework_replication_ids::EDIT_MAXIMUM_BYTES + 16 * 1_024 * 1_024;
+ /// 🔰️ The leading byte of every encoded document archive (a snapshot pack starts with its magic `0x89` instead), so a reader tells
+ /// a composed carrier from a plain pack by its first byte.
+ pub const DOCUMENT_ARCHIVE_VERSION: u8 = 1;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧭️reopen-route/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧭️reopen-route/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧭️reopen-route/🦀️.rs	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧭️reopen-route/🦀️.rs	2026-12-23 07:27:39
+@@ -2,7 +2,7 @@
+ use super::archive_schema::{DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_VERSION};
+ 
+ /// 📏️ The largest archive the contiguous reopen path admits: a quarter of the persisted authority, the former 4 MiB archive ceiling.
+-pub const DOCUMENT_ARCHIVE_CONTIGUOUS_REOPEN_MAXIMUM_BYTES: usize = DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 4;
++pub const DOCUMENT_ARCHIVE_CONTIGUOUS_REOPEN_MAXIMUM_BYTES: usize = 4 * 1_024 * 1_024;
+ 
+ /// 🧭️ The reopen path selected for one stored archive.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json	2026-12-23 07:27:39
+@@ -2,7 +2,7 @@
+   "version": 1,
+   "generator": "splitmix64-little-endian",
+   "former": 4194304,
+-  "ceiling": 16777216,
++  "ceiling": 83886080,
+   "cases": [
+     {
+       "name": "typical edited large PDF above the former ceiling",
+@@ -16,25 +16,25 @@
+       "outcome": "accepted"
+     },
+     {
+-      "name": "exact new ceiling",
++      "name": "exact ceiling",
+       "packSeed": "3",
+-      "packBytes": 16777199,
++      "packBytes": 83886063,
+       "sprSeed": "4",
+       "sprBytes": 10,
+-      "archiveBytes": 16777216,
+-      "fnv1a64": "83d3d01d6d322887",
+-      "sha256": "6e907964fc5fc338303aa5c6d021bd90529a51094ee109182f32a9bdfb9f42be",
++      "archiveBytes": 83886080,
++      "fnv1a64": "da3fde2a79607465",
++      "sha256": "727702beccb41948aec1fe345faefce901bad0c6e759ad93d71364e77084a99c",
+       "outcome": "accepted"
+     },
+     {
+-      "name": "one byte above the new ceiling",
++      "name": "one byte above the ceiling",
+       "packSeed": "5",
+-      "packBytes": 16777200,
++      "packBytes": 83886064,
+       "sprSeed": "6",
+       "sprBytes": 10,
+-      "archiveBytes": 16777217,
+-      "fnv1a64": "38a794b257a0da17",
+-      "sha256": "b1a67a38115a49d6dfbc990e8558804fbd495552bc44e72db0d92c786152ebdf",
++      "archiveBytes": 83886081,
++      "fnv1a64": "f1f50b40173c20f3",
++      "sha256": "0107e700ef72b2fe6b1f6b70332c77e5429a37b40047b13502ca3d41e6962c88",
+       "outcome": "refused"
+     }
+   ]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json	2026-12-23 07:27:39
+@@ -54,9 +54,9 @@
+     }
+   ],
+   "history": {
+-    "archiveLimit": 16777216,
+-    "historyAllocationLimit": 33554432,
+-    "transportLimit": 25165824,
++    "archiveLimit": 83886080,
++    "historyAllocationLimit": 167772160,
++    "transportLimit": 125829120,
+     "cases": [
+       {
+         "name": "former payload limit plus one",
+@@ -81,30 +81,30 @@
+       },
+       {
+         "name": "within exact archive ceiling",
+-        "archiveBytes": 16777216,
+-        "frameBodyBytes": 16777184,
+-        "binaryBytes": 16777152,
++        "archiveBytes": 83886080,
++        "frameBodyBytes": 83886048,
++        "binaryBytes": 83886016,
+         "accepted": true
+       },
+       {
+         "name": "archive too large",
+-        "archiveBytes": 16777217,
++        "archiveBytes": 83886081,
+         "frameBodyBytes": 2097152,
+         "binaryBytes": 2097088,
+         "accepted": false
+       },
+       {
+         "name": "frame too large",
+-        "archiveBytes": 16777216,
+-        "frameBodyBytes": 16777217,
+-        "binaryBytes": 16777152,
++        "archiveBytes": 83886080,
++        "frameBodyBytes": 83886081,
++        "binaryBytes": 83886016,
+         "accepted": false
+       },
+       {
+         "name": "binary payload too large",
+-        "archiveBytes": 16777216,
+-        "frameBodyBytes": 16777216,
+-        "binaryBytes": 16777217,
++        "archiveBytes": 83886080,
++        "frameBodyBytes": 83886080,
++        "binaryBytes": 83886081,
+         "accepted": false
+       }
+     ],
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.test.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.test.ts	2026-12-23 07:27:39
+@@ -60,4 +60,4 @@
+     expect(Buffer.from(decoded.parent_pack).equals(Buffer.from(parent_pack)), row.name).toBe(true);
+     expect(Buffer.from(decoded.parent_spr).equals(Buffer.from(parent_spr)), row.name).toBe(true);
+   }
+-});
++}, 120_000);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json	2026-12-23 07:27:39
+@@ -1,12 +1,12 @@
+ {
+   "schema": "semio.fixture.document-archive-history-records/v1",
+   "law": "The record bound of a whole-document archive History is derived from its byte ceiling and the smallest frame the SPR format can write, so no log inside the byte ceiling is refused for its number of records.",
+-  "archiveMaximumBytes": 16777216,
++  "archiveMaximumBytes": 83886080,
+   "minimumFrameBytes": 11,
+-  "maximumRecords": 1525201,
++  "maximumRecords": 7626007,
+   "cases": [
+     { "name": "a-session-past-the-former-bound", "records": 20000, "accepted": true },
+-    { "name": "at-the-bound", "records": 1525201, "accepted": true },
+-    { "name": "one-record-over", "records": 1525202, "accepted": false }
++    { "name": "at-the-bound", "records": 7626007, "accepted": true },
++    { "name": "one-record-over", "records": 7626008, "accepted": false }
+   ]
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🧪️tests/🧾️app-channel-codec/🔶️round-trips-app-typed/🟦️.ts b/🧰️framework/🛍️products/💻️os/🧪️tests/🧾️app-channel-codec/🔶️round-trips-app-typed/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/🧾️app-channel-codec/🔶️round-trips-app-typed/🟦️.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/🧾️app-channel-codec/🔶️round-trips-app-typed/🟦️.ts	2026-12-23 07:27:39
+@@ -124,7 +124,7 @@
+     const oversized = new Array<number>(INVOCATION_RESULT_PACK_MAXIMUM_BYTES + 1).fill(0);
+     expect(() => encodeAppFrame({ Invocation: { in_reply_to: 1, output: [], diagnostics: [], ui_scope: [], history_patch: [], messages: [], mutations: oversized, inverse_group: [] } })).toThrow("exceeds command transport authority");
+     expect(() => decodeInvocationResultPacks({ mutations: oversized, inverse_group: [] })).toThrow("exceeds command transport authority");
+-  });
++  }, 60_000);
+   it.each(sampleCommands.map((cmd) => [cmd] as const))("round-trips AppCommand %j", (cmd) => {
+     expect(decodeAppCommand(encodeAppCommand(cmd))).toEqual(cmd);
+   });
+diff -ruN a/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts b/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts	2026-12-23 07:27:39
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts	2026-12-23 07:27:39
+@@ -117,7 +117,7 @@
+     expect(() => parseDocumentBackboneMessage(genesis)).toThrow("mutations required");
+     expect(() => parseDocumentBackboneMessage(ack)).toThrow("mutations required");
+     expect(() => parseDocumentBackboneMessage(trailing)).toThrow("trailing-bytes");
+-    expect(() => parseDocumentBackboneMessage(new Uint8Array(16 * 1024 * 1024 + 1))).toThrow("hot byte limit");
++    expect(() => parseDocumentBackboneMessage(new Uint8Array(64 * 1024 * 1024 + 1))).toThrow("hot byte limit");
+ 
+     const malformedFields = encodePackValue({ kind: "send", documentId: "d", clientInstanceId: "12345678-1234-4123-8123-123456789abc", message: { kind: "documentBackbone", message: Array.from(encodeBackboneMessage({ kind: "mutations", envelopes: Uint8Array.of(0) })), legacy: [] } });
+     expect(() => decodeBackboneWorkerRequest(new Uint8Array([BACKBONE_WORKER_WIRE_MAGIC, ...malformedFields]))).toThrow("invalid document backbone message");

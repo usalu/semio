@@ -39,6 +39,10 @@ pub struct PlaybookStep {
     #[value(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     pub blocks: Vec<PlaybookBlock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[dsl(statements, block)]
+    pub condition: Option<PlaybookExpr>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -101,6 +105,21 @@ pub struct PlaybookBlock {
     #[value(default, skip_serializing_if = "Option::is_none")]
     #[dsl(statements, block)]
     pub condition: Option<PlaybookExpr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<PlaybookBlockRules>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub allow_other: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<Vec<PlaybookBlockOption>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub alt: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -124,6 +143,42 @@ pub struct PlaybookVectorField {
 pub struct PlaybookBlockOption {
     pub value: String,
     pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub src: Option<String>,
+}
+
+/// 📏️ Optional answer bounds of one question. Lengths count Unicode scalar values; `earliest`/`latest` are ISO text of the
+/// question's own kind; `message` replaces the built-in text of every error except `required`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub struct PlaybookBlockRules {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub min_length: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pattern: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub min_selected: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_selected: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub earliest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub latest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
 }
 
 /// 🧮️ Recursive boolean/comparison expression tree, self-referential via `Box` (`Eq`/`Truthy`) and
@@ -162,6 +217,28 @@ pub enum PlaybookExpr {
         #[dsl(statements, block)]
         expr: Box<PlaybookExpr>,
     },
+    Not {
+        #[dsl(statements, block)]
+        expr: Box<PlaybookExpr>,
+    },
+    Greater {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
+    Less {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
+    Contains {
+        #[dsl(statements, block)]
+        left: Box<PlaybookExpr>,
+        #[dsl(statements, block)]
+        right: Box<PlaybookExpr>,
+    },
 }
 
 /// ♻️ Retires detached expression trees and intrinsic constants without recursive drops.
@@ -171,9 +248,9 @@ pub fn retire_playbook_expr(value: PlaybookExpr) {
         match value {
             PlaybookExpr::Const { value } => <DslValue as FromValue>::retire_decoded(value),
             PlaybookExpr::Var { .. } => {},
-            PlaybookExpr::Eq { left, right } => { pending.push(*left); pending.push(*right); },
+            PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } => { pending.push(*left); pending.push(*right); },
             PlaybookExpr::And { items } | PlaybookExpr::Or { items } => pending.extend(items),
-            PlaybookExpr::Truthy { expr } => pending.push(*expr),
+            PlaybookExpr::Truthy { expr } | PlaybookExpr::Not { expr } => pending.push(*expr),
         }
     }
 }
@@ -186,7 +263,7 @@ pub struct PlaybookValidationError {
     pub message: String,
 }
 
-pub const PLAYBOOK_BUILTIN_KINDS: &[&str] = &["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file"];
+pub const PLAYBOOK_BUILTIN_KINDS: &[&str] = &["text", "longText", "number", "slider", "boolean", "single", "multi", "date", "color", "vector", "note", "image", "file", "email", "url", "phone", "time", "dateTime", "rating", "scale", "ranking", "matrix", "signature"];
 
 pub fn is_extension_block_kind(kind: &str) -> bool {
     !PLAYBOOK_BUILTIN_KINDS.contains(&kind)
@@ -209,7 +286,7 @@ pub struct PlaybookSpec {
 }
 
 pub fn empty_playbook_snapshot() -> PlaybookSpec {
-    PlaybookSpec { schema: PLAYBOOK_DOCUMENT_SCHEMA.into(), id: "playbook".into(), version: "1".into(), title: None, steps: vec![PlaybookStep { id: "s".into(), title: "Steps".into(), description: None, blocks: Vec::new() }] }
+    PlaybookSpec { schema: PLAYBOOK_DOCUMENT_SCHEMA.into(), id: "playbook".into(), version: "1".into(), title: None, steps: vec![PlaybookStep { id: "s".into(), title: "Steps".into(), description: None, blocks: Vec::new(), condition: None }] }
 }
 //#endregion 🔖️Domain
 
@@ -245,6 +322,34 @@ pub fn eval_playbook_expr(expr: &PlaybookExpr, values: &PlaybookValues) -> DslVa
         PlaybookExpr::And { items } => DslValue::Bool(items.iter().all(|item| eval_playbook_expr(item, values).as_bool().unwrap_or(false))),
         PlaybookExpr::Or { items } => DslValue::Bool(items.iter().any(|item| eval_playbook_expr(item, values).as_bool().unwrap_or(false))),
         PlaybookExpr::Truthy { expr } => DslValue::Bool(eval_playbook_expr(expr, values).as_bool().unwrap_or(false)),
+        PlaybookExpr::Not { expr } => DslValue::Bool(!eval_playbook_expr(expr, values).as_bool().unwrap_or(false)),
+        PlaybookExpr::Greater { left, right } => DslValue::Bool(compare_playbook_values(&eval_playbook_expr(left, values), &eval_playbook_expr(right, values)) == Some(std::cmp::Ordering::Greater)),
+        PlaybookExpr::Less { left, right } => DslValue::Bool(compare_playbook_values(&eval_playbook_expr(left, values), &eval_playbook_expr(right, values)) == Some(std::cmp::Ordering::Less)),
+        PlaybookExpr::Contains { left, right } => DslValue::Bool(playbook_value_contains(&eval_playbook_expr(left, values), &eval_playbook_expr(right, values))),
+    }
+}
+
+/// ⚖️ Numbers order as numbers and ISO text as text; every other pairing has no order.
+fn compare_playbook_values(left: &DslValue, right: &DslValue) -> Option<std::cmp::Ordering> {
+    match (left, right) {
+        (DslValue::Number(_), DslValue::Number(_)) => left.as_f64()?.partial_cmp(&right.as_f64()?),
+        (DslValue::String(left), DslValue::String(right)) if is_iso_temporal(left) && is_iso_temporal(right) => Some(left.cmp(right)),
+        _ => None,
+    }
+}
+
+/// 🗓️ The shapes `YYYY-MM-DD`, `HH:MM` and `YYYY-MM-DDTHH:MM`, the only text that orders.
+fn is_iso_temporal(value: &str) -> bool {
+    let shaped = |pattern: &str| value.len() == pattern.len() && value.bytes().zip(pattern.bytes()).all(|(byte, slot)| if slot == b'0' { byte.is_ascii_digit() } else { byte == slot });
+    shaped("0000-00-00") || shaped("00:00") || shaped("0000-00-00T00:00")
+}
+
+/// 🔎️ Array membership or substring.
+fn playbook_value_contains(left: &DslValue, right: &DslValue) -> bool {
+    match (left, right) {
+        (DslValue::Array(items), needle) => items.iter().any(|item| item == needle),
+        (DslValue::String(text), DslValue::String(needle)) => text.contains(needle.as_str()),
+        _ => false,
     }
 }
 
@@ -270,8 +375,41 @@ pub fn default_value_for_block(block: &PlaybookBlock) -> DslValue {
     }
 }
 
+/// 📄️ Whether the page is shown.
+pub fn is_step_visible(step: &PlaybookStep, values: &PlaybookValues) -> bool {
+    step.condition.as_ref().is_none_or(|expr| eval_playbook_expr(expr, values).as_bool().unwrap_or(false))
+}
+
+/// ❓️ The blocks of `step` that are shown; none on a hidden page.
 pub fn visible_blocks<'a>(step: &'a PlaybookStep, values: &PlaybookValues) -> Vec<&'a PlaybookBlock> {
+    if !is_step_visible(step, values) { return Vec::new(); }
     step.blocks.iter().filter(|block| is_block_visible(block, values)).collect()
+}
+
+/// 🫥️ The answers that count, owned by this guard: dropping it retires its ordered root.
+pub struct PlaybookEffectiveValues(PlaybookValues);
+
+impl std::ops::Deref for PlaybookEffectiveValues {
+    type Target = PlaybookValues;
+    fn deref(&self) -> &PlaybookValues { &self.0 }
+}
+
+impl Drop for PlaybookEffectiveValues {
+    fn drop(&mut self) { std::mem::take(&mut self.0).retire_cold(); }
+}
+
+/// 🫥️ In document order, drops the answer of every hidden block before later conditions read it.
+pub fn effective_values(steps: &[PlaybookStep], values: &PlaybookValues) -> PlaybookEffectiveValues {
+    let mut effective = PlaybookEffectiveValues(values.clone());
+    for step in steps {
+        let shown = is_step_visible(step, &effective);
+        for block in &step.blocks {
+            if (!shown || !is_block_visible(block, &effective)) && effective.contains_key(&block.id) {
+                if let Some(value) = effective.0.remove(&block.id).and_then(semio_framework_value_ordered::ordered::Removal::into_owned) { FromValue::retire_decoded(value); }
+            }
+        }
+    }
+    effective
 }
 
 pub fn step_errors(step: &PlaybookStep, values: &PlaybookValues) -> Vec<PlaybookValidationError> {
@@ -806,17 +944,21 @@ use semio_ui_declaration::IconName;
     pub fn build_playbook_list_scene(spec: &PlaybookSpec, palette: &[BlockPaletteEntry], selected_id: Option<&str>) -> BlockListScene {
         BlockListScene {
             steps: spec.steps.iter().map(|step| semio_ui_declaration::ui::BlockListStep {
-                id: step.id.clone(),title: step.title.clone(),description: step.description.clone(),target: None,
+                id: step.id.clone(),title: step.title.clone(),description: step.description.clone(),target: None,block_offset: None,block_count: None,
                 blocks: step.blocks.iter().map(|block| semio_ui_declaration::ui::BlockListBlock {
-                    id: block.id.clone(),label: block.label.clone(),kind: block.kind.clone(),description: block.description.clone(),target: None,
+                    id: block.id.clone(),label: block.label.clone(),kind: block.kind.clone(),description: block.description.clone(),target: None,required: None,badges: None,preview: None,
                 }).collect(),
             }).collect(),
             palette: palette.iter().map(|entry| semio_ui_declaration::ui::BlockListPaletteEntry {
-                block_kind: entry.block_kind.clone(),label: entry.label.clone(),icon_id: entry.icon_id.as_str().to_owned(),
+                block_kind: entry.block_kind.clone(),label: entry.label.clone(),icon_id: entry.icon_id.as_str().to_owned(),group: None,
             }).collect(),
             selected_id: selected_id.map(String::from),
             dragging_id: None,
             domain_id: None,
+            selected_ids: None,
+            commands: None,
+            row_extent: None,
+            selected_count: None,
         }
     }
 

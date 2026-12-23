@@ -173,6 +173,12 @@ impl<'a> StepContext<'a> {
     pub fn admit_original_escrow_publisher(&mut self)->Result<bool,OriginalTurnFailure>{original_job_continuation::source::admit_original_escrow_publisher(self)}
     pub fn publish_original_escrow(&mut self,header:usize,expose:impl for<'loan> FnOnce(&'loan [u8])->Result<(),OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{original_job_continuation::source::publish_original_escrow(self,header,expose)}
     pub fn native_receiving_identity(&self)->Option<(semio_framework_value_native_owned::NativeAllocationIdentity,u64)>{self.original_decoder.as_deref().and_then(|owner|owner.receiving_identity())}
+    /// 📊️ Reads what the borrowed original decoder has admitted and not yet been credited.
+    pub fn decoder_owned_bytes(&self)->usize{self.original_decoder.as_deref().map_or(0,|owner|owner.owned_bytes())}
+    /// ♻️ Credits one retired command's admission back to the borrowed original decoder.
+    pub fn release_decoder_ownership(&mut self,bytes:usize)->Result<(),semio_framework_value_native_owned::ValueError>{if bytes==0{return Ok(())}self.original_decoder.as_deref_mut().ok_or_else(||semio_framework_value_native_owned::ValueError::invariant("original decoder absent for its credit"))?.release_owned(bytes)}
+    /// 🧮️ Adds what this body admitted on the original decoder to its owner's charge.
+    pub fn charge_decoder<T>(&mut self,charge:&mut usize,body:impl FnOnce(&mut Self)->T)->T{let before=self.decoder_owned_bytes();let result=body(self);*charge=charge.saturating_add(self.decoder_owned_bytes().saturating_sub(before));result}
     pub fn with_original_decoder(mut self,original:&'a mut OriginalJobDecodeOwner)->Self{self.original_decoder=Some(original);self}
     /// 🫴️ Loans original cancellation, clock, remaining credits and the shared construction receipt; with no quote its scope claims at most half of the turn, so it never starves the turn that drives it.
     pub fn with_native_receiving(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{

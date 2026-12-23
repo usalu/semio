@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/quick-mask/component.json",
+  "title": "QuickMaskStrokeV1",
+  "description": "One stroke painted on a selection: the coverage under it is pulled toward `value` by the brush coverage times the opacity, rounded half up. It changes the local selection, never the document. A missing selection counts as fully selected, and a plane that ends fully selected is no selection.",
+  "x-semio-operation": { "verb": "paint", "entity": "selection", "kind": "paint-selection", "record": "PaintedSelection", "scope": "local-ephemeral" },
+  "x-semio-tiles": { "neighbourhood": 0, "touched": "tiles the box of a stroke segment reaches" },
+  "x-semio-label": { "en": "Quick mask", "de": "Schnellmaske" },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["layerId", "target", "width", "height", "value", "size", "opacity", "hardness", "points"],
+  "properties": {
+    "layerId": { "type": "string", "minLength": 1, "maxLength": 256, "x-semio-ui": { "label": { "en": "Layer", "de": "Ebene" } } },
+    "target": { "enum": ["pixels", "mask"], "x-semio-ui": { "label": { "en": "Paint target", "de": "Malziel" }, "options": { "pixels": { "en": "Layer pixels", "de": "Ebenenpixel" }, "mask": { "en": "Mask", "de": "Maske" } } } },
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384, "x-semio-ui": { "label": { "en": "Image width", "de": "Bildbreite" } } },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384, "x-semio-ui": { "label": { "en": "Image height", "de": "Bildhöhe" } } },
+    "value": { "type": "integer", "minimum": 0, "maximum": 255, "x-semio-ui": { "label": { "en": "Selection strength", "de": "Auswahlstärke" }, "options": { "0": { "en": "Remove from selection", "de": "Aus Auswahl entfernen" }, "255": { "en": "Add to selection", "de": "Zur Auswahl hinzufügen" } } } },
+    "size": { "type": "number", "minimum": 0.1, "maximum": 4096, "x-semio-ui": { "label": { "en": "Brush size", "de": "Pinselgröße" } } },
+    "opacity": { "type": "number", "minimum": 0, "maximum": 1, "x-semio-ui": { "label": { "en": "Opacity", "de": "Deckkraft" } } },
+    "hardness": { "type": "number", "minimum": 0, "maximum": 1, "x-semio-ui": { "label": { "en": "Hardness", "de": "Härte" } } },
+    "points": { "type": "array", "minItems": 1, "maxItems": 131072, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "x-semio-ui": { "label": { "en": "Stroke points", "de": "Strichpunkte" } } }
+  }
+}

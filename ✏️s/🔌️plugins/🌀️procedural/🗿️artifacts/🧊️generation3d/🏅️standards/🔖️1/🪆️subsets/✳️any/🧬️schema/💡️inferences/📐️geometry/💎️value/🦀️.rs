@@ -13,6 +13,8 @@ use std::sync::Arc;
 
 pub const FAULT_PREFIX: &str = "generation3d.geometry.";
 
+pub use semio_framework_diagnostic::notice::Notice;
+
 //#region 🔖️Fault
 /// 🚫️ Why a widget produced no outputs: a stable code, EN+DE text and the input port it concerns.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
@@ -298,28 +300,41 @@ impl RetireOwned for SharedEvaluation {
     }
 }
 
+/// 📣️ What one widget adjusted to give its result.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct WidgetNotices(pub Vec<Notice>);
+
+semio_framework_value::artifact_retire_leaf!(WidgetNotices);
+
 /// 📦️ The result of one widget: its outputs, or the fault that left it without, and the fidelity it was computed with.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
 pub struct WidgetEvaluation {
     pub outputs: Outputs,
     pub fault: Option<WidgetFault>,
     pub quality: Quality,
+    pub notices: WidgetNotices,
 }
 
 impl WidgetEvaluation {
     /// ✅️ A successful evaluation.
     pub fn ok(outputs: Outputs, quality: Quality) -> Self {
-        Self { outputs, fault: None, quality }
+        Self { outputs, fault: None, quality, notices: WidgetNotices::default() }
     }
 
     /// 🚫️ A faulted evaluation: no outputs.
     pub fn faulted(fault: WidgetFault, quality: Quality) -> Self {
-        Self { outputs: Outputs::new(), fault: Some(fault), quality }
+        Self { outputs: Outputs::new(), fault: Some(fault), quality, notices: WidgetNotices::default() }
+    }
+
+    /// 📣️ The same evaluation with what was adjusted to give it.
+    pub fn with_notices(mut self, notices: Vec<Notice>) -> Self {
+        self.notices = WidgetNotices(notices);
+        self
     }
 
     /// ⚖️ An estimate of the bytes the evaluation holds, for cache accounting.
     pub fn byte_len(&self) -> usize {
-        96 + self.outputs.iter().map(|(port, value)| port.len() + value.byte_len()).sum::<usize>() + self.fault.as_ref().map_or(0, |fault| fault.code.len() + fault.message.en.len() + fault.message.de.len())
+        96 + self.outputs.iter().map(|(port, value)| port.len() + value.byte_len()).sum::<usize>() + self.fault.as_ref().map_or(0, |fault| fault.code.len() + fault.message.en.len() + fault.message.de.len()) + self.notices.0.iter().map(|notice| notice.text.en.len() + notice.text.de.len()).sum::<usize>()
     }
 }
 //#endregion 🔖️Evaluation

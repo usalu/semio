@@ -252,6 +252,129 @@ pub struct DxfInsert {
     pub unknown_group_codes: Vec<(i32, DxfValue)>,
 }
 
+/// 📍 One `LWPOLYLINE` vertex — 10/20 (point), 42 (bulge); widths (40/41) stay in the retained codes.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfLwVertex {
+    pub x: f64,
+    pub y: f64,
+    pub bulge: f64,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 🧵️ `LWPOLYLINE` — 70 bit 0 (closed), 38 (elevation), one vertex per 10/20 pair.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfLwPolyline {
+    pub vertices: Vec<DxfLwVertex>,
+    pub closed: bool,
+    pub elevation: f64,
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 🥚️ `ELLIPSE` — centre, major axis relative to the centre, axis ratio, parameter range in radians, extrusion normal.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfEllipse {
+    pub center: [f64; 3],
+    pub major_axis: [f64; 3],
+    pub ratio: f64,
+    pub start_param: f64,
+    pub end_param: f64,
+    pub normal: [f64; 3],
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 〰️ `SPLINE` — 70 flags (1 closed, 2 periodic, 4 rational), 71 degree, 40 knots, 10 control points, 41 weights, 11 fit points.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfSpline {
+    pub degree: i64,
+    pub flags: i64,
+    pub knots: Vec<f64>,
+    pub control_points: Vec<[f64; 3]>,
+    pub weights: Vec<f64>,
+    pub fit_points: Vec<[f64; 3]>,
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 📃️ `MTEXT` — insertion point, 40 height, 41 box width, 50 rotation in degrees, 1/3 text with its inline formatting codes.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfMText {
+    pub position: [f64; 3],
+    pub height: f64,
+    pub width: f64,
+    pub rotation: f64,
+    pub value: String,
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 🔺️ `3DFACE` — four corners in drawing order (the fourth repeats the third for a triangle), 70 invisible edge bits.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfFace3d {
+    pub points: [[f64; 3]; 4],
+    pub invisible_edges: i64,
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 📌️ `POINT` — 10/20/30.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfPoint {
+    pub position: [f64; 3],
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 🕸️ `MESH` (subdivision mesh) — vertices, faces as zero-based vertex indices, edges with their creases, subdivision level.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfMesh {
+    pub vertices: Vec<[f64; 3]>,
+    pub faces: Vec<Vec<usize>>,
+    pub edges: Vec<[usize; 2]>,
+    pub creases: Vec<f64>,
+    pub subdivision_level: i64,
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
+/// 🪩️ Polyface `POLYLINE` (70 bit 64) — vertices, faces as zero-based vertex indices and per face a bit mask of its invisible edges (empty when all are visible).
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct DxfPolyfaceMesh {
+    pub vertices: Vec<[f64; 3]>,
+    pub faces: Vec<Vec<usize>>,
+    pub hidden_edges: Vec<u32>,
+    pub layer: String,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_group_codes: Vec<(i32, DxfValue)>,
+}
+
 /// 🕳️ Any other entity kind — raw-retained verbatim.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -262,8 +385,8 @@ pub struct DxfOther {
     pub group_codes: Vec<(i32, DxfValue)>,
 }
 
-/// 📐️ The R12 entity set this codec types directly. `Other` retains any entity kind this codec
-/// has no typed view for (`3DFACE`, `POINT`, `DIMENSION`, `SHAPE`, `ATTRIB`, …) — its whole
+/// 📐️ The entity set this codec types directly (R12 to R2018). `Other` retains any entity kind this codec
+/// has no typed view for (`DIMENSION`, `HATCH`, `SHAPE`, `ATTRIB`, …) — its whole
 /// group-code body verbatim, never silently dropped.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -294,10 +417,161 @@ pub enum DxfEntity {
     /// (rotation), 8 (layer).
     Insert(DxfInsert),
 
+    /// 🧵️ `LWPOLYLINE`.
+    LwPolyline(DxfLwPolyline),
+
+    /// 🥚️ `ELLIPSE`.
+    Ellipse(DxfEllipse),
+
+    /// 〰️ `SPLINE`.
+    Spline(DxfSpline),
+
+    /// 📃️ `MTEXT`.
+    MText(DxfMText),
+
+    /// 🔺️ `3DFACE`.
+    Face3d(DxfFace3d),
+
+    /// 📌️ `POINT`.
+    Point(DxfPoint),
+
+    /// 🕸️ `MESH`.
+    Mesh(DxfMesh),
+
+    /// 🪩️ Polyface mesh.
+    PolyfaceMesh(DxfPolyfaceMesh),
+
     /// 🕳️ Any other entity kind — raw-retained verbatim.
     Other(DxfOther),
 }
 
+impl DxfEntity {
+    /// 🏷️ The DXF record name of this entity; a polyface mesh is a `POLYLINE`.
+    pub fn kind_name(&self) -> &str {
+        match self {
+            Self::Line(_) => "LINE",
+            Self::Circle(_) => "CIRCLE",
+            Self::Arc(_) => "ARC",
+            Self::Polyline(_) | Self::PolyfaceMesh(_) => "POLYLINE",
+            Self::Text(_) => "TEXT",
+            Self::Solid(_) => "SOLID",
+            Self::Insert(_) => "INSERT",
+            Self::LwPolyline(_) => "LWPOLYLINE",
+            Self::Ellipse(_) => "ELLIPSE",
+            Self::Spline(_) => "SPLINE",
+            Self::MText(_) => "MTEXT",
+            Self::Face3d(_) => "3DFACE",
+            Self::Point(_) => "POINT",
+            Self::Mesh(_) => "MESH",
+            Self::Other(other) => &other.kind,
+        }
+    }
+
+    /// 🗂️ The layer this entity lies on; empty when the file states none.
+    pub fn layer(&self) -> &str {
+        match self {
+            Self::Line(e) => &e.layer,
+            Self::Circle(e) => &e.layer,
+            Self::Arc(e) => &e.layer,
+            Self::Polyline(e) => &e.layer,
+            Self::Text(e) => &e.layer,
+            Self::Solid(e) => &e.layer,
+            Self::Insert(e) => &e.layer,
+            Self::LwPolyline(e) => &e.layer,
+            Self::Ellipse(e) => &e.layer,
+            Self::Spline(e) => &e.layer,
+            Self::MText(e) => &e.layer,
+            Self::Face3d(e) => &e.layer,
+            Self::Point(e) => &e.layer,
+            Self::Mesh(e) => &e.layer,
+            Self::PolyfaceMesh(e) => &e.layer,
+            Self::Other(e) => e.group_codes.iter().find_map(|(code, value)| match value { DxfValue::Str { value } if *code == 8 => Some(value.as_str()), _ => None }).unwrap_or(""),
+        }
+    }
+}
+
+impl DxfSpline {
+    /// 〰️ Points along the curve: `steps` per knot span from degree, knots, control points and weights, else the fit points.
+    /// [de Boor's algorithm](https://en.wikipedia.org/wiki/De_Boor%27s_algorithm)
+    pub fn sample(&self, steps: usize) -> Vec<[f64; 3]> {
+        let (degree, count) = (self.degree.clamp(0, 25) as usize, self.control_points.len());
+        let knots = &self.knots;
+        if degree == 0 || count <= degree || knots.len() != count + degree + 1 || knots.windows(2).any(|pair| !(pair[0] <= pair[1])) {
+            return self.fit_points.clone();
+        }
+        let weight = |at: usize| if self.weights.len() == count { self.weights[at] } else { 1.0 };
+        let homogeneous: Vec<[f64; 4]> = self.control_points.iter().enumerate().map(|(at, p)| [p[0] * weight(at), p[1] * weight(at), p[2] * weight(at), weight(at)]).collect();
+        let at = |span: usize, u: f64| {
+            let mut d = homogeneous[span - degree..=span].to_vec();
+            for r in 1..=degree {
+                for j in (r..=degree).rev() {
+                    let (low, high) = (knots[j + span - degree], knots[j + 1 + span - r]);
+                    let alpha = if high > low { (u - low) / (high - low) } else { 0.0 };
+                    d[j] = std::array::from_fn(|k| (1.0 - alpha) * d[j - 1][k] + alpha * d[j][k]);
+                }
+            }
+            let [x, y, z, w] = d[degree];
+            [x / w, y / w, z / w]
+        };
+        let mut points = Vec::new();
+        for span in degree..count {
+            let (low, high) = (knots[span], knots[span + 1]);
+            if low < high {
+                let first = usize::from(!points.is_empty());
+                points.extend((first..=steps.max(1)).map(|step| at(span, low + (high - low) * step as f64 / steps.max(1) as f64)));
+            }
+        }
+        points
+    }
+}
+
+impl DxfMText {
+    /// 🔤️ The text without its inline formatting codes: paragraphs become line breaks, stacked fractions `a/b`, `%%c %%d %%p` their signs.
+    /// [MTEXT codes](https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-7D8BB40F-5C4E-4AE5-BD75-9ED7112E5967)
+    pub fn plain_text(&self) -> String {
+        let mut out = String::with_capacity(self.value.len());
+        let mut chars = self.value.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '{' | '}' => {}
+                '\\' => match chars.next() {
+                    Some('P') => out.push('\n'),
+                    Some('~') => out.push('\u{a0}'),
+                    Some('L' | 'l' | 'O' | 'o' | 'K' | 'k' | 'N') => {}
+                    Some('S') => {
+                        for part in chars.by_ref().take_while(|c| *c != ';') {
+                            out.push(if matches!(part, '^' | '#') { '/' } else { part });
+                        }
+                    }
+                    Some('A' | 'C' | 'c' | 'F' | 'f' | 'H' | 'Q' | 'T' | 'W' | 'p') => {
+                        chars.by_ref().find(|c| *c == ';');
+                    }
+                    Some(literal) => out.push(literal),
+                    None => {}
+                },
+                '^' => match chars.next() {
+                    Some('I') => out.push('\t'),
+                    Some('J') => out.push('\n'),
+                    Some(' ') => out.push('^'),
+                    Some(other) => out.extend(['^', other]),
+                    None => out.push('^'),
+                },
+                '%' if chars.peek() == Some(&'%') => {
+                    chars.next();
+                    match chars.next() {
+                        Some('c' | 'C') => out.push('Ø'),
+                        Some('d' | 'D') => out.push('°'),
+                        Some('p' | 'P') => out.push('±'),
+                        Some('%') => out.push('%'),
+                        other => out.extend(['%', '%'].into_iter().chain(other)),
+                    }
+                }
+                other => out.push(other),
+            }
+        }
+        out
+    }
+}
 //#endregion 🔖️Entities
 
 //#region 🔖️Blocks

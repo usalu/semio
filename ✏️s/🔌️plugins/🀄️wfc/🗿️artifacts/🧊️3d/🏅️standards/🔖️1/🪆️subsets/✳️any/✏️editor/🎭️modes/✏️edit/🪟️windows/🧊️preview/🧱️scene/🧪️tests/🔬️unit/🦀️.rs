@@ -79,6 +79,34 @@ fn every_search_mark_has_its_own_shape_and_words() {
 }
 
 #[test]
+fn a_selected_slot_is_named_on_the_surface() {
+    let document = document();
+    let marks = open_marks(&document);
+    let slot = document.slots[0].id.clone();
+    let labels = |marks: &PreviewMarks| -> BTreeMap<String, String> { annotations(&document, marks, &[slot_target(&slot)], PreviewView::default()).iter().map(label).collect() };
+    assert_eq!(labels(&marks)[&format!("count:{slot}")], format!("{slot} · {}", document.tiles.len()));
+    let mut decided = marks.clone();
+    decided.counts.remove(&slot);
+    decided.shown.insert(slot.clone(), document.tiles[0].id.clone());
+    assert_eq!(labels(&decided)[&format!("count:{slot}")], slot);
+}
+
+#[test]
+fn a_rewound_contradiction_names_the_candidates_possible_again() {
+    let document = document();
+    let mut marks = open_marks(&document);
+    let slot = document.slots[0].id.clone();
+    marks.conflict = Some(slot.clone());
+    let said: BTreeMap<String, String> = annotations(&document, &marks, &[], PreviewView::default()).iter().map(label).collect();
+    assert_eq!(said[&format!("count:{slot}")], format!("✕ ↶ {}", document.tiles.len()));
+    assert_eq!(said[&format!("conflict:{slot}")], format!("Contradicted, taken back · {} possible again", document.tiles.len()));
+    marks.counts.insert(slot.clone(), 0);
+    let said: BTreeMap<String, String> = annotations(&document, &marks, &[], PreviewView::default()).iter().map(label).collect();
+    assert_eq!(said[&format!("count:{slot}")], "✕ 0");
+    assert_eq!(said[&format!("conflict:{slot}")], "Contradiction: no candidate left");
+}
+
+#[test]
 fn a_view_on_the_selection_ghosts_or_drops_what_is_farther_away() {
     let document = document();
     let marks = open_marks(&document);

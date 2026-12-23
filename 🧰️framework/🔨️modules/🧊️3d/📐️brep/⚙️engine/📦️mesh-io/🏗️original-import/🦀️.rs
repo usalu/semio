@@ -20,6 +20,8 @@ const NORMAL: RetirementDemand = RetirementDemand { depth: 1, copy_bytes: 0, cap
 enum Phase {
     #[default]
     Volume,
+    ReserveWeld,
+    Weld,
     ReserveJournal,
     ReserveFaces,
     Triangle,
@@ -88,7 +90,7 @@ fn insert<T, Id: ArenaId>(store: &mut Store<T, Id>, value: T, grant: Grant) -> R
 }
 
 fn invalid() -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, "original mesh import requires finite nondegenerate triangles with manifold coherent winding")
+    ValueError::literal(ValueRefusalKind::InvalidValue, "original mesh import requires finite nondegenerate triangles with manifold coherent winding / der Netzimport erfordert endliche, nicht entartete Dreiecke mit mannigfaltiger, einheitlicher Orientierung")
 }
 
 impl MeshImportCursor {
@@ -102,6 +104,8 @@ impl MeshImportCursor {
         let mut quote = NORMAL;
         match self.original.phase {
             Phase::Volume | Phase::Triangle => quote.copy_bytes = 3 * size_of::<Pnt3>() + 3 * size_of::<u32>(),
+            Phase::ReserveWeld => quote.capacity_bytes = weld::WeldPlan::reserved_bytes(self.indices.len()),
+            Phase::Weld => quote.copy_bytes = 3 * size_of::<Pnt3>() + 3 * size_of::<u32>(),
             Phase::ReserveJournal => quote.capacity_bytes = (self.triangles * 18 + 2) * size_of::<EntityRef>(),
             Phase::ReserveFaces => quote.capacity_bytes = self.triangles * size_of::<FaceId>(),
             Phase::Vertex(i) => {
@@ -196,13 +200,21 @@ impl MeshImportCursor {
             Phase::Volume => {
                 if self.cursor == self.indices.len() {
                     self.cursor = 0;
-                    phase = Phase::ReserveJournal;
+                    phase = Phase::ReserveWeld;
                 } else {
                     let [a, b, c] = self.points().map_err(|_| invalid())?;
                     self.volume += a.to_vec().dot(b.to_vec().cross(c.to_vec()));
                     if !self.volume.is_finite() { return Err(invalid()); }
                     self.cursor += 3;
                 }
+            }
+            Phase::ReserveWeld => {
+                if !self.weld.reserve(self.indices.len(), self.tolerance) { return Err(allocation()); }
+                receipt.retained_capacity_bytes = self.weld.capacity_bytes();
+                phase = Phase::Weld;
+            }
+            Phase::Weld => {
+                if self.weld.is_done() { phase = Phase::ReserveJournal; } else { self.step_weld(); }
             }
             Phase::ReserveJournal => {
                 self.original.owned.try_reserve_exact(self.triangles * 18 + 2).map_err(|_| allocation())?;
@@ -219,16 +231,19 @@ impl MeshImportCursor {
                     if self.faces.is_empty() { return Err(invalid()); }
                     phase = Phase::Shell;
                 } else {
-                    let [a, mut b, mut c] = self.points().map_err(|_| invalid())?;
+                    let [a, b, c] = self.points().map_err(|_| invalid())?;
                     let normal = (b - a).cross(c - a);
-                    let supplied = self.normal_at_first();
-                    if supplied.map_or(self.volume < 0.0, |n| n.dot(normal) < 0.0) { std::mem::swap(&mut b, &mut c); }
-                    if a == b || b == c || a == c {
+                    let reverse = self.normal_at_first().map_or(self.volume < 0.0, |n| n.dot(normal) < 0.0);
+                    if !self.weld.is_face(self.cursor / 3) {
+                        self.weld.drop_triangle();
                         self.cursor += 3;
                     } else {
+                        let mut corners: [(u32, Pnt3); 3] = std::array::from_fn(|i| self.weld.vertex(self.cursor + i));
+                        if reverse { corners.swap(1, 2); }
+                        let points = corners.map(|corner| corner.1);
+                        let keys = corners.map(|corner| [u64::from(corner.0), 0, 0]);
+                        let [a, b, c] = points;
                         let frame = Frame3::from_normal(a, (b-a).cross(c-a)).ok_or_else(invalid)?;
-                        let points = [a, b, c];
-                        let keys = points.map(|point| point.to_array().map(|v| if v == 0.0 { 0 } else { v.to_bits() }));
                         self.original.triangle = Some(Triangle { points, keys, frame, vertices: [None; 3], edges: [None; 3],
                             uses: [None; 3], curve: None, surface: None, face: None, ring: None, trim: None });
                         phase = Phase::Vertex(0);
@@ -241,7 +256,7 @@ impl MeshImportCursor {
                     t.vertices[i] = Some(id);
                     phase = next_vertex(i);
                 } else {
-                    t.vertices[i] = Some(arena!(vertices, Vertex, Vertex { position: t.points[i], tol: Tol::DEFAULT, label: body.new_label() }));
+                    t.vertices[i] = Some(arena!(vertices, Vertex, Vertex { position: t.points[i], tol: Tol::new(self.tolerance), label: body.new_label() }));
                     phase = Phase::VertexIndex(i);
                 }
             }
@@ -271,7 +286,7 @@ impl MeshImportCursor {
                 let t = self.original.triangle.as_mut().unwrap();
                 let (a, b) = t.ordered(i);
                 t.edges[i] = Some(arena!(edges, Edge, Edge { curve: t.curve.unwrap(), range: (0.0, 1.0),
-                    v0: t.vertices[a].unwrap(), v1: t.vertices[b].unwrap(), tol: Tol::DEFAULT, label: body.new_label() }));
+                    v0: t.vertices[a].unwrap(), v1: t.vertices[b].unwrap(), tol: Tol::new(self.tolerance), label: body.new_label() }));
                 phase = Phase::EdgeIndex(i);
             }
             Phase::EdgeIndex(i) => {

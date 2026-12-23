@@ -1,7 +1,7 @@
 //! 🧺️ The computations of the List operators that run as a [`Bulk`](super::job::Bulk) job: each reads its scalar inputs, checks everything and describes its result.
 
 use super::job::{as_item, hold, length, list_at, same_schema, Held, Node, Outputs};
-use flow_extension_sdk::authoring::{atom_of, read_boolean, read_integer, read_number, read_text};
+use flow_extension_sdk::authoring::{read_boolean, read_integer, read_number, read_text};
 use neural_engine::registry::MAXIMUM_MAPPED_ITEMS;
 use neural_engine::{Atom, Dictionary, EvalError, Value};
 use std::cmp::Ordering;
@@ -90,8 +90,16 @@ fn items<'a>(values: impl IntoIterator<Item = &'a Value>) -> Node {
     Node::List(values.into_iter().map(item).collect())
 }
 
+/// ⚛️ The atom a value stands for when it is a single scalar: a bare atom, a number, a text, a boolean or a calendar date; a quantity or a record is not one.
+fn scalar_atom(value: &Value) -> Option<&Atom> {
+    match value {
+        Value::Atom(atom) => Some(atom),
+        Value::Dictionary(dictionary) => dictionary.get("value").and_then(Value::as_atom).filter(|_| matches!(dictionary.schema(), Some("number" | "integer" | "text" | "boolean" | "date"))),
+    }
+}
+
 fn write_key(value: &Value, key: &mut String) {
-    if let Some(atom) = atom_of(value).filter(|_| value.as_dictionary().is_none_or(|dictionary| dictionary.len() <= 2)) {
+    if let Some(atom) = scalar_atom(value) {
         match atom {
             Atom::Null => key.push('0'),
             Atom::Boolean(value) => write!(key, "b{value}").expect("writing to a text cannot fail"),
@@ -134,7 +142,7 @@ impl Scalar<'_> {
 
 fn scalars<'a>(values: impl Iterator<Item = &'a Value>) -> Result<Vec<Scalar<'a>>, EvalError> {
     let scalars = values
-        .map(|value| match atom_of(value) {
+        .map(|value| match scalar_atom(value) {
             Some(Atom::Boolean(value)) => Ok(Scalar::Boolean(*value)),
             Some(Atom::Integer(value)) => Ok(Scalar::Number(*value as f64)),
             Some(Atom::Decimal(value)) => Ok(Scalar::Number(*value)),
@@ -149,7 +157,7 @@ fn scalars<'a>(values: impl Iterator<Item = &'a Value>) -> Result<Vec<Scalar<'a>
 }
 
 fn booleans(values: &[&Value], key: &str) -> Result<Vec<bool>, EvalError> {
-    values.iter().map(|value| atom_of(value).and_then(|atom| match atom { Atom::Boolean(value) => Some(*value), _ => None }).ok_or_else(|| refusal(format!("{key} expects booleans")))).collect()
+    values.iter().map(|value| scalar_atom(value).and_then(|atom| match atom { Atom::Boolean(value) => Some(*value), _ => None }).ok_or_else(|| refusal(format!("{key} expects booleans")))).collect()
 }
 
 fn pattern(input: &Dictionary, key: &str, default: [bool; 2]) -> Result<Vec<bool>, EvalError> {
@@ -198,6 +206,16 @@ pub(crate) fn cross(input: &Dictionary) -> Result<Outputs, EvalError> {
     let left = list.iter().flat_map(|value| std::iter::repeat_n(*value, other.len()));
     let right = list.iter().flat_map(|_| other.iter().copied());
     Ok(vec![("left", items(left)), ("right", items(right))])
+}
+
+/// 🔁️ The items of a list over and over until there are as many as asked for.
+pub(crate) fn cycle(input: &Dictionary) -> Result<Outputs, EvalError> {
+    let list = read(input, "list")?;
+    let count = bounded(amount(input, "count", 10)?, MAXIMUM_MAPPED_ITEMS)?;
+    if list.is_empty() && count > 0 {
+        return Err(refusal("the list is empty"));
+    }
+    Ok(vec![("cycled", items(list.iter().copied().cycle().take(count)))])
 }
 
 /// 🗑️ The list without the item at an index.
@@ -373,10 +391,15 @@ pub(crate) fn weave(input: &Dictionary) -> Result<Outputs, EvalError> {
     let (mut list, mut other) = (list.into_iter().peekable(), other.into_iter().peekable());
     let (takes_list, takes_other) = (pattern.contains(&false), pattern.contains(&true));
     let mut woven = Vec::new();
-    let mut at = 0;
-    while (takes_list && list.peek().is_some()) || (takes_other && other.peek().is_some()) {
-        woven.extend(if pattern[at] { other.next() } else { list.next() });
-        at = (at + 1) % pattern.len();
+    let mut turns = pattern.iter().cycle();
+    while takes_list && takes_other && list.peek().is_some() && other.peek().is_some() {
+        woven.extend(if turns.next() == Some(&true) { other.next() } else { list.next() });
+    }
+    if takes_list {
+        woven.extend(list);
+    }
+    if takes_other {
+        woven.extend(other);
     }
     Ok(vec![("woven", items(woven))])
 }
@@ -459,6 +482,12 @@ fn matches<'a>(input: &'a Dictionary) -> Result<impl Iterator<Item = bool> + 'a,
 pub(crate) fn index_of(input: &Dictionary) -> Result<Outputs, EvalError> {
     let position = matches(input)?.position(|found| found).map_or(-1.0, |index| index as f64);
     Ok(vec![("position", Node::Number(position))])
+}
+
+/// 🧭️ Every index of a value, in order.
+pub(crate) fn indices_of(input: &Dictionary) -> Result<Outputs, EvalError> {
+    let positions = matches(input)?.enumerate().filter(|(_, found)| *found).map(|(index, _)| Node::Number(index as f64)).collect();
+    Ok(vec![("positions", Node::List(positions))])
 }
 
 /// 🕵️ Whether a value is in the list.

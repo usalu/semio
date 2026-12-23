@@ -46,6 +46,8 @@ impl RecordCursor{
    })();RetainedWorkOutcome{result,work}
   },
  }}
+ /// 🧵️ Consumes a byte payload run of a borrowed Body; a verified Document replays byte by byte.
+ pub(super) fn take_byte_run(&mut self,maximum:usize)->usize{match self{Self::Body(cursor)=>cursor.take_byte_run(maximum as u64) as usize,Self::Document(_)=>0}}
  pub(super) fn source_close_demands(&self)->Result<RetirementDemand,PackRefusal>{match self{Self::Body(cursor)=>cursor.source_close_demands(),Self::Document(owner)=>if let Some(cursor)=owner.driver(){if !cursor.terminal_is_empty(){return cursor.close_demands(usize::MAX)}Ok(RetirementDemand{release_bytes:size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}else{Ok(RetirementDemand{release_bytes:usize::from(owner.storage.is_some())*size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}}}
  pub(super) fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,PackRefusal>{let grant=effect.grant();match self{
   Self::Document(owner)=>owner.close_step(effect),

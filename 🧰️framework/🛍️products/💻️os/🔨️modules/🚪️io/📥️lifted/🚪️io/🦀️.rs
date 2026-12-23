@@ -36,12 +36,13 @@ pub struct ArtifactAssemblyRegistryPlan {
     pub native_snapshots: Vec<io_mechanism::NativeSnapshotRegistration>,
     pub document_bindings: Vec<ArtifactCodecBinding>,
     pub catalog_bindings: Vec<ArtifactCatalogBinding>,
+    pub io_entries: Vec<&'static io_mechanism::IoEntry>,
 }
 
 impl ArtifactAssemblyRegistryPlan {
     /// 🌱️ Starts an empty plan; callers append every owned registry row before committing once.
     pub async fn new() -> Self {
-        Self { composer_entries: Vec::new(), subset_validators: Vec::new(), format_descriptors: Vec::new(), document_codecs: Vec::new(), dialect_migrations: Vec::new(), native_snapshots: Vec::new(), document_bindings: Vec::new(), catalog_bindings:Vec::new() }
+        Self { composer_entries: Vec::new(), subset_validators: Vec::new(), format_descriptors: Vec::new(), document_codecs: Vec::new(), dialect_migrations: Vec::new(), native_snapshots: Vec::new(), document_bindings: Vec::new(), catalog_bindings:Vec::new(), io_entries: Vec::new() }
     }
 }
 
@@ -56,6 +57,7 @@ pub enum ArtifactAssemblyRegistryError {
     NativeSnapshot(io_mechanism::IoRegistryError),
     Binding(ArtifactCodecBindingError),
     Catalog(ArtifactCatalogBindingError),
+    IoEntry(io_mechanism::IoRegistryError),
 }
 
 impl std::fmt::Display for ArtifactAssemblyRegistryError {
@@ -69,6 +71,7 @@ impl std::fmt::Display for ArtifactAssemblyRegistryError {
             Self::NativeSnapshot(error) => error.fmt(formatter),
             Self::Binding(error) => error.fmt(formatter),
             Self::Catalog(error) => error.fmt(formatter),
+            Self::IoEntry(error) => error.fmt(formatter),
         }
     }
 }
@@ -112,6 +115,8 @@ pub fn commit_artifact_assembly_registry_plan(assembly: &semio_framework_schema_
     let mut native_snapshots = io_mechanism::native_snapshot_registry().write().map_err(|_| ArtifactAssemblyRegistryError::NativeSnapshot(io_mechanism::IoRegistryError::Unavailable))?;
     let mut bindings=semio_os_store_codec_registry::composer_registry::bindings::registry().write().map_err(|_|ArtifactAssemblyRegistryError::Binding(ArtifactCodecBindingError::Unavailable))?;
     let mut catalog=semio_os_store_codec_registry::composer_registry::bindings::catalog::registry().write().map_err(|_|ArtifactAssemblyRegistryError::Catalog(ArtifactCatalogBindingError::Unavailable))?;
+    let mut io_entries=io_mechanism::io_mechanism_registry().write().map_err(|_|ArtifactAssemblyRegistryError::IoEntry(io_mechanism::IoRegistryError::Unavailable))?;
+    let proposed_io_entries=io_mechanism::build_proposed(&plan.io_entries).and_then(|proposed|io_mechanism::validate_against(&io_entries,&proposed).map(|()|proposed)).map_err(ArtifactAssemblyRegistryError::IoEntry)?;
     for codec in &plan.document_codecs {
         if !plan.document_bindings.iter().any(|row|row.validates(codec)) { return Err(ArtifactAssemblyRegistryError::Binding(ArtifactCodecBindingError::Invalid{schema:codec.schema.clone()})); }
     }
@@ -145,6 +150,9 @@ pub fn commit_artifact_assembly_registry_plan(assembly: &semio_framework_schema_
     native_snapshots.extend(proposed_snapshots);
     bindings.extend(proposed_bindings);
     catalog.extend(proposed_catalog);
+    for (key, entry) in proposed_io_entries {
+        io_entries.entry(key).or_insert(entry);
+    }
     Ok(())
 }
 //#endregion 🔖️FormatCatalog

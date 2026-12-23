@@ -1,0 +1,8 @@
+{
+ "source": "A capture that meets an import whose file has not replicated yet waits holding no reservation, then asks again for what it held.",
+ "cases": [
+  { "name": "a freshness check that waits", "phased": true, "publish": false, "held": 370 },
+  { "name": "a publication that waits", "phased": true, "publish": true, "held": 2048 },
+  { "name": "an up-front publication that waits", "phased": false, "publish": false, "held": 2048 }
+ ]
+}

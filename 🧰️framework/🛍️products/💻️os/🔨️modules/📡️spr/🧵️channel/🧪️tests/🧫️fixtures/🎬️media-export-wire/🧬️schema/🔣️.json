@@ -3,7 +3,7 @@
   "type": "object",
   "required": ["channelVersion", "handle", "commands", "frames"],
   "properties": {
-    "channelVersion": { "const": 26 },
+    "channelVersion": { "const": 27 },
     "handle": { "type": "object" },
     "commands": { "type": "object" },
     "frames": {

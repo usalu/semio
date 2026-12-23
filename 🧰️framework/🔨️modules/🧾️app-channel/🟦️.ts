@@ -227,8 +227,8 @@ export class AppChannelClient {
   }
 
   /** 🧳️ Reads the generation-fenced document archive; see {@link ArchiveTransfer.read}. */
-  readDocumentArchive(): Promise<DocumentArchivePack> {
-    return this.archives.read();
+  readDocumentArchive(signal?: AbortSignal, progress?: (completed: number, total: number | null) => void): Promise<DocumentArchivePack> {
+    return this.archives.read(signal, progress);
   }
 
   /** 📤️ Produces one OUT port's current bytes; see {@link MediaCommands.mediaOut}. */

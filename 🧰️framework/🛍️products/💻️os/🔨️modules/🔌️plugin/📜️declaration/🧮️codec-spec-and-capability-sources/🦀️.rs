@@ -323,6 +323,11 @@ impl ArtifactDeclaration {
                 return Err(PluginAssemblyError::new("plugin-assembly.composer-owner", format!("composer for {:?} neither reads nor writes that artifact", self.kind)));
             }
         }
+        for entry in &self.io_entries {
+            if entry.from.artifact_kind != self.kind && entry.into.artifact_kind != self.kind {
+                return Err(PluginAssemblyError::new("plugin-assembly.io-owner", format!("io edge {} -> {} of {:?} touches neither side of that artifact", entry.from.artifact_kind, entry.into.artifact_kind, self.kind)));
+            }
+        }
         for entry in &self.subset_validators {
             if entry.dialect.artifact_kind != self.kind {
                 return Err(PluginAssemblyError::new("plugin-assembly.subset-owner", format!("subset validator for {:?} validates {}", self.kind, entry.dialect.artifact_kind)));

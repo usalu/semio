@@ -1,5 +1,5 @@
 //! 📤️ The `model` subset's export conversions: the serializer leaves that carry `s.stdio.semio` `model` documents out of bcf, ifc, and the
-//! `CONVERSION` that registers and declares their composer rows.
+//! `CONVERSION` that registers and declares their io edges.
 
 #![allow(async_fn_in_trait)]
 
@@ -36,23 +36,9 @@ extern crate semio_os_kernel as store;
         }
     }
 
-use semio_s_artifact_stdio_semio_base::SemioConversion;
-use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+use semio_plugin::serializer_io_entry_of;
 
-/// 🧾️ This direction's composer rows, built once.
-pub fn entries() -> &'static [ComposerEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::ifc::v4::any::SemioModelToIfc>(), serializer_entry_of::<serializers::artifacts::bcf::v2_1::any::SemioModelToBcf>()]).as_slice()
-}
-
-/// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
-pub const CONVERSION: SemioConversion = SemioConversion { declare, register };
-
-fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDeclarationBuilder<DeclarationReady> {
-    static COMPOSERS: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    builder.composers(semio_s_artifact_stdio_semio_base::semio_written(entries(), &COMPOSERS))
-}
-
-fn register() {
-    register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
-}
+semio_s_artifact_stdio_semio_base::semio_io_conversion![
+    serializer_io_entry_of::<serializers::artifacts::ifc::v4::any::SemioModelToIfc>(),
+    serializer_io_entry_of::<serializers::artifacts::bcf::v2_1::any::SemioModelToBcf>(),
+];

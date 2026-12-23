@@ -27,7 +27,7 @@ use semio_s_artifact_draw_drawing_editor_commands::view_window::{zoom_in, zoom_o
 use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
 use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingPeerGesture, DrawingSession};
-use semio_s_artifact_draw_drawing_editor_commands::{set_keep_tool_active, import_image, import_svg, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
+use semio_s_artifact_draw_drawing_editor_commands::{set_keep_tool_active, import_image, import_document, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
 use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
@@ -139,7 +139,7 @@ semio_plugin::app_commands! {
         "gestureNext" as "gesture-next" => gesture_next::GestureNext,
         "gesturePrevious" as "gesture-previous" => gesture_previous::GesturePrevious,
         "importImage" as "import-image" => import_image::ImportImage,
-        "importSvg" as "import-svg" => import_svg::ImportSvg,
+        "importDocument" as "import-document" => import_document::ImportDocument,
         "dropOnLayerTree" as "drop-on-layer-tree" => drop_on_layer_tree::DropOnLayerTree,
         "setSnapObjects" as "snap-objects" => set_snap_objects::SetSnapObjects,
         "setSnapGrid" as "snap-grid" => set_snap_grid::SetSnapGrid,
@@ -225,26 +225,49 @@ use export_job::DrawingExportCommandJobFactory;
 #[path="🎮️commands/📥️import-image/🧵️admission/🦀️.rs"]
 pub mod image_job;
 use image_job::DrawingImageCommandJobFactory;
-/// 🚪️ The SVG import job lives in the IO commands crate; this module pins it to the editor's app and command enum.
-pub mod svg_job {
+/// 🚪️ The document import job lives in the IO commands crate; this module pins it to the editor's app and command enum.
+pub mod import_job {
     use super::{DrawingCommand, DrawingPlayApp};
-    use semio_s_artifact_draw_drawing_editor_io_commands::svg as io;
+    use semio_s_artifact_draw_drawing_editor_io_commands::import as io;
     pub use io::Work;
     pub type App = semio_plugin::EditorApp<DrawingPlayApp>;
-    pub type DrawingSvgCommandJobFactory = io::DrawingSvgCommandJobFactory<App>;
-    fn extract(command: &dyn std::any::Any) -> Option<&semio_s_artifact_draw_drawing_editor_commands::import_svg::ImportSvg> {
-        match command.downcast_ref::<DrawingCommand>()? { DrawingCommand::ImportSvg(payload) => Some(payload), _ => None }
+    pub type DrawingImportCommandJobFactory = io::DrawingImportCommandJobFactory<App>;
+    fn extract(command: &dyn std::any::Any) -> Option<&semio_s_artifact_draw_drawing_editor_commands::import_document::ImportDocument> {
+        match command.downcast_ref::<DrawingCommand>()? { DrawingCommand::ImportDocument(payload) => Some(payload), _ => None }
     }
     pub fn build(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<App>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         io::build::<App>(request, output, cx, DrawingCommand::command_id, extract)
     }
 }
-use svg_job::DrawingSvgCommandJobFactory;
-#[path="🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs"]
-pub mod region_job;
+use import_job::DrawingImportCommandJobFactory;
+/// 🧵️ The path-operation jobs live in the region jobs crate; this module pins them to the editor's app and command enum.
+pub mod region_job {
+    use semio_s_artifact_draw_drawing_editor_region_jobs as jobs;
+    pub use jobs::{build, FIT_TOLERANCE, FLATTEN_TOLERANCE};
+    pub type App = semio_plugin::EditorApp<super::DrawingPlayApp>;
+    pub type Work = jobs::Work<App>;
+    pub type DrawingRegionCommandJobFactory = jobs::DrawingRegionCommandJobFactory<App>;
+}
 use region_job::DrawingRegionCommandJobFactory;
-#[path="🎮️commands/🎛️edit-selection/🔤️glyph-outline/🦀️.rs"]
-pub mod glyph_outline;
+pub use semio_s_artifact_draw_drawing_editor_region_jobs::glyph_outline;
+impl semio_s_artifact_draw_drawing_editor_region_jobs::RegionCommandSource for DrawingCommand {
+    fn region_command(&self) -> Option<semio_s_artifact_draw_drawing_editor_region_jobs::DrawingCommand<'_>> {
+        use semio_s_artifact_draw_drawing_editor_region_jobs::DrawingCommand as Region;
+        match self {
+            Self::EditSelection(payload) => Some(Region::EditSelection(payload)),
+            Self::FitArtboardToDrawing(payload) => Some(Region::FitArtboardToDrawing(payload)),
+            Self::SetArtboardSize(payload) => Some(Region::SetArtboardSize(payload)),
+            Self::OutlineStroke(payload) => Some(Region::OutlineStroke(payload)),
+            Self::OffsetPath(payload) => Some(Region::OffsetPath(payload)),
+            Self::FlattenBoolean(payload) => Some(Region::FlattenBoolean(payload)),
+            Self::ErasePaths(payload) => Some(Region::ErasePaths(payload)),
+            Self::SimplifyPaths(payload) => Some(Region::SimplifyPaths(payload)),
+            Self::PreviewPathOperation(payload) => Some(Region::PreviewPathOperation(payload)),
+            _ => None,
+        }
+    }
+    fn region_command_id(&self) -> &'static str { self.command_id() }
+}
 
 //#endregion 🧵️BoundedCommands
 
@@ -379,8 +402,17 @@ fn svg_from_plan(plan: semio_s_artifact_draw_drawing_scene::preparation::Documen
 //#endregion 🧪️UnitTests
 
 
-#[path="📬️completion/🦀️.rs"]
-pub mod completion;
+/// 📬️ Completion custody lives in the clipboard jobs crate; this module pins its values to the editor's app.
+pub mod completion {
+    use semio_s_artifact_draw_drawing_editor_clipboard::completion as custody;
+    pub use custody::{admit, demand, Cursor, RejectedCompletion};
+    pub type App = semio_plugin::EditorApp<super::DrawingPlayApp>;
+    pub type Value = custody::Value<App>;
+    pub type DrawingCompletionPayload = custody::DrawingCompletionPayload<App>;
+}
+#[cfg(test)]
+#[path="📬️completion/🎟️close/🧪️tests/🦀️.rs"]
+mod completion_close_tests;
 
 pub use semio_s_artifact_draw_drawing_model::drawing_fault_notices;
 
@@ -391,8 +423,11 @@ pub mod identity_test;
 
 
 //#region 🪢️TaxonomyMounts
-#[path = "📋️clipboard/🧵️job/🦀️.rs"]
-pub mod clipboard_job;
+pub mod clipboard_job {
+    use semio_s_artifact_draw_drawing_editor_clipboard::clipboard_job as jobs;
+    pub use jobs::{metadata, MAX_NATIVE_BYTES};
+    pub type DrawingClipboardJob = jobs::DrawingClipboardJob<semio_plugin::EditorApp<super::DrawingPlayApp>>;
+}
 //#endregion 🪢️TaxonomyMounts
 
 #[path="🪆️child/🦀️.rs"]

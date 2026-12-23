@@ -14,6 +14,8 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use serde_json::Value;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{property_edit_operations, collection_patch_operations};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::*;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::transfer::{copy_fragment, paste_operations};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::go_to;
 use crate::unit_tests::context::{app, assert_two_instances_converge, close, dispatch};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dCommand;
 
@@ -29,24 +31,6 @@ async fn patch_routes_emits_route_patch_ops_and_updates_document() {
     let route = document.routes.iter().find(|route| route.id == ROUTE_A).expect("route");
     assert_eq!(route.data.get("label").and_then(|value| value.as_str()), Some("Renamed Route"));
     drop(document);
-    drop(result);
-    close(&mut app);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn patch_routes_with_no_ids_emits_nothing() {
-    let mut app = app().await;
-    let result = dispatch(&mut app, Gis2dCommand::PatchRoutes(patch_routes::PatchRoutes { route_ids: Vec::new(), field: "label".into(), value: "x".into() })).await;
-    assert_eq!(result.artifact_publication_count(), 0);
-    drop(result);
-    close(&mut app);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn patch_positions_with_malformed_json_emits_nothing() {
-    let mut app = app().await;
-    let result = dispatch(&mut app, Gis2dCommand::PatchPositions(patch_positions::PatchPositions { positions_json: "not json".into() })).await;
-    assert_eq!(result.artifact_publication_count(), 0);
     drop(result);
     close(&mut app);
 }
@@ -117,7 +101,7 @@ async fn add_feature_mints_drawable_geometry_for_routes_and_regions() {
     assert_eq!(route.id, "route-1", "an unstaged label falls back to the minted id");
     let route_points = route.data.get("points").expect("route polyline");
     assert_eq!(route_points.as_array().map(<[DslValue]>::len), Some(2), "a route is a real two-vertex segment, never a degenerate point");
-    let region_points = document.regions.last().expect("minted region").data.get("points").expect("region ring");
+    let region_points = document.regions.last().expect("minted region").data.get("ring").expect("region ring");
     assert_eq!(region_points.as_array().map(<[DslValue]>::len), Some(4), "a region is a closed quad");
     drop(document);
     close(&mut app);
@@ -208,29 +192,18 @@ async fn rename_feature_retitles_the_addressed_position_and_leaves_geometry_alon
     close(&mut app);
 }
 
+/// 🧹️ A selection spanning collections deletes each named feature once and ignores ids the document does not hold.
 #[semio_framework_async_macros::async_test]
-async fn rename_feature_with_an_empty_label_emits_nothing() {
-    let mut app = app().await;
-    let result = dispatch(&mut app, Gis2dCommand::RenameFeature(rename_feature::RenameFeature { collection: "positions".into(), feature_id: String::new(), label: String::new() })).await;
-    assert_eq!(result.artifact_publication_count(), 0);
-    drop(result);
-    close(&mut app);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn delete_feature_addresses_the_newest_entry_when_no_id_is_staged() {
-    let mut app = app().await;
-    dispatch(&mut app, Gis2dCommand::AddFeature(add_feature::AddFeature { collection: "positions".into(), label: "Scratch".into(), lon: 0.0, lat: 0.0, span: 0.01 })).await;
-    let document = app.snapshot().expect("projection");
-    let after_add = collection_witness(&document, "positions");
-    assert_eq!(after_add.1.as_deref(), Some("position-1"));
-    drop(document);
-    dispatch(&mut app, Gis2dCommand::DeleteFeature(delete_feature::DeleteFeature { collection: "positions".into(), feature_id: String::new() })).await;
-    let document = app.snapshot().expect("projection");
-    assert_eq!(collection_witness(&document, "positions").0, after_add.0 - 1, "the unstaged address removes exactly the newest entry");
-    assert!(!document.positions.iter().any(|feature| feature.id == "position-1"));
-    drop(document);
-    close(&mut app);
+async fn delete_features_removes_every_named_feature_across_collections() {
+    let document = gis_map_document_from_descriptor_json(&json!({ "positions": [{ "id": "a", "lon": 1, "lat": 2 }, { "id": "b", "lon": 3, "lat": 4 }], "routes": [{ "id": "r", "points": [[1, 2], [3, 4]] }], "regions": [{ "id": "g", "points": [[0, 0], [1, 0], [1, 1]] }] }).to_string());
+    let emit = delete_features(&document, &["b".to_string(), "g".to_string(), "r".to_string(), "absent".to_string()]);
+    let deleted: Vec<String> = emit.artifact_mutations.iter().map(|mutation| match mutation {
+        GisMapMutation::DeletePosition(delete) => format!("position:{}", delete.id),
+        GisMapMutation::DeleteRoute(delete) => format!("route:{}", delete.id),
+        GisMapMutation::DeleteRegion(delete) => format!("region:{}", delete.id),
+        other => panic!("unexpected mutation {other:?}"),
+    }).collect();
+    assert_eq!(deleted, ["position:b", "route:r", "region:g"]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -245,19 +218,31 @@ async fn delete_feature_undo_redo_round_trips() {
     close(&mut app);
 }
 
-#[semio_framework_async_macros::async_test]
-async fn an_unknown_collection_is_a_no_op_rather_than_a_fault() {
-    let mut app = app().await;
-    for command in [
-        Gis2dCommand::AddFeature(add_feature::AddFeature { collection: "layers".into(), label: String::new(), lon: 0.0, lat: 0.0, span: 0.01 }),
-        Gis2dCommand::MoveFeature(move_feature::MoveFeature { collection: "layers".into(), feature_id: String::new(), lon: 0.0, lat: 0.0 }),
-        Gis2dCommand::DeleteFeature(delete_feature::DeleteFeature { collection: "layers".into(), feature_id: String::new() }),
-    ] {
-        let result = dispatch(&mut app, command).await;
-        assert_eq!(result.artifact_publication_count(), 0);
-        drop(result);
+/// 🚫️ Every refused edit of the neutral fixture answers with its coded fault, every accepted one with its mutation count.
+#[test]
+fn feature_edits_are_refused_with_coded_faults_as_the_neutral_fixture_states() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("fixture");
+    let document = gis_map_document_from_descriptor_json(&fixture["document"].to_string());
+    for case in fixture["cases"].as_array().expect("cases") {
+        let args = &case["args"];
+        let text = |key: &str| args[key].as_str().unwrap_or_default().to_string();
+        let emit = match case["command"].as_str().expect("command") {
+            "addFeature" => add_feature::apply(&add_feature::AddFeature { collection: text("collection"), label: text("label"), lon: 0.0, lat: 0.0, span: 0.01 }, &document),
+            "moveFeature" => move_feature::apply(&move_feature::MoveFeature { collection: text("collection"), feature_id: text("featureId"), lon: 0.0, lat: 0.0 }, &document),
+            "renameFeature" => rename_feature::apply(&rename_feature::RenameFeature { collection: text("collection"), feature_id: text("featureId"), label: text("label") }, &document),
+            "deleteFeature" => delete_feature::apply(&delete_feature::DeleteFeature { collection: text("collection"), feature_id: text("featureId") }, &document),
+            "setFeatureProperty" => set_feature_property::apply(&set_feature_property::SetFeatureProperty { collection: text("collection"), feature_id: text("featureId"), key: text("key"), value: text("value") }, &document),
+            "patchPositions" => patch_positions::apply(&patch_positions::PatchPositions { positions_json: text("positionsJson") }, &document),
+            "patchRoute" => patch_routes_operations(&document, &[text("routeId")], &text("field"), &text("value")),
+            other => panic!("unknown command {other}"),
+        };
+        match (emit, case["fault"].as_str()) {
+            (Ok(emit), None) => assert_eq!(emit.artifact_mutations.len() as u64, case["mutations"].as_u64().expect("mutation count"), "{}", case["id"]),
+            (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
+            (Ok(_), Some(code)) => panic!("{} must be refused with {code}", case["id"]),
+            (Err(fault), None) => panic!("{} must be accepted, got {fault:?}", case["id"]),
+        }
     }
-    close(&mut app);
 }
 //#endregion 🗺️FeatureEditingVerbs
 
@@ -290,3 +275,163 @@ fn collection_patches_resolve_to_concrete_feature_kinds() {
     assert!(!operations.iter().any(|operation| matches!(operation, GisMapMutation::ReplacePositionData(_))), "no whole-payload replacement for object payloads");
     assert!(collection_patch_operations("routes", &before, &before).is_empty(), "an unchanged collection produces no operations");
 }
+
+//#region 🧰️MapToolVerbs
+/// 🧫️ The neutral map tool cases and the document they edit.
+fn map_tool_cases() -> (Value, GisMapSnapshot) {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🧰️map-tools/🔣️.json")).expect("fixture");
+    let document = gis_map_document_from_descriptor_json(&fixture["document"].to_string());
+    (fixture, document)
+}
+
+/// 🌐️ `vertices` as the third-party `geojson` crate reads and writes them, for the geometry `kind`.
+fn geojson_coordinates(kind: &str, vertices: &Value) -> Value {
+    let coordinates = match kind {
+        "Point" => vertices[0].clone(),
+        "Polygon" => {
+            let mut ring = vertices.as_array().expect("ring").clone();
+            ring.push(ring[0].clone());
+            json!([ring])
+        }
+        _ => vertices.clone(),
+    };
+    let geometry: geojson::Geometry = serde_json::from_value(json!({ "type": kind, "coordinates": coordinates })).expect("geojson geometry");
+    serde_json::to_value(geometry).expect("geojson value")["coordinates"].clone()
+}
+
+/// ✍️ Every drawn geometry is stored vertex for vertex, or refused with its coded fault.
+#[test]
+fn drawn_features_follow_the_neutral_fixture() {
+    let (fixture, document) = map_tool_cases();
+    for case in fixture["draw"].as_array().expect("cases") {
+        let payload = draw_feature::DrawFeature { collection: case["collection"].as_str().expect("collection").into(), coordinates: case["coordinates"].to_string(), label: String::new() };
+        match (draw_feature::apply(&payload, &document), case["fault"].as_str()) {
+            (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
+            (Ok(emit), None) => {
+                let ([GisMapMutation::CreatePosition(create_position::CreatePosition { item, .. })] | [GisMapMutation::CreateRoute(create_route::CreateRoute { item, .. })] | [GisMapMutation::CreateRegion(create_region::CreateRegion { item, .. })]) = emit.artifact_mutations.as_slice() else {
+                    panic!("{} must emit one creation", case["id"]);
+                };
+                let expected = &case["expected"];
+                assert_eq!(item.id, expected["id"].as_str().expect("id"), "{}", case["id"]);
+                let data = Value::from(&item.data);
+                assert_eq!(data["label"], expected["id"], "{}: an empty label falls back to the id", case["id"]);
+                let stored = expected["key"].as_str().map_or_else(|| json!([[data["lon"], data["lat"]]]), |key| data[key].clone());
+                let kind = expected["type"].as_str().expect("type");
+                assert_eq!(geojson_coordinates(kind, &stored), geojson_coordinates(kind, &expected["vertices"]), "{}", case["id"]);
+            }
+            (result, expected) => panic!("{}: {result:?} against {expected:?}", case["id"]),
+        }
+    }
+}
+
+/// 📍️ Vertex edits keep altitudes and holes and refuse what would break the geometry.
+#[test]
+fn vertex_edits_follow_the_neutral_fixture() {
+    let (fixture, document) = map_tool_cases();
+    for case in fixture["vertex"].as_array().expect("cases") {
+        let text = |key: &str| case[key].as_str().unwrap_or_default().to_string();
+        let payload = edit_vertex::EditVertex { collection: text("collection"), feature_id: text("featureId"), operation: text("operation"), index: case["index"].as_u64().expect("index") as u32, lon: case["lon"].as_f64().unwrap_or_default(), lat: case["lat"].as_f64().unwrap_or_default() };
+        match (edit_vertex::apply(&payload, &document), case["fault"].as_str()) {
+            (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
+            (Ok(emit), None) => {
+                let ([GisMapMutation::SetRouteProperty(set_route_property::SetRouteProperty { value, .. })] | [GisMapMutation::SetRegionProperty(set_region_property::SetRegionProperty { value, .. })]) = emit.artifact_mutations.as_slice() else {
+                    panic!("{} must set one geometry property", case["id"]);
+                };
+                assert_eq!(Value::from(value), case["vertices"], "{}", case["id"]);
+            }
+            (result, expected) => panic!("{}: {result:?} against {expected:?}", case["id"]),
+        }
+    }
+}
+
+/// 🎨️ Styles are stored under their document keys, invalid values are refused.
+#[test]
+fn feature_styles_follow_the_neutral_fixture() {
+    let (fixture, document) = map_tool_cases();
+    for case in fixture["style"].as_array().expect("cases") {
+        let text = |key: &str| case[key].as_str().unwrap_or_default().to_string();
+        let payload = set_feature_style::SetFeatureStyle { collection: text("collection"), feature_id: text("featureId"), key: text("key"), value: text("value") };
+        match (set_feature_style::apply(&payload, &document), case["fault"].as_str()) {
+            (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
+            (Ok(emit), None) if case["mutations"] == 0 => assert!(emit.artifact_mutations.is_empty(), "{}", case["id"]),
+            (Ok(emit), None) => {
+                let ([GisMapMutation::SetRouteProperty(set_route_property::SetRouteProperty { key, value, .. })] | [GisMapMutation::SetRegionProperty(set_region_property::SetRegionProperty { key, value, .. })]) = emit.artifact_mutations.as_slice() else {
+                    panic!("{} must set one property", case["id"]);
+                };
+                assert_eq!(key, case["property"].as_str().expect("property"), "{}", case["id"]);
+                assert_eq!(Value::from(value), case["stored"], "{}", case["id"]);
+            }
+            (result, expected) => panic!("{}: {result:?} against {expected:?}", case["id"]),
+        }
+    }
+}
+
+/// 👯️ Every selected feature is copied once under a fresh id, offset from its original.
+#[test]
+fn duplicating_the_selection_follows_the_neutral_fixture() {
+    let (fixture, document) = map_tool_cases();
+    let ids: Vec<String> = serde_json::from_value(fixture["duplicate"]["ids"].clone()).expect("ids");
+    let emit = duplicate_features(&document, &ids);
+    let expected = fixture["duplicate"]["created"].as_array().expect("created");
+    assert_eq!(emit.artifact_mutations.len(), expected.len());
+    for (mutation, expected) in emit.artifact_mutations.iter().zip(expected) {
+        let (collection, item) = match mutation {
+            GisMapMutation::CreatePosition(create) => ("positions", &create.item),
+            GisMapMutation::CreateRoute(create) => ("routes", &create.item),
+            GisMapMutation::CreateRegion(create) => ("regions", &create.item),
+            other => panic!("unexpected mutation {other:?}"),
+        };
+        assert_eq!((collection, item.id.as_str()), (expected["collection"].as_str().expect("collection"), expected["id"].as_str().expect("id")));
+        let data = Value::from(&item.data);
+        assert_eq!(data["id"], expected["id"]);
+        let first = match collection {
+            "positions" => [data["lon"].as_f64(), data["lat"].as_f64()],
+            "routes" => [data["points"][0][0].as_f64(), data["points"][0][1].as_f64()],
+            _ => [data["ring"][0][0].as_f64(), data["ring"][0][1].as_f64()],
+        };
+        for axis in 0..2 {
+            assert!((first[axis].expect("ordinate") - expected["first"][axis].as_f64().expect("ordinate")).abs() < 1e-9, "{collection}: {first:?}");
+        }
+    }
+}
+
+/// 🧭️ A place query resolves to a feature by id or caption, or to a `latitude, longitude`.
+#[test]
+fn place_queries_follow_the_neutral_fixture() {
+    let (fixture, document) = map_tool_cases();
+    for case in fixture["goTo"].as_array().expect("cases") {
+        let targets = go_to::targets(case["query"].as_str().expect("query"), &document);
+        assert_eq!(serde_json::to_value(targets).expect("targets"), case["vertices"], "{}", case["query"]);
+    }
+}
+
+/// 🔎️ Partial names are folded and ranked like the map host's place finder, by the fixture both read.
+#[test]
+fn place_search_follows_the_shared_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🧪️tests/🧫️fixtures/🔎️place-search/🔣️.json")).expect("fixture");
+    let text = |value: &Value| value.as_str().expect("text").to_owned();
+    for case in fixture["folds"].as_array().expect("folds") {
+        assert_eq!(go_to::fold(&text(&case["text"])), text(&case["folded"]), "{case}");
+    }
+    let places: Vec<(String, Vec<String>)> = fixture["places"].as_array().expect("places").iter().map(|place| (text(&place["id"]), place["captions"].as_array().expect("captions").iter().map(text).collect())).collect();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let ranked = go_to::ranked(&text(&case["query"]), places.iter().map(|(id, captions)| (id.as_str(), captions.iter().map(String::as_str).collect())));
+        assert_eq!(ranked.iter().map(|(_, id)| (*id).to_owned()).collect::<Vec<_>>(), case["ids"].as_array().expect("ids").iter().map(text).collect::<Vec<_>>(), "{case}");
+    }
+}
+
+/// 📋️ A copied selection is GeoJSON that pastes as new features under free ids.
+#[test]
+fn copied_features_paste_as_new_features() {
+    let (fixture, document) = map_tool_cases();
+    let ids: Vec<String> = serde_json::from_value(fixture["clipboard"]["ids"].clone()).expect("ids");
+    let fragment = copy_fragment(&document, &ids).expect("fragment");
+    let parsed: geojson::GeoJson = fragment.dsl_text.parse().expect("third-party GeoJSON");
+    let geojson::GeoJson::FeatureCollection(collection) = parsed else { panic!("a feature collection") };
+    let created = fixture["clipboard"]["created"].as_u64().expect("count") as usize;
+    assert_eq!(collection.features.len(), created);
+    let pasted = paste_operations(&document, &fragment).expect("paste");
+    assert_eq!(pasted.len(), created);
+    assert!(copy_fragment(&document, &[]).is_err(), "nothing selected copies nothing");
+}
+//#endregion 🧰️MapToolVerbs

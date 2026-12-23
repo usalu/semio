@@ -14,8 +14,7 @@
   "sourceIndex": 0,
   "emptyChannels": [
     "selectedEdges",
-    "selectedFaces",
-    "errors"
+    "selectedFaces"
   ],
   "labels": {
     "accepted": [

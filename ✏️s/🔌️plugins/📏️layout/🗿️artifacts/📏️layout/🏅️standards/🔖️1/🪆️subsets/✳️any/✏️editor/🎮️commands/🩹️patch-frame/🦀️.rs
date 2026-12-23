@@ -3,12 +3,14 @@
 
 use crate::cards;
 use crate::config::{LayoutConfigMutation, LayoutConfig};
-use crate::faults::{CARD_VALUE_INVALID, PAGE_REQUIRED, PAGE_UNKNOWN};
+use crate::faults::{at_least, number, positive, whole, CARD_VALUE_INVALID, FRAME_KIND_MISMATCH, LINK_REQUIRED, LINK_UNKNOWN, PAGE_REQUIRED, PAGE_UNKNOWN, PARENT_FRAME_SCOPE, STORY_UNKNOWN, THREAD_INVALID, WRAP_MODE_INVALID};
 use semio_s_artifact_layout_layout_mutations_frames::update_card_frame::UpdateCardFrame;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_columns::ChangeFrameColumns;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_fill::ChangeFrameFill;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_stroke::ChangeFrameStroke;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_wrap_mode::ChangeFrameWrapMode;
+use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
+use semio_s_artifact_layout_layout_mutations_frames::delete_frame::DeleteFrame;
 use semio_s_artifact_layout_layout_mutations_content::change_link_path::ChangeLinkPath;
 use semio_s_artifact_layout_layout_mutations_content::edit_story::EditStory;
 use semio_s_artifact_layout_layout_mutations_frames::move_frame::MoveFrame;
@@ -26,11 +28,15 @@ use semio_s_artifact_layout_layout_model::text_to_rgba;
 use semio_s_artifact_layout_layout_model::{Frame, Page, PageOverride, TextStyleRun};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_model::story_splice::replacement;
+use semio_s_artifact_layout_layout_model::validation::validate_thread_edge;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 #[path = "📖️parent/🦀️.rs"]
 mod parent;
+
+/// 🔤️ The text wrap modes layout supports, as the inspector offers them and IDML carries them.
+const WRAP_MODES: [&str; 3] = ["none", "box", "contour"];
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "patch-frame")]
@@ -56,7 +62,7 @@ fn inherited_override(document: &LayoutSnapshot, page: &Page, page_id: &str, fra
     let mut entry = overrides.iter().find(|item| item.object_id == frame_id).cloned().unwrap_or(PageOverride { object_id: frame_id.to_string(), bounds: None, visible: None, locked: None });
     match field {
         "x" | "y" | "width" | "w" | "height" | "h" | "rotation" => {
-            let Ok(number) = value.parse::<f64>() else { return Ok(Emit::default()) };
+            let number = if matches!(field, "width" | "w" | "height" | "h") { positive(value)? } else { number(value)? };
             let mut bounds = entry.bounds.clone().unwrap_or_else(|| frame.bounds().clone());
             match field {
                 "x" => bounds.x = number,
@@ -109,7 +115,7 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
     let inherited = page.parent_page_id.as_ref().and_then(|id| document.parent_pages.iter().find(|parent| parent.id == *id)).and_then(|parent| parent.frames.iter().find(|frame| frame.id() == payload.frame_id));
     let Some(frame) = local.or(inherited) else { return Ok(Emit::default()) };
     if local.is_none() && !matches!(payload.field.as_str(), "storyContent" | "addStyleRun" | "clearStyleRuns" | "linkPath" | "linkWidth" | "linkHeight" | "dpi" | "colorProfile" | "open") && run_field(&payload.field).is_none() {
-        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, "layout.parent-frame.scope", "Use the shared parent-frame controls for this property."));
+        return Err(PARENT_FRAME_SCOPE.fault());
     }
     if semio_s_artifact_layout_layout_model::layer_locked(document, page, frame.layer_id()) {
         return Ok(Emit::default());
@@ -118,27 +124,33 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
     if locked && !matches!(payload.field.as_str(), "locked" | "visible" | "open") {
         return Ok(Emit::default());
     }
+    let field = payload.field.as_str();
+    let rect_only = matches!(field, "fill" | "stroke" | "fillEnabled" | "strokeEnabled" | "fillAlpha" | "strokeAlpha");
+    let text_only = matches!(field, "columns" | "wrapMode" | "storyId" | "threadNext" | "storyContent" | "addStyleRun" | "clearStyleRuns" | "insetX" | "insetY" | "insetWidth" | "insetHeight") || run_field(field).is_some();
+    let linked_only = matches!(field, "linkPath" | "linkWidth" | "linkHeight" | "dpi" | "colorProfile");
+    if (rect_only && !matches!(frame, Frame::Rect { .. })) || (text_only && !matches!(frame, Frame::Text { .. })) || (linked_only && frame.link_id().is_none()) {
+        return Err(FRAME_KIND_MISMATCH.fault());
+    }
     let frame_id = payload.frame_id.clone();
     match payload.field.as_str() {
-        "x" | "y" => match payload.value.parse::<f64>() {
-            Ok(number) => {
-                let bounds = frame.bounds();
-                let (new_x, new_y) = if payload.field == "x" { (number, bounds.y) } else { (bounds.x, number) };
-                Ok(Emit::mutations(vec![LayoutMutation::MoveFrame(MoveFrame { page_id, frame_id, new_x, new_y })]))
-            }
-            Err(_) => Ok(Emit::default()),
-        },
-        "width" | "w" | "height" | "h" => match payload.value.parse::<f64>() {
-            Ok(number) => {
-                let bounds = frame.bounds();
-                let (new_width, new_height) = if payload.field == "width" || payload.field == "w" { (number, bounds.height) } else { (bounds.width, number) };
-                Ok(Emit::mutations(vec![LayoutMutation::ResizeFrame(ResizeFrame { page_id, frame_id, new_width, new_height })]))
-            }
-            Err(_) => Ok(Emit::default()),
-        },
+        "x" | "y" => {
+            let number = number(&payload.value)?;
+            let bounds = frame.bounds();
+            let (new_x, new_y) = if payload.field == "x" { (number, bounds.y) } else { (bounds.x, number) };
+            Ok(Emit::mutations(vec![LayoutMutation::MoveFrame(MoveFrame { page_id, frame_id, new_x, new_y })]))
+        }
+        "width" | "w" | "height" | "h" => {
+            let number = positive(&payload.value)?;
+            let bounds = frame.bounds();
+            let (new_width, new_height) = if payload.field == "width" || payload.field == "w" { (number, bounds.height) } else { (bounds.width, number) };
+            Ok(Emit::mutations(vec![LayoutMutation::ResizeFrame(ResizeFrame { page_id, frame_id, new_width, new_height })]))
+        }
         "fill" | "stroke" => {
             let mut color = text_to_rgba(&payload.value);
             let hex = payload.value.trim();
+            if color.is_none() && !hex.is_empty() {
+                return Err(CARD_VALUE_INVALID.fault());
+            }
             if let (Some(parsed), Frame::Rect { fill, stroke, .. }) = (color.as_mut(), frame) {
                 if hex.starts_with('#') && hex.len() <= 7 {
                     let previous = if payload.field == "fill" { fill } else { stroke };
@@ -153,15 +165,14 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
                 Ok(Emit::mutations(vec![LayoutMutation::ChangeFrameStroke(ChangeFrameStroke { page_id, frame_id, new_stroke: color })]))
             }
         }
-        "wrapMode" => Ok(Emit::mutations(vec![LayoutMutation::ChangeFrameWrapMode(ChangeFrameWrapMode { page_id, frame_id, new_wrap_mode: payload.value.clone() })])),
-        "rotation" => match payload.value.parse::<f64>() {
-            Ok(number) => Ok(Emit::mutations(vec![LayoutMutation::RotateFrame(RotateFrame { page_id, frame_id, new_rotation: number })])),
-            Err(_) => Ok(Emit::default()),
-        },
-        "columns" => match payload.value.parse::<f64>() {
-            Ok(count) => Ok(Emit::mutations(vec![LayoutMutation::ChangeFrameColumns(ChangeFrameColumns { page_id, frame_id, new_columns: count.max(0.0) as u32 })])),
-            Err(_) => Ok(Emit::default()),
-        },
+        "wrapMode" => {
+            if !WRAP_MODES.contains(&payload.value.as_str()) {
+                return Err(WRAP_MODE_INVALID.fault());
+            }
+            Ok(Emit::mutations(vec![LayoutMutation::ChangeFrameWrapMode(ChangeFrameWrapMode { page_id, frame_id, new_wrap_mode: payload.value.clone() })]))
+        }
+        "rotation" => Ok(Emit::mutations(vec![LayoutMutation::RotateFrame(RotateFrame { page_id, frame_id, new_rotation: number(&payload.value)? })])),
+        "columns" => Ok(Emit::mutations(vec![LayoutMutation::ChangeFrameColumns(ChangeFrameColumns { page_id, frame_id, new_columns: whole(&payload.value, 1)? })])),
         "storyContent" => {
             let story_id = match frame {
                 Frame::Text { story_id, .. } => Some(story_id.clone()),
@@ -194,8 +205,7 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             let Some(run) = runs.get_mut(index) else { return Ok(Emit::default()) };
             match key {
                 "start" | "end" => {
-                    let Ok(chars) = payload.value.trim().parse::<usize>() else { return Ok(Emit::default()) };
-                    let byte = char_to_byte(&story.content, chars) as u64;
+                    let byte = char_to_byte(&story.content, whole(&payload.value, 0)? as usize) as u64;
                     if key == "start" { run.start = byte.min(run.end) } else { run.end = byte.max(run.start) }
                 }
                 "paragraphStyle" => run.paragraph_style_id = (!payload.value.is_empty()).then(|| payload.value.clone()),
@@ -212,8 +222,7 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             let color = if payload.field.ends_with("Enabled") {
                 matches!(payload.value.as_str(), "true" | "1").then(|| previous.unwrap_or([0.0, 0.0, 0.0, 1.0]))
             } else {
-                let Ok(alpha) = payload.value.parse::<f32>() else { return Ok(Emit::default()) };
-                if !alpha.is_finite() { return Ok(Emit::default()) }
+                let alpha = number(&payload.value)? as f32;
                 let mut color = previous.unwrap_or([0.0, 0.0, 0.0, 1.0]);
                 color[3] = alpha.clamp(0.0, 1.0);
                 Some(color)
@@ -227,14 +236,25 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             Ok(Emit::mutations(next.map(|content| LayoutMutation::UpdateCardFrame(UpdateCardFrame { page_id, frame_id, content: Some(content), link_id: None })).into_iter().collect()))
         }
         "linkId" => {
-            let Frame::Card { link_id, .. } = frame else { return Err(CARD_VALUE_INVALID.fault()) };
-            if !payload.value.is_empty() && document.links.iter().all(|link| link.id != payload.value) {
-                return Err(CARD_VALUE_INVALID.fault());
+            if !matches!(frame, Frame::Image { .. } | Frame::Card { .. }) {
+                return Err(FRAME_KIND_MISMATCH.fault());
             }
-            if link_id.as_deref().unwrap_or_default() == payload.value {
+            if !payload.value.is_empty() && document.links.iter().all(|link| link.id != payload.value) {
+                return Err(LINK_UNKNOWN.fault());
+            }
+            if frame.link_id().unwrap_or_default() == payload.value {
                 return Ok(Emit::default());
             }
-            Ok(Emit::mutations(vec![LayoutMutation::UpdateCardFrame(UpdateCardFrame { page_id, frame_id, content: None, link_id: Some(payload.value.clone()) })]))
+            let mut next = frame.clone();
+            let Frame::Image { link_id, .. } = &mut next else {
+                return Ok(Emit::mutations(vec![LayoutMutation::UpdateCardFrame(UpdateCardFrame { page_id, frame_id, content: None, link_id: Some(payload.value.clone()) })]));
+            };
+            if payload.value.is_empty() {
+                return Err(LINK_REQUIRED.fault());
+            }
+            *link_id = payload.value.clone();
+            let index = page.frames.iter().position(|item| item.id() == frame_id);
+            Ok(Emit::mutations(vec![LayoutMutation::DeleteFrame(DeleteFrame { page_id: page_id.clone(), frame_id }), LayoutMutation::CreateFrame(CreateFrame { page_id, frame: next, index, layer_id: None })]))
         }
         "linkWidth" | "linkHeight" | "dpi" | "colorProfile" => {
             let Some(link_id) = frame.link_id() else { return Ok(Emit::default()) };
@@ -245,17 +265,9 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
                     let trimmed = payload.value.trim();
                     next.color_profile = (!trimmed.is_empty()).then(|| trimmed.to_string());
                 }
-                _ => match payload.value.parse::<f64>() {
-                    Ok(number) if number > 0.0 => {
-                        let whole = number as u32;
-                        match payload.field.as_str() {
-                            "linkWidth" => next.width = whole,
-                            "linkHeight" => next.height = whole,
-                            _ => next.dpi = whole,
-                        }
-                    }
-                    _ => return Ok(Emit::default()),
-                },
+                "linkWidth" => next.width = whole(&payload.value, 1)?,
+                "linkHeight" => next.height = whole(&payload.value, 1)?,
+                _ => next.dpi = whole(&payload.value, 1)?,
             }
             Ok(Emit::mutations(vec![LayoutMutation::UpdateLink(next)]))
         }
@@ -269,15 +281,10 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             };
             let mut next = UpdateTextFrame { page_id, frame_id, story_id: story_id.clone(), thread_next: thread_next.clone(), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height };
             match payload.field.as_str() {
-                "insetX" | "insetY" | "insetWidth" | "insetHeight" => match payload.value.parse::<f64>() {
-                    Ok(number) => match payload.field.as_str() {
-                        "insetX" => next.inset_x = number,
-                        "insetY" => next.inset_y = number,
-                        "insetWidth" => next.inset_width = number,
-                        _ => next.inset_height = number,
-                    },
-                    Err(_) => return Ok(Emit::default()),
-                },
+                "insetX" => next.inset_x = number(&payload.value)?,
+                "insetY" => next.inset_y = number(&payload.value)?,
+                "insetWidth" => next.inset_width = at_least(&payload.value, 0.0)?,
+                "insetHeight" => next.inset_height = at_least(&payload.value, 0.0)?,
                 "storyId" => next.story_id = payload.value.clone(),
                 "threadNext" => {
                     let trimmed = payload.value.trim();
@@ -285,9 +292,19 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
                 }
                 _ => return Ok(Emit::default()),
             }
+            if document.stories.iter().all(|story| story.id != next.story_id) {
+                return Err(STORY_UNKNOWN.fault());
+            }
+            if matches!(payload.field.as_str(), "storyId" | "threadNext") && validate_thread_edge(document, &next.frame_id, &next.story_id, next.thread_next.as_deref()).is_err() {
+                return Err(THREAD_INVALID.fault());
+            }
             Ok(Emit::mutations(vec![LayoutMutation::UpdateTextFrame(next)]))
         }
-        "forward" | "backward" => Ok(Emit::mutations(vec![LayoutMutation::ReorderFrame(ReorderFrame { page_id, frame_id, forward: payload.field == "forward" })])),
+        "forward" | "backward" => {
+            let Some(at) = page.frames.iter().position(|row| row.id() == frame_id) else { return Ok(Emit::default()) };
+            let to = if payload.field == "forward" { Some(at + 1).filter(|to| *to < page.frames.len()) } else { at.checked_sub(1) };
+            Ok(to.map_or_else(Emit::default, |to_index| Emit::mutations(vec![LayoutMutation::ReorderFrame(ReorderFrame { page_id, frame_id, to_index })])))
+        }
         "layerId" => {
             if page.layers.iter().all(|layer| layer.id != payload.value) {
                 return Ok(Emit::default());

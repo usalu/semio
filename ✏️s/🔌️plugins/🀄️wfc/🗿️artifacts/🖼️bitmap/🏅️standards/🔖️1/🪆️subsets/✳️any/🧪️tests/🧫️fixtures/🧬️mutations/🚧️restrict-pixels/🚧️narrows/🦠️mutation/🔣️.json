@@ -1,21 +1,13 @@
 {
   "RestrictPixels": {
-    "cells": [
-      {
-        "x": 0,
-        "y": 0
-      },
-      {
-        "x": 1,
-        "y": 0
-      }
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 1,
+    "sets": [
+      "",
+      "AA=="
     ],
-    "allowed": [
-      {
-        "x": 1,
-        "y": 0,
-        "color": 0
-      }
-    ]
+    "cells": "AAE="
   }
 }

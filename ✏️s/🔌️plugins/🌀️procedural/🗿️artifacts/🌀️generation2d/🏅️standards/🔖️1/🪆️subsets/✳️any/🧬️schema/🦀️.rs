@@ -168,6 +168,27 @@ pub fn widget_id(widget: &Widget) -> &str {
         | Widget::Cluster { id, .. } => id,
     }
 }
+
+/// 🪢️ The synapses whose two ends are widgets of the graph, in list order.
+pub fn live_synapses(host_snapshot: &FlowHostSnapshot) -> impl Iterator<Item = &semio_framework_artifact_flow_flow::SynapseSpec> {
+    let widgets: std::collections::BTreeSet<&str> = host_snapshot.widgets.iter().map(widget_id).collect();
+    host_snapshot.synapses.iter().filter(move |synapse| widgets.contains(synapse.from.as_str()) && widgets.contains(synapse.to.as_str()))
+}
+
+/// 🔁️ Whether wiring `from` into `to` would close a cycle, not counting the synapse `except` that the wire replaces.
+pub fn closes_cycle(host_snapshot: &FlowHostSnapshot, from: &str, to: &str, except: &str) -> bool {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut open = vec![to];
+    while let Some(widget) = open.pop() {
+        if widget == from {
+            return true;
+        }
+        if seen.insert(widget) {
+            open.extend(host_snapshot.synapses.iter().filter(|synapse| synapse.from == widget && synapse.id != except).map(|synapse| synapse.to.as_str()));
+        }
+    }
+    false
+}
 //#endregion 🔖️Helpers
 
 //#region 🔖️FaultNotices
@@ -197,7 +218,7 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: "generation.2d".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.dxf".into(), "stdio.json".into(), "stdio.pdf".into(), "stdio.png".into(), "stdio.svg".into()],
+        export_stdio_kinds: vec!["stdio.dxf".into(), "stdio.json".into(), "stdio.pdf".into(), "stdio.png".into(), "stdio.svg".into(), "stdio.txt".into()],
         import_stdio_kinds: vec!["stdio.dwg".into(), "stdio.dxf".into(), "stdio.json".into(), "stdio.pdf".into(), "stdio.png".into(), "stdio.svg".into()],
     }
 }

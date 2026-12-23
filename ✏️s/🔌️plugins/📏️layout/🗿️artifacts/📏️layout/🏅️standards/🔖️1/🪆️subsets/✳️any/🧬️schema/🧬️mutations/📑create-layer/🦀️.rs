@@ -1,4 +1,4 @@
-//! 📑 `create-layer` — appends an empty layer on one page. The inverse removes that layer.
+//! 📑 `create-layer` — appends an empty layer on one page. The inverse is `delete-layer`.
 
 use semio_s_artifact_layout_layout_diff::{LayoutPagesDelta, PageLayersDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
@@ -19,45 +19,26 @@ pub struct CreateLayer {
     pub id: String,
     pub name: String,
     pub index: Option<usize>,
-    #[value(default)]
-    pub remove: bool,
 }
 
-impl<Op> MutationKind<LayoutSnapshot, Op> for CreateLayer where Op: protocol::Mutation<LayoutSnapshot, Diff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::create_layer::CreateLayer> + From<crate::update_layer::UpdateLayer> {
+impl<Op> MutationKind<LayoutSnapshot, Op> for CreateLayer where Op: protocol::Mutation<LayoutSnapshot, Diff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::delete_layer::DeleteLayer> {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "create", entity: "layer", kind: "create-layer", record: "CreatedLayer" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        if self.remove {
-            semio_ui_locale::LocalizedLabel::native(&format!("Delete layer \"{}\"", self.name), &format!("Ebene \"{}\" löschen", self.name))
-        } else {
-            semio_ui_locale::LocalizedLabel::native(&format!("Add layer \"{}\"", self.name), &format!("Ebene \"{}\" hinzufügen", self.name))
-        }
+        semio_ui_locale::LocalizedLabel::native(&format!("Add layer \"{}\"", self.name), &format!("Ebene \"{}\" hinzufügen", self.name))
     }
     fn target(&self) -> Vec<String> { vec![self.page_id.clone()] }
 }
 
-impl<Op> protocol::ColdMutationKind<LayoutSnapshot, Op> for CreateLayer where Op: protocol::ColdMutation<LayoutSnapshot, ReferenceDiff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::create_layer::CreateLayer> + From<crate::update_layer::UpdateLayer> {
+impl<Op> protocol::ColdMutationKind<LayoutSnapshot, Op> for CreateLayer where Op: protocol::ColdMutation<LayoutSnapshot, ReferenceDiff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::delete_layer::DeleteLayer> {
     fn diff(&self, base: &LayoutSnapshot) -> protocol::MutationOutcome<LayoutDiff> { diff_create_layer(self, base) }
-    fn inverse(&self, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({ inverse_create_layer(self, base)? 
-    })
-}
+    fn inverse(&self, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> { inverse_create_layer(self, base) }
 }
 
 pub fn diff_create_layer(payload: &CreateLayer, base: &LayoutSnapshot) -> protocol::MutationOutcome<LayoutDiff> {
     let Some(page) = base.pages.iter().find(|page| page.id == payload.page_id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Page \"{}\" does not exist.", payload.page_id), [payload.page_id.clone()]);
     };
-    if payload.remove {
-        let Some(at) = page.layers.iter().position(|layer| layer.id == payload.id) else {
-            return protocol::MutationOutcome::error("mutation.target-missing", format!("Layer \"{}\" does not exist.", payload.id), [payload.id.clone()]);
-        };
-        let layer = &page.layers[at];
-        if page.frames.iter().any(|frame| frame.layer_id() == payload.id) || !layer.object_ids.is_empty() {
-            return protocol::MutationOutcome::fatal("mutation.invariant", "A layer can be removed only while it holds no frames.", std::iter::empty::<String>());
-        }
-        return protocol::MutationOutcome::new(LayoutDiff { pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.page_id.clone(), patch: PagePatch { layers: PageLayersDelta::removal_by_id(payload.id.clone(), at), ..Default::default() } }], ..Default::default() }), ..Default::default() });
-    }
     if payload.id.trim().is_empty() || payload.name.trim().is_empty() || page.layers.iter().any(|layer| layer.id == payload.id) {
         return protocol::MutationOutcome::fatal("mutation.invariant", "Each new layer needs a fresh id and a non-empty name.", std::iter::empty::<String>());
     }
@@ -69,20 +50,7 @@ pub fn diff_create_layer(payload: &CreateLayer, base: &LayoutSnapshot) -> protoc
     protocol::MutationOutcome::new(LayoutDiff { pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.page_id.clone(), patch: PagePatch { layers: PageLayersDelta::insertion(at, layer), ..Default::default() } }], ..Default::default() }), ..Default::default() })
 }
 
-pub fn inverse_create_layer<Op: From<crate::create_layer::CreateLayer> + From<crate::update_layer::UpdateLayer>>(payload: &CreateLayer, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok((|| {
-    if payload.remove {
-        let Some(page) = base.pages.iter().find(|page| page.id == payload.page_id) else { return Vec::new() };
-        let Some(at) = page.layers.iter().position(|layer| layer.id == payload.id) else { return Vec::new() };
-        let layer = &page.layers[at];
-        let mut steps = Vec::new();
-        if !layer.visible || layer.locked {
-            steps.push(Op::from(crate::update_layer::UpdateLayer { page_id: payload.page_id.clone(), layer_id: layer.id.clone(), name: layer.name.clone(), visible: layer.visible, locked: layer.locked }));
-        }
-        steps.push(Op::from(CreateLayer { page_id: payload.page_id.clone(), id: layer.id.clone(), name: layer.name.clone(), index: Some(at), remove: false }));
-        return steps;
-    }
-    vec![Op::from(CreateLayer { page_id: payload.page_id.clone(), id: payload.id.clone(), name: payload.name.clone(), index: None, remove: true })]
-
-    })())
+pub fn inverse_create_layer<Op: From<crate::delete_layer::DeleteLayer>>(payload: &CreateLayer, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+    if diff_create_layer(payload, base).diff() == &LayoutDiff::default() { return Ok(Vec::new()) }
+    Ok(vec![Op::from(crate::delete_layer::DeleteLayer { page_id: payload.page_id.clone(), id: payload.id.clone() })])
 }

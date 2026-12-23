@@ -5,6 +5,7 @@ import {CHECKOUT_TEST_POLICY_V1,checkoutTestNeedV1,checkoutTestPathIsV1,checkout
 import {remoteExecutionNeedMegabytesV1} from "../../../🌡️load/🧮️need/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import processMatrix from "../🧾️process-matrix/🔣️.json" with {type:"json"};
+import carried from "../🧳️carried-source/🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored remote operation policy.
@@ -35,7 +36,7 @@ export const remoteImplementationFloorWantedV1=(operation:string):boolean=>(REMO
  * @see ../🧬️schema/🔣️.json */
 export type RemoteNativeSourceRequestV1=Readonly<{version:1;source:Readonly<{version:1;algorithm:"sha256-path-content-v1";digest:string;files:number}>;platform:"linux"|"win32"|"darwin";arch:"x64"|"arm64"}>;
 export type RemoteRetainedSourceRequestV1=Readonly<{version:1;digest:string}>;
-export type RemoteOperationRequestV1=Readonly<{version:1;kind:"operation";nonce:string;nativeSource?:RemoteNativeSourceRequestV1;retainedSource?:RemoteRetainedSourceRequestV1;operation:Readonly<{id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>}>;target:RemoteTargetV1;cut:CheckoutTestCutV1;language:"en"|"de";budget:Readonly<{seconds:number;memoryMegabytes:number}>;overlay?:readonly CheckoutTestOverlayEntryV1[];implementationFloor?:RemoteImplementationFloorV1;pins?:readonly RemotePinV1[];closure?:RemoteClosureV1}>;
+export type RemoteOperationRequestV1=Readonly<{version:1;kind:"operation";nonce:string;nativeSource?:RemoteNativeSourceRequestV1;retainedSource?:RemoteRetainedSourceRequestV1;carriedSource?:import("../🧳️carried-source/🟦️.ts").CarriedSourceRequestV1;operation:Readonly<{id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>}>;target:RemoteTargetV1;cut:CheckoutTestCutV1;language:"en"|"de";budget:Readonly<{seconds:number;memoryMegabytes:number}>;overlay?:readonly CheckoutTestOverlayEntryV1[];implementationFloor?:RemoteImplementationFloorV1;pins?:readonly RemotePinV1[];closure?:RemoteClosureV1}>;
 
 /** 🚨️ A typed bilingual fault. */
 export type RemoteFaultV1=Readonly<{code:string;en:string;de:string}>;
@@ -56,7 +57,7 @@ export type RemoteProgressV1=Readonly<{done:number;total:number|null;ratePerMinu
 /** 🏷️ One requester-side record of a running remote operation, read by `repo fleet status`. */
 export type RemoteRunningV1=Readonly<{version:1;nonce:string;operation:string;worker:string;startedAtMilliseconds:number;requesterPid:number;progress:RemoteProgressV1|null}>;
 
-type Definition="RetainedSourceRequest"|"NativeSourceRequest"|"NativeSourceEvidence"|"Policy"|"Request"|"Result"|"Fault"|"Adoption"|"Progress"|"Running"|"Spawned";
+type Definition="CarriedSourceRequest"|"RetainedSourceRequest"|"NativeSourceRequest"|"NativeSourceEvidence"|"Policy"|"Request"|"Result"|"Fault"|"Adoption"|"Progress"|"Running"|"Spawned";
 
 /** 🛂️ Validates one value against a named definition of the schema and names the first problem; nothing is thrown. */
 export function remoteOperationProblemV1(definition:Definition,value:unknown):string|undefined{
@@ -102,8 +103,9 @@ type CatalogueOperationV1=Readonly<{name:string;remote?:RemoteSpecV1;subcommands
 
 const dedicatedCommandTokenV1=(name:string|undefined):boolean=>name!==undefined&&REMOTE_OPERATION_POLICY_V1.dedicatedCommandTokens.includes(name);
 
-/** 🗂️ The operations a catalogue marks `remote: allowed`, by id, plus the one fixed retained Process matrix registration its own schema owns; an operation without the record is never in it.
- * @see ../🧾️process-matrix/🔣️.json */
+/** 🗂️ The operations a catalogue marks `remote: allowed`, by id, plus the fixed registrations their own schemas own (the retained Process matrix and the Cargo command in a carried source); an operation without the record is never in it.
+ * @see ../🧾️process-matrix/🔣️.json
+ * @see ../🧳️carried-source/🧬️schema/🔣️.json */
 export function remoteOperationTableV1(source:Readonly<{operations:readonly CatalogueOperationV1[]}>=catalogue as never):ReadonlyMap<string,RemoteOperationRowV1>{
  const rows=new Map<string,RemoteOperationRowV1>();
  for(const operation of source.operations){
@@ -111,7 +113,7 @@ export function remoteOperationTableV1(source:Readonly<{operations:readonly Cata
   if(operation.remote?.mode==="allowed"){const prefix=[operation.name,...operation.remote.verb===undefined?[]:[operation.remote.verb]];rows.set(prefix.join(" "),{id:prefix.join(" "),prefix,spec:operation.remote});}
   for(const sub of operation.subcommands??[])if(sub.remote?.mode==="allowed"){const prefix=[operation.name,sub.name];rows.set(prefix.join(" "),{id:prefix.join(" "),prefix,spec:sub.remote});}
  }
- const registration=processMatrix.registration;rows.set(registration.id,{id:registration.id,prefix:registration.prefix,spec:registration.spec as RemoteSpecV1});
+ for(const registration of [processMatrix.registration,carried.registration])rows.set(registration.id,{id:registration.id,prefix:registration.prefix,spec:registration.spec as RemoteSpecV1});
  return rows;
 }
 
@@ -143,7 +145,7 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
   if(value===undefined&&minimum>0){const variables={operation:id,detail:item.name};return {ok:false,fault:{code:"refused-argument",en:remoteOperationTextV1("en","fault.required-argument",variables),de:remoteOperationTextV1("de","fault.required-argument",variables)}};}
   if(list.length<minimum||list.length>maximum||list.some(entry=>typeof entry!=="string"))return refuse(item.name);
   const pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u");
-  const fine=item.kind==="paths"?(item.name==="workspace"&&(id==="cargo build"||id==="cargo check")?checkoutTestWorkspaceIsV1:checkoutTestPathIsV1):item.kind==="names"?(entry:string)=>pattern.test(entry):(entry:string)=>WORD.test(entry);
+  const fine=item.kind==="paths"?(item.name==="workspace"&&(id==="cargo build"||id==="cargo check"||id===carried.registration.id)?checkoutTestWorkspaceIsV1:checkoutTestPathIsV1):item.kind==="names"?(entry:string)=>pattern.test(entry):(entry:string)=>WORD.test(entry);
   if(!list.every(entry=>entry.length<=limits.maximumArgumentCharacters&&fine(entry)))return refuse(item.name);
   if(item.kind==="paths"&&list.length>0)paths=true;
   positional.push(...list);

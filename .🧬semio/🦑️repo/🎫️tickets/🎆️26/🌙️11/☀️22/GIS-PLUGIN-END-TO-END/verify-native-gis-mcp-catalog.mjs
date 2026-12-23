@@ -6,19 +6,23 @@ import { mkdtemp, rmdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { requestTimeoutMs, cancellationFrame, requestParams, matchingProgress, catalogDiscoveryTiming, catalogTargetArguments } from "./native-gis-smoke-timeout.mjs";
 import { verifyNativeGisArtifact } from "./native-gis-artifact-smoke.mjs";
-import { verifyNativeGisEdit } from "./native-gis-edit-smoke.mjs";
+import { verifyNativeGisEdit, verifyNativeGisReopen } from "./native-gis-edit-smoke.mjs";
 import { nativeGisCancelReason } from "./native-gis-cancel-reason.mjs";
 import { NativeGisDependencyStoreWait, retryNativeGisComponentPreparation, retryNativeGisStartup, retryableNativeGisStartup } from "./native-gis-smoke-startup.mjs";
 
 const [folder, catalog, ...options] = process.argv.slice(2);
 const {runSmoke, delayMs, waitMs} = catalogDiscoveryTiming(options);
 
-async function probe() {
+const edited = [];
+let smokeWorkspace;
+
+async function probe(reopen = false) {
   const args = ["dev", "mcp", "stdio", "os"];
   let smokeFolder;
   if (runSmoke) {
     assert(folder, "A ticket-generated parent folder is required for the disposable smoke");
-    smokeFolder = await mkdtemp(join(resolve(folder), "native-gis-smoke-"));
+    smokeFolder = reopen ? smokeWorkspace : await mkdtemp(join(resolve(folder), "native-gis-smoke-"));
+    smokeWorkspace = smokeFolder;
     args.push("--folder", smokeFolder, "--no-bridge", "--scopes", "workspace.read,artifact.write,inference.execute");
   } else if (folder) {
     args.push("--folder", folder, "--scopes", "workspace.read");
@@ -29,6 +33,7 @@ async function probe() {
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_OFFLOAD: "never", SEMIO_SERVICE_LAUNCHD: "off" },
   });
+  const exited = new Promise(resolve => server.once("exit", resolve).once("error", resolve));
   const stdout = createInterface({ input: server.stdout });
   const requests = new Map();
   let id = 0;
@@ -167,7 +172,9 @@ async function probe() {
       await new Promise(resolve => setTimeout(resolve, delayMs));
       found = await discover();
     }
-    if (found && runSmoke) {
+    if (found && reopen) {
+      for (const [artifactKind, artifactId, contentSha256] of edited) console.log(JSON.stringify({ disposableGisReopen: artifactKind, status: "passed", ...await verifyNativeGisReopen(call, artifactKind, artifactId, contentSha256) }));
+    } else if (found && runSmoke) {
       const artifactKind = "s.gis.gismap";
       const inferenceSchema = "s.gis.gismap.inference";
       const artifactId = "gis-smoke-" + randomUUID();
@@ -181,7 +188,9 @@ async function probe() {
       const terrain = { artifactId: terrainArtifactId, ...await verifyNativeGisArtifact(call, terrainKind, terrainArtifactId) };
       console.log(JSON.stringify({ disposableGisArtifact: terrainKind, status: "passed", ...terrain }));
       const terrainId = terrain.artifactId;
-      console.log(JSON.stringify({ disposableGisEdit: terrainKind, status: "passed", ...await verifyNativeGisEdit(call, terrainKind, terrainId, terrain.contentSha256) }));
+      const terrainEdit = await verifyNativeGisEdit(call, terrainKind, terrainId, terrain.contentSha256);
+      edited.push([terrainKind, terrainId, terrainEdit.afterSha256]);
+      console.log(JSON.stringify({ disposableGisEdit: terrainKind, status: "passed", ...terrainEdit }));
       const inference = await call("inference_run", {
         inferenceSchema, artifactId, pluginId: "gis", revision: 0,
         documentGeneration: 0,
@@ -200,12 +209,14 @@ async function probe() {
       const job = await call("job_get", { jobId: inference.jobId });
       assert.equal(job.status, "SUCCEEDED");
       console.log(JSON.stringify({ disposableGisMap: "passed", contentStamp: map.contentStamp, positionCount, routeCount, regionCount, bounds, jobStatus: job.status }));
-      console.log(JSON.stringify({ disposableGisEdit: artifactKind, status: "passed", ...await verifyNativeGisEdit(call, artifactKind, artifactId, map.contentSha256) }));
+      const mapEdit = await verifyNativeGisEdit(call, artifactKind, artifactId, map.contentSha256);
+      edited.push([artifactKind, artifactId, mapEdit.afterSha256]);
+      console.log(JSON.stringify({ disposableGisEdit: artifactKind, status: "passed", ...mapEdit }));
     }
     return found;
   } catch (error) {
     if (runSmoke && retryableNativeGisStartup({code: exitCode, initialized, dependencyTimeout})) {
-      if (smokeFolder) await rmdir(smokeFolder).catch(() => undefined);
+      if (smokeFolder && !reopen) await rmdir(smokeFolder).catch(() => undefined);
       throw new NativeGisDependencyStoreWait(error);
     }
     throw error;
@@ -215,8 +226,10 @@ async function probe() {
       const reap = setTimeout(() => server.kill("SIGTERM"), 5000);
       reap.unref();
     }
+    if (runSmoke) await exited;
   }
 }
 
-const found = runSmoke ? await retryNativeGisStartup(probe, {maximumMilliseconds:waitMs === Infinity ? Infinity : 300_000,report: retryInMs => console.log(JSON.stringify({event:"native-mcp-startup-deferred",retryInMs}))}) : await probe();
+const startSmoke = reopen => retryNativeGisStartup(() => probe(reopen), {maximumMilliseconds:waitMs === Infinity ? Infinity : 300_000,report: retryInMs => console.log(JSON.stringify({event:"native-mcp-startup-deferred",retryInMs}))});
+const found = runSmoke ? await startSmoke(false) && await startSmoke(true) : await probe();
 if (!found) process.exitCode = 1;

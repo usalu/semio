@@ -1,4 +1,10 @@
 type FormsTryWindowConfig {
   currentStepIndex: Int!
   submittedResponseId: String @state(class: WINDOW_CONFIG)
+  currentPage: Int @state(class: WINDOW_CONFIG)
+  started: Boolean @state(class: WINDOW_CONFIG)
+  reviewing: Boolean @state(class: WINDOW_CONFIG)
+  attempted: Boolean @state(class: WINDOW_CONFIG)
+  seenJson: String @state(class: WINDOW_CONFIG)
+  answersJson: String @state(class: WINDOW_CONFIG)
 }

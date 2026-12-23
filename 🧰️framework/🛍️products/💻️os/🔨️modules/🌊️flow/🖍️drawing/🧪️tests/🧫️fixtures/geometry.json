@@ -1,0 +1,1244 @@
+{
+ "compose": [
+  {
+   "name": "rotate-then-translate",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "rotate": 1.5707963267948966
+     },
+     {
+      "translate": [
+       10,
+       0
+      ]
+     }
+    ]
+   },
+   "matrix": [
+    0.0,
+    1.0,
+    -1.0,
+    0.0,
+    10.0,
+    0.0
+   ]
+  },
+  {
+   "name": "translate-then-rotate",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "translate": [
+       10,
+       0
+      ]
+     },
+     {
+      "rotate": 1.5707963267948966
+     }
+    ]
+   },
+   "matrix": [
+    0.0,
+    1.0,
+    -1.0,
+    0.0,
+    0.0,
+    10.0
+   ]
+  },
+  {
+   "name": "translate-then-scale",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "translate": [
+       5,
+       6
+      ]
+     },
+     {
+      "scale": [
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   "matrix": [
+    2,
+    0.0,
+    0.0,
+    3,
+    10,
+    18
+   ]
+  },
+  {
+   "name": "mixed-chain",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "scale": [
+       2,
+       3
+      ]
+     },
+     {
+      "rotate": 0.7853981633974483
+     },
+     {
+      "translate": [
+       -4,
+       7
+      ]
+     },
+     {
+      "scale": [
+       -1,
+       1
+      ]
+     }
+    ]
+   },
+   "matrix": [
+    -1.414213562373,
+    1.414213562373,
+    2.12132034356,
+    2.12132034356,
+    4.0,
+    7.0
+   ]
+  }
+ ],
+ "bounds": [
+  {
+   "name": "zero-scale-flattens-to-a-line",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     600,
+     10
+    ],
+    "ops": [
+     {
+      "scale": [
+       0,
+       100
+      ]
+     }
+    ]
+   },
+   "page": [
+    512,
+    1000
+   ]
+  },
+  {
+   "name": "line",
+   "shape": {
+    "line": [
+     0,
+     0,
+     700,
+     900
+    ],
+    "ops": []
+   },
+   "page": [
+    700,
+    900
+   ]
+  },
+  {
+   "name": "translated-polygon",
+   "shape": {
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    "ops": [
+     {
+      "translate": [
+       900,
+       20
+      ]
+     }
+    ]
+   },
+   "page": [
+    910,
+    512
+   ]
+  },
+  {
+   "name": "scaled-polyline",
+   "shape": {
+    "polyline": [
+     [
+      0,
+      0
+     ],
+     [
+      8,
+      9
+     ]
+    ],
+    "ops": [
+     {
+      "scale": [
+       100,
+       100
+      ]
+     }
+    ]
+   },
+   "page": [
+    800,
+    900
+   ]
+  },
+  {
+   "name": "translated-circle",
+   "shape": {
+    "circle": [
+     0,
+     0,
+     100
+    ],
+    "ops": [
+     {
+      "translate": [
+       600,
+       700
+      ]
+     }
+    ]
+   },
+   "page": [
+    700,
+    800
+   ]
+  },
+  {
+   "name": "rotated-ellipse",
+   "shape": {
+    "ellipse": [
+     0,
+     0,
+     300,
+     100
+    ],
+    "ops": [
+     {
+      "rotate": 0.7853981633974483
+     },
+     {
+      "translate": [
+       600,
+       600
+      ]
+     }
+    ]
+   },
+   "page": [
+    823.606797749979,
+    823.606797749979
+   ]
+  },
+  {
+   "name": "rotated-rect",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     600,
+     100
+    ],
+    "ops": [
+     {
+      "rotate": 1.5707963267948966
+     }
+    ]
+   },
+   "page": [
+    512,
+    600
+   ]
+  },
+  {
+   "name": "translated-group",
+   "shape": {
+    "group": [
+     {
+      "rect": [
+       0,
+       0,
+       10,
+       10
+      ],
+      "ops": [
+       {
+        "translate": [
+         100,
+         0
+        ]
+       }
+      ]
+     },
+     {
+      "rect": [
+       0,
+       0,
+       10,
+       10
+      ],
+      "ops": [
+       {
+        "translate": [
+         0,
+         300
+        ]
+       }
+      ]
+     }
+    ],
+    "ops": [
+     {
+      "translate": [
+       600,
+       600
+      ]
+     }
+    ]
+   },
+   "page": [
+    710,
+    910
+   ]
+  }
+ ],
+ "clips": [
+  {
+   "name": "clip-moves-with-later-transform",
+   "target": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "ops": []
+   },
+   "clips": [
+    {
+     "rect": [
+      0,
+      0,
+      40,
+      40
+     ],
+     "ops": [
+      {
+       "translate": [
+        50,
+        60
+       ]
+      }
+     ]
+    }
+   ],
+   "after": [
+    {
+     "translate": [
+      10,
+      0
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "local": [
+      50,
+      60,
+      90,
+      100
+     ],
+     "world": [
+      60,
+      60,
+      100,
+      100
+     ],
+     "area": 1600
+    }
+   ]
+  },
+  {
+   "name": "clip-on-scaled-target",
+   "target": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "ops": [
+     {
+      "scale": [
+       2,
+       2
+      ]
+     }
+    ]
+   },
+   "clips": [
+    {
+     "rect": [
+      0,
+      0,
+      40,
+      40
+     ],
+     "ops": [
+      {
+       "translate": [
+        50,
+        60
+       ]
+      }
+     ]
+    }
+   ],
+   "after": [],
+   "nodes": [
+    {
+     "local": [
+      25,
+      30,
+      45,
+      50
+     ],
+     "world": [
+      50,
+      60,
+      90,
+      100
+     ],
+     "area": 1600
+    }
+   ]
+  },
+  {
+   "name": "second-clip-intersects",
+   "target": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "ops": []
+   },
+   "clips": [
+    {
+     "rect": [
+      0,
+      0,
+      60,
+      60
+     ],
+     "ops": []
+    },
+    {
+     "rect": [
+      0,
+      0,
+      60,
+      60
+     ],
+     "ops": [
+      {
+       "translate": [
+        40,
+        30
+       ]
+      }
+     ]
+    }
+   ],
+   "after": [],
+   "nodes": [
+    {
+     "local": [
+      40,
+      30,
+      60,
+      60
+     ],
+     "world": [
+      40,
+      30,
+      60,
+      60
+     ],
+     "area": 600
+    }
+   ]
+  },
+  {
+   "name": "disjoint-clips-hide-the-node",
+   "target": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "ops": []
+   },
+   "clips": [
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": []
+    },
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": [
+      {
+       "translate": [
+        50,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "after": [],
+   "nodes": []
+  },
+  {
+   "name": "group-clip-is-a-union",
+   "target": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "ops": []
+   },
+   "clips": [
+    {
+     "group": [
+      {
+       "rect": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "ops": []
+      },
+      {
+       "rect": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "ops": [
+        {
+         "translate": [
+          20,
+          0
+         ]
+        }
+       ]
+      }
+     ],
+     "ops": []
+    }
+   ],
+   "after": [],
+   "nodes": [
+    {
+     "local": [
+      0,
+      0,
+      30,
+      10
+     ],
+     "world": [
+      0,
+      0,
+      30,
+      10
+     ],
+     "area": 200
+    }
+   ]
+  },
+  {
+   "name": "clip-on-a-group-target",
+   "target": {
+    "group": [
+     {
+      "rect": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "ops": []
+     },
+     {
+      "rect": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "ops": [
+       {
+        "translate": [
+         200,
+         0
+        ]
+       }
+      ]
+     }
+    ],
+    "ops": []
+   },
+   "clips": [
+    {
+     "rect": [
+      0,
+      0,
+      250,
+      50
+     ],
+     "ops": []
+    }
+   ],
+   "after": [
+    {
+     "translate": [
+      0,
+      10
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "local": [
+      0,
+      0,
+      250,
+      50
+     ],
+     "world": [
+      0,
+      10,
+      250,
+      60
+     ],
+     "area": 12500
+    },
+    {
+     "local": [
+      -200,
+      0,
+      50,
+      50
+     ],
+     "world": [
+      0,
+      10,
+      250,
+      60
+     ],
+     "area": 12500
+    }
+   ]
+  }
+ ],
+ "booleans": [
+  {
+   "name": "union-of-translated-operand",
+   "operation": "union",
+   "operands": [
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": [
+      {
+       "translate": [
+        10,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": []
+    }
+   ],
+   "bounds": [
+    0,
+    0,
+    20,
+    10
+   ],
+   "area": 200
+  },
+  {
+   "name": "difference-of-scaled-operand",
+   "operation": "difference",
+   "operands": [
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": [
+      {
+       "scale": [
+        2,
+        2
+       ]
+      }
+     ]
+    },
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": [
+      {
+       "translate": [
+        10,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "bounds": [
+    0,
+    0,
+    20,
+    20
+   ],
+   "area": 300
+  },
+  {
+   "name": "group-operand",
+   "operation": "intersection",
+   "operands": [
+    {
+     "group": [
+      {
+       "rect": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "ops": []
+      },
+      {
+       "rect": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "ops": [
+        {
+         "translate": [
+          20,
+          0
+         ]
+        }
+       ]
+      }
+     ],
+     "ops": []
+    },
+    {
+     "rect": [
+      5,
+      0,
+      20,
+      10
+     ],
+     "ops": []
+    }
+   ],
+   "bounds": [
+    5,
+    0,
+    25,
+    10
+   ],
+   "area": 100
+  },
+  {
+   "name": "clipped-operand",
+   "operation": "union",
+   "operands": [
+    {
+     "rect": [
+      0,
+      0,
+      10,
+      10
+     ],
+     "ops": [],
+     "clip": {
+      "rect": [
+       0,
+       0,
+       5,
+       5
+      ],
+      "ops": []
+     }
+    },
+    {
+     "rect": [
+      20,
+      0,
+      1,
+      1
+     ],
+     "ops": []
+    }
+   ],
+   "bounds": [
+    0,
+    0,
+    21,
+    5
+   ],
+   "area": 26
+  },
+  {
+   "name": "tiny-circles-stay-round",
+   "operation": "union",
+   "operands": [
+    {
+     "circle": [
+      0,
+      0,
+      0.005
+     ],
+     "ops": []
+    },
+    {
+     "circle": [
+      0,
+      0,
+      0.005
+     ],
+     "ops": [
+      {
+       "translate": [
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "bounds": [
+    -0.005,
+    -0.005,
+    1.005,
+    0.005
+   ],
+   "area": 0.00015707963267948965
+  }
+ ],
+ "refusals": [
+  {
+   "name": "rect-negative-width",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     -1,
+     10
+    ],
+    "ops": []
+   },
+   "code": "negative",
+   "en": "width must not be negative",
+   "de": "width darf nicht negativ sein"
+  },
+  {
+   "name": "rect-negative-height",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     -1
+    ],
+    "ops": []
+   },
+   "code": "negative",
+   "en": "height must not be negative",
+   "de": "height darf nicht negativ sein"
+  },
+  {
+   "name": "ellipse-negative-radius",
+   "shape": {
+    "ellipse": [
+     0,
+     0,
+     5,
+     -5
+    ],
+    "ops": []
+   },
+   "code": "negative",
+   "en": "ry must not be negative",
+   "de": "ry darf nicht negativ sein"
+  },
+  {
+   "name": "circle-negative-radius",
+   "shape": {
+    "circle": [
+     0,
+     0,
+     -1
+    ],
+    "ops": []
+   },
+   "code": "negative",
+   "en": "r must not be negative",
+   "de": "r darf nicht negativ sein"
+  },
+  {
+   "name": "polygon-nan",
+   "shape": {
+    "polygon": [
+     [
+      0,
+      0
+     ],
+     [
+      "NaN",
+      0
+     ],
+     [
+      0,
+      1
+     ]
+    ],
+    "ops": []
+   },
+   "code": "non-finite",
+   "en": "x must be a finite number",
+   "de": "x muss eine endliche Zahl sein"
+  },
+  {
+   "name": "translate-infinity",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "translate": [
+       "Infinity",
+       0
+      ]
+     }
+    ]
+   },
+   "code": "non-finite",
+   "en": "dx must be a finite number",
+   "de": "dx muss eine endliche Zahl sein"
+  },
+  {
+   "name": "rotate-nan",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "rotate": "NaN"
+     }
+    ]
+   },
+   "code": "non-finite",
+   "en": "angle must be a finite number",
+   "de": "angle muss eine endliche Zahl sein"
+  },
+  {
+   "name": "translate-out-of-range",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": [
+     {
+      "translate": [
+       2000000000.0,
+       0
+      ]
+     }
+    ]
+   },
+   "code": "out-of-range",
+   "en": "dx exceeds the drawing range of 1e9",
+   "de": "dx überschreitet den Zeichenbereich von 1e9"
+  },
+  {
+   "name": "negative-stroke-width",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": []
+   },
+   "stroke": -1,
+   "code": "negative",
+   "en": "width must not be negative",
+   "de": "width darf nicht negativ sein"
+  },
+  {
+   "name": "text-as-clip",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": []
+   },
+   "clip": {
+    "text": [
+     0,
+     0,
+     "a",
+     12
+    ],
+    "ops": []
+   },
+   "code": "text-outline",
+   "en": "text has no outline and cannot be a clip or boolean operand",
+   "de": "Text hat keine Kontur und kann weder Zuschnitt noch boolescher Operand sein"
+  },
+  {
+   "name": "text-as-boolean-operand",
+   "shape": {
+    "rect": [
+     0,
+     0,
+     10,
+     10
+    ],
+    "ops": []
+   },
+   "union": {
+    "text": [
+     0,
+     0,
+     "a",
+     12
+    ],
+    "ops": []
+   },
+   "code": "text-outline",
+   "en": "text has no outline and cannot be a clip or boolean operand",
+   "de": "Text hat keine Kontur und kann weder Zuschnitt noch boolescher Operand sein"
+  }
+ ],
+ "order": [
+  {
+   "name": "translate-scale",
+   "rect": [
+    0,
+    0,
+    10,
+    10
+   ],
+   "steps": [
+    {
+     "translate": [
+      5,
+      6
+     ]
+    },
+    {
+     "scale": [
+      2,
+      3
+     ]
+    }
+   ],
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     10
+    ]
+   ],
+   "painted": [
+    [
+     10,
+     18
+    ],
+    [
+     30,
+     18
+    ],
+    [
+     30,
+     48
+    ]
+   ]
+  },
+  {
+   "name": "translate-rotate-scale",
+   "rect": [
+    0,
+    0,
+    10,
+    10
+   ],
+   "steps": [
+    {
+     "translate": [
+      5,
+      6
+     ]
+    },
+    {
+     "rotate": 1.5707963267948966
+    },
+    {
+     "scale": [
+      2,
+      3
+     ]
+    }
+   ],
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     10
+    ]
+   ],
+   "painted": [
+    [
+     -12.0,
+     15.0
+    ],
+    [
+     -12.0,
+     45.0
+    ],
+    [
+     -32.0,
+     45.0
+    ]
+   ]
+  }
+ ]
+}

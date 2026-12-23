@@ -23,6 +23,7 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
  let lane_grant=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-copy,..grant.retained_grant()};
  if let Some(owner)=publication.lane_insert.as_ref(){if !owner.commit_ready(&store.log.envelope.lanes,lane_grant).map_err(VcsError::InverseRefused)?{return Ok(ArtifactStoreOneItemAdvance::Blocked)}}
  if !store.wire.original_outbox.can_append(grant.retained_grant()).map_err(VcsError::InverseRefused)?||stage.message.is_none()||stage.seed_owner.is_none()||metadata.history.is_none()||metadata.revision.is_none()||stage.post.is_none()||store.log.envelope.cursor.is_none(){return Err(fail("original commit lost one of its admitted publication owners"))}
+ {let edit=stage.edit.as_ref().ok_or_else(||fail("original commit lost its prepared edit"))?;store.replay.join_local_edit(store.log,store.owners,store.cursor,store.live,&edit.id,&edit.line)?;}
  let before=store.cursor.generation;
  let edit=stage.edit.take().unwrap();
  let sequence=edit.sequence_number;
@@ -35,7 +36,9 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
  metadata.cursor_redo=Some(std::mem::replace(&mut cursor.redo_edit_ids,semio_os_vcs::HistoryPageStack::empty()));
  metadata.log_redo=Some(std::mem::replace(&mut *store.log.redo_edit_ids,semio_os_vcs::HistoryPageStack::empty()));
  std::mem::swap(&mut *store.cursor.revision_accumulator,metadata.revision.as_mut().unwrap());
+ let unsent=store.replay.pending_report.take_outbound();
  stage.displaced_report=Some(semio_os_store_ledger::ArtifactStorePendingReportRetirement::new(std::mem::take(&mut *store.replay.pending_report)));
+ store.replay.pending_report.author_outbound(unsent);
  let incoming=stage.post.take().unwrap();let old=std::mem::replace(&mut *store.live.current,incoming);
  let next=(std::mem::take(&mut stage.tail_edit_id),Arc::clone(&old));
  if let Some((identity,snapshot))=store.live.tail_undo_cache.replace(next){stage.tail_edit_id=identity;stage.post=Some(snapshot)}

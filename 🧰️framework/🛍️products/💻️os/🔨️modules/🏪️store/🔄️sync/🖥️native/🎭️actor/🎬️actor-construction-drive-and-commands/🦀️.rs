@@ -63,8 +63,10 @@ impl ArtifactActor {
             upload_fault: None,
             fetch: BlobFetch::default(),
             held_back: false,
+            local_only: Vec::new(),
             held_roots: HashSet::new(),
             missing_retries: 0,
+            payloads: Default::default(),
             watch_external: config.watch_external,
             hub_base_url,
             hub_space_id,
@@ -152,6 +154,10 @@ impl ArtifactActor {
         }
         let known = &self.known_op_ids;
         self.outbox.retain(|envelope| !known.contains(&envelope.mutation_id.0));
+        self.keep_local_only().await;
+        if !self.local_only.is_empty() {
+            self.emit(ArtifactEvent::RemoteMutations { envelopes: self.local_only.clone() });
+        }
         if !self.outbox.is_empty() {
             self.emit(ArtifactEvent::RemoteMutations { envelopes: self.outbox.clone() });
         }
@@ -370,6 +376,9 @@ impl ArtifactActor {
             };
             match decoded {
                 Ok((pack, spr, op_ids)) => {
+                    if self.hub_base_url.is_some() {
+                        self.restore_local_only(&spr).await;
+                    }
                     self.known_op_ids = op_ids;
                     self.last_written_hash = Some(document_archive_hash(&bytes));
                     self.current_pack = Some(pack);

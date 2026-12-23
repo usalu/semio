@@ -76,6 +76,11 @@ extern crate semio_os_kernel as store;
         }
     }
 
+#[path = "🧮️bytes/🦀️.rs"]
+mod byte_api;
+#[cfg(all(feature = "bmp", feature = "gif", feature = "jpg", feature = "tiff"))]
+pub use byte_api::decode_image;
+
 use semio_s_artifact_stdio_semio_base::SemioConversion;
 use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
 

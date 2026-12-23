@@ -16,6 +16,10 @@ pub use vocabulary::{
     register_io_schema_exports,
 };
 
+#[path = "../../../🧭️route/🦀️.rs"]
+mod route;
+pub use route::{best_io_route, IO_ROUTE_MAX_HOPS};
+
 #[cfg(test)]
 #[path="../../🏛️ownership/🧪️tests/🦀️.rs"]
 mod ownership_tests;

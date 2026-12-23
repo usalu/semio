@@ -37,15 +37,16 @@ fn a_large_selection_is_one_packed_row_per_kind_and_undoes_exactly() {
     document.slots = (0..20_000).map(|index| crate::schema::snapshot::Wfc2dSlot { id: format!("slot-{index:05}"), pinned_tile_id: (index % 2 == 0).then(|| tile.clone()), allowed_tile_ids: Vec::new(), ..slot.clone() }).collect();
     document.edges.clear();
     let ids: Vec<String> = document.slots.iter().map(|slot| slot.id.clone()).collect();
-    let restrict = super::restrict_slots(&document, &ids, &[tile.clone()]);
-    assert_eq!(restrict.len(), 2);
+    let other = document.tiles[1].id.clone();
+    let restrict = super::restrict_slots(&document, &ids, &[other.clone()]);
+    assert_eq!(restrict.len(), 1);
     let mut narrowed = document.clone();
     let mut undo = Vec::new();
     for row in &restrict {
         undo.push(crate::mutations::inverse_wfc2d_mutation(&narrowed, row).expect("inverse"));
         narrowed = vcs::apply_mutation(&narrowed, row).expect("restricts").0;
     }
-    assert!(narrowed.slots.iter().all(|slot| slot.pinned_tile_id.is_none() && slot.allowed_tile_ids == [tile.clone()]));
+    assert!(narrowed.slots.iter().all(|slot| slot.pinned_tile_id.is_none() && slot.allowed_tile_ids == [other.clone()]));
     let released = super::release_slots(&narrowed, &ids);
     assert_eq!(released.len(), 1);
     for steps in undo.iter().rev() {
@@ -62,9 +63,7 @@ fn no_mutation_pins_a_tile_the_restriction_excludes() {
     let (slot, tile, other) = (document.slots[0].id.clone(), document.tiles[0].id.clone(), document.tiles[1].id.clone());
     document.slots[0].pinned_tile_id = None;
     document.slots[0].allowed_tile_ids = vec![other];
-    let mut pins = vec![crate::schema::mutations::set_slot_pins::KEEP_PIN; document.slots.len()];
-    pins[0] = 0;
-    for row in [crate::mutations::pin_slot(slot.clone(), tile.clone()), crate::mutations::set_slot_pins(crate::schema::snapshot::slot_layout_digest(&document), crate::schema::snapshot::pack_slot_words(&pins))] {
+    for row in [crate::mutations::pin_slot(slot.clone(), tile.clone()), crate::mutations::set_slot_pins(vec![slot.clone()], vec![tile.clone()], crate::schema::snapshot::pack_slot_words(&[0]), String::new())] {
         assert!(vcs::apply_mutation(&document, &row).map_or(true, |(after, _)| after == document));
     }
     assert_eq!(super::pin_slots(&document, &[slot], &tile), Err(1));

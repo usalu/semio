@@ -119,6 +119,8 @@ pub mod standards {
                     pub mod text {
                         pub use semio_s_artifact_gis_gismap_snapshot::standards::v1::subsets::any::io::text::snapshot;
                     }
+                    pub use semio_s_artifact_gis_gismap_gismap::standards::v1::subsets::any::io::exchange;
+                    pub use semio_s_artifact_gis_gismap_mutations::standards::v1::subsets::any::io::{export, import};
                 }
             }
         }
@@ -147,6 +149,8 @@ pub mod editor {
             pub mod shell;
             #[path = "../../../🎮️commands/👁️view/🦀️.rs"]
             pub mod view;
+            #[path = "../../../🎮️commands/🔁️transfer/🦀️.rs"]
+            pub mod transfer;
 
         }
         #[path = "."]

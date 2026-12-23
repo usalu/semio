@@ -1,0 +1,162 @@
+{
+  "cases": [
+    {
+      "id": "replaced-with-history",
+      "payloadHex": "070001066f702d612d370780200401020304",
+      "load": {
+        "redo": false,
+        "head": "op-a-7",
+        "edits": 7,
+        "archiveBytes": 4096,
+        "archiveHex": "01020304"
+      }
+    },
+    {
+      "id": "replaced-edit-free",
+      "payloadHex": "07000000c80102ff00",
+      "load": {
+        "redo": false,
+        "head": null,
+        "edits": 0,
+        "archiveBytes": 200,
+        "archiveHex": "ff00"
+      }
+    },
+    {
+      "id": "undone-with-wide-numbers",
+      "payloadHex": "0701010ec3846e646572756e672df09fa7aaac0280808008820100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "load": {
+        "redo": true,
+        "head": "Änderung-🧪",
+        "edits": 300,
+        "archiveBytes": 16777216,
+        "archiveHex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "another-tag",
+      "payloadHex": "0600"
+    },
+    {
+      "id": "redo-flag-out-of-range",
+      "payloadHex": "07020000"
+    },
+    {
+      "id": "head-flag-out-of-range",
+      "payloadHex": "07000200"
+    },
+    {
+      "id": "head-longer-than-payload",
+      "payloadHex": "0700010961"
+    },
+    {
+      "id": "edits-missing",
+      "payloadHex": "070000"
+    },
+    {
+      "id": "empty",
+      "payloadHex": ""
+    }
+  ],
+  "due": [
+    {
+      "id": "undo-at-the-load-point",
+      "header": {
+        "redo": false,
+        "head": "a",
+        "edits": 2
+      },
+      "head": "a",
+      "edits": 2,
+      "due": true
+    },
+    {
+      "id": "undo-ignores-the-edit-count",
+      "header": {
+        "redo": false,
+        "head": "a",
+        "edits": 2
+      },
+      "head": "a",
+      "edits": 5,
+      "due": true
+    },
+    {
+      "id": "undo-with-a-later-edit-applied",
+      "header": {
+        "redo": false,
+        "head": "a",
+        "edits": 2
+      },
+      "head": "b",
+      "edits": 3,
+      "due": false
+    },
+    {
+      "id": "undo-of-an-edit-free-load",
+      "header": {
+        "redo": false,
+        "head": null,
+        "edits": 0
+      },
+      "head": null,
+      "edits": 0,
+      "due": true
+    },
+    {
+      "id": "undo-of-an-edit-free-load-after-an-edit",
+      "header": {
+        "redo": false,
+        "head": null,
+        "edits": 0
+      },
+      "head": "a",
+      "edits": 1,
+      "due": false
+    },
+    {
+      "id": "redo-right-after-the-undo",
+      "header": {
+        "redo": true,
+        "head": "a",
+        "edits": 2
+      },
+      "head": "a",
+      "edits": 2,
+      "due": true
+    },
+    {
+      "id": "redo-after-a-new-edit",
+      "header": {
+        "redo": true,
+        "head": "a",
+        "edits": 2
+      },
+      "head": "c",
+      "edits": 3,
+      "due": false
+    },
+    {
+      "id": "redo-after-a-new-edit-was-undone-again",
+      "header": {
+        "redo": true,
+        "head": "a",
+        "edits": 2
+      },
+      "head": "a",
+      "edits": 3,
+      "due": false
+    },
+    {
+      "id": "redo-of-an-edit-free-replaced-document",
+      "header": {
+        "redo": true,
+        "head": null,
+        "edits": 0
+      },
+      "head": null,
+      "edits": 0,
+      "due": true
+    }
+  ]
+}

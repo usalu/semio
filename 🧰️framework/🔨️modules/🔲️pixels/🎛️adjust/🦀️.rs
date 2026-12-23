@@ -17,11 +17,17 @@ mod job;
 mod heal;
 #[path = "🖌️retouch/🦀️.rs"]
 mod retouch;
+#[path = "🧵️path/🦀️.rs"]
+mod path;
+#[path = "👣️live/🦀️.rs"]
+mod live;
 
 pub use effect::{curve_table, Kernel};
 pub use fixed::{noise_bits, pow_q};
 pub use heal::{brush_reach, heal_radius};
 pub use job::{apply_effect, tile_windows, EffectJob};
+pub use path::{decode_path, encode_path, path_value_bytes, PATH_PAGE_BYTES};
+pub use live::{LiveBrush, LiveRetouch};
 pub use retouch::{clone_source, stroke_dabs, stroke_region, BrushJob, BrushWindow, SmudgeStroke};
 pub use schema::*;
 pub use semio_framework_pixels_tiles::{Progress, Rect, MAXIMUM_SIDE, TILE_SIDE};

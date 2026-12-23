@@ -146,6 +146,12 @@ export type WorldSelectionRecord = {
   readonly transformMode?: string;
   readonly interactionMode?: "model" | "paint";
   readonly gumballTarget?: readonly [number, number, number];
+  /** 🧭️ The orientation of the gumball axes: global, the object's own, or a selection normal. */
+  readonly gumballFrame?: readonly [number, number, number, number];
+  /** 🫥️ A component marquee takes only what the eye sees, not what lies behind the surface. */
+  readonly marqueeVisibleOnly?: boolean;
+  /** 🖱️➰️ The action a double click on a picked edge or face dispatches. */
+  readonly doubleClickAction?: string;
   readonly gumballActive?: boolean;
   readonly gumballSelectionIds?: readonly string[];
   /** 🎛️ Plugin-authored gumball handle flags (e.g. puzzle3d Move/Rotate). When set, overrides {@link gumballConfigForTransformMode}. */
@@ -162,6 +168,8 @@ export type WorldSelectionRecord = {
   readonly gumballCumulative?: boolean;
   readonly hoveredComponent?: WorldHoverComponent;
   readonly showEdges?: boolean;
+  /** 🌗️ How surfaces are painted; absent is shaded. */
+  readonly shading?: string;
   readonly engagementSessionActive?: boolean;
   /** 📐️ The plane the engaged tool works on; the world ground z=0 when absent. */
   readonly engagementPlane?: World3dWorkingPlane;
@@ -759,3 +767,7 @@ export type World3dMarkerInteractionFields = {
 };
 //#endregion 🎯️WorldInteractionDomain
 //#endregion 🔖️World3dHost
+/** 🫥️ The factor on every surface's opacity for a selection lane's `shading` word, anything unknown being shaded. */
+export function worldShadingOpacityV1(shading: string | null | undefined): number {
+  return shading === "wireframe" ? 0 : shading === "xray" ? 0.35 : 1;
+}

@@ -69,6 +69,39 @@ pub mod standards {
                         pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::text::snapshot;
                     }
                     pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::snapshot;
+                    #[path = "."]
+                    pub mod exchange {
+                        #[path = "../../../../../🚪️io/🔀️exchange/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                    pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::tables;
+                    #[path = "."]
+                    pub mod export {
+                        #[path = "."]
+                        pub mod serializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::tsv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::xlsx;
+                                pub use semio_s_artifact_sourcing_curation_operations::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                            }
+                        }
+                    }
+                    #[path = "."]
+                    pub mod import {
+                        #[path = "."]
+                        pub mod deserializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::tsv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::xlsx;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -96,6 +129,8 @@ pub mod editor {
             pub mod drop_on_curated;
             #[path = "../../../../../✏️editor/🎮️commands/🏊️drop-on-pool/🦀️.rs"]
             pub mod drop_on_pool;
+            #[path = "../../../../../✏️editor/🎮️commands/📤️files/🦀️.rs"]
+            pub mod files;
             #[path = "../../../../../✏️editor/🎮️commands/📥️load-document-json/🦀️.rs"]
             pub mod load_document_json;
             #[path = "../../../../../✏️editor/🎮️commands/🧩️set-contributions/🦀️.rs"]

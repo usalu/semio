@@ -97,7 +97,7 @@ fn shape_diff_frame_only(shape: &SlideShape, frame_diff: SlideFrameDiff) -> Slid
         SlideShape::TextBox { .. } => SlideShapeDiff::TextBox { frame: Some(frame_diff), blocks: None },
         SlideShape::Picture { .. } => SlideShapeDiff::Picture { frame: Some(frame_diff), image: None },
         SlideShape::Table { .. } => SlideShapeDiff::Table { frame: Some(frame_diff), rows: None },
-        SlideShape::Placeholder { .. } => SlideShapeDiff::Placeholder { frame: Some(frame_diff), kind: None },
+        SlideShape::Placeholder { .. } => SlideShapeDiff::Placeholder { frame: Some(frame_diff), kind: None, blocks: None },
     }
 }
 

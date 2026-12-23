@@ -2,11 +2,14 @@
 
 use super::*;
 
-pub(super) const MAX_INTERACTIVE_SEED_CORRESPONDENCES: usize = 64;
+/// 🌱️ Matches the seed pair is solved over, taken evenly over its whole match list; every adjustment after it uses all
+/// observations.
+pub(super) const MAX_INTERACTIVE_SEED_CORRESPONDENCES: usize = 256;
 
 pub(super) const MAX_INTERACTIVE_SEED_HYPOTHESES: usize = 32;
 
-pub(super) const MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES: usize = 64;
+/// 📍️ Points one camera is resected from, spread over its picture; the adjustment that follows uses all of them.
+pub(super) const MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES: usize = 256;
 
 pub(super) const MAX_INTERACTIVE_REGISTRATION_ATTEMPTS: u64 = 64;
 
@@ -38,14 +41,16 @@ pub(super) const MAX_INTERACTIVE_TWO_VIEW_ATTEMPTS: usize = 32;
 /// once when the fallback commits.
 pub(super) const INTERACTIVE_TWO_VIEW_HYPOTHESES_PER_CALL: usize = 4;
 
-pub(super) const MAX_INTERACTIVE_TRACK_OBSERVATIONS: usize = 8;
+/// 🔭️ Views one point is triangulated from, taken evenly over its whole track: the first views of a long track are
+/// neighbours with hardly a baseline between them.
+pub(super) const MAX_INTERACTIVE_TRACK_OBSERVATIONS: usize = 32;
 
-/// 🧵️ Tracks the bounded registration, triangulation and snapshot walks consider. Every walk is a
-/// cursor advanced by the call's work budget, so this caps the reconstruction's point count, not a
-/// call's cost. It must exceed the tracks a registrable capture produces before its later frames
-/// start: at 512 a 36-view orbit had every track past the first ~4 views ignored, so PnP starved
-/// from the fifth camera on.
-pub(super) const MAX_INTERACTIVE_TRACKS: usize = 4_096;
+
+/// 🎯️ Up to `count` indices spread evenly over `length` items.
+pub(super) fn evenly(length: usize, count: usize) -> impl Iterator<Item = usize> {
+    let count = count.min(length);
+    (0..count).map(move |index| index * length / count)
+}
 
 // #region 🔖️Incremental
 /// 🎛️ Tuning for [`IncrementalSfm`]: RANSAC inlier threshold (pixels), minimum track length to
@@ -78,14 +83,10 @@ pub struct Reconstruction {
 }
 
 /// 🧩️ Bundle-adjustment [`BipartiteResiduals`] problem for [`IncrementalSfm`]'s `local_ba`/`global_ba`:
-/// A-blocks are cameras (6-dof `se(3)` log-tangent), B-blocks are points (3-dof XYZ), both updated via
-/// `schur_lm`'s plain elementwise vector addition — since `BipartiteResiduals` has no manifold-retraction
-/// hook (unlike [`LeastSquaresProblem::plus`]), a camera's raw tangent parameter is *not* re-retracted
-/// through `Se3::exp`/`semio_compose_rs` between iterations, only added to directly. This is a first-order
-/// approximation, exact only for small per-iteration steps; it's adequate here because `local_ba`/
-/// `global_ba` are always seeded from an already-reasonable pose (PnP/triangulation output), keeping
-/// steps small. `observations` maps `(a_index, b_index)` to that camera-point pair's pixel observation,
-/// since [`BipartiteResiduals::evaluate`] receives a term but not its index into `residual_terms()`.
+/// A-blocks are cameras (the `se(3)` log of the world-to-camera pose, stepped by left multiplication),
+/// B-blocks are points (3-dof XYZ). Jacobians are analytic ([`reprojection_jacobians`]).
+/// `observations` maps `(a_index, b_index)` to that camera-point pair's pixel observation, since
+/// [`BipartiteResiduals::evaluate`] receives a term but not its index into `residual_terms()`.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct SfmBundleProblem {
     /// 📷️ Fixed calibration in the camera block order.
@@ -100,11 +101,72 @@ pub struct SfmBundleProblem {
     /// otherwise floats freely through every local adjustment and shows up as the seed pair's
     /// pose wandering off by degrees while nothing in the images moved.
     pub fixed_cameras: Vec<bool>,
+    /// 🔭️ Lens parameters the adjustment refines; `None` keeps every calibration fixed.
+    pub shared: Option<SharedIntrinsics>,
+    /// 🔊️ Noise of an observation relative to the whole set, by `(a_index, b_index)`; absent means `1`.
+    pub noise_scale: std::collections::HashMap<(usize, usize), f64>,
+}
+
+/// 🔭️ Intrinsics refined jointly with the poses: one A block per camera group, after the cameras,
+/// holding `[log focal scale, k1, k2, 0, 0, 0]`. The grouped cameras' entries of
+/// [`SfmBundleProblem::intrinsics`] are their assumed starting calibration.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct SharedIntrinsics {
+    /// 🗂️ Group of each camera, in the camera block order.
+    pub group_of: Vec<Option<usize>>,
+    /// ⚓️ Starting `(k1, k2)` of each group, the centre of its weak prior.
+    pub priors: Vec<[f64; 2]>,
+}
+
+/// ⚖️ One-sigma of the weak prior on the log focal scale and on the radial coefficients `k1` and `k2`. `k2` only shows
+/// near the image corners, so it stays close to its start unless the observations there are strong.
+const FOCAL_PRIOR_SIGMA: f64 = 0.3;
+const RADIAL_PRIOR_SIGMA: [f64; 2] = [0.1, 0.03];
+
+/// 🚧️ Largest refined log focal scale (a factor of 1.6 either way) and radial coefficient: beyond them weak
+/// data is trading focal length against distortion, not measuring a lens.
+const SHARED_BOUNDS: [f64; 3] = [0.47, 0.5, 0.5];
+
+/// 🔭️ `assumed` with the focal scale and radial coefficients of a shared block; a fisheye lens keeps its coefficients.
+pub(super) fn refined_intrinsics(assumed: &Intrinsics, [log_scale, k1, k2]: [f64; 3]) -> Intrinsics {
+    let scale = log_scale.exp();
+    let distortion = match assumed.distortion {
+        Distortion::None => Distortion::BrownConrady { k1, k2, k3: 0.0, p1: 0.0, p2: 0.0 },
+        Distortion::BrownConrady { k3, p1, p2, .. } => Distortion::BrownConrady { k1, k2, k3, p1, p2 },
+        fisheye => fisheye,
+    };
+    Intrinsics { fx: assumed.fx * scale, fy: assumed.fy * scale, distortion, ..*assumed }
+}
+
+/// ✖️ `matrix` with every entry multiplied by `factor`.
+fn scaled(mut matrix: MatD, factor: f64) -> MatD {
+    for row in 0..matrix.rows {
+        for col in 0..matrix.cols {
+            matrix.set(row, col, matrix.get(row, col) * factor);
+        }
+    }
+    matrix
+}
+
+impl SfmBundleProblem {
+    fn group_of(&self, camera: usize) -> Option<usize> {
+        self.shared.as_ref().and_then(|shared| shared.group_of[camera])
+    }
+
+    fn intrinsics_of(&self, a_params: &[VecD], camera: usize) -> Intrinsics {
+        match self.group_of(camera) {
+            Some(group) => {
+                let block = &a_params[self.num_cameras + group];
+                refined_intrinsics(&self.intrinsics[camera], [block.get(0), block.get(1), block.get(2)])
+            }
+            None => self.intrinsics[camera],
+        }
+    }
 }
 
 impl BipartiteResiduals for SfmBundleProblem {
     fn num_a_blocks(&self) -> usize {
-        self.num_cameras
+        self.num_cameras + self.shared.as_ref().map_or(0, |shared| shared.priors.len())
     }
 
     fn num_b_blocks(&self) -> usize {
@@ -124,41 +186,70 @@ impl BipartiteResiduals for SfmBundleProblem {
     }
 
     fn evaluate(&self, a_params: &[VecD], b_params: &[VecD], term: &ResidualTerm) -> (VecD, MatD, MatD) {
-        let ai = term.a_index.expect("sfm bundle terms always touch a camera");
-        let bi = term.b_index.expect("sfm bundle terms always touch a point");
-        let obs = self.observations[&(ai, bi)];
-        let eps = 1e-6;
-        let residual_at = |xi: [f64; 6], point: [f64; 3]| -> [f64; 2] {
-            let pose = CameraPose(Se3::exp(xi));
-            reproject(&self.intrinsics[ai], &pose, point).map_or([obs[0] + 1.0e3, obs[1] + 1.0e3], |p| [p[0] - obs[0], p[1] - obs[1]])
+        let (r, ja, jb, _) = self.evaluate_coupled(a_params, b_params, term);
+        (r, ja, jb)
+    }
+
+    fn evaluate_coupled(&self, a_params: &[VecD], b_params: &[VecD], term: &ResidualTerm) -> (VecD, MatD, MatD, Option<(usize, MatD)>) {
+        let ai = term.a_index.expect("sfm bundle terms always touch an A block");
+        let Some(bi) = term.b_index else {
+            let group = ai - self.num_cameras;
+            let [k1, k2] = self.shared.as_ref().expect("a prior term has a shared block").priors[group];
+            let centre = [0.0, k1, k2, 0.0, 0.0, 0.0];
+            let sigma = [FOCAL_PRIOR_SIGMA, RADIAL_PRIOR_SIGMA[0], RADIAL_PRIOR_SIGMA[1], 1.0, 1.0, 1.0];
+            let mut jacobian = MatD::zeros(6, 6);
+            for k in 0..6 {
+                jacobian.set(k, k, 1.0 / sigma[k]);
+            }
+            let residual = (0..6).map(|k| (a_params[ai].get(k) - centre[k]) / sigma[k]).collect();
+            return (VecD::from_vec(residual), jacobian, MatD::zeros(6, 3), None);
         };
-        let xi: [f64; 6] = std::array::from_fn(|k| a_params[ai].get(k));
+        let obs = self.observations[&(ai, bi)];
+        let pose = CameraPose(Se3::exp(std::array::from_fn(|k| a_params[ai].get(k))));
         let point: [f64; 3] = std::array::from_fn(|k| b_params[bi].get(k));
-        let r = residual_at(xi, point);
-        let mut ja = MatD::zeros(2, 6);
-        let camera_free = !self.fixed_cameras.get(ai).copied().unwrap_or(false);
-        for k in (0..6).filter(|_| camera_free) {
-            let mut xp = xi;
-            xp[k] += eps;
-            let mut xm = xi;
-            xm[k] -= eps;
-            let rp = residual_at(xp, point);
-            let rm = residual_at(xm, point);
-            ja.set(0, k, (rp[0] - rm[0]) / (2.0 * eps));
-            ja.set(1, k, (rp[1] - rm[1]) / (2.0 * eps));
+        let intrinsics = self.intrinsics_of(a_params, ai);
+        let r = reprojection_residual(&intrinsics, &pose, point, obs);
+        let (mut ja, mut jb, lens) = reprojection_jacobians(&intrinsics, &pose, point, obs);
+        if self.fixed_cameras.get(ai).copied().unwrap_or(false) {
+            ja = MatD::zeros(2, 6);
         }
-        let mut jb = MatD::zeros(2, 3);
-        for k in 0..3 {
-            let mut pp = point;
-            pp[k] += eps;
-            let mut pm = point;
-            pm[k] -= eps;
-            let rp = residual_at(xi, pp);
-            let rm = residual_at(xi, pm);
-            jb.set(0, k, (rp[0] - rm[0]) / (2.0 * eps));
-            jb.set(1, k, (rp[1] - rm[1]) / (2.0 * eps));
+        let weight = self.noise_scale.get(&(ai, bi)).map_or(1.0, |scale| 1.0 / scale);
+        let shared = self.group_of(ai).map(|group| {
+            let mut jacobian = MatD::zeros(2, 6);
+            for row in 0..2 {
+                jacobian.set(row, 0, intrinsics.fx * lens.get(row, 0) + intrinsics.fy * lens.get(row, 1));
+                if matches!(intrinsics.distortion, Distortion::BrownConrady { .. }) {
+                    jacobian.set(row, 1, lens.get(row, 5));
+                    jacobian.set(row, 2, lens.get(row, 6));
+                }
+            }
+            (self.num_cameras + group, scaled(jacobian, weight))
+        });
+        if weight != 1.0 {
+            ja = scaled(ja, weight);
+            jb = scaled(jb, weight);
         }
-        (VecD::from_vec(vec![r[0], r[1]]), ja, jb)
+        (VecD::from_vec(vec![r[0] * weight, r[1] * weight]), ja, jb, shared)
+    }
+
+    fn term_loss(&self, term: &ResidualTerm, loss: &RobustLoss) -> RobustLoss {
+        if term.b_index.is_none() {
+            RobustLoss::Trivial
+        } else {
+            *loss
+        }
+    }
+
+    fn retract_a(&self, block: usize, a: &VecD, step: &VecD) -> VecD {
+        if block >= self.num_cameras {
+            let mut moved = a.add(step);
+            for (k, bound) in SHARED_BOUNDS.into_iter().enumerate() {
+                moved.set(k, moved.get(k).clamp(-bound, bound));
+            }
+            return moved;
+        }
+        let pose = Se3::exp(std::array::from_fn(|k| a.get(k)));
+        VecD::from_vec(Se3::exp(std::array::from_fn(|k| step.get(k))).semio_compose_rs(&pose).log().to_vec())
     }
 }
 
@@ -197,6 +288,11 @@ pub struct IncrementalSfm {
     pub(super) cameras: Vec<(usize, CameraPose)>,
     pub(super) points: std::collections::BTreeMap<usize, [f64; 3]>,
     pub(super) point_events: Option<Vec<(usize, [f64; 3], bool)>>,
+    /// 🔭️ Intrinsics refinement: each frame's group (`None` = calibrated), its assumed starting
+    /// calibration and each group's current `[log focal scale, k1, k2]`.
+    pub(super) intrinsics_group: Vec<Option<usize>>,
+    pub(super) assumed_intrinsics: Vec<Intrinsics>,
+    pub(super) group_state: Vec<[f64; 3]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
@@ -234,7 +330,7 @@ impl SeedPairPreparation {
         Self {
             frame_a,
             frame_b,
-            matches: matches.iter().take(MAX_INTERACTIVE_SEED_CORRESPONDENCES).copied().collect(),
+            matches: evenly(matches.len(), MAX_INTERACTIVE_SEED_CORRESPONDENCES).map(|index| matches[index]).collect(),
             cursor: 0,
             correspondences: Vec::with_capacity(matches.len().min(MAX_INTERACTIVE_SEED_CORRESPONDENCES)),
             phase: SeedPairPhase::Collect,
@@ -320,13 +416,84 @@ pub struct BundleAdjustment {
     pub(super) preparation: SchurLmPreparation,
 }
 
+impl BundleAdjustment {
+    /// 📶️ Levenberg–Marquardt iterations spent and the iteration budget.
+    pub fn iterations(&self) -> (usize, usize) {
+        (self.preparation.iterations(), self.cfg.max_iters)
+    }
+
+    /// 📉️ Robust cost at the accepted parameters.
+    pub fn cost(&self) -> f64 {
+        self.preparation.cost()
+    }
+
+    /// 📏️ Loss-weighted root-mean-square reprojection error at the accepted parameters, in pixels.
+    pub fn weighted_rms(&self) -> f64 {
+        self.preparation.weighted_rms()
+    }
+
+    /// 📏️ Observations the adjustment fits.
+    pub fn observation_count(&self) -> usize {
+        self.problem.observations.len()
+    }
+}
+
+/// 🔊️ Robust per-axis standard deviation of the reprojection residuals, over all observations and per pyramid level.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct ResidualNoise {
+    pub(super) overall: f64,
+    pub(super) levels: Vec<f64>,
+}
+
+/// 📐️ Median length of a 2D Gaussian residual in units of its per-axis standard deviation.
+const RAYLEIGH_MEDIAN: f64 = 1.1774;
+/// 🚧️ Bounds of an estimated standard deviation in pixels, and the samples a level needs for its own.
+const NOISE_BOUNDS_PX: (f64, f64) = (0.25, 4.0);
+const NOISE_LEVEL_SAMPLES: usize = 30;
+
+impl ResidualNoise {
+    /// 🧮️ From `(pyramid level, residual length)` samples; the median ignores gross outliers.
+    pub(super) fn estimate(samples: &[(usize, f64)]) -> Self {
+        let sigma = |mut lengths: Vec<f64>| {
+            if lengths.is_empty() {
+                return 1.0;
+            }
+            let middle = lengths.len() / 2;
+            (*lengths.select_nth_unstable_by(middle, f64::total_cmp).1 / RAYLEIGH_MEDIAN).clamp(NOISE_BOUNDS_PX.0, NOISE_BOUNDS_PX.1)
+        };
+        let overall = sigma(samples.iter().map(|&(_, length)| length).collect());
+        let count = samples.iter().map(|&(level, _)| level + 1).max().unwrap_or(0);
+        let levels = (0..count)
+            .map(|level| {
+                let lengths: Vec<f64> = samples.iter().filter(|sample| sample.0 == level).map(|sample| sample.1).collect();
+                if lengths.len() < NOISE_LEVEL_SAMPLES {
+                    overall
+                } else {
+                    sigma(lengths)
+                }
+            })
+            .collect();
+        Self { overall, levels }
+    }
+
+    pub(super) fn level(&self, level: usize) -> f64 {
+        self.levels.get(level).copied().unwrap_or(self.overall)
+    }
+
+    /// 🚧️ Residual length in pixels an observation of `level` may reach at tolerance `1`: two sigma, at least 1 px, at most `ceiling`.
+    pub(super) fn limit(&self, level: usize, ceiling: f64) -> f64 {
+        (2.0 * self.level(level)).clamp(1.0, ceiling.max(1.0))
+    }
+}
+
 #[derive(semio_framework_value::RetireOwned)]
 pub struct BundlePreparation {
     pub(super) point_track_ids: Vec<usize>,
     pub(super) cursor: usize,
     pub(super) phase: BundlePhase,
-    /// 🧹️ Multiple of the RANSAC threshold a point's worst reprojection may reach before pruning.
+    /// 🧹️ Multiple of an observation's noise-scaled limit (see [`ResidualNoise::limit`]) it may reach before pruning.
     pub(super) tolerance: f64,
+    pub(super) noise: ResidualNoise,
 }
 
 #[derive(semio_framework_value::RetireOwned)]
@@ -342,7 +509,7 @@ impl IncrementalSfm {
     /// 🆕️ Opens a reconstruction with one calibration for each feature frame, in the same order.
     pub fn new(intrinsics: Vec<Intrinsics>, tracks: FeatureTracks, keypoints_per_frame: Vec<Vec<Keypoint>>, cfg: SfmConfig) -> Self {
         assert_eq!(intrinsics.len(), keypoints_per_frame.len(), "one calibration per feature frame");
-        Self { intrinsics, tracks, keypoints_per_frame, pairwise_matches: Vec::new(), cfg, cameras: Vec::new(), points: std::collections::BTreeMap::new(), point_events: None }
+        Self { intrinsics, tracks, keypoints_per_frame, pairwise_matches: Vec::new(), cfg, cameras: Vec::new(), points: std::collections::BTreeMap::new(), point_events: None, intrinsics_group: Vec::new(), assumed_intrinsics: Vec::new(), group_state: Vec::new() }
     }
 
     /// 🧮️ Retained heap bytes of everything this reconstruction holds on to: the tracks and keypoints it
@@ -362,6 +529,37 @@ impl IncrementalSfm {
         ) + self.cameras.capacity() * size_of::<(usize, CameraPose)>()
             + self.points.len() * (size_of::<usize>() + size_of::<[f64; 3]>() + 16)
             + self.point_events.as_ref().map_or(0, |events| events.capacity() * size_of::<(usize, [f64; 3], bool)>())
+    }
+
+    /// 🔭️ Declares which frames carry an assumed calibration: frames of equal `stream` share one lens,
+    /// refined by the global adjustments once enough cameras are registered; `None` frames stay fixed.
+    pub fn refine_intrinsics(&mut self, streams: Vec<Option<u32>>) {
+        assert_eq!(streams.len(), self.intrinsics.len(), "one stream per feature frame");
+        let mut known: Vec<u32> = Vec::new();
+        self.group_state.clear();
+        self.intrinsics_group = streams
+            .iter()
+            .enumerate()
+            .map(|(frame, stream)| {
+                stream.map(|stream| {
+                    known.iter().position(|&other| other == stream).unwrap_or_else(|| {
+                        known.push(stream);
+                        let (k1, k2) = match self.intrinsics[frame].distortion {
+                            Distortion::BrownConrady { k1, k2, .. } => (k1, k2),
+                            _ => (0.0, 0.0),
+                        };
+                        self.group_state.push([0.0, k1, k2]);
+                        known.len() - 1
+                    })
+                })
+            })
+            .collect();
+        self.assumed_intrinsics = self.intrinsics.clone();
+    }
+
+    /// 📷️ The current calibration of `frame`, refined when it was assumed.
+    pub fn frame_calibration(&self, frame: usize) -> Intrinsics {
+        self.intrinsics[frame]
     }
 
     /// 🔭️ Starts recording every triangulated (`true`) and pruned (`false`) point by track id.

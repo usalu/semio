@@ -1,0 +1,17 @@
+{
+  "points": [[0, 0, 0], [3, 4, 0]],
+  "cases": [
+    {
+      "operator": "brep.curve.interpolate",
+      "degree": 3,
+      "notice": { "code": "curve.spline-degree-reduced", "params": { "degree": "1" }, "text": { "en": "Too few points for the spline degree: degree 1 was used", "de": "Zu wenige Punkte für den Splinegrad: Grad 1 wurde verwendet" } }
+    },
+    {
+      "operator": "brep.solid.fillet",
+      "box": [2, 3, 4],
+      "radius": 0,
+      "volume": 24,
+      "notice": { "code": "blend.amount-zero", "params": {}, "text": { "en": "The radius or distance is zero: nothing was changed", "de": "Der Radius oder Abstand ist null: Nichts wurde geändert" } }
+    }
+  ]
+}

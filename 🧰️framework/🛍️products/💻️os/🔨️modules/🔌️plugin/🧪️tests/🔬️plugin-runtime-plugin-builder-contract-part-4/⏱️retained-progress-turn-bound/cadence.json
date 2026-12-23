@@ -1,0 +1,14 @@
+{
+  "workCycle": [
+    "pending",
+    "replay",
+    "progress"
+  ],
+  "workCallbacks": 129,
+  "checkpointEvery": 64,
+  "progressEvery": 1,
+  "alternateProgressEvery": 7,
+  "checkpointsBeforeLastCallback": 2,
+  "previewsBeforeLastCallback": 128,
+  "alternatePreviewsBeforeLastCallback": 18
+}

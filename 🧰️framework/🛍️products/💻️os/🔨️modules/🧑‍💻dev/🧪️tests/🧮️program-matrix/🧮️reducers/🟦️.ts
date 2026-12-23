@@ -49,7 +49,7 @@ describe("program matrix pins", () => {
     for (const commandKey of Object.keys(pins.commandVerbs)) {
       const owner = commandKey.slice(0, commandKey.lastIndexOf("."));
       const verb = commandKey.slice(commandKey.lastIndexOf(".") + 1);
-      const pinned = pins.pluginVerbs[owner] === verb || pins.kindVerbs[owner] === verb || Object.values(pins.kindPre).some((pre) => pre.replace(/!$/u, "") === verb);
+      const pinned = pins.pluginVerbs[owner] === verb || pins.viewerVerbs[owner] === verb || pins.kindVerbs[owner] === verb || Object.values(pins.kindPre).some((pre) => pre.replace(/!$/u, "") === verb);
       expect(pinned, commandKey).toBe(true);
       expect(pins.pluginEdits[commandKey] ?? pins.kindEdits[commandKey], commandKey).toBeUndefined();
     }

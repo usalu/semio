@@ -1,5 +1,21 @@
-import { test, expect } from "bun:test";
+/** 🔎️ The delivery rows against their schema and the runtime's own JSON traversal.
+ * @see ./🔣️.json */
+import { expect, test } from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
 import rows from "./🔣️.json";
 import schema from "./🔣️.schema.json";
-test("ordered output selection excludes intermediate drawings",()=>{expect(new Ajv2020().compile(schema)(rows)).toBe(true);for(const row of rows){const picked=new Set<string>();let invalid=false;row.targets.forEach((target,i)=>{if(target!=="output-preview"&&target!=="output-export")return;const value=row.values[i];if(value==="malformed-projection"||value==="nontext-projection"){picked.add("malformed");return;}if(!/^[a-f0-9]{64}$/.test(value)){invalid=true;return;}picked.add(value);});const actual=picked.has("malformed")?"malformed":invalid||picked.size>1?"unsupported":([...picked][0]??null);expect(actual).toBe(row.expect);}});
+
+test("every output wire delivers every drawing it nests, once, in wire order", () => {
+  const validate = new Ajv2020().compile(schema);
+  expect(validate(rows), JSON.stringify(validate.errors)).toBe(true);
+  for (const row of rows) {
+    const delivered = new Set<string>();
+    for (const wire of row.wires.filter((wire) => wire.to === "output-preview" || wire.to === "output-export")) {
+      JSON.stringify(wire.delivers, (_, value) => {
+        if (value?.$schema === "draw.drawing") delivered.add(value.handle);
+        return value;
+      });
+    }
+    expect([...delivered], row.name).toEqual(row.expect);
+  }
+});

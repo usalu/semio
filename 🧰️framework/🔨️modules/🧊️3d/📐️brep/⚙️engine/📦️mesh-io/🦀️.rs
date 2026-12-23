@@ -29,7 +29,7 @@ use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, GeometryHan
 use semio_framework_3d_brep_representation::contract::MeshTransfer;
 use semio_framework_value::{ValueError,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep},retirement::controlled::ControlledRetirement};
 use semio_framework_mesh_engine::HistoryFoldIndex;
-use semio_framework_3d_brep_tessellation::tessellate_solid;
+use semio_framework_3d_brep_tessellation::{TessellationInput, TessellationJob};
 use semio_framework_3d_brep_representation::arena::SolidId;
 use semio_framework_3d_brep_representation::error::KernelError;
 use semio_framework_3d_brep_tolerance::Tol;
@@ -37,8 +37,8 @@ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
 use semio_framework_3d_brep_representation::topology::{Body, EntityRef};
 use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 use semio_framework_mesh_engine::{MeshData};
-use semio_framework_mesh_engine::io::text::{mesh_from_obj, mesh_to_obj};
-use semio_framework_mesh_engine::io::binary::{mesh_from_stl, mesh_to_stl};
+use semio_framework_mesh_engine::io::text::{mesh_to_obj, ObjTextReader};
+use semio_framework_mesh_engine::io::binary::{mesh_to_stl, BinaryStlReader};
 use semio_framework_mesh_engine::io::{GlbExporter, GlbImporter, MeshExporter, MeshImporter};
 
 #[path = "🖼️primitive-preview/🦀️.rs"]
@@ -53,9 +53,15 @@ pub use original_stl::StlDecode;
 #[path = "📥️original-decoder/🦀️.rs"]
 mod original_decoder;
 pub use original_decoder::MeshDecode;
+#[path = "📥️triangle-read/🦀️.rs"]
+mod triangle_read;
+pub use triangle_read::TriangleRead;
 #[path = "📤️mesh-text-export/🦀️.rs"]
 mod mesh_text_export;
 pub use mesh_text_export::{MeshTextExport, MeshTextFormat};
+#[path = "🧲️weld/🦀️.rs"]
+mod weld;
+pub use weld::{WeldReport, AUTOMATIC_WELD};
 #[path = "🏗️original-import/🦀️.rs"]
 mod original_import;
 #[path = "📥️mesh-publication/🦀️.rs"]
@@ -141,16 +147,18 @@ pub struct MeshImportCursor {
     vertex_map: HistoryFoldIndex<[u64;3],semio_framework_3d_brep_representation::arena::VertexId>,
     edge_map: HistoryFoldIndex<([u64;3],[u64;3]),(semio_framework_3d_brep_representation::arena::EdgeId,usize,bool)>,
     boundary_edges: usize,
+    tolerance: f64,
+    weld: weld::WeldPlan,
     original: original_import::OriginalMeshImport,
 }
 struct ImportScratch {
-    positions:Vec<f32>,positions64:Vec<Pnt3>,normals64:Vec<Vec3>,normals:Vec<f32>,indices:Vec<u32>,faces:Vec<semio_framework_3d_brep_representation::arena::FaceId>,
+    positions:Vec<f32>,positions64:Vec<Pnt3>,normals64:Vec<Vec3>,normals:Vec<f32>,indices:Vec<u32>,faces:Vec<semio_framework_3d_brep_representation::arena::FaceId>,weld_points:Vec<Pnt3>,weld_words:Vec<u32>,
     vertices:HistoryFoldIndex<[u64;3],semio_framework_3d_brep_representation::arena::VertexId>,
     edges:HistoryFoldIndex<([u64;3],[u64;3]),(semio_framework_3d_brep_representation::arena::EdgeId,usize,bool)>,
 }
 #[derive(semio_framework_value::RetireOwned)]
 struct ImportJournal { owned: Vec<EntityRef>, recorder: OpRecorder }
-semio_framework_value::artifact_retire_struct!(ImportScratch {positions,positions64,normals64,normals,indices,faces,vertices,edges});
+semio_framework_value::artifact_retire_struct!(ImportScratch {positions,positions64,normals64,normals,indices,faces,weld_points,weld_words,vertices,edges});
 #[derive(semio_framework_value::RetireOwned)]
 enum RemovedImportEntity {
     Vertex {value:semio_framework_3d_brep_representation::topology::Vertex},
@@ -170,20 +178,28 @@ impl ImportCloseOwner {
     fn owner_mut(&mut self)->&mut dyn semio_framework_value::ErasedSnapshotRetirement {match self {Self::Scratch(value)=>value,Self::Entity(value)=>value,Self::Recorder(value)=>value}}
 }
 fn import_controller<T:semio_framework_value::retirement::RetireOwned>(value:T)->ControlledRetirement<T> {ControlledRetirement::new(value).unwrap_or_else(|_|panic!("original import payload requires typed ownership"))}
+const NON_MANIFOLD: &str = "triangle import requires manifold coherent winding: no edge may bound more than two faces / der Dreiecksimport erfordert eine mannigfaltige, einheitlich orientierte Fläche: keine Kante darf mehr als zwei Flächen begrenzen";
+
+/// 📍️ The finite position of an already admitted vertex index.
+fn corner_position(positions: &[f32], positions64: &[Pnt3], index: u32) -> Pnt3 {
+    let index = index as usize;
+    if positions64.is_empty() { Pnt3::new(positions[index * 3] as f64, positions[index * 3 + 1] as f64, positions[index * 3 + 2] as f64) } else { positions64[index] }
+}
+
 fn import_progress()->RetainedCloneStep {RetainedCloneStep::Progress(RetainedCloneProgress {copied_items:1,..Default::default()})}
 /// 📦 The current result of advancing the existing mesh import mutation.
 pub enum MeshImportStep { Working, Cancelled, Done(EntityRef) }
 impl MeshImportCursor {
     /// 🚦️ Checks constant-sized admission facts before a retained owner transfers its buffers.
     pub fn validate_admission_counts(position_scalars:usize,index_count:usize,tolerance:f64)->Result<(),KernelError> {
-        if !tolerance.is_finite() || tolerance<=0.0 || position_scalars%3!=0 || index_count%3!=0 || index_count<3 || position_scalars>1_800_000 || index_count>300_000 {return Err(KernelError::InvalidInput("invalid or oversized triangle import".into()));}
+        if !tolerance.is_finite() || tolerance<0.0 || position_scalars%3!=0 || index_count%3!=0 || index_count<3 || position_scalars>1_800_000 || index_count>300_000 {return Err(KernelError::InvalidInput("invalid or oversized triangle import".into()));}
         Ok(())
     }
     /// 📦 Admits owned typed buffers before creating any body entities.
     pub fn new(positions: Vec<f32>, normals: Vec<f32>, indices: Vec<u32>, tolerance: f64) -> Result<Self,KernelError> {
         Self::validate_admission_counts(positions.len(),indices.len(),tolerance)?;
         let triangles=indices.len()/3;
-        Ok(Self { open:None,positions,positions64:Vec::new(),normals64:Vec::new(),normals,indices,phase:0,cursor:0,volume:0.0,faces:Vec::new(),shell:None,solid:None,recorder:OpRecorder::new(),cancelled:false,units:0,retired:false,retirement:None,retirement_stage:0,triangles,vertex_map:Default::default(),edge_map:Default::default(),boundary_edges:0,original:Default::default() })
+        Ok(Self { open:None,positions,positions64:Vec::new(),normals64:Vec::new(),normals,indices,phase:0,cursor:0,volume:0.0,faces:Vec::new(),shell:None,solid:None,recorder:OpRecorder::new(),cancelled:false,units:0,retired:false,retirement:None,retirement_stage:0,triangles,vertex_map:Default::default(),edge_map:Default::default(),boundary_edges:0,tolerance,weld:Default::default(),original:Default::default() })
     }
     /// 📦 Admits the existing owned f64 triangle representation without narrowing coordinates.
     pub fn from_triangle_mesh(mesh:TriangleMesh,tolerance:f64)->Result<Self,KernelError> {
@@ -193,10 +209,17 @@ impl MeshImportCursor {
     /// 📈 Returns the exact retained mutation phase and completed bounded units.
     pub fn progress(&self)->(usize,usize,&'static str) {
         let phase=if self.cancelled { "mesh-to-brep-retire" } else {match self.phase {0=>"mesh-to-brep-admit",1=>"mesh-to-brep-triangles",2=>"mesh-to-brep-shell",3=>"mesh-to-brep-solid",_=>"mesh-to-brep-ready"}};
-        (self.units,self.units.max(self.triangles*2+4),phase)
+        (self.units,self.units.max(self.triangles*24+4),phase)
     }
     /// 🛑 Requests rollback without dropping or publishing this private mutation.
     pub fn cancel(&mut self) { self.cancelled=true; }
+    /// 🧾️ What welding adjusted so far; final once the import is done.
+    pub fn weld_report(&self) -> WeldReport { self.weld.report() }
+    fn step_weld(&mut self) {
+        let Self {weld,positions,positions64,indices,..}=self;
+        weld.step(&|corner|corner_position(positions,positions64,indices[corner]));
+        if weld.is_done() {self.tolerance=weld.tolerance();}
+    }
     /// 🧹️ Reports cancellation only after every owned body entity has been retired.
     pub fn retirement_complete(&self)->bool {self.retired && self.cancelled}
     pub fn cleanup_complete(&self)->bool {self.retired}
@@ -316,6 +339,8 @@ impl MeshImportCursor {
                     normals: std::mem::take(&mut self.normals),
                     indices: std::mem::take(&mut self.indices),
                     faces: std::mem::take(&mut self.faces),
+                    weld_points: std::mem::take(&mut self.weld.points),
+                    weld_words: std::mem::take(&mut self.weld.words),
                     vertices: std::mem::take(&mut self.vertex_map),
                     edges: std::mem::take(&mut self.edge_map),
                 };
@@ -362,25 +387,33 @@ impl MeshImportCursor {
         use semio_framework_3d_brep_representation::topology::EntityRef;
         match self.phase {
             0=>{
-                if self.cursor==self.indices.len() {self.cursor=0;self.phase=1;return Ok(None);}
+                if self.cursor==self.indices.len() {
+                    if !self.weld.is_reserved() {
+                        if !self.weld.reserve(self.indices.len(),self.tolerance) {return Err(KernelError::Operation("triangle import allocation failed".into()));}
+                    } else if !self.weld.is_done() {self.step_weld();
+                    } else {self.cursor=0;self.phase=1;}
+                    return Ok(None);
+                }
                 let [p0,p1,p2]=self.points()?;
                 self.volume+=p0.to_vec().dot(p1.to_vec().cross(p2.to_vec()));
                 self.cursor+=3;
             }
             1=>{
                 if self.cursor==self.indices.len() {if self.faces.is_empty() {return Err(KernelError::Operation("no valid triangles in mesh".into()));}self.phase=2;return Ok(None);}
-                let [p0,mut p1,mut p2]=self.points()?;
+                let [p0,p1,p2]=self.points()?;
                 let normal=(p1-p0).cross(p2-p0);
-                if p0!=p1 && p1!=p2 && p0!=p2 {
-                    let has_normals=if self.positions64.is_empty() {self.normals.len()>=self.positions.len()}else {self.normals64.len()>=self.positions64.len()};
-                    let reverse=if has_normals {let index=self.indices[self.cursor]as usize;let n=if self.positions64.is_empty() {let n=&self.normals[index*3..index*3+3];Vec3::new(n[0]as f64,n[1]as f64,n[2]as f64)}else {self.normals64[index]};if !n.x.is_finite() || !n.y.is_finite() || !n.z.is_finite() {return Err(KernelError::InvalidInput("nonfinite triangle normal".into()));}normal.dot(n)<0.0}else {self.volume<0.0};
-                    if reverse {std::mem::swap(&mut p1,&mut p2);}
-                    let points=[p0,p1,p2];let normal=(p1-p0).cross(p2-p0).normalized().ok_or_else(||KernelError::InvalidInput("points are collinear".into()))?;
-                    let keys=points.map(|point|[point.x,point.y,point.z].map(|value|if value==0.0 {0}else {value.to_bits()}));
-                    for i in 0..3 {let a=keys[i];let b=keys[(i+1)%3];let key=(a.min(b),a.max(b));if let Some((_,uses,direction))=self.edge_map.get(&key) {let forward=a==key.0;if *uses>=2 || (*uses==1 && *direction==forward) {return Err(KernelError::InvalidInput("triangle import requires manifold coherent winding".into()));}}}
+                let has_normals=if self.positions64.is_empty() {self.normals.len()>=self.positions.len()}else {self.normals64.len()>=self.positions64.len()};
+                let reverse=if has_normals {let index=self.indices[self.cursor]as usize;let n=if self.positions64.is_empty() {let n=&self.normals[index*3..index*3+3];Vec3::new(n[0]as f64,n[1]as f64,n[2]as f64)}else {self.normals64[index]};if !n.x.is_finite() || !n.y.is_finite() || !n.z.is_finite() {return Err(KernelError::InvalidInput("nonfinite triangle normal".into()));}normal.dot(n)<0.0}else {self.volume<0.0};
+                let triangle=self.cursor/3;
+                if !self.weld.is_face(triangle) {self.weld.drop_triangle();} else {
+                    let mut corners:[(u32,Pnt3);3]=std::array::from_fn(|i|self.weld.vertex(self.cursor+i));
+                    if reverse {corners.swap(1,2);}
+                    let points=corners.map(|corner|corner.1);let keys=corners.map(|corner|[u64::from(corner.0),0,0]);
+                    let p0=points[0];let normal=(points[1]-p0).cross(points[2]-p0).normalized().ok_or_else(||KernelError::InvalidInput("points are collinear".into()))?;
+                    for i in 0..3 {let a=keys[i];let b=keys[(i+1)%3];let key=(a.min(b),a.max(b));if let Some((_,uses,direction))=self.edge_map.get(&key) {let forward=a==key.0;if *uses>=2 || (*uses==1 && *direction==forward) {return Err(KernelError::InvalidInput(NON_MANIFOLD.into()));}}}
                     let mut local=OpRecorder::new();let mut vertices=Vec::with_capacity(3);let mut members=Vec::with_capacity(3);
-                    for i in 0..3 {let id=if let Some(id)=self.vertex_map.get(&keys[i]) {*id}else {let id=semio_framework_3d_brep_construction::euler::make_vertex(body,points[i],Tol::DEFAULT,&mut local);self.vertex_map.insert(keys[i],id);id};vertices.push(id);}
-                    for i in 0..3 {let j=(i+1)%3;let key=(keys[i].min(keys[j]),keys[i].max(keys[j]));let forward=keys[i]==key.0;let edge=if let Some((edge,uses,_))=self.edge_map.get_mut(&key) {*uses+=1;self.boundary_edges-=1;*edge}else {let (a,b)=if forward {(i,j)}else {(j,i)};let edge=semio_framework_3d_brep_construction::primitives::line_edge(body,points[a],points[b],vertices[a],vertices[b],Tol::DEFAULT,&mut local);self.edge_map.insert(key,(edge,1,forward));self.boundary_edges+=1;edge};members.push((edge,forward));}
+                    for i in 0..3 {let id=if let Some(id)=self.vertex_map.get(&keys[i]) {*id}else {let id=semio_framework_3d_brep_construction::euler::make_vertex(body,points[i],Tol::new(self.tolerance),&mut local);self.vertex_map.insert(keys[i],id);id};vertices.push(id);}
+                    for i in 0..3 {let j=(i+1)%3;let key=(keys[i].min(keys[j]),keys[i].max(keys[j]));let forward=keys[i]==key.0;let edge=if let Some((edge,uses,_))=self.edge_map.get_mut(&key) {*uses+=1;self.boundary_edges-=1;*edge}else {let (a,b)=if forward {(i,j)}else {(j,i)};let edge=semio_framework_3d_brep_construction::primitives::line_edge(body,points[a],points[b],vertices[a],vertices[b],Tol::new(self.tolerance),&mut local);self.edge_map.insert(key,(edge,1,forward));self.boundary_edges+=1;edge};members.push((edge,forward));}
                     let wire=semio_framework_3d_brep_representation::topology::Wire {members,vertices,closed:true};let face=match semio_framework_3d_brep_construction::primitives::make_planar_face_from_wire(body,&wire,p0,normal,&mut local) {Ok(face)=>face,Err(error)=>{self.recorder.append_disjoint(local);return Err(error);}};
                     local.own_triangle(body,face);self.recorder.append_disjoint(local);self.faces.push(face);
                 }
@@ -525,12 +558,21 @@ pub fn mesh_data_from_mesh_transfer(transfer: &MeshTransfer) -> Result<semio_fra
 
 // #region 🔖️Api
 
-/// 📦 Tessellates `solid` and encodes binary STL. ASCII STL export lives in the `s.stdio.stl/ascii`
+/// 📦 One triangle soup of every listed solid, in order.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn solids_mesh(body: &Body, solids: &[SolidId], deflection: f64) -> Result<TriangleMesh, KernelError> {
+    if solids.is_empty() {
+        return Err(KernelError::InvalidInput("nothing to export / nichts zu exportieren".into()));
+    }
+    let (transfer, _) = TessellationJob::new(deflection).run_to_completion(body, TessellationInput::Solids(solids))?;
+    Ok(triangle_mesh_from_transfer(&transfer))
+}
+
+/// 📦 Tessellates `solids` and encodes binary STL. ASCII STL export lives in the `s.stdio.stl/ascii`
 /// artifact dialect (`SemioMeshToStl` + `encode_stl_ascii`), not here.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn export_solid_stl(body: &Body, solid: SolidId, deflection: f64) -> Result<Vec<u8>, KernelError> {
-    let transfer = tessellate_solid(body, solid, deflection)?;
-    export_stl(&triangle_mesh_from_transfer(&transfer))
+pub fn export_solid_stl(body: &Body, solids: &[SolidId], deflection: f64) -> Result<Vec<u8>, KernelError> {
+    export_stl(&solids_mesh(body, solids, deflection)?)
 }
 
 /// 📦 Decodes STL bytes into `body` as a single solid.
@@ -539,11 +581,10 @@ pub fn import_stl_to_body(body: &mut Body, data: &[u8], tolerance: f64) -> Resul
     import_triangle_mesh_to_body(body, &import_stl(data)?, tolerance)
 }
 
-/// 📦 Tessellates `solid` and encodes OBJ text.
+/// 📦 Tessellates `solids` and encodes OBJ text.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn export_solid_obj(body: &Body, solid: SolidId, deflection: f64) -> Result<String, KernelError> {
-    let transfer = tessellate_solid(body, solid, deflection)?;
-    Ok(export_obj(&triangle_mesh_from_transfer(&transfer)))
+pub fn export_solid_obj(body: &Body, solids: &[SolidId], deflection: f64) -> Result<String, KernelError> {
+    Ok(export_obj(&solids_mesh(body, solids, deflection)?))
 }
 
 /// 📦 Decodes OBJ text into `body` as a single solid.
@@ -552,11 +593,10 @@ pub fn import_obj_to_body(body: &mut Body, text: &str, tolerance: f64) -> Result
     import_triangle_mesh_to_body(body, &import_obj(text)?, tolerance)
 }
 
-/// 📦 Tessellates `solid` and encodes GLB bytes.
+/// 📦 Tessellates `solids` and encodes GLB bytes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn export_solid_glb(body: &Body, solid: SolidId, deflection: f64) -> Result<Vec<u8>, KernelError> {
-    let transfer = tessellate_solid(body, solid, deflection)?;
-    export_glb(&triangle_mesh_from_transfer(&transfer))
+pub fn export_solid_glb(body: &Body, solids: &[SolidId], deflection: f64) -> Result<Vec<u8>, KernelError> {
+    export_glb(&solids_mesh(body, solids, deflection)?)
 }
 
 /// 📦 Decodes GLB bytes into `body` as a single solid.
@@ -565,15 +605,14 @@ pub fn import_glb_to_body(body: &mut Body, data: &[u8], tolerance: f64) -> Resul
     import_triangle_mesh_to_body(body, &import_glb(data)?, tolerance)
 }
 
-/// 📦 Tessellates `solid` and encodes mesh mesh bytes via `exporter` — the mesh codec itself
+/// 📦 Tessellates `solids` and encodes mesh mesh bytes via `exporter` — the mesh codec itself
 /// (`semio_s_artifact_stdio_dwg`) is a separate artifact this kernel-layer file must not import
 /// directly; the caller (`⚙️engine/🦀️.rs`, the contract façade that legitimately bridges
 /// artifacts) supplies it as a [`MeshExporter`], the same pattern `export_glb`/`import_glb` already
 /// use for `GlbExporter`/`GlbImporter`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn export_solid_mesh(body: &Body, solid: SolidId, deflection: f64, exporter: &(impl MeshExporter + ?Sized)) -> Result<Vec<u8>, KernelError> {
-    let transfer = tessellate_solid(body, solid, deflection)?;
-    export_mesh(&triangle_mesh_from_transfer(&transfer), exporter)
+pub fn export_solid_mesh(body: &Body, solids: &[SolidId], deflection: f64, exporter: &(impl MeshExporter + ?Sized)) -> Result<Vec<u8>, KernelError> {
+    export_mesh(&solids_mesh(body, solids, deflection)?, exporter)
 }
 
 /// 📦 Decodes mesh mesh bytes into `body` as a single solid via `importer` — see [`export_solid_mesh`].
@@ -594,11 +633,7 @@ pub fn export_stl(mesh: &TriangleMesh) -> Result<Vec<u8>, KernelError> {
 /// 📦 Decodes STL bytes (auto-detects binary vs ASCII).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn import_stl(data: &[u8]) -> Result<TriangleMesh, KernelError> {
-    if is_ascii_stl(data) {
-        read_ascii_stl(data)
-    } else {
-        mesh_from_stl(data).map(|data| mesh_from_mesh_data(&data)).map_err(KernelError::Operation)
-    }
+    drain(TriangleRead::stl(data.to_vec())?)
 }
 
 /// 📦 Encodes OBJ text from a [`TriangleMesh`].
@@ -610,7 +645,15 @@ pub fn export_obj(mesh: &TriangleMesh) -> String {
 /// 📦 Parses OBJ text into a [`TriangleMesh`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn import_obj(text: &str) -> Result<TriangleMesh, KernelError> {
-    mesh_from_obj(text).map(|data| mesh_from_mesh_data(&data)).map_err(KernelError::Operation)
+    drain(TriangleRead::obj(text.to_string()))
+}
+
+fn drain(mut read: TriangleRead) -> Result<TriangleMesh, KernelError> {
+    loop {
+        if let Some(mesh) = read.step(usize::MAX)? {
+            return Ok(mesh);
+        }
+    }
 }
 
 /// 📦 Encodes GLB from a [`TriangleMesh`] using [`GlbExporter`].
@@ -688,10 +731,15 @@ pub fn import_mesh(data: &[u8], importer: &(impl MeshImporter + ?Sized)) -> Resu
 /// 📦 Imports a triangle soup as a single solid shell (one planar face per triangle).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn import_triangle_mesh_to_body(body: &mut Body, mesh: &TriangleMesh, tolerance: f64) -> Result<EntityRef, KernelError> {
+    import_triangle_mesh_welded(body, mesh, tolerance).map(|(entity, _)| entity)
+}
+
+/// 🧾️ [`import_triangle_mesh_to_body`] that also says what welding adjusted.
+pub fn import_triangle_mesh_welded(body: &mut Body, mesh: &TriangleMesh, tolerance: f64) -> Result<(EntityRef, WeldReport), KernelError> {
     let mut cursor = MeshImportCursor::from_triangle_mesh(mesh.clone(), tolerance)?;
     let refusal = loop {
         match cursor.step(body, 4096) {
-            Ok(MeshImportStep::Done(entity)) => return Ok(entity),
+            Ok(MeshImportStep::Done(entity)) => return Ok((entity, cursor.weld_report())),
             Ok(MeshImportStep::Working) => {}
             Ok(MeshImportStep::Cancelled) => return Err(KernelError::Operation("triangle import cancelled".into())),
             Err(error) if cursor.cancelled => break error,
@@ -750,29 +798,6 @@ fn is_ascii_stl(data: &[u8]) -> bool {
     let mut prefix = StlPrefix::default();
     for &byte in data { prefix.push(byte); if prefix.finished() { break; } }
     prefix.found()
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn read_ascii_stl(data: &[u8]) -> Result<TriangleMesh, KernelError> {
-    let text = std::str::from_utf8(data).map_err(|e| KernelError::Operation(format!("ascii stl utf-8: {e}")))?;
-    let mut mesh = TriangleMesh::default();
-    let mut current_normal = Vec3::Z;
-    let mut vertex_count = 0u32;
-    for line in text.lines() {
-        let trimmed = line.trim();
-        if let Some(rest) = trimmed.strip_prefix("facet normal") {
-            current_normal = parse_vec3_token(rest)?;
-        } else if let Some(rest) = trimmed.strip_prefix("vertex") {
-            mesh.positions.push(parse_point3_token(rest)?);
-            mesh.normals.push(current_normal);
-            mesh.indices.push(vertex_count);
-            vertex_count += 1;
-        }
-    }
-    if mesh.positions.is_empty() {
-        return Err(KernelError::Operation("ascii stl has no vertices".into()));
-    }
-    Ok(mesh)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

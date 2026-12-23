@@ -20,6 +20,10 @@
           "code": "SQLITE_IOERR_VNODE",
           "extended": 6922
         },
+        "lockFault": {
+          "code": "SQLITE_IOERR_LOCK",
+          "extended": 3850
+        },
         "unopenable": {
           "win32": {
             "code": "SQLITE_CANTOPEN",

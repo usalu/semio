@@ -1,0 +1,1091 @@
+{
+ "tolerance": 1e-07,
+ "helices": [
+  {
+   "name": "positive turn around Z",
+   "origin": [
+    1,
+    2,
+    3
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "radial": [
+    0,
+    1,
+    0
+   ],
+   "radius": 2,
+   "pitch": 3,
+   "turns": 1,
+   "spans": 18,
+   "length": 12.919507359703376,
+   "samples": [
+    [
+     0,
+     [
+      1.0,
+      4.0,
+      3.0
+     ]
+    ],
+    [
+     0.0137,
+     [
+      0.8280532520491352,
+      3.9925948699796256,
+      3.0411
+     ]
+    ],
+    [
+     0.25,
+     [
+      -1.0,
+      2.0,
+      3.75
+     ]
+    ],
+    [
+     0.5,
+     [
+      0.9999999999999998,
+      0.0,
+      4.5
+     ]
+    ],
+    [
+     0.8125,
+     [
+      2.847759065022573,
+      2.76536686473018,
+      5.4375
+     ]
+    ],
+    [
+     1,
+     [
+      1.0000000000000004,
+      4.0,
+      6.0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "negative half turn on a tilted axis",
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    3,
+    4
+   ],
+   "radial": [
+    0,
+    0.8,
+    -0.6
+   ],
+   "radius": 1,
+   "pitch": 2,
+   "turns": -0.5,
+   "spans": 8,
+   "length": 3.296908309475615,
+   "samples": [
+    [
+     0,
+     [
+      0.0,
+      0.8,
+      -0.6
+     ]
+    ],
+    [
+     0.0137,
+     [
+      0.04302653257111891,
+      0.7910391439556635,
+      -0.6104043579667476
+     ]
+    ],
+    [
+     0.25,
+     [
+      0.7071067811865475,
+      0.4156854249492381,
+      -0.6242640687119285
+     ]
+    ],
+    [
+     0.5,
+     [
+      1.0,
+      -0.29999999999999993,
+      -0.4000000000000001
+     ]
+    ],
+    [
+     0.8125,
+     [
+      0.5555702330196022,
+      -1.1526756898420363,
+      -0.15111823261847285
+     ]
+    ],
+    [
+     1,
+     [
+      1.2246467991473532e-16,
+      -1.4,
+      -0.20000000000000007
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "forty turns of a large radius with negative pitch",
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "radial": [
+    0,
+    1,
+    0
+   ],
+   "radius": 100,
+   "pitch": -0.5,
+   "turns": 40,
+   "spans": 1328,
+   "length": 25132.749186464243,
+   "samples": [
+    [
+     0,
+     [
+      0.0,
+      100.0,
+      0.0
+     ]
+    ],
+    [
+     0.0137,
+     [
+      29.70415815770347,
+      -95.4864544746643,
+      -0.274
+     ]
+    ],
+    [
+     0.25,
+     [
+      2.4492935982947065e-13,
+      100.0,
+      -5.0
+     ]
+    ],
+    [
+     0.5,
+     [
+      4.898587196589413e-13,
+      100.0,
+      -10.0
+     ]
+    ],
+    [
+     0.8125,
+     [
+      -1.8618345230859297e-12,
+      -100.0,
+      -16.25
+     ]
+    ],
+    [
+     1,
+     [
+      9.797174393178826e-13,
+      100.0,
+      -20.0
+     ]
+    ]
+   ]
+  }
+ ],
+ "faces": [
+  {
+   "name": "closed point list repeats its first point",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     0,
+     3,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "area": 6
+  },
+  {
+   "name": "tilted rectangle",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     0,
+     3,
+     4
+    ]
+   ],
+   "area": 10
+  }
+ ],
+ "approximation": {
+  "points": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    2,
+    0,
+    0
+   ],
+   [
+    3,
+    1,
+    0
+   ],
+   [
+    4,
+    0,
+    0
+   ]
+  ],
+  "degree": 3,
+  "exactControlPoints": 5,
+  "reducedControlPoints": 4
+ },
+ "refusals": [
+  {
+   "name": "interpolation through one repeated point",
+   "operator": "interpolate",
+   "inputs": {
+    "points": [
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ]
+    ],
+    "degree": 3
+   },
+   "code": "curve.spline-points"
+  },
+  {
+   "name": "line with equal ends",
+   "operator": "line",
+   "inputs": {
+    "start": [
+     1,
+     1,
+     1
+    ],
+    "end": [
+     1,
+     1,
+     1
+    ]
+   },
+   "code": "curve.line-length"
+  },
+  {
+   "name": "circle without radius",
+   "operator": "circle",
+   "inputs": {
+    "radius": 0
+   },
+   "code": "curve.size-not-positive"
+  },
+  {
+   "name": "circle of negative radius",
+   "operator": "circle",
+   "inputs": {
+    "radius": -1
+   },
+   "code": "curve.size-not-positive"
+  },
+  {
+   "name": "ellipse without minor axis",
+   "operator": "ellipse",
+   "inputs": {
+    "semiMajor": 3,
+    "semiMinor": 0
+   },
+   "code": "curve.size-not-positive"
+  },
+  {
+   "name": "polygon of two sides",
+   "operator": "polygon",
+   "inputs": {
+    "radius": 2,
+    "sides": 2
+   },
+   "code": "curve.polygon-sides"
+  },
+  {
+   "name": "interpolation of degree zero",
+   "operator": "interpolate",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      3,
+      1,
+      0
+     ]
+    ],
+    "degree": 0
+   },
+   "code": "curve.spline-degree"
+  },
+  {
+   "name": "approximation with as many controls as its degree",
+   "operator": "approximate",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "degree": 3,
+    "controlPoints": 3
+   },
+   "code": "curve.spline-controls"
+  },
+  {
+   "name": "approximation with more controls than points",
+   "operator": "approximate",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "degree": 3,
+    "controlPoints": 6
+   },
+   "code": "curve.spline-controls"
+  },
+  {
+   "name": "polyline of one repeated point",
+   "operator": "polyline",
+   "inputs": {
+    "points": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   "code": "curve.points-coincide"
+  },
+  {
+   "name": "helix without axis",
+   "operator": "helix",
+   "inputs": {
+    "axis": [
+     0,
+     0,
+     0
+    ],
+    "radius": 1,
+    "pitch": 1,
+    "turns": 1
+   },
+   "code": "curve.helix-axis"
+  },
+  {
+   "name": "helix without turns",
+   "operator": "helix",
+   "inputs": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius": 1,
+    "pitch": 1,
+    "turns": 0
+   },
+   "code": "curve.helix-turns"
+  },
+  {
+   "name": "helix without radius",
+   "operator": "helix",
+   "inputs": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "radius": 0,
+    "pitch": 1,
+    "turns": 1
+   },
+   "code": "curve.size-not-positive"
+  },
+  {
+   "name": "face from five points far off their plane",
+   "operator": "planarFace",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      0
+     ],
+     [
+      0,
+      2,
+      1
+     ],
+     [
+      -1,
+      1,
+      0
+     ]
+    ]
+   },
+   "code": "surface.face-not-planar"
+  },
+  {
+   "name": "face from collinear points",
+   "operator": "planarFace",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   },
+   "code": "surface.face-degenerate"
+  }
+ ],
+ "interpolations": [
+  {
+   "name": "two points at the default degree",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     4,
+     4
+    ]
+   ],
+   "degree": 3,
+   "usedDegree": 1,
+   "merged": 0,
+   "samples": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    [
+     0.5,
+     [
+      1,
+      2,
+      2
+     ]
+    ],
+    [
+     1,
+     [
+      2,
+      4,
+      4
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "three points at the default degree",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     0
+    ]
+   ],
+   "degree": 3,
+   "usedDegree": 2,
+   "merged": 0,
+   "samples": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    [
+     0.25,
+     [
+      0.5,
+      0.75,
+      0
+     ]
+    ],
+    [
+     0.5,
+     [
+      1,
+      1,
+      0
+     ]
+    ],
+    [
+     0.75,
+     [
+      1.5,
+      0.75,
+      0
+     ]
+    ],
+    [
+     1,
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a repeated neighbouring point",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     0
+    ],
+    [
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     0
+    ]
+   ],
+   "degree": 3,
+   "usedDegree": 2,
+   "merged": 1,
+   "samples": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    [
+     0.25,
+     [
+      0.5,
+      0.75,
+      0
+     ]
+    ],
+    [
+     0.5,
+     [
+      1,
+      1,
+      0
+     ]
+    ],
+    [
+     1,
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   ]
+  }
+ ],
+ "adjustments": [
+  {
+   "name": "quad typed a little off its plane",
+   "operator": "planarFace",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      5e-05
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ]
+   },
+   "codes": [
+    "surface.points-flattened"
+   ],
+   "deviation": 1.25e-05,
+   "area": 1.0
+  },
+  {
+   "name": "warped quad",
+   "operator": "planarFace",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ]
+   },
+   "codes": [
+    "surface.face-bilinear"
+   ],
+   "deviation": 0.20412414523193154,
+   "area": 1.2807892615551744
+  },
+  {
+   "name": "polyline with a doubled joint",
+   "operator": "polyline",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ]
+    ]
+   },
+   "codes": [
+    "curve.repeated-points-merged"
+   ],
+   "length": 2.0
+  },
+  {
+   "name": "closed polyline with a doubled closing corner",
+   "operator": "polyline",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1e-09
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   "codes": [
+    "curve.repeated-points-merged"
+   ],
+   "length": 4.0
+  },
+  {
+   "name": "smooth curve with a doubled joint",
+   "operator": "smooth",
+   "inputs": {
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   },
+   "codes": [
+    "curve.repeated-points-merged"
+   ],
+   "length": 2.0
+  },
+  {
+   "name": "polygon of more sides than the limit",
+   "operator": "polygon",
+   "inputs": {
+    "radius": 2,
+    "sides": 70000
+   },
+   "codes": [
+    "curve.polygon-sides-capped"
+   ],
+   "usedSides": 65536,
+   "length": 12.566370609546365
+  },
+  {
+   "name": "flat helix over two and a half turns",
+   "operator": "helix",
+   "inputs": {
+    "radius": 1,
+    "pitch": 0,
+    "turns": 2.5
+   },
+   "codes": [
+    "curve.helix-single-turn"
+   ],
+   "length": 6.283185307179586
+  },
+  {
+   "name": "flat helix clockwise over three turns",
+   "operator": "helix",
+   "inputs": {
+    "radius": 2,
+    "pitch": 0,
+    "turns": -3
+   },
+   "codes": [
+    "curve.helix-single-turn"
+   ],
+   "length": 12.566370614359172
+  }
+ ],
+ "coarseHelix": {
+  "radius": 1,
+  "pitch": 0.01,
+  "turns": 5000,
+  "spans": 65536,
+  "tolerance": 2.633341491366365e-07,
+  "samples": [
+   [
+    0,
+    [
+     -0.0,
+     1.0,
+     0.0
+    ]
+   ],
+   [
+    2.5e-05,
+    [
+     -0.7071067811865476,
+     0.7071067811865475,
+     0.00125
+    ]
+   ],
+   [
+    0.1234,
+    [
+     3.429679536700104e-13,
+     1.0,
+     6.17
+    ]
+   ],
+   [
+    0.5,
+    [
+     2.428411769784245e-13,
+     1.0,
+     25.0
+    ]
+   ],
+   [
+    1,
+    [
+     4.85682353956849e-13,
+     1.0,
+     50.0
+    ]
+   ]
+  ]
+ },
+ "unusedDirections": [
+  {
+   "name": "one row without a second direction",
+   "dirX": [
+    2,
+    0,
+    0
+   ],
+   "dirY": [
+    0,
+    0,
+    0
+   ],
+   "countX": 3,
+   "countY": 1,
+   "volume": 3
+  },
+  {
+   "name": "one column without a first direction",
+   "dirX": [
+    0,
+    0,
+    0
+   ],
+   "dirY": [
+    0,
+    2,
+    0
+   ],
+   "countX": 1,
+   "countY": 2,
+   "volume": 2
+  }
+ ]
+}

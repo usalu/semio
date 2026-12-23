@@ -562,3 +562,27 @@ fn every_headless_stop_has_a_notice() {
         assert!(notices.iter().any(|(code, _)| Some(*code) == case["notice"].as_str()), "{}", case["notice"]);
     }
 }
+
+/// 🤝️ Undo beside another person's pin keeps both replicas alike: when that pin needs the restriction the undo brings back,
+/// and when it lies elsewhere.
+#[semio_framework_async_macros::async_test]
+async fn undo_keeps_replicas_converged_beside_another_users_pin() {
+    use crate::editor::bitmap::BitmapEditorCommand as Command;
+    let manifest = || async { semio_plugin::App { definition: crate::editor::bitmap::create_bitmap_editor(), examples: Vec::new() } };
+    for (channel, second) in [("mem://wfc-bitmap-undo-merge-dependent", "0:0"), ("mem://wfc-bitmap-undo-merge-independent", "1:1")] {
+        let pair = semio_plugin::artifact_app_laws::UndoMergePair {
+            setup: vec![Command::RestrictCells { cells: vec!["0:0".into()], colors: vec![0] }],
+            first: Command::ReleaseCells { cells: vec!["0:0".into()] },
+            second: Command::PinCells { cells: vec![second.into()], color: 1 },
+        };
+        semio_plugin::artifact_app_laws::assert_undo_keeps_replicas_converged::<semio_plugin::EditorApp<crate::editor::bitmap::BitmapEditor>, _, _, _>(
+            channel,
+            manifest,
+            &pair,
+            |app| app.snapshot().expect("snapshot"),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut semio_plugin::artifact_app_laws::fixture_identity(),
+        )
+        .await;
+    }
+}

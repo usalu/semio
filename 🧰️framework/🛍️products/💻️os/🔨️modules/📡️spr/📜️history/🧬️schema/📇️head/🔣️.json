@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.spr.history-head",
+  "title": "History head position",
+  "description": "📇️ The JSON of a head state, followed by the snapshot pack it belongs to. The head record (0x46) wraps both: format u8 | edits u64 LE | transitions u64 LE | binding [32] | state hash [32] | fold version u32 LE | through u64 LE | revision [32] | position length u64 LE | this JSON | snapshot pack. The applied edits are the first `through` edits of the log without `except`, followed by `then`. Derived from the events and bound to the records it covers; a reader that finds a mismatch ignores it and rebuilds from the events. The last head of a log wins.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["except", "then", "redo", "changes", "checkpoints", "alternatives"],
+  "properties": {
+    "except": { "$ref": "#/$defs/ids" },
+    "then": { "$ref": "#/$defs/ids" },
+    "redo": { "$ref": "#/$defs/ids" },
+    "checkpoint": { "type": ["string", "null"] },
+    "alternative": { "type": ["string", "null"] },
+    "changes": { "type": "array" },
+    "checkpoints": { "type": "array" },
+    "alternatives": { "type": "array" }
+  },
+  "$defs": {
+    "ids": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -11,6 +11,7 @@ import type { RegistryCatalogInputView } from "../../../../../../🦑️repo/�
 import { findWorkspaceRoot } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { registryCatalogInputView, registryExampleCatalog } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
 import { generatePluginRegistry, parseTomlStringArray, readDescriptorJson, tomlBlocksAfterHeader, TAXONOMY, type DeployedRegistryEntryV1, type GeneratePluginRegistryOptions, type RegistryChannelDiagnosticV1 } from "../../🔎️discovery/🟦️.ts";
+import { hostedPlaygroundOwnerV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
 /** 🔢️ Every integer in a `key = [1, 2]` inline TOML array found inside `text` (used for
@@ -23,7 +24,7 @@ export function parseTomlInlineNumberArray(text: string, key: string): number[] 
   return [...body.matchAll(/\d+/g)].map((m) => Number(m[0]));
 }
 
-export function parsePlaygroundBlock(block: string, pluginId: string, cratePath: string): PlaygroundEntry | undefined {
+export function parsePlaygroundBlock(block: string, declaringPluginId: string, cratePath: string): PlaygroundEntry | undefined {
   const variant = block.match(/^variant\s*=\s*"([^"]+)"/m)?.[1];
   if (!variant) return undefined;
   const catalogDefault = declaredPlaygroundCatalogDefaultV1(block);
@@ -33,6 +34,8 @@ export function parsePlaygroundBlock(block: string, pluginId: string, cratePath:
   const compositionConfigPath = declaredPlaygroundCompositionPathV1(block);
   const distDir = block.match(/^distDir\s*=\s*"([^"]+)"/m)?.[1];
   const aliases = parseTomlStringArray(block, "aliases");
+  const hostedBy = block.match(/^hosted_by\s*=\s*"([^"]+)"/m)?.[1];
+  const { pluginId, guests } = hostedPlaygroundOwnerV1({ hosted_by: hostedBy, app }, declaringPluginId);
   const portsBlock = block.match(/^ports\s*=\s*\{([^}]*)\}/m)?.[1];
   const react = portsBlock?.match(/react\s*=\s*(\d+)/)?.[1];
   const wgpu = portsBlock?.match(/wgpu\s*=\s*(\d+)/)?.[1];
@@ -50,7 +53,7 @@ export function parsePlaygroundBlock(block: string, pluginId: string, cratePath:
   const nativeHost = parsePlaygroundNativeHostV1(block) as PlaygroundNativeHostV1 | undefined;
   const nativeLaunchPolicy=block.match(/^nativeLaunchPolicy\s*=\s*"([^"]+)"/m)?.[1];
   const mcpHost = parsePlaygroundNativeHostV1(block,"mcpHost") as PlaygroundNativeHostV1 | undefined;
-  return { variant, ...(catalogDefault === undefined ? {} : { catalogDefault }), pluginId, cratePath, app, brand, devContribution, ...(compositionConfigPath === undefined ? {} : { compositionConfigPath }), distDir, aliases, ports: { react: Number(react), wgpu: Number(wgpu) }, ...(userPorts ? { userPorts } : {}), ...(hub ? { hub } : {}), ...(dataDir ? { dataDir } : {}), ...(userDataDir ? { userDataDir } : {}), ...(localOnly ? { localOnly } : {}), ...(viewerPath ? { viewerPath } : {}), examples: [], engines, assets: [], ...(nativeHost ? {nativeHost} : {}),...(nativeLaunchPolicy?{nativeLaunchPolicy}:{}),...(mcpHost ? {mcpHost} : {}) };
+  return { variant, ...(catalogDefault === undefined ? {} : { catalogDefault }), pluginId, ...(guests === undefined ? {} : { guests }), cratePath, app, brand, devContribution, ...(compositionConfigPath === undefined ? {} : { compositionConfigPath }), distDir, aliases, ports: { react: Number(react), wgpu: Number(wgpu) }, ...(userPorts ? { userPorts } : {}), ...(hub ? { hub } : {}), ...(dataDir ? { dataDir } : {}), ...(userDataDir ? { userDataDir } : {}), ...(localOnly ? { localOnly } : {}), ...(viewerPath ? { viewerPath } : {}), examples: [], engines, assets: [], ...(nativeHost ? {nativeHost} : {}),...(nativeLaunchPolicy?{nativeLaunchPolicy}:{}),...(mcpHost ? {mcpHost} : {}) };
 }
 
 /** 🗂️ Parses every `[[package.metadata.semio.assets]]` row for one crate manifest. */

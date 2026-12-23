@@ -1,0 +1,131 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+index 7157265..bfce9d2 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -9497,11 +9497,16 @@ dependencies = [
+ name = "semio-s-artifact-raster-raster"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-artifact-reference",
+  "semio-framework-async-macros",
+  "semio-framework-dsl",
++ "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-schema",
+  "semio-framework-value",
++ "semio-framework-value-native-decoding-loan",
++ "semio-framework-value-native-owned",
++ "semio-framework-value-testing-admission",
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-raster-raster-descriptor",
+@@ -10522,7 +10527,6 @@ dependencies = [
+  "semio-os-kernel",
+  "semio-os-store-test-support",
+  "semio-plugin",
+- "semio-s-artifact-raster-raster",
+  "semio-s-artifact-raster-raster-diff",
+  "semio-s-artifact-raster-raster-examples",
+  "semio-s-artifact-raster-raster-host",
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+index 3167602..49aece1 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+@@ -36,7 +36,6 @@ semio-ui-locale = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+ semio-framework-value-testing-admission = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+-semio-s-artifact-raster-raster = { workspace = true }
+ semio-s-artifact-raster-raster-diff = { workspace = true }
+ semio-s-artifact-raster-raster-examples = { workspace = true }
+ semio-s-artifact-raster-raster-host = { workspace = true }
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/🦀️.rs
+index 2bbb08c..5ab3271 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/🦀️.rs
+@@ -7,8 +7,6 @@ extern crate semio_os_kernel as store;
+ 
+ #[path = "../../💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
+ mod io_binary_snapshot_tests;
+-#[path = "../../🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
+-mod io_sqlite_snapshot_tests;
+ #[path = "../../💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"]
+ mod binary_tests;
+ #[path = "../../📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+index c1c580b..00709de 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -9,20 +9,20 @@ use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
+ use semio_s_artifact_raster_raster_model::io::sqlite::snapshot::*;
+ fn provider()->store::os_store::serialization::ArtifactSqliteSnapshotCodec{<RasterSnapshot as ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot>::sqlite_snapshot_codec().expect("Raster must declare its complete owned semantic SQLite capability")}
+ #[semio_framework_async_macros::async_test]
+-async fn sqlite_snapshot_raster_actual_declaration_capability(){semio_plugin::PluginBuilder::<_, semio_plugin::app::NoPluginApp>::new("raster").label(semio_plugin::LocalizedLabel::native("Raster owned SQLite", "Eigenes Raster-SQLite")).version("0.0.1").package_id("semio:raster").artifact(semio_s_artifact_raster_raster::declaration(&[]).unwrap()).try_build().unwrap();let codec=store::os_store::codec_registry::document_codec(RASTER_DOCUMENT_SCHEMA).await.unwrap().unwrap();let p=codec.snapshot_sqlite.expect("actual Raster declaration must publish semantic SQLite");assert_eq!(p.snapshot_type,Some(std::any::TypeId::of::<RasterSnapshot>()));
++async fn sqlite_snapshot_raster_actual_declaration_capability(){semio_plugin::PluginBuilder::<_, semio_plugin::app::NoPluginApp>::new("raster").label(semio_plugin::LocalizedLabel::native("Raster owned SQLite", "Eigenes Raster-SQLite")).version("0.0.1").package_id("semio:raster").artifact(crate::declaration(&[]).unwrap()).try_build().unwrap();let codec=store::os_store::codec_registry::document_codec(RASTER_DOCUMENT_SCHEMA).await.unwrap().unwrap();let p=codec.snapshot_sqlite.expect("actual Raster declaration must publish semantic SQLite");assert_eq!(p.snapshot_type,Some(std::any::TypeId::of::<RasterSnapshot>()));
+  use store::io::io_mechanism::io_route;use original_owners::io_run;
+  let dialect=dialect();let sqlite=semio_framework_artifact_reference::ArtifactDialect::from(store::io_schema::SQLITE_SNAPSHOT);
+  let into=io_route(&dialect,&sqlite,1).await.unwrap().value;let from=io_route(&sqlite,&dialect,1).await.unwrap().value;
+  let owner=neutral();for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let input=payload(owner.0.as_ref().unwrap(),encoding);let exported=io_run(&into,input.clone(), store::sqlite_snapshot::SqliteDatabaseLimits::default(), &mut |_| true).await.unwrap().value;let store::io_schema::IoPayload::Binary(bytes)=&exported else{panic!("SQLite file carrier")};assert_eq!(&bytes[..16],b"SQLite format 3\0");assert_eq!(io_run(&from,exported, store::sqlite_snapshot::SqliteDatabaseLimits::default(), &mut |_| true).await.unwrap().value,input);}
+ }
+ #[test]
+-fn sqlite_snapshot_raster_both_native_encodings_and_literal_child_identity(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let child=&fixture["child"];let target=&child["target"];let dialect=&target["dialect"];s.assets.insert(String::new(),store::os_store::artifact_child::ArtifactChild::new(child["childId"].as_str().unwrap().into(),semio_framework_artifact_reference::ArtifactRef{artifact_id:target["artifactId"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:dialect["artifactKind"].as_str().unwrap().into(),standard:dialect["standard"].as_str().unwrap().into(),subset:dialect["subset"].as_str().unwrap().into()}})).map_err(|e|e.reason).unwrap();let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let result=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default()));retire_raster_snapshot(s);let database=result.unwrap().value;assert_eq!(database.table("raster_asset").unwrap().rows.len(),1);let result=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match result{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(restored.assets.iter().next().unwrap().1.target.artifact_id,"\0");retire_raster_snapshot(restored);}}
++fn sqlite_snapshot_raster_both_native_encodings_and_literal_child_identity(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let child=&fixture["child"];let target=&child["target"];let dialect=&target["dialect"];s.assets.insert(String::new(),store::os_store::artifact_child::ArtifactChild::new(child["childId"].as_str().unwrap().into(),semio_framework_artifact_reference::ArtifactRef{artifact_id:target["artifactId"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:dialect["artifactKind"].as_str().unwrap().into(),standard:dialect["standard"].as_str().unwrap().into(),subset:dialect["subset"].as_str().unwrap().into()}})).map_err(|e|e.reason).unwrap();let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let result=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default()));retire_raster_snapshot(s);let database=result.unwrap().value;assert_eq!(database.table("raster_asset").unwrap().rows.len(),1);let result=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match result{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(restored.assets.iter().next().unwrap().1.target.artifact_id,"\0");retire_raster_snapshot(restored);}}
+ /// 🧱️ A condition of the tile switch: a tile document must not lose its images in SQLite.
+ #[test]
+-fn sqlite_snapshot_raster_keeps_a_tile_root(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};let reference=::semio_os_kernel::ImageReference{root:[7;32],width:3,height:2};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let named=semio_s_artifact_raster_raster_model::asset_from_pixels("image-a",1,1,vec![0;4]);assert!(s.assets.insert("image-a".into(),semio_s_artifact_raster_raster_model::asset_from_tiles(named.child_id.clone(),named.target.clone(),reference)).is_ok());let unsettled=semio_s_artifact_raster_raster_model::asset_edit(s.assets.get("image-a").unwrap(),semio_s_artifact_raster_raster_model::Intent::operation(semio_s_artifact_raster_raster_model::PixelOperation::Invert),None).unwrap();assert!(s.assets.insert("image-b".into(),unsettled.clone()).is_ok());let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let database=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;retire_raster_snapshot(s);let restored=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match restored{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(semio_s_artifact_raster_raster_model::snapshot_image_references(&restored),vec![reference]);assert_eq!(semio_s_artifact_raster_raster_model::asset_value(restored.assets.get("image-b").unwrap()),semio_s_artifact_raster_raster_model::asset_value(&unsettled));retire_raster_snapshot(restored);}}
++fn sqlite_snapshot_raster_keeps_a_tile_root(){let p=provider();let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};let reference=::semio_os_kernel::ImageReference{root:[7;32],width:3,height:2};for encoding in [store::sqlite_snapshot::SnapshotEncoding::Binary,store::sqlite_snapshot::SnapshotEncoding::Text]{let mut s=RasterSnapshot::default();s.schema=fixture["schema"].as_str().unwrap().into();s.id=fixture["id"].as_str().unwrap().into();s.title=Some(String::new());let named=semio_s_artifact_raster_raster_model::asset_from_pixels("image-a",1,1,vec![0;4]);assert!(s.assets.insert("image-a".into(),semio_s_artifact_raster_raster_model::asset_from_tiles(named.child_id.clone(),named.target.clone(),reference)).is_ok());let unsettled=semio_s_artifact_raster_raster_model::asset_edit(s.assets.get("image-a").unwrap(),semio_s_artifact_raster_raster_model::Intent::operation(semio_s_artifact_raster_raster_model::PixelOperation::Invert),None).unwrap();assert!(s.assets.insert("image-b".into(),unsettled.clone()).is_ok());let payload=match encoding{store::sqlite_snapshot::SnapshotEncoding::Binary=>store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s)),store::sqlite_snapshot::SnapshotEncoding::Text=>store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&s))};let database=original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;retire_raster_snapshot(s);let restored=original_owners::import_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,database,encoding,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).unwrap().value;let restored:RasterSnapshot=match restored{store::io::IoPayload::Binary(bytes)=>pack::snapshot::ArtifactPack::decode_pack(&bytes).unwrap(),store::io::IoPayload::Text(text)=>pack::snapshot::ArtifactDsl::parse_dsl(&text).unwrap()};assert_eq!(semio_s_artifact_raster_raster_model::snapshot_image_references(&restored),vec![reference]);assert_eq!(semio_s_artifact_raster_raster_model::asset_value(restored.assets.get("image-b").unwrap()),semio_s_artifact_raster_raster_model::asset_value(&unsettled));retire_raster_snapshot(restored);}}
+ #[test]
+ fn sqlite_snapshot_raster_controlled_owner_refusals(){let p=provider();let s=RasterSnapshot::default();let payload=store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&s));retire_raster_snapshot(s);let d=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.raster.raster".into(),standard:"1".into(),subset:"*".into()};assert!(original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&d,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|false,Default::default())).is_err());let foreign=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.draw.drawing".into(),..d};assert!(original_owners::export_sqlite(&p,RASTER_DOCUMENT_SCHEMA,&foreign,&payload,&mut store::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_|true,Default::default())).is_err());}
+-fn fixture()->serde_json::Value{serde_json::from_str(runtime_fixture_text("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
++fn fixture()->serde_json::Value{serde_json::from_str(runtime_fixture_text("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
+ fn transform(v:&serde_json::Value)->RasterTransform{RasterTransform{x:v["x"].as_f64().unwrap(),y:v["y"].as_f64().unwrap(),a:v["a"].as_f64().unwrap(),b:v["b"].as_f64().unwrap(),c:v["c"].as_f64().unwrap(),d:v["d"].as_f64().unwrap()}}
+ fn intrinsic(v:&serde_json::Value)->semio_framework_value::DslValue{match v["kind"].as_str().unwrap(){"null"=>semio_framework_value::DslValue::Null,"boolean"=>semio_framework_value::DslValue::Bool(v["value"].as_bool().unwrap()),"signed"=>semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(v["value"].as_str().unwrap().parse().unwrap())),"unsigned"=>semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(v["value"].as_str().unwrap().parse().unwrap())),"float"=>semio_framework_value::DslValue::Number(semio_framework_value::Number::Float(f64::from_bits(u64::from_str_radix(v["value"].as_str().unwrap(),16).unwrap()))),"text"=>semio_framework_value::DslValue::String(v["value"].as_str().unwrap().into()),"bytes"=>semio_framework_value::DslValue::Bytes(v["value"].as_array().unwrap().iter().map(|v|u8::try_from(v.as_u64().unwrap()).unwrap()).collect()),"array"=>semio_framework_value::DslValue::Array(v["items"].as_array().unwrap().iter().map(intrinsic).collect()),"object"=>semio_framework_value::DslValue::Object(v["members"].as_array().unwrap().iter().map(|v|(v["name"].as_str().unwrap().into(),intrinsic(&v["value"]))).collect()),_=>panic!("neutral intrinsic variant")}}
+ struct Owner(Option<RasterSnapshot>);
+@@ -62,7 +62,7 @@ fn sqlite_snapshot_raster_cold_retirement_releases_atomic_large_strings(){
+ fn raster_independent_sqlite_oracle(bytes:&[u8],mode:&str,encoding:&str)->Vec<u8>{
+  use std::io::Write;
+  use std::process::{Command,Stdio};
+- let directory=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent");
++ let directory=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent");
+  let script=r#"
+ import{Database}from'bun:sqlite';import{deepStrictEqual,ok}from'node:assert';import Ajv from'ajv';
+ const expected=await Bun.file(process.argv[1]).json(),schema=await Bun.file(process.argv[2]).json(),mode=process.argv[3],encoding=process.argv[4];
+@@ -119,7 +119,7 @@ async fn sqlite_snapshot_raster_independent_all_domains_and_leaf_edits(){
+  let edited_file=raster_independent_sqlite_oracle(&file,"edit","none");let edited_database=import_sqlite_database(&edited_file,Default::default(),&mut |_|true).unwrap();
+  let restored=Owner(Some(original_owners::with_sqlite_recipient(Default::default(),&mut |_|true,|sqlite_control|RasterSnapshot::from_sqlite_database(&edited_database, sqlite_control)).unwrap()));assert_eq!(restored.0.as_ref().unwrap(),expected_snapshot);
+  let reprojection=original_owners::with_sqlite_recipient(Default::default(),&mut |_|true,|sqlite_control|expected_snapshot.to_sqlite_database(sqlite_control)).unwrap();raster_independent_sqlite_oracle(&export_sqlite_database(&reprojection,Default::default(),&mut |_|true).unwrap(),"edited","none");
+- semio_plugin::PluginBuilder::<_, semio_plugin::app::NoPluginApp>::new("raster").label(semio_plugin::LocalizedLabel::native("Raster independent semantic SQLite", "Unabhängiges semantisches Raster-SQLite")).version("0.0.1").package_id("semio:raster").artifact(semio_s_artifact_raster_raster::declaration(&[]).unwrap()).try_build().unwrap();
++ semio_plugin::PluginBuilder::<_, semio_plugin::app::NoPluginApp>::new("raster").label(semio_plugin::LocalizedLabel::native("Raster independent semantic SQLite", "Unabhängiges semantisches Raster-SQLite")).version("0.0.1").package_id("semio:raster").artifact(crate::declaration(&[]).unwrap()).try_build().unwrap();
+  let dialect=dialect();let sqlite=semio_framework_artifact_reference::ArtifactDialect::from(store::io_schema::SQLITE_SNAPSHOT);
+  let into=io_route(&dialect,&sqlite,1).await.unwrap().value;let from=io_route(&sqlite,&dialect,1).await.unwrap().value;
+  for route in [&into,&from]{assert_eq!(route.hops.len(),1);assert_eq!(route.fidelity,store::io_schema::IoFidelity::Exact);}
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/Cargo.toml
+index 8d8e594..323b2ce 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/Cargo.toml
+@@ -32,6 +32,11 @@ semio-s-artifact-raster-raster-model = { workspace = true }
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+ 
+ [dev-dependencies]
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-value-native-owned = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-value-native-decoding-loan = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
++semio-framework-value-testing-admission = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+ semio-framework-async-macros = { workspace = true }
+ semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
+ semio-framework-pack-json = { workspace = true }
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🦀️.rs
+index 0f509bf..24c073c 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🦀️.rs
+@@ -13,6 +13,9 @@ mod app_raster_demo_session_tests;
+ #[cfg(test)]
+ #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
+ mod art_raster_demo_tests;
++#[cfg(test)]
++#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
++mod io_sqlite_snapshot_tests;
+ extern crate semio_framework_schema as schema;
+ 
+ //#region 🧩️Composition

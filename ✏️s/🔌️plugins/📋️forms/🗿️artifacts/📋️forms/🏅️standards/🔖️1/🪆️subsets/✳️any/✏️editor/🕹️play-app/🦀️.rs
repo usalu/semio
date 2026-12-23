@@ -1,6 +1,7 @@
 //! 🕹️ Forms play app: the `FormsPlayApp` editor and its `ArtifactEditor` implementation.
 
 use super::*;
+use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::TableExport;
 use semio_framework_2d_compute::EngineHandles;
 use semio_framework_value::{RetirementDemand, ValueError, retained_clone::{RetainedCloneBirthDemand, RetainedCloneGrant, RetainedCloneProgress}};
 use store::os_store::{ColdMutationApplyFactory, document_store_owners::{
@@ -18,6 +19,11 @@ const FORMS_DOCUMENT_PREPARATION_CHILDREN: RetainedCloneBirthDemand = RetainedCl
 pub struct FormsPlayApp;
 
 impl ArtifactEditor for FormsPlayApp {
+    /// 📏️ A table file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importTableFile" { crate::editor::forms::commands::import_table_request::FORMS_TABLE_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
     type Snapshot = FormsSnapshot;
     type Members = semio_s_artifact_stdio_semio::SemioMembers;
     type Mutation = FormMutation;
@@ -119,7 +125,8 @@ impl ArtifactEditor for FormsPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(FormsBoundedCommandJobFactory::new(&controller))?;
-        registry.register(FormsPagedValueCommandJobFactory::new(&controller))
+        registry.register(FormsPagedValueCommandJobFactory::new(&controller))?;
+        registry.register(FormsTableImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
@@ -131,7 +138,12 @@ impl ArtifactEditor for FormsPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "the forms command does not match its exact registered tool").into());
         }
         let tool_id = original.command.command_id();
-        let maximum_work_items = if tool_id == "exportResponses" { crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&original.snapshot.responses) } else { 1 };
+        let maximum_work_items = match &*original.command {
+            FormsCommand::ExportResponses(_) => crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&original.snapshot.responses),
+            FormsCommand::ExportTable(_) => TableExport::work_items(&original.snapshot),
+            FormsCommand::ImportTableFile(_) => FORMS_TABLE_IMPORT_STEPS,
+            _ => 1,
+        };
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, FormsCommand::command_id, forms_tool_raw_bytes(tool_id), maximum_work_items, false, |request| FormsWindowCommandWork::new(tool_id))
     }
 

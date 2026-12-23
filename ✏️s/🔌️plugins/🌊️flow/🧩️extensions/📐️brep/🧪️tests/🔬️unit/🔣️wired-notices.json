@@ -1,0 +1,456 @@
+{
+  "cases": [
+    {
+      "operator": "brep.eval.curvePoint",
+      "inputs": {
+        "curve": {
+          "line": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ]
+        },
+        "parameter": 1000
+      },
+      "code": "evaluation.parameter-clamped"
+    },
+    {
+      "operator": "brep.eval.curveTangent",
+      "inputs": {
+        "curve": {
+          "line": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ]
+        },
+        "parameter": 1000
+      },
+      "code": "evaluation.parameter-clamped"
+    },
+    {
+      "operator": "brep.eval.curveCurvature",
+      "inputs": {
+        "curve": {
+          "line": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ]
+        },
+        "parameter": 1000
+      },
+      "code": "evaluation.parameter-clamped"
+    },
+    {
+      "operator": "brep.eval.surfPoint",
+      "inputs": {
+        "surface": {
+          "grid": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "u": 5,
+        "v": 5
+      },
+      "code": "evaluation.surface-parameters-clamped"
+    },
+    {
+      "operator": "brep.eval.surfNormal",
+      "inputs": {
+        "surface": {
+          "grid": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "u": 5,
+        "v": 5
+      },
+      "code": "evaluation.surface-parameters-clamped"
+    },
+    {
+      "operator": "brep.intersect.split",
+      "inputs": {
+        "solid": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "planeOrigin": {
+          "point": [
+            0,
+            0,
+            50
+          ]
+        },
+        "planeNormal": {
+          "vector": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "code": "split.plane-beside-solid"
+    },
+    {
+      "operator": "brep.intersect.section",
+      "inputs": {
+        "solid": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "planeOrigin": {
+          "point": [
+            0,
+            0,
+            50
+          ]
+        },
+        "planeNormal": {
+          "vector": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "code": "split.plane-beside-solid"
+    },
+    {
+      "operator": "brep.curve.polyline",
+      "inputs": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ]
+        ]
+      },
+      "code": "curve.repeated-points-merged"
+    },
+    {
+      "operator": "brep.curve.interpolate",
+      "inputs": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        "degree": 2
+      },
+      "code": "curve.repeated-points-merged"
+    },
+    {
+      "operator": "brep.curve.helix",
+      "inputs": {
+        "origin": {
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "axis": {
+          "vector": [
+            0,
+            0,
+            1
+          ]
+        },
+        "radius": 1,
+        "pitch": 0,
+        "turns": 3
+      },
+      "code": "curve.helix-single-turn"
+    },
+    {
+      "operator": "brep.surf.planarFace",
+      "inputs": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            5e-05
+          ]
+        ]
+      },
+      "code": "surface.points-flattened"
+    },
+    {
+      "operator": "brep.solid.fillet",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "radius": 10
+      },
+      "code": "blend.amount-clamped"
+    },
+    {
+      "operator": "brep.solid.chamfer",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "distance": 10
+      },
+      "code": "blend.amount-clamped"
+    },
+    {
+      "operator": "brep.solid.chamferAsymmetric",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "d1": 10,
+        "d2": 5
+      },
+      "code": "blend.amount-clamped"
+    },
+    {
+      "operator": "brep.solid.filletEdges",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "edges": {
+          "edgeOf": {
+            "box": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "radius": 10
+      },
+      "code": "blend.amount-clamped"
+    },
+    {
+      "operator": "brep.solid.chamferEdges",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "edges": {
+          "edgeOf": {
+            "box": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "distance": 10
+      },
+      "code": "blend.amount-clamped"
+    },
+    {
+      "operator": "brep.io.importStep",
+      "inputs": {
+        "data": {
+          "file": "two-boxes"
+        }
+      },
+      "code": "step.import.solids-combined"
+    },
+    {
+      "operator": "brep.solid.offsetSolid",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "distance": 0
+      },
+      "code": "offset.amount-zero"
+    },
+    {
+      "operator": "brep.solid.shell",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "thickness": 0
+      },
+      "code": "offset.amount-zero"
+    },
+    {
+      "operator": "brep.solid.draft",
+      "inputs": {
+        "geometry": {
+          "box": [
+            1,
+            1,
+            1
+          ]
+        },
+        "faces": {
+          "faceOf": {
+            "box": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "pullDirection": {
+          "vector": [
+            0,
+            0,
+            1
+          ]
+        },
+        "neutralPoint": {
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "angle": 0
+      },
+      "code": "offset.amount-zero"
+    }
+  ]
+}

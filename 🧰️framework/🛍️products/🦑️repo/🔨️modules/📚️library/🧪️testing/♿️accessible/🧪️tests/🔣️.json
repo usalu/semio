@@ -1,5 +1,5 @@
 {
-  "description": "♿️ Language-neutral vectors of locating by role and accessible name: an HTML snippet, queries (role, stable schema id, name, exact, within) and the `data-v` ids each query must return in document order. English and German names alike; no selector appears in any query. A case with `oracle: false` names why the third-party library cannot judge it.",
+  "description": "♿️ Language-neutral vectors of locating by role and accessible name: an HTML snippet, queries (role, stable schema id, row key, name, exact, within) and the `data-v` ids each query must return in document order. English and German names alike; no selector appears in any query. A case with `oracle: false` names why the third-party library cannot judge it.",
   "cases": [
     {
       "name": "button names from content, aria-label wins",
@@ -334,6 +334,67 @@
           "role": "textbox",
           "id": "forms-try.name.input",
           "ids": []
+        }
+      ]
+    },
+    {
+      "name": "a row key finds its row whole and by key alone, whatever it is named",
+      "html": "<div role='tree' aria-label='Katalog'><div role='treeitem' data-v='a' data-ui-node-key='catalogue.brep/Primitives 3D'>Primitive 3D</div><div role='treeitem' data-v='b' data-ui-node-key='catalogue.neuron.brep.prim3d.box'>Quader</div><div role='treeitem' data-v='c' data-ui-node-key='catalogue.neuron.brep.prim3d.box.open'>Quader</div><div role='treeitem' data-v='d' id='n:size'>Size</div></div>",
+      "queries": [
+        {
+          "role": "treeitem",
+          "rowKey": "catalogue.neuron.brep.prim3d.box",
+          "ids": [
+            "b"
+          ]
+        },
+        {
+          "role": "treeitem",
+          "rowKey": "catalogue.brep/Primitives 3D",
+          "ids": [
+            "a"
+          ]
+        },
+        {
+          "role": "treeitem",
+          "rowKey": "catalogue.neuron.brep.prim3d.box",
+          "name": "Quader",
+          "ids": [
+            "b"
+          ]
+        },
+        {
+          "role": "treeitem",
+          "rowKey": "catalogue.neuron.brep.prim3d.box",
+          "name": "Box",
+          "ids": []
+        },
+        {
+          "role": "treeitem",
+          "rowKey": "n:size",
+          "ids": []
+        },
+        {
+          "role": "treeitem",
+          "rowKey": "prim3d.box",
+          "ids": []
+        }
+      ]
+    },
+    {
+      "name": "a label inside a row is found within the row key",
+      "html": "<div role='tree' aria-label='Katalog'><div role='treeitem' data-ui-node-key='catalogue.box'><button data-v='a'>Quader</button></div><div role='treeitem' data-ui-node-key='catalogue.box.open'><button data-v='b'>Quader</button></div></div>",
+      "queries": [
+        {
+          "role": "button",
+          "name": "Quader",
+          "within": {
+            "role": "treeitem",
+            "rowKey": "catalogue.box"
+          },
+          "ids": [
+            "a"
+          ]
         }
       ]
     }

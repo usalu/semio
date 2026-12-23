@@ -44,6 +44,32 @@ fn read_boot_epoch() -> Option<u64> {
     Some(boot.saturating_add(500)/1000*1000)
 }
 
+#[cfg(target_os="linux")]
+fn read_boot_session() -> Option<String> { fs::read_to_string("/proc/sys/kernel/random/boot_id").ok() }
+
+#[cfg(target_os="macos")]
+fn read_boot_session() -> Option<String> {
+    use std::ffi::{c_char,c_void};
+    unsafe extern "C" {
+        fn sysctlbyname(name:*const c_char,old:*mut c_void,size:*mut usize,new:*const c_void,length:usize)->i32;
+    }
+    let mut value=[0u8;64];
+    let mut size=value.len();
+    let rc=unsafe { sysctlbyname(c"kern.bootsessionuuid".as_ptr(),value.as_mut_ptr().cast(),&mut size,std::ptr::null(),0) };
+    if rc!=0 || size==0 || size>value.len() { return None; }
+    String::from_utf8(value[..size-1].to_vec()).ok()
+}
+
+#[cfg(not(any(target_os="linux",target_os="macos")))]
+fn read_boot_session() -> Option<String> { None }
+
+/// 🆔️ The identity of the running boot session, `None` where none is readable (Windows): equal between the processes of one boot, different after every reboot, unmoved by the wall clock.
+/// @see ./🧬️schema/🔣️.json `BootSession`
+pub fn boot_session() -> Option<String> {
+    let value=read_boot_session()?.trim().to_ascii_lowercase();
+    (value.len()==36 && value.bytes().enumerate().all(|(index,byte)| if matches!(index,8|13|18|23) { byte==b'-' } else { byte.is_ascii_hexdigit() })).then_some(value)
+}
+
 /// 🥾 Returns this boot’s epoch anchor, retaining only successful kernel observations.
 pub fn boot_epoch() -> Option<u64> {
     static BOOT: OnceLock<u64> = OnceLock::new();

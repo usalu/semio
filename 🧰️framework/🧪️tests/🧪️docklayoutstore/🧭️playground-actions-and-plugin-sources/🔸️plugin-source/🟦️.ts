@@ -102,16 +102,18 @@ export function registerPluginSourceTests({ describe, it, createDevPluginSource,
     });
 
     it("normalizes extension snapshots and installs into plugin availability events", () => {
-      expect(extensionSourceEventToPluginSourceEvent({ kind: "snapshot", extensions: [{ extensionId: "gamma-extension", installedAt: 1785789943669 }] })).toEqual({
+      const moduleUrl = "/installed/gamma.js";
+      expect(extensionSourceEventToPluginSourceEvent({ kind: "snapshot", extensions: [{ extensionId: "gamma-extension", installedAt: 1785789943669, moduleUrl }] })).toEqual({
         kind: "snapshot",
-        plugins: [{ pluginId: "gamma-extension", rebuiltAt: 1785789943669 }],
+        plugins: [{ pluginId: "gamma-extension", rebuiltAt: 1785789943669, moduleUrl }],
       });
-      expect(extensionSourceEventToPluginSourceEvent({ kind: "installed", extensionId: "gamma-extension", installedAt: 1785789943670 })).toEqual({
+      expect(extensionSourceEventToPluginSourceEvent({ kind: "installed", extensionId: "gamma-extension", installedAt: 1785789943670, moduleUrl })).toEqual({
         kind: "built",
         pluginId: "gamma-extension",
         rebuiltAt: 1785789943670,
+        moduleUrl,
       });
-      expect(extensionSourceEventToPluginSourceEvent({ kind: "uninstalled", extensionId: "gamma-extension" })).toBeUndefined();
+      expect(extensionSourceEventToPluginSourceEvent({ kind: "uninstalled", extensionId: "gamma-extension" })).toEqual({ kind: "removed", pluginId: "gamma-extension" });
     });
 
     it("multiplexPluginSources() merges list() and acquires from the first child that serves the module", async () => {

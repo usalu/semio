@@ -21,7 +21,7 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
     use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
     use crate::{DagMutation, DagSnapshot, DAG_DIALECT, DAG_DOCUMENT_SCHEMA};
-    use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
+    use semio_os_kernel::io::io_mechanism::{deserializer_entry, deserializer_entry_composed, serializer_entry, IoEntry};
     use semio_plugin::app::declarations::{IoDeclaration, LanguagePair, NativeCodecs};
     use std::sync::OnceLock;
 
@@ -34,6 +34,8 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<DagSnapshot, import::json::v_rfc8259::any::JsonIntoDag>(DAG_DIALECT),
                     serializer_entry::<DagSnapshot, export::txt::v_utf_8::any::DagIntoTxt>(DAG_DIALECT),
                     deserializer_entry::<DagSnapshot, import::txt::v_utf_8::any::TxtIntoDag>(DAG_DIALECT),
+                    serializer_entry::<DagSnapshot, export::semio::v1::graph::DagIntoGraph>(DAG_DIALECT),
+                    deserializer_entry_composed::<DagSnapshot, import::semio::v1::graph::GraphIntoDag>(),
                 ]
             })
             .as_slice()

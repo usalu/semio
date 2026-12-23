@@ -21,6 +21,10 @@ fn flow_graph_node_status_is_localized() {
         assert_eq!(description(Some(&status), english).as_deref(), Some(en), "{tag}");
         assert_eq!(description(Some(&status), german).as_deref(), Some(de), "{tag}");
     }
+    let failure: serde_json::Value = serde_json::from_str(include_str!("../../../../../../📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🧯️evaluation-failure.json")).unwrap();
+    let failed = serde_json::json!({"height":{"status":"error","message":failure["message"]}}).to_string();
+    assert_eq!(description(Some(&failed), english).as_deref(), failure["en"]["graph"].as_str());
+    assert_eq!(description(Some(&failed), german).as_deref(), failure["de"]["graph"].as_str());
     let unknown = r#"{"height":{"status":"unknown"}}"#.to_string();
     assert_eq!(description(Some(&unknown), english), None);
     assert_eq!(description(None, english), None);

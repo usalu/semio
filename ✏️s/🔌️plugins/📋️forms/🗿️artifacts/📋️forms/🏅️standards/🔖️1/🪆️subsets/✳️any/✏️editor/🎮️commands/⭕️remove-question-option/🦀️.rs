@@ -1,6 +1,7 @@
 //! 🔘️ 🔘️ Forms play app commands command — `remove-question-option`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::mutations::update_block_operations;
 use crate::{op::FormMutation, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -22,8 +23,10 @@ pub struct RemoveQuestionOption {
 }
 
 pub fn handle(payload: &RemoveQuestionOption, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
+    let location = crate::schema::locate_question(doc.snapshot, &payload.question_id).ok_or_else(|| forms_fault("forms.choice.missing-question"))?;
+    if !location.question.options.iter().flatten().any(|option| option.value == payload.option_value) { return Err(forms_fault("forms.choice.missing-option")); }
     match remove_question_option(doc.snapshot, &payload.question_id, &payload.option_value) {
         Some(operations) => Ok(Emit::mutations(operations)),
-        None => Ok(Emit::default()),
+        None => Err(forms_fault("forms.choice.missing-question")),
     }
 }

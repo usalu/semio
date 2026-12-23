@@ -1,0 +1,490 @@
+{
+ "viewport": [
+  800,
+  600
+ ],
+ "layers": [
+  {
+   "id": "zones",
+   "geometry": "area",
+   "granularity": "zone",
+   "hitRadiusPx": 8,
+   "lineWidth": 2,
+   "pointRadius": 6,
+   "pointStroke": 1,
+   "labelOffsetPx": 6,
+   "fill": "positionFill",
+   "stroke": "positionStroke",
+   "styleFills": []
+  },
+  {
+   "id": "paths",
+   "geometry": "line",
+   "granularity": "path",
+   "hitRadiusPx": 8,
+   "lineWidth": 2,
+   "pointRadius": 6,
+   "pointStroke": 1,
+   "labelOffsetPx": 6,
+   "fill": "positionFill",
+   "stroke": "positionStroke",
+   "styleFills": []
+  },
+  {
+   "id": "pins",
+   "geometry": "point",
+   "granularity": "pin",
+   "hitRadiusPx": 14,
+   "lineWidth": 2,
+   "pointRadius": 6,
+   "pointStroke": 1,
+   "labelOffsetPx": 6,
+   "fill": "positionFill",
+   "stroke": "positionStroke",
+   "styleFills": []
+  }
+ ],
+ "features": {
+  "zones": [
+   {
+    "id": "z-a",
+    "points": [
+     [
+      400,
+      100
+     ],
+     [
+      500,
+      100
+     ],
+     [
+      500,
+      200
+     ],
+     [
+      400,
+      200
+     ]
+    ]
+   },
+   {
+    "id": "z-b",
+    "points": [
+     [
+      400,
+      100
+     ],
+     [
+      500,
+      100
+     ],
+     [
+      500,
+      200
+     ],
+     [
+      400,
+      200
+     ]
+    ]
+   },
+   {
+    "id": "z-big",
+    "points": [
+     [
+      100,
+      100
+     ],
+     [
+      300,
+      100
+     ],
+     [
+      300,
+      300
+     ],
+     [
+      100,
+      300
+     ]
+    ]
+   }
+  ],
+  "paths": [
+   {
+    "id": "p-h",
+    "points": [
+     [
+      100,
+      400
+     ],
+     [
+      300,
+      400
+     ]
+    ]
+   },
+   {
+    "id": "p-v",
+    "points": [
+     [
+      200,
+      350
+     ],
+     [
+      200,
+      450
+     ]
+    ]
+   }
+  ],
+  "pins": [
+   {
+    "id": "pin-a",
+    "points": [
+     [
+      600,
+      300
+     ]
+    ]
+   },
+   {
+    "id": "pin-b",
+    "points": [
+     [
+      600,
+      300
+     ]
+    ]
+   },
+   {
+    "id": "pin-c",
+    "points": [
+     [
+      200,
+      200
+     ]
+    ]
+   },
+   {
+    "id": "pin-d",
+    "points": [
+     [
+      205,
+      408
+     ]
+    ]
+   }
+  ]
+ },
+ "picks": [
+  { "at": [206, 200], "hit": { "kind": "pin", "id": "pin-c" } },
+  {
+   "at": [
+    200,
+    200
+   ],
+   "hit": {
+    "kind": "pin",
+    "id": "pin-c"
+   }
+  },
+  {
+   "at": [
+    150,
+    150
+   ],
+   "hit": {
+    "kind": "zone",
+    "id": "z-big"
+   }
+  },
+  {
+   "at": [
+    450,
+    150
+   ],
+   "hit": {
+    "kind": "zone",
+    "id": "z-a"
+   }
+  },
+  {
+   "at": [
+    600,
+    300
+   ],
+   "hit": {
+    "kind": "pin",
+    "id": "pin-a"
+   }
+  },
+  {
+   "at": [
+    606,
+    300
+   ],
+   "hit": {
+    "kind": "pin",
+    "id": "pin-a"
+   }
+  },
+  {
+   "at": [
+    700,
+    500
+   ],
+   "hit": null
+  },
+  {
+   "at": [
+    150,
+    404
+   ],
+   "hit": {
+    "kind": "path",
+    "id": "p-h"
+   }
+  },
+  {
+   "at": [
+    150,
+    412
+   ],
+   "hit": null
+  },
+  {
+   "at": [
+    197,
+    399
+   ],
+   "hit": {
+    "kind": "path",
+    "id": "p-h"
+   }
+  },
+  {
+   "at": [
+    203,
+    396
+   ],
+   "hit": {
+    "kind": "path",
+    "id": "p-v"
+   }
+  },
+  {
+   "at": [
+    307,
+    250
+   ],
+   "hit": {
+    "kind": "zone",
+    "id": "z-big"
+   }
+  },
+  {
+   "at": [
+    310,
+    250
+   ],
+   "hit": null
+  }
+ ],
+ "rects": [
+  {
+   "from": [
+    80,
+    80
+   ],
+   "to": [
+    320,
+    320
+   ],
+   "crossing": false,
+   "rows": {
+    "zones": [
+     "z-big"
+    ],
+    "paths": [],
+    "pins": [
+     "pin-c"
+    ]
+   }
+  },
+  {
+   "from": [
+    250,
+    250
+   ],
+   "to": [
+    350,
+    420
+   ],
+   "crossing": true,
+   "rows": {
+    "zones": [
+     "z-big"
+    ],
+    "paths": [
+     "p-h"
+    ],
+    "pins": []
+   }
+  },
+  {
+   "from": [
+    650,
+    350
+   ],
+   "to": [
+    550,
+    250
+   ],
+   "crossing": false,
+   "rows": {
+    "zones": [],
+    "paths": [],
+    "pins": [
+     "pin-a",
+     "pin-b"
+    ]
+   }
+  },
+  {
+   "from": [
+    150,
+    150
+   ],
+   "to": [
+    180,
+    180
+   ],
+   "crossing": true,
+   "rows": {
+    "zones": [],
+    "paths": [],
+    "pins": []
+   }
+  }
+ ],
+ "lassos": [
+  {
+   "points": [
+    [
+     550,
+     250
+    ],
+    [
+     680,
+     260
+    ],
+    [
+     600,
+     380
+    ]
+   ],
+   "crossing": false,
+   "rows": {
+    "zones": [],
+    "paths": [],
+    "pins": [
+     "pin-a",
+     "pin-b"
+    ]
+   }
+  },
+  {
+   "points": [
+    [
+     80,
+     330
+    ],
+    [
+     320,
+     330
+    ],
+    [
+     320,
+     470
+    ],
+    [
+     80,
+     470
+    ]
+   ],
+   "crossing": false,
+   "rows": {
+    "zones": [],
+    "paths": [
+     "p-h",
+     "p-v"
+    ],
+    "pins": [
+     "pin-d"
+    ]
+   }
+  },
+  {
+   "points": [
+    [
+     580,
+     280
+    ],
+    [
+     620,
+     280
+    ],
+    [
+     620,
+     320
+    ],
+    [
+     600,
+     290
+    ],
+    [
+     580,
+     320
+    ]
+   ],
+   "crossing": false,
+   "rows": {
+    "zones": [],
+    "paths": [],
+    "pins": []
+   }
+  },
+  {
+   "points": [
+    [
+     180,
+     380
+    ],
+    [
+     220,
+     380
+    ],
+    [
+     220,
+     420
+    ],
+    [
+     180,
+     420
+    ]
+   ],
+   "crossing": true,
+   "rows": {
+    "zones": [],
+    "paths": [
+     "p-h",
+     "p-v"
+    ],
+    "pins": [
+     "pin-d"
+    ]
+   }
+  }
+ ]
+}

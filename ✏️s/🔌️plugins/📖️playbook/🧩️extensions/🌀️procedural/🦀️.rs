@@ -148,6 +148,14 @@ app_labels! {
         tessellating_flow: native_en "Preparing Geometry", native_de "Geometrie wird vorbereitet", reuse_en "Preparing Geometry", reuse_de "Geometrie wird vorbereitet";
         flow_ready: native_en "Flow Complete", native_de "Flow abgeschlossen", reuse_en "Flow Complete", reuse_de "Flow abgeschlossen";
         flow_stopped: native_en "Flow Stopped", native_de "Flow angehalten", reuse_en "Flow Stopped", reuse_de "Flow angehalten";
+        preview_failed: native_en "Preview failed", native_de "Vorschau fehlgeschlagen", reuse_en "Preview failed", reuse_de "Vorschau fehlgeschlagen";
+        failed_example: native_en "The learning example is not available.", native_de "Das Lernbeispiel ist nicht verfügbar.", reuse_en "The learning example is not available.", reuse_de "Das Lernbeispiel ist nicht verfügbar.";
+        failed_document: native_en "The Flow document is invalid.", native_de "Das Flow-Dokument ist ungültig.", reuse_en "The Flow document is invalid.", reuse_de "Das Flow-Dokument ist ungültig.";
+        failed_evaluation: native_en "The Flow could not be evaluated. Check its inputs.", native_de "Der Flow konnte nicht ausgewertet werden. Eingaben prüfen.", reuse_en "The Flow could not be evaluated. Check its inputs.", reuse_de "Der Flow konnte nicht ausgewertet werden. Eingaben prüfen.";
+        failed_geometry: native_en "The geometry could not be prepared.", native_de "Die Geometrie konnte nicht vorbereitet werden.", reuse_en "The geometry could not be prepared.", reuse_de "Die Geometrie konnte nicht vorbereitet werden.";
+        unknown_example: native_en "Unknown learning example", native_de "Unbekanntes Lernbeispiel", reuse_en "Unknown learning example", reuse_de "Unbekanntes Lernbeispiel";
+        export_format: native_en "Export {}", native_de "{} exportieren", reuse_en "Export {}", reuse_de "{} exportieren";
+        import_format: native_en "Import {}", native_de "{} importieren", reuse_en "Import {}", reuse_de "{} importieren";
         no_outputs: native_en "No authored output widgets.", native_de "Keine Ausgabe-Widgets definiert.", reuse_en "No authored output widgets.", reuse_de "Keine Ausgabe-Widgets definiert.";
         output_unavailable: native_en "Output unavailable or exceeds preview limits.", native_de "Ausgabe nicht verfügbar oder größer als die Vorschaugrenzen.", reuse_en "Output unavailable or exceeds preview limits.", reuse_de "Ausgabe nicht verfügbar oder größer als die Vorschaugrenzen.";
         run_flow: native_en "Run Flow", native_de "Flow ausführen", reuse_en "Run Flow", reuse_de "Flow ausführen";
@@ -649,7 +657,7 @@ pub fn module_extension_bundle() -> ExtensionBundle {
         bundle = bundle.contributes_topic(topic, DslValue::object([
             ("appId".to_string(), DslValue::String(MODULE_APP_ID.to_string())),
             (kind_key.to_string(), DslValue::String("buildingComponent".to_string())),
-            ("label".to_string(), if topic == "forms.questionKind" { semio_framework_value::ToValue::to_value(&LocalizedLabel::native("Building Component", "Bauteil")) } else { DslValue::String("Building Component".to_string()) }),
+            ("label".to_string(), if topic == "forms.questionKind" { semio_framework_value::ToValue::to_value(&LocalizedLabel::native("Parametric Column", "Parametrische Säule")) } else { DslValue::String("Parametric Column".to_string()) }),
             ("iconId".to_string(), DslValue::String("building".to_string())),
             ("defaultValueJson".to_string(), DslValue::String(r#"{"height":6,"radius":0.5,"sides":6}"#.to_string())),
             ("paramsBodyKey".to_string(), DslValue::String(BODY_PARAMS.to_string())),

@@ -1,11 +1,11 @@
-/** 🫧️ The blob side of one hub document socket, without IO: what to ask and send so that the hub holds every image an
- * edit names, and what to ask so that this device holds every image another replica's edit names. Both walk the tile
+/** 🫧️ The blob side of one hub document socket, without IO: what to ask and send so that the hub holds every image and
+ * byte file an edit names, and what to ask so that this device holds what another replica's edit names. Both walk the
  * trees, move in bounded turns and resume by asking again. Rust twin `🔄️sync/🫧️blob-transfer`, shared scenario
  * `🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures`. */
 import { BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
 import type { WireBlobReply, WireBlobRequest } from "../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
-import { parseImageReferenceLines } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🖼️image-reference/🟦️.ts";
-import { blobLinks, imageLink, unwrapBlob, type TileLink } from "../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+import { isLeafLink, referenceLineRoots, storedChildren, storedLinkKey, type StoredLink } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🔗️stored-link/🟦️.ts";
+import { blobLinks, imageLink, unwrapBlob } from "../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
 
 /** 🚦️ Blobs sent and not yet answered at once. */
 export const BLOB_UPLOAD_WINDOW = 8;
@@ -38,19 +38,17 @@ async function wrapBlob(bytes: Uint8Array): Promise<Readonly<{ encoding: "raw" |
   return { encoding: "raw", bytes };
 }
 
-const linkKey = (link: TileLink): string => `${link.hash}:${Object.values(link.holds).join(",")}`;
-
-/** 🖼️ The roots of the images the canonical reference lines name. A line that cannot be read refuses them all: it is never
- * read as naming no images. */
-export function referenceLineLinks(lines: Iterable<string | null | undefined>): TileLink[] {
-  const named = parseImageReferenceLines([...lines].filter((line): line is string => line !== null && line !== undefined));
-  if (named === null) throw new BlobTransferFault("blob.references-unreadable", "");
-  return named.map(imageLink);
+/** 🔗️ The roots of the images and byte files the canonical reference lines name. A line that cannot be read refuses them all:
+ * it is never read as naming nothing. */
+export function referenceLineLinks(lines: Iterable<string | null | undefined>): StoredLink[] {
+  const roots = referenceLineRoots(lines);
+  if (roots === null) throw new BlobTransferFault("blob.references-unreadable", "");
+  return roots;
 }
 
 /** 🌲️ The link a blob nobody described stands for when it is the root of an image: its bytes name the extent, so the whole
  * tree behind it can be fetched at once. */
-function rootLink(hash: string, bytes: Uint8Array): TileLink | undefined {
+function rootLink(hash: string, bytes: Uint8Array): StoredLink | undefined {
   if (bytes.length < 14 || [83, 77, 84, 82, 1].some((byte, at) => bytes[at] !== byte)) return undefined;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const link = imageLink({ width: view.getUint32(5, true), height: view.getUint32(9, true), root: hash });
@@ -62,17 +60,15 @@ function rootLink(hash: string, bytes: Uint8Array): TileLink | undefined {
   }
 }
 
-function linksOf(link: TileLink, bytes: Uint8Array): readonly TileLink[] {
-  try {
-    return blobLinks(link, bytes);
-  } catch {
-    throw new BlobTransferFault("blob.hash-mismatch", link.hash);
-  }
+function linksOf(link: StoredLink, bytes: Uint8Array): readonly StoredLink[] {
+  const children = storedChildren(link, bytes);
+  if (children === null) throw new BlobTransferFault("blob.hash-mismatch", link.hash);
+  return children;
 }
 
 /** 📤️ Brings the blobs behind the added roots to the hub. */
 export class BlobUpload {
-  private walk: TileLink[] = [];
+  private walk: StoredLink[] = [];
   private readonly seen = new Set<string>();
   private readonly named = new Set<string>();
   private unasked: string[] = [];
@@ -83,17 +79,17 @@ export class BlobUpload {
   private sentBytes = 0;
   private nextRequest = 0;
 
-  /** ➕️ Names images. A finished upload that hears of a new one forgets what it did, so the hub is asked again; naming only
+  /** ➕️ Names trees. A finished upload that hears of a new one forgets what it did, so the hub is asked again; naming only
    * known ones again changes nothing. */
-  add(links: Iterable<TileLink>): void {
+  add(links: Iterable<StoredLink>): void {
     const named = [...links];
-    if (this.complete && named.some((link) => !this.seen.has(linkKey(link)))) this.reset();
+    if (this.complete && named.some((link) => !this.seen.has(storedLinkKey(link)))) this.reset();
     this.enqueue(named);
   }
 
-  private enqueue(links: Iterable<TileLink>): void {
+  private enqueue(links: Iterable<StoredLink>): void {
     for (const link of links) {
-      const key = linkKey(link);
+      const key = storedLinkKey(link);
       if (this.seen.has(key)) continue;
       this.seen.add(key);
       this.walk.push(link);
@@ -130,8 +126,8 @@ export class BlobUpload {
   async advance(load: BlobLoad): Promise<WireBlobRequest[]> {
     for (let turn = 0; turn < BLOB_WALK_TURN && this.walk.length > 0; turn++) {
       const link = this.walk[this.walk.length - 1]!;
-      let children: readonly TileLink[] = [];
-      if (link.holds.kind !== "tile") {
+      let children: readonly StoredLink[] = [];
+      if (!isLeafLink(link)) {
         const bytes = await load(link.hash);
         if (bytes === undefined) throw new BlobTransferFault("blob.missing", link.hash);
         children = linksOf(link, bytes);
@@ -196,13 +192,13 @@ export class BlobUpload {
 
 /** 📥️ Brings the blobs behind the added roots to this device. */
 export class BlobFetch {
-  private queue: (readonly [string, TileLink | undefined])[] = [];
+  private queue: (readonly [string, StoredLink | undefined])[] = [];
   private readonly seen = new Set<string>();
-  private readonly flying = new Map<string, (TileLink | undefined)[]>();
+  private readonly flying = new Map<string, (StoredLink | undefined)[]>();
   absent = 0;
 
-  /** ➕️ Names images to hold. */
-  add(links: Iterable<TileLink>): void {
+  /** ➕️ Names trees to hold. */
+  add(links: Iterable<StoredLink>): void {
     for (const link of links) this.push(link.hash, link);
   }
 
@@ -214,8 +210,8 @@ export class BlobFetch {
     }
   }
 
-  private push(hash: string, link: TileLink | undefined): void {
-    const key = link === undefined ? hash : linkKey(link);
+  private push(hash: string, link: StoredLink | undefined): void {
+    const key = link === undefined ? hash : storedLinkKey(link);
     if (this.seen.has(key)) return;
     this.seen.add(key);
     this.queue.push([hash, link]);
@@ -229,7 +225,7 @@ export class BlobFetch {
     return this.flying.size === 0 && this.queue.length > 0;
   }
 
-  private expand(named: TileLink | undefined, hash: string, bytes: Uint8Array): void {
+  private expand(named: StoredLink | undefined, hash: string, bytes: Uint8Array): void {
     const link = named ?? rootLink(hash, bytes);
     if (link !== undefined) for (const child of linksOf(link, bytes)) this.push(child.hash, child);
   }

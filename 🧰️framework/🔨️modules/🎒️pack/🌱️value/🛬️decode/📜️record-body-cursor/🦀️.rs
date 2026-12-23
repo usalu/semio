@@ -114,6 +114,15 @@ impl RetainedRecordBodyCursor {
         let mut cursor=Self::try_new(limits,maximum_symbols,maximum_symbol_utf8_bytes,maximum_symbol_scalars,maximum_allocation_bytes)?;cursor.intrinsic_field=true;Ok(cursor)
     }
 
+    /// 🧵️ Consumes a run of the current value byte payload without one admission and grant per byte; zero outside a payload.
+    pub fn take_byte_run(&mut self, maximum: u64) -> u64 {
+        if !self.ingress_ready() || self.phase != RetainedRecordBodyPhase::Value { return 0; }
+        let run = self.value.as_mut().map_or(0, |value| value.take_byte_run(maximum));
+        self.offset += run;
+        self.value_offset += run;
+        run
+    }
+
     pub fn admit_byte(&mut self, offset: u64, value: u8) -> Result<(), (u64, u8)> {
         if self.sealed
             || self.closing

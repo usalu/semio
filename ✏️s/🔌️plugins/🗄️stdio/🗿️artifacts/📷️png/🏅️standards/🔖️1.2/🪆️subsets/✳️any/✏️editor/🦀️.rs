@@ -472,8 +472,34 @@ pub use crate::schema::snapshot::PngSnapshot;
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("png", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("png", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("png", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+/// 🚚️ A `.png` file, identified by its eight byte signature.
+pub struct PngCarrier;
+
+impl semio_s_artifact_stdio_contract::carrier::CarrierCodec for PngCarrier {
+    type Snapshot = PngSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::PNG;
+    const CARRIER: semio_framework_artifact_reference::Dialect = semio_os_kernel::io::io_schema::CARRIER_BINARY;
+    const IMPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Canonical;
+    const EXPORT_FIDELITY: semio_os_kernel::io::io_schema::IoFidelity = semio_os_kernel::io::io_schema::IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<PngSnapshot>, String> {
+        crate::standards::v1_2::subsets::any::io::decode_png(bytes).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
+    }
+    fn encode(snapshot: &PngSnapshot) -> Result<semio_s_artifact_stdio_contract::carrier::Carried<Vec<u8>>, String> {
+        crate::standards::v1_2::subsets::any::io::encode_png(snapshot).map(semio_s_artifact_stdio_contract::carrier::Carried::clean)
+    }
+}
+
+/// 🛤️ The edges between `.png` files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(PngCarrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {

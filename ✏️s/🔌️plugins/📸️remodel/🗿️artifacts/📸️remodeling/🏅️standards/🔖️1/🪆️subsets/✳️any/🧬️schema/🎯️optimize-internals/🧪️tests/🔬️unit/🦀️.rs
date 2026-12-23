@@ -290,7 +290,14 @@ fn schur_lm_matches_flat_levenberg_marquardt() {
     let flat_result = levenberg_marquardt(&flat_problem, VecD::from_vec(x0), &cfg);
 
     let schur_problem = SchurToyProblem { model: &model, terms, num_points };
-    let schur_result = schur_lm(&schur_problem, a0, b0, &cfg);
+    let schur_result = schur_lm(&schur_problem, a0.clone(), b0.clone(), &cfg);
+
+    for budget in [1, 7, usize::MAX] {
+        let mut preparation = SchurLmPreparation::new(&schur_problem, a0.clone(), b0.clone(), &cfg);
+        let steps = std::iter::from_fn(|| (!preparation.advance(&schur_problem, &cfg, budget)).then_some(())).take(100_000).count();
+        assert!(steps < 100_000, "the chunked adjustment settles");
+        assert!((preparation.cost() - flat_result.cost).abs() < 1e-6, "chunked cost {} vs flat cost {}", preparation.cost(), flat_result.cost);
+    }
 
     assert!((flat_result.cost - schur_result.cost).abs() < 1e-6, "flat cost {} vs schur cost {}", flat_result.cost, schur_result.cost);
 

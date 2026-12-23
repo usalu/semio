@@ -1,7 +1,7 @@
 //! 🎨️ Numbers as readers of a locale write them, and templates with named places.
 //! @see https://cldr.unicode.org/ (separators of the offered locales)
 
-use crate::work::{boolean_or, integer_or, number_value, output, refuse, scalar_string, text_input, text_or, text_value, Tick, Work, TEXT_LIMIT};
+use super::work::{boolean_or, integer_or, number_value, output, refuse, scalar_string, text_input, text_or, text_value, Tick, Work, TEXT_LIMIT};
 use flow_extension_sdk::authoring::{atom_of, read_number};
 use neural_engine::{Atom, Dictionary, EvalError, Value, SCHEMA_KEY};
 use std::collections::BTreeMap;

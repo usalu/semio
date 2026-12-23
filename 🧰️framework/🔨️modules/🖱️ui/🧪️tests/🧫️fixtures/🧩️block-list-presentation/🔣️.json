@@ -40,6 +40,34 @@
     { "labels": { "en": "Delete: Schedule", "de": "Löschen: Schedule" }, "action": "removeStep", "args": { "stepId": "schedule" } }
   ],
   "absentVisualText": ["No steps", "Palette"],
+  "emptyStates": [
+    { "locale": "en", "steps": "Add a step to begin.", "blocks": "Add a block from the palette." },
+    { "locale": "de", "steps": "Füge zuerst einen Schritt hinzu.", "blocks": "Füge einen Block aus der Blockauswahl hinzu." }
+  ],
+  "renameLabels": { "en": "Rename", "de": "Umbenennen" },
+  "renameCases": [
+    { "name": "step-enter", "title": "Basics", "open": "f2", "text": "Loads", "finish": "enter", "action": "renameStep", "args": { "stepId": "basics", "title": "Loads" } },
+    { "name": "block-blur", "title": "Load", "open": "doubleClick", "text": "Weight", "finish": "blur", "action": "renameBlock", "args": { "stepId": "basics", "blockId": "load", "title": "Weight" } },
+    { "name": "escape-cancels", "title": "Basics", "open": "f2", "text": "Loads", "finish": "escape", "action": null, "args": null },
+    { "name": "unchanged", "title": "Load", "open": "f2", "text": "Load", "finish": "enter", "action": null, "args": null },
+    { "name": "whitespace", "title": "Schedule", "open": "doubleClick", "text": "   ", "finish": "enter", "action": null, "args": null }
+  ],
+  "mergeCases": [
+    { "modifiers": {}, "merge": "replace" },
+    { "modifiers": { "metaKey": true }, "merge": "invertive" },
+    { "modifiers": { "ctrlKey": true }, "merge": "invertive" },
+    { "modifiers": { "shiftKey": true }, "merge": "replace" }
+  ],
+  "multiSelection": { "selectedId": "schedule", "selectedIds": ["load"], "pressed": { "Basics": "false", "Load": "true", "Schedule": "true" } },
+  "groupedPalette": {
+    "entries": [
+      { "blockKind": "filter", "label": "Filter", "iconId": "funnel", "group": "Refine" },
+      { "blockKind": "sort", "label": "Sort", "iconId": "funnel", "group": "Refine" },
+      { "blockKind": "note", "label": "Note", "iconId": "funnel" },
+      { "blockKind": "sum", "label": "Sum", "iconId": "funnel", "group": "Compute" }
+    ],
+    "groups": [ { "heading": "Refine", "labels": ["Filter", "Sort"] }, { "heading": "Compute", "labels": ["Sum"] } ]
+  },
   "actions": [
     { "control": "addStep", "action": "addStep", "args": {}, "role": "button" },
     { "control": "palette.filter", "action": "addBlock", "args": { "stepId": "basics", "kind": "filter" }, "role": "button" }

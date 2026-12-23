@@ -1,0 +1,31 @@
+{
+  "description": "🧺️ Every brep operator input that takes its value whole. Every other declared input is an item port: a wired list runs the operator once per item.",
+  "wholePorts": [
+    "brep.bool.compoundCut.tools",
+    "brep.bool.unionAll.solids",
+    "brep.brep.brep",
+    "brep.curve.approximate.points",
+    "brep.curve.interpolate.points",
+    "brep.curve.join.curves",
+    "brep.curve.polyline.points",
+    "brep.curve.split.at",
+    "brep.intersect.contours.heights",
+    "brep.mesh.transform.matrix",
+    "brep.prim3d.convexHull.points",
+    "brep.solid.chamferEdges.edges",
+    "brep.solid.counterbore.points",
+    "brep.solid.countersink.points",
+    "brep.solid.defeature.faces",
+    "brep.solid.draft.faces",
+    "brep.solid.filletEdges.edges",
+    "brep.solid.filletVariable.edges",
+    "brep.solid.hole.points",
+    "brep.solid.shell.openFaces",
+    "brep.surf.coons.curves",
+    "brep.surf.nurbsGrid.points",
+    "brep.surf.planarFace.points",
+    "brep.sweep.loft.profiles",
+    "brep.topology.compound.solids",
+    "brep.util.sew.faces"
+  ]
+}

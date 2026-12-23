@@ -28,7 +28,8 @@ use semio_plugin::WorldSunConfig;
 // (re-exported by the SDK root), while `scene_surface` takes the semantic contract's — same spelling,
 // different types, so both are imported explicitly.
 use semio_ui_contract::SurfaceKind as ContractSurfaceKind;
-use serde_json::{json, Value};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_inline_view_data, remodeling_view_data, RemodelingViewData};
+use serde_json::json;
 
 //#region 🔖️Constants
 pub const WINDOW_KIND_ID: &str = "remodeling-view-model";
@@ -64,32 +65,17 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 👁️ Read-only twin of the sibling editor's `world_meshes_json` — reads the composed
-/// `s.stdio.semio/v1/mesh` CHILD's real geometry through the same production bounded resolver. An
-/// unavailable durable handle renders no mesh entity, matching the editor's behavior.
-fn world_meshes_json(scene: &RemodelingSnapshot) -> String {
-    let Some(mesh) = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh(&scene.durable_artifacts, &scene.results.mesh.mesh) else {
-        return "[]".into();
-    };
-    serde_json::to_string(&vec![json!({ "id": REMODELING_VIEW_MESH_ID, "data": mesh_data_json(&mesh) })]).unwrap_or_else(|_| "[]".into())
-}
-
-/// 👁️ Read-only twin of the sibling editor's `mesh_data_json` — duplicated on purpose rather than
-/// imported through the editor module, which `policyViewerPurityBreaches` forbids outright.
-/// `semio_framework::MeshData` derives `Serialize` only under `cfg(test)`, so the buffers are named.
-fn mesh_data_json(mesh: &semio_framework::MeshData) -> Value {
-    json!({
-        "positions": mesh.positions,
-        "normals": mesh.normals,
-        "colors": mesh.colors,
-        "indices": mesh.indices,
-        "uvs": mesh.uvs,
-    })
+/// 👁️ The entry of the result mesh; no mesh entity while nothing was reconstructed or imported.
+fn world_meshes_json(result: Option<String>) -> String {
+    result.map_or_else(|| "[]".into(), |mesh| format!(r#"[{{"id":"{REMODELING_VIEW_MESH_ID}",{mesh}}}]"#))
 }
 
 /// 👁️ Unconditionally visible mesh instance — a viewer has no persisted per-session layer toggles, so
 /// unlike the editor's `world_instances_json` this never gates on a `layers.mesh` flag.
-fn world_instances_json() -> String {
+fn world_instances_json(view: &RemodelingViewData) -> String {
+    if view.mesh_json.is_none() {
+        return "[]".into();
+    }
     serde_json::to_string(&vec![json!({
         "id": REMODELING_VIEW_MESH_ID,
         "meshId": REMODELING_VIEW_MESH_ID,
@@ -102,74 +88,43 @@ fn world_instances_json() -> String {
     .unwrap_or_else(|_| "[]".into())
 }
 
-/// 👁️ Read-only twin of the sibling editor's `world_points_json` — every layer the editor gates
-/// behind a config toggle is unconditionally shown here (a viewer keeps no layer-visibility state),
-/// pure document content otherwise: sparse/dense clouds, recovered camera poses, ground control
-/// points.
-fn world_points_json(scene: &RemodelingSnapshot) -> Option<String> {
-    let mut layers: Vec<Value> = Vec::new();
-    if let Some(sparse) = &scene.results.sparse {
-        if !sparse.points.is_empty() {
-            layers.push(json!({
-                "id": "remodeling-sparse",
-                "positionsB64": base64_codec::base64_standard_encode(sparse.points.to_f32_vec_from(&scene.durable_artifacts).iter().flat_map(|value| value.to_le_bytes()).collect::<Vec<_>>()),
-                "colorsB64": sparse.colors.as_ref().map(|colors| base64_codec::base64_standard_encode(&colors.0)),
-                "size": 3.0,
-                "sizeAttenuation": false,
-            }));
-        }
-    }
-    if let Some(dense) = &scene.results.dense {
-        if !dense.positions.is_empty() {
-            layers.push(json!({
-                "id": "remodeling-dense",
-                "positionsB64": base64_codec::base64_standard_encode(dense.positions.to_f32_vec_from(&scene.durable_artifacts).iter().flat_map(|value| value.to_le_bytes()).collect::<Vec<_>>()),
-                "colorsB64": dense.colors.as_ref().map(|colors| base64_codec::base64_standard_encode(&colors.0)),
-                "size": 2.0,
-                "sizeAttenuation": false,
-            }));
-        }
-    }
-    if let Some(trajectory) = scene.results.trajectory.as_ref().filter(|trajectory| !trajectory.poses.is_empty()) {
-        let positions: Vec<f32> = trajectory.poses.iter().flat_map(|pose| pose.translation).collect();
-        layers.push(json!({
-            "id": "remodeling-camera-poses",
-            "positionsB64": base64_codec::base64_standard_encode(positions.iter().flat_map(|value| value.to_le_bytes()).collect::<Vec<_>>()),
-            "colorsB64": Value::Null,
-            "size": 9.0,
-            "sizeAttenuation": false,
-        }));
-    }
-    if !scene.gcps.is_empty() {
-        let positions: Vec<f32> = scene.gcps.iter().flat_map(|gcp| gcp.world_position.map(|c| c as f32)).collect();
-        layers.push(json!({
-            "id": "remodeling-gcps",
-            "positionsB64": base64_codec::base64_standard_encode(positions.iter().flat_map(|value| value.to_le_bytes()).collect::<Vec<_>>()),
-            "colorsB64": Value::Null,
-            "size": 10.0,
-            "sizeAttenuation": false,
-        }));
-    }
-    if layers.is_empty() {
-        None
-    } else {
-        Some(serde_json::to_string(&layers).unwrap_or_else(|_| "[]".into()))
-    }
+/// 👁️ Every point layer; a viewer keeps no layer-visibility state.
+fn world_points_json(view: &RemodelingViewData) -> Option<String> {
+    let layers: Vec<&str> = [&view.sparse_layer, &view.dense_layer, &view.camera_layer, &view.gcp_layer].into_iter().filter_map(|layer| layer.as_deref()).collect();
+    (!layers.is_empty()).then(|| format!("[{}]", layers.join(",")))
 }
 
-/// 👁️ Pure `RemodelingSnapshot -> BuiltNode` read: hardcoded default camera/sun, no selection overlay,
-/// every point layer unconditionally visible, mesh content real whenever the working-scene cache is
-/// warm.
+/// 👁️ Pure `RemodelingSnapshot -> BuiltNode` read with the shared camera and sun, framed on the actual result.
 pub fn render(scene: &RemodelingSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+    render_with_resources(scene, locale, None)
+}
+
+/// 🚚️ [`render`] naming the result mesh by content key for a receiver with window resources.
+pub fn render_with_resources(scene: &RemodelingSnapshot, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+    let view = if requests.is_some() { remodeling_view_data(scene) } else { remodeling_inline_view_data(scene) };
+    let mut content = semio_plugin::SceneContent::default();
+    let result = match (&view.mesh_json, requests) {
+        (Some(mesh), Some(_)) => Some(format!(r#""content":"{}""#, content.insert(mesh.clone())?)),
+        (Some(mesh), None) => Some(format!(r#""data":{mesh}"#)),
+        (None, _) => None,
+    };
     let mut world_scene = world3d_scene(
         semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&REMODELING_VIEW_VIEWPORT)),
-        world_meshes_json(scene),
-        world_instances_json(),
+        world_meshes_json(result),
+        world_instances_json(&view),
         world3d_selection_json("rectangle", &[], None),
         &WorldSunConfig::default(),
     );
-    world_scene.points_json = world_points_json(scene);
-    semio_plugin::scene_surface(SURFACE_ID, ContractSurfaceKind::World3d, &world_scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)
+    world_scene.points_json = world_points_json(&view);
+    world_scene.fit_json = view.bounds.map(|bounds| semio_plugin::world3d_fit_json(view.revision, 1.2, Some(bounds)));
+    let name = semio_plugin::surface_name(locale, "Model view", "Modellansicht");
+    match requests {
+        Some(requests) => {
+            let pages = semio_plugin::prepare_scene_pages_with_content(SURFACE_ID, world_scene, content, requests.window_id)?;
+            semio_plugin::scene_surface_from_pages(SURFACE_ID, ContractSurfaceKind::World3d, &pages, name, None, requests)
+        }
+        None => semio_plugin::scene_surface(SURFACE_ID, ContractSurfaceKind::World3d, &world_scene, name, None),
+    }
 }
 //#endregion 🔖️Render
 

@@ -1,0 +1,8 @@
+{
+  "canvas": { "x": -320, "y": -360, "width": 640, "height": 720 },
+  "cases": [
+    { "kind": "pixel", "expected": { "width": 640, "height": 720 } },
+    { "kind": "group", "expected": null },
+    { "kind": "adjustment", "expected": null }
+  ]
+}

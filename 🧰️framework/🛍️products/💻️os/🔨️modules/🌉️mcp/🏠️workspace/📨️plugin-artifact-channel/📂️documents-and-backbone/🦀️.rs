@@ -41,7 +41,8 @@ impl ArchiveLoadBudget {
         });
         let hard_wall = POLICY.hard_wall;
         let available = scope.deadline.map_or(hard_wall, |deadline| deadline.saturating_duration_since(started).saturating_sub(COMMAND_RESUME_WALL_BUDGET).min(hard_wall));
-        Self { stop: started + available.min(DOCUMENT_LOAD_WALL_BUDGET), hard_stop: started + available, progress_grace: POLICY.progress_grace, completed: 0 }
+        let hard_stop = scope.load_deadline(started + available);
+        Self { stop: (started + DOCUMENT_LOAD_WALL_BUDGET).min(hard_stop), hard_stop, progress_grace: POLICY.progress_grace, completed: 0 }
     }
 
     fn observe(&mut self, now: std::time::Instant, status: &store::DocumentArchiveLoadStatus) {
@@ -184,10 +185,11 @@ impl PluginArtifactChannel {
             None => {}
         }
         self.ensure_instance_scoped(instance, scope)?;
-        let loaded = match archive {
-            Some(bytes) => checked_archive_carrier(bytes, pack, spr).and_then(|carrier| self.load_archive_carrier(instance, carrier, scope)),
-            None => self.load_document_archive(instance, pack, spr, scope),
+        let carrier = match archive {
+            Some(bytes) => checked_archive_carrier(bytes, pack, spr),
+            None => Ok(store::DocumentArchivePack { parent_pack: pack.to_vec(), parent_spr: spr.to_vec(), members: Vec::new() }),
         };
+        let loaded = carrier.and_then(|carrier| self.load_carrier(instance, carrier, scope, true));
         if let Err(fault) = loaded {
             self.discard_instance(instance);
             return Err(fault);
@@ -202,6 +204,12 @@ impl PluginArtifactChannel {
     }
 
     pub(crate) fn load_archive_carrier(&mut self, instance: u32, carrier: store::DocumentArchivePack, scope: &ActivationScope) -> Result<(), Fault> {
+        self.load_carrier(instance, carrier, scope, false)
+    }
+
+    /// 🚚️ The stepped archive load. A `disposable` guest holds nothing yet: a cancelled or spent call discards it at its next turn
+    /// instead of settling the load in it, and the call's cancel reaches into the running turn.
+    fn load_carrier(&mut self, instance: u32, carrier: store::DocumentArchivePack, scope: &ActivationScope, disposable: bool) -> Result<(), Fault> {
         let mut load = store::DocumentArchiveLoadHost::new(carrier);
         let started = std::time::Instant::now();
         let mut budget = ArchiveLoadBudget::new(started, scope);
@@ -213,6 +221,10 @@ impl PluginArtifactChannel {
             let now = std::time::Instant::now();
             if stopped.is_none() {
                 stopped = scope.checkpoint().err().or_else(|| (now >= budget.stop).then(|| Fault { code: "budget.exceeded".to_string(), message: format!("the document load reached its wall budget before it settled{}", load_progress_note(polls, now - started, last)) }));
+            }
+            if let Some(fault) = stopped.clone().filter(|_| disposable) {
+                self.discard_instance(instance);
+                return Err(fault);
             }
             if stopped.is_some() {
                 let deadline = *settle_by.get_or_insert_with(|| {
@@ -232,7 +244,7 @@ impl PluginArtifactChannel {
                 }
                 store::DocumentArchiveLoadStep::Finished(store::DocumentArchiveLoadOutcome::Fault(fault)) => return Err(decode_guest_fault(&fault)),
             };
-            let archive_scope = ActivationScope::new(archive_cancel.clone(), |_, _| {}).with_deadline(settle_by.unwrap_or_else(|| budget.settle_by(budget.stop, scope)));
+            let archive_scope = ActivationScope::new(if disposable { scope.cancel().clone() } else { archive_cancel.clone() }, |_, _| {}).with_deadline(settle_by.unwrap_or_else(|| budget.settle_by(budget.stop, scope)));
             let frame = self.exchange_sequenced_scoped(instance, &command, seq, &archive_scope)?;
             match load.answer(seq, &frame) {
                 Ok(Some(status)) => {

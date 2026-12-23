@@ -2,7 +2,11 @@
 
 use crate::schema::imported_map::ImportedMap;
 
-pub const MAX_DOCUMENT_BYTES: usize = 12 * 1024;
+/// 📏️ The one set of exchange limits: every import path admits only maps that export inside them.
+pub const MAX_DOCUMENT_BYTES: usize = 256 * 1024;
+pub const MAX_FEATURE_BYTES: usize = 48 * 1024;
+pub const MAX_RECORD_BYTES: usize = 8 * 1024;
+pub const MAX_RECORD_NODES: usize = 4000;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error { File, Collection, Detail(String), Geometry, Extent }
@@ -28,9 +32,21 @@ pub struct FeatureCursor {
     wrote_feature: bool,
 }
 
-/// 📥️ Reads the complete FeatureCollection through the stdio GeoJSON profile.
-pub fn decode(text: &str, maximum_bytes: usize) -> Result<ImportedMap, Error> {
-    if text.is_empty() || text.len() > maximum_bytes {
+/// 📥️ Imports a FeatureCollection that the same limits can export again.
+pub fn decode(text: &str) -> Result<ImportedMap, Error> {
+    let native = parse(text)?;
+    encode(Some(&native))?;
+    Ok(native)
+}
+
+/// 🛂️ Admits a map from another source only when its GeoJSON export imports again.
+pub fn admit(map: &ImportedMap) -> Result<(), Error> {
+    parse(&encode(Some(map))?).map(drop)
+}
+
+/// 📖️ Reads the complete FeatureCollection through the stdio GeoJSON profile.
+fn parse(text: &str) -> Result<ImportedMap, Error> {
+    if text.is_empty() || text.len() > MAX_DOCUMENT_BYTES {
         return Err(Error::File);
     }
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
@@ -88,9 +104,6 @@ pub fn decode(text: &str, maximum_bytes: usize) -> Result<ImportedMap, Error> {
             _ => return Err(Error::Geometry),
         };
         target.push(DslValue::Object(fields));
-    }
-    if json::to_json_string(&native).len() > MAX_DOCUMENT_BYTES {
-        return Err(Error::Extent);
     }
     Ok(native)
 }
@@ -161,7 +174,7 @@ impl FeatureCursor {
         let object = value.get("features").and_then(|features| features.get(0)).ok_or(Error::Collection)?;
         use std::fmt::Write;
         write!(&mut text, "{object}").expect("GeoJSON feature string");
-        if text.len() > 48 * 1024 {
+        if text.len() > MAX_FEATURE_BYTES {
             return Err(Error::Extent);
         }
         self.offsets[family] += 1;
@@ -197,25 +210,24 @@ fn geometry(family: usize, record: &DslValue) -> Result<GeoJsonGeometry, Error> 
 }
 
 fn bound_record(record: &DslValue) -> Result<(), Error> {
-    const MAX_NODES: usize = 4000;
     let mut pending = vec![record];
     let mut nodes = 0;
     let mut bytes = 0;
     while let Some(value) = pending.pop() {
         nodes += 1;
         match value {
-            DslValue::Object(fields) if nodes + pending.len() + fields.len() <= MAX_NODES => {
+            DslValue::Object(fields) if nodes + pending.len() + fields.len() <= MAX_RECORD_NODES => {
                 for (key, child) in fields {
                     bytes += key.len();
                     pending.push(child);
                 }
             }
-            DslValue::Array(items) if nodes + pending.len() + items.len() <= MAX_NODES => pending.extend(items),
+            DslValue::Array(items) if nodes + pending.len() + items.len() <= MAX_RECORD_NODES => pending.extend(items),
             DslValue::Array(_) | DslValue::Object(_) => return Err(Error::Extent),
             DslValue::String(text) => bytes += text.len(),
             _ => (),
         }
-        if bytes > 8 * 1024 {
+        if bytes > MAX_RECORD_BYTES {
             return Err(Error::Extent);
         }
     }
@@ -292,7 +304,41 @@ mod tests {
 
     static FIXTURE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../✏️editor/🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/🔣️.geojson"));
 
-    fn decode_fixture(text: &str) -> Result<ImportedMap, Error> { decode(text, 24 * 1024) }
+    static LIMITS: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../✏️editor/🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/📏️limits.json"));
+
+    fn decode_fixture(text: &str) -> Result<ImportedMap, Error> { decode(text) }
+
+    fn collection(case: &serde_json::Value) -> String {
+        let note = "s".repeat(case["noteWidth"].as_u64().unwrap() as usize);
+        let features: Vec<_> = (0..case["features"].as_u64().unwrap()).map(|index| serde_json::json!({
+            "type": "Feature", "id": format!("point-{index}"), "properties": { "note": note },
+            "geometry": { "type": "Point", "coordinates": [5.57, 50.62] },
+        })).collect();
+        serde_json::json!({ "type": "FeatureCollection", "features": features }).to_string()
+    }
+
+    #[test]
+    fn whatever_a_file_or_a_map_imports_exports_and_imports_again() {
+        let limits: serde_json::Value = serde_json::from_str(*LIMITS).unwrap();
+        for (name, expected) in [("maximumBytes", MAX_DOCUMENT_BYTES), ("featureBytes", MAX_FEATURE_BYTES), ("recordBytes", MAX_RECORD_BYTES), ("recordNodes", MAX_RECORD_NODES)] {
+            assert_eq!(limits[name].as_u64().unwrap() as usize, expected, "{name}");
+        }
+        for case in limits["files"].as_array().unwrap() {
+            let imported = decode(&collection(case));
+            assert_eq!(imported.is_ok(), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+            let Ok(map) = imported else { continue };
+            let output = encode(Some(&map)).unwrap();
+            assert!(map.same(&decode(&output).unwrap()), "{}", case["name"]);
+        }
+        for case in limits["maps"].as_array().unwrap() {
+            let map = ImportedMap::from_json(&case["map"].to_string()).unwrap();
+            assert_eq!(admit(&map).is_ok(), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+            if case["accepted"].as_bool().unwrap() {
+                let again = decode(&encode(Some(&map)).unwrap()).unwrap();
+                assert_eq!(read_geojson_text(&encode(Some(&again)).unwrap()).unwrap().features, read_geojson_text(&encode(Some(&map)).unwrap()).unwrap().features, "{}", case["name"]);
+            }
+        }
+    }
 
     #[test]
     fn geojson_round_trips_position_route_hole_identity_and_properties() {

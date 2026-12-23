@@ -16,8 +16,18 @@ fn original_manifest_metadata_closes_during_source_handoff(){
 }
 
 #[test]
-fn archive_recovery_constructor_waits_for_its_original_grant(){
- semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::tests::archive_recovery_constructor_waits_for_its_original_grant();
+fn original_manifest_metadata_returns_its_decoder_ownership_after_every_command(){
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::original_manifest_decoder_ownership_law();
+}
+
+#[test]
+fn original_manifest_metadata_receives_an_imported_view_under_bounded_turns(){
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::original_manifest_imported_view_law();
+}
+
+#[test]
+fn original_manifest_metadata_survives_a_burst_under_shrunken_turns(){
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::original_manifest_burst_law();
 }
 
 #[test]

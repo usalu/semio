@@ -11,19 +11,19 @@ use store::sqlite_snapshot::{SqliteSnapshotControl,SqliteSnapshotPhase,SnapshotE
 use semio_framework_value::ValueError;
 fn invalid(message:impl Into<String>)->ValueError{ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,message)}
 fn error(error:ValueError)->TextError{TextError::from_value_error(error,semio_framework_diagnostic::TextSpan::at(1,1))}
-fn add(rows:&mut usize,count:usize,maximum:usize)->Result<(),ValueError>{*rows=rows.checked_add(count).filter(|n|*n<=maximum).ok_or_else(||invalid("wfc3d native rows exceed caller limit"))?;Ok(())}
+fn add(rows:&mut usize,count:usize,maximum:usize)->Result<(),ValueError>{*rows=rows.checked_add(count).filter(|n|*n<=maximum).ok_or_else(||invalid("wfc3d native rows exceed caller limit / native wfc3d-Zeilen überschreiten die Grenze des Aufrufers"))?;Ok(())}
 fn field<'a>(v:&'a DslValue,key:&str,c:&mut NativeDecodeControl<'_>)->Result<Option<&'a DslValue>,ValueError>{
- let DslValue::Object(items)=v else{return Err(invalid("wfc3d native media object differs"))};let mut found=None;
- for(name,value)in items{c.step()?;if name==key{if found.is_some(){return Err(invalid("wfc3d native media has duplicate fields"))}found=Some(value)}}Ok(found)
+ let DslValue::Object(items)=v else{return Err(invalid("wfc3d native media object differs / natives wfc3d-Medienobjekt weicht ab"))};let mut found=None;
+ for(name,value)in items{c.step()?;if name==key{if found.is_some(){return Err(invalid("wfc3d native media has duplicate fields / native wfc3d-Medien haben doppelte Felder"))}found=Some(value)}}Ok(found)
 }
-fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslValue::Array(items))=>Ok(items),None=>Ok(&[]),_=>Err(invalid("wfc3d native media collection differs"))}}
-fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("wfc3d native table shape differs"))}}
+fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslValue::Array(items))=>Ok(items),None=>Ok(&[]),_=>Err(invalid("wfc3d native media collection differs / native wfc3d-Mediensammlung weicht ab"))}}
+fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("wfc3d native table shape differs / Form der nativen wfc3d-Tabelle weicht ab"))}}
 fn admit_record(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<(),ValueError>{
  c.scoped_stage(|c|{c.begin_stage(0)?;let mut rows=1usize;add(&mut rows,0,maximum)?;for id in[2,3,4,5]{add(&mut rows,table(record,id)?.len(),maximum)?;}
- for slot in table(record,2)?{c.step()?;let FieldValue::Record(slot)=slot else{return Err(invalid("wfc3d native slot row differs"))};add(&mut rows,table(slot,8)?.len(),maximum)?;}
- for tile in table(record,4)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("wfc3d native tile row differs"))};add(&mut rows,1,maximum)?;
-  let media=match tile.get(3){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("wfc3d native media field differs"))};
-  match field(media,"kind",c)?{Some(DslValue::String(kind))if kind=="mesh"=>{add(&mut rows,array(field(media,"positions",c)?)?.len(),maximum)?;add(&mut rows,array(field(media,"indices",c)?)?.len(),maximum)?;if field(media,"color",c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}},Some(DslValue::String(kind))if kind=="meshChild"=>{},_=>return Err(invalid("wfc3d native media kind differs"))}
+ for slot in table(record,2)?{c.step()?;let FieldValue::Record(slot)=slot else{return Err(invalid("wfc3d native slot row differs / native wfc3d-Slotzeile weicht ab"))};add(&mut rows,table(slot,8)?.len(),maximum)?;}
+ for tile in table(record,4)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("wfc3d native tile row differs / native wfc3d-Kachelzeile weicht ab"))};add(&mut rows,1,maximum)?;
+  let media=match tile.get(3){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("wfc3d native media field differs / natives wfc3d-Medienfeld weicht ab"))};
+  match field(media,"kind",c)?{Some(DslValue::String(kind))if kind=="mesh"=>{add(&mut rows,array(field(media,"positions",c)?)?.len(),maximum)?;add(&mut rows,array(field(media,"indices",c)?)?.len(),maximum)?;if field(media,"color",c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}},Some(DslValue::String(kind))if kind=="meshChild"=>{},_=>return Err(invalid("wfc3d native media kind differs / native wfc3d-Medienart weicht ab"))}
  }c.checkpoint()})
 }
 fn construct(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<Wfc3dSnapshot,ValueError>{

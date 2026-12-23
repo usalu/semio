@@ -34,7 +34,7 @@ layer-added = number ":" layer
 # uniform `[0]` (unchanged) / `[1,<value>]` (Some) tri-state tag (recipe §1.4); `background`/
 # `fill`/`stroke`/`stroke_width`/`opacity` are DOUBLY tri-state (`Option<Option<T>>`).
 canvas-diff = "[" option-number "," option-number "," option-option-rgba "]"
-style-diff = "[" option-option-rgba "," option-option-rgba "," option-option-number "," option-option-number "]"
+style-diff = "[" option-option-rgba "," option-option-rgba "," option-option-number "," option-option-number "," option-option-hex "]"
 layer-diff = "[" option-hex "," option-hex "," option-bool "," option-node-diff "]"
 
 # `DrawNodeDiff`: `P[segments,style]` / `T[value,at,style]` / `G[transform,children]`
@@ -65,7 +65,7 @@ option-option-hex = "[" "0" "]" | "[" "1" "," option-hex "]"
 # `enc_style`/`enc_layer`/`enc_node`/`enc_path_segment` — the same full-VALUE codecs
 # `📸️snapshot/📝️text/📖️.grammar.semio` declares (restated here so this leaf grammar is
 # self-contained, matching the repo's existing per-facet convention).
-style = "[" hex "," option-rgba "," option-rgba "," option-number "," option-number "]"
+style = "[" hex "," option-rgba "," option-rgba "," option-number "," option-number "," option-hex "]"
 layer = "[" hex "," hex "," bool "," node "]"
 node = "P" "[" segment-list "," option-hex "]" | "T" "[" hex "," point2 "," option-hex "]" | "G" "[" transform "," node-list "]" | "I" "[" point2 "," number "," number "," hex "," hex "]"
 node-list = "[" node-items? "]"

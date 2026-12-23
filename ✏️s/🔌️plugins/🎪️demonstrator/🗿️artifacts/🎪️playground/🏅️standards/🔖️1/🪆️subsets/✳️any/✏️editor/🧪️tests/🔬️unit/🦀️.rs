@@ -44,7 +44,7 @@ fn editor_dialect_matches_the_artifact_coordinate() {
 #[test]
 fn change_schema_factory_declares_the_exact_bounded_contract() {
     let factory = PlaygroundCommandJobFactory::new("s.demonstrator.playground@1/*#editor");
-    assert_eq!(factory.keys(), &[ToolFactoryKey::new("s.demonstrator.playground@1/*#editor", "changeSchema"), ToolFactoryKey::new("s.demonstrator.playground@1/*#editor", "setActiveExample")]);
+    assert_eq!(factory.keys(), &["changeSchema", "setActiveExample", "exportDocument", "openDocumentRequest", "importDocumentFile"].map(|tool| ToolFactoryKey::new("s.demonstrator.playground@1/*#editor", tool)));
     assert_eq!(factory.payload_schema_id(), PLAYGROUND_RETAINED_PAYLOAD_SCHEMA);
     assert_eq!(factory.execution_contract(), ToolExecutionContract::bounded_first_step(8_192, 32, 32, 16_384, 7_500));
 }

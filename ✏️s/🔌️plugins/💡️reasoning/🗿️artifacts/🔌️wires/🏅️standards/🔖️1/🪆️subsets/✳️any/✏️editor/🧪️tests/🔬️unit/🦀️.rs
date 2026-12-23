@@ -2,6 +2,7 @@ use crate::editor::wires::commands::add_node;
 use crate::editor::wires::commands::add_relationship;
 use crate::editor::wires::commands::delete_selection;
 use crate::editor::wires::commands::set_active_example;
+use crate::editor::wires::commands::{export_graph, import_graph, import_graph_request};
 use crate::{editor::wires::commands::canvas_pointer_down, editor::wires::commands::canvas_pointer_move, editor::wires::commands::canvas_pointer_up, editor::wires::commands::node_graph_viewport};
 use crate::editor::wires::modes::edit;
 use crate::WiresMutation;
@@ -11,13 +12,14 @@ use semio_plugin::ArtifactOwnedToolJobFactory;
 use semio_plugin::EditorApp;
 use semio_plugin::Fault;
 use semio_plugin::HierarchyProvider;
-use crate::editor::wires::{WIRES_RETAINED_TOOL_IDS, WIRES_RETAINED_RAW_BYTES, WIRES_RETAINED_WORK_ITEMS, WIRES_RETAINED_PUBLICATION_CONTRACTS, WiresRetainedCommandJobFactory};
+use crate::editor::wires::{WIRES_RETAINED_TOOL_IDS, WIRES_RETAINED_RAW_BYTES, WIRES_RETAINED_WORK_ITEMS, WIRES_RETAINED_PUBLICATION_CONTRACTS, WiresRetainedCommandJobFactory, WIRES_IMPORT_TOOL_IDS, WIRES_IMPORT_PUBLICATION_CONTRACTS, WiresImportJobFactory};
 pub mod context {
     use crate::editor::wires::*;
 use crate::editor::wires::commands::add_node;
 use crate::editor::wires::commands::add_relationship;
 use crate::editor::wires::commands::delete_selection;
 use crate::editor::wires::commands::set_active_example;
+use crate::editor::wires::commands::{export_graph, import_graph, import_graph_request};
 use crate::{editor::wires::commands::canvas_pointer_down, editor::wires::commands::canvas_pointer_move, editor::wires::commands::canvas_pointer_up, editor::wires::commands::node_graph_viewport};
 use crate::editor::wires::modes::edit;
 use crate::WiresMutation;
@@ -212,12 +214,13 @@ fn retained_route_fixture_matches_the_exact_factory_and_fail_closed_census() {
     assert_eq!(fixture.get("maximumWorkItems").and_then(Value::as_u64), Some(WIRES_RETAINED_WORK_ITEMS as u64));
     let routes = fixture.get("routes").and_then(Value::as_array).expect("routes");
     let migrated = routes.iter().filter(|route| route.get("disposition").and_then(Value::as_str) == Some("Migrated")).map(|route| route.get("id").and_then(Value::as_str).expect("route id")).collect::<Vec<_>>();
-    assert_eq!(migrated, WIRES_RETAINED_TOOL_IDS);
-    assert_eq!(routes.len(), 8);
+    assert_eq!(migrated, [WIRES_RETAINED_TOOL_IDS, WIRES_IMPORT_TOOL_IDS].concat());
+    assert_eq!(routes.len(), 11);
     assert_eq!(<WiresRetainedCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS, WIRES_RETAINED_PUBLICATION_CONTRACTS);
+    assert_eq!(<WiresImportJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS, WIRES_IMPORT_PUBLICATION_CONTRACTS);
     for route in routes {
         let id = route.get("id").and_then(Value::as_str).expect("route id");
-        let contract = WIRES_RETAINED_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == id).unwrap_or_else(|| panic!("route {id} has no publication contract"));
+        let contract = WIRES_RETAINED_PUBLICATION_CONTRACTS.iter().chain(WIRES_IMPORT_PUBLICATION_CONTRACTS).find(|contract| contract.tool_id == id).unwrap_or_else(|| panic!("route {id} has no publication contract"));
         let declared: Vec<String> = contract.lanes.iter().map(|lane| format!("{lane:?}")).collect();
         let recorded: Vec<String> = route.get("lanes").and_then(Value::as_array).expect("route lanes").iter().map(|lane| lane.as_str().expect("lane name").to_string()).collect();
         assert_eq!(recorded, declared, "route {id} records lanes that differ from its publication contract");
@@ -236,7 +239,7 @@ async fn command_ids_are_unique_and_match_the_declared_manifest_actions() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 8, "every WiresCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 11, "every WiresCommand row must be covered by every_command()");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -263,6 +266,9 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         ("canvasPointerDown", "pointer-down"),
         ("canvasPointerUp", "pointer-up"),
         ("nodeGraphViewport", "node-graph-viewport"),
+        ("exportGraph", "export-graph"),
+        ("importGraphRequest", "import-graph-request"),
+        ("importGraph", "import-graph"),
     ];
     for command in every_command() {
         let id = command.command_id();
@@ -305,6 +311,9 @@ pub(crate) fn every_command() -> Vec<WiresCommand> {
         WiresCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { id: Some("node-1".into()), x: 10.0, y: 20.0 }),
         WiresCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { cancelled: false }),
         WiresCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: 1.0, y: 2.0, zoom: 1.5 } }),
+        WiresCommand::ExportGraph(export_graph::ExportGraph { format: "graphml".into() }),
+        WiresCommand::ImportGraphRequest(import_graph_request::ImportGraphRequest {}),
+        WiresCommand::ImportGraph(import_graph::ImportGraph { name: "board.json".into(), payload: "{}".into() }),
     ]
 }
 //#endregion 🔖️CommandSurface

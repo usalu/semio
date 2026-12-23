@@ -23,7 +23,7 @@ export interface DeletePosition {
 /** 🔁️ `replace-position-data` payload — replaces the `data` payload of the `positions` entry addressed by `id`. */
 export interface ReplacePositionData {
   id: string;
-  newData: Record<string, unknown>;
+  newData: unknown;
 }
 
 /** 🔀️ `reorder-positions` payload — moves the `positions` entry addressed by `id` to `toIndex`. */
@@ -46,7 +46,7 @@ export interface DeleteRoute {
 /** 🔁️ `replace-route-data` payload — replaces the `data` payload of the `routes` entry addressed by `id`. */
 export interface ReplaceRouteData {
   id: string;
-  newData: Record<string, unknown>;
+  newData: unknown;
 }
 
 /** 🔀️ `reorder-routes` payload — moves the `routes` entry addressed by `id` to `toIndex`. */
@@ -69,7 +69,7 @@ export interface DeleteRegion {
 /** 🔁️ `replace-region-data` payload — replaces the `data` payload of the `regions` entry addressed by `id`. */
 export interface ReplaceRegionData {
   id: string;
-  newData: Record<string, unknown>;
+  newData: unknown;
 }
 
 /** 🔀️ `reorder-regions` payload — moves the `regions` entry addressed by `id` to `toIndex`. */

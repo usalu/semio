@@ -1,0 +1,63 @@
+- ✒️writer/🗿️artifacts/✒️writer: complete
+- ➗️mathematical/🗿️artifacts/➗️equation: complete
+- 🀄️wfc/🗿️artifacts/◻️2d: complete
+- 🀄️wfc/🗿️artifacts/🔲️grid2d: complete
+- 🀄️wfc/🗿️artifacts/🖼️bitmap: import bmp (declaration+leaf); import gif (declaration+leaf); import jpg (declaration+leaf); import png (declaration+leaf); import tiff (declaration+leaf); export bmp (declaration+leaf); export gif (declaration+leaf); export jpg (declaration+leaf); export png (declaration+leaf); export tiff (declaration+leaf)
+- 🀄️wfc/🗿️artifacts/🧊️3d: complete
+- 🀄️wfc/🗿️artifacts/🧱️grid3d: complete
+- 🌀️procedural/🗿️artifacts/🌀️generation2d: complete
+- 🌀️procedural/🗿️artifacts/🧊️generation3d: complete
+- 🌊️flow/🗿️artifacts/🌊️flow: import xml (declaration+leaf); export csv (declaration+leaf); export pdf (declaration+leaf); export png (declaration+leaf); export svg (declaration+leaf); export xlsx (declaration+leaf); export xml (declaration+leaf)
+- 🌍️gis/🗿️artifacts/🏔️gisterrain: import dwg (declaration+leaf); import dxf (declaration+leaf); import gltf (declaration+leaf); import las (declaration+leaf); import obj (declaration+leaf); import ply (declaration+leaf); import stl (declaration+leaf); export dwg (declaration+leaf); export dxf (declaration+leaf); export json (declaration); export png (declaration+leaf)
+- 🌍️gis/🗿️artifacts/🗺️gismap: import pdf (declaration+leaf); import svg (declaration+leaf); export pdf (leaf)
+- 🌿️vcs/🗿️artifacts/🌿️vcs: complete
+- 🎞️animate/🗿️artifacts/🎬️presentation: complete
+- 🎥️shooting/🗿️artifacts/🎥️shooting: export dwg (declaration+leaf); export dxf (declaration+leaf); export gltf (declaration+leaf); export obj (declaration+leaf); export pdf (declaration+leaf); export png (declaration+leaf); export stl (declaration+leaf); export svg (declaration+leaf)
+- 🎪️demonstrator/🗿️artifacts/🎪️playground: complete
+- 🎬️sequence/🗿️artifacts/🎬️sequence: complete
+- 🏗️fem/🗿️artifacts/◻️2d: complete
+- 🏗️fem/🗿️artifacts/🧊️3d: complete
+- 🏙️bim/🗿️artifacts/🏢️model: complete
+- 🏛️architect/🗿️artifacts/🏛️program: complete
+- 🏭️process/🗿️artifacts/🧊️process3d: complete
+- 💠️lowpoly/🗿️artifacts/💠️lowpoly: complete
+- 💡️reasoning/🗿️artifacts/🔌️wires: import xml (leaf); export csv (leaf); export pdf (leaf); export png (leaf); export svg (leaf); export xlsx (leaf); export xml (leaf)
+- 📋️forms/🗿️artifacts/📋️forms: import csv (declaration+leaf); import json (declaration); import tsv (declaration+leaf); import xlsx (declaration+leaf); import zip (declaration); export csv (declaration); export json (declaration); export tsv (declaration+leaf); export xlsx (declaration); export zip (declaration)
+- 📏️layout/🗿️artifacts/📏️layout: complete
+- 📐️cad/🗿️artifacts/📐️cad: import dwg (declaration+leaf); import dxf (declaration+leaf); import gltf (declaration+leaf); import json (declaration); import obj (declaration+leaf); import ply (declaration+leaf); import step (declaration+leaf); import stl (declaration+leaf); export dwg (declaration+leaf); export dxf (declaration+leaf); export gltf (declaration+leaf); export json (declaration); export obj (declaration+leaf); export ply (declaration+leaf); export png (declaration+leaf); export step (declaration+leaf); export stl (declaration+leaf)
+- 📕️norm/🗿️artifacts/⚖️en1990: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/⚡️din18599: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🌍️en1997: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🌬️din16798: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🏋️en1991: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🏛️en1992: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🏭️vdi3805: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/📇️iso16757: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🔩️en1993: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🧩️en1994: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🧱️din4108: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🪨️en1996: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🪵️en1995: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🪶️en1999: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📕️norm/🗿️artifacts/🫨️en1998: import csv (declaration+leaf); import json (declaration+leaf); import tsv (declaration+leaf); import xlsx (declaration+leaf); export csv (declaration+leaf); export docx (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export tsv (declaration+leaf); export xlsx (declaration+leaf)
+- 📖️playbook/🗿️artifacts/📖️playbook: import docx (declaration+leaf); import html (declaration+leaf); import md (declaration+leaf); export docx (declaration+leaf); export html (declaration+leaf); export md (declaration+leaf); export pdf (declaration+leaf)
+- 📜️imperative/🗿️artifacts/📜️procedure: import docx (declaration+leaf); import html (declaration+leaf); import md (declaration+leaf); export docx (declaration+leaf); export html (declaration+leaf); export md (declaration+leaf); export pdf (declaration+leaf)
+- 📸️remodel/🗿️artifacts/📸️remodeling: complete
+- 🔋️energy/🗿️artifacts/🔋️model: complete
+- 🔱️trinity/🗿️artifacts/♻️rewriting: import xml (declaration+leaf); export csv (declaration+leaf); export pdf (declaration+leaf); export png (declaration+leaf); export svg (declaration+leaf); export xlsx (declaration+leaf); export xml (declaration+leaf)
+- 🔱️trinity/🗿️artifacts/🔌️jack: import json (declaration+leaf); import txt (declaration+leaf); import xml (declaration+leaf); export csv (declaration+leaf); export json (declaration+leaf); export pdf (declaration+leaf); export png (declaration+leaf); export svg (declaration+leaf); export txt (declaration+leaf); export xlsx (declaration+leaf); export xml (declaration+leaf)
+- 🕸️dag/🗿️artifacts/🕸️dag: import json (declaration); import txt (declaration); import xml (declaration+leaf); export csv (declaration+leaf); export json (declaration); export pdf (declaration+leaf); export png (declaration+leaf); export svg (declaration+leaf); export txt (declaration); export xlsx (declaration+leaf); export xml (declaration+leaf)
+- 🖍️draw/🗿️artifacts/🖍️drawing: complete
+- 🖨️raster/🗿️artifacts/🖨️raster: complete
+- 🗒️note/🗿️artifacts/🗒️note: import docx (declaration+leaf); import html (declaration+leaf); import md (declaration+leaf); export docx (declaration+leaf); export html (declaration+leaf); export md (declaration+leaf)
+- 🧩️puzzle/🗿️artifacts/◻️2d: complete
+- 🧩️puzzle/🗿️artifacts/🖐️5d: complete
+- 🧩️puzzle/🗿️artifacts/🧊️3d: complete
+- 🧱️block/🗿️artifacts/◻️2d: import dwg (declaration+leaf); import dxf (declaration+leaf); import json (declaration); import pdf (declaration+leaf); import svg (declaration+leaf); import txt (declaration); import zip (declaration); export dwg (declaration+leaf); export dxf (declaration+leaf); export json (declaration); export pdf (declaration+leaf); export png (declaration+leaf); export svg (declaration+leaf); export txt (declaration); export zip (declaration)
+- 🧱️block/🗿️artifacts/🖐️5d: import gltf (declaration+leaf); import json (declaration); import txt (declaration); import zip (declaration); export gltf (declaration+leaf); export json (declaration); export obj (declaration+leaf); export ply (declaration+leaf); export png (declaration+leaf); export stl (declaration+leaf); export txt (declaration); export zip (declaration)
+- 🧱️block/🗿️artifacts/🧊️3d: import gltf (declaration+leaf); import json (declaration); import txt (declaration); import zip (declaration); export gltf (declaration+leaf); export json (declaration); export obj (declaration+leaf); export ply (declaration+leaf); export png (declaration+leaf); export stl (declaration+leaf); export txt (declaration); export zip (declaration)
+- 🪐️space/🗿️artifacts/🏠️home: complete
+- 🪐️space/🗿️artifacts/🪐️space: export json (declaration); export txt (declaration); export zip (declaration)
+- 🪵️sourcing/🗿️artifacts/🗂️curation: import csv (declaration+leaf); import json (declaration); import tsv (declaration+leaf); import txt (declaration); import xlsx (declaration+leaf); import zip (declaration); export csv (declaration+leaf); export json (declaration); export tsv (declaration+leaf); export txt (declaration); export xlsx (declaration+leaf); export zip (declaration)
+
+412 of 738 target cells are declared and have a mounted leaf.

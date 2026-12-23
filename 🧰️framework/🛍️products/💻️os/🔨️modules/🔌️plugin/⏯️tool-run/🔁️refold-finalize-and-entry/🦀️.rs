@@ -138,6 +138,16 @@ pub enum ToolRunFinalizePhase {
     Closing,
 }
 
+/// 💾️ How far the finalize publication has come: the encoded operation bytes it saves, the operations it folds and the bytes done of its total.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ToolRunSaving {
+    pub payload: u64,
+    pub operations: u64,
+    pub completed: u64,
+    pub total: u64,
+}
+
 #[doc(hidden)]
 pub struct ToolRunFinalize<A: ArtifactApp> {
     pub phase: ToolRunFinalizePhase,
@@ -167,6 +177,7 @@ pub struct ToolRunEntry<A: ArtifactApp> {
     pub payload: Option<SharedOriginalStorage<Vec<u8>>>,
     pub trace_keys: ToolRunTraceKeys,
     pub provisional: Vec<A::Mutation>,
+    pub saving: Option<ToolRunSaving>,
     pub entity_marks: Vec<(u32, u64)>,
     pub entities: SharedOriginalStorage<BTreeSet<u64>>,
     pub overlay: Arc<A::Snapshot>,
@@ -223,7 +234,32 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
         ToolRunView { tool_id: self.tool_id.clone(), identity: self.identity, state: self.slot.state, provisional_entities: self.entities.alias(), progress: self.progress(), payload: self.payload.as_ref().map(SharedOriginalStorage::alias) }
     }
 
+    /// 💾️ Saved and total bytes while the run is finalizing its result.
+    pub fn saving_bytes(&self) -> Option<(u64, u64)> {
+        self.saving.filter(|saving| self.slot.state == ToolRunState::Finalizing && saving.total != 0).map(|saving| (saving.completed, saving.total))
+    }
+
     pub fn progress(&self) -> semio_framework_tool_run::ToolRunProgress {
+        let mut progress = self.job_progress();
+        if let Some((completed, total)) = self.saving_bytes() {
+            progress.completed = completed;
+            progress.total = Some(total);
+        }
+        progress
+    }
+
+    /// 🗄️ Adopts the job's last received progress, so a run whose job is gone still shows where it stopped and why.
+    pub fn keep_job_progress(&mut self) {
+        let progress = self.job_progress();
+        self.stage = progress.stage;
+        self.completed = progress.completed;
+        self.total = progress.total;
+        self.counters = progress.counters;
+        self.step_sequence = progress.steps.newest().map_or(self.step_sequence, |step| step.sequence.max(self.step_sequence));
+        self.steps = progress.steps;
+    }
+
+    fn job_progress(&self) -> semio_framework_tool_run::ToolRunProgress {
         if let Some(view) = self.native.borrowed_view(self.identity, self.slot.state) {
             let mut progress = view.progress.clone();
             progress.identity = view.identity;

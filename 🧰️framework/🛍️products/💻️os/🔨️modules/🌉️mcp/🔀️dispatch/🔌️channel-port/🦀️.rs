@@ -362,6 +362,7 @@ pub struct ActivationScope {
     pub deadline: Option<std::time::Instant>,
     cancel_check: Option<fn() -> bool>,
     command_work: Option<std::sync::Mutex<CommandWorkWatch>>,
+    load_deadline: std::sync::OnceLock<std::time::Instant>,
 }
 
 struct CommandWorkWatch {
@@ -426,7 +427,7 @@ mod interactive_command_budget_tests {
 
 impl ActivationScope {
     pub fn new(cancel: semio_framework_async::CancelToken, report: impl Fn(ActivationPhase, f64) + Send + Sync + 'static) -> Self {
-        Self { cancel, report: Box::new(report), deadline: None, cancel_check: None, command_work: None }
+        Self { cancel, report: Box::new(report), deadline: None, cancel_check: None, command_work: None, load_deadline: std::sync::OnceLock::new() }
     }
 
     /// ⏳️ Bounds the whole activation by one wall-clock instant, so the sequential walls of its phases (guest open, document load, command exchange) cannot add up past the caller's own call budget.
@@ -474,6 +475,12 @@ impl ActivationScope {
     /// 📐️ `at`, pulled forward to leave `reserve` before this scope's deadline; `at` itself when the scope has no deadline.
     pub fn clamp_before(&self, at: std::time::Instant, reserve: std::time::Duration) -> std::time::Instant {
         self.deadline.map_or(at, |deadline| at.min(deadline.checked_sub(reserve).unwrap_or(deadline)))
+    }
+
+    /// ⏳️ The one instant by which every document load of this call has ended: the first load sets it to `latest`, and no retry or
+    /// reseed of the same call renews it.
+    pub fn load_deadline(&self, latest: std::time::Instant) -> std::time::Instant {
+        self.clamp_before(*self.load_deadline.get_or_init(|| latest), std::time::Duration::ZERO)
     }
 
     /// 🫥️ An activation nobody watches or cancels — what an ordinary command exchange opens with.
@@ -690,6 +697,11 @@ pub const DOCUMENT_REOPEN_FAULT_CODE: &str = "document.reopen-mismatch";
 
 /// 📏️ Fault code of a save the store refused because it held history the guest no longer carries; nothing was written.
 pub const HISTORY_SHORTENED_FAULT_CODE: &str = "document.history-shortened";
+/// ⚠️ A save that found the guest's history to differ from the stored one: nothing stored changed, the guest's version lies beside it.
+pub const HISTORY_MISMATCH_FAULT_CODE: &str = "document.history-mismatch";
+
+/// 🚦️ What the channel says when its one pending command slot is really taken.
+const PENDING_SLOT_TAKEN: &str = "fixed pending command authority is saturated or collided";
 
 /// 🤝️ The guest and host versions of an app-channel refusal, read from the handshake's own sentence wherever it travelled.
 fn channel_versions(message: &str) -> Option<(u32, u32)> {
@@ -710,6 +722,9 @@ fn channel_mismatch_error(fault: &Fault, guest: u32, host: u32) -> GatewayError 
         "remedy": { "en": "Build the plugin model and the gateway from the same state, then start the gateway again.", "de": "Plugin-Modell und Gateway aus demselben Stand bauen und das Gateway neu starten." },
     }))
 }
+
+/// 🧱️ Fault code of a document whose load failed repeatedly and is refused for a while.
+pub const DOCUMENT_NOT_LOADABLE_FAULT_CODE: &str = "document.not-loadable";
 
 /// 🚧️ Fault code of a job the guest spawned and this headless gateway cannot run; repeating the call fails the same way.
 pub const JOB_UNRUNNABLE_FAULT_CODE: &str = "guest.job-unrunnable";
@@ -756,6 +771,11 @@ pub const READ_KEPT_CHANGING_FAULT_CODE: &str = "channel.read-kept-changing";
 
 /// 🧯️ `Fault.code` → `GatewayErrorCode` — `📋️master.md` §3.3's Fault code table, plus this crate's [Design notes](README.md#source-notes-437).
 pub fn map_fault(fault: &Fault) -> GatewayError {
+    if fault.message.contains(PENDING_SLOT_TAKEN) {
+        return GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": "gateway.busy", "remedy": { "en": "Another command still holds this editor's one command slot; nothing was run. Call again.", "de": "Ein anderer Befehl belegt noch den einen Befehlsplatz dieses Editors; nichts wurde ausgeführt. Erneut aufrufen." } }))
+            .retryable();
+    }
     if let Some((guest, host)) = channel_versions(&fault.message) {
         return channel_mismatch_error(fault, guest, host);
     }
@@ -766,6 +786,7 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
         VIEWER_READ_ONLY_FAULT_CODE => GatewayError::new(GatewayErrorCode::PermissionDenied, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": VIEWER_READ_ONLY_REMEDY.0, "de": VIEWER_READ_ONLY_REMEDY.1 } })),
         "capability-denied" => GatewayError::new(GatewayErrorCode::PermissionDenied, fault.message.clone()),
+        "action.address-unknown" => GatewayError::new(GatewayErrorCode::NotFound, fault.message.clone()).with_details(serde_json::json!({ "faultCode": fault.code })),
         HUB_EDIT_UNBOUND_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()),
         MOUNTED_PREVIEW_REQUIRED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "requirement": "mounted-preview-window" })),
@@ -788,10 +809,13 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
         "transaction.generation-mismatch" => GatewayError::new(GatewayErrorCode::RevisionConflict, fault.message.clone()),
         DOCUMENT_REOPEN_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The saved document was left as it is. Call again; if it fails again, report it and do not write.", "de": "Das gespeicherte Dokument wurde nicht verändert. Erneut aufrufen; schlägt es wieder fehl, melden und nichts schreiben." } })),
-        HISTORY_SHORTENED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+        HISTORY_SHORTENED_FAULT_CODE | HISTORY_MISMATCH_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "Nothing was written and the saved history is intact. Read the document and its history again, then repeat the change on what they show. Replacing the document, which needs a human's approval, is the only way to drop entries.", "de": "Es wurde nichts geschrieben, der gespeicherte Verlauf ist vollständig. Dokument und Verlauf erneut lesen und die Änderung auf diesem Stand wiederholen. Einträge entfallen nur beim Ersetzen des Dokuments, das die Zustimmung eines Menschen braucht." } })),
         JOB_UNRUNNABLE_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The gateway cannot run this editor job, so repeating the call does not help. To take back or restore your own action, call history_undo or history_redo with the undoToken it returned.", "de": "Das Gateway kann diesen Editor-Auftrag nicht ausführen, ein erneuter Aufruf hilft nicht. Um die eigene Aktion zurückzunehmen oder wiederherzustellen, history_undo oder history_redo mit dem gelieferten undoToken aufrufen." } })),
+        DOCUMENT_NOT_LOADABLE_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "Loading this document failed several times, so it is refused for a minute instead of being tried again. Nothing was run or written, other documents keep working. Retry after a minute; if it fails again, report it and do not write.", "de": "Das Laden dieses Dokuments ist mehrmals fehlgeschlagen; es wird daher eine Minute lang abgewiesen statt erneut versucht. Nichts wurde ausgeführt oder geschrieben, andere Dokumente funktionieren weiter. Nach einer Minute erneut versuchen; schlägt es wieder fehl, melden und nichts schreiben." } }))
+            .retryable(),
         INSTANCE_LOST_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The editor's instance was closed. Call again: the gateway opens a fresh one on the saved document; read its history first if the call was a write.", "de": "Die Editor-Instanz wurde geschlossen. Erneut aufrufen: Das Gateway öffnet eine neue auf dem gespeicherten Dokument; nach einem Schreibaufruf zuerst den Verlauf lesen." } }))
             .retryable(),
@@ -810,6 +834,8 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
         })).retryable(),
         "budget.exceeded" => GatewayError::new(GatewayErrorCode::BudgetExceeded, fault.message.clone()).retryable(),
         "capability.not-found" => GatewayError::new(GatewayErrorCode::NotFound, fault.message.clone()),
+        "mutation.target-missing" => GatewayError::new(GatewayErrorCode::NotFound, fault.message.clone()).with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "Read the document and name an id it holds.", "de": "Das Dokument lesen und eine darin vorhandene Kennung angeben." } })),
+        "app.command.invalid-args" | "app.command.invalid-payload" => GatewayError::new(GatewayErrorCode::InputInvalid, fault.message.clone()).with_details(serde_json::json!({ "faultCode": fault.code })),
         MODEL_MISSING_FAULT_CODE => match serde_json::from_str::<serde_json::Value>(&fault.message) {
             Ok(details) => GatewayError::new(GatewayErrorCode::PluginUnavailable, details["summary"]["en"].as_str().unwrap_or("the plugin has no component model yet").to_string()).with_details(details).retryable(),
             Err(_) => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone()).retryable(),
@@ -1421,5 +1447,20 @@ mod framework_history_input_tests {
         assert_eq!(FrameworkHistoryAction::from_request("framework.commitCheckpoint", &serde_json::json!({"message":"Review α"})).unwrap(), Some(FrameworkHistoryAction::CommitCheckpoint { message: Some("Review α".into()) }));
         assert_eq!(FrameworkHistoryAction::from_request("framework.commitCheckpoint", &serde_json::json!({})).unwrap(), Some(FrameworkHistoryAction::CommitCheckpoint { message: None }));
         assert!(FrameworkHistoryAction::from_request("framework.commitCheckpoint", &serde_json::json!({"message":9})).is_err());
+    }
+}
+
+#[cfg(test)]
+mod guest_refusal_code_tests {
+    use super::*;
+
+    #[test]
+    fn typed_guest_refusals_are_not_internal() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("guest-refusal-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let code = row["faultCode"].as_str().unwrap().to_string();
+            let error = map_fault(&Fault { code, message: "refused".to_string() });
+            assert_eq!(serde_json::to_value(&error.code).unwrap(), row["code"], "{}", row["faultCode"]);
+        }
     }
 }

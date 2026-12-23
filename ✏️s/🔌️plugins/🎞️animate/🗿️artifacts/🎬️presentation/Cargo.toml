@@ -95,6 +95,13 @@ path = "../../../🗄️stdio/🗿️artifacts/🎨️svg/📦️packages/🦀�
 [workspace.dependencies.semio-s-artifact-stdio-xml]
 path = "../../../🗄️stdio/🗿️artifacts/📰️xml/📦️packages/🦀️rust"
 
+[workspace.dependencies.base64_codec]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+package = "semio-framework-io-base64"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-deck]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📽️deck/📦️packages/🦀️rust"
+
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]

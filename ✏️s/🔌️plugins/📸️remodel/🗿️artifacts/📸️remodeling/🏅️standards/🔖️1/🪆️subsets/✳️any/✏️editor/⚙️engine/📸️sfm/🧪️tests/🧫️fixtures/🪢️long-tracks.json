@@ -1,0 +1,12 @@
+{
+  "schema": "remodeling.sfm.long-tracks.v1",
+  "focal": 500,
+  "principalPoint": [256, 256],
+  "views": 16,
+  "baselinePerView": 0.04,
+  "points": [[0.1, -0.1, 4.0], [-0.3, 0.2, 3.6], [0.25, 0.15, 4.4]],
+  "offsetPixels": [60, -45],
+  "corrupted": [{ "point": 0, "views": [9, 10, 11, 12, 13, 14, 15] }, { "point": 1, "views": [12] }],
+  "cleanupTolerance": 3,
+  "expectedObservationsPerPoint": [9, 15, 16]
+}

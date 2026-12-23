@@ -30,15 +30,35 @@ pub const GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT: usize = 60;
 /// 🛑️ Share of [`GUEST_LINEAR_MEMORY_MAXIMUM_BYTES`], in percent, past which a guest refuses to start or continue unbounded work with a typed fault instead of allocating into a `rust_oom` abort — `refusalPercent`. Above [`GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT`] on purpose: that one is a diagnostic ceiling, this one is the last point where a refusal can still allocate its own fault.
 pub const GUEST_LINEAR_MEMORY_REFUSAL_PERCENT: usize = 85;
 
-/// 💰️ [`GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT`] of the budget, in bytes — the number a law
-/// compares a measured peak against, so no call site re-derives the percentage.
-pub const fn guest_linear_memory_install_peak_ceiling_bytes() -> usize {
-    (GUEST_LINEAR_MEMORY_MAXIMUM_BYTES as u64 * GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT as u64 / 100) as usize
+thread_local! {
+    static GRANTED_BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(GUEST_LINEAR_MEMORY_MAXIMUM_BYTES) };
 }
 
-/// 🛑️ [`GUEST_LINEAR_MEMORY_REFUSAL_PERCENT`] of the budget, in bytes.
-pub const fn guest_linear_memory_refusal_ceiling_bytes() -> usize {
-    (GUEST_LINEAR_MEMORY_MAXIMUM_BYTES as u64 * GUEST_LINEAR_MEMORY_REFUSAL_PERCENT as u64 / 100) as usize
+/// 🎚️ Records the linear memory the host granted this guest (the `memoryBytes` quota of `instance-open`); the host has set the module's memory maximum to the same value. A guest that is told nothing runs at [`GUEST_LINEAR_MEMORY_MAXIMUM_BYTES`], the linked maximum. @see 🎚️grant/🧬️schema/🔣️.json
+pub fn grant_guest_linear_memory(bytes: Option<u64>) {
+    if let Some(bytes) = bytes {
+        GRANTED_BYTES.set(usize::try_from(bytes).unwrap_or(usize::MAX));
+    }
+}
+
+/// 🎫️ The linear memory this guest may grow to.
+pub fn guest_linear_memory_grant_bytes() -> usize {
+    GRANTED_BYTES.get()
+}
+
+fn share_of_grant(percent: usize) -> usize {
+    (guest_linear_memory_grant_bytes() as u64 * percent as u64 / 100) as usize
+}
+
+/// 💰️ [`GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT`] of the grant, in bytes — the number a law
+/// compares a measured peak against, so no call site re-derives the percentage.
+pub fn guest_linear_memory_install_peak_ceiling_bytes() -> usize {
+    share_of_grant(GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT)
+}
+
+/// 🛑️ [`GUEST_LINEAR_MEMORY_REFUSAL_PERCENT`] of the grant, in bytes.
+pub fn guest_linear_memory_refusal_ceiling_bytes() -> usize {
+    share_of_grant(GUEST_LINEAR_MEMORY_REFUSAL_PERCENT)
 }
 
 /// 🧱️ Largest CONTIGUOUS block a routine, per-command or per-turn guest path may request —
@@ -222,10 +242,10 @@ pub fn guest_linear_memory_bytes() -> Option<usize> {
     None
 }
 
-/// 📊️ Share of [`GUEST_LINEAR_MEMORY_MAXIMUM_BYTES`], in percent, a reading occupies — what a
+/// 📊️ Share of the grant, in percent, a reading occupies — what a
 /// diagnostics trace prints so a boot log says how close the guest is to trapping.
 pub fn guest_linear_memory_percent(bytes: usize) -> usize {
-    (bytes as u64 * 100 / GUEST_LINEAR_MEMORY_MAXIMUM_BYTES.max(1) as u64) as usize
+    (bytes as u64 * 100 / guest_linear_memory_grant_bytes().max(1) as u64) as usize
 }
 
 /// 🛑️ Whether the guest's linear memory has grown past [`guest_linear_memory_refusal_ceiling_bytes`] — always `false` off wasm, where [`guest_linear_memory_bytes`] reads nothing.

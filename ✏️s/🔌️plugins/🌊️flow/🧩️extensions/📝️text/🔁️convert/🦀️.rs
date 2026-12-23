@@ -1,6 +1,6 @@
 //! 🔁️ Operators between texts and booleans, code points, URI components and Base64.
 
-use crate::work::{boolean_value, list_value, number_value, output, refuse, text_input, text_value, Tick, Work, LIST_LIMIT, TEXT_LIMIT};
+use super::work::{boolean_value, list_value, number_value, output, refuse, text_input, text_value, Tick, Work, LIST_LIMIT, TEXT_LIMIT};
 use flow_extension_sdk::authoring::{atom_of, read_items};
 use neural_engine::{Atom, Dictionary, EvalError, Value};
 

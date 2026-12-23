@@ -103,7 +103,7 @@ pub use paired_apps_history_and_convergence_laws::{
     assert_registered_ingest_idempotent_with_members, assert_transaction_commits_as_one_edit,
     assert_transaction_rollback_leaves_state_untouched, assert_two_instances_converge,
     assert_two_registered_instances_converge, assert_two_registered_instances_converge_with_members,
-    assert_undo_redo_round_trip, paired_apps, paired_registered_apps,
+    assert_undo_keeps_replicas_converged, assert_undo_keeps_replicas_converged_with_members, assert_undo_redo_round_trip, paired_apps, paired_registered_apps, UndoMergePair,
     paired_registered_apps_boxed_with_members, paired_registered_apps_with_members, settle_history_verb, settle_history_verb_as, settle_reserved_action_as, try_settle_history_verb,
 };
 

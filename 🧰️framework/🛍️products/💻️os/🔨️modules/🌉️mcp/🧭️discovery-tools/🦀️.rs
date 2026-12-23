@@ -1,6 +1,6 @@
 //! 🧭️ Catalog discovery tools: `capabilities_search` (paged BM25 search) and `capabilities_describe`.
 
-use semio_os_mcp_catalog::catalog::{CapabilityKind, Catalog};
+use semio_os_mcp_catalog::catalog::{CapabilityKind, CapabilityOwner, Catalog};
 use semio_os_mcp_catalog::search::{SearchFilters, search};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::reports::SearchHit;
@@ -39,6 +39,18 @@ const SEARCH_PAGE_DEFAULT: usize = 20;
 
 const SEARCH_PAGE_MAX: usize = 100;
 
+/// 🧰️ A search narrowed to one plugin hides what the framework adds to that plugin's editors (undo, clipboard, selection,
+/// history editing, tool runs), which an agent filtering by owner would never learn of: the framework actions matching the
+/// same query and filters, named beside the plugin's own. `None` when `owner` names no plugin.
+fn framework_actions_of(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Option<Vec<String>> {
+    let owner = filters.owner.as_deref()?;
+    let plugin = catalog.entries.iter().any(|capability| matches!(&capability.owner, CapabilityOwner::Plugin { plugin_id, .. } if plugin_id == owner));
+    plugin.then(|| {
+        let filters = SearchFilters { owner: Some("framework".to_string()), artifact_kind: None, ..filters.clone() };
+        search(catalog, query, &filters).into_iter().take(SEARCH_PAGE_MAX).map(|hit| hit.capability_id).collect()
+    })
+}
+
 pub fn capabilities_search_handler(catalog: &Catalog, arguments: serde_json::Value) -> CallToolResult {
     let window = match page_window(&arguments, SEARCH_PAGE_DEFAULT, SEARCH_PAGE_MAX) {
         Ok(window) => window,
@@ -49,7 +61,10 @@ pub fn capabilities_search_handler(catalog: &Catalog, arguments: serde_json::Val
     let hits = search(catalog, &query, &filters);
     let total = hits.len();
     let search_hits: Vec<SearchHit> = hits.iter().skip(window.offset).take(window.size).filter_map(|hit| catalog.get(&hit.capability_id).map(|capability| to_schema_search_hit(capability, hit.score))).collect();
-    let structured = serde_json::json!({ "results": search_hits, "total": total, "nextCursor": window.next_cursor(total) });
+    let mut structured = serde_json::json!({ "results": search_hits, "total": total, "nextCursor": window.next_cursor(total) });
+    if let Some(actions) = framework_actions_of(catalog, &query, &filters) {
+        structured["frameworkActions"] = serde_json::json!(actions);
+    }
     CallToolResult::ok(vec![ContentBlock::Text { text: format!("{} of {total} result(s) for {query:?}", search_hits.len()) }], Some(structured))
 }
 

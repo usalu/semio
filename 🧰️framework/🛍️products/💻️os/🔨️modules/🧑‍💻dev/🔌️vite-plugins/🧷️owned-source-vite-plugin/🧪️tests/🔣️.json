@@ -1,0 +1,37 @@
+{
+  "environmentVariable": "SEMIO_OWNED_SOURCE_SNAPSHOT",
+  "frozen": {
+    "src/entry.ts": "import { edited } from \"./edited.ts\";\nimport { deleted } from \"./deleted.ts\";\nimport { renamed } from \"./renamed.ts\";\nimport part from \"./part/🟦️.ts\";\nimport table from \"./table.json\";\nimport \"./style.css\";\nexport const all = [edited, deleted, renamed, part, table];\n",
+    "src/edited.ts": "export const edited = \"frozen-edited\";\n",
+    "src/deleted.ts": "export const deleted = \"frozen-deleted\";\n",
+    "src/renamed.ts": "export const renamed = \"frozen-renamed\";\n",
+    "src/part/🟦️.ts": "export default \"frozen-part\";\n",
+    "src/table.json": "{ \"word\": \"frozen-table\" }\n",
+    "src/style.css": ".frozen-style { color: red; }\n"
+  },
+  "live": {
+    "write": {
+      "src/edited.ts": "export const edited = \"live-edited\";\n",
+      "src/part/🟦️.ts": "export default \"live-part\";\n",
+      "src/table.json": "{ \"word\": \"live-table\" }\n",
+      "src/style.css": ".live-style { color: blue; }\n",
+      "src/moved.ts": "export const renamed = \"live-renamed\";\n",
+      "src/added.ts": "export const added = \"live-added\";\n",
+      "node_modules/.keep/value.ts": "export const dependency = \"live-dependency\";\n",
+      "src/🤖️generated/catalog.ts": "export const catalog = \"live-catalog\";\n"
+    },
+    "remove": ["src/deleted.ts", "src/renamed.ts"]
+  },
+  "served": {
+    "/src/edited.ts": "frozen-edited",
+    "/src/deleted.ts": "frozen-deleted",
+    "/src/renamed.ts": "frozen-renamed",
+    "/src/part/🟦️.ts": "frozen-part",
+    "/src/table.json": "frozen-table",
+    "/src/style.css": "frozen-style",
+    "/node_modules/.keep/value.ts": "live-dependency",
+    "/src/🤖️generated/catalog.ts": "live-catalog"
+  },
+  "refused": ["src/added.ts", "src/moved.ts"],
+  "interactive": { "/src/edited.ts": "live-edited", "/src/added.ts": "live-added" }
+}

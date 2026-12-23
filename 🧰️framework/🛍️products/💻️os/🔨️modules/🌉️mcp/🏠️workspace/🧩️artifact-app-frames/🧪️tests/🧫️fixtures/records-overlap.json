@@ -1,0 +1,8 @@
+[
+  { "id": "one-new-edit", "stored": [["a", "op1"], ["b", "op2"]], "answer": [["b", "op2"], ["c", "op3"]], "new": [["c", "op3"]] },
+  { "id": "nothing-new", "stored": [["a", "op1"], ["b", "op2"]], "answer": [["b", "op2"]], "new": [] },
+  { "id": "a-first-edit", "stored": [], "answer": [["a", "op1"]], "new": [["a", "op1"]] },
+  { "id": "another-history", "stored": [["a", "op1"], ["b", "op2"]], "answer": [["x", "op2"], ["c", "op3"]], "new": null },
+  { "id": "the-same-id-with-another-body", "stored": [["a", "op1"], ["b", "op2"]], "answer": [["b", "op2-amended"], ["c", "op3"]], "new": null },
+  { "id": "a-shorter-history", "stored": [["a", "op1"], ["b", "op2"]], "answer": [], "new": null }
+]

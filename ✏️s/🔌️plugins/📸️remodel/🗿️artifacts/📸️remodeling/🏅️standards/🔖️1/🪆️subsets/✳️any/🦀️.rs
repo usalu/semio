@@ -192,6 +192,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<RemodelingSnapshot, import::las::v1_0::any::LasIntoRemodeling>(REMODELING_DIALECT),
                     serializer_entry::<RemodelingSnapshot, export::obj::v3_0::any::RemodelingIntoObj>(REMODELING_DIALECT),
                     deserializer_entry::<RemodelingSnapshot, import::obj::v3_0::any::ObjIntoRemodeling>(REMODELING_DIALECT),
+                    serializer_entry::<RemodelingSnapshot, export::dwg::v_ac1024::any::RemodelingIntoDwg>(REMODELING_DIALECT),
+                    deserializer_entry::<RemodelingSnapshot, import::dwg::v_ac1024::any::DwgIntoRemodeling>(REMODELING_DIALECT),
+                    serializer_entry::<RemodelingSnapshot, export::dxf::v_r12::any::RemodelingIntoDxf>(REMODELING_DIALECT),
+                    deserializer_entry::<RemodelingSnapshot, import::dxf::v_r12::any::DxfIntoRemodeling>(REMODELING_DIALECT),
                     serializer_entry::<RemodelingSnapshot, export::stl::v_ascii::any::RemodelingIntoStl>(REMODELING_DIALECT),
                     deserializer_entry::<RemodelingSnapshot, import::stl::v_ascii::any::StlIntoRemodeling>(REMODELING_DIALECT),
                     serializer_entry::<RemodelingSnapshot, export::gltf::v2_0::any::RemodelingIntoGltf>(REMODELING_DIALECT),
@@ -331,4 +335,7 @@ semio_plugin::derive_artifact_facets!(
 #[cfg(test)]
 #[path = "🚪️io/🧪️tests/🔬️io/🦀️.rs"]
 mod io_tests;
+#[cfg(test)]
+#[path = "🚪️io/🧪️tests/🔀️exchange/🦀️.rs"]
+mod exchange_tests;
 //#endregion 🧪️Tests

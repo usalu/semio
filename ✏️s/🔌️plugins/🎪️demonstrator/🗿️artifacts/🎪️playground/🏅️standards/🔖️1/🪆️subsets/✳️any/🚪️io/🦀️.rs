@@ -1,5 +1,14 @@
 //! 🚪️ IO s.playground (1/✳️any) — registration now flows through `ArtifactDeclaration::register_all`
 //! (`.composers(engine::io_registry::entries())` on the artifact root's `declaration()`), not per-leaf register().
+use semio_s_artifact_demonstrator_playground_schema::standards::v1::subsets::any::schema::artifact_items::{PLAYGROUND_EXPORT_STDIO_KINDS, PLAYGROUND_IMPORT_STDIO_KINDS};
+
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    PLAYGROUND_IMPORT_STDIO_KINDS
+}
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    PLAYGROUND_EXPORT_STDIO_KINDS
+}
+
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::standards::v1::subsets::any::schema::snapshot::PlaygroundSnapshot;
@@ -38,7 +47,8 @@ pub mod derived_composition {
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
                     if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                        let diagnostics = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::ignored_members(&bytes).unwrap_or_default().into_iter().map(|member| semio_framework_diagnostic::Diagnostic::warning("playground.import.ignored-member", semio_framework_diagnostic::TextSpan::at(1, 1), format!("`{member}` has no place in a playground document and was not read"))).collect();
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                     }
                 }
                 if source.dialect == DEP_ZIP {
@@ -47,7 +57,8 @@ pub mod derived_composition {
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
                     if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::zip::v2_0::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                        let diagnostics = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::zip::v2_0::any::ignored_members(&bytes).unwrap_or_default().into_iter().map(|member| semio_framework_diagnostic::Diagnostic::warning("playground.import.ignored-member", semio_framework_diagnostic::TextSpan::at(1, 1), format!("`{member}` has no place in a playground document and was not read"))).collect();
+                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
                     }
                 }
             }

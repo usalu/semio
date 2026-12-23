@@ -46,6 +46,9 @@ impl SyncState {
             return ShellSyncPill::Recovering { received_bytes, total_bytes, received_chunks, total_chunks };
         }
         let Some(status) = self.sync_status.as_ref() else { return ShellSyncPill::Remote(ShellSyncRemote::Detached) };
+        if status.local_only.is_some() {
+            return ShellSyncPill::LocalOnly;
+        }
         if !matches!(status.remote, RemoteState::Live { .. }) {
             return ShellSyncPill::Remote(match &status.remote {
                 RemoteState::Live { .. } => ShellSyncRemote::Connected,

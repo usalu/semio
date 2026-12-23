@@ -2,8 +2,7 @@
 //! 26/08/16/HUB-SPACES-LIVE-PRESENCE-AND-COLLABORATIVE-STUDIOS §C4: the space's own artifact index —
 //! one document per hub space (document id `index`), listing every artifact that lives inside that
 //! space. Mirrors the sibling `🏠️home` artifact's shape (declaration/definition/dialect), scaled down:
-//! no config lane, no stdio import/export composers this wave (lane 2-B / a follow-up ticket owns the
-//! real editor/viewer UI and any composer wiring).
+//! no config lane, export-only stdio composers.
 
 #![allow(async_fn_in_trait)]
 extern crate semio_os_kernel as dsl;
@@ -21,10 +20,7 @@ pub use crate::standards::v1::subsets::any::schema::snapshot::{SSpaceSnapshot, S
 pub use semio_s_artifact_space_space_schema::{SPACE_INDEX_DIALECT, S_SPACE_INDEX_DOCUMENT_SCHEMA, artifact_kind, space_index_topic_contribution};
 
 //#region 🔖️Declaration
-/// 🔖️ This artifact's declaration — mirrors `semio_s_artifact_space_home::declaration()`'s shape. No
-/// `.inferences(...)`/`.composers(...)` calls this wave: the index has no bespoke text inference and no
-/// stdio import/export composer this ticket needs (C4 only asks for the snapshot + the four mutations +
-/// the projection helper).
+/// 🧾️ Defines s.space's immutable runtime capability leaves.
 pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::ArtifactDefinitionError> {
     use semio_plugin::{ArtifactCapability, ArtifactCapabilityKind, ArtifactDefinition, ArtifactIdentity, ArtifactIdentityClaim, ArtifactIdentityNamespace, ArtifactLocale, ArtifactLocalization};
 
@@ -36,6 +32,21 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
             ArtifactCapability::new(ArtifactIdentity::parse("s.space.space.composer.native")?, ArtifactCapabilityKind::composer())
                 .descriptor(b"s.space.space@1/*")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.space.space@1/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.space.space.composer.json")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.json@rfc8259/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "17:s.space.space@1/*22:s.stdio.json@rfc8259/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.space.space.composer.txt")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.txt@utf-8/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "17:s.space.space@1/*19:s.stdio.txt@utf-8/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.space.space.composer.zip")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.zip@2.0/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "17:s.space.space@1/*17:s.stdio.zip@2.0/*")?)?,
         )?
         .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.space.space.codec.document")?, ArtifactCapabilityKind::codec())
@@ -51,6 +62,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
 pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(standards::v1::subsets::any::schema::sspace_index_schema_descriptor())
+        .composers(standards::v1::subsets::any::io::io_registry::entries())
         .document_codec::<semio_plugin::EditorApp<editor::space_index::SpaceIndexEditor>>()
         .try_build()
 }

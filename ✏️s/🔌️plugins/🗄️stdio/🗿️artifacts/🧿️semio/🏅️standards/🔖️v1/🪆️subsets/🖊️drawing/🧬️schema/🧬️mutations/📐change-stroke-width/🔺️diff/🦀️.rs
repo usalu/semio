@@ -23,7 +23,7 @@ pub fn diff(payload: &super::ChangeStrokeWidth, base: &SemioDrawingSnapshot) -> 
         canvas: None,
         styles: Some(NamedTripleDiff {
             removed: Vec::new(),
-            modified: vec![NamedModified { key: payload.style_name.clone(), diff: DrawStyleDiff { fill: None, stroke: None, stroke_width: Some(payload.new_width), opacity: None } }],
+            modified: vec![NamedModified { key: payload.style_name.clone(), diff: DrawStyleDiff { fill: None, stroke: None, stroke_width: Some(payload.new_width), opacity: None, paint: None } }],
             added: Vec::new(),
         }),
         layers: None,

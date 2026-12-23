@@ -1,0 +1,21 @@
+{
+  "sample": {
+    "width": 4,
+    "height": 3,
+    "palette": [[255, 0, 0, 255], [0, 128, 0, 255], [0, 0, 255, 255], [0, 0, 0, 255]],
+    "pixels": [0, 0, 1, 1, 0, 2, 2, 1, 3, 3, 3, 0]
+  },
+  "quantise": {
+    "colors": 300,
+    "width": 30,
+    "height": 10,
+    "paletteAfter": 256
+  },
+  "oversize": {
+    "width": 600,
+    "height": 8,
+    "sampledWidth": 300,
+    "sampledHeight": 4
+  },
+  "drawingRuns": 7
+}

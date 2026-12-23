@@ -86,9 +86,9 @@ pub fn fixture_cases() -> Vec<(&'static str, &'static str, Wfc3dSnapshot, Wfc3dM
             fixture_base(),
             set_slot_positions(vec![Wfc3dSlotPosition { id: "room-b".into(), x: 4.0, y: 0.0, z: 1.0 }, Wfc3dSlotPosition { id: "corridor".into(), x: 1.0, y: 2.0, z: 0.0 }]),
         ),
-        ("🧷️set-slot-pins", "🧷️pins-the-whole-solution", fixture_base(), pins(&fixture_base(), [0, 1, 1])),
-        ("🧷️set-slot-pins", "🔀️releases-a-pin-and-keeps-the-rest", fixture_base_kept(), pins(&fixture_base_kept(), [u16::MAX - 1, 0, u16::MAX])),
-        ("🧱️set-slot-restrictions", "🧱️restricts-both-rooms", fixture_base(), rooms(&fixture_base())),
+        ("🧷️set-slot-pins", "🧷️pins-the-whole-solution", fixture_base(), pins(&["corridor", "room-a", "room-b"], &["corridor", "room"], &[0, 1, 1])),
+        ("🧷️set-slot-pins", "🔀️releases-a-pin-and-keeps-the-rest", fixture_base_kept(), pins(&["corridor", "room-a"], &["corridor"], &[u16::MAX, 0])),
+        ("🧱️set-slot-restrictions", "🧱️restricts-both-rooms", fixture_base(), rooms()),
         ("🔁️replace-content", "🔁️loads-another-document", fixture_base(), loaded(&fixture_base())),
     ]
 }
@@ -100,10 +100,10 @@ pub fn fixture_base_kept() -> Wfc3dSnapshot {
     snapshot
 }
 
-/// 🗜️ The packed pin mutation over `base`'s own layout.
-fn pins(base: &Wfc3dSnapshot, words: [u16; 3]) -> Wfc3dMutation {
-    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
-    set_slot_pins(slot_layout_digest(base), pack_slot_words(&words))
+/// 🗜️ The packed pin mutation that names its slots by id.
+fn pins(slots: &[&str], tiles: &[&str], words: &[u16]) -> Wfc3dMutation {
+    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words;
+    set_slot_pins(slots.iter().map(|slot| slot.to_string()).collect(), tiles.iter().map(|tile| tile.to_string()).collect(), pack_slot_words(words), String::new())
 }
 
 /// 🔁️ A one-slot document with the room tile replacing everything `base` holds.
@@ -120,12 +120,10 @@ fn loaded(base: &Wfc3dSnapshot) -> Wfc3dMutation {
     crate::mutations::replace_content(content)
 }
 
-/// 🧱️ The packed restriction of both rooms to the room tile over `base`'s own layout.
-fn rooms(base: &Wfc3dSnapshot) -> Wfc3dMutation {
-    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
-    let room = base.tiles.iter().position(|tile| tile.id == "room").expect("room tile") as u16;
-    let words: Vec<u16> = base.slots.iter().map(|slot| if slot.id == "corridor" { u16::MAX } else { 0 }).collect();
-    crate::mutations::set_slot_restrictions(slot_layout_digest(base), crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![room]]), pack_slot_words(&words))
+/// 🧱️ The packed restriction of both rooms to the room tile.
+fn rooms() -> Wfc3dMutation {
+    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words;
+    crate::mutations::set_slot_restrictions(vec!["room-a".into(), "room-b".into()], vec!["room".into()], crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![0]]), pack_slot_words(&[0, 0]), String::new())
 }
 //#endregion 🧸️Fixtures
 
@@ -224,14 +222,14 @@ fn a_duplicate_id_is_fatal() {
 }
 //#endregion 🔖️Laws
 
-/// 🚧️ A restriction is canonicalised by its builder, an unknown tile or slot is refused and an unchanged list warns.
+/// 🚧️ A restriction is canonicalised by its builder, an unknown tile or slot is skipped with a warning and an unchanged list warns.
 #[test]
-fn restrict_slot_canonicalises_refuses_and_warns() {
+fn restrict_slot_canonicalises_skips_and_warns() {
     let base = fixture_base_restricted();
     assert_eq!(restrict_slot("room-a".into(), vec!["room".into(), "corridor".into(), "room".into()]), restrict_slot("room-a".into(), vec!["corridor".into(), "room".into()]));
     let code = |mutation: Wfc3dMutation| <Wfc3dMutation as ColdMutation<Wfc3dSnapshot>>::diff(&mutation, &base).messages().first().map(|message| message.code.0.clone());
-    assert_eq!(code(restrict_slot("ghost".into(), Vec::new())).as_deref(), Some("mutation.target-missing"));
-    assert_eq!(code(restrict_slot("room-a".into(), vec!["ghost".into()])).as_deref(), Some("mutation.target-missing"));
+    assert_eq!(code(restrict_slot("ghost".into(), Vec::new())).as_deref(), Some("mutation.partial"));
+    assert_eq!(code(restrict_slot("room-a".into(), vec!["ghost".into()])).as_deref(), Some("mutation.partial"));
     assert_eq!(code(restrict_slot("room-a".into(), vec!["room".into(), "corridor".into()])).as_deref(), Some("mutation.no-op"));
     assert_eq!(code(restrict_slot("room-b".into(), Vec::new())).as_deref(), Some("mutation.no-op"));
 }

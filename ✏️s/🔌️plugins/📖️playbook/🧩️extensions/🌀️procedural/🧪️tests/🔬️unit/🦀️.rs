@@ -214,6 +214,10 @@ async fn module_manifest_contributes_building_component() {
     let source = semio_framework_pack_json::to_json_string(&projected);
     let independent: serde_json::Value = serde_json::from_str(&source).unwrap();
     assert_eq!(independent.as_array().unwrap().len(), 3);
+    let shared: serde_json::Value = serde_json::from_str(include_str!("../../../../../📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🧪️tests/🧫️fixtures/🔣️registry.json")).expect("shared Forms contribution fixture");
+    let mut documented: Vec<&serde_json::Value> = shared["contributions"].as_array().unwrap().iter().filter(|row| row["pluginId"] == MODULE_PLUGIN_ID).map(|row| &row["topicContribution"]["payload"]).collect();
+    documented.dedup();
+    assert_eq!(independent.as_array().unwrap().iter().map(|row| &row["topicContribution"]["payload"]).collect::<Vec<_>>(), documented);
     let cost = source.chars().map(semio_framework::public_invocation_char_cost).sum::<usize>();
     assert!(cost <= semio_framework::PUBLIC_INVOCATION_STRING_BYTES, "actual Forms provider closure exceeds public string capacity: {cost}");
     let topic = &manifest.topic_contributions[0];
@@ -683,6 +687,48 @@ fn embedded_preview_progress_is_indeterminate_and_localized() {
         assert!(progress["component"]["total"].is_null());
         assert!(rendered.contains(fixture["progress"]["labels"][label].as_str().unwrap()));
         assert!(!rendered.contains("\"scope\":\"s.forms.forms@1/*#editor\""), "read-only computation emits only child view actions");
+    }
+    for _ in 0..1_000_000 {
+        let grant = quoted_close_grant(&owner, 65_536);
+        if matches!(close_turn(&mut owner, grant), PluginLifecycleStep::Complete(_)) { break; }
+    }
+    assert!(owner.terminal_is_empty());
+}
+
+fn rendered_text(node: UiAssemblyResult<semio_plugin::BuiltNode>) -> String {
+    artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node.expect("semantic node"))).expect("component JSON")
+}
+
+#[test]
+fn a_question_without_an_example_starts_from_the_provider_default() {
+    let labels = ModuleLabels::labels(Locale::En, Terminology::Native);
+    let unchosen = ModuleRenderPayload { example_id: String::new(), question_id: "parent".into(), controller_id: "s.forms.forms@1/*#editor".into(), surface: "blueprint".into(), ..default_payload() };
+    let rendered = rendered_text(render_params_body(&unchosen, labels, None, true));
+    for label in ["Column Height", "Profile Radius", "Side Count"] { assert!(rendered.contains(label), "{label}"); }
+}
+
+#[test]
+fn an_unknown_example_is_named_in_english_and_german() {
+    let payload = ModuleRenderPayload { example_id: "missing".into(), ..default_payload() };
+    for (locale, expected) in [(Locale::En, "Unknown learning example: missing"), (Locale::De, "Unbekanntes Lernbeispiel: missing")] {
+        assert!(rendered_text(render_params_body(&payload, ModuleLabels::labels(locale, Terminology::Native), None, true)).contains(expected));
+    }
+}
+
+#[test]
+fn a_failed_preview_is_told_apart_from_a_cancelled_one() {
+    let payload = ModuleRenderPayload { controller_id: "s.forms.forms@1/*#editor".into(), ..default_payload() };
+    let mut owner = ModuleGeometryOwner::new();
+    for (locale, failed, reason, stopped) in [(Locale::En, "Preview failed", "The Flow could not be evaluated", "Flow Stopped"), (Locale::De, "Vorschau fehlgeschlagen", "Der Flow konnte nicht ausgewertet werden", "Flow angehalten")] {
+        let labels = ModuleLabels::labels(locale, Terminology::Native);
+        rendered_text(embedded_evaluation::render_cached_preview(&mut owner, &payload, BODY_FLOW_PREVIEW, labels));
+        owner.preview_phase = 5;
+        owner.preview_failure = Some(embedded_evaluation::PreviewFailure::Evaluation);
+        let rendered = rendered_text(embedded_evaluation::render_cached_preview(&mut owner, &payload, BODY_FLOW_PREVIEW, labels));
+        assert!(rendered.contains(failed) && rendered.contains(reason) && !rendered.contains(stopped), "{rendered}");
+        owner.preview_phase = 4;
+        let rendered = rendered_text(embedded_evaluation::render_cached_preview(&mut owner, &payload, BODY_FLOW_PREVIEW, labels));
+        assert!(rendered.contains(stopped) && !rendered.contains(failed), "{rendered}");
     }
     for _ in 0..1_000_000 {
         let grant = quoted_close_grant(&owner, 65_536);

@@ -27,65 +27,8 @@ pub mod standards {
                     #[path = "../../../../../../../../✳️any/🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
-                    #[path = "."]
-                    pub mod import {
-                        #[path = "."]
-                        pub mod deserializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                pub use semio_s_artifact_mathematical_equation_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                #[path = "."]
-                                pub mod csv {
-                                    #[path = "."]
-                                    pub mod v_rfc4180 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../../../✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod md {
-                                    #[path = "."]
-                                    pub mod v_commonmark {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../../../✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📝️md/🔖️commonmark/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                                #[path = "."]
-                                pub mod json {
-                                    #[path = "."]
-                                    pub mod v_rfc8259 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../../../✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    #[path = "."]
-                    pub mod export {
-                        #[path = "."]
-                        pub mod serializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::md;
-                                pub use semio_s_artifact_mathematical_equation_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
-                            }
-                        }
-                    }
+                    pub use semio_s_artifact_mathematical_equation_io::import;
+                    pub use semio_s_artifact_mathematical_equation_io::export;
                 }
             }
             #[path = "."]

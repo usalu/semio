@@ -2,6 +2,10 @@
 //! resolution into a real mesh-edit command (`engagementSubmit`).
 
 use crate::{mesh_edit::bevel, mesh_edit::decimate, mesh_edit::dissolve, mesh_edit::extrude, mesh_edit::flip_faces, mesh_edit::inset, mesh_edit::loop_cut, mesh_edit::merge, mesh_edit::mirror, mesh_edit::snap, mesh_edit::subdivide, mesh_edit::triangulate};
+use crate::operation::update_operation;
+use semio_s_artifact_lowpoly_lowpoly_model::axes::{from_view, scale_from_view};
+use crate::transform::{rotate_selection, scale_selection, translate_selection};
+use semio_s_artifact_lowpoly_lowpoly_kit::operation::{typed_transform, TypedTransform};
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetEngagementInputEdit};
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::LowpolyScratch;
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
@@ -80,6 +84,25 @@ pub mod engagement_submit {
         let Some(typed) = payload.value.as_deref().map(str::trim).filter(|value| !value.is_empty()) else {
             return Ok(Emit::default());
         };
+        if let Ok(number) = typed.replace(',', ".").parse::<f32>() {
+            return update_operation::handle(&update_operation::UpdateOperation { value: Some(number), segments: None, steps: None }, doc, cfg, ctx);
+        }
+        if let Some(transform) = typed_transform(typed) {
+            return match transform {
+                TypedTransform::Move(offset) => {
+                    let [dx, dy, dz] = from_view(offset);
+                    translate_selection::handle(&translate_selection::TranslateSelection { dx, dy, dz }, doc, cfg, ctx)
+                }
+                TypedTransform::Turn { axis, radians } => {
+                    let [ax, ay, az] = from_view(axis);
+                    rotate_selection::handle(&rotate_selection::RotateSelection { ax, ay, az, angle: radians }, doc, cfg, ctx)
+                }
+                TypedTransform::Scale(factor) => {
+                    let [sx, sy, sz] = scale_from_view(factor);
+                    scale_selection::handle(&scale_selection::ScaleSelection { sx, sy, sz }, doc, cfg, ctx)
+                }
+            };
+        }
         let Some(&resolved) = ENGAGEMENT_COMMANDS.iter().find(|candidate| engagement_token_matches(typed, candidate)) else {
             return Ok(Emit::default());
         };

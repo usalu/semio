@@ -13,6 +13,33 @@ pub(super) const MAXIMUM_ITEMS: usize = 100_000;
 pub(super) const SLICE: usize = 256;
 const MAXIMUM_BINS: i64 = 10_000;
 
+/// ➕️ Running sum that keeps what each addition rounds away. @see https://doi.org/10.1002/zamm.19740540106
+#[derive(Clone, Copy, Default)]
+pub(super) struct Compensated {
+    total: f64,
+    lost: f64,
+}
+
+impl Compensated {
+    /// ➕️ Adds one number.
+    pub(super) fn add(&mut self, value: f64) {
+        let total = self.total + value;
+        self.lost += if self.total.abs() >= value.abs() { (self.total - total) + value } else { (value - total) + self.total };
+        self.total = total;
+    }
+
+    /// 🟰️ The sum so far.
+    pub(super) fn value(self) -> f64 {
+        self.total + self.lost
+    }
+}
+
+fn total(values: impl Iterator<Item = f64>) -> f64 {
+    let mut sum = Compensated::default();
+    values.for_each(|value| sum.add(value));
+    sum.value()
+}
+
 /// 📥️ Collects the numbers of a list dictionary slice by slice, in index order.
 #[derive(Default)]
 struct Numbers {
@@ -59,16 +86,23 @@ enum Measure {
 }
 
 fn mean(values: &[f64]) -> f64 {
-    values.iter().sum::<f64>() / values.len() as f64
+    let count = values.len() as f64;
+    let sum = total(values.iter().copied());
+    if sum.is_finite() { sum / count } else { total(values.iter().map(|value| value / count)) }
 }
 
-fn variance(values: &[f64], sample: bool) -> Result<f64, EvalError> {
+/// 🌡️ The largest distance from the mean and the variance of the distances measured in it, so that no square overflows or vanishes.
+fn spread(values: &[f64], sample: bool) -> Result<(f64, f64), EvalError> {
     if sample && values.len() < 2 {
         return Err(EvalError::InvalidInput("a sample needs at least two numbers".into()));
     }
     let mean = mean(values);
-    let squares: f64 = values.iter().map(|value| (value - mean) * (value - mean)).sum();
-    Ok(squares / (values.len() - usize::from(sample)) as f64)
+    let scale = values.iter().fold(0.0_f64, |scale, value| scale.max((value - mean).abs()));
+    if scale == 0.0 {
+        return Ok((0.0, 0.0));
+    }
+    let squares = total(values.iter().map(|value| ((value - mean) / scale).powi(2)));
+    Ok((scale, squares / (values.len() - usize::from(sample)) as f64))
 }
 
 fn median(mut values: Vec<f64>) -> f64 {
@@ -104,10 +138,10 @@ impl Measure {
         match self {
             Self::Product => return one("product", values.iter().product()),
             Self::CumulativeSum => {
-                let mut total = 0.0;
+                let mut total = Compensated::default();
                 let sums = values.into_iter().map(|value| {
-                    total += value;
-                    output::number(total)
+                    total.add(value);
+                    output::number(total.value())
                 });
                 return Ok(output::channels([("sums", output::list(sums)?)]));
             }
@@ -119,8 +153,14 @@ impl Measure {
         match self {
             Self::Mean => one("mean", mean(&values)),
             Self::Median => one("median", median(values)),
-            Self::Variance => one("variance", variance(&values, read_boolean(input, "sample")?)?),
-            Self::Deviation => one("deviation", variance(&values, read_boolean(input, "sample")?)?.sqrt()),
+            Self::Variance => {
+                let (scale, variance) = spread(&values, read_boolean(input, "sample")?)?;
+                one("variance", variance * scale * scale)
+            }
+            Self::Deviation => {
+                let (scale, variance) = spread(&values, read_boolean(input, "sample")?)?;
+                one("deviation", variance.sqrt() * scale)
+            }
             Self::Minimum => one("minimum", values.into_iter().fold(f64::INFINITY, f64::min)),
             Self::Maximum => one("maximum", values.into_iter().fold(f64::NEG_INFINITY, f64::max)),
             Self::Histogram => {

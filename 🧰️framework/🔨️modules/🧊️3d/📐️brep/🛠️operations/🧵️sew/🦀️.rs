@@ -203,6 +203,10 @@ impl StagedOperation for DefeatureJob {
         self.plan.progress()
     }
 
+    fn close(&mut self) -> bool {
+        true
+    }
+
     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
         self.plan.take().ok_or_else(|| KernelError::Operation("defeature job already finished".into()))?;
         let solid = make_analytic_solid(body, self.stock, rec)?;

@@ -1,5 +1,5 @@
 //! 🔢️ Original committed preview-link bytes stream through their genuine Pack writer and one funded hash byte.
-use super::retained_flow_source::ProceduralFlowSourceWork;
+use semio_s_artifact_procedural_retained_source::retained_flow_source::ProceduralFlowSourceWork;
 use semio_s_artifact_procedural_retained_source::retained_scratch_driver::{funded_source_turn,funded_turn,pay,replied,turn_work};
 use semio_framework_pack_json::{ArtifactCanonicalJsonTree,ArtifactCanonicalJsonTreeCursor};
 use semio_framework_job::{StepContext,OriginalTurnFailure};

@@ -1,14 +1,14 @@
 extern crate semio_os_kernel as protocol;
 #[path = "../../../../🧪️tests/🧰️support/🦀️.rs"]
 mod context;
-use semio_s_artifact_lowpoly_lowpoly_options::gumball::*;
+use super::*;
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_kit::lowpoly_window_action;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
 use semio_s_artifact_lowpoly_lowpoly_view::{utility_param_bool, utility_params_value, GUMBALL_MOVE_PARAM, GUMBALL_ROTATE_PARAM, GUMBALL_SCALE_PARAM};
 use semio_ui_locale::LabelText;
 use semio_plugin::WindowMeasure;
-use crate::context::{action_meta, app, dispatch};
+use self::context::{action_meta, app, dispatch};
 use semio_s_artifact_lowpoly_lowpoly_editor::LowpolyCommand;
 use semio_plugin::PluginApp;
 
@@ -23,7 +23,7 @@ async fn gumball_handles_default_on_and_toggle_off_through_the_utility_param() {
     let measures = a.window_measures(&view_state).await;
     let json = serde_json::to_string(&measures).expect("measures json");
     assert!(json.contains("lowpoly-gumball-rotate"), "the gumball group is a window measure: {json}");
-    let main = crate::context::render(&mut a, semio_s_artifact_lowpoly_lowpoly_modes::windows::model::LOWPOLY_PLAY_BODY_MAIN).await;
+    let main = self::context::render(&mut a, semio_s_artifact_lowpoly_lowpoly_modes::windows::model::LOWPOLY_PLAY_BODY_MAIN).await;
     assert!(main.contains("\\\"rotate\\\":false") || main.contains("\"rotate\":false"), "the scene's gumballConfig turns the rotate handles off: {}", &main[..main.len().min(600)]);
     assert!(main.contains("\\\"moveAxes\\\":true") || main.contains("\"moveAxes\":true"), "move handles stay on");
 }

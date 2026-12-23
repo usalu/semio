@@ -34,8 +34,10 @@ impl ArtifactActor {
         }
         let secured = self.secure_images();
         let Some(folder) = self.folder.as_ref() else { return true };
-        let written = secured && folder.write_archive(archive).await.is_ok();
-        if written {
+        let stored = if secured { folder.write_archive(archive).await.ok() } else { None };
+        let written = stored.is_some();
+        if let Some(stored) = stored {
+            let hash = document_archive_hash(&stored);
             self.last_written_hash = Some(hash.clone());
             self.folder_held_hash = Some(hash);
             self.folder_bootstrapped = true;
@@ -157,6 +159,28 @@ impl ArtifactActor {
             self.known_op_ids = op_ids;
         }
         self.commit_archive(bytes, archive.parent_pack, archive.parent_spr).await;
+    }
+
+    /// 🏠️ Reads back from a persisted log the operations that were too large to be shared.
+    pub(super) async fn restore_local_only(&mut self, spr: &[u8]) {
+        let Ok(log) = spr_history(spr).await else { return };
+        let Ok(mut events) = history_events_in_turn(&log, &self.document_id, &self.schema, self.actor_identity_grant) else { return };
+        for envelope in &mut events {
+            if envelope.timestamp == semio_os_spr::HybridLogicalTimestamp::new(0, 0) {
+                envelope.timestamp = next_timestamp(self.hlc_seed, &mut self.hlc_counter).await;
+            }
+        }
+        self.local_only.clear();
+        withhold_unshareable(&mut self.local_only, &events);
+    }
+
+    /// 🏠️ Puts the operations only this device holds back into a log the hub's pair just replaced.
+    pub(super) async fn keep_local_only(&mut self) {
+        if self.local_only.is_empty() {
+            return;
+        }
+        let held = self.local_only.clone();
+        self.persist_operations(&held).await;
     }
 
     /// 🧬️ Adopts the store's genesis: an empty binding persists it as the document's See [design notes](README.md).

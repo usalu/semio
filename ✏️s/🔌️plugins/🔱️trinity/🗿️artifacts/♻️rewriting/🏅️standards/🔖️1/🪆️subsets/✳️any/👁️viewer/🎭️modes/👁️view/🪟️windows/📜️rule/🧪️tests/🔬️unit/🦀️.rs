@@ -12,9 +12,10 @@ async fn definition_declares_the_shared_text_window_kind() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn rule_text_embeds_lhs_and_rhs() {
-    let state = RewritingSnapshot { lhs: crate::standards::v1::subsets::any::schema::rule::Lhs { pattern: crate::standards::v1::subsets::any::schema::rule::Pattern { left_var: "a".into(), left_kind: "Piece".into(), ..Default::default() }, where_clause: Some("a.name = 'b'".into()) }, ..Default::default() };
-    let text = rule_text(&state);
-    assert!(text.contains("whereClause"));
-    assert!(text.contains("parameters"));
+async fn the_text_window_renders_the_rule_in_both_languages() {
+    let state = RewritingSnapshot { rule: crate::standards::v1::subsets::any::schema::test_support::fixture_rule(), ..Default::default() };
+    for locale in [semio_plugin::Locale::En, semio_plugin::Locale::De] {
+        assert!(render(&state, locale).is_ok());
+    }
+    assert!(semio_s_artifact_trinity_rewriting_inferences::rule_text(&state.rule).starts_with("MATCH (a:Piece)"));
 }

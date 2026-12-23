@@ -24,6 +24,9 @@ pub mod standards {
                 }
                 #[path = "."]
                 pub mod io {
+                    #[path = "../../../🚪️io/🔀️exchange/🦀️.rs"]
+                    pub mod exchange;
+                    pub use exchange::export;
                     #[path = "../../../🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
@@ -42,6 +45,8 @@ pub mod editor {
         pub use semio_s_artifact_space_space_diff::editor::space_index::config;
         #[path = "."]
         pub mod commands {
+            #[path = "../../🎮️commands/📤️export-document/🦀️.rs"]
+            pub mod export_document;
             #[path = "../../🎮️commands/🔗copy-invite-link/🦀️.rs"]
             pub mod copy_invite_link;
             #[path = "../../🎮️commands/🌱create-artifact/🦀️.rs"]

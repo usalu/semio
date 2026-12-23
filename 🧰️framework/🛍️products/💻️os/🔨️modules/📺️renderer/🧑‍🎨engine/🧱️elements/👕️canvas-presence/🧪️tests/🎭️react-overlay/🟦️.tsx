@@ -79,3 +79,17 @@ describe("👕️ React canvas presence overlay", () => {
   });
 });
 //#endregion 🧪️Laws
+
+describe("👕️ React world presence", () => {
+  afterEach(() => {
+    cleanup();
+    clearArtifactPresenceRosterV1(RUNTIME);
+  });
+
+  it("paints a peer's camera and pointer in the reader's language", () => {
+    publishArtifactPresenceRosterV1(RUNTIME, [{ actor: "b", label: "Bea", color: 3, views: [{ windowId: "w", space: "world", kind: { kind: "orbit", position: [2, -3, 2], target: [0, 0, 0], up: [0, 0, 1], fov: 45 }, size: [400, 300], pointer: [0, 0, 0] }] }] as never);
+    const view = render(createElement(CanvasPresenceOverlayV1, { runtimeKey: RUNTIME, windowId: "w", space: "world", myActor: "a", locale: "de", localOrbit: { position: [4, -6, 3], target: [0, 0, 0], up: [0, 0, 1], fov: 45 }, localSizePx: [400, 300] }));
+    expect(view.container.querySelector("[data-peer-viewport]")?.getAttribute("aria-label")).toBe("Ansicht von Bea");
+    expect(view.container.querySelector("[data-peer-cursor]")?.getAttribute("aria-label")).toBe("Cursor von Bea");
+  });
+});

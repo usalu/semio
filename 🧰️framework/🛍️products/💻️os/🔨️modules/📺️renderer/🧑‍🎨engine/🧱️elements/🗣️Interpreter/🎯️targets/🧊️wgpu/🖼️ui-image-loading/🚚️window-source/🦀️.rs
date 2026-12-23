@@ -29,11 +29,16 @@ const WINDOW_RESOURCE_RESIDENT_BYTES: usize = 4 * semio_ui_contract::window_reso
 
 /// 📨️ Sends a window resource page request through the renderer's input authority.
 pub fn publish_window_resource_page(ctx: &mut FrameworkWidgetContext<'_>, window: &str, generation: u64, owner: &str, resource: WindowResource, index: u32) -> bool {
+    publish_window_resource_page_into(ctx.input, window, generation, owner, resource, index)
+}
+
+/// 📮️ [`publish_window_resource_page`] for a caller that holds only the input authority.
+pub fn publish_window_resource_page_into(input: &mut semio_ui_wgpu_input::InputState<semio_ui_declaration::layout::ActionDescriptor>, window: &str, generation: u64, owner: &str, resource: WindowResource, index: u32) -> bool {
     let generation = generation.to_string();
     let key = resource.request_key();
     let fields = [("windowId", window), ("windowGeneration", generation.as_str()), (WINDOW_RESOURCE_REQUEST_OWNER_ARG, owner), ("resourceKey", key.as_str())];
     let bytes = "framework".len() + WINDOW_RESOURCE_REQUEST_ACTION_ID.len() + "page".len() + fields.iter().map(|(name, value)| name.len() + value.len()).sum::<usize>();
-    ctx.input
+    input
         .publish_action("framework", WINDOW_RESOURCE_REQUEST_ACTION_ID, bytes, |builder, _| {
             builder.begin_object(None)?;
             for (name, value) in fields {
@@ -110,6 +115,7 @@ fn stage_raster(window: &str, generation: u64, resource: WindowResource, display
 /// 🧹️ Releases partial reads and decoding for exactly the window instance being retired.
 pub fn close_window_image_resource_step(window: &str, generation: u64) -> bool {
     semio_renderer_wgpu_scene_state::retire_canvas_content(window);
+    semio_renderer_wgpu_scene_state::retire_paint_content(window);
     IMAGE_RESOURCES.with(|cell| {
         let mut resources = cell.borrow_mut();
         let key = resources.keys().find(|owner| owner.0 == window && owner.1 == generation).cloned();

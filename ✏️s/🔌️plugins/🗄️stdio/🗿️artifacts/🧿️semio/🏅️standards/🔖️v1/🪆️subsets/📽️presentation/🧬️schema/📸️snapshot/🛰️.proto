@@ -19,7 +19,7 @@ message SlideShape {
   enum Kind { TEXT_BOX = 0; PICTURE = 1; TABLE = 2; PLACEHOLDER = 3; }
   Kind shape_kind = 1;
   SlideFrame frame = 2;
-  repeated bytes blocks = 3;          // TextBox only (DocBlock wire form)
+  repeated bytes blocks = 3;          // TextBox and Placeholder (DocBlock wire form)
   SlidePictureImage image = 4;        // Picture only
   repeated SlideTableRow rows = 5;    // Table only
   PlaceholderKind placeholder_kind = 6; // Placeholder only

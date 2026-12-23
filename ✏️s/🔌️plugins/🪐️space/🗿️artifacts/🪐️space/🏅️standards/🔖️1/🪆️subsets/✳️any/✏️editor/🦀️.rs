@@ -7,7 +7,7 @@ use crate::standards::v1::subsets::any::schema::mutations::SSpaceMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::SSpaceSnapshot;
 use crate::SPACE_INDEX_DIALECT;
 use crate::editor::space_index::commands::{
-    copy_invite_link, create_artifact, delete_artifact, fold_directory_events, invite_member, open_artifact, open_artifact_with, presence_heartbeat, remove_member, rename_artifact, request_delete_artifact, request_invite_member, set_visibility,
+    copy_invite_link, create_artifact, delete_artifact, export_document, fold_directory_events, invite_member, open_artifact, open_artifact_with, presence_heartbeat, remove_member, rename_artifact, request_delete_artifact, request_invite_member, set_visibility,
     touch_artifact,
 };
 use crate::editor::space_index::config::{SpaceIndexConfig, SpaceIndexConfigMutation};
@@ -130,6 +130,7 @@ semio_plugin::app_commands! {
         "setVisibility" as "set-visibility" => set_visibility::SetVisibility,
         "copyInviteLink" as "copy-invite-link" => copy_invite_link::CopyInviteLink,
         "requestInviteMember" as "request-invite-member" => request_invite_member::RequestInviteMember,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
     }
 }
 //#endregion 🔖️Commands
@@ -154,6 +155,7 @@ const SPACE_INDEX_RETAINED_TOOL_IDS: &[&str] = &[
     "setVisibility",
     "copyInviteLink",
     "requestInviteMember",
+    "exportDocument",
 ];
 const SPACE_INDEX_RETAINED_PAYLOAD_SCHEMA: &str = "s.space.index.tool-command.v1";
 const SPACE_INDEX_RETAINED_RAW_BYTES: usize = 128 * 1024;
@@ -177,6 +179,7 @@ const SPACE_INDEX_RETAINED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPu
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setVisibility", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "copyInviteLink", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "requestInviteMember", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
 fn space_index_retained_contract() -> semio_framework::ToolExecutionContract {
@@ -195,13 +198,17 @@ fn space_index_retained_reduce(
     history: &semio_plugin::HistoryView,
     interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<semio_plugin::EditorApp<SpaceIndexEditor>>>,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<semio_plugin::EditorApp<SpaceIndexEditor>>>,
     operation: &semio_plugin::AppOperationContext,
 ) -> Result<Emit<SSpaceMutation, SpaceIndexConfigMutation, NoDraftMutation>, Fault> {
     if space_index_retained_extent(command, snapshot, interaction).is_none() {
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("s.space.index.retained.route"), "the bounded space index reducer rejects an unregistered tool"));
     }
-    command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
+    let mut emit = command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })?;
+    if let (SpaceIndexCommand::ExportDocument(_), Some(view)) = (command, context.and_then(|context| context.view_state.as_deref())) {
+        emit.effects.push(export_document::notice(view));
+    }
+    Ok(emit)
 }
 
 pub struct SpaceIndexRetainedCommandJobFactory {
@@ -280,7 +287,7 @@ impl ArtifactEditor for SpaceIndexEditor {
         factory_type: SpaceIndexRetainedCommandJobFactory,
         contract: space_index_retained_contract(),
         tools: ["createArtifact", "deleteArtifact", "renameArtifact", "touchArtifact", "requestDeleteArtifact", "openArtifact", "openArtifactWith",
-            "foldDirectoryEvents", "presenceHeartbeat", "inviteMember", "removeMember", "setVisibility", "copyInviteLink", "requestInviteMember"]
+            "foldDirectoryEvents", "presenceHeartbeat", "inviteMember", "removeMember", "setVisibility", "copyInviteLink", "requestInviteMember", "exportDocument"]
     }
 
     fn document_store_owners_source_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -408,6 +415,7 @@ impl ArtifactEditor for SpaceIndexEditor {
             "setVisibility" => Ok(SpaceIndexCommand::SetVisibility(set_visibility::SetVisibility { visibility: str_field("visibility").unwrap_or_default() })),
             "copyInviteLink" => Ok(SpaceIndexCommand::CopyInviteLink(copy_invite_link::CopyInviteLink { role: str_field("role").unwrap_or_default(), ttl_secs: u64_field("ttlSecs").or_else(|| u64_field("ttl_secs")).unwrap_or(0) })),
             "requestInviteMember" => Ok(SpaceIndexCommand::RequestInviteMember(request_invite_member::RequestInviteMember {})),
+            "exportDocument" => Ok(SpaceIndexCommand::ExportDocument(export_document::ExportDocument { format: str_field("format").unwrap_or_else(|| "json".into()) })),
             other => Err(Fault::new(FaultOrigin::App, FaultCode::new("s.space.unhandled-action"), format!("space index: unhandled action id {other}"))),
         }
     }
@@ -448,6 +456,8 @@ pub fn create_space_index_editor() -> semio_plugin::AppDefinition {
         .app_command("removeMember", LocalizedLabel::native("Remove Member", "Mitglied entfernen"), "users", semio_plugin::ActionKind::Shell)
         .app_command("setVisibility", LocalizedLabel::native("Set Visibility", "Sichtbarkeit festlegen"), "users", semio_plugin::ActionKind::Shell)
         .app_command("copyInviteLink", LocalizedLabel::native("Copy Invite Link", "Einladungslink kopieren"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("exportDocument", LocalizedLabel::native("Export Artifact Index…", "Artefaktindex exportieren…"), "document", semio_plugin::ActionKind::Shell)
+        .command_args("exportDocument", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), export_document::export_options()).required().default_value(&"json")])
         .view_action("foldDirectoryEvents", LocalizedLabel::native("Fold Directory Events", "Verzeichnisereignisse übernehmen"))
         .view_action("presenceHeartbeat", LocalizedLabel::native("Presence Heartbeat", "Präsenz-Heartbeat"))
         .interaction(semio_plugin::InteractionDefinition {
@@ -459,6 +469,8 @@ pub fn create_space_index_editor() -> semio_plugin::AppDefinition {
             selection: semio_plugin::SelectionSpec { modes: vec![semio_plugin::SelectionMode::Single, semio_plugin::SelectionMode::Multiple], methods: vec![semio_plugin::SelectionMethod::Pick], merges: vec![semio_plugin::MergeMode::Replace], transitive: false, broadcast: true },
         })
         .interactive_jobs(InteractiveJobClassification::Migrated)
+        .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+        .action_describe("exportDocument", LocalizedLabel::native("Writes the artifact index of this space (not the artifacts' contents) to a downloaded JSON, text or ZIP file.", "Schreibt den Artefaktindex dieses Space (nicht die Inhalte der Artefakte) in eine heruntergeladene JSON-, Text- oder ZIP-Datei."))
         .action_interactive_job("createArtifact", InteractiveJobClassification::Migrated)
         .action_interactive_job("deleteArtifact", InteractiveJobClassification::Migrated)
         .action_interactive_job("renameArtifact", InteractiveJobClassification::Migrated)

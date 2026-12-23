@@ -40,6 +40,9 @@ pub mod standards {
                         #[path = "../../../🦀️.rs"]
                         mod component;
                         pub use component::*;
+                        #[cfg(test)]
+                        #[path = "../../../🧪️tests/🧭️vectors/🦀️.rs"]
+                        mod vector_tests;
                     }
                     #[path = "."]
                     pub mod mutations {
@@ -52,21 +55,84 @@ pub mod standards {
                             pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_working_graph::*;
                             pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_working_graph::diff;
                             pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_working_graph::inverse;
-                            #[cfg(test)]
-                            #[path = "../../../../🧬️mutations/🖼️edit-working-graph/🧪️tests/🕸️swaps/🦀️.rs"]
-                            pub mod tests_swaps_in_a_two_node_before_graph;
                         }
                         #[path = "."]
-                        pub mod edit_lhs {
-                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_lhs::*;
-                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_lhs::diff;
-                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_lhs::inverse;
+                        pub mod create_rule_node {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::create_rule_node::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::create_rule_node::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::create_rule_node::inverse;
                         }
                         #[path = "."]
-                        pub mod edit_rhs {
-                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_rhs::*;
-                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_rhs::diff;
-                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_rhs::inverse;
+                        pub mod change_rule_node {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_rule_node::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_rule_node::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_rule_node::inverse;
+                        }
+                        #[path = "."]
+                        pub mod delete_rule_node {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::delete_rule_node::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::delete_rule_node::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::delete_rule_node::inverse;
+                        }
+                        #[path = "."]
+                        pub mod create_rule_edge {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::create_rule_edge::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::create_rule_edge::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::create_rule_edge::inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_rule_edge {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_rule_edge::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_rule_edge::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_rule_edge::inverse;
+                        }
+                        #[path = "."]
+                        pub mod delete_rule_edge {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::delete_rule_edge::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::delete_rule_edge::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::delete_rule_edge::inverse;
+                        }
+                        #[path = "."]
+                        pub mod rename_rule_variable {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::rename_rule_variable::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::rename_rule_variable::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::rename_rule_variable::inverse;
+                        }
+                        #[path = "."]
+                        pub mod edit_condition {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_condition::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_condition::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::edit_condition::inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_assignment {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::set_assignment::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::set_assignment::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::set_assignment::inverse;
+                        }
+                        #[path = "."]
+                        pub mod remove_assignment {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::remove_assignment::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::remove_assignment::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::remove_assignment::inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_parameter_spec {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::set_parameter_spec::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::set_parameter_spec::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::set_parameter_spec::inverse;
+                        }
+                        #[path = "."]
+                        pub mod remove_parameter_spec {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::remove_parameter_spec::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::remove_parameter_spec::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::remove_parameter_spec::inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_strategy {
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_strategy::*;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_strategy::diff;
+                            pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::schema::mutations::change_strategy::inverse;
                         }
                         #[path = "."]
                         pub mod change_parameter_binding {
@@ -119,8 +185,32 @@ pub mod standards {
                 pub mod content;
                 #[path = "."]
                 pub mod io {
+                    #[path = "../../../../../🚪️io/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                    #[path = "."]
+                    pub mod import {
+                        #[path = "."]
+                        pub mod deserializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                pub use semio_s_artifact_trinity_rewriting_schema::standards::v1::subsets::any::io::import::deserializers::artifacts::{json, txt};
+                            }
+                        }
+                    }
+                    #[path = "."]
+                    pub mod export {
+                        #[path = "."]
+                        pub mod serializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                pub use semio_s_artifact_trinity_rewriting_mut_any::standards::v1::subsets::any::io::export::serializers::artifacts::{json, txt};
+                            }
+                        }
+                    }
                     #[path = "."]
                     pub mod binary {
+                        pub use semio_s_artifact_trinity_rewriting_inferences::standards::v1::subsets::any::io::binary::snapshot;
                         #[path = "../../../../../🚪️io/💾️binary/🧬️mutations/🦀️.rs"]
                         pub mod mutations;
                     }
@@ -143,70 +233,5 @@ pub mod examples {
         #[cfg(test)]
         #[path = "../../../../../📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
         pub mod tests;
-    }
-}
-#[path = "."]
-pub mod editor {
-    #[path = "."]
-    pub mod rewriting {
-        #[path = "../../../../../✏️editor/🎮️commands/🗑️delete-rule-clause/🦀️.rs"]
-        pub mod delete_rule_clause;
-        pub use semio_s_artifact_trinity_rewriting_layout::editor::rewriting::ids;
-        #[path = "../../../../../✏️editor/📄️document/🦀️.rs"]
-        pub mod document;
-        #[path = "."]
-        pub mod commands {
-            #[path = "."]
-            pub mod set_lhs {
-                #[path = "../../../../../✏️editor/🎮️commands/👈️set-lhs-json/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod set_parameter {
-                #[path = "../../../../../✏️editor/🎮️commands/🎛️set-parameter/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod add_rule_clause_command {
-                #[path = "../../../../../✏️editor/🎮️commands/➕️add-rule-clause-command/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod reorganize {
-                #[path = "../../../../../✏️editor/🎮️commands/🧹️reorganize/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-        }
-    }
-}
-#[path = "."]
-pub mod viewer {
-    #[path = "."]
-    pub mod rewriting {
-        #[path = "../../../../../👁️viewer/🦀️.rs"]
-        mod component;
-        pub use component::*;
-        #[path = "."]
-        pub mod modes {
-            #[path = "."]
-            pub mod view {
-                pub use semio_s_artifact_trinity_rewriting_mut_any::viewer::rewriting::modes::view::*;
-                #[path = "."]
-                pub mod windows {
-                    pub use semio_s_artifact_trinity_rewriting_mut_any::viewer::rewriting::modes::view::windows::*;
-                    #[path = "."]
-                    pub mod rule {
-                        pub use semio_s_artifact_trinity_rewriting_mut_any::viewer::rewriting::modes::view::windows::rule::*;
-                        #[cfg(test)]
-                        #[path = "../../../../../👁️viewer/🎭️modes/👁️view/🪟️windows/📜️rule/🧪️tests/🔬️unit/🦀️.rs"]
-                        pub mod tests;
-                    }
-                }
-            }
-        }
     }
 }

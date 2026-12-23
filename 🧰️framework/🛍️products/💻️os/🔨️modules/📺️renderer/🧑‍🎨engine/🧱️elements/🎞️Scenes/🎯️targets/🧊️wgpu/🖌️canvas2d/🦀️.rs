@@ -33,6 +33,8 @@ mod polygon_clipping;
 mod pattern_paint;
 #[path = "🫥️scopes/🦀️.rs"]
 mod scopes;
+#[path = "📏️rulers/🦀️.rs"]
+mod rulers;
 use scene_nodes_and_image_upload::{
     canvas_layer_is_scene_node, canvas_mask_coverage, render_canvas_scene_node, CanvasPaintOrder,
 };

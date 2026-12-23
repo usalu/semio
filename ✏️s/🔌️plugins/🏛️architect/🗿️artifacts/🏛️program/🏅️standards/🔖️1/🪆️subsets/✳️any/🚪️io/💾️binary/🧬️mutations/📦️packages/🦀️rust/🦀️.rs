@@ -59,6 +59,120 @@ pub mod standards {
                     }
                     #[path = "../../../../📊️tables/🦀️.rs"]
                     pub mod tables;
+                    #[path = "."]
+                    pub mod import {
+                        #[path = "."]
+                        pub mod deserializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                #[path = "."]
+                                pub mod csv {
+                                    #[path = "."]
+                                    pub mod v_rfc4180 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📥️import/🧩️deserializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod tsv {
+                                    #[path = "."]
+                                    pub mod v_iana {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📥️import/🧩️deserializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod xlsx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📥️import/🧩️deserializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod zip {
+                                    #[path = "."]
+                                    pub mod v2_0 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📥️import/🧩️deserializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    #[path = "."]
+                    pub mod export {
+                        #[path = "."]
+                        pub mod serializers {
+                            #[path = "."]
+                            pub mod artifacts {
+                                #[path = "."]
+                                pub mod csv {
+                                    #[path = "."]
+                                    pub mod v_rfc4180 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📤️export/🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod tsv {
+                                    #[path = "."]
+                                    pub mod v_iana {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📤️export/🧵️serializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod xlsx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod zip {
+                                    #[path = "."]
+                                    pub mod v2_0 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../../📤️export/🧵️serializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

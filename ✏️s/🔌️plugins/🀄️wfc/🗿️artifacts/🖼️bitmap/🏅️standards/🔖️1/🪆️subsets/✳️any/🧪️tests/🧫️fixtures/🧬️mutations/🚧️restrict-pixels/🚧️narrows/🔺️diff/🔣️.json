@@ -14,7 +14,12 @@
   "output": null,
   "model": null,
   "pinned": {
-    "removed": [],
+    "removed": [
+      {
+        "id": "1:0",
+        "index": 1
+      }
+    ],
     "inserted": [],
     "moved": [],
     "modified": []

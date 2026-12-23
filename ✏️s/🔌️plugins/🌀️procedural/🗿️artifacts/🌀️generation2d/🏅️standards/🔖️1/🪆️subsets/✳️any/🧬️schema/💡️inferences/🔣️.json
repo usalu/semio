@@ -30,6 +30,7 @@
           "minimum": 0
         },
         "edgeCount": {
+          "description": "Synapses whose two ends are widgets.",
           "type": "integer",
           "minimum": 0
         },

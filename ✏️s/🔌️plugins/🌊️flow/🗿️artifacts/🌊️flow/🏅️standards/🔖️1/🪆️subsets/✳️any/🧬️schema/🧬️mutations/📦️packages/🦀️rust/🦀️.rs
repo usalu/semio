@@ -93,40 +93,14 @@ pub mod editor {
         pub mod commands {
             #[path = "../../../../✏️editor/🎮️commands/➕️add-widget/🦀️.rs"]
             pub mod add_widget;
-            #[path = "../../../../✏️editor/🎮️commands/🖱️context-menu-at/🦀️.rs"]
-            pub mod context_menu_at;
             #[path = "../../../../✏️editor/🎮️commands/📋️duplicate-widget/🦀️.rs"]
             pub mod duplicate_widget;
-            #[path = "../../../../✏️editor/🎮️commands/🎯️focus-selection/🦀️.rs"]
-            pub mod focus_selection;
-            #[path = "../../../../✏️editor/🎮️commands/🔭️node-graph-viewport/🦀️.rs"]
-            pub mod node_graph_viewport;
-            #[path = "../../../../✏️editor/🎮️commands/🔦️open-spotlight/🦀️.rs"]
-            pub mod open_spotlight;
             #[path = "../../../../✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs"]
             pub mod patch_flow_widgets;
-            #[path = "../../../../✏️editor/🎮️commands/🖼️replace-image/🦀️.rs"]
-            pub mod replace_image;
             #[path = "../../../../✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs"]
             pub mod set_active_example;
             #[path = "../../../../✏️editor/🎮️commands/🗿️artifact-access/🦀️.rs"]
             pub mod artifact_access;
-            #[path = "../../../../✏️editor/🎮️commands/🛍️set-catalogue-sections/🦀️.rs"]
-            pub mod set_catalogue_sections;
-            #[path = "../../../../✏️editor/🎮️commands/🪆️set-cluster-view/🦀️.rs"]
-            pub mod set_cluster_view;
-            #[path = "../../../../✏️editor/🎮️commands/📏️set-grid-factor/🦀️.rs"]
-            pub mod set_grid_factor;
-            #[path = "../../../../✏️editor/🎮️commands/🧲️set-grid-snap-enabled/🦀️.rs"]
-            pub mod set_grid_snap_enabled;
-            #[path = "../../../../✏️editor/🎮️commands/👁️set-grid-visible/🦀️.rs"]
-            pub mod set_grid_visible;
-            #[path = "../../../../✏️editor/🎮️commands/🔬️set-lod-mode/🦀️.rs"]
-            pub mod set_lod_mode;
-            #[path = "../../../../✏️editor/🎮️commands/🧊️set-preview-mesh/🦀️.rs"]
-            pub mod set_preview_mesh;
-            #[path = "../../../../✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs"]
-            pub mod set_preview_off;
         }
         #[path = "."]
         pub mod modes {
@@ -137,15 +111,6 @@ pub mod editor {
                     #[path = "."]
                     pub mod main {
                         pub use semio_s_artifact_flow_flow_config::editor::flow::modes::edit::windows::main::config;
-                        #[path = "."]
-                        pub mod options {
-                            #[path = "../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/☑️options/🌐️grid/🦀️.rs"]
-                            pub mod grid;
-                            #[path = "../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/☑️options/🔭️lod/🦀️.rs"]
-                            pub mod lod;
-                            #[path = "../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/☑️options/📏️proximity/🦀️.rs"]
-                            pub mod proximity;
-                        }
                     }
                 }
             }

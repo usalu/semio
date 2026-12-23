@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="k0" for="node" attr.name="weight" attr.type="double"/>
+  <key id="k1" for="node" attr.name="label" attr.type="string"/>
+  <graph edgedefault="directed">
+    <node id="alice"><data key="k0">1.5</data><data key="k1">Alice</data></node>
+    <node id="bob"/>
+    <edge source="alice" target="bob"/>
+  </graph>
+</graphml>

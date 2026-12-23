@@ -1,0 +1,166 @@
+{
+  "images": [
+    {
+      "name": "png",
+      "mime": "png",
+      "width": 2,
+      "height": 2,
+      "texels": [
+        20,
+        80,
+        40,
+        120,
+        190,
+        20,
+        110,
+        255,
+        90,
+        120,
+        20,
+        220,
+        10,
+        10,
+        210,
+        60
+      ],
+      "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAGklEQVR4nGMQCdCo2CeS958hqkLkDhfXJRsANZYGKH2K/MwAAAAASUVORK5CYII="
+    },
+    {
+      "name": "jpeg",
+      "mime": "jpeg",
+      "width": 8,
+      "height": 8,
+      "texels": [
+        96,
+        96,
+        96,
+        255
+      ],
+      "uri": "data:image/jpeg;base64,/9j/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AP4P/2Q=="
+    }
+  ],
+  "undecodable": [
+    {
+      "name": "payload outside the base64 alphabet",
+      "uri": "data:image/png;base64,!!!!"
+    },
+    {
+      "name": "declared PNG with a JPEG header",
+      "uri": "data:image/jpeg;base64,/9j/2Q=="
+    },
+    {
+      "name": "header without a payload",
+      "uri": "data:image/png;base64,"
+    }
+  ],
+  "offers": [
+    {
+      "name": "largest admitted source range",
+      "bytes": 2097152,
+      "start": 0,
+      "end": 2097152,
+      "layerBytes": 5,
+      "accepted": true
+    },
+    {
+      "name": "one byte past the largest source range",
+      "bytes": 2097153,
+      "start": 0,
+      "end": 2097153,
+      "layerBytes": 5,
+      "accepted": false
+    },
+    {
+      "name": "empty source range",
+      "bytes": 8,
+      "start": 4,
+      "end": 4,
+      "layerBytes": 5,
+      "accepted": false
+    },
+    {
+      "name": "range past the source",
+      "bytes": 8,
+      "start": 0,
+      "end": 9,
+      "layerBytes": 5,
+      "accepted": false
+    },
+    {
+      "name": "host and layer fill the key name",
+      "bytes": 8,
+      "start": 0,
+      "end": 8,
+      "layerBytes": 246,
+      "accepted": true
+    },
+    {
+      "name": "host and layer overflow the key name",
+      "bytes": 8,
+      "start": 0,
+      "end": 8,
+      "layerBytes": 247,
+      "accepted": false
+    }
+  ],
+  "refusals": [
+    {
+      "name": "abandoned reservation",
+      "sourceBytes": 0,
+      "outcome": "busy"
+    },
+    {
+      "name": "oversized source",
+      "sourceBytes": 16777217,
+      "outcome": "invalid"
+    }
+  ],
+  "cancellations": [
+    {
+      "stage": "idle",
+      "published": 0
+    },
+    {
+      "stage": "offer",
+      "published": 0
+    },
+    {
+      "stage": "decode",
+      "published": 0
+    },
+    {
+      "stage": "decoding",
+      "published": 0
+    },
+    {
+      "stage": "queued",
+      "published": 1
+    }
+  ],
+  "retirements": [
+    {
+      "name": "same generation and source",
+      "generation": 7,
+      "source": "same",
+      "retired": false
+    },
+    {
+      "name": "next component generation",
+      "generation": 8,
+      "source": "same",
+      "retired": true
+    },
+    {
+      "name": "equal text in a replaced source",
+      "generation": 7,
+      "source": "replaced",
+      "retired": true
+    },
+    {
+      "name": "scene without an image",
+      "generation": 7,
+      "source": "none",
+      "retired": true
+    }
+  ]
+}

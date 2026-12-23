@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "semio://os/flow/drawing/rectangle-projection",
   "title": "Portable rectangle projection",
-  "description": "Canonical wire form of the authoritative portable rectangle of one stored drawing: members in ascending key order, finite numbers, at most 512 bytes. The empty string means the drawing has no portable rectangle.",
+  "description": "Canonical wire form of the authoritative portable rectangle of one stored drawing: members in ascending key order, finite numbers, at most 1024 bytes. The empty string means the drawing has no portable rectangle.",
   "type": "object",
   "additionalProperties": false,
   "required": ["height", "width", "x", "y"],
@@ -12,8 +12,14 @@
     "stroke": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["color", "width"],
-      "properties": { "color": { "$ref": "#/$defs/color" }, "width": { "type": "number" } }
+      "required": ["cap", "color", "dash", "join", "width"],
+      "properties": {
+        "cap": { "enum": ["butt", "round", "square"] },
+        "color": { "$ref": "#/$defs/color" },
+        "dash": { "type": "array", "items": { "type": "number" }, "maxItems": 16 },
+        "join": { "enum": ["miter", "round", "bevel"] },
+        "width": { "type": "number" }
+      }
     },
     "width": { "type": "number" },
     "x": { "type": "number" },

@@ -1,32 +1,41 @@
-//! 〰️ Original geometry production over admitted session and dictionary storage.
+//! 〰️ Original geometry production over admitted session and dictionary storage: the operator selection and the job that
+//! drives the stages of `semio_s_plugin_flow_brep_original_jobs_stages`.
 
 use std::mem::{size_of, take};
 
 use neural_engine::{Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
-use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BooleanPreparation, CertifiedBooleanResult, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
+use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BoxFinish, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, PointRun, fit_helix_turns, fit_polygon_sides, flat_helix_circle, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
 use semio_framework_job::StepContext;
-use semio_framework_3d_brep_engine::CompoundPublication;
+use semio_framework_3d_brep_engine::{CompoundPublication, SolidGroupPublication};
 use semio_framework_3d_brep_engine::{SolidPatternPublication, SolidPatternRecipe};
 use semio_framework_3d_brep_engine::{MeshDecode, MeshPublication, MeshTextFormat, ObjDecode, StlDecode};
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant as Grant, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
-use semio_s_artifact_stdio_step_geometry::geometry::{StepLengthUnit, StepWrite, StepSolid, StepSolidDecode, StepWriteSource};
-use semio_s_spatial_kernel_semio_session::{NativeMeshExport,NativeValidationReport,SolidHealing,Session,SessionCapture,classify_number};
+use semio_s_artifact_stdio_step_geometry::geometry::{StepLengthUnit, StepWrite, StepSolidDecode, StepWriteSource};
+use semio_s_spatial_kernel_semio_session::{NativeMeshExport, NativeValidationReport, SolidHealing, Session, SessionCapture, classify_number};
+use semio_s_plugin_flow_brep_original_jobs_stages::distance_search;
+use semio_s_plugin_flow_brep_original_jobs_stages::step_group;
+use semio_s_plugin_flow_brep_original_jobs_stages::compound_cut::CompoundCutDraft;
+use semio_s_plugin_flow_brep_original_jobs_stages::deconstruct::DeconstructOutput;
+use semio_s_plugin_flow_brep_original_jobs_stages::fields::{Field, QueryOutput};
+use semio_s_plugin_flow_brep_original_jobs_stages::hit_points::HitPoints;
+use semio_s_plugin_flow_brep_original_jobs_stages::inputs::{geometry_handle, exchange_text, geometry_atom_handle, geometry_handle_value, loft_profiles, shell_open_faces, dictionary_depth, number, point, invalid_point_list, point_list, invalid_boundary_list, nested_boundary_list, boundary_point_list, spline_number, listed_point, defeature_source, invalid_sew_input, sew_faces, sew_face, compound_members, compound_member, list_key};
+use semio_s_plugin_flow_brep_original_jobs_stages::topology_output::TopologyOutput as TopologyListOutput;
+use semio_s_plugin_flow_brep_original_jobs_stages::{text_demand, item, write_text};
 
-#[path = "🧾️topology-output/🦀️.rs"]
-mod topology_output;
-use topology_output::TopologyOutput as TopologyListOutput;
-#[path = "🧊️deconstruct/🦀️.rs"]
-mod deconstruct;
-use deconstruct::DeconstructOutput;
+#[path = "🧮️kernel-adapter/🦀️.rs"]
+mod kernel_adapter;
+use kernel_adapter::KernelRun;
+#[path = "🔀️cuts/🦀️.rs"]
+mod cuts;
+#[path = "📣️notices/🦀️.rs"]
+mod notices;
+use notices::{Adjustment, Adjustments};
 #[path = "✂️split/🦀️.rs"]
 mod split;
 #[path = "✂️section-faces/🦀️.rs"]
 mod section_faces;
-#[path = "🔪️compound-cut/🦀️.rs"]
-mod compound_cut;
-use compound_cut::CompoundCutDraft;
 
 #[derive(semio_framework_value::RetireOwned)]
 enum TopologyOutput {
@@ -289,6 +298,7 @@ impl GeometryOperation {
     }
 
     fn output(self, session: &Session, input: &Dictionary) -> Result<GeometryOutput, ValueError> {
+        if self.amount_zero(input)? { return Ok(GeometryOutput::Transform(AnalyticTransform::Copy)); }
         let parameters = match self {
             Self::Shells | Self::Explode => {
                 let (port, kind) = if matches!(self, Self::Shells) { ("solid", TopologyList::Shells) } else { ("compound", TopologyList::Solids) };
@@ -329,22 +339,22 @@ impl GeometryOperation {
                 let tolerance = number(input, "tolerance", "value").map_err(|_| {
                     ValueError::literal(ValueRefusalKind::InvalidValue, "tolerance must be positive and finite")
                 })?;
-                let points = if matches!(self, Self::CurveCurve) {
-                    session.original_curve_curve_contacts(geometry_handle(input, "a")?, geometry_handle(input, "b")?, tolerance)?
+                let hits = if matches!(self, Self::CurveCurve) {
+                    let (a, b) = (geometry_handle(input, "a")?, geometry_handle(input, "b")?);
+                    HitPoints::curves(session.with_original_geometry_query(|kernel| kernel.original_curve_curve_hits(a, b, tolerance))?)
                 } else {
-                    session.original_curve_plane_contacts(geometry_handle(input, "curve")?, geometry_handle(input, "surface")?, tolerance)?
+                    let (curve, surface) = (geometry_handle(input, "curve")?, geometry_handle(input, "surface")?);
+                    HitPoints::surface(session.with_original_geometry_query(|kernel| kernel.original_curve_plane_hits(curve, surface, tolerance))?)
                 };
-                let count = points.iter().flatten().count();
-                let points = points.map(|point| point.unwrap_or_default());
-                return match count {
-                    0 => Err(ValueError::literal(ValueRefusalKind::InvalidValue, "no intersection")),
-                    1 => session.plan_vertex_publication(points[0]).map(|vertex| GeometryOutput::Vertex(vertex, "wire")),
-                    _ => session.plan_polygon_wire(PolygonWireRecipe::Contacts { points, count }).map(|wire| GeometryOutput::Wire(wire, "wire")),
-                };
+                return Ok(GeometryOutput::Hits(hits));
             }
             Self::SurfaceSurface => {
                 let tolerance = number(input, "tolerance", "value")?;
-                let curve = session.plan_original_surface_intersection(geometry_handle(input, "a")?, geometry_handle(input, "b")?, tolerance)?;
+                let (a, b) = (geometry_handle(input, "a")?, geometry_handle(input, "b")?);
+                if session.with_original_geometry_query(|kernel| kernel.original_surfaces_are_disjoint(a, b, tolerance))? {
+                    return Ok(GeometryOutput::Empty("wires"));
+                }
+                let curve = session.plan_original_surface_intersection(a, b, tolerance)?;
                 return Ok(GeometryOutput::Geometry(curve, "wires"));
             }
             Self::Line => AnalyticCurveParameters::Line { start: point(input, "start")?, end: point(input, "end")? },
@@ -360,8 +370,13 @@ impl GeometryOperation {
                 return Ok(GeometryOutput::Geometry(shape,"curve"));
             }
             Self::Helix => {
-                let helix = HelixWireRecipe::new(point(input, "origin")?, point(input, "axis")?,
-                    number(input, "radius", "value")?, number(input, "pitch", "value")?, number(input, "turns", "value")?)?;
+                let (origin, axis) = (point(input, "origin")?, point(input, "axis")?);
+                let (radius, pitch, turns) = (number(input, "radius", "value")?, number(input, "pitch", "value")?, number(input, "turns", "value")?);
+                let helix = HelixWireRecipe::new(origin, axis, radius, pitch, turns)?;
+                if let Some(direction) = flat_helix_circle(pitch, fit_helix_turns(pitch, turns).0) {
+                    let circle = AnalyticCurveParameters::Circle { center: origin, normal: axis.map(|component| component * direction), radius };
+                    return session.plan_analytic_curve(circle).map(|shape| GeometryOutput::Geometry(shape, "curve"));
+                }
                 return session.plan_polygon_wire(PolygonWireRecipe::Helix(helix)).map(|wire| GeometryOutput::Wire(wire, "curve"));
             }
             Self::Rectangle | Self::Polyline | Self::RegularPolygon => {
@@ -371,10 +386,10 @@ impl GeometryOperation {
                     },
                     Self::RegularPolygon => {
                         let sides = number(input, "sides", "value")?;
-                        if sides.fract() != 0.0 || !(3.0..=65_536.0).contains(&sides) {
-                            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "polygon sides must be an integer from 3 through 65536"));
+                        if sides.fract() != 0.0 || !(3.0..=f64::from(u32::MAX)).contains(&sides) {
+                            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "polygon sides must be a whole number of at least 3"));
                         }
-                        PolygonWireRecipe::Regular { radius: number(input, "radius", "value")?, sides: sides as usize }
+                        PolygonWireRecipe::Regular { radius: number(input, "radius", "value")?, sides: fit_polygon_sides(sides as usize).0 }
                     }
                     Self::Polyline => {
                         let list = point_list(input)?;
@@ -383,7 +398,7 @@ impl GeometryOperation {
                         let first = listed_point(list, 0)?;
                         let last = listed_point(list, count - 1)?;
                         let closed = first == last;
-                        PolygonWireRecipe::Polyline { vertices: count - usize::from(closed), closed }
+                        return Ok(GeometryOutput::PointScan(PointScan { run: PointRun::default(), next: 0, count: count - usize::from(closed), closed }));
                     }
                     _ => unreachable!("selected operation constructs a polygonal wire"),
                 };
@@ -391,13 +406,13 @@ impl GeometryOperation {
             }
             Self::Interpolate => {
                 let count = point_list(input)?.len().saturating_sub(1);
-                let degree = number(input, "degree", "value")? as usize;
+                let degree = spline_number(input, "degree")?;
                 return session.plan_interpolated_curve(count, degree).map(|shape| GeometryOutput::Geometry(shape, "curve"));
             }
             Self::Approximate => {
                 let count = point_list(input)?.len().saturating_sub(1);
-                let degree = number(input, "degree", "value")? as usize;
-                let controls = number(input, "controlPoints", "value")? as usize;
+                let degree = spline_number(input, "degree")?;
+                let controls = spline_number(input, "controlPoints")?;
                 return session.plan_approximated_curve(count, degree, controls).map(|shape| GeometryOutput::Geometry(shape, "curve"));
             }
             Self::Coons => {
@@ -436,22 +451,7 @@ impl GeometryOperation {
                 };
                 return Ok(GeometryOutput::Transform(transform));
             }
-            Self::CompoundCut => return CompoundCutDraft::new(session, input).map(GeometryOutput::CompoundCut),
-            Self::Fuse | Self::Cut | Self::Intersect => {
-                let operation = match self {
-                    Self::Fuse => BooleanOperation::Unite,
-                    Self::Cut => BooleanOperation::Cut,
-                    _ => BooleanOperation::Intersect,
-                };
-                let a = geometry_handle(input, "a")?;
-                let b = geometry_handle(input, "b")?;
-                return match session.capture_boolean_operand(a) {
-                    Ok(first) => Ok(GeometryOutput::Boolean { first, operation }),
-                    Err(error) if error.kind == ValueRefusalKind::UnsupportedOwner =>
-                        session.plan_boolean_preparation(a,b).map(GeometryOutput::BooleanPreparation),
-                    Err(error) => Err(error),
-                };
-            }
+            Self::Fuse | Self::Cut | Self::Intersect | Self::CompoundCut | Self::Split | Self::Section => return Ok(cuts::plan(self, session, input)),
             Self::Loft => {
                 number(input, "smooth", "value")?;
                 let loft = match session.plan_exact_loft(loft_profiles(input)?)? {
@@ -521,39 +521,26 @@ impl GeometryOperation {
                 let draft = HullDraft::new(point_list(input)?.len().saturating_sub(1))?;
                 return Ok(GeometryOutput::Hull(draft));
             }
-            Self::Split => {
-                let source = geometry_handle(input, "solid")?;
-                let pair = session.plan_plane_split(source, point(input, "planeOrigin")?, point(input, "planeNormal")?)?;
-                return Ok(GeometryOutput::SolidPair(Box::new(pair)));
-            }
-            Self::Section => {
-                let source = geometry_handle(input, "solid")?;
-                let plan=session.plan_section(source,point(input,"planeOrigin")?,point(input,"planeNormal")?)?;
-                return Ok(match plan{
-                    SectionPlan::Box(draft)=>GeometryOutput::Section(draft),
-                    SectionPlan::Conic(face)=>GeometryOutput::Face(face,ConicFaceOutput::Section),
-                    SectionPlan::Polygon(face,polygon)=>GeometryOutput::PolygonFace(face,FaceOutput::Section(polygon)),
-                    SectionPlan::Regions(faces) => GeometryOutput::SectionFaces(Box::new(faces)),
-                });
-            }
             Self::ChamferAll | Self::FilletAll => {
                 let source = geometry_handle(input, "geometry")?;
-                let finish = if matches!(self,Self::FilletAll) { BoxFinish::FilletAll(number(input, "radius", "value")?) }
-                    else { BoxFinish::ChamferAll(number(input, "distance", "value")?) };
-                return session.plan_box_finish(source, &[], finish).map(|solid| GeometryOutput::Solid(solid, "solid"));
+                let amount = number(input, if matches!(self,Self::FilletAll) { "radius" } else { "distance" }, "value")?;
+                let finish = if matches!(self,Self::FilletAll) { BoxFinish::FilletAll(amount) } else { BoxFinish::ChamferAll(amount) };
+                return GeometryOutput::certified_or_kernel(session.plan_box_finish(source, &[], finish).map(|solid| GeometryOutput::Solid(solid, "solid")), amount > 0.0);
             }
             Self::Defeature => {
                 let (shape, members, count, _) = defeature_source(input)?;
                 return session.plan_defeature(shape, &members[..count]).map(|solid| GeometryOutput::Solid(solid, "solid"));
             }
+            Self::FilletEdges if input.get("radii").is_some() => return Ok(GeometryOutput::Kernel(Default::default())),
             Self::ChamferEdges | Self::FilletEdges | Self::Draft => {
-                let (shape,members,count)=box_finish_source(input,self)?;
                 let finish = if matches!(self,Self::Draft) {
                     BoxFinish::Draft { pull:point(input,"pullDirection")?,neutral:point(input,"neutralPoint")?,angle:number(input,"angle","value")? }
                 } else if matches!(self,Self::FilletEdges) {
                     BoxFinish::Fillet(number(input,"radius","value")?)
                 } else { BoxFinish::Chamfer(number(input,"distance","value")?) };
-                return session.plan_box_finish(shape,&members[..count],finish).map(|solid|GeometryOutput::Solid(solid,"solid"));
+                let adjustable = match finish { BoxFinish::Fillet(amount) | BoxFinish::Chamfer(amount) => amount > 0.0, _ => true };
+                let certified = box_finish_source(input,self).and_then(|(shape,members,count)| session.plan_box_finish(shape,&members[..count],finish));
+                return GeometryOutput::certified_or_kernel(certified.map(|solid|GeometryOutput::Solid(solid,"solid")), adjustable);
             }
             Self::Sew => {
                 let list = sew_faces(input)?;
@@ -571,14 +558,13 @@ impl GeometryOperation {
             Self::Shell => {
                 let source = geometry_handle(input, "geometry")?;
                 shell_open_faces(input)?;
-                let draft = session.plan_shell(source, number(input, "thickness", "value")?)?;
-                return Ok(GeometryOutput::Shell { draft, next: 0 });
+                let thickness = number(input, "thickness", "value")?;
+                return GeometryOutput::certified_or_kernel(session.plan_shell(source, thickness).map(|draft| GeometryOutput::Shell { draft, next: 0 }), thickness > 0.0);
             }
             Self::OffsetSolid => {
                 let source = geometry_handle(input, "geometry")?;
                 let distance = number(input, "distance", "value")?;
-                return session.plan_certified_solid_offset(source, distance)
-                    .map(|shape| GeometryOutput::Solid(shape, "solid"));
+                return GeometryOutput::certified_or_kernel(session.plan_certified_solid_offset(source, distance).map(|shape| GeometryOutput::Solid(shape, "solid")), true);
             }
             Self::OffsetFace => {
                 let source = geometry_handle(input, "face")?;
@@ -638,8 +624,20 @@ impl GeometryOperation {
         geometry_handle(input, channel).map(Some)
     }
 
+    /// 🧮️ Whether the kernel adapter takes over where the certified construction cannot.
+    fn kernel_backed(self) -> bool {
+        matches!(self, Self::ChamferAll | Self::FilletAll | Self::ChamferEdges | Self::FilletEdges | Self::Shell | Self::OffsetSolid | Self::Draft | Self::Fuse | Self::Cut | Self::Intersect | Self::CompoundCut | Self::Split | Self::Section)
+    }
+
     fn source_depth(self, session: &Session, input: &Dictionary) -> Result<usize, ValueError> {
-        if matches!(self, Self::ExportObj | Self::ExportStl | Self::ExportStep) { return session.certified_solid_depth(geometry_handle(input, "geometry")?); }
+        let depth = self.certified_depth(session, input);
+        if self.kernel_backed() { return Ok(depth.unwrap_or(1)); }
+        depth
+    }
+
+    fn certified_depth(self, session: &Session, input: &Dictionary) -> Result<usize, ValueError> {
+        if matches!(self, Self::ExportStep) { return session.original_exchange_depth(geometry_handle(input, "geometry")?); }
+        if matches!(self, Self::ExportObj | Self::ExportStl) { return session.certified_solid_depth(geometry_handle(input, "geometry")?); }
         if matches!(self, Self::CompoundCut) {
             return Ok(session.certified_solid_depth(geometry_handle(input, "target")?)?.max(dictionary_depth(input)));
         }
@@ -650,6 +648,7 @@ impl GeometryOperation {
             let native_depth = session.with_original_geometry_query(|kernel| kernel.defeature_depth(shape, &members[..count]))?;
             return Ok(input_depth.max(native_depth));
         }
+        if matches!(self, Self::FilletEdges) && input.get("radii").is_some() { return session.box_finish_depth(geometry_handle(input, "geometry")?, &[]); }
         if matches!(self, Self::ChamferEdges | Self::FilletEdges | Self::Draft) {
             let (shape,members,count)=box_finish_source(input,self)?;
             return session.box_finish_depth(shape,&members[..count]);
@@ -709,8 +708,8 @@ impl GeometryOperation {
         let scalar = |port| number(input, port, "value");
         let count = |port| {
             let value = scalar(port)?;
-            if !(0.0..=4096.0).contains(&value) || value.fract() != 0.0 {
-                return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "pattern count requires a whole number between 0 and 4096"));
+            if !(1.0..=4096.0).contains(&value) || value.fract() != 0.0 {
+                return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "pattern.count: A pattern count must be a whole number from 1 to 4096 / Eine Musteranzahl muss eine ganze Zahl von 1 bis 4096 sein"));
             }
             Ok(value as usize)
         };
@@ -723,6 +722,44 @@ impl GeometryOperation {
         }
     }
 
+    fn amount_zero(self, input: &Dictionary) -> Result<bool, ValueError> {
+        Ok(match self {
+            Self::FilletEdges if input.get("radii").is_some() => false,
+            Self::FilletAll | Self::FilletEdges => number(input, "radius", "value")? == 0.0,
+            Self::ChamferAll | Self::ChamferEdges => number(input, "distance", "value")? == 0.0,
+            Self::OffsetSolid => number(input, "distance", "value")?.abs() <= 1e-15,
+            Self::Shell => (0.0..=1e-15).contains(&number(input, "thickness", "value")?),
+            Self::Draft => number(input, "angle", "value")?.abs() <= 1e-15,
+            _ => false,
+        })
+    }
+
+    fn adjustments(self, session: &Session, input: &Dictionary, output: &GeometryOutput) -> Result<Adjustments, ValueError> {
+        let one = |adjustment| [Some(adjustment), None];
+        if self.amount_zero(input)? {
+            return Ok(one(if matches!(self, Self::OffsetSolid | Self::Shell | Self::Draft) { Adjustment::offset_zero() } else { Adjustment::blend_zero() }));
+        }
+        if matches!(self, Self::Sweep | Self::Pipe) {
+            let adjustment = session.straight_sweep_adjustment(geometry_handle(input, "profile")?, geometry_handle(input, "path")?, self.sweep_guide(input))?;
+            return Ok([adjustment.map(Adjustment::Primitive), None]);
+        }
+        match self {
+            Self::Helix => return Ok([fit_helix_turns(number(input, "pitch", "value")?, number(input, "turns", "value")?).1.map(Adjustment::Primitive), None]),
+            Self::RegularPolygon => return Ok([fit_polygon_sides(number(input, "sides", "value")? as usize).1.map(Adjustment::Primitive), None]),
+            _ => {}
+        }
+        let evaluated = match self {
+            Self::Point | Self::Tangent => session.original_curve_sample(geometry_handle(input, "curve")?, number(input, "parameter", "value")?, matches!(self, Self::Tangent))?.1,
+            Self::Curvature => session.original_curve_curvature(geometry_handle(input, "curve")?, number(input, "parameter", "value")?)?.1,
+            Self::SurfacePoint | Self::SurfaceNormal => session.original_surface_sample(geometry_handle(input, "surface")?, number(input, "u", "value")?, number(input, "v", "value")?, matches!(self, Self::SurfaceNormal))?.1,
+            _ => return Ok(match output {
+                GeometryOutput::SolidPair(pair) if pair.iter().any(|side| side.empty_label().is_some()) => one(Adjustment::plane_beside()),
+                GeometryOutput::Empty("faces") => one(Adjustment::plane_beside()),
+                _ => Default::default(),
+            }),
+        };
+        Ok([evaluated.map(Adjustment::Evaluation), None])
+    }
     fn query(self, session: &Session, input: &Dictionary) -> Result<GeometryOutput, ValueError> {
         if matches!(self, Self::Distance) {
             let a = geometry_handle(input, "a")?;
@@ -731,7 +768,10 @@ impl GeometryOperation {
                 let port = if face_at_b { "b" } else { "a" };
                 return Ok(GeometryOutput::PlanarClosest(job, port));
             }
-            let distance = session.original_measure_distance(a, b)?;
+            let distance = match session.original_measure_distance(a, b) {
+                Err(error) if error.kind == ValueRefusalKind::UnsupportedOwner => return session.plan_general_distance().map(|job| GeometryOutput::PlanarClosest(job, "a")),
+                measured => measured?,
+            };
             return Ok(GeometryOutput::Query { channel: "distance", value: QueryOutput::Number(distance) });
         }
         let source = self.geometry_source(input)?.ok_or_else(|| ValueError::invariant("geometry query has no source port"))?;
@@ -739,11 +779,11 @@ impl GeometryOperation {
             Self::Point | Self::Tangent => {
                 let parameter = number(input, "parameter", "value")?;
                 let tangent = matches!(self, Self::Tangent);
-                let axes = session.original_curve_sample(source, parameter, tangent)?;
+                let (axes, _) = session.original_curve_sample(source, parameter, tangent)?;
                 if tangent { ("tangent", QueryOutput::Coordinates("vector", axes)) }
                 else { ("point", QueryOutput::Coordinates("point", axes)) }
             }
-            Self::Curvature => ("curvature", QueryOutput::Number(session.original_curve_curvature(source, number(input, "parameter", "value")?)?)),
+            Self::Curvature => ("curvature", QueryOutput::Number(session.original_curve_curvature(source, number(input, "parameter", "value")?)?.0)),
             Self::Domain => ("span", QueryOutput::Number(session.original_curve_span(source)?)),
             Self::ClassifyPoint => {
                 let result = session.original_solid_classification(source, point(input, "point")?)?;
@@ -753,7 +793,7 @@ impl GeometryOperation {
                 let u = number(input, "u", "value")?;
                 let v = number(input, "v", "value")?;
                 let normal = matches!(self, Self::SurfaceNormal);
-                let axes = session.original_surface_sample(source, u, v, normal)?;
+                let (axes, _) = session.original_surface_sample(source, u, v, normal)?;
                 if normal { ("normal", QueryOutput::Coordinates("vector", axes)) }
                 else { ("point", QueryOutput::Coordinates("point", axes)) }
             }
@@ -802,12 +842,14 @@ impl GeometryOperation {
 }
 
 enum GeometryOutput {
+    Kernel(KernelRun),
     Geometry(AnalyticPublication, &'static str),
     Transform(AnalyticTransform),
     Compound(CompoundPublication),
     SolidPattern(SolidPatternPublication),
     MeshDecode(MeshDecode),
     StepDecode(Box<StepSolidDecode>),
+    StepGroup { decoder: Box<StepSolidDecode>, group: SolidGroupPublication },
     StepExport(Box<StepWrite>),
     MeshPublication(MeshPublication),
     MeshExport(Box<NativeMeshExport>),
@@ -816,18 +858,20 @@ enum GeometryOutput {
     TopologyList(Box<TopologyOutput>),
     Solid(SolidPublication, &'static str),
     Boolean { first: BooleanOperand, operation: BooleanOperation },
-    BooleanPreparation(BooleanPreparation),
     CompoundCut(CompoundCutDraft),
     Face(ConicFacePublication, ConicFaceOutput),
     PolygonFace(PolygonFacePublication, FaceOutput),
     Section(BoxSectionDraft),
     SectionFaces(Box<PolygonSectionSet>),
+    Hits(HitPoints),
+    Empty(&'static str),
     SolidPair(Box<[SolidPublication; 2]>),
     Prism(PrismDraft),
     Loft(LoftDraft),
     Shell { draft: ShellDraft, next: usize },
     Sew(CuboidSew),
     Hull(HullDraft),
+    PointScan(PointScan),
     Wire(PolygonWirePublication, &'static str),
     Vertex(VertexPublication, &'static str),
     WireLength(WireLengthJob),
@@ -840,6 +884,19 @@ fn transform_source_demand(session: &Session, source: &str) -> Result<Retirement
     Ok(RetirementDemand { depth: session.planar_face_boundary_depth(source)?.max(session.certified_solid_depth(source)?), copy_bytes: 14 * size_of::<f64>(), ..Default::default() })
 }
 
+/// 🪡️ The position of one pass over the points of a polyline: [`PointRun`] decides its corners one point per turn.
+#[derive(Clone, Copy, Default)]
+struct PointScan {
+    run: PointRun,
+    next: usize,
+    count: usize,
+    closed: bool,
+}
+
+fn point_scan_demand() -> RetirementDemand {
+    RetirementDemand { copy_bytes: size_of::<[f64; 3]>(), depth: 1, ..Default::default() }
+}
+
 enum ConicFaceOutput {Single(&'static str),Section}
 
 enum FaceOutput {
@@ -847,96 +904,21 @@ enum FaceOutput {
     Section(SectionPolygon),
 }
 
-enum QueryOutput {
-    Coordinates(&'static str, [f64; 3]),
-    Number(f64),
-    Projection {u:f64,v:Option<f64>,point:[f64;3],distance:f64},
-    Text,
-    Label { digits: [u8; 20], start: usize },
-}
-
-impl QueryOutput {
-    fn label(mut label: u64) -> Self {
-        let mut digits = [b'0'; 20];
-        let mut start = digits.len() - 1;
-        while label > 9 {
-            digits[start] = b'0' + (label % 10) as u8;
-            label /= 10;
-            start -= 1;
-        }
-        digits[start] = b'0' + label as u8;
-        Self::Label { digits, start }
-    }
-
-    fn field(&self, channel: &'static str, index: usize) -> Option<(&'static str, Field<'_>)> {
-        if let Self::Projection{u,v,point,distance}=self {
-            if index<3{return scalar_field(channel,*u,index);}
-            let mut index=index-3;
-            if let Some(v)=v{
-                if index<3{return scalar_field("v",*v,index);}
-                index-=3;
-            }
-            if index<5{return coordinate_field("pointOut","point",*point,index);}
-            return scalar_field("distance",*distance,index-5);
-        }
-        match (self, index) {
-            (Self::Coordinates(schema,axes),index)=>coordinate_field(channel,*schema,*axes,index),
-            (Self::Number(value),index)=>scalar_field(channel,*value,index),
-            (Self::Label { .. }|Self::Text, 0) => Some(("$schema", Field::Text("text"))),
-            (Self::Text,1)=>Some(("value",Field::OwnedText)),
-            (Self::Label { digits, start }, 1) => Some(("value", Field::Text(std::str::from_utf8(&digits[*start..]).expect("decimal label contains only ASCII digits")))),
-            (_, 2) => Some((channel, Field::Payload)),
-            _ => None,
-        }
-    }
-}
-
-fn scalar_field(channel:&'static str,value:f64,index:usize)->Option<(&'static str,Field<'static>)>{
-    match index{
-        0=>Some(("$schema",Field::Text("number"))),
-        1=>Some(("value",Field::Decimal(value))),
-        2=>Some((channel,Field::Payload)),
-        _=>None,
-    }
-}
-
-fn coordinate_field(channel:&'static str,schema:&'static str,point:[f64;3],index:usize)->Option<(&'static str,Field<'static>)>{
-    match index{
-        0=>Some(("$schema",Field::Text(schema))),
-        1..=3=>Some((["x","y","z"][index-1],Field::Decimal(point[index-1]))),
-        4=>Some((channel,Field::Payload)),
-        _=>None,
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Field<'a> {
-    Text(&'a str),
-    OwnedText,
-    Decimal(f64),
-    Wrap,
-    Payload,
-    SectionMember,
-    SectionSchema,
-    SectionPayload,
-}
-
-impl<'a> Field<'a> {
-    fn text(self) -> Option<&'a str> {
-        match self {
-            Self::Text(text) => Some(text),
-            Self::SectionSchema => Some("list"),
-            _ => None,
-        }
-    }
-}
-
 impl GeometryOutput {
+    /// 🪜️ The certified construction, or the kernel adapter when an `adjustable` request is beyond it.
+    fn certified_or_kernel(certified: Result<Self, ValueError>, adjustable: bool) -> Result<Self, ValueError> {
+        match certified {
+            Err(_) if adjustable => Ok(Self::Kernel(Default::default())),
+            certified => certified,
+        }
+    }
+
     fn handle(&self) -> Option<&str> {
         match self {
-            Self::Boolean { .. } | Self::BooleanPreparation(_) | Self::CompoundCut(_) | Self::Transform(_) => None,
+            Self::Boolean { .. } | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) | Self::PointScan(_) | Self::Kernel(_) => None,
             Self::Geometry(curve, _) => Some(curve.handle()),
             Self::Compound(shape)=>Some(shape.handle()),
+            Self::StepGroup { group, .. } => Some(group.handle()),
             Self::SolidPattern(shape) => Some(shape.handle()),
             Self::MeshDecode(_) | Self::MeshExport(_) | Self::StepDecode(_) | Self::StepExport(_) => None,
             Self::MeshPublication(shape) => shape.handle(),
@@ -966,11 +948,13 @@ impl GeometryOutput {
             (Self::Geometry(_, "wires"), 4) => Some(("$schema", Field::Text("list"))),
             (Self::Geometry(_, "wires"), 5) => Some(("wires", Field::Payload)),
             (Self::Geometry(_, channel), 3) => Some((*channel, Field::Payload)),
-            (Self::Compound(_) | Self::SolidPattern(_),0)=>Some(("$schema",Field::Text("geometry"))),
+            (Self::Compound(_) | Self::SolidPattern(_) | Self::StepGroup { .. },0)=>Some(("$schema",Field::Text("geometry"))),
             (Self::Compound(shape),1)=>Some(("handle",Field::Text(shape.handle()))),
             (Self::SolidPattern(shape),1)=>Some(("handle",Field::Text(shape.handle()))),
-            (Self::Compound(_) | Self::SolidPattern(_),2)=>Some(("kind",Field::Text("compound"))),
+            (Self::Compound(_) | Self::SolidPattern(_) | Self::StepGroup { .. },2)=>Some(("kind",Field::Text("compound"))),
             (Self::Compound(_),3)=>Some(("compound",Field::Payload)),
+            (Self::StepGroup { group, .. },1)=>Some(("handle",Field::Text(group.handle()))),
+            (Self::StepGroup { .. },3)=>Some(("geometry",Field::Payload)),
             (Self::SolidPattern(shape),3)=>Some((shape.channel(),Field::Payload)),
             (Self::Solid(..), 0) => Some(("$schema", Field::Text("geometry"))),
             (Self::Solid(shape, _), 1) => Some(("handle", Field::Text(shape.handle()))),
@@ -978,6 +962,9 @@ impl GeometryOutput {
             (Self::Solid(_, channel), 3) => Some((*channel, Field::Payload)),
             (Self::SolidPair(pair), 0..=7) => split::field(pair, index),
             (Self::SectionFaces(faces), index) => section_faces::field(faces, index),
+            (Self::Hits(hits), index) => hits.field(index),
+            (Self::Empty(_), 0) => Some(("$schema", Field::SectionSchema)),
+            (Self::Empty(channel), 1) => Some((*channel, Field::SectionPayload)),
             (Self::Vertex(..), 0) => Some(("$schema", Field::Text("geometry"))),
             (Self::Vertex(shape, _), 1) => Some(("handle", Field::Text(shape.handle()))),
             (Self::Vertex(..), 2) => Some(("kind", Field::Text("vertex"))),
@@ -1029,6 +1016,12 @@ struct GeometryOutputData {
     retired_topology_list: Option<Box<TopologyOutput>>,
     owned_text:Option<String>,
     retired_mesh_export:Option<Box<NativeMeshExport>>,
+    notice_leaf: Option<Dictionary>,
+    notice_body: Option<Dictionary>,
+    notice_list: Option<Dictionary>,
+    notice_key: String,
+    notice_value: String,
+    notice_unit: String,
 }
 
 pub struct OriginalGeometryJob {
@@ -1037,6 +1030,10 @@ pub struct OriginalGeometryJob {
     result: Option<GeometryOutput>,
     data: Option<GeometryOutputData>,
     retiring: Option<ControlledRetirement<GeometryOutputData>>,
+    adjustments: Adjustments,
+    refused: bool,
+    replay: PointScan,
+    publication: Option<notices::Cursor>,
     progress: OperatorProgress,
     receipt: Progress,
     field: usize,
@@ -1076,6 +1073,12 @@ impl OriginalGeometryJob {
             retired_topology_list: None,
             owned_text:None,
             retired_mesh_export:None,
+            notice_leaf: None,
+            notice_body: None,
+            notice_list: None,
+            notice_key: String::new(),
+            notice_value: String::new(),
+            notice_unit: String::new(),
         };
         Ok((OperatorPlanAdmission::Job(Box::new(Self {
             session: Some(session.capture()),
@@ -1083,6 +1086,10 @@ impl OriginalGeometryJob {
             result: None,
             data: Some(data),
             retiring: None,
+            adjustments: Default::default(),
+            refused: false,
+            replay: Default::default(),
+            publication: None,
             progress: OperatorProgress { units_done: 0, units_total: 1, phase: kind.initial_phase() },
             receipt: Progress::default(),
             field: 0,
@@ -1096,6 +1103,24 @@ impl OriginalGeometryJob {
     }
 
     fn advance(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<Dictionary>, Progress), ValueError> {
+        if let Some(cursor) = &mut self.publication {
+            let data = self.data.as_mut().expect("active geometry producer has its input owner");
+            let (done, receipt) = notices::step(&self.adjustments, cursor, data, &mut self.closing_entry, effect)?;
+            return Ok((if done { data.output.take() } else { None }, receipt));
+        }
+        let (output, receipt) = self.produce(effect)?;
+        match output {
+            Some(output) if self.adjustments.iter().any(Option::is_some) => {
+                self.data.as_mut().expect("active geometry producer has its input owner").output = Some(output);
+                self.publication = Some(Default::default());
+                self.progress.phase = "notices-publication";
+                Ok((None, receipt))
+            }
+            output => Ok((output, receipt)),
+        }
+    }
+
+    fn produce(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<Dictionary>, Progress), ValueError> {
         let grant = effect.grant();
         let empty = Progress::default();
         let data = self.data.as_mut().expect("active geometry producer has its input owner");
@@ -1104,10 +1129,11 @@ impl OriginalGeometryJob {
             let bytes = self.kind.output_bytes(&data.input);
             let capacity=self.kind.output_capacity();
             if grant.maximum_capacity_bytes<capacity||grant.maximum_copy_bytes < bytes || grant.maximum_depth < self.kind.source_depth(session, &data.input)? || !effect.performed(1)? { return Ok((None, empty)); }
-            self.result = Some(self.kind.output(session, &data.input)?);
+            let (planned, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| self.kind.output(session, &data.input));
+            self.result = Some(planned?);
+            self.adjustments = self.kind.adjustments(session, &data.input, self.result.as_ref().unwrap())?;
             match self.result.as_ref().unwrap() {
                 GeometryOutput::Boolean { .. } => {},
-                GeometryOutput::BooleanPreparation(_) => self.progress.phase = "boolean-acquire-faces",
                 GeometryOutput::CompoundCut(_) => self.progress.phase = "compound-cut-tools",
                 GeometryOutput::Geometry(..) => self.progress.phase = "analytic-geometry-output",
                 GeometryOutput::Transform(_) => self.progress.phase = "affine-image-source",
@@ -1139,14 +1165,28 @@ impl OriginalGeometryJob {
                 GeometryOutput::Hull(_) => self.progress.phase = "convex-hull-read-points",
                 GeometryOutput::Section(_) => self.progress.phase = "box-section-edges",
                 GeometryOutput::SectionFaces(_) => self.progress.phase = "section-face-topology",
+                GeometryOutput::Hits(_) => self.progress.phase = "intersection-hit-points",
+                GeometryOutput::Empty(_) => self.progress.phase = "geometry-query-output",
                 GeometryOutput::SolidPair(_) => self.progress.phase = "split-topology",
                 GeometryOutput::WireLength(_) => self.progress.phase = "bounded-length-measuring",
-                GeometryOutput::Solid(..) | GeometryOutput::Face(..) | GeometryOutput::PolygonFace(..) | GeometryOutput::Wire(..) | GeometryOutput::Vertex(..) => {}
+                GeometryOutput::PointScan(_) => self.progress.phase = "polygon-wire-points",
+                GeometryOutput::Kernel(_) => self.progress.phase = "kernel-admission",
+                GeometryOutput::Solid(..) | GeometryOutput::Face(..) | GeometryOutput::PolygonFace(..) | GeometryOutput::Wire(..) | GeometryOutput::Vertex(..) | GeometryOutput::StepGroup { .. } => {}
             }
-            let retained_capacity_bytes = if matches!(self.kind, GeometryOperation::Section) && !matches!(&self.result, Some(GeometryOutput::SectionFaces(_))) { 0 } else { capacity };
-            return Ok((None, Progress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, ..empty }));
+            let (retained_capacity_bytes, released_bytes) = match &self.result {
+                Some(GeometryOutput::Kernel(_)) => (heap.requested_bytes, heap.released_bytes),
+                Some(GeometryOutput::SectionFaces(_)) => (capacity, 0),
+                _ if matches!(self.kind, GeometryOperation::Section) => (0, 0),
+                _ => (capacity, 0),
+            };
+            return Ok((None, Progress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, released_bytes }));
         }
         let result = self.result.as_mut().unwrap();
+        if let GeometryOutput::Kernel(run) = result {
+            let (output, receipt, phase) = kernel_adapter::step(run, self.kind, session, &data.input, effect)?;
+            if let Some(phase) = phase { self.progress.phase = phase; }
+            return Ok((output, receipt));
+        }
         if let GeometryOutput::Transform(transform) = result {
             let source = geometry_handle(&data.input, "geometry")?;
             let demand = transform_source_demand(session, source)?;
@@ -1154,7 +1194,7 @@ impl OriginalGeometryJob {
                 return Ok((None, empty));
             }
             let shape = if let Some(shape) = session.plan_certified_solid_transform(source, *transform)? {
-                GeometryOutput::Solid(shape, "geometryOut")
+                GeometryOutput::Solid(shape, if self.kind.amount_zero(&data.input)? { "solid" } else { "geometryOut" })
             } else if let Some(shape) = session.plan_polygon_face_transform(source, *transform)? {
                 GeometryOutput::PolygonFace(shape, FaceOutput::Single("geometryOut"))
             } else {
@@ -1218,16 +1258,25 @@ impl OriginalGeometryJob {
             let demand = step_decode_demand(decoder);
             if !retained_clone_grant_admits(grant, demand) || !effect.performed(1)? { return Ok((None, empty)); }
             let receipt = Progress { copied_bytes: demand.copy_bytes, ..item() };
-            let proof = decoder.ready().unwrap();
-            let solid = if let Some(primitive) = proof.nurbs_cuboid() { session.plan_nurbs_cuboid_primitive(primitive) }
-            else if let Some(primitive) = proof.analytic_primitive() { session.plan_solid_primitive(primitive) }
-            else if let Some(prism) = proof.prism_boundary() { session.plan_exchange_boundary(semio_framework_3d_brep_engine::SolidExchangeBoundary::Prism(prism)) }
-            else if let Some(shape) = proof.rounded_box() { session.plan_exchange_boundary(semio_framework_3d_brep_engine::SolidExchangeBoundary::RoundedBox(shape)) }
-            else if let StepSolid::Orthogonal { axes, cells } = proof { session.plan_orthogonal_cells(axes, cells) }
-            else { Err(ValueError::invariant("STEP certification did not produce a solid recipe")) }
-                .map_err(|error| error.with_retained_progress(receipt))?;
+            let count = decoder.solid_count();
+            self.adjustments = Default::default();
+            if let Some((unit, millimetres)) = decoder.take_converted() {
+                data.notice_unit = unit;
+                self.adjustments[0] = Some(Adjustment::LengthUnit(millimetres));
+            }
+            if count > 1 { self.adjustments[1] = Some(Adjustment::SolidsCombined(count)); }
+            if count > 1 {
+                let group = session.plan_solid_group(count).map_err(|error| error.with_retained_progress(receipt))?;
+                let GeometryOutput::StepDecode(decoder) = std::mem::replace(result, GeometryOutput::Empty("geometry")) else { unreachable!() };
+                self.result = Some(GeometryOutput::StepGroup { decoder, group });
+                return Ok((None, Progress { retained_capacity_bytes: demand.capacity_bytes, ..receipt }));
+            }
+            let solid = step_group::plan_solid(session, decoder, 0).map_err(|error| error.with_retained_progress(receipt))?;
             self.result = Some(GeometryOutput::Solid(solid, "geometry"));
             return Ok((None, Progress { released_bytes: demand.release_bytes, ..receipt }));
+        }
+        if let GeometryOutput::StepGroup { decoder, group } = result {
+            if !group.complete() { return step_group::step(session, decoder, group, effect).map(|receipt| (None, receipt)); }
         }
         if let GeometryOutput::MeshDecode(decoder) = result {
             if !decoder.ready() { return decoder.step(exchange_text(&data.input)?, effect).map(|receipt| (None, receipt)); }
@@ -1253,16 +1302,6 @@ impl OriginalGeometryJob {
             self.progress.phase = "geometry-query-output";
             return Ok((None, Progress { copied_bytes: quote.copy_bytes, ..item() }));
         }
-        if let GeometryOutput::BooleanPreparation(preparation) = result {
-            let a = geometry_handle(&data.input, "a")?;
-            let b = geometry_handle(&data.input, "b")?;
-            let (ready, receipt) = session.step_boolean_preparation(a,b,preparation,effect)?;
-            if ready {
-                return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,
-                    "original Boolean face acquisition completed; general face imprinting is not funded").with_retained_progress(receipt));
-            }
-            return Ok((None,receipt));
-        }
         if let GeometryOutput::Boolean { first, operation } = result {
             let a = geometry_handle(&data.input, "a")?;
             let b = geometry_handle(&data.input, "b")?;
@@ -1271,17 +1310,11 @@ impl OriginalGeometryJob {
                 return Ok((None, empty));
             }
             let receipt = Progress { copied_items: 1, copied_bytes: bytes, ..empty };
-            self.result = Some(match session.plan_certified_boolean(a, b, first, *operation) {
-                Ok(CertifiedBooleanResult::Solid(solid)) => GeometryOutput::Solid(solid,"solid"),
-                Ok(CertifiedBooleanResult::Group(shapes)) => GeometryOutput::SolidPattern(shapes),
-                Err(error) if error.kind == ValueRefusalKind::UnsupportedOwner => {
-                    self.progress.phase = "boolean-acquire-faces";
-                    GeometryOutput::BooleanPreparation(session.plan_boolean_preparation(a,b)
-                        .map_err(|error| error.with_retained_progress(receipt))?)
-                }
-                Err(error) => return Err(error.with_retained_progress(receipt)),
-            });
-            return Ok((None, receipt));
+            let (planned, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| cuts::boolean(session, a, b, first, *operation));
+            let refused = matches!(planned, GeometryOutput::Kernel(_));
+            if refused { self.progress.phase = "kernel-admission"; }
+            self.result = Some(planned);
+            return Ok((None, if refused { Progress { retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes, ..receipt } } else { receipt }));
         }
         if let GeometryOutput::Geometry(shape,_) = result {
             if let Some(demand) = shape.construction_demand() {
@@ -1299,7 +1332,9 @@ impl OriginalGeometryJob {
                 } else if let Some((boundary, index)) = shape.next_coons_point() {
                     Some(listed_point(boundary_point_list(nested_boundary_list(&data.input)?, boundary)?, index)?)
                 } else { None };
-                return shape.step_construction(sample, effect).map(|receipt| (None, receipt));
+                let receipt = shape.step_construction(sample, effect)?;
+                self.adjustments = shape.adjustments().map(|adjustment| adjustment.map(Adjustment::Primitive));
+                return Ok((None, receipt));
             }
         }
         if matches!(self.progress.phase, "analytic-geometry-construction" | "nurbs-grid-fitting" | "coons-surface-fitting" | "curve-interpolating" | "curve-approximating") {
@@ -1309,6 +1344,7 @@ impl OriginalGeometryJob {
             let source = self.kind.geometry_source(&data.input)?.ok_or_else(|| ValueError::invariant("measurement has no source port"))?;
             let (number, receipt) = session.step_planar_measure(source, job, effect)?;
             if let Some(number) = number {
+                if *channel != "box" && job.inside_out() { self.adjustments[0] = Some(Adjustment::inside_out()); }
                 if *channel == "box" {
                     let [origin, end] = job.axis_bounds().ok_or_else(|| ValueError::invariant("planar bounds were not integrated"))?;
                     let [width, depth, height] = (end - origin).to_array();
@@ -1326,12 +1362,21 @@ impl OriginalGeometryJob {
             return Ok((None, receipt));
         }
         if let GeometryOutput::PlanarClosest(job, port) = result {
-            let (measurement, receipt) = session.step_planar_closest(geometry_handle(&data.input, port)?, job, effect)?;
+            let (measurement, receipt) = if job.is_search() {
+                let depth = session.planar_closest_demand(geometry_handle(&data.input, port)?, job)?.depth;
+                distance_search::step(job, session, &data.input, depth, effect)?
+            } else {
+                session.step_planar_closest(geometry_handle(&data.input, port)?, job, effect)?
+            };
             if let Some(measurement) = measurement {
-                use semio_framework_3d_brep_engine::PlanarClosestOutput::{Distance, Point};
+                use semio_framework_3d_brep_engine::PlanarClosestOutput::{Bounded, Distance, Point};
                 let (channel, value) = match measurement {
                     Point(point) => ("pointOut", QueryOutput::Coordinates("point", point.to_array())),
                     Distance(distance) => ("distance", QueryOutput::Number(distance)),
+                    Bounded { lower, upper } => {
+                        self.adjustments[0] = Some(Adjustment::DistanceBounded(lower, upper));
+                        ("distance", QueryOutput::Number(upper))
+                    }
                 };
                 self.result = Some(GeometryOutput::Query { channel, value });
                 self.progress.phase = "geometry-query-output";
@@ -1339,7 +1384,12 @@ impl OriginalGeometryJob {
             return Ok((None, receipt));
         }
         if let GeometryOutput::CompoundCut(draft) = result {
-            let (solid, receipt) = draft.advance(session, &data.input, effect)?;
+            let (advanced, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| draft.advance(session, &data.input, effect));
+            let Ok((solid, receipt)) = advanced else {
+                self.result = Some(GeometryOutput::Kernel(Default::default()));
+                self.progress.phase = "kernel-admission";
+                return Ok((None, Progress { copied_bytes: size_of::<[[f64; 3]; 2]>(), retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes, ..item() }));
+            };
             if let Some(solid) = solid {
                 self.result = Some(GeometryOutput::Solid(solid, "solid"));
                 self.progress.phase = "solid-primitive-topology";
@@ -1364,14 +1414,39 @@ impl OriginalGeometryJob {
             }
             self.progress.phase = "vertex-output";
         }
+        if let GeometryOutput::PointScan(scan) = result {
+            if !retained_clone_grant_admits(grant, point_scan_demand()) || !effect.performed(1)? { return Ok((None, empty)); }
+            if scan.next < scan.count {
+                scan.run.push(listed_point(point_list(&data.input)?, scan.next)?);
+                scan.next += 1;
+                return Ok((None, Progress { copied_bytes: size_of::<[f64; 3]>(), ..item() }));
+            }
+            let (vertices, closed, adjustment) = (scan.run.corners(scan.closed), scan.closed, scan.run.adjustment(scan.closed));
+            if vertices < 2 { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.points-coincide: Two neighbouring points coincide / Zwei benachbarte Punkte fallen zusammen")); }
+            let wire = session.plan_polygon_wire(PolygonWireRecipe::Polyline { vertices, closed })?;
+            self.adjustments[0] = adjustment.map(Adjustment::Primitive);
+            self.result = Some(GeometryOutput::Wire(wire, "wire"));
+            return Ok((None, item()));
+        }
         if let GeometryOutput::Wire(wire, _) = result {
             if !wire.topology_ready() {
                 self.progress.phase = "polygon-wire-topology";
                 let demand = session.polygon_wire_demand(wire, self.claim_staged, grant.maximum_copy_bytes)?;
-                let point = wire.next_point_index().filter(|_| demand.capacity_bytes == 0
-                    && grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_depth >= demand.depth)
-                    .map(|index| listed_point(point_list(&data.input)?, index)).transpose()?;
-                return session.step_polygon_wire_topology(wire, point, effect).map(|progress| (None, progress));
+                let index = wire.next_point_index().filter(|_| demand.capacity_bytes == 0
+                    && grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_depth >= demand.depth);
+                let Some(index) = index else {
+                    return session.step_polygon_wire_topology(wire, None, effect).map(|progress| (None, progress));
+                };
+                let point = listed_point(point_list(&data.input)?, self.replay.next)?;
+                let mut run = self.replay.run;
+                if !run.push(point) {
+                    if !effect.performed(1)? { return Ok((None, empty)); }
+                    self.replay = PointScan { run, next: self.replay.next + 1, ..self.replay };
+                    return Ok((None, Progress { copied_bytes: size_of::<[f64; 3]>(), ..item() }));
+                }
+                let progress = session.step_polygon_wire_topology(wire, Some(point), effect)?;
+                if wire.next_point_index() != Some(index) { self.replay = PointScan { run, next: self.replay.next + 1, ..self.replay }; }
+                return Ok((None, progress));
             }
         }
         if let GeometryOutput::WireLength(query) = result {
@@ -1431,15 +1506,23 @@ impl OriginalGeometryJob {
             return Ok((None, Progress { copied_bytes: demand.copy_bytes, ..item() }));
         }
         if let GeometryOutput::Shell { draft, next } = result {
-            let (selection, demand) = shell_selection(session, &data.input, draft, *next)?;
+            let Ok((selection, demand)) = shell_selection(session, &data.input, draft, *next) else {
+                self.result = Some(GeometryOutput::Kernel(Default::default()));
+                return Ok((None, item()));
+            };
             if !retained_clone_grant_admits(grant, demand) || !effect.performed(1)? { return Ok((None, empty)); }
-            if let Some(face) = selection {
-                if let Some(face) = face { session.add_shell_face(draft, face)?; }
-                *next += 1;
+            let replacement = if let Some(face) = selection {
+                match face.map(|face| session.add_shell_face(draft, face)).transpose() {
+                    Ok(_) => { *next += 1; None }
+                    Err(_) => Some(GeometryOutput::Kernel(Default::default())),
+                }
             } else {
                 let source = geometry_handle(&data.input, "geometry")?;
-                self.result = Some(GeometryOutput::Solid(session.finish_shell(draft, source)?, "solid"));
-                self.progress.phase = "solid-primitive-topology";
+                Some(GeometryOutput::certified_or_kernel(session.finish_shell(draft, source).map(|solid| GeometryOutput::Solid(solid, "solid")), true)?)
+            };
+            if let Some(replacement) = replacement {
+                self.progress.phase = if matches!(replacement, GeometryOutput::Solid(..)) { "solid-primitive-topology" } else { "kernel-admission" };
+                self.result = Some(replacement);
             }
             return Ok((None, Progress { copied_bytes: demand.copy_bytes, ..item() }));
         }
@@ -1474,7 +1557,15 @@ impl OriginalGeometryJob {
                         FaceOutput::Single(_) => listed_point(point_list(&data.input)?, index),
                         FaceOutput::Section(polygon) => polygon.point(index).ok_or_else(|| ValueError::invariant("original section vertex ordinal changed")),
                     }).transpose()?;
-                return session.step_polygon_face_topology(face, source, point, effect).map(|progress| (None, progress));
+                return match session.step_polygon_face_topology(face, source, point, effect) {
+                    Err(error) if matches!(self.kind, GeometryOperation::PlanarFacePoints) => {
+                        let Some(GeometryOutput::PolygonFace(face, _)) = self.result.take() else { unreachable!("the refused polygon face is the selected owner") };
+                        self.result = Some(GeometryOutput::Kernel(KernelRun::after(face)));
+                        self.progress.phase = "kernel-face-restart";
+                        Ok((None, error.retained_progress()))
+                    }
+                    stepped => stepped.map(|progress| (None, progress)),
+                };
             }
         }
         if let GeometryOutput::Face(face, _) = result {
@@ -1537,6 +1628,7 @@ impl OriginalGeometryJob {
                 Field::Text(_) => (base, Value::Atom(Atom::String(take(&mut data.text)))),
                 Field::OwnedText=>(base,Value::Atom(Atom::String(data.owned_text.take().ok_or_else(||ValueError::invariant("original query text disappeared"))?))),
                 Field::Decimal(number) => (base, Value::Atom(Atom::Decimal(number))),
+                Field::Flag(flag) => (base, Value::Atom(Atom::Boolean(flag))),
             };
             data.entry = Some(BudgetedOwnedEntry::new(base, take(&mut data.key), value));
             return Ok((None, Progress { copied_bytes, ..item() }));
@@ -1565,7 +1657,7 @@ impl OriginalGeometryJob {
             GeometryOutput::Face(..) => "conic-face-publication",
             GeometryOutput::Wire(..) => "polygon-wire-publication",
             GeometryOutput::Vertex(..) => "vertex-publication",
-            GeometryOutput::Compound(_)=>"compound-publication",
+            GeometryOutput::Compound(_) | GeometryOutput::StepGroup { .. }=>"compound-publication",
             GeometryOutput::SolidPattern(_) => "solid-pattern-publication",
             GeometryOutput::MeshPublication(_) => "mesh-publication",
             GeometryOutput::PolygonFace(..) => "polygon-face-publication",
@@ -1580,6 +1672,7 @@ impl OriginalGeometryJob {
         let (ready, progress) = match result {
             GeometryOutput::Geometry(curve, _) => session.step_analytic_publication(curve, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
             GeometryOutput::Compound(shape)=>session.step_compound_publication(shape,&mut data.live_key,&mut data.claim_key,&mut self.claim_staged,effect)?,
+            GeometryOutput::StepGroup { group, .. } => session.step_solid_group_publication(group, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
             GeometryOutput::SolidPattern(shape) => session.step_solid_pattern_publication(shape, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
             GeometryOutput::MeshPublication(shape) => session.step_mesh_publication(shape, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
             GeometryOutput::MeshDecode(_) | GeometryOutput::MeshExport(_) | GeometryOutput::StepDecode(_) | GeometryOutput::StepExport(_) => unreachable!("exchange stage owns no live address here"),
@@ -1588,7 +1681,7 @@ impl OriginalGeometryJob {
             GeometryOutput::PolygonFace(face, _) => session.step_polygon_face_publication(face, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
             GeometryOutput::Vertex(vertex, _) => session.step_vertex_publication(vertex, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
             GeometryOutput::Wire(wire, _) => session.step_polygon_wire_publication(wire, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) => unreachable!("only geometry handles need a session claim"),
+            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
         };
         Ok((if ready { data.output.take() } else { None }, progress))
     }
@@ -1598,9 +1691,11 @@ impl OriginalGeometryJob {
         if self.cancelled || self.done { return Ok(empty); }
         let data = self.data.as_ref().expect("active geometry producer has its input owner");
         let session = self.session.as_ref().unwrap();
+        if let Some(cursor) = &self.publication { return notices::demand(&self.adjustments, cursor, data, self.closing_entry, copy); }
         let Some(result) = self.result.as_ref() else {
             return Ok(RetirementDemand {copy_bytes:self.kind.output_bytes(&data.input),capacity_bytes:self.kind.output_capacity(),depth:self.kind.source_depth(session,&data.input)?,..empty});
         };
+        if let GeometryOutput::Kernel(run) = result { return run.demand(session); }
         if matches!(result, GeometryOutput::Transform(_)) {
             return transform_source_demand(session, geometry_handle(&data.input, "geometry")?);
         }
@@ -1628,6 +1723,9 @@ impl OriginalGeometryJob {
         }
         if let GeometryOutput::MeshDecode(decoder) = result { return Ok(decoder.demand()); }
         if let GeometryOutput::StepDecode(decoder) = result { return Ok(step_decode_demand(decoder)); }
+        if let GeometryOutput::StepGroup { group, .. } = result {
+            if !group.complete() { return step_group::demand(session, group, copy); }
+        }
         if let GeometryOutput::StepExport(export) = result {
             return step_export_source(session, &data.input, |source| step_export_demand(export, source));
         }
@@ -1636,9 +1734,6 @@ impl OriginalGeometryJob {
         }
         if let GeometryOutput::MeshExport(export) = result {
             return session.mesh_export_demand(geometry_handle(&data.input, "geometry")?, export);
-        }
-        if let GeometryOutput::BooleanPreparation(preparation) = result {
-            return session.boolean_preparation_demand(geometry_handle(&data.input, "a")?, geometry_handle(&data.input, "b")?, preparation);
         }
         if matches!(result, GeometryOutput::Boolean { .. }) {
             return Ok(RetirementDemand { copy_bytes: BooleanOperand::recipe_copy_bytes(), depth: self.kind.source_depth(session, &data.input)?, ..empty });
@@ -1657,6 +1752,7 @@ impl OriginalGeometryJob {
         if let GeometryOutput::Vertex(vertex, _) = result {
             if !vertex.topology_ready() { return session.vertex_publication_demand(vertex, self.claim_staged, copy); }
         }
+        if matches!(result, GeometryOutput::PointScan(_)) { return Ok(point_scan_demand()); }
         if let GeometryOutput::Wire(wire, _) = result {
             if !wire.topology_ready() { return session.polygon_wire_demand(wire, self.claim_staged, copy); }
         }
@@ -1679,7 +1775,7 @@ impl OriginalGeometryJob {
             return session.cuboid_sew_demand(draft, sew_face(&data.input, draft.next_face().unwrap_or(5))?);
         }
         if let GeometryOutput::Shell { draft, next } = result {
-            return shell_selection(session, &data.input, draft, *next).map(|(_, demand)| demand);
+            return Ok(shell_selection(session, &data.input, draft, *next).map_or(empty, |(_, demand)| demand));
         }
         if let GeometryOutput::Loft(draft) = result {
             return session.loft_draft_demand(loft_profiles(&data.input)?, draft);
@@ -1705,7 +1801,8 @@ impl OriginalGeometryJob {
             return session.planar_measure_demand(source, job);
         }
         if let GeometryOutput::PlanarClosest(job, port) = result {
-            return session.planar_closest_demand(geometry_handle(&data.input, port)?, job);
+            let demand = session.planar_closest_demand(geometry_handle(&data.input, port)?, job)?;
+            return Ok(if job.is_search() { distance_search::demand(job, demand.depth) } else { demand });
         }
         if let Some(entry) = &data.entry {
             return if self.closing_entry { entry.next_close_demands(copy) } else { entry.next_demands(copy) };
@@ -1733,6 +1830,7 @@ impl OriginalGeometryJob {
         match result {
             GeometryOutput::Geometry(curve, _) => session.analytic_publication_demand(curve, self.claim_staged, copy),
             GeometryOutput::Compound(shape)=>session.compound_publication_demand(shape,self.claim_staged,copy),
+            GeometryOutput::StepGroup { group, .. } => session.solid_group_publication_demand(group, self.claim_staged, copy),
             GeometryOutput::SolidPattern(shape) => session.solid_pattern_publication_demand(shape, self.claim_staged, copy),
             GeometryOutput::MeshPublication(shape) => session.mesh_publication_demand(shape, self.claim_staged, copy),
             GeometryOutput::MeshDecode(_) | GeometryOutput::MeshExport(_) | GeometryOutput::StepDecode(_) | GeometryOutput::StepExport(_) => unreachable!("exchange stage owns no live address here"),
@@ -1744,11 +1842,17 @@ impl OriginalGeometryJob {
             }
             GeometryOutput::Wire(wire, _) => session.polygon_wire_demand(wire, self.claim_staged, copy),
             GeometryOutput::Vertex(vertex, _) => session.vertex_publication_demand(vertex, self.claim_staged, copy),
-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) => unreachable!("only geometry handles need a session claim"),
+            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
         }
     }
 
     fn close_demand(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
+        if let Some(GeometryOutput::PlanarClosest(job, _)) = &self.result {
+            if job.held_bytes() > 0 { return Ok(distance_search::close_demand(job)); }
+        }
+        if let Some(GeometryOutput::Kernel(run)) = &self.result {
+            if !run.terminal_is_empty() { return run.close_demand(self.session.as_ref().unwrap()); }
+        }
         if let Some(GeometryOutput::SectionFaces(faces)) = &self.result {
             return section_faces::close_demand(self.session.as_ref().unwrap(), faces, self.section_staged);
         }
@@ -1776,6 +1880,10 @@ impl OriginalGeometryJob {
         if let Some(GeometryOutput::StepDecode(decoder)) = &self.result {
             if !decoder.terminal_is_empty() { return Ok(decoder.close_demand()); }
             return Ok(RetirementDemand { release_bytes: size_of::<StepSolidDecode>(), depth: 1, ..Default::default() });
+        }
+        if let Some(GeometryOutput::StepGroup { group, .. }) = &self.result {
+            if !group.terminal_is_empty() { return self.session.as_ref().unwrap().solid_group_close_demand(group); }
+            return Ok(RetirementDemand { release_bytes: step_group::release_bytes(group.len()), depth: 1, ..Default::default() });
         }
         if let Some(GeometryOutput::MeshDecode(decoder)) = &self.result {
             if !decoder.terminal_is_empty() { return Ok(decoder.close_demand()); }
@@ -1810,6 +1918,12 @@ impl OriginalGeometryJob {
         let grant = effect.grant();
         if grant.maximum_items == 0 || !retained_clone_grant_admits(grant, self.close_demand(grant.maximum_copy_bytes)?) {
             return Ok(Step::Progress(Progress::default()));
+        }
+        if let Some(GeometryOutput::PlanarClosest(job, _)) = &mut self.result {
+            if job.held_bytes() > 0 { return distance_search::close(job, effect); }
+        }
+        if let Some(GeometryOutput::Kernel(run)) = &mut self.result {
+            if !run.terminal_is_empty() { return run.close(self.session.as_ref().unwrap(), effect); }
         }
         if let Some(GeometryOutput::SectionFaces(faces)) = &mut self.result {
             if let Some(receipt) = section_faces::close(self.session.as_ref().unwrap(), faces, &mut self.section_staged, effect)? {
@@ -1867,6 +1981,16 @@ impl OriginalGeometryJob {
             if !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
             drop(self.result.take());
             return Ok(Step::Progress(Progress { released_bytes: size_of::<StepSolidDecode>(), ..item() }));
+        }
+        if let Some(GeometryOutput::StepGroup { group, .. }) = &mut self.result {
+            if !group.terminal_is_empty() {
+                let step = self.session.as_ref().unwrap().close_solid_group(group, effect)?;
+                return Ok(Step::Progress(step.progress()));
+            }
+            let released_bytes = step_group::release_bytes(group.len());
+            if !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
+            drop(self.result.take());
+            return Ok(Step::Progress(Progress { released_bytes, ..item() }));
         }
         if let Some(GeometryOutput::MeshDecode(decoder)) = &mut self.result {
             if !decoder.terminal_is_empty() { return decoder.close(effect); }
@@ -1928,8 +2052,8 @@ impl OriginalGeometryJob {
 
 fn step_export_source<T>(session: &Session, input: &Dictionary, read: impl FnOnce(StepWriteSource<'_>) -> Result<T, ValueError>) -> Result<T, ValueError> {
     let handle = geometry_handle(input, "geometry")?;
-    session.with_original_certified_solid(handle, |body, solid, revision, depth| {
-        read(StepWriteSource { body, solid, revision, handle, depth })
+    session.with_original_exchange_solids(handle, |body, solids, revision, depth| {
+        read(StepWriteSource { body, solids, revision, handle, depth })
     })
 }
 
@@ -1943,58 +2067,9 @@ fn step_export_demand(export: &StepWrite, source: StepWriteSource<'_>) -> Result
 
 fn step_decode_demand(decoder: &StepSolidDecode) -> RetirementDemand {
     let quote = decoder.demand();
-    if decoder.is_ready() { RetirementDemand { release_bytes: size_of::<StepSolidDecode>(), ..quote } }
-    else { quote }
-}
-
-fn text_demand(target: &String, source: &str) -> RetirementDemand {
-    let (copy_bytes, capacity_bytes) = if target.capacity() == 0 { (0, source.len()) } else { (1, 0) };
-    RetirementDemand { copy_bytes, capacity_bytes, depth: 1, ..Default::default() }
-}
-
-fn item() -> Progress { Progress { copied_items: 1, ..Progress::default() } }
-
-fn geometry_handle<'a>(input: &'a Dictionary, channel: &str) -> Result<&'a str, ValueError> {
-    geometry_atom_handle(input.get(channel))
-}
-
-fn exchange_text(input: &Dictionary) -> Result<&str, ValueError> {
-    input.get("data").and_then(Value::as_dictionary).and_then(|value| value.get("value"))
-        .and_then(Value::as_atom).and_then(Atom::as_str)
-        .ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "original exchange import requires a text data value"))
-}
-
-fn geometry_atom_handle(value: Option<&Value>) -> Result<&str, ValueError> {
-    geometry_handle_value(value).filter(|source| source.len() == 64)
-        .ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "geometry operation requires a canonical handle"))
-}
-
-fn geometry_handle_value(value: Option<&Value>) -> Option<&str> {
-    value.and_then(Value::as_dictionary).and_then(|value| value.get("handle")).and_then(Value::as_atom).and_then(Atom::as_str)
-}
-
-fn loft_profiles(input: &Dictionary) -> Result<[&str; 2], ValueError> {
-    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "original Loft requires two profiles in a geometry list");
-    let list = input.get("profiles").and_then(Value::as_dictionary)
-        .filter(|list| list.schema() == Some("list") && list.len() == 3).ok_or_else(invalid)?;
-    let read = |rank: usize| {
-        let (key, value) = list.entry_at_rank(rank + 1).ok_or_else(invalid)?;
-        let index = key.parse::<usize>().map_err(|_| invalid())?;
-        Ok::<_, ValueError>((index, geometry_atom_handle(Some(value))?))
-    };
-    let (first_index, first) = read(0)?;
-    let (last_index, last) = read(1)?;
-    if first_index == last_index { return Err(invalid()); }
-    Ok(if first_index < last_index { [first, last] } else { [last, first] })
-}
-
-fn shell_open_faces(input: &Dictionary) -> Result<Option<&Dictionary>, ValueError> {
-    input.get("openFaces").map(|value| value.as_dictionary().filter(|list| list.schema() == Some("list"))
-        .ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "shell openings require a geometry list"))).transpose()
-}
-
-fn dictionary_depth(dictionary: &Dictionary) -> usize {
-    dictionary.len().checked_ilog2().map_or(1, |log| 2 * (log as usize + 1))
+    if !decoder.is_ready() { quote }
+    else if decoder.solid_count() > 1 { RetirementDemand { capacity_bytes: SolidGroupPublication::capacity_bytes(decoder.solid_count()), ..quote } }
+    else { RetirementDemand { release_bytes: size_of::<StepSolidDecode>(), ..quote } }
 }
 
 fn section_demand(draft: &BoxSectionDraft) -> RetirementDemand {
@@ -2030,55 +2105,6 @@ fn shell_selection<'a>(
     Ok((None, RetirementDemand { copy_bytes: 16 * size_of::<f64>(), depth: session.certified_solid_depth(source)?, ..Default::default() }))
 }
 
-fn number(input: &Dictionary, port: &str, field: &str) -> Result<f64, ValueError> {
-    input.get(port).and_then(Value::as_dictionary).and_then(|value| value.get(field)).and_then(Value::as_atom)
-        .and_then(Atom::as_f64).filter(|value| value.is_finite())
-        .ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "geometry input requires a finite numeric component"))
-}
-
-fn point(input: &Dictionary, port: &str) -> Result<[f64; 3], ValueError> {
-    Ok([number(input, port, "x")?, number(input, port, "y")?, number(input, port, "z")?])
-}
-
-fn invalid_point_list() -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, "geometry requires a dense list of finite ordered points")
-}
-
-fn point_list(input: &Dictionary) -> Result<&Dictionary, ValueError> {
-    input.get("points").and_then(Value::as_dictionary).filter(|list| list.schema() == Some("list"))
-        .ok_or_else(invalid_point_list)
-}
-
-fn invalid_boundary_list() -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, "Coons patch requires four ordered lists of boundary points")
-}
-
-fn nested_boundary_list(input: &Dictionary) -> Result<&Dictionary, ValueError> {
-    input.get("curves").and_then(Value::as_dictionary).filter(|list| list.schema() == Some("list"))
-        .ok_or_else(invalid_boundary_list)
-}
-
-fn boundary_point_list(source: &Dictionary, index: usize) -> Result<&Dictionary, ValueError> {
-    let names = ["0", "1", "2", "3"];
-    source.get(names[index]).and_then(Value::as_dictionary).filter(|list| list.schema() == Some("list"))
-        .ok_or_else(invalid_boundary_list)
-}
-
-fn list_key(mut index:usize,digits:&mut [u8;20])->&str{
-    let mut start=digits.len();
-    loop {
-        start-=1;
-        digits[start]=b'0'+(index%10)as u8;
-        index/=10;
-        if index==0{break;}
-    }
-    std::str::from_utf8(&digits[start..]).expect("decimal index is ASCII")
-}
-
-fn listed_point(list:&Dictionary,index:usize)->Result<[f64;3],ValueError>{
-    point(list,list_key(index,&mut [0;20]))
-}
-
 fn box_finish_source(input:&Dictionary,operation:GeometryOperation)->Result<(&str,[&str;4],usize),ValueError>{
     let (port,message,limit)=match operation{
         GeometryOperation::Draft=>("faces","retained draft requires exactly one selected side",1),
@@ -2098,58 +2124,6 @@ fn box_finish_source(input:&Dictionary,operation:GeometryOperation)->Result<(&st
     Ok((geometry_handle(input,"geometry")?,members,count))
 }
 
-fn defeature_source(input: &Dictionary) -> Result<(&str, [&str; Brep::DEFEATURE_FACE_COUNT], usize, usize), ValueError> {
-    let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "defeature requires the bore wall and any floor or all twenty distinct fillet faces");
-    let list = input.get("faces").and_then(Value::as_dictionary)
-        .filter(|list| list.schema() == Some("list")).ok_or_else(invalid)?;
-    let count = list.len().saturating_sub(1);
-    if !matches!(count, 1 | 2 | Brep::DEFEATURE_FACE_COUNT) { return Err(invalid()); }
-    let mut depth = dictionary_depth(input).max(dictionary_depth(list));
-    let shape = input.get("geometry");
-    if let Some(dictionary) = shape.and_then(Value::as_dictionary) { depth = depth.max(dictionary_depth(dictionary)); }
-    let mut members = [""; Brep::DEFEATURE_FACE_COUNT];
-    for (index, member) in members[..count].iter_mut().enumerate() {
-        let value = list.get(list_key(index, &mut [0; 20]));
-        if let Some(dictionary) = value.and_then(Value::as_dictionary) { depth = depth.max(dictionary_depth(dictionary)); }
-        *member = geometry_atom_handle(value).map_err(|_| invalid())?;
-    }
-    Ok((geometry_atom_handle(shape)?, members, count, depth))
-}
-
-fn invalid_sew_input() -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, "sewing requires an ordered list of six original faces")
-}
-
-fn sew_faces(input: &Dictionary) -> Result<&Dictionary, ValueError> {
-    input.get("faces").and_then(Value::as_dictionary).filter(|list| list.schema() == Some("list")).ok_or_else(invalid_sew_input)
-}
-
-fn sew_face(input: &Dictionary, index: usize) -> Result<&str, ValueError> {
-    geometry_handle(sew_faces(input)?, list_key(index, &mut [0; 20]))
-}
-
-fn compound_members(input:&Dictionary)->Result<&Dictionary,ValueError>{
-    input.get("solids").and_then(Value::as_dictionary).filter(|list|list.schema()==Some("list"))
-        .ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"compound requires an ordered list of original solids"))
-}
-
-fn compound_member(input:&Dictionary,index:usize)->Result<&str,ValueError>{
-    geometry_handle(compound_members(input)?,list_key(index,&mut [0;20]))
-}
-
-fn write_text(target: &mut String, source: &str, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
-    let grant = effect.grant();
-    if target.capacity() == 0 {
-        if grant.maximum_capacity_bytes < source.len() || !effect.performed(1)? { return Ok(Progress::default()); }
-        target.try_reserve_exact(source.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "geometry output text allocation failed"))?;
-        return Ok(Progress { retained_capacity_bytes: target.capacity(), ..item() });
-    }
-    let count = (source.len() - target.len()).min(grant.maximum_copy_bytes);
-    if count == 0 || !effect.performed(1)? { return Ok(Progress::default()); }
-    target.push_str(&source[target.len()..target.len() + count]);
-    Ok(Progress { copied_bytes: count, ..item() })
-}
-
 impl OperatorJob for OriginalGeometryJob {
     fn step(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, Progress), OperatorWorkFailure> {
         self.receipt = Progress::default();
@@ -2167,6 +2141,7 @@ impl OperatorJob for OriginalGeometryJob {
             Err(error) => {
                 self.receipt = error.retained_progress();
                 cx.consume_retained(self.receipt)?;
+                self.refused = matches!(error.kind, ValueRefusalKind::InvalidValue | ValueRefusalKind::UnsupportedOwner | ValueRefusalKind::OwnershipLimit);
                 return Err(error.into());
             }
         };
@@ -2174,6 +2149,12 @@ impl OperatorJob for OriginalGeometryJob {
         cx.consume_retained(progress)?;
         self.progress.units_done += usize::from(work > 0);
         self.progress.units_total = self.progress.units_done + usize::from(output.is_none());
+        if let Some(GeometryOutput::PlanarClosest(job, _)) = &self.result {
+            if job.is_search() {
+                self.progress.units_total = 1000;
+                self.progress.units_done = (job.search_progress() * 1000.0) as usize;
+            }
+        }
         if let Some(output) = output {
             self.done = true;
             self.progress.phase = "complete";
@@ -2183,17 +2164,30 @@ impl OperatorJob for OriginalGeometryJob {
     }
 
     fn normal_step_progress(&self) -> Progress { self.receipt }
+    fn surrender_input(&mut self) -> Option<Dictionary> {
+        if !take(&mut self.refused) || self.done || self.publication.is_some() || matches!(self.result, Some(GeometryOutput::Kernel(_))) { return None; }
+        self.data.as_mut().map(|data| take(&mut data.input))
+    }
     fn next_step_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         if self.cancelled || self.done { return Ok(0); }
         let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "geometry step has no Work quote for its selected owner");
-        if !matches!(self.kind, GeometryOperation::Box | GeometryOperation::Translate | GeometryOperation::FilletAll | GeometryOperation::Area | GeometryOperation::Volume | GeometryOperation::ExportObj | GeometryOperation::ExportStl | GeometryOperation::ExportStep | GeometryOperation::ImportStep) {
+        if !matches!(self.kind, GeometryOperation::Box | GeometryOperation::Translate | GeometryOperation::FilletAll | GeometryOperation::Area | GeometryOperation::Volume | GeometryOperation::ExportObj | GeometryOperation::ExportStl | GeometryOperation::ExportStep | GeometryOperation::ImportStep | GeometryOperation::Distance) {
             return Err(unsupported());
         }
         let data = self.data.as_ref().expect("active geometry producer has its input owner");
+        if self.publication.is_some() {
+            return match &data.entry {
+                Some(entry) if self.closing_entry => entry.next_close_work_demand(body),
+                Some(entry) => entry.next_work_demand(body),
+                None => Ok(1),
+            }.map(|work| work.max(1));
+        }
         match &self.result {
+            Some(GeometryOutput::Kernel(_)) => Ok(1),
+            Some(GeometryOutput::PlanarClosest(..)) => Ok(1),
             None | Some(GeometryOutput::Transform(_)) | Some(GeometryOutput::MeshExport(_)) | Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) => Ok(1),
             Some(GeometryOutput::Solid(solid, _)) if !solid.topology_ready() => Ok(1),
-            Some(GeometryOutput::Solid(..)) | Some(GeometryOutput::Query { .. }) => match &data.entry {
+            Some(GeometryOutput::Solid(..)) | Some(GeometryOutput::StepGroup { .. }) | Some(GeometryOutput::Query { .. }) => match &data.entry {
                 Some(entry) if self.closing_entry => entry.next_close_work_demand(body),
                 Some(entry) => entry.next_work_demand(body),
                 None => Ok(1),
@@ -2223,8 +2217,10 @@ impl OperatorJob for OriginalGeometryJob {
         }
         if self.claim_staged { return Ok(1); }
         match &self.result {
+            Some(GeometryOutput::Kernel(run)) if !run.terminal_is_empty() => return Ok(1),
+            Some(GeometryOutput::PlanarClosest(job, _)) if job.held_bytes() > 0 => return Ok(1),
             Some(GeometryOutput::Solid(solid, _)) if !solid.terminal_is_empty() => return Ok(1),
-            Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) => return Ok(1),
+            Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) | Some(GeometryOutput::StepGroup { .. }) => return Ok(1),
             Some(GeometryOutput::SolidPattern(shape)) if !shape.terminal_is_empty() => return Err(unsupported()),
             Some(GeometryOutput::MeshDecode(decoder)) if !decoder.terminal_is_empty() => return Err(unsupported()),
             Some(GeometryOutput::MeshPublication(shape)) if !shape.terminal_is_empty() => return Err(unsupported()),

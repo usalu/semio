@@ -12,10 +12,9 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels;
 use crate::context::render as render_body;
-use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolySelection, snapshot::LowpolySnapshot, snapshot::LowpolyTransform};
+use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyGroup, snapshot::LowpolyObject, snapshot::LowpolySelection, snapshot::LowpolySnapshot, snapshot::LowpolyTransform};
 use semio_framework_3d::mesh::HalfedgeMesh;
 use semio_plugin::{TreeWindowRequest, ViewModel, TREE_WINDOW_DEFAULT_ROWS, TREE_WINDOW_PATH_SEPARATOR};
-use std::collections::HashMap;
 
 #[semio_framework_async_macros::async_test]
 async fn definition_binds_the_framework_document_tab_to_this_body_key() {
@@ -34,7 +33,7 @@ async fn document_tree_lists_active_object() {
 fn object(index: usize, mesh_state: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> LowpolyObject {
     let id = format!("obj-{index}");
     let mesh = mesh_state.map(|state| semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&id, state));
-    LowpolyObject { id, name: format!("Object {index}"), transform: LowpolyTransform::default(), smooth_shading: false, mesh, paint_layers: Vec::new(), mesh_content: String::new(), mesh_state: mesh_state.cloned() }
+    LowpolyObject { texture_size: None, id, name: format!("Object {index}"), transform: LowpolyTransform::default(), smooth_shading: false, mesh, paint_layers: Vec::new(), mesh_content: String::new(), mesh_state: mesh_state.cloned() }
 }
 
 /// 🪟️ A document of `objects` objects whose ACTIVE first one carries a several-hundred-element mesh (an
@@ -48,9 +47,8 @@ fn oversized(objects: usize) -> (LowpolySnapshot, LowpolyConfig, LowpolyDocument
     let dense = semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(HalfedgeMesh::ico_sphere_prim(1.0, 3).expect("ico sphere"));
     let loaded = LowpolySnapshot { objects: vec![object(0, Some(&dense))], ..Default::default() };
     let snapshot = LowpolySnapshot { objects: (0..objects).map(|index| object(index, None)).collect(), ..Default::default() };
-    let workspace = HashMap::from([("obj-0".to_string(), dense)]);
     let config = LowpolyConfig { active_object_id: "obj-0".into(), ..Default::default() };
-    let doc = LowpolyDocument::with_context(loaded, "obj-0".into(), LowpolySelection::default(), workspace).expect("compute session");
+    let doc = LowpolyDocument::with_context(loaded, "obj-0".into(), LowpolySelection::default()).expect("compute session");
     (snapshot, config, doc)
 }
 
@@ -149,5 +147,21 @@ fn pick_rows_carry_granularity_while_the_tree_carries_the_one_interaction_select
     assert!(json.contains("\"granularity\":\"object\""), "object rows are pick targets: {json}");
     assert!(json.contains("\"granularity\":\"face\""), "face rows are pick targets: {json}");
     assert!(json.contains("flipFaces"), "a face row keeps its own flip-normal row action: {json}");
+}
+/// 📁️ Groups nest in the tree; group and object rows rename in place, drag, drop and carry visibility and lock icons.
+#[test]
+fn groups_nest_and_every_outline_row_renames_drags_and_flags() {
+    let (mut snapshot, _, doc) = oversized(3);
+    snapshot.groups = vec![
+        LowpolyGroup { id: "grp-outer".into(), name: "Outer".into(), members: vec!["grp-inner".into(), "obj-1".into()] },
+        LowpolyGroup { id: "grp-inner".into(), name: "Inner".into(), members: vec!["obj-2".into()] },
+    ];
+    let config = LowpolyConfig { active_object_id: "obj-0".into(), utility_params_json: "{\"hiddenObjects\":[\"obj-2\"],\"lockedObjects\":[\"obj-1\"]}".into(), ..Default::default() };
+    let outer = window_path(&["lowpoly-play-document.meshes", "lowpoly-document.grp-outer"]);
+    let inner = window_path(&["lowpoly-play-document.meshes", "lowpoly-document.grp-outer", "lowpoly-document.grp-inner"]);
+    let json = window_body(&snapshot, &config, &doc, vec![request(&outer, Some(true), 0, 8), request(&inner, Some(true), 0, 8)]);
+    for needle in ["lowpoly-document.grp-outer", "lowpoly-document.grp-inner", "Outer", "Inner", "renameGroup", "patchObject", "selectGroup", "moveObjectOrder", "eye-off", "\"lock\"", semio_ui_contract::TREE_ROW_REORDER_MIME, semio_ui_contract::TREE_ROW_NEST_MIME] {
+        assert!(json.contains(needle), "{needle} is missing: {json}");
+    }
 }
 //#endregion 🪟️WindowLaws

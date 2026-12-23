@@ -150,12 +150,12 @@ describe("framework renderer wgpu plugin bridge", () => {
     const bridge = pluginHandleForBridge(fakeHandle({
       documentBackbone: async (_instanceId, operation, bindingGeneration, uri) => {
         seen.push({ operation, bindingGeneration, uri });
-        return { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, requestedEffects: [{ sendMessage: { target: { backbone: { uri } }, payload: [7] } }] };
+        return { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, requestedEffects: [{ sendMessage: { target: { backbone: { uri } }, payload: "Bw==" } }] };
       },
     }));
     const answer = JSON.parse(await bridge.documentBackbone(3, "bind", "18446744073709551615", "actor://doc-1")) as { readonly requestedEffects: readonly unknown[] };
     expect(seen).toEqual([{ operation: "bind", bindingGeneration: 18446744073709551615n, uri: "actor://doc-1" }]);
-    expect(answer.requestedEffects).toEqual([{ sendMessage: { target: { backbone: { uri: "actor://doc-1" } }, payload: [7] } }]);
+    expect(answer.requestedEffects).toEqual([{ sendMessage: { target: { backbone: { uri: "actor://doc-1" } }, payload: "Bw==" } }]);
     await expect(bridge.documentBackbone(3, "detach", "1", "actor://doc-1")).rejects.toThrow("actor-document-control.operation:detach");
   });
 

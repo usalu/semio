@@ -1,0 +1,478 @@
+diff -ruN wa/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🟦️.ts wb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🟦️.ts
+--- wa/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ wb/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧪️tests/🟦️.ts	2026-12-23 05:35:08
+@@ -0,0 +1,68 @@
++/** 🧪️ The shared rows of `🧫️fixtures/🔣️.json` against this implementation and `@noble/hashes`, and an 11 MB edit through both directions. */
++import { blake3 } from "@noble/hashes/blake3.js";
++import { bytesToHex } from "@noble/hashes/utils.js";
++import { describe, expect, test } from "vitest";
++import type { ExactWireMutationEnvelope } from "../../../../../🔖️sync-protocol/🟦️.ts";
++import fixture from "../🧫️fixtures/🔣️.json";
++import {
++  payloadReference,
++  payloadReferenceBytes,
++  payloadReferences,
++  referencePayloads,
++  REFERENCED_PAYLOAD_SCHEMA_PREFIX,
++  restorePayloads,
++} from "../🟦️.ts";
++
++const content = (length: number, seed = 0) => Uint8Array.from({ length }, (_, index) => (index * 31 + 7 + seed) % 251);
++const envelope = (ordinal: number, diff: Uint8Array, inverse = new Uint8Array(0), schema = "law.scene"): ExactWireMutationEnvelope => ({
++  mutation_id: `edit#${ordinal}`,
++  document_id: "document",
++  actor: "actor",
++  dependencies: [],
++  observed: null,
++  target: [],
++  diff: { schema, payload: diff },
++  inverse: { schema, payload: inverse },
++  timestamp: { actor: 1n, physical_ms: 1n, logical: 0n },
++  transaction: null,
++  verb: null,
++  line: null,
++});
++
++describe("referenced payloads", () => {
++  test("match the shared rows and the oracle", () => {
++    for (const row of fixture.rows) {
++      const bytes = content(row.length);
++      expect(bytesToHex(blake3(bytes))).toBe(row.hash);
++      expect(bytesToHex(payloadReferenceBytes({ hash: row.hash, length: row.length }))).toBe(row.reference);
++      const batch = referencePayloads([envelope(0, bytes)], 1 << 20);
++      if (row.length >= 1024) expect(bytesToHex(batch.envelopes[0]!.diff.payload)).toBe(row.reference);
++      else expect(batch.envelopes[0]!.diff.payload).toBe(bytes);
++    }
++  });
++
++  test("an 11 MB edit leaves small and returns byte for byte", () => {
++    const sent = Array.from({ length: 56 }, (_, index) => envelope(index, content(200_000, index)));
++    const batch = referencePayloads(sent, 11_300_000);
++    expect(batch.envelopes.reduce((total, row) => total + row.diff.payload.byteLength, 0)).toBe(56 * 40);
++    expect(payloadReferences(batch.envelopes).length).toBe(batch.blobs.size);
++    expect(batch.envelopes.map((row) => restorePayloads(row, batch.blobs))).toEqual(sent);
++  });
++
++  test("a batch under the cut, a small payload and an authority schema stay inline", () => {
++    const rows = [envelope(0, content(200_000))];
++    expect(referencePayloads(rows, 262_144).envelopes).toBe(rows);
++    const mixed = [envelope(0, content(1023)), envelope(1, content(4096), content(4096), "semio.history.transition")];
++    expect(referencePayloads(mixed, 1 << 20).envelopes).toEqual(mixed);
++  });
++
++  test("wrong, short and missing bytes are refused", () => {
++    const [row] = referencePayloads([envelope(0, content(4096))], 1 << 20).envelopes;
++    const { hash } = payloadReference(row!, "diff")!;
++    expect(row!.diff.schema).toBe(`${REFERENCED_PAYLOAD_SCHEMA_PREFIX}law.scene`);
++    expect(() => restorePayloads(row!, new Map([[hash, content(4096, 1)]]))).toThrow("hash");
++    expect(() => restorePayloads(row!, new Map([[hash, content(4095)]]))).toThrow("length");
++    expect(() => restorePayloads(row!, new Map())).toThrow("length");
++    expect(() => payloadReference({ ...row!, diff: { ...row!.diff, payload: content(39) } }, "diff")).toThrow("malformed");
++  });
++});
+diff -ruN wa/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts wb/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
+--- wa/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 05:35:08
++++ wb/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts	2026-12-23 05:35:08
+@@ -112,7 +112,7 @@
+ 
+ export function wireArtifactActorMsg(message: ArtifactActorMsg): unknown {
+   if (message.kind === "documentBackbone") {
+-    return { kind: "documentBackbone", message: Array.from(parseDocumentBackboneTransportMessage(message.message).message) };
++    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(message.message).message };
+   }
+   if (message.kind === "localMutations") {
+     return { kind: "localMutations", envelopes: encodeCausalEnvelopeBatch(message.envelopes, replicationPackCodec) };
+@@ -126,8 +126,8 @@
+ 
+ export function parseArtifactActorMsg(message: Record<string, unknown>): ArtifactActorMsg {
+   if (message.kind === "documentBackbone") {
+-    if (Object.keys(message).sort().join(",") !== "kind,message" || !Array.isArray(message.message) || message.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !message.message.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 255)) throw new Error("backbone worker request: invalid document backbone message");
+-    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(Uint8Array.from(message.message as readonly number[])).message };
++    if (Object.keys(message).sort().join(",") !== "kind,message" || !(message.message instanceof Uint8Array) || message.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document backbone message");
++    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(message.message).message };
+   }
+   if (message.kind === "localMutations" && Array.isArray(message.envelopes) && message.envelopes.every((entry) => typeof entry === "number")) {
+     return { kind: "localMutations", envelopes: decodeCausalEnvelopeBatch(message.envelopes as readonly number[], replicationPackCodec) };
+@@ -143,7 +143,7 @@
+ /** 🚦️ The wire form of an event; an absent `writeFailure` stays absent instead of becoming a pack `null` the shell would read as a failure. */
+ export function wireArtifactEvent(event: ArtifactEvent): unknown {
+   if (event.kind === "documentBackbone") {
+-    return { kind: "documentBackbone", message: Array.from(parseInboundDocumentBackboneMessage(event.message)) };
++    return { kind: "documentBackbone", message: parseInboundDocumentBackboneMessage(event.message) };
+   }
+   if (event.kind === "remoteMutations") {
+     return { kind: "remoteMutations", envelopes: encodeCausalEnvelopeBatch(event.envelopes, replicationPackCodec) };
+@@ -162,8 +162,8 @@
+ /** 🚦️ The event a wire payload carries; a `null` `writeFailure` (a twin that serializes absence as null) reads as absent. */
+ export function parseArtifactEvent(event: Record<string, unknown>): ArtifactEvent {
+   if (event.kind === "documentBackbone") {
+-    if (Object.keys(event).sort().join(",") !== "kind,message" || !Array.isArray(event.message) || event.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !event.message.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 255)) throw new Error("backbone worker response: invalid document backbone message");
+-    return { kind: "documentBackbone", message: parseInboundDocumentBackboneMessage(Uint8Array.from(event.message as readonly number[])) };
++    if (Object.keys(event).sort().join(",") !== "kind,message" || !(event.message instanceof Uint8Array) || event.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone worker response: invalid document backbone message");
++    return { kind: "documentBackbone", message: parseInboundDocumentBackboneMessage(event.message) };
+   }
+   if (event.kind === "remoteMutations" && Array.isArray(event.envelopes) && event.envelopes.every((entry) => typeof entry === "number")) {
+     return { kind: "remoteMutations", envelopes: decodeCausalEnvelopeBatch(event.envelopes as readonly number[], replicationPackCodec) };
+diff -ruN wa/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts wb/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts
+--- wa/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 05:35:08
++++ wb/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 05:35:08
+@@ -79,7 +79,7 @@
+ 
+ /** 📥️ Bounded exact record decoding, with canonical bytes checked before admission. */
+ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage {
+-  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > BACKBONE_GENESIS_MAXIMUM_BYTES) throw new Error("backbone message: byte limit");
++  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > Math.max(BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES)) throw new Error("backbone message: byte limit");
+   if (bytes[0] !== 1) throw new Error("backbone message: invalid format");
+   const pos: [number] = [1];
+   const natural = (maximum: number) => {
+@@ -89,6 +89,7 @@
+     return Number(value);
+   };
+   const tag = natural(BACKBONE_MESSAGE_ORDINALS.retract);
++  if (tag === 0 && bytes.length > BACKBONE_GENESIS_MAXIMUM_BYTES) throw new Error("backbone message: byte limit");
+   if (tag !== 0 && bytes.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("backbone message: hot byte limit");
+   const take = (length: number) => {
+     if (length > bytes.length - pos[0]) throw new Error("backbone message: truncated bytes");
+diff -ruN wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🚦️row/🟦️.tsx wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🚦️row/🟦️.tsx
+--- wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🚦️row/🟦️.tsx	1970-01-01 01:00:00
++++ wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🚦️row/🟦️.tsx	2026-12-23 05:35:08
+@@ -0,0 +1,22 @@
++/** 🚦️ The transfer row of the sync card says what moves, how far in megabytes and what the button does, in each language. */
++import { renderToStaticMarkup } from "react-dom/server";
++import { setUiLocale } from "@semio-tech/ui-react";
++import { describe, expect, test } from "vitest";
++import { PayloadTransferRow } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🟦️.tsx";
++
++const said = [
++  { locale: "en", direction: "upload", paused: false, texts: ["Uploading 3.4 of 11.2 MB", "Cancel"] },
++  { locale: "en", direction: "upload", paused: true, texts: ["Upload stopped at 3.4 of 11.2 MB. The change stays on this device.", "Retry"] },
++  { locale: "en", direction: "fetch", paused: false, texts: ["Downloading 3.4 of 11.2 MB", "Cancel"] },
++  { locale: "de", direction: "upload", paused: false, texts: ["3,4 von 11,2 MB werden hochgeladen", "Abbrechen"] },
++  { locale: "de", direction: "fetch", paused: true, texts: ["Laden bei 3,4 von 11,2 MB angehalten.", "Erneut versuchen"] },
++] as const;
++
++describe("payload transfer row", () => {
++  test.each(said)("$locale $direction paused=$paused", async ({ locale, direction, paused, texts }) => {
++    await setUiLocale(locale);
++    const markup = renderToStaticMarkup(<PayloadTransferRow uiLocale={locale} onPaused={() => {}} transfer={{ direction, completedBytes: 3_400_000, totalBytes: 11_200_000, waiting: false, paused }} />);
++    for (const text of texts) expect(markup).toContain(text);
++    expect(markup).toContain('value="3400000" max="11200000"');
++  });
++});
+diff -ruN wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🛰️http/🟦️.ts wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🛰️http/🟦️.ts
+--- wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🛰️http/🟦️.ts	1970-01-01 01:00:00
++++ wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🛰️http/🟦️.ts	2026-12-23 05:35:08
+@@ -0,0 +1,107 @@
++/** 🛰️ The transfer against a real HTTP server with the shape of the hub's pair-blob route: `PUT`, `GET` and `HEAD` of
++ * `/spaces/{space}/blobs/{hash}`, a role per bearer token, the address checked against the bytes and the link lost mid-upload. */
++import { createServer, type Server } from "node:http";
++import type { AddressInfo } from "node:net";
++import { blake3 } from "@noble/hashes/blake3.js";
++import { bytesToHex } from "@noble/hashes/utils.js";
++import { afterAll, beforeAll, describe, expect, test } from "vitest";
++import { referencePayloads } from "../../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts";
++import type { ExactWireMutationEnvelope } from "../../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
++import { hubPayloadStore, PayloadStoreRefusal, restoreReferencedBatch, uploadPayloads, type PayloadControl, type PayloadStore } from "../../🟦️.ts";
++
++const content = (length: number, seed: number) => Uint8Array.from({ length }, (_, index) => (index * 31 + 7 + seed) % 251);
++const edit: ExactWireMutationEnvelope[] = Array.from({ length: 56 }, (_, index) => ({
++  mutation_id: `edit#${index}`,
++  document_id: "document",
++  actor: "actor",
++  dependencies: [],
++  observed: null,
++  target: [],
++  diff: { schema: "law.scene", payload: content(200_000, index) },
++  inverse: { schema: "law.scene", payload: new Uint8Array(0) },
++  timestamp: { actor: 1n, physical_ms: 1n, logical: 0n },
++  transaction: null,
++  verb: null,
++  line: null,
++}));
++const sent = referencePayloads(edit, 11_300_000);
++
++const blobs = new Map<string, Uint8Array>();
++const puts: string[] = [];
++let losses = 0;
++let server: Server;
++let base = "";
++
++beforeAll(async () => {
++  server = createServer((request, response) => {
++    const route = /^\/spaces\/space\/blobs\/([0-9a-f]{64})$/.exec(request.url ?? "");
++    const role = request.headers.authorization?.replace("Bearer ", "");
++    const end = (status: number, body?: Uint8Array): void => {
++      response.writeHead(status, body ? { "content-length": body.byteLength } : {});
++      response.end(body);
++    };
++    if (!route) return end(404);
++    if (role !== "editor" && role !== "viewer") return end(401);
++    const hash = route[1]!;
++    if (request.method !== "PUT") {
++      const held = blobs.get(hash);
++      return held ? end(200, request.method === "GET" ? held : undefined) : end(404);
++    }
++    if (role !== "editor") return end(403);
++    puts.push(hash);
++    const chunks: Buffer[] = [];
++    request.on("data", (chunk: Buffer) => {
++      if (losses > 0) {
++        losses -= 1;
++        request.socket.destroy();
++        return;
++      }
++      chunks.push(chunk);
++    });
++    request.on("end", () => {
++      const body = new Uint8Array(Buffer.concat(chunks));
++      if (body.byteLength > 1_048_576) return end(413);
++      if (bytesToHex(blake3(body)) !== hash) return end(400);
++      blobs.set(hash, body);
++      end(200);
++    });
++  });
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
++});
++
++afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
++
++const storeAs = (role: string): PayloadStore =>
++  hubPayloadStore("space", (path, init) => fetch(base + path, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${role}` } }));
++
++const control = (current: () => boolean = () => true): PayloadControl => ({ current, paused: () => false, progress: () => {}, pause: async () => {} });
++
++describe("referenced payloads over HTTP", () => {
++  test("a viewer is refused for good and stores nothing", async () => {
++    await expect(uploadPayloads(storeAs("viewer"), sent.blobs, control())).rejects.toMatchObject({ status: 403 });
++    await expect(uploadPayloads(storeAs("viewer"), sent.blobs, control())).rejects.toBeInstanceOf(PayloadStoreRefusal);
++    expect(blobs.size).toBe(0);
++  });
++
++  test("a connection lost during the upload is retried and an editor's 11 MB edit reaches a viewer", async () => {
++    losses = 3;
++    expect(await uploadPayloads(storeAs("editor"), sent.blobs, control())).toBe(true);
++    expect(losses).toBe(0);
++    expect(blobs.size).toBe(56);
++    expect(puts.length).toBe(59);
++    expect(await restoreReferencedBatch(storeAs("viewer"), sent.envelopes, () => false, control())).toEqual(edit);
++  });
++
++  test("an unauthenticated answer is retried only while the link is the same", async () => {
++    let turns = 4;
++    expect(await uploadPayloads(storeAs("expired"), sent.blobs, control(() => turns-- > 0))).toBe(false);
++  });
++
++  test("bytes that are not the named ones are refused on both sides", async () => {
++    const [hash] = sent.blobs.keys();
++    await expect(storeAs("editor").store(hash!, content(10, 1))).rejects.toMatchObject({ status: 400 });
++    blobs.set(hash!, content(200_000, 99));
++    await expect(restoreReferencedBatch(storeAs("viewer"), sent.envelopes, () => false, control())).rejects.toThrow("hash");
++  });
++});
+diff -ruN wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🟦️.ts wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🟦️.ts
+--- wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🟦️.ts	2026-12-23 05:35:08
+@@ -0,0 +1,111 @@
++/** 🧪️ An 11 MB edit from one replica to another through a blob store: interrupted upload, resume, a second open and wrong bytes. */
++import { describe, expect, test } from "vitest";
++import {
++  referencePayloads,
++} from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🟦️.ts";
++import type { ExactWireMutationEnvelope } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
++import { hubPayloadStore, PayloadStoreRefusal, restoreReferencedBatch, uploadPayloads, type PayloadControl, type PayloadProgress } from "../🟦️.ts";
++
++const content = (length: number, seed: number) => Uint8Array.from({ length }, (_, index) => (index * 31 + 7 + seed) % 251);
++const edit: ExactWireMutationEnvelope[] = Array.from({ length: 56 }, (_, index) => ({
++  mutation_id: `edit#${index}`,
++  document_id: "document",
++  actor: "actor",
++  dependencies: [],
++  observed: null,
++  target: [],
++  diff: { schema: "law.scene", payload: content(200_000, index) },
++  inverse: { schema: "law.scene", payload: new Uint8Array(0) },
++  timestamp: { actor: 1n, physical_ms: 1n, logical: 0n },
++  transaction: null,
++  verb: null,
++  line: null,
++}));
++
++function hub() {
++  const blobs = new Map<string, Uint8Array>();
++  const requests: string[] = [];
++  let failing = 0;
++  let status = 503;
++  return {
++    blobs,
++    requests,
++    fail(times: number, code = 503) {
++      failing = times;
++      status = code;
++    },
++    store: hubPayloadStore("space", async (path, init) => {
++      const hash = path.slice("/spaces/space/blobs/".length);
++      requests.push(`${init.method} ${hash}`);
++      if (init.method === "PUT" && failing > 0) {
++        failing -= 1;
++        return { ok: false, status };
++      }
++      if (init.method === "PUT") blobs.set(hash, new Uint8Array(init.body as Uint8Array));
++      const held = blobs.get(hash);
++      return { ok: held !== undefined, status: held ? 200 : 404, arrayBuffer: async () => held!.slice().buffer };
++    }),
++  };
++}
++
++function control(current: () => boolean = () => true, seen: PayloadProgress[] = []): PayloadControl {
++  return { current, paused: () => false, progress: (progress) => seen.push(progress), pause: async () => {} };
++}
++
++const sent = referencePayloads(edit, 11_300_000);
++const nothingHeld = () => false;
++
++describe("referenced payload transfer", () => {
++  test("an interrupted upload resumes without sending a stored blob again, and two replicas read the edit back", async () => {
++    const server = hub();
++    let turns = 20;
++    expect(await uploadPayloads(server.store, sent.blobs, control(() => turns-- > 0))).toBe(false);
++    const stored = server.blobs.size;
++    expect(stored).toBeGreaterThan(0);
++    server.requests.length = 0;
++    server.fail(2);
++    const seen: PayloadProgress[] = [];
++    expect(await uploadPayloads(server.store, sent.blobs, control(undefined, seen))).toBe(true);
++    expect(server.requests.filter((request) => request.startsWith("PUT")).length).toBe(56 - stored + 2);
++    expect(seen.some((progress) => progress.waiting)).toBe(true);
++    expect(seen.at(-1)).toMatchObject({ completed: 56, total: 56, waiting: false });
++    for (let open = 0; open < 2; open++) expect(await restoreReferencedBatch(server.store, sent.envelopes, nothingHeld, control())).toEqual(edit);
++  });
++
++  test("a missing blob is waited for and nothing is applied when the link goes first", async () => {
++    const server = hub();
++    let turns = 5;
++    const seen: PayloadProgress[] = [];
++    expect(await restoreReferencedBatch(server.store, sent.envelopes, nothingHeld, control(() => turns-- > 0, seen))).toBeUndefined();
++    expect(seen.at(-1)).toMatchObject({ completed: 0, waiting: true });
++  });
++
++  test("wrong bytes are refused and a final answer is not retried", async () => {
++    const server = hub();
++    await uploadPayloads(server.store, sent.blobs, control());
++    const [hash] = sent.blobs.keys();
++    server.blobs.set(hash!, content(200_000, 99));
++    await expect(restoreReferencedBatch(server.store, sent.envelopes, nothingHeld, control())).rejects.toThrow("hash");
++    const refusing = hub();
++    refusing.fail(1, 403);
++    await expect(uploadPayloads(refusing.store, sent.blobs, control())).rejects.toBeInstanceOf(PayloadStoreRefusal);
++  });
++
++  test("a paused transfer asks the store nothing until it is resumed", async () => {
++    const server = hub();
++    let turns = 3;
++    expect(await uploadPayloads(server.store, sent.blobs, { ...control(), paused: () => turns-- > 0 })).toBe(true);
++    expect(turns).toBeLessThan(0);
++    expect(server.requests.filter((request) => request.startsWith("PUT")).length).toBe(56);
++    const stopped = hub();
++    let polls = 3;
++    expect(await uploadPayloads(stopped.store, sent.blobs, { ...control(() => polls-- > 0), paused: () => true })).toBe(false);
++    expect(stopped.requests).toEqual([]);
++  });
++
++  test("rows this replica already holds are not fetched", async () => {
++    const server = hub();
++    expect(await restoreReferencedBatch(server.store, sent.envelopes, () => true, control())).toEqual(sent.envelopes);
++    expect(server.requests).toEqual([]);
++  });
++});
+diff -ruN wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🧵️worker-wire/🟦️.ts wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🧵️worker-wire/🟦️.ts
+--- wa/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🧵️worker-wire/🟦️.ts	1970-01-01 01:00:00
++++ wb/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🧪️tests/🧵️worker-wire/🟦️.ts	2026-12-23 05:35:08
+@@ -0,0 +1,35 @@
++/** 🧵️ An 11 MB edit crosses the backbone codec and both directions of the worker wire whole, carried as bytes. */
++import { describe, expect, test } from "vitest";
++import { encodeDocumentBackboneEnvelopeBatchExact } from "../../../../../../../../🔨️modules/📡️replication/🟦️.ts";
++import { encodeBackboneMessage, parseDocumentBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse } from "../../../../../../../../🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts";
++
++describe("large edits on the worker wire", () => {
++  test("56 rows of 200 kB arrive unchanged", () => {
++    const rows = Array.from({ length: 56 }, (_, index) => ({
++      mutation_id: `edit#${index}`,
++      document_id: "document",
++      actor: "actor",
++      dependencies: [],
++      observed: null,
++      target: [],
++      diff: { schema: "law.scene", payload: new Uint8Array(200_000).fill(index) },
++      inverse: { schema: "law.scene", payload: new Uint8Array(0) },
++      timestamp: { actor: 1n, physical_ms: 1n, logical: 0n },
++      transaction: null,
++      verb: null,
++      line: null,
++    }));
++    const message = encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(rows) });
++    expect(message.byteLength).toBeGreaterThan(11_000_000);
++    expect(parseDocumentBackboneMessage(message).envelopes.length).toBe(56);
++    const clientInstanceId = "12345678-1234-4123-8123-123456789abc";
++    const request = encodeBackboneWorkerRequest({ kind: "send", documentId: "document", clientInstanceId, message: { kind: "documentBackbone", message } });
++    expect(request.byteLength).toBeLessThan(message.byteLength + 1024);
++    const sent = decodeBackboneWorkerRequest(request) as { message: { message: Uint8Array } };
++    expect(Buffer.from(sent.message.message).equals(Buffer.from(message))).toBe(true);
++    const response = encodeBackboneWorkerResponse({ kind: "event", documentId: "document", clientInstanceId, event: { kind: "documentBackbone", message } });
++    const received = decodeBackboneWorkerResponse(response) as { event: { message: Uint8Array } };
++    expect(Buffer.from(received.event.message).equals(Buffer.from(message))).toBe(true);
++  });
++});
+diff -ruN wa/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts wb/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
+--- wa/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts	2026-12-23 05:35:08
++++ wb/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts	2026-12-23 05:35:08
+@@ -120,21 +120,22 @@
+       const messageOfSize = (id: string, target: number): Uint8Array => {
+         let textBytes = Math.max(0, target - 128);
+         for (let turn = 0; turn < 8; turn += 1) {
++          const rows = Math.max(1, Math.ceil(textBytes / 200_000));
+           const message = encodeBackboneMessage({
+             kind: "mutations",
+-            envelopes: encodeDocumentBackboneEnvelopeBatchExact([{
+-              mutation_id: id,
++            envelopes: encodeDocumentBackboneEnvelopeBatchExact(Array.from({ length: rows }, (_, index) => ({
++              mutation_id: index === 0 ? id : `${id}#${index}`,
+               document_id: documentId,
+               actor: "caller",
+               dependencies: [],
+               observed: null,
+               target: [],
+-              diff: { schema: "demo/v1", payload: encodePackValue("x".repeat(textBytes)) },
++              diff: { schema: "demo/v1", payload: encodePackValue("x".repeat(Math.floor(textBytes / rows) + (index === 0 ? textBytes % rows : 0))) },
+               inverse: { schema: "demo/v1", payload: encodePackValue(null) },
+               timestamp: { actor: 1n, physical_ms: 2n, logical: 3n },
+               transaction: null,
+               verb: null, line: null,
+-            }]),
++            }))),
+           });
+           if (message.byteLength === target) return message;
+           textBytes += target - message.byteLength;
+@@ -152,7 +153,8 @@
+         const state = artifactState(documentId, "space-1")!;
+         installVerifiedDocumentBackbonePair(state);
+         await handleHubFrame(state, { Session: { actor, color: 1 } });
+-        const targets = [262_144, 262_144, 262_144, 262_143] as const;
++        const quarter = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes / 4;
++        const targets = [quarter, quarter, quarter, quarter - 1] as const;
+         targets.forEach((target, index) => handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message: messageOfSize(`edit-${index}`, target) } }));
+         expect(state.pendingDocumentBackboneBytes).toBe(DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - 1);
+         expect(state.pendingDocumentBackboneMessages).toBe(4);
+diff -ruN wa/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts wb/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts
+--- wa/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts	2026-12-23 05:35:08
++++ wb/🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🟠️preserves-complete-browser-ui/🟦️.ts	2026-12-23 05:35:08
+@@ -117,7 +117,7 @@
+     expect(() => parseDocumentBackboneMessage(genesis)).toThrow("mutations required");
+     expect(() => parseDocumentBackboneMessage(ack)).toThrow("mutations required");
+     expect(() => parseDocumentBackboneMessage(trailing)).toThrow("trailing-bytes");
+-    expect(() => parseDocumentBackboneMessage(new Uint8Array(262_145))).toThrow("hot byte limit");
++    expect(() => parseDocumentBackboneMessage(new Uint8Array(16 * 1024 * 1024 + 1))).toThrow("hot byte limit");
+ 
+     const malformedFields = encodePackValue({ kind: "send", documentId: "d", clientInstanceId: "12345678-1234-4123-8123-123456789abc", message: { kind: "documentBackbone", message: Array.from(encodeBackboneMessage({ kind: "mutations", envelopes: Uint8Array.of(0) })), legacy: [] } });
+     expect(() => decodeBackboneWorkerRequest(new Uint8Array([BACKBONE_WORKER_WIRE_MAGIC, ...malformedFields]))).toThrow("invalid document backbone message");

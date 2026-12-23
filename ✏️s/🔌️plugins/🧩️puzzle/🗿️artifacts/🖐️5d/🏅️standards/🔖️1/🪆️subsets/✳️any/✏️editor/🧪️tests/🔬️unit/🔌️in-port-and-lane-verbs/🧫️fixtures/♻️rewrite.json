@@ -1,14 +1,33 @@
 {
   "invocation": {
     "rule": {
-      "name": "Move a part on the board",
-      "lhs": {"pattern": {"leftVar": "part", "leftKind": "Hexagonal Cut Concrete Forest Left"}},
-      "rhs": {
-        "create": [],
-        "delete": [],
-        "set": [{"var": "part", "prop": "x", "value": 3}],
-        "merge": [],
-        "parameters": []
+      "nodes": [
+        {
+          "var": "part",
+          "kind": "Hexagonal Cut Concrete Forest Left",
+          "role": "preserve",
+          "ensure": false,
+          "ports": []
+        }
+      ],
+      "edges": [],
+      "assignments": [
+        {
+          "var": "part",
+          "property": "x",
+          "expression": "3"
+        }
+      ],
+      "parameters": [],
+      "strategy": {
+        "mode": "once",
+        "dangling": "delete",
+        "injective": true,
+        "limits": {
+          "steps": 1000,
+          "elements": 100000,
+          "matches": 10000
+        }
       }
     },
     "bindings": {}

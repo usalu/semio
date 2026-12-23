@@ -2,6 +2,7 @@
 
 use super::artifact::{action_item, action_text, capacity, direction_name, text, ui_label, ui_text, WFC_GRID2D_CONTROLLER_ID};
 use crate::editor::grid2d::cells::{self, CellDomain, Consistent, Hand};
+use crate::editor::grid2d::modes::edit::tools::fill::{Grid2dFillPayload, Grid2dSearchCell, MAXIMUM_UNDONE, MAXIMUM_WAVE};
 use crate::schema::inferences::Grid2dInferenceCommit;
 use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d};
 use crate::Grid2dSnapshot;
@@ -101,7 +102,7 @@ fn state_name(hand: &Hand<'_>, domain: Option<&CellDomain>, solved: bool, cell: 
     if hand.masked.contains(&cell) {
         text(locale, "Masked", "Ausgeblendet")
     } else if domain.is_some_and(|domain| domain.count == 0) {
-        text(locale, "Contradiction", "Widerspruch")
+        text(locale, "Contradiction, no tile fits", "Widerspruch, keine Kachel passt")
     } else if hand.pinned.contains_key(&cell) {
         text(locale, "Pinned", "Angeheftet")
     } else if hand.restricted.contains_key(&cell) {
@@ -163,6 +164,15 @@ fn candidate_rows(document: &Grid2dSnapshot, consistent: &Consistent, selected: 
         .collect()
 }
 
+/// 🧾️ What the candidate list computes: the rules propagated from pins and restrictions, not a solve; after a contradiction that propagation is incomplete.
+fn candidates_heading(consistent: &Consistent, locale: Locale) -> &'static str {
+    if consistent.contradiction.is_some() || consistent.unsatisfiable {
+        text(locale, "Candidates, incomplete: the rules contradict", "Kandidaten, unvollständig: die Regeln widersprechen sich")
+    } else {
+        text(locale, "Candidates by the rules, not yet solved", "Kandidaten nach den Regeln, noch nicht gelöst")
+    }
+}
+
 fn neighbour_rows(document: &Grid2dSnapshot, consistent: &Consistent, cell: (u32, u32), locale: Locale) -> Vec<Row> {
     let hand = Hand::of(document);
     let mut listed = vec![cell];
@@ -194,11 +204,76 @@ fn neighbour_rows(document: &Grid2dSnapshot, consistent: &Consistent, cell: (u32
         .collect()
 }
 
-fn cell_sections(document: &Grid2dSnapshot, selected: &[(u32, u32)], commit: Option<&Grid2dInferenceCommit>, locale: Locale) -> (String, Vec<Section>) {
+/// 🌊️ What the last search step did to one cell, in the words of the board's marks: crossed when no tile fits, taken back when the search has already rewound a contradiction.
+fn last_step(cell: &Grid2dSearchCell, locale: Locale) -> String {
+    let contradiction = if cell.domain.count == 0 {
+        Some(text(locale, "⚠ no tile fits", "⚠ keine Kachel passt").to_string())
+    } else {
+        cell.contradicted.then(|| format!("{} · {} {}", text(locale, "⚠ contradicted, taken back", "⚠ Widerspruch, zurückgenommen"), cell.domain.count, text(locale, "possible again", "wieder möglich")))
+    };
+    let others = [
+        (cell.active, text(locale, "▶ being decided", "▶ wird entschieden")),
+        (cell.narrowed, text(locale, "≈ narrowed just now", "≈ gerade eingegrenzt")),
+        (cell.taken_back && !cell.contradicted, text(locale, "↶ taken back", "↶ zurückgenommen")),
+    ];
+    contradiction.into_iter().chain(others.into_iter().filter(|(holds, _)| *holds).map(|(_, words)| words.to_string())).collect::<Vec<_>>().join(" · ")
+}
+
+/// 🔭️ The solve of the selected cells as of its last tick: one cell in full, several as counts.
+fn search_rows(document: &Grid2dSnapshot, live: &Grid2dFillPayload, selected: &[(u32, u32)], locale: Locale) -> Vec<Row> {
+    let hand = Hand::of(document);
+    let indices: Vec<u32> = selected.iter().filter(|cell| !hand.masked.contains(cell)).map(|(x, y)| y * document.width + x).collect();
+    let searched = live.search_cells(&indices);
+    let state = |cell: &Grid2dSearchCell| match cell.domain.count {
+        0 => text(locale, "Contradicted", "Widersprüchlich"),
+        1 => text(locale, "Decided by the search", "In der Suche entschieden"),
+        _ => text(locale, "Open", "Offen"),
+    };
+    let mut rows = Vec::new();
+    match searched.as_slice() {
+        [] => {}
+        [cell] => {
+            rows.push(Row::new("search.state", text(locale, "State", "Zustand"), state(cell)));
+            if let Some(tile) = cell.domain.decided().and_then(|tile| document.tiles.get(tile as usize)) {
+                rows.push(Row::new("search.tile", text(locale, "Tile", "Kachel"), tile_name(tile)));
+            }
+            let left = if cell.domain.tiles.is_empty() { cell.domain.count.to_string() } else { format!("{} · {}", cell.domain.count, names(document, &cell.domain.tiles, locale)) };
+            rows.push(Row::new("search.tiles", text(locale, "Tiles left after propagation", "Kacheln nach der Ausbreitung"), left));
+            let step = last_step(cell, locale);
+            if !step.is_empty() {
+                rows.push(Row::new("search.step", text(locale, "Last step", "Letzter Schritt"), step));
+            }
+        }
+        cells => {
+            let count = |holds: fn(&Grid2dSearchCell) -> bool| cells.iter().filter(|cell| holds(cell)).count();
+            let capped = |marked: usize, listed: usize, maximum: usize| if listed >= maximum { format!("{} {marked}", text(locale, "at least", "mindestens")) } else { marked.to_string() };
+            for (slug, label, value) in [
+                ("search.decided", text(locale, "Decided", "Entschieden"), count(|cell| cell.domain.count == 1).to_string()),
+                ("search.open", text(locale, "Open", "Offen"), count(|cell| cell.domain.count > 1).to_string()),
+                ("search.contradicted", text(locale, "Contradicted", "Widersprüchlich"), count(|cell| cell.domain.count == 0).to_string()),
+                ("search.narrowed", text(locale, "Narrowed just now", "Gerade eingegrenzt"), capped(count(|cell| cell.narrowed), live.wave.len(), MAXIMUM_WAVE)),
+                ("search.takenBack", text(locale, "Taken back", "Zurückgenommen"), capped(count(|cell| cell.taken_back || cell.contradicted && cell.domain.count > 0), live.undone.len(), MAXIMUM_UNDONE)),
+            ] {
+                rows.push(Row::new(slug, label, value));
+            }
+        }
+    }
+    rows
+}
+
+fn cell_sections(document: &Grid2dSnapshot, selected: &[(u32, u32)], commit: Option<&Grid2dInferenceCommit>, live: Option<&Grid2dFillPayload>, locale: Locale) -> (String, Vec<Section>) {
     let consistent = cells::consistent(document);
     let hand = Hand::of(document);
     let domain = |cell: (u32, u32)| consistent.domains.get((cell.1 * document.width + cell.0) as usize);
-    let solved: std::collections::HashMap<(u32, u32), &str> = commit.map(|commit| commit.assignments.iter().map(|(x, y, tile)| ((*x, *y), tile.as_str())).collect()).unwrap_or_default();
+    let live = live.filter(|live| live.width == document.width && live.height == document.height);
+    let solved: std::collections::HashMap<(u32, u32), &str> = match live {
+        Some(live) if !live.contradiction => {
+            let indices: Vec<u32> = selected.iter().map(|(x, y)| y * document.width + x).collect();
+            selected.iter().zip(live.search_cells(&indices)).filter(|(cell, _)| !hand.masked.contains(cell)).filter_map(|(cell, searched)| Some((*cell, document.tiles.get(searched.domain.decided()? as usize)?.id.as_str()))).collect()
+        }
+        Some(_) => Default::default(),
+        None => commit.map(|commit| commit.assignments.iter().map(|(x, y, tile)| ((*x, *y), tile.as_str())).collect()).unwrap_or_default(),
+    };
     let mut identity = Vec::new();
     let heading = match selected {
         [cell] => {
@@ -206,7 +281,7 @@ fn cell_sections(document: &Grid2dSnapshot, selected: &[(u32, u32)], commit: Opt
             if let Some(tile) = solved.get(cell) {
                 identity.push(Row::new("solved", text(locale, "Solved tile", "Gelöste Kachel"), *tile));
             }
-            identity.push(Row::new("count", text(locale, "Candidates left", "Verbleibende Kandidaten"), domain(*cell).map_or(0, |domain| domain.count).to_string()));
+            identity.push(Row::new("count", text(locale, "Candidates left by the rules", "Nach den Regeln mögliche Kandidaten"), domain(*cell).map_or(0, |domain| domain.count).to_string()));
             let entropy = consistent.entropy.get((cell.1 * document.width + cell.0) as usize).copied().unwrap_or(0.0);
             identity.push(Row::new("entropy", text(locale, "Entropy", "Entropie"), format!("{entropy:.3}")));
             format!("{} ({}, {})", text(locale, "Cell", "Zelle"), cell.0, cell.1)
@@ -220,7 +295,15 @@ fn cell_sections(document: &Grid2dSnapshot, selected: &[(u32, u32)], commit: Opt
             format!("{} {}", selected.len(), text(locale, "cells", "Zellen"))
         }
     };
-    let mut sections = vec![("identity", heading.clone(), identity), ("candidates", text(locale, "Candidates", "Kandidaten").to_string(), candidate_rows(document, &consistent, selected, locale))];
+    let mut sections = vec![("identity", heading.clone(), identity)];
+    if let Some(live) = live {
+        let rows = search_rows(document, live, selected, locale);
+        if !rows.is_empty() {
+            let title = if live.done { text(locale, "Last solve step", "Letzter Lösungsschritt") } else { text(locale, "Running solve", "Laufende Lösung") };
+            sections.push(("search", title.to_string(), rows));
+        }
+    }
+    sections.push(("candidates", candidates_heading(&consistent, locale).to_string(), candidate_rows(document, &consistent, selected, locale)));
     if let [cell] = selected {
         sections.push(("neighbours", text(locale, "Neighbours", "Nachbarn").to_string(), neighbour_rows(document, &consistent, *cell, locale)));
     }
@@ -296,17 +379,37 @@ fn summary_sections(document: &Grid2dSnapshot, commit: Option<&Grid2dInferenceCo
         Row::new("keep-all", text(locale, "Keep the shown tiles as pins", "Gezeigte Kacheln als Anheftungen behalten"), "Shift+K").action("run", text(locale, "Keep", "Behalten"), "keep-preview", Vec::new()),
         Row::new("select-all", text(locale, "Select every cell", "Alle Zellen auswählen"), "").action("run", text(locale, "Select", "Auswählen"), "select-all-cells", Vec::new()),
     ];
-    vec![("problem", text(locale, "Problem", "Problem").to_string(), problem), ("run", text(locale, "Solve", "Lösen").to_string(), run)]
+    vec![("problem", text(locale, "Problem", "Problem").to_string(), problem), ("run", text(locale, "Solve", "Lösen").to_string(), run), ("legend", text(locale, "Reading the grid", "Das Raster lesen").to_string(), legend_rows(locale))]
+}
+
+/// 🗝️ What every mark of the board means, one row per kind.
+fn legend_rows(locale: Locale) -> Vec<Row> {
+    let row = |key: &str, shape: (&'static str, &'static str), meaning: (&'static str, &'static str)| Row::new(format!("legend.{key}"), text(locale, shape.0, shape.1), text(locale, meaning.0, meaning.1));
+    vec![
+        row("open", ("Slate cell", "Schiefergraue Zelle"), ("Open: several tiles may still go here", "Offen: hier passen noch mehrere Kacheln")),
+        row("decided", ("Tile filling the cell", "Kachel füllt die Zelle"), ("Decided: one tile is left", "Festgelegt: eine Kachel bleibt")),
+        row("candidates", ("Small tiles side by side", "Kleine Kacheln nebeneinander"), ("Preview of the tiles still possible, when zoomed in", "Vorschau der noch möglichen Kacheln, beim Hineinzoomen")),
+        row("count", ("Number", "Zahl"), ("How many tiles are still possible", "Wie viele Kacheln noch möglich sind")),
+        row("pinned", ("Filled corner on blue", "Gefüllte Ecke auf Blau"), ("Pinned to one tile", "An eine Kachel angeheftet")),
+        row("restricted", ("Two corner strokes on violet", "Zwei Eckstriche auf Violett"), ("Restricted to some tiles", "Auf einige Kacheln eingeschränkt")),
+        row("masked", ("White cross on dark red", "Weißes Kreuz auf Dunkelrot"), ("Masked: not part of the grid", "Ausgeblendet: nicht Teil des Rasters")),
+        row("contradiction", ("Red cross and frame", "Rotes Kreuz mit Rahmen"), ("Contradiction: no tile fits", "Widerspruch: keine Kachel passt")),
+        row("takenBack", ("Dashed red frame", "Gestrichelter roter Rahmen"), ("Contradicted, taken back: tiles are possible again", "Widerspruch, zurückgenommen: Kacheln sind wieder möglich")),
+        row("undone", ("Dashed red diagonal", "Gestrichelte rote Diagonale"), ("A choice was just taken back", "Eine Wahl wurde gerade zurückgenommen")),
+        row("narrowed", ("Dotted cyan frame", "Gepunkteter türkiser Rahmen"), ("Tiles were just narrowed", "Kacheln wurden gerade eingegrenzt")),
+        row("active", ("Dashed cyan frame", "Gestrichelter türkiser Rahmen"), ("The search is choosing this cell now", "Die Suche wählt gerade diese Zelle")),
+        row("selected", ("Yellow frame", "Gelber Rahmen"), ("Selected", "Ausgewählt")),
+    ]
 }
 
 /// 🪟️ The body for the current selection: cells first, else the last picked tile or rule, else the summary.
-pub fn render(document: &Grid2dSnapshot, view: &ViewModel, selected: &[String], commit: Option<&Grid2dInferenceCommit>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &Grid2dSnapshot, view: &ViewModel, selected: &[String], commit: Option<&Grid2dInferenceCommit>, live: Option<&Grid2dFillPayload>) -> UiAssemblyResult<BuiltNode> {
     let locale = view.locale;
     let cells = cells::selected_cells(document, selected);
     let tile = selected.iter().rev().filter_map(|id| id.strip_prefix("tile:")).find_map(|id| document.tiles.iter().position(|tile| tile.id == id));
     let rule = selected.iter().rev().filter_map(|id| id.strip_prefix("rule:")).find_map(|id| document.rules.iter().find(|rule| rule.id == id));
     let sections = match (cells.is_empty(), tile, rule) {
-        (false, ..) => cell_sections(document, &cells, commit, locale).1,
+        (false, ..) => cell_sections(document, &cells, commit, live, locale).1,
         (true, Some(index), _) => tile_sections(document, index, locale),
         (true, None, Some(rule)) => vec![("rule", format!("{} {}", text(locale, "Rule", "Regel"), rule.id), vec![rule_row(rule, locale)])],
         (true, None, None) => summary_sections(document, commit, locale),

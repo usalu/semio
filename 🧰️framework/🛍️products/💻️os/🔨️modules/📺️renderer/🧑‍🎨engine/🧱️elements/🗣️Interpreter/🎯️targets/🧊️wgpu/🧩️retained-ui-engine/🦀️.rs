@@ -13,7 +13,7 @@ use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{abort_focused_ink_c
 use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{close_retiring_focus_clipboard_one, close_window_focus_clipboard_one, focus_vfs_control, FOCUSED_VFS_CONTROL};
 #[cfg(all(not(target_arch = "wasm32"), not(any(test, feature = "testkit"))))]
 use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{complete_pending_native_text_editor_clipboard, PendingNativeInkClipboardToken, PendingNativeTextEditorClipboardToken};
-use semio_renderer_wgpu_ui_engine_dump::introspection::{canvas_outline_accessibility_entries, map_unavailable_accessibility_entries, block_list_accessibility_entries, event_feed_accessibility_entries, graph_timeline_accessibility_entries, scene_virtual_accessibility_node_id, table_button_accessibility_entries, table_editable_text_accessibility_entries, table_stepper_accessibility_entries, text_editor_accessibility_entries, vfs_accessibility_entries};
+use semio_renderer_wgpu_ui_engine_dump::introspection::{canvas_outline_accessibility_entries, map_unavailable_accessibility_entries, map_chrome_accessibility_entries, block_list_accessibility_entries, event_feed_accessibility_entries, graph_timeline_accessibility_entries, scene_virtual_accessibility_node_id, table_button_accessibility_entries, table_editable_text_accessibility_entries, table_stepper_accessibility_entries, text_editor_accessibility_entries, vfs_accessibility_entries};
 use crate::retained_document_consumer::document_debug_log;
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "testkit")))]
 use crate::retained_document_consumer::{apply_retained_document_page, UiDocumentFrameCursor};
@@ -48,7 +48,7 @@ pub use close_scene_pointer_and_dispatch::{
     dispatch_presented_ui_pointer_event, dispatch_ui_event, dispatch_ui_pointer_event,
     register_clipped_retained_hit_targets, register_retained_hit_targets, release_scene_pointer,
     request_ui_document_close, retained_any_pointer_capture, retained_content_height, retained_map_retry_key, retained_paint2d_composite_utility, retained_paint2d_key, retained_tree_drop_places, retained_tree_drop_preview, retained_window_pointer_capture,
-    retained_pointer_capture_window, retained_scene_target, retained_scene_target_at, retained_canvas_pan_utility_at, retained_selection_cancellation,
+    retained_pointer_capture_window, retained_scene_target, retained_map_key, retained_scene_target_at, retained_canvas_pan_utility_at, retained_selection_cancellation,
     scene_pointer_target_is_live, tree_window_measures,
 };
 #[cfg(any(test,feature="testkit"))]

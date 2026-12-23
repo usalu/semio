@@ -14,24 +14,9 @@ fn generation3d_view_runtime_command(id: &str, label: LocalizedLabel, args: &[&s
     definition
 }
 
-/// 🎨️ The bundled examples this dialect offers, as the picker's declared argument options — the
-/// SAME eight ids `editor::generation3d::examples()` registers onto the manifest, named through the
-/// surface-neutral `🧬️schema` constants so this read-only surface never reaches into `::editor::`
-/// (`policyViewerPurityBreaches`).
+/// 🎨️ The picker options of the bundled example catalogue, the surface-neutral crate both surfaces read.
 fn generation3d_view_example_options() -> Vec<semio_plugin::ActionArgOption> {
-    use semio_s_artifact_procedural_3d_model as generation3d_schema;
-    use semio_plugin::ActionArgOption;
-    vec![
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_HEX_COLUMN, LocalizedLabel::native("Hexagonal Mushroom Column", "Sechseckige Pilzsäule")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_MESH_WORKBENCH, LocalizedLabel::native("Mesh Workbench", "Netzwerkstatt")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_RECT_EXTRUDE, LocalizedLabel::native("Rectangle Extrude Volume", "Rechteck-Extrusionsvolumen")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_SPHERE_TORUS, LocalizedLabel::native("Sphere Cut With Torus", "Kugel mit Torus geschnitten")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_BOX_FILLET, LocalizedLabel::native("Box Fillet Preview", "Kantenrundung Vorschau")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_SPHERE_BOX_FUSE, LocalizedLabel::native("Sphere Box Fuse", "Kugel und Quader vereinen")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_FACE_SWEEP_EXTRUDE, LocalizedLabel::native("Face Sweep Extrude", "Fläche extrudieren")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_RECTANGLE_WIRE, LocalizedLabel::native("Rectangle Wire Preview", "Rechteck-Draht Vorschau")),
-        ActionArgOption::new(generation3d_schema::PROCEDURAL_EXAMPLE_BOX_SHELL, LocalizedLabel::native("Box Shell Preview", "Hohlkörper Vorschau")),
-    ]
+    semio_s_artifact_procedural_3d_examples::examples().iter().map(|example| semio_plugin::ActionArgOption::new(example.id(), example.label().clone())).collect()
 }
 
 pub fn create_generation3d_viewer() -> semio_plugin::AppDefinition {

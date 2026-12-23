@@ -127,7 +127,7 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
   if (needsShift && /^[0-9]$/u.test(key) && event.code === `Digit${key}`) return true;
   if (needsShift && event.code !== undefined && BRACKET_CODES[key] === event.code) return true;
   if (altTypedBracketV1(event.key, event.metaKey, event.altKey)) return false;
-  return (event.key === " " ? "space" : chordKeyV1(event.key, event.code, event.metaKey, event.altKey).toLowerCase()) === key.toLowerCase();
+  return (event.key === " " ? "space" : chordKeyV1(event.key, event.code, event.metaKey, event.ctrlKey, event.altKey).toLowerCase()) === key.toLowerCase();
 }
 
 /** 🛠️ Widgets whose own letter keys (typeahead, value stepping) a bare tool shortcut must not steal; plain buttons, tabs, tree rows and grid cells consume no letters, so a tool key reaches the tool while one of them holds focus. */

@@ -2,12 +2,29 @@
 //! A refusal raised as a bare identifier is found under its `refusal_notice_code`; every other carried fault is told the
 //! one `raster.internal.invariant` notice. Coverage: `🧪️tests/📢️fault-notices/🟦️.ts`.
 
-use semio_ui_locale::LocalizedLabel;
+use semio_ui_locale::{Locale, LocalizedLabel};
+
+/// 🪟️ What a paint window shows in place of an image too large to arrive in it, in `locale`. It is no fault: nothing was refused but the picture of an unchanged document.
+pub fn raster_surface_too_large(locale: Locale) -> &'static str {
+    match locale {
+        Locale::En => "This image is too large to be shown in this window. Your document is unchanged: undo the last change, or delete layers or make them smaller in the Layers panel.",
+        Locale::De => "Dieses Bild ist zu groß, um in diesem Fenster angezeigt zu werden. Das Dokument bleibt unverändert: Die letzte Änderung rückgängig machen oder im Ebenenbedienfeld Ebenen löschen oder verkleinern.",
+    }
+}
 
 /// 📣️ The fault notice table both raster apps publish.
 pub fn raster_refusal_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
         vec![
+            ("raster.outline.settings-invalid", LocalizedLabel::native("The outline settings are not valid. Choose a width, position and opacity the controls offer.", "Die Kontureinstellungen sind ungültig. Breite, Position und Deckkraft wählen, die die Regler anbieten.")),
+            ("raster.outline.nothing-to-stroke", LocalizedLabel::native("There is no edge to outline. Select an area of the layer or choose a shape, then try again.", "Es gibt keine Kante zum Nachziehen. Einen Bereich der Ebene auswählen oder eine Form wählen und erneut versuchen.")),
+            ("raster.style.no-silhouette", LocalizedLabel::native("An adjustment layer has no shape of its own, so it cannot carry a style. Choose a pixel, text, shape or group layer.", "Eine Einstellungsebene hat keine eigene Form und kann keinen Stil tragen. Eine Pixel-, Text-, Form- oder Gruppenebene wählen.")),
+            ("raster.merge.clipping-split", LocalizedLabel::native("Merging would separate a clipping layer from the layer it is clipped to. Merge both together, or release the clipping first.", "Das Zusammenführen würde eine Schnittmaskenebene von ihrer Basisebene trennen. Beide gemeinsam zusammenführen oder zuerst die Schnittmaske lösen.")),
+            ("raster.tiles.invalid-image", LocalizedLabel::native("An image of the document cannot be split into tiles. Your document is unchanged. Remove or replace that image and try again.", "Ein Bild des Dokuments lässt sich nicht in Kacheln teilen. Das Dokument bleibt unverändert. Das Bild entfernen oder ersetzen und erneut versuchen.")),
+            ("raster.tiles.missing", LocalizedLabel::native("A stored part of an image is missing. Your document is unchanged. Store the image tiles again, then retry.", "Ein gespeicherter Bildteil fehlt. Das Dokument bleibt unverändert. Die Bildkacheln erneut speichern und dann noch einmal versuchen.")),
+            ("raster.tiles.address-mismatch", LocalizedLabel::native("The storage did not keep an image part as it was sent. Your document is unchanged. Try again.", "Der Speicher hat einen Bildteil nicht so abgelegt, wie er gesendet wurde. Das Dokument bleibt unverändert. Erneut versuchen.")),
+            ("raster.tiles.content-mismatch", LocalizedLabel::native("A stored part of an image is damaged. Your document is unchanged. Store the image tiles again, then retry.", "Ein gespeicherter Bildteil ist beschädigt. Das Dokument bleibt unverändert. Die Bildkacheln erneut speichern und dann noch einmal versuchen.")),
+            ("raster.tiles.malformed", LocalizedLabel::native("The stored tile index of an image cannot be read. Your document is unchanged. Store the image tiles again, then retry.", "Das gespeicherte Kachelverzeichnis eines Bildes ist nicht lesbar. Das Dokument bleibt unverändert. Die Bildkacheln erneut speichern und dann noch einmal versuchen.")),
             ("raster.paint.content-layer", LocalizedLabel::native("Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.", "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.")),
             ("raster.content.not-editable", LocalizedLabel::native("This layer holds no text or shape that can be edited.", "Diese Ebene enthält keinen Text und keine Form, die sich bearbeiten lassen.")),
             ("raster.content.member-mismatch", LocalizedLabel::native("This setting does not belong to this kind of text or shape.", "Diese Einstellung gehört nicht zu dieser Art von Text oder Form.")),
@@ -169,7 +186,7 @@ pub fn raster_refusal_fault_notices() -> &'static [(&'static str, LocalizedLabel
             ("raster.stack.asset-budget", LocalizedLabel::native("More than 64 different images would be rendered at once. Merge or delete some layers.", "Es müssten mehr als 64 verschiedene Bilder gleichzeitig gerendert werden. Ebenen zusammenführen oder löschen.")),
             ("raster.stack.adjustment-invalid", LocalizedLabel::native("A setting of an adjustment layer is not valid. Set it again.", "Eine Einstellung einer Korrekturebene ist ungültig. Stellen Sie sie neu ein.")),
             ("raster.stack.image-unavailable", LocalizedLabel::native("A layer's image is not available. Reload the document or delete that layer.", "Das Bild einer Ebene ist nicht verfügbar. Das Dokument neu laden oder diese Ebene löschen.")),
-            ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Delete that layer or import the image again.", "Eine Ebene verweist auf ein fehlendes Bild. Diese Ebene löschen oder das Bild erneut importieren.")),
+            ("raster.stack.asset-missing", LocalizedLabel::native("A layer refers to a missing image. Someone else may have added it too large to be shared. Deleting the layer deletes it for everyone.", "Eine Ebene verweist auf ein fehlendes Bild. Vielleicht hat eine andere Person es zu groß zum Teilen eingefügt. Die Ebene zu löschen, löscht sie für alle.")),
             ("raster.stack.image-extent", LocalizedLabel::native("A layer's image is too large (at most 16384 pixels per side and 16,777,216 pixels). Resize that layer.", "Das Bild einer Ebene ist zu groß (höchstens 16384 Pixel je Seite und 16.777.216 Pixel). Die Größe dieser Ebene ändern.")),
             ("raster.stack.image-frame", LocalizedLabel::native("A layer's image is damaged. Import the image again or delete that layer.", "Das Bild einer Ebene ist beschädigt. Das Bild erneut importieren oder diese Ebene löschen.")),
             ("raster.stack.source-revision-changed", LocalizedLabel::native("The document changed while rendering. Try again.", "Das Dokument hat sich beim Rendern geändert. Erneut versuchen.")),

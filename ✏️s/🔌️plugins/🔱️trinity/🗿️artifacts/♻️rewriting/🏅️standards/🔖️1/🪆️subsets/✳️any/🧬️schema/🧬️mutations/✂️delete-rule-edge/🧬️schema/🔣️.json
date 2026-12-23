@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/mutation/delete-rule-edge/schema.json",
+  "title": "DeleteRuleEdge",
+  "x-semio-inverse-rows": {
+    "bounded": 256
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "var"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteRuleEdge"
+    },
+    "var": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Variable",
+          "de": "Variable"
+        },
+        "description": {
+          "en": "Variable of the element.",
+          "de": "Variable des Elements."
+        },
+        "role": "value",
+        "group": "value",
+        "order": 10
+      }
+    }
+  }
+}

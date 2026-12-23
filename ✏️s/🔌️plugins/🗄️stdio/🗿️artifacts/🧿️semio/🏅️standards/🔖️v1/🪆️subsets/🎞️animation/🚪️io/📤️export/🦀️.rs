@@ -1,5 +1,5 @@
 //! 📤️ The `animation` subset's export conversions: the serializer leaves that carry `s.stdio.semio` `animation` documents out of gif, gltf, mp4, and the
-//! `CONVERSION` that registers and declares their composer rows.
+//! `CONVERSION` that registers and declares their io edges.
 
 #![allow(async_fn_in_trait)]
 
@@ -48,23 +48,10 @@ pub mod serializers {
     }
 }
 
-use semio_s_artifact_stdio_semio_base::SemioConversion;
-use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+use semio_plugin::serializer_io_entry_of;
 
-/// 🧾️ This direction's composer rows, built once.
-pub fn entries() -> &'static [ComposerEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::gltf::v2_0::any::SemioAnimationToGltf>(), serializer_entry_of::<serializers::artifacts::mp4::v_isobmff::any::SemioAnimationToMp4>(), serializer_entry_of::<serializers::artifacts::gif::v89a::any::SemioAnimationToGif>()]).as_slice()
-}
-
-/// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
-pub const CONVERSION: SemioConversion = SemioConversion { declare, register };
-
-fn declare(builder: ArtifactDeclarationBuilder<DeclarationReady>) -> ArtifactDeclarationBuilder<DeclarationReady> {
-    static COMPOSERS: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    builder.composers(semio_s_artifact_stdio_semio_base::semio_written(entries(), &COMPOSERS))
-}
-
-fn register() {
-    register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
-}
+semio_s_artifact_stdio_semio_base::semio_io_conversion![
+    serializer_io_entry_of::<serializers::artifacts::gltf::v2_0::any::SemioAnimationToGltf>(),
+    serializer_io_entry_of::<serializers::artifacts::mp4::v_isobmff::any::SemioAnimationToMp4>(),
+    serializer_io_entry_of::<serializers::artifacts::gif::v89a::any::SemioAnimationToGif>(),
+];

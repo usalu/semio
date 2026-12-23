@@ -6,7 +6,7 @@ import {encodeWitnessAbandonResponse,encodeWitnessAbandonSettled,decodeWitnessAb
 import {WorkerWitnessReceiversV1} from "../../🟦️.ts";
 import {WorkerWitnessControlV1} from "../🟦️.ts";
 import {ReservationSession} from "../../../🗃️state/🟦️.ts";
-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:26 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
 const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
 const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
 const page={lane:17,token:{receiver:0,operation:17n,generation:99n,sequence:2,attempt:1},payload:new Uint8Array([5]),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1,2,3]}}};

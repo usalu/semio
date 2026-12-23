@@ -19,6 +19,7 @@ line = change-graph-directed
      / move-nodes
      / set-node-positions
      / set-point-positions
+     / change-expression
 
 change-graph-directed = "change-graph-directed" SP "new-directed=" boolean
 update-graph-algorithm = "update-graph-algorithm" SP "new-algorithm=" quoted SP "new-algorithm-seed=" optional-quoted
@@ -36,6 +37,7 @@ change-coefficient = "change-coefficient" SP "label=" count SP "numer=" quoted S
 move-nodes = "move-nodes" SP "ids=" quoted SP "dx=" number SP "dy=" number
 set-node-positions = "set-node-positions" SP "positions=" quoted
 set-point-positions = "set-point-positions" SP "positions=" quoted
+change-expression = "change-expression" SP "expression=" quoted SP "next-label=" count
 
 quoted = DQUOTE (escaped / OCTET)* DQUOTE
 escaped = "\\" ("\\" / DQUOTE)

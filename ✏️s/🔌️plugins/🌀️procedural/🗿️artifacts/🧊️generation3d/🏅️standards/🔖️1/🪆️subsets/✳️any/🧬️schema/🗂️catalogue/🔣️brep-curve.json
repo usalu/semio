@@ -777,8 +777,8 @@
         "de": "Schraubenlinie"
       },
       "description": {
-        "en": "Creates a helix around an axis, built as a polyline with 32 segments per turn.",
-        "de": "Erzeugt eine Schraubenlinie um eine Achse, aufgebaut als Polylinie mit 32 Segmenten je Windung."
+        "en": "Creates a helix around an axis, built as a smooth B-spline curve.",
+        "de": "Erzeugt eine Schraubenlinie um eine Achse, aufgebaut als glatte B-Spline-Kurve."
       },
       "inputs": [
         {
@@ -868,16 +868,16 @@
         {
           "name": "shape",
           "label": {
-            "en": "Wire",
-            "de": "Kantenzug"
+            "en": "Curve",
+            "de": "Kurve"
           },
           "description": {
-            "en": "The helix as an open wire.",
-            "de": "Die Schraubenlinie als offener Kantenzug."
+            "en": "The helix as a curve.",
+            "de": "Die Schraubenlinie als Kurve."
           },
           "type": "shape",
           "shapeKinds": [
-            "wire"
+            "curve"
           ]
         }
       ],

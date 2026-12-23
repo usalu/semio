@@ -1,0 +1,83 @@
+//! 📥️ A whole-document load as a history fact: the content address of the loaded pack and the line it was loaded on, the
+//! payload bytes under the next transition tag, and the base a replay starts from once loads are part of a line.
+//!
+//! No store folds or replays a load yet: [`super::decode_history_transition`] still refuses the tag.
+
+use semio_framework_replication_error::ProtocolError;
+use semio_framework_replication_wire_core as wire;
+
+/// 🏷️ The transition tag a load is encoded under, the first one [`super::HistoryTransition`] leaves free.
+pub const HISTORY_LOAD_TAG: u64 = 7;
+
+/// 📦️ One whole-document load: `pack_digest` names the loaded pack ([`history_load_digest`]); `line_id` is the alternative
+/// it was loaded on, `None` the trunk.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HistoryLoad {
+    pub pack_digest: String,
+    pub line_id: Option<String>,
+}
+
+fn malformed(offset: usize, detail: &str) -> ProtocolError {
+    ProtocolError::Malformed { what: "history load", offset: offset as u64, detail: detail.to_string() }
+}
+
+/// 🪪️ The content address of a pack: the lowercase hex of its BLAKE3 digest.
+pub fn history_load_digest(pack: &[u8]) -> String {
+    semio_framework_hash::hash(pack).as_bytes().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn is_digest(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// 🔃️ `tag varint | pack digest str | line option`.
+pub fn encode_history_load(load: &HistoryLoad) -> Vec<u8> {
+    let mut out = Vec::new();
+    wire::write_varint_u64(&mut out, HISTORY_LOAD_TAG);
+    wire::write_str(&mut out, &load.pack_digest);
+    match &load.line_id {
+        Some(line) => {
+            out.push(1);
+            wire::write_str(&mut out, line);
+        }
+        None => out.push(0),
+    }
+    out
+}
+
+/// 🎯️ Inverse of [`encode_history_load`]; refuses another tag, a malformed digest and trailing bytes.
+pub fn decode_history_load(bytes: &[u8]) -> Result<HistoryLoad, ProtocolError> {
+    let mut position = 0;
+    if wire::read_varint_u64(bytes, &mut position)? != HISTORY_LOAD_TAG {
+        return Err(malformed(0, "not a load tag"));
+    }
+    let pack_digest = wire::read_str(bytes, &mut position)?;
+    if !is_digest(&pack_digest) {
+        return Err(malformed(position, "pack digest is not 64 lowercase hex digits"));
+    }
+    let line_id = match wire::read_u8(bytes, &mut position)? {
+        0 => None,
+        1 => Some(wire::read_str(bytes, &mut position)?),
+        _ => return Err(malformed(position - 1, "invalid line flag")),
+    };
+    if position != bytes.len() {
+        return Err(malformed(position, "trailing bytes"));
+    }
+    Ok(HistoryLoad { pack_digest, line_id })
+}
+
+/// 📇️ A load as the fold orders it: an edit of the loading actor on the load's line whose only operation is the load itself,
+/// named by the load's content-addressed transition id, so undo, redo, commits and checkouts treat it like any edit.
+pub fn history_load_fold_edit(load: &HistoryLoad, actor: &semio_framework_replication_ids::ActorId, timestamp: semio_framework_replication_ids::HybridLogicalTimestamp) -> super::FoldEdit {
+    let id = super::history_transition_id(&timestamp, &encode_history_load(load));
+    super::FoldEdit { id: id.0.clone(), actor: Some(actor.0.as_str().into()), timestamp, mutation_ids: vec![id], line: load.line_id.clone() }
+}
+
+/// 🧱️ Where the replay of an applied line starts: the last load on it (else `None`, the genesis snapshot) and the edits
+/// applied after it, the only ones that reach the document.
+pub fn history_replay_base<'a>(applied: &'a [String], is_load: impl Fn(&str) -> bool) -> (Option<&'a str>, &'a [String]) {
+    match applied.iter().rposition(|id| is_load(id)) {
+        Some(position) => (Some(applied[position].as_str()), &applied[position + 1..]),
+        None => (None, applied),
+    }
+}

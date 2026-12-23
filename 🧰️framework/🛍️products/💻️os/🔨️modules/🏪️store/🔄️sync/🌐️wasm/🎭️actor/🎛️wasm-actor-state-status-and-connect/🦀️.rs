@@ -111,6 +111,8 @@ pub(super) struct WasmActor {
     pub artifact_bootstrap: Option<PendingWasmArtifactBootstrap>,
     pub pending_batches: std::collections::HashMap<u64, Vec<MutationEnvelope>>,
     pub outbox: Vec<MutationEnvelope>,
+    /// 🏠️ Operations too large to be shared: never sent to the hub.
+    pub local_only: Vec<MutationEnvelope>,
     /// 🔁️ Every operation id this replica authored or applied — the echo filter ([`admit_remote_envelopes`]).
     pub applied_op_ids: std::collections::HashSet<String>,
     pub document_backbone_retention: DocumentBackboneRetentionV1,
@@ -127,7 +129,7 @@ impl WasmActor {
     pub fn status(&self) -> ArtifactSyncStatus {
         let pending_mutations = self.pending_batches.values().map(Vec::len).sum();
         let acknowledged_head = if pending_mutations == 0 && self.outbox.is_empty() { self.server_frontier.as_ref().and_then(acknowledged_edited_head) } else { None };
-        ArtifactSyncStatus { persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None }
+        ArtifactSyncStatus { local_only: (!self.local_only.is_empty()).then_some(self.local_only.len()), persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty() && self.local_only.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None, blob_download: None }
     }
 
     pub fn set_remote_state(&mut self, state: RemoteState) {

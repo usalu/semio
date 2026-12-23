@@ -59,10 +59,10 @@ semio-plugin-reactor-app = { path = "../../../../../⚛️reactor/🔌️app/�
 semio-plugin-reactor-tasks = { path = "../../../../../⚛️reactor/⏲️tasks/📦️packages/🦀️rust" }
 semio-plugin-time-travel = { path = "../../../../../⏪️time-travel/📦️packages/🦀️rust" }
 semio_ui_contract = { path = "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
+semio-framework-trace = { workspace = true }
 
 [dev-dependencies]
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
-semio-framework-trace = { workspace = true }
 serde_json = { workspace = true }
 
 [features]

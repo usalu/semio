@@ -5,13 +5,20 @@ import type { FormsInspection } from "./🧬️schema/🟦️.ts";
 export function questionFields(kind: string): string[] {
   const fields = ["label", "kind", "description", "required"];
   switch (kind) {
-    case "text": case "longText": fields.push("placeholder", "default"); break;
-    case "number": case "slider": fields.push("default", "min", "max", "step", "unit"); break;
-    case "boolean": case "date": case "color": fields.push("default"); break;
-    case "single": case "multi": fields.push("default", "options"); break;
+    case "text": case "longText": case "email": case "url": case "phone": fields.push("placeholder", "default", "rules.minLength", "rules.maxLength", "rules.pattern", "rules.message"); break;
+    case "number": case "slider": fields.push("default", "min", "max", "step", "unit", "rules.message"); break;
+    case "boolean": case "color": fields.push("default"); break;
+    case "date": case "time": case "dateTime": fields.push("default", "rules.earliest", "rules.latest", "rules.message"); break;
+    case "single": fields.push("default", "appearance", "allowOther", "options", "optionLines"); break;
+    case "multi": fields.push("default", "appearance", "allowOther", "rules.minSelected", "rules.maxSelected", "rules.message", "options", "optionLines"); break;
+    case "rating": fields.push("appearance", "max"); break;
+    case "scale": fields.push("min", "max", "options", "optionLines"); break;
+    case "ranking": fields.push("options", "optionLines"); break;
+    case "matrix": fields.push("rowLines", "options", "optionLines"); break;
+    case "signature": break;
     case "vector": fields.push("schema", "step", "fields"); break;
     case "note": fields.push("text"); break;
-    case "image": fields.push("src"); break;
+    case "image": fields.push("src", "alt"); break;
     case "file": fields.push("accept"); break;
     default: fields.push("exampleId", "params"); break;
   }

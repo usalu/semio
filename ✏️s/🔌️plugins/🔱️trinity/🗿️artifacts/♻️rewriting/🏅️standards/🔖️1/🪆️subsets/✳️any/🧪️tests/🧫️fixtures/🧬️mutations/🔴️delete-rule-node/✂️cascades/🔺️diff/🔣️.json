@@ -1,0 +1,36 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "nodes": {
+      "entries": {
+        "b": {
+          "precondition": "present",
+          "operation": {
+            "kind": "remove"
+          }
+        }
+      }
+    },
+    "edges": {
+      "entries": {
+        "e": {
+          "precondition": "present",
+          "operation": {
+            "kind": "remove"
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": {
+    "entries": {
+      "b": {
+        "precondition": "present",
+        "operation": {
+          "kind": "remove"
+        }
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 
 use crate::diff::{Grid3dAxisPatch, Grid3dAxisSize, Grid3dDiff, Grid3dMaskedDelta, Grid3dMaskedInsertion, Grid3dMaskedRemoval, Grid3dPinnedDelta, Grid3dPinnedInsertion, Grid3dPinnedRemoval, Grid3dRestrictedDelta, Grid3dRestrictedInsertion, Grid3dRestrictedRemoval, Grid3dRulesDelta, Grid3dRulesInsertion, Grid3dRulesRemoval, Grid3dTilesDelta, Grid3dTilesInsertion, Grid3dTilesRemoval};
 use crate::schema::snapshot::*;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// 🔤️ Whether no key appears twice.
 fn unique<K: std::hash::Hash + Eq>(mut keys: impl Iterator<Item = K>) -> bool {
@@ -22,19 +22,19 @@ fn axis(held: &[f64], next: &[f64]) -> Option<Grid3dAxisPatch> {
 fn broken(content: &super::Grid3dContent) -> Option<&'static str> {
     let cells = cell_count(content.width, content.height, content.depth);
     if cells == 0 || cells > MAX_GRID3D_CELLS as u64 {
-        return Some("The grid must hold at least one cell and at most the allowed number of cells.");
+        return Some("The grid must hold at least one cell and at most the allowed number of cells. / Das Raster braucht mindestens eine Zelle und höchstens die erlaubte Anzahl.");
     }
     if [(content.width, &content.cell_sizes_x), (content.height, &content.cell_sizes_y), (content.depth, &content.cell_sizes_z)].into_iter().any(|(extent, sizes)| sizes.len() != extent as usize || sizes.iter().any(|size| !size.is_finite() || *size <= 0.0)) {
-        return Some("Every axis needs one finite positive size per cell.");
+        return Some("Every axis needs one finite positive size per cell. / Jede Achse braucht eine endliche positive Größe je Zelle.");
     }
     if content.solver.refusal().is_some() {
-        return Some("The solver settings are refused.");
+        return Some("The solver settings are refused. / Die Löser-Einstellungen werden abgelehnt.");
     }
     if content.tiles.len() > MAX_GRID3D_TILES || content.rules.len() > MAX_GRID3D_RULES {
-        return Some("The content holds more tiles or rules than a document may.");
+        return Some("The content holds more tiles or rules than a document may. / Der Inhalt hat mehr Kacheln oder Regeln, als ein Dokument fassen darf.");
     }
     if content.tiles.iter().any(|tile| tile.id.is_empty() || !tile.weight.is_finite() || tile.weight <= 0.0) || content.rules.iter().any(|rule| rule.id.is_empty()) {
-        return Some("Every tile and rule needs an id, and every tile a finite positive weight.");
+        return Some("Every tile and rule needs an id, and every tile a finite positive weight. / Jede Kachel und Regel braucht eine Id und jede Kachel ein endliches positives Gewicht.");
     }
     let inside = |x: u32, y: u32, z: u32| x < content.width && y < content.height && z < content.depth;
     if !(unique(content.tiles.iter().map(|tile| tile.id.as_str()))
@@ -43,21 +43,25 @@ fn broken(content: &super::Grid3dContent) -> Option<&'static str> {
         && unique(content.masked.iter().map(|cell| (cell.x, cell.y, cell.z)))
         && unique(content.restricted.iter().map(|cell| (cell.x, cell.y, cell.z))))
     {
-        return Some("Every list must name each tile, rule and cell once.");
+        return Some("Every list must name each tile, rule and cell once. / Jede Liste muss jede Kachel, Regel und Zelle einmal nennen.");
     }
     if !(content.pinned.iter().all(|cell| inside(cell.x, cell.y, cell.z)) && content.masked.iter().all(|cell| inside(cell.x, cell.y, cell.z)) && content.restricted.iter().all(|cell| inside(cell.x, cell.y, cell.z))) {
-        return Some("A cell lies outside the grid.");
+        return Some("A cell lies outside the grid. / Eine Zelle liegt außerhalb des Rasters.");
     }
     let tiles: HashSet<&str> = content.tiles.iter().map(|tile| tile.id.as_str()).collect();
     let masked: HashSet<(u32, u32, u32)> = content.masked.iter().map(|cell| (cell.x, cell.y, cell.z)).collect();
     if content.rules.iter().any(|rule| !tiles.contains(rule.tile_a_id.as_str()) || !tiles.contains(rule.tile_b_id.as_str())) || content.pinned.iter().any(|cell| !tiles.contains(cell.tile_id.as_str())) {
-        return Some("A rule or pin names a tile the content does not have.");
+        return Some("A rule or pin names a tile the content does not have. / Eine Regel oder Anheftung nennt eine Kachel, die der Inhalt nicht hat.");
     }
     if content.restricted.iter().any(|cell| cell.tile_ids.is_empty() || !unique(cell.tile_ids.iter()) || cell.tile_ids.iter().any(|id| !tiles.contains(id.as_str()))) {
-        return Some("A restricted cell needs at least one known tile, each once.");
+        return Some("A restricted cell needs at least one known tile, each once. / Eine eingeschränkte Zelle braucht mindestens eine bekannte Kachel, jede einmal.");
     }
     if content.pinned.iter().any(|cell| masked.contains(&(cell.x, cell.y, cell.z))) || content.restricted.iter().any(|cell| masked.contains(&(cell.x, cell.y, cell.z))) {
-        return Some("A masked cell cannot be pinned or restricted.");
+        return Some("A masked cell cannot be pinned or restricted. / Eine ausgeblendete Zelle kann weder angeheftet noch eingeschränkt werden.");
+    }
+    let restricted: HashMap<(u32, u32, u32), &[String]> = content.restricted.iter().map(|cell| ((cell.x, cell.y, cell.z), cell.tile_ids.as_slice())).collect();
+    if content.pinned.iter().any(|cell| restricted.get(&(cell.x, cell.y, cell.z)).is_some_and(|allowed| !allowed.contains(&cell.tile_id))) {
+        return Some("A cell is pinned to a tile its restriction excludes; change or lift the restriction first. / Eine Zelle ist an eine Kachel angeheftet, die ihre Einschränkung ausschließt; zuerst die Einschränkung ändern oder aufheben.");
     }
     None
 }
@@ -68,7 +72,7 @@ pub fn diff(payload: &super::ReplaceContent, base: &Grid3dSnapshot) -> protocol:
         return protocol::MutationOutcome::error("mutation.invariant", reason.to_string(), Vec::<String>::new());
     }
     if content.is_held_by(base) {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The document already holds this content.".to_string());
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The document already holds this content. / Das Dokument hat diesen Inhalt bereits.".to_string());
     }
     protocol::MutationOutcome::new(Grid3dDiff {
         seed: (content.seed != base.seed).then_some(content.seed),

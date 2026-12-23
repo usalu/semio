@@ -44,6 +44,26 @@ fn original_receiving_uses_the_layout_protocol_tag_for_the_page_drawing() {
     }
 }
 
+#[test]
+fn every_protocol_tag_round_trips_a_committed_witness() {
+    use protocol::SemanticMutation as _;
+    let witnesses = crate::parity::witnesses();
+    let mut tags = std::collections::BTreeSet::new();
+    for record in COMPONENT_PROTOCOL_SEMIO.lines().filter_map(|line| line.strip_prefix("record ")) {
+        let (kind, tag) = record.split_once(" tag=").expect("tagged record");
+        let tag: u8 = tag.parse().expect("one-byte varint tag");
+        assert!(tags.insert(tag), "{kind}: tag {tag} is assigned twice");
+        let mut rows = witnesses.iter().filter(|(_, _, mutation)| mutation.semantics().kind == kind).peekable();
+        assert!(rows.peek().is_some(), "{kind}: no committed witness");
+        for (name, _, mutation) in rows {
+            let bytes = encode_op(mutation).expect("encode");
+            assert_eq!(&bytes[..2], &[1, tag], "{name}");
+            assert_eq!(&decode_op(&bytes).expect("decode"), mutation, "{name}");
+        }
+    }
+    assert_eq!(tags.len(), crate::KINDS.len(), "one record per declared kind");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn document_binary_round_trips_a_store_with_applied_operations() {
     use semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA;

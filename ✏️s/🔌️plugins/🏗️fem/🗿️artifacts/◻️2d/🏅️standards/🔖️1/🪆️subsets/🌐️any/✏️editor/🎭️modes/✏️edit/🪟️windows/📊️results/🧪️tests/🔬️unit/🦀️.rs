@@ -44,21 +44,21 @@ use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canv
 /// the framework's own fixture close walks a one-item budget the demo-sized store does not fit. A
 /// render law needs neither — `render` is a pure function of the snapshot, the display, the window
 /// configuration and the interaction snapshot.
-fn results_node(doc: &Fem2dSnapshot, display: &ResultDisplay, window: &config::Fem2dResultsWindowConfig, labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels) -> BuiltNode {
-    render(doc, display, &Viewport2d::default(), window, &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, labels, semio_plugin::Locale::En).expect("fixture surface admission")
+fn results_node(doc: &Fem2dSnapshot, display: &ResultDisplay, animation: &semio_s_fem_app_surface::FemResultsAnimation, labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels) -> BuiltNode {
+    render(doc, display, &Viewport2d::default(), animation, &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, labels, semio_plugin::Locale::En).expect("fixture surface admission")
 }
 
 /// 🏷️ The DOM caption lines above the canvas, in reading order.
-fn results_captions(doc: &Fem2dSnapshot, display: &ResultDisplay, window: &config::Fem2dResultsWindowConfig, labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels) -> Vec<String> {
-    let node = results_node(doc, display, window, labels);
+fn results_captions(doc: &Fem2dSnapshot, display: &ResultDisplay, animation: &semio_s_fem_app_surface::FemResultsAnimation, labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels) -> Vec<String> {
+    let node = results_node(doc, display, animation, labels);
     node.children.iter().filter_map(|child| match &child.component {
         semio_ui_contract::Component::Text(props) => Some(props.value.0.as_str().to_owned()),
         _ => None,
     }).collect()
 }
 
-fn results_scene(doc: &Fem2dSnapshot, display: &ResultDisplay, window: &config::Fem2dResultsWindowConfig) -> Canvas2dScene {
-    let column = results_node(doc, display, window, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
+fn results_scene(doc: &Fem2dSnapshot, display: &ResultDisplay, animation: &semio_s_fem_app_surface::FemResultsAnimation) -> Canvas2dScene {
+    let column = results_node(doc, display, animation, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
     let node = column.children.iter().last().and_then(|stack| stack.children.iter().next()).expect("caption column ends in the scene stack holding the canvas surface");
     let semio_ui_contract::Component::Surface(props) = &node.component else { panic!("expected canvas surface") };
     assert_eq!(props.kind, semio_ui_contract::SurfaceKind::Canvas2d);
@@ -91,14 +91,14 @@ fn demo() -> Doc {
 
 #[semio_framework_async_macros::async_test]
 async fn renders_fem2d_results_scene() {
-    let scene = results_scene(&demo(), &ResultDisplay { source_id: None, mode: DisplayMode::Static }, &config::Fem2dResultsWindowConfig::default());
+    let scene = results_scene(&demo(), &ResultDisplay { source_id: None, mode: DisplayMode::Static }, &semio_s_fem_app_surface::FemResultsAnimation::default());
     assert!(scene.layers_json.contains("deformed-"), "the Canvas2d surface draws the solved structure");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn results_window_surfaces_solver_error_without_panicking_2d() {
     let empty = Doc::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::empty_fem2d_snapshot());
-    let node = render(&empty, &ResultDisplay { source_id: None, mode: DisplayMode::Static }, &Viewport2d::default(), &config::Fem2dResultsWindowConfig::default(), &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("a refused analysis still admits a surface");
+    let node = render(&empty, &ResultDisplay { source_id: None, mode: DisplayMode::Static }, &Viewport2d::default(), &semio_s_fem_app_surface::FemResultsAnimation::default(), &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("a refused analysis still admits a surface");
     assert!(!result_placeholder(&node).is_empty(), "a document the solver refuses surfaces its message instead of panicking");
 }
 
@@ -107,20 +107,20 @@ async fn results_window_buckling_with_no_load_case_shows_placeholder_2d() {
     let doc = Doc::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::empty_fem2d_snapshot());
     let display = ResultDisplay { source_id: None, mode: DisplayMode::Buckling(0) };
     let camera = Viewport2d::default();
-    let node = render(&doc, &display, &camera, &config::Fem2dResultsWindowConfig::default(), &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("fixture surface admission");
+    let node = render(&doc, &display, &camera, &semio_s_fem_app_surface::FemResultsAnimation::default(), &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN, semio_plugin::Locale::En).expect("fixture surface admission");
     assert_eq!(result_placeholder(&node), "No load case defined");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn results_window_renders_contour_for_region() {
-    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &config::Fem2dResultsWindowConfig::default());
+    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &semio_s_fem_app_surface::FemResultsAnimation::default());
     assert!(scene.layers_json.contains("fill"), "expected filled-path contour layers for the region's Tri3Cst elements: {}", scene.layers_json);
     assert!(scene.layers_json.contains("contour-"), "expected contour-prefixed layer ids: {}", scene.layers_json);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn results_window_renders_reaction_labels_2d() {
-    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &config::Fem2dResultsWindowConfig::default());
+    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &semio_s_fem_app_surface::FemResultsAnimation::default());
     let layers: Vec<serde_json::Value> = serde_json::from_str(&scene.layers_json).expect("layers json");
     assert!(layers.iter().any(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("reaction-"))));
     for layer in layers.iter().filter(|layer| layer["text"].is_object()) {
@@ -154,7 +154,7 @@ fn reaction_labels_distinguish_force_and_moment_units() {
 /// 📍️ LAW: multiple DOFs at one support node stack vertically instead of sharing one transform.
 #[semio_framework_async_macros::async_test]
 async fn reaction_labels_at_one_node_use_distinct_positions() {
-    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &config::Fem2dResultsWindowConfig::default());
+    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &semio_s_fem_app_surface::FemResultsAnimation::default());
     let layers: Vec<serde_json::Value> = serde_json::from_str(&scene.layers_json).expect("layers json");
     let mut by_node: std::collections::HashMap<String, Vec<f64>> = std::collections::HashMap::new();
     for layer in layers {
@@ -193,16 +193,16 @@ async fn place_reaction_label_stacks_then_avoids_overlap() {
 
 #[semio_framework_async_macros::async_test]
 async fn results_window_renders_modal_mode_shape_2d() {
-    let scene = results_scene(&demo(), &ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, &config::Fem2dResultsWindowConfig::default());
-    let captions = results_captions(&demo(), &ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, &config::Fem2dResultsWindowConfig::default(), &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
+    let scene = results_scene(&demo(), &ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, &semio_s_fem_app_surface::FemResultsAnimation::default());
+    let captions = results_captions(&demo(), &ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, &semio_s_fem_app_surface::FemResultsAnimation::default(), &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
     assert!(captions.iter().any(|caption| caption.starts_with("Mode 1:") && caption.ends_with(" Hz")), "expected the mode's frequency caption: {captions:?}");
     assert!(!scene.layers_json.contains("Modal analysis error"), "unexpected modal error: {}", scene.layers_json);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn results_window_renders_buckling_mode_shape_2d() {
-    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Buckling(0) }, &config::Fem2dResultsWindowConfig::default());
-    let captions = results_captions(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Buckling(0) }, &config::Fem2dResultsWindowConfig::default(), &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
+    let scene = results_scene(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Buckling(0) }, &semio_s_fem_app_surface::FemResultsAnimation::default());
+    let captions = results_captions(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Buckling(0) }, &semio_s_fem_app_surface::FemResultsAnimation::default(), &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
     assert!(captions.iter().any(|caption| caption.starts_with("Buckling mode 1: Factor ")), "expected the mode's load-factor caption: {captions:?}");
     assert!(!scene.layers_json.contains("Buckling analysis error"), "unexpected buckling error: {}", scene.layers_json);
 }
@@ -216,8 +216,7 @@ async fn results_captions_are_dom_text_and_legend_sits_beside_the_model() {
     let dead = Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap());
     let labels = &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN;
     for display in [ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, ResultDisplay { source_id: dead.clone(), mode: DisplayMode::Buckling(0) }, ResultDisplay { source_id: dead, mode: DisplayMode::Static }] {
-        let window = config::Fem2dResultsWindowConfig::default();
-        let scene = results_scene(&doc, &display, &window);
+        let scene = results_scene(&doc, &display, &semio_s_fem_app_surface::FemResultsAnimation::default());
         let layers: Vec<serde_json::Value> = serde_json::from_str(&scene.layers_json).expect("layers json");
         for layer in &layers {
             let id = layer["id"].as_str().unwrap_or("");
@@ -228,7 +227,7 @@ async fn results_captions_are_dom_text_and_legend_sits_beside_the_model() {
             }
         }
     }
-    assert!(!results_captions(&doc, &ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, &config::Fem2dResultsWindowConfig::default(), labels).is_empty(), "the modal caption is DOM text");
+    assert!(!results_captions(&doc, &ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) }, &semio_s_fem_app_surface::FemResultsAnimation::default(), labels).is_empty(), "the modal caption is DOM text");
 }
 
 /// 🌐️ LAW: the solve caption reaches the accessible tree in both languages and from one source: a
@@ -237,12 +236,12 @@ async fn results_captions_are_dom_text_and_legend_sits_beside_the_model() {
 async fn results_caption_is_localized_dom_text_2d() {
     use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels;
     let doc = demo();
-    let playing = config::Fem2dResultsWindowConfig { animation: FemResultsAnimation { phase: 0.42, playing: true, ..FemResultsAnimation::default() }, ..config::Fem2dResultsWindowConfig::default() };
+    let playing = FemResultsAnimation { phase: 0.42, playing: true, ..FemResultsAnimation::default() };
     for labels in [&Fem2dLabels::NATIVE_EN, &Fem2dLabels::NATIVE_DE] {
         let display = ResultDisplay { source_id: None, mode: DisplayMode::Modal(0) };
         let captions = results_captions(&doc, &display, &playing, labels);
         assert!(captions.first().is_some_and(|caption| caption.starts_with(labels.mode_shape.as_str())), "{captions:?}");
-        assert_eq!(captions.last().map(String::as_str), playback_caption(&playing.animation, labels).as_deref());
+        assert_eq!(captions.last().map(String::as_str), playback_caption(&playing, labels).as_deref());
     }
     assert_ne!(Fem2dLabels::NATIVE_EN.pending.as_str(), Fem2dLabels::NATIVE_DE.pending.as_str());
 }
@@ -274,9 +273,8 @@ use semio_s_fem_app_surface::FemWaveform;
 
 fn animated_scene(animation: FemResultsAnimation, mode: DisplayMode) -> Canvas2dScene {
     let doc = demo();
-    let window = config::Fem2dResultsWindowConfig { animation, ..config::Fem2dResultsWindowConfig::default() };
     let display = ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode };
-    results_scene(&doc, &display, &window)
+    results_scene(&doc, &display, &animation)
 }
 
 /// 〰️ LAW: the phase actually moves the structure — a sine frame at quarter phase is a different
@@ -297,7 +295,7 @@ async fn results_window_default_animation_draws_the_full_deformation() {
     let still = animated_scene(FemResultsAnimation::default(), DisplayMode::Static);
     let full = animated_scene(FemResultsAnimation { phase: 1.0, ..FemResultsAnimation::default() }, DisplayMode::Static);
     assert_eq!(still.layers_json, full.layers_json);
-    assert!(results_captions(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &config::Fem2dResultsWindowConfig::default(), &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN).is_empty(), "a still window shows no transport read-out");
+    assert!(results_captions(&demo(), &ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static }, &semio_s_fem_app_surface::FemResultsAnimation::default(), &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN).is_empty(), "a still window shows no transport read-out");
 }
 
 /// 📐️ Two retained triangles paint their shared edge once and omit edges without solved endpoints.
@@ -321,9 +319,8 @@ fn mounted_region_deformation_uses_shared_edges_and_published_points() {
 #[semio_framework_async_macros::async_test]
 async fn results_window_running_scene_carries_a_transport_caption() {
     let animation = FemResultsAnimation { phase: 0.42, playing: true, ..FemResultsAnimation::default() };
-    let window = config::Fem2dResultsWindowConfig { animation, ..config::Fem2dResultsWindowConfig::default() };
     let display = ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Static };
-    let captions = results_captions(&demo(), &display, &window, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
+    let captions = results_captions(&demo(), &display, &animation, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
     assert_eq!(captions, vec!["Phase 0.42 · ▶ 0.5 Hz".to_owned()]);
 }
 
@@ -346,9 +343,9 @@ async fn results_window_mode_shapes_follow_the_playback_phase() {
 /// ⏯️ LAW: a running mode-shape window carries the same transport read-out the static view does.
 #[semio_framework_async_macros::async_test]
 async fn results_window_mode_shapes_carry_the_transport_caption_while_playing() {
-    let window = config::Fem2dResultsWindowConfig { animation: FemResultsAnimation { phase: 0.42, playing: true, ..FemResultsAnimation::default() }, ..config::Fem2dResultsWindowConfig::default() };
+    let animation = FemResultsAnimation { phase: 0.42, playing: true, ..FemResultsAnimation::default() };
     let display = ResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: DisplayMode::Modal(0) };
-    let captions = results_captions(&demo(), &display, &window, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
+    let captions = results_captions(&demo(), &display, &animation, &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels::NATIVE_EN);
     assert!(captions.iter().any(|caption| caption.starts_with("Phase ")), "{captions:?}");
     assert!(captions.iter().any(|caption| caption.starts_with("Mode 1:")), "{captions:?}");
 }
@@ -391,7 +388,7 @@ async fn no_load_case_fault_follows_the_requested_locale_2d() {
     use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels;
     let empty = Doc::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::empty_fem2d_snapshot());
     for labels in [&Fem2dLabels::NATIVE_EN, &Fem2dLabels::NATIVE_DE] {
-        let node = render(&empty, &ResultDisplay { source_id: None, mode: DisplayMode::Static }, &Viewport2d::default(), &config::Fem2dResultsWindowConfig::default(), &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, labels, semio_plugin::Locale::En).expect("fixture surface admission");
+        let node = render(&empty, &ResultDisplay { source_id: None, mode: DisplayMode::Static }, &Viewport2d::default(), &semio_s_fem_app_surface::FemResultsAnimation::default(), &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot::default(), None, None, None, FEM2D_UTILITY_SELECT_DIRECT, labels, semio_plugin::Locale::En).expect("fixture surface admission");
         assert_eq!(result_placeholder(&node), labels.no_load_case.as_str());
     }
     assert_ne!(Fem2dLabels::NATIVE_EN.no_load_case.as_str(), Fem2dLabels::NATIVE_DE.no_load_case.as_str());

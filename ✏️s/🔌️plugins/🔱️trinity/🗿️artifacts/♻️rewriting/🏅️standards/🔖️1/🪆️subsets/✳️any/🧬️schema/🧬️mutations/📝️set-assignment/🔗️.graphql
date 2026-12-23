@@ -1,0 +1,2 @@
+# 🧬️ SetAssignmentInput owns its declared typed payload.
+input SetAssignmentInput { assignment: RuleAssignmentInput! }

@@ -1,7 +1,7 @@
 import type { WireMutationEnvelope, MutationEnvelope, ExactWireMutationEnvelope, ArtifactPresencePeer } from "@semio-tech/framework-replication";
 import { encodePackValue, decodePackValue, isPackInteger, packUIntSafeOrNull, encodeBackboneMessage } from "../../../../🟦️";
 import type { PackValue } from "../../../../🟦️";
-import { encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
+import { DOCUMENT_BACKBONE_RETENTION_LIMITS, encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
 import { fetchWithTimeout } from "@semio-tech/framework";
 import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
@@ -158,6 +158,30 @@ export function exactWireEnvelope(envelope: WireMutationEnvelope): ExactWireMuta
 
 function documentBackboneMessage(envelopes: readonly ExactWireMutationEnvelope[]): Uint8Array {
   return encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(envelopes) });
+}
+
+/** 🏠️ Hands the program the operations only this device holds, one message each: a canonical pair from the hub lacks them. */
+export function localOnlyBackbone(state: ArtifactState): Uint8Array[] {
+  return [...state.localOnly.values()].map((envelope) => documentBackboneMessage([envelope]));
+}
+
+/** 🚪️ The oldest kept operations that fit beside `reserved` in half of the retention before the actor is bound, so a
+ * document opens however many are kept; the others stay in the durable outbox. */
+export function localOnlyBackboneWithin(state: ArtifactState, reserved: readonly Uint8Array[]): Uint8Array[] {
+  let messages = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages / 2 - reserved.length;
+  let bytes = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes / 2 - reserved.reduce((total, message) => total + message.byteLength, 0);
+  const within: Uint8Array[] = [];
+  for (const message of localOnlyBackbone(state)) {
+    if (messages < 1 || message.byteLength > bytes) break;
+    messages -= 1;
+    bytes -= message.byteLength;
+    within.push(message);
+  }
+  return within;
+}
+
+export function emitLocalOnly(state: ArtifactState): void {
+  for (const message of localOnlyBackbone(state)) emitEvent(state, { kind: "documentBackbone", message });
 }
 
 export function documentBackboneMessageFromDomain(state: ArtifactState, envelopes: readonly MutationEnvelope[]): Uint8Array {

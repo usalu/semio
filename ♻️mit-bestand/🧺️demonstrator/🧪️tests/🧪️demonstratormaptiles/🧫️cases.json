@@ -72,25 +72,23 @@
         "y": 2
       },
       "included": false
-    },
-    {
-      "kind": "osm",
-      "coordinate": {
-        "z": 0,
-        "x": 0,
-        "y": 0
-      },
-      "included": true
     }
   ],
   "cacheRuns": [
     {
-      "name": "cold cache only receives planned jobs",
-      "warm": false
+      "name": "cold cache only receives planned vector jobs",
+      "warm": false,
+      "complete": true
     },
     {
       "name": "warm cache preserves skipExisting",
-      "warm": true
+      "warm": true,
+      "complete": true
+    },
+    {
+      "name": "a missing vector tile stops the build",
+      "warm": false,
+      "complete": false
     }
   ]
 }

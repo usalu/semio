@@ -453,7 +453,7 @@ async fn wit_effect_to_kernel(effect: wit_effects::Effect) -> Result<semio_frame
         E::LinkResolve(inner) => K::LinkResolve { req: semio_framework::kernel::RequestId(inner.req), link: String::from_utf8_lossy(&inner.link).into_owned() },
         E::RegistryQuery(inner) => K::RegistryQuery { req: semio_framework::kernel::RequestId(inner.req), kind: inner.params.kind, filter: decode_dsl(&inner.params.filter).await },
         E::IoCompose(inner) => K::IoCompose { req: semio_framework::kernel::RequestId(inner.req), key: String::from_utf8_lossy(&inner.params.key).into_owned(), sources: decode_json(&inner.params.sources).await.unwrap_or_default() },
-        E::IoRun(_inner) => return Err("effect io-run has no semio_framework::kernel::Effect variant yet (needs A3 to add Effect::IoRun) — see 📓️terra-B1-host-native-report.md".to_string()),
+        E::IoRun(inner) => K::IoRun { req: semio_framework::kernel::RequestId(inner.req), source: inner.params.source, target: inner.params.target, payload: inner.params.payload },
         E::CacheDerive(inner) => K::CacheDerive { req: semio_framework::kernel::RequestId(inner.req), engine_id: inner.params.engine_id, input: inner.params.input },
         E::CacheRead(inner) => K::CacheRead { req: semio_framework::kernel::RequestId(inner.req), engine_id: inner.params.engine_id, key: String::from_utf8_lossy(&inner.params.key).into_owned() },
         E::OpenWindow(inner) => {

@@ -23,12 +23,16 @@ const GIS3D_PLAY_SURFACE: &str = "gis3d.play.composite";
 
 const MOVE_POSITION_UTILITY: &str = "terrainMovePosition";
 
-pub const UTILITIES: [(&str, &str, &str, &str); 5] = [
-    ("select", "Select", "Auswählen", "mouse-pointer"),
-    ("terrainRaise", "Raise Terrain", "Gelände anheben", "arrow-up"),
-    ("terrainLower", "Lower Terrain", "Gelände absenken", "arrow-down"),
-    ("terrainSmooth", "Smooth Terrain", "Gelände glätten", "paintbrush"),
-    (MOVE_POSITION_UTILITY, "Move Position", "Position verschieben", "move"),
+/// ⌨️ Each tool's id, English and German names, icon and shortcut.
+pub const UTILITIES: [(&str, &str, &str, &str, &str); 8] = [
+    ("select", "Select", "Auswählen", "mouse-pointer", "v"),
+    ("terrainRaise", "Raise Terrain", "Gelände anheben", "arrow-up", "r"),
+    ("terrainLower", "Lower Terrain", "Gelände absenken", "arrow-down", "l"),
+    ("terrainSmooth", "Smooth Terrain", "Gelände glätten", "paintbrush", "s"),
+    ("terrainFlatten", "Flatten Terrain", "Gelände einebnen", "minus", "t"),
+    ("terrainGrade", "Grade Region", "Region nivellieren", "square-dashed", "g"),
+    (MOVE_POSITION_UTILITY, "Move Position", "Position verschieben", "move", "m"),
+    ("terrainMeasure", "Measure", "Messen", "ruler", "d"),
 ];
 //#endregion 🔖️Constants
 
@@ -57,7 +61,8 @@ pub fn definition() -> WindowKindDefinition {
 //#region 🔖️Render
 pub fn render(document: &GisTerrainSnapshot, cfg: config::GisTerrainWindowConfig, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
     let descriptor = fixture_descriptor(document);
-    let Some(terrain_json) = build_terrain_scene_json(document, &descriptor) else {
+    let display = cfg.display.clone().unwrap_or_default();
+    let Some(terrain_json) = build_terrain_scene_json(document, &descriptor, &display) else {
         return crate::schema::terrain_descriptor::scene::terrain_source_required(view);
     };
     let settings = cfg.brush.unwrap_or_default();

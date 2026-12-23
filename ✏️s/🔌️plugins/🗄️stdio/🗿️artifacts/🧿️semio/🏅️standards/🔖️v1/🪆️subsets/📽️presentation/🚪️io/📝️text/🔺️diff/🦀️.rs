@@ -224,7 +224,7 @@ pub fn enc_shape(shape: &SlideShape) -> String {
         SlideShape::TextBox { frame, blocks } => format!("X[{},{}]", enc_frame(frame), enc_list(blocks, enc_block)),
         SlideShape::Picture { frame, image } => format!("P[{},{}]", enc_frame(frame), enc_image(image)),
         SlideShape::Table { frame, rows } => format!("T[{},{}]", enc_frame(frame), enc_list(rows, enc_table_row)),
-        SlideShape::Placeholder { frame, kind } => format!("H[{},{}]", enc_frame(frame), enc_placeholder_kind(kind)),
+        SlideShape::Placeholder { frame, kind, blocks } => format!("H[{},[{},{}]]", enc_frame(frame), enc_placeholder_kind(kind), enc_list(blocks, enc_block)),
     }
 }
 
@@ -247,8 +247,10 @@ pub fn dec_shape(s: &str) -> Result<SlideShape, String> {
             Ok(SlideShape::Table { frame: dec_frame(frame)?, rows: dec_list(rows, dec_table_row)? })
         }
         "H" => {
-            let [frame, kind] = parts.as_slice() else { return Err(format!("placeholder: expected 2 fields, got {}", parts.len())) };
-            Ok(SlideShape::Placeholder { frame: dec_frame(frame)?, kind: dec_placeholder_kind(kind)? })
+            let [frame, content] = parts.as_slice() else { return Err(format!("placeholder: expected 2 fields, got {}", parts.len())) };
+            let content = split_top_level(strip_brackets(content)?, ',');
+            let [kind, blocks] = content.as_slice() else { return Err(format!("placeholder content: expected 2 fields, got {}", content.len())) };
+            Ok(SlideShape::Placeholder { frame: dec_frame(frame)?, kind: dec_placeholder_kind(kind)?, blocks: dec_list(blocks, dec_block)? })
         }
         other => Err(format!("shape: unknown tag {other:?}")),
     }
@@ -447,7 +449,7 @@ pub(crate) fn enc_shape_diff(d: &SlideShapeDiff) -> String {
         SlideShapeDiff::TextBox { frame, blocks } => format!("X[{},{}]", encode_option(frame, enc_frame_diff), encode_option(blocks, enc_doc_blocks_diff)),
         SlideShapeDiff::Picture { frame, image } => format!("P[{},{}]", encode_option(frame, enc_frame_diff), encode_option(image, enc_image_diff)),
         SlideShapeDiff::Table { frame, rows } => format!("T[{},{}]", encode_option(frame, enc_frame_diff), encode_option(rows, enc_table_rows_diff)),
-        SlideShapeDiff::Placeholder { frame, kind } => format!("H[{},{}]", encode_option(frame, enc_frame_diff), encode_option(kind, enc_placeholder_kind)),
+        SlideShapeDiff::Placeholder { frame, kind, blocks } => format!("H[{},{},{}]", encode_option(frame, enc_frame_diff), encode_option(kind, enc_placeholder_kind), encode_option(blocks, enc_doc_blocks_diff)),
         SlideShapeDiff::Replace { shape } => format!("R[{}]", enc_shape(shape)),
     }
 }
@@ -474,8 +476,8 @@ pub(crate) fn dec_shape_diff(s: &str) -> Result<SlideShapeDiff, String> {
         }
         "H" => {
             let parts = split_top_level(inner, ',');
-            let [frame, kind] = parts.as_slice() else { return Err(format!("placeholder diff: expected 2 fields, got {}", parts.len())) };
-            Ok(SlideShapeDiff::Placeholder { frame: decode_option(frame, dec_frame_diff)?, kind: decode_option(kind, dec_placeholder_kind)? })
+            let [frame, kind, blocks] = parts.as_slice() else { return Err(format!("placeholder diff: expected 3 fields, got {}", parts.len())) };
+            Ok(SlideShapeDiff::Placeholder { frame: decode_option(frame, dec_frame_diff)?, kind: decode_option(kind, dec_placeholder_kind)?, blocks: decode_option(blocks, dec_doc_blocks_diff)? })
         }
         "R" => Ok(SlideShapeDiff::Replace { shape: dec_shape(inner)? }),
         other => Err(format!("shape diff: unknown tag {other:?}")),

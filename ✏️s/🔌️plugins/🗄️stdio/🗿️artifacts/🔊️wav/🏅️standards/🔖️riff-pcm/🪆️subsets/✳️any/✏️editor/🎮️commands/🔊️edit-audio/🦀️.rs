@@ -388,9 +388,11 @@ fn revision_arg() -> ActionArgDef {
 pub fn extra_actions() -> Vec<ActionDefinition> {
     [
         ActionDefinition::bounded_catalog(INSERT_FRAME_ACTION_ID, LocalizedLabel::native("Insert frame", "Frame einfügen"), ActionKind::Mutation)
+            .describe(LocalizedLabel::native("Inserts one silent sample frame across all channels before the given frame number; needs the current document revision.", "Fügt vor der angegebenen Framenummer einen stillen Abtastframe in allen Kanälen ein; benötigt die aktuelle Dokumentrevision."))
             .with_args([number_arg("row", "Frame", "Frame", 0.0, u32::MAX as f64), revision_arg()])
             .in_palette(false),
         ActionDefinition::bounded_catalog(INSERT_CHANNEL_ACTION_ID, LocalizedLabel::native("Insert channel", "Kanal einfügen"), ActionKind::Mutation)
+            .describe(LocalizedLabel::native("Inserts one silent channel before the given channel number; needs the current document revision.", "Fügt vor der angegebenen Kanalnummer einen stillen Kanal ein; benötigt die aktuelle Dokumentrevision."))
             .with_args([number_arg("column", "Channel", "Kanal", 0.0, u16::MAX as f64), revision_arg()])
             .in_palette(false),
     ]
@@ -403,10 +405,10 @@ pub fn extra_actions() -> Vec<ActionDefinition> {
 
 pub fn extra_commands() -> Vec<CommandDefinition> {
     [
-        CommandDefinition::bounded_catalog(SET_SAMPLE_RATE_ACTION_ID, LocalizedLabel::native("Set sample rate", "Abtastrate setzen"), "document", ActionKind::Mutation)
+        CommandDefinition::bounded_catalog(SET_SAMPLE_RATE_ACTION_ID, LocalizedLabel::native("Set sample rate", "Abtastrate setzen"), "document", ActionKind::Mutation).describe(LocalizedLabel::native("Sets the playback sample rate of the audio file in hertz without resampling the stored samples.", "Setzt die Abtastrate der Audiodatei in Hertz, ohne die gespeicherten Abtastwerte neu zu berechnen."))
             .with_args([revision_arg(), ActionArgDef::text("value", LocalizedLabel::native("Sample rate (Hz)", "Abtastrate (Hz)")).required()])
             .with_in_palette(false),
-        CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, LocalizedLabel::native("Cut frames", "Frames ausschneiden"), "document", ActionKind::Mutation)
+        CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, LocalizedLabel::native("Cut frames", "Frames ausschneiden"), "document", ActionKind::Mutation).destructive().describe(LocalizedLabel::native("Trims the audio to the given sample frame range, written as start-end, and discards everything outside it.", "Kürzt die Audiodaten auf den angegebenen, als Start-Ende notierten Bereich von Abtastframes und verwirft alles außerhalb."))
             .with_args([revision_arg(), ActionArgDef::text("value", LocalizedLabel::native("Frame range (start-end)", "Framebereich (Start-Ende)")).required()])
             .with_in_palette(false),
     ]

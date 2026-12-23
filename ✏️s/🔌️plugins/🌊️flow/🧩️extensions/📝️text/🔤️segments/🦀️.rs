@@ -1,7 +1,7 @@
 //! 🔤️ User-visible characters: a text with the boundaries of its extended grapheme clusters, and the search that respects them.
 //! @see https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries
 
-use crate::work::Tick;
+use super::work::Tick;
 use semio_ui_tui_core::text::clusters;
 
 /// 🧩️ A text with the byte offset of every user-visible character.

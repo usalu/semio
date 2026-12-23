@@ -1,0 +1,428 @@
+diff -ruN a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts
+--- a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-23 07:39:17
++++ b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-23 07:39:17
+@@ -1,5 +1,6 @@
+ import type { ExactWireMutationEnvelope } from "../../../../🔖️sync-protocol/🟦️.ts";
+ 
++import { encodeSized, matchesEncoding, type ByteSink } from "../../🟦️.ts";
+ import { EDIT_MAXIMUM_BYTES } from "../../../../🆔️ids/🟦️.ts";
+ import { ATOMIC_BACKBONE_MAXIMUM_BYTES } from "./🧩️atomic-group/🟦️.ts";
+ 
+@@ -69,67 +70,61 @@
+   };
+ }
+ 
+-function documentBackboneWriteU64(out: number[], value: bigint): void {
+-  if (value < 0n || value > U64_MAXIMUM) throw new Error("document backbone batch: invalid u64");
+-  let remaining = value;
+-  do {
+-    const byte = Number(remaining & 0x7fn);
+-    remaining >>= 7n;
+-    out.push(remaining === 0n ? byte : byte | 0x80);
+-  } while (remaining !== 0n);
+-}
+-
+-function documentBackboneWriteBytes(out: number[], value: Uint8Array): void {
+-  documentBackboneWriteU64(out, BigInt(value.length));
+-  for (const byte of value) out.push(byte);
+-}
+-
+-function documentBackboneWriteText(out: number[], value: string): void {
+-  documentBackboneWriteBytes(out, new TextEncoder().encode(value));
+-}
+-
+-/** 🧷️ Canonically encodes the exact causal batch retained by a document-backbone port. */
+-export function encodeDocumentBackboneEnvelopeBatchExact(envelopes: readonly ExactWireMutationEnvelope[]): Uint8Array {
+-  const out: number[] = [];
+-  documentBackboneWriteU64(out, BigInt(envelopes.length));
++/** 🚶️ The canonical byte walk of one causal batch. */
++function walkDocumentBackboneBatch(envelopes: readonly ExactWireMutationEnvelope[], out: ByteSink): void {
++  const encoder = new TextEncoder();
++  const u64 = (value: bigint): void => {
++    if (value < 0n || value > U64_MAXIMUM) throw new Error("document backbone batch: invalid u64");
++    out.varint(value);
++  };
++  const blob = (value: Uint8Array): void => {
++    out.varint(value.length);
++    out.bytes(value);
++  };
++  const text = (value: string): void => blob(encoder.encode(value));
++  out.varint(envelopes.length);
+   for (const envelope of envelopes) {
+-    documentBackboneWriteText(out, envelope.mutation_id);
+-    documentBackboneWriteText(out, envelope.document_id);
+-    documentBackboneWriteText(out, envelope.actor);
+-    documentBackboneWriteU64(out, BigInt(envelope.dependencies.length));
+-    for (const dependency of envelope.dependencies) documentBackboneWriteText(out, dependency);
+-    if (envelope.observed === null) documentBackboneWriteU64(out, 0n);
++    text(envelope.mutation_id);
++    text(envelope.document_id);
++    text(envelope.actor);
++    out.varint(envelope.dependencies.length);
++    for (const dependency of envelope.dependencies) text(dependency);
++    if (envelope.observed === null) out.varint(0);
+     else {
+-      documentBackboneWriteU64(out, 1n);
+-      documentBackboneWriteText(out, envelope.observed);
++      out.varint(1);
++      text(envelope.observed);
+     }
+-    documentBackboneWriteU64(out, BigInt(envelope.target.length));
+-    for (const segment of envelope.target) documentBackboneWriteText(out, segment);
+-    documentBackboneWriteText(out, envelope.diff.schema);
+-    documentBackboneWriteBytes(out, envelope.diff.payload);
+-    documentBackboneWriteText(out, envelope.inverse.schema);
+-    documentBackboneWriteBytes(out, envelope.inverse.payload);
+-    documentBackboneWriteU64(out, envelope.timestamp.actor);
+-    documentBackboneWriteU64(out, envelope.timestamp.physical_ms);
+-    documentBackboneWriteU64(out, envelope.timestamp.logical);
+-    documentBackboneWriteU64(out, (envelope.transaction === null ? 0n : 1n) | (envelope.verb === null ? 0n : 2n) | (envelope.line === null ? 0n : 4n));
++    out.varint(envelope.target.length);
++    for (const segment of envelope.target) text(segment);
++    text(envelope.diff.schema);
++    blob(envelope.diff.payload);
++    text(envelope.inverse.schema);
++    blob(envelope.inverse.payload);
++    u64(envelope.timestamp.actor);
++    u64(envelope.timestamp.physical_ms);
++    u64(envelope.timestamp.logical);
++    u64((envelope.transaction === null ? 0n : 1n) | (envelope.verb === null ? 0n : 2n) | (envelope.line === null ? 0n : 4n));
+     if (envelope.transaction !== null) {
+-      documentBackboneWriteText(out, envelope.transaction.id);
+-      documentBackboneWriteText(out, envelope.transaction.tool);
++      text(envelope.transaction.id);
++      text(envelope.transaction.tool);
+     }
+-    if (envelope.verb !== null) documentBackboneWriteText(out, envelope.verb);
+-    if (envelope.line !== null) documentBackboneWriteText(out, envelope.line);
++    if (envelope.verb !== null) text(envelope.verb);
++    if (envelope.line !== null) text(envelope.line);
+   }
+-  return new Uint8Array(out);
+ }
+ 
++/** 🧷️ Canonically encodes the exact causal batch retained by a document-backbone port. */
++export function encodeDocumentBackboneEnvelopeBatchExact(envelopes: readonly ExactWireMutationEnvelope[]): Uint8Array {
++  return encodeSized((out) => walkDocumentBackboneBatch(envelopes, out));
++}
++
+ function readDocumentBackboneEnvelopeBatchAtExact(
+   bytes: Uint8Array,
+   initialPosition: number,
+   suppliedLimits: DocumentBackboneBatchLimits,
+   terminal: boolean,
+   ceiling: DocumentBackboneBatchLimits = DOCUMENT_BACKBONE_BATCH_LIMITS,
+-): Readonly<{ envelopes: readonly ExactWireMutationEnvelope[]; position: number; bytes: Uint8Array }> {
++): Readonly<{ envelopes: readonly ExactWireMutationEnvelope[]; position: number }> {
+   const limits = normalizedDocumentBackboneBatchLimits(suppliedLimits, ceiling);
+   if (!(bytes instanceof Uint8Array)) throw new DocumentBackboneBatchError("malformed", "byte-array");
+   if (!Number.isSafeInteger(initialPosition) || initialPosition < 0 || initialPosition > bytes.length) throw new DocumentBackboneBatchError("malformed", "position");
+@@ -229,10 +224,8 @@
+     });
+   }
+   if (terminal && position[0] !== bytes.length) throw new DocumentBackboneBatchError("malformed", "trailing-bytes");
+-  const canonical = encodeDocumentBackboneEnvelopeBatchExact(envelopes);
+-  const consumed = bytes.subarray(initialPosition, position[0]);
+-  if (canonical.length !== consumed.length || canonical.some((value, index) => value !== consumed[index])) throw new DocumentBackboneBatchError("malformed", "noncanonical");
+-  return { envelopes, position: position[0], bytes: consumed.slice() };
++  if (!matchesEncoding((out) => walkDocumentBackboneBatch(envelopes, out), bytes.subarray(initialPosition, position[0]))) throw new DocumentBackboneBatchError("malformed", "noncanonical");
++  return { envelopes, position: position[0] };
+ }
+ 
+ /** 🔐️ Decodes one bounded canonical causal batch without narrowing any Rust `u64` HLC limb. */
+@@ -257,8 +250,9 @@
+   position: [number],
+   suppliedLimits: DocumentBackboneBatchLimits = DOCUMENT_BACKBONE_BATCH_LIMITS,
+ ): Readonly<{ envelopes: readonly ExactWireMutationEnvelope[]; bytes: Uint8Array }> {
+-  const decoded = readDocumentBackboneEnvelopeBatchAtExact(bytes, position[0], suppliedLimits, false);
++  const start = position[0];
++  const decoded = readDocumentBackboneEnvelopeBatchAtExact(bytes, start, suppliedLimits, false);
+   position[0] = decoded.position;
+-  return { envelopes: decoded.envelopes, bytes: decoded.bytes };
++  return { envelopes: decoded.envelopes, bytes: bytes.slice(start, decoded.position) };
+ }
+ 
+diff -ruN a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts
+--- a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts	2026-12-23 07:39:17
++++ b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts	2026-12-23 07:39:17
+@@ -149,3 +149,47 @@
+   return result;
+ }
+ 
++
++/** 🪡️ One canonical byte walk, run to measure its length, to fill a buffer of that length, or to compare with bytes already held. */
++export type ByteSink = Readonly<{ byte(value: number): void; bytes(value: Uint8Array): void; varint(value: number | bigint): void }>;
++
++function byteSink(byte: (value: number) => void, bytes: (value: Uint8Array) => void): ByteSink {
++  const varint = (value: number | bigint): void => {
++    if (typeof value === "number") {
++      let remaining = value;
++      for (; remaining > 0x7f; remaining = Math.floor(remaining / 128)) byte((remaining % 128) | 0x80);
++      byte(remaining);
++    } else {
++      let remaining = value;
++      for (; remaining > 0x7fn; remaining >>= 7n) byte(Number(remaining & 0x7fn) | 0x80);
++      byte(Number(remaining));
++    }
++  };
++  return { byte, bytes, varint };
++}
++
++/** 📏️ The bytes of `walk` in one buffer allocated at their exact length; `admit` refuses a length before anything is allocated. */
++export function encodeSized(walk: (sink: ByteSink) => void, admit: (length: number) => void = () => {}): Uint8Array {
++  let length = 0;
++  walk(byteSink(() => void (length += 1), (value) => void (length += value.length)));
++  admit(length);
++  const out = new Uint8Array(length);
++  let at = 0;
++  walk(byteSink((value) => void (out[at++] = value), (value) => {
++    out.set(value, at);
++    at += value.length;
++  }));
++  return out;
++}
++
++/** ⚖️ Whether `walk` writes exactly `held`, without building what it writes. */
++export function matchesEncoding(walk: (sink: ByteSink) => void, held: Uint8Array): boolean {
++  let at = 0;
++  let equal = true;
++  const byte = (value: number): void => void (equal &&= held[at++] === value);
++  walk(byteSink(byte, (value) => {
++    for (let index = 0; equal && index < value.length; index++) if (held[at + index] !== value[index]) equal = false;
++    at += value.length;
++  }));
++  return equal && at === held.length;
++}
+diff -ruN a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🔣️.json b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🔣️.json
+--- a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🔣️.json	1970-01-01 01:00:00
++++ b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🔣️.json	2026-12-23 07:39:17
+@@ -0,0 +1,12 @@
++{
++  "varints": [
++    { "value": "0", "hex": "00" },
++    { "value": "127", "hex": "7f" },
++    { "value": "128", "hex": "8001" },
++    { "value": "16384", "hex": "808001" },
++    { "value": "67108864", "hex": "80808020" },
++    { "value": "9007199254740991", "hex": "ffffffffffffff0f" },
++    { "value": "18446744073709551615", "hex": "ffffffffffffffffff01" }
++  ],
++  "walk": { "byte": 1, "text": "Änderung", "hex": "0109c3846e646572756e67" }
++}
+diff -ruN a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🟦️.test.ts b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🟦️.test.ts
+--- a2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🟦️.test.ts	1970-01-01 01:00:00
++++ b2/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🧪️tests/🪡️sized-walk/🟦️.test.ts	2026-12-23 07:39:17
+@@ -0,0 +1,38 @@
++/** 🪡️ The sized canonical walk against its neutral vectors, its varints against protobufjs (protobuf varints are LEB128). */
++import { expect, test } from "bun:test";
++import protobuf from "protobufjs/minimal.js";
++import { type ByteSink, encodeSized, matchesEncoding } from "../../🟦️.ts";
++import law from "./🔣️.json";
++
++const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
++
++test("a varint is written as protobufjs writes it, from a number or a bigint", () => {
++  for (const { value, hex: expected } of law.varints) {
++    expect(hex(encodeSized((out) => out.varint(BigInt(value))))).toBe(expected);
++    if (Number.isSafeInteger(Number(value))) expect(hex(encodeSized((out) => out.varint(Number(value))))).toBe(expected);
++    const wide = BigInt.asIntN(64, BigInt(value));
++    const oracle = protobuf.Writer.create().uint64({ low: Number(BigInt.asIntN(32, wide)), high: Number(BigInt.asIntN(32, wide >> 32n)), unsigned: true } as never).finish();
++    expect(hex(oracle)).toBe(expected);
++  }
++});
++
++test("one walk measures, fills and compares the same bytes", () => {
++  const text = new TextEncoder().encode(law.walk.text);
++  const walk = (out: ByteSink): void => {
++    out.byte(law.walk.byte);
++    out.varint(text.length);
++    out.bytes(text);
++  };
++  const lengths: number[] = [];
++  const bytes = encodeSized(walk, (length) => lengths.push(length));
++  expect(hex(bytes)).toBe(law.walk.hex);
++  expect(lengths).toEqual([bytes.length]);
++  expect(matchesEncoding(walk, bytes)).toBe(true);
++  expect(matchesEncoding(walk, bytes.subarray(0, bytes.length - 1))).toBe(false);
++  expect(matchesEncoding(walk, Uint8Array.from([...bytes, 0]))).toBe(false);
++  for (let at = 0; at < bytes.length; at++) expect(matchesEncoding(walk, bytes.with(at, bytes[at]! ^ 1))).toBe(false);
++});
++
++test("a refused length allocates nothing", () => {
++  expect(() => encodeSized((out) => out.byte(0), () => { throw new Error("byte limit"); })).toThrow("byte limit");
++});
+diff -ruN a2/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts b2/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts
+--- a2/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 07:39:17
++++ b2/🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts	2026-12-23 07:39:17
+@@ -1,8 +1,9 @@
+ /** 🔀️ Binary backbone message: the ordinal-tagged binary message codec and the document backbone message parsers. */
+ 
+ import type { ExactWireMutationEnvelope } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+-import { decodeDocumentBackboneEnvelopeBatchExact, writeVarintU64 } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+-import { PACK_TAG_LIST, PACK_TAG_STR, PACK_TAG_STR_INLINE, packBuildSymbols, packEncodeString, packPushBytes, packReadVarintBigInt } from "../../🎁️packs/🟦️.ts";
++import { decodeDocumentBackboneEnvelopeBatchExact } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
++import { PACK_TAG_LIST, PACK_TAG_STR, PACK_TAG_STR_INLINE, packBuildSymbols, packEncodeString, packReadVarintBigInt } from "../../🎁️packs/🟦️.ts";
++import { encodeSized, matchesEncoding, type ByteSink } from "../../📡️replication/🚪️io/💾️binary/🟦️.ts";
+ import { BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+ 
+ import { atomicBackbonePart } from "../../📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
+@@ -19,8 +20,8 @@
+ /** 🏷️ The Rust `BackboneMessage` variant ordinal of each kind. */
+ const BACKBONE_MESSAGE_ORDINALS = { genesis: 0, mutations: 1, ack: 2, member: 3, retract: 4 } as const;
+ 
+-/** 📤️ Canonical Store OpBinary: version, variant, symbol table and exact record fields. */
+-export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Array {
++/** 🚶️ The admitted fields of one message as its canonical byte walk, and the byte bound of its kind. */
++function backboneMessageWalk(message: BinaryBackboneMessage): Readonly<{ walk: (out: ByteSink) => void; admit: (length: number) => void }> {
+   const maximum = message.kind === "genesis" ? BACKBONE_GENESIS_MAXIMUM_BYTES : BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES;
+   const encoder = new TextEncoder();
+   const checkedBytes = (value: Uint8Array) => {
+@@ -40,45 +41,65 @@
+   else throw new Error("backbone message: unknown kind");
+   const symbols = strings !== null ? packBuildSymbols(strings) : [];
+   const symbolIndex = new Map(symbols.map((value, index) => [value, index] as const));
+-  const out: number[] = [1, BACKBONE_MESSAGE_ORDINALS[message.kind]];
+-  const bounded = () => { if (out.length > maximum) throw new Error("backbone message: byte limit"); };
+-  writeVarintU64(out, symbols.length);
+-  for (const symbol of symbols) {
+-    const bytes = encoder.encode(symbol);
+-    writeVarintU64(out, bytes.length);
+-    packPushBytes(out, bytes);
+-    bounded();
+-  }
+-  writeVarintU64(out, message.kind === "member" ? 4 : 1);
+-  const byteField = (id: number, bytes: Uint8Array) => {
+-    writeVarintU64(out, id);
+-    out.push(0x08);
+-    writeVarintU64(out, bytes.length);
+-    packPushBytes(out, bytes);
+-    bounded();
++  const string = (out: ByteSink, value: string): void => {
++    const scratch: number[] = [];
++    packEncodeString(value, symbolIndex, scratch);
++    out.bytes(Uint8Array.from(scratch));
+   };
+-  if (message.kind === "genesis") {
+-    byteField(0, message.pack);
+-  } else if (message.kind === "mutations") {
+-    byteField(0, message.envelopes);
+-  } else if (message.kind === "member") {
+-    for (const [id, value] of [message.owner, message.slot, message.childId].entries()) {
+-      writeVarintU64(out, id);
+-      packEncodeString(value, symbolIndex, out);
+-      bounded();
++  const walk = (out: ByteSink): void => {
++    out.byte(1);
++    out.byte(BACKBONE_MESSAGE_ORDINALS[message.kind]);
++    out.varint(symbols.length);
++    for (const symbol of symbols) {
++      const bytes = encoder.encode(symbol);
++      out.varint(bytes.length);
++      out.bytes(bytes);
+     }
+-    byteField(3, message.envelopes);
+-  } else {
+-    out.push(0, PACK_TAG_LIST);
+-    writeVarintU64(out, ids!.length);
+-    for (const value of ids!) { packEncodeString(value, symbolIndex, out); bounded(); }
+-  }
+-  bounded();
+-  return new Uint8Array(out);
++    out.varint(message.kind === "member" ? 4 : 1);
++    const byteField = (id: number, bytes: Uint8Array): void => {
++      out.varint(id);
++      out.byte(0x08);
++      out.varint(bytes.length);
++      out.bytes(bytes);
++    };
++    if (message.kind === "genesis") {
++      byteField(0, message.pack);
++    } else if (message.kind === "mutations") {
++      byteField(0, message.envelopes);
++    } else if (message.kind === "member") {
++      for (const [id, value] of [message.owner, message.slot, message.childId].entries()) {
++        out.varint(id);
++        string(out, value);
++      }
++      byteField(3, message.envelopes);
++    } else {
++      out.byte(0);
++      out.byte(PACK_TAG_LIST);
++      out.varint(ids!.length);
++      for (const value of ids!) string(out, value);
++    }
++  };
++  const admit = (length: number): void => {
++    if (length > maximum) throw new Error("backbone message: byte limit");
++  };
++  return { walk, admit };
+ }
+ 
++/** 📤️ Canonical Store OpBinary: version, variant, symbol table and exact record fields. */
++export function encodeBackboneMessage(message: BinaryBackboneMessage): Uint8Array {
++  const { walk, admit } = backboneMessageWalk(message);
++  return encodeSized(walk, admit);
++}
++
+ /** 📥️ Bounded exact record decoding, with canonical bytes checked before admission. */
+ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage {
++  const message = borrowBackboneMessage(bytes);
++  if (message.kind === "genesis") return { ...message, pack: message.pack.slice() };
++  return message.kind === "mutations" || message.kind === "member" ? { ...message, envelopes: message.envelopes.slice() } : message;
++}
++
++/** 🫳️ The decoded message with its byte fields still views into `bytes`, for a caller that does not keep them. */
++function borrowBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage {
+   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > Math.max(BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES)) throw new Error("backbone message: byte limit");
+   if (bytes[0] !== 1) throw new Error("backbone message: invalid format");
+   const pos: [number] = [1];
+@@ -108,7 +129,7 @@
+   const byteField = (id: number) => {
+     if (natural(3) !== id) throw new Error("backbone message: field id");
+     expectTag(0x08);
+-    return take(natural(bytes.length - pos[0])).slice();
++    return take(natural(bytes.length - pos[0]));
+   };
+   let message: BinaryBackboneMessage;
+   if (tag === 0) {
+@@ -144,8 +165,7 @@
+     message = tag === BACKBONE_MESSAGE_ORDINALS.retract ? { kind: "retract", mutationIds: opIds } : { kind: "ack", opIds };
+   }
+   if (pos[0] !== bytes.length) throw new Error("backbone message: trailing bytes");
+-  const canonical = encodeBackboneMessage(message);
+-  if (canonical.length !== bytes.length || canonical.some((value, index) => value !== bytes[index])) throw new Error("backbone message: noncanonical record");
++  if (!matchesEncoding(backboneMessageWalk(message).walk, bytes)) throw new Error("backbone message: noncanonical record");
+   return message;
+ }
+ 
+@@ -154,7 +174,7 @@
+ /** 🪢 Admits one canonical hot mutation message and its exact bounded causal batch. */
+ export function parseDocumentBackboneMessage(message: Uint8Array): DocumentBackboneMessage {
+   if (!(message instanceof Uint8Array) || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("document backbone: hot byte limit");
+-  const parsed = decodeBackboneMessage(message);
++  const parsed = borrowBackboneMessage(message);
+   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
+   const envelopes = decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes);
+   return { message: message.slice(), envelopes };
+@@ -166,10 +186,10 @@
+ 
+ /** 🧵️ Checks the original outer envelope and selects atomic custody before ordinary batch decoding. */
+ export function parseDocumentBackboneTransportMessage(message: Uint8Array): DocumentBackboneTransportMessage {
+-  const parsed = decodeBackboneMessage(message);
++  const parsed = borrowBackboneMessage(message);
+   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
+   if (atomicBackbonePart(parsed.envelopes) !== undefined) {
+-    return { kind: "atomic-part", message: message.slice(), part: parsed.envelopes };
++    return { kind: "atomic-part", message: message.slice(), part: parsed.envelopes.slice() };
+   }
+   return { kind: "batch", message: message.slice(), envelopes: decodeDocumentBackboneEnvelopeBatchExact(parsed.envelopes) };
+ }
+@@ -178,7 +198,7 @@
+  * {@link parseDocumentBackboneMessage} admits it, or the retraction of history transitions the hub refused. */
+ export function parseInboundDocumentBackboneMessage(message: Uint8Array): Uint8Array {
+   if (!(message instanceof Uint8Array) || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) throw new Error("document backbone: hot byte limit");
+-  if (decodeBackboneMessage(message).kind === "retract") return message.slice();
++  if (borrowBackboneMessage(message).kind === "retract") return message.slice();
+   return parseDocumentBackboneTransportMessage(message).message;
+ }
+ //#endregion 🔀️BackboneMessage

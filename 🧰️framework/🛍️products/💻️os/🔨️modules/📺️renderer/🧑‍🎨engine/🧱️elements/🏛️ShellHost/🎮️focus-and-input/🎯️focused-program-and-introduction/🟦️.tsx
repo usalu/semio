@@ -100,7 +100,9 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const boardSessionFactory = useMemo(() => resolveAppSurfaceSessionFactory(surfaceSessionFactories ?? [], focusedProgram), [surfaceSessionFactories, focusedProgram?.pluginId, focusedProgram?.appId, focusedProgram?.instanceId]);
   const focusedApp = hostMode && activeSpawnedApp ? activeSpawnedApp : (session?.app ?? null);
   const focusedSpawnedId = focusedProgram?.spawnedId ?? null;
-  const focusedPanelBodyStores = useMemo(() => programEntriesV1(panelBodyStoreByKey, focusedSpawnedId, spawnedIds), [panelBodyStoreByKey, focusedSpawnedId, spawnedIds]);
+  /** 🪦️ A stopped program's retained panels would still offer its runs, so it has none until it is restarted. */
+  const focusedProgramStopped = focusedProgram !== null && shellState.pluginRuntime.pluginSupervisorById[focusedProgram.pluginId] === "crashed";
+  const focusedPanelBodyStores = useMemo(() => programEntriesV1(focusedProgramStopped ? {} : panelBodyStoreByKey, focusedSpawnedId, spawnedIds), [focusedProgramStopped, panelBodyStoreByKey, focusedSpawnedId, spawnedIds]);
   /** ⏯️ The focused program's ToolRun panel body — the task feed and the reveal follow THIS store, not every panel body. */
   const toolRunPanelStore = focusedPanelBodyStores[FRAMEWORK_PANEL_TAB_TOOL_RUN_ID] ?? null;
   const subscribeToolRunPanel = useCallback((listener: () => void) => toolRunPanelStore?.subscribeRevision(listener) ?? (() => undefined), [toolRunPanelStore]);

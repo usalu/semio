@@ -149,3 +149,47 @@ export function readVecBytes(bytes: Uint8Array, pos: [number]): number[][] {
   return result;
 }
 
+
+/** 🪡️ One canonical byte walk, run to measure its length, to fill a buffer of that length, or to compare with bytes already held. */
+export type ByteSink = Readonly<{ byte(value: number): void; bytes(value: Uint8Array): void; varint(value: number | bigint): void }>;
+
+function byteSink(byte: (value: number) => void, bytes: (value: Uint8Array) => void): ByteSink {
+  const varint = (value: number | bigint): void => {
+    if (typeof value === "number") {
+      let remaining = value;
+      for (; remaining > 0x7f; remaining = Math.floor(remaining / 128)) byte((remaining % 128) | 0x80);
+      byte(remaining);
+    } else {
+      let remaining = value;
+      for (; remaining > 0x7fn; remaining >>= 7n) byte(Number(remaining & 0x7fn) | 0x80);
+      byte(Number(remaining));
+    }
+  };
+  return { byte, bytes, varint };
+}
+
+/** 📏️ The bytes of `walk` in one buffer allocated at their exact length; `admit` refuses a length before anything is allocated. */
+export function encodeSized(walk: (sink: ByteSink) => void, admit: (length: number) => void = () => {}): Uint8Array {
+  let length = 0;
+  walk(byteSink(() => void (length += 1), (value) => void (length += value.length)));
+  admit(length);
+  const out = new Uint8Array(length);
+  let at = 0;
+  walk(byteSink((value) => void (out[at++] = value), (value) => {
+    out.set(value, at);
+    at += value.length;
+  }));
+  return out;
+}
+
+/** ⚖️ Whether `walk` writes exactly `held`, without building what it writes. */
+export function matchesEncoding(walk: (sink: ByteSink) => void, held: Uint8Array): boolean {
+  let at = 0;
+  let equal = true;
+  const byte = (value: number): void => void (equal &&= held[at++] === value);
+  walk(byteSink(byte, (value) => {
+    for (let index = 0; equal && index < value.length; index++) if (held[at + index] !== value[index]) equal = false;
+    at += value.length;
+  }));
+  return equal && at === held.length;
+}

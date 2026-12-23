@@ -1,0 +1,27 @@
+{
+  "columns": ["id", "kind", "params", "x", "y", "slotOwner", "slotName", "collapsed", "edges"],
+  "fixture": {
+    "schema": "sequence.sequence",
+    "steps": [
+      { "id": "step-1", "kind": "state.set", "params": { "name": "Zähler, \"a\"", "text": "line\none\ttab", "n": 3, "half": 0.5, "nested": { "list": [1, true, null] } }, "x": 0.0, "y": -12.5, "slot": null, "collapsed": false },
+      { "id": "step-2", "kind": "control.if", "params": {}, "x": 280.0, "y": 0.0, "slot": null, "collapsed": true },
+      { "id": "step-3", "kind": "log.print", "params": { "message": "=1+1" }, "x": 560.0, "y": 40.0, "slot": { "owner": "step-2", "name": "then" }, "collapsed": false }
+    ],
+    "edges": [{ "id": "edge-4", "from": "step-1", "to": "step-2" }]
+  },
+  "losses": [
+    { "id": "tab-in-kind", "formats": ["tsv"], "kind": "log\tprint", "danglingSource": false, "code": "sequence.exchange.separator" },
+    { "id": "edge-without-source", "formats": ["csv", "tsv", "xlsx"], "kind": "log.print", "danglingSource": true, "code": "sequence.exchange.edge-without-source" }
+  ],
+  "imports": [
+    { "id": "reordered-and-extra-columns", "rows": [["kind", "note", "id"], ["log.print", "hello", "a"], ["", "", "b"]], "steps": ["a", "b"], "kinds": ["log.print", "computation.import"], "codes": ["sequence.exchange.unknown-column", "sequence.exchange.missing-kind"] },
+    { "id": "edge-to-missing-step", "rows": [["id", "kind", "edges"], ["a", "log.print", "[{\"id\":\"edge-1\",\"to\":\"zz\"}]"]], "steps": ["a"], "kinds": ["log.print"], "codes": ["sequence.exchange.edge-without-target"] }
+  ],
+  "refused": [
+    { "name": "steps.csv", "text": "kind\nlog.print\n" },
+    { "name": "steps.csv", "text": "id,x\na,abc\n" },
+    { "name": "steps.csv", "text": "id\na\na\n" },
+    { "name": "steps.md", "text": "# no code block\n" },
+    { "name": "steps.pdf", "text": "%PDF" }
+  ]
+}

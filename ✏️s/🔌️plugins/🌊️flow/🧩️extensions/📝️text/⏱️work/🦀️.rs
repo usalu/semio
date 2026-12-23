@@ -1,4 +1,4 @@
-//! ⏱️ Execution of the text operators: every operator is one resumable future that runs to the end at cold boundaries and as a retained [`OperatorJob`] with progress and cancellation when its input is long.
+//! ⏱️ Execution of the text operators: every operator is one resumable future that runs to the end at cold boundaries and as a retained [`OperatorJob`] with progress and cancellation; none answers inside the planning turn.
 
 use flow_extension_sdk::authoring::{atom_of, read_boolean, read_integer, read_text};
 use neural_engine::retirement::RetainedDictionaryInput;
@@ -13,8 +13,6 @@ use std::task::{Context, Poll, Waker};
 
 /// 📏️ Units of work between two suspensions.
 const SLICE: usize = 4096;
-/// 🪶️ Heaviest work that still answers in the planning turn.
-const IMMEDIATE: usize = 4 * SLICE;
 /// 🧯️ Longest refusal text, the byte allowance a compute turn has to admit.
 const REFUSAL_BYTES: usize = 256;
 /// 📃️ Most items one list output holds.
@@ -27,7 +25,6 @@ pub type Outputs = Vec<(String, DslValue)>;
 
 /// 🧭️ What an operator computes once its inputs are read.
 pub struct Work {
-    weight: usize,
     future: Pin<Box<dyn Future<Output = Result<Outputs, EvalError>> + Send>>,
 }
 
@@ -35,7 +32,7 @@ impl Work {
     /// 🏁️ Wraps the computation; `weight` estimates its units of work.
     pub fn new(tick: &Tick, weight: usize, future: impl Future<Output = Result<Outputs, EvalError>> + Send + 'static) -> Result<Self, EvalError> {
         tick.0.total.store(weight, Relaxed);
-        Ok(Self { weight, future: Box::pin(future) })
+        Ok(Self { future: Box::pin(future) })
     }
 }
 
@@ -98,9 +95,6 @@ impl Operator for TextOperator {
             Ok(work) => work,
             Err(error) => return Err((error, input)),
         };
-        if work.weight <= IMMEDIATE {
-            return OperatorPlanAdmission::immediate(input, grant);
-        }
         let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: size_of::<TextJob>(), ..Default::default() };
         if !receipt.fits(grant) {
             return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "text plan allocation was not admitted").into(), input));

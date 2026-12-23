@@ -77,3 +77,7 @@ pub fn handle(payload: &SetPaintTool, _doc: &ArtifactView<'_, RasterSnapshot>, c
     }
     Ok(Emit::config(vec![RasterConfigMutation::SetPaintTools(tools)]))
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

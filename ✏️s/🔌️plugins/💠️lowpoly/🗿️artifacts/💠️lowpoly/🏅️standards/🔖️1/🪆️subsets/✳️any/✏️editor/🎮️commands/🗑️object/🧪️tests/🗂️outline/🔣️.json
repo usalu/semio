@@ -1,0 +1,14 @@
+{
+  "objects": ["a", "b", "c", "d"],
+  "steps": [
+    { "do": "group", "select": ["b", "c"], "outline": [{ "Group 1": ["b", "c"] }, "a", "d"] },
+    { "do": "group", "select": ["a", "b", "c"], "outline": [{ "Group 2": ["a", { "Group 1": ["b", "c"] }] }, "d"] },
+    { "do": "move", "item": "d", "target": "Group 2", "position": "inside", "outline": [{ "Group 2": ["a", { "Group 1": ["b", "c"] }, "d"] }] },
+    { "do": "move", "item": "d", "target": "b", "position": "before", "outline": [{ "Group 2": ["a", { "Group 1": ["d", "b", "c"] }] }] },
+    { "do": "move", "item": "b", "target": "c", "position": "after", "outline": [{ "Group 2": ["a", { "Group 1": ["d", "c", "b"] }] }] },
+    { "do": "ungroup", "group": "Group 1", "outline": [{ "Group 2": ["a", "d", "c", "b"] }] },
+    { "do": "delete", "select": ["c"], "outline": [{ "Group 2": ["a", "d", "b"] }] },
+    { "do": "duplicate", "item": "d", "as": "d copy", "outline": [{ "Group 2": ["a", "d", "d copy", "b"] }] },
+    { "do": "ungroup", "group": "Group 2", "outline": ["a", "b", "d", "d copy"] }
+  ]
+}

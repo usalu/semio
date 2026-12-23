@@ -129,6 +129,9 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "exportSnapshot" => FormsCommand::ExportSnapshot(decode(action, plain())?),
         "exportResponses" => FormsCommand::ExportResponses(decode(action, plain())?),
         "discardResponse" => FormsCommand::DiscardResponse(decode(action, plain())?),
+        "exportTable" => FormsCommand::ExportTable(decode(action, plain())?),
+        "importTableRequest" => FormsCommand::ImportTableRequest(decode(action, plain())?),
+        "importTableFile" => FormsCommand::ImportTableFile(decode(action, fold(args, &[("filename", "name"), ("contents", "payload")], &[]))?),
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the forms editor has no command for action '{action}'"))),
     })
 }

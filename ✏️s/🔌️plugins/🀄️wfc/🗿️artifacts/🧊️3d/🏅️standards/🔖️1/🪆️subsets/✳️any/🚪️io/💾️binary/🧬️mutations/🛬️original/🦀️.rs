@@ -69,7 +69,7 @@ impl DslField for WireMedia {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected WFC 3D media".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected WFC 3D media / WFC-3D-Medien erwartet".into()); };
         Option::<TileMedia3d>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
     }
 }
@@ -101,7 +101,7 @@ impl DslField for WireContent {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected WFC 3D document content".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected WFC 3D document content / WFC-3D-Dokumentinhalt erwartet".into()); };
         Option::<Wfc3dContent>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
     }
 }
@@ -138,8 +138,8 @@ pub enum WireOperation {
     ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
     ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     RestrictSlot { id: String, tile_ids: Option<Vec<String>> },
-    SetSlotPins { layout: String, pins: String },
-    SetSlotRestrictions { layout: String, tile_sets: String, slots: String },
+    SetSlotPins { slots: Option<Vec<String>>, tiles: Option<Vec<String>>, pins: String, layout: Option<String> },
+    SetSlotRestrictions { slots: Option<Vec<String>>, tiles: Option<Vec<String>>, tile_sets: String, restrictions: String, layout: Option<String> },
     ReplaceContent { content: WireContent },
 }
 
@@ -160,8 +160,8 @@ fn move_operation(operation: WireOperation) -> Wfc3dMutation {
         WireOperation::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
         WireOperation::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
         WireOperation::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
-        WireOperation::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
-        WireOperation::SetSlotRestrictions { layout, tile_sets, slots } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        WireOperation::SetSlotPins { slots, tiles, pins, layout } => Wfc3dMutation::SetSlotPins(SetSlotPins { slots: slots.unwrap_or_default(), tiles: tiles.unwrap_or_default(), pins, layout: layout.unwrap_or_default() }),
+        WireOperation::SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { slots: slots.unwrap_or_default(), tiles: tiles.unwrap_or_default(), tile_sets, restrictions, layout: layout.unwrap_or_default() }),
         WireOperation::ReplaceContent { content } => Wfc3dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
         WireOperation::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
         WireOperation::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
@@ -200,9 +200,9 @@ impl OriginalConvertedOperation for Wfc3dMutation {
         let capacity_bytes = match input {
             Some(WireOperation::SetSlotPositions { ids, xs, ys, zs }) if state.rows.capacity() == 0 => {
                 if ids.len() != xs.len() || ids.len() != ys.len() || ids.len() != zs.len() {
-                    return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "set-slot-positions carries one x, y and z per id"));
+                    return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "set-slot-positions carries one x, y and z per id / set-slot-positions braucht je Kennung ein x, y und z"));
                 }
-                ids.len().checked_mul(size_of::<Wfc3dSlotPosition>()).ok_or_else(|| ValueError::invariant("WFC 3D position row capacity overflow"))?
+                ids.len().checked_mul(size_of::<Wfc3dSlotPosition>()).ok_or_else(|| ValueError::invariant("WFC 3D position row capacity overflow / Kapazität der WFC-3D-Positionszeile überschritten"))?
             }
             _ => 0,
         };
@@ -229,7 +229,7 @@ impl OriginalConvertedOperation for Wfc3dMutation {
             Some(WireOperation::SetSlotPositions { ids, xs, ys, zs }) => {
                 if demand.capacity_bytes != 0 {
                     *effect.actual() = Some(0);
-                    state.rows.try_reserve_exact(ids.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "WFC 3D position row allocation refused"))?;
+                    state.rows.try_reserve_exact(ids.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "WFC 3D position row allocation refused / Speicher für die WFC-3D-Positionszeile verweigert"))?;
                     let capacity = state.rows.capacity() * size_of::<Wfc3dSlotPosition>();
                     *effect.actual() = Some(capacity);
                     progress.retained_capacity_bytes = capacity;
@@ -241,7 +241,7 @@ impl OriginalConvertedOperation for Wfc3dMutation {
                 }
             }
             Some(_) => *output = input.take().map(move_operation),
-            None => return Err(ValueError::invariant("WFC 3D original operation input is absent")),
+            None => return Err(ValueError::invariant("WFC 3D original operation input is absent / Eingabe der ursprünglichen WFC-3D-Operation fehlt")),
         }
         Ok(progress)
     }

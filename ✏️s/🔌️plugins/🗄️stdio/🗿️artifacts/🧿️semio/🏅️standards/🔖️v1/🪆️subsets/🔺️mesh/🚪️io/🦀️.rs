@@ -170,6 +170,7 @@ pub enum SemioMeshFormat {
     Gltf,
     Las,
     Dwg,
+    Dxf,
     Png,
 }
 

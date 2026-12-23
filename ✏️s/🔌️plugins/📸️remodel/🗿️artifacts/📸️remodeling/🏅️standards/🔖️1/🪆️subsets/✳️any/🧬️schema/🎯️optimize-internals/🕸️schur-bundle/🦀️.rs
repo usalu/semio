@@ -23,6 +23,19 @@ pub trait BipartiteResiduals {
     fn b_block_dim(&self) -> usize;
     fn residual_terms(&self) -> &[ResidualTerm];
     fn evaluate(&self, a_params: &[VecD], b_params: &[VecD], term: &ResidualTerm) -> (VecD, MatD, MatD);
+    /// 🔗️ [`Self::evaluate`] plus, for parameters many A blocks share (one lens calibrating several
+    /// cameras), a second A block the term couples and the Jacobian w.r.t. it. Its index is above `a_index`.
+    fn evaluate_coupled(&self, a_params: &[VecD], b_params: &[VecD], term: &ResidualTerm) -> (VecD, MatD, MatD, Option<(usize, MatD)>) {
+        let (r, ja, jb) = self.evaluate(a_params, b_params, term);
+        (r, ja, jb, None)
+    }
+    /// 🧭️ Applies a solver step to one A block, in the tangent space [`Self::evaluate`] differentiates in.
+    fn term_loss(&self, _term: &ResidualTerm, loss: &RobustLoss) -> RobustLoss {
+        *loss
+    }
+    fn retract_a(&self, _block: usize, a: &VecD, step: &VecD) -> VecD {
+        a.add(step)
+    }
 }
 
 /// 📦️ Outcome of [`schur_lm`]: refined A/B blocks, final cost, and the marginal covariance diagonal
@@ -80,126 +93,198 @@ fn add_weighted_jt_r(target: &mut VecD, j: &MatD, r: &VecD, w: f64) {
     }
 }
 
-/// 🧮️ One robustified pass over every residual term, accumulating the block-diagonal `Haa`/`Hbb`
-/// Hessian pieces, the sparse `Hab` cross blocks, the gradient pieces, and the total cost.
-#[allow(clippy::type_complexity, reason = "the block Hessian pieces are each a distinct accumulator with their own shape; bundling them into a struct would just rename the same five return values without reducing what the caller needs to unpack")]
-fn accumulate_bipartite(problem: &impl BipartiteResiduals, a_params: &[VecD], b_params: &[VecD], loss: &RobustLoss) -> (Vec<MatD>, Vec<MatD>, HashMap<(usize, usize), MatD>, Vec<VecD>, Vec<VecD>, f64) {
-    let ad = problem.a_block_dim();
-    let bd = problem.b_block_dim();
-    let num_a = problem.num_a_blocks();
-    let num_b = problem.num_b_blocks();
-    let mut haa: Vec<MatD> = (0..num_a).map(|_| MatD::zeros(ad, ad)).collect();
-    let mut hbb: Vec<MatD> = (0..num_b).map(|_| MatD::zeros(bd, bd)).collect();
-    let mut hab: HashMap<(usize, usize), MatD> = HashMap::new();
-    let mut ga: Vec<VecD> = (0..num_a).map(|_| VecD::zeros(ad)).collect();
-    let mut gb: Vec<VecD> = (0..num_b).map(|_| VecD::zeros(bd)).collect();
-    let mut cost = 0.0;
-    for term in problem.residual_terms() {
-        let (r, ja, jb) = problem.evaluate(a_params, b_params, term);
-        let r2 = r.dot(&r);
-        let w = loss.weight(r2);
-        cost += loss.rho(r2);
-        if let Some(ai) = term.a_index {
-            add_weighted_gram(&mut haa[ai], &ja, w);
-            add_weighted_jt_r(&mut ga[ai], &ja, &r, w);
-        }
-        if let Some(bi) = term.b_index {
-            add_weighted_gram(&mut hbb[bi], &jb, w);
-            add_weighted_jt_r(&mut gb[bi], &jb, &r, w);
-        }
-        if let (Some(ai), Some(bi)) = (term.a_index, term.b_index) {
-            let entry = hab.entry((ai, bi)).or_insert_with(|| MatD::zeros(ad, bd));
-            add_weighted_cross(entry, &ja, &jb, w);
-        }
-    }
-    (haa, hbb, hab, ga, gb, cost)
+/// ✖️ The `Hab` cross blocks of one B block, each with the A block it couples to, in first-seen order.
+type CrossRow = Vec<(usize, MatD)>;
+
+/// 🎰️ The cross block of `row` that couples A block `ai`, opened on first use.
+fn cross_slot(row: &mut CrossRow, ai: usize, ad: usize, bd: usize) -> &mut MatD {
+    let slot = row.iter().position(|(block, _)| *block == ai).unwrap_or_else(|| {
+        row.push((ai, MatD::zeros(ad, bd)));
+        row.len() - 1
+    });
+    &mut row[slot].1
 }
 
-/// 🧮️ One damped Schur-complement LM step: eliminates every B block analytically (each `Hbb` is small
-/// and block-diagonal, coupling only to the A blocks it touches), solves the dense reduced camera-only
-/// system, then back-substitutes for the B-block updates. Returns `None` if any linear solve fails.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "each argument is a distinct accumulator (per-block Hessian/gradient pieces plus the damping scalar) produced by accumulate_bipartite; bundling them into a struct would just rename this same data without reducing what the function needs"
-)]
-fn schur_step(ad: usize, num_a: usize, haa: &[MatD], hbb: &[MatD], hab: &HashMap<(usize, usize), MatD>, ga: &[VecD], gb: &[VecD], lambda: f64) -> Option<(Vec<VecD>, Vec<VecD>, MatD)> {
-    let num_b = hbb.len();
-    let total_a = num_a * ad;
-    let mut reduced_h = MatD::zeros(total_a, total_a);
-    let mut reduced_g = VecD::zeros(total_a);
-    for ai in 0..num_a {
-        for row in 0..ad {
-            for col in 0..ad {
-                let mut value = haa[ai].get(row, col);
-                if row == col {
-                    value += lambda * haa[ai].get(row, row).max(1e-12);
-                }
-                reduced_h.add_at(ai * ad + row, ai * ad + col, value);
-            }
-            reduced_g.add_at(ai * ad + row, -ga[ai].get(row));
-        }
-    }
-    let mut touching: Vec<Vec<usize>> = vec![Vec::new(); num_b];
-    for &(ai, bi) in hab.keys() {
-        touching[bi].push(ai);
-    }
-    for cameras in &mut touching {
-        cameras.sort_unstable();
-    }
-    let mut hbb_damped: Vec<MatD> = Vec::with_capacity(num_b);
-    for bi in 0..num_b {
-        let bd = hbb[bi].rows;
-        let mut damped = hbb[bi].clone();
-        for k in 0..bd {
-            let diag = hbb[bi].get(k, k).max(1e-12);
-            damped.add_at(k, k, lambda * diag);
-        }
-        let solved_gb = solve_normal_equations(&damped, &gb[bi])?;
-        for &ai in &touching[bi] {
-            let hab_ai = hab.get(&(ai, bi)).expect("ai gathered from this hab's own keys");
-            let contrib = hab_ai.mul_vec(&solved_gb);
+/// 📐️ The damped reduced camera system `(Hpp - Hpb Hbb⁻¹ Hbp) da = -(gp - Hpb Hbb⁻¹ gb)`, built one
+/// B block at a time and factorized one column at a time, so neither stage runs longer than its
+/// budget however many blocks the problem has. Only the lower triangle of `h` is filled.
+#[derive(semio_framework_value::RetireOwned)]
+struct ReducedSystem {
+    size: usize,
+    h: Vec<f64>,
+    g: Vec<f64>,
+    point_inverses: Vec<MatD>,
+    column: usize,
+}
+
+impl ReducedSystem {
+    fn new(ad: usize, haa: &[MatD], coupling: &[Option<(usize, MatD)>], ga: &[VecD], lambda: f64) -> Self {
+        let size = haa.len() * ad;
+        let mut h = vec![0.0; size * size];
+        let mut g = vec![0.0; size];
+        for (ai, block) in haa.iter().enumerate() {
             for row in 0..ad {
-                reduced_g.add_at(ai * ad + row, contrib.get(row));
+                for col in 0..=row {
+                    let damping = if row == col { lambda * block.get(row, row).max(1e-12) } else { 0.0 };
+                    h[(ai * ad + row) * size + ai * ad + col] = block.get(row, col) + damping;
+                }
+                g[ai * ad + row] = -ga[ai].get(row);
             }
         }
-        let mut m_by_a: Vec<(usize, MatD)> = Vec::with_capacity(touching[bi].len());
-        for &aj in &touching[bi] {
-            let hab_aj_t = hab.get(&(aj, bi)).expect("aj gathered from this hab's own keys").transpose();
-            let mut m = MatD::zeros(bd, ad);
-            for col in 0..ad {
-                let rhs: Vec<f64> = (0..bd).map(|r| hab_aj_t.get(r, col)).collect();
-                let solved = solve_normal_equations(&damped, &VecD::from_vec(rhs))?;
-                for r in 0..bd {
-                    m.set(r, col, solved.get(r));
+        for (ai, shared) in coupling.iter().enumerate() {
+            let Some((si, block)) = shared else { continue };
+            for row in 0..ad {
+                for col in 0..ad {
+                    h[(si * ad + row) * size + ai * ad + col] = block.get(col, row);
                 }
             }
-            m_by_a.push((aj, m));
         }
-        for &ai in &touching[bi] {
-            let hab_ai = hab.get(&(ai, bi)).expect("ai gathered from this hab's own keys");
-            for (aj, m) in &m_by_a {
-                let block = hab_ai.matmul(m);
+        Self { size, h, g, point_inverses: Vec::new(), column: 0 }
+    }
+
+    /// 🧹️ Eliminates up to `budget` further B blocks; `Some(true)` once all are, `None` when a damped
+    /// block is singular.
+    fn eliminate(&mut self, ad: usize, hbb: &[MatD], hab: &[CrossRow], gb: &[VecD], lambda: f64, budget: usize) -> Option<bool> {
+        let size = self.size;
+        let start = self.point_inverses.len();
+        let end = start.saturating_add(budget.max(1)).min(hbb.len());
+        for bi in start..end {
+            let bd = hbb[bi].rows;
+            let mut damped = hbb[bi].clone();
+            for k in 0..bd {
+                damped.add_at(k, k, lambda * hbb[bi].get(k, k).max(1e-12));
+            }
+            let mut inverse = MatD::zeros(bd, bd);
+            for col in 0..bd {
+                let mut unit = VecD::zeros(bd);
+                unit.set(col, 1.0);
+                let solved = solve_normal_equations(&damped, &unit)?;
+                for row in 0..bd {
+                    inverse.set(row, col, solved.get(row));
+                }
+            }
+            for (ai, hab_ai) in &hab[bi] {
+                let y = hab_ai.matmul(&inverse);
                 for row in 0..ad {
-                    for col in 0..ad {
-                        reduced_h.add_at(ai * ad + row, aj * ad + col, -block.get(row, col));
+                    let global_row = ai * ad + row;
+                    for k in 0..bd {
+                        self.g[global_row] += y.get(row, k) * gb[bi].get(k);
+                    }
+                    for (aj, hab_aj) in &hab[bi] {
+                        if aj > ai {
+                            continue;
+                        }
+                        let width = if aj == ai { row + 1 } else { ad };
+                        for col in 0..width {
+                            let mut value = 0.0;
+                            for k in 0..bd {
+                                value += y.get(row, k) * hab_aj.get(col, k);
+                            }
+                            self.h[global_row * size + aj * ad + col] -= value;
+                        }
                     }
                 }
             }
+            self.point_inverses.push(inverse);
         }
-        hbb_damped.push(damped);
+        Some(end == hbb.len())
     }
-    let dx_full = solve_normal_equations(&reduced_h, &reduced_g)?;
-    let da: Vec<VecD> = (0..num_a).map(|ai| VecD::from_vec((0..ad).map(|row| dx_full.get(ai * ad + row)).collect())).collect();
-    let mut db: Vec<VecD> = Vec::with_capacity(num_b);
-    for bi in 0..num_b {
-        let mut rhs = gb[bi].scale(-1.0);
-        for &ai in &touching[bi] {
-            let hab_ai_t = hab.get(&(ai, bi)).expect("ai gathered from this hab's own keys").transpose();
-            rhs = rhs.sub(&hab_ai_t.mul_vec(&da[ai]));
+
+    /// 🔺️ In-place Cholesky of the lower triangle, whole columns until `budget` multiply-adds are
+    /// spent; `Some(true)` once factorized, `None` when the system is not positive definite.
+    fn factorize(&mut self, budget: usize) -> Option<bool> {
+        let size = self.size;
+        let mut spent = 0usize;
+        while self.column < size && spent < budget {
+            let col = self.column;
+            let (head, tail) = self.h.split_at_mut((col + 1) * size);
+            let pivot_row = &mut head[col * size..];
+            let squared = pivot_row[col] - pivot_row[..col].iter().map(|value| value * value).sum::<f64>();
+            if squared.is_nan() || squared <= 0.0 {
+                return None;
+            }
+            let pivot = squared.sqrt();
+            pivot_row[col] = pivot;
+            for row in tail.chunks_exact_mut(size) {
+                let dot: f64 = row[..col].iter().zip(&pivot_row[..col]).map(|(a, b)| a * b).sum();
+                row[col] = (row[col] - dot) / pivot;
+            }
+            spent += (size - col) * (col + 1);
+            self.column += 1;
         }
-        db.push(solve_normal_equations(&hbb_damped[bi], &rhs)?);
+        Some(self.column == size)
     }
-    Some((da, db, reduced_h))
+
+    /// 🔙️ Solves the factorized system for the A steps and back-substitutes the B steps.
+    fn solve(&self, ad: usize, hab: &[CrossRow], gb: &[VecD]) -> (Vec<VecD>, Vec<VecD>) {
+        let size = self.size;
+        let mut x = self.g.clone();
+        for row in 0..size {
+            let dot: f64 = self.h[row * size..row * size + row].iter().zip(&x[..row]).map(|(a, b)| a * b).sum();
+            x[row] = (x[row] - dot) / self.h[row * size + row];
+        }
+        for row in (0..size).rev() {
+            x[row] /= self.h[row * size + row];
+            let value = x[row];
+            for (col, above) in x[..row].iter_mut().enumerate() {
+                *above -= self.h[row * size + col] * value;
+            }
+        }
+        let da: Vec<VecD> = x.chunks_exact(ad.max(1)).map(|block| VecD::from_vec(block.to_vec())).collect();
+        let db = self
+            .point_inverses
+            .iter()
+            .enumerate()
+            .map(|(bi, inverse)| {
+                let mut rhs = gb[bi].scale(-1.0);
+                for (ai, block) in &hab[bi] {
+                    for k in 0..rhs.len() {
+                        let mut value = 0.0;
+                        for row in 0..ad {
+                            value += block.get(row, k) * da[*ai].get(row);
+                        }
+                        rhs.add_at(k, -value);
+                    }
+                }
+                inverse.mul_vec(&rhs)
+            })
+            .collect();
+        (da, db)
+    }
+
+    /// 🪞️ The unfactorized system as a full symmetric matrix.
+    fn symmetric(&self) -> MatD {
+        let mut full = MatD::zeros(self.size, self.size);
+        for row in 0..self.size {
+            for col in 0..=row {
+                full.set(row, col, self.h[row * self.size + col]);
+                full.set(col, row, self.h[row * self.size + col]);
+            }
+        }
+        full
+    }
+}
+
+/// 🧮️ The A steps, the B steps and the reduced camera system of one damped step.
+type SchurStep = (Vec<VecD>, Vec<VecD>, MatD);
+
+/// 🧮️ One damped Schur-complement LM step in one go: eliminates every B block analytically, solves
+/// the dense reduced camera-only system, then back-substitutes for the B-block updates. Returns `None`
+/// if any linear solve fails.
+fn schur_step(ad: usize, accumulator: &BipartiteAccumulator, lambda: f64) -> Option<SchurStep> {
+    let mut system = ReducedSystem::new(ad, &accumulator.haa, &accumulator.coupling, &accumulator.ga, lambda);
+    system.eliminate(ad, &accumulator.hbb, &accumulator.hab, &accumulator.gb, lambda, usize::MAX)?;
+    let reduced = system.symmetric();
+    system.factorize(usize::MAX)?;
+    let (da, db) = system.solve(ad, &accumulator.hab, &accumulator.gb);
+    Some((da, db, reduced))
+}
+
+/// 🔮️ The cost decrease the damped quadratic model predicts for a step.
+fn predicted_reduction(accumulator: &BipartiteAccumulator, da: &[VecD], db: &[VecD], lambda: f64) -> f64 {
+    let a: f64 = accumulator.haa.iter().zip(da).zip(&accumulator.ga).map(|((h, d), g)| quadratic_gain(h, g, d, lambda)).sum();
+    let b: f64 = accumulator.hbb.iter().zip(db).zip(&accumulator.gb).map(|((h, d), g)| quadratic_gain(h, g, d, lambda)).sum();
+    0.5 * (a + b)
 }
 
 /// 🧮️ Marginal covariance diagonal blocks: inverts the dense reduced system once (column-by-column
@@ -207,10 +292,11 @@ fn schur_step(ad: usize, num_a: usize, haa: &[MatD], hbb: &[MatD], hab: &HashMap
 fn covariance_diagonals(h: &MatD, ad: usize, num_a: usize) -> Vec<MatD> {
     let total = h.rows;
     let mut inv = MatD::zeros(total, total);
+    let factor = cholesky(h).ok();
     for col in 0..total {
         let mut e = VecD::zeros(total);
         e.set(col, 1.0);
-        if let Some(x) = solve_normal_equations(h, &e) {
+        if let Some(x) = factor.as_ref().map(|l| cholesky_solve(l, &e)).or_else(|| h.lu_solve(&e)) {
             for row in 0..total {
                 inv.set(row, col, x.get(row));
             }
@@ -238,16 +324,20 @@ pub fn schur_lm(problem: &impl BipartiteResiduals, a0: Vec<VecD>, b0: Vec<VecD>,
     let num_a = a0.len();
     let mut a_params = a0;
     let mut b_params = b0;
-    let (mut haa, mut hbb, mut hab, mut ga, mut gb, mut cost) = accumulate_bipartite(problem, &a_params, &b_params, &cfg.loss);
+    let accumulate = |a: &[VecD], b: &[VecD]| {
+        let mut accumulator = BipartiteAccumulator::new(problem);
+        accumulator.advance(problem, a, b, &cfg.loss, usize::MAX);
+        accumulator
+    };
+    let mut base = accumulate(&a_params, &b_params);
     let mut lambda = cfg.initial_lambda;
     let mut nu = 2.0_f64;
     let mut iterations = 0usize;
-    let grad_inf = |ga: &[VecD], gb: &[VecD]| -> f64 { ga.iter().map(VecD::norm_inf).fold(0.0_f64, f64::max).max(gb.iter().map(VecD::norm_inf).fold(0.0_f64, f64::max)) };
-    let mut converged = grad_inf(&ga, &gb) <= cfg.tol_grad;
+    let mut converged = base.gradient_infinity_norm() <= cfg.tol_grad;
     let mut last_reduced_h: Option<MatD> = None;
     while !converged && iterations < cfg.max_iters {
         iterations += 1;
-        let Some((da, db, reduced_h)) = schur_step(ad, num_a, &haa, &hbb, &hab, &ga, &gb, lambda) else {
+        let Some((da, db, reduced_h)) = schur_step(ad, &base, lambda) else {
             lambda *= nu;
             nu *= 2.0;
             if lambda > 1e15 {
@@ -261,35 +351,31 @@ pub fn schur_lm(problem: &impl BipartiteResiduals, a0: Vec<VecD>, b0: Vec<VecD>,
             last_reduced_h = Some(reduced_h);
             break;
         }
-        let a_new: Vec<VecD> = a_params.iter().zip(da.iter()).map(|(a, d)| a.add(d)).collect();
+        let a_new: Vec<VecD> = a_params.iter().zip(da.iter()).enumerate().map(|(block, (a, d))| problem.retract_a(block, a, d)).collect();
         let b_new: Vec<VecD> = b_params.iter().zip(db.iter()).map(|(b, d)| b.add(d)).collect();
-        let (haa_new, hbb_new, hab_new, ga_new, gb_new, cost_new) = accumulate_bipartite(problem, &a_new, &b_new, &cfg.loss);
-        let predicted = 0.5 * (haa.iter().zip(da.iter()).zip(ga.iter()).map(|((h, d), g)| quadratic_gain(h, g, d, lambda)).sum::<f64>() + hbb.iter().zip(db.iter()).zip(gb.iter()).map(|((h, d), g)| quadratic_gain(h, g, d, lambda)).sum::<f64>());
-        let actual = cost - cost_new;
+        let candidate = accumulate(&a_new, &b_new);
+        let predicted = predicted_reduction(&base, &da, &db, lambda);
+        let actual = base.cost - candidate.cost;
         let rho = if predicted.abs() < 1e-300 { 0.0 } else { actual / predicted };
+        let negligible = cfg.tol_cost * base.cost;
         if rho > 0.0 {
+            converged = actual <= negligible;
             a_params = a_new;
             b_params = b_new;
-            haa = haa_new;
-            hbb = hbb_new;
-            hab = hab_new;
-            ga = ga_new;
-            gb = gb_new;
-            cost = cost_new;
+            base = candidate;
             lambda *= (1.0 - (2.0 * rho - 1.0).powi(3)).max(1.0 / 3.0);
             nu = 2.0;
             last_reduced_h = Some(reduced_h);
-            if grad_inf(&ga, &gb) <= cfg.tol_grad {
-                converged = true;
-            }
+            converged |= base.gradient_infinity_norm() <= cfg.tol_grad;
         } else {
+            converged = predicted <= negligible;
             lambda *= nu;
             nu *= 2.0;
         }
     }
-    let final_reduced_h = last_reduced_h.or_else(|| schur_step(ad, num_a, &haa, &hbb, &hab, &ga, &gb, 0.0).map(|(_, _, h)| h));
+    let final_reduced_h = last_reduced_h.or_else(|| schur_step(ad, &base, 0.0).map(|(_, _, h)| h));
     let covariances = final_reduced_h.map_or_else(Vec::new, |h| covariance_diagonals(&h, ad, num_a));
-    SchurResult { a_params, b_params, cost, iterations, converged, a_block_covariance_diagonals: covariances, lambda }
+    SchurResult { a_params, b_params, cost: base.cost, iterations, converged, a_block_covariance_diagonals: covariances, lambda }
 }
 
 /// 📊️ The marginal covariance diagonal blocks computed during `result`'s final accepted iteration.
@@ -304,10 +390,14 @@ pub fn camera_covariances(result: &SchurResult) -> &[MatD] {
 pub struct BipartiteAccumulator {
     haa: Vec<MatD>,
     hbb: Vec<MatD>,
-    hab: HashMap<(usize, usize), MatD>,
+    hab: Vec<CrossRow>,
+    /// 🔗️ Per A block, the shared block it couples to and their cross block.
+    coupling: Vec<Option<(usize, MatD)>>,
     ga: Vec<VecD>,
     gb: Vec<VecD>,
     pub(super) cost: f64,
+    weighted_squares: f64,
+    weights: f64,
     cursor: usize,
 }
 
@@ -317,10 +407,13 @@ impl BipartiteAccumulator {
         Self {
             haa: (0..problem.num_a_blocks()).map(|_| MatD::zeros(ad, ad)).collect(),
             hbb: (0..problem.num_b_blocks()).map(|_| MatD::zeros(bd, bd)).collect(),
-            hab: HashMap::new(),
+            hab: (0..problem.num_b_blocks()).map(|_| Vec::new()).collect(),
+            coupling: (0..problem.num_a_blocks()).map(|_| None).collect(),
             ga: (0..problem.num_a_blocks()).map(|_| VecD::zeros(ad)).collect(),
             gb: (0..problem.num_b_blocks()).map(|_| VecD::zeros(bd)).collect(),
             cost: 0.0,
+            weighted_squares: 0.0,
+            weights: 0.0,
             cursor: 0,
         }
     }
@@ -331,10 +424,15 @@ impl BipartiteAccumulator {
         let terms = problem.residual_terms();
         let end = self.cursor.saturating_add(term_budget.max(1)).min(terms.len());
         for term in &terms[self.cursor..end] {
-            let (r, ja, jb) = problem.evaluate(a_params, b_params, term);
+            let (r, ja, jb, shared) = problem.evaluate_coupled(a_params, b_params, term);
             let r2 = r.dot(&r);
+            let loss = problem.term_loss(term, loss);
             let w = loss.weight(r2);
             self.cost += loss.rho(r2);
+            if term.b_index.is_some() {
+                self.weighted_squares += w * r2;
+                self.weights += w;
+            }
             if let Some(ai) = term.a_index {
                 add_weighted_gram(&mut self.haa[ai], &ja, w);
                 add_weighted_jt_r(&mut self.ga[ai], &ja, &r, w);
@@ -344,8 +442,17 @@ impl BipartiteAccumulator {
                 add_weighted_jt_r(&mut self.gb[bi], &jb, &r, w);
             }
             if let (Some(ai), Some(bi)) = (term.a_index, term.b_index) {
-                let entry = self.hab.entry((ai, bi)).or_insert_with(|| MatD::zeros(ad, bd));
-                add_weighted_cross(entry, &ja, &jb, w);
+                add_weighted_cross(cross_slot(&mut self.hab[bi], ai, ad, bd), &ja, &jb, w);
+            }
+            if let Some((si, js)) = shared {
+                add_weighted_gram(&mut self.haa[si], &js, w);
+                add_weighted_jt_r(&mut self.ga[si], &js, &r, w);
+                if let Some(ai) = term.a_index {
+                    add_weighted_cross(&mut self.coupling[ai].get_or_insert_with(|| (si, MatD::zeros(ad, ad))).1, &ja, &js, w);
+                }
+                if let Some(bi) = term.b_index {
+                    add_weighted_cross(cross_slot(&mut self.hab[bi], si, ad, bd), &js, &jb, w);
+                }
             }
         }
         self.cursor = end;
@@ -361,20 +468,35 @@ impl BipartiteAccumulator {
 enum SchurLmPhase {
     /// 🧺️ Accumulating the normal equations at the current parameters.
     Base,
-    /// ➗️ One damped Schur step at the current damping.
-    Solve,
+    /// 🧹️ Eliminating the B blocks of one damped step.
+    Eliminate,
+    /// 🔺️ Factorizing the reduced camera system, then taking the step.
+    Factorize,
     /// 🗳️ Accumulating the normal equations at the candidate parameters, to accept or reject the step.
     Candidate,
     Done,
 }
 
-/// 🎯️ [`schur_lm`] spread over worker steps: the same Nielsen-damped Gauss–Newton iterations, with
-/// the two full passes over the residual terms that each iteration needs (the normal equations at
-/// the current and at the candidate parameters) accumulated `term_budget` terms per call and the
-/// reduced camera solve as its own call. An accepted candidate's accumulation becomes the next
-/// iteration's base, so an accepted iteration costs one pass over the terms, a rejected one the
-/// candidate pass only. A 36-camera / 1 800-point bundle whose single iteration ran 5 s in one
-/// unit of a debug build now spends ~90 units of a few milliseconds.
+/// 🧹️ Residual terms of budget that buy the elimination of one B block.
+const TERMS_PER_ELIMINATED_BLOCK: usize = 8;
+
+/// 🔺️ Factorization multiply-adds one residual term of budget buys.
+const FLOPS_PER_TERM: usize = 1_024;
+
+/// 🗳️ A step awaiting its verdict: the retracted parameters and the raw steps.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct SchurCandidate {
+    a_params: Vec<VecD>,
+    b_params: Vec<VecD>,
+    da: Vec<VecD>,
+    db: Vec<VecD>,
+    accumulator: BipartiteAccumulator,
+}
+
+/// 🎯️ [`schur_lm`] spread over worker steps: the same Nielsen-damped Gauss–Newton iterations, each
+/// pass over the residual terms (`term_budget` terms per call), elimination of the B blocks and
+/// factorization of the reduced system cut into bounded units. An accepted candidate's accumulation
+/// becomes the next iteration's base, so an iteration costs one pass over the terms.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct SchurLmPreparation {
     pub a_params: Vec<VecD>,
@@ -385,12 +507,13 @@ pub struct SchurLmPreparation {
     pub(super) converged: bool,
     phase: SchurLmPhase,
     base: BipartiteAccumulator,
-    pub(super) candidate: Option<(Vec<VecD>, Vec<VecD>, Vec<VecD>, Vec<VecD>, BipartiteAccumulator)>,
+    system: Option<ReducedSystem>,
+    pub(super) candidate: Option<SchurCandidate>,
 }
 
 impl SchurLmPreparation {
     pub fn new(problem: &impl BipartiteResiduals, a0: Vec<VecD>, b0: Vec<VecD>, cfg: &LmConfig) -> Self {
-        Self { a_params: a0, b_params: b0, lambda: cfg.initial_lambda, nu: 2.0, iterations: 0, converged: false, phase: SchurLmPhase::Base, base: BipartiteAccumulator::new(problem), candidate: None }
+        Self { a_params: a0, b_params: b0, lambda: cfg.initial_lambda, nu: 2.0, iterations: 0, converged: false, phase: SchurLmPhase::Base, base: BipartiteAccumulator::new(problem), system: None, candidate: None }
     }
 
     /// 🎚️ The damping the schedule stands at.
@@ -406,72 +529,110 @@ impl SchurLmPreparation {
         self.iterations
     }
 
+    /// 📉️ Robust cost at the accepted parameters.
+    pub fn cost(&self) -> f64 {
+        self.base.cost
+    }
+
+    /// 📏️ Root-mean-square residual of the data terms at the accepted parameters, each weighted by the robust loss.
+    pub fn weighted_rms(&self) -> f64 {
+        (self.base.weighted_squares / self.base.weights.max(f64::MIN_POSITIVE)).sqrt()
+    }
+
+    fn finish(&mut self, converged: bool) {
+        self.converged = converged;
+        self.system = None;
+        self.phase = SchurLmPhase::Done;
+    }
+
+    fn reject(&mut self, cfg: &LmConfig) {
+        self.system = None;
+        self.lambda *= self.nu;
+        self.nu *= 2.0;
+        if self.lambda > 1e15 || self.iterations >= cfg.max_iters {
+            self.phase = SchurLmPhase::Done;
+        } else {
+            self.phase = SchurLmPhase::Eliminate;
+        }
+    }
+
     /// ⏳️ One bounded unit; `true` once the adjustment is done (converged, out of iterations, or the
     /// damping exhausted).
     pub fn advance(&mut self, problem: &impl BipartiteResiduals, cfg: &LmConfig, term_budget: usize) -> bool {
         let ad = problem.a_block_dim();
-        let num_a = self.a_params.len();
         match self.phase {
             SchurLmPhase::Base => {
                 if self.base.advance(problem, &self.a_params, &self.b_params, &cfg.loss, term_budget) {
                     if self.base.gradient_infinity_norm() <= cfg.tol_grad {
-                        self.converged = true;
-                        self.phase = SchurLmPhase::Done;
+                        self.finish(true);
                     } else {
-                        self.phase = SchurLmPhase::Solve;
+                        self.phase = SchurLmPhase::Eliminate;
                     }
                 }
             }
-            SchurLmPhase::Solve => {
-                if self.iterations >= cfg.max_iters {
-                    self.phase = SchurLmPhase::Done;
-                    return true;
-                }
-                self.iterations += 1;
-                let Some((da, db, _)) = schur_step(ad, num_a, &self.base.haa, &self.base.hbb, &self.base.hab, &self.base.ga, &self.base.gb, self.lambda) else {
-                    self.lambda *= self.nu;
-                    self.nu *= 2.0;
-                    if self.lambda > 1e15 {
-                        self.phase = SchurLmPhase::Done;
-                    }
-                    return self.phase == SchurLmPhase::Done;
-                };
-                let dx_norm = (da.iter().map(|v| v.dot(v)).sum::<f64>() + db.iter().map(|v| v.dot(v)).sum::<f64>()).sqrt();
-                if dx_norm <= cfg.tol_dx {
-                    self.converged = true;
-                    self.phase = SchurLmPhase::Done;
-                    return true;
-                }
-                let a_new: Vec<VecD> = self.a_params.iter().zip(da.iter()).map(|(a, d)| a.add(d)).collect();
-                let b_new: Vec<VecD> = self.b_params.iter().zip(db.iter()).map(|(b, d)| b.add(d)).collect();
-                self.candidate = Some((a_new, b_new, da, db, BipartiteAccumulator::new(problem)));
-                self.phase = SchurLmPhase::Candidate;
-            }
-            SchurLmPhase::Candidate => {
-                let (a_new, b_new, _, _, accumulator) = self.candidate.as_mut().expect("a candidate step");
-                if !accumulator.advance(problem, a_new, b_new, &cfg.loss, term_budget) {
-                    return false;
-                }
-                let (a_new, b_new, da, db, accumulator) = self.candidate.take().expect("a candidate step");
-                let predicted = 0.5 * (self.base.haa.iter().zip(da.iter()).zip(self.base.ga.iter()).map(|((h, d), g)| quadratic_gain(h, g, d, self.lambda)).sum::<f64>() + self.base.hbb.iter().zip(db.iter()).zip(self.base.gb.iter()).map(|((h, d), g)| quadratic_gain(h, g, d, self.lambda)).sum::<f64>());
-                let actual = self.base.cost - accumulator.cost;
-                let rho = if predicted.abs() < 1e-300 { 0.0 } else { actual / predicted };
-                if rho > 0.0 {
-                    self.a_params = a_new;
-                    self.b_params = b_new;
-                    self.base = accumulator;
-                    self.lambda *= (1.0 - (2.0 * rho - 1.0).powi(3)).max(1.0 / 3.0);
-                    self.nu = 2.0;
-                    if self.base.gradient_infinity_norm() <= cfg.tol_grad {
-                        self.converged = true;
+            SchurLmPhase::Eliminate => {
+                if self.system.is_none() {
+                    if self.iterations >= cfg.max_iters {
                         self.phase = SchurLmPhase::Done;
                         return true;
                     }
-                } else {
-                    self.lambda *= self.nu;
-                    self.nu *= 2.0;
+                    self.iterations += 1;
                 }
-                self.phase = if self.iterations >= cfg.max_iters { SchurLmPhase::Done } else { SchurLmPhase::Solve };
+                let system = self.system.get_or_insert_with(|| ReducedSystem::new(ad, &self.base.haa, &self.base.coupling, &self.base.ga, self.lambda));
+                match system.eliminate(ad, &self.base.hbb, &self.base.hab, &self.base.gb, self.lambda, term_budget / TERMS_PER_ELIMINATED_BLOCK) {
+                    Some(true) => self.phase = SchurLmPhase::Factorize,
+                    Some(false) => {}
+                    None => self.reject(cfg),
+                }
+            }
+            SchurLmPhase::Factorize => {
+                let system = self.system.as_mut().expect("a reduced system");
+                match system.factorize(term_budget.saturating_mul(FLOPS_PER_TERM)) {
+                    Some(true) => {}
+                    Some(false) => return false,
+                    None => {
+                        self.reject(cfg);
+                        return self.phase == SchurLmPhase::Done;
+                    }
+                }
+                let (da, db) = system.solve(ad, &self.base.hab, &self.base.gb);
+                self.system = None;
+                let dx_norm = (da.iter().map(|v| v.dot(v)).sum::<f64>() + db.iter().map(|v| v.dot(v)).sum::<f64>()).sqrt();
+                if dx_norm <= cfg.tol_dx {
+                    self.finish(true);
+                    return true;
+                }
+                let a_params = self.a_params.iter().zip(da.iter()).enumerate().map(|(block, (a, d))| problem.retract_a(block, a, d)).collect();
+                let b_params = self.b_params.iter().zip(db.iter()).map(|(b, d)| b.add(d)).collect();
+                self.candidate = Some(SchurCandidate { a_params, b_params, da, db, accumulator: BipartiteAccumulator::new(problem) });
+                self.phase = SchurLmPhase::Candidate;
+            }
+            SchurLmPhase::Candidate => {
+                let candidate = self.candidate.as_mut().expect("a candidate step");
+                if !candidate.accumulator.advance(problem, &candidate.a_params, &candidate.b_params, &cfg.loss, term_budget) {
+                    return false;
+                }
+                let candidate = self.candidate.take().expect("a candidate step");
+                let predicted = predicted_reduction(&self.base, &candidate.da, &candidate.db, self.lambda);
+                let actual = self.base.cost - candidate.accumulator.cost;
+                let rho = if predicted.abs() < 1e-300 { 0.0 } else { actual / predicted };
+                let negligible = cfg.tol_cost * self.base.cost;
+                if rho > 0.0 {
+                    self.a_params = candidate.a_params;
+                    self.b_params = candidate.b_params;
+                    self.base = candidate.accumulator;
+                    self.lambda *= (1.0 - (2.0 * rho - 1.0).powi(3)).max(1.0 / 3.0);
+                    self.nu = 2.0;
+                    if actual <= negligible || self.base.gradient_infinity_norm() <= cfg.tol_grad {
+                        self.finish(true);
+                        return true;
+                    }
+                    self.phase = if self.iterations >= cfg.max_iters { SchurLmPhase::Done } else { SchurLmPhase::Eliminate };
+                } else if predicted <= negligible {
+                    self.finish(true);
+                } else {
+                    self.reject(cfg);
+                }
             }
             SchurLmPhase::Done => {}
         }

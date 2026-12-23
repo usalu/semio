@@ -170,7 +170,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
         let parent_document_id = self.stores.store.envelope().id.clone();
         let (_, snapshot, config, history) = self.history.cache.as_ref().expect("cache refreshed above");
-        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id);
+        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
         let cfg = ConfigView { snapshot: config.as_ref(), window: None };
         let view = semio_framework::ViewModel::new(locale, Terminology::Native);
         for body_key in self.tools.registry.panel_bodies() {

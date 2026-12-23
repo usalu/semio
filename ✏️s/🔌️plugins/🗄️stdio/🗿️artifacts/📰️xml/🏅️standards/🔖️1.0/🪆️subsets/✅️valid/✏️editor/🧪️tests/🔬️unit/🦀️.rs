@@ -170,3 +170,9 @@ async fn details_edits_resolve_to_the_subset_closed_kind() {
     assert!(matches!(renamed.artifact_mutations.as_slice(), [XmlValidMutation::RenameDocumentElement(_)]));
     assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<XmlValidEditor>>(create_xml_valid_editor).await;
+}

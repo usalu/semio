@@ -67,6 +67,15 @@ pub fn receive_effect<E:semio_framework_value_native_owned::native_decoding::Nat
  match done{Some(NativeReceivingEffectPoll::Complete(turn))=>{semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:turn.result.map_err(receiving_fault),work:turn.work})?;Ok(())},Some(_)=>Err(invalid("synchronous native receiving stayed pending").into()),None=>Ok(())}
 }
 
+/// 🔁️ Repeats one-step original work inside one turn while it moves fuel or retained progress and the slice allows it.
+pub fn while_moving(cx:&mut StepContext<'_>,mut step:impl FnMut(&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{
+ loop{
+  let before=(cx.fuel_remaining(),cx.retained_progress());
+  if step(cx)?{return Ok(true)}
+  if cx.should_yield()||before==(cx.fuel_remaining(),cx.retained_progress()){return Ok(false)}
+ }
+}
+
 /// 🧳️ Every row is the same owned wire source received from the original job page.
 pub struct OriginalToolRunOperations<P,M:Send+Sync+'static>{
  rows:Vec<Source>,
@@ -105,14 +114,18 @@ impl<P,M> OriginalToolRunOperations<P,M> where P: semio_os_kernel::StoreState,M:
  /// 🔢️ Cardinality follows the retained encoded rows, independently of decoding progress.
  pub fn len(&self)->usize{self.rows.len()}
  /// 🔁️ Reuses the installed native Store producer and atomically exposes only the complete overlay.
- pub fn refold(&mut self,store:&ArtifactStore<P,M>,overlay:&mut Arc<P>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if !self.fold(store,cx)?{return Ok(false)}self.overlay.publish(store,overlay,cx)}
+ pub fn refold(&mut self,store:&ArtifactStore<P,M>,overlay:&mut Arc<P>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{while_moving(cx,|cx|self.refold_step(store,overlay,cx))}
+ fn refold_step(&mut self,store:&ArtifactStore<P,M>,overlay:&mut Arc<P>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if !self.fold(store,cx)?{return Ok(false)}self.overlay.publish(store,overlay,cx)}
  /// 🧷️ The fixture inspects the original retained byte address without minting another source.
  #[cfg(feature="artifact-app-testing")]
  pub fn original_wire(&self,rank:usize)->Option<&[u8]>{self.rows.get(rank).map(|row|row.borrow().get().as_slice())}
+ /// 📦️ Encoded bytes of the retained wire rows.
+ pub fn wire_bytes(&self)->u64{self.rows.iter().filter_map(|row|row.try_borrow().ok()).map(|row|row.get().len() as u64).sum()}
  /// 🔄️ A moved Store frontier restarts only after the current original producer has closed.
  pub fn rebase(&mut self){self.resetting=true;self.overlay.dirty=true;}
  /// 📤️ Finalization receives each retained original wire row once into the publication's owned mutation vector.
- pub fn prepare_finalization(&mut self,store:&ArtifactStore<P,M>,output:&mut Vec<M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+ pub fn prepare_finalization(&mut self,store:&ArtifactStore<P,M>,output:&mut Vec<M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{while_moving(cx,|cx|self.prepare_finalization_step(store,output,cx))}
+ fn prepare_finalization_step(&mut self,store:&ArtifactStore<P,M>,output:&mut Vec<M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if !self.finalizing{if !self.close_active(store,cx)?{return Ok(false)}let d=header::<(bool,usize,u8)>();paid(cx,d,|_|{self.finalizing=true;self.index=output.len();self.phase=0;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;return Ok(false)}
   if self.phase==4{if self.close_active(store,cx)?{self.phase=0;self.index=output.len();}return Ok(false)}
   if output.len()==self.rows.len(){return Ok(true)}
@@ -137,7 +150,7 @@ impl<P,M> OriginalToolRunOperations<P,M> where P: semio_os_kernel::StoreState,M:
       })?;
       return Ok(false)
   }let birth=Source::owned_constructor_demand::<()>();let copied=Source::constructor_copy_bytes()+2*size_of::<Vec<u8>>();let d=RetirementDemand{copy_bytes:copied,capacity_bytes:birth.capacity_bytes,depth:birth.depth,..Default::default()};paid_effect(cx,d,|_|{let original=std::mem::take(&mut tick.append_ops[self.incoming]);self.row_admission=Some(RetainedCloneSource::<Vec<u8>,Vec<u8>>::admission_owned(original,()));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),..Default::default()})})?;return Ok(false)}self.ingest=2;}
-  if self.ingest==2{if !self.refold(store,overlay,cx)?{return Ok(false)}self.ingest=0;self.incoming=0;return Ok(true)}Ok(false)
+  if self.ingest==2{if !self.refold_step(store,overlay,cx)?{return Ok(false)}self.ingest=0;self.incoming=0;return Ok(true)}Ok(false)
  }
  fn fold(&mut self,store:&ArtifactStore<P,M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if self.resetting{self.reset(store,cx)?;return Ok(false)}

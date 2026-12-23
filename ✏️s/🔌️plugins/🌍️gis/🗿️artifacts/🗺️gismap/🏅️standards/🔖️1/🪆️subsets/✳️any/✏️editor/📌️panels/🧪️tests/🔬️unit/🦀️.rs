@@ -222,18 +222,18 @@ async fn the_inspector_detail_section_follows_the_features_selection() {
     };
 
     let empty = json(&Gis2dInteractionSnapshot::default());
-    assert!(!empty.contains("gis2d-play-inspector.layer.id"), "an empty domain must render the summary alone: {empty}");
+    assert!(!empty.contains("gis2d-play-inspector.layer.label"), "an empty domain must render the summary alone: {empty}");
 
     let layer = Gis2dInteractionSnapshot { granularity: "layer".into(), ids: vec!["routes".into()], hovered_ids: Vec::new() };
     let layer_json = json(&layer);
-    assert!(layer_json.contains("gis2d-play-inspector.layer.id"), "a layer pick must add the layer detail section: {layer_json}");
-    assert!(layer_json.contains("routes"), "the layer detail section must name the picked layer: {layer_json}");
+    assert!(layer_json.contains("gis2d-play-inspector.layer.label"), "a layer pick must add the layer detail section: {layer_json}");
+    assert!(layer_json.contains("Routes"), "the layer detail section must name the picked layer: {layer_json}");
 
     let feature_id = document.positions.first().expect("the default fixture carries a position").id.clone();
     let feature = Gis2dInteractionSnapshot { granularity: GIS2D_FEATURE_GRANULARITY.into(), ids: vec![feature_id.clone()], hovered_ids: Vec::new() };
     let feature_json = json(&feature);
     assert!(feature_json.contains(&feature_id), "a feature pick must name the picked feature: {feature_json}");
-    assert!(feature_json.contains("position"), "a feature pick must report the document kind it resolves to: {feature_json}");
+    assert!(feature_json.contains("Position"), "a feature pick must report the document kind it resolves to: {feature_json}");
 }
 
 /// 🪞️ B3a2: the "panel reflects state" half of the interaction bar. Before this, NO gis2d panel
@@ -291,12 +291,42 @@ fn selected_position_details_project_exact_payload_and_localized_labels() {
                 let row = section.children.iter().find(|node| node.key.as_str() == key.as_str());
                 match case["expected"][name].as_str() {
                     Some(value) => {
-                        let semio_plugin::plugin_app_close_prelude::Component::TreeItem(props) = &row.expect(&key).component else { panic!("expected tree item {key}") };
-                        assert_eq!(props.description.as_ref().map(|text| text.as_str()), Some(value));
+                        let row = row.expect(&key);
+                        let semio_plugin::plugin_app_close_prelude::Component::TreeItem(props) = &row.component else { panic!("expected tree item {key}") };
+                        if name == "label" {
+                            let control = row.children.iter().next().expect("label control");
+                            let semio_plugin::plugin_app_close_prelude::Component::Input(input) = &control.component else { panic!("expected input {key}") };
+                            assert_eq!(input.value.as_str(), value);
+                        } else {
+                            assert_eq!(props.description.as_ref().map(|text| text.as_str()), Some(value));
+                        }
                         assert_eq!(props.label.0.as_str(), fixture["labels"][language][name].as_str().unwrap());
                     }
                     None => assert!(row.is_none(), "unexpected row {key} for {}", case["id"]),
                 }
+            }
+        }
+    }
+}
+
+/// 🧮️ Every case of the neutral inspector fixture renders the named rows with the localized values and verbs.
+#[test]
+fn inspector_rows_follow_the_neutral_fixture_in_english_and_german() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let document = semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&fixture["document"].to_string());
+    for case in fixture["cases"].as_array().unwrap() {
+        let selection = Gis2dInteractionSnapshot {
+            granularity: case["granularity"].as_str().unwrap().into(),
+            ids: case["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect(),
+            hovered_ids: Vec::new(),
+        };
+        for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+            let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+            let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&view);
+            let tree = semio_plugin::built_to_component_tree(render(&document, &MapWindowConfig::default(), &selection, labels).expect("inspector"));
+            let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("inspector projection");
+            for expected in case["contains"]["all"].as_array().unwrap().iter().chain(case["contains"][language].as_array().unwrap()) {
+                assert!(json.contains(expected.as_str().unwrap()), "{} {language} misses {expected}: {json}", case["id"]);
             }
         }
     }

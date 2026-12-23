@@ -1,0 +1,119 @@
+{
+  "why": "How one `Effect::RequestMediaFrames` reaches a renderer. The shared decoder had no case for it, so Import Video in the remodel app opened no picker and showed no error.",
+  "wireCases": [
+    {
+      "id": "tagged-options",
+      "effect": {
+        "tag": "request-media-frames",
+        "val": {
+          "req": 118,
+          "params": {
+            "accept": "video/mp4,.mp4",
+            "frameAction": "importVideoFramePayload",
+            "doneAction": "importVideoDone",
+            "fallbackAction": "importVideoBytesPayload",
+            "sampleStride": 5,
+            "maxFrames": 200,
+            "maxLongEdgePx": 1600,
+            "fpsHint": 30,
+            "payload": {
+              "tag": "none"
+            },
+            "args": {
+              "tag": "some",
+              "val": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        }
+      },
+      "friendly": {
+        "requestMediaFrames": {
+          "req": 118,
+          "accept": "video/mp4,.mp4",
+          "frameAction": "importVideoFramePayload",
+          "doneAction": "importVideoDone",
+          "fallbackAction": "importVideoBytesPayload",
+          "sampleStride": 5,
+          "maxFrames": 200,
+          "maxLongEdgePx": 1600,
+          "fpsHint": 30,
+          "args": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "id": "plain-options-with-payload",
+      "effect": {
+        "tag": "request-media-frames",
+        "val": {
+          "req": 7,
+          "params": {
+            "accept": "video/mp4,.mp4",
+            "frameAction": "importVideoFramePayload",
+            "doneAction": "importVideoDone",
+            "fallbackAction": "importVideoBytesPayload",
+            "sampleStride": 5,
+            "maxFrames": 200,
+            "maxLongEdgePx": 1600,
+            "fpsHint": 30,
+            "payload": "data:video/mp4;base64,AAAA"
+          }
+        }
+      },
+      "friendly": {
+        "requestMediaFrames": {
+          "req": 7,
+          "accept": "video/mp4,.mp4",
+          "frameAction": "importVideoFramePayload",
+          "doneAction": "importVideoDone",
+          "fallbackAction": "importVideoBytesPayload",
+          "sampleStride": 5,
+          "maxFrames": 200,
+          "maxLongEdgePx": 1600,
+          "fpsHint": 30,
+          "payload": "data:video/mp4;base64,AAAA"
+        }
+      }
+    },
+    {
+      "id": "wit-field-names",
+      "effect": {
+        "tag": "request-media-frames",
+        "val": {
+          "req": 9,
+          "params": {
+            "accept": "video/mp4,.mp4",
+            "frame-action": "importVideoFramePayload",
+            "done-action": "importVideoDone",
+            "fallback-action": "importVideoBytesPayload",
+            "sample-stride": 5,
+            "max-frames": 200,
+            "max-long-edge-px": 1600,
+            "fps-hint": 30
+          }
+        }
+      },
+      "friendly": {
+        "requestMediaFrames": {
+          "req": 9,
+          "accept": "video/mp4,.mp4",
+          "frameAction": "importVideoFramePayload",
+          "doneAction": "importVideoDone",
+          "fallbackAction": "importVideoBytesPayload",
+          "sampleStride": 5,
+          "maxFrames": 200,
+          "maxLongEdgePx": 1600,
+          "fpsHint": 30
+        }
+      }
+    }
+  ]
+}

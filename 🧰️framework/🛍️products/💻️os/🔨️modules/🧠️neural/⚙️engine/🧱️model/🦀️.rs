@@ -28,6 +28,10 @@ pub mod testkit;
 mod dictionary;
 pub use dictionary::*;
 
+#[path = "📣️notices/🦀️.rs"]
+mod notices;
+pub use notices::*;
+
 #[path = "🏷️schema-model/🦀️.rs"]
 mod schema_model;
 pub use schema_model::*;

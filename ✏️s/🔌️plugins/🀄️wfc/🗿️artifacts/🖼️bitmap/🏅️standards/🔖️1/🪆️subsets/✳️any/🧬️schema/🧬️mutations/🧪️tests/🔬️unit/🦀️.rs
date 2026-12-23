@@ -27,9 +27,9 @@ fn every_variant() -> Vec<BitmapMutation> {
         unpin_pixel(0, 0),
         paint_input_stroke(vec![BitmapStrokePoint { x: 0, y: 0 }, BitmapStrokePoint { x: 1, y: 0 }], 1),
         pin_solution(vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }]),
-        restore_pins(vec![BitmapPinnedPixel { x: 1, y: 0, color: 0 }]),
+        restore_pins(crate::mutations::restore_pins::RestorePins::of(&[(1, 0, Some(0))]).expect("one pin")),
         change_solver(crate::schema::snapshot::BitmapSolver::default()),
-        restrict_pixels(vec![crate::schema::snapshot::BitmapPixel { x: 0, y: 0 }], vec![crate::schema::snapshot::BitmapRestrictedPixel { x: 0, y: 0, color: 1 }]),
+        restrict_pixels(crate::mutations::restrict_pixels::RestrictPixels::of([(0, 0, &[1][..])].into_iter()).expect("one restriction")),
     ]
 }
 
@@ -83,12 +83,12 @@ fn an_unknown_op_line_is_refused() {
 }
 
 #[test]
-fn applying_a_refused_mutation_leaves_the_document_untouched() {
+fn a_stale_target_warns_and_leaves_the_document_untouched() {
     let base = scene();
     let mut snapshot = base.clone();
     let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&unpin_pixel(9, 9), &base);
-    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.target-missing"));
-    vcs::apply_mutation(&snapshot, &unpin_pixel(9, 9)).map(|(applied_state, _)| { snapshot = applied_state; }).expect("an empty refused diff still applies as a no-op");
+    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.partial"));
+    vcs::apply_mutation(&snapshot, &unpin_pixel(9, 9)).map(|(applied_state, _)| { snapshot = applied_state; }).expect("a stale target applies as a no-op");
     assert_eq!(snapshot, base);
 }
 
@@ -101,7 +101,7 @@ fn pin_batch_wire_follows_the_portable_column_contract() {
         for case in fixture["wireCases"].as_array().unwrap() {
             let column = |name: &str| case[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect();
             let (xs, ys, colors) = (column("xs"), column("ys"), column("colors"));
-            let operation = if kind["variant"] == "PinSolution" { BitmapOperationDsl::PinSolution { xs, ys, colors } } else { BitmapOperationDsl::RestorePins { xs, ys, colors } };
+            let operation = BitmapOperationDsl::PinSolution { xs, ys, colors };
             let decoded = operation_from_dsl(operation);
             if !case["valid"].as_bool().unwrap() { assert!(decoded.is_err(), "{}", case["id"]); continue; }
             let mutation = decoded.expect("exact columns");
@@ -113,6 +113,24 @@ fn pin_batch_wire_follows_the_portable_column_contract() {
             let text = protocol::OpText::print_op(&mutation);
             assert_eq!(<BitmapMutation as protocol::OpText>::parse_op(&text).unwrap(), mutation);
         }
+    }
+}
+
+/// 🗜️ A packed pin edit and a packed restriction keep every word through both carriers.
+#[test]
+fn packed_edits_round_trip_through_binary_and_text() {
+    use crate::mutations::restore_pins::RestorePins;
+    use crate::mutations::restrict_pixels::RestrictPixels;
+    let colors = [0u32, 1];
+    let edits: [BitmapMutation; 2] = [
+        crate::mutations::restore_pins(RestorePins::of(&[(3, 1, Some(255)), (1, 2, None)]).expect("two pixels")),
+        crate::mutations::restrict_pixels(RestrictPixels::of([(0, 0, &colors[..]), (2, 1, &[][..])].into_iter()).expect("two pixels")),
+    ];
+    for mutation in edits {
+        let bytes = protocol::OpBinary::encode_op(&mutation).expect("packed binary");
+        assert_eq!(<BitmapMutation as protocol::OpBinary>::decode_op(&bytes).unwrap(), mutation);
+        let text = protocol::OpText::print_op(&mutation);
+        assert_eq!(<BitmapMutation as protocol::OpText>::parse_op(&text).unwrap(), mutation);
     }
 }
 

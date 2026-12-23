@@ -16,14 +16,7 @@ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::flatten_drawing_layers;
 use semio_s_artifact_draw_drawing_model::DrawingTransform;
 use semio_s_artifact_draw_drawing_model::DrawingArtboard;
-#[path = "📏️arrangement/🦀️.rs"]
-pub mod arrangement;
-#[path = "🎚️transform-panel/🦀️.rs"]
-pub mod transform_panel;
-#[path = "🪆️pick-depth/🦀️.rs"]
-pub mod pick_depth;
-#[path = "🔭️view/🦀️.rs"]
-pub mod view;
+pub use semio_s_artifact_draw_drawing_geometry_base::{arrangement, artboards, brush, contours, fitting, generators, guides, pick_depth, selection, snapping, symbols, transform_panel, view};
 #[path = "🎛️handles/🦀️.rs"]
 pub mod handles;
 #[path = "🖊️pen/🦀️.rs"]
@@ -32,30 +25,12 @@ pub mod pen;
 pub mod picking;
 #[path = "✏️editing/🦀️.rs"]
 pub mod editing;
-#[path = "🪡️contours/🦀️.rs"]
-pub mod contours;
-#[path = "🎯️selection/🦀️.rs"]
-pub mod selection;
 #[path = "📷️raster/🦀️.rs"]
 pub mod raster;
-#[path = "🧲️snapping/🦀️.rs"]
-pub mod snapping;
-#[path = "🖌️brush/🦀️.rs"]
-pub mod brush;
 #[path = "🧽️eraser/🦀️.rs"]
 pub mod eraser;
-#[path = "🌟️generators/🦀️.rs"]
-pub mod generators;
-#[path = "🖼️artboards/🦀️.rs"]
-pub mod artboards;
 #[path = "✂️crop/🦀️.rs"]
 pub mod crop;
-#[path = "📏️guides/🦀️.rs"]
-pub mod guides;
-#[path = "💠️symbols/🦀️.rs"]
-pub mod symbols;
-#[path = "〰️fitting/🦀️.rs"]
-pub mod fitting;
 pub fn multiply(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {
     [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]]
 }

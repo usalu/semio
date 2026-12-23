@@ -39,6 +39,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
   label,
   ariaLabel,
   id,
+  nodeKey,
   icon,
   children,
   onClick,
@@ -108,6 +109,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         id={sortableId}
         label={resolvedLabel}
         ariaLabel={ariaLabel}
+        nodeKey={nodeKey}
         icon={icon}
         className={className}
         isSelected={isSelected}
@@ -212,6 +214,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         data-tree-row-kind={isExpandable ? "group" : "property"}
         data-activatable={activatable ? "true" : undefined}
         role="treeitem"
+        data-ui-node-key={nodeKey}
         aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         {...windowRowAria}
@@ -353,6 +356,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               data-draggable={draggable ? "true" : undefined}
               {...treeRowDragPayloadAttributes(dragData)}
               role="treeitem"
+              data-ui-node-key={nodeKey}
               aria-label={ariaLabel}
               {...sharedBorderlessBoxProps}
               {...windowRowAria}
@@ -499,6 +503,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         data-draggable={draggable ? "true" : undefined}
         {...treeRowDragPayloadAttributes(dragData)}
         role="treeitem"
+        data-ui-node-key={nodeKey}
         aria-label={ariaLabel}
         {...sharedBorderlessBoxProps}
         {...windowRowAria}

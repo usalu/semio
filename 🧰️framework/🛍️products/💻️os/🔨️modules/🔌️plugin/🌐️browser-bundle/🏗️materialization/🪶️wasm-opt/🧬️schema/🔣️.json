@@ -5,11 +5,16 @@
   "definitions": {
     "Policy": {
       "const": {
-        "maximumOptimizedCoreBytes": 134217728,
+        "maximumOptimizedCoreBytes": 201326592,
         "optimized": [
           "-Oz",
           "--low-memory-unused"
         ],
+        "speed": [
+          "-O3",
+          "--low-memory-unused"
+        ],
+        "speedComponents": [],
         "common": [
           "--strip-debug",
           "--strip-producers",
@@ -22,7 +27,42 @@
           "--enable-nontrapping-float-to-int",
           "--enable-reference-types",
           "--enable-sign-ext"
+        ],
+        "named": [
+          "-g"
+        ],
+        "nameDiscarding": [
+          "--strip-debug"
         ]
+      }
+    },
+    "Selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "core",
+        "speedComponents",
+        "passes"
+      ],
+      "properties": {
+        "core": {
+          "type": "string",
+          "pattern": "\\.core[0-9]*\\.wasm$"
+        },
+        "speedComponents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "passes": {
+          "enum": [
+            "optimized",
+            "speed"
+          ]
+        }
       }
     }
   },

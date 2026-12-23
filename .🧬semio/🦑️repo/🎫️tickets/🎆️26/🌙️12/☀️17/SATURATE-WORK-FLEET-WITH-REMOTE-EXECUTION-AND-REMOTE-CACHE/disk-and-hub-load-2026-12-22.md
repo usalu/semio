@@ -182,3 +182,97 @@ Read from the code, not fixed: on a 245 GB disk the partition only asks for spac
 - Overlays `st-*` in `~/.l/3f08`: none belongs to landfix, overlaypin, serving-fix, held-pass or sidecar-lease. The release function takes a whole lane label and is not exposed as a command, so none was released. Their physical size is not measured.
 | 12-23 12:57 | 38.3 | g1-m17 14.8 |
 | 12-23 13:57 | 34.6 | g1-m07 10.8 |
+
+## `unit-cache` collect, dry run on m02, m07, m13, m14 (2026-12-23 ~14:54)
+
+- All four failed with 0 bytes.
+- m07 and m13 (they report the end of the message, so they run the new code): the nested `repo cache gc --area=cargo-unit-hashes --store=<root>/.cache/b/r/u --bytes --dry-run` is answered by the TypeScript parser, `Unknown cache option: --store=…` (reference b3538db9). `--store` and `--bytes` are only understood by the native route (`🗑️unit-hashes/🦀️.rs` `parse`).
+- The same command on the hub works, with `--language=en` and with `SEMIO_LANGUAGE=en`.
+- m02 and m14 still report the start of the message only, so their reason was not read.
+- Why the native route does not take the call on the workers is **not determined**. `route` in `🧹️cache-gc/📋️status/⌨️command/🦀️.rs` returns to TypeScript if the workspace root, the language registry or the language cannot be read; an installed `repo` binary without this area would do the same. I did not check which binary the workers run. Nothing staged.
+
+## Hub free space since compression began (13:48)
+
+- No trend can be read from about one hour. Hourly rows: 12:57 38.3, 13:57 34.6, 14:52 37.4 GiB (the watcher samples every 10 minutes but records hourly).
+- Collector log `guard-collections.jsonl`: stored bytes fell from about 56.9 GB (11:48) to 46.5 GB (14:06), the cap from 63.4 to 51.5 GB. Eviction ran in the same windows (8.2 GB in 13:48–14:18), so the drop cannot be attributed to compression.
+
+## Overlays on m07/m18
+
+Not run: the staged `fleet-collect` files still differ from the live ones at 14:56, so the change was not live.
+| 12-23 14:57 | 37.5 | g1-m17 11.8 |
+
+## Skip for an installed program without the hash area (2026-12-23, staged, not landed)
+
+- Check of the old binary: generation 41db3ec7 (binary fb1d489b) handles `cache gc --area=cargo-unit-hashes --store=… --bytes --dry-run` natively on the hub, also with only `HOME`, `PATH` and `SEMIO_LANGUAGE` set. "The area is missing in the workers' binary" does **not** hold. The cause on the workers is still not determined.
+- Stage: `~/.local/share/semio/disk-stage/unit-cache-unsupported` (6 paths). The `unit-cache` class reports `hash area not supported by the installed repo program` as kept and still runs the relayout leftovers and the idle incremental sessions, in a dry run and for real.
+- Tests in the stage (new tests failed first): single-flight 10/0, native 12/0, fleet-collect 36/0, unit-cache gc 12/1. The one failure (`a long compile re-checks the image on a timer …`, injected `os error 28` is not retried) fails the same way on the live tree. Type check not run (no memory-heavy checks on the hub).
+
+### Deleting old unit hashes in TypeScript: what it would take
+
+- The native side is `🗑️unit-hashes/🦀️.rs` (810 lines) with its lease (99) and reclaim (201) parts, on top of the lane claims in `🛤️lanes/🦀️.rs` (1607 lines).
+- A port needs: reading used units from Cargo fingerprint files and the lane build records, the lane claim and holder rules, the "held by a live build" test on lock files (the runtime has no file locking of its own, so a native call would be needed), and the same test fixtures in both languages.
+- That is a second owner of one deletion rule. Not recommended: the old binary already has the area, so finding why the workers fall through is the cheaper fix.
+
+## Overlays round (2026-12-23, 15:47 to about 16:45)
+
+| worker | freed (collector's figure) | free disk before → after | note |
+|---|---|---|---|
+| g1-m07 | 3.45 GB | 12.2 → not read right after | 1 of 5 removed; 4 kept as `handles-unknown`; second attempt: dry run cancelled, not run |
+| g1-m13 | 5.78 GB | 21.4 → 21.2 GB | `r6-ts-view`, `round-six`, `third-build-staging`, `next-round`, `round-six-jobs` (not stage overlays; contents not inspected) |
+| g1-m17 | 0.25 GB | 22.7 → 23.1 GB | `warm-0` |
+| g1-m16 | 0 | | nothing to remove |
+| g1-m18 | 0 | | nothing to remove |
+| g1-m08, m10, m15, m20, m22 | not run | | dry run: nothing to remove |
+| g1-m11 | not run | | no answer to the second dry run (first one: 4 KiB) |
+| g1-m01, m03, m04, m05, m06, m12, m19 | not run | | no answer |
+| g1-m02 | not run | 12–17 GB | old code: would remove `x` (33.2 GB) |
+| g1-m21 | not run | 124.7 GB | old code: would remove `x` (23.7 GB); not short of disk |
+| g1-m14 | not run | 18.6 GB | old code: `x` kept only as `young` (35.4 GB) |
+
+Figures are the collector's logical sizes; free disk moved much less (clones, and other work at the same time).
+
+### Removal without a request
+- The self-issued pressure request of `fleet-collect` runs only `cache-images`.
+- The disk-recovery bound `land-overlays` (automatic under pressure and in `cache gc`) does not protect `x` in the old code; it removes it only when nothing inside changed for 3 days and it is not among the 2 newest entries.
+
+### `handles-unknown`
+The collector asks `lsof -nP -Fp +D <folder>` per folder with a 20 s limit (`openersV1`); no answer in time keeps the folder. On m07 the dry run got an answer for all five, the real run for one. What is missing is an answer in time, not another rule: one `lsof` listing of all open files and working directories, matched by path prefix for all candidates, costs the same whatever the folder size. Not staged.
+
+## m13's five removed folders, and the narrowed class (2026-12-23)
+
+Removed at 16:20: `r6-ts-view` (5.76 GB), `round-six` (7.1 MB), `third-build-staging` (5.8 MB), `next-round` (5.0 MB), `round-six-jobs` (53 KB). Author and content could not be traced; no hit in tickets, notes, the replica store or hub session transcripts. Newest write and file counts were never recorded. Whether an APFS snapshot exists on m13 needs `tmutil listlocalsnapshots /` there (operator).
+
+Correction: the `overlays` class removes after 6 hours without a write, not 3 days (3 days is the automatic `land-overlays` bound only).
+
+Still present and removable by the old rule: m13 `n9-staging`, `n9-tools-staging`, `n8-staging`, `brep-baseline`, `n7-hot-tree`; m11 `xlsx-fallback`, `xlsx-next`, `xlsx-run`. No overlays or default collect anywhere until the stage below is live.
+
+Stage `overlays-owned` (not landed): only entries with a tool-given name and the tool's mark are removed (collector and automatic bound); other folders are reported `foreign`, with size and age; open files come from one `lsof` listing per run. Lane-named folders such as `xlsx-*` stay, even with a `.sync.json`.
+Tests (failed before, pass after): retention, mount safety, local outputs, fleet-collect (36/0); short-overlay ownership, checkout namespace and disk recovery pass. `cache-gc/🎭️stage-overlays` fails 9 of 9 both with and without the change (it tests `stage-overlays` areas that no production file declares). No type check.
+
+## Narrowed overlays class live (18:01:48): state per worker, dry runs only
+
+| state | workers |
+|---|---|
+| shown fixed: hand-named folders `foreign`, `x` protected | g1-m13 |
+| files received, dry run consistent with the fix | g1-m07, m08, m10, m15, m16, m17, m18, m20, m21, m22 |
+| files received, old code still loaded (`x` listed `young`) | g1-m14 |
+| files not received: old code, automatic bound still dangerous | g1-m01, m02, m03, m04, m05, m06, m11, m12, m19 |
+
+g1-m11 did not answer, so `xlsx-*` is not confirmed. `ageHours` is missing from the answers (the running role still has the old row filter). No real run. Blocker `g1-server-1358` stays open with this state.
+
+## Hub 18:02 to 19:53: 53.2 to 31.1 GiB (incomplete analysis, 20:40)
+
+| item | change | how known |
+|---|---|---|
+| swap files | +4 GiB at 19:47 to 19:48 (7 GiB in use by the file count at 20:40) | `/System/Volumes/VM` |
+| content store (raw + packed) | 36.6 to 43.4 GB at 19:43, 41.6 at 19:53 | 10-minute samples |
+| repo `.cache`, `~/Library/Caches`, `/private/tmp`, born since 18:00 | about 2 GB | walk, cut after 240 s per root |
+| rest | not determined | `~/.l` walk was cut; APFS clones make sizes there unreliable |
+
+From 19:00 to 19:53 the content store grew by only about 0.5 GB net, so swap and unexplained growth dominate that part. No time-based APFS snapshots. Hub `repo cache gc --dry-run`: nothing to remove (152 MiB of graph to evict); the host is 14.7 GiB below its 48 GiB reserve. Fleet collect requests to `g1-server` and `g1-m01` stayed `requested` for 300 s.
+
+Measuring without a walk: `hub-sizes-from-records.py`. 20:39 free 33.7 GiB | total = 7168.00M  used = 6339.69M  free = 828.31M | content store 33.5 GB (measured 20:33) | fleet snapshots 38.8 GB | images 8.0 GB | overlays 17
+
+## Automatic collectors on the held workers (from code, not verified on the machines)
+
+The disk watermark (every 5 minutes, only when a partition is below its reserve) on a worker can remove: land overlays under `~/.l/<hash>` older than 3 days beyond the newest 2 (old code on m03 to m06 does not check the tool's mark, so hand-named folders count); test scratch older than 1 day; `semio-*` temp folders (1 h with a dead pid, else 7 days); run records (3 days, failed 14, keep 32); replica `lost` entries older than 30 days beyond 16 (these can hold displaced content); code snapshots, compiler leftovers and caches. The cache sidecar's idle `repo cache gc` also runs by itself.

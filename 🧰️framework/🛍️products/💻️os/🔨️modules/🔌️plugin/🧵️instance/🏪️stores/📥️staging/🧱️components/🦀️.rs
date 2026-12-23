@@ -93,6 +93,8 @@ pub struct InstanceStores<A: ArtifactApp> {
     pub presence_local_root_retirement_factory: Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<A::Presence>>>,
     pub transient_local_root_retirement_factory: Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<A::Transient>>>,
     pub unsupported_publication_contracts: BTreeMap<String, &'static str>,
+    /// 🪞️ The config rows that follow document edits of this instance ([`ArtifactApp::config_follows_document_edit`]).
+    pub config_followers: crate::stores_config_followers::ConfigFollowers<A::ConfigMutation>,
     /// 🕹️ The framework-owned, PERSISTED-LOCAL half of the interaction mechanism: one domain's
     /// current selection + active mode/granularity, written ONLY by the six intercepted interaction
     /// verbs (`dispatch_interaction_action`) through `ApplyInLane{lane: HistoryLane::Interaction}` —
@@ -134,6 +136,7 @@ impl<A: ArtifactApp> InstanceStores<A> {
             presence_local_root_retirement_factory,
             transient_local_root_retirement_factory,
             unsupported_publication_contracts,
+            config_followers: Default::default(),
             interaction_store:OriginalStoreSlot::from_original(interaction_store),
         }
     }

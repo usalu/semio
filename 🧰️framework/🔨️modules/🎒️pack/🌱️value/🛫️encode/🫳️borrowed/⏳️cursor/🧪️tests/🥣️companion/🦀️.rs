@@ -3,6 +3,7 @@
 
 pub use semio_framework_pack_record_encode_cursor::*;
 
+#[path = "."]
 mod w_tests {
     use semio_framework_value::{Number, ValueError, ValueRefusalKind};
     use std::cmp::Ordering;
@@ -19,9 +20,10 @@ mod w_tests {
     use semio_framework_value_testing_allocator as _;
     use borrowed_document::{BorrowedPackDocumentCursor, BorrowedPackDocumentFailure, BorrowedPackDocumentProgress};
     use owned_wire::{OwnedProjectedPackWireCursor, OwnedProjectedPackWireReady, OwnedProjectedPackWireStep};
-    #[path = "../../🦀️.rs"]
+    #[path = "../🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_borrowed_document_tests {
     pub use semio_framework_pack_record_encode_cursor::borrowed_document::*;
     use semio_framework_pack_record_encode_cursor::{BorrowedProjectedPackCursor,BorrowedPackSection};
@@ -32,6 +34,6 @@ mod w_borrowed_document_tests {
     use semio_framework_value::{RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind,retirement::RetireOwned};
     use semio_framework_value_persistent::{list::PagedList, list::PagedListError, list::{PagedListReleaseFailure,PagedListReleaseOutcome,PagedListReservationFailure,PagedListReservationOutcome}};
     use semio_framework_pack_record_encode_cursor::{reserve_list as reserve,release_list as release};
-    #[path = "../../../../🎒️document/⏳️cursor/🧪️tests/🦀️.rs"]
+    #[path = "../../../🎒️document/⏳️cursor/🧪️tests/🦀️.rs"]
     mod tests;
 }

@@ -37,7 +37,7 @@ fn document_shapes(value:&str,census:&mut Census,control:&mut NativeDecodeContro
    0=>{census.row(16)?;doc::document_blocks(value,census,control,false)?;},
    1=>{let[asset,mime,blob]=native::record(value,control)?;census.row(add(add(add(8,native::hex_text_extent(asset,control)?)?,native::hex_text_extent(mime,control)?)?,doc::document_blob(blob,control)?)?)?;},
    2=>{census.row(8)?;document_list(value,census,control,|value,census,control|{census.row(24)?;document_list(value,census,control,|value,census,control|{census.row(32)?;doc::document_blocks(value,census,control,false)})})?;},
-   3=>census.row(document_placeholder(value,control)?)?,_=>return Err(invalid())
+   3=>{let[kind,blocks]=native::record(value,control)?;census.row(add(8,document_placeholder(kind,control)?)?)?;doc::document_blocks(blocks,census,control,false)?;},_=>return Err(invalid())
   }Ok(())
  })
 }

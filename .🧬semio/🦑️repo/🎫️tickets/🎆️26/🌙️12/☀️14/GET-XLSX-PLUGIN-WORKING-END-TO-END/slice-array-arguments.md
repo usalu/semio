@@ -228,3 +228,30 @@ through the work list. Law `recursion.rs`. Not built or run. Crash reports used:
 cells: no dynamic array could be typed into a workbook with more cells. The budget is gone (one linear walk of the parts).
 The one message for every path is split: `array-create-gesture`, `-worksheet`, `-clear`, `-occupied`, `-write`, `-result`, and
 the partial-array message for a cell inside another array (en/de). Not built.
+
+## Large spill: work growing with rows x rows
+
+Sample of the built array laws (19:19 build): all time of `a_large_spill…` in `cells::patched`, which asked for every changed row whether any
+later row of the sheet is unnumbered (150,000 x 100,000). Fixed in features-large with three further places found by reading: removed-row
+offsets in `patched`, membership of array cells in `applied_results`, covered cells in the fallback of `outdated_results`. Not compiled or run.
+Open: a 100,000-row spill still takes tens of seconds in a debug build (linear work: the workbook is applied and checked several times), so
+the target of 10 s debug / 500 ms release is not shown; its steps are not cancellable; the law compares 10,000 with 100,000 rows by time, not
+by counted operations.
+
+With `XML_MEMORY_FACTOR` 115 (219 in the component) a saved file holds at most about 70,000 (40,000) added numeric results; beyond that
+`encode_xlsx` leaves them out by design and `large-array/workbook.xlsx` had to shrink to 30,000 rows to be opened at all.
+
+## Cost of typing a 100,000-row SEQUENCE
+
+Sample of the 19:19 debug build (59 s with saving): typing 69 % (calculation applies the array once 19 %, dependency slice 12 %, settling 31 %:
+applies it again 17 % and names unsent members 6 %), saving 30 % (values placed cell by cell 15 %, written again without them). One mutation
+per block, not per cell; a pass over 100,000 cells costs about 7 s in debug. Changed: settling no longer stores arrays whose results exceed
+the gesture, nor asks every member whether it is a formula. Expected still well above 10 s; not compiled or run. Allocations, node clones and
+digests were not counted, paste was not compared, typing is not stepped or cancellable.
+
+## Results left out of an exported file
+
+The stepped writer is already the export path. It leaves results out not for lack of memory while writing but when the file with them would not
+fit this editor when opened again (`XML_MEMORY_FACTOR`, `XLSX_MEMORY_BYTES`); it then marks the file for calculation on load and reports the
+number of formulas, which the shell tells in en and de (text now says they are calculated when the file is opened). Open for decision: always
+writing the values would export files this editor refuses to open again.

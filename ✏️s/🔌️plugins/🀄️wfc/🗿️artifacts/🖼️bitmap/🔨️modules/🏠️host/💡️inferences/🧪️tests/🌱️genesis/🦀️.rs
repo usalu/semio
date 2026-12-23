@@ -28,16 +28,18 @@ fn the_genesis_artifact_pack_decodes_and_solves() {
 static RELAY_CROSSING_LAW: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/⏱️relay-crossing-grant-law.json"));
 
 /// 🏁 Drives the genesis inference job under the whole-solve grant exactly as the host relay does, one fixture step per crossing, and reports how many crossings it took and how long.
-fn run_genesis_crossings(snapshot: &BitmapSnapshot, grant: &serde_json::Value) -> (usize, std::time::Duration) {
+fn run_genesis_crossings(snapshot: &BitmapSnapshot, grant: &serde_json::Value) -> (usize, std::time::Duration, std::collections::BTreeMap<String, usize>) {
     use semio_framework_job::JobOutcomeBorrow;
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).expect("the genesis job admits");
+    let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).expect("the genesis job admits").with_terminal_publications();
     let fuel = grant["fuel"].as_u64().expect("law fuel");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::with_work_stock(operation.operation, operation.generation, fuel);
     let started = std::time::Instant::now();
     let mut crossings = 0usize;
+    let mut stages = std::collections::BTreeMap::<String, usize>::new();
     let completed = loop {
         crossings += 1;
+        *stages.entry(format!("{:?}", job.stage())).or_default() += 1;
         if crossings > 5_000_000 {
             let stall = job.stall_report();
             let work = driver.turn(|context| Ok(context.original_source_fuel_remaining())).expect("live original fixture Source");
@@ -54,7 +56,7 @@ fn run_genesis_crossings(snapshot: &BitmapSnapshot, grant: &serde_json::Value) -
     let elapsed = started.elapsed();
     driver.close(&mut job);
     assert!(completed, "the genesis solve failed after {crossings} crossings");
-    (crossings, elapsed)
+    (crossings, elapsed, stages)
 }
 
 /// ⏱️ With a grant that covers the whole solve, the machine needs only its fixed state walk — dispatch, the pump, the commit's outcome pages and the session's retirement — never a crossing
@@ -68,9 +70,9 @@ fn a_whole_solve_grant_settles_the_genesis_inference_in_a_bounded_state_walk() {
     let native_started = std::time::Instant::now();
     solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("the genesis snapshot solves natively");
     let native = native_started.elapsed();
-    let (crossings, relayed) = run_genesis_crossings(&snapshot, grant);
+    let (crossings, relayed, stages) = run_genesis_crossings(&snapshot, grant);
     let ceiling = grant["maxCrossings"].as_u64().expect("law crossing ceiling") as usize;
-    assert!(crossings <= ceiling, "the genesis solve took {crossings} crossings under a whole-solve grant ({relayed:?}); the law allows {ceiling}");
+    assert!(crossings <= ceiling, "the genesis solve took {crossings} crossings under a whole-solve grant ({relayed:?}); the law allows {ceiling}; by stage {stages:?}");
     let ratio = relayed.as_secs_f64() / native.as_secs_f64();
     let wall_ceiling = grant["maxWallRatioToHeadlessNative"].as_f64().expect("law wall ratio");
     assert!(ratio <= wall_ceiling, "the job protocol took {relayed:?} against {native:?} for the headless native driver ({ratio:.2}x); the law allows {wall_ceiling}x");

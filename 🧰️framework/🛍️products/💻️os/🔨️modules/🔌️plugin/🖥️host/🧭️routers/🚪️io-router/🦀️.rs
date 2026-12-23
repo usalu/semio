@@ -48,110 +48,14 @@ fn rank_to_io_confidence(rank: u8) -> semio_framework::io_schema::Confidence {
     }
 }
 
-/// 🌉️ Inverse of `io_schema::IoFidelity::rank()` — mirrors `io::io_mechanism::rank_to_fidelity`
-/// (this file cannot import that private fn from `🚪️io/**`, out of this wave's boundary, so the
-/// tiny 4-arm match is duplicated here rather than requesting a visibility patch for one line).
-fn rank_to_io_fidelity(rank: u8) -> semio_framework::io_schema::IoFidelity {
-    match rank {
-        3 => semio_framework::io_schema::IoFidelity::Exact,
-        2 => semio_framework::io_schema::IoFidelity::Canonical,
-        1 => semio_framework::io_schema::IoFidelity::Semantic,
-        _ => semio_framework::io_schema::IoFidelity::Lossy,
-    }
-}
-
-/// 🌉️ `(Reverse(min fidelity rank), hop count, joined into-coordinate string)` — the SAME ranking
-/// tuple `io::io_mechanism::route_rank` uses, reimplemented here because the host's merged graph is
-/// a DIFFERENT data structure (owner-aware, built from N plugins' wire rosters) than the guest-local
-/// `io_mechanism`'s own `&'static IoEntry` registry; the algorithm is identical, only the storage
-/// differs.
-fn io_route_rank(hops: &[semio_framework::io_schema::IoEntryDescriptor]) -> (std::cmp::Reverse<u8>, usize, String) {
-use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
-
-    let mut min_fidelity: Option<u8> = None;
-    for hop in hops {
-        let rank = hop.fidelity.rank();
-        min_fidelity = Some(min_fidelity.map_or(rank, |current| current.min(rank)));
-    }
-    let mut coordinates = Vec::with_capacity(hops.len());
-    for hop in hops {
-        coordinates.push(hop.into.to_coordinate());
-    }
-    let joined = coordinates.join(",");
-    (std::cmp::Reverse(min_fidelity.unwrap_or(0)), hops.len(), joined)
-}
-
-/// 🌉️ Breadth-bounded, cycle-free DFS enumeration of every simple path `from -> into` up to
-/// `remaining_hops`, mirroring `io::io_mechanism::walk_routes` exactly. `graph` is a `BTreeMap`, so
-/// iteration order is a pure function of the KEY SET, never of insertion/registration order — this
-/// plus sorting the FULL candidate set at the end in `resolve_io_route` (never short-circuiting on
-/// the first hit) is what makes the result independent of plugin load order — proven by
-/// `io_router_route_is_deterministic_across_load_order` below.
-fn walk_io_routes(
-    graph: &BTreeMap<IoEntryKey, IoEntryRoute>,
-    current: &semio_framework_artifact_reference::ArtifactDialect,
-    into: &semio_framework_artifact_reference::ArtifactDialect,
-    remaining_hops: u8,
-    path: &mut Vec<semio_framework::io_schema::IoEntryDescriptor>,
-    visited: &mut BTreeSet<semio_framework_artifact_reference::ArtifactDialect>,
-    candidates: &mut Vec<Vec<semio_framework::io_schema::IoEntryDescriptor>>,
-) {
-    if remaining_hops == 0 {
-        return;
-    }
-    for ((from, hop_into), route) in graph.iter() {
-        if from != current || visited.contains(hop_into) {
-            continue;
-        }
-        let descriptor = semio_framework::io_schema::IoEntryDescriptor { from: from.clone(), into: hop_into.clone(), fidelity: route.fidelity, sniffs: route.sniffs };
-        path.push(descriptor);
-        if hop_into == into {
-            candidates.push(path.clone());
-        } else {
-            visited.insert(hop_into.clone());
-            walk_io_routes(graph, hop_into, into, remaining_hops - 1, path, visited, candidates);
-            visited.remove(hop_into);
-        }
-        path.pop();
-    }
-}
-
-/// 🌉️ `resolve_route`'s host-side twin (`io::io_mechanism::resolve_route`) over the merged
-/// multi-plugin graph instead of one plugin's own local registry. Pure — no lock, no wasm call —
-/// so it is directly unit-testable with a synthetic graph (`io_router_route_is_deterministic_
-/// across_load_order`, `io_router_route_prefers_higher_minimum_fidelity`, below).
-///
-/// 🚫️async: R10 residue shape 1 — `io_route_rank` is async, so ranks are precomputed before
-/// the sync `sort_by` comparator rather than called from inside it.
+/// 🌉️ [`best_io_route`](semio_framework::io_schema::best_io_route) over the merged multi-plugin graph: a function of the
+/// `(from, into)` key set only, never of plugin load order. Pure — no lock, no wasm call.
 pub fn resolve_io_route(graph: &BTreeMap<IoEntryKey, IoEntryRoute>, from: &semio_framework_artifact_reference::ArtifactDialect, into: &semio_framework_artifact_reference::ArtifactDialect, max_hops: u8) -> Result<semio_framework::io_schema::IoRoute, PluginHostError> {
-use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
+    use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
 
-    let max_hops = max_hops.min(3);
-    if max_hops == 0 {
-        return Err(PluginHostError::Plugin(format!("io_routes {} -> {}: max_hops clamped to 0", from.to_coordinate(), into.to_coordinate())));
-    }
-    let mut candidates: Vec<Vec<semio_framework::io_schema::IoEntryDescriptor>> = Vec::new();
-    let mut path: Vec<semio_framework::io_schema::IoEntryDescriptor> = Vec::new();
-    let mut visited: BTreeSet<semio_framework_artifact_reference::ArtifactDialect> = BTreeSet::new();
-    visited.insert(from.clone());
-    walk_io_routes(graph, from, into, max_hops, &mut path, &mut visited, &mut candidates);
-    if candidates.is_empty() {
-        return Err(PluginHostError::Plugin(format!("no io route from {} to {} within {max_hops} hops", from.to_coordinate(), into.to_coordinate())));
-    }
-    let mut ranked: Vec<(_, Vec<semio_framework::io_schema::IoEntryDescriptor>)> = Vec::with_capacity(candidates.len());
-    for candidate in candidates {
-        let rank = io_route_rank(&candidate);
-        ranked.push((rank, candidate));
-    }
-    ranked.sort_by(|a, b| a.0.cmp(&b.0));
-    let best = ranked.into_iter().next().expect("candidates checked non-empty above").1;
-    let mut min_rank: Option<u8> = None;
-    for hop in &best {
-        let rank = hop.fidelity.rank();
-        min_rank = Some(min_rank.map_or(rank, |current| current.min(rank)));
-    }
-    let fidelity = rank_to_io_fidelity(min_rank.expect("a route has at least one hop"));
-    Ok(semio_framework::io_schema::IoRoute { hops: best, fidelity })
+    let entries = graph.iter().map(|((from, into), route)| semio_framework::io_schema::IoEntryDescriptor { from: from.clone(), into: into.clone(), fidelity: route.fidelity, sniffs: route.sniffs });
+    semio_framework::io_schema::best_io_route(entries, from, into, max_hops)
+        .ok_or_else(|| PluginHostError::Plugin(format!("no io route from {} to {} within {} hops", from.to_coordinate(), into.to_coordinate(), max_hops.min(semio_framework::io_schema::IO_ROUTE_MAX_HOPS))))
 }
 
 /// 🌉️ Pure preflight check behind `IoRouter::register_plugin`'s io-entries half: does merging
@@ -335,8 +239,7 @@ impl IoRouter {
         Ok(semio_framework_pack_json::to_json_string(&dialects).into_bytes())
     }
 
-    /// 🌉️ CLEAN-ARTIFACT-STANDARD-SUBSET-MECHANISM (W1-D): resolves the deterministic, ≤3-hop,
-    /// cycle-free route `from -> into` over the merged `io_entries` graph — the WIT `io-routes`
+    /// 🌉️ CLEAN-ARTIFACT-STANDARD-SUBSET-MECHANISM (W1-D): resolves the deterministic best route `from -> into` over the merged `io_entries` graph — the WIT `io-routes`
     /// host import. JSON `io_schema::IoRoute` bytes.
     pub async fn io_routes(&self, from: &str, into: &str) -> Result<Vec<u8>, PluginHostError> {
 use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
@@ -344,32 +247,31 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let from = semio_framework_artifact_reference::ArtifactDialect::parse_coordinate(from).map_err(|error| PluginHostError::Plugin(error.to_string()))?;
         let into = semio_framework_artifact_reference::ArtifactDialect::parse_coordinate(into).map_err(|error| PluginHostError::Plugin(error.to_string()))?;
         let state = self.state.lock().map_err(|_| PluginHostError::LockPoisoned("io router"))?;
-        let route = resolve_io_route(&state.io_entries, &from, &into, 3)?;
+        let route = resolve_io_route(&state.io_entries, &from, &into, semio_framework::io_schema::IO_ROUTE_MAX_HOPS)?;
         drop(state);
         Ok(semio_framework_pack_json::to_json_string(&route).into_bytes())
     }
 
-    /// 🌉️ Executes the WHOLE resolved `from -> into` route — the WIT `io-run` host import. Resolves
-    /// the route and every hop's owning runtime FIRST (holding the router's own lock only for that
-    /// lookup, never across a guest call), THEN, before running anything, refuses the ENTIRE route
-    /// if ANY hop is owned by `calling_plugin_id` itself: executing that hop would call back into
-    /// the calling plugin's own `Store` mutex while it is still held by the in-flight outer call
-    /// that reached this host import in the first place — a guaranteed deadlock on a non-reentrant
-    /// `std::sync::Mutex`. This generalizes `compose`'s one-hop self-route refusal (above) to a
-    /// resolved route of up to 3 hops; the guard is an up-front scan, not a per-hop check, so a
-    /// route is either run in full or not run at all — no partial execution on a refusal.
+    /// 🌉️ Executes the whole resolved `from -> into` route, hop by hop on each owner's post-turn job instance. The route and every
+    /// owner resolve before anything runs, holding the router's lock only for that lookup.
     ///
-    /// 🚫️async: R10 residue shape 1 — `to_coordinate` is external/async, hoisted out of
-    /// the `ok_or_else` sync closures below.
-    pub async fn run_io(&self, calling_plugin_id: &str, from: &str, into: &str, payload: Vec<u8>, drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
+    /// `in_flight` names the plugin whose guest call is still waiting for this answer: a route with a hop of its own would call into
+    /// that non-reentrant store and deadlock, so the whole route is refused without partial execution. Effects of a turn that has
+    /// returned pass `None`, which runs every hop.
+    pub async fn run_io(&self, in_flight: Option<&str>, from: &str, into: &str, payload: Vec<u8>, drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
+        self.run_io_with(in_flight, from, into, payload, |registration, kind, input| async move { call_plugin(&registration, kind, &input, drivers().map_err(PluginHostError::native_io)?).await }).await
+    }
+
+    /// 🔌️ [`IoRouter::run_io`] over any `call` that runs one cold job on a registered plugin.
+    pub async fn run_io_with<F: std::future::Future<Output = Result<Vec<u8>, PluginHostError>>>(&self, in_flight: Option<&str>, from: &str, into: &str, payload: Vec<u8>, mut call: impl FnMut(PluginRegistration, &'static str, Vec<u8>) -> F) -> Result<Vec<u8>, PluginHostError> {
 use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
 
         let from_dialect = semio_framework_artifact_reference::ArtifactDialect::parse_coordinate(from).map_err(|error| PluginHostError::Plugin(error.to_string()))?;
         let into_dialect = semio_framework_artifact_reference::ArtifactDialect::parse_coordinate(into).map_err(|error| PluginHostError::Plugin(error.to_string()))?;
         let hops = {
             let state = self.state.lock().map_err(|_| PluginHostError::LockPoisoned("io router"))?;
-            let route = resolve_io_route(&state.io_entries, &from_dialect, &into_dialect, 3)?;
-            if let Some(reentrant_hop) = route_reenters_calling_plugin(&state.io_entries, &route, calling_plugin_id) {
+            let route = resolve_io_route(&state.io_entries, &from_dialect, &into_dialect, semio_framework::io_schema::IO_ROUTE_MAX_HOPS)?;
+            if let Some((calling_plugin_id, reentrant_hop)) = in_flight.and_then(|plugin| Some((plugin, route_reenters_calling_plugin(&state.io_entries, &route, plugin)?))) {
                 return Err(PluginHostError::Plugin(format!(
                     "io-run refused: hop {} -> {} is owned by the calling plugin `{calling_plugin_id}` itself — executing it would re-enter that plugin's own in-flight, non-reentrant store lock",
                     reentrant_hop.0.to_coordinate(),
@@ -390,57 +292,54 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let mut current = payload;
         for (from_coordinate, into_coordinate, runtime) in hops {
             let input = io_job_input(&from_coordinate, &into_coordinate, &current)?;
-            current = call_plugin(&runtime, JOB_KIND_IO_RUN, &input, drivers().map_err(|error|PluginHostError::native_io(error))?).await?;
+            current = call(runtime, JOB_KIND_IO_RUN, input).await?;
         }
         Ok(current)
     }
 
-    /// 🔍️ Fans `io-sniff` out across every OTHER loaded plugin's carrier-`from` entries — the WIT
-    /// `io-identify` host import. Skips the calling plugin's own carrier entries for the SAME
-    /// reentrancy reason `run_io` refuses a self-owned hop (a fan-out is best-effort across
-    /// multiple plugins, so this SKIPS rather than refuses the whole call). JSON `Vec<(ArtifactDialect,
-    /// Confidence)>` bytes, sorted confidence descending then coordinate ascending — same shape and
-    /// order `io::io_mechanism::io_identify` produces for the guest-local case.
-    ///
-    /// 🚫️async: R10 residue shape 1 — `Confidence::rank`/`ArtifactDialect::to_coordinate` are
-    /// external async accessors, so the sort key is precomputed before the sync `sort_by`.
-    pub async fn identify(&self, calling_plugin_id: &str, payload_bytes: Vec<u8>, drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
-use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
+    /// 🔍️ Fans `io-sniff` out across every loaded plugin's carrier entries except those of `in_flight` — the `io-identify`
+    /// query. Raw bytes that are UTF-8 are also sniffed by the text carrier's entries (`IoPayload::carriers`). JSON
+    /// `Vec<(ArtifactDialect, Confidence)>` bytes, one row per dialect at its highest confidence, sorted by confidence descending
+    /// then coordinate ascending — the order `io::io_mechanism::io_identify` produces for the guest-local case.
+    pub async fn identify(&self, in_flight: Option<&str>, payload_bytes: Vec<u8>, drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
+        self.identify_with(in_flight, payload_bytes, |registration, kind, input| async move { call_plugin(&registration, kind, &input, drivers().map_err(PluginHostError::native_io)?).await }).await
+    }
+
+    /// 🔌️ [`IoRouter::identify`] over any `call` that runs one cold job on a registered plugin.
+    pub async fn identify_with<F: std::future::Future<Output = Result<Vec<u8>, PluginHostError>>>(&self, in_flight: Option<&str>, payload_bytes: Vec<u8>, mut call: impl FnMut(PluginRegistration, &'static str, Vec<u8>) -> F) -> Result<Vec<u8>, PluginHostError> {
+        use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCoordinateText as _};
 
         let payload_text = std::str::from_utf8(&payload_bytes).map_err(|error| PluginHostError::Json(error.to_string()))?;
         let payload: semio_framework::io_schema::IoPayload = semio_framework_pack_json::from_json_str(payload_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginHostError::Json(error.to_string()))?;
-        let carrier = semio_framework_artifact_reference::ArtifactDialect::from(match &payload {
-            semio_framework::io_schema::IoPayload::Binary(_) => semio_framework::io_schema::CARRIER_BINARY,
-            semio_framework::io_schema::IoPayload::Text(_) => semio_framework::io_schema::CARRIER_TEXT,
-        });
-        let candidates: Vec<(semio_framework_artifact_reference::ArtifactDialect, String)> = {
-            let state = self.state.lock().map_err(|_| PluginHostError::LockPoisoned("io router"))?;
-            state.io_entries.iter().filter(|((from, _into), route)| *from == carrier && route.sniffs && route.owner != calling_plugin_id).map(|((_from, into), route)| (into.clone(), route.owner.clone())).collect()
-        };
-        let mut found: Vec<(semio_framework_artifact_reference::ArtifactDialect, semio_framework::io_schema::Confidence)> = Vec::new();
-        for (into, owner) in candidates {
-            let runtime = {
+        let mut found: BTreeMap<String, (semio_framework_artifact_reference::ArtifactDialect, semio_framework::io_schema::Confidence)> = BTreeMap::new();
+        for (carrier, payload) in payload.carriers() {
+            let carrier = semio_framework_artifact_reference::ArtifactDialect::from(carrier);
+            let candidates: Vec<(semio_framework_artifact_reference::ArtifactDialect, PluginRegistration)> = {
                 let state = self.state.lock().map_err(|_| PluginHostError::LockPoisoned("io router"))?;
-                state.runtimes.get(&owner).cloned().ok_or_else(|| PluginHostError::Plugin(format!("plugin `{owner}` owns a carrier io entry but its runtime is not registered with the router")))?
+                let mut candidates = Vec::new();
+                for ((_, into), route) in state.io_entries.iter().filter(|((from, _), route)| *from == carrier && route.sniffs && Some(route.owner.as_str()) != in_flight) {
+                    let runtime = state.runtimes.get(&route.owner).cloned().ok_or_else(|| PluginHostError::Plugin(format!("plugin `{}` owns a carrier io entry but its runtime is not registered with the router", route.owner)))?;
+                    candidates.push((into.clone(), runtime));
+                }
+                candidates
             };
-            let carrier_coord = carrier.to_coordinate();
-            let into_coord = into.to_coordinate();
-            let input = io_job_input(&carrier_coord, &into_coord, &payload_bytes)?;
-            let sniffed = call_plugin(&runtime, JOB_KIND_IO_SNIFF, &input, drivers().map_err(|error|PluginHostError::native_io(error))?).await?;
-            let rank = sniffed.first().copied().ok_or_else(|| PluginHostError::Plugin("semio.io-sniff job returned an empty result".to_string()))?;
-            let confidence = rank_to_io_confidence(rank);
-            if confidence != semio_framework::io_schema::Confidence::None {
-                found.push((into, confidence));
+            let payload_json = semio_framework_pack_json::to_json_string(&payload);
+            for (into, runtime) in candidates {
+                let input = io_job_input(&carrier.to_coordinate(), &into.to_coordinate(), payload_json.as_bytes())?;
+                let sniffed = call(runtime, JOB_KIND_IO_SNIFF, input).await?;
+                let rank = sniffed.first().copied().ok_or_else(|| PluginHostError::Plugin("semio.io-sniff job returned an empty result".to_string()))?;
+                let confidence = rank_to_io_confidence(rank);
+                if confidence == semio_framework::io_schema::Confidence::None {
+                    continue;
+                }
+                let best = found.entry(into.to_coordinate()).or_insert((into, confidence));
+                if confidence.rank() > best.1.rank() {
+                    best.1 = confidence;
+                }
             }
         }
-        let mut decorated = Vec::with_capacity(found.len());
-        for (dialect, confidence) in found {
-            let rank = confidence.rank();
-            let coord = dialect.to_coordinate();
-            decorated.push((rank, coord, dialect, confidence));
-        }
-        decorated.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let found: Vec<(semio_framework_artifact_reference::ArtifactDialect, semio_framework::io_schema::Confidence)> = decorated.into_iter().map(|(_, _, dialect, confidence)| (dialect, confidence)).collect();
+        let mut found: Vec<(semio_framework_artifact_reference::ArtifactDialect, semio_framework::io_schema::Confidence)> = found.into_values().collect();
+        found.sort_by_key(|(_, confidence)| std::cmp::Reverse(confidence.rank()));
         Ok(semio_framework_pack_json::to_json_string(&found).into_bytes())
     }
 
@@ -465,3 +364,6 @@ impl Default for IoRouter {
     }
 }
 //#endregion 🔖️IoRouter
+
+#[path = "⚡️effects/🦀️.rs"]
+mod effects;

@@ -17,6 +17,7 @@ import { fitCameraFromBounds, world3dAutoFitOwed, world3dBoundsRadius, type Worl
 import { type MeshStyleColors, type MeshStyleKind, worldMeshMaterialRevision } from "./🖌️mesh-style-palette/🟦️.ts";
 import { CELEBRATE_CONIC_FRAGMENT_SHADER, CELEBRATE_CONIC_VERTEX_SHADER, celebrateConicAngleRadians, hexToRgb01 } from "./🎊️instance-celebration/🟦️.ts";
 import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
+import { worldFaceOrientationMaterialV1 } from "./🧭️face-orientation/🟦️.ts";
 import { paintTextureUrl, WORLD_HEATMAP_TINT_SHARE, WORLD_SOLID_MESH_USER_DATA } from "./🪟️glb-bounds-and-styling/🟦️.ts";
 
 export const { useFrame, useLoader, useThree } = sceneHostPort.fiber;
@@ -248,6 +249,8 @@ export function PaintTexturedMesh({
   textureBase64,
   appearance,
   flatShading,
+  seeThrough,
+  orientation,
   children,
   ...meshProps
 }: {
@@ -257,8 +260,12 @@ export function PaintTexturedMesh({
   readonly textureBase64?: string;
   readonly appearance?: WorldMeshAppearance | null;
   readonly flatShading?: boolean;
+  readonly seeThrough?: boolean;
+  readonly orientation?: boolean;
   readonly children?: React.ReactNode;
 } & ComponentProps<"mesh">) {
+  const orientationMaterial = useMemo(() => (orientation ? worldFaceOrientationMaterialV1() : null), [orientation]);
+  useEffect(() => () => orientationMaterial?.dispose(), [orientationMaterial]);
   const paintMap = textureBase64 ? useLoader(TextureLoader, paintTextureUrl(textureBase64)) : null;
   const invalidate=useThree(state=>state.invalidate);
   useSyncExternalStore(useCallback(listener=>{appearance?.listeners.add(listener);return ()=>appearance?.listeners.delete(listener);},[appearance]),()=>`${appearance?.pending ?? 0}:${appearance?.fault ?? ""}:${appearance?.closed ?? false}`,()=>"0::false");
@@ -271,11 +278,12 @@ export function PaintTexturedMesh({
   const celebrating = styleKind === "celebrated" && !preserveVertexColors;
   return (
     <mesh geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} {...meshProps}>
-      {authored ? <primitive object={appearance.materials} attach="material" dispose={null} /> : celebrating ? (
+      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : authored ? <primitive object={appearance.materials} attach="material" dispose={null} /> : celebrating ? (
         <CelebratingConicMaterial opacity={style.opacity} />
       ) : (
         <meshStandardMaterial
-          key={worldMeshMaterialRevision(styleKind)}
+          key={seeThrough ? `${worldMeshMaterialRevision(styleKind)}:${style.opacity}` : worldMeshMaterialRevision(styleKind)}
+          depthWrite={!seeThrough}
           color={preserveVertexColors ? "#ffffff" : style.meshColor}
           vertexColors={preserveVertexColors}
           map={paintMap ?? undefined}

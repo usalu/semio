@@ -2,7 +2,7 @@
   "mutation": "editWorkingGraph",
   "newWorkingGraph": {
     "schema": "trinity.graph",
-    "name": "capsule-stack",
+    "name": "port-pair",
     "manifestId": "nakagin",
     "camera": {
       "x": {

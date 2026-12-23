@@ -21,6 +21,8 @@ message SetNodePositions { repeated EquationNodePosition positions = 1; }
 message EquationPointPosition { uint64 index = 1; double x = 2; double y = 3; }
 message SetPointPositions { repeated EquationPointPosition positions = 1; }
 
+message ChangeExpression { string expression_json = 1; uint64 next_label = 2; }
+
 message EquationMutation {
   oneof kind {
     ChangeGraphDirected change_graph_directed = 1;
@@ -39,5 +41,6 @@ message EquationMutation {
     MoveNodes move_nodes = 16;
     SetNodePositions set_node_positions = 17;
     SetPointPositions set_point_positions = 18;
+    ChangeExpression change_expression = 19;
   }
 }

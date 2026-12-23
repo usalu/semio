@@ -6,6 +6,7 @@
     "rendered": true,
     "archivesEqual": true,
     "reload": "keeps",
+    "viewer": "reads",
     "expected": "passed"
   },
   {
@@ -15,6 +16,7 @@
     "rendered": true,
     "archivesEqual": true,
     "reload": "keeps",
+    "viewer": "reads",
     "expected": "failed"
   },
   {
@@ -24,6 +26,7 @@
     "rendered": true,
     "archivesEqual": true,
     "reload": "keeps",
+    "viewer": "reads",
     "expected": "failed"
   },
   {
@@ -33,6 +36,7 @@
     "rendered": false,
     "archivesEqual": true,
     "reload": "keeps",
+    "viewer": "reads",
     "expected": "failed"
   },
   {
@@ -42,6 +46,7 @@
     "rendered": true,
     "archivesEqual": false,
     "reload": "keeps",
+    "viewer": "reads",
     "expected": "failed"
   },
   {
@@ -51,6 +56,7 @@
     "rendered": true,
     "archivesEqual": true,
     "reload": "forgets",
+    "viewer": "reads",
     "expected": "failed"
   },
   {
@@ -60,6 +66,7 @@
     "rendered": true,
     "archivesEqual": true,
     "reload": "absent",
+    "viewer": "reads",
     "expected": "unexecuted"
   },
   {
@@ -69,6 +76,27 @@
     "rendered": true,
     "archivesEqual": true,
     "reload": "throws",
+    "viewer": "reads",
     "expected": "unexecuted"
+  },
+  {
+    "name": "a viewer that offers an import",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "keeps",
+    "viewer": "offers",
+    "expected": "failed"
+  },
+  {
+    "name": "a viewer whose edit reaches the editor",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "keeps",
+    "viewer": "writes",
+    "expected": "failed"
   }
 ]

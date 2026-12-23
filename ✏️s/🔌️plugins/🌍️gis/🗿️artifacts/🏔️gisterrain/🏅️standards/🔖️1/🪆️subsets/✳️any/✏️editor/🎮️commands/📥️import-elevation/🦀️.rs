@@ -4,7 +4,7 @@ use crate::mutations::{GisTerrainMutation, ReplaceElevationSource};
 use crate::schema::snapshot::{ElevationSource, GisTerrainSnapshot};
 use super::local_file;
 use ascii_grid::Error;
-pub const MAX_FILE_BYTES: u32 = 64 * 1024;
+pub const MAX_FILE_BYTES: u32 = 256 * 1024;
 use semio_framework_value::DslValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, NoConfig, NoConfigMutation};
 use semio_ui_locale::LocalizedLabel;
@@ -59,21 +59,20 @@ impl ErrorNotice for Error {
 
     fn details(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Self::FileSize => ("gis.terrain.import.size", "Choose a complete ASCII Grid file of 64 KiB or smaller.", "Wähle eine vollständige ASCII-Rasterdatei mit höchstens 64 KiB."),
-            Self::Header => ("gis.terrain.import.header", "The ASCII Grid header requires dimensions, cell size, and a matching corner or centre origin.", "Der ASCII-Rasterkopf benötigt Abmessungen, Zellgrösse und zusammengehörige Eck- oder Mittelpunktkoordinaten."),
+            Self::FileSize => ("gis.terrain.import.size", "Choose a complete ASCII Grid file of 256 KiB or smaller.", "Wähle eine vollständige ASCII-Rasterdatei mit höchstens 256 KiB."),
+            Self::Header => ("gis.terrain.import.header", "The ASCII Grid header requires dimensions, cell size or DX and DY, and a matching corner or centre origin.", "Der ASCII-Rasterkopf benötigt Abmessungen, Zellgröße oder DX und DY sowie zusammengehörige Eck- oder Mittelpunktkoordinaten."),
             Self::Bounds => ("gis.terrain.import.bounds", "The ASCII Grid extent must be in WGS84 longitude and latitude degrees.", "Die Ausdehnung des ASCII-Rasters muss in WGS84-Längen- und Breitengraden angegeben sein."),
-            Self::Dimensions => ("gis.terrain.import.dimensions", "Choose an elevation grid with 2 to 65 samples on each axis.", "Wähle ein Höhenraster mit 2 bis 65 Rasterpunkten pro Achse."),
+            Self::Dimensions => ("gis.terrain.import.dimensions", "Choose an elevation grid with 2 to 129 samples on each axis.", "Wähle ein Höhenraster mit 2 bis 129 Rasterpunkten pro Achse."),
             Self::Samples => ("gis.terrain.import.samples", "Supply the declared number of samples in metres with exact millimetre precision.", "Gib die angegebene Anzahl von Höhenwerten in Metern mit Millimetergenauigkeit an."),
             Self::Missing => ("gis.terrain.export.missing", "This terrain has no saved elevation grid.", "Dieses Gelände hat kein gespeichertes Höhenraster."),
-            Self::CellShape => ("gis.terrain.export.cell-shape", "Esri ASCII Grid requires the same longitude and latitude sample spacing.", "Esri-ASCII-Raster benötigen gleiche Abstände in Längen- und Breitengraden."),
         }
     }
 }
 
 /// 🔔️ Registers the native notifications for file admission and encoding faults.
 pub(crate) fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&'static str, LocalizedLabel); 7]> = std::sync::LazyLock::new(|| {
-        [Error::FileSize, Error::Header, Error::Bounds, Error::Dimensions, Error::Samples, Error::Missing, Error::CellShape].map(|error| {
+    static NOTICES: std::sync::LazyLock<[(&'static str, LocalizedLabel); 6]> = std::sync::LazyLock::new(|| {
+        [Error::FileSize, Error::Header, Error::Bounds, Error::Dimensions, Error::Samples, Error::Missing].map(|error| {
             let (code, en, de) = error.details();
             (code, LocalizedLabel::native(en, de))
         })

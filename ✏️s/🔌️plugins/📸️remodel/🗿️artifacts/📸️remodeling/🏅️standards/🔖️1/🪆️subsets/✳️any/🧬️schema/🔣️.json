@@ -188,8 +188,8 @@
               "de": "Hauptpunkt X"
             },
             "description": {
-              "en": "Horizontal principal point in pixels.",
-              "de": "Horizontaler Hauptpunkt in Pixeln."
+              "en": "Horizontal principal point in pixels from the left image edge (image centre: width / 2).",
+              "de": "Horizontaler Hauptpunkt in Pixeln ab dem linken Bildrand (Bildmitte: Breite / 2)."
             },
             "unit": "px",
             "widget": "stepper",
@@ -206,8 +206,8 @@
               "de": "Hauptpunkt Y"
             },
             "description": {
-              "en": "Vertical principal point in pixels.",
-              "de": "Vertikaler Hauptpunkt in Pixeln."
+              "en": "Vertical principal point in pixels from the top image edge (image centre: height / 2).",
+              "de": "Vertikaler Hauptpunkt in Pixeln ab dem oberen Bildrand (Bildmitte: Höhe / 2)."
             },
             "unit": "px",
             "widget": "stepper",
@@ -1341,7 +1341,7 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0,
-          "maximum": 4294967295,
+          "maximum": 2048,
           "x-semio-ui": {
             "role": "value",
             "label": {
@@ -1357,9 +1357,7 @@
             "snaps": [
               512,
               1024,
-              2048,
-              4096,
-              8192
+              2048
             ]
           }
         },
@@ -1518,7 +1516,7 @@
         "class": {
           "$ref": "#/$defs/TrackClass"
         },
-        "meanSpeedMS": {
+        "meanSpeed": {
           "$ref": "#/$defs/Binary32Transport"
         }
       }
@@ -2235,6 +2233,16 @@
         },
         "isWatertight": {
           "type": "boolean"
+        },
+        "filledAreaShare": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary32Transport"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -2350,12 +2358,9 @@
       ]
     },
     "ByteBuffer": {
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 255
-      }
+      "type": "string",
+      "contentEncoding": "base64",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
     },
     "Float32Buffer": {
       "oneOf": [

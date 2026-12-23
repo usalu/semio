@@ -1,0 +1,8 @@
+{
+  "pieces": [
+    { "id": "a", "kind": "wall", "position": [10, 0, 0], "rotation": [0, 0, 0.7071067811865476, 0.7071067811865476], "scale": [2, 1, 1], "at": [30, 40], "triangle": [[0, 0, 0], [1, 0, 0], [0, 3, 5]], "ports": [] },
+    { "id": "b", "kind": "roof", "position": [0, 5, 1], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1], "at": [130, 60], "triangle": null, "ports": [{ "id": "b:p", "position": [1, 2, 3] }] }
+  ],
+  "links": [{ "id": "l", "from": "a", "fromPort": "a:q", "to": "b", "toPort": "b:p", "params": [0.5, 0, 0, 90, 0, 0, 1, -1] }],
+  "expected": { "placedTriangle": [[10, 0, 0], [10, 2, 0], [7, 0, 5]], "placedPoints": [[0, 5, 1], [1, 7, 4]], "boundingBox": [[0, 0, 0], [10, 7, 5]] }
+}

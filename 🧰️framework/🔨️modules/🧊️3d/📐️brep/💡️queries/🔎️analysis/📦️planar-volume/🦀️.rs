@@ -75,6 +75,9 @@ impl PlanarMeasure {
         Self { source, measure_area, shell: 0, face: 0, boundary: 0, ring: None, origin: None, sum: 0.0, correction: 0.0, member:0, group_sum:0., group_correction:0., centroid:None, axis_bounds:None }
     }
 
+    /// 🙃️ Whether a finished volume traversal found the face normals pointing inward.
+    pub fn inside_out(&self) -> bool { !self.measure_area && self.sum < 0.0 }
+
     /// ⚖️ Includes first moments in the original signed volume traversal.
     pub fn with_centroid(mut self)->Self {
         self.measure_area=false;

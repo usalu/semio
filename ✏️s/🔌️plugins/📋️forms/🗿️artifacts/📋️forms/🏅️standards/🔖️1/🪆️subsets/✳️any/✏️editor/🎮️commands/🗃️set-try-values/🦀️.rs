@@ -40,5 +40,5 @@ pub fn start_window(
 }
 
 pub fn handle(_payload: &SetTryValues, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Ok(Emit::default())
+    Err(Fault::from("forms-try-values-window-context-required"))
 }

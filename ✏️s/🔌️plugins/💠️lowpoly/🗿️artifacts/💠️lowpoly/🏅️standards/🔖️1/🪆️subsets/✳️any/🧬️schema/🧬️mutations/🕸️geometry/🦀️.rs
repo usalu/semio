@@ -66,4 +66,14 @@ pub mod set_vertex_positions {
     #[path = "../📍️set-vertex-positions/↩️inverse/🦀️.rs"]
     pub mod inverse;
 }
+#[path = "."]
+pub mod splice_mesh {
+    #[path = "../✂️splice-mesh/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "../✂️splice-mesh/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "../✂️splice-mesh/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
 //#endregion 🧩️Modules

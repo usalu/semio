@@ -3,7 +3,7 @@
 //! native host that links no Rust codec for that kind — a wgpu shell that mounted the component —
 //! identifies and validates the kind's documents the way the hub's trusted catalog does.
 
-use super::{CompiledHandle, GuestRuntimes};
+use semio_plugin_host_guest_runtime::{CompiledHandle, GuestRuntimes, owned_compiled};
 use semio_plugin_interpreter_runtime::OwnedCompiledGuest;
 use semio_os_kernel::os_store::{text_format::ArtifactTextFiles, codec_registry::ComponentDocumentCodec, codec_registry::ComponentDocumentCodecFuture, VcsError};
 use std::sync::{Arc, OnceLock};
@@ -38,7 +38,7 @@ impl OwnedComponentDocumentCodec {
         if schema.is_empty() {
             return Err(semio_plugin_guest_contract::PluginHostError::Plugin("component codec needs a document schema".into()));
         }
-        let compiled = super::owned_compiled(&compiled)?.clone();
+        let compiled = owned_compiled(&compiled)?.clone();
         Ok(Self { runtime, compiled, schema, pack_schema_hash: OnceLock::new() })
     }
 

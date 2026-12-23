@@ -3,12 +3,15 @@
 use super::*;
 
 // #region 🔖️Validate
+/// 🎨️ Refuses a radius or distance that is not a finite number of at least zero — every one of them, so a
+/// `NaN` can never hide behind `f64::min` or `f64::max`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn require_solid(body: &Body, solid: SolidId) -> Result<(), KernelError> {
-    if body.solids.get(solid).is_none() {
-        return Err(KernelError::MissingEntity("solid".into()));
+pub(super) fn require_amounts(amounts: &[f64]) -> Result<(), KernelError> {
+    if amounts.iter().all(|amount| amount.is_finite() && *amount >= 0.0) {
+        Ok(())
+    } else {
+        Err(BlendRefusal::AmountInvalid.into())
     }
-    Ok(())
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -25,43 +28,17 @@ pub(super) fn solid_edge_set(body: &Body, solid: SolidId) -> BTreeSet<EdgeId> {
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn min_adjacent_edge_length(body: &Body, edge: EdgeId) -> Result<f64, KernelError> {
-    let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
-    let mut min_len = f64::INFINITY;
-    for vid in [ent.v0, ent.v1] {
-        for adj in body.vertex_edges(vid) {
-            if adj == edge {
-                continue;
-            }
-            let len = edge_length(body, adj)?;
-            if len > 0.0 {
-                min_len = min_len.min(len);
-            }
-        }
+pub(super) fn validate_blend_request(body: &Body, solid: SolidId, edges: &[EdgeId]) -> Result<(), KernelError> {
+    if body.solids.get(solid).is_none() {
+        return Err(KernelError::MissingEntity("solid".into()));
     }
-    if !min_len.is_finite() {
-        return Err(KernelError::InvalidInput("edge has no measurable adjacent edges".into()));
-    }
-    Ok(min_len)
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn validate_blend_request(body: &Body, solid: SolidId, edges: &[EdgeId], amount: f64) -> Result<(), KernelError> {
-    require_solid(body, solid)?;
     if edges.is_empty() {
         return Err(KernelError::InvalidInput("blend requires at least one edge".into()));
-    }
-    if !(amount.is_finite() && amount > 0.0) {
-        return Err(KernelError::InvalidInput("blend radius/distance must be positive".into()));
     }
     let solid_edges = solid_edge_set(body, solid);
     for &edge in edges {
         if !solid_edges.contains(&edge) {
             return Err(KernelError::MissingEntity(format!("edge {edge:?} is not on solid")));
-        }
-        let min_adj = min_adjacent_edge_length(body, edge)?;
-        if amount >= min_adj {
-            return Err(KernelError::InvalidInput(format!("blend amount {amount} must be smaller than min adjacent edge length {min_adj}")));
         }
     }
     Ok(())

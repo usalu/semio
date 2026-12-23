@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/framework-os-artifact-access-rs",
+  "tags": [
+    "lang:rust",
+    "role:product",
+    "family:os-artifact-access"
+  ]
+}

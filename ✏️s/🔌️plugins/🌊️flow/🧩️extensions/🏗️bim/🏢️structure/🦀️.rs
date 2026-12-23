@@ -1,17 +1,18 @@
 //! 🏢️ Spatial structure: assembly, site, grid, storeys, zones, groups and placing one element relative to another.
 
 use super::elements::identify;
-use super::model::{face, id_of, outside, overlap, rectangle, Data, OPENINGS};
-use super::operator::{number, text, Arguments, Definition, Outputs, Type, ANY, ELEMENTS};
+use super::model::{copies, face, id_of, outside, overlap, rectangle, Data, Pace, OPENINGS};
+use super::operator::{growing, number, text, Arguments, Definition, Outputs, Type, ANY, ELEMENTS};
 use Type::{Element, List, Number, Text, Variadic};
 
 const PARTS: &[&str] = &["space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture", "group", "zone"];
+const PLACEABLE: &[&str] = &["space", "wall", "slab", "column", "window", "beam", "door", "opening", "roof", "stair", "railing", "curtainWall", "foundation", "furniture"];
 const HOSTS: &[&str] = &["wall", "slab", "roof", "curtainWall", "column", "beam", "foundation", "space", "furniture", "stair"];
 const GRID_LIMIT: usize = 200;
 
-fn split(items: &[&Data]) -> (Vec<Data>, Vec<Data>) {
-    let (spaces, elements): (Vec<&Data>, Vec<&Data>) = items.iter().copied().partition(|item| item.kind() == "space");
-    (elements.into_iter().cloned().collect(), spaces.into_iter().cloned().collect())
+async fn split(items: Vec<&Data>, pace: &mut Pace) -> (Vec<Data>, Vec<Data>) {
+    let (spaces, elements): (Vec<&Data>, Vec<&Data>) = items.into_iter().partition(|item| item.kind() == "space");
+    (copies(elements, pace).await, copies(spaces, pace).await)
 }
 
 fn story_record(name: &str, elevation: f64, height: f64, level: Option<usize>, elements: Vec<Data>, spaces: Vec<Data>) -> Data {
@@ -25,28 +26,28 @@ fn story_record(name: &str, elevation: f64, height: f64, level: Option<usize>, e
     story
 }
 
-fn story(args: &Arguments) -> Outputs {
-    let (elements, spaces) = split(&args.elements("elements", PARTS)?);
+async fn story(args: &Arguments, pace: &mut Pace) -> Outputs {
+    let (elements, spaces) = split(args.elements("elements", PARTS)?, pace).await;
     let mut story = story_record(args.text("name")?, args.number("elevation")?, args.positive("height")?, None, elements, spaces);
     if let Some(slab) = args.optional("slab", &["slab"])? {
-        story.set("slab", slab.clone());
+        story.set("slab", slab.copy(pace).await);
     }
     Ok(vec![("story", story)])
 }
 
-fn building(args: &Arguments) -> Outputs {
-    let stories: Vec<Data> = args.elements("stories", &["story"])?.into_iter().cloned().collect();
+async fn building(args: &Arguments, pace: &mut Pace) -> Outputs {
+    let stories = copies(args.elements("stories", &["story"])?, pace).await;
     let mut building = identify(Data::record("building", []), args.text("name")?, "");
     building.set("stories", Data::list(stories));
     Ok(vec![("building", building)])
 }
 
-fn site(args: &Arguments) -> Outputs {
+async fn site(args: &Arguments, pace: &mut Pace) -> Outputs {
     let (latitude, longitude) = (args.number("latitude")?, args.number("longitude")?);
     if latitude.abs() > 90.0 || longitude.abs() > 180.0 {
         return Err("latitude must be within 90 and longitude within 180 degrees".into());
     }
-    let buildings: Vec<Data> = args.elements("buildings", &["building"])?.into_iter().cloned().collect();
+    let buildings = copies(args.elements("buildings", &["building"])?, pace).await;
     let fields = [("latitude", latitude), ("longitude", longitude), ("elevation", args.number("elevation")?), ("trueNorth", args.number("trueNorth")?)].map(|(key, value)| (key, Data::Number(value)));
     let mut site = identify(Data::record("site", fields), args.text("name")?, "");
     site.set("buildings", Data::list(buildings));
@@ -77,22 +78,33 @@ fn point(x: f64, y: f64) -> Data {
     Data::record("point", [("x", Data::Number(x)), ("y", Data::Number(y)), ("z", Data::Number(0.0))])
 }
 
-fn grid(args: &Arguments) -> Outputs {
+async fn grid(args: &Arguments, pace: &mut Pace) -> Outputs {
     let (xs, ys) = (positions(args, "xSpacings", &[6.0, 6.0])?, positions(args, "ySpacings", &[5.0])?);
     let extension = args.non_negative("extension")?;
     let (right, top) = (xs[xs.len() - 1] + extension, ys[ys.len() - 1] + extension);
     let line = |label: String, start: (f64, f64), end: (f64, f64)| Data::record("gridLine", [("label", Data::Text(label)), ("start", point(start.0, start.1)), ("end", point(end.0, end.1))]);
-    let lines = xs.iter().enumerate().map(|(index, x)| line((index + 1).to_string(), (*x, -extension), (*x, top))).chain(ys.iter().enumerate().map(|(index, y)| line(axis_label(index), (-extension, *y), (right, *y))));
+    let mut lines = Vec::with_capacity(xs.len() + ys.len());
+    for (index, x) in xs.iter().enumerate() {
+        pace.tick().await;
+        lines.push(line((index + 1).to_string(), (*x, -extension), (*x, top)));
+    }
+    for (index, y) in ys.iter().enumerate() {
+        pace.tick().await;
+        lines.push(line(axis_label(index), (-extension, *y), (right, *y)));
+    }
     let grid = identify(Data::record("grid", [("lines", Data::list(lines))]), "", "");
-    let crossings: Vec<(usize, usize, f64, f64)> = ys.iter().enumerate().flat_map(|(row, y)| xs.iter().enumerate().map(|(column, x)| (row, column, *x, *y)).collect::<Vec<_>>()).collect();
-    Ok(vec![
-        ("grid", grid),
-        ("points", Data::list(crossings.iter().map(|&(_, _, x, y)| point(x, y)))),
-        ("labels", Data::list(crossings.iter().map(|&(row, column, _, _)| text(format!("{}/{}", axis_label(row), column + 1))))),
-    ])
+    let (mut points, mut labels) = (Vec::with_capacity(xs.len() * ys.len()), Vec::with_capacity(xs.len() * ys.len()));
+    for (row, y) in ys.iter().enumerate() {
+        for (column, x) in xs.iter().enumerate() {
+            pace.tick().await;
+            points.push(point(*x, *y));
+            labels.push(text(format!("{}/{}", axis_label(row), column + 1)));
+        }
+    }
+    Ok(vec![("grid", grid), ("points", Data::list(points)), ("labels", Data::list(labels))])
 }
 
-fn storeys(args: &Arguments) -> Outputs {
+async fn storeys(args: &Arguments, pace: &mut Pace) -> Outputs {
     let heights = args.numbers("heights", &[3.0, 3.0, 3.0])?;
     if heights.iter().any(|height| *height <= 0.0) {
         return Err("heights must be greater than zero".into());
@@ -104,6 +116,7 @@ fn storeys(args: &Arguments) -> Outputs {
     let mut stories = Vec::new();
     let mut elevations = Vec::new();
     for (level, height) in heights.into_iter().enumerate() {
+        pace.tick().await;
         stories.push(story_record(format!("{prefix} {level}").trim(), elevation, height, Some(level), Vec::new(), Vec::new()));
         elevations.push(number(elevation));
         elevation += height;
@@ -111,55 +124,72 @@ fn storeys(args: &Arguments) -> Outputs {
     Ok(vec![("stories", Data::list(stories)), ("elevations", Data::list(elevations))])
 }
 
-fn populate(args: &Arguments) -> Outputs {
-    let mut story = args.element("story", &["story"])?.clone();
+async fn populate(args: &Arguments, pace: &mut Pace) -> Outputs {
+    let original = args.element("story", &["story"])?;
     let added = args.elements("elements", PARTS)?;
-    let mut all = story.list_at("elements");
-    all.extend(story.list_at("spaces"));
+    let mut all = original.list_at("elements");
+    all.extend(original.list_at("spaces"));
     all.extend(added);
-    let (elements, spaces) = split(&all);
+    let (elements, spaces) = split(all, pace).await;
+    let mut story = Data::record("story", []);
+    for (key, value) in original.entries() {
+        if key != "elements" && key != "spaces" {
+            story.set(key, value.copy(pace).await);
+        }
+    }
     story.set("elements", Data::list(elements));
     story.set("spaces", Data::list(spaces));
     Ok(vec![("populated", story)])
 }
 
-fn zone(args: &Arguments) -> Outputs {
+async fn zone(args: &Arguments, pace: &mut Pace) -> Outputs {
     let spaces = args.elements("spaces", &["space"])?;
-    let members = Data::list(spaces.iter().map(|space| text(id_of(space))));
-    let area: f64 = spaces.iter().map(|space| space.number("area")).sum();
-    let fields = [("category", Data::text(args.text("category")?)), ("members", members), ("area", Data::Number(area))];
+    let (mut members, mut area) = (Vec::with_capacity(spaces.len()), 0.0);
+    for space in spaces {
+        pace.tick().await;
+        members.push(text(id_of(space)));
+        area += space.number("area");
+    }
+    let fields = [("category", Data::text(args.text("category")?)), ("members", Data::list(members)), ("area", Data::Number(area))];
     Ok(vec![("zone", identify(Data::record("zone", fields), args.text("name")?, ""))])
 }
 
-fn group(args: &Arguments) -> Outputs {
-    let members = Data::list(args.elements("elements", PARTS)?.into_iter().map(|element| text(id_of(element))));
-    let group = identify(Data::record("group", [("members", members)]), args.text("name")?, "");
+async fn group(args: &Arguments, pace: &mut Pace) -> Outputs {
+    let mut members = Vec::new();
+    for element in args.elements("elements", PARTS)? {
+        pace.tick().await;
+        members.push(text(id_of(element)));
+    }
+    let group = identify(Data::record("group", [("members", Data::list(members))]), args.text("name")?, "");
     Ok(vec![("group", group)])
 }
 
-fn attach(host: &Data, child: &Data) -> Result<Data, String> {
-    let mut hosted: Vec<Data> = host.list_at("hosted").into_iter().cloned().collect();
+async fn attach(host: &Data, child: &Data, pace: &mut Pace) -> Result<Data, String> {
+    let hosted = host.list_at("hosted");
     let id = id_of(child);
-    if hosted.iter().any(|other| id_of(other) == id) {
-        return Err(format!("{id} is already placed in this {}", host.kind()));
+    let opening = OPENINGS.contains(&child.kind());
+    if let Some(overrun) = outside(child, host).filter(|_| opening) {
+        return Err(overrun.sentence(child.kind(), host.kind()));
     }
-    if OPENINGS.contains(&child.kind()) {
-        if let Some(reason) = outside(child, host) {
-            return Err(reason);
+    for other in &hosted {
+        pace.tick().await;
+        if id_of(other) == id {
+            return Err(format!("{id} is already placed in this {}", host.kind()));
         }
-        if let Some(other) = hosted.iter().find(|other| OPENINGS.contains(&other.kind()) && overlap(rectangle(child), rectangle(other))) {
+        if opening && OPENINGS.contains(&other.kind()) && overlap(rectangle(child), rectangle(other)) {
             return Err(format!("{} overlaps {}", child.kind(), id_of(other)));
         }
     }
-    hosted.push(child.clone());
-    let mut result = host.clone();
-    result.set("hosted", Data::list(hosted));
+    let mut all = copies(hosted, pace).await;
+    all.push(child.copy(pace).await);
+    let mut result = host.copy(pace).await;
+    result.set("hosted", Data::list(all));
     Ok(result)
 }
 
-fn place(args: &Arguments) -> Outputs {
+async fn place(args: &Arguments, pace: &mut Pace) -> Outputs {
     let host = args.element("host", HOSTS)?;
-    let mut child = args.element("element", ELEMENTS)?.clone();
+    let mut child = args.element("element", PLACEABLE)?.copy(pace).await;
     let (along, across, up) = (args.number("along")?, args.number("across")?, args.number("up")?);
     let kind = child.kind().to_string();
     if OPENINGS.contains(&kind.as_str()) {
@@ -183,18 +213,18 @@ fn place(args: &Arguments) -> Outputs {
         child.set("angle", Data::Number(host.number("angle") + child.number("angle")));
     }
     child.set("host", Data::Text(id_of(host)));
-    let hosted = attach(host, &child)?;
+    let hosted = attach(host, &child, pace).await?;
     Ok(vec![("hosted", hosted), ("placed", child)])
 }
 
 pub static DEFINITIONS: &[Definition] = &[
-    Definition { id: "bim.assemble.story", name: "Assemble Story", abbreviation: "Stry", icon: "emoji:🏢️", summary: "Assembles a story from elements, spaces and an optional slab", group: "Assembly", inputs: &[("elevation", Number(0.0)), ("height", Number(3.0)), ("slab", Type::Optional(&["slab"])), ("name", Text("")), ("elements", Variadic(PARTS))], outputs: &[("story", &["story"])], run: story },
-    Definition { id: "bim.assemble.building", name: "Assemble Building", abbreviation: "Bldg", icon: "emoji:🏗️", summary: "Assembles a building from stories", group: "Assembly", inputs: &[("name", Text("Building")), ("stories", Variadic(&["story"]))], outputs: &[("building", &["building"])], run: building },
-    Definition { id: "bim.structure.site", name: "Site", abbreviation: "Site", icon: "emoji:🌍️", summary: "Places buildings on a site with its geographic position", group: "Structure", inputs: &[("name", Text("Site")), ("latitude", Number(0.0)), ("longitude", Number(0.0)), ("elevation", Number(0.0)), ("trueNorth", Number(0.0)), ("buildings", List(&["building"]))], outputs: &[("site", &["site"])], run: site },
-    Definition { id: "bim.structure.grid", name: "Grid", abbreviation: "Grid", icon: "emoji:#️⃣", summary: "Builds axes from spacings and lists their crossings", group: "Structure", inputs: &[("xSpacings", List(&["number"])), ("ySpacings", List(&["number"])), ("extension", Number(1.0))], outputs: &[("grid", &["grid"]), ("points", &["list"]), ("labels", &["list"])], run: grid },
-    Definition { id: "bim.structure.storeys", name: "Storeys", abbreviation: "Lvls", icon: "emoji:📶️", summary: "Stacks empty stories from a list of heights", group: "Structure", inputs: &[("heights", List(&["number"])), ("base", Number(0.0)), ("prefix", Text("Level"))], outputs: &[("stories", &["list"]), ("elevations", &["list"])], run: storeys },
-    Definition { id: "bim.structure.populate", name: "Populate Story", abbreviation: "Fill", icon: "emoji:📥️", summary: "Adds elements and spaces to an existing story", group: "Structure", inputs: &[("story", Element(&["story"])), ("elements", List(PARTS))], outputs: &[("populated", &["story"])], run: populate },
-    Definition { id: "bim.structure.zone", name: "Zone", abbreviation: "Zone", icon: "emoji:🗺️", summary: "Groups spaces into a zone and sums their area", group: "Structure", inputs: &[("name", Text("Zone")), ("category", Text("Thermal")), ("spaces", List(&["space"]))], outputs: &[("zone", &["zone"])], run: zone },
-    Definition { id: "bim.structure.group", name: "Group", abbreviation: "Grp", icon: "emoji:🗂️", summary: "Names a set of elements by their ids", group: "Structure", inputs: &[("name", Text("Group")), ("elements", List(PARTS))], outputs: &[("group", &["group"])], run: group },
-    Definition { id: "bim.structure.place", name: "Place In Host", abbreviation: "Plce", icon: "emoji:📌️", summary: "Places an element relative to a host; openings must fit", group: "Structure", inputs: &[("host", Element(HOSTS)), ("element", Element(ELEMENTS)), ("along", Number(0.0)), ("across", Number(0.0)), ("up", Number(0.0))], outputs: &[("hosted", ANY), ("placed", ELEMENTS)], run: place },
+    Definition { id: "bim.assemble.story", name: "Assemble Story", abbreviation: "Stry", icon: "emoji:🏢️", summary: "Assembles a story from elements, spaces and an optional slab", group: "Assembly", inputs: &[("elevation", Number(0.0)), ("height", Number(3.0)), ("slab", Type::Optional(&["slab"])), ("name", Text("")), ("elements", Variadic(PARTS))], outputs: &[("story", &["story"])], run: growing!(story) },
+    Definition { id: "bim.assemble.building", name: "Assemble Building", abbreviation: "Bldg", icon: "emoji:🏗️", summary: "Assembles a building from stories", group: "Assembly", inputs: &[("name", Text("Building")), ("stories", Variadic(&["story"]))], outputs: &[("building", &["building"])], run: growing!(building) },
+    Definition { id: "bim.structure.site", name: "Site", abbreviation: "Site", icon: "emoji:🌍️", summary: "Places buildings on a site with its geographic position", group: "Structure", inputs: &[("name", Text("Site")), ("latitude", Number(0.0)), ("longitude", Number(0.0)), ("elevation", Number(0.0)), ("trueNorth", Number(0.0)), ("buildings", List(&["building"]))], outputs: &[("site", &["site"])], run: growing!(site) },
+    Definition { id: "bim.structure.grid", name: "Grid", abbreviation: "Grid", icon: "emoji:#️⃣", summary: "Builds axes from spacings and lists their crossings", group: "Structure", inputs: &[("xSpacings", List(&["number"])), ("ySpacings", List(&["number"])), ("extension", Number(1.0))], outputs: &[("grid", &["grid"]), ("points", &["list"]), ("labels", &["list"])], run: growing!(grid) },
+    Definition { id: "bim.structure.storeys", name: "Storeys", abbreviation: "Lvls", icon: "emoji:📶️", summary: "Stacks empty stories from a list of heights", group: "Structure", inputs: &[("heights", List(&["number"])), ("base", Number(0.0)), ("prefix", Text("Level"))], outputs: &[("stories", &["list"]), ("elevations", &["list"])], run: growing!(storeys) },
+    Definition { id: "bim.structure.populate", name: "Populate Story", abbreviation: "Fill", icon: "emoji:📥️", summary: "Adds elements and spaces to an existing story", group: "Structure", inputs: &[("story", Element(&["story"])), ("elements", List(PARTS))], outputs: &[("populated", &["story"])], run: growing!(populate) },
+    Definition { id: "bim.structure.zone", name: "Zone", abbreviation: "Zone", icon: "emoji:🗺️", summary: "Groups spaces into a zone and sums their area", group: "Structure", inputs: &[("name", Text("Zone")), ("category", Text("Thermal")), ("spaces", List(&["space"]))], outputs: &[("zone", &["zone"])], run: growing!(zone) },
+    Definition { id: "bim.structure.group", name: "Group", abbreviation: "Grp", icon: "emoji:🗂️", summary: "Names a set of elements by their ids", group: "Structure", inputs: &[("name", Text("Group")), ("elements", List(PARTS))], outputs: &[("group", &["group"])], run: growing!(group) },
+    Definition { id: "bim.structure.place", name: "Place In Host", abbreviation: "Plce", icon: "emoji:📌️", summary: "Places an element relative to a host; openings must fit", group: "Structure", inputs: &[("host", Element(HOSTS)), ("element", Element(PLACEABLE)), ("along", Number(0.0)), ("across", Number(0.0)), ("up", Number(0.0))], outputs: &[("hosted", ANY), ("placed", PLACEABLE)], run: growing!(place) },
 ];

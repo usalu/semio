@@ -1,0 +1,94 @@
+{
+  "content": "byte i of a file = (i + seed + floor(i / 65536) * 7) mod 251",
+  "files": [
+    {
+      "name": "one byte",
+      "byteSize": 1,
+      "seed": 3,
+      "root": "e1e0e81d6ea39b0cf8b86ffd440921011f57400cbc3f76a8a171906a9b8d7505",
+      "blobs": 1
+    },
+    {
+      "name": "one full chunk",
+      "byteSize": 65536,
+      "seed": 5,
+      "root": "c48a450b06cf65af1f677a8f2f355acb039195288b4ce4303ac6f9aaee47cbfd",
+      "blobs": 1
+    },
+    {
+      "name": "a chunk and a byte",
+      "byteSize": 65537,
+      "seed": 7,
+      "root": "79d380a6133826536f1f7e681cfe9b1639aa96f6c15a56f5590a79ea52985cc4",
+      "blobs": 3
+    },
+    {
+      "name": "three chunks",
+      "byteSize": 196608,
+      "seed": 11,
+      "root": "f9eefa76f4a5802249f119e70663f247f237d5af254822f82208b73329c39590",
+      "blobs": 4
+    },
+    {
+      "name": "a photo of 2 MB",
+      "byteSize": 2000000,
+      "seed": 13,
+      "root": "7623feb8f500b925e7bdca85b0ff5c5b8aaa20edde700cedc20d3b7dff0a78b3",
+      "blobs": 32
+    },
+    {
+      "name": "two node levels",
+      "byteSize": 134217729,
+      "seed": 17,
+      "root": "7ef240731d71034fdc0b1aab80e7950b3fc7e049fa96bbcb2f577fb5f67c1e7e",
+      "blobs": 2052
+    }
+  ],
+  "lines": [
+    {
+      "name": "a byte file",
+      "references": [
+        {
+          "root": "0000000000000000000000000000000000000000000000000000000000000000",
+          "byteSize": 5
+        }
+      ],
+      "line": "0000000000000000000000000000000000000000000000000000000000000000:5b"
+    },
+    {
+      "name": "images first at one root, ordered by root, repeats dropped",
+      "references": [
+        {
+          "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "byteSize": 9
+        },
+        {
+          "root": "0000000000000000000000000000000000000000000000000000000000000000",
+          "byteSize": 70000
+        },
+        {
+          "root": "0000000000000000000000000000000000000000000000000000000000000000",
+          "width": 2,
+          "height": 3
+        },
+        {
+          "root": "0000000000000000000000000000000000000000000000000000000000000000",
+          "byteSize": 70000
+        }
+      ],
+      "line": "0000000000000000000000000000000000000000000000000000000000000000:2x3,0000000000000000000000000000000000000000000000000000000000000000:70000b,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:9b"
+    }
+  ],
+  "refused": [
+    "",
+    "0000000000000000000000000000000000000000000000000000000000000000:0b",
+    "0000000000000000000000000000000000000000000000000000000000000000:05b",
+    "0000000000000000000000000000000000000000000000000000000000000000:1073741825b",
+    "0000000000000000000000000000000000000000000000000000000000000000:5",
+    "0000000000000000000000000000000000000000000000000000000000000000:5b,0000000000000000000000000000000000000000000000000000000000000000:5b",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5b,0000000000000000000000000000000000000000000000000000000000000000:5b",
+    "0000000000000000000000000000000000000000000000000000000000000000:5b,0000000000000000000000000000000000000000000000000000000000000000:2x3",
+    "000000000000000000000000000000000000000000000000000000000000000:5b",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:5b"
+  ]
+}

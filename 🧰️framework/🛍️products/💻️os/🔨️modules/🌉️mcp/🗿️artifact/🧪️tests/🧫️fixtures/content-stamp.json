@@ -1,0 +1,51 @@
+{
+  "initial": {
+    "n": 1
+  },
+  "steps": [
+    {
+      "do": "apply",
+      "value": {
+        "n": 2
+      },
+      "content": "two"
+    },
+    {
+      "do": "apply",
+      "value": {
+        "n": 3
+      },
+      "content": "three"
+    },
+    {
+      "do": "undo",
+      "content": "two"
+    },
+    {
+      "do": "undo",
+      "content": "one"
+    },
+    {
+      "do": "redo",
+      "content": "two"
+    },
+    {
+      "do": "redo",
+      "content": "three"
+    },
+    {
+      "do": "apply",
+      "value": {
+        "n": 1
+      },
+      "content": "one"
+    },
+    {
+      "do": "apply",
+      "value": {
+        "n": 2
+      },
+      "content": "two"
+    }
+  ]
+}

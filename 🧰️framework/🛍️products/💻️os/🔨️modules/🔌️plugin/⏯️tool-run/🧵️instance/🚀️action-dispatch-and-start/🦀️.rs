@@ -119,7 +119,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             .and_then(|args| args.get(TOOL_RUN_ARG_TOOL_ID))
             .and_then(DslValue::as_str)
             .map(str::to_string)
-            .or_else(|| view_state.and_then(|view| view.active_utility_id.clone().filter(|id| self.tools.registry.tool_run(id).is_some()).or_else(|| view.active_tool_id.clone())))
+            .or_else(|| tool_run_ready_tool(view_state.and_then(|view| view.active_utility_id.as_deref()), view_state.and_then(|view| view.active_tool_id.as_deref()), &self.tools.registry.tool_run_ids()).map(str::to_string))
+            .or_else(|| view_state.and_then(|view| view.active_tool_id.clone()))
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("toolRun.tool-id"), "toolRunStart needs a toolId argument or an active tool"))?;
         let definition =
             self.tools.registry.tool_run(&tool_id).map(|(_, definition)| definition.clone()).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("toolRun.unknown-tool"), format!("tool '{tool_id}' declares no ToolRunDefinition")))?;
@@ -186,6 +187,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             sequence: 0,
             conflicts: 0,
             rate_origin: None,
+            saving: None,
             units_per_second: 0.0,
             job: None,
             checkpoint: Default::default(),

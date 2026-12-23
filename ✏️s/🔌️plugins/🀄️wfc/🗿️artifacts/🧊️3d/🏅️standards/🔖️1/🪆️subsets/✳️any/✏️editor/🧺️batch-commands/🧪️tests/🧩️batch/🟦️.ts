@@ -29,7 +29,9 @@ function apply(command: string, targets: readonly string[], named: readonly stri
     }
     if (command === "restrict") {
       const restriction = tiles.length === law.tiles.length ? [] : tiles;
-      set(slot.pin !== null && restriction.length > 0 && !restriction.includes(slot.pin) ? null : slot.pin, restriction);
+      mutations += Number(restriction.join() !== slot.restriction.join());
+      if (slot.pin !== null && restriction.length > 0 && !restriction.includes(slot.pin)) slot.pin = null;
+      slot.restriction = restriction;
     }
     return slot;
   });

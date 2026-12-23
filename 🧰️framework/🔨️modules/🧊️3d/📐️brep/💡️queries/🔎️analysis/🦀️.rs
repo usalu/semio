@@ -65,7 +65,7 @@ mod tables;
 pub use tables::{edge_table, face_table, Convexity, CurveKind, Dihedral, EdgeRow, FaceRow, SurfaceKind};
 #[path = "📏distance/🦀️.rs"]
 mod distance;
-pub use distance::{point_distance, shape_distance, ClosestPair, PointDistance};
+pub use distance::{point_distance, separation_operand, shape_distance, ClosestPair, PointDistance};
 
 /// 🧭️ What kind of shape a [`ShapeScope`] names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue)]

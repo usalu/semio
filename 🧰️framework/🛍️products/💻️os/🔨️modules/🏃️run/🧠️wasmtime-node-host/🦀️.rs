@@ -4,6 +4,10 @@
 
 use super::*;
 
+/// 🛑️ The most io effects one command may raise before its host refuses the chain.
+#[cfg(not(target_arch = "wasm32"))]
+const IO_EFFECTS_PER_COMMAND: usize = 64;
+
 //#region 🔖️WasmtimeNodeHost
 /// 🧩️ Native `AppChannelHost` over `semio-plugin-host`'s `GuestRuntime` — the
 /// `WasmPluginRuntime`-based synchronous-exchange design this doc used to describe is gone
@@ -44,6 +48,7 @@ pub struct WasmtimeNodeHost<B: BlobStore + 'static = NoBlobStore> {
     guest_runtime: Arc<semio_plugin_host::GuestRuntimes>,
     host_driver_policy:semio_plugin_host::GuestRelayDriverPolicy,
     host_driver:Arc<semio_plugin_host::GuestRelayWakeDriver>,
+    original_clock:fn()->Option<u64>,
     registrations:HashMap<String,semio_plugin_host::PluginRegistration>,
     /// 🎠️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (packet `run-kernel-wiring`): the real kernel this
     /// host now drives instead of minting `RuntimeActorId`s ad hoc — see `semio-os`'s
@@ -158,7 +163,7 @@ impl<B: BlobStore + 'static> WasmtimeNodeHost<B> {
         Ok(Self {
             guest_runtime,
             host_driver_policy,
-            host_driver,registrations:HashMap::new(),
+            host_driver,original_clock,registrations:HashMap::new(),
             kernel,
             plugin_path_for_plugin,
             descriptor_path_for_plugin,
@@ -468,7 +473,7 @@ impl<B: BlobStore + 'static> WasmtimeNodeHost<B> {
         self.registrations.insert(plugin_id.to_string(),registration);
 
         let artifact_dialect_entries: Vec<_> = descriptor.contributions.composer_entries.iter().map(|entry| (entry.writes.clone(), entry.reads.clone())).collect();
-        self.io_router.register_plugin(plugin_id, registration, &artifact_dialect_entries, &[]).await.map_err(|error| RunError::Host(error.to_string()))?;
+        self.io_router.register_plugin(plugin_id, registration, &artifact_dialect_entries, &descriptor.contributions.io_entries).await.map_err(|error| RunError::Host(error.to_string()))?;
 
         let mut mutation_roster: Vec<semio_plugin_host::HostMutationRosterEntry> = descriptor
             .contributions
@@ -860,7 +865,27 @@ impl<B: BlobStore + 'static> AppChannelHost for WasmtimeNodeHost<B> {
                 while !self.retained_command_closes.close_step(semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES).0 {}
                 return Err(error);
             }
-            for effect in effects {
+            let mut pending = std::collections::VecDeque::from(effects);
+            let mut io_effects = 0_usize;
+            while let Some(effect) = pending.pop_front() {
+                if matches!(effect, Effect::IoRun { .. } | Effect::RegistryQuery { .. }) {
+                    if ctx.cancel.is_cancelled_now() {
+                        return Err(RunError::Cancelled);
+                    }
+                    let (policy, clock, cancel) = (self.host_driver_policy, self.original_clock, ctx.cancel.clone());
+                    let drivers = move || {
+                        let cancel = cancel.clone();
+                        semio_plugin_host::GuestRelayWakeDriver::new(policy, clock, Box::new(move || cancel.is_cancelled_now()))
+                    };
+                    if let Some(completion) = self.io_router.settle_effect(&effect, &drivers).await {
+                        io_effects += 1;
+                        if io_effects > IO_EFFECTS_PER_COMMAND {
+                            return Err(RunError::Host(format!("one command raised more than {IO_EFFECTS_PER_COMMAND} io effects")));
+                        }
+                        pending.extend(self.run_turn(actor, vec![completion]).await?.effects);
+                        continue;
+                    }
+                }
                 if let Effect::Respond { req, result } = effect {
                     match result {
                         RequestOutcome::Ok(bytes) => match protocol::decode_app_frame(&bytes).await {

@@ -30,6 +30,8 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::JsonIntoVcs>(VCS_DIALECT),
                     serializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::export::serializers::artifacts::csv::v_rfc4180::any::VcsIntoCsv>(VCS_DIALECT),
                     deserializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any::CsvIntoVcs>(VCS_DIALECT),
+                    serializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::export::serializers::artifacts::tsv::v_iana::any::VcsIntoTsv>(VCS_DIALECT),
+                    deserializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::import::deserializers::artifacts::tsv::v_iana::any::TsvIntoVcs>(VCS_DIALECT),
                     serializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::export::serializers::artifacts::xlsx::v_ecma_376::any::VcsIntoXlsx>(VCS_DIALECT),
                     deserializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::import::deserializers::artifacts::xlsx::v_ecma_376::any::XlsxIntoVcs>(VCS_DIALECT),
                     serializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::export::serializers::artifacts::zip::v2_0::any::VcsIntoZip>(VCS_DIALECT),
@@ -54,31 +56,17 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
 }
 //#endregion 🔖️IoDeclaration
 
-//#region 🧾️Record
-/// 🧾️ The column names of the one-record table csv and xlsx carry — every field of the snapshot,
-/// `tags` joined with `;`.
-pub const VCS_RECORD_COLUMNS: [&str; 6] = ["schema", "title", "counter", "notes", "status", "tags"];
-
-/// 🧾️ The snapshot as the values of [`VCS_RECORD_COLUMNS`], in order.
-pub fn vcs_record(from: &crate::VcsSnapshot) -> [String; 6] {
-    [from.schema.clone(), from.title.clone(), from.counter.to_string(), from.notes.clone(), from.status.clone(), from.tags.join(";")]
+//#region 🔖️StdioKinds
+/// 📥️ The stdio kinds this subset reads.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    crate::standards::v1::subsets::any::schema::snapshot::VCS_IMPORT_STDIO_KINDS
 }
 
-/// 🧾️ A snapshot from a header row and a value row, matched by column name; a missing column or an
-/// unparsable counter is refused.
-pub fn vcs_from_record(header: &[String], values: &[String]) -> Result<crate::VcsSnapshot, String> {
-    let get = |name: &str| header.iter().position(|column| column == name).and_then(|at| values.get(at)).cloned().ok_or_else(|| format!("the table has no `{name}` column"));
-    let tags = get("tags")?;
-    Ok(crate::VcsSnapshot {
-        schema: get("schema")?,
-        title: get("title")?,
-        counter: get("counter")?.parse().map_err(|error| format!("counter: {error}"))?,
-        notes: get("notes")?,
-        status: get("status")?,
-        tags: if tags.is_empty() { Vec::new() } else { tags.split(';').map(String::from).collect() },
-    })
+/// 📤️ The stdio kinds this subset writes.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    crate::standards::v1::subsets::any::schema::snapshot::VCS_EXPORT_STDIO_KINDS
 }
-//#endregion 🧾️Record
+//#endregion 🔖️StdioKinds
 
 //#region 🧪️Tests
 #[cfg(test)]

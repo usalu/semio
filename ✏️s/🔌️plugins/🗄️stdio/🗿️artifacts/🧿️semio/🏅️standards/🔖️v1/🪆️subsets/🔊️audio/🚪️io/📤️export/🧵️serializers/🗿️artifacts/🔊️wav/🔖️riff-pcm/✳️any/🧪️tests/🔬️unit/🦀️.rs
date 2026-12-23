@@ -52,3 +52,18 @@ async fn mismatched_channel_lengths_pad_shorter_channel_with_silence_not_panic()
         other => panic!("expected Float32, got {other:?}"),
     }
 }
+
+/// 🔮️ The `riff` crate reads the exported bytes: a float WAVE with the interleaved samples.
+#[semio_framework_async_macros::async_test]
+async fn wav_bytes_are_read_by_the_third_party_riff_crate() {
+    let wav = ::semio_framework_async::poll::resolve_ready(SemioAudioToWav::serialize(&real_world_audio_no_tags())).expect("serialize");
+    let mut reader = std::io::Cursor::new(semio_s_artifact_stdio_wav::standards::riff_pcm::subsets::any::io::encode_wav(&wav));
+    let root = riff::Chunk::read(&mut reader, 0).expect("riff");
+    assert_eq!(root.read_type(&mut reader).expect("form").as_str(), "WAVE");
+    let chunks: Vec<riff::Chunk> = root.iter(&mut reader).collect::<Result<_, _>>().expect("chunks");
+    let fmt = chunks.iter().find(|c| c.id().as_str() == "fmt ").expect("fmt").read_contents(&mut reader).expect("read fmt");
+    assert_eq!((u16::from_le_bytes([fmt[0], fmt[1]]), u16::from_le_bytes([fmt[2], fmt[3]]), u32::from_le_bytes([fmt[4], fmt[5], fmt[6], fmt[7]])), (3, 2, 44_100));
+    let data = chunks.iter().find(|c| c.id().as_str() == "data").expect("data").read_contents(&mut reader).expect("read data");
+    let samples: Vec<f32> = data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+    assert_eq!(samples, vec![0.0, 0.0, 0.5, -0.5, -0.5, 0.5, 1.0, -1.0]);
+}

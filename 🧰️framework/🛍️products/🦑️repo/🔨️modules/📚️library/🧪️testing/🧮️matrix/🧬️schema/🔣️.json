@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "semio.repo.testing.matrix.v1",
-  "description": "🧮️ A browser interaction matrix: rows of steps that find every element by its role and its stable schema id and/or the product label it shows, where a label is never spelled but referenced in the product's own text catalogue (`<catalogue>:<path>`) and read in the language of the run; a `pattern` is a regular expression over the accessible name, only for names that are model data (such as node names) and never for product text; no selector field exists. A row holds at most as many steps as a mount plan has phases, because its steps are the phases of one plan. Rows run fail-fast in each language against one mounted app; one test file per row lets a suite spread the rows over machines.",
+  "description": "🧮️ A browser interaction matrix: rows of steps that find every element by its role and its stable schema id, its row key and/or the product label it shows (`rowKey` is the authored key of a tree or table row, compared whole, for rows whose identity is an operator, a catalogue group or a node of the model), where a label is never spelled but referenced in the product's own text catalogue (`<catalogue>:<path>`) and read in the language of the run; a `pattern` is a regular expression over the accessible name, only for names that are model data (such as node names) and never for product text; no selector field exists. A row holds at most as many steps as a mount plan has phases, because its steps are the phases of one plan. Rows run fail-fast in each language against one mounted app; one test file per row lets a suite spread the rows over machines.",
   "definitions": {
     "Policy": {
       "const": {
@@ -55,6 +55,11 @@
         },
         {
           "required": [
+            "rowKey"
+          ]
+        },
+        {
+          "required": [
             "name"
           ]
         },
@@ -72,6 +77,10 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$"
+        },
+        "rowKey": {
+          "type": "string",
+          "pattern": "^[^\\s\\u0000-\\u001f](?:[^\\u0000-\\u001f]{0,254}[^\\s\\u0000-\\u001f])?$"
         },
         "name": {
           "$ref": "#/definitions/Label"
@@ -263,6 +272,38 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 1073741824
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "do",
+            "target",
+            "key",
+            "filename",
+            "content"
+          ],
+          "properties": {
+            "do": {
+              "const": "upload"
+            },
+            "target": {
+              "$ref": "#/definitions/Target"
+            },
+            "key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+]{1,32}$"
+            },
+            "filename": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "content": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192
             }
           }
         },

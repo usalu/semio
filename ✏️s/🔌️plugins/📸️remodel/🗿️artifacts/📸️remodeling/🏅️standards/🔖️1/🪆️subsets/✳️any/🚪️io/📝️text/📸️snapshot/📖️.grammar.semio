@@ -108,7 +108,7 @@ geo-product-field = "dsm-asset-id" "=" name | "dtm-asset-id" "=" name | "ortho-a
 qc-block = "qc" "{" qc-part* "}"
 qc-part = "reprojection-rms-px" "=" num | "gcp-checkpoint-rmse" "=" num | "mean-track-length" "=" num | "registered-frame-ratio" "=" num | "dense-coverage-ratio" "=" num | watertight-block | "warnings" "=" text-list
 tracks-table = "tracks" tracks-header "{" track-row* "}"
-tracks-header = "[" "id" ":" "TEXT" "length" ":" "UINT" "class" ":" "ENUM" "mean-speed-m-s" ":" "QTY" "]"
+tracks-header = "[" "id" ":" "TEXT" "length" ":" "UINT" "class" ":" "ENUM" "mean-speed" ":" "NUM" "]"
 track-row = name INT track-class quantity
 track-class = "static" | "moving"
 

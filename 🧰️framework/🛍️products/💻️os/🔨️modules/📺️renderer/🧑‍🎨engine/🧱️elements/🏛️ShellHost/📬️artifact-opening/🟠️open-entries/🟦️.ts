@@ -1,4 +1,5 @@
 /** 🟠️ The open entries phase of useArtifactOpening. */
+import type { TransientNotice } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type AppRef, type AppRole, AppRouter, type AppRouterManifest, SemioFaultError, SURFACE_FAULT_CODES, type Conflict, type Fault, type MergeReport, type Severity } from "@semio-tech/framework";
 import { programPluginIdV1, sessionProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -60,12 +61,12 @@ export function useOpenEntriesState({ session, loadedPluginsRef, dispatch, plugi
   /** 🧯️ Shows a non-blocking, auto-dismissing notice (contract freeze §2.3/§5) — replaces whatever
    * notice is currently showing rather than queuing, since only one can render at a time. */
   const showTransientNotice = useCallback(
-    (message: string, kind: Severity = "info", code?: string) => {
+    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"]) => {
       if (transientNoticeTimerRef.current) clearTimeout(transientNoticeTimerRef.current);
       transientNoticeIdRef.current += 1;
       const id = transientNoticeIdRef.current;
-      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code } });
-      transientNoticeTimerRef.current = scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
+      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action } });
+      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
     },
     [dispatch],
   );

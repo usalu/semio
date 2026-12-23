@@ -225,6 +225,12 @@ fn decode_fill_source<S:semio_framework_pack_json::JsonReadSource+?Sized>(source
     }
 }
 
+/// 🏃️ The fill run that is solving the shown document revision right now.
+pub fn live_fill_run(tool_run: Option<OriginalToolRunView<'_>>, revision: Option<[u8; 32]>) -> Option<semio_framework_tool_run::ToolRunId> {
+    let run=tool_run.filter(|run|(run.tool_id==fill_tool::TOOL_ID||run.tool_id==fill_tool::COLLAPSE_TOOL_ID)&&!run.state.is_terminal())?;
+    (revision==Some(run.identity.base_revision)).then_some(run.identity.id)
+}
+
 /// 🏃️ Reads a complete non-terminal original fill payload without flattening its pages.
 pub fn live_fill_payload(tool_run: Option<OriginalToolRunView<'_>>) -> Option<(BitmapFillPayload,[u8;32])> {
     let run=tool_run.filter(|run|(run.tool_id==fill_tool::TOOL_ID||run.tool_id==fill_tool::COLLAPSE_TOOL_ID)&&!run.state.is_terminal())?;

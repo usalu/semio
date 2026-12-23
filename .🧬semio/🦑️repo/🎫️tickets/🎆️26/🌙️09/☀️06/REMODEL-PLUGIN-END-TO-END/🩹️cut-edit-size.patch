@@ -1,0 +1,89 @@
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-23 05:15:07
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	2026-12-23 05:15:07
+@@ -6,7 +6,7 @@
+ const MUTATION_DAG_IDENTIFIER_BYTES = 256;
+ 
+ export const DOCUMENT_BACKBONE_BATCH_LIMITS = {
+-  maximumBytes: 1_048_576,
++  maximumBytes: 16 * 1024 * 1024,
+   maximumEnvelopes: MUTATION_DAG_CAPACITY,
+   maximumDependenciesPerEnvelope: MUTATION_DAG_CAPACITY,
+   maximumTotalDependencies: MUTATION_DAG_CAPACITY,
+@@ -14,9 +14,15 @@
+   maximumTotalTargetSegments: MUTATION_DAG_CAPACITY,
+   maximumIdentifierBytes: MUTATION_DAG_IDENTIFIER_BYTES,
+   maximumSchemaBytes: MUTATION_DAG_IDENTIFIER_BYTES,
+-  maximumPayloadBytes: 262_144,
++  maximumPayloadBytes: 16 * 1024 * 1024,
+ } as const;
+ 
++/** ✂️ The bytes a sender fills a batch of several edits up to; one edit larger than this travels in a batch of its own. */
++export const DOCUMENT_BACKBONE_CUT_BYTES = 262_144;
++
++/** 📏️ The most diff and inverse payload bytes one operation of a batch carries together. */
++export const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES = 262_144;
++
+ export type DocumentBackboneBatchLimits = Readonly<{
+   maximumBytes: number;
+   maximumEnvelopes: number;
+@@ -194,7 +200,7 @@
+     const target: string[] = [];
+     for (let segmentIndex = 0; segmentIndex < targetCount; segmentIndex++) target.push(readText(limits.maximumIdentifierBytes, "identifier-bytes"));
+     const diffSchema = readText(limits.maximumSchemaBytes, "schema-bytes");
+-    const rowBytes = Math.min(DOCUMENT_BACKBONE_BATCH_LIMITS.maximumPayloadBytes, limits.maximumPayloadBytes - totalPayloadBytes);
++    const rowBytes = Math.min(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, limits.maximumPayloadBytes - totalPayloadBytes);
+     const diffPayload = readBytes(rowBytes, "payload-bytes");
+     totalPayloadBytes += diffPayload.length;
+     const inverseSchema = readText(limits.maximumSchemaBytes, "schema-bytes");
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🟦️.ts	2026-12-23 05:15:07
++++ b/🧰️framework/🔨️modules/📡️replication/🟦️.ts	2026-12-23 05:15:07
+@@ -12,7 +12,7 @@
+ import { encodeClientFrame, encodeClientCommandsFrameExact, decodeClientFrame, encodeServerFrame, decodeServerFrame } from "./🚪️io/💾️binary/📡️wire/🟦️.ts";
+ export { encodeClientFrame, encodeClientCommandsFrameExact, decodeClientFrame, encodeServerFrame, decodeServerFrame, extractServerCommandsDocumentBackboneBatchExact } from "./🚪️io/💾️binary/📡️wire/🟦️.ts";
+ import { DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
+-export { DOCUMENT_BACKBONE_BATCH_LIMITS, DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact, readDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
++export { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact, readDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
+ export type { DocumentBackboneBatchLimits } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
+ import { writeVecEnvelope, readVecEnvelope } from "./🚪️io/💾️binary/🔗️causal/🟦️.ts";
+ export { writeVecStr, readVecStr, writeVecEnvelope, readVecEnvelope, decodeCausalEnvelopeBatch, encodeCausalEnvelopeBatch, mutationEnvelopeToWire, mutationEnvelopeFromWire } from "./🚪️io/💾️binary/🔗️causal/🟦️.ts";
+@@ -195,7 +195,7 @@
+ //#endregion 🔖️HistoryEditing
+ 
+ export const DOCUMENT_BACKBONE_RETENTION_LIMITS = {
+-  maximumBytes: 1_048_576,
++  maximumBytes: 32 * 1024 * 1024,
+   maximumMessages: 64,
+ } as const;
+ /** 🗃️ A durable place a document synchronizes with — mirrors Rust `PersistenceBinding`. `surface`
+diff -ruN a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	2026-12-23 05:15:07
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	2026-12-23 05:15:07
+@@ -20,7 +20,7 @@
+ 
+ //#region 🔖️Backbone
+ //#region 🔀️BackboneMessage
+-export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = 1_048_576;
++export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = 16 * 1024 * 1024;
+ export const BACKBONE_GENESIS_MAXIMUM_BYTES = 4 * 1024 * 1024;
+ export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = 16 * 1024 * 1024;
+ //#endregion 🔀️BackboneMessage
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts	2026-12-23 05:15:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts	2026-12-23 05:15:07
+@@ -1,4 +1,4 @@
+-import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_CUT_BYTES, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
+ import type { CommandAckOutcome } from "../../../../🟦️";
+ import { localCommandRejectionV1 } from "../../../../🟦️";
+@@ -80,7 +80,7 @@
+ const HUB_OUTBOX_BATCH_ENVELOPES = 16;
+ /** 📦️ Wire bytes of one drained batch: half the declared batch maximum, as the Rust store's `announce_history`. One envelope larger
+  * than this still goes out alone. */
+-const HUB_OUTBOX_BATCH_BYTES = DOCUMENT_BACKBONE_BATCH_LIMITS.maximumBytes / 2;
++const HUB_OUTBOX_BATCH_BYTES = DOCUMENT_BACKBONE_CUT_BYTES / 2;
+ 
+ /** 🚿️ Sends the outbox's next bounded batch once the socket is live, no batch awaits its `Ack` and no transient refusal is backing
+  * off. Called on every relay, `Ack`, authenticated `Session`, catch-up completion, link restore and refusal timer. An envelope

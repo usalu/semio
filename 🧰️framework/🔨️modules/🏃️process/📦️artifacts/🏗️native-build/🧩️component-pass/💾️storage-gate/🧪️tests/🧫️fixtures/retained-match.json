@@ -1,0 +1,254 @@
+{
+  "cases": [
+    {
+      "name": "no key agrees",
+      "current": {
+        "lane": "/l/a",
+        "source": "s1",
+        "toolchain": "t1"
+      },
+      "attempt": {
+        "lane": "/l/a",
+        "source": "s1",
+        "toolchain": "t1",
+        "units": [
+          {
+            "key": "a",
+            "files": [
+              {
+                "path": "/a",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          },
+          {
+            "key": "b",
+            "files": [
+              {
+                "path": "/b",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          },
+          {
+            "key": "c",
+            "files": [
+              {
+                "path": "/c",
+                "size": 10,
+                "modifiedNs": "5"
+              },
+              {
+                "path": "/c.d",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a+cgu-16",
+          "bytes": 10
+        },
+        {
+          "key": "b+cgu-16",
+          "bytes": 10
+        }
+      ],
+      "observed": {
+        "/a": {
+          "size": 10,
+          "modifiedNs": "5"
+        },
+        "/b": {
+          "size": 10,
+          "modifiedNs": "6"
+        },
+        "/c": {
+          "size": 10,
+          "modifiedNs": "5"
+        }
+      },
+      "expected": {
+        "differs": [],
+        "recorded": 3,
+        "planned": 2,
+        "matched": 0,
+        "present": 0
+      }
+    },
+    {
+      "name": "changed and missing files are not present",
+      "current": {
+        "lane": "/l/a",
+        "source": "s1",
+        "toolchain": "t1"
+      },
+      "attempt": {
+        "lane": "/l/a",
+        "source": "s1",
+        "toolchain": "t1",
+        "units": [
+          {
+            "key": "a",
+            "files": [
+              {
+                "path": "/a",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          },
+          {
+            "key": "b",
+            "files": [
+              {
+                "path": "/b",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          },
+          {
+            "key": "c",
+            "files": [
+              {
+                "path": "/c",
+                "size": 10,
+                "modifiedNs": "5"
+              },
+              {
+                "path": "/c.d",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a",
+          "bytes": 10
+        },
+        {
+          "key": "b",
+          "bytes": 10
+        },
+        {
+          "key": "c",
+          "bytes": 10
+        },
+        {
+          "key": "d",
+          "bytes": 10
+        }
+      ],
+      "observed": {
+        "/a": {
+          "size": 10,
+          "modifiedNs": "5"
+        },
+        "/b": {
+          "size": 10,
+          "modifiedNs": "6"
+        },
+        "/c": {
+          "size": 10,
+          "modifiedNs": "5"
+        }
+      },
+      "expected": {
+        "differs": [],
+        "recorded": 3,
+        "planned": 4,
+        "matched": 3,
+        "present": 1
+      }
+    },
+    {
+      "name": "every differing context part is named",
+      "current": {
+        "lane": "/l/b",
+        "source": "s1",
+        "toolchain": "t2"
+      },
+      "attempt": {
+        "lane": "/l/a",
+        "source": "s1",
+        "toolchain": "t1",
+        "units": [
+          {
+            "key": "a",
+            "files": [
+              {
+                "path": "/a",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          },
+          {
+            "key": "b",
+            "files": [
+              {
+                "path": "/b",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          },
+          {
+            "key": "c",
+            "files": [
+              {
+                "path": "/c",
+                "size": 10,
+                "modifiedNs": "5"
+              },
+              {
+                "path": "/c.d",
+                "size": 10,
+                "modifiedNs": "5"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a",
+          "bytes": 10
+        }
+      ],
+      "observed": {
+        "/a": {
+          "size": 10,
+          "modifiedNs": "5"
+        },
+        "/b": {
+          "size": 10,
+          "modifiedNs": "6"
+        },
+        "/c": {
+          "size": 10,
+          "modifiedNs": "5"
+        }
+      },
+      "expected": {
+        "differs": [
+          "lane",
+          "toolchain"
+        ],
+        "recorded": 3,
+        "planned": 1,
+        "matched": 1,
+        "present": 1
+      }
+    }
+  ]
+}

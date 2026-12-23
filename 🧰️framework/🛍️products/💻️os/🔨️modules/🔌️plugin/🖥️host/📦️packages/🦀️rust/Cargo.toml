@@ -55,6 +55,7 @@ serde_json = "1.0.140"
 # exact algorithm `📡️spr/🎮️command/🦀️.rs`'s own `Planner` cycle-guard already uses.
 semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-plugin-host-engine = { path = "../../🔧️engine/📦️packages/🦀️rust" }
+semio-plugin-host-component-codec = { path = "../../🧬️component-codec/📦️packages/🦀️rust" }
 semio-plugin-host-guest-runtime = { path = "../../🎭️guest-runtime/📦️packages/🦀️rust" }
 semio-plugin-host-post-turn-relay = { path = "../../🔀️post-turn-relay/📦️packages/🦀️rust" }
 semio-plugin-host-process-transport = { path = "../../🧵️shard/🚚️process-transport/📦️packages/🦀️rust" }

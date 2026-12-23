@@ -1,8 +1,12 @@
-/** ↩️ rewriting drag-rule-nodes/↩️inverse — mirror of the one-row exact undo. */
-import type {LayoutPoint} from "../../../🟦️.ts";
-import type { DragRuleNodes } from "../🟦️.ts";
-import type { SetRuleLayoutPoints } from "../../📍️set-rule-layout-points/🟦️.ts";
+/** 🛬️ Concrete mutations of `drag-rule-nodes` built from the base, replayed in reverse order. */
+import type {DragRuleNodes} from "../🟦️.ts";
+import { diff } from "../🔺️diff/🟦️.ts";
+import type { RewritingArtifact } from "../../../🟦️.ts";
+import type { RewriteRuleMutation } from "../../🟦️.ts";
+import { ruleGraphPosition } from "../../🧰️support/🟦️.ts";
 
-export function inverse(payload: DragRuleNodes, baseLayout: Readonly<Record<string, LayoutPoint>>): SetRuleLayoutPoints[] {
-  return [{ points: payload.targets.filter((key) => baseLayout[key] !== undefined).map((key) => ({ key, ...baseLayout[key]! })), cleared: payload.targets.filter((key) => baseLayout[key] === undefined) }];
+export function inverse(payload: DragRuleNodes, base: RewritingArtifact): RewriteRuleMutation[] {
+  if (diff(payload, base).status !== "applied") return [];
+  const moved = payload.targets.filter((key) => ruleGraphPosition(base, key)).sort();
+  return [{ mutation: "setRuleLayoutPoints", points: moved.flatMap((key) => (base.ruleLayout[key] ? [{ key, ...base.ruleLayout[key] }] : [])), cleared: moved.filter((key) => !base.ruleLayout[key]) }];
 }

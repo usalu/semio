@@ -93,6 +93,7 @@ semio-plugin-decl-registry = { path = "../../../📜️declaration/📦️packag
 semio-plugin-mounted-owner = { path = "../../../🏇️mounted-owner/📦️packages/🦀️rust" }
 semio-framework-schema-registry = { path = "../../../../../../../🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
 semio-framework-tool-run = { workspace = true }
+semio-framework-time-travel = { workspace = true }
 semio-plugin-decl-surface = { path = "../../../📜️declaration/🪟️surface/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 

@@ -1,0 +1,9 @@
+{
+  "source": { "src": "https://example.org/figures/habitat.png", "kind": "figure", "frame": { "x": 0.125, "y": 0.125, "width": 0.75, "height": 0.75 } },
+  "tiles": [
+    { "id": "tile-1", "name": "Roof garden", "crop": { "x": 0.125, "y": 0.125, "width": 0.375, "height": 0.375 } },
+    { "id": "tile-2", "name": "Stair tower", "crop": { "x": 0.5, "y": 0.5, "width": 0.375, "height": 0.375 } }
+  ],
+  "outline": ["https://example.org/figures/habitat.png", "figure", "Roof garden", "Stair tower"],
+  "picture": { "width": 8, "height": 4, "tileSizes": [[4, 2], [4, 2]] }
+}

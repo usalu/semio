@@ -743,6 +743,55 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       retire();
     });
 
+    /** ⚖️ LAW: a producer that keeps room for the run's trace brings a content page by page; the host element asks for
+     * the next page after each publication, keeps the trace lane whole and draws the mesh once the last page is in. */
+    it("assembles the pages of a content beside a full trace lane and draws the mesh", () => {
+      const trace = WORLD3D_SCENE_LANES.find((entry: any) => entry.lane === "toolRunTrace")!;
+      const traceText = "A".repeat(Math.ceil(262_144 / 3) * 4);
+      const mesh = JSON.stringify({ positions: Array.from({ length: (WINDOW_RESOURCE.pageBytes * 3) / 4 }, (_, index) => index % 9), indices: [0, 1, 2] });
+      expect(mesh.length).toBeGreaterThan(WINDOW_RESOURCE.pageBytes);
+      const key = `${windowResourceTextDigest([mesh])}.${mesh.length}`;
+      const address = `${WINDOW_RESOURCE.prefix}${owner}.${key}`;
+      let shown: any;
+      const retire = registerComponentSceneHostV1("world-3d", () => ({ node: scene }: any) => {
+        shown = scene.world3d;
+        return null;
+      });
+      surfaceSceneLaneCache.clear();
+      const store = new UiDocumentStore("s");
+      const asked = new Map<string, number>();
+      const setFormPage = (resource: string, page: number) => (page === 0 ? asked.delete(resource) : asked.set(resource, page));
+      let revision = 0;
+      const publish = (frames: string) => {
+        const nextId = { value: 1 };
+        const texts = [laneText([]).replace("[]", JSON.stringify([{ id: "result", content: key }])), traceText];
+        const lanes = [meshes, trace].map((entry: any, index) => carrier(nextId, entry.bodyKey, texts[index]!));
+        const content = carrier(nextId, WINDOW_RESOURCE.contentBodyKey, frames);
+        const declared = [meshes, trace].map((entry: any, index) => ({ lane: entry.lane, bytes: utf8ByteLength(texts[index]!), hash: windowResourceTextDigest([texts[index]!]) }));
+        const bytes = scenePack({ cameraJson: "{}", meshesJson: "", instancesJson: "", selectionJson: "", lanes: declared });
+        const carriers = [...lanes, ...(frames ? [content] : [])];
+        const surface = node(0, contentFixture.surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes }, bindings: [] }, carriers.map((entry) => entry.rootId));
+        act(() => store.loadSnapshot({ surface: "s", revision: revision++, root: 0, nodes: [surface, ...carriers.flatMap((entry) => entry.records)], layoutEpoch: 0n }));
+      };
+      publish("");
+      const view = render(createElement(
+        GuestDocumentWindowContext.Provider,
+        { value: contentFixture.window },
+        createElement(TreeWindowContext.Provider, { value: { bodyKey: meshes.bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage } }, createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: () => {} } })),
+      ));
+      expect([...asked]).toEqual([[address, 1]]);
+      publish(frame(address, mesh.slice(0, WINDOW_RESOURCE.pageBytes)));
+      expect([...asked]).toEqual([[address, 2]]);
+      expect(view.container.querySelector("progress")).not.toBeNull();
+      publish(frame(address, mesh.slice(WINDOW_RESOURCE.pageBytes), 2));
+      expect(shown.meshContent.get(key)).toEqual(JSON.parse(mesh));
+      expect(shown.toolRunTraceJson ?? shown.toolRunTrace).toBe(traceText);
+      expect(view.container.querySelector("progress")).toBeNull();
+      cleanup();
+      expect(asked.size).toBe(0);
+      retire();
+    });
+
     it("reads a content of several pages and several resources page by page", () => {
       const first = `[${"1,".repeat(WINDOW_RESOURCE.pageBytes / 2)}`;
       const second = "2]";

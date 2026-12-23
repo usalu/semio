@@ -5,8 +5,19 @@ import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅�
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 import "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🛰️.proto";
 message EditWorkingGraph { semio.s.trinity.jack.snapshot.JackSnapshot new_working_graph = 1; }
-message EditLhs { semio.s.trinity.rewriting.artifact.Lhs new_lhs = 1; }
-message EditRhs { semio.s.trinity.rewriting.artifact.Rhs new_rhs = 1; }
+message CreateRuleNode { semio.s.trinity.rewriting.artifact.RuleNode node = 1; }
+message ChangeRuleNode { semio.s.trinity.rewriting.artifact.RuleNode node = 1; }
+message DeleteRuleNode { string var = 1; }
+message CreateRuleEdge { semio.s.trinity.rewriting.artifact.RuleEdge edge = 1; }
+message ChangeRuleEdge { semio.s.trinity.rewriting.artifact.RuleEdge edge = 1; }
+message DeleteRuleEdge { string var = 1; }
+message RenameRuleVariable { string from = 1; string to = 2; }
+message EditCondition { optional string new_condition = 1; }
+message SetAssignment { semio.s.trinity.rewriting.artifact.RuleAssignment assignment = 1; }
+message RemoveAssignment { string var = 1; string property = 2; }
+message SetParameterSpec { semio.s.trinity.rewriting.artifact.ParameterSpec parameter = 1; }
+message RemoveParameterSpec { string name = 1; }
+message ChangeStrategy { semio.s.trinity.rewriting.artifact.RuleStrategy new_strategy = 1; }
 message ChangeParameterBinding { string key = 1; semio.framework.graph.manifest.PropertyValue new_value = 2; }
 message RemoveParameterBinding { string key = 1; }
 message ChangeRuleLayoutPoint { string key = 1; semio.s.trinity.rewriting.artifact.LayoutPoint new_point = 2; }
@@ -17,13 +28,24 @@ message RuleLayoutPlacement { string key = 1; semio.framework.value.Binary64Word
 message RewriteRuleMutation {
  oneof mutation {
   EditWorkingGraph edit_working_graph = 1;
-  EditLhs edit_lhs = 2;
-  EditRhs edit_rhs = 3;
-  ChangeParameterBinding change_parameter_binding = 4;
-  RemoveParameterBinding remove_parameter_binding = 5;
-  ChangeRuleLayoutPoint change_rule_layout_point = 6;
-  RemoveRuleLayoutPoint remove_rule_layout_point = 7;
-  DragRuleNodes drag_rule_nodes = 8;
-  SetRuleLayoutPoints set_rule_layout_points = 9;
+  CreateRuleNode create_rule_node = 2;
+  ChangeRuleNode change_rule_node = 3;
+  DeleteRuleNode delete_rule_node = 4;
+  CreateRuleEdge create_rule_edge = 5;
+  ChangeRuleEdge change_rule_edge = 6;
+  DeleteRuleEdge delete_rule_edge = 7;
+  RenameRuleVariable rename_rule_variable = 8;
+  EditCondition edit_condition = 9;
+  SetAssignment set_assignment = 10;
+  RemoveAssignment remove_assignment = 11;
+  SetParameterSpec set_parameter_spec = 12;
+  RemoveParameterSpec remove_parameter_spec = 13;
+  ChangeStrategy change_strategy = 14;
+  ChangeParameterBinding change_parameter_binding = 15;
+  RemoveParameterBinding remove_parameter_binding = 16;
+  ChangeRuleLayoutPoint change_rule_layout_point = 17;
+  RemoveRuleLayoutPoint remove_rule_layout_point = 18;
+  DragRuleNodes drag_rule_nodes = 19;
+  SetRuleLayoutPoints set_rule_layout_points = 20;
  }
 }

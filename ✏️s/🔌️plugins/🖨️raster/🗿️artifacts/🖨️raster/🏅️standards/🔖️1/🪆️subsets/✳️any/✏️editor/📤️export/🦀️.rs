@@ -1,9 +1,10 @@
-//! 📤️ Cancellable layer export to PNG, JPEG, BMP, TIFF, GIF or WebP with sealed, credited output pages.
+//! 📤️ Cancellable layer export to PNG, JPEG, BMP, TIFF, GIF, WebP, SVG, PDF or JSON with sealed, credited output pages.
 use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+use semio_s_artifact_raster_raster_io_formats::{raster_export_losses,RASTER_EXPORT_LOSSES};
 #[path="🧵️work/🦀️.rs"]
 mod original_work;
-pub use original_work::ImageExportWork;
+pub use original_work::{DocumentExport, ImageExportWork};
 pub use semio_framework_pixels_export::ImageExportFormat;
 use semio_framework_pixels_export::stage_labels;
 use crate::{RasterPlayApp, RasterCommand};
@@ -64,7 +65,7 @@ pub fn progress_payload(stage:&str,completed:u64)->Vec<u8> {
 
 pub struct RasterImageExportJob {
     source_identity:(semio_framework_job::OperationId,semio_framework_job::Generation),request_metadata:std::mem::ManuallyDrop<Option<(String,String,String)>>,metadata_retirement:semio_framework_value::retained_clone::RetainedCloneClose,
-    operation:Operation,snapshot:Option<Arc<RasterSnapshot>>,snapshot_close:Option<ArtifactSnapshotCloseLease<RasterSnapshot>>,work:ImageExportWork,
+    operation:Operation,locale:Option<semio_ui_locale::Locale>,snapshot:Option<Arc<RasterSnapshot>>,snapshot_close:Option<ArtifactSnapshotCloseLease<RasterSnapshot>>,work:ImageExportWork,
     chunks:Option<ArtifactOutputChunks>,credit:Option<ArtifactMediaExportCredit>,completion:Option<ArtifactMediaExportCompletion>,
     publication:RetainedJobPublication,publishing:Option<JobPublicationKind>,source:Vec<u8>,delivered:bool,
     pending_result:std::mem::ManuallyDrop<Option<Result<ArtifactMediaExportResult,semio_framework::MediaError>>>,result_published:bool,
@@ -77,7 +78,7 @@ impl RasterImageExportJob {
         let _=cx.original_source_parent()?;if cx.should_yield()||cx.is_cancelled(){return Ok(false)}let grant=cx.retained_grant();
         if body.is_none()||construction.settling(){let original=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster media producer lost its original request"))?;let bytes=size_of::<Self>();let(source_identity,operation)=(original.source_identity,original.operation);return construction.built(cx,body,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||{
             let pointer=std::ptr::NonNull::new(unsafe{std::alloc::alloc(std::alloc::Layout::new::<Self>())}.cast::<Self>()).ok_or_else(||ValueError::literal(ValueRefusalKind::AllocationFailed,"raster original body allocation refused"))?;
-            let owner=Self{source_identity,request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation,snapshot:None,snapshot_close:None,work:ImageExportWork::default(),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0,download:None,request_owner:std::mem::ManuallyDrop::new(None),raw_input:None};
+            let owner=Self{source_identity,request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation,locale:None,snapshot:None,snapshot_close:None,work:ImageExportWork::default(),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0,download:None,request_owner:std::mem::ManuallyDrop::new(None),raw_input:None};
             let boxed:Box<dyn ArtifactReservedJob+Send>=unsafe{pointer.as_ptr().write(owner);Box::from_raw(pointer.as_ptr())};Ok((boxed,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()}))}).map(|_|false)
         }
         let owner=(&mut**body.as_mut().unwrap()as &mut dyn std::any::Any).downcast_mut::<Self>().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster producer body requires its exact concrete owner"))?;
@@ -91,6 +92,15 @@ impl RasterImageExportJob {
         if capacity!=0{self.source.try_reserve_exact(capacity).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original export progress backing refused"))?;}
         self.source.clear();if let Some((stage,completed))=stage{let(en,de)=stage_labels(stage);write!(&mut self.source,r#"{{"stage":"{stage}","en":"{en}","de":"{de}","completedUnits":{completed}}}"#).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"original progress writer refused admitted backing"))?;self.publishing=Some(JobPublicationKind::Checkpoint{applied_progress:completed});}else{self.source.extend_from_slice(detail.as_bytes());self.publishing=Some(JobPublicationKind::Fault);}
         let copied=self.source.len();cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copied,retained_capacity_bytes:if capacity!=0{self.source.capacity()}else{0},..Default::default()})?;cx.consume_fuel(1);Ok(true)
+    }
+    /// 🧾️ What the chosen format cannot hold of the exported document, in the viewer's language.
+    fn loss_notices(&self)->Vec<String> {
+        let Some(snapshot)=self.snapshot.as_deref() else { return Vec::new() };
+        let kind=match self.work.filename().rsplit('.').next() { Some("jpg"|"jpeg")=>"stdio.jpg", Some("tif"|"tiff")=>"stdio.tiff", Some("bmp")=>"stdio.bmp", Some("gif")=>"stdio.gif", Some("svg")=>"stdio.svg", Some("pdf")=>"stdio.pdf", Some("json")=>"stdio.json", Some("webp")=>"stdio.webp", _=>"stdio.png" };
+        raster_export_losses(kind,snapshot,self.work.transparent()).into_iter().map(|loss|{
+            let Some((_,en,de))=RASTER_EXPORT_LOSSES.iter().find(|(_,en,de)|loss.message==format!("{en} / {de}")) else { return loss.message };
+            match self.locale { Some(semio_ui_locale::Locale::En)=>en.to_string(), Some(semio_ui_locale::Locale::De)=>de.to_string(), _=>loss.message }
+        }).collect()
     }
     fn advance(&mut self,cx:&mut StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure> {
         if self.rejected_download.is_some(){self.download.as_ref().unwrap().complete_download_original(&mut self.rejected_download,&mut self.completed,cx)?;return Ok(())}
@@ -109,12 +119,12 @@ impl RasterImageExportJob {
         }
         if !self.chunks.as_ref().unwrap().is_sealed(){self.chunks.as_ref().unwrap().seal_original(cx)?;return Ok(())}
         if self.metadata_phase<3{
-            let format=self.work.format();let values=if self.download.is_some(){[format.filename(),format.mime_type(),"base64"]}else{[MEDIA_SCHEMA,"image/png",""]};let text=values[self.metadata_phase as usize];let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<text.len()+size_of::<String>()||grant.maximum_capacity_bytes<text.len(){return Ok(())}
+            let values=if self.download.is_some(){[self.work.filename(),self.work.mime_type(),"base64"]}else{[MEDIA_SCHEMA,"image/png",""]};let text=values[self.metadata_phase as usize];let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<text.len()+size_of::<String>()||grant.maximum_capacity_bytes<text.len(){return Ok(())}
             if self.output_metadata.is_none(){*self.output_metadata=Some((String::new(),String::new(),String::new()));}let metadata=self.output_metadata.as_mut().unwrap();let field=match self.metadata_phase{0=>&mut metadata.0,1=>&mut metadata.1,_=>&mut metadata.2};let before=field.capacity();field.try_reserve_exact(text.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original export metadata backing refused"))?;field.push_str(text);self.metadata_phase+=1;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:text.len()+size_of::<String>(),retained_capacity_bytes:field.capacity()-before,..Default::default()})?;cx.consume_fuel(1);return Ok(())
         }
         let grant=cx.retained_grant();let bytes=if self.download.is_some(){size_of::<ArtifactDownloadOutput>()}else{size_of::<ArtifactMediaExportResult>()};if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(())}
         if self.download.is_none(){self.credit.as_ref().unwrap().credit_original(MEDIA_SCHEMA.len())?;}
-        let(first,mime,third)=self.output_metadata.take().unwrap();let chunks=self.chunks.take().unwrap();if self.download.is_some(){self.rejected_download=Some(ArtifactDownloadOutput{filename:first,mime_type:mime,encoding:Some(third),chunks,media_export_handle:None,media_export_metadata:None});}else{*self.pending_result=Some(Ok(ArtifactMediaExportResult{media_type:MediaType{class:MediaClass::TwoD,form:MediaForm::Raster},schema:first,mime_type:mime,chunks}));}
+        let notices=if self.download.is_some(){self.loss_notices()}else{Vec::new()};let(first,mime,third)=self.output_metadata.take().unwrap();let chunks=self.chunks.take().unwrap();if self.download.is_some(){self.rejected_download=Some(ArtifactDownloadOutput{filename:first,mime_type:mime,encoding:Some(third),chunks,media_export_handle:None,media_export_metadata:None,notices});}else{*self.pending_result=Some(Ok(ArtifactMediaExportResult{media_type:MediaType{class:MediaClass::TwoD,form:MediaForm::Raster},schema:first,mime_type:mime,chunks}));}
         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
         Ok(())
     }
@@ -309,7 +319,7 @@ pub fn build_download_job(request:&mut Option<ArtifactOwnedToolJobRequest<Editor
     let original=request.as_ref().ok_or_else(||semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"original raster export request is absent"))?;
     if !original.source_binding.matches(cx)||original.checkpoint.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original Raster download requires its initiating source and no checkpoint").into())}
     let mismatch=||semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"raster.export-command-mismatch");
-    let format=match &*original.command{
+    let format=|| Ok::<ImageExportFormat,semio_plugin::__job::OriginalTurnFailure>(match &*original.command{
         RasterCommand::ExportPng(_) if original.tool_id=="exportPng"=>ImageExportFormat::Png,
         RasterCommand::ExportJpeg(options) if original.tool_id=="exportJpeg"=>{let(quality,background)=options.settings().map_err(|code|semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvalidValue,code))?;ImageExportFormat::Jpeg{quality,background}}
         RasterCommand::ExportBmp(_) if original.tool_id=="exportBmp"=>ImageExportFormat::Bmp,
@@ -317,12 +327,18 @@ pub fn build_download_job(request:&mut Option<ArtifactOwnedToolJobRequest<Editor
         RasterCommand::ExportGif(_) if original.tool_id=="exportGif"=>ImageExportFormat::Gif,
         RasterCommand::ExportWebp(_) if original.tool_id=="exportWebp"=>ImageExportFormat::Webp,
         _=>return Err(mismatch().into()),
+    });
+    let document=match original.tool_id.as_str(){"exportSvg"=>Some(DocumentExport::Svg),"exportPdf"=>Some(DocumentExport::Pdf),"exportJson"=>Some(DocumentExport::Json),_=>None};
+    let format=match document{
+        Some(document) if matches!((&*original.command,document),(RasterCommand::ExportSvg(_),DocumentExport::Svg)|(RasterCommand::ExportPdf(_),DocumentExport::Pdf)|(RasterCommand::ExportJson(_),DocumentExport::Json))=>None,
+        Some(_)=>return Err(mismatch().into()),
+        None=>Some(format()?),
     };
     let demand=semio_framework::action_bus::ToolJobAdmissionDemand{items:1,copy_bytes:std::mem::size_of::<RasterImageExportJob>()+std::mem::size_of::<ArtifactOwnedToolJobRequest<EditorApp<RasterPlayApp>>>(),capacity_bytes:std::mem::size_of::<RasterImageExportJob>(),release_bytes:0,depth:1};
     semio_framework::action_bus::admit_original_tool_construction_settled(cx,construction,output,demand,|_|{
         let mut retained=request.take().ok_or_else(||semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"original raster export request is absent"))?;
         let taken=&mut retained;
-        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:ImageExportWork::of(format),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
+        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),locale:taken.context.view_state.as_deref().map(|view|view.locale),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:match(format,document){(Some(format),_)=>ImageExportWork::of(format),(None,Some(document))=>ImageExportWork::document(document),(None,None)=>ImageExportWork::default()},chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
         job.raw_input=taken.input.take();
         *job.request_owner=Some(retained);
         Ok((semio_framework::ErasedToolJob::from_owned(Box::new(job)),semio_plugin::__value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:std::mem::size_of::<RasterImageExportJob>(),..Default::default()}))
@@ -333,9 +349,9 @@ pub fn build_download_job(request:&mut Option<ArtifactOwnedToolJobRequest<Editor
 const fn download(tool_id:&'static str)->ArtifactToolPublicationContract{ArtifactToolPublicationContract{tool_id,lanes:&[ArtifactToolPublicationLane::HostOnly]}}
 
 /// 🗂️ The commands that download the composed image.
-pub const RASTER_DOWNLOAD_TOOL_IDS:[&str;6]=["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp"];
+pub const RASTER_DOWNLOAD_TOOL_IDS:[&str;9]=["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportPdf","exportJson"];
 
-pub struct RasterDownloadJobFactory {keys:[ToolFactoryKey;6]}
+pub struct RasterDownloadJobFactory {keys:[ToolFactoryKey;9]}
 impl RasterDownloadJobFactory {pub fn new(controller:&str)->Self {Self {keys:RASTER_DOWNLOAD_TOOL_IDS.map(|tool|ToolFactoryKey::new(controller,tool))}}}
 impl ToolJobFactory for RasterDownloadJobFactory {
     type Payload=RasterImageExportJob;type Job=RasterImageExportJob;
@@ -361,5 +377,5 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for RasterDownloadJobFactory {
     type Owner=EditorApp<RasterPlayApp>;
     const TOOL_IDS:&'static [&'static str]=&RASTER_DOWNLOAD_TOOL_IDS;
     const DOCUMENT_SCHEMA:&'static str=semio_s_artifact_raster_raster_model::RASTER_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS:&'static [ArtifactToolPublicationContract]=&[download("exportPng"),download("exportJpeg"),download("exportBmp"),download("exportTiff"),download("exportGif"),download("exportWebp")];
+    const PUBLICATION_CONTRACTS:&'static [ArtifactToolPublicationContract]=&[download("exportPng"),download("exportJpeg"),download("exportBmp"),download("exportTiff"),download("exportGif"),download("exportWebp"),download("exportSvg"),download("exportPdf"),download("exportJson")];
 }

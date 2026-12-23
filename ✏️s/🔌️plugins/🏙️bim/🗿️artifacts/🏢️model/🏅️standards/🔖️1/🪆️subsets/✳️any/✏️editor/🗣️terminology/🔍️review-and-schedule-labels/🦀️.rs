@@ -53,6 +53,7 @@ macro_rules! bim_label_rows_review {
     fam_shape_extrusion: "Extrusion", "Extrusion";
     fam_shape_revolution: "Revolution", "Rotationskörper";
     fam_shape_sweep: "Sweep", "Sweep";
+    fam_shape_mesh: "Mesh", "Dreiecksnetz";
     sch_available: "Available", "Verfügbar";
     sch_shown: "Shown", "Angezeigt";
     act_add: "Add", "Hinzufügen";

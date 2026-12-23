@@ -68,12 +68,17 @@ pub mod standards {
                         pub use semio_s_artifact_sourcing_curation_operations::standards::v1::subsets::any::io::text::mutations;
                         pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::text::diff;
                     }
+                    pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::tables;
+                    pub use semio_s_artifact_sourcing_curation_inferences::standards::v1::subsets::any::io::exchange;
                     #[path = "."]
                     pub mod import {
                         #[path = "."]
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::tsv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::xlsx;
                                 pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
                                 pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
@@ -86,6 +91,9 @@ pub mod standards {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::tsv;
+                                pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::xlsx;
                                 pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
                                 pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_sourcing_curation_operations::standards::v1::subsets::any::io::export::serializers::artifacts::json;
@@ -124,6 +132,7 @@ pub mod editor {
             pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::drop_on_pool;
             pub use semio_s_artifact_sourcing_curation_schema::editor::sourcing::commands::set_active_example;
             pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::load_document_json;
+            pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::files;
             pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::set_contributions;
             pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::set_filter_min_availability;
             pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::set_filter_module;

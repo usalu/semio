@@ -39,7 +39,7 @@ fn a_pin_batch_keeps_the_restriction_refuses_an_excluded_tile_and_leaves_masked_
     let mut snapshot = crate::examples::blocks::snapshot();
     let cell = (0, 1, 0);
     let (tile, other) = (snapshot.tiles[0].id.clone(), snapshot.tiles[1].id.clone());
-    for mutation in restrict_batch(&snapshot, &[cell], std::slice::from_ref(&tile)) {
+    for mutation in restrict_batch(&snapshot, &[cell], std::slice::from_ref(&tile)).expect("nothing is pinned") {
         snapshot = vcs::apply_mutation(&snapshot, &mutation).expect("restriction applies").0;
     }
     let masked = snapshot.masked.first().map(|cell| (cell.x, cell.y, cell.z)).expect("blocks masks one cell");

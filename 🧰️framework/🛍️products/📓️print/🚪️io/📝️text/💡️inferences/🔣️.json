@@ -1109,7 +1109,7 @@
                 "bottom"
               ]
             },
-            "font": {
+            "family": {
               "type": "string",
               "minLength": 1
             }

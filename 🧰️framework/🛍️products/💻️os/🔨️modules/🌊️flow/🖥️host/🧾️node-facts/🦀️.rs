@@ -3,7 +3,7 @@
 use neural_engine::{Atom, Cardinality, ChannelSpec, Dictionary, OperatorInfo, Value};
 use semio_framework_artifact_flow_flow::{artifact::*, function_mode, node_extension, widget_id_for, FlowGraphIndex};
 use semio_os_flow_operators::extensions::schema::{FlowControlKind, FlowExtensionSurface, FlowText};
-use semio_os_infinite_board_dag_model::{dag_extension_missing_error, dag_function_mode_word, dag_widget_kind_word, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagPortFacts};
+use semio_os_infinite_board_dag_model::{dag_extension_missing_error, dag_function_mode_word, dag_widget_kind_word, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagNodeShape, DagPortFacts};
 use semio_os_infinite_directed_presentation::{DagNodeSpec, IoPortSpec};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -106,6 +106,7 @@ impl FlowNodeCatalogue<'_> {
         let (id, neuron_kind, params) = match widget {
             Widget::Neuron { id, neuron_kind, params, .. } => (id, neuron_kind, params),
             Widget::Cluster { params, .. } => return DagNodeFacts { mode: self.mode_word(params), ..Default::default() },
+            Widget::Variable { .. } => return DagNodeFacts { shape: Some(DagNodeShape::Variable), ..Default::default() },
             _ => return DagNodeFacts::default(),
         };
         let translation = self.surfaces.iter().find_map(|surface| surface.translations.get(neuron_kind));
@@ -137,6 +138,13 @@ impl FlowNodeCatalogue<'_> {
         if neuron_kind == neural_engine::CALL_KIND {
             facts.mode = self.mode_word(params);
         }
+        facts.shape = match neuron_kind.as_str() {
+            neural_engine::CALL_KIND => Some(DagNodeShape::Call),
+            "artifact.read" => Some(DagNodeShape::ArtifactRead),
+            "artifact.create" => Some(DagNodeShape::ArtifactCreate),
+            "artifact.update" => Some(DagNodeShape::ArtifactUpdate),
+            _ => (function_mode(params) != "once").then_some(DagNodeShape::Loop),
+        };
         if operator.is_none() {
             facts.error = self.locale.and_then(|locale| node_extension(params).and_then(|origin| dag_extension_missing_error(locale, &origin.id)));
         }
@@ -239,6 +247,21 @@ pub fn flow_node_names(widgets: &[Widget], synapses: &[SynapseSpec], surfaces: &
     flow_distinct_names(&sources)
 }
 
+/// 🏷️ Writes onto each scene node, given as its widget id and label, the name [`flow_node_names`] has for it in `locale`.
+pub fn flow_label_nodes<'a>(nodes: impl IntoIterator<Item = (&'a str, &'a mut Option<String>)>, widgets: &[Widget], synapses: &[SynapseSpec], surfaces: &[FlowExtensionSurface], locale: &str) {
+    let mut labels: BTreeMap<&str, &mut Option<String>> = nodes.into_iter().collect();
+    let shown = |widget: &Widget| {
+        let id = widget_id_for(widget);
+        labels.get(id).and_then(|label| (**label).clone()).unwrap_or_else(|| id.to_string())
+    };
+    let names = flow_node_names(widgets, synapses, surfaces, Some(locale), &shown);
+    for (widget, name) in widgets.iter().zip(names) {
+        if let Some(label) = labels.get_mut(widget_id_for(widget)) {
+            **label = Some(name);
+        }
+    }
+}
+
 /// 📥️ What one evaluation says about one node.
 #[derive(Clone, Copy, Default)]
 pub struct FlowNodeOutcome<'a> {
@@ -246,9 +269,10 @@ pub struct FlowNodeOutcome<'a> {
     pub outputs: Option<&'a Dictionary>,
     pub params: Option<&'a Dictionary>,
     pub error: Option<&'a str>,
+    pub locale: Option<&'a str>,
 }
 
-/// 🔁️ Replaces the values and the evaluation error in `facts`; a lasting error such as a missing extension stays.
+/// 🔁️ Replaces the values, the notices and the evaluation error in `facts`; a lasting error such as a missing extension stays.
 pub fn flow_apply_outcome(facts: &mut DagNodeFacts, node: &DagNodeSpec, outcome: FlowNodeOutcome<'_>) {
     let write = |ports: &mut BTreeMap<String, DagPortFacts>, specs: &[IoPortSpec], values: Option<&Dictionary>, held: Option<&Dictionary>| {
         for port in specs {
@@ -262,6 +286,7 @@ pub fn flow_apply_outcome(facts: &mut DagNodeFacts, node: &DagNodeSpec, outcome:
     };
     write(&mut facts.inputs, node.inputs(), outcome.inputs, outcome.params);
     write(&mut facts.outputs, node.outputs(), outcome.outputs, None);
+    facts.notice = outcome.outputs.zip(outcome.locale).and_then(|(outputs, locale)| neural_engine::output_notice_line(outputs, locale));
     if !facts.error.as_ref().is_some_and(|error| error.persistent) {
         let reported = outcome.error.or_else(|| outcome.outputs.and_then(|outputs| outputs.get("error")).and_then(Value::as_atom).and_then(Atom::as_str));
         facts.error = reported.map(flow_evaluation_error);
@@ -280,5 +305,8 @@ pub fn flow_carry_outcome(previous: &DagNodeFacts, facts: &mut DagNodeFacts) {
     }
     if facts.error.is_none() {
         facts.error = previous.error.clone().filter(|error| !error.persistent);
+    }
+    if facts.notice.is_none() {
+        facts.notice = previous.notice.clone();
     }
 }

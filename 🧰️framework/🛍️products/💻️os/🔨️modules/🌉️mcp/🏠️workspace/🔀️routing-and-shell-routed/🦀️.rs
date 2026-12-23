@@ -31,6 +31,8 @@ use semio_os_mcp_hub_remote::remote::NativeHubBindingDriver;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_plugin_runtime::compiled_components::{ComponentBytes, activation_fault, scoped_compiled_component, shared_plugin_runtime};
 #[cfg(not(target_arch = "wasm32"))]
+use semio_os_mcp_plugin_runtime::artifact_app_frames::keeps_history;
+#[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_plugin_runtime::plugin_artifact_channel::PluginArtifactChannel;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_plugin_runtime::plugin_artifact_channel::extension_router::ExtensionActors;
@@ -358,7 +360,13 @@ pub struct RoutingArtifactChannel {
     pub actor_label: String,
     /// 🗝️ Keyed by the RESOLVED route (`app_id` always `Some`), so a plugin-scope capability and the
     /// first editor app it runs on share one guest instead of splitting its state across two.
-    pub channels: Mutex<HashMap<AppRoute, PluginArtifactChannel>>,
+    pub channels: Arc<Mutex<HashMap<AppRoute, PluginArtifactChannel>>>,
+    /// 📇️ The history heads that are due, read between commands.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) heads: Arc<head_courier::HeadCourier>,
+    /// 🚧️ The documents whose load failed, so that a broken one cannot occupy the gateway again and again.
+    #[cfg(not(target_arch = "wasm32"))]
+    loads: Mutex<load_breaker::LoadBreaker>,
     /// 🧭️ Each plugin's first editor app, learnt when a plugin-scope route first opened it.
     default_apps: Mutex<HashMap<String, String>>,
     /// 🗿️ The owning workspace's own `artifact_id` → binding map, shared by `Arc`. Read INVERSELY
@@ -380,19 +388,224 @@ pub fn authors_edit(command: &AppCommand) -> bool {
     matches!(command, AppCommand::ReplaceDocument { .. } | AppCommand::FrameworkHistory { .. } | AppCommand::HistoryVerb { .. } | AppCommand::ResolveConflict { .. } | AppCommand::PureCommand { .. } | AppCommand::View(ViewRequest::Run { .. }) | AppCommand::TransactionPrepare { .. } | AppCommand::TransactionRedo { .. })
 }
 
+/// 🔬️ What a law observes of the head courier, and the guest trap it provokes in its next head reads.
+#[cfg(all(not(target_arch = "wasm32"), feature = "testkit"))]
+#[derive(Default)]
+pub struct HeadProbe {
+    reads: std::sync::atomic::AtomicU64,
+    drops: std::sync::atomic::AtomicU64,
+    traps: std::sync::atomic::AtomicU64,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "testkit"))]
+impl HeadProbe {
+    /// 🪤️ Makes the next `count` head reads trap.
+    pub fn trap_next_reads(&self, count: u64) {
+        self.traps.store(count, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// 🔢️ The head reads the courier started.
+    pub fn reads(&self) -> u64 {
+        self.reads.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// 🔢️ The guests the courier dropped after a failed read.
+    pub fn drops(&self) -> u64 {
+        self.drops.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn trapped(&self) -> bool {
+        self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.traps.fetch_update(std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst, |left| left.checked_sub(1)).is_ok()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../📇️head-schedule/🦀️.rs"]
+pub mod head_schedule;
+
+/// 🚧️ The failed document loads of one gateway.
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../🚧️load-breaker/🦀️.rs"]
+pub mod load_breaker;
+
+/// 📬️ Reads due history heads from the guests on one thread of its own, giving way to every command.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod head_courier {
+    use super::head_schedule::{HEAD_CLOSE_LIMIT_MILLISECONDS, HeadSchedule};
+    use super::*;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    /// 📇️ One due head: whose guest holds the document, and the counts the stored log holds.
+    #[derive(Clone, PartialEq)]
+    pub(crate) struct DueHead {
+        folder: PathBuf,
+        route: AppRoute,
+        instance: u32,
+        edits: u64,
+        transitions: u64,
+    }
+
+    /// 📬️ The schedule and its reading thread.
+    #[derive(Default)]
+    pub(crate) struct HeadCourier {
+        schedule: Mutex<HeadSchedule<DueHead>>,
+        running: AtomicBool,
+        #[cfg(feature = "testkit")]
+        pub(super) probe: Arc<HeadProbe>,
+    }
+
+    /// ▶️ A command's claim on the guests, released when it ends.
+    pub(crate) struct CommandClaim(Arc<HeadCourier>);
+
+    impl Drop for CommandClaim {
+        fn drop(&mut self) {
+            self.0.schedule().leave(now());
+        }
+    }
+
+    fn now() -> u64 {
+        u64::try_from(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    impl HeadCourier {
+        fn schedule(&self) -> std::sync::MutexGuard<'_, HeadSchedule<DueHead>> {
+            self.schedule.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+        }
+
+        /// ▶️ Claims the guests for a command: a running head read gives way at its next piece.
+        pub(crate) fn command(courier: &Arc<Self>) -> CommandClaim {
+            courier.schedule().enter();
+            CommandClaim(Arc::clone(courier))
+        }
+
+        /// 🏗️ Builds one due head and appends it, giving way between pieces; never in a guest holding a prepared action or an open transaction.
+        /// A moved history settles it. Any other failure may be a trap, so the content is remembered as refused and the guest is dropped: the next
+        /// command opens a fresh one and seeds it from the stored pair, which holds every acknowledged edit.
+        fn build(&self, channels: &mut HashMap<AppRoute, PluginArtifactChannel>, document: &str, head: &DueHead, given_way: &dyn Fn() -> bool) {
+            let Some(channel) = channels.get_mut(&head.route) else { return self.schedule().settle(document, head, None) };
+            if channel.head_build_forbidden() {
+                return;
+            }
+            let started = now();
+            match self.read(channel, head, given_way) {
+                Ok(None) => {}
+                Ok(Some(state)) => {
+                    let took = now().saturating_sub(started);
+                    let _ = store::sync::FolderEventLogStorage::new(head.folder.clone()).append_history_head_state(document, &state, head.edits, head.transitions);
+                    self.schedule().settle(document, head, Some(took));
+                }
+                Err(fault) if fault.code == "history.head-moved" => self.schedule().settle(document, head, None),
+                Err(_) => {
+                    self.schedule().refuse(document, head);
+                    channels.remove(&head.route);
+                    #[cfg(feature = "testkit")]
+                    self.probe.drops.fetch_add(1, Ordering::SeqCst);
+                }
+            }
+        }
+
+        fn read(&self, channel: &mut PluginArtifactChannel, head: &DueHead, given_way: &dyn Fn() -> bool) -> Result<Option<Vec<u8>>, Fault> {
+            #[cfg(feature = "testkit")]
+            if self.probe.trapped() {
+                return Err(Fault { code: "guest.trapped".into(), message: "the guest trapped while it built a history head".into() });
+            }
+            channel.read_history_head(head.instance, head.edits, head.transitions, given_way)
+        }
+
+        /// 🚪️ Builds the due heads of a closing gateway at once, each within the close limit; ending the process cancels them, and the stored
+        /// documents are complete without them.
+        pub(crate) fn close(&self, channels: &Arc<Mutex<HashMap<AppRoute, PluginArtifactChannel>>>) {
+            let due = self.schedule().closing();
+            let Ok(mut channels) = channels.lock() else { return };
+            for (document, head) in due {
+                let started = now();
+                self.build(&mut channels, &document, &head, &|| now().saturating_sub(started) > HEAD_CLOSE_LIMIT_MILLISECONDS);
+            }
+        }
+
+        /// 📝️ Asks for a head once the saved `(pack, spr)` is due one.
+        pub(crate) fn saved(courier: &Arc<Self>, channels: &Arc<Mutex<HashMap<AppRoute, PluginArtifactChannel>>>, folder: &std::path::Path, route: &AppRoute, instance: u32, artifact_id: &str, pack: &[u8], spr: &[u8], call_limit: u64) {
+            let Ok(Some((edits, transitions))) = semio_framework_async::block_on(store::os_spr::history_head_due(spr)) else { return };
+            let later = match semio_framework_async::block_on(store::os_spr::history_head(spr)) {
+                Ok(store::os_spr::HistoryHead::Current { later_edits, .. }) => later_edits as u64,
+                _ => edits,
+            };
+            courier.schedule().record(artifact_id.to_string(), DueHead { folder: folder.to_path_buf(), route: route.clone(), instance, edits, transitions }, (pack.len() + spr.len()) as u64, later, call_limit);
+            if courier.running.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            let (courier, channels) = (Arc::downgrade(courier), Arc::downgrade(channels));
+            std::thread::spawn(move || {
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    let (Some(courier), Some(channels)) = (courier.upgrade(), channels.upgrade()) else { return };
+                    let next = courier.schedule().next(now());
+                    let Some((document, head)) = next else { continue };
+                    let Ok(mut channels) = channels.try_lock() else { continue };
+                    courier.build(&mut channels, &document, &head, &|| courier.schedule().busy());
+                }
+            });
+        }
+    }
+}
+
+/// 🛟️ Keeps a guest's pair that may not replace the stored document beside it, durably, and answers where it lies.
+#[cfg(not(target_arch = "wasm32"))]
+fn keep_recovery_copy(folder: &std::path::Path, instance: u32, pack: &[u8], spr: &[u8]) -> Result<String, Fault> {
+    let failed = |error: std::io::Error| Fault { code: "folder.persistence".into(), message: format!("the recovery copy of a mismatching document was not written: {error}") };
+    let directory = folder.join(".semio").join("recovery");
+    std::fs::create_dir_all(&directory).map_err(failed)?;
+    let name = format!("{}-{instance}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_micros());
+    for (extension, bytes) in [("pack", pack), ("spr", spr)] {
+        let mut file = std::fs::File::create(directory.join(format!("{name}.{extension}"))).map_err(failed)?;
+        std::io::Write::write_all(&mut file, bytes).and_then(|()| file.sync_all()).map_err(failed)?;
+    }
+    Ok(format!(".semio/recovery/{name}"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for RoutingArtifactChannel {
+    fn drop(&mut self) {
+        self.heads.close(&self.channels);
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 impl RoutingArtifactChannel {
     pub fn new(catalog: Arc<WorkspaceCatalog>, components: Option<PluginComponentSource>, actor_label: String, plugin_artifacts: Arc<Mutex<HashMap<String, PluginArtifactBinding>>>, hub: Option<Arc<HubRemoteBinding>>, host_driver_policy:semio_plugin_host::GuestRelayDriverPolicy, operation_policy:semio_os_mcp_port::channel_port::HostOperationPolicy) -> Self {
-        Self { catalog, components, actor_label, host_driver_policy, operation_policy, channels: Mutex::new(HashMap::new()), default_apps: Mutex::new(HashMap::new()), plugin_artifacts, hub, selected: Mutex::new(HashMap::new()), folder: None, seeded: Mutex::new(HashMap::new()), hub_guests: Mutex::new(HashMap::new()) }
+        Self { catalog, components, actor_label, host_driver_policy, operation_policy, channels: Arc::new(Mutex::new(HashMap::new())), #[cfg(not(target_arch = "wasm32"))] heads: Arc::default(), #[cfg(not(target_arch = "wasm32"))] loads: Mutex::default(), default_apps: Mutex::new(HashMap::new()), plugin_artifacts, hub, selected: Mutex::new(HashMap::new()), folder: None, seeded: Mutex::new(HashMap::new()), hub_guests: Mutex::new(HashMap::new()) }
     }
 
+
+    /// 🔬️ The head courier's probe, shared with a law before the channel moves into its adapter.
+    #[cfg(feature = "testkit")]
+    pub fn head_probe(&self) -> Arc<HeadProbe> {
+        Arc::clone(&self.heads.probe)
+    }
 
     /// 📂️ Carries the actual workspace origin into local snapshot custody.
     pub fn with_folder(mut self, folder: Option<PathBuf>) -> Self { self.folder = folder; self }
 
-    fn persist_folder_guest(&self, instance: u32, artifact_id: &str, channel: &mut PluginArtifactChannel, may_drop_history: bool) -> Result<(), Fault> {
+    fn persist_folder_guest(&self, route: &AppRoute, instance: u32, artifact_id: &str, channel: &mut PluginArtifactChannel, may_drop_history: bool) -> Result<(), Fault> {
         let Some(folder) = &self.folder else { return Ok(()) };
-        let (pack, spr) = channel.read_artifact_pair(instance)?;
+        let held = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).and_then(|binding| binding.document.clone());
+        let since = match held.as_ref().filter(|_| !may_drop_history) {
+            Some(held) => channel.read_history_since(instance, &held.spr)?.map(|spr| (held.pack.clone(), spr)),
+            None => None,
+        };
+        let (pack, spr) = match since {
+            Some(pair) => pair,
+            None => {
+                let (pack, spr) = channel.read_artifact_pair(instance)?;
+                if held.as_ref().is_some_and(|held| !may_drop_history && !keeps_history(&held.spr, &spr)) {
+                    let kept = keep_recovery_copy(folder, instance, &pack, &spr)?;
+                    return Err(Fault { code: semio_os_mcp_port::channel_port::HISTORY_MISMATCH_FAULT_CODE.into(), message: format!("document.history-mismatch: the editor holds another history than the saved document; the saved document is unchanged, this edit is not saved and the editor's version is kept as {kept} / Der Editor hat eine andere Geschichte als das gespeicherte Dokument; dieses bleibt unverändert, diese Änderung ist nicht gespeichert, die Fassung des Editors liegt unter {kept}") });
+                }
+                (pack, spr)
+            }
+        };
         let mut bindings = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let binding = bindings.get_mut(artifact_id).ok_or_else(|| Fault { code: "folder.persistence".into(), message: "artifact binding disappeared".into() })?;
         let previous = binding.document.as_ref().ok_or_else(|| Fault { code: "folder.persistence".into(), message: "artifact baseline disappeared".into() })?;
@@ -407,6 +620,7 @@ impl RoutingArtifactChannel {
         binding.archive = archive.map(Arc::new);
         let pair = Arc::new(SessionDocumentPair { pack, spr });
         binding.document = Some(Arc::clone(&pair));
+        head_courier::HeadCourier::saved(&self.heads, &self.channels, folder, route, instance, artifact_id, &pair.pack, &pair.spr, channel.head_call_limit_milliseconds());
         self.seeded.lock().expect("seeded document lock poisoned").insert(instance, (pair, binding.archive.clone()));
         Ok(())
     }
@@ -552,10 +766,25 @@ impl RoutingArtifactChannel {
         if changed || inbound.as_ref().is_some_and(|delivery| delivery.reseeded) {
             channel.reseed_session_document(instance);
         }
-        channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope)?;
-        if self.folder.is_some() && !held {
-            require_reopened_history(channel, instance, &document.spr, scope)?;
+        let content = {
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            std::hash::Hash::hash(&(&document.pack, &document.spr), &mut hasher);
+            std::hash::Hasher::finish(&hasher)
+        };
+        let loading = !channel.holds_session_document(instance, artifact_id);
+        if loading {
+            self.loads.lock().unwrap_or_else(std::sync::PoisonError::into_inner).admit(artifact_id, content, semio_os_mcp_foundation::clock::now_ms()).map_err(|blocked| Fault { code: semio_os_mcp_port::channel_port::DOCUMENT_NOT_LOADABLE_FAULT_CODE.into(), message: format!("`{artifact_id}` is not loadable for another {} s: {}", blocked.retry_after_milliseconds.div_ceil(1_000), blocked.reason) })?;
         }
+        let loaded = channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope).and_then(|()| if self.folder.is_some() && !held { require_reopened_history(channel, instance, &document.spr, scope) } else { Ok(()) });
+        if loading {
+            let mut loads = self.loads.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            match &loaded {
+                Ok(()) => loads.succeeded(artifact_id),
+                Err(fault) if fault.code != ACTIVATION_CANCELLED_FAULT_CODE => loads.failed(artifact_id, content, semio_os_mcp_foundation::clock::now_ms(), fault.message.clone()),
+                Err(_) => {}
+            }
+        }
+        loaded?;
         channel.ensure_document_backbone(instance, scope)?;
         if self.folder.is_some() { self.seeded.lock().expect("seeded document lock poisoned").insert(instance, (Arc::new(SessionDocumentPair { pack: document.pack.clone(), spr: document.spr.clone() }), archive)); }
         let Some(delivery) = inbound else { return Ok(()) };
@@ -764,6 +993,8 @@ impl ArtifactChannel for RoutingArtifactChannel {
         let take = carries_hub_inbound(&commands);
         let session_document = self.session_document_for(instance, &route);
         let hub_bound = self.hub.is_some() && session_document.is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        let _claim = head_courier::HeadCourier::command(&self.heads);
         let mut channels = self.channels.lock().expect("routing channel cache lock poisoned");
         let holds = session_document.as_ref().is_some_and(|(artifact_id, _)| channels.get(&route).is_some_and(|channel| channel.holds_session_document(instance, artifact_id)));
         if let Some(frame) = self.unloaded_read(&commands, session_document.as_ref(), holds) {
@@ -800,8 +1031,8 @@ impl ArtifactChannel for RoutingArtifactChannel {
         let egress = channel.drain_backbone_egress();
         if self.folder.is_some() {
             if let Some(artifact_id) = session_artifact_id.filter(|artifact_id| (mutates || !egress.is_empty()) && may_save(seeding_succeeded, channel.holds_session_document(instance, artifact_id))) {
-                if let Err(fault) = self.persist_folder_guest(instance, &artifact_id, channel, replaces || moves_history) {
-                    if replaces {
+                if let Err(fault) = self.persist_folder_guest(&route, instance, &artifact_id, channel, replaces || moves_history) {
+                    if replaces || fault.code == semio_os_mcp_port::channel_port::HISTORY_MISMATCH_FAULT_CODE {
                         channel.reseed_session_document(instance);
                     }
                     return match frames {
@@ -844,6 +1075,8 @@ impl ArtifactChannel for RoutingArtifactChannel {
         let route = self.resolved_route(self.route_for(instance, &[])?, scope)?;
         let session_artifact_id = self.artifact_for(Some(instance), &route);
         let session_document = self.session_document_for(instance, &route);
+        #[cfg(not(target_arch = "wasm32"))]
+        let _claim = head_courier::HeadCourier::command(&self.heads);
         let mut channels = self.channels.lock().expect("routing channel cache lock poisoned");
         if !channels.contains_key(&route) {
             let channel = open_plugin_artifact_channel_scoped(self.components.as_ref(), &route.plugin_id, route.app_id.as_deref(), &self.actor_label, scope, self.host_driver_policy, self.operation_policy).map_err(routing_fault)?;
@@ -860,7 +1093,7 @@ impl ArtifactChannel for RoutingArtifactChannel {
         };
         let egress = channel.drain_backbone_egress();
         if self.folder.is_some() {
-            if let Some(artifact_id) = session_artifact_id.filter(|artifact_id| !egress.is_empty() && may_save(activated.is_ok(), channel.holds_session_document(instance, artifact_id))) { self.persist_folder_guest(instance, &artifact_id, channel, false)?; }
+            if let Some(artifact_id) = session_artifact_id.filter(|artifact_id| !egress.is_empty() && may_save(activated.is_ok(), channel.holds_session_document(instance, artifact_id))) { self.persist_folder_guest(&route, instance, &artifact_id, channel, false)?; }
             return activated;
         }
         drop(channels);

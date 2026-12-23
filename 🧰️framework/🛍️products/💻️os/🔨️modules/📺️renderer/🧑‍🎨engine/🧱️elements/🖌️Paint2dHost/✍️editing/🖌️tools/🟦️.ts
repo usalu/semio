@@ -1,4 +1,5 @@
 /** 🖌️ The stroke tools of the pixel editor: which utility paints what, when it is refused, the clone source and the live preview. */
+import { encodePath, MAXIMUM_DABS, MAXIMUM_STROKE_POINTS } from "../../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
 import type { PixelCursor, PixelExtent } from "../⌨️keyboard/🟦️.ts";
 
 export type StrokeTool = "brush" | "eraser" | "pencil" | "clone" | "heal" | "smudge" | "dodge" | "burn";
@@ -77,23 +78,56 @@ export function sourceCursorPoint(source: RetouchSource, hover: Point | null): P
   return source.offset && hover ? [hover[0] + source.offset[0], hover[1] + source.offset[1]] : source.point;
 }
 
+/** ✉️ The samples one retouch stroke carries: the released kernels and the edit take 8,192. */
+export const RETOUCH_POINT_CAP = MAXIMUM_STROKE_POINTS;
+/** 🔢️ The samples that fit as numbers on the route `retouchStroke` runs on, which admits 4,096 decoded items; a longer
+ * stroke sends its path as text pages. */
+export const RETOUCH_COLUMN_CAP = 2000;
+/** 📐️ The farthest a dropped sample may lie from the path that is sent, in pixels. */
+export const RETOUCH_TOLERANCE = 0.25;
+
+/** ✉️ Whether `points` stay within `share` of what one retouch edit takes: its samples, its stamps at a brush of `spacing`
+ * pixels between stamps, and the 48 KiB of path its route's 64 KiB of raw arguments leave. */
+export function retouchFits(points: readonly Point[], spacing: number, share: number): boolean {
+  if (points.length > RETOUCH_POINT_CAP * share) return false;
+  let length = 0;
+  for (let index = 1; index < points.length; index++) length += Math.hypot(points[index]![0] - points[index - 1]![0], points[index]![1] - points[index - 1]![1]);
+  return length / spacing <= MAXIMUM_DABS * share && (points.length <= RETOUCH_COLUMN_CAP || encodePath(points.map(sixteenths)).join("").length <= 49152 * share);
+}
+
+const sixteenths = (point: Point): [number, number] => [Math.round(point[0] * 16), Math.round(point[1] * 16)];
+
+/** 🪢️ `points` without those within [`RETOUCH_TOLERANCE`] of the segment that replaces them (Ramer–Douglas–Peucker), ends
+ * kept. */
+export function simplifiedPath(points: readonly Point[]): Point[] {
+  if (points.length < 3) return [...points];
+  const last = points.length - 1, kept = new Array<boolean>(points.length).fill(false), spans: [number, number][] = [[0, last]];
+  kept[0] = kept[last] = true;
+  while (spans.length) {
+    const [start, end] = spans.pop()!;
+    let far = start, distance = 0;
+    for (let index = start + 1; index < end; index++) {
+      const [x, y] = points[index]!, [ax, ay] = points[start]!, [bx, by] = points[end]!, dx = bx - ax, dy = by - ay;
+      const along = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      const away = Math.hypot(x - ax - along * dx, y - ay - along * dy);
+      if (away > distance) { far = index; distance = away; }
+    }
+    if (distance > RETOUCH_TOLERANCE) { kept[far] = true; spans.push([start, far], [far, end]); }
+  }
+  return points.filter((_, index) => kept[index]);
+}
+
 /** 📤️ The one `retouchStroke` dispatch of a released stroke, positions on the 1/16 pixel grid. */
 export function retouchStrokeArgs(tool: "clone" | "heal" | "smudge" | "dodge" | "burn", layerId: string, path: readonly Point[], offset: Point | null, tools: PaintTools) {
-  const grid = (value: number) => Math.round(value * 16) / 16;
-  return { layerId, kind: tool, offsetX: offset?.[0] ?? 0, offsetY: offset?.[1] ?? 0, range: tools.tonalRange, xs: path.map((point) => grid(point[0])), ys: path.map((point) => grid(point[1])) };
+  const grid = (value: number) => Math.round(value * 16) / 16, columns = path.length <= RETOUCH_COLUMN_CAP;
+  const args = { layerId, kind: tool, offsetX: offset?.[0] ?? 0, offsetY: offset?.[1] ?? 0, range: tools.tonalRange, xs: columns ? path.map((point) => grid(point[0])) : [], ys: columns ? path.map((point) => grid(point[1])) : [] };
+  return columns ? args : { ...args, path: encodePath(path.map(sixteenths)) };
 }
 
 /** ⌨️ The keyboard stroke at the pixel cursor; smudge drags from the Shift-arrow anchor. */
 export function keyboardStrokePath(tool: StrokeTool, cursor: PixelCursor, anchor: PixelCursor | null): readonly [Point, Point] {
   const center = (pixel: PixelCursor): Point => [pixel.x + 0.5, pixel.y + 0.5];
   return [center(tool === "smudge" ? (anchor ?? cursor) : cursor), center(cursor)];
-}
-
-/** 🌫️ Nested strokes, widest first, whose stacked coverage ramps linearly from the brush edge to the hard core. */
-export function previewPasses(size: number, hardness: number, rings = 6): readonly { readonly width: number; readonly alpha: number }[] {
-  const core = Math.min(1, Math.max(0, hardness));
-  if (core >= 1) return [{ width: size, alpha: 1 }];
-  return Array.from({ length: rings }, (_, ring) => ({ width: Math.max(0.5, size * (1 - (1 - core) * (ring / (rings - 1)))), alpha: 1 / (rings - ring) }));
 }
 
 export type StrokePreview = {
@@ -118,68 +152,6 @@ export function strokePreview(tool: StrokeTool, options: { target: "pixels" | "m
   if (tool === "dodge") return { ...plain, opacity: opacity * 0.5, blend: "screen" };
   if (tool === "burn") return { ...plain, color: "#000000", opacity: opacity * 0.5, blend: "multiply" };
   return { ...plain, color: options.color };
-}
-
-/** 🔁️ Whether every frame redraws the whole path instead of only its new segments. */
-export function redrawsWholePath(preview: StrokePreview, clipped: boolean): boolean {
-  return clipped || preview.paint === "source" || preview.hardness < 1;
-}
-
-function trace(context: CanvasRenderingContext2D, path: readonly Point[], from: number): void {
-  context.beginPath();
-  context.moveTo(path[from]![0], path[from]![1]);
-  for (let index = from; index < path.length; index++) context.lineTo(path[index]![0], path[index]![1]);
-  context.stroke();
-}
-
-/** 🏁️ The transparency checkerboard an erased pixel preview shows. */
-function checker(context: CanvasRenderingContext2D): string | CanvasPattern {
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = 16;
-  const ink = tile.getContext("2d");
-  if (!ink) return "#ffffff";
-  ink.fillStyle = "#ffffff";
-  ink.fillRect(0, 0, 16, 16);
-  ink.fillStyle = "#cccccc";
-  ink.fillRect(0, 0, 8, 8);
-  ink.fillRect(8, 8, 8, 8);
-  return context.createPattern(tile, "repeat") ?? "#ffffff";
-}
-
-/** 🖊️ Draws `path` from sample `from` into a context already in layer pixel coordinates. */
-export function paintStrokePreview(context: CanvasRenderingContext2D, preview: StrokePreview, path: readonly Point[], from: number, size: number, sources: { image?: CanvasImageSource | null; offset?: Point | null; clip?: CanvasImageSource | null }): void {
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  if (preview.paint === "smear" && sources.image) {
-    const start = path[0]!;
-    for (let index = Math.max(1, from); index < path.length; index++) {
-      const point = path[index]!;
-      context.save();
-      context.beginPath();
-      context.arc(point[0], point[1], size / 2, 0, Math.PI * 2);
-      context.clip();
-      context.drawImage(sources.image, point[0] - start[0], point[1] - start[1]);
-      context.restore();
-    }
-  } else {
-    context.strokeStyle = preview.paint === "checker" ? checker(context) : preview.color;
-    for (const pass of previewPasses(size, preview.hardness)) {
-      context.lineWidth = pass.width;
-      context.globalAlpha = pass.alpha;
-      trace(context, path, from);
-    }
-    context.globalAlpha = 1;
-    if (preview.paint === "source" && sources.image && sources.offset) {
-      context.globalCompositeOperation = "source-in";
-      context.drawImage(sources.image, -sources.offset[0], -sources.offset[1]);
-      context.globalCompositeOperation = "source-over";
-    }
-  }
-  if (sources.clip) {
-    context.globalCompositeOperation = "destination-in";
-    context.drawImage(sources.clip, 0, 0);
-    context.globalCompositeOperation = "source-over";
-  }
 }
 
 /** ⭕️ The brush outline and source cross in layer coordinates under the view transform. */

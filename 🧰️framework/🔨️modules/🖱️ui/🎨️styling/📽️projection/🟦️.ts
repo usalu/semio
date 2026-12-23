@@ -33,6 +33,7 @@ interface Tokens {
   metrics?: Record<string, Record<string, number | number[]>>;
   levels?: StylingLevels;
   presence?: StylingPresence;
+  marks: Record<"light" | "dark", Record<string, string>>;
   appearances?: Record<string, Record<string, Record<string, PaintRef>>>;
 }
 
@@ -324,6 +325,13 @@ function emitPalettePresence(tokens: Tokens): string {
   return lines.join("\n");
 }
 
+/** 🎨️ Emits the element mark tones as `--mark-<tone>` (light under `:root`, dark under `.dark`) with `--color-mark-<tone>` theme aliases. */
+function emitPaletteMarks(tokens: Tokens): string {
+  const vars = (appearance: "light" | "dark") => Object.entries(tokens.marks[appearance]).map(([tone, hex]) => `  --mark-${tone}: ${hex};`);
+  const aliases = Object.keys(tokens.marks.light).map((tone) => `  --color-mark-${tone}: var(--mark-${tone});`);
+  return [":root {", ...vars("light"), "}", "", ".dark {", ...vars("dark"), "}", "", "@theme {", ...aliases, "}", ""].join("\n");
+}
+
 function emitJsonConst(name: string, value: unknown, indent = ""): string {
   return `${indent}export const ${name} = ${JSON.stringify(value, null, 2).replaceAll("\n", `\n${indent}`)} as const;\n`;
 }
@@ -362,6 +370,7 @@ function emitTypeScriptTokens(tokens: Tokens, resolvedAppearances: ReturnType<ty
   lines.push(emitJsonConst("STYLING_LEVELS", tokens.levels ?? LEVELS_DEFAULT));
   lines.push(emitJsonConst("STYLING_PRESENCE_PALETTES", tokens.presence ?? PRESENCE_DEFAULT));
   lines.push(emitJsonConst("STYLING_CANVAS_FONTS", tokens.canvasFonts ?? {}));
+  lines.push(emitJsonConst("STYLING_MARK_PALETTES", tokens.marks));
   for (const group of paletteGroupNames(resolvedAppearances)) {
     const groupPalettes: Record<string, Record<string, number[]>> = {};
     for (const [appearanceName, groups] of Object.entries(resolvedAppearances)) {
@@ -566,6 +575,17 @@ function emitRust(tokens: Tokens, resolvedAppearances: ReturnType<typeof resolve
       lines.push("");
     }
   }
+  lines.push("/// 🎨️ Colours of the element mark tones (🔣️.json `marks`).");
+  lines.push("pub struct MarkPalette {");
+  for (const tone of Object.keys(tokens.marks.light)) lines.push(`    pub ${tone}: [f32; 4],`);
+  lines.push("}");
+  lines.push("");
+  for (const appearance of APPEARANCE_NAMES) {
+    lines.push(`pub const MARK_${appearance.toUpperCase()}: MarkPalette = MarkPalette {`);
+    for (const [tone, hex] of Object.entries(tokens.marks[appearance])) lines.push(`    ${tone}: [${rgba8ToLinear(resolvePaint({ tone: hex }, { token: "tone" })).map((x) => rustF32(x)).join(", ")}],`);
+    lines.push("};");
+    lines.push("");
+  }
   lines.push(...emitRustPremadePalettes(resolvedAppearances));
   return lines.join("\n");
 }
@@ -626,7 +646,7 @@ export function renderStylingArtifacts(): readonly StylingArtifact[] {
   for (const face of tokens.fontFaces) resolveFontSource(face.src, fontsCatalog);
   const resolvedAppearances = resolveAppearances(tokens);
   const fonts = emitPaletteFonts(tokens);
-  const theme = emitPaletteTheme(tokens);
+  const theme = `${emitPaletteTheme(tokens)}\n${emitPaletteMarks(tokens)}`;
   const presenceCss = emitPalettePresence(tokens);
   const paletteCss = `${fonts}\n${theme}\n${presenceCss}`;
   return [

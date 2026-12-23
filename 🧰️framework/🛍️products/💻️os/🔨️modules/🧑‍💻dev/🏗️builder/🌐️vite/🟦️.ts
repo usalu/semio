@@ -16,6 +16,7 @@ import { devStreamMuxServer } from "../../🔌️vite-plugins/🔀️stream-mux-
 import { semioProductionTestBoundaryVitePlugin } from "../../🔌️vite-plugins/🚧️production-test-boundary/🟦️.ts";
 import { semioBackboneVitePlugin } from "../../🔌️vite-plugins/🧱️backbone-vite-plugin/🟦️.ts";
 import { semioActivationVitePlugin } from "../../🔌️vite-plugins/🚀️activation-vite-plugin/🟦️.ts";
+import { ownedSourceVitePlugins } from "../../🔌️vite-plugins/🧷️owned-source-vite-plugin/🟦️.ts";
 import { semioBlobVitePlugin } from "../../🔌️vite-plugins/🫧️blob-vite-plugin/🟦️.ts";
 import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVitePlugins } from "../../🔌️vite-plugins/🔖️source-freshness/🟦️.ts";
 import { semioAgentBridgeRendezvousVitePlugin } from "../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
@@ -203,6 +204,7 @@ return {
     watch: null,
   },
   plugins: [
+      ...ownedSourceVitePlugins(repoRoot, process.env.SEMIO_OWNED_SOURCE_SNAPSHOT),
       ...(lazyPuzzle?[lazyPuzzle]:[]),
       managedWasmPackagesVitePluginV1(managedEngineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
       canonicalWasmBuildVitePlugin(repoRoot, readBuildMode(mode)),

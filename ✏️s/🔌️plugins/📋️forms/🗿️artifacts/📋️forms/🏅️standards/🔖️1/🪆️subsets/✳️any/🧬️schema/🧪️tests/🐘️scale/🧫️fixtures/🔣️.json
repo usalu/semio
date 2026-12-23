@@ -1,0 +1,29 @@
+{
+  "form": {
+    "pages": 100,
+    "questionsPerPage": 20,
+    "kinds": ["boolean", "text", "number", "single", "multi", "date", "email", "rating", "longText", "scale"],
+    "options": 4,
+    "conditionalEvery": 10
+  },
+  "responses": { "count": 10000, "kinds": ["single", "rating", "text", "boolean", "multi"], "options": 4, "firstSubmittedAt": 1700000000000, "spacing": 1000 },
+  "expect": {
+    "form": {
+      "pages": 100,
+      "questions": 2000,
+      "lastPageId": "page-99",
+      "lastQuestionId": "q-99-19",
+      "kindCounts": { "boolean": 200, "text": 200, "number": 200, "single": 200, "multi": 200, "date": 200, "email": 200, "rating": 200, "longText": 200, "scale": 200 },
+      "conditionalQuestions": 100,
+      "conditionalSample": { "id": "q-3-9", "reads": "q-3-0" }
+    },
+    "responses": {
+      "count": 10000,
+      "lastId": "response-9999",
+      "lastSubmittedAt": 1700009999000,
+      "firstChoiceCounts": [2500, 2500, 2500, 2500],
+      "ratingCounts": [2000, 2000, 2000, 2000, 2000],
+      "yes": 5000
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { UI_DECIMAL_QUAD_COMMIT, uiDecimalQuad, uiInputCommitsOnBlur } from "@semio-tech/ui-contract/component";
+import { UI_DECIMAL_QUAD_COMMIT, uiDecimalQuad, uiInputCommitsOnBlur, uiTextWithinMaxLength } from "@semio-tech/ui-contract/component";
 /** 🎛️ The declarative control boundary: control types, their disabled and activity rules, action dispatch and the slider and stepper controls.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
@@ -27,6 +27,7 @@ import { type ActionDescriptor, type ContinuousGestureLane, continuousPressIdent
 import { uiAccessibilityValueV1 } from "@semio-tech/ui-contract/presentation/accessibility";
 import { interpLabel } from "../🧷️interpreter-context/🟦️.ts";
 import { resolveControlIconNode } from "../⚡️action-dispatch/🟦️.tsx";
+import { FileAnswerField } from "../📎️file-answer/🟦️.tsx";
 
 //#region 🔖️UiInterpreter
 //#region DeclarativeControlBoundary
@@ -39,7 +40,7 @@ type DeclarativeControlBase = {
 };
 
 type DeclarativeUiControl =
-  | (DeclarativeControlBase & { readonly type: "input"; readonly id: string; readonly inputKind: string; readonly value: string; readonly placeholder?: string; readonly commit?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly accept?: string; readonly onChange: ActionDescriptor })
+  | (DeclarativeControlBase & { readonly type: "input"; readonly id: string; readonly inputKind: string; readonly value: string; readonly placeholder?: string; readonly commit?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly accept?: string; readonly maxLength?: number; readonly maxBytes?: number; readonly onChange: ActionDescriptor })
   | (DeclarativeControlBase & { readonly type: "select"; readonly id: string; readonly value: string; readonly items: readonly { readonly value: string; readonly label: string }[]; readonly placeholder?: string; readonly onChange: ActionDescriptor })
   | (DeclarativeControlBase & { readonly type: "toggle"; readonly id: string; readonly iconId: string; readonly pressed: boolean; readonly text?: string; readonly onChange: ActionDescriptor })
   | (DeclarativeControlBase & { readonly type: "keyValue"; readonly entries: readonly { readonly label: string; readonly value: string }[] })
@@ -73,10 +74,13 @@ export function renderUiControl(control: DeclarativeUiControl, onAction: (action
         if (value !== undefined) dispatchDeclarativeControlAction(onAction, control.onChange, { value });
       };
       if (control.inputKind === "longText") {
-        return <Textarea id={control.id} data-ui-path={path} className="min-h-[4.5rem] w-full min-w-0" value={control.value} placeholder={control.placeholder} onChange={commitOnBlur ? undefined : (event) => commitValue(event.target.value)} onBlur={commitOnBlur ? (event) => commitValue(event.target.value) : undefined} />;
+        return <Textarea id={control.id} data-ui-path={path} className="min-h-[4.5rem] w-full min-w-0" value={control.value} placeholder={control.placeholder} onChange={commitOnBlur ? undefined : (event) => commitValue(uiTextWithinMaxLength(event.target.value, control.maxLength))} onBlur={commitOnBlur ? (event) => commitValue(uiTextWithinMaxLength(event.target.value, control.maxLength)) : undefined} />;
       }
-      const inputType = control.inputKind === "number" ? "number" : control.inputKind === "date" ? "date" : control.inputKind === "color" ? "color" : control.inputKind === "file" ? "file" : "text";
-      return <Input id={control.id} data-ui-path={path} type={inputType} className="h-medium w-full min-w-0" value={control.inputKind === "file" ? undefined : control.value} placeholder={control.placeholder} min={control.min} max={control.max} step={control.step} accept={control.inputKind === "file" ? control.accept : undefined} onChange={commitOnBlur ? undefined : (event) => commitValue(control.inputKind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)} onBlur={commitOnBlur ? (event) => commitValue(control.inputKind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value) : undefined} />;
+      if (control.inputKind === "file") {
+        return <FileAnswerField id={control.id} value={control.value} accept={control.accept} maxBytes={control.maxBytes} disabled={false} send={async (args) => { dispatchDeclarativeControlAction(onAction, control.onChange, args); return true; }} />;
+      }
+      const inputType = control.inputKind === "dateTime" ? "datetime-local" : ["number", "date", "color", "email", "url", "tel", "time"].includes(control.inputKind) ? control.inputKind : "text";
+      return <Input id={control.id} data-ui-path={path} type={inputType} className="h-medium w-full min-w-0" value={control.value} placeholder={control.placeholder} min={control.min} max={control.max} step={control.step} onChange={commitOnBlur ? undefined : (event) => commitValue(uiTextWithinMaxLength(event.target.value, control.maxLength))} onBlur={commitOnBlur ? (event) => commitValue(uiTextWithinMaxLength(event.target.value, control.maxLength)) : undefined} />;
     }
     case "select":
       return (

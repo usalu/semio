@@ -35,11 +35,11 @@ schema=layout.layout name="Linked Asset" grid=baseline-grid=12 baseline-offset=0
     }
     layer-ids=[ layer-2 ]
     frames {
-      card id=card-shape-star layer-id=layer-2 card-kind=shape content="{}"
+      card id=card-shape-star layer-id=layer-2 card-kind=shape content="{\"corners\":5,\"fill\":\"#f0b056ff\",\"shape\":\"star\"}"
       bounds {
         x=32 y=32 width=160 height=140 rotation=0
       }
-      card id=card-image-chart layer-id=layer-2 card-kind=image content="{}" link-id=chart-preview
+      card id=card-image-chart layer-id=layer-2 card-kind=image content="{\"fit\":\"cover\",\"radius\":8}" link-id=chart-preview
       bounds {
         x=208 y=32 width=160 height=140 rotation=0
       }
@@ -47,11 +47,11 @@ schema=layout.layout name="Linked Asset" grid=baseline-grid=12 baseline-offset=0
       bounds {
         x=32 y=188 width=336 height=90 rotation=0
       }
-      card id=card-model-tetrahedron layer-id=layer-2 card-kind=model content="{}" link-id=tetrahedron
+      card id=card-model-tetrahedron layer-id=layer-2 card-kind=model content="{\"pitch\":20,\"yaw\":30}" link-id=tetrahedron
       bounds {
         x=32 y=294 width=160 height=174 rotation=0
       }
-      card id=card-vector-mark layer-id=layer-2 card-kind=vector content="{}" link-id=mark-drawing
+      card id=card-vector-mark layer-id=layer-2 card-kind=vector content="{\"fit\":\"contain\"}" link-id=mark-drawing
       bounds {
         x=208 y=294 width=160 height=174 rotation=0
       }

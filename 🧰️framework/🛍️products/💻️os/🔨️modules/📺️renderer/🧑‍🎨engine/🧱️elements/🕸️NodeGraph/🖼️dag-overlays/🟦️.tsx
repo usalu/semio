@@ -63,6 +63,8 @@ export type DagSliderOverlayRow = {
    * divides by zoom because its wrapper is already scaled. Absent on a board that predates it. */
   readonly fontScreenPx?: number;
   readonly gapScreenPx?: number;
+  /** 🌫️ How much of the frame draws controls, so the slider fades with its node. */
+  readonly opacity?: number;
 };
 
 /** 📐️ A screen-pixel metric the board published, or the overlay's own floor when the board is older
@@ -570,7 +572,7 @@ export function GraphSliderOverlays({
             key={slider.widgetId}
             className="pointer-events-auto absolute flex items-center"
             data-graph-slider-zoom={zoom}
-            style={{ left: screen.x, top: screen.y, width: w, height: h, transform: `translate(-50%, -50%) scale(${zoom})`, transformOrigin: "center" }}
+            style={{ left: screen.x, top: screen.y, width: w, height: h, transform: `translate(-50%, -50%) scale(${zoom})`, transformOrigin: "center", opacity: slider.opacity ?? 1 }}
             onPointerDown={(event) => event.stopPropagation()}
           >
             {editing === slider.widgetId ? (

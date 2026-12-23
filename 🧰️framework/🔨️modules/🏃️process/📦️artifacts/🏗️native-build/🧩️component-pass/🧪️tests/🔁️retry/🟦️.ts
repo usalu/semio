@@ -10,7 +10,7 @@ import { decodeCargoProvenanceV1 } from "../../../🧾️receipt/🟦️.ts";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
-import { nativeBuildComponentStagePathV1, NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
+import { NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
 import { ConcurrentEditErrorV1, concurrentEditOfV1, installRestartableFailureHandlerV1 } from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { artifacts, header, stubWorkspace, runStub } from "../🎭️stub/🟦️.ts";
 
@@ -47,7 +47,7 @@ if(process.argv[2]!=="build"){
 }
 const path=(name,leaf)=>join(w,name,leaf),app=path(v.application,"Cargo.toml");
 const selection=readFileSync(app,"utf8"),larger=growth&&readFileSync(path(v.prior,"lib.rs"),"utf8")!==v.source,first=!larger&&(growth||selection.includes("dep:"+v.prior)),child=first?v.prior:v.replacement;
-const unit=(name,kind,features,dependencies)=>({pkg_id:"path+"+pathToFileURL(join(w,name)).href+"#"+name+"@0.1.0",target:{name,kind:[kind],crate_types:[kind],src_path:path(name,"lib.rs")},platform:target,mode:"build",features,dependencies:dependencies.map(index=>({index}))});
+const unit=(name,kind,features,dependencies)=>({pkg_id:"path+"+pathToFileURL(join(w,name)).href+"#"+name+"@0.1.0",target:{name,kind:[kind],crate_types:[kind],src_path:path(name,"lib.rs")},platform:target,mode:"build",features,profile:{codegen_units:null},dependencies:dependencies.map(index=>({index}))});
 const edges=larger?[1,3]:[1],units=[unit(v.application,"cdylib",["default"],edges),unit(child,"rlib",[],[]),unit(v.secondary,"cdylib",["default"],edges)];
 if(larger)units.push(unit(v.prior,"rlib",[],[]));
 if(process.argv.includes("--unit-graph")){console.log(JSON.stringify({version:1,units,roots:[0,2]}));process.exit(0);}
@@ -98,11 +98,13 @@ process.exit(v.finalExit);`);
   const outcome=await runStub(root,{version:1,passes:[pass]},{command:process.execPath,args:[command],calls}, {
     log:line=>seen.push(line),
     storageBytes:vector.storageBytes,
-    stages:()=>[{name:"inspect",after:[],capacity:"io",async run(context){expect((await context.provenance()).units).toBe(vector.artifacts);}}],
+    stages:()=>[{name:"inspect",after:[],capacity:"io",async run(context){
+      const receipt=readFileSync(join(context.generation.logs,"unit-graph-"+pass.id+"-retry-2.json"),"utf8");
+      expect(JSON.parse(receipt).units.map((unit:{target:{name:string}})=>unit.target.name)).toEqual([vector.application,vector.replacement,vector.secondary]);
+      expect((await context.provenance()).units).toBe(vector.artifacts);
+    }}],
   },"observe-linked",({outcome})=>{
     if(!outcome)return;
-    const receipt=readFileSync(join(outcome.generation.logs,"unit-graph-"+pass.id+"-retry-2.json"),"utf8");
-    expect(JSON.parse(receipt).units.map((unit:{target:{name:string}})=>unit.target.name)).toEqual([vector.application,vector.replacement,vector.secondary]);
     const directory=join(outcome.generation.report,NATIVE_BUILD_DRIVER_POLICY_V1.provenanceDirectory);
     const file=readdirSync(directory).find(name=>name.startsWith("cargo-unit-provenance-"))!;
     const sources=decodeCargoProvenanceV1(readFileSync(join(directory,file),"utf8")).units.flatMap(unit=>unit.inputs);
@@ -151,7 +153,7 @@ if(args[0]!=="build"){
 }
 const units=packages.map(({name,manifest},index)=>{
   const pkg_id="path+"+pathToFileURL(dirname(manifest)).href+"#"+name+"@0.1.0";
-  return {pkg_id,target:{name,kind:[index===0?"lib":"cdylib"],crate_types:[index===0?"rlib":"cdylib"],src_path:join(dirname(manifest),"lib.rs")},platform:target,mode:"build",features:[],dependencies:index===0?[]:[{index:0}]};
+  return {pkg_id,target:{name,kind:[index===0?"lib":"cdylib"],crate_types:[index===0?"rlib":"cdylib"],src_path:join(dirname(manifest),"lib.rs")},platform:target,mode:"build",features:[],profile:{codegen_units:null},dependencies:index===0?[]:[{index:0}]};
 });
 if(process.argv.includes("--unit-graph")){console.log(JSON.stringify({version:1,units,roots:[1]}));process.exit(0);}
 const attempt=existsSync(calls)?readFileSync(calls,"utf8").trim().split("\n").length:0;
@@ -173,17 +175,14 @@ for(const [index,unit] of units.entries()){
   const result=await runStub(root,{version:1,passes:[pass]},{command:process.execPath,args:[command],calls},{
     storageBytes:warmGraphFixture.driverReplacement.storageBytes,
     log:line=>log.push(line),
-    stages:()=>{
+    stages:linked=>{
       planned.push(readFileSync(calls,"utf8").trim().split("\n").length);
       return [{name:"inspect",after:[],capacity:"io",async run(context){
+        staged.push(readFileSync(linked.staged).at(-1)!);
         expect((await context.provenance()).units).toBe(2);
       }}];
     },
-  },"observe-mixed",({outcome})=>{
-    if(!outcome)return;
-    const stage=nativeBuildComponentStagePathV1(outcome.generation,pass,application!);
-    if(existsSync(stage))staged.push(readFileSync(stage).at(-1)!);
-  }).then(outcome=>({outcome}),error=>({error}));
+  },"observe-mixed").then(outcome=>({outcome}),error=>({error}));
   if(!existsSync(calls)&&"error"in result)throw result.error;
   const attempts=readFileSync(calls,"utf8").trim().split("\n").map(line=>JSON.parse(line));
   expect(attempts).toHaveLength(scenario.attempts);

@@ -6,7 +6,7 @@ pub(super) fn field(pair: &[SolidPublication; 2], index: usize) -> Option<(&'sta
     match index % 4 {
         0 => Some(("$schema", Field::Text("geometry"))),
         1 => Some(("handle", Field::Text(pair[index / 4].handle()))),
-        2 => Some(("kind", Field::Text("solid"))),
+        2 => Some(("kind", Field::Text(if pair[index / 4].empty_label().is_some() { "compound" } else { "solid" }))),
         _ => Some((["positive", "negative"][index / 4], Field::Payload)),
     }
 }

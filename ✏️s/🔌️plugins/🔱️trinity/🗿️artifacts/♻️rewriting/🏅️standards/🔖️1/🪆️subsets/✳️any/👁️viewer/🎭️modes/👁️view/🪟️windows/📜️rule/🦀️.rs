@@ -1,8 +1,5 @@
-//! 📜️ Trinity Rewriting viewer — the Rule window: a read-only text render of the live
-//! `RewritingSnapshot` projection (LHS/RHS pattern JSON plus parameter bindings), built on the
-//! framework's `TextWindowKit` (contract §2.6). Pure `RewritingSnapshot -> TextView` read, built from
-//! the same artifact-level fields the editor's own windows read — this file itself imports nothing
-//! from the sibling editor surface (`policyViewerPurityBreaches` forbids it outright).
+//! 📜️ Trinity Rewriting viewer — the Rule window: the readable form of the rule, on the framework's `TextWindowKit`. It imports
+//! nothing from the editor surface.
 
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_plugin::WindowKindDefinition;
@@ -25,17 +22,9 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 👁️ Pure `RewritingSnapshot -> TextView` read: LHS pattern, RHS actions and the live parameter
-/// bindings, pretty-printed as one read-only JSON document — no rule-applied After computation (that
-/// stays the editor-only `rewritten_graph_json` helper's job), no rule-layout point positions (pure
-/// window-arrangement state, not rule content).
-pub fn rule_text(state: &RewritingSnapshot) -> String {
-    let document = semio_framework_pack_json::json!({ "lhs": state.lhs, "rhs": state.rhs, "parameterBindings": state.parameter_bindings });
-    semio_framework_pack_json::to_string_pretty(&document)
-}
-
+/// 👁️ The readable form of the rule.
 pub fn render(document: &RewritingSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    TextWindowKit::render(&TextView { text: rule_text(document), language: Some("json".into()) }, locale)
+    TextWindowKit::render(&TextView { text: semio_s_artifact_trinity_rewriting_inferences::rule_text(&document.rule), language: Some("jack".into()) }, locale)
 }
 //#endregion 🔖️Render
 

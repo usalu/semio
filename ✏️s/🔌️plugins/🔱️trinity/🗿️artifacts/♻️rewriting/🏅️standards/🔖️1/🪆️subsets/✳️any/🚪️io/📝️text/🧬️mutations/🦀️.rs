@@ -8,8 +8,19 @@ use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 /// 🧾️ Direct-owner text opcodes in aggregate declaration order.
 pub const TEXT_OPCODE_REGISTRY: &[(&str, &str)] = &[
     ("EditWorkingGraph", edit_working_graph::TEXT_OPCODE),
-    ("EditLhs", edit_lhs::TEXT_OPCODE),
-    ("EditRhs", edit_rhs::TEXT_OPCODE),
+    ("CreateRuleNode", create_rule_node::TEXT_OPCODE),
+    ("ChangeRuleNode", change_rule_node::TEXT_OPCODE),
+    ("DeleteRuleNode", delete_rule_node::TEXT_OPCODE),
+    ("CreateRuleEdge", create_rule_edge::TEXT_OPCODE),
+    ("ChangeRuleEdge", change_rule_edge::TEXT_OPCODE),
+    ("DeleteRuleEdge", delete_rule_edge::TEXT_OPCODE),
+    ("RenameRuleVariable", rename_rule_variable::TEXT_OPCODE),
+    ("EditCondition", edit_condition::TEXT_OPCODE),
+    ("SetAssignment", set_assignment::TEXT_OPCODE),
+    ("RemoveAssignment", remove_assignment::TEXT_OPCODE),
+    ("SetParameterSpec", set_parameter_spec::TEXT_OPCODE),
+    ("RemoveParameterSpec", remove_parameter_spec::TEXT_OPCODE),
+    ("ChangeStrategy", change_strategy::TEXT_OPCODE),
     ("ChangeParameterBinding", change_parameter_binding::TEXT_OPCODE),
     ("RemoveParameterBinding", remove_parameter_binding::TEXT_OPCODE),
     ("ChangeRuleLayoutPoint", change_rule_layout_point::TEXT_OPCODE),
@@ -87,16 +98,26 @@ pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::i
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::drag_rule_nodes;
 
-pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::edit_rhs;
-
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::edit_working_graph;
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::remove_rule_layout_point;
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::change_parameter_binding;
 
-pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::edit_lhs;
-
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::remove_parameter_binding;
 
 pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::set_rule_layout_points;
+
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::create_rule_node;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::change_rule_node;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::delete_rule_node;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::create_rule_edge;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::change_rule_edge;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::delete_rule_edge;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::rename_rule_variable;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::edit_condition;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::set_assignment;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::remove_assignment;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::set_parameter_spec;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::remove_parameter_spec;
+pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::io::text::mutations::change_strategy;

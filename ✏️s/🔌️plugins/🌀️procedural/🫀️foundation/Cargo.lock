@@ -4417,15 +4417,6 @@ name = "semio-framework-source-projection"
 version = "0.1.0"
 
 [[package]]
-name = "semio-framework-surface-terrain"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json",
- "semio-framework-pixels",
- "semio-framework-value",
-]
-
-[[package]]
 name = "semio-framework-time-travel"
 version = "0.1.0"
 dependencies = [
@@ -5491,6 +5482,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -5669,7 +5661,7 @@ dependencies = [
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
  "semio-os-flow-wasm",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
 ]
@@ -5781,7 +5773,7 @@ dependencies = [
  "semio-os-flow-host-session",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-infinite-directed-presentation",
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
@@ -5808,7 +5800,7 @@ dependencies = [
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-infinite-directed-presentation",
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
@@ -5828,7 +5820,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-host-core",
  "semio-os-flow-operators",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-kernel-neural-engine",
 ]
 
@@ -6023,7 +6015,7 @@ dependencies = [
  "semio-os-flow-wasm-actions-a",
  "semio-os-flow-wasm-actions-b",
  "semio-os-flow-wasm-domain",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-ui-backend-webgpu",
  "serde_json",
 ]
@@ -6041,7 +6033,7 @@ dependencies = [
  "semio-os-flow-host-core",
  "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "serde_json",
 ]
 
@@ -6062,7 +6054,7 @@ dependencies = [
  "semio-os-flow-host-core",
  "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
- "semio-os-infinite",
+ "semio-os-infinite-board",
 ]
 
 [[package]]
@@ -6081,7 +6073,7 @@ dependencies = [
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
  "semio-os-flow-vcs",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-ui-backend-webgpu",
  "serde_json",
  "wasm-bindgen",
@@ -6184,27 +6176,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-os-infinite"
+name = "semio-os-infinite-board"
 version = "0.1.0"
 dependencies = [
- "js-sys",
- "semio-framework",
- "semio-framework-artifact-reference",
- "semio-framework-async",
  "semio-framework-canvas",
  "semio-framework-geometry",
  "semio-framework-graph-drawing",
  "semio-framework-graph-engine",
  "semio-framework-graph-manifest",
- "semio-framework-hash",
- "semio-framework-io-base64",
- "semio-framework-job",
- "semio-framework-job-payload",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-pixels",
- "semio-framework-surface-terrain",
- "semio-framework-tool-run",
  "semio-os-infinite-board-dag-graph",
  "semio-os-infinite-board-dag-host",
  "semio-os-infinite-board-dag-model",
@@ -6217,25 +6196,6 @@ dependencies = [
  "semio-os-infinite-board-normal-scene",
  "semio-os-infinite-board-schema",
  "semio-os-infinite-directed-presentation",
- "semio-os-infinite-world-bridge",
- "semio-os-infinite-world-components",
- "semio-os-infinite-world-cursors",
- "semio-os-infinite-world-host",
- "semio-os-infinite-world-interaction",
- "semio-os-infinite-world-model",
- "semio-os-infinite-world-scene",
- "semio-os-kernel",
- "semio-ui-contract",
- "semio-ui-locale",
- "semio-ui-runtime",
- "semio-ui-scene",
- "semio-ui-styling",
- "semio-ui-viewport",
- "semio-ui-wgpu-render",
- "serde",
- "serde_json",
- "wasm-bindgen",
- "web-sys",
 ]
 
 [[package]]
@@ -6471,186 +6431,6 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-ui-styling",
-]
-
-[[package]]
-name = "semio-os-infinite-world-bridge"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-infinite-world-components",
- "semio-os-infinite-world-cursors",
- "semio-os-infinite-world-model",
- "semio-os-infinite-world-scene",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-raster-owner",
- "semio-ui-runtime",
- "semio-ui-scene",
- "semio-ui-styling",
- "semio-ui-theme",
- "semio-ui-viewport",
- "semio-ui-wgpu-render",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-infinite-world-components"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-async",
- "semio-framework-hash",
- "semio-framework-pixels",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-infinite-world-model",
- "semio-ui-declaration",
- "semio-ui-raster-owner",
- "semio-ui-scene",
- "semio-ui-viewport",
- "serde",
-]
-
-[[package]]
-name = "semio-os-infinite-world-cursors"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-os-infinite-world-components",
- "semio-os-infinite-world-model",
- "semio-ui-action",
- "semio-ui-declaration",
- "semio-ui-scene",
- "semio-ui-theme",
- "semio-ui-viewport",
- "semio-ui-wgpu-input",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-infinite-world-handle-drag"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-ui-action",
- "semio-ui-declaration",
- "semio-ui-wgpu-input",
-]
-
-[[package]]
-name = "semio-os-infinite-world-host"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-pack-json",
- "semio-framework-tool-run",
- "semio-framework-value",
- "semio-os-infinite-world-bridge",
- "semio-os-infinite-world-components",
- "semio-os-infinite-world-cursors",
- "semio-os-infinite-world-handle-drag",
- "semio-os-infinite-world-interaction",
- "semio-os-infinite-world-model",
- "semio-os-infinite-world-scene",
- "semio-ui-action",
- "semio-ui-declaration",
- "semio-ui-draw-contract",
- "semio-ui-prepared",
- "semio-ui-raster-owner",
- "semio-ui-scene",
- "semio-ui-text",
- "semio-ui-theme",
- "semio-ui-viewport",
- "semio-ui-wgpu-input",
- "semio-ui-wgpu-render",
- "semio-ui-wgpu-widget-kit",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-infinite-world-interaction"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-os-infinite-world-bridge",
- "semio-os-infinite-world-components",
- "semio-os-infinite-world-cursors",
- "semio-os-infinite-world-handle-drag",
- "semio-os-infinite-world-model",
- "semio-os-infinite-world-scene",
- "semio-ui-action",
- "semio-ui-declaration",
- "semio-ui-draw-contract",
- "semio-ui-locale",
- "semio-ui-raster-owner",
- "semio-ui-scene",
- "semio-ui-theme",
- "semio-ui-wgpu-input",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-infinite-world-model"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-async",
- "semio-framework-async-slots",
- "semio-framework-io-base64",
- "semio-framework-job",
- "semio-framework-tool-run",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-draw-contract",
- "semio-ui-prepared",
- "semio-ui-raster-owner",
- "semio-ui-scene",
- "semio-ui-styling",
- "semio-ui-theme",
- "semio-ui-wgpu-input",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-infinite-world-scene"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-async",
- "semio-framework-async-slots",
- "semio-framework-hash",
- "semio-framework-io-base64",
- "semio-framework-job",
- "semio-framework-pack-json",
- "semio-framework-pixels",
- "semio-framework-surface-terrain",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-infinite-world-components",
- "semio-os-infinite-world-model",
- "semio-ui-declaration",
- "semio-ui-draw-contract",
- "semio-ui-prepared",
- "semio-ui-raster-owner",
- "semio-ui-scene",
- "semio-ui-styling",
- "semio-ui-theme",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -11285,6 +11065,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-pack-json",
+ "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-framework-value-retirement-queue",
@@ -11373,19 +11154,6 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-locale",
 ]
-
-[[package]]
-name = "semio-ui-action"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-ui-contract",
- "semio-ui-layout",
-]
-
-[[package]]
-name = "semio-ui-arena"
-version = "0.1.0"
 
 [[package]]
 name = "semio-ui-backend-webgpu"
@@ -11715,47 +11483,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-ui-retained-tree"
-version = "0.1.0"
-dependencies = [
- "semio-ui-action",
- "semio-ui-arena",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-layout",
- "semio-ui-locale",
- "semio-ui-retained-tree-tree",
- "semio-ui-scene",
- "semio-ui-select-behavior",
- "semio-ui-theme",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-ui-retained-tree-reveal-grace"
-version = "0.1.0"
-
-[[package]]
-name = "semio-ui-retained-tree-tree"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-ui-action",
- "semio-ui-arena",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-layout",
- "semio-ui-locale",
- "semio-ui-retained-tree-reveal-grace",
- "semio-ui-scene",
- "semio-ui-select-behavior",
- "semio-ui-theme",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "semio-ui-runtime"
 version = "0.1.0"
 dependencies = [
@@ -11964,18 +11691,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-ui-select-behavior"
-version = "0.1.0"
-dependencies = [
- "semio-ui-theme",
-]
-
-[[package]]
 name = "semio-ui-styling"
-version = "0.1.0"
-
-[[package]]
-name = "semio-ui-surface-identity"
 version = "0.1.0"
 
 [[package]]
@@ -12061,34 +11777,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-ui-wgpu-input"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-value",
- "semio-ui-action",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-theme",
-]
-
-[[package]]
-name = "semio-ui-wgpu-layout"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-value",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-draw-contract",
- "semio-ui-layout",
- "semio-ui-retained-tree",
- "semio-ui-styling",
- "semio-ui-text",
- "semio-ui-theme",
-]
-
-[[package]]
 name = "semio-ui-wgpu-light"
 version = "0.1.0"
 dependencies = [
@@ -12116,27 +11804,6 @@ dependencies = [
  "semio-ui-scene-pass",
  "semio-ui-theme",
  "semio-ui-wgpu-device",
-]
-
-[[package]]
-name = "semio-ui-wgpu-mounted-layout"
-version = "0.1.0"
-dependencies = [
- "semio-framework-async",
- "semio-framework-job",
- "semio-framework-job-payload",
- "semio-framework-value",
- "semio-ui-arena",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-retained-tree",
- "semio-ui-surface-identity",
- "semio-ui-text",
- "semio-ui-theme",
- "semio-ui-wgpu-input",
- "semio-ui-wgpu-layout",
- "semio-ui-wgpu-light",
- "serde_json",
 ]
 
 [[package]]
@@ -12199,21 +11866,6 @@ dependencies = [
  "semio-ui-wgpu-draw-execution",
  "wasm-bindgen",
  "web-sys",
-]
-
-[[package]]
-name = "semio-ui-wgpu-widget-kit"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-ui-declaration",
- "semio-ui-draw-contract",
- "semio-ui-scene",
- "semio-ui-select-behavior",
- "semio-ui-text",
- "semio-ui-theme",
- "semio-ui-wgpu-input",
- "semio-ui-wgpu-mounted-layout",
 ]
 
 [[package]]

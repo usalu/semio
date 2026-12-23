@@ -13,7 +13,7 @@ stylesLine: 'styles' '=' '[' (style (',' style)*)? ']';
 layersLine: 'layers' '=' '[' (layer (',' layer)*)? ']';
 
 canvas: '[' number ',' number ',' optionRgba ']';
-style: '[' HEX ',' optionRgba ',' optionRgba ',' optionNumber ',' optionNumber ']';
+style: '[' HEX ',' optionRgba ',' optionRgba ',' optionNumber ',' optionNumber ',' optionHex ']';
 layer: '[' HEX ',' HEX ',' bool ',' node ']';
 
 node: 'P' '[' segmentList ',' optionHex ']'

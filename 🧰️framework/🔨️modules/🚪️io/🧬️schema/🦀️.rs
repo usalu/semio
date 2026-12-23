@@ -23,6 +23,17 @@ pub const CARRIER_TEXT: Dialect = Dialect { artifact_kind: "framework.io.text", 
 pub const SQLITE_SNAPSHOT: Dialect = Dialect { artifact_kind: "framework.io.sqlite-snapshot", standard: StandardId("1"), subset: SubsetId("*") };
 //#endregion 🔖️Payload
 
+impl IoPayload {
+    /// 🪪️ Every carrier dialect whose entries may identify this payload, with the payload as that carrier holds it: text is the
+    /// text carrier's, raw bytes are the binary carrier's and, when they are UTF-8, the text carrier's too.
+    pub fn carriers(&self) -> Vec<(Dialect, IoPayload)> {
+        match self {
+            Self::Text(_) => vec![(CARRIER_TEXT, self.clone())],
+            Self::Binary(bytes) => std::iter::once((CARRIER_BINARY, self.clone())).chain(std::str::from_utf8(bytes).ok().map(|text| (CARRIER_TEXT, Self::Text(text.to_string())))).collect(),
+        }
+    }
+}
+
 //#region 🔖️Confidence
 /// 🎚️ How sure an `io_identify` sniff is that a payload is dialect D. Distinct from the OLD
 /// file's 3-variant `Confidence` (`High`/`Medium`/`Low`, no `None`) — that type stays exactly as

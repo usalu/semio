@@ -28,7 +28,7 @@ fn fixture() -> SemioDrawingSnapshot {
     SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas { width: 10.0, height: 10.0, background: None },
-        styles: vec![DrawStyle { name: "s1".into(), fill: Some(semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: Some(1.0), opacity: None }],
+        styles: vec![DrawStyle { name: "s1".into(), fill: Some(semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: Some(1.0), opacity: None, paint: None }],
         layers: vec![DrawLayer {
             id: "l0".into(),
             name: "base".into(),
@@ -205,7 +205,7 @@ async fn replace_path_round_trips() {
 #[semio_framework_async_macros::async_test]
 async fn replace_fill_and_change_stroke_round_trip() {
     let base = fixture();
-    let fill_m = SemioDrawingMutation::ReplaceFill(replace_fill::ReplaceFill { style_name: "s1".into(), new_fill: None });
+    let fill_m = SemioDrawingMutation::ReplaceFill(replace_fill::ReplaceFill { style_name: "s1".into(), new_fill: None, new_gradient: None });
     let after_fill = round_trip(&base, &fill_m);
     assert_eq!(after_fill.styles[0].fill, None);
 

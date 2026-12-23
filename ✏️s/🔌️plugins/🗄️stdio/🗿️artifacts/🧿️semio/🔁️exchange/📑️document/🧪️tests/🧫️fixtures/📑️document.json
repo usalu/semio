@@ -1,0 +1,512 @@
+{
+  "schema": "stdio.semio.document",
+  "styles": [],
+  "images": [
+    {
+      "id": "img1",
+      "mime": "image/png",
+      "bytes": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10,
+        0,
+        0,
+        0,
+        13,
+        73,
+        72,
+        68,
+        82,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        8,
+        2,
+        0,
+        0,
+        0,
+        253,
+        212,
+        154,
+        115,
+        0,
+        0,
+        0,
+        20,
+        73,
+        68,
+        65,
+        84,
+        120,
+        156,
+        99,
+        248,
+        207,
+        192,
+        192,
+        0,
+        194,
+        12,
+        255,
+        255,
+        255,
+        103,
+        0,
+        0,
+        30,
+        239,
+        4,
+        252,
+        163,
+        200,
+        180,
+        247,
+        0,
+        0,
+        0,
+        0,
+        73,
+        69,
+        78,
+        68,
+        174,
+        66,
+        96,
+        130
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "heading",
+      "level": 1,
+      "runs": [
+        {
+          "text": "Quarterly report",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Plain, ",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": "bold",
+          "style": {
+            "bold": true,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": ", ",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": "italic",
+          "style": {
+            "bold": false,
+            "italic": true,
+            "underline": false
+          }
+        },
+        {
+          "text": ", ",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": "underlined",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": true
+          }
+        },
+        {
+          "text": ", ",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": "both",
+          "style": {
+            "bold": true,
+            "italic": true,
+            "underline": false
+          }
+        },
+        {
+          "text": ", ",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": "linked",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "link": "https://example.org/a?b=1&c=2"
+          }
+        },
+        {
+          "text": " and ",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        },
+        {
+          "text": "code()",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "monospace"
+          }
+        },
+        {
+          "text": ".",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Literal *stars*, snake_case_name, [brackets] <tags> & a pipe | here.",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "1. not a list, # not a heading",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "Items",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "list",
+      "ordered": false,
+      "items": [
+        {
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "runs": [
+                {
+                  "text": "Apples",
+                  "style": {
+                    "bold": false,
+                    "italic": false,
+                    "underline": false
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "blocks": [
+                    {
+                      "kind": "paragraph",
+                      "runs": [
+                        {
+                          "text": "Boskoop",
+                          "style": {
+                            "bold": false,
+                            "italic": false,
+                            "underline": false
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "blocks": [
+                    {
+                      "kind": "paragraph",
+                      "runs": [
+                        {
+                          "text": "Gala",
+                          "style": {
+                            "bold": false,
+                            "italic": false,
+                            "underline": false
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "runs": [
+                {
+                  "text": "Pears",
+                  "style": {
+                    "bold": false,
+                    "italic": false,
+                    "underline": false
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "rows": [
+        {
+          "cells": [
+            {
+              "blocks": [
+                {
+                  "kind": "paragraph",
+                  "runs": [
+                    {
+                      "text": "Name",
+                      "style": {
+                        "bold": false,
+                        "italic": false,
+                        "underline": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "blocks": [
+                {
+                  "kind": "paragraph",
+                  "runs": [
+                    {
+                      "text": "Amount",
+                      "style": {
+                        "bold": false,
+                        "italic": false,
+                        "underline": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "blocks": [
+                {
+                  "kind": "paragraph",
+                  "runs": [
+                    {
+                      "text": "Äpfel",
+                      "style": {
+                        "bold": false,
+                        "italic": false,
+                        "underline": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "blocks": [
+                {
+                  "kind": "paragraph",
+                  "runs": [
+                    {
+                      "text": "3",
+                      "style": {
+                        "bold": false,
+                        "italic": false,
+                        "underline": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "blocks": [
+                {
+                  "kind": "paragraph",
+                  "runs": [
+                    {
+                      "text": "Birnen | Quitten",
+                      "style": {
+                        "bold": false,
+                        "italic": false,
+                        "underline": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "blocks": [
+                {
+                  "kind": "paragraph",
+                  "runs": [
+                    {
+                      "text": "5",
+                      "style": {
+                        "bold": false,
+                        "italic": false,
+                        "underline": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "language": "rust",
+      "text": "fn main() {\n    println!(\"hi\");\n}"
+    },
+    {
+      "kind": "quote",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "runs": [
+            {
+              "text": "Quoted wisdom.",
+              "style": {
+                "bold": false,
+                "italic": false,
+                "underline": false
+              }
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "runs": [
+            {
+              "text": "Second quoted line.",
+              "style": {
+                "bold": false,
+                "italic": false,
+                "underline": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "image",
+      "imageId": "img1",
+      "alt": "four pixels"
+    },
+    {
+      "kind": "pageBreak"
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Last page.",
+          "style": {
+            "bold": false,
+            "italic": false,
+            "underline": false
+          }
+        }
+      ]
+    }
+  ]
+}

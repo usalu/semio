@@ -25,6 +25,7 @@ pub struct FillRegion {
     pub layer_id: String,
     pub x: f64,
     pub y: f64,
+    pub press: Option<String>,
 }
 
 /// 🧱️ The one leaf a bucket click means on `document` under the session `config`, refused (zero trace) when the layer

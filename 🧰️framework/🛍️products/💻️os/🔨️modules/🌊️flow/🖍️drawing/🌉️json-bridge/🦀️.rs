@@ -120,6 +120,12 @@ pub fn claim_drawing_handles(owner: u64, live: Vec<String>) {
     }
 }
 
+/// 🏠️ The flattened scene of a handle in the store of this component, for its own page reads.
+pub(super) fn owner_scene(handle: &DrawingHandle) -> Result<DrawingScene, String> {
+    let store = drawing_kernel().lock().map_err(|_| "draw kernel unavailable".to_string())?;
+    store.flatten_scene(handle).map_err(|error| error.to_string())
+}
+
 /// 🎬️ Flattens a drawing handle to JSON scene payload.
 pub fn render_scene_json(handle: &str) -> String {
     drawing_kernel()

@@ -1,7 +1,5 @@
-/** ▶️ Forms viewer — Try window: typed twin of `🦀️.rs`'s view boundary. Mirrors
- * `render(document: &FormsSnapshot) -> UiNode`'s read-only, flat form-fill preview — no per-session
- * config, no wizard step state (absent entirely from the editor's own typed twin, see
- * `✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🟦️.ts`). */
+/** ▶️ Forms viewer — preview window: typed twin of `🦀️.rs`'s boundary. The window shows one screen of the form at a time; its only state
+ * is the configured `viewerScreen`/`viewerPage` position (see `🚶️walkthrough/🟦️.ts`), never an answer. */
 
 /** ▶️ The Try window's typed view-model — mirrors the Rust `render()` boundary's sole input. */
 export interface FormsViewTryViewModel {

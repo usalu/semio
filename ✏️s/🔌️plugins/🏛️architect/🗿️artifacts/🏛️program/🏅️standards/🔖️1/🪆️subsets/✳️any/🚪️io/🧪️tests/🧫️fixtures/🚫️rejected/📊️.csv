@@ -1,0 +1,7 @@
+register,id,name,priority,colour
+widgets,w1,A,,
+stakeholders,,B,,
+stakeholders,s1,C,essential,
+stakeholders,s1,D,,
+stakeholders,s2,E,high,
+relationships,r1,F,,

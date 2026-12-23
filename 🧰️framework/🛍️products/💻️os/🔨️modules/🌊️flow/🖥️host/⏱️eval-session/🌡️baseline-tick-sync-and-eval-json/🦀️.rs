@@ -295,6 +295,15 @@ impl FlowEvalSession {
         tree.retire_cold();seeds.retire_cold();
         let mut channels=if matches{semio_framework_pack_json::parse(self.eval_json(),semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value|value.as_object().is_some()).unwrap_or(semio_framework_pack_json::Value::Null)}else{semio_framework_pack_json::Value::Null};
         if let semio_framework_pack_json::Value::Object(rows)=&mut channels{for(key,row)in inner{let mut row=worded_level_row(row,locale);if provisional{if let semio_framework_pack_json::Value::Object(fields)=&mut row{fields.insert("provisional",semio_framework_pack_json::Value::Bool(true));}}rows.insert(key,row);}}
+        for(node,operator)in self.running_nodes(){
+            if!matches!(channels,semio_framework_pack_json::Value::Object(_)){channels=semio_framework_pack_json::object([]);}
+            let semio_framework_pack_json::Value::Object(rows)=&mut channels else{continue};
+            let mut row=rows.get(node).and_then(semio_framework_pack_json::Value::as_object).cloned().unwrap_or_default();
+            let mut out=row.get("out").and_then(semio_framework_pack_json::Value::as_object).cloned().unwrap_or_default();
+            out.insert(neural::NOTICES_KEY,running_notices(operator));
+            row.insert("out",semio_framework_pack_json::Value::Object(out));
+            rows.insert(node,semio_framework_pack_json::Value::Object(row));
+        }
         if generation!=flow_extension_registry_generation(){return None}
         Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
             ("version".into(),semio_framework_pack_json::Value::Number(1.into())),
@@ -484,9 +493,9 @@ mod preview_convergence_tests {
         session.state.previous_converged_eval_json = r#"{"older-edit":{"out":{}}}"#.into();
         let current = r#"{"generated":{"out":{}}}"#;
         session.state.eval_json = Some(SharedOwner::from_cold(current.into()));
-        session.repaint(&host, false, false);
+        session.repaint(&host, false, false, None);
         assert_eq!(session.painted_eval_json(), current);
-        session.repaint(&host, true, false);
+        session.repaint(&host, true, false, None);
         assert_eq!(session.painted_eval_json(), current);
         assert_eq!(session.converged_eval_json(), r#"{"edit":{"out":{}}}"#);
         assert_eq!(session.previous_converged_eval_json(), r#"{"older-edit":{"out":{}}}"#);

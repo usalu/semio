@@ -286,7 +286,7 @@ function sceneNode(item: VizRenderItem): SceneNode {
     case "circle": return { ...base, node: { kind:"circle",cx:item.cx,cy:item.cy,r:item.r } };
     case "line": return { ...base, node: { kind:"line",x1:item.x1,y1:item.y1,x2:item.x2,y2:item.y2 } };
     case "polygon": return { ...base, node: { kind:"polygon",points:item.points.map((p)=>[p[0],p[1]] as const) } };
-    case "text": return { ...base, node: { kind:"text",x:item.x,y:item.y,content:item.content,size:item.size*25.4/72.27,...(item.font===undefined?{}:{font:item.font}),anchor:item.anchor ?? "middle",baseline:item.baseline??"middle" } as SceneNode["node"], fill:fill??{kind:"solid",color:[0,0,0,1]} };
+    case "text": return { ...base, node: { kind:"text",x:item.x,y:item.y,content:item.content,size:item.size*25.4/72.27,...(item.font===undefined?{}:{family:item.font}),anchor:item.anchor ?? "middle",baseline:item.baseline??"middle" } as SceneNode["node"], fill:fill??{kind:"solid",color:[0,0,0,1]} };
     default: return { ...base, node: { kind:"path",segments:pathSegments(item.commands) } };
   }
 }

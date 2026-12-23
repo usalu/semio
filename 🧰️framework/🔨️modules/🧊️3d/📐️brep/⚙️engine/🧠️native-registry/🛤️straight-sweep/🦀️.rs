@@ -1,6 +1,12 @@
 //! 🛤️ Exact original sweeps along one directed line trim.
 
 use super::*;
+use semio_framework_3d_brep_construction::primitives::PrimitiveAdjustment;
+
+/// 🧭️ `frame` carried along the rigid motion `motion`.
+fn moved(motion: &Affine3, frame: &Frame3) -> Frame3 {
+    Frame3 { origin: motion.apply_point(frame.origin), x: motion.apply_vector(frame.x), y: motion.apply_vector(frame.y), z: motion.apply_vector(frame.z) }
+}
 
 fn unsupported(message: &'static str) -> ValueError {
     ValueError::literal(ValueRefusalKind::UnsupportedOwner, message)
@@ -65,7 +71,19 @@ impl BrepRegistry {
         Ok(Frame3 { origin: start, x, y: direction.cross(x), z: direction })
     }
 
-    /// 🧱️ Stages a straight solid with the profile's original or guide-aligned placement.
+    /// 🧭️ The motion that stands a face profile perpendicular on an unguided path starting in its plane.
+    fn straight_sweep_turn(&self, profile: &str, path: &str) -> Result<Option<Affine3>, ValueError> {
+        let (Entity::Face(face), Entity::Wire(wire, _)) = (self.original_query_entity(profile)?, self.original_query_entity(path)?) else { return Ok(None); };
+        semio_framework_3d_brep_sweep::turn_to_path(&self.body, *face, wire).map_err(|_| ValueError::invariant("live sweep profile or rail is incomplete"))
+    }
+
+    /// 🔧️ What a straight sweep of these inputs changes about them so that it has a result.
+    pub fn straight_sweep_adjustment(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<Option<PrimitiveAdjustment>, ValueError> {
+        if guide.is_some() { return Ok(None); }
+        Ok(self.straight_sweep_turn(profile, path)?.map(|_| PrimitiveAdjustment::ProfileTurnedToPath))
+    }
+
+    /// 🧱️ Stages a straight solid with the profile's original, path-turned or guide-aligned placement.
     pub fn plan_straight_sweep(&mut self, profile: &str, path: &str, guide: Option<&str>) -> Result<PlanarExtrusion, ValueError> {
         let [start, end] = self.straight_sweep_trim(path)?;
         let displacement = end - start;
@@ -78,17 +96,26 @@ impl BrepRegistry {
         }
 
         let unsupported_profile = || unsupported("original straight sweep requires a planar line polygon or an axial circular face");
+        let turn = self.straight_sweep_turn(profile, path)?;
         let Entity::Face(id) = self.original_query_entity(profile)? else { return Err(unsupported_profile()); };
         let face = self.body.faces.get(*id).ok_or_else(unsupported_profile)?;
         let Some(Surface::Plane { frame }) = self.body.surfaces.get(face.surface) else { return Err(unsupported_profile()); };
+        let frame = turn.map_or(*frame, |motion| moved(&motion, frame));
         if direction.dot(frame.z).abs() <= 1e-9 {
             return Err(invalid("sweep path direction lies in the profile plane"));
         }
-        if let Some((curve, _, _)) = self.conic_face_boundary(*id) {
-            if !matches!(curve, Curve3::Circle { .. }) || displacement.cross(frame.z).norm() > Tol::DEFAULT.value() {
-                return Err(unsupported_profile());
-            }
+        let circle = match self.conic_face_boundary(*id) {
+            Some((Curve3::Circle { frame: circle, radius }, _, _)) if displacement.cross(frame.z).norm() <= Tol::DEFAULT.value() => Some((*circle, *radius)),
+            Some(_) => return Err(unsupported_profile()),
+            None => None,
+        };
+        let Some(motion) = turn else { return self.plan_planar_profile_extrusion(profile, vector); };
+        if !face.inners.is_empty() {
+            return Err(unsupported("original straight sweep cannot turn a profile with holes out of the path plane"));
         }
-        self.plan_planar_profile_extrusion(profile, vector)
+        if let Some((circle, radius)) = circle {
+            return self.plan_cylinder_extrusion(moved(&motion, &circle), radius, vector).map(PlanarExtrusion::Solid);
+        }
+        self.plan_prism_with_placement(profile, vector, Some(frame))?.map(PlanarExtrusion::Prism).ok_or_else(unsupported_profile)
     }
 }

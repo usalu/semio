@@ -80,7 +80,7 @@ test("the charge takes back only what the sampler credited: nothing on darwin, u
  for(const row of vectors.uncredited.cases){
   const host={...vectors.uncredited.host,platform:row.platform} as unknown as HostSampleV1;
   expect(admissionHostV1(policy,host).availableMegabytes,row.platform).toBe(row.availableMegabytes);
-  const sampled=reduceHostSampleV1({memory:{compressedReclaimBasisPoints:5000},pressure:policy.pressure},{platform:row.platform as HostSampleV1["platform"],cores:10,totalMegabytes:16384,atMs:1,load:1},{availableBytes:6931*1048576,compressedBytes:3793*1048576,pressureLevel:"normal",swapUsedBytes:0,swappedOutBytes:0,openFiles:1,openFilesMaximum:2,attachedImages:null} as never);
+  const sampled=reduceHostSampleV1({memory:{compressedReclaimBasisPoints:5000},pressure:policy.pressure},{platform:row.platform as HostSampleV1["platform"],cores:10,totalMegabytes:16384,atMs:1,load:1},{constrainedBytes:null,availableBytes:6931*1048576,compressedBytes:3793*1048576,pressureLevel:"normal",swapUsedBytes:0,swappedOutBytes:0,openFiles:1,openFilesMaximum:2,attachedImages:null} as never);
   expect(sampled.availableMegabytes,row.platform).toBe(row.platform==="darwin"?6931:6931+1896);
  }
 });

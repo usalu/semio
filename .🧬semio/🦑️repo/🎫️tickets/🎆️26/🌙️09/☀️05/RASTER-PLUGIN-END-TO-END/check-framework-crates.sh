@@ -10,7 +10,7 @@ while [ $# -gt 0 ]; do
   packages+=(-p "$1"); shift
 done
 [ "$verb" = check ] && flags=(--all-targets --keep-going) || flags=(--no-fail-fast --lib)
-export SEMIO_OFFLOAD=off SEMIO_UNIT_CACHE_REMOTE=off RUST_MIN_STACK=67108864
+export SEMIO_OFFLOAD=never SEMIO_UNIT_CACHE_REMOTE=off RUST_MIN_STACK=67108864
 repo capacity run --memory=1024 --cpu=2 -- repo cargo --store=shared --configuration=prototype --parallelism=2 -- "$verb" "${flags[@]}" --manifest-path "$manifest" "${packages[@]}" ${filter[@]+"${filter[@]}"} > "$log" 2>&1
 rc=$?
 grep -aE -A6 '^error(\[E|: )' "$log" | cut -c1-240 | head -120

@@ -1,83 +1,69 @@
-//! 🎛️ Trinity Rewriting app — Parameters window (editable form over the RHS's declared parameters). Every field is a short
-//! single-line input that commits once, on blur or Enter (`commit: "blur"`): one edit per changed parameter, never one per
-//! keystroke (design §13.2 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING).
+//! 🎛️ Trinity Rewriting app — Parameters window: the strategy and its limits, and one typed input per rule parameter. A number
+//! previews while it is dragged and commits once; text commits on blur or Enter.
 
-use crate::editor::rewriting::terminology::TrinityRewritingLabels;
-use crate::standards::v1::subsets::any::schema::{self};
-use crate::standards::v1::subsets::any::schema::rule::ParameterKind;
+use crate::editor::rewriting::messages::Message;
+use crate::editor::rewriting::ui::{button, field, line, stack, stepper, switch};
+use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, ParameterSpec, RuleDangling, RuleMode};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_framework_graph_manifest::PropertyValue;
-use semio_ui_locale::Label;
-use semio_ui_contract::{Buildable, HasBase, HasChildren, InputKind, Trigger};
+use semio_plugin::{BuiltNode, Locale, UiAssemblyResult};
+use semio_ui_contract::InputKind;
 
-trait ParameterKindLabel {
-    fn kind_label(&self) -> String;
-}
+const BODY: &str = "trinity-rewriting.parameters";
 
-impl ParameterKindLabel for schema::rule::ParameterSpec {
-    fn kind_label(&self) -> String {
-        match self.kind {
-            ParameterKind::String => "string".into(),
-            ParameterKind::Number => "number".into(),
-            ParameterKind::Boolean => "boolean".into(),
-        }
+/// 🔤️ A bound value as the text its control shows.
+pub fn value_text(value: &PropertyValue) -> String {
+    match value {
+        PropertyValue::String(text) => text.clone(),
+        PropertyValue::Number(number) => number.to_string(),
+        PropertyValue::Bool(flag) => flag.to_string(),
+        _ => String::new(),
     }
 }
 
-pub fn render(state: &RewritingSnapshot, labels: &TrinityRewritingLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let rhs = &state.rhs;
-    let mut children = semio_plugin::UiFixedList::<semio_plugin::BuiltNode>::default();
-    for param in &rhs.parameters {
-        let value = state.parameter_bindings.get(&param.name).cloned().unwrap_or_else(|| param.default.clone());
-        let display = match value {
-            PropertyValue::String(text) => text,
-            PropertyValue::Number(number) => number.to_string(),
-            PropertyValue::Bool(flag) => flag.to_string(),
-            _ => String::new(),
-        };
-        let input_kind = match param.kind {
-            ParameterKind::Number => InputKind::Number,
-            ParameterKind::Boolean | ParameterKind::String => InputKind::Text,
-        };
-        let input_id = format!("trinity-rewriting.param.{}.input", param.name);
-        let input_value = semio_plugin::UiText::try_from_string(display).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter value admission failed"))?;
-        let placeholder = crate::editor::rewriting::ui::ui_label(param.kind_label())?;
-        let args = crate::editor::rewriting::ui::ui_value_map([("name", crate::editor::rewriting::ui::ui_value_text(&param.name)?)])?;
-        let (action, args) = crate::editor::rewriting::ui::rewriting_action("setParameter", Some(args))?;
-        let commit = semio_plugin::UiText::try_from_str("blur").ok_or_else(|| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter commit admission failed"))?;
-        let input = semio_ui_contract::input(input_kind)
-            .value(input_value)
-            .placeholder(placeholder)
-            .commit(commit)
-            .try_id(&input_id)
-            .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter input id admission failed"))?;
-        let input = match args {
-            Some(args) => input.try_on_with(Trigger::Commit, action, args),
-            None => input.try_on(Trigger::Commit, action),
-        }
-        .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter input action admission failed"))?
-        .try_build()
-        .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter input admission failed"))?;
-        let field_id = format!("trinity-rewriting.param.{}", param.name);
-        let field = semio_ui_contract::field(crate::editor::rewriting::ui::ui_label(&param.name)?)
-            .try_id(&field_id)
-            .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter field id admission failed"))?
-            .try_child(input)
-            .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter field child admission failed"))?
-            .try_build()
-            .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter field admission failed"))?;
-        children.try_push(field).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter field list admission failed"))?;
+fn parameter(state: &RewritingSnapshot, spec: &ParameterSpec, preview: Option<&PropertyValue>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let id = format!("{BODY}.value.{}", spec.name);
+    let value = preview.or_else(|| state.parameter_bindings.get(&spec.name)).unwrap_or(&spec.default);
+    let args = [("name", spec.name.as_str())];
+    let control = match (spec.kind, value) {
+        (ParameterKind::Number, PropertyValue::Number(number)) => stepper(&id, &spec.name, *number, "setParameter", &args)?,
+        (ParameterKind::Number, _) => field(&id, &spec.name, &value_text(value), InputKind::Number, "setParameter", &args)?,
+        (ParameterKind::Boolean, value) => switch(&id, &spec.name, matches!(value, PropertyValue::Bool(true)), "setParameter", &args)?,
+        (ParameterKind::String, value) => field(&id, &spec.name, &value_text(value), InputKind::Text, "setParameter", &args)?,
+    };
+    let remove = button(&format!("{BODY}.remove.{}", spec.name), Message::RemoveParameter.text(locale), "trash", true, "removeParameter", &args)?;
+    stack(&format!("{BODY}.row.{}", spec.name), true, false, [line(&format!("{BODY}.name.{}", spec.name), &spec.name)?, control, remove])
+}
+
+fn choices(state: &RewritingSnapshot, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let strategy = &state.rule.strategy;
+    let mark = |chosen: bool| if chosen { "circle-dot" } else { "circle" };
+    let choice = |id: &str, message: Message, chosen: bool, field_name: &str, value: &str| button(&format!("{BODY}.{id}"), message.text(locale), mark(chosen), true, "setStrategy", &[("field", field_name), ("value", value)]);
+    let limit = |id: &'static str, message: Message, value: u32| field(&format!("{BODY}.{id}"), message.text(locale), &value.to_string(), InputKind::Number, "setStrategy", &[("field", id)]);
+    Ok(vec![
+        line(&format!("{BODY}.strategy"), Message::Strategy.text(locale))?,
+        choice("once", Message::ModeOnce, strategy.mode == RuleMode::Once, "mode", "once")?,
+        choice("all", Message::ModeAll, strategy.mode == RuleMode::All, "mode", "all")?,
+        choice("exhaustive", Message::ModeExhaustive, strategy.mode == RuleMode::Exhaustive, "mode", "exhaustive")?,
+        choice("dangling-delete", Message::DanglingDelete, strategy.dangling == RuleDangling::Delete, "dangling", "delete")?,
+        choice("dangling-refuse", Message::DanglingRefuse, strategy.dangling == RuleDangling::Refuse, "dangling", "refuse")?,
+        choice("injective", Message::Injective, strategy.injective, "injective", if strategy.injective { "false" } else { "true" })?,
+        limit("steps", Message::StepLimitField, strategy.limits.steps)?,
+        limit("elements", Message::ElementLimitField, strategy.limits.elements)?,
+        limit("matches", Message::MatchLimitField, strategy.limits.matches)?,
+    ])
+}
+
+/// 🖼️ The window body; `previews` holds the values being dragged.
+pub fn render(state: &RewritingSnapshot, previews: &semio_framework_graph_manifest::PropertyBag, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let mut children = choices(state, locale)?;
+    children.push(line(&format!("{BODY}.heading"), if state.rule.parameters.is_empty() { Message::NoParameters.text(locale) } else { Message::Parameters.text(locale) })?);
+    for spec in &state.rule.parameters {
+        children.push(parameter(state, spec, previews.get(&spec.name), locale)?);
     }
-    if children.is_empty() {
-        return semio_plugin::built_text_node(Label::data("No parameters declared on RHS.")).map_err(|_| semio_plugin::PluginAssemblyError::new("trinity.parameters.empty", "the fixed empty-parameters label exceeds its UI bound"));
-    }
-    semio_ui_contract::column()
-        .try_id("trinity-rewriting.parameters")
-        .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter column id admission failed"))?
-        .try_children(children)
-        .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter column children admission failed"))?
-        .try_label(labels.parameters.as_str())
-        .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter column label admission failed"))?
-        .try_build()
-        .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "parameter column admission failed"))
+    let add = |kind: &str, message: Message| field(&format!("{BODY}.new.{kind}"), &format!("{} ({})", Message::NewParameter.text(locale), message.text(locale)), "", InputKind::Text, "addParameter", &[("kind", kind)]);
+    children.push(add("string", Message::TextValue)?);
+    children.push(add("number", Message::NumberValue)?);
+    children.push(add("boolean", Message::SwitchValue)?);
+    stack(BODY, false, true, children)
 }

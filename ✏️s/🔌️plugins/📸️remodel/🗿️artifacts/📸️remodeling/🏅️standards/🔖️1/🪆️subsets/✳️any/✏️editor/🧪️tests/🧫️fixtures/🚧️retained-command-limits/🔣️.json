@@ -4,7 +4,7 @@
   "factory": "RemodelingRetainedCommandJobFactory",
   "limits": {
     "bounded": {
-      "maxRawBytes": 65536,
+      "maxRawBytes": 16842752,
       "maxDecodedItems": 4096,
       "maxWorkUnitsPerStep": 1,
       "maxOutputBytes": 262144,
@@ -192,7 +192,8 @@
     {
       "toolId": "setFrameCursor",
       "lanes": [
-        "Config"
+        "WindowConfig",
+        "Transient"
       ]
     },
     {
@@ -230,6 +231,31 @@
       "lanes": [
         "Artifact",
         "WindowTransient"
+      ]
+    },
+    {
+      "toolId": "playFrames",
+      "lanes": [
+        "WindowConfig",
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "importModel",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "importModelFile",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "exportModel",
+      "lanes": [
+        "HostOnly"
       ]
     }
   ],
@@ -413,6 +439,26 @@
       "id": "importAbort",
       "execution": "bounded",
       "feature": "revert the import's open streamed transaction with zero trace"
+    },
+    {
+      "id": "playFrames",
+      "execution": "bounded",
+      "feature": "play or pause the frames cursor and arm the next playback timer"
+    },
+    {
+      "id": "importModel",
+      "execution": "bounded",
+      "feature": "request one host model or document file"
+    },
+    {
+      "id": "importModelFile",
+      "execution": "bounded",
+      "feature": "replace the document result with one imported mesh or point set in a single edit"
+    },
+    {
+      "id": "exportModel",
+      "execution": "bounded",
+      "feature": "download the document in the chosen format with its omissions"
     }
   ],
   "oracle": {
@@ -421,8 +467,8 @@
     "ownedInterface": "RemodelingRetainedCatalogOracle",
     "runtimeDependency": false,
     "expected": {
-      "routes": 36,
-      "bounded": 36,
+      "routes": 40,
+      "bounded": 40,
       "resumable": 0,
       "unique": true
     }

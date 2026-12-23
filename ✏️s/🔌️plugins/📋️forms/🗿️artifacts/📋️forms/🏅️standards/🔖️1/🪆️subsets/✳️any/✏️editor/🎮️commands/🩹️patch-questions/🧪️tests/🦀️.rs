@@ -49,7 +49,7 @@ fn patch_question_complete_chunks_preserve_near_bound_authored_sources() {
         assert!(wire.len() <= FORMS_PAGED_VALUE_RAW_BYTES);
         let mut question = forms::editor::forms::questions::question_shell("q".into(),"Flow".into(),"flow".into());
         question.params = Some(semio_framework_value::DslValue::Object(Vec::new()));
-        let mut snapshot = forms::forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(),"flow-form".into(),"1".into(),None,&[semio_framework_artifact_playbook_playbook::PlaybookStep {id:"s".into(),title:"Flow".into(),description:None,blocks:vec![question]}]);
+        let mut snapshot = forms::forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(),"flow-form".into(),"1".into(),None,&[semio_framework_artifact_playbook_playbook::PlaybookStep {id:"s".into(),title:"Flow".into(),description:None,blocks:vec![question], condition: None}]);
         let history = semio_plugin::HistoryView::default();
         let config = FormsConfig::default();
         let emit = patch_questions::handle(&payload,&ArtifactView::new(&snapshot,&history),&ConfigView {snapshot:&config,window:None}).unwrap();

@@ -46,7 +46,7 @@ fn value(nodes: Vec<FemNodeValue>, elements: Vec<FemElement>, solids: Vec<FemSol
 }
 
 fn unit_block() -> FemSolid {
-    FemSolid { id: "b".into(), name: "b".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers: 1, mesh_size: Some(1.0), material_id: "m".into(), axis: FemAxis::Z }
+    FemSolid { id: "b".into(), name: "b".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers: 1, mesh_size: 1.0, material_id: "m".into(), axis: FemAxis::Z }
 }
 
 fn block_nodes() -> Vec<FemNodeValue> {

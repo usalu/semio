@@ -140,6 +140,9 @@ impl TessellationInvokeCursor{
  }
 }
 
+/// ⏲️ Wall time one guest turn may spend on tessellation units, the slice evaluation invocations use.
+const GUEST_TURN_SLICE: std::time::Duration = std::time::Duration::from_millis(8);
+
 /// 🧭️ Serializes the session's original admission and close frontiers. The reactor keeps
 /// each waiting invocation in its own round-robin request slot until this lane is free.
 pub struct TessellationResources{cursor:Mutex<Option<TessellationInvokeCursor>>}
@@ -149,7 +152,8 @@ impl TessellationResources{
   let pending=||semio_plugin::ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:None};
   let mut owner=match self.cursor.try_lock(){Ok(owner)=>owner,Err(TryLockError::WouldBlock)=>return Ok(pending()),Err(TryLockError::Poisoned(_))=>return Ok(semio_plugin::ExtensionInvokeStep{refusal:Some(ValueError::literal(ValueRefusalKind::InvariantViolated,"original tessellation owner is poisoned").into()),..pending()})};
   let mut total = RetainedCloneProgress::default();
-  for _ in 0..256 {
+  let started = std::time::Instant::now();
+  loop {
    let mut step = Self::step_locked(&mut owner, session, source, cx)?;
    let progressed = step.retained_progress != RetainedCloneProgress::default();
    match total.checked_add(step.retained_progress) {
@@ -160,12 +164,11 @@ impl TessellationResources{
      return Ok(step);
     }
    }
-   if step.payload.is_some() || step.refusal.is_some() || !progressed || cx.should_yield() || cx.retained_grant().maximum_items == 0 {
+   if step.payload.is_some() || step.refusal.is_some() || !progressed || cx.should_yield() || cx.retained_grant().maximum_items == 0 || started.elapsed() >= GUEST_TURN_SLICE {
     step.retained_progress = total;
     return Ok(step);
    }
   }
-  Ok(semio_plugin::ExtensionInvokeStep { retained_progress: total, ..pending() })
  }
  fn step_locked(owner: &mut Option<TessellationInvokeCursor>, session: &SessionCapture, source: &[u8], cx: &mut StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, semio_framework::Fault> {
   let pending=||semio_plugin::ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:None};

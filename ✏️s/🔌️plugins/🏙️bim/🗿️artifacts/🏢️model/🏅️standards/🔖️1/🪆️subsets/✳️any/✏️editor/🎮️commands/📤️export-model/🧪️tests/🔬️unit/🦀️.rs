@@ -27,7 +27,7 @@ use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
 use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
-use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
+use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{notice_of, ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{ctx, demo, empty_instance, run};
 use semio_framework::RetainedCloneGrant;
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
@@ -106,7 +106,7 @@ async fn the_mounted_work_cancels_and_retires_between_ifc_families() {
         .with_committed_render_snapshot(true);
     with_view_inference(Some(&owner), &doc, |_| ());
 
-    let command = BimCommand::ExportModel(ExportModel { format: "ifc4".into(), pressed: None });
+    let command = BimCommand::ExportModel(ExportModel { format: "ifc4".into(), locale: None, pressed: None });
     let input = ArtifactCommandInputs::<EditorApp<BimModelApp>> {
         command: &command,
         snapshot: &snapshot,
@@ -188,7 +188,7 @@ async fn rectangular_columns_from_a_cold_mounted_operation_match_both_full_ifc_g
             app_instance_id: 1, parent_document_id: "bim-model".into(), operation_id, generation: 1,
             canonical_base_revision: [7; 32], retained: grant, authoring_seed: String::new(),
         };
-        let command = BimCommand::ExportModel(ExportModel { format: format.into(), pressed: None });
+        let command = BimCommand::ExportModel(ExportModel { format: format.into(), locale: None, pressed: None });
         let input = ArtifactCommandInputs::<EditorApp<BimModelApp>> {
             command: &command, snapshot: &snapshot, snapshot_owner: None,
             snapshot_read: ArtifactCommandSnapshotRead { original: None, operation: &operation, source: None },
@@ -230,7 +230,7 @@ async fn rectangular_columns_from_a_cold_mounted_operation_match_both_full_ifc_g
             assert_eq!(frames, snapshot.columns.len());
             assert_eq!(structure, if format == "ifc4" { snapshot.columns.len() } else { 1 });
             let effects = effects.expect("spatial IFC publishes a download");
-            let [Effect::DownloadMediaExport { data, .. }] = effects.as_slice() else { panic!("one spatial IFC download") };
+            let [Effect::DownloadMediaExport { data, .. }, Effect::Notify { .. }] = effects.as_slice() else { panic!("one spatial IFC download and its notice") };
             let expected = encode(format, &snapshot, &fresh(&snapshot)).expect("the full IFC computation");
             assert_eq!(*data, expected.data);
             assert!(data.contains("IFCBUILDINGSTOREY"));
@@ -260,7 +260,7 @@ async fn rectangular_columns_from_a_cold_mounted_operation_match_both_full_ifc_g
     }
     assert_eq!(owner.inference_retirement_demands(CLOSE_GRANT.maximum_copy_bytes).expect("inference registry after cold exports"), empty_projection);
     snapshot.columns.get_mut("col-ground").expect("the ground column").tilt = Some(Slope { direction: 0.0, angle: 0.1 });
-    let command = BimCommand::ExportModel(ExportModel { format: "ifc4".into(), pressed: None });
+    let command = BimCommand::ExportModel(ExportModel { format: "ifc4".into(), locale: None, pressed: None });
     let operation = AppOperationContext {
         app_instance_id: 1, parent_document_id: "bim-model".into(), operation_id: 46, generation: 1,
         canonical_base_revision: [8; 32], retained: grant, authoring_seed: String::new(),
@@ -314,7 +314,7 @@ async fn every_format_is_written_from_the_inference_exactly_like_its_serializer_
 async fn the_job_reports_progress_in_bounded_steps_and_writes_the_same_file_for_every_format() {
     let boxed = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::decode_model_snapshot_json(include_str!("../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🏠️box/📸️snapshot/🔣️.json")).expect("the thermal box decodes");
     for &format in FORMATS {
-        let snapshot = if format == "gbxml" { boxed.clone() } else { demo() };
+        let snapshot = if format == "gbxml" || format == "energy" { boxed.clone() } else { demo() };
         let inferred = fresh(&snapshot);
         let mut job = ExportJob::new(format.into(), None);
         let (output, stages) = finished(&mut job, &snapshot);
@@ -367,22 +367,50 @@ async fn a_cancelled_job_keeps_the_finished_nodes_and_the_next_job_finishes_the_
 async fn an_unknown_format_is_a_refusal_before_any_work() {
     let instance = empty_instance();
     let snapshot = demo();
-    let mut job = ExportJob::new("dwg".into(), Some(&instance));
+    let mut job = ExportJob::new("doc".into(), Some(&instance));
     assert_eq!(job.advance_cold(&snapshot, 3).expect_err("refused").code.0, "bim.export.format-unknown");
-    assert_eq!(encode("dwg", &snapshot, &fresh(&snapshot)).expect_err("refused").code.0, "bim.export.format-unknown");
+    assert_eq!(encode("doc", &snapshot, &fresh(&snapshot)).expect_err("refused").code.0, "bim.export.format-unknown");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn the_command_downloads_the_file_of_the_one_shot_path() {
     let snapshot = demo();
     let mut context = ctx(&[]);
-    let emit = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "svg".into(), pressed: Some(true) }, doc, cfg, &mut context)).expect("exports");
+    let emit = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "svg".into(), locale: None, pressed: Some(true) }, doc, cfg, &mut context)).expect("exports");
     assert!(emit.artifact_mutations.is_empty(), "an export never touches the document");
     let expected = encode("svg", &snapshot, &fresh(&snapshot)).expect("the file");
     match emit.effects.as_slice() {
-        [Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }] => assert_eq!((filename.as_str(), mime_type.as_str(), data.as_str()), (expected.filename.as_str(), expected.mime_type, expected.data.as_str())),
+        [Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }, Effect::Notify { message }] if message.contains("linework") => assert_eq!((filename.as_str(), mime_type.as_str(), data.as_str()), (expected.filename.as_str(), expected.mime_type, expected.data.as_str())),
         other => panic!("one plain download, got {other:?}"),
     }
-    let refused = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "dwg".into(), pressed: None }, doc, cfg, &mut context));
+    let refused = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "doc".into(), locale: None, pressed: None }, doc, cfg, &mut context));
     assert_eq!(refused.err().map(|error| error.code.0.to_string()), Some("bim.export.format-unknown".to_string()));
+}
+
+#[test]
+fn every_advertised_export_kind_is_reachable_from_the_editor_and_every_lossy_format_says_so_in_both_languages() {
+    let kind = |format: &str| match format {
+        "ifc2x3" | "ifc4" | "ifc4x3" => Some("stdio.ifc"),
+        "gbxml" => Some("stdio.xml"),
+        "glb" => Some("stdio.gltf"),
+        "energy" => None,
+        other => Some(match other {
+            "svg" => "stdio.svg",
+            "dxf" => "stdio.dxf",
+            "dwg" => "stdio.dwg",
+            "csv" => "stdio.csv",
+            "xlsx" => "stdio.xlsx",
+            "bcf" => "stdio.bcf",
+            "json" => "stdio.json",
+            _ => panic!("{other} maps to no kind"),
+        }),
+    };
+    let mut reachable: std::collections::BTreeSet<&str> = FORMATS.iter().filter_map(|format| kind(format)).collect();
+    reachable.insert("stdio.pdf");
+    assert_eq!(reachable, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_EXPORT_STDIO_KINDS.iter().copied().collect());
+    for &format in FORMATS {
+        let (english, german) = (notice_of(format, None), notice_of(format, Some("de")));
+        assert_eq!(english.is_none(), format == "json", "{format}");
+        assert!(english.is_none() || english != german, "{format}");
+    }
 }

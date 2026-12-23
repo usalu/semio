@@ -1,0 +1,62 @@
+{
+  "accepted": [
+    {
+      "latex": "2x^{2} - 3x + \\frac{1}{2}",
+      "canonical": "2 x^{2} - 3 x + \\frac{1}{2}"
+    },
+    {
+      "latex": "$x^2 = 0$",
+      "canonical": "x^{2}"
+    },
+    {
+      "latex": "-x",
+      "canonical": "-x"
+    },
+    {
+      "latex": "-(a + b) \\cdot c_{1}",
+      "canonical": "-\\left(a + b\\right) c_{1}"
+    },
+    {
+      "latex": "\\left(x + 1\\right)^{-1}",
+      "canonical": "\\left(x + 1\\right)^{-1}"
+    },
+    {
+      "latex": "\\frac{x}{y}",
+      "canonical": "x y^{-1}"
+    },
+    {
+      "latex": "\\sqrt{x} + \\sqrt[3]{\\alpha}",
+      "canonical": "x^{\\frac{1}{2}} + \\alpha^{\\frac{1}{3}}"
+    },
+    {
+      "latex": "-\\frac{3}{4}\\mathrm{rate}",
+      "canonical": "-\\frac{3}{4} \\mathrm{rate}"
+    },
+    {
+      "latex": "2 \\cdot 3 x",
+      "canonical": "2 \\cdot 3 x"
+    },
+    {
+      "latex": "a + (-2)",
+      "canonical": "a - 2"
+    },
+    {
+      "latex": "x^{y^{2}}",
+      "canonical": "x^{y^{2}}"
+    },
+    {
+      "latex": "2.5 x",
+      "canonical": "\\frac{25}{10} x"
+    }
+  ],
+  "refused": [
+    "\\sin x",
+    "x = 1",
+    "x^12",
+    "(x",
+    "\\frac{1}{0}",
+    "x <= 2",
+    "a^b^c",
+    ""
+  ]
+}

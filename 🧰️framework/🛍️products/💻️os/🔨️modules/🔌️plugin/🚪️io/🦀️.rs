@@ -3,6 +3,10 @@
 use semio_os_io as io;
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 use semio_framework_diagnostic::Fault;
+use io::io_mechanism::{IoEntry, IoEntryDirection, IoRunControl};
+pub use semio_framework_diagnostic::notice::{Notice, Noticed};
+pub use semio_framework_io_schema::IoFidelity;
+use semio_framework_io_schema::{IoError, IoOutcome, IoResult};
 use std::collections::HashMap;
 use pack::snapshot::ArtifactPack;
 use protocol::{Mutation, MutationDiff};
@@ -29,6 +33,8 @@ pub trait ArtifactSerializer {
     type Into;
     const FROM: Dialect;
     const INTO: Dialect;
+    /// 🎚️ Strongest fidelity a test of this direction proves; `Lossy` until one proves more.
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
     /// 🌀️ `io-async-signatures`: async signature, behaviourally unchanged body — every
     /// existing leaf's `serialize` never truly awaits, so its future resolves the moment it
     /// is first polled (see `resolve_ready` in the framework io module).
@@ -36,6 +42,10 @@ pub trait ArtifactSerializer {
     /// the double-future shape R1 bans (a future whose OWN output is a second future); every
     /// real leaf already implements the corrected single-future signature below.
     async fn serialize(from: &Self::From) -> Result<Self::Into, pack::PackError>;
+    /// 📣️ The same result with what was dropped or adjusted to give it; a lossy direction overrides this.
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, pack::PackError> {
+        Self::serialize(from).await.map(Noticed::plain)
+    }
 }
 
 /// 🧩️ Directed snapshot conversion from a foreign dialect into this dialect. One unit struct
@@ -45,10 +55,16 @@ pub trait ArtifactDeserializer {
     type Into;
     const FROM: Dialect;
     const INTO: Dialect;
+    /// 🎚️ Strongest fidelity a test of this direction proves; `Lossy` until one proves more.
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
     /// 🌀️ `io-async-signatures`: async signature, behaviourally unchanged body — see
     /// `ArtifactSerializer::serialize`'s doc comment for the ready-future guarantee.
     /// 🌊️ O1/S4 (sdk-dedyn): plain AFIT — see `ArtifactSerializer::serialize`'s doc for why.
     async fn deserialize(from: &Self::From) -> Result<Self::Into, pack::PackError>;
+    /// 📣️ The same result with what had to be adjusted to give it; a lossy direction overrides this.
+    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, pack::PackError> {
+        Self::deserialize(from).await.map(Noticed::plain)
+    }
 }
 
 /// 🎹️ Subset-level composer: analyze foreign/native sources, build one snapshot in `WRITES`.
@@ -141,10 +157,11 @@ where
                 }
             };
             let from = <D::From as ArtifactPack>::decode_pack(bytes).map_err(|e| ComposeError { message: format!("deserializer {}->{} failed to decode source: {e:?}", D::FROM.artifact_kind, D::INTO.artifact_kind), diagnostics: Vec::new() })?;
-            let into =
-                ::semio_framework_async::poll::resolve_ready(D::deserialize(&from)).map_err(|e| ComposeError { message: format!("deserializer {}->{} failed: {e:?}", D::FROM.artifact_kind, D::INTO.artifact_kind), diagnostics: Vec::new() })?;
-            let bytes = <D::Into as ArtifactPack>::encode_pack(&into);
-            Ok(ComposedArtifact { dialect: D::INTO, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: crate::io::Confidence::High })
+            let noticed =
+                ::semio_framework_async::poll::resolve_ready(D::deserialize_noticed(&from)).map_err(|e| ComposeError { message: format!("deserializer {}->{} failed: {e:?}", D::FROM.artifact_kind, D::INTO.artifact_kind), diagnostics: Vec::new() })?;
+            let bytes = <D::Into as ArtifactPack>::encode_pack(&noticed.value);
+            let diagnostics = notice_diagnostics(noticed.notices);
+            Ok(ComposedArtifact { dialect: D::INTO, payload: IoPayload::Binary(bytes), diagnostics, confidence: crate::io::Confidence::High })
         })
     }
     ComposerEntry { writes: D::INTO, reads: &[D::FROM], compose: erased_compose::<D> }
@@ -182,12 +199,69 @@ where
                 }
             };
             let from = <S::From as ArtifactPack>::decode_pack(bytes).map_err(|e| ComposeError { message: format!("serializer {}->{} failed to decode source: {e:?}", S::FROM.artifact_kind, S::INTO.artifact_kind), diagnostics: Vec::new() })?;
-            let into = ::semio_framework_async::poll::resolve_ready(S::serialize(&from)).map_err(|e| ComposeError { message: format!("serializer {}->{} failed: {e:?}", S::FROM.artifact_kind, S::INTO.artifact_kind), diagnostics: Vec::new() })?;
-            let bytes = <S::Into as ArtifactPack>::encode_pack(&into);
-            Ok(ComposedArtifact { dialect: S::INTO, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: crate::io::Confidence::High })
+            let noticed = ::semio_framework_async::poll::resolve_ready(S::serialize_noticed(&from)).map_err(|e| ComposeError { message: format!("serializer {}->{} failed: {e:?}", S::FROM.artifact_kind, S::INTO.artifact_kind), diagnostics: Vec::new() })?;
+            let bytes = <S::Into as ArtifactPack>::encode_pack(&noticed.value);
+            Ok(ComposedArtifact { dialect: S::INTO, payload: IoPayload::Binary(bytes), diagnostics: notice_diagnostics(noticed.notices), confidence: crate::io::Confidence::High })
         })
     }
     ComposerEntry { writes: S::INTO, reads: &[S::FROM], compose: erased_compose::<S> }
+}
+
+/// 📣️ Notices of a conversion as warning diagnostics carrying both sentences.
+fn notice_diagnostics(notices: Vec<Notice>) -> Vec<semio_framework_diagnostic::Diagnostic> {
+    notices.into_iter().map(|notice| semio_framework_diagnostic::Diagnostic { code: notice.code, severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: format!("{} / {}", notice.text.en, notice.text.de), expected: None, scope: Default::default() }).collect()
+}
+
+/// 🔩️ One typed hop between two snapshot packs: decode, convert, encode, with a cancellation checkpoint before each.
+fn pack_hop<F: ArtifactPack, T: ArtifactPack>(payload: &IoPayload, control: &mut IoRunControl<'_, '_>, from: Dialect, into: Dialect, convert: fn(&F) -> Result<Noticed<T>, pack::PackError>) -> IoResult<IoPayload> {
+    let refused = |step: &str, detail: String| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("{}@{}/{} -> {}@{}/{}: {step}: {detail}", from.artifact_kind, from.standard.0, from.subset.0, into.artifact_kind, into.standard.0, into.subset.0)));
+    let IoPayload::Binary(bytes) = payload else { return Err(refused("decode", "expected a binary snapshot pack".to_string())) };
+    control.checkpoint().map_err(IoError::from_value_error)?;
+    let source = F::decode_pack(bytes).map_err(|error| refused("decode", format!("{error:?}")))?;
+    control.checkpoint().map_err(IoError::from_value_error)?;
+    let noticed = convert(&source).map_err(|error| refused("convert", format!("{error:?}")))?;
+    control.checkpoint().map_err(IoError::from_value_error)?;
+    Ok(IoOutcome { value: IoPayload::Binary(noticed.value.encode_pack()), diagnostics: notice_diagnostics(noticed.notices) })
+}
+
+/// 🧵️ The `IoEntry` of a typed serializer leaf, both payloads as snapshot packs.
+// 🚫️async: E4 fn-pointer slot — `IoEntry.run` and the typed conversion it calls are bare fn pointers.
+pub fn serializer_io_entry_of<S: ArtifactSerializer>() -> IoEntry
+where
+    S::From: ArtifactPack,
+    S::Into: ArtifactPack,
+{
+    fn convert<S: ArtifactSerializer>(from: &S::From) -> Result<Noticed<S::Into>, pack::PackError> {
+        ::semio_framework_async::poll::resolve_ready(S::serialize_noticed(from))
+    }
+    fn run<S: ArtifactSerializer>(payload: &IoPayload, control: &mut IoRunControl<'_, '_>) -> IoResult<IoPayload>
+    where
+        S::From: ArtifactPack,
+        S::Into: ArtifactPack,
+    {
+        pack_hop::<S::From, S::Into>(payload, control, S::FROM, S::INTO, convert::<S>)
+    }
+    IoEntry { owned_serializer: None, from: S::FROM, into: S::INTO, fidelity: S::FIDELITY, direction: IoEntryDirection::Export, sniff: None, run: run::<S> }
+}
+
+/// 🧩️ The `IoEntry` of a typed deserializer leaf, both payloads as snapshot packs.
+// 🚫️async: E4 fn-pointer slot — see `serializer_io_entry_of`.
+pub fn deserializer_io_entry_of<D: ArtifactDeserializer>() -> IoEntry
+where
+    D::From: ArtifactPack,
+    D::Into: ArtifactPack,
+{
+    fn convert<D: ArtifactDeserializer>(from: &D::From) -> Result<Noticed<D::Into>, pack::PackError> {
+        ::semio_framework_async::poll::resolve_ready(D::deserialize_noticed(from))
+    }
+    fn run<D: ArtifactDeserializer>(payload: &IoPayload, control: &mut IoRunControl<'_, '_>) -> IoResult<IoPayload>
+    where
+        D::From: ArtifactPack,
+        D::Into: ArtifactPack,
+    {
+        pack_hop::<D::From, D::Into>(payload, control, D::FROM, D::INTO, convert::<D>)
+    }
+    IoEntry { owned_serializer: None, from: D::FROM, into: D::INTO, fidelity: D::FIDELITY, direction: IoEntryDirection::Import, sniff: None, run: run::<D> }
 }
 
 /// ❄️ Explicit owned wire reference construction; native snapshots use their registered receiving and preparation owners.

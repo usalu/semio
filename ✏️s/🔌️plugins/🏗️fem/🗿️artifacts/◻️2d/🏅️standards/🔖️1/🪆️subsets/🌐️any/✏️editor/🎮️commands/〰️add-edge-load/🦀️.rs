@@ -10,7 +10,7 @@ use semio_s_artifact_fem_2d_mutations::standards::v1::subsets::any::schema::muta
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemLoad;
 use semio_framework_value_derive::FromValue;
 use semio_framework_value_derive::ToValue;
-use super::set_mesh_settings::refuse;
+use super::add_nodal_load::refuse;
 
 type Fem2dSnapshot = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 
@@ -27,16 +27,11 @@ pub struct AddEdgeLoad {
     pub case_id: Option<String>,
 }
 
-/// 〰️ The number of boundary edges of a region: the outline's, then every hole's.
-pub fn edge_count(region: &semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemRegion) -> usize {
-    region.outline.len() + region.holes.iter().map(Vec::len).sum::<usize>()
-}
-
 /// 〰️ Adds one edge traction; an end traction left out repeats the start, so a single force pair is a uniform line load.
 pub fn handle(payload: &AddEdgeLoad, doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     let region = doc.snapshot.regions.iter().find(|region| region.id == payload.region_id);
     super::add_nodal_load::require(region.is_some(), "fem2d.reference.region-unknown", &payload.region_id)?;
-    let count = edge_count(region.expect("checked above"));
+    let count = region.expect("checked above").edges().count();
     if payload.edge as usize >= count {
         return Err(refuse("fem2d.edge-load.edge-unknown", format!("region '{}' has {count} edges, not edge {}", payload.region_id, payload.edge), &[("region", payload.region_id.as_str()), ("edge", payload.edge.to_string().as_str()), ("count", count.to_string().as_str())]));
     }

@@ -500,6 +500,10 @@ impl MapInferenceProposalBindingV1 for FixedMembersBindingV1 {
         ["fixed-drawing", "fixed-value"]
     }
 
+    fn current_parent(&self, pack: &[u8], _spr: &[u8], _cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, MapBindingRefusalV1> {
+        Ok(pack.to_vec())
+    }
+
     fn composed_children(&self, _pack: &[u8]) -> Result<Vec<String>, MapBindingRefusalV1> {
         Ok(vec!["fixed-drawing".to_owned(), "fixed-value".to_owned()])
     }

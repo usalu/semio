@@ -233,10 +233,14 @@ impl ToolRunTickWriter {
         self.trace_op(ToolRunTraceOp::Clear);
     }
 
-    /// 🗒️ Appends a step with the writer's next step sequence.
+    /// 🗒️ Appends a step with the writer's next step sequence, evicting the oldest pending one when a tick already holds a full [`ToolRunStepRing`].
     pub fn step(&mut self, kind: ToolRunStepKind, stage: u16, reason: u16, subject: Option<u64>, args: &[ToolRunStepArg]) -> Result<(), ToolRunLimitError> {
         if args.len() > TOOL_RUN_STEP_ARGS_MAX {
             return Err(ToolRunLimitError::StepArgs);
+        }
+        if self.steps.len() == TOOL_RUN_STEP_RING_CAPACITY {
+            let evicted = self.steps.remove(0);
+            self.pending_bytes -= 40 + 9 * evicted.args.len();
         }
         self.steps.push(ToolRunStep { sequence: self.next_step, kind, stage, reason, subject, repeat: 1, args: args.to_vec() });
         self.next_step += 1;

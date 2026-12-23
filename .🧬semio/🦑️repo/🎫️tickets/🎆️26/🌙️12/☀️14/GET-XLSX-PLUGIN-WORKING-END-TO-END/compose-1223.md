@@ -482,3 +482,67 @@ Sampled (forward 1,024): 229 of 362 samples in `cache_is_unchanged` -> `unchange
 Fixed waits on the path: the 25 to 250 ms backoff above and `PLUGIN_INSTANCE_BUSY_BACKOFF_MS` 25; `GRID_ANSWER_POLL_MS` 200 only for an unconfirmed commit; no debounce or throttle in the grid's commit path.
 
 Trace marks in features-large, only with `?semio-guest-trace=1` or `globalThis.__semioGuestTrace = true`: `semio.grid.commit`, `semio.command.start`, `semio.command.turn` (kind, ms, status, ingress, effects, patches), `semio.command.wait` (ms, status), `semio.command.settled`, `semio.grid.answer`, `semio.grid.painted`. The guest trace itself records while the switch is on, so read durations relative to each other.
+
+## Page turns after one edit (19:05, by reading; not yet measured)
+
+- A `page` turn mark is a command ingress page (4,096 bytes of a shell command, `createShardCommandIngressPages`), offered one per turn and awaited in turn (`PluginRuntime/🚚️handle-turn-drive`). It is not a UI page. 69 page turns are 69 pages over all commands of the measured window, up to about 280 KB sent to the guest, unless they are many one-page commands.
+- A UI refresh is one request with a `surface-visible` event for every window, panel and reserved section (`🖼️surface-refresh` `uiRefreshSurfaceEvents`); an unchanged surface is answered by its hash only. Refresh turns carry no mark, so their time is inside the unexplained 180 ms.
+- Unverified suspect for a 280 KB command: the paged `setContributions` run (about 250,000 characters), which should be sent only when the manifest set changes.
+- Next: per-mark detail from the queued browser run (`🗑️generated/pane/marks-1000/formula-commit.json`); `semio.command.start` now also records `bytes`.
+
+## First surface-visible peak (interim, by reading; spot not named)
+
+- Measured (`xlsx-work/logs/205-memory-browser.log`): +24.0 MiB at 10,000 cells, +80.2 MiB at 30,000; live afterwards 19.4 and 28.0 MiB. Growth counts only new pages: 88.8 MiB were already free before the turn at 30,000 cells, so the transient is larger than the growth.
+- The window render itself builds row records for visible rows only (`⚡️sheet-index` `window`); sheet facts and row geometry are folded per page. No per-cell list found there.
+- Candidates not yet excluded: the first computation of the folds, content digests and the worksheet revision (`xlsx_worksheet_address`, `geometry_key`); whatever materialises the document tree on first use (nothing per cell is in the heap dump at the load-handover growth); a `to_value` of a structure holding the pack bytes (24 B per byte on wasm32).
+- Proof route: the forced-allocation stack of `207-memory-browser.sh` (xlsx-memory).
+
+## Root of the 72 bytes per document byte (from the call graph of merged-5.wasm)
+
+`encode_wire_serialized::<kernel::Effect>` -> `Effect::to_value` -> `<Vec<u8> as ToValue>::to_value`: an array with one 24-byte value per byte of `pack` and `spr`, then the same again when `decode_wire_effect` reads it back. Callers: `advance_typed_operation_output_inner` (load handover), `record_pending_effects`, `push_invocation_side_frames`, the relay commands.
+
+Fix in `features-large`: the byte fields of `Effect` map through `semio_framework_value::bytes` (one octet node), law `🎠️kernel/🧪️tests/🧱️effect-octets`; `encode_wire_serialized` moves its value into the encoder. Not compiled. `ClipboardFragment.pack_bytes` is left (the shell reads it as a list). Open: `PluginExchangeOutput.effects` still encodes and decodes each effect inside one turn; carrying `Effect` there would remove the two copies.
+
+### Withdrawn 21:06: `with = "semio_framework_value::bytes"` on the `Effect` fields
+
+`NativeReceive` reads such a field as one base64 text only (`🌱️value/🛬️decode/🧳️owned/🌳️value`, `NativeReceiveTryMap<String> for NativeOctets`), while the native writers (`turn-result.rs` `publishEvent`, the kernel JSON twin, serde) write number arrays. The edit, its law and xlsx-memory's three files are out of `features-large` again.
+
+Narrower form for the next pass: `serialize_with = "semio_framework_value::bytes::to_value"` (and `::optional`) on the fields, so receiving stays as it is, plus `Vec<T>::from_value` accepting `DslValue::Bytes` element by element. To check first: whether the derive wants `serialize_controlled_with` beside it. Laws to run first: the kernel `📤️return/🔤️json` tests, `turn-result.rs`, `📡️wire-effect-round-trip`.
+
+### Narrow form in `features-large` (21:07, not compiled, review by a29f6806)
+
+Only the guest's effect wire changes: `encode_wire_effect` writes `pack`/`spr` of `LoadDocument` and `LoadOperationDocument` as octets and `decode_wire_effect` moves them out before `FromValue`. No kernel type, derive, serde, `NativeReceive`, `Vec<T>` codec or TypeScript change. With xlsx-memory's three files. Law: `a_document_crosses_the_effect_wire_in_buffers_of_its_own_size` (`semio-plugin-reactor-turn`, `📡️wire-effect-round-trip`).
+
+| Writer | Form of `pack`/`spr` | Reader | Reads it |
+| --- | --- | --- | --- |
+| guest `encode_wire_effect` | octets | `decode_wire_effect` | yes, `take_document_octets` then `FromValue` |
+| `effect.to_value()` (tests, older form) | numbers | `decode_wire_effect` | yes, unchanged path |
+| serde, kernel JSON writer, `turn-result.rs` | numbers, as before | `NativeReceive` | unchanged |
+| guest `kernel_effect_to_wit` | WIT `list<u8>`, as before | TypeScript host | unchanged; these wire-value bytes never leave the guest |
+
+## Whole-snapshot work in render and edit paths (21:18; from `trap-112.named` and the call graph of merged-5, not measured per path)
+
+The source window renders on the first `surface-visible` whether or not its tab is shown (the shell asks for every window of the view state), and again after edits: a document change dirties every mounted surface (`dirty_document_surfaces`), and the shell's refresh asks for every surface again. Measured cost at 30,000 cells: the first such turn 191 ms and +80 MiB; the two following surface turns 132 and 122 ms. Scaled to 1,000 cells that is a few ms per full render, so it does not explain the ~180 ms "other" per formula entry at 1,000 cells; at 30,000 cells it would be most of it. Per-edit share still unmeasured (queued `marks` run).
+
+| Path | When | Grows with the document |
+| --- | --- | --- |
+| `render_snapshot_source(_with_resources)` | every render of the source window | yes (xlsx-memory fixes) |
+| `DslSnapshotDetailsProvider::source` | details window fallbacks and the provider source window | yes (told xlsx-memory) |
+| `snapshot_edit_emit` (`EditRules::resolve`, `snapshot_from_edit_source`) | each edit made in the details or source window, not grid entry | yes |
+| `VcsArtifactApp::read_state` (`to_json_string::<XlsxSnapshot>`) | a state read by shell or agent | yes |
+| time-travel ref reads (`to_value` in a once cell) | only with time-travel bindings | yes |
+| `StoreLedger::revision_value` | each edit | with the edit, not the document |
+| artifact tree render | typed path reads | no whole-snapshot conversion found |
+| `window_kit_snapshot_revision` | bcf, wav, html, xml editors | yes; XLSX does not call it |
+
+Law: `🧪️tests/🔬️performance/surfaces.rs` (in `features-large`, not compiled).
+
+## Hidden tabs are not refreshed (21:23, TypeScript, in `features-large`, script `xlsx-work/hidden-tabs.py` for `xlsx-next`)
+
+Sender: `ShellHost/🔁️contributions-refresh` asked for every window of the mode layout, background tabs included. Now a tab behind the front tab of its stack is skipped, keeps its last content, is listed as skipped and is fetched when it comes to the front (`📋️panel-hosting/🟢️effective-mode-layout`). The window named active counts as shown (phone: one flat stack). Split and floating stacks show their front tab. Panels already behaved this way (`holdHiddenPanelsV1`, read while hidden: the tool-run panel). Agent shell ports read no window bodies (checked `🪞️agent-shell-state`, `🌉️agent-artifact-route`).
+
+Law: `hiddenTabs` rows in `⌨️window-scope` (passes against the staged module; the other case there, a key chord row, fails in this tree and does not touch this change). No automated law covers "fetched when it comes to the front". Open: a tab shown once and then hidden stays mounted in the guest, which re-renders it after a document change; that needs a `surface-hidden` from the shell.
+
+### `surface-hidden` for tabs sent to the back (22:16)
+
+No new message: the shell names them in `PluginUiRefreshRequest.hidden`, sent as `surface-hidden` events, which the guest already handles; the shell keeps their last content. Script for `xlsx-next`: `xlsx-work/surface-hidden.py`. Type errors of the first check fixed by narrowing on `kind` (`uiRefreshSurfaceEvents` kinds are literals now). Suites in the stage: plugin-runtime 162, host-clock shells 7, mounted-window-fetch with window-scope 19; all pass (in a full tree with the stage copied in; the earlier chord failure was an artifact of a partial overlay). Show-after-hide in the guest is checked by reading only. The repeat type check is owed.

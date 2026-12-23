@@ -14,6 +14,12 @@
     { "layout": "de", "platform": "windows", "chord": "mod+alt+[", "event": { "key": "[", "code": "Digit8", "ctrlKey": true, "altKey": true }, "unmodified": "8", "chordKey": "[", "matches": false },
     { "layout": "de", "platform": "windows", "chord": "mod+alt+]", "event": { "key": "]", "code": "Digit9", "ctrlKey": true, "altKey": true }, "unmodified": "9", "chordKey": "]", "matches": false },
     { "layout": "de-CH", "platform": "windows", "chord": "mod+alt+[", "event": { "key": "[", "code": "BracketLeft", "ctrlKey": true, "altKey": true }, "unmodified": "ü", "chordKey": "[", "matches": false },
-    { "layout": "de", "platform": "windows", "chord": "mod+alt+q", "event": { "key": "@", "code": "KeyQ", "ctrlKey": true, "altKey": true }, "unmodified": "q", "chordKey": "@", "matches": false }
+    { "layout": "de", "platform": "windows", "chord": "mod+alt+q", "event": { "key": "@", "code": "KeyQ", "ctrlKey": true, "altKey": true }, "unmodified": "q", "chordKey": "@", "matches": false },
+    { "layout": "de-CH", "platform": "mac", "chord": "mod+]", "event": { "key": "Dead", "code": "BracketRight", "metaKey": true }, "unmodified": "¨", "chordKey": "]", "matches": true },
+    { "layout": "de-CH", "platform": "mac", "chord": "mod+[", "event": { "key": "ü", "code": "BracketLeft", "metaKey": true }, "unmodified": "ü", "chordKey": "[", "matches": true },
+    { "layout": "de-CH", "platform": "windows", "chord": "mod+[", "event": { "key": "ü", "code": "BracketLeft", "ctrlKey": true }, "unmodified": "ü", "chordKey": "[", "matches": true },
+    { "layout": "de-CH", "platform": "windows", "chord": "mod+shift+[", "event": { "key": "è", "code": "BracketLeft", "ctrlKey": true, "shiftKey": true }, "unmodified": "ü", "chordKey": "[", "matches": true },
+    { "layout": "us", "platform": "windows", "chord": "mod+]", "event": { "key": "]", "code": "BracketRight", "ctrlKey": true }, "unmodified": "]", "chordKey": "]", "matches": true },
+    { "layout": "us-dvorak", "platform": "windows", "chord": "mod+[", "event": { "key": "/", "code": "BracketLeft", "ctrlKey": true }, "unmodified": "/", "chordKey": "/", "matches": false }
   ]
 }

@@ -27,7 +27,7 @@ fn live_intrinsic_value(value:&serde_json::Value)->DslValue{
  }
 }
 fn live_question(id:String,value:DslValue)->FormQuestion{
- FormQuestion{id,label:"Literal configured value".into(),kind:"text".into(),description:None,required:None,placeholder:None,default:Some(value),min:None,max:None,step:None,unit:None,text:None,options:None,fields:None,schema:None,src:None,accept:None,example_id:None,params:None,condition:None}
+ FormQuestion{id,label:"Literal configured value".into(),kind:"text".into(),description:None,required:None,placeholder:None,default:Some(value),min:None,max:None,step:None,unit:None,text:None,options:None,fields:None,schema:None,src:None,accept:None,example_id:None,params:None,condition:None, rules: None, appearance: None, allow_other: None, rows: None, alt: None}
 }
 #[semio_framework_async_macros::async_test]
 async fn live_vcs_forms_dictionary_out_to_layout_fields_in_retains_complete_intrinsic_owner(){
@@ -38,7 +38,7 @@ async fn live_vcs_forms_dictionary_out_to_layout_fields_in_retains_complete_intr
  let entries:Vec<semio_framework_value_dictionary::QuestionDictionaryEntry>=contract["questionIds"].as_array().unwrap().iter().zip(values).map(|(id,value)|semio_framework_value_dictionary::QuestionDictionaryEntry{question_id:id.as_str().unwrap().into(),value}).collect();
  let expected=semio_framework_value_dictionary::QuestionDictionary{entries};
  expected.validate().expect("unique actual question identities");
- let steps=vec![FormStep{id:"live-step".into(),title:"Intrinsic defaults".into(),description:None,blocks:expected.entries.iter().map(|entry|live_question(entry.question_id.clone(),entry.value.clone())).collect()}];
+ let steps=vec![FormStep{id:"live-step".into(),title:"Intrinsic defaults".into(),description:None,blocks:expected.entries.iter().map(|entry|live_question(entry.question_id.clone(),entry.value.clone())).collect(), condition: None}];
  let snapshot=semio_s_artifact_forms_forms::forms_snapshot_with_state("forms.form".into(),"live-form".into(),"1".into(),Some("Full intrinsic defaults".into()),&steps);
  let mut envelope=store::os_store::document_materialize::create_document_envelope::<FormsSnapshot,FormMutation>("forms.form","live-form",snapshot,None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).into_owners();
  envelope.dialect=Some(<FormsPlayApp as semio_plugin::ArtifactEditor>::DIALECT.into());

@@ -1,0 +1,21 @@
+{
+  "schema": { "type": "integer", "minimum": 1, "maximum": 4096 },
+  "cases": [
+    { "value": 1, "admitted": true },
+    { "value": 3, "admitted": true },
+    { "value": 4096, "admitted": true },
+    { "value": 0, "admitted": false },
+    { "value": -1, "admitted": false },
+    { "value": -0.5, "admitted": false },
+    { "value": 0.5, "admitted": false },
+    { "value": 2.9, "admitted": false },
+    { "value": 4097, "admitted": false },
+    { "value": 1e300, "admitted": false }
+  ],
+  "nonFinite": ["NaN", "inf", "-inf"],
+  "refusal": {
+    "code": "pattern.count",
+    "en": "A pattern count must be a whole number from 1 to 4096",
+    "de": "Eine Musteranzahl muss eine ganze Zahl von 1 bis 4096 sein"
+  }
+}

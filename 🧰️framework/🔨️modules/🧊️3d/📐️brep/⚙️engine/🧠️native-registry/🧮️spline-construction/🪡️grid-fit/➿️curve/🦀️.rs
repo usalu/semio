@@ -1,7 +1,11 @@
 //! ➿️ Original centripetal interpolation and least-squares approximation of ordered data.
 
 use super::*;
-use semio_framework_3d_brep_curve::curve_ops::fitting_knot;
+use semio_framework_3d_brep_curve::curve_ops::{fitting_knot, COINCIDENT_POINTS};
+
+fn too_few_points() -> ValueError {
+    ValueError::literal(ValueRefusalKind::InvalidValue, "curve.spline-points: A spline needs at least 2 different points / Ein Spline braucht mindestens 2 verschiedene Punkte")
+}
 
 #[derive(Clone, Copy)]
 enum CurveTurn {
@@ -26,6 +30,9 @@ enum CurveTurn {
 #[derive(Clone, Copy)]
 struct CurveFit {
     count: usize,
+    kept: usize,
+    given: usize,
+    requested: usize,
     approximation_controls: Option<usize>,
     samples: Line,
     parameters: [f64; MAXIMUM_EXTENT],
@@ -41,7 +48,8 @@ struct CurveFit {
 
 semio_framework_value::artifact_retire_leaf!(CurveFit);
 
-/// 📌️ Holds an original curve fit, its exact knots, and its unit-weight control owner.
+/// 📌️ Holds an original curve fit, its exact knots, and its unit-weight control owner. An interpolation counts repeated
+/// neighbouring samples once and lowers a degree they cannot carry; the fitted curve's knots state the degree used.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct CurveSplineBuild {
     label: PersistentLabel,
@@ -55,6 +63,11 @@ impl CurveSplineBuild {
     /// 🏷️ Returns the owning publication's reserved label.
     pub fn label(&self) -> PersistentLabel { self.label }
 
+    /// 🔧️ Repeated samples used once and the lowered degree of a finished fit, each zero where nothing was adjusted.
+    pub fn adjusted(&self) -> [usize; 2] {
+        [self.fit.given - self.fit.count, if self.knots.degree < self.fit.requested { self.knots.degree } else { 0 }]
+    }
+
     pub fn interpolation(count: usize, degree: usize, label: PersistentLabel) -> Result<Self, ValueError> {
         Self::new(count, degree, None, label)
     }
@@ -65,21 +78,26 @@ impl CurveSplineBuild {
 
     fn new(count: usize, degree: usize, approximation_controls: Option<usize>, label: PersistentLabel) -> Result<Self, ValueError> {
         if count < 2 {
-            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve fitting needs at least two points"));
+            return Err(too_few_points());
         }
         if count > MAXIMUM_EXTENT {
             return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original curve fitting currently accepts up to eight samples"));
         }
-        let approximation_controls = approximation_controls.map(|controls| controls.clamp(2, count));
+        if degree == 0 {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.spline-degree: The spline degree must be a whole number of at least 1 / Der Splinegrad muss eine ganze Zahl von mindestens 1 sein"));
+        }
+        if approximation_controls.is_some_and(|controls| controls <= degree || controls > count) {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.spline-controls: The control point count must exceed the degree and must not exceed the number of points / Die Anzahl der Kontrollpunkte muss größer als der Grad sein und darf die Anzahl der Punkte nicht übersteigen"));
+        }
         let controls = approximation_controls.unwrap_or(count);
         let fit = CurveFit {
-            count, approximation_controls, samples: [ZERO; MAXIMUM_EXTENT], parameters: [0.; MAXIMUM_EXTENT], total: 0.,
+            count, kept: 0, given: count, requested: degree, approximation_controls, samples: [ZERO; MAXIMUM_EXTENT], parameters: [0.; MAXIMUM_EXTENT], total: 0.,
             matrix: [[0.; MAXIMUM_EXTENT]; MAXIMUM_EXTENT], permutation: std::array::from_fn(|index| index),
             right: [[0.; 3]; MAXIMUM_EXTENT], normal_rhs: [ZERO; MAXIMUM_EXTENT],
             basis: [0.; MAXIMUM_EXTENT], residual: [0.; 3], turn: CurveTurn::Read(0),
         };
         Ok(Self {
-            label, fit, knots: KnotVector { knots: Vec::new(), degree: degree.clamp(1, controls - 1) },
+            label, fit, knots: KnotVector { knots: Vec::new(), degree },
             controls: Vec::new(), weights: Vec::new(),
         })
     }
@@ -177,8 +195,20 @@ impl CurveSplineBuild {
         self.fit.turn = match self.fit.turn {
             CurveTurn::Read(index) => {
                 let value = sample.filter(|p| p.iter().all(|value| value.is_finite())).ok_or_else(invalid)?;
-                self.fit.samples[index] = Pnt3::from_array(value);
-                if index + 1 < n { CurveTurn::Read(index + 1) } else { CurveTurn::Chord(1) }
+                let point = Pnt3::from_array(value);
+                let kept = self.fit.kept;
+                if self.fit.approximation_controls.is_some() || kept == 0 || point.distance(self.fit.samples[kept - 1]) > COINCIDENT_POINTS {
+                    self.fit.samples[kept] = point;
+                    self.fit.kept += 1;
+                }
+                if index + 1 < n {
+                    CurveTurn::Read(index + 1)
+                } else {
+                    if self.fit.kept < 2 { return Err(too_few_points()); }
+                    self.fit.count = self.fit.kept;
+                    self.knots.degree = self.knots.degree.min(self.fit.kept - 1);
+                    CurveTurn::Chord(1)
+                }
             }
             CurveTurn::Chord(index) => {
                 let step = self.fit.samples[index].distance(self.fit.samples[index - 1]).sqrt();

@@ -16,8 +16,8 @@ use crate::editor::grid3d::modes::edit::windows::{grid, preview};
 use crate::editor::grid3d::window::{addressed_config, config_from_snapshot, config_from_view, Grid3dWindowConfigMutation, Grid3dWindowConfig, Grid3dWindowConfigSetActiveTile, Grid3dWindowConfigSetCamera, Grid3dWindowConfigSetCollapseCells, Grid3dWindowConfigSetLayers};
 use crate::standards::v1::subsets::any::schema::mutations::replace_content::{replace_content, Grid3dContent};
 use crate::mutations::{change_cell_sizes, change_periodicity, change_rule, change_seed, change_solver, change_tile_label, change_tile_media, change_tile_weight, rename_tile, create_rule, create_tile, delete_rule, delete_tile, resize_grid};
-use crate::schema::scene_internals::volume::cell_index;
-use crate::schema::snapshot::{tile_index, Grid3dAxis, Grid3dColor, Grid3dDirection, Grid3dHeuristic, Grid3dMesh, Grid3dRestart, Grid3dRestartKind, Grid3dRule, Grid3dSolver, Grid3dTile, Grid3dTileMedia};
+use crate::schema::scene_internals::volume::{cell_index, CellState};
+use crate::schema::snapshot::{cell_key, tile_index, Grid3dAxis, Grid3dColor, Grid3dDirection, Grid3dHeuristic, Grid3dMesh, Grid3dRestart, Grid3dRestartKind, Grid3dRule, Grid3dSolver, Grid3dTile, Grid3dTileMedia};
 use crate::{Grid3dMutation, Grid3dSnapshot, WFC_GRID3D_DIALECT, WFC_GRID3D_DOCUMENT_SCHEMA};
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactView;
@@ -42,6 +42,9 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use semio_framework_2d_compute::EngineHandles;
 
 use crate::editor::grid3d::transient::{Grid3dTransient,Grid3dTransientMutation,SetSolve};
+
+#[path = "🎮️commands/📤️media/🦀️.rs"]
+pub mod media;
 
 //#region 🔖️Command
 /// ✏️ The editor's typed command channel — one variant per document verb, plus the ones the surface owns:
@@ -125,6 +128,15 @@ pub enum Grid3dEditorCommand {
     Solve,
     #[dsl(key="commit-fill")]
     CommitFill { payload_json:String },
+    /// 📤️ Downloads the shown solve or the problem itself in one of the exchange formats.
+    #[dsl(key = "exportMedia")]
+    ExportMedia { format: String },
+    /// 📂️ Asks the shell for a problem file.
+    #[dsl(key = "loadMediaRequest")]
+    LoadMediaRequest {},
+    /// 📥️ Replaces the document with the opened file's problem.
+    #[dsl(key = "importMediaFile")]
+    ImportMediaFile { name: String, payload: String },
     /// 🖱️ The host's own instance-pick verb, dispatched when the scene declares no `domainId` — the
     /// lane a WRITING utility runs on. It is `pick-cell`'s twin rather than an alias, because
     /// `dispatch_typed_command_inner` rejects a command whose `command_id` is not the action it was
@@ -201,6 +213,20 @@ fn coded_fault(code: &'static str, message: String) -> Fault {
 /// 🚷️ The refusal of a pin that restrictions rule out, naming how many cells do.
 fn excluded_fault(cells: usize) -> Fault {
     coded_fault("wfc.grid3d.pin.excluded", format!("{cells} cells do not allow this tile.")).with_param("cells", &cells.to_string())
+}
+
+/// 🙈️ Refuses to pin or restrict when any target is masked.
+fn unmasked_only(document: &Grid3dSnapshot, cells: &[Cell]) -> Result<(), Fault> {
+    let masked = cells.iter().filter(|&&(x, y, z)| crate::schema::snapshot::masked_index(document, x, y, z).is_some()).count();
+    if masked > 0 {
+        return Err(coded_fault("wfc.grid3d.cell.masked", format!("{masked} cells are masked.")).with_param("cells", &masked.to_string()));
+    }
+    Ok(())
+}
+
+/// 🔒️ The refusal of an edit that would drop the pin or restriction of some cells.
+fn held_fault(code: &'static str, cells: usize) -> Fault {
+    coded_fault(code, format!("{cells} cells hold a pin or restriction this edit would drop.")).with_param("cells", &cells.to_string())
 }
 
 /// 🎛️ The solver settings one `change-solver` form states: tokens are parsed, parameters the chosen restart kind does not take are dropped, and a missing base or factor falls back to `1` and `2.0`. Admissibility (`maxAttempts >= 1`, …) stays the mutation's own refusal.
@@ -365,6 +391,9 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
             example_id: text("exampleId").or_else(|| text("id")).or_else(|| text("value")).unwrap_or_else(|| crate::examples::blocks::ID.to_string()),
         }),
         "solve" => Ok(Grid3dEditorCommand::Solve),
+        "exportMedia" => Ok(Grid3dEditorCommand::ExportMedia { format: text("format").ok_or_else(|| missing("format"))? }),
+        "loadMediaRequest" => Ok(Grid3dEditorCommand::LoadMediaRequest {}),
+        "importMediaFile" => Ok(Grid3dEditorCommand::ImportMediaFile { name: text("name").unwrap_or_default(), payload: text("payload").unwrap_or_default() }),
         "commit-fill" => Ok(Grid3dEditorCommand::CommitFill {payload_json:text("payloadJson").ok_or_else(||missing("payloadJson"))?}),
         _ => Err(coded_fault("app.command.unsupported", format!("grid3d has no action \"{action}\"."))),
     }
@@ -496,12 +525,14 @@ pub fn grid3d_command_emit(
             }
             known_tiles(document, [&tile])?;
             let targets = target_cells(document, &window_config, cells, selected)?;
+            unmasked_only(document, &targets)?;
             return transaction("pin-cells", doc, cell_selection::pin_batch(document, &targets, &tile).map_err(excluded_fault)?);
         }
         Grid3dEditorCommand::RestrictCells { cells, tile_ids } => {
             known_tiles(document, tile_ids)?;
             let targets = target_cells(document, &window_config, cells, selected)?;
-            return transaction("restrict-cells", doc, cell_selection::restrict_batch(document, &targets, tile_ids));
+            unmasked_only(document, &targets)?;
+            return transaction("restrict-cells", doc, cell_selection::restrict_batch(document, &targets, tile_ids).map_err(|cells| held_fault("wfc.grid3d.restrict.pinned", cells))?);
         }
         Grid3dEditorCommand::ReleaseCells { cells } => {
             let targets = target_cells(document, &window_config, cells, selected)?;
@@ -509,7 +540,7 @@ pub fn grid3d_command_emit(
         }
         Grid3dEditorCommand::MaskCells { cells } => {
             let targets = target_cells(document, &window_config, cells, selected)?;
-            return transaction("mask-cells", doc, cell_selection::mask_batch(document, &targets));
+            return transaction("mask-cells", doc, cell_selection::mask_batch(document, &targets).map_err(|cells| held_fault("wfc.grid3d.mask.held", cells))?);
         }
         Grid3dEditorCommand::UnmaskCells { cells } => {
             let targets = target_cells(document, &window_config, cells, selected)?;
@@ -540,9 +571,10 @@ pub fn grid3d_command_emit(
                     if window_config.active_tile_id.is_empty() {
                         return Err(coded_fault("wfc.grid3d.tile.none-armed", "Arm a tile before pinning cells.".to_string()));
                     }
+                    unmasked_only(document, &[cell])?;
                     cell_selection::pin_batch(document, &[cell], &window_config.active_tile_id).map_err(excluded_fault)?
                 }
-                grid::UTILITY_MASK => cell_selection::mask_batch(document, &[cell]),
+                grid::UTILITY_MASK => cell_selection::mask_batch(document, &[cell]).map_err(|cells| held_fault("wfc.grid3d.mask.held", cells))?,
                 _ => return Ok(Emit::default()),
             };
             return transaction(grid3d_active_utility(view_state), doc, leaves);
@@ -590,6 +622,9 @@ pub fn grid3d_command_emit(
             let window = view_state.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref()));
             return Ok(Emit::effect(fill_tool::start_effect(fill_tool::TOOL_ID, window)));
         }
+        Grid3dEditorCommand::ExportMedia { format } => return media::export(document, &shown_tiles(document, shown), format),
+        Grid3dEditorCommand::LoadMediaRequest {} => return Ok(media::request()),
+        Grid3dEditorCommand::ImportMediaFile { name, payload } => return media::import(document, name, payload),
         Grid3dEditorCommand::SetActiveExample { example_id } => {
             let Some(next_document) = example_snapshot(example_id) else {
                 return Err(coded_fault("wfc.grid3d.example.unknown", format!("No bundled example named \"{example_id}\" exists.")));
@@ -603,6 +638,18 @@ pub fn grid3d_command_emit(
     Ok(Emit::mutations(vec![mutation]))
 }
 //#endregion 🔖️Reducer
+
+/// 🪟️ The tile each decided or pinned cell of the shown collapse holds, by cell key.
+pub fn shown_tiles(document: &Grid3dSnapshot, shown: Option<&fill_tool::Grid3dFillPayload>) -> std::collections::BTreeMap<String, String> {
+    let (states, _) = preview::shown_states(document, shown);
+    let cells = (0..document.depth).flat_map(|z| (0..document.height).flat_map(move |y| (0..document.width).map(move |x| (x, y, z))));
+    cells
+        .filter_map(|(x, y, z)| match states.get(cell_index(document, x, y, z)) {
+            Some(CellState::Decided(tile) | CellState::Pinned(tile)) => document.tiles.get(*tile).map(|tile| (cell_key(x, y, z), tile.id.clone())),
+            _ => None,
+        })
+        .collect()
+}
 
 //#region 🧵️Retained
 /// 🧵️ Every verb a pane may dispatch. `Migrated` is the only live classification, so EVERY dispatch
@@ -675,6 +722,9 @@ pub const GRID3D_RETAINED_TOOL_IDS: &[&str] = &[
     grid::ACTION_SET_HOVER,
     grid::ACTION_WORLD_PICK,
     grid::ACTION_SET_ACTIVE_EXAMPLE,
+    "exportMedia",
+    "loadMediaRequest",
+    "importMediaFile",
     "solve",
     "commit-fill",
 ];
@@ -763,6 +813,9 @@ pub const GRID3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     artifact_route("pin-candidate-8"),
     artifact_route("pin-candidate-9"),
     artifact_route(grid::ACTION_SET_ACTIVE_EXAMPLE),
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "exportMedia", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "loadMediaRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    artifact_route("importMediaFile"),
     semio_plugin::ArtifactToolPublicationContract { tool_id: "solve", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
@@ -809,7 +862,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         }
         let selected = input.interaction.selection.get(grid::INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
         let shown = match (input.command, input.context) {
-            (Grid3dEditorCommand::KeepPreview { .. }, Some(context)) => preview::shown_payload(context.transient.get(), context.original_tool_run(), Some(&input.operation.canonical_base_revision)),
+            (Grid3dEditorCommand::KeepPreview { .. } | Grid3dEditorCommand::ExportMedia { .. }, Some(context)) => preview::shown_payload(context.transient.get(), context.original_tool_run(), Some(&input.operation.canonical_base_revision)),
             _ => None,
         };
         if let (Grid3dEditorCommand::KeepPreview { .. }, None, Some(context)) = (input.command, shown.as_ref(), input.context) {
@@ -886,12 +939,19 @@ impl ArtifactEditor for Grid3dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 21]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 30]> = std::sync::LazyLock::new(|| {
             [
+            ("wfc.grid3d.media.format", LocalizedLabel::native("This file format is not supported here.", "Dieses Dateiformat wird hier nicht unterstützt.")),
+            ("wfc.grid3d.media.nothing-placed", LocalizedLabel::native("Nothing is placed yet: solve or pin first.", "Noch ist nichts platziert: zuerst lösen oder anheften.")),
+            ("wfc.grid3d.media.unreadable", LocalizedLabel::native("The file could not be read as a problem of this document.", "Die Datei konnte nicht als Problem dieses Dokuments gelesen werden.")),
+            ("wfc.grid3d.media.too-large", LocalizedLabel::native("The export is too large for one download; choose glb, stl or ply.", "Der Export ist für einen Download zu groß; glb, stl oder ply wählen.")),
             ("wfc.grid3d.selection.empty", LocalizedLabel::native("Select at least one visible cell first.", "Zuerst mindestens eine sichtbare Zelle auswählen.")),
             ("wfc.grid3d.selection.too-large", LocalizedLabel::native("Too many cells at once; narrow the selection or show one layer.", "Zu viele Zellen auf einmal; die Auswahl verkleinern oder eine Ebene anzeigen.")),
             ("wfc.grid3d.tile.unknown", LocalizedLabel::native("This tile does not exist.", "Diese Kachel existiert nicht.")),
             ("wfc.grid3d.pin.excluded", LocalizedLabel::native("Cells that do not allow this tile: {cells}. Change or lift the restriction first.", "Zellen, die diese Kachel nicht erlauben: {cells}. Zuerst die Einschränkung ändern oder aufheben.")),
+            ("wfc.grid3d.cell.masked", LocalizedLabel::native("Masked cells cannot be pinned or restricted: {cells}. Unmask them or leave them out.", "Ausgeblendete Zellen können weder angeheftet noch eingeschränkt werden: {cells}. Zuerst einblenden oder abwählen.")),
+            ("wfc.grid3d.restrict.pinned", LocalizedLabel::native("Cells pinned to a tile these exclude: {cells}. Unpin them first.", "Zellen, die an eine hier ausgeschlossene Kachel angeheftet sind: {cells}. Zuerst die Anheftung lösen.")),
+            ("wfc.grid3d.mask.held", LocalizedLabel::native("Pinned or restricted cells cannot be masked: {cells}. Release them first.", "Angeheftete oder eingeschränkte Zellen können nicht ausgeblendet werden: {cells}. Zuerst freigeben.")),
             ("wfc.grid3d.cell.unknown", LocalizedLabel::native("This cell does not lie in the grid.", "Diese Zelle liegt nicht im Raster.")),
             ("wfc.grid3d.keep.nothing-shown", LocalizedLabel::native("Collapse some cells before keeping the result.", "Vor dem Übernehmen zuerst Zellen kollabieren.")),
             ("wfc.grid3d.fill.invalid", LocalizedLabel::native("The fill result is invalid.", "Das Füllergebnis ist ungültig.")),
@@ -909,6 +969,8 @@ impl ArtifactEditor for Grid3dEditor {
             ("wfc.grid3d.solver.invalid-argument", LocalizedLabel::native("A solver setting is not a valid value; budgets, bases and attempts need whole numbers of at least zero.", "Eine Löser-Einstellung hat keinen gültigen Wert; Budgets, Basen und Versuche brauchen ganze Zahlen ab null.")),
             ("wfc.grid3d.solver.unknown-heuristic", LocalizedLabel::native("This cell choice is not known; use weighted entropy, fewest options first or scanline.", "Diese Zellwahl ist unbekannt; erlaubt sind gewichtete Entropie, wenigste Optionen zuerst und zeilenweise.")),
             ("wfc.grid3d.solver.unknown-restart", LocalizedLabel::native("This restart schedule is not known; use never, fixed, geometric or Luby.", "Dieser Neustartplan ist unbekannt; erlaubt sind nie, fest, geometrisch und Luby.")),
+            ("wfc.grid3d.retained.route", LocalizedLabel::native("This action cannot run this way; start it again from the grid.", "Diese Aktion kann so nicht ausgeführt werden; erneut vom Raster aus starten.")),
+            ("app.command.unsupported", LocalizedLabel::native("This action is not known here.", "Diese Aktion ist hier nicht bekannt.")),
             ]
         });
         &*NOTICES
@@ -1005,6 +1067,9 @@ impl ArtifactEditor for Grid3dEditor {
     fn command_id(command: &Self::Command) -> &'static str {
         match command {
             Grid3dEditorCommand::CommitFill {..}=>"commit-fill",
+            Grid3dEditorCommand::ExportMedia { .. } => "exportMedia",
+            Grid3dEditorCommand::LoadMediaRequest {} => "loadMediaRequest",
+            Grid3dEditorCommand::ImportMediaFile { .. } => "importMediaFile",
             Grid3dEditorCommand::ChangeSeed { .. } => "change-seed",
             Grid3dEditorCommand::ResizeGrid { .. } => "resize-grid",
             Grid3dEditorCommand::ChangeCellSizes { .. } => "change-cell-sizes",
@@ -1075,13 +1140,13 @@ impl ArtifactEditor for Grid3dEditor {
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::app::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent / ursprüngliche Anfrage des gehaltenen Erzeugers fehlt"))?;
         if !GRID3D_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         let tool_id = <Self as ArtifactEditor>::command_id(&original.command);
         if tool_id != original.tool_id {
-            return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC grid 3D command does not match its exact registered tool").into());
+            return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC grid 3D command does not match its exact registered tool / Befehl des WFC-3D-Rasters passt nicht zu seinem registrierten Werkzeug").into());
         }
         if grid3d_retained_extent(&original.command).is_none() {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "wfc.grid3d.retained.extent").into());
@@ -1098,7 +1163,7 @@ impl ArtifactEditor for Grid3dEditor {
         factory_type: Grid3dRetainedCommandJobFactory,
         contract: semio_framework::ToolExecutionContract::bounded_first_step(GRID3D_RETAINED_RAW_BYTES, 4_096, 1, GRID3D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
-            "select-right", "select-left", "select-up", "select-down", "select-back", "select-front", "extend-right", "extend-left", "extend-up", "extend-down", "extend-back", "extend-front", "select-all-cells", "pin-candidate-1", "pin-candidate-2", "pin-candidate-3", "pin-candidate-4", "pin-candidate-5", "pin-candidate-6", "pin-candidate-7", "pin-candidate-8", "pin-candidate-9", "change-seed", "resize-grid", "change-cell-sizes", "change-periodicity", "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-color", "change-tile-label", "rename-tile", "change-tile-shape", "change-rule", "create-rule", "delete-rule", "pin-cells", "restrict-cells", "release-cells", "mask-cells", "unmask-cells", "keep-preview", "pick-cell", "collapse-selected", "set-active-tile", "set-camera", "set-layer", "next-layer", "previous-layer", "toggle-layer-ghost", "select-layer", "select-column", "select-neighbours", "worldSelect", "setHover", "worldPick", "setActiveExample", "solve", "commit-fill"
+            "select-right", "select-left", "select-up", "select-down", "select-back", "select-front", "extend-right", "extend-left", "extend-up", "extend-down", "extend-back", "extend-front", "select-all-cells", "pin-candidate-1", "pin-candidate-2", "pin-candidate-3", "pin-candidate-4", "pin-candidate-5", "pin-candidate-6", "pin-candidate-7", "pin-candidate-8", "pin-candidate-9", "change-seed", "resize-grid", "change-cell-sizes", "change-periodicity", "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-color", "change-tile-label", "rename-tile", "change-tile-shape", "change-rule", "create-rule", "delete-rule", "pin-cells", "restrict-cells", "release-cells", "mask-cells", "unmask-cells", "keep-preview", "pick-cell", "collapse-selected", "set-active-tile", "set-camera", "set-layer", "next-layer", "previous-layer", "toggle-layer-ghost", "select-layer", "select-column", "select-neighbours", "worldSelect", "setHover", "worldPick", "setActiveExample", "exportMedia", "loadMediaRequest", "importMediaFile", "solve", "commit-fill"
         ]
     }
 
@@ -1157,6 +1222,10 @@ fn commit_fill_action() -> semio_plugin::ActionDefinition {
     let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("commit-fill", semio_ui_locale::LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), semio_plugin::ActionKind::Mutation).describe(semio_ui_locale::LocalizedLabel::native("A fill run delivers its result through this verb itself; do not call it. Run Fill, then keep the shown result with keep-preview. The document is not changed.", "Ein Füll-Lauf liefert sein Ergebnis selbst über dieses Verb; nicht aufrufen. Füllen ausführen und das angezeigte Ergebnis mit keep-preview übernehmen. Das Dokument ändert sich nicht.")) };
     action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
     action
+}
+
+fn grid3d_media_command(id: &'static str, en: &'static str, de: &'static str, kind: semio_plugin::ActionKind) -> semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition::bounded_catalog(id, semio_ui_locale::LocalizedLabel::native(en, de), "document", kind)
 }
 
 pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
@@ -1239,6 +1308,17 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("pick-cell", semio_ui_locale::LocalizedLabel::native("Applies the grid window's armed utility to one cell given as x:y:z: Pin fixes the armed tile there, Mask carves the cell out, Select changes nothing.", "Wendet das gewählte Hilfsmittel des Rasterfensters auf eine als x:y:z angegebene Zelle an: Anheften setzt die gewählte Kachel, Ausblenden nimmt die Zelle heraus, Auswählen ändert nichts."))
         .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, cell sizes, tiles, rules, pins, masks, seed and solver settings) with one of the plugin's bundled 3D grid examples, by example id.", "Ersetzt das gesamte Dokument (Raster, Zellgrößen, Kacheln, Regeln, Anheftungen, Ausblendungen, Startwert und Löser-Einstellungen) durch eines der mitgelieferten 3D-Raster-Beispiele, anhand der Beispiel-Id."))
         .action_describe("solve", semio_ui_locale::LocalizedLabel::native("Starts the fill tool run that fills the 3D grid from its tiles, rules, pins and masks; the result is a preview in the grid window and does not change the document.", "Startet den Füll-Werkzeuglauf, der das 3D-Raster aus Kacheln, Regeln, Anheftungen und Ausblendungen füllt; das Ergebnis ist eine Vorschau im Rasterfenster und ändert das Dokument nicht."))
+        .command(grid3d_media_command("exportMedia", "Export…", "Exportieren …", semio_plugin::ActionKind::View))
+        .command_args("exportMedia", vec![semio_plugin::ActionArgDef::select("format", semio_ui_locale::LocalizedLabel::native("Format", "Format"), ["glb", "gltf", "obj", "stl", "ply", "png", "json", "txt"].into_iter().map(|format| semio_plugin::ActionArgOption::new(format, semio_ui_locale::LocalizedLabel::native(format, format))).collect())])
+        .command(grid3d_media_command("loadMediaRequest", "Import…", "Importieren …", semio_plugin::ActionKind::View))
+        .command(semio_plugin::CommandDefinition { in_palette: false, ..grid3d_media_command("importMediaFile", "Import File", "Datei importieren", semio_plugin::ActionKind::Mutation) })
+        .action_destructive("importMediaFile")
+        .action_interactive_job("exportMedia", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("loadMediaRequest", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("importMediaFile", semio_framework::InteractiveJobClassification::Migrated)
+        .action_describe("exportMedia", semio_ui_locale::LocalizedLabel::native("Downloads the grid as the preview shows it (glb, gltf, obj, stl, ply, png; one mesh per placed tile, unsolved places left out with a notice) or the whole problem (json, txt); the document does not change.", "Lädt das Raster so herunter, wie die Vorschau es zeigt (glb, gltf, obj, stl, ply, png; ein Netz je platzierter Kachel, ungelöste Stellen mit Hinweis ausgelassen), oder das ganze Problem (json, txt); das Dokument ändert sich nicht."))
+        .action_describe("loadMediaRequest", semio_ui_locale::LocalizedLabel::native("Opens a file picker for a json or txt problem file, which then replaces this document.", "Öffnet die Dateiauswahl für eine JSON- oder txt-Problemdatei, die dann dieses Dokument ersetzt."))
+        .action_describe("importMediaFile", semio_ui_locale::LocalizedLabel::native("Takes the opened problem file and replaces the whole document with it as one undoable step; mesh and picture files are not read, because they carry no slots or rules.", "Übernimmt die geöffnete Problemdatei und ersetzt damit das ganze Dokument in einem rückgängig machbaren Schritt; Netz- und Bilddateien werden nicht gelesen, weil sie weder Plätze noch Regeln enthalten."))
         .action_audience("worldSelect", semio_plugin::CapabilityAudience::Input)
         .action_audience("set-camera", semio_plugin::CapabilityAudience::Chrome)
         .build_definition()
@@ -1287,8 +1367,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: WFC_GRID3D_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.txt".into()],
+        export_stdio_kinds: crate::schema::snapshot::WFC_GRID3D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::schema::snapshot::WFC_GRID3D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

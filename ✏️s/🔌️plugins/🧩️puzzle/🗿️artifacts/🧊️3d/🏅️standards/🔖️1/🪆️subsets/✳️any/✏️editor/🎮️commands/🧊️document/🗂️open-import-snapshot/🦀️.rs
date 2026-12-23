@@ -2,15 +2,25 @@
 
 use semio_s_artifact_puzzle_3d_editor_session::Puzzle3dActionCtx;
 use semio_plugin::kernel::Effect;
+use semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES;
 
-/// 🗂 Opens a file picker that re-dispatches `importSnapshot` with the picked bytes.
-pub fn open_import_snapshot(ctx: &mut Puzzle3dActionCtx<'_>) {
-    ctx.effects.push(Effect::RequestFileOpen {
-        max_file_bytes: None,
+/// 📁️ What the picker and a drop take: the document as JSON or zip, or a glTF file as a new object.
+pub const PUZZLE3D_IMPORT_EXTENSIONS: [&str; 4] = [".json", ".zip", ".glb", ".gltf"];
+
+/// 🗂 The file picker that re-dispatches `importSnapshot` with the picked bytes as a data URL.
+pub fn puzzle3d_import_open_effect() -> Effect {
+    Effect::RequestFileOpen {
+        max_file_bytes: Some(PUZZLE_IMPORT_TOTAL_BYTES as u32),
         req: semio_plugin::RequestId(121),
-        accept: "application/json,.json".into(),
-        read_as: Some("text".into()),
+        accept: format!("application/json,{}", PUZZLE3D_IMPORT_EXTENSIONS.join(",")),
+        read_as: Some("dataUrl".into()),
         import_action: "importSnapshot".into(),
         multiple: false,
-    args: None, });
+        args: None,
+    }
+}
+
+/// 🗂 Opens the file picker.
+pub fn open_import_snapshot(ctx: &mut Puzzle3dActionCtx<'_>) {
+    ctx.effects.push(puzzle3d_import_open_effect());
 }

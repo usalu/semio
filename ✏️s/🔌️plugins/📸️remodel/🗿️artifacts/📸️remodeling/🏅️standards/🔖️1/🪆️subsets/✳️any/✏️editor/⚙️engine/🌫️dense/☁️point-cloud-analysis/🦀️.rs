@@ -190,6 +190,7 @@ pub fn statistical_outlier_removal(cloud: &PointCloud, k: usize, std_ratio: f64)
 }
 
 /// 🚮️ Removes points with fewer than `min_neighbors` other points within `radius`.
+#[inline]
 pub fn radius_outlier_removal(cloud: &PointCloud, radius: f64, min_neighbors: usize) -> PointCloud {
     let n = cloud.positions.len();
     if n == 0 {
@@ -314,6 +315,7 @@ pub fn classify_building_vegetation(cloud: &PointCloud, labels: &mut [PointClass
 /// 🏔️🏢️🌳️ Full point classification pipeline: [`classify_ground_pmf`] first, then
 /// [`classify_building_vegetation`] splits the remaining [`PointClass::Unclassified`] points into
 /// [`PointClass::Building`] vs [`PointClass::Vegetation`] via local planarity/roughness.
+#[inline]
 pub fn classify_points(cloud: &PointCloud, cell: f64, max_slope: f64, max_iterations: u32, k: usize, planarity_threshold: f64) -> Vec<PointClass> {
     let mut labels = classify_ground_pmf(cloud, cell, max_slope, max_iterations);
     classify_building_vegetation(cloud, &mut labels, k, planarity_threshold);
@@ -414,6 +416,7 @@ pub fn region_grow_planes(cloud: &PointCloud, angle_tol_deg: f64, min_segment_si
 /// 📏️ Per-point nearest-neighbor Euclidean distance from every point of `a` to the closest point of
 /// `b`, via a [`KdTree<3>`] built over `b`; `f64::INFINITY` for every point of `a` when `b` is
 /// empty.
+#[inline]
 pub fn cloud_to_cloud_distance(a: &PointCloud, b: &PointCloud) -> Vec<f64> {
     if b.is_empty() {
         return vec![f64::INFINITY; a.len()];

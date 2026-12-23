@@ -3,6 +3,7 @@
 
 pub use semio_framework_manifest_app_surface::*;
 
+#[path = "."]
 mod w_app_label_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -61,17 +62,19 @@ mod w_app_label_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🔬️app-label/🦀️.rs"]
+    #[path = "../../../🧪️tests/🔬️app-label/🦀️.rs"]
     mod app_label_tests;
 }
+#[path = "."]
 mod w_shell_hooks_tests {
     pub use semio_framework_manifest_app_surface::shell_hooks::*;
     use semio_ui_contract::{AccessibilityProjectionNode, BuiltNode, Buildable, HasBase, HasChildren, Label, UiText};
     use std::sync::Arc;
     use grip_walk::*;
-    #[path = "../../../📱️shell-hooks/🧪️tests/🦀️.rs"]
+    #[path = "../../📱️shell-hooks/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_dialog_choices_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -130,9 +133,10 @@ mod w_dialog_choices_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🧪️dialog-choices/🦀️.rs"]
+    #[path = "../../../🧪️tests/🧪️dialog-choices/🦀️.rs"]
     mod dialog_choices_tests;
 }
+#[path = "."]
 mod w_reserved_contribution_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -191,9 +195,10 @@ mod w_reserved_contribution_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🧩️reserved-contributions/🦀️.rs"]
+    #[path = "../../../🧪️tests/🧩️reserved-contributions/🦀️.rs"]
     mod reserved_contribution_tests;
 }
+#[path = "."]
 mod w_app_scopes_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -252,9 +257,10 @@ mod w_app_scopes_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🔬️app-scopes/🦀️.rs"]
+    #[path = "../../../🧪️tests/🔬️app-scopes/🦀️.rs"]
     mod app_scopes_tests;
 }
+#[path = "."]
 mod w_command_resolution_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -313,9 +319,10 @@ mod w_command_resolution_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🔬️command-resolution/🦀️.rs"]
+    #[path = "../../../🧪️tests/🔬️command-resolution/🦀️.rs"]
     mod command_resolution_tests;
 }
+#[path = "."]
 mod w_example_picker_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -374,15 +381,17 @@ mod w_example_picker_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🔬️example-picker/🦀️.rs"]
+    #[path = "../../../🧪️tests/🔬️example-picker/🦀️.rs"]
     mod example_picker_tests;
 }
+#[path = "."]
 mod w_shell_hooks_grip_walk_tests {
     pub use semio_framework_manifest_app_surface::shell_hooks::grip_walk::*;
     use std::sync::{Mutex, PoisonError};
-    #[path = "../../../📱️shell-hooks/🎯️grip-walk/🧪️tests/🦀️.rs"]
+    #[path = "../../📱️shell-hooks/🎯️grip-walk/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_window_selection_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -441,9 +450,10 @@ mod w_window_selection_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🔬️window-selection/🦀️.rs"]
+    #[path = "../../../🧪️tests/🔬️window-selection/🦀️.rs"]
     mod window_selection_tests;
 }
+#[path = "."]
 mod w_app_labels_overlay_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -502,9 +512,10 @@ mod w_app_labels_overlay_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🏷️app-labels-overlay/🦀️.rs"]
+    #[path = "../../../🧪️tests/🏷️app-labels-overlay/🦀️.rs"]
     mod app_labels_overlay_tests;
 }
+#[path = "."]
 mod w_pane_eligibility_tests {
     use semio_framework_artifact_reference::ArtifactDialect;
     use semio_ui_locale::Locale;
@@ -563,6 +574,6 @@ mod w_pane_eligibility_tests {
     use semio_framework_manifest_actions::{ActionSemantics, ApprovalMode, InteractiveJobClassification, InteractiveJobClassificationError, OsDefinition, PreviewMode, REVERT_TO_COMMAND_ACTION_ID, SWITCH_ALTERNATIVE_ACTION_ID, SWITCH_ALTERNATIVE_ARG_ALTERNATIVE_ID, UndoMode, history_action_definitions, set_active_utility_action_definition, validate_interactive_job_classification};
     use semio_framework_manifest_address::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress, Platform, PlatformKeybinding, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID, child_element_id, element_id_segment, is_element_id, panel_tab_element_id, panel_tab_first_draggable_element_id, window_element_id};
     use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
-    #[path = "../../../../🧪️tests/🔬️pane-eligibility/🦀️.rs"]
+    #[path = "../../../🧪️tests/🔬️pane-eligibility/🦀️.rs"]
     mod pane_eligibility_tests;
 }

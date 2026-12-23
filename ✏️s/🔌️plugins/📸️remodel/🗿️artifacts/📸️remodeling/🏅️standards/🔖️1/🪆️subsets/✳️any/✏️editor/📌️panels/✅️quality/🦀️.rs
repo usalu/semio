@@ -1,9 +1,11 @@
 //! ✅️ Remodeling play app panel — the Quality tab: the whole-run QC report, including the watertight
 //! sub-report.
 
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::REMODELING_PLAY_APP_ID;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 use semio_plugin::tree_item;
+use semio_plugin::{Buildable, HasBase};
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -25,11 +27,35 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
+/// 📤️ The row that exports the report; without a report it is disabled and says why.
+fn export_row(has_report: bool, labels: &RemodelingLabels) -> UiAssemblyResult<BuiltNode> {
+    let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "quality export row admission failed");
+    let mut export = semio_plugin::row_action("download", labels.qc_export.as_str(), "exportQcReport", semio_plugin::RowActionPlacement::Row)?;
+    if !has_report {
+        export = export.disabled_because(labels.qc_report_missing.as_str().try_into().map_err(|_| admission())?);
+    }
+    let row = semio_ui_contract::tree_item(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.qc_export.as_str())?)
+        .try_id("remodeling-qc.export")
+        .map_err(|_| admission())?
+        .target(semio_plugin::row_target(REMODELING_PLAY_APP_ID, None, has_report.then_some("exportQcReport"))?)
+        .try_row_action(export)
+        .map_err(|(_, _)| admission())?;
+    row.try_build().map_err(|_| admission())
+}
+
+/// ⚠️ Filled share of the surface from which the report warns.
+const FILLED_AREA_WARNING: f32 = 0.1;
+
+/// 🩹️ The report row for the filled share of a surface, and its warning once the share is large.
+pub fn filled_area(share: f32, labels: &RemodelingLabels) -> (String, Option<&str>) {
+    (format!("{}: {} %", labels.qc_filled_area.as_str(), (share * 100.0).floor()), (share >= FILLED_AREA_WARNING).then(|| labels.qc_filled_area_warning.as_str()))
+}
+
 /// 🪟️ The metric rows are a closed set and the warning list is not, so they live in two windowed
 /// sections: a long warning list can never squeeze the metrics out of the report.
 pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let mut rows: Vec<(String, String)> = Vec::new();
-    let mut warnings: &[String] = &[];
+    let mut warnings: Vec<&str> = Vec::new();
     match &scene.results.qc {
         None => rows.push(("remodeling-qc.none".to_string(), labels.qc_none.as_str().to_string())),
         Some(qc) => {
@@ -41,20 +67,26 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
                 rows.push(("remodeling-qc.gcp-rmse".to_string(), format!("{}: {:.3}m", labels.qc_gcp_rmse.as_str(), rmse)));
             }
             if let Some(watertight) = &qc.watertight {
-                rows.push(("remodeling-qc.watertight".to_string(), format!("{}: {}", labels.qc_watertight.as_str(), watertight.is_watertight)));
+                rows.push(("remodeling-qc.watertight".to_string(), format!("{}: {}", labels.qc_watertight.as_str(), labels.qc_truth(watertight.is_watertight))));
                 rows.push(("remodeling-qc.boundary-edges".to_string(), format!("{}: {}", labels.qc_boundary_edges.as_str(), watertight.boundary_edge_count)));
                 rows.push(("remodeling-qc.components".to_string(), format!("{}: {}", labels.qc_components.as_str(), watertight.connected_components)));
                 rows.push(("remodeling-qc.euler".to_string(), format!("{}: {}", labels.qc_euler.as_str(), watertight.euler_characteristic)));
                 if let Some(genus) = watertight.genus {
                     rows.push(("remodeling-qc.genus".to_string(), format!("{}: {}", labels.qc_genus.as_str(), genus)));
                 }
-                rows.push(("remodeling-qc.closed-fallback".to_string(), format!("{}: {}", labels.qc_closed_fallback.as_str(), watertight.closed_fallback_used)));
+                rows.push(("remodeling-qc.closed-fallback".to_string(), format!("{}: {}", labels.qc_closed_fallback.as_str(), labels.qc_truth(watertight.closed_fallback_used))));
+                if let Some(share) = watertight.filled_area_share {
+                    let (row, warning) = filled_area(share, labels);
+                    rows.push(("remodeling-qc.filled-area".to_string(), row));
+                    warnings.extend(warning);
+                }
             }
-            warnings = &qc.warnings;
+            warnings.extend(qc.warnings.iter().map(|code| labels.qc_warning(code)));
         }
     }
     let indexed: Vec<_> = warnings.iter().enumerate().collect();
     PanelTreeBuilder::new("remodeling-qc")?
+        .section("remodeling-qc.actions", None, true, semio_plugin::ui_node_list([export_row(scene.results.qc.is_some(), labels)])?)?
         .window_section(windows, "remodeling-qc.report", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_qc.as_str())?), true, &rows, |(id, text)| tree_item(id.as_str(), text.as_str()))?
         .window_section(windows, "remodeling-qc.warnings", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_qc.as_str())?), true, &indexed, |(index, warning)| {
             tree_item(format!("remodeling-qc.warning.{index}"), format!("⚠️ {warning}"))

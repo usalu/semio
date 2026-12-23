@@ -161,6 +161,8 @@ pub struct WatertightReport {
     pub is_closed: bool,
     pub is_two_manifold: bool,
     pub is_watertight: bool,
+    /// 🩹️ Share of the surface area that was added to close the surface and never observed.
+    pub filled_area_share: f32,
 }
 
 fn count_non_manifold_vertices(mesh: &TriMesh, edges: &EdgeMap) -> usize {
@@ -347,6 +349,7 @@ pub fn validate_watertight(mesh: &TriMesh, check_self_intersections: bool) -> Wa
         is_closed,
         is_two_manifold,
         is_watertight: is_closed && is_two_manifold && consistently_oriented,
+        filled_area_share: 0.0,
     }
 }
 // #endregion 🔖️Validate

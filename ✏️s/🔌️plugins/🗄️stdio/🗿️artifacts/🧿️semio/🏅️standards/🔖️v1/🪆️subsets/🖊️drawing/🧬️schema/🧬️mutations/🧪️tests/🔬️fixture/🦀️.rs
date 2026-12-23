@@ -20,6 +20,8 @@ mod tests_group_groups_the_two_leading_children_into_a_new_group;
 mod tests_move_node_moves_the_text_node_to_a_new_origin;
 #[path = "../../🔀reorder-nodes/🧪️tests/🔀️moves/🦀️.rs"]
 mod tests_reorder_nodes_moves_the_leading_path_node_to_the_end_of_the_layer_root;
+#[path = "../../🪣replace-fill/🧪️tests/🌈️flattens/🦀️.rs"]
+mod tests_replace_fill_flattens_a_gradient_and_restores_it;
 #[path = "../../🪣replace-fill/🧪️tests/🎨️repaints/🦀️.rs"]
 mod tests_replace_fill_repaints_the_primary_styles_fill_from_red_to_blue;
 #[path = "../../🛤️replace-path/🧪️tests/🔺️swaps/🦀️.rs"]

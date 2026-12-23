@@ -6,11 +6,12 @@ import { offerPastedMediaV1, pastedMediaImportEffectV1 } from "../🖼️media-c
 
 export const FILE_DROP_TYPES_ARG = "fileDrop";
 export const FILE_DROP_BYTES_ARG = "fileDropBytes";
+export const FILE_DROP_TEXT_ARG = "fileDropText";
 /** 🎟️ The argument naming the file a drop holds for its import command. */
 export const DROPPED_FILE_ARG = "droppedFile";
 
-/** 🔌️ The import command that takes a dropped file, the extensions and media types it accepts and its byte limit. */
-export type FileDropPortV1 = Readonly<{ action: string; accept: readonly string[]; maximumBytes: number }>;
+/** 🔌️ The import command that takes a dropped file, the extensions and media types it accepts, its byte limit and, when it takes the file text instead of a data URL, how it is read. */
+export type FileDropPortV1 = Readonly<{ action: string; accept: readonly string[]; maximumBytes: number; readAs?: "text" }>;
 
 type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown }>[] }>;
 
@@ -28,7 +29,7 @@ export function fileDropPortV1(app: AppDefinition | undefined, file: Pick<File, 
     const types = command.args?.find((arg) => arg.id === FILE_DROP_TYPES_ARG)?.schema as { options?: readonly { value: string }[] } | undefined;
     const bytes = command.args?.find((arg) => arg.id === FILE_DROP_BYTES_ARG)?.schema as { max?: number } | undefined;
     const accept = types?.options?.map((option) => option.value) ?? [];
-    if (typeof bytes?.max === "number" && acceptsDroppedFileV1(accept, file)) return { action: command.id, accept, maximumBytes: bytes.max };
+    if (typeof bytes?.max === "number" && acceptsDroppedFileV1(accept, file)) return { action: command.id, accept, maximumBytes: bytes.max, ...(command.args?.some((arg) => arg.id === FILE_DROP_TEXT_ARG) ? { readAs: "text" as const } : {}) };
   }
   return undefined;
 }
@@ -47,5 +48,5 @@ export function importDroppedFilesV1(app: AppDefinition, windowId: string, files
 
 /** 📂️ The file-open effect that imports a dropped file as if it had been picked. */
 export function droppedFileImportEffectV1(port: FileDropPortV1, file: File): Effect {
-  return pastedMediaImportEffectV1({ action: port.action, mimeTypes: port.accept, maximumBytes: port.maximumBytes }, [file]);
+  return pastedMediaImportEffectV1({ action: port.action, mimeTypes: port.accept, maximumBytes: port.maximumBytes }, [file], undefined, port.readAs);
 }

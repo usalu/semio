@@ -40,6 +40,36 @@ pub(super) fn logarithm(x: f64, base: f64) -> Result<f64, Refusal> {
     }
 }
 
+/// ⚡️ a raised to the power of b, where the result is a real number.
+pub(super) fn power(base: f64, exponent: f64) -> Result<f64, Refusal> {
+    if base == 0.0 && exponent < 0.0 {
+        Err("zero cannot be raised to a negative power")
+    } else if base < 0.0 && exponent.fract() != 0.0 {
+        Err("a negative number has no real power with a fractional exponent")
+    } else {
+        Ok(base.powf(exponent))
+    }
+}
+
+/// 🧲️ The multiple of a step nearest to a number, halves away from zero.
+pub(super) fn snap(value: f64, step: f64) -> Result<f64, Refusal> {
+    if step <= 0.0 {
+        return Err("a step needs to be above zero");
+    }
+    let steps = value / step;
+    if !(steps.abs() < EXACT as f64) {
+        return Ok(value);
+    }
+    let per_unit = step.recip().round();
+    Ok(if per_unit >= 1.0 && step == per_unit.recip() { (value * per_unit).round() / per_unit } else { steps.round() * step })
+}
+
+/// 📍️ Where a value lies on the way from one number to another, also when their difference overflows.
+pub(super) fn fraction_between(value: f64, from: f64, to: f64) -> f64 {
+    let (part, span) = (value - from, to - from);
+    if part.is_finite() && span.is_finite() { part / span } else { (value / 2.0 - from / 2.0) / (to / 2.0 - from / 2.0) }
+}
+
 /// 🌱️ Real root of a degree; negative numbers have one only for odd whole degrees.
 pub(super) fn root(x: f64, degree: f64) -> Result<f64, Refusal> {
     if degree == 0.0 {
@@ -72,7 +102,7 @@ pub(super) fn smooth_step(value: f64, low: f64, high: f64) -> Result<f64, Refusa
     if low == high {
         return Err("the two edges are equal");
     }
-    let t = ((value - low) / (high - low)).clamp(0.0, 1.0);
+    let t = fraction_between(value, low, high).clamp(0.0, 1.0);
     Ok(t * t * (3.0 - 2.0 * t))
 }
 
@@ -111,7 +141,8 @@ pub(super) fn least_common_multiple(a: i64, b: i64) -> Result<f64, Refusal> {
     (a / euclid(a, b)).checked_mul(b).filter(|multiple| *multiple <= EXACT).map(|multiple| multiple as f64).ok_or("the result is too large to be exact")
 }
 
-fn refused(refusal: Refusal) -> EvalError {
+/// 🚫️ The evaluation error of a refusal.
+pub(super) fn refused(refusal: Refusal) -> EvalError {
     EvalError::InvalidInput(refusal.into())
 }
 
@@ -175,6 +206,13 @@ immediate_operator!(
     Root, |input| {
         let value = root(read_number(input, "number")?, read_number(input, "degree")?).map_err(refused)?;
         Ok(outputs([("root", output(value)?)]))
+    }
+);
+immediate_operator!(
+    /// 🧲️ Rounds a number to the nearest multiple of a step.
+    Snap, |input| {
+        let value = snap(read_number(input, "number")?, read_number(input, "step")?).map_err(refused)?;
+        Ok(outputs([("snapped", output(value)?)]))
     }
 );
 immediate_operator!(
@@ -266,6 +304,8 @@ pub(super) fn register(registry: &mut Registry) {
         .register(registry, vec![value_in(1.0), number("B", "Base", "base", "Base", 10.0)], result("L", "Log", "logarithm", "Logarithm"), TWO, NUMBER, || Box::new(Logarithm));
     Declaration { id: "math.root", name: "Root", abbreviation: "Root", icon: "🥕️", group: "Functions", summary: "Root of a number for a degree, the square root by default." }
         .register(registry, vec![value_in(0.0), number("D", "Deg", "degree", "Degree", 2.0)], result("R", "Root", "root", "Root"), TWO, NUMBER, || Box::new(Root));
+    Declaration { id: "math.snap", name: "Snap to Step", abbreviation: "Snap", icon: "🧲️", group: "Rounding", summary: "Rounds a number to the nearest multiple of a step." }
+        .register(registry, vec![value_in(0.0), number("St", "Step", "step", "Step", 1.0)], result("Sn", "Snpd", "snapped", "Snapped"), TWO, NUMBER, || Box::new(Snap));
     Declaration { id: "math.clamp", name: "Clamp", abbreviation: "Clmp", icon: "🤏️", group: "Functions", summary: "Limits a number to a range." }.register(
         registry,
         vec![number("V", "Val", "value", "Value", 0.0), number("L", "Low", "low", "Low", 0.0), number("H", "High", "high", "High", 1.0)],

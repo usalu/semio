@@ -37,29 +37,9 @@ pub mod standards {
                     #[path = "../../../../../../../🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
-                    #[path = "."]
-                    pub mod import {
-                        #[path = "."]
-                        pub mod deserializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
-                                pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
-                            }
-                        }
-                    }
-                    #[path = "."]
-                    pub mod export {
-                        #[path = "."]
-                        pub mod serializers {
-                            #[path = "."]
-                            pub mod artifacts {
-                                pub use semio_s_artifact_space_home_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
-                                pub use semio_s_artifact_space_home_schema::standards::v1::subsets::any::io::export::serializers::artifacts::json;
-                            }
-                        }
-                    }
+                    #[path = "../../../../../../../🚪️io/🔀️exchange/🦀️.rs"]
+                    pub mod exchange;
+                    pub use exchange::{export, import};
                 }
             }
         }
@@ -112,6 +92,8 @@ pub mod editor {
             pub mod persist_locally;
             #[path = "../../../../../../../✏️editor/🎮️commands/🗂️delete-virtual-file-system-node/🦀️.rs"]
             pub mod delete_virtual_file_system_node;
+            #[path = "../../../../../../../✏️editor/🎮️commands/📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "../../../../../../../✏️editor/🎮️commands/🏠️go-home/🦀️.rs"]
             pub mod go_home;
             #[path = "../../../../../../../✏️editor/🎮️commands/📥️import-space/🦀️.rs"]

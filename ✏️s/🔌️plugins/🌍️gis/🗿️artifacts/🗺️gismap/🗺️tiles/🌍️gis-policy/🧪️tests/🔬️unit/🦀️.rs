@@ -3,7 +3,7 @@
 use semio_framework_test_fixtures::{fixture_bytes, fixture_text};
 use serde_json::Value;
 use crate::standards::v1::subsets::any::io::text::snapshot::default_document;
-use crate::tile_coordinates::gis_policy::{gis_map_extension, gis_map_layer_weight_slider_ids_json, gis_map_lod_scale_json, gis_map_overlays_value, gis_map_policy, gis_map_scene_descriptor_json, GIS_MAP_LAYER_KEYS, GIS_MAP_POLICY_ID};
+use crate::tile_coordinates::gis_policy::{gis_map_editing_descriptor_json, gis_map_extension, gis_map_layer_weight_slider_ids_json, gis_map_lod_scale_json, gis_map_overlays_value, gis_map_policy, gis_map_scene_descriptor_json, GIS_MAP_LAYER_KEYS, GIS_MAP_POLICY_ID};
 use crate::GisMapSnapshot;
 use semio_framework_surface::tiled_map::projection::tile_world_rect;
 use semio_framework_surface::tiled_map::{MapFeatureFacts, MapHost, MapLayerGates, MapLayerRole, MapPolicy, MapTileMode, MAP_CAMERA_ZOOM_MAX, MAX_VISIBLE_TILE_REQUESTS};
@@ -372,7 +372,7 @@ fn the_scene_descriptor_ships_the_policy_to_a_neutral_host() {
     renderer.set_size(800, 600, 1.0);
     renderer.set_lod_mode("city");
     assert_eq!(current_lod(&renderer)["mode"], "automatic", "the neutral policy declares no city band yet");
-    renderer.sync_map_json(&gis_map_scene_descriptor_json(&GisMapSnapshot::default())).expect("scene descriptor");
+    renderer.sync_map_json(&gis_map_scene_descriptor_json(&GisMapSnapshot::default(), &[])).expect("scene descriptor");
     assert_eq!(renderer.policy().descriptor(), gis_map_policy().descriptor());
     assert_eq!(current_lod(&renderer)["mode"], "city", "the pinned band applies once the policy declares it");
     let mut gis = gis_host();
@@ -496,7 +496,7 @@ fn the_gis_policy_declares_its_layer_toggles_overlays_and_style_presets() {
     let descriptor = gis_map_policy().descriptor();
     assert_eq!(descriptor.layer_toggles.iter().map(|toggle| toggle.key.as_str()).collect::<Vec<_>>(), GIS_MAP_LAYER_KEYS);
     let overlays: Vec<(&str, Option<&str>)> = descriptor.overlays.iter().map(|layer| (layer.id.as_str(), layer.granularity.as_deref())).collect();
-    assert_eq!(overlays, [("regions", None), ("routes", Some("route")), ("positions", Some("position"))], "regions paint below routes below positions; only routes and positions pick");
+    assert_eq!(overlays, [("regions", Some("region")), ("routes", Some("route")), ("positions", Some("position"))], "regions paint below routes below positions; all three pick");
     assert_eq!(descriptor.style_presets.iter().map(|preset| preset.id.as_str()).collect::<Vec<_>>(), ["colored", "figureGround", "invertedFigure"]);
     assert_eq!(gis_map_policy().style_preset("unknown").id, "colored", "an unknown style falls back to the first preset");
 }
@@ -525,4 +525,34 @@ fn gis_hits_marquees_and_selection_keep_their_position_and_route_shapes() {
     assert_eq!(host.overlay_feature("positions", "p").and_then(|feature| feature.link.as_deref()), Some("https://example.org"));
     host.sync_interaction_json(r#"{"positions":["p"],"routes":["r"]}"#, r#"{"kind":"route","id":"r"}"#);
     assert_eq!((host.selected_ids("route").collect::<Vec<_>>(), host.hovered_id()), (vec!["r"], Some("r")), "routes win over positions, as before");
+}
+
+/// 🎨️ Overlay features carry their caption and valid styles, region rings are open, and the editing descriptor names the tool.
+#[test]
+fn styled_overlays_and_the_editing_member_follow_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️overlay-style/🔣️.json")).expect("fixture");
+    let document = crate::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&fixture["document"].to_string());
+    let tool = fixture["tool"].as_str().expect("tool");
+    let descriptor: serde_json::Value = serde_json::from_str(&gis_map_editing_descriptor_json(&document, tool, &[])).expect("third-party JSON");
+    assert_eq!(descriptor["overlays"], fixture["overlays"]);
+    assert_eq!(descriptor["editing"], serde_json::json!({ "tool": tool, "snap": true }));
+    assert!(descriptor["policy"].is_object());
+}
+
+/// ↕️ Moving a layer follows the neutral fixture, and the descriptor's policy lists the layers in the stored order.
+#[test]
+fn layer_order_follows_the_neutral_fixture() {
+    use crate::tile_coordinates::gis_policy::{gis_map_layer_order, gis_map_moved_layer_order};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/↕️layer-order/🔣️.json")).expect("fixture");
+    let strings = |value: &serde_json::Value| serde_json::from_value::<Vec<String>>(value.clone()).expect("strings");
+    assert_eq!(gis_map_layer_order(&[]), strings(&fixture["declared"]));
+    for case in fixture["cases"].as_array().expect("cases") {
+        let hidden = strings(&case["hidden"]);
+        let moved = gis_map_moved_layer_order(&strings(&case["order"]), case["layerId"].as_str().expect("layerId"), case["direction"].as_str().expect("direction"), |id| !hidden.iter().any(|other| other == id));
+        assert_eq!(moved, serde_json::from_value::<Option<Vec<String>>>(case["stored"].clone()).expect("stored"), "{case}");
+        let order = moved.unwrap_or_else(|| strings(&case["order"]));
+        let descriptor: serde_json::Value = serde_json::from_str(&gis_map_scene_descriptor_json(&GisMapSnapshot::default(), &order)).expect("third-party JSON");
+        let listed: Vec<&str> = descriptor["policy"]["overlays"].as_array().expect("overlays").iter().filter_map(|layer| layer["id"].as_str()).collect();
+        assert_eq!(listed, gis_map_layer_order(&order), "{case}");
+    }
 }

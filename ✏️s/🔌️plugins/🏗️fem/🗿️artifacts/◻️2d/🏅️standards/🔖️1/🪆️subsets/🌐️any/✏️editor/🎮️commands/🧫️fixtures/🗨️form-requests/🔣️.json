@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {"action": "requestEdgeLoad", "args": {"regionId": "r1", "edge": 1, "caseId": "dead"}, "dialog": "addEdgeLoad", "prefill": {"regionId": "r1", "edge": 1, "caseId": "dead"}},
+    {"action": "requestEdgeLoad", "args": {"regionId": "r1", "edge": 4}, "refusal": "fem2d.edge-load.edge-unknown"},
+    {"action": "requestEdgeSupport", "args": {"regionId": "r1", "edge": 0}, "dialog": "addEdgeSupport", "prefill": {"regionId": "r1", "edge": 0}},
+    {"action": "requestNodeSupport", "args": {"nodeId": "n1"}, "dialog": "addSupport", "prefill": {"nodeId": "n1"}},
+    {"action": "requestNodeSupport", "args": {"nodeId": "absent"}, "refusal": "fem2d.reference.node-unknown"},
+    {"action": "requestEntityLoad", "args": {"targetKind": "node", "targetId": "n1"}, "dialog": "addNodalLoad", "prefill": {"nodeId": "n1"}},
+    {"action": "requestEntityLoad", "args": {"targetKind": "element", "targetId": "e3", "caseId": "dead"}, "dialog": "addMemberUdl", "prefill": {"elementId": "e3", "caseId": "dead"}},
+    {"action": "requestEntityLoad", "args": {"targetKind": "region", "targetId": "r1"}, "dialog": "addAreaLoad", "prefill": {"regionId": "r1"}},
+    {"action": "requestEntityLoad", "args": {"targetKind": "material", "targetId": "steel"}, "refusal": "fem2d.load.target-kind"},
+    {"action": "requestSupportNodePair", "args": {"supportId": "s1"}, "dialog": "setSupportNodePair", "prefill": {"supportId": "s1", "startNodeId": "n1", "endNodeId": ""}},
+    {"action": "requestSupportNodePair", "args": {"supportId": "absent"}, "refusal": "fem2d.reference.support-unknown"}
+  ]
+}

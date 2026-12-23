@@ -506,6 +506,35 @@ function brushPixel(before:PixelColor,brush:PixelBrush|PixelAlphaBrush,amount:nu
   return alpha>0?[before[0],before[1],before[2],alpha]:[0,0,0,0];
 }
 
+/** 🖌️ [`paintStroke`] and [`paintAlphaStroke`] in place and at once, for a preview that has to show a finished stroke in the
+ * same frame: the same coverage and the same pixel law over only the stroke's own rectangle, which it answers. */
+export function applyStroke(image: PixelImage, points: readonly PixelPoint[], brush: PixelBrush | PixelAlphaBrush, selection?: Uint8Array): PixelRect | null {
+  validateImage(image);
+  validateMask(selection,image.width*image.height);
+  validateBrush(points,brush);
+  const rect = strokeBounds(points,brush.size,image.width,image.height), radius = brush.size/2;
+  if (!rect) return null;
+  const coverage = new Uint8Array(rect.width*rect.height);
+  for (let segment = 0; segment < points.length; segment++) {
+    const from = points[Math.max(0,segment-1)]!, to = points[segment]!;
+    const minX = Math.max(rect.x,Math.floor(Math.min(from[0],to[0])-radius)), maxX = Math.min(rect.x+rect.width-1,Math.ceil(Math.max(from[0],to[0])+radius));
+    const minY = Math.max(rect.y,Math.floor(Math.min(from[1],to[1])-radius)), maxY = Math.min(rect.y+rect.height-1,Math.ceil(Math.max(from[1],to[1])+radius));
+    for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+      const at = (y-rect.y)*rect.width+x-rect.x;
+      if (coverage[at] === 255) continue;
+      const amount = segmentCoverage(points,brush.pen,brush.size,brush.hardness,x+0.5,y+0.5,segment);
+      if (amount > coverage[at]!) coverage[at] = amount;
+    }
+  }
+  for (let at = 0; at < coverage.length; at++) {
+    if (coverage[at] === 0) continue;
+    const x = rect.x+at%rect.width, y = rect.y+Math.floor(at/rect.width), index = y*image.width+x;
+    const amount = coverage[at]!/255*(selection?.[index] ?? 255)/255*brush.opacity;
+    if (amount !== 0) image.pixels.set(brushPixel(sample(image,x,y),brush,amount),index*4);
+  }
+  return rect;
+}
+
 async function paintBrush(image:PixelImage,points:readonly PixelPoint[],brush:PixelBrush|PixelAlphaBrush,options:PixelEditOptions):Promise<PixelImage> {
   validateImage(image);
   validateMask(options.selection,image.width*image.height);

@@ -1,11 +1,12 @@
-/** 🎛️ Which unwired operator inputs of the drawn graph a person can edit in place, with which control, on which published port row, and what a typed text means.
+/** 🎛️ Which unwired operator inputs of the drawn graph a person can edit in place, with which control, on which published port row, and what a typed text means. A numeric port without a declared control gets a number field.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. Controls come from the installed extensions' manifests.
  */
 
-import { type AppCatalogue, type AppCatalogueControlKind } from "@semio-tech/framework";
+import { type AppCatalogue, type AppCatalogueControlKind, type NodeGraphScene } from "@semio-tech/framework";
 import type { CanvasLabelFrame } from "../🔤️canvas-labels/🟦️.ts";
 import { catalogueText, catalogueTranslations } from "../🧩️extension-texts/🟦️.ts";
+import { portHandleId, portValueTypes } from "../🧰️graph-core/🟦️.ts";
 
 export type OperatorInputValue = string | number | boolean;
 
@@ -44,10 +45,17 @@ function parseSnapshot(json: string | null | undefined): Snapshot {
   }
 }
 
-/** 🗂️ One editor per published input port row whose operator declares a control and whose port no wire feeds. */
-export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w: number; readonly h: number }, hostSnapshotJson: string | null | undefined, catalogue: AppCatalogue | undefined, language: string): readonly OperatorInputEditor[] {
+/** 🔣️ The literal a stored param holds, whether it is stored bare or as a `{ $schema, value }` dictionary. */
+function storedValue(stored: unknown): OperatorInputValue | null {
+  const value = stored && typeof stored === "object" ? (stored as { readonly value?: unknown }).value : stored;
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : null;
+}
+
+/** 🗂️ One editor per published input port row whose operator declares a control, or whose port takes a number, and which no wire feeds. */
+export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w: number; readonly h: number }, hostSnapshotJson: string | null | undefined, catalogue: AppCatalogue | undefined, language: string, nodes: NonNullable<NodeGraphScene["nodes"]> = []): readonly OperatorInputEditor[] {
   const controls = new Map((catalogue?.extensions ?? []).flatMap((extension) => extension.controls ?? []).map((control) => [`${control.operator}\n${control.channel}`, control]));
-  if (controls.size === 0) return [];
+  const numeric = new Set(nodes.flatMap((node) => node.inputs.filter((port) => portValueTypes(port).join(",") === "number").map((port) => `${node.id}\n${port.code ?? portHandleId(port)}`)));
+  if (controls.size === 0 && numeric.size === 0) return [];
   const snapshot = parseSnapshot(hostSnapshotJson);
   const widgets = new Map((snapshot.widgets ?? []).map((widget) => [widget.id, widget]));
   const wired = new Set((snapshot.synapses ?? []).map((wire) => `${wire.to}\n${wire.toPort}`));
@@ -56,7 +64,8 @@ export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w
   return frame.labels.flatMap((row): OperatorInputEditor[] => {
     const widget = widgets.get(row.id);
     if (row.role !== "port" || row.side !== "input" || row.ghost || row.opacity < 0.5 || !row.port || widget?.kind !== "neuron" || wired.has(`${row.id}\n${row.port}`)) return [];
-    const control = controls.get(`${widget.neuronKind}\n${row.port}`);
+    const declared = controls.get(`${widget.neuronKind}\n${row.port}`);
+    const control: NonNullable<typeof declared> | undefined = declared ?? (numeric.has(`${row.id}\n${row.port}`) ? { operator: widget.neuronKind ?? "", channel: row.port, kind: "number" } : undefined);
     if (!control) return [];
     const translation = translations.get(control.operator);
     const channel = translation?.channels?.[row.port];
@@ -68,7 +77,7 @@ export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w
       port: row.port,
       kind: control.kind,
       name: channel ? catalogueText(channel, language) : row.text,
-      value: typeof stored === "string" || typeof stored === "number" || typeof stored === "boolean" ? stored : null,
+      value: storedValue(stored),
       ...(control.min === undefined ? {} : { min: control.min }),
       ...(control.max === undefined ? {} : { max: control.max }),
       ...(control.step === undefined ? {} : { step: control.step }),

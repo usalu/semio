@@ -50,7 +50,7 @@ async fn collab_act(client: &mut RasterAppFixture, actor: &str, command: RasterC
 async fn collab_paint(client: &mut RasterAppFixture, edit: &serde_json::Value) {
     let actor = edit["author"].as_str().expect("author");
     collab_act(client, actor, RasterCommand::SetBrushColor(semio_s_artifact_raster_raster_editor::commands::set_brush_color::SetBrushColor { value: edit["color"].as_str().expect("colour").into() })).await;
-    collab_act(client, actor, RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: edit["layer"].as_str().expect("layer").into(), x: 0.5, y: 0.5 })).await;
+    collab_act(client, actor, RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: edit["layer"].as_str().expect("layer").into(), x: 0.5, y: 0.5, press: None })).await;
 }
 
 /// 📡️ Folds whatever the other client published, as the relay delivers it.

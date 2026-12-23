@@ -39,12 +39,23 @@ for (const [name, fixture, primitive, tapered] of [
         negative.delete();
       }
     }
-    for (const row of fixture.refused.filter(({ reason }) => reason === "tangent" || reason === "external")) {
+    for (const row of fixture.kernel) {
+      if (!("positive" in row)) continue;
+      const normal = new Vector3().fromArray(row.normal).normalize();
+      const halves = stock.splitByPlane(normal.toArray(), normal.dot(new Vector3().fromArray(row.origin)));
+      try {
+        for (const [index, expected] of [row.positive, row.negative].entries()) expect(halves[index]!.volume() / expected!.volume, row.reason).toBeCloseTo(1, 3);
+      } finally {
+        for (const half of halves) half.delete();
+      }
+    }
+    for (const row of fixture.beside) {
       const normal = new Vector3().fromArray(row.normal).normalize();
       const [positive, negative] = stock.splitByPlane(normal.toArray(), normal.dot(new Vector3().fromArray(row.origin)));
       try {
         expect(Math.min(positive.volume(), negative.volume())).toBeCloseTo(0, 8);
         expect(positive.volume() + negative.volume()).toBeCloseTo(stock.volume(), 8);
+        expect((row.whole === "positive" ? positive : negative).volume()).toBeCloseTo(stock.volume(), 8);
       } finally {
         positive.delete();
         negative.delete();

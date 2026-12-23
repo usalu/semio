@@ -71,6 +71,38 @@ export function tokenAtV1(binding: FieldBinding, s: number): string | undefined 
   return binding.quantise.data.tokens[quantiseApplyV1(binding.quantise, binding.map.base + binding.map.k * s)]?.token;
 }
 
+/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero. */
+function drawnParameterV1(handle: Handle): number {
+  const { anchor, kind } = handle;
+  if (kind.kind === "scalarAlong") return anchor.x * kind.data.axis.x + anchor.y * kind.data.axis.y + anchor.z * kind.data.axis.z;
+  if (kind.kind !== "angular") return 0;
+  const { axis, centre } = kind.data;
+  const length = Math.hypot(axis.x, axis.y, axis.z);
+  if (length === 0) return 0;
+  const a = [axis.x / length, axis.y / length, axis.z / length] as const;
+  const dot = (u: readonly number[], v: readonly number[]): number => u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+  const perpendicular = (v: readonly number[]): number[] => v.map((component, index) => component - dot(v, a) * a[index]!);
+  const across = perpendicular([1, 0, 0]);
+  const reference = Math.hypot(...across) < 1e-9 ? perpendicular([0, 0, 1]) : across;
+  const radial = perpendicular([anchor.x - centre.x, anchor.y - centre.y, anchor.z - centre.z]);
+  if (Math.hypot(...radial) <= 1e-12) return 0;
+  const cross = [reference[1]! * radial[2]! - reference[2]! * radial[1]!, reference[2]! * radial[0]! - reference[0]! * radial[2]!, reference[0]! * radial[1]! - reference[1]! * radial[0]!];
+  return Math.atan2(dot(cross, a) / Math.hypot(...reference), dot(reference, radial) / Math.hypot(...reference));
+}
+
+/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a leaf the document does not hold yet rests where the grip is drawn. */
+export function restParameterV1(handle: Handle, value: unknown): number {
+  const binding = handle.writes[0];
+  if (binding !== undefined) {
+    const { quantise } = binding;
+    if (quantise?.kind === "token") {
+      const index = quantise.data.tokens.findIndex((token) => token.token === value);
+      if (index >= 0) return invertAffineV1(binding, index);
+    } else if (typeof value === "number" && (quantise?.kind !== "decades" || value > 0)) return invertAffineV1(binding, quantise?.kind === "decades" ? Math.log10(value) : value);
+  }
+  return drawnParameterV1(handle);
+}
+
 /** 🔁️ The drag parameter whose affine image is the field value `field`. */
 export const invertAffineV1 = (binding: FieldBinding, field: number): number => (field - binding.map.base) / binding.map.k;
 

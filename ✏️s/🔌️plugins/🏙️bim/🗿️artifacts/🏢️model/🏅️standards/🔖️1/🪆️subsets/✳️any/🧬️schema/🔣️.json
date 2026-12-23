@@ -1244,6 +1244,38 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Mesh"
+          ],
+          "properties": {
+            "Mesh": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "points",
+                "indices"
+              ],
+              "properties": {
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Point3"
+                  }
+                },
+                "indices": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     },

@@ -49,8 +49,8 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
                 schema: "catalogue.kinds".into(),
                 export_formats: vec![],
                 import_formats: vec![],
-                    export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+                export_stdio_kinds: crate::standards::v1::subsets::any::io::tables::CURATION_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+                import_stdio_kinds: crate::standards::v1::subsets::any::io::tables::CURATION_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     })
             .artifact_kind(ArtifactKindSpec {
                 id: "kit.catalog".into(),
@@ -63,8 +63,8 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
                 schema: "kit.catalog".into(),
                 export_formats: vec![],
                 import_formats: vec![],
-                    export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+                export_stdio_kinds: crate::standards::v1::subsets::any::io::tables::CURATION_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+                import_stdio_kinds: crate::standards::v1::subsets::any::io::tables::CURATION_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     })
             .icon_id("library")
             .mode_def(edit::definition())
@@ -115,6 +115,20 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
             .command(hidden_view_command("setFilterMinAvailability", LocalizedLabel::native("Set Filter Min Availability", "Mindestverfügbarkeit festlegen")))
             .command(hidden_view_command("sortTable", LocalizedLabel::native("Sort Table", "Tabelle sortieren")))
             .view_action("setGridInstanceDisplay", LocalizedLabel::native("Set Grid Instance Display", "Raster-Instanzdarstellung festlegen"))
+            .command(CommandDefinition::new("exportCurationFile", LocalizedLabel::native("Export Curation", "Kuratierung exportieren"), "transfer", "download", ActionKind::Shell))
+            .command(CommandDefinition::new("openCurationFile", LocalizedLabel::native("Import Curation", "Kuratierung importieren"), "transfer", "upload", ActionKind::Shell))
+            .command(hidden_operation("importCurationFile", LocalizedLabel::native("Import Curation File", "Kuratierungsdatei importieren")))
+            .action_audience("importCurationFile", semio_plugin::CapabilityAudience::Input)
+            .command_args(
+                "exportCurationFile",
+                vec![ActionArgDef::select(
+                    "format",
+                    LocalizedLabel::native("Format", "Format"),
+                    crate::standards::v1::subsets::any::io::exchange::export_formats().into_iter().map(|format| ActionArgOption::new(format, LocalizedLabel::native(&format.to_ascii_uppercase(), &format.to_ascii_uppercase()))).collect(),
+                )
+                .default_value(&"xlsx")],
+            )
+            .command_args("importCurationFile", ActionArgDef::file_drop(&crate::standards::v1::subsets::any::io::exchange::import_extensions().iter().map(String::as_str).collect::<Vec<_>>(), crate::editor::sourcing::commands::files::CURATION_FILE_RAW_BYTES))
             .command_args(
                 "setActiveExample",
                 vec![ActionArgDef::select(
@@ -133,6 +147,12 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
                 ],
             )
             .io(sourcing_curation_io())
+            .action_interactive_job("exportCurationFile", InteractiveJobClassification::Migrated)
+            .action_interactive_job("openCurationFile", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importCurationFile", InteractiveJobClassification::Migrated)
+            .action_describe("exportCurationFile", LocalizedLabel::native("Downloads the curated selection as CSV, TSV, XLSX, JSON, TXT or ZIP; what a format cannot hold is reported.", "Lädt die kuratierte Auswahl als CSV, TSV, XLSX, JSON, TXT oder ZIP herunter; was ein Format nicht halten kann, wird gemeldet."))
+            .action_describe("openCurationFile", LocalizedLabel::native("Opens a file and merges its curated counts into the curation by object id, as one undoable edit.", "Öffnet eine Datei und führt ihre kuratierten Anzahlen anhand der Objekt-Id in einem rückgängig machbaren Schritt in die Kuratierung ein."))
+            .action_describe("importCurationFile", LocalizedLabel::native("Merges the counts of a handed-over file into the curation by object id; unknown ids and unreadable numbers are reported by row.", "Führt die Anzahlen einer übergebenen Datei anhand der Objekt-Id in die Kuratierung ein; unbekannte Ids und unlesbare Zahlen werden je Zeile gemeldet."))
             .action_interactive_job("loadDocumentJson", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
             .action_interactive_job("stockFromCatalogue", InteractiveJobClassification::Migrated)

@@ -3,6 +3,8 @@ import {mkdirSync, rmSync, readFileSync, appendFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {openSemio} from '../mcp-client.mjs'
 import {missing} from './acked.mjs'
+import {leaks} from './escrow.mjs'
+process.env.SEMIO_ESCROW_TRACE = '1'
 const acknowledged = new Map()
 
 const [out, gateway, edits = '50', opens = '20'] = process.argv.slice(2)
@@ -35,7 +37,7 @@ for (let index = 1; index <= +edits; index++) {
   const done = await edit('n1', 20 * index)
   if (!done.ok) failed++
   if (index % 5 === 0 || index === 1) console.log('edit', index, 'prepare', done.prepare, 'invoke', done.invoke, 'failed', failed, resident())
-  if (failed > 3) break
+  if (failed) { console.log('STOPPED at edit', index, 'not acknowledged; workspace kept at', out); break }
 }
 for (let index = 1; index <= +opens; index++) {
   const id = 'm' + index
@@ -43,11 +45,13 @@ for (let index = 1; index <= +opens; index++) {
   const done = created.error ? {ok: false} : await edit(id, 20)
   const closed = semio.tools.has('artifact_close') ? await call('artifact_close', {artifactRef: id}) : null
   console.log('open', index, 'create', created.seconds, 'prepare', done.prepare, 'invoke', done.invoke, closed ? 'close ' + closed.seconds : '', resident())
-  if (created.error) break
+  if (created.error || !done.ok) { console.log('STOPPED at open', index, '; workspace kept at', out); break }
 }
 const late = await edit('n1', 5)
 console.log('last edit on n1 prepare', late.prepare, 'invoke', late.invoke, resident())
 await semio.close()
 const lost = missing(out + '/space', acknowledged)
 console.log('acknowledged', [...acknowledged.values()].flat().length, 'lost', lost.length, lost.slice(0, 8).join(' '))
-process.exit(lost.length ? 1 : 0)
+const escrow = leaks(out + '/server.log')
+console.log('escrow readings', escrow.commands, 'grown', escrow.grown.length, escrow.grown.slice(0, 3).join(' | '))
+process.exit(lost.length || escrow.grown.length || !escrow.commands ? 1 : 0)

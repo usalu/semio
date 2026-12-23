@@ -39,7 +39,7 @@ pub use semio_s_artifact_stdio_png_tests::{PNG_DIALECT};
 
 pub use semio_s_artifact_stdio_png_tests::{artifact_kind};
 
-pub use semio_s_artifact_stdio_png_tests::{assembly, declaration, pilot_languages};
+pub use semio_s_artifact_stdio_png_tests::{assembly, carrier_entries, declaration, pilot_languages, PngCarrier};
 
 pub use semio_s_artifact_stdio_png_tests::{register};
 
@@ -161,3 +161,7 @@ mod hoisted_snapshot_0;
 #[cfg(test)]
 #[path = "🏅️standards/🔖️1.2/🪆️subsets/✳️any/🚪️io/🧪️tests/🧬️owned-native-oracle/🦀️.rs"]
 mod hoisted_tests_1;
+
+#[cfg(test)]
+#[path = "🧪️tests/🚚️carrier/🦀️.rs"]
+mod carrier_laws;

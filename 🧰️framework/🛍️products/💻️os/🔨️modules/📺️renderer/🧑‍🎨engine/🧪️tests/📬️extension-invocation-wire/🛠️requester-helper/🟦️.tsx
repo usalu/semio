@@ -22,7 +22,7 @@ export function createCompletionPublicationHelpers(kit: InvocationWireTestKit) {
         if (events.some(event => event.kind === "instance-open")) { await hooks.open?.(actor); return idle; }
         return turn(actor, events);
       };
-      testState.sharedActivationRegistry = { registerManifest: () => {}, activate: async (_plugin: string, actor: string) => hooks.activate?.(actor), touch: () => {}, cancel: dispose } as unknown as ActivationRegistry;
+      testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actor: string) => hooks.activate?.(actor), touch: () => {}, cancel: dispose } as unknown as ActivationRegistry;
       testState.sharedShardClient = {
         turn: dispatch,
         startJob: async (_actorId: string, job: bigint, kind: string, input: Uint8Array) => { hooks.jobs?.start?.(job, kind, input); },

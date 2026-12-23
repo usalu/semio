@@ -37,7 +37,7 @@ pub fn direction_from_token(token: &str) -> Result<WfcDirection2d, semio_framewo
         "RIGHT" => Ok(WfcDirection2d::Right),
         "TOP" => Ok(WfcDirection2d::Top),
         "BOTTOM" => Ok(WfcDirection2d::Bottom),
-        other => Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("unknown grid2d direction '{other}'"), semio_framework_diagnostic::TextSpan::at(1, 1))),
+        other => Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("unknown grid2d direction '{other}' / Unbekannte Grid2d-Richtung '{other}'"), semio_framework_diagnostic::TextSpan::at(1, 1))),
     }
 }
 //#endregion 🔖️Direction
@@ -121,7 +121,7 @@ pub fn tile_to_dsl(tile: &WfcTile2d) -> WfcTile2dDsl {
 pub fn tile_from_dsl(tile: WfcTile2dDsl) -> Result<WfcTile2d, semio_framework_diagnostic::TextError> {
     let media: WfcTileMedia2d = match tile.media {
         semio_framework_value::DslValue::Null => WfcTileMedia2d::default(),
-        other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+        other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error} / Ungültiges Kachelmedium: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
     };
     Ok(WfcTile2d { id: tile.id, label: tile.label, weight: tile.weight, symmetry: tile.symmetry, media })
 }

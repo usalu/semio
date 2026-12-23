@@ -1,0 +1,856 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
+@@ -42,6 +42,11 @@
+ mod actor_blobs;
+ use actor_blobs::refused_for_missing_blobs;
+ 
++#[path = "🫥️actor-payloads/🦀️.rs"]
++mod actor_payloads;
++use actor_payloads::PayloadTransfers;
++pub use actor_payloads::{HubPayloadTransport, PayloadMeter, PayloadTransferFault, UreqPayloadTransport};
++
+ #[path = "🏃️actor-runner-types-and-handles/🦀️.rs"]
+ mod actor_runner_types_and_handles;
+ use actor_runner_types_and_handles::{
+@@ -72,6 +77,10 @@
+ include!("../🧪️tests/🔬️retained-turn-fixtures/🦀️.rs");
+ 
+ #[cfg(test)]
++#[path = "../🧪️tests/🫥️payload-reference/🦀️.rs"]
++mod payload_reference_law;
++
++#[cfg(test)]
+ #[path = "../🧪️tests/🔬️echo-suppression-pin/🦀️.rs"]
+ mod echo_suppression_pin;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
+@@ -186,6 +186,8 @@
+     /// 🖼️ Images this replica authored that the folder log may not name before their trees are durable beside it.
+     pub(super) unsecured_images: Vec<semio_framework_replication_mutation::ImageReference>,
+     pub(super) secured_blobs: HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_pixels_tiles::TileBlobKind)>,
++    /// 🫥️ Large payloads that travel as blobs beside the socket.
++    pub(super) payloads: super::PayloadTransfers,
+     pub watch_external: bool,
+     pub hub_base_url: Option<String>,
+     pub hub_space_id: Option<String>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+@@ -65,6 +65,7 @@
+             held_back: false,
+             held_roots: HashSet::new(),
+             missing_retries: 0,
++            payloads: Default::default(),
+             watch_external: config.watch_external,
+             hub_base_url,
+             hub_space_id,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+@@ -38,6 +38,7 @@
+         self.socket_actor_confirmed = false;
+         self.session_color = None;
+         self.resume_blob_transfers();
++        self.drop_payload_frames();
+     }
+ 
+     pub async fn fail_artifact_bootstrap(&mut self, detail: impl Into<String>) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+@@ -6,6 +6,13 @@
+     //#region 🔖️Hub
+     /// 🪙️ Command-lane credit-based flow control: no client-side backpressure See [design notes](README.md).
+     pub(super) async fn on_hub_frame(&mut self, frame: ServerFrame) {
++        if let Some(frame) = self.hold_for_payloads(frame) {
++            self.apply_hub_frame(frame).await;
++        }
++    }
++
++    /// 📬️ Applies one hub frame whose payloads are all present.
++    pub(super) async fn apply_hub_frame(&mut self, frame: ServerFrame) {
+         match frame {
+             ServerFrame::Welcome { session_id: _, resume_token, server_frontier, bootstrap } => {
+                 self.requeue_pending_batches();
+@@ -201,6 +208,10 @@
+             self.queue_outbox(envelopes.iter().cloned());
+             return;
+         }
++        if self.awaits_payload_upload() {
++            self.queue_outbox(envelopes.iter().cloned());
++            return;
++        }
+         if self.holds_back(envelopes) {
+             self.queue_outbox(envelopes.iter().cloned());
+             self.held_back = true;
+@@ -211,6 +222,12 @@
+         self.next_batch_id = self.next_batch_id.wrapping_add(1);
+         let(wire_envelopes,identity_receipt)=match actor_identity_turn(envelopes.len(),self.actor_identity_grant,|effect|wire_envelopes_with_original_actor(envelopes,socket_actor,effect)){Ok(result)=>result,Err(_)=>{self.queue_outbox(envelopes.iter().cloned());return;}};
+         add_actor_identity_progress(&mut self.actor_identity_progress,identity_receipt);
++        let mut wire_envelopes = wire_envelopes;
++        if self.defer_for_payloads(&mut wire_envelopes) {
++            self.queue_outbox(envelopes.iter().cloned());
++            self.emit_status_if_changed().await;
++            return;
++        }
+         self.pending_batches.insert(batch_id, envelopes.to_vec());
+         self.send_client_frame(ClientFrame::Commands { batch_id, envelopes: wire_envelopes }, Lane::Command).await;
+         self.emit_status_if_changed().await;
+@@ -303,7 +320,7 @@
+             None
+         };
+         let awaiting_hub = self.hub_base_url.is_some() && (pending_mutations > 0 || !self.outbox.is_empty());
+-        ArtifactSyncStatus { persisted: !awaiting_hub && (folder_acknowledged || hub_acknowledged), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.blob_upload_status() }
++        ArtifactSyncStatus { persisted: !awaiting_hub && (folder_acknowledged || hub_acknowledged), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.payload_upload_status().or_else(|| self.blob_upload_status()), blob_download: self.payload_download_status() }
+     }
+ 
+     pub async fn set_remote_state(&mut self, state: RemoteState) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs
+@@ -29,8 +29,11 @@
+     /// ⏯️ A person pauses or resumes the upload; resuming also forgets a fault.
+     pub(super) async fn set_blob_upload_paused(&mut self, paused: bool) {
+         self.upload_paused = paused;
+-        if !paused {
++        if paused {
++            self.cancel_payload_jobs();
++        } else {
+             self.resume_blob_transfers();
++            self.resume_payload_jobs().await;
+         }
+         self.emit_status_if_changed().await;
+     }
+@@ -53,6 +56,7 @@
+ 
+     /// 👣️ One bounded turn of both transfers on a live socket; `true` while another turn has work without a reply.
+     pub(super) async fn advance_blobs(&mut self) -> bool {
++        self.advance_payloads().await;
+         if self.semio_hub.is_none() || !self.socket_actor_confirmed || self.artifact_bootstrap.is_some() || self.required_tail_frontier.is_some() {
+             return false;
+         }
+@@ -159,6 +163,7 @@
+         for link in envelope_image_links(&sent).unwrap_or_default() {
+             self.held_roots.remove(&link.hash);
+         }
++        self.forget_stored_payloads();
+         let later = std::mem::take(&mut self.outbox);
+         self.queue_outbox(sent.into_iter().chain(later));
+         self.upload.reset();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📡️actor-message-bytes-status-and-events/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📡️actor-message-bytes-status-and-events/🦀️.rs
+@@ -185,11 +185,14 @@
+     /// 🫧️ The upload that waiting edits need before the hub can take them.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub blob_upload: Option<BlobUploadStatus>,
++    /// 📥️ The download that held hub frames need before they can be applied.
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub blob_download: Option<BlobUploadStatus>,
+ }
+ 
+ impl Default for ArtifactSyncStatus {
+     fn default() -> Self {
+-        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None }
++        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+@@ -127,7 +127,7 @@
+     pub fn status(&self) -> ArtifactSyncStatus {
+         let pending_mutations = self.pending_batches.values().map(Vec::len).sum();
+         let acknowledged_head = if pending_mutations == 0 && self.outbox.is_empty() { self.server_frontier.as_ref().and_then(acknowledged_edited_head) } else { None };
+-        ArtifactSyncStatus { persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None }
++        ArtifactSyncStatus { persisted: self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty(), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure: None, blob_upload: None, blob_download: None }
+     }
+ 
+     pub fn set_remote_state(&mut self, state: RemoteState) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust/Cargo.toml
+@@ -54,11 +54,14 @@
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ futures = "0.3"
++ureq = "2"
+ semio-os-services = { workspace = true }
+ tokio = { version = "1", default-features = false, features = ["net", "rt", "time"] }
+ tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+ 
+ [dev-dependencies]
++blake3 = "1.8"
++serde_json = { workspace = true }
+ semio-os-store-sync = { path = "../../../📦️packages/🦀️rust", features = ["testing"] }
+ semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-framework-async-macros = { path = "../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/📡️hub-relay-and-workspace-guards/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/📡️hub-relay-and-workspace-guards/🦀️.rs
+@@ -20,7 +20,7 @@
+ #[test]
+ fn an_agent_session_beats_presence_once_per_hub_connection_and_claims_no_identity() {
+     use store::sync::{ArtifactEvent, ArtifactSyncStatus, RemoteState};
+-    let status = |remote| ArtifactEvent::Status(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote, acknowledged_head: None, write_failure: None, blob_upload: None });
++    let status = |remote| ArtifactEvent::Status(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None });
+     assert!(agent_presence_moment(&ArtifactEvent::Session { actor: "hub.v1.agent".to_string(), color: 3 }));
+     assert!(agent_presence_moment(&status(RemoteState::Live { peer_count: 1 })));
+     for quiet in [status(RemoteState::Connecting), status(RemoteState::Detached), status(RemoteState::Backoff { retry_in_ms: 500 }), ArtifactEvent::Presence { peers: Vec::new() }, ArtifactEvent::DocumentBackbone { message: Vec::new() }] {
+@@ -75,7 +75,7 @@
+     relay.record_actor("hub.v1.session".to_string());
+     assert_eq!(relay.actor().as_deref(), Some("hub.v1.session"));
+     assert!(!relay.await_live(0));
+-    relay.record(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None }), None);
++    relay.record(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), None);
+     assert!(relay.await_live(0));
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🏁️child-heads-hub-commit-and-probe-pack/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🏁️child-heads-hub-commit-and-probe-pack/🦀️.rs
+@@ -52,7 +52,7 @@
+ #[test]
+ fn a_hub_commit_is_acknowledged_only_by_a_live_status_reported_after_its_relay() {
+     let head = semio_os_kernel::os_directory::EditedArtifactFrontierV1 { document_id: "doc".to_string(), head_edit_ordinal: 1, head_edit_id: "edit".to_string(), last_commit_seq: 1, chain_sha256: "0".repeat(64) };
+-    let live = |pending: usize, acknowledged: bool| store::sync::ArtifactSyncStatus { persisted: true, pending_mutations: pending, remote: store::sync::RemoteState::Live { peer_count: 1 }, acknowledged_head: acknowledged.then(|| head.clone()), write_failure: None };
++    let live = |pending: usize, acknowledged: bool| store::sync::ArtifactSyncStatus { persisted: true, pending_mutations: pending, remote: store::sync::RemoteState::Live { peer_count: 1 }, acknowledged_head: acknowledged.then(|| head.clone()), write_failure: None, blob_upload: None, blob_download: None };
+     let relay = HubRelay::default();
+     relay.record(Some(live(0, true)), None);
+     let since = relay.version();
+@@ -60,7 +60,7 @@
+     assert!(!stale.acknowledged, "an acknowledgement from before the relay does not cover it: {stale:?}");
+     relay.record(Some(live(1, false)), None);
+     assert!(!relay.await_acknowledged(since, 20).acknowledged, "a pending mutation is not acknowledged");
+-    relay.record(Some(store::sync::ArtifactSyncStatus { persisted: true, pending_mutations: 1, remote: store::sync::RemoteState::Backoff { retry_in_ms: 4_000 }, acknowledged_head: None, write_failure: None }), Some("document.link.expired: the link to the hub expired".to_string()));
++    relay.record(Some(store::sync::ArtifactSyncStatus { persisted: true, pending_mutations: 1, remote: store::sync::RemoteState::Backoff { retry_in_ms: 4_000 }, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None }), Some("document.link.expired: the link to the hub expired".to_string()));
+     let backoff = relay.await_acknowledged(since, 20);
+     assert!(!backoff.acknowledged && backoff.detail.contains("backoff") && backoff.detail.contains("document.link.expired"), "{backoff:?}");
+     let waiter = std::thread::scope(|scope| {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫥️actor-payloads/🦀️.rs
+@@ -0,0 +1,413 @@
++//! 🫥️ The referenced payloads of one hub document: a batch too large for the hub's log waits until its payload blobs
++//! are stored over HTTP, and a frame that carries references waits, with every later frame of the document, until its
++//! blobs are fetched and verified. See [`super`].
++
++use super::*;
++use semio_os_spr::payload_reference::{payload_reference, reference_payloads, restore_payload, PayloadReference, PAYLOAD_SLOTS};
++use std::collections::{HashMap, VecDeque};
++use std::future::Future;
++use std::io::Read;
++use std::pin::Pin;
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++
++/// 🚚️ Bytes one read moves between two looks at the cancellation flag.
++const PAYLOAD_PAGE_BYTES: usize = 65_536;
++/// ⏱️ How long one socket read or write of a blob may stall.
++const PAYLOAD_STALL: Duration = Duration::from_secs(30);
++
++/// 📊️ The bytes a transfer has moved, and whether a person or the actor cancelled it.
++#[derive(Debug, Default)]
++pub struct PayloadMeter {
++    moved: AtomicU64,
++    finished: AtomicU64,
++    cancelled: AtomicBool,
++}
++
++impl PayloadMeter {
++    /// ➕️ Counts `bytes`; refuses once cancelled.
++    pub fn advance(&self, bytes: usize) -> Result<(), PayloadTransferFault> {
++        self.moved.fetch_add(bytes as u64, Ordering::Relaxed);
++        if self.cancelled.load(Ordering::Relaxed) { Err(PayloadTransferFault::Cancelled) } else { Ok(()) }
++    }
++
++    /// 📏️ The bytes moved so far.
++    pub fn moved(&self) -> u64 {
++        self.moved.load(Ordering::Relaxed)
++    }
++
++    /// ✅️ Counts one blob as moved and passes its result on.
++    fn finish<T>(&self, result: Result<T, PayloadTransferFault>) -> Result<T, PayloadTransferFault> {
++        self.finished.fetch_add(u64::from(result.is_ok()), Ordering::Relaxed);
++        result
++    }
++
++    /// 🛑️ Stops the transfer at its next page.
++    pub fn cancel(&self) {
++        self.cancelled.store(true, Ordering::Relaxed);
++    }
++}
++
++/// ⛔️ Why a payload blob could not be moved.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PayloadTransferFault {
++    Cancelled,
++    Unreachable,
++    Refused,
++    Absent,
++    Damaged,
++}
++
++impl PayloadTransferFault {
++    /// 🏷️ The stable fault code a shell localizes.
++    pub fn code(self) -> &'static str {
++        match self {
++            Self::Cancelled => "payloadTransferCancelled",
++            Self::Unreachable => "payloadTransferUnreachable",
++            Self::Refused => "payloadTransferRefused",
++            Self::Absent => "payloadBlobAbsent",
++            Self::Damaged => "payloadBlobDamaged",
++        }
++    }
++}
++
++/// 🚪️ The blocking blob lane of one hub; runs on the actor pool's I/O lane.
++pub trait HubPayloadTransport: Send + Sync {
++    /// ⬆️ Stores `bytes` at `url` unless the hub already holds them; returns only once the hub acknowledged.
++    fn put(&self, url: &str, bearer: &str, bytes: &[u8], meter: &PayloadMeter) -> Result<(), PayloadTransferFault>;
++    /// ⬇️ Reads at most `length + 1` bytes of the blob at `url`; the caller verifies them.
++    fn get(&self, url: &str, bearer: &str, length: u64, meter: &PayloadMeter) -> Result<Vec<u8>, PayloadTransferFault>;
++}
++
++/// 🌐️ The HTTP lane over `ureq`.
++pub struct UreqPayloadTransport;
++
++struct Metered<'a> {
++    bytes: &'a [u8],
++    meter: &'a PayloadMeter,
++}
++
++impl Read for Metered<'_> {
++    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
++        let count = buffer.len().min(self.bytes.len()).min(PAYLOAD_PAGE_BYTES);
++        self.meter.advance(count).map_err(|_| std::io::Error::other("cancelled"))?;
++        buffer[..count].copy_from_slice(&self.bytes[..count]);
++        self.bytes = &self.bytes[count..];
++        Ok(count)
++    }
++}
++
++impl UreqPayloadTransport {
++    fn request(method: &str, url: &str, bearer: &str) -> ureq::Request {
++        ureq::AgentBuilder::new().timeout_connect(PAYLOAD_STALL).timeout_read(PAYLOAD_STALL).timeout_write(PAYLOAD_STALL).build().request(method, url).set("Authorization", &format!("Bearer {bearer}"))
++    }
++
++    fn fault(error: ureq::Error, meter: &PayloadMeter) -> PayloadTransferFault {
++        if meter.cancelled.load(Ordering::Relaxed) {
++            return PayloadTransferFault::Cancelled;
++        }
++        match error {
++            ureq::Error::Status(404, _) => PayloadTransferFault::Absent,
++            ureq::Error::Status(_, _) => PayloadTransferFault::Refused,
++            ureq::Error::Transport(_) => PayloadTransferFault::Unreachable,
++        }
++    }
++}
++
++impl HubPayloadTransport for UreqPayloadTransport {
++    fn put(&self, url: &str, bearer: &str, bytes: &[u8], meter: &PayloadMeter) -> Result<(), PayloadTransferFault> {
++        match Self::request("HEAD", url, bearer).call() {
++            Ok(_) => return meter.advance(bytes.len()),
++            Err(ureq::Error::Status(404, _)) => {}
++            Err(error) => return Err(Self::fault(error, meter)),
++        }
++        Self::request("PUT", url, bearer)
++            .set("Content-Type", "application/octet-stream")
++            .set("Content-Length", &bytes.len().to_string())
++            .send(Metered { bytes, meter })
++            .map(|_| ())
++            .map_err(|error| Self::fault(error, meter))
++    }
++
++    fn get(&self, url: &str, bearer: &str, length: u64, meter: &PayloadMeter) -> Result<Vec<u8>, PayloadTransferFault> {
++        let mut reader = Self::request("GET", url, bearer).call().map_err(|error| Self::fault(error, meter))?.into_reader().take(length + 1);
++        let mut bytes = Vec::new();
++        let mut page = vec![0; PAYLOAD_PAGE_BYTES];
++        loop {
++            let count = reader.read(&mut page).map_err(|_| PayloadTransferFault::Unreachable)?;
++            if count == 0 {
++                return Ok(bytes);
++            }
++            meter.advance(count)?;
++            bytes.extend_from_slice(&page[..count]);
++        }
++    }
++}
++
++type Fetched = HashMap<[u8; 32], Vec<u8>>;
++
++/// 🧵️ One transfer on the I/O lane, moving its blobs in order.
++struct PayloadJob<T> {
++    meter: Arc<PayloadMeter>,
++    count: usize,
++    result: Pin<Box<dyn Future<Output = Result<T, PayloadTransferFault>> + Send>>,
++}
++
++impl<T> Drop for PayloadJob<T> {
++    fn drop(&mut self) {
++        self.meter.cancel();
++    }
++}
++
++impl<T> PayloadJob<T> {
++    fn poll(&mut self, readiness: Option<&Arc<dyn Fn() + Send + Sync>>) -> Option<Result<T, PayloadTransferFault>> {
++        let waker = readiness.map_or_else(|| std::task::Waker::noop().clone(), |readiness| std::task::Waker::from(Arc::new(ArtifactReadinessWake(readiness.clone()))));
++        match self.result.as_mut().poll(&mut std::task::Context::from_waker(&waker)) {
++            std::task::Poll::Ready(result) => Some(result),
++            std::task::Poll::Pending => None,
++        }
++    }
++
++    fn status(&self, paused: bool) -> BlobUploadStatus {
++        BlobUploadStatus { completed: self.meter.finished.load(Ordering::Relaxed) as usize, total: self.count, sent_bytes: self.meter.moved(), paused, fault: None }
++    }
++}
++
++/// 🗃️ Both directions of one document's payload transfers.
++pub(super) struct PayloadTransfers {
++    transport: Arc<dyn HubPayloadTransport>,
++    /// ⏸️ A batch waits in the outbox for its payload blobs.
++    awaiting_upload: bool,
++    upload: Option<PayloadJob<Vec<[u8; 32]>>>,
++    stored: HashSet<[u8; 32]>,
++    frames: VecDeque<ServerFrame>,
++    download: Option<PayloadJob<Fetched>>,
++    fault: Option<PayloadTransferFault>,
++}
++
++impl Default for PayloadTransfers {
++    fn default() -> Self {
++        Self { transport: Arc::new(UreqPayloadTransport), awaiting_upload: false, upload: None, stored: HashSet::new(), frames: VecDeque::new(), download: None, fault: None }
++    }
++}
++
++fn frame_envelopes(frame: &mut ServerFrame) -> Vec<&mut MutationEnvelope> {
++    match frame {
++        ServerFrame::Commands { envelopes, .. } => envelopes.iter_mut().collect(),
++        ServerFrame::Ack { stages, .. } => stages
++            .iter_mut()
++            .filter_map(|stage| match stage {
++                AckStage::Applied { outcome } => match outcome.as_mut() {
++                    ApplyOutcome::Transformed { envelope } => Some(envelope.as_mut()),
++                    _ => None,
++                },
++                _ => None,
++            })
++            .collect(),
++        _ => Vec::new(),
++    }
++}
++
++impl ArtifactActor {
++    //#region 🔖️Payloads
++    /// 🔌️ Replaces the blob lane, for another HTTP stack or a test hub.
++    pub fn set_payload_transport(&mut self, transport: Arc<dyn HubPayloadTransport>) {
++        self.payloads.transport = transport;
++    }
++
++    fn payload_lane(&self) -> Option<(String, String)> {
++        let base = self.hub_base_url.as_deref()?.trim_end_matches('/');
++        let credential = self.credential.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()?;
++        if credential.hub_origin().trim_end_matches('/') != base {
++            return None;
++        }
++        Some((format!("{base}/spaces/{}/blobs/", self.hub_space_id.as_deref()?), credential.capability().ok()?.to_string()))
++    }
++
++    fn start_payload_job<T: Send + 'static>(&self, count: usize, run: impl FnOnce(&dyn HubPayloadTransport, &PayloadMeter) -> Result<T, PayloadTransferFault> + Send + 'static) -> PayloadJob<T> {
++        let meter = Arc::new(PayloadMeter::default());
++        let (sender, receiver) = semio_framework_async_sync::oneshot::channel();
++        let (transport, job_meter) = (self.payloads.transport.clone(), meter.clone());
++        self.pool.submit_at(self.pool.now_ms(), semio_framework_async::Lane::Io, Box::new(move || {
++            let _ = sender.send(run(transport.as_ref(), &job_meter));
++        }));
++        PayloadJob { meter, count, result: Box::pin(async move { receiver.await.unwrap_or(Err(PayloadTransferFault::Unreachable)) }) }
++    }
++
++    /// ✂️ References the large payloads of a batch about to be sent; `true` while the batch must wait for their blobs.
++    pub(super) fn defer_for_payloads(&mut self, wire_envelopes: &mut [MutationEnvelope]) -> bool {
++        let pending: Vec<(PayloadReference, Vec<u8>)> = reference_payloads(wire_envelopes).into_iter().filter(|(reference, _)| !self.payloads.stored.contains(&reference.hash)).collect();
++        if pending.is_empty() {
++            return false;
++        }
++        self.payloads.awaiting_upload = true;
++        if self.payloads.upload.is_none() && !self.upload_paused && self.payloads.fault.is_none() {
++            match self.payload_lane() {
++                Some((prefix, bearer)) => {
++                    self.payloads.upload = Some(self.start_payload_job(pending.len(), move |transport, meter| {
++                        pending.iter().map(|(reference, bytes)| meter.finish(transport.put(&format!("{prefix}{}", reference.address()), &bearer, bytes, meter).map(|()| reference.hash))).collect()
++                    }));
++                }
++                None => self.fail_payloads(PayloadTransferFault::Refused),
++            }
++        }
++        true
++    }
++
++    /// ⏸️ Whether an earlier batch still waits for its payload blobs.
++    pub(super) fn awaits_payload_upload(&self) -> bool {
++        self.payloads.awaiting_upload
++    }
++
++    /// 📥️ Keeps a frame back when it carries references, or when an earlier one of the document still waits.
++    pub(super) fn hold_for_payloads(&mut self, mut frame: ServerFrame) -> Option<ServerFrame> {
++        let ordered = matches!(frame, ServerFrame::Commands { .. } | ServerFrame::Ack { .. } | ServerFrame::RebootstrapRequired { .. } | ServerFrame::ArtifactBootstrapChunk { .. } | ServerFrame::ArtifactBootstrapDone { .. });
++        if !ordered || (self.payloads.frames.is_empty() && self.missing_payloads(&mut frame).is_empty()) {
++            return Some(frame);
++        }
++        self.payloads.frames.push_back(frame);
++        self.start_payload_download();
++        None
++    }
++
++    fn missing_payloads(&self, frame: &mut ServerFrame) -> Vec<PayloadReference> {
++        let mut missing: Vec<PayloadReference> = Vec::new();
++        let echoes = matches!(frame, ServerFrame::Commands { .. });
++        for envelope in frame_envelopes(frame) {
++            if echoes && self.applied_op_ids.contains(&envelope.mutation_id.0) {
++                continue;
++            }
++            for slot in PAYLOAD_SLOTS {
++                match payload_reference(envelope, slot) {
++                    Ok(Some(reference)) if !missing.contains(&reference) => missing.push(reference),
++                    _ => {}
++                }
++            }
++        }
++        missing
++    }
++
++    fn start_payload_download(&mut self) {
++        if self.payloads.download.is_some() || self.upload_paused || self.payloads.fault.is_some() {
++            return;
++        }
++        let Some(mut frame) = self.payloads.frames.pop_front() else { return };
++        let missing = self.missing_payloads(&mut frame);
++        self.payloads.frames.push_front(frame);
++        if missing.is_empty() {
++            return;
++        }
++        let Some((prefix, bearer)) = self.payload_lane() else { return self.fail_payloads(PayloadTransferFault::Refused) };
++        self.payloads.download = Some(self.start_payload_job(missing.len(), move |transport, meter| {
++            missing.iter().map(|reference| meter.finish(transport.get(&format!("{prefix}{}", reference.address()), &bearer, reference.length, meter).map(|bytes| (reference.hash, bytes)))).collect()
++        }));
++    }
++
++    fn fail_payloads(&mut self, fault: PayloadTransferFault) {
++        if fault == PayloadTransferFault::Cancelled || self.payloads.fault.is_some() {
++            return;
++        }
++        self.payloads.fault = Some(fault);
++        self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Warning, code: semio_framework_diagnostic::FaultCode::new(fault.code()), message: "a large edit could not be transferred; it is kept and can be resumed".into(), target: vec![self.document_id.clone()], op_index: None }));
++    }
++
++    /// 👣️ Collects a finished transfer, sends the batch that waited and applies the frames that can now be applied.
++    pub(super) async fn advance_payloads(&mut self) {
++        let readiness = self.readiness.clone();
++        if let Some(result) = self.payloads.upload.as_mut().and_then(|job| job.poll(readiness.as_ref())) {
++            self.payloads.upload = None;
++            match result {
++                Ok(stored) => {
++                    self.payloads.stored.extend(stored);
++                    self.payloads.awaiting_upload = false;
++                    self.flush_outbox().await;
++                }
++                Err(fault) => self.fail_payloads(fault),
++            }
++            self.emit_status_if_changed().await;
++        }
++        if let Some(result) = self.payloads.download.as_mut().and_then(|job| job.poll(readiness.as_ref())) {
++            self.payloads.download = None;
++            match result {
++                Ok(fetched) => self.apply_waiting_frames(fetched).await,
++                Err(fault) => self.fail_payloads(fault),
++            }
++            self.emit_status_if_changed().await;
++        }
++    }
++
++    async fn apply_waiting_frames(&mut self, fetched: Fetched) {
++        while let Some(mut frame) = self.payloads.frames.pop_front() {
++            for envelope in frame_envelopes(&mut frame) {
++                for slot in PAYLOAD_SLOTS {
++                    let Ok(Some(reference)) = payload_reference(envelope, slot) else { continue };
++                    let Some(bytes) = fetched.get(&reference.hash) else { continue };
++                    if restore_payload(envelope, slot, bytes).is_err() {
++                        self.payloads.frames.push_front(frame);
++                        return self.fail_payloads(PayloadTransferFault::Damaged);
++                    }
++                }
++            }
++            if !self.missing_payloads(&mut frame).is_empty() {
++                self.payloads.frames.push_front(frame);
++                return self.start_payload_download();
++            }
++            self.apply_hub_frame(frame).await;
++        }
++    }
++
++    /// 📊️ The upload a waiting batch needs, `None` while none waits.
++    pub(super) fn payload_upload_status(&self) -> Option<BlobUploadStatus> {
++        if !self.payloads.awaiting_upload {
++            return None;
++        }
++        let fault = self.payloads.fault.map(|fault| fault.code().to_string());
++        Some(match &self.payloads.upload {
++            Some(job) => BlobUploadStatus { fault, ..job.status(self.upload_paused) },
++            None => BlobUploadStatus { completed: 0, total: 0, sent_bytes: 0, paused: self.upload_paused, fault },
++        })
++    }
++
++    /// 📊️ The download waiting frames need, `None` while none waits.
++    pub(super) fn payload_download_status(&self) -> Option<BlobUploadStatus> {
++        if self.payloads.frames.is_empty() {
++            return None;
++        }
++        let fault = self.payloads.fault.map(|fault| fault.code().to_string());
++        Some(match &self.payloads.download {
++            Some(job) => BlobUploadStatus { fault, ..job.status(self.upload_paused) },
++            None => BlobUploadStatus { completed: 0, total: 0, sent_bytes: 0, paused: self.upload_paused, fault },
++        })
++    }
++
++    /// 🛑️ A person cancelled: both transfers stop at their next page; the edit stays queued and the frames stay held.
++    pub(super) fn cancel_payload_jobs(&mut self) {
++        self.payloads.upload = None;
++        self.payloads.download = None;
++    }
++
++    /// ⏯️ Forgets a fault and restarts what waits.
++    pub(super) async fn resume_payload_jobs(&mut self) {
++        self.payloads.fault = None;
++        if self.payloads.awaiting_upload && self.payloads.upload.is_none() {
++            self.payloads.awaiting_upload = false;
++            self.flush_outbox().await;
++        }
++        if self.payloads.download.is_none() {
++            self.apply_waiting_frames(Fetched::new()).await;
++        }
++    }
++
++    /// 🔌️ A new or lost socket: held frames are dropped, because the hub replays them from the unadvanced frontier.
++    pub(super) fn drop_payload_frames(&mut self) {
++        self.payloads.frames.clear();
++        self.payloads.download = None;
++        self.payloads.awaiting_upload &= self.payloads.upload.is_some();
++        self.payloads.fault = None;
++    }
++
++    /// 📭️ The hub lacks blobs it was said to hold: they are stored again.
++    pub(super) fn forget_stored_payloads(&mut self) {
++        self.payloads.stored.clear();
++    }
++    //#endregion 🔖️Payloads
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🫥️payload-reference/🦀️.rs
+@@ -0,0 +1,215 @@
++//! 🫥️ Laws of referenced payloads on the native client: a batch over the hub's log cut is submitted only after its payload
++//! blobs are stored, a referenced frame and every later one are applied only after their blobs are verified, and a transfer
++//! can be paused and resumed. Rows from the neutral payload-reference fixture; `blake3` checks every address.
++
++use super::*;
++use semio_os_spr::{decode_client_frame, payload_reference::reference_payloads, ActorId, ArtifactId, MutationId, RuntimeFrontierSummary};
++use semio_os_store_sync::artifact_mailbox_pair;
++use std::collections::HashMap;
++use std::io::{BufRead, Write};
++use std::sync::{Mutex, RwLock};
++
++const DOCUMENT: &str = "payload-document";
++const LARGE: usize = 300_000;
++
++type Blobs = Arc<Mutex<HashMap<String, Vec<u8>>>>;
++
++fn content(length: usize) -> Vec<u8> {
++    (0..length).map(|index| ((index * 31 + 7) % 251) as u8).collect()
++}
++
++fn address(bytes: &[u8]) -> String {
++    blake3::hash(bytes).to_hex().to_string()
++}
++
++fn fixture_address(length: usize) -> String {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🧫️fixtures/🔣️.json")).unwrap();
++    fixture["rows"].as_array().unwrap().iter().find(|row| row["length"] == length).unwrap()["hash"].as_str().unwrap().to_owned()
++}
++
++fn envelope(id: &str, diff: Vec<u8>, inverse: Vec<u8>) -> MutationEnvelope {
++    let payload = |bytes: &[u8]| semio_framework_value::paged::PagedBytes::try_from_slice(bytes).unwrap();
++    MutationEnvelope {
++        mutation_id: MutationId(id.into()),
++        document_id: ArtifactId(DOCUMENT.into()),
++        actor: ActorId("actor-remote".into()),
++        dependencies: Vec::new(),
++        observed: None,
++        target: Vec::new(),
++        diff: semio_os_spr::ArtifactDiff { schema: semio_os_spr::SchemaId("demo/v1".into()), payload: payload(&diff) },
++        inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId("demo/v1".into()), payload: payload(&inverse) },
++        timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 3, physical_ms: 1, logical: 1 },
++        transaction: None,
++        verb: None,
++        line: None,
++        references: None,
++    }
++}
++
++fn serve_blobs(blobs: Blobs) -> String {
++    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
++    let origin = format!("http://{}", listener.local_addr().unwrap());
++    std::thread::spawn(move || {
++        for stream in listener.incoming() {
++            let mut reader = std::io::BufReader::new(stream.unwrap());
++            let mut request = String::new();
++            reader.read_line(&mut request).unwrap();
++            let mut words = request.split_whitespace();
++            let (method, path) = (words.next().unwrap().to_owned(), words.next().unwrap().to_owned());
++            let hash = path.strip_prefix("/spaces/space-a/blobs/").unwrap().to_owned();
++            let mut length = 0usize;
++            loop {
++                let mut line = String::new();
++                reader.read_line(&mut line).unwrap();
++                if line.trim().is_empty() {
++                    break;
++                }
++                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
++                    length = value.trim().parse().unwrap();
++                }
++            }
++            let mut body = vec![0; length];
++            reader.read_exact(&mut body).unwrap();
++            let (status, answer) = match method.as_str() {
++                "PUT" => {
++                    blobs.lock().unwrap().insert(hash, body);
++                    ("200 OK", Vec::new())
++                }
++                _ => match blobs.lock().unwrap().get(&hash) {
++                    Some(bytes) => ("200 OK", bytes.clone()),
++                    None => ("404 Not Found", Vec::new()),
++                },
++            };
++            let mut stream = reader.into_inner();
++            let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", answer.len());
++            if method != "HEAD" {
++                let _ = stream.write_all(&answer);
++            }
++        }
++    });
++    origin
++}
++
++type Submitted = Arc<Mutex<Vec<(Vec<MutationEnvelope>, usize)>>>;
++
++async fn serve_socket(blobs: Blobs) -> (String, Submitted) {
++    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++    let url = format!("ws://{}", listener.local_addr().unwrap());
++    let submitted = Submitted::default();
++    let seen = submitted.clone();
++    tokio::spawn(async move {
++        let mut socket = tokio_tungstenite::accept_async(listener.accept().await.unwrap().0).await.unwrap();
++        while let Some(Ok(message)) = socket.next().await {
++            if let Message::Binary(bytes) = message {
++                if let Ok((_, ClientFrame::Commands { envelopes, .. })) = decode_client_frame(&bytes).await {
++                    let stored = blobs.lock().unwrap().len();
++                    seen.lock().unwrap().push((envelopes, stored));
++                }
++            }
++        }
++    });
++    (url, submitted)
++}
++
++async fn actor(origin: &str) -> (ArtifactActor, ChannelBackbone, broadcast::Receiver<ArtifactEvent>) {
++    let (store, remote) = ChannelBackbone::pair(DOCUMENT).await;
++    let (_, receiver) = artifact_mailbox_pair();
++    let (events, observed) = broadcast::channel(256);
++    let pool = Arc::new(semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, 2)));
++    let actor_identity_grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 };
++    let config = ArtifactActorConfig { actor_identity_grant, document_id: DOCUMENT.into(), schema: "fixture/v1".into(), bindings: vec![semio_os_store_sync::PersistenceBinding::Hub { base_url: origin.into(), space_id: "space-a".into(), surface: None }], watch_external: false, actor: "local".into() };
++    let credential = semio_os_directory_client::LocalHubCredential::test(origin, &format!("session.v1.{}.{}", "a".repeat(32), "b".repeat(64)));
++    let actor = ArtifactActor::new(pool, config, remote, receiver, events, Arc::new(RwLock::new(Some(Arc::new(credential)))), Arc::new(RwLock::new(None)), None, semio_framework_async::CancelToken::root_now()).await;
++    (actor, store, observed)
++}
++
++async fn drive_until(actor: &mut ArtifactActor, mut done: impl FnMut(&mut ArtifactActor) -> bool) {
++    for _ in 0..2_000 {
++        actor.advance_blobs().await;
++        if done(actor) {
++            return;
++        }
++        tokio::time::sleep(Duration::from_millis(5)).await;
++    }
++    panic!("the transfer did not settle");
++}
++
++fn delivered(events: &mut broadcast::Receiver<ArtifactEvent>) -> Vec<(String, Vec<u8>, Vec<u8>)> {
++    let mut rows = Vec::new();
++    while let Ok(event) = events.try_recv() {
++        if let ArtifactEvent::DocumentBackbone { message } = event {
++            if let Ok(BackboneMessage::Mutations { envelopes }) = BackboneMessage::decode_op(&message) {
++                for envelope in semio_os_spr::decode_envelopes(&envelopes).unwrap() {
++                    rows.push((envelope.mutation_id.0, envelope.diff.payload.to_vec_owner(), envelope.inverse.payload.to_vec_owner()));
++                }
++            }
++        }
++    }
++    rows
++}
++
++fn commands(envelope: MutationEnvelope, ordinal: u64) -> ServerFrame {
++    ServerFrame::Commands { envelopes: vec![envelope], origin: ActorId("actor-remote".into()), frontier: RuntimeFrontierSummary { document_id: ArtifactId(DOCUMENT.into()), head_edit_ordinal: ordinal, head_edit_id: format!("edit-{ordinal}"), last_commit_seq: ordinal, chain_hash: [ordinal as u8; 32] } }
++}
++
++/// ⬆️ LAW: the payload blobs are stored before the batch is submitted, under their BLAKE3, the batch carries their
++/// references, a later edit does not overtake it, and a paused upload sends nothing until resumed.
++#[tokio::test]
++async fn a_large_batch_is_submitted_after_its_blobs_are_stored() {
++    let blobs = Blobs::default();
++    let origin = serve_blobs(blobs.clone());
++    let (socket, submitted) = serve_socket(blobs.clone()).await;
++    let (mut actor, _store, _events) = actor(&origin).await;
++    actor.connect_test_socket(&socket, "actor-local").await;
++    actor.inject_hub_frame(ServerFrame::Session { actor: "actor-local".into(), color: 1 }).await;
++    actor.set_blob_upload_paused(true).await;
++    actor.relay_test_envelope(envelope("edit-large", content(LARGE), content(65_537))).await;
++    actor.relay_test_envelope(envelope("edit-later", vec![1], vec![2])).await;
++    tokio::time::sleep(Duration::from_millis(100)).await;
++    assert!(blobs.lock().unwrap().is_empty() && submitted.lock().unwrap().is_empty());
++    assert_eq!(actor.status().blob_upload.map(|upload| upload.paused), Some(true));
++    actor.set_blob_upload_paused(false).await;
++    drive_until(&mut actor, |_| !submitted.lock().unwrap().is_empty()).await;
++    let batches = submitted.lock().unwrap().clone();
++    assert_eq!(batches.len(), 1);
++    let (envelopes, stored) = &batches[0];
++    assert_eq!(*stored, 2, "both blobs are stored before the batch arrives");
++    assert_eq!(envelopes.iter().map(|envelope| envelope.mutation_id.0.as_str()).collect::<Vec<_>>(), ["edit-large", "edit-later"]);
++    assert_eq!(envelopes[0].diff.schema.0, "blob-ref/v1:demo/v1");
++    let stored = blobs.lock().unwrap();
++    assert_eq!(stored.get(&address(&content(LARGE))), Some(&content(LARGE)));
++    assert_eq!(address(&content(65_537)), fixture_address(65_537));
++    assert_eq!(stored.get(&fixture_address(65_537)), Some(&content(65_537)));
++    assert_eq!(actor.status().blob_upload, None);
++}
++
++/// ⬇️ LAW: a referenced frame and every later frame wait; an absent or damaged blob delivers nothing and is reported; once
++/// repaired and resumed, both edits arrive once, in order, with their original payloads.
++#[tokio::test]
++async fn referenced_frames_are_applied_in_order_after_their_blobs_are_verified() {
++    let blobs = Blobs::default();
++    let origin = serve_blobs(blobs.clone());
++    let (mut actor, _store, mut events) = actor(&origin).await;
++    let mut large = [envelope("edit-large", content(LARGE), vec![9])];
++    let referenced = reference_payloads(&mut large);
++    assert_eq!(referenced.len(), 1);
++    let hash = referenced[0].0.address();
++    assert_eq!(hash, address(&content(LARGE)));
++    let [large] = large;
++    actor.inject_hub_frame(commands(large, 1)).await;
++    actor.inject_hub_frame(commands(envelope("edit-later", vec![1], vec![2]), 2)).await;
++    for damaged in [None, Some(content(LARGE - 1))] {
++        if let Some(bytes) = damaged {
++            blobs.lock().unwrap().insert(hash.clone(), bytes);
++            actor.set_blob_upload_paused(false).await;
++        }
++        drive_until(&mut actor, |actor| actor.status().blob_download.is_some_and(|download| download.fault.is_some())).await;
++        assert!(delivered(&mut events).is_empty());
++        assert_eq!(actor.server_frontier, None, "a held frame does not advance the frontier");
++    }
++    blobs.lock().unwrap().insert(hash, content(LARGE));
++    actor.set_blob_upload_paused(false).await;
++    drive_until(&mut actor, |actor| actor.status().blob_download.is_none()).await;
++    assert_eq!(delivered(&mut events), vec![("edit-large".to_owned(), content(LARGE), vec![9]), ("edit-later".to_owned(), vec![1], vec![2])]);
++    assert_eq!(actor.server_frontier.as_ref().map(|frontier| frontier.head_edit_ordinal), Some(2));
++}

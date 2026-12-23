@@ -301,6 +301,7 @@ semio-framework-expression = { path = "../../../../../../../🧰️framework/�
 semio-framework-io-base64 = { path = "../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-deflate = { path = "../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true }
+semio-s-artifact-bim-model-hubs = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }

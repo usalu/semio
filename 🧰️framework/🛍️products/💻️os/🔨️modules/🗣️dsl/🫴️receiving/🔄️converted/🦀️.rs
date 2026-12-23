@@ -162,6 +162,18 @@ impl<M: OriginalConvertedOperation> OpBinaryReceivingCursor<M> for ConvertedOper
         }
     }
 
+    fn step_batched(
+        &mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize,
+        grant: RetainedCloneGrant, maximum_work_units: u64,
+    ) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
+        if !self.received && !self.inner.is_ready() && self.demands(source, body).is_ok_and(|demand| retained_clone_grant_admits(grant, demand)) {
+            let turn = self.inner.step_batched(source, native, body, grant, maximum_work_units);
+            self.failed = turn.result.is_err();
+            return turn;
+        }
+        self.step(source, native, body, grant)
+    }
+
     fn step_in(
         &mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize,
         effect: &mut RetainedAllocationEffect<'_>,

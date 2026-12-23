@@ -279,6 +279,13 @@
             "semio": {
               "type": "object",
               "properties": {
+                "testCaseOwners": {
+                  "description": "Workspace-relative owners whose `🧪️tests` cases this target runs through the test platform; their adapters count as registered tests.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {"type": "string"}
+                },
                 "dashboard": {
                   "type": "object",
                   "properties": {

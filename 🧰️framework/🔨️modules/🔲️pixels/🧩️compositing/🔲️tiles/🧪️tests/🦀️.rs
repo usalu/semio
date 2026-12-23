@@ -93,12 +93,12 @@ fn edit(scene:&mut Scene,change:&Value){
 }
 
 /// 🖼️ The shown picture as a host keeps it: finished tiles land on it, its plan and unfinished tiles seed the next composite.
-struct Shown {pixels:Vec<u8>,plan:Option<CompositePlan>,stale:Vec<u32>,canvas:Vec<u8>}
+struct Shown {pixels:Vec<u8>,plan:Option<CompositePlan>,stale:Vec<u32>,canvas:Vec<u8>,changed:Option<(usize,[u32;4])>}
 impl Shown {
     /// 🔁️ Composites `scene` over the shown picture, abandoning after `stop` finished tiles.
     fn composite(&mut self,scene:&Scene,grant:usize,stop:usize,view:Option<[f64;4]>)->usize{
         let mut job=job(scene);
-        job.refresh(CompositeRefresh{plan:self.plan.clone(),stale:self.stale.clone(),view,canvas:std::mem::take(&mut self.canvas)});
+        job.refresh(CompositeRefresh{plan:self.plan.clone(),stale:self.stale.clone(),view,canvas:std::mem::take(&mut self.canvas),changed:self.changed});
         let mut done=false;
         while !done&&!(job.tiling()&&job.finished_tiles()>=stop){done=turn(&mut job,grant);}
         let(width,height)=(scene.width as usize,scene.height as usize);
@@ -123,7 +123,7 @@ impl Shown {
         total
     }
 }
-fn shown()->Shown{Shown{pixels:Vec::new(),plan:None,stale:Vec::new(),canvas:Vec::new()}}
+fn shown()->Shown{Shown{pixels:Vec::new(),plan:None,stale:Vec::new(),canvas:Vec::new(),changed:None}}
 
 /// 🐢️ The compositor's definition evaluated one pixel over the whole stack at a time, without tiles or culling.
 fn pixel(scene:&Scene,layers:&[Node],world:CompositeAffine,x:f64,y:f64,mut back:[f64;4])->[f64;4]{
@@ -176,6 +176,19 @@ fn incremental_tiles_equal_full_composites_after_every_edit(){
         assert_eq!(tiles,change["tiles"].as_u64().unwrap() as usize,"{name}: tiles");
         assert_eq!(differences(&picture.pixels,&full(&current,1<<20)),0,"{name}: full");
         assert_eq!(differences(&picture.pixels,&reference(&current)),0,"{name}: reference");
+    }
+}
+#[test]
+fn a_changed_rectangle_composites_what_comparing_the_whole_image_does(){
+    let fixture=fixture();let mut current=scene(&fixture);let mut picture=shown();
+    picture.composite(&current,1<<20,usize::MAX,None);
+    for change in fixture["edits"].as_array().unwrap(){
+        let Some(paint)=change.get("paint") else{continue};
+        edit(&mut current,change);
+        let[x,y,w,h]:[u32;4]=std::array::from_fn(|i|number(&paint["rect"][i]));
+        picture.changed=Some((Arc::as_ptr(&current.images[paint["image"].as_str().unwrap()]) as usize,[x,y,x+w,y+h]));
+        picture.composite(&current,97,usize::MAX,None);
+        assert_eq!(differences(&picture.pixels,&full(&current,1<<20)),0);
     }
 }
 #[test]

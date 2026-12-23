@@ -70,7 +70,7 @@ impl DslField for WireMedia {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected WFC2D tile media".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected WFC2D tile media / WFC2D-Kachelmedium erwartet".into()); };
         Option::<Wfc2dTileMedia>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
     }
 }
@@ -121,7 +121,7 @@ impl DslField for WireContent {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected WFC2D document content".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected WFC2D document content / WFC2D-Dokumentinhalt erwartet".into()); };
         Option::<Wfc2dContent>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
     }
 }
@@ -159,9 +159,9 @@ pub enum Wfc2dWireOperation {
     ChangeEdgeRelation { id: String, relation: String },
     ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     RestrictSlot { id: String, tile_ids: Vec<String> },
-    SetSlotPins { layout: String, pins: String },
+    SetSlotPins { slots: Vec<String>, tiles: Vec<String>, pins: String, layout: String },
     ReplaceContent { content: WireContent },
-    SetSlotRestrictions { layout: String, tile_sets: String, slots: String },
+    SetSlotRestrictions { slots: Vec<String>, tiles: Vec<String>, tile_sets: String, restrictions: String, layout: String },
 }
 
 impl protocol::OpBinary for Wfc2dWireOperation {
@@ -202,9 +202,9 @@ fn move_operation(operation: Wfc2dWireOperation) -> Result<Wfc2dMutation, ValueE
         Wire::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wire::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
         Wire::RestrictSlot { id, tile_ids } => Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }),
-        Wire::SetSlotPins { layout, pins } => Wfc2dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+        Wire::SetSlotPins { slots, tiles, pins, layout } => Wfc2dMutation::SetSlotPins(SetSlotPins { slots, tiles, pins, layout }),
         Wire::ReplaceContent { content } => Wfc2dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
-        Wire::SetSlotRestrictions { layout, tile_sets, slots } => Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        Wire::SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout } => Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { slots, tiles, tile_sets, restrictions, layout }),
         Wire::SetSlotPositions { .. } => unreachable!("grouped positions use the retained row converter"),
     })
 }
@@ -224,13 +224,13 @@ impl OriginalConvertedOperation for Wfc2dMutation {
         _body: usize,
     ) -> Result<RetirementDemand, ValueError> {
         let mut demand = RetirementDemand { depth: 1, ..Default::default() };
-        match input.as_ref().ok_or_else(|| ValueError::invariant("WFC2D operation source is absent"))? {
+        match input.as_ref().ok_or_else(|| ValueError::invariant("WFC2D operation source is absent / Quelle der WFC2D-Operation fehlt"))? {
             Wfc2dWireOperation::SetSlotPositions { ids, .. } => match &state.rows {
                 None => {
                     demand.copy_bytes = size_of::<Option<Vec<Wfc2dSlotPosition>>>();
                     demand.capacity_bytes = ids.len().checked_mul(size_of::<Wfc2dSlotPosition>())
                         .filter(|bytes| *bytes <= isize::MAX as usize)
-                        .ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "WFC2D position row size overflow"))?;
+                        .ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "WFC2D position row size overflow / Größe der WFC2D-Positionszeile läuft über"))?;
                 }
                 Some(rows) if rows.len() < ids.len() => {
                     demand.copy_bytes = size_of::<Wfc2dSlotPosition>() + size_of::<String>();
@@ -256,7 +256,7 @@ impl OriginalConvertedOperation for Wfc2dMutation {
     ) -> Result<RetainedCloneProgress, ValueError> {
         let demand = Self::conversion_demand(state, input, body)?;
         if output.is_some() {
-            return Err(ValueError::invariant("WFC2D operation output is already occupied"));
+            return Err(ValueError::invariant("WFC2D operation output is already occupied / Ausgabe der WFC2D-Operation ist schon belegt"));
         }
         if !effect.performed(1)? {
             return Ok(RetainedCloneProgress::default());
@@ -267,7 +267,7 @@ impl OriginalConvertedOperation for Wfc2dMutation {
             return Ok(progress);
         };
         if xs.len() != ids.len() || ys.len() != ids.len() {
-            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "set-slot-positions carries one x and one y per id"));
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "set-slot-positions carries one x and one y per id / set-slot-positions führt je Id ein x und ein y"));
         }
         match state.rows.as_mut() {
             None => {
@@ -275,7 +275,7 @@ impl OriginalConvertedOperation for Wfc2dMutation {
                 if demand.capacity_bytes != 0 {
                     *effect.actual() = Some(0);
                     rows.try_reserve_exact(ids.len()).map_err(|_| ValueError::literal(
-                        ValueRefusalKind::AllocationFailed, "WFC2D position row allocation failed",
+                        ValueRefusalKind::AllocationFailed, "WFC2D position row allocation failed / Speicher für die WFC2D-Positionszeile nicht verfügbar",
                     ))?;
                     progress.retained_capacity_bytes = rows.capacity() * size_of::<Wfc2dSlotPosition>();
                     *effect.actual() = Some(progress.retained_capacity_bytes);

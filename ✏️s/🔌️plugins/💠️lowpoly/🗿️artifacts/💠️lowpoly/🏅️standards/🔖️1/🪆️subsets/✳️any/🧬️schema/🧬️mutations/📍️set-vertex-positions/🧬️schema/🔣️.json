@@ -92,6 +92,21 @@
         "group": "motion",
         "order": 30
       }
+    },
+    "topology": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "target",
+        "label": {
+          "en": "Topology",
+          "de": "Topologie"
+        },
+        "description": {
+          "en": "The mesh topology the vertex ids were named on; a mesh renumbered since leaves the edit without effect.",
+          "de": "Die Netztopologie, auf der die Eckpunkte benannt wurden; ein seither neu nummeriertes Netz lässt die Bearbeitung ohne Wirkung."
+        }
+      }
     }
   }
 }

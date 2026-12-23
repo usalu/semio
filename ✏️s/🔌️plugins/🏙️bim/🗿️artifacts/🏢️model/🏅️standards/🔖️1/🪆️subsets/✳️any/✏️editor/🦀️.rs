@@ -5,7 +5,7 @@
 use semio_s_artifact_bim_model_commands::editor::bim::commands::{clipboard_actions, groups, flip_openings, view_actions, wall_joins, browse_families, set_override, apply_template, conditions, edit_classification, edit_template, search_classification, place_elements, place_grid_columns, remove_classification, remove_property, select_findings, coordinate, import_issues, set_classification, set_property, split_wall};
 use semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey;
 use semio_s_artifact_bim_model_gestures::editor::bim::commands::{gesture_keys, canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, cursor_keys, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap};
-use crate::editor::bim::commands::{analyse_model, export_sheets, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_schedule_csv, export_model};
+use crate::editor::bim::commands::{analyse_model, export_sheets, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_schedule_csv, export_model, import_model};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, create_view, edit_family, edit_schedule, flip_walls, rename_entity, set_camera, set_field, set_tool_option, set_view};
 use semio_s_artifact_bim_model_tests::editor::bim::config::app_schema_descriptor;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
@@ -194,6 +194,7 @@ macro_rules! bim_command_table {
             "setProperty" as "set-property" => set_property::SetProperty, [Artifact]; Mutation, cmd_set_property, cmd_set_property_describe;
             "removeProperty" as "remove-property" => remove_property::RemoveProperty, [Artifact]; Mutation, cmd_remove_property, cmd_remove_property_describe;
             "importIssues" as "import-issues" => import_issues::ImportIssues, [HostOnly]; View, cmd_import_issues, cmd_import_issues_describe;
+            "importModel" as "import-model" => import_model::ImportModel, [HostOnly]; View, cmd_import_model, cmd_import_model_describe;
             "setClassification" as "set-classification" => set_classification::SetClassification, [Artifact]; Mutation, cmd_set_classification, cmd_set_classification_describe;
             "removeClassification" as "remove-classification" => remove_classification::RemoveClassification, [Artifact]; Mutation, cmd_remove_classification, cmd_remove_classification_describe;
             "applyTemplate" as "apply-template" => apply_template::ApplyTemplate, [Artifact]; Mutation, cmd_apply_template, cmd_apply_template_describe;

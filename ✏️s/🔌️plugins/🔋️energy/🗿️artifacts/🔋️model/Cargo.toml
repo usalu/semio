@@ -18,6 +18,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏗️ifc-import/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/📏️cells/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
@@ -145,6 +146,24 @@ path = "../../../../../🧰️framework/🔨️modules/⏯️tool-run/🎞️tic
 [workspace.dependencies.semio-ui-contract]
 path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-bim-model-ifc-2]
+path = "../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-bim-model-tests-5]
+path = "../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-energy-model-import-ifc]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏗️ifc-import/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-epw]
+path = "../../../🗄️stdio/🗿️artifacts/🌦️epw/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-bim-model-ifc]
+path = "../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-bim-model-snapshot]
+path = "../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-json]
 path = "../../../🗄️stdio/🗿️artifacts/🧾️json/📦️packages/🦀️rust"
 
@@ -155,6 +174,9 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/🧬️schema/📦️packages/🦀️rust"
 [workspace.dependencies.semio-s-artifact-stdio-semio-value-model]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-exchange-table]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📊️table/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-zip]
 path = "../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust"
 

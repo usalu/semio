@@ -84,3 +84,27 @@ fn a_named_neuron_limits_the_result_to_its_dependencies() {
     ids.sort_unstable();
     assert_eq!(ids, limit["neurons"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>());
 }
+
+fn refusal_cases(fixture: &serde_json::Value) -> Vec<(Vec<(String, Vec<u8>)>, String)> {
+    fixture["documentRefusals"]
+        .as_array()
+        .expect("document refusals")
+        .iter()
+        .map(|case| {
+            let pack = case["pack"].as_array().map(|bytes| bytes.iter().map(|byte| byte.as_u64().expect("octet") as u8).collect::<Vec<u8>>());
+            (pack.map(|pack| (semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), pack)).into_iter().collect(), case["code"].as_str().expect("code").to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn a_missing_or_undecodable_document_is_refused_by_name() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    for (dependencies, code) in refusal_cases(&fixture) {
+        assert_eq!(bound_flow(&dependencies).err().expect("refused").code, code);
+    }
+    let binding = FLOW_EVALUATION_INFERENCE_CONTRACT.artifact_binding.expect("artifact binding");
+    assert_eq!((binding.field, binding.encoding, binding.required), ("", semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, true));
+    let request: serde_json::Value = serde_json::from_str(FLOW_EVALUATION_INFERENCE_CONTRACT.input_schema).unwrap();
+    assert!(request["properties"].get("document").is_none());
+}

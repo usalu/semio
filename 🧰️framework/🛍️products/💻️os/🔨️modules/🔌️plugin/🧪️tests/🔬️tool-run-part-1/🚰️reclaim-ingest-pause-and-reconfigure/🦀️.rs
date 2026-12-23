@@ -2,7 +2,8 @@
 
 /// ⚖️ LAW: a large finalize never piles up returned document roots — after every driver turn the document Store
 /// holds at most one returned-but-unreclaimed snapshot read, so the publication's memory is bounded by the staged
-/// root and the base its current op reads instead of one whole document per op.
+/// root and the base its current op reads instead of one whole document per op. The finalize also settles within a
+/// bounded number of driver turns: it drains those roots itself instead of waiting for the maintenance rotation.
 #[semio_framework_async_macros::async_test]
 async fn tool_run_large_finalize_reclaims_each_folded_root_before_the_next_op() {
     let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original external fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
@@ -22,15 +23,21 @@ async fn tool_run_large_finalize_reclaims_each_folded_root_before_the_next_op() 
     let edits = app.stores.store.envelope().vcs.edits.len();
     let output = run_action(&mut app, "toolRunFinalize", &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("beginFinalize"));
-    let (mut turns, mut peak) = (0usize, 0usize);
+    let (mut turns, mut peak, mut closing, mut retiring) = (0usize, 0usize, 0u64, 0u64);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
     while !(app.tool_runs.state() == Some(ToolRunState::Finalized) && !app.tool_runs.has_pending_work()) {
         assert!(std::time::Instant::now() < deadline, "the large finalize never settled; state {:?}", app.tool_runs.state());
         advance_toy(&mut app, &mut caller).await.unwrap_or_else(|fault| panic!("large finalize driver turn faulted: {fault:?}"));
         turns += 1;
+        retiring += u64::from(app.tool_runs.retirement_demands(&app.stores.store, 1 << 20).expect("retirement demand") != Default::default());
+        closing += u64::from(app.tool_runs.entries.first().and_then(|entry| entry.finalize.as_ref()).is_some_and(|finalize| format!("{:?}", finalize.phase) == "Closing"));
         peak = peak.max(app.stores.store.returned_snapshot_read_count());
         assert!(peak <= maximum, "turn {turns}: {peak} returned document roots are still held (at most {maximum})");
     }
+    eprintln!("large finalize settled in {turns} driver turns, {closing} of them closing, {retiring} with retiring owners");
+    assert!(retiring <= number(&law["maximumRetiringTurns"]), "retiring owners held the driver for {retiring} turns");
+    assert!(turns as u64 <= number(&law["maximumFinalizeTurns"]), "the large finalize took {turns} driver turns");
+    assert!(closing <= number(&law["maximumClosingTurns"]), "closing {} folded ops took {closing} driver turns", units * number(&fixture["opsPerUnit"]));
     assert_eq!(app.stores.store.envelope().vcs.edits.len() - edits, 1, "still exactly one grouped edit");
     assert_eq!(app.stores.store.envelope().vcs.edits.last().expect("finalized edit").forwards.len() as u64, units * number(&fixture["opsPerUnit"]), "every provisional op landed");
     close(&mut app, &mut caller);

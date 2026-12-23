@@ -43,6 +43,8 @@ pub mod editor {
             pub mod remove_selection;
             #[path = "../../📚️set-active-example/🦀️.rs"]
             pub mod set_active_example;
+            #[path = "../../📤️media/🦀️.rs"]
+            pub mod media;
             #[path = "../../🧮️set-analysis-settings/🦀️.rs"]
             pub mod set_analysis_settings;
             #[path = "../../⚖️set-self-weight/🦀️.rs"]

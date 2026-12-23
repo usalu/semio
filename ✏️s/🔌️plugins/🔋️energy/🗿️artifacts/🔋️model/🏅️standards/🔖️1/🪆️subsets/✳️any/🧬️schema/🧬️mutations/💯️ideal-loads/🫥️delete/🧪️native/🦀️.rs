@@ -1,6 +1,6 @@
 use super::*;
 use crate::CreateIdealLoadsSystem;
-#[path="../../../🧳️native/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
+#[path="../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
 use crate::snapshot::original::EnergyModelSnapshot;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]enum Operation{Create(CreateIdealLoadsSystem),Delete(crate::DeleteIdealLoadsSystem)}
 impl From<CreateIdealLoadsSystem> for Operation{fn from(p:CreateIdealLoadsSystem)->Self{Self::Create(p)}}impl From<crate::DeleteIdealLoadsSystem> for Operation{fn from(p:crate::DeleteIdealLoadsSystem)->Self{Self::Delete(p)}}

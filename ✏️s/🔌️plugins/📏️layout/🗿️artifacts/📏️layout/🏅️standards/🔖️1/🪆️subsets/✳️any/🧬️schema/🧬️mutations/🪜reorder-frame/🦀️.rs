@@ -16,18 +16,14 @@ use semio_framework_value_derive::{FromValue, ToValue};
 pub struct ReorderFrame {
     pub page_id: String,
     pub frame_id: String,
-    pub forward: bool,
+    pub to_index: usize,
 }
 
 impl<Op> MutationKind<LayoutSnapshot, Op> for ReorderFrame where Op: protocol::Mutation<LayoutSnapshot, Diff = semio_s_artifact_layout_layout_diff::LayoutDiff> + From<crate::reorder_frame::ReorderFrame> {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "reorder", entity: "frame", kind: "reorder-frame", record: "ReorderFrame" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        if self.forward {
-            semio_ui_locale::LocalizedLabel::native(&format!("Bring frame \"{}\" forward", self.frame_id), &format!("Rahmen \"{}\" nach vorn holen", self.frame_id))
-        } else {
-            semio_ui_locale::LocalizedLabel::native(&format!("Send frame \"{}\" backward", self.frame_id), &format!("Rahmen \"{}\" nach hinten stellen", self.frame_id))
-        }
+        semio_ui_locale::LocalizedLabel::native(&format!("Restack frame \"{}\"", self.frame_id), &format!("Rahmen \"{}\" umschichten", self.frame_id))
     }
     fn target(&self) -> Vec<String> { vec![self.frame_id.clone()] }
 }
@@ -51,32 +47,21 @@ pub fn diff_reorder_frame(payload: &ReorderFrame, base: &LayoutSnapshot) -> prot
     if frame.locked() || semio_s_artifact_layout_layout_model::layer_locked(base, page, frame.layer_id()) {
         return protocol::MutationOutcome::error("mutation.target-mismatch", "A locked frame stays in its stack position.", [payload.frame_id.clone()]);
     }
-    let Some(target) = neighbor(index, page.frames.len(), payload.forward) else {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The frame is already at that end of the stack.");
-    };
+    if payload.to_index >= page.frames.len() {
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("Stack index {} is past the end of {} frames.", payload.to_index, page.frames.len()), [payload.frame_id.clone()]);
+    }
+    if payload.to_index == index {
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The frame already has that stack position.");
+    }
     protocol::MutationOutcome::new(LayoutDiff {
-        pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.page_id.clone(), patch: PagePatch { frames: PageFramesDelta::relocation_by_id(payload.frame_id.clone(), index, target), ..Default::default() } }], ..Default::default() }),
+        pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.page_id.clone(), patch: PagePatch { frames: PageFramesDelta::relocation_by_id(payload.frame_id.clone(), index, payload.to_index), ..Default::default() } }], ..Default::default() }),
         ..Default::default()
     })
 }
 
 pub fn inverse_reorder_frame<Op: From<crate::reorder_frame::ReorderFrame>>(payload: &ReorderFrame, base: &LayoutSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok((|| {
-    let Some(page) = base.pages.iter().find(|page| page.id == payload.page_id) else { return Vec::new() };
-    let Some(index) = page.frames.iter().position(|frame| frame.id() == payload.frame_id) else { return Vec::new() };
-    if neighbor(index, page.frames.len(), payload.forward).is_none() {
-        return Vec::new();
-    }
-    vec![Op::from(ReorderFrame { page_id: payload.page_id.clone(), frame_id: payload.frame_id.clone(), forward: !payload.forward })]
-
-    })())
-}
-
-fn neighbor(index: usize, len: usize, forward: bool) -> Option<usize> {
-    if forward {
-        let next = index + 1;
-        (next < len).then_some(next)
-    } else {
-        index.checked_sub(1)
-    }
+    if diff_reorder_frame(payload, base).diff() == &LayoutDiff::default() { return Ok(Vec::new()) }
+    let page = base.pages.iter().find(|page| page.id == payload.page_id).expect("validated page");
+    let index = page.frames.iter().position(|frame| frame.id() == payload.frame_id).expect("validated frame");
+    Ok(vec![Op::from(ReorderFrame { page_id: payload.page_id.clone(), frame_id: payload.frame_id.clone(), to_index: index })])
 }

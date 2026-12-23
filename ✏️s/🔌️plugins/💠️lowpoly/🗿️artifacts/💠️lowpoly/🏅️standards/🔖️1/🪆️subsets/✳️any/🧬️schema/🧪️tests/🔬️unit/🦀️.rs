@@ -2,7 +2,6 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_framework_schema as framework_schema;
 use semio_s_artifact_lowpoly_lowpoly_model::{standards::v1::subsets::any::io::text::snapshot::default_snapshot, standards::v1::subsets::any::io::text::snapshot::default_mesh_workspace};
 use semio_s_artifact_lowpoly_lowpoly_model::*;
-use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_PAINT_TEXTURE_SIZE;
 use framework_schema::ArtifactSchema;
 use semio_plugin::MeshData;
 use semio_framework_3d::mesh::HalfedgeMesh;
@@ -31,7 +30,7 @@ async fn default_concrete_forest_mesh_parses_and_has_faces() {
 #[semio_framework_async_macros::async_test]
 async fn projection_round_trips_paint_pixels_through_base64_json() {
     let mut projection = default_snapshot();
-    projection.objects[0].paint_layers[0].pixels = empty_paint_pixels();
+    projection.objects[0].paint_layers[0].pixels = empty_paint_pixels(256);
     projection.objects[0].paint_layers[0].pixels[0] = 7;
     projection.objects[0].paint_layers[0].pixels[1] = 9;
     let json = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::lowpoly_json_encode(&projection);
@@ -77,44 +76,44 @@ async fn pixel_runs_from_diff_captures_only_changed_pixels() {
 async fn composite_layer_pixels_skips_invisible_layers() {
     let mut layer = LowpolyPaintLayer::new("Hidden");
     layer.visible = false;
-    layer.pixels = [255, 0, 0, 255].repeat(LOWPOLY_PAINT_TEXTURE_SIZE.pow(2));
-    let out = composite_layer_pixels(&[layer]).expect("canonical layer composite");
-    assert_eq!(out.len(), LOWPOLY_PAINT_TEXTURE_SIZE.pow(2) * 4);
-    assert!(out.chunks_exact(4).all(|pixel| pixel == [0, 0, 0, 0]));
+    layer.pixels = [255, 0, 0, 255].repeat(256usize.pow(2));
+    let out = composite_layer_pixels(&[layer], 256).expect("canonical layer composite");
+    assert_eq!(out.len(), 256usize.pow(2) * 4);
+    assert!(out.chunks_exact(4).all(|pixel| pixel == [255, 255, 255, 255]));
 }
 
 #[semio_framework_async_macros::async_test]
-async fn composite_layer_pixels_blends_partial_opacity_over_transparent_base() {
+async fn composite_layer_pixels_blends_partial_opacity_over_the_white_surface() {
     let mut layer = LowpolyPaintLayer::new("Half");
     layer.opacity = 0.5;
-    layer.pixels = [200, 100, 50, 255].repeat(LOWPOLY_PAINT_TEXTURE_SIZE.pow(2));
-    let out = composite_layer_pixels(&[layer]).expect("canonical layer composite");
-    assert_eq!(out.len(), LOWPOLY_PAINT_TEXTURE_SIZE.pow(2) * 4);
-    assert!(out.chunks_exact(4).all(|pixel| pixel == [200, 100, 50, 128]));
+    layer.pixels = [201, 101, 51, 255].repeat(256usize.pow(2));
+    let out = composite_layer_pixels(&[layer], 256).expect("canonical layer composite");
+    assert_eq!(out.len(), 256usize.pow(2) * 4);
+    assert!(out.chunks_exact(4).all(|pixel| pixel == [228, 178, 153, 255]));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn composite_layer_pixels_blends_stacked_opaque_and_translucent_layers() {
-    let base = LowpolyPaintLayer { name: "Base".into(), visible: true, opacity: 1.0, blend_mode: "normal".into(), pixels: [255, 0, 0, 255].repeat(LOWPOLY_PAINT_TEXTURE_SIZE.pow(2)) };
-    let top = LowpolyPaintLayer { name: "Top".into(), visible: true, opacity: 0.5, blend_mode: "normal".into(), pixels: [0, 0, 255, 255].repeat(LOWPOLY_PAINT_TEXTURE_SIZE.pow(2)) };
-    let out = composite_layer_pixels(&[base, top]).expect("canonical stacked composite");
-    assert_eq!(out.len(), LOWPOLY_PAINT_TEXTURE_SIZE.pow(2) * 4);
+    let base = LowpolyPaintLayer { id: String::new(), name: "Base".into(), visible: true, opacity: 1.0, blend_mode: "normal".into(), pixels: [255, 0, 0, 255].repeat(256usize.pow(2)) };
+    let top = LowpolyPaintLayer { id: "layer-1".into(), name: "Top".into(), visible: true, opacity: 0.5, blend_mode: "normal".into(), pixels: [0, 0, 255, 255].repeat(256usize.pow(2)) };
+    let out = composite_layer_pixels(&[base, top], 256).expect("canonical stacked composite");
+    assert_eq!(out.len(), 256usize.pow(2) * 4);
     assert!(out.chunks_exact(4).all(|pixel| pixel == [128, 0, 128, 255]));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn stamp_brush_eraser_reduces_alpha_at_center() {
-    let mut pixels = empty_paint_pixels();
+    let mut pixels = empty_paint_pixels(256);
     stamp_brush(&mut pixels, 0.5, 0.5, 4.0, [0, 0, 0, 0], 1.0, 1.0, true).expect("canonical brush canvas");
-    let size = LOWPOLY_PAINT_TEXTURE_SIZE;
+    let size = 256usize;
     let center = (size / 2 * size + size / 2) * 4;
     assert!(pixels[center + 3] < 255);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn flood_fill_only_affects_contiguous_matching_region() {
-    let mut pixels = empty_paint_pixels();
-    let size = LOWPOLY_PAINT_TEXTURE_SIZE;
+    let mut pixels = empty_paint_pixels(256);
+    let size = 256usize;
     for y in 0..10 {
         for x in 0..10 {
             let offset = (y * size + x) * 4;
@@ -155,15 +154,15 @@ fn canonical_texture_contract_accepts_only_empty_or_complete_layers() {
         <semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(wire);
         if case["valid"] == true {
             layer.validate_pixels().expect("canonical layer");
-            let materialized = layer.materialized_pixels().expect("canonical materialization");
-            assert_eq!(materialized.len(), semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_PAINT_TEXTURE_BYTES);
+            let materialized = layer.materialized_pixels(256).expect("canonical materialization");
+            assert_eq!(materialized.len(), 262144usize);
             assert!(materialized.iter().all(|byte| *byte == if bytes == 0 { 255 } else { 17 }));
         } else {
             assert_eq!(layer.validate_pixels().unwrap_err().actual_bytes, bytes, "{case}");
-            assert_eq!(layer.materialized_pixels().unwrap_err().actual_bytes, bytes, "{case}");
-            assert_eq!(composite_layer_pixels(&[layer.clone()]).unwrap_err().actual_bytes, bytes, "{case}");
+            assert_eq!(layer.materialized_pixels(256).unwrap_err().actual_bytes, bytes, "{case}");
+            assert_eq!(composite_layer_pixels(&[layer.clone()], 256).unwrap_err().actual_bytes, bytes, "{case}");
             layer.visible = false;
-            assert_eq!(composite_layer_pixels(&[layer.clone()]).unwrap_err().actual_bytes, bytes, "hidden malformed layers still refuse");
+            assert_eq!(composite_layer_pixels(&[layer.clone()], 256).unwrap_err().actual_bytes, bytes, "hidden malformed layers still refuse");
             layer.visible = before.visible;
         }
         assert_eq!(layer, before, "validation and materialization preserve the authored source");

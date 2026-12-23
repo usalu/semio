@@ -255,7 +255,10 @@ fn decode_body_ascii(body: &str, header_elements: &[PlyElement]) -> Result<Vec<P
     let mut tokens = body.split_whitespace();
     let mut out = Vec::with_capacity(header_elements.len());
     for el in header_elements {
-        let mut rows = Vec::with_capacity(usize::try_from(el.count).map_err(|_|"PLY declared count exceeds address space")?);
+        if el.properties.is_empty() && el.count > 0 {
+            return Err(format!("ply: element '{}' declares rows but no properties", el.name));
+        }
+        let mut rows = Vec::with_capacity(usize::try_from(el.count).map_err(|_|"PLY declared count exceeds address space")?.min(65_536));
         for _ in 0..el.count {
             let mut values = Vec::with_capacity(el.properties.len());
             for prop in &el.properties {
@@ -267,7 +270,7 @@ fn decode_body_ascii(body: &str, header_elements: &[PlyElement]) -> Result<Vec<P
                     PlyProperty::List { count_kind, value_kind, .. } => {
                         let n_tok = tokens.next().ok_or("ply: unexpected eof reading list count")?;
                         let n = value_as_usize(&parse_scalar_ascii(*count_kind, n_tok)?);
-                        let mut items = Vec::with_capacity(n);
+                        let mut items = Vec::with_capacity(n.min(65_536));
                         for _ in 0..n {
                             let vt = tokens.next().ok_or("ply: unexpected eof reading list value")?;
                             items.push(parse_scalar_ascii(*value_kind, vt)?);
@@ -290,7 +293,10 @@ fn decode_body_binary(body: &[u8], header_elements: &[PlyElement], big: bool) ->
     let mut pos = 0usize;
     let mut out = Vec::with_capacity(header_elements.len());
     for el in header_elements {
-        let mut rows = Vec::with_capacity(usize::try_from(el.count).map_err(|_|"PLY declared count exceeds address space")?);
+        if el.properties.is_empty() && el.count > 0 {
+            return Err(format!("ply: element '{}' declares rows but no properties", el.name));
+        }
+        let mut rows = Vec::with_capacity(usize::try_from(el.count).map_err(|_|"PLY declared count exceeds address space")?.min(65_536));
         for _ in 0..el.count {
             let mut values = Vec::with_capacity(el.properties.len());
             for prop in &el.properties {
@@ -298,7 +304,7 @@ fn decode_body_binary(body: &[u8], header_elements: &[PlyElement], big: bool) ->
                     PlyProperty::Scalar { kind, .. } => values.push(read_scalar_bin(*kind, body, &mut pos, big)?),
                     PlyProperty::List { count_kind, value_kind, .. } => {
                         let n = value_as_usize(&read_scalar_bin(*count_kind, body, &mut pos, big)?);
-                        let mut items = Vec::with_capacity(n);
+                        let mut items = Vec::with_capacity(n.min(65_536));
                         for _ in 0..n {
                             items.push(read_scalar_bin(*value_kind, body, &mut pos, big)?);
                         }

@@ -18,8 +18,7 @@ import {COMMAND_POLICY_V1,commandTextV1,commandToolKeyV1,commandToolSourceV1,par
 import {OFFLOAD_POLICY_V1,offloadCrateTypesOfV1} from "../🚀️offload/📐️policy/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCapabilityRequestedV1,checkoutTestChunkKeyV1,checkoutTestLogRefusalEntryV1,checkoutTestProgramIsV1,encodeCheckoutTestChunkV1,validateCheckoutTestActionV1} from "../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {RETAINED_RUST_TRANSPORT_POLICY_V1,retainedRustActionInputV1,retainedRustActionTargetV1,retainedRustCapabilityRequestedV1,retainedRustProgramIsV1} from "../../🦀️test-rust/📸️retained/🚚️transport/🟦️.ts";
-import {snapshotPreparationCarryV1} from "../../📸️snapshot/🪶️preparation/🟦️.ts";
-import {createCheckoutTestChunkWriterV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
+import {checkoutRunEnvironmentV1,createCheckoutTestChunkWriterV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import type {CheckoutTestBeginV1,RemoteExecutionCheckoutTestsV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import {createRemoteExecutionMeterV1,remoteExecutionTreeFootprintV1} from "./📏️task-memory/🟦️.ts";
 import {remoteExecutionCodegenArgumentsV1,remoteExecutionCodegenSerialRequestedV1,withRemoteExecutionCodegenPoolV1} from "./🧵️codegen/🟦️.ts";
@@ -573,7 +572,7 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
    try{return {...raw,...await checkoutRun!.finish(raw)};}
    catch(error){if(!run.signal.aborted)throw error;return raw;}
   };
-  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRun.prepareSnapshot&&run.reservation?{...checkoutRun.env,...snapshotPreparationCarryV1(run.reservation.environment)}:checkoutRun.env,checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);},checkoutRun.retainedRust).then(finishCheckout).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
+  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRunEnvironmentV1(checkoutRun,run.reservation?.environment),checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);},checkoutRun.retainedRust).then(finishCheckout).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
    granted=pool===undefined?1:asked;
    const wrapped=run.sandbox.wrap({argv:[executable,...(linked?remoteExecutionCodegenArgumentsV1(args.slice(1),granted):args.slice(1))],env:{...pool===undefined?env:{...env,...pool},[OFFLOAD_POLICY_V1.fleetFirst.receivedEnvironment]:OFFLOAD_POLICY_V1.fleetFirst.received},cwd,root,network:run.network===true,...(readable.length>0?{readable}:{})});
    return execute(wrapped.argv,wrapped.env,wrapped.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);});

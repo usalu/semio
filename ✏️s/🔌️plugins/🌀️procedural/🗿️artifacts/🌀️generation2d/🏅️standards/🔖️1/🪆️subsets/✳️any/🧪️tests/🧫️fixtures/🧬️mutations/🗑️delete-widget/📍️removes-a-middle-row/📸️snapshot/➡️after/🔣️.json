@@ -23,15 +23,7 @@
         "text": "Beta"
       }
     ],
-    "synapses": [
-      {
-        "id": "link-ab",
-        "from": "note-a",
-        "to": "note-b",
-        "fromPort": "out",
-        "toPort": "in"
-      }
-    ],
+    "synapses": [],
     "layout": {
       "note-a": {
         "x": 0.0,

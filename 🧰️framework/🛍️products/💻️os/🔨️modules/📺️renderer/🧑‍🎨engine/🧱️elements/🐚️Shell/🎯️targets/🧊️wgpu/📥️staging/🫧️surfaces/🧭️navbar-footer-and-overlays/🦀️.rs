@@ -23,6 +23,11 @@ impl SurfaceState {
         self.node_graph_states.iter().map(|(host_id, _)| (host_id.as_str(), semio_renderer_wgpu_engine_graph::node_graph::node_graph_provisional(host_id))).filter(|(_, nodes)| !nodes.is_empty()).collect()
     }
 
+    /// 🏷️ Every node graph with labelled marks: its host and each mark's target, name and label.
+    pub fn graph_mark_rows(&self) -> Vec<(&str, Vec<(String, String, String)>)> {
+        self.node_graph_states.iter().map(|(host_id, _)| (host_id.as_str(), semio_renderer_wgpu_engine_graph::node_graph::node_graph_mark_names(host_id))).filter(|(_, marks)| !marks.is_empty()).collect()
+    }
+
     /// 🪟️ Records one box of chrome painted this frame on every node graph it lies over.
     pub fn note_node_graph_chrome(&mut self, chrome: Rect) {
         for (host_id, surface) in self.node_graph_states.iter() {

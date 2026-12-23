@@ -1,0 +1,15 @@
+{
+  "cases": [
+    { "action": "setFillTolerance", "value": "24", "expected": 24 },
+    { "action": "setFillTolerance", "value": "24.0", "expected": 24 },
+    { "action": "setFillTolerance", "value": 24.0, "expected": 24 },
+    { "action": "setSelectionRadius", "value": "6", "expected": 6 },
+    { "action": "setSelectionRadius", "value": 6.0, "expected": 6 }
+  ],
+  "refused": [
+    { "action": "setFillTolerance", "value": "1.5" },
+    { "action": "setFillTolerance", "value": "-1" },
+    { "action": "setFillTolerance", "value": "wide" },
+    { "action": "setSelectionRadius", "value": "2.5" }
+  ]
+}

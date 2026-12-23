@@ -6,7 +6,7 @@ use super::kernel_impl::intersect_paths;
 use semio_framework_replication_history_index::HistoryFoldIndex;
 #[path = "../🔐️scene-read/🦀️.rs"]
 mod original_pack_read;
-pub use original_pack_read::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
+pub use original_pack_read::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY};
 
 // #region 🔖️Store
 /// 🧬️ What a group hands down to its descendants; `clip` is in the receiver's parent space.
@@ -15,11 +15,13 @@ struct Inherited {
     stroke: Option<StrokeStyle>,
     opacity: f64,
     clip: Option<Vec<semio_framework_2d::PathSegment>>,
+    fill_rule: Option<FillRule>,
+    miter_limit: Option<f64>,
 }
 
 impl Default for Inherited {
     fn default() -> Self {
-        Self { fill: None, stroke: None, opacity: 1.0, clip: None }
+        Self { fill: None, stroke: None, opacity: 1.0, clip: None, fill_rule: None, miter_limit: None }
     }
 }
 
@@ -104,7 +106,7 @@ impl DrawingStore {
     }
 
     pub(super) fn register(&mut self, kind: DrawingKind, node: DrawingNode) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        self.derive_node(StoredNode { kind, node, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0 })
+        self.derive_node(StoredNode { kind, node, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None })
     }
 
     pub(super) fn fork(&mut self, source: &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
@@ -218,11 +220,12 @@ impl DrawingStore {
         if clip.as_ref().is_some_and(Vec::is_empty) {
             return Ok(());
         }
-        let style = Inherited { fill: entry.fill.or_else(|| inherited.fill.clone()), stroke: entry.stroke.or_else(|| inherited.stroke.clone()), opacity: inherited.opacity * entry.opacity, clip };
+        let style = Inherited { fill: entry.fill.or_else(|| inherited.fill.clone()), stroke: entry.stroke.or_else(|| inherited.stroke.clone()), opacity: inherited.opacity * entry.opacity, clip, fill_rule: entry.fill_rule.or(inherited.fill_rule), miter_limit: entry.miter_limit.or(inherited.miter_limit) };
         match entry.node {
             DrawingNode::Group { children } => children.iter().try_for_each(|child| self.flatten_handle(&DrawingHandle(child.clone()), transform, &style, depth + 1, visits, out)),
             node => {
-                out.push(SceneNode { transform, node, fill: style.fill, stroke: style.stroke, opacity: style.opacity, clip: style.clip });
+                let fill = style.fill.or_else(|| matches!(node, DrawingNode::Text { .. }).then(|| FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] }));
+                out.push(SceneNode { transform, node, fill, stroke: style.stroke, opacity: style.opacity, clip: style.clip, fill_rule: style.fill_rule, miter_limit: style.miter_limit });
                 Ok(())
             }
         }

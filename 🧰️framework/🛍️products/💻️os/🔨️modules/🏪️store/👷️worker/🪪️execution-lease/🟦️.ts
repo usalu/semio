@@ -8,7 +8,7 @@ import type { PackValue } from "../../../../🟦️";
 import { admitDocumentServiceWireDeclarationV1 } from "@semio-tech/framework/inference/service/io";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
 import { requestExecutionTargetAssetV1, executionTargetRetrySleepV1 } from "../🔁️execution-target-retry/🟦️.ts";
-import { DOCUMENT_BROWSER_ACTOR_MAX_BYTES } from "@semio-tech/framework/directory/schema";
+import { DOCUMENT_BROWSER_ACTOR_MAX_BYTES, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } from "@semio-tech/framework/directory/schema";
 import { measureChildValue, BROWSER_ACTOR_CHILD_LIMITS } from "@semio-tech/framework/browser-bundle/child/schema";
 import type { FetchTimeoutResponse } from "@semio-tech/framework";
 import { DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES } from "@semio-tech/framework/directory/schema";
@@ -37,7 +37,7 @@ export function parseWindowSelectionCapabilitiesV1(value:unknown):readonly Windo
 
 /** 🧾️ A witness is admitted only on the witness channel and by a guest whose verified descriptor declares the protocol. */
 export function commitWitnessAdmittedV1(appChannelVersion: unknown, declaredVersion: unknown): boolean {
-  return Number(appChannelVersion) === 26 && declaredVersion !== undefined && Number(declaredVersion) === 1;
+  return Number(appChannelVersion) === DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 && declaredVersion !== undefined && Number(declaredVersion) === 1;
 }
 
 /** 🪪️ This module owns the `executionTargetLease` slot of the artifact state. */

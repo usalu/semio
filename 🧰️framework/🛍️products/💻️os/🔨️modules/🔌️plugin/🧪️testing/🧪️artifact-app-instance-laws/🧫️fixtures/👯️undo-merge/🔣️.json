@@ -1,0 +1,98 @@
+{
+  "actors": {
+    "a": "actor-a",
+    "b": "actor-b"
+  },
+  "orders": [
+    {
+      "id": "the-other-edit-arrives-before-the-undo",
+      "steps": [
+        {
+          "do": "first",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "b"
+        },
+        {
+          "do": "second",
+          "at": "b"
+        },
+        {
+          "do": "receive",
+          "at": "a"
+        },
+        {
+          "do": "undo",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "b"
+        },
+        {
+          "do": "compare",
+          "name": "undone"
+        },
+        {
+          "do": "redo",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "b"
+        },
+        {
+          "do": "compare",
+          "name": "redone"
+        }
+      ]
+    },
+    {
+      "id": "the-other-edit-arrives-after-the-undo",
+      "steps": [
+        {
+          "do": "first",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "b"
+        },
+        {
+          "do": "second",
+          "at": "b"
+        },
+        {
+          "do": "undo",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "b"
+        },
+        {
+          "do": "compare",
+          "name": "undone"
+        },
+        {
+          "do": "redo",
+          "at": "a"
+        },
+        {
+          "do": "receive",
+          "at": "b"
+        },
+        {
+          "do": "compare",
+          "name": "redone"
+        }
+      ]
+    }
+  ]
+}

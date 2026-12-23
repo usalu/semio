@@ -40,8 +40,13 @@ export function TextView({ record }: { readonly record: UiNodeRecord }) {
   const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, `node-${record.id}`);
   const level = uiHeadingLevelV1(component.headingLevel);
   const Element = level === null ? "p" : (`h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6");
+  const focusToken = component.dataAttributes?.focusToken;
+  const element = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (focusToken !== undefined) element.current?.focus();
+  }, [focusToken]);
   return (
-    <Element className={cn("text-foreground", component.emphasize || level !== null ? "font-semibold" : "text-sm")} data-ui-node-id={record.id} data-ui-node-key={record.key} {...aria}>
+    <Element ref={element} tabIndex={focusToken === undefined ? undefined : -1} className={cn("text-foreground", component.emphasize || level !== null ? "font-semibold" : "text-sm")} data-ui-node-id={record.id} data-ui-node-key={record.key} {...aria}>
       {describedBy}
       {component.value}
     </Element>

@@ -3,13 +3,54 @@
 use super::*;
 
 /// 📏️ Most bytes one rectangle projection wire may take.
-pub const RECTANGLE_PROJECTION_MAX_BYTES: usize = 512;
+pub const RECTANGLE_PROJECTION_MAX_BYTES: usize = 1024;
 
-/// 🖌️ Portable solid outline: butt caps, miter joins and no dashes.
+/// 📏️ Most dash and gap lengths a portable outline carries.
+pub const STROKE_DASH_CAPACITY: usize = 16;
+
+/// ➖️ Portable dash pattern of at most [`STROKE_DASH_CAPACITY`] lengths, held inline so a view stays a fixed-size value.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct StrokeDash {
+    lengths: [f64; STROKE_DASH_CAPACITY],
+    count: usize,
+}
+semio_framework_value::artifact_retire_leaf!(StrokeDash);
+
+impl StrokeDash {
+    /// 🧵️ The pattern of `lengths`, or `None` beyond the capacity.
+    pub fn new(lengths: &[f64]) -> Option<Self> {
+        let mut dash = Self { count: lengths.len(), ..Self::default() };
+        dash.lengths.get_mut(..lengths.len())?.copy_from_slice(lengths);
+        Some(dash)
+    }
+
+    /// 🔎️ The dash and gap lengths; empty is a solid line.
+    pub fn lengths(&self) -> &[f64] {
+        &self.lengths[..self.count]
+    }
+}
+
+impl serde::Serialize for StrokeDash {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.lengths().serialize(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for StrokeDash {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let lengths = <Vec<f64> as serde::Deserialize>::deserialize(deserializer)?;
+        Self::new(&lengths).ok_or_else(|| serde::de::Error::custom("dash pattern exceeds the portable capacity"))
+    }
+}
+
+/// 🖌️ Portable solid outline with its cap, join and dash; members are declared in the wire's ascending key order.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RectangleStroke {
+    pub cap: LineCap,
     pub color: [f64; 4],
+    pub dash: StrokeDash,
+    pub join: LineJoin,
     pub width: f64,
 }
 semio_framework_value::artifact_retire_leaf!(RectangleStroke);
@@ -30,7 +71,7 @@ pub struct RectangleView {
 
 impl RectangleView {
     fn finite(&self) -> bool {
-        [self.x, self.y, self.width, self.height].iter().chain(self.fill.iter().flatten()).chain(self.stroke.iter().flat_map(|stroke| stroke.color.iter().chain([&stroke.width]))).all(|value| value.is_finite())
+        [self.x, self.y, self.width, self.height].iter().chain(self.fill.iter().flatten()).chain(self.stroke.iter().flat_map(|stroke| stroke.color.iter().chain(stroke.dash.lengths()).chain([&stroke.width]))).all(|value| value.is_finite())
     }
 }
 
@@ -52,7 +93,7 @@ pub fn decode_rectangle_projection(wire: &str) -> Result<RectangleView, ValueErr
 /// 🖼️ Projects an authored rectangle node, or `None` when any style or placement is not portable.
 pub(in crate::store_and_geometry) fn rectangle_view(node: &StoredNode) -> Option<RectangleView> {
     let DrawingNode::Rect { x, y, width, height } = &node.node else { return None };
-    (node.transform == Affine2D::identity() && node.clip.is_none() && node.opacity == 1.0).then_some(())?;
+    (node.transform == Affine2D::identity() && node.clip.is_none() && node.opacity == 1.0 && node.fill_rule.is_none() && node.miter_limit.is_none()).then_some(())?;
     Some(RectangleView { x: *x, y: *y, width: *width, height: *height, fill: portable_fill(&node.fill)?, stroke: portable_stroke(&node.stroke)? })
 }
 
@@ -67,8 +108,7 @@ pub(super) fn portable_fill(fill: &Option<FillStyle>) -> Option<Option<[f64; 4]>
 pub(super) fn portable_stroke(stroke: &Option<StrokeStyle>) -> Option<Option<RectangleStroke>> {
     match stroke {
         None => Some(None),
-        Some(stroke) if stroke.cap == LineCap::Butt && stroke.join == LineJoin::Miter && stroke.dash.is_empty() => Some(Some(RectangleStroke { color: stroke.color, width: stroke.width })),
-        Some(_) => None,
+        Some(stroke) => StrokeDash::new(&stroke.dash).map(|dash| Some(RectangleStroke { cap: stroke.cap, color: stroke.color, dash, join: stroke.join, width: stroke.width })),
     }
 }
 

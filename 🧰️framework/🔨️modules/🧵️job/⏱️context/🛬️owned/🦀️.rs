@@ -125,6 +125,8 @@ impl OriginalJobDecodeOwner{
  pub fn source_loan_admitted(&self)->bool{self.source.is_some()}
  /// ⏸️ Reports native custody that still requires the initiating Source dispatch.
  pub fn has_pending_receiving(&self)->bool{self.state.has_pending_receiving()}
+ /// ♻️ Returns one retired command's admission to the owned ledger.
+ pub(crate) fn release_owned(&mut self,bytes:usize)->Result<(),ValueError>{self.state.release_owned(bytes)}
  pub(crate) fn admission_complete(&self)->bool{self.source.is_some()&&self.state.work_issuer_admitted()}
  pub fn admit_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,Failure>{if self.state.is_closing(){return Err(ValueError::invariant("decoder closing").into())}if self.source.is_none(){cx.original_source_parent()?.admit_loan(&mut self.source,cx)?;return Ok(false)}self.source.as_ref().unwrap().validate_context(cx)?;if self.state.work_issuer_admitted(){return Ok(true)}if cx.should_yield()||cx.is_cancelled(){return Ok(false)}let turn=self.state.admit_work_issuer(cx.retained_grant(),cx.fuel_remaining());let ready=turn.result?;if ready{let progress=P{copied_items:1,copied_bytes:Self::work_issuer_birth_copy_bytes(),..Default::default()};let receipt=cx.consume_retained(progress);cx.consume_work(turn.work);receipt?;}Ok(ready)}
  pub(crate) fn validate_source(&self,cx:&StepContext<'_>,retirement:bool)->Result<(),Failure>{let source=self.source.as_ref().ok_or_else(||ValueError::invariant("decoder Source absent"))?;if retirement{source.validate_retirement_context(cx)}else{source.validate_context(cx)}?;if !self.state.work_issuer_admitted(){return Err(ValueError::invariant("work issuer absent").into())}Ok(())}

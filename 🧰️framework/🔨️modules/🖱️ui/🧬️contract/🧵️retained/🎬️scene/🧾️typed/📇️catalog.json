@@ -261,6 +261,10 @@
           "?#NodeGraphHover"
         ],
         [
+          "marks",
+          "[#NodeGraphMark]"
+        ],
+        [
           "previewOffJson",
           "?text"
         ],
@@ -692,6 +696,22 @@
         [
           "domainId",
           "?text"
+        ],
+        [
+          "selectedIds",
+          "?[text]"
+        ],
+        [
+          "commands",
+          "?[text]"
+        ],
+        [
+          "rowExtent",
+          "?u32"
+        ],
+        [
+          "selectedCount",
+          "?u32"
         ]
       ]
     },
@@ -939,6 +959,22 @@
         ]
       ]
     },
+    "NodeGraphMark": {
+      "fields": [
+        [
+          "target",
+          "text"
+        ],
+        [
+          "tone",
+          "text"
+        ],
+        [
+          "label",
+          "?text"
+        ]
+      ]
+    },
     "NodeGraphFindItem": {
       "fields": [
         [
@@ -1084,6 +1120,38 @@
         ]
       ]
     },
+    "BlockListBadge": {
+      "fields": [
+        [
+          "id",
+          "text"
+        ],
+        [
+          "label",
+          "text"
+        ],
+        [
+          "iconId",
+          "?text"
+        ]
+      ]
+    },
+    "BlockListPreview": {
+      "fields": [
+        [
+          "control",
+          "text"
+        ],
+        [
+          "options",
+          "?[text]"
+        ],
+        [
+          "placeholder",
+          "?text"
+        ]
+      ]
+    },
     "BlockListBlock": {
       "fields": [
         [
@@ -1105,6 +1173,18 @@
         [
           "target",
           "?#BlockListSelectionTarget"
+        ],
+        [
+          "required",
+          "?bool"
+        ],
+        [
+          "badges",
+          "?[#BlockListBadge]"
+        ],
+        [
+          "preview",
+          "?#BlockListPreview"
         ]
       ]
     },
@@ -1129,6 +1209,14 @@
         [
           "target",
           "?#BlockListSelectionTarget"
+        ],
+        [
+          "blockOffset",
+          "?u32"
+        ],
+        [
+          "blockCount",
+          "?u32"
         ]
       ]
     },
@@ -1145,6 +1233,10 @@
         [
           "iconId",
           "text"
+        ],
+        [
+          "group",
+          "?text"
         ]
       ]
     }

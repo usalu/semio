@@ -529,7 +529,7 @@ pub fn sync_terrain_state(session_state: &mut WorldSessionState, authority_state
                 reserve_terrain_tile_fetch(session_state, terrain_state, assets_state, &tile_url_template, (z, x, y));
             } else if terrain_state.terrain_build.is_none() && terrain_state.terrain_pending.is_none() && scene_state.dynamic_mesh_close.is_none() && scene_state.dynamic_blocked_mesh.is_none() && session_state.snapshot_fault.is_none() {
                 if let Some(mesh) = terrain_state.terrain_session.terrain_tile_mesh(z, x, y) {
-                    let mesh_payload = TerrainTileMeshPayload { positions: mesh.positions, normals: mesh.normals, indices: mesh.indices, uvs: mesh.uvs };
+                    let mesh_payload = TerrainTileMeshPayload { colors: terrain_state.terrain_paint().vertex_colours(&mesh), positions: mesh.positions, normals: mesh.normals, indices: mesh.indices };
                     let next = scene_state.placeholder_generation.checked_add(1);
                     if let Some(next) = next {
                         scene_state.placeholder_generation=next;
@@ -599,6 +599,19 @@ pub fn append_terrain_overlay_lines(terrain: &mut WorldTerrainState, tile: (u32,
         let shoulder = tip.add(up.scale(7.0 * pixel));
         let points = [tip, shoulder.add(right.scale(4.0 * pixel)), tip.add(up.scale(12.0 * pixel)), shoulder.sub(right.scale(4.0 * pixel)), tip];
         lines.extend(points.windows(2).flatten().map(|point| LineVertex3d { position: point.to_array(), color }));
+    }
+}
+
+/// ⭕️ Appends the brush footprint under the pointer.
+pub fn append_terrain_brush_outline(session: &WorldSessionState, camera: &WorldCameraState, terrain: &WorldTerrainState, [x, y]: [f32; 2], lines: &mut Vec<LineVertex3d>) {
+    if terrain.terrain_brush().is_none() {
+        return;
+    }
+    let Some((x, y, viewport)) = pointer_in_pick_rect(session, x, y) else { return };
+    let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&camera.orbit.to_camera(), camera.projection_spec, x, y, viewport.w, viewport.h);
+    let color = [srgb_byte_to_linear(0xff), srgb_byte_to_linear(0x33), srgb_byte_to_linear(0x99), 1.0];
+    for path in terrain.terrain_brush_outline(origin.to_array().map(f64::from), direction.to_array().map(f64::from)) {
+        lines.extend(path.windows(2).flatten().map(|&position| LineVertex3d { position, color }));
     }
 }
 

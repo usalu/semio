@@ -72,7 +72,7 @@ pub fn dec_vertices_bin(reader: &mut store::ByteReader<'_>) -> Result<Vec<DxfVer
 
 /// 📐️ `DxfEntity` binary twin of [`enc_dxf_entity`]/[`dec_dxf_entity`] — tag `0`=Line,`1`=Circle,
 /// `2`=Arc,`3`=Polyline,`4`=Text,`5`=Solid,`6`=Insert,`7`=Other (same order `enc_dxf_entity`'s own
-/// L/C/A/W/T/S/I/O letters appear in).
+/// L/C/A/W/T/S/I/O letters appear in), `8`=the entities added after R12, by their canonical group codes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn enc_dxf_entity_bin(e: &DxfEntity, out: &mut Vec<u8>) {
     match e {
@@ -133,6 +133,12 @@ pub fn enc_dxf_entity_bin(e: &DxfEntity, out: &mut Vec<u8>) {
             out.push(7);
             write_str_lp(out, kind);
             enc_group_codes_bin(group_codes, out);
+        }
+        modern => {
+            let (kind, codes) = modern_entity_codes(modern).expect("every other variant is a modern entity");
+            out.push(8);
+            write_str_lp(out, kind);
+            enc_group_codes_bin(&codes, out);
         }
     }
 }
@@ -198,6 +204,11 @@ pub fn dec_dxf_entity_bin(reader: &mut store::ByteReader<'_>) -> Result<DxfEntit
             let kind = read_str_lp(reader)?;
             let group_codes = dec_group_codes_bin(reader)?;
             Ok(DxfEntity::Other(DxfOther { kind, group_codes }))
+        }
+        8 => {
+            let kind = read_str_lp(reader)?;
+            let group_codes = dec_group_codes_bin(reader)?;
+            modern_entity(&kind, &group_codes).ok_or_else(|| format!("dxf entity binary: unknown kind {kind:?}"))
         }
         other => Err(format!("dxf entity binary: unknown tag {other}")),
     }

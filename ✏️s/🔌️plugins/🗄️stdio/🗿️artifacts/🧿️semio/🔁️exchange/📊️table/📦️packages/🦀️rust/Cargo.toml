@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-stdio-exchange-table"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🔁️ Named tables to csv, tsv, xlsx, json and html bytes and back, composed from the stdio codecs."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-stdio-csv = { workspace = true }
+semio-s-artifact-stdio-tsv-snapshot = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
+semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
+semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-io = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-number-format = { workspace = true }
+
+[dev-dependencies]
+calamine = "0.36"
+rust_xlsxwriter = "0.96"
+csv = "1"
+html5ever = "0.39"
+markup5ever_rcdom = "0.39"
+serde_json = "1"

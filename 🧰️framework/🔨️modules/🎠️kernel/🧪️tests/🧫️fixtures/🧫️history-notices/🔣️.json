@@ -17,6 +17,16 @@
       "de": "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."
     },
     {
+      "code": "history.edit-not-applied",
+      "en": "The edit was recorded, but the document does not show it.",
+      "de": "Die Änderung wurde gespeichert, aber das Dokument zeigt sie nicht."
+    },
+    {
+      "code": "history.redo-not-shown",
+      "en": "This change is not part of the checked-out checkpoint. Switch to its line to redo it.",
+      "de": "Diese Änderung gehört nicht zum ausgecheckten Prüfpunkt. Zum Wiederholen zur zugehörigen Linie wechseln."
+    },
+    {
       "code": "history.replaying",
       "en": "History is still replaying — wait for it or cancel it first.",
       "de": "Der Verlauf wird noch neu angewendet — abwarten oder zuerst abbrechen."

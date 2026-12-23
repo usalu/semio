@@ -31,6 +31,26 @@ export function runSourceEnvironmentV1(source:RunSourceV1):Readonly<Record<strin
  return Object.freeze({[RUN_SOURCE_ENVIRONMENT_V1]:JSON.stringify({root:source.root,origin:source.origin,digest:source.digest})});
 }
 
+/** 🧷️ The environment variable that names the snapshot a run owns: it is what the run builds from, what it judges its components against, and what a restarted run continues on. */
+export const OWNED_SOURCE_SNAPSHOT_ENVIRONMENT_V1="SEMIO_OWNED_SOURCE_SNAPSHOT";
+
+/** 🧷️ The environment additions that make `root` the snapshot this run owns. */
+export function ownedSourceSnapshotEnvironmentV1(root:string):Readonly<Record<string,string>>{
+ return Object.freeze({[OWNED_SOURCE_SNAPSHOT_ENVIRONMENT_V1]:root});
+}
+
+/** ⚖️ The tree the sources of a `workspace` component are judged against: the owned snapshot of this workspace, else the live tree. */
+export function judgedSourceRootV1(workspace:string,environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ const owned=environment[OWNED_SOURCE_SNAPSHOT_ENVIRONMENT_V1];
+ return owned!==undefined&&checkoutSnapshotOfV1(owned,resolve(workspace),environment)?resolve(owned):workspace;
+}
+
+/** 🔁️ Holds the snapshot this run owns, or `undefined` when it owns none yet; anything but a sealed checkout of `workspace` is refused. */
+export async function holdOwnedRunSourceV1(environment:Readonly<Record<string,string|undefined>>,workspace:string):Promise<RunSourceV1|undefined>{
+ const owned=environment[OWNED_SOURCE_SNAPSHOT_ENVIRONMENT_V1];
+ return owned===undefined?undefined:holdRunSourceV1(owned,workspace,environment);
+}
+
 /** 📥️ Reads the run source a parent run published for `workspace`, or `undefined` when none applies; a value that is not exactly a managed checkout of `workspace` is refused. */
 export function runSourceOfEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,workspace:string):RunSourceV1|undefined{
  const text=environment[RUN_SOURCE_ENVIRONMENT_V1];

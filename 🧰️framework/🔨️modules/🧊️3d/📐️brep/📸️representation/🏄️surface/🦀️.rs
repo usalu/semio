@@ -441,6 +441,12 @@ impl Surface {
     /// NURBS surface of revolution ([`revolve_to_nurbs`]) already expressed in `map`'s image.
     /// `Nurbs` always just transforms its control points (rational weights are affine-invariant).
     pub fn transformed(&self, map: &Affine3) -> Surface {
+        self.transformed_over(map, PRACTICAL_UNBOUNDED_EXTENT)
+    }
+
+    /// 🗺️ [`Surface::transformed`] whose converted cylinder or cone reaches at least the axial parameter `axial_extent`.
+    pub fn transformed_over(&self, map: &Affine3, axial_extent: f64) -> Surface {
+        let extent = axial_extent.max(PRACTICAL_UNBOUNDED_EXTENT);
         match self {
             Surface::Plane { frame } => {
                 let x = map.apply_vector(frame.x);
@@ -454,16 +460,16 @@ impl Surface {
             Surface::Cylinder { frame, radius } => match map.is_similarity() {
                 Some((_, scale, _)) => Surface::Cylinder { frame: axial_frame_transformed(frame, map, scale), radius: radius * scale },
                 None => {
-                    let knots = KnotVector::new(vec![-PRACTICAL_UNBOUNDED_EXTENT, -PRACTICAL_UNBOUNDED_EXTENT, PRACTICAL_UNBOUNDED_EXTENT, PRACTICAL_UNBOUNDED_EXTENT], 1, 2).unwrap();
-                    let profile = [(*radius, -PRACTICAL_UNBOUNDED_EXTENT), (*radius, PRACTICAL_UNBOUNDED_EXTENT)];
+                    let knots = KnotVector::new(vec![-extent, -extent, extent, extent], 1, 2).unwrap();
+                    let profile = [(*radius, -extent), (*radius, extent)];
                     revolve_to_nurbs(frame, map, knots, &profile, &[1.0, 1.0], *radius)
                 }
             },
             Surface::Cone { frame, half_angle } => match map.is_similarity() {
                 Some((_, scale, _)) => Surface::Cone { frame: axial_frame_transformed(frame, map, scale), half_angle: *half_angle },
                 None => {
-                    let knots = KnotVector::new(vec![0.0, 0.0, PRACTICAL_UNBOUNDED_EXTENT, PRACTICAL_UNBOUNDED_EXTENT], 1, 2).unwrap();
-                    let profile = [(0.0, 0.0), (PRACTICAL_UNBOUNDED_EXTENT * half_angle.tan(), PRACTICAL_UNBOUNDED_EXTENT)];
+                    let knots = KnotVector::new(vec![0.0, 0.0, extent, extent], 1, 2).unwrap();
+                    let profile = [(0.0, 0.0), (extent * half_angle.tan(), extent)];
                     revolve_to_nurbs(frame, map, knots, &profile, &[1.0, 1.0], half_angle.tan())
                 }
             },

@@ -131,6 +131,9 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
                 return Err(Fault::new(semio_plugin::FaultOrigin::Plugin, semio_plugin::FaultCode::new("wfc2d.tile.unknown-pin"), "No tile is armed and the document declares none."));
             };
             require_tile(document, &tile)?;
+            if document.slots.iter().any(|slot| &slot.id == id && slot.excludes(&tile)) {
+                return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.pin.tile-excluded"), "a restriction excludes the tile; change or lift the restriction first").with_param("count", "1".to_string()));
+            }
             pin_slot(id.clone(), tile.clone())
         }
         Wfc2dEditorCommand::UnpinSlot { id } => {
@@ -374,6 +377,8 @@ impl ArtifactEditor for Wfc2dEditor {
             ("wfc2d.edge.unknown-edge", LocalizedLabel::native("This edge does not exist.", "Diese Kante existiert nicht.")),
             ("wfc2d.id.taken", LocalizedLabel::native("This id is already in use.", "Diese Id ist bereits vergeben.")),
             ("wfc2d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
+            ("wfc2d.retained.route", LocalizedLabel::native("This action cannot run at this point. Try it again.", "Diese Aktion kann an dieser Stelle nicht laufen. Erneut versuchen.")),
+            ("wfc2d.solver.invalid", LocalizedLabel::native("These solver settings are not valid.", "Diese Solver-Einstellungen sind ungültig.")),
             ("wfc2d.retained.extent", LocalizedLabel::native("This action is not available for this document.", "Diese Aktion ist für dieses Dokument nicht verfügbar.")),
             ("wfc2d.media.invalid", LocalizedLabel::native("The tile look needs a shape (square, diamond, triangle, bitmap) and a colour like #rrggbb.", "Das Kachelaussehen braucht eine Form (Quadrat, Raute, Dreieck, Bitmap) und eine Farbe wie #rrggbb.")),
             ("wfc2d.node-graph.row", LocalizedLabel::native("The graph edit could not be applied.", "Die Graphbearbeitung konnte nicht angewendet werden.")),
@@ -712,5 +717,42 @@ mod declared_action_law {
     #[semio_framework_async_macros::async_test]
     async fn every_declared_action_has_a_handler() {
         semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::Wfc2dEditor>>(crate::editor::wfc2d::create_wfc2d_editor).await;
+    }
+}
+
+#[cfg(test)]
+mod undo_merge_law {
+    use super::Wfc2dEditorCommand;
+
+    async fn manifest() -> semio_plugin::App {
+        semio_plugin::App { definition: crate::editor::wfc2d::create_wfc2d_editor(), examples: Vec::new() }
+    }
+
+    /// ⚖️ A lifts a restriction and takes that back while B pins `slot`: the freed one, or one elsewhere.
+    async fn replicas_converge(channel: &str, slot: &str) {
+        let pair = semio_plugin::artifact_app_laws::UndoMergePair {
+            setup: vec![Wfc2dEditorCommand::RestrictSlots { ids: vec!["room-a".into()], tile_ids: vec!["corridor".into()] }],
+            first: Wfc2dEditorCommand::ReleaseSlots { ids: vec!["room-a".into()] },
+            second: Wfc2dEditorCommand::PinSlot { id: slot.into(), tile_id: "room".into() },
+        };
+        semio_plugin::artifact_app_laws::assert_undo_keeps_replicas_converged::<semio_plugin::EditorApp<super::Wfc2dEditor>, _, _, _>(
+            channel,
+            manifest,
+            &pair,
+            |app| app.snapshot().expect("snapshot"),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut semio_plugin::artifact_app_laws::fixture_identity(),
+        )
+        .await;
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn an_undone_release_beside_a_pin_of_the_freed_slot_converges() {
+        replicas_converge("mem://wfc2d-undo-merge-dependent", "room-a").await;
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn an_undone_release_beside_a_pin_elsewhere_converges() {
+        replicas_converge("mem://wfc2d-undo-merge-independent", "room-b").await;
     }
 }

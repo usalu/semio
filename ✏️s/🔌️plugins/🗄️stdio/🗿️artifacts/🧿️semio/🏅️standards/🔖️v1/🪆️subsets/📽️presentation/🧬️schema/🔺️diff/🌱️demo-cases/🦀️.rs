@@ -14,7 +14,7 @@ pub(crate) fn snapshot_a() -> SemioPresentationSnapshot {
     SemioPresentationSnapshot {
         schema: "stdio.semio.presentation".into(),
         masters: vec![
-            SlideMaster { id: "keep".into(), shapes: vec![SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 0.0 }, width: 10.0, height: 10.0 }, kind: PlaceholderKind::Title }] },
+            SlideMaster { id: "keep".into(), shapes: vec![SlideShape::Placeholder { frame: SlideFrame { origin: SemioPoint2 { x: 0.0, y: 0.0 }, width: 10.0, height: 10.0 }, kind: PlaceholderKind::Title, blocks: Vec::new() }] },
             SlideMaster { id: "toRemove".into(), shapes: Vec::new() },
         ],
         layouts: vec![SlideLayout { id: "layout1".into(), master_id: "toRemove".into(), shapes: Vec::new() }],

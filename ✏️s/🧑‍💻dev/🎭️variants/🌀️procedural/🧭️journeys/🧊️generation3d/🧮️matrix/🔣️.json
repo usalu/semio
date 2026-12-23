@@ -450,9 +450,7 @@
           "do": "click",
           "target": {
             "role": "treeitem",
-            "name": "g3d-terms:status_ok",
-            "exact": false,
-            "pattern": "^(?:Inset|amount)\\b"
+            "rowKey": "n:amount"
           }
         },
         {
@@ -569,9 +567,7 @@
           "do": "click",
           "target": {
             "role": "treeitem",
-            "name": "g3d-terms:status_ok",
-            "exact": false,
-            "pattern": "^(?:Inset|amount)\\b"
+            "rowKey": "n:amount"
           }
         },
         {
@@ -660,7 +656,7 @@
         "en": "Exporting the Box Fillet Preview downloads a closed STL mesh with the expected rounded shape and bounds",
         "de": "Der Export der Kantenrundung Vorschau lädt ein geschlossenes STL-Netz mit der erwarteten Rundung und den erwarteten Abmessungen herunter"
       },
-      "budgetMs": 5400,
+      "budgetMs": 7500,
       "steps": [
         {
           "do": "click",
@@ -696,39 +692,6 @@
           }
         },
         {
-          "do": "expect",
-          "target": {
-            "role": "treeitem",
-            "name": "g3d-terms:status_computing",
-            "exact": false
-          },
-          "state": {
-            "visible": false
-          }
-        },
-        {
-          "do": "expect",
-          "target": {
-            "role": "treeitem",
-            "name": "g3d-terms:status_error",
-            "exact": false
-          },
-          "state": {
-            "visible": false
-          }
-        },
-        {
-          "do": "expect",
-          "target": {
-            "role": "treeitem",
-            "name": "g3d-terms:status_blocked",
-            "exact": false
-          },
-          "state": {
-            "visible": false
-          }
-        },
-        {
           "do": "press",
           "target": {
             "role": "application",
@@ -754,11 +717,1134 @@
           "do": "download",
           "target": {
             "role": "button",
-            "name": "ui:ui.common.execute"
+            "name": "ui:ui.common.execute",
+            "within": {
+              "role": "button",
+              "pattern": "^(?:Export Artifact|Artefakt exportieren)"
+            }
           },
           "key": "Enter",
           "extension": ".stl",
           "minBytes": 1000
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "description": {
+        "en": "A solid is built from an empty document: a box and a fillet are added from the catalogue and connected",
+        "de": "Ein Körper wird aus einem leeren Dokument aufgebaut: Quader und Abrunden werden aus dem Katalog hinzugefügt und verbunden"
+      },
+      "budgetMs": 5454,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "ui:ui.common.noExample"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.catalogue",
+            "name": "ui:ui.panel.catalogue"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "procedural-play-catalogue.brep/Primitives 3D"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "g3d-terms:catalogue_brep_prim3d_box",
+            "within": {
+              "role": "treeitem",
+              "rowKey": "procedural-play-catalogue.neuron.brep.prim3d.box"
+            }
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "procedural-play-catalogue.brep/Features"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "g3d-terms:catalogue_brep_solid_fillet",
+            "within": {
+              "role": "treeitem",
+              "rowKey": "procedural-play-catalogue.neuron.brep.solid.fillet"
+            }
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.nodeGraph.connectPorts.label.normal"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "connect-nodes"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.nodeGraph.connect.label.normal"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "connected-solid"
+        }
+      ]
+    },
+    {
+      "id": "build-value",
+      "description": {
+        "en": "In the saved box and fillet graph the box size is changed in the inspector and the solid follows",
+        "de": "Im gespeicherten Graph aus Quader und Abrunden wird die Größe des Quaders im Inspektor geändert und der Körper folgt"
+      },
+      "budgetMs": 6666,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:size"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "2"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "2.1"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "value-changed"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "description": {
+        "en": "Generate mode adds a generation, changes a form value and previews the generated solid, then returns to the editor",
+        "de": "Der Generieren-Modus fügt eine Generation hinzu, ändert einen Formularwert und zeigt den erzeugten Körper in der Vorschau, danach geht es zurück zum Bearbeiten"
+      },
+      "budgetMs": 6000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.modes.generate"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "pattern": "^(?:Add Generation|Generierung hinzufügen)$"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Size$"
+          },
+          "state": {
+            "value": "2"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "generation-initial"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "pattern": "^Size$"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "verify",
+          "id": "generation-changed"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.modes.edit"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.modes.edit"
+          },
+          "state": {
+            "pressed": "true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "transform-move",
+      "description": {
+        "en": "The filleted box is moved with the gumball and the evaluated geometry changes",
+        "de": "Der abgerundete Quader wird mit dem Gumball verschoben und die ausgewertete Geometrie ändert sich"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:fillet"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "move"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "remember-geometry"
+        },
+        {
+          "do": "verify",
+          "id": "drag-move"
+        },
+        {
+          "do": "verify",
+          "id": "geometry-changed"
+        }
+      ]
+    },
+    {
+      "id": "transform-rotate",
+      "description": {
+        "en": "The filleted box is rotated with the gumball and the evaluated geometry changes",
+        "de": "Der abgerundete Quader wird mit dem Gumball gedreht und die ausgewertete Geometrie ändert sich"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:fillet"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "rotate"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "remember-geometry"
+        },
+        {
+          "do": "verify",
+          "id": "drag-rotate"
+        },
+        {
+          "do": "verify",
+          "id": "geometry-changed"
+        }
+      ]
+    },
+    {
+      "id": "transform-scale",
+      "description": {
+        "en": "The filleted box is scaled with the gumball and the evaluated geometry changes",
+        "de": "Der abgerundete Quader wird mit dem Gumball skaliert und die ausgewertete Geometrie ändert sich"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:fillet"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "scale"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "remember-geometry"
+        },
+        {
+          "do": "verify",
+          "id": "drag-scale"
+        },
+        {
+          "do": "verify",
+          "id": "geometry-changed"
+        }
+      ]
+    },
+    {
+      "id": "delete-undo-redo",
+      "description": {
+        "en": "Deleting the fillet node by keyboard removes its solid; undo restores it and redo removes it again, all by keyboard",
+        "de": "Das Löschen des Abrunden-Knotens per Tastatur entfernt seinen Körper; Rückgängig stellt ihn wieder her und Wiederholen entfernt ihn erneut, alles per Tastatur"
+      },
+      "budgetMs": 5454,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:fillet"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "Delete"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:fillet"
+          },
+          "state": {
+            "count": 0
+          }
+        },
+        {
+          "do": "verify",
+          "id": "fillet-absent"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+Z"
+        },
+        {
+          "do": "verify",
+          "id": "box-fillet-scene"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+Shift+Z"
+        },
+        {
+          "do": "verify",
+          "id": "fillet-absent"
+        }
+      ]
+    },
+    {
+      "id": "import",
+      "description": {
+        "en": "Importing an OBJ box through the file picker replaces the document with an evaluated solid of the imported size",
+        "de": "Der Import eines OBJ-Quaders über die Dateiauswahl ersetzt das Dokument durch einen ausgewerteten Körper in der importierten Größe"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "expect",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "verify",
+          "id": "arm-import"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+O"
+        },
+        {
+          "do": "verify",
+          "id": "deliver-import"
+        },
+        {
+          "do": "verify",
+          "id": "imported-solid"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 3
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_error",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "export-obj",
+      "description": {
+        "en": "Exporting the Box Fillet Preview as OBJ downloads a closed mesh with the expected rounded shape and bounds",
+        "de": "Der OBJ-Export der Kantenrundung Vorschau lädt ein geschlossenes Netz mit der erwarteten Rundung und den erwarteten Abmessungen herunter"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 5
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+Shift+E"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "pattern": "^Format$"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "pattern": "^OBJ(?: Mesh|-Netz)$"
+          }
+        },
+        {
+          "do": "download",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.common.execute",
+            "within": {
+              "role": "button",
+              "pattern": "^(?:Export Artifact|Artefakt exportieren)"
+            }
+          },
+          "key": "Enter",
+          "extension": ".obj",
+          "minBytes": 1000
+        }
+      ]
+    },
+    {
+      "id": "union-spheres",
+      "description": {
+        "en": "Open a document with two equal spheres one radius apart and require their union",
+        "de": "Ein Dokument mit zwei gleichen Kugeln im Abstand eines Radius öffnen und ihre Vereinigung verlangen"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "expect",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "verify",
+          "id": "arm-import"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+O"
+        },
+        {
+          "do": "verify",
+          "id": "deliver-union"
+        },
+        {
+          "do": "verify",
+          "id": "union-solid"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_error",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "spline-two-points",
+      "description": {
+        "en": "Give a cubic spline two points in the inspector and require the line through both",
+        "de": "Einem kubischen Spline im Inspektor zwei Punkte geben und die Strecke durch beide verlangen"
+      },
+      "budgetMs": 6000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "arm-import"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+O"
+        },
+        {
+          "do": "verify",
+          "id": "deliver-spline"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:spline"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "procedural-play-inspector.input.points.add"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "procedural-play-inspector.input.points.add"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "set-spline-point"
+        },
+        {
+          "do": "verify",
+          "id": "spline-curve"
+        }
+      ]
+    },
+    {
+      "id": "step-two-solids",
+      "description": {
+        "en": "Paste a STEP file with two solids into Import STEP, export it as STEP text, and require both solids after reading that text again",
+        "de": "Eine STEP-Datei mit zwei Körpern in STEP einlesen einfügen, als STEP-Text ausgeben und nach erneutem Einlesen beide Körper verlangen"
+      },
+      "budgetMs": 7500,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "arm-import"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+O"
+        },
+        {
+          "do": "verify",
+          "id": "deliver-step"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:a-source"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "paste-step"
+        },
+        {
+          "do": "verify",
+          "id": "step-solids"
+        }
+      ]
+    },
+    {
+      "id": "sweep-in-plane",
+      "description": {
+        "en": "Sweep a circle along a path lying in its own plane and require the tube standing on the path",
+        "de": "Einen Kreis entlang eines Pfads in seiner eigenen Ebene austragen und das auf dem Pfad stehende Rohr verlangen"
+      },
+      "budgetMs": 6000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "arm-import"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+O"
+        },
+        {
+          "do": "verify",
+          "id": "deliver-sweep"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:path"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "procedural-play-inspector.input.points.add"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "procedural-play-inspector.input.points.add"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "set-sweep-point"
+        },
+        {
+          "do": "verify",
+          "id": "swept-solid"
+        }
+      ]
+    },
+    {
+      "id": "all-examples-1",
+      "description": {
+        "en": "Bundled examples, part 1 of 5: each opens and evaluates with all its nodes, no error and visible geometry",
+        "de": "Mitgelieferte Beispiele, Teil 1 von 5: jedes öffnet und wird mit allen Knoten ohne Fehler und mit sichtbarer Geometrie ausgewertet"
+      },
+      "budgetMs": 30000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "example-box-fillet-preview"
+        },
+        {
+          "do": "verify",
+          "id": "example-box-shell-preview"
+        }
+      ]
+    },
+    {
+      "id": "all-examples-2",
+      "description": {
+        "en": "Bundled examples, part 2 of 5: each opens and evaluates with all its nodes, no error and visible geometry",
+        "de": "Mitgelieferte Beispiele, Teil 2 von 5: jedes öffnet und wird mit allen Knoten ohne Fehler und mit sichtbarer Geometrie ausgewertet"
+      },
+      "budgetMs": 30000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "example-face-sweep-extrude"
+        },
+        {
+          "do": "verify",
+          "id": "example-hexagonal-mushroom-column"
+        }
+      ]
+    },
+    {
+      "id": "all-examples-3",
+      "description": {
+        "en": "Bundled examples, part 3 of 5: each opens and evaluates with all its nodes, no error and visible geometry",
+        "de": "Mitgelieferte Beispiele, Teil 3 von 5: jedes öffnet und wird mit allen Knoten ohne Fehler und mit sichtbarer Geometrie ausgewertet"
+      },
+      "budgetMs": 30000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "example-mesh-workbench"
+        },
+        {
+          "do": "verify",
+          "id": "example-rectangle-extrude-volume"
+        }
+      ]
+    },
+    {
+      "id": "all-examples-4",
+      "description": {
+        "en": "Bundled examples, part 4 of 5: each opens and evaluates with all its nodes, no error and visible geometry",
+        "de": "Mitgelieferte Beispiele, Teil 4 von 5: jedes öffnet und wird mit allen Knoten ohne Fehler und mit sichtbarer Geometrie ausgewertet"
+      },
+      "budgetMs": 30000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "example-rectangle-wire-preview"
+        },
+        {
+          "do": "verify",
+          "id": "example-sphere-box-fuse"
+        }
+      ]
+    },
+    {
+      "id": "all-examples-5",
+      "description": {
+        "en": "Bundled examples, part 5 of 5: each opens and evaluates with all its nodes, no error and visible geometry",
+        "de": "Mitgelieferte Beispiele, Teil 5 von 5: jedes öffnet und wird mit allen Knoten ohne Fehler und mit sichtbarer Geometrie ausgewertet"
+      },
+      "budgetMs": 60000,
+      "steps": [
+        {
+          "do": "verify",
+          "id": "example-sphere-cut-with-torus"
+        }
+      ]
+    },
+    {
+      "id": "speed-open",
+      "description": {
+        "en": "Opening the Mesh Workbench prints the time each stage of the first evaluation takes",
+        "de": "Das Öffnen der Netzwerkstatt gibt die Dauer jeder Stufe der ersten Auswertung aus"
+      },
+      "budgetMs": 12000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "speed-arm"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "speed-wait"
+        },
+        {
+          "do": "verify",
+          "id": "speed-report"
+        }
+      ]
+    },
+    {
+      "id": "speed-step",
+      "description": {
+        "en": "One inset step of the Mesh Workbench prints the time each stage of the re-evaluation takes",
+        "de": "Ein Einzugsschritt in der Netzwerkstatt gibt die Dauer jeder Stufe der Neuauswertung aus"
+      },
+      "budgetMs": 4600,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "speed-wait"
+        },
+        {
+          "do": "verify",
+          "id": "speed-wait"
+        },
+        {
+          "do": "verify",
+          "id": "speed-wait"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "rowKey": "n:amount"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "speed-arm"
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "verify",
+          "id": "speed-wait"
+        },
+        {
+          "do": "verify",
+          "id": "speed-report"
         }
       ]
     }

@@ -116,6 +116,7 @@ pub mod text {
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::zip;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_vcs_vcs_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_vcs_vcs_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::tsv;
                                 pub use semio_s_artifact_vcs_vcs_tests::standards::v1::subsets::any::io::import::deserializers::artifacts::xlsx;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
@@ -130,6 +131,7 @@ pub mod text {
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::zip;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_vcs_vcs_tests::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
+                                pub use semio_s_artifact_vcs_vcs_tests::standards::v1::subsets::any::io::export::serializers::artifacts::tsv;
                                 pub use semio_s_artifact_vcs_vcs_tests::standards::v1::subsets::any::io::export::serializers::artifacts::xlsx;
                                 pub use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                             }

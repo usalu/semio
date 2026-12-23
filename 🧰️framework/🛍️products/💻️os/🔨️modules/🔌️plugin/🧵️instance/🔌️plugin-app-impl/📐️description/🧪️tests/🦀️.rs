@@ -1,4 +1,5 @@
 use super::*;
+use semio_plugin_instance_members::{member_address_v1, split_mutation_address_v1};
 
 #[test]
 fn reads_the_declared_members_of_the_shared_fixtures() {
@@ -20,4 +21,17 @@ fn labels_a_mutation_in_every_declared_language() {
         let label = mutation_label_v1(Some(&schema), case.get("displayName").and_then(DslValue::as_str).expect("display name"));
         assert_eq!(semio_framework_pack_json::to_json_string(&label), semio_framework_pack_json::to_json_string(case.get("label").expect("label")), "{:?}", case.get("name"));
     }
+}
+
+#[test]
+fn addresses_composed_children_as_the_shared_fixtures_say() {
+    let fixtures = parse(include_str!("🧫️fixtures/🔣️.json")).expect("fixture JSON");
+    for case in fixtures.get("addresses").and_then(DslValue::as_array).expect("addresses") {
+        let word = |key: &str| case.get(key).and_then(DslValue::as_str);
+        let address = member_address_v1(word("slot").expect("slot"), word("childId").expect("child"), case.get("inSlot").and_then(DslValue::as_u64).expect("count") as usize);
+        assert_eq!(Some(address.as_str()), word("address"));
+        let name = format!("{address}/{}", word("kind").expect("kind"));
+        assert_eq!(split_mutation_address_v1(&name), Some((word("slot").expect("slot"), Some(word("childId").expect("child")).filter(|_| address.contains(':')), word("kind").expect("kind"))));
+    }
+    assert_eq!(split_mutation_address_v1("rename-note"), None);
 }

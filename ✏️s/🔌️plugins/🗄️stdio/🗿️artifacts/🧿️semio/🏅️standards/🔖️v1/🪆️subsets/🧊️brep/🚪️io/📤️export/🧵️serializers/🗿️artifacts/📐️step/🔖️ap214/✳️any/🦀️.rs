@@ -16,6 +16,7 @@
 //! exchange format's own identity scheme; the `📥️import` leaf's own round-trip test asserts
 //! structural/geometric fidelity, not id equality).
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use std::collections::HashMap;
 
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
@@ -277,6 +278,15 @@ impl ArtifactSerializer for SemioBrepToStep {
     type Into = StepSnapshot;
     const FROM: Dialect = SEMIO_BREP_DIALECT;
     const INTO: Dialect = STEP_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::serialize(from).await?);
+        out = dropped(out, "semio.brep-step.pcurves", from.coedges.len(), "parameter-space curves (coedges) were dropped.", "Parameterkurven (Coedges) wurden verworfen.");
+        out = dropped(out, "semio.brep-step.shell-orientations", from.shells.iter().flat_map(|shell| &shell.faces).filter(|face| !face.orientation).count(), "reversed shell face orientations were dropped.", "Umgekehrte Flächenorientierungen in Schalen wurden verworfen.");
+        out = dropped(out, "semio.brep-step.tolerances", from.vertices.iter().filter(|vertex| vertex.tol != 0.0).count() + from.edges.iter().filter(|edge| edge.tol != 0.0).count() + from.faces.iter().filter(|face| face.tol != 0.0).count(), "entity tolerances were dropped.", "Elementtoleranzen wurden verworfen.");
+        Ok(out)
+    }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let doc = build_part21(from).map_err(|m| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("semio brep -> step: {m}"))))?;

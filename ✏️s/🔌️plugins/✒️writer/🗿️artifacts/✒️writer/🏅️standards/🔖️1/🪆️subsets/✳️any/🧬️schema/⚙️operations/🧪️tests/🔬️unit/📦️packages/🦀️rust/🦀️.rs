@@ -19,7 +19,7 @@ pub mod op {
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_SCHEMA, genesis_writer_child_pack, writer_snapshot_with_text, writer_text};
+pub use semio_s_artifact_writer_writer_schema::{WRITER_DIALECT, WRITER_DOCUMENT_SCHEMA, WRITER_EXPORT_STDIO_KINDS, WRITER_IMPORT_STDIO_KINDS, genesis_writer_child_pack, writer_snapshot_with_text, writer_text};
 pub use crate::editor::writer::artifact_items_5::{artifact_kind};
 
 #[path = "🪞️mirror/🦀️.rs"]

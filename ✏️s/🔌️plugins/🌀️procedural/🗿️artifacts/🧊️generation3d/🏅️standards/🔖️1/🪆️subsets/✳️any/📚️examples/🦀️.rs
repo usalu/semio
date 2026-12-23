@@ -20,6 +20,9 @@ pub mod art_generation3d_sphere_box_fuse;
 #[path = "🍩️sphere-cut-with-torus/🦀️.rs"]
 pub mod art_generation3d_sphere_cut_with_torus;
 #[cfg(test)]
+#[path = "🥽️mesh-workbench/🧪️tests/🧩️example/🦀️.rs"]
+mod mesh_workbench_tests;
+#[cfg(test)]
 #[path = "📐️box-fillet-preview/🧪️tests/🧩️example/🦀️.rs"]
 mod box_fillet_preview_tests;
 #[cfg(test)]

@@ -32,3 +32,5 @@ pub mod stores_child_test_view;
 pub mod stores_maintenance_ladder;
 #[path = "📥️staging/🧱️components/🦀️.rs"]
 pub mod stores_components;
+#[path = "📥️staging/🪞️config-followers/🦀️.rs"]
+pub mod stores_config_followers;

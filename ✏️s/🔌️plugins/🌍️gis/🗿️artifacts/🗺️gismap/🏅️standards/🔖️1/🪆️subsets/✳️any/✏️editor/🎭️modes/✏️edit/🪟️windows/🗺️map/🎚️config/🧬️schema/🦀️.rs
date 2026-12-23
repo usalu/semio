@@ -24,5 +24,7 @@ pub struct MapWindowConfig {
     pub lod_mode: String,
     #[state(config)]
     pub layer_stroke_scale: LayerMap<f64>,
+    #[state(config)]
+    pub layer_order: Vec<String>,
 }
 //#endregion 🧬️Configuration

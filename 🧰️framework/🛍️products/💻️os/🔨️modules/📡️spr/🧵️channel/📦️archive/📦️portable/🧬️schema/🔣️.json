@@ -5,10 +5,10 @@
   "layout": [
     "magic:8",
     "canonicalArchiveBytes:u64",
-    "blobClosureBytes:u64",
     "canonicalArchive:canonicalArchiveBytes",
-    "blobClosure:blobClosureBytes"
+    "repeat(referencedBlobsOnceInWalkOrder){length:u32,blob:length}"
   ],
-  "canonicalArchiveSchema": "semio.document-archive/v1",
-  "blobClosureSchema": "semio.blob-closure/v1"
+  "walkOrder": "each referenced root in the order of the canonical archive, depth first, a node before its children",
+  "maxBlobBytes": 65536,
+  "canonicalArchiveSchema": "semio.document-archive/v1"
 }

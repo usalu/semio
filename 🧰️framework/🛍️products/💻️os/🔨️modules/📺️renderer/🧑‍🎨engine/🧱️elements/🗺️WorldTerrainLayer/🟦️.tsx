@@ -4,13 +4,26 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, DoubleSide, MeshStandardMaterial } from "@semio-tech/ui-react";
-import { createTerrainSession, type TerrainWasmSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
-import { parseTerrainOverlayDescriptor, TerrainMapFeatures, type TerrainOverlayTile } from "./🗺️overlays/🟦️.tsx";
-import { TerrainBrushStroke, type TerrainBrushSample } from "./🖌️brush/👆️stroke.ts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { BufferAttribute, BufferGeometry, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MeshStandardMaterial, sceneHostPort } from "@semio-tech/ui-react";
+import { createTerrainSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
+import type { TerrainStatusStore } from "./🚦️load-status/🟦️.ts";
+import { TerrainMeasurePress, type TerrainMeasureStore } from "./📏️measure/🟦️.ts";
+import { terrainPointerHovers, terrainPointerInterrupts } from "./👆️pointer/🟦️.ts";
+import { TerrainTileRenderer } from "./🧵️tile-stream/🟦️.ts";
+import { parseTerrainOverlayDescriptor, TerrainContourDeclutter, TerrainMapFeatures, type TerrainOverlayTile } from "./🗺️overlays/🟦️.tsx";
+import { TerrainBrushStroke, type TerrainBrushSample, type TerrainStrokeRelease } from "./🖌️brush/👆️stroke.ts";
+import { terrainBrushOutline, terrainBrushOutlineLift } from "./🖌️brush/⭕️outline.ts";
+import { TerrainStrokeView } from "./🖌️brush/👁️preview.ts";
+import { parseTerrainBrushAction } from "./🖌️brush/🟦️.ts";
 import { TerrainPositionDrag, type TerrainPositionMove } from "./🗺️overlays/📍️move-position.ts";
+import { attachTerrainRamps, createTerrainRampTexture, relightTerrainRamp, showTerrainRamp, type TerrainTileRampPayload } from "./🎨️shading/🟦️.ts";
+import { terrainDisplayMode, terrainSun, type TerrainDisplayMode, type TerrainSun } from "../../../../../../../🔨️modules/🗺️surface/🏔️terrain/🎨️display/🟦️.ts";
+export { WorldTerrainLegend } from "./🧭️legend/🟦️.tsx";
+export { createTerrainStatusStore } from "./🚦️load-status/🟦️.ts";
+export { WorldTerrainStatusLine } from "./🚦️load-status/🪧️line/🟦️.tsx";
+export { createTerrainMeasureStore } from "./📏️measure/🟦️.ts";
+export { WorldTerrainMeasurePanel } from "./📏️measure/🪧️panel/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 //#region 🔖️WorldTerrainLayerHost
@@ -22,6 +35,8 @@ export type WorldTerrainStyle = {
   readonly projectOriginLat: number;
   readonly exaggeration: number;
   readonly colorRamp: string;
+  readonly displayMode: TerrainDisplayMode;
+  readonly sun: TerrainSun;
   readonly minZoom: number;
   readonly maxZoom: number;
 };
@@ -29,7 +44,7 @@ export type WorldTerrainStyle = {
 export function parseWorldTerrainStyle(json: string | undefined): WorldTerrainStyle | null {
   if (!json) return null;
   try {
-    const parsed = JSON.parse(json) as Partial<WorldTerrainStyle> & { readonly elevationGrid?: unknown };
+    const parsed = JSON.parse(json) as Partial<WorldTerrainStyle> & { readonly elevationGrid?: unknown; readonly sunAzimuthDegrees?: unknown; readonly sunAltitudeDegrees?: unknown };
     const elevationGridJson = parsed.elevationGrid == null ? undefined : JSON.stringify(parsed.elevationGrid);
     if (!elevationGridJson && typeof parsed.tileUrlTemplate !== "string") return null;
     return {
@@ -39,6 +54,8 @@ export function parseWorldTerrainStyle(json: string | undefined): WorldTerrainSt
       projectOriginLat: parsed.projectOriginLat ?? 0,
       exaggeration: parsed.exaggeration ?? 1,
       colorRamp: parsed.colorRamp ?? "hypsometric",
+      displayMode: terrainDisplayMode(parsed.displayMode),
+      sun: terrainSun(parsed.sunAzimuthDegrees, parsed.sunAltitudeDegrees),
       minZoom: terrainZoom(parsed.minZoom, 6),
       maxZoom: terrainZoom(parsed.maxZoom, 14),
     };
@@ -53,241 +70,26 @@ function terrainZoom(value: unknown, fallback: number): number {
 //#endregion TerrainStyle
 
 //#region TerrainMesh
-type TerrainTileMeshPayload = {
+type TerrainTileMeshPayload = TerrainTileRampPayload & {
   readonly positions: number[];
   readonly normals: number[];
   readonly indices: number[];
-  readonly uvs: number[];
 };
 
 function geometryFromTerrainMesh(mesh: TerrainTileMeshPayload): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(mesh.positions), 3));
   geometry.setAttribute("normal", new BufferAttribute(new Float32Array(mesh.normals), 3));
-  geometry.setAttribute("uv", new BufferAttribute(new Float32Array(mesh.uvs), 2));
+  attachTerrainRamps(geometry, mesh);
   geometry.setIndex(mesh.indices);
   return geometry;
 }
-
-/** 🎨️ A vertical hypsometric ramp (low -> green/tan, high -> grey rock, peak -> white) sampled by
- * each terrain vertex's normalized-elevation `uv.y` — generated once client-side rather than
- * round-tripped through Rust, since it's a pure display convenience. */
-let hypsometricTexture: CanvasTexture | null = null;
-function getHypsometricTexture(): CanvasTexture {
-  if (hypsometricTexture) return hypsometricTexture;
-  const canvas = document.createElement("canvas");
-  canvas.width = 2;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const gradient = ctx.createLinearGradient(0, canvas.height, 0, 0);
-    gradient.addColorStop(0, "#4b6b3a");
-    gradient.addColorStop(0.5, "#a68a5b");
-    gradient.addColorStop(0.85, "#8f8f8f");
-    gradient.addColorStop(1, "#ffffff");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  hypsometricTexture = new CanvasTexture(canvas);
-  hypsometricTexture.wrapS = ClampToEdgeWrapping;
-  hypsometricTexture.wrapT = ClampToEdgeWrapping;
-  hypsometricTexture.needsUpdate = true;
-  return hypsometricTexture;
-}
 //#endregion TerrainMesh
-
-//#region TerrainTileRenderer
-const TERRAIN_TILE_REFRESH_DEBOUNCE_MS = 150;
-const MAX_CONCURRENT_TERRAIN_TILE_FETCHES = 8;
-const TERRAIN_TILE_TIMEOUT_MS = 12000;
-const TERRAIN_TILE_RETRY_MS = 1000;
-const TERRAIN_TILE_MAX_RETRY_MS = 30000;
-
-type TerrainTileRow = { readonly z: number; readonly x: number; readonly y: number; readonly key: string };
-type TerrainTileRetry = { readonly delay: number; readonly readyAt: number };
-
-function parseVisibleTerrainTilesJson(raw: string): TerrainTileRow[] {
-  try {
-    const rows = JSON.parse(raw) as TerrainTileRow[];
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
-  }
-}
-
-/** 🧵️ Owns a `TerrainSession`, fetches/uploads/evicts DEM tiles as the camera moves, and reports
- * the current set of tile geometries back to React — the 3D analog of `tiled-map-host.tsx`'s
- * `MapRenderer`, except it hands back mesh buffers for three.js instead of driving a canvas. */
-class TerrainTileRenderer {
-  private disposed = false;
-  private session: TerrainWasmSession | null = null;
-  private cameraJson: string | null = null;
-  private visible = new Map<string, TerrainTileRow>();
-  private readonly requests = new Map<string, AbortController>();
-  private readonly retries = new Map<string, TerrainTileRetry>();
-  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
-  private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private readonly geometries = new Map<string, BufferGeometry>();
-  private readonly tileUrlTemplate: string;
-
-  private readonly style: WorldTerrainStyle;
-  private readonly onGeometriesChanged: (geometries: Map<string, BufferGeometry>) => void;
-
-  constructor(
-    style: WorldTerrainStyle,
-    onGeometriesChanged: (geometries: Map<string, BufferGeometry>) => void,
-  ) {
-    this.style = style;
-    this.onGeometriesChanged = onGeometriesChanged;
-    this.tileUrlTemplate = style.elevationGridJson ? "" : publishedPageUrl(style.tileUrlTemplate);
-  }
-
-  async init(): Promise<void> {
-    const session = await createTerrainSession();
-    if (this.disposed) {
-      session.free();
-      return;
-    }
-    session.set_project_origin(this.style.projectOriginLon, this.style.projectOriginLat);
-    session.set_exaggeration(this.style.exaggeration);
-    if (this.style.elevationGridJson && !session.set_elevation_grid_json(this.style.elevationGridJson)) {
-      session.free();
-      return;
-    }
-    this.session = session;
-    this.refresh();
-  }
-
-  scheduleRefresh(cameraJson: string): void {
-    if (this.disposed || this.cameraJson === cameraJson) return;
-    this.cameraJson = cameraJson;
-    if (this.refreshTimer !== null) clearTimeout(this.refreshTimer);
-    this.refreshTimer = setTimeout(() => {
-      this.refreshTimer = null;
-      this.refresh();
-    }, TERRAIN_TILE_REFRESH_DEBOUNCE_MS);
-  }
-
-  private refresh(): void {
-    const session = this.session;
-    if (!session || this.cameraJson === null) return;
-    const rows = parseVisibleTerrainTilesJson(session.visible_terrain_tiles_json(this.cameraJson));
-    const previouslyVisible = this.visible;
-    this.visible = new Map(rows.map((row) => [row.key, row]));
-    let removedGeometry = false;
-    for (const [key, row] of previouslyVisible) {
-      if (this.visible.has(key)) continue;
-      this.requests.get(key)?.abort();
-      this.retries.delete(key);
-      const geometry = this.geometries.get(key);
-      if (!geometry) continue;
-      geometry.dispose();
-      this.geometries.delete(key);
-      session.evict_terrain_tile(row.z, row.x, row.y);
-      removedGeometry = true;
-    }
-    if (removedGeometry) this.onGeometriesChanged(new Map(this.geometries));
-    this.pump();
-  }
-
-  getTerrainOverlayTile(key: string, overlaysJson: string): string {
-    const row = this.visible.get(key);
-    return row && this.session ? this.session.terrain_overlay_tile_json(row.z, row.x, row.y, overlaysJson) : "null";
-  }
-
-  getOriginElevation(key: string): number | undefined {
-    const row = this.visible.get(key);
-    return row ? this.session?.terrain_origin_elevation(row.z, row.x, row.y) : undefined;
-  }
-
-  pickElevationGrid(origin: readonly number[], direction: readonly number[]): { readonly sample: readonly [number, number]; readonly coordinates: readonly [number, number] } | null {
-    if (!this.style.elevationGridJson || !this.session) return null;
-    return JSON.parse(this.session.pickElevationGridJson(JSON.stringify({ origin, direction })));
-  }
-
-  private pump(): void {
-    const session = this.session;
-    if (!session) return;
-    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
-    this.retryTimer = null;
-    const now = performance.now();
-    let nextRetry = Infinity;
-    for (const row of this.visible.values()) {
-      if (this.requests.size >= MAX_CONCURRENT_TERRAIN_TILE_FETCHES) break;
-      if (this.geometries.has(row.key) || this.requests.has(row.key)) continue;
-      if (this.style.elevationGridJson) {
-        this.publishMesh(session, row);
-        continue;
-      }
-      const readyAt = this.retries.get(row.key)?.readyAt ?? now;
-      if (readyAt > now) {
-        nextRetry = Math.min(nextRetry, readyAt);
-        continue;
-      }
-      const request = new AbortController();
-      this.requests.set(row.key, request);
-      void this.uploadOne(session, row, request).finally(() => {
-        this.requests.delete(row.key);
-        this.pump();
-      });
-    }
-    if (Number.isFinite(nextRetry)) this.retryTimer = setTimeout(() => this.pump(), Math.max(1, nextRetry - performance.now()));
-  }
-
-  private deferTile(key: string, retry: boolean): void {
-    const delay = Math.min(TERRAIN_TILE_MAX_RETRY_MS, (this.retries.get(key)?.delay ?? TERRAIN_TILE_RETRY_MS / 2) * 2);
-    this.retries.set(key, { delay, readyAt: retry ? performance.now() + delay : Infinity });
-  }
-
-  private publishMesh(session: TerrainWasmSession, { z, x, y, key }: TerrainTileRow): boolean {
-    const mesh = JSON.parse(session.terrain_tile_mesh_json(z, x, y)) as TerrainTileMeshPayload | null;
-    if (!mesh) return false;
-    this.geometries.set(key, geometryFromTerrainMesh(mesh));
-    this.onGeometriesChanged(new Map(this.geometries));
-    return true;
-  }
-
-  private async uploadOne(session: TerrainWasmSession, row: TerrainTileRow, request: AbortController): Promise<void> {
-    const { z, x, y, key } = row;
-    const url = this.tileUrlTemplate.replaceAll("{z}", String(z)).replaceAll("{x}", String(x)).replaceAll("{y}", String(y));
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TERRAIN_TILE_TIMEOUT_MS)]);
-    try {
-      const response = await fetch(url, { signal });
-      if (request.signal.aborted) return;
-      if (!response.ok) return this.deferTile(key, response.status >= 500 || response.status === 408 || response.status === 429);
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (request.signal.aborted) return;
-      if (!session.upload_elevation_tile(z, x, y, bytes)) return this.deferTile(key, false);
-      if (!this.publishMesh(session, row)) {
-        session.evict_terrain_tile(z, x, y);
-        return this.deferTile(key, false);
-      }
-      this.retries.delete(key);
-    } catch {
-      if (!request.signal.aborted) {
-        session.evict_terrain_tile(z, x, y);
-        this.deferTile(key, true);
-      }
-    }
-  }
-
-  dispose(): void {
-    this.disposed = true;
-    if (this.refreshTimer !== null) clearTimeout(this.refreshTimer);
-    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
-    for (const request of this.requests.values()) request.abort();
-    for (const geometry of this.geometries.values()) geometry.dispose();
-    this.geometries.clear();
-    this.session?.free();
-    this.session = null;
-  }
-}
-//#endregion TerrainTileRenderer
 
 //#region WorldTerrainLayer
 /** ⛰️ Renders GIS 3D terrain as chunked DEM-tile meshes inside the shared `World3d` viewport —
  * mounted alongside `WorldInstancesLayer` when `scene.terrainJson` is present. */
-export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, onFeatureHover, onOriginElevation, brush, onElevationStroke, movePosition, onPositionMoved }: {
+export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, onFeatureHover, onOriginElevation, brush, onElevationStroke, movePosition, onPositionMoved, statusStore, measure }: {
   readonly terrainJson: string | undefined;
   readonly cameraPosition: readonly [number, number, number];
   readonly cameraTarget: readonly [number, number, number];
@@ -297,27 +99,77 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
   readonly onElevationStroke?: (samples: readonly TerrainBrushSample[]) => void;
   readonly movePosition?: string;
   readonly onPositionMoved?: (move: TerrainPositionMove) => void;
+  readonly statusStore?: TerrainStatusStore;
+  readonly measure?: TerrainMeasureStore;
 }) {
   const style = useMemo(() => parseWorldTerrainStyle(terrainJson), [terrainJson]);
   const overlaysJson = useMemo(() => JSON.stringify(parseTerrainOverlayDescriptor(terrainJson).overlays), [terrainJson]);
-  const rendererRef = useRef<TerrainTileRenderer | null>(null);
+  const rendererRef = useRef<TerrainTileRenderer<BufferGeometry, TerrainTileMeshPayload> | null>(null);
   const stroke = useMemo(() => new TerrainBrushStroke(), []);
   const positionDrag = useMemo(() => new TerrainPositionDrag(), []);
+  const measurePress = useMemo(() => new TerrainMeasurePress(), []);
   const [geometries, setGeometries] = useState<Map<string, BufferGeometry>>(new Map());
-  const material = useMemo(() => new MeshStandardMaterial({ map: getHypsometricTexture(), side: DoubleSide, roughness: 1, metalness: 0 }), []);
+  const invalidate = sceneHostPort.fiber.useThree((state) => state.invalidate);
+  const strokeView = useMemo(() => new TerrainStrokeView(() => invalidate()), [invalidate]);
+  const displayMode = style?.displayMode ?? "elevation";
+  const colorRamp = style?.colorRamp ?? "hypsometric";
+  const material = useMemo(() => {
+    const map = createTerrainRampTexture(displayMode, colorRamp);
+    return displayMode === "elevation"
+      ? new MeshStandardMaterial({ map, side: DoubleSide, roughness: 1, metalness: 0 })
+      : new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false });
+  }, [displayMode, colorRamp]);
+
+  useEffect(() => () => {
+    material.map?.dispose();
+    material.dispose();
+  }, [material]);
+
+  useLayoutEffect(() => {
+    for (const geometry of geometries.values()) showTerrainRamp(geometry, displayMode);
+  }, [geometries, displayMode]);
+
+  useEffect(() => {
+    if (style || !terrainJson) return undefined;
+    statusStore?.publish({ kind: "failed", failure: "data" });
+    return () => statusStore?.publish(null);
+  }, [style, terrainJson, statusStore]);
 
   useEffect(() => {
     setGeometries(new Map());
     if (!style) return undefined;
-    const renderer = new TerrainTileRenderer(style, setGeometries);
+    const renderer = new TerrainTileRenderer(style, setGeometries, { createSession: createTerrainSession, geometry: geometryFromTerrainMesh, shade: relightTerrainRamp, publish: (status) => statusStore?.publish(status) });
     rendererRef.current = renderer;
+    const unbind = statusStore?.bind({ retry: () => renderer.retry(), cancel: () => renderer.cancel() });
     void renderer.init();
     return () => {
+      unbind?.();
       renderer.dispose();
       if (rendererRef.current === renderer) rendererRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera and style zoom limits only change tile visibility.
-  }, [style?.tileUrlTemplate, style?.elevationGridJson, style?.projectOriginLon, style?.projectOriginLat, style?.exaggeration]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only another tile source needs another session; `update` takes everything else.
+  }, [style?.tileUrlTemplate, !style?.elevationGridJson, statusStore]);
+
+  useEffect(() => {
+    if (style) rendererRef.current?.update(style);
+  }, [style]);
+
+  useEffect(() => {
+    if (!style) return;
+    rendererRef.current?.relight(style.sun);
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the angles relight the mounted tiles.
+  }, [style?.sun.azimuthDegrees, style?.sun.altitudeDegrees]);
+
+  const brushRadius = style?.elevationGridJson && onElevationStroke ? brush?.radius : undefined;
+  const [brushAt, setBrushAt] = useState<TerrainBrushSample>();
+  const hoverBrush = useCallback((sample: TerrainBrushSample | undefined) => setBrushAt((previous) => previous?.[0] === sample?.[0] && previous?.[1] === sample?.[1] ? previous : sample), []);
+  useEffect(() => setBrushAt(undefined), [brush?.key]);
+  const gridDimensions = useMemo((): readonly [number, number] | undefined => {
+    if (!style?.elevationGridJson) return undefined;
+    const rows = (JSON.parse(style.elevationGridJson) as { readonly rowsMillimetres?: readonly (readonly number[])[] }).rowsMillimetres;
+    return rows?.[0] ? [rows[0].length, rows.length] : undefined;
+  }, [style?.elevationGridJson]);
 
   useEffect(() => {
     if (!style) return;
@@ -333,6 +185,30 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
       break;
     }
   }, [geometries, onOriginElevation]);
+
+  /** 👁️ Starts, extends or ends the drawn preview of the open stroke. */
+  const previewStroke = useMemo((): TerrainStrokeDrawing => {
+    const show = (samples: readonly TerrainBrushSample[]) => {
+      if (stroke.limited) rendererRef.current?.limitStroke(true);
+      if (strokeView.follow(samples) && style) for (const geometry of geometries.values()) relightTerrainRamp(geometry, style.exaggeration, style.sun);
+      invalidate();
+    };
+    return {
+      begin: (geometry, sample) => {
+        rendererRef.current?.limitStroke(false);
+        const action = brush?.key ? parseTerrainBrushAction(JSON.parse(brush.key)) : undefined;
+        if (action && style?.elevationGridJson) strokeView.begin(style.elevationGridJson, action.arguments, style.exaggeration, geometry, sample);
+        show([sample]);
+      },
+      show,
+      end: (committed, samples) => {
+        if (committed) show(samples);
+        strokeView.end(committed);
+        if (!committed && style) for (const geometry of geometries.values()) relightTerrainRamp(geometry, style.exaggeration, style.sun);
+        invalidate();
+      },
+    };
+  }, [stroke, strokeView, brush?.key, style, geometries, invalidate]);
 
   useEffect(() => {
     const cancel = () => stroke.cancel();
@@ -350,8 +226,9 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
       window.removeEventListener("pointercancel", pointerCancel, true);
       window.removeEventListener("lostpointercapture", captureLost, true);
       cancel();
+      strokeView.reset();
     };
-  }, [stroke, brush?.key, style?.elevationGridJson, style?.projectOriginLon, style?.projectOriginLat, style?.exaggeration]);
+  }, [stroke, strokeView, brush?.key, style?.elevationGridJson, style?.projectOriginLon, style?.projectOriginLat, style?.exaggeration]);
 
   useLayoutEffect(() => {
     if (!movePosition || !style?.elevationGridJson) return;
@@ -373,32 +250,84 @@ export function WorldTerrainLayer({ terrainJson, cameraPosition, cameraTarget, o
     };
   }, [positionDrag, movePosition, terrainJson, style?.elevationGridJson]);
 
+  useEffect(() => {
+    if (!measure) return;
+    const down = (event: PointerEvent) => measurePress.interrupt(event.pointerId, event.pointerType);
+    const cancel = (event: PointerEvent) => measurePress.cancel(event.pointerId);
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointercancel", cancel, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointercancel", cancel, true);
+    };
+  }, [measurePress, measure]);
+
   if (!style) return null;
 
   return (
     <group>
       {[...geometries.entries()].map(([key, geometry]) => (
-        <TerrainTileVisual key={key} tileKey={key} geometry={geometry} material={material} renderer={rendererRef.current} overlaysJson={overlaysJson} onFeatureHover={onFeatureHover} stroke={stroke} radius={style.elevationGridJson && onElevationStroke ? brush?.radius : undefined} onElevationStroke={onElevationStroke} positionDrag={positionDrag} onPositionMoved={style.elevationGridJson && movePosition ? onPositionMoved : undefined} />
+        <TerrainTileVisual key={key} tileKey={key} geometry={geometry} material={material} renderer={rendererRef.current} overlaysJson={overlaysJson} onFeatureHover={onFeatureHover} stroke={stroke} radius={brushRadius} onBrushHover={hoverBrush} onElevationStroke={onElevationStroke} previewStroke={previewStroke} positionDrag={positionDrag} onPositionMoved={style.elevationGridJson && movePosition ? onPositionMoved : undefined} measurePress={measurePress} measure={style.elevationGridJson ? measure : undefined} />
       ))}
+      <TerrainContourDeclutter revision={geometries} pick={(origin, direction) => rendererRef.current?.pickElevationGrid(origin, direction)?.position} />
+      {brushRadius !== undefined && brushAt && gridDimensions ? [...geometries.entries()].map(([key, geometry]) => (
+        <TerrainBrushRing key={key} geometry={geometry} dimensions={gridDimensions} sample={brushAt} radius={brushRadius} />
+      )) : null}
     </group>
   );
 }
 
-function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson, onFeatureHover, stroke, radius, onElevationStroke, positionDrag, onPositionMoved }: {
+type TerrainStrokeDrawing = {
+  readonly begin: (geometry: BufferGeometry, sample: TerrainBrushSample) => void;
+  readonly show: (samples: readonly TerrainBrushSample[]) => void;
+  readonly end: TerrainStrokeRelease;
+};
+
+const ignoreRaycast = (): void => {};
+
+/** ⭕️ The brush footprint draped on the grid tile; it never takes pointer events from the surface below. */
+function TerrainBrushRing({ geometry, dimensions, sample, radius }: { readonly geometry: BufferGeometry; readonly dimensions: readonly [number, number]; readonly sample: TerrainBrushSample; readonly radius: number }) {
+  const ring = useMemo(() => {
+    const positions = geometry.getAttribute("position").array;
+    const lift = terrainBrushOutlineLift(positions);
+    const segments = terrainBrushOutline(positions, geometry.getIndex()!.array, dimensions, sample, radius)
+      .flatMap((line) => line.slice(1).flatMap((point, index) => [line[index]!, point]));
+    const result = new BufferGeometry();
+    result.setAttribute("position", new BufferAttribute(new Float32Array(segments.flatMap(([x, y, z]) => [x, y, z + lift])), 3));
+    return result;
+  }, [geometry, dimensions, sample, radius]);
+  const material = useMemo(() => new LineBasicMaterial({ color: "#ff3399", toneMapped: false }), []);
+  useEffect(() => () => ring.dispose(), [ring]);
+  useEffect(() => () => material.dispose(), [material]);
+  return <lineSegments geometry={ring} material={material} raycast={ignoreRaycast} />;
+}
+
+function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson, onFeatureHover, stroke, radius, onBrushHover, onElevationStroke, previewStroke, positionDrag, onPositionMoved, measurePress, measure }: {
   readonly tileKey: string;
   readonly geometry: BufferGeometry;
-  readonly material: MeshStandardMaterial;
-  readonly renderer: TerrainTileRenderer | null;
+  readonly material: MeshStandardMaterial | MeshBasicMaterial;
+  readonly renderer: TerrainTileRenderer<BufferGeometry, TerrainTileMeshPayload> | null;
   readonly overlaysJson: string | undefined;
   readonly onFeatureHover?: (name: string | null) => void;
   readonly stroke: TerrainBrushStroke;
   readonly radius: number | undefined;
+  readonly onBrushHover: (sample: TerrainBrushSample | undefined) => void;
   readonly onElevationStroke?: (samples: readonly TerrainBrushSample[]) => void;
+  readonly previewStroke: TerrainStrokeDrawing;
   readonly positionDrag: TerrainPositionDrag;
   readonly onPositionMoved?: (move: TerrainPositionMove) => void;
+  readonly measurePress: TerrainMeasurePress;
+  readonly measure?: TerrainMeasureStore;
 }) {
-  const overlays = useMemo(() => overlaysJson && renderer ? JSON.parse(renderer.getTerrainOverlayTile(tileKey, overlaysJson)) as TerrainOverlayTile | null : null, [renderer, tileKey, geometry, overlaysJson]);
+  const measured = (ray: { readonly origin: { toArray(): [number, number, number] }; readonly direction: { toArray(): [number, number, number] } }) => renderer?.pickElevationGrid(ray.origin.toArray(), ray.direction.toArray())?.coordinates;
+  const overlays = useMemo(() => overlaysJson && renderer ? renderer.getTerrainOverlayTile<TerrainOverlayTile>(tileKey, overlaysJson) : null, [renderer, tileKey, geometry, overlaysJson]);
   useLayoutEffect(() => () => positionDrag.cancel(), [positionDrag, geometry]);
+  const hovering = useRef(false);
+  const hoverFeature = onFeatureHover && ((name: string | null) => {
+    hovering.current = name !== null;
+    onFeatureHover(name);
+  });
+  useEffect(() => () => { if (hovering.current) onFeatureHover?.(null); }, [onFeatureHover]);
   const positions = geometry.getAttribute("position");
   const width = positions.getX(positions.count - 1) - positions.getX(0);
   return (
@@ -407,7 +336,8 @@ function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson
         geometry={geometry}
         material={material}
         receiveShadow
-        onPointerDown={radius === undefined && !onPositionMoved ? undefined : (event) => {
+        onPointerOut={measure ? () => measure.hover(null) : radius === undefined ? undefined : () => onBrushHover(undefined)}
+        onPointerDown={measure ? (event) => measurePress.begin(event.pointerId, event.clientX, event.clientY, event.button === 0 && event.isPrimary !== false, event.pointerType) : radius === undefined && !onPositionMoved ? undefined : (event) => {
           if (event.button !== 0 || event.isPrimary === false) return;
           if (radius === undefined) {
             event.stopPropagation();
@@ -415,17 +345,20 @@ function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson
           }
           const sample = renderer?.pickElevationGrid(event.ray.origin.toArray(), event.ray.direction.toArray())?.sample;
           if (!sample) return;
-          const { pointerId } = event;
+          const { pointerId, pointerType } = event;
           const target = event.target as unknown as Pick<Element, "hasPointerCapture" | "setPointerCapture" | "releasePointerCapture"> | null;
           const source = event.nativeEvent.target;
           if (!target || !(source instanceof HTMLElement)) return;
           const otherTouch = (touch: PointerEvent) => {
             if (touch.pointerType === "touch" && touch.pointerId !== pointerId) stroke.cancel(pointerId);
           };
-          if (!stroke.begin(pointerId, radius, sample, () => {
+          if (!stroke.begin(pointerId, radius, sample, (committed, samples) => {
+            previewStroke.end(committed, samples);
             source.removeEventListener("pointerdown", otherTouch);
             if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
+            if (!terrainPointerHovers(pointerType, false)) onBrushHover(undefined);
           })) return;
+          previewStroke.begin(geometry, sample);
           try {
             target.setPointerCapture(pointerId);
             if (event.pointerType === "touch") source.addEventListener("pointerdown", otherTouch);
@@ -434,12 +367,19 @@ function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson
             stroke.cancel(pointerId);
           }
         }}
-        onPointerMove={radius === undefined ? undefined : (event) => {
+        onPointerMove={measure ? (event) => { if (event.buttons === 0) measure.hover(measured(event.ray) ?? null); } : radius === undefined ? undefined : (event) => {
+          const sample = renderer?.pickElevationGrid(event.ray.origin.toArray(), event.ray.direction.toArray())?.sample;
+          if (terrainPointerHovers(event.pointerType, stroke.owns(event.pointerId))) onBrushHover(sample);
           if (!stroke.owns(event.pointerId)) return;
           event.stopPropagation();
-          stroke.move(event.pointerId, renderer?.pickElevationGrid(event.ray.origin.toArray(), event.ray.direction.toArray())?.sample);
+          stroke.move(event.pointerId, sample);
+          previewStroke.show(stroke.samples);
         }}
-        onPointerUp={radius === undefined ? undefined : (event) => {
+        onPointerUp={measure ? (event) => {
+          if (!measurePress.finish(event.pointerId, event.clientX, event.clientY)) return;
+          const point = measured(event.ray);
+          if (point) measure.pick(point);
+        } : radius === undefined ? undefined : (event) => {
           if (!stroke.owns(event.pointerId)) return;
           event.stopPropagation();
           if (event.button !== 0) return;
@@ -450,20 +390,20 @@ function TerrainTileVisual({ tileKey, geometry, material, renderer, overlaysJson
       {overlays && width > 0 ? <TerrainMapFeatures
         tile={overlays}
         tileWidth={width}
-        onFeatureHover={onFeatureHover}
+        onFeatureHover={hoverFeature}
         onPositionDown={onPositionMoved && ((id, event) => {
           if (event.button !== 0 || event.isPrimary === false) return;
-          const { pointerId, clientX, clientY } = event;
+          const { pointerId, pointerType, clientX, clientY } = event;
           const target = event.target as unknown as Pick<Element, "hasPointerCapture" | "setPointerCapture" | "releasePointerCapture">;
           const source = event.nativeEvent.target;
           if (!target || !(source instanceof HTMLElement)) return;
           const otherPointer = (other: PointerEvent) => {
-            if (other.button !== 0 || (other.pointerType === "touch" && other.pointerId !== pointerId)) positionDrag.cancel(pointerId);
+            if ((other.button !== 0 && other.pointerType === "mouse") || (other.pointerId !== pointerId && terrainPointerInterrupts(pointerType, other.pointerType))) positionDrag.cancel(pointerId);
           };
           if (!positionDrag.begin(pointerId, id, clientX, clientY, () => {
             source.removeEventListener("pointerdown", otherPointer);
             if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
-          })) return;
+          }, pointerType)) return;
           try {
             target.setPointerCapture(pointerId);
             source.addEventListener("pointerdown", otherPointer);

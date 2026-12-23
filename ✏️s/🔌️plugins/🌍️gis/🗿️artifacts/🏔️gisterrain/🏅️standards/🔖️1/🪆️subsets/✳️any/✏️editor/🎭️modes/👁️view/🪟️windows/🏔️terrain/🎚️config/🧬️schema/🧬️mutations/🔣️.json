@@ -8,6 +8,9 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gisterrain/window/config/mutation/set-terrain-brush/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/app/gis/gisterrain/window/config/mutation/set-terrain-display/schema.json"
     }
   ]
 }

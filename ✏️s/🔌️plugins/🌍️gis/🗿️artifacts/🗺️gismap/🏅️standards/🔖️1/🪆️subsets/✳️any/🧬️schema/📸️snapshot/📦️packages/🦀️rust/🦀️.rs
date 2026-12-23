@@ -89,6 +89,12 @@ pub mod examples {
         mod component;
         pub use component::*;
     }
+    #[path = "."]
+    pub mod hiking {
+        #[path = "../../../../📚️examples/🥾️hiking/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
 }
 #[path = "."]
 pub mod editor {

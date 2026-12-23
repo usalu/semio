@@ -10,7 +10,7 @@ use semio_s_artifact_fem_2d_mutations::standards::v1::subsets::any::schema::muta
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemLoad;
 use semio_framework_value_derive::FromValue;
 use semio_framework_value_derive::ToValue;
-use super::set_mesh_settings::refuse;
+use super::add_nodal_load::refuse;
 
 type Fem2dSnapshot = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 

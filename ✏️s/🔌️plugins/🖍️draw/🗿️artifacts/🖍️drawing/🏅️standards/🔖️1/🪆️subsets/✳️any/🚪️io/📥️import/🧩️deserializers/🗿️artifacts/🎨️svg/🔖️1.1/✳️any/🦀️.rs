@@ -18,8 +18,8 @@ impl Deserializer<DrawingSnapshot> for SvgIntoDraw {
     async fn deserialize(payload:&IoPayload, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>)->IoResult<DrawingSnapshot> {
         let error=|message:String|IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,message));
         let source=match payload {IoPayload::Text(text)=>text.as_str(),IoPayload::Binary(bytes)=>control.decode().map_err(IoError::from_value_error)?.borrow_text(bytes).map_err(IoError::from_value_error)?};
-        let identity=semio_s_artifact_draw_drawing_io::text::identity::publication::admit_identity(semio_s_artifact_draw_drawing_model::identity::DrawingIdentityKind::Svg,&[source.as_bytes()],control.encode().map_err(IoError::from_value_error)?).map_err(IoError::from_value_error)?;
-        let mut job=document::SvgImportJob::new(source,&identity.key().to_string_owner()).map_err(error)?;
+        let identity=crate::identity(source.as_bytes(),control)?;
+        let mut job=document::SvgImportJob::new(source,&identity).map_err(error)?;
         while !job.step(64).map_err(error)?.done {}
         job.take().map(IoOutcome::clean).map_err(error)
     }

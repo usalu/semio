@@ -1,6 +1,7 @@
 # gis.gisterrain mutations — one input type per semantic mutation slug (tags 1..2 match protocol.semio order).
 scalar Bytes
 
+"""Vertical exaggeration, 0.5 to 5."""
 input ChangeExaggeration { newExaggeration: Float! }
 input ChangeImportedFeatures {  }
 

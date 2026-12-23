@@ -3,10 +3,9 @@
 //! Each registered `gis3d-main` window stores and reloads its own camera and brush settings.
 
 use crate::schema::terrain_descriptor::TerrainDescriptorJson;
-use crate::standards::v1::subsets::any::io::text::snapshot::{artifact_terrain_camera_frame, build_artifact_terrain_camera_json, fixture_descriptor};
+use crate::standards::v1::subsets::any::io::text::snapshot::{framed_terrain_camera_json, restored_terrain_camera_json};
 use crate::GisTerrainSnapshot;
-use semio_framework_pack_json::{from_dsl_value, parse as parse_json, to_dsl_value, JsonMemberPolicy};
-use semio_framework_value::{FromValue as _, NativeDecodeControl, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ToValue as _, ValueError};
+use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError};
 use semio_framework_value_derive::{FromValue, ToValue};
 use store::os_store::codec_registry::native_snapshot::{OriginalArtifactHistoryReadLimits, OriginalArtifactPackReceiving, OriginalArtifactPairFailure, OriginalSnapshotRecordReceiving};
 #[cfg(test)]
@@ -15,6 +14,7 @@ use serde::{Deserialize, Serialize};
 #[path = "🖌️brush/🦀️.rs"]
 mod brush;
 pub use brush::TerrainBrushSettings;
+pub use crate::schema::terrain_descriptor::display::TerrainDisplaySettings;
 
 //#region 🔖️Config
 /// 🧮️ Free/live viewport camera for one concrete terrain window.
@@ -32,6 +32,10 @@ pub struct GisTerrainWindowConfig {
     #[value(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
     pub brush: Option<TerrainBrushSettings>,
+    #[dsl(block)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    pub display: Option<TerrainDisplaySettings>,
 }
 
 //#region 🔖️ArtifactCodec
@@ -48,7 +52,7 @@ impl pack::snapshot::ArtifactDsl for GisTerrainWindowConfig {
         };
         let record = semio_framework_dsl_record::parse(body, &Self::__dsl_spec(), &semio_framework_dsl_record::ParseOptions { limits: semio_framework_diagnostic::Limits::default(), mode: semio_framework_dsl_record::SourceMode::Document })?;
         let config = Self::__dsl_from_record(&record)?;
-        config.validate_brush().map_err(|error| semio_framework_diagnostic::TextError::from_value_error(error, semio_framework_diagnostic::TextSpan::at(1, 1)))?;
+        config.validate_settings().map_err(|error| semio_framework_diagnostic::TextError::from_value_error(error, semio_framework_diagnostic::TextSpan::at(1, 1)))?;
         Ok(config)
     }
     fn print_dsl(&self) -> String {
@@ -72,7 +76,7 @@ impl pack::snapshot::ArtifactPack for GisTerrainWindowConfig {
         }
         let (record, _report) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
         let config = Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)?;
-        config.validate_brush().map_err(store::PackError::from)?;
+        config.validate_settings().map_err(store::PackError::from)?;
         Ok(config)
     }
     fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
@@ -82,7 +86,7 @@ impl pack::snapshot::ArtifactPack for GisTerrainWindowConfig {
         }
         let (record, _report) = store::pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
         let config = Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)?;
-        config.validate_brush().map_err(store::PackError::from)?;
+        config.validate_settings().map_err(store::PackError::from)?;
         Ok(config)
     }
     fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> {
@@ -117,40 +121,20 @@ impl OriginalArtifactPackReceiving for GisTerrainWindowConfig {
 impl store::ConfigRecord for GisTerrainWindowConfig {}
 
 impl GisTerrainWindowConfig {
-    fn validate_brush(&self) -> Result<(), semio_framework_value::ValueError> {
-        self.brush.map(TerrainBrushSettings::validate).transpose().map(|_| ())
+    fn validate_settings(&self) -> Result<(), semio_framework_value::ValueError> {
+        self.brush.map(TerrainBrushSettings::validate).transpose()?;
+        self.display.clone().map(TerrainDisplaySettings::validate).transpose().map(|_| ())
     }
 
     /// 🧭️ Restores a saved camera if its local coordinates belong to the current terrain.
     pub fn scene_camera(self, descriptor: &TerrainDescriptorJson, document: &GisTerrainSnapshot) -> String {
-        let georeferenced = document.imported_map.is_some() || document.elevation_source.is_some();
-        if let Ok(mut saved) = parse_json(&self.camera_json, JsonMemberPolicy::Reject) {
-            if let Some(fields) = saved.as_object_mut() {
-                let frame = fields.remove("terrainFrame");
-                if !georeferenced && frame.is_none() {
-                    return self.camera_json;
-                }
-                let same_frame = frame.and_then(|value| <[f64; 3]>::from_value(to_dsl_value(&value)).ok())
-                    .is_some_and(|saved| saved.into_iter().zip(artifact_terrain_camera_frame(document, descriptor))
-                        .all(|(actual, expected)| (actual - expected).abs() <= expected.abs().max(1.0) * 1e-12));
-                if georeferenced && same_frame {
-                    return saved.to_string();
-                }
-            }
-        }
-        build_artifact_terrain_camera_json(document, descriptor)
+        restored_terrain_camera_json(&self.camera_json, document, descriptor)
     }
 }
 
 /// 🎥️ Saves the window's camera in the geographic frame active when it was captured.
 pub fn addressed_camera(view: &semio_plugin::ViewModel, document: &GisTerrainSnapshot, camera_json: &str) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
-    let mut camera_json = camera_json.to_owned();
-    if document.imported_map.is_some() || document.elevation_source.is_some() {
-        let mut camera = parse_json(&camera_json, JsonMemberPolicy::Reject).map_err(|_| semio_plugin::Fault::from("gis-terrain-camera-json-invalid"))?;
-        let fields = camera.as_object_mut().ok_or_else(|| semio_plugin::Fault::from("gis-terrain-camera-json-invalid"))?;
-        fields.insert("terrainFrame", from_dsl_value(&artifact_terrain_camera_frame(document, &fixture_descriptor(document)).to_value()));
-        camera_json = camera.to_string();
-    }
+    let camera_json = framed_terrain_camera_json(camera_json, document).ok_or_else(|| semio_plugin::Fault::from("gis-terrain-camera-json-invalid"))?;
     addressed(view, GisTerrainWindowConfigMutation::SetCamera(SetCamera { camera_json }))
 }
 
@@ -231,7 +215,7 @@ pub fn addressed(view: &semio_plugin::ViewModel, mutation: GisTerrainWindowConfi
 //#region 🔖️ConfigOperations
 #[path = "🧬️schema/🔺️diff/🦀️.rs"]
 mod configuration_diff;
-pub use configuration_diff::{GisTerrainWindowConfigDelta, GisTerrainWindowConfigDiff, TerrainBrushChange};
+pub use configuration_diff::{GisTerrainWindowConfigDelta, GisTerrainWindowConfigDiff, TerrainBrushChange, TerrainDisplayChange};
 
 #[path = "🧬️schema/🧬️mutations/🦀️.rs"]
 pub mod mutations;

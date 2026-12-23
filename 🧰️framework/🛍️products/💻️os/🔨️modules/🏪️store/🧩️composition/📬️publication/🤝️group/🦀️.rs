@@ -37,6 +37,7 @@ where
         let stage = publication.stage.as_ref().ok_or("member group lost its staged batch")?;
         if publication.phase != ArtifactStoreOneItemPublicationPhase::Publishing || stage.post.is_none() || self.wire.durable_group_root.is_some() { return Err("member group requires an exact private publication root".into()); }
         if publication.close_started || publication.cancel_requested { return Err("member group candidate was cancelled".into()); }
+        if let Some(edit) = stage.edit.as_ref() { self.replay.join_local_edit(self.log, self.owners, self.cursor, self.live, &edit.id, &edit.line).map_err(|error| error.to_string())?; }
         let checkpoint=publication.progress();
         let metadata=&mut publication.group_preparation.as_mut().unwrap().metadata;
         let stage=publication.stage.as_mut().unwrap();

@@ -35,6 +35,7 @@ use hydration_types_constructors_and_drive::{
 
 #[path = "🚶️hydration-step/🦀️.rs"]
 mod hydration_step;
+pub use hydration_step::HydrationHead;
 
 #[path = "🧹️hydration-retirement-drop-and-completion/🦀️.rs"]
 mod hydration_retirement_drop_and_completion;

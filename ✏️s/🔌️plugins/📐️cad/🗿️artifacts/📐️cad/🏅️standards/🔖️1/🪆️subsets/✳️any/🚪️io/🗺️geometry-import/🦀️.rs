@@ -18,7 +18,7 @@ fn mesh_to_obj_text(mesh: &MeshData) -> Option<String> {
 }
 pub fn cad_object_from_mesh(kernel: &mut Brep, id: impl Into<String>, label: impl Into<String>, typology: impl Into<String>, mesh: &MeshData) -> CadObject {
     let extent = mesh_extent(mesh);
-    let solid_handle = mesh_to_obj_text(mesh).and_then(|text| kernel.import_obj(&text, 0.01).ok()).map(|handle| handle.0);
+    let solid_handle = mesh_to_obj_text(mesh).and_then(|text| kernel.import_obj(&text, semio_framework_3d_brep_engine::AUTOMATIC_WELD).ok()).map(|handle| handle.0);
     let primitives = solid_handle.clone().map(|primitive_id| vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id, kind: "solid".into() }]).unwrap_or_default();
     CadObject { id: id.into(), label: CadObjectName::literal(label), typology: typology.into(), visible: true, locked: false, origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None, mesh_url: None, extent, solid_handle, primitives }
 }
@@ -347,24 +347,41 @@ mod spatial_topology_tests {
 impl CadComposedPane {
     /// 🧲️ Composes one pane from its live child, falling back to its bundled genesis.
     pub fn compose(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> Self {
+        let slot = cad_pane_model_slot(pane);
+        Self::compose_from(
+            snapshot,
+            pane,
+            |child_id| {
+                let modelled = children.dialect(slot, child_id).is_some_and(|dialect| dialect.artifact_kind == "s.stdio.semio" && dialect.standard == "v1" && dialect.subset == "model");
+                modelled.then(|| children.typed_read::<SemioModelSnapshot>(slot, child_id).ok()).flatten()
+            },
+            |child_id| children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", child_id).ok(),
+        )
+    }
+
+    /// 🧩️ [`Self::compose`] over any reader of the pane's model child and the brep children, so a conversion reading a document
+    /// archive sees the same pane as the viewport.
+    pub fn compose_from<M, B>(snapshot: &CadSnapshot, pane: CadPaneId, model: impl FnOnce(&str) -> Option<M>, topology: impl Fn(&str) -> Option<B>) -> Self
+    where
+        M: std::ops::Deref<Target = SemioModelSnapshot>,
+        B: std::ops::Deref<Target = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>,
+    {
         use semio_s_artifact_cad_cad_model::geometry::objects_from_model_snapshot;
         let Some(handle) = cad_pane_model(snapshot, pane) else { return Self::default() };
-        let slot = cad_pane_model_slot(pane);
         let genesis = cad_bundled_pane_scene(&handle.child_id);
-        let modelled = children.dialect(slot, &handle.child_id).is_some_and(|dialect| dialect.artifact_kind == "s.stdio.semio" && dialect.standard == "v1" && dialect.subset == "model");
-        let objects = match modelled.then(|| children.typed_read::<SemioModelSnapshot>(slot, &handle.child_id).ok()).flatten() {
+        let objects = match model(&handle.child_id) {
             Some(content) => objects_from_model_snapshot(&content),
             None => genesis.as_deref().map(|scene| cad_scene_pane_objects(scene, pane).to_vec()).unwrap_or_default(),
         };
         let bound: Vec<_> = snapshot.breps.iter().filter(|child| objects.iter().any(|object| object.solid_handle.as_ref() == Some(&child.child_id))).collect();
         let topology_id = semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&handle.child_id);
-        let edited_topology = snapshot.breps.iter().find(|child| child.child_id == topology_id).and_then(|child| children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id).ok()).filter(|content| cad_bundled_pane_topology(&topology_id).map_or(true, |born| *born != **content));
+        let edited_topology = snapshot.breps.iter().find(|child| child.child_id == topology_id).and_then(|child| topology(&child.child_id)).filter(|content| cad_bundled_pane_topology(&topology_id).map_or(true, |born| *born != **content));
         let owned_geometry = (!bound.is_empty() || edited_topology.is_some()).then(|| {
             let original = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane));
             let mut geometry = pane_geometry(original, edited_topology.as_deref());
             for child in bound {
                 geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
-                if let Ok(content) = children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id) {
+                if let Some(content) = topology(&child.child_id) {
                     geometry.owned_breps.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new((*content).clone())));
                     if let Ok(mesh) = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&content) {
                         geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));

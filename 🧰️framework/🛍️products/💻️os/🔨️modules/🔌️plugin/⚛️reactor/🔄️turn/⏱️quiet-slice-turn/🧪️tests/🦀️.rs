@@ -90,3 +90,35 @@ fn the_archive_slice_scales_with_the_turn_so_an_interpreted_command_turn_repeats
         assert_eq!(archive_maintenance_slice_us(row["turnRemainingUs"].as_u64().unwrap()), row["sliceUs"].as_u64().unwrap(), "{}", row["name"]);
     }
 }
+
+/// ⚖️ LAW: however much wall time a turn holds, it takes at most the fixture's live cleanup pumps before it returns to the host, so progress is published and a cancel is received between turns.
+///
+/// 🐛️ An unbounded pump loop sliced by the remaining turn time never returned: the browser's original turn lasts a year, so every document load hung in one `poll` while the maintenance stayed runnable.
+#[test]
+fn a_turn_takes_bounded_live_cleanup_pumps_however_long_it_lasts() {
+    let contract = contract();
+    let law = &contract["livePump"];
+    let limit = law["limit"].as_u64().unwrap() as usize;
+    for row in law["rows"].as_array().unwrap() {
+        let number = |name: &str| row[name].as_u64().unwrap();
+        let flag = |name: &str| row[name].as_bool().unwrap();
+        let slice_us = archive_maintenance_slice_us(number("turnRemainingUs"));
+        let (mut remaining, mut turns) = (number("pumps"), 0_u64);
+        while remaining > 0 {
+            turns += 1;
+            let mut executing_us = 0;
+            for pump in 0_usize.. {
+                if !live_cleanup_pump_open(pump, limit, flag("urgent"), false, false, Some(0), Some(executing_us), slice_us, || Ok::<_, ()>(flag("funded"))).unwrap() {
+                    break;
+                }
+                assert!(pump < limit, "{}: the turn took pump {} of at most {limit}", row["name"], pump + 1);
+                executing_us += number("unitUs");
+                remaining -= 1;
+                if remaining == 0 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(turns, number("turns"), "{}", row["name"]);
+    }
+}

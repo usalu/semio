@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDefinition } from "@semio-tech/framework";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json";
 import { preselectedFilesV1, takePastedMediaV1 } from "../../🖼️media-clipboard/🟦️.ts";
+import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, importDroppedFilesV1 } from "../🟦️.ts";
 
 const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
@@ -38,5 +39,24 @@ describe("the file drop port", () => {
     const effect = droppedFileImportEffectV1(port, file);
     expect(effect).toEqual({ requestFileOpen: { req: 0, accept: ".glb,model/gltf-binary", readAs: "dataUrl", importAction: "importModel", multiple: false, maxFileBytes: declaration.maximumBytes } });
     expect(preselectedFilesV1(effect as object)).toEqual([file]);
+  });
+
+  it("reads the file as text for a command that declares it", async () => {
+    const textApp = { ...app, modes: [{ commands: [{ ...command, args: [...command.args, { id: declaration.textArg, schema: { kind: "boolean" } }] }] }] } as unknown as AppDefinition;
+    const file = new File(["grid"], "chair.glb");
+    const textPort = fileDropPortV1(textApp, file)!;
+    expect(textPort).toEqual({ ...port, readAs: "text" });
+    expect(droppedFileImportEffectV1(textPort, file)).toMatchObject({ requestFileOpen: { readAs: "text" } });
+    expect(await readSelectedFilesBoundedV1([file], "text", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} })).toEqual([{ name: "chair.glb", contents: "grid" }]);
+  });
+
+  it("refuses a file above the limit before reading it, and reads nothing once cancelled", async () => {
+    const file = new File(["12345"], "chair.glb");
+    const slice = vi.spyOn(file, "slice");
+    const stream = vi.spyOn(file, "arrayBuffer");
+    await expect(readSelectedFilesBoundedV1([file], "text", 4, { signal: new AbortController().signal, progress: () => {} })).rejects.toMatchObject({ fileName: "chair.glb", maximumBytes: 4 });
+    await expect(readSelectedFilesBoundedV1([file], "text", 8, { signal: AbortSignal.abort(), progress: () => {} })).rejects.toThrow();
+    expect(slice).not.toHaveBeenCalled();
+    expect(stream).not.toHaveBeenCalled();
   });
 });

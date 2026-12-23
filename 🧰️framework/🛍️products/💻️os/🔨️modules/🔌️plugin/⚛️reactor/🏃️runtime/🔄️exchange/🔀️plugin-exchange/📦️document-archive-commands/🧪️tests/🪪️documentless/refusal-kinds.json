@@ -1,0 +1,5 @@
+{
+  "why": "A typed refusal by the app is an answer: the turn ends regularly and the instance stays. Only a trap, a broken protocol, an exhausted budget or an inconsistent ledger ends an instance.",
+  "answers": ["mutation.target-missing", "app.command.invalid-args", "app.command.invalid-payload", "interactive-job.unknown-key", "interactive-job.not-ui-safe", "interactive-job.cancelled", "interactive-job.app-owned-output", "toolRun.busy"],
+  "ends": ["plugin.internal", "budget.exceeded"]
+}

@@ -16,6 +16,9 @@ use protocol::{MutationKind, SemanticDescriptor};
 pub struct ReplaceBlock {
     pub step_id: String,
     pub block: FormQuestion,
+    /// 🔒️ The value an undo expects to still hold; a different one refuses the event instead of overwriting it.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub expected: Option<FormQuestion>,
 }
 
 impl<Op> MutationKind<FormsSnapshot, Op> for ReplaceBlock

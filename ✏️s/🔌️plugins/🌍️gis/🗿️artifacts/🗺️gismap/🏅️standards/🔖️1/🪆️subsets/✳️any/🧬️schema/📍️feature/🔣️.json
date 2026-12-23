@@ -64,6 +64,139 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/framework/value/schema.json"
         }
       }
+    },
+    "GisMapVertex": {
+      "type": "array",
+      "minItems": 2,
+      "items": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      ]
+    },
+    "GisMapPositionGeometry": {
+      "type": "object",
+      "properties": {
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/GisMapVertex"
+          }
+        },
+        "ring": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/GisMapVertex"
+          }
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "$ref": "#/$defs/GisMapVertex"
+            }
+          }
+        }
+      }
+    },
+    "GisMapRouteGeometry": {
+      "type": "object",
+      "properties": {
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/GisMapVertex"
+          }
+        },
+        "ring": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/GisMapVertex"
+          }
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "$ref": "#/$defs/GisMapVertex"
+            }
+          }
+        }
+      }
+    },
+    "GisMapRegionGeometry": {
+      "type": "object",
+      "properties": {
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "points": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/GisMapVertex"
+          }
+        },
+        "ring": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/GisMapVertex"
+          }
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "$ref": "#/$defs/GisMapVertex"
+            }
+          }
+        }
+      }
     }
   }
 }

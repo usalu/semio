@@ -28,3 +28,19 @@ input LowpolyMeshAttributeInput { name:String! domain:LowpolyMeshAttributeDomain
 input LowpolyMeshMaterialInput { name:String! value:DslValueInput! }
 
 input LowpolyMeshTextureInput { name:String! mime:String! bytes:[Octet!]! }
+
+type LowpolyMeshVertexRun { start:UInt32! values:[LowpolyMeshVertex!]! }
+
+type LowpolyMeshHalfedgeRun { start:UInt32! values:[LowpolyMeshHalfedge!]! }
+
+type LowpolyMeshFaceRun { start:UInt32! values:[LowpolyMeshFace!]! }
+
+type LowpolyMeshDelta { vertices:[LowpolyMeshVertexRun!]! vertexCount:UInt32 halfedges:[LowpolyMeshHalfedgeRun!]! halfedgeCount:UInt32 faces:[LowpolyMeshFaceRun!]! faceCount:UInt32 uvSeams:[UInt32!] attributes:[LowpolyMeshAttribute!]! removedAttributes:[String!]! materials:[LowpolyMeshMaterial!] textures:[LowpolyMeshTexture!] }
+
+input LowpolyMeshVertexRunInput { start:UInt32! values:[LowpolyMeshVertexInput!]! }
+
+input LowpolyMeshHalfedgeRunInput { start:UInt32! values:[LowpolyMeshHalfedgeInput!]! }
+
+input LowpolyMeshFaceRunInput { start:UInt32! values:[LowpolyMeshFaceInput!]! }
+
+input LowpolyMeshDeltaInput { vertices:[LowpolyMeshVertexRunInput!]! vertexCount:UInt32 halfedges:[LowpolyMeshHalfedgeRunInput!]! halfedgeCount:UInt32 faces:[LowpolyMeshFaceRunInput!]! faceCount:UInt32 uvSeams:[UInt32!] attributes:[LowpolyMeshAttributeInput!]! removedAttributes:[String!]! materials:[LowpolyMeshMaterialInput!] textures:[LowpolyMeshTextureInput!] }

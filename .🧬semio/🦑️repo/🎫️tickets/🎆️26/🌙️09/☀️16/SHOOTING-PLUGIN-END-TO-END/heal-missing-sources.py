@@ -81,9 +81,9 @@ def journal(paths):
             if kind.group(1) == "delete":
                 deleted[path.group(1)] = max(tuple(deleted.get(path.group(1), ("", ""))), (clock.group(1), origin))
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    with open(CACHE + ".new", "w") as out:
+    with open(CACHE + f".{os.getpid()}.new", "w") as out:
         json.dump(state, out, ensure_ascii=False)
-    os.replace(CACHE + ".new", CACHE)
+    os.replace(CACHE + f".{os.getpid()}.new", CACHE)
     return last, deleted
 
 def call(origin, verb, request):

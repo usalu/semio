@@ -4,7 +4,7 @@ use super::*;
 
 // #region ui
 //#region 🔖Primitives
-/// ⌨️ A retained text, number, date, colour or file field — the contract's `InputProps`.
+/// ⌨️ A retained text, email, URL, phone, number, date, time, date-time, colour or file field — the contract's `InputProps`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
@@ -54,6 +54,14 @@ pub struct UiInputNode {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<String>,
+    /// 🔡️ The most Unicode scalar values a text-like field accepts — the contract's `InputProps.max_length`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<u32>,
+    /// 🐘️ The most raw bytes a file field accepts — the contract's `InputProps.max_bytes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_bytes: Option<u32>,
     pub on_change: ActionDescriptor,
     /// ⏎️ React's `SearchInput.onSubmit` — the line the user CONFIRMS with Enter, dispatched
     /// through [`ui_contract::Trigger::Submit`]. Distinct from `on_change`, which React fires on

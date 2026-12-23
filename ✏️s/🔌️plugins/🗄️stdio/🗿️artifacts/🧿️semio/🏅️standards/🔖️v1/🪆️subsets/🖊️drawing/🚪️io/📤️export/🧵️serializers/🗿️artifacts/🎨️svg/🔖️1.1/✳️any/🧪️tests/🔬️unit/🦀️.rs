@@ -6,7 +6,7 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLay
 fn sample_drawing() -> SemioDrawingSnapshot {
     SemioDrawingSnapshot {
         canvas: DrawCanvas { width: 100.0, height: 50.0, background: None },
-        styles: vec![DrawStyle { name: "s0".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: None, opacity: None }],
+        styles: vec![DrawStyle { name: "s0".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: None, stroke_width: None, opacity: None, paint: None }],
         layers: vec![DrawLayer {
             id: "0".into(),
             name: "root".into(),
@@ -28,8 +28,8 @@ fn sample_drawing() -> SemioDrawingSnapshot {
 async fn real_text_round_trip_through_svg_codec() {
     let drawing = sample_drawing();
     let svg = ::semio_framework_async::poll::resolve_ready(SemioDrawingToSvg::serialize(&drawing)).expect("serialize");
-    let text = <SvgSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&svg);
-    let reparsed = <SvgSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("reparse real svg text");
+    let text = svg.export_utf8().expect("svg bytes");
+    let reparsed = SvgSnapshot::import_utf8(&text).expect("reparse real svg text");
     let root = semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::svg_element_from_xml_node(&semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::native_svg_node(reparsed.doc.root.as_ref().unwrap())).expect("typed view");
     match &root {
         SvgElement::Svg { view_box, .. } => assert_eq!(*view_box, Some(ViewBox { min_x: 0.0, min_y: 0.0, width: 100.0, height: 50.0 })),

@@ -189,6 +189,8 @@ pub fn reserve_insert_step(&mut self,grant:semio_framework_value::retained_clone
     }
     /// 🔢️ The number of slots, live or free, in constant time: the bound no walk over live entries can exceed, for loops that must not pay the linear count of [`Self::len`] per step.
     pub fn slot_count(&self) -> usize { self.slots.len() }
+    /// 📍️ The live entry in slot `index`, so a walk can hold a position between steps.
+    pub fn at(&self, index: usize) -> Option<(Id, &T)> { self.slots.get(index).and_then(|slot| slot.value.as_ref().map(|value| (Id::from_raw(index as u32, slot.generation), value))) }
     pub fn len(&self) -> usize { self.slots.iter().filter(|s| s.value.is_some()).count() }
     pub fn is_empty(&self) -> bool { self.len() == 0 }
     /// 🗄️ Frees `id`'s slot without needing its value back — the arena-GC primitive [`Body::compact`]

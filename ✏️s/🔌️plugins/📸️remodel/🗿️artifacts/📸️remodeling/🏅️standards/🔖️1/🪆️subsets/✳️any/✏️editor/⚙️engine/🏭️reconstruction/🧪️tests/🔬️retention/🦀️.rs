@@ -117,6 +117,7 @@ fn synthetic_orbit_engine() -> ReconstructionEngine {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
+        locked: scene.calibration.cameras[0].locked,
     };
     eprintln!("[RETAIN] params voxel={} truncation={} dense={:?} sources={} texture={}", params.tsdf_voxel_size, params.tsdf_truncation, params.dense, params.dense_source_views, params.texture_enabled);
     let mut engine = ReconstructionEngine::new(&params);

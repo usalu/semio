@@ -44,7 +44,8 @@
       "standardDirectoryName": "🔖️1",
       "subsetDirectoryName": "✳️any",
       "kinds": [
-        "change-coefficient"
+        "change-coefficient",
+        "change-expression"
       ],
       "vectors": []
     }

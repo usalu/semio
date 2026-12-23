@@ -22,7 +22,7 @@ type Fixture = {
     resetConfig: FormsTryWindowConfigMutation;
     resetTransient: { kind: "snapshot"; transient: FormsTryWindowTransient };
   };
-  continuations: Record<"left" | "right", Lease & Record<"appId" | "documentId" | "operationId" | "baseRevision", string> & { generation: number }>;
+  continuations: Record<"left" | "right", Lease & Record<"appId" | "documentId" | "operationId", string> & { generation: number }>;
 };
 
 const here = fileURLToPath(new URL(".", import.meta.url));

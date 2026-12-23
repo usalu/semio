@@ -1,0 +1,13 @@
+{
+  "side": 96,
+  "strokes": 20,
+  "interval": 100,
+  "confirm": 40,
+  "transfer": 500,
+  "tools": ["brush", "eraser", "clone", "brush", "eraser"],
+  "undone": [8],
+  "refused": [13],
+  "size": 17,
+  "hardness": 0.4,
+  "opacity": 0.6
+}

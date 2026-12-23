@@ -167,9 +167,9 @@ export const configurationDe = {
     },
     recovery: {
       title: { label: { normal: "Plugin-Wiederherstellung", beginner: "Programm reparieren" } },
-      crashed: { label: { normal: "Dieses Programm ist abgestürzt.", beginner: "Dieses Programm ist abgestürzt." } },
+      crashed: { label: { normal: "Dieses Plugin wurde angehalten. Das Dokument ist bis zur letzten gespeicherten Änderung gesichert.", beginner: "Dieses Programm wurde angehalten. Das Dokument ist bis zur letzten gespeicherten Änderung gesichert." } },
       quarantined: { label: { normal: "Dieses Programm wurde nach wiederholten Abstürzen isoliert.", beginner: "Dieses Programm ist mehrmals abgestürzt und wurde angehalten." } },
-      restartApp: { label: { normal: "App neu starten", beginner: "Neu starten" } },
+      restartPlugin: { label: { normal: "Plugin neu starten", beginner: "Neu starten" } },
       disablePlugin: { label: { normal: "Plugin deaktivieren", beginner: "Programm ausschalten" } },
     },
   },
@@ -433,9 +433,9 @@ export const configurationEn = {
     },
     recovery: {
       title: { label: { normal: "Plugin Recovery", beginner: "Repair program" } },
-      crashed: { label: { normal: "This program crashed.", beginner: "This program crashed." } },
+      crashed: { label: { normal: "This plugin stopped. The document is safe up to the last saved change.", beginner: "This program stopped. The document is safe up to the last saved change." } },
       quarantined: { label: { normal: "This program was quarantined after repeated crashes.", beginner: "This program crashed several times and was stopped." } },
-      restartApp: { label: { normal: "Restart App", beginner: "Restart" } },
+      restartPlugin: { label: { normal: "Restart plugin", beginner: "Restart" } },
       disablePlugin: { label: { normal: "Disable Plugin", beginner: "Turn program off" } },
     },
   },

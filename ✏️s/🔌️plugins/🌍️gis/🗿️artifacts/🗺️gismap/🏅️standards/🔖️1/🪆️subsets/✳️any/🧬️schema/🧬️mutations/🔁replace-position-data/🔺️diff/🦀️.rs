@@ -1,4 +1,5 @@
 //! 🔺️ Sparse diff construction for `replace-position-data`.
+use crate::schema::feature::geometry_fault;
 use super::ReplacePositionData;
 use crate::diff::{GisMapDiff, GisMapFeaturesDelta};
 use crate::{GisMapSnapshot, MapFeaturePatch};
@@ -14,6 +15,9 @@ pub fn diff(payload: &ReplacePositionData, base: &GisMapSnapshot) -> protocol::M
     };
     if existing.data == payload.new_data {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Position \"{}\" data is already identical to the requested replacement.", payload.id));
+    }
+    if let Some(fault) = geometry_fault("positions", &payload.new_data) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", fault, [payload.id.clone()]);
     }
     protocol::MutationOutcome::new(GisMapDiff {
         positions: Some(GisMapFeaturesDelta::modification(payload.id.clone(), MapFeaturePatch { data: Some(payload.new_data.clone()), ..Default::default() })),

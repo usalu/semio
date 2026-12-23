@@ -36,6 +36,7 @@ const patch = (base: MapWindowConfig, mutation: MapWindowConfigMutation): MapWin
       case "setRenderMode": return { op: "replace", path: "/renderMode", value: mutation.value };
       case "setVectorStyle": return { op: "replace", path: "/vectorStyle", value: mutation.value };
       case "setLodMode": return { op: "replace", path: "/lodMode", value: mutation.value };
+      case "setLayerOrder": return { op: "replace", path: "/layerOrder", value: mutation.order };
       case "setLayerStrokeScale": return mutation.value === null ? { op: "remove", path: `/layerStrokeScale/${mutation.layerId}` } : { op: "add", path: `/layerStrokeScale/${mutation.layerId}`, value: mutation.value };
     }
   })();

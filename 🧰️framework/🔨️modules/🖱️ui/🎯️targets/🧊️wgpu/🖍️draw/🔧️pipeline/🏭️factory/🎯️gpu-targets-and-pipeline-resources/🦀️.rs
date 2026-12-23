@@ -446,6 +446,8 @@ impl WorldShadowTarget {
 pub struct PipelineResources {
     pub ui_pipeline: gpu_device::RenderPipeline,
     pub vector_pipeline: gpu_device::RenderPipeline,
+    pub srgb_ui_pipeline: gpu_device::RenderPipeline,
+    pub srgb_vector_pipeline: gpu_device::RenderPipeline,
     pub world_pipeline: gpu_device::RenderPipeline,
     pub world_pipeline_translucent: gpu_device::RenderPipeline,
     pub world_section_stencil_pipeline: gpu_device::RenderPipeline,

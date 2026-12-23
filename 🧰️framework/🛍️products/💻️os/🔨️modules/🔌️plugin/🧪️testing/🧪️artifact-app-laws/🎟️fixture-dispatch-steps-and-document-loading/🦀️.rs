@@ -85,11 +85,10 @@ fn validate_host_lifetime(cx: &semio_framework_job::StepContext<'_>) -> Result<(
     })
 }
 
-/// 📬️ Moves the armed meter to the next archive command, each of which the host sends as its own sequenced request.
+/// 📬️ Moves to the next archive command, each of which the host sends as its own sequenced request with its own successor
+/// stock; an armed host lifetime meter restarts with it.
 fn next_archive_host_event(cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_value::ValueError> {
-    if !HOST_LIFETIME.with(|slot| slot.borrow().is_some()) {
-        return Ok(());
-    }
+    let armed = HOST_LIFETIME.with(|slot| slot.borrow().is_some());
     fixture_end_turn(cx)?;
     validate_host_lifetime(cx)?;
     let grant = OriginalFixtureCaller::event_stock();
@@ -98,7 +97,9 @@ fn next_archive_host_event(cx: &mut semio_framework_job::StepContext<'_>) -> Res
     } else {
         semio_framework_job::testkit::issue_initiating_event(cx, grant)?;
     }
-    HOST_LIFETIME.with(|slot| *slot.borrow_mut() = Some(HostLifetime::start(cx)));
+    if armed {
+        HOST_LIFETIME.with(|slot| *slot.borrow_mut() = Some(HostLifetime::start(cx)));
+    }
     Ok(())
 }
 

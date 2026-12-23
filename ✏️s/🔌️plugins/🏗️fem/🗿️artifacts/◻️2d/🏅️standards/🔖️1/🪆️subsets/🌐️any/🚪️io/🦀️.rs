@@ -5,28 +5,24 @@
 //! `io: io::io()` — the same wiring `🗒️note`/`🧱️block` use.
 //!
 //! The OLD `ComposerEntry`/`io_registry` export channel this file used to carry is DELETED, not
-//! shimmed (ticket 26/09/06/FEM-PLUGIN-END-TO-END, W4): its `entries()` had zero callers repo-wide
-//! (the only surviving mentions were this file's own doc comment and a bookkeeping note in the
-//! artifact root), so nothing was ever registered on it. `import_stdio_kinds()`/`export_stdio_kinds()`
-//! went with it — the live lists are `artifact_kind()`'s own fields in the artifact root.
+//! shimmed (ticket 26/09/06/FEM-PLUGIN-END-TO-END, W4). Both artifact kinds below advertise the schema's one
+//! `FEM2D_IMPORT_STDIO_KINDS`/`FEM2D_EXPORT_STDIO_KINDS` pair.
 //!
 //! `derived_composition` below STAYS and is now native-only: it is the `ArtifactComposition` facet
 //! `semio_plugin::derive_artifact_facets!` binds in the sibling `🧬️schema/🦀️.rs`, and every
 //! foreign-format branch it used to carry now lives in a typed leaf instead.
 //!
-//! Format coverage — IDENTICAL in `◻️2d` and `🧊️3d` (full decision table in the ticket's
-//! `📓️w4-io.md`):
+//! Format coverage (`🔀️exchange` holds the conversions, one leaf per format and direction mounts them):
 //!
 //! | foreign dialect | direction | fidelity | behaviour |
 //! |---|---|---|---|
-//! | `s.stdio.txt@utf-8/*` | both | `Exact` | this subset's own `.semio` DSL snapshot text — the exact bytes `📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio` carries |
-//! | `s.stdio.json@rfc8259/*` | both | `Exact` | the `semio_framework_value::ToValue` record tree as compact rfc8259 |
-//! | `s.stdio.csv@rfc4180/*` | export | `Lossy` | the node coordinate table (`id,x,y`), written by stdio's own RFC 4180 codec |
-//! | `s.stdio.stl@ascii/*` | export | `Lossy` | REAL geometry — extruded `FemRegion` footprints via the meshing kernel |
-//! | `s.stdio.obj@3.0/*` | export | `Lossy` | REAL geometry — same kernel, `.obj` grammar |
-//!
-//! No md, csv-import, stl-import or obj-import hop is declared: an envelope of the DSL in another
-//! format's clothing, or a hop that can only refuse, is a stub — the document travels as txt or json.
+//! | `s.stdio.txt@utf-8/*` | both | `Exact` | this subset's own `.semio` DSL snapshot text |
+//! | `s.stdio.json@rfc8259/*` | both | `Exact` | the `ToValue` record tree as compact rfc8259 |
+//! | `s.stdio.csv@rfc4180/*` | both | `Lossy` | the node table as one file; the editor writes and reads every input and result table as zipped CSVs |
+//! | `s.stdio.xlsx@ecma-376/*` | both | `Lossy` | one sheet per input table |
+//! | `s.stdio.dxf@r12/*` | both | `Lossy` | export: the structure drawing in metres; import: straight lines as members |
+//! | `s.stdio.svg@1.1/*`, `s.stdio.dwg@ac1024/*`, `s.stdio.pdf@1.7/*`, `s.stdio.png@1.2/*` | export | `Lossy` | the structure drawing |
+//! | `s.stdio.stl@ascii/*`, `s.stdio.obj@3.0/*` | export | `Lossy` | regions and member prisms as a mesh |
 
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -80,6 +76,16 @@ use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structur
 /// string the artifact `definition()` uses. Lives in io, the lowest layer every editor, viewer and composer names.
 pub const FEM2D_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.fem.fem2d", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
+/// 📥️ [`FEM2D_IMPORT_STDIO_KINDS`] as owned kind ids.
+pub fn import_stdio_kinds() -> Vec<String> {
+    semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::FEM2D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect()
+}
+
+/// 📤️ [`FEM2D_EXPORT_STDIO_KINDS`] as owned kind ids.
+pub fn export_stdio_kinds() -> Vec<String> {
+    semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::FEM2D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect()
+}
+
 /// 🪪️ The fem 2D model document kind — the id `fem2d_io`'s `ArtifactPresentation` already names (`2d.fem`),
 /// with the ONE schema the hub's codec rows, document-open targets and genesis key on (`FEM_2D_SCHEMA`). Declared
 /// beside [`computation_artifact_kind`], which stays the results kind `results:out` pins itself to.
@@ -95,8 +101,8 @@ pub fn document_artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: FEM_2D_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.obj".into(), "stdio.stl".into(), "stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into()],
+        export_stdio_kinds: export_stdio_kinds(),
+        import_stdio_kinds: import_stdio_kinds(),
     }
 }
 
@@ -118,8 +124,8 @@ pub fn computation_artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "computation.fem2d".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.obj".into(), "stdio.stl".into(), "stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.json".into(), "stdio.txt".into()],
+        export_stdio_kinds: export_stdio_kinds(),
+        import_stdio_kinds: import_stdio_kinds(),
     }
 }
 
@@ -203,7 +209,7 @@ pub fn reset_document_effect(scene: &semio_s_artifact_fem_2d_model::standards::v
 
 //#region 🔖️IoDeclaration
 /// 🚪️ This subset's complete io declaration — the native `LanguagePair`s and `ArtifactCodec` plus
-/// the seven typed foreign entries. `pilot_languages()` indices are fixed by that function's own
+/// its typed foreign entries. `pilot_languages()` indices are fixed by that function's own
 /// literal `vec![document, op, diff, pack, spr]` order, the same role→slot mapping `🗒️note`'s
 /// `io()` uses.
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
@@ -235,6 +241,15 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     serializer_entry::<Fem2dSnapshot, export::csv::v_rfc4180::any::Fem2dIntoCsv>(FEM2D_DIALECT),
                     serializer_entry::<Fem2dSnapshot, export::stl::v_ascii::any::Fem2dIntoStl>(FEM2D_DIALECT),
                     serializer_entry::<Fem2dSnapshot, export::obj::v3_0::any::Fem2dIntoObj>(FEM2D_DIALECT),
+                    serializer_entry::<Fem2dSnapshot, export::xlsx::v_ecma_376::any::Fem2dIntoXlsx>(FEM2D_DIALECT),
+                    serializer_entry::<Fem2dSnapshot, export::svg::v1_1::any::Fem2dIntoSvg>(FEM2D_DIALECT),
+                    serializer_entry::<Fem2dSnapshot, export::dxf::v_r12::any::Fem2dIntoDxf>(FEM2D_DIALECT),
+                    serializer_entry::<Fem2dSnapshot, export::dwg::v_ac1024::any::Fem2dIntoDwg>(FEM2D_DIALECT),
+                    serializer_entry::<Fem2dSnapshot, export::pdf::v1_7::any::Fem2dIntoPdf>(FEM2D_DIALECT),
+                    serializer_entry::<Fem2dSnapshot, export::png::v1_2::any::Fem2dIntoPng>(FEM2D_DIALECT),
+                    deserializer_entry::<Fem2dSnapshot, import::csv::v_rfc4180::any::CsvIntoFem2d>(FEM2D_DIALECT),
+                    deserializer_entry::<Fem2dSnapshot, import::xlsx::v_ecma_376::any::XlsxIntoFem2d>(FEM2D_DIALECT),
+                    deserializer_entry::<Fem2dSnapshot, import::dxf::v_r12::any::DxfIntoFem2d>(FEM2D_DIALECT),
                 ]
             })
             .as_slice()

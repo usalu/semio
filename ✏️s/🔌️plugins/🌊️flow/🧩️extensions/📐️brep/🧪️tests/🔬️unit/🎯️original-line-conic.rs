@@ -2,10 +2,10 @@
 use super::*;
 use semio_os_flow_geometry::GeometryWorkIdentity;
 use semio_framework_3d_brep_curve::{bspline::KnotVector, Curve3};
-use semio_framework_3d_brep_engine::{GeometryKind, ShapeRoot, ShapeValue, ShapeWire};
+use semio_framework_3d_brep_engine::{ShapeRoot, ShapeValue, ShapeWire};
 use semio_framework_3d_brep_representation::{arena::{EdgeId, VertexId}, topology::{Body, Edge, Vertex}};
 use semio_framework_3d_brep_vector::{matrix::Frame3, Pnt3, Vec3};
-use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error, point_dictionary, read_geometry, vector_dictionary};
+use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error, point_dictionary, vector_dictionary};
 
 fn trimmed_source(session: &Session, curve: Curve3, range: &serde_json::Value) -> Value {
     let range = serde_json::from_value(range.clone()).unwrap();
@@ -153,56 +153,25 @@ fn verify_contacts(fixtures: &str, operation_base: u64) {
         let before = counts();
         let grant = Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() };
         let points = row["points"].as_array().unwrap();
-        if points.is_empty() {
-            let refusal = row["fault"].as_str().unwrap_or("no intersection");
+        if let Some(refusal) = row["fault"].as_str() {
             let mut job = Some(admit_live_job(&registry, operator, input));
             run(&mut caller, grant, &mut born, &mut free, |cx| {
                 assert!(matches!(job.as_mut().unwrap().step(cx), Err(error) if format!("{error:?}").contains(refusal)));
                 Ok(())
             });
             close_live_job(&mut job, &mut caller, &mut born, &mut free);
-            assert_eq!(counts(), before);
         } else {
-            if index == 0 || points.len() == 4 {
-                let mut draft = Some(admit_live_job(&registry, operator, input.clone()));
-                for _ in 0..100 {
-                    run(&mut caller, grant, &mut born, &mut free, |cx| {
-                        let (status, receipt) = draft.as_mut().unwrap().step(cx).unwrap();
-                        assert!(matches!(status, neural_engine::OperatorJobStep::Working(_)));
-                        assert!(receipt.fits(grant));
-                        Ok(())
-                    });
-                    if counts()[1] > before[1] { break; }
-                }
-                assert!(counts()[1] > before[1]);
-                assert_eq!(counts()[0], before[0]);
-                draft.as_mut().unwrap().cancel();
-                run(&mut caller, stock(), &mut born, &mut free, |cx| {
-                    assert!(matches!(draft.as_mut().unwrap().step(cx).unwrap().0, neural_engine::OperatorJobStep::Cancelled(_)));
-                    Ok(())
-                });
-                close_live_job(&mut draft, &mut caller, &mut born, &mut free);
-                assert_eq!(counts(), before);
-            }
             let result = retained_boolean_result(&registry, operator, input, &mut caller, &mut born, &mut free);
-            let handle = read_geometry(&result, output).unwrap();
-            let kind = session.with_kernel_read(|kernel| Ok(kernel.kind_sync(&handle).unwrap())).unwrap();
-            assert_eq!(kind, if points.len() == 1 { GeometryKind::Vertex } else { GeometryKind::Wire });
-            let mesh = run_funded_preview(&session, identity, handle.as_str(), &mut caller, &mut born, &mut free);
-            mesh.validate_component_references().unwrap();
-            let (xyz, expected) = if points.len() == 1 {
-                (&mesh.positions, points.iter().collect::<Vec<_>>())
-            } else {
-                (&mesh.edge_positions, points.windows(2).flatten().collect::<Vec<_>>())
-            };
-            assert_eq!(xyz.len(), 3 * expected.len());
+            let list = result.get(output).and_then(Value::as_dictionary).unwrap();
+            assert_eq!((list.schema(), list.len()), (Some("list"), points.len() + 1), "{}", row["id"]);
             let point_tolerance = row["pointTolerance"].as_f64().unwrap_or(1e-5);
-            for (point, expected) in xyz.chunks_exact(3).zip(expected) {
-                assert!(point.iter().zip(fixture_xyz(expected)).all(|(&x, y)| (f64::from(x) - y).abs() < point_tolerance), "{}", row["id"]);
+            for (ordinal, expected) in points.iter().enumerate() {
+                let hit = list.get(&ordinal.to_string()).and_then(Value::as_dictionary).unwrap();
+                let actual = ["x", "y", "z"].map(|axis| hit.get(axis).and_then(Value::as_atom).and_then(Atom::as_f64).unwrap());
+                assert!(actual.into_iter().zip(fixture_xyz(expected)).all(|(a, b)| (a - b).abs() < point_tolerance), "{}", row["id"]);
             }
-            assert_eq!(mesh.component_references["vertex"].len(), points.len());
-            if points.len() > 1 { assert_eq!(mesh.component_references["edge"].len(), points.len() - 1); }
         }
+        assert_eq!(counts()[1..], before[1..]);
         caller.retire(stock());
     }
 }

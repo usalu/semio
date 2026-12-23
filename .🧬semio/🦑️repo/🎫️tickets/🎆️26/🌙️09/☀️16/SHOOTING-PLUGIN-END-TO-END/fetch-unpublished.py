@@ -18,7 +18,7 @@ def call(verb, request):
 
 queue, missing, young = list(folders), [], []
 while queue:
-    batch, queue = queue[:40], queue[40:]
+    batch, queue = queue[:200], queue[200:]
     result = call("listing", {"dirs": batch})
     queue += result.get("rest", [])
     for row in result["rows"]:

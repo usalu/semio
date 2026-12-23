@@ -139,8 +139,8 @@ impl BrepKernel for Brep {
     fn fillet(&mut self, shape: &GeometryHandle, radius: f64) -> Result<GeometryHandle, BrepError> {
         self.fillet_sync(shape, radius)
     }
-    fn fillet_variable(&mut self, shape: &GeometryHandle, radius_start: f64, radius_end: f64) -> Result<GeometryHandle, BrepError> {
-        self.fillet_variable_sync(shape, radius_start, radius_end)
+    fn fillet_variable(&mut self, shape: &GeometryHandle, edges: &[GeometryHandle], radius_start: f64, radius_end: f64) -> Result<GeometryHandle, BrepError> {
+        self.fillet_variable_sync(shape, edges, radius_start, radius_end)
     }
     fn fillet_edges(&mut self, shape: &GeometryHandle, edges: &[GeometryHandle], radius: f64) -> Result<GeometryHandle, BrepError> {
         self.fillet_edges_sync(shape, edges, radius)
@@ -172,7 +172,7 @@ impl BrepKernel for Brep {
     fn split(&mut self, solid: &GeometryHandle, plane_origin: EVec3, plane_normal: EVec3) -> Result<(GeometryHandle, GeometryHandle), BrepError> {
         self.split_sync(solid, plane_origin, plane_normal)
     }
-    fn curve_curve_intersect(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<Vec<EVec3>, BrepError> {
+    fn curve_curve_intersect(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<CurveCurveReport, BrepError> {
         self.curve_curve_intersect_sync(a, b, tolerance)
     }
     fn curve_surface_intersect(&mut self, curve: &GeometryHandle, surface: &GeometryHandle, tolerance: f64) -> Result<Vec<EVec3>, BrepError> {
@@ -181,22 +181,22 @@ impl BrepKernel for Brep {
     fn surface_surface_intersect(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<Vec<GeometryHandle>, BrepError> {
         self.surface_surface_intersect_sync(a, b, tolerance)
     }
-    fn curve_point(&self, curve: &GeometryHandle, parameter: f64) -> Result<EVec3, BrepError> {
+    fn curve_point(&self, curve: &GeometryHandle, parameter: f64) -> Result<(EVec3, Option<EvaluationAdjustment>), BrepError> {
         self.curve_point_sync(curve, parameter)
     }
-    fn curve_tangent(&self, curve: &GeometryHandle, parameter: f64) -> Result<EVec3, BrepError> {
+    fn curve_tangent(&self, curve: &GeometryHandle, parameter: f64) -> Result<(EVec3, Option<EvaluationAdjustment>), BrepError> {
         self.curve_tangent_sync(curve, parameter)
     }
     fn curve_domain(&self, curve: &GeometryHandle) -> Result<ParamDomain, BrepError> {
         self.curve_domain_sync(curve)
     }
-    fn curve_curvature(&self, curve: &GeometryHandle, parameter: f64) -> Result<f64, BrepError> {
+    fn curve_curvature(&self, curve: &GeometryHandle, parameter: f64) -> Result<(f64, Option<EvaluationAdjustment>), BrepError> {
         self.curve_curvature_sync(curve, parameter)
     }
-    fn surface_point(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<EVec3, BrepError> {
+    fn surface_point(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<(EVec3, Option<EvaluationAdjustment>), BrepError> {
         self.surface_point_sync(surface, u, v)
     }
-    fn surface_normal(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<EVec3, BrepError> {
+    fn surface_normal(&self, surface: &GeometryHandle, u: f64, v: f64) -> Result<(EVec3, Option<EvaluationAdjustment>), BrepError> {
         self.surface_normal_sync(surface, u, v)
     }
     fn curve_closest_parameter(&self, curve: &GeometryHandle, point: EVec3) -> Result<(f64, EVec3, f64), BrepError> {
@@ -222,6 +222,12 @@ impl BrepKernel for Brep {
     }
     fn distance(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<f64, BrepError> {
         self.distance_sync(a, b)
+    }
+    /// ⚖️ The solid values of [`Brep::mass_properties_sync`] at the kernel's default relative tolerance `1e-6`.
+    fn mass_properties(&self, shape: &GeometryHandle) -> Result<SolidMassProperties, BrepError> {
+        let measured = self.mass_properties_sync(shape, 1e-6)?;
+        let solid = measured.volumetric.ok_or_else(|| BrepError::InvalidInput(format!("{} encloses no volume", shape.as_str())))?;
+        Ok(SolidMassProperties { volume: solid.volume, area: measured.area, centroid: solid.centroid, inertia: solid.inertia, error_estimate: solid.error_estimate })
     }
     fn closest_point(&self, shape: &GeometryHandle, point: EVec3) -> Result<ClosestPoint, BrepError> {
         self.closest_point_sync(shape, point)

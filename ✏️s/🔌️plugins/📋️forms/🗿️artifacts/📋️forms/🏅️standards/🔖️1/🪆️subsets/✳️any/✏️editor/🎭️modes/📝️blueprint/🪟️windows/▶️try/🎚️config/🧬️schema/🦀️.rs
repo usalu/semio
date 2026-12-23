@@ -11,4 +11,16 @@ pub struct FormsTryWindowConfig {
     #[state(config)]
     #[value(skip_serializing_if = "Option::is_none")]
     pub submitted_response_id: Option<String>,
+    #[state(config)]
+    pub current_page: u32,
+    #[state(config)]
+    pub started: bool,
+    #[state(config)]
+    pub reviewing: bool,
+    #[state(config)]
+    pub attempted: bool,
+    #[state(config)]
+    pub seen_json: String,
+    #[state(config)]
+    pub answers_json: String,
 }

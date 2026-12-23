@@ -4,9 +4,24 @@ export const WINDOW_RESOURCE = schema.const;
 const OFFSET = 0xcbf29ce484222325n;
 const encoder = new TextEncoder();
 
+/** 🏎️ FNV-1a 64 in four 16-bit limbs, so that a page is hashed without one bigint per byte; the prime is `2^40 + 0x1b3`. @see http://www.isthe.com/chongo/tech/comp/fnv/ */
 function hashFrom(hash: bigint, bytes: Uint8Array): bigint {
-  for (const byte of bytes) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
-  return hash;
+  const high = Number(hash >> 32n);
+  const low = Number(hash & 0xffffffffn);
+  let v0 = low & 0xffff, v1 = low >>> 16, v2 = high & 0xffff, v3 = high >>> 16;
+  for (let index = 0; index < bytes.length; index += 1) {
+    v0 ^= bytes[index]!;
+    const t0 = v0 * 0x1b3;
+    let t1 = v1 * 0x1b3, t2 = v2 * 0x1b3 + (v0 << 8);
+    const t3 = v3 * 0x1b3 + (v1 << 8);
+    t1 += t0 >>> 16;
+    t2 += t1 >>> 16;
+    v0 = t0 & 0xffff;
+    v1 = t1 & 0xffff;
+    v2 = t2 & 0xffff;
+    v3 = (t3 + (t2 >>> 16)) & 0xffff;
+  }
+  return (BigInt(((v3 << 16) | v2) >>> 0) << 32n) | BigInt(((v1 << 16) | v0) >>> 0);
 }
 
 /** 🔢️ Hashes the UTF-8 bytes of contiguous resource fragments. */

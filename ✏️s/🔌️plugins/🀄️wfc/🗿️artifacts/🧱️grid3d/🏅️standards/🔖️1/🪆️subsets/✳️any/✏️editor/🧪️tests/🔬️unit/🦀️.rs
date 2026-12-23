@@ -510,7 +510,7 @@ fn a_batch_over_the_selection_is_one_tool_transaction() {
     assert_eq!(document.pinned.len(), 3);
     let restricted = selected_emit(&document, &Grid3dEditorCommand::RestrictCells { cells: Vec::new(), tile_ids: vec![tile.clone()] }, &selection, None);
     let document = applied(&document, &restricted.artifact_mutations);
-    assert_eq!((document.pinned.len(), document.restricted.len()), (0, 3), "a restriction replaces the pin");
+    assert_eq!((document.pinned.len(), document.restricted.len()), (3, 3), "a restriction that allows the pin keeps it");
     let released = selected_emit(&document, &Grid3dEditorCommand::ReleaseCells { cells: Vec::new() }, &selection, None);
     let document = applied(&document, &released.artifact_mutations);
     assert_eq!((document.pinned.len(), document.restricted.len()), (0, 0));
@@ -640,6 +640,190 @@ fn a_pin_and_a_restriction_that_allows_it_share_a_cell() {
     assert_eq!(applied(&applied(&both, std::slice::from_ref(&delete)), &undo), both);
 }
 
+/// 🗑️ Deleting a tile that many cells are pinned to and restricted to undoes and redoes to the same document.
+#[test]
+fn deleting_a_tile_pinned_and_restricted_in_many_cells_undoes_the_whole_document() {
+    use crate::schema::snapshot::{cell_key, Grid3dPinnedCell, Grid3dRestrictedCell};
+    let mut document = crate::examples::blocks::snapshot();
+    document.masked.clear();
+    (document.width, document.height, document.depth) = (8, 8, 1);
+    (document.cell_sizes_x, document.cell_sizes_y, document.cell_sizes_z) = (vec![1.0; 8], vec![1.0; 8], vec![1.0]);
+    let (gone, kept) = (document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    let mut both = vec![gone.clone(), kept.clone()];
+    both.sort();
+    let cells: Vec<(u32, u32)> = (0..8).flat_map(|y| (0..8).map(move |x| (x, y))).collect();
+    document.restricted = cells.iter().map(|&(x, y)| Grid3dRestrictedCell { x, y, z: 0, tile_ids: if x < 2 { vec![gone.clone()] } else { both.clone() } }).collect();
+    document.pinned = cells.iter().filter(|(x, _)| *x < 6).map(|&(x, y)| Grid3dPinnedCell { x, y, z: 0, tile_id: if x < 4 { gone.clone() } else { kept.clone() } }).collect();
+    document.restricted.sort_by_cached_key(|cell| cell_key(cell.x, cell.y, cell.z));
+    document.pinned.sort_by_cached_key(|cell| cell_key(cell.x, cell.y, cell.z));
+    let delete = crate::mutations::delete_tile(gone);
+    let mut undo = crate::mutations::inverse_grid3d_mutation(&document, &delete).expect("inverse");
+    undo.reverse();
+    let deleted = applied(&document, std::slice::from_ref(&delete));
+    assert_eq!((deleted.pinned.len(), deleted.restricted.len()), (16, 48));
+    let undone = applied(&deleted, &undo);
+    assert_eq!(undone, document);
+    assert_eq!(applied(&undone, std::slice::from_ref(&delete)), deleted, "redo");
+}
+
+/// 👥️ Undo and redo of one user's selection edit leave the pins a second user set elsewhere in the meantime.
+#[test]
+fn undoing_a_selection_edit_keeps_the_pins_another_user_set_elsewhere() {
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    let tile = document.tiles[0].id.clone();
+    let pin = |cells: &[&str], document: &crate::Grid3dSnapshot| selected_emit(document, &Grid3dEditorCommand::PinCells { cells: Vec::new(), tile_id: Some(tile.clone()) }, cells, None).artifact_mutations;
+    let payload = {
+        use crate::editor::grid3d::modes::edit::tools::fill::{code_width, pack_codes, Grid3dFillPayload};
+        let cells = document.width * document.height * document.depth;
+        Grid3dFillPayload { source_revision: vec![7; 32], tiles: document.tiles.iter().map(|tile| tile.id.clone()).collect(), count: cells, cells: pack_codes((0..cells).map(|_| 2), code_width(document.tiles.len())), decided: cells, done: true, ..Default::default() }
+    };
+    let by_hand = pin(&["0:0:0", "1:0:0"], &document);
+    let kept = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: vec!["0:0:0".into(), "1:0:0".into()] }, &[], Some(&payload)).artifact_mutations;
+    for edit in [by_hand, kept] {
+        let mut undo = Vec::new();
+        let mut state = document.clone();
+        for step in &edit {
+            undo.extend(crate::mutations::inverse_grid3d_mutation(&state, step).expect("inverse"));
+            state = applied(&state, std::slice::from_ref(step));
+        }
+        undo.reverse();
+        let other = pin(&["2:0:0", "2:0:1"], &state);
+        let both = applied(&state, &other);
+        let theirs = applied(&document, &other);
+        assert_eq!((both.pinned.len(), theirs.pinned.len()), (4, 2));
+        let undone = applied(&both, &undo);
+        assert_eq!(undone, theirs, "undo takes back only the first user's cells");
+        assert_eq!(applied(&undone, &edit), both, "redo");
+    }
+}
+
+/// 🔁️ Replays a log the way the store does after an undo or a merge: every operation applies what it still can.
+fn replayed(document: &crate::Grid3dSnapshot, log: &[&[crate::Grid3dMutation]]) -> crate::Grid3dSnapshot {
+    log.iter().flat_map(|edit| edit.iter()).fold(document.clone(), |state, step| vcs::apply_mutation(&state, step).expect("a replayed step never errs").0)
+}
+
+/// 🚧️ A packed row applies every cell it still can and counts the rest; another grid or tile list skips it whole.
+#[test]
+fn a_packed_row_skips_and_counts_stale_cells() {
+    use crate::schema::snapshot::{Grid3dCell, Grid3dRestrictedCell, Grid3dTile};
+    use crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::{cell_layout, pack_words, set_cell_pins};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    let row: crate::Grid3dMutation = set_cell_pins(cell_layout(&document), 0, pack_words(&[0, 0, 0]));
+    let run = |document: &crate::Grid3dSnapshot| {
+        let (next, messages) = vcs::apply_mutation(document, &row).expect("applies");
+        (next.pinned.iter().map(|cell| cell.x).collect::<Vec<_>>(), messages.into_iter().map(|message| (format!("{:?}", message.level), message.message)).collect::<Vec<_>>())
+    };
+    assert_eq!(run(&document), (vec![0, 1, 2], Vec::new()));
+    let mask = |x: u32| -> crate::Grid3dMutation { crate::mutations::mask_cell(Grid3dCell { x, y: 0, z: 0 }) };
+    let restrict: crate::Grid3dMutation = crate::mutations::restrict_cell(Grid3dRestrictedCell { x: 0, y: 0, z: 0, tile_ids: vec![document.tiles[1].id.clone()] });
+    for stale in [mask(0), restrict] {
+        let (pins, messages) = run(&applied(&document, std::slice::from_ref(&stale)));
+        assert_eq!(pins, vec![1, 2]);
+        assert_eq!(messages.len(), 1);
+        assert!(messages[0].0 == "Warning" && messages[0].1.starts_with("1 of 3 cells skipped"), "{messages:?}");
+    }
+    let (pins, messages) = run(&applied(&document, &[mask(0), mask(1), mask(2)]));
+    assert!(pins.is_empty() && messages[0].0 == "Warning" && messages[0].1.starts_with("3 of 3 cells skipped"), "nothing left to apply: {messages:?}");
+    let resize: crate::Grid3dMutation = crate::mutations::resize_grid(2, 3, 4);
+    let tile: crate::Grid3dMutation = crate::mutations::create_tile(Grid3dTile { id: "zz-new".into(), label: None, weight: 1.0, media: Default::default() });
+    let delete: crate::Grid3dMutation = crate::mutations::delete_tile(document.tiles[2].id.clone());
+    for changed in [resize, tile, delete] {
+        let (pins, messages) = run(&applied(&document, std::slice::from_ref(&changed)));
+        assert!(pins.is_empty() && messages[0].0 == "Warning" && messages[0].1.contains("solve or select again"), "{messages:?}");
+    }
+}
+
+/// 👥️ A second user's edits below and above a reverted step replay around it, and redo brings the same document back.
+#[test]
+fn replaying_with_and_without_a_step_keeps_the_other_users_edits() {
+    use crate::schema::snapshot::{Grid3dCell, Grid3dPinnedCell};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    let tile = document.tiles[0].id.clone();
+    let mine: Vec<crate::Grid3dMutation> = (0..3).map(|x| crate::mutations::pin_cell(Grid3dPinnedCell { x, y: 0, z: 0, tile_id: tile.clone() })).collect();
+    let theirs: Vec<crate::Grid3dMutation> = vec![crate::mutations::pin_cell(Grid3dPinnedCell { x: 3, y: 0, z: 0, tile_id: tile.clone() })];
+    let masking: Vec<crate::Grid3dMutation> = vec![crate::mutations::mask_cell(Grid3dCell { x: 0, y: 0, z: 0 })];
+    let pinned = |state: &crate::Grid3dSnapshot| state.pinned.iter().map(|cell| cell.x).collect::<Vec<_>>();
+    for log in [[&theirs, &mine], [&mine, &theirs]] {
+        assert_eq!(pinned(&replayed(&document, &[log[0], log[1]])), vec![0, 1, 2, 3], "done and redone");
+    }
+    assert_eq!(pinned(&replayed(&document, &[&theirs])), vec![3], "undone");
+    let below = replayed(&document, &[&masking, &mine]);
+    assert_eq!((pinned(&below), below.masked.len()), (vec![1, 2], 1), "the masked cell is left out, the rest is pinned");
+    let above = replayed(&document, &[&mine, &masking]);
+    assert_eq!((pinned(&above), above.masked.len()), (vec![0, 1, 2], 0), "masking a pinned cell has no effect");
+    assert_eq!(replayed(&document, &[&masking]).masked.len(), 1, "it takes effect once the pins are undone");
+    let delete = vec![crate::mutations::delete_tile(tile)];
+    let base = replayed(&document, &[&mine]);
+    assert_eq!(replayed(&base, &[&masking]), base, "with the delete undone, masking a pinned cell has no effect");
+    assert_eq!(replayed(&base, &[&delete, &masking]).masked.len(), 1, "redone, the cell is free and masked");
+}
+
+/// ⚖️ One person's edit taken back beside another's, for an edit that depends on it and one that lies elsewhere: both replicas
+/// keep the same document and history.
+#[semio_framework_async_macros::async_test]
+async fn undo_keeps_the_replicas_of_two_people_converged() {
+    let document = crate::examples::blocks::snapshot();
+    let (first, second) = (document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    let restrict = Grid3dEditorCommand::RestrictCells { cells: vec!["1:0:0".into()], tile_ids: vec![first] };
+    let release = Grid3dEditorCommand::ReleaseCells { cells: vec!["1:0:0".into()] };
+    for (channel, cell) in [("mem://wfc-grid3d-undo-dependent", "1:0:0"), ("mem://wfc-grid3d-undo-elsewhere", "2:0:0")] {
+        let pin = Grid3dEditorCommand::PinCells { cells: vec![cell.into()], tile_id: Some(second.clone()) };
+        semio_plugin::artifact_app_laws::assert_undo_keeps_replicas_converged::<semio_plugin::EditorApp<Grid3dEditor>, _, _, _>(
+            channel,
+            || async { semio_plugin::App { definition: create_grid3d_editor(), examples: Vec::new() } },
+            &semio_plugin::artifact_app_laws::UndoMergePair { setup: vec![restrict.clone()], first: release.clone(), second: pin },
+            |app| app.snapshot().expect("snapshot"),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut semio_plugin::artifact_app_laws::fixture_identity(),
+        )
+        .await;
+    }
+}
+
+/// 🙈️ A command over a selection with a masked cell is refused as a whole.
+#[test]
+fn pinning_a_selection_with_a_masked_cell_is_refused() {
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.restricted.clear();
+    document.masked = vec![crate::schema::snapshot::Grid3dCell { x: 1, y: 0, z: 0 }];
+    let history = semio_plugin::HistoryView::empty();
+    let no_config = NoConfig::default();
+    let view = ArtifactView::new(&document, &history);
+    let selected = vec!["0:0:0".to_string(), "1:0:0".to_string()];
+    let tile = document.tiles[0].id.clone();
+    for command in [Grid3dEditorCommand::PinCells { cells: Vec::new(), tile_id: Some(tile.clone()) }, Grid3dEditorCommand::RestrictCells { cells: Vec::new(), tile_ids: vec![tile.clone()] }] {
+        let refused = grid3d_command_emit(&command, &view, &ConfigView { snapshot: &no_config, window: None }, None, &selected, None);
+        assert!(format!("{:?}", refused.err().expect("refused")).contains("wfc.grid3d.cell.masked"));
+    }
+}
+
+/// 🚷️ Replacing the content cannot pin a tile the same content excludes.
+#[test]
+fn replacing_the_content_with_an_excluded_pin_is_refused_as_a_whole() {
+    use crate::schema::snapshot::{Grid3dPinnedCell, Grid3dRestrictedCell};
+    use crate::standards::v1::subsets::any::schema::mutations::replace_content::{replace_content, Grid3dContent};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    let mut content = Grid3dContent::of(&document);
+    content.restricted = vec![Grid3dRestrictedCell { x: 0, y: 0, z: 0, tile_ids: vec![document.tiles[0].id.clone()] }];
+    content.pinned = vec![Grid3dPinnedCell { x: 0, y: 0, z: 0, tile_id: document.tiles[1].id.clone() }];
+    let replace: crate::Grid3dMutation = replace_content(content);
+    let (unchanged, refusals) = vcs::apply_mutation(&document, &replace).expect("a refusal applies nothing");
+    assert!(unchanged == document && !refusals.is_empty());
+}
+
 /// 🛑️ A live fill out of backtracks ends on a named danger step, its preview keeps every decided cell and Keep commits them in one transaction.
 #[test]
 fn a_run_out_of_backtracks_keeps_its_partial_result() {
@@ -682,4 +866,51 @@ fn a_run_out_of_backtracks_keeps_its_partial_result() {
     let kept = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &[], Some(&last));
     assert!(kept.transaction.is_some(), "one undo step");
     assert_eq!(applied(&document, &kept.artifact_mutations).pinned.len(), decided.len());
+}
+
+#[test]
+fn every_published_step_agrees_on_the_contradiction_mark_and_the_count() {
+    use crate::editor::grid3d::modes::edit::tools::fill::{Grid3dFillPayload, Grid3dFillRunJob};
+    use crate::editor::grid3d::modes::edit::windows::preview::shown_states;
+    use crate::schema::scene_internals::volume::CellState;
+    use semio_framework_job::JobOutcomeBorrow;
+    use semio_framework_tool_run::ToolRunIdentity;
+    use std::sync::Arc;
+    use crate::schema::snapshot::{Grid3dDirection, Grid3dRule, Grid3dTile};
+    let mut document = crate::examples::blocks::snapshot();
+    (document.width, document.height, document.depth) = (3, 1, 1);
+    (document.cell_sizes_x, document.cell_sizes_y, document.cell_sizes_z) = (vec![1.0; 3], vec![1.0], vec![1.0]);
+    (document.periodic_x, document.periodic_y, document.periodic_z) = (true, false, false);
+    document.tiles = ["a", "b"].map(|id| Grid3dTile { id: id.into(), label: None, weight: 1.0, media: Default::default() }).to_vec();
+    document.rules = [("a", "b"), ("b", "a")].map(|(a, b)| Grid3dRule { id: format!("{a}-{b}"), tile_a_id: a.into(), tile_b_id: b.into(), direction: Grid3dDirection::Right, allowed: true }).to_vec();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    document.solver.max_backtracks = Some(64);
+    let identity = ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 1 }, [7; 32]);
+    let port = semio_plugin::ToolRunJobPort::default();
+    let mut job = Grid3dFillRunJob::new(identity, Arc::new(document.clone()), port);
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1));
+    let mut marked = 0;
+    for _ in 0..500_000 {
+        let tick = driver.step(&mut job, 1, |outcome| match outcome {
+            Some(JobOutcomeBorrow::PreviewReady { payload, .. }) => Some((0..payload.page_count()).flat_map(|index| payload.page(index).expect("page").to_vec()).collect::<Vec<u8>>()),
+            _ => None,
+        });
+        let Some(payload) = tick.and_then(|bytes| semio_framework_tool_run::ToolRunTick::decode(&bytes).expect("tick decodes").payload).and_then(|bytes| Grid3dFillPayload::decode(&bytes)) else { continue };
+        let (states, marks) = shown_states(&document, Some(&payload));
+        if let Some(index) = payload.conflict.map(|index| index as usize) {
+            marked += 1;
+            let none_left = states[index] == CellState::Contradiction;
+            assert_eq!(marks.contradiction, none_left.then_some(index));
+            assert_eq!(marks.retracted, (!none_left).then_some(index));
+        } else {
+            assert_eq!((marks.contradiction, marks.retracted), (None, None));
+        }
+        if payload.done {
+            break;
+        }
+    }
+    assert!(marked > 0, "an odd ring of two alternating tiles runs into a contradiction");
+    driver.close(&mut job);
 }

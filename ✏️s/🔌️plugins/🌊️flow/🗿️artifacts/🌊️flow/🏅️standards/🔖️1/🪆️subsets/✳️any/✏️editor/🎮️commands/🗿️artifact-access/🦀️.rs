@@ -132,13 +132,31 @@ fn intents(content: &SemioFlowSnapshot, evaluated: &DslValue) -> Vec<Intent> {
     artifact_nodes(content).flat_map(|node| evaluated.get(&node.id).and_then(|entry| entry.get("out")).map(|out| host::intents(&node.id, out)).unwrap_or_default()).collect()
 }
 
+/// 🗣️ Why an artifact cannot be reached, for the reasons a host names.
+fn unreachable_because(reason: &str) -> (&'static str, &'static str) {
+    match reason {
+        "offline" => ("the hub cannot be reached; run again once you are connected", "der Hub ist nicht erreichbar; führe erneut aus, sobald du verbunden bist"),
+        "signed-out" => ("sign in to reach this shared artifact", "melde dich an, um dieses geteilte Artefakt zu erreichen"),
+        "session" => ("the shared artifact did not open; run again", "das geteilte Artefakt ließ sich nicht öffnen; führe erneut aus"),
+        "program" => ("the program for this artifact did not load", "das Programm für dieses Artefakt ließ sich nicht laden"),
+        "kind" => ("no program here can open this kind of artifact", "kein Programm hier kann diese Artefaktart öffnen"),
+        "no-data-folder" => ("this device has no data folder to keep artifacts in", "dieses Gerät hat keinen Datenordner für Artefakte"),
+        "archive" => ("the kept copy of the artifact could not be read", "die aufbewahrte Kopie des Artefakts ließ sich nicht lesen"),
+        _ => ("the artifact cannot be reached; open it once, then run again", "das Artefakt ist nicht erreichbar; öffne es einmal und führe erneut aus"),
+    }
+}
+
 fn refusal(error: &NodeError) -> Effect {
+    refusal_because(error, "")
+}
+
+fn refusal_because(error: &NodeError, reason: &str) -> Effect {
     let (en, de) = match error.code.as_str() {
         "cycle" => ("would read what it writes", "würde lesen, was er schreibt"),
         "conflict" => ("the artifact changed in between", "das Artefakt wurde inzwischen geändert"),
         "target-deleted" => ("the artifact was deleted", "das Artefakt wurde gelöscht"),
         "missing-right" => ("you may not change that artifact", "du darfst dieses Artefakt nicht ändern"),
-        "unavailable" => ("the artifact cannot be reached; open it once, then run again", "das Artefakt ist nicht erreichbar; öffne es einmal und führe erneut aus"),
+        "unavailable" => unreachable_because(reason),
         _ => ("the change was refused", "die Änderung wurde abgelehnt"),
     };
     Effect::Notify { message: format!("{}: {en} · {de}", error.node) }
@@ -168,6 +186,7 @@ pub fn sync_edit(run: &str, composed: &FlowSnapshot, session: &FlowEvalSession, 
         let (started, stopped) = host::watch_changes(&wanted, &memory.watching);
         let unseen: Vec<DslValue> = memory.watching.values().filter(|old| !wanted.values().any(|artifact| artifact_key(artifact) == artifact_key(old))).cloned().collect();
         memory.watching = wanted.clone();
+        memory.opening.retain(|node| wanted.contains_key(node));
         let ids: BTreeMap<String, String> = described.iter().map(|(node, wanted)| (node.clone(), format!("{DESCRIBE_REQUEST}{node}:{}", digest(wanted)))).collect();
         let asked: Vec<(String, DslValue)> = described.iter().filter(|(node, _)| memory.described.get(*node) != ids.get(*node)).map(|(node, wanted)| (ids[node].clone(), wanted.clone())).collect();
         let stale: Vec<String> = memory.described.iter().filter(|(node, id)| ids.get(*node) != Some(*id)).map(|(node, _)| node.clone()).collect();
@@ -241,12 +260,17 @@ fn read_edit(node_id: &str, payload: &FlowArtifactAnswer, composed: &FlowSnapsho
         return Emit::default();
     };
     let (space, artifact_id) = artifact_key(&target);
+    let opening = payload.ok && !payload.progress.is_empty();
+    ephemeral::with_memory(instance, |memory| if opening { memory.opening.insert(node_id.to_string()); } else { memory.opening.remove(node_id); });
+    if opening {
+        return refreshed(composed, Vec::new(), Vec::new());
+    }
     if !payload.ok {
         ephemeral::forget(instance, space, artifact_id);
         if payload.code == "missing-right" {
             ephemeral::describe(instance, node_id, None);
         }
-        return refreshed(composed, Vec::new(), vec![refusal(&NodeError { node: node_id.to_string(), item: Vec::new(), code: payload.code.clone() })]);
+        return refreshed(composed, Vec::new(), vec![refusal_because(&NodeError { node: node_id.to_string(), item: Vec::new(), code: payload.code.clone() }, &payload.reason)]);
     }
     let Some(snapshot) = json(&payload.value) else { return Emit::default() };
     let (Some(revision), Some(value)) = (snapshot.get("revision").and_then(DslValue::as_str), snapshot.get("content")) else { return Emit::default() };
@@ -266,7 +290,7 @@ fn describe_edit(node_id: &str, payload: &FlowArtifactAnswer, composed: &FlowSna
     ephemeral::describe(instance, node_id, descriptor.clone());
     match descriptor {
         Some(descriptor) => refreshed(composed, port_leaves(content, node_id, None, &descriptor), Vec::new()),
-        None => refreshed(composed, Vec::new(), vec![refusal(&NodeError { node: node_id.to_string(), item: Vec::new(), code: payload.code.clone() })]),
+        None => refreshed(composed, Vec::new(), vec![refusal_because(&NodeError { node: node_id.to_string(), item: Vec::new(), code: payload.code.clone() }, &payload.reason)]),
     }
 }
 
@@ -311,7 +335,11 @@ pub fn answer_edit(payload: &FlowArtifactAnswer, composed: &FlowSnapshot, instan
     }
     if let Some(progress) = json(&payload.progress) {
         let count = |key: &str| progress.get(key).and_then(DslValue::as_f64).map_or(0, |value| value as u64);
-        ephemeral::with_memory(instance, |memory| memory.progress = Some((count("done"), count("total"))));
+        let opening = progress.get("phase").and_then(DslValue::as_str) == Some("opening");
+        ephemeral::with_memory(instance, |memory| {
+            memory.progress = Some((count("done"), count("total")));
+            memory.opening_write = opening;
+        });
         return Ok(refreshed(composed, Vec::new(), Vec::new()));
     }
     let mut applied = applied(&content);
@@ -323,6 +351,7 @@ pub fn answer_edit(payload: &FlowArtifactAnswer, composed: &FlowSnapshot, instan
         memory.context.in_flight.retain(|id| !answered.contains(id.as_str()));
         memory.signature.clear();
         memory.progress = None;
+        memory.opening_write = false;
         if !payload.ok {
             let failure = if payload.code == "missing-right" { LocalFailure::MissingRight } else { LocalFailure::Unavailable };
             memory.context.refused.extend(pending.iter().map(|send| (send.mutation_id.clone(), failure)));
@@ -333,8 +362,12 @@ pub fn answer_edit(payload: &FlowArtifactAnswer, composed: &FlowSnapshot, instan
         }
         memory.context.refused.extend(settlement.refused.clone());
         match payload.ok {
-            true => Vec::new(),
-            false => pending.iter().map(|send| refusal(&NodeError { node: send.node.clone(), item: send.item.clone(), code: payload.code.clone() })).collect(),
+            true => answers
+                .iter()
+                .filter(|answer| answer.code.as_deref() == Some("unavailable"))
+                .filter_map(|answer| pending.iter().find(|send| send.mutation_id == answer.mutation_id).map(|send| refusal_because(&NodeError { node: send.node.clone(), item: send.item.clone(), code: "unavailable".to_string() }, answer.reason.as_deref().unwrap_or_default())))
+                .collect(),
+            false => pending.iter().map(|send| refusal_because(&NodeError { node: send.node.clone(), item: send.item.clone(), code: payload.code.clone() }, &payload.reason)).collect(),
         }
     });
     for event in &settlement.events {
@@ -346,7 +379,15 @@ pub fn answer_edit(payload: &FlowArtifactAnswer, composed: &FlowSnapshot, instan
 /// 🎯️ One choice made in a row: the target artifact, the kind to create, its name, the mutation, the apply mode, loading the
 /// listing or cancelling the write under way.
 pub fn choose_edit(payload: &FlowArtifactChoose, composed: &FlowSnapshot, instance: u64) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
+    if payload.field == "cancel-read" {
+        ephemeral::with_memory(instance, |memory| memory.opening.remove(&payload.widget_id));
+        return Ok(refreshed(composed, Vec::new(), vec![publish(host::unwatch_request(&format!("{UNWATCH_REQUEST}{}", payload.widget_id), ANSWER_ACTION, &format!("{READ_REQUEST}{}", payload.widget_id)))]));
+    }
     if payload.field == "list" {
+        ephemeral::with_memory(instance, |memory| {
+            memory.watching.clear();
+            memory.signature.clear();
+        });
         return Ok(emit(composed, Vec::new(), vec![publish(host::list_request(LIST_REQUEST, ANSWER_ACTION)), publish(host::kinds_request(KINDS_REQUEST, ANSWER_ACTION))]));
     }
     if payload.field == "cancel" {
@@ -484,6 +525,7 @@ pub struct FlowArtifactAnswer {
     pub ok: bool,
     pub value: String,
     pub code: String,
+    pub reason: String,
     pub progress: String,
 }
 

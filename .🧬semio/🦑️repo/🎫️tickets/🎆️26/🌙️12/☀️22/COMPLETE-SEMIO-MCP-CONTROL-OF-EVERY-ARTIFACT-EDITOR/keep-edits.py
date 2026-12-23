@@ -23,18 +23,17 @@ def known(path, before_ms, hlc, lost):
 def histories(paths):
     """📜️ Every journal entry of every machine for each of the paths, oldest first."""
     found = {p: [] for p in paths}
-    wanted = [(p, b'"path":' + json.dumps(p, ensure_ascii=False).encode()) for p in found]
+    wanted = {json.dumps(p, ensure_ascii=False)[1:-1].encode(): p for p in found}
+    field = re.compile(rb'"path":"((?:[^"\\]|\\.)*)"')
     for segment in glob.glob(f'{STORE}/origins/*/segments/*.jsonl'):
         try:
             with open(segment, 'rb') as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as text:
-                for path, needle in wanted:
-                    at = text.find(needle)
-                    while at >= 0:
-                        end = text.find(b'\n', at); end = len(text) if end < 0 else end
-                        try: e = json.loads(text[text.rfind(b'\n', 0, at) + 1:end])
-                        except ValueError: e = {}
-                        if e.get('path') == path: found[path].append(e)
-                        at = text.find(needle, end)
+                for match in field.finditer(text):
+                    path = wanted.get(match[1])
+                    if path is None: continue
+                    end = text.find(b'\n', match.end()); end = len(text) if end < 0 else end
+                    try: found[path].append(json.loads(text[text.rfind(b'\n', 0, match.start()) + 1:end]))
+                    except ValueError: continue
         except (OSError, ValueError): continue
     for entries in found.values(): entries.sort(key=lambda e: e['hlc'])
     return found

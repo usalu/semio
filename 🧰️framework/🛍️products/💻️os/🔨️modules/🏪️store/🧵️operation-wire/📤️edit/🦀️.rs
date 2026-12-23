@@ -56,13 +56,28 @@ impl<M:Sync> ArtifactOriginalEditWire<M>{
             7=>header::<PagedBytes<{isize::MAX as usize}>>(),_=>return Err(invalid()),
         };d.copy_bytes=d.copy_bytes.checked_add(size_of::<usize>()*3+size_of::<u8>()).ok_or_else(invalid)?;d.depth=d.depth.max(1);Ok(d)
     }
+    /// ✍️ Advances one actual bounded native action, and while writing row bytes chains the following actions that allocate nothing into the same step until the copy grant is spent.
     pub fn advance(&mut self,headers:OriginalEditWireHeaders<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
         let grant=effect.grant();
         if self.closing{return Err(invalid())}if self.phase==7{return Ok(RetainedCloneStep::Complete(Default::default()))}
         let d=self.demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}
-        let metadata=size_of::<usize>()*3+size_of::<u8>();let g=RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-metadata,..grant};
-        let p=match self.phase{
-            0=>match self.element()?{None=>{self.phase=3;RetainedCloneProgress{copied_items:1,..Default::default()}},Some(element)=>{let Some((owner,p))=retained_alias(element,&mut effect.nested(g))? else{return Ok(RetainedCloneStep::Progress(Default::default()))};*self.projection=Some(owner);self.phase=1;p}},
+        let metadata=size_of::<usize>()*3+size_of::<u8>();
+        let mut p=self.act(headers,RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-metadata,..grant},effect)?;
+        if self.phase==0&&p==Default::default(){return Ok(RetainedCloneStep::Progress(p))}
+        while self.writes_bytes(){
+            let left=grant.maximum_copy_bytes-metadata-p.copied_bytes;
+            let next=self.demands(left)?;
+            if next.capacity_bytes!=0||next.release_bytes!=0||next.depth>grant.maximum_depth||next.copy_bytes>left{break}
+            let more=self.act(headers,RetainedCloneGrant{maximum_copy_bytes:left,maximum_capacity_bytes:0,maximum_release_bytes:0,..grant},effect)?;
+            if more==Default::default(){break}
+            p.copied_bytes+=more.copied_bytes;
+        }
+        let p=p.checked_add(RetainedCloneProgress{copied_items:usize::from(p.copied_items==0),copied_bytes:metadata,..Default::default()})?;if !p.fits(grant){return Err(invalid().with_retained_progress(p))}Ok(if self.phase==7{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})
+    }
+    fn writes_bytes(&self)->bool{self.phase==3||self.phase==5&&self.offset<self.length}
+    fn act(&mut self,headers:OriginalEditWireHeaders<'_>,g:RetainedCloneGrant,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
+        Ok(match self.phase{
+            0=>match self.element()?{None=>{self.phase=3;RetainedCloneProgress{copied_items:1,..Default::default()}},Some(element)=>{let Some((owner,p))=retained_alias(element,&mut effect.nested(g))? else{return Ok(Default::default())};*self.projection=Some(owner);self.phase=1;p}},
             1=>{let(owner,mut p)=ArtifactOriginalOperationBytes::admit_paged(&mut self.projection,self.wire,262144,1<<20,g)?.ok_or_else(invalid)?;*self.child=Some(Box::new(owner));p.retained_capacity_bytes+=size_of::<ArtifactOriginalOperationBytes<M>>();p.copied_bytes+=size_of::<Option<Box<ArtifactOriginalOperationBytes<M>>>>();self.phase=2;p},
             2=>{let step=self.child.as_mut().ok_or_else(invalid)?.advance(&mut effect.nested(g))?;if matches!(step,RetainedCloneStep::Complete(_)){*self.forward=self.child.take();self.phase=3}step.progress()},
             3 if self.offset<self.length=>{let before=self.output.len();let p=self.output.append(&self.pending[self.offset..self.length],&mut effect.nested(g))?;self.offset+=self.output.len()-before;p},
@@ -71,13 +86,15 @@ impl<M:Sync> ArtifactOriginalEditWire<M>{
             5 if self.offset<self.length=>{let before=self.output.len();let p=self.output.append(&self.pending[self.offset..self.length],&mut effect.nested(g))?;self.offset+=self.output.len()-before;p},
             5 if !self.cursor.is_complete()=>{self.row=self.cursor.row_index();self.phase=0;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<usize>()+size_of::<u8>(),..Default::default()}},
             5=>{self.phase=6;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<u8>(),..Default::default()}},
-            6=>{if let Some(original)=self.original.as_mut(){if !original.terminal_is_empty(){completed(original.close_step(grant.maximum_copy_bytes,&mut effect.nested(g)))?.progress()}else{self.original.take();self.phase=7;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<RetainedOwnedProjection<Edit<M>>>>(),..Default::default()}}}else{return Err(invalid())}},
+            6=>{if let Some(original)=self.original.as_mut(){if !original.terminal_is_empty(){let body=effect.grant().maximum_copy_bytes;completed(original.close_step(body,&mut effect.nested(g)))?.progress()}else{self.original.take();self.phase=7;RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<RetainedOwnedProjection<Edit<M>>>>(),..Default::default()}}}else{return Err(invalid())}},
             _=>return Err(invalid()),
-        };let p=p.checked_add(RetainedCloneProgress{copied_items:usize::from(p.copied_items==0),copied_bytes:metadata,..Default::default()})?;if !p.fits(grant){return Err(invalid().with_retained_progress(p))}Ok(if self.phase==7{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})
+        })
     }
+    /// 📊️ Causal message bytes written so far, including the forward operation still being encoded.
+    pub fn written(&self)->u64{(self.output.len()+self.child.as_ref().map_or(0,|child|child.output_len()))as u64}
     pub fn payload_ready(&self)->bool{self.phase==7&&!self.closing}
     pub fn payload_len(&self)->Result<usize,ValueError>{if !self.payload_ready(){return Err(invalid())}Ok(self.output.len())}
-    pub fn read_payload(&self,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let len=self.payload_len()?;if offset>len{return Err(invalid())}let count=(len-offset).min(output.len());for(index,byte)in output[..count].iter_mut().enumerate(){*byte=self.output.byte_at(offset+index).ok_or_else(invalid)?}Ok(count)}
+    pub fn read_payload(&self,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let len=self.payload_len()?;if offset>len{return Err(invalid())}let count=(len-offset).min(output.len());if self.output.read(offset,&mut output[..count])!=count{return Err(invalid())}Ok(count)}
     pub fn take(&mut self,grant:RetainedCloneGrant)->Result<Option<(PagedBytes<{isize::MAX as usize}>,RetainedCloneProgress)>,ValueError>{if self.phase!=7||self.closing{return Err(invalid())}self.output.take_bytes(grant)}
     pub fn begin_close(&mut self){self.closing=true;self.output.begin_close();for owner in [&mut self.child,&mut self.forward]{if let Some(owner)=owner.as_mut(){owner.begin_close()}}}
     pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{

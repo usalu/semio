@@ -62,9 +62,15 @@ fn sample_steps() -> Vec<PlaybookStep> {
                 example_id: None,
                 params: None,
                 condition: Some(PlaybookExpr::Truthy { expr: Box::new(PlaybookExpr::Var { name: "enabled".into() }) }),
+                rules: None,
+                appearance: None,
+                allow_other: None,
+                rows: None,
+                alt: None,
             }],
+            condition: None,
         },
-        PlaybookStep { id: "review".into(), title: "Review".into(), description: None, blocks: Vec::new() },
+        PlaybookStep { id: "review".into(), title: "Review".into(), description: None, blocks: Vec::new(), condition: None },
     ]
 }
 

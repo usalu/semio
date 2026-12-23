@@ -140,7 +140,12 @@ fn document_operator_records(dag: &semio_os_infinite_directed_presentation::DagH
 pub fn render(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let host_snapshot = &document.host_snapshot;
     let dag = FlowHost::project_registered_dag_snapshot(host_snapshot);
-    let (nodes, edges) = dag_host_snapshot_to_workflow(&dag);
+    let (mut nodes, edges) = dag_host_snapshot_to_workflow(&dag);
+    let language = match locale {
+        semio_ui_locale::Locale::En => "en",
+        semio_ui_locale::Locale::De => "de",
+    };
+    semio_os_flow::flow_label_nodes(nodes.iter_mut().map(|node| (node.id.as_str(), &mut node.label)), &host_snapshot.widgets, &host_snapshot.synapses, &semio_os_flow::catalogue::flow_text_surfaces(), language);
     let operators = document_operator_records(&dag, &nodes);
     let viewport = Viewport2d { x: config.viewport.x, y: config.viewport.y, zoom: config.viewport.zoom };
     let flow_extras = flow_backed_node_graph_extras(host_snapshot, "", 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, Some(session));

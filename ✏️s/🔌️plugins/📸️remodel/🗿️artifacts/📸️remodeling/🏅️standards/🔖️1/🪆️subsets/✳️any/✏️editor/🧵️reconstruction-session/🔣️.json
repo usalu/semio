@@ -18,6 +18,7 @@
       "de": "Entscheidungen"
     },
     "trace": "instance3d",
+    "windows": ["remodeling-main", "remodeling-frames"],
     "runJob": "remodeling.reconstruction.run",
     "revalidateJob": "remodeling.reconstruction.revalidate",
     "traceMeshLane": [
@@ -131,8 +132,8 @@
         "args": [
           "frame"
         ],
-        "en": "Frame {0} accepted",
-        "de": "Bild {0} angenommen"
+        "en": "Frame[ {0}] accepted",
+        "de": "Bild[ {0}] angenommen"
       },
       {
         "code": 1,
@@ -141,8 +142,8 @@
         "args": [
           "frame"
         ],
-        "en": "Frame {0} skipped by the sampling stride or frame limit",
-        "de": "Bild {0} durch Abtastschritt oder Bildgrenze übersprungen"
+        "en": "Frame[ {0}] skipped by the sampling stride or frame limit",
+        "de": "Bild[ {0}] durch Abtastschritt oder Bildgrenze übersprungen"
       },
       {
         "code": 2,
@@ -151,8 +152,8 @@
         "args": [
           "frame"
         ],
-        "en": "Frame {0} rejected as too blurred",
-        "de": "Bild {0} als zu unscharf verworfen"
+        "en": "Frame[ {0}] rejected as too blurred",
+        "de": "Bild[ {0}] als zu unscharf verworfen"
       },
       {
         "code": 3,
@@ -161,8 +162,8 @@
         "args": [
           "frame"
         ],
-        "en": "Frame {0} could not be decoded",
-        "de": "Bild {0} konnte nicht dekodiert werden"
+        "en": "Frame[ {0}] could not be decoded",
+        "de": "Bild[ {0}] konnte nicht dekodiert werden"
       },
       {
         "code": 4,
@@ -172,8 +173,8 @@
           "frame",
           "keypoints"
         ],
-        "en": "Frame {0}: {1} keypoints",
-        "de": "Bild {0}: {1} Schlüsselpunkte"
+        "en": "Keypoints extracted[ from frame {0}: {1}]",
+        "de": "Schlüsselpunkte gefunden[ in Bild {0}: {1}]"
       },
       {
         "code": 5,
@@ -183,8 +184,8 @@
           "frameA",
           "frameB"
         ],
-        "en": "Match between frames {0} and {1} accepted",
-        "de": "Zuordnung zwischen Bild {0} und {1} angenommen"
+        "en": "Match[ between frames {0} and {1}] accepted",
+        "de": "Zuordnung[ zwischen Bild {0} und {1}] angenommen"
       },
       {
         "code": 6,
@@ -194,8 +195,8 @@
           "frameA",
           "frameB"
         ],
-        "en": "Match between frames {0} and {1} rejected by the ratio test",
-        "de": "Zuordnung zwischen Bild {0} und {1} durch den Verhältnistest verworfen"
+        "en": "Match[ between frames {0} and {1}] rejected by the ratio test",
+        "de": "Zuordnung[ zwischen Bild {0} und {1}] durch den Verhältnistest verworfen"
       },
       {
         "code": 7,
@@ -205,8 +206,8 @@
           "frameA",
           "frameB"
         ],
-        "en": "Match between frames {0} and {1} rejected by the cross check",
-        "de": "Zuordnung zwischen Bild {0} und {1} durch die Kreuzprüfung verworfen"
+        "en": "Match[ between frames {0} and {1}] rejected by the cross check",
+        "de": "Zuordnung[ zwischen Bild {0} und {1}] durch die Kreuzprüfung verworfen"
       },
       {
         "code": 8,
@@ -237,8 +238,8 @@
         "args": [
           "frame"
         ],
-        "en": "Camera of frame {0} registered",
-        "de": "Kamera von Bild {0} registriert"
+        "en": "Camera[ of frame {0}] registered",
+        "de": "Kamera[ von Bild {0}] registriert"
       },
       {
         "code": 11,
@@ -247,8 +248,8 @@
         "args": [
           "frame"
         ],
-        "en": "Camera of frame {0} could not be registered",
-        "de": "Kamera von Bild {0} konnte nicht registriert werden"
+        "en": "Camera[ of frame {0}] could not be registered",
+        "de": "Kamera[ von Bild {0}] konnte nicht registriert werden"
       },
       {
         "code": 12,
@@ -257,8 +258,8 @@
         "args": [
           "points"
         ],
-        "en": "{0} points triangulated",
-        "de": "{0} Punkte trianguliert"
+        "en": "Points triangulated[: {0}]",
+        "de": "Punkte trianguliert[: {0}]"
       },
       {
         "code": 13,
@@ -267,8 +268,8 @@
         "args": [
           "points"
         ],
-        "en": "{0} points pruned by their reprojection error",
-        "de": "{0} Punkte wegen ihres Reprojektionsfehlers entfernt"
+        "en": "Points pruned by their reprojection error[: {0}]",
+        "de": "Punkte wegen ihres Reprojektionsfehlers entfernt[: {0}]"
       },
       {
         "code": 14,
@@ -288,8 +289,8 @@
         "args": [
           "points"
         ],
-        "en": "{0} dense points fused",
-        "de": "{0} dichte Punkte fusioniert"
+        "en": "Dense points fused[: {0}]",
+        "de": "Dichte Punkte fusioniert[: {0}]"
       },
       {
         "code": 16,
@@ -321,8 +322,8 @@
           "vertices",
           "triangles"
         ],
-        "en": "Mesh with {0} vertices and {1} triangles exceeds the storable envelope and is not kept",
-        "de": "Netz mit {0} Eckpunkten und {1} Dreiecken überschreitet die speicherbare Grenze und wird nicht behalten"
+        "en": "Mesh with {0} vertices and {1} triangles exceeds the storable envelope",
+        "de": "Netz mit {0} Eckpunkten und {1} Dreiecken überschreitet die speicherbare Grenze"
       },
       {
         "code": 19,
@@ -391,8 +392,8 @@
         "args": [
           "decisions"
         ],
-        "en": "Resumed after {0} decisions",
-        "de": "Nach {0} Entscheidungen fortgesetzt"
+        "en": "Resumed; decisions so far: {0}",
+        "de": "Fortgesetzt; bisherige Entscheidungen: {0}"
       },
       {
         "code": 26,
@@ -439,6 +440,156 @@
         "args": ["tracks", "moving"],
         "en": "{0} motion tracks, {1} moving",
         "de": "{0} Bewegungsspuren, davon {1} bewegt"
+      },
+      {
+        "code": 31,
+        "id": "meshNotStored",
+        "verdict": "danger",
+        "args": [],
+        "en": "The mesh could not be stored in the document; the run failed",
+        "de": "Das Netz konnte nicht im Dokument gespeichert werden; der Lauf ist fehlgeschlagen"
+      },
+      {
+        "code": 32,
+        "id": "surfaceLattice",
+        "verdict": "success",
+        "args": ["cells", "requestedCells"],
+        "en": "Surface lattice of {0} voxels across the object (voxel size asked for: {1} across)",
+        "de": "Oberflächengitter mit {0} Voxeln quer über das Objekt (verlangte Voxelgröße: {1} quer)"
+      },
+      {
+        "code": 33,
+        "id": "meshEmpty",
+        "verdict": "danger",
+        "args": ["densePoints"],
+        "en": "No surface could be built from {0} dense points; take more overlapping, sharp photos of a textured object",
+        "de": "Aus {0} dichten Punkten ließ sich keine Oberfläche bilden; mehr überlappende, scharfe Fotos eines strukturierten Objekts aufnehmen"
+      },
+      {
+        "code": 34,
+        "id": "resultWithoutMesh",
+        "verdict": "danger",
+        "args": ["provisionalChanges"],
+        "en": "No mesh: the run failed and its {0} provisional changes were discarded",
+        "de": "Kein Netz: Der Lauf ist fehlgeschlagen, seine {0} vorläufigen Änderungen wurden verworfen"
+      },
+      {
+        "code": 35,
+        "id": "featuresCapped",
+        "verdict": "warning",
+        "args": ["perFrame", "requested"],
+        "en": "Keeping {0} instead of {1} keypoints per frame to fit this many frames",
+        "de": "{0} statt {1} Schlüsselpunkte je Bild werden behalten, damit so viele Bilder passen"
+      },
+      {
+        "code": 36,
+        "id": "matchTraceCapped",
+        "verdict": "warning",
+        "args": ["shown"],
+        "en": "Showing the first {0} match verdicts; all of them are counted",
+        "de": "Die ersten {0} Zuordnungsurteile werden gezeigt; gezählt werden alle"
+      },
+      {
+        "code": 37,
+        "id": "frameReduced",
+        "verdict": "warning",
+        "args": ["frame", "width", "height"],
+        "en": "Frame {0} reduced to {1}×{2} pixels to fit memory",
+        "de": "Bild {0} auf {1}×{2} Pixel verkleinert, damit es in den Speicher passt"
+      },
+      {
+        "code": 38,
+        "id": "frameUnusable",
+        "verdict": "danger",
+        "args": ["frame"],
+        "en": "Frame {0} has unusable pixel data; remove it and run again",
+        "de": "Bild {0} hat unbrauchbare Bilddaten; bitte entfernen und erneut starten"
+      },
+      {
+        "code": 39,
+        "id": "surfaceFailed",
+        "verdict": "danger",
+        "args": ["densePoints"],
+        "en": "The surface could not be built from {0} dense points; raise the voxel size or lower the dense resolution",
+        "de": "Die Oberfläche ließ sich aus {0} dichten Punkten nicht bilden; Voxelgröße erhöhen oder dichte Auflösung senken"
+      },
+      {
+        "code": 40,
+        "id": "bundleIteration",
+        "verdict": "success",
+        "args": ["pass", "iteration", "errorPx"],
+        "en": "Bundle adjustment pass {0}, iteration {1}: reprojection error {2} px",
+        "de": "Bündelausgleich Durchgang {0}, Iteration {1}: Reprojektionsfehler {2} px"
+      },
+      {
+        "code": 41,
+        "id": "noCameraRegistered",
+        "verdict": "danger",
+        "args": ["frames"],
+        "en": "No camera could be placed: {0} photos share too few recognisable points; photograph textured surfaces sharply and with overlapping views",
+        "de": "Keine Kamera ließ sich einordnen: {0} Fotos teilen zu wenige wiedererkennbare Punkte; strukturierte Flächen scharf und mit überlappenden Ansichten fotografieren"
+      },
+      {
+        "code": 42,
+        "id": "fewCamerasPlaced",
+        "verdict": "warning",
+        "args": [
+          "placed",
+          "frames"
+        ],
+        "en": "Only {0} of {1} photos could be placed; sharper photos with more overlap are needed",
+        "de": "Nur {0} von {1} Fotos ließen sich einordnen; nötig sind schärfere Fotos mit mehr Überlappung"
+      },
+      {
+        "code": 43,
+        "id": "tooManyFrames",
+        "verdict": "danger",
+        "args": [
+          "accepted",
+          "capacity"
+        ],
+        "en": "{0} photos do not fit in memory; at most {1} can be reconstructed at this feature count, so remove photos or lower the features per photo",
+        "de": "{0} Fotos passen nicht in den Speicher; bei dieser Merkmalszahl sind höchstens {1} möglich, daher Fotos entfernen oder die Merkmale je Foto verringern"
+      },
+      {
+        "code": 44,
+        "id": "denseCloudThinned",
+        "verdict": "warning",
+        "args": ["kept", "consistent"],
+        "en": "Dense cloud thinned to {0} of {1} points (maximum points setting)",
+        "de": "Dichte Wolke auf {0} von {1} Punkten ausgedünnt (Einstellung maximale Punkte)"
+      },
+      {
+        "code": 45,
+        "id": "denseViewsChosen",
+        "verdict": "warning",
+        "args": ["views", "photos"],
+        "en": "Depth from {0} of {1} photos",
+        "de": "Tiefe aus {0} von {1} Fotos"
+      },
+      {
+        "code": 46,
+        "id": "frameStill",
+        "verdict": "warning",
+        "args": ["frame"],
+        "en": "Frame[ {0}] skipped: no movement",
+        "de": "Bild[ {0}] übersprungen: keine Bewegung"
+      },
+      {
+        "code": 47,
+        "id": "stillFramesSkipped",
+        "verdict": "warning",
+        "args": ["frames"],
+        "en": "{0} frames without movement skipped",
+        "de": "{0} Bilder ohne Bewegung übersprungen"
+      },
+      {
+        "code": 48,
+        "id": "notEnoughMemory",
+        "verdict": "danger",
+        "args": ["megabytes"],
+        "en": "Not enough memory: the next step needs {0} MB more. Use fewer photos or a smaller image size.",
+        "de": "Nicht genügend Arbeitsspeicher: Der nächste Schritt braucht {0} MB mehr. Weniger Fotos oder eine kleinere Bildgröße verwenden."
       }
     ],
     "checkpoint": {

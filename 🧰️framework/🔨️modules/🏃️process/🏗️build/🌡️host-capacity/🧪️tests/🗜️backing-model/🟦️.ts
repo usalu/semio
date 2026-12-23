@@ -18,7 +18,7 @@ const policy=readHostCapacityPolicyV1({...shipped.hostCapacity,memory:{...shippe
 test("the gate charges the backing pressure above the warden's guard share and the warden reads the same sums",()=>{
  expect(rows.length).toBe(vectors.cases.length);
  for(const row of rows){
-  const host={version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:vectors.total,availableMegabytes:vectors.available,pressure:"normal",swapUsedMegabytes:row.swap,swapOutMegabytesPerSecond:100,compressedMegabytes:row.compressed,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1;
+  const host={version:1,atMs:1,platform:"linux",cores:10,totalMegabytes:vectors.total,availableMegabytes:vectors.available,pressure:"normal",swapUsedMegabytes:row.swap,swapOutMegabytesPerSecond:100,compressedMegabytes:row.compressed,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1;
   expect(hostBackingPressureMegabytesV1(host),row.name).toBe(row.backing);
   expect(ownershipHostWardenV1({compressedMegabytes:row.compressed,swapUsedMegabytes:row.swap,compressedOwnedMegabytes:null}).backingMegabytes,row.name).toBe(row.backing);
   expect(vectors.available-admissionHostV1(policy,host).availableMegabytes,row.name).toBe(row.taken);

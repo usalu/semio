@@ -85,7 +85,8 @@ pub mod forms_bridge {
     use semio_framework_value::DslValue;
     use std::collections::{HashMap, HashSet};
 
-    fn variable_input_targets(source: &dyn FlowSnapshotSource) -> HashSet<&str> {
+    /// 🎯️ The widgets a wire feeds: a variable among them asks nothing.
+    pub fn variable_input_targets(source: &dyn FlowSnapshotSource) -> HashSet<&str> {
         source.synapses().iter().map(|wire| wire.to.as_str()).collect()
     }
 
@@ -134,14 +135,20 @@ pub mod forms_bridge {
     /// 🫴️ Hands each original widget's fields directly to the selected actual producer.
     pub fn flow_host_snapshot_to_form_spec<P:crate::forms::FlowFormProducer>(host_snapshot:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,producer:&P)->P::Form {
      let targets = variable_input_targets(host_snapshot);
-     let fields=host_snapshot.widgets().iter().filter_map(|widget|match widget {
+     let fields=host_snapshot.widgets().iter().filter_map(|widget|flow_widget_form_field(widget,&targets,producer)).collect();
+     producer.finish(fields)
+    }
+
+    /// 🧱️ The field one widget contributes to the form, `None` for a widget that asks nothing; a caller that must stay
+    /// interactive builds a large form this way, a few widgets at a time.
+    pub fn flow_widget_form_field<P:crate::forms::FlowFormProducer>(widget:&Widget,targets:&HashSet<&str>,producer:&P)->Option<P::Field> {
+     match widget {
       Widget::InputSlider {id,label,value,min,max,step}=>Some(producer.slider(id,label,*value,*min,*max,*step)),
       Widget::InputNote {id,text}=>Some(producer.note(id,text)),
       Widget::InputImage {id,src}=>Some(producer.image(id,src)),
       Widget::Variable {id,name,schema} if !targets.contains(id.as_str())=>producer.variable(id,name,schema),
       _=>None,
-     }).collect();
-     producer.finish(fields)
+     }
     }
 
     /// 🏷️ Widget "kind" tags recognized when patching a single generation value into a raw fixture-JSON widget.

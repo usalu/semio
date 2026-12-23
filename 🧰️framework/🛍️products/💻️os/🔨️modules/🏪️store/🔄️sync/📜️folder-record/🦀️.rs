@@ -9,6 +9,8 @@ pub const DOCUMENT_PUT_EVENT: u8 = 1;
 pub const BLOB_PUT_EVENT: u8 = 2;
 pub const BLOB_DELETE_EVENT: u8 = 3;
 pub const DOCUMENT_ARCHIVE_PUT_EVENT: u8 = 4;
+/// ➕️ Bytes appended to the history log of the newest full record of the same key: a pair's spr, or an archive's parent spr.
+pub const DOCUMENT_APPEND_EVENT: u8 = 5;
 
 /// 🧮️ Continues the running checksum of a record over `bytes`.
 pub fn extend_folder_checksum(checksum: u64, bytes: &[u8]) -> u64 {

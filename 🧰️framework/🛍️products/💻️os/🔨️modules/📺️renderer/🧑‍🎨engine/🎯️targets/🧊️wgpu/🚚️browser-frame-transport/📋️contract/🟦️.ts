@@ -131,7 +131,7 @@ export type BrowserFrameLosslessEvent =
   | ({ readonly kind: "wheel"; readonly x: number; readonly y: number; readonly deltaX: number; readonly deltaY: number } & BrowserFrameModifiers)
   | ({ readonly kind: "pointer-cancel" | "pointer-leave" } & BrowserFramePointer)
   | ({ readonly kind: "pointer-down" | "pointer-up"; readonly button: "primary" | "secondary" | "middle" } & BrowserFramePointer)
-  | { readonly kind: "key-down"; readonly key: string; readonly shift: boolean; readonly ctrl: boolean; readonly alt: boolean; readonly meta: boolean; readonly repeat: boolean }
+  | { readonly kind: "key-down"; readonly key: string; readonly shift: boolean; readonly ctrl: boolean; readonly alt: boolean; readonly meta: boolean; readonly repeat: boolean; readonly code?: string }
   | { readonly kind: "key-up"; readonly key: string; readonly shift: boolean; readonly ctrl: boolean; readonly alt: boolean; readonly meta: boolean }
   | { readonly kind: "text" | "paste" | "paste-image-data-url"; readonly text: string }
   | { readonly kind: "ime-start" | "ime-cancel" }

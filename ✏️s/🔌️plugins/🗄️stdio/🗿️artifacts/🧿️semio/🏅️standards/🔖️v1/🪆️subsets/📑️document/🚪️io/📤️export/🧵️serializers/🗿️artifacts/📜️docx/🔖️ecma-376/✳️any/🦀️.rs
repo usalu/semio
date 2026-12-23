@@ -1,72 +1,16 @@
-//! 📤️ Serialize `s.stdio.semio/v1/document` into a real `s.stdio.docx` (ecma-376) snapshot —
-//! the mirror of this pair's deserializer. Zero codec reimplementation: the `DocxSnapshot`'s
-//! authoritative XML parts and OPC metadata come from docx's own `build_minimal_docx`, never
-//! assembled here directly.
-//!
-//! Honest, documented losses (never fabricated):
-//! - docx's block model only has `Paragraph`/`Table` — `List`/`Quote` FLATTEN (their nested
-//!   blocks are emitted in document order, list/quote grouping is lost); `Code`'s `language` tag
-//!   has no docx equivalent (only its `text` survives, as a plain paragraph); `Image` has no docx
-//!   block type at this level (only `alt` text survives, as a plain paragraph — real image BYTES
-//!   are never fabricated into a fake OPC media part); `PageBreak` has no docx block equivalent
-//!   and is dropped.
-//! - `Heading.level` is encoded into the paragraph's `style` (`"Heading{level}"`) only when no
-//!   explicit `style_id` was already set — a real, standard-shaped convention (WordprocessingML's
-//!   own default "HeadingN" style ids), not a fabrication.
-//! - `RunStyle::{size,font,color,link}` have no `DocxRun` field and are dropped.
+//! 📤️ `s.stdio.semio` `document` to a Word package, through the document exchange.
 
-use semio_s_artifact_stdio_semio_document::schema::snapshot::{DocBlock, DocRun, SemioDocumentSnapshot};
-use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxBlock;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxDocument;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxParagraph;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxRun;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxStyle;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxTable;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxTableCell;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxTableRow;
-use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_docx;
+use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+use semio_plugin::ArtifactSerializer;
+use semio_s_artifact_stdio_exchange_document::{word, Losses, ExchangeError};
 use semio_s_artifact_stdio_docx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::DocxSnapshot;
+use semio_s_artifact_stdio_semio_document::schema::snapshot::SemioDocumentSnapshot;
 
-//#region 🔖️FieldMapping
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn map_semio_run(run: &DocRun) -> DocxRun {
-    DocxRun { text: run.text.clone(), bold: run.style.bold, italic: run.style.italic, underline: run.style.underline, extra_run_properties: Vec::new() }
+/// 🚫️ An exchange refusal as a pack error.
+fn refused(error: ExchangeError) -> store::PackError {
+    store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.message))
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn map_semio_runs(runs: &[DocRun]) -> Vec<DocxRun> {
-    runs.iter().map(map_semio_run).collect()
-}
-
-/// 🧱 One `DocBlock` -> zero or more `DocxBlock`s: `List`/`Quote` flatten their children in place
-/// (documented lossy: grouping is lost, content order is preserved); `PageBreak` drops to nothing
-/// (docx has no page-break block).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn map_semio_block(block: &DocBlock) -> Vec<DocxBlock> {
-    match block {
-        DocBlock::Paragraph { style_id, runs } => vec![DocxBlock::Paragraph(DocxParagraph { runs: map_semio_runs(runs), style: style_id.clone(), extra_paragraph_properties: Vec::new() })],
-        DocBlock::Heading { level, style_id, runs } => {
-            let style = style_id.clone().or_else(|| Some(format!("Heading{level}")));
-            vec![DocxBlock::Paragraph(DocxParagraph { runs: map_semio_runs(runs), style, extra_paragraph_properties: Vec::new() })]
-        }
-        DocBlock::List { items, .. } => items.iter().flat_map(|item| item.blocks.iter().flat_map(map_semio_block)).collect(),
-        DocBlock::Table { rows } => vec![DocxBlock::Table(DocxTable {
-            rows: rows
-                .iter()
-                .map(|row| DocxTableRow { cells: row.cells.iter().map(|cell| DocxTableCell { blocks: cell.blocks.iter().flat_map(map_semio_block).collect(), extra_cell_properties: Vec::new() }).collect(), extra_row_properties: Vec::new() })
-                .collect(),
-            extra_table_properties: Vec::new(),
-        })],
-        DocBlock::Code { text, .. } => vec![DocxBlock::paragraph(text.clone())],
-        DocBlock::Quote { blocks } => blocks.iter().flat_map(map_semio_block).collect(),
-        DocBlock::Image { alt, .. } => vec![DocxBlock::paragraph(alt.clone())],
-        DocBlock::PageBreak => Vec::new(),
-    }
-}
-//#endregion 🔖️FieldMapping
-
-//#region 🔖️Serializer
 pub struct SemioDocumentToDocx;
 
 impl ArtifactSerializer for SemioDocumentToDocx {
@@ -76,15 +20,10 @@ impl ArtifactSerializer for SemioDocumentToDocx {
     const INTO: Dialect = Dialect { artifact_kind: "s.stdio.docx", standard: StandardId("ecma-376"), subset: SubsetId::ANY };
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
-        let styles = from.styles.iter().map(|s| DocxStyle { id: s.id.clone(), name: s.name.clone(), based_on: s.based_on.clone() }).collect();
-        let body = from.blocks.iter().flat_map(map_semio_block).collect();
-        Ok(build_minimal_docx(DocxDocument { body, styles }))
+        word::snapshot(from, &mut Losses::default()).map_err(refused)
     }
 }
-//#endregion 🔖️Serializer
 
-//#region 🔖️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
-//#endregion 🔖️Tests

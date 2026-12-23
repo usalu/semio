@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-rule-variable",
+  "semanticKind": "rename-rule-variable",
+  "displayName": "Rename Rule Variable",
+  "emoji": "🏷️",
+  "aggregateVariant": "RenameRuleVariable",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "rename-rule-variable",
+  "binaryTag": 7,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "typescript",
+    "graphql",
+    "protobuf",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

@@ -1,128 +1,410 @@
 {
-  "schema": "forms-response-export-v1",
-  "cases": [
+ "schema": "forms-response-export-v3",
+ "definition": {
+  "steps": [
+   {
+    "id": "s",
+    "title": "S",
+    "blocks": [
+     {
+      "id": "name",
+      "label": "Name, full",
+      "kind": "text"
+     },
+     {
+      "id": "agree",
+      "label": "Zustimmung ✓",
+      "kind": "boolean"
+     },
+     {
+      "id": "count",
+      "label": "Quantity",
+      "kind": "number"
+     },
+     {
+      "id": "plan",
+      "label": "Plan",
+      "kind": "single",
+      "options": [
+       {
+        "value": "pro",
+        "label": "Pro plan"
+       }
+      ]
+     },
+     {
+      "id": "note",
+      "label": "Note",
+      "kind": "note",
+      "text": "x"
+     },
+     {
+      "id": "twin",
+      "label": "Plan",
+      "kind": "text"
+     }
+    ]
+   }
+  ]
+ },
+ "injections": [
+  {
+   "text": "=1+1",
+   "cell": "'=1+1"
+  },
+  {
+   "text": "+1",
+   "cell": "'+1"
+  },
+  {
+   "text": "-1",
+   "cell": "'-1"
+  },
+  {
+   "text": "@a",
+   "cell": "'@a"
+  },
+  {
+   "text": "\ta",
+   "cell": "'\ta"
+  },
+  {
+   "text": "\ra",
+   "cell": "'\ra"
+  },
+  {
+   "text": "a=1",
+   "cell": "a=1"
+  },
+  {
+   "text": "",
+   "cell": ""
+  }
+ ],
+ "cases": [
+  {
+   "name": "no submissions",
+   "responses": [],
+   "rows": [
+    [
+     "responseId",
+     "submittedAt",
+     "Name, full",
+     "Zustimmung ✓",
+     "Quantity",
+     "Plan (plan)",
+     "Plan (twin)"
+    ]
+   ],
+   "csv": "﻿responseId,submittedAt,\"Name, full\",Zustimmung ✓,Quantity,Plan (plan),Plan (twin)\r\n"
+  },
+  {
+   "name": "one column per question with neutralised formulas",
+   "responses": [
     {
-      "name": "no submissions",
-      "responses": [],
-      "rows": [
-        [
-          "responseId",
-          "submittedAt",
-          "definitionVersion",
-          "questionId",
-          "label",
-          "kind",
-          "valueJson"
-        ]
-      ],
-      "csv": "responseId,submittedAt,definitionVersion,questionId,label,kind,valueJson\r\n"
+     "id": "response-a",
+     "submittedAt": 1790545740000,
+     "definitionVersion": "revision-a",
+     "answers": [
+      {
+       "questionId": "name",
+       "label": "Name, full",
+       "kind": "text",
+       "value": "Ada \"A\"\nLovelace"
+      },
+      {
+       "questionId": "agree",
+       "label": "Zustimmung ✓",
+       "kind": "boolean",
+       "value": false
+      },
+      {
+       "questionId": "count",
+       "label": "Quantity",
+       "kind": "number",
+       "value": -3
+      },
+      {
+       "questionId": "plan",
+       "label": "Plan",
+       "kind": "single",
+       "value": "pro"
+      },
+      {
+       "questionId": "twin",
+       "label": "Plan",
+       "kind": "text",
+       "value": null
+      }
+     ]
     },
     {
-      "name": "answers preserve punctuation and original labels",
-      "responses": [
+     "id": "response-b",
+     "submittedAt": 1790545740001,
+     "definitionVersion": "revision-a",
+     "answers": [
+      {
+       "questionId": "name",
+       "label": "Renamed label",
+       "kind": "text",
+       "value": "=HYPERLINK(1)"
+      },
+      {
+       "questionId": "count",
+       "label": "Quantity",
+       "kind": "number",
+       "value": 0
+      },
+      {
+       "questionId": "twin",
+       "label": "Plan",
+       "kind": "text",
+       "value": "@SUM(A1)"
+      },
+      {
+       "questionId": "gone",
+       "label": "-old",
+       "kind": "text",
+       "value": "+41 79"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    [
+     "responseId",
+     "submittedAt",
+     "Name, full",
+     "Zustimmung ✓",
+     "Quantity",
+     "Plan (plan)",
+     "Plan (twin)",
+     "'-old"
+    ],
+    [
+     "response-a",
+     "2026-09-27T21:49:00.000Z",
+     "Ada \"A\"\nLovelace",
+     "false",
+     "-3",
+     "Pro plan",
+     "",
+     ""
+    ],
+    [
+     "response-b",
+     "2026-09-27T21:49:00.001Z",
+     "'=HYPERLINK(1)",
+     "",
+     "0",
+     "",
+     "'@SUM(A1)",
+     "'+41 79"
+    ]
+   ],
+   "csv": "﻿responseId,submittedAt,\"Name, full\",Zustimmung ✓,Quantity,Plan (plan),Plan (twin),'-old\r\nresponse-a,2026-09-27T21:49:00.000Z,\"Ada \"\"A\"\"\nLovelace\",false,-3,Pro plan,,\r\nresponse-b,2026-09-27T21:49:00.001Z,'=HYPERLINK(1),,0,,'@SUM(A1),'+41 79\r\n"
+  }
+ ],
+ "parts": {
+  "name": "matrix rows and vector parts are columns of their own",
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "blocks": [
+      {
+       "id": "grid",
+       "label": "Service",
+       "kind": "matrix",
+       "rows": [
         {
-          "id": "response-a",
-          "submittedAt": 1790545740000,
-          "definitionVersion": "revision-a",
-          "answers": [
-            {
-              "questionId": "name",
-              "label": "Name, full",
-              "kind": "text",
-              "value": "Ada \"A\"\nLovelace"
-            },
-            {
-              "questionId": "agree",
-              "label": "Zustimmung ✓",
-              "kind": "boolean",
-              "value": false
-            },
-            {
-              "questionId": "count",
-              "label": "Quantity",
-              "kind": "number",
-              "value": 0
-            },
-            {
-              "questionId": "optional",
-              "label": "Not answered",
-              "kind": "text",
-              "value": null
-            }
-          ]
+         "value": "speed",
+         "label": "Speed"
         },
         {
-          "id": "response-b",
-          "submittedAt": 1790545740001,
-          "definitionVersion": "revision-b",
-          "answers": [
-            {
-              "questionId": "name",
-              "label": "Renamed label",
-              "kind": "text",
-              "value": "Grace"
-            }
-          ]
+         "value": "care",
+         "label": "Care"
         }
-      ],
-      "rows": [
-        [
-          "responseId",
-          "submittedAt",
-          "definitionVersion",
-          "questionId",
-          "label",
-          "kind",
-          "valueJson"
-        ],
-        [
-          "response-a",
-          "1790545740000",
-          "revision-a",
-          "name",
-          "Name, full",
-          "text",
-          "\"Ada \\\"A\\\"\\nLovelace\""
-        ],
-        [
-          "response-a",
-          "1790545740000",
-          "revision-a",
-          "agree",
-          "Zustimmung ✓",
-          "boolean",
-          "false"
-        ],
-        [
-          "response-a",
-          "1790545740000",
-          "revision-a",
-          "count",
-          "Quantity",
-          "number",
-          "0"
-        ],
-        [
-          "response-a",
-          "1790545740000",
-          "revision-a",
-          "optional",
-          "Not answered",
-          "text",
-          "null"
-        ],
-        [
-          "response-b",
-          "1790545740001",
-          "revision-b",
-          "name",
-          "Renamed label",
-          "text",
-          "\"Grace\""
-        ]
-      ],
-      "csv": "responseId,submittedAt,definitionVersion,questionId,label,kind,valueJson\r\nresponse-a,1790545740000,revision-a,name,\"Name, full\",text,\"\"\"Ada \\\"\"A\\\"\"\\nLovelace\"\"\"\r\nresponse-a,1790545740000,revision-a,agree,Zustimmung ✓,boolean,false\r\nresponse-a,1790545740000,revision-a,count,Quantity,number,0\r\nresponse-a,1790545740000,revision-a,optional,Not answered,text,null\r\nresponse-b,1790545740001,revision-b,name,Renamed label,text,\"\"\"Grace\"\"\"\r\n"
+       ],
+       "options": [
+        {
+         "value": "good",
+         "label": "Good"
+        },
+        {
+         "value": "bad",
+         "label": "=Bad"
+        }
+       ]
+      },
+      {
+       "id": "at",
+       "label": "Position",
+       "kind": "vector",
+       "fields": [
+        {
+         "key": "x",
+         "label": "East"
+        },
+        {
+         "key": "y"
+        }
+       ]
+      },
+      {
+       "id": "tags",
+       "label": "Tags",
+       "kind": "multi",
+       "options": [
+        {
+         "value": "a",
+         "label": "Alpha"
+        },
+        {
+         "value": "b",
+         "label": "Beta"
+        }
+       ]
+      },
+      {
+       "id": "when",
+       "label": "When",
+       "kind": "dateTime"
+      },
+      {
+       "id": "sign",
+       "label": "Sign",
+       "kind": "signature"
+      },
+      {
+       "id": "cv",
+       "label": "CV",
+       "kind": "file"
+      }
+     ]
     }
-  ]
+   ]
+  },
+  "responses": [
+   {
+    "id": "r1",
+    "submittedAt": 0,
+    "definitionVersion": "v",
+    "answers": [
+     {
+      "questionId": "grid",
+      "label": "Service",
+      "kind": "matrix",
+      "value": {
+       "speed": "good",
+       "care": "bad",
+       "retired": "good"
+      }
+     },
+     {
+      "questionId": "at",
+      "label": "Position",
+      "kind": "vector",
+      "value": [
+       -1,
+       2.5,
+       3
+      ]
+     },
+     {
+      "questionId": "tags",
+      "label": "Tags",
+      "kind": "multi",
+      "value": [
+       "a",
+       {
+        "other": "Gamma"
+       }
+      ]
+     },
+     {
+      "questionId": "when",
+      "label": "When",
+      "kind": "dateTime",
+      "value": "2026-09-27T10:30"
+     },
+     {
+      "questionId": "sign",
+      "label": "Sign",
+      "kind": "signature",
+      "value": {
+       "width": 10,
+       "height": 10,
+       "strokes": [
+        [
+         0,
+         0,
+         1,
+         1
+        ]
+       ]
+      }
+     },
+     {
+      "questionId": "cv",
+      "label": "CV",
+      "kind": "file",
+      "value": null
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "submittedAt": 1790545740000,
+    "definitionVersion": "v",
+    "answers": []
+   }
+  ],
+  "rows": [
+   [
+    "responseId",
+    "submittedAt",
+    "Service [Speed]",
+    "Service [Care]",
+    "Service [retired]",
+    "Position [East]",
+    "Position [y]",
+    "Position [3]",
+    "Tags",
+    "When",
+    "Sign",
+    "CV"
+   ],
+   [
+    "r1",
+    "1970-01-01T00:00:00.000Z",
+    "Good",
+    "'=Bad",
+    "Good",
+    "-1",
+    "2.5",
+    "3",
+    "Alpha; Gamma",
+    "2026-09-27T10:30",
+    "signature",
+    ""
+   ],
+   [
+    "r2",
+    "2026-09-27T21:49:00.000Z",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  ],
+  "csv": "﻿responseId,submittedAt,Service [Speed],Service [Care],Service [retired],Position [East],Position [y],Position [3],Tags,When,Sign,CV\r\nr1,1970-01-01T00:00:00.000Z,Good,'=Bad,Good,-1,2.5,3,Alpha; Gamma,2026-09-27T10:30,signature,\r\nr2,2026-09-27T21:49:00.000Z,,,,,,,,,,\r\n"
+ }
 }
-

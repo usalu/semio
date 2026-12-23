@@ -8,10 +8,11 @@ import { canvas2dLayerRecords, fitCanvasFrame, type Canvas2dFrameInsets, type Ca
 import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen, zoomCameraAtScreen } from "../📷️camera-math/🟦️.ts";
 import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLayerRecord, drawBoundsLayer, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
-import { drawCanvasGridGuideV1, drawCanvasRulersV1 } from "../📏️guides/🟦️.ts";
+import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from "../📏️guides/🟦️.ts";
 import { hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickSelectArgs, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
 import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { canvasForcedRecordV1, canvasRgbaCssV1, readCanvasSystemColorsV1 } from "../🌓️forced-colors/🟦️.ts";
+import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
@@ -68,6 +69,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private readonly frame = createFrameCoalescer(() => this.renderFrame());
   private effects: CanvasEffectCache | null = null;
   private localSelect = false;
+  private rulers = false;
+  private rulerPointer: readonly [number, number] | null = null;
   private pending: { readonly shapes: readonly PendingSelectionShape[]; readonly signature: string; readonly timer: ReturnType<typeof setTimeout> } | null = null;
 
   private readLayersJson: () => string;
@@ -341,6 +344,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const ctx = this.ctx;
     const canvas = this.canvas;
     if (!ctx || !canvas) return;
+    countRuntime("canvas.frame");
     const deviceWidth = canvas.width;
     const deviceHeight = canvas.height;
     const logicalWidth = this.logicalWidth;
@@ -362,6 +366,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       this.releaseAfterMove = meta.releaseAfterMove === true;
       this.localDrag = meta.localDrag ?? null;
       this.localSelect = meta.localSelect === true;
+      this.rulers = meta.rulers === true;
     }
     const system = readCanvasSystemColorsV1(canvas);
     const layers = records.filter((record) => record.role !== "meta").map((record) => (system ? canvasForcedRecordV1(record, system) : record));
@@ -475,7 +480,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (meta?.rulers) {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawCanvasRulersV1(ctx, this.camera, logicalWidth, logicalHeight, this.readInsets?.() ?? { top: 0, left: 0 }, { fill: surface.clear, ink: system ? canvasRgbaCssV1(system.ink) : "rgba(128, 128, 128, 0.95)" });
+      drawCanvasRulersV1(ctx, this.camera, logicalWidth, logicalHeight, this.readInsets?.() ?? { top: 0, left: 0 }, { fill: surface.clear, ink: system ? canvasRgbaCssV1(system.ink) : "rgba(128, 128, 128, 0.95)" }, this.rulerPointer);
       ctx.restore();
     }
   }
@@ -490,6 +495,18 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (whole && shape && this.localSelect) this.previewRegion(shape, shape === "lasso" ? [...path!, [release![0], release![1]]] : whole);
     this.renderFrame();
     return whole;
+  }
+
+  /** 📏️ The ruler field of a press or release at `(x, y)`: present only on a canvas that shows rulers, over one of their strips. */
+  private rulerExtra(x: number, y: number): { readonly ruler?: "horizontal" | "vertical" } {
+    const ruler = this.rulers ? canvasRulerAtV1(x, y, this.readInsets?.() ?? { top: 0, left: 0 }) : null;
+    return ruler ? { ruler } : {};
+  }
+
+  /** 📍️ Moves the ruler marker with the pointer, without a round trip to the app. */
+  private markRulers(at: readonly [number, number] | null): void {
+    this.rulerPointer = this.rulers ? at : null;
+    if (this.rulers) this.frame.request();
   }
 
   /** 🧭️ One sample at `(x, y)`, its world position read under the camera the session holds now. */
@@ -522,6 +539,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.lane?.begin(this.gestureCounter, this.lastSample, {
       button,
       ...(local ? { local } : {}),
+      ...this.rulerExtra(x, y),
       shift: this.lastSample[2].shift ?? false,
       ctrl: this.lastSample[2].ctrl ?? false,
       meta: this.lastSample[2].meta ?? false,
@@ -556,6 +574,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   }
 
   pointerMove(x: number, y: number, modifiers?: CanvasInputModifiers): void {
+    this.markRulers([x, y]);
     if (this.pendingLeft) {
       if (Math.hypot(x - this.pendingLeft.x, y - this.pendingLeft.y) < CANVAS_PAN_DRAG_THRESHOLD_PX) return;
       this.beginPan(this.pendingLeft.x, this.pendingLeft.y, 0);
@@ -620,6 +639,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       alt: this.lastSample[2].alt ?? false,
       width: this.logicalWidth,
       height: this.logicalHeight,
+      ...this.rulerExtra(x, y),
     };
     if (this.lane?.activeGesture() != null) {
       if (this.releaseAfterMove && !this.travelled) {
@@ -637,6 +657,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
    * turns an open gesture into `canvasPointerUp { cancelled: true }`. Outside a gesture this is a no-op —
    * the pre-lane `pointerleave → pointerUp` mapping forged a release here. */
   pointerCancel(): void {
+    this.markRulers(null);
     this.hoverLocally(null);
     this.pendingLeft = null;
     this.secondaryHeld = false;

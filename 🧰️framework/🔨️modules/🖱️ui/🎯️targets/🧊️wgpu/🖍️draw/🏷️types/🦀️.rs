@@ -19,7 +19,7 @@ pub use instance_records_and_clip::{
 #[path = "📋️draw-list-and-retained-output/🦀️.rs"]
 mod draw_list_and_retained_output;
 pub use draw_list_and_retained_output::{
-    DrawLayer, DrawList, RasterKeepCursorV1, RasterKeepStepV1, RetainedOutputError,
+    DrawLayer, DrawList, PaintSpace, RasterKeepCursorV1, RasterKeepStepV1, RetainedOutputError,
 };
 use draw_list_and_retained_output::prepared_scene_pass_usage;
 use draw_list_and_retained_output::SharedBorderPaint;

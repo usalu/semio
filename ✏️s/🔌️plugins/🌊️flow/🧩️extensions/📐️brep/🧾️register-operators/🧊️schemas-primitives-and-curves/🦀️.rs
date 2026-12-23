@@ -2,14 +2,6 @@
 
 use super::*;
 
-struct RetainedBrepDeconstruct(SessionCapture);
-
-impl Operator for RetainedBrepDeconstruct {
-    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> { deconstruct_geometry(&self.0, input) }
-    retained_geometry_job!(Deconstruct);
-    retire_geometry_capture!(0);
-}
-
 /// 📦 Registers the geometry, topology, brep and text schemas and the brep deconstruct operator.
 pub(super) fn register_schemas_and_deconstruct(registry: &mut Registry, session: &Session) {
     registry.register_schema(geometry_schema());
@@ -36,7 +28,6 @@ pub(super) fn register_schemas_and_deconstruct(registry: &mut Registry, session:
                 topology_output("SE", "SelE", "selectedEdges", "edge"),
                 topology_output("SF", "SelF", "selectedFaces", "face"),
                 ChannelSpec::named("SI", "SrcI", "sourceIndex", "SourceIndex").with_value_types(&["number"]),
-                ChannelSpec::list_output("errors", vec![]),
             ],
             group: vec!["Schemas".into()],
             ..Default::default()

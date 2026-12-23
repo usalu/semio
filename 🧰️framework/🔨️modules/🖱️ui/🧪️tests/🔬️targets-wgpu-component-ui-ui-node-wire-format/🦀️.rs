@@ -436,7 +436,7 @@ mod ui_node_wire_format_tests {
             GraphTimelineScene { columns_json: "[]".into() },
             NodeGraphScene::base(vec![], vec![], semio_ui_viewport::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }),
             TextEditorScene::base("buf".into(), Some("rust".into()), None),
-            BlockListScene { steps: Vec::new(), palette: Vec::new(), selected_id: None, dragging_id: None, domain_id: None },
+            BlockListScene { steps: Vec::new(), palette: Vec::new(), selected_id: None, dragging_id: None, domain_id: None, selected_ids: None, commands: None, row_extent: None, selected_count: None },
         );
         let json = serde_json::to_string(&scenes).unwrap();
         assert_eq!(json, GOLDEN_SCENES_JSON);

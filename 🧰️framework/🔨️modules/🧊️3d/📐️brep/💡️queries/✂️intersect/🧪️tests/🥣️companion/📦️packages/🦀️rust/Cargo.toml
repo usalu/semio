@@ -23,6 +23,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dev-dependencies]
+serde_json.workspace = true
 semio-framework-3d-brep-intersect = { path = "../../../../📦️packages/🦀️rust" }
 semio-framework-async-macros.workspace = true
 semio-framework-geometry.workspace = true

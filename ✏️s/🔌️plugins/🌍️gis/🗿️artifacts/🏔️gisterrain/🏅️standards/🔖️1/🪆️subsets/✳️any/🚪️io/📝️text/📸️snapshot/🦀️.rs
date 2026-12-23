@@ -195,11 +195,20 @@ pub fn default_terrain_document() -> GisTerrainSnapshot {
     document
 }
 
+/// ⛰️ Assembles an authored example from its DSL settings, elevation grid and overlay assets.
+pub fn authored_terrain_document(settings: &str, elevation: &str, scenery: &str) -> Result<GisTerrainSnapshot, String> {
+    let mut document = <GisTerrainSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(settings).map_err(|error| format!("{error:?}"))?;
+    let grid: semio_framework_surface::terrain::TerrainElevationGrid = semio_framework_pack_json::from_json_str(elevation, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+    document.elevation_source = Some(crate::schema::snapshot::ElevationSource { bounds: grid.bounds, rows_millimetres: grid.rows_millimetres, missing_samples: grid.missing_samples });
+    document.imported_map = Some(ImportedMap::from_json(scenery)?);
+    Ok(document)
+}
+
 /// 🏗️ Builds the terrain source and feature payload shared by the editor and viewer.
-pub fn build_terrain_scene_json(document: &GisTerrainSnapshot, descriptor: &TerrainDescriptorJson) -> Option<String> {
+pub fn build_terrain_scene_json(document: &GisTerrainSnapshot, descriptor: &TerrainDescriptorJson, display: &crate::schema::terrain_descriptor::display::TerrainDisplaySettings) -> Option<String> {
     let grid = crate::schema::imported_map::gis_terrain_elevation_grid(document).ok()?;
     let bundled = crate::schema::imported_map::is_bundled_terrain_grid(&grid);
-    Some(crate::schema::terrain_descriptor::scene::terrain_scene_json(descriptor, &grid, bundled))
+    Some(crate::schema::terrain_descriptor::scene::terrain_scene_json(descriptor, &grid, bundled, display))
 }
 
 #[derive(ToValue)]
@@ -280,6 +289,37 @@ pub fn build_artifact_terrain_camera_json(document: &GisTerrainSnapshot, descrip
     };
     let center_elevation = centre_millimetres / 1000.0 * descriptor.exaggeration;
     terrain_camera_json(frame, (frame[2] * 2.5).max(10.0), center_elevation)
+}
+
+/// 🧭️ Restores a window's saved camera while it still belongs to the current terrain, else frames the terrain.
+pub fn restored_terrain_camera_json(saved: &str, document: &GisTerrainSnapshot, descriptor: &TerrainDescriptorJson) -> String {
+    let georeferenced = document.imported_map.is_some() || document.elevation_source.is_some();
+    if let Ok(mut camera) = semio_framework_pack_json::parse(saved, semio_framework_pack_json::JsonMemberPolicy::Reject) {
+        if let Some(fields) = camera.as_object_mut() {
+            let frame = fields.remove("terrainFrame");
+            if !georeferenced && frame.is_none() {
+                return saved.to_owned();
+            }
+            let same_frame = frame.and_then(|value| <[f64; 3] as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&value)).ok())
+                .is_some_and(|frame| frame.into_iter().zip(artifact_terrain_camera_frame(document, descriptor))
+                    .all(|(actual, expected)| (actual - expected).abs() <= expected.abs().max(1.0) * 1e-12));
+            if georeferenced && same_frame {
+                return camera.to_string();
+            }
+        }
+    }
+    build_artifact_terrain_camera_json(document, descriptor)
+}
+
+/// 🎥️ Tags a captured camera with the geographic frame it was taken in; `None` for a camera that is not a JSON object.
+pub fn framed_terrain_camera_json(camera_json: &str, document: &GisTerrainSnapshot) -> Option<String> {
+    if document.imported_map.is_none() && document.elevation_source.is_none() {
+        return Some(camera_json.to_owned());
+    }
+    let mut camera = semio_framework_pack_json::parse(camera_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    let frame = semio_framework_value::ToValue::to_value(&artifact_terrain_camera_frame(document, &fixture_descriptor(document)));
+    camera.as_object_mut()?.insert("terrainFrame", semio_framework_pack_json::from_dsl_value(&frame));
+    Some(camera.to_string())
 }
 
 fn terrain_camera_json(terrain_frame: [f64; 3], distance: f64, elevation: f64) -> String {

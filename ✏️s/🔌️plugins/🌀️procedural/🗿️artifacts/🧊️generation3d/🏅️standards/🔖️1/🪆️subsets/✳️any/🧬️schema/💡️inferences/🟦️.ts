@@ -27,6 +27,7 @@ export interface Generation3dWidgetRecord {
   quality: Generation3dGeometryQuality;
   fault: Generation3dFaultRecord | null;
   outputs: Generation3dOutputRecord[];
+  notices?: { code: string; params: Record<string, string>; text: { en: string; de: string } }[];
 }
 
 export interface Generation3dGeometryRecord {

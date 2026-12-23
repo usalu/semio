@@ -7,7 +7,7 @@ use semio_os_store_sync_native::native_actor::ArtifactHost;
 use semio_os_store_text_io::ArtifactPackFiles;
 use semio_os_store_engine::lifted_store::ArtifactStore;
 use semio_os_store_backbone::{BackboneMessage, Backbones, ChannelBackbone, decode_hot_backbone_message_exact};
-use semio_os_store_sync_native::lifted_sync::{FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage};
+use semio_os_store_sync_native::{FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_framework_value::ValueError;
 use tokio::sync::broadcast;

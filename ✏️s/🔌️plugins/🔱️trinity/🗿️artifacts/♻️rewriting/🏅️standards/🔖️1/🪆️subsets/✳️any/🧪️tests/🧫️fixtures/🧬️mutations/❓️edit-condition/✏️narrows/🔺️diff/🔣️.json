@@ -1,0 +1,8 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "condition": "a.name != \"spare\" and b.name = $label"
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

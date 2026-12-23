@@ -11,7 +11,7 @@ type Fixture = {
   tolerance: number;
   cases: FixtureCase[];
   originalHelix: { name: string; origin: XYZ; axis: XYZ; radial: XYZ; radius: number; pitch: number; turns: number; segments: number; length: number; samples: [number, XYZ][] }[];
-  originalApproximation: { name: string; points: XYZ[]; degree: number; controlPoints: number; knots: number[]; controls: XYZ[]; samples: [number, XYZ][] }[];
+  originalApproximation: { name: string; points: XYZ[]; degree: number; controlPoints: number; refusal?: string; knots?: number[]; controls?: XYZ[]; samples?: [number, XYZ][] }[];
   interpolationParameters: Record<string, number[]>;
   wirePreview: Record<string, { edgeLabels: number; vertexLabels: number; segments: number }>;
   splineEdgePreview: { degree: number; knots: number[]; controls: XYZ[]; trim: [number, number]; segments: [XYZ, XYZ][] };
@@ -136,10 +136,13 @@ test("Three.js reproduces clipped span endpoints on each side of a spline jump",
 
 test("Three.js evaluates the least-squares fit witnesses and fixed endpoints", () => {
   for (const row of fixture.originalApproximation) {
-    const controls = row.controls.map((point) => new Vector4(...point, 1));
-    const degree = Math.max(1, Math.min(row.degree, controls.length - 1));
-    const curve = new NURBSCurve(degree, row.knots, controls);
-    for (const [parameter, point] of row.samples) {
+    const refused = row.controlPoints <= row.degree || row.controlPoints > row.points.length;
+    expect(refused, row.name).toBe(row.refusal === "curve.spline-controls");
+    if (refused) continue;
+    const controls = row.controls!.map((point) => new Vector4(...point, 1));
+    const degree = row.degree;
+    const curve = new NURBSCurve(degree, row.knots!, controls);
+    for (const [parameter, point] of row.samples!) {
       expect(curve.getPoint(parameter).distanceTo(new Vector3(...point)), row.name).toBeLessThan(1e-12);
     }
     expect(curve.getPoint(0).toArray()).toEqual(row.points[0]!);
@@ -147,7 +150,7 @@ test("Three.js evaluates the least-squares fit witnesses and fixed endpoints", (
     if (controls.length === degree + 1) {
       const witnesses = row.points.map((point, i) => curve.getPoint(i / (row.points.length - 1)).sub(new Vector3(...point)));
       for (let j = 1; j < controls.length - 1; j++) {
-        const basis = new NURBSCurve(degree, row.knots, controls.map((_, k) => new Vector4(Number(k === j), 0, 0, 1)));
+        const basis = new NURBSCurve(degree, row.knots!, controls.map((_, k) => new Vector4(Number(k === j), 0, 0, 1)));
         const gradient = witnesses.reduce((sum, delta, i) => sum.addScaledVector(delta, basis.getPoint(i / (row.points.length - 1)).x), new Vector3());
         expect(gradient.length(), row.name).toBeLessThan(1e-12);
       }
@@ -158,7 +161,6 @@ test("Three.js evaluates the least-squares fit witnesses and fixed endpoints", (
 test("Three.js independently reconstructs the sampled helix pitch and handedness", () => {
   for (const row of fixture.originalHelix) {
     const axis = new Vector3(...row.axis);
-    if (axis.lengthSq() === 0) axis.set(0, 0, 1);
     axis.normalize();
     const radial = new Vector3(...row.radial).multiplyScalar(row.radius);
     const origin = new Vector3(...row.origin);

@@ -1,6 +1,6 @@
 //! 🔀 Exact imprint→classify→select→stitch boolean pipeline for solids bounded by planes,
 //! cylinders, cones, spheres and tori (and NURBS via [`semio_framework_3d_brep_intersect`]'s marching SSI): face-pair
-//! candidates via AABB overlap → [`intersect_surface_surface`] (W2-A) → the SSI curve's domain
+//! candidates via AABB overlap → [`semio_framework_3d_brep_intersect::intersect_surface_surface`] (W2-A) → the SSI curve's domain
 //! clipped to both faces' trims → an imprint edge shared by both operands (so stitching needs no
 //! fuzzy vertex welding, only shared-edge adjacency) → [`semio_framework_3d_brep_construction::euler::split_face_by_chain`]/
 //! [`semio_framework_3d_brep_construction::euler::split_face_by_interior_curve`] imprint each side → every resulting piece classified
@@ -42,24 +42,28 @@
 
 use std::collections::{HashMap, HashSet};
 
-use semio_framework_3d_brep_construction::euler::{add_shell, add_solid, make_edge, make_vertex, splice_boundary_vertex};
-use semio_framework_3d_brep_intersect::{intersect_curve_surface, intersect_surface_surface, IntCurve};
-use semio_framework_3d_brep_construction::primitives::{make_box, make_convex_hull, merge_coplanar_planar_faces, solid_from_triangle_soup};
+use semio_framework_3d_brep_construction::euler::{add_shell, add_solid, make_edge, make_vertex};
+use semio_framework_3d_brep_construction::primitives::{make_box, merge_coplanar_planar_faces};
 use semio_framework_3d_brep_construction::staged::{drive, drive_solid, StageOutput, StageProgress, StageStep, StagedOperation};
-use semio_framework_3d_brep_construction::transform::{copy_solid, transform_solid};
-use semio_framework_3d_brep_vector::matrix::Affine3;
-use semio_framework_3d_brep_representation::contract::{MeshTransfer, PointClassification};
+use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_solid};
+use semio_framework_3d_brep_vector::matrix::{Affine3, Frame3, Mat3};
+use semio_framework_3d_brep_representation::contract::PointClassification;
+#[cfg(test)]
+use semio_framework_3d_brep_representation::contract::MeshTransfer;
 use semio_framework_3d_brep_queries::bounding_volume::face_aabb;
-use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_solid, shell_signed_volume, solid_bounding_box, solid_volume, AxisAlignedBox};
+use semio_framework_3d_brep_queries::mass_properties::{face_axis_bounds, face_volume_contribution, full_sphere_bounds, solid_bounding_box, AxisAlignedBox};
+#[cfg(test)]
+use semio_framework_3d_brep_queries::mass_properties::solid_volume;
+#[cfg(test)]
 use semio_framework_3d_brep_tessellation::tessellate_solid;
 use semio_framework_3d_brep_validation::BodyValidationJob;
+use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, SolidId, VertexId};
 #[cfg(test)]
-use semio_framework_3d_brep_validation::validate_body;
-use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, EdgeId, FaceId, LoopId, ShellId, SolidId, VertexId};
 use semio_framework_3d_brep_curve::curve_ops::closest_parameter;
 use semio_framework_3d_brep_curve::Curve2;
 use semio_framework_3d_brep_representation::error::{BooleanError, KernelError};
-use semio_framework_3d_brep_surface::surface_ops::closest_uv;
+#[cfg(test)]
+use semio_framework_3d_brep_representation::error::IntersectError;
 use semio_framework_3d_brep_surface::Surface;
 use semio_framework_3d_brep_tolerance::Tol;
 use semio_framework_3d_brep_representation::topology::history::OpRecorder;
@@ -70,8 +74,11 @@ use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec2, Vec3};
 
 pub use semio_framework_3d_brep_boolean_certified as certified_boundaries;
 pub use semio_framework_3d_brep_boolean_certified::BooleanOp;
+use semio_framework_3d_brep_boolean_stitch::refusal;
+pub use refusal::{BooleanAdjustment, BooleanRefusal};
 
-/// 🔀 Combines solids `a` and `b` under `op`: a trivial disjoint/contained check, then a
+/// 🔀 Combines solids `a` and `b` under `op`: a trivial disjoint/contained check (two whole spheres are
+/// answered exactly in every position), then a
 /// box-specific exact-analytic shortcut when both operands genuinely are axis boxes, then the
 /// general exact imprint→classify→select→stitch engine — never the mesh path (see
 /// [`boolean_solid_mesh_preview`] for that, behind explicit opt-in). `rec` accumulates the whole
@@ -93,12 +100,7 @@ pub fn compound_cut(body: &mut Body, target: SolidId, tools: &[SolidId], tol: f6
     drive_solid(&mut BooleanFoldJob::compound_cut(body, target, tools, tol)?, body, rec)
 }
 
-/// 🔀 Planar section of `solid` by the plane `(origin, normal)`.
-///
-/// Collects in-plane vertices and edge/plane hits, then builds one planar face from those points.
-/// Exact for polygonal/planar-boundary solids (kept from the prior pass); a genuinely curved-face
-/// section (a plane cutting a cylinder/sphere/cone/torus) is not yet routed through the new
-/// imprint engine — documented gap, see `📓️w2b-booleans.md`.
+/// 🔀 Exact planar section of `solid` by the plane `(origin, normal)`: one face per connected material region (see [`SectionJob`]).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn section_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, normal: Vec3, tol: f64, rec: &mut OpRecorder) -> Result<Vec<FaceId>, KernelError> {
     match drive(&mut SectionJob::new(body, solid, origin, normal, tol)?, body, rec)? {
@@ -107,15 +109,13 @@ pub fn section_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, nor
     }
 }
 
-/// 🔀 Splits `solid` by the plane `(origin, normal)` into two solids (classified triangle soups;
-/// hull fallback). Exact for polygonal/planar-boundary solids (kept from the prior pass); a
-/// genuinely curved-face split is not yet routed through the new imprint engine — documented gap,
-/// see `📓️w2b-booleans.md`.
+/// 🔀 Exact split of `solid` by the plane `(origin, normal)` into the solid on the normal's side and the one behind it, `None` for a
+/// side the plane leaves empty (see [`SplitJob`]).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn split_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, normal: Vec3, tol: f64, rec: &mut OpRecorder) -> Result<(SolidId, SolidId), KernelError> {
+pub fn split_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, normal: Vec3, tol: f64, rec: &mut OpRecorder) -> Result<(Option<SolidId>, Option<SolidId>), KernelError> {
     match drive(&mut SplitJob::new(body, solid, origin, normal, tol)?, body, rec)? {
-        StageOutput::Solids(solids) if solids.len() == 2 => Ok((solids[0], solids[1])),
-        other => Err(KernelError::Operation(format!("split did not yield two solids: {other:?}"))),
+        StageOutput::Sides([positive, negative]) => Ok((positive, negative)),
+        other => Err(KernelError::Operation(format!("split did not yield two sides: {other:?}"))),
     }
 }
 
@@ -123,68 +123,60 @@ pub fn split_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, norma
 
 #[path = "⚡️fast-paths/🦀️.rs"]
 mod fast_paths;
-use fast_paths::{box_fast_path, solid_wholly_inside, trivial_topology_fast_path};
+use fast_paths::screen;
+use semio_framework_3d_brep_boolean_stitch::containment;
+use containment::{Containment, solid_wholly_inside};
 
-#[path = "🖇️imprint-face-pairs/🦀️.rs"]
-mod imprint_face_pairs;
-use imprint_face_pairs::{imprint_face_pair, split_crossing_pieces};
-use semio_framework_3d_brep_boolean_arrangement::{self as arrangement, clip_endpoint_snapping, clip_intcurve_to_faces, curve3_extent, intcurve_finite_bracket, issues_scoped_to_new_solids, point_in_face_uv_periodic, unwrap_to, Pending};
+use semio_framework_3d_brep_boolean_stitch::point_probe;
+use point_probe::local_point_in_solid;
+#[cfg(test)]
+use point_probe::PointProbe;
+
+#[path = "🌐️whole-spheres/🦀️.rs"]
+mod whole_spheres;
+use whole_spheres::whole_sphere_fast_path;
+
+use semio_framework_3d_brep_boolean_stitch::imprint_face_pairs;
+use imprint_face_pairs::{imprint_face_pair, split_crossing_pieces, repoint_pending};
+
+use semio_framework_3d_brep_boolean_arrangement::{self as arrangement, curve3_extent, issues_scoped_to_new_solids, Pending};
+#[cfg(test)]
+use semio_framework_3d_brep_boolean_arrangement::clip_endpoint_snapping;
 
 #[path = "⏳️resumable-boolean-job/🦀️.rs"]
 mod resumable_boolean_job;
 pub use resumable_boolean_job::{BooleanAdmission, BooleanJob, BooleanPhase, BooleanProgress, BooleanStep, boolean_job};
 
-use clip_endpoint_snapping::{boundary_touch_parameters, pcurve_for_clip};
+use semio_framework_3d_brep_boolean_stitch::classification_and_coincidence;
+use classification_and_coincidence::{classify_face_against_solid, keep_face, flip_face, keep_coincident_boundary, find_coincident_face_pairs};
 
-#[path = "🔗️imprint-vertices-and-edges/🦀️.rs"]
-mod imprint_vertices_and_edges;
-use imprint_vertices_and_edges::{boundary_vertex_at, welded_imprint_vertex, boundary_subedge, build_imprint_edge, coincident_boundary_edge, oriented_prange, unify_boundary_edges, unify_closed_boundary_vertices};
+use semio_framework_3d_brep_boolean_stitch::stitch_and_cleanup;
+use stitch_and_cleanup::{group_shells, remove_solid_and_orphans, StitchInput, stitch};
 
-#[path = "🏷️classification-and-coincidence/🦀️.rs"]
-mod classification_and_coincidence;
-use classification_and_coincidence::{classify_face_against_solid, find_coincident_face_pairs, flip_face, keep_coincident_boundary, keep_face, local_point_in_solid, sample_loop_uv};
-
-#[path = "🧵️stitch-and-cleanup/🦀️.rs"]
-mod stitch_and_cleanup;
-use stitch_and_cleanup::{gc_orphan_edges_and_vertices, remove_solid_and_orphans, separate_contact_lumps, stitch_selected_faces};
-
-#[path = "👁️mesh-preview-and-shell-helpers/🦀️.rs"]
-mod mesh_preview_and_shell_helpers;
-use mesh_preview_and_shell_helpers::{detached_copy_of_outer_faces, mesh_position, outer_faces, solid_from_outer_faces, solid_probe_points, solid_vertex_positions};
+use semio_framework_3d_brep_boolean_stitch::mesh_preview_and_shell_helpers;
 pub use mesh_preview_and_shell_helpers::boolean_solid_mesh_preview;
+use mesh_preview_and_shell_helpers::{solid_from_outer_faces, detached_copy_of_outer_faces, detached_copy_of_shells};
+#[cfg(test)]
+use mesh_preview_and_shell_helpers::face_vertex_positions;
 
-#[path = "📏️aabb-math-and-stage/🦀️.rs"]
-mod aabb_math_and_stage;
-use aabb_math_and_stage::{aabb_contains, aabb_dims, aabb_finite, aabb_gap, aabb_intersection, aabb_overlap, aabb_union, aabb_volume, gap_1d};
-pub use aabb_math_and_stage::BooleanStage;
+#[path = "🪜️stage/🦀️.rs"]
+mod stage;
+use semio_framework_3d_brep_boolean_stitch::aabb_math;
+pub use aabb_math::model_tolerance;
+use aabb_math::{aabb_finite, aabb_dims, aabb_volume, aabb_gap, gap_1d, aabb_intersection, aabb_union, aabb_contains};
+pub use stage::BooleanStage;
 
 // #region 🔖️Jobs
 
 #[path = "⏱️jobs/🦀️.rs"]
 mod jobs;
-pub use jobs::{BooleanFoldJob, SectionJob, SplitJob};
+pub use jobs::{BooleanFoldJob, MemberSplitJob, SectionJob, SetJob, SheetJob, SplitJob};
 
 // #endregion 🔖️Jobs
 
 // #region 🔖️Validate
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn require_tol(tol: f64) -> Result<(), KernelError> {
-    if tol.is_finite() && tol > 0.0 {
-        Ok(())
-    } else {
-        Err(KernelError::InvalidInput("tolerance must be positive and finite".into()))
-    }
-}
-
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn require_solid(body: &Body, solid: SolidId) -> Result<(), KernelError> {
-    if body.solids.get(solid).is_some() {
-        Ok(())
-    } else {
-        Err(KernelError::MissingEntity(format!("solid {solid}")))
-    }
-}
+use semio_framework_3d_brep_boolean_stitch::{require_solid, require_tol};
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn plane_normal(normal: Vec3) -> Result<Vec3, KernelError> {
@@ -197,8 +189,24 @@ fn plane_normal(normal: Vec3) -> Result<Vec3, KernelError> {
 pub(crate) use semio_framework_3d_testing_support as test_support;
 
 #[cfg(test)]
+#[path = "🧪️tests/🔬️screening/🦀️.rs"]
+mod screening;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️stitching/🦀️.rs"]
+mod stitching;
+
+#[cfg(test)]
 #[path = "🧪️tests/🔬️differential/🦀️.rs"]
 mod differential;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️plane-cuts/🦀️.rs"]
+mod plane_cuts;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️whole-spheres/🦀️.rs"]
+mod whole_sphere_cases;
 
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit {

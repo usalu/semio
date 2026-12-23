@@ -3,19 +3,21 @@ import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port
 import { marqueeCoverageFromGesture, marqueeModeFromModifiers, screenRectFromPoints, type SelectionMarqueePoint, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { GestureRecognizer, applyPinchToCamera, type MergeMode } from "@semio-tech/framework";
 import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { getTiledMapCameraLimits, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds } from "../📐️map-parsing/🟦️.ts";
+import { getTiledMapCameraLimits, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds, parseMapLonLat, parseMapScreenShape, type MapLonLat } from "../📐️map-parsing/🟦️.ts";
+import { mapMoveArgs, resolveMapMoveTarget, type MapMoveTarget } from "../🚚️feature-move/🟦️.ts";
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 
 const TOUCH_PAN_THRESHOLD_PX = 6;
 
 type PanContact = { position: SelectionMarqueePoint };
-type MiddlePan = PanContact & { pointerId: number };
-type TouchContact = PanContact & { start: SelectionMarqueePoint; panning: boolean };
+type MiddlePan = PanContact & { pointerId: number; button: number };
+type TouchContact = PanContact & { start: SelectionMarqueePoint; panning: boolean; move: FeatureMove | null };
+type FeatureMove = { target: MapMoveTarget; start: SelectionMarqueePoint; from: MapLonLat; outline: readonly (readonly [number, number])[]; active: boolean };
 
 // #region TiledMapHost
 /** 👆️ Wires the canvas pointer gestures, marquee selection, hover and context menu. */
 export function useMapPointer(core: MapCore2) {
-  const { canvasRef, clientToLocal, dispatch, mapTiledContextMenu, mirrorSessionCameraToReact, node, overlayIndex, panningRef, queryFeatureHits, queryHitFeature, renderAttempt, rendererRef, rendererUnavailable, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, shellContextMenuFallback, shellScope, userAdjustedCameraRef } = core;
+  const { canvasRef, clientToLocal, dispatch, editingRef, mapTiledContextMenu, mirrorSessionCameraToReact, node, overlayIndex, panningRef, queryFeatureHits, queryHitFeature, renderAttempt, rendererRef, rendererUnavailable, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, shellContextMenuFallback, shellScope, userAdjustedCameraRef } = core;
   const pointer = useRef({
     leftDown: false,
     middlePan: null as MiddlePan | null,
@@ -23,9 +25,27 @@ export function useMapPointer(core: MapCore2) {
     marqueeActive: false,
     start: { x: 0, y: 0 } as SelectionMarqueePoint,
     points: [] as SelectionMarqueePoint[],
+    move: null as FeatureMove | null,
   });
+  const hover = useRef({ frame: 0, point: { x: 0, y: 0 } as SelectionMarqueePoint, run: (_point: SelectionMarqueePoint): void => {} });
+  const cancelHover = useCallback(() => {
+    cancelAnimationFrame(hover.current.frame);
+    hover.current.frame = 0;
+  }, []);
+  useEffect(() => cancelHover, [cancelHover]);
+  const marqueeFrame = useRef(0);
+  const cancelMarqueeFrame = useCallback(() => {
+    cancelAnimationFrame(marqueeFrame.current);
+    marqueeFrame.current = 0;
+  }, []);
+  useEffect(() => cancelMarqueeFrame, [cancelMarqueeFrame]);
+  const endMove = useCallback(() => {
+    pointer.current.move = null;
+    setMovePreview(null);
+  }, []);
 
   const resetMarquee = useCallback(() => {
+    cancelMarqueeFrame();
     pointer.current.marqueeTracking = false;
     pointer.current.marqueeActive = false;
     pointer.current.points = [];
@@ -61,10 +81,63 @@ export function useMapPointer(core: MapCore2) {
       pointer.current.middlePan = null;
       pointer.current.marqueeTracking = false;
       pointer.current.marqueeActive = false;
+      cancelHover();
+      cancelMarqueeFrame();
+      endMove();
       return undefined;
     }
     const canvas = canvasRef.current;
     if (!canvas || !scene) return undefined;
+    const lonLatAt = (point: SelectionMarqueePoint): MapLonLat | null => parseMapLonLat(rendererRef.current?.session.lonLatAtScreenJson(point.x, point.y));
+    const beginMove = (start: SelectionMarqueePoint, event: PointerEvent): FeatureMove | null => {
+      if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || (editingRef.current?.tool ?? "select") !== "select") return null;
+      const selection = parseMapLayerIds(scene.selectionJson);
+      if (mapLayerIdsFlat(selection).length === 0) return null;
+      const hit = queryHitFeature(start);
+      const target = hit && resolveMapMoveTarget(hit, selection, overlayIndex);
+      const from = target && lonLatAt(start);
+      if (!target || !from) return null;
+      const outline = parseMapScreenShape(rendererRef.current?.session.featureScreenJson(target.kind, target.featureId) ?? "null") ?? [[start.x, start.y] as const];
+      return { target, start, from, outline, active: false };
+    };
+    const dragMove = (move: FeatureMove, point: SelectionMarqueePoint): void => {
+      const offset = { x: point.x - move.start.x, y: point.y - move.start.y };
+      if (!move.active && Math.hypot(offset.x, offset.y) < MAP_MARQUEE_THRESHOLD_PX) return;
+      move.active = true;
+      setMovePreview({ points: move.outline, offset });
+    };
+    const dropMove = (move: FeatureMove, point: SelectionMarqueePoint): void => {
+      const to = lonLatAt(point);
+      if (to) dispatch("moveFeature", mapMoveArgs(move.target, move.from, to));
+    };
+    const paintMarquee = (): void => {
+      marqueeFrame.current = 0;
+      const { start, points } = pointer.current;
+      const end = points[points.length - 1];
+      const coverage = marqueeCoverageFromGesture({ method: selectionMethod, startX: start.x, endX: end.x, path: points });
+      setMarqueeOverlay(selectionMethod === "lasso" ? { coverage, shape: "polygon", points: [...points] } : { coverage, shape: "rect", rect: screenRectFromPoints(points) ?? { x: 0, y: 0, width: 0, height: 0 } });
+    };
+    const extendMarquee = (point: SelectionMarqueePoint): void => {
+      if (selectionMethod === "lasso") pointer.current.points.push(point);
+      else pointer.current.points = [pointer.current.start, point];
+    };
+    const pick = (point: SelectionMarqueePoint, event: PointerEvent, mode: MergeMode): void => {
+      if (editingRef.current?.captures) {
+        editingRef.current.click(point, event.altKey, event.timeStamp);
+        return;
+      }
+      const hit = queryHitFeature(point);
+      emitFeatureSelection(hit ? [hit.id] : [], mode, "pick");
+    };
+    hover.current.run = (point): void => {
+      if (editingRef.current?.captures) return;
+      const hit = queryHitFeature(point);
+      const nextHover = hit ? { kind: hit.kind, id: hit.id } : null;
+      const currentHover = parseMapHoveredFeature(scene.hoverJson);
+      if ((currentHover?.id ?? null) !== (nextHover?.id ?? null) || (currentHover?.kind ?? null) !== (nextHover?.kind ?? null)) {
+        dispatch("interactionHover", mapFeatureHoverActionArgs(nextHover?.id));
+      }
+    };
     const beginPan = (start: SelectionMarqueePoint): void => {
       panningRef.current = true;
       userAdjustedCameraRef.current = true;
@@ -85,6 +158,11 @@ export function useMapPointer(core: MapCore2) {
       renderer.scheduleRefreshTiles();
     };
     const moveTouch = (contact: TouchContact, point: SelectionMarqueePoint): void => {
+      if (contact.move) {
+        contact.position = point;
+        dragMove(contact.move, point);
+        return;
+      }
       if (!contact.panning) {
         if (Math.hypot(point.x - contact.start.x, point.y - contact.start.y) < TOUCH_PAN_THRESHOLD_PX) return;
         contact.panning = true;
@@ -118,16 +196,19 @@ export function useMapPointer(core: MapCore2) {
       touchContact.current = null;
       const point = event.type === "pointerup" ? clientToLocal(event.clientX, event.clientY) : null;
       if (point) moveTouch(contact, point);
-      if (contact.panning) {
+      if (contact.move?.active) {
+        endMove();
+        if (point) dropMove(contact.move, point);
+      } else if (contact.panning) {
         endPan(contact);
         publishFinishedCamera();
       } else if (point) {
-        const hit = queryHitFeature(point);
-        emitFeatureSelection(hit ? [hit.id] : [], marqueeModeFromModifiers(event, shellScope?.selection.get()), "pick");
+        pick(point, event, marqueeModeFromModifiers(event, shellScope?.selection.get()));
       }
     };
     const onPointerDown = (event: PointerEvent): void => {
       event.stopPropagation();
+      cancelHover();
       const point = clientToLocal(event.clientX, event.clientY);
       if (event.pointerType === "touch") {
         if (pointer.current.leftDown || pointer.current.middlePan) return;
@@ -135,11 +216,12 @@ export function useMapPointer(core: MapCore2) {
         const verdict = gestureRecognizer.down({ pointerId: event.pointerId, ...point });
         canvas.setPointerCapture?.(event.pointerId);
         if (verdict.kind === "single") {
-          touchContact.current = { start: point, position: point, panning: false };
+          touchContact.current = { start: point, position: point, panning: false, move: beginMove(point, event) };
         } else if (verdict.kind === "pinchBegin") {
           const contact = touchContact.current;
           if (contact?.panning) endPan(contact);
           touchContact.current = null;
+          endMove();
           panningRef.current = true;
           userAdjustedCameraRef.current = true;
         }
@@ -148,7 +230,8 @@ export function useMapPointer(core: MapCore2) {
       if (gestureRecognizer.pointers.length > 0) return;
       if (event.button === 0) {
         pointer.current.leftDown = true;
-        pointer.current.marqueeTracking = true;
+        pointer.current.move = beginMove(point, event);
+        pointer.current.marqueeTracking = pointer.current.move === null && !editingRef.current?.captures;
         pointer.current.marqueeActive = false;
         pointer.current.start = point;
         pointer.current.points = [point];
@@ -157,7 +240,7 @@ export function useMapPointer(core: MapCore2) {
       }
       if (event.button === 1) {
         event.preventDefault();
-        pointer.current.middlePan = { pointerId: event.pointerId, position: point };
+        pointer.current.middlePan = { pointerId: event.pointerId, button: 1, position: point };
         canvas.setPointerCapture?.(event.pointerId);
         beginPan(point);
       }
@@ -188,13 +271,26 @@ export function useMapPointer(core: MapCore2) {
         movePan(pan, point);
         return;
       }
+      if (pointer.current.move) {
+        event.stopPropagation();
+        dragMove(pointer.current.move, point);
+        return;
+      }
+      if (pointer.current.leftDown && editingRef.current?.captures) {
+        const { start } = pointer.current;
+        if (Math.hypot(point.x - start.x, point.y - start.y) < MAP_MARQUEE_THRESHOLD_PX) return;
+        pointer.current.leftDown = false;
+        pointer.current.middlePan = { pointerId: event.pointerId, button: 0, position: start };
+        beginPan(start);
+        movePan(pointer.current.middlePan, point);
+        return;
+      }
       if (!pointer.current.marqueeTracking) {
-        const hit = queryHitFeature(point);
-        const nextHover = hit ? { kind: hit.kind, id: hit.id } : null;
-        const currentHover = parseMapHoveredFeature(scene.hoverJson);
-        if ((currentHover?.id ?? null) !== (nextHover?.id ?? null) || (currentHover?.kind ?? null) !== (nextHover?.kind ?? null)) {
-          dispatch("interactionHover", mapFeatureHoverActionArgs(nextHover?.id));
-        }
+        hover.current.point = point;
+        hover.current.frame ||= requestAnimationFrame(() => {
+          hover.current.frame = 0;
+          hover.current.run(hover.current.point);
+        });
         return;
       }
       event.stopPropagation();
@@ -203,24 +299,15 @@ export function useMapPointer(core: MapCore2) {
         pointer.current.marqueeActive = true;
       }
       if (!pointer.current.marqueeActive) return;
-      const method = selectionMethod;
-      const points = method === "lasso" ? [...pointer.current.points, point] : [pointer.current.start, point];
-      pointer.current.points = points;
-      const coverage = marqueeCoverageFromGesture({
-        method,
-        startX: pointer.current.start.x,
-        endX: point.x,
-        path: points,
-      });
-      const rect = screenRectFromPoints(points);
-      setMarqueeOverlay(method === "lasso" ? { coverage, shape: "polygon", points } : { coverage, shape: "rect", rect: rect ?? { x: 0, y: 0, width: 0, height: 0 } });
+      extendMarquee(point);
+      marqueeFrame.current ||= requestAnimationFrame(paintMarquee);
     };
     const onPointerUp = (event: PointerEvent): void => {
       if (event.pointerType === "touch") return finishTouch(event);
       if (gestureRecognizer.pointers.length > 0) return;
       event.stopPropagation();
       const pan = pointer.current.middlePan;
-      if (event.button === 1 && pan?.pointerId === event.pointerId) {
+      if (pan?.button === event.button && pan.pointerId === event.pointerId) {
         finishMiddlePan(event, pan);
         return;
       }
@@ -231,8 +318,16 @@ export function useMapPointer(core: MapCore2) {
       const distance = Math.hypot(point.x - pointer.current.start.x, point.y - pointer.current.start.y);
       const mode = marqueeModeFromModifiers(event, shellScope?.selection.get());
       const method = selectionMethod;
+      const move = pointer.current.move;
+      if (move?.active) {
+        endMove();
+        dropMove(move, point);
+        return;
+      }
+      pointer.current.move = null;
       if (pointer.current.marqueeActive && distance >= MAP_MARQUEE_THRESHOLD_PX) {
-        const points = method === "lasso" ? [...pointer.current.points, point] : [pointer.current.start, point];
+        extendMarquee(point);
+        const { points } = pointer.current;
         const coverage = marqueeCoverageFromGesture({
           method,
           startX: pointer.current.start.x,
@@ -241,8 +336,7 @@ export function useMapPointer(core: MapCore2) {
         });
         emitFeatureSelection(mapLayerIdsFlat(queryFeatureHits(points, coverage === "partial")), mode, method);
       } else if (distance < MAP_MARQUEE_THRESHOLD_PX) {
-        const hit = queryHitFeature(point);
-        emitFeatureSelection(hit ? [hit.id] : [], mode, "pick");
+        pick(point, event, mode);
       }
       resetMarquee();
     };
@@ -254,8 +348,17 @@ export function useMapPointer(core: MapCore2) {
       if (!pan && !pointer.current.leftDown) return;
       pointer.current.leftDown = false;
       resetMarquee();
+      endMove();
       if (pan) finishMiddlePan(event, pan);
       else if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    };
+    const onEscape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || !(pointer.current.move || touchContact.current?.move)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      pointer.current.leftDown = false;
+      if (touchContact.current?.move) touchContact.current = null;
+      endMove();
     };
     const onContextMenu = (event: globalThis.MouseEvent): void => {
       event.preventDefault();
@@ -264,7 +367,8 @@ export function useMapPointer(core: MapCore2) {
       void (async () => {
         const point = clientToLocal(event.clientX, event.clientY);
         const feature = queryHitFeature(point);
-        const hits = feature ? [{ domain: feature.kind, id: feature.id }] : [];
+        const place = parseMapLonLat(rendererRef.current?.session.lonLatAtScreenJson(point.x, point.y));
+        const hits = [...(feature ? [{ domain: feature.kind, id: feature.id }] : []), ...(place ? [{ domain: "coordinate", id: `${place[0]},${place[1]}` }] : [])];
         const selection = parseMapLayerIds(scene.selectionJson);
         const selectionGroups=overlayIndex.layers.flatMap(layer=>{const ids=selection[layer.id];return layer.granularity&&ids&&ids.length>0?[{domain:layer.granularity,ids:[...ids]}]:[];});
         const menu = await openSurfaceContextMenu(
@@ -286,6 +390,7 @@ export function useMapPointer(core: MapCore2) {
     window.addEventListener("pointercancel", onPointerCancel);
     canvas.addEventListener("lostpointercapture", onPointerCancel);
     canvas.addEventListener("contextmenu", onContextMenu);
+    window.addEventListener("keydown", onEscape, true);
     return () => {
       canvas.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
@@ -293,8 +398,10 @@ export function useMapPointer(core: MapCore2) {
       window.removeEventListener("pointercancel", onPointerCancel);
       canvas.removeEventListener("lostpointercapture", onPointerCancel);
       canvas.removeEventListener("contextmenu", onContextMenu);
+      window.removeEventListener("keydown", onEscape, true);
     };
   }, [clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback]);
+  return { emitFeatureSelection };
 }
 
 export type MapCore3 = MapCore2 & ReturnType<typeof useMapPointer>;

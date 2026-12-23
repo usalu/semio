@@ -1,0 +1,67 @@
+{
+ "built": {
+  "owner": [
+   "s1",
+   "a1"
+  ],
+  "crates": [
+   "comp-a"
+  ],
+  "flavour": "prototype",
+  "origin": "o1"
+ },
+ "requests": [
+  {
+   "name": "the next component of the owner holds the lane it is about to take",
+   "owner": [
+    "s1",
+    "a1"
+   ],
+   "crates": [
+    "comp-b"
+   ],
+   "origin": "o1",
+   "choice": "kin",
+   "collectable": false
+  },
+  {
+   "name": "the same component holds its own lane",
+   "owner": [
+    "s1",
+    "a1"
+   ],
+   "crates": [
+    "comp-a"
+   ],
+   "origin": "o1",
+   "choice": "warm",
+   "collectable": false
+  },
+  {
+   "name": "another owner holds nothing and the lane stays collectable",
+   "owner": [
+    "s2",
+    "a2"
+   ],
+   "crates": [
+    "comp-b"
+   ],
+   "origin": "o1",
+   "choice": "new",
+   "collectable": true
+  },
+  {
+   "name": "another source origin holds nothing",
+   "owner": [
+    "s1",
+    "a1"
+   ],
+   "crates": [
+    "comp-b"
+   ],
+   "origin": "o2",
+   "choice": "new",
+   "collectable": true
+  }
+ ]
+}

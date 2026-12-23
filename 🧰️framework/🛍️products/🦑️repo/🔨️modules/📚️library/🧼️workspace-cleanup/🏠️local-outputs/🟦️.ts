@@ -1,4 +1,4 @@
-import{execFile}from"node:child_process";
+import{execFile,spawn}from"node:child_process";
 import{appendFileSync,mkdirSync,readdirSync,readlinkSync,renameSync,statSync}from"node:fs";
 import{join,relative}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -98,12 +98,12 @@ export async function localOutputHoldersV1(ticketFolder:string,folder:string,opt
  return named===null||opened===null?null:[...new Set([...named,...opened])].sort((a,b)=>a-b);
 }
 
-/** 📂️ The live processes that hold a file open below a folder or have it as working directory: `lsof` where it exists, the `/proc` table on Linux, `null` when neither can answer within the time limit. Never blocks the event loop. */
+/** 📂️ The live processes that hold a file open below a folder or have it as working directory: `lsof` where it exists, the `/proc` table on Linux, `null` when neither can answer within the time limit. A file instead of a folder names its own holders. Never blocks the event loop. */
 export function openersV1(folder:string,options:Readonly<{timeoutMs?:number;signal?:AbortSignal}>={}):Promise<number[]|null>{
  const timeout=options.timeoutMs??LOCAL_OUTPUT_POLICY_V1.holderTimeoutMilliseconds;
  if(process.platform==="win32")return Promise.resolve(null);
  return new Promise(done=>{
-  execFile("lsof",["-nP","-Fp","+D",folder],{timeout,signal:options.signal,maxBuffer:16*2**20},(error,stdout)=>{
+  execFile("lsof",["-nP","-Fp",...statSync(folder,{throwIfNoEntry:false})?.isFile()?["--",folder]:["+D",folder]],{timeout,signal:options.signal,maxBuffer:16*2**20},(error,stdout)=>{
    const code=(error as{code?:unknown}|null)?.code;
    if(error===null||code===1)return done(withoutSelf([...String(stdout).matchAll(/^p(\d+)$/gmu)].map(row=>Number(row[1]))));
    if(code==="ENOENT"&&process.platform==="linux")return done(procOpenersV1(folder));
@@ -111,6 +111,24 @@ export function openersV1(folder:string,options:Readonly<{timeoutMs?:number;sign
   });
  });
 }
+
+/** 📜️ Every path a live process holds open or works in, from ONE `lsof` listing of the machine, so asking about many folders costs what asking about one costs; `null` when it cannot be asked within the time limit. Never blocks the event loop. */
+export function openPathsV1(options:Readonly<{timeoutMs?:number;signal?:AbortSignal}>={}):Promise<readonly (readonly [number,string])[]|null>{
+ if(process.platform==="win32")return Promise.resolve(null);
+ return new Promise(done=>{
+  const child=spawn("lsof",["-nP","-Fpn"],{timeout:options.timeoutMs??LOCAL_OUTPUT_POLICY_V1.holderTimeoutMilliseconds,signal:options.signal,stdio:["ignore","pipe","ignore"]}),rows:[number,string][]=[];
+  let holder=0,rest="",failed=false;
+  child.stdout.setEncoding("utf8").on("data",(chunk:string)=>{
+   const lines=(rest+chunk).split("\n");rest=lines.pop()!;
+   for(const line of lines)if(line.startsWith("p"))holder=Number(line.slice(1));else if(line.startsWith("n/")&&holder!==process.pid&&holder!==child.pid)rows.push([holder,line.slice(1)]);
+  });
+  child.once("error",()=>{failed=true;});
+  child.once("close",(code,signal)=>done(!failed&&signal===null&&(code===0||code===1)&&rows.length>0?rows:null));
+ });
+}
+
+/** 🔎️ The processes of one listing that hold a folder or something below it. */
+export const holdersBelowV1=(rows:readonly (readonly [number,string])[],folder:string):number[]=>[...new Set(rows.filter(([,path])=>path===folder||path.startsWith(folder+"/")).map(([holder])=>holder))].sort((a,b)=>a-b);
 
 /** 🐧️ The Linux fallback of `openersV1`: working directories and open descriptors that lead below the folder. */
 export function procOpenersV1(folder:string):number[]|null{

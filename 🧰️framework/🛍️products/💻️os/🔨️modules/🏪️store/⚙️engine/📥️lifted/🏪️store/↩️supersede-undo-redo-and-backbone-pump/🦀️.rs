@@ -222,7 +222,20 @@ where
     pub(super) async fn redo_lane_position(&mut self, position: usize) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
         let edit_id = self.log.redo_edit_ids[position].clone();
         let mutation_ids = self.edit_mutation_ids(&edit_id)?;
-        self.commit_transition(semio_os_spr::HistoryTransition::Reinstate { mutation_ids: mutation_ids.clone() }, mutation_ids).await
+        let reinstate = semio_os_spr::HistoryTransition::Reinstate { mutation_ids: mutation_ids.clone() };
+        if self.log.envelope.viewer_checkpoint_id.is_some() {
+            if self.log.checkout_release()?.is_some_and(|release| release.branch.is_none()) {
+                self.replay.release_checkout(&mut self.log, &mut self.owners, &mut self.cursor, &mut self.live)?;
+            } else {
+                let mut clock = self.log.clock;
+                clock.tick(now_ms());
+                let candidate = self.log.transition_envelope(&reinstate, mutation_ids.clone(), Vec::new(), clock);
+                if !self.log.prospective_fold(std::slice::from_ref(&candidate))?.applied.iter().any(|id| *id == edit_id) {
+                    return Err(VcsError::RedoNotShown { edit_id });
+                }
+            }
+        }
+        self.commit_transition(reinstate, mutation_ids).await
     }
 
     /// 🚩️ Commits every applied-but-uncommitted edit as one change on a new checkpoint.

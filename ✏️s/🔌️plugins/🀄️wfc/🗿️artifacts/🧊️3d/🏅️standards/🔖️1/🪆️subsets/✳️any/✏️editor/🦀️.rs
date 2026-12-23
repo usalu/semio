@@ -83,6 +83,9 @@ pub use graph_view_and_editor::*;
 mod examples_and_graph_edit;
 pub use examples_and_graph_edit::*;
 
+#[path = "🎮️commands/📤️media/🦀️.rs"]
+pub mod media;
+
 #[path = "🎨️tile-media/🦀️.rs"]
 mod tile_media;
 pub use tile_media::*;
@@ -140,6 +143,17 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_DOMAIN)])
         .window_kind_interactions(preview::WFC_3D_PREVIEW_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_DOMAIN)])
         .window_kind_utilities(preview::WFC_3D_PREVIEW_WINDOW, preview::utilities().into_iter().map(|utility| utility.id.into()).collect())
+        .command(wfc3d_command("exportMedia", "Export…", "Exportieren …", ActionKind::View))
+        .command_args("exportMedia", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), ["glb", "gltf", "obj", "stl", "ply", "png", "json", "txt"].into_iter().map(|format| ActionArgOption::new(format, LocalizedLabel::native(format, format))).collect())])
+        .command(wfc3d_command("loadMediaRequest", "Import…", "Importieren …", ActionKind::View))
+        .command(semio_plugin::CommandDefinition { in_palette: false, ..wfc3d_command("importMediaFile", "Import File", "Datei importieren", ActionKind::Mutation) })
+        .action_destructive("importMediaFile")
+        .action_interactive_job("exportMedia", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("loadMediaRequest", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("importMediaFile", semio_framework::InteractiveJobClassification::Migrated)
+        .action_describe("exportMedia", LocalizedLabel::native("Downloads the slot graph as the preview shows it (glb, gltf, obj, stl, ply, png; one mesh per placed tile, unsolved places left out with a notice) or the whole problem (json, txt); the document does not change.", "Lädt den Slotgraphen so herunter, wie die Vorschau es zeigt (glb, gltf, obj, stl, ply, png; ein Netz je platzierter Kachel, ungelöste Stellen mit Hinweis ausgelassen), oder das ganze Problem (json, txt); das Dokument ändert sich nicht."))
+        .action_describe("loadMediaRequest", LocalizedLabel::native("Opens a file picker for a json or txt problem file, which then replaces this document.", "Öffnet die Dateiauswahl für eine JSON- oder txt-Problemdatei, die dann dieses Dokument ersetzt."))
+        .action_describe("importMediaFile", LocalizedLabel::native("Takes the opened problem file and replaces the whole document with it as one undoable step; mesh and picture files are not read, because they carry no slots or rules.", "Übernimmt die geöffnete Problemdatei und ersetzt damit das ganze Dokument in einem rückgängig machbaren Schritt; Netz- und Bilddateien werden nicht gelesen, weil sie weder Plätze noch Regeln enthalten."))
         .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
         .action_destructive("delete-slot")
@@ -345,8 +359,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: WFC3D_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.txt".into()],
+        export_stdio_kinds: crate::schema::snapshot::WFC3D_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::schema::snapshot::WFC3D_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

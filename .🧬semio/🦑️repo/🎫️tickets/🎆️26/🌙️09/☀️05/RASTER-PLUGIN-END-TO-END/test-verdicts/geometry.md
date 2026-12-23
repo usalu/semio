@@ -28,3 +28,12 @@ The two `raster-diff` rows are owned by raster-build's agent (with the ungroup i
 
 - `history_edits_end_to_end`: the "base document does not load" cases should clear with the example fix; its label and widget cases are other leaves.
 - TS fault notice test: run `apply-stroke-fault-notices.py` with the second-wave mount.
+
+## Changed expectations, live stroke preview (not failures)
+
+| Test | Changed | Where the rule changed |
+| --- | --- | --- |
+| `🖌️tools/🧪️tests` soft ramp | fixture `soft.profile` at distance 23: 43 → 21; checked exactly against the live stroke | preview now uses the kernel ramp (`✍️editing/🖌️live-stroke/🟦️.ts`), not six stacked strokes |
+| `🖱️selection-focus` "draws once per frame" | `putImageData` rectangle instead of `lineTo` count | same file, the preview writes pixels |
+| `🖱️selection-focus` color picker | fake canvas returns the cropped pixel | eyedropper reads a 1 × 1 canvas (`✍️editing/🟦️.tsx`, `sampleLayer`) |
+| `🖌️live-stroke/🧪️tests` clone parity | overlay case removed, replaced by exact layer-pixel parity in `🪛️retouch.ts` | retouch previews real pixels (`LiveRetouch`) |

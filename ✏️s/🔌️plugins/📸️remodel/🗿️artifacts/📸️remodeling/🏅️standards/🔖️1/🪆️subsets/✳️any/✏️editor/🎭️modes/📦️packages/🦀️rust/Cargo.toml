@@ -32,9 +32,14 @@ semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
+semio-s-artifact-remodel-remodeling-io = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-session = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+semio-ui-runtime = { workspace = true }
+base64_codec = { workspace = true }
+semio-framework-pixels = { workspace = true }

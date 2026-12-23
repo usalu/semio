@@ -50,8 +50,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         let parent_copy=size_of::<usize>();let mut inner=effect.nested(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-parent_copy,maximum_depth:grant.maximum_depth-1,..grant});let step=match stage{0=>self.advance_document_snapshot_read_return(stores,&mut inner),1=>interaction.config_snapshot_read_returns.drive(next_demand,|original|stores.config_store.take_returned_snapshot_read_retirement(original).map_err(|error|plugin_sdk_fault(error.into_message())),&mut inner),2=>interaction.interaction_snapshot_read_returns.drive(next_demand,|original|stores.interaction_store.take_returned_snapshot_read_retirement(original).map_err(|error|plugin_sdk_fault(error.into_message())),&mut inner),4=>interaction.draft_snapshot_read_returns.drive(next_demand,|original|stores.draft_store.take_returned_snapshot_read_retirement(original).map_err(|error|plugin_sdk_fault(error.into_message())),&mut inner),_=>match stores.transient_local_root_retirement_factory.clone(){Some(factory)=>semio_plugin_ownership::bounded_ownership::plugin_settle_value(stores.transient_store.maintenance_returned_reads_step_root(&factory,&mut inner)).map_err(|error|plugin_sdk_fault(error.into_message())),None=>Ok(RetainedCloneStep::Progress(empty))}}?;let mut receipt=step.progress();interaction.snapshot_read_return_stage=(stage+1)%5;receipt.copied_items=receipt.copied_items.max(1);receipt.copied_bytes=receipt.copied_bytes.checked_add(parent_copy).expect("original snapshot rotation preflight");let receipt=semio_framework_value::retained_clone::admit_retained_clone_progress(grant,receipt,"original snapshot return rotation").map_err(|error|plugin_sdk_fault(error.into_message()))?;Ok(RetainedCloneStep::Progress(receipt))
     }
 
-    /// 👁️ Borrows whether the original returned-read frontier allows another publication item.
-    /// Paid retirement remains on the mounted maintenance turn before another semantic callback.
+    /// 👁️ Retires returned document reads on the caller's grant and answers whether the returned-read frontier allows
+    /// another publication item.
     ///
     /// 🐛️ Every batch item is prepared against a registry lease on the previous item's post root, and the registry
     /// keeps that root alive after the lease returns until a pump takes it. The maintenance rotation reclaims one
@@ -62,8 +62,21 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     /// base its current item reads, whatever the batch size.
     ///
     /// A disposer that waits on outside ownership cannot be hurried here; the publication must not stall on it.
-    pub fn reclaim_document_snapshot_read_returns(&self, stores: &InstanceStores<A>)->Result<bool,Fault>{
-        Ok(self.document_snapshot_read_returns.terminal_is_empty() && stores.store.returned_snapshot_read_count() == 0)
+    pub fn reclaim_document_snapshot_read_returns(&mut self, stores: &mut InstanceStores<A>, interaction: &mut LocalInteraction<A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if self.document_snapshot_reads_returned(stores) { return Ok(true); }
+        interaction.snapshot_read_return_stage = 0;
+        while !cx.is_cancelled() && !cx.should_yield() && cx.fuel_remaining() != 0 && cx.retained_grant().maximum_items != 0 {
+            let before = cx.retained_progress();
+            semio_plugin_ownership::bounded_ownership::plugin_effect_turn(cx, |effect| self.advance_snapshot_read_returns_one(stores, interaction, effect))?;
+            if self.document_snapshot_reads_returned(stores) { return Ok(true); }
+            if cx.retained_progress() == before { break; }
+        }
+        Ok(self.document_snapshot_reads_returned(stores))
+    }
+
+    /// 🪹️ No returned document read waits for its retirement.
+    fn document_snapshot_reads_returned(&self, stores: &InstanceStores<A>) -> bool {
+        self.document_snapshot_read_returns.terminal_is_empty() && stores.store.returned_snapshot_read_count() == 0
     }
 
     /// 🚰️ Pending (false) while the store's issuer lacks its turn reserve; retires returned reads inline, one item at a time, for as long as the turn's own grant lasts, the turn does not yield and every item still moves the retirement, so a backlog the hover queries left (a returned FEM document root costs hundreds of items) drains at the grant's pace and not at one item per turn.
@@ -123,7 +136,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     /// into the app-owned retained initializer. This path preserves the binary document format;
     /// the fresh JSON envelope decoder remains a separate ingress contract.
     #[expect(clippy::result_large_err, reason = "Refusal returns the exact decoded envelope so its domain retirement catalog can close every nested owner.")]
-    pub(crate) fn begin_persisted_document_store_replacement(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, envelope: ArtifactEnvelope<A::Snapshot, A::Mutation>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactEnvelopeDecodeOperationHandle, (Fault, ArtifactEnvelope<A::Snapshot, A::Mutation>)> {
+    pub(crate) fn begin_persisted_document_store_replacement(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, envelope: ArtifactEnvelope<A::Snapshot, A::Mutation>,head: Option<store::HydrationHead<A::Snapshot>>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactEnvelopeDecodeOperationHandle, (Fault, ArtifactEnvelope<A::Snapshot, A::Mutation>)> {
         let generation = stores.artifact_generation_now();
         let expected_dialect: ArtifactDialect = A::DIALECT.into();
         if envelope.schema != A::DOCUMENT_SCHEMA || envelope.dialect.as_ref() != Some(&expected_dialect) {
@@ -133,12 +146,15 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.persisted-ingress-saturated"), "every fixed persisted document replacement slot already owns a live operation"), envelope));
         };
         let operation = semio_framework_job::allocate_operation_id_in_slot(ARTIFACT_LIVE_OUTPUT_SLOTS as u64, slot as u64);
-        let job = match A::build_document_store_initialization_job(envelope, operation, generation, stores.store.local_actor_id().clone()) {
+        let mut job = match A::build_document_store_initialization_job(envelope, operation, generation, stores.store.local_actor_id().clone()) {
             Ok(job) => job,
             Err(envelope) => {
                 return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.persisted-initializer-refused"), "app refused the persisted document's retained initialization authority"), envelope));
             }
         };
+        if let Some(store::HydrationHead { state, snapshot: Some(snapshot), .. }) = head {
+            job.open_from_head(state.applied_count(), snapshot);
+        }
         self.store_replacement_jobs.insert_admitted(operation.0, ActiveArtifactStoreReplacement::new(operation,generation,child_composition.child_content_generation,job,(cx.operation(),cx.generation())));
         Ok(ArtifactEnvelopeDecodeOperationHandle { operation, generation })
     }

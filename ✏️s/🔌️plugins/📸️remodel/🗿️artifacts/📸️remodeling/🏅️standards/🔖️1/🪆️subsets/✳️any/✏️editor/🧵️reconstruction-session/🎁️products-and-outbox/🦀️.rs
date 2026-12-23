@@ -23,60 +23,168 @@ impl ContentLeaves {
         self.leaves.push(leaf);
     }
 
-    /// 📦️ One `append-content` op per leaf (a leaf is the largest unit one tick page carries), and the id.
+    /// 📦️ `append-content` ops of `CONTENT_LEAVES_PER_OP` leaves each, and the content id.
     fn into_ops(self, mime: Option<String>, width: u32, height: u32) -> (String, u64, Vec<RemodelingMutation>) {
         let content_id = self.digest.content_id(self.kind);
         let count = self.leaves.len() as u64;
-        let ops = self
-            .leaves
-            .into_iter()
-            .enumerate()
-            .map(|(index, leaf)| append_content::append_content(AppendContent { content_id: content_id.clone(), kind: self.kind, mime: mime.clone(), width, height, first: index as u64, chunks: vec![ByteBuffer(leaf)] }))
-            .collect();
+        let mut ops = Vec::with_capacity(self.leaves.len().div_ceil(CONTENT_LEAVES_PER_OP));
+        let mut leaves = self.leaves.into_iter();
+        for first in (0..count).step_by(CONTENT_LEAVES_PER_OP) {
+            let chunks = leaves.by_ref().take(CONTENT_LEAVES_PER_OP).map(ByteBuffer).collect();
+            ops.push(append_content::append_content(AppendContent { content_id: content_id.clone(), kind: self.kind, mime: mime.clone(), width, height, first, chunks }));
+        }
         (content_id, count, ops)
     }
 }
 
-/// 🧊️ Field-tagged mesh leaves: `[field, values…]` per ≤ 4 KiB leaf, fields in ascending order.
-fn mesh_leaves(mesh: &semio_framework_mesh_engine::MeshData) -> ContentLeaves {
-    let mut content = ContentLeaves::new(RemodelingContentKind::Mesh);
-    let value_bytes = (REMODELING_DURABLE_CHUNK_RAW_BYTES - 1) / 4 * 4;
-    let fields: [(u8, Vec<u8>); 12] = [
-        (0, mesh.positions.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (1, mesh.normals.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (2, mesh.colors.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (3, mesh.indices.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (4, mesh.uvs.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (5, mesh.face_ids.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (6, mesh.vertex_ids.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (7, mesh.edge_positions.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (8, mesh.edge_ids.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (9, mesh.edge_uvs.iter().flat_map(|value| value.to_le_bytes()).collect()),
-        (10, mesh.edge_is_seam.clone()),
-        (11, mesh.paint_texture_base64.clone().unwrap_or_default().into_bytes()),
-    ];
-    for (field, bytes) in fields {
-        let step = if field >= 10 { REMODELING_DURABLE_CHUNK_RAW_BYTES - 1 } else { value_bytes };
-        for window in bytes.chunks(step) {
-            let mut leaf = Vec::with_capacity(window.len() + 1);
-            leaf.push(field);
-            leaf.extend_from_slice(window);
-            content.push(leaf);
+/// 📐️ Leaves one `append-content` op carries; with base64 wire text it stays well inside one tick.
+const CONTENT_LEAVES_PER_OP: usize = 16;
+/// ⏱️ Leaves one product turn encodes.
+const CONTENT_LEAVES_PER_TURN: usize = 16;
+/// 🔤️ Base64 characters decoded into one texture leaf.
+const TEXTURE_LEAF_CHARS: usize = 4_096;
+/// 🔢️ Payload bytes of one mesh leaf behind its field tag.
+const MESH_LEAF_VALUE_BYTES: usize = (REMODELING_DURABLE_CHUNK_RAW_BYTES - 1) / 4 * 4;
+
+/// 🧊️ Field-tagged mesh leaves `[tag, values…]`, the numeric fields packed where [`MeshPacking`] fits them, and
+/// base64-decoded texture leaves, encoded a bounded number per turn.
+#[derive(semio_framework_value::RetireOwned)]
+pub(super) struct MeshEncoding {
+    mesh: semio_framework_mesh_engine::MeshData,
+    texture: Vec<u8>,
+    texture_size: (u32, u32),
+    texture_jpeg: bool,
+    packing: MeshPacking,
+    field: u8,
+    at: usize,
+    content: ContentLeaves,
+    texture_content: ContentLeaves,
+}
+
+impl MeshEncoding {
+    /// 🌱️ Admits a mesh the document can hold; `None` when it cannot be stored.
+    fn new(mut mesh: semio_framework_mesh_engine::MeshData) -> Option<Self> {
+        let texture = mesh.paint_texture_base64.take().filter(|_| !mesh.uvs.is_empty()).map(String::into_bytes).unwrap_or_default();
+        if !mesh_is_within_resolution_envelope(&mesh) || texture.len() / 4 * 3 > RemodelingContentKind::Image.max_bytes() {
+            return None;
         }
+        let (texture_jpeg, texture_size) = if texture.is_empty() {
+            (false, (0, 0))
+        } else {
+            let header = base64_codec::base64_standard_decode(&texture[..texture.len().min(TEXTURE_LEAF_CHARS)]).ok()?;
+            let (mime, width, height) = remodeling_texture_layout(&header)?;
+            (mime == "image/jpeg", (width, height))
+        };
+        let packing = MeshPacking::of(&mesh);
+        Some(Self { mesh, texture, texture_size, texture_jpeg, packing, field: 0, at: 0, content: ContentLeaves::new(RemodelingContentKind::Mesh), texture_content: ContentLeaves::new(RemodelingContentKind::Image) })
     }
-    content
+
+    /// ⏭️ One mesh or texture leaf; `false` once everything is encoded, `None` when the texture is not base64.
+    fn step(&mut self) -> Option<bool> {
+        const WIDTH: usize = MESH_LEAF_VALUE_BYTES / 4;
+        fn words<T: Copy>(values: &[T], at: usize, bytes: impl Fn(T) -> [u8; 4]) -> (Vec<u8>, usize) {
+            let window = &values[at.min(values.len())..values.len().min(at + WIDTH)];
+            (window.iter().flat_map(|value| bytes(*value)).collect(), window.len())
+        }
+        while self.field < 11 {
+            let (mesh, at) = (&self.mesh, self.at);
+            if let Some((leaf, used)) = self.packing.leaf(mesh, self.field, at) {
+                if used == 0 {
+                    self.field += 1;
+                    self.at = 0;
+                    continue;
+                }
+                self.at += used;
+                self.content.push(leaf);
+                return Some(true);
+            }
+            let (values, used) = match self.field {
+                0 => words(&mesh.positions, at, f32::to_le_bytes),
+                1 => words(&mesh.normals, at, f32::to_le_bytes),
+                2 => words(&mesh.colors, at, f32::to_le_bytes),
+                3 => words(&mesh.indices, at, u32::to_le_bytes),
+                4 => words(&mesh.uvs, at, f32::to_le_bytes),
+                5 => words(&mesh.face_ids, at, u32::to_le_bytes),
+                6 => words(&mesh.vertex_ids, at, u32::to_le_bytes),
+                7 => words(&mesh.edge_positions, at, f32::to_le_bytes),
+                8 => words(&mesh.edge_ids, at, u32::to_le_bytes),
+                9 => words(&mesh.edge_uvs, at, f32::to_le_bytes),
+                _ => {
+                    let window = &mesh.edge_is_seam[at.min(mesh.edge_is_seam.len())..mesh.edge_is_seam.len().min(at + REMODELING_DURABLE_CHUNK_RAW_BYTES - 1)];
+                    (window.to_vec(), window.len())
+                }
+            };
+            if used == 0 {
+                self.field += 1;
+                self.at = 0;
+                continue;
+            }
+            self.at += used;
+            let mut leaf = Vec::with_capacity(values.len() + 1);
+            leaf.push(self.field);
+            leaf.extend_from_slice(&values);
+            self.content.push(leaf);
+            return Some(true);
+        }
+        if self.at >= self.texture.len() {
+            return Some(false);
+        }
+        let window = &self.texture[self.at..self.texture.len().min(self.at + TEXTURE_LEAF_CHARS)];
+        self.texture_content.push(base64_codec::base64_standard_decode(window).ok()?);
+        self.at += window.len();
+        Some(true)
+    }
+}
+
+/// ☁️ The dense cloud as raw position leaves, every `stride`-th point when it exceeds the content envelope.
+#[derive(semio_framework_value::RetireOwned)]
+pub(super) struct DenseEncoding {
+    at: usize,
+    stride: usize,
+    content: ContentLeaves,
 }
 
 /// 🛤️ The document's summary of one motion track.
 fn motion_track_summary(track: &MotionTrack) -> MotionTrackSummary {
-    MotionTrackSummary { id: format!("track-{}", track.id), length: track.length, class: if track.moving { TrackClass::Moving } else { TrackClass::Static }, mean_speed_m_s: track.mean_speed as f32 }
+    MotionTrackSummary { id: format!("track-{}", track.id), length: track.length, class: if track.moving { TrackClass::Moving } else { TrackClass::Static }, mean_speed: track.mean_speed as f32 }
+}
+
+/// 🔭️ The `lens-estimates` asset text; `stream_ids` is indexed by the engine's stream ordinal.
+fn lens_estimates_text(lenses: &[StreamLens], stream_ids: &[String]) -> Option<String> {
+    let lenses: Vec<StreamLensEstimate> = lenses
+        .iter()
+        .filter_map(|lens| {
+            let estimate = &lens.estimate;
+            let radial = match (estimate.intrinsics.distortion, estimate.radial_sigma) {
+                (remodeling_camera::Distortion::BrownConrady { k1, k2, .. }, Some(sigma)) => Some(RadialEstimate { coefficients: [k1, k2], sigma }),
+                _ => None,
+            };
+            Some(StreamLensEstimate { stream_id: stream_ids.get(lens.stream as usize)?.clone(), extent: lens.extent, focal: [estimate.intrinsics.fx, estimate.intrinsics.fy], principal: [estimate.intrinsics.cx, estimate.intrinsics.cy], focal_sigma: estimate.focal_sigma_px, radial, rms_px: estimate.rms_px, cameras: estimate.cameras as u32, observations: estimate.observations as u32 })
+        })
+        .collect();
+    (!lenses.is_empty()).then(|| semio_framework_pack_json::to_json_string(&LensEstimates { lenses }))
+}
+
+/// 🛤️ The `motion-paths` asset text of the moving tracks; `stream_ids` is indexed by the tracked stream ordinal.
+fn motion_paths_text(tracks: &[MotionTrack], stream_ids: &[String]) -> Option<String> {
+    let tracks: Vec<MotionPath> = tracks
+        .iter()
+        .filter(|track| track.moving)
+        .filter_map(|track| {
+            let samples = track.samples.iter().map(|sample| MotionPathSample { frame_index: sample.frame, pixel: sample.pixel, position: sample.position.map(|position| position.map(|value| value as f32)) }).collect();
+            Some(MotionPath { id: format!("track-{}", track.id), stream_id: stream_ids.get(track.stream as usize)?.clone(), extent: track.extent, samples })
+        })
+        .collect();
+    (!tracks.is_empty()).then(|| semio_framework_pack_json::to_json_string(&MotionPaths { tracks }))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
 enum ProductPhase {
     Sparse,
+    Dense,
     Quality,
     Mesh,
+    Encode,
     Geo,
     Dsm,
     Dtm,
@@ -108,10 +216,13 @@ pub(super) struct ProductPreparation {
     quality_points: BTreeSet<usize>,
     trajectory: Vec<CameraPosePreview>,
     sparse_leaves: ContentLeaves,
+    sparse_colours: Vec<u8>,
     sparse: Option<SparseCloud>,
     watertight: Option<WatertightReportSnapshot>,
     qc: Option<QcReportSnapshot>,
     pub(super) mesh: Option<Box<RemodelingMesh>>,
+    encoding: Option<Box<MeshEncoding>>,
+    dense: Option<Box<DenseEncoding>>,
     geo_preparation: Option<TerminalGeoPreparation>,
     pending_dtm: Option<remodeling_geo::Raster>,
     raster: Option<(RasterPngPreparation, ContentLeaves, &'static str)>,
@@ -120,10 +231,14 @@ pub(super) struct ProductPreparation {
     pending: VecDeque<ProductYield>,
     pub(super) gcp_count: usize,
     base_tracks: Vec<MotionTrackSummary>,
+    stream_ids: Vec<String>,
+    motion_stored: bool,
+    base_lenses: bool,
+    lenses_stored: bool,
 }
 
 impl ProductPreparation {
-    pub(super) fn new(gcp_count: usize, base_tracks: Vec<MotionTrackSummary>) -> Self {
+    pub(super) fn new(gcp_count: usize, base_tracks: Vec<MotionTrackSummary>, stream_ids: Vec<String>, base_lenses: bool) -> Self {
         Self {
             phase: ProductPhase::Sparse,
             camera_cursor: 0,
@@ -135,10 +250,13 @@ impl ProductPreparation {
             quality_points: BTreeSet::new(),
             trajectory: Vec::new(),
             sparse_leaves: ContentLeaves::new(RemodelingContentKind::Sparse),
+            sparse_colours: Vec::new(),
             sparse: None,
             watertight: None,
             qc: None,
             mesh: None,
+            encoding: None,
+            dense: None,
             geo_preparation: None,
             pending_dtm: None,
             raster: None,
@@ -147,6 +265,10 @@ impl ProductPreparation {
             pending: VecDeque::new(),
             gcp_count,
             base_tracks,
+            stream_ids,
+            motion_stored: false,
+            base_lenses,
+            lenses_stored: false,
         }
     }
 
@@ -156,6 +278,19 @@ impl ProductPreparation {
         self.pending.push_back(ProductYield::Step(ReconstructionRunReason::ContentPrepared, vec![leaves, bytes]));
         self.pending.extend(ops.into_iter().map(ProductYield::Op));
         (content_id, count)
+    }
+
+    fn queue_colours(&mut self) {
+        let colours = std::mem::take(&mut self.sparse_colours);
+        if colours.is_empty() {
+            return;
+        }
+        let mut content = ContentLeaves::new(RemodelingContentKind::Image);
+        for leaf in colours.chunks(REMODELING_DURABLE_CHUNK_RAW_BYTES) {
+            content.push(leaf.to_vec());
+        }
+        let content_id = self.queue_content(content, Some(SPARSE_COLOURS_MIME.into()), 0, 0).0;
+        self.assets.push(ReconstructionAssetCommit { id: SPARSE_COLOURS_ASSET_ID.into(), content_id: Some(content_id) });
     }
 
     pub(super) fn advance(&mut self, engine: &mut ReconstructionEngine) -> ProductYield {
@@ -173,11 +308,12 @@ impl ProductPreparation {
                 let kept = &chunk.packed_points[..chunk.packed_points.len().min(room)];
                 if !kept.is_empty() {
                     self.sparse_leaves.push(kept.iter().flat_map(|value| value.to_le_bytes()).collect());
+                    self.sparse_colours.extend_from_slice(&chunk.packed_colors[..chunk.packed_colors.len().min(kept.len())]);
                 }
                 self.camera_cursor = chunk.next_camera;
                 self.point_cursor = chunk.next_point;
                 if chunk.complete {
-                    self.phase = ProductPhase::Quality;
+                    self.phase = ProductPhase::Dense;
                     let kept_points = self.sparse_leaves.bytes / 12;
                     if kept_points < self.points_total {
                         self.pending.push_back(ProductYield::Step(ReconstructionRunReason::SparseCapped, vec![kept_points as u64, self.points_total as u64]));
@@ -186,7 +322,34 @@ impl ProductPreparation {
                     if !content.leaves.is_empty() {
                         let (content_id, count) = self.queue_content(content, None, 0, 0);
                         self.sparse = Some(SparseCloud { points: Float32Buffer::Content { content_id: content_id.clone(), chunk_count: count }, colors: None });
+                        self.queue_colours();
                     }
+                }
+                ProductYield::Working
+            }
+            ProductPhase::Dense => {
+                let points = engine.dense_positions();
+                let dense = self.dense.get_or_insert_with(|| Box::new(DenseEncoding { at: 0, stride: points.len().div_ceil(RemodelingContentKind::Sparse.max_bytes() / 12).max(1), content: ContentLeaves::new(RemodelingContentKind::Sparse) }));
+                for _ in 0..CONTENT_LEAVES_PER_TURN {
+                    let leaf: Vec<u8> = points.iter().skip(dense.at).step_by(dense.stride).take(MESH_LEAF_VALUE_BYTES / 12).flat_map(|point| point.iter().flat_map(|value| (*value as f32).to_le_bytes())).collect();
+                    if leaf.is_empty() {
+                        break;
+                    }
+                    dense.at += leaf.len() / 12 * dense.stride;
+                    dense.content.push(leaf);
+                }
+                if dense.at >= points.len() {
+                    let total = points.len() as u64;
+                    let content = self.dense.take().expect("dense encoding in progress").content;
+                    if !content.leaves.is_empty() {
+                        let kept = content.bytes as u64 / 12;
+                        if kept < total {
+                            self.pending.push_back(ProductYield::Step(ReconstructionRunReason::DenseTraceCapped, vec![kept, total]));
+                        }
+                        let (content_id, chunk_count) = self.queue_content(content, None, 0, 0);
+                        self.pending.push_back(ProductYield::Op(replace_dense(Some(DenseCloud { positions: Float32Buffer::Content { content_id, chunk_count }, colors: None, confidence: None, classification: None }))));
+                    }
+                    self.phase = ProductPhase::Quality;
                 }
                 ProductYield::Working
             }
@@ -201,10 +364,10 @@ impl ProductPreparation {
                     let accepted = engine.accepted_frame_count();
                     let mut warnings = Vec::new();
                     if self.watertight.as_ref().is_some_and(|report| !report.is_watertight) {
-                        warnings.push("Mesh is not watertight.".into());
+                        warnings.push(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::QC_WARNING_MESH_NOT_WATERTIGHT.into());
                     }
                     if self.gcp_count > 0 {
-                        warnings.push("Ground control points are set but checkpoint RMSE is not yet computed.".into());
+                        warnings.push(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING.into());
                     }
                     self.qc = Some(QcReportSnapshot {
                         reprojection_rms_px: if self.quality_observations == 0 { 0.0 } else { (self.quality_squared_error_sum / self.quality_observations as f64).sqrt() },
@@ -220,14 +383,44 @@ impl ProductPreparation {
                 ProductYield::Working
             }
             ProductPhase::Mesh => {
-                self.phase = ProductPhase::Geo;
-                let Some(mesh) = engine.take_mesh().filter(|mesh| !mesh.indices.is_empty()) else { return ProductYield::Working };
+                let Some(mesh) = engine.take_mesh().filter(|mesh| !mesh.indices.is_empty()) else {
+                    self.phase = ProductPhase::Geo;
+                    return ProductYield::Working;
+                };
                 let (vertices, triangles) = ((mesh.positions.len() / 3) as u64, (mesh.indices.len() / 3) as u64);
-                if !mesh_is_within_resolution_envelope(&mesh) {
-                    return ProductYield::Step(ReconstructionRunReason::MeshOutsideEnvelope, vec![vertices, triangles]);
+                match MeshEncoding::new(mesh) {
+                    Some(encoding) => {
+                        self.encoding = Some(Box::new(encoding));
+                        self.phase = ProductPhase::Encode;
+                        ProductYield::Working
+                    }
+                    None => {
+                        self.phase = ProductPhase::Done;
+                        self.pending.push_back(ProductYield::Failed(ReconstructionRunReason::MeshNotStored));
+                        ProductYield::Step(ReconstructionRunReason::MeshOutsideEnvelope, vec![vertices, triangles])
+                    }
                 }
-                let (content_id, count) = self.queue_content(mesh_leaves(&mesh), None, 0, 0);
-                self.mesh = Some(Box::new(RemodelingMesh { mesh: remodeling_mesh_content_handle(&content_id, count), source: MeshSource::Reconstructed, texture_asset_id: None, watertight: self.watertight.clone() }));
+            }
+            ProductPhase::Encode => {
+                let Some(encoding) = self.encoding.as_mut() else { return ProductYield::Failed(ReconstructionRunReason::MeshNotStored) };
+                for _ in 0..CONTENT_LEAVES_PER_TURN {
+                    match encoding.step() {
+                        Some(true) => continue,
+                        Some(false) => {
+                            let encoding = *self.encoding.take().expect("mesh encoding in progress");
+                            let (content_id, count) = self.queue_content(encoding.content, None, 0, 0);
+                            let texture_asset_id = (!encoding.texture_content.leaves.is_empty()).then(|| {
+                                let (texture_id, _) = self.queue_content(encoding.texture_content, Some(if encoding.texture_jpeg { "image/jpeg" } else { "image/png" }.into()), encoding.texture_size.0, encoding.texture_size.1);
+                                self.assets.push(ReconstructionAssetCommit { id: REMODELING_RECONSTRUCTION_TEXTURE_ASSET_ID.into(), content_id: Some(texture_id) });
+                                REMODELING_RECONSTRUCTION_TEXTURE_ASSET_ID.to_string()
+                            });
+                            self.mesh = Some(Box::new(RemodelingMesh { mesh: remodeling_mesh_content_handle(&content_id, count), source: MeshSource::Reconstructed, texture_asset_id, watertight: self.watertight.clone() }));
+                            self.phase = ProductPhase::Geo;
+                            break;
+                        }
+                        None => return ProductYield::Failed(ReconstructionRunReason::MeshNotStored),
+                    }
+                }
                 ProductYield::Working
             }
             ProductPhase::Geo => {
@@ -278,6 +471,30 @@ impl ProductPreparation {
                         ProductYield::Working
                     }
                 }
+            }
+            ProductPhase::Commit if engine.params.motion.is_some() && !self.motion_stored && (self.sparse.is_some() || self.mesh.is_some()) => {
+                self.motion_stored = true;
+                let content_id = motion_paths_text(engine.motion_tracks(), &self.stream_ids).map(|text| {
+                    let mut content = ContentLeaves::new(RemodelingContentKind::Image);
+                    for leaf in text.as_bytes().chunks(REMODELING_DURABLE_CHUNK_RAW_BYTES) {
+                        content.push(leaf.to_vec());
+                    }
+                    self.queue_content(content, Some(MOTION_PATHS_MIME.into()), 0, 0).0
+                });
+                self.assets.push(ReconstructionAssetCommit { id: MOTION_PATHS_ASSET_ID.into(), content_id });
+                ProductYield::Working
+            }
+            ProductPhase::Commit if !self.lenses_stored && (self.base_lenses || !engine.lens_estimates().is_empty()) && (self.sparse.is_some() || self.mesh.is_some()) => {
+                self.lenses_stored = true;
+                let content_id = lens_estimates_text(engine.lens_estimates(), &self.stream_ids).map(|text| {
+                    let mut content = ContentLeaves::new(RemodelingContentKind::Image);
+                    for leaf in text.as_bytes().chunks(REMODELING_DURABLE_CHUNK_RAW_BYTES) {
+                        content.push(leaf.to_vec());
+                    }
+                    self.queue_content(content, Some(LENS_ESTIMATES_MIME.into()), 0, 0).0
+                });
+                self.assets.push(ReconstructionAssetCommit { id: LENS_ESTIMATES_ASSET_ID.into(), content_id });
+                ProductYield::Working
             }
             ProductPhase::Commit => {
                 self.phase = ProductPhase::Done;
@@ -407,3 +624,7 @@ pub(super) fn settled(effect: &mut semio_framework_value::RetainedAllocationEffe
     semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: result.map_err(Into::into), work: effect.performed_work() })
 }
 //#endregion 📤️Outbox
+
+#[cfg(test)]
+#[path = "🧪️tests/📦️mesh-publication/🦀️.rs"]
+mod mesh_publication_tests;

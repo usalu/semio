@@ -30,7 +30,7 @@ export async function uploadSvgAndWaitForTree(page, chooser, file, count, record
    const measures = performance.getEntriesByType("measure").filter(entry => entry.startTime >= since);
    const root = document.querySelector('[role="treeitem"][id="panel:framework.panel.artifact/drawing-play-layers␟svg"]');
    const window = document.querySelector('[data-tree-window-key="svg"][data-tree-window-total]');
-   const commands = measures.filter(entry => entry.name === "semio.hop.encode" && entry.detail?.actionId === "importSvg");
+   const commands = measures.filter(entry => entry.name === "semio.hop.encode" && entry.detail?.actionId === "importDocument");
    const guest = measures.filter(entry => entry.name === "semio.hop.worker.guest" && entry.detail?.actorId?.startsWith("draw#"));
    return {
     expanded: root?.getAttribute("aria-expanded") ?? null,

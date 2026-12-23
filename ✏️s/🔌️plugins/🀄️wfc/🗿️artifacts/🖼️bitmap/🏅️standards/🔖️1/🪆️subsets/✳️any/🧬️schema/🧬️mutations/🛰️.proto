@@ -16,9 +16,9 @@ message UnpinPixel { uint32 x = 1; uint32 y = 2; }
 message BitmapStrokePoint { uint32 x = 1; uint32 y = 2; }
 message PaintInputStroke { repeated BitmapStrokePoint points = 1; uint32 color = 2; }
 message PinSolution { repeated semio.s.wfc.bitmap.snapshot.BitmapPinnedPixel pins = 1; }
-message RestorePins { repeated semio.s.wfc.bitmap.snapshot.BitmapPinnedPixel pins = 1; }
+message RestorePins { uint32 x = 1; uint32 y = 2; uint32 width = 3; uint32 height = 4; string pins = 5; }
 message ChangeSolver { semio.s.wfc.bitmap.snapshot.BitmapSolver solver = 1; }
-message RestrictPixels { repeated semio.s.wfc.bitmap.snapshot.BitmapPixel cells = 1; repeated semio.s.wfc.bitmap.snapshot.BitmapRestrictedPixel allowed = 2; }
+message RestrictPixels { uint32 x = 1; uint32 y = 2; uint32 width = 3; uint32 height = 4; repeated string sets = 5; string cells = 6; }
 
 message BitmapMutation {
   oneof kind {

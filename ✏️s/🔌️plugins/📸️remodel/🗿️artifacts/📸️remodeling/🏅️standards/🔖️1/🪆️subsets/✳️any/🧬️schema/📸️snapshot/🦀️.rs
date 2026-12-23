@@ -97,14 +97,14 @@ pub const REMODELING_DIALECT: semio_framework_artifact_reference::Dialect = semi
 mod asset_handles_and_durable_content;
 pub use asset_handles_and_durable_content::{
     committed_remodeling_asset_handle, durable_remodeling_asset, image_asset_child_handle, remodeling_asset, remodeling_asset_chunk_source, remodeling_asset_dimensions, remodeling_content_is_complete, remodeling_durable_chunk,
-    store_remodeling_asset, RemodelingAssetChild, RemodelingAssetChunkSource, RemodelingContentDigest, RemodelingContentKind, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingAssetStore, REMODELING_DURABLE_CHUNK_RAW_BYTES,
+    sparse_cloud_colours, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME, store_remodeling_asset, RemodelingAssetChild, RemodelingAssetChunkSource, RemodelingContentDigest, RemodelingContentKind, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingAssetStore, REMODELING_DURABLE_CHUNK_RAW_BYTES,
 };
 
 #[path = "🕸️mesh-handles/🦀️.rs"]
 mod mesh_handles;
 pub use mesh_handles::{
     apply_mesh_chunk, bounded_remodeling_mesh_chunk, bounded_remodeling_mesh_chunk_count, empty_remodeling_mesh_handle, mesh_is_within_resolution_envelope, placeholder_remodeling_mesh_handle, remodeling_mesh_content_handle,
-    remodeling_mesh_content_handle_parts, resolve_bounded_remodeling_mesh,
+    mesh_leaf_full_units, mesh_leaf_scalar, mesh_leaf_units, remodeling_mesh_content_handle_parts, remodeling_texture_layout, resolve_bounded_remodeling_mesh, resolve_remodeling_result_mesh, MeshPacking, MESH_LEAF_PACKED,
 };
 #[cfg(any(test, feature = "testkit"))]
 pub use mesh_handles::{mint_and_stash_mesh, remodeling_mesh_workspace};
@@ -125,7 +125,7 @@ pub use reconstruction_params::{
 
 #[path = "📊️reconstruction-results/🦀️.rs"]
 mod reconstruction_results;
-pub use reconstruction_results::{CameraTrajectory, DenseCloud, GeoProducts, MotionTrackSummary, QcReportSnapshot, ReconstructionResults, RemodelingMesh, SparseCloud, TrackClass, WatertightReportSnapshot};
+pub use reconstruction_results::{CameraTrajectory, DenseCloud, GeoProducts, MotionTrackSummary, QcReportSnapshot, ReconstructionResults, RemodelingMesh, SparseCloud, TrackClass, WatertightReportSnapshot, QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING, QC_WARNING_MESH_NOT_WATERTIGHT};
 
 //#endregion 🧩️Composition
 

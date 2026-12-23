@@ -54,10 +54,12 @@ type Wfc2dRestrictSlot {
   tileIds: [String!]!
 }
 
-"""🧲️ `SetSlotPins` payload: one packed 16-bit word per slot."""
+"""🧲️ `SetSlotPins` payload: the changed slots and one packed 16-bit word for each."""
 type Wfc2dSetSlotPins {
-  layout: String!
+  slots: [ID!]!
+  tiles: [ID!]!
   pins: String!
+  layout: String!
 }
 
 """📦️ Everything a document holds besides its schema."""
@@ -77,9 +79,11 @@ type Wfc2dReplaceContent {
 
 """🧱️ `SetSlotRestrictions` payload."""
 type Wfc2dSetSlotRestrictions {
-  layout: String!
+  slots: [ID!]!
+  tiles: [ID!]!
   tileSets: String!
-  slots: String!
+  restrictions: String!
+  layout: String!
 }
 
 """🧬️ `CreateTile` payload."""

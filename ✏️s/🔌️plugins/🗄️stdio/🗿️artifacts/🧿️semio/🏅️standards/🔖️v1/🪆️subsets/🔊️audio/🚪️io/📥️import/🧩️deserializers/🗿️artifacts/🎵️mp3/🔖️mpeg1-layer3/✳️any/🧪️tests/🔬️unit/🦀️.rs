@@ -51,3 +51,19 @@ async fn no_frames_honestly_yields_zero_sample_rate_and_zero_channels() {
     assert_eq!(audio.sample_rate, 0);
     assert!(audio.channels.is_empty());
 }
+
+/// 🔮️ An ID3v2.4 title written by the `id3` crate imports as a tag beside the frame's rate.
+#[semio_framework_async_macros::async_test]
+async fn mp3_tagged_by_the_third_party_id3_crate_imports() {
+    use id3::TagLike;
+    let mut tag = id3::Tag::new();
+    tag.set_title("oracle");
+    let mut bytes = Vec::new();
+    tag.write_to(&mut bytes, id3::Version::Id3v24).expect("write");
+    bytes.extend([0xFF, 0xFB, 0x90, 0x00]);
+    bytes.extend([0u8; 413]);
+    let mp3 = semio_s_artifact_stdio_mp3::standards::mpeg1_layer3::subsets::any::io::decode_mp3(&bytes).expect("decode");
+    let audio = ::semio_framework_async::poll::resolve_ready(SemioAudioFromMp3::deserialize(&mp3)).expect("deserialize");
+    assert_eq!((audio.sample_rate, audio.channels.len()), (44_100, 2));
+    assert!(audio.tags.iter().any(|t| t.key == "TIT2" && t.value == "oracle"), "{:?}", audio.tags);
+}

@@ -1,0 +1,11 @@
+{"cases":[
+ {"operator":"brep.xform.translate","key":"Translate","stepped":false,"inputs":{"geometry":{"shape":"turned"},"offset":[1,0,0]}},
+ {"operator":"brep.xform.rotate","key":"Rotate","stepped":false,"inputs":{"geometry":{"shape":"turned"},"angle":0.7,"axis":[1,0,0]}},
+ {"operator":"brep.xform.rotateAbout","key":"RotateAbout","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[1,1,0],"axis":[0,0,1],"angle":0.3}},
+ {"operator":"brep.xform.scale","key":"Scale","stepped":false,"inputs":{"geometry":{"shape":"turned"},"factor":[2,1,1],"center":[0,0,0]}},
+ {"operator":"brep.xform.mirror","key":"Mirror","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[0,0,0],"normal":[1,0,0]}},
+ {"operator":"brep.xform.copy","key":"Copy","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+ {"operator":"brep.xform.linearPattern","key":"LinearPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"direction":[1,0,0],"spacing":8,"count":3}},
+ {"operator":"brep.xform.circularPattern","key":"CircularPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"axis":[0,0,1],"count":3}},
+ {"operator":"brep.xform.gridPattern","key":"GridPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":2,"countY":2}}
+]}

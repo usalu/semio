@@ -28,6 +28,7 @@ struct KdHeapEntry {
 }
 
 impl PartialEq for KdHeapEntry {
+    #[inline]
     fn eq(&self, other: &Self) -> bool {
         self.cmp(other) == Ordering::Equal
     }
@@ -36,12 +37,14 @@ impl PartialEq for KdHeapEntry {
 impl Eq for KdHeapEntry {}
 
 impl PartialOrd for KdHeapEntry {
+    #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
 impl Ord for KdHeapEntry {
+    #[inline]
     fn cmp(&self, other: &Self) -> Ordering {
         self.dist.total_cmp(&other.dist).then(self.id.cmp(&other.id))
     }
@@ -213,17 +216,20 @@ pub struct VoxelGrid3 {
 
 impl VoxelGrid3 {
     /// 🧊️ Creates an empty grid with the given positive cell edge length.
+    #[inline]
     pub fn new(cell: f64) -> Self {
         assert!(cell > 0.0, "voxel cell size must be positive");
         Self { cell, map: HashMap::new() }
     }
 
     /// 🧭️ Integer cell containing `p`, via floor division that stays correct for negative coordinates.
+    #[inline]
     pub fn cell_of(&self, p: [f64; 3]) -> (i32, i32, i32) {
         ((p[0] / self.cell).floor() as i32, (p[1] / self.cell).floor() as i32, (p[2] / self.cell).floor() as i32)
     }
 
     /// ➕️ Buckets `id` into the cell containing `p`.
+    #[inline]
     pub fn insert(&mut self, p: [f64; 3], id: u32) {
         let key = self.cell_of(p);
         self.map.entry(key).or_default().push(id);
@@ -256,17 +262,20 @@ pub struct Grid2 {
 
 impl Grid2 {
     /// 🖼️ Creates an empty grid with the given positive cell edge length.
+    #[inline]
     pub fn new(cell: f64) -> Self {
         assert!(cell > 0.0, "grid cell size must be positive");
         Self { cell, map: HashMap::new() }
     }
 
     /// 🧭️ Integer cell containing `p`, via floor division that stays correct for negative coordinates.
+    #[inline]
     pub fn cell_of(&self, p: [f64; 2]) -> (i32, i32) {
         ((p[0] / self.cell).floor() as i32, (p[1] / self.cell).floor() as i32)
     }
 
     /// ➕️ Buckets `id` into the cell containing `p`.
+    #[inline]
     pub fn insert(&mut self, p: [f64; 2], id: u32) {
         let key = self.cell_of(p);
         self.map.entry(key).or_default().push(id);
@@ -314,11 +323,13 @@ fn morton3_compact(v: u64) -> u32 {
 }
 
 /// 🧬️ Interleaves the low 21 bits of `x`, `y`, `z` into a 63-bit Morton code (`x` in bit 0, `y` in bit 1, `z` in bit 2 of each triple). <https://en.wikipedia.org/wiki/Z-order_curve>
+#[inline]
 pub fn morton3_encode(x: u32, y: u32, z: u32) -> u64 {
     morton3_spread(x) | (morton3_spread(y) << 1) | (morton3_spread(z) << 2)
 }
 
 /// 🧬️ Recovers the 21-bit `(x, y, z)` coordinates interleaved by [`morton3_encode`].
+#[inline]
 pub fn morton3_decode(code: u64) -> (u32, u32, u32) {
     (morton3_compact(code), morton3_compact(code >> 1), morton3_compact(code >> 2))
 }

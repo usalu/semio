@@ -19,6 +19,13 @@ export function isUnsavedV1(state: SavedStateV1): boolean {
   return state.kind === "unsaved";
 }
 
+const NOT_SHARED_V1: Readonly<Record<"en" | "de", string>> = { en: "This image is too large to be shared, it is only saved here.", de: "Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert." };
+
+/** 🏠️ What the document says for as long as it holds edits no one else receives; `null` while it holds none. */
+export function notSharedTextV1(status: ArtifactSyncStatus | null, locale: string): string | null {
+  return (status?.localOnly ?? 0) > 0 ? localizedLabelTextV1(NOT_SHARED_V1, locale) : null;
+}
+
 export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored"] as const;
 export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
 

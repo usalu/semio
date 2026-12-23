@@ -23,6 +23,8 @@ message LayoutWindowConfig {
   bool show_guides = 3;
   bool show_margins = 4;
   bool show_inherited_frames = 5;
+  bool show_rulers = 7;
+  bool snapping = 8;
 }
 
 message LayoutWindowConfigPatch {
@@ -32,4 +34,6 @@ message LayoutWindowConfigPatch {
   optional bool show_guides = 3;
   optional bool show_margins = 4;
   optional bool show_inherited_frames = 5;
+  optional bool show_rulers = 7;
+  optional bool snapping = 8;
 }

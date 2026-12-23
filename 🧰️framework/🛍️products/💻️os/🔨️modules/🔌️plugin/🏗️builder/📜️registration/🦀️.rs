@@ -61,6 +61,7 @@ fn component_declarations(starts:Vec<(String,usize)>,app_ids:&[String])->Result<
 fn merge_quota_schema(base: QuotaSchema, incoming: QuotaSchema) -> QuotaSchema {
     QuotaSchema {
         memory_bytes: incoming.memory_bytes.or(base.memory_bytes),
+        minimum_memory_bytes: incoming.minimum_memory_bytes.or(base.minimum_memory_bytes),
         fuel_per_turn: incoming.fuel_per_turn.or(base.fuel_per_turn),
         turn_deadline_ms: incoming.turn_deadline_ms.or(base.turn_deadline_ms),
         tables: incoming.tables.or(base.tables),

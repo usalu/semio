@@ -722,3 +722,131 @@ fn world_component_marquee_publish_preserves_shared_merge_and_exact_targets() {
     assert_eq!(job.results.page_len, 0);
     assert_eq!(job.gesture.len, 0);
 }
+
+#[test]
+fn escape_belongs_to_a_stated_gesture_of_a_window_that_declares_it() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let mut state = World3dState::new("surface".into(), "controller".into());
+    for (gesture, declared, expected) in [(false, false, false), (true, false, false), (false, true, false), (true, true, true)] {
+        state.selection.engagement_gesture = gesture;
+        state.session.declared_action_ids = if declared { vec!["canvasEscape".into()] } else { Vec::new() };
+        assert_eq!(semio_os_infinite_world_components::world3d_escape_cancels_gesture(&state.session, &state.selection), expected, "gesture {gesture} declared {declared}");
+    }
+}
+
+#[test]
+fn shading_words_and_gumball_snaps_follow_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🌗️shading-and-snaps.json")).expect("view fixture");
+    for row in fixture["shading"].as_array().expect("shading rows") {
+        let shading = semio_os_infinite_world_components::WorldShading::from_wire(row["word"].as_str());
+        assert!((f64::from(shading.opacity()) - row["opacity"].as_f64().expect("opacity")).abs() < 1e-6, "{row}");
+    }
+    let colors = &fixture["faceOrientation"];
+    for (word, key) in [("front", "frontLinear"), ("back", "backLinear")] {
+        let hex = colors[word].as_str().expect("colour");
+        for (channel, linear) in colors[key].as_array().expect("linear").iter().enumerate() {
+            let srgb = f64::from(u8::from_str_radix(&hex[1 + channel * 2..3 + channel * 2], 16).expect("hex")) / 255.0;
+            assert!((((srgb + 0.055) / 1.055).powf(2.4) - linear.as_f64().expect("channel")).abs() < 1e-3, "{word} {channel}");
+        }
+    }
+    for row in fixture["snaps"].as_array().expect("snap rows") {
+        let config: semio_os_infinite_world_components::World3dSceneGumballConfigRecord = serde_json::from_value(row["config"].clone()).expect("gumball config");
+        let expected: Vec<Option<f64>> = row["expected"].as_array().expect("expected").iter().map(serde_json::Value::as_f64).collect();
+        let actual = config.drag_snaps(row["shift"].as_bool().expect("shift"));
+        assert!(actual.iter().zip(&expected).all(|(a, b)| match (a, b) { (Some(a), Some(b)) => (a - b).abs() < 1e-9, (None, None) => true, _ => false }), "{actual:?} != {expected:?}");
+    }
+}
+
+#[test]
+fn navigation_keys_become_the_shared_camera_intents() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🧭️keyboard-camera.json")).expect("keyboard fixture");
+    let number = |value: &serde_json::Value| value.as_f64().unwrap_or_default() as f32;
+    for row in fixture["drag"].as_array().expect("drag rows") {
+        let intent = semio_os_infinite_world_interaction::world3d_keyboard_navigation(row["key"].as_str().expect("key"), row["shift"].as_bool().expect("shift"), 1.0, 2.0).expect("navigation key");
+        assert_eq!((i64::from(intent.button), intent.alt), (row["button"].as_i64().expect("button"), row["alt"].as_bool().expect("alt")), "{row}");
+        assert!((intent.dx - number(&row["dx"])).abs() < 1e-3 && (intent.dy - number(&row["dy"])).abs() < 1e-3 && (intent.delta - number(&row["wheel"])).abs() < 1e-3, "{row}");
+    }
+    for key in fixture["ignored"].as_array().expect("ignored") {
+        assert!(semio_os_infinite_world_interaction::world3d_keyboard_navigation(key.as_str().expect("key"), false, 0.0, 0.0).is_none());
+    }
+}
+
+#[test]
+fn gumball_lock_follows_the_shared_fixture() {
+    use semio_os_infinite_world_components::{WorldGumballDragMotion, WorldGumballLock};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🔐️gumball-lock.json")).expect("lock fixture");
+    let typed = |keys: &serde_json::Value| {
+        let mut lock = WorldGumballLock::default();
+        for key in keys.as_array().expect("keys") {
+            lock.key(key[0].as_str().expect("key"), key[1].as_bool().expect("shift"));
+        }
+        lock
+    };
+    let triple = |value: &serde_json::Value| ui_scene::math::Vec3::new(value[0].as_f64().unwrap_or_default() as f32, value[1].as_f64().unwrap_or_default() as f32, value[2].as_f64().unwrap_or_default() as f32);
+    let motion = |value: &serde_json::Value| match value["kind"].as_str().expect("kind") {
+        "translate" => WorldGumballDragMotion::Translate(triple(&value["vector"])),
+        "rotate" => WorldGumballDragMotion::Rotate { axis: triple(&value["axis"]), angle: value["angle"].as_f64().expect("angle") as f32 },
+        _ => WorldGumballDragMotion::Scale(triple(&value["factors"])),
+    };
+    let close = |a: ui_scene::math::Vec3, b: ui_scene::math::Vec3| (a.x - b.x).abs() < 1e-5 && (a.y - b.y).abs() < 1e-5 && (a.z - b.z).abs() < 1e-5;
+    for row in fixture["keys"].as_array().expect("key rows") {
+        let lock = typed(&row["keys"]);
+        assert_eq!((lock.axis.map(u64::from), lock.plane, lock.typed()), (row["axis"].as_u64(), row["plane"].as_bool().expect("plane"), row["typed"].as_str().expect("typed")), "{row}");
+    }
+    for key in fixture["unhandled"].as_array().expect("unhandled") {
+        assert!(!WorldGumballLock::default().key(key.as_str().expect("key"), false), "{key}");
+    }
+    for row in fixture["motions"].as_array().expect("motion rows") {
+        let frame: [f32; 4] = std::array::from_fn(|at| row["frame"][at].as_f64().expect("frame") as f32);
+        let actual = typed(&row["keys"]).constrain(motion(&row["motion"]), frame);
+        let matches = match (actual, motion(&row["expected"])) {
+            (WorldGumballDragMotion::Translate(a), WorldGumballDragMotion::Translate(b)) | (WorldGumballDragMotion::Scale(a), WorldGumballDragMotion::Scale(b)) => close(a, b),
+            (WorldGumballDragMotion::Rotate { axis, angle }, WorldGumballDragMotion::Rotate { axis: expected, angle: turn }) => close(axis, expected) && (angle - turn).abs() < 1e-5,
+            _ => false,
+        };
+        assert!(matches, "{row}: {actual:?}");
+    }
+    for row in fixture["readouts"].as_array().expect("readout rows") {
+        let lock = typed(&row["keys"]);
+        for (german, language) in [(false, "en"), (true, "de")] {
+            assert_eq!(lock.readout(motion(&row["motion"]), [0.0, 0.0, 0.0, 1.0], german), row[language].as_str().expect("readout"), "{row}");
+        }
+    }
+}
+
+#[test]
+fn visible_only_selection_follows_the_shared_occlusion_fixture() {
+    use semio_os_infinite_world_components::{WorldOcclusion, WorldOcclusionView};
+    use ui_scene::math::Vec3;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🫥️occlusion.json")).expect("occlusion fixture");
+    let triple = |value: &serde_json::Value| Vec3::new(value[0].as_f64().unwrap_or_default() as f32, value[1].as_f64().unwrap_or_default() as f32, value[2].as_f64().unwrap_or_default() as f32);
+    let positions: Vec<Vec3> = fixture["positions"].as_array().expect("positions").chunks(3).map(|point| triple(&serde_json::Value::Array(point.to_vec()))).collect();
+    let faces = fixture["faces"].as_array().expect("faces");
+    let corners = |face: &serde_json::Value| -> Vec<Vec3> { face["corners"].as_array().expect("corners").iter().map(|index| positions[index.as_u64().expect("index") as usize]).collect() };
+    let triangles: Vec<[Vec3; 3]> = faces.iter().flat_map(|face| { let quad = corners(face); [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]] }).collect();
+    for row in fixture["views"].as_array().expect("views") {
+        let view = row.get("eye").map_or_else(|| WorldOcclusionView::Direction(triple(&row["direction"])), |eye| WorldOcclusionView::Eye(triple(eye)));
+        let occlusion = WorldOcclusion::new(triangles.clone(), |_| Some([0.0, 0.0]), [100.0, 100.0], view);
+        let seen: Vec<&str> = faces.iter().filter(|face| occlusion.visible(corners(face).into_iter().fold(Vec3::ZERO, Vec3::add).scale(0.25), [0.0, 0.0])).map(|face| face["name"].as_str().expect("name")).collect();
+        let mut expected: Vec<&str> = row["visibleFaces"].as_array().expect("faces").iter().map(|name| name.as_str().expect("name")).collect();
+        expected.sort_unstable();
+        let mut seen = seen;
+        seen.sort_unstable();
+        assert_eq!(seen, expected, "{row}");
+        let vertices: Vec<u64> = (0..positions.len()).filter(|index| occlusion.visible(positions[*index], [0.0, 0.0])).map(|index| index as u64).collect();
+        assert_eq!(vertices, row["visibleVertices"].as_array().expect("vertices").iter().filter_map(serde_json::Value::as_u64).collect::<Vec<_>>(), "{row}");
+    }
+}
+
+#[test]
+fn a_second_press_on_the_picked_edge_states_the_scene_double_click_action_and_does_not_pick() {
+    use semio_os_infinite_world_components::{world3d_click_step, WorldClickStep, WorldSelectionState};
+    let mut selection = WorldSelectionState::new();
+    selection.double_click_action = Some("selectLoop".into());
+    selection.hovered_component_mode = Some("edge".into());
+    assert_eq!(world3d_click_step(&mut selection, true, 0.0, 5.0, 5.0), WorldClickStep::Pass);
+    assert_eq!(world3d_click_step(&mut selection, false, 10.0, 5.0, 5.0), WorldClickStep::Pass);
+    assert_eq!(world3d_click_step(&mut selection, true, 200.0, 6.0, 5.0), WorldClickStep::DoubleClick("selectLoop".into()));
+    assert_eq!(world3d_click_step(&mut selection, false, 210.0, 6.0, 5.0), WorldClickStep::Swallow);
+    assert_eq!(world3d_click_step(&mut selection, true, 300.0, 6.0, 5.0), WorldClickStep::Pass, "a third press starts over");
+}

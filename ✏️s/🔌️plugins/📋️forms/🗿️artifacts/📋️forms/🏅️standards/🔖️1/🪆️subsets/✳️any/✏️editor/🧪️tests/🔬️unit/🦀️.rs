@@ -3,6 +3,7 @@ use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_st
 use crate::{forms_config::FormsConfig, forms_config::FormsConfigMutation};
 use crate::{editor::forms::modes::blueprint, editor::forms::modes::fill, editor::forms::modes::responses};
 use crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response};
+use crate::{editor::forms::commands::export_table, editor::forms::commands::import_table_file, editor::forms::commands::import_table_request};
 use crate::editor::forms::modes::blueprint::windows::builder;
 use crate::editor::forms::terminology::forms_play_labels;
 use crate::{editor::forms::support, editor::forms::support::FORMS_INTERACTION_FIELDS, editor::forms::support::FORMS_INTERACTION_GRANULARITY_SECTION};
@@ -27,6 +28,7 @@ use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_st
 use crate::{forms_config::FormsConfig, forms_config::FormsConfigMutation};
 use crate::{editor::forms::modes::blueprint, editor::forms::modes::fill, editor::forms::modes::responses};
 use crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response};
+use crate::{editor::forms::commands::export_table, editor::forms::commands::import_table_file, editor::forms::commands::import_table_request};
 use crate::editor::forms::modes::blueprint::windows::builder;
 use crate::editor::forms::terminology::forms_play_labels;
 use crate::{editor::forms::support, editor::forms::support::FORMS_INTERACTION_FIELDS, editor::forms::support::FORMS_INTERACTION_GRANULARITY_SECTION};
@@ -290,7 +292,7 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(FormsCommand::TOOL_JOB_IDS, FORMS_RETAINED_TOOL_IDS);
     assert_eq!(<FormsPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), FORMS_RETAINED_TOOL_IDS.len());
-    assert_eq!(FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS.len(), FORMS_RETAINED_TOOL_IDS.len());
+    assert_eq!(FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS.len() + FormsTableImportJobFactory::PUBLICATION_CONTRACTS.len(), FORMS_RETAINED_TOOL_IDS.len());
     assert_eq!(forms_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(forms_bounded_contract().cancellation, ToolCancellationPolicy::PerOperation);
 
@@ -301,7 +303,11 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(patch.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["setTryValue", "patchQuestions"]);
     assert_eq!(patch.execution_contract().max_raw_wire_bytes, 131_072);
     assert_eq!(factory.execution_contract().max_raw_wire_bytes, 16_384);
-    let contracts = FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().chain(FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS);
+    let import = FormsTableImportJobFactory::new("s.forms.forms@1/*#editor");
+    assert_eq!(import.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["importTableFile"]);
+    assert_eq!(import.execution_contract().max_raw_wire_bytes, FORMS_TABLE_IMPORT_RAW_BYTES);
+    assert!(<FormsPlayApp as ArtifactEditor>::import_maximum_bytes("importTableFile") >= import_table_request::FORMS_TABLE_FILE_BYTES);
+    let contracts = FormsBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().chain(FormsPagedValueCommandJobFactory::PUBLICATION_CONTRACTS).chain(FormsTableImportJobFactory::PUBLICATION_CONTRACTS);
     for contract in contracts {
         let tool_id = contract.tool_id;
         assert!(FORMS_RETAINED_TOOL_IDS.contains(&tool_id));
@@ -372,6 +378,9 @@ pub(crate) fn every_command() -> Vec<FormsCommand> {
         FormsCommand::SetTryValueStep(set_try_value_step::SetTryValueStep { app_id: "1".into(), document_id: "document".into(), operation_id: "1".into(), generation: 1, cursor: 64, target_index: 128, base_revision: "0".repeat(64), ..Default::default() }),
         FormsCommand::ExportResponses(export_responses::ExportResponses { format: "json".into() }),
         FormsCommand::DiscardResponse(discard_response::DiscardResponse { id: "response-1".into() }),
+        FormsCommand::ExportTable(export_table::ExportTable { format: "csv".into(), table: Some("responses".into()) }),
+        FormsCommand::ImportTableRequest(import_table_request::ImportTableRequest {}),
+        FormsCommand::ImportTableFile(import_table_file::ImportTableFile { name: "form.csv".into(), payload: "stepId,id,kind\r\n".into() }),
     ]
 }
 //#endregion 🔖️CommandSurface

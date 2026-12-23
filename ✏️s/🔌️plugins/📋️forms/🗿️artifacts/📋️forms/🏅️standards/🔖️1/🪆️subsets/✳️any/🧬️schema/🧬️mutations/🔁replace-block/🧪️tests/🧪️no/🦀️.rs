@@ -45,7 +45,7 @@ fn before() -> FormsSnapshot {
     let FormMutation::ReplaceBlock(payload) = mutation() else {
         panic!("no-ops-when-the-replacement-block-is-identical's committed mutation must be a replace-block");
     };
-    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.step_id.clone(), title: "Basics".into(), description: None, blocks: vec![payload.block.clone()] }]);
+    replace_forms_steps(&mut snapshot, vec![FormStep { id: payload.step_id.clone(), title: "Basics".into(), description: None, blocks: vec![payload.block.clone()], condition: None }]);
     snapshot
 }
 

@@ -1,0 +1,11 @@
+{
+  "document": {
+    "schema": "playground.playground/fixture ünïcode"
+  },
+  "dsl": "semio playground.playground.dsl v1\nschema=\"playground.playground/fixture ünïcode\"\n",
+  "member": "snapshot.playground.semio",
+  "unknown": {
+    "name": "comment",
+    "value": "not part of a playground document"
+  }
+}

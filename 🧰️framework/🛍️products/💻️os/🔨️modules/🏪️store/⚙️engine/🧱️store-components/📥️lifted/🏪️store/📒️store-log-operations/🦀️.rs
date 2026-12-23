@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// 🔓️ Where an edit authored on a checked-out checkpoint goes: the line it is tagged to, and the name and checkpoint of
+/// that line when the edit starts it.
+pub struct CheckoutRelease {
+    pub line: Option<String>,
+    pub branch: Option<(String, String)>,
+}
+
 /// 🧭️ Searches one Store’s committed-visible transition history for the same retained mutation ID.
 /// A candidate key is not an acknowledgement; canonical payload equivalence must still be checked.
 pub struct RetainedTransitionKeySearch<'a>{incoming:&'a semio_os_spr::MutationEnvelope,issuance:u64,authority:usize,revision:u64,cursor:semio_os_vcs::ArtifactHistoryReverseCursor,candidate:Option<ArtifactHistoryKey>,finished:bool}
@@ -197,6 +204,46 @@ where
     /// 🔖️ `alternative_id` as a `Checkout` names it: `None` for the trunk (the log never names it), the id otherwise.
     pub fn branched_alternative(&self, alternative_id: String) -> Option<String> {
         (alternative_id != self.trunk_alternative_id()).then_some(alternative_id)
+    }
+
+    /// 🔓️ How an edit authored now leaves the checkpoint this replica checked out, or `None` while it looks at a line's tip.
+    /// With nothing after that checkpoint on its line the same line continues; otherwise the edit starts a new line from
+    /// the checkpoint and the old line stays as it is.
+    pub fn checkout_release(&self) -> Result<Option<CheckoutRelease>, VcsError> {
+        let Some(checkpoint_id) = self.envelope.viewer_checkpoint_id.clone() else {
+            return Ok(None);
+        };
+        let tip = self.prospective_fold_at(&[], &semio_os_spr::ViewerHead { line_id: self.active_line_id(), checkpoint_id: None })?;
+        if tip.applied == *self.applied_edit_ids {
+            return Ok(Some(CheckoutRelease { line: self.envelope.active_alternative_id.clone(), branch: None }));
+        }
+        let mut allow = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+        let mut control = semio_framework_value::NativeEncodeControl::new(1 << 16, &mut allow);
+        let mut ordinal = self.envelope.vcs.alternatives.len();
+        loop {
+            ordinal += 1;
+            let name = format!("↳ {ordinal}");
+            let alternative_id = mint_alternative_id(&name, std::slice::from_ref(&checkpoint_id), &mut control)?;
+            if !self.envelope.vcs.alternatives.iter().any(|alternative| alternative.id == alternative_id) {
+                return Ok(Some(CheckoutRelease { line: Some(alternative_id), branch: Some((name, checkpoint_id)) }));
+            }
+        }
+    }
+
+    /// 🏷️ The line an edit authored now is tagged to.
+    pub fn authoring_line(&self) -> Result<Option<String>, VcsError> {
+        Ok(match self.checkout_release()? {
+            Some(release) => release.line,
+            None => self.envelope.active_alternative_id.clone(),
+        })
+    }
+
+    /// ✅️ Refuses to report `edit_id` as made while this replica's head does not show it.
+    pub fn ensure_edit_shown(&self, edit_id: &str) -> Result<(), VcsError> {
+        let shown = self.envelope.viewer_checkpoint_id.is_none()
+            && self.applied_edit_ids.iter().any(|applied| applied == edit_id)
+            && self.envelope.vcs.edits.iter().any(|edit| edit.id == edit_id && edit.line == self.envelope.active_alternative_id);
+        if shown { Ok(()) } else { Err(VcsError::EditNotApplied { edit_id: edit_id.to_string() }) }
     }
 
     /// 📖️ The edits a replay from {@link begin_report_replay} steps against.
@@ -458,14 +505,6 @@ where
     }
 
     //#endregion 🔖️HistoryLane
-    /// 📸️ The whole document as its persisted `pack` (genesis) + `spr` (event log) bytes —
-    /// for export and archive persistence; replicas never exchange it (they exchange events).
-    pub async fn snapshot_pack(&self) -> Result<ArtifactPackFiles, VcsError>
-    where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot,
-    {
-        print_document_pack(&self.envelope).await
-    }
-
     /// 📦️ Serializes the full document envelope (snapshot + VCS history) as JSON over the
     /// first-party `ToValue` bridge. `capture_read()` stays fallible (a group-visibility
     /// consistency check); the resulting `ArtifactEnvelopeRead` is then infallibly convertible —

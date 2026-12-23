@@ -157,7 +157,7 @@ fn deadline_interrupted_construction_resumes_the_original_candidate(){
  for reads in law["firstRead"].as_u64().unwrap()..=law["lastRead"].as_u64().unwrap(){
   CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));let(mut caller,mut decoder,mut admission)=prepared(9000+reads);let mut output=None::<Box<u8>>;let calls=std::cell::Cell::new(0);
   CLOCK_READS_LEFT.with(|left|left.set(reads as usize));
-  let first=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_resumable(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));
+  let first=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));
   CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));
   let mut settled=match first{
    Ok(value)=>value,
@@ -169,7 +169,7 @@ fn deadline_interrupted_construction_resumes_the_original_candidate(){
   };
   let retained_address = output.as_deref().map(std::ptr::from_ref);
   if !settled{interrupted+=1}
-  for _ in 0..32{if settled{break}let next=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_resumable(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));settled=match next{Ok(value)=>value,Err(error)=>{std::mem::forget((caller,decoder,admission,output));panic!("deadline cut {reads} did not resume: {error:?}")}};}
+  for _ in 0..32{if settled{break}let next=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));settled=match next{Ok(value)=>value,Err(error)=>{std::mem::forget((caller,decoder,admission,output));panic!("deadline cut {reads} did not resume: {error:?}")}};}
   assert!(settled,"deadline cut {reads} did not settle");assert_eq!(output.as_deref().copied(),Some(law["value"].as_u64().unwrap() as u8));assert_eq!(calls.get(),law["constructorCalls"].as_u64().unwrap() as usize);
   if let Some(address) = retained_address {
    assert_eq!(output.as_deref().map(std::ptr::from_ref), Some(address));
@@ -177,6 +177,28 @@ fn deadline_interrupted_construction_resumes_the_original_candidate(){
   retire(&mut caller,&mut output);close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
  }
  assert!(interrupted>0,"the sweep must interrupt a construction");
+}
+/// 🪫️ LAW: every deadline cut followed by turns too small to construct only waits, and the full turn after them settles the one candidate.
+#[test]
+fn deadline_cuts_under_narrow_grants_only_wait(){
+ let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../🏭️construction/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let law=&fixture["deadlineResume"];let narrow=&fixture["deadlineNarrow"];let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};
+ let number=|value:&serde_json::Value|value.as_u64().unwrap() as usize;
+ for(level,row)in narrow["grants"].as_array().unwrap().iter().enumerate(){
+  let small=RetainedCloneGrant{maximum_items:number(&row["items"]),maximum_copy_bytes:number(&row["copyBytes"]),maximum_capacity_bytes:number(&row["capacityBytes"]),..stock()};
+  for reads in law["firstRead"].as_u64().unwrap()..=law["lastRead"].as_u64().unwrap(){
+   CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));let(mut caller,mut decoder,mut admission)=prepared(40000+level as u64*1000+reads);let mut output=None::<Box<u8>>;let calls=std::cell::Cell::new(0);let mut settled=false;
+   for turn in 0..64{
+    if settled{break}
+    CLOCK_READS_LEFT.with(|left|left.set(if turn==0{reads as usize}else{usize::MAX}));
+    let grant=if turn>0&&turn<=number(&narrow["narrowTurns"]){small}else{stock()};
+    let next=caller.refreshed_turn_with_decoder(grant,&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));
+    settled=match next{Ok(value)=>value,Err(error)=>{std::mem::forget((caller,decoder,admission,output));panic!("grant level {level} cut {reads} turn {turn} failed: {error:?}")}};
+   }
+   CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));
+   assert!(settled,"grant level {level} cut {reads} did not settle");assert_eq!(output.as_deref().copied(),Some(number(&law["value"]) as u8));assert_eq!(calls.get(),number(&law["constructorCalls"]));
+   retire(&mut caller,&mut output);close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
+  }
+ }
 }
 /// 🧵️ A deadline-interrupted construction frame must retire after its actual caller cancels.
 #[test]
@@ -605,4 +627,17 @@ fn native_pending_producer_returns_and_recovers_under_original_job_source(){
  caller.cancel().cancel_now();
  caller.turn_with_decoder(stock(),&mut decoder,|cx|{assert_eq!(cx.is_cancelled(),law["cancelledRecovery"].as_bool().unwrap());Ok(())}).unwrap();
  let recovered=Cell::new(None);let result=caller.turn_with_decoder(stock(),&mut decoder,|cx|{assert_eq!(cx.original_source_turn_identity(),Some(dispatch));let before=cx.retained_progress();let progress=cx.with_original_retirement(|cx|cx.recover_native_receiving(demand,|native|{match native.receive_original_effect(demand,2,&mut frame,&mut producer,|_,effect,authority,action|{let turn=effect.work_source_turn().ok_or_else(||ValueError::invariant("recovered producer Source absent"))?;authority.drive(&mut turn.clone(),effect,action)}){Ok(NativeReceivingEffectPoll::Pending{work})=>semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work},Ok(NativeReceivingEffectPoll::Complete(turn))=>{let progress=turn.result.expect("pending producer recovery refused").progress();recovered.set(Some(progress));semio_framework_value::RetainedWorkOutcome{result:Ok(progress),work:turn.work}},Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}}}))?;assert_eq!(progress.copied_bytes,cx.retained_progress().copied_bytes-before.copied_bytes);Ok(progress)}).unwrap();assert_eq!(recovered.get().unwrap().copied_bytes,law["copiedBytes"].as_u64().unwrap() as usize);assert!(result.copied_bytes>=recovered.get().unwrap().copied_bytes);assert_eq!(receives.get(),law["receiveCalls"].as_u64().unwrap());assert_eq!(recovers.get(),law["recoverCalls"].as_u64().unwrap());assert!(!frame.has_pending_recovery());assert!(producer.into_producer().is_ok());finish(&mut caller,&mut decoder);caller.retire(stock());
+}
+
+/// 🗣️ LAW: a terminally refused construction says which owner, which quoted demand and which cause refused it.
+#[test]
+fn a_failed_construction_names_its_owner_demand_and_cause(){
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(7545),Generation(2),stock(),clock,u64::MAX,100000);let mut decoder=caller.admitted_decoder();let mut admission=OriginalConstructionAdmission::default();let mut output:Option<Box<u8>>=None;bind(&mut caller,&mut decoder,&mut admission);
+ let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};
+ let failure=(0..32).find_map(|_|caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|_,_|semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvalidValue,"refused construction")),work:1})).err()).expect("a refused constructor fails terminally");
+ let error=match &failure.primary{crate::OriginalTurnPrimary::Value(error)=>error.clone(),_=>panic!("typed value refusal expected")};
+ assert_eq!(error.kind,ValueRefusalKind::InvalidValue);for part in ["u8","capacity_bytes: 1","refused construction"]{assert!(error.message.contains(part),"{part} missing from {}",error.message);}
+ let mut moved=None;for _ in 0..8{caller.turn(stock(),|cx|{admission.take_failure_into_step(&mut moved,cx)?;Ok(())}).unwrap();if moved.is_some(){break}}
+ let later=admission.failure_refusal("u8");assert!(later.message.contains("already moved")&&later.message.contains("refused construction"),"{}",later.message);retire(&mut caller,&mut moved);
+ close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
 }

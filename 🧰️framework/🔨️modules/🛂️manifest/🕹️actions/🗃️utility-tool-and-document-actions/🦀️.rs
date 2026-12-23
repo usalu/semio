@@ -51,7 +51,7 @@ pub const FOCUS_ROW_CONTROL_ARG_ROW: &str = "rowId";
 pub const FOCUS_ROW_CONTROL_KEY: &str = "F2";
 
 /// ✏️ The input kinds a row cell edits by typing; a colour or file input opens a picker instead and a toggle, button or select is not typed into, so none of them takes the focus of [`FOCUS_ROW_CONTROL_ACTION_ID`].
-pub const FOCUS_ROW_CONTROL_EDITABLE_KINDS: [&str; 4] = ["text", "longText", "number", "date"];
+pub const FOCUS_ROW_CONTROL_EDITABLE_KINDS: [&str; 9] = ["text", "longText", "number", "date", "email", "url", "tel", "time", "dateTime"];
 
 /// ✏️ One control inside a row, reduced to what [`plan_row_control_focus`] reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

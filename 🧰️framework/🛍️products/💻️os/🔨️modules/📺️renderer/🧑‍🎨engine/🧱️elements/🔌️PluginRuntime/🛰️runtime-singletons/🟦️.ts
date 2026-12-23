@@ -1,4 +1,6 @@
 import { createOpeningLossRegistry } from "./opening-loss.ts";
+import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
+import { createActorTrapRegistryV1 } from "./actor-trap.ts";
 /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -146,6 +148,12 @@ export function poolConcurrency(): number {
 const openingLossRegistry = createOpeningLossRegistry();
 export const registerOpeningLoss = openingLossRegistry.register;
 
+export const pluginActorTraps = createActorTrapRegistryV1({
+  pluginOfActor: (actorId) => instanceRecoveryByActor.get(actorId)?.pluginId,
+  client: () => getShardClient(),
+  shardLost: (shardIndex, actorIds) => handlePluginShardLost(shardIndex, actorIds),
+});
+
 export function handlePluginShardLost(shardIndex: number, actorIds: readonly string[]): void {
   openingLossRegistry.lost(actorIds);
   const lost = releaseInstancesForLostActors(actorIds);
@@ -243,7 +251,7 @@ export function buildShardClientOptions(createWorker: () => ShardWorkerLike = ()
     shardCount: poolConcurrency(),
     createWorker,
     heartbeatTimeoutMs: 120_000,
-    onActorTrap: (actorId, message) => undefined,
+    onActorTrap: (actorId, message) => pluginActorTraps.trapped(actorId, message),
     onShardLost: handlePluginShardLost,
     onLiveness: () => void notePluginLoadProgressForInFlightV1(),
   };
@@ -286,7 +294,7 @@ export function getShardClient(): ShardClient {
  * consumer of this singleton, exactly what `autoStartMetricsPublisher` exists to prevent. */
 let sharedActivationRegistry: ActivationRegistry | null = null;
 export function getActivationRegistry(): ActivationRegistry {
-  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET });
+  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => elementsSurfaceDeviceForWidth(globalThis.screen?.width ?? Number.NaN) });
   return sharedActivationRegistry;
 }
 

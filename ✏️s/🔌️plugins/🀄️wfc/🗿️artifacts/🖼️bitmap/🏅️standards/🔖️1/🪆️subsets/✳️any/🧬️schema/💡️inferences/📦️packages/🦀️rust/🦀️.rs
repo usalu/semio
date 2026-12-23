@@ -126,13 +126,9 @@ pub mod standards {
                         }
                         #[path = "."]
                         pub mod restore_pins {
-                            #[path = "../../../🧬️mutations/↩️restore-pins/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "../../../🧬️mutations/↩️restore-pins/🔺️diff/🦀️.rs"]
-                            pub mod diff;
-                            #[path = "../../../🧬️mutations/↩️restore-pins/↩️inverse/🦀️.rs"]
-                            pub mod inverse;
+                            pub use semio_s_artifact_wfc_bitmap_mut_family_2::standards::v1::subsets::any::schema::mutations::restore_pins::*;
+                            pub use semio_s_artifact_wfc_bitmap_mut_family_2::standards::v1::subsets::any::schema::mutations::restore_pins::diff;
+                            pub use semio_s_artifact_wfc_bitmap_mut_family_2::standards::v1::subsets::any::schema::mutations::restore_pins::inverse;
                         }
                         #[path = "."]
                         pub mod restrict_pixels {

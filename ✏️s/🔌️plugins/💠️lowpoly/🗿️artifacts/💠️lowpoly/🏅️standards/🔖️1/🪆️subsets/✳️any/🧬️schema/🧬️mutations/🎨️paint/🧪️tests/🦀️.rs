@@ -28,3 +28,7 @@ mod tests_paints_a_missing_layer;
 mod tests_paints_with_no_radius;
 #[path = "../../🖌️apply-paint-stroke/🧪️tests/📐️dabs/🦀️.rs"]
 mod tests_dabs_off_the_texture;
+#[path = "../../↕️reorder-paint-layer/🧪️tests/↕️lowers/🦀️.rs"]
+mod tests_lowers_the_top_layer_to_the_bottom;
+#[path = "../../👯️duplicate-paint-layer/🧪️tests/👯️copies/🦀️.rs"]
+mod tests_copies_the_base_layer_above_itself;

@@ -90,4 +90,4 @@ pub fn scene_geometry(snapshot: &crate::LasSnapshot) -> (Vec<[f64; 3]>, Vec<u32>
 
 #[path = "../../🚪️io/🗃️natural/🦀️.rs"]
 mod natural;
-pub use natural::{decode_las, encode_las};
+pub use natural::{decode_las, decode_las_noticed, encode_las};

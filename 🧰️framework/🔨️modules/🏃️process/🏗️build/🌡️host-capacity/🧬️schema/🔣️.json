@@ -3381,6 +3381,17 @@
         }
       }
     },
+    "BootAnchor": {
+      "description": "The row of Protocol.bootFile. `bootSession` names the boot that took the anchor: a reader that can read an identity keeps the row only when it is its own, and replaces a row of another or of none; a reader that cannot judges by the uptime (and the native writer also by its physical boot instant).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bootAtMs", "uptimeMs"],
+      "properties": {
+        "bootAtMs": {"type": "integer", "minimum": 0},
+        "uptimeMs": {"type": "integer", "minimum": 0},
+        "bootSession": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
+      }
+    },
     "GrantLiveness": {
       "type": "object",
       "additionalProperties": false,
@@ -3401,6 +3412,10 @@
           "pattern": "^[A-Za-z0-9_-]{8,32}$"
         },
         "pidAlive": {
+          "type": "boolean"
+        },
+        "startSeen": {
+          "description": "The process table positively shows the grant's holder with its start time: the grant is of this boot whatever instant it carries.",
           "type": "boolean"
         },
         "nowMs": {

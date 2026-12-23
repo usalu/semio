@@ -1,0 +1,11 @@
+{
+  "width": 640,
+  "height": 480,
+  "cases": [
+    { "name": "identical", "shifts": [0, 0, 0], "kept": [0] },
+    { "name": "jitter below half a percent", "shifts": [0, 1, 0, 2, 1], "kept": [0] },
+    { "name": "steps", "shifts": [0, 9, 18, 27], "kept": [0, 1, 2, 3] },
+    { "name": "slow creep is measured against the kept frame", "shifts": [0, 1, 2, 3, 4, 5, 6, 7, 8], "kept": [0, 4, 8] },
+    { "name": "standstill inside a movement", "shifts": [0, 10, 10, 10, 10, 20], "kept": [0, 1, 5] }
+  ]
+}

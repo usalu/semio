@@ -1,18 +1,48 @@
 syntax = "proto3";
 package semio.s.gis.gismap.mutation;
+import "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📍️feature/🛰️.proto";
+import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 
-// 🧬️ GIS map mutation schema — artifact-lane fields only.
+// 🧬️ GIS map direct mutations: one payload message per kind; json_name carries the externally tagged wire spelling.
+
+message CreatePosition { uint32 index = 1; semio.s.gis.gismap.GisMapFeature item = 2; }
+message DeletePosition { string id = 1; }
+message ReplacePositionData { string id = 1; semio.framework.value.DslValue new_data = 2; }
+message ReorderPositions { string id = 1; uint32 to_index = 2; }
+message CreateRoute { uint32 index = 1; semio.s.gis.gismap.GisMapFeature item = 2; }
+message DeleteRoute { string id = 1; }
+message ReplaceRouteData { string id = 1; semio.framework.value.DslValue new_data = 2; }
+message ReorderRoutes { string id = 1; uint32 to_index = 2; }
+message CreateRegion { uint32 index = 1; semio.s.gis.gismap.GisMapFeature item = 2; }
+message DeleteRegion { string id = 1; }
+message ReplaceRegionData { string id = 1; semio.framework.value.DslValue new_data = 2; }
+message ReorderRegions { string id = 1; uint32 to_index = 2; }
+message SetPositionProperty { string feature = 1; string key = 2; semio.framework.value.DslValue value = 3; optional string before = 4; }
+message RemovePositionProperty { string feature = 1; string key = 2; }
+message SetRouteProperty { string feature = 1; string key = 2; semio.framework.value.DslValue value = 3; optional string before = 4; }
+message RemoveRouteProperty { string feature = 1; string key = 2; }
+message SetRegionProperty { string feature = 1; string key = 2; semio.framework.value.DslValue value = 3; optional string before = 4; }
+message RemoveRegionProperty { string feature = 1; string key = 2; }
 
 message GisMapMutation {
-  // @state artifact
-  repeated GisMapFeature positions = 1;
-  // @state artifact
-  repeated GisMapFeature routes = 2;
-  // @state artifact
-  repeated GisMapFeature regions = 3;
-}
-
-message GisMapFeature {
-  string id = 1;
-  string data_json = 2;
+  oneof mutation {
+    CreatePosition create_position = 1 [json_name = "CreatePosition"];
+    DeletePosition delete_position = 2 [json_name = "DeletePosition"];
+    ReplacePositionData replace_position_data = 3 [json_name = "ReplacePositionData"];
+    ReorderPositions reorder_positions = 4 [json_name = "ReorderPositions"];
+    CreateRoute create_route = 5 [json_name = "CreateRoute"];
+    DeleteRoute delete_route = 6 [json_name = "DeleteRoute"];
+    ReplaceRouteData replace_route_data = 7 [json_name = "ReplaceRouteData"];
+    ReorderRoutes reorder_routes = 8 [json_name = "ReorderRoutes"];
+    CreateRegion create_region = 9 [json_name = "CreateRegion"];
+    DeleteRegion delete_region = 10 [json_name = "DeleteRegion"];
+    ReplaceRegionData replace_region_data = 11 [json_name = "ReplaceRegionData"];
+    ReorderRegions reorder_regions = 12 [json_name = "ReorderRegions"];
+    SetPositionProperty set_position_property = 13 [json_name = "SetPositionProperty"];
+    RemovePositionProperty remove_position_property = 14 [json_name = "RemovePositionProperty"];
+    SetRouteProperty set_route_property = 15 [json_name = "SetRouteProperty"];
+    RemoveRouteProperty remove_route_property = 16 [json_name = "RemoveRouteProperty"];
+    SetRegionProperty set_region_property = 17 [json_name = "SetRegionProperty"];
+    RemoveRegionProperty remove_region_property = 18 [json_name = "RemoveRegionProperty"];
+  }
 }

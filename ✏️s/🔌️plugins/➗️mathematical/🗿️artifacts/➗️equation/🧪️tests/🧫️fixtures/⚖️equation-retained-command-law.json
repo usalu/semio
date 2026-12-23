@@ -17,7 +17,9 @@
     "nodeGraphViewport",
     "editPoints",
     "setActiveExample",
-    "addNode"
+    "addNode",
+    "exportDocument",
+    "loadDocumentRequest"
   ],
   "hostileCases": [
     {

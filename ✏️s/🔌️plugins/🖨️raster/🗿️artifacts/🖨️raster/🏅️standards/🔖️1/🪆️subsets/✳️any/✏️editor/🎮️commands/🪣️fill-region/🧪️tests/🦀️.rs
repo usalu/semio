@@ -30,7 +30,7 @@ fn config(target: &str) -> RasterConfig {
 }
 
 fn click(layer: &str, x: f64, y: f64) -> FillRegion {
-    FillRegion { layer_id: layer.into(), x, y }
+    FillRegion { layer_id: layer.into(), x, y, press: None }
 }
 
 fn leaf(mutation: RasterMutation) -> FillRegionLeaf {

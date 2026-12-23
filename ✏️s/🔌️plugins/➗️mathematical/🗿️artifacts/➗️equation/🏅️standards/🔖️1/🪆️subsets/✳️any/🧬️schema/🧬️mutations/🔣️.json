@@ -194,6 +194,18 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/mathematical/equation/1/geometry/mutation/set-point-positions/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeExpression"
+      ],
+      "properties": {
+        "ChangeExpression": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/mathematical/equation/1/equation/mutation/change-expression/schema.json"
+        }
+      }
     }
   ]
 }

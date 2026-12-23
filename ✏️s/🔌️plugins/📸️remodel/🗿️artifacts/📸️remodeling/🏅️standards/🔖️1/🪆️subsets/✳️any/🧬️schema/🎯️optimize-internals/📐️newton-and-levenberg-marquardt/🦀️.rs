@@ -67,19 +67,22 @@ pub fn gauss_newton(problem: &impl LeastSquaresProblem, x0: VecD, cfg: &LmConfig
 
 // #region 🔖️LevenbergMarquardt
 /// 🎛️ Levenberg-Marquardt tuning: damping schedule, convergence tolerances, and the robust loss
-/// applied per residual (IRLS).
+/// applied per residual (IRLS). The bundle solvers also count as converged once a step lowers the
+/// cost by less than `tol_cost` times the cost (`0` disables that).
 #[derive(Clone, Debug, semio_framework_value::RetireOwned)]
 pub struct LmConfig {
     pub max_iters: usize,
     pub initial_lambda: f64,
     pub tol_grad: f64,
     pub tol_dx: f64,
+    /// 🏁️ Relative cost decrease at which [`schur_lm`](super::schur_lm) counts an adjustment as converged.
+    pub tol_cost: f64,
     pub loss: RobustLoss,
 }
 
 impl Default for LmConfig {
     fn default() -> Self {
-        Self { max_iters: 100, initial_lambda: 1e-3, tol_grad: 1e-10, tol_dx: 1e-14, loss: RobustLoss::Trivial }
+        Self { max_iters: 100, initial_lambda: 1e-3, tol_grad: 1e-10, tol_dx: 1e-14, tol_cost: 0.0, loss: RobustLoss::Trivial }
     }
 }
 

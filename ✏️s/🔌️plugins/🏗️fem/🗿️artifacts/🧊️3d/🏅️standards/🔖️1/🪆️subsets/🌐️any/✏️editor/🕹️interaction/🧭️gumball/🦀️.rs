@@ -74,7 +74,8 @@ pub fn fem3d_transform_targets(doc: &Fem3dSnapshot, selection_ids: &[String]) ->
     }
     if !supports.is_empty() {
         for support in &doc.supports {
-            if supports.contains(support.id.as_str()) { nodes.insert(support.node_id.as_str()); }
+            if !supports.contains(support.id.as_str()) { continue }
+            if support.face.is_none() { nodes.insert(support.node_id.as_str()); } else { solids.insert(support.face.solid_id.as_str()); }
         }
     }
     if !loads.is_empty() {
@@ -82,9 +83,9 @@ pub fn fem3d_transform_targets(doc: &Fem3dSnapshot, selection_ids: &[String]) ->
             for load in &case.loads {
                 if !loads.contains(&(case.id.as_str(), semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::load_id(load))) { continue }
                 match load {
-                    FemLoad::Nodal { node_id, .. } => { nodes.insert(node_id.as_str()); }
-                    FemLoad::MemberUdl { element_id, .. } => { members.insert(element_id.as_str()); }
-                    FemLoad::Area { solid_id, .. } => { solids.insert(solid_id.as_str()); }
+                    FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => { nodes.insert(node_id.as_str()); }
+                    FemLoad::MemberUdl { element_id, .. } | FemLoad::MemberThermal { element_id, .. } => { members.insert(element_id.as_str()); }
+                    FemLoad::Area { solid_id, .. } | FemLoad::Face { solid_id, .. } | FemLoad::Point { solid_id, .. } | FemLoad::Thermal { solid_id, .. } => { solids.insert(solid_id.as_str()); }
                 }
             }
         }

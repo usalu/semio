@@ -3,8 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. Node positions are centres in world units, as in `NodeGraphScene`.
  */
 
-import { type NodeGraphEdgeRecord, type NodeGraphNodeRecord } from "@semio-tech/framework";
-import { portHandleId, portValueTypes, portValueTypesCompatible } from "../🧰️graph-core/🟦️.ts";
+import { type AppCatalogueConversion, type NodeGraphEdgeRecord, type NodeGraphNodeRecord } from "@semio-tech/framework";
+import { portHandleId, portValueTypes, portValueTypesConnectable } from "../🧰️graph-core/🟦️.ts";
 
 /** ↔️ The free space a placed node keeps around itself. */
 export const NODE_GRAPH_PLACEMENT_GAP = 16;
@@ -66,14 +66,14 @@ export function freeDroppedMoves(rows: readonly Record<string, unknown>[], nodes
 }
 
 /** 🪡️ The rows that put the unconnected node `nodeId` into the wire `edgeId`: cut it, feed the node from its source and feed its target from the node. Empty when the node is already wired, the wire touches it or no compatible port pair exists. */
-export function insertOnWireRows(nodes: readonly NodeGraphNodeRecord[], edges: readonly NodeGraphEdgeRecord[], nodeId: string, edgeId: string): readonly Record<string, string>[] {
+export function insertOnWireRows(nodes: readonly NodeGraphNodeRecord[], edges: readonly NodeGraphEdgeRecord[], nodeId: string, edgeId: string, conversions: readonly AppCatalogueConversion[] = []): readonly Record<string, string>[] {
   const node = nodes.find((entry) => entry.id === nodeId);
   const edge = edges.find((entry) => entry.id === edgeId);
   if (!node || !edge || edge.sourceNodeId === nodeId || edge.targetNodeId === nodeId || edges.some((entry) => entry.sourceNodeId === nodeId || entry.targetNodeId === nodeId)) return [];
   const source = nodes.find((entry) => entry.id === edge.sourceNodeId)?.outputs.find((port) => portHandleId(port) === edge.sourcePortId);
   const target = nodes.find((entry) => entry.id === edge.targetNodeId)?.inputs.find((port) => portHandleId(port) === edge.targetPortId);
-  const input = node.inputs.find((port) => portValueTypesCompatible(portValueTypes(source), portValueTypes(port)));
-  const output = node.outputs.find((port) => portValueTypesCompatible(portValueTypes(port), portValueTypes(target)));
+  const input = node.inputs.find((port) => portValueTypesConnectable(portValueTypes(source), portValueTypes(port), conversions));
+  const output = node.outputs.find((port) => portValueTypesConnectable(portValueTypes(port), portValueTypes(target), conversions));
   if (!input || !output) return [];
   return [
     { operation: "disconnect", synapseId: edge.id },
@@ -113,11 +113,11 @@ export function wireUnderNode(nodes: readonly NodeGraphNodeRecord[], edges: read
 }
 
 /** 🫴️ The rows of one released drag: dropped nodes land free, and a single unwired node dropped on a wire is inserted into it, all in one batch and so one undo step. */
-export function droppedNodeRows(rows: readonly Record<string, unknown>[], nodes: readonly NodeGraphNodeRecord[], edges: readonly NodeGraphEdgeRecord[]): readonly Record<string, unknown>[] {
+export function droppedNodeRows(rows: readonly Record<string, unknown>[], nodes: readonly NodeGraphNodeRecord[], edges: readonly NodeGraphEdgeRecord[], conversions: readonly AppCatalogueConversion[] = []): readonly Record<string, unknown>[] {
   const freed = freeDroppedMoves(rows, nodes);
   const [only, ...others] = freed.filter((row) => row.operation === "move");
   if (!only || others.length > 0 || !Array.isArray(only.nodeIds) || only.nodeIds.length !== 1) return freed;
   const nodeId = String(only.nodeIds[0]);
   const edgeId = wireUnderNode(nodes, edges, nodeId, Number(only.dx), Number(only.dy));
-  return edgeId ? [...insertOnWireRows(nodes, edges, nodeId, edgeId), ...freed] : freed;
+  return edgeId ? [...insertOnWireRows(nodes, edges, nodeId, edgeId, conversions), ...freed] : freed;
 }

@@ -138,7 +138,7 @@ async fn a_cut_wall_keeps_its_opening_through_a_reload_and_a_step_round_trip() {
     let scene = cad_commit_scene(&parent, &app.test_child_content_view(), CadPaneId::Building);
     let mut kernel = Brep::new();
     let solids = scene.solids(&mut kernel, &wall_id);
-    let export = export_solids_as(&mut kernel, &solids, CAD_SOLID_EXPORT_DIALECT_STEP, "wall").expect("step export");
+    let export = export_solids_as(&mut kernel, &solids, "step", "wall").expect("step export");
     let imported = semio_s_artifact_cad_cad_io::import_step_object(export.data.as_str().expect("step text")).expect("step import");
     close_to(topology_volume(&imported.geometry), uncut_volume - DOOR_OPENING);
     close(&mut app);

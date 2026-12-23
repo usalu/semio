@@ -346,6 +346,8 @@ pub enum Effect {
     /// picks shell vs. backbone vs. a specific plugin/extension/topic.
     SendMessage {
         target: MessageEndpoint,
+        #[value(with = "semio_framework_value::bytes::text")]
+        #[serde(with = "octets_text")]
         payload: Vec<u8>,
     },
     /// 📣️ Replaces `AppFrame::Events` — a pub/sub broadcast, not a directed message.
@@ -419,6 +421,14 @@ pub enum Effect {
         req: RequestId,
         key: String,
         sources: Vec<String>,
+    },
+    /// 🚇️ Runs the best route `source -> target` of the host conversion graph over `payload` (JSON `IoPayload`) once this turn
+    /// has returned, so a hop owned by the requester itself is safe.
+    IoRun {
+        req: RequestId,
+        source: String,
+        target: String,
+        payload: Vec<u8>,
     },
     CacheDerive {
         req: RequestId,
@@ -1005,6 +1015,7 @@ pub enum Event {
 
     Message {
         source: MessageEndpoint,
+        #[value(with = "semio_framework_value::bytes")]
         payload: Vec<u8>,
     },
 
@@ -1020,6 +1031,7 @@ pub enum Event {
         req: RequestId,
         from: MessageEndpoint,
         capability: String,
+        #[value(with = "semio_framework_value::bytes")]
         payload: Vec<u8>,
     },
 }
@@ -1158,3 +1170,16 @@ mod return_source_entries;
 #[cfg(test)]
 #[path="🧪️tests/📝️staging/🦀️.rs"]
 mod staged_form_event_tests;
+
+/// 🔠️ The serde form of a byte field that crosses the guest boundary: one canonical base64 text, the form the native
+/// receiver takes in bulk. An array of numbers is refused.
+mod octets_text {
+    pub fn serialize<S: serde::Serializer>(bytes: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&semio_framework_value::bytes::encode_base64(bytes))
+    }
+
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::Error> {
+        let text = <String as serde::Deserialize>::deserialize(deserializer)?;
+        semio_framework_value::bytes::decode_base64(&text).map_err(serde::de::Error::custom)
+    }
+}

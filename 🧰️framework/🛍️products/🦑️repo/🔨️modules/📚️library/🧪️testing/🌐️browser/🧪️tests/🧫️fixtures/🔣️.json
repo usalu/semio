@@ -6,7 +6,14 @@
     "--enable-features=Vulkan,WebGPU",
     "--use-vulkan=swiftshader",
     "--use-webgpu-adapter=swiftshader",
-    "--ignore-gpu-blocklist"
+    "--ignore-gpu-blocklist",
+    "--js-flags=--max-old-space-size=1024"
+  ],
+  "heapCases": [
+    {"name": "no arguments", "given": [], "expected": ["--js-flags=--max-old-space-size=1024"]},
+    {"name": "own arguments keep their order", "given": ["--use-angle=metal", "--enable-gpu"], "expected": ["--use-angle=metal", "--enable-gpu", "--js-flags=--max-old-space-size=1024"]},
+    {"name": "other script flags stay", "given": ["--js-flags=--expose-gc", "--enable-gpu"], "expected": ["--enable-gpu", "--js-flags=--expose-gc --max-old-space-size=1024"]},
+    {"name": "an explicit bound wins", "given": ["--js-flags=--max-old-space-size=512"], "expected": ["--js-flags=--max-old-space-size=512"]}
   ],
   "cases": [
     {

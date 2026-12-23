@@ -209,7 +209,7 @@ qc part = 'reprojection-rms-px', '=', num
      | watertight block
      | 'warnings', '=', text list ;
 tracks table = 'tracks', tracks header, '{', { track row }, '}' ;
-tracks header = '[', 'id', ':', 'TEXT', 'length', ':', 'UINT', 'class', ':', 'ENUM', 'mean-speed-m-s', ':', 'QTY', ']' ;
+tracks header = '[', 'id', ':', 'TEXT', 'length', ':', 'UINT', 'class', ':', 'ENUM', 'mean-speed', ':', 'NUM', ']' ;
 track row = name, int terminal, track class, quantity ;
 track class = 'static'
      | 'moving' ;

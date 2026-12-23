@@ -8,7 +8,6 @@ import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservat
 import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
 import { wasmTranspileInputIdentityV1, withDebugStrippedTranspileInputV1 } from "../🪶️strip-debug/🟦️.ts";
-import { stripCoreMetadataV1 } from "../🪶️strip-debug/🧵️core/🟦️.ts";
 import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {withArtifactDescriptorSlotV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
 import { artifactsStorageSchema as publicationSchema } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
@@ -37,7 +36,7 @@ import { artifactFiles, fileDigest,readArtifactBytesV1 } from "../../📦️dist
 import { ensureGuestSlimTypstFontsAt } from "../🔤️guestslim-fonts/🟦️.ts";
 import { ensurePreview2ShimVendorAt,requirePreview2DependencyIdentityV1 } from "../🩹️preview2-shim-patches/🟦️.ts";
 import { hostShimSource } from "../🪢️host-shim-source/🟦️.ts";
-import { optimizePluginCoreModuleAsync, pluginCoreModuleFilesV1, pluginCoreUsesOptimizerV1, pluginWasmOptToolV1 } from "../🪶️wasm-opt/🟦️.ts";
+import { optimizePluginCoreModuleAsync, pluginCoreExtentV1, pluginCoreModuleFilesV1, pluginWasmOptToolV1 } from "../🪶️wasm-opt/🟦️.ts";
 import { PLUGIN_HOST_SHIM_FILE, SHARD_WORKER_FILE } from "../🧾️contract/🟦️.ts";
 import { monolithicComponentTable, pluginComponentBridgeSource } from "../🌉️component-bridge-source/🟦️.ts";
 import { PREVIEW2_VENDOR_RELATIVE } from "../../🕸️imports/🟦️.ts";
@@ -272,7 +271,7 @@ export function transpileStageRemoteV1(work: ComponentModuleWorkV1, binary: stri
   });
 }
 
-/** 🪶️ Optimizes small shipped cores with Binaryen and strips larger cores with bounded I/O. Both paths verify their inputs and outputs. */
+/** 🪶️ Optimizes shipped cores with Binaryen and verifies inputs and outputs. A core beyond the declared optimizer bound fails the build. */
 export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, transpiled: TranspiledComponentV1, cores?: number): Promise<OptimizedComponentV1 | null> {
   if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
   checkResourceLeaseControl(work.control);
@@ -284,20 +283,13 @@ export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, tran
     const core = join(transpiled.directory, file), stage = join(work.work, `optimize-${file}`), input = await fileDigest(core, work.control.signal), source = transpiled.observation.files.find(row => row.path === file);
     if (!source || source.sha256 !== input || lstatSync(core).size !== source.bytes) throw Error("Transpiled core changed before optimization");
     const label = `${componentBaseV1(work.target)}/${file}`;
-    let key: StageKeyV1, result: StageResultV1;
-    if (pluginCoreUsesOptimizerV1(source.bytes)) {
-      const { command, args } = pluginWasmOptToolV1({ repoRoot: work.repoRoot }, source.bytes);
-      const [version, binary] = await Promise.all([
-        toolIdentityV1(`wasm-opt:${command}`, () => captureOwnedCommandV1(command, ["--version"], work.repoRoot, { control: work.control }).then(text => text.trim())),
-        toolIdentityV1(`wasm-opt-binary:${command}`, () => fileDigest(command, signal)),
-      ]);
-      key = optimizeStageRequestV1(input, version, args, binary);
-      result = await work.cache.run(key, stage, directory => heldStageV1(work, "optimize", source.bytes, () => optimizePluginCoreModuleAsync(core, join(directory, "core.wasm"), { repoRoot: work.repoRoot, preview2VendorDir: "", environment: work.environment, ...(cores === undefined ? {} : { cores }), control: work.control })), signal, label, optimizeStageRemoteV1(work, core, binary, args));
-    } else {
-      const implementation = await toolIdentityV1("strip-core-metadata", () => fileDigest(fileURLToPath(new URL("../🪶️strip-debug/🧵️core/🟦️.ts", import.meta.url)), signal));
-      key = stripMetadataStageRequestV1(input, implementation);
-      result = await work.cache.run(key, stage, directory => heldStageV1(work, "strip-metadata", source.bytes, () => stripCoreMetadataV1(core, join(directory, "core.wasm"), { signal })), signal, label);
-    }
+    const { command, args } = pluginWasmOptToolV1({ repoRoot: work.repoRoot }, pluginCoreExtentV1(core), componentBaseV1(work.target));
+    const [version, binary] = await Promise.all([
+      toolIdentityV1(`wasm-opt:${command}`, () => captureOwnedCommandV1(command, ["--version"], work.repoRoot, { control: work.control }).then(text => text.trim())),
+      toolIdentityV1(`wasm-opt-binary:${command}`, () => fileDigest(command, signal)),
+    ]);
+    const key = optimizeStageRequestV1(input, version, args, binary);
+    const result = await work.cache.run(key, stage, directory => heldStageV1(work, "optimize", source.bytes, () => optimizePluginCoreModuleAsync(core, join(directory, "core.wasm"), { repoRoot: work.repoRoot, preview2VendorDir: "", environment: work.environment, ...(cores === undefined ? {} : { cores }), control: work.control })), signal, label, optimizeStageRemoteV1(work, core, binary, args));
     const observation = await verifiedStageV1(key, result, stage, work.control.signal);
     if (await fileDigest(core, work.control.signal) !== input) throw Error("Transpiled core changed during optimization");
     observations.push({ core: file, observation });

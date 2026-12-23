@@ -26,21 +26,27 @@ pub(super) fn register_intersections(registry: &mut Registry, session: &Session)
         Box::new(Split(session.capture())),
         &["geometry"],
     );
-    reg_geo(
+    register_typed(
         registry,
-        "brep.intersect.curveCurve",
-        vec![geometry_channel("a", "brep.intersect.curveCurve"), geometry_channel("b", "brep.intersect.curveCurve"), number_channel("tolerance", "brep.intersect.curveCurve", 0.001)],
-        out_wire("CurveCurveIntersection"),
-        &["Intersect"],
+        operator_info(
+            "brep.intersect.curveCurve",
+            vec![geometry_channel("a", "brep.intersect.curveCurve"), geometry_channel("b", "brep.intersect.curveCurve"), number_channel("tolerance", "brep.intersect.curveCurve", 0.001)],
+            vec![topology_output("P", "Pts", "points", "point")],
+            &["Intersect"],
+        ),
         Box::new(CurveCurveIntersect(session.capture())),
+        &["point", "list"],
     );
-    reg_geo(
+    register_typed(
         registry,
-        "brep.intersect.curveSurface",
-        vec![geometry_channel("curve", "brep.intersect.curveSurface"), geometry_channel("surface", "brep.intersect.curveSurface"), number_channel("tolerance", "brep.intersect.curveSurface", 0.001)],
-        out_wire("CurveSurfaceIntersection"),
-        &["Intersect"],
+        operator_info(
+            "brep.intersect.curveSurface",
+            vec![geometry_channel("curve", "brep.intersect.curveSurface"), geometry_channel("surface", "brep.intersect.curveSurface"), number_channel("tolerance", "brep.intersect.curveSurface", 0.001)],
+            vec![topology_output("P", "Pts", "points", "point")],
+            &["Intersect"],
+        ),
         Box::new(CurveSurfaceIntersect(session.capture())),
+        &["point", "list"],
     );
     register_typed(
         registry,

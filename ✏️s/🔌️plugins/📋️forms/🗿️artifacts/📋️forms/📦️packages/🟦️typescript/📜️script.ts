@@ -5,12 +5,13 @@ import { BundleScript, ScriptRouter } from "../../../../../../../🧰️framewor
 import { runScriptMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runArtifactTypeScriptPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🟦️typescript/🟦️.ts";
 import { runOwnedVerifyScript } from "../../🧪️tests/🔬️typescript-package-commands/🟦️.ts";
-const publicOptions={suites:["🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🪶️consumers/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🧪️tests/🔣️transport/🟦️.ts"]};
+import { discoverFormsSuites } from "../../🧪️tests/🔍️discovery/🟦️.ts";
+import { resolve } from "node:path";
+const publicOptions={suites:discoverFormsSuites(resolve(import.meta.dir,"../.."))};
 class PublicScript extends BundleScript{async run():Promise<void>{await runArtifactTypeScriptPackageMain(import.meta.dir,"@semio-tech/forms-js",publicOptions);}}
 class TestScript extends BundleScript {
   async run(): Promise<void> {
     await runArtifactTypeScriptPackageMain(import.meta.dir,"@semio-tech/forms-js",publicOptions);
-
   }
 }
 /** 🧪️ Runs the artifact-owned original physical transport corpus with cancellation and progress. */
@@ -22,7 +23,3 @@ class OwnedVerifyScript extends BundleScript {
 
 const router = new ScriptRouter(import.meta.dir).register("verify", OwnedVerifyScript).register("build",PublicScript).register("check",PublicScript).register("test", TestScript);
 await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original, defaultCommand: "test" }));
-
-
-
-

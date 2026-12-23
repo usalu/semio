@@ -1,0 +1,9 @@
+{
+  "sliders": [
+    {
+      "id": "slider_2",
+      "label": "Sphere Radius",
+      "drives": "brep_prim3d_sphere_3@radius"
+    }
+  ]
+}

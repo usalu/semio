@@ -115,3 +115,25 @@ fn a_missing_or_mistyped_input_is_a_localized_fault_at_that_port_and_never_a_pan
 
 #[path = "🧹️defeature.rs"]
 mod defeature;
+
+#[test]
+fn every_adjusting_feature_reports_its_adjustment() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/🛠️brep-feature/📣️notices.json")).expect("fixture");
+    let edge = {
+        let mut session = KernelSession::new();
+        let handle = session.import(&cube()).expect("import").handle;
+        let table = session.brep().deconstruct_sync(&handle).expect("deconstruct");
+        SelectionValue { component: SelectionKind::Edge, ids: vec![session.brep().label_of(&table.edges[0]).expect("label").0] }
+    };
+    for case in fixture["cases"].as_array().expect("cases") {
+        let id = case["kind"].as_str().expect("kind");
+        let mut values = vec![("shape", GeometryValue::Shape(cube()))];
+        values.extend(case["numbers"].as_object().expect("numbers").iter().map(|(port, value)| (port.as_str(), GeometryValue::Number(value.as_f64().expect("number")))));
+        if case["edge"].as_bool().expect("edge") {
+            values.push(("edges", GeometryValue::Selection(edge.clone())));
+        }
+        let (_, evaluation) = run(id, values, usize::MAX);
+        let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
+        assert_eq!(codes, [case["code"].as_str().expect("code")], "{id}: {:?}", evaluation.fault);
+    }
+}

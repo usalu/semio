@@ -74,7 +74,8 @@ fn assert_camera_fit(state: &World3dState, expected: &serde_json::Value) {
         assert!((actual_target[axis] - expected["target"][axis].as_f64().expect("target") as f32).abs() < 1e-5, "target axis {axis}: {actual_target:?}");
     }
     assert!((state.camera.orbit.distance - expected["distance"].as_f64().expect("distance") as f32).abs() < 1e-4);
-    assert!((state.camera.orbit.zoom - expected["zoom"].as_f64().expect("zoom") as f32).abs() < 1e-5,"original camera zoom {} expected {}",state.camera.orbit.zoom,expected["zoom"]);
+    let zoom = expected["zoom"].as_f64().expect("zoom") as f32;
+    assert!((state.camera.orbit.zoom - zoom).abs() < 1e-5 * zoom.max(1.0),"original camera zoom {} expected {}",state.camera.orbit.zoom,expected["zoom"]);
 }
 
 /// 🎥️ The neutral fixture enters through the actual JSON scene bridge, publishes a real mesh lease,

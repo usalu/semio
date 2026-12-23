@@ -3,6 +3,16 @@
 use super::*;
 
 // #region 🔖️Incremental
+/// 🏁️ Relative robust-cost decrease at which an adjustment stops iterating.
+const BUNDLE_COST_TOLERANCE: f64 = 1e-4;
+/// 🔓️ Registered cameras from which a global adjustment releases the assumed intrinsics.
+const INTRINSICS_RELEASE_CAMERAS: usize = 5;
+const INTRINSICS_RELEASE_OBSERVATIONS: usize = 500;
+/// ✂️ Largest cleanup tolerance at which single bad observations leave their track instead of taking the point with them.
+const TRIMMING_TOLERANCE: f64 = 6.0;
+/// 🚧️ Bounds of the data-driven robust kernel scale in pixels.
+const KERNEL_BOUNDS_PX: (f64, f64) = (0.5, 4.0);
+
 impl IncrementalSfm {
     /// 🎯️ Re-estimates every registered camera via PnP against the current triangulated cloud (frames with
     /// fewer than [`P3pSolver::SAMPLE_SIZE`] correspondences are left unchanged). Cleans up poses that were
@@ -38,7 +48,7 @@ impl IncrementalSfm {
         }
     }
 
-    fn build_bundle_problem(&self, camera_frames: &[usize], fixed_frames: &[usize]) -> (SfmBundleProblem, Vec<VecD>, Vec<VecD>, Vec<usize>) {
+    pub(super) fn build_bundle_problem(&self, camera_frames: &[usize], fixed_frames: &[usize]) -> (SfmBundleProblem, Vec<VecD>, Vec<VecD>, Vec<usize>) {
         let a_index_of: std::collections::HashMap<usize, usize> = camera_frames.iter().enumerate().map(|(i, &f)| (f, i)).collect();
         let mut point_track_ids: Vec<usize> = Vec::new();
         let mut b_index_of: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
@@ -63,9 +73,52 @@ impl IncrementalSfm {
             })
             .collect();
         let b0: Vec<VecD> = point_track_ids.iter().map(|&tid| VecD::from_vec(self.points[&tid].to_vec())).collect();
+        let noise = self.residual_noise();
+        let noise_scale = observations
+            .keys()
+            .filter_map(|&(ai, bi)| {
+                let track = &self.tracks.tracks[point_track_ids[bi]];
+                let &(frame, keypoint) = track.iter().find(|entry| entry.0 == camera_frames[ai])?;
+                let scale = noise.level(usize::from(self.keypoints_per_frame[frame][keypoint as usize].octave)) / noise.overall;
+                (scale != 1.0).then_some(((ai, bi), scale))
+            })
+            .collect();
         let fixed_cameras = camera_frames.iter().map(|frame| fixed_frames.contains(frame)).collect();
-        let intrinsics = camera_frames.iter().map(|&frame| self.intrinsics[frame]).collect();
-        let problem = SfmBundleProblem { intrinsics, num_cameras: camera_frames.len(), num_points: point_track_ids.len(), terms, observations, fixed_cameras };
+        let mut a0 = a0;
+        let mut intrinsics: Vec<Intrinsics> = camera_frames.iter().map(|&frame| self.intrinsics[frame]).collect();
+        let release = !self.group_state.is_empty() && fixed_frames.len() <= 1 && camera_frames.len() >= INTRINSICS_RELEASE_CAMERAS && camera_frames.len() == self.cameras.len() && terms.len() >= INTRINSICS_RELEASE_OBSERVATIONS;
+        let shared = release.then(|| {
+            let mut groups: Vec<usize> = Vec::new();
+            let group_of = camera_frames
+                .iter()
+                .enumerate()
+                .map(|(camera, &frame)| {
+                    self.intrinsics_group[frame].map(|group| {
+                        intrinsics[camera] = self.assumed_intrinsics[frame];
+                        groups.iter().position(|&other| other == group).unwrap_or_else(|| {
+                            groups.push(group);
+                            groups.len() - 1
+                        })
+                    })
+                })
+                .collect();
+            let priors = groups
+                .iter()
+                .enumerate()
+                .map(|(block, &group)| {
+                    let [log_scale, k1, k2] = self.group_state[group];
+                    terms.push(ResidualTerm { a_index: Some(camera_frames.len() + block), b_index: None, dim: 6 });
+                    a0.push(VecD::from_vec(vec![log_scale, k1, k2, 0.0, 0.0, 0.0]));
+                    let frame = self.intrinsics_group.iter().position(|&other| other == Some(group)).expect("a grouped frame");
+                    match self.assumed_intrinsics[frame].distortion {
+                        Distortion::BrownConrady { k1, k2, .. } => [k1, k2],
+                        _ => [0.0, 0.0],
+                    }
+                })
+                .collect();
+            SharedIntrinsics { group_of, priors }
+        });
+        let problem = SfmBundleProblem { intrinsics, num_cameras: camera_frames.len(), num_points: point_track_ids.len(), terms, observations, fixed_cameras, shared, noise_scale };
         (problem, a0, b0, point_track_ids)
     }
 
@@ -82,7 +135,7 @@ impl IncrementalSfm {
         if problem.terms.is_empty() {
             return None;
         }
-        let cfg = LmConfig { max_iters: max_iterations.max(1), loss, ..LmConfig::default() };
+        let cfg = LmConfig { max_iters: max_iterations.max(1), tol_cost: BUNDLE_COST_TOLERANCE, loss, ..LmConfig::default() };
         let preparation = SchurLmPreparation::new(&problem, a0, b0, &cfg);
         Some(BundleAdjustment { frames: camera_frames.to_vec(), point_track_ids, problem, cfg, preparation })
     }
@@ -101,7 +154,23 @@ impl IncrementalSfm {
         for (tid, b) in adjustment.point_track_ids.iter().zip(adjustment.preparation.b_params.iter()) {
             self.points.insert(*tid, [b.get(0), b.get(1), b.get(2)]);
         }
+        self.adopt_intrinsics(&adjustment.problem, &adjustment.frames, &adjustment.preparation.a_params);
         true
+    }
+
+    /// 🔭️ Carries the refined lens of each adjusted group over to every frame of that group.
+    fn adopt_intrinsics(&mut self, problem: &SfmBundleProblem, camera_frames: &[usize], a_params: &[VecD]) {
+        let Some(shared) = problem.shared.as_ref() else { return };
+        for (camera, &frame) in camera_frames.iter().enumerate() {
+            let (Some(block), Some(group)) = (shared.group_of[camera], self.intrinsics_group[frame]) else { continue };
+            let refined = &a_params[problem.num_cameras + block];
+            self.group_state[group] = [refined.get(0), refined.get(1), refined.get(2)];
+        }
+        for (frame, group) in self.intrinsics_group.iter().enumerate() {
+            if let Some(group) = *group {
+                self.intrinsics[frame] = refined_intrinsics(&self.assumed_intrinsics[frame], self.group_state[group]);
+            }
+        }
     }
 
     /// 🎯️ The configured robust loss, the one a local adjustment uses.
@@ -142,6 +211,7 @@ impl IncrementalSfm {
         for (tid, b) in point_track_ids.iter().zip(result.b_params.iter()) {
             self.points.insert(*tid, [b.get(0), b.get(1), b.get(2)]);
         }
+        self.adopt_intrinsics(&problem, camera_frames, &result.a_params);
     }
 
     /// 🎯️ Bundle-adjusts the most-recently-registered `window` cameras (by frame insertion order) and every point they see.
@@ -226,9 +296,9 @@ impl IncrementalSfm {
     /// a drifted chain reprojects tens of pixels off, and the only ones that can pull the loop shut —
     /// by pruning only gross outliers; the cleanup after it prunes at the strict tolerance.
     pub fn begin_bundle_with_tolerance(&self, tolerance: f64) -> BundlePreparation {
-        let mut point_track_ids: Vec<usize> = self.points.keys().copied().take(MAX_INTERACTIVE_TRACKS).collect();
+        let mut point_track_ids: Vec<usize> = self.points.keys().copied().collect();
         point_track_ids.sort_unstable();
-        BundlePreparation { point_track_ids, cursor: 0, phase: BundlePhase::Prune, tolerance }
+        BundlePreparation { point_track_ids, cursor: 0, phase: BundlePhase::Prune, tolerance, noise: self.residual_noise() }
     }
 
     /// 🎯️ Incremental robust bundle cleanup: one triangulated point's complete bounded observation
@@ -245,35 +315,19 @@ impl IncrementalSfm {
                     }
                     let track_id = preparation.point_track_ids[preparation.cursor];
                     preparation.cursor += 1;
-                    let Some(&point) = self.points.get(&track_id) else { continue };
-                    let Some(track) = self.tracks.tracks.get(track_id) else { continue };
-                    let mut maximum = 0.0f64;
-                    let mut visible = 0usize;
-                    for &(frame, keypoint) in track.iter().take(MAX_INTERACTIVE_TRACK_OBSERVATIONS) {
-                        let Some(pose) = self.pose_of(frame) else { continue };
-                        visible += 1;
-                        let observed = self.obs_px(frame, keypoint);
-                        let Some(predicted) = reproject(&self.intrinsics[frame], &pose, point) else {
-                            maximum = f64::INFINITY;
-                            break;
-                        };
-                        maximum = maximum.max(((predicted[0] - observed[0]).powi(2) + (predicted[1] - observed[1]).powi(2)).sqrt());
-                    }
-                    if visible < 2 || maximum > self.cfg.ransac_threshold_px * preparation.tolerance {
-                        self.points.remove(&track_id);
-                        if let Some(events) = self.point_events.as_mut() {
-                            events.push((track_id, point, false));
-                        }
-                    }
+                    self.prune_track(track_id, preparation);
                 }
             }
             BundlePhase::Retriangulate => {
                 for _ in 0..work_budget.max(1) {
-                    if preparation.cursor >= self.tracks.tracks.len().min(MAX_INTERACTIVE_TRACKS) {
+                    if preparation.cursor >= self.tracks.tracks.len() {
                         preparation.phase = BundlePhase::Done;
                         break;
                     }
-                    self.triangulate_track(preparation.cursor, None);
+                    if !self.points.contains_key(&preparation.cursor) {
+                        self.triangulate_track(preparation.cursor, None);
+                        self.prune_track(preparation.cursor, preparation);
+                    }
                     preparation.cursor += 1;
                 }
             }
@@ -282,8 +336,67 @@ impl IncrementalSfm {
         preparation.phase == BundlePhase::Done
     }
 
+    /// ✂️ Holds one point against the noise-scaled limits: a strict cleanup drops the observations beyond
+    /// them from the whole track and the point once fewer than two remain, a lenient one drops the point
+    /// when its triangulation window exceeds them and leaves the later, possibly drifted, views alone.
+    fn prune_track(&mut self, track_id: usize, preparation: &BundlePreparation) {
+        let Some(&point) = self.points.get(&track_id) else { return };
+        let Some(track) = self.tracks.tracks.get(track_id) else { return };
+        let mut outliers = Vec::new();
+        let mut inliers = 0usize;
+        for &(frame, keypoint) in track {
+            let Some(pose) = self.pose_of(frame) else { continue };
+            let observed = self.obs_px(frame, keypoint);
+            let level = usize::from(self.keypoints_per_frame[frame][keypoint as usize].octave);
+            let limit = preparation.noise.limit(level, self.cfg.ransac_threshold_px) * preparation.tolerance;
+            if reproject(&self.intrinsics[frame], &pose, point).is_some_and(|predicted| (predicted[0] - observed[0]).hypot(predicted[1] - observed[1]) <= limit) {
+                inliers += 1;
+            } else {
+                outliers.push(frame);
+            }
+        }
+        if inliers < 2 || (!outliers.is_empty() && preparation.tolerance > TRIMMING_TOLERANCE) {
+            self.points.remove(&track_id);
+            if let Some(events) = self.point_events.as_mut() {
+                events.push((track_id, point, false));
+            }
+        } else if !outliers.is_empty() {
+            self.tracks.tracks[track_id].retain(|entry| !outliers.contains(&entry.0));
+        }
+    }
+
+    /// 🔊️ The residual noise of every registered observation of every point, at the current estimate.
+    fn residual_noise(&self) -> ResidualNoise {
+        let mut samples = Vec::new();
+        for (&track_id, &point) in &self.points {
+            for &(frame, keypoint) in &self.tracks.tracks[track_id] {
+                let Some(pose) = self.pose_of(frame) else { continue };
+                let Some(predicted) = reproject(&self.intrinsics[frame], &pose, point) else { continue };
+                let observed = self.obs_px(frame, keypoint);
+                samples.push((usize::from(self.keypoints_per_frame[frame][keypoint as usize].octave), (predicted[0] - observed[0]).hypot(predicted[1] - observed[1])));
+            }
+        }
+        ResidualNoise::estimate(&samples)
+    }
+
+    /// 🎚️ The kernel of a global adjustment at `widening` standard deviations of the current residuals:
+    /// Cauchy, or the configured Tukey or trivial loss.
+    pub fn noise_loss(&self, widening: f64) -> RobustLoss {
+        let scale = (widening * self.residual_noise().overall).clamp(KERNEL_BOUNDS_PX.0, KERNEL_BOUNDS_PX.1);
+        match self.cfg.robust_loss {
+            RobustLoss::Trivial => RobustLoss::Trivial,
+            RobustLoss::Tukey(_) => RobustLoss::Tukey(2.0 * scale),
+            RobustLoss::Huber(_) | RobustLoss::Cauchy(_) => RobustLoss::Cauchy(scale),
+        }
+    }
+
+    /// 🕸️ The feature tracks, without the observations strict cleanups rejected.
+    pub fn feature_tracks(&self) -> &FeatureTracks {
+        &self.tracks
+    }
+
     pub fn begin_reconstruction_snapshot(&self) -> ReconstructionSnapshotPreparation {
-        let mut point_track_ids: Vec<usize> = self.points.keys().copied().take(MAX_INTERACTIVE_TRACKS).collect();
+        let mut point_track_ids: Vec<usize> = self.points.keys().copied().collect();
         point_track_ids.sort_unstable();
         ReconstructionSnapshotPreparation {
             camera_cursor: 0,

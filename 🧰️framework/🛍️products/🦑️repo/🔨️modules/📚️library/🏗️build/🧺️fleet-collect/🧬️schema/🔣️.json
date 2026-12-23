@@ -147,6 +147,8 @@
       "browser",
       "headless-browser"
      ],
+     "servers": "(?:^|\\s)(?:dev mcp stdio|semio-os-mcp stdio)(?:\\s|$)",
+     "launchers": "^(?:\\S*[/\\\\])?repo(?:\\.exe)?(?:\\s|$)",
      "reapers": "^(?:\\S*/)?(?:systemd|init|launchd|upstart|tini|dumb-init|s6-svscan|runsvdir)(?:\\s|$)",
      "minimumAgeMilliseconds": 900000,
      "minimumKilobytes": 65536,
@@ -406,6 +408,8 @@
       "en": "its creating process is alive",
       "de": "der erzeugende Prozess lebt"
      },
+     "reason.foreign": {"en": "not made by the tool", "de": "nicht vom Werkzeug angelegt"},
+     "item.age": {"en": ", {hours} h old", "de": ", {hours} h alt"},
      "reason.young": {
       "en": "younger than its age limit",
       "de": "jünger als seine Altersgrenze"
@@ -537,6 +541,14 @@
      "reason.protected": {
       "en": "it holds the checkout or the store",
       "de": "es enthält den Checkout oder den Speicher"
+     },
+     "reason.mounted": {
+      "en": "it is or holds a mount point",
+      "de": "es ist oder enthält einen Einhängepunkt"
+     },
+     "reason.unreadable": {
+      "en": "parts of it cannot be read",
+      "de": "Teile davon sind nicht lesbar"
      },
      "reason.self": {
       "en": "it is this collection or one of its ancestors",
@@ -1010,6 +1022,10 @@
        "reason": {
         "type": "string",
         "maxLength": 60
+       },
+       "ageHours": {
+        "type": "integer",
+        "minimum": 0
        }
       }
      }

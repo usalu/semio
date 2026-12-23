@@ -156,6 +156,7 @@ fn platform_role(role: &str, multiline: bool) -> accesskit::Role {
         "grid" => Role::Grid,
         "group" => Role::Group,
         "img" => Role::Image,
+        "link" => Role::Link,
         "list" => Role::List,
         "listbox" => Role::ListBox,
         "menuitem" => Role::MenuItem,

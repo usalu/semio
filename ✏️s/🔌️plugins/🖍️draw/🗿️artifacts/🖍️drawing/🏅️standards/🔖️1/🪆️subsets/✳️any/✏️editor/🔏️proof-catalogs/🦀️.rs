@@ -1,6 +1,6 @@
 //! 🔏️ Drawing proof catalogs: the gesture, region, image, export and bounded command proof records.
 
-use super::{DrawingAddLayerCommandJobFactory, DrawingBoundedCommandJobFactory, DrawingExportCommandJobFactory, DrawingGestureOperationJobFactory, DrawingImageCommandJobFactory, DrawingRegionCommandJobFactory,DrawingPlayApp, DrawingSvgCommandJobFactory};
+use super::{DrawingAddLayerCommandJobFactory, DrawingBoundedCommandJobFactory, DrawingExportCommandJobFactory, DrawingGestureOperationJobFactory, DrawingImageCommandJobFactory, DrawingRegionCommandJobFactory,DrawingPlayApp, DrawingImportCommandJobFactory};
 
 //#region 🧾️ProofCatalogs
 /// 🧾️ One `bounded_first_step_tool_proofs!` invocation per owned factory — the macro emits the whole
@@ -51,18 +51,18 @@ impl DrawingImageProofs {
     }
 }
 
-struct DrawingSvgProofs;
+struct DrawingImportProofs;
 
-impl DrawingSvgProofs {
+impl DrawingImportProofs {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<DrawingPlayApp>,
         owner_file: "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
         controller: "s.draw.drawing@1/*#editor",
         artifact_schema: "drawing.document",
-        factory: "DrawingSvgCommandJobFactory",
-        factory_type: DrawingSvgCommandJobFactory,
-        contract: semio_framework::ToolExecutionContract::resumable(16_781_312, 4_096, 1, 262_144, 7_500, 1, 1),
-        tools: ["importSvg"]
+        factory: "DrawingImportCommandJobFactory",
+        factory_type: DrawingImportCommandJobFactory,
+        contract: semio_framework::ToolExecutionContract::resumable(22_373_976, 4_096, 1, 262_144, 7_500, 1, 1),
+        tools: ["importDocument"]
     }
 }
 
@@ -119,7 +119,7 @@ pub(super) fn drawing_bounded_proofs() -> Vec<semio_plugin::ArtifactBoundedFirst
         .chain(DrawingAddLayerProofs::bounded_first_step_tool_proofs())
         .chain(DrawingRegionProofs::bounded_first_step_tool_proofs())
         .chain(DrawingImageProofs::bounded_first_step_tool_proofs())
-        .chain(DrawingSvgProofs::bounded_first_step_tool_proofs())
+        .chain(DrawingImportProofs::bounded_first_step_tool_proofs())
         .chain(DrawingExportProofs::bounded_first_step_tool_proofs())
         .collect()
 }

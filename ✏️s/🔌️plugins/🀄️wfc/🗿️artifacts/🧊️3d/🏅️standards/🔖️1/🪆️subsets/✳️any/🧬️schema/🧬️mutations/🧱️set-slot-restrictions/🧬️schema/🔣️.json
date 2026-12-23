@@ -3,24 +3,55 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-restrictions/schema.json",
   "title": "SetSlotRestrictions",
   "type": "object",
+  "x-semio-inverse-rows": {
+    "bounded": 2
+  },
   "additionalProperties": false,
   "required": [
-    "layout",
+    "slots",
+    "tiles",
     "tileSets",
-    "slots"
+    "restrictions",
+    "layout"
   ],
   "properties": {
-    "layout": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 65536,
       "x-semio-ui": {
         "role": "value",
         "label": {
-          "en": "Slot and tile layout",
-          "de": "Slot- und Kachelanordnung"
+          "en": "Slots",
+          "de": "Slots"
+        },
+        "description": {
+          "en": "The ids of the changed slots; empty when the edit is stored by position.",
+          "de": "Die Ids der geänderten Slots; leer, wenn die Bearbeitung nach Position gespeichert ist."
         },
         "group": "record",
         "order": 10
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Tiles",
+          "de": "Kacheln"
+        },
+        "description": {
+          "en": "The tiles that the words name by index.",
+          "de": "Die Kacheln, die die Wörter über ihren Index benennen."
+        },
+        "group": "record",
+        "order": 20
       }
     },
     "tileSets": {
@@ -37,10 +68,10 @@
           "de": "16-Bit-Wörter (Little Endian): jede Menge als Länge, gefolgt von ihren Kachelindizes; eine leere Menge hebt die Einschränkung auf."
         },
         "group": "record",
-        "order": 20
+        "order": 30
       }
     },
-    "slots": {
+    "restrictions": {
       "type": "string",
       "pattern": "^[A-Za-z0-9+/]*={0,2}$",
       "maxLength": 174764,
@@ -51,11 +82,28 @@
           "de": "Slot-Einschränkungen"
         },
         "description": {
-          "en": "One little-endian 16-bit word per slot in document order: a set index, 0xFFFF to leave.",
-          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Mengenindex, 0xFFFF zum Belassen."
+          "en": "One little-endian 16-bit word per changed slot: a set index. By position there is one word per slot of the document, 0xFFFF to leave.",
+          "de": "Ein 16-Bit-Wort (Little Endian) je geändertem Slot: ein Mengenindex. Nach Position gibt es ein Wort je Slot des Dokuments, 0xFFFF zum Belassen."
         },
         "group": "record",
-        "order": 30
+        "order": 40
+      }
+    },
+    "layout": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Slot and tile layout",
+          "de": "Slot- und Kachelanordnung"
+        },
+        "description": {
+          "en": "Empty when the slots are named; else the layout that the words are positioned against.",
+          "de": "Leer, wenn die Slots benannt sind; sonst die Anordnung, auf die sich die Positionen der Wörter beziehen."
+        },
+        "group": "record",
+        "order": 90
       }
     }
   }

@@ -1,0 +1,6 @@
+[
+  { "current": { "a": 1, "rows": [{ "n": "x" }] }, "imported": { "a": 2, "rows": [{ "n": "x" }] }, "changes": ["set a"], "unreached": [] },
+  { "current": { "rows": [{ "n": "x" }, { "n": "y" }] }, "imported": { "rows": [{ "n": "x" }, { "n": "z" }, { "n": "w" }] }, "changes": ["remove rows 1", "insert rows 1", "insert rows 2"], "unreached": [] },
+  { "current": { "group": { "a": 1, "b": 2 } }, "imported": { "group": { "a": 3, "b": 2 } }, "changes": ["set group.a"], "unreached": [] },
+  { "current": { "locked": 1, "a": 1 }, "imported": { "locked": 2, "a": 1 }, "changes": [], "unreached": ["locked"] }
+]

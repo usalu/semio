@@ -1,190 +1,146 @@
 //! 🔺️ lowpoly -> gltf
 //!
-//! Real glTF 2.0 GLB export through `io::encode_glb`: every object's current geometry
-//! becomes one node/mesh pair (world-space positions, fan-triangulated n-gons).
+//! glTF 2.0 binary: one node and mesh per object with its own transform (or baked), positions, normals, `TEXCOORD_0`, vertex colours, and the composited paint as
+//! the base colour texture of the object's material.
 //!
-//! 🔖 `IoFidelity::Lossy`: objects and names survive, n-gons come back as triangles, paint does not.
-use crate::mesh_geometry::world_parts;
+//! 🔖 `IoFidelity::Lossy`: n-gons become triangles; paint layers arrive composited.
+use crate::scene::{export_objects, text_error, triangles_of, ExportOptions, SceneError, SceneObject};
+use semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAccessorType;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfComponentType;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAccessor;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAsset;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfBuffer;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfBufferView;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfDocument;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfMesh;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfNode;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfPrimitive;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfScene;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSourceForm;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{
+    GltfAccessor, GltfAccessorType, GltfAlphaMode, GltfAsset, GltfBuffer, GltfBufferView, GltfComponentType, GltfDocument, GltfImage, GltfMaterial, GltfMesh, GltfNode, GltfPbrMetallicRoughness, GltfPrimitive, GltfSampler, GltfScene, GltfSnapshot, GltfSourceForm,
+    GltfTexture, GltfTextureInfo,
+};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::STDIO_GLTF_DOCUMENT_SCHEMA;
 
-pub fn register() {}
+#[derive(Default)]
+struct Builder {
+    bin: Vec<u8>,
+    document: GltfDocument,
+}
 
-pub fn serialize(snapshot: &LowpolySnapshot) -> Result<GltfSnapshot, semio_framework_diagnostic::TextError> {
-    let parts = world_parts("gltf", snapshot)?;
-    let mut bin = Vec::new();
-    let mut accessors = Vec::new();
-    let mut buffer_views = Vec::new();
-    let mut meshes = Vec::new();
-    let mut nodes = Vec::new();
-    for part in &parts {
-        if part.positions.is_empty() || part.faces.is_empty() {
-            continue;
+impl Builder {
+    fn view(&mut self, bytes: &[u8], target: Option<u64>) -> usize {
+        while self.bin.len() % 4 != 0 {
+            self.bin.push(0);
         }
-        let pos_offset = bin.len();
-        let mut min = [f32::INFINITY; 3];
-        let mut max = [f32::NEG_INFINITY; 3];
-        for p in &part.positions {
-            let v = [p[0] as f32, p[1] as f32, p[2] as f32];
-            for i in 0..3 {
-                min[i] = min[i].min(v[i]);
-                max[i] = max[i].max(v[i]);
-                bin.extend_from_slice(&v[i].to_le_bytes());
-            }
-        }
-        let pos_len = bin.len() - pos_offset;
-        let pos_view = buffer_views.len();
-        buffer_views.push(GltfBufferView {
-            buffer: 0,
-            byte_offset: pos_offset,
-            byte_length: pos_len,
-            byte_stride: None,
-            target: Some(34962),
-            name: None,
-            extensions: None,
-            extras: None,
-        });
-        let pos_accessor = accessors.len();
-        accessors.push(GltfAccessor {
-            buffer_view: Some(pos_view),
-            byte_offset: 0,
-            component_type: GltfComponentType::Float,
-            normalized: false,
-            count: part.positions.len(),
-            kind: GltfAccessorType::Vec3,
-            max: Some(max.iter().map(|v| f64::from(*v)).collect()),
-            min: Some(min.iter().map(|v| f64::from(*v)).collect()),
-            sparse: None,
-            name: None,
-            extensions: None,
-            extras: None,
-        });
+        self.document.buffer_views.push(GltfBufferView { buffer: 0, byte_offset: self.bin.len(), byte_length: bytes.len(), byte_stride: None, target, name: None, extensions: None, extras: None });
+        self.bin.extend_from_slice(bytes);
+        self.document.buffer_views.len() - 1
+    }
 
+    fn accessor(&mut self, view: usize, component_type: GltfComponentType, kind: GltfAccessorType, count: usize, bounds: Option<(Vec<f64>, Vec<f64>)>) -> usize {
+        let (min, max) = bounds.map_or((None, None), |(min, max)| (Some(min), Some(max)));
+        self.document.accessors.push(GltfAccessor { buffer_view: Some(view), byte_offset: 0, component_type, normalized: false, count, kind, max, min, sparse: None, name: None, extensions: None, extras: None });
+        self.document.accessors.len() - 1
+    }
+
+    fn floats<const N: usize>(&mut self, rows: &[[f32; N]], kind: GltfAccessorType, bounded: bool) -> usize {
+        let bytes: Vec<u8> = rows.iter().flatten().flat_map(|value| value.to_le_bytes()).collect();
+        let view = self.view(&bytes, Some(34962));
+        let bounds = bounded.then(|| {
+            let extreme = |pick: fn(f32, f32) -> f32| (0..N).map(|axis| f64::from(rows.iter().map(|row| row[axis]).reduce(pick).unwrap_or(0.0))).collect();
+            (extreme(f32::min), extreme(f32::max))
+        });
+        self.accessor(view, GltfComponentType::Float, kind, rows.len(), bounds)
+    }
+
+    fn material(&mut self, object: &SceneObject) -> Result<Option<usize>, SceneError> {
+        let Some(texture) = &object.texture else { return Ok(None) };
+        let png = semio_framework_pixels::encode_png_rgba8(texture.width, texture.height, &texture.pixels).map_err(|error| SceneError::unreadable(format!("texture: {error:?}")))?;
+        let view = self.view(&png, None);
+        if self.document.samplers.is_empty() {
+            self.document.samplers.push(GltfSampler::default());
+        }
+        self.document.images.push(GltfImage { uri: None, mime_type: Some("image/png".into()), buffer_view: Some(view), name: Some(object.name.clone()), extensions: None, extras: None });
+        self.document.textures.push(GltfTexture { sampler: Some(0), source: Some(self.document.images.len() - 1), name: None, extensions: None, extras: None });
+        let pbr = GltfPbrMetallicRoughness { base_color_texture: Some(GltfTextureInfo { index: self.document.textures.len() - 1, tex_coord: 0, extensions: None, extras: None }), metallic_factor: 0.0, ..Default::default() };
+        let alpha_mode = if texture.pixels.chunks_exact(4).any(|p| p[3] < 255) { GltfAlphaMode::Blend } else { GltfAlphaMode::Opaque };
+        self.document.materials.push(GltfMaterial { name: Some(object.name.clone()), pbr_metallic_roughness: Some(pbr), alpha_mode, ..Default::default() });
+        Ok(Some(self.document.materials.len() - 1))
+    }
+
+    fn object(&mut self, object: &SceneObject, applied: bool) -> Result<(), SceneError> {
+        let mut seen = std::collections::HashMap::new();
+        let (mut positions, mut normals, mut uvs, mut colors) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut indices: Vec<u32> = Vec::new();
-        for face in &part.faces {
-            if face.len() < 3 {
-                continue;
-            }
-            for i in 1..face.len() - 1 {
-                indices.extend_from_slice(&[face[0], face[i], face[i + 1]]);
+        let textured = object.faces.iter().flat_map(|face| face.corners.iter()).any(|corner| corner.uv.is_some());
+        let colored = object.faces.iter().flat_map(|face| face.corners.iter()).any(|corner| corner.color.is_some());
+        for face in &object.faces {
+            for triple in triangles_of(&object.positions, face) {
+                for slot in triple {
+                    let corner = face.corners[slot];
+                    let position = object.positions[corner.vertex as usize];
+                    let normal = corner.normal.unwrap_or_else(|| crate::scene::face_normal(&object.positions, face));
+                    let uv = corner.uv.map_or([0.0; 2], |uv| [uv[0], 1.0 - uv[1]]);
+                    let color = corner.color.unwrap_or([1.0; 4]);
+                    let key = (corner.vertex, normal.map(f32::to_bits), uv.map(f32::to_bits), color.map(f32::to_bits));
+                    indices.push(*seen.entry(key).or_insert_with(|| {
+                        positions.push(position);
+                        normals.push(normal);
+                        uvs.push(uv);
+                        colors.push(color);
+                        (positions.len() - 1) as u32
+                    }));
+                }
             }
         }
         if indices.is_empty() {
-            continue;
+            return Ok(());
         }
-        while bin.len() % 4 != 0 {
-            bin.push(0);
+        let mut attributes = vec![("POSITION".to_string(), self.floats(&positions, GltfAccessorType::Vec3, true)), ("NORMAL".to_string(), self.floats(&normals, GltfAccessorType::Vec3, false))];
+        if textured {
+            attributes.push(("TEXCOORD_0".into(), self.floats(&uvs, GltfAccessorType::Vec2, false)));
         }
-        let idx_offset = bin.len();
-        for index in &indices {
-            bin.extend_from_slice(&index.to_le_bytes());
+        if colored {
+            attributes.push(("COLOR_0".into(), self.floats(&colors, GltfAccessorType::Vec4, false)));
         }
-        let idx_len = bin.len() - idx_offset;
-        let idx_view = buffer_views.len();
-        buffer_views.push(GltfBufferView {
-            buffer: 0,
-            byte_offset: idx_offset,
-            byte_length: idx_len,
-            byte_stride: None,
-            target: Some(34963),
-            name: None,
-            extensions: None,
-            extras: None,
-        });
-        let idx_accessor = accessors.len();
-        accessors.push(GltfAccessor {
-            buffer_view: Some(idx_view),
-            byte_offset: 0,
-            component_type: GltfComponentType::UnsignedInt,
-            normalized: false,
-            count: indices.len(),
-            kind: GltfAccessorType::Scalar,
-            max: None,
-            min: None,
-            sparse: None,
-            name: None,
-            extensions: None,
-            extras: None,
-        });
-
-        let mesh_index = meshes.len();
-        meshes.push(GltfMesh {
-            primitives: vec![GltfPrimitive {
-                attributes: vec![("POSITION".into(), pos_accessor)],
-                indices: Some(idx_accessor),
-                material: None,
-                mode: Some(4),
-                targets: Vec::new(),
-                extensions: None,
-                extras: None,
-            }],
-            weights: Vec::new(),
-            name: Some(part.name.clone()),
-            extensions: None,
-            extras: None,
-        });
-        nodes.push(GltfNode {
+        let bytes: Vec<u8> = indices.iter().flat_map(|index| index.to_le_bytes()).collect();
+        let view = self.view(&bytes, Some(34963));
+        let index_accessor = self.accessor(view, GltfComponentType::UnsignedInt, GltfAccessorType::Scalar, indices.len(), None);
+        let material = self.material(object)?;
+        self.document.meshes.push(GltfMesh { primitives: vec![GltfPrimitive { attributes, indices: Some(index_accessor), material, mode: Some(4), targets: Vec::new(), extensions: None, extras: None }], weights: Vec::new(), name: Some(object.name.clone()), extensions: None, extras: None });
+        let transform = &object.transform;
+        self.document.nodes.push(GltfNode {
             children: Vec::new(),
-            mesh: Some(mesh_index),
+            mesh: Some(self.document.meshes.len() - 1),
             camera: None,
             skin: None,
             matrix: None,
-            translation: None,
-            rotation: None,
-            scale: None,
+            translation: (!applied).then(|| transform.position.map(f64::from)),
+            rotation: (!applied).then(|| euler_degrees_to_quaternion(transform.rotation)),
+            scale: (!applied).then(|| transform.scale.map(f64::from)),
             weights: Vec::new(),
-            name: Some(part.name.clone()),
+            name: Some(object.name.clone()),
             extensions: None,
             extras: None,
         });
+        Ok(())
     }
+}
 
-    let node_indices: Vec<usize> = (0..nodes.len()).collect();
-    let document = GltfDocument {
-        asset: GltfAsset {
-            version: "2.0".into(),
-            generator: Some("semio.lowpoly".into()),
-            copyright: None,
-            min_version: None,
-            extensions: None,
-            extras: None,
-        },
-        scene: Some(0),
-        scenes: vec![GltfScene { nodes: node_indices, name: None, extensions: None, extras: None }],
-        nodes,
-        meshes,
-        accessors,
-        buffer_views,
-        buffers: vec![GltfBuffer { byte_length: bin.len(), uri: None, name: None, extensions: None, extras: None }],
-        materials: Vec::new(),
-        textures: Vec::new(),
-        images: Vec::new(),
-        samplers: Vec::new(),
-        skins: Vec::new(),
-        animations: Vec::new(),
-        cameras: Vec::new(),
-        extensions_used: Vec::new(),
-        extensions_required: Vec::new(),
-        extensions: None,
-        extras: None,
-    };
+pub fn document(objects: &[SceneObject], applied: bool) -> Result<GltfSnapshot, SceneError> {
+    let mut builder = Builder::default();
+    for object in objects {
+        builder.object(object, applied)?;
+    }
+    let Builder { bin, mut document } = builder;
+    document.asset = GltfAsset { version: "2.0".into(), generator: Some("semio.lowpoly".into()), ..Default::default() };
+    document.scene = Some(0);
+    document.scenes = vec![GltfScene { nodes: (0..document.nodes.len()).collect(), name: None, extensions: None, extras: None }];
+    document.buffers = vec![GltfBuffer { byte_length: bin.len(), uri: None, name: None, extensions: None, extras: None }];
     Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bin], source_form: GltfSourceForm::Glb })
 }
 
+pub fn export(snapshot: &LowpolySnapshot, options: &ExportOptions) -> Result<Vec<u8>, SceneError> {
+    encode_glb(&document(&export_objects(snapshot, options)?, options.apply_transforms)?).map_err(SceneError::unreadable)
+}
+
+pub fn serialize(snapshot: &LowpolySnapshot) -> Result<GltfSnapshot, semio_framework_diagnostic::TextError> {
+    document(&export_objects(snapshot, &ExportOptions::default()).map_err(text_error)?, false).map_err(text_error)
+}
+
 pub fn serialize_bytes(snapshot: &LowpolySnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
-    encode_glb(&serialize(snapshot)?).map_err(|e| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, e, semio_framework_diagnostic::TextSpan::at(1, 1)))
+    export(snapshot, &ExportOptions::default()).map_err(text_error)
 }

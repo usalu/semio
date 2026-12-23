@@ -400,3 +400,61 @@ German core journeys: not started. German was run only for the other file format
 | Edit under a SUM until it shows | 767 | 456 | 821 |
 | Scroll one page (3 pages) | 263-406 | 239-568 | 260-407 |
 | Save, click to download | 373 | 485 | 1030 |
+
+## Shell around the grid: phone, tablet, keyboard, accessibility, reload (23 December, stage `shell`)
+
+Status at 20:35: **not ready to merge.** The third data-safety review says not safe; six findings are being repaired. Run 14 (20:02 to 20:13) served a frozen copy from BEFORE the repairs. "Fixed" below means: written in the stage and its law passes, not seen in the browser, unless the browser column says so.
+
+| Fault | Cause | Browser, run 14 (before the fix) | State |
+| --- | --- | --- | --- |
+| Opened file hidden behind the Worksheets tab (375, 768) | the opened file was not brought to the front | in front at 768 | seen fixed |
+| Format buttons cut or out of reach (375, 768) | clipped text icons; row under other chips | last button reachable | seen fixed |
+| Long press opens no menu | the page suppressed the browser's menu before the grid saw it; at 768 also swollen handles | 375 opened it in the first session (13 rows), both failed in run 14 | second cause fixed, retest |
+| Double tap does not edit | tablet rule swells the selection handles to 44 px over the cell; event log target `span[button]` | failed at 768 and 375 | fixed, retest |
+| Targets below 44 px | no rule for coarse pointers | small ones fixed at 375 | retest with the new list buttons |
+| Notice covers Editor/Viewer (375, German) | placed at the top edge | covered | fixed (below the top bar), retest |
+| German labels run over their buttons (Actions pane) | equal shares for unequal words | 102 of 122 px | fixed, retest |
+| Alt+Q does nothing | shortcut not enabled from a selected cell | dead in both languages | fixed, retest |
+| Focus stays on the format button after Escape from Ctrl/Cmd+1 | nobody gave it back | stays | written, law waiting |
+| Light theme below 4.5:1 | text ink too close to the surface | 6 texts, 3.65 to 3.96; dark none | fixed, retest |
+| No `main` landmark | never set | none | fixed, retest |
+| Tree labels in Details cut without a tooltip | no title | 3 labels | written, law waiting |
+| Page preview is a strip, "Close preview" out of sight | the grid claimed its full content height | about 27 px of the page | fixed (grid keeps 55 %), retest |
+| Header of a selected row shows the cell beneath (row 4 read "36", the value of A4) | see-through tint on a sticky header | seen in the picture | fixed, retest |
+| Undo after a reload | author ids of the earlier page are unknown | fails at 1,000 and 30,000 cells | shell half written, needs `setOwnActors` |
+
+Seen working in run 14, English and German: Ctrl/Cmd+S while editing (the file holds the typed 77), Ctrl/Cmd+O, Ctrl/Cmd+P opens the preview, Ctrl/Cmd+1, Ctrl+;, Alt+=, F4. 103 controls, none without a name. At 200 % zoom the page is not wider than the window and all controls are free; the grid keeps 182 px.
+
+Reload, 1440, English, before the repairs: 1,000 and 30,000 cells come back with both edits after 3.5 s and 4.2 s (single samples); an edit made right before the reload is kept; the first file opens from the list with its edits; a second browser session shows the same file.
+
+Not explained: with the small file the browser asked once on leaving although everything looked stored.
+
+No result: the two-tab baseline. The probe failed on its first step, a mistake in the probe; it is corrected and has not run again.
+
+Laws that fail on the untouched `xlsx-next` too: four in the grid's own file (typing in a selected cell, F2, chords while editing, Shift+F2), two "Save …" timeouts in `natural-scope`, four in `fault-notices`, two in gpu-unavailable, nine in the UI suite.
+
+Only a person can check: a real phone and tablet (on-screen keyboard, long press with a finger, palm), VoiceOver and NVDA reading the grid, Windows and Linux keys.
+
+### Part A in the browser (`stages/shell-touch`, 42 files, run 206, 21:02 to 21:10, headless Chrome with touch emulation)
+
+This table replaces the states "fixed, retest" above for touch, shortcuts, contrast, labels, header, preview and notices.
+
+| Check | 375 en | 375 de | 768 en | 1440 en |
+| --- | --- | --- | --- | --- |
+| Opened file in front; all controls free and large enough | pass (22) | pass (21) | pass (33) | pass (50) |
+| Last format button reachable | pass | pass | pass | pass |
+| Double tap (double click) edits | pass | pass | pass | pass |
+| Long press (right click) opens 11 rows, stays, Escape closes | pass | pass | pass | pass |
+| Pulling a handle selects B2:C6 | pass | pass | pass | – |
+| Swiping scrolls and selects nothing | pass | pass | pass | – |
+| Page not wider than the screen | pass | pass | pass | pass |
+| Contrast below 4.5:1, light and dark | 0 texts | – | – | 0 texts |
+| Cut German labels, English words | – | none | – | – |
+
+1440, English: Alt+Q opens the search and Escape returns to the cell; Ctrl/Cmd+1 and Escape return to the cell; the page preview shows its page and its buttons, the grid keeps 358 px; the selected row header is opaque; one `main` landmark; cut tree labels tell their words.
+
+Found and fixed during the run: the first version opened a menu on a double tap at 375. The handle passed the tap on, and the browser then tapped once more on the input that had just appeared. The handle now consumes its tap. The repaired version ran twice at 375 en and 768 en and once at 375 de; a last guard (no attempt to cancel a running scroll) came after the German run.
+
+Known and left: after Ctrl/Cmd+1 the Actions pane stays open and takes half of the window until the person folds it. While a preview is still closing (about 0.4 s), Ctrl/Cmd+1 can miss once. A handle pulled beyond the visible grid stops there; it does not scroll on.
+
+Not checked at 768 and 1440 in German with the final version. Not checkable here: real fingers, on-screen keyboard, VoiceOver, NVDA.

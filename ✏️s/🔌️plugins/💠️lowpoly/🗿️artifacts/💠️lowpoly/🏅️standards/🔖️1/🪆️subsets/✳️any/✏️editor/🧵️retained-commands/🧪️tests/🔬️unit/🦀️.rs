@@ -7,12 +7,12 @@ mod command_fixture;
 use command_fixture::every_command;
 
 /// 🎟️ Unbounded retained grant: the pre-migration step budget carried no retained limit.
-const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
-fn retained_operation() -> AppOperationContext {
+pub(super) const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
+pub(super) fn retained_operation() -> AppOperationContext {
     AppOperationContext { app_instance_id: 7, parent_document_id: "lowpoly-retained-test".into(), operation_id: 11, generation: 13, canonical_base_revision: [17; 32], authoring_seed: "authoring-seed-test".into(), retained: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance }
 }
 
-fn retained_context(transient: LowpolyTransient, transient_generation: u64) -> std::sync::Arc<ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>> {
+pub(super) fn retained_context(transient: LowpolyTransient, transient_generation: u64) -> std::sync::Arc<ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>> {
     std::sync::Arc::new(ArtifactOwnedToolJobContext::new(
         7,
         None,
@@ -78,7 +78,7 @@ async fn retained_progress_replay_freshness_and_close_are_exact() {
         ArtifactCommandWorkStep::Progress { .. }
     ));
     let checkpoint: Vec<u8> = (0..).map_while(|index| uninterrupted.checkpoint_byte(index)).collect();
-    assert_eq!(checkpoint.len(), 72);
+    assert_eq!(checkpoint.len(), 80);
     let mut wrong_base = LowpolyRetainedCommandWork::new("toggleShowEdges", LowpolyCommandDisposition::Config, operation.operation_id, operation.generation, [18; 32], context_identity);
     assert!(wrong_base.restore(&checkpoint).is_err());
     let mut replayed = LowpolyRetainedCommandWork::new("toggleShowEdges", LowpolyCommandDisposition::Config, operation.operation_id, operation.generation, operation.canonical_base_revision, context_identity);
@@ -152,7 +152,7 @@ async fn retained_progress_replay_freshness_and_close_are_exact() {
     assert!(replayed.terminal_is_empty());
 }
 
-fn close_grant(maximum_items: usize) -> semio_framework_value::retained_clone::RetainedCloneGrant {
+pub(super) fn close_grant(maximum_items: usize) -> semio_framework_value::retained_clone::RetainedCloneGrant {
     semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 8 }
 }
 
@@ -287,7 +287,7 @@ fn finish_fill(mut caller: semio_framework_job::OriginalJobFixtureCaller, decode
 fn retained_fill_pays_for_pixel_work_and_exposes_cancellation_boundaries() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/fill-budget.json")).unwrap();
     let size = fixture["textureSize"].as_u64().unwrap() as usize;
-    assert_eq!(size, semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_PAINT_TEXTURE_SIZE);
+    assert_eq!(size, 256usize);
     let color: [u8; 4] = std::array::from_fn(|index| fixture["color"][index].as_u64().unwrap() as u8);
     let background: [u8; 4] = std::array::from_fn(|index| fixture["background"][index].as_u64().unwrap() as u8);
     let mesh = semio_framework_3d::mesh::HalfedgeMesh::box_prim(1.0, 1.0, 1.0).unwrap().to_json().unwrap();
@@ -386,7 +386,7 @@ fn import_factory_owns_only_import_payload_capacity() {
     }
     let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
     let config = LowpolyConfig::default();
-    let mut command = LowpolyCommand::ImportMeshFile(media::import_mesh_file::ImportMeshFile { name: "a".repeat(LOWPOLY_RETAINED_FIELD_BYTES), payload: "#".repeat(media::LOWPOLY_MESH_FILE_BYTES) });
+    let mut command = LowpolyCommand::ImportMeshFile(media::import_mesh_file::ImportMeshFile { name: "a".repeat(LOWPOLY_RETAINED_FIELD_BYTES), payload: "#".repeat(media::LOWPOLY_MESH_FILE_BYTES), mode: None });
     assert!(lowpoly_command_admitted(&command, &snapshot, &config));
     assert_eq!(lowpoly_command_maximum_raw_bytes(&command), LOWPOLY_IMPORT_RAW_BYTES);
     assert!(command.encode_op().unwrap().len() <= LOWPOLY_IMPORT_RAW_BYTES);

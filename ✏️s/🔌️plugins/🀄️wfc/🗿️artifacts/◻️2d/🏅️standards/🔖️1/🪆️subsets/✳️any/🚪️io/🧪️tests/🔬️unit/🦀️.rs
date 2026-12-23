@@ -8,11 +8,11 @@ use protocol::{OpBinary, OpText};
 use pack::snapshot::ArtifactDsl;
 
 #[test]
-fn io_declares_no_foreign_stdio_hops() {
-    assert!(import_stdio_kinds().is_empty());
-    assert!(export_stdio_kinds().is_empty());
+fn io_declares_its_stdio_hops_and_a_native_codec() {
+    assert_eq!(import_stdio_kinds(), &["stdio.txt"]);
+    assert_eq!(export_stdio_kinds(), &["stdio.txt"]);
     let declaration = io();
-    assert!(declaration.entries.is_empty(), "wfc2d has no foreign composer entries");
+    assert_eq!(declaration.entries.len(), 4);
     assert!(declaration.native.snapshot.text.is_some());
     assert!(declaration.native.snapshot.binary.is_some());
     assert!(declaration.native.mutations.text.is_some());

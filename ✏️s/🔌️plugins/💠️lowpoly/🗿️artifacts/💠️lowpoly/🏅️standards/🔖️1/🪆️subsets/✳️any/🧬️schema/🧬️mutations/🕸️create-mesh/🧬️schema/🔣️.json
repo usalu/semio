@@ -170,6 +170,21 @@
     },
     "meshState": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/artifact.json#/$defs/LowpolyObject/properties/meshState"
+    },
+    "base": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "target",
+        "label": {
+          "en": "Base mesh",
+          "de": "Ausgangsnetz"
+        },
+        "description": {
+          "en": "The mesh this change was made on; a mesh changed since leaves the edit without effect.",
+          "de": "Das Netz, auf dem diese Änderung entstand; ein seither geändertes Netz lässt die Bearbeitung ohne Wirkung."
+        }
+      }
     }
   }
 }

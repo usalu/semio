@@ -6,13 +6,13 @@ use semio_framework_3d_brep_engine::Brep;
 async fn export_solids_as_obj_uses_real_stdio_mesh_codec_not_hand_rolled_bytes() {
     let mut kernel = Brep::new();
     let solid = kernel.box_prim(1.0, 1.0, 1.0).expect("box");
-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_OBJ, "box").expect("obj export");
+    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "obj", "box").expect("obj export");
     let DslValue::String(text) = export.data else { panic!("expected text data") };
     let vertex_lines = text.lines().filter(|l| l.starts_with("v ")).count();
     let face_lines = text.lines().filter(|l| l.starts_with("f ")).count();
     assert!(vertex_lines >= 8, "expected real OBJ vertices, got {vertex_lines} in {text:?}");
     assert!(face_lines >= 12, "expected real OBJ faces, got {face_lines}");
-    assert_eq!(export.mime_type, cad_solid_export_mime_type(CAD_SOLID_EXPORT_DIALECT_OBJ).unwrap());
+    assert_eq!(export.mime_type, cad_format_of_id("obj").unwrap().mime_type);
     assert!(export.encoding.is_none());
 }
 
@@ -20,7 +20,7 @@ async fn export_solids_as_obj_uses_real_stdio_mesh_codec_not_hand_rolled_bytes()
 async fn export_solids_as_stl_uses_real_stdio_mesh_codec() {
     let mut kernel = Brep::new();
     let solid = kernel.box_prim(1.0, 1.0, 1.0).expect("box");
-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_STL, "box").expect("stl export");
+    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "stl", "box").expect("stl export");
     let DslValue::String(encoded) = export.data else { panic!("expected base64 text data") };
     assert_eq!(export.encoding.as_deref(), Some("base64"));
     let bytes = base64_codec::base64_standard_decode(&encoded).expect("valid base64");
@@ -35,7 +35,7 @@ async fn export_solids_as_obj_none_for_a_solid_that_fails_to_tessellate() {
     let mut kernel = Brep::new();
     let solid = kernel.box_prim(1.0, 1.0, 1.0).expect("box");
     let _ = kernel.dispose(&solid);
-    assert!(export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_OBJ, "gone").is_none());
+    assert!(export_solids_as(&mut kernel, std::slice::from_ref(&solid), "obj", "gone").is_none());
 }
 //#endregion 🔖️SemioMeshBridge
 
@@ -50,7 +50,7 @@ async fn export_solids_as_step_round_trips_through_real_semio_brep_bridge() {
     let kernel_text = semio_s_artifact_stdio_step::geometry::export_step(&kernel, std::slice::from_ref(&solid)).expect("kernel step export");
     let original_brep = semio_brep_snapshot_from_step_text(&kernel_text).expect("semio/brep from kernel step");
 
-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_STEP, "box").expect("step export");
+    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "step", "box").expect("step export");
     let DslValue::String(step_text) = export.data else { panic!("expected text data") };
     assert!(step_text.starts_with("ISO-10303-21;"), "real Part-21 header expected, got {step_text:?}");
     assert!(step_text.contains("MANIFOLD_SOLID_BREP") || step_text.contains("ADVANCED_BREP_SHAPE_REPRESENTATION"), "expected real AP214 brep entities");
@@ -85,7 +85,7 @@ async fn export_solids_as_step_round_trips_through_real_semio_brep_bridge() {
         assert!((mesh_max[axis] - brep_max[axis]).abs() < 1e-6, "semio/mesh vs reimported semio/brep bounding-box MAX mismatch on axis {axis}: mesh {} vs brep {}", mesh_max[axis], brep_max[axis]);
     }
 
-    let gltf = ::semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh_snapshot)).expect("real semio/mesh -> gltf codec must succeed on a real tessellated box");
+    let gltf = ::semio_framework_async::poll::resolve_ready(SemioMeshToGltfLaw::serialize(&mesh_snapshot)).expect("real semio/mesh -> gltf codec must succeed on a real tessellated box");
     assert_eq!(gltf.document.meshes.len(), 1, "expected exactly one gltf mesh for one solid");
     assert_eq!(gltf.buffers.len(), 1, "expected one packed geometry buffer");
     let position_accessor = gltf.document.accessors.first().expect("POSITION accessor must exist");
@@ -118,6 +118,7 @@ async fn semio_brep_snapshot_from_step_text_carries_real_topology() {
 
 //#region 🔖️MeshToDocument
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
+use semio_s_artifact_cad_cad_model::snapshot::{cad_export_formats, CAD_FORMATS};
 const MESH_IMPORT_FIXTURE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🚪️io/📥️mesh-import/🔣️.json");
 
 fn fixture_numbers(value: &semio_framework_pack_json::Value, key: &str) -> Vec<f64> {
@@ -192,9 +193,19 @@ async fn artifact_kind_declares_exactly_the_routed_formats() {
     let kind = semio_s_artifact_cad_cad_model::snapshot::artifact_kind();
     assert_eq!(kind.export_stdio_kinds, declared("export"));
     assert_eq!(kind.import_stdio_kinds, declared("import"));
-    for undeclared in ["ifc", "png"] {
-        assert!(!kind.export_stdio_kinds.iter().chain(kind.import_stdio_kinds.iter()).any(|declared| declared == undeclared), "{undeclared} has no CAD route and must not be declared");
-    }
+    assert!(!kind.export_stdio_kinds.iter().chain(kind.import_stdio_kinds.iter()).any(|declared| declared == "ifc"), "ifc has no CAD route and must not be declared");
+}
+
+/// 🧾️ The Rust table is the language-neutral format table row for row, so the TypeScript facet that reads that file and the editor cannot drift.
+#[semio_framework_async_macros::async_test]
+async fn the_format_table_matches_the_language_neutral_table() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("../../🧾️formats/🔣️.json")).expect("format table");
+    assert_eq!(table["tessellationTolerance"].as_f64(), Some(CAD_TESSELLATION_TOLERANCE));
+    let rows: Vec<serde_json::Value> = CAD_FORMATS
+        .iter()
+        .map(|row| serde_json::json!({ "id": row.id, "kind": row.kind, "extensions": row.extensions, "mime": row.mime_type, "binary": row.binary, "import": row.import, "export": row.export.map(|fidelity| fidelity.id()), "label": { "en": row.label_en, "de": row.label_de } }))
+        .collect();
+    assert_eq!(table["formats"], serde_json::Value::Array(rows));
 }
 
 fn two_by_three_by_four_box() -> (Brep, GeometryHandle) {
@@ -207,15 +218,53 @@ fn data_url(encoded: &str) -> DslValue {
     DslValue::String(format!("data:application/octet-stream;base64,{encoded}"))
 }
 
-/// 📤️ Every declared export kind except the scene document has a solid-export route that yields a non-empty file named after its extension.
+/// 📤️ Every export row except the model-space document has a solid-export route that yields a non-empty file named after its extension.
 #[semio_framework_async_macros::async_test]
-async fn every_declared_export_kind_has_a_solid_export_route() {
-    for kind in declared("export").into_iter().filter(|kind| kind != "json") {
+async fn every_export_row_has_a_solid_export_route() {
+    for format in cad_export_formats().filter(|format| format.id != "json") {
         let (mut kernel, solid) = two_by_three_by_four_box();
-        let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), &format!("s.stdio.{kind}"), "part").unwrap_or_else(|| panic!("declared export kind {kind} has no route"));
-        assert_eq!(export.filename, format!("part.{}", if kind == "step" { "step" } else { kind.as_str() }));
-        let DslValue::String(data) = export.data else { panic!("{kind}: expected string data") };
-        assert!(!data.is_empty(), "{kind}");
+        let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), format.id, "part").unwrap_or_else(|| panic!("export row {} has no route", format.id));
+        assert_eq!(export.filename, format!("part.{}", format.extensions[0]));
+        assert_eq!(export.mime_type, format.mime_type);
+        assert_eq!(export.encoding.is_some(), format.binary, "{}", format.id);
+        assert_eq!(export.omitted_curves, 0);
+        let DslValue::String(data) = export.data else { panic!("{}: expected string data", format.id) };
+        assert!(!data.is_empty(), "{}", format.id);
+    }
+}
+
+/// 〰️ A mesh format cannot hold a curve: the file is written from the solids and the omitted curves are counted, never dropped silently; STEP keeps them.
+#[semio_framework_async_macros::async_test]
+async fn curves_are_counted_as_omitted_by_mesh_formats_and_kept_by_step() {
+    let (mut kernel, solid) = two_by_three_by_four_box();
+    let wire = kernel.line_curve([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]).expect("wire");
+    let shapes = [solid, wire];
+    assert_eq!(export_solids_as(&mut kernel, &shapes, "stl", "part").expect("stl").omitted_curves, 1);
+    assert_eq!(export_solids_as(&mut kernel, &shapes, "step", "part").expect("step").omitted_curves, 0);
+    assert!(export_solids_as(&mut kernel, &shapes[1..], "stl", "part").is_none());
+}
+
+/// 🔄️ Every mesh format the CAD artifact writes and reads comes back as one solid with the box's extents.
+#[semio_framework_async_macros::async_test]
+async fn every_importable_solid_export_round_trips_to_the_same_extents() {
+    for format in CAD_FORMATS.iter().filter(|row| row.import && row.export.is_some() && !matches!(row.id, "json" | "dwg")) {
+        let (mut kernel, solid) = two_by_three_by_four_box();
+        let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), format.id, "part").expect("export");
+        let DslValue::String(data) = export.data else { panic!("{}", format.id) };
+        let payload = if format.binary { data_url(&data) } else { DslValue::String(data) };
+        let imported = import_cad_object_by_extension(&format!("part.{}", format.extensions[0]), &payload).unwrap_or_else(|| panic!("{}: not read back", format.id));
+        let mut min = [f64::INFINITY; 3];
+        let mut max = [f64::NEG_INFINITY; 3];
+        for vertex in &imported.geometry.vertices {
+            let point = [vertex.point.x, vertex.point.y, vertex.point.z];
+            for axis in 0..3 {
+                min[axis] = min[axis].min(point[axis]);
+                max[axis] = max[axis].max(point[axis]);
+            }
+        }
+        for (axis, expected) in [2.0, 3.0, 4.0].into_iter().enumerate() {
+            assert!((max[axis] - min[axis] - expected).abs() < 1e-4, "{}: extent {axis} is {}", format.id, max[axis] - min[axis]);
+        }
     }
 }
 
@@ -223,7 +272,7 @@ async fn every_declared_export_kind_has_a_solid_export_route() {
 #[semio_framework_async_macros::async_test]
 async fn gltf_export_embeds_the_tessellated_box_positions() {
     let (mut kernel, solid) = two_by_three_by_four_box();
-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_GLTF, "box").expect("gltf export");
+    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "gltf", "box").expect("gltf export");
     assert_eq!(export.mime_type, "model/gltf+json");
     assert!(export.encoding.is_none());
     let DslValue::String(text) = export.data else { panic!("expected text data") };
@@ -259,7 +308,7 @@ async fn gltf_export_embeds_the_tessellated_box_positions() {
 #[semio_framework_async_macros::async_test]
 async fn dwg_export_round_trips_through_the_dwg_import_route() {
     let (mut kernel, solid) = two_by_three_by_four_box();
-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), CAD_SOLID_EXPORT_DIALECT_DWG, "box").expect("dwg export");
+    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), "dwg", "box").expect("dwg export");
     assert_eq!(export.encoding.as_deref(), Some("base64"));
     let DslValue::String(encoded) = export.data else { panic!("expected base64 text data") };
     let payload = data_url(&encoded);
@@ -283,7 +332,7 @@ async fn dwg_import_route_refuses_foreign_names_and_unreadable_bytes() {
 #[semio_framework_async_macros::async_test]
 async fn exported_obj_step_and_stl_files_import_back_by_extension() {
     let (mut kernel, solid) = two_by_three_by_four_box();
-    for (dialect, name) in [(CAD_SOLID_EXPORT_DIALECT_OBJ, "part.obj"), (CAD_SOLID_EXPORT_DIALECT_STEP, "part.step"), (CAD_SOLID_EXPORT_DIALECT_STL, "part.stl")] {
+    for (dialect, name) in [("obj", "part.obj"), ("step", "part.step"), ("stl", "part.stl")] {
         let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), dialect, "part").expect(dialect);
         let DslValue::String(data) = export.data else { panic!("expected string data") };
         let payload = if export.encoding.is_some() { data_url(&data) } else { DslValue::String(data) };

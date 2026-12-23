@@ -22,8 +22,8 @@ pub fn question_insert_index(definition: &FormsDefinition, step_id: &str, target
 pub fn create_question_event(definition: &FormsDefinition, question: FormQuestion, step_id: Option<&str>, new_step_id: &str) -> Result<FormMutation, String> {
     use crate::mutations::{create_block, create_step};
     if definition.steps.iter().flat_map(|step| &step.blocks).any(|existing| existing.id == question.id) { return Err("duplicate-question".into()); }
-    let candidate = FormStep { id: new_step_id.into(), title: "Inputs".into(), description: None, blocks: vec![question.clone()] };
-    FormsDefinition { steps: vec![candidate.clone()] }.validate().map_err(|_| "invalid-question".to_string())?;
+    let candidate = FormStep { id: new_step_id.into(), title: "Inputs".into(), description: None, blocks: vec![question.clone()], condition: None };
+    FormsDefinition { steps: vec![candidate.clone()], description: None, welcome: None, thanks: None, settings: None }.validate().map_err(|_| "invalid-question".to_string())?;
     let target = match step_id {
         Some(id) => Some(definition.steps.iter().find(|step| step.id == id).ok_or("missing-step")?),
         None => definition.steps.first(),
@@ -35,3 +35,6 @@ pub fn create_question_event(definition: &FormsDefinition, question: FormQuestio
 }
 
 
+
+#[path = "../🧰️edits/🦀️.rs"]
+pub mod edits;

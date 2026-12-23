@@ -3,13 +3,24 @@
 use super::*;
 
 // #region 🔖️Solid
-/// 📐 Signed volume of `solid` via divergence theorem surface quadrature (`V = (1/3) ∫ P·n dA`).
+/// 📐 Enclosed volume of `solid` via divergence theorem surface quadrature (`V = (1/3) ∫ P·n dA`), as a magnitude.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn solid_volume(body: &Body, solid: SolidId, chord_tol: f64) -> Result<f64, KernelError> {
-    if let Some(v) = try_analytic_sphere_volume(body, solid) {
-        return Ok(v);
+    solid_volume_oriented(body, solid, chord_tol).map(|(volume, _)| volume)
+}
+
+/// 📐 [`solid_volume`] and whether the solid is inside out ([`INSIDE_OUT`]).
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn solid_volume_oriented(body: &Body, solid: SolidId, chord_tol: f64) -> Result<(f64, bool), KernelError> {
+    if let Some((_, radius, outward)) = full_sphere(body, solid) {
+        return Ok((4.0 / 3.0 * std::f64::consts::PI * radius * radius * radius, !outward));
     }
-    Ok(solid_signed_volume(body, solid, chord_tol)?.abs())
+    let signed = solid_signed_volume(body, solid, chord_tol)?;
+    Ok((signed.abs(), points_inward(signed)))
+}
+
+fn points_inward(signed_volume: f64) -> bool {
+    signed_volume < -1e-12
 }
 
 /// 📐 Raw signed volume (no `.abs()`, no analytic fast path) — negative when the solid's outer
@@ -78,34 +89,10 @@ pub fn solid_center_of_mass(body: &Body, solid: SolidId, chord_tol: f64) -> Resu
     Ok(Pnt3::new(mx / denom, my / denom, mz / denom))
 }
 
-/// 📦 Conservative axis-aligned bounding box of `solid` (vertices plus analytic surface expansion).
+/// 📦 Tight axis-aligned bounding box of `solid`, exact for analytic faces bounded by lines and conics.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn solid_bounding_box(body: &Body, solid: SolidId) -> Result<AxisAlignedBox, KernelError> {
-    let faces = body.solid_faces(solid);
-    if faces.is_empty() {
-        return Err(KernelError::MissingEntity("solid has no faces".into()));
-    }
-    let mut min = Pnt3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
-    let mut max = Pnt3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-    let mut any = false;
-    for face in faces {
-        for p in face_sample_points(body, face)? {
-            any = true;
-            min.x = min.x.min(p.x);
-            min.y = min.y.min(p.y);
-            min.z = min.z.min(p.z);
-            max.x = max.x.max(p.x);
-            max.y = max.y.max(p.y);
-            max.z = max.z.max(p.z);
-        }
-        if let Some(surface) = body.faces.get(face).and_then(|f| body.surfaces.get(f.surface)) {
-            expand_bbox_for_surface(&mut min, &mut max, surface);
-        }
-    }
-    if !any {
-        return Err(KernelError::InvalidInput("solid has no geometry samples".into()));
-    }
-    Ok(AxisAlignedBox { min, max })
+    solid_axis_bounds(body, solid)
 }
 
 /// 📏 Volume, area, centroid and inertia tensor of `solid`, integrated over its TRIMMED support
@@ -127,10 +114,11 @@ pub fn solid_mass_with_area_centroid(body: &Body, solid: SolidId, tol: f64) -> R
     if !(tol.is_finite() && tol > 0.0) {
         return Err(KernelError::InvalidInput("tolerance must be positive and finite".into()));
     }
-    if let Some(mp) = try_analytic_sphere_mass(body, solid) {
+    if let Some(mp) = try_analytic_sphere_mass(body, solid)? {
         return Ok((mp, mp.centroid));
     }
-    if let Some(mp) = try_analytic_box_properties(body, solid) {
+    if let Some(mut mp) = try_analytic_box_properties(body, solid) {
+        mp.inside_out = points_inward(solid_signed_volume(body, solid, 1e-2)?);
         return Ok((mp, mp.centroid));
     }
     let faces = body.solid_faces(solid);
@@ -169,24 +157,24 @@ pub fn area_centroid_from_moments(totals: &[f64; MOMENT_COMPONENTS]) -> Option<P
     (area.abs() > 1e-300).then(|| Pnt3::new(totals[IDX_AMX] / area, totals[IDX_AMY] / area, totals[IDX_AMZ] / area))
 }
 
-/// 📏 Volume, centroid and centroid inertia held in `totals`; a net-inward orientation is folded into a positive volume.
+/// 📏 Volume, centroid and centroid inertia held in `totals`; a net-inward orientation gives the same magnitudes and sets `inside_out`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn mass_from_moments(totals: &[f64; MOMENT_COMPONENTS], err: f64) -> Result<MassProperties, KernelError> {
     let vol_raw = totals[IDX_VOL];
     if vol_raw.abs() < 1e-15 {
         return Err(KernelError::InvalidInput("solid has zero volume".into()));
     }
-    let sign = vol_raw.signum();
     let volume = vol_raw.abs();
+    let sign = vol_raw.signum();
     let cx = totals[IDX_MX] / vol_raw;
     let cy = totals[IDX_MY] / vol_raw;
     let cz = totals[IDX_MZ] / vol_raw;
-    let jxx2 = totals[IDX_JXX2] * sign;
-    let jyy2 = totals[IDX_JYY2] * sign;
-    let jzz2 = totals[IDX_JZZ2] * sign;
-    let jxy = totals[IDX_JXY] * sign;
-    let jxz = totals[IDX_JXZ] * sign;
-    let jyz = totals[IDX_JYZ] * sign;
+    let jxx2 = sign * totals[IDX_JXX2];
+    let jyy2 = sign * totals[IDX_JYY2];
+    let jzz2 = sign * totals[IDX_JZZ2];
+    let jxy = sign * totals[IDX_JXY];
+    let jxz = sign * totals[IDX_JXZ];
+    let jyz = sign * totals[IDX_JYZ];
     let ixx = jyy2 + jzz2 - volume * (cy * cy + cz * cz);
     let iyy = jxx2 + jzz2 - volume * (cx * cx + cz * cz);
     let izz = jxx2 + jyy2 - volume * (cx * cx + cy * cy);
@@ -194,7 +182,7 @@ pub fn mass_from_moments(totals: &[f64; MOMENT_COMPONENTS], err: f64) -> Result<
     let ixz = jxz - volume * cx * cz;
     let iyz = jyz - volume * cy * cz;
     let error_estimate = if volume > 1e-12 { err / volume } else { err };
-    Ok(MassProperties { volume, area: totals[IDX_AREA], centroid: Pnt3::new(cx, cy, cz), inertia: [[ixx, -ixy, -ixz], [-ixy, iyy, -iyz], [-ixz, -iyz, izz]], error_estimate })
+    Ok(MassProperties { volume, area: totals[IDX_AREA], centroid: Pnt3::new(cx, cy, cz), inertia: [[ixx, -ixy, -ixz], [-ixy, iyy, -iyz], [-ixz, -iyz, izz]], error_estimate, inside_out: points_inward(vol_raw) })
 }
 
 /// 📏 A face's trimmed surface-integral moments (outer loop minus each inner/hole loop), used
@@ -231,34 +219,14 @@ fn face_moments_general(body: &Body, face: FaceId, tol: f64) -> Result<([f64; MO
 /// 📏 Exact closed-form mass properties when `solid` is a single sphere (any number of Sphere faces
 /// sharing one center/radius, e.g. a seamed sphere with pole faces).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn try_analytic_sphere_mass(body: &Body, solid: SolidId) -> Option<MassProperties> {
-    let faces = body.solid_faces(solid);
-    if faces.is_empty() {
-        return None;
-    }
-    let mut origin: Option<Pnt3> = None;
-    let mut radius: Option<f64> = None;
-    for fid in &faces {
-        let face = body.faces.get(*fid)?;
-        let surf = body.surfaces.get(face.surface)?;
-        let Surface::Sphere { frame, radius: r } = surf else {
-            return None;
-        };
-        match (origin, radius) {
-            (None, None) => {
-                origin = Some(frame.origin);
-                radius = Some(*r);
-            }
-            (Some(o), Some(r0)) if o.distance(frame.origin) < 1e-9 * r0.max(1.0) && (r0 - r).abs() < 1e-9 * r0.max(1.0) => {}
-            _ => return None,
-        }
-    }
-    let r = radius?;
-    let o = origin?;
+fn try_analytic_sphere_mass(body: &Body, solid: SolidId) -> Result<Option<MassProperties>, KernelError> {
+    let Some((center, r, outward)) = full_sphere(body, solid) else {
+        return Ok(None);
+    };
     let volume = 4.0 / 3.0 * std::f64::consts::PI * r * r * r;
     let area = 4.0 * std::f64::consts::PI * r * r;
     let i = 2.0 / 5.0 * volume * r * r;
-    Some(MassProperties { volume, area, centroid: o, inertia: [[i, 0.0, 0.0], [0.0, i, 0.0], [0.0, 0.0, i]], error_estimate: 0.0 })
+    Ok(Some(MassProperties { volume, area, centroid: center, inertia: [[i, 0.0, 0.0], [0.0, i, 0.0], [0.0, 0.0, i]], error_estimate: 0.0, inside_out: !outward }))
 }
 
 /// 📏 Exact closed-form mass properties when `solid` is exactly one rectangular box: 6 planar
@@ -326,7 +294,7 @@ fn try_analytic_box_properties(body: &Body, solid: SolidId) -> Option<MassProper
     let r = [[ux.x, uy.x, uz.x], [ux.y, uy.y, uz.y], [ux.z, uy.z, uz.z]];
     let i_local = [[ixx_local, 0.0, 0.0], [0.0, iyy_local, 0.0], [0.0, 0.0, izz_local]];
     let inertia = rotate_inertia(&r, &i_local);
-    Some(MassProperties { volume, area, centroid, inertia, error_estimate: 0.0 })
+    Some(MassProperties { volume, area, centroid, inertia, error_estimate: 0.0, inside_out: false })
 }
 
 /// 📏 `R * I_local * Rᵀ` — rotates a diagonal local-axis inertia tensor into world axes.

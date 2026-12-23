@@ -155,12 +155,40 @@ impl HeadlessWorkspace {
         }
     }
 
+    /// 🔏️ The stamp of `artifact_id`'s current content, or of the content of the document alone at the past point `at`,
+    /// materialised by whoever holds it. `None` when the document does not exist or no installed program can read it.
+    pub fn content_stamp(&self, artifact_id: &str, at: Option<&serde_json::Value>, scope: &semio_os_mcp_port::channel_port::ActivationScope) -> Result<Option<semio_os_mcp_schema::schema::SnapshotContentStamp>, GatewayError> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let read = || -> Result<Option<(Vec<u8>, Vec<(String, Vec<u8>)>)>, GatewayError> {
+                if self.bind_artifact_document(artifact_id, scope)?.is_none() {
+                    return Ok(None);
+                }
+                let children = if at.is_none() { self.artifact_children(artifact_id, scope)? } else { Vec::new() };
+                let pack = self.artifact_snapshot_pack(artifact_id, at, !children.is_empty(), scope)?;
+                Ok(Some((pack, children)))
+            };
+            match read() {
+                Ok(Some((pack, children))) => semio_os_mcp_schema::schema::composition_content_stamp(artifact_id, &pack, &children, semio_os_mcp_wire::notify::active_request_cancel_requested)
+                    .map(Some)
+                    .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "content hashing was cancelled")),
+                Ok(None) => Ok(None),
+                Err(error) if error.code == GatewayErrorCode::PluginUnavailable => Ok(None),
+                Err(error) => Err(error),
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = (artifact_id, at, scope);
+            Ok(None)
+        }
+    }
+
     /// 🧊️ `semio://artifact/{id}`'s body: the gateway's own sizes beside the current pack and the persisted pair (the pack
     /// the event log replays onto, and that log), which travel only inside the untrusted envelope. A document no installed
     /// program holds has no current pack: the persisted pair stays readable and `packUnavailable` says why.
     fn artifact_body(&self, artifact_id: &str, pack: &[u8], spr: &[u8]) -> Result<serde_json::Value, GatewayError> {
-        let content_stamp = semio_os_mcp_schema::schema::snapshot_content_stamp(artifact_id, pack, spr, semio_os_mcp_wire::notify::active_request_cancel_requested)
-            .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "snapshot content hashing was cancelled"))?;
+        let content_stamp = self.content_stamp(artifact_id, None, &semio_os_mcp_port::channel_port::ActivationScope::detached())?;
         let current = match self.current_artifact_pack(artifact_id) {
             Ok(current) => Some(current),
             Err(error) if error.code == GatewayErrorCode::PluginUnavailable => None,

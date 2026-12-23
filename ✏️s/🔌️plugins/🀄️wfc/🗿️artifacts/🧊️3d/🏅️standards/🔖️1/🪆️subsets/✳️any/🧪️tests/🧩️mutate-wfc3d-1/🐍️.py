@@ -71,11 +71,6 @@ def patch(collection, identifier, **fields):
     return {"id": identifier, "patch": body}
 
 
-def canonical_matches(collection, payload, identifier):
-    """📍 A `create-*` names the collection's canonical sorted insertion index — a diff row carries no index, the position is canonical."""
-    return payload["index"] == canonical_index(collection, identifier)
-
-
 def empty_diff():
     return json.loads(json.dumps(EMPTY_DIFF))
 
@@ -135,8 +130,6 @@ def diff_create_slot(document, payload):
         return empty_diff(), [("fatal", "mutation.invariant")]
     if any(find(document["tiles"], identifier)[1] is None for identifier in restricted):
         return empty_diff(), [("error", "mutation.target-missing")]
-    if not canonical_matches(document["slots"], payload, slot["id"]):
-        return empty_diff(), [("fatal", "mutation.invariant")]
     delta = empty_diff()
     delta["slots"]["added"] = [slot]
     return delta, []
@@ -179,8 +172,10 @@ def diff_resize_slot(document, payload):
 
 def diff_connect_slots(document, payload):
     edge = payload["edge"]
-    if find(document["edges"], edge["id"])[1] is not None:
-        return empty_diff(), [("fatal", "mutation.duplicate-id")]
+    existing = find(document["edges"], edge["id"])[1]
+    if existing is not None:
+        same = {existing["fromSlotId"], existing["toSlotId"]} == {edge["fromSlotId"], edge["toSlotId"]}
+        return empty_diff(), [("warning", "mutation.no-op") if same else ("fatal", "mutation.duplicate-id")]
     if find(document["slots"], edge["fromSlotId"])[1] is None or find(document["slots"], edge["toSlotId"])[1] is None:
         return empty_diff(), [("error", "mutation.target-missing")]
     if edge["fromSlotId"] == edge["toSlotId"]:
@@ -188,8 +183,6 @@ def diff_connect_slots(document, payload):
     pair = {edge["fromSlotId"], edge["toSlotId"]}
     if any(existing["relation"] == edge["relation"] and {existing["fromSlotId"], existing["toSlotId"]} == pair for existing in document["edges"]):
         return empty_diff(), [("warning", "mutation.no-op")]
-    if not canonical_matches(document["edges"], payload, edge["id"]):
-        return empty_diff(), [("fatal", "mutation.invariant")]
     delta = empty_diff()
     delta["edges"]["added"] = [edge]
     return delta, []
@@ -204,14 +197,20 @@ def diff_disconnect_slots(document, payload):
     return delta, []
 
 
+def excludes(slot, tile):
+    """🚧️ Whether the slot's restriction bars the tile."""
+    allowed = slot.get("restrictedTileIds", [])
+    return bool(allowed) and tile not in allowed
+
+
 def diff_pin_slot(document, payload):
     index, slot = find(document["slots"], payload["id"])
-    if index is None:
-        return empty_diff(), [("error", "mutation.target-missing")]
-    if find(document["tiles"], payload["tileId"])[1] is None:
-        return empty_diff(), [("error", "mutation.target-missing")]
+    if index is None or find(document["tiles"], payload["tileId"])[1] is None:
+        return empty_diff(), [("warning", "mutation.partial")]
     if slot.get("pinnedTileId") == payload["tileId"]:
         return empty_diff(), [("warning", "mutation.no-op")]
+    if excludes(slot, payload["tileId"]):
+        return empty_diff(), [("warning", "mutation.partial")]
     delta = empty_diff()
     delta["slots"]["patched"] = [patch("slots", slot["id"], pinnedTileId=payload["tileId"])]
     return delta, []
@@ -220,7 +219,7 @@ def diff_pin_slot(document, payload):
 def diff_unpin_slot(document, payload):
     index, slot = find(document["slots"], payload["id"])
     if index is None:
-        return empty_diff(), [("error", "mutation.target-missing")]
+        return empty_diff(), [("warning", "mutation.partial")]
     if slot.get("pinnedTileId") is None:
         return empty_diff(), [("warning", "mutation.no-op")]
     delta = empty_diff()
@@ -229,18 +228,20 @@ def diff_unpin_slot(document, payload):
 
 
 def diff_restrict_slot(document, payload):
-    """🚧️ Set one slot's whole restriction list, canonicalised; an empty list lifts it."""
+    """🚧️ Set one slot's whole restriction list, canonicalised; an empty list lifts it, and an excluded pin is released."""
     _, slot = find(document["slots"], payload["id"])
-    if slot is None:
-        return empty_diff(), [("error", "mutation.target-missing")]
     tile_ids = sorted(set(payload["tileIds"]))
-    if any(find(document["tiles"], identifier)[1] is None for identifier in tile_ids):
-        return empty_diff(), [("error", "mutation.target-missing")]
+    if slot is None or any(find(document["tiles"], identifier)[1] is None for identifier in tile_ids):
+        return empty_diff(), [("warning", "mutation.partial")]
     if slot.get("restrictedTileIds", []) == tile_ids:
         return empty_diff(), [("warning", "mutation.no-op")]
     delta = empty_diff()
-    delta["slots"]["patched"] = [patch("slots", slot["id"], restrictedTileIds=tile_ids)]
-    return delta, []
+    changes = {"restrictedTileIds": tile_ids}
+    released = bool(tile_ids) and slot.get("pinnedTileId") not in (None, *tile_ids)
+    if released:
+        changes["pinnedTileId"] = None
+    delta["slots"]["patched"] = [patch("slots", slot["id"], **changes)]
+    return delta, ([("info", "mutation.cascade")] if released else [])
 
 
 def layout_digest(document):
@@ -249,31 +250,76 @@ def layout_digest(document):
     return hashlib.sha256(listed(document["slots"]) + b"\xff" * 4 + listed(document["tiles"])).hexdigest()
 
 
-def pin_words(document, payload):
-    """🗜️ One little-endian u16 per slot, or nothing when the length is wrong."""
-    packed = base64.b64decode(payload["pins"], validate=True)
-    if len(packed) != 2 * len(document["slots"]):
-        return None
-    return [int.from_bytes(packed[at : at + 2], "little") for at in range(0, len(packed), 2)]
+KEEP_PIN = 0xFFFE
+UNPIN = 0xFFFF
+ID_FORM_BYTES = 196_608
+
+
+def named(document, payload, words):
+    """🔓️ (slot id, word) for every slot the payload changes, or the refusal outcome when it cannot be read."""
+    layout = payload["layout"]
+    if layout and layout != layout_digest(document) and not payload["slots"]:
+        return None, ("warning", "mutation.partial")
+    ids = [slot["id"] for slot in document["slots"]] if layout else payload["slots"]
+    if (layout and payload["slots"]) or words is None or len(words) != len(ids) or len(set(ids)) != len(ids):
+        return None, ("fatal", "mutation.invariant")
+    return list(zip(ids, words)), None
+
+
+def pin_entries(document, payload):
+    """🧷️ Every changed slot with the pin it takes; 0xFFFF releases, by position 0xFFFE leaves."""
+    entries, refusal = named(document, payload, words_of(payload["pins"]))
+    if refusal:
+        return None, refusal
+    listed = {}
+    for identifier, word in entries:
+        if payload["layout"] and word == KEEP_PIN:
+            continue
+        if word != UNPIN and word >= len(payload["tiles"]):
+            return None, ("fatal", "mutation.invariant")
+        listed[identifier] = None if word == UNPIN else payload["tiles"][word]
+    return listed, None
 
 
 def diff_set_slot_pins(document, payload):
-    """🧷️ 0xFFFF leaves a pin, 0xFFFE releases it, anything else pins that tile index."""
-    if payload["layout"] != layout_digest(document):
-        return empty_diff(), [("error", "mutation.target-missing")]
-    words = pin_words(document, payload)
-    if words is None or any(word < 0xFFFE and word >= len(document["tiles"]) for word in words):
-        return empty_diff(), [("error", "mutation.invariant")]
+    """🧷️ A slot that is gone, or whose tile is gone or excluded, is skipped and counted."""
+    pending, refusal = pin_entries(document, payload)
+    if refusal:
+        return empty_diff(), [refusal]
+    tiles = {tile["id"] for tile in document["tiles"]}
     delta = empty_diff()
-    for slot, word in zip(document["slots"], words):
-        if word == 0xFFFF:
+    for slot in document["slots"]:
+        if slot["id"] not in pending:
             continue
-        tile = None if word == 0xFFFE else document["tiles"][word]["id"]
+        tile = pending[slot["id"]]
+        if tile is not None and (tile not in tiles or excludes(slot, tile)):
+            continue
+        del pending[slot["id"]]
         if slot.get("pinnedTileId") != tile:
             delta["slots"]["patched"].append(patch("slots", slot["id"], pinnedTileId=tile))
-    if not delta["slots"]["patched"]:
-        return empty_diff(), [("warning", "mutation.no-op")]
-    return delta, []
+    unchanged = not delta["slots"]["patched"]
+    messages = [("warning", "mutation.partial")] if pending else [("warning", "mutation.no-op")] if unchanged else []
+    return delta, messages
+
+
+def named_by_id(names):
+    """🪪️ Whether these names are few enough to travel in the operation itself."""
+    return sum(len(name.encode()) + 7 for name in names) <= ID_FORM_BYTES
+
+
+def pinning(document, changes):
+    """🗜️ One operation that gives every (position, tile or none) its pin, by id while the names fit."""
+    if not changes:
+        return []
+    tiles = list(dict.fromkeys(tile for _, tile in changes if tile is not None))
+    words = [UNPIN if tile is None else tiles.index(tile) for _, tile in changes]
+    ids = [document["slots"][at]["id"] for at, _ in changes]
+    if named_by_id(ids + tiles):
+        return [{"SetSlotPins": {"slots": ids, "tiles": tiles, "pins": packed_words(words), "layout": ""}}]
+    every = [KEEP_PIN] * len(document["slots"])
+    for (at, _), word in zip(changes, words):
+        every[at] = word
+    return [{"SetSlotPins": {"slots": [], "tiles": tiles, "pins": packed_words(every), "layout": layout_digest(document)}}]
 
 
 def words_of(packed):
@@ -286,52 +332,80 @@ def packed_words(words):
     return base64.b64encode(b"".join(word.to_bytes(2, "little") for word in words)).decode()
 
 
-def tile_sets(document, packed):
-    """🗂️ Every set is its length followed by its tile indices."""
+def tile_sets(tiles, packed):
+    """🗂️ Every set is its length followed by its indices into the payload's tiles."""
     words = words_of(packed)
     sets = []
     at = 0
     while words is not None and at < len(words):
         chosen = words[at + 1 : at + 1 + words[at]]
-        if len(chosen) != words[at] or any(index >= len(document["tiles"]) for index in chosen):
+        if len(chosen) != words[at] or any(index >= len(tiles) for index in chosen):
             return None
-        sets.append(sorted({document["tiles"][index]["id"] for index in chosen}))
+        sets.append(sorted({tiles[index] for index in chosen}))
         at += 1 + len(chosen)
     return None if words is None else sets
 
 
-def diff_set_slot_restrictions(document, payload):
-    """🧱️ 0xFFFF leaves a restriction, anything else names one of the carried tile sets."""
-    if payload["layout"] != layout_digest(document):
-        return empty_diff(), [("error", "mutation.target-missing")]
-    words, sets = words_of(payload["slots"]), tile_sets(document, payload["tileSets"])
-    if words is None or sets is None or len(words) != len(document["slots"]) or any(word != 0xFFFF and word >= len(sets) for word in words):
-        return empty_diff(), [("error", "mutation.invariant")]
-    delta = empty_diff()
-    for slot, word in zip(document["slots"], words):
-        if word != 0xFFFF and slot.get("restrictedTileIds", []) != sets[word]:
-            delta["slots"]["patched"].append(patch("slots", slot["id"], restrictedTileIds=sets[word]))
-    if not delta["slots"]["patched"]:
-        return empty_diff(), [("warning", "mutation.no-op")]
-    return delta, []
-
-
-def restoring_restrictions(document, held):
-    """🧾️ One operation carrying the prior restriction of every held slot, or none."""
-    position = {tile["id"]: index for index, tile in enumerate(document["tiles"])}
-    palette, words = [], []
-    for at, slot in enumerate(document["slots"]):
-        if at not in held:
-            words.append(0xFFFF)
+def restriction_entries(document, payload):
+    """🧱️ Every changed slot with the tile list it takes; by position 0xFFFF leaves."""
+    entries, refusal = named(document, payload, words_of(payload["restrictions"]))
+    if refusal:
+        return None, refusal
+    sets = tile_sets(payload["tiles"], payload["tileSets"])
+    listed = {}
+    for identifier, word in entries:
+        if payload["layout"] and word == 0xFFFF:
             continue
-        prior = slot.get("restrictedTileIds", [])
-        if prior not in palette:
-            palette.append(prior)
-        words.append(palette.index(prior))
-    if not palette:
+        if sets is None or word >= len(sets):
+            return None, ("fatal", "mutation.invariant")
+        listed[identifier] = sets[word]
+    return listed, None
+
+
+def diff_set_slot_restrictions(document, payload):
+    """🧱️ A slot or tile that is gone is skipped and counted; an excluded pin is released and named."""
+    pending, refusal = restriction_entries(document, payload)
+    if refusal:
+        return empty_diff(), [refusal]
+    tiles = {tile["id"] for tile in document["tiles"]}
+    delta = empty_diff()
+    released = False
+    for slot in document["slots"]:
+        allowed = pending.get(slot["id"])
+        if allowed is None or any(tile not in tiles for tile in allowed):
+            continue
+        del pending[slot["id"]]
+        if slot.get("restrictedTileIds", []) == allowed:
+            continue
+        changes = {"restrictedTileIds": allowed}
+        if allowed and slot.get("pinnedTileId") not in (None, *allowed):
+            changes["pinnedTileId"] = None
+            released = True
+        delta["slots"]["patched"].append(patch("slots", slot["id"], **changes))
+    unchanged = not delta["slots"]["patched"]
+    messages = [("info", "mutation.cascade")] if released else []
+    messages += [("warning", "mutation.partial")] if pending else [("warning", "mutation.no-op")] if unchanged else []
+    return delta, messages
+
+
+def restricting(document, changes):
+    """🗜️ One operation that gives every (position, tile list) its restriction, by id while the names fit."""
+    if not changes:
         return []
-    flat = [word for prior in palette for word in [len(prior), *(position[identifier] for identifier in prior)]]
-    return [{"SetSlotRestrictions": {"layout": layout_digest(document), "tileSets": packed_words(flat), "slots": packed_words(words)}}]
+    palette, tiles = [], []
+    for _, allowed in changes:
+        if allowed not in palette:
+            palette.append(allowed)
+            tiles.extend(tile for tile in allowed if tile not in tiles)
+    words = [palette.index(allowed) for _, allowed in changes]
+    flat = packed_words([word for allowed in palette for word in [len(allowed), *(tiles.index(tile) for tile in allowed)]])
+    ids = [document["slots"][at]["id"] for at, _ in changes]
+    if named_by_id(ids + tiles):
+        return [{"SetSlotRestrictions": {"slots": ids, "tiles": tiles, "tileSets": flat, "restrictions": packed_words(words), "layout": ""}}]
+    every = [0xFFFF] * len(document["slots"])
+    for (at, _), word in zip(changes, words):
+        every[at] = word
+    return [{"SetSlotRestrictions": {"slots": [], "tiles": tiles, "tileSets": flat, "restrictions": packed_words(every), "layout": layout_digest(document)}}]
 
 
 def content_of(document):
@@ -381,8 +455,6 @@ def diff_create_tile(document, payload):
     if find(document["tiles"], tile["id"])[1] is not None:
         return empty_diff(), [("fatal", "mutation.duplicate-id")]
     if not tile["weight"] > 0:
-        return empty_diff(), [("fatal", "mutation.invariant")]
-    if not canonical_matches(document["tiles"], payload, tile["id"]):
         return empty_diff(), [("fatal", "mutation.invariant")]
     delta = empty_diff()
     delta["tiles"]["added"] = [tile]
@@ -440,8 +512,6 @@ def diff_create_rule(document, payload):
         return empty_diff(), [("fatal", "mutation.duplicate-id")]
     if find(document["tiles"], rule["tileAId"])[1] is None or find(document["tiles"], rule["tileBId"])[1] is None:
         return empty_diff(), [("error", "mutation.target-missing")]
-    if not canonical_matches(document["rules"], payload, rule["id"]):
-        return empty_diff(), [("fatal", "mutation.invariant")]
     delta = empty_diff()
     delta["rules"]["added"] = [rule]
     return delta, []
@@ -693,27 +763,32 @@ def inverse(document, variant, payload):
         return [{"UnpinSlot": {"id": slot["id"]}}] if variant == "PinSlot" else []
     if variant == "RestrictSlot":
         _, slot = find(document["slots"], payload["id"])
-        return [] if slot is None else [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("restrictedTileIds", [])}}]
+        if slot is None:
+            return []
+        held, allowed = slot.get("pinnedTileId"), sorted(set(payload["tileIds"]))
+        released = [{"PinSlot": {"id": slot["id"], "tileId": held}}] if allowed and held not in (None, *allowed) else []
+        return released + [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("restrictedTileIds", [])}}]
     if variant == "ReplaceContent":
         return [] if content_of(document) == payload["content"] else [{"ReplaceContent": {"content": content_of(document)}}]
     if variant == "SetSlotRestrictions":
-        delta, _ = diff_set_slot_restrictions(document, payload)
-        moved = {row["id"] for row in delta["slots"]["patched"]}
-        return restoring_restrictions(document, {at for at, slot in enumerate(document["slots"]) if slot["id"] in moved})
+        listed, refusal = restriction_entries(document, payload)
+        if refusal:
+            return []
+        tiles = {tile["id"] for tile in document["tiles"]}
+        moves = [(at, listed[slot["id"]]) for at, slot in enumerate(document["slots"]) if slot["id"] in listed and all(tile in tiles for tile in listed[slot["id"]]) and slot.get("restrictedTileIds", []) != listed[slot["id"]]]
+        released = [(at, document["slots"][at]["pinnedTileId"]) for at, allowed in moves if allowed and document["slots"][at].get("pinnedTileId") not in (None, *allowed)]
+        return pinning(document, released) + restricting(document, [(at, document["slots"][at].get("restrictedTileIds", [])) for at, _ in moves])
     if variant == "SetSlotPins":
-        words = pin_words(document, payload)
-        if payload["layout"] != layout_digest(document) or words is None:
+        listed, refusal = pin_entries(document, payload)
+        if refusal:
             return []
-        index = {tile["id"]: at for at, tile in enumerate(document["tiles"])}
-        prior = []
-        for slot, word in zip(document["slots"], words):
-            held = slot.get("pinnedTileId")
-            tile = held if word == 0xFFFF else None if word == 0xFFFE else document["tiles"][word]["id"]
-            prior.append(0xFFFF if tile == held else 0xFFFE if held is None else index[held])
-        if all(word == 0xFFFF for word in prior):
-            return []
-        pins = base64.b64encode(b"".join(word.to_bytes(2, "little") for word in prior)).decode()
-        return [{"SetSlotPins": {"layout": payload["layout"], "pins": pins}}]
+        tiles = {tile["id"] for tile in document["tiles"]}
+        moves = [
+            (at, slot.get("pinnedTileId"))
+            for at, slot in enumerate(document["slots"])
+            if slot["id"] in listed and (listed[slot["id"]] is None or (listed[slot["id"]] in tiles and not excludes(slot, listed[slot["id"]]))) and slot.get("pinnedTileId") != listed[slot["id"]]
+        ]
+        return pinning(document, moves)
     if variant == "CreateTile":
         return [{"DeleteTile": {"id": payload["tile"]["id"]}}]
     if variant == "DeleteTile":
@@ -727,16 +802,11 @@ def inverse(document, variant, payload):
         pinned = [at for at, slot in enumerate(document["slots"]) if slot.get("pinnedTileId") == payload["id"]]
         restricted = [at for at, slot in enumerate(document["slots"]) if payload["id"] in slot.get("restrictedTileIds", [])]
         if len(pinned) + len(restricted) <= 16:
-            for slot in document["slots"]:
-                if slot.get("pinnedTileId") == payload["id"]:
-                    steps.append({"PinSlot": {"id": slot["id"], "tileId": payload["id"]}})
-                if payload["id"] in slot.get("restrictedTileIds", []):
-                    steps.append({"RestrictSlot": {"id": slot["id"], "tileIds": slot["restrictedTileIds"]}})
+            steps.extend({"RestrictSlot": {"id": document["slots"][at]["id"], "tileIds": document["slots"][at]["restrictedTileIds"]}} for at in restricted)
+            steps.extend({"PinSlot": {"id": document["slots"][at]["id"], "tileId": payload["id"]}} for at in pinned)
         else:
-            if pinned:
-                words = [index if at in pinned else 0xFFFF for at in range(len(document["slots"]))]
-                steps.append({"SetSlotPins": {"layout": layout_digest(document), "pins": packed_words(words)}})
-            steps.extend(restoring_restrictions(document, set(restricted)))
+            steps.extend(restricting(document, [(at, document["slots"][at]["restrictedTileIds"]) for at in restricted]))
+            steps.extend(pinning(document, [(at, payload["id"]) for at in pinned]))
         return steps
     if variant == "ChangeTileWeight":
         _, tile = find(document["tiles"], payload["id"])

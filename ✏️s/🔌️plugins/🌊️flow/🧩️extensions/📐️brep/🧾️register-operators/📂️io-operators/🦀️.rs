@@ -36,7 +36,7 @@ pub(super) fn register_io(registry: &mut Registry, session: &Session) {
     reg_geo(
         registry,
         "brep.io.importStl",
-        vec![ChannelSpec::requires("data", &["brep.io.importStl"]).with_value_types(&["text"]), number_channel("tolerance", "brep.io.importStl", 0.1)],
+        vec![ChannelSpec::requires("data", &["brep.io.importStl"]).with_value_types(&["text"]), number_channel("tolerance", "brep.io.importStl", 0.0)],
         out_geometry("ImportedGeometry"),
         &["IO"],
         Box::new(ImportStl(session.capture())),
@@ -44,7 +44,7 @@ pub(super) fn register_io(registry: &mut Registry, session: &Session) {
     reg_geo(
         registry,
         "brep.io.importObj",
-        vec![ChannelSpec::requires("data", &["brep.io.importObj"]).with_value_types(&["text"]), number_channel("tolerance", "brep.io.importObj", 0.1)],
+        vec![ChannelSpec::requires("data", &["brep.io.importObj"]).with_value_types(&["text"]), number_channel("tolerance", "brep.io.importObj", 0.0)],
         out_geometry("ImportedGeometry"),
         &["IO"],
         Box::new(ImportObj(session.capture())),
@@ -63,7 +63,7 @@ pub(super) fn register_io(registry: &mut Registry, session: &Session) {
     reg_geo(
         registry,
         "brep.io.importDwg",
-        vec![ChannelSpec::requires("data", &["brep.io.importDwg"]).with_value_types(&["text"]), number_channel("tolerance", "brep.io.importDwg", 0.1)],
+        vec![ChannelSpec::requires("data", &["brep.io.importDwg"]).with_value_types(&["text"]), number_channel("tolerance", "brep.io.importDwg", 0.0)],
         out_geometry("ImportedGeometry"),
         &["IO"],
         Box::new(ImportDwg(session.capture())),

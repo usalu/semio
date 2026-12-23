@@ -217,6 +217,10 @@ impl<'ctx> PanelsViewCtx<'ctx> {
     ) -> Result<bool,semio_framework_job::OriginalTurnFailure>{
         self.opening.advance_icon_export(cx)?;
         self.opening.advance_video_render(&mut self.chrome, self.prefs.locale_id == "de");
+        if semio_renderer_wgpu_engine_board::paint2d::take_paint2d_lost_strokes() > 0 {
+            let message = semio_ui_locale::LocalizedLabel::native("Some paint strokes could not be saved.", "Einige Pinselstriche konnten nicht gespeichert werden.").resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string();
+            self.chrome.show_transient_notice(message, semio_framework::Severity::Warning, Some("paint.strokes-lost"));
+        }
         if cx.should_yield(){return Ok(false)}
         let reduced_motion = semio_renderer_wgpu_host_base::host_platform_prefs().prefers_reduced_motion;
         draw.set_reduced_motion(reduced_motion);

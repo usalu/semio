@@ -16,3 +16,7 @@ include!("📚️cardinality-and-schema-component-laws/🦀️.rs");
 include!("🌊️dirty-set-and-wave-laws/🦀️.rs");
 
 include!("🚦️owned-control-laws/🦀️.rs");
+
+include!("🔌️item-port-laws/🦀️.rs");
+
+include!("📣️notice-laws/🦀️.rs");

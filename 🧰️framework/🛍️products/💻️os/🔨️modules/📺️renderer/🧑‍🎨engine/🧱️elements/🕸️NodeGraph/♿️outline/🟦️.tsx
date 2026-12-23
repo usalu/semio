@@ -105,7 +105,7 @@ export function graphOutline(scene: NodeGraphScene, texts?: GraphOutlineTexts): 
   };
   const portNames = new Map(records.flatMap((node) => [...node.inputs, ...node.outputs].map((port) => [`${node.id}@${portHandleId(port)}`, portName(node.id, port)] as const)));
   const outputNames = new Map(records.flatMap((node) => node.outputs.map((port) => [`${node.id}@${portHandleId(port)}`, portName(node.id, port)] as const)));
-  const end = (nodeId: string, portId: string): string => `${names.get(nodeId) ?? nodeId} · ${portNames.get(`${nodeId}@${portId}`) ?? portId}`;
+  const end = (nodeId: string, portId: string): string => [names.get(nodeId) ?? nodeId, portNames.get(`${nodeId}@${portId}`) ?? portId].filter(Boolean).join(" · ");
   const selected = new Set(scene.selection ?? []);
   const sources = new Map<string, string[]>();
   const targets = new Map<string, string[]>();
@@ -298,7 +298,7 @@ const OutlineNodeRow = React.memo(function OutlineNodeRow(props: OutlineNodeRowP
       <ul>
         {ports.map((port) => {
           const peers = all || port.peers.length <= OUTLINE_PEERS ? port.peers.join(", ") : `${port.peers.slice(0, OUTLINE_PEERS).join(", ")}, ${port.peers.length - OUTLINE_PEERS} ${labels.more}`;
-          return <li key={`${port.direction}:${port.name}`}>{`${port.direction === "in" ? labels.input : labels.output} ${port.name}: ${peers || labels.open}`}</li>;
+          return <li key={`${port.direction}:${port.name}`}>{`${[port.direction === "in" ? labels.input : labels.output, port.name].filter(Boolean).join(" ")}: ${peers || labels.open}`}</li>;
         })}
         {ports.length < node.ports.length ? <li>{`${node.ports.length - ports.length} ${labels.more}`}</li> : null}
       </ul>

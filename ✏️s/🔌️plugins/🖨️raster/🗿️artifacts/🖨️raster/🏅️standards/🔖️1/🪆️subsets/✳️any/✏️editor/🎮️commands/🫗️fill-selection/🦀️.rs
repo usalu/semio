@@ -17,6 +17,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "fill-selection")]
 pub struct FillSelection {
     pub layer_id: String,
+    pub press: Option<String>,
 }
 
 /// 🧱️ The one leaf a selection fill means on `document` under the session `config`, refused (zero trace) when the layer

@@ -161,7 +161,7 @@ export function hostHoldableMegabytesV1(host: Pick<GrowthHostV1, "totalMegabytes
  * @see ../🧬️schema/🔣️.json (`Policy.growth`) */
 export function decideGrantGrowthV1(input: Readonly<{ needMegabytes: number; grantMegabytes: number; local: GrowthHostV1; fleet: readonly GrowthHostV1[] | undefined; offered?: boolean; stepMegabytes?: number; toleranceBasisPoints?: number }>): GrantGrowthVerdictV1 {
   const { needMegabytes, grantMegabytes, local } = input;
-  if (needMegabytes <= grantMegabytes) return { kind: "fits" };
+  if (!(needMegabytes > grantMegabytes)) return { kind: "fits" };
   if (input.toleranceBasisPoints !== undefined && local.availableMegabytes !== undefined && (needMegabytes - grantMegabytes) * 10000 <= grantMegabytes * input.toleranceBasisPoints && needMegabytes <= local.availableMegabytes) return { kind: "tolerated", extraMegabytes: needMegabytes - grantMegabytes, availableMegabytes: local.availableMegabytes };
   const holdable = hostHoldableMegabytesV1(local), extra = needMegabytes - grantMegabytes;
   if (needMegabytes <= holdable) {

@@ -1,0 +1,336 @@
+{
+  "$schema": "./🧬️.json",
+  "wires": [
+    {
+      "to": "output-preview",
+      "fromPort": "drawing",
+      "delivers": {
+        "$schema": "list",
+        "0": {
+          "$schema": "list",
+          "0": {
+            "$schema": "draw.drawing",
+            "handle": "gradient"
+          }
+        },
+        "1": {
+          "group": {
+            "inner": {
+              "$schema": "draw.drawing",
+              "handle": "dashed"
+            }
+          }
+        }
+      }
+    },
+    {
+      "to": "input-note",
+      "fromPort": "drawing",
+      "delivers": {
+        "$schema": "draw.drawing",
+        "handle": "intermediate"
+      }
+    },
+    {
+      "to": "output-export",
+      "fromPort": "drawing",
+      "delivers": {
+        "$schema": "list",
+        "0": {
+          "$schema": "draw.drawing",
+          "handle": "gradient"
+        },
+        "1": {
+          "$schema": "draw.drawing",
+          "handle": "clipped"
+        }
+      }
+    }
+  ],
+  "delivered": [
+    "gradient",
+    "dashed",
+    "clipped"
+  ],
+  "scenes": {
+    "gradient": {
+      "nodes": [
+        {
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "node": {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 40
+          },
+          "fill": {
+            "kind": "linearGradient",
+            "x1": 0,
+            "y1": 0,
+            "x2": 100,
+            "y2": 0,
+            "stops": [
+              {
+                "offset": 0,
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "offset": 1,
+                "color": [
+                  0,
+                  0,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dashed": {
+      "nodes": [
+        {
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "node": {
+            "kind": "line",
+            "x1": 0,
+            "y1": 70,
+            "x2": 100,
+            "y2": 70
+          },
+          "stroke": {
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "width": 8,
+            "cap": "butt",
+            "join": "miter",
+            "dash": [
+              20,
+              10
+            ]
+          }
+        }
+      ]
+    },
+    "clipped": {
+      "nodes": [
+        {
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "node": {
+            "kind": "rect",
+            "x": 0,
+            "y": 90,
+            "width": 100,
+            "height": 40
+          },
+          "fill": {
+            "kind": "solid",
+            "color": [
+              0,
+              1,
+              0,
+              1
+            ]
+          },
+          "clip": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                90
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                50,
+                90
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                50,
+                130
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                0,
+                130
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "page": [
+    132,
+    162
+  ],
+  "samples": [
+    {
+      "name": "margin",
+      "at": [
+        4,
+        4
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "gradient start",
+      "at": [
+        26,
+        36
+      ],
+      "rgba": [
+        228,
+        0,
+        27,
+        255
+      ]
+    },
+    {
+      "name": "gradient end",
+      "at": [
+        106,
+        36
+      ],
+      "rgba": [
+        24,
+        0,
+        231,
+        255
+      ]
+    },
+    {
+      "name": "dash",
+      "at": [
+        26,
+        86
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "name": "gap",
+      "at": [
+        41,
+        86
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "inside the clip",
+      "at": [
+        41,
+        126
+      ],
+      "rgba": [
+        0,
+        255,
+        0,
+        255
+      ]
+    },
+    {
+      "name": "outside the clip",
+      "at": [
+        91,
+        126
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "tolerance": 8,
+  "notices": {
+    "svg": [],
+    "pdf": [],
+    "png": [],
+    "dwg": [
+      "export.gradientFlattened",
+      "export.dashSegmented",
+      "export.clipIgnored"
+    ],
+    "dxf": [
+      "export.gradientFlattened",
+      "export.dashSegmented",
+      "export.clipIgnored"
+    ]
+  },
+  "stages": [
+    "export-collect",
+    "export-render",
+    "export-write"
+  ],
+  "refusals": {
+    "evaluationFailed": {
+      "en": "evaluation of the committed drawing failed",
+      "de": "die Auswertung der gespeicherten Zeichnung ist fehlgeschlagen"
+    },
+    "noDrawing": {
+      "en": "the committed document evaluates to no drawing",
+      "de": "das gespeicherte Dokument ergibt keine Zeichnung"
+    },
+    "tooDeep": {
+      "en": "the delivered drawings nest too deeply",
+      "de": "die gelieferten Zeichnungen sind zu tief verschachtelt"
+    }
+  }
+}

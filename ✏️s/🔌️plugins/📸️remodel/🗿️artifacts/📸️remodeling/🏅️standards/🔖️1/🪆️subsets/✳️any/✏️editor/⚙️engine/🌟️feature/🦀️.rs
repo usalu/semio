@@ -16,6 +16,16 @@ pub struct Keypoint {
     pub angle: f32,
     pub response: f32,
 }
+
+impl Keypoint {
+    /// 🗺️ The same feature in the pixel grid of the full image. Detectors and descriptors work in the
+    /// grid of the keypoint's pyramid level, each level averaging `2x2` blocks of the one below, so
+    /// the pixel centre `x` of level `k` lies at `(x + 0.5) * 2^k - 0.5`. Apply once, after describing.
+    pub fn in_base_pixels(self) -> Self {
+        let scale = f32::from(self.octave).exp2();
+        Self { x: (self.x + 0.5) * scale - 0.5, y: (self.y + 0.5) * scale - 0.5, ..self }
+    }
+}
 // #endregion 🔖️Keypoint
 
 #[path = "🔎️detectors/🦀️.rs"]
@@ -30,8 +40,15 @@ pub use descriptors_matching_and_flow::*;
 mod akaze_scale_space;
 pub use akaze_scale_space::*;
 
+#[path = "🪟️patch-alignment/🦀️.rs"]
+mod patch_alignment;
+pub use patch_alignment::*;
+
 // #region 🔖️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🪟️patch-alignment/🦀️.rs"]
+mod patch_alignment_tests;
 // #endregion 🔖️Tests

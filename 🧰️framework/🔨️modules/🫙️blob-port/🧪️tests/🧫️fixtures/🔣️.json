@@ -1,0 +1,43 @@
+{
+  "description": "Scripts against the mailbox. A blob is named by one letter; its address is that byte repeated 32 times. `take` lists the requests handed out under the given limit, in order.",
+  "scripts": [
+    {
+      "name": "a missing blob is asked once, marks its surfaces and can be asked again",
+      "steps": [
+        { "read": "a", "surface": "left", "state": "pending" },
+        { "read": "a", "surface": "right", "state": "pending" },
+        { "take": 8, "requests": ["load a"] },
+        { "take": 8, "requests": [] },
+        { "loaded": "a", "bytes": null },
+        { "redraw": ["left", "right"] },
+        { "read": "a", "surface": "left", "state": "missing" },
+        { "take": 8, "requests": [] },
+        { "retry": true },
+        { "read": "a", "surface": "left", "state": "pending" },
+        { "take": 8, "requests": ["load a"] },
+        { "loaded": "a", "bytes": [1, 2] },
+        { "redraw": ["left"] },
+        { "read": "a", "surface": "left", "state": "present" }
+      ]
+    },
+    {
+      "name": "no more requests run at once than the limit allows",
+      "steps": [
+        { "write": "a", "bytes": [1] },
+        { "write": "b", "bytes": [2] },
+        { "write": "a", "bytes": [1] },
+        { "read": "c", "surface": "left", "state": "pending" },
+        { "backlog": 3 },
+        { "take": 2, "requests": ["write a", "write b"] },
+        { "take": 2, "requests": [] },
+        { "written": "a", "stored": true },
+        { "take": 2, "requests": ["load c"] },
+        { "written": "b", "stored": false },
+        { "loaded": "c", "bytes": [3] },
+        { "backlog": 0 },
+        { "redraw": ["left"] },
+        { "read": "b", "surface": "left", "state": "present" }
+      ]
+    }
+  ]
+}

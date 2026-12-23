@@ -40,7 +40,8 @@ fn funded_original_output_matches_canonical_ifc_bytes() {
     }
     let download = caller.turn(stock(), |cx| handoff.publish_authorized(cx)).expect("original publication").expect("sealed output");
     assert_eq!((download.filename.as_str(), download.mime_type.as_str(), download.encoding.as_deref()), (fixture["filename"].as_str().unwrap(), fixture["mimeType"].as_str().unwrap(), None));
-    let ArtifactDownloadOutput { filename, mime_type, encoding, chunks, media_export_handle, media_export_metadata } = download;
+    let ArtifactDownloadOutput { filename, mime_type, encoding, chunks, media_export_handle, media_export_metadata, notices } = download;
+    assert!(notices.is_empty());
     assert!(media_export_handle.is_none() && media_export_metadata.is_none());
     let mut actual = Vec::new();
     loop {

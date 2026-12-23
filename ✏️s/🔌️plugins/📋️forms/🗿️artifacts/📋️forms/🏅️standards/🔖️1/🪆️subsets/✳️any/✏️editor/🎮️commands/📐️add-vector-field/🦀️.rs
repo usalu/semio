@@ -1,6 +1,7 @@
 //! 📐️ 📐️ Forms play app commands command — `add-vector-field`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::mutations::update_block_operations;
 use crate::{op::FormMutation, FormVectorField, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -30,6 +31,6 @@ pub struct AddVectorField {
 pub fn handle(payload: &AddVectorField, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     match add_vector_field(doc.snapshot, &payload.question_id, &payload.field_key) {
         Some(operations) => Ok(Emit::mutations(operations)),
-        None => Ok(Emit::default()),
+        None => Err(forms_fault("forms.vector.duplicate-field")),
     }
 }

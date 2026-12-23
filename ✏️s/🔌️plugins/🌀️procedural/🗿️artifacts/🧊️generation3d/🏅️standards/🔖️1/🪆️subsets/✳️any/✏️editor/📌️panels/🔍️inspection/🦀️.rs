@@ -71,6 +71,12 @@ pub fn render(host_snapshot: &FlowHostSnapshot, selected_node_ids: &[String], la
     PanelTreeBuilder::new("procedural-play-inspector")?.section("procedural-play-inspector.widget", Some(semio_s_procedural_core_semantic_ui::ui_label(labels.widget_group.as_str())?), true, fields)?.build()
 }
 
+/// 📣️ What one node's evaluation adjusted, as the line of its footer in `locale`.
+fn notice_text(entry: &semio_framework_pack_json::Value, locale: &str) -> Option<String> {
+    let notices = entry.get("out")?.get(semio_framework_diagnostic::notice::NOTICES_KEY)?;
+    semio_framework_diagnostic::notice::notice_line(&semio_framework_diagnostic::notice::read_notices(&semio_framework_pack_json::to_dsl_value(notices)), locale)
+}
+
 fn highlight_inspector_node(mut node: semio_plugin::BuiltNode, highlighted: bool) -> semio_plugin::BuiltNode {
     node.style.highlighted = highlighted;
     node
@@ -191,7 +197,20 @@ fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &W
             let statuses = semio_framework_pack_json::parse(status_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok();
             let entry = evaluation.as_ref().and_then(|value| value.get(selected_id));
             let status = statuses.as_ref().and_then(|value| value.get(selected_id)).and_then(|value| value.get("status")).and_then(semio_framework_pack_json::Value::as_str);
-            let error = entry.and_then(|entry| entry.get("error")).and_then(semio_framework_pack_json::Value::as_str);
+            let error = entry.and_then(|entry| entry.get("error"))
+                .or_else(|| statuses.as_ref().and_then(|value| value.get(selected_id)).and_then(|value| value.get("message")))
+                .or_else(|| evaluation.as_ref().and_then(|value| value.get("error")))
+                .and_then(semio_framework_pack_json::Value::as_str);
+            if let Some(message) = error {
+                let message = semio_framework_pack_json::Value::String(message.into());
+                let row = reflected_output(windows, locale, &format!("{prefix}.error"), labels.mesh_output_error.as_str(), &message, 0, labels, None, false)?;
+                fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
+            }
+            if let Some(line) = entry.and_then(|entry| notice_text(entry, locale.as_str())).filter(|_| error.is_none()) {
+                let line = semio_framework_pack_json::Value::String(line);
+                let row = reflected_output(windows, locale, &format!("{prefix}.notice"), labels.mesh_output_adjusted.as_str(), &line, 0, labels, None, false)?;
+                fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
+            }
             for port in &info.outputs {
                 let key = format!("{prefix}.output.{}", port.name);
                 let label = semio_s_artifact_procedural_3d_terminology::generation3d_input_name(labels, &port.name, port.label.as_deref().unwrap_or(&port.name));
@@ -229,6 +248,18 @@ fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &W
             reflected_output(windows, locale, &key, label, value, 0, labels, Some((GraphTargetKind::Handle, &target)), is_hovered(&target))?
         } else {
             tree_item(&key, format!("{label}: {}", labels.input_value_unavailable.as_str()))?
+        };
+        fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
+    }
+    if matches!(widget, Widget::OutputPreview { .. }) {
+        let evaluation = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok();
+        let entry = evaluation.as_ref().and_then(|evaluation| evaluation.get(selected_id));
+        let value = ["in", "out"].into_iter().find_map(|side| entry?.get(side).filter(|value| value.as_object().is_some_and(|channels| channels.iter().next().is_some())));
+        let key = format!("{prefix}.value");
+        let label = labels.value_field.as_str();
+        let row = match value {
+            Some(value) => reflected_output(windows, locale, &key, label, value, 0, labels, None, false)?,
+            None => tree_item(&key, format!("{label}: {}", labels.input_value_unavailable.as_str()))?,
         };
         fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
     }

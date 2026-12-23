@@ -127,7 +127,8 @@ export class PlaygroundBootPlanner {
       return true;
     }
     if (this.phase === "closure") {
-      this.expanded = expandPluginRegistry(this.rows, this.hostMode ? undefined : this.registryPluginId, this.hostMode);
+      const guests = findPlaygroundVariant(this.catalog, this.variant)?.guests;
+      this.expanded = guests ? expandPluginRegistry(this.rows, [this.registryPluginId, ...guests]) : expandPluginRegistry(this.rows, this.hostMode ? undefined : this.registryPluginId, this.hostMode);
       this.phase = "order";
       return true;
     }

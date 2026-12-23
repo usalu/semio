@@ -4,11 +4,14 @@ cargo-features = [ "trim-paths" ]
 resolver = "2"
 members = [
     "〰️analytic-curves/📦️packages/🦀️rust",
+    "〰️analytic-curves/🪜️stages/📦️packages/🦀️rust",
     "📐️tessellate/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
+    "🛠️operators/📦️packages/🦀️rust",
     "🥽️mesh/📦️packages/🦀️rust",
     "🧩️component/📦️packages/🦀️rust",
     "🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🧭️modelling/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",

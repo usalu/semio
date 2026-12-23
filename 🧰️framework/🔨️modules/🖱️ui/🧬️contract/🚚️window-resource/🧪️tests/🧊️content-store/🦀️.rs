@@ -21,6 +21,30 @@ fn parse(text: &str) -> Option<Vec<String>> {
 }
 
 #[test]
+fn a_gone_answer_is_asked_again_a_bounded_number_of_times_and_a_held_body_is_not_asked_for() {
+    let large = ["a", "b"].map(|fill| fill.repeat(800 * 1024));
+    let mut store = SceneContentStore::<String>::new("window", "surface");
+    store.want(large.iter().enumerate().map(|(index, body)| ContentEntry { name: index.to_string(), reference: window_content_key(body) }).collect());
+    assert_eq!(store.progress(), (0, 1600 * 1024));
+    store.hold(&window_content_key(&large[1]), std::sync::Arc::new(large[1].clone()));
+    assert_eq!((store.batch().len(), store.progress()), (1, (800 * 1024, 1600 * 1024)));
+    let request = store.batch()[0].0.clone();
+    let gone = format!("{request} gone\n");
+    for _ in 0..2 {
+        store.accept(&gone, |text| Some(text.to_owned()));
+        assert!(store.batch().iter().all(|(key, _)| *key != request));
+        assert!(!store.exhausted(&window_content_key(&large[0]), 2));
+        store.retry_gone(2);
+        assert!(store.batch().iter().any(|(key, _)| *key == request));
+    }
+    store.accept(&gone, |text| Some(text.to_owned()));
+    store.retry_gone(2);
+    assert!(store.batch().iter().all(|(key, _)| *key != request));
+    assert!(store.exhausted(&window_content_key(&large[0]), 2));
+    assert!(store.body(&window_content_key(&large[0])).is_none());
+}
+
+#[test]
 fn manifests_load_in_batches_keep_stale_chunks_and_parse_each_body_once() {
     let fixture = include_str!("../../../../🎬️scene/🧪️tests/🧫️fixtures/🗺️canvas2d-manifest/🔣️.json");
     let per = number(fixture, "recordsPerChunk");

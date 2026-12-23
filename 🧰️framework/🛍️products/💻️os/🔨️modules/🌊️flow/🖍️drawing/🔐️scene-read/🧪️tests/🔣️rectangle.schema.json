@@ -10,7 +10,7 @@
     "stroke",
     "clip",
     "opacity",
-    "refusedStrokeGeometry",
+    "carriedStrokeGeometry",
     "refusedKinds"
   ],
   "properties": {
@@ -71,14 +71,15 @@
     "opacity": {
       "type": "number"
     },
-    "refusedStrokeGeometry": {
+    "carriedStrokeGeometry": {
       "type": "array",
       "minItems": 2,
       "items": {
         "type": "object",
         "required": [
           "cap",
-          "join"
+          "join",
+          "dash"
         ],
         "additionalProperties": false,
         "properties": {
@@ -95,6 +96,14 @@
               "round",
               "bevel"
             ]
+          },
+          "dash": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         }
       }

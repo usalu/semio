@@ -3830,7 +3830,7 @@
     {
       "artifactKind": "s.process.process3d",
       "label": "s.process.process3d",
-      "owningPlugin": "demonstrator",
+      "owningPlugin": "process",
       "editorAppIds": [
         "s.process.process3d@1/*#editor"
       ],
@@ -3965,7 +3965,7 @@
         }
       },
       "examples": 6,
-      "descriptor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+      "descriptor": "🌎️hub/🧩️compositions/🏭️process/🧩️component/🔣️.json",
       "modelPublished": false,
       "actionsWithoutExamples": 0
     },
@@ -4719,7 +4719,7 @@
     {
       "artifactKind": "s.sourcing.curation",
       "label": "s.sourcing.curation",
-      "owningPlugin": "demonstrator",
+      "owningPlugin": "sourcing",
       "editorAppIds": [
         "s.sourcing.curation@1/*#editor"
       ],
@@ -4825,7 +4825,7 @@
         }
       },
       "examples": 1,
-      "descriptor": "🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/🔣️.json",
+      "descriptor": "🌎️hub/🧩️compositions/🪵️sourcing/🧩️component/🔣️.json",
       "modelPublished": false,
       "actionsWithoutExamples": 0
     },

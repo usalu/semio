@@ -1,0 +1,203 @@
+{
+  "workingGraph": {
+    "schema": "trinity.graph",
+    "name": "port-pair",
+    "manifestId": "nakagin",
+    "camera": {
+      "x": {
+        "bits": "0000000000000000"
+      },
+      "y": {
+        "bits": "0000000000000000"
+      },
+      "zoom": {
+        "bits": "3ff0000000000000"
+      }
+    },
+    "content": {
+      "childId": "rewriting-capsule-empty",
+      "target": {
+        "artifactId": "rewriting-capsule-empty",
+        "dialect": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "graph"
+        }
+      }
+    },
+    "query": ""
+  },
+  "rule": {
+    "nodes": [
+      {
+        "var": "a",
+        "kind": "Piece",
+        "role": "preserve",
+        "ensure": false,
+        "ports": [
+          {
+            "id": "out",
+            "direction": "out"
+          }
+        ]
+      },
+      {
+        "var": "b",
+        "kind": "Piece",
+        "role": "delete",
+        "ensure": false,
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in"
+          }
+        ]
+      },
+      {
+        "var": "n",
+        "kind": "Piece",
+        "role": "create",
+        "ensure": true,
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in"
+          }
+        ]
+      },
+      {
+        "var": "x",
+        "kind": "Cap",
+        "role": "forbid",
+        "group": "g",
+        "ensure": false,
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "var": "e",
+        "kind": "Connection",
+        "role": "delete",
+        "ensure": false,
+        "directed": true,
+        "source": {
+          "node": "a",
+          "port": "out"
+        },
+        "target": {
+          "node": "b",
+          "port": "in"
+        }
+      },
+      {
+        "var": "f",
+        "kind": "Connection",
+        "role": "create",
+        "ensure": false,
+        "directed": true,
+        "source": {
+          "node": "a",
+          "port": "out"
+        },
+        "target": {
+          "node": "n",
+          "port": "in"
+        }
+      },
+      {
+        "var": "h",
+        "kind": "Connection",
+        "role": "forbid",
+        "group": "g",
+        "ensure": false,
+        "directed": true,
+        "source": {
+          "node": "a",
+          "port": "out"
+        },
+        "target": {
+          "node": "x",
+          "port": "in"
+        }
+      }
+    ],
+    "condition": "a.name = \"core\"",
+    "assignments": [
+      {
+        "var": "a",
+        "property": "label",
+        "expression": "$label"
+      },
+      {
+        "var": "a",
+        "property": "rank",
+        "expression": "1"
+      },
+      {
+        "var": "n",
+        "property": "label",
+        "expression": "\"leaf\""
+      }
+    ],
+    "parameters": [
+      {
+        "name": "label",
+        "kind": "string",
+        "default": {
+          "kind": "string",
+          "value": "core"
+        }
+      }
+    ],
+    "strategy": {
+      "mode": "once",
+      "dangling": "delete",
+      "injective": true,
+      "limits": {
+        "steps": 1000,
+        "elements": 16384,
+        "matches": 4096
+      }
+    }
+  },
+  "parameterBindings": {
+    "label": {
+      "kind": "string",
+      "value": "core"
+    },
+    "caption": {
+      "kind": "string",
+      "value": "Capsule"
+    },
+    "repeat": {
+      "kind": "number",
+      "value": {
+        "bits": "4010000000000000"
+      }
+    }
+  },
+  "ruleLayout": {
+    "a": {
+      "x": {
+        "bits": "0000000000000000"
+      },
+      "y": {
+        "bits": "0000000000000000"
+      }
+    },
+    "b": {
+      "x": {
+        "bits": "406b800000000000"
+      },
+      "y": {
+        "bits": "0000000000000000"
+      }
+    }
+  }
+}

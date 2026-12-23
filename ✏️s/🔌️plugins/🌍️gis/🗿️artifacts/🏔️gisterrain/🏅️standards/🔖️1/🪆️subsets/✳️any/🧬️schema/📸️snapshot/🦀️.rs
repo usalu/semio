@@ -38,12 +38,21 @@ pub struct GisTerrainSnapshot {
 
 impl Default for GisTerrainSnapshot {
     fn default() -> Self {
-        Self { exaggeration: 0.0, imported_map: None, mesh: None, elevation_source: None }
+        Self { exaggeration: 1.0, imported_map: None, mesh: None, elevation_source: None }
     }
 }
 
+/// ↔️ The vertical exaggeration range every edit path shares.
+pub const EXAGGERATION_MINIMUM: f64 = 0.5;
+pub const EXAGGERATION_MAXIMUM: f64 = 5.0;
+
+/// 🎚️ Whether a factor may be authored; NaN and infinities are outside.
+pub fn exaggeration_in_range(factor: f64) -> bool {
+    (EXAGGERATION_MINIMUM..=EXAGGERATION_MAXIMUM).contains(&factor)
+}
+
 pub const ELEVATION_MIN_SIDE: usize = 2;
-pub const ELEVATION_MAX_SIDE: usize = 65;
+pub const ELEVATION_MAX_SIDE: usize = missing_samples::MAX_GRID_SIDE;
 pub const ELEVATION_MAX_SAMPLES: usize = ELEVATION_MAX_SIDE * ELEVATION_MAX_SIDE;
 
 pub(super) fn elevation_side_in_range(size: usize) -> bool {
@@ -53,7 +62,7 @@ pub(super) fn elevation_side_in_range(size: usize) -> bool {
 fn elevation_shape_error() -> semio_framework_value::ValueError {
     semio_framework_value::ValueError::literal(
         semio_framework_value::ValueRefusalKind::InvalidValue,
-        "elevation source requires ordered WGS84 bounds, a rectangular grid with 2 to 65 samples per axis and canonical missing samples",
+        "elevation source requires ordered WGS84 bounds, a rectangular grid with 2 to 129 samples per axis and canonical missing samples",
     )
 }
 

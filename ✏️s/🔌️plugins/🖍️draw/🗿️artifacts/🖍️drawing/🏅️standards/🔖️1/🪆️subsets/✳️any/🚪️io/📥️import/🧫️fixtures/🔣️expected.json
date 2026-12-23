@@ -1,0 +1,146 @@
+{
+  "dxf": {
+    "layers": [
+      {
+        "name": "walls",
+        "nodes": [
+          {
+            "kind": "path",
+            "stroke": [
+              1,
+              0,
+              0,
+              1
+            ],
+            "width": 1.0,
+            "fill": null,
+            "segments": "ML"
+          },
+          {
+            "kind": "path",
+            "stroke": [
+              0,
+              1,
+              0,
+              1
+            ],
+            "width": 0.5,
+            "fill": null,
+            "segments": null
+          }
+        ]
+      },
+      {
+        "name": "notes",
+        "nodes": [
+          {
+            "kind": "text",
+            "content": "Hello",
+            "fill": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "size": 6.0,
+            "x": 5.0,
+            "y": 4.0
+          }
+        ]
+      }
+    ]
+  },
+  "pdf": {
+    "layers": [
+      {
+        "name": "page",
+        "nodes": [
+          {
+            "kind": "path",
+            "stroke": [
+              1,
+              0,
+              0,
+              1
+            ],
+            "width": 2.0,
+            "fill": null,
+            "segments": "ML"
+          },
+          {
+            "kind": "path",
+            "stroke": null,
+            "width": null,
+            "fill": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "segments": "MLLLZ"
+          },
+          {
+            "kind": "path",
+            "stroke": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "width": 1.0,
+            "fill": null,
+            "segments": "MC"
+          },
+          {
+            "kind": "text",
+            "content": "Hello",
+            "fill": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "size": 12.0,
+            "x": 70.0,
+            "y": 8.0
+          }
+        ]
+      }
+    ]
+  },
+  "txt": {
+    "layers": [
+      {
+        "name": "text",
+        "nodes": [
+          {
+            "kind": "text",
+            "content": "First line",
+            "fill": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "size": 16.0,
+            "x": 16.0,
+            "y": 4.0
+          },
+          {
+            "kind": "text",
+            "content": "Second line",
+            "fill": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "size": 16.0,
+            "x": 16.0,
+            "y": 44.0
+          }
+        ]
+      }
+    ]
+  }
+}

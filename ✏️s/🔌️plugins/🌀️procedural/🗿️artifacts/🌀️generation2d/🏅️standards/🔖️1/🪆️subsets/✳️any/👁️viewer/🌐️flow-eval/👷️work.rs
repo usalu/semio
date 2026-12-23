@@ -37,7 +37,7 @@ impl ArtifactCommandWork<Owner> for ViewerFlowWork {
 
     fn receive_original_command(&mut self, command: &mut Generation2dViewCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let Generation2dViewCommand::FlowEvalResolve(payload) = command else { return Ok(true) };
-        if self.receiver.is_some() { return Ok(true); }
+        if self.receiver.is_some() || preview::is_scene_reply(payload) { return Ok(true); }
         let grant = cx.retained_grant();
         if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
         if !payload.input_valid {
@@ -60,6 +60,9 @@ impl ArtifactCommandWork<Owner> for ViewerFlowWork {
 
     fn work_demands(&self, input: &ArtifactCommandInputs<'_, Owner>, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         if let Generation2dViewCommand::FlowEvalResolve(payload) = input.command {
+            if preview::is_scene_reply(payload) {
+                return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Emit<<Owner as semio_plugin::ArtifactApp>::Mutation, <Owner as semio_plugin::ArtifactApp>::ConfigMutation, <Owner as semio_plugin::ArtifactApp>::DraftMutation>>(), depth: 1, ..Default::default() });
+            }
             if payload.fault.is_some() {
                 return Ok(semio_os_flow::FlowEvalSession::window_evaluation_publication_demands());
             }
@@ -75,7 +78,18 @@ impl ArtifactCommandWork<Owner> for ViewerFlowWork {
         if self.consumed || self.closing { return Err(Fault::from("generation2d-view-flow-work-terminal").into()); }
         if cx.is_cancelled() || cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: "previewEvaluate", preview: b"" }); }
         if let Generation2dViewCommand::FlowEvalResolve(payload) = input.command {
-            if payload.fault.is_some() {
+            if preview::is_scene_reply(payload) {
+                let turn = self.owner.with_original_mut::<preview::PreviewEvalInstanceOwner, _>(|owner| {
+                    let (sessions, _) = owner.parts().ok_or_else(|| Fault::from("generation2d-preview-owner-closing"))?;
+                    Ok(preview::resolve_scene_read(payload, sessions.document.eval_json()))
+                })?;
+                let Some(turn) = turn else { return Ok(ArtifactCommandWorkStep::Pending { stage: "drawingReceive", preview: b"" }) };
+                self.consumed = true;
+                let extension_invocations: Vec<_> = turn.invocation.into_iter().collect();
+                let effects = preview::scene_read_deadlines(&extension_invocations);
+                return Ok(ArtifactCommandWorkStep::Complete(Emit { extension_invocations, effects, ui_scope: dirty_preview(), ..Default::default() }));
+            }
+            if let Some(fault) = &payload.fault {
                 let grant = cx.retained_grant();
                 let demand = semio_os_flow::FlowEvalSession::window_evaluation_publication_demands();
                 if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
@@ -100,7 +114,7 @@ impl ArtifactCommandWork<Owner> for ViewerFlowWork {
                     return Ok(ArtifactCommandWorkStep::Pending { stage: "evaluationSettleFault", preview: b"" });
                 }
                 self.consumed = true;
-                return Err(Fault::from("generation2d-viewer.extension-evaluation-failed").into());
+                return Err(preview::preview_eval_operator_fault(fault).into());
             }
             let receiver = self.receiver.as_mut().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "preview reply was not donated"))?;
             let received = self.owner.with_original_mut::<preview::PreviewEvalInstanceOwner, _>(|owner| {
@@ -130,7 +144,8 @@ impl ArtifactCommandWork<Owner> for ViewerFlowWork {
             let Some((extension_invocations, changed)) = outcome.flatten() else { return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalEffect", preview: b"" }) };
             let ui_scope = if changed { dirty_preview() } else { semio_framework::kernel::UiDirtyScope::None };
             self.consumed = true;
-            return Ok(ArtifactCommandWorkStep::Complete(Emit { extension_invocations, ui_scope, ..Default::default() }));
+            let effects = preview::scene_read_deadlines(&extension_invocations);
+            return Ok(ArtifactCommandWorkStep::Complete(Emit { extension_invocations, effects, ui_scope, ..Default::default() }));
         }
         if let Generation2dViewCommand::SetContributions(payload) = input.command {
             contribution_impl::register_once(&mut self.registered, payload)?;

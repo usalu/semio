@@ -1,0 +1,32 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "edges": {
+      "entries": {
+        "e": {
+          "precondition": "any",
+          "operation": {
+            "kind": "set",
+            "value": {
+              "var": "e",
+              "kind": "Connection",
+              "role": "delete",
+              "ensure": false,
+              "directed": false,
+              "source": {
+                "node": "a",
+                "port": "out"
+              },
+              "target": {
+                "node": "b",
+                "port": "in"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

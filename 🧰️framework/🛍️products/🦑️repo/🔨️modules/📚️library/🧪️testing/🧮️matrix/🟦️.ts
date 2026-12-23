@@ -20,15 +20,15 @@ export const MATRIX_TEXTS_V1=bindCatalogV1("matrix",texts);
 export type MatrixLanguageV1="en"|"de";
 /** 🔤️ A text in English and German. */
 export type MatrixLocalizedV1=Readonly<{en:string;de:string}>;
-/** 🎯️ An element by role and its stable schema id and/or the label it shows, a reference into the product's text catalogue.
+/** 🎯️ An element by role and its stable schema id, the key of the row it is (`rowKey`) and/or the label it shows, a reference into the product's text catalogue.
  * @see ../🏷️labels/🟦️.ts */
-export type MatrixTargetV1=Readonly<{role:string;id?:string;name?:string;exact?:boolean;pattern?:string;nth?:number;within?:MatrixTargetV1}>;
+export type MatrixTargetV1=Readonly<{role:string;id?:string;rowKey?:string;name?:string;exact?:boolean;pattern?:string;nth?:number;within?:MatrixTargetV1}>;
 /** 🌍️ One run of a matrix: its language and the product catalogues its label references read from. */
 export type MatrixRunV1=Readonly<{language:MatrixLanguageV1;labels:LabelCataloguesV1;verifyDownload?:MatrixDownloadVerifierV1;verify?:Readonly<Record<string,MatrixVerifierV1>>}>;
 /** 🔬️ What an `expect` step requires of its target. */
 export type MatrixStateV1=Readonly<{visible?:boolean;count?:number;pressed?:string;selected?:string;expanded?:string;checked?:string;disabled?:boolean;busy?:string;value?:string;text?:string}>;
 /** 🪜️ One step of a row. */
-export type MatrixStepV1=Readonly<{do:"click";target:MatrixTargetV1}|{do:"press";target:MatrixTargetV1;key:string;times?:number}|{do:"fill";target:MatrixTargetV1;text:MatrixLocalizedV1}|{do:"expect";target:MatrixTargetV1;state:MatrixStateV1}|{do:"download";target:MatrixTargetV1;key:string;extension:string;minBytes?:number}|{do:"verify";id:string}>;
+export type MatrixStepV1=Readonly<{do:"click";target:MatrixTargetV1}|{do:"press";target:MatrixTargetV1;key:string;times?:number}|{do:"fill";target:MatrixTargetV1;text:MatrixLocalizedV1}|{do:"expect";target:MatrixTargetV1;state:MatrixStateV1}|{do:"download";target:MatrixTargetV1;key:string;extension:string;minBytes?:number}|{do:"upload";target:MatrixTargetV1;key:string;filename:string;content:string}|{do:"verify";id:string}>;
 /** 📋️ One row: what a user does in order; `budgetMs` is the deadline of each step. */
 export type MatrixRowV1=Readonly<{id:string;description:MatrixLocalizedV1;budgetMs:number;steps:readonly MatrixStepV1[]}>;
 /** 🧮️ A whole matrix: the app, its mount phases and landmarks, and its rows. */
@@ -52,6 +52,7 @@ export interface MatrixPageV1{
  act(target:AccessibleTargetV1,action:Readonly<{kind:"click"}|{kind:"press";key:string}|{kind:"fill";text:string}>,signal:AbortSignal):Promise<void>;
  read(target:AccessibleTargetV1):Promise<MatrixObservedV1>;
  download(target:AccessibleTargetV1,key:string,signal:AbortSignal,captureBytes?:boolean):Promise<MatrixDownloadV1>;
+ upload(target:AccessibleTargetV1,key:string,file:Readonly<{filename:string;content:string}>,signal:AbortSignal):Promise<void>;
  probe<T>(expression:string):Promise<T>;
  faults():readonly string[];
  close():Promise<void>;
@@ -72,7 +73,7 @@ export function parseMatrixV1(value:unknown):MatrixV1{
 
 /** 🌐️ A target in the language of a run, as the resolver takes it: its label reference read from the product catalogue. */
 export function localizeTargetV1(target:MatrixTargetV1,run:MatrixRunV1):AccessibleTargetV1{
- return {role:target.role,...target.id===undefined?{}:{id:target.id},...target.name===undefined?{}:{name:resolveLabelV1(run.labels,target.name,run.language)},...target.exact===undefined?{}:{exact:target.exact},...target.pattern===undefined?{}:{pattern:target.pattern},...target.nth===undefined?{}:{nth:target.nth},...target.within===undefined?{}:{within:localizeTargetV1(target.within,run)}};
+ return {role:target.role,...target.id===undefined?{}:{id:target.id},...target.rowKey===undefined?{}:{rowKey:target.rowKey},...target.name===undefined?{}:{name:resolveLabelV1(run.labels,target.name,run.language)},...target.exact===undefined?{}:{exact:target.exact},...target.pattern===undefined?{}:{pattern:target.pattern},...target.nth===undefined?{}:{nth:target.nth},...target.within===undefined?{}:{within:localizeTargetV1(target.within,run)}};
 }
 
 /** 🏷️ Resolves every label reference of a matrix in both languages before any browser starts, so a catalogue rename or a stale reference refuses the whole matrix at once with the reference and its place. */
@@ -113,7 +114,7 @@ export async function openMatrixPageV1(input:Readonly<{origin:string;language:Ma
   page.on("console",message=>{if(message.type()==="error")faults.push(`console ${message.text()}`);else if(/^input #\d+ .* refused: /u.test(message.text()))faults.push(`refused ${message.text()}`);});
   page.on("response",response=>{if(response.status()>=400)faults.push(`http ${response.status()} ${response.url()}`);});
   const handles=(target:AccessibleTargetV1)=>page.evaluateHandle(value=>(window as unknown as {__semioAccessibleV1:{queryAll(root:ParentNode,target:unknown):Element[]}}).__semioAccessibleV1.queryAll(document,value),target);
-  const theirs=(target:AccessibleTargetV1):import("playwright").Locator=>{const scope=target.within===undefined?page:theirs(target.within);const role=target.role as never,byName=scope.getByRole(role,target.name===undefined?{}:{name:target.name,exact:target.exact!==false}),named=target.pattern===undefined?byName:byName.and(scope.getByRole(role,{name:new RegExp(target.pattern,"u")})),found=target.id===undefined?named:named.and(scope.locator(`[id=${JSON.stringify(target.id)}],[data-ui-node-key=${JSON.stringify(target.id)}]`));return target.nth===undefined?found:found.nth(target.nth);};
+  const theirs=(target:AccessibleTargetV1):import("playwright").Locator=>{const scope=target.within===undefined?page:theirs(target.within);const role=target.role as never,byName=scope.getByRole(role,target.name===undefined?{}:{name:target.name,exact:target.exact!==false}),named=target.pattern===undefined?byName:byName.and(scope.getByRole(role,{name:new RegExp(target.pattern,"u")})),identified=target.id===undefined?named:named.and(scope.locator(`[id=${JSON.stringify(target.id)}],[data-ui-node-key=${JSON.stringify(target.id)}]`)),found=target.rowKey===undefined?identified:identified.and(scope.locator(`[data-ui-node-key=${JSON.stringify(target.rowKey)}]`));return target.nth===undefined?found:found.nth(target.nth);};
   const one=async(target:AccessibleTargetV1)=>{
    const list=await handles(target),count=await list.evaluate(items=>items.length);
    if(count!==1){await list.dispose();throw refusal(count===0?"step.missing":"step.ambiguous",{target:describeAccessibleTargetV1(target),count});}
@@ -159,6 +160,16 @@ export async function openMatrixPageV1(input:Readonly<{origin:string;language:Ma
      signal.throwIfAborted();
     }finally{signal.removeEventListener("abort",abort);stream.destroy();}
     return{filename:file.suggestedFilename(),bytes,...captureBytes?{content:Buffer.concat(chunks,bytes)}:{}};
+   },
+   async upload(target,key,file,signal){
+    signal.throwIfAborted();
+    const element=await one(target);
+    const chooser=page.waitForEvent("filechooser",{timeout:MATRIX_POLICY_V1.downloadMs});
+    chooser.catch(()=>undefined);
+    await element.press(key,{timeout:5000});
+    const opened=await chooser.catch(()=>{throw refusal("step.upload",{target:describeAccessibleTargetV1(target),key});});
+    signal.throwIfAborted();
+    await opened.setFiles({name:file.filename,mimeType:"application/octet-stream",buffer:Buffer.from(file.content,"utf8")});
    },
    async read(target){
     const element=await one(target);
@@ -238,7 +249,8 @@ async function runStep(page:MatrixPageV1,step:MatrixStepV1,run:MatrixRunV1,signa
     throw refusal("step.download-content",{filename,hint:(error instanceof Error?error.message:String(error)).slice(0,200)});
    }
   }
- }else if(step.do==="click")await page.act(target,{kind:"click"},signal);
+ }else if(step.do==="upload")await page.upload(target,step.key,{filename:step.filename,content:step.content},signal);
+ else if(step.do==="click")await page.act(target,{kind:"click"},signal);
  else if(step.do==="fill")await page.act(target,{kind:"fill",text:step.text[run.language]},signal);
  else for(let index=0;index<(step.times??1);index++)await page.act(target,{kind:"press",key:step.key},signal);
  const faults=page.faults();

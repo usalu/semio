@@ -64,7 +64,7 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::GestureNext(gesture_next::GestureNext {}),
         DrawingCommand::GesturePrevious(gesture_previous::GesturePrevious {}),
         DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None}),
-        DrawingCommand::ImportSvg(import_svg::ImportSvg {payload:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>".into(),name:Some("Drawing.svg".into())}),
+        DrawingCommand::ImportDocument(import_document::ImportDocument {payload:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>".into(),name:Some("Drawing.svg".into())}),
         DrawingCommand::DropOnLayerTree(drop_on_layer_tree::DropOnLayerTree { layer_id: "layer-1".into(), kind: "".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() }),
         DrawingCommand::SetSnapObjects(set_snap_objects::SetSnapObjects { pressed: Some(false) }),
         DrawingCommand::SetSnapGrid(set_snap_grid::SetSnapGrid { pressed: None }),
@@ -234,7 +234,7 @@ async fn every_command_row_prints_starting_with_its_wire_keyword() {
         "gesture-next",
         "gesture-previous",
         "import-image",
-        "import-svg",
+        "import-document",
         "drop-on-layer-tree",
         "snap-objects",
         "snap-grid",
@@ -281,8 +281,8 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(DRAWING_GESTURE_TOOL_IDS.len(), 7);
     assert_eq!(DRAWING_IMAGE_TOOL_IDS.len(), 1);
-    assert_eq!(DRAWING_SVG_TOOL_IDS.len(), 1);
-    let mut routes = DRAWING_GESTURE_TOOL_IDS.iter().chain(DRAWING_BOUNDED_TOOL_IDS).chain(DRAWING_ADD_LAYER_TOOL_IDS).chain(DRAWING_REGION_TOOL_IDS).chain(DRAWING_IMAGE_TOOL_IDS).chain(DRAWING_SVG_TOOL_IDS).chain(DrawingExportCommandJobFactory::TOOL_IDS).copied().collect::<Vec<_>>();
+    assert_eq!(DRAWING_IMPORT_TOOL_IDS.len(), 1);
+    let mut routes = DRAWING_GESTURE_TOOL_IDS.iter().chain(DRAWING_BOUNDED_TOOL_IDS).chain(DRAWING_ADD_LAYER_TOOL_IDS).chain(DRAWING_REGION_TOOL_IDS).chain(DRAWING_IMAGE_TOOL_IDS).chain(DRAWING_IMPORT_TOOL_IDS).chain(DrawingExportCommandJobFactory::TOOL_IDS).copied().collect::<Vec<_>>();
     routes.sort_unstable();
     let mut declared = every_command().into_iter().map(|command| command.command_id()).collect::<Vec<_>>();
     declared.sort_unstable();
@@ -291,7 +291,7 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_GESTURE_TOOL_IDS.len());
     assert_eq!(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_BOUNDED_TOOL_IDS.len());
-    for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(semio_s_artifact_draw_drawing_editor::region_job::DrawingRegionCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingSvgCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {
+    for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(semio_s_artifact_draw_drawing_editor::region_job::DrawingRegionCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImportCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {
         assert!(routes.contains(&contract.tool_id), "{} publishes without owning a route", contract.tool_id);
         assert!(!contract.lanes.is_empty(), "{} declares no publication lane", contract.tool_id);
         assert!(!contract.lanes.contains(&semio_plugin::ArtifactToolPublicationLane::HostOnly) || contract.lanes.len() == 1, "{} pairs HostOnly with another lane, which the registry rejects", contract.tool_id);

@@ -10,8 +10,8 @@ enum Presence { Live(OwnerObservation), Gone, Unknown }
 
 fn presence(root: GrantProcessAttachment) -> Presence {
     match observe(root.pid) {
-        Some(observed) if same_boot(root.boot_at_ms, observed.boot_at_ms)
-            && (root.start_ms == 0 || root.start_ms == observed.start_ms) => Presence::Live(observed),
+        Some(observed) if root.start_ms == observed.start_ms
+            || root.start_ms == 0 && same_boot(root.boot_at_ms, observed.boot_at_ms) => Presence::Live(observed),
         Some(_) => Presence::Gone,
         None if process_is_absent(root.pid) => Presence::Gone,
         None => Presence::Unknown,

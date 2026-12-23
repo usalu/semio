@@ -87,6 +87,7 @@ where
         self.pump().await?;
         let projection_cause = command.projection_cause().await;
         let before = self.log.applied_edit_ids.len();
+        self.flush_outbound().await?;
         self.replace_pending_report_retained(PendingCommandReport::default())?;
         self.dispatch_inner(command, identity).await?;
         self.cursor.last_projection_cause = projection_cause;
@@ -103,6 +104,7 @@ where
         self.ensure_durable_group_idle()?;
         self.pump().await?;
         let before = self.log.applied_edit_ids.len();
+        self.flush_outbound().await?;
         self.replace_pending_report_retained(PendingCommandReport::default())?;
         self.apply_command(mutations, HistoryLane::Document, None, identity).await?;
         self.cursor.last_projection_cause = Some(ArtifactProjectionCause::Apply);
@@ -134,6 +136,7 @@ where
             return Err(VcsError::ValidationFailed("one-item publication generation is stale".to_string()));
         }
         let generation_before = self.cursor.generation;
+        self.flush_outbound().await?;
         self.replace_pending_report_retained(PendingCommandReport::default())?;
         let before = self.log.applied_edit_ids.len();
         self.apply_command(vec![mutation], lane, None, identity).await?;

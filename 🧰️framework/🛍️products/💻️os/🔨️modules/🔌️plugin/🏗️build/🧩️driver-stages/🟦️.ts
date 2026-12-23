@@ -60,8 +60,8 @@ import {readArtifactBytesV1} from "../../🌐️browser-bundle/📦️distributi
 import {withComponentModelPublicationV1,describeComponentModelV1,publishComponentModelEvidenceV1,type PublishedComponentModelV1,type ComponentModelPublicationV1} from "../../📦️model/🟦️.ts";
 import {captureComponentProductLeaseTaskV1} from "../../📦️model/🔒️lease-task/🟦️.ts";
 import {componentStagePlanV1,runComponentDescribeV1,type ComponentStageFacetV1} from "./📋️contract/🟦️.ts";
-import { runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
-import { holdRunSourceV1, type RunSourceV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
+import { playgroundClosureRootsV1, runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
+import { holdOwnedRunSourceV1, holdRunSourceV1, type RunSourceV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
 import { captureCheckoutSnapshotV1, readCheckoutSnapshotRowsV1, checkoutSnapshotOfV1, checkoutSnapshotOriginPathV1, checkoutSnapshotPathV1, forgetCheckoutSnapshotStepV1, holdCheckoutSnapshotV1, requireCheckoutSnapshotRootV1, type CheckoutSettlerV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {settleSnapshotCargoLocksV1,stagedCargoLockEnsurerV1,type SnapshotLockEnsureV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {cargoWorkspaceForManifest} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
@@ -167,6 +167,8 @@ function componentSnapshotLockSettlementV1(repoRoot:string,pluginIds:ReadonlySet
 
 /** 🔏️ Seals a new component source cut using the Original Cargo home and registry custody. */
 async function captureRepositoryComponentSnapshotV1(repoRoot:string,mode:BuildMode,options:Readonly<{invocation:ScriptInvocation;control:CompilerAdmissionControl;environment:Readonly<Record<string,string|undefined>>}>,request:Omit<Parameters<typeof captureCheckoutSnapshotV1>[0],"workspace"|"signal"|"settle">,settle?:ComponentSnapshotSettlementV1):Promise<string>{
+ const owned=await holdOwnedRunSourceV1(process.env,repoRoot);
+ if(owned)return owned.root;
  const environment=scriptInvocationEnvironment(options.invocation,options.environment);
  return withRepositoryCompilerStoreV1(repoRoot,mode,options.control,environment,async(store,control)=>{
   const home=store.environment.CARGO_HOME,leaseDirectory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory;
@@ -201,6 +203,8 @@ export async function captureComponentRunSourceV1(repoRoot:string,options:Readon
  if(!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Actual run source workspace required");
  if(authority.sourceRoot!==repoRoot)return holdRunSourceV1(authority.sourceRoot,repoRoot);
  const environment=buildModeEnvironment(mode),cargo=options.cargo??[];
+ const owned=cargo.length===0?await holdOwnedRunSourceV1(process.env,repoRoot):undefined;
+ if(owned){say(`[snapshot] run source ${owned.root} digest ${owned.digest}`);return owned;}
  const livePlan=runSourceComponentPlanV1(options.pluginIds,cargo,()=>componentPassPlanV1(repoRoot,options.pluginIds,mode));
  await prepareComponentOwnersV1(repoRoot,livePlan,options.invocation,environment,options.control,cargo);
  const {step,owner}=snapshotStepOwnerV1(environment),extra=cargo.map(row=>relative(repoRoot,row.manifest).split(sep).join("/"));
@@ -324,7 +328,7 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
    const buildStages=(linked:LinkedComponentV1,publisher:unknown)=>{
     const component=originOf(linked),factory=factories.get(resolve(component.package.manifest));
     const completion=factory&&(!options.retainedFactoryClaim||options.facet==="browser")?async(work:ComponentModuleWorkV1,model:PublishedComponentModelV1)=>{const layout=factoryBrowserLayoutV1(componentBrowserProductsRootV1(work),factory.shard.manifest),key=resolve(repoRoot,factory.shard.manifest);if(completedFactories.has(key))throw Error("Factory completion repeated");completedFactories.set(key,Object.freeze({component:factory.shard.component,package:factory.shard.package,cratePath:work.target.cratePath,apps:factory.shard.apps,modelGeneration:model.generation,browserPath:layout.directory,byteReceiptPath:join(layout.receiptDirectory,"receipt.json")}));}:options.preparedCut&&mode==="prototype"&&options.facet==="browser"&&((prototype?.alternatePackage===component.package.name&&targets.some(target=>target.packageName===component.package.name&&target.directoryName!==undefined))||(targets[0]?.directoryName!==undefined&&preparedBrowserCompletionEnabledV1(preparedVariant??"",plan.passes.length,plan.passes[0]?.packages.length??0,plan.jobs?.length??0,Object.values(plan.stageAfter??{}).reduce((count,rows)=>count+rows.length,0))))?(work:ComponentModuleWorkV1,model:PublishedComponentModelV1)=>withProductLeaseTask(()=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,work.control,writer=>publishPreparedBrowserCompletionV1({...work,control:writer},model,selectedEmitterPin))):undefined;
-    return componentDriverStagesV1(repoRoot,options.invocation,publisher as ComponentModelPublicationV1,options.facet,options.describeMode,withDescribe,withBrowserLeaseTask,sourceRoot,options.preparedCut,completion,options.retainedClaim,control,options.sourceTargets,factory,options.retainedFactoryClaim,options.retainedFactoryClaim?(manifest,emission)=>{const key=resolve(manifest);if(factoryEmissions.has(key))throw Error("Factory emission repeated");factoryEmissions.set(key,emission);}:undefined)(component).map(stage=>stage.name==="describe"||stage.capacity==="cleanup"?stage:{...stage,run:(context:NativeBuildStageContextV1)=>withIssuedResourceOperationV1(context.control,()=>withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,context.control,()=>stage.run(context)))});
+    return componentDriverStagesV1(repoRoot,options.invocation,publisher as ComponentModelPublicationV1,options.facet,options.describeMode,withDescribe,withBrowserLeaseTask,sourceRoot,options.preparedCut,completion,options.retainedClaim,control,options.sourceTargets,factory,options.retainedFactoryClaim,options.retainedFactoryClaim?(manifest,emission)=>{const key=resolve(manifest);if(factoryEmissions.has(key))throw Error("Factory emission repeated");factoryEmissions.set(key,emission);}:undefined)(component).map(stage=>stage.name==="describe"||stage.capacity==="cleanup"?stage:{...stage,run:(context:NativeBuildStageContextV1)=>withIssuedResourceOperationV1(context.control,()=>withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,context.control,()=>stage.run(context),{stageBytes:context.headroomBytes}))});
    };
    const completeFactories=async(held:CompilerAdmissionControl)=>{
     if(!factoryGroups.length)return;
@@ -473,7 +477,7 @@ export async function buildComponentPassV1(repoRoot:string,pass:Readonly<{worksp
 export function playgroundComponentClosureV1(variant: string, scope: "boot" | "full"): ReadonlySet<string> {
   const row = runtimeCatalogBuildInventoryV1().playgrounds.find((target) => target.variant === variant);
   if (!row) throw new Error(`Unknown playground variant: ${variant}`);
-  return new Set(runtimeComponentClosure([...runtimeCatalogBuildInventoryV1().plugins, ...runtimeCatalogBuildInventoryV1().extensions], [{ id: row.pluginId, appScoped: scope === "boot" || row.app !== undefined }]) as readonly string[]);
+  return new Set(runtimeComponentClosure([...runtimeCatalogBuildInventoryV1().plugins, ...runtimeCatalogBuildInventoryV1().extensions], playgroundClosureRootsV1(row, scope)) as readonly string[]);
 }
 
 /** 🎯️ The playground boot closure and one explicitly requested component closure. */

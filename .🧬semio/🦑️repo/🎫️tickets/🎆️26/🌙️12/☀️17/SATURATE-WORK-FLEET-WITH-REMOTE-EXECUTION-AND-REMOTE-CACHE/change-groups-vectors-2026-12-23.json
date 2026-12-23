@@ -1,0 +1,3876 @@
+{
+ "version": 1,
+ "date": "2026-12-23",
+ "localTimeOffset": "+01:00",
+ "hlcMs": "UTC epoch milliseconds (first part of the journal hlc); atLocal is the same instant at +01:00",
+ "set": "always null: the grouping under design assigns it; journalSet is what the journal recorded today",
+ "ops": [
+  "put",
+  "delete",
+  "unpublished"
+ ],
+ "edgeKinds": [
+  "importer->imported",
+  "manifest->member",
+  "manifest->lock"
+ ],
+ "cases": [
+  {
+   "id": "draw-0403",
+   "description": "g1-m21 published five workspace manifests at 04:03; the new draw member crates followed at 04:26 in a second set; the Rust workspace did not load 04:04-04:33.",
+   "realEventTotal": 31,
+   "events": [
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.toml",
+     "hlcMs": 1797994980010,
+     "hlc": "1797994980010-000000-g1-m21",
+     "atLocal": "2026-12-23T04:03:00.010+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 20866,
+     "sha256": "dc276ba1102e",
+     "baseSha256": "fb2ce9a322f4",
+     "journalSet": {
+      "id": "1797994980010-000000-g1-m21",
+      "size": 5
+     },
+     "role": "manifest"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.toml",
+     "hlcMs": 1797994981937,
+     "hlc": "1797994981937-000000-g1-m21",
+     "atLocal": "2026-12-23T04:03:01.937+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 25249,
+     "sha256": "9246130d193c",
+     "baseSha256": "cb114c34486e",
+     "journalSet": {
+      "id": "1797994980010-000000-g1-m21",
+      "size": 5
+     },
+     "role": "manifest"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "hlcMs": 1797994985122,
+     "hlc": "1797994985122-000000-g1-m21",
+     "atLocal": "2026-12-23T04:03:05.122+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 20911,
+     "sha256": "62bd83d5d6af",
+     "baseSha256": "bc8857a7d38f",
+     "journalSet": {
+      "id": "1797994980010-000000-g1-m21",
+      "size": 5
+     },
+     "role": "manifest"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml",
+     "hlcMs": 1797994987209,
+     "hlc": "1797994987209-000000-g1-m21",
+     "atLocal": "2026-12-23T04:03:07.209+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 28876,
+     "sha256": "2fce73f12e25",
+     "baseSha256": "04ddc08243c9",
+     "journalSet": {
+      "id": "1797994980010-000000-g1-m21",
+      "size": 5
+     },
+     "role": "manifest"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1797994990614,
+     "hlc": "1797994990614-000000-g1-m21",
+     "atLocal": "2026-12-23T04:03:10.614+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 204878,
+     "sha256": "c79d6b270f07",
+     "baseSha256": "b8215aaba9da",
+     "journalSet": {
+      "id": "1797994980010-000000-g1-m21",
+      "size": 5
+     },
+     "role": "manifest"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/🎨️appearance/🦀️.rs",
+     "hlcMs": 1797996372102,
+     "hlc": "1797996372102-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:12.102+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1198,
+     "sha256": "c4a2399b4e7e",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996382849,
+     "hlc": "1797996382849-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:22.849+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 2550,
+     "sha256": "4a4ec42f84eb",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/🦀️.rs",
+     "hlcMs": 1797996383687,
+     "hlc": "1797996383687-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:23.687+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 6183,
+     "sha256": "f60d17323759",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996384725,
+     "hlc": "1797996384725-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:24.725+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 2709,
+     "sha256": "3cdfe31a4b25",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/🦀️.rs",
+     "hlcMs": 1797996385150,
+     "hlc": "1797996385150-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:25.150+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 643,
+     "sha256": "8c1c9c7cef99",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996385635,
+     "hlc": "1797996385635-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:25.635+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3379,
+     "sha256": "2d2939092411",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/🦀️.rs",
+     "hlcMs": 1797996386068,
+     "hlc": "1797996386068-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:26.068+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 551,
+     "sha256": "082355af9fb8",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996386497,
+     "hlc": "1797996386497-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:26.497+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3315,
+     "sha256": "db69b615f6fc",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/🦀️.rs",
+     "hlcMs": 1797996386795,
+     "hlc": "1797996386795-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:26.795+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3580,
+     "sha256": "bf1138d1101f",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996387189,
+     "hlc": "1797996387189-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:27.189+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1697,
+     "sha256": "5159cf9d7cf4",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/🦀️.rs",
+     "hlcMs": 1797996387849,
+     "hlc": "1797996387849-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:27.849+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 6413,
+     "sha256": "d666121c3f7f",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996388194,
+     "hlc": "1797996388194-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:28.194+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 370,
+     "sha256": "6896084c3e2b",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996388881,
+     "hlc": "1797996388881-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:28.881+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1183,
+     "sha256": "1f9d212e5ce1",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/🦀️.rs",
+     "hlcMs": 1797996389677,
+     "hlc": "1797996389677-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:29.677+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1322,
+     "sha256": "61dbde4e4a24",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996391453,
+     "hlc": "1797996391453-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:31.453+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3282,
+     "sha256": "18823f101a35",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/🦀️.rs",
+     "hlcMs": 1797996393110,
+     "hlc": "1797996393110-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:33.110+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 904,
+     "sha256": "bac2389fa227",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1797996394055,
+     "hlc": "1797996394055-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:34.055+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1007,
+     "sha256": "f723ebbd9e8c",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member manifest, 23 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/🦀️.rs",
+     "hlcMs": 1797996394835,
+     "hlc": "1797996394835-000000-g1-m21",
+     "atLocal": "2026-12-23T04:26:34.835+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 9131,
+     "sha256": "a91374c85648",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1797996372102-000000-g1-m21",
+      "size": 25
+     },
+     "role": "member source"
+    },
+    {
+     "origin": "g1-m17",
+     "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "hlcMs": 1797996693605,
+     "hlc": "1797996693605-000000-g1-m17",
+     "atLocal": "2026-12-23T04:31:33.605+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 21905,
+     "sha256": "bc8857a7d38f",
+     "baseSha256": "62bd83d5d6af",
+     "journalSet": {
+      "id": "1797996591384-000000-g1-m17",
+      "size": 3
+     },
+     "role": "revert of the manifest to the pre-change bytes by another machine"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+     "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "Edges come from the drawing manifest as it is on live now, not from the 04:03 bytes.",
+    "Which of the five manifests broke the load first was not re-checked; framework/Cargo.toml was part of the same set.",
+    "Whether the members existed on g1-m21 at 04:03 is not known."
+   ]
+  },
+  {
+   "id": "svg-0742",
+   "description": "g1-m21 published the export manifest naming the new 📐️svg member at 07:41; the member itself reached the hub at 08:09; the workspace did not load 07:42-08:09 and the lock stayed behind until 08:14.",
+   "realEventTotal": 19,
+   "events": [
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/🎬️scene/🦀️.rs",
+     "hlcMs": 1798008062049,
+     "hlc": "1798008062049-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:02.049+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 28734,
+     "sha256": "e34c699e03fd",
+     "baseSha256": "409127ffff16",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🦀️.rs",
+     "hlcMs": 1798008080397,
+     "hlc": "1798008080397-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:20.397+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 25583,
+     "sha256": "430f360827c2",
+     "baseSha256": "adc312a7e256",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798008080845,
+     "hlc": "1798008080845-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:20.845+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 4833,
+     "sha256": "910f96879b88",
+     "baseSha256": "a4023471b7df",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📷️png/🦀️.rs",
+     "hlcMs": 1798008082445,
+     "hlc": "1798008082445-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:22.445+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 4071,
+     "sha256": "3b5c386f5b11",
+     "baseSha256": "a64ddf9fe7e2",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/🖼️preview/🦀️.rs",
+     "hlcMs": 1798008084064,
+     "hlc": "1798008084064-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:24.064+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 6415,
+     "sha256": "99a1a99ed8fc",
+     "baseSha256": "391df87295e7",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/🦀️.rs",
+     "hlcMs": 1798008085033,
+     "hlc": "1798008085033-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:25.033+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 2051,
+     "sha256": "ba910da3c74f",
+     "baseSha256": "3ab69c1049ad",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🔪️section-drawing/🦀️.rs",
+     "hlcMs": 1798008085670,
+     "hlc": "1798008085670-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:25.670+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 7917,
+     "sha256": "abd391668ced",
+     "baseSha256": "1e19e175f777",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🕶️line-visibility/🦀️.rs",
+     "hlcMs": 1798008086929,
+     "hlc": "1798008086929-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:26.929+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 15310,
+     "sha256": "5762f043e346",
+     "baseSha256": "584fc72a63cd",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🖼️svg-preview/🦀️.rs",
+     "hlcMs": 1798008088399,
+     "hlc": "1798008088399-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:28.399+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 3376,
+     "sha256": "0216bca05d25",
+     "baseSha256": "51bf6eb38e84",
+     "journalSet": {
+      "id": "1798008062049-000000-g1-m21",
+      "size": 9
+     },
+     "role": "importer set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "Cargo.lock",
+     "hlcMs": 1798008100833,
+     "hlc": "1798008100833-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:40.833+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 874178,
+     "sha256": "c451788b0481",
+     "baseSha256": "a7ab78999ab0",
+     "journalSet": {
+      "id": "1798008100833-000000-g1-m21",
+      "size": 3
+     },
+     "role": "manifest and lock set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "Cargo.toml",
+     "hlcMs": 1798008102467,
+     "hlc": "1798008102467-000000-g1-m21",
+     "atLocal": "2026-12-23T07:41:42.467+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 193145,
+     "sha256": "14358c6f5862",
+     "baseSha256": "dbc61e3fe18c",
+     "journalSet": {
+      "id": "1798008100833-000000-g1-m21",
+      "size": 3
+     },
+     "role": "manifest and lock set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798008126134,
+     "hlc": "1798008126134-000000-g1-m21",
+     "atLocal": "2026-12-23T07:42:06.134+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 4723,
+     "sha256": "b11dce4c610e",
+     "baseSha256": "910f96879b88",
+     "journalSet": {
+      "id": "1798008100833-000000-g1-m21",
+      "size": 3
+     },
+     "role": "manifest and lock set"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🎚️alpha/🦀️.rs",
+     "hlcMs": 1798009776058,
+     "hlc": "1798009776058-000000-g1-m21",
+     "atLocal": "2026-12-23T08:09:36.058+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 446,
+     "sha256": "0a3f13762010",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798009770512-000000-g1-m21",
+      "size": 6
+     },
+     "role": "missing member, 28 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798009787050,
+     "hlc": "1798009787050-000000-g1-m21",
+     "atLocal": "2026-12-23T08:09:47.050+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 2349,
+     "sha256": "8117405b11d6",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798009770512-000000-g1-m21",
+      "size": 6
+     },
+     "role": "missing member, 28 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/📋️project.json",
+     "hlcMs": 1798009787931,
+     "hlc": "1798009787931-000000-g1-m21",
+     "atLocal": "2026-12-23T08:09:47.931+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 127,
+     "sha256": "0d0d294616f8",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798009770512-000000-g1-m21",
+      "size": 6
+     },
+     "role": "missing member, 28 min later"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🛂️validation/🦀️.rs",
+     "hlcMs": 1798009788341,
+     "hlc": "1798009788341-000000-g1-m21",
+     "atLocal": "2026-12-23T08:09:48.341+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 6193,
+     "sha256": "9ba2888e03aa",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798009770512-000000-g1-m21",
+      "size": 6
+     },
+     "role": "missing member, 28 min later"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "Cargo.lock",
+     "hlcMs": 1798010075741,
+     "hlc": "1798010075741-000000-g1-m18",
+     "atLocal": "2026-12-23T08:14:35.741+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 874136,
+     "sha256": "fc397921cdba",
+     "baseSha256": "5f0dea8ecf17",
+     "journalSet": null,
+     "role": "lock that made --locked pass"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"../../📐️svg/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🎚️alpha/🦀️.rs",
+     "why": "file of the new member crate",
+     "basis": "directory membership, not parsed"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/📋️project.json",
+     "why": "file of the new member crate",
+     "basis": "directory membership, not parsed"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🛂️validation/🦀️.rs",
+     "why": "file of the new member crate",
+     "basis": "directory membership, not parsed"
+    },
+    {
+     "kind": "manifest->lock",
+     "from": "Cargo.toml",
+     "to": "Cargo.lock",
+     "why": "lock must cover the members",
+     "basis": "the load failed on the lock after 08:09:47 until 08:14:35"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "Why the new member was held back for 28 minutes is unknown.",
+    "Edges from current live manifests."
+   ]
+  },
+  {
+   "id": "remodel-testkit",
+   "description": "g1-m01 published 17 remodeling manifests 14:47-15:03; the engine manifest asks reconstruct for feature testkit, but the reconstruct manifest with that feature (and algebra, lie) stayed only on g1-m01.",
+   "realEventTotal": 18,
+   "events": [
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml",
+     "hlcMs": 1798033678157,
+     "hlc": "1798033678157-000000-g1-m01",
+     "atLocal": "2026-12-23T14:47:58.157+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 31882,
+     "sha256": "540d719c47f6",
+     "baseSha256": "614e9931776d",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798033915293,
+     "hlc": "1798033915293-000000-g1-m01",
+     "atLocal": "2026-12-23T14:51:55.293+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 2128,
+     "sha256": "8c6d4ed82064",
+     "baseSha256": "d5d50b134b3b",
+     "journalSet": null,
+     "role": "requests feature testkit"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📷️camera/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798033916334,
+     "hlc": "1798033916334-000000-g1-m01",
+     "atLocal": "2026-12-23T14:51:56.334+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 730,
+     "sha256": "5eeba1daeefa",
+     "baseSha256": "2182f0d1cccc",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📸️sfm/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798033922511,
+     "hlc": "1798033922511-000000-g1-m01",
+     "atLocal": "2026-12-23T14:52:02.511+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1103,
+     "sha256": "01a8094f0ade",
+     "baseSha256": "b9da237c8261",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798033935263,
+     "hlc": "1798033935263-000000-g1-m01",
+     "atLocal": "2026-12-23T14:52:15.263+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 774,
+     "sha256": "a5ca3c1686e3",
+     "baseSha256": "f8e4ed3c57b5",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🥽️mesh/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798033950390,
+     "hlc": "1798033950390-000000-g1-m01",
+     "atLocal": "2026-12-23T14:52:30.390+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1301,
+     "sha256": "e200c790f86f",
+     "baseSha256": "1982cfe8ffeb",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798033975200,
+     "hlc": "1798033975200-000000-g1-m01",
+     "atLocal": "2026-12-23T14:52:55.200+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1596,
+     "sha256": "dc05e67e6f4b",
+     "baseSha256": "6c5afb90ca0e",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️workflow/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034005886,
+     "hlc": "1798034005886-000000-g1-m01",
+     "atLocal": "2026-12-23T14:53:25.886+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1276,
+     "sha256": "188f6459318b",
+     "baseSha256": "1c0cf9286715",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️ingest/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034013305,
+     "hlc": "1798034013305-000000-g1-m01",
+     "atLocal": "2026-12-23T14:53:33.305+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1600,
+     "sha256": "5f0377ee953e",
+     "baseSha256": "c3096243f3de",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034035367,
+     "hlc": "1798034035367-000000-g1-m01",
+     "atLocal": "2026-12-23T14:53:55.367+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 768,
+     "sha256": "6fe292a77c40",
+     "baseSha256": "3c7231bb8109",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034060633,
+     "hlc": "1798034060633-000000-g1-m01",
+     "atLocal": "2026-12-23T14:54:20.633+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1179,
+     "sha256": "f662dd22ef7b",
+     "baseSha256": "b7140b455f8c",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034078889,
+     "hlc": "1798034078889-000000-g1-m01",
+     "atLocal": "2026-12-23T14:54:38.889+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 2580,
+     "sha256": "1b163f1b502c",
+     "baseSha256": "519aab3830aa",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034093366,
+     "hlc": "1798034093366-000000-g1-m01",
+     "atLocal": "2026-12-23T14:54:53.366+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1126,
+     "sha256": "81d7793ba0db",
+     "baseSha256": "1af2165ea357",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034126924,
+     "hlc": "1798034126924-000000-g1-m01",
+     "atLocal": "2026-12-23T14:55:26.924+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1773,
+     "sha256": "df3b6f016059",
+     "baseSha256": "62585ad3b3ae",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034592143,
+     "hlc": "1798034592143-000000-g1-m01",
+     "atLocal": "2026-12-23T15:03:12.143+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 3023,
+     "sha256": "008180322fad",
+     "baseSha256": "37bb740e2d22",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️vectors/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034604026,
+     "hlc": "1798034604026-000000-g1-m01",
+     "atLocal": "2026-12-23T15:03:24.026+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1162,
+     "sha256": "9cd5b3e1e8e1",
+     "baseSha256": "b163a7367ffa",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪙️params-2/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798034606924,
+     "hlc": "1798034606924-000000-g1-m01",
+     "atLocal": "2026-12-23T15:03:26.924+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1991,
+     "sha256": "5878aa275b4d",
+     "baseSha256": "999dfdcb25bc",
+     "journalSet": null,
+     "role": "manifest of the same change"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": null,
+     "hlc": null,
+     "atLocal": null,
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 1638,
+     "sha256": "217674dae516",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "manifest declaring the feature",
+     "note": "never in any journal; write time not recorded"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
+     "to": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📦️packages/🦀️rust/Cargo.toml",
+     "why": "features = [\"testkit\"] must exist in the imported manifest",
+     "basis": "current live engine manifest + remodel-testkit-stage diff"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "hlcMs of the unpublished manifest is unknown.",
+    "The staged copy is taken to be g1-m01 bytes, as the stage title says; not re-read from g1-m01."
+   ]
+  },
+  {
+   "id": "replication-1516",
+   "description": "g1-m01 published a set of 89 at 15:14 whose backbone module imports encodeSized and matchesEncoding; the exporting file was written 07:35 and never published. Promotion failed fleet-wide (1 of 15 serving) until a hand edit at 15:32.",
+   "realEventTotal": 91,
+   "events": [
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts",
+     "hlcMs": 1798007758000,
+     "hlc": null,
+     "atLocal": "2026-12-23T07:35:58.000+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 7915,
+     "sha256": "9b69fb7f8ea5",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "exporting half",
+     "note": "written 07:35:58 per coordinator note; never published by g1-m01"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs",
+     "hlcMs": 1798035279634,
+     "hlc": "1798035279634-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:39.634+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 15541,
+     "sha256": "805553122ad8",
+     "baseSha256": "12f1f618f83f",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs",
+     "hlcMs": 1798035281387,
+     "hlc": "1798035281387-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:41.387+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 12155,
+     "sha256": "d6b7111e45d6",
+     "baseSha256": "9b719ea1d8bc",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/🔣️.json",
+     "hlcMs": 1798035283439,
+     "hlc": "1798035283439-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:43.439+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 35694,
+     "sha256": "a0dc084ef970",
+     "baseSha256": "2d27a5df0083",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+     "hlcMs": 1798035288243,
+     "hlc": "1798035288243-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:48.243+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 47690,
+     "sha256": "2edfd5de3bab",
+     "baseSha256": "c065824a25e4",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️document-backbone-batch-v1/🔣️.json",
+     "hlcMs": 1798035291265,
+     "hlc": "1798035291265-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:51.265+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 18226,
+     "sha256": "3b3ffa3e64e4",
+     "baseSha256": "c5e6281a6bc2",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs",
+     "hlcMs": 1798035295734,
+     "hlc": "1798035295734-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:55.734+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 28567,
+     "sha256": "063b60c1ff02",
+     "baseSha256": "7a875480df67",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts",
+     "hlcMs": 1798035297538,
+     "hlc": "1798035297538-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:57.538+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 14058,
+     "sha256": "082e0ae33e14",
+     "baseSha256": "580083eb8484",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "importer"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs",
+     "hlcMs": 1798035298958,
+     "hlc": "1798035298958-000000-g1-m01",
+     "atLocal": "2026-12-23T15:14:58.958+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 26432,
+     "sha256": "a445d39dce28",
+     "baseSha256": "49b9e25fe755",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m01",
+     "path": "🧰️framework/🔨️modules/📡️replication/🟦️.ts",
+     "hlcMs": 1798035302493,
+     "hlc": "1798035302493-000000-g1-m01",
+     "atLocal": "2026-12-23T15:15:02.493+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 20276,
+     "sha256": "1a863d9e958f",
+     "baseSha256": "1cf4a072ff55",
+     "journalSet": {
+      "id": "1798035204782-000000-g1-m01",
+      "size": 89
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts",
+     "hlcMs": 1798036330759,
+     "hlc": "1798036330759-000000-g1-server",
+     "atLocal": "2026-12-23T15:32:10.759+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 7915,
+     "sha256": "9b69fb7f8ea5",
+     "baseSha256": "efb638c653d0",
+     "journalSet": null,
+     "role": "hand placement of g1-m01 bytes on the hub"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts",
+     "to": "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🟦️.ts",
+     "why": "named exports encodeSized, matchesEncoding",
+     "basis": "coordinator note; import line on live"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "Why g1-m01 never published the exporting file is unknown."
+   ]
+  },
+  {
+   "id": "framework-cargo-tug-of-war",
+   "description": "g1-m02 removed two members from the framework manifest (15:26, 17:29) and deleted their files (18:41); g1-m17 and g1-m21 republished older manifest bytes (last 18:15). Workspace did not load 18:41-19:09.",
+   "realEventTotal": 13,
+   "events": [
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798035988322,
+     "hlc": "1798035988322-000000-g1-m02",
+     "atLocal": "2026-12-23T15:26:28.322+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208349,
+     "sha256": "181ec4ad3424",
+     "baseSha256": "59b723a27941",
+     "journalSet": null,
+     "role": "removes the two members"
+    },
+    {
+     "origin": "g1-m17",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798036838647,
+     "hlc": "1798036838647-000000-g1-m17",
+     "atLocal": "2026-12-23T15:40:38.647+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 207610,
+     "sha256": "be749af4fbd1",
+     "baseSha256": "181ec4ad3424",
+     "journalSet": {
+      "id": "1798036800298-000000-g1-m17",
+      "size": 2
+     },
+     "role": "other version by g1-m17"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798039164303,
+     "hlc": "1798039164303-000000-g1-m21",
+     "atLocal": "2026-12-23T16:19:24.303+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208758,
+     "sha256": "e723fc4588de",
+     "baseSha256": "181ec4ad3424",
+     "journalSet": null,
+     "role": "stale content that lists both members"
+    },
+    {
+     "origin": "g1-m17",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798039787810,
+     "hlc": "1798039787810-000000-g1-m17",
+     "atLocal": "2026-12-23T16:29:47.810+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208550,
+     "sha256": "64b07d7697e6",
+     "baseSha256": "be749af4fbd1",
+     "journalSet": {
+      "id": "1798039787366-000000-g1-m17",
+      "size": 3
+     },
+     "role": "other version by g1-m17"
+    },
+    {
+     "origin": "g1-m17",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798041384785,
+     "hlc": "1798041384785-000000-g1-m17",
+     "atLocal": "2026-12-23T16:56:24.785+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208758,
+     "sha256": "e723fc4588de",
+     "baseSha256": "64b07d7697e6",
+     "journalSet": null,
+     "role": "stale content that lists both members"
+    },
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798043391713,
+     "hlc": "1798043391713-000000-g1-m02",
+     "atLocal": "2026-12-23T17:29:51.713+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208525,
+     "sha256": "b06aa8be88d7",
+     "baseSha256": "64b07d7697e6",
+     "journalSet": {
+      "id": "1798043389730-000000-g1-m02",
+      "size": 3
+     },
+     "role": "without the two members"
+    },
+    {
+     "origin": "g1-m21",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798046139887,
+     "hlc": "1798046139887-000000-g1-m21",
+     "atLocal": "2026-12-23T18:15:39.887+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208758,
+     "sha256": "e723fc4588de",
+     "baseSha256": "b06aa8be88d7",
+     "journalSet": null,
+     "role": "stale content that lists both members"
+    },
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/♻️retention/🦀️.rs",
+     "hlcMs": 1798047694878,
+     "hlc": "1798047694878-000000-g1-m02",
+     "atLocal": "2026-12-23T18:41:34.878+01:00",
+     "op": "delete",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": null,
+     "baseSha256": "e2e98e0f9362",
+     "journalSet": {
+      "id": "1798047694878-000000-g1-m02",
+      "size": 5
+     },
+     "role": "member file deleted"
+    },
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798047694878,
+     "hlc": "1798047694878-000001-g1-m02",
+     "atLocal": "2026-12-23T18:41:34.878+01:00",
+     "op": "delete",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": null,
+     "baseSha256": "dcee1a528d0f",
+     "journalSet": {
+      "id": "1798047694878-000000-g1-m02",
+      "size": 5
+     },
+     "role": "member file deleted"
+    },
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs",
+     "hlcMs": 1798047694878,
+     "hlc": "1798047694878-000002-g1-m02",
+     "atLocal": "2026-12-23T18:41:34.878+01:00",
+     "op": "delete",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": null,
+     "baseSha256": "e965928f68cb",
+     "journalSet": {
+      "id": "1798047694878-000000-g1-m02",
+      "size": 5
+     },
+     "role": "member file deleted"
+    },
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798047694878,
+     "hlc": "1798047694878-000003-g1-m02",
+     "atLocal": "2026-12-23T18:41:34.878+01:00",
+     "op": "delete",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": null,
+     "baseSha256": "609033da1619",
+     "journalSet": {
+      "id": "1798047694878-000000-g1-m02",
+      "size": 5
+     },
+     "role": "member file deleted"
+    },
+    {
+     "origin": "g1-m02",
+     "path": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/🦀️.rs",
+     "hlcMs": 1798047694878,
+     "hlc": "1798047694878-000004-g1-m02",
+     "atLocal": "2026-12-23T18:41:34.878+01:00",
+     "op": "delete",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": null,
+     "baseSha256": "cc03dc3471f5",
+     "journalSet": {
+      "id": "1798047694878-000000-g1-m02",
+      "size": 5
+     },
+     "role": "member file deleted"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/Cargo.toml",
+     "hlcMs": 1798049382523,
+     "hlc": "1798049382523-000000-g1-server",
+     "atLocal": "2026-12-23T19:09:42.523+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 208525,
+     "sha256": "b06aa8be88d7",
+     "baseSha256": "e723fc4588de",
+     "journalSet": null,
+     "role": "without the two members"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/Cargo.toml",
+     "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+     "why": "member line present in e723fc4588, absent in b06aa8be88",
+     "basis": "diff of saved and live manifest"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/Cargo.toml",
+     "to": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+     "why": "member line present in e723fc4588, absent in b06aa8be88",
+     "basis": "diff of saved and live manifest"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs",
+     "why": "crate source",
+     "basis": "directory layout, not parsed"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/🦀️.rs",
+     "why": "crate source",
+     "basis": "directory layout, not parsed"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "Why g1-m17 and g1-m21 produced the old bytes again (tool rewrite, stale editor buffer or replica) is not known.",
+    "e723fc4588 puts after 17:29 name the current b06a version as base, so a base-sha check accepts them.",
+    "Whether the 15:40 (be749af4fb) and 16:29 (64b07d7697) versions list the two members was not checked."
+   ]
+  },
+  {
+   "id": "host-capacity-gate-1936",
+   "description": "g1-m22 published a complete set of 8 at 19:36 (then 10 more), but the status module imports readProcessStartV1 twice. Every receiver refused promotion (2 of 14 serving) until a hand edit at 19:50.",
+   "realEventTotal": 19,
+   "events": [
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts",
+     "hlcMs": 1798050989697,
+     "hlc": "1798050989697-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:29.697+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 25208,
+     "sha256": "5cd11aa844b5",
+     "baseSha256": "ae418808b658",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "broken file: duplicate import"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts",
+     "hlcMs": 1798050989840,
+     "hlc": "1798050989840-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:29.840+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 114424,
+     "sha256": "cda87217df22",
+     "baseSha256": "3fcaa4fb5cfb",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts",
+     "hlcMs": 1798050989972,
+     "hlc": "1798050989972-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:29.972+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 6574,
+     "sha256": "68f912c815c2",
+     "baseSha256": "9e4d91328442",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts",
+     "hlcMs": 1798050990126,
+     "hlc": "1798050990126-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:30.126+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 211747,
+     "sha256": "e7e8e8ebc2d4",
+     "baseSha256": "1fb39b046480",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json",
+     "hlcMs": 1798050990622,
+     "hlc": "1798050990622-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:30.622+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 197494,
+     "sha256": "e6e14d70fcbb",
+     "baseSha256": "793c88c05eef",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
+     "hlcMs": 1798050991861,
+     "hlc": "1798050991861-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:31.861+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 16482,
+     "sha256": "0c7a91822243",
+     "baseSha256": "0e83a93370bd",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs",
+     "hlcMs": 1798050992641,
+     "hlc": "1798050992641-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:32.641+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 13567,
+     "sha256": "eaf6239468d7",
+     "baseSha256": "2b40fd3f84af",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧬️schema/🔣️.json",
+     "hlcMs": 1798050993041,
+     "hlc": "1798050993041-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:33.041+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 3084,
+     "sha256": "b59b1b09ee44",
+     "baseSha256": "932f0e70f8f4",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "first set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/⚓️anchor/🦀️.rs",
+     "hlcMs": 1798051009342,
+     "hlc": "1798051009342-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:49.342+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 3563,
+     "sha256": "07d13e015081",
+     "baseSha256": "167f952cac9c",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📎️attachments/ownership.rs",
+     "hlcMs": 1798051009810,
+     "hlc": "1798051009810-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:49.810+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 4893,
+     "sha256": "70e138f72921",
+     "baseSha256": "324d9de805a0",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs",
+     "hlcMs": 1798051010005,
+     "hlc": "1798051010005-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:50.005+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 16263,
+     "sha256": "ae32ee893844",
+     "baseSha256": "fa1ebaab8759",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🤝️borrow/🦀️.rs",
+     "hlcMs": 1798051010559,
+     "hlc": "1798051010559-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:50.559+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 14041,
+     "sha256": "608a1c843d05",
+     "baseSha256": "9f30deb828b4",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs",
+     "hlcMs": 1798051010941,
+     "hlc": "1798051010941-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:50.941+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 47918,
+     "sha256": "a10bbe4d2e8c",
+     "baseSha256": "2519dfc0cc0d",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts",
+     "hlcMs": 1798051011191,
+     "hlc": "1798051011191-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:51.191+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 6640,
+     "sha256": "9c0338fd9e84",
+     "baseSha256": "68f912c815c2",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧪️tests/transactions.rs",
+     "hlcMs": 1798051011411,
+     "hlc": "1798051011411-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:51.411+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 27981,
+     "sha256": "8b30e2efcc5f",
+     "baseSha256": "9fa0c73cdf13",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧪️tests/🦀️.rs",
+     "hlcMs": 1798051011887,
+     "hlc": "1798051011887-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:51.887+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 38495,
+     "sha256": "13e8a05b2371",
+     "baseSha256": "361bdfe056d9",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚓️boot-anchor/reconcile.json",
+     "hlcMs": 1798051012589,
+     "hlc": "1798051012589-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:52.589+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 4304,
+     "sha256": "f0f8f158974b",
+     "baseSha256": "95cb9e069aaa",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚓️boot-anchor/🟦️.ts",
+     "hlcMs": 1798051012901,
+     "hlc": "1798051012901-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:52.901+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 9236,
+     "sha256": "a341166355b4",
+     "baseSha256": "5ec33774f8a5",
+     "journalSet": {
+      "id": "1798051009342-000000-g1-m22",
+      "size": 10
+     },
+     "role": "second set"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts",
+     "hlcMs": 1798051846894,
+     "hlc": "1798051846894-000000-g1-server",
+     "atLocal": "2026-12-23T19:50:46.894+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 25189,
+     "sha256": "e56e7dfee296",
+     "baseSha256": "5cd11aa844b5",
+     "journalSet": null,
+     "role": "hand fix on the hub"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts",
+     "to": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
+     "why": "imports identity functions",
+     "basis": "current live text"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "contentInvariant": "no published module declares the same imported binding twice (🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts)",
+   "unverified": [
+    "The duplicate import (readProcessStartV1 on lines 4 and 7 of the saved pre-fix text) was read, not executed."
+   ]
+  },
+  {
+   "id": "receiver-m11-torn-apply-1957",
+   "description": "The same complete set written on the hub at 19:36 reached g1-m11 in pieces: importer (gate status) at about 19:57, identity module at about 19:59; promotion on g1-m11 failed with missing export readBootSessionV1 until about 20:06.",
+   "realEventTotal": 8,
+   "events": [
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts",
+     "hlcMs": 1798050989697,
+     "hlc": "1798050989697-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:29.697+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 25208,
+     "sha256": "5cd11aa844b5",
+     "baseSha256": "ae418808b658",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "importer (applied on g1-m11 ~19:57)"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts",
+     "hlcMs": 1798050989840,
+     "hlc": "1798050989840-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:29.840+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 114424,
+     "sha256": "cda87217df22",
+     "baseSha256": "3fcaa4fb5cfb",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts",
+     "hlcMs": 1798050989972,
+     "hlc": "1798050989972-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:29.972+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 6574,
+     "sha256": "68f912c815c2",
+     "baseSha256": "9e4d91328442",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts",
+     "hlcMs": 1798050990126,
+     "hlc": "1798050990126-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:30.126+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 211747,
+     "sha256": "e7e8e8ebc2d4",
+     "baseSha256": "1fb39b046480",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json",
+     "hlcMs": 1798050990622,
+     "hlc": "1798050990622-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:30.622+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 197494,
+     "sha256": "e6e14d70fcbb",
+     "baseSha256": "793c88c05eef",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
+     "hlcMs": 1798050991861,
+     "hlc": "1798050991861-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:31.861+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 16482,
+     "sha256": "0c7a91822243",
+     "baseSha256": "0e83a93370bd",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "imported (applied on g1-m11 ~19:59)"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs",
+     "hlcMs": 1798050992641,
+     "hlc": "1798050992641-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:32.641+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 13567,
+     "sha256": "eaf6239468d7",
+     "baseSha256": "2b40fd3f84af",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m22",
+     "path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧬️schema/🔣️.json",
+     "hlcMs": 1798050993041,
+     "hlc": "1798050993041-000000-g1-m22",
+     "atLocal": "2026-12-23T19:36:33.041+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 3084,
+     "sha256": "b59b1b09ee44",
+     "baseSha256": "932f0e70f8f4",
+     "journalSet": {
+      "id": "1798050989697-000000-g1-m22",
+      "size": 8
+     },
+     "role": "same set"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts",
+     "to": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
+     "why": "named export readBootSessionV1",
+     "basis": "g1-m11 log quoted in offload-saturation-promotion-failure-2026-12-23.md"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "receiver": {
+    "origin": "g1-m11",
+    "appliedAtLocalApprox": {
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts": "2026-12-23T19:57+01:00",
+     "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts": "2026-12-23T19:59+01:00"
+    }
+   },
+   "unverified": [
+    "Apply times are approximate, from a log summary; no apply journal was read.",
+    "The note calls the writes one change; the two files are in the same journal set."
+   ]
+  },
+  {
+   "id": "lowpoly-m11",
+   "description": "g1-m11 sent edited importers from 18:57 but none of the new files they name (new files without base were held). 32 files were copied onto the hub by hand at 19:35 and 19:57; g1-m11 itself sent them about 20:21-20:26 (set of 124, 98 without base).",
+   "realEventTotal": 41,
+   "events": [
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🦀️.rs",
+     "hlcMs": 1798048651932,
+     "hlc": "1798048651932-000000-g1-m11",
+     "atLocal": "2026-12-23T18:57:31.932+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 21715,
+     "sha256": "a605508111bf",
+     "baseSha256": "25f4f898566c",
+     "journalSet": {
+      "id": "1798048643662-000000-g1-m11",
+      "size": 38
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+     "hlcMs": 1798048661545,
+     "hlc": "1798048661545-000000-g1-m11",
+     "atLocal": "2026-12-23T18:57:41.545+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1132,
+     "sha256": "9497cb999de5",
+     "baseSha256": "2a9fbebcf64f",
+     "journalSet": {
+      "id": "1798048643662-000000-g1-m11",
+      "size": 38
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "hlcMs": 1798048668070,
+     "hlc": "1798048668070-000000-g1-m11",
+     "atLocal": "2026-12-23T18:57:48.070+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 9501,
+     "sha256": "729510352121",
+     "baseSha256": "70a8dc8d102d",
+     "journalSet": {
+      "id": "1798048643662-000000-g1-m11",
+      "size": 38
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🦀️.rs",
+     "hlcMs": 1798048902168,
+     "hlc": "1798048902168-000000-g1-m11",
+     "atLocal": "2026-12-23T19:01:42.168+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 839,
+     "sha256": "a76bf07adf6c",
+     "baseSha256": "ed30e73b39e3",
+     "journalSet": {
+      "id": "1798048847469-000000-g1-m11",
+      "size": 36
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+     "hlcMs": 1798049254672,
+     "hlc": "1798049254672-000000-g1-m11",
+     "atLocal": "2026-12-23T19:07:34.672+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 28942,
+     "sha256": "9b5b73ef59b7",
+     "baseSha256": "718f61fca61f",
+     "journalSet": {
+      "id": "1798049238091-000000-g1-m11",
+      "size": 8
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+     "hlcMs": 1798049545024,
+     "hlc": "1798049545024-000000-g1-m11",
+     "atLocal": "2026-12-23T19:12:25.024+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 29256,
+     "sha256": "aba3fde606d1",
+     "baseSha256": "9b5b73ef59b7",
+     "journalSet": {
+      "id": "1798049532114-000000-g1-m11",
+      "size": 5
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🦀️.rs",
+     "hlcMs": 1798049552155,
+     "hlc": "1798049552155-000000-g1-m11",
+     "atLocal": "2026-12-23T19:12:32.155+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 810,
+     "sha256": "0e641c83f19a",
+     "baseSha256": "72d4aecddd9a",
+     "journalSet": {
+      "id": "1798049532114-000000-g1-m11",
+      "size": 5
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🌱️empty-state/🦀️.rs",
+     "hlcMs": 1798050937744,
+     "hlc": "1798050937744-000000-g1-server",
+     "atLocal": "2026-12-23T19:35:37.744+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1595,
+     "sha256": "aed7a3497b2c",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798050937744-000000-g1-server",
+      "size": 2
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "hlcMs": 1798050943129,
+     "hlc": "1798050943129-000000-g1-server",
+     "atLocal": "2026-12-23T19:35:43.129+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 7424,
+     "sha256": "af4567964c47",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798050937744-000000-g1-server",
+      "size": 2
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🗃️cache/🦀️.rs",
+     "hlcMs": 1798052722480,
+     "hlc": "1798052722480-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.480+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 9525,
+     "sha256": "f51144f19f61",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️operation/🦀️.rs",
+     "hlcMs": 1798052722497,
+     "hlc": "1798052722497-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.497+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 11592,
+     "sha256": "5e23bde3103b",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/👁️operation-preview/🦀️.rs",
+     "hlcMs": 1798052722519,
+     "hlc": "1798052722519-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.519+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 4228,
+     "sha256": "9346bb07705a",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🖱️context-menu/🦀️.rs",
+     "hlcMs": 1798052722524,
+     "hlc": "1798052722524-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.524+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3323,
+     "sha256": "6449dec85a0f",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🎛️operation/🦀️.rs",
+     "hlcMs": 1798052722530,
+     "hlc": "1798052722530-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.530+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 8397,
+     "sha256": "2f96eb297449",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🎥️framing/🦀️.rs",
+     "hlcMs": 1798052722562,
+     "hlc": "1798052722562-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.562+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 4065,
+     "sha256": "da82bd1b10fa",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏠️house/🖼️assets/🎬️scene.json",
+     "hlcMs": 1798052722586,
+     "hlc": "1798052722586-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.586+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 680,
+     "sha256": "b123af3c9907",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️crate/🖼️assets/🎬️scene.json",
+     "hlcMs": 1798052722598,
+     "hlc": "1798052722598-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.598+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 344,
+     "sha256": "c3bcb3b8bba5",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🚗️car/🖼️assets/🎬️scene.json",
+     "hlcMs": 1798052722601,
+     "hlc": "1798052722601-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.601+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1125,
+     "sha256": "f2e69c67d8d1",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🤖️character/🖼️assets/🎬️scene.json",
+     "hlcMs": 1798052722607,
+     "hlc": "1798052722607-000000-g1-server",
+     "atLocal": "2026-12-23T20:05:22.607+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1104,
+     "sha256": "3559362dd6c3",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798052722480-000000-g1-server",
+      "size": 20
+     },
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-server",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🧪️tests/🔬️unit/🦀️.rs",
+     "hlcMs": 1798053282351,
+     "hlc": "1798053282351-000000-g1-server",
+     "atLocal": "2026-12-23T20:14:42.351+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1601,
+     "sha256": "1dd1f95e8d74",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "absent from the receivers: first journal event, a hand placement of g1-m11 bytes"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🦀️.rs",
+     "hlcMs": 1798053606552,
+     "hlc": "1798053606552-000000-g1-m11",
+     "atLocal": "2026-12-23T20:20:06.552+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 11672,
+     "sha256": "cc8dada72d1e",
+     "baseSha256": "83b50d497454",
+     "journalSet": {
+      "id": "1798053574826-000000-g1-m11",
+      "size": 11
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/🦀️.rs",
+     "hlcMs": 1798053704740,
+     "hlc": "1798053704740-000000-g1-m11",
+     "atLocal": "2026-12-23T20:21:44.740+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 37176,
+     "sha256": "5a8e182b90ff",
+     "baseSha256": "b3ff3c98bc2d",
+     "journalSet": {
+      "id": "1798053704449-000000-g1-m11",
+      "size": 2
+     },
+     "role": "importer from g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs",
+     "hlcMs": 1798053747591,
+     "hlc": "1798053747591-000000-g1-m11",
+     "atLocal": "2026-12-23T20:22:27.591+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 335,
+     "sha256": "0f6fc4a8e16d",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798053717416-000000-g1-m11",
+      "size": 124
+     },
+     "role": "absent from the receivers: first sent by g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/🧪️tests/⏱️bench/🦀️.rs",
+     "hlcMs": 1798053748549,
+     "hlc": "1798053748549-000000-g1-m11",
+     "atLocal": "2026-12-23T20:22:28.549+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 5811,
+     "sha256": "ae12bf856d32",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798053717416-000000-g1-m11",
+      "size": 124
+     },
+     "role": "absent from the receivers: first sent by g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs",
+     "hlcMs": 1798053786046,
+     "hlc": "1798053786046-000000-g1-m11",
+     "atLocal": "2026-12-23T20:23:06.046+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1163,
+     "sha256": "39af5e9e05f9",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798053717416-000000-g1-m11",
+      "size": 124
+     },
+     "role": "absent from the receivers: first sent by g1-m11"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/🦀️.rs",
+     "hlcMs": 1798053790159,
+     "hlc": "1798053790159-000000-g1-m11",
+     "atLocal": "2026-12-23T20:23:10.159+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 14168,
+     "sha256": "74aea8711842",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798053717416-000000-g1-m11",
+      "size": 124
+     },
+     "role": "absent from the receivers: first sent by g1-m11"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🗃️cache/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️operation/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🌱️empty-state/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/👁️operation-preview/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🖱️context-menu/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/🧪️tests/⏱️bench/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🎛️operation/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🎥️framing/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏠️house/🖼️assets/🎬️scene.json",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️crate/🖼️assets/🎬️scene.json",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🚗️car/🖼️assets/🎬️scene.json",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🤖️character/🖼️assets/🎬️scene.json",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧱️gallery/🧪️tests/🔬️unit/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🦀️.rs",
+     "to": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🦀️.rs",
+     "to": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/🦀️.rs",
+     "why": "module or asset named by the importer",
+     "basis": "missing-half stage title"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "handPlacedCount": 32,
+   "laterSet": {
+    "id": "1798053717416-000000-g1-m11",
+    "size": 124
+   },
+   "unverified": [
+    "The cause of the hold (history query failing) was read from code, not reproduced.",
+    "Files placed at about 19:57 appear in the hub journal only at about 20:05.",
+    "Stage-title pairs cover what the detector saw; not a full reference scan."
+   ]
+  },
+  {
+   "id": "raster-m18",
+   "description": "g1-m18 sent an edited session module at 20:15 naming the new press-ledger module, which arrived only at 20:29.",
+   "realEventTotal": 16,
+   "events": [
+    {
+     "origin": "g1-m18",
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/notes-oversized-edit-2026-12-23.md",
+     "hlcMs": 1798053324203,
+     "hlc": "1798053324203-000000-g1-m18",
+     "atLocal": "2026-12-23T20:15:24.203+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 38671,
+     "sha256": "9a1ee0863d7c",
+     "baseSha256": "d4fa5050586a",
+     "journalSet": {
+      "id": "1798053324203-000000-g1-m18",
+      "size": 3
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m18",
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/refusal.patch",
+     "hlcMs": 1798053324479,
+     "hlc": "1798053324479-000000-g1-m18",
+     "atLocal": "2026-12-23T20:15:24.479+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 275274,
+     "sha256": "ec546d7121b5",
+     "baseSha256": "f1fcdf25c0a1",
+     "journalSet": {
+      "id": "1798053324203-000000-g1-m18",
+      "size": 3
+     },
+     "role": "same set"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs",
+     "hlcMs": 1798053326012,
+     "hlc": "1798053326012-000000-g1-m18",
+     "atLocal": "2026-12-23T20:15:26.012+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 937,
+     "sha256": "d14ef671ebb1",
+     "baseSha256": "c2ef0b865290",
+     "journalSet": {
+      "id": "1798053324203-000000-g1-m18",
+      "size": 3
+     },
+     "role": "importer"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx",
+     "hlcMs": 1798054001031,
+     "hlc": "1798054001031-000000-g1-m18",
+     "atLocal": "2026-12-23T20:26:41.031+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 43019,
+     "sha256": "7f3985f7d5dc",
+     "baseSha256": "aab37166dd0e",
+     "journalSet": null,
+     "role": "second importer"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️press-ledger/🦀️.rs",
+     "hlcMs": 1798054154290,
+     "hlc": "1798054154290-000000-g1-m18",
+     "atLocal": "2026-12-23T20:29:14.290+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 8806,
+     "sha256": "28c58b9d1ffc",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054143583-000000-g1-m18",
+      "size": 12
+     },
+     "role": "missing module, 14 min later"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️press-ledger/🧪️tests/🦀️.rs",
+     "hlcMs": 1798054154478,
+     "hlc": "1798054154478-000000-g1-m18",
+     "atLocal": "2026-12-23T20:29:14.478+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 2824,
+     "sha256": "8a88f62755a7",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054143583-000000-g1-m18",
+      "size": 12
+     },
+     "role": "later set"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️press-ledger/🧪️tests/🧫️fixtures/🔣️.json",
+     "hlcMs": 1798054154690,
+     "hlc": "1798054154690-000000-g1-m18",
+     "atLocal": "2026-12-23T20:29:14.690+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 20856,
+     "sha256": "6c898595851a",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054143583-000000-g1-m18",
+      "size": 12
+     },
+     "role": "later set"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️press-ledger/🧬️schema/🔣️.json",
+     "hlcMs": 1798054154888,
+     "hlc": "1798054154888-000000-g1-m18",
+     "atLocal": "2026-12-23T20:29:14.888+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 893,
+     "sha256": "e796d485ec3f",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054143583-000000-g1-m18",
+      "size": 12
+     },
+     "role": "later set"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️held-previews/🟦️.ts",
+     "hlcMs": 1798054155103,
+     "hlc": "1798054155103-000000-g1-m18",
+     "atLocal": "2026-12-23T20:29:15.103+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3831,
+     "sha256": "45bfd87e2dd0",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054143583-000000-g1-m18",
+      "size": 12
+     },
+     "role": "later set"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️press-ledger/🦀️.rs",
+     "why": "module path of press_ledger",
+     "basis": "missing-half stage title"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️held-previews/🟦️.ts",
+     "why": "imports held-previews",
+     "basis": "missing-half detector state"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "Why the new files were 14 minutes later is unknown (fits the held-new-file pattern)."
+   ]
+  },
+  {
+   "id": "root-cargo-2022",
+   "description": "g1-m18 (20:22:00) and g1-m07 (20:22:39, without a base) published the root manifest with new members but not the members files; the workspace did not load until six files were placed by hand (20:25-20:27). Cargo.lock still did not match under --locked.",
+   "realEventTotal": 13,
+   "events": [
+    {
+     "origin": "g1-m18",
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/prepare-check-copy.sh",
+     "hlcMs": 1798053719400,
+     "hlc": "1798053719400-000000-g1-m18",
+     "atLocal": "2026-12-23T20:21:59.400+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1868,
+     "sha256": "13be7dcafc1a",
+     "baseSha256": "39e27b0b4adf",
+     "journalSet": {
+      "id": "1798053719400-000000-g1-m18",
+      "size": 5
+     },
+     "role": "unrelated file in set"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "Cargo.lock",
+     "hlcMs": 1798053720237,
+     "hlc": "1798053720237-000000-g1-m18",
+     "atLocal": "2026-12-23T20:22:00.237+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 879192,
+     "sha256": "1f604b6c5d33",
+     "baseSha256": "05a5a8630b9f",
+     "journalSet": {
+      "id": "1798053719400-000000-g1-m18",
+      "size": 5
+     },
+     "role": "manifest/lock set of g1-m18"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "Cargo.toml",
+     "hlcMs": 1798053720421,
+     "hlc": "1798053720421-000000-g1-m18",
+     "atLocal": "2026-12-23T20:22:00.421+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 194750,
+     "sha256": "44be9aae1c8b",
+     "baseSha256": "a0c7153a570f",
+     "journalSet": {
+      "id": "1798053719400-000000-g1-m18",
+      "size": 5
+     },
+     "role": "manifest/lock set of g1-m18"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "📋️build-owners.json",
+     "hlcMs": 1798053721559,
+     "hlc": "1798053721559-000000-g1-m18",
+     "atLocal": "2026-12-23T20:22:01.559+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 2650077,
+     "sha256": "7840d3687314",
+     "baseSha256": "34beb589c6a8",
+     "journalSet": {
+      "id": "1798053719400-000000-g1-m18",
+      "size": 5
+     },
+     "role": "manifest/lock set of g1-m18"
+    },
+    {
+     "origin": "g1-m18",
+     "path": "🔒️dependencies.json",
+     "hlcMs": 1798053721902,
+     "hlc": "1798053721902-000000-g1-m18",
+     "atLocal": "2026-12-23T20:22:01.902+01:00",
+     "op": "put",
+     "base": "present",
+     "set": null,
+     "bytes": 1117570,
+     "sha256": "47cc9ad4a4af",
+     "baseSha256": "c60812def4b9",
+     "journalSet": {
+      "id": "1798053719400-000000-g1-m18",
+      "size": 5
+     },
+     "role": "manifest/lock set of g1-m18"
+    },
+    {
+     "origin": "g1-m07",
+     "path": "Cargo.lock",
+     "hlcMs": 1798053755908,
+     "hlc": "1798053755908-000000-g1-m07",
+     "atLocal": "2026-12-23T20:22:35.908+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 879878,
+     "sha256": "cd1ece02ef36",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "superseding manifest/lock without base"
+    },
+    {
+     "origin": "g1-m07",
+     "path": "Cargo.toml",
+     "hlcMs": 1798053759976,
+     "hlc": "1798053759976-000000-g1-m07",
+     "atLocal": "2026-12-23T20:22:39.976+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 195012,
+     "sha256": "467189303cea",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "superseding manifest/lock without base"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍩️bin-3/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798053946059,
+     "hlc": "1798053946059-000000-g1-server",
+     "atLocal": "2026-12-23T20:25:46.059+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 2395,
+     "sha256": "3bc2b3615ca3",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "member file, hand placement"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍩️bin-3/🦀️.rs",
+     "hlcMs": 1798053967136,
+     "hlc": "1798053967136-000000-g1-server",
+     "atLocal": "2026-12-23T20:26:07.136+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 827,
+     "sha256": "243341a6a02e",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "member file, hand placement"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798054032491,
+     "hlc": "1798054032491-000000-g1-server",
+     "atLocal": "2026-12-23T20:27:12.491+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1455,
+     "sha256": "ad195d6e7259",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054032491-000000-g1-server",
+      "size": 2
+     },
+     "role": "member file, hand placement"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧬️component-codec/📦️packages/🦀️rust/Cargo.toml",
+     "hlcMs": 1798054032506,
+     "hlc": "1798054032506-000000-g1-server",
+     "atLocal": "2026-12-23T20:27:12.506+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 1146,
+     "sha256": "1115db979a37",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054032491-000000-g1-server",
+      "size": 2
+     },
+     "role": "member file, hand placement"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🧪️tests/quote-walks.rs",
+     "hlcMs": 1798054046676,
+     "hlc": "1798054046676-000000-g1-server",
+     "atLocal": "2026-12-23T20:27:26.676+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 3836,
+     "sha256": "6ac05480526d",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054046676-000000-g1-server",
+      "size": 2
+     },
+     "role": "member file, hand placement"
+    },
+    {
+     "origin": "g1-server",
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🧾️artifact/🦀️.rs",
+     "hlcMs": 1798054046699,
+     "hlc": "1798054046699-000000-g1-server",
+     "atLocal": "2026-12-23T20:27:26.699+01:00",
+     "op": "put",
+     "base": "absent",
+     "set": null,
+     "bytes": 4304,
+     "sha256": "2a2cd5ee206e",
+     "baseSha256": null,
+     "journalSet": {
+      "id": "1798054046676-000000-g1-server",
+      "size": 2
+     },
+     "role": "member file, hand placement"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "manifest->member",
+     "from": "Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍩️bin-3/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍩️bin-3/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧬️component-codec/📦️packages/🦀️rust/Cargo.toml",
+     "why": "path entry \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧬️component-codec/📦️packages/🦀️rust\"",
+     "basis": "current live manifest text"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍩️bin-3/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍩️bin-3/🦀️.rs",
+     "why": "source of the new member",
+     "basis": "directory layout"
+    },
+    {
+     "kind": "manifest->member",
+     "from": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/📦️packages/🦀️rust/Cargo.toml",
+     "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🧾️artifact/🦀️.rs",
+     "why": "source of the new member",
+     "basis": "directory layout"
+    },
+    {
+     "kind": "manifest->lock",
+     "from": "Cargo.toml",
+     "to": "Cargo.lock",
+     "why": "lock must list every member; --locked must pass",
+     "basis": "coordinator note"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "unverified": [
+    "The lock mismatch is as reported; no cargo command was run here.",
+    "Edges from the current live root manifest."
+   ]
+  },
+  {
+   "id": "m13-restart-burst",
+   "description": "g1-m13 has about 1500 unpublished files (sync off since 18:50, last put 21.12 15:46); a restart with sync on would publish them at once: some unknown to the fleet, some newer, some older than live.",
+   "realEventTotal": 1501,
+   "events": [
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️harness/🧫️workshop-fixtures/🦀️.rs",
+     "hlcMs": 1797924207360,
+     "hlc": null,
+     "atLocal": "2026-12-22T08:23:27.360+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 3631,
+     "sha256": "d4513e8703b9",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx",
+     "hlcMs": 1797932032403,
+     "hlc": null,
+     "atLocal": "2026-12-22T10:33:52.403+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 39565,
+     "sha256": "8aa4e8525a77",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "older than the live version: publishing it would overwrite newer work",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🦾️tool-sets/🦀️.rs",
+     "hlcMs": 1797964681026,
+     "hlc": null,
+     "atLocal": "2026-12-22T19:38:01.026+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 3708,
+     "sha256": "59b89607b0c9",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/👆️picks/🦀️.rs",
+     "hlcMs": 1797970736606,
+     "hlc": null,
+     "atLocal": "2026-12-22T21:18:56.606+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 5533,
+     "sha256": "1890ba510738",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+     "hlcMs": 1797970884129,
+     "hlc": null,
+     "atLocal": "2026-12-22T21:21:24.129+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 957,
+     "sha256": "7d40a07609fd",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦾️tool-job/🦀️.rs",
+     "hlcMs": 1797970943191,
+     "hlc": null,
+     "atLocal": "2026-12-22T21:22:23.191+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 2805,
+     "sha256": "6105409b53e8",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️cursor/🧪️tests/🔬️unit/🦀️.rs",
+     "hlcMs": 1797979821068,
+     "hlc": null,
+     "atLocal": "2026-12-22T23:50:21.068+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 4504,
+     "sha256": "ac5a9d35a14b",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️cursor/🧪️tests/🧫️fixtures/cursor.json",
+     "hlcMs": 1797979821069,
+     "hlc": null,
+     "atLocal": "2026-12-22T23:50:21.069+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 420,
+     "sha256": "ab1cdcb1df11",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏗️assembly-members/🧪️tests/🔬️unit/🦀️.rs",
+     "hlcMs": 1798002796388,
+     "hlc": null,
+     "atLocal": "2026-12-23T06:13:16.388+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 408,
+     "sha256": "3ff1fd796c81",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🧪️tests/🔬️unit/🦀️.rs",
+     "hlcMs": 1798010280762,
+     "hlc": null,
+     "atLocal": "2026-12-23T08:18:00.762+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 4100,
+     "sha256": "994966a322d4",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️parts/🦀️.rs",
+     "hlcMs": 1798010280762,
+     "hlc": null,
+     "atLocal": "2026-12-23T08:18:00.762+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 10390,
+     "sha256": "f6cf0f7de8c0",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🚚️carry/🦀️.rs",
+     "hlcMs": 1798010280775,
+     "hlc": null,
+     "atLocal": "2026-12-23T08:18:00.775+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 6912,
+     "sha256": "07df8cbad8ee",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/👇️pointer-commit/🦀️.rs",
+     "hlcMs": 1798010280778,
+     "hlc": null,
+     "atLocal": "2026-12-23T08:18:00.778+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 19848,
+     "sha256": "9b237a5d77a7",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🧲️handles/🦀️.rs",
+     "hlcMs": 1798016233924,
+     "hlc": null,
+     "atLocal": "2026-12-23T09:57:13.924+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 14305,
+     "sha256": "fadbe5751bea",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️capability-rules/🦀️.rs",
+     "hlcMs": 1798017805630,
+     "hlc": null,
+     "atLocal": "2026-12-23T10:23:25.630+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 22639,
+     "sha256": "4c7a33aaffcb",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs",
+     "hlcMs": 1798017805631,
+     "hlc": null,
+     "atLocal": "2026-12-23T10:23:25.631+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 27943,
+     "sha256": "efdfc83dbd6e",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️capability-rules/🧪️tests/🔬️unit/🦀️.rs",
+     "hlcMs": 1798017809193,
+     "hlc": null,
+     "atLocal": "2026-12-23T10:23:29.193+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 4510,
+     "sha256": "018498f9f2ab",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs",
+     "hlcMs": 1798019611983,
+     "hlc": null,
+     "atLocal": "2026-12-23T10:53:31.983+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 78444,
+     "sha256": "4a2e9bebe4b6",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏗️assembly-members/🦀️.rs",
+     "hlcMs": 1798019811031,
+     "hlc": null,
+     "atLocal": "2026-12-23T10:56:51.031+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 1454,
+     "sha256": "ecabb6d84b1b",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs",
+     "hlcMs": 1798022995297,
+     "hlc": null,
+     "atLocal": "2026-12-23T11:49:55.297+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 19935,
+     "sha256": "17119789b819",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🛠️tool-job/🦀️.rs",
+     "hlcMs": 1798023959668,
+     "hlc": null,
+     "atLocal": "2026-12-23T12:05:59.668+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 39213,
+     "sha256": "bd1a4540e5ad",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️harness/🦀️.rs",
+     "hlcMs": 1798029552096,
+     "hlc": null,
+     "atLocal": "2026-12-23T13:39:12.096+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 43853,
+     "sha256": "ea4ddf7aa0fd",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧲️face-contact/🦀️.rs",
+     "hlcMs": 1798031349959,
+     "hlc": null,
+     "atLocal": "2026-12-23T14:09:09.959+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 13115,
+     "sha256": "69e71ac7e30b",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "hlcMs": 1798033787738,
+     "hlc": null,
+     "atLocal": "2026-12-23T14:49:47.738+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 63414,
+     "sha256": "e91cc97ca4bb",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦾️tool-job/🦀️.rs",
+     "hlcMs": 1798033802279,
+     "hlc": null,
+     "atLocal": "2026-12-23T14:50:02.279+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 47096,
+     "sha256": "16e41ec88c62",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs",
+     "hlcMs": 1798034356390,
+     "hlc": null,
+     "atLocal": "2026-12-23T14:59:16.390+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": 35944,
+     "sha256": "356932594d3f",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "differs from live, newer by file time",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦾️tool/🦀️.rs",
+     "hlcMs": 1798035504431,
+     "hlc": null,
+     "atLocal": "2026-12-23T15:18:24.431+01:00",
+     "op": "unpublished",
+     "base": "absent",
+     "set": null,
+     "bytes": 63400,
+     "sha256": "add22c054326",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "unknown to the fleet",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🚧️fence.svg",
+     "hlcMs": 1798045303964,
+     "hlc": null,
+     "atLocal": "2026-12-23T18:01:43.964+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": "372a74314d00",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "older than the live version: publishing it would overwrite newer work",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🚪️door-open.svg",
+     "hlcMs": 1798045304061,
+     "hlc": null,
+     "atLocal": "2026-12-23T18:01:44.061+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": "e080fa09f629",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "older than the live version: publishing it would overwrite newer work",
+     "note": "mtime used as hlcMs"
+    },
+    {
+     "origin": "g1-m13",
+     "path": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/⤡️move-diagonal-2.svg",
+     "hlcMs": 1798045304290,
+     "hlc": null,
+     "atLocal": "2026-12-23T18:01:44.290+01:00",
+     "op": "unpublished",
+     "base": "present",
+     "set": null,
+     "bytes": null,
+     "sha256": "19d48adec522",
+     "baseSha256": null,
+     "journalSet": null,
+     "role": "older than the live version: publishing it would overwrite newer work",
+     "note": "mtime used as hlcMs"
+    }
+   ],
+   "edges": [
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦾️tool/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🧲️handles/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️cursor/🧪️tests/🔬️unit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️cursor/🧪️tests/🧫️fixtures/cursor.json",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🧪️tests/🔬️unit/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦾️tool-job/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️parts/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️harness/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️harness/🧫️workshop-fixtures/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/👆️picks/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🚚️carry/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🛠️tool-job/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🦾️tool-sets/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/👇️pointer-commit/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦾️tool-job/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏗️assembly-members/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏗️assembly-members/🧪️tests/🔬️unit/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️capability-rules/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📋️capability-rules/🧪️tests/🔬️unit/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    },
+    {
+     "kind": "importer->imported",
+     "from": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs",
+     "to": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧲️face-contact/🦀️.rs",
+     "why": "reference in the unpublished text",
+     "basis": "saved g1-m13 copy"
+    }
+   ],
+   "expected": "receiver must never see an intermediate state breaking these edges",
+   "totals": {
+    "onlyHereWithLive": 862,
+    "onlyHereAbsentOnLive": 596,
+    "olderThanLiveListed": 43,
+    "edgesFoundAmongAbsentTargets": 223
+   },
+   "additionalExpectation": "no file whose base is behind the receiver version may overwrite it",
+   "unverified": [
+    "File mtime is not an event time; no hlc exists.",
+    "Listed states are from the 18:50 comparison; a restore ticket on g1-m13 may have changed them.",
+    "Only references to files absent on live were followed, with regexes."
+   ]
+  }
+ ]
+}

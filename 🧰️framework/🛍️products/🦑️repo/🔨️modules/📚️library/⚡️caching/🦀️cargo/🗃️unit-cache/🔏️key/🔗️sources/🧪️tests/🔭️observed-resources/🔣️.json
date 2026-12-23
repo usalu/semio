@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {
+   "name": "a remote compile without the variable observes resources",
+   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_COMPILER_RESOURCE_ROOT\n",
+   "observes": true
+  },
+  {
+   "name": "a local compile with the variable observes resources",
+   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_COMPILER_RESOURCE_ROOT=/lane/semio-compiler-resources\n",
+   "observes": true
+  },
+  {
+   "name": "another variable does not",
+   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_INPUT=1\n",
+   "observes": false
+  },
+  {
+   "name": "a longer name does not",
+   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_COMPILER_RESOURCE_ROOT_EXTRA=x\n",
+   "observes": false
+  },
+  {
+   "name": "a unit without environment does not",
+   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n",
+   "observes": false
+  }
+ ]
+}

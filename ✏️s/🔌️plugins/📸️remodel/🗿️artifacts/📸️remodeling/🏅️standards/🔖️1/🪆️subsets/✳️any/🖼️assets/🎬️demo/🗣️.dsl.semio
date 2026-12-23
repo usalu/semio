@@ -23,7 +23,7 @@ params {
     ransac-iterations=1000 ransac-threshold-px=2 min-track-length=3 ba-max-iterations=50 robust-loss=huber huber-delta-px=1.5
   }
   dense {
-    resolution=medium window-radius-px=3 min-view-consistency=3 confidence-threshold=0.5 max-points=500000
+    resolution=medium window-radius-px=3 min-view-consistency=3 confidence-threshold=0.5 max-points=100000
   }
   mesh {
     tsdf-voxel-size-mm=5mm tsdf-truncation-mm=20mm decimate-target-triangles=200000 smoothing-iterations=2 texture-enabled=true texture-size=2048 guarantee-watertight=true hole-fill-max-boundary-verts=512 self-intersection-check=false
@@ -42,7 +42,7 @@ results {
       child_id=remodeling-mesh-constant-box target=artifact-id="remodeling-mesh-constant:box" artifact-kind=s.stdio.semio standard=v1 subset=mesh
     }
   }
-  tracks [id:TEXT length:UINT class:ENUM mean-speed-m-s:QTY] {
+  tracks [id:TEXT length:UINT class:ENUM mean-speed:NUM] {
   }
 }
 streams [id:TEXT name:TEXT kind:ENUM camera-id:TEXT sync-offset-ms:NUM fps-hint:NUM frames:TABLE source:BLOCK] {

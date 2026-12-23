@@ -35,6 +35,10 @@ fn close_registry(registry: store::os_store::snapshot_read::SnapshotReadRegistry
     assert!(slot.is_none());
 }
 
+#[derive(Clone, Copy, Debug)]
+enum Funding { Turn, Stated, Short }
+
+/// ⚖️ LAW: turns funded with exactly the stated Work demand prepare the page Drawing, turns holding less wait without refusing, and the prepared read accepts only its original parent.
 #[test]
 fn original_page_drawing_parent_fence_rejects_replacement() {
     let parent_registry = store::os_store::snapshot_read::SnapshotReadRegistryHandle::new();
@@ -56,14 +60,19 @@ fn original_page_drawing_parent_fence_rejects_replacement() {
     let operation = semio_plugin::AppOperationContext { app_instance_id: 4, parent_document_id: "original-layout".into(), operation_id: 904, generation: 1, canonical_base_revision: [7; 32], retained: turn(), authoring_seed: "fixture".into() };
             use semio_plugin::app::{MemberKeyRef, child_read::OriginalChildMemberLookup};
             use semio_s_artifact_draw_drawing_model::vector_source::DRAWING_CHILD_VECTOR_READ;
-            use semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource;
-            for one_unit in [false, true] {
+            use super::OriginalPageDrawingSource;
+            for funding in [Funding::Turn, Funding::Stated, Funding::Short] {
             let lease = parent_registry.try_issue(Arc::clone(&parent_root)).unwrap_or_else(|_| panic!("page source parent lease"));
             let read = store::os_store::snapshot_read::SnapshotRead::new(Arc::clone(&parent_root), lease);
             let mut page_source = OriginalPageDrawingSource::from_original(DrawingSourceAddress::Document, read);
             let (mut lookup, _) = OriginalChildMemberLookup::admit(turn()).unwrap();
-            for _ in 0..10_000 {
+            let (mut widest, mut waited) = (1, 0);
+            for turns in 0..20_000 {
                 if page_source.ready() { break; }
+                let stated = page_source.work_demand(turn().maximum_copy_bytes).unwrap();
+                widest = widest.max(stated);
+                let short = matches!(funding, Funding::Short) && stated > 1 && turns % 2 == 0;
+                waited += u32::from(short);
                 let mut step = |cx: &mut semio_framework_job::StepContext<'_>| -> Result<(), semio_framework_job::OriginalTurnFailure> {
                     let grant = cx.retained_grant();
                     if page_source.needs_member_read() {
@@ -85,9 +94,12 @@ fn original_page_drawing_parent_fence_rejects_replacement() {
                     }
                     Ok(())
                 };
-                caller.turn(turn(), |cx| if one_unit { cx.with_original_work_loan(1, u64::MAX, &mut step) } else { step(cx) }).unwrap();
+                caller.turn(turn(), |cx| match funding { Funding::Turn => step(cx), Funding::Stated | Funding::Short => cx.with_original_work_loan(stated - u64::from(short), u64::MAX, &mut step) }).unwrap();
+                if short { assert_eq!(page_source.work_demand(turn().maximum_copy_bytes).unwrap(), stated, "a short turn waits at its step"); }
             }
-            assert!(page_source.ready(), "one unit per turn {one_unit}: phase progress stalled");
+            assert!(page_source.ready(), "{funding:?} turns stalled");
+            assert!(widest > 1, "the alias duplication needs more than one unit at once");
+            assert_eq!(waited > 0, matches!(funding, Funding::Short));
             assert!(std::ptr::eq(page_source.original_child().unwrap().get(), Arc::as_ptr(&child_root)));
             assert!(page_source.canvas_at(&parent_root, DrawingSourceAddress::Document).unwrap().is_some());
             let replacement = (*parent_root).clone();

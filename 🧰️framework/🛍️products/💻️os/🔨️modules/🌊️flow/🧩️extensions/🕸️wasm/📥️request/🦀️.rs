@@ -39,12 +39,13 @@ pub struct EvaluationInvokeCursor {
     parser:Option<JsonGrammarCursor<Value>>,continuation:Option<NativeDecodeContinuation>,
     root:Option<Value>,request:Option<EvaluateRequest>,reply_pending:Option<neural_engine::PendingExtensionEval>,active:Option<Box<dyn ErasedSnapshotRetirement>>,
     field:usize,result_field:usize,result_required:u8,required:u8,decoded:bool,normal_context_posted:bool,normal_progress:RetainedCloneProgress,
+    advanced:bool,
     pub slot:Option<usize>,lookup:Option<EvaluationSlotLookup>,insertion:Option<EvaluationOriginalInsertion>,insertion_registry:Option<neural_engine::SharedRegistry>,round:EvaluationRound,
     suppressed_wire:Option<EvaluationWire>,ready_wire:Option<EvaluationWire>,ready_complete:bool,ready_faulted:bool,ready_external:bool,wait_terminal:bool,fault:Option<EvaluationFailure>,close_failure:Option<original_failure::EvaluationCloseFailure>,fault_place:Option<semio_framework_job::OriginalDomainReservation<EvaluationFailure>>,close_failure_place:Option<semio_framework_job::OriginalDomainReservation<original_failure::EvaluationCloseFailure>>,response:Option<EvaluationOutput>,response_failed:bool,context:Option<EvaluationRequestContext>,context_prepared:bool,closing:bool,
 }
 impl EvaluationInvokeCursor {
     pub fn new(operation:u64,generation:u64,request:&[u8])->Self {
-        Self {operation,generation,pointer:request.as_ptr()as usize,length:request.len(),parser:None,continuation:None,root:None,request:None,reply_pending:None,active:None,field:0,result_field:0,result_required:0,required:0,decoded:false,normal_context_posted:false,normal_progress:Default::default(),slot:None,lookup:None,insertion:None,insertion_registry:None,round:EvaluationRound::new(0),suppressed_wire:None,ready_wire:None,ready_complete:false,ready_faulted:false,ready_external:false,wait_terminal:false,fault:None,close_failure:None,fault_place:None,close_failure_place:None,response:None,response_failed:false,context:None,context_prepared:false,closing:false}
+        Self {operation,generation,pointer:request.as_ptr()as usize,length:request.len(),parser:None,continuation:None,root:None,request:None,reply_pending:None,active:None,field:0,result_field:0,result_required:0,required:0,decoded:false,normal_context_posted:false,normal_progress:Default::default(),advanced:false,slot:None,lookup:None,insertion:None,insertion_registry:None,round:EvaluationRound::new(0),suppressed_wire:None,ready_wire:None,ready_complete:false,ready_faulted:false,ready_external:false,wait_terminal:false,fault:None,close_failure:None,fault_place:None,close_failure_place:None,response:None,response_failed:false,context:None,context_prepared:false,closing:false}
     }
     /// 🧾️ Reports whether this exact last step already posted its original context receipt.
     pub fn normal_context_posted(&self)->bool{self.normal_context_posted}
@@ -172,7 +173,7 @@ impl EvaluationInvokeCursor {
     pub fn step(&mut self,registry:&neural_engine::SharedRegistry,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<(Option<EvaluationReply>,RetainedCloneProgress),EvaluationFailure>{self.step_recorded(registry,request,cx,None)}
     pub fn step_with_context(&mut self,registry:&neural_engine::SharedRegistry,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>,context:EvaluationRequestContextInput<'_>)->Result<(Option<EvaluationReply>,RetainedCloneProgress),EvaluationFailure>{self.step_recorded(registry,request,cx,Some(context))}
     fn step_recorded(&mut self,registry:&neural_engine::SharedRegistry,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>,context:Option<EvaluationRequestContextInput<'_>>)->Result<(Option<EvaluationReply>,RetainedCloneProgress),EvaluationFailure>{
-        let before=cx.retained_progress();self.normal_progress=Default::default();let result=self.step_original(registry,request,cx,context);
+        let before=cx.retained_progress();self.normal_progress=Default::default();self.advanced=false;let result=self.step_original(registry,request,cx,context);
         self.normal_progress=match &result{Ok((_,progress))=>*progress,Err(original)if !self.normal_context_posted=>original.retained_progress(),Err(_)=>{let after=cx.retained_progress();RetainedCloneProgress{copied_items:after.copied_items-before.copied_items,copied_bytes:after.copied_bytes-before.copied_bytes,retained_capacity_bytes:after.retained_capacity_bytes-before.retained_capacity_bytes,released_bytes:after.released_bytes-before.released_bytes}}};result
     }
     fn step_original(&mut self,registry:&neural_engine::SharedRegistry,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>,context_input:Option<EvaluationRequestContextInput<'_>>)->Result<(Option<EvaluationReply>,RetainedCloneProgress),EvaluationFailure>{
@@ -248,13 +249,13 @@ impl EvaluationInvokeCursor {
                 }
                 let key=(registry.owner_identity(),std::mem::take(&mut original.operator_id),original.node_hash);self.insertion=Some(protocol::HistoryFoldIndexInsert::new(key,original));self.lookup=None;if jobs.jobs.is_empty(){jobs.admission_owner=Some(registry.owner_identity());}drop(jobs);return Ok((None,physical.checked_add(RetainedCloneProgress{copied_items:1,..empty})?))
             }
-            let reply=evaluation_admit_original_request(registry,original,&mut jobs,existing,physical,&mut self.slot,cx);let receipt=reply.retirement_progress;self.lookup=None;drop(jobs);
+            let advances=jobs.advances;let reply=evaluation_admit_original_request(registry,original,&mut jobs,existing,physical,&mut self.slot,cx);self.advanced=jobs.advances!=advances;let receipt=reply.retirement_progress;self.lookup=None;drop(jobs);
             return Ok((self.retain_reply(reply),receipt));
         }
         if let Some(slot)=self.slot{
             let policy=grant;let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let round=(!self.wait_terminal).then_some(&mut self.round);
-            let reply=evaluation_drive_original(registry,&mut jobs,slot,policy,round,empty,None,cx);let receipt=reply.retirement_progress;self.normal_context_posted=reply.retirement_posted;drop(jobs);return Ok((self.retain_reply(reply),receipt));
+            let advances=jobs.advances;let reply=evaluation_drive_original(registry,&mut jobs,slot,policy,round,empty,None,cx);self.advanced=jobs.advances!=advances;let receipt=reply.retirement_progress;self.normal_context_posted=reply.retirement_posted;drop(jobs);return Ok((self.retain_reply(reply),receipt));
         }
         if self.root.is_some(){let result=self.decode_field(grant);return match result{Ok(receipt)=>Ok((None,receipt)),Err(fault)=>{self.fail(fault);Ok((None,RetainedCloneProgress{copied_items:1,..empty}))}};}
         if self.parser.is_none(){let source=JsonSourceCursor::<_,Value>::new(request,JsonMemberPolicy::Reject,JsonReadLimits{maximum_bytes:request.len()as u64,maximum_allocation_bytes:grant.maximum_capacity_bytes,maximum_depth:grant.maximum_depth,maximum_items:request.len()as u64})?;self.parser=Some(source.into_grammar().1);return Ok((None,RetainedCloneProgress{copied_items:1,..empty}));}
@@ -336,6 +337,28 @@ mod tests{
    let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));for retained in jobs.jobs.slot_values_mut(){retained.cancel();while !retained.close_fields_terminal(false,false){exit_close(fixture,|body,effect|retained.close_step(body,effect,false,false)).unwrap();}}evaluation_retire_cold(jobs.jobs);close_admitted(resources,owner_caller,copy);
   }
  }
+ /// ⏩️ Counter law under the native host's drive grant: a request of a thousand cheap parser steps ends in few turns, a grant of
+ /// one item takes a turn per step, turns that could not be funded keep their progress and every turn's receipt is its heap.
+ #[test]
+ fn one_turn_takes_as_many_steps_as_its_grant_funds(){
+  const DRIVE:RetainedCloneGrant=RetainedCloneGrant{maximum_items:16384,maximum_copy_bytes:1048576,maximum_capacity_bytes:134217728,maximum_release_bytes:536870912,maximum_depth:64};
+  let request=format!("{{\"a\":\"{}\",\"a\":1}}","\\n".repeat(1000));
+  let turns=|starved:usize,timed:bool|{
+   let(mut resources,mut caller)=admitted(Registry::new());let mut taken=None;let mut ticks=0u64;
+   for turn in 0..65536{
+    let grant=if turn<starved{RetainedCloneGrant{maximum_items:1,..DRIVE}}else{DRIVE};
+    let(answer,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|Ok(evaluate_invoke_clocked(&mut resources,request.as_bytes(),cx,|_|{ticks+=1;timed.then_some(ticks)}))));
+    let answer=answer.unwrap().unwrap();let receipt=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));
+    if let Some(original)=answer.refusal{taken=Some((turn+1,original));break}assert!(answer.payload.is_none()&&turn<65535,"invocation stalled")
+   }
+   let(turns,failure)=taken.unwrap();
+   let mut closing=semio_framework_value::retirement::controlled::ControlledRetirement::new(failure).unwrap_or_else(|_|panic!("whole refusal retirement"));
+   for turn in 0..65536{if closing.terminal_is_empty(){break}caller.turn(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:64,..DRIVE},|cx|semio_framework_job::close_original_effect_step(cx,closing.selected_demand(64)?,|effect|closing.step(64,effect))).unwrap();assert!(turn<65535,"refusal close stalled")}
+   drop(closing);close_admitted(resources,caller,64);turns
+  };
+  let funded=turns(0,true);let single=turns(usize::MAX,true);let resumed=turns(500,true);let clockless=turns(0,false);
+  assert!(funded<=64,"{funded} turns under the drive grant");assert!(single>1000,"{single} turns at one item each");assert!(clockless>1000,"{clockless} turns without a clock");assert!(resumed>=500&&resumed<=500+funded,"{resumed} turns after 500 starved ones");
+ }
  /// 🗂️ An actual indexed refusal keeps its original request, native cause and child receipt.
  #[test]
  fn original_sdk_indexed_refusal_keeps_source_cause_and_actual_receipt(){
@@ -382,8 +405,21 @@ mod tests{
 
 }
 
-/// 🤝️ The resource consumes only its actual child receipt from the original caller context.
+/// ⏱️ How long one guest turn keeps stepping before it hands the thread back, so input and drawing stay smooth.
+const GUEST_TURN_SLICE_US:u64=8_000;
+/// ⚖️ The most steps outside a job's advance between two real clock reads; a step that advances a job is followed by one at once.
+const UNREAD_STEPS:u32=16;
+
+/// 🤝️ One guest turn runs steps of the invocation while its grant, fuel and time slice last, and ends at a published reply, a
+/// refusal, a step the remaining grant cannot fund or a cancel. The receipt is the sum of the steps' receipts.
 pub fn evaluate_invoke_json(owner:&mut ExtensionEvaluationResources,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
+    evaluate_invoke_clocked(owner,request,cx,|cx:&semio_framework_job::StepContext<'_>|cx.clock_source()())
+}
+
+/// 🕰️ The same turn measured by the given microsecond clock, which is read for real when the steps begin, after every step that
+/// advances a job and after at most [`UNREAD_STEPS`] others, so a turn overshoots its slice by at most one heavy step and a
+/// few light ones. A clock that answers nothing ends the turn after one step.
+fn evaluate_invoke_clocked(owner:&mut ExtensionEvaluationResources,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>,mut now_us:impl FnMut(&semio_framework_job::StepContext<'_>)->Option<u64>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
     let grant=cx.retained_grant();
     let pending=owner.invoke.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
     if pending.as_ref().is_some_and(|cursor|!cursor.matches(cx.operation().0,cx.generation().0,request)){return Ok(ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:Some(ValueError::literal(ValueRefusalKind::OwnershipLimit,"evaluation invocation retains another original caller").into())});}
@@ -403,9 +439,20 @@ pub fn evaluate_invoke_json(owner:&mut ExtensionEvaluationResources,request:&[u8
         return Ok(ExtensionInvokeStep{payload:None,retained_progress:receipt,refusal:admitted.err()});
     }
     let pending=owner.invoke.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let cursor=pending.as_mut().unwrap();let before_fuel=cx.fuel_remaining();let result=cursor.step(owner.registry.as_ref().expect("admitted original registry"),request,cx);
-    let (reply,receipt,refusal)=match result{Ok((reply,receipt))=>{let refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err().map(Into::into)};(reply,receipt,refusal)},Err(closure)=>{let receipt=cursor.normal_step_progress();let receipt_refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err()};assert!(cursor.close_failure.is_none());cursor.close_failure=Some(original_failure::EvaluationCloseFailure{initial:cursor.fault.take(),closure,receipt_refusal});cursor.begin_close();(None,receipt,None)}};
-    if cx.fuel_remaining()==before_fuel{cx.consume_fuel(receipt.copied_items as u64)}let mut reply=reply;let refusal=match reply.as_mut().and_then(|reply|reply.refusal.take()){Some(EvaluationFailure::Original(original))=>Some(original),Some(original)=>{cursor.fail(original);refusal},None=>refusal};let payload=reply.and_then(|reply|reply.wire).map(|wire|wire.to_vec_owner());
-    if payload.is_some(){assert!(cursor.terminal_is_empty());*pending=None;}else if refusal.is_some()&&cursor.terminal_is_empty(){*pending=None;}
+    let started=now_us(cx);
+    let mut unread=0u32;
+    let turn_start=cx.retained_progress();
+    let (payload,refusal)=loop{
+        let cursor=pending.as_mut().unwrap();let before_fuel=cx.fuel_remaining();let result=cursor.step(owner.registry.as_ref().expect("admitted original registry"),request,cx);
+        let (reply,step_receipt,refusal)=match result{Ok((reply,receipt))=>{let refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err().map(Into::into)};(reply,receipt,refusal)},Err(closure)=>{let receipt=cursor.normal_step_progress();let receipt_refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err()};assert!(cursor.close_failure.is_none());cursor.close_failure=Some(original_failure::EvaluationCloseFailure{initial:cursor.fault.take(),closure,receipt_refusal});cursor.begin_close();(None,receipt,None)}};
+        if cx.fuel_remaining()==before_fuel{cx.consume_fuel(step_receipt.copied_items as u64)}let mut reply=reply;let refusal=match reply.as_mut().and_then(|reply|reply.refusal.take()){Some(EvaluationFailure::Original(original))=>Some(original),Some(original)=>{cursor.fail(original);refusal},None=>refusal};let payload=reply.and_then(|reply|reply.wire).map(|wire|wire.to_vec_owner());
+        unread+=1;let due=cursor.advanced||unread>=UNREAD_STEPS;if due{unread=0;}
+        if payload.is_some(){assert!(cursor.terminal_is_empty());*pending=None;}else if refusal.is_some()&&cursor.terminal_is_empty(){*pending=None;}
+        let remaining=cx.retained_grant();
+        let spent=step_receipt==RetainedCloneProgress::default();
+        if payload.is_some()||refusal.is_some()||spent||pending.as_ref().is_none_or(|cursor|cursor.close_failure.is_some()||cursor.fault.is_some())||remaining.maximum_items==0||remaining.maximum_depth==0||started.is_none_or(|started|due&&now_us(cx).is_none_or(|now|now.saturating_sub(started)>=GUEST_TURN_SLICE_US))||cx.should_yield()||cx.is_cancelled(){break (payload,refusal);}
+    };
+    let after=cx.retained_progress();
+    let receipt=RetainedCloneProgress{copied_items:after.copied_items-turn_start.copied_items,copied_bytes:after.copied_bytes-turn_start.copied_bytes,retained_capacity_bytes:after.retained_capacity_bytes-turn_start.retained_capacity_bytes,released_bytes:after.released_bytes-turn_start.released_bytes};
     Ok(ExtensionInvokeStep{payload,retained_progress:receipt,refusal})
 }

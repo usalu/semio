@@ -1,0 +1,4 @@
+{
+  "mutation": "editCondition",
+  "newCondition": "a.name != \"spare\" and b.name = $label"
+}

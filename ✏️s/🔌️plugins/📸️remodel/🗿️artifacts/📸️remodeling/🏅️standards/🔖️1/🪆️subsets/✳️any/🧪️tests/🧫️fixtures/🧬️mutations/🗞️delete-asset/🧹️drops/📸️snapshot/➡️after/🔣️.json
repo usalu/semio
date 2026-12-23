@@ -95,15 +95,7 @@
       "width": 640,
       "height": 480,
       "chunks": [
-        [
-          102,
-          114,
-          97,
-          109,
-          101,
-          45,
-          97
-        ]
+        "ZnJhbWUtYQ=="
       ]
     },
     "remodeling-asset-a462ec9257d3fccf": {
@@ -112,20 +104,7 @@
       "width": 128,
       "height": 128,
       "chunks": [
-        [
-          116,
-          111,
-          121,
-          45,
-          100,
-          115,
-          109,
-          45,
-          116,
-          105,
-          108,
-          101
-        ]
+        "dG95LWRzbS10aWxl"
       ]
     }
   },
@@ -404,14 +383,7 @@
           }
         ]
       },
-      "colors": [
-        255,
-        0,
-        0,
-        0,
-        255,
-        0
-      ]
+      "colors": "/wAAAP8A"
     },
     "dense": {
       "positions": {
@@ -428,11 +400,7 @@
           }
         ]
       },
-      "colors": [
-        0,
-        0,
-        255
-      ],
+      "colors": "AAD/",
       "confidence": {
         "kind": "inline",
         "values": [
@@ -441,9 +409,7 @@
           }
         ]
       },
-      "classification": [
-        2
-      ]
+      "classification": "Ag=="
     },
     "mesh": {
       "mesh": {
@@ -545,7 +511,7 @@
         "id": "track-a",
         "length": 42,
         "class": "moving",
-        "meanSpeedMS": {
+        "meanSpeed": {
           "bits": "3fc00000"
         }
       }

@@ -27,6 +27,7 @@ pub(super) fn append_face_mesh(transfer: &mut MeshTransfer, report: &mut Tessell
         remove_closing_duplicate_uv(&mut hole_pos, &mut hole_uv, &mut hole_pole);
         split_pole_branches(&mut hole_pos, &mut hole_uv, &mut hole_pole);
         if hole_pos.len() < 3 {
+            report.skipped_holes += 1;
             continue;
         }
         let start = positions.len();
@@ -43,7 +44,7 @@ pub(super) fn append_face_mesh(transfer: &mut MeshTransfer, report: &mut Tessell
     let mut indices = flatten_tris(&tris);
     let flipped = face.flipped;
     let desired_at = |uv: (f64, f64)| -> Vec3 {
-        let mut n = surface.normal(uv.0, uv.1).unwrap_or(Vec3::Z);
+        let mut n = surface_normal(surface, uv).unwrap_or(Vec3::Z);
         if flipped {
             n = -n;
         }
@@ -230,9 +231,20 @@ fn measure_report(surface: &Surface, positions: &[Pnt3], uvs: &[(f64, f64)], ind
     (max_chordal, max_angular)
 }
 
+/// 🧭 The surface normal at `uv`. At the pole of a spline face one partial is only rounding noise, so the
+/// normal is read just inside the domain there.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn surface_normal(surface: &Surface, (u, v): (f64, f64)) -> Option<Vec3> {
+    if matches!(surface, Surface::Nurbs { .. }) && surface.is_degenerate_uv(u, v) {
+        let ((u0, u1), (v0, v1)) = surface.domain();
+        return surface.normal(u + (0.5 * (u0 + u1) - u) * 1e-6, v + (0.5 * (v0 + v1) - v) * 1e-6);
+    }
+    surface.normal(u, v)
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn vertex_normal(surface: &Surface, flipped: bool, uv: (f64, f64), positions: &[Pnt3], indices: &[u32], vertex: usize) -> Vec3 {
-    if let Some(mut n) = surface.normal(uv.0, uv.1) {
+    if let Some(mut n) = surface_normal(surface, uv) {
         if flipped {
             n = -n;
         }

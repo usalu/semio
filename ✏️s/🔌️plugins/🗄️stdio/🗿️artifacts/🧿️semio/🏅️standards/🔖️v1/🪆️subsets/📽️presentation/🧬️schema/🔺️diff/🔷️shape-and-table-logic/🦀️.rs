@@ -37,13 +37,16 @@ pub(super) fn apply_shape(shape: &mut SlideShape, diff: &SlideShapeDiff) {
                 }
             }
         }
-        SlideShapeDiff::Placeholder { frame, kind } => {
-            if let SlideShape::Placeholder { frame: f, kind: k } = shape {
+        SlideShapeDiff::Placeholder { frame, kind, blocks } => {
+            if let SlideShape::Placeholder { frame: f, kind: k, blocks: b } = shape {
                 if let Some(fd) = frame {
                     apply_frame(f, fd);
                 }
                 if let Some(kd) = kind {
                     *k = kd.clone();
+                }
+                if let Some(bd) = blocks {
+                    apply_indexed(b, bd, apply_doc_block);
                 }
             }
         }
@@ -101,9 +104,9 @@ pub(super) fn inverse_shape(base: &SlideShape, diff: &SlideShapeDiff) -> SlideSh
             let SlideShape::Table { frame: bf, rows: br } = base else { return SlideShapeDiff::Replace { shape: base.clone() } };
             SlideShapeDiff::Table { frame: frame.as_ref().map(|fd| inverse_frame(bf, fd)), rows: rows.as_ref().map(|rd| inverse_indexed(br, rd, inverse_table_row)) }
         }
-        SlideShapeDiff::Placeholder { frame, kind } => {
-            let SlideShape::Placeholder { frame: bf, kind: bk } = base else { return SlideShapeDiff::Replace { shape: base.clone() } };
-            SlideShapeDiff::Placeholder { frame: frame.as_ref().map(|fd| inverse_frame(bf, fd)), kind: kind.as_ref().map(|_| bk.clone()) }
+        SlideShapeDiff::Placeholder { frame, kind, blocks } => {
+            let SlideShape::Placeholder { frame: bf, kind: bk, blocks: bb } = base else { return SlideShapeDiff::Replace { shape: base.clone() } };
+            SlideShapeDiff::Placeholder { frame: frame.as_ref().map(|fd| inverse_frame(bf, fd)), kind: kind.as_ref().map(|_| bk.clone()), blocks: blocks.as_ref().map(|bd| inverse_indexed(bb, bd, inverse_doc_block)) }
         }
     }
 }
@@ -130,7 +133,9 @@ pub(super) fn absorb_shape(a: SlideShapeDiff, b: SlideShapeDiff) -> SlideShapeDi
         (SlideShapeDiff::Table { frame: fa, rows: ra }, SlideShapeDiff::Table { frame: fb, rows: rb }) => {
             SlideShapeDiff::Table { frame: absorb_opt(fa, fb, |a, b| absorb_frame(a, &b)), rows: absorb_opt(ra, rb, |x, y| absorb_indexed(x, y, absorb_table_row_diff, apply_table_row_to_copy)) }
         }
-        (SlideShapeDiff::Placeholder { frame: fa, kind: ka }, SlideShapeDiff::Placeholder { frame: fb, kind: kb }) => SlideShapeDiff::Placeholder { frame: absorb_opt(fa, fb, |a, b| absorb_frame(a, &b)), kind: kb.or(ka) },
+        (SlideShapeDiff::Placeholder { frame: fa, kind: ka, blocks: ba }, SlideShapeDiff::Placeholder { frame: fb, kind: kb, blocks: bb }) => {
+            SlideShapeDiff::Placeholder { frame: absorb_opt(fa, fb, |a, b| absorb_frame(a, &b)), kind: kb.or(ka), blocks: absorb_opt(ba, bb, |x, y| absorb_indexed(x, y, absorb_doc_block, apply_doc_block_to_copy)) }
+        }
         (_, b) => b,
     }
 }

@@ -90,8 +90,8 @@ export async function routeMediaFilesV1(ports: readonly MediaPortV1[], files: re
 const preselectedFiles = new WeakMap<object, readonly File[]>();
 
 /** 📂️ The file-open effect that imports pasted or dropped files through the same bounded, chunked, cancellable path as picked ones. */
-export function pastedMediaImportEffectV1(port: MediaPortV1, files: readonly File[], args?: Readonly<Record<string, number>>): Effect {
-  const effect: Effect = { requestFileOpen: { req: 0, accept: port.mimeTypes.join(","), readAs: "dataUrl", importAction: port.action, ...(args === undefined ? {} : { args }), multiple: files.length > 1, maxFileBytes: port.maximumBytes } };
+export function pastedMediaImportEffectV1(port: MediaPortV1, files: readonly File[], args?: Readonly<Record<string, number>>, readAs: "dataUrl" | "text" = "dataUrl"): Effect {
+  const effect: Effect = { requestFileOpen: { req: 0, accept: port.mimeTypes.join(","), readAs, importAction: port.action, ...(args === undefined ? {} : { args }), multiple: files.length > 1, maxFileBytes: port.maximumBytes } };
   preselectedFiles.set(effect, files);
   return effect;
 }

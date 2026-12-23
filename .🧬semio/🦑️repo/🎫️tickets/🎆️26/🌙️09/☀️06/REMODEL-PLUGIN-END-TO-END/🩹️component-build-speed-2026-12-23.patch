@@ -1,0 +1,1087 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+@@ -782,6 +782,41 @@
+     const input={ requirePhysicalRoom, strictPhysicalRoom, forced: entry.forced === true, granted, alone, wardenTrigger, wardenShedding, predictedBytes: entry.predictedBytes, availableBytes, totalBytes, runningUnrealizedBytes: unrealized, runningUnits: running.size, waitedMilliseconds: atMs - entry.requestMs, wardenLevel, swapOutBytesPerSecond, cancelled: entry.cancelled, policy: availablePolicy };return {...availableAdmissionV1(input),spendableBytes:admissionSpendableBytesV1(input)};
+   };
+   let guardHeld = false, endHeldWait: (() => void) | undefined;
++  let width: Readonly<{ extraBytes: number; release: () => void }> | undefined, widthTimer: ReturnType<typeof setTimeout> | undefined, widthIdleSinceMs: number | undefined, widthDeclinedMs = -Infinity, widening = false;
++  const calm = (): boolean => { try { return !frozen && readLevel() === "calm"; } catch { return false; } };
++  const giveBackWidth = (): void => {
++    const lent = width;
++    if (!lent) return;
++    width = undefined; widthIdleSinceMs = undefined;
++    parentAllowance = Math.max(0, (parentAllowance ?? 0) - lent.extraBytes);
++    try { lent.release(); } catch { return; }
++  };
++  /** ↔️ Holds the grant as wide as the waiting units need and the host allows: gives the lent room back when it is idle or the host is under pressure, else asks for the room of the first waiting unit beside the units that run. A refusal leaves the unit as it was. */
++  const widen = (): void => {
++    if (width && running.size <= 1) {
++      if (waiting.length) widthIdleSinceMs = undefined; else widthIdleSinceMs ??= now();
++      if (!calm() || widthIdleSinceMs !== undefined && now() - widthIdleSinceMs >= growthPolicy.widthIdleMilliseconds) giveBackWidth();
++    } else widthIdleSinceMs = undefined;
++    const first = admissionOrderV1(waiting)[0];
++    if (closed || widening || !first || !options.growth || parentAllowance === undefined || parentAllowance <= 0 || first.serial || first.forced || rescuing.size > 0) return;
++    if (running.size === 0 || running.size >= growthPolicy.widthMaximumUnits || exclusiveHold() || [...running].some((entry) => entry.serial || entry.forced) || first.heavy && [...running].some((entry) => entry.heavy)) return;
++    const atMs = now(), need = first.predictedBytes + [...running].reduce((sum, entry) => sum + Math.max(entry.predictedBytes, entry.chargedBytes), 0) + nonCompiler();
++    if (atMs - first.requestMs < growthPolicy.widthDelayMilliseconds || atMs - widthDeclinedMs < growthPolicy.widthRetryMilliseconds || need <= parentAllowance || need > physicalBytes - reserve || !calm()) return;
++    const control = new AbortController();
++    widening = true;
++    void growParent(first.request.crate === buildScriptCrateV1 ? first.key : first.request.crate, Math.max(need, parentAllowance + growthPolicy.widthStepBytes), control.signal, () => undefined, growthPolicy.widthWaitMilliseconds).then((outcome) => {
++      if (outcome.kind !== "grown" || outcome.extraBytes <= 0) { if (outcome.kind === "grown") outcome.release(); widthDeclinedMs = now(); return; }
++      if (closed) { outcome.release(); return; }
++      const before = width;
++      width = { extraBytes: (before?.extraBytes ?? 0) + outcome.extraBytes, release: () => { before?.release(); outcome.release(); } };
++      parentAllowance = (parentAllowance ?? 0) + outcome.extraBytes;
++    }).catch(() => { widthDeclinedMs = now(); }).finally(() => { widening = false; if (!closed) schedule(); });
++  };
++  const watchWidth = (): void => {
++    if (closed || widthTimer || options.growth === undefined || !width && !(waiting.length && running.size)) return;
++    widthTimer = setTimeout(() => { widthTimer = undefined; widen(); watchWidth(); }, growthPolicy.widthDelayMilliseconds);
++    widthTimer.unref?.();
++  };
+   const schedule = (): void => {
+     guardHeld = false;
+     for(const entry of waiting)entry.held=undefined;
+@@ -841,6 +876,7 @@
+     if (held && !endHeldWait) endHeldWait = beginAdmissionWaitV1();
+     else if (!held && endHeldWait) { endHeldWait(); endHeldWait = undefined; }
+     if (held && !poll && !closed) { poll = setTimeout(() => { poll = undefined; schedule(); }, availablePolicy.pollMilliseconds); poll.unref?.(); }
++    watchWidth();
+   };
+   const giveBackGrowth = (entry: Entry): void => {
+     const grown = entry.grown;
+@@ -1276,7 +1312,7 @@
+     },
+     stats: () => {const currentBudget=budget(),currentParentBudget=parentBudget(),physicalHolds={available:0,warden:0,swap:0,spendableBytes:null as number|null};let unknown=false;for(const entry of waiting)if(entry.held&&entry.held.budgetBytes===currentBudget&&entry.held.parentBudgetBytes===currentParentBudget&&entry.held.running===running.size&&entry.held.frozen===frozen){physicalHolds[entry.held.reason]++;if(entry.held.reason==="available"){const value=entry.held.spendableBytes;if(value===null)unknown=true;else physicalHolds.spendableBytes=physicalHolds.spendableBytes===null?value:Math.min(physicalHolds.spendableBytes,value);}}if(unknown)physicalHolds.spendableBytes=null;return { running: running.size, waiting: waiting.length, frozen, budgetBytes: currentBudget, predictedRunningBytes: [...running].reduce((sum, entry) => sum + entry.predictedBytes, 0), actualRunningBytes: [...running].reduce((sum, entry) => sum + entry.rssBytes, 0), chargedRunningBytes: charged(), lastActivityMs,physicalHolds };},
+     units: () => completed,
+-    close: () => new Promise<void>((accept) => { closed = true; endHeldWait?.(); endHeldWait = undefined; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const socket of connections) socket.destroy(); }),
++    close: () => new Promise<void>((accept) => { closed = true; clearTimeout(widthTimer); giveBackWidth(); endHeldWait?.(); endHeldWait = undefined; if (poll) clearTimeout(poll); clearInterval(waitsTimer); clearInterval(listenerTimer); if (waitsPublished) { waitsPublished = false; try { options.onWaits?.([]); } catch { void 0; } } server.close(() => { if (process.platform !== "win32") rmSync(endpoint, { force: true }); accept(); }); for (const socket of connections) socket.destroy(); }),
+   };
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/↔️width/🔣️.json
+@@ -0,0 +1,12 @@
++{
++ "version": 1,
++ "note": "One build with a grant of `grantMiB`, `foreignMiB` of its own processes and units of `peakMiB` each. `roomMiB` is what the host may still lend. `running` is how many units run at once in the end.",
++ "maximumUnits": 3,
++ "cases": [
++  { "name": "the host has room", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 4000, "warden": "calm", "running": 2 },
++  { "name": "the host has room for more units than the width", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 5, "roomMiB": 9000, "warden": "calm", "running": 3 },
++  { "name": "the host has no room", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 0, "warden": "calm", "running": 1 },
++  { "name": "the memory guard is not calm", "grantMiB": 1000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 4000, "warden": "guard", "running": 1 },
++  { "name": "the grant already holds both", "grantMiB": 3000, "foreignMiB": 300, "peakMiB": 600, "units": 2, "roomMiB": 0, "warden": "calm", "running": 2 }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/↔️width/🟦️.ts
+@@ -0,0 +1,80 @@
++/** ↔️ Contract: a unit that waits only because the grant of its build holds one unit at a time gets a wider grant from the host while the host has room, up to the declared width; a host without room or under its memory guard lends nothing and the waiting unit keeps its place unchanged; what was lent goes back once no unit waits, and at once under pressure as soon as one unit is left.
++ * @see ../../🟦️.ts (`startAdmissionBrokerV1`) */
++import {expect,test} from "bun:test";
++import {createConnection} from "node:net";
++import {Database} from "bun:sqlite";
++import {startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type GrowthHostV1,type UnitObservationV1} from "../../🟦️.ts";
++import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
++import corpus from "./🔣️.json" with {type:"json"};
++
++const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"host"};
++const unit=(index:number):AdmitRequestV1=>({...base,crate:"unit_"+index,package:"unit_"+index,crateTypes:["lib"],target:"host",externs:[],pid:process.pid});
++const local:GrowthHostV1={origin:"laptop",totalMegabytes:16384,floorMegabytes:2048,interactiveReserveMegabytes:0,budgetBasisPoints:9000,availableMegabytes:14000};
++const until=async(check:()=>boolean,milliseconds:number)=>{const started=Date.now();while(!check()&&Date.now()-started<milliseconds)await new Promise(done=>setTimeout(done,5));return check();};
++type Pool={lent:number;room:number};
++async function build(row:(typeof corpus.cases)[number],fault:"none"|"throws"|"silent"|"late"="none",pool:Pool={lent:0,room:row.roomMiB}){
++ let asks=0,warden:"calm"|"guard"=row.warden as "calm"|"guard";
++ const growth:GrantGrowthPortV1={local:()=>local,fleet:()=>[],acquire:async ask=>{asks++;if(fault==="throws")throw Error("the capacity gate broke");if(fault==="silent")return new Promise(()=>undefined);if(fault==="late")await new Promise(done=>setTimeout(done,150));if(pool.lent+ask.extraMegabytes>pool.room){await new Promise(done=>setTimeout(done,ask.waitMilliseconds));return{granted:false,reason:"timeout"};}pool.lent+=ask.extraMegabytes;return{granted:true,megabytes:ask.extraMegabytes,release:()=>{pool.lent-=ask.extraMegabytes;}};}};
++ const history=new Map<string,readonly UnitObservationV1[]>(Array.from({length:row.units},(_,index)=>{const key=unitKeyV1(unit(index),pass.profile);return[key,[{v:1,key,peakRssBytes:row.peakMiB*MiB/1.15,peakChargedBytes:0,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]] as const;}));
++ const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history,parentMemoryAllowanceBytes:row.grantMiB*MiB,growth,available:()=>14000*MiB,warden:()=>warden,wardenTrigger:()=>null,wardenShedding:()=>false,cancels:()=>[],growthPolicy:{widthDelayMilliseconds:20,widthWaitMilliseconds:20,widthRetryMilliseconds:50,widthIdleMilliseconds:60,widthMaximumUnits:corpus.maximumUnits},bounds:{growthGraceMilliseconds:20}});
++ broker.registerPass(pass);broker.observe({nonRustcBytes:row.foreignMiB*MiB,swapOutBytesPerSecond:0});
++ const clients=Array.from({length:row.units},(_,index)=>{const state={admitted:false,closed:false},socket=createConnection(broker.endpoint);let partial="";socket.on("error",()=>undefined);socket.on("connect",()=>socket.write(JSON.stringify(unit(index))+"\n"));socket.on("data",chunk=>{partial+=chunk;let next:number;while((next=partial.indexOf("\n"))>=0){if(JSON.parse(partial.slice(0,next)).admitted===true)state.admitted=true;partial=partial.slice(next+1);}});return{state,finish(){state.closed=true;socket.destroy();}};});
++ return{broker,clients,lent:()=>pool.lent,asks:()=>asks,guard:()=>{warden="guard";broker.observe({nonRustcBytes:row.foreignMiB*MiB,swapOutBytesPerSecond:0});},live:()=>clients.filter(client=>client.state.admitted&&!client.state.closed).length,close:async()=>{for(const client of clients)client.finish();await broker.close();}};
++}
++
++for(const row of corpus.cases)test(`${row.running} unit(s) run at once when ${row.name}`,async()=>{
++ const run=await build(row);using db=new Database(":memory:");
++ try{
++  const holds=(db.query("with recursive n(k) as (select 1 union all select k+1 from n where k<?1) select max(k) as units from n where k=1 or (?2+k*?3<=?4) or (?5='calm' and k<=?6 and ?2+k*?3-?4<=?7)").get(row.units,row.foreignMiB,row.peakMiB,row.grantMiB,row.warden,corpus.maximumUnits,row.roomMiB) as {units:number}).units;
++  expect(holds).toBe(row.running);
++  expect(await until(()=>run.live()===row.running,1500)).toBe(true);
++  await new Promise(done=>setTimeout(done,250));
++  expect(run.live()).toBe(row.running);
++  if(row.warden!=="calm")expect(run.asks()).toBe(0);
++  if(row.running===1&&row.warden==="calm"){run.clients.find(client=>client.state.admitted)!.finish();expect(await until(()=>run.live()===1,1500)).toBe(true);}
++ }finally{await run.close();}
++},8000);
++
++test("the lent memory goes back once no unit waits and when the broker closes",async()=>{
++ const row=corpus.cases[0]!,run=await build(row);
++ try{
++  expect(await until(()=>run.live()===2,1500)).toBe(true);expect(run.lent()).toBeGreaterThan(0);
++  run.clients[0]!.finish();
++  expect(await until(()=>run.lent()===0,1500)).toBe(true);expect(run.live()).toBe(1);
++ }finally{await run.close();}
++ const again=await build(row);await until(()=>again.live()===2,1500);await again.close();expect(again.lent()).toBe(0);
++},8000);
++
++test("under pressure the lent memory goes back as soon as one unit is left although another waits",async()=>{
++ const run=await build({...corpus.cases[0]!,units:3,roomMiB:600+300});
++ try{
++  expect(await until(()=>run.live()===2,1500)).toBe(true);run.guard();
++  run.clients.find(client=>client.state.admitted)!.finish();
++  expect(await until(()=>run.lent()===0,1500)).toBe(true);
++ }finally{await run.close();}
++},8000);
++
++for(const fault of ["throws","silent"] as const)test(`units run one after the other when the request for more memory ${fault==="throws"?"fails":"is never answered"}`,async()=>{
++ const run=await build({...corpus.cases[0]!,units:3},fault);
++ try{
++  for(let left=3;left>0;left--){expect(await until(()=>run.live()===1,1500)).toBe(true);await new Promise(done=>setTimeout(done,80));expect(run.live()).toBe(1);run.clients.find(client=>client.state.admitted&&!client.state.closed)!.finish();}
++  expect(run.asks()).toBeGreaterThan(0);expect(run.clients.every(client=>client.state.admitted)).toBe(true);
++ }finally{await run.close();}
++},8000);
++
++test("memory lent to a build that has ended meanwhile goes straight back",async()=>{
++ const pool={lent:0,room:4000},run=await build({...corpus.cases[0]!},"late",pool);
++ expect(await until(()=>run.asks()>0,1500)).toBe(true);await run.close();
++ await new Promise(done=>setTimeout(done,300));expect(pool.lent).toBe(0);
++},8000);
++
++test("two builds that compete for room for one more unit both finish and never borrow more than there is",async()=>{
++ const pool={lent:0,room:700},row={...corpus.cases[0]!,units:3},builds=await Promise.all([build(row,"none",pool),build(row,"none",pool)]);let most=0;
++ const watch=setInterval(()=>{most=Math.max(most,pool.lent);},1);
++ try{
++  expect(await until(()=>builds.some(run=>run.live()===2),1500)).toBe(true);expect(builds.map(run=>run.live()).sort()).toEqual([1,2]);
++  for(let step=0;step<200&&builds.some(run=>run.clients.some(client=>!client.state.closed));step++){for(const run of builds)run.clients.find(client=>client.state.admitted&&!client.state.closed)?.finish();await new Promise(done=>setTimeout(done,20));}
++  expect(builds.every(run=>run.clients.every(client=>client.state.admitted))).toBe(true);expect(most).toBeLessThanOrEqual(pool.room);
++  expect(await until(()=>pool.lent===0,1500)).toBe(true);
++ }finally{clearInterval(watch);for(const run of builds)await run.close();}
++},12000);
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+@@ -60,10 +60,16 @@
+           "cancelsShareMilliseconds": 1000
+         },
+         "growth": {
+-          "description": "Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds`; an exact component-parent request that previously timed out in the fair queue retries a matching request for at most `retryWaitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A need that exceeds the grant by at most `toleranceBasisPoints` of the grant and that the available memory of the host covers is carried at the grant, never waited for. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
++          "description": "Width: a unit that waits `widthDelayMilliseconds` only because the units that run fill the grant asks the host once for room beside them, at least `widthStepBytes`, for at most `widthWaitMilliseconds`, up to `widthMaximumUnits` units at once and only while the memory warden is calm and the broker is not frozen; a refusal is remembered for `widthRetryMilliseconds` and changes nothing for the unit. The room goes back after `widthIdleMilliseconds` without a waiting unit, and under pressure as soon as one unit is left. Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds`; an exact component-parent request that previously timed out in the fair queue retries a matching request for at most `retryWaitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A need that exceeds the grant by at most `toleranceBasisPoints` of the grant and that the available memory of the host covers is carried at the grant, never waited for. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
+           "waitMilliseconds": 900000,
+           "retryWaitMilliseconds": 30000,
+           "overheadWaitMilliseconds": 30000,
++          "widthMaximumUnits": 3,
++          "widthDelayMilliseconds": 250,
++          "widthWaitMilliseconds": 2000,
++          "widthRetryMilliseconds": 15000,
++          "widthIdleMilliseconds": 5000,
++          "widthStepBytes": 536870912,
+           "progressMilliseconds": 30000,
+           "fleetDirectory": "origins",
+           "fleetFile": "memory.json",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts
+@@ -3,14 +3,14 @@
+ import {dropDeadPlacementV1,isPlacementV1,placeRecordV1} from "./📌️place/🟦️.ts";
+ import {spooledLocalKeysV1} from "../🛰️fleet/📏️spool-size/🟦️.ts";
+ import {createHash,randomBytes} from "node:crypto";
+-import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,openAsBlob,readFileSync,readdirSync,readlinkSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
++import {appendFileSync,chmodSync,existsSync,lstatSync,mkdirSync,openAsBlob,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+ import {buildDependencyPathsV1,differingComponentsV1,extraNeutralV1,extraRestoreV1,laneNeutralV1,laneRestoreV1,parseDepInfoV1,sha256V1,UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
+ import {compilerWrittenV1} from "../🔏️key/🔗️sources/🟦️.ts";
+ import {FLEET_POLICY_V1,localTextV1,portableTextV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {casObjectPathV1,casRootV1} from "../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
+-import {hasCasObjectSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
++import {bearCopySyncV1,hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,restoreCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
+ import {casHolderIdV1,keepCasObjectsSyncV1,registerCasHolderSyncV1} from "../../../../🏗️build/🗄️cas/🫂️holders/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
+ import {claimUnitV1} from "../🧹️gc/🪢️supersession/🙋️claim/🟦️.ts";
+@@ -37,7 +37,6 @@
+ 
+ function ensure(path:string):string{mkdirSync(path,{recursive:true});return path;}
+ /** 🗄️ Compiled objects live in the host-wide content-addressed store, shared and deduplicated by every workspace and bounded by its cap; an entry whose object the host collected is a miss. */
+-const objectPath=(sha:string)=>casObjectPathV1(casRootV1(),sha);
+ 
+ /** 🕳️ Whether a recorded entry lost an object it replays: an output or, for a build script run, one of its two streams. */
+ const lostObjectV1=(root:string,entry:Readonly<{outputs:readonly{sha256:string}[];stdout?:string|null;stderr?:string|null}>):boolean=>[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].some(sha=>typeof sha==="string"&&!hasCasObjectSyncV1(casRootV1(),sha));
+@@ -57,10 +56,19 @@
+  }catch{}
+ }
+ 
+-/** 📌️ Pins `key` for the lane this process builds in (`SEMIO_UNIT_CACHE_LANE`), so the capacity eviction never takes a unit a build looked up or produced while it may still need it: the next pass of the same build must find it. One pin file per lane and per `pins.ttlMilliseconds` window, so a long-lived lane never grows a file past `pins.maximumFileBytes` and the pins of a window expire together. A process outside a lane pins nothing. */
++/** 🛤️ The lane of the pool this process builds in: the one that holds its lane root (`SEMIO_UNIT_CACHE_LANE_ROOT`), because `SEMIO_UNIT_CACHE_LANE` is only the label of its event log and a component build runs every lane under the same one; `undefined` outside the pool. */
++function poolLaneV1(root:string):string|undefined{
++ const laneRoot=process.env.SEMIO_UNIT_CACHE_LANE_ROOT;
++ if(!laneRoot)return undefined;
++ try{const inside=relative(realpathSync(join(root,layout.lanes)),realpathSync(laneRoot)),lane=inside.split(sep)[0]!;return lane===""||lane===".."||isAbsolute(inside)?undefined:lane;}catch{return undefined;}
++}
++
++/** 📌️ Pins `key` for the pool lane this process builds in ({@link poolLaneV1}), so the capacity eviction never takes a unit a build looked up or produced while it may still need it: the next pass of the same build must find it. One pin file per lane and per build (the newest start in `layout.builds`), so a build that ends successfully can release the pins older than the previous build. A process outside a lane pins nothing. */
+ function pinLaneUnitV1(root:string,key:string):void{
+- const lane=process.env.SEMIO_UNIT_CACHE_LANE;
+- if(lane)pinUnitV1(root,lane+"."+Math.floor(Date.now()/policy.pins.ttlMilliseconds),key);
++ const lane=poolLaneV1(root);
++ if(lane===undefined)return;
++ let build=0;try{build=Math.max(0,...(JSON.parse(readFileSync(join(root,layout.lanes,lane,layout.builds),"utf8")) as {startedMs:number[]}).startedMs);}catch{}
++ pinUnitV1(root,lane+"."+build,key);
+ }
+ 
+ /** 🫂️ The paths inside an entry file whose values are host-store digests: the outputs and, for a build script run, its two streams. */
+@@ -184,6 +192,9 @@
+ const putObject=putObjectCas;
+ 
+ const readObject=(_root:string,sha:string):Buffer|undefined=>readCasObjectSyncV1(casRootV1(),sha);
++const absent=(sha:string):Error=>Object.assign(Error("ENOENT: object "+sha),{code:"ENOENT"});
++const heldTextV1=(root:string,sha:string):string=>{const bytes=readObject(root,sha);if(bytes===undefined)throw absent(sha);return bytes.toString("utf8");};
++const placeHeldV1=(sha:string,destination:string):void=>{if(!restoreCasObjectSyncV1(casRootV1(),sha,destination))throw absent(sha);};
+ 
+ const spillDirectory=(root:string)=>join(root,layout.temporary,"spill");
+ /** 💧️ Keeps one object of a unit that could not enter the host store (the write guard of a nearly full disk refused it) in a spill folder of the unit cache until the fleet upload has read it; returns its sha256. */
+@@ -191,15 +202,25 @@
+  const data=typeof bytes==="string"?Buffer.from(bytes):Buffer.from(bytes),sha=createHash("sha256").update(data).digest("hex"),directory=ensure(spillDirectory(root)),temporary=join(directory,sha+"."+randomBytes(4).toString("hex")+".tmp");
+  writeFileSync(temporary,data);renameSync(temporary,join(directory,sha));return sha;
+ }
++/** 💧️ {@link putSpillObjectV1} for bytes that already are a file: a clone of it, so keeping it costs no blocks where the volume makes clones. */
++function putSpillFileV1(root:string,source:string):{hash:string;size:number}{
++ const directory=ensure(spillDirectory(root)),temporary=join(directory,randomBytes(8).toString("hex")+".tmp");
++ try{
++  bearCopySyncV1(source,temporary);
++  const held=readFileSync(temporary),hash=createHash("sha256").update(held).digest("hex");
++  renameSync(temporary,join(directory,hash));return{hash,size:held.length};
++ }catch(error){rmSync(temporary,{force:true});throw error;}
++}
+ /** 💧️ Reads a spilled object, `undefined` when absent or when its bytes do not hash to its name. */
+ export function readSpillObjectV1(root:string,sha:string):Buffer|undefined{
+  try{const path=join(spillDirectory(root),sha),data=readFileSync(path);if(createHash("sha256").update(data).digest("hex")!==sha)return undefined;touchSpillObjectV1(path);return data;}catch{return undefined;}
+ }
+ /** 🌊️ An object of the host store or the spill folder (in that order) as a file-backed `Blob` (`node:fs` `openAsBlob`): a request streams it from disk, so an upload never holds the object in memory; `undefined` when it is in neither place. The digest is not checked here: the cache server hashes what it receives and refuses bytes that do not match the address. */
+ export async function openObjectBlobV1(root:string,sha:string,cas:string=casRootV1()):Promise<Blob|undefined>{
+- for(const [path,touch] of [[casObjectPathV1(cas,sha),()=>touchCasObjectSyncV1(cas,sha)],[join(spillDirectory(root),sha),()=>touchSpillObjectV1(join(spillDirectory(root),sha))]] as const){
+-  try{if(!statSync(path).isFile())continue;const blob=await openAsBlob(path);touch();return blob;}catch{}
+- }
++ const open=async(path:string,touch:()=>void):Promise<Blob|undefined>=>{try{if(!statSync(path).isFile())return undefined;const blob=await openAsBlob(path);touch();return blob;}catch{return undefined;}};
++ const raw=await open(casObjectPathV1(cas,sha),()=>touchCasObjectSyncV1(cas,sha));if(raw!==undefined)return raw;
++ const packed=readCasObjectSyncV1(cas,sha);if(packed!==undefined)return new Blob([new Uint8Array(packed)]);
++ return open(join(spillDirectory(root),sha),()=>touchSpillObjectV1(join(spillDirectory(root),sha)));
+  return undefined;
+ }
+ /** 🧽️ Bounds the spill folder of a cache root to what its volume can spare, least recently used entries first, keeping whatever a build or upload used lately ({@link pruneSpillV1}); `incomingBytes` is what the caller is about to write. */
+@@ -262,10 +283,10 @@
+   for(const row of entry.outputs){
+    const name=extraRestoreV1(row.name,extra);
+    if(outputNameSchema.validate(name).length)throw refuseCachingV1("invalid","cargo.invalid-restored-unit-output-name");
+-   const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp",source=objectPath(row.sha256);
++   const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp";
+    staged.push({row,destination,temporary});
+-   if(row.template)writeFileSync(temporary,render(readFileSync(source,"utf8")));
+-   else{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,row.executable?0o755:0o644);}
++   if(row.template)writeFileSync(temporary,render(heldTextV1(root,row.sha256)));
++   else{placeHeldV1(row.sha256,temporary);chmodSync(temporary,row.executable?0o755:0o644);}
+   }
+  }catch(error){for(const item of staged)rmSync(item.temporary,{force:true});throw error;}
+  for(const {row,destination,temporary} of staged){
+@@ -300,8 +321,8 @@
+  if(input.spill===true){let incoming=0;for(const path of input.outputs)try{incoming+=statSync(path).size;}catch{return undefined;}if(incoming>pruneSpillObjectsV1(root,{incomingBytes:incoming}).boundBytes)return undefined;}
+  for(const path of input.outputs){
+   const stat=statSync(path);total+=stat.size;if(total>policy.key.maximumOutputBytes)return undefined;
+-  const template=path===depInfoPath,bytes=template?Buffer.from(neutral(readFileSync(path,"utf8"))):readFileSync(path),sha=putObject(root,bytes);
+-  outputs.push({name:extraNeutralV1(basename(path),extra),sha256:sha,bytes:bytes.length,executable:(stat.mode&0o111)!==0&&!template,...(template?{template:true}:{})});
++  const template=path===depInfoPath,rendered=template?Buffer.from(neutral(readFileSync(path,"utf8"))):undefined,{hash:sha,size}=rendered!==undefined?{hash:putObject(root,rendered),size:rendered.length}:input.spill===true?putSpillFileV1(root,path):putCasFileSyncV1(casRootV1(),path);
++  outputs.push({name:extraNeutralV1(basename(path),extra),sha256:sha,bytes:size,executable:(stat.mode&0o111)!==0&&!template,...(template?{template:true}:{})});
+   if(!template&&input.stampDirectory&&input.spill!==true)stampFile(path,sha,input.stampDirectory);
+  }
+  const named=info.dependencies.filter(path=>!compilerWrittenV1(path)).map(path=>({path:laneNeutralV1(generatedNeutralV1(path,input.generated),input.laneRoot),sha256:digestFileV1(resolveStored(input.cwd,path),input.stampDirectory)})),dependencies=named.map(row=>({path:rootsNeutralV1(row.path,input.roots),sha256:row.sha256}));
+@@ -443,7 +464,7 @@
+    const bytes=readFileSync(path),text=isText(bytes),neutral=text?buildRunNeutralV1(bytes.toString("utf8"),input.outDir,input.laneRoot,dependencies,input.roots):undefined;
+    if(!text&&[input.outDir,...(input.laneRoot?[input.laneRoot]:[]),...checkoutPathsV1(input.roots)].some(own=>bytes.includes(Buffer.from(own)))){refused=true;return;}
+    const template=neutral!==undefined&&neutral!==bytes.toString("utf8"),stored=template?Buffer.from(neutral!):bytes;
+-   outputs.push({path:name,sha256:putObject(root,stored),bytes:stored.length,executable:(stat.mode&0o111)!==0,template});
++   outputs.push({path:name,sha256:template?putObject(root,stored):putCasFileSyncV1(casRootV1(),path).hash,bytes:stored.length,executable:(stat.mode&0o111)!==0,template});
+   }
+  };
+  walk(input.outDir);
+@@ -501,8 +522,8 @@
+ export function restoreBuildRunV1(root:string,entry:BuildEntryV1,context:Readonly<{outDir:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[]|undefined;environment?:Readonly<Record<string,string|undefined>>}>):{stdout:string;stderr:string}{
+  ensure(context.outDir);const dependencies=buildDependencyPathsV1(context.environment??{});
+  for(const row of entry.outputs){
+-  const destination=join(context.outDir,row.path),source=objectPath(row.sha256);ensure(dirname(destination));
+-  if(row.template){const text=buildRunRestoreV1(readFileSync(source,"utf8"),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,0o644);});
++  const destination=join(context.outDir,row.path);ensure(dirname(destination));
++  if(row.template){const text=buildRunRestoreV1(heldTextV1(root,row.sha256),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{placeHeldV1(row.sha256,temporary);chmodSync(temporary,0o644);});
+   if(row.executable)chmodSync(destination,0o755);
+   touchCasObjectSyncV1(casRootV1(),row.sha256);
+  }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/🗜️packed-objects/🔣️.json
+@@ -0,0 +1 @@
++{"version":1,"crate":"libfixture","sizes":{".rlib":200000,".rmeta":60000},"stderr":"warning: unused import\n"}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/🗜️packed-objects/🛟️fallback.test.ts
+@@ -0,0 +1,39 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,resolve} from "node:path";
++import {casPackedPathV1,packCasBytesSyncV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
++
++/** 🛟️ Contract: whatever is wrong with the store, the compiler wrapper ends with status 0 and the outputs the compiler itself writes: it serves a unit with sound packed objects without compiling, and compiles when an object is damaged, when one is gone and when the store cannot be written.
++ * @see ../../../📜️script.ts */
++const base=realpathSync(mkdtempSync(join(tmpdir(),"packed-fallback-")));
++afterAll(()=>{chmodSync(base,0o755);rmSync(base,{recursive:true,force:true});});
++const wrapper=resolve(import.meta.dir,"../../../📜️script.ts"),toolchain=/channel\s*=\s*"([^"]+)"/u.exec(readFileSync(resolve(import.meta.dir,"../../../../../../../../../../../rust-toolchain.toml"),"utf8"))![1]!;
++const sha=(path:string):string=>createHash("sha256").update(readFileSync(path)).digest("hex"),objects=(cas:string):string[]=>{const root=join(cas,"v1","o");return existsSync(root)?readdirSync(root,{recursive:true}).map(name=>join(root,String(name))).filter(path=>/[0-9a-f]{62}$/u.test(path)):[];};
++function setting(label:string){
++ const root=join(base,label),cas=join(root,"cas"),pkg=join(root,"pkg"),cache=join(root,"u"),count=join(root,"compiles");mkdirSync(join(pkg,"src"),{recursive:true});mkdirSync(cache);writeFileSync(count,"");
++ writeFileSync(join(pkg,"src","lib.rs"),"pub fn answer()->u32{42}\npub static TEXT:&str=\""+"semio ".repeat(4000)+"\";\n");
++ const inner=join(root,"rustc.sh");writeFileSync(inner,`#!/bin/sh\ncase "$*" in *"--crate-name fixture"*) echo x >> '${count}';; esac\nexec rustc "$@"\n`);chmodSync(inner,0o755);
++ let lanes=0;
++ const compile=()=>{
++  const lane=join(cache,"l","t"+lanes++),out=join(lane,"out");mkdirSync(out,{recursive:true});
++  const done=spawnSync(process.execPath,[wrapper,"rustc","--crate-name","fixture","--edition=2021",join(pkg,"src","lib.rs"),"--error-format=json","--json=diagnostic-rendered-ansi,artifacts","--crate-type","lib","--emit=dep-info,metadata,link","-C","metadata=0123456789abcdef","-C","extra-filename=-0123456789abcdef","--out-dir",out],{cwd:pkg,encoding:"utf8",timeout:30000,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,RUSTUP_TOOLCHAIN:toolchain,CARGO_MANIFEST_DIR:pkg,CARGO_PKG_NAME:"fixture",CARGO_PKG_VERSION:"0.0.0",SEMIO_CAS_ROOT:cas,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:"t",SEMIO_UNIT_CACHE_LANE_ROOT:lane,SEMIO_UNIT_CACHE_INNER:JSON.stringify([inner]),SEMIO_UNIT_CACHE_REMOTE:"off",SEMIO_OFFLOAD:"never",SEMIO_UNIT_CACHE_SLOTS:"0",SEMIO_LANGUAGE:"en"}});
++  return{status:done.status,stderr:done.stderr,library:join(out,"libfixture-0123456789abcdef.rlib")};
++ };
++ return{cas,compile,compiles:()=>readFileSync(count,"utf8").length/2,pack:()=>{for(const raw of objects(cas)){const packed=packCasBytesSyncV1(readFileSync(raw));if(packed===undefined)continue;writeFileSync(casPackedPathV1(raw),packed);chmodSync(raw,0o644);rmSync(raw);}},packed:()=>readdirSync(join(cas,"v1","o"),{recursive:true}).map(name=>join(cas,"v1","o",String(name))).filter(path=>path.endsWith(".z"))};
++}
++
++for(const row of [{name:"sound",compiles:1},{name:"damaged",compiles:2},{name:"gone",compiles:2}] as const)test(`a unit whose packed objects are ${row.name} takes ${row.compiles} compile(s) in two builds and gives the same library`,()=>{
++ const at=setting(row.name),first=at.compile();expect(first.status,first.stderr).toBe(0);expect(at.compiles()).toBe(1);
++ at.pack();expect(at.packed().length).toBeGreaterThan(0);
++ for(const path of at.packed()){if(row.name==="gone")rmSync(path);if(row.name==="damaged"){const bytes=readFileSync(path);bytes[Math.floor(bytes.length/2)]!^=4;writeFileSync(path,bytes);}}
++ const second=at.compile();expect(second.status,second.stderr).toBe(0);expect(at.compiles()).toBe(row.compiles);expect(sha(second.library)).toBe(sha(first.library));
++ const third=at.compile();expect(third.status,third.stderr).toBe(0);expect(at.compiles(),"the store healed").toBe(row.compiles);expect(sha(third.library)).toBe(sha(first.library));
++},90000);
++
++test("a store that cannot be written never fails a compile",()=>{
++ const at=setting("unwritable");writeFileSync(at.cas,"a file where the store belongs");
++ for(const round of [1,2]){const done=at.compile();expect(done.status,done.stderr).toBe(0);expect(existsSync(done.library)).toBe(true);expect(at.compiles()).toBe(round);}
++},60000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/🗜️packed-objects/🟦️.ts
+@@ -0,0 +1,35 @@
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import fixture from "./🔣️.json" with {type:"json"};
++import {casObjectPathV1} from "../../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
++import {casPackedPathV1,packCasBytesSyncV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
++import {lookupUnitV1,openObjectBlobV1,publishUnitV1,restoreUnitV1} from "../../🟦️.ts";
++
++/** 🗜️ Contract: a unit whose objects lie packed in the host store is looked up, restored into another lane byte for byte with the compiler's messages, and streamed to an upload exactly like one whose objects lie raw; without its objects it is a miss.
++ * @see ../../../../../../🏗️build/🗄️cas/🗜️packed/🧬️schema/🔣️.json */
++const made:string[]=[],directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),"packed-"+label+"-"));made.push(path);return path;};
++afterAll(()=>{for(const path of made)rmSync(path,{recursive:true,force:true});});
++const sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
++
++test("a unit with packed objects is served like one with raw objects",async()=>{
++ const cas=directory("cas"),root=directory("root"),out=directory("out"),lane=directory("lane"),previous=process.env.SEMIO_CAS_ROOT;process.env.SEMIO_CAS_ROOT=cas;
++ try{
++  const outputs=Object.entries(fixture.sizes).map(([extension,size])=>{const path=join(out,fixture.crate+extension);writeFileSync(path,Buffer.alloc(size,"unit "+extension));return path;});
++  const source=join(out,fixture.crate+".rs"),listing=join(out,fixture.crate+".d");writeFileSync(source,"");writeFileSync(listing,`${listing}: ${source}\n`);
++  const key="d".repeat(64),entry=publishUnitV1(root,{key,crate:fixture.crate,cwd:out,outDir:out,laneRoot:undefined,outputs:[...outputs,listing],stdout:"",stderr:fixture.stderr,stampDirectory:undefined})!;
++  const objects=entry.outputs.slice(0,outputs.length);
++  for(const row of objects){const raw=casObjectPathV1(cas,row.sha256),packed=packCasBytesSyncV1(readFileSync(raw))!;writeFileSync(casPackedPathV1(raw),packed);chmodSync(raw,0o644);rmSync(raw);expect(packed.byteLength).toBeLessThan(row.bytes);}
++  const context={cwd:out,laneRoot:undefined,environment:{},stampDirectory:undefined},found=lookupUnitV1(root,key,context)!;
++  expect(found.outputs).toEqual(entry.outputs);
++  const target=join(lane,"out");mkdirSync(target);
++  expect(restoreUnitV1(root,found,{outDir:target,laneRoot:undefined,stampDirectory:undefined}).stderr).toBe(fixture.stderr);
++  for(const [index,path] of outputs.entries()){const restored=join(target,entry.outputs[index]!.name);expect(sha(readFileSync(restored))).toBe(sha(readFileSync(path)));expect(statSync(restored).mode&0o777).toBe(0o644);}
++  for(const row of objects)expect(sha(new Uint8Array(await (await openObjectBlobV1(root,row.sha256,cas))!.arrayBuffer()))).toBe(row.sha256);
++  for(const row of objects)rmSync(casPackedPathV1(casObjectPathV1(cas,row.sha256)),{force:true});
++  expect(lookupUnitV1(root,key,context)).toBeUndefined();
++  expect(existsSync(casObjectPathV1(cas,objects[0]!.sha256))).toBe(false);
++ }finally{if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts
+@@ -1,3 +1,4 @@
++import {casStoredV1} from "../🗜️packed/🟦️.ts";
+ import {appendFile,lstat,mkdir,open,readdir,rename,unlink,writeFile} from "node:fs/promises";
+ import {readFile} from "node:fs/promises";
+ import {join} from "node:path";
+@@ -67,7 +68,7 @@
+  }
+  let bytes=0;
+  for(const digest of digests){
+-  try{bytes+=(await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)))).size;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return limit;}
++  try{bytes+=(await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))))?.size??0;}catch{return limit;}
+   if(bytes>=limit)return limit;
+  }
+  return bytes;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts
+@@ -8,6 +8,7 @@
+ import {appendCasAccessV1} from "../📒️ledger/🟦️.ts";
+ import {createCasGuardV1,type CasGuardPortsV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
+ import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
++import {casPackedPathV1,casPackedSizeV1,casStoredV1,inflateCasFileV1,packCasFileV1,readCasPackedV1} from "../🗜️packed/🟦️.ts";
+ import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
+ import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import {casRootV1} from "../📍️root/🟦️.ts";
+@@ -25,6 +26,7 @@
+  put(source:CasSourceV1,signal?:AbortSignal):Promise<CasDigestV1>;
+  putChecked(source:CasSourceV1,expect:CasExpectationV1,signal?:AbortSignal):Promise<CasPutOutcomeV1>;
+  get(hash:string):Promise<Readonly<{path:string;size:number}>|undefined>;
++ open(hash:string):Promise<CasOpenedV1|undefined>;
+  read(hash:string):Promise<Uint8Array|undefined>;
+  has(hashes:readonly string[]):Promise<boolean[]>;
+  link(hash:string,destination:string,mode?:CasLinkModeV1|"auto"):Promise<CasLinkModeV1|undefined>;
+@@ -36,8 +38,10 @@
+  release(holder:string):Promise<void>;
+  objectPath(hash:string):string;
+ }>;
++/** 📂️ An object as it lies in the store, without unpacking it: the file and the size of the content; a `packed` file is read with {@link inflateCasFileV1}. */
++export type CasOpenedV1=Readonly<{path:string;size:number;packed:boolean}>;
+ /** 🛂️ What a checked put demands of the stream before the object is published: its digest, its exact length, a length bound. */
+-export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean}>;
++export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean;pack?:boolean}>;
+ /** 🛂️ How a checked put ended; nothing is published unless it is `created` or `exists`. */
+ export type CasPutOutcomeV1=Readonly<{outcome:"created"|"exists"|"too-large"|"length-mismatch"|"digest-mismatch"|"aborted";digest?:CasDigestV1}>;
+ /** 🧰️ Ports of a store: clock (tests), process id and writer identity, the admission guard (by default the guard of the root, which keeps the cap and the partition watermarks before a write adds to the disk) and `offload` (runs every collection of the host store in a maintenance child instead of this process) and `refuseOverCap`: a store of a cache server refuses a write that stays over the cap after a bounded synchronous collection (its callers carry on without the cache), every other store admits it. */
+@@ -58,8 +62,6 @@
+ /** 📊️ Where the census of a store lives (`bytes` and `objects` of the whole store, rewritten by every collector scan): the cheap way to read how large the store is, without walking it. */
+ export const casCensusPathV1=(root:string):string=>join(root,"v1","census.json");
+ 
+-const allocated=(info:{size:number;blocks?:number}):number=>info.size;
+-
+ /** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. */
+ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
+  const root=options.root??casRootV1();
+@@ -75,6 +77,23 @@
+   try{await appendCasAccessV1(root,shard(hash),writer,hash,at);}catch(error){if(!["ENOSPC","EDQUOT"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
+  };
+  const exists=(path:string):Promise<boolean>=>lstat(path).then(()=>true,()=>false);
++ const staged=async(label:string):Promise<string>=>{const directory=join(root,"v1","t");await mkdir(directory,{recursive:true});return join(directory,`${writer}-${label}${randomUUID().slice(0,12)}`);};
++ const unpacking=new Map<string,Promise<number|undefined>>();
++ const unpack=async(hash:string,signal?:AbortSignal):Promise<number|undefined>=>{
++  const target=objectPath(hash),packed=casPackedPathV1(target),size=await casPackedSizeV1(packed);if(size===undefined)return undefined;
++  await guard.admit(size,signal);const temporary=await staged("u");
++  try{
++   const handle=await open(temporary,"wx",0o600),digest=createHash("sha256");
++   try{for await(const chunk of inflateCasFileV1(packed)){signal?.throwIfAborted();digest.update(chunk);await handle.write(chunk);}}finally{await handle.close();}
++   if(digest.digest("hex")!==hash){await unlink(packed).catch(()=>undefined);await unlink(temporary).catch(()=>undefined);return undefined;}
++   await place(temporary,hash);guard.account(size);return size;
++  }catch(error){await unlink(temporary).catch(()=>undefined);if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;guard.relieve(error);throw error;}
++ };
++ const raw=async(hash:string,signal?:AbortSignal):Promise<number|undefined>=>{
++  const found=await casStoredV1(objectPath(hash));if(found===undefined)return undefined;if(!found.packed)return found.size;
++  let running=unpacking.get(hash);if(running===undefined){running=unpack(hash,signal).finally(()=>unpacking.delete(hash));unpacking.set(hash,running);}
++  return running;
++ };
+  const place=async(temporary:string,hash:string):Promise<void>=>{
+   const target=objectPath(hash);await mkdir(dirname(target),{recursive:true});
+   if(await exists(target)){await unlink(temporary).catch(()=>undefined);return;}
+@@ -102,8 +121,19 @@
+   if(!outcome&&expect.size!==undefined&&size!==expect.size)outcome="length-mismatch";
+   if(!outcome&&expect.hash!==undefined&&digest!==expect.hash)outcome="digest-mismatch";
+   if(outcome){await unlink(temporary).catch(()=>undefined);return{outcome};}
+-  const target=objectPath(digest),existed=await exists(target);
+-  await place(temporary,digest);await touch(digest);if(!existed)guard.account(size);
++  const target=objectPath(digest),existed=expect.pack===true?await casStoredV1(target)!==undefined:await exists(target);
++  if(existed)await unlink(temporary).catch(()=>undefined);
++  else{
++   let kept=size;
++   if(expect.pack===true){
++    const packing=await staged("z");
++    let packed:number|undefined;try{packed=await packCasFileV1(temporary,packing,size,signal);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
++    if(packed===undefined)await place(temporary,digest);
++    else{kept=packed;await unlink(temporary).catch(()=>undefined);await mkdir(dirname(target),{recursive:true});await rename(packing,casPackedPathV1(target));await chmod(casPackedPathV1(target),0o444).catch(()=>undefined);}
++   }else await place(temporary,digest);
++   guard.account(kept);
++  }
++  await touch(digest);
+   return{outcome:existed?"exists":"created",digest:Object.freeze({hash:digest,size})};
+  };
+  const store:CasStoreV1={
+@@ -116,15 +146,22 @@
+   putChecked:(source,expect,signal)=>ingest(source,expect,signal),
+   async get(hash){
+    sha(hash);
+-   try{const info=await lstat(objectPath(hash));await touch(hash);hit();return{path:objectPath(hash),size:allocated(info)};}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){miss();return undefined;}throw error;}
++   const size=await raw(hash);if(size===undefined){miss();return undefined;}
++   await touch(hash);hit();return{path:objectPath(hash),size};
++  },
++  async open(hash){
++   sha(hash);
++   const found=await casStoredV1(objectPath(hash)),size=found===undefined?undefined:found.packed?await casPackedSizeV1(found.path):found.size;
++   if(found===undefined||size===undefined){miss();return undefined;}
++   await touch(hash);hit();return{path:found.path,size,packed:found.packed};
+   },
+   async read(hash){
+    sha(hash);
+-   try{const bytes=await readFile(objectPath(hash));await touch(hash);hit();return bytes;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){miss();return undefined;}throw error;}
++   try{const found=await casStoredV1(objectPath(hash));if(found===undefined){miss();return undefined;}const bytes=found.packed?await readCasPackedV1(found.path):await readFile(found.path);await touch(hash);hit();return bytes;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){miss();return undefined;}throw error;}
+   },
+-  async has(hashes){for(const hash of hashes)sha(hash);return Promise.all(hashes.map(hash=>exists(objectPath(hash))));},
++  async has(hashes){for(const hash of hashes)sha(hash);return Promise.all(hashes.map(async hash=>await casStoredV1(objectPath(hash))!==undefined));},
+   async link(hash,destination,mode="auto"){
+-   sha(hash);const source=objectPath(hash);if(!await exists(source)){miss();return undefined;}
++   sha(hash);const source=objectPath(hash);if(await raw(hash)===undefined){miss();return undefined;}
+    await mkdir(dirname(destination),{recursive:true});await rm(destination,{force:true});
+    const order:CasLinkModeV1[]=mode==="auto"?["reflink","copy"]:[mode];
+    for(const attempt of order){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts
+@@ -1,10 +1,11 @@
+ import {createHash,randomUUID} from "node:crypto";
+-import {chmodSync,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {chmodSync,constants,copyFileSync,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {appendCasAccessSyncV1} from "../../📒️ledger/🟦️.ts";
+ import {createCasGuardV1,type CasGuardV1} from "../../🚦️guard/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
+ import {casObjectPathV1} from "../🟦️.ts";
++import {casPackedPathV1,packCasBytesSyncV1,readCasPackedSyncV1} from "../../🗜️packed/🟦️.ts";
+ 
+ const touched=new Map<string,number>(),writer=`${process.pid}-${randomUUID().slice(0,8)}`;
+ const fan=CAS_POLICY_V1.fanOutHexLength;
+@@ -18,24 +19,73 @@
+  try{appendCasAccessSyncV1(root,hash.slice(0,fan),writer,hash,nowMs);}catch{}
+ }
+ 
++/** 🩹️ Whether the store already holds an object that a put may leave as it is: a raw one, or a packed one that still reads back; a damaged packed one has left when this answers `false`, so the put replaces it. */
++const heldSoundV1=(root:string,hash:string):boolean=>{const raw=casObjectPathV1(root,hash,fan);return existsSync(raw)||readCasPackedSyncV1(casPackedPathV1(raw),hash)!==undefined;};
++
+ /** 📥️ Stores bytes under their sha256 in the host store (atomic rename, read-only, one copy per host) and returns the digest; an existing object is only touched. For callers that cannot await. A new object is admitted first: a partition at its critical share refuses the write with the typed low-space refusal, a store or partition above its high watermark starts the collection in the background, and a write that fails on a full disk starts it too. */
+ export function putCasObjectSyncV1(root:string,bytes:Uint8Array|string,guard:CasGuardV1=createCasGuardV1({root})):string{
+- const hash=createHash("sha256").update(bytes).digest("hex"),target=casObjectPathV1(root,hash,fan);
+- if(existsSync(target)){touchCasObjectSyncV1(root,hash);return hash;}
++ const hash=createHash("sha256").update(bytes).digest("hex");
++ if(heldSoundV1(root,hash)){touchCasObjectSyncV1(root,hash);return hash;}
+  const size=typeof bytes==="string"?Buffer.byteLength(bytes):bytes.byteLength;
+  guard.admitSync(size);
+- const directory=join(root,"v1","t");mkdirSync(directory,{recursive:true});mkdirSync(dirname(target),{recursive:true});
++ const directory=join(root,"v1","t");mkdirSync(directory,{recursive:true});
+  const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`);
+  try{writeFileSync(temporary,bytes);}catch(error){rmSync(temporary,{force:true});guard.relieve(error);throw error;}
++ placeCasObjectSyncV1(root,temporary,hash,size,guard);return hash;
++}
++
++function placeCasObjectSyncV1(root:string,temporary:string,hash:string,size:number,guard:CasGuardV1,packed=false):void{
++ const raw=casObjectPathV1(root,hash,fan),target=packed?casPackedPathV1(raw):raw;mkdirSync(dirname(target),{recursive:true});
+  try{renameSync(temporary,target);}catch(error){rmSync(temporary,{force:true});if(!existsSync(target))throw error;}
+  try{chmodSync(target,0o444);}catch{}
+- guard.account(size);touchCasObjectSyncV1(root,hash);return hash;
++ guard.account(size);touchCasObjectSyncV1(root,hash);
++}
++
++/** 🪞️ Copies `source` to the new path `destination` as a copy-on-write clone where the volume makes them (APFS `clonefile`, Btrfs and XFS reflink), so both share their blocks until one is written; a plain copy elsewhere, across volumes included.
++ * @see https://nodejs.org/api/fs.html#fscopyfilesyncsrc-dest-mode */
++export function cloneOrCopyFileSyncV1(source:string,destination:string):void{
++ try{copyFileSync(source,destination,constants.COPYFILE_FICLONE_FORCE);}
++ catch{rmSync(destination,{force:true});copyFileSync(source,destination);}
++}
++
++/** 🐣️ {@link cloneOrCopyFileSyncV1} for a new object of a store: a clone and a Windows copy keep the modification time (and the read-only attribute) of `source`, while a store takes that time for the birth of an object (it sweeps old temporaries, protects young objects and orders the others by it), so the copy is stamped with the present. */
++export function bearCopySyncV1(source:string,destination:string):void{
++ cloneOrCopyFileSyncV1(source,destination);chmodSync(destination,0o644);const now=new Date();utimesSync(destination,now,now);
++}
++
++const sharesVolumeV1=(root:string,source:string):boolean=>{try{return statSync(root).dev===statSync(source).dev;}catch{return true;}};
++
++/** 📥️ {@link putCasObjectSyncV1} for bytes that already are a file, named by the digest of what it holds; returns that digest and the size of the content. On the volume of the store the object is a clone of the file ({@link bearCopySyncV1}) and costs no blocks; on another volume every byte is paid for, so the object is kept packed when that pays (`🗜️packed`): the store then holds several times as many units under the same cap. */
++export function putCasFileSyncV1(root:string,source:string,guard:CasGuardV1=createCasGuardV1({root}),shares:(root:string,source:string)=>boolean=sharesVolumeV1):{hash:string;size:number}{
++ const bytes=readFileSync(source),known=createHash("sha256").update(bytes).digest("hex");
++ if(heldSoundV1(root,known)){touchCasObjectSyncV1(root,known);return{hash:known,size:bytes.length};}
++ const directory=join(root,"v1","t");mkdirSync(directory,{recursive:true});
++ const packed=shares(root,source)?undefined:packCasBytesSyncV1(bytes);
++ guard.admitSync(packed?.byteLength??bytes.length);
++ const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`);
++ try{
++  if(packed!==undefined){writeFileSync(temporary,packed);placeCasObjectSyncV1(root,temporary,known,packed.byteLength,guard,true);return{hash:known,size:bytes.length};}
++  bearCopySyncV1(source,temporary);
++  const held=readFileSync(temporary),hash=createHash("sha256").update(held).digest("hex");
++  placeCasObjectSyncV1(root,temporary,hash,held.length,guard);return{hash,size:held.length};
++ }catch(error){rmSync(temporary,{force:true});guard.relieve(error);throw error;}
+ }
+ 
+ /** 📖️ Reads an object completely; absent (never stored, or collected by the host policy) is `undefined`, a plain miss. */
+ export function readCasObjectSyncV1(root:string,hash:string):Buffer|undefined{
+- try{const bytes=readFileSync(casObjectPathV1(root,hash,fan));touchCasObjectSyncV1(root,hash);return bytes;}catch{return undefined;}
++ const raw=casObjectPathV1(root,hash,fan);let bytes:Buffer|undefined;
++ try{bytes=readFileSync(raw);}catch{bytes=readCasPackedSyncV1(casPackedPathV1(raw),hash);}
++ if(bytes!==undefined)touchCasObjectSyncV1(root,hash);
++ return bytes;
++}
++
++/** 📤️ Writes an object to the new path `destination`: a raw one as a clone ({@link cloneOrCopyFileSyncV1}), a packed one unpacked; `false`, leaving no file, when the store does not hold it. */
++export function restoreCasObjectSyncV1(root:string,hash:string,destination:string):boolean{
++ const raw=casObjectPathV1(root,hash,fan);
++ if(existsSync(raw)){cloneOrCopyFileSyncV1(raw,destination);return true;}
++ const bytes=readCasPackedSyncV1(casPackedPathV1(raw),hash);if(bytes===undefined)return false;
++ writeFileSync(destination,bytes);return true;
+ }
+ 
+ /** 🔎️ Whether an object is in the host store. */
+-export const hasCasObjectSyncV1=(root:string,hash:string):boolean=>{try{return statSync(casObjectPathV1(root,hash,fan)).isFile();}catch{return false;}};
++export const hasCasObjectSyncV1=(root:string,hash:string):boolean=>{const raw=casObjectPathV1(root,hash,fan);return[raw,casPackedPathV1(raw)].some(path=>{try{return statSync(path).isFile();}catch{return false;}});};
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🧪️tests/👯️concurrent.ts
+@@ -0,0 +1,14 @@
++import {existsSync,readFileSync,readdirSync,rmSync} from "node:fs";
++import {createHash} from "node:crypto";
++import {join} from "node:path";
++import {putCasFileSyncV1,restoreCasObjectSyncV1} from "../🟦️.ts";
++
++/** 👯️ One of several processes that store, restore and evict the same objects at once: prints how many restores were served, missed and wrong. */
++const [root,sources,scratch,role]=process.argv.slice(2) as [string,string,string,string],served={exact:0,missed:0,wrong:0};
++for(let round=0;round<6;round++)for(const name of readdirSync(sources)){
++ const {hash}=putCasFileSyncV1(root,join(sources,name),undefined,()=>false),target=join(scratch,role+"-"+round+"-"+name);
++ if(role==="evict"&&round%2===1){rmSync(join(root,"v1","o",hash.slice(0,2),hash.slice(2)+".z"),{force:true});continue;}
++ if(!restoreCasObjectSyncV1(root,hash,target)){served.missed++;if(existsSync(target))served.wrong++;continue;}
++ if(createHash("sha256").update(readFileSync(target)).digest("hex")===hash)served.exact++;else served.wrong++;
++}
++console.log(JSON.stringify(served));
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🧪️tests/🔣️.json
+@@ -0,0 +1,11 @@
++{
++ "version": 1,
++ "note": "`form` is how a file of `length` bytes lies in the store: `clone` when the store can share its blocks (same volume), `packed` when it cannot and packing pays, `raw` otherwise.",
++ "vectors": [
++  { "name": "same volume", "kind": "repeat", "length": 65536, "sharesVolume": true, "form": "raw" },
++  { "name": "other volume", "kind": "repeat", "length": 65536, "sharesVolume": false, "form": "packed" },
++  { "name": "other volume, incompressible", "kind": "noise", "length": 65536, "sharesVolume": false, "form": "raw" },
++  { "name": "other volume, below the floor", "kind": "repeat", "length": 4095, "sharesVolume": false, "form": "raw" },
++  { "name": "other volume, empty", "kind": "repeat", "length": 0, "sharesVolume": false, "form": "raw" }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🧪️tests/🟦️.ts
+@@ -0,0 +1,87 @@
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {spawn,spawnSync} from "node:child_process";
++import vectors from "./🔣️.json" with {type:"json"};
++import {casObjectPathV1} from "../../🟦️.ts";
++import {casPackedPathV1,packCasBytesSyncV1,readCasPackedSyncV1} from "../../../🗜️packed/🟦️.ts";
++import {hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,restoreCasObjectSyncV1} from "../🟦️.ts";
++
++/** 🗜️ Contract: a file put into a store on another volume is kept packed when that pays, a file on the same volume stays a clone, and every synchronous reader sees the same content whichever form an object has; a damaged packed object is a miss, never wrong bytes.
++ * @see ../../../🗜️packed/🧪️tests/🐍️.py */
++const base=mkdtempSync(join(tmpdir(),"cas-sync-")),oracle=join(import.meta.dir,"../../../🗜️packed/🧪️tests/🐍️.py"),python=process.platform==="win32"?"python":"python3";
++afterAll(()=>rmSync(base,{recursive:true,force:true}));
++const sha=(bytes:Uint8Array|string):string=>createHash("sha256").update(bytes).digest("hex");
++const run=(...args:string[]):string=>{const done=spawnSync(python,["-I",oracle,...args],{encoding:"utf8"});if(done.status!==0)throw Error(done.stderr);return done.stdout;};
++function content(kind:string,length:number):Buffer{
++ if(kind==="repeat")return Buffer.alloc(length,"semio unit\n");
++ const parts:Buffer[]=[];let link=Buffer.from("semio-sync");
++ for(let at=0;at<length;at+=32){link=createHash("sha256").update(link).digest();parts.push(link);}
++ return Buffer.concat(parts).subarray(0,length);
++}
++
++for(const [index,vector] of vectors.vectors.entries())test(`a file of the ${vector.name} is kept ${vector.form} and restored byte for byte`,()=>{
++ const root=join(base,"v"+index),bytes=content(vector.kind,vector.length),hash=sha(bytes),source=join(base,"s"+index),target=join(base,"t"+index);writeFileSync(source,bytes);
++ expect(putCasFileSyncV1(root,source,undefined,()=>vector.sharesVolume)).toEqual({hash,size:bytes.length});
++ const raw=casObjectPathV1(root,hash),packed=vector.form==="packed";
++ expect([existsSync(raw),existsSync(casPackedPathV1(raw))]).toEqual([!packed,packed]);
++ expect(hasCasObjectSyncV1(root,hash)).toBe(true);
++ expect(sha(readCasObjectSyncV1(root,hash)!)).toBe(hash);
++ expect(restoreCasObjectSyncV1(root,hash,target)).toBe(true);
++ expect(sha(readFileSync(target))).toBe(hash);
++ if(packed){expect(JSON.parse(run("read",casPackedPathV1(raw)))).toEqual({sha256:hash,declared:bytes.length,length:bytes.length});expect(statSync(casPackedPathV1(raw)).size).toBeLessThan(bytes.length);}
++ expect(putCasFileSyncV1(root,source,undefined,()=>true)).toEqual({hash,size:bytes.length});
++ expect(putCasObjectSyncV1(root,bytes)).toBe(hash);
++ expect([existsSync(raw),existsSync(casPackedPathV1(raw))]).toEqual([!packed,packed]);
++});
++
++test("an object another program packed is restored",()=>{
++ const root=join(base,"foreign"),seed=join(base,"foreign-seed"),bytes=content("repeat",20000),hash=sha(bytes);writeFileSync(seed,bytes);
++ putCasFileSyncV1(root,seed,undefined,()=>false);const packed=casPackedPathV1(casObjectPathV1(root,hash));
++ rmSync(packed,{force:true});run("write",seed,packed);
++ expect(sha(readCasObjectSyncV1(root,hash)!)).toBe(hash);
++});
++
++test("a damaged packed object is a miss and leaves",()=>{
++ const root=join(base,"damaged"),source=join(base,"damaged-source"),target=join(base,"damaged-target"),bytes=content("repeat",50000),hash=sha(bytes);writeFileSync(source,bytes);
++ putCasFileSyncV1(root,source,undefined,()=>false);const packed=casPackedPathV1(casObjectPathV1(root,hash));
++ chmodSync(packed,0o644);truncateSync(packed,20);
++ expect(restoreCasObjectSyncV1(root,hash,target)).toBe(false);
++ expect(existsSync(target)).toBe(false);
++ expect(readCasObjectSyncV1(root,hash)).toBeUndefined();
++ expect(hasCasObjectSyncV1(root,hash)).toBe(false);
++});
++
++test("no flipped bit, header or stream, ever yields other bytes",()=>{
++ const bytes=Buffer.concat([content("repeat",40000),content("noise",20000)]),hash=sha(bytes),packed=packCasBytesSyncV1(bytes)!,path=join(base,"flipped.z");
++ for(let index=0;index<256;index++){
++  const flipped=Buffer.from(packed),at=index<12?index:12+Math.floor((packed.length-12)*(index-12)/244);flipped[at]!^=1<<(index%8);writeFileSync(path,flipped);
++  const read=readCasPackedSyncV1(path,hash);
++  if(read!==undefined)expect(sha(read)).toBe(hash);else expect(existsSync(path)).toBe(false);
++ }
++ writeFileSync(path,packed);expect(readCasPackedSyncV1(path,"0".repeat(64))).toBeUndefined();
++});
++
++test("a store that refuses or fails a write throws, and leaves neither an object nor a temporary",()=>{
++ const root=join(base,"refused"),source=join(base,"refused-source"),bytes=content("repeat",50000),hash=sha(bytes);writeFileSync(source,bytes);let relieved=0;
++ const guard={admitSync(){throw Object.assign(Error("low space"),{code:"ENOSPC"});},account(){throw Error("nothing was stored");},relieve(){relieved++;}} as unknown as NonNullable<Parameters<typeof putCasFileSyncV1>[2]>;
++ expect(()=>putCasFileSyncV1(root,source,guard,()=>false)).toThrow("low space");
++ expect(hasCasObjectSyncV1(root,hash)).toBe(false);expect(readdirSync(join(root,"v1","t"))).toEqual([]);
++ const blocked=join(base,"blocked"),failing={admitSync(){return undefined;},account(){},relieve(){relieved++;}} as unknown as typeof guard;mkdirSync(join(blocked,"v1"),{recursive:true});writeFileSync(join(blocked,"v1","o"),"a file where the objects belong");
++ expect(()=>putCasFileSyncV1(blocked,source,failing,()=>false)).toThrow();
++ expect(relieved).toBeGreaterThan(0);expect(readdirSync(join(blocked,"v1","t"))).toEqual([]);
++ expect(readFileSync(source).equals(bytes)).toBe(true);
++});
++
++test("processes that store, restore and evict the same objects at once get the right bytes or a miss",async()=>{
++ const root=join(base,"concurrent"),sources=join(base,"concurrent-sources"),scratch=join(base,"concurrent-out");mkdirSync(sources);mkdirSync(scratch);
++ for(let index=0;index<8;index++)writeFileSync(join(sources,"unit"+index),Buffer.concat([content("repeat",30000+index),Buffer.from("unit "+index)]));
++ const rows=await Promise.all(["a","b","c","evict"].map(role=>new Promise<{exact:number;missed:number;wrong:number}>((accept,reject)=>{
++  const child=spawn(process.execPath,[join(import.meta.dir,"👯️concurrent.ts"),root,sources,scratch,role],{stdio:["ignore","pipe","pipe"]});let output="",errors="";
++  child.stdout.on("data",chunk=>{output+=chunk;});child.stderr.on("data",chunk=>{errors+=chunk;});child.on("close",code=>code===0?accept(JSON.parse(output)):reject(Error(errors)));
++ })));
++ expect(rows.reduce((sum,row)=>sum+row.wrong,0)).toBe(0);expect(rows.reduce((sum,row)=>sum+row.exact,0)).toBeGreaterThan(0);
++ expect(readdirSync(join(root,"v1","t"))).toEqual([]);
++},30000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🟦️.ts
+@@ -0,0 +1,91 @@
++import {createHash} from "node:crypto";
++import {createReadStream,createWriteStream,readFileSync,rmSync} from "node:fs";
++import {lstat,open,stat,unlink} from "node:fs/promises";
++import {pipeline} from "node:stream/promises";
++import {constants as zlibConstants,createDeflateRaw,createInflateRaw,deflateRawSync,inflateRawSync} from "node:zlib";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
++
++/** 🗜️ The suffix, header and thresholds of a packed object. @see ./🧬️schema/🔣️.json */
++export const CAS_PACKED_POLICY_V1=Object.freeze(schema.definitions.Policy.const);
++
++/** 🧱️ One object as it lies on disk: the file, the bytes it takes and whether it is packed. */
++export type CasStoredV1=Readonly<{path:string;size:number;mtimeMs:number;nlink:number;packed:boolean}>;
++
++/** 🛤️ Where the packed form of the object at `path` lies. */
++export const casPackedPathV1=(path:string):string=>path+CAS_PACKED_POLICY_V1.suffix;
++
++/** 🏷️ The digest a file of a shard stands for, whichever form it holds. */
++export const casDigestOfNameV1=(shard:string,name:string):string=>shard+(name.endsWith(CAS_PACKED_POLICY_V1.suffix)?name.slice(0,-CAS_PACKED_POLICY_V1.suffix.length):name);
++
++const stored=async(path:string,packed:boolean):Promise<CasStoredV1|undefined>=>{
++ try{const info=await stat(path);return info.isFile()?{path,size:info.size,mtimeMs:info.mtimeMs,nlink:info.nlink,packed}:undefined;}
++ catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
++};
++
++/** 🔎️ The stored form of the object whose raw path is `path`, the raw one first; `undefined` when neither exists. */
++export async function casStoredV1(path:string):Promise<CasStoredV1|undefined>{
++ return await stored(path,false)??await stored(casPackedPathV1(path),true);
++}
++
++/** 📏️ The logical size a packed file declares; `undefined` when it is absent or not a packed object. */
++export async function casPackedSizeV1(path:string):Promise<number|undefined>{
++ let handle;try{handle=await open(path,"r");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
++ try{
++  const header=Buffer.alloc(CAS_PACKED_POLICY_V1.headerBytes),{bytesRead}=await handle.read(header,0,header.length,0);
++  if(bytesRead!==header.length||header.toString("latin1",0,4)!==CAS_PACKED_POLICY_V1.magic)return undefined;
++  const size=Number(header.readBigUInt64LE(4));return Number.isSafeInteger(size)?size:undefined;
++ }finally{await handle.close();}
++}
++
++/** 🗜️ Writes the packed form of the `size` bytes at `source` to the new file `target` and answers its size; `undefined`, leaving no file, when packing does not save enough to be worth it. */
++export async function packCasFileV1(source:string,target:string,size:number,signal?:AbortSignal):Promise<number|undefined>{
++ if(size<CAS_PACKED_POLICY_V1.minimumBytes)return undefined;
++ const header=Buffer.alloc(CAS_PACKED_POLICY_V1.headerBytes);header.write(CAS_PACKED_POLICY_V1.magic,"latin1");header.writeBigUInt64LE(BigInt(size),4);
++ let kept=false;
++ try{
++  const output=createWriteStream(target,{flags:"wx",mode:0o600});output.write(header);
++  await pipeline(createReadStream(source),createDeflateRaw({level:CAS_PACKED_POLICY_V1.level,memLevel:zlibConstants.Z_DEFAULT_MEMLEVEL}),output,{...signal===undefined?{}:{signal}});
++  const packed=(await lstat(target)).size;
++  if(packed*100>size*CAS_PACKED_POLICY_V1.maximumPercent)return undefined;
++  kept=true;return packed;
++ }finally{if(!kept)await unlink(target).catch(()=>undefined);}
++}
++
++/** 📤️ The content of a packed file as a stream; a damaged file (not packed, broken stream, other length than declared) throws after removing itself, so the next reader sees a miss. */
++export async function* inflateCasFileV1(path:string):AsyncGenerator<Uint8Array>{
++ const size=await casPackedSizeV1(path);
++ const damaged=async():Promise<never>=>{await unlink(path).catch(()=>undefined);throw refuseBuildV1("failed","cas.packed-object-is-damaged");};
++ if(size===undefined){await lstat(path);await damaged();}
++ const source=createReadStream(path,{start:CAS_PACKED_POLICY_V1.headerBytes}),inflate=createInflateRaw();
++ source.on("error",error=>inflate.destroy(error));source.pipe(inflate);
++ let seen=0;
++ try{for await(const chunk of inflate){seen+=(chunk as Buffer).byteLength;yield chunk as Buffer;}}
++ catch(error){if((error as NodeJS.ErrnoException).code?.startsWith("Z_"))await damaged();throw error;}
++ finally{source.destroy();inflate.destroy();}
++ if(seen!==size)await damaged();
++}
++
++/** 🗜️ The packed form of `bytes` for callers that cannot await; `undefined` when packing does not save enough to be worth it, by the same thresholds as {@link packCasFileV1}. */
++export function packCasBytesSyncV1(bytes:Uint8Array):Buffer|undefined{
++ if(bytes.byteLength<CAS_PACKED_POLICY_V1.minimumBytes)return undefined;
++ const header=Buffer.alloc(CAS_PACKED_POLICY_V1.headerBytes);header.write(CAS_PACKED_POLICY_V1.magic,"latin1");header.writeBigUInt64LE(BigInt(bytes.byteLength),4);
++ const packed=Buffer.concat([header,deflateRawSync(bytes,{level:CAS_PACKED_POLICY_V1.fileLevel})]);
++ return packed.byteLength*100>bytes.byteLength*CAS_PACKED_POLICY_V1.maximumPercent?undefined:packed;
++}
++
++/** 📖️ The whole content of a packed file for callers that cannot await, checked against the digest `hash` it is stored under: a flipped bit often still inflates to the declared length. `undefined` when the file is absent or damaged, a damaged file removing itself so that the next reader sees a miss. */
++export function readCasPackedSyncV1(path:string,hash:string):Buffer|undefined{
++ let file:Buffer;try{file=readFileSync(path);}catch{return undefined;}
++ try{
++  if(file.toString("latin1",0,4)===CAS_PACKED_POLICY_V1.magic){const size=Number(file.readBigUInt64LE(4)),bytes=inflateRawSync(file.subarray(CAS_PACKED_POLICY_V1.headerBytes),{maxOutputLength:Math.max(1,size)});if(bytes.byteLength===size&&createHash("sha256").update(bytes).digest("hex")===hash)return bytes;}
++ }catch{}
++ try{rmSync(path,{force:true});}catch{}
++ return undefined;
++}
++
++/** 📖️ The whole content of a packed file. */
++export async function readCasPackedV1(path:string):Promise<Uint8Array<ArrayBuffer>>{
++ const parts:Uint8Array[]=[];for await(const chunk of inflateCasFileV1(path))parts.push(chunk);
++ return new Uint8Array(Buffer.concat(parts));
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🧪️tests/🐍️.py
+@@ -0,0 +1,19 @@
++#!/usr/bin/env python3
++"""🔮️ Independent oracle of packed objects: `read <packed>` prints the SHA-256, declared and real length of the content; `write <content> <packed>` writes the packed form. It shares no code with the store."""
++import hashlib, json, struct, sys, zlib
++
++def read(path):
++    data = open(path, "rb").read()
++    magic, declared = struct.unpack("<4sQ", data[:12])
++    assert magic == b"SCZ1", magic
++    stream = zlib.decompressobj(-15)
++    content = stream.decompress(data[12:]) + stream.flush()
++    assert stream.eof and not stream.unused_data
++    print(json.dumps({"sha256": hashlib.sha256(content).hexdigest(), "declared": declared, "length": len(content)}))
++
++def write(source, target):
++    content = open(source, "rb").read()
++    packer = zlib.compressobj(6, zlib.DEFLATED, -15)
++    open(target, "wb").write(struct.pack("<4sQ", b"SCZ1", len(content)) + packer.compress(content) + packer.flush())
++
++{"read": read, "write": write}[sys.argv[1]](*sys.argv[2:])
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🧬️schema/🔣️.json
+@@ -0,0 +1,11 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "title": "Packed object of the content-addressed store",
++ "description": "A packed object lies beside the raw path of its digest under the suffix: the magic, the logical size as an unsigned 64-bit little-endian integer, then the content as one raw DEFLATE stream (RFC 1951). Its digest and size are those of the content, never of the file. `level` packs streams of the cache server, `fileLevel` the build outputs a machine keeps for itself: measured on 3061 compiler outputs of 4179 MB, level 4 leaves 875 MB for 17 s of CPU time, level 1 leaves 941 MB for 11 s.",
++ "definitions": {
++  "Policy": {
++   "type": "object",
++   "const": { "version": 1, "suffix": ".z", "magic": "SCZ1", "headerBytes": 12, "level": 1, "fileLevel": 4, "minimumBytes": 4096, "maximumPercent": 90 }
++  }
++ }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🚦️guard/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🚦️guard/🟦️.ts
+@@ -1,3 +1,4 @@
++import {casStoredV1} from "../🗜️packed/🟦️.ts";
+ import {createHash} from "node:crypto";
+ import {recordCasGuardDiagnosticV1} from "./📋️diagnostics/🟦️.ts";
+ import {lstat,stat} from "node:fs/promises";
+@@ -324,7 +325,7 @@
+   const full=requireCasPolicyV1(options.policy??CAS_POLICY_V1),at=(options.now??Date.now)(),last=compactedAt.get(options.root);
+   if(last===undefined||at<last||at-last>=full.sweepEveryMs){
+    compactedAt.set(options.root,at);
+-   await compactCasTransientsV1(options.root,full,at,digest=>lstat(join(options.root,"v1","o",digest.slice(0,full.fanOutHexLength),digest.slice(full.fanOutHexLength))).then(()=>true,()=>false),{maxReads:LEASE_COMPACTION_READS_V1,...options.signal===undefined?{}:{signal:options.signal}}).catch(()=>0);
++   await compactCasTransientsV1(options.root,full,at,async digest=>await casStoredV1(join(options.root,"v1","o",digest.slice(0,full.fanOutHexLength),digest.slice(full.fanOutHexLength)))!==undefined,{maxReads:LEASE_COMPACTION_READS_V1,...options.signal===undefined?{}:{signal:options.signal}}).catch(()=>0);
+   }
+  }
+  if(options.collect===undefined)await guard.watermark.tick();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🟦️.ts
+@@ -280,7 +280,7 @@
+  expect(await first.put("main","cas",sha("x"),stream(),{mode:"content",verify:true})).toBe("digest-mismatch");
+  expect(await first.put("main","cas",key,stream(),{mode:"content",verify:true,declaredLength:5})).toBe("length-mismatch");
+  expect((await casUsageV1(root)).objects).toBe(1);expect(readdirSync(join(root,"v1","t"))).toEqual([]);
+- rmSync(host.objectPath(key));
++ rmSync((await host.open(key))!.path);
+  expect(await first.has("main","cas",key)).toBe(false);expect(await first.read("main","cas",key)).toBeUndefined();expect(await first.readBytes("main","cas",key,MIB)).toBeUndefined();
+  const small=Buffer.from("action");await first.put("main","ac",sha("a"),(async function*(){yield small;})(),{mode:"replace"});
+  expect(await first.has("main","ac",sha("a"))).toBe(true);
+@@ -329,9 +329,9 @@
+  expect(await two.put("main","nx","other-task",stream(),{mode:"keep"})).toBe("created");
+  expect((await casUsageV1(root)).objects).toBe(1);
+  expect(await one.put("main","nx","taskhash1",stream(),{mode:"keep"})).toBe("exists");
+- const entry=(await one.read("main","nx","taskhash1"))!;expect(entry.size).toBe(body.length);expect(readFileSync(entry.path).equals(body)).toBe(true);
++ const entry=(await one.read("main","nx","taskhash1"))!;expect(entry.size).toBe(body.length);expect(Buffer.from((await one.readBytes("main","nx","taskhash1",MIB))!).equals(body)).toBe(true);
+  expect(Buffer.from((await two.readBytes("main","nx","other-task",MIB))!).equals(body)).toBe(true);
+- rmSync(host.objectPath(sha(body)));
++ rmSync((await host.open(sha(body)))!.path);
+  expect(await one.has("main","nx","taskhash1")).toBe(false);expect(await one.read("main","nx","taskhash1")).toBeUndefined();
+  expect(await one.put("main","nx","taskhash1",stream(),{mode:"keep"})).toBe("created");
+  await one.close();await two.close();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
+@@ -1,9 +1,11 @@
+-import {lstat,mkdir,open,readdir,readFile,rename,rmdir,stat,unlink,writeFile} from "node:fs/promises";
++import {casDigestOfNameV1,casStoredV1} from "../🗜️packed/🟦️.ts";
++import {lstat,mkdir,open,readdir,readFile,rename,rmdir,stat,statfs,unlink,writeFile} from "node:fs/promises";
+ import {randomBytes} from "node:crypto";
+ import {setTimeout as sleep} from "node:timers/promises";
+ import {basename,dirname,join} from "node:path";
+ import type {FileHandle} from "node:fs/promises";
+ import {casCensusPathV1} from "../🗃️store/🟦️.ts";
++import {resolveDiskWatermarksV1} from "../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
+ import {compactCasShardV1,foldCasShardV1,openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
+ import {casPinDirectoryV1,compactCasTransientsV1,readCasPinsV1,readCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
+ import {casPartitionNeedBytesV1,casPartitionUsedFractionV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
+@@ -113,7 +115,7 @@
+   options.signal?.throwIfAborted();let view=views.get(shard);if(!view){view=await openCasShardViewV1(options.root,shard,{nowMs:nowMs,quietMs:policy.ledgerQuietMs});views.set(shard,view);}const ledger=view.snapshot();let names:string[];
+   try{names=sorted(await readdir(join(objects,shard)));}catch{continue;}
+   for(const name of names){
+-   const path=join(objects,shard,name),hash=shard+name;let info;try{info=await lstat(path);}catch{continue;}
++   const path=join(objects,shard,name),hash=casDigestOfNameV1(shard,name);let info;try{info=await lstat(path);}catch{continue;}
+    if(!info.isFile())continue;
+    const access=Math.max(info.mtimeMs,ledger.get(hash)??0);
+    const isHeld=held.has(hash),links=isHeld?casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(options.root,policy,hash)):info.nlink;
+@@ -141,19 +143,25 @@
+  const blobs=new Map(scanned),gone=new Set<string>();
+  for(const entry of held.entries)for(const digest of entry.digests){
+   if(blobs.has(digest)||gone.has(digest))continue;
+-  const info=await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).catch(()=>undefined);
+-  if(info?.isFile())blobs.set(digest,{size:info.size,access:info.mtimeMs,freeable:false});else gone.add(digest);
++  const info=await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).catch(()=>undefined);
++  if(info!==undefined)blobs.set(digest,{size:info.size,access:info.mtimeMs,freeable:false});else gone.add(digest);
+  }
+  return blobs;
+ }
+ 
+ /** 🫂️ What one live holder keeps whatever the need: `holderProtectedShare` of the cap, shared by all `holders` together, so the protected entries of every holder add up to at most that share of the cap and never pin the store above it. */
+ export const casHolderFloorBytesV1=(policy:Pick<CasPolicyV1,"holderProtectedShare"|"capBytes"|"heldCapBytes">,holders:number):number=>Math.floor(policy.holderProtectedShare*(policy.heldCapBytes??policy.capBytes)/Math.max(1,holders));
++
++/** 🌊️ Whether the volume of the store is below its hard disk watermark, where builds are refused. */
++async function belowHardWatermark(root:string):Promise<boolean>{
++ const space=await statfs(root);
++ return space.bavail*space.bsize<resolveDiskWatermarksV1({platform:process.platform,totalBytes:space.blocks*space.bsize}).hardBytes;
++}
+ 
+ /** 🫂️ The capacity stage, only for the store's own cap: when every object nobody references is gone and the cap still needs `need` bytes, the least recently used entries of the registered holders are removed, with measured compiler costs breaking the order within each age cohort, never below the protected share `holderProtectedShare` of the cap per live holder (their files first, recorded in the holder's own eviction log with the reason `capacity`, the pid and the role of the evicting process), then the objects no remaining entry references, a pin, a lease or a hard link keeps, and the minimum age protects, so no holder is ever left with an entry whose objects were taken behind its back. A dry run only counts. */
+ async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:CasHeldV1,scanned:ReadonlyMap<string,CasHolderPlanBlobV1&{access:number}>,need:number,now:()=>number):Promise<CasHolderEvictionV1>{
+  const blobs=await heldOnDisk(options.root,policy,held,scanned),rows=held.entries.map(entry=>({id:entry.file,holder:entry.holder,access:entry.digests.reduce((latest,digest)=>Math.max(latest,blobs.get(digest)?.access??0),entry.digests.some(digest=>blobs.has(digest))?0:entry.mtimeMs),digests:entry.digests,...(entry.rebuildMs===undefined?{}:{rebuildMs:entry.rebuildMs})}));
+- const floor=casHolderFloorBytesV1(policy,held.holders.length),pinned=pinnedUnitEntriesV1(held,now()),plan=planCasHolderEvictionV1(rows,blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned,policy.minAgeMs),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
++ const floor=casHolderFloorBytesV1(policy,held.holders.length),pinned=pinnedUnitEntriesV1(held,now(),await belowHardWatermark(options.root)),plan=planCasHolderEvictionV1(rows,blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned,policy.minAgeMs),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
+  if(plan.entries.length===0)return summary;
+  if(options.dryRun)return{...summary,evictedEntries:plan.entries.length,evictedBlobs:plan.digests.length,freedBytes:plan.freedBytes};
+  const owner=new Map(held.entries.map(entry=>[entry.file,entry.holder])),counts=new Map<string,{entries:number;bytes:number}>();
+@@ -300,13 +308,13 @@
+ 
+ async function compactAll(options:CasCollectOptionsV1,policy:CasPolicyV1,nowMs:number,views:ReadonlyMap<string,CasShardViewV1>,beat:(progress:number)=>Promise<void>=noBeat):Promise<void>{
+  if(options.dryRun)return;
+- if(options.shards===undefined)await compactCasTransientsV1(options.root,policy,nowMs,digest=>lstat(join(options.root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).then(()=>true,()=>false)).catch(()=>0);
++ if(options.shards===undefined)await compactCasTransientsV1(options.root,policy,nowMs,async digest=>await casStoredV1(join(options.root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)))!==undefined).catch(()=>0);
+  const objects=join(options.root,"v1","o");let shards:string[];try{shards=sorted(await readdir(objects));}catch{return;}
+  if(options.shards!==undefined){const only=new Set(options.shards);shards=shards.filter(shard=>only.has(shard));}
+  let compacted=0;
+  for(const shard of shards){
+   options.signal?.throwIfAborted();await beat(++compacted);let names:string[];try{names=await readdir(join(objects,shard));}catch{continue;}
+-  const live=new Set(names.map(name=>shard+name));
++  const live=new Set(names.map(name=>casDigestOfNameV1(shard,name)));
+   try{const view=views.get(shard);if(view)await view.refresh();await compactCasShardV1(options.root,shard,live,view?view.snapshot():await foldCasShardV1(options.root,shard),nowMs,policy);}catch(error){if(fullDisk(error))return;throw error;}
+  }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🟦️.ts
+@@ -1,3 +1,4 @@
++import {casPackedPathV1} from "../🗜️packed/🟦️.ts";
+ import {lstat,unlink} from "node:fs/promises";
+ import {openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
+ import {readCasPinsV1,readCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
+@@ -16,8 +17,9 @@
+  const held=options.held??(await readCasHeldCachedV1(store.root,store.policy,now())).digests;
+  for(const hash of hashes){
+   if(seen.has(hash)||!/^[0-9a-f]{64}$/u.test(hash))continue;seen.add(hash);options.signal?.throwIfAborted();
+-  const path=store.objectPath(hash);let info;try{info=await lstat(path);}catch{missing++;continue;}
+-  if(!info.isFile()){missing++;continue;}
++  const raw=store.objectPath(hash),forms=(await Promise.all([raw,casPackedPathV1(raw)].map(async path=>{try{const info=await lstat(path);return info.isFile()?{path,size:info.size,mtimeMs:info.mtimeMs,nlink:info.nlink}:undefined;}catch{return undefined;}}))).filter(form=>form!==undefined);
++  if(forms.length===0){missing++;continue;}
++  const info={size:forms.reduce((sum,form)=>sum+form.size,0),mtimeMs:Math.max(...forms.map(form=>form.mtimeMs)),nlink:Math.max(...forms.map(form=>form.nlink))};
+   if(!held.has(hash)&&casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(store.root,store.policy,hash))>1){shared++;continue;}
+   if(++checked%64===0)pins=await readCasPinsV1(store.root,now());
+   if(pins.has(hash)){pinned++;continue;}
+@@ -31,7 +33,9 @@
+    if(pins.has(hash)){pinned++;continue;}
+    if(await leasedNow(hash)){leased++;continue;}
+    dropCasKeepersSyncV1(store.root,store.policy,hash);
+-   try{await unlink(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){missing++;continue;}throw error;}
++   let removed=0;
++   for(const form of forms)try{await unlink(form.path);removed++;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
++   if(removed===0){missing++;continue;}
+    options.onReclaimed?.(hash,info.size);
+   }
+   entries++;bytes+=info.size;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/eviction.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/eviction.ts
+@@ -2,10 +2,12 @@
+ import {basename,dirname,isAbsolute,join} from "node:path";
+ import unitSchema from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
+ import type {CasHolderV1} from "./🟦️.ts";
++import {parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ 
+ const policy=unitSchema.definitions.Policy.const;
+ const keys=unitSchema.definitions.Eviction.properties.unitKeys;
+ const unitKey=new RegExp(keys.items.pattern,"u");
++const laneOfPins=/^(.+)\.\d+\.jsonl$/u;
+ const variant=new RegExp(unitSchema.definitions.UnitEntryVariantName.pattern,"u");
+ 
+ /** 🧾️ Collects bounded key evidence only for successful removals from the declared unit entry index. */
+@@ -37,8 +39,14 @@
+  }
+ }
+ 
+-/** 📌️ The entry files of unit-cache holders that a live session pinned (the keys in the fresh pin files of the holder's pin folder, `pins` of the unit-cache schema): the capacity eviction never takes them. A pin file older than its time to live belongs to a dead session and pins nothing. */
+-export function pinnedUnitEntriesV1(held:Readonly<{holders:readonly CasHolderV1[];entries:readonly Readonly<{holder:string;file:string}>[]}>,nowMs:number):Set<string>{
++/** 📌️ Whether a process that is still running holds the lane: one of its live markers names it. */
++const heldLane=(lane:string):boolean=>{
++ let names:string[];try{names=readdirSync(join(lane,policy.layout.live));}catch{return false;}
++ return names.some(name=>{try{const holder=parseProcessIdentityV1(JSON.parse(readFileSync(join(lane,policy.layout.live,name),"utf8")));return holder!==undefined&&processHolderAliveV1(holder);}catch{return false;}});
++};
++
++/** 📌️ The entry files of unit-cache holders that a lane pinned (the keys in the fresh pin files `<lane>.<build>.jsonl` of the holder's pin folder, `pins` of the unit-cache schema): the capacity eviction never takes them. A pin file pins nothing once it is older than its time to live or its lane folder is gone; while the volume is `pressed` (below the hard disk watermark) only the pins of a lane that a running process holds count. */
++export function pinnedUnitEntriesV1(held:Readonly<{holders:readonly CasHolderV1[];entries:readonly Readonly<{holder:string;file:string}>[]}>,nowMs:number,pressed=false):Set<string>{
+  const pinned=new Set<string>(),keysOf=new Map<string,Set<string>>();
+  for(const holder of held.holders){
+   if(holder.kind!=="unit-cache"||!isAbsolute(holder.root))continue;
+@@ -47,6 +55,8 @@
+   for(const name of names)try{
+    const file=join(directory,name),info=statSync(file);
+    if(!name.endsWith(".jsonl")||!info.isFile()||info.size>policy.pins.maximumFileBytes||nowMs-info.mtimeMs>policy.pins.ttlMilliseconds)continue;
++   const lane=laneOfPins.exec(name)?.[1],folder=lane===undefined?undefined:join(holder.root,policy.layout.lanes,lane);
++   if(folder!==undefined&&(!statSync(folder).isDirectory()||pressed&&!heldLane(folder)))continue;
+    for(const line of readFileSync(file,"utf8").split("\n"))if(unitKey.test(line))keys.add(line);
+   }catch{}
+   keysOf.set(holder.holder,keys);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
+@@ -1,3 +1,4 @@
++import {casPackedPathV1,casStoredV1} from "../🗜️packed/🟦️.ts";
+ import {appendUnitHistoryV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/history.ts";
+ import {createHash} from "node:crypto";
+ import {existsSync,linkSync,lstatSync,readdirSync,mkdirSync,renameSync,rmdirSync,unlinkSync,writeFileSync} from "node:fs";
+@@ -151,7 +152,7 @@
+ export async function casHoldersUsageV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,nowMs:number,signal?:AbortSignal):Promise<{rows:CasHolderUsageV1[];referencedBytes:number}>{
+  const sizes=new Map<string,number>(),size=async(digest:string):Promise<number>=>{
+   const known=sizes.get(digest);if(known!==undefined)return known;
+-  signal?.throwIfAborted();let bytes=0;try{const info=await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)));bytes=info.isFile()?info.size:0;}catch{}
++  signal?.throwIfAborted();let bytes=0;try{bytes=(await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))))?.size??0;}catch{}
+   sizes.set(digest,bytes);return bytes;
+  };
+  const rows:CasHolderUsageV1[]=[],union=new Set<string>(),total=async(digests:Iterable<string>):Promise<{digests:number;bytes:number}>=>{let count=0,bytes=0;for(const digest of digests){const one=await size(digest);if(one>0){count++;bytes+=one;union.add(digest);}}return{digests:count,bytes};};
+@@ -173,6 +174,7 @@
+ export const casKeeperDirectoryV1=(root:string):string=>join(root,"v1","k");
+ const keeperPath=(root:string,holder:string,hash:string,fan:number):string=>join(casKeeperDirectoryV1(root),holder,hash.slice(0,fan),hash.slice(fan));
+ const objectOf=(root:string,hash:string,fan:number):string=>join(root,"v1","o",hash.slice(0,fan),hash.slice(fan));
++const storedOf=(root:string,hash:string,fan:number):string=>{const raw=objectOf(root,hash,fan);return existsSync(raw)?raw:casPackedPathV1(raw);};
+ 
+ /** 🔗️ Keeps the objects of live entries alive against every collector, whatever its code version: a held object gets a second hard link in the keeper directory, and every generation of the collector and of the reclaimer has always protected a hard-linked object (it may be linked into a workspace). The link is the protection at the one place that unlinks objects, so a process that never heard of holders is harmless. Best effort, synchronous, idempotent; returns the links created.
+  * @see ../🧹️collector/🟦️.ts */
+@@ -180,10 +182,10 @@
+  let created=0;
+  for(const hash of digests){
+   if(!DIGEST.test(hash))continue;const target=keeperPath(root,holder,hash,policy.fanOutHexLength);
+-  try{linkSync(objectOf(root,hash,policy.fanOutHexLength),target);created++;}
++  try{linkSync(storedOf(root,hash,policy.fanOutHexLength),target);created++;}
+   catch(error){
+    const code=(error as NodeJS.ErrnoException).code;
+-   if(code==="ENOENT"){try{mkdirSync(dirname(target),{recursive:true});linkSync(objectOf(root,hash,policy.fanOutHexLength),target);created++;}catch{}}
++   if(code==="ENOENT"){try{mkdirSync(dirname(target),{recursive:true});linkSync(storedOf(root,hash,policy.fanOutHexLength),target);created++;}catch{}}
+   }
+  }
+  return created;

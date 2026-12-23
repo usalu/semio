@@ -10,7 +10,7 @@ import {compilerWrittenV1} from "../🔏️key/🔗️sources/🟦️.ts";
 import {FLEET_POLICY_V1,localTextV1,portableTextV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {casObjectPathV1,casRootV1} from "../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
-import {bearCopySyncV1,cloneOrCopyFileSyncV1,hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
+import {bearCopySyncV1,hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,restoreCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
 import {casHolderIdV1,keepCasObjectsSyncV1,registerCasHolderSyncV1} from "../../../../🏗️build/🗄️cas/🫂️holders/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
 import {claimUnitV1} from "../🧹️gc/🪢️supersession/🙋️claim/🟦️.ts";
@@ -37,7 +37,6 @@ export function storePathsV1(root:string){return Object.freeze({root,objects:joi
 
 function ensure(path:string):string{mkdirSync(path,{recursive:true});return path;}
 /** 🗄️ Compiled objects live in the host-wide content-addressed store, shared and deduplicated by every workspace and bounded by its cap; an entry whose object the host collected is a miss. */
-const objectPath=(sha:string)=>casObjectPathV1(casRootV1(),sha);
 
 /** 🕳️ Whether a recorded entry lost an object it replays: an output or, for a build script run, one of its two streams. */
 const lostObjectV1=(root:string,entry:Readonly<{outputs:readonly{sha256:string}[];stdout?:string|null;stderr?:string|null}>):boolean=>[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].some(sha=>typeof sha==="string"&&!hasCasObjectSyncV1(casRootV1(),sha));
@@ -193,6 +192,9 @@ const putObjectCas=(_root:string,bytes:Uint8Array|string):string=>putCasObjectSy
 const putObject=putObjectCas;
 
 const readObject=(_root:string,sha:string):Buffer|undefined=>readCasObjectSyncV1(casRootV1(),sha);
+const absent=(sha:string):Error=>Object.assign(Error("ENOENT: object "+sha),{code:"ENOENT"});
+const heldTextV1=(root:string,sha:string):string=>{const bytes=readObject(root,sha);if(bytes===undefined)throw absent(sha);return bytes.toString("utf8");};
+const placeHeldV1=(sha:string,destination:string):void=>{if(!restoreCasObjectSyncV1(casRootV1(),sha,destination))throw absent(sha);};
 
 const spillDirectory=(root:string)=>join(root,layout.temporary,"spill");
 /** 💧️ Keeps one object of a unit that could not enter the host store (the write guard of a nearly full disk refused it) in a spill folder of the unit cache until the fleet upload has read it; returns its sha256. */
@@ -215,9 +217,10 @@ export function readSpillObjectV1(root:string,sha:string):Buffer|undefined{
 }
 /** 🌊️ An object of the host store or the spill folder (in that order) as a file-backed `Blob` (`node:fs` `openAsBlob`): a request streams it from disk, so an upload never holds the object in memory; `undefined` when it is in neither place. The digest is not checked here: the cache server hashes what it receives and refuses bytes that do not match the address. */
 export async function openObjectBlobV1(root:string,sha:string,cas:string=casRootV1()):Promise<Blob|undefined>{
- for(const [path,touch] of [[casObjectPathV1(cas,sha),()=>touchCasObjectSyncV1(cas,sha)],[join(spillDirectory(root),sha),()=>touchSpillObjectV1(join(spillDirectory(root),sha))]] as const){
-  try{if(!statSync(path).isFile())continue;const blob=await openAsBlob(path);touch();return blob;}catch{}
- }
+ const open=async(path:string,touch:()=>void):Promise<Blob|undefined>=>{try{if(!statSync(path).isFile())return undefined;const blob=await openAsBlob(path);touch();return blob;}catch{return undefined;}};
+ const raw=await open(casObjectPathV1(cas,sha),()=>touchCasObjectSyncV1(cas,sha));if(raw!==undefined)return raw;
+ const packed=readCasObjectSyncV1(cas,sha);if(packed!==undefined)return new Blob([new Uint8Array(packed)]);
+ return open(join(spillDirectory(root),sha),()=>touchSpillObjectV1(join(spillDirectory(root),sha)));
  return undefined;
 }
 /** 🧽️ Bounds the spill folder of a cache root to what its volume can spare, least recently used entries first, keeping whatever a build or upload used lately ({@link pruneSpillV1}); `incomingBytes` is what the caller is about to write. */
@@ -280,10 +283,10 @@ export function restoreUnitV1(root:string,entry:UnitEntryV1,context:Readonly<{ou
   for(const row of entry.outputs){
    const name=extraRestoreV1(row.name,extra);
    if(outputNameSchema.validate(name).length)throw refuseCachingV1("invalid","cargo.invalid-restored-unit-output-name");
-   const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp",source=objectPath(row.sha256);
+   const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp";
    staged.push({row,destination,temporary});
-   if(row.template)writeFileSync(temporary,render(readFileSync(source,"utf8")));
-   else{cloneOrCopyFileSyncV1(source,temporary);chmodSync(temporary,row.executable?0o755:0o644);}
+   if(row.template)writeFileSync(temporary,render(heldTextV1(root,row.sha256)));
+   else{placeHeldV1(row.sha256,temporary);chmodSync(temporary,row.executable?0o755:0o644);}
   }
  }catch(error){for(const item of staged)rmSync(item.temporary,{force:true});throw error;}
  for(const {row,destination,temporary} of staged){
@@ -519,8 +522,8 @@ export function foreignLanePathV1(neutralText:string,laneRoot:string):boolean{
 export function restoreBuildRunV1(root:string,entry:BuildEntryV1,context:Readonly<{outDir:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[]|undefined;environment?:Readonly<Record<string,string|undefined>>}>):{stdout:string;stderr:string}{
  ensure(context.outDir);const dependencies=buildDependencyPathsV1(context.environment??{});
  for(const row of entry.outputs){
-  const destination=join(context.outDir,row.path),source=objectPath(row.sha256);ensure(dirname(destination));
-  if(row.template){const text=buildRunRestoreV1(readFileSync(source,"utf8"),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{cloneOrCopyFileSyncV1(source,temporary);chmodSync(temporary,0o644);});
+  const destination=join(context.outDir,row.path);ensure(dirname(destination));
+  if(row.template){const text=buildRunRestoreV1(heldTextV1(root,row.sha256),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{placeHeldV1(row.sha256,temporary);chmodSync(temporary,0o644);});
   if(row.executable)chmodSync(destination,0o755);
   touchCasObjectSyncV1(casRootV1(),row.sha256);
  }

@@ -55,6 +55,10 @@ use readback::PreparedReadbackLayout;
 #[path = "../🧪️tests/🔬️targets-wgpu-gpu-prepared-present/🦀️.rs"]
 mod prepared_present_tests;
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "../🧪️tests/🎨️paint-space/🦀️.rs"]
+mod paint_space_tests;
+
 // #endregion gpu
 
 #[cfg(all(feature="canvas-raster",not(all(target_arch="wasm32",target_env="p2"))))]

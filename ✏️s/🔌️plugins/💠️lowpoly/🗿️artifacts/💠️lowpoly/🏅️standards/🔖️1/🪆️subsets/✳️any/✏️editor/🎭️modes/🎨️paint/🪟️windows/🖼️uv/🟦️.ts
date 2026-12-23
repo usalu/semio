@@ -1,16 +1,19 @@
 /** 🖼️ Lowpoly editor — UV window: typed twin of `🦀️.rs`'s `render()` boundary. The 2D
- * UV-canvas paint surface — only the paint operations it shares with the Model window are scoped
- * here (no mesh-editing/transform ops). */
+ * UV editor and paint surface over the texture channel. */
 
 /** 🎨️ One paint layer's live pixel-cache entry, keyed by object id — the TS mirror of the Rust
  * `texture_cache: &HashMap<String, String>` render parameter (base64 PNG per active object). */
 export type LowpolyUvTextureCache = Record<string, string>;
 
-/** 🖼️ One 2D canvas overlay layer this window's scene builds (`uv_canvas_layers_json`) — the paint
- * texture image, or the UV wireframe polyline with its seam flags. */
+/** 🖼️ One 2D canvas layer of this window's scene: the meta record naming the armed utility, the paint texture image, or a path of
+ * filled or stroked outlines (checker, stretch, net, seams, selection, open box or lasso). */
+export type LowpolyUvPathSegment = { kind: "move" | "line"; to: [number, number] } | { kind: "close" };
+
 export type LowpolyUvCanvasLayer =
-  | { id: "uv-paint-texture"; kind: "image"; name: "Paint"; x: number; y: number; width: number; height: number; dataUrl: string }
-  | { id: "uv-wireframe"; kind: "polyline"; name: "UV Wireframe"; points: [number, number][]; seams: number[] };
+  | { id: "uv-meta"; role: "meta"; utility: string }
+  | { id: "uv-paint-texture"; kind: "image"; x: number; y: number; width: number; height: number; dataUrl: string }
+  | { id: string; segments: LowpolyUvPathSegment[]; fill: { color: [number, number, number, number] } }
+  | { id: string; segments: LowpolyUvPathSegment[]; stroke: { color: [number, number, number, number]; width: number; screenSpace: true; dash?: number[] } };
 
 /** 🖼️ The UV window's typed view-model — the TS mirror of the Rust `render()` boundary's inputs
  * (`LowpolyView` = snapshot + config, the loaded compute-session document, the per-object texture

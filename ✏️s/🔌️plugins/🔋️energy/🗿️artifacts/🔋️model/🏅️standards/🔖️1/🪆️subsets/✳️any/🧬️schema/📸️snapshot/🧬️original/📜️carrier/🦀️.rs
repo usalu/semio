@@ -2,7 +2,7 @@
 use super::EnergyModelSnapshot;
 use crate::store::{PackDecodeOptions,PackEncodeOptions,PackError,pack_rt,semio_format::{Component,SemioEnvelope,split_text_preamble,unwrap_binary,wrap_binary,wrap_text}};
 use semio_framework_diagnostic::{Limits,TextError,TextSpan};
-use semio_framework_dsl_record::{FieldSpec,FieldValue,JoinMode,ParseOptions,RecordLayout,RecordSpec,RecordValue,Shape,SourceMode};
+use semio_framework_dsl_record::{producer::RecordSpecProducer,FieldSpec,FieldValue,JoinMode,ParseOptions,RecordLayout,RecordSpec,RecordValue,Shape,SourceMode};
 use semio_framework_value::{DslValue,FromValue,ToValue,ValueError,ValueRefusalKind};
 use semio_s_artifact_energy_model_snapshot_bridge::{receive_stepped,retire_stepped};
 use pack::snapshot::{ArtifactDsl,ArtifactPack};
@@ -92,6 +92,25 @@ impl ArtifactPack for EnergyModelSnapshot{
  }
  fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
  fn record_spec()->Option<RecordSpec>{Some(EnergyModelDocument::__dsl_spec())}
+}
+
+impl EnergyModelDocument{
+ fn producer()->RecordSpecProducer{RecordSpecProducer{ordinary:Self::__dsl_spec,decoding:|control|Self::controlled_spec(control),encoding:|control|Self::controlled_spec(control)}}
+ fn controlled_spec<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<RecordSpec,ValueError>{
+  let mut fields=control.allocate_vec(1)?;
+  fields.push(semio_framework_dsl_record::producer::field(Self::FIELD,"document",Shape::Value,control)?);
+  semio_framework_dsl_record::producer::record(Some("energy-model"),RecordLayout::Inline,fields,control)
+ }
+}
+
+/// 🫴️ Admits this owner under the caller's native decode and encode controls, as the io mechanism's serializer rows require.
+impl pack::snapshot::ArtifactNativeSnapshot for EnergyModelSnapshot{
+ fn decode_native_snapshot(payload:pack::snapshot::NativeSnapshotInput<'_>,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,ValueError>{
+  crate::store::decode_native_snapshot_record(payload,Self::envelope_id(),EnergyModelDocument::producer(),|record,_|EnergyModelDocument::receive(record),control)
+ }
+ fn encode_native_snapshot(&self,encoding:pack::snapshot::NativeSnapshotEncoding,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<crate::store::io_schema::IoPayload,ValueError>{
+  crate::store::encode_native_snapshot_record(encoding,Self::envelope_id(),EnergyModelDocument::producer(),|native|Ok(EnergyModelDocument::record(self.to_value_controlled(native)?)),control)
+ }
 }
 
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;

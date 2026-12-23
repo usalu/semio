@@ -147,7 +147,7 @@ fn topology_gestures_journal_the_rows_that_give_the_kernels_surface() {
         ("mirror half space box", half_space_box, |o| o.mirror(MirrorAxis::X, 0.0), |m| m.mirror(MirrorAxis::X, 0.0)),
         ("bevel box edge", boxed, |o| o.bevel_edges(&[EdgeId(0)], 0.1, 1), |m| m.bevel_edges(&[EdgeId(0)], 0.1, 1)),
         ("bevel box edge in steps", boxed, |o| o.bevel_edges(&[EdgeId(0)], 0.1, 3), |m| m.bevel_edges(&[EdgeId(0)], 0.1, 3)),
-        ("decimate sphere", || HalfedgeMesh::ico_sphere_prim(1.0, 1).expect("sphere"), |o| o.decimate(0.5), |m| m.decimate(0.5)),
+        ("decimate sphere", || HalfedgeMesh::ico_sphere_prim(1.0, 1).expect("sphere"), |o| o.decimate(0.5).map(drop), |m| m.decimate(0.5).map(drop)),
         ("dissolve box edge", boxed, |o| o.dissolve_edges(&[EdgeId(0)]), |m| m.dissolve_edges(&[EdgeId(0)])),
         ("dissolve shared edge", two_quads, |o| o.dissolve_edges(&[EdgeId(1)]), |m| m.dissolve_edges(&[EdgeId(1)])),
     ];

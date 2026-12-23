@@ -2,7 +2,7 @@ use semio_renderer_wgpu_contracts::framework_widget_context;
 use semio_renderer_wgpu_scene_feeds::{accepted_block_list_accessibility_controls, acknowledge_block_list_accessibility_candidates, seal_block_list_accessibility_candidates};
 use crate::{cancel_scene_list_transfer, passive_scene_pointer_button, passive_scene_pointer_move};
 use semio_renderer_wgpu_scene_state::{BlockListChromeLabels, SceneModifiers, draw_ink_rect_outline, remember_scene_theme};
-use semio_renderer_wgpu_scene_tables::{BlockListPlan, BlockListRole, block_list_accessibility_action_is_current, block_list_accessibility_activate, block_list_accessibility_controls, block_list_hit, block_list_plan, block_list_transfer_start, render_block_list, sortable_vertical_offsets};
+use semio_renderer_wgpu_scene_tables::{BlockListPlan, BlockListRole, block_list_accessibility_action_is_current, block_list_accessibility_activate, block_list_accessibility_controls, block_list_hit, block_list_plan, block_list_row_detail, block_list_row_label, block_list_transfer_start, render_block_list, sortable_vertical_offsets};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use semio_ui_declaration::layout::ActionDescriptor;
@@ -38,7 +38,7 @@ fn block_list_scene(surface_id: &str, controller_id: &str, steps: Value, palette
         graph_timeline: None,
         diff_view: None,
         event_feed: None,
-        block_list: Some(BlockListScene { steps: serde_json::from_value(steps).expect("typed steps"), palette: serde_json::from_value(palette).expect("typed palette"), selected_id: None, dragging_id: None, domain_id: None }),
+        block_list: Some(BlockListScene { steps: serde_json::from_value(steps).expect("typed steps"), palette: serde_json::from_value(palette).expect("typed palette"), selected_id: None, dragging_id: None, domain_id: None, selected_ids: None, commands: None, row_extent: None, selected_count: None }),
         menu: None,
     }
 }
@@ -116,6 +116,14 @@ pub fn pointer(node: &UiComponentSceneNode, input: &mut InputState<ActionDescrip
 
 pub fn center(rect: Rect) -> (f32, f32) {
     (rect.x + rect.w * 0.5, rect.y + rect.h * 0.5)
+}
+
+#[test]
+fn required_mark_and_badges_extend_the_painted_row_text() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🧩️block-list/🔣️.json")).expect("shared block-list fixture");
+    let block: semio_ui_declaration::ui::BlockListBlock = serde_json::from_value(fixture["scene"]["steps"][0]["blocks"][0].clone()).expect("typed rich block");
+    assert_eq!(block_list_row_label(&block), "Load *");
+    assert_eq!(block_list_row_detail(&block), "load · Shown if Role is Engineer");
 }
 
 #[test]

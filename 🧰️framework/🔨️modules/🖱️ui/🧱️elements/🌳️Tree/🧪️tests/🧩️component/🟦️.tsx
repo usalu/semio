@@ -21,6 +21,7 @@ import rowExtentFixture from "../../../../🧪️tests/🧫️fixtures/🌳️tr
 import disclosureCases from "../🧫️fixtures/♿️disclosure/🔣️.json";
 import actionCases from "../🧫️fixtures/♿️actions/🔣️.json";
 import focusCases from "../🧫️fixtures/♿️focus-retention/🔣️.json";
+import rowKeyCases from "../🧫️fixtures/🔑️row-keys/🔣️.json";
 import disabledActionCases from "../../../../🧪️tests/🧫️fixtures/♿️disabled-row-action/🔣️.json";
 // #endregion 🔌️Adapters
 
@@ -37,6 +38,30 @@ describe("Tree accessible names", () => {
     expect(view.getByRole("treeitem", { name: "Authored group" }).textContent).toContain("Visible group");
     expect(view.getByRole("treeitem", { name: "Authored leaf" }).textContent).toContain("Visible leaf");
     expect(view.getByRole("treeitem", { name: "Visible fallback" }).getAttribute("aria-label")).toBeNull();
+  });
+});
+
+describe("Tree row keys", () => {
+  it("stamps each row's authored key on its treeitem in the leaf, group and property layouts", () => {
+    const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: rowKeyCases.items }]} />);
+    const rows = view.getAllByRole("treeitem").map((row) => [row.getAttribute("data-ui-node-key"), row.getAttribute("data-tree-row-kind")]);
+    expect(rows).toEqual(rowKeyCases.rows);
+  });
+
+  it("names an activatable leaf's label button inside the keyed row", () => {
+    const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: [{ id: "r", windowKey: "n:size", label: "Size", onClick: vi.fn() }] }]} />);
+    expect(view.getByRole("button", { name: "Size" }).closest('[role="treeitem"]')!.getAttribute("data-ui-node-key")).toBe("n:size");
+  });
+
+  it("stamps the key on sortable rows", () => {
+    const view = render(
+      <TreeContext.Provider value={{ level: 1, isLastAtLevel: [false], isTree: true, showLines: true, indentMultiplier: 1 }}>
+        <TreeItem id="group" nodeKey="n:group" label="Group" sortable sortableId="group" defaultOpen>
+          <TreeItem id="leaf" nodeKey="n:leaf" label="Leaf" sortable sortableId="leaf" />
+        </TreeItem>
+      </TreeContext.Provider>,
+    );
+    expect(view.getAllByRole("treeitem").map((row) => row.getAttribute("data-ui-node-key"))).toEqual(["n:group", "n:leaf"]);
   });
 });
 

@@ -3,12 +3,14 @@
 use crate::interchange::{loss, InterchangeDiagnostic};
 use semio_framework_io_ports::{VectorNode, VectorPoint2, VectorRgba, VectorScene, VectorSegment, VectorStyle};
 use semio_s_artifact_layout_card_host::contract::drawing::{placement, CardDrawing};
-use semio_s_artifact_layout_card_host::contract::{CardColor, CardRule, CardSegment};
+use semio_s_artifact_layout_card_host::contract::{CardColor, CardIssue, CardRule, CardSegment};
+use semio_s_artifact_layout_card_host::CardFinished;
 use semio_s_artifact_layout_card_host::paint::{self, CardShape};
-use semio_s_artifact_layout_layout_engine::scene::cards::{advance_exact, DisplayCard};
+use semio_s_artifact_layout_layout_engine::scene::cards::{advance_exact, host, DisplayCard};
 use semio_s_artifact_layout_layout_model::snapshot::page_projection::layout_snapshot_to_scene;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
-use semio_s_artifact_layout_layout_model::Frame;
+use semio_s_artifact_layout_layout_model::{Frame, LayoutBounds, Page};
+use std::rc::Rc;
 
 /// 🗃️ Cards already drawn, by [`drawing_key`].
 pub type CardDrawings = std::collections::BTreeMap<String, CardDrawing>;
@@ -23,35 +25,89 @@ fn drawing(card: &DisplayCard, drawings: &CardDrawings) -> Result<CardDrawing, S
     if let Some(drawing) = drawings.get(&drawing_key(card)) {
         return Ok(drawing.clone());
     }
-    (0..TURNS).find_map(|_| advance_exact(card)).map(|finished| finished.drawing.clone()).ok_or_else(|| "layout.export.card-unfinished".into())
+    finish(card).map(|finished| finished.drawing.clone()).ok_or_else(|| "layout.export.card-unfinished".into())
+}
+
+fn finish(card: &DisplayCard) -> Option<Rc<CardFinished>> {
+    (0..TURNS).find_map(|_| advance_exact(card))
 }
 
 /// 🚧️ Job turns a cold export grants one card.
 const TURNS: usize = 65_536;
 
+/// 🗂️ The parent frames under a page and its own, in projection order.
+fn frames<'a>(doc: &'a LayoutSnapshot, page: &'a Page) -> (&'a [Frame], &'a [Frame]) {
+    let parent = page.parent_page_id.as_ref().and_then(|id| doc.parent_pages.iter().find(|parent| &parent.id == id));
+    (parent.map_or(&[], |parent| parent.frames.as_slice()), &page.frames)
+}
+
+fn record(doc: &LayoutSnapshot, frame: &Frame, bounds: Option<&LayoutBounds>) -> Option<DisplayCard> {
+    let Frame::Card { id, bounds: own, card_kind, content, link_id, .. } = frame else { return None };
+    #[cfg(test)]
+    work::card();
+    Some(DisplayCard::new(doc, id, bounds.unwrap_or(own), card_kind, content, link_id.as_deref()))
+}
+
+fn placed(doc: &LayoutSnapshot, page: &Page, frame: &Frame) -> Option<DisplayCard> {
+    record(doc, frame, page.overrides.iter().find(|value| value.object_id == frame.id()).and_then(|value| value.bounds.as_ref()))
+}
+
 /// 🔎️ Every card frame of the document with the name the page projection gives its placeholder.
 pub fn cards(doc: &LayoutSnapshot) -> impl Iterator<Item = (String, DisplayCard)> + '_ {
     doc.pages.iter().flat_map(move |page| {
-        let parent = page.parent_page_id.as_ref().and_then(|id| doc.parent_pages.iter().find(|parent| &parent.id == id));
-        parent.into_iter().flat_map(|parent| &parent.frames).chain(&page.frames).filter_map(move |frame| {
-            let Frame::Card { id, bounds, card_kind, content, link_id, .. } = frame else { return None };
-            let bounds = page.overrides.iter().find(|value| &value.object_id == id).and_then(|value| value.bounds.as_ref()).unwrap_or(bounds);
-            Some((format!("frame-{}-{id}", page.id), DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref())))
-        })
+        let (parent, own) = frames(doc, page);
+        parent.iter().chain(own).filter_map(move |frame| placed(doc, page, frame).map(|card| (format!("frame-{}-{}", page.id, frame.id()), card)))
     })
 }
 
-/// 👣️ Spends one job turn on the first card not yet drawn; `true` once every card is.
-pub fn prepare_one(doc: &LayoutSnapshot, next: &mut usize, drawings: &CardDrawings) -> bool {
-    match cards(doc).nth(*next) {
-        Some((_, card)) => {
-            if drawings.contains_key(&drawing_key(&card)) || advance_exact(&card).is_some() {
-                *next += 1;
+/// 👉️ The first card at or after the frame slot `cursor`, which moves past it.
+pub fn next_card(doc: &LayoutSnapshot, cursor: &mut usize) -> Option<DisplayCard> {
+    let mut first = 0;
+    for page in &doc.pages {
+        let (parent, own) = frames(doc, page);
+        let end = first + parent.len() + own.len();
+        while *cursor < end {
+            let index = *cursor - first;
+            *cursor += 1;
+            if let Some(card) = parent.get(index).or_else(|| own.get(index - parent.len())).and_then(|frame| placed(doc, page, frame)) {
+                return Some(card);
             }
-            false
         }
-        None => true,
+        first = end;
     }
+    None
+}
+
+/// 👣️ Spends one job turn on the card at or after the frame slot `next`; `true` once every card is drawn.
+pub fn prepare_one(doc: &LayoutSnapshot, next: &mut usize, drawings: &CardDrawings) -> bool {
+    let mut after = *next;
+    let Some(card) = next_card(doc, &mut after) else { return true };
+    let done = drawings.contains_key(&drawing_key(&card)) || advance_exact(&card).is_some();
+    *next = if done { after } else { after - 1 };
+    false
+}
+
+/// 🧵️ Spends one job turn on the card of `frame` and keeps its finished drawing; `true` once nothing is left to draw.
+pub fn draw_turn(doc: &LayoutSnapshot, frame: &Frame, drawings: &mut CardDrawings) -> bool {
+    let Some(card) = record(doc, frame, None) else { return true };
+    let key = drawing_key(&card);
+    if drawings.contains_key(&key) {
+        return true;
+    }
+    let Some(finished) = advance_exact(&card) else { return false };
+    drawings.insert(key, finished.drawing.clone());
+    true
+}
+
+/// 🏁️ Draws the card of `frame`, asking `check` before every turn whether to go on.
+pub fn draw_checked(doc: &LayoutSnapshot, frame: &Frame, drawings: &mut CardDrawings, mut check: impl FnMut() -> Result<(), String>) -> Result<(), String> {
+    for _ in 0..TURNS {
+        check()?;
+        if draw_turn(doc, frame, drawings) {
+            return Ok(());
+        }
+    }
+    Err("layout.export.card-unfinished".into())
 }
 
 fn segment(segment: &CardSegment) -> VectorSegment {
@@ -156,8 +212,7 @@ const PICTURE_PIXELS: usize = 1 << 20;
 
 /// 🖼️ The PNG of one card frame's drawing with its pixel size and pixels per point; other frames have none.
 pub fn card_picture(doc: &LayoutSnapshot, frame: &Frame, drawings: &CardDrawings) -> Result<Option<(Vec<u8>, u32, u32, f64)>, String> {
-    let Frame::Card { id, bounds, card_kind, content, link_id, .. } = frame else { return Ok(None) };
-    let card = DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref());
+    let Some(card) = record(doc, frame, None) else { return Ok(None) };
     let (width, height, scale, pixels) = paint::picture(&drawing(&card, drawings)?, PICTURE_PIXELS);
     let png = semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage { width, height, pixels }).map_err(|error| error.to_string())?;
     Ok(Some((png, width, height, scale)))
@@ -174,8 +229,10 @@ pub struct CardContour {
 
 /// 🧵️ The contours of one card frame, origin at its top left corner and unrotated; other frames have none.
 pub fn card_contours(doc: &LayoutSnapshot, frame: &Frame, drawings: &CardDrawings) -> Result<Vec<CardContour>, String> {
-    let Frame::Card { id, bounds, card_kind, content, link_id, .. } = frame else { return Ok(Vec::new()) };
-    let card = DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref());
+    let Some(card) = record(doc, frame, None) else { return Ok(Vec::new()) };
+    let bounds = frame.bounds();
+    #[cfg(test)]
+    work::contour();
     let drawing = drawing(&card, drawings)?;
     let map = placement(drawing.size, 0.0, 0.0, bounds.width, bounds.height, 0.0);
     Ok(paint::paints(&drawing, &map).iter().flat_map(|paint| {
@@ -188,14 +245,76 @@ pub fn card_contours(doc: &LayoutSnapshot, frame: &Frame, drawings: &CardDrawing
     }).collect())
 }
 
-/// 🚦️ What `format` cannot carry of the document's cards, one entry for every card frame it concerns.
+/// 🚫️ Why a card exports as a grey cross: what the export drew from the stored original, else what the preview asset draws.
+fn refusal(doc: &LayoutSnapshot, card: &DisplayCard) -> Option<CardIssue> {
+    let original = card.link_index.and_then(|index| doc.links.get(index)).and_then(|link| {
+        let mut original = card.clone();
+        original.use_original(&link.hash);
+        let [_, _, width, height, _] = original.bounds;
+        host::shared(|cache| cache.peek(&original.kind, &original.content, original.asset_hash, [width, height]))
+    });
+    let finished = original.or_else(|| finish(card))?;
+    finished.issues.first().filter(|_| finished.refused).cloned()
+}
+
+/// 💬️ The issue of the refused card frame `id`.
+pub fn card_issue(doc: &LayoutSnapshot, id: &str) -> Option<CardIssue> {
+    cards(doc).find(|(_, card)| card.object_id == id).and_then(|(_, card)| refusal(doc, &card))
+}
+
+/// 🚦️ What `format` cannot carry of the document's cards: one entry for every card frame it concerns, and one carrying
+/// the issue code, as `layout.export.card-refused.<issue>`, for every card that could not be drawn.
 pub fn card_diagnostics(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagnostic> {
     let code = match format {
-        "dxf" | "dwg" => "layout.export.card-geometry-only",
-        "pdf" | "step" | "stp" => "layout.export.card-outlines",
-        "idml" => "layout.export.card-picture",
+        "dxf" | "dwg" => Some("layout.export.card-geometry-only"),
+        "pdf" | "step" | "stp" => Some("layout.export.card-outlines"),
+        "idml" => Some("layout.export.card-picture"),
+        "svg" | "png" => None,
         _ => return Vec::new(),
     };
     let mut named = std::collections::BTreeSet::new();
-    cards(doc).filter(|(_, card)| named.insert(card.object_id.clone())).map(|(_, card)| loss(code, Some(&card.object_id))).collect()
+    cards(doc)
+        .filter(|(_, card)| named.insert(card.object_id.clone()))
+        .flat_map(|(_, card)| {
+            let format_loss = code.map(|code| loss(code, Some(&card.object_id)));
+            let refused = refusal(doc, &card).map(|issue| loss(&format!("layout.export.card-refused.{}", issue.code), Some(&card.object_id)));
+            format_loss.into_iter().chain(refused)
+        })
+        .collect()
 }
+
+/// 🧮️ Work counters the complexity laws read.
+#[cfg(test)]
+mod work {
+    use std::cell::Cell;
+
+    thread_local! {
+        static CARDS: Cell<usize> = const { Cell::new(0) };
+        static CONTOURS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub fn reset() {
+        CARDS.set(0);
+        CONTOURS.set(0);
+    }
+
+    pub fn card() {
+        CARDS.set(CARDS.get() + 1);
+    }
+
+    pub fn contour() {
+        CONTOURS.set(CONTOURS.get() + 1);
+    }
+
+    pub fn cards() -> usize {
+        CARDS.get()
+    }
+
+    pub fn contours() -> usize {
+        CONTOURS.get()
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

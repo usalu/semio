@@ -85,6 +85,111 @@ pub struct ParamDomain {
     pub max: f64,
 }
 
+/// 🔧️ What an evaluation changed so that a finite request still has a result.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum EvaluationAdjustment {
+    ParameterClamped { used: f64 },
+    SurfaceParametersClamped { u: f64, v: f64 },
+    OneSidedTangent { parameter: f64 },
+}
+
+impl EvaluationAdjustment {
+    /// 🔖️ Stable language-neutral identifier.
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::ParameterClamped { .. } => "evaluation.parameter-clamped",
+            Self::SurfaceParametersClamped { .. } => "evaluation.surface-parameters-clamped",
+            Self::OneSidedTangent { .. } => "evaluation.one-sided-tangent",
+        }
+    }
+
+    /// 🇬️🇧️ English notice text.
+    pub const fn message(self) -> &'static str {
+        match self {
+            Self::ParameterClamped { .. } => "The parameter lies outside the curve: the nearest domain end was used",
+            Self::SurfaceParametersClamped { .. } => "The parameters lie outside the surface: the nearest domain boundary was used",
+            Self::OneSidedTangent { .. } => "The derivative vanishes here: the one-sided tangent was returned",
+        }
+    }
+
+    /// 🇩️🇪️ German notice text.
+    pub const fn message_de(self) -> &'static str {
+        match self {
+            Self::ParameterClamped { .. } => "Der Parameter liegt außerhalb der Kurve: Das nächste Ende des Definitionsbereichs wurde verwendet",
+            Self::SurfaceParametersClamped { .. } => "Die Parameter liegen außerhalb der Fläche: Der nächste Rand des Definitionsbereichs wurde verwendet",
+            Self::OneSidedTangent { .. } => "Die Ableitung verschwindet hier: Die einseitige Tangente wurde geliefert",
+        }
+    }
+
+    /// 🎚️ The parameters actually used, by name.
+    pub const fn parameters(self) -> [Option<(&'static str, f64)>; 2] {
+        match self {
+            Self::ParameterClamped { used } => [Some(("parameter", used)), None],
+            Self::SurfaceParametersClamped { u, v } => [Some(("u", u)), Some(("v", v))],
+            Self::OneSidedTangent { parameter } => [Some(("parameter", parameter)), None],
+        }
+    }
+}
+
+/// ➰️ A stretch of two curves: the parameter interval on each (the second oriented along the first), the first curve's
+/// points at its ends, and the largest gap between the curves over it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CurveStretch {
+    pub a: (f64, f64),
+    pub b: (f64, f64),
+    pub start: Vec3,
+    pub end: Vec3,
+    pub tolerance: f64,
+}
+
+/// ➰️ What two curves share: isolated points, overlapping stretches, and stretches a bounded search left unresolved.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CurveCurveReport {
+    pub points: Vec<Vec3>,
+    pub overlaps: Vec<CurveStretch>,
+    pub unresolved: Vec<CurveStretch>,
+}
+
+impl CurveCurveReport {
+    /// 🔔️ What the caller has to be told beside the points.
+    pub fn notices(&self) -> impl Iterator<Item = CurveContactNotice> {
+        [(!self.overlaps.is_empty()).then_some(CurveContactNotice::Overlapping), (!self.unresolved.is_empty()).then_some(CurveContactNotice::Incomplete)].into_iter().flatten()
+    }
+}
+
+/// 🔔️ How a curve/curve result differs from a plain list of points.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CurveContactNotice {
+    Overlapping,
+    Incomplete,
+}
+
+impl CurveContactNotice {
+    /// 🔖️ Stable language-neutral identifier.
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Overlapping => "intersection.curves-overlap",
+            Self::Incomplete => "intersection.search-incomplete",
+        }
+    }
+
+    /// 🇬️🇧️ English notice text.
+    pub const fn message(self) -> &'static str {
+        match self {
+            Self::Overlapping => "The curves coincide along a stretch: it is reported as an interval",
+            Self::Incomplete => "The search reached its limit: the result is incomplete over the unresolved intervals",
+        }
+    }
+
+    /// 🇩️🇪️ German notice text.
+    pub const fn message_de(self) -> &'static str {
+        match self {
+            Self::Overlapping => "Die Kurven fallen auf einem Abschnitt zusammen: Er wird als Intervall gemeldet",
+            Self::Incomplete => "Die Suche hat ihre Grenze erreicht: Das Ergebnis ist in den ungeklärten Intervallen unvollständig",
+        }
+    }
+}
+
 /// 🧩️ Triangle index range for one B-Rep face.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[value(crate = "::semio_framework_value")]
@@ -343,6 +448,7 @@ pub const BREP_KERNEL_OPERATIONS: &[&str] = &[
     "area",
     "length",
     "center_of_mass",
+    "mass_properties",
     "bounding_box",
     "distance",
     "closest_point",
@@ -482,6 +588,7 @@ const OPERATION_QUALITY: &[(&str, OpQuality)] = &[
     ("area", OpQuality::ExactNumericalWithinTolerance),
     ("length", OpQuality::ExactNumericalWithinTolerance),
     ("center_of_mass", OpQuality::ExactNumericalWithinTolerance),
+    ("mass_properties", OpQuality::ExactNumericalWithinTolerance),
     ("bounding_box", OpQuality::ExactNumericalWithinTolerance),
     ("distance", OpQuality::ExactNumericalWithinTolerance),
     ("closest_point", OpQuality::ExactNumericalWithinTolerance),
@@ -520,3 +627,11 @@ pub fn operation_quality(operation: &str) -> OpQuality {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+impl EvaluationAdjustment {
+    /// 📣️ This adjustment as a result notice.
+    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
+        let params: Vec<(&str, String)> = self.parameters().into_iter().flatten().map(|(name, value)| (name, value.to_string())).collect();
+        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, self.message(), self.message_de())
+    }
+}

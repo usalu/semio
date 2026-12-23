@@ -16,7 +16,7 @@ fn shape(value:&SlideShape,w:&mut Writer<'_,'_,'_>,e:SnapshotEncoding)->Result<(
  SlideShape::TextBox{blocks:values,..}=>blocks(values,w,e)?,
  SlideShape::Picture{image,..}=>{w.delimiter(b"[",e)?;w.string(&image.asset_id,e)?;comma(w,e)?;w.string(&image.mime,e)?;comma(w,e)?;w.octets(&image.bytes,e)?;w.delimiter(b"]",e)?},
  SlideShape::Table{rows,..}=>w.list(rows,e,|w,row|w.list(&row.cells,e,|w,cell|blocks(&cell.blocks,w,e)))?,
- SlideShape::Placeholder{kind,..}=>placeholder(kind,w,e)?
+ SlideShape::Placeholder{kind,blocks:values,..}=>{w.delimiter(b"[",e)?;placeholder(kind,w,e)?;comma(w,e)?;blocks(values,w,e)?;w.delimiter(b"]",e)?}
  }w.delimiter(b"]",e)}
 fn shapes(values:&[SlideShape],w:&mut Writer<'_,'_,'_>,e:SnapshotEncoding)->Result<(),ValueError>{w.list(values,e,|w,value|shape(value,w,e))}
 pub fn fields(value:&SemioPresentationSnapshot,w:&mut Writer<'_,'_,'_>,e:SnapshotEncoding)->Result<(),ValueError>{if e==SnapshotEncoding::Binary{return semio_s_artifact_stdio_semio_base::io::sqlite::snapshot::native_encoding::record_binary(value,w)}w.entities(1)?;if e==SnapshotEncoding::Binary{w.byte(1)?}else{w.bytes(b"schema=")?}w.string(&value.schema,e)?;w.delimiter(b"\nmasters=",e)?;

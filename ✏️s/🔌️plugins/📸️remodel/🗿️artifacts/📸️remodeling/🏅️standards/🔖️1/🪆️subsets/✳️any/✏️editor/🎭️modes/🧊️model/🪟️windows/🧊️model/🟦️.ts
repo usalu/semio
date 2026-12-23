@@ -14,6 +14,7 @@ export interface RemodelingLayerVisibility {
   sparse: boolean;
   cameras: boolean;
   gcps: boolean;
+  motion: boolean;
 }
 
 /** 🧊️ The one placeholder-or-reconstructed mesh instance — mirrors `world_instances_json`. */

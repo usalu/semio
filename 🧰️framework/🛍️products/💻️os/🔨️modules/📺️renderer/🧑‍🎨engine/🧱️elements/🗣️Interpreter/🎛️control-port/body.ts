@@ -15,5 +15,5 @@ export function stagedBodyNode(record: UiNodeRecord, slot: StagedBodySlot): bool
   if (children.length !== 0) return false;
   if (component.type === "text") return record.bindings.length === 0;
   if (record.bindings.length !== 1) return false;
-  return component.type === "input" && ["text", "longText"].includes(component.kind) && !uiInputCommitsOnBlur(component.commit) || component.type === "select" && Array.isArray(component.items) && component.items.length <= 32 || component.type === "button";
+  return component.type === "input" && ["text", "longText", "email", "url", "tel"].includes(component.kind) && !uiInputCommitsOnBlur(component.commit) || component.type === "select" && Array.isArray(component.items) && component.items.length <= 32 || component.type === "button";
 }

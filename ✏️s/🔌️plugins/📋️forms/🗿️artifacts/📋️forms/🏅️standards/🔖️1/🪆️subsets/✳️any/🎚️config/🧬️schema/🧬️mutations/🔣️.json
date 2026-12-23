@@ -26,6 +26,30 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/app/forms/forms/config/mutation/set-contributions/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetViewPosition"
+      ],
+      "properties": {
+        "SetViewPosition": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/app/forms/forms/config/mutation/set-view-position/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetOutlineSearch"
+      ],
+      "properties": {
+        "SetOutlineSearch": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/app/forms/forms/config/mutation/set-outline-search/schema.json"
+        }
+      }
     }
   ]
 }

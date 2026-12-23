@@ -8,6 +8,7 @@
   "indices": [0, 1, 2],
   "uvs": [0, 0, 1, 0, 0, 1],
   "emptyMesh": "refused",
-  "cancelAfterTurns": [0, 1, 2],
+  "cancelAfterTurns": [0],
+  "midwayGridSide": 96,
   "denied": ["items", "copyBytes", "depth"]
 }

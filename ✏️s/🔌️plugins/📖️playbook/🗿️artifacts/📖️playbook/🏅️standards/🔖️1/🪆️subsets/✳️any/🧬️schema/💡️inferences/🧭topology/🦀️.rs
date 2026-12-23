@@ -26,7 +26,7 @@ fn collect_condition_vars(expr: &PlaybookExpr, names: &mut Vec<String>) {
     match expr {
         PlaybookExpr::Const { .. } => {}
         PlaybookExpr::Var { name } => names.push(name.clone()),
-        PlaybookExpr::Eq { left, right } => {
+        PlaybookExpr::Eq { left, right } | PlaybookExpr::Greater { left, right } | PlaybookExpr::Less { left, right } | PlaybookExpr::Contains { left, right } => {
             collect_condition_vars(left, names);
             collect_condition_vars(right, names);
         }
@@ -35,7 +35,7 @@ fn collect_condition_vars(expr: &PlaybookExpr, names: &mut Vec<String>) {
                 collect_condition_vars(item, names);
             }
         }
-        PlaybookExpr::Truthy { expr: inner } => collect_condition_vars(inner, names),
+        PlaybookExpr::Truthy { expr: inner } | PlaybookExpr::Not { expr: inner } => collect_condition_vars(inner, names),
     }
 }
 
@@ -64,6 +64,15 @@ pub fn compute_playbook_topology(steps: &[PlaybookStep]) -> PlaybookTopology {
     }
 
     for step in steps {
+        if let Some(condition) = &step.condition {
+            let mut names = Vec::new();
+            collect_condition_vars(condition, &mut names);
+            for name in names {
+                if block_ids.contains(&name) {
+                    edges.push((name, step.id.clone()));
+                }
+            }
+        }
         for block in &step.blocks {
             if let Some(condition) = &block.condition {
                 let mut names = Vec::new();

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "why": "The language-agnostic law of every CAD import route. Ticket GET-CAD-WORKING-END-TO-END (large import): a picked file never rides in a command. The shell reads it in 4096-byte pages straight to the guest over the paged original-media route (staged, cancellable, with progress); the guest admits the whole file once, reads it in funded slices, recognises its format from its leading bytes (the route does not carry the file name) and decodes it once. `maximumBytes` is declared here once: Rust derives it from the framework's raw original-media ceiling and the TypeScript twin reads this value.",
   "maximumBytes": 8388608,
   "maximumBytesWhy": "8 MiB = GUEST_HOST_ANSWER_CEILING_BYTES = RAW_MEDIA_BYTES: the largest assembled answer the host may lend one guest, and the largest extent the paged picker route admits. A larger file needs the natural-source route (a document, not an inserted object) or a bigger guest ceiling.",
@@ -31,6 +31,21 @@
       "name": "mesh.glb",
       "bytes": 1,
       "outcome": "glb"
+    },
+    {
+      "name": "mesh.gltf",
+      "bytes": 10,
+      "outcome": "gltf"
+    },
+    {
+      "name": "MESH.PLY",
+      "bytes": 10,
+      "outcome": "ply"
+    },
+    {
+      "name": "faces.dxf",
+      "bytes": 10,
+      "outcome": "dxf"
     },
     {
       "name": "drawing.dwg",
@@ -234,6 +249,48 @@
       "hex": "7665727465782030203020300a",
       "total": 4096,
       "outcome": null
+    },
+    {
+      "id": "ply-ascii",
+      "hex": "706c790a666f726d617420617363696920312e300a",
+      "total": 21,
+      "outcome": "ply"
+    },
+    {
+      "id": "ply-binary-crlf",
+      "hex": "706c790d0a666f726d61742062696e6172795f6c6974746c655f656e6469616e20312e300d0a",
+      "total": 38,
+      "outcome": "ply"
+    },
+    {
+      "id": "gltf-asset",
+      "hex": "7b226173736574223a7b2276657273696f6e223a22322e30227d7d",
+      "total": 27,
+      "outcome": "gltf"
+    },
+    {
+      "id": "gltf-accessors-first",
+      "hex": "7b0a2020226163636573736f7273223a205b5d7d",
+      "total": 20,
+      "outcome": "gltf"
+    },
+    {
+      "id": "scene-naming-an-asset",
+      "hex": "7b22736368656d61223a227370617469616c2e6d6f64656c7370616365222c226173736574223a317d",
+      "total": 41,
+      "outcome": "scene"
+    },
+    {
+      "id": "dxf-section",
+      "hex": "2020300d0a53454354494f4e0d0a2020320d0a4845414445520d0a",
+      "total": 27,
+      "outcome": "dxf"
+    },
+    {
+      "id": "dxf-comment",
+      "hex": "3939390a7772697474656e206279206120746573740a300a53454354494f4e0a",
+      "total": 32,
+      "outcome": "dxf"
     }
   ],
   "pickedAdmission": [
@@ -603,8 +660,8 @@
     },
     {
       "code": "cad.import.unknown-format",
-      "en": "This is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.",
-      "de": "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."
+      "en": "This is not a supported CAD file. Use a STEP, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.",
+      "de": "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."
     },
     {
       "code": "cad.import.unreadable",
@@ -692,7 +749,11 @@
       "part.dwg",
       "PART.DWG"
     ],
-    "glb": [
+    "dxf": [
+      "faces.dxf"
+    ],
+    "gltf": [
+      "mesh.gltf",
       "mesh.glb"
     ],
     "json": [
@@ -700,6 +761,9 @@
     ],
     "obj": [
       "mesh.obj"
+    ],
+    "ply": [
+      "mesh.ply"
     ],
     "step": [
       "part.step",
@@ -721,9 +785,12 @@
   ],
   "accept": [
     ".dwg",
+    ".dxf",
     ".glb",
+    ".gltf",
     ".json",
     ".obj",
+    ".ply",
     ".step",
     ".stl",
     ".stp"

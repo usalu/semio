@@ -2,7 +2,7 @@
 use super::archive_schema::{DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_VERSION};
 
 /// 📏️ The largest archive the contiguous reopen path admits: a quarter of the persisted authority, the former 4 MiB archive ceiling.
-pub const DOCUMENT_ARCHIVE_CONTIGUOUS_REOPEN_MAXIMUM_BYTES: usize = DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 4;
+pub const DOCUMENT_ARCHIVE_CONTIGUOUS_REOPEN_MAXIMUM_BYTES: usize = 4 * 1_024 * 1_024;
 
 /// 🧭️ The reopen path selected for one stored archive.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

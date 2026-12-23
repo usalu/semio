@@ -1,7 +1,7 @@
 //! 👁️✏️ Ticket 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §2.5 — the real
-//! `semio_plugin::artifact_app_laws::{assert_viewer_never_mutates, assert_editor_and_viewer_share_dialect,
-//! new_viewer}` (closed by w0-f, gap 2), used directly rather than local stand-ins.
-use semio_plugin::artifact_app_laws::{assert_editor_and_viewer_share_dialect, assert_viewer_never_mutates};
+//! `semio_plugin::artifact_app_laws::assert_editor_and_viewer_share_dialect` (closed by w0-f, gap 2), used directly
+//! rather than a local stand-in.
+use semio_plugin::artifact_app_laws::assert_editor_and_viewer_share_dialect;
 use semio_s_artifact_gis_gismap::editor::gis2d::Gis2dPlayApp;
 use semio_s_artifact_gis_gismap::viewer::gismap::GisMapViewer;
 use semio_s_artifact_gis_gisterrain::editor::gis3d::Gis3dPlayApp;
@@ -35,6 +35,15 @@ fn gis_component_assembly_declares_exact_package_identity_before_descriptor_emis
     assert_eq!(semio_s_artifact_gis_gismap::artifact_kind().id, fixture["artifacts"][0]["kind"].as_str().unwrap());
 }
 
+/// 🛂️ Each requested capability names exactly what it does: every artifact writes to its own open document.
+#[test]
+fn gis_component_assembly_requests_exactly_the_declared_capabilities() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪪️artifact-identity/🔣️.json")).unwrap();
+    let plugin = super::plugin().expect("GIS component must assemble");
+    let requested: Vec<_> = plugin.descriptor_extras().capability_requests.iter().map(|request| serde_json::json!({ "id": request.id.0, "scope": request.scope, "reason": request.reason, "optional": request.optional })).collect();
+    assert_eq!(serde_json::Value::from(requested), fixture["capabilityRequests"]);
+}
+
 /// 🔀️ The navbar role switch renders only when ONE plugin manifest holds an editor and a viewer whose dialect coordinates are equal (`surfaceRoleAppsV1`), so each GIS artifact must publish exactly that pair.
 /// 💡️ The gateway resolves original inference through the process-global registry, so assembling the gis plugin must publish its executable whole-map inference service there.
 #[test]
@@ -57,28 +66,20 @@ fn gis_manifest_publishes_one_editor_viewer_pair_per_artifact_dialect() {
     }
 }
 
-/// 🧪️ Contract §2.5 — the read-only guarantee for a viewer whose ONE verb travels the RETAINED route,
-/// stated as the energy model viewer states it. `assert_viewer_never_mutates` drives `ViewerApp::handle`,
-/// the stateless seam; since the map viewer's `setCamera` became `InteractiveJobClassification::Migrated`
-/// its emission is a window-config write `ViewEmit` cannot carry, so `handle` refuses loudly
-/// (`gis.map.viewer.retained-route-required`) and the generic fixture's `expect("viewer adapter command
-/// succeeds")` cannot hold by construction. The guarantee is asserted over the seam that decides it: every
-/// verb the viewer declares is `Migrated`, and the emission itself is proved window-config-only by the
-/// artifact crate's `a_camera_gesture_becomes_an_addressed_window_config_write_and_nothing_else` and
-/// `a_dispatched_pan_is_retained_by_its_window_and_rendered_back`.
-#[semio_framework_async_macros::async_test]
-async fn gismap_viewer_never_mutates() {
-    let definition = semio_s_artifact_gis_gismap::viewer::gismap::create_gismap_viewer();
-    let actions: Vec<_> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).collect();
-    assert!(!actions.is_empty(), "the gis map viewer declares at least one verb");
+/// 🧪️ Contract §2.5 — the read-only guarantee of a viewer whose verbs are window-config writes, which the stateless
+/// `ViewEmit` seam cannot carry: `ViewerApp::handle` refuses them, so every declared verb must travel the retained route.
+/// The artifact crates' own viewer tests prove that each emission writes window config and nothing else.
+fn assert_viewer_verbs_travel_the_retained_route(definition: &semio_plugin::AppDefinition) {
+    let actions: Vec<_> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(definition, window)).collect();
+    assert!(!actions.is_empty(), "the viewer declares at least one verb");
     for action in &actions {
-        assert_eq!(
-            action.semantics.execution.interactive_job,
-            semio_plugin::InteractiveJobClassification::Migrated,
-            "viewer action '{}' must travel the retained route — the stateless ViewEmit seam has no store lane a viewer may write",
-            action.id
-        );
+        assert_eq!(action.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated, "viewer action '{}' must travel the retained route", action.id);
     }
+}
+
+#[test]
+fn gismap_viewer_never_mutates() {
+    assert_viewer_verbs_travel_the_retained_route(&semio_s_artifact_gis_gismap::viewer::gismap::create_gismap_viewer());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -86,9 +87,9 @@ async fn gismap_editor_and_viewer_share_dialect() {
     assert_editor_and_viewer_share_dialect::<Gis2dPlayApp, GisMapViewer>().await;
 }
 
-#[semio_framework_async_macros::async_test]
-async fn gisterrain_viewer_never_mutates() {
-    assert_viewer_never_mutates::<GisTerrainViewer>(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+#[test]
+fn gisterrain_viewer_never_mutates() {
+    assert_viewer_verbs_travel_the_retained_route(&semio_s_artifact_gis_gisterrain::viewer::gisterrain::create_gisterrain_viewer());
 }
 
 #[semio_framework_async_macros::async_test]

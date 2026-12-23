@@ -207,6 +207,47 @@ impl PluginArtifactChannel {
         store::decode_document_files(&value).map_err(|refusal| Self::not_wired("ReadArtifact", format!("{refusal:?}")))
     }
 
+    /// ➕️ The history log to save after `stored`, read as the guest's new records only; `None` asks for the whole pair. The joined log counts
+    /// only when its digest is the guest's own, so a guest whose earlier history differs never passes as an append.
+    pub fn read_history_since(&mut self, instance: u32, stored: &[u8]) -> Result<Option<Vec<u8>>, Fault> {
+        let decode = |bytes: &[u8]| semio_framework_async::block_on(store::os_spr::decode_history(bytes, &store::os_spr::DecodeOptions::default())).ok();
+        let Some(held) = decode(stored) else { return Ok(None) };
+        let query = serde_json::json!({ "part": "records", "edits": held.edits.len(), "transitions": held.transitions.len() });
+        let records = self.read_state_whole(instance, query, &ActivationScope::detached())?;
+        let Some((spr, joined)) = joined_records(stored, &records).and_then(|spr| decode(&spr).map(|joined| (spr, joined))) else { return Ok(None) };
+        let revision = self.read_state_whole(instance, serde_json::json!({ "part": "revision", "history": true }), &ActivationScope::detached())?;
+        let edits = joined.edits.iter().map(|edit| edit.id.as_str()).collect::<Vec<_>>();
+        let transitions = joined.transitions.iter().map(|transition| transition.id.as_str()).collect::<Vec<_>>();
+        let digest = semio_framework::kernel::history_digest(semio_framework::kernel::RunningIds::default().advance(edits.len(), |at| edits[at]), semio_framework::kernel::RunningIds::default().advance(transitions.len(), |at| transitions[at]));
+        Ok(serde_json::from_slice::<serde_json::Value>(&revision).is_ok_and(|revision| revision["history"] == digest.as_str()).then_some(spr))
+    }
+
+    /// 🚧️ Whether a prepared action or an open transaction lives in this guest, which a trap inside a head build would lose.
+    pub fn head_build_forbidden(&self) -> bool {
+        !self.held_view_lanes.is_empty() || !self.previewed_tickets.is_empty()
+    }
+
+    /// 📇️ The guest's head state of exactly `edits` edits and `transitions` transitions; `None` when `given_way` asked for the guest between two
+    /// pieces. The guest refuses it with `history.head-moved` once its history moved on.
+    pub fn read_history_head(&mut self, instance: u32, edits: u64, transitions: u64, given_way: &dyn Fn() -> bool) -> Result<Option<Vec<u8>>, Fault> {
+        let mut join = store::ChunkedReadJoin::default();
+        loop {
+            if given_way() {
+                let _ = self.exchange_one_real(instance, store::AppCommand::ReadState { seq: 0, query: serde_json::json!({ "part": "head", "release": true }).to_string().into_bytes() });
+                return Ok(None);
+            }
+            let query = serde_json::json!({ "part": "head", "edits": edits, "transitions": transitions, "offset": join.offset(), "length": store::CHUNKED_READ_BYTES });
+            let answer = match self.exchange_one_real(instance, store::AppCommand::ReadState { seq: 0, query: query.to_string().into_bytes() })? {
+                store::AppFrame::State { state, .. } => state,
+                store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
+                other => return Err(unexpected_frame("ReadState", other)),
+            };
+            if join.push(&answer).map_err(|refusal| Self::not_wired("ReadState", format!("{refusal:?}")))? {
+                return join.finish().map(Some).map_err(|refusal| Self::not_wired("ReadState", format!("{refusal:?}")));
+            }
+        }
+    }
+
     /// 🪓️ One `ReadState` value of any size, joined from bounded pieces. It starts again when the value changes underneath,
     /// reports the joined share as it goes, and releases the guest's held value when it is cancelled.
     pub fn read_state_whole(&mut self, instance: u32, query: serde_json::Value, scope: &ActivationScope) -> Result<Vec<u8>, Fault> {
@@ -267,6 +308,26 @@ pub fn runs_in_view_session_instead(fault_code: &str) -> bool {
     fault_code == AGENT_LANE_VIEW_ONLY_FAULT_CODE || fault_code == COMMAND_NO_EFFECT_FAULT_CODE
 }
 
+/// 🕰️ The framework's stateful session verbs (history editing, tool runs): the guest drives them on its command lane only and
+/// has no transaction preview for them, so their preview is the view session's and `action_invoke` runs them there.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn runs_only_in_view_session(capability_id: &str) -> bool {
+    capability_id.strip_prefix("framework.").is_some_and(|verb| verb.starts_with("historyEdit") || verb.starts_with("toolRun"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod session_verb_tests {
+    #[test]
+    fn the_stateful_session_verbs_are_the_ones_the_shared_cases_name() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/session-verbs.json")).expect("corpus");
+        for (expected, key) in [(true, "session"), (false, "other")] {
+            for id in cases[key].as_array().expect(key) {
+                assert_eq!(super::runs_only_in_view_session(id.as_str().expect("id")), expected, "{id}");
+            }
+        }
+    }
+}
+
 /// 🎞️ The preview of such a verb: no operation, marked to run in the view session.
 #[cfg(not(target_arch = "wasm32"))]
 fn view_session_preview() -> AppFrame {
@@ -282,6 +343,117 @@ fn history_verb_wire(verb: &str, args: &serde_json::Value) -> Vec<u8> {
         ("action".into(), DslValue::String(verb.into())),
         ("args".into(), DslValue::Object(args.into_iter().collect())),
     ]))
+}
+
+/// ➕️ The records after the one the stored history ends with, from an answer that starts with that record (as far as `same` says); `None` when it
+/// starts with another one.
+#[cfg(not(target_arch = "wasm32"))]
+fn past_overlap<'a, T: Clone + 'a>(stored_last: Option<&T>, mut records: impl Iterator<Item = &'a T>, same: impl Fn(&T, &T) -> bool) -> Option<Vec<T>> {
+    if stored_last.is_some_and(|last| !records.next().is_some_and(|first| same(last, first))) { return None; }
+    Some(records.cloned().collect())
+}
+
+/// 🧷️ Whether `print` holds every stored record, in order, as `equal` says. Only the last stored one may have grown, as far as `grown` says it is
+/// still that record.
+#[cfg(not(target_arch = "wasm32"))]
+fn keeps_records<'a, T: 'a>(stored: impl Iterator<Item = &'a T>, mut print: impl Iterator<Item = &'a T>, equal: impl Fn(&T, &T) -> bool, grown: impl Fn(&T, &T) -> bool) -> bool {
+    let mut stored = stored.peekable();
+    while let Some(held) = stored.next() {
+        let Some(printed) = print.next() else { return false };
+        if !equal(held, printed) && !(stored.peek().is_none() && grown(held, printed)) {
+            return false;
+        }
+    }
+    true
+}
+
+/// ↩️ Whether two records are one authored edit: the inverse is derived from the forward operations and the transitions, a replay rewrites it in
+/// place, so it is no part of the history.
+#[cfg(not(target_arch = "wasm32"))]
+fn same_authored_edit(held: &store::os_spr::HistoryEdit, printed: &store::os_spr::HistoryEdit) -> bool {
+    held.id == printed.id && store::os_spr::HistoryEdit { inverse: Vec::new(), ..held.clone() } == store::os_spr::HistoryEdit { inverse: Vec::new(), ..printed.clone() }
+}
+
+/// 🛡️ Whether a freshly printed history log may replace the stored one: every stored edit and transition stays, in the same order, and the last
+/// edit may have gained operations after the ones it held. An inverse alone may differ: a replay recalculates it, and the print holds the one
+/// undo needs. A stored log that does not decode holds no history.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn keeps_history(stored: &[u8], print: &[u8]) -> bool {
+    let decode = |bytes: &[u8]| semio_framework_async::block_on(store::os_spr::decode_history(bytes, &store::os_spr::DecodeOptions::default())).ok();
+    let Some(held) = decode(stored) else { return true };
+    decode(print).is_some_and(|printed| {
+        keeps_records(held.edits.iter(), printed.edits.iter(), same_authored_edit, |held, printed| held.id == printed.id && printed.ops.starts_with(&held.ops))
+            && keeps_records(held.transitions.iter(), printed.transitions.iter(), |held, printed| held == printed, |_, _| false)
+    })
+}
+
+/// 🚦️ Whether new records leave every earlier one as it replays: only edits at the tail by the author of the stored last one, and no transition.
+/// An undo or redo, a checkout, an alternative switch, a supersession or another author's edits make a replay recalculate earlier inverses, which
+/// only a full print writes.
+#[cfg(not(target_arch = "wasm32"))]
+fn appendable<'a, A: PartialEq + 'a>(new_transitions: usize, tail_author: Option<&A>, mut new_authors: impl Iterator<Item = &'a A>) -> bool {
+    new_transitions == 0 && tail_author.is_none_or(|author| new_authors.all(|new| new == author))
+}
+
+/// 🧵️ The stored history log with a `records` answer joined to it; `None` when the answer does not continue it, or brings a transition: a
+/// transition can change what earlier edits replay to and so their inverses, which only a full print holds.
+#[cfg(not(target_arch = "wasm32"))]
+fn joined_records(stored: &[u8], records: &[u8]) -> Option<Vec<u8>> {
+    let decode = |bytes: &[u8]| semio_framework_async::block_on(store::os_spr::decode_history(bytes, &store::os_spr::DecodeOptions::default())).ok();
+    let (held, answer) = (decode(stored)?, decode(records)?);
+    if held.composition != answer.composition || held.conflicts != answer.conflicts || held.viewer_line != answer.viewer_line || held.viewer_checkpoint != answer.viewer_checkpoint { return None; }
+    let edits = past_overlap(held.edits.iter().last(), answer.edits.iter(), same_authored_edit)?;
+    let transitions = past_overlap(held.transitions.last(), answer.transitions.iter(), |held, printed| held == printed)?;
+    if !appendable(transitions.len(), held.edits.iter().last().map(|edit| &edit.actor), edits.iter().map(|edit| &edit.actor)) { return None; }
+    semio_framework_async::block_on(store::os_store::text_format::append_history_events_to_spr(stored, &edits, &[])).ok()
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod records_overlap_tests {
+    #[test]
+    fn a_records_answer_continues_the_stored_history_as_the_shared_cases_say() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/records-overlap.json")).expect("corpus");
+        for case in cases.as_array().expect("cases") {
+            let records = |value: &serde_json::Value| serde_json::from_value::<Vec<(String, String)>>(value.clone()).expect("records");
+            let (stored, answer) = (records(&case["stored"]), records(&case["answer"]));
+            assert_eq!(super::past_overlap(stored.last(), answer.iter(), |held, printed| held == printed), (!case["new"].is_null()).then(|| records(&case["new"])), "{}", case["id"]);
+        }
+    }
+
+    #[test]
+    fn records_are_appended_only_when_no_earlier_record_replays_differently() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/records-appendable.json")).expect("corpus");
+        for case in cases.as_array().expect("cases") {
+            let authors = case["newAuthors"].as_array().expect("authors").iter().map(|author| author.as_str().expect("author").to_string()).collect::<Vec<_>>();
+            let tail = case["tailAuthor"].as_str().map(str::to_string);
+            let appended = super::appendable(case["newTransitions"].as_u64().expect("transitions") as usize, tail.as_ref(), authors.iter());
+            assert_eq!(appended, case["appended"].as_bool().expect("appended"), "{}", case["id"]);
+        }
+    }
+
+    #[test]
+    fn history_digests_are_the_shared_ones_carried_forward_or_rebuilt() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/history-digest.json")).expect("corpus");
+        let (mut edits, mut transitions) = (semio_framework::kernel::RunningIds::default(), semio_framework::kernel::RunningIds::default());
+        for case in cases.as_array().expect("cases") {
+            let ids = |field: &str| case[field].as_array().expect("ids").iter().map(|id| id.as_str().expect("id")).collect::<Vec<_>>();
+            let (listed, moved) = (ids("edits"), ids("transitions"));
+            let digest = semio_framework::kernel::history_digest(edits.advance(listed.len(), |at| listed[at]), transitions.advance(moved.len(), |at| moved[at]));
+            assert_eq!(digest, case["digest"].as_str().expect("digest"), "{}", case["id"]);
+        }
+    }
+
+    #[test]
+    fn a_full_print_replaces_a_stored_history_only_when_it_keeps_every_record() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/history-containment.json")).expect("corpus");
+        for case in cases.as_array().expect("cases") {
+            let records = |field: &str| serde_json::from_value::<Vec<(String, Vec<String>, String)>>(case[field].clone()).expect("records");
+            let (stored, print) = (records("stored"), records("print"));
+            let authored = |held: &(String, Vec<String>, String), printed: &(String, Vec<String>, String)| held.0 == printed.0 && held.1 == printed.1;
+            let grown = |held: &(String, Vec<String>, String), printed: &(String, Vec<String>, String)| held.0 == printed.0 && printed.1.starts_with(&held.1);
+            assert_eq!(super::keeps_records(stored.iter(), print.iter(), authored, grown), case["kept"].as_bool().expect("kept"), "{}", case["id"]);
+        }
+    }
 }
 
 /// 📖️ The head edit id and command cursor of a `revision` state part; `None` when the bytes are not one.
@@ -422,6 +594,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                     }
                     AppFrame::HistorySnapshot(self.read_revision_stamp(instance, scope)?)
                 },
+                AppCommand::PureCommand { capability_id, .. } if runs_only_in_view_session(&capability_id) => view_session_preview(),
                 AppCommand::PureCommand { capability_id, input, view_state } => {
                     let arguments = action_input_arguments(&input).map_err(|detail| Self::not_wired("PureCommand", detail))?;
                     let invocation = if let Some(invocation) = self.addressed_command_invocation(&capability_id, arguments.clone()) {

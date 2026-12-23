@@ -43,8 +43,8 @@ pub fn handle(payload: &ExportDocument, doc: &ArtifactView<'_, Generation3dSnaps
 
 /// 📤️ The session-aware entry point the retained route takes.
 pub fn emit(payload: &ExportDocument, doc: &ArtifactView<'_, Generation3dSnapshot>, meshes: Option<&[semio_plugin::MeshData]>) -> Result<ViewEmit<Generation3dViewConfigMutation>, Fault> {
-    let export = (if payload.format == "txt" {
-        document_io::export_document(doc.snapshot)
+    let export = (if document_io::is_document_format(&payload.format) {
+        document_io::export_document(doc.snapshot, &payload.format)
     } else {
         meshes.ok_or_else(|| semio_s_artifact_procedural_3d_mesh_bridge::io_error("generation3d geometry export requires prepared geometry from the retained evaluation"))
             .and_then(|meshes| document_io::export_prepared_geometry(meshes, &payload.format))

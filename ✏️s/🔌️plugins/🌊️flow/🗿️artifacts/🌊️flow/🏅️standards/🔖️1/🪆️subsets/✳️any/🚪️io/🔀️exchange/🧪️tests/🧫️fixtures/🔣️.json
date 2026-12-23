@@ -1,0 +1,30 @@
+{
+  "schema": "s.flow.flow",
+  "widgets": [
+    { "kind": "inputSlider", "id": "slider", "label": "Radius <m> & \"co\"", "value": 2.5, "min": 0.0, "max": 10.0, "step": 0.5 },
+    { "kind": "inputNote", "id": "note", "text": "first line\nsecond line, Größe" },
+    { "kind": "inputImage", "id": "image", "src": "data:image/png;base64,AAAA" },
+    { "kind": "variable", "id": "variable", "name": "width", "schema": "number" },
+    { "kind": "neuron", "id": "add", "neuronKind": "math.add", "params": { "a": 1.5, "label": "sum", "nested": { "x": 2.0, "y": "z" } }, "inputPorts": ["a", "b"], "outputPorts": ["sum"], "preview": false },
+    { "kind": "outputPreview", "id": "preview", "preview": { "number": 4.0 }, "expanded": ["root", "root.child"] },
+    { "kind": "outputAction", "id": "action", "action": "notify" },
+    { "kind": "outputExport", "id": "export", "format": "svg" },
+    { "kind": "cluster", "id": "cluster", "name": "Group", "tree": { "neurons": [{ "id": "inner", "kind": "math.add", "params": { "b": 3.0 } }], "synapses": [] }, "flow": { "camera": { "x": 1.0, "y": 2.0, "zoom": 1.5 }, "nodes": { "inner": { "layout": { "x": 5.0, "y": 6.0 }, "chrome": { "kind": "plain", "preview": true } } }, "previews": [] }, "params": { "name": "Group" } }
+  ],
+  "synapses": [
+    { "id": "s1", "from": "slider", "to": "add", "fromPort": "number", "toPort": "a" },
+    { "id": "s2", "from": "variable", "to": "add", "fromPort": "value", "toPort": "b" },
+    { "id": "s3", "from": "add", "to": "preview", "fromPort": "sum", "toPort": "" },
+    { "id": "gone", "from": "add", "to": "missing", "fromPort": "sum", "toPort": "in" }
+  ],
+  "layout": {
+    "slider": { "x": 0.0, "y": 0.0 },
+    "add": { "x": 220.5, "y": -40.25 },
+    "preview": { "x": 440.0, "y": 10.0 },
+    "cluster": { "x": 100.0, "y": 300.0 },
+    "removed": { "x": 7.0, "y": 8.0 }
+  },
+  "annotations": [
+    { "id": "comment", "kind": "canvasComment", "label": "canvasComment", "params": [{ "key": "text", "value": "Why?" }, { "key": "color", "value": "blue" }], "position": { "x": -10.0, "y": -20.0 } }
+  ]
+}

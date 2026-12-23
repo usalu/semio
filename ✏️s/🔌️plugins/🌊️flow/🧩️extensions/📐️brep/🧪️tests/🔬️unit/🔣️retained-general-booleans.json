@@ -1,0 +1,84 @@
+{
+  "cube": 2,
+  "shift": [
+    1,
+    1,
+    1
+  ],
+  "overlap": [
+    {
+      "operator": "brep.bool.fuse",
+      "volume": 15
+    },
+    {
+      "operator": "brep.bool.cut",
+      "volume": 7
+    },
+    {
+      "operator": "brep.bool.intersect",
+      "volume": 1
+    }
+  ],
+  "chain": {
+    "operator": "brep.bool.cut",
+    "volume": 7
+  },
+  "imported": {
+    "operator": "brep.bool.fuse",
+    "volume": 15
+  },
+  "filleted": {
+    "radius": 0.25,
+    "tool": 4,
+    "offset": [
+      -1,
+      -1,
+      1
+    ],
+    "operator": "brep.bool.intersect",
+    "volume": 3.8495114
+  },
+  "separate": {
+    "offset": [
+      5,
+      0,
+      0
+    ],
+    "operator": "brep.bool.fuse",
+    "volume": 16,
+    "members": 2
+  },
+  "disjoint": {
+    "offset": [
+      5,
+      0,
+      0
+    ],
+    "operator": "brep.bool.intersect",
+    "volume": 0,
+    "members": 0,
+    "notice": "boolean.empty-result"
+  },
+  "compoundCut": {
+    "target": 4,
+    "tool": 1,
+    "offsets": [
+      [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      [
+        3.5,
+        -0.5,
+        -0.5
+      ],
+      [
+        -0.5,
+        3.5,
+        -0.5
+      ]
+    ],
+    "volume": 63.625
+  }
+}

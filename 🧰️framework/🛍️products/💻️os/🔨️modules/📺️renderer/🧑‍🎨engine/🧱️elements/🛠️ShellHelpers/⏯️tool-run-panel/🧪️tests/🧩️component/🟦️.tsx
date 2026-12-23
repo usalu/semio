@@ -31,7 +31,7 @@ describe("⏯️ framework ToolRun panel", () => {
     expect(document.querySelector('[aria-label="Toy fill"]')?.getAttribute("data-ui-node-key")).toBe("framework.toolRun.1");
     expect(screen.getByRole("progressbar")).toBeTruthy();
     expect(document.querySelector('[data-ui-node-key="framework.toolRun.1.progress-value"]')?.textContent).toBe("0");
-    expect(document.querySelector('[data-ui-node-key="framework.toolRun.1.progress-unit"]')?.textContent).toBe("units");
+    expect(document.querySelector('[data-ui-node-key="framework.toolRun.1.progress-unit"]')?.textContent).toBe("Units:");
     const pause = screen.getByRole("button", { name: "Pause" });
     const disabled = (name: string) => { const button = screen.getByRole("button", { name }) as HTMLButtonElement; return button.disabled || button.getAttribute("aria-disabled") === "true"; };
     expect(["Pause", "Step", "Abort", "Finalize"].map(disabled)).toEqual([false, true, false, false]);

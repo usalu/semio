@@ -62,7 +62,7 @@ fn extended(x: &mut Export<'_>, material: u64, name: &str, rows: Vec<(&str, V)>)
     let ids: Vec<u64> = rows.into_iter().map(|(property, value)| x.ifc.add("IFCPROPERTYSINGLEVALUE", vec![text(property), unset(), value, unset()])).collect();
     match x.schema() {
         Schema::Ifc2x3 => x.ifc.add("IFCEXTENDEDMATERIALPROPERTIES", vec![rf(material), refs(&ids), unset(), text(name)]),
-        Schema::Ifc4 => x.ifc.add("IFCMATERIALPROPERTIES", vec![text(name), unset(), refs(&ids), rf(material)]),
+        Schema::Ifc4 | Schema::Ifc4x3 => x.ifc.add("IFCMATERIALPROPERTIES", vec![text(name), unset(), refs(&ids), rf(material)]),
     };
 }
 
@@ -89,7 +89,7 @@ fn layered_type(x: &mut Export<'_>, kind: &'static str, entity: &str, id: &str, 
     let functions = layers.iter().map(|layer| format!("{:?}", layer.function)).collect::<Vec<_>>().join(",");
     let authoring = property_set(x, &format!("{kind}:{id}:authoring"), "Semio_Authoring", vec![("LayerFunctions", label(&functions))]);
     let sets = type_sets(x, id, authoring);
-    let (entity, element_type, predefined) = if kind == "roof" && x.schema() == Schema::Ifc4 { ("IFCROOFTYPE", None, "NOTDEFINED") } else { (entity, element_type, predefined) };
+    let (entity, element_type, predefined) = if kind == "roof" && x.schema().modern() { ("IFCROOFTYPE", None, "NOTDEFINED") } else { (entity, element_type, predefined) };
     let object = x.ifc.rooted(entity, id, name, "", vec![unset(), sets, unset(), opt_text(id), element_type.map_or(unset(), text), en(predefined)]);
     x.links.types.insert((kind, id.to_string()), object);
     if let Some(set) = layer_set(x, kind, id, name, layers) {
@@ -174,7 +174,7 @@ pub fn emit_types(x: &mut Export<'_>) {
         let sets = type_sets(x, id, authoring);
         let tail = match x.schema() {
             Schema::Ifc2x3 => vec![en("NOTDEFINED"), en("NOTDEFINED"), flag(false), flag(true)],
-            Schema::Ifc4 => vec![unset(), en("WINDOW"), en(window_partitioning(kind.panes)), flag(false), unset()],
+            Schema::Ifc4 | Schema::Ifc4x3 => vec![unset(), en("WINDOW"), en(window_partitioning(kind.panes)), flag(false), unset()],
         };
         let mut args = vec![unset(), sets, unset(), opt_text(id)];
         args.extend(tail);
@@ -197,7 +197,7 @@ pub fn emit_types(x: &mut Export<'_>) {
         let sets = type_sets(x, id, authoring);
         let tail = match x.schema() {
             Schema::Ifc2x3 => vec![en(operation), en("NOTDEFINED"), flag(false), flag(true)],
-            Schema::Ifc4 => vec![unset(), en("DOOR"), en(operation), flag(false), unset()],
+            Schema::Ifc4 | Schema::Ifc4x3 => vec![unset(), en("DOOR"), en(operation), flag(false), unset()],
         };
         let mut args = vec![unset(), sets, unset(), opt_text(id)];
         args.extend(tail);
@@ -215,7 +215,8 @@ fn quantity(x: &mut Export<'_>, quantity: &Quantity) -> u64 {
         Quantity::Volume(name, value) => ("IFCQUANTITYVOLUME", name, *value),
         Quantity::Count(name, value) => ("IFCQUANTITYCOUNT", name, *value as f64),
     };
-    let mut args = vec![text(name), unset(), unset(), real(value)];
+    let count = x.schema() == semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc4x3 && entity == "IFCQUANTITYCOUNT";
+    let mut args = vec![text(name), unset(), unset(), if count { int(value as i64) } else { real(value) }];
     args.extend(x.by(Vec::new(), vec![unset()]));
     x.ifc.add(entity, args)
 }
@@ -304,7 +305,7 @@ pub fn parent_key(system: &ClassificationSystem, code: &str) -> String {
 /// listing every element and type that carries it. The parent column of the tables goes to the `Semio_ClassificationParents` set of the project. A holder outside the export, a system outside the library and a code outside its table are noted.
 pub fn emit_classifications(x: &mut Export<'_>) {
     let model = x.model;
-    let v4 = x.schema() == Schema::Ifc4;
+    let v4 = x.schema().modern();
     let mut sources: BTreeMap<String, u64> = BTreeMap::new();
     let mut references: BTreeMap<(String, String), u64> = BTreeMap::new();
     let mut parents: Vec<(String, String)> = Vec::new();

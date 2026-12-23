@@ -155,3 +155,9 @@ fn stl_io_reads_the_saved_edit_and_the_binary_encoding_back_to_the_edited_model(
         assert_eq!(reopened.triangles[0].vertices, [[5.0, 0.0, 0.0], [6.0, 0.0, 0.0], [5.0, 1.0, 0.0]]);
     }
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<StlAnyEditor>>(create_stl_any_editor).await;
+}

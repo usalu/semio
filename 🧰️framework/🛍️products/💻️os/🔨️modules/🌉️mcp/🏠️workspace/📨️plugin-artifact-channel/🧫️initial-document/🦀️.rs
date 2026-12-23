@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework::io_schema::IoPayload;
-use semio_framework::{ArtifactDialect, IoEntryDirection};
+use semio_framework::ArtifactDialect;
 use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
 use semio_framework_value::ToValue;
 use semio_os_mcp_foundation::errors::GatewayErrorCode;
@@ -24,9 +24,7 @@ impl PluginArtifactChannel {
             .find(|app| app.id == self.app_ref.app_id)
             .ok_or_else(|| GatewayError::new(GatewayErrorCode::Internal, "selected artifact owner app is absent"))?;
         let source = ArtifactDialect::parse_coordinate("s.stdio.json@rfc8259/*").expect("authored JSON dialect");
-        let json_import = self.descriptor.contributions.io_entries.iter().any(|route| {
-            route.direction == IoEntryDirection::Import && route.counterpart == source && route.owner == app.dialect
-        });
+        let json_import = self.descriptor.contributions.io_entries.iter().any(|entry| entry.from == source && entry.into == app.dialect);
         if !json_import {
             return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "selected artifact owner declares no JSON import for initial content"));
         }
@@ -56,7 +54,10 @@ impl PluginArtifactChannel {
             store::os_store::text_format::stamp_document_spr_identity(&empty, artifact_id, schema, &app.dialect, None).await
         }).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
         scope.checkpoint().map_err(crate::compiled_components::activation_fault)?;
-        self.load_document_archive(instance, &pack, &spr, scope).map_err(crate::compiled_components::activation_fault)?;
+        let archive = semio_framework_async::block_on(store::io::io_mechanism::open_imported_document(pack, artifact_id, spr))
+            .map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("imported document did not open: {error:?}")))?;
+        let pack = archive.parent_pack.clone();
+        self.load_archive_carrier(instance, archive, scope).map_err(crate::compiled_components::activation_fault)?;
         Ok(pack)
     }
 

@@ -657,7 +657,7 @@ pub enum ImportStagingRefusal {
     Envelope,
     Chunk,
     Gap,
-    Size { maximum_bytes: usize },
+    Size { offered_bytes: usize, maximum_bytes: usize },
 }
 
 impl ImportStagingRefusal {
@@ -671,13 +671,24 @@ impl ImportStagingRefusal {
         }
     }
 
+    /// 🧩️ The values the localized notice of [`Self::code`] names, in KiB.
+    pub fn params(self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Size { offered_bytes, maximum_bytes } => vec![("offered", offered_bytes.div_ceil(1024).to_string()), ("maximum", maximum_bytes.div_ceil(1024).to_string())],
+            Self::Envelope | Self::Chunk | Self::Gap => Vec::new(),
+        }
+    }
+
     /// 💬️ What a person is told.
     pub fn message(self) -> String {
         match self {
             Self::Envelope => "The file arrived with an invalid chunk envelope.".to_string(),
             Self::Chunk => "One part of the file is larger than one import chunk.".to_string(),
             Self::Gap => "A part of the file arrived out of order; pick the file again.".to_string(),
-            Self::Size { maximum_bytes } => format!("This import takes at most {maximum_bytes} transferred bytes. | Dieser Import nimmt höchstens {maximum_bytes} übertragene Bytes an."),
+            Self::Size { offered_bytes, maximum_bytes } => {
+                let (offered, maximum) = (offered_bytes.div_ceil(1024), maximum_bytes.div_ceil(1024));
+                format!("This file is too large to import: about {offered} KiB are transferred, and this import takes at most {maximum} KiB, because the whole file has to arrive as one request. | Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen, und dieser Import nimmt höchstens {maximum} KiB an, weil die ganze Datei als eine Anfrage ankommen muss.")
+            }
         }
     }
 }
@@ -696,6 +707,7 @@ pub enum ImportArguments {
 struct ImportRun {
     name: String,
     fan_out: Option<(usize, usize)>,
+    carried: Vec<(String, DslValue)>,
     chunk_count: usize,
     next_chunk: usize,
     pages: Vec<String>,
@@ -715,7 +727,7 @@ pub struct ImportStaging {
 
 impl ImportStaging {
     /// 🔏️ Admits the arguments one import action was dispatched with ([`import_chunk_arguments`]). A run is keyed by
-    /// `(name, fan-out, chunk_count)`: a re-pick restarts its run at chunk 0, a chunk the run already admitted is a
+    /// `(name, fan-out, chunk_count, every other argument)`, so two fields taking same-named files never share pages: a re-pick restarts its run at chunk 0, a chunk the run already admitted is a
     /// retransmission acknowledged at the cursor, any other out-of-order chunk drops the run as a gap. `maximum_bytes`
     /// is the extent the dispatched action declares ([`IMPORT_STAGING_MAXIMUM_BYTES`] by default).
     pub fn admit_args(&mut self, args: Option<&DslValue>, maximum_bytes: usize) -> Result<ImportArguments, ImportStagingRefusal> {
@@ -741,17 +753,18 @@ impl ImportStaging {
         if chunk_count == 0 || chunk >= chunk_count {
             return Err(ImportStagingRefusal::Envelope);
         }
-        let oversize = ImportStagingRefusal::Size { maximum_bytes };
+        let oversize = |offered_bytes: usize| ImportStagingRefusal::Size { offered_bytes, maximum_bytes };
         if chunk_count > maximum_bytes.div_ceil(IMPORT_CHUNK_BYTES) {
-            return Err(oversize);
+            return Err(oversize(chunk_count.saturating_mul(IMPORT_CHUNK_BYTES)));
         }
         if payload.len() > IMPORT_CHUNK_BYTES {
             return Err(ImportStagingRefusal::Chunk);
         }
         if payload.len() > maximum_bytes {
-            return Err(oversize);
+            return Err(oversize(payload.len()));
         }
         let envelope = [IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL];
+        let carried: Vec<(String, DslValue)> = entries.iter().filter(|(key, _)| !envelope.contains(&key.as_str())).cloned().collect();
         let whole = |text: String| {
             let uint = |value: usize| DslValue::Number(semio_framework_value::Number::UInt(value as u64));
             let mut arguments = vec![(IMPORT_ARGUMENT_PAYLOAD.to_string(), DslValue::String(text)), (IMPORT_ARGUMENT_NAME.to_string(), DslValue::String(name.to_string()))];
@@ -759,7 +772,7 @@ impl ImportStaging {
                 arguments.push((IMPORT_ARGUMENT_INDEX.to_string(), uint(index)));
                 arguments.push((IMPORT_ARGUMENT_TOTAL.to_string(), uint(total)));
             }
-            arguments.extend(entries.iter().filter(|(key, _)| !envelope.contains(&key.as_str())).cloned());
+            arguments.extend(carried.iter().cloned());
             ImportArguments::Whole(DslValue::Object(arguments))
         };
         if chunk_count == 1 {
@@ -767,7 +780,7 @@ impl ImportStaging {
         }
         self.sequence = self.sequence.saturating_add(1);
         let sequence = self.sequence;
-        let held = self.runs.iter().position(|run| run.name == name && run.fan_out == fan_out && run.chunk_count == chunk_count);
+        let held = self.runs.iter().position(|run| run.name == name && run.fan_out == fan_out && run.chunk_count == chunk_count && run.carried == carried);
         let index = match held {
             Some(index) if self.runs[index].next_chunk == chunk => index,
             Some(index) if chunk != 0 && chunk < self.runs[index].next_chunk => {
@@ -780,7 +793,7 @@ impl ImportStaging {
                 return Err(ImportStagingRefusal::Gap);
             }
             Some(index) => {
-                self.runs[index] = ImportRun { name: name.to_string(), fan_out, chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence };
+                self.runs[index] = ImportRun { name: name.to_string(), fan_out, carried: carried.clone(), chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence };
                 index
             }
             None if chunk != 0 => return Err(ImportStagingRefusal::Gap),
@@ -790,13 +803,14 @@ impl ImportStaging {
                         self.runs.swap_remove(stalest);
                     }
                 }
-                self.runs.push(ImportRun { name: name.to_string(), fan_out, chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence });
+                self.runs.push(ImportRun { name: name.to_string(), fan_out, carried: carried.clone(), chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence });
                 self.runs.len() - 1
             }
         };
-        if self.runs[index].bytes.saturating_add(payload.len()) > maximum_bytes {
+        let offered = self.runs[index].bytes.saturating_add(payload.len());
+        if offered > maximum_bytes {
             self.runs.swap_remove(index);
-            return Err(oversize);
+            return Err(oversize(offered));
         }
         let run = &mut self.runs[index];
         run.bytes += payload.len();

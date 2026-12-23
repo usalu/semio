@@ -183,7 +183,15 @@
         }
       },
       "selectionLimit": null,
-      "backtrackLimit": null
+      "backtrackLimit": null,
+      "unavailable": {
+        "en": "Excluded by restriction",
+        "de": "Durch Einschränkung ausgeschlossen"
+      },
+      "mirror": null,
+      "legend": null,
+      "names": false,
+      "measure": null
     },
     {
       "variant": "grid2d",
@@ -329,12 +337,20 @@
       "excludedNotice": {
         "code": "wfc.grid2d.cell.tile-excluded",
         "text": {
-          "en": "The cell does not allow this tile. Release it first.",
-          "de": "Die Zelle erlaubt diese Kachel nicht. Zuerst lösen."
+          "en": "{n} cell(s) do not allow this tile. Change or lift the restriction first.",
+          "de": "{n} Zelle(n) erlauben diese Kachel nicht. Zuerst die Einschränkung ändern oder aufheben."
         }
       },
       "selectionLimit": null,
-      "backtrackLimit": null
+      "backtrackLimit": null,
+      "unavailable": {
+        "en": "Unavailable, excluded by restriction",
+        "de": "Nicht verfügbar, durch Einschränkung ausgeschlossen"
+      },
+      "mirror": null,
+      "legend": null,
+      "names": false,
+      "measure": null
     },
     {
       "variant": "wfc2d",
@@ -542,7 +558,36 @@
           "en": "The search gave up after too many backtracks.",
           "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen."
         }
-      }
+      },
+      "unavailable": {
+        "en": "Excluded by restriction on slots",
+        "de": "Durch Einschränkung ausgeschlossen auf Slots"
+      },
+      "mirror": {
+        "open": {
+          "en": "{n}:",
+          "de": "{n}:"
+        },
+        "restricted": {
+          "en": "⊂{n}:",
+          "de": "⊂{n}:"
+        },
+        "collapsed": {
+          "en": "✓",
+          "de": "✓"
+        },
+        "pinned": {
+          "en": "📌",
+          "de": "📌"
+        },
+        "contradiction": {
+          "en": "∅",
+          "de": "∅"
+        }
+      },
+      "legend": null,
+      "names": true,
+      "measure": null
     },
     {
       "variant": "grid3d",
@@ -724,7 +769,21 @@
         "cells": 2048,
         "code": "wfc.grid3d.selection.too-large"
       },
-      "backtrackLimit": null
+      "backtrackLimit": null,
+      "unavailable": {
+        "en": "Unavailable: the restriction excludes it",
+        "de": "Nicht verfügbar: die Einschränkung schließt sie aus"
+      },
+      "mirror": null,
+      "legend": {
+        "en": "Reading the grid",
+        "de": "Das Raster lesen"
+      },
+      "names": false,
+      "measure": {
+        "slots": null,
+        "archive": false
+      }
     },
     {
       "variant": "wfc3d",
@@ -1017,6 +1076,41 @@
           "en": "The search gave up after too many backtracks.",
           "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen."
         }
+      },
+      "unavailable": {
+        "en": "Unavailable: excluded by the restriction",
+        "de": "Nicht verfügbar: durch die Einschränkung ausgeschlossen"
+      },
+      "mirror": {
+        "open": {
+          "en": "Candidates: {n}",
+          "de": "Kandidaten: {n}"
+        },
+        "restricted": {
+          "en": "Candidates: {n}",
+          "de": "Kandidaten: {n}"
+        },
+        "collapsed": {
+          "en": "Collapsed",
+          "de": "Festgelegt"
+        },
+        "pinned": {
+          "en": "Pinned",
+          "de": "Angeheftet"
+        },
+        "contradiction": {
+          "en": "Contradiction",
+          "de": "Widerspruch"
+        }
+      },
+      "legend": {
+        "en": "Reading the graph",
+        "de": "Den Graphen lesen"
+      },
+      "names": true,
+      "measure": {
+        "slots": 65536,
+        "archive": true
       }
     }
   ],
@@ -1071,5 +1165,15 @@
       "connected": "select-connected"
     }
   },
-  "burst": 48
+  "burst": 48,
+  "measure": {
+    "edges": [
+      16,
+      32,
+      64
+    ],
+    "steps": 5,
+    "cancelMs": 200,
+    "timeoutMs": 600000
+  }
 }

@@ -1,0 +1,12 @@
+{
+  "law": "A setting that no stage computes is not offered; the document and the commands still carry it until the schema drops it.",
+  "notOffered": [
+    "matching.matcher",
+    "geo.originLon",
+    "geo.originLat",
+    "geo.originAlt",
+    "geo.gsdM",
+    "geo.dtmFilterRadiusM",
+    "geo.orthoMaxPx"
+  ]
+}

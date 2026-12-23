@@ -10,7 +10,8 @@ test("preview projects story flow only in the detailed viewport", () => {
   if (left === undefined || right === undefined) throw new Error("Missing demo story bounds");
   for (const view of fixture.preview.views) {
     const halfViewport = 2000 / view.zoom;
-    const storyVisible = view.zoom >= 0.35 && inRange(view.cameraX, left - halfViewport, right + halfViewport);
+    const storyVisible = inRange(view.cameraX, left - halfViewport, right + halfViewport);
     expect(storyVisible).toBe(view.storyVisible);
+    expect(storyVisible && view.zoom < 0.35).toBe(view.lineBars);
   }
 });

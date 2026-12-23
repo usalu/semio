@@ -157,11 +157,11 @@ async fn world_scene_render_cost_probe() {
 /// OBJ/STL loaders) judge them live in `verify io`.
 #[semio_framework_async_macros::async_test]
 async fn current_pane_exports_its_real_solids() {
-    use semio_s_artifact_cad_cad_io::{CAD_SOLID_EXPORT_DIALECT_OBJ, CAD_SOLID_EXPORT_DIALECT_STL};
+    
     let view = forest_view();
     let mut kernel = cad_brep_kernel();
     assert!(!collect_pane_solids(&mut kernel, &view, CadPaneId::Building).is_empty(), "the Building pane has solids");
-    for (format, extension) in [(CAD_SOLID_EXPORT_DIALECT_STEP, ".step"), (CAD_SOLID_EXPORT_DIALECT_OBJ, ".obj"), (CAD_SOLID_EXPORT_DIALECT_STL, ".stl")] {
+    for (format, extension) in [("step", ".step"), ("obj", ".obj"), ("stl", ".stl")] {
         let export = export_solid_for_pane(&view, CadPaneId::Building, format).expect("a solid export");
         assert!(export.filename.ends_with(extension), "{} names its format", export.filename);
     }

@@ -21,6 +21,7 @@ pub mod schema {
 pub use semio_s_artifact_stdio_obj_inferences::{ARTIFACT_DEFINITION_SCHEMA, STDIO_OBJ_DOCUMENT_SCHEMA, artifact_kind, formats};
 pub use semio_s_artifact_stdio_obj_mutations::{definition, native_codecs};
 pub use crate::viewer::obj::artifact_items_9::{assembly, declaration, pilot_languages};
+pub use crate::viewer::obj::artifact_items_9::{carrier_entries, ObjCarrier};
 pub use crate::viewer::obj::artifact_items_10::{contribution};
 
 #[path = "🪞️mirror/🦀️.rs"]

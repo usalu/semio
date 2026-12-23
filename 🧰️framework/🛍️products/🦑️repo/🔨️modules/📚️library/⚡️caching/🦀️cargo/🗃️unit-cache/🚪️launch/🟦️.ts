@@ -137,10 +137,10 @@ export {laneMessageV1};
 
 /** 🔁️ How often a command that ran out of space is repeated after the cleanup. */
 export const UNIT_CACHE_OUT_OF_SPACE_RETRIES_V1=policy.gc.outOfSpaceRetries;
-const GIB=1024**3,collectorEnvironmentKeys=Object.freeze(["PATH","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SystemRoot","ComSpec","LANG","LC_ALL","LC_MESSAGES","SEMIO_LANGUAGE"]);
+const GIB=1024**3,collectorEnvironmentKeys=Object.freeze(["PATH","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SystemRoot","ComSpec","LANG","LC_ALL","LC_MESSAGES","SEMIO_LANGUAGE","SEMIO_CAS_ROOT","SEMIO_REPO_BINARY"]);
 const gib=(bytes:number):string=>(bytes/GIB).toFixed(1);
 
-/** 🚀️ Starts the background collector: detached, one priority step below its caller, its output in `gc.log` of the cache root; a start that fails is returned, never thrown (on a full image the native collection that the compile's out-of-space path runs gives its own ballast back). The throttle stamp is written first, so a storm of writers starts one process, not many. */
+/** 🚀️ Starts the background collector: detached, one priority step below its caller, its output in `gc.log` of the cache root and with the few variables it needs, among them the store (`SEMIO_CAS_ROOT`) and the native program (`SEMIO_REPO_BINARY`) of its build, because a collector that looks into another store takes every entry for lost; a start that fails is returned, never thrown (on a full image the native collection that the compile's out-of-space path runs gives its own ballast back). The throttle stamp is written first, so a storm of writers starts one process, not many. */
 export function startUnitCacheCollectorV1(options:Readonly<{root:string;capacityBytes:number;environment:Readonly<Record<string,string|undefined>>;runtime?:string;script?:string;watch?:boolean}>):Readonly<{state:"started"}|{state:"failed";reason:string}>{
  try{
   const stamp=join(options.root,"gc.stamp"),log=join(options.root,"gc.log"),env:Record<string,string>={SEMIO_CACHE_BACKGROUND:"1"};

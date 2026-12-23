@@ -30,6 +30,10 @@ mod terrain_session {
             self.core.set_exaggeration(exaggeration);
         }
 
+        pub fn set_sun(&mut self, azimuth_degrees: u32, altitude_degrees: u32) {
+            self.core.set_sun(semio_framework_surface::terrain::display::TerrainSun { azimuth_degrees, altitude_degrees });
+        }
+
         pub fn set_elevation_grid_json(&mut self, json: &str) -> bool {
             self.core.set_elevation_grid_json(json)
         }

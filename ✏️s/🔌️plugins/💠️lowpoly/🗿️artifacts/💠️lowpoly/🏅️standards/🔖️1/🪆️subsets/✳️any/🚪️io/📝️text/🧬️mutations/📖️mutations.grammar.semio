@@ -8,8 +8,9 @@ mutation = create-object | delete-object | reorder-objects | rename-object | cha
          | move-object | rotate-object | scale-object | create-mesh | delete-mesh
          | insert-paint-layer | remove-paint-layer | rename-paint-layer
          | change-paint-layer-visible | change-paint-layer-opacity | change-paint-layer-blend-mode
-         | edit-paint-layer | apply-paint-stroke
+         | edit-paint-layer | apply-paint-stroke | reorder-paint-layer | duplicate-paint-layer
          | move-selection | rotate-selection | scale-selection | set-vertex-positions
+         | create-group | delete-group | rename-group | change-group-members
 
 create-object = "create-object" {"index" "=" INT}? object-block
 delete-object = "delete-object" "id" "=" IDENT
@@ -29,7 +30,9 @@ change-paint-layer-visible = "change-paint-layer-visible" "object-id" "=" IDENT 
 change-paint-layer-opacity = "change-paint-layer-opacity" "object-id" "=" IDENT "index" "=" INT "new-opacity" "=" FLOAT
 change-paint-layer-blend-mode = "change-paint-layer-blend-mode" "object-id" "=" IDENT "index" "=" INT "new-blend-mode" "=" IDENT
 edit-paint-layer = "edit-paint-layer" "object-id" "=" IDENT "layer-index" "=" INT runs-table
-apply-paint-stroke = "apply-paint-stroke" "object-id" "=" IDENT "layer-index" "=" INT "eraser" "=" BOOL "color" "=" "[" FLOAT FLOAT FLOAT "]" "radius" "=" FLOAT "hardness" "=" FLOAT "opacity" "=" FLOAT "points" "=" "[" stroke-point+ "]"
+reorder-paint-layer = "reorder-paint-layer" "object-id" "=" IDENT "index" "=" INT "new-index" "=" INT
+duplicate-paint-layer = "duplicate-paint-layer" "object-id" "=" IDENT "index" "=" INT "new-name" "=" TEXT
+apply-paint-stroke = "apply-paint-stroke" "object-id" "=" IDENT "layer-index" "=" INT "eraser" "=" BOOL "color" "=" "[" FLOAT FLOAT FLOAT "]" "radius" "=" FLOAT "hardness" "=" FLOAT "opacity" "=" FLOAT "spacing" "=" FLOAT "square" "=" BOOL "points" "=" "[" stroke-point+ "]" {"surface" "=" BOOL}?
 stroke-point = "[" FLOAT FLOAT "]"
 move-selection = "move-selection" "object-id" "=" IDENT "vertex-ids" "=" "[" INT* "]" "offset" "=" vector
 rotate-selection = "rotate-selection" "object-id" "=" IDENT "vertex-ids" "=" "[" INT* "]" "pivot" "=" vector "axis" "=" vector "angle" "=" FLOAT
@@ -37,6 +40,10 @@ scale-selection = "scale-selection" "object-id" "=" IDENT "vertex-ids" "=" "[" I
 set-vertex-positions = "set-vertex-positions" "object-id" "=" IDENT "positions" "=" "[" vertex-position* "]"
 vertex-position = "[" INT FLOAT FLOAT FLOAT "]"
 vector = "[" FLOAT FLOAT FLOAT "]"
+create-group = "create-group" {"index" "=" INT}? "id" "=" IDENT "name" "=" TEXT "members" "=" "[" IDENT* "]"
+delete-group = "delete-group" "id" "=" IDENT
+rename-group = "rename-group" "id" "=" IDENT "new-name" "=" TEXT
+change-group-members = "change-group-members" "id" "=" IDENT "members" "=" "[" IDENT* "]"
 
 object-block = "object" "{" object-field* "}"
 object-field = {"id" "=" IDENT} | {"name" "=" TEXT} | {"smooth-shading" "=" BOOL} | mesh-handle | object-transform | paint-layers

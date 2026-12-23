@@ -5,21 +5,49 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "layout",
-    "pins"
+    "slots",
+    "tiles",
+    "pins",
+    "layout"
   ],
   "properties": {
-    "layout": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 65536,
       "x-semio-ui": {
         "role": "value",
         "label": {
-          "en": "Slot and tile layout",
-          "de": "Slot- und Kachelanordnung"
+          "en": "Slots",
+          "de": "Slots"
+        },
+        "description": {
+          "en": "The ids of the changed slots; empty when the edit is stored by position.",
+          "de": "Die Ids der geänderten Slots; leer, wenn die Bearbeitung nach Position gespeichert ist."
         },
         "group": "record",
         "order": 10
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Tiles",
+          "de": "Kacheln"
+        },
+        "description": {
+          "en": "The tiles that the words name by index.",
+          "de": "Die Kacheln, die die Wörter über ihren Index benennen."
+        },
+        "group": "record",
+        "order": 20
       }
     },
     "pins": {
@@ -33,11 +61,28 @@
           "de": "Anheftungen"
         },
         "description": {
-          "en": "One little-endian 16-bit word per slot in document order: a tile index, 0xFFFE to unpin, 0xFFFF to leave.",
-          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Kachelindex, 0xFFFE zum Lösen, 0xFFFF zum Belassen."
+          "en": "One little-endian 16-bit word per changed slot: a tile index, 0xFFFF to unpin. By position there is one word per slot of the document, 0xFFFE to leave.",
+          "de": "Ein 16-Bit-Wort (Little Endian) je geändertem Slot: ein Kachelindex, 0xFFFF zum Lösen. Nach Position gibt es ein Wort je Slot des Dokuments, 0xFFFE zum Belassen."
         },
         "group": "record",
-        "order": 20
+        "order": 30
+      }
+    },
+    "layout": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Slot and tile layout",
+          "de": "Slot- und Kachelanordnung"
+        },
+        "description": {
+          "en": "Empty when the slots are named; else the layout that the words are positioned against.",
+          "de": "Leer, wenn die Slots benannt sind; sonst die Anordnung, auf die sich die Positionen der Wörter beziehen."
+        },
+        "group": "record",
+        "order": 90
       }
     }
   }

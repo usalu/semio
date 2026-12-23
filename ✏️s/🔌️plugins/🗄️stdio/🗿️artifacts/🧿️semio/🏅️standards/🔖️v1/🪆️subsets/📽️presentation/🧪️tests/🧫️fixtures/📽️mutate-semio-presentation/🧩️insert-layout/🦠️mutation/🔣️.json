@@ -16,7 +16,8 @@
         },
         "kind": {
           "kind": "body"
-        }
+        },
+        "blocks": []
       }
     ]
   }

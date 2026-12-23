@@ -35,15 +35,17 @@ async fn one_gumball_translate_is_one_edit_one_row_and_one_transaction() {
     let edits_before = committed_edits(&mut a).await;
     dispatch(&mut a, LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx: 0.5, dy: 0.0, dz: 0.0 })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before + 1, "one gesture is one document edit");
-    assert_ne!(a.snapshot().expect("projection").objects[0].mesh, before.mesh, "the gesture moved the mesh");
+    let moved = a.snapshot().expect("projection").objects[0].clone();
+    assert_eq!(moved.mesh, before.mesh, "an object move never bakes vertices");
+    assert_eq!(moved.transform.position[0], before.transform.position[0] + 0.5, "the object transform moved");
     let rows = edit_rows(&mut a).await;
     let row = rows.last().expect("the gesture's row");
     let transaction = row.transaction.as_ref().expect("the row is keyed by its tool transaction");
     assert!(transaction.id.starts_with("tx-") && transaction.tool == "s.lowpoly.lowpoly@1/*#editor#translateSelection", "the gumball tool authored it: {transaction:?}");
-    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), format!("Move \"{}\" by (0.5, 0, 0)", before.id));
-    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De).to_string(), format!("\"{}\" um (0,5; 0; 0) verschieben", before.id));
+    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string(), format!("Move object \"{}\"", before.id));
+    assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De).to_string(), format!("Objekt \"{}\" verschieben", before.id));
     act(&mut a, "undo", serde_json::json!({})).await;
-    assert_eq!(a.snapshot().expect("projection").objects[0].mesh, before.mesh, "one undo reverts the whole gesture");
+    assert_eq!(a.snapshot().expect("projection").objects[0].transform, before.transform, "one undo reverts the whole gesture");
 }
 
 /// ⏸️ A gesture that moves nothing leaves zero trace; two gestures are two transactions.
@@ -69,10 +71,9 @@ async fn a_gumball_move_edited_in_history_replays_its_downstream() {
     use protocol::OpBinary;
     let base = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
     let object_id = base.objects[0].id.clone();
-    let mut store = store::ArtifactStore::<LowpolySnapshot, LowpolyMutation>::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(store::os_store::document_materialize::create_document_envelope::<LowpolySnapshot, LowpolyMutation>(LOWPOLY_DOCUMENT_SCHEMA, "gumball-time-travel", base.clone(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("the store opens");
-    store.install_document_store_owners_exact(semio_plugin::bounded_document_store_owners::<LowpolySnapshot, LowpolyMutation>());
-    let moved = |offset: [f32; 3]| LowpolyMutation::MoveSelection(MoveSelection { object_id: object_id.clone(), vertex_ids: Vec::new(), offset });
-    let log = [moved([1.0, 0.0, 0.0]), LowpolyMutation::ScaleSelection(ScaleSelection { object_id: object_id.clone(), vertex_ids: Vec::new(), pivot: [0.0; 3], factor: [2.0, 1.0, 1.0] }), LowpolyMutation::MoveSelection(MoveSelection { object_id: object_id.clone(), vertex_ids: vec![0], offset: [0.0, 0.5, 0.0] })];
+    let mut store = semio_os_store_test_support::plain_test_store(store::os_store::document_materialize::create_document_envelope::<LowpolySnapshot, LowpolyMutation>(LOWPOLY_DOCUMENT_SCHEMA, "gumball-time-travel", base.clone(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    let moved = |offset: [f32; 3]| LowpolyMutation::MoveSelection(MoveSelection { topology: None, object_id: object_id.clone(), vertex_ids: Vec::new(), offset });
+    let log = [moved([1.0, 0.0, 0.0]), LowpolyMutation::ScaleSelection(ScaleSelection { topology: None, object_id: object_id.clone(), vertex_ids: Vec::new(), pivot: [0.0; 3], factor: [2.0, 1.0, 1.0] }), LowpolyMutation::MoveSelection(MoveSelection { topology: None, object_id: object_id.clone(), vertex_ids: vec![0], offset: [0.0, 0.5, 0.0] })];
     for mutation in &log {
         store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![mutation.clone()], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the edit applies");
     }
@@ -90,17 +91,7 @@ async fn a_gumball_move_edited_in_history_replays_its_downstream() {
     assert_eq!(result.state().expect("the replay reached a state").as_ref(), &fresh, "the replay equals the fresh fold of the edited log");
     store.commit_finished_replay(result, store::HistoryFinalization::Overwrite, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("overwrite commits");
     assert_eq!(store.snapshot_ref(), &fresh, "the overwritten history folds to the edited state");
-    let mut disposer = semio_plugin::bounded_document_store_disposer::<LowpolySnapshot, LowpolyMutation>();
-    for _ in 0..4_096 {
-        if disposer.terminal_is_empty(&store) {
-            break;
-        }
-        let demand = disposer.retirement_demands(&store, 1 << 20).expect("the store quotes its close");
-        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(1 << 20), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-        let step = disposer.close_step(&mut store, grant).expect("the store retires");
-        assert!(step.progress().is_none_or(|progress| progress.fits(grant)), "every close receipt fits its grant");
-    }
-    assert!(disposer.terminal_is_empty(&store), "the standalone store retires to its terminal-empty shell");
+    semio_os_store_test_support::close_plain_test_store(&mut store);
 }
 
 /// ⏪️ One `historyEdit*` verb from the Model window; a refused verb fails the law.
@@ -148,7 +139,7 @@ async fn use_selection_retargets_a_vertex_move_onto_the_selected_vertices() {
     history_edit(&mut a, "historyEditFinalize", serde_json::json!({})).await;
     history_edit(&mut a, "historyEditCommit", serde_json::json!({ "choice": "overwrite" })).await;
     pump(&mut a, |stage| stage.is_none()).await;
-    let retargeted = LowpolyMutation::MoveSelection(MoveSelection { object_id: object_id.clone(), vertex_ids: vec![2, 3], offset: [0.5, 0.0, 0.0] });
+    let retargeted = LowpolyMutation::MoveSelection(MoveSelection { topology: None, object_id: object_id.clone(), vertex_ids: vec![2, 3], offset: [0.5, 0.0, 0.0] });
     let fresh = protocol::apply_mutation(&base, &retargeted).expect("the retargeted move folds").0;
     assert_eq!(a.snapshot().expect("edited head"), fresh, "the move now carries the selected vertices");
 }

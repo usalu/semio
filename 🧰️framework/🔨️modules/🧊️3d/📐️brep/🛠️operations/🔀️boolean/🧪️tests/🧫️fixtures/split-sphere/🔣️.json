@@ -1,0 +1,37 @@
+{
+ "tolerance": {
+  "relative": 0.005
+ },
+ "circularSegments": 256,
+ "radius": 1,
+ "origin": [
+  0,
+  0,
+  0
+ ],
+ "normal": [
+  0,
+  0,
+  1
+ ],
+ "cases": [
+  {
+   "id": "halves-united",
+   "operation": "fuse",
+   "volume": 4.1887902047863905,
+   "area": 12.566370614359172
+  },
+  {
+   "id": "sphere-minus-half",
+   "operation": "cut",
+   "volume": 2.0943951023931953,
+   "area": 9.42477796076938
+  },
+  {
+   "id": "sphere-and-half",
+   "operation": "intersect",
+   "volume": 2.0943951023931953,
+   "area": 9.42477796076938
+  }
+ ]
+}

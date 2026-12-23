@@ -31,6 +31,8 @@
     "showGuides": true,
     "showMargins": true,
     "showInheritedFrames": true,
+    "showRulers": true,
+    "snapping": true,
     "framing": {
       "revision": 0,
       "minX": 0,
@@ -249,6 +251,8 @@
       "showGuides": false,
       "showMargins": true,
       "showInheritedFrames": false,
+      "showRulers": true,
+      "snapping": true,
       "framing": {
         "revision": 0,
         "minX": 0,
@@ -268,6 +272,8 @@
       "showGuides": true,
       "showMargins": false,
       "showInheritedFrames": true,
+      "showRulers": true,
+      "snapping": true,
       "framing": {
         "revision": 1,
         "minX": 0,

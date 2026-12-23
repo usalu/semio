@@ -86,32 +86,17 @@ impl ArtifactEditor for WriterPlayApp {
         registry.register::<WriterMainWindowTransientOwner>()
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<WriterPlayApp>,
-        owner_file: "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.writer.writer@1/*#editor",
-        artifact_schema: "writer.document",
-        factory: "WriterCommandJobFactory",
-        factory_type: WriterCommandJobFactory,
-        contract: ToolExecutionContract::resumable(4_096, 4_096, 1, 64, 2_000, 1, 1),
-        tools: [
-            "textEdit",
-            "setText",
-            "setActiveExample",
-            "openDocument",
-            "loadDocumentJson",
-            "formatDocument",
-            "commitRename",
-            "setCamera",
-            "requestCompletions",
-            "lintDocument",
-            "textSelect",
-            "toggleLineNumbers",
-            "setEditorSetting",
-            "engagementInput",
-            "engagementSubmit",
-            "textSplice",
-                    ]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        let proof = |factory, tool, contract| semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof::new::<EditorApp<WriterPlayApp>>(
+            "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs", "s.writer.writer@1/*#editor", factory, tool, "writer.document", contract);
+        let mut proofs: Vec<_> = WRITER_COMMAND_TOOL_IDS.iter().map(|tool| proof("WriterCommandJobFactory", *tool, ToolExecutionContract::resumable(4_096, 4_096, 1, 64, 2_000, 1, 1)).with_factory_type::<EditorApp<WriterPlayApp>, WriterCommandJobFactory>()).collect();
+        proofs.extend(WRITER_FILE_TOOL_IDS.iter().map(|tool| proof("WriterFileJobFactory", *tool, writer_file_contract()).with_factory_type::<EditorApp<WriterPlayApp>, WriterFileJobFactory>()));
+        proofs
+    }
+
+    /// 📏️ A document file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importDocumentFile" { media::WRITER_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
@@ -184,24 +169,30 @@ impl ArtifactEditor for WriterPlayApp {
             }
             "engagementInput" => Ok(WriterCommand::EngagementInput(engagement_input::EngagementInput { value: text_arg(&["value", "text"]).unwrap_or_default() })),
             "engagementSubmit" => Ok(WriterCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: text_arg(&["value", "text"]) })),
+            "exportDocument" => Ok(WriterCommand::ExportDocument(export_document::ExportDocument { format: text_arg(&["format", "value"]).unwrap_or_else(|| "md".into()) })),
+            "loadDocumentRequest" => Ok(WriterCommand::LoadDocumentRequest(load_document_request::LoadDocumentRequest {})),
+            "importDocumentFile" => Ok(WriterCommand::ImportDocumentFile(import_document_file::ImportDocumentFile { name: text_arg(&["name", "filename"]).unwrap_or_default(), payload: text_arg(&["payload", "contents"]).unwrap_or_default() })),
             other => Err(Fault::from(format!("writer: unhandled action id {other}"))),
         }
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller_id = registry.controller_id().to_string();
-        registry.register(WriterCommandJobFactory::new(&controller_id))
+        registry.register(WriterCommandJobFactory::new(&controller_id))?;
+        registry.register(WriterFileJobFactory::new(&controller_id))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !WRITER_COMMAND_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        let file_tool = WRITER_FILE_TOOL_IDS.contains(&original.tool_id.as_str());
+        if !file_tool && !WRITER_COMMAND_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Writer command does not match its exact registered tool").into());
         }
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, WriterCommand::command_id, MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_WORK_ITEMS, false, |request| WriterRetainedCommandWork::new(request.command.command_id()))
+        let maximum_raw_bytes = if file_tool { WRITER_FILE_COMMAND_RAW_BYTES } else { MAX_WRITER_COMMAND_RAW_BYTES };
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, WriterCommand::command_id, maximum_raw_bytes, MAX_WRITER_COMMAND_WORK_ITEMS, false, |request| WriterRetainedCommandWork::new(request.command.command_id()))
     }
 
     fn handle(
@@ -209,11 +200,16 @@ impl ArtifactEditor for WriterPlayApp {
         doc: &ArtifactView<'_, WriterSnapshot>,
         cfg: &ConfigView<'_, NoConfig>,
         _interaction: &InteractionView<'_>,
-        _view_state: Option<&semio_plugin::ViewModel>,
+        view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<WriterMutation, NoConfigMutation, Self::DraftMutation>, Fault> {
-        command.dispatch(doc, cfg)
+        let locale = view_state.map(|view| view.locale);
+        match command {
+            WriterCommand::ExportDocument(payload) => Ok(media::export_emit(payload, doc.snapshot, locale)),
+            WriterCommand::ImportDocumentFile(payload) => Ok(media::import_emit(payload, doc.snapshot, locale)),
+            _ => command.dispatch(doc, cfg),
+        }
     }
 
     /// 🕹️ `ast` domain: `HierarchyProvider::Topology` from the jack AST's own parent links — see
@@ -366,6 +362,9 @@ pub fn create_writer_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
+            .app_command("exportDocument", LocalizedLabel::native("Export Document…", "Dokument exportieren…"), "transfer", ActionKind::Shell)
+            .app_command("loadDocumentRequest", LocalizedLabel::native("Import Document…", "Dokument importieren…"), "transfer", ActionKind::Shell)
+            .command(CommandDefinition::bounded_catalog("importDocumentFile", LocalizedLabel::native("Import Document File", "Dokumentdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
             .command(CommandDefinition::new("formatDocument", LocalizedLabel::native("Format Document", "Dokument formatieren"), "document", "typography", ActionKind::Mutation))
             .action_with(ActionDefinition::bounded_catalog("lintDocument", LocalizedLabel::native("Lint Document", "Dokument prüfen"), ActionKind::View).with_category("tools"))
             .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
@@ -385,6 +384,13 @@ pub fn create_writer_app() -> semio_plugin::AppDefinition {
             .action_with(writer_hidden_view("toggleLineNumbers", LocalizedLabel::native("Toggle Line Numbers", "Zeilennummern umschalten"), "eye"))
             .action_with(writer_hidden_view("setEditorSetting", LocalizedLabel::native("Set Editor Setting", "Editor-Einstellung festlegen"), "eye"))
             .action_with(writer_hidden_view("engagementInput", LocalizedLabel::native("Engagement Input", "Eingabe"), "hand"))
+            .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+            .action_interactive_job("loadDocumentRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importDocumentFile", InteractiveJobClassification::Migrated)
+            .action_describe("exportDocument", LocalizedLabel::native("Downloads the document as Markdown, Word, PDF, HTML, plain text or JSON, and reports what the format cannot hold.", "Lädt das Dokument als Markdown, Word, PDF, HTML, reinen Text oder JSON herunter und meldet, was das Format nicht speichern kann."))
+            .action_describe("loadDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a document file, whose content then replaces the text.", "Öffnet die Dateiauswahl des Hosts für eine Dokumentdatei, deren Inhalt dann den Text ersetzt."))
+            .action_describe("importDocumentFile", LocalizedLabel::native("Loads a Markdown, Word, PDF, HTML, text or JSON file into the document as one undoable edit.", "Lädt eine Markdown-, Word-, PDF-, HTML-, Text- oder JSON-Datei als eine rückgängig machbare Änderung in das Dokument."))
+            .action_destructive("importDocumentFile")
             .action_interactive_job("textEdit", InteractiveJobClassification::Migrated)
             .action_interactive_job("textSplice", InteractiveJobClassification::Migrated)
             .action_interactive_job("setText", InteractiveJobClassification::Migrated)
@@ -401,6 +407,15 @@ pub fn create_writer_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("formatDocument", InteractiveJobClassification::Migrated)
             .action_interactive_job("commitRename", InteractiveJobClassification::Migrated)
             .action_interactive_job("engagementSubmit", InteractiveJobClassification::Migrated)
+            .command_args("exportDocument", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+                ActionArgOption::new("md", LocalizedLabel::native("Markdown", "Markdown")),
+                ActionArgOption::new("docx", LocalizedLabel::native("Word document (DOCX)", "Word-Dokument (DOCX)")),
+                ActionArgOption::new("pdf", LocalizedLabel::native("PDF", "PDF")),
+                ActionArgOption::new("html", LocalizedLabel::native("Web page (HTML)", "Webseite (HTML)")),
+                ActionArgOption::new("txt", LocalizedLabel::native("Plain text (TXT)", "Reiner Text (TXT)")),
+                ActionArgOption::new("json", LocalizedLabel::native("Writer data (JSON)", "Writer-Daten (JSON)")),
+            ]).default_value(&"md")])
+            .command_args("importDocumentFile", ActionArgDef::file_drop(&media::WRITER_FILE_EXTENSIONS, media::WRITER_FILE_RAW_BYTES))
             .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                     ActionArgOption::new("jack", LocalizedLabel::native("Jack", "Jack")),

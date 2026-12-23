@@ -73,6 +73,7 @@ impl RetainedParameterTextSource<'_> {
     fn kind(self) -> u8 { match self { Self::Ingest(_) => 1, Self::Feature(_) => 2, Self::Matching(_) => 3 } }
     fn check(self, binding: &Option<RetainedCloneBinding>) -> Result<bool, ValueError> { match self { Self::Ingest(x) => x.check_binding(binding), Self::Feature(x) => x.check_binding(binding), Self::Matching(x) => x.check_binding(binding) } }
     fn binding_bytes(self) -> usize { match self { Self::Ingest(x) => x.binding_copy_bytes(), Self::Feature(x) => x.binding_copy_bytes(), Self::Matching(x) => x.binding_copy_bytes() } }
+    fn binding_work(self, binding: &Option<RetainedCloneBinding>) -> Result<u64, ValueError> { match self { Self::Ingest(x) => x.binding_work_demand(binding), Self::Feature(x) => x.binding_work_demand(binding), Self::Matching(x) => x.binding_work_demand(binding) } }
     fn bind(self, binding: &mut Option<RetainedCloneBinding>, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<RetainedCloneProgress>, ValueError> {
         match self { Self::Ingest(x) => x.bind(binding, effect), Self::Feature(x) => x.bind(binding, effect), Self::Matching(x) => x.bind(binding, effect) }
     }
@@ -122,7 +123,7 @@ impl RetainedParameterTextOwner {
     pub fn work_demand(&self, source: RetainedParameterTextSource<'_>, body: usize, maximum_work_units: u64) -> Result<u64, ValueError> {
         let d = self.demand(source, body, maximum_work_units)?;
         if maximum_work_units == 0 || self.phase == 4 { return Ok(0); }
-        let work = match self.phase { 1 => 1 + 2 * RetainedParameterNumericText::MAX_BYTES as u64, 3 => 1 + d.copy_bytes.saturating_sub(size_of::<usize>() + size_of::<u8>()) as u64, _ => 1 };
+        let work = match self.phase { 0 => source.binding_work(&self.binding)?.max(1), 1 => 1 + 2 * RetainedParameterNumericText::MAX_BYTES as u64, 3 => 1 + d.copy_bytes.saturating_sub(size_of::<usize>() + size_of::<u8>()) as u64, _ => 1 };
         Ok(if work <= maximum_work_units { work } else { 0 })
     }
 
@@ -382,44 +383,30 @@ impl Drop for RetainedParameterDiagnosticOwner {
 #[cfg(test)]
 mod numeric_text_tests {
     use super::{RetainedParameterDiagnosticOwner, RetainedParameterNumericText, RetainedParameterTextOwner, RetainedParameterTextSource};
-    use semio_framework_value::{RetirementDemand, retained_clone::{RetainedCloneGrant, RetainedCloneSource, RetainedCloneStep}};
+    use semio_framework_value::{RetirementDemand, RetainedWorkPoll, retained_clone::{RetainedCloneGrant, RetainedCloneStep}};
+    use semio_framework_value_clone_source_testing::{FixtureSource, drive::drive};
 
     fn grant(d: RetirementDemand) -> RetainedCloneGrant {
         RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: d.copy_bytes, maximum_capacity_bytes: d.capacity_bytes, maximum_release_bytes: d.release_bytes, maximum_depth: d.depth }
     }
 
-    fn admitted<T: semio_framework_value::retirement::RetireOwned + Sync + 'static>(value: T) -> RetainedCloneSource<T> {
-        let mut admission = RetainedCloneSource::admission_owned(value, ());
-        let mut output = None;
-        let g = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
-        for _ in 0..64 {
-            if admission.terminal_is_empty() { break; }
-            if admission.phase() == "ready" { admission.take_output(&mut output, g).result.unwrap(); } else { let mut actual = None; let turn = admission.advance(g, &mut actual); let progress = turn.result.unwrap().progress(); if let Some(bytes) = actual { assert_eq!(bytes, progress.retained_capacity_bytes); } }
-        }
-        output.expect("original source admission")
-    }
-
-    fn source() -> RetainedCloneSource<semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::IngestParams> {
+    fn source() -> FixtureSource<semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::IngestParams> {
         let mut value = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::IngestParams::default();
         value.frame_sample_stride = 0;
-        admitted(value)
+        FixtureSource::from_owner(value)
     }
 
     fn close(owner: &mut RetainedParameterTextOwner) {
         owner.begin_close();
         for _ in 0..1000 {
             if owner.terminal_is_empty() { return; }
-            let d = owner.close_demand(16).unwrap();
-            let g = grant(d);
-            let (denied, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(RetainedCloneGrant { maximum_items: 0, ..g }));
-            assert_eq!((born, released), (0, 0));
-            assert_eq!(denied.work, 0);
+            let g = grant(owner.close_demand(16).unwrap());
             let work = owner.close_work_demand(16).unwrap();
-            let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(g));
-            assert!(turn.work <= work);
-            let progress = turn.result.unwrap().progress();
-            assert!(progress.fits(g));
-            assert_eq!((born, released), (progress.retained_capacity_bytes, progress.released_bytes));
+            let denied = drive(RetainedCloneGrant { maximum_items: 0, ..g }, work.max(1), |effect| owner.close_step(16, effect));
+            assert_eq!(denied.work, 0);
+            let turn = drive(g, work.max(1), |effect| owner.close_step(16, effect));
+            assert!(turn.work <= u128::from(work));
+            assert!(turn.result.unwrap().progress().fits(g));
         }
         panic!("text owner did not close");
     }
@@ -427,50 +414,42 @@ mod numeric_text_tests {
     #[test]
     fn funded_numeric_text_denial_and_each_cancelled_frontier_close() {
         for cancel in 0..40 {
-            let mut original = source();
+            let original = source();
             let mut owner = RetainedParameterTextOwner::new();
             for _ in 0..cancel {
                 let input = RetainedParameterTextSource::Ingest(original.borrow());
-                let d = owner.demand(input, 16, 4096).unwrap();
-                let g = grant(d);
-                let denied = owner.advance(input, 16, 0, g);
+                let g = grant(owner.demand(input, 16, 4096).unwrap());
+                let denied = drive(g, 1, |effect| RetainedWorkPoll::Complete(owner.advance(input, 16, 0, effect)));
                 assert_eq!(denied.work, 0);
-                let (denied, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.advance(input, 16, 4096, RetainedCloneGrant { maximum_items: 0, ..g }));
-                assert_eq!((born, released), (0, 0));
+                let denied = drive(RetainedCloneGrant { maximum_items: 0, ..g }, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 16, 4096, effect)));
                 assert_eq!(denied.work, 0);
-                let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.advance(input, 16, 4096, g));
+                let turn = drive(g, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 16, 4096, effect)));
                 assert!(turn.work <= 4096);
-                let step = turn.result.unwrap();
-                assert_eq!((born, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
-                if matches!(step, RetainedCloneStep::Complete(_)) { break; }
+                if matches!(turn.result.unwrap(), RetainedCloneStep::Complete(_)) { break; }
             }
             close(&mut owner);
-            while !original.terminal_is_empty() {
-                let d = original.next_close_demand(4096).unwrap();
-                original.close_step(grant(d)).result.unwrap();
-            }
         }
     }
 
     #[test]
     fn funded_numeric_text_transfers_exact_original_message_and_rejects_source_change() {
-        let mut original = source();
-        let mut other = source();
+        let original = source();
+        let other = source();
         let mut owner = RetainedParameterTextOwner::new();
         let input = RetainedParameterTextSource::Ingest(original.borrow());
         let first = grant(owner.demand(input, 8, 4096).unwrap());
-        owner.advance(input, 8, 4096, first).result.unwrap();
+        drive(first, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 4096, effect))).result.unwrap();
         assert!(owner.demand(RetainedParameterTextSource::Ingest(other.borrow()), 8, 4096).is_err());
         let format = grant(owner.demand(input, 8, 4096).unwrap());
         assert_eq!(owner.work_demand(input, 8, 512).unwrap(), 0);
-        assert_eq!(owner.advance(input, 8, 512, format).work, 0);
-        assert_eq!(owner.advance(input, 8, 4096, RetainedCloneGrant { maximum_copy_bytes: format.maximum_copy_bytes - 1, ..format }).work, 0);
+        assert_eq!(drive(format, 512, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 512, effect))).work, 0);
+        assert_eq!(drive(RetainedCloneGrant { maximum_copy_bytes: format.maximum_copy_bytes - 1, ..format }, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 4096, effect))).work, 0);
         for _ in 0..100 {
             let d = owner.demand(input, 8, 4096).unwrap();
             let expected_work = owner.work_demand(input, 8, 4096).unwrap();
             let g = grant(d);
-            let turn = owner.advance(input, 8, 4096, g);
-            assert!(turn.work <= expected_work);
+            let turn = drive(g, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 4096, effect)));
+            assert!(turn.work <= u128::from(expected_work));
             let step = turn.result.unwrap();
             assert!(step.progress().fits(g));
             if matches!(step, RetainedCloneStep::Complete(_)) { break; }
@@ -480,40 +459,25 @@ mod numeric_text_tests {
         let (message, receipt) = owner.take(g).result.unwrap().unwrap();
         assert!(receipt.fits(g));
         assert_eq!(message, "Ingest params need a finite non-negative min sharpness and positive max frames/frame sample stride (got min_sharpness=0.3, max_frames=200, frame_sample_stride=0).");
-        let mut output = std::mem::ManuallyDrop::new(Some(message));
-        let mut retirement = semio_framework_value::retained_clone::RetainedCloneClose::default();
-        while output.is_some() || !retirement.is_empty() {
-            let d = retirement.next_owner_demands::<String>(output.is_some(), &None, 4096).unwrap();
-            let g = grant(d);
-            let turn = if retirement.is_empty() { retirement.begin_granted(&mut output, g).result.unwrap().unwrap() } else { retirement.step_granted(g).result.unwrap() };
-            assert!(turn.progress().fits(g));
-        }
-        unsafe { std::mem::ManuallyDrop::drop(&mut output); }
         close(&mut owner);
-        for source in [&mut original, &mut other] {
-            while !source.terminal_is_empty() { source.close_step(grant(source.next_close_demand(4096).unwrap())).result.unwrap(); }
-        }
     }
 
     #[test]
     fn funded_numeric_diagnostic_closes_each_partial_frontier_and_transfers_one_row() {
         for cancel in 0..90 {
-            let mut original = source();
+            let original = source();
             let mut owner = RetainedParameterDiagnosticOwner::new();
             let input = RetainedParameterTextSource::Ingest(original.borrow());
             let mut ready = false;
             for _ in 0..cancel {
-                let d = owner.demand(input, 8, 4096).unwrap();
-                let g = grant(d);
-                let (denied, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.advance(input, 8, 4096, RetainedCloneGrant { maximum_items: 0, ..g }));
-                assert_eq!((born, released), (0, 0));
+                let g = grant(owner.demand(input, 8, 4096).unwrap());
+                let denied = drive(RetainedCloneGrant { maximum_items: 0, ..g }, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 4096, effect)));
                 assert_eq!(denied.work, 0);
                 let work = owner.work_demand(input, 8, 4096).unwrap();
-                let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.advance(input, 8, 4096, g));
-                assert!(turn.work <= work);
+                let turn = drive(g, 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 4096, effect)));
+                assert!(turn.work <= u128::from(work));
                 let step = turn.result.unwrap();
                 assert!(step.progress().fits(g));
-                assert_eq!((born, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
                 if matches!(step, RetainedCloneStep::Complete(_)) { ready = true; break; }
             }
             if ready {
@@ -536,20 +500,15 @@ mod numeric_text_tests {
             owner.begin_close();
             for _ in 0..1000 {
                 if owner.terminal_is_empty() { break; }
-                let d = owner.close_demand(8).unwrap();
-                let g = grant(d);
-                let (denied, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(RetainedCloneGrant { maximum_items: 0, ..g }));
-                assert_eq!((born, released), (0, 0));
-                assert_eq!(denied.work, 0);
+                let g = grant(owner.close_demand(8).unwrap());
                 let work = owner.close_work_demand(8).unwrap();
-                let (turn, born, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(g));
-                assert!(turn.work <= work);
-                let progress = turn.result.unwrap().progress();
-                assert!(progress.fits(g));
-                assert_eq!((born, released), (progress.retained_capacity_bytes, progress.released_bytes));
+                let denied = drive(RetainedCloneGrant { maximum_items: 0, ..g }, work.max(1), |effect| owner.close_step(8, effect));
+                assert_eq!(denied.work, 0);
+                let turn = drive(g, work.max(1), |effect| owner.close_step(8, effect));
+                assert!(turn.work <= u128::from(work));
+                assert!(turn.result.unwrap().progress().fits(g));
             }
             assert!(owner.terminal_is_empty());
-            while !original.terminal_is_empty() { original.close_step(grant(original.next_close_demand(4096).unwrap())).result.unwrap(); }
         }
     }
 
@@ -562,7 +521,7 @@ mod numeric_text_tests {
             let mut owner = RetainedParameterDiagnosticOwner::new();
             for _ in 0..100 {
                 let d = owner.demand(input, 8, 4096).unwrap();
-                let turn = owner.advance(input, 8, 4096, grant(d));
+                let turn = drive(grant(d), 4096, |effect| RetainedWorkPoll::Complete(owner.advance(input, 8, 4096, effect)));
                 if matches!(turn.result.unwrap(), RetainedCloneStep::Complete(_)) { break; }
             }
             let (rows, _) = owner.take(grant(owner.take_demand())).result.unwrap().unwrap();
@@ -573,18 +532,18 @@ mod numeric_text_tests {
                 ledger.close_step(grant(d)).unwrap();
             }
             owner.begin_close();
-            while !owner.terminal_is_empty() { owner.close_step(grant(owner.close_demand(4096).unwrap())).result.unwrap(); }
-        }
-        fn close_original<T: semio_framework_value::retirement::RetireOwned + Sync + 'static>(source: &mut RetainedCloneSource<T>) {
-            while !source.terminal_is_empty() { source.close_step(grant(source.next_close_demand(4096).unwrap())).result.unwrap(); }
+            while !owner.terminal_is_empty() {
+                let (g, work) = (grant(owner.close_demand(4096).unwrap()), owner.close_work_demand(4096).unwrap());
+                drive(g, work.max(1), |effect| owner.close_step(4096, effect)).result.unwrap();
+            }
         }
         let cases: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️retained-params/💬️.json")).unwrap();
         for case in cases.as_array().unwrap() {
             let expected = case["message"].as_str().unwrap();
             match case["facet"].as_str().unwrap() {
-                "ingest" => { let mut p = super::IngestParams::default(); p.min_sharpness = float(&case["a"]); p.max_frames = case["b"].as_u64().unwrap() as u32; p.frame_sample_stride = case["c"].as_u64().unwrap() as u32; let mut source = admitted(p); check(RetainedParameterTextSource::Ingest(source.borrow()), expected); close_original(&mut source); },
-                "feature" => { let mut p = super::FeatureParams::default(); p.target_count = case["a"].as_u64().unwrap() as u32; p.edge_threshold = float(&case["b"]); let mut source = admitted(p); check(RetainedParameterTextSource::Feature(source.borrow()), expected); close_original(&mut source); },
-                "matching" => { let mut p = super::MatchParams::default(); p.ratio_test = float(&case["a"]); let mut source = admitted(p); check(RetainedParameterTextSource::Matching(source.borrow()), expected); close_original(&mut source); },
+                "ingest" => { let mut p = super::IngestParams::default(); p.min_sharpness = float(&case["a"]); p.max_frames = case["b"].as_u64().unwrap() as u32; p.frame_sample_stride = case["c"].as_u64().unwrap() as u32; let source = FixtureSource::from_owner(p); check(RetainedParameterTextSource::Ingest(source.borrow()), expected); },
+                "feature" => { let mut p = super::FeatureParams::default(); p.target_count = case["a"].as_u64().unwrap() as u32; p.edge_threshold = float(&case["b"]); let source = FixtureSource::from_owner(p); check(RetainedParameterTextSource::Feature(source.borrow()), expected); },
+                "matching" => { let mut p = super::MatchParams::default(); p.ratio_test = float(&case["a"]); let source = FixtureSource::from_owner(p); check(RetainedParameterTextSource::Matching(source.borrow()), expected); },
                 other => panic!("unknown facet {other}"),
             }
         }

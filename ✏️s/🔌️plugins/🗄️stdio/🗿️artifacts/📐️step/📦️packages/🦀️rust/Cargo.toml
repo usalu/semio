@@ -29,6 +29,7 @@ semio-framework-3d-brep-validation = { workspace = true }
 semio-framework-3d-brep-vector = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-async = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
 semio-framework-dsl-record = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
@@ -44,6 +45,7 @@ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️m
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-step-base = { workspace = true }
+semio-s-artifact-stdio-step-geometry = { workspace = true }
 semio-s-artifact-stdio-step-cc1 = { workspace = true }
 semio-s-artifact-stdio-step-cc2 = { workspace = true }
 semio-s-artifact-stdio-step-cc3 = { workspace = true }

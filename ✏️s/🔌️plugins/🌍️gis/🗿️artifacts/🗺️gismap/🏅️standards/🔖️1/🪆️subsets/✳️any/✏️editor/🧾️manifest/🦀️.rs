@@ -1,6 +1,6 @@
 //! 🧾️ Manifest of the GIS 2D play app: the layer argument options and the app definition that stitches every command, panel and window. See [`super`].
 
-use crate::editor::gis2d::commands::{example, features, inference, view};
+use crate::editor::gis2d::commands::{example, features, inference, transfer, view};
 use crate::editor::gis2d::modes::edit;
 use crate::editor::gis2d::constants_and_io::{gis2d_features_in_port, gis2d_io, gis2d_map_out_port, GIS2D_DEFAULT_FEATURE_SPAN, GIS_MAP_LAYER_IDS};
 use crate::editor::gis2d::modes::edit::windows::map;
@@ -24,6 +24,7 @@ use semio_plugin::MergeMode;
 use semio_plugin::SelectionMethod;
 use semio_plugin::SelectionMode;
 use semio_plugin::SelectionSpec;
+use semio_plugin::UtilityDefinition;
 
 //#region 🔖️Manifest
 /// 🗣️ The manifest-time localized names of [`GIS_MAP_LAYER_IDS`], in the same order — the static twin
@@ -56,10 +57,19 @@ fn gis2d_collection_arg() -> ActionArgDef {
     ActionArgDef::select("collection", LocalizedLabel::native("Collection", "Sammlung"), options).default_value(&"positions")
 }
 
-/// 🎯️ The staged feature address — empty addresses the collection's newest entry, so the rail can
-/// dispatch `moveFeature`/`renameFeature`/`deleteFeature` right after an `addFeature` without typing.
+/// 🎯️ The staged feature address — empty addresses the collection's newest entry for `moveFeature`/`renameFeature`/
+/// `setFeatureProperty`, so the rail can dispatch them right after an `addFeature`; `deleteFeature` requires a named feature.
 fn gis2d_feature_id_arg() -> ActionArgDef {
     ActionArgDef::text("featureId", LocalizedLabel::native("Feature", "Objekt")).default_value(&"")
+}
+
+/// 🪛️ One map tool of [`map::UTILITIES`]: every tool keeps commands usable while active and all but the selection tools show a crosshair.
+fn gis2d_utility((id, english, german, icon, keys): (&str, &str, &str, &str, &str)) -> UtilityDefinition {
+    let mut utility = UtilityDefinition::new(id, LocalizedLabel::native(english, german), icon);
+    utility.keys = Some(keys.into());
+    utility.allows_actions_while_active = true;
+    utility.cursor = (!id.starts_with("select")).then(|| "crosshair".into());
+    utility
 }
 
 pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
@@ -95,6 +105,14 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
                 },
             })
             .window_kind_interactions(map::GIS2D_PLAY_WINDOW_MAIN, vec![InteractionRef::new("features")])
+            .utility(gis2d_utility(map::UTILITIES[0]))
+            .utility(gis2d_utility(map::UTILITIES[1]))
+            .utility(gis2d_utility(map::UTILITIES[2]))
+            .utility(gis2d_utility(map::UTILITIES[3]))
+            .utility(gis2d_utility(map::UTILITIES[4]))
+            .utility(gis2d_utility(map::UTILITIES[5]))
+            .utility(gis2d_utility(map::UTILITIES[6]))
+            .window_kind_utilities(map::GIS2D_PLAY_WINDOW_MAIN, map::UTILITIES.iter().map(|utility| utility.0.into()).collect())
             .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
             .app_command("patchPositions", LocalizedLabel::native("Patch Positions", "Positionen aktualisieren"), "document", ActionKind::Mutation)
@@ -103,8 +121,18 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .app_command("addFeature", LocalizedLabel::native("Add Feature", "Objekt hinzufügen"), "document", ActionKind::Mutation)
             .app_command("moveFeature", LocalizedLabel::native("Move Feature", "Objekt verschieben"), "document", ActionKind::Mutation)
             .app_command("renameFeature", LocalizedLabel::native("Rename Feature", "Objekt umbenennen"), "document", ActionKind::Mutation)
+            .app_command("setFeatureProperty", LocalizedLabel::native("Set Feature Property", "Objekteigenschaft setzen"), "document", ActionKind::Mutation)
             .app_command("deleteFeature", LocalizedLabel::native("Delete Feature", "Objekt löschen"), "document", ActionKind::Mutation)
             .action_destructive("deleteFeature")
+            .app_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation)
+            .action_destructive("deleteSelection")
+            .app_command("drawFeature", LocalizedLabel::native("Draw Feature", "Objekt zeichnen"), "document", ActionKind::Mutation)
+            .app_command("editVertex", LocalizedLabel::native("Edit Vertex", "Stützpunkt bearbeiten"), "document", ActionKind::Mutation)
+            .app_command("setFeatureStyle", LocalizedLabel::native("Set Feature Style", "Objektstil festlegen"), "document", ActionKind::Mutation)
+            .app_command("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document", ActionKind::Mutation)
+            .app_command(transfer::IMPORT_ACTION, LocalizedLabel::native("Import Map File…", "Kartendatei importieren…"), "transfer", ActionKind::Shell)
+            .app_command(transfer::EXPORT_ACTION, LocalizedLabel::native("Export Map File…", "Kartendatei exportieren…"), "transfer", ActionKind::Shell)
+            .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(transfer::FILE_ACTION, LocalizedLabel::native("Load Map File", "Kartendatei laden"), "transfer", ActionKind::Mutation) })
             .view_action("toggleLayerVisibility", LocalizedLabel::native("Toggle Layer Visibility", "Ebenensichtbarkeit umschalten"))
             .action_with(ActionDefinition { category: Some("view".into()), ..ActionDefinition::bounded_catalog("fitWorld", LocalizedLabel::native("Fit World", "Welt einpassen"), ActionKind::View) })
             .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
@@ -112,6 +140,9 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .view_action("setVectorStyle", LocalizedLabel::native("Set Vector Style", "Vektorstil festlegen"))
             .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
             .action_with(ActionDefinition { category: Some("view".into()), ..ActionDefinition::bounded_catalog("focusFeature", LocalizedLabel::native("Focus Feature", "Objekt fokussieren"), ActionKind::View) })
+            .action_with(ActionDefinition::new("goTo", LocalizedLabel::native("Go To", "Gehe zu"), ActionKind::View, "crosshair"))
+            .action_with(ActionDefinition { category: Some("view".into()), ..ActionDefinition::bounded_catalog("fitSelection", LocalizedLabel::native("Fit Selection", "Auswahl einpassen"), ActionKind::View) })
+            .view_action("moveLayer", LocalizedLabel::native("Move Layer", "Ebene verschieben"))
             .view_action("setLayerStrokeScale", LocalizedLabel::native("Set Layer Stroke Scale", "Ebenenstrichstärke festlegen"))
             .action_with(ActionDefinition { category: Some("open".into()), ..ActionDefinition::new("openSource", LocalizedLabel::native("Open Source", "Quelle öffnen"), ActionKind::Shell, "hard-drive") })
             .command(CommandDefinition::bounded_catalog("proposeBoundsRegion", LocalizedLabel::native("Propose Bounds Region", "Begrenzungsregion vorschlagen"), "inference", ActionKind::Shell))
@@ -122,7 +153,9 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("addFeature", InteractiveJobClassification::Migrated)
             .action_interactive_job("moveFeature", InteractiveJobClassification::Migrated)
             .action_interactive_job("renameFeature", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setFeatureProperty", InteractiveJobClassification::Migrated)
             .action_interactive_job("deleteFeature", InteractiveJobClassification::Migrated)
+            .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("toggleLayerVisibility", InteractiveJobClassification::Migrated)
             .action_interactive_job("fitWorld", InteractiveJobClassification::Migrated)
             .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
@@ -130,9 +163,60 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setVectorStyle", InteractiveJobClassification::Migrated)
             .action_interactive_job("setLodMode", InteractiveJobClassification::Migrated)
             .action_interactive_job("focusFeature", InteractiveJobClassification::Migrated)
+            .action_interactive_job("moveLayer", InteractiveJobClassification::Migrated)
             .action_interactive_job("setLayerStrokeScale", InteractiveJobClassification::Migrated)
             .action_interactive_job("openSource", InteractiveJobClassification::Migrated)
             .action_interactive_job("proposeBoundsRegion", InteractiveJobClassification::Migrated)
+            .action_interactive_job(transfer::IMPORT_ACTION, InteractiveJobClassification::Migrated)
+            .action_interactive_job(transfer::FILE_ACTION, InteractiveJobClassification::Migrated)
+            .action_interactive_job(transfer::EXPORT_ACTION, InteractiveJobClassification::Migrated)
+            .action_interactive_job("drawFeature", InteractiveJobClassification::Migrated)
+            .action_interactive_job("editVertex", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setFeatureStyle", InteractiveJobClassification::Migrated)
+            .action_interactive_job("duplicateSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("goTo", InteractiveJobClassification::Migrated)
+            .action_interactive_job("fitSelection", InteractiveJobClassification::Migrated)
+            .command_args("drawFeature", vec![
+                gis2d_collection_arg(),
+                ActionArgDef::text("coordinates", LocalizedLabel::native("Coordinates", "Koordinaten")).describe(LocalizedLabel::native("JSON list of [longitude, latitude] pairs.", "JSON-Liste von [Länge, Breite]-Paaren.")).required(),
+                ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")).default_value(&""),
+            ])
+            .command_args("editVertex", vec![
+                ActionArgDef::select("collection", LocalizedLabel::native("Collection", "Sammlung"), vec![
+                    ActionArgOption::new("routes", LocalizedLabel::native("Routes", "Routen")),
+                    ActionArgOption::new("regions", LocalizedLabel::native("Regions", "Regionen")),
+                ]).default_value(&"routes"),
+                gis2d_feature_id_arg(),
+                ActionArgDef::select("operation", LocalizedLabel::native("Operation", "Vorgang"), vec![
+                    ActionArgOption::new("move", LocalizedLabel::native("Move", "Verschieben")),
+                    ActionArgOption::new("insert", LocalizedLabel::native("Insert", "Einfügen")),
+                    ActionArgOption::new("delete", LocalizedLabel::native("Delete", "Löschen")),
+                ]).default_value(&"move"),
+                ActionArgDef::number("index", LocalizedLabel::native("Vertex", "Stützpunkt")).default_value(&0.0),
+                ActionArgDef::number("lon", LocalizedLabel::native("Longitude", "Längengrad")).default_value(&0.0),
+                ActionArgDef::number("lat", LocalizedLabel::native("Latitude", "Breitengrad")).default_value(&0.0),
+            ])
+            .command_args("setFeatureStyle", vec![
+                gis2d_collection_arg(),
+                gis2d_feature_id_arg(),
+                ActionArgDef::select("key", LocalizedLabel::native("Style", "Stil"), vec![
+                    ActionArgOption::new("color", LocalizedLabel::native("Colour", "Farbe")),
+                    ActionArgOption::new("width", LocalizedLabel::native("Width", "Breite")),
+                    ActionArgOption::new("opacity", LocalizedLabel::native("Opacity", "Deckkraft")),
+                ]).default_value(&"color"),
+                ActionArgDef::text("value", LocalizedLabel::native("New Value", "Neuer Wert")).default_value(&""),
+            ])
+            .action_args("goTo", vec![ActionArgDef::text("query", LocalizedLabel::native("Place", "Ort")).describe(LocalizedLabel::native("Label or id of a feature, whole or in part, or latitude, longitude.", "Bezeichnung oder Id eines Objekts, ganz oder teilweise, oder Breite, Länge.")).required()])
+            .command_args(transfer::EXPORT_ACTION, vec![
+                ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), transfer::targets().map(|target| ActionArgOption::new(target.id, LocalizedLabel::native(target.label, target.label))).collect()).default_value(&"geojson"),
+            ])
+            .command_args(transfer::FILE_ACTION, vec![
+                ActionArgDef::text("name", LocalizedLabel::native("File Name", "Dateiname")).describe(LocalizedLabel::native("Name of the file; its extension selects the format.", "Name der Datei; die Endung bestimmt das Format.")).required().hidden(),
+                ActionArgDef::text("payload", LocalizedLabel::native("File Content", "Dateiinhalt")).describe(LocalizedLabel::native("Complete text of the map file.", "Vollständiger Text der Kartendatei.")).required().hidden(),
+            ].into_iter().chain(transfer::file_drop_arguments()).collect::<Vec<_>>())
+            .action_describe(transfer::IMPORT_ACTION, LocalizedLabel::native("Adds the features of a GeoJSON, GPX, KML or CSV file of up to 256 KiB and 1,000 features to the map as one undoable step.", "Fügt der Karte die Objekte einer GeoJSON-, GPX-, KML- oder CSV-Datei mit höchstens 256 KiB und 1.000 Objekten als einen widerrufbaren Schritt hinzu."))
+            .action_describe(transfer::FILE_ACTION, LocalizedLabel::native("Adds the features of a selected map file to the map.", "Fügt der Karte die Objekte einer ausgewählten Kartendatei hinzu."))
+            .action_describe(transfer::EXPORT_ACTION, LocalizedLabel::native("Downloads the map as GeoJSON, GPX, KML or CSV, or as an SVG, PNG, PDF or DWG drawing. GPX has no areas and no feature ids.", "Lädt die Karte als GeoJSON, GPX, KML oder CSV oder als SVG-, PNG-, PDF- oder DWG-Zeichnung herunter. GPX kennt keine Flächen und keine Objekt-Ids."))
             .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), example::example_arg_options()).default_value(&example::DEFAULT_EXAMPLE_ID),
             ])
@@ -152,10 +236,20 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .command_args("renameFeature", vec![
                 gis2d_collection_arg(),
                 gis2d_feature_id_arg(),
-                ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")).default_value(&"Renamed Feature"),
+                ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")).default_value(&""),
+            ])
+            .command_args("setFeatureProperty", vec![
+                gis2d_collection_arg(),
+                gis2d_feature_id_arg(),
+                ActionArgDef::text("key", LocalizedLabel::native("Property", "Eigenschaft")).default_value(&""),
+                ActionArgDef::text("value", LocalizedLabel::native("New Value", "Neuer Wert")).default_value(&""),
             ])
             .command_args("deleteFeature", vec![gis2d_collection_arg(), gis2d_feature_id_arg()])
             .action_args("toggleLayerVisibility", vec![gis2d_layer_arg()])
+            .action_args("moveLayer", vec![
+                ActionArgDef::select("layerId", LocalizedLabel::native("Layer", "Ebene"), GIS_MAP_LAYER_IDS.iter().zip(GIS_MAP_LAYER_ARG_NAMES).filter(|((id, _, _), _)| ["positions", "routes", "regions"].contains(id)).map(|((id, _, _), (english, german))| ActionArgOption::new(*id, LocalizedLabel::native(*english, *german))).collect()).default_value(&"positions").required(),
+                ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), vec![ActionArgOption::new("up", LocalizedLabel::native("Up", "Nach oben")), ActionArgOption::new("down", LocalizedLabel::native("Down", "Nach unten"))]).default_value(&"up").required(),
+            ])
             .action_args("setLayerStrokeScale", vec![
                 gis2d_layer_arg(),
                 ActionArgDef::slider("value", LocalizedLabel::native("Stroke Scale", "Strichstärke"), 0.25, 4.0).default_value(&1.0),
@@ -177,6 +271,8 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .action_args("setLodMode", vec![
                 ActionArgDef::select("value", LocalizedLabel::native("LOD Mode", "LOD-Modus"), map::options::lod_mode::lod_arg_options()).default_value(&semio_framework_surface::tiled_map::MAP_LOD_MODE_AUTOMATIC),
             ])
+            .keybinding("delete,backspace", "deleteSelection")
+            .keybinding("mod+d", "duplicateSelection")
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .io(gis2d_io())
@@ -192,7 +288,15 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .action_describe("addFeature", LocalizedLabel::native("Adds a new point, line or area feature with a label at longitude and latitude to a collection of the map.", "Fügt einer Sammlung der Karte ein neues Punkt-, Linien- oder Flächenobjekt mit Bezeichnung an Länge und Breite hinzu."))
             .action_describe("moveFeature", LocalizedLabel::native("Moves one map feature of a collection to new longitude and latitude.", "Verschiebt ein Kartenobjekt einer Sammlung an neue Länge und Breite."))
             .action_describe("renameFeature", LocalizedLabel::native("Renames one map feature of a collection.", "Benennt ein Kartenobjekt einer Sammlung um."))
+            .action_describe("setFeatureProperty", LocalizedLabel::native("Changes one existing text, number or yes/no property of a map feature.", "Ändert eine vorhandene Text-, Zahlen- oder Ja/Nein-Eigenschaft eines Kartenobjekts."))
             .action_describe("deleteFeature", LocalizedLabel::native("Removes one feature by id from a collection of the map.", "Entfernt ein Objekt anhand seiner Id aus einer Sammlung der Karte."))
+            .action_describe("deleteSelection", LocalizedLabel::native("Removes every selected map feature as one undoable step.", "Entfernt alle ausgewählten Kartenobjekte als einen widerrufbaren Schritt."))
+            .action_describe("drawFeature", LocalizedLabel::native("Adds a point, line or area with exactly the given vertices to a collection of the map.", "Fügt einer Sammlung der Karte einen Punkt, eine Linie oder eine Fläche mit genau den angegebenen Stützpunkten hinzu."))
+            .action_describe("editVertex", LocalizedLabel::native("Moves, inserts or deletes one vertex of a route or region.", "Verschiebt, ergänzt oder löscht einen Stützpunkt einer Route oder Region."))
+            .action_describe("setFeatureStyle", LocalizedLabel::native("Sets or removes the colour, width or opacity of one map feature.", "Setzt oder entfernt Farbe, Breite oder Deckkraft eines Kartenobjekts."))
+            .action_describe("duplicateSelection", LocalizedLabel::native("Copies every selected map feature, slightly offset, as one undoable step.", "Kopiert alle ausgewählten Kartenobjekte leicht versetzt als einen widerrufbaren Schritt."))
+            .action_describe("goTo", LocalizedLabel::native("Moves the camera to a feature by label or id, or to \"latitude, longitude\".", "Bewegt die Kamera zu einem Objekt nach Bezeichnung oder Id oder zu „Breite, Länge“."))
+            .action_describe("fitSelection", LocalizedLabel::native("Frames the selected features, or all features when nothing is selected.", "Passt die Kamera auf die ausgewählten Objekte ein, ohne Auswahl auf alle."))
             .action_describe("openSource", LocalizedLabel::native("Opens the selected feature's source URL through the host.", "Öffnet die Quell-URL des ausgewählten Objekts über den Host."))
             .action_describe("proposeBoundsRegion", LocalizedLabel::native("Asks the inference service to propose a bounds region for human review; it never writes the map itself.", "Bittet den Inferenzdienst, eine Begrenzungsregion zur menschlichen Prüfung vorzuschlagen; die Karte selbst wird nie geschrieben."))
             .action_audience("toggleLayerVisibility", semio_plugin::CapabilityAudience::Chrome)
@@ -202,6 +306,8 @@ pub fn create_gis2d_app() -> semio_plugin::AppDefinition {
             .action_audience("setVectorStyle", semio_plugin::CapabilityAudience::Chrome)
             .action_audience("setLodMode", semio_plugin::CapabilityAudience::Chrome)
             .action_audience("focusFeature", semio_plugin::CapabilityAudience::Chrome)
+            .action_describe("moveLayer", LocalizedLabel::native("Draws the positions, routes or regions layer above or below its neighbour in this map window.", "Zeichnet die Ebene der Orte, Routen oder Gebiete in diesem Kartenfenster über oder unter ihre Nachbarebene."))
+            .action_audience("moveLayer", semio_plugin::CapabilityAudience::Chrome)
             .action_audience("setLayerStrokeScale", semio_plugin::CapabilityAudience::Chrome)
             .build_definition()
 }

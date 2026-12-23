@@ -40,7 +40,7 @@ pub struct DisplayGuide {
 }
 
 #[derive(Clone,Copy,Debug)]
-pub struct DisplayParagraph{pub page_index:Option<usize>,pub parent:bool,pub frame_index:usize,pub story:usize,pub width:f64,pub height:f64}
+pub struct DisplayParagraph{pub page_index:Option<usize>,pub parent:bool,pub frame_index:usize,pub story:usize,pub width:f64,pub height:f64,pub bars:bool}
 semio_framework_value::artifact_retire_leaf!(DisplayParagraph);
 #[derive(Clone, Debug, semio_framework_value::RetireOwned)]
 pub struct DisplayTextRun {

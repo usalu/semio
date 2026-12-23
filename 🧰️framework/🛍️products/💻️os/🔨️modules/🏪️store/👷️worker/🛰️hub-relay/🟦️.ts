@@ -1,7 +1,7 @@
 import type { ClientFrame, WireLane, MutationEnvelope } from "@semio-tech/framework-replication";
 import { encodeClientFrame } from "@semio-tech/framework-replication";
 import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
-import { flushMutationsToHubIfReady, queueOutbox, rejectReadOnlyExecutionTarget, releaseDocumentBackboneOwnership, returnToOutboxFront } from "../📮️hub-outbox/🟦️.ts";
+import { flushMutationsToHubIfReady, queueOutbox, rejectReadOnlyExecutionTarget, releaseDocumentBackboneOwnership, returnToOutboxFront, withholdUnshareable } from "../📮️hub-outbox/🟦️.ts";
 import { setStatus } from "../🚦️document-status/🟦️.ts";
 
 export function sendWireFrame(state: ArtifactState, frame: ClientFrame, lane: WireLane): void {
@@ -50,6 +50,6 @@ export function relayMutationsToHub(state: ArtifactState, envelopes: readonly Mu
     rejectReadOnlyExecutionTarget(state, envelopes);
     return;
   }
-  queueOutbox(state, envelopes);
+  queueOutbox(state, withholdUnshareable(state, envelopes));
   flushMutationsToHubIfReady(state);
 }

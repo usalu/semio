@@ -1,0 +1,10 @@
+{
+  "schema": "semio.hub.referenced-payload-law/v1",
+  "mapPositions": ["43", "44", "45"],
+  "referencedEdits": [0, 1],
+  "statuses": { "signedOut": 401, "forbidden": 403, "notHeld": 404 },
+  "refusals": {
+    "missing": { "code": "sync.blob-missing", "reason": "The content of this edit is not uploaded yet. / Der Inhalt dieser Änderung ist noch nicht hochgeladen." },
+    "invalid": { "code": "sync.blob-invalid", "reason": "The content of this edit does not match its reference. / Der Inhalt dieser Änderung passt nicht zu seiner Referenz." }
+  }
+}

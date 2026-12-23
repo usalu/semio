@@ -39,6 +39,7 @@ semio-s-artifact-procedural-2d-mut-widgets = { workspace = true }
 semio-s-artifact-procedural-2d-mutations = { workspace = true }
 semio-s-procedural-core-generation-sqlite-native = { workspace = true }
 semio-ui-declaration = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
+semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }

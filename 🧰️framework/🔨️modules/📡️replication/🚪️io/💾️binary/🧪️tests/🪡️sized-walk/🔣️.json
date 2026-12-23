@@ -1,0 +1,12 @@
+{
+  "varints": [
+    { "value": "0", "hex": "00" },
+    { "value": "127", "hex": "7f" },
+    { "value": "128", "hex": "8001" },
+    { "value": "16384", "hex": "808001" },
+    { "value": "67108864", "hex": "80808020" },
+    { "value": "9007199254740991", "hex": "ffffffffffffff0f" },
+    { "value": "18446744073709551615", "hex": "ffffffffffffffffff01" }
+  ],
+  "walk": { "byte": 1, "text": "Änderung", "hex": "0109c3846e646572756e67" }
+}

@@ -16,7 +16,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["lonMin", "lonMax", "latMin", "latMax"],
-          "properties": { "lonMin": { "type": "number" }, "lonMax": { "type": "number" }, "latMin": { "type": "number" }, "latMax": { "type": "number" } }
+          "properties": { "lonMin": { "type": "number", "minimum": -180, "maximum": 180 }, "lonMax": { "type": "number", "minimum": -180, "maximum": 180 }, "latMin": { "type": "number", "minimum": -90, "maximum": 90 }, "latMax": { "type": "number", "minimum": -90, "maximum": 90 } }
         }
       ]
     }

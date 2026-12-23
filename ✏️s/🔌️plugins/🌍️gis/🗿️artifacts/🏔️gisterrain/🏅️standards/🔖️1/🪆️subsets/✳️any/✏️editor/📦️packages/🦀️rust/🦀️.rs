@@ -51,6 +51,18 @@ pub mod examples {
         mod component;
         pub use component::*;
     }
+    #[path = "."]
+    pub mod alpine_valley {
+        #[path = "../../../📚️examples/🏞️alpine-valley/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
+    #[path = "."]
+    pub mod volcano_crater {
+        #[path = "../../../📚️examples/🌋️volcano-crater/🦀️.rs"]
+        mod component;
+        pub use component::*;
+    }
 }
 #[path = "."]
 pub mod editor {

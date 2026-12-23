@@ -56,8 +56,8 @@ mod attribute_serde_bridge {
 
 //#region Types
 
-pub use semio_framework_3d_mesh_contract::{MeshModelingProgress,Vec3,VertexId,HalfEdgeId,FaceId,EdgeId,WeldMode,MirrorAxis,MeshKernelError,MeshResult};
-pub use semio_framework_mesh_engine::{HistoryFoldIndex,HistoryFoldSet, MeshAttribute, MeshAttributeDomain, MeshAttributeSemantic, MeshAttributeInterpolation, MeshTexture};
+pub use semio_framework_3d_mesh_contract::{MeshModelingProgress,Vec3,VertexId,HalfEdgeId,FaceId,EdgeId,WeldMode,MirrorAxis,MeshKernelError,MeshDecimation,MeshResult};
+pub use semio_framework_mesh_engine::{TriangulationRefusal,HistoryFoldIndex,HistoryFoldSet, MeshAttribute, MeshAttributeDomain, MeshAttributeSemantic, MeshAttributeInterpolation, MeshTexture};
 
 #[path = "🧱️mesh-records/🦀️.rs"]
 mod mesh_records;
@@ -68,7 +68,7 @@ mod halfedge_mesh_operations;
 
 #[path = "../🎨️surface/🦀️.rs"]
 mod surface;
-pub use surface::MeshSurfaceJob;
+pub use surface::{MeshSurfaceJob, UvAlign, UvAxis, UvPackOptions, UvProjection, UvTransform, UvView};
 
 #[path = "🔺️polygon-triangulation/🦀️.rs"]
 mod polygon_triangulation;

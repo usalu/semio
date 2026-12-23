@@ -55,10 +55,17 @@ pub fn unpack_words(text: &str) -> Option<Vec<u16>> {
     Some(words)
 }
 
-/// 🪪️ Names the grid size and tile order the words were packed for.
+/// 🧭️ The grid size and a digest of the tile ids the words of one row were packed for.
 pub fn cell_layout(snapshot: &Grid3dSnapshot) -> String {
     let digest = snapshot.tiles.iter().flat_map(|tile| tile.id.bytes().chain([0xff])).fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3));
     format!("{}x{}x{}:{digest:016x}", snapshot.width, snapshot.height, snapshot.depth)
+}
+
+/// 🚧️ Whether the document can no longer take a pin of the tile at a cell: the cell is masked or its restriction excludes the tile.
+pub fn stale_pins(base: &Grid3dSnapshot) -> impl Fn((u32, u32, u32), &str) -> bool + '_ {
+    let masked: std::collections::BTreeSet<(u32, u32, u32)> = base.masked.iter().map(|cell| (cell.x, cell.y, cell.z)).collect();
+    let restricted: std::collections::BTreeMap<(u32, u32, u32), &[String]> = base.restricted.iter().map(|cell| ((cell.x, cell.y, cell.z), cell.tile_ids.as_slice())).collect();
+    move |cell, tile| masked.contains(&cell) || restricted.get(&cell).is_some_and(|allowed| !allowed.iter().any(|allowed| allowed == tile))
 }
 
 /// 🧳️ `pins` holds one word per cell from `first` on, in `z`, `y`, `x` order: a tile index, [`UNPIN`] or [`KEEP_PIN`].

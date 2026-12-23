@@ -1,0 +1,17 @@
+{
+  "workingGraph": null,
+  "rule": {
+    "assignments": {
+      "entries": {
+        "n.label": {
+          "precondition": "present",
+          "operation": {
+            "kind": "remove"
+          }
+        }
+      }
+    }
+  },
+  "parameterBindings": null,
+  "ruleLayout": null
+}

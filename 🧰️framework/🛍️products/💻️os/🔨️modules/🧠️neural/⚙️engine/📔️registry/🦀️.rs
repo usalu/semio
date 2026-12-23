@@ -10,6 +10,9 @@ use semio_os_kernel_neural_engine_model::{original_retirement_cursor, OperatorRe
 #[path = "✅️output/🦀️.rs"]
 mod output;
 pub use output::OperatorFinishCursor;
+#[path = "🛟️direct/🦀️.rs"]
+mod direct;
+pub use direct::{DirectRoute, admit_direct, admit_route, admit_with_direct_route, direct_route_bytes, immediate_operators};
 #[path = "🗺️mapping/🦀️.rs"]
 mod mapping;
 pub use mapping::MAXIMUM_MAPPED_DEPTH;

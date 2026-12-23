@@ -2,7 +2,7 @@ import os,re,sys,json
 root=sys.argv[1]
 SKIP={'.git','.cache','node_modules','target','.\U0001F9ECsemio'}
 TESTS='\U0001F9EA\ufe0ftests';FIXTURES='\U0001F9EB\ufe0ffixtures'
-manifests=[];tests=[]
+manifests=[];projects=[];tests=[]
 for d,ds,fs in os.walk(root):
     ds[:]=[x for x in ds if x not in SKIP and not x.startswith('.lv')]
     segs=os.path.relpath(d,root).split(os.sep)
@@ -10,6 +10,7 @@ for d,ds,fs in os.walk(root):
     for f in fs:
         p=os.path.join(d,f)
         if f=='Cargo.toml': manifests.append(p)
+        if f=='\U0001F4CB\ufe0fproject.json': projects.append(p)
         if inside and f.endswith('.rs'): tests.append(p)
 def sections(text):
     cur=None;out=[]
@@ -48,6 +49,12 @@ def walk(f,mod_rs):
         base=d if (mod_rs or stem=='mod') else os.path.join(d,stem)
         walk(os.path.join(base,name+'.rs'),False);walk(os.path.join(base,name,'mod.rs'),True)
     for p in inc_re.findall(text): walk(os.path.join(d,p),True)
+for project in projects:
+    for target in json.load(open(project,encoding='utf8')).get('targets',{}).values():
+        for owner in target.get('metadata',{}).get('semio',{}).get('testCaseOwners',[]):
+            cases=os.path.join(root,owner,TESTS)
+            for name in os.listdir(cases) if os.path.isdir(cases) else []:
+                if os.path.isfile(os.path.join(cases,name,'\U0001F952\ufe0f.feature')): roots.add(os.path.normpath(os.path.join(cases,name,'\U0001F980\ufe0f.rs')))
 for r in roots: walk(r,True)
 orph=sorted(os.path.relpath(p,root).replace(os.sep,'/') for p in tests if os.path.normpath(p) not in seen)
 print(json.dumps({'candidates':len(tests),'orphans':orph},ensure_ascii=False))

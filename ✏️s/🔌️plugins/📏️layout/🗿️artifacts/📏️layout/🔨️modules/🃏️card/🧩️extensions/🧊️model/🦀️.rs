@@ -381,7 +381,15 @@ impl ModelJob {
     }
 }
 
+fn held<T>(list: &Vec<T>) -> usize {
+    list.capacity() * size_of::<T>()
+}
+
 impl CardJob for ModelJob {
+    fn bytes(&self) -> usize {
+        held(&self.soup.positions) + held(&self.soup.triangles) + held(&self.camera) + held(&self.projected) + held(&self.clusters) + held(&self.groups) + held(&self.visible) + held(&self.edges.list) + self.raster.bytes()
+    }
+
     fn step(&mut self, budget: CardBudget, _: &dyn CardServices) -> CardTurn {
         let mut left = budget.units.max(1).saturating_mul(UNIT);
         while left > 0 {

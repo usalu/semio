@@ -10,6 +10,7 @@
 
 use semio_framework_3d_brep_representation::topology::Wire;
 use semio_framework_3d_brep_curve::curve_ops::closest_parameter;
+use semio_framework_3d_brep_curve::Curve3;
 use semio_framework_3d_brep_representation::error::KernelError;
 use semio_framework_3d_brep_representation::topology::Body;
 use semio_framework_3d_brep_vector::matrix::Frame3;
@@ -21,7 +22,8 @@ pub(super) struct Station {
     pub tangent: Vec3,
 }
 
-/// 🐍 Appends the stations of path edge `index`: `min_per_edge` uniform samples, doubled wherever
+/// 🐍 Appends the stations of path edge `index`: `min_per_edge` uniform samples (at least two per
+/// knot span of a spline, so a helix keeps its turns), doubled wherever
 /// the curve's own `curvature(t)` exceeds `curvature_gate` (a bounded stand-in for a fully certified
 /// chordal-deviation refinement — see `📓️w2c-sweeps.md` §sweep for the scope this pass covers).
 /// `prev` carries the last accepted point across edges so a shared endpoint is sampled once.
@@ -35,7 +37,11 @@ pub(super) fn sample_path_edge(body: &Body, wire: &Wire, index: usize, (min_per_
         let t = a + (b - a) * i as f64 / 4.0;
         curve.curvature(t) > 0.5
     });
-    let steps = if high_curvature { max_per_edge } else { min_per_edge };
+    let spans = match curve {
+        Curve3::Nurbs { knots, .. } => knots.knots.windows(2).filter(|pair| pair[0] < pair[1] && pair[0] >= a && pair[1] <= b).count(),
+        _ => 0,
+    };
+    let steps = if high_curvature { max_per_edge } else { min_per_edge }.max(2 * spans);
     for i in 0..=steps {
         let s = i as f64 / steps as f64;
         let t = if forward { a + (b - a) * s } else { b + (a - b) * s };

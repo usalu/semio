@@ -434,3 +434,53 @@ Changed tests, one reason each:
 - `restricting_every_pinned_slot_of_the_largest_document...` (was pinning): a pin changes one field now, so the two-field packed path is exercised by a restriction.
 - slot-edit law test: its two-changes-per-slot cases restrict pinned slots instead of pinning restricted ones, for the same reason.
 - new: `a_pin_past_a_restriction_is_refused_whole`, `an_excluded_candidate_is_unavailable_instead_of_pinnable`.
+
+## Labels, candidate wording and single-language messages (2026-12-23, not compiled or run)
+
+- **Instance labels:** neither host draws them. Nothing in wfc3d depends on them: counts, restriction, contradiction, active and taken-back are annotations, which both hosts draw (leader text, and dot, cross and ring markers; markers have no drawn text). Slot names were visible nowhere in 3D; a selected slot now carries its name in its leader. Edge relations show in the inspector and the graph.
+- **Legend:** the summary inspector has "Reading the graph / Den Graphen lesen", one row per shape or sign.
+- **Candidates:** the list is the propagated domain of the authored document (pins, restrictions, rules) before any search. It now says so ("Possible after propagation", plus a basis row). "Candidates left" keeps showing the count from the search.
+- **Fault found:** the inspector compared the search's wave (slot ids) with edge ids, so "narrowed just now" never showed. Fixed, with a test.
+- **Messages:** codec refusals in the SQLite (Rust and TypeScript), snapshot schema, native text and binary paths were English only; 76 literals are now "en / de". `wfc3d.retained.route` and `wfc3d.node-graph.row` had no localized notice. Mutation diff messages stay English: the shell shows the text of their `mutation.*` code.
+- **Tests added:** three in the inspector unit tests (legend in both languages, candidate basis, narrowed neighbour), one in the scene unit tests (selected slot is named). No existing test changed.
+
+## Bounded candidate lists (2026-12-23, not compiled or run)
+
+- wfc2d's fault does not occur in wfc3d: the tick publishes counts only, taken from the full domains, and the inspector propagates its own full domains (`domain()` / `domain_masks()`). No published candidate list is read as a complete set.
+- The one shortened list is the names in neighbour and end rows (8). It now reads "and n more / und n weitere" instead of "+n", with a test for twelve candidates.
+
+## Contradiction mark against the count (2026-12-23, not compiled or run)
+
+- The search publishes after it has rewound, so a slot could read "contradiction: no candidate left" beside a count above zero. `PreviewMarks::taken_back` now decides: scene and inspector say "Contradicted, taken back · n possible again / Widerspruch, zurückgenommen · wieder n möglich" (warning tone, sign ✕ ↶), and "no candidate left" only at zero. The legend has a row for each.
+- Tests: a fill run on a ring of three slots with two tiles that must differ checks mark and count of every published step; one scene and one inspector unit test cover both counts.
+
+## Undo and merging with several users (23 December, final rule; written by reading, not compiled)
+
+- Packed operations take the form in `production-contract.md`. `pin-slot`, `unpin-slot`, `restrict-slot` and the packed operations skip stale targets with `mutation.partial`; restrictions release an excluded pin and name it.
+- Delete-tile inverse restores restrictions before pins (the new pin check in `diff` would otherwise skip pins).
+- Commands stay strict: `PinSlot`, `UnpinSlot` and multi-slot commands refuse a slot that is not in the document (`wfc3d.slot.unknown`, count, English and German). Keep-preview with named ids that match nothing is refused instead of keeping everything.
+- Two diagnostics had a level the store does not admit (`mutation.invariant` as `Error` in the packed diffs); now `Fatal`.
+- Open: `create-slot` still refuses a slot whose pin or restriction names a deleted tile, instead of applying the slot without it.
+
+Changed tests, reason for each:
+- 5 set-slot fixture mutations: new payload fields; their before, after, diff and outcome files are unchanged.
+- `restrict_slot_canonicalises_refuses_and_warns` (renamed `..._skips_and_warns`): a stale target is now a warning.
+- Batch vector, restrict case: 2 mutations instead of 3, the release is part of restrict-slot. Its TypeScript model counts accordingly.
+- Large restrict test: 1 mutation and 2 inverse rows, same reason.
+- Slot-edit law test: the two-changes-per-slot case uses Release, since Restrict now writes one row per slot. The law file is unchanged.
+- Packed, codec and aggregate tests: new builder signatures.
+
+Added: stale-slot law (Rust and TypeScript), replay with a second user, delete-tile undo and redo, released-pin naming, unknown-slot refusal.
+
+Run: Python oracle replayed 35 vectors (corrected below: `restrict-slot/refuses-an-unknown-tile` failed then), inverses of the 6 packed or positional vectors restore; TypeScript 18 pass, 0 fail. No Rust was compiled.
+
+### Last round (rule 2 corrected)
+
+- `create-slot`, `create-tile`, `create-rule`, `connect-slots`: the insert position in the payload is a hint, rows are placed by id. A second `connect-slots` of the same pair under the same id warns `mutation.no-op`.
+- Positional pins and restrictions on a changed layout: nothing applied, `Warning` `mutation.partial`, "solve or select again" in English and German.
+- Changed vectors, reason: `set-slot-pins` and `set-slot-restrictions` `refuses-a-changed-layout` and `restrict-slot/refuses-an-unknown-tile` now declare that warning; the last one was missed in the previous round.
+- Added `undo_beside_another_persons_edit_keeps_replicas_converged` (shared law; dependent, independent, two added slots). Not compiled or run.
+
+### Compile check before the confirming run
+
+`check --workspace --all-targets --keep-going` on the frozen copy is clean (exit 0). Fixed: the cancel and grant tests read private fields of `Wfc3dInferenceJob` (new `position`, `has_engine_job`, `without_intermediate_results`); `skipped_notice` moved to `pin-slot`, whose crate lies below `set-slot-pins`; one `&&Wfc3dMutation` in the replay test. No test has run.

@@ -12,7 +12,7 @@ mod glb_scene;
 pub mod stream;
 
 //#region Glb
-const EMPTY_SCENE_JSON: &[u8] = br#"{"asset":{"version":"2.0"},"scene":0,"scenes":[{}]}"#;
+const EMPTY_SCENE_JSON: &[u8] = br#"{"asset":{"version":"2.0"}}"#;
 
 pub fn mesh_to_glb(mesh: &MeshData) -> Result<Vec<u8>, String> {
     let mut cursor = stream::GlbCursor::new(mesh).map_err(str::to_owned)?;

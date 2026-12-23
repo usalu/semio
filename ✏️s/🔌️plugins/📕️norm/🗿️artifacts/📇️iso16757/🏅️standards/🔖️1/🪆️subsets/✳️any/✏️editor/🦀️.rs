@@ -15,7 +15,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::NormHost;
-use crate::commands::{export_ifc_geometry, export_step_geometry, apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities};
+use crate::commands::{export_ifc_geometry, export_step_geometry, apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities, export_inputs, export_report, request_import, import_file};
 use crate::handcrafted::{Context as HandcraftedContext, Surface};
 use crate::windows::standard::{standard, ChecksWindowConfigOwner};
 use crate::windows::{diagrams, viewport};
@@ -89,6 +89,10 @@ semio_plugin::app_commands! {
         "deleteEntities" as "delete-entities" => delete_entities::DeleteEntities,
         "exportIfcGeometry" as "export-ifc-geometry" => export_ifc_geometry::ExportIfcGeometry,
         "exportStepGeometry" as "export-step-geometry" => export_step_geometry::ExportStepGeometry,
+        "exportInputs" as "export-inputs" => export_inputs::ExportInputs,
+        "exportReport" as "export-report" => export_report::ExportReport,
+        "requestImport" as "request-import" => request_import::RequestImport,
+        "importFile" as "import-file" => import_file::ImportFile,
     }
 }
 //#endregion 🔖️Commands
@@ -286,6 +290,8 @@ fn live_handles(document: &Iso16757Snapshot, selection: &[semio_s_plugin_norm_st
     viewport::handles_of(document, selection)
 }
 
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(Iso16757PlayApp, decode = semio_s_artifact_norm_iso16757_io::text::snapshot::decode_iso16757_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(Iso16757PlayApp, Iso16757Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_iso16757_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(Iso16757PlayApp, entities = live_entities, layout = derived);
@@ -314,6 +320,8 @@ fn step_geometry_export_action(args: Option<&semio_framework_value::DslValue>) -
 semio_s_plugin_norm_app_surface::norm_owned_tool_job_factory!(Iso16757BoundedCommandJobFactory, Iso16757PlayApp);
 
 impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Iso16757PlayApp {
+    const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
+
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_iso16757_mutations::EDIT_RULES }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
@@ -403,6 +411,7 @@ pub fn create_iso16757_app() -> semio_plugin::AppDefinition {
     let builder = workspace.mode_definitions().into_iter().fold(builder, |builder, mode| builder.mode_def(mode));
     let builder = crate::handcrafted::window_definitions(Surface::Play).into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
     let builder = workspace.named_layouts().into_iter().fold(builder, |builder, layout| builder.named_layout(layout));
+    let builder = semio_s_plugin_norm_app_surface::norm_exchange_actions!(builder, Iso16757PlayApp);
     builder
             .document(["semio", "norm", VARIANT])
             .artifact_kind(semio_s_artifact_norm_iso16757_model::artifact_kind())

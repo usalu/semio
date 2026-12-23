@@ -21,8 +21,19 @@ impl ArtifactEditor for VcsPlayApp {
     const DIALECT: Dialect = crate::VCS_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = VCS_DOCUMENT_SCHEMA;
 
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importFile" { VCS_FILE_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| [("vcs.command.payload-too-large", LocalizedLabel::native("This edit is too large to apply in one step.", "Diese Änderung ist zu groß, um sie in einem Schritt anzuwenden."))]);
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 4]> = std::sync::LazyLock::new(|| {
+            [
+                ("vcs.command.payload-too-large", LocalizedLabel::native("This edit is too large to apply in one step.", "Diese Änderung ist zu groß, um sie in einem Schritt anzuwenden.")),
+                ("vcs.file.unknown-format", LocalizedLabel::native("This file type is not supported.", "Dieser Dateityp wird nicht unterstützt.")),
+                ("vcs.file.unreadable", LocalizedLabel::native("The file cannot be read. Check it and try again.", "Die Datei kann nicht gelesen werden. Prüfen Sie sie und versuchen Sie es erneut.")),
+                ("vcs.file.no-known-column", LocalizedLabel::native("The table has none of the columns schema, title, counter, notes, status, tags.", "Die Tabelle enthält keine der Spalten schema, title, counter, notes, status, tags.")),
+            ]
+        });
         NOTICES.as_slice()
     }
 
@@ -82,31 +93,33 @@ impl ArtifactEditor for VcsPlayApp {
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        VcsBoundedProofs::proofs().into_iter().chain(VcsResumableProofs::proofs()).collect()
+        VcsBoundedProofs::proofs().into_iter().chain(VcsResumableProofs::proofs()).chain(VcsFileProofs::proofs()).collect()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(VcsBoundedCommandJobFactory::new(&controller))?;
-        registry.register(VcsResumableCommandJobFactory::new(&controller))
+        registry.register(VcsResumableCommandJobFactory::new(&controller))?;
+        registry.register(VcsFileCommandJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
         let bounded = VCS_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str());
         let resumable = VCS_RESUMABLE_TOOL_IDS.contains(&original.tool_id.as_str());
-        if !bounded && !resumable {
+        let file = VCS_FILE_TOOL_IDS.contains(&original.tool_id.as_str());
+        if !bounded && !resumable && !file {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "VCS command does not match its exact registered tool").into());
         }
-        let extent = if bounded { vcs_bounded_extent(&original.command, &original.snapshot, &original.interaction_state) } else { vcs_edit_extent(&original.command, &original.snapshot, &original.interaction_state) };
+        let extent = if file { vcs_file_extent(&original.command, &original.snapshot, &original.interaction_state) } else if bounded { vcs_bounded_extent(&original.command, &original.snapshot, &original.interaction_state) } else { vcs_edit_extent(&original.command, &original.snapshot, &original.interaction_state) };
         if extent.is_none() {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "the vcs command payload exceeds its bounded capacity").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, VcsCommand::command_id, VCS_BOUNDED_RAW_BYTES, if bounded { VCS_BOUNDED_WORK_ITEMS } else { VCS_EDIT_MAXIMUM_WORK_ITEMS }, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { if bounded { Box::new(BoundedArtifactCommandWork::new(tool_id, vcs_bounded_reduce, vcs_bounded_extent)) } else { Box::new(VcsEditCommandWork::new(tool_id)) } })
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, VcsCommand::command_id, if file { VCS_FILE_COMMAND_RAW_BYTES } else { VCS_BOUNDED_RAW_BYTES }, if bounded || file { VCS_BOUNDED_WORK_ITEMS } else { VCS_EDIT_MAXIMUM_WORK_ITEMS }, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { if file { Box::new(BoundedArtifactCommandWork::new(tool_id, vcs_bounded_reduce, vcs_file_extent)) } else if bounded { Box::new(BoundedArtifactCommandWork::new(tool_id, vcs_bounded_reduce, vcs_bounded_extent)) } else { Box::new(VcsEditCommandWork::new(tool_id)) } })
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -149,6 +162,15 @@ impl ArtifactEditor for VcsPlayApp {
         let pointer_cancelled = || args.get("cancelled").and_then(semio_framework_value::DslValue::as_bool).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("app.command.invalid-args"), "canvasPointerUp requires its `cancelled` flag"));
         match action {
             "incrementCounter" => Ok(VcsCommand::IncrementCounter(increment_counter::IncrementCounter {})),
+            "exportFile" => Ok(VcsCommand::ExportFile(export_file::ExportFile { format: bounded_text("format")? })),
+            "importFileRequest" => Ok(VcsCommand::ImportFileRequest(import_file_request::ImportFileRequest {})),
+            "importFile" => {
+                let payload = text_arg("payload");
+                if payload.len() > VCS_FILE_PAYLOAD_BYTES {
+                    return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("vcs.command.payload-too-large"), "the opened file exceeds its bounded capacity"));
+                }
+                Ok(VcsCommand::ImportFile(import_file::ImportFile { name: bounded_text("name")?, payload }))
+            }
             "setActiveExample" => Ok(VcsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text_arg("exampleId") })),
             "renameVcs" => Ok(VcsCommand::RenameVcs(rename_vcs::RenameVcs { title: bounded_text("value")? })),
             "changeStatus" => Ok(VcsCommand::ChangeStatus(change_status::ChangeStatus { status: bounded_text("value")? })),
@@ -186,11 +208,15 @@ impl ArtifactEditor for VcsPlayApp {
         doc: &ArtifactView<'_, VcsSnapshot>,
         cfg: &ConfigView<'_, VcsDemoConfig>,
         _interaction: &InteractionView<'_>,
-        _view_state: Option<&semio_plugin::ViewModel>,
+        view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<VcsDemoMutation, VcsDemoConfigMutation, Self::DraftMutation>, Fault> {
-        command.dispatch(doc, cfg)
+        match command {
+            VcsCommand::ExportFile(payload) => export_file::export(payload, doc.snapshot, view_state),
+            VcsCommand::ImportFile(payload) => import_file::import(payload, doc.snapshot, view_state),
+            _ => command.dispatch(doc, cfg),
+        }
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, VcsSnapshot>, _cfg: &ConfigView<'_, VcsDemoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -239,6 +265,24 @@ pub fn create_vcs_app() -> semio_plugin::AppDefinition {
             .action_audience("canvasWheel", semio_plugin::CapabilityAudience::Input)
             .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
             .action_destructive("setActiveExample")
+            .app_command("exportFile", LocalizedLabel::native("Export File", "Datei exportieren"), "document", semio_plugin::ActionKind::View)
+            .app_command("importFileRequest", LocalizedLabel::native("Import File…", "Datei importieren…"), "document", semio_plugin::ActionKind::Mutation)
+            .command(semio_plugin::CommandDefinition::new("importFile", LocalizedLabel::native("Import Opened File", "Geöffnete Datei importieren"), "document", "upload", semio_plugin::ActionKind::Mutation))
+            .command_args("exportFile", vec![semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+                semio_plugin::ActionArgOption::new("csv", LocalizedLabel::native("CSV — one record row", "CSV – eine Datensatzzeile")),
+                semio_plugin::ActionArgOption::new("tsv", LocalizedLabel::native("TSV — one record row; no tabs or line breaks in cells", "TSV – eine Datensatzzeile; keine Tabulatoren oder Zeilenumbrüche in Zellen")),
+                semio_plugin::ActionArgOption::new("xlsx", LocalizedLabel::native("Excel (XLSX) — one record row", "Excel (XLSX) – eine Datensatzzeile")),
+                semio_plugin::ActionArgOption::new("json", LocalizedLabel::native("JSON — the whole document", "JSON – das ganze Dokument")),
+                semio_plugin::ActionArgOption::new("txt", LocalizedLabel::native("Text — the whole document", "Text – das ganze Dokument")),
+                semio_plugin::ActionArgOption::new("zip", LocalizedLabel::native("ZIP — the whole document as an archive", "ZIP – das ganze Dokument als Archiv")),
+            ]).required().default_value(&"xlsx")])
+            .command_args("importFile", semio_plugin::ActionArgDef::file_drop(&crate::editor::vcs::commands::exchange::vcs_file_accept().iter().map(String::as_str).collect::<Vec<_>>(), VCS_FILE_RAW_BYTES))
+            .action_interactive_job("exportFile", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importFileRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importFile", InteractiveJobClassification::Migrated)
+            .action_describe("exportFile", LocalizedLabel::native("Downloads the document as CSV, TSV, XLSX, JSON, text or ZIP.", "Lädt das Dokument als CSV, TSV, XLSX, JSON, Text oder ZIP herunter."))
+            .action_describe("importFileRequest", LocalizedLabel::native("Opens a file and imports it into the document as one edit.", "Öffnet eine Datei und importiert sie als eine Änderung in das Dokument."))
+            .action_describe("importFile", LocalizedLabel::native("Imports an opened or dropped file into the document as one edit.", "Importiert eine geöffnete oder abgelegte Datei als eine Änderung in das Dokument."))
             .action_interactive_job("incrementCounter", InteractiveJobClassification::Migrated)
             .command_args("renameVcs", vec![semio_plugin::ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
             .action_interactive_job("renameVcs", InteractiveJobClassification::Migrated)

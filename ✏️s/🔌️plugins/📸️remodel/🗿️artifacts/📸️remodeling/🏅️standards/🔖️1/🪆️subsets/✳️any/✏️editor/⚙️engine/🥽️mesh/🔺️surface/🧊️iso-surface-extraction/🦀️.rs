@@ -192,11 +192,9 @@ pub fn extract_tsdf(vol: &remodeling_dense::TsdfVolume, iso: f64, bounds_min: [i
 ///
 /// 📐️ Why not the marching-tetrahedra split [`extract_tsdf`] uses: the six-tet decomposition
 /// adds face and body diagonals, so it emits roughly one vertex per crossed lattice edge of seven
-/// edge families and two to four triangles per surface cube — on the accepted 8³ sphere fixture it
-/// crossed the 512-element interactive envelope halfway through the domain (292 vertices / 513
-/// triangles), and the synthetic orbit reconstruction faulted at the surface stage the same way.
+/// edge families and two to four triangles per surface cube.
 /// A surface net spends one vertex per surface cube and two triangles per crossed axis edge, which
-/// is the leanest closed surface the lattice supports and fits the envelope with room to spare.
+/// is the leanest closed surface the lattice supports.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct TsdfExtractionPreparation {
     iso: f64,
@@ -257,7 +255,7 @@ fn cube_edge_index_from(start: [i32; 3], axis: usize) -> usize {
     cube_edge_index(corner(start), corner(end))
 }
 
-const SURFACE_NET_ELEMENT_CEILING: usize = 512;
+const SURFACE_NET_ELEMENT_CEILING: usize = 1 << 20;
 
 /// 🧊️ Coarsest lattice stride the interactive extraction falls back to before it refuses the
 /// volume: a 32-cell-per-axis reconstruction domain still yields a surface at every stride up to

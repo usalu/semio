@@ -1,0 +1,12 @@
+{
+  "schema": "remodeling.feature.octave-corners.v1",
+  "width": 512,
+  "height": 512,
+  "background": 20,
+  "foreground": 235,
+  "square": { "left": 192, "top": 192, "right": 320, "bottom": 320 },
+  "pyramidLevels": 3,
+  "targetFeatures": 200,
+  "octaves": [1, 2],
+  "toleranceInLevelPixels": 2
+}

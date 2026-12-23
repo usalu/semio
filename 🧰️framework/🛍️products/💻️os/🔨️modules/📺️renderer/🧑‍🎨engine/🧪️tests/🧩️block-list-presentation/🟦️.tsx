@@ -42,7 +42,8 @@ describe("BlockList presentation parity", () => {
       const button = screen.getByRole("button", { name: selection.label });
       expect(button.getAttribute("aria-pressed")).toBe(selection.target.id === "load" ? "true" : "false");
       fireEvent.click(button);
-      expect(onAction).toHaveBeenCalledExactlyOnceWith({
+      expect(onAction).toHaveBeenCalledTimes(1);
+      expect(onAction).toHaveBeenCalledWith({
         controllerId: "forms",
         action: "interactionSelect",
         args: { domainId: "fields", targets: JSON.stringify([selection.target]), merge: "replace", method: "pick" },
@@ -133,6 +134,80 @@ describe("BlockList presentation parity", () => {
         expect(onAction).not.toHaveBeenCalled();
       }
       view.unmount();
+    }
+  });
+
+  it("renames step and block titles inline only when the scene maps renaming", () => {
+    for (const locale of fixture.locales) expect(fixture.renameLabels[locale.locale as "en" | "de"]).toBeTruthy();
+    for (const domainId of ["fields", undefined]) {
+      for (const renameCase of fixture.renameCases) {
+        const onAction = vi.fn();
+        const node = { surfaceId: "form-design", controllerId: "forms", blockList: { steps: fixture.steps, palette: [], commands: ["renameBlock", "renameStep"], ...(domainId ? { domainId } : {}) } };
+        const view = render(<UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node as never} onAction={onAction} /></UiDriverProvider>);
+        const title = screen.getByRole("button", { name: renameCase.title });
+        title.focus();
+        if (renameCase.open === "f2") fireEvent.keyDown(title, { key: "F2" });
+        else fireEvent.doubleClick(title);
+        const input = screen.getByRole("textbox", { name: `${fixture.renameLabels.en}: ${renameCase.title}` }) as HTMLInputElement;
+        expect(input.value).toBe(renameCase.title);
+        expect(document.activeElement).toBe(input);
+        fireEvent.change(input, { target: { value: renameCase.text } });
+        if (renameCase.finish === "blur") fireEvent.blur(input);
+        else fireEvent.keyDown(input, { key: renameCase.finish === "enter" ? "Enter" : "Escape" });
+        expect(screen.queryByRole("textbox")).toBeNull();
+        if (renameCase.finish !== "blur") expect(document.activeElement).toBe(screen.getByRole("button", { name: renameCase.title }));
+        expect(onAction).toHaveBeenCalledTimes(renameCase.action ? 1 : 0);
+        if (renameCase.action) expect(onAction).toHaveBeenCalledWith({ controllerId: "forms", action: renameCase.action, args: renameCase.args });
+        view.unmount();
+      }
+    }
+    const node = { surfaceId: "form-design", controllerId: "forms", blockList: { steps: fixture.steps, palette: [], domainId: "fields" } };
+    render(<UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node as never} onAction={vi.fn()} /></UiDriverProvider>);
+    const title = screen.getByRole("button", { name: "Basics" });
+    fireEvent.keyDown(title, { key: "F2" });
+    fireEvent.doubleClick(title);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("merges title clicks by modifier and presses every selected row", () => {
+    const { selectedId, selectedIds, pressed } = fixture.multiSelection;
+    const onAction = vi.fn();
+    const node = { surfaceId: "form-design", controllerId: "forms", blockList: { steps: fixture.steps, palette: [], domainId: "fields", selectedId, selectedIds } };
+    render(<UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node as never} onAction={onAction} /></UiDriverProvider>);
+    for (const [name, value] of Object.entries(pressed)) expect(screen.getByRole("button", { name }).getAttribute("aria-pressed")).toBe(value);
+    for (const mergeCase of fixture.mergeCases) {
+      fireEvent.click(screen.getByRole("button", { name: fixture.selectionCases[0].label }), mergeCase.modifiers);
+      expect(onAction).toHaveBeenLastCalledWith({ controllerId: "forms", action: "interactionSelect", args: { domainId: "fields", targets: JSON.stringify([fixture.selectionCases[0].target]), merge: mergeCase.merge, method: "pick" } });
+    }
+  });
+
+  it("explains empty step and block lists in the shell language", async () => {
+    const previousLocale = detectShellLocale(uiI18n.resolvedLanguage || uiI18n.language) ?? "en";
+    try {
+      for (const empty of fixture.emptyStates) {
+        if (!isShellLocale(empty.locale)) throw new Error(`block-list fixture names an unsupported locale ${empty.locale}`);
+        await uiI18n.changeLanguage(empty.locale);
+        for (const [steps, present, absent] of [[[], empty.steps, empty.blocks], [fixture.steps, empty.blocks, empty.steps]] as const) {
+          const node = { surfaceId: "form-design", controllerId: "forms", blockList: { steps, palette: [] } };
+          const view = render(<UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node as never} onAction={vi.fn()} /></UiDriverProvider>);
+          expect(view.container.textContent).toContain(present);
+          expect(view.container.textContent).not.toContain(absent);
+          view.unmount();
+        }
+      }
+    } finally {
+      await uiI18n.changeLanguage(previousLocale);
+    }
+  });
+
+  it("groups consecutive palette entries under one accessible heading", () => {
+    const node = { surfaceId: "form-design", controllerId: "forms", blockList: { steps: fixture.steps, palette: fixture.groupedPalette.entries } };
+    render(<UiDriverProvider driver={DEFAULT_UI_DRIVER}><BlockListHost node={node as never} onAction={vi.fn()} /></UiDriverProvider>);
+    expect(screen.getAllByRole("group")).toHaveLength(fixture.groupedPalette.groups.length);
+    for (const group of fixture.groupedPalette.groups) {
+      expect(screen.getAllByRole("heading", { name: group.heading })).toHaveLength(1);
+      const owned = [...screen.getByRole("group", { name: group.heading }).querySelectorAll("button[data-block-kind]")];
+      expect(owned.map((button) => button.getAttribute("aria-label"))).toEqual(group.labels);
     }
   });
 });

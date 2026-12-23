@@ -153,71 +153,6 @@ pub fn is_point_edge(body: &Body, edge_id: EdgeId) -> bool {
     curve_ops::arc_length(curve, edge.range.0, edge.range.1, 1e-9) <= edge.tol.value()
 }
 
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn check_shell_closure_and_orientation(body: &Body, issues: &mut impl ValidationIssueSink) {
-    for (shell_id, shell) in body.shells.iter() {
-        let mut edge_uses: std::collections::HashMap<EdgeId, Vec<bool>> = std::collections::HashMap::new();
-        for &face in &shell.faces {
-            let flipped = body.faces.get(face).is_some_and(|f| f.flipped);
-            for coedge_id in body.face_coedges(face) {
-                if let Some(co) = body.coedges.get(coedge_id) {
-                    edge_uses.entry(co.edge).or_default().push(co.forward != flipped);
-                }
-            }
-        }
-        for (edge_id, uses) in edge_uses {
-            if is_point_edge(body, edge_id) {
-                continue;
-            }
-            if uses.len() != 2 {
-                issues.push_issue(ValidationIssue {
-                    entity: format!("shell-{}-edge-{}", shell_id.raw_index(), edge_id.raw_index()),
-                    code: "shell-not-closed",
-                    message: format!("edge is used {} time(s) within this shell (a closed shell needs exactly 2)", uses.len()),
-                });
-                continue;
-            }
-            if uses[0] == uses[1] {
-                issues.push_issue(ValidationIssue {
-                    entity: format!("shell-{}-edge-{}", shell_id.raw_index(), edge_id.raw_index()),
-                    code: "orientation-inconsistent",
-                    message: "both faces sharing this edge traverse it in the same direction — adjacent face orientations disagree".to_string(),
-                });
-            }
-        }
-    }
-}
-
-/// 🩺️ Every face's OUTER loop must be counter-clockwise in that face's own `(u, v)`, and every
-/// hole loop clockwise — the sense that decides which side of the boundary the trimmed region is
-/// on, independently of `flipped` (which only decides the normal). A face written with the
-/// backwards circuit is still a closed ring, still passes `check_shell_closure_and_orientation`
-/// whenever its `flipped` happens to compensate, and still integrates to the right MAGNITUDE, so
-/// this is the only check that sees it: it is exactly what `➡️sweep`'s prism builder produced for
-/// every profile edge its cap traversed forward (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`,
-/// `📓️sweep-kernel-2026-09-09.md`), and what let a watertight extrusion tessellate inside out.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn check_face_loop_winding(body: &Body, issues: &mut impl ValidationIssueSink) {
-    const PROBE_TOL: f64 = 1e-3;
-    for (face_id, face) in body.faces.iter() {
-        let Some(surface) = body.surfaces.get(face.surface) else { continue };
-        if let Some(outer) = face.outer {
-            if let Ok(area) = mass_properties::loop_uv_signed_area(body, outer, surface, PROBE_TOL) {
-                if area < 0.0 {
-                    issues.push_issue(ValidationIssue { entity: format!("face-{}", face_id.raw_index()), code: "outer-loop-winding-inverted", message: format!("outer loop's (u, v) signed area is negative ({area}) — the loop is clockwise in its own surface, so the face trims to the COMPLEMENT of its region") });
-                }
-            }
-        }
-        for &inner in &face.inners {
-            if let Ok(area) = mass_properties::loop_uv_signed_area(body, inner, surface, PROBE_TOL) {
-                if area > 0.0 {
-                    issues.push_issue(ValidationIssue { entity: format!("face-{}-loop-{}", face_id.raw_index(), inner.raw_index()), code: "hole-loop-winding-inverted", message: format!("hole loop's (u, v) signed area is positive ({area}) — a hole must run counter to its outer loop") });
-                }
-            }
-        }
-    }
-}
-
 /// ⚖️ The shell-volume probe tolerance [`BodyValidationJob`]'s orientation phase integrates at.
 const ORIENTATION_PROBE_TOL: f64 = 1e-3;
 
@@ -275,57 +210,6 @@ fn shared_vertex_positions(body: &Body, a: FaceId, b: FaceId) -> Vec<Pnt3> {
     let vertices_of = |face: FaceId| -> std::collections::HashSet<VertexId> { body.face_coedges(face).into_iter().filter_map(|c| body.coedges.get(c).and_then(|co| body.edges.get(co.edge))).flat_map(|edge| [edge.v0, edge.v1]).collect() };
     let vertices_a = vertices_of(a);
     vertices_of(b).into_iter().filter(|vertex| vertices_a.contains(vertex)).filter_map(|vertex| body.vertices.get(vertex).map(|v| v.position)).collect()
-}
-
-/// 🩺️ Self-intersection PROBE (not a certified global check): for every pair of non-adjacent
-/// faces on the same solid whose AABBs overlap, samples each face's boundary/interior points
-/// (`mass_properties::face_sample_points`) and flags a Warning when the closest pair comes within
-/// tolerance — cheap enough to run always, catches the common case (audit §6.12: "general
-/// self-intersection is not fully checked"). Samples sitting on a vertex both faces share are
-/// exempt: that contact is the shared topology itself, not an intersection.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn check_self_intersection_probe(body: &Body, issues: &mut impl ValidationIssueSink) {
-    const PROBE_TOL: f64 = 1e-6;
-    for (solid_id, _) in body.solids.iter() {
-        let faces = body.solid_faces(solid_id);
-        let aabbs: Vec<Option<Aabb>> = faces.iter().map(|&face| face_aabb(body, face).ok()).collect();
-        let samples: Vec<Option<Vec<Pnt3>>> = faces.iter().map(|&face| mass_properties::face_sample_points(body, face).ok()).collect();
-        for i in 0..faces.len() {
-            for j in (i + 1)..faces.len() {
-                let (fa, fb) = (faces[i], faces[j]);
-                if let Some((a,b))=triangular_intersection::triangle(body,fa).zip(triangular_intersection::triangle(body,fb)){
-                    if triangular_intersection::triangles_intersect(a,b){
-                        issues.push_issue(ValidationIssue {
-                            entity:format!("face-{}-face-{}",fa.raw_index(),fb.raw_index()),
-                            code:"face-self-intersection",
-                            message:"planar triangular faces intersect through their interiors".into(),
-                        });
-                    }
-                    continue;
-                }
-                let (Some(aabb_a), Some(aabb_b)) = (&aabbs[i], &aabbs[j]) else { continue };
-                if !aabb_overlaps(aabb_a, aabb_b) || faces_share_edge(body, fa, fb) {
-                    continue;
-                }
-                let (Some(pa), Some(pb)) = (&samples[i], &samples[j]) else { continue };
-                let shared = shared_vertex_positions(body, fa, fb);
-                let on_shared_vertex = |point: &Pnt3| shared.iter().any(|vertex| vertex.distance(*point) < PROBE_TOL);
-                let mut best = f64::INFINITY;
-                for p in pa.iter().filter(|p| !on_shared_vertex(p)) {
-                    for q in pb.iter().filter(|q| !on_shared_vertex(q)) {
-                        best = best.min(p.distance(*q));
-                    }
-                }
-                if best < PROBE_TOL {
-                    issues.push_issue(ValidationIssue {
-                        entity: format!("face-{}-face-{}", fa.raw_index(), fb.raw_index()),
-                        code: "warning-possible-self-intersection",
-                        message: format!("non-adjacent faces {fa} and {fb} come within {best} of each other away from any shared edge"),
-                    });
-                }
-            }
-        }
-    }
 }
 
 // #endregion 🔖️Geometry
@@ -400,9 +284,9 @@ pub enum BodyValidationPhase {
     MissingPcurves,
     /// 📐 Same-parameter agreement, one whole-body unit.
     SameParameter,
-    /// 🐚 Shell closure and orientation, one whole-body unit.
+    /// 🐚 Shell closure and orientation, ONE SHELL per unit.
     ShellClosure,
-    /// 🔄 Face loop winding, one whole-body unit.
+    /// 🔄 Face loop winding, ONE FACE per unit.
     FaceLoopWinding,
     /// ⚖️ Shell signed volumes, ONE FACE per unit — the divergence-theorem sum is accumulated face
     /// by face so a solid whose shell costs seconds never costs them inside one step.
@@ -411,7 +295,7 @@ pub enum BodyValidationPhase {
     DegenerateEdges,
     /// 🔺 Sliver faces, ONE FACE per unit.
     DegenerateFaces,
-    /// 🪞 The self-intersection probe, one whole-body unit.
+    /// 🪞 The self-intersection probe, ONE FACE (bounds and samples) or ONE FACE PAIR per unit.
     SelfIntersection,
     Complete,
 }
@@ -500,8 +384,8 @@ impl FaceCoedgeCursor {
 /// Cold planning, loop validation, edge valence, tolerance and pcurve presence borrow one original slot, member or coedge pair per unit.
 /// Same-parameter validation evaluates at most one original geometry sample per unit; arbitrary
 /// curve/surface evaluators still own their internal work and allocation costs.
-/// Remaining geometric phases still invoke whole checks or whole-face quadrature; their units
-/// describe scheduling progress and do not establish a strict interactive work ceiling.
+/// Shell closure spends one shell, loop winding one face and the self-intersection probe one face or one face pair per unit; whole-face quadrature
+/// still owns its own cost inside its unit.
 pub struct BodyValidationJob {
     source_body:usize,
     phase: BodyValidationPhase,
@@ -552,12 +436,14 @@ pub struct BodyValidationJob {
     same_worst:Option<(f64,f64)>,
     same_samples: Vec<(f64, f64)>,
     same_midpoints: Vec<f64>,
+    chunk: retained_chunk::ChunkCursor,
+    closed: bool,
 }
 
 semio_framework_value::artifact_retire_leaf!(BodyValidationPhase);
 semio_framework_value::artifact_retire_struct!(ShellVolumeUnit {solid,shell,outer,faces,total});
 semio_framework_value::artifact_retire_struct!(FaceCoedgeCursor {face_slot,face,loop_slot,start,next,visited});
-semio_framework_value::artifact_retire_struct!(BodyValidationJob {source_body,phase,issues,shells,shell_cursor,shell_face_cursor,edges,edge_cursor,faces,face_cursor,units_done,units_total,planning_stage,planning_slot,planning_solid,planning_shell,planning_shell_extent,planning_face,live_coedges,triangle_pairs,closure,winding,loop_slot,loop_id,ring,ring_next,ring_probe,loop_findings,loop_finding_cursor,loop_output,loop_text_stage,valence_stage,valence_edge_slot,valence_coedge_slot,valence_counts,pcurve_slot,tolerance_stage,tolerance_edge_cursor,tolerance_vertex,tolerance_faces,same_faces,same_pair,same_stage,same_cursor,same_pass,same_sort_cursor,same_worst,same_samples,same_midpoints});
+semio_framework_value::artifact_retire_struct!(BodyValidationJob {source_body,phase,issues,shells,shell_cursor,shell_face_cursor,edges,edge_cursor,faces,face_cursor,units_done,units_total,planning_stage,planning_slot,planning_solid,planning_shell,planning_shell_extent,planning_face,live_coedges,triangle_pairs,closure,winding,loop_slot,loop_id,ring,ring_next,ring_probe,loop_findings,loop_finding_cursor,loop_output,loop_text_stage,valence_stage,valence_edge_slot,valence_coedge_slot,valence_counts,pcurve_slot,tolerance_stage,tolerance_edge_cursor,tolerance_vertex,tolerance_faces,same_faces,same_pair,same_stage,same_cursor,same_pass,same_sort_cursor,same_worst,same_samples,same_midpoints,chunk,closed});
 
 #[path="🎟️planning/🦀️.rs"]
 mod retained_planning;
@@ -565,11 +451,13 @@ mod retained_planning;
 mod retained_loop;
 #[path="🎟️parameter/🦀️.rs"]
 mod retained_parameter;
+#[path="🧩️chunked/🦀️.rs"]
+mod retained_chunk;
 
 impl BodyValidationJob {
     /// 🧊 Admits an empty original frontier; topology is borrowed only inside funded steps.
     pub fn new(body: &Body) -> Self {
-        Self { source_body:body as *const Body as usize, phase: BodyValidationPhase::CollectingTopology, issues: Default::default(), shells: Default::default(), shell_cursor: 0, shell_face_cursor: 0, edges: Vec::new(), edge_cursor: 0, faces: Vec::new(), face_cursor: 0, units_done: 0, units_total: 1, planning_stage: 0, planning_slot: 0, planning_solid: None, planning_shell: 0, planning_shell_extent: 0, planning_face: None, live_coedges: 0, triangle_pairs:Default::default(), closure: Default::default(), winding: Default::default(), loop_slot: 0, loop_id: None, ring: Vec::new(), ring_next: None, ring_probe: 0, loop_findings:[None,None],loop_finding_cursor:0,loop_output:None,loop_text_stage:0,valence_stage: 0, valence_edge_slot: 0, valence_coedge_slot: 0, valence_counts: Vec::new(), pcurve_slot: 0, tolerance_stage: 0, tolerance_edge_cursor: 0, tolerance_vertex: 0, tolerance_faces: FaceCoedgeCursor::default(), same_faces: FaceCoedgeCursor::default(), same_pair: None, same_stage: 0, same_cursor: 0, same_pass: 0, same_sort_cursor:0,same_worst:None,same_samples: Vec::new(), same_midpoints: Vec::new() }
+        Self { source_body:body as *const Body as usize, phase: BodyValidationPhase::CollectingTopology, issues: Default::default(), shells: Default::default(), shell_cursor: 0, shell_face_cursor: 0, edges: Vec::new(), edge_cursor: 0, faces: Vec::new(), face_cursor: 0, units_done: 0, units_total: 1, planning_stage: 0, planning_slot: 0, planning_solid: None, planning_shell: 0, planning_shell_extent: 0, planning_face: None, live_coedges: 0, triangle_pairs:Default::default(), closure: Default::default(), winding: Default::default(), loop_slot: 0, loop_id: None, ring: Vec::new(), ring_next: None, ring_probe: 0, loop_findings:[None,None],loop_finding_cursor:0,loop_output:None,loop_text_stage:0,valence_stage: 0, valence_edge_slot: 0, valence_coedge_slot: 0, valence_counts: Vec::new(), pcurve_slot: 0, tolerance_stage: 0, tolerance_edge_cursor: 0, tolerance_vertex: 0, tolerance_faces: FaceCoedgeCursor::default(), same_faces: FaceCoedgeCursor::default(), same_pair: None, same_stage: 0, same_cursor: 0, same_pass: 0, same_sort_cursor:0,same_worst:None,same_samples: Vec::new(), same_midpoints: Vec::new(), chunk: Default::default(), closed: false }
     }
 
     /// 📈 Constant-time funded work progress, including cold planning turns.
@@ -791,8 +679,8 @@ impl BodyValidationJob {
         matches!(self.phase, BodyValidationPhase::Complete)
     }
 
-    /// ✅️ True once every validation phase finished without recording a finding.
-    pub fn passed(&self) -> bool { self.is_complete() && self.issues.is_empty() }
+    /// ✅️ True once every validation phase finished without recording a finding; a closed job passes nothing.
+    pub fn passed(&self) -> bool { self.is_complete() && !self.closed && self.issues.is_empty() }
 
     /// 🩺️ Every finding so far. Only final once [`Self::is_complete`] answers true.
     pub fn issue_count(&self)->usize{self.issues.len()}
@@ -842,8 +730,8 @@ impl BodyValidationJob {
                 BodyValidationPhase::ToleranceContainment => self.probe_tolerance(body, scope),
                 BodyValidationPhase::MissingPcurves => self.probe_pcurve_presence(body, scope),
                 BodyValidationPhase::SameParameter => self.probe_same_parameter(body, scope),
-                BodyValidationPhase::ShellClosure => self.cheap(body, check_shell_closure_and_orientation, BodyValidationPhase::FaceLoopWinding),
-                BodyValidationPhase::FaceLoopWinding => self.cheap(body, check_face_loop_winding, BodyValidationPhase::SolidOrientation),
+                BodyValidationPhase::ShellClosure => self.check_next_shell(body, scope),
+                BodyValidationPhase::FaceLoopWinding => self.check_next_winding(body, scope),
                 BodyValidationPhase::SolidOrientation => {
                     if self.shell_cursor >= self.shells.len() {
                         self.emit_orientation_issues();
@@ -890,7 +778,7 @@ impl BodyValidationJob {
                     }
                     self.face_cursor += 1;
                 }
-                BodyValidationPhase::SelfIntersection => self.cheap(body, check_self_intersection_probe, BodyValidationPhase::Complete),
+                BodyValidationPhase::SelfIntersection => self.probe_next_face_pair(body, scope),
                 BodyValidationPhase::Complete => break,
             }
             spent += 1;
@@ -898,11 +786,6 @@ impl BodyValidationJob {
             self.units_total = if self.is_complete() { self.units_done } else { self.units_total.max(self.units_done.saturating_add(1)) };
         }
         self.progress()
-    }
-
-    fn cheap(&mut self, body: &Body, check: fn(&Body, &mut ValidationFindings), next: BodyValidationPhase) {
-        check(body, &mut self.issues);
-        self.phase = next;
     }
 
     /// ⚖️ Emits the orientation verdicts once every shell's per-face sum is complete, in the exact
@@ -946,6 +829,10 @@ impl BodyValidationJob {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+#[path = "🧪️tests/🧩️chunked/🦀️.rs"]
+mod chunked_tests;
 
 //#region 🧪️TestSupport
 #[cfg(test)]

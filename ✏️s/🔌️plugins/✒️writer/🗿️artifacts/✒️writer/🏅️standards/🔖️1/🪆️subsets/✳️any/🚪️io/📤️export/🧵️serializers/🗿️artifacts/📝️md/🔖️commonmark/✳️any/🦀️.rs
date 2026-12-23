@@ -1,31 +1,22 @@
-//! 📤️ Foreign leaf — serialize `WriterSnapshot` INTO `s.stdio.md@commonmark/*`. `s.stdio.md` is NOT
-//! a carrier dialect (design.md §3 names only `s.stdio.binary@raw`/`s.stdio.txt@utf-8`), so this
-//! hop's `IoPayload` is `MdSnapshot`'s own genuine wire DSL (envelope-wrapped `print_dsl`), not raw
-//! reader-facing markdown — a real `.md` file save routes `writer → txt` (the carrier), not through
-//! this hop directly. The document's plain content text becomes a single markdown paragraph, never
-//! writer's own hex-encoded wire DSL (dumping the internal wire format into this hop is the same
-//! class of bug this ticket's sequence pilot's CSV fix found; fixed here in passing).
+//! 📤️ A writer document as CommonMark: markdown stays as written, a code language becomes a fenced block.
 
-use crate::{writer_text, WriterSnapshot};
-use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
+use crate::standards::v1::subsets::any::io::exchange::{diagnostics, export_file, io_refusal, WriterFileFormat};
+use crate::WriterSnapshot;
 use semio_framework::io_schema::{IoFidelity, IoOutcome, IoPayload, IoResult};
-use {semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_md::MdSnapshot;
+use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
 
-pub const MD_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.md", standard: StandardId("commonmark"), subset: SubsetId("*") };
+pub const MD_DIALECT: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.stdio.md", standard: semio_framework_artifact_reference::StandardId("commonmark"), subset: semio_framework_artifact_reference::SubsetId("*") };
 
 //#region 🔖️Serializer
 pub struct WriterIntoMd;
 impl Serializer<WriterSnapshot> for WriterIntoMd {
-    const INTO: Dialect = MD_DIALECT;
-    /// 🪧️ Lossy: only the document's content text survives — `schema`/`id`/`uri`/`language_id` have
-    /// no home in a markdown file.
+    const INTO: semio_framework_artifact_reference::Dialect = MD_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     async fn serialize(from: &WriterSnapshot, _: &ArchiveChildren, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let md = MdSnapshot::from_text(&writer_text(from));
-        Ok(IoOutcome { value: IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&md)), diagnostics: Vec::new() })
+        let file = export_file(from, WriterFileFormat::Md).map_err(|error| io_refusal("WriterIntoMd", error))?;
+        let text = String::from_utf8(file.bytes).map_err(|error| io_refusal("WriterIntoMd", error))?;
+        Ok(IoOutcome { value: IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&MdSnapshot::from_text(&text))), diagnostics: diagnostics(&file.notices) })
     }
 }
 //#endregion 🔖️Serializer
-
-

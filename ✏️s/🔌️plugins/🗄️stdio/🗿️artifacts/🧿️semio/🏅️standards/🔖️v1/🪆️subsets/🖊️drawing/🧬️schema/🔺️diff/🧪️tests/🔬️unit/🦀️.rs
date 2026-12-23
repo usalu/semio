@@ -5,8 +5,8 @@ use protocol::{DiffBinary,DiffText};
 
 #[semio_framework_async_macros::async_test]
 async fn absorb_insert_then_remove_annihilates_the_add() {
-    let base: Vec<DrawStyle> = vec![DrawStyle { name: "a".into(), fill: None, stroke: None, stroke_width: None, opacity: None }];
-    let d1: NamedTripleDiff<String, DrawStyleDiff, DrawStyle> = NamedTripleDiff { removed: vec![], modified: vec![], added: vec![DrawStyle { name: "b".into(), fill: None, stroke: None, stroke_width: None, opacity: None }] };
+    let base: Vec<DrawStyle> = vec![DrawStyle { name: "a".into(), fill: None, stroke: None, stroke_width: None, opacity: None, paint: None }];
+    let d1: NamedTripleDiff<String, DrawStyleDiff, DrawStyle> = NamedTripleDiff { removed: vec![], modified: vec![], added: vec![DrawStyle { name: "b".into(), fill: None, stroke: None, stroke_width: None, opacity: None, paint: None }] };
     let d2: NamedTripleDiff<String, DrawStyleDiff, DrawStyle> = NamedTripleDiff { removed: vec!["b".to_string()], modified: vec![], added: vec![] };
     let absorbed = absorb_named(d1, d2, |a, b| absorb_style_diff(&a, &b), apply_style_diff, |s: &DrawStyle| s.name.clone());
     assert!(absorbed.added.is_empty());

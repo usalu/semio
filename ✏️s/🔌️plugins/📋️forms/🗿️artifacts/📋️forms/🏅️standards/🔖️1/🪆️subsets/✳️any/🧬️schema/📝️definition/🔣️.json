@@ -13,6 +13,222 @@
       "items": {
         "$ref": "#/$defs/Step"
       }
+    },
+    "description": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "multiline",
+        "role": "value",
+        "label": {
+          "en": "Description",
+          "de": "Beschreibung"
+        },
+        "description": {
+          "en": "Introduction of the whole form.",
+          "de": "Einleitung des ganzen Formulars."
+        },
+        "group": "content",
+        "order": 20
+      }
+    },
+    "welcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Title",
+              "de": "Titel"
+            },
+            "group": "content",
+            "order": 10
+          }
+        },
+        "text": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "multiline",
+            "role": "value",
+            "label": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "group": "content",
+            "order": 20
+          }
+        },
+        "button": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Button",
+              "de": "Schaltfläche"
+            },
+            "description": {
+              "en": "Text of the button that starts the form.",
+              "de": "Text der Schaltfläche, die das Formular beginnt."
+            },
+            "group": "content",
+            "order": 30
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Welcome page",
+          "de": "Willkommensseite"
+        },
+        "description": {
+          "en": "Page shown before the first step.",
+          "de": "Seite vor dem ersten Schritt."
+        },
+        "group": "content",
+        "order": 30
+      }
+    },
+    "thanks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Title",
+              "de": "Titel"
+            },
+            "group": "content",
+            "order": 10
+          }
+        },
+        "text": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "multiline",
+            "role": "value",
+            "label": {
+              "en": "Text",
+              "de": "Text"
+            },
+            "group": "content",
+            "order": 20
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Thank-you page",
+          "de": "Dankesseite"
+        },
+        "description": {
+          "en": "Page shown after a submission.",
+          "de": "Seite nach dem Absenden."
+        },
+        "group": "content",
+        "order": 40
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "submitLabel": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Submit label",
+              "de": "Absende-Beschriftung"
+            },
+            "group": "content",
+            "order": 10
+          }
+        },
+        "showProgress": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Show progress",
+              "de": "Fortschritt anzeigen"
+            },
+            "group": "behavior",
+            "order": 20
+          }
+        },
+        "review": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Review before submitting",
+              "de": "Vor dem Absenden prüfen"
+            },
+            "group": "behavior",
+            "order": 30
+          }
+        },
+        "closed": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Closed",
+              "de": "Geschlossen"
+            },
+            "description": {
+              "en": "A closed form accepts no responses.",
+              "de": "Ein geschlossenes Formular nimmt keine Antworten an."
+            },
+            "group": "behavior",
+            "order": 40
+          }
+        },
+        "responseLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Response limit",
+              "de": "Antwortlimit"
+            },
+            "description": {
+              "en": "Largest number of accepted responses.",
+              "de": "Höchstzahl angenommener Antworten."
+            },
+            "step": 1,
+            "precision": 0,
+            "group": "behavior",
+            "order": 50
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Settings",
+          "de": "Einstellungen"
+        },
+        "group": "behavior",
+        "order": 50
+      }
     }
   },
   "$defs": {
@@ -272,6 +488,201 @@
             "label": {
               "en": "Any of",
               "de": "Eines von"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expr"
+          ],
+          "properties": {
+            "kind": {
+              "const": "not",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "expr": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Expression",
+                  "de": "Ausdruck"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Not",
+              "de": "Nicht"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "greater",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Greater than",
+              "de": "Größer als"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "less",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Less than",
+              "de": "Kleiner als"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "kind": {
+              "const": "contains",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "left": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Left",
+                  "de": "Links"
+                },
+                "group": "condition",
+                "order": 20
+              }
+            },
+            "right": {
+              "$ref": "#/$defs/Expression",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Right",
+                  "de": "Rechts"
+                },
+                "group": "condition",
+                "order": 30
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Contains",
+              "de": "Enthält"
             }
           }
         }
@@ -619,6 +1030,23 @@
                   "group": "choices",
                   "order": 20
                 }
+              },
+              "src": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Image",
+                    "de": "Bild"
+                  },
+                  "description": {
+                    "en": "Address of the choice's picture.",
+                    "de": "Adresse des Bilds der Auswahl."
+                  },
+                  "group": "choices",
+                  "order": 30
+                }
               }
             }
           },
@@ -694,6 +1122,286 @@
             "group": "choices",
             "order": 200
           }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minLength": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Minimum length",
+                  "de": "Mindestlänge"
+                },
+                "description": {
+                  "en": "Smallest number of characters.",
+                  "de": "Kleinste Anzahl Zeichen."
+                },
+                "step": 1,
+                "precision": 0,
+                "group": "validation",
+                "order": 10
+              }
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Maximum length",
+                  "de": "Höchstlänge"
+                },
+                "description": {
+                  "en": "Largest number of characters.",
+                  "de": "Größte Anzahl Zeichen."
+                },
+                "step": 1,
+                "precision": 0,
+                "group": "validation",
+                "order": 20
+              }
+            },
+            "pattern": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Pattern",
+                  "de": "Muster"
+                },
+                "description": {
+                  "en": "Regular expression the whole answer matches.",
+                  "de": "Regulärer Ausdruck, dem die ganze Antwort entspricht."
+                },
+                "group": "validation",
+                "order": 30
+              }
+            },
+            "minSelected": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Minimum selections",
+                  "de": "Mindestauswahl"
+                },
+                "step": 1,
+                "precision": 0,
+                "group": "validation",
+                "order": 40
+              }
+            },
+            "maxSelected": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Maximum selections",
+                  "de": "Höchstauswahl"
+                },
+                "step": 1,
+                "precision": 0,
+                "group": "validation",
+                "order": 50
+              }
+            },
+            "earliest": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Earliest",
+                  "de": "Frühestens"
+                },
+                "description": {
+                  "en": "ISO date or time of the question's kind.",
+                  "de": "ISO-Datum oder -Zeit passend zum Fragetyp."
+                },
+                "group": "validation",
+                "order": 60
+              }
+            },
+            "latest": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Latest",
+                  "de": "Spätestens"
+                },
+                "description": {
+                  "en": "ISO date or time of the question's kind.",
+                  "de": "ISO-Datum oder -Zeit passend zum Fragetyp."
+                },
+                "group": "validation",
+                "order": 70
+              }
+            },
+            "message": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "Error message",
+                  "de": "Fehlermeldung"
+                },
+                "description": {
+                  "en": "Replaces the built-in text of every error except a missing answer.",
+                  "de": "Ersetzt den eingebauten Text jedes Fehlers außer bei fehlender Antwort."
+                },
+                "group": "validation",
+                "order": 80
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Answer rules",
+              "de": "Antwortregeln"
+            },
+            "group": "validation",
+            "order": 210
+          }
+        },
+        "appearance": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Appearance",
+              "de": "Darstellung"
+            },
+            "description": {
+              "en": "For example menu, list, buttons or images.",
+              "de": "Zum Beispiel menu, list, buttons oder images."
+            },
+            "group": "content",
+            "order": 220
+          }
+        },
+        "allowOther": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Other option",
+              "de": "Sonstiges-Option"
+            },
+            "description": {
+              "en": "Offers a free-text choice.",
+              "de": "Bietet eine freie Texteingabe als Auswahl."
+            },
+            "group": "choices",
+            "order": 230
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "group": "choices",
+                  "order": 10
+                }
+              },
+              "label": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Label",
+                    "de": "Beschriftung"
+                  },
+                  "group": "choices",
+                  "order": 20
+                }
+              },
+              "src": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Image",
+                    "de": "Bild"
+                  },
+                  "description": {
+                    "en": "Address of the choice's picture.",
+                    "de": "Adresse des Bilds der Auswahl."
+                  },
+                  "group": "choices",
+                  "order": 30
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rows",
+              "de": "Zeilen"
+            },
+            "description": {
+              "en": "Rows of a matrix question.",
+              "de": "Zeilen einer Matrixfrage."
+            },
+            "group": "choices",
+            "order": 240
+          }
+        },
+        "alt": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Alternative text",
+              "de": "Alternativtext"
+            },
+            "description": {
+              "en": "Describes the image to people who cannot see it.",
+              "de": "Beschreibt das Bild für Menschen, die es nicht sehen."
+            },
+            "group": "content",
+            "order": 250
+          }
         }
       }
     },
@@ -763,6 +1471,22 @@
             },
             "group": "content",
             "order": 40
+          }
+        },
+        "condition": {
+          "$ref": "#/$defs/Expression",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Condition",
+              "de": "Bedingung"
+            },
+            "description": {
+              "en": "The page is shown only while this holds.",
+              "de": "Die Seite erscheint nur, solange dies gilt."
+            },
+            "group": "condition",
+            "order": 50
           }
         }
       }

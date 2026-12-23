@@ -79,28 +79,41 @@ impl<'ctx> ActionsCtx<'ctx> {
 //#endregion 🖼️IconImport
 
 //#region 📎️InputFilePick
-/// 📎️ The change action a picked file answers on: the picked file's NAME (React's `InputView` commits `files[0].name`), merged over the authored args of the input's own change action. `None` when nothing was picked.
-fn input_file_answer(pick: &ActionDescriptor, names: impl IntoIterator<Item = String>) -> Option<ActionDescriptor> {
-    semio_ui_declaration::ui::UiIconSelectNode::imported_value_action(pick, &names.into_iter().next()?)
+/// 📎️ The picked file as the import its input's own change action receives: the base64 text of a `dataUrl` answer as the
+/// chunked payload, `mediaType` and `size` beside the authored args — the file answer React's `InputView` sends. A refusal
+/// (too large, unreadable) is carried along and told to the person; `None` when the pick names no action.
+pub fn input_file_import(pick: &ActionDescriptor, answer: FileOpenAnswer) -> Option<PickedImport> {
+    use semio_framework_value::{DslValue, Number};
+    let args = pick.args.as_ref()?;
+    let text = |key: &str| args.get(key).and_then(DslValue::as_str).map(str::to_string);
+    let mut carried = match args.get("args") {
+        Some(DslValue::Object(fields)) => fields.clone(),
+        _ => Vec::new(),
+    };
+    let mut opened = Vec::new();
+    if let Some(mut file) = answer.opened.into_iter().next() {
+        let (media_type, payload) = file.contents.strip_prefix("data:").and_then(|data| data.split_once(";base64,"))?;
+        let size = payload.len() / 4 * 3 - payload.bytes().rev().take_while(|byte| *byte == b'=').count();
+        carried.push(("mediaType".to_string(), DslValue::String(media_type.to_string())));
+        carried.push(("size".to_string(), DslValue::Number(Number::UInt(size as u64))));
+        file.contents = payload.to_string();
+        opened.push(file);
+    }
+    Some(PickedImport { controller_id: text("controllerId")?, import_action: text("action")?, opened, args: Some(DslValue::Object(carried)), multiple: false, refusal: answer.refusal })
 }
 
-fn input_file_accept(pick: &ActionDescriptor) -> String {
-    pick.args.as_ref().and_then(|args| args.get("accept")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string()
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-async fn pick_input_file_names(accept: &str) -> Vec<String> {
-    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
-    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions, false)).await.into_iter().filter_map(|path| path.file_name().map(|name| name.to_string_lossy().to_string())).collect()
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn pick_input_file_names(accept: &str) -> Vec<String> {
-    request_file_open(accept, None, false, None).await.into_iter().map(|file| file.name).collect()
+async fn pick_input_file(pick: ActionDescriptor) -> ShellIoCompletion {
+    let accept = pick.args.as_ref().and_then(|args| args.get("accept")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default();
+    let max_bytes = pick.args.as_ref().and_then(|args| args.get("maxBytes")).and_then(semio_framework_value::DslValue::as_u64).and_then(|bytes| u32::try_from(bytes).ok()).unwrap_or(ui_contract::UI_INPUT_FILE_MAX_BYTES);
+    let answer = semio_renderer_wgpu_shell_doc_open::request_file_open_answer(accept, Some("dataUrl"), false, Some(max_bytes)).await;
+    match input_file_import(&pick, answer) {
+        Some(import) => ShellIoCompletion::Import(import),
+        None => ShellIoCompletion::Actions(Vec::new()),
+    }
 }
 
 impl<'ctx> ActionsCtx<'ctx> {
-    /// 📎️ A `file` input's press: opens the host's file picker (native dialog or the page's file input) and answers the input's change action with the picked file's name. In a browser the picker is parked for the gesture lane (`drain_gesture_bound_work`), natively it runs as an I/O-lane future that settles as an action.
+    /// 📎️ A `file` input's press: opens the host's file picker (native dialog or the page's file input) and imports the picked file into the input's change action. In a browser the picker is parked for the gesture lane (`drain_gesture_bound_work`), natively it runs as an I/O-lane future.
     pub async fn framework_pick_input_file(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         #[cfg(target_arch = "wasm32")]
         {
@@ -108,8 +121,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let pick = action.clone();
-            self.settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
+            self.settle.submit_shell_io_future(pick_input_file(action.clone()));
         }
         Ok(())
     }
@@ -117,7 +129,7 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 📎️ The parked input-file picker, opened inside the gesture that asked for it.
     #[cfg(target_arch = "wasm32")]
     pub fn submit_input_file_request(&mut self, pick: ActionDescriptor) {
-        self.settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
+        self.settle.submit_shell_io_future(pick_input_file(pick));
     }
 }
 //#endregion 📎️InputFilePick

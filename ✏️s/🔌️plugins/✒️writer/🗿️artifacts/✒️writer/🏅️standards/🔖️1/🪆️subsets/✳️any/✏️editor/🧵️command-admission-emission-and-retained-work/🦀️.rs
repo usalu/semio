@@ -1,6 +1,7 @@
 //! 🧵️ Command admission, emission and retained work: the hidden writer operation and view, the AST topology, the context menu items, the command tool ids and capacities, the command admission and emission, the retained command work with its job factory and the artifact store preparation. See [`super`].
 
 use super::*;
+use crate::editor::writer::commands::media;
 
 //#region 🔖️Constants
 /// 🙈️ An internal document operation kept out of the command palette — editor events (text edits,
@@ -121,6 +122,17 @@ pub const WRITER_COMMAND_TOOL_IDS: &[&str] = &[
     "textSplice",
 ];
 
+pub const WRITER_FILE_TOOL_IDS: &[&str] = &["exportDocument", "loadDocumentRequest", "importDocumentFile"];
+
+/// 🧱️ The raw wire of a file command: the largest payload, its name and the record framing.
+pub(super) const WRITER_FILE_COMMAND_RAW_BYTES: usize = media::WRITER_FILE_BYTES + MAX_WRITER_COMMAND_RAW_BYTES;
+
+const WRITER_FILE_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
+
+pub(super) fn writer_file_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(WRITER_FILE_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_DECODED_ITEMS, 1, WRITER_FILE_OUTPUT_BYTES, 7_500, 1, 1)
+}
+
 pub const WRITER_COMMAND_PAYLOAD_SCHEMA: &str = "writer.writer.tool-command.v1";
 
 pub const MAX_WRITER_COMMAND_RAW_BYTES: usize = 4_096;
@@ -157,6 +169,11 @@ pub fn writer_command_admitted(command: &WriterCommand, snapshot: &WriterSnapsho
         return false;
     }
     if matches!(command, WriterCommand::OpenDocument(payload) if payload.text.len() > MAX_WRITER_COMMAND_TEXT_BYTES || payload.uri.len() > MAX_WRITER_COMMAND_URI_BYTES) {
+        return false;
+    }
+    if matches!(command, WriterCommand::ExportDocument(payload) if payload.format.len() > MAX_WRITER_EXAMPLE_ID_BYTES)
+        || matches!(command, WriterCommand::ImportDocumentFile(payload) if payload.name.len() > MAX_WRITER_COMMAND_URI_BYTES || payload.payload.len() > media::WRITER_FILE_BYTES)
+    {
         return false;
     }
     let requires_text = match command {
@@ -198,6 +215,9 @@ pub fn writer_command_emit(
             let view = view_state.ok_or("Writer camera change requires its concrete window context")?;
             emit.window_config_mutations.push(main::config::addressed(view, WriterMainWindowConfigMutation::SetCamera(main::config::SetCamera { camera: payload.camera.clone() })).map_err(|_| "Writer camera change rejected its concrete window context")?);
         }
+        WriterCommand::ExportDocument(payload) => emit = media::export_emit(payload, snapshot, view_state.map(|view| view.locale)),
+        WriterCommand::LoadDocumentRequest(_) => emit = media::load_request_emit(),
+        WriterCommand::ImportDocumentFile(payload) => emit = media::import_emit(payload, snapshot, view_state.map(|view| view.locale)),
         WriterCommand::RequestCompletions(_) => {}
         WriterCommand::LintDocument(_) => {
             let view = view_state.ok_or("Writer lint requires its concrete window context")?;
@@ -425,10 +445,53 @@ impl ArtifactOwnedToolJobFactory for WriterCommandJobFactory {
         },
     ];
 }
+pub(super) struct WriterFileJobFactory {
+    pub(super) keys: Vec<ToolFactoryKey>,
+}
+
+impl WriterFileJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: WRITER_FILE_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl ToolJobFactory for WriterFileJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<WriterPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<WriterPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        WRITER_COMMAND_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        writer_file_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: WRITER_FILE_COMMAND_RAW_BYTES, checkpoint_resume: true);
+}
+
+impl ArtifactOwnedToolJobFactory for WriterFileJobFactory {
+    type Owner = EditorApp<WriterPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = WRITER_FILE_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = WRITER_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "loadDocumentRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "importDocumentFile", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    ];
+}
 //#endregion 🧵️RetainedCommands
 
 //#region 📬️ArtifactStorePreparation
-pub const WRITER_ARTIFACT_STORE_MAXIMUM_BYTES: usize = 32_768;
+pub const WRITER_ARTIFACT_STORE_MAXIMUM_BYTES: usize = media::WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES + 32_768;
 
 fn writer_snapshot_retained_bytes(snapshot: &WriterSnapshot) -> usize {
     snapshot.schema.len().saturating_add(snapshot.id.len()).saturating_add(snapshot.language_id.len()).saturating_add(snapshot.uri.len()).saturating_add(snapshot.text.len())
@@ -436,18 +499,20 @@ fn writer_snapshot_retained_bytes(snapshot: &WriterSnapshot) -> usize {
 
 fn admit_writer_artifact_mutation(mutation: &WriterMutation) -> Result<(), String> {
     let bytes = match mutation {
-        WriterMutation::EditText(payload) => payload.text.len(),
-        WriterMutation::SpliceText(payload) => payload.deleted.len() + payload.insert.len() + payload.before.len() + payload.after.len(),
-        _ => return Err("Writer retained Artifact preparation only admits the exact EditText and SpliceText cohort".into()),
+        WriterMutation::EditText(payload) => (payload.text.len(), media::WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES),
+        WriterMutation::SpliceText(payload) => (payload.deleted.len() + payload.insert.len() + payload.before.len() + payload.after.len(), MAX_WRITER_COMMAND_TEXT_BYTES),
+        WriterMutation::RenameWriter(payload) => (payload.new_id.len(), MAX_WRITER_COMMAND_URI_BYTES),
+        WriterMutation::ChangeUri(payload) => (payload.new_uri.len(), MAX_WRITER_COMMAND_URI_BYTES),
+        WriterMutation::ChangeLanguage(payload) => (payload.new_language_id.len(), MAX_WRITER_EXAMPLE_ID_BYTES),
     };
-    if bytes > MAX_WRITER_COMMAND_TEXT_BYTES {
+    if bytes.0 > bytes.1 {
         return Err("Writer text edit exceeds its fixed retained preparation envelope".into());
     }
     Ok(())
 }
 
-/// 🔒️ Keeps the Artifact lane's deliberate contract on top of the shared bounded preparation: only the exact `EditText`/`SpliceText` cohort
-/// every Writer tool emits, at most `MAX_WRITER_COMMAND_TEXT_BYTES` per edit, against a base of at most `WRITER_ARTIFACT_STORE_MAXIMUM_BYTES`.
+/// 🔒️ Keeps the Artifact lane's deliberate contract on top of the shared bounded preparation: a splice at most `MAX_WRITER_COMMAND_TEXT_BYTES`,
+/// a whole-text edit (typing or a file import) at most `media::WRITER_DOCUMENT_TEXT_MAXIMUM_BYTES`, against a base of at most `WRITER_ARTIFACT_STORE_MAXIMUM_BYTES`.
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
 pub struct WriterArtifactPreparationFactory {
     #[factory_child]

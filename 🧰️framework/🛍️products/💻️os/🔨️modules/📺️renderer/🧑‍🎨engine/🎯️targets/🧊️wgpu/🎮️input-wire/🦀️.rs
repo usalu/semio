@@ -111,6 +111,8 @@ pub enum BrowserWireEvent {
         alt: bool,
         meta: bool,
         repeat: bool,
+        #[serde(default)]
+        code: String,
     },
     KeyUp {
         key: String,
@@ -249,7 +251,7 @@ pub fn stateless_dispatch(event: &BrowserWireEvent) -> Option<DispatchEvent> {
             DispatchEvent::PointerUp { pointer: pointer(*pointer_id, *pointer_kind, *pressure, *tilt_x, *tilt_y), x: *x, y: *y, button: (*button).into(), modifiers: EventModifiers { shift: *shift, ctrl: *ctrl, alt: *alt, meta: *meta } }
         }
         BrowserWireEvent::Wheel { x, y, delta_x, delta_y, shift, ctrl, alt, meta } => DispatchEvent::Scroll { x: *x, y: *y, delta_x: *delta_x, delta_y: *delta_y, modifiers: EventModifiers { shift: *shift, ctrl: *ctrl, alt: *alt, meta: *meta } },
-        BrowserWireEvent::KeyDown { key, shift, ctrl, alt, meta, repeat } => DispatchEvent::KeyDown { key: key.clone(), modifiers: EventModifiers { shift: *shift, ctrl: *ctrl, alt: *alt, meta: *meta }, repeat: *repeat },
+        BrowserWireEvent::KeyDown { key, shift, ctrl, alt, meta, repeat, code } => DispatchEvent::KeyDown { key: key.clone(), modifiers: EventModifiers { shift: *shift, ctrl: *ctrl, alt: *alt, meta: *meta }, repeat: *repeat, physical: ui_render::chord_physical_v1(code) },
         BrowserWireEvent::KeyUp { key, shift, ctrl, alt, meta } => DispatchEvent::KeyUp { key: key.clone(), modifiers: EventModifiers { shift: *shift, ctrl: *ctrl, alt: *alt, meta: *meta } },
         BrowserWireEvent::ImeStart => DispatchEvent::Ime(ImeEvent::Start),
         BrowserWireEvent::ImeCancel => DispatchEvent::Ime(ImeEvent::Cancel),
@@ -281,7 +283,7 @@ pub fn pointer_button_to_i16(button: PointerButton) -> i16 {
 
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
 pub fn event_modifiers_to_pointer(modifiers: EventModifiers) -> semio_ui_wgpu_input::PointerModifiers {
-    semio_ui_wgpu_input::PointerModifiers { shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta, repeat: false }
+    semio_ui_wgpu_input::PointerModifiers { shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta, repeat: false, physical: None }
 }
 
 /// ⌨️ DOM-`KeyboardEvent.key`-shaped strings (`ui_host::logical_key_to_dispatch_string`'s own output

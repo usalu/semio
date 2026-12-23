@@ -9,7 +9,7 @@
 //! relocated from the artifact's `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES),
 //! since an `AppIo` surface is app behaviour, not artifact data.
 
-use crate::editor::gis2d::commands::{example, features, inference, shell, view};
+use crate::editor::gis2d::commands::{example, features, inference, shell, transfer, view};
 use crate::editor::gis2d::modes::edit::windows::map::config::{self as map_config, layer_visible, mutations as map_config_mutations, MapWindowConfig, MapWindowConfigMutation};
 use crate::editor::gis2d::modes::edit;
 use crate::editor::gis2d::modes::edit::windows::map;
@@ -82,6 +82,9 @@ pub use constants_and_io::*;
 mod commands_and_retained_jobs;
 pub use commands_and_retained_jobs::*;
 
+#[path = "📐️geometry/🦀️.rs"]
+pub mod geometry;
+
 #[path = "📬️one-item-preparation/🦀️.rs"]
 mod one_item_preparation;
 pub use one_item_preparation::*;
@@ -98,9 +101,10 @@ pub use manifest::*;
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier.
 use example::set_active_example;
-use features::{add_feature, delete_feature, move_feature, patch_positions, patch_route, patch_routes, rename_feature};
+use features::{add_feature, delete_feature, delete_features, delete_selection, draw_feature, duplicate_features, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style};
 use inference::propose_bounds_region;
+use transfer::{export_map_file, import_map_file, import_map_file_content};
 use shell::open_source;
-use view::{fit_world, focus_feature, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility};
+use view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility, move_layer};
 //#endregion 🔖️Commands
 

@@ -1,5 +1,7 @@
 import {ensureInfiniteFontPublicationV1} from "../../../../../../💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts";
 import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { holdOwnedRunSourceV1, ownedSourceSnapshotEnvironmentV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
+import { componentsWithNewerSourcesV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BundleScript, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, readIssuedScriptProcessEnvelopeV1, withContainedScriptInvocationV1, withScriptInvocationCapacityReadyV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -27,6 +29,7 @@ import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾�
 import { nativePlaygroundRunArgumentsV1, rootDevPlaygroundRequestV1, type PlaygroundServeRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
 import { playgroundPhysicalKindV1, selectPlaygroundCatalogProviderV1 } from "./🗂️catalog/🏭️provider/🟦️.ts";
 import { runPlaygroundStageV1 } from "./🧱️stages/🟦️.ts";
+import {runSnapshotStepV1} from "../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts";
 import {describeWorkspaceComponentsV1,readmitPlaygroundClosureV1} from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🩹️readmission/🟦️.ts";
 import { selectRendererDeliveriesV1, runRendererDeliveryStagesV1, produceRendererDeliveryV1 } from "./🧱️stages/🕸️renderer/🟦️.ts";
 import { browserWasmToolingRequiredV1, prepareBrowserWasmToolingV1 } from "./🕸️tooling/🟦️.ts";
@@ -238,12 +241,17 @@ export function requireRetainedPlaygroundBootRequestV1(workspace:string, invocat
 }
 
 /** 📦️ Builds missing browser boot components through their managed driver using the original launch. */
-export async function ensureBootComponents(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], emitterPin?: DescriptorEmitterPinV1, freshLane = false, strategy: "grouped" | "per-component" = "grouped", sourceSnapshotDigest?: string): Promise<Readonly<{ componentIds: ReadonlySet<string>; restaged: boolean }>> {
+export async function ensureBootComponents(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], emitterPin?: DescriptorEmitterPinV1, freshLane = false, strategy: "grouped" | "per-component" = "grouped", sourceSnapshotDigest?: string): Promise<Readonly<{ componentIds: ReadonlySet<string>; restaged: boolean; sourceRoot?: string }>> {
   if (sourceSnapshotDigest !== undefined) requireRetainedPlaygroundBootRequestV1(workspace,invocation,variant,mode,sourceSnapshotDigest,emitterPin,freshLane);
   const { playgroundComponentClosureV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts");
   const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
   const modules = builtPluginModulesRootIn(workspace, mode);
   const boot = playgroundComponentClosureV1(variant, "boot");
+  let owned: RunSourceV1 | undefined;
+  if (sourceSnapshotDigest === undefined) {
+    owned = await withPlaygroundRunSourceV1(workspace, invocation, { pluginIds: boot, generated }, async source => source);
+    Object.assign(process.env, ownedSourceSnapshotEnvironmentV1(owned.root));
+  }
   const selected = new Set(emitterPin === undefined ? missingPlaygroundBootComponentsV1(boot, id => stagedComponentFacts(modules, id)) : boot);
   const host = freshLane || strategy === "per-component" ? playgroundCatalog().find(row => row.variant === variant)?.pluginId : "";
   if ((freshLane || strategy === "per-component") && !host) throw refuseDevV1("failed","playground.missing-playground-host-component",{variant:String(variant)});
@@ -256,8 +264,8 @@ export async function ensureBootComponents(workspace: string, invocation: Script
     const { withManagedCheckoutCargoRegistrySourceV1 } = await import("../../../🏃️process/🦀️cargo/📥️dependencies/🟢️ready/💾️storage/🟦️.ts");
     const control=scriptCompilerAdmissionControlV1(invocation,"playground:retained-source",0);
     await withManagedCheckoutCargoRegistrySourceV1(workspace,sourceSnapshotDigest,invocation,control,run);
-  } else if (passes.length) await withPlaygroundRunSourceV1(workspace, invocation, { pluginIds: selected, generated: [] }, run);
-  return { componentIds: boot, restaged: passes.length > 0 };
+  } else if (owned && passes.length) await run(owned);
+  return { componentIds: boot, restaged: passes.length > 0, ...(owned ? { sourceRoot: owned.root } : {}) };
 }
 
 import {withOrdinaryDescriptorLaneV1} from "../../../⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
@@ -750,10 +758,12 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       const { preflightExistingRepositoryCompilerV1 } = await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts");
       await preflightExistingRepositoryCompilerV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:compiler-preflight", 0));
     }
+    Object.assign(process.env, runSnapshotStepV1(process.env, process.pid));
     const stage = { invocation };
     const projectCatalog = async () => String((await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root);
     process.env.SEMIO_PLUGIN_CATALOG = await readmitPlaygroundClosureV1(workspace, await projectCatalog(), request.variant, { describe: ids => describeWorkspaceComponentsV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:readmission", 0), ids), regenerate: projectCatalog });
     await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
+    await holdOwnedRunSourceV1(process.env, workspace);
     const { refreshed: sessionRefreshed } = await runPlaygroundStageV1(workspace, "session", { variant: request.variant, profile: request.profile }, stage);
     const configuredCatalog = runtimeCatalogProjectionRootV1();
     const { generated: scanned } = await runPlaygroundStageV1(workspace, "generated", { variant: request.variant, scan: request.renderer === "react" ? "react" : "all", ...configuredCatalog === undefined ? {} : { configured: configuredCatalog } }, stage);
@@ -788,7 +798,8 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     }
     const emitterPin = request.publishedEmitter === undefined ? undefined : descriptorEmitterPinArgumentsV1(request.publishedEmitter, request.profile, process.platform);
     const componentPassStrategy = request.renderer === "react" && request.profile === "prototype" ? "per-component" : "grouped";
-    const { componentIds: bootComponentIds, restaged } = await runPlaygroundStageV1(workspace, "boot-components", { variant: request.variant, profile: request.profile, generated, ...emitterPin === undefined ? {} : { emitterPin }, freshLane: request.freshLane === true, strategy: componentPassStrategy, ...request.sourceSnapshotDigest === undefined ? {} : { sourceSnapshotDigest: request.sourceSnapshotDigest } }, stage);
+    const { componentIds: bootComponentIds, restaged, sourceRoot: ownedSourceRoot } = await runPlaygroundStageV1(workspace, "boot-components", { variant: request.variant, profile: request.profile, generated, ...emitterPin === undefined ? {} : { emitterPin }, freshLane: request.freshLane === true, strategy: componentPassStrategy, ...request.sourceSnapshotDigest === undefined ? {} : { sourceSnapshotDigest: request.sourceSnapshotDigest } }, stage);
+    if (ownedSourceRoot !== undefined) Object.assign(process.env, ownedSourceSnapshotEnvironmentV1(ownedSourceRoot));
     const componentIds: ReadonlySet<string> = new Set(bootComponentIds);
     await runPlaygroundStageV1(workspace, "playground-engines", { variant: request.variant }, stage);
     const activationRoot = join(developmentRuntimeRoot(workspace, request.variant, request.profile, request.renderer), "activation");
@@ -821,8 +832,15 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
     const verdicts = () => [...componentIds].map(id => preparedComponentVerdict(stagedComponentFacts(modules, id, workspace), {}));
     const pathFor = (id: string) => join(modules, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories));
-    let activate = activationRequired;
+    let activate = activationRequired, newerSourcesShown = false;
+    const showNewerSources = (): void => {
+      const newer = componentsWithNewerSourcesV1([...componentIds].map(id => [id, pathFor(id)] as const), workspace);
+      if (newerSourcesShown || newer.length === 0) return;
+      newerSourcesShown = true;
+      sayDevV1("playground.newer-sources-available", { components: newer.join(", ") });
+    };
     const attempt = async () => {
+      showNewerSources();
       await withScriptInvocationCapacityReadyV1(invocation,async()=>undefined);
       const outcome = await withContainedScriptInvocationV1(invocation, async current => {
         if (required) {

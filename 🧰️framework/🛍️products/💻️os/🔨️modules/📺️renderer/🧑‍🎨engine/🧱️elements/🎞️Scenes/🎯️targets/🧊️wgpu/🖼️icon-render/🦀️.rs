@@ -153,7 +153,9 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
         };
         if let Some(shown) = drawing {
             let preview = icon_render_frame(content_frame, f64::from(shown.width), f64::from(shown.height), 0.0);
+            ctx.draw.begin_srgb_paint();
             ctx.draw.push_raster_quad(&shown.key, [preview.x, preview.y, preview.w, preview.h], [0.0, 0.0, 1.0, 1.0], 1.0);
+            ctx.draw.end_srgb_paint();
         }
         if let Some((status, color)) = status {
             if let Some(message) = icon_render_status_message(status, hosts.chrome_labels.icon_render) {

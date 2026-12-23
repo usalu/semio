@@ -39,7 +39,7 @@ export class DevScript extends Script {
     if (segments[0] === "hub") {
       const argv = ["dev", ...segments];
       const {rootDevHubRequestV1} = await import("./🌱️birth/🌐️hub-request/🟦️.ts");
-      if (!rootDevHubRequestV1(argv)) throw Error("usage: dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]]");
+      if (!rootDevHubRequestV1(argv)) throw Error("usage: dev hub [loopback-url] [--packages plugin,plugin,…] [--test-people] [--source-cut[=<digest>]]");
       const {readOwnedBuildInvocationV1} = await import("../../🏗️build/📥️caller/🟦️.ts");
       const original = readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv);
       if (original.buildMode !== "release") throw Error("Hub requires the original release build mode");

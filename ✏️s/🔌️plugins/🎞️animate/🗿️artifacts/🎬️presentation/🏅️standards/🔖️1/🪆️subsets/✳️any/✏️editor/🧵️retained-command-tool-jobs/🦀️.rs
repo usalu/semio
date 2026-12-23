@@ -1,6 +1,7 @@
 //! 🧵️ Retained command tool jobs: the retained tool ids, payload schema and capacities, the publication contracts, the retained contract, selection and extent reductions and the retained command job factory. See [`super`].
 
 use super::*;
+use crate::editor::animate::commands::media::PRESENTATION_FILE_BYTES;
 
 //#region 🧵️RetainedCommands
 pub const ANIMATE_PRESENTATION_RETAINED_TOOL_IDS: &[&str] = &[
@@ -21,11 +22,25 @@ pub const ANIMATE_PRESENTATION_RETAINED_TOOL_IDS: &[&str] = &[
     "noMutation",
     "copyPrompt",
     "exportVideoFromDeck",
+    "exportDeck",
+    "loadDeckRequest",
+    "importDeckFile",
 ];
 
 const ANIMATE_PRESENTATION_RETAINED_PAYLOAD_SCHEMA: &str = "animate.presentation.tool-command.v1";
 
 pub(super) const ANIMATE_PRESENTATION_RETAINED_RAW_BYTES: usize = 8_192;
+
+/// 📦️ The wire ceiling of the two commands that carry an opened file.
+pub(super) const ANIMATE_PRESENTATION_FILE_WIRE_BYTES: usize = PRESENTATION_FILE_BYTES + ANIMATE_PRESENTATION_RETAINED_RAW_BYTES;
+
+/// 📏️ The wire ceiling of one command.
+pub(super) fn animate_presentation_command_maximum_raw_bytes(command: &PresentationCommand) -> usize {
+    match command {
+        PresentationCommand::ExportDeck(_) | PresentationCommand::ImportDeckFile(_) => ANIMATE_PRESENTATION_FILE_WIRE_BYTES,
+        _ => ANIMATE_PRESENTATION_RETAINED_RAW_BYTES,
+    }
+}
 
 pub(super) const ANIMATE_PRESENTATION_RETAINED_WORK_ITEMS: usize = 1;
 
@@ -57,6 +72,9 @@ pub const ANIMATE_PRESENTATION_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPub
     ArtifactToolPublicationContract { tool_id: "noMutation", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "copyPrompt", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "exportVideoFromDeck", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "exportDeck", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "loadDeckRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importDeckFile", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 /// 🧾️ The ONE execution contract this app's retained factory publishes AND declares in its
@@ -65,7 +83,7 @@ pub const ANIMATE_PRESENTATION_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPub
 /// `bounded_first_step(…)` literal there against this `resumable(…)` factory shape is exactly what
 /// used to fail the whole catalog (`interactive-job.catalog-authority`, `typed_join=false`).
 pub(super) fn animate_presentation_retained_contract() -> ToolExecutionContract {
-    ToolExecutionContract::resumable(ANIMATE_PRESENTATION_RETAINED_RAW_BYTES, 64, 1, 65_536, 7_500, 1, 1)
+    ToolExecutionContract::resumable(ANIMATE_PRESENTATION_FILE_WIRE_BYTES, 64, 1, 65_536, 7_500, 1, 1)
 }
 
 /// 🕹️ The tile ids the framework-owned `tiles` interaction domain holds selected, read straight off
@@ -96,6 +114,9 @@ pub(super) fn animate_presentation_retained_extent(command: &PresentationCommand
         PresentationCommand::EngagementInput(payload) => (payload.value.len() <= ANIMATE_PRESENTATION_CONFIG_VALUE_BYTES).then_some(1),
         PresentationCommand::CanvasPointerDown(payload) => bounded(payload.layer_id.as_ref().map_or(0, String::len)),
         PresentationCommand::ExportVideoFromDeck(payload) => bounded(payload.scene_json.len()),
+        PresentationCommand::ExportDeck(payload) => (payload.format.len() <= ANIMATE_PRESENTATION_RETAINED_RAW_BYTES && payload.payload.len() <= PRESENTATION_FILE_BYTES).then_some(1),
+        PresentationCommand::LoadDeckRequest(_) => Some(1),
+        PresentationCommand::ImportDeckFile(payload) => (payload.name.len() <= ANIMATE_PRESENTATION_RETAINED_RAW_BYTES && payload.payload.len() <= PRESENTATION_FILE_BYTES).then_some(1),
     }
 }
 
@@ -107,7 +128,7 @@ pub(super) fn animate_presentation_retained_reduce(
     history: &semio_plugin::HistoryView,
     interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<AnimatePresentationPlayApp>>>,
+    context_owner: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<AnimatePresentationPlayApp>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<PresentationMutation, PresentationConfigMutation, NoDraftMutation>, Fault> {
     if !ANIMATE_PRESENTATION_RETAINED_TOOL_IDS.contains(&command.command_id()) || animate_presentation_retained_extent(command, snapshot, interaction).is_none() {
@@ -115,7 +136,7 @@ pub(super) fn animate_presentation_retained_reduce(
     }
     let document = ArtifactView::with_operation(snapshot, history, operation.clone());
     let config = ConfigView { snapshot: config, window: None };
-    let mut context = PresentationDispatchCtx { selected_ids: animate_presentation_selected_ids(interaction) };
+    let mut context = PresentationDispatchCtx { selected_ids: animate_presentation_selected_ids(interaction), view_state: context_owner.and_then(|owner| owner.view_state.as_deref().cloned()) };
     command.dispatch(&document, &config, &mut context)
 }
 
@@ -145,7 +166,7 @@ impl ToolJobFactory for AnimatePresentationRetainedCommandJobFactory {
     fn execution_contract(&self) -> ToolExecutionContract {
         animate_presentation_retained_contract()
     }
-    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: ANIMATE_PRESENTATION_RETAINED_RAW_BYTES, checkpoint_resume: true);
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: ANIMATE_PRESENTATION_FILE_WIRE_BYTES, checkpoint_resume: true);
 }
 
 impl ArtifactOwnedToolJobFactory for AnimatePresentationRetainedCommandJobFactory {

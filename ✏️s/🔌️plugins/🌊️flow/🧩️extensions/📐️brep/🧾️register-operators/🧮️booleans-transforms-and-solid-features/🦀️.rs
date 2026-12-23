@@ -119,10 +119,10 @@ pub(super) fn register_solid_features(registry: &mut Registry, session: &Session
     reg_geo(
         registry,
         "brep.solid.filletVariable",
-        vec![geometry_channel("geometry", "brep.solid.filletVariable"), number_channel("radiusStart", "brep.solid.filletVariable", 0.1), number_channel("radiusEnd", "brep.solid.filletVariable", 0.2)],
+        vec![geometry_channel("geometry", "brep.solid.filletVariable"), list_channel("edges", "brep.solid.filletVariable"), number_channel("radiusStart", "brep.solid.filletVariable", 0.1), number_channel("radiusEnd", "brep.solid.filletVariable", 0.2)],
         out_solid("VariableFilletedSolid"),
         &["Features"],
-        Box::new(FilletVariable(session.capture())),
+        Box::new(FilletVariableSelected(session.capture())),
     );
     reg_geo(
         registry,
@@ -143,7 +143,7 @@ pub(super) fn register_solid_features(registry: &mut Registry, session: &Session
     reg_geo(
         registry,
         "brep.solid.filletEdges",
-        vec![geometry_channel("geometry", "brep.solid.filletEdges"), list_channel("edges", "brep.solid.filletEdges"), number_channel("radius", "brep.solid.filletEdges", 0.1)],
+        vec![geometry_channel("geometry", "brep.solid.filletEdges"), list_channel("edges", "brep.solid.filletEdges"), number_channel("radius", "brep.solid.filletEdges", 0.1), ChannelSpec::boolean_default("tangentChain", false, &["brep.solid.filletEdges"]), list_channel("radii", "brep.solid.filletEdges")],
         out_solid("FilletedEdgesSolid"),
         &["Features"],
         Box::new(FilletEdges(session.capture())),
@@ -151,7 +151,7 @@ pub(super) fn register_solid_features(registry: &mut Registry, session: &Session
     reg_geo(
         registry,
         "brep.solid.chamferEdges",
-        vec![geometry_channel("geometry", "brep.solid.chamferEdges"), list_channel("edges", "brep.solid.chamferEdges"), number_channel("distance", "brep.solid.chamferEdges", 0.1)],
+        vec![geometry_channel("geometry", "brep.solid.chamferEdges"), list_channel("edges", "brep.solid.chamferEdges"), number_channel("distance", "brep.solid.chamferEdges", 0.1), ChannelSpec::boolean_default("tangentChain", false, &["brep.solid.chamferEdges"])],
         out_solid("ChamferedEdgesSolid"),
         &["Features"],
         Box::new(ChamferEdges(session.capture())),

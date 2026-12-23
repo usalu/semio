@@ -76,6 +76,14 @@ fn expand_entity(min: &mut [f64; 3], max: &mut [f64; 3], seen: &mut bool, entity
             }
         }
         DxfEntity::Insert(DxfInsert { position, .. }) => expand(min, max, seen, *position),
+        DxfEntity::LwPolyline(e) => e.vertices.iter().for_each(|v| expand(min, max, seen, [v.x, v.y, e.elevation])),
+        DxfEntity::Ellipse(e) => expand_sphere(min, max, seen, e.center, e.major_axis.iter().map(|v| v * v).sum::<f64>().sqrt() * e.ratio.abs().max(1.0)),
+        DxfEntity::Spline(e) => e.control_points.iter().chain(&e.fit_points).for_each(|p| expand(min, max, seen, *p)),
+        DxfEntity::MText(e) => expand(min, max, seen, e.position),
+        DxfEntity::Face3d(e) => e.points.iter().for_each(|p| expand(min, max, seen, *p)),
+        DxfEntity::Point(e) => expand(min, max, seen, e.position),
+        DxfEntity::Mesh(e) => e.vertices.iter().for_each(|p| expand(min, max, seen, *p)),
+        DxfEntity::PolyfaceMesh(e) => e.vertices.iter().for_each(|p| expand(min, max, seen, *p)),
         DxfEntity::Other(DxfOther { .. }) => {}
     }
 }

@@ -1,0 +1,25 @@
+{
+  "ChangeExpression": {
+    "expression": {
+      "kind": "mul",
+      "factors": [
+        {
+          "label": 7,
+          "kind": {
+            "kind": "symbol",
+            "name": "x"
+          }
+        },
+        {
+          "label": 8,
+          "kind": {
+            "kind": "rational",
+            "numer": "1",
+            "denom": "2"
+          }
+        }
+      ]
+    },
+    "nextLabel": 9
+  }
+}

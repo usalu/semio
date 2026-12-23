@@ -1,0 +1,154 @@
+{
+ "id": "consent",
+ "title": {
+  "en": "Consent form",
+  "de": "Einwilligungserklärung"
+ },
+ "definition": {
+  "description": {
+   "en": "Consent to the use of photos and contact details.",
+   "de": "Einwilligung zur Nutzung von Fotos und Kontaktdaten."
+  },
+  "thanks": {
+   "title": {
+    "en": "Thank you",
+    "de": "Vielen Dank"
+   },
+   "text": {
+    "en": "Your consent has been recorded.",
+    "de": "Ihre Einwilligung wurde festgehalten."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Sign and send",
+    "de": "Unterschrieben absenden"
+   },
+   "review": true
+  },
+  "steps": [
+   {
+    "id": "consent",
+    "title": {
+     "en": "Your consent",
+     "de": "Ihre Einwilligung"
+    },
+    "blocks": [
+     {
+      "id": "terms",
+      "label": {
+       "en": "What you agree to",
+       "de": "Worin Sie einwilligen"
+      },
+      "kind": "note",
+      "text": {
+       "en": "We take photos during our activities. With your consent we publish them in our newsletter or on our website. You can withdraw your consent at any time by writing to us; this does not affect earlier publications.",
+       "de": "Während unserer Aktivitäten machen wir Fotos. Mit Ihrer Einwilligung veröffentlichen wir sie in unserem Newsletter oder auf unserer Website. Sie können die Einwilligung jederzeit schriftlich widerrufen; frühere Veröffentlichungen bleiben davon unberührt."
+      }
+     },
+     {
+      "id": "name",
+      "label": {
+       "en": "Your name",
+       "de": "Ihr Name"
+      },
+      "kind": "text",
+      "required": true,
+      "rules": {
+       "maxLength": 100,
+       "message": {
+        "en": "Please use at most 100 characters.",
+        "de": "Bitte höchstens 100 Zeichen."
+       }
+      }
+     },
+     {
+      "id": "email",
+      "label": {
+       "en": "Email address",
+       "de": "E-Mail-Adresse"
+      },
+      "kind": "email",
+      "required": true
+     },
+     {
+      "id": "uses",
+      "label": {
+       "en": "Where may we use photos of you?",
+       "de": "Wo dürfen wir Fotos von Ihnen verwenden?"
+      },
+      "kind": "multi",
+      "description": {
+       "en": "Leave everything empty if you do not want to appear.",
+       "de": "Lassen Sie alles leer, wenn Sie nicht erscheinen möchten."
+      },
+      "options": [
+       {
+        "value": "newsletter",
+        "label": {
+         "en": "Newsletter",
+         "de": "Newsletter"
+        }
+       },
+       {
+        "value": "website",
+        "label": {
+         "en": "Website",
+         "de": "Website"
+        }
+       },
+       {
+        "value": "social",
+        "label": {
+         "en": "Social media",
+         "de": "Soziale Medien"
+        }
+       }
+      ]
+     },
+     {
+      "id": "understood",
+      "label": {
+       "en": "Do you accept the statement above?",
+       "de": "Stimmen Sie der obigen Erklärung zu?"
+      },
+      "kind": "single",
+      "required": true,
+      "appearance": "list",
+      "options": [
+       {
+        "value": "yes",
+        "label": {
+         "en": "Yes, I have read and accept it",
+         "de": "Ja, ich habe sie gelesen und stimme zu"
+        }
+       }
+      ]
+     },
+     {
+      "id": "signed-on",
+      "label": {
+       "en": "Date",
+       "de": "Datum"
+      },
+      "kind": "date",
+      "required": true
+     },
+     {
+      "id": "signature",
+      "label": {
+       "en": "Your signature",
+       "de": "Ihre Unterschrift"
+      },
+      "kind": "signature",
+      "required": true,
+      "description": {
+       "en": "Sign with your finger, pen or mouse.",
+       "de": "Unterschreiben Sie mit Finger, Stift oder Maus."
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

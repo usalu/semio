@@ -7,13 +7,18 @@ use super::*;
 /// depth 8 / interlace 0), one adaptively-filtered IDAT, IEND. No ancillary chunks — none of this
 /// crate's callers need gAMA/cHRM/sRGB/pHYs/tIME/bKGD/text metadata round-tripped.
 pub fn encode_png(image: &RasterImage) -> Result<Vec<u8>, RasterError> {
-    let expected_len = (image.width as usize).checked_mul(image.height as usize).and_then(|p| p.checked_mul(4)).ok_or_else(|| RasterError::Codec("dimensions overflow".into()))?;
-    if image.pixels.len() != expected_len {
+    encode_png_rgba8(image.width, image.height, &image.pixels)
+}
+
+/// 📕️ [`encode_png`] of row-major RGBA8 pixels the caller only lends.
+pub fn encode_png_rgba8(width: u32, height: u32, pixels: &[u8]) -> Result<Vec<u8>, RasterError> {
+    let expected_len = (width as usize).checked_mul(height as usize).and_then(|p| p.checked_mul(4)).ok_or_else(|| RasterError::Codec("dimensions overflow".into()))?;
+    if pixels.len() != expected_len {
         return Err(RasterError::Codec("pixels length mismatch".into()));
     }
-    let idat = pack_idat(image.width, image.height, 6, 8, &image.pixels, 4);
+    let idat = pack_idat(width, height, 6, 8, pixels, 4);
     let compressed = deflate::zlib_compress(&idat);
-    Ok(assemble_png(image.width, image.height, 6, 8, &compressed))
+    Ok(assemble_png(width, height, 6, 8, &compressed))
 }
 
 /// 🎨️ Encodes row-major big-endian 16-bit grayscale samples as a 16-bit grayscale PNG (color

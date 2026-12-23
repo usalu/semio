@@ -52,6 +52,7 @@ impl Distortion {
 impl Distortion {
     /// 🔢️ Free distortion-parameter count feeding the `[fx, fy, cx, cy, skew, <distortion params>]`
     /// intrinsics-Jacobian ordering used by [`reprojection_jacobians`].
+    #[inline]
     pub(super) fn param_count(&self) -> usize {
         match self {
             Self::None => 0,
@@ -119,7 +120,22 @@ impl Distortion {
 }
 
 impl Intrinsics {
+    /// 📐️ The same camera for the engine, whose integer pixel coordinates are pixel centres. Documents, imports and exports
+    /// count from the pixel corner (the image centre is `width / 2`, as in [COLMAP](https://colmap.github.io/database.html)),
+    /// so a calibration is converted exactly once on its way in.
+    #[inline]
+    pub fn in_pixel_centres(self) -> Self {
+        Self { cx: self.cx - 0.5, cy: self.cy - 0.5, ..self }
+    }
+
+    /// 📐️ The inverse of [`Intrinsics::in_pixel_centres`], for every calibration that leaves the engine.
+    #[inline]
+    pub fn in_pixel_corners(self) -> Self {
+        Self { cx: self.cx + 0.5, cy: self.cy + 0.5, ..self }
+    }
+
     /// 🎯️ Projects a camera-space point to pixel coordinates, applying distortion to the normalized coordinates first; `None` when the point is behind the camera (`z <= 0`).
+    #[inline]
     pub fn project(&self, p_cam: [f64; 3]) -> Option<[f64; 2]> {
         if p_cam[2] <= 0.0 {
             return None;
@@ -158,6 +174,7 @@ impl Intrinsics {
     }
 
     /// ↩️ Inverse of the linear intrinsic map followed by Newton undistortion, returning a ray direction with `z = 1`.
+    #[inline]
     pub fn unproject_ray(&self, p_px: [f64; 2]) -> [f64; 3] {
         let yd = (p_px[1] - self.cy) / self.fy;
         let xd = (p_px[0] - self.cx - self.skew * yd) / self.fx;
@@ -166,6 +183,7 @@ impl Intrinsics {
     }
 
     /// ↩️ Undistorts a normalized (post-linear-map) point via fixed-point/Newton iteration, undoing [`Distortion::distort`].
+    #[inline]
     pub fn undistort_point(&self, p_norm: [f64; 2]) -> [f64; 2] {
         self.newton_undistort(p_norm)
     }

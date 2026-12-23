@@ -59,7 +59,7 @@ fn styled_square() -> SemioDrawingSnapshot {
     let point = |x, y| SemioPoint2 { x, y };
     let segments = vec![PathSegment::MoveTo { to: point(0.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 4.0) }, PathSegment::LineTo { to: point(0.0, 4.0) }, PathSegment::Close];
     let mut drawing = sample_drawing();
-    drawing.styles = vec![DrawStyle { name: "square".into(), fill: Some(rgba(1.0, 0.0, 0.0)), stroke: Some(rgba(0.0, 0.0, 1.0)), stroke_width: Some(1.5), opacity: None }];
+    drawing.styles = vec![DrawStyle { name: "square".into(), fill: Some(rgba(1.0, 0.0, 0.0)), stroke: Some(rgba(0.0, 0.0, 1.0)), stroke_width: Some(1.5), opacity: None, paint: None }];
     let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
     *children = vec![DrawNode::Path { segments, style: Some("square".into()) }];
     drawing
@@ -132,7 +132,7 @@ async fn the_top_of_the_page_is_the_top_of_the_file() {
     assert!(near(SemioPoint2 { x: first.x, y: first.y }, pair(&expected["arc"]["from"])) && near(SemioPoint2 { x: last.x, y: last.y }, pair(&expected["arc"]["to"])));
     assert!(arc.vertices.iter().all(|at| ((at.x - centre.x).hypot(at.y - centre.y) - 10.0).abs() < 0.01 && at.x >= centre.x - 1e-9 && at.y >= centre.y - 1e-9), "{:?}", arc.vertices);
     let bytes = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&dxf).into_bytes();
-    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dxf).expect("import");
+    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dxf).expect("import").value;
     assert_eq!((back.canvas.width, back.canvas.height), (drawing.canvas.width, drawing.canvas.height));
     let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("group") };
     let DrawNode::Path { segments, .. } = &children[0] else { panic!("outline") };

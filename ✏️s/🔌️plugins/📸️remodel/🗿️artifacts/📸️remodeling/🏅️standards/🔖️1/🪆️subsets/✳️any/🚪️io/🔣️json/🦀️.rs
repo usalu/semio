@@ -71,7 +71,7 @@ fn mesh(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"waterti
 fn pose(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"rotationWxyz",vector32,decode)?;field(value,"translation",vector32,decode)}
 fn poses(value:&mut DslValue,decode:bool)->Result<(),String>{rows(value,pose,decode)}
 fn trajectory(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"poses",poses,decode)}
-fn track(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"meanSpeedMS",float32,decode)}
+fn track(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"meanSpeed",float32,decode)}
 fn tracks(value:&mut DslValue,decode:bool)->Result<(),String>{rows(value,track,decode)}
 fn qc(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"reprojectionRmsPx",float64,decode)?;field(value,"gcpCheckpointRmse",float64,decode)?;field(value,"watertight",watertight,decode)?;field(value,"meanTrackLength",float32,decode)?;field(value,"registeredFrameRatio",float32,decode)?;field(value,"denseCoverageRatio",float32,decode)}
 fn results(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"sparse",sparse,decode)?;field(value,"dense",dense,decode)?;field(value,"mesh",mesh,decode)?;field(value,"trajectory",trajectory,decode)?;field(value,"tracks",tracks,decode)?;field(value,"qc",qc,decode)}

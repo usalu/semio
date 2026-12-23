@@ -6,6 +6,7 @@
 // #region 🔌️Adapters
 import { deriveSavedStateV1, saveFailureTextV1 } from "../💾️saved-state/🟦️.ts";
 import { isOpenSecretRefusalV1 } from "../🎞️media-import/🟦️.ts";
+import { byteExtentTextV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import {
   type ActionDefinition,
@@ -199,12 +200,13 @@ export function bytesOfDataUrlV1(dataUrl: string): Uint8Array {
 }
 
 /** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
-export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number }>;
+export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void }>;
 
 /** 🗣️ Every outcome of an export or import a person is told about. */
 export type DocumentTransferNoticeV1 =
   | "exported"
   | "export-failed"
+  | "export-stalled"
   | "export-cancelled"
   | "file-saved"
   | "file-saved-converted"
@@ -219,6 +221,7 @@ export type DocumentTransferNoticeV1 =
   | "import-failed"
   | "import-cancelled"
   | "import-size-limit"
+  | "import-files-too-large"
   | "import-read-only"
   | "import-interrupted"
   | "action-file-failed"
@@ -233,7 +236,8 @@ export type DocumentTransferNoticeV1 =
 export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransferNoticeV1, { readonly en: string; readonly de: string }>> = {
   exported: { en: "Exported “{file}”.", de: "„{file}“ exportiert." },
   "export-cancelled": { en: "Export of “{file}” cancelled.", de: "Export von „{file}“ abgebrochen." },
-  "export-failed": { en: "The document could not be exported.", de: "Das Dokument konnte nicht exportiert werden." },
+  "export-failed": { en: "“{file}” could not be exported.", de: "„{file}“ konnte nicht exportiert werden." },
+  "export-stalled": { en: "The export of “{file}” stopped making progress and was abandoned.", de: "Der Export von „{file}“ kam nicht mehr voran und wurde abgebrochen." },
   "file-saved": { en: "Saved “{file}”.", de: "„{file}“ gespeichert." },
   "file-saved-converted": { en: "Saved a new file “{file}”. This format holds less than the document; the document archive keeps everything.", de: "Neue Datei „{file}“ gespeichert. Dieses Format fasst weniger als das Dokument; das Dokumentarchiv enthält alles." },
   "file-save-failed": { en: "The file could not be saved.", de: "Die Datei konnte nicht gespeichert werden." },
@@ -246,6 +250,7 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+  "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
   "import-read-only": { en: "You can only view this document, so “{file}” was not imported.", de: "Dieses Dokument darf nur angesehen werden, daher wurde „{file}“ nicht importiert." },
   "import-interrupted": { en: "The connection to the shared document broke off while “{file}” was being imported. Check the document before importing it again.", de: "Die Verbindung zum gemeinsamen Dokument brach ab, während „{file}“ importiert wurde. Bitte vor einem erneuten Import das Dokument prüfen." },
@@ -261,6 +266,14 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   },
 };
 
+/** 🔁️ The action a failed or cancelled transfer offers beside its notice. */
+export const DOCUMENT_TRANSFER_RETRY_LABEL_V1 = { en: "Try again", de: "Erneut versuchen" } as const;
+
+/** 🩹️ Which notice explains a failed export: an export that stopped making progress says so. */
+export function documentExportFailureNoticeV1(error: unknown): DocumentTransferNoticeV1 {
+  return error instanceof Error && error.message === "media-export.deadline" ? "export-stalled" : "export-failed";
+}
+
 /** 🚦️ Claims the single document-transfer slot; `false` when one is already in flight (the claim is released by the caller's `finally`). */
 export function beginDocumentTransferV1(flight: { current: boolean }): boolean {
   if (flight.current) return false;
@@ -273,17 +286,10 @@ export function documentLoadCancelledV1(error: unknown, signal?: AbortSignal): b
   return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
 }
 
-/** 📏️ A byte limit as people read it, rounded down so that it never states more than is allowed. */
-function byteLimitTextV1(maximumBytes: number, locale: string): string {
-  const mebi = maximumBytes >= 1_048_576, digits = mebi ? 1 : 0;
-  const figure = new Intl.NumberFormat(locale, { useGrouping: false, roundingMode: "floor", minimumFractionDigits: digits, maximumFractionDigits: digits } as Intl.NumberFormatOptions).format(maximumBytes / (mebi ? 1_048_576 : 1024));
-  return `${figure} ${mebi ? "MiB" : "KiB"}`;
-}
-
 /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
 export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
-  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteLimitTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteLimitTextV1(maximumBytes, "de")) };
+  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "de")) };
   return localizedLabelTextV1(filled, locale).replaceAll("{file}", file);
 }
 

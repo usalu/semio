@@ -1,0 +1,8813 @@
+{
+ "errors": [
+  {
+   "text": "",
+   "code": "expected-operand",
+   "start": 0,
+   "end": 0
+  },
+  {
+   "text": "   ",
+   "code": "expected-operand",
+   "start": 3,
+   "end": 3
+  },
+  {
+   "text": "1 +",
+   "code": "expected-operand",
+   "start": 3,
+   "end": 3
+  },
+  {
+   "text": "+1",
+   "code": "expected-operand",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "1 = = 2",
+   "code": "expected-operand",
+   "start": 4,
+   "end": 5
+  },
+  {
+   "text": "and",
+   "code": "expected-operand",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "()",
+   "code": "expected-operand",
+   "start": 1,
+   "end": 2
+  },
+  {
+   "text": "min(,1)",
+   "code": "expected-operand",
+   "start": 4,
+   "end": 5
+  },
+  {
+   "text": "min(1,)",
+   "code": "expected-operand",
+   "start": 6,
+   "end": 7
+  },
+  {
+   "text": "1 in [1,]",
+   "code": "expected-operand",
+   "start": 8,
+   "end": 9
+  },
+  {
+   "text": "1 2",
+   "code": "expected-operator",
+   "start": 2,
+   "end": 3
+  },
+  {
+   "text": "a.x b",
+   "code": "expected-operator",
+   "start": 4,
+   "end": 5
+  },
+  {
+   "text": "1)",
+   "code": "expected-operator",
+   "start": 1,
+   "end": 2
+  },
+  {
+   "text": "1, 2",
+   "code": "expected-operator",
+   "start": 1,
+   "end": 2
+  },
+  {
+   "text": "(1]",
+   "code": "expected-operator",
+   "start": 2,
+   "end": 3
+  },
+  {
+   "text": "1 == 2",
+   "code": "expected-operand",
+   "start": 3,
+   "end": 4
+  },
+  {
+   "text": "a.x in [1] + 2",
+   "code": "expected-operator",
+   "start": 11,
+   "end": 12
+  },
+  {
+   "text": "a",
+   "code": "expected-property",
+   "start": 1,
+   "end": 1
+  },
+  {
+   "text": "a.",
+   "code": "expected-property",
+   "start": 2,
+   "end": 2
+  },
+  {
+   "text": "a = 1",
+   "code": "expected-property",
+   "start": 2,
+   "end": 3
+  },
+  {
+   "text": "a.1",
+   "code": "expected-property",
+   "start": 2,
+   "end": 3
+  },
+  {
+   "text": "`a`(1)",
+   "code": "expected-property",
+   "start": 3,
+   "end": 4
+  },
+  {
+   "text": "abs(a)",
+   "code": "expected-property",
+   "start": 5,
+   "end": 6
+  },
+  {
+   "text": "degree(a.x)",
+   "code": "expected-variable",
+   "start": 8,
+   "end": 9
+  },
+  {
+   "text": "degree(1)",
+   "code": "expected-variable",
+   "start": 7,
+   "end": 8
+  },
+  {
+   "text": "degree(true)",
+   "code": "expected-variable",
+   "start": 7,
+   "end": 11
+  },
+  {
+   "text": "degree(",
+   "code": "expected-variable",
+   "start": 7,
+   "end": 7
+  },
+  {
+   "text": "degree()",
+   "code": "argument-count",
+   "start": 0,
+   "end": 6
+  },
+  {
+   "text": "degree(a, b)",
+   "code": "argument-count",
+   "start": 0,
+   "end": 6
+  },
+  {
+   "text": "abs()",
+   "code": "argument-count",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "abs(1, 2)",
+   "code": "argument-count",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "contains('a')",
+   "code": "argument-count",
+   "start": 0,
+   "end": 8
+  },
+  {
+   "text": "min()",
+   "code": "argument-count",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "foo(1)",
+   "code": "unknown-function",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "Degree(a)",
+   "code": "unknown-function",
+   "start": 0,
+   "end": 6
+  },
+  {
+   "text": "1 in 2",
+   "code": "expected-list",
+   "start": 5,
+   "end": 6
+  },
+  {
+   "text": "1 in",
+   "code": "expected-list",
+   "start": 4,
+   "end": 4
+  },
+  {
+   "text": "1 in (1)",
+   "code": "expected-list",
+   "start": 5,
+   "end": 6
+  },
+  {
+   "text": "(1",
+   "code": "unclosed-bracket",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "1 in [1",
+   "code": "unclosed-bracket",
+   "start": 5,
+   "end": 6
+  },
+  {
+   "text": "abs(1",
+   "code": "unclosed-bracket",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "((1)",
+   "code": "unclosed-bracket",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "1 = 2 = 3",
+   "code": "chained-comparison",
+   "start": 6,
+   "end": 7
+  },
+  {
+   "text": "1 < 2 > 3",
+   "code": "chained-comparison",
+   "start": 6,
+   "end": 7
+  },
+  {
+   "text": "1 in [1] = true",
+   "code": "chained-comparison",
+   "start": 9,
+   "end": 10
+  },
+  {
+   "text": "1 = 2 in [1]",
+   "code": "chained-comparison",
+   "start": 6,
+   "end": 8
+  },
+  {
+   "text": "1 in [1] in [2]",
+   "code": "chained-comparison",
+   "start": 9,
+   "end": 11
+  },
+  {
+   "text": "1 = not true",
+   "code": "misplaced-not",
+   "start": 4,
+   "end": 7
+  },
+  {
+   "text": "- not true",
+   "code": "misplaced-not",
+   "start": 2,
+   "end": 5
+  },
+  {
+   "text": "1 + not 2",
+   "code": "misplaced-not",
+   "start": 4,
+   "end": 7
+  },
+  {
+   "text": "#",
+   "code": "unexpected-character",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "a.x == 1 && b",
+   "code": "expected-operand",
+   "start": 5,
+   "end": 6
+  },
+  {
+   "text": "1 & 2",
+   "code": "unexpected-character",
+   "start": 2,
+   "end": 3
+  },
+  {
+   "text": "!true",
+   "code": "unexpected-character",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "1 + é",
+   "code": "unexpected-character",
+   "start": 4,
+   "end": 6
+  },
+  {
+   "text": "1\u000b",
+   "code": "unexpected-character",
+   "start": 1,
+   "end": 2
+  },
+  {
+   "text": "'abc",
+   "code": "unterminated-text",
+   "start": 0,
+   "end": 4
+  },
+  {
+   "text": "a.x = \"é",
+   "code": "unterminated-text",
+   "start": 6,
+   "end": 9
+  },
+  {
+   "text": "'a\\",
+   "code": "unterminated-text",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "`abc",
+   "code": "unterminated-name",
+   "start": 0,
+   "end": 4
+  },
+  {
+   "text": "$`abc",
+   "code": "unterminated-name",
+   "start": 1,
+   "end": 5
+  },
+  {
+   "text": "'a\\q'",
+   "code": "unknown-escape",
+   "start": 2,
+   "end": 4
+  },
+  {
+   "text": "'\\é'",
+   "code": "unknown-escape",
+   "start": 1,
+   "end": 4
+  },
+  {
+   "text": "1.",
+   "code": "invalid-number",
+   "start": 0,
+   "end": 2
+  },
+  {
+   "text": "1.x",
+   "code": "invalid-number",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "1abc",
+   "code": "invalid-number",
+   "start": 0,
+   "end": 4
+  },
+  {
+   "text": "1..2",
+   "code": "invalid-number",
+   "start": 0,
+   "end": 4
+  },
+  {
+   "text": "1e",
+   "code": "invalid-number",
+   "start": 0,
+   "end": 2
+  },
+  {
+   "text": "1e999",
+   "code": "invalid-number",
+   "start": 0,
+   "end": 5
+  },
+  {
+   "text": "``.x",
+   "code": "empty-name",
+   "start": 0,
+   "end": 2
+  },
+  {
+   "text": "a.``",
+   "code": "empty-name",
+   "start": 2,
+   "end": 4
+  },
+  {
+   "text": "$",
+   "code": "empty-name",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "$1",
+   "code": "empty-name",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": "$ a",
+   "code": "empty-name",
+   "start": 0,
+   "end": 1
+  },
+  {
+   "text": [
+    [
+     "1",
+     4097
+    ]
+   ],
+   "code": "too-long",
+   "start": 4096,
+   "end": 4097
+  },
+  {
+   "text": [
+    [
+     "(",
+     100000
+    ]
+   ],
+   "code": "too-long",
+   "start": 4096,
+   "end": 100000
+  },
+  {
+   "text": [
+    [
+     "é",
+     3000
+    ]
+   ],
+   "code": "too-long",
+   "start": 4096,
+   "end": 6000
+  },
+  {
+   "text": [
+    [
+     "(",
+     513
+    ]
+   ],
+   "code": "too-many-tokens",
+   "start": 512,
+   "end": 513
+  },
+  {
+   "text": [
+    [
+     "not ",
+     600
+    ]
+   ],
+   "code": "too-many-tokens",
+   "start": 2048,
+   "end": 2400
+  },
+  {
+   "text": [
+    [
+     "(",
+     33
+    ],
+    [
+     "1",
+     1
+    ],
+    [
+     ")",
+     33
+    ]
+   ],
+   "code": "too-deep",
+   "start": 32,
+   "end": 33
+  },
+  {
+   "text": [
+    [
+     "(",
+     4096
+    ]
+   ],
+   "code": "too-many-tokens",
+   "start": 512,
+   "end": 4096
+  },
+  {
+   "text": [
+    [
+     "not ",
+     33
+    ],
+    [
+     "true",
+     1
+    ]
+   ],
+   "code": "too-deep",
+   "start": 128,
+   "end": 131
+  },
+  {
+   "text": [
+    [
+     "-",
+     33
+    ],
+    [
+     "a.x",
+     1
+    ]
+   ],
+   "code": "too-deep",
+   "start": 32,
+   "end": 33
+  },
+  {
+   "text": [
+    [
+     "abs(",
+     33
+    ],
+    [
+     "1",
+     1
+    ],
+    [
+     ")",
+     33
+    ]
+   ],
+   "code": "too-deep",
+   "start": 131,
+   "end": 132
+  },
+  {
+   "text": [
+    [
+     "(",
+     32
+    ],
+    [
+     "degree(a",
+     1
+    ],
+    [
+     ")",
+     33
+    ]
+   ],
+   "code": "too-deep",
+   "start": 38,
+   "end": 39
+  },
+  {
+   "text": "a.p.",
+   "code": "expected-property",
+   "start": 4,
+   "end": 4
+  },
+  {
+   "text": "a.p.1",
+   "code": "expected-property",
+   "start": 4,
+   "end": 5
+  },
+  {
+   "text": "a.p.k.z",
+   "code": "expected-operator",
+   "start": 5,
+   "end": 6
+  },
+  {
+   "text": "sin()",
+   "code": "argument-count",
+   "start": 0,
+   "end": 3
+  },
+  {
+   "text": "cos(1, 2)",
+   "code": "argument-count",
+   "start": 0,
+   "end": 3
+  }
+ ],
+ "limits": [
+  {
+   "text": [
+    [
+     " ",
+     4095
+    ],
+    [
+     "1",
+     1
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "'",
+     1
+    ],
+    [
+     "a",
+     4094
+    ],
+    [
+     "'",
+     1
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "(",
+     32
+    ],
+    [
+     "1",
+     1
+    ],
+    [
+     ")",
+     32
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "1 in [",
+     1
+    ],
+    [
+     "1,",
+     253
+    ],
+    [
+     "1]",
+     1
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "not ",
+     32
+    ],
+    [
+     "true",
+     1
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "-",
+     33
+    ],
+    [
+     "1",
+     1
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "1",
+     1
+    ],
+    [
+     "+1",
+     255
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "a.x",
+     1
+    ],
+    [
+     " and a.x",
+     100
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "(",
+     31
+    ],
+    [
+     "1",
+     1
+    ],
+    [
+     "+1)",
+     31
+    ],
+    [
+     "+1",
+     40
+    ]
+   ]
+  },
+  {
+   "text": [
+    [
+     "abs(",
+     32
+    ],
+    [
+     "1",
+     1
+    ],
+    [
+     ")",
+     32
+    ]
+   ]
+  }
+ ],
+ "print": [
+  {
+   "text": "1+2*3",
+   "canonical": "1 + 2 * 3"
+  },
+  {
+   "text": "(1+2)*3",
+   "canonical": "(1 + 2) * 3"
+  },
+  {
+   "text": "((1))",
+   "canonical": "1"
+  },
+  {
+   "text": "1-(2-3)",
+   "canonical": "1 - (2 - 3)"
+  },
+  {
+   "text": "(1-2)-3",
+   "canonical": "1 - 2 - 3"
+  },
+  {
+   "text": "A.x=1 AND NOT (b.y OR TRUE)",
+   "canonical": "A.x = 1 and not (b.y or true)"
+  },
+  {
+   "text": "(not a.x)=1",
+   "canonical": "(not a.x) = 1"
+  },
+  {
+   "text": "not (a.x=1)",
+   "canonical": "not a.x = 1"
+  },
+  {
+   "text": "-(4)",
+   "canonical": "-(4)"
+  },
+  {
+   "text": "- 4",
+   "canonical": "-4"
+  },
+  {
+   "text": "--4",
+   "canonical": "--4"
+  },
+  {
+   "text": "-(-4)",
+   "canonical": "--4"
+  },
+  {
+   "text": "-(a.x)",
+   "canonical": "-a.x"
+  },
+  {
+   "text": "-(1+2)",
+   "canonical": "-(1 + 2)"
+  },
+  {
+   "text": "1 - -1",
+   "canonical": "1 - -1"
+  },
+  {
+   "text": "1.50",
+   "canonical": "1.5"
+  },
+  {
+   "text": "1E3",
+   "canonical": "1000"
+  },
+  {
+   "text": "1e21",
+   "canonical": "1e21"
+  },
+  {
+   "text": "1.5e-7",
+   "canonical": "1.5e-7"
+  },
+  {
+   "text": "0.000001",
+   "canonical": "0.000001"
+  },
+  {
+   "text": "\"it's\"",
+   "canonical": "\"it's\""
+  },
+  {
+   "text": "\"a\"",
+   "canonical": "'a'"
+  },
+  {
+   "text": "'say \"hi\"'",
+   "canonical": "'say \"hi\"'"
+  },
+  {
+   "text": "'\\\\ \\n \\t \\r'",
+   "canonical": "'\\\\ \\n \\t \\r'"
+  },
+  {
+   "text": "'\n'",
+   "canonical": "'\\n'"
+  },
+  {
+   "text": "`a`.`b`",
+   "canonical": "a.b"
+  },
+  {
+   "text": "`and`.`and`",
+   "canonical": "`and`.and"
+  },
+  {
+   "text": "`my node`.`a.b`",
+   "canonical": "`my node`.`a.b`"
+  },
+  {
+   "text": "$`label`",
+   "canonical": "$label"
+  },
+  {
+   "text": "$`a``b`",
+   "canonical": "$`a``b`"
+  },
+  {
+   "text": "degree( `a` )",
+   "canonical": "degree(a)"
+  },
+  {
+   "text": "degree(`not`)",
+   "canonical": "degree(`not`)"
+  },
+  {
+   "text": "`a`.`in`.`x`",
+   "canonical": "a.in.x"
+  },
+  {
+   "text": "`and`.`in-1`.kind",
+   "canonical": "`and`.`in-1`.kind"
+  },
+  {
+   "text": "SIN_.x+sin( 1 )*cos(a.p.k)",
+   "canonical": "SIN_.x + sin(1) * cos(a.p.k)"
+  },
+  {
+   "text": "min(1,2 , 3)",
+   "canonical": "min(1, 2, 3)"
+  },
+  {
+   "text": "a.x IN[ 1,'b' ]",
+   "canonical": "a.x in [1, 'b']"
+  },
+  {
+   "text": "(a.x in [])",
+   "canonical": "a.x in []"
+  },
+  {
+   "text": "(a.x in [1]) = true",
+   "canonical": "(a.x in [1]) = true"
+  },
+  {
+   "text": "(a.x+1) in [2]",
+   "canonical": "a.x + 1 in [2]"
+  },
+  {
+   "text": "(a.x=1) in [true]",
+   "canonical": "(a.x = 1) in [true]"
+  }
+ ],
+ "rename": [
+  {
+   "text": "a.x=1 and  b.y = a.y",
+   "from": "a",
+   "to": "node",
+   "result": "node.x=1 and  b.y = node.y"
+  },
+  {
+   "text": "degree( a )>0 or a .x in[a.y]",
+   "from": "a",
+   "to": "b",
+   "result": "degree( b )>0 or b .x in[b.y]"
+  },
+  {
+   "text": "`a`.x = a.x",
+   "from": "a",
+   "to": "b",
+   "result": "`b`.x = b.x"
+  },
+  {
+   "text": "a.a = $a + 'a.a'",
+   "from": "a",
+   "to": "b",
+   "result": "b.a = $a + 'a.a'"
+  },
+  {
+   "text": "a.x",
+   "from": "a",
+   "to": "my node",
+   "result": "`my node`.x"
+  },
+  {
+   "text": "a.x",
+   "from": "a",
+   "to": "and",
+   "result": "`and`.x"
+  },
+  {
+   "text": "`my node`.x",
+   "from": "my node",
+   "to": "n",
+   "result": "`n`.x"
+  },
+  {
+   "text": "aa.x = 1",
+   "from": "a",
+   "to": "b",
+   "result": "aa.x = 1"
+  },
+  {
+   "text": "max.x + max(1)",
+   "from": "max",
+   "to": "m",
+   "result": "m.x + max(1)"
+  },
+  {
+   "text": "`é`.x + `é`.y",
+   "from": "é",
+   "to": "e",
+   "result": "`e`.x + `e`.y"
+  },
+  {
+   "text": "a.a.a = degree(a) + b.a.x",
+   "from": "a",
+   "to": "n",
+   "result": "n.a.a = degree(n) + b.a.x"
+  }
+ ],
+ "renameErrors": [
+  {
+   "text": "a.x +",
+   "from": "a",
+   "to": "b",
+   "code": "expected-operand",
+   "start": 5,
+   "end": 5
+  },
+  {
+   "text": "a.x",
+   "from": "a",
+   "to": "",
+   "code": "empty-name",
+   "start": 0,
+   "end": 0
+  },
+  {
+   "text": [
+    [
+     "a.x = '",
+     1
+    ],
+    [
+     "a",
+     4088
+    ],
+    [
+     "'",
+     1
+    ]
+   ],
+   "from": "a",
+   "to": "bb",
+   "code": "too-long",
+   "start": 0,
+   "end": 1
+  }
+ ],
+ "tokens": [
+  {
+   "text": "",
+   "tokens": []
+  },
+  {
+   "text": "a.x = 1",
+   "tokens": [
+    [
+     "variable",
+     0,
+     1
+    ],
+    [
+     "punctuation",
+     1,
+     2
+    ],
+    [
+     "property",
+     2,
+     3
+    ],
+    [
+     "operator",
+     4,
+     5
+    ],
+    [
+     "number",
+     6,
+     7
+    ]
+   ]
+  },
+  {
+   "text": "NOT degree(`a b`)>=$n",
+   "tokens": [
+    [
+     "keyword",
+     0,
+     3
+    ],
+    [
+     "function",
+     4,
+     10
+    ],
+    [
+     "punctuation",
+     10,
+     11
+    ],
+    [
+     "variable",
+     11,
+     16
+    ],
+    [
+     "punctuation",
+     16,
+     17
+    ],
+    [
+     "operator",
+     17,
+     19
+    ],
+    [
+     "parameter",
+     19,
+     21
+    ]
+   ]
+  },
+  {
+   "text": "a.in in ['x', true]",
+   "tokens": [
+    [
+     "variable",
+     0,
+     1
+    ],
+    [
+     "punctuation",
+     1,
+     2
+    ],
+    [
+     "property",
+     2,
+     4
+    ],
+    [
+     "keyword",
+     5,
+     7
+    ],
+    [
+     "punctuation",
+     8,
+     9
+    ],
+    [
+     "text",
+     9,
+     12
+    ],
+    [
+     "punctuation",
+     12,
+     13
+    ],
+    [
+     "keyword",
+     14,
+     18
+    ],
+    [
+     "punctuation",
+     18,
+     19
+    ]
+   ]
+  },
+  {
+   "text": "a.x = 'unfinished",
+   "tokens": [
+    [
+     "variable",
+     0,
+     1
+    ],
+    [
+     "punctuation",
+     1,
+     2
+    ],
+    [
+     "property",
+     2,
+     3
+    ],
+    [
+     "operator",
+     4,
+     5
+    ],
+    [
+     "text",
+     6,
+     17
+    ]
+   ]
+  },
+  {
+   "text": "`half",
+   "tokens": [
+    [
+     "variable",
+     0,
+     5
+    ]
+   ]
+  },
+  {
+   "text": "a.`half",
+   "tokens": [
+    [
+     "variable",
+     0,
+     1
+    ],
+    [
+     "punctuation",
+     1,
+     2
+    ],
+    [
+     "property",
+     2,
+     7
+    ]
+   ]
+  },
+  {
+   "text": "$ and 1x # é",
+   "tokens": [
+    [
+     "parameter",
+     0,
+     1
+    ],
+    [
+     "keyword",
+     2,
+     5
+    ],
+    [
+     "invalid",
+     6,
+     8
+    ],
+    [
+     "invalid",
+     9,
+     10
+    ],
+    [
+     "invalid",
+     11,
+     13
+    ]
+   ]
+  },
+  {
+   "text": "min (",
+   "tokens": [
+    [
+     "function",
+     0,
+     3
+    ],
+    [
+     "punctuation",
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "text": "a.in.x",
+   "tokens": [
+    [
+     "variable",
+     0,
+     1
+    ],
+    [
+     "punctuation",
+     1,
+     2
+    ],
+    [
+     "property",
+     2,
+     4
+    ],
+    [
+     "punctuation",
+     4,
+     5
+    ],
+    [
+     "property",
+     5,
+     6
+    ]
+   ]
+  }
+ ],
+ "scope": {
+  "variables": [
+   {
+    "name": "a",
+    "kind": "tree",
+    "properties": [
+     "name",
+     "x",
+     "label"
+    ],
+    "ports": [
+     {
+      "name": "in",
+      "properties": [
+       "weight"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "area",
+    "kind": null,
+    "properties": [
+     "size"
+    ]
+   },
+   {
+    "name": "my node",
+    "kind": "leaf",
+    "properties": [
+     "a b"
+    ]
+   },
+   {
+    "name": "e",
+    "kind": "link",
+    "edge": true,
+    "properties": [
+     "weight"
+    ]
+   }
+  ],
+  "parameters": [
+   {
+    "name": "label",
+    "kind": "text"
+   },
+   {
+    "name": "limit",
+    "kind": "number"
+   }
+  ]
+ },
+ "suggest": [
+  {
+   "text": "",
+   "offset": 0,
+   "start": 0,
+   "end": 0,
+   "inserts": [
+    "a.",
+    "area.",
+    "`my node`.",
+    "e.",
+    "$label",
+    "$limit",
+    "degree(",
+    "min(",
+    "max(",
+    "abs(",
+    "floor(",
+    "ceil(",
+    "round(",
+    "sin(",
+    "cos(",
+    "length(",
+    "contains(",
+    "startsWith(",
+    "endsWith(",
+    "coalesce(",
+    "true",
+    "false",
+    "null",
+    "not"
+   ]
+  },
+  {
+   "text": "ar",
+   "offset": 2,
+   "start": 0,
+   "end": 2,
+   "inserts": [
+    "area."
+   ]
+  },
+  {
+   "text": "AR",
+   "offset": 2,
+   "start": 0,
+   "end": 2,
+   "inserts": [
+    "area."
+   ]
+  },
+  {
+   "text": "arx.y",
+   "offset": 2,
+   "start": 0,
+   "end": 3,
+   "inserts": [
+    "area"
+   ]
+  },
+  {
+   "text": "a.",
+   "offset": 2,
+   "start": 2,
+   "end": 2,
+   "inserts": [
+    "name",
+    "x",
+    "label",
+    "in."
+   ]
+  },
+  {
+   "text": "a.in.",
+   "offset": 5,
+   "start": 5,
+   "end": 5,
+   "inserts": [
+    "id",
+    "kind",
+    "direction",
+    "weight"
+   ]
+  },
+  {
+   "text": "a.in.we",
+   "offset": 7,
+   "start": 5,
+   "end": 7,
+   "inserts": [
+    "weight"
+   ]
+  },
+  {
+   "text": "e.in.",
+   "offset": 5,
+   "start": 5,
+   "end": 5,
+   "inserts": []
+  },
+  {
+   "text": "a.la",
+   "offset": 4,
+   "start": 2,
+   "end": 4,
+   "inserts": [
+    "label"
+   ]
+  },
+  {
+   "text": "a.label",
+   "offset": 3,
+   "start": 2,
+   "end": 7,
+   "inserts": [
+    "label"
+   ]
+  },
+  {
+   "text": "`my node`.",
+   "offset": 10,
+   "start": 10,
+   "end": 10,
+   "inserts": [
+    "`a b`"
+   ]
+  },
+  {
+   "text": "zz.",
+   "offset": 3,
+   "start": 3,
+   "end": 3,
+   "inserts": []
+  },
+  {
+   "text": "a.x = $",
+   "offset": 7,
+   "start": 6,
+   "end": 7,
+   "inserts": [
+    "$label",
+    "$limit"
+   ]
+  },
+  {
+   "text": "a.x = $li",
+   "offset": 9,
+   "start": 6,
+   "end": 9,
+   "inserts": [
+    "$limit"
+   ]
+  },
+  {
+   "text": "a.x = lim",
+   "offset": 9,
+   "start": 6,
+   "end": 9,
+   "inserts": [
+    "$limit"
+   ]
+  },
+  {
+   "text": "a.x = ",
+   "offset": 6,
+   "start": 6,
+   "end": 6,
+   "inserts": [
+    "a.",
+    "area.",
+    "`my node`.",
+    "e.",
+    "$label",
+    "$limit",
+    "degree(",
+    "min(",
+    "max(",
+    "abs(",
+    "floor(",
+    "ceil(",
+    "round(",
+    "sin(",
+    "cos(",
+    "length(",
+    "contains(",
+    "startsWith(",
+    "endsWith(",
+    "coalesce(",
+    "true",
+    "false",
+    "null"
+   ]
+  },
+  {
+   "text": "a.x and ",
+   "offset": 8,
+   "start": 8,
+   "end": 8,
+   "inserts": [
+    "a.",
+    "area.",
+    "`my node`.",
+    "e.",
+    "$label",
+    "$limit",
+    "degree(",
+    "min(",
+    "max(",
+    "abs(",
+    "floor(",
+    "ceil(",
+    "round(",
+    "sin(",
+    "cos(",
+    "length(",
+    "contains(",
+    "startsWith(",
+    "endsWith(",
+    "coalesce(",
+    "true",
+    "false",
+    "null",
+    "not"
+   ]
+  },
+  {
+   "text": "degree(",
+   "offset": 7,
+   "start": 7,
+   "end": 7,
+   "inserts": [
+    "a",
+    "area",
+    "`my node`"
+   ]
+  },
+  {
+   "text": "degree(m",
+   "offset": 8,
+   "start": 7,
+   "end": 8,
+   "inserts": [
+    "`my node`"
+   ]
+  },
+  {
+   "text": "a.x ",
+   "offset": 4,
+   "start": 4,
+   "end": 4,
+   "inserts": [
+    "or",
+    "and",
+    "=",
+    "!=",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "+",
+    "-",
+    "*",
+    "/",
+    "%",
+    "in"
+   ]
+  },
+  {
+   "text": "a.x = 1",
+   "offset": 7,
+   "start": 7,
+   "end": 7,
+   "inserts": [
+    " or",
+    " and",
+    " +",
+    " -",
+    " *",
+    " /",
+    " %"
+   ]
+  },
+  {
+   "text": "a.x = 1 an",
+   "offset": 10,
+   "start": 8,
+   "end": 10,
+   "inserts": [
+    "and"
+   ]
+  },
+  {
+   "text": "a.x in [1] ",
+   "offset": 11,
+   "start": 11,
+   "end": 11,
+   "inserts": [
+    "or",
+    "and"
+   ]
+  },
+  {
+   "text": "a.x in ",
+   "offset": 7,
+   "start": 7,
+   "end": 7,
+   "inserts": [
+    "["
+   ]
+  },
+  {
+   "text": "a.x = 'ab",
+   "offset": 9,
+   "start": 9,
+   "end": 9,
+   "inserts": []
+  },
+  {
+   "text": "a.x = 'ab'",
+   "offset": 8,
+   "start": 8,
+   "end": 8,
+   "inserts": []
+  },
+  {
+   "text": "12",
+   "offset": 1,
+   "start": 1,
+   "end": 1,
+   "inserts": []
+  },
+  {
+   "text": "a.x = = ",
+   "offset": 8,
+   "start": 8,
+   "end": 8,
+   "inserts": []
+  },
+  {
+   "text": "a.x = fl",
+   "offset": 8,
+   "start": 6,
+   "end": 8,
+   "inserts": [
+    "floor(",
+    "false"
+   ]
+  }
+ ],
+ "trees": [
+  {
+   "text": "1",
+   "tree": {
+    "literal": 1.0
+   }
+  },
+  {
+   "text": "2.5",
+   "tree": {
+    "literal": 2.5
+   }
+  },
+  {
+   "text": "1e3",
+   "tree": {
+    "literal": 1000.0
+   }
+  },
+  {
+   "text": "1.5E-7",
+   "tree": {
+    "literal": 1.5e-07
+   }
+  },
+  {
+   "text": "-4",
+   "tree": {
+    "literal": -4.0
+   }
+  },
+  {
+   "text": "- 4",
+   "tree": {
+    "literal": -4.0
+   }
+  },
+  {
+   "text": "--4",
+   "tree": {
+    "unary": {
+     "operator": "negate",
+     "operand": {
+      "literal": -4.0
+     }
+    }
+   }
+  },
+  {
+   "text": "-(4)",
+   "tree": {
+    "unary": {
+     "operator": "negate",
+     "operand": {
+      "literal": 4.0
+     }
+    }
+   }
+  },
+  {
+   "text": "-(-4)",
+   "tree": {
+    "unary": {
+     "operator": "negate",
+     "operand": {
+      "literal": -4.0
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.x",
+   "tree": {
+    "unary": {
+     "operator": "negate",
+     "operand": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "- -a.x",
+   "tree": {
+    "unary": {
+     "operator": "negate",
+     "operand": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "'leaf'",
+   "tree": {
+    "literal": "leaf"
+   }
+  },
+  {
+   "text": "\"leaf\"",
+   "tree": {
+    "literal": "leaf"
+   }
+  },
+  {
+   "text": "''",
+   "tree": {
+    "literal": ""
+   }
+  },
+  {
+   "text": "'a\\'b\\\"c\\\\d\\ne\\rf\\tg'",
+   "tree": {
+    "literal": "a'b\"c\\d\ne\rf\tg"
+   }
+  },
+  {
+   "text": "\"it's\"",
+   "tree": {
+    "literal": "it's"
+   }
+  },
+  {
+   "text": "'世界😀'",
+   "tree": {
+    "literal": "世界😀"
+   }
+  },
+  {
+   "text": "true",
+   "tree": {
+    "literal": true
+   }
+  },
+  {
+   "text": "FALSE",
+   "tree": {
+    "literal": false
+   }
+  },
+  {
+   "text": "Null",
+   "tree": {
+    "literal": null
+   }
+  },
+  {
+   "text": "$label",
+   "tree": {
+    "parameter": "label"
+   }
+  },
+  {
+   "text": "$`two words`",
+   "tree": {
+    "parameter": "two words"
+   }
+  },
+  {
+   "text": "$`a``b`",
+   "tree": {
+    "parameter": "a`b"
+   }
+  },
+  {
+   "text": "$and",
+   "tree": {
+    "parameter": "and"
+   }
+  },
+  {
+   "text": "a.x",
+   "tree": {
+    "property": {
+     "var": "a",
+     "property": "x"
+    }
+   }
+  },
+  {
+   "text": "_a1._b2",
+   "tree": {
+    "property": {
+     "var": "_a1",
+     "property": "_b2"
+    }
+   }
+  },
+  {
+   "text": "`my node`.`a.b`",
+   "tree": {
+    "property": {
+     "var": "my node",
+     "property": "a.b"
+    }
+   }
+  },
+  {
+   "text": "`and`.or",
+   "tree": {
+    "property": {
+     "var": "and",
+     "property": "or"
+    }
+   }
+  },
+  {
+   "text": "a.in",
+   "tree": {
+    "property": {
+     "var": "a",
+     "property": "in"
+    }
+   }
+  },
+  {
+   "text": "a.`x``y`",
+   "tree": {
+    "property": {
+     "var": "a",
+     "property": "x`y"
+    }
+   }
+  },
+  {
+   "text": "degree.x",
+   "tree": {
+    "property": {
+     "var": "degree",
+     "property": "x"
+    }
+   }
+  },
+  {
+   "text": "min.max",
+   "tree": {
+    "property": {
+     "var": "min",
+     "property": "max"
+    }
+   }
+  },
+  {
+   "text": "degree(a)",
+   "tree": {
+    "degree": {
+     "var": "a"
+    }
+   }
+  },
+  {
+   "text": "degree (`my node`)",
+   "tree": {
+    "degree": {
+     "var": "my node"
+    }
+   }
+  },
+  {
+   "text": "min(1)",
+   "tree": {
+    "call": {
+     "function": "min",
+     "arguments": [
+      {
+       "literal": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "min(1, a.x, $y)",
+   "tree": {
+    "call": {
+     "function": "min",
+     "arguments": [
+      {
+       "literal": 1.0
+      },
+      {
+       "property": {
+        "var": "a",
+        "property": "x"
+       }
+      },
+      {
+       "parameter": "y"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "max(1, 2, 3)",
+   "tree": {
+    "call": {
+     "function": "max",
+     "arguments": [
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": 2.0
+      },
+      {
+       "literal": 3.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "abs(-1)",
+   "tree": {
+    "call": {
+     "function": "abs",
+     "arguments": [
+      {
+       "literal": -1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "floor(a.x)",
+   "tree": {
+    "call": {
+     "function": "floor",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "x"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "ceil(a.x)",
+   "tree": {
+    "call": {
+     "function": "ceil",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "x"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "round(a.x)",
+   "tree": {
+    "call": {
+     "function": "round",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "x"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "length(a.name)",
+   "tree": {
+    "call": {
+     "function": "length",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "name"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "contains(a.name, 'x')",
+   "tree": {
+    "call": {
+     "function": "contains",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "name"
+       }
+      },
+      {
+       "literal": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "startsWith(a.name, 'x')",
+   "tree": {
+    "call": {
+     "function": "startsWith",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "name"
+       }
+      },
+      {
+       "literal": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "endsWith(a.name, 'x')",
+   "tree": {
+    "call": {
+     "function": "endsWith",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "name"
+       }
+      },
+      {
+       "literal": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "coalesce(a.x, a.y, 0)",
+   "tree": {
+    "call": {
+     "function": "coalesce",
+     "arguments": [
+      {
+       "property": {
+        "var": "a",
+        "property": "x"
+       }
+      },
+      {
+       "property": {
+        "var": "a",
+        "property": "y"
+       }
+      },
+      {
+       "literal": 0.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "abs(min(1, abs(2)))",
+   "tree": {
+    "call": {
+     "function": "abs",
+     "arguments": [
+      {
+       "call": {
+        "function": "min",
+        "arguments": [
+         {
+          "literal": 1.0
+         },
+         {
+          "call": {
+           "function": "abs",
+           "arguments": [
+            {
+             "literal": 2.0
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.x in []",
+   "tree": {
+    "in": {
+     "value": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "options": []
+    }
+   }
+  },
+  {
+   "text": "a.x in [1]",
+   "tree": {
+    "in": {
+     "value": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "options": [
+      {
+       "literal": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.x in [1, 'b', $c, d.e]",
+   "tree": {
+    "in": {
+     "value": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "options": [
+      {
+       "literal": 1.0
+      },
+      {
+       "literal": "b"
+      },
+      {
+       "parameter": "c"
+      },
+      {
+       "property": {
+        "var": "d",
+        "property": "e"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "-a.x in [1]",
+   "tree": {
+    "in": {
+     "value": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     },
+     "options": [
+      {
+       "literal": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.x + 1 in [2]",
+   "tree": {
+    "in": {
+     "value": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "right": {
+        "literal": 1.0
+       }
+      }
+     },
+     "options": [
+      {
+       "literal": 2.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "not a.x in [1]",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "options": [
+        {
+         "literal": 1.0
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.x in [1] and b.y in [2]",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "options": [
+        {
+         "literal": 1.0
+        }
+       ]
+      }
+     },
+     "right": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "b",
+         "property": "y"
+        }
+       },
+       "options": [
+        {
+         "literal": 2.0
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.x in [1 + 2, 3 = 3]",
+   "tree": {
+    "in": {
+     "value": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "options": [
+      {
+       "binary": {
+        "operator": "add",
+        "left": {
+         "literal": 1.0
+        },
+        "right": {
+         "literal": 2.0
+        }
+       }
+      },
+      {
+       "binary": {
+        "operator": "equal",
+        "left": {
+         "literal": 3.0
+        },
+        "right": {
+         "literal": 3.0
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "(a.x in [1]) = true",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "options": [
+        {
+         "literal": 1.0
+        }
+       ]
+      }
+     },
+     "right": {
+      "literal": true
+     }
+    }
+   }
+  },
+  {
+   "text": "a.x in [1 in [1]]",
+   "tree": {
+    "in": {
+     "value": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "options": [
+      {
+       "in": {
+        "value": {
+         "literal": 1.0
+        },
+        "options": [
+         {
+          "literal": 1.0
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "not a.x",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "not not a.x",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "not a.x = 1",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "right": {
+        "literal": 1.0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "(not a.x) = 1",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     },
+     "right": {
+      "literal": 1.0
+     }
+    }
+   }
+  },
+  {
+   "text": "not a.x and b.y",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "y"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "not (a.x and b.y)",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "and",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "y"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.x and not b.y",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "right": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "b",
+         "property": "y"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.x or not not b.y",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "right": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "unary": {
+         "operator": "not",
+         "operand": {
+          "property": {
+           "var": "b",
+           "property": "y"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.x * 2",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     },
+     "right": {
+      "literal": 2.0
+     }
+    }
+   }
+  },
+  {
+   "text": "-(a.x * 2)",
+   "tree": {
+    "unary": {
+     "operator": "negate",
+     "operand": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "right": {
+        "literal": 2.0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "2 * -a.x",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "literal": 2.0
+     },
+     "right": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "1 - -1",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "literal": 1.0
+     },
+     "right": {
+      "literal": -1.0
+     }
+    }
+   }
+  },
+  {
+   "text": "1 --1",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "literal": 1.0
+     },
+     "right": {
+      "literal": -1.0
+     }
+    }
+   }
+  },
+  {
+   "text": "(1 + 2) * 3",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "literal": 1.0
+       },
+       "right": {
+        "literal": 2.0
+       }
+      }
+     },
+     "right": {
+      "literal": 3.0
+     }
+    }
+   }
+  },
+  {
+   "text": "1 + (2 * 3)",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "literal": 1.0
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "literal": 2.0
+       },
+       "right": {
+        "literal": 3.0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "1 - (2 - 3)",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "literal": 1.0
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "literal": 2.0
+       },
+       "right": {
+        "literal": 3.0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "(1 - 2) - 3",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "literal": 1.0
+       },
+       "right": {
+        "literal": 2.0
+       }
+      }
+     },
+     "right": {
+      "literal": 3.0
+     }
+    }
+   }
+  },
+  {
+   "text": "(a.x = 1) = (b.y = 2)",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "x"
+        }
+       },
+       "right": {
+        "literal": 1.0
+       }
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "y"
+        }
+       },
+       "right": {
+        "literal": 2.0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "((((a.x))))",
+   "tree": {
+    "property": {
+     "var": "a",
+     "property": "x"
+    }
+   }
+  },
+  {
+   "text": "  a.x\t=\r\n1  ",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "x"
+      }
+     },
+     "right": {
+      "literal": 1.0
+     }
+    }
+   }
+  },
+  {
+   "text": "a . x",
+   "tree": {
+    "property": {
+     "var": "a",
+     "property": "x"
+    }
+   }
+  },
+  {
+   "text": "a.x=1 AND b.y=2 oR c.z=3",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "and",
+       "left": {
+        "binary": {
+         "operator": "equal",
+         "left": {
+          "property": {
+           "var": "a",
+           "property": "x"
+          }
+         },
+         "right": {
+          "literal": 1.0
+         }
+        }
+       },
+       "right": {
+        "binary": {
+         "operator": "equal",
+         "left": {
+          "property": {
+           "var": "b",
+           "property": "y"
+          }
+         },
+         "right": {
+          "literal": 2.0
+         }
+        }
+       }
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "c",
+         "property": "z"
+        }
+       },
+       "right": {
+        "literal": 3.0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.x + 2 * $step < 10 or not a.locked",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "less",
+       "left": {
+        "binary": {
+         "operator": "add",
+         "left": {
+          "property": {
+           "var": "a",
+           "property": "x"
+          }
+         },
+         "right": {
+          "binary": {
+           "operator": "multiply",
+           "left": {
+            "literal": 2.0
+           },
+           "right": {
+            "parameter": "step"
+           }
+          }
+         }
+        }
+       },
+       "right": {
+        "literal": 10.0
+       }
+      }
+     },
+     "right": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "locked"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "sin(1)",
+   "tree": {
+    "call": {
+     "function": "sin",
+     "arguments": [
+      {
+       "literal": 1.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "cos(a.x) * sin($t)",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "call": {
+       "function": "cos",
+       "arguments": [
+        {
+         "property": {
+          "var": "a",
+          "property": "x"
+         }
+        }
+       ]
+      }
+     },
+     "right": {
+      "call": {
+       "function": "sin",
+       "arguments": [
+        {
+         "parameter": "t"
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p.k",
+   "tree": {
+    "port": {
+     "var": "a",
+     "port": "p",
+     "property": "k"
+    }
+   }
+  },
+  {
+   "text": "`my node`.`in-1`.kind",
+   "tree": {
+    "port": {
+     "var": "my node",
+     "port": "in-1",
+     "property": "kind"
+    }
+   }
+  },
+  {
+   "text": "a.in.direction = 'in'",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "port": {
+       "var": "a",
+       "port": "in",
+       "property": "direction"
+      }
+     },
+     "right": {
+      "literal": "in"
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p.k in [b.p.k]",
+   "tree": {
+    "in": {
+     "value": {
+      "port": {
+       "var": "a",
+       "port": "p",
+       "property": "k"
+      }
+     },
+     "options": [
+      {
+       "port": {
+        "var": "b",
+        "port": "p",
+        "property": "k"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "degree(a) + a.degree.x",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "degree": {
+       "var": "a"
+      }
+     },
+     "right": {
+      "port": {
+       "var": "a",
+       "port": "degree",
+       "property": "x"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "text": "a.p or b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "or",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "and",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "notEqual",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "less",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "lessEqual",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "greater",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "greaterEqual",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "and",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "and",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "notEqual",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "less",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "lessEqual",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "greater",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "greaterEqual",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q = c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p = b.q != c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p = b.q < c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p = b.q <= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p = b.q > c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p = b.q >= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p = b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "notEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "notEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q = c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p != b.q != c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p != b.q < c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p != b.q <= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p != b.q > c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p != b.q >= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p != b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "less",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "less",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q = c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p < b.q != c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p < b.q < c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p < b.q <= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p < b.q > c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p < b.q >= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p < b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "lessEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "lessEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q = c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p <= b.q != c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p <= b.q < c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p <= b.q <= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p <= b.q > c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p <= b.q >= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p <= b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "greater",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "greater",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q = c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p > b.q != c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p > b.q < c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p > b.q <= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p > b.q > c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p > b.q >= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p > b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "greaterEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "greaterEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q = c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p >= b.q != c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p >= b.q < c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p >= b.q <= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p >= b.q > c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p >= b.q >= c.r",
+   "tree": null
+  },
+  {
+   "text": "a.p >= b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "c",
+         "property": "r"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "divide",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "modulo",
+     "left": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "divide",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "modulo",
+     "left": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q = c.r",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q != c.r",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q < c.r",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q <= c.r",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q > c.r",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q >= c.r",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q + c.r",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q - c.r",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q * c.r",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q / c.r",
+   "tree": {
+    "binary": {
+     "operator": "divide",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q % c.r",
+   "tree": {
+    "binary": {
+     "operator": "modulo",
+     "left": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "not a.p or b.q",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p or b.q",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p or b.q in [c.r]",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "options": [
+        {
+         "property": {
+          "var": "c",
+          "property": "r"
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] or c.r",
+   "tree": {
+    "binary": {
+     "operator": "or",
+     "left": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "options": [
+        {
+         "property": {
+          "var": "b",
+          "property": "q"
+         }
+        }
+       ]
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "not a.p and b.q",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "unary": {
+       "operator": "not",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p and b.q",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p and b.q in [c.r]",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "property": {
+       "var": "a",
+       "property": "p"
+      }
+     },
+     "right": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       },
+       "options": [
+        {
+         "property": {
+          "var": "c",
+          "property": "r"
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] and c.r",
+   "tree": {
+    "binary": {
+     "operator": "and",
+     "left": {
+      "in": {
+       "value": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "options": [
+        {
+         "property": {
+          "var": "b",
+          "property": "q"
+         }
+        }
+       ]
+      }
+     },
+     "right": {
+      "property": {
+       "var": "c",
+       "property": "r"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "not a.p = b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "equal",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p = b.q",
+   "tree": {
+    "binary": {
+     "operator": "equal",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p = b.q in [c.r]",
+   "tree": null
+  },
+  {
+   "text": "a.p in [b.q] = c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p != b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "notEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p != b.q",
+   "tree": {
+    "binary": {
+     "operator": "notEqual",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p != b.q in [c.r]",
+   "tree": null
+  },
+  {
+   "text": "a.p in [b.q] != c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p < b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "less",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p < b.q",
+   "tree": {
+    "binary": {
+     "operator": "less",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p < b.q in [c.r]",
+   "tree": null
+  },
+  {
+   "text": "a.p in [b.q] < c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p <= b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "lessEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p <= b.q",
+   "tree": {
+    "binary": {
+     "operator": "lessEqual",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p <= b.q in [c.r]",
+   "tree": null
+  },
+  {
+   "text": "a.p in [b.q] <= c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p > b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "greater",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p > b.q",
+   "tree": {
+    "binary": {
+     "operator": "greater",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p > b.q in [c.r]",
+   "tree": null
+  },
+  {
+   "text": "a.p in [b.q] > c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p >= b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "greaterEqual",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p >= b.q",
+   "tree": {
+    "binary": {
+     "operator": "greaterEqual",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p >= b.q in [c.r]",
+   "tree": null
+  },
+  {
+   "text": "a.p in [b.q] >= c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p + b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p + b.q",
+   "tree": {
+    "binary": {
+     "operator": "add",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p + b.q in [c.r]",
+   "tree": {
+    "in": {
+     "value": {
+      "binary": {
+       "operator": "add",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "options": [
+      {
+       "property": {
+        "var": "c",
+        "property": "r"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] + c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p - b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p - b.q",
+   "tree": {
+    "binary": {
+     "operator": "subtract",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p - b.q in [c.r]",
+   "tree": {
+    "in": {
+     "value": {
+      "binary": {
+       "operator": "subtract",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "options": [
+      {
+       "property": {
+        "var": "c",
+        "property": "r"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] - c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p * b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p * b.q",
+   "tree": {
+    "binary": {
+     "operator": "multiply",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p * b.q in [c.r]",
+   "tree": {
+    "in": {
+     "value": {
+      "binary": {
+       "operator": "multiply",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "options": [
+      {
+       "property": {
+        "var": "c",
+        "property": "r"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] * c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p / b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p / b.q",
+   "tree": {
+    "binary": {
+     "operator": "divide",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p / b.q in [c.r]",
+   "tree": {
+    "in": {
+     "value": {
+      "binary": {
+       "operator": "divide",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "options": [
+      {
+       "property": {
+        "var": "c",
+        "property": "r"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] / c.r",
+   "tree": null
+  },
+  {
+   "text": "not a.p % b.q",
+   "tree": {
+    "unary": {
+     "operator": "not",
+     "operand": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "-a.p % b.q",
+   "tree": {
+    "binary": {
+     "operator": "modulo",
+     "left": {
+      "unary": {
+       "operator": "negate",
+       "operand": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       }
+      }
+     },
+     "right": {
+      "property": {
+       "var": "b",
+       "property": "q"
+      }
+     }
+    }
+   }
+  },
+  {
+   "text": "a.p % b.q in [c.r]",
+   "tree": {
+    "in": {
+     "value": {
+      "binary": {
+       "operator": "modulo",
+       "left": {
+        "property": {
+         "var": "a",
+         "property": "p"
+        }
+       },
+       "right": {
+        "property": {
+         "var": "b",
+         "property": "q"
+        }
+       }
+      }
+     },
+     "options": [
+      {
+       "property": {
+        "var": "c",
+        "property": "r"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "text": "a.p in [b.q] % c.r",
+   "tree": null
+  }
+ ],
+ "values": [
+  {
+   "text": "1 + 2 * 3",
+   "value": 7.0
+  },
+  {
+   "text": "(1 + 2) * 3",
+   "value": 9.0
+  },
+  {
+   "text": "2 - 3 - 4",
+   "value": -5.0
+  },
+  {
+   "text": "8 / 4 / 2",
+   "value": 1.0
+  },
+  {
+   "text": "7 % 3",
+   "value": 1.0
+  },
+  {
+   "text": "-7 % 3",
+   "value": -1.0
+  },
+  {
+   "text": "7 % -3",
+   "value": 1.0
+  },
+  {
+   "text": "7.5 % 2",
+   "value": 1.5
+  },
+  {
+   "text": "1 / 0",
+   "value": null
+  },
+  {
+   "text": "-1 / 0",
+   "value": null
+  },
+  {
+   "text": "0 / 0",
+   "value": null
+  },
+  {
+   "text": "5 % 0",
+   "value": null
+  },
+  {
+   "text": "1e308 * 10",
+   "value": null
+  },
+  {
+   "text": "1e308 + 1e308",
+   "value": null
+  },
+  {
+   "text": "-1e308 - 1e308",
+   "value": null
+  },
+  {
+   "text": "'a' + 'b'",
+   "value": "ab"
+  },
+  {
+   "text": "'a' + 1",
+   "value": null
+  },
+  {
+   "text": "1 + 'a'",
+   "value": null
+  },
+  {
+   "text": "null + 1",
+   "value": null
+  },
+  {
+   "text": "true + true",
+   "value": null
+  },
+  {
+   "text": "'b' - 'a'",
+   "value": null
+  },
+  {
+   "text": "-'a'",
+   "value": null
+  },
+  {
+   "text": "- -3",
+   "value": 3.0
+  },
+  {
+   "text": "-null",
+   "value": null
+  },
+  {
+   "text": "not true",
+   "value": false
+  },
+  {
+   "text": "not false",
+   "value": true
+  },
+  {
+   "text": "not null",
+   "value": true
+  },
+  {
+   "text": "not 1",
+   "value": true
+  },
+  {
+   "text": "not 'true'",
+   "value": true
+  },
+  {
+   "text": "1 = 1",
+   "value": true
+  },
+  {
+   "text": "1 = 1.0",
+   "value": true
+  },
+  {
+   "text": "1 = '1'",
+   "value": false
+  },
+  {
+   "text": "1 != '1'",
+   "value": true
+  },
+  {
+   "text": "null = null",
+   "value": true
+  },
+  {
+   "text": "null != 0",
+   "value": true
+  },
+  {
+   "text": "'a' = 'A'",
+   "value": false
+  },
+  {
+   "text": "a.missing = null",
+   "value": true
+  },
+  {
+   "text": "a.missing != null",
+   "value": false
+  },
+  {
+   "text": "1 < 2",
+   "value": true
+  },
+  {
+   "text": "2 <= 2",
+   "value": true
+  },
+  {
+   "text": "3 > 2",
+   "value": true
+  },
+  {
+   "text": "2 >= 3",
+   "value": false
+  },
+  {
+   "text": "'a' < 'b'",
+   "value": true
+  },
+  {
+   "text": "'a' >= 'b'",
+   "value": false
+  },
+  {
+   "text": "'a' < 1",
+   "value": false
+  },
+  {
+   "text": "1 >= 'a'",
+   "value": false
+  },
+  {
+   "text": "null < 1",
+   "value": false
+  },
+  {
+   "text": "null <= null",
+   "value": false
+  },
+  {
+   "text": "true < false",
+   "value": false
+  },
+  {
+   "text": "a.missing > 0",
+   "value": false
+  },
+  {
+   "text": "true and true",
+   "value": true
+  },
+  {
+   "text": "true and false",
+   "value": false
+  },
+  {
+   "text": "false or true",
+   "value": true
+  },
+  {
+   "text": "false or false",
+   "value": false
+  },
+  {
+   "text": "true or false and false",
+   "value": true
+  },
+  {
+   "text": "(true or false) and false",
+   "value": false
+  },
+  {
+   "text": "not false and false",
+   "value": false
+  },
+  {
+   "text": "null and true",
+   "value": false
+  },
+  {
+   "text": "1 or true",
+   "value": true
+  },
+  {
+   "text": "null or false",
+   "value": false
+  },
+  {
+   "text": "true and null",
+   "value": false
+  },
+  {
+   "text": "abs(-2.5)",
+   "value": 2.5
+  },
+  {
+   "text": "abs('a')",
+   "value": null
+  },
+  {
+   "text": "floor(-2.5)",
+   "value": -3.0
+  },
+  {
+   "text": "ceil(-2.5)",
+   "value": -2.0
+  },
+  {
+   "text": "round(2.4)",
+   "value": 2.0
+  },
+  {
+   "text": "round(2.5)",
+   "value": 3.0
+  },
+  {
+   "text": "round(-2.5)",
+   "value": -3.0
+  },
+  {
+   "text": "sin(0)",
+   "value": 0.0
+  },
+  {
+   "text": "cos(0)",
+   "value": 1.0
+  },
+  {
+   "text": "sin(1)",
+   "value": 0.8414709848078965
+  },
+  {
+   "text": "cos('a')",
+   "value": null
+  },
+  {
+   "text": "min(3, 1, 2)",
+   "value": 1.0
+  },
+  {
+   "text": "max(3, 1, 2)",
+   "value": 3.0
+  },
+  {
+   "text": "min(1, 'a')",
+   "value": null
+  },
+  {
+   "text": "max(a.missing, 1)",
+   "value": null
+  },
+  {
+   "text": "length('abc')",
+   "value": 3.0
+  },
+  {
+   "text": "length('éü')",
+   "value": 2.0
+  },
+  {
+   "text": "length(1)",
+   "value": null
+  },
+  {
+   "text": "contains('node', 'od')",
+   "value": true
+  },
+  {
+   "text": "contains('node', 1)",
+   "value": null
+  },
+  {
+   "text": "startsWith('node', 'no')",
+   "value": true
+  },
+  {
+   "text": "endsWith('node', 'no')",
+   "value": false
+  },
+  {
+   "text": "startsWith(1, 'no')",
+   "value": null
+  },
+  {
+   "text": "coalesce(null, null, 5)",
+   "value": 5.0
+  },
+  {
+   "text": "coalesce(null)",
+   "value": null
+  },
+  {
+   "text": "coalesce(false, true)",
+   "value": false
+  },
+  {
+   "text": "a.p.k",
+   "value": null
+  },
+  {
+   "text": "not a.missing",
+   "value": true
+  },
+  {
+   "text": "1 in [1, 2]",
+   "value": true
+  },
+  {
+   "text": "3 in [1, 2]",
+   "value": false
+  },
+  {
+   "text": "'1' in [1]",
+   "value": false
+  },
+  {
+   "text": "null in [null]",
+   "value": true
+  },
+  {
+   "text": "a.missing in [null]",
+   "value": true
+  },
+  {
+   "text": "1 in []",
+   "value": false
+  },
+  {
+   "text": "1 + 1 in [2]",
+   "value": true
+  }
+ ]
+}

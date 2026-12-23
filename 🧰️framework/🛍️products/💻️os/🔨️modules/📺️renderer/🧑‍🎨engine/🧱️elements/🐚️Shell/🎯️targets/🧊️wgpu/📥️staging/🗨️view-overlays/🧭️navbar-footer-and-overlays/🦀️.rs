@@ -382,7 +382,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 return false;
             }
             8 => {
-                let items = self.directory.board_presence_paint_items(theme, &self.surfaces);
+                let items = self.directory.board_presence_paint_items(theme, &self.surfaces, self.prefs.locale_id == "de");
                 let Some(item) = items.get(cursor.item).cloned() else {
                     cursor.item = 0;
                     cursor.scalar = 0;
@@ -395,6 +395,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                         (*bounds, color, peer.chip.clone(), Rect::new(peer.at[0] + 10.0, peer.at[1] - 4.0, board_presence_chip_width(theme, &peer.chip), theme.font_size_small + 4.0))
                     }
                     ShellBoardPresencePaint::Mark { bounds, rect, mark } => (*bounds, theme.presence_color(mark.color), mark.chip.clone(), *rect),
+                    ShellBoardPresencePaint::Readout { bounds, rect, text } => (*bounds, theme.selected, text.clone(), *rect),
                 };
                 if cursor.scalar == 0 {
                     overlay.push_scissor(bounds);

@@ -418,7 +418,7 @@
   "logic.any": {
     "name": {
       "en": "Any",
-      "de": "Irgendein"
+      "de": "Eines"
     },
     "summary": {
       "en": "True when some item of a list is true",
@@ -442,7 +442,7 @@
   "logic.none": {
     "name": {
       "en": "None",
-      "de": "Kein"
+      "de": "Keines"
     },
     "summary": {
       "en": "True when no item of a list is true",
@@ -487,6 +487,30 @@
       }
     }
   },
+  "logic.firstTrue": {
+    "name": {
+      "en": "First True",
+      "de": "Erstes wahres"
+    },
+    "summary": {
+      "en": "Index of the first true item, -1 when none",
+      "de": "Index des ersten wahren Elements, -1 ohne Treffer"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      }
+    }
+  },
   "logic.select": {
     "name": {
       "en": "Select",
@@ -498,7 +522,7 @@
     },
     "group": {
       "en": "Choose",
-      "de": "Auswählen"
+      "de": "Auswahl"
     },
     "channels": {
       "condition": {
@@ -530,7 +554,7 @@
     },
     "group": {
       "en": "Choose",
-      "de": "Auswählen"
+      "de": "Auswahl"
     },
     "channels": {
       "index": {
@@ -562,7 +586,7 @@
     },
     "group": {
       "en": "Choose",
-      "de": "Auswählen"
+      "de": "Auswahl"
     },
     "channels": {
       "key": {
@@ -594,7 +618,7 @@
     },
     "group": {
       "en": "Choose",
-      "de": "Auswählen"
+      "de": "Auswahl"
     },
     "channels": {
       "items": {
@@ -614,11 +638,11 @@
     },
     "summary": {
       "en": "Passes a value while open, else yields empty",
-      "de": "Lässt offen den Wert durch, sonst leer"
+      "de": "Gibt den Wert nur bei offener Schranke weiter, sonst leer"
     },
     "group": {
       "en": "Choose",
-      "de": "Auswählen"
+      "de": "Auswahl"
     },
     "channels": {
       "value": {
@@ -646,7 +670,7 @@
     },
     "group": {
       "en": "Choose",
-      "de": "Auswählen"
+      "de": "Auswahl"
     },
     "channels": {
       "value": {

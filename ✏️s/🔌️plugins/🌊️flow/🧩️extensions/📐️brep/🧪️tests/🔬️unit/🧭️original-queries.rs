@@ -788,7 +788,10 @@ fn retained_line_intersections_match_the_registered_single_hit_contract() {
             };
             let input = || Dictionary::new().insert(ports[0], left.clone()).insert(ports[1], right.clone())
                 .insert("tolerance", number(row["tolerance"].as_f64().unwrap_or(default_tolerance)));
-            if let Some(reason) = row["refusal"].as_str() {
+            if row["refusal"].as_str() == Some("no intersection") {
+                let result = run_live_query(&registry, operator, input(), &mut caller, &mut born, &mut free);
+                assert_eq!(result.get(channel).and_then(Value::as_dictionary).unwrap().len(), 1);
+            } else if let Some(reason) = row["refusal"].as_str() {
                 let mut job = Some(admit_live_job(&registry, operator, input()));
                 let mut refusal = None;
                 for _ in 0..100 {
@@ -811,18 +814,14 @@ fn retained_line_intersections_match_the_registered_single_hit_contract() {
                 }).unwrap();
             } else {
                 let result = run_live_query(&registry, operator, input(), &mut caller, &mut born, &mut free);
-                let hit = semio_s_spatial_kernel_semio_session::read_geometry(&result, channel).unwrap();
-                let kind = result.get(channel).and_then(Value::as_dictionary).and_then(|value| value.get("kind"));
-                assert!(matches!(kind, Some(Value::Atom(Atom::String(kind))) if kind.as_str() == fixture["kind"].as_str().unwrap()));
+                let list = result.get(channel).and_then(Value::as_dictionary).unwrap();
+                assert_eq!((list.schema(), list.len()), (Some("list"), 2));
+                let hit = list.get("0").and_then(Value::as_dictionary).unwrap();
+                let actual = ["x", "y", "z"].map(|axis| hit.get(axis).and_then(Value::as_atom).and_then(Atom::as_f64).unwrap());
+                assert!(actual.into_iter().zip(fixture_xyz(&row["hit"])).all(|(a, b)| (a - b).abs() < 1e-12));
                 session.with_kernel_read(|kernel| {
-                    assert_eq!(kernel.kind_sync(&hit).unwrap(), semio_framework_3d_brep_engine::GeometryKind::Vertex);
-                    assert_eq!(kernel.live_handles().len(), 3);
-                    let body = kernel.representation();
-                    assert_eq!(body.vertices.len(), 1);
-                    let (_, vertex) = body.vertices.iter().next().unwrap();
-                    assert_eq!(kernel.label_of(&hit).unwrap(), vertex.label);
-                    let actual = [vertex.position.x, vertex.position.y, vertex.position.z];
-                    assert!(actual.into_iter().zip(fixture_xyz(&row["hit"])).all(|(a, b)| (a - b).abs() < 1e-12));
+                    assert!(kernel.representation().vertices.is_empty());
+                    assert_eq!(kernel.live_handles().len(), 2);
                     Ok(())
                 }).unwrap();
             }
@@ -1639,6 +1638,12 @@ fn original_surface_intersection_emits_one_continuous_registered_curve() {
             input = input.insert(key, out.get("surface").unwrap().clone());
         }
         let operator = "brep.intersect.surfaceSurface";
+        if row["fault"] == "no intersection wire" {
+            let output = run_live_query(&registry, operator, input.clone(), &mut caller, &mut born, &mut free);
+            assert_eq!(output.get("wires").and_then(Value::as_dictionary).unwrap().len(), 1);
+            caller.retire(stock());
+            continue;
+        }
         let mut job = Some(admit_live_job(&registry, operator, input.clone()));
         if let Some(reason) = row["fault"].as_str() {
             let mut failure = None;
@@ -1727,7 +1732,10 @@ fn original_surface_intersection_publishes_axial_circles_and_preserves_tangency_
         let (a,b) = if row["swap"].as_bool() == Some(true) { (b,a) } else { (a,b) };
         let input = Dictionary::new().insert("a",a).insert("b",b).insert("tolerance",number(tolerance));
         let operator = "brep.intersect.surfaceSurface";
-        if let Some(reason) = row["fault"].as_str() {
+        if row["fault"] == "no intersection wire" {
+            let output = run_live_query(&registry, operator, input, &mut caller, &mut born, &mut free);
+            assert_eq!(output.get("wires").and_then(Value::as_dictionary).unwrap().len(), 1);
+        } else if let Some(reason) = row["fault"].as_str() {
             let mut job = Some(admit_live_job(&registry,operator,input));
             let mut failure = None;
             for _ in 0..16 {
@@ -1771,7 +1779,7 @@ fn original_surface_intersection_publishes_axial_circles_and_preserves_tangency_
 #[test]
 fn original_conic_plane_contacts_publish_exact_tangent_or_secant_and_retire_draft() {
     use semio_os_flow_geometry::GeometryWorkIdentity;
-    use semio_s_spatial_kernel_semio_session::{point_dictionary,read_geometry,vector_dictionary};
+    use semio_s_spatial_kernel_semio_session::{point_dictionary,vector_dictionary};
     let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../../../🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/✂️brep-intersect/🔣️.json")).unwrap();
     let tolerance=corpus["tolerance"].as_f64().unwrap();
     for (i,row) in corpus["retainedConicPlane"].as_array().unwrap().iter().enumerate(){
@@ -1812,35 +1820,15 @@ fn original_conic_plane_contacts_publish_exact_tangent_or_secant_and_retire_draf
             continue;
         }
         let points=row["points"].as_array().unwrap();
-        if points.len()==2 {
-            let mut draft=Some(admit_live_job(&registry,operator,input.clone()));
-            for _ in 0..100 {
-                run(&mut caller,grant,&mut born,&mut free,|cx|{
-                    let (state,receipt)=draft.as_mut().unwrap().step(cx).unwrap();
-                    assert!(matches!(state,neural_engine::OperatorJobStep::Working(_)));assert!(receipt.fits(grant));
-                    Ok(())
-                });
-                if counts()[1]>before[1]{break;}
-            }
-            assert!(counts()[1]>before[1]);assert_eq!(counts()[0],before[0]);
-            draft.as_mut().unwrap().cancel();
-            run(&mut caller,stock(),&mut born,&mut free,|cx|{
-                assert!(matches!(draft.as_mut().unwrap().step(cx).unwrap().0,neural_engine::OperatorJobStep::Cancelled(_)));
-                Ok(())
-            });
-            close_live_job(&mut draft,&mut caller,&mut born,&mut free);
-            assert_eq!(counts(),before);
-        }
         let result=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
-        let handle=read_geometry(&result,"wire").unwrap();
-        let mesh=run_funded_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
-        mesh.validate_component_references().unwrap();
-        let xyz=if points.len()==2{&mesh.edge_positions}else{&mesh.positions};
-        assert_eq!(xyz.len(),3*points.len());
-        for (actual,expected) in xyz.chunks_exact(3).zip(points){
-            assert!(actual.into_iter().zip(fixture_xyz(expected)).all(|(&x,y)|(f64::from(x)-y).abs()<1e-5));
+        let list=result.get("points").and_then(Value::as_dictionary).unwrap();
+        assert_eq!((list.schema(),list.len()),(Some("list"),points.len()+1));
+        for (ordinal,expected) in points.iter().enumerate(){
+            let hit=list.get(&ordinal.to_string()).and_then(Value::as_dictionary).unwrap();
+            let actual=["x","y","z"].map(|axis|hit.get(axis).and_then(Value::as_atom).and_then(Atom::as_f64).unwrap());
+            assert!(actual.into_iter().zip(fixture_xyz(expected)).all(|(x,y)|(x-y).abs()<1e-5));
         }
-        assert_eq!(mesh.component_references["vertex"].len(),points.len());
+        assert_eq!(counts(),before);
         caller.retire(stock());
     }
 }

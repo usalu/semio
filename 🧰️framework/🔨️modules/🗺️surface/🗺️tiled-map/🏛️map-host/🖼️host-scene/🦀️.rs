@@ -360,28 +360,41 @@ impl MapHost {
         }
     }
 
-    /// 🧊️ Translates the cached vector feature scene for a pure pan and rebuilds it for other changes.
+    /// 🧊️ Appends a cached layer scene: translated for a pure pan, rebuilt when `key` changes; `reused` runs on a hit.
     /// In `map_viewport::world_to_screen` both screen axes scale as `-camera.zoom * delta`.
-    fn append_vector_tiles_cached(&self, out: &mut Scene) {
-        let key = self.vector_scene_cache_key();
-        {
-            let cache = self.vector_scene_cache.borrow();
-            if let Some(cached) = cache.as_ref() {
-                if cached.key == key {
-                    self.touch_visible_vector_tiles();
-                    let dx = -self.camera.zoom * (self.camera.x - cached.anchor_x);
-                    let dy = -self.camera.zoom * (self.camera.y - cached.anchor_y);
-                    let transform = if dx == 0.0 && dy == 0.0 { None } else { Some(Affine::IDENTITY.translate((dx, dy))) };
-                    out.append(&cached.scene, transform);
-                    return;
-                }
-            }
+    fn append_layer_cached(&self, out: &mut Scene, cache: &RefCell<Option<CachedLayerScene>>, key: u64, rebuild_count: &std::cell::Cell<u64>, reused: impl FnOnce(), build: impl FnOnce(&mut Scene)) {
+        if let Some(cached) = cache.borrow().as_ref().filter(|cached| cached.key == key) {
+            reused();
+            let dx = -self.camera.zoom * (self.camera.x - cached.anchor_x);
+            let dy = -self.camera.zoom * (self.camera.y - cached.anchor_y);
+            let transform = if dx == 0.0 && dy == 0.0 { None } else { Some(Affine::IDENTITY.translate((dx, dy))) };
+            out.append(&cached.scene, transform);
+            return;
         }
         let mut fresh = Scene::new();
-        self.append_vector_tiles(&mut fresh);
-        self.vector_scene_rebuild_count.set(self.vector_scene_rebuild_count.get().wrapping_add(1));
+        build(&mut fresh);
+        rebuild_count.set(rebuild_count.get().wrapping_add(1));
         out.append(&fresh, None);
-        *self.vector_scene_cache.borrow_mut() = Some(CachedVectorScene { scene: fresh, key, anchor_x: self.camera.x, anchor_y: self.camera.y });
+        *cache.borrow_mut() = Some(CachedLayerScene { scene: fresh, key, anchor_x: self.camera.x, anchor_y: self.camera.y });
+    }
+
+    /// 🧱️ The vector feature layer through [`Self::append_layer_cached`].
+    fn append_vector_tiles_cached(&self, out: &mut Scene) {
+        self.append_layer_cached(out, &self.vector_scene_cache, self.vector_scene_cache_key(), &self.vector_scene_rebuild_count, || self.touch_visible_vector_tiles(), |scene| self.append_vector_tiles(scene));
+    }
+
+    /// 🔑️ Hashes every overlay-scene input except the camera position. The longitude span is quantized so
+    /// that the rounding of a pan does not count as a change of label size.
+    fn overlay_scene_cache_key(&self) -> u64 {
+        let span = viewport_lon_span_degrees(&self.camera, &self.viewport);
+        [self.camera.zoom.to_bits(), self.viewport.width as u64, self.viewport.height as u64, (span * 1e6).round() as u64, self.policy_revision, self.overlay_revision, self.marks_revision, Self::layer_switches_hash(&self.layer_switches), Self::theme_hash(&self.theme)]
+            .into_iter()
+            .fold(REVISION_FNV_OFFSET, fnv1a_mix)
+    }
+
+    /// 📍️ The overlay layers through [`Self::append_layer_cached`].
+    fn append_overlays_cached(&self, out: &mut Scene) {
+        self.append_layer_cached(out, &self.overlay_scene_cache, self.overlay_scene_cache_key(), &self.overlay_scene_rebuild_count, || {}, |scene| self.append_overlays(scene));
     }
 
     fn append_vector_tiles(&self, scene: &mut Scene) {
@@ -709,6 +722,9 @@ impl MapHost {
             if feature.coordinates.len() < 3 {
                 continue;
             }
+            let fill = feature_paint(feature, fill, true);
+            let stroke = feature_paint(feature, stroke, false);
+            let width = feature.width.filter(|width| *width > 0.0).unwrap_or(width);
             let mut path = BezPath::new();
             let ring: Vec<(f64, f64)> = feature
                 .coordinates
@@ -744,7 +760,7 @@ impl MapHost {
                     path.line_to(s);
                 }
             }
-            let width = feature.width.unwrap_or(layer.line_width) * weight;
+            let width = feature.width.filter(|width| *width > 0.0).unwrap_or(layer.line_width) * weight;
             if selected || hovered {
                 let halo = if selected { selection_color } else { hover_color };
                 scene.stroke(&Stroke::new(width * 2.4), Affine::IDENTITY, halo, None, &path);
@@ -754,7 +770,7 @@ impl MapHost {
             } else if hovered {
                 hover_color
             } else {
-                stroke_color
+                feature_paint(feature, stroke_color, false)
             };
             scene.stroke(&Stroke::new(width), Affine::IDENTITY, color, None, &path);
         }
@@ -775,13 +791,13 @@ impl MapHost {
             };
             let (selected, hovered) = self.overlay_marks(layer, &feature.id);
             let fill_slot = feature.style.as_deref().and_then(|style| layer.style_fills.iter().find(|row| row.style == style)).map_or(layer.fill, |row| row.fill);
-            let fill = self.theme.slot(fill_slot);
+            let fill = feature_paint(feature, self.theme.slot(fill_slot), false);
             let stroke = if selected {
                 self.theme.selection_stroke
             } else if hovered {
                 self.theme.hover_stroke
             } else {
-                self.theme.slot(layer.stroke)
+                feature_opacity(feature, self.theme.slot(layer.stroke))
             };
             let s = map_viewport::world_to_screen(&self.camera, &self.viewport, projection::lonlat_to_world(lon, lat));
             let r = layer.point_radius * weight;
@@ -792,7 +808,8 @@ impl MapHost {
                 scene.fill(FillRule::NonZero, Affine::IDENTITY, halo_color, None, &halo);
             }
             scene.fill(FillRule::NonZero, Affine::IDENTITY, fill, None, &circle);
-            let stroke_width = if selected || hovered { layer.point_stroke * weight * 1.5 } else { layer.point_stroke * weight };
+            let outline = feature.width.filter(|width| *width > 0.0).unwrap_or(layer.point_stroke);
+            let stroke_width = if selected || hovered { outline * weight * 1.5 } else { outline * weight };
             scene.stroke(&Stroke::new(stroke_width), Affine::IDENTITY, stroke, None, &circle);
             if labels_on {
                 if let Some(label) = feature.label.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
@@ -815,7 +832,8 @@ impl MapHost {
         if draw_vectors {
             self.append_vector_tiles_cached(&mut scene);
         }
-        self.append_overlays(&mut scene);
+        self.append_overlays_cached(&mut scene);
+        self.append_editing(&mut scene);
         scene
     }
 

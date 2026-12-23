@@ -11,18 +11,23 @@ pub struct OriginalWireSourceIdentity{pub address:usize,pub extent:usize,pub ran
 pub trait RetainedWireByteSource{
  fn original_source_identity(&self)->OriginalWireSourceIdentity;
  fn byte_at(&self,index:usize)->Option<u8>;
+ /// 🧵️ Borrows a contiguous run when the source holds it in one piece.
+ fn contiguous(&self,_start:usize,_length:usize)->Option<&[u8]>{None}
 }
 impl RetainedWireByteSource for [u8]{
  fn original_source_identity(&self)->OriginalWireSourceIdentity{OriginalWireSourceIdentity{range_start:0,address:self.as_ptr()as usize,extent:self.len(),authority:None}}
  fn byte_at(&self,index:usize)->Option<u8>{self.get(index).copied()}
+ fn contiguous(&self,start:usize,length:usize)->Option<&[u8]>{self.get(start..start.checked_add(length)?)}
 }
 impl RetainedWireByteSource for Vec<u8>{
  fn original_source_identity(&self)->OriginalWireSourceIdentity{self.as_slice().original_source_identity()}
  fn byte_at(&self,index:usize)->Option<u8>{self.get(index).copied()}
+ fn contiguous(&self,start:usize,length:usize)->Option<&[u8]>{self.as_slice().contiguous(start,length)}
 }
 impl<T:RetainedWireByteSource+?Sized> RetainedWireByteSource for &T{
  fn original_source_identity(&self)->OriginalWireSourceIdentity{(**self).original_source_identity()}
  fn byte_at(&self,index:usize)->Option<u8>{(**self).byte_at(index)}
+ fn contiguous(&self,start:usize,length:usize)->Option<&[u8]>{(**self).contiguous(start,length)}
 }
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]

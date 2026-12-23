@@ -1,0 +1,502 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -1,4 +1,5 @@
+-//! 🔍️ Localized selection properties and foreground controls through semantic commands.
++//! 🔍️ Localized selection properties and foreground controls through semantic commands, and the image panel of the
++//! document-wide settings, which no layer selection hides.
+ use crate::config::RasterConfig;
+ use crate::terminology::RasterPlayLabels;
+ use crate::{raster_action, ui_label, ui_value_list, ui_value_map, ui_value_text};
+@@ -286,12 +287,7 @@
+     }
+     let colored = selected.is_empty() || !painting_mask;
+     let mut color_rows = if colored { colors::rows(runtime, labels)? } else { Vec::new() };
+-    let mut document_rows = [Vec::new(), Vec::new(), Vec::new()];
+-    if selected.is_empty() {
+-        let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
+-        document_rows = [view_aids::render(document, runtime, labels)?, canvas_rows, image_rows];
+-    }
+-    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
++    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
+     let mut room = ui::UI_DOCUMENT_NODES.saturating_sub(used);
+     if let Some(first) = move_source {
+         for group in groups.into_iter().take(MOVE_INTO_ROWS.min(room)) {
+@@ -305,7 +301,6 @@
+     if colored {
+         color_rows.extend(colors::swatches(runtime, labels, room)?);
+     }
+-    let [view_rows, canvas_rows, image_rows] = document_rows;
+     let mut tree = PanelTreeBuilder::new(ROOT)?;
+     for (key, label, open, section) in [
+         ("properties", labels.inspection, true, rows),
+@@ -316,13 +311,28 @@
+         ("adjustment", labels.adjustment_layer, true, parameter_rows),
+         ("filter", labels.filter, true, filter_rows),
+         ("operations", labels.paint_target, true, operation_rows),
+-        ("view", labels.view_aids, false, view_rows),
+-        ("canvas-size", labels.canvas_size, false, canvas_rows),
+-        ("image-size", labels.image_size, false, image_rows),
+     ] {
+         if !section.is_empty() {
+             tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), open, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
+         }
++    }
++    tree.build()
++}
++
++pub const RASTER_PLAY_BODY_IMAGE: &str = "raster.play.image";
++pub const RASTER_PLAY_IMAGE_TAB_ID: &str = "raster.panel.image";
++
++/// 🖼️ The tab of the settings of the whole image, reachable whatever is selected.
++pub fn image_definition() -> PanelTabDefinition {
++    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_IMAGE_TAB_ID.into()), label: LocalizedLabel::native("Image", "Bild"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_IMAGE.into()), children: Vec::new() }
++}
++
++/// 🖼️ View aids, canvas size and image size.
++pub fn render_image(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
++    let mut tree = PanelTreeBuilder::new("raster-image")?;
++    for (key, label, section) in [("view", labels.view_aids, view_aids::render(document, runtime, labels)?), ("canvas-size", labels.canvas_size, canvas_rows), ("image-size", labels.image_size, image_rows)] {
++        tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
+     }
+     tree.build()
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
+@@ -338,26 +338,39 @@
+ }
+ 
+ #[test]
+-fn inspector_offers_document_sections_only_without_a_selection() {
++fn image_panel_offers_the_document_sections_with_any_selection() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/image-panel.json")).unwrap();
+     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+-    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
+-    let id = layer_node_id(&document.layers[0]).to_owned();
+-    for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
+-        for (ids, offered) in [(vec![], true), (vec![id.clone()], false)] {
+-            let tree = render(&document, &RasterConfig::default(), &ids, labels).unwrap();
+-            let mut pending = vec![&tree];
+-            let (mut nodes, mut sections) = (0, 0);
+-            while let Some(node) = pending.pop() {
+-                nodes += 1;
+-                sections += ["view", "canvas-size", "image-size"].iter().filter(|section| node.key.as_str() == format!("{ROOT}.{section}")).count();
+-                pending.extend(node.children.iter());
+-            }
+-            assert_eq!(sections, if offered { 3 } else { 0 });
+-            assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{nodes}");
+-            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+-            for command in ["setViewAid", "setSizeOption", "changeCanvasSize", "resizeImage"] { assert_eq!(text.contains(command), offered, "{command}"); }
++    for kind in ["pixel", "group"] { document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind)); }
++    let ids: Vec<String> = document.layers.iter().map(|layer| layer_node_id(layer).to_owned()).collect();
++    let tab = image_definition();
++    assert_eq!(tab.body_key.as_deref(), fixture["body"].as_str());
++    assert!(matches!(&tab.kind, PanelTabKind::App(id) if Some(id.as_str()) == fixture["tab"].as_str()));
++    let keys = |tree: &BuiltNode| {
++        let mut pending = vec![tree];
++        let mut found = Vec::new();
++        while let Some(node) = pending.pop() {
++            found.push(node.key.as_str().to_owned());
++            pending.extend(node.children.iter());
+         }
++        found
++    };
++    for (locale, labels) in [("en", &RasterPlayLabels::NATIVE_EN), ("de", &RasterPlayLabels::NATIVE_DE)] {
++        for count in fixture["selectedLayers"].as_array().unwrap() {
++            let inspector = render(&document, &RasterConfig::default(), &ids[..count.as_u64().unwrap() as usize], labels).unwrap();
++            let found = keys(&inspector);
++            for section in fixture["sections"].as_array().unwrap() { assert!(!found.contains(&format!("{ROOT}.{}", section["key"].as_str().unwrap())), "{count}"); }
++            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(inspector)).unwrap();
++        }
++        let tree = render_image(&document, &RasterConfig::default(), labels).unwrap();
++        let found = keys(&tree);
++        assert!(found.len() <= semio_ui_contract::UI_DOCUMENT_NODES, "{}", found.len());
++        for section in fixture["sections"].as_array().unwrap() { assert!(found.contains(&format!("{ROOT}.{}", section["key"].as_str().unwrap()))); }
++        for control in fixture["controls"].as_array().unwrap() { assert!(found.contains(&format!("{ROOT}.{}", control.as_str().unwrap())), "{control}"); }
++        let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
++        for section in fixture["sections"].as_array().unwrap() { assert!(text.contains(section[locale].as_str().unwrap()), "{locale}"); }
++        for command in fixture["commands"].as_array().unwrap() { assert!(text.contains(command.as_str().unwrap()), "{command}"); }
+     }
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+ }
+@@ -397,13 +410,13 @@
+ }
+ 
+ #[test]
+-fn inspector_view_section_stays_within_its_capacity_however_many_guides_there_are() {
++fn image_panel_view_section_stays_within_its_capacity_however_many_guides_there_are() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+     for (guides, unlisted) in [(11_usize, 0_usize), (12, 1), (100, 89)] {
+         let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+         document.guides = (0..guides).map(|index| semio_s_artifact_raster_raster_model::RasterGuide { axis: Default::default(), position: index as f64 }).collect();
+         for (labels, more) in [(&RasterPlayLabels::NATIVE_EN, "And {count} more on the canvas"), (&RasterPlayLabels::NATIVE_DE, "Und {count} weitere auf der Arbeitsfläche")] {
+-            let tree = render(&document, &RasterConfig::default(), &[], labels).unwrap();
++            let tree = render_image(&document, &RasterConfig::default(), labels).unwrap();
+             let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+             let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
+             let mut pending = vec![&projection];
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🖼️image/🧪️.test.ts
+@@ -0,0 +1,53 @@
++/** 🖼️ The image panel keeps the document-wide settings reachable while layers are selected: its neutral case is judged by
++ * Ajv and held against the Rust sources that declare, mount and label the tab. */
++import { expect, test } from "bun:test";
++import Ajv2020 from "ajv/dist/2020.js";
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import fixture from "../🧫️fixtures/🎛️selection/image-panel.json";
++
++const editor = resolve(import.meta.dir, "../../../..");
++const source = (path: string): string => readFileSync(resolve(editor, path), "utf8");
++const panel = source("📌️panels/🔍️inspection/🦀️.rs");
++
++test("🖼️ ajv admits the neutral image panel case in both languages", () => {
++  const word = { type: "string", minLength: 1 };
++  const keys = { type: "array", items: word, minItems: 1, uniqueItems: true };
++  const validate = new Ajv2020().compile({
++    type: "object",
++    additionalProperties: false,
++    required: ["tab", "body", "label", "sections", "controls", "commands", "selectedLayers"],
++    properties: {
++      tab: word,
++      body: word,
++      label: { type: "object", required: ["en", "de"], additionalProperties: false, properties: { en: word, de: word } },
++      sections: { type: "array", minItems: 3, maxItems: 3, items: { type: "object", required: ["key", "label", "en", "de"], additionalProperties: false, properties: { key: word, label: word, en: word, de: word } } },
++      controls: keys,
++      commands: keys,
++      selectedLayers: { type: "array", items: { type: "integer", minimum: 0 }, contains: { type: "integer", minimum: 1 }, uniqueItems: true },
++    },
++  });
++  expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++});
++
++test("🖼️ the tab is declared, registered and rendered", () => {
++  expect(panel).toContain(`RASTER_PLAY_IMAGE_TAB_ID: &str = "${fixture.tab}"`);
++  expect(panel).toContain(`RASTER_PLAY_BODY_IMAGE: &str = "${fixture.body}"`);
++  expect(panel).toContain(`LocalizedLabel::native("${fixture.label.en}", "${fixture.label.de}")`);
++  expect(source("🔌️app-assembly/🦀️.rs")).toContain(".panel_tab_def(crate::panels::inspection::image_definition())");
++  expect(source("🖥️app/🦀️.rs")).toContain("RASTER_PLAY_BODY_IMAGE => crate::panels::inspection::render_image(");
++});
++
++test("🖼️ only the image panel builds the document sections", () => {
++  const image = panel.slice(panel.indexOf("pub fn render_image("));
++  const inspector = panel.slice(panel.indexOf("pub fn render("), panel.indexOf("pub const RASTER_PLAY_BODY_IMAGE"));
++  for (const build of ["size::render(", "view_aids::render("]) {
++    expect(image).toContain(build);
++    expect(inspector).not.toContain(build);
++  }
++  const terminology = source("🗣️terminology/🦀️.rs");
++  for (const section of fixture.sections) {
++    expect(image).toContain(`("${section.key}", labels.${section.label},`);
++    expect(terminology).toContain(`${section.label}: native_en "${section.en}", native_de "${section.de}"`);
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🎛️selection/image-panel.json
+@@ -0,0 +1,59 @@
++{
++  "tab": "raster.panel.image",
++  "body": "raster.play.image",
++  "label": {
++    "en": "Image",
++    "de": "Bild"
++  },
++  "sections": [
++    {
++      "key": "view",
++      "label": "view_aids",
++      "en": "View",
++      "de": "Ansicht"
++    },
++    {
++      "key": "canvas-size",
++      "label": "canvas_size",
++      "en": "Canvas Size",
++      "de": "Leinwandgröße"
++    },
++    {
++      "key": "image-size",
++      "label": "image_size",
++      "en": "Image Size",
++      "de": "Bildgröße"
++    }
++  ],
++  "controls": [
++    "view-rulers.input",
++    "view-grid.input",
++    "view-guides.input",
++    "view-snapping.input",
++    "view-grid-spacing.input",
++    "add-horizontal-guide.input",
++    "add-vertical-guide.input",
++    "canvas-width.input",
++    "canvas-height.input",
++    "canvas-anchor.input",
++    "canvas-constrain.input",
++    "canvas-apply",
++    "image-width.input",
++    "image-height.input",
++    "image-filter.input",
++    "image-constrain.input",
++    "image-apply"
++  ],
++  "commands": [
++    "setViewAid",
++    "addGuide",
++    "setSizeOption",
++    "changeCanvasSize",
++    "resizeImage"
++  ],
++  "selectedLayers": [
++    0,
++    1,
++    2
++  ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -146,6 +146,7 @@
+             .panel_tab_def(crate::panels::catalogue::definition())
+             .panel_tab_def(crate::panels::masks::definition())
+             .panel_tab_def(crate::panels::inspection::definition())
++            .panel_tab_def(crate::panels::inspection::image_definition())
+             .shell_command("importPng", LocalizedLabel::native("Import Image", "Bild importieren"), "transfer")
+             .action_describe("importPng", LocalizedLabel::native("Adds a PNG, JPEG, GIF, BMP, TIFF or WebP file as an editable layer. Photos are turned upright; of an animated GIF only the first frame is imported.", "Fügt eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei als bearbeitbare Ebene hinzu. Fotos werden aufrecht gedreht; von einem animierten GIF wird nur das erste Bild importiert."))
+             .action_interactive_job("importPng", InteractiveJobClassification::Migrated)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -185,7 +185,7 @@
+ 
+     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
+     fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
+-        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
++        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_IMAGE.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+     }
+ 
+     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
+@@ -591,9 +591,10 @@
+             crate::panels::masks::RASTER_PLAY_BODY_MASKS => crate::panels::masks::render(document, config, labels, &windows)?,
+             crate::panels::catalogue::RASTER_PLAY_BODY_CATALOGUE => crate::panels::catalogue::render(labels, &windows)?,
+             crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES => crate::panels::inspection::render(document, config, selected_ids, labels)?,
++            crate::panels::inspection::RASTER_PLAY_BODY_IMAGE => crate::panels::inspection::render_image(document, config, labels)?,
+             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "raster unknown-body label admission failed"))?,
+         };
+-        let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES)&&!doc.operations().is_empty() {
++        let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES||body_key==crate::panels::inspection::RASTER_PLAY_BODY_IMAGE)&&!doc.operations().is_empty() {
+             use semio_plugin::{Buildable,HasBase,HasChildren};
+             let progress=semio_plugin::app::operation_progress::operation_progress_controls(doc.operations(),RASTER_PLAY_CONTROLLER_ID,view_state.locale)?;
+             semio_ui_contract::column().try_id("raster.layers.with-progress").map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress container"))?.try_children([progress,node]).map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress children"))?.try_build().map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress build"))?
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -157,9 +157,11 @@
+     "raster.composite-window.config",
+     "raster.document.diff",
+     "raster.layers.with-progress",
++    "raster.panel.image",
+     "raster.panel.masks",
+     "raster.play.catalogue",
+     "raster.play.composite",
++    "raster.play.image",
+     "raster.play.layers",
+     "raster.play.masks",
+     "raster.play.navigator",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -54,6 +54,7 @@
+   engineSuite("🏛️space-administration", "tsx"),
+   engineSuite("👥️scoped-presence", "tsx"),
+   engineSuite("🎚️window-measure-controls", "tsx"),
++  engineSuite("⌨️raster-keyboard-journey", "tsx"),
+   engineSuite("🖱️world3d-interaction", "tsx"),
+   engineSuite("🎥️world3d-camera-framing"),
+   engineSuite("📐️projection-render-parity"),
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️raster-keyboard-journey/🟦️.tsx
+@@ -0,0 +1,172 @@
++/** 🧪️ One keyboard-only journey through the React raster editor: pick a tool, change its size, paint a stroke, select a layer,
++ * change its opacity, open the Image tab and undo. The neutral case is `🧫️fixtures/⌨️raster-keyboard-journey/🔣️.json`; keys and
++ * focus moves are minted by `@testing-library/user-event`, and no pointer event may occur. */
++// @vitest-environment jsdom
++import { readFileSync } from "node:fs";
++import { dirname, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import { useEffect, useMemo, useRef, useState } from "react";
++import userEvent from "@testing-library/user-event";
++import { act, cleanup, render, waitFor } from "@semio-tech/ui-react/test";
++import { FlowProvider } from "@semio-tech/ui-react";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { PanelTabBar, singleTreeLeaf } from "../../../../../../../🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/🟦️.tsx";
++import { PixelEditingOverlay } from "../../🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx";
++import { UiNodeView } from "../../🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx";
++import { UiDocumentStore } from "../../🧱️elements/📃️UiDocumentStore/🟦️.tsx";
++import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
++import fixture from "../🧫️fixtures/⌨️raster-keyboard-journey/🔣️.json";
++
++const language = vi.hoisted(() => ({ current: "en" }));
++vi.mock("@semio-tech/ui-react", async (original) => ({ ...(await original<typeof import("@semio-tech/ui-react")>()), useTranslation: () => ({ i18n: { resolvedLanguage: language.current } }) }));
++
++type Locale = "en" | "de";
++type Guest = { tool: string; brushSize: number; selected: string; opacity: Record<string, number>; history: Record<string, number>[]; strokes: unknown[] };
++
++const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../..");
++const editor = resolve(repository, "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor");
++const source = (path: string): string => readFileSync(resolve(editor, path), "utf8");
++const imagePanel = JSON.parse(source("📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🎛️selection/image-panel.json")) as { readonly tab: string; readonly label: Record<Locale, string>; readonly sections: readonly ({ readonly key: string } & Record<Locale, string>)[] };
++
++const style = { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" };
++const node = (id: number, key: string, component: Record<string, unknown>, children: readonly number[] = [], bindings: readonly unknown[] = []) => ({ id, key, component, children, bindings, layout: { kind: "leaf", width: "hug", height: "hug" }, style, accessibility: { label: component.label ?? null, description: null, role: null }, activity: "idle", disabled: false, menu: null });
++const tree = (id: number, key: string, children: readonly number[]) => node(id, key, { type: "tree", interactionDomain: null }, children);
++const section = (id: number, key: string, label: string, children: readonly number[]) => node(id, key, { type: "treeSection", label, defaultOpen: true, headerToolbar: null, window: null }, children);
++const item = (id: number, key: string, label: string, extra: Record<string, unknown> = {}, children: readonly number[] = []) => node(id, key, { type: "treeItem", label, description: null, icon: null, defaultOpen: true, draggable: null, dragData: null, dimmed: null, selected: null, window: null, granularity: null, rowActions: [], target: null, ...extra }, children);
++const number = (id: number, key: string, label: string, value: number) => ({ ...node(id, key, { type: "input", kind: "number", value: String(value), commit: "blur" }, [], [{ trigger: "commit", action: { name: "patchLayers", scope: "raster", version: 1 }, args: {}, capability: null }]), accessibility: { label, description: null, role: null } });
++
++/** 🧾️ The panel bodies the stand-in guest publishes, in the node shapes of the UI contract. */
++const bodies = (guest: Guest, locale: Locale) => ({
++  layers: [tree(1, "layers", [2]), section(2, "layers.section", fixture.layersLabel[locale], fixture.document.layers.map((_, index) => 3 + index)), ...fixture.document.layers.map((layer, index) => item(3 + index, `layer.${layer.id}`, layer.name, { selected: guest.selected === layer.id, target: { scope: "raster", version: 1, activation: "selectLayer", args: { layerId: layer.id } } }))],
++  inspection: [tree(1, "inspector", [2]), section(2, "inspector.properties", fixture.inspection[locale], [3]), item(3, "inspector.opacity", fixture.opacityLabel[locale], {}, [4]), number(4, "inspector.opacity.input", fixture.opacityLabel[locale], guest.opacity[guest.selected]!)],
++  image: [tree(1, "image", imagePanel.sections.map((_, index) => 2 + index)), ...imagePanel.sections.map((entry, index) => section(2 + index, `raster-inspector.${entry.key}`, entry[locale], [5 + index])), ...imagePanel.sections.map((entry, index) => item(5 + index, `${entry.key}.row`, entry[locale], { target: { scope: "raster", version: 1, activation: "noop", args: null } }))],
++});
++
++function Body({ surface, nodes, onIntent }: { readonly surface: string; readonly nodes: readonly unknown[]; readonly onIntent: (intent: any) => void }) {
++  const store = useMemo(() => new UiDocumentStore(surface), [surface]);
++  const revision = useRef(0);
++  const published = useMemo(() => {
++    revision.current += 1;
++    store.loadSnapshot({ surface, revision: revision.current, root: 1, nodes, layoutEpoch: 0n } as any);
++    return revision.current;
++  }, [store, surface, nodes]);
++  return <UiNodeView key={published} store={store} id={1} context={{ store, onAction: () => {}, onIntent }} />;
++}
++
++const Glyph = (): null => null;
++
++/** 🐚️ The shipped tab bar, panel interpreter and canvas overlay around a stand-in for the raster guest and for the shell's
++ * keydown listener, which applies the shipped focus guards and chord matchers in the listener's order. */
++function Journey({ locale, guestRef }: { readonly locale: Locale; readonly guestRef: { current: Guest } }) {
++  const [guest, setGuest] = useState<Guest>(() => ({ tool: "selectLayers", brushSize: fixture.brushSize.before, selected: fixture.document.selected, opacity: Object.fromEntries(fixture.document.layers.map((layer) => [layer.id, 1])), history: [], strokes: [] }));
++  const [tab, setTab] = useState<readonly string[]>(["inspection"]);
++  guestRef.current = guest;
++  const camera = useRef({ x: 0, y: 0, zoom: 1 });
++  const container = useRef<HTMLDivElement>(null);
++  const tools = useMemo(() => [...source("🎭️modes/✏️edit/🦀️.rs").matchAll(/\("(\w+)", \["[^"]+", "[^"]+"\], "[\w-]+", "([^"]+)"\)/gu)].map((match) => ({ id: match[1]!, keys: match[2]! })), []);
++  const undoBinding = useMemo(() => /\.keybinding\("([^"]+)", "undo"\)/u.exec(source("🔌️app-assembly/🦀️.rs"))![1]!, []);
++  useEffect(() => {
++    const keydown = (event: KeyboardEvent) => {
++      if (event.defaultPrevented || controlOwnsKeyboardEvent(event)) return;
++      const tool = resolveToolShortcutIdV1(tools, event, toolShortcutBlockedByFocus(event));
++      if (tool !== null) {
++        event.preventDefault();
++        setGuest((held) => ({ ...held, tool }));
++        return;
++      }
++      if (keyboardEventMatchesChord(event, undoBinding)) {
++        event.preventDefault();
++        setGuest((held) => (held.history.length === 0 ? held : { ...held, opacity: held.history.at(-1)!, history: held.history.slice(0, -1) }));
++      }
++    };
++    window.addEventListener("keydown", keydown);
++    return () => window.removeEventListener("keydown", keydown);
++  }, [tools, undoBinding]);
++  const intent = (sent: any) => {
++    const args = sent.args ?? {};
++    if (args.layerId) setGuest((held) => ({ ...held, selected: String(args.layerId) }));
++    else if (sent.nodeKey === "inspector.opacity.input") setGuest((held) => (Number(sent.input) === held.opacity[held.selected] ? held : { ...held, history: [...held.history, held.opacity], opacity: { ...held.opacity, [held.selected]: Number(sent.input) } }));
++  };
++  const published = useMemo(() => bodies(guest, locale), [guest, locale]);
++  const leaf = (id: "inspection" | "image", name: string) => singleTreeLeaf({ id, icon: Glyph, name, tree: { sections: [] } });
++  return (
++    <FlowProvider inline="ltr">
++      <div className="semio-scope">
++        <PanelTabBar variant="panel" tabs={[leaf("inspection", fixture.inspection[locale]), leaf("image", imagePanel.label[locale])]} activePath={tab} onActivePathChange={setTab} />
++        <Body surface={`panel-${tab[0]}`} nodes={published[tab[0] as "inspection" | "image"]} onIntent={intent} />
++        <Body surface="layers" nodes={published.layers} onIntent={intent} />
++        <div ref={container}>
++          <PixelEditingOverlay
++            documentJson={JSON.stringify({ layers: fixture.document.layers.map((layer) => ({ kind: "pixel", id: layer.id, width: fixture.document.width, height: fixture.document.height })) })}
++            assetsJson="{}" assetExtentsJson="{}" selectionJson={JSON.stringify([guest.selected])} activeUtility={guest.tool} brushSize={guest.brushSize} brushOpacity={1} brushColor="#000000" paintTarget="pixels" maskValue={255}
++            camera={camera} container={container} onWheel={() => {}} onCameraChange={() => {}}
++            dispatch={(action, args) => {
++              if (action === "setBrushSize") setGuest((held) => ({ ...held, brushSize: Number(args!.value) }));
++              if (action === "paintStroke") setGuest((held) => ({ ...held, strokes: [...held.strokes, args] }));
++            }}
++          />
++        </div>
++      </div>
++    </FlowProvider>
++  );
++}
++
++afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
++
++describe("⌨️ raster editor by keyboard alone", () => {
++  for (const locale of ["en", "de"] as const) {
++    it(`paints, edits a layer, opens the image tab and undoes (${locale})`, async () => {
++      language.current = locale;
++      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
++      vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
++      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
++      HTMLElement.prototype.scrollIntoView = () => {};
++      const pointers: string[] = [];
++      for (const type of ["pointerdown", "mousedown"]) document.addEventListener(type, () => pointers.push(type), true);
++      const user = userEvent.setup();
++      const guest = { current: undefined as unknown as Guest };
++      const view = render(<Journey locale={locale} guestRef={guest} />);
++      const press = (keys: string) => act(() => user.keyboard(keys));
++      const tabTo = async (what: string, found: (element: Element) => boolean) => {
++        for (let step = 0; step < 40; step += 1) {
++          await act(() => user.tab());
++          if (document.activeElement && found(document.activeElement)) return document.activeElement as HTMLElement;
++        }
++        throw new Error(`Tab never reaches ${what}`);
++      };
++      const tabButton = (name: string) => (element: Element) => element.tagName === "BUTTON" && element.hasAttribute("data-tab-id") && element.textContent!.includes(name);
++
++      await press(fixture.tool.key);
++      expect(guest.current.tool).toBe(fixture.tool.id);
++
++      await tabTo("the canvas", (element) => element.getAttribute("role") === "application");
++      await press(fixture.brushSize.key);
++      expect(guest.current.brushSize).toBe(fixture.brushSize.after);
++
++      await press(fixture.stroke.keys);
++      await waitFor(() => expect(guest.current.strokes).toHaveLength(1));
++      expect(guest.current.strokes[0]).toMatchObject({ layerId: fixture.stroke.layerId, tool: fixture.stroke.tool, xs: fixture.stroke.xs, ys: fixture.stroke.ys });
++
++      await tabTo("the layer tree", (element) => element.getAttribute("role") === "treeitem" && element.closest('[role="tree"]')!.textContent!.includes(fixture.layersLabel[locale]));
++      for (let step = 0; step < 4 && !document.activeElement!.textContent!.startsWith("Top"); step += 1) await press("{ArrowDown}");
++      await press("{Enter}");
++      expect(guest.current.selected).toBe(fixture.opacity.layerId);
++
++      const opacity = () => view.getByRole("spinbutton", { name: fixture.opacityLabel[locale] }) as HTMLInputElement;
++      await tabTo("the opacity field", (element) => element === opacity());
++      await press(`{Control>}a{/Control}${fixture.opacity.typed}{Enter}`);
++      await waitFor(() => expect(guest.current.opacity[fixture.opacity.layerId]).toBe(fixture.opacity.value));
++
++      await tabTo("the Image tab", tabButton(imagePanel.label[locale]));
++      await press("{Enter}");
++      for (const entry of imagePanel.sections) expect(view.container.textContent).toContain(entry[locale]);
++      await tabTo("the first row of the image panel", (element) => element.getAttribute("role") === "treeitem" && element.closest('[role="tree"]')!.textContent!.includes(imagePanel.sections[0]![locale]));
++      expect(guest.current.selected).toBe(fixture.opacity.layerId);
++
++      await press(fixture.undo.keys);
++      await waitFor(() => expect(guest.current.opacity[fixture.opacity.layerId]).toBe(fixture.opacity.before));
++      expect(guest.current.strokes).toHaveLength(1);
++      expect(pointers).toEqual([]);
++    });
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/⌨️raster-keyboard-journey/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "document": { "width": 8, "height": 8, "layers": [{ "id": "base", "name": "Base" }, { "id": "top", "name": "Top" }], "selected": "base" },
++  "brushSize": { "before": 24, "key": "]", "after": 25 },
++  "tool": { "key": "b", "id": "paintBrush" },
++  "stroke": { "keys": "{ArrowRight}{ArrowDown}{Enter}", "layerId": "base", "tool": "brush", "xs": [5.5, 5.5], "ys": [5.5, 5.5] },
++  "opacity": { "layerId": "top", "typed": "0.5", "value": 0.5, "before": 1 },
++  "undo": { "action": "undo", "chord": "mod+z", "keys": "{Control>}z{/Control}" },
++  "inspection": { "en": "Inspection", "de": "Inspektion" },
++  "opacityLabel": { "en": "Opacity", "de": "Deckkraft" },
++  "layersLabel": { "en": "Layers", "de": "Ebenen" }
++}

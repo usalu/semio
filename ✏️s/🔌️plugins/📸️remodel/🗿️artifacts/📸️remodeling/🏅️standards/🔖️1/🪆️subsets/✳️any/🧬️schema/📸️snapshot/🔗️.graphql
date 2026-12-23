@@ -189,7 +189,7 @@ type MotionTrackSummary {
   id: String!
   length: Int!
   class: TrackClass!
-  meanSpeedMS: Float!
+  meanSpeed: Float!
 }
 
 type QcReportSnapshot {
@@ -325,6 +325,7 @@ type WatertightReportSnapshot {
   isClosed: Boolean!
   isTwoManifold: Boolean!
   isWatertight: Boolean!
+  filledAreaShare: Float
 }
 
 scalar Binary32

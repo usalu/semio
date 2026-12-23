@@ -1,0 +1,58 @@
+{
+  "examples": [
+    {
+      "id": "hexagonal-mushroom-column",
+      "directory": "🍄️hexagonal-mushroom-column",
+      "en": "Hexagonal Mushroom Column",
+      "de": "Sechseckige Pilzsäule"
+    },
+    {
+      "id": "mesh-workbench",
+      "directory": "🥽️mesh-workbench",
+      "en": "Mesh Workbench",
+      "de": "Netzwerkstatt"
+    },
+    {
+      "id": "rectangle-extrude-volume",
+      "directory": "📦️rectangle-extrude-volume",
+      "en": "Rectangle Extrude Volume",
+      "de": "Rechteck-Extrusionsvolumen"
+    },
+    {
+      "id": "sphere-cut-with-torus",
+      "directory": "🍩️sphere-cut-with-torus",
+      "en": "Sphere Cut With Torus",
+      "de": "Kugel mit Torus geschnitten"
+    },
+    {
+      "id": "box-fillet-preview",
+      "directory": "📐️box-fillet-preview",
+      "en": "Box Fillet Preview",
+      "de": "Kantenrundung Vorschau"
+    },
+    {
+      "id": "sphere-box-fuse",
+      "directory": "🧲️sphere-box-fuse",
+      "en": "Sphere Box Fuse",
+      "de": "Kugel und Quader vereinen"
+    },
+    {
+      "id": "face-sweep-extrude",
+      "directory": "🧹️face-sweep-extrude",
+      "en": "Face Sweep Extrude",
+      "de": "Fläche extrudieren"
+    },
+    {
+      "id": "rectangle-wire-preview",
+      "directory": "🪢️rectangle-wire-preview",
+      "en": "Rectangle Wire Preview",
+      "de": "Rechteck-Draht Vorschau"
+    },
+    {
+      "id": "box-shell-preview",
+      "directory": "🐚️box-shell-preview",
+      "en": "Box Shell Preview",
+      "de": "Hohlkörper Vorschau"
+    }
+  ]
+}

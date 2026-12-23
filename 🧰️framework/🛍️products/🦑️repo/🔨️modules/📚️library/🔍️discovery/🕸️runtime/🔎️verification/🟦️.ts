@@ -70,7 +70,7 @@ export function runtimeMergeResourceReadOwnersV1(groups:readonly {readonly owner
   return{owners,directories,findings};
 }
 
-/** 🧮️ Binds original proc-macro reads to the exact selected producer/caller compiler units and immutable tracked capture. */
+/** 🧮️ Binds original proc-macro reads to the exact selected producer/caller compiler units and immutable tracked capture. A file read is a compiler input of its caller; a listed directory is none (rustc cannot checksum one), so the tracked capture and the current listing are its witness. */
 export function runtimeCompilerResourceInputsV1(observation:RuntimeCargoObservationV1,resource:RuntimeCargoCompilerResourcesV1,context:{readonly root:string;readonly digest:(path:string)=>string|undefined;readonly read:(path:string)=>string|Uint8Array|undefined;readonly entries:(path:string)=>readonly (readonly [string,string,string|null])[]|undefined;readonly fixtureCollections?:readonly string[]}):{readonly inputs:readonly string[];readonly directories:readonly string[];readonly findings:readonly RuntimeGraphFindingV1[];readonly verified:boolean}{
   return compilerResourceInputs(observation,resource,context,new Map());
 }
@@ -91,7 +91,7 @@ function compilerResourceInputs(observation:RuntimeCargoObservationV1,resource:R
     const input=row.input;if(JSON.stringify(input)!==JSON.stringify(capture.resources?.[index])||!input||!isAbsolute(input.path)||!input.callsite||!isAbsolute(input.callsite.source)||!Number.isInteger(input.callsite.line)||input.callsite.line<1||!producer?.inputs.some(value=>value.kind==="file"&&resolve(value.path)===resolve(input.callsite.source))){fail(resource.path,"Compiler read lost its original source callsite and exact producer input identity");continue}
     for(const operation of[input.operation])if(!operation||!isAbsolute(operation.source)||!Number.isInteger(operation.line)||operation.line<1||!["read","read_dir"].includes(operation.name)||!producer?.inputs.some(value=>value.kind==="file"&&resolve(value.path)===resolve(operation.source)))fail(resource.path,"Compiler resource internal operation is not the same actual owned helper input");
     const path=relative(context.root,input.path).replaceAll("\\","/");if(runtimeFixturePathV1(path,context.fixtureCollections))findings.push({code:"runtime-fixture-edge",path,detail:"Actual proc-macro consumed a fixture-owned original input"});
-    if(context.digest(input.path)!==row.sha256||!row.sha256||!caller?.inputs.some(value=>resolve(value.path)===resolve(input.path)))fail(input.path,"Original compiler resource has no current tracked input digest");
+    if(context.digest(input.path)!==row.sha256||!row.sha256||input.kind!=="directory"&&!caller?.inputs.some(value=>resolve(value.path)===resolve(input.path)))fail(input.path,"Original compiler resource has no current tracked input digest");
     if(input.kind==="read"){
       inputs.add(path);const bytes=context.read(input.path);if(!Number.isSafeInteger(input.bytes)||input.bytes<0||!row.sourceExact||row.schemaErrors?.length!==0||row.bytes!==input.bytes||bytes===undefined||byteCount(bytes)!==input.bytes||!validDigest(input.sha256)||row.sha256!==input.sha256||createHash("sha256").update(bytes).digest("hex")!==input.sha256||Object.hasOwn(input,"output")||Object.hasOwn(input,"snapshotOperation"))fail(input.path,"Current original bytes differ from the actual in-place proc-macro consumed-byte witness");
     }else if(input.kind==="directory"){

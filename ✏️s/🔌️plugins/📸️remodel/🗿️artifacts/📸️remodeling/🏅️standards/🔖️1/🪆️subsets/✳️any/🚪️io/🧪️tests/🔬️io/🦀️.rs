@@ -103,10 +103,17 @@ async fn obj_fixture_seeds_a_durable_mesh_that_replays() {
     assert_eq!(triangle_count(&mesh), 12, "the cube's 12 triangles survive");
 }
 
+/// 📦️ A document holding the unit box as an imported mesh.
+fn scene_with_a_box() -> RemodelingSnapshot {
+    let mut scene = default_remodeling_scene();
+    seed_remodeling_mesh(&mut scene, &mesh_from_kind("box")).expect("seed box");
+    scene
+}
+
 #[semio_framework_async_macros::async_test]
 async fn obj_export_writes_the_scene_mesh_as_real_obj_text() {
-    let scene = default_remodeling_scene();
-    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::obj::v3_0::any::RemodelingIntoObj::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("obj export of the placeholder box");
+    let scene = scene_with_a_box();
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::obj::v3_0::any::RemodelingIntoObj::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("obj export of the box");
     let IoPayload::Text(text) = exported.value else { panic!("obj is a text payload") };
     assert_eq!(text.lines().filter(|line| line.starts_with("v ")).count(), mesh_from_kind("box").vertex_count());
     assert!(text.lines().any(|line| line.starts_with("f ")), "{text}");
@@ -119,9 +126,44 @@ async fn stl_fixture_seeds_a_four_facet_triangle_soup() {
     assert_eq!(triangle_count(&mesh), 4, "the fixture's 4 facets survive");
 }
 
+fn imported<D: Deserializer<RemodelingSnapshot>>(payload: IoPayload) -> RemodelingSnapshot {
+    semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(D::deserialize(&payload, control))).expect("imports").value
+}
+
+fn exported<S: Serializer<RemodelingSnapshot>>(scene: &RemodelingSnapshot) -> IoPayload {
+    semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(S::serialize(scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("exports").value
+}
+
+/// 🔁️ Each mesh format imports, survives a save and reload of the document, and exports to all four again.
+#[semio_framework_async_macros::async_test]
+async fn an_imported_mesh_is_saved_reloaded_and_exported() {
+    let box_scene = scene_with_a_box();
+    let sources = [
+        ("obj", imported::<import::obj::v3_0::any::ObjIntoRemodeling>(IoPayload::Text(OBJ_FIXTURE.to_string())), 12),
+        ("stl", imported::<import::stl::v_ascii::any::StlIntoRemodeling>(IoPayload::Text(STL_FIXTURE.to_string())), 4),
+        ("ply", imported::<import::ply::v1_0::any::PlyIntoRemodeling>(exported::<export::ply::v1_0::any::RemodelingIntoPly>(&box_scene)), 12),
+        ("glb", imported::<import::gltf::v2_0::any::GltfIntoRemodeling>(exported::<export::gltf::v2_0::any::RemodelingIntoGltf>(&box_scene)), 12),
+    ];
+    for (format, scene, triangles) in sources {
+        let saved = semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&scene));
+        let reloaded: RemodelingSnapshot = semio_framework_pack_json::from_json_str(&saved, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("reloads");
+        assert_eq!(scene_mesh_data(&reloaded).expect(format).indices.len(), triangles * 3, "{format}");
+        let IoPayload::Text(obj) = exported::<export::obj::v3_0::any::RemodelingIntoObj>(&reloaded) else { panic!("obj is text") };
+        assert_eq!(obj.lines().filter(|line| line.starts_with("f ")).count(), triangles, "{format} to obj");
+        let IoPayload::Text(stl) = exported::<export::stl::v_ascii::any::RemodelingIntoStl>(&reloaded) else { panic!("ascii stl is text") };
+        assert_eq!(stl.matches("facet normal").count(), triangles, "{format} to stl");
+        let IoPayload::Binary(ply) = exported::<export::ply::v1_0::any::RemodelingIntoPly>(&reloaded) else { panic!("ply is binary") };
+        assert!(String::from_utf8_lossy(&ply).contains(&format!("element face {triangles}\n")), "{format} to ply");
+        let IoPayload::Binary(glb) = exported::<export::gltf::v2_0::any::RemodelingIntoGltf>(&reloaded) else { panic!("glb is binary") };
+        let glb = gltf::Gltf::from_slice(&glb).expect("independent glTF reader accepts the file");
+        let indices = glb.meshes().next().and_then(|mesh| mesh.primitives().next()).and_then(|primitive| primitive.indices()).map_or(0, |accessor| accessor.count());
+        assert_eq!(indices, triangles * 3, "{format} to glb");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn stl_export_writes_an_ascii_solid() {
-    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::stl::v_ascii::any::RemodelingIntoStl::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("stl export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::stl::v_ascii::any::RemodelingIntoStl::serialize(&scene_with_a_box(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("stl export");
     let IoPayload::Text(text) = exported.value else { panic!("ascii stl is a text payload") };
     assert!(text.trim_start().starts_with("solid"), "{text}");
     assert_eq!(text.matches("facet normal").count(), mesh_from_kind("box").triangle_count());
@@ -129,7 +171,7 @@ async fn stl_export_writes_an_ascii_solid() {
 
 #[semio_framework_async_macros::async_test]
 async fn gltf_export_then_import_recovers_the_mesh() {
-    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::gltf::v2_0::any::RemodelingIntoGltf::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("gltf export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::gltf::v2_0::any::RemodelingIntoGltf::serialize(&scene_with_a_box(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("gltf export");
     let IoPayload::Binary(bytes) = exported.value else { panic!("glb is a binary payload") };
     assert!(bytes.starts_with(b"glTF"), "the export must be a real glb container");
     let back = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::gltf::v2_0::any::GltfIntoRemodeling::deserialize(&IoPayload::Binary(bytes), control))).expect("glb re-import");
@@ -177,7 +219,7 @@ async fn txt_round_trips_the_scene_exactly_through_this_subsets_own_dsl() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_hop_is_a_distinct_directed_pair() {
     let entries = io().entries;
-    assert_eq!(entries.len(), 16, "8 formats x 2 directions");
+    assert_eq!(entries.len(), 20, "8 formats and 2 hubs, each x 2 directions");
     let coordinate = |dialect: Dialect| format!("{}@{}/{}", dialect.artifact_kind, dialect.standard.0, dialect.subset.0);
     let mut pairs: Vec<(String, String)> = entries.iter().map(|entry| (coordinate(entry.from), coordinate(entry.into))).collect();
     pairs.sort();
@@ -258,6 +300,7 @@ fn advertised_formats_are_exactly_the_registered_hops() {
         assert_eq!(io_kinds, expected, "{direction}: io kinds");
         let registered: std::collections::BTreeSet<String> = entries
             .iter()
+            .filter(|entry| entry.from.artifact_kind != "s.stdio.semio" && entry.into.artifact_kind != "s.stdio.semio")
             .filter_map(|entry| match direction {
                 "import" => (entry.into == REMODELING_DIALECT).then(|| text(&entry.from)),
                 _ => (entry.from == REMODELING_DIALECT).then(|| text(&entry.into)),

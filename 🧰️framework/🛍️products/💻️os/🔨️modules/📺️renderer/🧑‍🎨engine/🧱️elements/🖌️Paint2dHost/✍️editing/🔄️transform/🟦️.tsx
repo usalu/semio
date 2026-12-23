@@ -36,9 +36,9 @@ const invert2d = (matrix: Matrix): Matrix | null => { try { return invert(matrix
 
 type Gesture = Readonly<{ pointerId: number; from: Point }> & Readonly<{ handle: Handle; start: FreeState } | { crop: CropHandle; start: CropRect }>;
 
-async function decode(data: Readonly<{ mime: string; data: string }>, signal: AbortSignal): Promise<ImageBitmap> {
+async function decode(data: Readonly<{ mime?: string; data: string }>, signal: AbortSignal): Promise<ImageBitmap> {
   const bytes = await preparePixelSourceBytes(data.data, { signal, onProgress: () => {} });
-  return createImageBitmap(new Blob([bytes], { type: data.mime }));
+  return createImageBitmap(new Blob([bytes], { type: data.mime ?? "" }));
 }
 
 const encode = (canvas: HTMLCanvasElement): Promise<Uint8Array | null> => new Promise(resolve => canvas.toBlob(blob => { if (blob) void blob.arrayBuffer().then(buffer => resolve(new Uint8Array(buffer))); else resolve(null); }, "image/png"));
@@ -165,8 +165,8 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       for (const subject of subjects) {
         for (const picture of subject.images) {
           const key = subject.selection ? `selection:${pixelSelectionJson}` : picture.key, asset = assets[picture.key];
-          if (!asset || bitmaps.current.has(key)) continue;
-          const bitmap = await decode(asset, controller.signal);
+          if (!asset?.data || bitmaps.current.has(key)) continue;
+          const bitmap = await decode({ mime: asset.mime, data: asset.data }, controller.signal);
           const split = subject.selection && selection ? await lift(bitmap, selection, controller.signal) : null;
           if (controller.signal.aborted) return;
           if (split) remainders.current.set(key, split.remainder);

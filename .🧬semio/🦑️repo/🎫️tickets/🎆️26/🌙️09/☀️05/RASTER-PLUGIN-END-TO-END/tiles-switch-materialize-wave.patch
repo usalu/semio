@@ -1,0 +1,857 @@
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🟦️.ts b/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🟦️.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🟦️.ts	2026-12-23 02:37:28
++++ b/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🟦️.ts	2026-12-23 20:23:59
+@@ -9,9 +9,13 @@
+   if (selection && selection.length !== count) throw new RangeError("Selection extent does not match image");
+   if (![x, y, tolerance].every(Number.isInteger) || x < 0 || y < 0 || x >= image.width || y >= image.height || tolerance < 0 || tolerance > 255) throw new RangeError("Invalid flood selection seed or tolerance");
+   const seed = (y * image.width + x) * 4;
+-  const target = image.pixels.slice(seed, seed + 4);
+-  return Uint8Array.from({ length: count }, (_, index) => {
+-    for (let channel = 0; channel < 4; channel++) if (Math.abs(image.pixels[index * 4 + channel]! - target[channel]!) > tolerance) return 0;
++  return similarCoverage(image.pixels, image.pixels.slice(seed, seed + 4), tolerance, selection);
++}
++
++/** 🎯️ Coverage of `pixels`, any window of an image, against the RGBA `target`: 255, or the `selection`'s coverage, where every channel lies within `tolerance`. */
++export function similarCoverage(pixels: Uint8Array, target: Uint8Array, tolerance: number, selection?: Uint8Array): Uint8Array {
++  return Uint8Array.from({ length: pixels.length / 4 }, (_, index) => {
++    for (let channel = 0; channel < 4; channel++) if (Math.abs(pixels[index * 4 + channel]! - target[channel]!) > tolerance) return 0;
+     return selection ? selection[index]! : 255;
+   });
+ }
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs	2026-12-23 20:10:08
++++ b/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs	2026-12-23 20:23:59
+@@ -20,10 +20,15 @@
+         return Err(PixelEditError::Invalid("Invalid flood selection seed or tolerance"));
+     }
+     let seed = (y as usize * image.width as usize + x as usize) * 4;
+-    let target = &image.pixels[seed..seed + 4];
+-    Ok(image.pixels.chunks_exact(4).enumerate().map(|(index, pixel)| {
++    Ok(similar_coverage(&image.pixels, &image.pixels[seed..seed + 4], tolerance, selection))
++}
++
++/// 🎯️ Coverage of the RGBA8 `pixels`, any window of an image, against the RGBA `target`: 255, or the `selection`'s
++/// coverage, where every channel lies within `tolerance`; 0 elsewhere.
++pub fn similar_coverage(pixels: &[u8], target: &[u8], tolerance: u8, selection: Option<&[u8]>) -> Vec<u8> {
++    pixels.chunks_exact(4).enumerate().map(|(index, pixel)| {
+         if pixel.iter().zip(target).any(|(channel, seed)| channel.abs_diff(*seed) > tolerance) { 0 } else { selection.map_or(255, |mask| mask[index]) }
+-    }).collect())
++    }).collect()
+ }
+ 
+ /// 🧽️ The alpha left after erasing by `coverage`, rounded to the nearest byte.
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/⚙️job/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/⚙️job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/⚙️job/🦀️.rs	2026-12-23 02:34:36
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/⚙️job/🦀️.rs	2026-12-23 20:23:59
+@@ -8,6 +8,8 @@
+ use crate::stroke::{chunks, normalise_mask, Strokes};
+ use crate::value::adopt;
+ use crate::windowed::{count, Pieces};
++use semio_framework_pixels::editing::alpha_lock::lock_alpha;
++use semio_framework_pixels::editing::similar::{erase_in_place, similar_coverage};
+ use semio_framework_pixels::editing::tiled::TiledFlood;
+ use semio_framework_pixels::editing::{fill_in_place, stroke_bounds, PixelEditJob, PixelOperation, PixelRect};
+ use semio_framework_pixels::RasterImage;
+@@ -133,7 +135,7 @@
+     let (width, height) = node.input.extent();
+     let turns = writer(node, TiledImageRef { width, height, root: [0; 32] })?.map_or(0, |writer| writer.turns());
+     let extra = match &node.intent.action {
+-        Action::Flood { .. } => (width.div_ceil(TILE_SIDE) * height.div_ceil(TILE_SIDE)) as usize,
++        Action::Flood { .. } | Action::EraseSimilar { contiguous: true, .. } => (width.div_ceil(TILE_SIDE) * height.div_ceil(TILE_SIDE)) as usize,
+         action if windowed(action) => {
+             let tiles = (0..node.height.div_ceil(TILE_SIDE)).flat_map(|row| (0..node.width.div_ceil(TILE_SIDE)).map(move |column| (column * TILE_SIDE, row * TILE_SIDE)));
+             tiles.map(|(x, y)| count(node, (width, height), Rect { x, y, width: TILE_SIDE.min(node.width - x), height: TILE_SIDE.min(node.height - y) }) - 1).sum()
+@@ -262,6 +264,20 @@
+             while !job.advance(65_536).done {}
+             return Ok(Some(job.into_result()?));
+         }
++        Action::EraseSimilar { x, y, tolerance, contiguous, mask } => {
++            let reached = if *contiguous {
++                let Some(mut reached) = flood.and_then(|flood| flood.coverage(PixelRect { x: tile.x, y: tile.y, width: tile.width, height: tile.height })) else { return Ok(None) };
++                if let Some(selected) = &selected {
++                    reached.iter_mut().zip(selected).filter(|(reached, _)| **reached != 0).for_each(|(reached, selected)| *reached = *selected);
++                }
++                reached
++            } else {
++                let seed = read(cache, input, Rect { x: *x, y: *y, width: 1, height: 1 })?;
++                similar_coverage(&writer.current(cache)?, &seed.pixels, *tolerance, selected.as_deref())
++            };
++            let mut window = held()?;
++            return Ok(erase_in_place(&mut window, &reached, *mask)?.then_some(window.pixels));
++        }
+         Action::NormaliseMask => {
+             let held = writer.current(cache)?;
+             let mut bytes = held.clone();
+@@ -313,6 +329,17 @@
+     Ok(Some(bytes))
+ }
+ 
++/// 🔒️ `bytes` under the transparency of the tile the writer waits on, `None` when the tile then keeps the ones it has.
++fn keeping_alpha(cache: &Cache, writer: &TileWriter, node: &Derived, bytes: Option<Vec<u8>>) -> Result<Option<Vec<u8>>, TileError> {
++    Ok(match bytes {
++        Some(mut after) if node.intent.alpha_locked => {
++            let before = writer.current(cache)?;
++            lock_alpha(&before, &mut after).then_some(after)
++        }
++        bytes => bytes,
++    })
++}
++
+ impl Materializer {
+     pub fn new(cache_bytes: usize) -> Self {
+         Self { cache: Cache::new(cache_bytes.max(MINIMUM_CACHE_BYTES)), memo: BTreeMap::new() }
+@@ -405,7 +432,7 @@
+                 return Ok(());
+             };
+             job.work = Some(match node.intent.action {
+-                Action::Flood { x, y, tolerance, .. } => Work::Flood(TiledFlood::new(input.width, input.height, x, y, tolerance)?, writer),
++                Action::Flood { x, y, tolerance, .. } | Action::EraseSimilar { x, y, tolerance, contiguous: true, .. } => Work::Flood(TiledFlood::new(input.width, input.height, x, y, tolerance)?, writer),
+                 _ => match smudge(&node, (input.width, input.height))? {
+                     Some(stroke) => Work::Smudge(Smudge::new(stroke, input)),
+                     None => Work::Write(writer, None),
+@@ -430,7 +457,7 @@
+                     }
+                 }
+             }
+-            Work::Smudge(run) => match run.unit(&mut self.cache, node.intent.selection.as_ref())? {
++            Work::Smudge(run) => match run.unit(&mut self.cache, node.intent.selection.as_ref(), node.intent.alpha_locked.then_some(input))? {
+                 Smudged::Stamp | Smudged::Stored => {}
+                 Smudged::Done(result) => {
+                     self.finish(job, &node, input, result);
+@@ -455,16 +482,18 @@
+                                 Some(strokes) => strokes,
+                                 slot => slot.insert(Strokes::new(&self.cache, writer.current(&self.cache)?, measured, operation, tile)?),
+                             };
+-                            strokes.step(operation, tile, (input.width, input.height), selected.as_deref())?
++                            strokes.step(operation, tile, (input.width, input.height), selected.as_deref(), node.intent.alpha_locked)?
+                         }
+                     };
+                     if let Some(bytes) = bytes {
++                        let bytes = keeping_alpha(&self.cache, writer, &node, bytes)?;
+                         writer.write(&mut self.cache, bytes)?;
+                         job.strokes = None;
+                     }
+                 }
+                 Turn::Tile(tile) => {
+                     let bytes = render(&self.cache, writer, flood.as_ref(), &node, input, tile)?;
++                    let bytes = keeping_alpha(&self.cache, writer, &node, bytes)?;
+                     writer.write(&mut self.cache, bytes)?;
+                 }
+                 Turn::Done(result) => {
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs	2026-12-23 20:07:45
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🌿️value/🦀️.rs	2026-12-23 20:23:59
+@@ -45,7 +45,12 @@
+         Op::AlphaStroke(_) => 19,
+         Op::AlphaFill { .. } => 20,
+     };
+-    out.push(tag);
++    let pen = match operation {
++        Op::Stroke(brush) => brush.pen.as_ref(),
++        Op::AlphaStroke(brush) => brush.pen.as_ref(),
++        _ => None,
++    };
++    out.push(if pen.is_some() { tag + 3 } else { tag });
+     match operation {
+         Op::Brightness(value) | Op::Contrast(value) | Op::Saturation(value) | Op::Gamma(value) | Op::Threshold(value) | Op::Sharpen(value) => number(out, *value),
+         Op::Posterize(levels) => out.extend_from_slice(&levels.to_le_bytes()),
+@@ -71,6 +76,10 @@
+         }
+         _ => {}
+     }
++    if let Some(pen) = pen {
++        out.push(u8::from(pen.size) | u8::from(pen.opacity) << 1);
++        out.extend_from_slice(&pen.pressures);
++    }
+ }
+ 
+ pub(crate) fn words(out: &mut Vec<u8>, values: &[u32]) {
+@@ -197,8 +206,26 @@
+     write.samples.len() as u64 == 4 * if write.runs.is_empty() { area } else { covered }
+ }
+ 
++/// 🔒️ Whether an action keeps pixels where they are, so that it can run under an alpha lock.
++fn lockable(action: &Action) -> bool {
++    use PixelOperation as Op;
++    match action {
++        Action::Operation(operation) | Action::StrokePart { operation, .. } => !matches!(operation, Op::Clear | Op::FlipHorizontal | Op::FlipVertical | Op::RotateClockwise | Op::RotateCounterclockwise | Op::Resize { .. } | Op::Crop { .. }),
++        Action::Flood { .. } | Action::Effect(_) | Action::Retouch { .. } => true,
++        _ => false,
++    }
++}
++
+ /// 🖌️ A stroke of any admitted length: the brush is checked on its first chunk, the points as a whole.
+ fn paintable(operation: &PixelOperation, probe: &RasterImage, selected: bool) -> Result<(), MaterializeError> {
++    let pen = match operation {
++        PixelOperation::Stroke(brush) => brush.pen.as_ref(),
++        PixelOperation::AlphaStroke(brush) => brush.pen.as_ref(),
++        _ => None,
++    };
++    if pen.is_some_and(|pen| Some(pen.pressures.len()) != operation.stroke_points().map(Vec::len) || !(pen.size || pen.opacity)) {
++        return Err(PixelEditError::Invalid("Invalid brush stroke").into());
++    }
+     if let Some(points) = operation.stroke_points().filter(|points| points.len() > PAINT_CHUNK_POINTS) {
+         if points.len() > MAXIMUM_PAINT_POINTS || !points.iter().flatten().all(|value| value.is_finite()) {
+             return Err(PixelEditError::Invalid("Invalid brush stroke").into());
+@@ -263,6 +290,11 @@
+             bytes.push(10);
+             write_bytes(bytes, write);
+         }
++        Action::EraseSimilar { x, y, tolerance, contiguous, mask } => {
++            bytes.push(11);
++            words(bytes, &[*x, *y]);
++            bytes.extend([*tolerance, u8::from(*contiguous), u8::from(*mask)]);
++        }
+     }
+ }
+ 
+@@ -284,6 +316,9 @@
+             bytes.extend_from_slice(&mask.root);
+         }
+     }
++    if intent.alpha_locked {
++        bytes.push(3);
++    }
+     let mut node = b"SMTD".to_vec();
+     node.extend_from_slice(&input);
+     node.extend_from_slice(semio_framework_hash::hash(&bytes).as_bytes());
+@@ -293,6 +328,9 @@
+ fn extent(width: u32, height: u32, intent: &Intent) -> Result<(u32, u32), MaterializeError> {
+     let probe = RasterImage { width: 1, height: 1, pixels: Vec::new() };
+     let selected = intent.selection.is_some();
++    if intent.alpha_locked && !lockable(&intent.action) {
++        return Err(MaterializeError::Unsupported);
++    }
+     let size = match &intent.action {
+         Action::Operation(PixelOperation::Resize { .. }) => return Err(MaterializeError::Unsupported),
+         Action::Operation(PixelOperation::Crop { x, y, width: cut_width, height: cut_height }) => {
+@@ -373,6 +411,12 @@
+                 return Err(MaterializeError::Unsupported);
+             }
+             Kernel::new(effect)?;
++            (width, height)
++        }
++        Action::EraseSimilar { x, y, .. } => {
++            if *x >= width || *y >= height {
++                return Err(PixelEditError::Invalid("Invalid flood selection seed or tolerance").into());
++            }
+             (width, height)
+         }
+         Action::Write(write) => {
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs	2026-12-23 20:07:45
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📼️stored/🦀️.rs	2026-12-23 20:23:59
+@@ -5,7 +5,7 @@
+ 
+ use crate::schema::{Action, Channel, Distribution, Effect, Filter, GradientStop, Intent, LayerImage, MaterializeError, Matrix, PixelWrite, Retouch, Run, Selection, Shape, Span, Stroke, TonalRange, Witness};
+ use crate::value::{action_bytes, operation_bytes, words};
+-use semio_framework_pixels::editing::{PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation};
++use semio_framework_pixels::editing::{PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation, StrokePen};
+ use semio_framework_pixels_tiles::{TiledImageRef, MAXIMUM_PIXELS, MAXIMUM_SIDE};
+ use std::collections::BTreeMap;
+ use std::sync::Arc;
+@@ -61,6 +61,9 @@
+         }
+         action => action_bytes(out, action),
+     }
++    if node.intent.alpha_locked {
++        out.push(3);
++    }
+     match &node.intent.selection {
+         None => out.push(0),
+         Some(Selection::Spans(spans)) => {
+@@ -159,7 +162,8 @@
+ 
+     fn operation(&mut self) -> Result<PixelOperation, MaterializeError> {
+         use PixelOperation as Op;
+-        Ok(match self.byte()? {
++        let tag = self.byte()?;
++        Ok(match tag {
+             0 => Op::Invert,
+             1 => Op::Grayscale,
+             2 => Op::Clear,
+@@ -178,19 +182,32 @@
+             15 => Op::Resize { width: self.word()?, height: self.word()?, bilinear: self.flag()? },
+             16 => Op::Crop { x: self.word()?, y: self.word()?, width: self.word()?, height: self.word()? },
+             17 => Op::Fill(self.array()?),
+-            18 => {
++            18 | 21 => {
+                 let (points, size, opacity, hardness) = self.points()?;
+-                Op::Stroke(PixelBrush { points, size, opacity, hardness, color: self.array()?, erase: self.flag()? })
++                let (color, erase) = (self.array()?, self.flag()?);
++                let pen = if tag == 21 { Some(self.pen(points.len())?) } else { None };
++                Op::Stroke(PixelBrush { pen, points, size, opacity, hardness, color, erase })
+             }
+-            19 => {
++            19 | 22 => {
+                 let (points, size, opacity, hardness) = self.points()?;
+-                Op::AlphaStroke(PixelAlphaBrush { points, size, opacity, hardness, alpha: self.byte()? })
++                let alpha = self.byte()?;
++                let pen = if tag == 22 { Some(self.pen(points.len())?) } else { None };
++                Op::AlphaStroke(PixelAlphaBrush { pen, points, size, opacity, hardness, alpha })
+             }
+             20 => Op::AlphaFill { alpha: self.byte()?, opacity: self.number()? },
+             _ => return Err(corrupt()),
+         })
+     }
+ 
++    /// 🖊️ The pen after a stroke: what the pressure scales, then one pressure byte per point.
++    fn pen(&mut self, points: usize) -> Result<StrokePen, MaterializeError> {
++        let scales = self.byte()?;
++        if !(1..=3).contains(&scales) {
++            return Err(corrupt());
++        }
++        Ok(StrokePen { pressures: self.take(points)?.to_vec(), size: scales & 1 != 0, opacity: scales & 2 != 0 })
++    }
++
+     fn filter(&mut self) -> Result<Filter, MaterializeError> {
+         Ok(match self.byte()? {
+             0 => Filter::Nearest,
+@@ -307,6 +324,7 @@
+             8 => Action::NormaliseMask,
+             9 => Action::MaskGradient(self.effect()?),
+             10 => Action::Write(self.write()?),
++            11 => Action::EraseSimilar { x: self.word()?, y: self.word()?, tolerance: self.byte()?, contiguous: self.flag()?, mask: self.flag()? },
+             _ => return Err(corrupt()),
+         })
+     }
+@@ -332,7 +350,12 @@
+             return Ok(LayerImage::Stored(self.reference()?));
+         }
+         let input = self.earlier(values)?.clone();
+-        let intent = Intent { action: self.action(values)?, selection: self.selection()? };
++        let action = self.action(values)?;
++        let alpha_locked = self.0.first() == Some(&3);
++        if alpha_locked {
++            self.byte()?;
++        }
++        let intent = Intent { action, selection: self.selection()?, alpha_locked };
+         let witness = if self.flag()? { Some(Witness { input: self.array()?, result: self.reference()? }) } else { None };
+         let value = input.edit(intent, witness)?;
+         if value.stored().is_some() {
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs	2026-12-23 20:10:08
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs	2026-12-23 20:23:59
+@@ -5,6 +5,7 @@
+ use crate::schema::{MaterializeError, PAINT_CHUNK_POINTS};
+ use crate::windowed::read_into;
+ use semio_framework_pixels::compositing::layers::mask_coverage;
++use semio_framework_pixels::editing::alpha_lock::lock_alpha;
+ use semio_framework_pixels::editing::{stroke_bounds, PixelAlphaBrush, PixelBrush, PixelOperation, PixelRect, StrokeSweep};
+ use semio_framework_pixels::RasterImage;
+ use semio_framework_pixels_tiles::{Rect, TileError, TiledImageRef};
+@@ -71,7 +72,7 @@
+     }
+ 
+     /// 👣️ Paints one chunk. After the last one, the tile's new bytes, or `Some(None)` when it keeps the ones it has.
+-    pub fn step(&mut self, operation: &PixelOperation, tile: Rect, image: (u32, u32), selected: Option<&[u8]>) -> Result<Option<Option<Vec<u8>>>, MaterializeError> {
++    pub fn step(&mut self, operation: &PixelOperation, tile: Rect, image: (u32, u32), selected: Option<&[u8]>, alpha_locked: bool) -> Result<Option<Option<Vec<u8>>>, MaterializeError> {
+         let count = chunks(operation.stroke_points().map_or(0, Vec::len));
+         let part = chunk(operation, self.at);
+         let (points, size) = match part.as_ref() {
+@@ -91,6 +92,9 @@
+             let mut sweep = StrokeSweep::windowed(PixelRect { x: tile.x, y: tile.y, width: tile.width, height: tile.height }, image.0);
+             sweep.advance(&mut window, None, &part, &amount, &mut segments, usize::MAX, usize::MAX, &mut || false);
+             if sweep.changed() {
++                if alpha_locked {
++                    lock_alpha(original, &mut window.pixels);
++                }
+                 for ((original, current), candidate) in original.chunks_exact(4).zip(self.after.chunks_exact_mut(4)).zip(window.pixels.chunks_exact(4)) {
+                     keep_strongest(original, current, candidate);
+                 }
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs	2026-12-23 20:07:45
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🦀️.rs	2026-12-23 20:23:59
+@@ -27,7 +27,7 @@
+ pub use job::{Job, Materializer};
+ pub use selection::MaskJob;
+ pub use schema::*;
+-pub use semio_framework_pixels::editing::{PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation};
++pub use semio_framework_pixels::editing::{PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation, StrokePen};
+ pub use semio_framework_pixels_tiles::{Progress, TileError, TileHash, TiledImageRef};
+ 
+ #[cfg(test)]
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🔮️oracle/🟦️.ts b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🔮️oracle/🟦️.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🔮️oracle/🟦️.ts	2026-12-23 02:36:13
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🔮️oracle/🟦️.ts	2026-12-23 20:24:50
+@@ -7,15 +7,18 @@
+ import { editImage, floodSelection, type PixelImage, type PixelOperation } from "../../../✍️editing/🟦️.ts";
+ import { EncodeJob } from "../../../🧱️tiles/🟦️.ts";
+ import { maskCoverage } from "../../../🧩️compositing/🗂️layers/🟦️.ts";
++import { lockAlpha } from "../../../✍️editing/🔒️alpha-lock/🟦️.ts";
++import { eraseSimilar, similarSelection } from "../../../✍️editing/🧽️similar/🟦️.ts";
+ import { PAINT_CHUNK_POINTS } from "../../🧬️schema/🟦️.ts";
+ 
+ type Sized = { width: number; height: number; filter: ResampleFilterV1 };
+ type Write = { x: number; y: number; width: number; height: number; runs: { start: number; length: number }[]; samples: number[] };
+ type Gap = { strokePart?: { operation: PixelOperation; original: number }; normaliseMask?: true; maskGradient?: Effect; write?: Write; blank?: { width: number; height: number; pixel: number[] }; long?: Long; unsplit?: { original: number; points: [number, number][] } };
+ type Long = { count: number; x: number; y: number; span: number };
+-type Added = { resize?: Sized; transform?: Sized & { matrix: MatrixV1 }; transformSelection?: Sized & { x: number; y: number; matrix: MatrixV1 }; effect?: Effect; retouch?: Retouch; stroke?: Stroke };
++type EraseSimilar = { x: number; y: number; tolerance: number; contiguous: boolean; mask: boolean };
++type Added = { eraseSimilar?: EraseSimilar; alphaLocked?: boolean; resize?: Sized; transform?: Sized & { matrix: MatrixV1 }; transformSelection?: Sized & { x: number; y: number; matrix: MatrixV1 }; effect?: Effect; retouch?: Retouch; stroke?: Stroke };
+ type Step = Added & Gap & { operation: PixelOperation; flood?: { x: number; y: number; tolerance: number }; selection?: [number, number, number][]; mask?: boolean };
+-type Fixture = { base: { width: number; height: number; background: number[]; fills: { x: number; y: number; width: number; height: number; color: number[] }[] }; steps: unknown[]; selected: unknown[]; added: unknown[]; gaps: unknown[] };
++type Fixture = { base: { width: number; height: number; background: number[]; fills: { x: number; y: number; width: number; height: number; color: number[] }[] }; steps: unknown[]; selected: unknown[]; added: unknown[]; gaps: unknown[]; protected: unknown[] };
+ 
+ const TAGS = ["invert", "grayscale", "clear", "flipHorizontal", "flipVertical", "rotateClockwise", "rotateCounterclockwise", "brightness", "contrast", "saturation", "gamma", "threshold", "posterize", "blur", "sharpen", "resize", "crop", "fill", "stroke", "alphaStroke", "alphaFill"];
+ 
+@@ -30,7 +33,8 @@
+   return bytes;
+ };
+ const operationBytes = (operation: PixelOperation): Buffer => {
+-  const tag = Buffer.from([TAGS.indexOf(operation.kind)]);
++  const pen = operation.kind === "stroke" || operation.kind === "alphaStroke" ? operation.pen : undefined;
++  const tag = Buffer.from([TAGS.indexOf(operation.kind) + (pen ? 3 : 0)]);
+   const parts: Uint8Array[] = [tag];
+   switch (operation.kind) {
+     case "brightness": case "contrast": case "saturation": case "gamma": case "threshold": case "sharpen": parts.push(doubles(operation.value)); break;
+@@ -42,6 +46,7 @@
+     case "alphaStroke": parts.push(words(operation.points.length), doubles(...operation.points.flat(), operation.size, operation.opacity, operation.hardness), Buffer.from([operation.alpha])); break;
+     case "alphaFill": parts.push(Buffer.from([operation.alpha]), doubles(operation.opacity)); break;
+   }
++  if (pen) parts.push(Buffer.from([(pen.size ? 1 : 0) | (pen.opacity ? 2 : 0), ...pen.pressures]));
+   return Buffer.concat(parts);
+ };
+ const signed = (...values: number[]) => words(...values.map((value) => value >>> 0));
+@@ -74,6 +79,7 @@
+   if (step.normaliseMask) return Buffer.from([8]);
+   if (step.maskGradient) return Buffer.concat([Buffer.from([9]), effectBytes(step.maskGradient)]);
+   if (step.write) return Buffer.concat([Buffer.from([10]), writeBytes(step.write)]);
++  if (step.eraseSimilar) return Buffer.concat([Buffer.from([11]), words(step.eraseSimilar.x, step.eraseSimilar.y), Buffer.from([step.eraseSimilar.tolerance, step.eraseSimilar.contiguous ? 1 : 0, step.eraseSimilar.mask ? 1 : 0])]);
+   if (step.flood) return Buffer.concat([Buffer.from([1]), words(step.flood.x, step.flood.y), Buffer.from([step.flood.tolerance]), operationBytes(step.operation)]);
+   if (step.resize) return Buffer.concat([Buffer.from([2]), words(step.resize.width, step.resize.height), Buffer.from([FILTERS.indexOf(step.resize.filter)])]);
+   if (step.transform) return Buffer.concat([Buffer.from([3]), mapBytes(step.transform)]);
+@@ -89,7 +95,7 @@
+ };
+ const identity = (input: Uint8Array, step: Step, mask?: string, original?: Uint8Array) => {
+   const action = actionBytes(step, original);
+-  return blake3(Buffer.concat([Buffer.from("SMTD", "latin1"), input, blake3(Buffer.concat([action, selectionBytes(step, mask)]))]));
++  return blake3(Buffer.concat([Buffer.from("SMTD", "latin1"), input, blake3(Buffer.concat([action, selectionBytes(step, mask), Buffer.from(step.alphaLocked ? [3] : [])]))]));
+ };
+ 
+ const root = (image: PixelImage) => {
+@@ -178,6 +184,7 @@
+       if (!window) continue;
+       const part = cut(pixels, image, window.x, window.y, window.width, window.height);
+       smudge.apply(at, part, dense && cut(dense, image, window.x, window.y, window.width, window.height, 1));
++      if (step.alphaLocked) part.set(lockAlpha(cut(image.pixels, image, window.x, window.y, window.width, window.height), part));
+       for (let row = 0; row < window.height; row++) pixels.set(part.subarray(row * window.width * 4, (row + 1) * window.width * 4), ((window.y + row) * image.width + window.x) * 4);
+     }
+     return { ...image, pixels };
+@@ -220,13 +227,14 @@
+ 
+ /** 🥇️ A stroke as raster paints a long or split one: every chunk over the same original, each pixel keeping the painting
+  * farthest from it. */
+-const strongest = async (image: PixelImage, original: PixelImage, operation: PixelOperation, dense: Uint8Array | undefined): Promise<PixelImage> => {
++const strongest = async (image: PixelImage, original: PixelImage, operation: PixelOperation, dense: Uint8Array | undefined, locked = false): Promise<PixelImage> => {
+   if (operation.kind !== "stroke" && operation.kind !== "alphaStroke") throw new Error("a brush stroke");
+   const pixels = image.pixels.slice();
+   const distance = (from: Uint8Array, at: number) => Math.abs(from[at]! - original.pixels[at]!) + Math.abs(from[at + 1]! - original.pixels[at + 1]!) + Math.abs(from[at + 2]! - original.pixels[at + 2]!) + Math.abs(from[at + 3]! - original.pixels[at + 3]!);
+   for (let start = 0; start === 0 || start < operation.points.length - 1; start += PAINT_CHUNK_POINTS - 1) {
+     const painted = await editImage(original, { ...operation, points: operation.points.slice(start, start + PAINT_CHUNK_POINTS) }, { selection: dense });
+-    for (let at = 0; at < pixels.length; at += 4) if (distance(painted.pixels, at) > distance(pixels, at)) pixels.set(painted.pixels.subarray(at, at + 4), at);
++    const candidate = locked ? lockAlpha(original.pixels, painted.pixels) : painted.pixels;
++    for (let at = 0; at < pixels.length; at += 4) if (distance(candidate, at) > distance(pixels, at)) pixels.set(candidate.subarray(at, at + 4), at);
+   }
+   return { ...image, pixels };
+ };
+@@ -285,6 +293,28 @@
+   }
+ };
+ 
++/** 🧽️ The magic eraser over the whole image; `sharp` cuts the same coverage out of the alpha channel with `dest-out`. */
++const erased = async (image: PixelImage, step: Step, dense: Uint8Array | undefined): Promise<PixelImage> => {
++  const { x, y, tolerance, contiguous, mask } = step.eraseSimilar!;
++  const reached = await similarSelection(image, x, y, tolerance, contiguous, { selection: dense });
++  const next = eraseSimilar(image, reached, mask);
++  const cutter = { input: Buffer.from(Array.from(reached, (amount) => [0, 0, 0, amount]).flat()), raw: { width: image.width, height: image.height, channels: 4 as const }, blend: "dest-out" as const };
++  const left = await raw(image).composite([cutter]).raw().toBuffer();
++  for (let at = 3; at < left.length; at += 4) if (Math.abs(left[at]! - next.pixels[at]!) > 1) throw new Error(`sharp disagrees on an erased alpha at byte ${at}`);
++  return next;
++};
++
++/** 🔒️ `sharp` keeps the input's alpha channel byte for byte under a lock, and repeats an unselected opaque fill with `atop`. */
++const sharpLocked = async (before: PixelImage, step: Step, after: PixelImage) => {
++  const alpha = (image: PixelImage) => raw(image).extractChannel(3).raw().toBuffer();
++  if (!(await alpha(before)).equals(await alpha(after))) throw new Error("sharp disagrees: a locked edit changed transparency");
++  const operation = step.operation;
++  if (operation?.kind !== "fill" || operation.color[3] !== 255 || step.flood || step.selection) return;
++  const [r, g, b] = operation.color as [number, number, number, number];
++  const atop = await raw(before).composite([{ input: { create: { width: before.width, height: before.height, channels: 4, background: { r, g, b, alpha: 1 } } }, blend: "atop" }]).raw().toBuffer();
++  for (let at = 0; at < atop.length; at += 4) if (after.pixels[at + 3] === 255) for (let channel = at; channel < at + 3; channel++) if (atop[channel] !== after.pixels[channel]) throw new Error(`sharp disagrees on a locked fill at byte ${channel}`);
++};
++
+ /** 🧱️ One gap step over whole images; `values` holds every earlier image by step index, the base at -1. */
+ const gap = async (image: PixelImage, step: Step, dense: Uint8Array | undefined, values: Map<number, { image: PixelImage; id: Uint8Array }>): Promise<PixelImage | undefined> => {
+   if (step.blank) {
+@@ -296,9 +326,9 @@
+   if (step.write) return written(image, step.write);
+   if (step.strokePart) {
+     const original = values.get(step.strokePart.original)!.image;
+-    return strongest(image, step.strokePart.operation.kind === "alphaStroke" ? normalised(original) : original, step.strokePart.operation, dense);
++    return strongest(image, step.strokePart.operation.kind === "alphaStroke" ? normalised(original) : original, step.strokePart.operation, dense, step.alphaLocked);
+   }
+-  if (!step.flood && (step.operation?.kind === "stroke" || step.operation?.kind === "alphaStroke") && step.operation.points.length > PAINT_CHUNK_POINTS) return strongest(image, image, step.operation, dense);
++  if (!step.flood && (step.operation?.kind === "stroke" || step.operation?.kind === "alphaStroke") && step.operation.points.length > PAINT_CHUNK_POINTS) return strongest(image, image, step.operation, dense, step.alphaLocked);
+   return undefined;
+ };
+ 
+@@ -313,8 +343,13 @@
+     const mask = dense && step.mask ? root({ width: image.width, height: image.height, pixels: new Uint8Array(Buffer.from(Array.from(dense, (amount) => [0, 0, 0, amount]).flat())) }) : undefined;
+     id = step.blank ? id : identity(id, step, mask, step.strokePart && values.get(step.strokePart.original)!.id);
+     const selection = step.flood ? await floodSelection(image, step.flood.x, step.flood.y, step.flood.tolerance, { selection: dense }) : dense;
+-    const next = (await gap(image, step, dense, values)) ?? (step.operation ? await editImage(image, step.operation, { selection }) : await added(image, step, dense));
+-    const oracle = step.operation ? await geometry(image, step.operation) : await sharpAdded(image, step);
++    const long = (await gap(image, step, dense, values)) ?? undefined;
++    let next = step.eraseSimilar ? await erased(image, step, dense) : (long ?? (step.operation ? await editImage(image, step.operation, { selection }) : await added(image, step, dense)));
++    if (step.alphaLocked) {
++      if (!long && !step.retouch) next = { ...next, pixels: lockAlpha(image.pixels, next.pixels) };
++      await sharpLocked(image, step, next);
++    }
++    const oracle = step.alphaLocked || step.eraseSimilar ? undefined : step.operation ? await geometry(image, step.operation) : await sharpAdded(image, step);
+     if (oracle && !oracle.equals(Buffer.from(next.pixels))) throw new Error(`sharp disagrees on ${step.operation?.kind ?? Object.keys(step)[0]}`);
+     if (dense && step.operation?.kind === "invert") await sharpInvert(image, next, dense);
+     await sharpGap(image, step, next);
+@@ -331,6 +366,8 @@
+   return results;
+ };
+ 
++/** 🔒️ The ids and roots of the chain of magic eraser, alpha lock and pen pressure edits. */
++export const protectedChain = (fixture: Fixture) => apply(fixture, fixture.protected as Step[]);
+ /** 🧵️ The ids and roots of the plain step chain. */
+ export const chain = (fixture: Fixture) => apply(fixture, fixture.steps as Step[]);
+ /** 🎯️ The ids and roots of the chain of selection-limited edits. */
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🟦️.ts	2026-12-23 02:36:02
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🟦️.ts	2026-12-23 20:24:50
+@@ -2,7 +2,7 @@
+  * apply each step, `sharp` repeats the geometry and `@noble/hashes` addresses the intents. */
+ import { expect, test } from "bun:test";
+ import fixture from "./🧫️fixtures/🔣️.json";
+-import { addedChain, chain, gapChain, selectedChain } from "./🔮️oracle/🟦️.ts";
++import { addedChain, chain, gapChain, protectedChain, selectedChain } from "./🔮️oracle/🟦️.ts";
+ 
+ test("every step of the fixture chain has the expected id, extent and root", async () => {
+   expect(await chain(fixture)).toEqual(fixture.expected);
+@@ -18,4 +18,8 @@
+ 
+ test("every split and long stroke, mask edit, pixel write and blank layer of the fixture has the expected id, extent and root", async () => {
+   expect(await gapChain(fixture)).toEqual(fixture.expectedGaps);
++}, 60_000);
++
++test("every magic eraser, alpha locked and pen pressure edit of the fixture has the expected id, extent and root", async () => {
++  expect(await protectedChain(fixture)).toEqual(fixture.expectedProtected);
+ }, 60_000);
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs	2026-12-23 20:10:08
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs	2026-12-23 20:26:05
+@@ -1040,7 +1040,7 @@
+         } else {
+             Action::Operation(authored(step, &step["operation"]))
+         };
+-        let intent = Intent { action, selection: selection_of(step) };
++        let intent = Intent { action, selection: selection_of(step), alpha_locked: false };
+         let next = values.last().expect("base").edit(intent, None).expect("intent");
+         values.push(next);
+     }
+@@ -1063,7 +1063,7 @@
+             let original = &values[usize::try_from(unsplit["original"].as_i64().expect("index") + 1).expect("index")];
+             let points = unsplit["points"].as_array().expect("points").iter().map(|point| [point[0].as_f64().expect("x"), point[1].as_f64().expect("y")]).collect();
+             let operation = with_points(operation(step.get("strokePart").map_or(&step["operation"], |part| &part["operation"])), points);
+-            let whole_stroke = original.edit(Intent { action: Action::Operation(operation), selection: selection_of(step) }, None).expect("intent");
++            let whole_stroke = original.edit(Intent { action: Action::Operation(operation), selection: selection_of(step), alpha_locked: false }, None).expect("intent");
+             assert_eq!(materialize(&mut warm, &whole_stroke, &mut shelf), materialize(&mut warm, image, &mut shelf), "{unsplit}");
+         }
+     }
+@@ -1173,4 +1173,58 @@
+         assert!(start.edit(intent.clone(), None).is_err(), "{:?}", intent.selection);
+     }
+     assert!(start.edit(Intent::new(write(0, 2, vec![Run { start: 3, length: 1 }], 4)), None).is_ok());
++}
++
++fn pressed(operation: PixelOperation, value: &Value) -> PixelOperation {
++    let Some(pen) = value.get("pen") else { return operation };
++    let pen = Some(StrokePen { pressures: pen["pressures"].as_array().expect("pressures").iter().map(byte).collect(), size: pen["size"] == true, opacity: pen["opacity"] == true });
++    match operation {
++        PixelOperation::Stroke(brush) => PixelOperation::Stroke(PixelBrush { pen, ..brush }),
++        PixelOperation::AlphaStroke(brush) => PixelOperation::AlphaStroke(PixelAlphaBrush { pen, ..brush }),
++        other => other,
++    }
++}
++
++fn protected_intent(step: &Value) -> Intent {
++    let intent = if let Some(erase) = step.get("eraseSimilar") {
++        Intent::new(Action::EraseSimilar { x: number(&erase["x"]), y: number(&erase["y"]), tolerance: byte(&erase["tolerance"]), contiguous: erase["contiguous"] == true, mask: erase["mask"] == true })
++    } else if step.get("retouch").is_some() {
++        Intent::new(added_intent(step).action)
++    } else if let Some(flood) = step.get("flood") {
++        Intent::flood(number(&flood["x"]), number(&flood["y"]), byte(&flood["tolerance"]), operation(&step["operation"]))
++    } else {
++        Intent::operation(pressed(authored(step, &step["operation"]), &step["operation"]))
++    };
++    let locked = step["alphaLocked"] == true;
++    match selection_of(step) {
++        Some(selection) => intent.within(selection).locked(locked),
++        None => intent.locked(locked),
++    }
++}
++
++#[test]
++fn magic_eraser_alpha_locked_and_pressure_edits_have_the_expected_ids_and_roots_and_survive_their_stored_form() {
++    let mut shelf = Shelf::default();
++    let mut image = base(&mut shelf);
++    let (steps, expected) = (fixture()["protected"].clone(), fixture()["expectedProtected"].clone());
++    let (steps, expected) = (steps.as_array().expect("protected"), expected.as_array().expect("expected"));
++    assert_eq!(steps.len(), expected.len());
++    let mut warm = Materializer::new(CACHE);
++    for (step, expected) in steps.iter().zip(expected) {
++        image = image.edit(protected_intent(step), None).expect("intent");
++        assert_eq!(hex(image.id()), expected["id"].as_str().expect("id"), "{step}");
++        let stored = image.to_bytes();
++        assert_eq!(LayerImage::from_bytes(&stored).expect("stored form").to_bytes(), stored, "{step}");
++        for materializer in [&mut Materializer::new(CACHE), &mut warm] {
++            assert_eq!(hex(materialize(materializer, &image, &mut shelf).root), expected["root"].as_str().expect("root"), "{step}");
++        }
++    }
++}
++
++#[test]
++fn a_locked_layer_refuses_what_would_move_or_remove_its_transparency() {
++    let image = LayerImage::Stored(blank_image(64, 64, [0; 4]).expect("blank").0);
++    for action in [Action::Operation(PixelOperation::Clear), Action::Operation(PixelOperation::FlipVertical), Action::NormaliseMask, Action::EraseSimilar { x: 0, y: 0, tolerance: 0, contiguous: true, mask: false }] {
++        assert_eq!(image.edit(Intent::new(action).locked(true), None).err(), Some(MaterializeError::Unsupported));
++    }
+ }
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 02:36:17
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 20:25:28
+@@ -13879,5 +13879,31 @@
+       "height": 200,
+       "root": "d1e5259a464cc68ffcb87eaeb020d2172ec4a1b133ac1857c2a1c90fab91577b"
+     }
++  ],
++  "protected": [
++    {"eraseSimilar": {"x": 127, "y": 10, "tolerance": 0, "contiguous": true, "mask": false}},
++    {"eraseSimilar": {"x": 0, "y": 0, "tolerance": 8, "contiguous": false, "mask": false}, "selection": [[0, 9000, 255], [12000, 600, 128]]},
++    {"operation": {"kind": "fill", "color": [200, 30, 90, 255]}, "alphaLocked": true},
++    {"operation": {"kind": "stroke", "points": [[30, 60], [90, 70], [180, 150], [260, 90]], "size": 24, "opacity": 0.6, "hardness": 0.5, "color": [10, 200, 40, 255], "erase": false}, "alphaLocked": true},
++    {"operation": {"kind": "stroke", "points": [[30, 60], [90, 70], [180, 150], [260, 90]], "size": 32, "opacity": 0.9, "hardness": 0.5, "color": [20, 20, 220, 255], "erase": false, "pen": {"pressures": [40, 255, 128, 200], "size": true, "opacity": true}}},
++    {"operation": {"kind": "alphaStroke", "points": [[30, 60], [90, 70], [180, 150], [260, 90]], "size": 18, "opacity": 1, "hardness": 1, "alpha": 90, "pen": {"pressures": [40, 255, 128, 200], "size": true, "opacity": false}}},
++    {"operation": {"kind": "fill", "color": [250, 250, 0, 255]}, "flood": {"x": 150, "y": 100, "tolerance": 40}, "alphaLocked": true},
++    {"operation": {"kind": "blur", "value": 3}, "alphaLocked": true},
++    {"retouch": {"kind": "smudge"}, "stroke": {"points": [[640, 800], [3200, 2400], [4000, 800]], "size": 640, "hardness": 128, "strength": 220}, "alphaLocked": true},
++    {"operation": {"kind": "stroke", "points": [], "size": 6, "opacity": 0.8, "hardness": 1, "color": [0, 0, 0, 255], "erase": false}, "long": {"count": 2500, "x": 20, "y": 30, "span": 120}, "alphaLocked": true},
++    {"eraseSimilar": {"x": 0, "y": 100, "tolerance": 255, "contiguous": true, "mask": true}, "selection": [[30000, 900, 200]]}
++  ],
++  "expectedProtected": [
++    {"id":"029e18376c43ae4bfe12eb3fa2268bad5f2f01a2c09e983804d8bbb4bd107de2","width":300,"height":200,"root":"37cdfdcd44079f8e057e2fdc46161131e4fe6e2def3bbcd7c3ee399fcd6fa34b"},
++    {"id":"139ae3b5919d3c6f81ef3cef7ae8211302422d11a486139f8c8c282d8bf39b52","width":300,"height":200,"root":"640263921e63cfac23d40966143d9030a9485adff23e6e9fa3e18286f1347c3a"},
++    {"id":"9918d4331f75ad01029f98729caed34bab87a57cdea190391c92f177dcf738c8","width":300,"height":200,"root":"4b287112a14ba861f0e35a54fabc8dca66b208444e48b64a69ab21e33e004aa4"},
++    {"id":"7f3df94ed02a87bc5bfb5af93a69ac766c71856df5e90234e9cb91e3465d74ee","width":300,"height":200,"root":"838ecac045beb2db505d27a1b2ea77af9394690b8629bfe9c820d229063b9db5"},
++    {"id":"59edfa220af9285931273192104947fa63c2ba620f2d5799fca855797f1b732b","width":300,"height":200,"root":"1a40db00c7c8ed71c60db81415d14986a6b67a01899d9655776d727dd1dfc207"},
++    {"id":"893bc4a380a91411bad73b9826881b26f7e5cd7e95e9322326a871a1096f2453","width":300,"height":200,"root":"59dffccef96bd81cf308879f91eefcfd0858bc3241b83678b8fe9e2c8c8483b0"},
++    {"id":"eb77d9f48a0394d7f716d5e28650163e22935ad93a832ebea1775b7e1a5802a5","width":300,"height":200,"root":"a9eb8d012bb1a262954b9f79686963c2ed65a2448644f4eccdd80c7c56726cbc"},
++    {"id":"7dd5c3943b2e2835e5074f8d02c86ef32d13712cc16ff867623636282afd5942","width":300,"height":200,"root":"d67511765b7a99efe5a0c6acbbd24318d877c1a2ba9db5582c28d43a12694a1f"},
++    {"id":"02ff45116861c7d29b1569f0d8719367e3b9c7a794b91d350c8f0b47c6a82506","width":300,"height":200,"root":"f9301131f4addffc1de077b5a84a539d28174e7f3928990d5816af5d0bff2449"},
++    {"id":"fc1d313640544e4813bc8916bcfeaf31366c97ad51ed25d6fb9b7c8accb6ec01","width":300,"height":200,"root":"a659a943180126f03a06f2f00ff5f5e0457b7925580fd348ee0888de836714b4"},
++    {"id":"a248ebce3926a14425618b4d8f88e5e3ec3df7ba816bf583abbc5e790dc0b44e","width":300,"height":200,"root":"d792361df69755039d5cf170cc374b933b5b0c109b2ebba0785164680ff9d2e6"}
+   ]
+ }
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔗️.graphql b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔗️.graphql
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔗️.graphql	2026-12-23 02:35:06
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔗️.graphql	2026-12-23 20:26:05
+@@ -85,11 +85,20 @@
+   samples: [Int!]!
+ }
+ 
+-union Action = Operation | Resize | Transform | TransformSelection | Effect | Retouch | StrokePart | NormaliseMask | MaskGradient | PixelWrite
++type EraseSimilar {
++  x: Int!
++  y: Int!
++  tolerance: Int!
++  contiguous: Boolean!
++  mask: Boolean!
++}
+ 
++union Action = Operation | Resize | Transform | TransformSelection | Effect | Retouch | StrokePart | NormaliseMask | MaskGradient | PixelWrite | EraseSimilar
++
+ type Intent {
+   action: Action!
+   selection: Selection
++  alphaLocked: Boolean!
+ }
+ 
+ type Witness {
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔣️.json	2026-12-23 02:35:06
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔣️.json	2026-12-23 20:26:05
+@@ -2,7 +2,7 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://json.schemas.assets.semio-tech.com/pixels/materialize/component.json",
+   "title": "LayerImageV1",
+-  "description": "A layer image that needs no pixels to fold: a stored tiled image, or an input with the intent applied to it. Id of a stored value: its root. Id of a derived value: BLAKE3(\"SMTD\" || input id || BLAKE3(intent bytes)). Intent bytes: u8 0 then the operation, or u8 1, u32 LE x, u32 LE y, u8 tolerance, then the operation; or u8 2 (resize), u32 width, u32 height, u8 filter (0 nearest, 1 bilinear, 2 bicubic, 3 lanczos3); or u8 3 (transform), u32 width, u32 height, six doubles, u8 filter; or u8 4 (transformSelection), i32 x, i32 y, then as transform; or u8 5 (effect), u8 kind in the order of the adjust schema then its fields in schema order (channel rgb 0, red 1, green 2, blue 3; bytes as u8; gamma, levels, seed, gradient stop positions and list counts as u32 LE; hue, balances and gradient points as i32 LE; booleans u8; distribution and shape u8); or u8 6 (retouch), u8 kind (0 clone with i32 offset x, y; 1 smudge; 2 dodge and 3 burn with u8 range shadows 0, midtones 1, highlights 2, all 3; 4 heal with i32 offset x, y), u32 point count, i32 x, y per point, u32 size, u8 hardness, u8 strength. Operation: u8 tag (0 invert, 1 grayscale, 2 clear, 3 flipHorizontal, 4 flipVertical, 5 rotateClockwise, 6 rotateCounterclockwise, 7 brightness, 8 contrast, 9 saturation, 10 gamma, 11 threshold, 12 posterize, 13 blur, 14 sharpen, 15 resize, 16 crop, 17 fill, 18 stroke, 19 alphaStroke, 20 alphaFill) then its fields. Numbers: the 8 bytes of the LE IEEE 754 double with -0.0 written as 0.0. posterize: u16 LE; blur: u8; crop: u32 LE x, y, width, height; fill: r g b a; stroke: u32 LE point count, x y per point, size, opacity, hardness, r g b a, u8 erase; alphaStroke: the same up to hardness, then u8 alpha; alphaFill: u8 alpha, opacity. A selection follows the operation: u8 1, u32 LE count, then per span u32 LE start, u32 LE length, u8 coverage; or u8 2 and the 32 bytes of the mask root. Without a selection nothing follows. Further actions: u8 7 (strokePart), the operation (stroke or alphaStroke), then the 32 bytes of the original value id; u8 8 (normaliseMask); u8 9 (maskGradient), the effect as for u8 5 (gradient only); u8 10 (write), u32 LE x, y, width, height, run count, per run u32 LE start and length, u32 LE sample byte count, the sample bytes. A stroke carries 1 to 131072 points; every 2048 of them, sharing one point with the next chunk, are painted over the same original pixels and a pixel keeps the painting farthest from them (sum of absolute channel differences, ties keep the earlier).",
++  "description": "A layer image that needs no pixels to fold: a stored tiled image, or an input with the intent applied to it. Id of a stored value: its root. Id of a derived value: BLAKE3(\"SMTD\" || input id || BLAKE3(intent bytes)). Intent bytes: u8 0 then the operation, or u8 1, u32 LE x, u32 LE y, u8 tolerance, then the operation; or u8 2 (resize), u32 width, u32 height, u8 filter (0 nearest, 1 bilinear, 2 bicubic, 3 lanczos3); or u8 3 (transform), u32 width, u32 height, six doubles, u8 filter; or u8 4 (transformSelection), i32 x, i32 y, then as transform; or u8 5 (effect), u8 kind in the order of the adjust schema then its fields in schema order (channel rgb 0, red 1, green 2, blue 3; bytes as u8; gamma, levels, seed, gradient stop positions and list counts as u32 LE; hue, balances and gradient points as i32 LE; booleans u8; distribution and shape u8); or u8 6 (retouch), u8 kind (0 clone with i32 offset x, y; 1 smudge; 2 dodge and 3 burn with u8 range shadows 0, midtones 1, highlights 2, all 3; 4 heal with i32 offset x, y), u32 point count, i32 x, y per point, u32 size, u8 hardness, u8 strength. Operation: u8 tag (0 invert, 1 grayscale, 2 clear, 3 flipHorizontal, 4 flipVertical, 5 rotateClockwise, 6 rotateCounterclockwise, 7 brightness, 8 contrast, 9 saturation, 10 gamma, 11 threshold, 12 posterize, 13 blur, 14 sharpen, 15 resize, 16 crop, 17 fill, 18 stroke, 19 alphaStroke, 20 alphaFill) then its fields. Numbers: the 8 bytes of the LE IEEE 754 double with -0.0 written as 0.0. posterize: u16 LE; blur: u8; crop: u32 LE x, y, width, height; fill: r g b a; stroke: u32 LE point count, x y per point, size, opacity, hardness, r g b a, u8 erase; alphaStroke: the same up to hardness, then u8 alpha; alphaFill: u8 alpha, opacity. A selection follows the operation: u8 1, u32 LE count, then per span u32 LE start, u32 LE length, u8 coverage; or u8 2 and the 32 bytes of the mask root. Without a selection nothing follows. Further actions: u8 7 (strokePart), the operation (stroke or alphaStroke), then the 32 bytes of the original value id; u8 8 (normaliseMask); u8 9 (maskGradient), the effect as for u8 5 (gradient only); u8 10 (write), u32 LE x, y, width, height, run count, per run u32 LE start and length, u32 LE sample byte count, the sample bytes. A stroke carries 1 to 131072 points; every 2048 of them, sharing one point with the next chunk, are painted over the same original pixels and a pixel keeps the painting farthest from them (sum of absolute channel differences, ties keep the earlier). A stroke with pen pressure uses the operation tags 21 (stroke) and 22 (alphaStroke): the same fields, then u8 scales (1 size, 2 opacity, 3 both) and one pressure byte per point. u8 11 (eraseSimilar), u32 LE x, y, u8 tolerance, u8 contiguous, u8 mask. An intent under the layer's alpha lock ends with u8 3 after its selection.",
+   "oneOf": [
+     { "type": "object", "additionalProperties": false, "required": ["stored"], "properties": { "stored": { "$ref": "#/$defs/TiledImageRefV1" } } },
+     {
+@@ -24,20 +24,21 @@
+     "TiledImageRefV1": { "$ref": "https://json.schemas.assets.semio-tech.com/pixels/tiles/component.json" },
+     "IntentV1": {
+       "oneOf": [
+-        { "type": "object", "additionalProperties": false, "required": ["operation"], "properties": { "operation": { "type": "object" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
++        { "type": "object", "additionalProperties": false, "required": ["operation"], "properties": { "operation": { "type": "object" }, "alphaLocked": { "type": "boolean" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+         {
+           "type": "object",
+           "additionalProperties": false,
+           "required": ["x", "y", "tolerance", "operation"],
+-          "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 }, "tolerance": { "type": "integer", "minimum": 0, "maximum": 255 }, "operation": { "type": "object" }, "selection": { "$ref": "#/$defs/SelectionV1" } }
++          "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 }, "tolerance": { "type": "integer", "minimum": 0, "maximum": 255 }, "operation": { "type": "object" }, "alphaLocked": { "type": "boolean" }, "selection": { "$ref": "#/$defs/SelectionV1" } }
+         },
+         { "type": "object", "additionalProperties": false, "required": ["resize"], "properties": { "resize": { "type": "object", "additionalProperties": false, "required": ["width", "height", "filter"], "properties": { "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 }, "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+         { "type": "object", "additionalProperties": false, "required": ["transform"], "properties": { "transform": { "type": "object", "additionalProperties": false, "required": ["width", "height", "filter", "matrix"], "properties": { "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 }, "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] }, "matrix": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+         { "type": "object", "additionalProperties": false, "required": ["transformSelection"], "properties": { "transformSelection": { "type": "object", "additionalProperties": false, "required": ["x", "y", "width", "height", "filter", "matrix"], "properties": { "x": { "type": "integer", "minimum": -16384, "maximum": 16384 }, "y": { "type": "integer", "minimum": -16384, "maximum": 16384 }, "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 }, "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] }, "matrix": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+-        { "type": "object", "additionalProperties": false, "required": ["effect"], "properties": { "effect": { "$ref": "semio.pixels.adjust/v1#/$defs/effect" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+-        { "type": "object", "additionalProperties": false, "required": ["strokePart"], "properties": { "strokePart": { "type": "object", "additionalProperties": false, "required": ["operation", "original"], "properties": { "operation": { "type": "object" }, "original": { "$ref": "#" } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
++        { "type": "object", "additionalProperties": false, "required": ["effect"], "properties": { "effect": { "$ref": "semio.pixels.adjust/v1#/$defs/effect" }, "alphaLocked": { "type": "boolean" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
++        { "type": "object", "additionalProperties": false, "required": ["strokePart"], "properties": { "strokePart": { "type": "object", "additionalProperties": false, "required": ["operation", "original"], "properties": { "operation": { "type": "object" }, "original": { "$ref": "#" } } }, "alphaLocked": { "type": "boolean" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+         { "type": "object", "additionalProperties": false, "required": ["normaliseMask"], "properties": { "normaliseMask": { "const": true } } },
+         { "type": "object", "additionalProperties": false, "required": ["maskGradient"], "properties": { "maskGradient": { "$ref": "semio.pixels.adjust/v1#/$defs/effect" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
++        { "type": "object", "additionalProperties": false, "required": ["eraseSimilar"], "properties": { "eraseSimilar": { "type": "object", "additionalProperties": false, "required": ["x", "y", "tolerance", "contiguous", "mask"], "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 }, "tolerance": { "type": "integer", "minimum": 0, "maximum": 255 }, "contiguous": { "type": "boolean" }, "mask": { "type": "boolean" } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+         {
+           "type": "object",
+           "additionalProperties": false,
+@@ -58,7 +59,7 @@
+             }
+           }
+         },
+-        { "type": "object", "additionalProperties": false, "required": ["retouch", "stroke"], "properties": { "retouch": { "$ref": "semio.pixels.adjust/v1#/$defs/retouch" }, "stroke": { "$ref": "semio.pixels.adjust/v1#/$defs/stroke" }, "selection": { "$ref": "#/$defs/SelectionV1" } } }
++        { "type": "object", "additionalProperties": false, "required": ["retouch", "stroke"], "properties": { "retouch": { "$ref": "semio.pixels.adjust/v1#/$defs/retouch" }, "stroke": { "$ref": "semio.pixels.adjust/v1#/$defs/stroke" }, "alphaLocked": { "type": "boolean" }, "selection": { "$ref": "#/$defs/SelectionV1" } } }
+       ]
+     },
+     "SpanV1": { "type": "object", "additionalProperties": false, "required": ["start", "length", "coverage"], "properties": { "start": { "type": "integer", "minimum": 0 }, "length": { "type": "integer", "minimum": 0 }, "coverage": { "type": "integer", "minimum": 0, "maximum": 255 } } },
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🛰️.proto b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🛰️.proto
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🛰️.proto	2026-12-23 02:35:06
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🛰️.proto	2026-12-23 20:26:05
+@@ -22,9 +22,12 @@
+ 
+ message PixelWrite { uint32 x = 1; uint32 y = 2; uint32 width = 3; uint32 height = 4; repeated Run runs = 5; bytes samples = 6; }
+ 
++message EraseSimilar { uint32 x = 1; uint32 y = 2; uint32 tolerance = 3; bool contiguous = 4; bool mask = 5; }
++
+ message Intent {
+-  oneof action { Operation operation = 1; Resize resize = 2; Transform transform = 3; TransformSelection transform_selection = 4; bytes effect = 5; Retouch retouch = 6; StrokePart stroke_part = 8; NormaliseMask normalise_mask = 9; bytes mask_gradient = 10; PixelWrite write = 11; }
++  oneof action { Operation operation = 1; Resize resize = 2; Transform transform = 3; TransformSelection transform_selection = 4; bytes effect = 5; Retouch retouch = 6; StrokePart stroke_part = 8; NormaliseMask normalise_mask = 9; bytes mask_gradient = 10; PixelWrite write = 11; EraseSimilar erase_similar = 12; }
+   optional Selection selection = 7;
++  bool alpha_locked = 13;
+ }
+ 
+ message Span { uint32 start = 1; uint32 length = 2; uint32 coverage = 3; }
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🟦️.ts b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🟦️.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🟦️.ts	2026-12-23 02:35:06
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🟦️.ts	2026-12-23 20:26:05
+@@ -20,8 +20,9 @@
+   | Readonly<{ strokePart: Readonly<{ operation: PixelOperation; original: LayerImageV1 }> }>
+   | Readonly<{ normaliseMask: true }>
+   | Readonly<{ maskGradient: Effect }>
+-  | Readonly<{ write: PixelWriteV1 }>;
+-export type IntentV1 = ActionV1 & Readonly<{ selection?: SelectionV1 }>;
++  | Readonly<{ write: PixelWriteV1 }>
++  | Readonly<{ eraseSimilar: Readonly<{ x: number; y: number; tolerance: number; contiguous: boolean; mask: boolean }> }>;
++export type IntentV1 = ActionV1 & Readonly<{ selection?: SelectionV1; alphaLocked?: boolean }>;
+ export type WitnessV1 = Readonly<{ input: string; result: TiledImageRefV1 }>;
+ export type LayerImageV1 = Readonly<{ stored: TiledImageRefV1 }> | Readonly<{ id: string; width: number; height: number; input: LayerImageV1; intent: IntentV1; witness?: WitnessV1 }>;
+ export const MINIMUM_CACHE_BYTES = 2 * 1024 * 1024;
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🦀️.rs	2026-12-23 02:34:36
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🦀️.rs	2026-12-23 20:23:59
+@@ -78,6 +78,9 @@
+     /// 🌗️ A gradient blended into a normalised mask: its grey level over the coverage, weighted by its alpha.
+     MaskGradient(Effect),
+     Write(PixelWrite),
++    /// 🧽️ The magic eraser: every pixel whose channels lie within `tolerance` of the pixel at `x, y`, all of them or the
++    /// 4-connected region around it, loses its alpha by the coverage; a `mask` keeps its colour.
++    EraseSimilar { x: u32, y: u32, tolerance: u8, contiguous: bool, mask: bool },
+ }
+ 
+ /// ✍️ What an edit does to its input, stated without pixels; no selection means the whole image.
+@@ -85,11 +88,13 @@
+ pub struct Intent {
+     pub action: Action,
+     pub selection: Option<Selection>,
++    /// 🔒️ The layer's transparent pixels are locked: the edit recolours and never changes how transparent a pixel is.
++    pub alpha_locked: bool,
+ }
+ 
+ impl Intent {
+     pub fn new(action: Action) -> Self {
+-        Self { action, selection: None }
++        Self { action, selection: None, alpha_locked: false }
+     }
+ 
+     pub fn operation(operation: PixelOperation) -> Self {
+@@ -97,11 +102,16 @@
+     }
+ 
+     pub fn flood(x: u32, y: u32, tolerance: u8, operation: PixelOperation) -> Self {
+-        Self { action: Action::Flood { x, y, tolerance, operation }, selection: None }
++        Self::new(Action::Flood { x, y, tolerance, operation })
+     }
+ 
+     pub fn within(self, selection: Selection) -> Self {
+         Self { selection: Some(selection), ..self }
++    }
++
++    /// 🔒️ This intent under the layer's alpha lock.
++    pub fn locked(self, alpha_locked: bool) -> Self {
++        Self { alpha_locked, ..self }
+     }
+ }
+ 
+diff -ruN -x node_modules a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🫳️smudge/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🫳️smudge/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🫳️smudge/🦀️.rs	2026-12-22 18:47:59
++++ b/🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🫳️smudge/🦀️.rs	2026-12-23 20:23:59
+@@ -3,6 +3,7 @@
+ use crate::cache::Cache;
+ use crate::schema::{MaterializeError, Selection};
+ use crate::windowed::{mask_into, Reading};
++use semio_framework_pixels::editing::alpha_lock::lock_alpha;
+ use semio_framework_pixels_adjust::SmudgeStroke;
+ use semio_framework_pixels_tiles::{ReadJob, Rect, TileError, TileWriter, TiledImageRef, Turn, TILE_SIDE};
+ use std::collections::BTreeMap;
+@@ -47,7 +48,7 @@
+     }
+ 
+     /// 👣️ One stamp, or one unit of writing the working tiles. A missing blob keeps everything done so far.
+-    pub fn unit(&mut self, cache: &mut Cache, selection: Option<&Selection>) -> Result<Smudged, MaterializeError> {
++    pub fn unit(&mut self, cache: &mut Cache, selection: Option<&Selection>, locked: Option<TiledImageRef>) -> Result<Smudged, MaterializeError> {
+         if let Some(writer) = self.commit.as_mut() {
+             match writer.turn(cache)? {
+                 Turn::Advanced => {}
+@@ -79,13 +80,13 @@
+         }
+         let Some(window) = window else { return Ok(Smudged::Done(self.image)) };
+         if let Some(window) = window {
+-            self.stamp(cache, selection, window, lines(window).flat_map(|row| columns(window).map(move |column| (column, row))).collect())?;
++            self.stamp(cache, selection, locked, window, lines(window).flat_map(|row| columns(window).map(move |column| (column, row))).collect())?;
+         }
+         self.step += 1;
+         Ok(Smudged::Stamp)
+     }
+ 
+-    fn stamp(&mut self, cache: &Cache, selection: Option<&Selection>, window: Rect, under: Vec<(u32, u32)>) -> Result<(), MaterializeError> {
++    fn stamp(&mut self, cache: &Cache, selection: Option<&Selection>, locked: Option<TiledImageRef>, window: Rect, under: Vec<(u32, u32)>) -> Result<(), MaterializeError> {
+         for &(column, row) in &under {
+             if !self.tiles.contains_key(&(column, row)) {
+                 let rect = tile(self.image, column, row);
+@@ -106,6 +107,11 @@
+             rows(window, tile(self.image, column, row)).for_each(|(in_window, in_tile, length)| pixels[in_window..in_window + length].copy_from_slice(&held[in_tile..in_tile + length]));
+         }
+         self.stroke.apply(self.step, &mut pixels, selected.as_deref())?;
++        if let Some(original) = locked {
++            let mut before = vec![0; pixels.len()];
++            ReadJob::new(original, window)?.step(&mut before, cache, usize::MAX)?;
++            lock_alpha(&before, &mut pixels);
++        }
+         for &(column, row) in &under {
+             let rect = tile(self.image, column, row);
+             let held = self.tiles.get_mut(&(column, row)).ok_or(TileError::Region)?;

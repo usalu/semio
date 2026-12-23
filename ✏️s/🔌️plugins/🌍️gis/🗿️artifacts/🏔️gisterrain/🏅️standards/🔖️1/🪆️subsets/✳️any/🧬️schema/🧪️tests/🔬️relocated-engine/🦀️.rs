@@ -17,7 +17,7 @@ use crate::standards::v1::subsets::any::schema::*;
 async fn build_terrain_scene_json_roundtrips_descriptor_fields() {
     let document = default_terrain_document();
     let descriptor = fixture_descriptor(&document);
-    let json = build_terrain_scene_json(&document, &descriptor).expect("bundled elevation");
+    let json = build_terrain_scene_json(&document, &descriptor, &Default::default()).expect("bundled elevation");
     let value: serde_json::Value = serde_json::from_str(&json).expect("valid json");
     assert_eq!(value["projectOriginLon"], descriptor.project_origin.lon);
     assert_eq!(value["exaggeration"], document.exaggeration);
@@ -70,7 +70,7 @@ fn map_overlay_projection_matches_the_wire_fixture() {
     let descriptor = parse_descriptor(&snapshot, &scenery);
     let bundled = default_terrain_document();
     let grid = crate::schema::imported_map::gis_terrain_elevation_grid(&bundled).expect("bundled elevation");
-    let scene: Value = serde_json::from_str(&crate::schema::terrain_descriptor::scene::terrain_scene_json(&descriptor, &grid, true)).expect("terrain scene JSON");
+    let scene: Value = serde_json::from_str(&crate::schema::terrain_descriptor::scene::terrain_scene_json(&descriptor, &grid, true, &Default::default())).expect("terrain scene JSON");
     assert_eq!(scene["overlays"], fixture["overlays"]);
     assert_eq!(scene["attribution"]["label"], "Mapzen Terrain Tiles");
     let camera: Value = serde_json::from_str(&build_terrain_camera_json(&descriptor)).expect("terrain camera JSON");

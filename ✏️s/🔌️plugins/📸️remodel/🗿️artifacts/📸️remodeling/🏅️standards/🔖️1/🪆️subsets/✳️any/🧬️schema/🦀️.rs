@@ -12,6 +12,13 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::GroundControlPoint;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionResults;
 
+//#region 🔖️StdioKinds
+/// 📥️ The stdio artifacts a remodeling document is read from.
+pub const REMODELING_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
+/// 📤️ The stdio artifacts a remodeling document is written to.
+pub const REMODELING_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️ArtifactKind
 /// 🗿️ The `3d.remodeling` artifact kind — lifted verbatim out of the manifest builder's
 /// `.artifact_kind(…)` literal so the artifact node, not the app, owns its own identity.
@@ -28,8 +35,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "remodeling.scene".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.gltf".into(), "stdio.json".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.png".into(), "stdio.stl".into(), "stdio.txt".into()],
-        import_stdio_kinds: vec!["stdio.gltf".into(), "stdio.json".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.png".into(), "stdio.stl".into(), "stdio.txt".into()],
+        export_stdio_kinds: REMODELING_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: REMODELING_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

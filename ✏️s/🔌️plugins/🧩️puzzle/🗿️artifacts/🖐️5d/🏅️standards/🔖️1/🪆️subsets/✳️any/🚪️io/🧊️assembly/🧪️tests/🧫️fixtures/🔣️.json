@@ -1,0 +1,11 @@
+{
+  "parts": [
+    { "id": "a", "label": "A", "meshUrl": "@triangle", "origin": [10, 20, 30] },
+    { "id": "b", "label": "B", "meshUrl": "@triangle", "origin": [-5, 0, 2] },
+    { "id": "lost", "label": "Lost", "meshUrl": "/mesh/unknown.glb", "origin": [0, 0, 0] }
+  ],
+  "expected": {
+    "nodes": [["A", [10, 30, -20]], ["B", [-5, 2, 0]], ["Lost", [0, 0, 0]]],
+    "losses": ["Lost"]
+  }
+}

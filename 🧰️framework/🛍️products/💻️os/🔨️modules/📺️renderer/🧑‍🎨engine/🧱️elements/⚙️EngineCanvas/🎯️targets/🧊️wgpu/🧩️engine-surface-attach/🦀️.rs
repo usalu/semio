@@ -58,5 +58,5 @@ pub use board_sync::board2d_tool_run_trace_state;
 mod paint_editor_and_composite;
 pub use paint_editor_and_composite::{
     advance_raster_composite, engine_raster_key, stage_engine_scene_paint, sync_engine_scene,
-    sync_paint2d_scene, sync_text_editor_scene, RasterCompositeProgress,
+    sync_paint2d_scene, sync_text_editor_scene, RasterCompositeProgress, paint2d_missing_images, paint2d_placeholder_deadline_ms, PAINT2D_PLACEHOLDER_DELAY_MS,
 };

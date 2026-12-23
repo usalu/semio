@@ -60,3 +60,32 @@ for (const scenario of fixtures.openings) test(scenario.name, async () => {
   expect(await afterReload(installed, scenario.failing).open(scenario.documentId)).toBe(scenario.answer);
   expect(installed).toEqual(scenario.installed);
 });
+
+for (const scenario of fixtures.sharedOpenings) test(scenario.name, async () => {
+  const attached: string[] = [];
+  let destroyed = 0;
+  const sessions = new Map<string, unknown>();
+  const apps = (["editor", "viewer"] as const).map((role) => ({ id: `s.note.note@1/*#${role}`, role, modes: [], dialect: { artifactKind: "s.note.note" }, io: { artifactSchema: "semio.note.v1" } }));
+  const handle = { pluginId: "s.note", createApp: async () => 7, destroyApp: async () => { destroyed += 1; }, readAppDocumentIdentity: async () => ({ parent_document_id: "d1", base_revision: 0 }) };
+  const bridge = createShellArtifactBridgeV1({
+    loadedPluginsRef: { current: [{ handle, manifest: { apps } }] }, sessionRef: { current: { pluginId: "s.flow", instanceId: 1, app: { id: "flow", modes: [] }, viewState: {} } }, spawnedAppsRef: { current: [] },
+    openDocumentSessionsRef: { current: sessions }, catalog: { plugins: [], extensions: [] }, identityRef: { current: scenario.signedOut ? null : { userId: "u" } },
+    sharedSpaceAccessRef: { current: new Map(scenario.role === undefined ? [] : [[scenario.spaceId, scenario.role]]) }, documentAttachmentLane: () => ({ drain: async () => {} }),
+    openDocumentRef: { current: async (ref: { documentId: string; spaceId: string }) => {
+      attached.push(`${ref.spaceId}/${ref.documentId}`);
+      if (scenario.fails) return null;
+      sessions.set("runtime", { clientInstanceId: "c", documentId: ref.documentId, plugin: handle, session: { instanceId: 7 }, scope: { spaceId: ref.spaceId, documentId: ref.documentId } });
+      return { committed: true, runtimeKey: "runtime", clientInstanceId: "c" };
+    } },
+  } as unknown as Parameters<typeof createShellArtifactBridgeV1>[0]);
+  const online = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: !scenario.offline } });
+  try {
+    const opened = await bridge.openShared({ spaceId: scenario.spaceId, artifactId: "d1", kind: scenario.kind }, new AbortController().signal);
+    if (typeof scenario.answer === "string") expect(opened).toBe(scenario.answer);
+    else expect(opened).toMatchObject(scenario.answer);
+  } finally {
+    if (online) Object.defineProperty(globalThis, "navigator", online);
+  }
+  expect([attached, destroyed]).toEqual([scenario.attached, scenario.destroyed]);
+});

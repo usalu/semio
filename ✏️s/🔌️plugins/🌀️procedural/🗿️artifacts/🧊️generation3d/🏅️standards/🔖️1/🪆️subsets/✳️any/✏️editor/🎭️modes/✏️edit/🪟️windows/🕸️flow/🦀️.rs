@@ -97,9 +97,9 @@ pub fn graph_targets_json(kind: GraphTargetKind, id: &str) -> String {
 
 /// 🚦 The `NodeEvalStatus` tag `flow_backed_node_graph_extras` reported for one widget, localized —
 /// `build_flow_status_json` keys `{"<widgetId>": {"status": "ok" | "queued" | …}}`.
-fn node_status_label(statuses: Option<&semio_framework_pack_json::Value>, node_id: &str, labels: &Generation3dLabels) -> Option<&'static str> {
-    let status = statuses?.get(node_id)?.get("status")?.as_str()?;
-    Some(match status {
+fn node_status_label(statuses: Option<&semio_framework_pack_json::Value>, node_id: &str, labels: &Generation3dLabels) -> Option<String> {
+    let entry = statuses?.get(node_id)?;
+    let label = match entry.get("status")?.as_str()? {
         "queued" => labels.status_queued.as_str(),
         "computing" => labels.status_computing.as_str(),
         "error" => labels.status_error.as_str(),
@@ -107,6 +107,10 @@ fn node_status_label(statuses: Option<&semio_framework_pack_json::Value>, node_i
         "stale" => labels.mesh_output_stale.as_str(),
         "ok" => labels.status_ok.as_str(),
         _ => return None,
+    };
+    Some(match entry.get("message").and_then(semio_framework_pack_json::Value::as_str) {
+        Some(message) => format!("{label}: {message}"),
+        None => label.to_owned(),
     })
 }
 
@@ -135,11 +139,11 @@ fn graph_row(factory: &ActionFactory, kind: GraphTargetKind, id: &str, label: &s
     bind_graph_hover(row, factory, kind, id)
 }
 
-fn node_row(windows: &TreeWindows<'_>, node: &NodeGraphNodeRecord, status: Option<&'static str>, labels: &Generation3dLabels, factory: &ActionFactory) -> UiAssemblyResult<BuiltNode> {
+fn node_row(windows: &TreeWindows<'_>, node: &NodeGraphNodeRecord, status: Option<String>, labels: &Generation3dLabels, factory: &ActionFactory) -> UiAssemblyResult<BuiltNode> {
     let ports = node_ports(node, labels);
     let mut builder = graph_row(factory, Node, &node.id, node.label.as_deref().unwrap_or(&node.id))?;
     if let Some(status) = status {
-        builder = builder.description(semio_s_procedural_core_semantic_ui::ui_text(status)?);
+        builder = builder.description(semio_ui_contract::UiText::clipped(&status));
     }
     tree_window_item(windows, builder, &Node.target(&node.id), true, &ports, |(port, directions)| {
         let name = port.label.as_deref().filter(|label| !label.is_empty()).unwrap_or(&port.id);
@@ -271,10 +275,15 @@ fn graph_find_items(nodes: &[NodeGraphNodeRecord], category: &str) -> Vec<NodeGr
 }
 
 //#region 🔖️Render
-pub fn render(document: &Generation3dSnapshot, config: &Generation3dConfig, session: &FlowEvalSession, marks: &PreviewInteractionMarks, labels: &Generation3dLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &Generation3dSnapshot, config: &Generation3dConfig, session: &FlowEvalSession, marks: &PreviewInteractionMarks, labels: &Generation3dLabels, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let host_snapshot = &document.host_snapshot;
     let dag = FlowHost::project_registered_dag_snapshot(host_snapshot);
-    let (nodes, edges) = dag_host_snapshot_to_workflow(&dag, &host_snapshot.synapses);
+    let (mut nodes, edges) = dag_host_snapshot_to_workflow(&dag, &host_snapshot.synapses);
+    let language = match locale {
+        semio_plugin::Locale::En => "en",
+        semio_plugin::Locale::De => "de",
+    };
+    semio_os_flow::flow_label_nodes(nodes.iter_mut().map(|node| (node.id.as_str(), &mut node.label)), &host_snapshot.widgets, &host_snapshot.synapses, &semio_os_flow::catalogue::flow_text_surfaces(), language);
     let operators = document_operator_records(&dag, &nodes);
     let viewport = Viewport2d { x: host_snapshot.camera.x, y: host_snapshot.camera.y, zoom: host_snapshot.camera.zoom };
     let flow_extras = flow_backed_node_graph_extras(host_snapshot, &config.lod_mode, 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, Some(session));

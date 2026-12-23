@@ -75,6 +75,18 @@ fn original_cylindrical_shell_keeps_native_cap_selection_and_exact_wall_topology
             close_live_job(&mut cancelled,&mut caller,&mut born,&mut free);
             assert_eq!(counts(),before);
         }
+        if index>=cases.len(){
+            let (radius,height)=(spec["radius"].as_f64().unwrap(),row["height"].as_f64().unwrap());
+            let whole=std::f64::consts::PI*radius*radius*height;
+            match row["name"].as_str().unwrap(){
+                "zero thickness"=>assert_adjusted(&registry,operator,input,&["offset.amount-zero"],whole,&mut caller,&mut born,&mut free),
+                "closed axial collapse"=>assert_adjusted(&registry,operator,input,&["shell.no-cavity-left"],whole,&mut caller,&mut born,&mut free),
+                "foreign source cap"=>assert!(assert_follows_direct(&registry,operator,input,&mut caller,&mut born,&mut free).is_none()),
+                _=>{assert_follows_direct(&registry,operator,input,&mut caller,&mut born,&mut free);}
+            }
+            caller.retire(stock());
+            continue;
+        }
         let mut job=Some(admit_live_job(&registry,operator,input));
         let mut finished=None;
         for _ in 0..1500{
@@ -92,12 +104,6 @@ fn original_cylindrical_shell_keeps_native_cap_selection_and_exact_wall_topology
         }
         close_live_job(&mut job,&mut caller,&mut born,&mut free);
         let result=finished.expect("cylindrical Shell should reach a terminal state");
-        if index>=cases.len(){
-            assert!(result.is_none(),"refused stock unexpectedly produced a cylindrical shell");
-            assert_eq!(counts(),before);
-            caller.retire(stock());
-            continue;
-        }
         let result=result.unwrap();
         assert_eq!(counts()[0],before[0]+1);
         let handle=read_geometry(&result,"solid").unwrap();

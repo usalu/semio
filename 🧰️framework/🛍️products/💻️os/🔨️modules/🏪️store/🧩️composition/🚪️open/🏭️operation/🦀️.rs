@@ -749,6 +749,7 @@ where
                         Hydration::BeginTargets => "member-open.history.begin-targets",
                         Hydration::DecodeTarget => "member-open.history.decode-target",
                         Hydration::TargetInputs => "member-open.history.target-inputs",
+                        Hydration::SeedHead => "member-open.history.seed-head",
                         Hydration::SeedApplied => "member-open.history.seed-applied",
                         Hydration::SeedRedo => "member-open.history.seed-redo",
                         Hydration::RetireHistory => "member-open.history.retire-history",

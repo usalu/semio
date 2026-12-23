@@ -28,6 +28,7 @@ pub mod editor {
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
 use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument;
+pub use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument as LowpolyComputeDocument;
 use crate::editor::lowpoly::session::LowpolyScratch;
 use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolyObject, snapshot::LowpolySelection, snapshot::LowpolySelectionTargets, snapshot::LowpolySnapshot};
 use semio_plugin::app::InteractionView;
@@ -58,21 +59,18 @@ pub fn active_object<'a>(view: LowpolyView<'a>) -> Option<&'a LowpolyObject> {
 //#endregion 🔖️ActiveObject
 
 //#region 🔖️Selection
-/// 🕸️ Takes `ctx: &LowpolyScratch` (round 2 of ticket 26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM's
-/// round-trip law fix) — the compute session's live mesh content now lives in the session-local
-/// `mesh_workspace` cache, never on `LowpolySnapshot`/`LowpolyObject`. `ctx.current_selection()` is the
-/// mesh-domain selection `LowpolyPlayApp::handle` resolved from `InteractionView` for THIS dispatch
-/// (see `🔖️MeshDomain` below) — render call sites never populate it, which is harmless: geometry/
-/// texture rendering never reads `LowpolyDocument::selection()`.
+/// 🕸️ A compute session over a copy of `snapshot` without paint pixels, its active object and selection those of `ctx`; `None` when it cannot
+/// be built ([`try_build_doc`] says why). Render call sites carry no selection, which geometry and textures never read.
 pub fn build_doc(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Option<LowpolyDocument> {
     try_build_doc(snapshot, config, ctx).ok()
 }
 
-/// 🔊️ `build_doc` with the engine's own refusal (`StaleMeshWorkspace`, an unparsable mesh) kept, for the
-/// command path that must report WHY a compute session could not be built.
+/// 🔊️ `build_doc` with the engine's own refusal (no managed mesh, a damaged mesh) kept, for the command path that must
+/// report WHY a compute session could not be built.
 pub fn try_build_doc(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Result<LowpolyDocument, String> {
     let active = ctx.selection_object_id().filter(|id| snapshot.objects.iter().any(|object| object.id == *id)).map_or_else(|| resolve_active_object_id(snapshot, config), str::to_string);
-    LowpolyDocument::with_context(snapshot.clone(), active, ctx.current_selection().clone(), ctx.mesh_workspace_map()).map_err(|error| error.to_string())
+    let objects = snapshot.objects.iter().map(|object| LowpolyObject { id: object.id.clone(), name: object.name.clone(), transform: object.transform.clone(), smooth_shading: object.smooth_shading, mesh: object.mesh.clone(), paint_layers: Vec::new(), texture_size: object.texture_size, mesh_content: String::new(), mesh_state: object.mesh_state.clone() }).collect();
+    LowpolyDocument::with_context(LowpolySnapshot { schema: snapshot.schema.clone(), objects, groups: snapshot.groups.clone() }, active, ctx.current_selection().clone()).map_err(|error| error.to_string())
 }
 
 pub fn document_target_row_id(object_id: &str, mode: &str, id: u32) -> String {
@@ -222,7 +220,7 @@ pub fn mirror_axis_from_param(params: &serde_json::Value) -> semio_framework_3d:
 }
 
 pub fn utility_param_f32(params: &serde_json::Value, key: &str, default: f32) -> f32 {
-    params.get(key).and_then(|value| value.as_f64()).map_or(default, |v| v as f32)
+    params.get(key).and_then(|value| value.as_f64()).map(|v| v as f32).filter(|v| v.is_finite()).unwrap_or(default)
 }
 
 /// 🎛️ A boolean utility param (the gumball handle-group switches live here, beside the snap grid).
@@ -258,3 +256,24 @@ pub fn utility_params_value(config: &LowpolyConfig) -> serde_json::Value {
 
 
 //#endregion 🔖️Utility
+
+//#region 🔖️ObjectFlags
+/// 🙈️ Utility-param key of the objects this user hid: local view state, persisted on this device and never shared.
+pub const HIDDEN_OBJECTS_PARAM: &str = "hiddenObjects";
+/// 🔒️ Utility-param key of the objects this user locked against own edits: local view state, never shared.
+pub const LOCKED_OBJECTS_PARAM: &str = "lockedObjects";
+
+/// 📋️ The object ids listed under a utility param.
+pub fn flagged_objects(config: &LowpolyConfig, key: &str) -> Vec<String> {
+    utility_params_value(config).get(key).and_then(serde_json::Value::as_array).map(|ids| ids.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect()).unwrap_or_default()
+}
+
+/// 👁️ The document without the hidden objects — what is drawn, picked, framed and exported.
+pub fn visible_snapshot<'a>(snapshot: &'a LowpolySnapshot, config: &LowpolyConfig) -> std::borrow::Cow<'a, LowpolySnapshot> {
+    let hidden = flagged_objects(config, HIDDEN_OBJECTS_PARAM);
+    if !snapshot.objects.iter().any(|object| hidden.contains(&object.id)) {
+        return std::borrow::Cow::Borrowed(snapshot);
+    }
+    std::borrow::Cow::Owned(LowpolySnapshot { schema: snapshot.schema.clone(), objects: snapshot.objects.iter().filter(|object| !hidden.contains(&object.id)).cloned().collect(), groups: snapshot.groups.clone() })
+}
+//#endregion 🔖️ObjectFlags

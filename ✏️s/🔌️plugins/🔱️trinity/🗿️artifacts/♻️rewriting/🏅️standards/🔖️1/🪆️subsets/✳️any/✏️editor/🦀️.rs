@@ -1,85 +1,23 @@
 //! ♻️ Trinity Rewriting editor — parametric rewriting editor bundled as a hot-swappable WASM plugin.
 //!
-//! 📌️ Pure-trait `ArtifactEditor`: `TrinityRewritingPlayApp` is a unit struct; every former
-//! `RewritingPlayRuntime` field (selection, hover/select var, camera, LOD, …) lives in
-//! concrete-window configuration; the app itself has no config record. Every rule/parameter/
-//! working-graph edit flows through the semantic `RewriteRuleMutation` vocabulary (`edit-*` body
-//! replaces, `change-*`/`remove-*` map upserts): every command builds exactly the leaves its intent means, never a diff of a
-//! scratch copy of the whole rule. The `TrinityRewritingCommand` enum stays hand-rolled (TEMPLATE §5.1 fallback, same rationale
-//! as `jack`).
+//! 📌️ Camera and level of detail live in window configuration, the running preview in the instance operation owner. Every
+//! rule edit is the semantic `RewriteRuleMutation` leaves of its gesture, never a diff of a scratch copy of the rule.
 
-use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::content::JackWorkingScene;
 use crate::editor::rewriting::window_config;
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
-use crate::standards::v1::subsets::any::schema::{self};
-use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, Rhs};
-use crate::standards::v1::subsets::any::schema::model::{LayoutPoint, REWRITE_RULE_SCHEMA, TRINITY_REWRITING_DIALECT};
+use crate::standards::v1::subsets::any::schema::model::{REWRITE_RULE_SCHEMA, TRINITY_REWRITING_DIALECT};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
-use semio_framework_graph_manifest::{PropertyBag};
-#[cfg(test)] use semio_framework_graph_manifest::{PropertyValue};
-use semio_plugin::ActionArgDef;
-use semio_plugin::ActionArgOption;
-use semio_plugin::ActionKind;
-use semio_plugin::AppActionRegistry;
-use semio_plugin::ArtifactEditor;
-use semio_plugin::ArtifactView;
-use semio_plugin::ConfigView;
-use semio_plugin::ContextMenuItemSpec;
-use semio_plugin::ContextMenuRequest;
-use {semio_framework_artifact_reference::Dialect};
-use semio_plugin::DomainTopology;
-use semio_plugin::DraftView;
-use semio_plugin::Editor;
-use semio_plugin::Emit;
-use semio_plugin::Fault;
-use semio_plugin::GranularityDefinition;
-use semio_plugin::HierarchyProvider;
-use semio_plugin::HoverSpec;
-use semio_plugin::InteractionDefinition;
-use semio_plugin::InteractionRef;
-use semio_plugin::InteractionTopology;
-use semio_ui_locale::Label;
-use semio_ui_locale::LocalizedLabel;
-use semio_plugin::Media;
-use semio_plugin::MediaClass;
-use semio_plugin::MediaError;
-use semio_plugin::MediaForm;
-use semio_plugin::MediaPayload;
-use semio_plugin::MediaType;
-use semio_plugin::MergeMode;
-use semio_plugin::NoDraft;
-use semio_plugin::NoDraftMutation;
-use semio_plugin::PanelGroup;
-use semio_plugin::SelectionMethod;
-use semio_plugin::SelectionMode;
-use semio_plugin::SelectionSpec;
-use semio_plugin::TopologyNode;
-use semio_plugin::WindowMeasure;
-use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
-use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
-use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
-use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
-use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_ID;
-use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_LABEL;
-use semio_os_kernel::Viewport2d;
+use semio_plugin::{ActionArgDef, ActionArgOption, ActionKind, AppActionRegistry, ArtifactEditor, ArtifactView, ConfigView, ContextMenuItemSpec, ContextMenuRequest, DomainTopology, DraftView, Editor, Emit, Fault, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, Media, MediaClass, MediaError, MediaForm, MediaPayload, MediaType, MergeMode, NoDraft, NoDraftMutation, PanelGroup, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, WindowMeasure};
 use semio_plugin::{EditorApp, NoConfig, NoConfigMutation};
-use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::graph::{Camera, Node};
-use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
-// 🩹️ `InteractionView` is not re-exported at `semio_plugin`'s crate root (unlike
-// `ConfigView`/`ArtifactView`/`DraftView`) — only reachable through its owning `app` submodule
-// (itself `pub mod`). Flagged as a likely framework oversight, not fixed here (framework file).
 use semio_plugin::app::InteractionView;
 use semio_plugin::plugin_app_close_prelude::SurfaceKind as SemanticSurfaceKind;
-use std::collections::{BTreeMap, HashMap};
-use semio_framework_2d_compute::EngineHandles;
-use store::{snapshot::ArtifactPack};
-#[cfg(test)] use store::{snapshot::ArtifactDsl};
+use semio_framework_artifact_reference::Dialect;
+use semio_ui_locale::{Label, Locale, LocalizedLabel};
+use semio_os_kernel::Viewport2d;
+use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
+use std::collections::HashMap;
+use store::snapshot::ArtifactPack;
 
-
-
-
-
-use crate::editor::rewriting::document::*;
 use crate::editor::rewriting::ids::*;
 use crate::editor::rewriting::ui::*;
 use semio_s_artifact_trinity_rewriting_inferences::rule_media::{REWRITE_MEDIA_SCHEMA, REWRITE_MEDIA_TYPE};
@@ -132,42 +70,117 @@ pub fn rewriting_io() -> semio_plugin::AppIo {
 
 
 //#region 🔖️TrinityRewritingCommand
-/// 🎯️ `TrinityRewritingPlayApp::Command` — the SOLE dispatch surface for rewriting's own behavior. Kept
-/// hand-rolled (see `jack::TrinityJackCommand`'s doc comment for the rationale). `NodeGraphEdit` keeps
-/// its JSON-array `operations` shape (rather than a typed sub-enum) — the same
-/// node-graph record rows (`connect`/`disconnect`/`move`/`setSlider`/`insertPort`/`delete`) `commands::node_graph_edit::node_graph_edit`
-/// already parses, carried as an opaque string field.
+/// 🎯️ The one dispatch surface of the rewriting editor. An empty `ids` means the current selection.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned)]
 pub enum TrinityRewritingCommand {
     #[dsl(key = "node-graph-edit")]
     NodeGraphEdit { surface_id: String, operations_json: String },
-    #[dsl(key = "set-lhs-json")]
-    SetLhsJson { value: String },
-    #[dsl(key = "set-rhs-json")]
-    SetRhsJson { value: String },
-    #[dsl(key = "set-parameter")]
-    SetParameter { name: String, value: String },
-    #[dsl(key = "add-rule-clause")]
-    AddRuleClause { kind: String },
-    #[dsl(key = "reset-rule")]
-    ResetRule,
-    #[dsl(key = "set-active-example")]
-    SetActiveExample { example_id: String },
-    #[dsl(key = "patch-nodes")]
-    PatchNodes { node_ids: Vec<String>, field: String, value: String },
-
     #[dsl(key = "node-graph-viewport")]
     SetViewport {
         surface_id: Option<String>,
         #[dsl(block)]
         viewport: Viewport2d,
     },
-    #[dsl(key = "reorganize")]
-    Reorganize,
     #[dsl(key = "set-lod-mode")]
     SetLodMode { value: String },
+    #[dsl(key = "reset-rule")]
+    ResetRule,
+    #[dsl(key = "set-active-example")]
+    SetActiveExample { example_id: String },
+    #[dsl(key = "reorganize")]
+    Reorganize,
+    #[dsl(key = "patch-nodes")]
+    PatchNodes { node_ids: Vec<String>, field: String, value: String },
     #[dsl(key = "add-working-node")]
     AddWorkingNode { kind: Option<String>, name: Option<String>, x: f64, y: f64 },
+    #[dsl(key = "add-rule-node")]
+    AddRuleNode { kind: String },
+    #[dsl(key = "add-connected-node")]
+    AddConnected { kind: String, ids: Vec<String> },
+    #[dsl(key = "connect-selected")]
+    ConnectSelected { ids: Vec<String> },
+    #[dsl(key = "set-role")]
+    SetRole { role: String, ids: Vec<String> },
+    #[dsl(key = "delete-rule-elements")]
+    DeleteElements { side: String, ids: Vec<String> },
+    #[dsl(key = "rename-variable")]
+    RenameVariable { var: String, name: String },
+    #[dsl(key = "change-kind")]
+    ChangeKind { kind: String, ids: Vec<String> },
+    #[dsl(key = "toggle-directed")]
+    ToggleDirected { var: String },
+    #[dsl(key = "toggle-ensure")]
+    ToggleEnsure { var: String },
+    #[dsl(key = "add-port")]
+    AddPort { var: String, name: String, direction: String },
+    #[dsl(key = "remove-port")]
+    RemovePort { var: String, port: String },
+    #[dsl(key = "set-assignment")]
+    SetAssignment { var: String, value: String },
+    #[dsl(key = "remove-assignment")]
+    RemoveAssignment { var: String, property: String },
+    #[dsl(key = "set-condition")]
+    SetCondition { value: String },
+    #[dsl(key = "set-strategy")]
+    SetStrategy { field: String, value: String },
+    #[dsl(key = "set-parameter")]
+    SetParameter { name: String, value: String, commit: bool },
+    #[dsl(key = "add-parameter")]
+    AddParameter { name: String, kind: String },
+    #[dsl(key = "remove-parameter")]
+    RemoveParameter { name: String },
+    #[dsl(key = "rule-from-selection")]
+    RuleFromSelection { ids: Vec<String> },
+    #[dsl(key = "select-match")]
+    SelectMatch { to: String },
+    #[dsl(key = "scrub-step")]
+    ScrubStep { to: String },
+    #[dsl(key = "cancel-preview")]
+    CancelPreview,
+    #[dsl(key = "restart-preview")]
+    RestartPreview,
+    #[dsl(key = "apply-rewrite")]
+    ApplyRewrite { confirmed: bool },
+}
+
+impl TrinityRewritingCommand {
+    /// 🏷️ The action id the command is declared under.
+    pub const fn action_id(&self) -> &'static str {
+        match self {
+            Self::NodeGraphEdit { .. } => "nodeGraphEdit",
+            Self::SetViewport { .. } => "nodeGraphViewport",
+            Self::SetLodMode { .. } => "setLodMode",
+            Self::ResetRule => "resetRule",
+            Self::SetActiveExample { .. } => "setActiveExample",
+            Self::Reorganize => "reorganize",
+            Self::PatchNodes { .. } => "patchNodes",
+            Self::AddWorkingNode { .. } => "addWorkingNode",
+            Self::AddRuleNode { .. } => "addRuleNode",
+            Self::AddConnected { .. } => "addConnectedNode",
+            Self::ConnectSelected { .. } => "connectSelected",
+            Self::SetRole { .. } => "setRole",
+            Self::DeleteElements { .. } => "deleteRuleElements",
+            Self::RenameVariable { .. } => "renameVariable",
+            Self::ChangeKind { .. } => "changeKind",
+            Self::ToggleDirected { .. } => "toggleDirected",
+            Self::ToggleEnsure { .. } => "toggleEnsure",
+            Self::AddPort { .. } => "addPort",
+            Self::RemovePort { .. } => "removePort",
+            Self::SetAssignment { .. } => "setAssignment",
+            Self::RemoveAssignment { .. } => "removeAssignment",
+            Self::SetCondition { .. } => "setCondition",
+            Self::SetStrategy { .. } => "setStrategy",
+            Self::SetParameter { .. } => "setParameter",
+            Self::AddParameter { .. } => "addParameter",
+            Self::RemoveParameter { .. } => "removeParameter",
+            Self::RuleFromSelection { .. } => "ruleFromSelection",
+            Self::SelectMatch { .. } => "selectMatch",
+            Self::ScrubStep { .. } => "scrubStep",
+            Self::CancelPreview => "cancelPreview",
+            Self::RestartPreview => "restartPreview",
+            Self::ApplyRewrite { .. } => "applyRewrite",
+        }
+    }
 }
 
 //#region 🔖️OpCodec
@@ -193,7 +206,7 @@ impl protocol::OpText for TrinityRewritingCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityRewritingCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphViewport", "setLodMode", "addRuleClause", "resetRule", "setActiveExample", "setParameter", "patchNodes", "nodeGraphEdit", "setLhsJson", "setRhsJson", "reorganize", "addWorkingNode"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphEdit", "nodeGraphViewport", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setAssignment", "removeAssignment", "setCondition", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;
@@ -230,29 +243,21 @@ impl protocol::OpBinary for TrinityRewritingCommand {
 //#endregion 🔖️TrinityRewritingCommand
 
 //#region 🔖️ActionBridge
-
-/// 🎯️ Folds the host's `{action, args}` vocabulary (camelCase keys, JSON floats, control `value`s, the
-/// node-graph host's `operations` array) into `TrinityRewritingCommand` — the trait default refuses every
-/// app action, which left every panel and window verb dead in the shell (ticket 26/09/17/TRINITY-PLUGIN-END-TO-END).
+/// 🎯️ Folds the host's `{action, args}` vocabulary into `TrinityRewritingCommand`.
 #[path = "🌉️args-bridge/🦀️.rs"]
 pub mod args_bridge;
-
 //#endregion 🔖️ActionBridge
 
 //#region 🧵️RetainedDocumentCommands
-
 #[path = "🧵️retained-document-commands/🦀️.rs"]
 pub mod retained_document_commands;
 use retained_document_commands::*;
-
 //#endregion 🧵️RetainedDocumentCommands
 
 //#region 🔖️TrinityRewritingPlayApp
-
 #[path = "🕹️play-app/🦀️.rs"]
 mod play_app;
 pub use play_app::*;
-
 //#endregion 🔖️TrinityRewritingPlayApp
 
 //#region 🔖️Manifest
@@ -261,13 +266,4 @@ use crate::editor::rewriting::modes::edit;
 #[path = "📋️manifest/🦀️.rs"]
 pub mod manifest;
 pub use manifest::*;
-
 //#endregion 🔖️Manifest
-
-//#region 🧪️Tests
-
-//#endregion 🧪️Tests
-
-//#region 🪢️TaxonomyMounts
-pub use semio_s_artifact_trinity_rewriting_operations::editor::rewriting::delete_rule_clause;
-//#endregion 🪢️TaxonomyMounts

@@ -72,8 +72,19 @@ message DxfVertex {
   repeated DxfGroupCode unknown_group_codes = 5;
 }
 
+message DxfLwVertex {
+  double x = 1;
+  double y = 2;
+  double bulge = 3;
+  repeated DxfGroupCode unknown_group_codes = 4;
+}
+
+message DxfFace {
+  repeated uint64 indices = 1;
+}
+
 message DxfEntity {
-  enum Kind { LINE = 0; CIRCLE = 1; ARC = 2; POLYLINE = 3; TEXT = 4; SOLID = 5; INSERT = 6; OTHER = 7; }
+  enum Kind { LINE = 0; CIRCLE = 1; ARC = 2; POLYLINE = 3; TEXT = 4; SOLID = 5; INSERT = 6; OTHER = 7; LWPOLYLINE = 8; ELLIPSE = 9; SPLINE = 10; MTEXT = 11; FACE3D = 12; POINT = 13; MESH = 14; POLYFACE_MESH = 15; }
   Kind kind = 1;
   repeated double start = 2;
   repeated double end = 3;
@@ -94,6 +105,27 @@ message DxfEntity {
   string other_kind = 18;
   repeated DxfGroupCode group_codes = 19;
   repeated DxfGroupCode unknown_group_codes = 20;
+  repeated DxfLwVertex lw_vertices = 21;
+  double elevation = 22;
+  repeated double major_axis = 23;
+  double ratio = 24;
+  double start_param = 25;
+  double end_param = 26;
+  repeated double normal = 27;
+  int64 degree = 28;
+  int64 flags = 29;
+  repeated double knots = 30;
+  repeated double control_points = 31; // 3 per point
+  repeated double weights = 32;
+  repeated double fit_points = 33; // 3 per point
+  double width = 34;
+  int64 invisible_edges = 35;
+  repeated double mesh_vertices = 36; // 3 per vertex
+  repeated DxfFace faces = 37;
+  repeated uint64 edges = 38; // 2 per edge
+  repeated double creases = 39;
+  int64 subdivision_level = 40;
+  repeated uint32 hidden_edges = 41;
 }
 
 message DxfBlock {

@@ -1,0 +1,11 @@
+{
+  "checkpointed": 1,
+  "replaced": 2,
+  "loaded": 9,
+  "steps": [
+    { "verb": "load", "n": 9, "checkpoints": 0 },
+    { "verb": "undo", "n": 2, "checkpoints": 1 },
+    { "verb": "redo", "n": 9, "checkpoints": 0 },
+    { "verb": "undo", "n": 2, "checkpoints": 1 }
+  ]
+}

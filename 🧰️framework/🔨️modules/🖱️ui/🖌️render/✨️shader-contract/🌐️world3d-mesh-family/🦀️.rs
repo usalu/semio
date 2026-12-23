@@ -313,6 +313,10 @@ let face_dy = dpdy(in.world_position);
 if (globals.shadow.y > 0.5 && !front_facing) {
     discard;
 }
+if ((u32(in.flags.x) & 64u) != 0u) {
+    let side = select(vec3<f32>(0.6376, 0.0497, 0.0497), vec3<f32>(0.0497, 0.1589, 0.6376), front_facing);
+    return vec4<f32>(world3d_svg_attachment_output(side), in.color.a);
+}
 let metalness = clamp(in.flags.z, 0.0, 1.0);
 let normal_derivative = max(abs(dpdx(in.normal)), abs(dpdy(in.normal)));
 let geometry_roughness = max(max(normal_derivative.x, normal_derivative.y), normal_derivative.z);

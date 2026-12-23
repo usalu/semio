@@ -46,50 +46,28 @@ pub fn write_step(body: &Body, solids: &[SolidId]) -> Result<String, StepError> 
     write_step_with_length_prefix(body, solids, &[], ".MILLI.")
 }
 
-/// 🕸️ Solids are written as advanced B-rep, wires beside them as an edge-based wireframe.
-fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], wires: &[Vec<EdgeId>], length_prefix: &str) -> Result<String, StepError> {
-    if solids.is_empty() && wires.is_empty() {
-        return Err(StepError::Syntax("no shapes to export".to_string()));
+fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], wires: &[Vec<EdgeId>], length_prefix: &'static str) -> Result<String, StepError> {
+    let mut write = StepTextWrite::new(solids.to_vec(), wires.to_vec(), length_prefix);
+    loop {
+        if let Some(text) = write.step(body)? {
+            return Ok(text);
+        }
     }
-    let mut ctx = StepWriteContext::new();
-    let repr_context_id = ctx.write_geometric_context(length_prefix);
-    let product_ids = ctx.write_product_structure();
-    let mut brep_ids = Vec::new();
-    for &solid_id in solids {
-        brep_ids.push(ctx.write_solid(body, solid_id)?);
-    }
-    let mut representations = Vec::new();
-    if !brep_ids.is_empty() {
-        representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", brep_ids));
-    }
-    if !wires.is_empty() {
-        let wireframe = ctx.write_wireframe(body, wires)?;
-        representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", vec![wireframe]));
-    }
-    let prod_def_shape_id = ctx.next_id();
-    ctx.write_entity(prod_def_shape_id, "PRODUCT_DEFINITION_SHAPE", &format!("'','',#{})", product_ids.definition));
-    for (entity, ids) in representations {
-        let items: Vec<String> = ids.iter().map(|id| format!("#{id}")).collect();
-        let shape_repr_id = ctx.next_id();
-        ctx.write_entity(shape_repr_id, entity, &format!("'semio export', ({}), #{repr_context_id})", items.join(", ")));
-        let shape_def_repr_id = ctx.next_id();
-        ctx.write_entity(shape_def_repr_id, "SHAPE_DEFINITION_REPRESENTATION", &format!("#{prod_def_shape_id}, #{shape_repr_id})"));
-    }
-    Ok(ctx.finish())
 }
 
 /// 📄 Parses STEP Part 21 text into a fresh [`Body`] containing every `MANIFOLD_SOLID_BREP` found.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn read_step(text: &str) -> Result<Body, StepError> {
-    let entities = parse_step_entities(text)?;
-    let mut body = Body::new();
-    let mut rec = OpRecorder::new();
-    let mut builder = StepBuilder::new(&mut body, &entities, &mut rec);
-    builder.build_all_solids()?;
-    Ok(body)
+    let mut build = StepBuild::new(parse_step_entities(text)?);
+    while !build.step()? {}
+    Ok(build.body)
 }
 
 // #endregion 🔖️Api
+
+#[path = "📏️import-contract/🦀️.rs"]
+mod import_contract;
+pub use import_contract::{StepAdjustment, MIXED_LENGTH_UNITS, TOO_MANY_SOLIDS, UNSUPPORTED_LENGTH_UNIT};
 
 #[path = "✍️writer/🦀️.rs"]
 mod writer;
@@ -128,26 +106,201 @@ pub fn export_step(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semi
     export_step_with_length_prefix(kernel, shapes, ".MILLI.")
 }
 
-fn export_step_with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &str) -> Result<String,semio_framework_3d_brep_engine::BrepError> {
-    let (mut solids, mut wires) = (Vec::new(), Vec::new());
-    for shape in shapes {
-        match kernel.geometry_solid(shape) {
-            Ok(solid) => solids.push(solid),
-            Err(refused) => wires.push(kernel.wire_edge_ids(shape).map_err(|_| refused)?),
+/// 🪜️ [`export_step`] one face or wire per turn; the whole export is its drain.
+pub struct StepExport {
+    write: StepTextWrite,
+}
+
+impl StepExport {
+    /// 🌱️ Resolves the solids and wires behind `shapes` of a millimetre model.
+    pub fn new(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle]) -> Result<Self,semio_framework_3d_brep_engine::BrepError> {
+        Self::with_length_prefix(kernel, shapes, ".MILLI.")
+    }
+
+    fn with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &'static str) -> Result<Self,semio_framework_3d_brep_engine::BrepError> {
+        let (mut solids, mut wires) = (Vec::new(), Vec::new());
+        for shape in shapes {
+            match kernel.geometry_solids(shape) {
+                Ok(members) => for solid in members {
+                    if !solids.contains(&solid) { solids.push(solid); }
+                },
+                Err(refused) => wires.push(kernel.wire_edge_ids(shape).map_err(|_| refused)?),
+            }
+        }
+        Ok(Self { write: StepTextWrite::new(solids, wires, length_prefix) })
+    }
+
+    /// 📈️ Turns still known to be ahead.
+    pub fn remaining(&self) -> usize {
+        self.write.remaining()
+    }
+
+    /// 👣️ Writes the next face or wire; answers the document once.
+    pub fn step(&mut self, kernel: &semio_framework_3d_brep_engine::Brep) -> Result<Option<String>,semio_framework_3d_brep_engine::BrepError> {
+        self.write.step(kernel.representation()).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))
+    }
+}
+
+fn export_step_with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &'static str) -> Result<String,semio_framework_3d_brep_engine::BrepError> {
+    let mut export = StepExport::with_length_prefix(kernel, shapes, length_prefix)?;
+    loop {
+        if let Some(text) = export.step(kernel)? {
+            return Ok(text);
         }
     }
-    write_step_with_length_prefix(kernel.representation(),&solids,&wires,length_prefix).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))
 }
-/// 📥️ STEP format-owned reader preserves previously issued geometry handles.
+/// 📥️ STEP format-owned reader into a millimetre model; previously issued geometry handles stay valid.
 pub fn import_step(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+    import_step_in(kernel, text, StepLengthUnit::Millimetres)
+}
+
+/// 📥️ The registered shapes of a STEP document and what was adjusted to read them.
+#[derive(Debug)]
+pub struct StepImport {
+    pub shapes: Vec<semio_framework_3d_brep_engine::GeometryHandle>,
+    pub adjustments: Vec<StepAdjustment>,
+}
+
+/// 📏️ [`import_step`] into a model in `unit`: coordinates follow the length unit each solid's representation context declares, or are kept when the document declares none. A unit without a readable factor is refused here, because nothing can be reported; see [`import_step_reported`].
+pub fn import_step_in(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str, unit: StepLengthUnit) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+    let document = read_document(text)?;
+    if document.units.iter().any(|declared| matches!(declared, Some(None))) {
+        return Err(semio_framework_3d_brep_engine::BrepError::InvalidInput(UNSUPPORTED_LENGTH_UNIT.to_string()));
+    }
+    merge_document(kernel, document, unit).map(|imported| imported.shapes)
+}
+
+/// 🧾️ [`import_step_in`] together with what was adjusted; a unit without a readable factor is read as millimetres.
+pub fn import_step_reported(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str, unit: StepLengthUnit) -> Result<StepImport,semio_framework_3d_brep_engine::BrepError> {
+    let document = read_document(text)?;
+    merge_document(kernel, document, unit)
+}
+
+/// 🧊️ The one shape of a document in a millimetre model: its solid, or the compound of all its solids, which is reported.
+pub fn import_step_solid(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>),semio_framework_3d_brep_engine::BrepError> {
+    let mut import = StepSolidImport::default();
+    loop {
+        if let Some(imported) = import.step(kernel, text)? {
+            return Ok(imported);
+        }
+    }
+}
+
+/// 🪜️ [`import_step_solid`] one face per turn; the live model changes only in the last turn.
+#[derive(Default)]
+pub struct StepSolidImport {
+    build: Option<StepBuild>,
+}
+
+impl StepSolidImport {
+    /// 📈️ Turns still known to be ahead.
+    pub fn remaining(&self) -> usize {
+        self.build.as_ref().map_or(2, |build| build.remaining() + 1)
+    }
+
+    /// 👣️ Parses the entities of the same `text`, then builds one face, then publishes; answers the shape once.
+    pub fn step(&mut self, kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Option<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>)>,semio_framework_3d_brep_engine::BrepError> {
+        let operation = |error: StepError| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string());
+        let Some(build) = self.build.as_mut() else {
+            self.build = Some(StepBuild::new(parse_step_entities(text).map_err(operation)?));
+            return Ok(None);
+        };
+        if !build.step().map_err(operation)? {
+            return Ok(None);
+        }
+        let document = built_document(self.build.take().expect("built above"));
+        let StepImport { mut shapes, mut adjustments } = merge_document(kernel, document, StepLengthUnit::Millimetres)?;
+        if shapes.len() > 1 {
+            adjustments.push(StepAdjustment::SolidsCombined { count: shapes.len() });
+            return Ok(Some((kernel.compound_sync(&shapes)?, adjustments)));
+        }
+        let solid = shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
+        Ok(Some((solid, adjustments)))
+    }
+}
+
+fn built_document(build: StepBuild) -> StepDocument {
+    let placements = build.entities.values().filter(|entity| entity.entity_type == "MAPPED_ITEM").count();
+    let units = solid_units(&build.entities);
+    StepDocument { body: build.body, units, placements }
+}
+
+fn import_step_document(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
     let body = read_step(text).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))?;
     Ok(kernel.merge_representation(body))
+}
+
+/// 📐️ What the length unit of one solid says: nothing, an unreadable unit, or its name and millimetres.
+type DeclaredUnit = Option<Option<(String, f64)>>;
+
+struct StepDocument {
+    body: Body,
+    units: Vec<DeclaredUnit>,
+    placements: usize,
+}
+
+fn read_document(text: &str) -> Result<StepDocument, semio_framework_3d_brep_engine::BrepError> {
+    let operation = |error: StepError| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string());
+    let mut build = StepBuild::new(parse_step_entities(text).map_err(operation)?);
+    while !build.step().map_err(operation)? {}
+    Ok(built_document(build))
+}
+
+/// 📏️ The length unit of every solid in build order: the one its representation context assigns, else the first unit the document declares for itself.
+fn solid_units(entities: &HashMap<u64, StepEntity>) -> Vec<DeclaredUnit> {
+    let lookup = |id: u64| entities.get(&id).map(|entity| entity.attrs.as_str());
+    let declarations: Vec<(u64, &str)> = entities.iter().filter(|(_, entity)| entity.entity_type.is_empty() && import_contract::is_length_unit(&entity.attrs)).map(|(&id, entity)| (id, entity.attrs.as_str())).collect();
+    let bases: std::collections::HashSet<u64> = declarations.iter().filter_map(|(_, instance)| import_contract::conversion_base(instance, &lookup)).collect();
+    let fallback = declarations.iter().filter(|(id, _)| !bases.contains(id)).min_by_key(|(id, _)| *id).map(|(_, instance)| *instance);
+    let mut assigned: HashMap<u64, &str> = HashMap::new();
+    let mut representations: Vec<(u64, &StepEntity)> = entities.iter().filter(|(_, entity)| entity.entity_type.ends_with("SHAPE_REPRESENTATION")).map(|(&id, entity)| (id, entity)).collect();
+    representations.sort_unstable_by_key(|(id, _)| *id);
+    for (_, representation) in representations {
+        let mut items = parse_refs(&representation.attrs);
+        let Some(context) = items.pop().and_then(lookup) else { continue };
+        let Some((_, units)) = context.split_once("GLOBAL_UNIT_ASSIGNED_CONTEXT") else { continue };
+        let units = units.split_once(')').map_or(units, |(units, _)| units);
+        let Some(instance) = parse_refs(units).into_iter().filter_map(lookup).find(|instance| import_contract::is_length_unit(instance)) else { continue };
+        for item in items {
+            assigned.entry(item).or_insert(instance);
+        }
+    }
+    solid_ids(entities).iter().map(|id| assigned.get(id).copied().or(fallback).map(|instance| import_contract::length_unit(instance, &lookup, 8))).collect()
+}
+
+fn merge_document(kernel: &mut semio_framework_3d_brep_engine::Brep, document: StepDocument, unit: StepLengthUnit) -> Result<StepImport, semio_framework_3d_brep_engine::BrepError> {
+    let mut adjustments = Vec::new();
+    if document.placements > 0 {
+        adjustments.push(StepAdjustment::PlacementsNotApplied { count: document.placements });
+    }
+    let factors: Vec<f64> = document.units.iter().map(|declared| {
+        let Some(declared) = declared else { return 1.0 };
+        let millimetres = declared.as_ref().map_or(1.0, |(_, millimetres)| *millimetres);
+        let factor = millimetres / unit.millimetres();
+        let adjustment = match declared {
+            None => Some(StepAdjustment::LengthUnitAssumed),
+            Some((name, _)) => (factor != 1.0).then(|| StepAdjustment::LengthUnitConverted { unit: name.clone(), millimetres }),
+        };
+        if let Some(adjustment) = adjustment.filter(|adjustment| !adjustments.contains(adjustment)) {
+            adjustments.push(adjustment);
+        }
+        factor
+    }).collect();
+    if factors.iter().all(|factor| *factor == 1.0) {
+        return Ok(StepImport { shapes: kernel.merge_representation(document.body), adjustments });
+    }
+    let mut staging = semio_framework_3d_brep_engine::Brep::new();
+    let shapes = staging.merge_representation(document.body).iter().zip(factors).map(|(handle, factor)| {
+        let scaled = if factor == 1.0 { handle.clone() } else { staging.scale_sync(handle, factor, [0.0; 3])? };
+        kernel.import_shape(&staging.export_shape(&scaled)?)
+    }).collect::<Result<_, _>>()?;
+    Ok(StepImport { shapes, adjustments })
 }
 /// 📤️ Owner-supplied STEP solid export codec.
 pub struct StepSolidExporter;
 /// 🌐️ Writes solids whose model coordinates are expressed in metres.
 pub struct StepMetresSolidExporter;
-/// 📥️ Owner-supplied STEP solid import codec.
+/// 📥️ Owner-supplied STEP solid import codec; coordinates stay in the unit of the document and the caller applies it.
 pub struct StepSolidImporter;
 impl semio_framework_3d_brep_engine_solid_exchange::SolidExporter for StepSolidExporter {
     async fn format_kind(&self) -> &'static str { "step" }
@@ -163,7 +316,7 @@ impl semio_framework_3d_brep_engine_solid_exchange::SolidImporter for StepSolidI
     async fn format_kind(&self) -> &'static str { "step" }
     async fn import(&self,kernel:&mut semio_framework_3d_brep_engine::Brep,bytes:&[u8],_:f64) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
         let text=std::str::from_utf8(bytes).map_err(|error|semio_framework_3d_brep_engine::BrepError::InvalidInput(error.to_string()))?;
-        import_step(kernel,text)
+        import_step_document(kernel,text)
     }
 }
 

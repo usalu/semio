@@ -60,6 +60,17 @@
         "layerId": "roads",
         "value": null
       }
+    },
+    {
+      "name": "layer order",
+      "payload": {
+        "operation": "setLayerOrder",
+        "order": [
+          "routes",
+          "regions",
+          "positions"
+        ]
+      }
     }
   ],
   "invalid": [
@@ -113,6 +124,12 @@
         "operation": "camera",
         "cameraJson": "{}"
       }
+    },
+    {
+      "name": "layer order requires its list",
+      "payload": {
+        "operation": "setLayerOrder"
+      }
     }
   ],
   "stateCases": [
@@ -128,7 +145,8 @@
         "cameraJson": "{\"x\":4,\"y\":5,\"zoom\":2}",
         "renderMode": "combined",
         "vectorStyle": "colored",
-        "lodMode": "automatic"
+        "lodMode": "automatic",
+        "layerOrder": []
       },
       "operation": {
         "operation": "setLayerVisibility",

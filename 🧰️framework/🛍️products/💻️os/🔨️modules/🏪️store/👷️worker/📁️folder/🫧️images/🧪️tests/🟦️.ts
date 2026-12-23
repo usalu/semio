@@ -5,7 +5,8 @@ import { expect, test } from "bun:test";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { IndexedDbDouble } from "../../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import { EncodeJob } from "../../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
-import { imageReferenceLines, parseImageReferenceLines, type ImageReference } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🖼️image-reference/🟦️.ts";
+import { referenceLineRoots } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🔗️stored-link/🟦️.ts";
+import { imageReferenceLines, type ImageReference } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🖼️image-reference/🟦️.ts";
 import fixture from "../../../../🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures/🖼️references/🔣️.json";
 import { noteArchiveImages, writeFolderImages, type FolderImagePorts } from "../🟦️.ts";
 
@@ -37,7 +38,14 @@ function ports(): FolderImagePorts & { readonly written: string[] } {
 test("thousands of images are named by several canonical lines and read back whole", () => {
   expect([blobs.size, lines.length]).toEqual([fixture.images, fixture.lines]);
   expect(hex(blake3(new TextEncoder().encode(lines.join("\n"))))).toBe(fixture.digest);
-  expect(parseImageReferenceLines(lines)!.map((reference) => reference.root)).toEqual(references.map((reference) => reference.root).sort());
+  expect(referenceLineRoots(lines)!.map((link) => link.hash)).toEqual(references.map((reference) => reference.root).sort());
+});
+
+test("a line naming a byte file walks its tree beside the images", () => {
+  const named = referenceLineRoots([fixture.mixed.line])!;
+  expect(named.length).toBe(fixture.mixed.line.split(",").length);
+  expect(named.filter((link) => "holds" in link).map((link) => link.hash)).toEqual(fixture.mixed.images.map((image) => image.root));
+  expect(named.length).toBeGreaterThan(fixture.mixed.images.length);
 });
 
 test("every image the lines name reaches the route before the archive", async () => {
@@ -50,7 +58,7 @@ test("every image the lines name reaches the route before the archive", async ()
 test("a line that cannot be read stops the write and is never read as no images", async () => {
   for (const row of fixture.broken) {
     const broken = "joined" in row ? [lines.join(",")] : row.lines!;
-    expect([row.name, parseImageReferenceLines(broken)]).toEqual([row.name, null]);
+    expect([row.name, referenceLineRoots(broken)]).toEqual([row.name, null]);
     const route = ports(), document = {};
     noteArchiveImages(document, [...lines.slice(0, 1), ...broken]);
     await expect(writeFolderImages(document, new AbortController().signal, route)).rejects.toThrow("blob.references-unreadable");

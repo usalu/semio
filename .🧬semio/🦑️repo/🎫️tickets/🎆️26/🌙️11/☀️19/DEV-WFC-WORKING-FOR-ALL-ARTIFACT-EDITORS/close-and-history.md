@@ -254,3 +254,252 @@ Fix: `receiving-text-runs.patch` (apply after `receiving-fuel.patch`; dry run on
 - laws: `original_receiving_runs_match_single_byte_actions` (same value, canonical bytes and refusal for windows 2/3/7/64/4096, valid, invalid-byte and truncated wire; fewer steps, never more work), fixture `🧫️fixtures/🚄️runs`, TypeScript twin `🟦️runs.ts` (15 pass under node). In the private copy the new law, the long-text law and the probe pass.
 
 Not covered: interned (symbol) strings and byte strings still cost one action per byte; `receive_to_completion` callers only batch when they fund the run.
+
+## Undo, redo and replay: what an editor operation must do (by reading only)
+
+Paths are under `🧰️framework/🛍️products/💻️os/🔨️modules/`. S = `🏪️store`. E = `🏪️store/⚙️engine`.
+
+### 1. Undo is Revert/Reinstate plus replay
+- Mod+Z is `ArtifactCommand::Undo` -> `TransformAgainstConcurrent`: the last applied document edit **of this actor** (`E/📥️lifted/🏪️store/🚦️cursor-admission-dispatch-and-apply-batch/🦀️.rs:290`, `…/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs:188-219`). Redo commits `Reinstate` (same file, 220-240).
+- A grouped or packed step is one edit; all its mutation ids are reverted together (211-218). A group over several documents reports members it skipped (`S/🧩️composition/🦀️.rs:853`).
+- After reload and after offline merge the transitions are part of the log and are folded again (`E/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs:51-75, 129-135`).
+- An older step below another user's edits: Mod+Z skips foreign edits. An older own step is reached only through the history panel, which authors a `Supersede` (withdraw or replace), also replayed.
+- The tail shortcut (`adopt_tail_step`, cursor-admission file) folds forwards from a prefix snapshot; it applies no inverses either.
+This is consistent on every path read.
+
+### 2. A later operation that no longer applies
+- Local replay of a transition runs in `ReplayMode::Report` (`S/🔁️replay/🔢️prefix-digests-replay-progress-and-edit-replay/🦀️.rs:112-120`). The edit is kept. The failing **operation** folds as a no-op with a `Fatal` message at its target; other operations of that edit still apply (`S/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs:697-705`, also `S/🔁️replay/🧮️effective-operations-and-folds/🦀️.rs:201-216`). Granularity is per operation, never per target, unless the mutation does it itself.
+- Shown in the edit's durable outcomes, read by the history rows (`🔌️plugin/🎮️command/🛬️lifted/⏪️time-travel/🦀️.rs:426, 490`). `install_transitions` drops the returned messages (cursor-admission file ~175-190), so I saw no notice at the moment of undo (not traced into the shell).
+- Redo brings it back: nothing in the log is rewritten, so the replay applies B again.
+- Replicas with the same log agree in Report mode. **Risk (not proven by a run):** a forward edit that arrives *after* the revert goes through `Merge(policy)` (`E/🧳️bundle/🦀️.rs:805`), where an apply refusal aborts the whole ingest and an unacceptable message quarantines the edit (`…/replay-owned-state-operations/🦀️.rs:698-702, 175-196`). So B's edit can be refused on a replica that reverted first and kept with a message on one that received it first.
+
+### 3. Where `inverse` is used
+Not for undo, redo or supersede. It is recomputed on every replayed state and stored on the edit (`take_report_replay`, `E/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs:579-590`), appended by transactions (`…/📣️replay-invalidation-announcements-and-transactions/🦀️.rs:320`), persisted and exported with the edit, counted by the 16 MiB limit (with `batch-inverse-limit.patch`), and sent in kernel mutation receipts (`🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs:585`). `AbortTransaction` removes the edit and refolds (same transactions file, 406-425), without inverses. A failing inverse during replay only records `mutation.inverse-refused`.
+
+### 4. Consequence for editors
+- A mutation gets only the state (`diff(snapshot)`); it cannot tell a replay from a new edit. Strictness for new edits therefore belongs in the command.
+- Naming only the own targets in the forward operation is necessary but not enough.
+- Recommendation: `diff` is tolerant per target (skip what cannot apply, apply the rest, one `Warning` naming the skipped targets and their count; never a refusal or `Fatal` for a stale target). Refuse the whole operation only for an indivisible invariant or when the payload itself is invalid. The command checks the current document and refuses before authoring. The inverse covers only what `diff` changed.
+
+### 5. Tests
+- Existing: `a_later_edit_that_cannot_apply_is_kept_and_reported` (`S/🧪️tests/🧪️supersede-replay/🔙️refused-withdrawal-laws/🦀️.rs:60`, supersede withdrawal, one author and a hub), `a_refused_operation_withdraws_its_whole_edit` (`…/🧺️whole-edit-laws/🦀️.rs:7`). I found no test for A's `Revert` under a second actor's later operation.
+- Shared law: `🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/👯️paired-apps-history-and-convergence-laws/🦀️.rs`, next to `assert_undo_redo_round_trip` (121) and `assert_two_instances_converge` (227): A edits, B edits on top, A undoes, redoes; run with B delivered before and after the undo; assert equal content, B's edit kept, one warning.
+
+
+## Shared undo/merge law, and whether arrival order changes the document (by reading, 2026-12-23)
+
+### Patches and the order to apply them
+
+1. `undo-merge-law.patch`: **applied** 23 December, about 20:12, to the live tree and the frozen copy. Do not apply again. It adds
+   only; the law also refuses any `Error` or `Fatal` outcome of an editor's pair.
+2. `merge-order-store-law.patch`: not applied. The failing store test.
+3. `merge-order-store-fix.patch`: not applied, after 2. For the store's owners to decide.
+
+### Verdict: yes, replicas can diverge. It is a fault in the store.
+
+Smallest sequence, two replicas, one edit each, default policy `Normal`:
+
+1. A sets a value (`a`). B receives `a`. B adds 1 to it (`b`).
+2. A undoes `a`.
+3. A receives `b`. B receives the undo.
+
+B holds `b` applied, with an `Error` outcome, folding as a no-op. A has no `b` at all, only a local quarantine conflict.
+After A redoes: A shows 5, B shows 6.
+
+Cause, in order:
+
+- `commit_ready_remote_batch` (`🏪️store/⚙️engine/🧳️bundle/🦀️.rs:805`) judges an arriving edit with `ReplayMode::Merge(policy)` against whatever is applied at that moment.
+- A rejected edit is retired: not inserted into `vcs.edits` (the `for edit in batch` loop), and the causal graph is not advanced.
+- The transition replay at the end of the path (`admit_remote_transitions`) folds only edits in the ledger, so it cannot bring `b` back.
+- Undo, redo and supersede replay in `ReplayMode::Report`, which keeps every edit. So the same edit gets two different verdicts depending on which arrives first.
+- Open quarantine conflicts are excluded from the fold (`📒️ledger/🦀️.rs` `fold_event_log`) and are local to a replica.
+
+Second direction, same root: `a` deletes, `b` adds concurrently, A undoes. The replica that saw `b` beside the delete keeps it quarantined; the one that saw it after the undo applies it.
+
+Also from the same code: merge policy is a per-replica setting, so two replicas with different policies can diverge with no undo at all. Under `Vigilant` even a `Warning` quarantines, so the editor rule "warn, never error" is safe only under `Normal` and `LaissezFaire`.
+
+By reading only, not in any test: when an edit in a batch is quarantined the whole candidate causal graph is dropped, so an innocent edit committed by the same batch is not marked there, and events that depend on it wait.
+
+With today's store an editor whose second edit only warns converges under `Normal`; one that reports `Error` on a stale target does not.
+
+### Fix (patch, not applied)
+
+`merge-order-store-fix.patch` (4 files): the merge replay is a Report replay, so admission depends on the event alone and the document is a function of the log. An edit that no longer applies stays in history with its outcome and raises the existing `Degraded` conflict, so nothing is lost silently.
+
+It changes behaviour on purpose and needs a decision before it lands:
+
+- Nothing is quarantined automatically any more; the merge policy no longer decides admission.
+- Laws that expect quarantine will fail: `🌈️bin-03` (`⚔️modify-vs-delete-quarantine-and-testkit-wiring-laws`, `🛡️conflict-robustness-and-composition-pin-laws`), and I expect some in `🌌️bin-04` (`🧾️document-text-metadata-conflict-and-preview-wire-laws`) and in the plugin tests that read `accepted` or `Quarantined`. Also `ingest_verified_atomic_edit` can no longer refuse an edit for its outcome.
+- The quarantine branch, `ConflictKind::Quarantined`, its accept/discard commands and UI, `ReplayMode::Merge` and the policy setting become dead code. Removing them is a second, much larger step that I did not prepare.
+
+The alternative that keeps quarantine is to make the verdict a replicated event authored by one participant. That is a design change, not a patch.
+
+### Failing store test (patch, not applied)
+
+`merge-order-store-law.patch`: `an_edit_delivered_after_an_undo_is_judged_like_one_delivered_before_it`, fixture `🏪️store/🧪️tests/🧫️fixtures/🔀️merge-order`, TypeScript oracle beside it. It runs in `semio-os-store-sync-tests-2`, which is not in the list of store crates queued earlier. Expected to fail today in both cases and to pass with the fix. It was not compiled or run. It sleeps 2 ms so that the second edit's clock is later than the first's.
+
+### Shared law for the editors (applied, see above)
+
+`undo-merge-law.patch`, in the plugin testing instance laws:
+
+- `UndoMergePair { setup, first, second }` and `assert_undo_keeps_replicas_converged(channel, manifest, &pair, probe, mounted_policy, identity)` (`_with_members` for composing apps).
+- Fixture `🧫️fixtures/👯️undo-merge` holds the order of events: B's edit reaches A before the undo, or after it; then redo.
+- At each comparison both replicas must show the same document, edit count and history rows (author, applied, outcomes per operation); both orders must agree; neither person's edit may be missing.
+- TypeScript oracle beside the law.
+
+An editor call:
+
+```rust
+semio_plugin::artifact_app_laws::assert_undo_keeps_replicas_converged::<semio_plugin::EditorApp<Wfc3dEditor>, _, _, _>(
+    "mem://wfc3d-undo-merge",
+    create_wfc3d_editor,
+    &semio_plugin::artifact_app_laws::UndoMergePair { setup: vec![..], first: .., second: .. },
+    |app| app.snapshot().expect("snapshot"),
+    semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+    &mut semio_plugin::artifact_app_laws::fixture_identity(),
+)
+.await;
+```
+
+Each editor should pass two pairs: a `second` that depends on `first`, and one that lies elsewhere. A dependent pair fails until the fix is in, if the second operation reports `Error` on the stale target.
+
+Proven: all three patches apply in the live tree and in the frozen copy (dry run), and the two TypeScript oracles pass (4/4). Not proven: no Rust compiled.
+
+
+## Which operations of the five editors still end in `Error` or `Fatal` on merging (by reading, 23 December, 20:14)
+
+`E` = `Error`, `F` = `Fatal`. Under `Normal` both quarantine. Levels are fixed by the code
+(`📡️replication/🎮️mutation/🚦️outcome-and-message/🦀️.rs:46`). Paths are under
+`✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/<editor>/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/`.
+The editor sessions are editing these files; every line below held an emission at 20:14.
+
+**wfc2d** (`◻️2d`), 19 kinds
+
+| Kind (`…/🧬️mutations/<kind>/🔺️diff/🦀️.rs`) | Line and level | When |
+|---|---|---|
+| `⚖️change-tile-weight` | 8 E | target gone |
+| `📛️change-tile-label` | 8 E | target gone |
+| `🎨️change-tile-media` | 8 E | target gone |
+| `🔀️change-rule` | 8 E; 12 F | target gone; tile named by the rule is gone |
+| `❌delete-rule` | 8 E | target gone |
+| `🗑️delete-tile` | 8 E | target gone |
+| `🕳️delete-slot` | 8 E | target gone |
+| `↔️move-slot` | 8 E | target gone |
+| `📐️resize-slot` | 8 E | target gone |
+| `✂️disconnect-slots` | 8 E | target gone |
+| `🧷️change-edge-relation` | 8 E; 15 F | target gone; relation is no longer declared (its last rule or edge is gone) |
+| `✋️drag-slots` | 14 E | target gone |
+| `🎯️set-slot-positions` | 13 E | target gone |
+| `🔗️connect-slots` | 8 F; 12 F | id exists already; an end slot is gone |
+| `🧩️create-slot` | 9 F; 16 F, 20 F | id exists already; pinned or allowed tile is gone |
+| `🀄️create-tile` | 8 F | id exists already |
+| `🚦️create-rule` | 8 F; 12 F | id exists already; a named tile is gone |
+| `🧲️set-slot-pins` | 11 E | by position only: the slot list changed |
+| `🧱️set-slot-restrictions` | 13 E | by position only: the slot list changed |
+
+**grid2d** (`🔲️grid2d`), 14 kinds
+
+| Kind (`…/🧬️mutations/<kind>/🔺️diff/🦀️.rs`) | Line and level | When |
+|---|---|---|
+| `⚖️change-tile-weight` | 9 E | target gone |
+| `📛️change-tile-label` | 8 E | target gone |
+| `🎨️change-tile-media` | 9 E | target gone |
+| `🪞️change-tile-symmetry` | 8 E | target gone |
+| `🔀️change-rule` | 8 E; 14 F | target gone; another rule already constrains the pair |
+| `❌delete-rule` | 9 E | target gone |
+| `🗑️delete-tile` | 9 E | target gone |
+| `📍️unpin-cell` | 8 E | the pin is already gone |
+| `🔳️unmask-cell` | 8 E | the cell is already unmasked |
+| `📌️pin-cell` | 10 F, 13 F, 16 F, 19 F | cell cut off, tile gone, cell masked, tile excluded by a restriction |
+| `🕳️mask-cell` | 10 F | cell cut off by a resize |
+| `🖐️assign-cells` | 99 F | every named cell became impossible |
+| `🌱️create-tile` | 12 F | id exists already |
+| `🚦️create-rule` | 13 F; 17 F; 21 F | id exists already; a named tile is gone; another rule already constrains the pair |
+
+**bitmap** (`🖼️bitmap`), 11 kinds
+
+| Kind (`…/🧬️mutations/<kind>/🔺️diff/🦀️.rs`) | Line and level | When |
+|---|---|---|
+| `📌️pin-pixel` | 10 F; 13 E | pixel cut off by a smaller output; palette colour is gone |
+| `📍️unpin-pixel` | 9 E | the pin is already gone |
+| `↩️restore-pins` | 8 F; 21 F | rectangle cut off; palette colour is gone |
+| `🚧️restrict-pixels` | 8 F; 12 F | rectangle cut off; palette colour is gone |
+| `📌️pin-solution` | 8 F; 13 F; 16 F | output size changed; output size or palette changed; output width changed with the same cell count |
+| `🖌️set-input-pixels` | 13 F; 16 E | region cut off by a smaller input; palette colour is gone |
+| `✍️paint-input-stroke` | 14 E; 20 E | palette colour is gone; the whole stroke lies outside a smaller input |
+| `🎨️add-palette-color` | 12 F; 15 F | a colour was removed, the index is past the end; palette became full |
+| `🖍️change-palette-color` | 11 E | target gone |
+| `🧽️remove-palette-color` | 9 E; 12 F; 15 E | target gone; it became the last colour; someone painted with it |
+| `⚙️change-model` | 16 E | ground colour is gone |
+
+**wfc3d** (`🧊️3d`), 19 kinds
+
+| Kind (`…/🧬️mutations/<kind>/🔺️diff/🦀️.rs`) | Line and level | When |
+|---|---|---|
+| `⚖️change-tile-weight` | 8 E | target gone |
+| `🏷️change-tile-label` | 8 E | target gone |
+| `🖼️change-tile-media` | 8 E | target gone |
+| `⛓️change-rule` | 8 E | target gone |
+| `🚫️delete-rule` | 8 E | target gone |
+| `🗑️delete-tile` | 9 E | target gone |
+| `🕳️delete-slot` | 9 E | target gone |
+| `🚚️move-slot` | 8 E | target gone |
+| `📐️resize-slot` | 9 E | target gone |
+| `✂️disconnect-slots` | 8 E | target gone |
+| `🔀️change-edge` | 9 E; 13 E | target gone; an end slot is gone |
+| `✋️drag-slots` | 13 E | target gone |
+| `🎯️set-slot-positions` | 12 E | target gone |
+| `🔗️connect-slots` | 10 F; 13 E, 16 E; 30 F | id exists already (the graph editor mints `edge-{from}-{to}`, so two people connecting the same pair collide); an end slot is gone; canonical insert index no longer matches: any other create or delete shifts it |
+| `🧩️create-slot` | 8 F; 15 E, 22 E; 26 F | id exists already; pinned or restricted tile is gone; canonical insert index no longer matches: any other create or delete shifts it |
+| `🀄️create-tile` | 8 F; 15 F | id exists already; canonical insert index no longer matches: any other create or delete shifts it |
+| `🚦️create-rule` | 8 F; 11 E, 14 E; 18 F | id exists already; a named tile is gone; canonical insert index no longer matches: any other create or delete shifts it |
+| `🧷️set-slot-pins` | 11 E | by position only: the slot list changed |
+| `🧱️set-slot-restrictions` | 13 E | by position only: the slot list changed |
+
+**grid3d** (`🧱️grid3d`), 18 kinds
+
+| Kind (`…/🧬️mutations/<kind>/🔺️diff/🦀️.rs`) | Line and level | When |
+|---|---|---|
+| `⚖️change-tile-weight` | 9 E | target gone |
+| `📛️change-tile-label` | 8 E | target gone |
+| `🖼️change-tile-media` | 9 E | target gone |
+| `🏷️rename-tile` | 8 E; 17 F | target gone; id exists already |
+| `🔀️change-rule` | 8 E; 12 F | target gone; a named tile is gone |
+| `❌️delete-rule` | 9 E | target gone |
+| `🕳️delete-tile` | 9 E | target gone |
+| `📍️unpin-cell` | 10 E | the pin is already gone |
+| `🔓️unmask-cell` | 10 E | the cell is already unmasked |
+| `🕊️unrestrict-cell` | 9 E | the restriction is already gone |
+| `📌️pin-cell` | 10 E, 14 E, 17 E, 20 E | cell cut off, tile gone, cell masked, tile excluded |
+| `🎚️restrict-cell` | 12 E, 20 E, 23 E, 26 E | cell cut off, all tiles gone, cell masked, pinned tile excluded |
+| `🚫️mask-cell` | 10 E, 13 E, 16 E | cell cut off, pinned or restricted meanwhile |
+| `📐️resize-grid` | 19 F, 22 F, 25 F | a pin, hole or restriction now lies outside the new size |
+| `📏️change-cell-sizes` | 10 F | the axis was resized meanwhile |
+| `🧳️set-cell-pins` | 10 E; 48 E | grid size or tiles changed; every named cell became impossible |
+| `🧱️create-tile` | 12 F; 15 F | id exists already; tile limit reached meanwhile |
+| `🚦️create-rule` | 12 F; 15 F; 19 E | id exists already; rule limit reached meanwhile; a named tile is gone |
+
+Tolerant already: wfc2d and wfc3d `pin-slot`, `unpin-slot`, `restrict-slot`, `set-slot-pins` and `set-slot-restrictions` by
+id (`Warning` `mutation.partial`); `drag-slots` and `set-slot-positions` when at least one slot remains; grid2d
+`assign-cells` and grid3d `set-cell-pins` when at least one cell remains; `replace-content` (depends on the payload only);
+`change-seed`, `change-solver`, `change-periodicity`, grid2d `change-cell-size`, `resize-grid` in grid2d, bitmap resizes.
+
+Also:
+
+- bitmap has a second evaluator with the same outcomes, `🧳️retained/🦀️.rs` (lines 60-99, 150, 163, 191-203, 216, 230,
+  420). A fix must change both.
+- `mutation.limit` (grid3d `create-tile`, `create-rule`, `resize-grid`) is not in the closed code table.
+- The other `Error`/`Fatal` lines in these files depend on the payload alone (blank label, bad weight or size, duplicate
+  entry in one payload), so a command that validates cannot author them.
+- I saw no `inverse` that refuses a stale target; grid3d `set-cell-pins` and the bitmap evaluator refuse only on an
+  inconsistent document.
+- A duplicate id alone converges (every replica quarantines the later one). It diverges when an undo is added.
+
+Fix direction for the editors: a gone target or an impossible state is a no-op `Warning` `mutation.partial`; `wfc3d`
+creates should compute the insert position in `diff` instead of refusing a payload index; a duplicate id needs ids that
+cannot collide (minted, not typed), because no `Warning` can keep both edits.
+
+Contract points that still produce an `Error` or `Fatal`:
+
+- Rule 2 says "`Fatal` only for an invalid payload or if nothing at all can be applied". The second half quarantines.
+- The packed-operation rule asks for `mutation.target-missing` (fixed at `Error`) when a by-position layout changed.

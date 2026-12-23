@@ -1,0 +1,2 @@
+# 🧬️ DeleteRuleNodeInput owns its declared typed payload.
+input DeleteRuleNodeInput { var: String! }

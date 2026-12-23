@@ -46,6 +46,10 @@
         "visible"
       ],
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "🪪️ Identity of the layer within its object; absent on the layer an object is born with."
+        },
         "name": {
           "type": "string"
         },

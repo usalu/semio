@@ -37,7 +37,7 @@
   "lateRefusal": {
     "triangle": [1, 2, 3],
     "sharedEdge": [1, 2],
-    "message": "triangle import requires manifold coherent winding"
+    "message": "triangle import requires manifold coherent winding: no edge may bound more than two faces / der Dreiecksimport erfordert eine mannigfaltige, einheitlich orientierte Fläche: keine Kante darf mehr als zwei Flächen begrenzen"
   },
   "firstTriangleArea": 3,
   "facesBeforeCancellation": 1,

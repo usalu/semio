@@ -1,6 +1,6 @@
 {
   "tolerance": 1e-08,
-  "output": "wire",
+  "output": "points",
   "cases": [
     {"id": "equal-radius secant", "a": {"center": [0, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "b": {"center": [6, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "points": [[3, -4, 0], [3, 4, 0]]},
     {"id": "very close unequal centers still meet at two points", "a": {"center": [0, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "b": {"center": [1e-10, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "points": [[5e-11, -5, 0], [5e-11, 5, 0]]},

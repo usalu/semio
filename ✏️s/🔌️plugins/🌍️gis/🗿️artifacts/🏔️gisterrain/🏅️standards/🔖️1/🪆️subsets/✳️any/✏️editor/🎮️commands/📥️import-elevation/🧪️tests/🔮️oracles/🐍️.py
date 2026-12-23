@@ -21,3 +21,10 @@ with rasterio.open(fixtures / "🔼️slope.asc") as raster:
     assert all(rounded[row, col] == value for row, col, value in expect["checkpoints"])
     assert int(rounded.sum()) == expect["checksum"]
     assert int(np.square(rounded.astype(np.int64)).sum()) == expect["squaredChecksum"]
+
+for case in json.loads((fixtures / "🧭️headers.json").read_text(encoding="utf-8"))["accepted"]:
+    with rasterio.MemoryFile(case["asciiGrid"].encode("ascii"), ext=".asc") as memory, memory.open(driver="AAIGrid") as raster:
+        west, south = raster.xy(raster.height - 1, 0)
+        east, north = raster.xy(0, raster.width - 1)
+        assert np.allclose([west, south, east, north], case["bounds"]), case["name"]
+        assert (np.flipud(raster.read(1)).astype(np.float64) * 1000 == case["millimetres"]).all(), case["name"]

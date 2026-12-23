@@ -23,7 +23,7 @@ test("a failed host reply ends only its own outstanding preview invocation", asy
   const source = await Bun.file(new URL("../👷️work.rs", import.meta.url)).text();
   const settle = source.indexOf("settle_window_reply_key_original(key, true, grant)");
   expect(settle).toBeGreaterThan(-1);
-  expect(source.indexOf("generation2d-viewer.extension-evaluation-failed", settle)).toBeGreaterThan(settle);
+  expect(source.indexOf("preview_eval_operator_fault(fault)", settle)).toBeGreaterThan(settle);
 });
 
 test("busy instance ownership is retryable on every retained preview route", async () => {

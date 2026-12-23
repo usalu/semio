@@ -14,14 +14,16 @@ pub type InteractionHoverState = BTreeMap<String, protocol::DomainHover>;
 /// 👥️ One OTHER peer's last-adopted artifact/app-scope presence slice — the plugin-side
 /// twin of `PresencePeer`'s `color`/`surface`/`interaction` fields, keyed by actor in
 /// `VcsArtifactApp::peer_presence` (contract-freeze §C7.6). `presence_pack`'s decoded app-typed
-/// value is NOT carried here — it lands in `presence_store` instead (the existing peer-roster
-/// mechanism, unchanged), so this struct stays generic over every `ArtifactApp`.
+/// value lands in `presence_store`; the opaque `presence_pack` bytes (at most
+/// `PRESENCE_PEER_WIRE_LIMITS_V1.maximum_presence_pack_bytes`) travel here as well, for a render that
+/// has no typed roster to decode them itself. The struct stays generic over every `ArtifactApp`.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetireOwned)]
 pub struct PeerPresence {
     pub color: Option<u8>,
     pub surface: Option<String>,
     pub interaction: Option<protocol::PresenceInteraction>,
     pub label: Option<String>,
+    pub presence_pack: Option<Vec<u8>>,
 }
 
 pub const PEER_PRESENCE_SLOTS: usize = 64;

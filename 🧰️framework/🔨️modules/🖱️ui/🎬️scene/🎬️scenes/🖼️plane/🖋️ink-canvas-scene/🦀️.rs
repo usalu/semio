@@ -101,3 +101,99 @@ impl FromValue for InkCanvasScene {
     }
 }
 //#endregion 🔖️InkCanvasScene
+
+//#region 🔖️InkSignature
+/// 🔢️ The serialized bytes of a signature value one scene carries; the TypeScript control commits no larger one.
+pub const INK_SIGNATURE_MAX_BYTES: usize = 16_000;
+
+/// ✒️ A signature as flat `x,y` integer strokes inside its own `width` × `height` coordinate space.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InkSignatureValue {
+    pub width: u32,
+    pub height: u32,
+    pub strokes: Vec<Vec<u32>>,
+}
+
+/// 📨️ Where a changed signature goes: `action` receives `arguments` plus `argument` holding the value's JSON as UTF-8 chunks.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InkSignatureCommit {
+    pub controller_id: String,
+    pub action: String,
+    pub argument: String,
+    pub arguments: Vec<(String, String)>,
+}
+
+/// 🖊️ One signature control; without a `commit` it is a read-only preview. `locale` is `en` or `de`.
+///
+/// Schema: `🎬️scene/🧬️schema/✒️ink-signature/🔣️.json`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InkSignature {
+    pub label: String,
+    pub locale: String,
+    pub disabled: bool,
+    pub value: Option<InkSignatureValue>,
+    pub commit: Option<InkSignatureCommit>,
+}
+
+fn json_string(value: &str) -> String {
+    let mut text = String::with_capacity(value.len() + 2);
+    text.push('"');
+    for letter in value.chars() {
+        match letter {
+            '"' | '\\' => text.extend(['\\', letter]),
+            control if control < ' ' => text.push_str(&format!("\\u{:04x}", u32::from(control))),
+            other => text.push(other),
+        }
+    }
+    text.push('"');
+    text
+}
+
+fn json_members(members: &[(&str, String)]) -> String {
+    format!("{{{}}}", members.iter().map(|(key, value)| format!("{}:{value}", json_string(key))).collect::<Vec<_>>().join(","))
+}
+
+fn value_json(width: u32, height: u32, strokes: &[Vec<u32>]) -> String {
+    let strokes = strokes.iter().map(|stroke| format!("[{}]", stroke.iter().map(u32::to_string).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(",");
+    json_members(&[("width", width.to_string()), ("height", height.to_string()), ("strokes", format!("[{strokes}]"))])
+}
+
+/// 🪡️ The value's JSON within [`INK_SIGNATURE_MAX_BYTES`] and whether points had to go: every second inner point first, whole trailing strokes last.
+fn bounded_value_json(value: &InkSignatureValue) -> (String, bool) {
+    let mut json = value_json(value.width, value.height, &value.strokes);
+    if json.len() <= INK_SIGNATURE_MAX_BYTES { return (json, false); }
+    let mut strokes = value.strokes.clone();
+    while json.len() > INK_SIGNATURE_MAX_BYTES {
+        if strokes.iter().any(|stroke| stroke.len() > 4) {
+            for stroke in strokes.iter_mut().filter(|stroke| stroke.len() > 4) {
+                let points = stroke.len() / 2;
+                *stroke = stroke.chunks_exact(2).enumerate().filter(|(index, _)| index % 2 == 0 || *index == points - 1).flat_map(|(_, point)| point.iter().copied()).collect();
+            }
+        } else {
+            strokes.truncate(strokes.len() * 3 / 4);
+        }
+        json = value_json(value.width, value.height, &strokes);
+    }
+    (json, true)
+}
+
+impl InkCanvasScene {
+    /// ✒️ The ink canvas in its `signature` view mode.
+    pub fn signature(signature: &InkSignature) -> Self {
+        let (value, reduced) = signature.value.as_ref().map_or_else(|| ("null".to_string(), false), bounded_value_json);
+        let mut members = vec![
+            ("schema", json_string("ink.signature")),
+            ("label", json_string(&signature.label)),
+            ("locale", json_string(&signature.locale)),
+            ("disabled", signature.disabled.to_string()),
+            ("reduced", reduced.to_string()),
+            ("value", value),
+        ];
+        if let Some(commit) = &signature.commit {
+            let arguments = commit.arguments.iter().map(|(key, value)| (key.as_str(), json_string(value))).collect::<Vec<_>>();
+            members.push(("commit", json_members(&[("controllerId", json_string(&commit.controller_id)), ("action", json_string(&commit.action)), ("argument", json_string(&commit.argument)), ("arguments", json_members(&arguments))])));
+        }
+        Self::base(json_members(&members), "pencil".into(), "signature".into(), signature.commit.is_some() && !signature.disabled)
+    }
+}
+//#endregion 🔖️InkSignature

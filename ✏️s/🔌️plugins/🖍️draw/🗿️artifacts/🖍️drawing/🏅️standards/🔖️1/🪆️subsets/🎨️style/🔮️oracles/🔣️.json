@@ -804,5 +804,13 @@
       "notes": "A deterministic two-layer drawing document with the set-layer-blend-mode mutation applied as an edit to the JSON CARRIER and read back through json-rust — never through this repository's own mutation engine. SVG, which this subset's other reader judges, has no representation for this field. Observability is checked before a pair is written, and a pair that does not move is refused rather than committed.",
       "comparisonPipeline": "drawing-1-carrier-compare-v1"
     }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-draw-drawing-mutations",
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+      "rationale": "The Drawing subject applies typed mutations and their inverse through the text bridge of its mutation crate."
+    }
   ]
 }

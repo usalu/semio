@@ -14,6 +14,7 @@
 //! - Multiple `SemioMesh`es flatten into ONE `solid` (STL is single-solid); `solid_name` is the
 //!   FIRST mesh's id — later meshes' id boundaries are not preserved in the STL output.
 
+use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
@@ -62,6 +63,19 @@ impl ArtifactSerializer for SemioMeshToStl {
     type Into = StlSnapshot;
     const FROM: Dialect = FROM_DIALECT;
     const INTO: Dialect = INTO_DIALECT;
+    const FIDELITY: IoFidelity = IoFidelity::Lossy;
+
+    async fn serialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
+        let mut out = Noticed::plain(Self::serialize(from).await?);
+        let primitives: Vec<_> = from.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+        out = dropped(out, "semio.mesh-stl.colors", primitives.iter().filter(|primitive| !primitive.colors.is_empty()).count(), "primitives lost their vertex colors.", "Primitive haben ihre Eckpunktfarben verloren.");
+        out = dropped(out, "semio.mesh-stl.uvs", primitives.iter().filter(|primitive| !primitive.uvs.is_empty()).count(), "primitives lost their texture coordinates.", "Primitive haben ihre Texturkoordinaten verloren.");
+        out = dropped(out, "semio.mesh-stl.materials", from.materials.len(), "materials were dropped.", "Materialien wurden verworfen.");
+        out = dropped(out, "semio.mesh-stl.textures", from.textures.len(), "textures were dropped.", "Texturen wurden verworfen.");
+        out = dropped(out, "semio.mesh-stl.primitives", primitives.len().saturating_sub(1), "primitive or mesh boundaries were merged away.", "Primitiv- oder Netzgrenzen sind beim Zusammenführen entfallen.");
+        out = dropped(out, "semio.mesh-stl.normals", primitives.iter().filter(|primitive| !primitive.normals.is_empty()).count(), "primitives had vertex normals reduced to one normal per facet.", "Primitive haben ihre Eckpunktnormalen auf eine Normale je Facette reduziert.");
+        Ok(out)
+    }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let solid_name = from.meshes.first().map(|m| m.id.clone()).unwrap_or_default();

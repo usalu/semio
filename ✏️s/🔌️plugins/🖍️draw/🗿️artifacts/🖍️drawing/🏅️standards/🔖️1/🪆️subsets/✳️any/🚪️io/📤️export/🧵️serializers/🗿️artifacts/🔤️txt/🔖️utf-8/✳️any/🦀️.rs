@@ -1,4 +1,4 @@
-//! 🔤️ Drawing to UTF-8 text: the text layers' content in paint order, one line per text line, produced only by the owned job-driven export.
+//! 🔤️ Drawing to UTF-8 text: the text layers' content in paint order, one line per text line, produced by the owned job-driven export, driven to completion here.
 
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
@@ -13,7 +13,7 @@ impl Serializer<DrawingSnapshot> for DrawingIntoTxt {
     const INTO: Dialect = TXT_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     const OWNED_FACTORY: Option<semio_os_kernel::io::io_mechanism::OwnedSerializerFactory> = Some(crate::owned::TXT_FACTORY);
-    async fn serialize(_: &DrawingSnapshot, _: &ArchiveChildren, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        Err(crate::owned_only_refusal("s.stdio.txt"))
+    async fn serialize(from: &DrawingSnapshot, _: &ArchiveChildren, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
+        crate::owned::export_inline(from, "txt", control)
     }
 }

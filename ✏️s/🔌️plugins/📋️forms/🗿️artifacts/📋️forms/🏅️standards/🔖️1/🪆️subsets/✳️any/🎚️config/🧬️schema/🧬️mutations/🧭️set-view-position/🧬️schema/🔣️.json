@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/forms/forms/config/mutation/set-view-position/schema.json",
+  "title": "SetViewPosition",
+  "type": "object",
+  "properties": {
+    "screen": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "widget": "number",
+        "role": "value",
+        "label": {
+          "en": "Screen",
+          "de": "Ansicht"
+        },
+        "description": {
+          "en": "The welcome, page or thank-you screen shown.",
+          "de": "Der gezeigte Begrüßungs-, Seiten- oder Dankesbildschirm."
+        },
+        "group": "view",
+        "order": 10
+      }
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "widget": "number",
+        "role": "value",
+        "label": {
+          "en": "Part",
+          "de": "Teil"
+        },
+        "description": {
+          "en": "The part of that screen.",
+          "de": "Der Teil dieses Bildschirms."
+        },
+        "group": "view",
+        "order": 20
+      }
+    }
+  },
+  "required": [
+    "screen",
+    "page"
+  ],
+  "additionalProperties": false
+}

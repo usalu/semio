@@ -26,6 +26,8 @@ use semio_s_artifact_stdio_semio_base::io::text::codec::split_top_level;
 use crate::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
 use crate::io::text::snapshot::dec_style;
 use crate::io::text::snapshot::enc_style;
+use crate::io::text::snapshot::dec_paint;
+use crate::io::text::snapshot::enc_paint;
 use semio_s_artifact_stdio_semio_base::io::text::codec::plain::dec_rgba;
 use semio_s_artifact_stdio_semio_base::io::text::codec::plain::enc_rgba;
 use crate::io::text::snapshot::dec_layer;
@@ -193,23 +195,25 @@ pub(crate) fn dec_canvas(s: &str) -> Result<DrawCanvasDiff, String> {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn enc_style_diff(d: &DrawStyleDiff) -> String {
     format!(
-        "[{},{},{},{}]",
+        "[{},{},{},{},{}]",
         encode_option(&d.fill, |v| encode_option(v, enc_rgba)),
         encode_option(&d.stroke, |v| encode_option(v, enc_rgba)),
         encode_option(&d.stroke_width, |v| encode_option(v, |x| x.to_string())),
         encode_option(&d.opacity, |v| encode_option(v, |x| x.to_string())),
+        encode_option(&d.paint, |v| encode_option(v, enc_paint)),
     )
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn dec_style_diff(s: &str) -> Result<DrawStyleDiff, String> {
     let parts = split_top_level(strip_brackets(s)?, ',');
-    let [fill, stroke, stroke_width, opacity] = parts.as_slice() else { return Err(format!("style diff: expected 4 fields, got {}", parts.len())) };
+    let [fill, stroke, stroke_width, opacity, paint] = parts.as_slice() else { return Err(format!("style diff: expected 5 fields, got {}", parts.len())) };
     Ok(DrawStyleDiff {
         fill: decode_option(fill, |v| decode_option(v, dec_rgba))?,
         stroke: decode_option(stroke, |v| decode_option(v, dec_rgba))?,
         stroke_width: decode_option(stroke_width, |v| decode_option(v, |x| x.parse::<f64>().map_err(|e: std::num::ParseFloatError| e.to_string())))?,
         opacity: decode_option(opacity, |v| decode_option(v, |x| x.parse::<f32>().map_err(|e: std::num::ParseFloatError| e.to_string())))?,
+        paint: decode_option(paint, |v| decode_option(v, dec_paint))?,
     })
 }
 

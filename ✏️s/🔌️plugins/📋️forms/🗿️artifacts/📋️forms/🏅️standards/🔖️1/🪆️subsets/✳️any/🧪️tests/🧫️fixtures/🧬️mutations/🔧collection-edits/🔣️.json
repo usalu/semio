@@ -1,0 +1,622 @@
+{
+  "before": {
+    "steps": [
+      {
+        "id": "one",
+        "title": "One",
+        "blocks": [
+          {
+            "id": "a",
+            "label": "A",
+            "kind": "text"
+          },
+          {
+            "id": "b",
+            "label": "B",
+            "kind": "number"
+          }
+        ]
+      },
+      {
+        "id": "two",
+        "title": "Two",
+        "blocks": [
+          {
+            "id": "c",
+            "label": "C",
+            "kind": "text"
+          }
+        ]
+      },
+      {
+        "id": "three",
+        "title": "Three",
+        "blocks": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "create a middle step",
+      "mutation": {
+        "mutation": "createStep",
+        "step": {
+          "id": "four",
+          "title": "Four",
+          "blocks": []
+        },
+        "index": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/steps/1",
+          "value": {
+            "id": "four",
+            "title": "Four",
+            "blocks": []
+          }
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "four",
+            "title": "Four",
+            "blocks": []
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "delete a middle step",
+      "mutation": {
+        "mutation": "deleteStep",
+        "id": "two"
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/steps/1"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "move the first step to the end",
+      "mutation": {
+        "mutation": "reorderStep",
+        "id": "one",
+        "beforeId": null
+      },
+      "patch": [
+        {
+          "op": "move",
+          "from": "/steps/0",
+          "path": "/steps/2"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          },
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "rename a step",
+      "mutation": {
+        "mutation": "renameStep",
+        "id": "two",
+        "newTitle": "Second"
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/steps/1/title",
+          "value": "Second"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Second",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "describe a step",
+      "mutation": {
+        "mutation": "changeStepDescription",
+        "id": "two",
+        "newDescription": "About two"
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/steps/1/description",
+          "value": "About two"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ],
+            "description": "About two"
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "create a middle question",
+      "mutation": {
+        "mutation": "createBlock",
+        "stepId": "one",
+        "block": {
+          "id": "d",
+          "label": "D",
+          "kind": "text"
+        },
+        "index": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/steps/0/blocks/1",
+          "value": {
+            "id": "d",
+            "label": "D",
+            "kind": "text"
+          }
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "d",
+                "label": "D",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "delete a question",
+      "mutation": {
+        "mutation": "deleteBlock",
+        "stepId": "one",
+        "id": "a"
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/steps/0/blocks/0"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "move a question to another step",
+      "mutation": {
+        "mutation": "moveBlockToStep",
+        "stepId": "one",
+        "blockId": "b",
+        "toStepId": "two",
+        "beforeId": "c"
+      },
+      "patch": [
+        {
+          "op": "move",
+          "from": "/steps/0/blocks/1",
+          "path": "/steps/1/blocks/0"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              },
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "replace a question",
+      "mutation": {
+        "mutation": "replaceBlock",
+        "stepId": "two",
+        "block": {
+          "id": "c",
+          "label": "Changed",
+          "kind": "number"
+        }
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/steps/1/blocks/0",
+          "value": {
+            "id": "c",
+            "label": "Changed",
+            "kind": "number"
+          }
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "Changed",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "require a question",
+      "mutation": {
+        "mutation": "changeBlockField",
+        "blockId": "b",
+        "field": "required",
+        "value": true
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/steps/0/blocks/1/required",
+          "value": true
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number",
+                "required": true
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "title the form",
+      "mutation": {
+        "mutation": "changeFormTitle",
+        "newTitle": "Survey"
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/title",
+          "value": "Survey"
+        }
+      ],
+      "after": {
+        "steps": [
+          {
+            "id": "one",
+            "title": "One",
+            "blocks": [
+              {
+                "id": "a",
+                "label": "A",
+                "kind": "text"
+              },
+              {
+                "id": "b",
+                "label": "B",
+                "kind": "number"
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "title": "Two",
+            "blocks": [
+              {
+                "id": "c",
+                "label": "C",
+                "kind": "text"
+              }
+            ]
+          },
+          {
+            "id": "three",
+            "title": "Three",
+            "blocks": []
+          }
+        ],
+        "title": "Survey"
+      }
+    }
+  ]
+}

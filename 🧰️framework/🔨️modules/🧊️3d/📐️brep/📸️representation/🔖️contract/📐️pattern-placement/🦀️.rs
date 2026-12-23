@@ -36,6 +36,7 @@ impl SolidPatternRecipe {
     pub fn grid(x: [f64; 3], y: [f64; 3], sx: f64, sy: f64, nx: usize, ny: usize) -> Result<Self, ValueError> {
         let row = Vec3::from_array(x) * sx;
         let column = Vec3::from_array(y) * sy;
+        if (nx > 1 && Vec3::from_array(x).norm() <= Tol::DEFAULT.value()) || (ny > 1 && Vec3::from_array(y).norm() <= Tol::DEFAULT.value()) { return Err(invalid()); }
         if !row.to_array().into_iter().chain(column.to_array()).all(f64::is_finite) { return Err(invalid()); }
         let columns = ny.max(1);
         Self::checked(Layout::Grid { row, column, columns }, nx.max(1).saturating_mul(columns))

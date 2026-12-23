@@ -4,6 +4,7 @@ import schema from "./🧬️schema/🔣️.json" with { type:"json" };
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import fixture from "../../🧫️fixtures/🌉️component-cold-map-patch/🔣️.json" with { type:"json" };
 import { admitColdMapFixtureV1 } from "./🟦️.ts";
 
@@ -26,5 +27,5 @@ test("the live cold-map source gate executes its hostile corpus",async()=>{
  const body=source.slice(start,end+2).replace("export async function","async function");
  const code=new Bun.Transpiler({loader:"ts"}).transformSync(body)+"\nreturn proveGisComponentColdMapPatch;";
  const run=new Function("readFileSync","join","createHash","admitColdMapFixtureV1",code)(readFileSync,join,createHash,admitColdMapFixtureV1) as (root:string)=>Promise<void>;
- await expect(run(process.cwd())).resolves.toBeUndefined();
+ await expect(run(findWorkspaceRoot(import.meta.dir))).resolves.toBeUndefined();
 });

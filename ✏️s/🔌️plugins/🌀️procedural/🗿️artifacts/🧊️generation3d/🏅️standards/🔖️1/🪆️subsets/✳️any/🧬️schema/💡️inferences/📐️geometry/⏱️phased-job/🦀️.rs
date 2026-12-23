@@ -74,11 +74,12 @@ pub struct Work {
     pub groups: Vec<Vec<GeometryHandle>>,
     pub values: Vec<Vec<GeometryValue>>,
     pub meshes: Vec<MeshTransfer>,
+    pub notices: Vec<semio_s_artifact_procedural_3d_geometry_value::Notice>,
 }
 
 impl Work {
     fn new(sources: Vec<Arc<ShapeValue>>) -> Self {
-        Self { session: KernelSession::new(), sources, imported: Vec::new(), groups: Vec::new(), values: Vec::new(), meshes: Vec::new() }
+        Self { session: KernelSession::new(), sources, imported: Vec::new(), groups: Vec::new(), values: Vec::new(), meshes: Vec::new(), notices: Vec::new() }
     }
 
     fn import(&mut self, index: usize) -> Result<(), WidgetFault> {
@@ -197,7 +198,8 @@ impl Pipeline {
             match step {
                 TessellationStep::Working(progress) => Ok(Flow::Working(fraction(progress.units_done, progress.units_total))),
                 TessellationStep::Done(_) => {
-                    let (mesh, _) = running.take().and_then(ShapeTessellationJob::into_mesh).ok_or_else(pipeline_fault)?;
+                    let (mesh, report) = running.take().and_then(ShapeTessellationJob::into_mesh).ok_or_else(pipeline_fault)?;
+                    work.notices.extend(report.adjustments().into_iter().map(|adjustment| adjustment.notice()));
                     work.meshes.push(mesh);
                     Ok(Flow::Next)
                 }
@@ -260,6 +262,7 @@ impl Pipeline {
                 match step {
                     BrepOperationStep::Working(progress) => return Ok(Flow::Working((finished as f32 + fraction(progress.done, progress.total)) / total.max(1) as f32)),
                     BrepOperationStep::Ready(handles) => {
+                        work.notices.extend_from_slice(job.notices());
                         collected.extend(handles);
                         running = None;
                         if !queue.is_empty() {
@@ -347,10 +350,10 @@ impl PhasedJob {
     }
 
     fn end(&mut self, result: Result<Outputs, WidgetFault>) -> WidgetStep {
-        self.work = None;
+        let notices = self.work.take().map_or_else(Vec::new, |work| work.notices);
         self.steps.clear();
         let evaluation = match result {
-            Ok(outputs) => WidgetEvaluation::ok(outputs, self.quality),
+            Ok(outputs) => WidgetEvaluation::ok(outputs, self.quality).with_notices(notices),
             Err(fault) => WidgetEvaluation::faulted(fault, self.quality),
         };
         self.finished = Some(evaluation.clone());

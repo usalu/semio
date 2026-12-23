@@ -4,7 +4,7 @@ Code: `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep`
 
 ## 🚦️ Status
 
-**Written, not yet verified.** My own Rust and TypeScript runs were stopped under `build-queue-rule.md`; the main session runs the combined builds and sends errors and results back.
+**TypeScript run done; Rust not yet verified.** The Rust run of `semio-s-plugin-flow-brep`, `-mesh` and `-tests` is queued for machine memory (log `🗑️generated/rust-local/ext-brep.log`), so no Rust test has passed or failed yet.
 
 ## 🧭️ Design
 
@@ -40,11 +40,42 @@ Component names are `<kind>.<direction>.<rank>`, for example `face.+z.0`.
 
 Flow's `brep.io.exportStep` uses Brep's own retained `StepWrite` stage (`〰️analytic-curves`). `StepSessionDelivery` lives in the stdio `step` plugin (`…/📐️geometry/📤️session-delivery`), not under the framework flow geometry module, and serves the ISO 16757 export command. Flow does not need it; the core session has nothing to change.
 
-## 🧪️ Tests (not yet run)
+## 🧮️ Operators (192)
 
-- `🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json`: 239 cases, every registered operator has one.
+Every operator has at least one case. "Refusals pinned" lists the operators with a case that expects a refusal. The results are pending the Rust run.
+
+| Group (`brep.`) | Operators | Cases | Refusals pinned |
+|---|---|---|---|
+| `bool` | 5 | 7 | `bool.unionAll` |
+| `brep` | 1 | 1 | – |
+| `curve` | 18 | 59 | `curve.divide`, `curve.extend`, `curve.frames`, `curve.join`, `curve.offset`, `curve.project`, `curve.split`, `curve.trim` |
+| `edge` | 1 | 1 | – |
+| `eval` | 8 | 8 | – |
+| `face` | 1 | 1 | – |
+| `geometry` | 1 | 1 | – |
+| `intersect` | 7 | 11 | `intersect.contours`, `intersect.sectionCurves` |
+| `io` | 8 | 8 | – |
+| `measure` | 10 | 10 | – |
+| `mesh` | 60 | 60 | – |
+| `plane` | 6 | 15 | `plane.construct`, `plane.fromFace`, `plane.fromPoints`, `plane.offset`, `plane.rotate` |
+| `prim3d` | 11 | 18 | `prim3d.boxOnPlane`, `prim3d.coneOnPlane`, `prim3d.cylinderOnPlane`, `prim3d.sphereOnPlane`, `prim3d.torusOnPlane` |
+| `select` | 2 | 6 | `select.facesByDirection`, `select.largestFace` |
+| `shell` | 1 | 1 | – |
+| `solid` | 14 | 15 | – |
+| `surf` | 8 | 11 | `surf.grid` |
+| `sweep` | 6 | 6 | – |
+| `topology` | 7 | 10 | `topology.edges`, `topology.faces`, `topology.vertices` |
+| `util` | 5 | 5 | – |
+| `vertex` | 1 | 1 | – |
+| `xform` | 11 | 16 | `xform.curveArray`, `xform.orient` |
+
+## 🧪️ Tests
+
+- `🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json`: 271 cases.
 - `🧪️tests/🔬️unit/🧭️modelling.rs`: runs the cases, checks translations, icons and short names, and the progress and cancel behaviour.
-- `🧪️tests/🔬️unit/🧭️modelling-measures.test.ts`: volumes, areas and centroids recomputed with three.js.
+- TypeScript, 58 files: **225 pass, 2 fail**. Both failures read the packaged `🧩️component/🔣️.json` of 20 December, which is stale:
+  - `🥽️mesh/🧪️tests/🔬️unit/🟦️.ts`: expects short name `DX`, the descriptor still says `DIRX`.
+  - `🧪️tests/🔬️unit/🧺️whole-ports.test.ts`: the descriptor lacks seven list ports of newer operators.
 
 ## 🔌️ Registry switch
 
@@ -53,13 +84,17 @@ Flow's `brep.io.exportStep` uses Brep's own retained `StepWrite` stage (`〰️a
 - `text_schema` in `✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration` has no caller left (not Brep-owned).
 - The new modules import `authoring` through the `flow` dependency; Brep's `flow_extension_sdk` is the evaluation crate and has none.
 
-## 🧪️ TypeScript run (fast path)
+## 🔍️ Review of 23 December
 
-- `🧭️modelling-measures.test.ts`: 3 pass, 0 fail.
-- `🥽️mesh/🧪️tests/🔬️unit/🟦️.ts`: 22 pass, 1 fail ("packaged BRep channels satisfy typed schema and portable identities"). The packaged `🧩️component/🔣️.json` (20 December) is stale; the channel fixture matches the catalogue (16 values checked). It passes only once the build regenerates the descriptor.
+- Deleted nine stale copies of source files at the extension root (`🔪️booleans-and-transforms`, `🧲️features-intersect-evaluate-and-topology`, `📏️measure-utilities-and-io`, `🔶️primitives-curves-surfaces-and-sweeps`, `⏳️staged`, `🗺️planes`, `〽️paths`, `🧲️selection`, `🍰️slicing`). No manifest or `#[path]` referred to them; the live files are under `🛠️operators` and `🧭️modelling`.
+- `🧭️modelling/🍰️slicing`: `intersect.contours` refuses more than 4096 heights; `surf.grid` takes the normal just inside the grid at a singular point and refuses where there is none, instead of returning a zero vector.
+- `🌐️translations/🔣️.json`: removed the entry of the unregistered `brep.text`.
+- Fixture: new case "grid on a sphere reaches the poles".
+- The DWG claim in the audit notes is wrong: export and import use the real AC1024 codec (see DWG decision).
+- `holes` drilling runs its staged kernel operation with an unbounded step budget; the algorithm still advances one unit per step, but copying the input and publishing the result are one step each.
+- `read_channel_number` (shared session crate, not Brep-owned) accepts NaN and infinity.
 
 ## 📌️ Open
 
-- Compile and run all tests; fix failures.
-- Regenerate `🧩️component/🔣️.json` after the metadata changes.
-- Operator status table and the list of operators that refuse, from the test run.
+- Compile and run the Rust tests; fix failures.
+- Regenerate `🧩️component/🔣️.json` (needs a component build), then rerun the two TypeScript files.

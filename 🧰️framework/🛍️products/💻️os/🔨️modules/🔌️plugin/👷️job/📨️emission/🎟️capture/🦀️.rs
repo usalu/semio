@@ -151,7 +151,7 @@ pub fn admit_original_emission_receipt(
   depth:1,
   ..Default::default()
  };
- semio_framework_job::admit_original_construction_resumable(cx,admission,output,original(demand),1,|_,_|{
+ semio_framework_job::admit_original_construction_settled(cx,admission,output,original(demand),1,|_,_|{
   let mut invocation=String::with_capacity(invocation_len);
   invocation.push_str("operation:");
   invocation.push_str(id);

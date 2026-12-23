@@ -24,11 +24,16 @@ fn block(id: &str, condition: Option<FormExpr>) -> FormQuestion {
         example_id: None,
         params: None,
         condition,
+        rules: None,
+        appearance: None,
+        allow_other: None,
+        rows: None,
+        alt: None,
     }
 }
 
 fn step(id: &str, blocks: Vec<FormQuestion>) -> FormStep {
-    FormStep { id: id.into(), title: id.into(), description: None, blocks }
+    FormStep { id: id.into(), title: id.into(), description: None, blocks, condition: None }
 }
 
 //#region 🧪️TopologyLaws

@@ -23,6 +23,8 @@ pub const LAYOUT_GRANULARITY_ELEMENT: &str = "element";
 pub struct LayoutInteractionSnapshot {
     pub ids: Vec<String>,
     pub hovered_ids: Vec<String>,
+    pub peers: Vec<crate::presence::LayoutPeer>,
+    pub locale: Option<semio_plugin::Locale>,
 }
 
 impl LayoutInteractionSnapshot {
@@ -32,7 +34,14 @@ impl LayoutInteractionSnapshot {
         Self {
             ids: interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids.clone(),
             hovered_ids: interaction.hover(LAYOUT_INTERACTION_ELEMENTS, Self::POINTER_CHANNEL).ids.clone(),
+            peers: crate::presence::peers(interaction, LAYOUT_INTERACTION_ELEMENTS),
+            locale: None,
         }
+    }
+
+    /// 🗣️ The snapshot painting peers without a name in `locale`.
+    pub fn in_locale(self, locale: semio_plugin::Locale) -> Self {
+        Self { locale: Some(locale), ..self }
     }
 
     pub fn hovered_id(&self) -> Option<&str> {

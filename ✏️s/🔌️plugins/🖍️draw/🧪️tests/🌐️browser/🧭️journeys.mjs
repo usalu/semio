@@ -251,7 +251,7 @@ const journeys = {
     await draw.counts(2);
   },
   async importAndExport(draw) {
-    const row = await openCommandRow(draw.page, { ...shared.exportCommand, command: "importSvg" });
+    const row = await openCommandRow(draw.page, { ...shared.exportCommand, command: "importDocument" });
     const [chooser] = await Promise.all([draw.page.waitForEvent("filechooser", { timeout: 30000 }), row.click()]);
     await chooser.setFiles({ name: "journey.svg", mimeType: "image/svg+xml", buffer: Buffer.from(fixture.svg) });
     await (await draw.layersPanel()).first().waitFor({ timeout: 60000 });
@@ -501,7 +501,7 @@ Object.assign(journeys, {
     const { columns, rows, cell } = fixture.large;
     const rects = Array.from({ length: columns * rows }, (_, index) => `<rect x="${(index % columns) * cell}" y="${Math.floor(index / columns) * cell}" width="${cell - 4}" height="${cell - 4}" fill="${fixture.colour}"/>`);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${columns * cell} ${rows * cell}">${rects.join("")}</svg>`;
-    const command = await openCommandRow(draw.page, { ...shared.exportCommand, command: "importSvg" });
+    const command = await openCommandRow(draw.page, { ...shared.exportCommand, command: "importDocument" });
     const [chooser] = await Promise.all([draw.page.waitForEvent("filechooser", { timeout: 30000 }), command.click()]);
     const started = Date.now();
     await chooser.setFiles({ name: "large.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });

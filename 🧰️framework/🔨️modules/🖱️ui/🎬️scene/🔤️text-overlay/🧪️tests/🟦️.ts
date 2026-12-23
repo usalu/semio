@@ -1,12 +1,13 @@
 /** 🧫️ The shared text-overlay corpus, its schema checked by Ajv and its placement by the DOM's own matrix composition. */
 import Ajv from "ajv";
+import { diffChars } from "diff";
 import { describe, expect, it } from "vitest";
 import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
-import { parseTextOverlay, textOverlayCaret, textOverlayCaretSegment, textOverlayOffsetAt, textOverlaySelectionPieces, textOverlaySelection, textOverlayVertical, textOverlayPlacement, TextOverlaySession, type TextOverlay, type TextOverlayEvent } from "../🟦️.ts";
+import { parseTextOverlay, textOverlayCaret, textOverlayCaretSegment, textOverlayCarry, textOverlayOffsetAt, textOverlaySelectionPieces, textOverlaySelection, textOverlayVertical, textOverlayPlacement, TextOverlaySession, type TextOverlay, type TextOverlayEvent } from "../🟦️.ts";
 
 const base = parseTextOverlay(corpus.overlay)!;
-type Step = { sync?: unknown; input?: string; escape?: boolean; commit?: boolean };
+type Step = { sync?: unknown; input?: string; escape?: boolean; commit?: boolean; select?: number[] };
 type Matrix = readonly number[];
 const compose = (m: Matrix, n: Matrix): number[] => [m[0]! * n[0]! + m[2]! * n[1]!, m[1]! * n[0]! + m[3]! * n[1]!, m[0]! * n[2]! + m[2]! * n[3]!, m[1]! * n[2]! + m[3]! * n[3]!, m[0]! * n[4]! + m[2]! * n[5]! + m[4]!, m[1]! * n[4]! + m[3]! * n[5]! + m[5]!];
 
@@ -58,6 +59,16 @@ describe("canvas text overlay", () => {
     }
   });
 
+  it("carries an offset across a changed value as the common parts of a character diff place it", () => {
+    for (const row of corpus.carries) {
+      expect(textOverlayCarry(row.before, row.after, row.offset)).toBe(row.expected);
+      const [head] = diffChars(row.before, row.after);
+      if (head && !head.added && !head.removed && row.offset <= head.value.length) expect(row.expected).toBe(row.offset);
+      const tail = diffChars(row.before, row.after).at(-1)!;
+      if (!tail.added && !tail.removed && row.offset >= row.before.length - tail.value.length && row.offset > head!.value.length) expect(row.expected).toBe(row.offset + row.after.length - row.before.length);
+    }
+  });
+
   it("commits each session exactly once", () => {
     for (const row of corpus.sessions) {
       const session = new TextOverlaySession();
@@ -66,6 +77,7 @@ describe("canvas text overlay", () => {
         if ("sync" in step) events.push(...session.sync(parseTextOverlay(step.sync)));
         else if (step.input !== undefined) events.push(...session.input(step.input));
         else if (step.escape) events.push(...session.escape());
+        else if (step.select) session.select(step.select[0]!, step.select[1]!);
         else events.push(...session.commit());
       }
       expect(events, row.name).toEqual(row.expected);

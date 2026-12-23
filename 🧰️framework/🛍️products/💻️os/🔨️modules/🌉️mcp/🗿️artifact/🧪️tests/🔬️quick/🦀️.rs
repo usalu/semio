@@ -197,6 +197,32 @@ fn artifact_validate_uses_the_owned_pair_decoder_without_a_plugin() {
 }
 
 #[test]
+fn the_content_stamp_follows_the_content_alone_while_the_history_position_keeps_moving() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/content-stamp.json")).expect("fixture");
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = Arc::new(HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), single_plugin_catalog("test-plugin"), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens"));
+    let mut registry = InMemoryToolRegistry::new();
+    register_artifact_tools(&mut registry, Some(Arc::clone(&workspace)), full_principal());
+    ::semio_framework_async::poll::resolve_ready(workspace.ensure_probe_artifact("doc-stamp", fixture["initial"].clone().into())).expect("seed");
+    let stamp = || registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-stamp" })).unwrap().structured_content.expect("snapshot")["contentStamp"]["contentSha256"].as_str().expect("stamp").to_string();
+    let mut seen = std::collections::BTreeMap::new();
+    let mut positions = std::collections::BTreeSet::new();
+    for step in fixture["steps"].as_array().expect("steps") {
+        match step["do"].as_str().expect("do") {
+            "apply" => drop(::semio_framework_async::poll::resolve_ready(workspace.apply_probe_mutation("doc-stamp", step["value"].clone().into())).expect("apply")),
+            "undo" => drop(::semio_framework_async::poll::resolve_ready(workspace.undo_probe_mutation("doc-stamp")).expect("undo")),
+            "redo" => drop(::semio_framework_async::poll::resolve_ready(workspace.redo_probe_mutation("doc-stamp")).expect("redo")),
+            other => panic!("unknown step {other}"),
+        }
+        let (content, digest) = (step["content"].as_str().expect("content").to_string(), stamp());
+        assert_eq!(seen.entry(content.clone()).or_insert_with(|| digest.clone()), &digest, "{step}");
+        positions.insert(format!("{:?}", ::semio_framework_async::poll::resolve_ready(workspace.ensure_probe_artifact("doc-stamp", serde_json::Value::Null.into())).expect("position")));
+    }
+    assert_eq!(seen.values().collect::<std::collections::BTreeSet<_>>().len(), seen.len(), "different content, different stamp");
+    assert!(positions.len() > seen.len(), "equal content is reached at different history positions: {positions:?}");
+}
+
+#[test]
 fn artifact_snapshot_returns_real_bytes_for_the_current_revision_and_rejects_a_stale_one() {
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
     let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), single_plugin_catalog("test-plugin"), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");

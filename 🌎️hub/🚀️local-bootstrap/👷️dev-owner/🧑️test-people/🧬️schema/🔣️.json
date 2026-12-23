@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DevHubTestPeopleV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "people"],
+  "properties": {
+    "version": { "const": 1 },
+    "people": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "email", "displayName", "password"],
+        "properties": {
+          "label": { "type": "string", "pattern": "^user[12]$" },
+          "email": { "type": "string", "pattern": "^user[12]@semio\\.dev$" },
+          "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "password": { "type": "string", "minLength": 16, "maxLength": 128 }
+        }
+      }
+    }
+  }
+}

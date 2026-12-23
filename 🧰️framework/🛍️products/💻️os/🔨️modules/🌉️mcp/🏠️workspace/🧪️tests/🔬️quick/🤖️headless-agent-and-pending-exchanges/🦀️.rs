@@ -166,3 +166,47 @@ fn probe_codec_encodes_the_fixture_shape_and_agrees_with_the_third_party_seriali
         assert!(ProbeMutation::from_value(semio_framework_value::DslValue::from(rejected)).is_err(), "must reject {rejected}");
     }
 }
+
+/// 🔚️ LAW: however a command ends (its turn refused or trapped, the call cancelled or out of time, its guest dropped), the
+/// one command slot is free again for the next command, on the same instance and on another one, 100 times each in a row.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn every_ending_frees_the_one_command_slot() {
+    let driver = |instance: u32, seq: u64| {
+        let mut owners = semio_framework::kernel::CommandEnvelopeSet::try_new().expect("envelope set");
+        let command = ::semio_framework_async::poll::resolve_ready(store::encode_app_command(&store::AppCommand::ReadDocument { seq })).expect("the command encodes");
+        assert!(owners.try_push(semio_framework::kernel::CommandEnvelope { instance, seq, command }).is_ok());
+        let Ok(batch) = semio_framework::kernel::CommandBatch::try_new(seq, owners) else { panic!("command batch") };
+        semio_framework::kernel::CommandBatchDriver::new(seq, batch)
+    };
+    let endings: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/command-endings.json")).expect("fixture");
+    let mut exchanges = PendingExchangeRegistry::<1>::new();
+    let mut closes = semio_framework::kernel::CommandDriverRegistry::<1>::new();
+    let page = semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES;
+    let mut seq = 0_u64;
+    for ending in endings.as_array().expect("endings") {
+        for round in 0..100 {
+            let ended = if ending["nextInstance"] == "same" { 3 } else { 4 };
+            seq += 1;
+            assert!(exchanges.can_insert(ended) && closes.can_insert(u64::from(ended)), "{ending} round {round}: the slot was left taken");
+            closes.insert_admitted(u64::from(ended), seq, driver(ended, seq));
+            exchanges.insert_admitted(PendingExchange { instance: ended, seq, response: PendingResponsePage::Empty, ingress_fault: None });
+            if let Some(bytes) = ending["answerBytes"].as_u64() {
+                exchanges.get_mut(ended).expect("pending").response.admit_frame(&vec![7; usize::try_from(bytes).expect("size")]);
+            }
+            assert!(!exchanges.can_insert(3), "a taken slot admits nothing, the caller is told the gateway is busy");
+            let abandoned = seq;
+            seq += 1;
+            begin_closing_abandoned_exchange(&exchanges, &mut closes, ended, seq).expect("the abandoned exchange");
+            assert!(!closes.is_active(u64::from(ended), abandoned), "{ending} round {round}: the abandoned exchange is closing");
+            let retired = (0..64).any(|_| {
+                if !exchanges.close_response_step(ended, page).0 {
+                    return false;
+                }
+                let (complete, _, _) = closes.close_step(page);
+                complete && exchanges.remove(ended).is_some()
+            });
+            assert!(retired && exchanges.can_insert(3) && closes.can_insert(3), "{ending} round {round}: the next command is admitted");
+        }
+    }
+}

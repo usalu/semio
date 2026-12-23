@@ -28,6 +28,8 @@ pub mod modes {
         pub mod windows {
             #[path = "🎭️modes/👁️view/🪟️windows/🌐️model/🦀️.rs"]
             pub mod model;
+            #[path = "🎭️modes/👁️view/🪟️windows/📋️objects/🦀️.rs"]
+            pub mod objects;
         }
     }
 }
@@ -35,7 +37,7 @@ pub mod modes {
 
 use semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot;
 use crate::modes::view;
-use crate::modes::view::windows::model;
+use crate::modes::view::windows::{model, objects};
 use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolySnapshot, snapshot::LOWPOLY_DIALECT, snapshot::LOWPOLY_DOCUMENT_SCHEMA};
 use semio_plugin::app::{ArtifactViewer, Dialect, ViewEmit, Viewer};
 use semio_plugin::ArtifactView;
@@ -108,8 +110,11 @@ impl ArtifactViewer for LowpolyViewer {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        if let Some(mode) = model::DisplayMode::of_body_key(body_key) {
+            return model::render(doc.snapshot, mode, view_state.locale).map(semio_plugin::built_to_component_tree);
+        }
         match body_key {
-            model::BODY_KEY => model::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            objects::BODY_KEY => objects::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, objects::BODY_KEY)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -118,7 +123,9 @@ impl ArtifactViewer for LowpolyViewer {
 
 //#region 🔖️Manifest
 pub fn create_lowpoly_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(LOWPOLY_DIALECT).document(["semio", "lowpoly"]).icon_id("shapes").mode_def(view::definition()).default_mode_id(view::LOWPOLY_VIEW_MODE_VIEW).window_kind_def(model::definition()).default_layout(view::layout()).build_definition()
+    let builder = Viewer::builder(LOWPOLY_DIALECT).document(["semio", "lowpoly"]).icon_id("shapes").mode_def(view::definition()).default_mode_id(view::LOWPOLY_VIEW_MODE_VIEW);
+    let builder = model::DisplayMode::ALL.into_iter().fold(builder, |builder, mode| builder.window_kind_def(model::definition(mode)));
+    builder.window_kind_def(objects::definition()).default_layout(view::layout()).build_definition()
 }
 //#endregion 🔖️Manifest
 

@@ -80,6 +80,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 self.note_time_travel_changed(true, true);
             }
         }
+        if local && !self.stores.store.local_step_pending() {
+            if identity.needs_forwarded_work_lender() {
+                let work = cx.native_encoder_work();
+                let mut settlement = ReprojectionWorkSettlement { context: cx, work };
+                identity.with_forwarded_work_lender(Box::new(ReprojectionIdentityWork(&mut settlement.work)), async |scoped| {
+                    self.stores.follow_document_edits(scoped).await
+                }).await.map_err(|error| error.into_fault())??;
+            } else {
+                self.stores.follow_document_edits(identity).await?;
+            }
+        }
         Ok(())
     }
 

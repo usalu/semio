@@ -14,7 +14,7 @@ export { PathBooleanJob, type PathBooleanOperand, type PathBooleanInput, type Pa
 
 // #region 📐️Contracts
 export * from "./📐️drawing-contract/🟦️.ts";
-import { isDrawingRef, type DrawingNode, type DrawingScene, type FillStyle, type PathSegment, type StrokeStyle } from "./📐️drawing-contract/🟦️.ts";
+import { isDrawingRef, type DrawingNode, type DrawingScene, type FillStyle, type GradientStop, type PathSegment, type SceneNode, type StrokeStyle } from "./📐️drawing-contract/🟦️.ts";
 // #endregion 📐️Contracts
 
 // #region 📤️ExportPorts
@@ -35,7 +35,9 @@ export interface DrawingPngExportPort {
 // #endregion 📤️ExportPorts
 
 // #region 🎨️CanvasRaster
-function rgbaCss(color: readonly [number, number, number, number]): string {
+const DRAWING_MITER_LIMIT = 10;
+
+function rgbaCss(color: readonly number[]): string {
   return `rgba(${Math.round(color[0] * 255)},${Math.round(color[1] * 255)},${Math.round(color[2] * 255)},${color[3]})`;
 }
 
@@ -62,31 +64,15 @@ function nodePath(node: DrawingNode): PathSegment[] {
     return segments;
   }
   if (node.kind === "path") return [...node.segments];
-  if (node.kind === "circle") {
-    const segments: PathSegment[] = [];
-    const steps = 64;
-    for (let i = 0; i <= steps; i += 1) {
-      const t = (i / steps) * Math.PI * 2;
-      const px = node.cx + Math.cos(t) * node.r;
-      const py = node.cy + Math.sin(t) * node.r;
-      segments.push(i === 0 ? { kind: "move", to: [px, py] } : { kind: "line", to: [px, py] });
-    }
-    segments.push({ kind: "close" });
-    return segments;
-  }
-  if (node.kind === "ellipse") {
-    const segments: PathSegment[] = [];
-    const steps = 64;
-    for (let i = 0; i <= steps; i += 1) {
-      const t = (i / steps) * Math.PI * 2;
-      const px = node.cx + Math.cos(t) * node.rx;
-      const py = node.cy + Math.sin(t) * node.ry;
-      segments.push(i === 0 ? { kind: "move", to: [px, py] } : { kind: "line", to: [px, py] });
-    }
-    segments.push({ kind: "close" });
-    return segments;
-  }
+  if (node.kind === "circle") return ellipsePath(node.cx, node.cy, node.r, node.r);
+  if (node.kind === "ellipse") return ellipsePath(node.cx, node.cy, node.rx, node.ry);
   return [];
+}
+
+function ellipsePath(cx: number, cy: number, rx: number, ry: number): PathSegment[] {
+  if (!(rx > 0 && ry > 0)) return [];
+  const arc = (x: number): PathSegment => ({ kind: "arc", rx, ry, rotation: 0, largeArc: false, sweep: true, to: [x, cy] });
+  return [{ kind: "move", to: [cx + rx, cy] }, arc(cx - rx), arc(cx + rx), { kind: "close" }];
 }
 
 /** 🪣️ Resolves constant gradient paint while preserving the last authored stop at tied offsets. */
@@ -99,25 +85,31 @@ export function constantGradientColor<T extends { readonly offset?: number; read
   return last.color;
 }
 
+type ResolvedPaint = { readonly color: readonly number[] } | { readonly gradient: Exclude<FillStyle, { readonly kind: "solid" }>; readonly stops: readonly GradientStop[] };
+
+/** 🌈️ Resolves a fill as SVG does: stops keep their authored order, offsets clamp to 0..1 and never decrease, degenerate gradients are one color. */
+function resolvePaint(fill: FillStyle): ResolvedPaint {
+  if (fill.kind === "solid") return { color: fill.color };
+  let floor = 0;
+  const stops = fill.stops.map((stop) => ({ color: stop.color, offset: (floor = Math.min(1, Math.max(floor, stop.offset))) }));
+  const constant = constantGradientColor(stops, fill.kind === "linearGradient" ? fill.x1 === fill.x2 && fill.y1 === fill.y2 : !(fill.r > 0));
+  return constant ? { color: constant } : { gradient: fill, stops };
+}
+
 function paintFill(ctx: CanvasRenderingContext2D, fill: FillStyle): void {
-  if (fill.kind === "solid") {
-    ctx.fillStyle = rgbaCss(fill.color);
+  const paint = resolvePaint(fill);
+  if ("color" in paint) {
+    ctx.fillStyle = rgbaCss(paint.color);
     return;
   }
-  const constant = constantGradientColor(fill.stops, fill.kind === "linearGradient" ? fill.x1 === fill.x2 && fill.y1 === fill.y2 : fill.r === 0);
-  if (constant) {
-    ctx.fillStyle = rgbaCss(constant);
-    return;
-  }
-  if (fill.kind === "linearGradient") {
-    const gradient = ctx.createLinearGradient(fill.x1, fill.y1, fill.x2, fill.y2);
-    for (const stop of fill.stops) gradient.addColorStop(stop.offset, rgbaCss(stop.color));
-    ctx.fillStyle = gradient;
-    return;
-  }
-  const gradient = ctx.createRadialGradient(fill.cx, fill.cy, 0, fill.cx, fill.cy, fill.r);
-  for (const stop of fill.stops) gradient.addColorStop(stop.offset, rgbaCss(stop.color));
+  const shape = paint.gradient;
+  const gradient = shape.kind === "linearGradient" ? ctx.createLinearGradient(shape.x1, shape.y1, shape.x2, shape.y2) : ctx.createRadialGradient(shape.cx, shape.cy, 0, shape.cx, shape.cy, shape.r);
+  for (const stop of paint.stops) gradient.addColorStop(stop.offset, rgbaCss(stop.color));
   ctx.fillStyle = gradient;
+}
+
+function visibleStroke(stroke: StrokeStyle | undefined): stroke is StrokeStyle {
+  return stroke !== undefined && Number.isFinite(stroke.width) && stroke.width > 0;
 }
 
 function paintStroke(ctx: CanvasRenderingContext2D, stroke: StrokeStyle): void {
@@ -125,7 +117,12 @@ function paintStroke(ctx: CanvasRenderingContext2D, stroke: StrokeStyle): void {
   ctx.lineWidth = stroke.width;
   ctx.lineCap = stroke.cap;
   ctx.lineJoin = stroke.join;
+  ctx.miterLimit = DRAWING_MITER_LIMIT;
   ctx.setLineDash(stroke.dash ? [...stroke.dash] : []);
+}
+
+function cssFamily(family: string | undefined): string {
+  return family === undefined ? "sans-serif" : `"${family}"`;
 }
 
 /** 🔗️ Rasterizes a {@link DrawingScene} to a PNG data URL. */
@@ -147,9 +144,7 @@ export function paintDrawingScene(ctx: CanvasRenderingContext2D, scene: DrawingS
     ctx.save();
     applyTransform(ctx, entry.transform);
     ctx.globalAlpha = entry.opacity ?? 1;
-    if (entry.clip?.length) {
-      ctx.clip(new Path2D(pathSegmentsToSvgD(entry.clip)));
-    }
+    if (entry.clip) ctx.clip(new Path2D(pathSegmentsToSvgD(entry.clip)));
     const segments = nodePath(entry.node);
     if (segments.length > 0) {
       const path = new Path2D(pathSegmentsToSvgD(segments));
@@ -157,24 +152,23 @@ export function paintDrawingScene(ctx: CanvasRenderingContext2D, scene: DrawingS
         paintFill(ctx, entry.fill);
         ctx.fill(path);
       }
-      if (entry.stroke && Number.isFinite(entry.stroke.width) && entry.stroke.width > 0) {
+      if (visibleStroke(entry.stroke)) {
         paintStroke(ctx, entry.stroke);
         ctx.stroke(path);
       }
     }
     if (entry.node.kind === "text") {
-      ctx.font = `${entry.node.size}px ${entry.node.font ?? "sans-serif"}`;
+      ctx.font = `${entry.node.size}px ${cssFamily(entry.node.family)}`;
       ctx.textBaseline = entry.node.baseline ?? "alphabetic";
       ctx.textAlign = entry.node.anchor === "middle" ? "center" : entry.node.anchor === "end" ? "right" : "left";
       if (entry.fill) paintFill(ctx, entry.fill);
-      const hasStroke = entry.stroke && Number.isFinite(entry.stroke.width) && entry.stroke.width > 0;
-      if (hasStroke) paintStroke(ctx, entry.stroke!);
+      if (visibleStroke(entry.stroke)) paintStroke(ctx, entry.stroke);
       let index = 0;
       for (const line of drawingTextLines(entry.node.content)) {
         const baseline = entry.node.y + index++ * entry.node.size * DRAWING_TEXT_LINE_HEIGHT;
         if (!line) continue;
         if (entry.fill) ctx.fillText(line, entry.node.x, baseline);
-        if (hasStroke) ctx.strokeText(line, entry.node.x, baseline);
+        if (visibleStroke(entry.stroke)) ctx.strokeText(line, entry.node.x, baseline);
       }
     }
     ctx.restore();
@@ -226,24 +220,51 @@ export function pathSegmentsToSvgD(segments: readonly PathSegment[]): string {
   return d.trim();
 }
 
-/** 🖍️ Serializes a {@link DrawingScene} to SVG markup. */
+function xmlText(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function svgFill(fill: FillStyle, id: string): { readonly defs: string; readonly paint: string } {
+  const paint = resolvePaint(fill);
+  if ("color" in paint) return { defs: "", paint: rgbaCss(paint.color) };
+  const shape = paint.gradient;
+  const stops = paint.stops.map((stop) => `<stop offset="${stop.offset}" stop-color="${rgbaCss(stop.color)}"/>`).join("");
+  const geometry = shape.kind === "linearGradient" ? `x1="${shape.x1}" y1="${shape.y1}" x2="${shape.x2}" y2="${shape.y2}"` : `cx="${shape.cx}" cy="${shape.cy}" r="${shape.r}"`;
+  return { defs: `<${shape.kind} id="${id}" gradientUnits="userSpaceOnUse" ${geometry}>${stops}</${shape.kind}>`, paint: `url(#${id})` };
+}
+
+function svgStroke(stroke: StrokeStyle | undefined): string {
+  if (!visibleStroke(stroke)) return "";
+  const dash = stroke.dash?.length ? ` stroke-dasharray="${stroke.dash.join(" ")}"` : "";
+  return ` stroke="${rgbaCss(stroke.color)}" stroke-width="${stroke.width}" stroke-linecap="${stroke.cap}" stroke-linejoin="${stroke.join}" stroke-miterlimit="${DRAWING_MITER_LIMIT}"${dash}`;
+}
+
+const SVG_BASELINES = { alphabetic: "alphabetic", middle: "central", top: "text-before-edge", bottom: "text-after-edge" } as const;
+
+function svgSceneNode(entry: SceneNode, index: number): string {
+  const node = entry.node;
+  const segments = nodePath(node);
+  if (segments.length === 0 && node.kind !== "text") return "";
+  const fill = entry.fill ? svgFill(entry.fill, `fill${index}`) : { defs: "", paint: "none" };
+  const clip = entry.clip ? `<clipPath id="clip${index}"><path d="${pathSegmentsToSvgD(entry.clip)}"/></clipPath>` : "";
+  const style = `fill="${fill.paint}"${svgStroke(entry.stroke)}`;
+  let shape = "";
+  if (node.kind === "text") {
+    let line = 0;
+    for (const content of drawingTextLines(node.content)) {
+      const baseline = node.y + line++ * node.size * DRAWING_TEXT_LINE_HEIGHT;
+      if (content) shape += `<text x="${node.x}" y="${baseline}" font-family="${xmlText(node.family ?? "sans-serif")}" font-size="${node.size}" text-anchor="${node.anchor ?? "start"}" dominant-baseline="${SVG_BASELINES[node.baseline ?? "alphabetic"]}" xml:space="preserve" ${style}>${xmlText(content)}</text>`;
+    }
+  } else shape = `<path d="${pathSegmentsToSvgD(segments)}" ${style}/>`;
+  const clipped = entry.clip ? ` clip-path="url(#clip${index})"` : "";
+  return `${fill.defs}${clip}<g transform="matrix(${entry.transform.join(" ")})" opacity="${entry.opacity ?? 1}"${clipped}>${shape}</g>`;
+}
+
+/** 🖍️ Serializes a {@link DrawingScene} to SVG markup that paints like {@link paintDrawingScene}. */
 export function drawingSceneToSvgMarkup(scene: DrawingScene): string {
-  const shapes = scene.nodes
-    .map((entry) => {
-      const segments = nodePath(entry.node);
-      if (segments.length === 0) return "";
-      const d = pathSegmentsToSvgD(segments);
-      if (!d) return "";
-      const fill = entry.fill?.kind === "solid" ? rgbaCss(entry.fill.color) : "none";
-      const stroke = entry.stroke ? rgbaCss(entry.stroke.color) : "none";
-      const strokeWidth = entry.stroke?.width ?? 0;
-      const opacity = entry.opacity ?? 1;
-      const [a, b, c, dM, e, f] = entry.transform;
-      return `<g transform="matrix(${a} ${b} ${c} ${dM} ${e} ${f})" opacity="${opacity}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" fill-rule="evenodd"/></g>`;
-    })
-    .filter(Boolean)
-    .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(1, scene.width)} ${Math.max(1, scene.height)}" width="${Math.max(1, scene.width)}" height="${Math.max(1, scene.height)}">${shapes}</svg>`;
+  const width = Math.max(1, scene.width);
+  const height = Math.max(1, scene.height);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${scene.nodes.map(svgSceneNode).join("")}</svg>`;
 }
 // #endregion 🎨️CanvasRaster
 

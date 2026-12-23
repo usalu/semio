@@ -12,6 +12,10 @@ use paint_texture::{PaintTextureError,validate_compute_pixels};
 //#region 🧩️Modules
 #[path = "🕸️mesh/🦀️.rs"]
 pub mod managed_mesh;
+#[path = "⚠️faults/🦀️.rs"]
+pub mod faults;
+#[path = "🧭️axes/🦀️.rs"]
+pub mod axes;
 #[path = "."]
 pub mod snapshot {
     #[path = "📸️snapshot/🦀️.rs"]
@@ -45,7 +49,6 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use crate::snapshot::LOWPOLY_PAINT_TEXTURE_SIZE;
 use framework_schema::ArtifactSchema;
 use semio_plugin::MeshData;
 use semio_framework_3d::mesh::HalfedgeMesh;
@@ -60,31 +63,35 @@ pub struct LowpolyArtifact {
     pub schema: String,
     #[state(artifact)]
     pub objects: Vec<LowpolyObject>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<crate::snapshot::LowpolyGroup>,
 }
 //#endregion 🔖️Artifact
 
 //#region 🔖️Conversions
 impl Default for LowpolyArtifact {
     fn default() -> Self {
-        Self { schema: crate::snapshot::LOWPOLY_DOCUMENT_SCHEMA.into(), objects: Vec::new() }
+        Self { schema: crate::snapshot::LOWPOLY_DOCUMENT_SCHEMA.into(), objects: Vec::new(), groups: Vec::new() }
     }
 }
 
 impl LowpolyArtifact {
     /// 📸️ Persisted subset.
     pub fn to_snapshot(&self) -> crate::snapshot::LowpolySnapshot {
-        crate::snapshot::LowpolySnapshot { schema: self.schema.clone(), objects: self.objects.clone() }
+        crate::snapshot::LowpolySnapshot { schema: self.schema.clone(), objects: self.objects.clone(), groups: self.groups.clone() }
     }
 
     /// 🧬️ Builds the document artifact from its snapshot.
     pub fn from_snapshot(snapshot: crate::snapshot::LowpolySnapshot) -> Self {
-        Self { schema: snapshot.schema, objects: snapshot.objects }
+        Self { schema: snapshot.schema, objects: snapshot.objects, groups: snapshot.groups }
     }
 
     /// 🔄 Writes persistent fields from a snapshot into this artifact.
     pub fn set_snapshot(&mut self, snapshot: crate::snapshot::LowpolySnapshot) {
         self.schema = snapshot.schema;
         self.objects = snapshot.objects;
+        self.groups = snapshot.groups;
     }
 }
 //#endregion 🔖️Conversions
@@ -150,9 +157,10 @@ pub fn lowpoly_snapshot_from_mesh(mesh: &MeshData) -> Result<crate::snapshot::Lo
     let state = crate::managed_mesh::LowpolyMeshState::from_mesh(halfedge);
     let child = crate::snapshot::managed_mesh_child_handle("obj-1", &state);
     Ok(crate::snapshot::LowpolySnapshot { schema: crate::snapshot::LOWPOLY_DOCUMENT_SCHEMA.into(), objects: vec![LowpolyObject {
+        texture_size: None,
         id: "obj-1".into(), name: "Imported Mesh".into(), transform: crate::snapshot::LowpolyTransform::default(), smooth_shading: false,
         mesh: Some(child), paint_layers: vec![LowpolyPaintLayer::new("Base")], mesh_content: String::new(), mesh_state: Some(state),
-    }] })
+    }], groups: Vec::new() })
 }
 
 /// 🧬️ Projects a mesh document into its intrinsic value contract.
@@ -170,147 +178,41 @@ pub fn mesh_from_document_value(document: &semio_framework_value::DslValue) -> R
 //#endregion 🔖️MediaConversion
 
 //#region 🔖️PixelCompute
-/// 🎨️ Alpha-composites an object's paint layers into one RGBA buffer (bottom to top). Relocated
-/// from `⚙️engine/🎨️paint` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES): a pure
-/// pixel-buffer algorithm, not engine behaviour.
-pub fn composite_layer_pixels(layers: &[LowpolyPaintLayer]) -> Result<Vec<u8>,PaintTextureError> {
-    for layer in layers { layer.validate_pixels()?; }
-    let mut out = vec![0u8; LOWPOLY_PAINT_TEXTURE_SIZE * LOWPOLY_PAINT_TEXTURE_SIZE * 4];
-    for layer in layers.iter() {
-        if !layer.visible {
-            continue;
-        }
-        let default_pixels;
-        let pixels = if layer.pixels.is_empty() {
-            default_pixels = crate::snapshot::empty_paint_pixels();
-            default_pixels.as_slice()
-        } else {
-            layer.pixels.as_slice()
-        };
-        let opacity = layer.opacity.clamp(0.0, 1.0);
-        for (dst, src) in out.chunks_exact_mut(4).zip(pixels.chunks_exact(4)) {
-            let sa = (src[3] as f32 / 255.0) * opacity;
-            let da = dst[3] as f32 / 255.0;
-            let out_a = sa + da * (1.0 - sa);
-            if out_a < 1e-6 {
-                continue;
-            }
-            for (c, dst_c) in dst.iter_mut().enumerate().take(3) {
-                let sc = src[c] as f32 / 255.0;
-                let dc = *dst_c as f32 / 255.0;
-                *dst_c = ((sc * sa + dc * da * (1.0 - sa)) / out_a * 255.0).round().clamp(0.0, 255.0) as u8;
-            }
-            dst[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
-        }
-    }
+/// 🎨️ An object's paint stack composited by the one compositor ([`paint_texture::composite_paint_rect`]).
+pub fn composite_layer_pixels(layers: &[LowpolyPaintLayer], size: usize) -> Result<Vec<u8>,PaintTextureError> {
+    for layer in layers { if !layer.pixels.is_empty() && layer.pixels.len() != size * size * 4 { return Err(PaintTextureError { actual_bytes: layer.pixels.len() }); } }
+    let sheets: Vec<paint_texture::PaintSheet<'_>> = layers.iter().filter(|layer| layer.visible).map(|layer| paint_texture::PaintSheet { pixels: &layer.pixels, opacity: layer.opacity, blend: paint_texture::PaintBlend::from_id(&layer.blend_mode) }).collect();
+    let mut out = vec![0u8; size * size * 4];
+    paint_texture::composite_paint_rect(&sheets, size, paint_texture::PaintRect { x: 0, y: 0, width: size, height: size }, &mut out);
     Ok(out)
 }
 
-/// 🖌️ Stamps a soft round brush (or eraser) into a raw RGBA buffer of the paint texture's size in place. Shared by
-/// the app's compute session and the `apply-paint-stroke` leaf. Relocated from `⚙️engine/🎨️paint`.
+/// 🖌️ One dab of the brush (or eraser) into a canonical layer buffer in place.
 #[allow(clippy::too_many_arguments, reason = "one brush stamp per call site; a params struct would only move the same 8 fields around for this single leaf fn")]
 pub fn stamp_brush(pixels: &mut [u8], u: f32, v: f32, radius: f32, color: [u8; 4], hardness: f32, opacity: f32, eraser: bool) -> Result<(),PaintTextureError> {
-    validate_compute_pixels(pixels)?;
-    stamp_brush_on(pixels, LOWPOLY_PAINT_TEXTURE_SIZE, u, v, radius, color, hardness, opacity, eraser);
+    let size = validate_compute_pixels(pixels)?;
+    paint_texture::paint_brush_stroke(pixels, size, &paint_texture::BrushStroke { color: [color[0], color[1], color[2]], radius, hardness, opacity, spacing: 1.0, square: false, eraser, points: &[[u, v]], chart: None });
     Ok(())
 }
 
-/// 🖌️ [`stamp_brush`] on a square RGBA buffer `side` pixels wide: the dab lands at UV `(u, v)` (v up), every pixel
-/// within `radius` gets the brush colour and gains `falloff · opacity` alpha (an eraser loses it instead), the falloff
-/// running from `1` at the centre to `hardness` at the rim.
-#[allow(clippy::too_many_arguments, reason = "one brush stamp per call site; a params struct would only move the same 9 fields around for this single leaf fn")]
-fn stamp_brush_on(pixels: &mut [u8], side: usize, u: f32, v: f32, radius: f32, color: [u8; 4], hardness: f32, opacity: f32, eraser: bool) {
-    let size = side as f32;
-    let cx = (u.clamp(0.0, 1.0) * (size - 1.0)).round() as i32;
-    let cy = ((1.0 - v.clamp(0.0, 1.0)) * (size - 1.0)).round() as i32;
-    let r = radius.max(0.5);
-    let r_i = r.ceil() as i32;
-    let hard = hardness.clamp(0.0, 1.0);
-    let alpha_scale = opacity.clamp(0.0, 1.0);
-    for y in (cy - r_i)..=(cy + r_i) {
-        for x in (cx - r_i)..=(cx + r_i) {
-            if x < 0 || y < 0 || x >= size as i32 || y >= size as i32 {
-                continue;
-            }
-            let dx = x as f32 - cx as f32;
-            let dy = y as f32 - cy as f32;
-            let dist = (dx * dx + dy * dy).sqrt();
-            if dist > r {
-                continue;
-            }
-            let t = 1.0 - dist / r;
-            let falloff = hard + (1.0 - hard) * t;
-            let stamp = (falloff * alpha_scale * 255.0).round().clamp(0.0, 255.0) as u8;
-            let offset = (y as usize * side + x as usize) * 4;
-            if eraser {
-                let current = pixels[offset + 3];
-                pixels[offset + 3] = current.saturating_sub(stamp);
-            } else {
-                pixels[offset..(3 + offset)].copy_from_slice(&color[..3]);
-                let current = pixels[offset + 3];
-                pixels[offset + 3] = current.saturating_add(stamp);
-            }
-        }
-    }
-}
-
-/// 🪣️ Flood-fills a contiguous same-color region of a raw RGBA buffer in place. Relocated from
-/// `⚙️engine/🎨️paint`.
+/// 🪣️ Flood-fills the contiguous region of exactly the colour under `(u, v)`.
 pub fn flood_fill(pixels: &mut [u8], u: f32, v: f32, color: [u8; 4]) -> Result<(),PaintTextureError> {
-    validate_compute_pixels(pixels)?;
-    let size = LOWPOLY_PAINT_TEXTURE_SIZE;
-    let sx = ((u.clamp(0.0, 1.0) * (size as f32 - 1.0)).round() as usize).min(size - 1);
-    let sy = (((1.0 - v.clamp(0.0, 1.0)) * (size as f32 - 1.0)).round() as usize).min(size - 1);
-    let start = (sy * size + sx) * 4;
-    let target = [pixels[start], pixels[start + 1], pixels[start + 2], pixels[start + 3]];
-    let mut stack = vec![(sx, sy)];
-    let mut visited = vec![false; size * size];
-    while let Some((x, y)) = stack.pop() {
-        let pi = y * size + x;
-        if visited[pi] {
-            continue;
-        }
-        visited[pi] = true;
-        let offset = pi * 4;
-        let pixel = [pixels[offset], pixels[offset + 1], pixels[offset + 2], pixels[offset + 3]];
-        if pixel != target {
-            continue;
-        }
-        pixels[offset..(4 + offset)].copy_from_slice(&color);
-        if x > 0 {
-            stack.push((x - 1, y));
-        }
-        if x + 1 < size {
-            stack.push((x + 1, y));
-        }
-        if y > 0 {
-            stack.push((x, y - 1));
-        }
-        if y + 1 < size {
-            stack.push((x, y + 1));
-        }
-    }
+    let size = validate_compute_pixels(pixels)?;
+    let (x, y) = paint_texture::paint_pixel(size, u, v);
+    paint_texture::flood_paint_region(pixels, size, (x as usize, y as usize), color, 0, None);
     Ok(())
 }
 
 /// 💧️ Reads one RGBA sample from a composited buffer at UV. Relocated from `⚙️engine/🎨️paint`.
 pub fn sample_pixel_from(composite: &[u8], u: f32, v: f32) -> Result<[u8;4],PaintTextureError> {
-    validate_compute_pixels(composite)?;
-    let size = LOWPOLY_PAINT_TEXTURE_SIZE;
+    let size = validate_compute_pixels(composite)?;
     let x = ((u.clamp(0.0, 1.0) * (size as f32 - 1.0)).round() as usize).min(size - 1);
     let y = (((1.0 - v.clamp(0.0, 1.0)) * (size as f32 - 1.0)).round() as usize).min(size - 1);
     let offset = (y * size + x) * 4;
     Ok([composite[offset], composite[offset + 1], composite[offset + 2], composite[offset + 3]])
 }
 
-/// 🧮️ Coalesces a `before`/`after` layer-buffer pair into the minimal contiguous pixel runs
-/// (`(offset, bytes)`) that turn `before` into `after`; the seam where a mutated scratch buffer becomes
-/// a `PaintStroke` operation. Returns raw `(offset, bytes)` tuples — `op` wraps each into its own
-/// `PixelRun`. Relocated from `⚙️engine/🎨️paint`.
-/// 🩸 Runs are formed per RGBA PIXEL, never per byte: a fill of (255,64,64,255) over opaque white leaves
-/// bytes 0 and 3 of every pixel equal, and a byte-wise diff then minted one two-byte run PER PIXEL —
-/// 65 536 runs for one 256² layer against the 4 096-run retained envelope (`paintFill` refused with
-/// `exceeds its fixed run envelope`, 2026-09-18). A run now spans consecutive changed pixels whole.
+/// 🧮️ The `(offset, bytes)` runs of whole RGBA pixels that turn `before` into `after`.
 pub fn pixel_runs_from_diff(before: &[u8], after: &[u8]) -> Vec<(u32, Vec<u8>)> {
     let mut runs = Vec::new();
     let pixels = before.len().min(after.len()) / 4;
@@ -349,6 +251,7 @@ pub fn pixel_runs_from_diff(before: &[u8], after: &[u8]) -> Vec<(u32, Vec<u8>)> 
 
 //#region 🔁️Re-exports
 /// 🔁️ Entities this module's schema exports and its crate declares elsewhere.
+pub use crate::snapshot::LowpolyGroup;
 pub use crate::snapshot::LowpolyObject;
 pub use crate::snapshot::LowpolyPaintLayer;
 pub use crate::snapshot::LowpolySelection;

@@ -3,10 +3,10 @@
   "version": 1,
   "classes": {
    "typecheck": {
-    "megabytes": 3600,
-    "measuredMegabytes": 3171,
-    "lowerBound": true,
-    "source": "H146 on g1-m10: the runner stopped the library typecheck at 3072 MB, a worker held 3268 MB; the typecheck file-budget row is 3600 MB"
+    "megabytes": 8448,
+    "measuredMegabytes": 7167,
+    "lowerBound": false,
+    "source": "resident size of the largest compiler process of six land checks on g1-server, 2026-12-23, every 2 s, with the hub an overlay root: 4291 to 7167 MB; booked as the highest peak plus 15 percent"
    },
    "test-file": {
     "megabytes": 1536,
@@ -54,7 +54,7 @@
   },
   "declared": {
    "minimumMegabytes": 512,
-   "maximumMegabytes": 8192,
+   "maximumMegabytes": 16384,
    "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"
   },
   "ledger": {
@@ -99,12 +99,12 @@
    },
    "expected": {
     "verdict": "refuse",
-    "reason": "pressure-warn",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 1387,
-     "usable": 223,
-     "paused": 2436
+     "usable": -7061,
+     "paused": 2595
     }
    }
   },
@@ -171,12 +171,13 @@
     ]
    },
    "expected": {
-    "verdict": "yield",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3485,
-     "usable": 85,
-     "paused": 200
+     "usable": -4963,
+     "paused": 350
     }
    }
   },
@@ -244,12 +245,12 @@
    },
    "expected": {
     "verdict": "refuse",
-    "reason": "pressure-warn",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 1903,
-     "usable": 259,
-     "paused": 1956
+     "usable": -6545,
+     "paused": 5045
     }
    }
   },
@@ -317,11 +318,12 @@
     ]
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3729,
-     "usable": 129,
+     "usable": -4719,
      "paused": 0
     }
    }
@@ -386,11 +388,11 @@
    },
    "expected": {
     "verdict": "refuse",
-    "reason": "warden",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 1278,
-     "usable": 1920,
+     "usable": -7170,
      "paused": 4242
     }
    }
@@ -453,9 +455,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 2579,
-     "usable": -1021,
+     "usable": -5869,
      "paused": 42
     }
    }
@@ -514,9 +516,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3333,
-     "usable": -267,
+     "usable": -5115,
      "paused": 88
     }
    }
@@ -579,9 +581,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 2530,
-     "usable": -1070,
+     "usable": -5918,
      "paused": 339
     }
    }
@@ -639,9 +641,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 2686,
-     "usable": -914,
+     "usable": -5762,
      "paused": 0
     }
    }
@@ -690,9 +692,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 2156,
-     "usable": -1444,
+     "usable": -6292,
      "paused": 0
     }
    }
@@ -743,11 +745,12 @@
     ]
    },
    "expected": {
-    "verdict": "yield",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3197,
-     "usable": 474,
+     "usable": -5251,
      "paused": 877
     }
    }
@@ -807,12 +810,13 @@
     ]
    },
    "expected": {
-    "verdict": "yield",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3500,
-     "usable": 1543,
-     "paused": 1643
+     "usable": -4948,
+     "paused": 1725
     }
    }
   },
@@ -875,12 +879,13 @@
     ]
    },
    "expected": {
-    "verdict": "yield",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3530,
-     "usable": 1529,
-     "paused": 1599
+     "usable": -4918,
+     "paused": 1689
     }
    }
   },
@@ -942,9 +947,9 @@
     "verdict": "refuse",
     "reason": "pressure-critical",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": -1212,
-     "usable": -4812,
+     "usable": -9660,
      "paused": 0
     }
    }
@@ -1001,12 +1006,13 @@
     ]
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 4183,
-     "usable": 583,
-     "paused": 0
+     "usable": -4265,
+     "paused": 206
     }
    }
   },
@@ -1068,9 +1074,9 @@
     "verdict": "refuse",
     "reason": "warden",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": -648,
-     "usable": -4248,
+     "usable": -9096,
      "paused": 0
     }
    }
@@ -1126,9 +1132,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 1904,
-     "usable": -1696,
+     "usable": -6544,
      "paused": 0
     }
    }
@@ -1167,11 +1173,12 @@
     "background": []
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3952,
-     "usable": 352,
+     "usable": -4496,
      "paused": 0
     }
    }
@@ -1212,9 +1219,9 @@
     "verdict": "refuse",
     "reason": "swap-activity",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3152,
-     "usable": -448,
+     "usable": -5296,
      "paused": 0
     }
    }
@@ -1254,11 +1261,11 @@
    },
    "expected": {
     "verdict": "refuse",
-    "reason": "pressure-warn",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 3752,
-     "usable": 152,
+     "usable": -4696,
      "paused": 0
     }
    }
@@ -1309,11 +1316,12 @@
     ]
    },
    "expected": {
-    "verdict": "yield",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 1352,
-     "usable": 1002,
+     "usable": -7096,
      "paused": 3250
     }
    }
@@ -1380,9 +1388,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 952,
-     "usable": -2648,
+     "usable": -7496,
      "paused": 0
     }
    }
@@ -1441,9 +1449,9 @@
     "verdict": "refuse",
     "reason": "memory",
     "facts": {
-     "need": 3600,
+     "need": 8448,
      "room": 1652,
-     "usable": -1948,
+     "usable": -6796,
      "paused": 0
     }
    }
@@ -1676,12 +1684,13 @@
     ]
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 1536,
+     "need": 9000,
      "room": 3485,
-     "usable": 1949,
-     "paused": 0
+     "usable": -5515,
+     "paused": 350
     }
    }
   },
@@ -1957,11 +1966,12 @@
     ]
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 1536,
+     "need": 9000,
      "room": 3729,
-     "usable": 2193,
+     "usable": -5271,
      "paused": 0
     }
    }
@@ -2215,12 +2225,13 @@
     ]
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 1536,
+     "need": 9000,
      "room": 2579,
-     "usable": 1043,
-     "paused": 0
+     "usable": -6421,
+     "paused": 42
     }
    }
   },
@@ -2435,11 +2446,12 @@
     "background": []
    },
    "expected": {
-    "verdict": "admit",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 1536,
+     "need": 9000,
      "room": 2156,
-     "usable": 620,
+     "usable": -6844,
      "paused": 0
     }
    }
@@ -2697,12 +2709,13 @@
     ]
    },
    "expected": {
-    "verdict": "yield",
+    "verdict": "refuse",
+    "reason": "memory",
     "facts": {
-     "need": 1536,
+     "need": 9000,
      "room": 1352,
-     "usable": 1566,
-     "paused": 1750
+     "usable": -7648,
+     "paused": 3250
     }
    }
   },

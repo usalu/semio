@@ -226,3 +226,9 @@ fn a_cancelled_job_stops_and_releases_everything() {
     let stock = caller.stock();
     caller.retire(stock);
 }
+
+#[test]
+fn no_operator_answers_inside_the_turn_that_asked() {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+}

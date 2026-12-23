@@ -72,9 +72,9 @@ import { cargoComponentInvocationInputsV1, cargoInvocationLeafV1, cargoBuildRunL
 import { ADMISSION_POLICY_V1, NATIVE_BUILD_UNIT_CACHE_LANE_V1, decideGrantGrowthV1, admissionMemoryBytesV1, appendUnitHistoryV1, unitOutputNamesV1, admissionMemoryShareV1, admissionReserveBytesV1, buildSchedulerV1,schedulerCargoSelectionV1, compilerWrapperEnvironmentV1, capacityFloorMegabytesV1, parentCompilerGrantExactV1, parentCompilerMemoryAllowanceBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, startAdmissionBrokerV1, requireAdmissionProtocolAtManifestV1, unitHistoryPathV1, unitHistoryProfileV1, unitKeyV1, unitObservationV1, unitCeilingAlarmV1, unitObservationsV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🎟️admission/🟦️.ts";
 import { grantGrowthPortV1 } from "../🎟️admission/🌱️growth-port/🟦️.ts";
 import { cargoArtifactProfileLtoV1 } from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
-import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1 } from "./💾️storage-gate/🟦️.ts";
+import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, reclaimDemandV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1, readRetainedAttemptV1, writeRetainedAttemptV1, reclaimWhileV1, stageHeadroomBytesV1, readStageGrowthV1, recordStageGrowthV1 } from "./💾️storage-gate/🟦️.ts";
 import { declareHostCapacityNeedV1 } from "../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
-import { CargoAttemptScopeV1, componentFleetChargeV1, componentFleetRemoteV1, serialFinalUnitGrowthV1, componentJobsLimitV1, componentPassPeakMegabytesV1, describeFleetComponentJobsV1, describeLocalComponentJobsV1, FleetPlacementFailedErrorV1, nativeBuildPassOffloadableV1, ParentComponentMemoryV1, planComponentJobSlotsV1, planLocalComponentJobsV1, runPassesInJobSlotsV1, type ComponentJobsDecisionV1, type FleetJobEventV1, type LocalJobSampleV1, type PassJobSlotV1 } from "./🧵️job-slots/🟦️.ts";
+import { fittingPassPeakV1, describeParentGrowthV1, CargoAttemptScopeV1, componentFleetChargeV1, componentFleetRemoteV1, serialFinalUnitGrowthV1, componentJobsLimitV1, componentPassPeakMegabytesV1, describeFleetComponentJobsV1, describeLocalComponentJobsV1, FleetPlacementFailedErrorV1, nativeBuildPassOffloadableV1, ParentComponentMemoryV1, planComponentJobSlotsV1, planLocalComponentJobsV1, runPassesInJobSlotsV1, type ComponentJobsDecisionV1, type FleetJobEventV1, type LocalJobSampleV1, type PassJobSlotV1 } from "./🧵️job-slots/🟦️.ts";
 import { cargoJobsV1, createJobserverV1, defaultJobserverStyleV1, localCargoJobserverTokensV1, withoutJobserverEnvironmentV1, type JobSlotV1 } from "../🎰️jobserver/🟦️.ts";
 import { criticalPathV1, startTimelineV1, TELEMETRY_POLICY_V1, writeBuildReportV1, type BuildScriptRunV1, type StageRecordV1 } from "../📈️telemetry/🟦️.ts";
 import { STAGE_CACHE_POLICY_V1, stageCacheV1, type StageCacheV1 } from "../🗃️stage-cache/🟦️.ts";
@@ -123,7 +123,7 @@ export type ComponentProvenanceV1 = Readonly<{ root: string; leaves: readonly st
 export type LinkedComponentV1 = Readonly<{ pass: NativeBuildPassV1; package: NativeBuildPackageV1; wasm: string; staged: string }>;
 
 /** 🧰️ Carries immutable actually held workers, the memory ledger every stage of the run is admitted against and the genuine accepted stage control. */
-export type NativeBuildStageContextV1 = Readonly<{ control: CompilerAdmissionControl; signal: AbortSignal; parallelism: number; memory: StageMemoryV1; generation: NativeBuildGenerationV1; cache: StageCacheV1; environment: Readonly<Record<string, string | undefined>>; log: (line: string) => void; provenance: () => Promise<ComponentProvenanceV1> }>;
+export type NativeBuildStageContextV1 = Readonly<{ control: CompilerAdmissionControl; signal: AbortSignal; parallelism: number; memory: StageMemoryV1; generation: NativeBuildGenerationV1; cache: StageCacheV1; environment: Readonly<Record<string, string | undefined>>; log: (line: string) => void; headroomBytes: number; provenance: () => Promise<ComponentProvenanceV1> }>;
 /** 🪜️ Declares one closed scheduling intent; cleanup is only the existing cheap finalizer. */
 export type NativeBuildStageV1 = Readonly<{ name: string; after: readonly string[]; capacity: NativeBuildStageCapacityV1; run: (context: NativeBuildStageContextV1) => Promise<void> }>;
 
@@ -312,7 +312,7 @@ export function componentBatchesV1(pass: NativeBuildPassV1, graph: CargoUnitGrap
     const kind = unit.mode === "run-custom-build" || unit.target.kind.includes("custom-build") ? "buildScript" : unitFootprintKindV1(unit.target.name.replaceAll("-", "_"), unit.target.crate_types);
     return { bytes: estimate.get(kind) ?? footprints.bounds[kind], measured: false };
   };
-  const predict = (identities: ReadonlySet<string>): Readonly<{ bytes: number; measured: boolean; charges: readonly RetainedChargeV1[] }> => [...identities].reduce((sum, identity) => { const row = footprint(identity), key = unitGraphHistoryKeyV1(units.get(identity)!, historyProfile); return { bytes: sum.bytes + row.bytes, measured: sum.measured && row.measured, charges: key === null ? sum.charges : [...sum.charges, { key, bytes: row.bytes }] }; }, { bytes: 0, measured: true, charges: [] as readonly RetainedChargeV1[] });
+  const predict = (identities: ReadonlySet<string>): Readonly<{ bytes: number; measured: boolean; charges: readonly RetainedChargeV1[] }> => [...identities].reduce<Readonly<{ bytes: number; measured: boolean; charges: readonly RetainedChargeV1[] }>>((sum, identity) => { const row = footprint(identity), key = unitGraphHistoryKeyV1(units.get(identity)!, historyProfile); return { bytes: sum.bytes + row.bytes, measured: sum.measured && row.measured, charges: key === null ? sum.charges : [...sum.charges, { key, bytes: row.bytes }] }; }, { bytes: 0, measured: true, charges: [] });
   const groups: { packages: NativeBuildPackageV1[]; identities: Set<string> }[] = [];
   for (const row of pass.packages) {
     const closure = closures.get(row.name) ?? new Set<string>(), current = groups.at(-1);
@@ -323,10 +323,22 @@ export function componentBatchesV1(pass: NativeBuildPassV1, graph: CargoUnitGrap
 }
 
 /** ♻️ The files of one finished pass's `compiler-artifact` announcements for `target` that no remaining pass needs: every announced unit whose identity is
- * absent from `live` gives up its outputs and their dep-info, so a driver keeps only the live unit set on disk between passes.
+ * absent from `live` gives up its outputs and their dep-info. Dependants come before their dependencies (by height in the unit graph), so whatever is kept when
+ * the reclaim stops early still has everything it was built from.
  * @see ./🧬️schema/🔣️.json (`Policy.storageReserveBytes`) */
-export function reclaimablePassFilesV1(messages: readonly Readonly<{ package_id?: unknown; target?: Readonly<{ name?: unknown; kind?: unknown }>; features?: unknown; filenames?: unknown }>[], target: string, live: ReadonlySet<string>): string[] {
-  return [...new Set(messages.filter((message) => !live.has(announcedUnitIdentityV1(message, target))).flatMap((message) => (Array.isArray(message.filenames) ? message.filenames.map(String) : []).flatMap((file) => [file, file.replace(/\.[^./\\]+$/u, ".d")])))].sort();
+export function reclaimablePassFilesV1(messages: readonly Readonly<{ package_id?: unknown; target?: Readonly<{ name?: unknown; kind?: unknown }>; features?: unknown; filenames?: unknown }>[], target: string, live: ReadonlySet<string>, graph: CargoUnitGraphV1): string[] {
+  const measured = new Map<number, number>(), height = (index: number): number => {
+    let found = measured.get(index);
+    if (found === undefined) measured.set(index, found = graph.units[index]!.dependencies.reduce((most, dependency) => Math.max(most, height(dependency.index) + 1), 0));
+    return found;
+  };
+  const heights = new Map<string, number>();
+  graph.units.forEach((unit, index) => { const identity = unitGraphIdentityV1(unit); heights.set(identity, Math.max(heights.get(identity) ?? 0, height(index))); });
+  const rows = messages.flatMap((message) => {
+    const identity = announcedUnitIdentityV1(message, target), files = (Array.isArray(message.filenames) ? message.filenames.map(String) : []).flatMap((file) => [file, file.replace(/\.[^./\\]+$/u, ".d")]).sort();
+    return live.has(identity) || !files.length ? [] : [{ height: heights.get(identity) ?? -1, files }];
+  });
+  return [...new Set(rows.sort((left, right) => right.height - left.height || (left.files[0]! < right.files[0]! ? -1 : left.files[0]! > right.files[0]! ? 1 : 0)).flatMap((row) => row.files))];
 }
 
 /** ▶️ The identity of a build-script run Cargo announced in a pass for `target`. */
@@ -977,14 +989,22 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
       staged.push(`${row.name}:${pass.profile}`);
     }, completion(raw), "io");
     const declared = options.stages?.(linked, driverScope) ?? [];
+    const inputBytes = (): number => { try { return statSync(wasm).size; } catch { return 0; } }, measuredInput = inputBytes();
+    for (const { name, capacity } of declared) if (capacity !== "cleanup" && name !== "describe") stageNeeds.set(`${key}:${name}`, stageNeed(name, measuredInput));
     const launchStages = () => declared.map(({ name, after, run, capacity }) => {
       const intent = readNativeBuildStageCapacityV1(capacity), done = completion(`${key}:${name}`);
       if (typeof run !== "function") throw Error("Actual declared stage body required");
       const dependencies = [...after, ...plan.stageAfter?.[name] ?? []];
-      work(row.name, name, [raw, ...dependencies.map(name => name.includes(":") ? name : `${key}:${name}`)], (parallelism, control) => {
+      work(row.name, name, [raw, ...dependencies.map(name => name.includes(":") ? name : `${key}:${name}`)], async (parallelism, control) => {
         const environment: Record<string, string | undefined> = { ...withoutJobserverEnvironmentV1(options.environment), SEMIO_BUILD_MODE: profileBuildModeV1(pass.profile), SEMIO_COMPILER_PARALLELISM: String(parallelism), GOMAXPROCS: String(parallelism) };
         delete environment.SEMIO_COMPILER_CAPACITY_HELD;
-        return run(Object.freeze({ control, signal: control.signal, parallelism, memory: stageMemory, generation, cache, environment: Object.freeze(environment), log, provenance: () => componentProvenance(pass, row) }));
+        const measured = capacity !== "cleanup" && name !== "describe", start = measured ? statfsBytes() : 0;
+        let least = start;
+        const sample = measured ? setInterval(() => { try { least = Math.min(least, statfsBytes()); } catch { void 0; } }, Math.min(policy.watchdogMs, 1000)) : undefined;
+        try {
+          await run(Object.freeze({ control, signal: control.signal, parallelism, memory: stageMemory, generation, cache, environment: Object.freeze(environment), log, headroomBytes: stageNeed(name, measuredInput), provenance: () => componentProvenance(pass, row) }));
+          if (measured) recordStageGrowthV1(options.cacheRoot, name, { growthBytes: start - Math.min(least, statfsBytes()), inputBytes: measuredInput }, Date.now());
+        } finally { if (sample) clearInterval(sample); stageNeeds.delete(`${key}:${name}`); }
       }, done, intent);
       return done.promise;
     });
@@ -1024,7 +1044,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     return retained === undefined || retainedContext === undefined ? row : { ...row, bytes: retainedBatchBytesV1(row, retainedContext, retained.ledger.attempt, observeRetainedFileV1).bytes };
   };
   const supersededUnits = new Set<object>();
-  const retainRunUnits = (): void => { if (options.retained !== undefined && retainedWitness !== undefined) retainRunUnitsV1(options.retained.ledger, retainedWitness, broker.units(), supersededUnits); };
+  const retainRunUnits = (): void => { if (options.retained !== undefined && retainedWitness !== undefined) retainRunUnitsV1(options.retained.ledger, retainedWitness, broker.units(), supersededUnits); if (options.retained?.ledger.attempt !== undefined) writeRetainedAttemptV1(options.retained.ledger.attempt); };
   const componentKey = (pass: Pick<NativeBuildPassV1, "id">, name: string): string => `${batches.find((row) => row.pass.id === pass.id)?.parent ?? pass.id}/${name}`;
   const measureOutputs = (pass?: string): void => {
     const listed = new Map<string, readonly string[]>();
@@ -1075,20 +1095,20 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     if (!stageStorageWatch) stageStorageWatch = setInterval(() => { try { const host = hostBytes(), failure = nativeBuildStorageFloorV1(stageStorageBytes(),reserveBytes,()=>mountHeadroom(stageMounts,statfsBytes(),host)); if (failure) stop(failure); } catch (error) { stop(error); } },Math.min(policy.watchdogMs,1000));
     return () => { if (--stageWriters === 0) { clearInterval(stageStorageWatch); stageStorageWatch = undefined; } };
   };
+  const stageNeeds = new Map<string, number>();
+  const stageNeed = (name: string, inputBytes: number): number => stageHeadroomBytesV1({ inputBytes, allocationBytes: options.storage.allocation.bytes, samples: (() => { try { return readStageGrowthV1(options.cacheRoot).get(name) ?? []; } catch { return []; } })() });
+  const pendingStageBytes = (): number => batches.some((row) => !finishedPasses.has(row.pass.id)) ? options.storage.allocation.bytes : Math.max(0, ...stageNeeds.values());
   const reclaimPass = (pass: NativeBuildPassV1, messages: readonly unknown[]): void => {
     const done = completion(`reclaim:${pass.id}`), settled = done.promise.catch(() => undefined);
     reclaims.set(pass.id, settled);
     pendingReclaims.add(settled);
     void settled.finally(() => pendingReclaims.delete(settled));
     work(pass.id, "reclaim", [`provenance:${pass.id}`], async () => {
-      if (!serialPasses && generation.kind !== "fresh" && headroomBytes() >= remainingBytes() + reserveBytes) return;
+      const fresh = generation.kind === "fresh", demanded = (): boolean => fresh || reclaimDemandV1({ headroomBytes: headroomBytes(), remainingBytes: remainingBytes(), stageBytes: pendingStageBytes(), reserveBytes });
+      if (!demanded()) return;
       const live = new Set((await Promise.all(batches.filter((row) => !finishedPasses.has(row.pass.id)).map((row) => graphOf(row.pass.id)))).flatMap((graph) => graph.units.map(unitGraphIdentityV1)));
-      let bytes = 0, files = 0;
-      for (const file of reclaimablePassFilesV1(messages as Parameters<typeof reclaimablePassFilesV1>[0], pass.target, live)) {
-        if (failedFiles.has(file)) continue;
-        const size = session.reclaimOutput(file, path => requireNativeStoragePathV1(options.storage.backing.root, path));
-        if (size !== undefined) { bytes += size; files++; }
-      }
+      const candidates = reclaimablePassFilesV1(messages as Parameters<typeof reclaimablePassFilesV1>[0], pass.target, live, await graphOf(pass.id)).filter((file) => !failedFiles.has(file));
+      const { files, bytes } = reclaimWhileV1(candidates, demanded, (file) => session.reclaimOutput(file, path => requireNativeStoragePathV1(options.storage.backing.root, path)));
       log(`[native-build] ${pass.id}: reclaimed ${files} file(s), ${(bytes / 1024 ** 2).toFixed(0)} MiB no remaining pass needs; ${(headroomBytes() / 1024 ** 3).toFixed(1)} GiB free`);
     }, done);
   };
@@ -1487,6 +1507,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
       }
       measureOutputs(pass.id);
       recordStorageGrowthV1(options.cacheRoot, storageGrowthKeyV1(pass), passCompiled.get(pass.id) ?? 0, Date.now());
+      retainRunUnits();
       finishedPasses.add(pass.id);
       reclaimPass(pass, units.map((row) => row.message));
     } finally { slot?.release(); }
@@ -1503,6 +1524,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
       for (const row of componentBatchesV1(pass, await unitGraphs.get(pass.id)!, history, budget - reserveBytes, { quantile: ADMISSION_POLICY_V1.quantile, poolQuantile: policy.unitFootprintPoolQuantile, bounds: policy.unitFootprintBoundsBytes }, present.get(lane), historyProfile)) planned.push({ ...row, ...learnedBatchBytesV1(row, growth.get(storageGrowthKeyV1(row.pass))) });
     }
     retainedWitness = options.retained === undefined ? undefined : { lane: options.shared.build, source: options.retained.source, toolchain: options.retained.toolchain };
+    if (options.retained !== undefined) options.retained.ledger.attempt ??= readRetainedAttemptV1(options.shared.build);
     plannedBatches = planned;
     batches = planned.map((row) => {
       const net = netBatch(row), credit = row.bytes - net.bytes;
@@ -1529,7 +1551,15 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const lanes = [...new Set(passes.map(pass => pass.profile))].map(profile => passes.filter(pass => pass.profile === profile));
     const sampleLocalMemory = options.localJobs?.sample ?? (async (memorySignal: AbortSignal): Promise<LocalJobSampleV1> => { const host = await readCompileUnitsHostV1({ environment: options.environment, signal: memorySignal }); return { availableMegabytes: host.availableMegabytes, ownedMegabytes: Math.floor(broker.stats().actualRunningBytes / 1048576), pressure: host.pressure }; });
     const capacityFloorMegabytes = capacityFloorMegabytesV1(Math.floor(admissionMemoryBytesV1() / 1048576)), localFloorMegabytes = options.localJobs?.floorMegabytes ?? (parentMemoryAllowanceBytes === undefined ? Math.ceil(admissionReserveBytesV1(admissionMemoryBytesV1()) / 1048576) : capacityFloorMegabytes);
-    const localPeakMegabytes = async (pass: NativeBuildPassV1): Promise<number> => options.localJobs?.peakMegabytes?.(pass) ?? componentPassPeakMegabytesV1(await (historyWrites.then(() => readUnitHistoryV1(historyPath))), { ...pass, profile: passHistoryProfileV1(options.cwd, pass) }, tokens);
+    let cappedSaid = false;
+    const localPeakMegabytes = async (pass: NativeBuildPassV1): Promise<number> => {
+      const authored = options.localJobs?.peakMegabytes?.(pass); if (authored !== undefined) return authored;
+      const recorded = await historyWrites.then(() => readUnitHistoryV1(historyPath)), shaped = { ...pass, profile: passHistoryProfileV1(options.cwd, pass) };
+      const room = Math.floor(admissionMemoryBytesV1() / 1048576) - capacityFloorMegabytes - Math.ceil(process.memoryUsage().rss / 1048576) - componentFleetChargeV1.footprintMegabytes;
+      const fit = fittingPassPeakV1(units => componentPassPeakMegabytesV1(recorded, shaped, units), tokens, parentMemoryAllowanceBytes ? room : Infinity);
+      if (fit.megabytes < fit.wantedMegabytes && !cappedSaid) { cappedSaid = true; log(describeParentGrowthV1("capped", { units: tokens, wanted: fit.wantedMegabytes, room, fitted: fit.units })); }
+      return fit.megabytes;
+    };
     const local = { maximum: localJobsAllowed, floorMegabytes: localFloorMegabytes, peak: localPeakMegabytes, sample: () => sampleLocalMemory(signal), report: (pass: NativeBuildPassV1, event: Readonly<{ kind: "waiting" | "started" | "alone"; running: number; peakMegabytes: number; freeMegabytes: number; floorMegabytes: number; reason: string; requiredMegabytes?: number }>) => log(describeLocalComponentJobsV1(event.kind, { pass: pass.id, running: event.running, peak: event.peakMegabytes, free: event.freeMegabytes, floor: event.floorMegabytes, reason: event.reason, required: event.requiredMegabytes ?? event.peakMegabytes })) };
     if (localJobsAllowed > 1) {
       const offloadable = passes.filter(row => nativeBuildPassOffloadableV1(row)).slice(0, 8), sample = await sampleLocalMemory(signal).catch(() => ({ availableMegabytes: null, ownedMegabytes: 0, pressure: null }) as LocalJobSampleV1);
@@ -1538,7 +1568,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const fleetOptions = !serialPasses && fleetLive ? { maximum: componentJobsLimitV1 - 1, slots: () => options.fleetSlots!({ crates: offloadableCrates, signal }), waitForCompatibleSlot: true, ...componentFleetChargeV1, sample: () => sampleLocalMemory(signal), report: (pass: NativeBuildPassV1, event: FleetJobEventV1) => log(describeFleetComponentJobsV1(event.kind, { pass: pass.id, running: event.running, slots: event.slots ?? 0, footprint: event.footprintMegabytes, peak: event.peakMegabytes, free: event.freeMegabytes, floor: event.floorMegabytes, waitsFor: event.waitsFor ?? "fleet", reason: event.fleetReason ?? "fleet-none", localReason: event.localReason ?? "local-memory" })) } : undefined;
     if (fleetOptions) log(describeFleetComponentJobsV1("plan", { operation: "component build", local: localJobsAllowed, fleet: fleetOptions.maximum, footprint: fleetOptions.footprintMegabytes, seconds: Math.round(fleetOptions.pollMilliseconds / 1000), slots: await options.fleetSlots!({ crates: offloadableCrates, signal }).catch(() => undefined) ?? 0 }));
     const memorySlots = serialCompilerGrowth || serialCompilerUnits ? {} : parentMemoryAllowanceBytes !== undefined
-      ? { parentMemory: new ParentComponentMemoryV1(Math.floor(parentMemoryAllowanceBytes / 1048576), Math.ceil(process.memoryUsage().rss / 1048576), { ceilingMegabytes: Math.floor(admissionMemoryBytesV1() / 1048576) - capacityFloorMegabytes, stepMegabytes: componentFleetChargeV1.footprintMegabytes, verdict: (need, grant, step) => { const local = brokerGrowth?.local(); return local === undefined ? undefined : decideGrantGrowthV1({ needMegabytes: need, grantMegabytes: grant, local, fleet: undefined, stepMegabytes: step }); }, say: log, exact: parentCompilerGrantExactV1(inputEnvironment), authenticated: () => parentCompilerGrantExactV1(inputEnvironment), retryWaitMilliseconds: ADMISSION_POLICY_V1.growth.retryWaitMilliseconds, onGrowthRevoked, acquire: options.parentGrowth ?? (async (extra, grow, recalculate, wait, retry) => { const { createGrantGrowthPortV1 } = await import("../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts"); const answer = await createGrantGrowthPortV1({ environment: inputEnvironment }).acquire({ unit: "component-build", extraMegabytes: extra, signal: grow ?? signal, waitMilliseconds: wait ?? ADMISSION_POLICY_V1.growth.waitMilliseconds, write: log, ...(recalculate?{recalculate}:{}), ...(retry?{retry}:{}) }); return answer.granted ? { release: answer.release, ...(answer.megabytes===undefined?{}:{megabytes:answer.megabytes}), ...(answer.revoked===undefined?{}:{revoked:answer.revoked}) } : {reason:answer.reason,...answer.queuedMegabytes===undefined?{}:{queuedMegabytes:answer.queuedMegabytes}}; }), waitMilliseconds: ADMISSION_POLICY_V1.growth.waitMilliseconds, refresh: () => { const bytes = parentCompilerMemoryAllowanceBytesV1(inputEnvironment); return bytes === undefined ? undefined : Math.floor(bytes / 1048576); }, declare: megabytes => { declareHostCapacityNeedV1(inputEnvironment, megabytes); } }), local: { ...local, footprintMegabytes: componentFleetChargeV1.footprintMegabytes } }
+      ? { parentMemory: new ParentComponentMemoryV1(Math.floor(parentMemoryAllowanceBytes / 1048576), Math.ceil(process.memoryUsage().rss / 1048576), { ceilingMegabytes: Math.floor(admissionMemoryBytesV1() / 1048576) - capacityFloorMegabytes, stepMegabytes: componentFleetChargeV1.footprintMegabytes, verdict: (need, grant, step) => { const local = brokerGrowth?.local(); return local === undefined ? undefined : decideGrantGrowthV1({ needMegabytes: need, grantMegabytes: grant, local, fleet: undefined, stepMegabytes: step }); }, say: log, exact: parentCompilerGrantExactV1(inputEnvironment), authenticated: () => parentCompilerGrantExactV1(inputEnvironment), retryWaitMilliseconds: ADMISSION_POLICY_V1.growth.retryWaitMilliseconds, onGrowthRevoked, acquire: options.parentGrowth ?? (async (extra, grow, recalculate, wait, retry) => { const { createGrantGrowthPortV1 } = await import("../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts"); const answer = await createGrantGrowthPortV1({ environment: inputEnvironment }).acquire({ unit: "component-build", extraMegabytes: extra, signal: grow ?? signal, waitMilliseconds: wait ?? ADMISSION_POLICY_V1.growth.waitMilliseconds, write: log, ...(recalculate?{recalculate}:{}), ...(retry?{retry}:{}) }); return answer.granted ? { release: answer.release, ...(answer.megabytes===undefined?{}:{megabytes:answer.megabytes}), ...(answer.revoked===undefined?{}:{revoked:answer.revoked}) } : {reason:answer.reason,...answer.queuedMegabytes===undefined?{}:{queuedMegabytes:answer.queuedMegabytes}}; }), waitMilliseconds: ADMISSION_POLICY_V1.growth.waitMilliseconds, startWaitMilliseconds: ADMISSION_POLICY_V1.growth.overheadWaitMilliseconds, refresh: () => { const bytes = parentCompilerMemoryAllowanceBytesV1(inputEnvironment); return bytes === undefined ? undefined : Math.floor(bytes / 1048576); }, declare: megabytes => { declareHostCapacityNeedV1(inputEnvironment, megabytes); } }), local: { ...local, footprintMegabytes: componentFleetChargeV1.footprintMegabytes } }
       : localJobsAllowed > 1 ? { local } : {};
     if ("parentMemory" in memorySlots) componentMemory=memorySlots.parentMemory;
     const serialPass = async (pass: NativeBuildPassV1): Promise<void> => {
@@ -1610,7 +1640,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     failureLines.push(`[driver] ${executionFailure.message}`);
     throw error;
   } finally {
-    try{let cleanupFailed=false,cleanupFailure:unknown;try{await disposeDriver();}catch(error){cleanupFailed=true;cleanupFailure=error;}
+    try{let cleanupFailed=false,cleanupFailure:unknown;try{retainRunUnits();}catch{void 0;}try{await disposeDriver();}catch(error){cleanupFailed=true;cleanupFailure=error;}
     const rows = resourcesClosing?await resourcesClosing.catch(error=>{if(!executionFailure)throw error;return [];}):[], units = broker.units(), endedMs = Date.now(), critical = criticalPathV1(units, runs), cached = cache.stats(), reads = custody.files.observedReads();
     if(cleanupFailed)throw cleanupFailure;
     const readCounts = [...reads.files.values()].map((row) => row.reads), distinct = [...reads.files.values()].reduce((sum, row) => sum + row.bytes / Math.max(1, row.reads), 0);

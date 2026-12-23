@@ -7,6 +7,9 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as vcs;
 
+#[path = "../../../../../../../../../⚙️engine/🔀️exchange/🦀️.rs"]
+pub mod files;
+
 #[path = "."]
 pub mod standards {
     #[path = "."]
@@ -30,12 +33,74 @@ pub mod standards {
                         #[path = "../../💾️binary/💡️inferences/🦀️.rs"]
                         pub mod inferences;
                     }
+                    #[path = "../../🔀️exchange/🦀️.rs"]
+                    pub mod exchange;
                     #[path = "."]
                     pub mod import {
                         #[path = "."]
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod csv {
+                                    #[path = "."]
+                                    pub mod v_rfc4180 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📥️import/🧩️deserializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod xlsx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📥️import/🧩️deserializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dxf {
+                                    #[path = "."]
+                                    pub mod v_r12 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📥️import/🧩️deserializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dwg {
+                                    #[path = "."]
+                                    pub mod v_ac1024 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod ifc {
+                                    #[path = "."]
+                                    pub mod v4x3 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📥️import/🧩️deserializers/🗿️artifacts/🏗️ifc/🔖️4x3/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 #[path = "."]
                                 pub mod txt {
                                     #[path = "."]
@@ -69,6 +134,90 @@ pub mod standards {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod xlsx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod gltf {
+                                    #[path = "."]
+                                    pub mod v2_0 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod ply {
+                                    #[path = "."]
+                                    pub mod v1_0 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod png {
+                                    #[path = "."]
+                                    pub mod v1_2 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dxf {
+                                    #[path = "."]
+                                    pub mod v_r12 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dwg {
+                                    #[path = "."]
+                                    pub mod v_ac1024 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod ifc {
+                                    #[path = "."]
+                                    pub mod v4x3 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🏗️ifc/🔖️4x3/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 #[path = "."]
                                 pub mod txt {
                                     #[path = "."]

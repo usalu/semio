@@ -1,7 +1,9 @@
 syntax = "proto3";
 package semio.ui.scene.block_list.v1;
 message BlockListSelectionTarget { string granularity = 1; string id = 2; }
-message BlockListBlock { string id = 1; string label = 2; string kind = 3; optional string description = 4; optional BlockListSelectionTarget target = 5; }
-message BlockListStep { string id = 1; string title = 2; optional string description = 3; repeated BlockListBlock blocks = 4; optional BlockListSelectionTarget target = 5; }
-message BlockListPaletteEntry { string block_kind = 1; string label = 2; string icon_id = 3; }
-message BlockListScene { repeated BlockListStep steps = 1; repeated BlockListPaletteEntry palette = 2; optional string selected_id = 3; optional string dragging_id = 4; optional string domain_id = 5; }
+message BlockListBadge { string id = 1; string label = 2; optional string icon_id = 3; }
+message BlockListPreview { string control = 1; repeated string options = 2; optional string placeholder = 3; }
+message BlockListBlock { string id = 1; string label = 2; string kind = 3; optional string description = 4; optional BlockListSelectionTarget target = 5; optional bool required = 6; repeated BlockListBadge badges = 7; optional BlockListPreview preview = 8; }
+message BlockListStep { string id = 1; string title = 2; optional string description = 3; repeated BlockListBlock blocks = 4; optional BlockListSelectionTarget target = 5; optional uint32 block_offset = 6; optional uint32 block_count = 7; }
+message BlockListPaletteEntry { string block_kind = 1; string label = 2; string icon_id = 3; optional string group = 4; }
+message BlockListScene { repeated BlockListStep steps = 1; repeated BlockListPaletteEntry palette = 2; optional string selected_id = 3; optional string dragging_id = 4; optional string domain_id = 5; repeated string selected_ids = 6; repeated string commands = 7; optional uint32 row_extent = 8; optional uint32 selected_count = 9; }

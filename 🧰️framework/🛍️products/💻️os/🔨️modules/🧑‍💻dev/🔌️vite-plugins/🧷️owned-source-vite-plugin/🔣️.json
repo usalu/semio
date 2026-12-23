@@ -1,0 +1,16 @@
+{
+  "environmentVariable": "SEMIO_OWNED_SOURCE_SNAPSHOT",
+  "extensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".css"],
+  "liveSegments": ["node_modules", ".cache", "target", ".git", "🗑️generated", "🤖️generated"],
+  "moduleQueries": ["v", "t", "import", "direct"],
+  "texts": {
+    "notInRun": {
+      "en": "{path} is not part of this run: it was added or moved after the run took its source snapshot. Start the command again to include it",
+      "de": "{path} gehört nicht zu diesem Lauf: die Datei wurde erst nach dem Quell-Snapshot des Laufs hinzugefügt oder verschoben. Den Befehl erneut starten, um sie einzubeziehen"
+    },
+    "notSnapshot": {
+      "en": "{path} is not a source snapshot of this workspace",
+      "de": "{path} ist kein Quell-Snapshot dieses Arbeitsbereichs"
+    }
+  }
+}

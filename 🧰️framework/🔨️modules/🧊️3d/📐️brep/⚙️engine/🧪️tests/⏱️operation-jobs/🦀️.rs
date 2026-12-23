@@ -1,5 +1,5 @@
 //! 🧪️ Operation jobs: 9 tests covering oneshot facade matches fixture; exact integrals of curved results match the original implementation; job driven one unit at a time matches oneshot; and more.
-use semio_framework_3d_brep_engine::{Brep, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationProgress, BrepOperationStep, GeometryHandle, GeometryKind};
+use semio_framework_3d_brep_engine::{Brep, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep, GeometryHandle, GeometryKind};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -131,11 +131,11 @@ impl Scene {
         let op = &case["operation"];
         match op["kind"].as_str().unwrap() {
             "fillet" => BrepOperation::Fillet { shape: self.one("shape"), radius: number(op, "radius") },
-            "filletVariable" => BrepOperation::FilletVariable { shape: self.one("shape"), radius_start: number(op, "radiusStart"), radius_end: number(op, "radiusEnd") },
-            "filletEdges" => BrepOperation::FilletEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), radius: number(op, "radius") },
+            "filletVariable" => BrepOperation::FilletVariable { shape: self.one("shape"), edges: self.edges(&op["edges"]), radius_start: number(op, "radiusStart"), radius_end: number(op, "radiusEnd") },
+            "filletEdges" => BrepOperation::FilletEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), radius: number(op, "radius"), tangent_chain: false, radii: Vec::new() },
             "chamfer" => BrepOperation::Chamfer { shape: self.one("shape"), distance: number(op, "distance") },
             "chamferAsymmetric" => BrepOperation::ChamferAsymmetric { shape: self.one("shape"), first: number(op, "first"), second: number(op, "second") },
-            "chamferEdges" => BrepOperation::ChamferEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), distance: number(op, "distance") },
+            "chamferEdges" => BrepOperation::ChamferEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), distance: number(op, "distance"), tangent_chain: false },
             "shell" => BrepOperation::Shell { shape: self.one("shape"), thickness: number(op, "thickness"), open_faces: self.faces(&op["openFaces"]) },
             "draft" => BrepOperation::Draft { shape: self.one("shape"), faces: self.faces(&op["faces"]), pull_direction: vec3(&op["pullDirection"]), neutral_point: vec3(&op["neutralPoint"]), angle: number(op, "angle") },
             "offsetSolid" => BrepOperation::OffsetSolid { shape: self.one("shape"), distance: number(op, "distance") },
@@ -167,7 +167,10 @@ impl Scene {
         let single = |handle: Result<GeometryHandle, BrepError>| handle.map(|handle| vec![handle]);
         match kind {
             "fillet" => single(self.kernel.fillet_sync(&self.one("shape"), number(op, "radius"))),
-            "filletVariable" => single(self.kernel.fillet_variable_sync(&self.one("shape"), number(op, "radiusStart"), number(op, "radiusEnd"))),
+            "filletVariable" => {
+                let edges = self.edges(&op["edges"]);
+                single(self.kernel.fillet_variable_sync(&self.one("shape"), &edges, number(op, "radiusStart"), number(op, "radiusEnd")))
+            }
             "filletEdges" => {
                 let edges = self.edges(&op["edges"]);
                 single(self.kernel.fillet_edges_sync(&self.one("shape"), &edges, number(op, "radius")))
@@ -586,23 +589,86 @@ fn committed_results_never_share_a_label_with_existing_entities() {
 }
 
 
-/// ⚡️ A pattern of fewer than two instances is the identity and needs no job.
+/// ⚡️ A one-instance pattern is one unit of work that publishes a new compound; zero instances are refused.
 #[test]
-fn single_instance_patterns_answer_immediately() {
+fn single_instance_patterns_publish_a_new_compound() {
     let mut kernel = Brep::new();
     let shape = kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap();
-    let before = snapshot(&kernel);
     for operation in [
         BrepOperation::LinearPattern { shape: shape.clone(), direction: [1.0, 0.0, 0.0], spacing: 2.0, count: 1 },
-        BrepOperation::CircularPattern { shape: shape.clone(), axis: [0.0, 0.0, 1.0], count: 0 },
+        BrepOperation::CircularPattern { shape: shape.clone(), axis: [0.0, 0.0, 1.0], count: 1 },
         BrepOperation::GridPattern { shape: shape.clone(), dir_x: [1.0, 0.0, 0.0], dir_y: [0.0, 1.0, 0.0], spacing_x: 2.0, spacing_y: 2.0, count_x: 1, count_y: 1 },
     ] {
-        match kernel.operation_job_sync(operation).unwrap() {
-            BrepOperationAdmission::Answered(handles) => assert_eq!(handles, vec![shape.clone()]),
-            BrepOperationAdmission::Job(_) => panic!("an identity pattern needs no job"),
-        }
+        let BrepOperationAdmission::Job(mut job) = kernel.operation_job_sync(operation).unwrap() else { panic!("a one-instance pattern is a job") };
+        let BrepOperationStep::Ready(handles) = kernel.step_operation_job_sync(&mut job, usize::MAX).unwrap() else { panic!("one unit completes it") };
+        assert_ne!(handles[0], shape);
+        assert_eq!(kernel.kind_sync(&handles[0]).unwrap(), GeometryKind::Compound);
     }
-    assert_eq!(snapshot(&kernel), before);
+    assert!(kernel.circular_pattern_sync(&shape, [0.0, 0.0, 1.0], 0).is_err());
 }
 
+const STAGED_FIXTURE: &str = include_str!("../🧫️fixtures/🪜️staged-operation/🔣️.json");
 
+/// 🏛️ A session holding the fixture's many-sided prism.
+fn prism(fixture: &Value) -> (Brep, GeometryHandle) {
+    let prism = &fixture["prism"];
+    let (sides, radius) = (prism["sides"].as_u64().unwrap(), number(prism, "radius"));
+    let corners = (0..sides).map(|index| {
+        let angle = std::f64::consts::TAU * index as f64 / sides as f64;
+        [radius * angle.cos(), radius * angle.sin(), 0.0]
+    });
+    let mut kernel = Brep::new();
+    let face = kernel.planar_face_from_points_sync(&corners.collect::<Vec<_>>()).unwrap();
+    let solid = kernel.extrude_sync(&face, [0.0, 0.0, 1.0], number(prism, "height")).unwrap();
+    (kernel, solid)
+}
+
+/// 🪜️ Drives a staged operation, counting the steps of each phase.
+fn drive_staged(kernel: &mut Brep, mut job: BrepStagedOperation, steps: &mut BTreeMap<&'static str, usize>) -> Vec<GeometryHandle> {
+    loop {
+        match kernel.step_staged_operation_sync(&mut job, 64).unwrap() {
+            BrepStagedStep::Working(phase) => *steps.entry(phase).or_default() += 1,
+            BrepStagedStep::Ready(handles) => return handles,
+        }
+    }
+}
+
+#[test]
+fn staged_copy_and_publication_of_a_large_solid_match_the_direct_operation() {
+    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
+    let offset = |solid: &GeometryHandle| BrepOperation::OffsetSolid { shape: solid.clone(), distance: -number(&fixture, "inwardOffset") };
+    let (mut direct, solid) = prism(&fixture);
+    let expected = direct.run_operation_sync(offset(&solid)).unwrap();
+    let (mut staged, solid) = prism(&fixture);
+    let mut steps = BTreeMap::new();
+    let job = staged.staged_operation_sync(offset(&solid)).unwrap();
+    let handles = drive_staged(&mut staged, job, &mut steps);
+    assert_eq!(handles, expected);
+    assert_eq!(snapshot(&staged), snapshot(&direct));
+    assert!(steps["operand-copy"] > 16 && steps["result-publication"] > 16, "{steps:?}");
+    let volume = number(&fixture, "offsetVolume");
+    assert!((staged.volume_sync(&handles[0]).unwrap() - volume).abs() <= 1e-6 * volume);
+}
+
+#[test]
+fn staged_planar_face_repair_matches_the_direct_construction() {
+    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
+    let points = fixture["warped"].as_array().unwrap().iter().map(vec3).collect::<Vec<_>>();
+    let mut direct = Brep::new();
+    let (expected, _) = direct.planar_face_from_points_fit_sync(&points).unwrap();
+    let mut staged = Brep::new();
+    let job = staged.staged_planar_face_sync(&points);
+    assert_eq!(drive_staged(&mut staged, job, &mut BTreeMap::new()), vec![expected]);
+    assert_eq!(snapshot(&staged), snapshot(&direct));
+}
+
+#[test]
+fn an_abandoned_staged_publication_leaves_no_live_handle() {
+    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
+    let (mut kernel, solid) = prism(&fixture);
+    let live = kernel.live_handles();
+    let mut job = kernel.staged_operation_sync(BrepOperation::OffsetSolid { shape: solid, distance: -number(&fixture, "inwardOffset") }).unwrap();
+    while !matches!(kernel.step_staged_operation_sync(&mut job, 1).unwrap(), BrepStagedStep::Working("result-publication")) {}
+    kernel.close_staged_operation_sync(&mut job);
+    assert_eq!(kernel.live_handles(), live);
+}

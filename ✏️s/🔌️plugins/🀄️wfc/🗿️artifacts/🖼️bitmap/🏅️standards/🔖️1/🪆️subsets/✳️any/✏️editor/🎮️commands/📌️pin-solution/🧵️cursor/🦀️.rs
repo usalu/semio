@@ -71,7 +71,7 @@ impl BitmapPinCursor {
     }
 }
 
-fn pin_capacity() -> ValueError { ValueError::literal(ValueRefusalKind::OwnershipLimit, "bitmap pin backing allocation failed") }
+fn pin_capacity() -> ValueError { ValueError::literal(ValueRefusalKind::OwnershipLimit, "bitmap pin backing allocation failed / Speicher für Bitmap-Anheftungen fehlt") }
 
 pub(super) fn pixel_at(text: &[u8], index: usize, cells: usize) -> Option<u8> {
     use crate::standards::v1::subsets::any::io::text::snapshot::base64_value;

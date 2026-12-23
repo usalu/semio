@@ -138,19 +138,20 @@ fn the_colour_popup_holds_every_swatch_inside_the_panel() {
 }
 
 #[test]
-fn a_file_input_wraps_its_change_action_and_answers_with_the_picked_name() {
+fn a_file_input_wraps_its_change_action_filter_and_byte_bound() {
     use semio_framework_value::DslValue;
     use semio_ui_declaration::layout::ActionDescriptor;
-    use semio_ui_declaration::ui::{UiIconSelectNode, UiInputNode};
+    use semio_ui_declaration::ui::UiInputNode;
     let change = ActionDescriptor { controller_id: "app".into(), action: "setAttachment".into(), args: Some(DslValue::Object(vec![("slot".into(), DslValue::String("a".into()))])) };
-    let input = UiInputNode { input_kind: "file".into(), accept: Some(".png,.jpg".into()), on_change: change, ..Default::default() };
+    let input = UiInputNode { input_kind: "file".into(), accept: Some(".png,.jpg".into()), max_bytes: Some(1024), on_change: change.clone(), ..Default::default() };
     let pick = input.pick_file_action().expect("a file input has a pick action");
     assert_eq!((pick.controller_id.as_str(), pick.action.as_str()), ("framework", UiInputNode::PICK_FILE_ACTION));
-    assert_eq!(pick.args.as_ref().and_then(|args| args.get("accept")).and_then(DslValue::as_str), Some(".png,.jpg"));
-    let answer = UiIconSelectNode::imported_value_action(&pick, "photo.png").expect("the pick wraps the change action");
-    assert_eq!((answer.controller_id.as_str(), answer.action.as_str()), ("app", "setAttachment"));
-    assert_eq!(answer.args.as_ref().and_then(|args| args.get("value")).and_then(DslValue::as_str), Some("photo.png"));
-    assert_eq!(answer.args.as_ref().and_then(|args| args.get("slot")).and_then(DslValue::as_str), Some("a"));
+    let args = pick.args.as_ref().expect("pick args");
+    assert_eq!(args.get("accept").and_then(DslValue::as_str), Some(".png,.jpg"));
+    assert_eq!(args.get("maxBytes").and_then(DslValue::as_u64), Some(1024));
+    assert_eq!(args.get("args"), change.args.as_ref());
+    let unbounded = UiInputNode { input_kind: "file".into(), ..Default::default() }.pick_file_action().expect("pick");
+    assert_eq!(unbounded.args.as_ref().and_then(|args| args.get("maxBytes")).and_then(DslValue::as_u64), Some(3 * 1024 * 1024));
     assert!(UiInputNode { input_kind: "text".into(), ..Default::default() }.pick_file_action().is_none());
 }
 

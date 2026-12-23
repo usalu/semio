@@ -2,15 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "required": [
+    "$schema",
     "command",
-    "format",
-    "formatKind",
-    "mediaType",
-    "filename",
+    "default",
     "chord",
     "publicationLanes",
     "labels",
-    "$schema"
+    "formats"
   ],
   "additionalProperties": false,
   "properties": {
@@ -20,23 +18,16 @@
     "command": {
       "const": "exportDocument"
     },
-    "format": {
+    "default": {
       "const": "svg"
-    },
-    "formatKind": {
-      "const": "s.stdio.svg@1.1"
-    },
-    "mediaType": {
-      "const": "image/svg+xml"
-    },
-    "filename": {
-      "const": "drawing.svg"
     },
     "chord": {
       "const": "mod+shift+e"
     },
     "publicationLanes": {
-      "const": ["HostOnly"]
+      "const": [
+        "HostOnly"
+      ]
     },
     "labels": {
       "type": "object",
@@ -53,6 +44,53 @@
         "de": {
           "type": "string",
           "minLength": 1
+        }
+      }
+    },
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "mediaType",
+          "filename",
+          "labels"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "required": [
+              "en",
+              "de"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "de": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     }

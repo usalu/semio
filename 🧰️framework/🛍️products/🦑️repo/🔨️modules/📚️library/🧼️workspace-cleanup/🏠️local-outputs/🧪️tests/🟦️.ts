@@ -3,13 +3,13 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawn,spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{LOCAL_ONLY_POLICY_V1}from"../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{LOCAL_OUTPUT_POLICY_V1 as policy,auditLocalOutputV1,decideLocalOutputRemovalV1,localOutputHoldersV1,localOutputTicketStatusV1,localOutputVerdictTextV1,openersV1,refuseForeignLocalOutputRemovalV1,ticketProcessesInTableV1,ticketProcessesV1,type LocalOutputStatusV1}from"../🟦️.ts";
+import{LOCAL_OUTPUT_POLICY_V1 as policy,auditLocalOutputV1,decideLocalOutputRemovalV1,localOutputHoldersV1,localOutputTicketStatusV1,localOutputVerdictTextV1,openersV1,openPathsV1,holdersBelowV1,refuseForeignLocalOutputRemovalV1,ticketProcessesInTableV1,ticketProcessesV1,type LocalOutputStatusV1}from"../🟦️.ts";
 
 test("the fixture satisfies the closed schema and the worker is the one the boundary names",()=>{
  const ajv=new Ajv({strict:false,allowUnionTypes:true}),check=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Fixture"});
@@ -96,3 +96,17 @@ test.skipIf(process.platform==="win32")("a live process naming the ticket, or ho
   expect(await ticketProcessesV1(join(root,"🎫️OTHER"))).toEqual([]);
  }finally{named.kill();opener.kill();rmSync(root,{recursive:true,force:true});}
 },30000);
+
+test.skipIf(process.platform==="win32")("one listing of open paths answers for many folders what `lsof +D` answers for each",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"open-paths-")),names=["used","used-not","idle"],folders=names.map(name=>join(root,name));
+ for(const folder of folders)mkdirSync(folder);
+ const child=spawn(process.execPath,["-e","process.stdout.write('ready');setTimeout(()=>{},120000)"],{cwd:folders[0],stdio:["ignore","pipe","ignore"]});
+ try{
+  await new Promise(ready=>child.stdout!.once("data",ready));
+  const rows=await openPathsV1();
+  expect(rows).not.toBeNull();
+  for(const folder of folders)expect(holdersBelowV1(rows!,realpathSync(folder)),folder).toEqual((await openersV1(realpathSync(folder)))!);
+  expect(holdersBelowV1(rows!,realpathSync(folders[0]!))).toEqual([child.pid!]);
+  expect(holdersBelowV1(rows!,realpathSync(folders[1]!))).toEqual([]);
+ }finally{child.kill();rmSync(root,{recursive:true,force:true});}
+});

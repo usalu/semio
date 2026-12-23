@@ -346,7 +346,7 @@ impl Ui {
         while let Some(id) = cursor {
             let node = tree.node(id)?;
             if let UiNode::Input(input) = &node.spec.0 {
-                if !matches!(input.input_kind.as_str(), "text" | "longText" | "number") { return None; }
+                if !matches!(input.input_kind.as_str(), "text" | "longText" | "number" | "email" | "url" | "tel") { return None; }
                 let selection = node.state.edit.as_ref().filter(|edit| edit.anchor != edit.caret).and_then(|edit| edit.text.get(edit.anchor.min(edit.caret)..edit.anchor.max(edit.caret))).unwrap_or_default();
                 return Some((id, selection.to_owned()));
             }

@@ -149,5 +149,134 @@
         "order": 40
       }
     }
+  },
+  "$defs": {
+    "OtherAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "other"
+      ],
+      "properties": {
+        "other": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      }
+    },
+    "SingleAnswer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/OtherAnswer"
+        }
+      ]
+    },
+    "MultiAnswer": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SingleAnswer"
+      }
+    },
+    "RankingAnswer": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "MatrixAnswer": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "RatingAnswer": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "ScaleAnswer": {
+      "type": "integer"
+    },
+    "TimeAnswer": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "DateTimeAnswer": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "SignatureAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "strokes"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "strokes": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4096
+            }
+          }
+        }
+      }
+    },
+    "FileAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "mediaType",
+        "size",
+        "content"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mediaType": {
+          "type": "string",
+          "maxLength": 127
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4194304
+        },
+        "content": {
+          "type": "array",
+          "maxItems": 4194304,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    }
   }
 }

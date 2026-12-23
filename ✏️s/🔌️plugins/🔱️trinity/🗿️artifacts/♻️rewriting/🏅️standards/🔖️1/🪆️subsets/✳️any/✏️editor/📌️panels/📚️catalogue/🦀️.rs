@@ -1,42 +1,35 @@
-//! 📚️ Trinity Rewriting app — Catalogue panel (manifest kinds + add-to-LHS/RHS clause shortcuts).
+//! 📚️ Trinity Rewriting app — Catalogue panel: the manifest's kinds, dragged or pressed onto the rule, and the shipped examples.
 
-use crate::editor::rewriting::terminology::TrinityRewritingLabels;
-use semio_plugin::{tree_item, tree_item_with_action, ui_node_list, PanelTreeBuilder, TreeWindows};
+use crate::editor::rewriting::messages::Message;
+use crate::editor::rewriting::ui::{rewriting_action, ui_args, ui_label};
+use semio_plugin::{tree_item_with_action, tree_item_with_action_draggable, BuiltNode, Locale, PanelTreeBuilder, TreeWindows, UiAssemblyResult};
 
-//#region 🔖️Render
-/// 📚️ One "add a clause" shortcut: the row id and the rule-clause kind its click appends.
-struct ClausePreset {
-    id: &'static str,
-    label: &'static str,
-    kind: &'static str,
+/// 🧾️ The kinds the working graph's manifest declares.
+#[derive(Default)]
+pub struct Kinds {
+    pub nodes: Vec<String>,
+    pub edges: Vec<String>,
 }
 
-const LHS_CLAUSES: [ClausePreset; 1] = [ClausePreset { id: "trinity-catalogue.add-where", label: "Where clause", kind: "where" }];
-
-const RHS_CLAUSES: [ClausePreset; 5] = [
-    ClausePreset { id: "trinity-catalogue.add-create", label: "Create pattern", kind: "create" },
-    ClausePreset { id: "trinity-catalogue.add-merge", label: "Merge pattern", kind: "merge" },
-    ClausePreset { id: "trinity-catalogue.add-set", label: "Set assignment", kind: "set" },
-    ClausePreset { id: "trinity-catalogue.add-delete", label: "Delete pattern", kind: "delete" },
-    ClausePreset { id: "trinity-catalogue.add-parameter", label: "Parameter", kind: "parameter" },
-];
-
-fn clause_row(preset: &ClausePreset) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let args = crate::editor::rewriting::ui::ui_value_map([("kind", crate::editor::rewriting::ui::ui_value_text(preset.kind)?)])?;
-    tree_item_with_action(preset.id, crate::editor::rewriting::ui::ui_label(preset.label)?, None, crate::editor::rewriting::ui::rewriting_action("addRuleClause", Some(args))?)
+fn node_row(kind: &String) -> UiAssemblyResult<BuiltNode> {
+    let action = rewriting_action("addRuleNode", Some(ui_args([("kind", kind.as_str())])?))?;
+    let drag = semio_framework_pack_json::object([("application/x-semio-catalogue-item".to_string(), semio_framework_pack_json::Value::String(semio_framework_pack_json::json!({ "kind": kind.as_str(), "neuronKind": "node" }).to_string()))]);
+    tree_item_with_action_draggable(format!("trinity-catalogue.node.{kind}"), ui_label(kind)?, None, action, &drag)
 }
 
-pub fn render(labels: &TrinityRewritingLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let kind_items = ui_node_list([
-        tree_item("trinity-catalogue.piece", crate::editor::rewriting::ui::ui_label(labels.piece.as_str())?),
-        tree_item("trinity-catalogue.connection", crate::editor::rewriting::ui::ui_label(labels.connection.as_str())?),
-        tree_item("trinity-catalogue.connector", crate::editor::rewriting::ui::ui_label(labels.connector.as_str())?),
-    ])?;
+fn edge_row(kind: &String) -> UiAssemblyResult<BuiltNode> {
+    tree_item_with_action(format!("trinity-catalogue.edge.{kind}"), ui_label(kind)?, None, rewriting_action("changeKind", Some(ui_args([("kind", kind.as_str())])?))?)
+}
+
+/// 🖼️ The panel body.
+pub fn render(kinds: &Kinds, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let examples = crate::editor::rewriting::examples::all();
     PanelTreeBuilder::new("trinity-catalogue")?
-        .section("trinity-catalogue.kinds", Some(crate::editor::rewriting::ui::ui_label(labels.catalogue.as_str())?), true, kind_items)?
-        .window_section(windows, "trinity-catalogue.lhs", Some(crate::editor::rewriting::ui::ui_label(labels.add_to_lhs.as_str())?), true, &LHS_CLAUSES, clause_row)?
-        .window_section(windows, "trinity-catalogue.rhs", Some(crate::editor::rewriting::ui::ui_label(labels.add_to_rhs.as_str())?), true, &RHS_CLAUSES, clause_row)?
+        .window_section(windows, "trinity-catalogue.nodes", Some(ui_label(Message::NodeKinds.text(locale))?), true, &kinds.nodes, node_row)?
+        .window_section(windows, "trinity-catalogue.edges", Some(ui_label(Message::EdgeKinds.text(locale))?), true, &kinds.edges, edge_row)?
+        .window_section(windows, "trinity-catalogue.examples", Some(ui_label(Message::Examples.text(locale))?), true, &examples, |example| {
+            tree_item_with_action(format!("trinity-catalogue.example.{}", example.id), ui_label(example.label.resolve(semio_ui_locale::Terminology::default(), locale))?, None, rewriting_action("setActiveExample", Some(ui_args([("exampleId", example.id)])?))?)
+        })?
         .selected([])?
         .build()
 }
-//#endregion 🔖️Render

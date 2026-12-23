@@ -1,7 +1,7 @@
 //! 📏️ Quantities: a number with a unit, converted only between units of one kind.
 //! @see https://www.nist.gov/pml/special-publication-811
 
-use crate::declaration::{declare, invalid, number_default, port, tagged, text_default};
+use super::declaration::{declare, invalid, number_default, port, tagged, text_default};
 use flow_extension_sdk::authoring::{number, outputs, read_number, read_text, text};
 use neural_engine::{Atom, Dictionary, EvalError, Registry, Value};
 use std::f64::consts::PI;

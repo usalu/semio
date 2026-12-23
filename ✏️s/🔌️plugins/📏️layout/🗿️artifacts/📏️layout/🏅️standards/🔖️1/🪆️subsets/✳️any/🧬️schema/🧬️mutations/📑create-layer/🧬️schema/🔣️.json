@@ -4,9 +4,6 @@
   "title": "CreateLayer",
   "type": "object",
   "additionalProperties": false,
-  "x-semio-inverse-rows": {
-    "fixed": 2
-  },
   "required": [
     "pageId",
     "id",
@@ -81,23 +78,6 @@
         "precision": 0,
         "group": "placement",
         "order": 35
-      }
-    },
-    "remove": {
-      "type": "boolean",
-      "x-semio-ui": {
-        "widget": "toggle",
-        "role": "value",
-        "label": {
-          "en": "Remove layer",
-          "de": "Ebene entfernen"
-        },
-        "description": {
-          "en": "On removes the named empty layer instead of creating it; this is the inverse step.",
-          "de": "Ein entfernt die genannte leere Ebene, statt sie anzulegen; das ist der Umkehrschritt."
-        },
-        "group": "state",
-        "order": 40
       }
     }
   }

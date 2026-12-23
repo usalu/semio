@@ -3,10 +3,6 @@ use semio_framework_job::{Generation, InteractiveJobCloseStep, OperationId, Orig
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, retirement::controlled::ControlledRetirement};
 use semio_plugin::app::{ArtifactDownloadOutput, ArtifactOutputChunks};
 
-#[path = "📬️publication.rs"]
-mod publication;
-pub(crate) use publication::DownloadPublication;
-
 /// 🪜 Outcome of one bounded original output turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DownloadOutputStep { Pending, Progress, Ready }
@@ -128,7 +124,7 @@ impl DownloadOutputHandoff {
         }
         if owners.page.as_ref().is_some_and(|page| page.len() == ArtifactOutputChunks::CHUNK_BYTES || self.offset == owners.source.len() && !page.is_empty()) {
             let chunks = owners.chunks.as_ref().ok_or_else(|| ValueError::invariant("STEP output queue is missing"))?;
-            let demand = chunks.original_next_push_demands().unwrap_or_default();
+            let demand = chunks.next_original_push_demands().unwrap_or_default();
             let release = chunks.bytes().div_ceil(ArtifactOutputChunks::CHUNK_BYTES).checked_add(1).and_then(|pages| pages.checked_mul(ArtifactOutputChunks::CHUNK_BYTES)).and_then(|bytes| bytes.checked_add(owners.source.capacity())).and_then(|bytes| bytes.checked_add(self.queue_backing)).and_then(|bytes| bytes.checked_add(demand.capacity_bytes)).ok_or_else(|| ValueError::invariant("STEP output queue release extent overflow"))?;
             return Ok(if release > self.release_limit { RetirementDemand { depth: 1, ..Default::default() } } else { demand });
         }
@@ -164,7 +160,7 @@ impl DownloadOutputHandoff {
         let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("STEP output owner is closed"))?;
         let chunks = owners.chunks.as_ref().ok_or_else(|| ValueError::invariant("STEP output queue is missing"))?;
         if owners.page.as_ref().is_some_and(|page| page.len() == ArtifactOutputChunks::CHUNK_BYTES || self.offset == owners.source.len() && !page.is_empty()) {
-            let Some(demand) = chunks.original_next_push_demands() else { return Ok(DownloadOutputStep::Pending); };
+            let Some(demand) = chunks.next_original_push_demands() else { return Ok(DownloadOutputStep::Pending); };
             let retained = chunks.bytes().div_ceil(ArtifactOutputChunks::CHUNK_BYTES).checked_add(1).and_then(|pages| pages.checked_mul(ArtifactOutputChunks::CHUNK_BYTES)).and_then(|bytes| bytes.checked_add(owners.source.capacity())).and_then(|bytes| bytes.checked_add(self.queue_backing)).and_then(|bytes| bytes.checked_add(demand.capacity_bytes)).ok_or_else(|| ValueError::invariant("STEP output queue release extent overflow"))?;
             if retained > self.release_limit || retained > cx.original_source_total_grant().maximum_release_bytes { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "STEP output cannot retain its queue within original release authority").into()); }
             if !cx.retained_work_can_enter(demand) { return Ok(DownloadOutputStep::Pending); }
@@ -205,7 +201,16 @@ impl DownloadOutputHandoff {
     }
     /// 📤 Transfers the sealed original queue and paid STEP metadata into one download owner.
     pub fn take_download(&mut self, source: &semio_framework_job::OriginalCallerSourceLoan, output: &mut Option<ArtifactDownloadOutput>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        self.validate(cx)?; source.validate_context(cx)?;
+        source.validate_context(cx)?;
+        self.take_completion(output, cx)
+    }
+    /// 🧾️ Quotes the turn that assembles the sealed queue into the command's download.
+    pub(crate) fn completion_demand(&self) -> Result<RetirementDemand, ValueError> {
+        self.download_demand(self.owners.original().ok_or_else(|| ValueError::invariant("STEP output owner is closed"))?)
+    }
+    /// 📨️ Transfers the sealed queue and paid metadata into the download the retained command completes with.
+    pub(crate) fn take_completion(&mut self, output: &mut Option<ArtifactDownloadOutput>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        self.validate(cx)?;
         if self.closing || cx.is_cancelled() || output.is_some() { return Err(ValueError::invariant("STEP output cannot transfer to this recipient").into()); }
         if !self.sealed { return Ok(false); }
         let owners = self.owners.original().ok_or_else(|| ValueError::invariant("STEP output owner is closed"))?;
@@ -220,7 +225,7 @@ impl DownloadOutputHandoff {
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
         let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("STEP output owner is closed"))?;
         self.published_release = Some(release.checked_sub(owners.source.capacity()).ok_or_else(|| ValueError::invariant("STEP download source liability underflow"))?);
-        *output = Some(ArtifactDownloadOutput { filename: std::mem::take(&mut owners.filename), mime_type: std::mem::take(&mut owners.mime), encoding: None, chunks: owners.chunks.take().unwrap(), media_export_handle: None, media_export_metadata: None });
+        *output = Some(ArtifactDownloadOutput { filename: std::mem::take(&mut owners.filename), mime_type: std::mem::take(&mut owners.mime), encoding: None, chunks: owners.chunks.take().unwrap(), media_export_handle: None, media_export_metadata: None, notices: Vec::new() });
         Ok(true)
     }
     /// 📏️ Returns measured queue, page and metadata release bytes at publication.

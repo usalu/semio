@@ -18,6 +18,7 @@ const MAXIMUM_INTERVAL: f64 = 65_535.0;
 const MAXIMUM_LEVELS: i64 = 64;
 const MAXIMUM_SEGMENTS: usize = 4_096;
 const MAXIMUM_ROUTES: usize = 512;
+const CHUNK_FACES: usize = 2_048;
 const ID_PREFIX: &str = "terrain-contour-";
 const SOURCE_FIELD: &str = "semioTerrainContour";
 const ELEVATION_FIELD: &str = "elevationMetres";
@@ -57,11 +58,11 @@ enum ContourFault { Interval, InvalidSource, MissingSource, Density, Canceled, C
 impl ContourFault {
     fn message(&self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Self::Interval => ("gis.terrain.contour.interval", "Enter a contour interval from 0.1 to 65,535 metres.", "Einen Höhenlinienabstand von 0,1 bis 65.535 Metern eingeben."),
+            Self::Interval => ("gis.terrain.contour.interval", "Enter a contour interval from 0.1 to 65,535 metres.", "Gib einen Höhenlinienabstand von 0,1 bis 65.535 Metern ein."),
             Self::InvalidSource => ("gis.terrain.contour.invalid-source", "The saved elevation grid is invalid.", "Das gespeicherte Höhenraster ist ungültig."),
-            Self::MissingSource => ("gis.terrain.contour.missing-source", "Create or import an elevation grid first.", "Zuerst ein Höhenraster erstellen oder importieren."),
-            Self::Density => ("gis.terrain.contour.density", "The contour interval produces too many lines. Increase the interval.", "Der Höhenlinienabstand erzeugt zu viele Linien. Den Abstand vergrößern."),
-            Self::Canceled => ("gis.terrain.contour.canceled", "Contour generation was canceled.", "Die Erzeugung der Höhenlinien wurde abgebrochen."),
+            Self::MissingSource => ("gis.terrain.contour.missing-source", "Create or import an elevation grid first.", "Erstelle oder importiere zuerst ein Höhenraster."),
+            Self::Density => ("gis.terrain.contour.density", "The contour interval produces too many lines. Increase the interval.", "Der Höhenlinienabstand erzeugt zu viele Linien. Vergrößere den Abstand."),
+            Self::Canceled => ("gis.terrain.contour.canceled", "Contour generation was cancelled.", "Die Erzeugung der Höhenlinien wurde abgebrochen."),
             Self::Command => ("gis.terrain.contour.command", "The contour tool received a different command.", "Das Höhenlinienwerkzeug hat einen anderen Befehl erhalten."),
         }
     }
@@ -152,65 +153,147 @@ fn contour_paths(segments: BTreeSet<Segment>) -> Vec<Vec<Endpoint>> {
     paths
 }
 
-fn contours(source: &ElevationSource, interval: f64, canceled: impl Fn() -> bool) -> Result<Vec<DslValue>, Fault> {
-    if !source.is_valid() { return Err(ContourFault::InvalidSource.fault()); }
-    let (width, height) = source.dimensions().ok_or_else(|| ContourFault::InvalidSource.fault())?;
-    let topology = TerrainGridTopology::new([width as u32, height as u32], source.missing_samples.as_deref());
-    let heights = source.rows_millimetres.iter().rev().flatten().map(|&sample| f64::from(sample) / 1000.0).collect::<Vec<_>>();
-    let mut surface_heights = topology.faces().flat_map(|face| face.vertices.map(|vertex| heights[vertex as usize]));
-    let Some(first_height) = surface_heights.next() else { return Ok(Vec::new()); };
-    let (minimum, maximum) = surface_heights.fold((first_height, first_height), |(low, high), height| (low.min(height), high.max(height)));
-    let first = (minimum / interval).floor() as i64 + 1;
-    let last = (maximum / interval).ceil() as i64 - 1;
-    if last - first + 1 > MAXIMUM_LEVELS {
-        return Err(ContourFault::Density.fault());
+/// 🪣️ Contour generation in bounded chunks: faces are first bucketed by the levels their height range spans, then
+/// each level stitches only its own faces.
+struct ContourRun {
+    interval: f64,
+    bounds: [f64; 4],
+    cells: [usize; 2],
+    heights: Vec<f64>,
+    faces: Vec<[usize; 3]>,
+    minimum: f64,
+    maximum: f64,
+    first: i64,
+    buckets: Vec<Vec<usize>>,
+    bucketed: usize,
+    level: usize,
+    used_segments: usize,
+    routes: Vec<DslValue>,
+}
+
+impl ContourRun {
+    fn new(source: &ElevationSource, interval: f64) -> Result<Self, Fault> {
+        if !source.is_valid() { return Err(ContourFault::InvalidSource.fault()); }
+        let (width, height) = source.dimensions().ok_or_else(|| ContourFault::InvalidSource.fault())?;
+        let topology = TerrainGridTopology::new([width as u32, height as u32], source.missing_samples.as_deref());
+        let heights = source.rows_millimetres.iter().rev().flatten().map(|&sample| f64::from(sample) / 1000.0).collect::<Vec<_>>();
+        let faces = topology.faces().map(|face| face.vertices.map(|vertex| vertex as usize)).collect::<Vec<_>>();
+        let (minimum, maximum) = faces.iter().flatten().map(|&vertex| heights[vertex])
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), height| (low.min(height), high.max(height)));
+        let (mut first, mut levels) = (0, 0);
+        if !faces.is_empty() {
+            first = (minimum / interval).floor() as i64 + 1;
+            let last = (maximum / interval).ceil() as i64 - 1;
+            if last - first + 1 > MAXIMUM_LEVELS {
+                return Err(ContourFault::Density.fault());
+            }
+            levels = (last - first + 1).max(0) as usize;
+        }
+        Ok(Self {
+            interval, bounds: source.bounds, cells: [width - 1, height - 1], heights, faces, minimum, maximum, first,
+            buckets: vec![Vec::new(); levels], bucketed: 0, level: 0, used_segments: 0, routes: Vec::new(),
+        })
     }
-    let [west, south, east, north] = source.bounds;
-    let coordinate = |vertex: usize| {
-        let column = (vertex % width) as f64 / (width - 1) as f64;
-        let row = (vertex / width) as f64 / (height - 1) as f64;
-        [west + column * (east - west), north + row * (south - north)]
-    };
-    let mut routes = Vec::new();
-    let mut used_segments = 0;
-    for index in first..=last {
+
+    fn is_done(&self) -> bool {
+        self.level == self.buckets.len()
+    }
+
+    /// 📶️ Tenths of the work done: the first half buckets faces, the second stitches levels.
+    fn tenths(&self) -> usize {
+        if self.is_done() { return 10; }
+        5 * self.bucketed / self.faces.len() + 5 * self.level / self.buckets.len()
+    }
+
+    /// ⏭️ Advances by about `budget` face visits, never less than one face or level, and reports the visits spent.
+    fn advance(&mut self, budget: usize, canceled: &impl Fn() -> bool) -> Result<usize, Fault> {
         if canceled() { return Err(ContourFault::Canceled.fault()); }
-        let level = index as f64 * interval;
-        if !(minimum < level && level < maximum) { continue; }
+        if self.is_done() { return Ok(0); }
+        if self.bucketed < self.faces.len() {
+            let end = self.faces.len().min(self.bucketed.saturating_add(budget.max(1)));
+            let spent = end - self.bucketed;
+            for face in self.bucketed..end {
+                self.bucket(face);
+            }
+            self.bucketed = end;
+            return Ok(spent);
+        }
+        let mut spent = 0;
+        while !self.is_done() && spent < budget.max(1) {
+            if canceled() { return Err(ContourFault::Canceled.fault()); }
+            spent += self.buckets[self.level].len().max(1);
+            self.stitch()?;
+            self.level += 1;
+        }
+        Ok(spent)
+    }
+
+    fn bucket(&mut self, face: usize) {
+        let [a, b, c] = self.faces[face].map(|vertex| self.heights[vertex]);
+        let (low, high) = (a.min(b).min(c), a.max(b).max(c));
+        let last = self.first + self.buckets.len() as i64 - 1;
+        let from = ((low / self.interval).ceil() as i64).saturating_sub(1).max(self.first);
+        let to = ((high / self.interval).floor() as i64).saturating_add(1).min(last);
+        for index in from..=to {
+            let level = index as f64 * self.interval;
+            if low <= level && level <= high {
+                self.buckets[(index - self.first) as usize].push(face);
+            }
+        }
+    }
+
+    fn stitch(&mut self) -> Result<(), Fault> {
+        let level = (self.first + self.level as i64) as f64 * self.interval;
+        if !(self.minimum < level && level < self.maximum) { return Ok(()); }
         let mut segments = BTreeSet::new();
-        for face in topology.faces() {
-            if let Some(segment) = contour_segment(face.vertices.map(|vertex| vertex as usize), level, &heights) {
+        for face in std::mem::take(&mut self.buckets[self.level]) {
+            if let Some(segment) = contour_segment(self.faces[face], level, &self.heights) {
                 segments.insert(segment);
             }
         }
-        used_segments += segments.len();
-        if used_segments > MAXIMUM_SEGMENTS {
+        self.used_segments += segments.len();
+        if self.used_segments > MAXIMUM_SEGMENTS {
             return Err(ContourFault::Density.fault());
         }
+        let [west, south, east, north] = self.bounds;
+        let [columns, rows] = self.cells;
+        let coordinate = |vertex: usize| {
+            let column = (vertex % (columns + 1)) as f64 / columns as f64;
+            let row = (vertex / (columns + 1)) as f64 / rows as f64;
+            [west + column * (east - west), north + row * (south - north)]
+        };
         for path in contour_paths(segments) {
             let [a, b] = [path[0], path[1]];
             let id = format!("{ID_PREFIX}{:016x}-{}-{}-{}-{}", level.to_bits(), a.0, a.1, b.0, b.1);
             let mut points = path.into_iter().map(|endpoint| {
                 let [ax, ay] = coordinate(endpoint.0);
                 let [bx, by] = coordinate(endpoint.1);
-                let t = endpoint.fraction(level, &heights);
+                let t = endpoint.fraction(level, &self.heights);
                 [ax + t * (bx - ax), ay + t * (by - ay)]
             }).collect::<Vec<_>>();
             points.dedup();
             if points.len() < 2 { continue; }
-            routes.push(DslValue::object([
+            self.routes.push(DslValue::object([
                 ("id".into(), id.to_value()),
                 ("label".into(), format!("{level} m").to_value()),
                 ("points".into(), points.to_value()),
                 (SOURCE_FIELD.into(), true.to_value()),
                 (ELEVATION_FIELD.into(), level.to_value()),
             ]));
-            if routes.len() > MAXIMUM_ROUTES {
+            if self.routes.len() > MAXIMUM_ROUTES {
                 return Err(ContourFault::Density.fault());
             }
         }
+        Ok(())
     }
-    Ok(routes)
+}
+
+fn contours(source: &ElevationSource, interval: f64, canceled: impl Fn() -> bool) -> Result<Vec<DslValue>, Fault> {
+    let mut run = ContourRun::new(source, interval)?;
+    while !run.is_done() {
+        run.advance(CHUNK_FACES, &canceled)?;
+    }
+    Ok(run.routes)
 }
 
 fn generated_route(route: &DslValue) -> bool {
@@ -253,19 +336,33 @@ pub fn handle(payload: &GenerateTerrainContours, doc: &ArtifactView<'_, GisTerra
 }
 
 fn generate(payload: &GenerateTerrainContours, snapshot: &GisTerrainSnapshot, canceled: impl Fn() -> bool) -> Result<Emit<GisTerrainMutation, NoConfigMutation>, Fault> {
-    if !payload.is_valid() { return Err(ContourFault::Interval.fault()); }
-    let source = snapshot.elevation_source.as_ref().ok_or_else(|| ContourFault::MissingSource.fault())?;
-    let routes = contours(source, payload.interval_metres, &canceled)?;
+    let routes = contours(source(payload, snapshot)?, payload.interval_metres, &canceled)?;
     if canceled() { return Err(ContourFault::Canceled.fault()); }
-    let current = snapshot.imported_map.as_ref();
-    if routes.is_empty() && current.is_none() { return Ok(Emit::default()); }
-    let map = replace_contours(current, routes);
-    if current.is_some_and(|prior| prior.same(&map)) { return Ok(Emit::default()); }
-    Ok(Emit::mutations(vec![GisTerrainMutation::ChangeImportedFeatures(ChangeImportedFeatures { new_imported_map: Some(map) })]))
+    Ok(overlay_emit(snapshot, routes))
 }
 
+fn source<'a>(payload: &GenerateTerrainContours, snapshot: &'a GisTerrainSnapshot) -> Result<&'a ElevationSource, Fault> {
+    if !payload.is_valid() { return Err(ContourFault::Interval.fault()); }
+    snapshot.elevation_source.as_ref().ok_or_else(|| ContourFault::MissingSource.fault())
+}
+
+fn overlay_emit(snapshot: &GisTerrainSnapshot, routes: Vec<DslValue>) -> Emit<GisTerrainMutation, NoConfigMutation> {
+    let current = snapshot.imported_map.as_ref();
+    if routes.is_empty() && current.is_none() { return Emit::default(); }
+    let map = replace_contours(current, routes);
+    if current.is_some_and(|prior| prior.same(&map)) { return Emit::default(); }
+    Emit::mutations(vec![GisTerrainMutation::ChangeImportedFeatures(ChangeImportedFeatures { new_imported_map: Some(map) })])
+}
+
+macro_rules! previews {
+    ($($percent:literal),*) => {
+        [$(concat!(r#"{"en":"Generating contour lines: "#, $percent, r#" %","de":"Höhenlinien werden erzeugt: "#, $percent, r#" %"}"#).as_bytes()),*]
+    };
+}
+const PREVIEWS: [&[u8]; 11] = previews!("0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100");
+
 #[derive(Default)]
-pub struct Work { started: bool }
+pub struct Work { run: Option<Box<ContourRun>> }
 
 impl ArtifactCommandWork<EditorApp<Gis3dPlayApp>> for Work {
     fn tool_id(&self) -> &'static str { ACTION }
@@ -274,21 +371,31 @@ impl ArtifactCommandWork<EditorApp<Gis3dPlayApp>> for Work {
         matches!(command, Gis3dCommand::GenerateTerrainContours(payload) if payload.is_valid()).then_some(1)
     }
 
+    fn begin_close(&mut self) { self.run = None; }
+
     fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Gis3dPlayApp>>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Gis3dPlayApp>>, semio_plugin::__job::OriginalTurnFailure> {
         let Gis3dCommand::GenerateTerrainContours(payload) = input.command else { return Err(ContourFault::Command.fault().into()); };
-        let progress = || ArtifactCommandWorkStep::Progress {
-            stage: "generate-terrain-contours",
-            preview: r#"{"en":"Generating contour lines","de":"Höhenlinien werden erzeugt"}"#.as_bytes(),
-        };
-        if !self.started {
-            self.started = true;
-            return Ok(progress());
+        const STAGE: &str = "generate-terrain-contours";
+        let preview = PREVIEWS[self.run.as_ref().map_or(0, |run| run.tenths())];
+        if cx.is_cancelled() || cx.should_yield() {
+            return Ok(ArtifactCommandWorkStep::Pending { stage: STAGE, preview });
         }
-        let result = generate(payload, input.snapshot, || cx.is_cancelled());
-        if cx.is_cancelled() { return Ok(progress()); }
-        Ok(ArtifactCommandWorkStep::Complete(result?))
+        let Some(run) = self.run.as_mut() else {
+            let run = ContourRun::new(source(payload, input.snapshot)?, payload.interval_metres)?;
+            cx.consume_fuel(run.heights.len() as u64);
+            self.run = Some(Box::new(run));
+            return Ok(ArtifactCommandWorkStep::Progress { stage: STAGE, preview });
+        };
+        if !run.is_done() {
+            let spent = run.advance(CHUNK_FACES, &|| cx.is_cancelled())?;
+            cx.consume_fuel(spent as u64);
+            return Ok(ArtifactCommandWorkStep::Progress { stage: STAGE, preview: PREVIEWS[run.tenths()] });
+        }
+        let routes = std::mem::take(&mut run.routes);
+        self.run = None;
+        Ok(ArtifactCommandWorkStep::Complete(overlay_emit(input.snapshot, routes)))
     }
 }
 
@@ -361,6 +468,40 @@ mod tests {
             assert_eq!(levels, serde_json::from_value::<Vec<f64>>(scenario["levels"].clone()).unwrap(), "{}", scenario["name"]);
             let expected = serde_json::from_value::<Vec<Vec<[f64; 2]>>>(scenario["routes"].clone()).unwrap();
             assert_eq!(routes.iter().map(|route| canonical(points(route))).collect::<Vec<_>>(), expected.into_iter().map(canonical).collect::<Vec<_>>(), "{}", scenario["name"]);
+        }
+    }
+
+    #[test]
+    fn chunked_generation_keeps_every_pinned_route_at_any_budget() {
+        let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎮️commands/📉️contours/🧪️tests/🧫️fixtures/📌️pinned/🔣️.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let source = ElevationSource {
+                missing_samples: case["source"]["missingSamples"].as_str().map(str::to_owned),
+                bounds: serde_json::from_value(case["source"]["bounds"].clone()).unwrap(),
+                rows_millimetres: serde_json::from_value(case["source"]["rowsMillimetres"].clone()).unwrap(),
+            };
+            let interval = case["intervalMetres"].as_f64().unwrap();
+            for budget in [1, 7, usize::MAX] {
+                let mut run = ContourRun::new(&source, interval).unwrap();
+                let mut tenths = 0;
+                while !run.is_done() {
+                    run.advance(budget, &|| false).unwrap();
+                    assert!(run.tenths() >= tenths, "{}", case["name"]);
+                    tenths = run.tenths();
+                }
+                assert_eq!(tenths, 10, "{}", case["name"]);
+                let expected = case["routes"].as_array().unwrap();
+                assert_eq!(run.routes.len(), expected.len(), "{}", case["name"]);
+                for (route, expected) in run.routes.iter().zip(expected) {
+                    assert_eq!(route.get("id").and_then(DslValue::as_str), expected["id"].as_str());
+                    assert_eq!(route.get("label").and_then(DslValue::as_str), expected["label"].as_str());
+                    assert_eq!(route.get(ELEVATION_FIELD).and_then(DslValue::as_f64), expected[ELEVATION_FIELD].as_f64());
+                    assert_eq!(points(route), serde_json::from_value::<Vec<[f64; 2]>>(expected["points"].clone()).unwrap());
+                }
+            }
+            let mut run = ContourRun::new(&source, interval).unwrap();
+            run.advance(1, &|| false).unwrap();
+            assert!(run.advance(1, &|| true).is_err());
         }
     }
 

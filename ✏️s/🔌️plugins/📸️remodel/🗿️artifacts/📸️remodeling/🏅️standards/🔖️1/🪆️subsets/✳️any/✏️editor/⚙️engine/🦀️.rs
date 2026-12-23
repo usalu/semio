@@ -19,14 +19,16 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraPosePreview;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::DenseResolution;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FeatureDetector;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MatcherKind;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::QcReportSnapshot;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING, QC_WARNING_MESH_NOT_WATERTIGHT};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionParams;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RobustLossKind;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::VideoCodec as DocumentVideoCodec;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::WatertightReportSnapshot;
 
 //#region 🔖️EngineMapping
-/// 📷️ Selects the calibration bound to a stream, in the stored frame's pixel coordinates.
+/// 📷️ Selects the calibration bound to a stream, for the stored frame's raster and in the engine's pixel-centre coordinates.
 pub fn stream_intrinsics(calibration: &CalibrationState, camera_id: Option<&str>) -> Option<remodeling_camera::Intrinsics> {
     let camera_id = camera_id?;
     let camera = calibration.cameras.iter().find(|camera| camera.id == camera_id)?;
@@ -53,23 +55,28 @@ pub fn stream_intrinsics(calibration: &CalibrationState, camera_id: Option<&str>
         }
         _ => return None,
     };
-    Some(remodeling_camera::Intrinsics { fx, fy, cx, cy, skew, distortion })
+    Some(remodeling_camera::Intrinsics { fx, fy, cx, cy, skew, distortion }.in_pixel_centres())
 }
 
-/// ⚙️ Maps the document's reconstruction settings into the numeric pipeline.
+/// ⚙️ Maps the document's reconstruction settings into the numeric pipeline. The sampling stride and the frame limit are spent when a video is imported, so every stored frame is offered to the pipeline.
 pub fn build_engine_params(params: &ReconstructionParams) -> remodeling_engine::EngineParams {
     let mut engine_params = remodeling_engine::EngineParams::default();
-    engine_params.ingest.stride = params.ingest.frame_sample_stride.max(1);
-    engine_params.ingest.max_frames = params.ingest.max_frames;
+    engine_params.ingest.stride = 1;
+    engine_params.ingest.max_frames = 0;
     engine_params.ingest.min_sharpness = params.ingest.min_sharpness;
-    engine_params.detector = match params.feature.detector {
-        FeatureDetector::Harris => remodeling_feature::BoundedDetector::Harris,
-        FeatureDetector::Akaze | FeatureDetector::Orb => remodeling_feature::BoundedDetector::Orb,
+    let detector = match params.feature.detector {
+        FeatureDetector::Akaze => remodeling_feature::BoundedDetector::AKAZE,
+        FeatureDetector::Harris => remodeling_feature::BoundedDetector::HARRIS,
+        FeatureDetector::Orb => remodeling_feature::BoundedDetector::ORB,
     };
+    engine_params.detector = remodeling_feature::BoundedDetector { octaves: Some(params.feature.octaves.clamp(1, 8) as u8), edge_threshold: Some(params.feature.edge_threshold), ..detector };
     engine_params.target_feature_count = params.feature.target_count as usize;
     engine_params.match_ratio = params.matching.ratio_test;
     engine_params.match_mutual = params.matching.cross_check;
     engine_params.sequential_window = params.matching.sequential_window.max(1) as usize;
+    let settings = build_stage_settings(params);
+    engine_params.max_pairs_per_frame = settings.max_pairs_per_frame;
+    engine_params.loop_closure = settings.loop_closure;
     engine_params.sfm.ransac_threshold_px = f64::from(params.sfm.ransac_threshold_px);
     engine_params.sfm.min_track_length = params.sfm.min_track_length as usize;
     engine_params.sfm.ba_max_iterations = params.sfm.ba_max_iterations as usize;
@@ -85,6 +92,7 @@ pub fn build_engine_params(params: &ReconstructionParams) -> remodeling_engine::
         DenseResolution::High => 8,
     };
     engine_params.dense_source_views = params.dense.min_view_consistency.max(1) as usize;
+    engine_params.dense_max_points = params.dense.max_points.max(1) as usize;
     engine_params.dense.confidence_floor = Some(params.dense.confidence_threshold);
     engine_params.tsdf_voxel_size = f64::from(params.mesh.tsdf_voxel_size_mm) / 1000.0;
     engine_params.tsdf_truncation = f64::from(params.mesh.tsdf_truncation_mm) / 1000.0;
@@ -105,6 +113,44 @@ pub fn build_engine_params(params: &ReconstructionParams) -> remodeling_engine::
     engine_params.geo_enabled = params.geo.enabled;
     engine_params.geo_cell_size = f64::from(params.geo.dsm_cell_m);
     engine_params
+}
+
+/// 🧾️ The document settings the engine stages have no field for yet; each stage owner reads them from here.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StageSettings {
+    /// 🌳️ Descriptor search of the matching stage.
+    pub matcher: MatcherKind,
+    /// 🔁️ Whether frames far apart in the sequence are matched too.
+    pub loop_closure: bool,
+    /// 👥️ Most partner frames one frame is matched against.
+    pub max_pairs_per_frame: usize,
+    /// 🎲️ Most random samples per robust pose or geometry estimate.
+    pub ransac_iterations: usize,
+    /// ☁️ Most points the fused dense cloud keeps.
+    pub dense_max_points: usize,
+    /// ⛰️ Reach in metres of the terrain model's hole filling.
+    pub dtm_filter_radius_m: f64,
+    /// 📏️ Ground distance in metres one orthomosaic pixel covers.
+    pub ortho_gsd_m: f64,
+    /// 🖼️ Longest orthomosaic edge in pixels.
+    pub ortho_max_px: u32,
+    /// 🌍️ Latitude, longitude (degrees) and height (metres) of the model origin, when georeferencing has both angles.
+    pub geo_origin: Option<[f64; 3]>,
+}
+
+/// 🧾️ Reads the [`StageSettings`] of a document.
+pub fn build_stage_settings(params: &ReconstructionParams) -> StageSettings {
+    StageSettings {
+        matcher: params.matching.matcher,
+        loop_closure: params.matching.loop_closure,
+        max_pairs_per_frame: params.matching.max_pairs_per_frame.max(1) as usize,
+        ransac_iterations: params.sfm.ransac_iterations.max(1) as usize,
+        dense_max_points: params.dense.max_points.max(1) as usize,
+        dtm_filter_radius_m: f64::from(params.geo.dtm_filter_radius_m),
+        ortho_gsd_m: f64::from(params.geo.gsd_m),
+        ortho_max_px: params.geo.ortho_max_px,
+        geo_origin: params.geo.origin_lat.zip(params.geo.origin_lon).map(|(lat, lon)| [lat, lon, params.geo.origin_alt.unwrap_or(0.0)]),
+    }
 }
 
 /// 📍️ World-space camera center: `inverse().t` of the world→camera `Se3` (i.e. `-R⁻¹·t`).
@@ -138,6 +184,7 @@ pub fn watertight_snapshot(report: &semio_s_artifact_remodel_remodeling_mesh_rep
         is_closed: report.is_closed,
         is_two_manifold: report.is_two_manifold,
         is_watertight: report.is_watertight,
+        filled_area_share: (report.filled_area_share > 0.0).then_some(report.filled_area_share),
     }
 }
 
@@ -149,11 +196,11 @@ pub fn build_qc_snapshot(quality: &remodeling_geo::QualityReport, registered_cou
     let mut warnings = Vec::new();
     if let Some(watertight) = &quality.watertight {
         if !watertight.is_watertight {
-            warnings.push("Mesh is not watertight.".to_string());
+            warnings.push(QC_WARNING_MESH_NOT_WATERTIGHT.to_string());
         }
     }
     if gcp_count > 0 && quality.gcp_checkpoint_rmse.is_none() {
-        warnings.push("Ground control points are set but checkpoint RMSE is not yet computed.".to_string());
+        warnings.push(QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING.to_string());
     }
     QcReportSnapshot {
         reprojection_rms_px: quality.reprojection_rms_px,

@@ -1,6 +1,7 @@
 //! ❓️ ❓️ Forms play app commands command — `remove-question`.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::editor::forms::support::forms_fault;
 use crate::schema::locate_question;
 use crate::{op::FormMutation, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -18,9 +19,7 @@ pub struct RemoveQuestion {
 // document dispatch, so a deleted question's id is pruned automatically.
 pub fn handle(payload: &RemoveQuestion, doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
     let spec = doc.snapshot;
-    let Some(location) = locate_question(spec, &payload.question_id) else {
-        return Ok(Emit::default());
-    };
+    let location = locate_question(spec, &payload.question_id).ok_or_else(|| forms_fault("forms.question.missing"))?;
     Ok(Emit {
         artifact_mutations: vec![FormMutation::DeleteBlock(crate::mutations::delete_block::mutation::DeleteBlock { step_id: location.step_id, id: payload.question_id.clone() })],
         ..Default::default()

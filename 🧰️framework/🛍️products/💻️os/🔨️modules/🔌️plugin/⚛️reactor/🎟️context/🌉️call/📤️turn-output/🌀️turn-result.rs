@@ -77,6 +77,15 @@ fn bytes<S: Sink>(sink: &mut S, value: &[u8]) {
     sink.put(b"]");
 }
 
+/// 🔠️ A byte field the host receives in bulk: one canonical base64 text.
+fn octets<S: Sink>(sink: &mut S, value: &[u8]) {
+    sink.put(b"\"");
+    for group in value.chunks(3) {
+        sink.put(&semio_framework_value::bytes::base64_word(group));
+    }
+    sink.put(b"\"");
+}
+
 fn fields<S: Sink>(sink: &mut S, rows: &[(&str, u64)]) {
     for (at, (key, value)) in rows.iter().enumerate() {
         sink.put(if at == 0 { b"{" } else { b"," });
@@ -252,7 +261,7 @@ fn effect<S: Sink>(sink: &mut S, value: &Effect) -> Option<()> {
             sink.put(br#"{"sendMessage":{"target":"#);
             endpoint(sink, target);
             sink.put(br#","payload":"#);
-            bytes(sink, payload);
+            octets(sink, payload);
             sink.put(b"}}");
         }
         Effect::PublishEvent { topic, payload } => {
@@ -478,6 +487,17 @@ mod tests {
     }
 
     fn decode(row: &serde_json::Value) -> TurnResult { serde_json::from_value(row["input"].clone()).unwrap() }
+
+    #[test]
+    fn a_send_message_payload_is_one_base64_text_and_an_array_of_numbers_is_refused() {
+        let wire = serde_json::json!({ "sendMessage": { "target": { "shell": { "instance": "7" } }, "payload": "AQID/w==" } });
+        let effect: semio_framework::kernel::Effect = serde_json::from_value(wire.clone()).expect("base64 text");
+        assert!(matches!(&effect, semio_framework::kernel::Effect::SendMessage { payload, .. } if payload == &[1, 2, 3, 255]));
+        assert_eq!(serde_json::to_value(&effect).expect("wire"), wire);
+        let mut array = wire;
+        array["sendMessage"]["payload"] = serde_json::json!([1, 2, 3, 255]);
+        assert!(serde_json::from_value::<semio_framework::kernel::Effect>(array).is_err());
+    }
 
     #[test]
     fn the_inline_wire_equals_the_fixture_the_generic_encoder_and_serde_for_every_row() {

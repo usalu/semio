@@ -2,5 +2,19 @@
   "default": "{}",
   "dashed rounded rectangle": "{\"dash\":6,\"radius\":20,\"shape\":\"rectangle\",\"strokeWidth\":4}",
   "hexagon": "{\"corners\":6,\"fill\":\"#22c55eff\",\"shape\":\"polygon\"}",
-  "translucent star": "{\"fill\":\"#ef444480\",\"inset\":0.5,\"shape\":\"star\",\"strokeWidth\":0}"
+  "translucent star": "{\"fill\":\"#ef444480\",\"inset\":0.5,\"shape\":\"star\",\"strokeWidth\":0}",
+  "regular pentagon": "{\"corners\":5,\"regular\":true,\"shape\":\"polygon\",\"strokeWidth\":6}",
+  "mitred triangle": "{\"corners\":3,\"join\":\"miter\",\"shape\":\"polygon\",\"strokeWidth\":12}",
+  "mitred star": "{\"inset\":0.3,\"join\":\"miter\",\"shape\":\"star\",\"strokeWidth\":6}",
+  "bevelled star": "{\"join\":\"bevel\",\"shape\":\"star\",\"strokeWidth\":10}",
+  "four radii": "{\"radiusBottomLeft\":48,\"radiusBottomRight\":0,\"radiusTopLeft\":8,\"radiusTopRight\":32,\"separateCorners\":true,\"shape\":\"rectangle\",\"strokeWidth\":0}",
+  "horizontal line": "{\"shape\":\"line\",\"strokeWidth\":4}",
+  "vertical line": "{\"cap\":\"round\",\"direction\":\"vertical\",\"shape\":\"line\",\"strokeWidth\":10}",
+  "falling line": "{\"cap\":\"square\",\"direction\":\"falling\",\"shape\":\"line\",\"strokeWidth\":10}",
+  "rising line": "{\"direction\":\"rising\",\"shape\":\"line\",\"strokeWidth\":10}",
+  "dotted line": "{\"cap\":\"round\",\"dash\":0.5,\"gap\":12,\"shape\":\"line\",\"strokeWidth\":6}",
+  "arrow": "{\"arrowSize\":5,\"endArrow\":\"triangle\",\"shape\":\"line\",\"strokeWidth\":4}",
+  "double arrow": "{\"direction\":\"rising\",\"endArrow\":\"triangle\",\"shape\":\"line\",\"startArrow\":\"triangle\",\"strokeWidth\":4}",
+  "open arrow and bar": "{\"direction\":\"falling\",\"endArrow\":\"open\",\"shape\":\"line\",\"startArrow\":\"bar\",\"strokeWidth\":4}",
+  "translucent dot arrow": "{\"cap\":\"square\",\"dash\":10,\"endArrow\":\"open\",\"shape\":\"line\",\"startArrow\":\"dot\",\"stroke\":\"#1e293b80\",\"strokeWidth\":6}"
 }

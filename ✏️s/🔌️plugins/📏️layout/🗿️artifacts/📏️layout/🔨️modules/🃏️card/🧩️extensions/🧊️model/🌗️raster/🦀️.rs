@@ -60,6 +60,11 @@ pub struct Raster {
 }
 
 impl Raster {
+    /// 🐘️ Heap bytes of the depth and shade samples.
+    pub fn bytes(&self) -> usize {
+        self.depth.capacity() * size_of::<f32>() + self.shade.capacity()
+    }
+
     /// 🖼️ Covers `size` at about `density` pixels per unit, with at most `limit` pixels.
     pub fn new(size: [f64; 2], density: f64, limit: usize, samples: usize) -> Self {
         let wanted = size[0] * size[1] * density * density;

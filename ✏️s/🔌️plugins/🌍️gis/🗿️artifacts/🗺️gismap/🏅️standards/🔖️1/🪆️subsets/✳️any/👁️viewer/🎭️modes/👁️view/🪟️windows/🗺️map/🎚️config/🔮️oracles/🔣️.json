@@ -9,7 +9,7 @@
       "capabilities": [
         "gis-gismap-1-any-viewer-view-map-config-mutate"
       ],
-      "rationale": "`GisMapViewerWindowConfigMutation` is the config state lane of `s.gis.gismap`'s 👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config surface: it holds the read-only viewer map window's camera (x, y, zoom). This is this repository's own editor state record, not a published format, so no third party implements it. What is under test is that each kind (`set-camera`) changes exactly its own part of `GisMapViewerWindowConfig`, that a kind declaring `no-op` leaves a record that already holds its value untouched with a warned `mutation.no-op`, and that every kind's computed inverse, read off the pre-mutation record, restores it exactly. Confidence comes from one committed, handcrafted (before, mutation, after, diff, outcome) vector per kind and declared outcome class under `../🧫️fixtures/`, exercised end to end through the production dispatch bridge, and from the inverse law as a metamorphic property.",
+      "rationale": "`GisMapViewerWindowConfigMutation` is the config state lane of `s.gis.gismap`'s 👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config surface: it holds the read-only viewer map window's camera, hidden layers, render mode, vector style and level of detail. This is this repository's own editor state record, not a published format, so no third party implements it. What is under test is that each kind (`set-camera`, `set-layer-visibility`, `set-render-mode`, `set-vector-style`, `set-lod-mode`) changes exactly its own part of `GisMapViewerWindowConfig`, that a kind declaring `no-op` leaves a record that already holds its value untouched with a warned `mutation.no-op`, and that every kind's computed inverse, read off the pre-mutation record, restores it exactly. Confidence comes from one committed, handcrafted (before, mutation, after, diff, outcome) vector per kind and declared outcome class under `../🧫️fixtures/`, exercised end to end through the production dispatch bridge, and from the inverse law as a metamorphic property.",
       "substitutes": [
         "specification-vectors",
         "metamorphic-laws"
@@ -45,7 +45,12 @@
       "standardDirectoryName": "🔖️1",
       "subsetDirectoryName": "✳️any",
       "kinds": [
-        "set-camera"
+        "set-camera",
+        "set-layer-visibility",
+        "set-render-mode",
+        "set-vector-style",
+        "set-lod-mode",
+        "set-layer-order"
       ],
       "vectors": []
     }
@@ -70,6 +75,106 @@
             "operation": "set-camera",
             "bridgeVersion": 1,
             "variant": "SetCamera"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-layer-visibility",
+          "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-layer-visibility",
+            "bridgeVersion": 1,
+            "variant": "SetLayerVisibility"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-render-mode",
+          "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-render-mode",
+            "bridgeVersion": 1,
+            "variant": "SetRenderMode"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-vector-style",
+          "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-vector-style",
+            "bridgeVersion": 1,
+            "variant": "SetVectorStyle"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-lod-mode",
+          "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-lod-mode",
+            "bridgeVersion": 1,
+            "variant": "SetLodMode"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "set-layer-order",
+          "capability": "gis-gismap-1-any-viewer-view-map-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-layer-order",
+            "bridgeVersion": 1,
+            "variant": "SetLayerOrder"
           },
           "oracleRequirements": [
             {
@@ -102,8 +207,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:7a3cce28bbda507678c67b5a3dc4719e46b189eb2ca9c5a190ee3532308dc2ad",
-          "bytes": 66
+          "sha256": "sha256:3bd1f92968d0e9866debffe3129b7a516a7598e17c1c97b9d94d5ac97ed88953",
+          "bytes": 190
         },
         {
           "role": "mutation",
@@ -116,8 +221,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:9f78e07ea0b6125944e83c096d56c86556b421e7cffc30e84f914cd1a1f326e9",
-          "bytes": 73
+          "sha256": "sha256:f9b18057da88e92605f5d70f1a753bb6c3721b0e9a0257acfafaf62022e0e47d",
+          "bytes": 197
         },
         {
           "role": "expected-diff",
@@ -137,14 +242,14 @@
       "provenance": {
         "source": "authored",
         "license": "public-domain (handcrafted by this repository)",
-        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
         "security": "scanned-clean",
         "privacy": "no-personal-data"
       },
       "comparisonProfile": "ordered-json-v1",
       "reproducible": true,
       "family": "config-state-lane",
-      "notes": "Panning and zooming the read-only map window retains the new camera and nothing else."
+      "notes": "Set Camera changes exactly its own field."
     },
     {
       "id": "set-camera-no-op",
@@ -166,8 +271,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:9f78e07ea0b6125944e83c096d56c86556b421e7cffc30e84f914cd1a1f326e9",
-          "bytes": 73
+          "sha256": "sha256:f9b18057da88e92605f5d70f1a753bb6c3721b0e9a0257acfafaf62022e0e47d",
+          "bytes": 197
         },
         {
           "role": "mutation",
@@ -180,15 +285,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:9f78e07ea0b6125944e83c096d56c86556b421e7cffc30e84f914cd1a1f326e9",
-          "bytes": 73
+          "sha256": "sha256:f9b18057da88e92605f5d70f1a753bb6c3721b0e9a0257acfafaf62022e0e47d",
+          "bytes": 197
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:9f78e07ea0b6125944e83c096d56c86556b421e7cffc30e84f914cd1a1f326e9",
-          "bytes": 73
+          "sha256": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
         },
         {
           "role": "declared-outcome",
@@ -201,14 +306,654 @@
       "provenance": {
         "source": "authored",
         "license": "public-domain (handcrafted by this repository)",
-        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
         "security": "scanned-clean",
         "privacy": "no-personal-data"
       },
       "comparisonProfile": "ordered-json-v1",
       "reproducible": true,
       "family": "config-state-lane",
-      "notes": "A debounced pan that repeats the camera the window already holds is the leaf's warned no-op."
+      "notes": "Set Camera is a warned no-op when the window already holds the value."
+    },
+    {
+      "id": "set-layer-visibility-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-layer-visibility",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/✅️ok/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3bd1f92968d0e9866debffe3129b7a516a7598e17c1c97b9d94d5ac97ed88953",
+          "bytes": 190
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/✅️ok/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:0daa69478ef645596146a306179cf855ed61aa1301bc0e87eca9b589f7b17773",
+          "bytes": 79
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/✅️ok/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d46631c1204a96cbe241b09d438e23700a14194d0175d53934200ed42fb2f5cd",
+          "bytes": 205
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/✅️ok/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:92c2b99be6762ea0474e0aa02e9d903107d4d4f403de384e835229b67ef3c945",
+          "bytes": 40
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/✅️ok/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Layer Visibility changes exactly its own field."
+    },
+    {
+      "id": "set-layer-visibility-no-op",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-layer-visibility",
+      "outcome": "no-op",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d46631c1204a96cbe241b09d438e23700a14194d0175d53934200ed42fb2f5cd",
+          "bytes": 205
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/🟰️nop/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:0daa69478ef645596146a306179cf855ed61aa1301bc0e87eca9b589f7b17773",
+          "bytes": 79
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/🟰️nop/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d46631c1204a96cbe241b09d438e23700a14194d0175d53934200ed42fb2f5cd",
+          "bytes": 205
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/🟰️nop/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/👁️set-layer-visibility/🟰️nop/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
+          "bytes": 114
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Layer Visibility is a warned no-op when the window already holds the value."
+    },
+    {
+      "id": "set-render-mode-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-render-mode",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3bd1f92968d0e9866debffe3129b7a516a7598e17c1c97b9d94d5ac97ed88953",
+          "bytes": 190
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ea92008c667d7d081830d49162b108c167a1eb2990deda0f0381d1edbb4bca7e",
+          "bytes": 53
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:bd02479b316aceaf85e39411afa5812d8ab59a90224e19cb1b2e443928d7b716",
+          "bytes": 188
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:8189a20daf5b90d16ac0fac21d0e24c881ca6adf8eb736438bd80b41ce69e225",
+          "bytes": 29
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Render Mode changes exactly its own field."
+    },
+    {
+      "id": "set-render-mode-no-op",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-render-mode",
+      "outcome": "no-op",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:bd02479b316aceaf85e39411afa5812d8ab59a90224e19cb1b2e443928d7b716",
+          "bytes": 188
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ea92008c667d7d081830d49162b108c167a1eb2990deda0f0381d1edbb4bca7e",
+          "bytes": 53
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:bd02479b316aceaf85e39411afa5812d8ab59a90224e19cb1b2e443928d7b716",
+          "bytes": 188
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
+          "bytes": 114
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Render Mode is a warned no-op when the window already holds the value."
+    },
+    {
+      "id": "set-vector-style-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-vector-style",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3bd1f92968d0e9866debffe3129b7a516a7598e17c1c97b9d94d5ac97ed88953",
+          "bytes": 190
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:71a263152c0ee5ae3ac370277f43c63a9cf0fc7953bfc0253db0aa74704621c2",
+          "bytes": 60
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:829aac6ffe8a154a81470fbd774e1f38fa2927530097b44b8fb9a97807665c26",
+          "bytes": 195
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:8efd8d7779a7e3e2d31fd28b4063c6ac5c5702d50124c1d71e275bb0c722ac77",
+          "bytes": 36
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Vector Style changes exactly its own field."
+    },
+    {
+      "id": "set-vector-style-no-op",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-vector-style",
+      "outcome": "no-op",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:829aac6ffe8a154a81470fbd774e1f38fa2927530097b44b8fb9a97807665c26",
+          "bytes": 195
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:71a263152c0ee5ae3ac370277f43c63a9cf0fc7953bfc0253db0aa74704621c2",
+          "bytes": 60
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:829aac6ffe8a154a81470fbd774e1f38fa2927530097b44b8fb9a97807665c26",
+          "bytes": 195
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
+          "bytes": 114
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Vector Style is a warned no-op when the window already holds the value."
+    },
+    {
+      "id": "set-lod-mode-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-lod-mode",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3bd1f92968d0e9866debffe3129b7a516a7598e17c1c97b9d94d5ac97ed88953",
+          "bytes": 190
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:9f49e8cd95f9c06993e5f236e98923f1c8ebc7b28e694552312d16a010c706b5",
+          "bytes": 48
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:445f9c84b89fa07dd4e7a94915578e651d4d6eada52f0e479cf2e1dce2c96088",
+          "bytes": 185
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:4a05148de658b8d0327f3c55e93f810d4c1ba8d3ddab0423e502c3ed55902178",
+          "bytes": 24
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Lod Mode changes exactly its own field."
+    },
+    {
+      "id": "set-lod-mode-no-op",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-lod-mode",
+      "outcome": "no-op",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:445f9c84b89fa07dd4e7a94915578e651d4d6eada52f0e479cf2e1dce2c96088",
+          "bytes": 185
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:9f49e8cd95f9c06993e5f236e98923f1c8ebc7b28e694552312d16a010c706b5",
+          "bytes": 48
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:445f9c84b89fa07dd4e7a94915578e651d4d6eada52f0e479cf2e1dce2c96088",
+          "bytes": 185
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
+          "bytes": 114
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Lod Mode is a warned no-op when the window already holds the value."
+    },
+    {
+      "id": "set-layer-order-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-layer-order",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3bd1f92968d0e9866debffe3129b7a516a7598e17c1c97b9d94d5ac97ed88953",
+          "bytes": 190
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d62ea1707203fd58265d8c363e255eb4b614565cf6ab9120eebde7fb3f987f87",
+          "bytes": 95
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:26c0a2ecfc34f404ba0cc78ec101fce4dd8f5ddaaab066c539e51e4ffdcb7f3f",
+          "bytes": 238
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:6e518cd62463042fc02a8540391f32bcf24ac49def8ca427d5d0abbc6ffb7a2a",
+          "bytes": 71
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Layer Order changes exactly its own field"
+    },
+    {
+      "id": "set-layer-order-no-op",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-layer-order",
+      "outcome": "no-op",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:26c0a2ecfc34f404ba0cc78ec101fce4dd8f5ddaaab066c539e51e4ffdcb7f3f",
+          "bytes": 238
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d62ea1707203fd58265d8c363e255eb4b614565cf6ab9120eebde7fb3f987f87",
+          "bytes": 95
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:26c0a2ecfc34f404ba0cc78ec101fce4dd8f5ddaaab066c539e51e4ffdcb7f3f",
+          "bytes": 238
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
+          "bytes": 114
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Layer Order is a warned no-op when the window already holds the value."
     }
   ]
 }

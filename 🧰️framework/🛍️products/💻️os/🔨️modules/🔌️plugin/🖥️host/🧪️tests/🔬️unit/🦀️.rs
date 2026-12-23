@@ -185,6 +185,87 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
     assert_eq!(plugins, 2, "both plugin registrations must be registered with the shared router");
 }
 
+/// 🗂️ LAW: the rows a package descriptor declares in `contributions.ioEntries` are the hops the host graph resolves, across plugins.
+#[semio_framework_async_macros::async_test]
+async fn io_router_holds_the_io_entries_descriptors_declare() {
+    let router = IoRouter::new();
+    let declared = [
+        ("stdio", 210, 3, r#"{"ioEntries":[{"from":{"artifactKind":"framework.io.binary","standard":"raw","subset":"*"},"into":{"artifactKind":"s.stdio.gif","standard":"87a","subset":"*"},"fidelity":"Exact","sniffs":true}]}"#),
+        ("gif", 211, 4, r#"{"ioEntries":[{"from":{"artifactKind":"s.stdio.gif","standard":"87a","subset":"*"},"into":{"artifactKind":"s.stdio.gif","standard":"89a","subset":"*"},"fidelity":"Canonical","sniffs":false}]}"#),
+    ];
+    for (plugin, actor, ordinal, contributions) in declared {
+        let contributions: semio_framework::ContributionSet = serde_json::from_str(contributions).expect("declared contributions decode");
+        let registration = mock_registration(&Arc::new(MockGuestRuntime::new().await), RuntimeActorId(actor), plugin, ordinal).await;
+        router.register_plugin(plugin, registration, &[], &contributions.io_entries).await.expect("register declared entries");
+    }
+    let route = router.io_routes("framework.io.binary@raw/*", "s.stdio.gif@89a/*").await.expect("the declared hops resolve");
+    let route: semio_framework::io_schema::IoRoute = semio_framework_pack_json::from_json_str(std::str::from_utf8(&route).expect("utf-8"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("route decodes");
+    assert_eq!(route.fidelity, semio_framework::io_schema::IoFidelity::Canonical);
+    assert_eq!(route.hops.iter().map(|hop| (hop.fidelity, hop.sniffs)).collect::<Vec<_>>(), vec![(semio_framework::io_schema::IoFidelity::Exact, true), (semio_framework::io_schema::IoFidelity::Canonical, false)]);
+}
+
+fn appended(tag: &str, payload: &semio_framework::io_schema::IoPayload, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> semio_framework::io_schema::IoResult<semio_framework::io_schema::IoPayload> {
+    use semio_framework::io_schema::{IoError, IoOutcome, IoPayload};
+    control.checkpoint().map_err(IoError::from_value_error)?;
+    let IoPayload::Text(text) = payload else { panic!("the hops of this law carry text") };
+    Ok(IoOutcome::clean(IoPayload::Text(format!("{text}>{tag}"))))
+}
+
+/// 🚇️ LAW: a plugin that asks for a route starting with its own hop gets it once its turn has returned, through the hub into the
+/// target plugin, each hop executing its run function; while its call is still in flight the same route is refused before any hop
+/// runs, and a failing hop completes the request with a fault without running a later one.
+#[semio_framework_async_macros::async_test]
+async fn io_router_runs_a_requesters_own_route_after_its_turn_returned() {
+    use semio_framework::io_schema::{IoEntryDescriptor, IoFidelity, IoPayload};
+    use semio_framework::kernel::{Effect, Event, RequestId, RequestOutcome};
+    use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
+    use semio_os_kernel::io::io_mechanism::IoRunControl;
+    type Run = fn(&IoPayload, &mut IoRunControl<'_, '_>) -> semio_framework::io_schema::IoResult<IoPayload>;
+    let hops: [(&str, &str, &str, Run); 3] = [
+        ("puzzle", "s.puzzle.puzzle3d@1/*", "s.stdio.mesh@1/*", |payload, control| appended("mesh", payload, control)),
+        ("stdio", "s.stdio.mesh@1/*", "s.stdio.drawing@1/*", |payload, control| appended("drawing", payload, control)),
+        ("draw", "s.stdio.drawing@1/*", "s.draw.drawing@1/*", |payload, control| appended("draw", payload, control)),
+    ];
+    let router = IoRouter::new();
+    let mut registrations = Vec::new();
+    for (index, (plugin, from, into, _)) in hops.iter().enumerate() {
+        let registration = mock_registration(&Arc::new(MockGuestRuntime::new().await), RuntimeActorId(220 + index as u64), plugin, 10 + index as u8).await;
+        registrations.push((registration, *plugin));
+        let parse = |coordinate: &str| semio_framework_artifact_reference::ArtifactDialect::parse_coordinate(coordinate).expect("coordinate");
+        router.register_plugin(plugin, registration, &[], &[IoEntryDescriptor { from: parse(from), into: parse(into), fidelity: IoFidelity::Exact, sniffs: false }]).await.expect("register hop");
+    }
+    let calls = std::sync::Mutex::new(Vec::new());
+    let execute = |failing: Option<&'static str>| {
+        let (calls, hops, registrations) = (&calls, &hops, &registrations);
+        move |registration: PluginRegistration, kind: &'static str, input: Vec<u8>| {
+            assert_eq!(kind, "semio.io-run");
+            let input: serde_json::Value = serde_json::from_slice(&input).expect("job input");
+            let owner = registrations.iter().find(|(candidate, _)| *candidate == registration).expect("a registered plugin").1;
+            calls.lock().expect("call log").push(owner);
+            let payload: IoPayload = semio_framework_pack_json::from_json_str(&input["payload"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("job payload");
+            let run = hops.iter().find(|hop| input["source"] == hop.1).expect("a registered hop").3;
+            std::future::ready(if failing == Some(owner) {
+                Err(PluginHostError::Plugin(format!("{owner} refused the payload")))
+            } else {
+                Ok(semio_framework_pack_json::to_json_string(&semio_framework_test_original_snapshot_owners::run_entry(run, &payload).expect("hop runs").value).into_bytes())
+            })
+        }
+    };
+    let payload = semio_framework_pack_json::to_json_string(&IoPayload::Text("model".to_string())).into_bytes();
+    let effect = Effect::IoRun { req: RequestId(7), source: "s.puzzle.puzzle3d@1/*".to_string(), target: "s.draw.drawing@1/*".to_string(), payload: payload.clone() };
+
+    router.run_io_with(Some("puzzle"), "s.puzzle.puzzle3d@1/*", "s.draw.drawing@1/*", payload, execute(None)).await.expect_err("an in-flight requester cannot run its own hop");
+    assert!(calls.lock().expect("call log").is_empty(), "a refused route runs no hop");
+
+    let Some(Event::Completed { req: RequestId(7), result: RequestOutcome::Ok(bytes) }) = router.settle_effect_with(&effect, execute(None)).await else { panic!("the returned turn's route completes") };
+    let answer: IoPayload = semio_framework_pack_json::from_json_str(std::str::from_utf8(&bytes).expect("utf-8"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("payload");
+    assert_eq!(answer, IoPayload::Text("model>mesh>drawing>draw".to_string()));
+    assert_eq!(std::mem::take(&mut *calls.lock().expect("call log")), vec!["puzzle", "stdio", "draw"]);
+
+    let Some(Event::Completed { result: RequestOutcome::Err(_), .. }) = router.settle_effect_with(&effect, execute(Some("stdio"))).await else { panic!("a failing hop completes the request with a fault") };
+    assert_eq!(*calls.lock().expect("call log"), vec!["puzzle", "stdio"], "no hop runs after a failed one");
+}
+
 fn refusing_driver() -> Result<semio_plugin_host_wake::GuestRelayWakeDriver, semio_framework_value::ValueError> {
     Err(semio_framework_value::ValueError::invariant("self-routed compose never reaches its driver"))
 }

@@ -61,6 +61,8 @@ impl OriginalDecodeState{
   let(already,reserved,reserved_work)=if own{(seen,RetainedCloneProgress::default(),0)}else{(seen,if plan.recovering_pending{actual}else{control},if plan.recovering_pending{observed.checked_add(control_work).ok_or_else(||ValueError::invariant("native reserved CPU overflow"))?}else{control_work})};
   let idle=!plan.recovering_pending&&!self.has_pending_receiving()&&self.pending_work()==0;budget.finish_scope(loan,charged,idle,already,reserved,reserved_work,retains_output)
  }
+ /// ♻️ Returns the admission of a retired command so the ledger bounds live custody instead of the decoder's lifetime.
+ pub fn release_owned(&mut self,bytes:usize)->Result<(),ValueError>{if bytes==0{return Ok(())}self.receipt.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Job decoder has no ledger to credit"))?.release_owned(bytes)}
  /// 📊️ Reads cumulative original receiving allocation without granting another credit.
  pub fn owned_bytes(&self)->usize{self.receipt.as_ref().map_or(0,NativeDetachedRetirementDecodeContinuation::owned_bytes)}
  /// 📏️ Quotes actual recipient closure before separately removing its scalar continuation.

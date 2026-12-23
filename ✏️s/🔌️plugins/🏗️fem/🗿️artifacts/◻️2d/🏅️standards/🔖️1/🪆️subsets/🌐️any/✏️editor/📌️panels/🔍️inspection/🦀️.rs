@@ -288,9 +288,26 @@ fn section_rows(section: &FemSection, labels: &Fem2dLabels) -> UiAssemblyResult<
 fn support_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, support: &FemSupport, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("support.id", labels.id.as_str(), &support.id))?;
-    push(&mut rows, reference_row(windows, "support.node", labels.node.as_str(), &support.node_id, node_options(doc), "patchSupport", "nodeId", &support.id))?;
+    let on_region = !support.edge.region_id.is_empty();
+    let on_line = !support.edge.is_none();
+    if on_region {
+        push(&mut rows, reference_row(windows, "support.region", labels.region.as_str(), &support.edge.region_id, region_options(doc), "patchSupport", "regionId", &support.id))?;
+        push(&mut rows, number_row("support.edge", labels.edge.as_str(), support.edge.index as f64, 1.0, "patchSupport", "edgeIndex", &support.id))?;
+    } else {
+        push(&mut rows, reference_row(windows, "support.node", labels.node.as_str(), &support.node_id, node_options(doc), "patchSupport", "nodeId", &support.id))?;
+        if on_line {
+            push(&mut rows, reference_row(windows, "support.end-node", labels.end_node.as_str(), &support.edge.end_node_id, node_options(doc), "patchSupport", "endNodeId", &support.id))?;
+        }
+    }
     for (suffix, label, field_name, dof) in [("support.tx", labels.tx.as_str(), "tx", FemDof::Tx), ("support.ty", labels.ty.as_str(), "ty", FemDof::Ty), ("support.rz", labels.rz.as_str(), "rz", FemDof::Rz)] {
-        push(&mut rows, toggle_row(suffix, label, support.fixed.contains(&dof), "patchSupport", field_name, &support.id))?;
+        if !(on_line && dof == FemDof::Rz) {
+            push(&mut rows, toggle_row(suffix, label, support.fixed.contains(&dof), "patchSupport", field_name, &support.id))?;
+        }
+    }
+    for (suffix, label, field_name, value, dof) in [("support.spring-tx", labels.spring_tx.as_str(), "springTx", support.spring.tx, FemDof::Tx), ("support.spring-ty", labels.spring_ty.as_str(), "springTy", support.spring.ty, FemDof::Ty), ("support.spring-rz", labels.spring_rz.as_str(), "springRz", support.spring.rz, FemDof::Rz)] {
+        if !(on_line && dof == FemDof::Rz) {
+            push(&mut rows, number_row(suffix, label, value, 100000.0, "patchSupport", field_name, &support.id))?;
+        }
     }
     Ok(rows)
 }
@@ -330,6 +347,35 @@ fn load_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, case_id: &str, load
             push(&mut rows, reference_row(windows, "load.region", labels.region.as_str(), region_id, region_options(doc), "patchLoad", "regionId", id))?;
             push(&mut rows, number_row("load.pressure", labels.pressure.as_str(), *pressure, 100.0, "patchLoad", "pressure", id))?;
         }
+        FemLoad::Edge { region_id, edge, fx0, fy0, fx1, fy1, .. } => {
+            push(&mut rows, reference_row(windows, "load.region", labels.region.as_str(), region_id, region_options(doc), "patchLoad", "regionId", id))?;
+            push(&mut rows, number_row("load.edge", labels.edge.as_str(), *edge as f64, 1.0, "patchLoad", "edge", id))?;
+            push(&mut rows, number_row("load.fx0", labels.fx_start.as_str(), *fx0, 100.0, "patchLoad", "fx0", id))?;
+            push(&mut rows, number_row("load.fy0", labels.fy_start.as_str(), *fy0, 100.0, "patchLoad", "fy0", id))?;
+            push(&mut rows, number_row("load.fx1", labels.fx_end.as_str(), *fx1, 100.0, "patchLoad", "fx1", id))?;
+            push(&mut rows, number_row("load.fy1", labels.fy_end.as_str(), *fy1, 100.0, "patchLoad", "fy1", id))?;
+        }
+        FemLoad::Point { region_id, x, y, fx, fy, .. } => {
+            push(&mut rows, reference_row(windows, "load.region", labels.region.as_str(), region_id, region_options(doc), "patchLoad", "regionId", id))?;
+            push(&mut rows, number_row("load.x", labels.x.as_str(), *x, 0.1, "patchLoad", "x", id))?;
+            push(&mut rows, number_row("load.y", labels.y.as_str(), *y, 0.1, "patchLoad", "y", id))?;
+            push(&mut rows, number_row("load.fx", labels.fx.as_str(), *fx, 100.0, "patchLoad", "fx", id))?;
+            push(&mut rows, number_row("load.fy", labels.fy.as_str(), *fy, 100.0, "patchLoad", "fy", id))?;
+        }
+        FemLoad::Thermal { region_id, delta_t, .. } => {
+            push(&mut rows, reference_row(windows, "load.region", labels.region.as_str(), region_id, region_options(doc), "patchLoad", "regionId", id))?;
+            push(&mut rows, number_row("load.delta-t", labels.delta_t.as_str(), *delta_t, 1.0, "patchLoad", "deltaT", id))?;
+        }
+        FemLoad::MemberThermal { element_id: member, delta_t, .. } => {
+            push(&mut rows, reference_row(windows, "load.element", labels.element.as_str(), member, element_options(doc), "patchLoad", "elementId", id))?;
+            push(&mut rows, number_row("load.delta-t", labels.delta_t.as_str(), *delta_t, 1.0, "patchLoad", "deltaT", id))?;
+        }
+        FemLoad::Prescribed { node_id, dof, value, .. } => {
+            let dofs = [FemDof::Tx, FemDof::Ty, FemDof::Rz].iter().map(|entry| (dof_key(*entry).to_string(), dof_key(*entry).to_string())).collect();
+            push(&mut rows, reference_row(windows, "load.node", labels.node.as_str(), node_id, node_options(doc), "patchLoad", "nodeId", id))?;
+            push(&mut rows, select_row("load.dof", labels.dof.as_str(), dof_key(*dof), dofs, "patchLoad", "dof", id))?;
+            push(&mut rows, number_row("load.value", labels.value.as_str(), *value, 0.001, "patchLoad", "value", id))?;
+        }
     }
     Ok(rows)
 }
@@ -352,6 +398,11 @@ fn load_pick_row(case_id: &str, load: &FemLoad, labels: &Fem2dLabels) -> UiAssem
         FemLoad::Nodal { node_id, dof, value, .. } => (labels.node.as_str(), format!("{node_id} {} {value}", dof_key(*dof))),
         FemLoad::MemberUdl { element_id: member, wx, wy, .. } => (labels.element.as_str(), format!("{member} {wx} / {wy}")),
         FemLoad::Area { region_id, pressure, .. } => (labels.region.as_str(), format!("{region_id} {pressure}")),
+        FemLoad::Edge { region_id, edge, fx0, fy0, fx1, fy1, .. } => (labels.region.as_str(), format!("{region_id} {} {edge} {fx0} / {fy0} → {fx1} / {fy1}", labels.edge.as_str())),
+        FemLoad::Point { region_id, x, y, fx, fy, .. } => (labels.region.as_str(), format!("{region_id} ({x}, {y}) {fx} / {fy}")),
+        FemLoad::Thermal { region_id, delta_t, .. } => (labels.region.as_str(), format!("{region_id} {delta_t} K")),
+        FemLoad::MemberThermal { element_id: member, delta_t, .. } => (labels.element.as_str(), format!("{member} {delta_t} K")),
+        FemLoad::Prescribed { node_id, dof, value, .. } => (labels.node.as_str(), format!("{node_id} {} = {value}", dof_key(*dof))),
     };
     let target = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_load_target_id(case_id, id).map_err(|_| ui_error("ui.document.identity"))?;
     action_button(&target, &format!("{id} · {kind} · {detail}"), select_action(&target)?)

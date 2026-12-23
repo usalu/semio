@@ -84,33 +84,32 @@ impl ArtifactEditor for EquationPlayApp {
         registry.register::<EquationGraphWindowConfigOwner>()
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<EquationPlayApp>,
-        owner_file: "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.mathematical.equation@1/*#editor",
-        artifact_schema: "semio.equation/v1",
-        factory: "EquationCommandJobFactory",
-        factory_type: EquationCommandJobFactory,
-        tools: {
-            "editEquation" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "setAlgorithm" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "setDirected" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "nodeGraphEdit" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "nodeGraphViewport" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "editPoints" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "setActiveExample" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-            "addNode" => ToolExecutionContract::resumable(65_536, 2_048, 1, 65_536, 7_500, 1, 1),
-        }
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        let proof = |factory, tool, contract| semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof::new::<EditorApp<EquationPlayApp>>(
+            "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs", "s.mathematical.equation@1/*#editor", factory, tool, "semio.equation/v1", contract);
+        let mut proofs: Vec<_> = EQUATION_TOOL_IDS.iter().map(|tool| proof("EquationCommandJobFactory", *tool, equation_contract()).with_factory_type::<EditorApp<EquationPlayApp>, EquationCommandJobFactory>()).collect();
+        proofs.extend(EQUATION_IMPORT_TOOL_IDS.iter().map(|tool| proof("EquationImportJobFactory", *tool, equation_import_contract()).with_factory_type::<EditorApp<EquationPlayApp>, EquationImportJobFactory>()));
+        proofs
+    }
+
+    /// 📏️ A file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if EQUATION_IMPORT_TOOL_IDS.contains(&action) { EQUATION_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<EquationCommand>> {
+        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, equation_command_maximum_raw_bytes))
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(EquationCommandJobFactory::new(&controller))
+        registry.register(EquationCommandJobFactory::new(&controller))?;
+        registry.register(EquationImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !EQUATION_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        if !EQUATION_TOOL_IDS.contains(&original.tool_id.as_str()) && !EQUATION_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
@@ -118,7 +117,8 @@ impl ArtifactEditor for EquationPlayApp {
         }
         let extent = equation_command_extent(&original.command, &original.snapshot).ok_or_else(|| Fault::from("equation-command-capacity"))?;
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, EquationCommand::command_id, EQUATION_RETAINED_RAW_BYTES, EQUATION_RETAINED_WORK_ITEMS, false, |request| { let operation_context = AppOperationContext {
+        let maximum_raw_bytes = equation_command_maximum_raw_bytes(&original.command);
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, EquationCommand::command_id, maximum_raw_bytes, EQUATION_RETAINED_WORK_ITEMS, false, |request| { let operation_context = AppOperationContext {
             app_instance_id: request.app_instance_id,
             parent_document_id: request.parent_document_id.clone(),
             operation_id: request.operation.operation.0,
@@ -184,6 +184,12 @@ impl ArtifactEditor for EquationPlayApp {
             "setActiveExample" => Ok(EquationCommand::SetActiveExample(set_active_example::SetActiveExample {
                 example_id: text_arg(&["exampleId", "example_id", "id", "value"]).unwrap_or_else(|| crate::examples::demo::ID.into()),
             })),
+            "exportDocument" => Ok(EquationCommand::ExportDocument(export_document::ExportDocument { format: text_arg(&["format", "value"]).unwrap_or_else(|| Format::Md.id().into()) })),
+            "loadDocumentRequest" => Ok(EquationCommand::LoadDocumentRequest(load_document_request::LoadDocumentRequest {})),
+            "importDocumentFile" => Ok(EquationCommand::ImportDocumentFile(import_document_file::ImportDocumentFile {
+                name: text_arg(&["name", "filename"]).ok_or_else(|| Fault::from("equation importDocumentFile requires a 'name'"))?,
+                payload: text_arg(&["payload", "contents"]).ok_or_else(|| Fault::from("equation importDocumentFile requires a 'payload'"))?,
+            })),
             other => Err(Fault::from(format!("equation: unhandled action id {other}"))),
         }
     }
@@ -205,7 +211,11 @@ impl ArtifactEditor for EquationPlayApp {
             }))?);
             return Ok(emit);
         }
-        command.dispatch(doc, cfg)
+        match command {
+            EquationCommand::ExportDocument(payload) => export_document::handle_in_view(payload, doc.snapshot, view_state),
+            EquationCommand::ImportDocumentFile(payload) => import_document_file::handle_in_view(payload, doc.snapshot, view_state),
+            _ => command.dispatch(doc, cfg),
+        }
     }
 
     fn interaction_topology(doc: &ArtifactView<'_, EquationSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
@@ -279,6 +289,12 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
         .mutation_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document")
         .action_with(semio_plugin::ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), semio_plugin::ActionKind::View, "camera"))
         .mutation_command("editPoints", LocalizedLabel::native("Edit Points", "Punkte bearbeiten"), "document")
+        .app_command("exportDocument", LocalizedLabel::native("Export…", "Exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
+        .app_command("loadDocumentRequest", LocalizedLabel::native("Import…", "Importieren…"), "transfer", semio_plugin::ActionKind::Shell)
+        .command(semio_plugin::CommandDefinition::bounded_catalog("importDocumentFile", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+        .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+        .action_interactive_job("loadDocumentRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importDocumentFile", InteractiveJobClassification::Migrated)
         .action_interactive_job("editEquation", InteractiveJobClassification::Migrated)
         .action_interactive_job("setAlgorithm", InteractiveJobClassification::Migrated)
         .action_interactive_job("setDirected", InteractiveJobClassification::Migrated)
@@ -294,6 +310,13 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
                 .required()
                 .default_value(&crate::examples::demo::ID),
         ])
+        .command_args("exportDocument", vec![
+            ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), Format::ALL.into_iter().map(|format| {
+                let (english, german) = format.label();
+                ActionArgOption::new(format.id(), LocalizedLabel::native(english, german))
+            }).collect()).required().default_value(&Format::Md.id()),
+        ])
+        .command_args("importDocumentFile", ActionArgDef::file_drop(&EQUATION_IMPORT_EXTENSIONS, EQUATION_FILE_RAW_BYTES))
         .command_args("setAlgorithm", vec![
             ActionArgDef::select("algorithm", LocalizedLabel::native("Algorithm", "Algorithmus"), vec![
                 ActionArgOption::new("topo", LocalizedLabel::native("Topological Order", "Topologische Ordnung")),
@@ -316,6 +339,9 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
         ])
         // WORKFLOWS-END-TO-END-TYPED-PORTS) — `equation_io()` (this file's own `🔖️Io` region) is
         .io(equation_io())
+        .action_describe("exportDocument", LocalizedLabel::native("Writes the equation to a downloaded file in the chosen format and names what that format cannot hold.", "Schreibt die Gleichung im gewählten Format in eine heruntergeladene Datei und nennt, was das Format nicht enthalten kann."))
+        .action_describe("loadDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a Markdown, Word, HTML, text, LaTeX, MathML, JSON or CSV file to import.", "Öffnet die Dateiauswahl des Hosts für eine Markdown-, Word-, HTML-, Text-, LaTeX-, MathML-, JSON- oder CSV-Datei zum Importieren."))
+        .action_describe("importDocumentFile", LocalizedLabel::native("Replaces the parts of the equation a file holds with the file's, as one undoable edit.", "Ersetzt die Teile der Gleichung, die eine Datei enthält, durch die der Datei, als eine rückgängig machbare Bearbeitung."))
         .action_describe("editEquation", LocalizedLabel::native("Applies the supplied graph and point geometry as the concrete node, edge and point changes that differ from the equation; nothing else is touched.", "Wendet den übergebenen Graphen und die Punktgeometrie als die konkreten Knoten-, Kanten- und Punktänderungen an, die von der Gleichung abweichen; sonst wird nichts angefasst."))
         .action_describe("setAlgorithm", LocalizedLabel::native("Chooses the graph algorithm the equation evaluates: topological order, connected components, strongly connected components or breadth-first distances.", "Wählt den Graphalgorithmus, den die Gleichung auswertet: topologische Ordnung, Zusammenhangskomponenten, starke Zusammenhangskomponenten oder Breitensuche-Distanzen."))
         .action_describe("setDirected", LocalizedLabel::native("Sets whether the equation's graph is treated as directed or undirected, which changes every algorithm result.", "Legt fest, ob der Graph der Gleichung gerichtet oder ungerichtet behandelt wird, was jedes Algorithmusergebnis ändert."))

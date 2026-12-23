@@ -44,6 +44,7 @@ import ctypes.util
 import hashlib
 import json
 import math
+import struct
 
 import numpy
 
@@ -56,7 +57,7 @@ from semio_repo_test import Adapter, Outcome
 MEMBERS = ("schema", "objects")
 """🗂️ The two members `LowpolySnapshot` declares — and the cross-language projection."""
 
-OBJECT_MEMBERS = {"id", "name", "transform", "smoothShading", "mesh", "paintLayers", "meshContent"}
+OBJECT_MEMBERS = {"id", "name", "transform", "smoothShading", "mesh", "paintLayers", "meshContent", "meshState"}
 """🧊 The members each object carries, as the committed vectors spell them — `meshContent` being the
 persisted half-edge-mesh JSON the `mesh` handle hashes."""
 
@@ -95,8 +96,18 @@ KINDS = (
     "rotate-selection",
     "scale-selection",
     "set-vertex-positions",
+    "reorder-paint-layer",
+    "duplicate-paint-layer",
+    "create-group",
+    "delete-group",
+    "rename-group",
+    "change-group-members",
 )
 """🏷️ Every kind the catalog declares, in its declared order."""
+
+
+LAYER_LEAVES = ("remove-paint-layer", "rename-paint-layer", "change-paint-layer-visible", "change-paint-layer-opacity", "change-paint-layer-blend-mode", "reorder-paint-layer", "duplicate-paint-layer", "apply-paint-stroke", "edit-paint-layer")
+VANISHABLE = ("move-selection", "rotate-selection", "scale-selection", "set-vertex-positions", "apply-paint-stroke", "edit-paint-layer")
 
 
 def variant_of(kind):
@@ -113,11 +124,14 @@ VARIANTS = {kind: variant_of(kind) for kind in KINDS}
 def validate(document, where):
     """✅️ Holds the document to the shape the committed vectors agree on: two members, unique object
     ids, complete object and layer records, and every layer's pixels a decodable base64 buffer."""
-    if set(document) != set(MEMBERS):
+    if set(document) - {"groups"} != set(MEMBERS):
         raise AssertionError("%s: a lowpoly document must carry exactly %r, found %r" % (where, sorted(MEMBERS), sorted(document)))
-    identifiers = []
+    identifiers = [group["id"] for group in document.get("groups", [])]
+    listed = [member for group in document.get("groups", []) for member in group["members"]]
+    if len(listed) != len(set(listed)):
+        raise AssertionError("%s: a member is listed by two groups" % where)
     for record in document["objects"]:
-        if set(record) != OBJECT_MEMBERS:
+        if set(record) - {"textureSize"} != OBJECT_MEMBERS or record.get("textureSize", 16) not in (16, 32, 64, 128):
             raise AssertionError("%s: an object must carry exactly %r, found %r" % (where, sorted(OBJECT_MEMBERS), sorted(record)))
         if set(record["transform"]) != {"position", "rotation", "scale"}:
             raise AssertionError("%s: object %r has no position/rotation/scale transform" % (where, record["id"]))
@@ -127,7 +141,8 @@ def validate(document, where):
         for at, layer in enumerate(record["paintLayers"]):
             if set(layer) != LAYER_MEMBERS:
                 raise AssertionError("%s: paint layer %d of object %r must carry exactly %r, found %r" % (where, at, record["id"], sorted(LAYER_MEMBERS), sorted(layer)))
-            pixels(layer, "%s: paint layer %d of object %r" % (where, at, record["id"]))
+            if len(pixels(layer, "%s: paint layer %d of object %r" % (where, at, record["id"]))) not in (0, len(blank(record))):
+                raise AssertionError("%s: paint layer %d of object %r does not fit its texture side" % (where, at, record["id"]))
     if len(set(identifiers)) != len(identifiers):
         raise AssertionError("%s: objects carries a duplicate id in %r" % (where, identifiers))
 
@@ -140,41 +155,64 @@ def pixels(layer, where):
         raise AssertionError("%s: pixels is not base64 (%s)" % (where, error))
 
 
+def blank(record):
+    """📏️ The transparent buffer of one layer of the object: its texture side, 256 when it declares none."""
+    return bytes(4 * record.get("textureSize", 256) ** 2)
+
+
 def stroked(buffer, payload):
-    """🖌️ `apply-paint-stroke`'s pixels: every dab of the stroke stamped in order onto a copy of the square RGBA
-    buffer, in float32 — the centre is the UV point (v up) rounded half away from zero onto the pixel grid, every
-    pixel within the radius (at least half a pixel) gains `round((hardness + (1 - hardness)·(1 - dist/radius)) ·
-    opacity · 255)` of alpha under the brush colour (its sRGB unit channels scaled to bytes, rounded half away from
-    zero), or loses it under the eraser, saturating either way."""
-    f32 = numpy.float32
-    away = lambda value: math.floor(float(value) + 0.5) if float(value) >= 0 else -math.floor(-float(value) + 0.5)
-    unit = lambda value: min(max(f32(value), f32(0.0)), f32(1.0))
-    held = bytearray(buffer)
+    """🖌️ `apply-paint-stroke`'s pixels in float64: the dabs (and, between neighbours no farther apart than a quarter of
+    the texture, one dab per spacing step) build one coverage mask by maximum — a round dab is full within hardness·radius
+    and linear to zero at the rim, a square dab a hard 2·radius block — and coverage·opacity is then laid source-over
+    once, or removed from alpha by the eraser. `buffer` is the whole materialised layer."""
+    held = numpy.frombuffer(buffer, dtype=numpy.uint8).astype(numpy.float64)
     side = math.isqrt(len(held) // 4)
-    if side * side * 4 != len(held) or not payload["points"] or not payload["radius"] > 0 or not 0 <= payload["hardness"] <= 1 or not 0 <= payload["opacity"] <= 1 or any(not 0 <= value <= 1 for point in payload["points"] for value in point) or any(not 0 <= channel <= 1 for channel in payload["color"]):
+    unit = lambda value: 0 <= value <= 1
+    if side * side * 4 != len(held) or not payload["points"] or not payload["radius"] > 0 or not unit(payload["hardness"]) or not unit(payload["opacity"]) or not 0 < payload["spacing"] <= 1 or any(not unit(value) for point in payload["points"] for value in point) or any(not unit(channel) for channel in payload["color"]):
         raise AssertionError("apply-paint-stroke: the layer is not a square texture, or the brush cannot dab, or a dab lies off the texture")
-    size, radius = f32(side), max(f32(payload["radius"]), f32(0.5))
-    hard, alpha = unit(payload["hardness"]), unit(payload["opacity"])
-    color = bytes(int(min(max(away(unit(channel) * f32(255.0)), 0), 255)) for channel in payload["color"])
+    held = held.reshape(side, side, 4) / 255.0
+    single = lambda value: float(numpy.float32(value))
+    nearest = lambda value: numpy.floor(value + 0.5)
+    radius, hard = min(max(single(payload["radius"]), 0.5), side), single(payload["hardness"])
+    step = max(single(payload["spacing"]) * 2 * single(payload["radius"]), 1.0)
+    centres = []
     for u, v in payload["points"]:
-        cx, cy = away(unit(u) * (size - f32(1.0))), away((f32(1.0) - unit(v)) * (size - f32(1.0)))
-        reach = math.ceil(float(radius))
-        for y in range(cy - reach, cy + reach + 1):
-            for x in range(cx - reach, cx + reach + 1):
-                if not (0 <= x < side and 0 <= y < side):
-                    continue
-                dx, dy = f32(x - cx), f32(y - cy)
-                dist = numpy.sqrt(dx * dx + dy * dy, dtype=f32)
-                if dist > radius:
-                    continue
-                amount = int(min(max(away((hard + (f32(1.0) - hard) * (f32(1.0) - dist / radius)) * alpha * f32(255.0)), 0), 255))
-                at = (y * side + x) * 4
-                if payload["eraser"]:
-                    held[at + 3] = max(held[at + 3] - amount, 0)
-                else:
-                    held[at:at + 3] = color
-                    held[at + 3] = min(held[at + 3] + amount, 255)
-    return bytes(held)
+        at = numpy.array([single(u) * (side - 1), (1 - single(v)) * (side - 1)])
+        if not payload["square"]:
+            at = nearest(at)
+        if centres:
+            start = centres[-1]
+            distance = float(numpy.hypot(*(at - start)))
+            if distance <= side / 4:
+                count = int(math.ceil(distance / step))
+                centres += [point if payload["square"] else nearest(point) for point in (start + (at - start) * (index / count) for index in range(1, count))]
+        centres.append(at)
+    ys, xs = numpy.mgrid[0:side, 0:side]
+    coverage = numpy.zeros((side, side))
+    for cx, cy in centres:
+        dx, dy = xs - cx, ys - cy
+        if payload["square"]:
+            width = max(int(nearest(2 * radius)), 1)
+            left, top = (nearest(value * side / (side - 1) - 0.5 - (width - 1) / 2) for value in (cx, cy))
+            amount = ((xs >= left) & (xs < left + width) & (ys >= top) & (ys < top + width)).astype(float)
+        else:
+            t = numpy.hypot(dx, dy) / radius
+            ramp = numpy.zeros_like(t) if hard >= 1 else (1 - t) / (1 - hard)
+            amount = numpy.where(t >= 1, 0.0, numpy.where(t <= hard, 1.0, ramp))
+        coverage = numpy.maximum(coverage, amount)
+    amount = (coverage * single(payload["opacity"]))[..., None]
+    byte = lambda value: numpy.clip(nearest(value * 255.0), 0, 255)
+    rgb, under = held[..., :3], held[..., 3:]
+    if payload["eraser"]:
+        out = numpy.concatenate([byte(rgb), byte(under * (1 - amount))], axis=2)
+        out[(out[..., 3] == 0) & (amount[..., 0] > 0)] = 0
+    else:
+        alpha = amount + under * (1 - amount)
+        color = numpy.array([nearest(single(channel) * 255.0) for channel in payload["color"]]) / 255.0
+        mixed = (color * amount + rgb * under * (1 - amount)) / numpy.where(alpha == 0, 1, alpha)
+        out = numpy.concatenate([byte(mixed), byte(alpha)], axis=2)
+    out = numpy.where(amount > 0, out, byte(held))
+    return out.astype(numpy.uint8).tobytes()
 
 
 def selection_number(value):
@@ -291,6 +329,14 @@ def object_at(document, identity, kind, where):
     raise AssertionError("%s-%s: the committed vector addresses object %r, which the before-snapshot does not hold" % (where, kind, identity))
 
 
+def group_at(document, identity, kind, where):
+    """🗂️ The index of the group with this id."""
+    for at, group in enumerate(document.get("groups", [])):
+        if group["id"] == identity:
+            return at
+    raise AssertionError("%s-%s: no group %r" % (where, kind, identity))
+
+
 def layer_at(record, index, kind, where):
     """🔎️ One paint layer by INDEX, held to the stack's real bounds."""
     if not 0 <= index < len(record["paintLayers"]):
@@ -300,6 +346,15 @@ def layer_at(record, index, kind, where):
 
 
 # region 🔖️Verbs
+def carried(state, content):
+    """📍️ Writes the moved mesh's positions and normals into the record's `meshState`, whose floats are spelled as the
+    eight hex digits of their big-endian float32."""
+    word = lambda value: struct.pack(">f", value).hex()
+    for held, vertex in zip(state["vertices"], json.loads(content)["vertices"]):
+        held["position"] = [word(value) for value in vertex["position"]]
+        held["normal"] = [word(value) for value in vertex["normal"]]
+
+
 def spliced(buffer, runs, where):
     """✂️ `edit-paint-layer` overwrites base64 RUNS into the pixel buffer at byte offsets, in the order
     the payload lists them, and never resizes it — a run that would run past the end is an error, not
@@ -311,13 +366,75 @@ def spliced(buffer, runs, where):
         if offset < 0 or offset + len(chunk) > len(held):
             raise AssertionError("%s: a run of %d bytes at offset %d does not fit a %d-byte layer" % (where, len(chunk), offset, len(held)))
         held[offset:offset + len(chunk)] = chunk
-    return bytes(held)
+    return bytes(held) if any(held) else b""
+
+
+def topology_of(state):
+    """🕸️ A mesh's topology identity: `topology-` and the first 16 hex digits of SHA-256 over its vertex count, half-edge
+    connectivity and face loops, positions excluded."""
+    slot = lambda value: "-" if value is None else str(value)
+    text = "v%d;" % len(state["vertices"])
+    text += "".join("%d,%s,%d,%s;" % (edge["vertex"], slot(edge["twin"]), edge["next"], slot(edge["face"])) for edge in state["halfedges"])
+    text += "|" + "".join("%d;" % face["halfedge"] for face in state["faces"])
+    return "topology-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def layer_position(record, index, layer_id):
+    """🎯️ Where the layer a leaf names stands now: the one with `layer_id`, else `index` when it names none."""
+    if layer_id is None:
+        return index if 0 <= index < len(record["paintLayers"]) else None
+    held = [at for at, layer in enumerate(record["paintLayers"]) if layer.get("id", "") == layer_id]
+    if len(held) == 1:
+        return held[0]
+    return index if index in held else None
+
+
+def folds_as_no_op(document, kind, payload):
+    """👻️ The warning a leaf folds to without effect: `mutation.no-op` when what it addresses is gone,
+    `mutation.precondition-drifted` when the mesh it was made on changed, else `None`."""
+    if kind in ("create-object", "create-group"):
+        return None
+    if kind in ("delete-group", "rename-group", "change-group-members"):
+        return None if any(group["id"] == payload["id"] for group in document.get("groups", [])) else "mutation.no-op"
+    identity = payload["objectId"] if "objectId" in payload else payload["id"]
+    record = next((record for record in document["objects"] if record["id"] == identity), None)
+    if record is None:
+        return "mutation.no-op"
+    if kind in ("create-mesh", "splice-mesh"):
+        if kind == "splice-mesh" and record.get("meshState") is None:
+            return "mutation.no-op"
+        held = record["mesh"]["childId"] if record["mesh"] else ""
+        return "mutation.precondition-drifted" if payload.get("base") not in (None, held) else None
+    if kind in LAYER_LEAVES:
+        index = payload["layerIndex"] if "layerIndex" in payload else payload["index"]
+        return "mutation.no-op" if layer_position(record, index, payload.get("layerId")) is None else None
+    if kind in ("move-selection", "rotate-selection", "scale-selection", "set-vertex-positions"):
+        if record["mesh"] is None or record.get("meshState") is None:
+            return "mutation.no-op"
+        if payload.get("topology") not in (None, topology_of(record["meshState"])):
+            return "mutation.precondition-drifted"
+        count = len(record["meshState"]["vertices"])
+        named = [row["vertex"] for row in payload["positions"]] if kind == "set-vertex-positions" else payload["vertexIds"]
+        return "mutation.no-op" if named and all(vertex >= count for vertex in named) else None
+    return None
+
+
+def resolved(document, kind, payload):
+    """🧭️ The payload of a layer leaf restated at the index its layer stands at."""
+    if kind not in LAYER_LEAVES or payload.get("layerId") is None:
+        return payload
+    record = document["objects"][object_at(document, payload["objectId"], kind, "resolve")]
+    member = "layerIndex" if "layerIndex" in payload else "index"
+    return {**{key: value for key, value in payload.items() if key != "layerId"}, member: layer_position(record, payload[member], payload["layerId"])}
 
 
 def apply_mutation(document, kind, payload):
     """🦠️ Applies one kind. Every committed vector of this subset declares `status: applied`, so an
     address the document does not hold is an error rather than a rejection outcome."""
     document = copy.deepcopy(document)
+    if folds_as_no_op(document, kind, payload):
+        return document
+    payload = resolved(document, kind, payload)
     if kind == "create-object":
         index = payload.get("index")
         document["objects"].insert(len(document["objects"]) if index is None else index, copy.deepcopy(payload["object"]))
@@ -333,6 +450,19 @@ def apply_mutation(document, kind, payload):
     elif kind in TRANSFORM_FIELDS:
         member, argument = TRANSFORM_FIELDS[kind]
         document["objects"][object_at(document, payload["id"], kind, "mutate")]["transform"][member] = copy.deepcopy(payload[argument])
+    elif kind in ("create-group", "delete-group", "rename-group", "change-group-members"):
+        groups = document.get("groups", [])
+        if kind == "create-group":
+            groups.insert(payload["index"], copy.deepcopy(payload["group"]))
+        elif kind == "delete-group":
+            groups.pop(group_at(document, payload["id"], kind, "mutate"))
+        elif kind == "rename-group":
+            groups[group_at(document, payload["id"], kind, "mutate")]["name"] = payload["newName"]
+        else:
+            groups[group_at(document, payload["id"], kind, "mutate")]["members"] = list(payload["members"])
+        document["groups"] = groups
+        if not groups:
+            del document["groups"]
     elif kind == "create-mesh":
         record = document["objects"][object_at(document, payload["id"], kind, "mutate")]
         record["mesh"] = {"childId": payload["childId"], "target": copy.deepcopy(payload["target"])}
@@ -349,6 +479,17 @@ def apply_mutation(document, kind, payload):
         record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
         layer_at(record, payload["index"], kind, "mutate")
         record["paintLayers"].pop(payload["index"])
+    elif kind == "reorder-paint-layer":
+        record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
+        layer_at(record, payload["newIndex"], kind, "mutate")
+        layer = layer_at(record, payload["index"], kind, "mutate")
+        record["paintLayers"].pop(payload["index"])
+        record["paintLayers"].insert(payload["newIndex"], layer)
+    elif kind == "duplicate-paint-layer":
+        record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
+        taken = {layer.get("id", "") for layer in record["paintLayers"]}
+        minted = payload.get("newId") or next("layer-%d" % serial for serial in range(1, len(taken) + 2) if "layer-%d" % serial not in taken)
+        record["paintLayers"].insert(payload["index"] + 1, dict(layer_at(record, payload["index"], kind, "mutate"), id=minted, name=payload["newName"]))
     elif kind in LAYER_FIELDS:
         member, argument = LAYER_FIELDS[kind]
         record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
@@ -357,17 +498,18 @@ def apply_mutation(document, kind, payload):
         record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
         layer = layer_at(record, payload["layerIndex"], kind, "mutate")
         where = "mutate-%s: layer %d of object %r" % (kind, payload["layerIndex"], payload["objectId"])
-        layer["pixels"] = base64.b64encode(spliced(pixels(layer, where), payload["runs"], where)).decode("ascii")
+        layer["pixels"] = base64.b64encode(spliced(pixels(layer, where) or blank(record), payload["runs"], where)).decode("ascii")
     elif kind == "apply-paint-stroke":
         record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
         layer = layer_at(record, payload["layerIndex"], kind, "mutate")
-        layer["pixels"] = base64.b64encode(stroked(pixels(layer, "mutate-%s" % kind), payload)).decode("ascii")
+        layer["pixels"] = base64.b64encode(stroked(pixels(layer, "mutate-%s" % kind) or blank(record), payload)).decode("ascii")
     elif kind in ("move-selection", "rotate-selection", "scale-selection", "set-vertex-positions"):
         record = document["objects"][object_at(document, payload["objectId"], kind, "mutate")]
         if record["mesh"] is None or not record["meshContent"]:
             raise AssertionError("mutate-%s: object %r carries no mesh" % (kind, payload["objectId"]))
         record["meshContent"] = selection_moved(record["meshContent"], payload, kind)
         record["mesh"] = selection_handle(payload["objectId"], record["meshContent"])
+        carried(record["meshState"], record["meshContent"])
     else:
         raise AssertionError("mutate-%s: this implementation declares no verb for that kind" % kind)
     return document
@@ -377,11 +519,24 @@ def inverse_mutation(document, kind, payload):
     """↩️ The kind's OWN inverse, expressed in this same closed vocabulary, computed against the
     pre-mutation document. `edit-paint-layer` inverts by capturing the SAME byte ranges out of the
     pre-mutation buffer, which is exact because the verb never resizes the layer."""
+    if folds_as_no_op(document, kind, payload):
+        return []
+    payload = resolved(document, kind, payload)
     if kind == "create-object":
         return [("delete-object", {"id": payload["object"]["id"]})]
     if kind == "delete-object":
         at = object_at(document, payload["id"], kind, "inverse")
         return [("create-object", {"object": copy.deepcopy(document["objects"][at]), "index": at})]
+    if kind == "create-group":
+        return [("delete-group", {"id": payload["group"]["id"]})]
+    if kind in ("delete-group", "rename-group", "change-group-members"):
+        at = group_at(document, payload["id"], kind, "inverse")
+        held = document["groups"][at]
+        if kind == "delete-group":
+            return [("create-group", {"index": at, "group": copy.deepcopy(held)})]
+        if kind == "rename-group":
+            return [(kind, {"id": payload["id"], "newName": held["name"]})]
+        return [(kind, {"id": payload["id"], "members": list(held["members"])})]
     if kind == "reorder-objects":
         return [(kind, {"id": payload["id"], "toIndex": object_at(document, payload["id"], kind, "inverse")})]
     if kind in OBJECT_FIELDS:
@@ -403,6 +558,10 @@ def inverse_mutation(document, kind, payload):
     if kind == "remove-paint-layer":
         record = document["objects"][object_at(document, payload["objectId"], kind, "inverse")]
         return [("insert-paint-layer", {"objectId": payload["objectId"], "index": payload["index"], "layer": copy.deepcopy(layer_at(record, payload["index"], kind, "inverse"))})]
+    if kind == "reorder-paint-layer":
+        return [(kind, {"objectId": payload["objectId"], "index": payload["newIndex"], "newIndex": payload["index"]})] if payload["index"] != payload["newIndex"] else []
+    if kind == "duplicate-paint-layer":
+        return [("remove-paint-layer", {"objectId": payload["objectId"], "index": payload["index"] + 1})]
     if kind in LAYER_FIELDS:
         member, argument = LAYER_FIELDS[kind]
         record = document["objects"][object_at(document, payload["objectId"], kind, "inverse")]
@@ -414,11 +573,11 @@ def inverse_mutation(document, kind, payload):
         runs = []
         for run in payload["runs"]:
             length = len(base64.b64decode(run["bytes"], validate=True))
-            runs.append({"offset": run["offset"], "bytes": base64.b64encode(buffer[run["offset"]:run["offset"] + length]).decode("ascii")})
+            runs.append({"offset": run["offset"], "bytes": base64.b64encode((buffer or blank(record))[run["offset"]:run["offset"] + length]).decode("ascii")})
         return [(kind, {"objectId": payload["objectId"], "layerIndex": payload["layerIndex"], "runs": list(reversed(runs))})]
     if kind == "apply-paint-stroke":
         record = document["objects"][object_at(document, payload["objectId"], kind, "inverse")]
-        buffer = pixels(layer_at(record, payload["layerIndex"], kind, "inverse"), "inverse-%s" % kind)
+        buffer = pixels(layer_at(record, payload["layerIndex"], kind, "inverse"), "inverse-%s" % kind) or blank(record)
         painted = stroked(buffer, payload)
         runs = []
         pixel = 0
@@ -430,7 +589,7 @@ def inverse_mutation(document, kind, payload):
             while pixel * 4 < len(buffer) and buffer[pixel * 4:pixel * 4 + 4] != painted[pixel * 4:pixel * 4 + 4]:
                 pixel += 1
             runs.append({"offset": start * 4, "bytes": base64.b64encode(buffer[start * 4:pixel * 4]).decode("ascii")})
-        return [("edit-paint-layer", {"objectId": payload["objectId"], "layerIndex": payload["layerIndex"], "runs": runs})]
+        return [("edit-paint-layer", {"objectId": payload["objectId"], "layerIndex": payload["layerIndex"], "runs": runs})] if runs else []
     if kind in ("move-selection", "rotate-selection", "scale-selection", "set-vertex-positions"):
         record = document["objects"][object_at(document, payload["objectId"], kind, "inverse")]
         selection_moved(record["meshContent"], payload, kind)
@@ -442,9 +601,9 @@ def inverse_mutation(document, kind, payload):
 # region 🔖️Laws
 def equals_committed(kind, produced, committed):
     """🎯️ The committed after-snapshot claim, member by member, with no tolerance and no ignored key."""
-    for member in MEMBERS:
-        if produced[member] != committed[member]:
-            raise AssertionError("mutate-%s: %s is %s, the committed after-snapshot says %s" % (kind, member, json.dumps(produced[member], sort_keys=True)[:400], json.dumps(committed[member], sort_keys=True)[:400]))
+    for member in (*MEMBERS, "groups"):
+        if produced.get(member) != committed.get(member):
+            raise AssertionError("mutate-%s: %s is %s, the committed after-snapshot says %s" % (kind, member, json.dumps(produced.get(member), sort_keys=True)[:400], json.dumps(committed.get(member), sort_keys=True)[:400]))
 
 
 def observable(kind, before, after):
@@ -457,9 +616,9 @@ def observable(kind, before, after):
 def restores(kind, restored, original):
     """↩️ The full inverse law: applying the kind and then its OWN computed inverse must land back on
     the committed before-snapshot, member for member, index for index and byte for byte."""
-    for member in MEMBERS:
-        if restored[member] != original[member]:
-            raise AssertionError("inverse-%s: %s came back as %s, not %s" % (kind, member, json.dumps(restored[member], sort_keys=True)[:400], json.dumps(original[member], sort_keys=True)[:400]))
+    for member in (*MEMBERS, "groups"):
+        if restored.get(member) != original.get(member):
+            raise AssertionError("inverse-%s: %s came back as %s, not %s" % (kind, member, json.dumps(restored.get(member), sort_keys=True)[:400], json.dumps(original.get(member), sort_keys=True)[:400]))
 # endregion 🔖️Laws
 
 

@@ -2,15 +2,10 @@
 
 use semio_s_spatial_kernel_semio_session::*;
 use semio_os_flow_mesh::*;
-use neural_engine::{channel_output, ChannelSpec, Dictionary, EvalError, Operator, OperatorImpl, OperatorInfo, Registry, Value};
-use semio_framework_3d_brep_boolean::BooleanOp;
-use semio_s_plugin_flow_brep_mesh::retire_geometry_capture;
-use semio_framework_3d_brep_engine::BrepKernel;
+use neural_engine::{ChannelSpec, Dictionary, Operator, OperatorImpl, OperatorInfo, Registry, Value};
 use semio_framework_3d_brep_representation::contract::OpQuality;
 
 use semio_s_plugin_flow_brep_tessellation as tessellation;
-
-use semio_s_plugin_flow_brep_original_jobs as original_jobs;
 
 /// 🎚️ The fidelity of every operator composed from several kernel steps; a fitted result counts as approximate.
 pub const COMPOSED_OPERATOR_QUALITY: &[(&str, OpQuality)] = &[
@@ -29,6 +24,11 @@ pub const COMPOSED_OPERATOR_QUALITY: &[(&str, OpQuality)] = &[
     ("brep.xform.curveArray", OpQuality::ExactAnalytic),
     ("brep.curve.join", OpQuality::ExactAnalytic),
     ("brep.curve.trim", OpQuality::ExactAnalytic),
+    ("brep.curve.split", OpQuality::ExactAnalytic),
+    ("brep.curve.extend", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.solid.hole", OpQuality::ExactAnalytic),
+    ("brep.solid.counterbore", OpQuality::ExactAnalytic),
+    ("brep.solid.countersink", OpQuality::ExactAnalytic),
     ("brep.topology.faces", OpQuality::ExactAnalytic),
     ("brep.topology.edges", OpQuality::ExactAnalytic),
     ("brep.topology.vertices", OpQuality::ExactAnalytic),
@@ -104,6 +104,9 @@ pub const NODE_KERNEL_METHOD: &[(&str, &str)] = &[
     ("brep.solid.draft", "draft"),
     ("brep.solid.offsetSolid", "offset_solid"),
     ("brep.solid.defeature", "defeature"),
+    ("brep.solid.hole", "hole"),
+    ("brep.solid.counterbore", "counterbore"),
+    ("brep.solid.countersink", "countersink"),
     ("brep.intersect.section", "section"),
     ("brep.intersect.split", "split"),
     ("brep.intersect.curveCurve", "curve_curve_intersect"),
@@ -121,6 +124,7 @@ pub const NODE_KERNEL_METHOD: &[(&str, &str)] = &[
     ("brep.measure.area", "area"),
     ("brep.measure.length", "length"),
     ("brep.measure.centerOfMass", "center_of_mass"),
+    ("brep.measure.massProperties", "mass_properties"),
     ("brep.measure.boundingBox", "bounding_box"),
     ("brep.measure.distance", "distance"),
     ("brep.measure.closestPoint", "closest_point"),
@@ -145,173 +149,23 @@ pub const NODE_KERNEL_METHOD: &[(&str, &str)] = &[
     ("brep.io.importDwg", "import_mesh"),
 ];
 
-macro_rules! geo_operation {
-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
-        pub(super) struct $name(pub(super) SessionCapture);
-        impl Operator for $name {
-            geo_operation!(@plan $($retained)?);
-            retire_geometry_capture!(0);
-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-                self.0.with_kernel(|$k| {
-                    let $i = input;
-                    let handle = $expr.map_err(|error| map_kernel_error(&error))?;
-                    Ok(channel_output($channel, geometry_dict($k, &handle)?))
-                })
-            }
-        }
-    };
-    (@plan $retained:ident) => { retained_geometry_job!($retained); };
-    (@plan) => {
-            fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-            fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-            fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-            fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-            fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-    };
-}
-
-// 🔓️ `num_operation!`/`point_operation!`/`vec_operation!`/`text_operation!` back exclusively `&self` `BrepKernel` trait
-// methods (volume/area/length/center_of_mass/distance/curve_point/curve_tangent/curve_domain/
-// curve_curvature/surface_point/surface_normal/validate) — safe to route through the read lock.
-macro_rules! retained_geometry_job {
-    ($operation:ident) => {
-        fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
-            use super::original_jobs::{GeometryOperation, OriginalGeometryJob};
-            OriginalGeometryJob::admit(GeometryOperation::$operation, &self.0, input, grant)
-        }
-
-        fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<Session>()) }
-        fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<super::original_jobs::OriginalGeometryJob>()) }
-        fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
-        fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
-    };
-}
-
-macro_rules! num_operation {
-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
-        pub(super) struct $name(pub(super) SessionCapture);
-        impl Operator for $name {
-            geo_operation!(@plan $($retained)?);
-            retire_geometry_capture!(0);
-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-                self.0.with_kernel_read(|$k| {
-                    let $i = input;
-                    let value = $expr.map_err(|error| map_kernel_error(&error))?;
-                    Ok(channel_output($channel, number_dictionary(value)))
-                })
-            }
-        }
-    };
-}
-
-macro_rules! point_operation {
-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
-        pub(super) struct $name(pub(super) SessionCapture);
-        impl Operator for $name {
-            geo_operation!(@plan $($retained)?);
-            retire_geometry_capture!(0);
-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-                self.0.with_kernel_read(|$k| {
-                    let $i = input;
-                    let value = $expr.map_err(|error| map_kernel_error(&error))?;
-                    Ok(channel_output($channel, point_dictionary(value)))
-                })
-            }
-        }
-    };
-}
-
-macro_rules! vec_operation {
-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr) => {
-        pub(super) struct $name(pub(super) SessionCapture);
-        impl Operator for $name {
-            fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
-            fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-            fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-            fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
-            fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
-            retire_geometry_capture!(0);
-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-                self.0.with_kernel_read(|$k| {
-                    let $i = input;
-                    let value = $expr.map_err(|error| map_kernel_error(&error))?;
-                    Ok(channel_output($channel, vector_dictionary(value)))
-                })
-            }
-        }
-    };
-}
-
-macro_rules! text_operation {
-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
-        pub(super) struct $name(pub(super) SessionCapture);
-        impl Operator for $name {
-            geo_operation!(@plan $($retained)?);
-            retire_geometry_capture!(0);
-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
-                self.0.with_kernel_read(|$k| {
-                    let $i = input;
-                    let value = $expr.map_err(|error| map_kernel_error(&error))?;
-                    Ok(channel_output($channel, text_dictionary(value)))
-                })
-            }
-        }
-    };
-}
-
-// #region 🔖️Primitives
-
-#[path = "🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs"]
-mod primitives_curves_surfaces_and_sweeps;
-use primitives_curves_surfaces_and_sweeps::{ArcCurve, BoxPrim, CircleCurve, ConePrim, CylinderPrim, EllipseCurve, HelicalSweep, HelixCurve, LineCurve, OffsetFace, PlanarFaceWire, PlaneSurface, RectangleWire, RegularPolygonWire, Revolve, SpherePrim, Sweep, ThickenFace, TorusPrim};
-use primitives_curves_surfaces_and_sweeps::{
-    ApproximateCurve, ConvexHullPrim, CoonsPatch, ExtrudeCurve, ExtrudeFace, InterpolateCurve, Loft,
-    NurbsGridSurface, Pipe, PlanarFacePoints, PolylineWire,
+pub use semio_s_plugin_flow_brep_modelling::{holes, paths, planes, selection, slicing, staged};
+#[cfg(feature = "testkit")]
+pub use semio_s_plugin_flow_brep_operators::{certified_routes_only, direct_route_is_stepped, direct_routes_only, CertifiedRoutesOnly, DirectRoutesOnly};
+use semio_s_plugin_flow_brep_operators::{
+    ApproximateCurve, ArcCurve, Area, BoundingBox, BoxPrim, CenterOfMass, Chamfer, ChamferAsymmetric, ChamferEdges, CircleCurve, CircularPattern, ClassifyPoint,
+    ClosestPoint, CompoundCut, CompoundOf, ConePrim, ConvertToNurbs, ConvexHullPrim, CoonsPatch, CopyShape, CurveClosestParameter, CurveCurvature,
+    CurveCurveIntersect, CurveDomain, CurvePoint, CurveSurfaceIntersect, CurveTangent, Cut, CylinderPrim, Defeature, Distance, Draft, EllipseCurve, Explode,
+    ExportDwg, ExportObj, ExportStep, ExportStl, ExtrudeCurve, ExtrudeFace, FaceFromWire, Fillet, FilletEdges, FilletVariableSelected, Fuse, GeometryLabel,
+    GridPattern, HealSolid, HelicalSweep, HelixCurve, ImportDwg, ImportObj, ImportStep, ImportStl, InterpolateCurve, Intersect, Length, LineCurve,
+    LinearPattern, Loft, MassProperties, Mirror, NurbsGridSurface, OffsetFace, OffsetSolid, Pipe, PlanarFacePoints, PlanarFaceWire, PlaneSurface, PolylineWire,
+    RectangleWire, RegularPolygonWire, RetainedBrepDeconstruct, Revolve, Rotate, RotateAbout, Scale, Section, SewFaces, ShellMutation, SolidShells, SpherePrim,
+    Split, SurfaceClosestUv, SurfaceNormal, SurfacePoint, SurfaceSurfaceIntersect, Sweep, ThickenFace, TorusPrim, Translate, Validate, Vertex, Volume,
 };
-
-#[path = "🔪️booleans-and-transforms/🦀️.rs"]
-mod booleans_and_transforms;
-use booleans_and_transforms::{CircularPattern, CopyShape, Cut, Fuse, GridPattern, Intersect, LinearPattern, Mirror, Rotate, RotateAbout, Scale, Translate};
-use booleans_and_transforms::CompoundCut;
-
-#[path = "🧲️features-intersect-evaluate-and-topology/🦀️.rs"]
-mod features_intersect_evaluate_and_topology;
-use features_intersect_evaluate_and_topology::{Chamfer, ChamferAsymmetric, CurveCurvature, CurvePoint, CurveTangent, Fillet, FilletVariable, OffsetSolid, SurfaceNormal, SurfacePoint};
-use features_intersect_evaluate_and_topology::{
-    ChamferEdges, CompoundOf, CurveClosestParameter, CurveCurveIntersect, CurveDomain,
-    CurveSurfaceIntersect, Defeature, Draft, Explode, FilletEdges, GeometryLabel, Section,
-    ShellMutation, SolidShells, Split, SurfaceClosestUv, SurfaceSurfaceIntersect,
-};
-
-#[path = "📏️measure-utilities-and-io/🦀️.rs"]
-mod measure_utilities_and_io;
-use measure_utilities_and_io::{Area, BoundingBox, CenterOfMass, ConvertToNurbs, Distance, FaceFromWire, HealSolid, Length, Validate, Vertex, Volume};
-use measure_utilities_and_io::{
-    ClassifyPoint, ClosestPoint, ExportDwg, ExportObj, ExportStep, ExportStl, ImportDwg, ImportObj,
-    ImportStep, ImportStl, SewFaces,
-};
-
-#[path = "⏳️staged/🦀️.rs"]
-pub mod staged;
-#[path = "🗺️planes/🦀️.rs"]
-pub mod planes;
-#[path = "〽️paths/🦀️.rs"]
-pub mod paths;
-#[path = "🧲️selection/🦀️.rs"]
-pub mod selection;
-#[path = "🍰️slicing/🦀️.rs"]
-pub mod slicing;
 
 #[path = "🧾️register-operators/🦀️.rs"]
 mod register_operators;
 pub use register_operators::{extension_manifest_json, module_registry, register};
-
-// #endregion 🔖️Primitives
-
-// #region 🔖️Topology
-use semio_framework_3d_brep_engine::{Brep, GeometryHandle};
-
-// #endregion 🔖️Topology
 
 use semio_s_plugin_flow_brep_mesh as mesh;
 

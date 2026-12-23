@@ -221,9 +221,10 @@ fn show_all(window: &str, hidden: &[String], isolated: &[String], labels: &BimLa
 
 /// 📤️ One download toggle per export format: each runs the stepped, cancellable `exportModel` job.
 fn export_toggles(labels: &BimLabels) -> Vec<WindowMeasure> {
-    [("ifc2x3", labels.export_ifc2x3.as_str()), ("ifc4", labels.export_ifc4.as_str()), ("gbxml", labels.export_gbxml.as_str()), ("glb", labels.export_glb.as_str()), ("svg", labels.export_svg.as_str()), ("csv", labels.export_csv.as_str())]
+    [("ifc2x3", labels.export_ifc2x3.as_str()), ("ifc4", labels.export_ifc4.as_str()), ("ifc4x3", labels.export_ifc4x3.as_str()), ("energy", labels.export_energy.as_str()), ("dxf", labels.export_dxf.as_str()), ("dwg", labels.export_dwg.as_str()), ("xlsx", labels.export_xlsx.as_str()), ("bcf", labels.export_bcf.as_str()), ("json", labels.export_json.as_str()), ("gbxml", labels.export_gbxml.as_str()), ("glb", labels.export_glb.as_str()), ("svg", labels.export_svg.as_str()), ("csv", labels.export_csv.as_str())]
         .into_iter()
-        .map(|(format, label)| WindowMeasure::Toggle { id: format!("bim.measure.world.export.{format}"), icon_id: "download".into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action("exportModel", Some(DslValue::object([("format".to_string(), DslValue::String(format.to_string()))]))) })
+        .map(|(format, label)| WindowMeasure::Toggle { id: format!("bim.measure.world.export.{format}"), icon_id: "download".into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action("exportModel", Some(DslValue::object([("format".to_string(), DslValue::String(format.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string()))]))) })
+        .chain([WindowMeasure::Toggle { id: "bim.measure.world.import".into(), icon_id: "import".into(), label: Some(labels.cmd_import_model.as_str().to_string()), pressed: false, text: None, on_change: bim_window_action("importModel", None) }])
         .collect()
 }
 

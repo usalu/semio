@@ -1,4 +1,4 @@
-//! 📄️ The natural file of the BIM editor: an IFC file. Opening reads IFC 2x3 or IFC4 into a model, saving writes IFC4.
+//! 📄️ The natural file of the BIM editor: an IFC file. Opening reads IFC 2x3, IFC4 or IFC 4.3 into a model, saving writes IFC4.
 //! What the importer could not take over is kept in the model as the issue [`REPORT_ID`], so it is listed with the other issues until the person resolves or deletes it.
 //!
 //! @see ../📥️import/🏗️ifc — the importer this module calls.
@@ -69,7 +69,7 @@ fn report(model: &mut ModelSnapshot, notes: &[String]) {
     );
 }
 
-/// 📥️ The model of the bytes of an IFC 2x3 or IFC4 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
+/// 📥️ The model of the bytes of an IFC 2x3, IFC4 or IFC 4.3 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
 pub fn decode(bytes: &[u8]) -> Result<ModelSnapshot, MediaError> {
     let mut stream = IfcStream::default();
     stream.push(bytes)?;

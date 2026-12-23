@@ -34,7 +34,7 @@ fn text_editor_phase_four_binding_retires_the_closed_host_and_preserves_its_sibl
     close_retained_surface_fixture(window_b);
 }
 
-/// 🪣️ The wgpu bucket is React's: the press publishes ONE `fillRegion { surfaceId, layerId, x, y }` in the layer image's
+/// 🪣️ The wgpu bucket is React's: the press publishes ONE `fillRegion { surfaceId, layerId, x, y, press }` in the layer image's
 /// pixels (no host flood, no stroke), and a press off the layer's pixel grid publishes nothing.
 #[test]
 fn paint2d_bucket_press_publishes_one_fill_region_click_in_layer_pixels() {
@@ -51,7 +51,8 @@ fn paint2d_bucket_press_publishes_one_fill_region_click_in_layer_pixels() {
     assert_eq!(actions.len(), 1);
     assert_eq!(actions[0].action, "fillRegion");
     let args: Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(actions[0].args.as_ref().expect("the click carries arguments"))).unwrap();
-    assert_eq!(args.as_object().map(|object| object.len()), Some(4), "exactly surfaceId, layerId, x and y: {args}");
+    assert_eq!(args.as_object().map(|object| object.len()), Some(5), "exactly surfaceId, layerId, x, y and press: {args}");
+    assert!(args["press"].is_string());
     assert_eq!((args["surfaceId"].as_str(), args["layerId"].as_str(), args["x"].as_f64(), args["y"].as_f64()), (Some(surface_id), Some("base"), Some(32.0), Some(32.0)));
     assert!(with_raster_host_mut(surface_id, |host| host.paint_edit().is_none()).unwrap());
     assert!(drain(&mut input).is_empty());

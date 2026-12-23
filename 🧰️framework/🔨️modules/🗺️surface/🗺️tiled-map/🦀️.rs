@@ -21,9 +21,9 @@ use tiled_map_model::{
 };
 pub use tiled_map_model::{
     clamp_map_layer_weight, map_camera_limits_json, map_camera_limits_json_for_viewport, map_layer_weight_slider_ids_json, map_lod_scale_json, map_policy_descriptor_json, projection, tiles, vector_tiles_available_at_camera_zoom, DefaultMapExtension, DescribedMapPolicy,
-    MapClassRank, MapClassRanks, MapClassSpan, MapClassSpanRange, MapClassSpans, MapClassWidth, MapClassWidths, MapDampingCurve, MapExtension, MapFeatureFacts, MapFeatureKeys, MapLabelRules, MapLayerGates, MapLayerRole, MapLayerSwitches,
+    MapClassRank, MapClassRanks, MapClassSpan, MapClassSpanRange, MapClassSpans, MapClassWidth, MapClassWidths, MapDampingCurve, MapEditing, MapExtension, MapFeatureFacts, MapFeatureKeys, MapLabelRules, MapLayerGates, MapLayerRole, MapLayerSwitches,
     MapLayerTarget, MapLayerToggle, MapLevelWidth, MapLevelWidths, MapLineDamping, MapLineScale, MapLodBand, MapOverlayFeature, MapOverlayGeometry, MapOverlayLayer, MapOverlayStyleFill, MapOverlayTables, MapPaintTechnique, MapPalette,
-    MapPaletteSlot, MapPolicy, MapPolicyDescriptor, MapSourceLayer, MapSpanZoom, MapStylePreset, MapSyncJson, MapTileMode, MapViewFacts, MapWidth, MAP_CAMERA_ZOOM_MAX, MAP_CAMERA_ZOOM_MIN, MAP_EXTENSION_DEFAULT_ID, MAP_LAYER_WEIGHT_MAX,
+    MapPaletteSlot, MapPolicy, MapPolicyDescriptor, MapSourceLayer, MapSpanZoom, MapStylePreset, MapSyncJson, MapTileMode, MapTool, MapViewFacts, MapWidth, MAP_CAMERA_ZOOM_MAX, MAP_CAMERA_ZOOM_MIN, MAP_EXTENSION_DEFAULT_ID, MAP_LAYER_WEIGHT_MAX,
     MAP_LAYER_WEIGHT_MIN, MAP_LOD_MODE_AUTOMATIC, MAP_POLICY_NEUTRAL_ID, MAP_STYLE_PRESET_NEUTRAL_ID, MAX_VISIBLE_TILE_REQUESTS,
 };
 // #endregion 🔖️Model
@@ -47,6 +47,13 @@ const MAX_MAP_TILE_CACHE_ENTRIES: usize = 512;
 // #endregion 🔖️HostHelpers
 
 // #region 🔖️Children
+#[path = "✏️editing/🦀️.rs"]
+mod editing;
+pub use editing::*;
+use editing::{feature_opacity, feature_paint};
+#[path = "📍️spatial-index/🦀️.rs"]
+mod spatial_index;
+use spatial_index::*;
 #[path = "🏛️map-host/🦀️.rs"]
 mod map_host;
 #[path = "🧱️vector-tiles/🦀️.rs"]

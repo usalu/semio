@@ -9,8 +9,6 @@ use semio_framework_test_fixtures::fixture_path;
 use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::parse_json_text;
 use semio_s_artifact_stdio_json::JsonSnapshot;
 
-pub fn register() {}
-
 pub fn deserialize(from: &JsonSnapshot) -> Result<ProgramSnapshot, semio_framework_diagnostic::TextError> {
     let _ = ARCHITECT_PROGRAM_SCHEMA;
     let mut out: ProgramSnapshot = semio_framework_value::FromValue::from_value(crate::standards::v1::subsets::any::io::program_json::convert(semio_framework_pack_json::to_dsl_value(&from.to_pack_value()),true).map_err(|message|semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message,semio_framework_diagnostic::TextSpan::at(1,1)))?).map_err(|e: semio_framework_value::ValueError| semio_framework_diagnostic::TextError::new(e.kind, format!("program<-json: {e}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?;

@@ -56,11 +56,10 @@ fn with_field<R>(field: usize, payload: &FlowDrawTextScan, operation: &semio_plu
     f(source)
 }
 
-type App = super::super::super::EditorApp<super::super::super::Generation2dPlayApp>;
 type Calls = semio_framework_value::PagedList<semio_plugin::ExtensionInvocation, {usize::MAX}>;
 
 /// 🛰️ Owns the channel scan and its pending row until the read request is published.
-pub(crate) struct TextPreviewScanWork {
+pub struct TextPreviewScanWork {
     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     window: usize,
     admitted: bool,
@@ -90,15 +89,15 @@ pub(crate) struct TextPreviewScanWork {
 }
 
 impl TextPreviewScanWork {
-    pub(crate) fn new(owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+    pub fn new(owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
         Self { owner, window: 0, admitted: false, lease: Default::default(), handle: None, draft: None, row: None, authority: None, cancellation: 0, invocation: semio_s_artifact_procedural_2d_preview_eval::text_read::invocation::TextReadInvocationWork::new(false), calls: None, pages: None, pending_call: None, pages_close: Default::default(), scan_done: false, seen: 0, seen_done: false, first_row: None, close_row: 0, row_end: 0, pending_close: Default::default(), emitted: false, published: false, closing: false, close: Default::default(), calls_close: Default::default() }
     }
 
-    fn progress() -> semio_plugin::retained_command::ArtifactCommandWorkStep<App> {
+    fn progress<A: super::super::super::Generation2dCommandApp>() -> semio_plugin::retained_command::ArtifactCommandWorkStep<A> {
         semio_plugin::retained_command::ArtifactCommandWorkStep::Progress { stage: "drawTextScan", preview: br#"{"en":"Reading drawing text","de":"Zeichnungstext wird gelesen"}"# }
     }
 
-    fn complete() -> semio_plugin::retained_command::ArtifactCommandWorkStep<App> {
+    fn complete<A: super::super::super::Generation2dCommandApp>() -> semio_plugin::retained_command::ArtifactCommandWorkStep<A> {
         semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(semio_plugin::Emit::default())
     }
 
@@ -142,14 +141,14 @@ impl TextPreviewScanWork {
     }
 }
 
-impl semio_plugin::retained_command::ArtifactCommandWork<App> for TextPreviewScanWork {
+impl<A: super::super::super::Generation2dCommandApp> semio_plugin::retained_command::ArtifactCommandWork<A> for TextPreviewScanWork {
     fn tool_id(&self) -> &'static str { "flowDrawTextScan" }
 
-    fn extent(&self, command: &super::super::super::Generation2dCommand, snapshot: &super::super::super::Generation2dSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
+    fn extent(&self, command: &super::super::super::Generation2dCommand, snapshot: &super::super::super::Generation2dSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
         super::super::super::generation2d_bounded_extent(command, snapshot, interaction)
     }
 
-    fn work_demands(&self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, App>, _body: usize) -> Result<RetirementDemand, ValueError> {
+    fn work_demands(&self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, A>, _body: usize) -> Result<RetirementDemand, ValueError> {
         let super::super::super::Generation2dCommand::FlowDrawTextScan(payload) = input.command else { return Err(ValueError::invariant("Text scan received another command")); };
         if self.scan_done {
             if self.pending_call.is_some() { return Ok(RetirementDemand { copy_bytes: std::mem::size_of::<semio_plugin::ExtensionInvocation>() + std::mem::size_of::<Option<semio_plugin::ExtensionInvocation>>(), depth: 1, ..Default::default() }); }
@@ -200,7 +199,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<App> for TextPreviewSca
 
     fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
 
-    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
         let super::super::super::Generation2dCommand::FlowDrawTextScan(payload) = input.command else { return Err(ValueError::invariant("Text scan received another command").into()); };
         if self.closing || cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "Text scan was cancelled").into()); }
         let Some(target) = super::super::super::generation2d_preview_target(&payload.window_kind_id) else { return Ok(Self::complete()); };

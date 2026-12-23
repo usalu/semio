@@ -34,6 +34,11 @@ pub enum InputKind {
     Date,
     Color,
     File,
+    Email,
+    Url,
+    Tel,
+    Time,
+    DateTime,
 }
 
 /// 📍️ Where a [`RowAction`] paints: on the tree row itself, or folded into the row's context menu.

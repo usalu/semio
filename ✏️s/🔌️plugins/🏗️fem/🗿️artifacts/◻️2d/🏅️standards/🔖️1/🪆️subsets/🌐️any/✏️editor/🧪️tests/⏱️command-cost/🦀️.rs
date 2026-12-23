@@ -510,7 +510,7 @@ async fn a_refused_one_shot_reports_its_refusal_and_files_no_command_row() {
     let _grant = laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
     let rows_before = app.0.render_ctx().test_history().await.commands.len();
     let supports_before = app.snapshot_ref().supports.len();
-    let refusal = crate::context::dispatch_refused(&mut app, Fem2dCommand::AddSupport(semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_support::AddSupport { node_id: "ghost-node".into(), fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec() })).await;
+    let refusal = crate::context::dispatch_refused(&mut app, Fem2dCommand::AddSupport(semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_support::AddSupport { node_id: "ghost-node".into(), fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec(), spring_tx: None, spring_ty: None, spring_rz: None })).await;
     assert!(refusal.contains("node-unknown"), "an unknown node is refused by name: {refusal}");
     assert_eq!(app.snapshot_ref().supports.len(), supports_before, "a refused addSupport leaves the document");
     assert_eq!(app.0.render_ctx().test_history().await.commands.len(), rows_before, "a refused addSupport files no command row");

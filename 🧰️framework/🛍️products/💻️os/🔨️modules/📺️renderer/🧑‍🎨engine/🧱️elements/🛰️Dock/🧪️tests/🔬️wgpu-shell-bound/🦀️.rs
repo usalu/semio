@@ -108,7 +108,7 @@ fn map_marquee_mode_matches_ui_react() {
 }
 
 fn mods(meta: bool, ctrl: bool, shift: bool, alt: bool) -> PointerModifiers {
-    PointerModifiers { meta, ctrl, shift, alt, repeat: false }
+    PointerModifiers { meta, ctrl, shift, alt, repeat: false, physical: None }
 }
 
 /// 🧰️ Builds a two-window app: window `main` scopes `utility.a`, window `aux` scopes nothing; `utility.b`

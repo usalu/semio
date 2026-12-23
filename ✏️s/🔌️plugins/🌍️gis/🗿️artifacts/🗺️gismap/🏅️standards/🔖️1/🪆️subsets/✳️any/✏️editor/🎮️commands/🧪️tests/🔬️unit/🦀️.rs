@@ -34,7 +34,7 @@ async fn set_active_example_is_a_load_effect_and_idempotent() {
 async fn the_example_catalogue_resolves_declared_ids_and_faults_on_the_rest() {
     let catalogue = example_catalogue();
     let ids: Vec<&str> = catalogue.iter().map(|source| source.id()).collect();
-    assert_eq!(ids, [semio_s_artifact_gis_gismap_gis2d::examples::demo::ID], "the catalogue is exactly the subset's declared example facets");
+    assert_eq!(ids, [semio_s_artifact_gis_gismap_gis2d::examples::demo::ID, semio_s_artifact_gis_gismap_gis2d::examples::hiking::ID], "the catalogue is exactly the subset's declared example facets");
     assert!(example_document("").expect("the empty id is the catalogue's none arm").positions.is_empty());
     let demo = example_document(semio_s_artifact_gis_gismap_gis2d::examples::demo::ID).expect("the declared example resolves");
     assert_eq!(demo, semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::default_document(), "the demo id resolves to the bundled reuse map itself");

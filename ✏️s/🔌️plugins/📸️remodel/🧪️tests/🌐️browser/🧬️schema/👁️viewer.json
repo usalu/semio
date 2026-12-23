@@ -1,6 +1,6 @@
 {
   "type": "array",
-  "minItems": 8,
+  "minItems": 10,
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -11,6 +11,7 @@
       "rendered",
       "archivesEqual",
       "reload",
+      "viewer",
       "expected"
     ],
     "properties": {
@@ -36,6 +37,13 @@
           "forgets",
           "absent",
           "throws"
+        ]
+      },
+      "viewer": {
+        "enum": [
+          "reads",
+          "offers",
+          "writes"
         ]
       },
       "expected": {

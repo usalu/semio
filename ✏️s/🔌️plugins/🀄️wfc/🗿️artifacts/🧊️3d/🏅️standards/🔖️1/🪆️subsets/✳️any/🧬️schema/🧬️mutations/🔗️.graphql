@@ -9,8 +9,8 @@ type DisconnectSlots { id: String! }
 type PinSlot { id: String! tileId: String! }
 type UnpinSlot { id: String! }
 type RestrictSlot { id: String! tileIds: [String!]! }
-type SetSlotPins { layout: String! pins: String! }
-type SetSlotRestrictions { layout: String! tileSets: String! slots: String! }
+type SetSlotPins { slots: [String!]! tiles: [String!]! pins: String! layout: String! }
+type SetSlotRestrictions { slots: [String!]! tiles: [String!]! tileSets: String! restrictions: String! layout: String! }
 type Wfc3dContent { seed: Float! solver: Wfc3dSolver! slots: [Slot3d!]! edges: [SlotEdge!]! tiles: [Tile!]! rules: [GraphRule!]! }
 type ReplaceContent { content: Wfc3dContent! }
 type CreateTile { index: Int! tile: Tile! }

@@ -1,7 +1,7 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
 import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
 /** 🧰️ Accessible pixel tools over the authoritative paint scene and command channel. */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
 import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
@@ -10,8 +10,18 @@ import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarqu
 import { layerPoint, pixelLayers, maskLayers, pixelGestureRevision, restoreSelection, paintSelectionOverlay, type PixelLayer } from "./🟦️.ts";
 import {preparePixelSourceBytes,prepareBlankPixelSource,pixelReadbackView} from "./📥️source/🟦️.ts";
 import {parsePaint2dAssets} from "../🖼️images/🟦️.ts";
-import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,paintStrokePreview,redrawsWholePath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
+import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,retouchFits,simplifiedPath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
+import {HeldPreviews,type PressLedger} from "./📌️held-previews/🟦️.ts";
 import {gradientArgs,gradientKey,paintGradientPreview,type GradientDraft} from "./🌈️gradient/🟦️.ts";
+import {LiveStroke} from "./🖌️live-stroke/🟦️.ts";
+import {previewStack,type PreviewStack} from "./🖌️live-stroke/🪟️layers/🟦️.ts";
+import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+import {pressOf,Resends} from "./📮️resend/🟦️.ts";
+import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+import {decodeImageSource} from "../../../../../../../../🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts";
+import {documentCanvas,type TransformPreview} from "./🔄️transform/🟦️.ts";
 
 const labels = {
   en: {
@@ -24,6 +34,7 @@ const labels = {
     taskTitle: "Image edit",
     pending: "Editing image; progress and cancellation are available in Tasks.",
     refused: "The edit could not be applied. Try again on the current image.",
+    lost: "Some paint strokes could not be saved.",
     superseded: "A newer action replaced this edit.",
     error: "Image edit failed",
     strokeNearing: "This stroke is nearing its segment length; painting continues in segments within one undo step",
@@ -35,7 +46,7 @@ const labels = {
     alphaLocked: "The layer's transparent pixels are locked. Unlock them to erase.",
     noSource: "Set a source point first: Alt-click the image, or press S at the pixel cursor",
     sourceSet: "Source point set",
-    retouchLimit: "Stroke length limit reached; release to apply",
+    retouchLimit: "Stroke limit reached: the stroke ends here and is applied. Draw another to continue",
     gradientStart: "Gradient start",
     gradientEnd: "Gradient end",
     gradientDegenerate: "Move the gradient end away from its start",
@@ -50,6 +61,7 @@ const labels = {
     taskTitle: "Bildbearbeitung",
     pending: "Bild wird bearbeitet; Fortschritt und Abbruch sind unter Aufgaben verfügbar.",
     refused: "Die Bearbeitung konnte nicht angewendet werden. Auf dem aktuellen Bild erneut versuchen.",
+    lost: "Einige Pinselstriche konnten nicht gespeichert werden.",
     superseded: "Eine neuere Aktion hat diese Bearbeitung ersetzt.",
     error: "Bildbearbeitung fehlgeschlagen",
     strokeNearing: "Dieser Strich erreicht bald seine Segmentlänge; das Malen läuft in Segmenten innerhalb eines Rückgängig-Schritts weiter",
@@ -61,7 +73,7 @@ const labels = {
     alphaLocked: "Die transparenten Pixel der Ebene sind gesperrt. Zum Radieren entsperren.",
     noSource: "Zuerst einen Quellpunkt setzen: Alt-Klick ins Bild oder S am Pixelcursor",
     sourceSet: "Quellpunkt gesetzt",
-    retouchLimit: "Strichlänge erreicht; zum Anwenden loslassen",
+    retouchLimit: "Strichgrenze erreicht: der Strich endet hier und wird angewendet. Zum Weitermachen neu ansetzen",
     gradientStart: "Verlaufsanfang",
     gradientEnd: "Verlaufsende",
     gradientDegenerate: "Das Verlaufsende vom Anfang weg bewegen",
@@ -71,6 +83,23 @@ const labels = {
  * host's `RASTER_STROKE_STREAM_BATCH` (`🗺️surface/🎨️paint/✍️gesture`). */
 const STROKE_STREAM_BATCH=16;
 let strokePress=0;
+/** 🪪️ One id per finished gesture, unique in this window: what the guest's press ledger names. */
+const nextPress=()=>`paint:${Date.now()}:${++strokePress}`;
+/** 🧊️ What a frozen preview shows: copies of its canvases, where each lies and the layers it replaces underneath. */
+type FrozenPreview={parts:{element:HTMLCanvasElement;matrix:readonly number[]}[];hidden:readonly string[]};
+
+type ExactImage={width:number;height:number;pixels:Uint8Array};
+/** 🔬️ The exact straight-alpha samples of one scene asset; a browser canvas would round translucent pixels. */
+async function exactImage(asset:{mime?:string;data:string},signal:AbortSignal):Promise<ExactImage> {
+  const image=await decodeImageSource({mime:asset.mime??"image/png",data:asset.data,maxSourceBytes:asset.data.length,maxBytes:asset.data.length,maxPixels:16777216,maxChunks:65536},{signal,workBudget:262144,workGrant:{maximumItems:262144,maximumCopyBytes:536870912,maximumCapacityBytes:536870912,maximumReleaseBytes:0,maximumDepth:1}});
+  return {width:image.width,height:image.height,pixels:image.pixels};
+}
+
+/** 🎨️ The bytes of a preview colour written as `#rrggbb` or `rgb(r g b)`. */
+function previewColor(color:string):[number,number,number] {
+  const parts=color.startsWith("#")?[1,3,5].map(at=>parseInt(color.slice(at,at+2),16)):(color.match(/\d+/g)??[]).map(Number);
+  return [parts[0]??0,parts[1]??0,parts[2]??0];
+}
 
 /** 💧️ Reads the one pixel at `x`, `y` of a layer image without copying the rest of it, or `null` outside the image. */
 async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,target:"pixels"|"mask",signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<Uint8Array|null> {
@@ -79,7 +108,7 @@ async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,
   const inside=(width:number,height:number)=>x>=0&&y>=0&&x<width&&y<height;
   if(!layer.imageKey) return inside(layer.width,layer.height)?(await prepareBlankPixelSource(1,1,target,{signal,onProgress})).pixels:null;
   const asset=parsePaint2dAssets(assetsJson)[layer.imageKey];
-  if(!asset) throw new Error("Layer image is unavailable");
+  if(!asset?.data) throw new Error("Layer image is unavailable");
   const bytes=await preparePixelSourceBytes(asset.data,{signal,onProgress});
   const bitmap=await createImageBitmap(new Blob([bytes],{type:asset.mime}));
   try {
@@ -94,10 +123,16 @@ async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,
   } finally { bitmap.close(); }
 }
 
-export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange}:{
+export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited}:{
+  /** 🛌️ Another tool edits the layer: this overlay takes no input but keeps showing what is not in a picture yet. */
+  suspended?:boolean;
   documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
   selectionMerge?:SelectionMerge;brushHardness?:number;paintTools?:PaintTools;camera:RefObject<{x:number;y:number;zoom:number}>;container:RefObject<HTMLDivElement|null>;
   onCameraChange:(camera:CanvasCamera,ended:boolean)=>void;
+  /** 🙈️ Takes layers out of the composite underneath while a retouch preview shows them itself. */
+  onPreview?:(preview:TransformPreview)=>void;
+  /** ⏳️ Whether the composite underneath shows the current document. */
+  composited?:()=>boolean;
   dispatch:(action:string,args?:Record<string,unknown>,lifecycle?:ActionDispatchLifecycleV1)=>void|Promise<unknown>;onWheel:(event:WheelEvent<HTMLDivElement>)=>void;
 }) {
   const {i18n}=useTranslation();
@@ -111,7 +146,6 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const [restoreProgress,setRestoreProgress]=useState<number|null>(null);
   const [maskCanvas,setMaskCanvas]=useState<HTMLCanvasElement|null>(null);
   const clip=useRef<HTMLCanvasElement|null>(null);
-  const sourceImage=useRef<ImageBitmap|null>(null);
   const retouchSource=useRef<RetouchSource|null>(null);
   const strokeOffset=useRef<PixelPoint|null>(null);
   const gradient=useRef<GradientDraft|null>(null);
@@ -133,12 +167,231 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const utilityVersion=()=>{const current=readUtility?.(),tool=current?.value==null?readTool?.():undefined;return current||tool?`${current?.generation??""}:${current?.revision??0}:${tool?.generation??""}:${tool?.revision??0}`:null;};
   const overlay=useRef<HTMLCanvasElement>(null);
   const strokeLayer=useRef<HTMLCanvasElement>(null);
-  const drawn=useRef(0);
+  const liveCanvas=useRef<HTMLCanvasElement>(null);
+  const live=useRef<{stroke:LiveStroke;pixels:ImageData}|null>(null);
+  const exact=useRef<{data:string;image:ExactImage;above:Map<string,ExactImage>;others:Map<string,ExactImage>}|null>(null);
+  const retouched=useRef<{preview:LiveRetouch;original:Uint8Array;pixels:ImageData;stack:PreviewStack|null;region:RegionPreview|null;replaced:boolean;dirty:{left:number;top:number;right:number;bottom:number}|null}|null>(null);
+  const regionCanvas=useRef<HTMLCanvasElement>(null);
+  const [stack,setStack]=useState<PreviewStack|null>(null);
+  const aboveCanvases=useRef(new Map<string,HTMLCanvasElement>());
+  const settling=useRef<number|null>(null);
+  const holding=useRef<{press:string;timer:number;layerId:string;matrix:readonly number[];path:readonly PixelPoint[]}|null>(null);
+  const [previews]=useState(()=>new HeldPreviews());
+  const [resends]=useState(()=>new Resends());
+  const notify=useContext(TransientNoticePortContext);
+  const [pendingLayers]=useState(()=>new PendingLayers());
+  const pendingCanvas=useRef<HTMLCanvasElement>(null);
+  const decoded=useRef(new Map<string,ExactImage>());
+  const ended=useRef(new Set<string>()),replacedByPending=useRef<readonly string[]|null>(null);
+  const strokePath=useRef<PixelPoint[]>([]);
+  const staged=useRef<{preview:RegionPreview|null;tiles:{data:ImageData;x:number;y:number}[]}>({preview:null,tiles:[]}),handover=useRef(false);
+  const frozen=useRef(new Map<string,FrozenPreview>());
+  const heldLayer=useRef<HTMLDivElement>(null);
+  const releasing=useRef(false),editing=useRef(0);
+  const awaiting=useRef(false),heldGradient=useRef<GradientDraft|null>(null);
+  const settled=useRef(0);
+  const modifiers=useRef<Pick<PointerEvent,"shiftKey"|"altKey"|"ctrlKey"|"metaKey">>({shiftKey:false,altKey:false,ctrlKey:false,metaKey:false});
+  const released=useRef<Uint8Array|null>(null);
   const box=useRef<DOMRect|null>(null);
   const frame=useRef<number|null>(null);
   const redrawAll=useRef(false);
   const moved=useRef(false);
   const draw=useRef<(all:boolean)=>void>(()=>{});
+  const clearLive=()=>{
+    const canvas=liveCanvas.current;
+    if(canvas){canvas.getContext("2d")?.clearRect(0,0,canvas.width,canvas.height);canvas.style.opacity="";canvas.style.mixBlendMode="";}
+    const region=regionCanvas.current;
+    if(region)region.getContext("2d")?.clearRect(0,0,region.width,region.height);
+    live.current=null;retouched.current=null;releasing.current=false;handover.current=false;setStack(null);
+  };
+  const layerAsset=()=>active?.imageKey?parsePaint2dAssets(assetsJson)[active.imageKey]:undefined;
+  const release=()=>{
+    if(!holding.current)return;
+    clearTimeout(holding.current.timer);holding.current=null;heldGradient.current=null;releasing.current=true;schedulePaint(true);
+  };
+  /** 👁️ What this publication says about one layer's or mask's picture. */
+  const picture=(layerId:string,of:"pixels"|"mask")=>{
+    let key:string|null|undefined;
+    try{key=(of==="mask"?maskLayers:pixelLayers)(documentJson,assetExtentsJson).find(layer=>layer.id===layerId)?.imageKey;}catch{return undefined;}
+    if(!key)return undefined;
+    const asset=parsePaint2dAssets(assetsJson)[key] as {digest?:string;named?:string;data?:string}|undefined;
+    return {named:asset?.named??asset?.digest??key,shown:!asset?key:asset.data===undefined?undefined:asset.digest??key};
+  };
+  const frozenHidden=()=>[...frozen.current.values()].flatMap(held=>held.hidden);
+  const previewHidden=()=>[...new Set([...frozenHidden(),...(hiddenByPreview()??[]),...(replacedByPending.current??[])])];
+  /** 🔑️ Names the picture an image key shows now: its content, or `undefined` while that is still coming. */
+  const pictureKey=(imageKey:string):string|undefined=>{const asset=parsePaint2dAssets(assetsJson)[imageKey] as {digest?:string;data?:string}|undefined;return asset?.data===undefined?undefined:asset.digest??asset.data;};
+  const shownPicture=(layerId:string,of:"pixels"|"mask")=>{
+    let layer;
+    try{layer=(of==="mask"?maskLayers:pixelLayers)(documentJson,assetExtentsJson).find(entry=>entry.id===layerId);}catch{return undefined;}
+    if(!layer)return undefined;
+    if(!layer.imageKey)return {key:"",image:{width:layer.width,height:layer.height,pixels:new Uint8Array(layer.width*layer.height*4)}};
+    const key=pictureKey(layer.imageKey);
+    return key===undefined?undefined:{key,image:decoded.current.get(key)};
+  };
+  const documentPictures=()=>{
+    const images=new Map<string,ExactImage>(),names:string[]=[];
+    for(const imageKey of regionImageKeys(documentJson)){const key=pictureKey(imageKey),image=key===undefined?undefined:decoded.current.get(key);if(image){images.set(imageKey,image);names.push(imageKey+key);}}
+    return {images,signature:documentJson+names.join()};
+  };
+  /** 🧩️ Composites queued tiles of the waiting strokes, for up to eight milliseconds a frame or all of them when `now`, and
+   * shows them together once none is left, so no frame holds part of a stroke. The live preview of a just finished stroke
+   * stays until that same frame. */
+  const paintPending=(now:boolean)=>{
+    const canvas=pendingCanvas.current,context=canvas?.getContext("2d");
+    if(!canvas||!context)return;
+    const started=performance.now(),spent=()=>!now&&performance.now()-started>=8;
+    if(pendingLayers.advance(spent)){schedulePaint(false);return;}
+    for(const press of ended.current)if(!pendingLayers.has(press))ended.current.delete(press);
+    if(pendingLayers.empty&&canvas.width)dropPending();
+    if(pendingLayers.empty&&!canvas.width)return;
+    const {images,signature}=documentPictures(),preview=pendingLayers.preview(documentJson,images,signature);
+    if(!preview)return;
+    if(staged.current.preview!==preview)staged.current={preview,tiles:[]};
+    const {tiles}=staged.current;
+    const {waiting,replaces}=preview.paint((image,x,y)=>{const data=context.createImageData(image.width,image.height);data.data.set(image.pixels);tiles.push({data,x,y});},spent);
+    if(waiting){schedulePaint(false);return;}
+    if(canvas.width!==preview.page.width||canvas.height!==preview.page.height){canvas.width=preview.page.width;canvas.height=preview.page.height;canvas.style.width=preview.page.width+"px";canvas.style.height=preview.page.height+"px";}
+    for(const {data,x,y} of tiles.splice(0))context.putImageData(data,x,y);
+    if(replaces&&!replacedByPending.current){replacedByPending.current=preview.layers;onPreview?.({hidden:previewHidden(),punched:null});}
+    if(handover.current){handover.current=false;clearLive();}
+  };
+  /** 🧹️ Takes the waiting strokes' composite away once the surface underneath shows all of it. */
+  const dropPending=()=>{
+    let turns=0;
+    const wait=()=>{
+      if(!pendingLayers.empty)return;
+      if(turns++===0||composited?.()===false){requestAnimationFrame(wait);return;}
+      pendingLayers.clear();
+      const canvas=pendingCanvas.current;
+      if(canvas){canvas.width=0;canvas.height=0;}
+      if(replacedByPending.current){replacedByPending.current=null;onPreview?.({hidden:previewHidden(),punched:null});}
+    };
+    wait();
+  };
+  const settlePending=()=>{
+    if(pendingLayers.empty)return;
+    pendingLayers.settle(ended.current,shownPicture);
+    schedulePaint(false);
+  };
+  /** ⏱️ A guest that names no presses is given `patience` milliseconds before its drawn stroke is taken back. */
+  const expire=(press:string,patience:number)=>{window.setTimeout(()=>{if(mounted.current&&!previews.correlated&&pendingLayers.has(press))drop(previews.remove(press));},patience);};
+  /** 🖊️ Draws the finished stroke of `press` into its layer's buffer and shows it from there; `false` where this surface
+   * cannot composite the document or the buffer does not fit, and the preview stays above the picture instead. */
+  const drawHeld=(press:string,paint:PendingPaint|null):boolean=>{
+    if(!active||!paint||!pendingCanvas.current?.getContext("2d")||!documentCanvas(documentJson))return false;
+    const shown=shownPicture(active.id,target),waiting=pendingLayers.image(active.id,target);
+    const base=waiting?{key:"",image:waiting}:shown?.image?{key:shown.key,image:shown.image}:null;
+    if(!base||!pendingLayers.add(press,active.id,target,base,paint))return false;
+    const {images,signature}=documentPictures();
+    if(!pendingLayers.preview(documentJson,images,signature)){
+      pendingLayers.settle(new Set([press]),()=>undefined);pendingLayers.advance(()=>false);
+      if(pendingLayers.empty)pendingLayers.clear();
+      return false;
+    }
+    previews.add(press,active.id,target,picture(active.id,target)?.shown??picture(active.id,target)?.named??"");
+    return true;
+  };
+  /** 🧾️ The stroke just finished as the edit will apply it, `null` for one this surface cannot redraw. */
+  const finishedPaint=(path:readonly PixelPoint[],offset:readonly [number,number]|null,draft:GradientDraft|null):PendingPaint|null=>{
+    const unit=(value:number)=>Math.max(0,Math.min(1,value)),byte=(value:number)=>Math.round(unit(value)*255),selection=mask;
+    if(tool==="gradient"){
+      if(!draft||target!=="pixels")return null;
+      const rgba=(color:string)=>[...previewColor(color),255] as [number,number,number,number];
+      return {kind:"gradient",selection,effect:{kind:"gradient",shape:paintTools.gradientShape,start:[Math.round(draft.start[0]),Math.round(draft.start[1])],end:[Math.round(draft.end[0]),Math.round(draft.end[1])],stops:paintTools.gradientStops.map(stop=>({at:stop.at,color:rgba(stop.color)})),dither:paintTools.gradientDither,opacity:byte(brushOpacity)}};
+    }
+    if(isRetouchTool(tool)){
+      if(target!=="pixels")return null;
+      const by=offset??[0,0];
+      const retouch:Retouch=tool==="clone"||tool==="heal"?{kind:tool,offset:[by[0],by[1]]}:tool==="smudge"?{kind:tool}:{kind:tool,range:paintTools.tonalRange};
+      return {kind:"retouch",selection,retouch,settings:{size:Math.max(16,Math.min(16384,Math.round(brushSize*16))),hardness:byte(brushHardness),strength:byte(brushOpacity)},path:path.map(point=>[Math.round(point[0]*16),Math.round(point[1]*16)] as const)};
+    }
+    if(tool!=="brush"&&tool!=="eraser"&&tool!=="pencil")return null;
+    const shape={size:Math.max(0.1,Math.min(4096,brushSize)),opacity:unit(brushOpacity),hardness:tool==="pencil"?1:unit(brushHardness)};
+    const points=path.map(point=>[Math.round(point[0]*64)/64,Math.round(point[1]*64)/64] as const);
+    return {kind:"stroke",selection,points,brush:target==="mask"?{...shape,alpha:tool==="eraser"?0:Math.round(maskValue)}:{...shape,color:[...previewColor(color),255],erase:tool==="eraser"}};
+  };
+  /** 🧹️ Takes ended previews away: the live one by releasing it, the frozen ones once the composite underneath shows their pixels. */
+  const style=()=>JSON.stringify([target,brushSize,brushOpacity,brushColor,brushHardness,maskValue]);
+  /** 📣️ Tells the person once that strokes are lost. */
+  const tellLost=(lost:number)=>{
+    if(lost<1||!text)return;
+    if(notify)notify(text.lost,"warning","paint.strokes-lost");else setHint(text.lost);
+  };
+  /** 📬️ Sends the failed edits again, once no stroke is in flight. */
+  const flushResends=()=>{if(pointer.current===null)for(const edit of resends.take())void dispatchEdit(edit.action,{...edit.args});};
+  const drop=(gone:readonly {press:string}[])=>{
+    if(gone.length===0)return;
+    for(const held of gone)if(pendingLayers.has(held.press))ended.current.add(held.press);
+    settlePending();
+    if(holding.current&&gone.some(held=>held.press===holding.current!.press))release();
+    const leaving=gone.flatMap(held=>{const found=frozen.current.get(held.press);frozen.current.delete(held.press);return found?[found]:[];});
+    if(leaving.length===0)return;
+    let turns=0;
+    const wait=()=>{
+      if(turns++===0||composited?.()===false){requestAnimationFrame(wait);return;}
+      for(const held of leaving)for(const part of held.parts)part.element.remove();
+      if(leaving.some(held=>held.hidden.length>0))onPreview?.({hidden:previewHidden(),punched:null});
+    };
+    wait();
+  };
+  /** ⏳️ Holds the finished preview of `press` over the surface until the publication says it is there. A guest that names no presses is also given `patience` milliseconds without the layer naming a new image. */
+  const hold=(press:string,patience:number,path:readonly PixelPoint[]=[])=>{
+    if(!active)return;
+    if(holding.current?.press!==press){
+      const now=picture(active.id,target);
+      previews.add(press,active.id,target,now?.shown??now?.named??"");
+    }
+    if(holding.current)clearTimeout(holding.current.timer);
+    holding.current={press,layerId:holding.current?.press===press?holding.current.layerId:active.id,matrix:holding.current?.press===press?holding.current.matrix:active.matrix,path:holding.current?.press===press?holding.current.path:path,
+      timer:window.setTimeout(()=>{if(!previews.correlated){if(awaiting.current)hold(press,patience,path);else drop(previews.remove(press));}},patience)};
+  };
+  /** 🧊️ Copies what the live canvases still hold of the last finished press, so that the next one can use them. */
+  const freeze=()=>{
+    if(handover.current)paintPending(true);
+    const held=holding.current;
+    if(!held||!previews.entries.some(entry=>entry.press===held.press))return;
+    clearTimeout(held.timer);holding.current=null;
+    const region=retouched.current?.region,page=documentCanvas(documentJson),hidden=hiddenByPreview()??[];
+    if(region){const context=regionCanvas.current?.getContext("2d");if(context)region.paint((image,x,y)=>{const data=context.createImageData(image.width,image.height);data.data.set(image.pixels);context.putImageData(data,x,y);},()=>false);}
+    const parts:FrozenPreview["parts"]=[];
+    const copy=(source:HTMLCanvasElement,matrix:readonly number[],left=0,top=0,width=source.width,height=source.height)=>{
+      const element=document.createElement("canvas");element.width=width;element.height=height;
+      element.getContext("2d")?.drawImage(source,left,top,width,height,0,0,width,height);
+      element.className=source.className;element.style.cssText=source.style.cssText;element.style.width=width+"px";element.style.height=height+"px";element.dataset.heldPress=held.press;
+      const [a,b,c,d,e,f]=matrix as [number,number,number,number,number,number];
+      parts.push({element,matrix:[a,b,c,d,a*left+c*top+e,b*left+d*top+f]});
+    };
+    const shownStroke=liveCanvas.current;
+    if(heldGradient.current){
+      const layer=layers.find(entry=>entry.id===held.layerId),source=document.createElement("canvas");
+      source.width=layer?.width??0;source.height=layer?.height??0;
+      const context=source.getContext("2d");
+      if(layer&&context){paintGradientPreview(context,paintTools,heldGradient.current,layer,clip.current);source.className=shownStroke?.className??"";source.style.opacity=String(brushOpacity);copy(source,held.matrix);}
+      heldGradient.current=null;
+    }else if(shownStroke&&(live.current||retouched.current)){
+      if(region&&page&&regionCanvas.current)copy(regionCanvas.current,[1,0,0,1,page.x,page.y]);
+      const whole=!!region||!!retouched.current?.stack||held.path.length===0,reach=Math.ceil(brushSize/2)+2;
+      const left=whole?0:Math.max(0,Math.floor(Math.min(...held.path.map(point=>point[0]))-reach)),top=whole?0:Math.max(0,Math.floor(Math.min(...held.path.map(point=>point[1]))-reach));
+      const right=whole?shownStroke.width:Math.min(shownStroke.width,Math.ceil(Math.max(...held.path.map(point=>point[0]))+reach)),bottom=whole?shownStroke.height:Math.min(shownStroke.height,Math.ceil(Math.max(...held.path.map(point=>point[1]))+reach));
+      if(right>left&&bottom>top)copy(shownStroke,held.matrix,left,top,right-left,bottom-top);
+      for(const layer of layers){const above=aboveCanvases.current.get(layer.id);if(above)copy(above,layer.matrix);}
+    }
+    for(const part of parts)heldLayer.current?.append(part.element);
+    frozen.current.set(held.press,{parts,hidden});
+    clearLive();
+  };
+  const stopSettling=()=>{if(settling.current!==null){cancelAnimationFrame(settling.current);settling.current=null;clearLive();}};
+  const dropLive=()=>{
+    if(settling.current!==null)return;
+    const shown=retouched.current?.stack||retouched.current?.replaced;
+    if(!shown&&!releasing.current){if(live.current||retouched.current)clearLive();return;}
+    if(!live.current&&!retouched.current){releasing.current=false;return;}
+    if(shown)onPreview?.({hidden:[...new Set(frozenHidden())],punched:null});
+    let turns=0;
+    const wait=()=>{if(turns++===0||composited?.()===false)settling.current=requestAnimationFrame(wait);else{settling.current=null;clearLive();}};
+    wait();
+  };
   const schedulePaint=(all:boolean)=>{
     redrawAll.current||=all;
     if(frame.current===null)frame.current=requestAnimationFrame(()=>{frame.current=null;const full=redrawAll.current;redrawAll.current=false;draw.current(full);});
@@ -174,13 +427,16 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const mask=source&&"spans" in source&&coverage?.key===selectionKey?coverage.mask:undefined;
   const selectionReady=!source||("spans" in source&&coverage?.key===selectionKey);
 
-  const ready=!!active?.visible && progress===null && !pending && selectionReady;
+  const ready=!!active?.visible && selectionReady && (isStrokeTool(tool)||tool==="gradient"||(progress===null && !pending));
 
+  /** 🌊️ Sends a tick or the abort of a streamed stroke, remembering it for a resend. */
+  const stream=(payload:Record<string,unknown>)=>{resends.sent({action:"paintStroke",args:payload},style());void Promise.resolve(dispatch("paintStroke",payload)).catch(cause=>{if(mounted.current)setError(cause instanceof Error?cause.message:String(cause));});};
   const abandonStream=()=>{
     const open=streamed.current;streamed.current=null;
-    if(open&&open.sent>0)void dispatch("paintStroke",{layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",gesture:open.gesture});
+    if(open&&open.sent>0)stream({layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",gesture:open.gesture});
   };
   useEffect(()=>{
+    if(holding.current&&holding.current.layerId!==active?.id)freeze();
     epoch.current++;
     abort.current?.abort();working.current=false;abandonStream();
     setProgress(null);points.current=[];gradient.current=null;strokeOffset.current=null;schedulePaint(true);pointer.current=null;setCursor(null);setAnchor(null);setAnnouncement("");
@@ -212,21 +468,62 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     })();
     return ()=>controller.abort();
   },[mask,active?.width,active?.height]);
-  const sampled=usesSource(tool)||tool==="smudge";
+  const sampled=isRetouchTool(tool)&&target==="pixels";
   const sourceData=sampled&&active?.imageKey?parsePaint2dAssets(assetsJson)[active.imageKey]?.data:undefined;
+  const rebuilt=sampled&&active?previewStack(documentJson,active.id):null;
+  const otherKeys=!sampled||!active?[]:rebuilt?rebuilt.above.map(layer=>layer.imageKey):regionImageKeys(documentJson).filter(key=>key!==active.imageKey);
+  const otherData=otherKeys.map(key=>{const asset=parsePaint2dAssets(assetsJson)[key];return key+(asset?.digest??asset?.data??"");}).join();
   useEffect(()=>{
-    sourceImage.current=null;
-    if(!sampled||!active?.imageKey||typeof createImageBitmap!=="function")return;
-    const controller=new AbortController(),imageKey=active.imageKey;
+    if(!sourceData){if(sampled&&layerAsset())exact.current=null;return;}
+    if(exact.current?.data===sourceData+otherData)return;
+    const controller=new AbortController(),assets=parsePaint2dAssets(assetsJson),asset=assets[active!.imageKey!]!;
+    const predicted=released.current,known=exact.current as {above:Map<string,ExactImage>;others:Map<string,ExactImage>}|null;
+    released.current=null;
+    exact.current=predicted&&predicted.length===active!.width*active!.height*4?{data:"",image:{width:active!.width,height:active!.height,pixels:predicted},above:known?.above??new Map(),others:known?.others??new Map()}:null;
     void (async()=>{
-      const asset=parsePaint2dAssets(assetsJson)[imageKey];
-      if(!asset)return;
-      const bytes=await preparePixelSourceBytes(asset.data,{signal:controller.signal});
-      const bitmap=await createImageBitmap(new Blob([bytes],{type:asset.mime}));
-      if(controller.signal.aborted)bitmap.close();else{sourceImage.current=bitmap;schedulePaint(true);}
+      const image=await exactImage({mime:asset.mime,data:sourceData},controller.signal),others=new Map<string,ExactImage>(),above=new Map<string,ExactImage>();
+      for(const key of otherKeys){const other=assets[key];if(other?.data&&!others.has(key))others.set(key,await exactImage({mime:other.mime,data:other.data},controller.signal));}
+      for(const layer of rebuilt?.above??[]){const found=others.get(layer.imageKey);if(found)above.set(layer.id,found);}
+      if(controller.signal.aborted)return;
+      exact.current={data:sourceData+otherData,image,above,others};schedulePaint(true);
     })().catch(cause=>{if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:String(cause));});
-    return ()=>{controller.abort();sourceImage.current?.close();sourceImage.current=null;};
-  },[sampled,active?.imageKey,sourceData]);
+    return ()=>controller.abort();
+  },[sourceData,otherData]);
+  awaiting.current=!!layerAsset()&&layerAsset()!.data===undefined;
+  const composes=(isStrokeTool(tool)||tool==="gradient"||!pendingLayers.empty)&&!!documentCanvas(documentJson);
+  const pictures=composes?regionImageKeys(documentJson).map(key=>key+(pictureKey(key)??"")).join():"";
+  useEffect(()=>{
+    if(!composes)return;
+    const controller=new AbortController(),assets=parsePaint2dAssets(assetsJson),wanted=new Map<string,string>();
+    for(const imageKey of regionImageKeys(documentJson)){const key=pictureKey(imageKey);if(key!==undefined)wanted.set(key,imageKey);}
+    for(const key of decoded.current.keys())if(!wanted.has(key))decoded.current.delete(key);
+    void (async()=>{
+      for(const [key,imageKey] of wanted){
+        if(decoded.current.has(key))continue;
+        const asset=assets[imageKey]!,image=await exactImage({mime:asset.mime,data:asset.data!},controller.signal);
+        if(controller.signal.aborted)return;
+        decoded.current.set(key,image);
+      }
+      settlePending();schedulePaint(false);
+    })().catch(cause=>{if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:String(cause));});
+    return ()=>controller.abort();
+  },[composes,pictures]);
+  useEffect(()=>{settlePending();if(!pendingLayers.empty)schedulePaint(false);},[documentJson,assetsJson]);
+  useEffect(()=>{
+    let presses:Record<string,PressLedger>|undefined,session:string|undefined;
+    try{({presses,session}=JSON.parse(documentJson) as {presses?:Record<string,PressLedger>;session?:string});}catch{presses=undefined;}
+    const restart=previews.restart(session);
+    resends.restarted(session);
+    drop(restart.gone);
+    drop(previews.observe({presses,picture}));
+    const failed=resends.observe(presses??{},style());
+    for(const press of failed.gone)drop(previews.remove(press));
+    tellLost(restart.lost+failed.lost);
+    flushResends();
+  },[documentJson,assetsJson]);
+  const hiddenByPreview=()=>retouched.current?.stack?.hidden??(retouched.current?.replaced?retouched.current.region!.layers:null);
+  useEffect(()=>{const hidden=previewHidden();if(hidden.length>0&&settling.current===null&&!holding.current)onPreview?.({hidden,punched:null});},[documentJson]);
+  useEffect(()=>()=>{if(settling.current!==null)cancelAnimationFrame(settling.current);if(hiddenByPreview()||frozenHidden().length>0)onPreview?.({hidden:[],punched:null});},[]);
   const placeGuides=()=>{
     const group=guides.current,ring=brushOutline.current,cross=sourceCross.current,host=container.current,view=camera.current;
     if(!group||!ring||!cross)return;
@@ -239,6 +536,111 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     group.setAttribute("transform",guideGeometry(active!.matrix,view!,box.current??=host!.getBoundingClientRect()));
     if(at){ring.setAttribute("cx",String(at[0]));ring.setAttribute("cy",String(at[1]));ring.setAttribute("r",String(brushSize/2));}
     if(source)cross.setAttribute("d",crossPath(sourceCursorPoint(source,at),Math.max(4,brushSize/4)));
+  };
+  const sizeLive=()=>{
+    const canvas=liveCanvas.current;
+    if(canvas&&active&&(canvas.width!==active.width||canvas.height!==active.height)){canvas.width=active.width;canvas.height=active.height;canvas.style.width=active.width+"px";canvas.style.height=active.height+"px";}
+    return canvas;
+  };
+  const feedRetouch=(point:PixelPoint)=>{
+    const state=retouched.current;
+    if(!state||!active)return;
+    const rect=state.preview.extend([Math.round(point[0]*16),Math.round(point[1]*16)]);
+    if(rect)showRetouched(rect);
+  };
+  const showRetouched=(rect:{x:number;y:number;width:number;height:number})=>{
+    const state=retouched.current!,width=active!.width,out=state.pixels.data,next=state.preview.pixels;
+    if(state.region){state.region.change(active!.id,rect,next);schedulePaint(false);return;}
+    for(let y=rect.y;y<rect.y+rect.height;y++)for(let at=(y*width+rect.x)*4,end=at+rect.width*4;at<end;at+=4){
+      const same=!state.stack&&next[at]===state.original[at]&&next[at+1]===state.original[at+1]&&next[at+2]===state.original[at+2]&&next[at+3]===state.original[at+3];
+      out[at]=next[at]!;out[at+1]=next[at+1]!;out[at+2]=next[at+2]!;out[at+3]=same?0:next[at+3]!;
+    }
+    const dirty=state.dirty;
+    state.dirty={left:Math.min(dirty?.left??rect.x,rect.x),top:Math.min(dirty?.top??rect.y,rect.y),right:Math.max(dirty?.right??0,rect.x+rect.width),bottom:Math.max(dirty?.bottom??0,rect.y+rect.height)};
+  };
+  const beginRetouch=()=>{
+    const waiting=active?pendingLayers.image(active.id,"pixels"):undefined;
+    const canvas=sizeLive(),context=canvas?.getContext("2d"),ready=waiting&&exact.current?{...exact.current,image:waiting}:exact.current;
+    if(!context||!active||!ready||!isRetouchTool(tool)||ready.image.width!==active.width||ready.image.height!==active.height)return;
+    const offset=strokeOffset.current??[0,0],byte=(value:number)=>Math.round(Math.max(0,Math.min(1,value))*255);
+    const retouch:Retouch=tool==="clone"||tool==="heal"?{kind:tool,offset:[offset[0],offset[1]]}:tool==="smudge"?{kind:tool}:{kind:tool,range:paintTools.tonalRange};
+    const preview=new LiveRetouch(retouch,{size:Math.max(16,Math.min(16384,Math.round(brushSize*16))),hardness:byte(brushHardness),strength:byte(brushOpacity)},{width:active.width,height:active.height},ready.image.pixels,mask);
+    const rebuilt=onPreview&&pendingLayers.empty?previewStack(documentJson,active.id):null,shown=rebuilt&&rebuilt.above.every(layer=>ready.above.has(layer.id))?rebuilt:null;
+    const pictures=documentPictures();
+    if(active.imageKey)pictures.images.set(active.imageKey,ready.image);
+    for(const [key,image] of ready.others)if(!pictures.images.has(key))pictures.images.set(key,image);
+    const region=onPreview&&!rebuilt?RegionPreview.create(documentJson,[...pendingLayers.drawn().filter(entry=>entry.id!==active.id||entry.target!=="pixels"),{id:active.id,target:"pixels",image:{...ready.image,pixels:ready.image.pixels.slice()}}],pictures.images):null,page=regionCanvas.current;
+    if(region&&page){page.width=region.page.width;page.height=region.page.height;page.style.width=region.page.width+"px";page.style.height=region.page.height+"px";}
+    const pixels=context.createImageData(active.width,active.height);
+    context.clearRect(0,0,active.width,active.height);
+    canvas!.style.opacity=shown?String(shown.opacity):"";canvas!.style.mixBlendMode=shown?shown.blend:"";
+    if(shown){pixels.data.set(preview.pixels);context.putImageData(pixels,0,0);}
+    retouched.current={preview,original:ready.image.pixels,pixels,stack:shown,region,replaced:false,dirty:null};
+    if(shown){setStack(shown);onPreview!({hidden:shown.hidden,punched:null});}
+    for(const known of points.current)feedRetouch(known);
+  };
+  /** 🪢️ Once a retouch path gets close to a limit of its edit, drops samples within a quarter pixel from the part not yet
+   * simplified and previews the path again; `false` when the newest sample no longer fits even then. */
+  const makeRoom=():boolean=>{
+    const spacing=Math.max(1,brushSize/8);
+    if(retouchFits(points.current,spacing,0.875))return true;
+    if(points.current.length>=settled.current+64){
+      const from=Math.max(0,settled.current-1);
+      points.current=[...points.current.slice(0,from),...simplifiedPath(points.current.slice(from))] as PixelPoint[];
+      settled.current=points.current.length;
+      const rect=retouched.current?.preview.reset();
+      if(rect)showRetouched(rect);
+      for(const known of points.current)feedRetouch(known);
+    }
+    return retouchFits(points.current,spacing,1);
+  };
+  const extendLive=(point:PixelPoint)=>{
+    if(isRetouchTool(tool)){if(retouched.current)feedRetouch(point);else beginRetouch();return;}
+    if(live.current){live.current.stroke.extend(point);return;}
+    if(!active||!isStrokeTool(tool))return;
+    const canvas=sizeLive(),context=canvas?.getContext("2d");
+    if(!context)return;
+    const style=strokePreview(tool,{target,color,maskValue,opacity:brushOpacity,hardness:brushHardness});
+    const pixels=context.createImageData(active.width,active.height);
+    const stroke=new LiveStroke({width:active.width,height:active.height,size:brushSize,hardness:style.hardness,opacity:style.opacity,ink:style.paint==="checker"?{kind:"checker"}:{kind:"color",color:previewColor(style.color)},selection:mask},pixels.data);
+    context.clearRect(0,0,active.width,active.height);
+    canvas!.style.mixBlendMode=style.blend;
+    live.current={stroke,pixels};
+    for(const known of points.current)stroke.extend(known);
+  };
+  /** 🗺️ Composites the queued tiles of a region preview for up to eight milliseconds, and the rest in the next frames. */
+  const paintRegion=()=>{
+    const state=retouched.current,context=regionCanvas.current?.getContext("2d");
+    if(!state?.region||!context)return;
+    const started=performance.now();
+    const {waiting,replaces}=state.region.paint((image,x,y)=>{const data=context.createImageData(image.width,image.height);data.data.set(image.pixels);context.putImageData(data,x,y);},()=>performance.now()-started>=8);
+    if(waiting)schedulePaint(false);
+    if(replaces&&!state.replaced){state.replaced=true;onPreview!({hidden:state.region.layers,punched:null});}
+  };
+  /** 📍️ Lays a preview canvas over its layer, clipped to the page. */
+  const place=(element:HTMLCanvasElement,matrix:readonly number[],view:{x:number;y:number;zoom:number},area:{width:number;height:number})=>{
+    const page=documentCanvas(documentJson);
+    element.style.transform=guideGeometry(matrix,view,area);
+    element.style.imageRendering=view.zoom*Math.hypot(matrix[0]!,matrix[1]!)>=1?"pixelated":"auto";
+    const [a,b,c,d,e,f]=matrix as [number,number,number,number,number,number],determinant=a*d-b*c;
+    element.style.clipPath=page&&determinant?"polygon("+[[page.x,page.y],[page.x+page.width,page.y],[page.x+page.width,page.y+page.height],[page.x,page.y+page.height]].map(([x,y])=>`${(d*(x!-e)-c*(y!-f))/determinant}px ${(a*(y!-f)-b*(x!-e))/determinant}px`).join(",")+")":"";
+  };
+  const showLive=(view:{x:number;y:number;zoom:number},area:{width:number;height:number})=>{
+    const canvas=sizeLive();
+    if(!canvas||!active)return;
+    const page=documentCanvas(documentJson);
+    place(canvas,active.matrix,view,area);
+    if(page&&regionCanvas.current)place(regionCanvas.current,[1,0,0,1,page.x,page.y],view,area);
+    if(page&&pendingCanvas.current)place(pendingCanvas.current,[1,0,0,1,page.x,page.y],view,area);
+    paintPending(false);
+    for(const layer of layers){const element=aboveCanvases.current.get(layer.id);if(element)place(element,layer.matrix,view,area);}
+    if(!points.current.length){if(holding.current||handover.current)paintRegion();else dropLive();return;}
+    if(!live.current&&!retouched.current)extendLive(points.current[points.current.length-1]!);
+    const changed=live.current?.stroke.takeChanged();
+    if(changed)canvas.getContext("2d")?.putImageData(live.current!.pixels,0,0,changed.x,changed.y,changed.width,changed.height);
+    const state=retouched.current,dirty=state?.dirty;
+    if(state&&dirty){canvas.getContext("2d")?.putImageData(state.pixels,0,0,dirty.left,dirty.top,dirty.right-dirty.left,dirty.bottom-dirty.top);state.dirty=null;}
+    paintRegion();
   };
   draw.current=(all:boolean)=>{
     placeGuides();
@@ -256,27 +658,19 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
       context.transform(...active!.matrix as [number,number,number,number,number,number]);
     };
     const freehand=isStrokeTool(tool),path=points.current;
-    if(cleared) drawn.current=0;
+    showLive(view,area);
+    for(const held of frozen.current.values())for(const part of held.parts)place(part.element,part.matrix,view,area);
     const ink=strokes.getContext("2d");
     if(ink && (cleared||!path.length) && !active) {ink.setTransform(1,0,0,1,0,0);ink.clearRect(0,0,width,height);}
     if(ink && active) {
       if(cleared||!path.length) prepare(ink,true);
-      if(isStrokeTool(tool) && path.length) {
-        const style=strokePreview(tool,{target,color,maskValue,opacity:brushOpacity,hardness:brushHardness}),whole=redrawsWholePath(style,!!clip.current);
-        if(whole||path.length>drawn.current) {
-          prepare(ink,whole);
-          strokes.style.opacity=String(style.opacity);strokes.style.mixBlendMode=style.blend;
-          paintStrokePreview(ink,style,path,whole?0:Math.max(0,drawn.current-1),brushSize,{image:sourceImage.current,offset:strokeOffset.current,clip:clip.current});
-          drawn.current=path.length;
-        }
-      }
-      if(tool==="gradient") {
+      if(tool==="gradient"||heldGradient.current) {
         prepare(ink,true);
         strokes.style.opacity=String(brushOpacity);strokes.style.mixBlendMode="normal";
-        if(gradient.current)paintGradientPreview(ink,paintTools,gradient.current,active,clip.current);
+        const shownDraft=gradient.current??heldGradient.current;
+        if(shownDraft)paintGradientPreview(ink,paintTools,shownDraft,active,clip.current);
       }
     }
-    if(!path.length) drawn.current=0;
     if(!cleared && freehand && path.length) return;
     const ctx=canvas.getContext("2d");
     if(!ctx) return;
@@ -308,7 +702,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   };
   useEffect(()=>{draw.current(true);},[active,cursor,anchor,maskCanvas,tool,color,target,maskValue,brushSize,brushOpacity,brushHardness,paintTools,viewportVersion,camera.current?.x,camera.current?.y,camera.current?.zoom]);
 
-  const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);};
+  const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);flushResends();};
   const run=async(work:(signal:AbortSignal)=>Promise<void>)=>{
     if(!active?.visible || !selectionReady || working.current || submitted.current) return;
     working.current=true;
@@ -319,20 +713,25 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     finally {if(epoch.current===version){working.current=false;setProgress(null);}}
   };
   const dispatchEdit=async(action:string,payload:Record<string,unknown>)=>{
-    submitted.current=true;
+    const press=pressOf(payload);
+    resends.sent({action,args:payload},style());
+    submitted.current=true;editing.current+=1;
     try {
       const lifecycle:ActionDispatchLifecycleV1|undefined=text?{taskTitle:text.taskTitle,started:()=>{if(mounted.current){setPending(true);setProgress(null);}}}:undefined;
       const result=await dispatch(action,payload,lifecycle);
       if(!mounted.current)return;
       const kind=result&&typeof result==="object"&&"kind" in result?result.kind:undefined;
+      if(kind==="refused"||kind==="superseded"){released.current=null;if(press){tellLost(resends.forget(press)?1:0);drop(previews.remove(press));}}
+      else if(press&&holding.current?.press===press)hold(press,1500);
+      else if(press&&pendingLayers.has(press))expire(press,1500);
       if(kind==="refused") {
         if(result && typeof result==="object" && "detail" in result && result.detail==="interactive-job.cancelled")setMessage(text?.cancelled??"");
         else setError(text?.refused??"");
       }
       else if(kind==="superseded")setError(text?.superseded??"");
       else setMessage((kind==="applied"?text?.applied:text?.submitted)??"");
-    } catch(cause) {if(mounted.current)setError(cause instanceof Error?cause.message:String(cause));}
-    finally {submitted.current=false;if(mounted.current)setPending(false);}
+    } catch(cause) {if(mounted.current){if(!press)setError(cause instanceof Error?cause.message:String(cause));else if(resends.rejected(press,style())){drop(previews.remove(press));tellLost(1);setError(cause instanceof Error?cause.message:String(cause));}else flushResends();}}
+    finally {editing.current-=1;submitted.current=editing.current>0;if(mounted.current&&editing.current===0)setPending(false);}
   };
   const gestureMerge=(event:Pick<PointerEvent|KeyboardEvent,"shiftKey"|"altKey"|"ctrlKey"|"metaKey">):SelectionMerge=>{
     const subtract=event.altKey||event.ctrlKey||event.metaKey;
@@ -345,7 +744,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   };
   const selectAll=()=>{void run(signal=>signal.aborted?Promise.resolve():select("all", [], "replace"));};
   const clearSelection=()=>{if(!submitted.current){cancel();if(pixelSelectionJson)void select("none");}};
-  const filterImage=(filter:string)=>{if(!active)return;if(active.locked){setHint(text?.locked??"");return;}const layerId=active.id;void run(()=>dispatchEdit("applyFilter",{layerId,filter}));};
+  const filterImage=(filter:string)=>{if(!active)return;if(active.locked){setHint(text?.locked??"");return;}const layerId=active.id;void run(()=>dispatchEdit("applyFilter",{layerId,filter,press:nextPress()}));};
   const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
     const host=container.current,view=camera.current;
     if(!host || !view || !active) throw new Error("No active image");
@@ -355,8 +754,8 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const pick=async(point:PixelPoint,signal:AbortSignal)=>{
     if(!active) return;
     const x=Math.floor(point[0]),y=Math.floor(point[1]);
-    if(tool==="bucket") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("fillRegion",{layerId:active.id,x:point[0],y:point[1]});return;}
-    if(tool==="magicEraser") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("magicErase",{layerId:active.id,x:point[0],y:point[1]});return;}
+    if(tool==="bucket") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("fillRegion",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
+    if(tool==="magicEraser") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("magicErase",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
     if(tool!=="eyedropper") return;
     const pixel=await sampleLayer(active,assetsJson,x,y,target,signal,p=>setProgress(p*0.2));
@@ -396,7 +795,12 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
       }
       if(step.outcome==="degenerate")setHint(text?.gradientDegenerate??"");
       const args=step.commit&&gradientArgs(active.id,step.commit,paintTools);
-      if(args){setCursor(null);void run(async signal=>{if(!signal.aborted)await dispatchEdit("paintGradient",args);});}
+      if(args){
+        const press=nextPress();setCursor(null);freeze();
+        if(drawHeld(press,finishedPaint([],null,step.commit!))){expire(press,5000);paintPending(false);}
+        else{heldGradient.current=step.commit!;hold(press,5000);}
+        void dispatchEdit("paintGradient",{...args,press});
+      }
       schedulePaint(true);return true;
     }
     const origin=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)};
@@ -414,14 +818,14 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(isStrokeTool(tool)) {
       if(refused(at)) return true;
       const layerId=active.id,stroke=tool,path=keyboardStrokePath(stroke,at,anchor);
-      let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1])};
+      let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),gesture:nextPress()};
       if(isRetouchTool(stroke)) {
         const source=usesSource(stroke)?alignSource(retouchSource.current!,path[0]):null;
         if(source)retouchSource.current=source;
-        action="retouchStroke";payload=retouchStrokeArgs(stroke,layerId,path,source?.offset??null,paintTools);
+        action="retouchStroke";payload={...retouchStrokeArgs(stroke,layerId,path,source?.offset??null,paintTools),press:nextPress()};
         setAnchor(null);
       }
-      void run(async signal=>{if(!signal.aborted)await dispatchEdit(action,payload);});
+      void dispatchEdit(action,payload);
       return true;
     }
     if((tool==="bucket"||tool==="magicEraser")&&refused(at)) return true;
@@ -454,10 +858,10 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(pointer.current!==null) {cancel();return;}
     pointer.current=event.pointerId;
     try {
-      const point=localPoint(event);points.current=[point];schedulePaint(true);
+      const point=localPoint(event);freeze();stopSettling();if(live.current||retouched.current)clearLive();settled.current=0;points.current=[point];strokePath.current=[point];schedulePaint(true);
       if(usesSource(tool)){const aligned=alignSource(retouchSource.current!,point);retouchSource.current=aligned;strokeOffset.current=aligned.offset;}
-      if(tool==="gradient")gradient.current={start:point,end:point,stage:"drag"};
-      if(tool==="brush"||tool==="eraser"||tool==="pencil")streamed.current={gesture:`paint:${Date.now()}:${++strokePress}`,sent:0,layerId:active.id,tool};
+      if(tool==="gradient")gradient.current={start:point,end:point,stage:"drag"};else extendLive(point);
+      if(tool==="brush"||tool==="eraser"||tool==="pencil")streamed.current={gesture:nextPress(),sent:0,layerId:active.id,tool};
       if(["wand","bucket","magicEraser","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];void run(signal=>pick(point,signal));}
     } catch(cause) {setError(String(cause));cancel();}
   };
@@ -489,64 +893,102 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
       const open=streamed.current;
       const rolled=open?rolloverStroke(points.current,open.sent):null;
       if(open&&rolled){
-        points.current=rolled.points as PixelPoint[];open.sent=rolled.sent;drawn.current=points.current.length;
-        void dispatch("paintStroke",{layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),phase:"stream",gesture:open.gesture});
+        points.current=rolled.points as PixelPoint[];open.sent=rolled.sent;
+        stream({layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),phase:"stream",gesture:open.gesture});
       } else if(!open) {
-        const limit=strokeLimitState(points.current.length);
-        if(limit==="full") {if(isRetouchTool(tool))setMessage(text?.retouchLimit??"");else setError(text?.strokeLimit??"");return;}
+        const limit=isRetouchTool(tool)?"ok":strokeLimitState(points.current.length);
+        if(limit==="full") {setError(text?.strokeLimit??"");return;}
         if(limit==="warn") setMessage(text?.strokeNearing??"");
       }
-      points.current.push(point);schedulePaint(false);
+      points.current.push(point);strokePath.current.push(point);
+      if(isRetouchTool(tool)&&!makeRoom()){points.current.pop();strokePath.current.pop();setHint(text?.retouchLimit??"");finishStroke(event.currentTarget,event.pointerId);return;}
+      extendLive(point);schedulePaint(false);
       if(open&&points.current.length-open.sent>=STROKE_STREAM_BATCH){
         const batch=points.current.slice(open.sent);open.sent=points.current.length;
-        void dispatch("paintStroke",{layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),phase:"stream",gesture:open.gesture});
+        stream({layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),phase:"stream",gesture:open.gesture});
       }
     } catch(cause) {setError(String(cause));cancel();}
   };
   const up=(event:PointerEvent<HTMLDivElement>)=>{
     if(gestureGeneration.current!==null&&utilityVersion()!==gestureGeneration.current){for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);pan.current=null;cancel();return;}
     gestureGeneration.current=null;
+    modifiers.current=event;
     const verdict=navigation.up(event.pointerId);
     if(verdict.kind!=="single" || pan.current) {pan.current=null;cancel();return;}
     if(pointer.current!==event.pointerId || !active) return;
     const path=points.current;
-    try {if(path.length<STROKE_POINT_CAP) path.push(localPoint(event));} catch(cause) {setError(String(cause));cancel();return;}
+    try {
+      if(isRetouchTool(tool)){points.current.push(localPoint(event));if(!makeRoom())points.current.pop();}
+      else if(path.length<STROKE_POINT_CAP){const last=localPoint(event);path.push(last);strokePath.current.push(last);}
+    } catch(cause) {setError(String(cause));cancel();return;}
+    finishStroke(event.currentTarget,event.pointerId);
+  };
+  /** 🏁️ Ends the gesture in flight as its edit. */
+  const finishStroke=(surface:HTMLDivElement,pointerId:number)=>{
+    if(!active)return;
+    const path=points.current;
     const open=streamed.current;streamed.current=null;
     const draft=gradient.current,offset=strokeOffset.current;gradient.current=null;strokeOffset.current=null;
+    const press=open?.gesture??nextPress();
+    const drawn=isStrokeTool(tool)&&path.length>0&&drawHeld(press,finishedPaint(isRetouchTool(tool)?path:strokePath.current,offset,null));
+    if(drawn){expire(press,5000);handover.current=true;paintPending(false);}
+    else if(isStrokeTool(tool)&&path.length&&(live.current||retouched.current)){
+      released.current=retouched.current?.preview.pixels.slice()??null;
+      if(released.current&&exact.current&&active)exact.current={...exact.current,image:{width:active.width,height:active.height,pixels:released.current}};
+      hold(press,5000,path.slice());
+    }
     points.current=[];pointer.current=null;schedulePaint(true);
-    if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    flushResends();
+    if(surface.hasPointerCapture(pointerId)) surface.releasePointerCapture(pointerId);
     if(!path.length) return;
     const start=path[0]!,end=path[path.length-1]!;
     if(tool==="gradient") {
       const args=draft&&gradientArgs(active.id,{...draft,end},paintTools);
-      if(args)void run(async signal=>{if(!signal.aborted&&!active.locked)await dispatchEdit("paintGradient",args);});
+      if(args){
+        if(drawHeld(press,finishedPaint(path,null,{...draft!,end}))){expire(press,5000);paintPending(false);}
+        else{heldGradient.current=draft&&{...draft,end};hold(press,5000);}
+        if(!active.locked)void dispatchEdit("paintGradient",{...args,press});
+      }
       return;
     }
     if(isRetouchTool(tool)) {
       const args=retouchStrokeArgs(tool,active.id,path,offset,paintTools);
-      void run(async signal=>{if(!signal.aborted&&!active.locked)await dispatchEdit("retouchStroke",args);});
+      if(!active.locked)void dispatchEdit("retouchStroke",{...args,press});
       return;
     }
     if(tool==="brush"||tool==="eraser"||tool==="pencil") {
       const rest=open&&open.sent>0?path.slice(open.sent):path;
-      const payload={layerId:open?.layerId??active.id,tool,xs:rest.map(point=>point[0]),ys:rest.map(point=>point[1]),...(open&&open.sent>0?{phase:"commit",gesture:open.gesture}:{})};
-      let ran=false;
-      void run(async signal=>{ran=true;if(!signal.aborted&&!active.locked)await dispatchEdit("paintStroke",payload);});
-      if(!ran&&open&&open.sent>0)void dispatch("paintStroke",{layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",gesture:open.gesture});
+      const payload={layerId:open?.layerId??active.id,tool,xs:rest.map(point=>point[0]),ys:rest.map(point=>point[1]),...(open&&open.sent>0?{phase:"commit"}:{}),gesture:press};
+      if(!active.locked)void dispatchEdit("paintStroke",payload);
       return;
     }
+    const merge=gestureMerge(modifiers.current);
     void run(async signal=>{
       if(tool==="rectangle" || tool==="ellipse" || tool==="lasso") {
         if(signal.aborted) return;
         if(tool==="lasso" && path.length<3) return;
-        await select(tool,tool==="lasso"?path:[start,end],gestureMerge(event));
+        await select(tool,tool==="lasso"?path:[start,end],merge);
       }
     });
   };
   if(!text) return null;
   return <>
-    <canvas ref={overlay} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
-    <canvas ref={strokeLayer} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
+    <canvas ref={pendingCanvas} width={0} height={0} data-pending-strokes="" aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-30 origin-top-left" />
+    <canvas ref={overlay} hidden={suspended} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
+    <canvas ref={strokeLayer} hidden={suspended} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
+    <div ref={heldLayer} data-held-previews="" style={{display:"contents"}} />
+    <canvas ref={liveCanvas} data-live-stroke="" aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-30 origin-top-left" />
+    <canvas ref={regionCanvas} data-live-region="" aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-30 origin-top-left" />
+    {stack?.above.map(layer=><canvas key={layer.id} data-live-above="" aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-30 origin-top-left" style={{opacity:layer.opacity,mixBlendMode:layer.blend as never}} ref={element=>{
+      const image=exact.current?.above.get(layer.id);
+      if(!element){aboveCanvases.current.delete(layer.id);return;}
+      if(aboveCanvases.current.get(layer.id)===element||!image)return;
+      aboveCanvases.current.set(layer.id,element);element.width=image.width;element.height=image.height;
+      const context=element.getContext("2d");
+      if(context){const data=context.createImageData(image.width,image.height);data.data.set(image.pixels);context.putImageData(data,0,0);}
+      schedulePaint(true);
+    }}/>)}
+    {!suspended && <>
     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-hidden">
       <g ref={guides} fill="none" stroke="#ffcc00" strokeWidth={1.5}>
         <circle ref={brushOutline} data-brush-cursor="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
@@ -576,5 +1018,6 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     {message && <p role="status" className="sr-only">{message}</p>}
     {hint && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
     {error && <p role="alert" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs text-destructive">{text.error}: {error}</p>}
+    </>}
   </>;
 }

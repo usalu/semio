@@ -17,6 +17,8 @@ pub trait ArtifactStoreBatchDigest<M>:ErasedSnapshotRetirement{
  fn next_digest_work_demand(&self,window:usize)->Result<u64,ValueError>;
  fn advance_digest(&mut self,window:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>;
  fn ready(&self)->bool;
+ /// 📊️ Canonical bytes the seal has counted and hashed so far; absent before the seal exists and after it hands the edit back.
+ fn canonical_progress(&self)->Option<(u64,u64)>;
  /// 🔭️ Names the stalled step of this digest: state bits, work quote and next copy demand.
  fn witness(&self)->[u64;3];
  fn take_edit(&mut self,grant:RetainedCloneGrant)->Result<Option<(Box<Edit<M>>,[u8;32],RetainedCloneProgress)>,ValueError>;
@@ -80,6 +82,7 @@ impl<M:RetireOwned+ArtifactCanonicalJsonTree+Send+Sync+'static> ArtifactStoreBat
   paid_progress(effect,step)
  }
  fn ready(&self)->bool{self.original.as_ref().is_some_and(ArtifactCanonicalEditSealCursor::is_ready)}
+ fn canonical_progress(&self)->Option<(u64,u64)>{self.original.as_ref().map(|original|(original.canonical_length(),original.hashed_length()))}
  fn witness(&self)->[u64;3]{
   if let Some(original)=self.original.as_ref(){return original.witness();}
   let flags=[self.edit.is_some(),self.admission.is_some(),self.source.is_some(),self.edit_close.is_some()];
@@ -122,6 +125,8 @@ pub trait ArtifactStoreBatchMessage<M>:ErasedSnapshotRetirement{
  fn next_message_demand(&self,body:usize)->Result<RetirementDemand,ValueError>;
  fn advance_message(&mut self,document:&str,schema:&str,observed:Option<&str>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>;
  fn ready(&self)->bool;
+ /// 📊️ Causal message bytes written so far.
+ fn written(&self)->u64;
  fn take_edit_message(&mut self,grant:RetainedCloneGrant)->Result<Option<(Box<Edit<M>>,OriginalCausalMessageBytes,RetainedCloneProgress)>,ValueError>;
  fn begin_close(&mut self);
 }

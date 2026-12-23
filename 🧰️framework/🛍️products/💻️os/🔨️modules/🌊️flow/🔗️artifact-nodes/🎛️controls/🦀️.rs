@@ -19,7 +19,7 @@ pub struct Row {
 }
 
 /// 🧾️ What a node's rows are made from: the last listing, the kinds that can be created, the target's descriptor, whether the node has created artifacts,
-/// whether a write of it is under way and how far that write is.
+/// whether a write of it is under way and how far that write is, and whether the host is opening its target.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Facts<'a> {
     pub listing: &'a [DslValue],
@@ -28,6 +28,7 @@ pub struct Facts<'a> {
     pub owns: bool,
     pub writing: bool,
     pub progress: Option<(u64, u64)>,
+    pub opening: bool,
 }
 
 fn text(value: &str) -> DslValue {
@@ -110,7 +111,7 @@ fn action_rows(node: &str, params: &DslValue) -> Vec<Row> {
 
 /// 🧾️ The rows of `node`: `kind` is the operator id or the widget kind, `params` the node's parameters.
 pub fn rows(node: &str, kind: &str, params: &DslValue, facts: Facts<'_>) -> Vec<Row> {
-    let Facts { listing, kinds, descriptor, owns, writing, progress } = facts;
+    let Facts { listing, kinds, descriptor, owns, writing, progress, opening } = facts;
     let mut rows = Vec::new();
     let button = |key: &str, en: &str, de: &str, action: &str, name: &str| row(key.to_string(), en.to_string(), de.to_string(), action, vec![(name, text(node))], false);
     match kind {
@@ -162,8 +163,12 @@ pub fn rows(node: &str, kind: &str, params: &DslValue, facts: Facts<'_>) -> Vec<
         rows.push(button("run", "Run", "Ausführen", "flowArtifactSync", "run"));
     }
     if writing {
-        let (en, de) = progress.map_or_else(|| ("Writing".to_string(), "Schreibt".to_string()), |(done, total)| (format!("Writing {done}/{total}"), format!("Schreibt {done}/{total}")));
+        let (writes, schreibt) = if opening { ("Opening to write", "Öffnet zum Schreiben") } else { ("Writing", "Schreibt") };
+        let (en, de) = progress.map_or_else(|| (writes.to_string(), schreibt.to_string()), |(done, total)| (format!("{writes} {done}/{total}"), format!("{schreibt} {done}/{total}")));
         rows.push(choose(node, "cancel".into(), format!("{en} — cancel"), format!("{de} — abbrechen"), "cancel", text(""), false));
+    }
+    if opening && !writing {
+        rows.push(choose(node, "cancel-read".into(), "Opening the artifact — cancel".into(), "Artefakt wird geöffnet — abbrechen".into(), "cancel-read", text(""), false));
     }
     if owns {
         rows.push(button("release", "Release created artifacts", "Erzeugte Artefakte freigeben", "flowArtifactRelease", "widgetId"));

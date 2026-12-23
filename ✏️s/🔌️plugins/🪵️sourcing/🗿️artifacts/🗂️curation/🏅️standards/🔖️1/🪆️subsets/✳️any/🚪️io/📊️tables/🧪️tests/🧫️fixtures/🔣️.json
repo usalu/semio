@@ -1,0 +1,41 @@
+{
+  "stock": [
+    { "id": "beam-a", "name": "Beam, sawn \"A\"", "moduleId": "beams", "typology": "beams/timber", "availability": 8, "geometry": ["box", "0.1", "0.2", "3", "", "", "", ""] },
+    { "id": "slab-b", "name": "Slab B", "moduleId": "slabs", "typology": "slabs", "availability": 4, "geometry": ["slab", "1.2", "", "2.4", "0.2", "", "", ""] },
+    { "id": "door-c", "name": "Tür C", "moduleId": "doors", "typology": "doors/internal", "availability": 2, "geometry": ["glb", "", "", "", "", "", "door.glb", "2.1"] }
+  ],
+  "curated": [["beam-a", 3], ["door-c", 1]],
+  "curatedTable": [
+    ["objectId", "count", "name", "moduleId", "typology", "availability"],
+    ["beam-a", "3", "Beam, sawn \"A\"", "beams", "beams/timber", "8"],
+    ["door-c", "1", "Tür C", "doors", "doors/internal", "2"]
+  ],
+  "stockTable": [
+    ["objectId", "name", "moduleId", "typology", "availability", "geometry", "width", "height", "depth", "thickness", "profile", "url", "extent"],
+    ["beam-a", "Beam, sawn \"A\"", "beams", "beams/timber", "8", "box", "0.1", "0.2", "3", "", "", "", ""],
+    ["slab-b", "Slab B", "slabs", "slabs", "4", "slab", "1.2", "", "2.4", "0.2", "", "", ""],
+    ["door-c", "Tür C", "doors", "doors/internal", "2", "glb", "", "", "", "", "", "door.glb", "2.1"]
+  ],
+  "csv": "objectId,count,name,moduleId,typology,availability\r\nbeam-a,3,\"Beam, sawn \"\"A\"\"\",beams,beams/timber,8\r\ndoor-c,1,Tür C,doors,doors/internal,2\r\n",
+  "import": {
+    "table": [
+      ["note", "count", "objectId", "name"],
+      ["x", "0", "beam-a", ""],
+      ["", "9", "slab-b", "Renamed"],
+      ["", "two", "door-c", ""],
+      ["", "1", "ghost", ""],
+      ["", "1", "", ""],
+      ["", "2", "slab-b", ""]
+    ],
+    "curated": [["door-c", 1], ["slab-b", 4]],
+    "issues": [
+      ["sourcing.table.unknown-column", 1],
+      ["sourcing.table.bad-number", 4],
+      ["sourcing.table.missing-id", 6],
+      ["sourcing.table.duplicate", 7],
+      ["sourcing.table.read-only", 3],
+      ["sourcing.table.clamped", 3],
+      ["sourcing.table.unknown-object", 5]
+    ]
+  }
+}

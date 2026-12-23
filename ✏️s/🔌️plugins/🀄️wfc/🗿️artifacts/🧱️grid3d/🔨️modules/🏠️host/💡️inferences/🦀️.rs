@@ -70,8 +70,16 @@ pub struct Grid3dInferenceRequest {
 impl Grid3dInferenceRequest {
     /// 📸️ The stated snapshot, refused by name when the request carries none.
     pub fn resolve_snapshot(&self) -> Result<Grid3dSnapshot, String> {
-        self.snapshot.clone().ok_or_else(|| "s.wfc.grid3d-inference-no-snapshot:state `snapshot`".into())
+        self.snapshot.clone().ok_or_else(|| "s.wfc.grid3d-inference-no-snapshot:state `snapshot` / `snapshot` angeben".into())
     }
+}
+
+/// 📦️ Result rows merged into one encoded chunk, in bytes; a single larger row gets a chunk of its own.
+const ENCODE_CHUNK_BYTES: usize = 8 << 10;
+
+/// 📐️ The most bytes one encoded result row can take.
+fn row_capacity(row: &Grid3dAssignment) -> Result<usize, semio_framework_value::ValueError> {
+    row.tile_id.len().checked_mul(6).and_then(|bytes| bytes.checked_add(128)).and_then(usize::checked_next_power_of_two).and_then(|bytes| bytes.checked_mul(2)).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "grid3d output row capacity overflow / Kapazität einer grid3d-Ausgabezeile übergelaufen"))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
@@ -132,7 +140,7 @@ pub struct Grid3dInferenceJob {
     pub(crate) output: Option<semio_framework_job_payload::RetainedPayloadBuilder>,
     pub(crate) output_chunk: Option<Vec<u8>>,
     pub(crate) output_cursor: usize,
-    pub(crate) output_pending_row: bool,
+    pub(crate) output_closing: bool,
     pub(crate) output_finished: bool,
     pub(crate) output_started: bool,
     pub(crate) encoded_entries: usize,
@@ -200,7 +208,7 @@ impl Grid3dInferenceJob {
             output: Some(semio_framework_job_payload::RetainedPayloadBuilder::new(semio_framework_job_payload::JobPayloadStream::CommitOutput)),
             output_chunk: None,
             output_cursor: 0,
-            output_pending_row: false,
+            output_closing: false,
             output_finished: false,
             output_started: false,
             encoded_entries: 0,
@@ -219,6 +227,15 @@ impl Grid3dInferenceJob {
 
     pub fn operation(&self) -> semio_framework_job::Operation {
         self.operation
+    }
+
+    /// 📍️ The stage the next turn works on.
+    pub fn stage(&self) -> Grid3dInferenceStage {
+        self.stage
+    }
+
+    pub(crate) fn published(&self, child: engine::job::WfcJob<engine::grid3d::Grid3dTopology>) -> engine::job::WfcJob<engine::grid3d::Grid3dTopology> {
+        if self.publish_intermediate { child } else { child.with_terminal_publications() }
     }
 
     /// 🧯️ Why the search gave up, `None` while it runs and after a solved grid.
@@ -279,7 +296,7 @@ impl Grid3dInferenceJob {
     /// 👁️ A preview is due once the time interval has passed, or after enough units on a spent turn, so a large turn keeps working.
     pub(crate) fn preview_due(&self, now_ms: u64, spent: bool) -> bool {
         let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
-        elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
+        self.publish_intermediate && (elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL))
     }
 
     pub(crate) fn advance_compile(&mut self) -> Result<(), String> {
@@ -394,7 +411,7 @@ impl Grid3dInferenceJob {
                     } else {
                         self.topology = Some(topology.clone());
                         let child = engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed);
-                        self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
+                        self.child = Some(self.published(child));
                         self.stage = Grid3dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -425,7 +442,6 @@ impl Grid3dInferenceJob {
         } else {
             self.child_commit = None;
             self.encode_total = self.assignments.len();
-            self.assignments.reverse();
             self.stage = Grid3dInferenceStage::EncodeCommit;
         }
         Ok(())
@@ -434,9 +450,9 @@ impl Grid3dInferenceJob {
     /// 📤️ Encodes the result for as long as the step's own wallet and time allow.
     pub(crate) fn encode_turn(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         loop {
-            let before = (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_pending_row);
+            let before = (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_closing);
             self.encode_one(context)?;
-            let stalled = before == (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_pending_row);
+            let stalled = before == (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_closing);
             if stalled || self.stage != Grid3dInferenceStage::EncodeCommit || context.should_yield() || context.is_cancelled() {
                 return Ok(());
             }
@@ -459,18 +475,7 @@ impl Grid3dInferenceJob {
             let demand=semio_framework_value::RetirementDemand {release_bytes:chunk.capacity(),depth:1,..Default::default()};
             semio_framework_job::close_original_retained_step(context,demand,|_|{
                 self.output_chunk=None;
-                if !self.output_started {self.output_started=true;}
-                else if !self.output_pending_row {self.output_finished=true;}
-                semio_framework_value::RetainedWorkOutcome {result:Ok(semio_framework_job::RetainedCloneStep::Complete(semio_framework_job::RetainedCloneProgress {copied_items:1,released_bytes:demand.release_bytes,..Default::default()})),work:1}
-            })?;
-            return Ok(false);
-        }
-        if self.output_pending_row {
-            let demand=semio_framework_value::RetirementDemand {release_bytes:self.assignments.last().expect("encoded grid3d row").tile_id.capacity(),depth:1,..Default::default()};
-            semio_framework_job::close_original_retained_step(context,demand,|_|{
-                self.assignments.pop();
-                self.encoded_entries+=1;
-                self.output_pending_row=false;
+                self.output_finished=self.output_closing;
                 semio_framework_value::RetainedWorkOutcome {result:Ok(semio_framework_job::RetainedCloneStep::Complete(semio_framework_job::RetainedCloneProgress {copied_items:1,released_bytes:demand.release_bytes,..Default::default()})),work:1}
             })?;
             return Ok(false);
@@ -487,17 +492,27 @@ impl Grid3dInferenceJob {
             if self.output_payload.is_some() {self.stage=Grid3dInferenceStage::Complete;}
             return Ok(self.output_payload.is_some());
         }
-        let needed=if !self.output_started {128} else if let Some(row)=self.assignments.last() {
-            row.tile_id.len().checked_mul(6).and_then(|bytes|bytes.checked_add(128)).and_then(usize::checked_next_power_of_two).and_then(|bytes|bytes.checked_mul(2)).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"grid3d output row capacity overflow"))?
-        } else {16};
+        let rows=&self.assignments[self.encoded_entries..];
+        let needed=if !self.output_started {128} else if let Some(row)=rows.first() {row_capacity(row)?} else {16};
         let grant=context.retained_grant();
         if context.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_capacity_bytes<needed {return Ok(false);}
-        let text=if !self.output_started {format!(r#"{{"satisfiable":{},"assignments":["#,self.satisfiable)}
-        else if let Some(row)=self.assignments.last() {
-            self.output_pending_row=true;
-            let text=crate::standards::v1::subsets::any::io::text::inferences::encode_inference_value(row);
-            if self.encoded_entries==0 {text} else {format!(",{text}")}
-        } else {"]}".to_string()};
+        let text=if !self.output_started {
+            self.output_started=true;
+            format!(r#"{{"satisfiable":{},"assignments":["#,self.satisfiable)
+        } else if rows.is_empty() {
+            self.output_closing=true;
+            "]}".to_string()
+        } else {
+            let limit=grant.maximum_capacity_bytes.min(needed.max(ENCODE_CHUNK_BYTES));
+            let mut text=String::with_capacity(limit);
+            for row in rows {
+                if row_capacity(row)?>limit.saturating_sub(text.len()) {break;}
+                if self.encoded_entries>0 {text.push(',');}
+                text.push_str(&crate::standards::v1::subsets::any::io::text::inferences::encode_inference_value(row));
+                self.encoded_entries+=1;
+            }
+            text
+        };
         self.output_chunk=Some(text.into_bytes());
         self.output_cursor=0;
         let capacity=self.output_chunk.as_ref().unwrap().capacity();
@@ -549,7 +564,7 @@ impl Grid3dInferenceJob {
                 self.stage = Grid3dInferenceStage::EncodeCommit;
             }
         }
-        self.stage_preview(context)
+        if self.publish_intermediate { self.stage_preview(context) } else { self.run(context) }
     }
 
     /// ⏭️ Runs the bounded compile, map and encode spans; a child or restore turn is requested, never taken here.
@@ -576,12 +591,14 @@ impl Grid3dInferenceJob {
                 }
                 Grid3dInferenceStage::Restore => {
                     if self.restore_done {
-                        let publish_intermediate = self.publish_intermediate;
-                        self.child = self.restore.as_mut().expect("restore job").take_job().map(|child| if publish_intermediate { child } else { child.with_terminal_publications() });
+                        self.child = self.restore.as_mut().expect("restore job").take_job().map(|child| self.published(child));
                         if let Some(restore)=self.restore.as_mut() {restore.begin_close();}
                         self.restore_done = false;
                         self.stage = Grid3dInferenceStage::Solve;
-                        return self.stage_preview(context);
+                        if self.publish_intermediate {
+                            return self.stage_preview(context);
+                        }
+                        continue;
                     }
                     return Grid3dInferenceJobRun::StepRestore;
                 }
@@ -624,7 +641,7 @@ impl Grid3dInferenceJob {
     /// 📏️ Quotes the next close turn in the order the ladder spends them.
     fn close_demands(&self) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         let nested = |mut demand: semio_framework_value::RetirementDemand| -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-            demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "inference close depth overflow"))?;
+            demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "inference close depth overflow / Tiefe beim Schließen der Inferenz übergelaufen"))?;
             Ok(demand)
         };
         if self.publication.is_some() {return engine::job::publication_retirement_demands(&self.publication);}
@@ -808,7 +825,7 @@ impl InteractiveJob for Grid3dInferenceJob {
 
     fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
         use semio_framework_job::JobOutcomeKind;
-        let absent = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "inference outcome has no retained owner");
+        let absent = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "inference outcome has no retained owner / Inferenzergebnis hat keinen haltenden Besitzer");
         match descriptor.kind() {
             JobOutcomeKind::Yield => descriptor.yielded(),
             JobOutcomeKind::Cancelled => descriptor.cancelled(),

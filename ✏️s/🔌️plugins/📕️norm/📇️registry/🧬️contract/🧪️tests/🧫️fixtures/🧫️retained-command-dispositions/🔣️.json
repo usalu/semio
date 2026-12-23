@@ -296,8 +296,8 @@
     ],
     "expected": {
       "apps": 15,
-      "routesPerApp": 16,
-      "identities": 240
+      "routesPerApp": 20,
+      "identities": 300
     }
   }
 }

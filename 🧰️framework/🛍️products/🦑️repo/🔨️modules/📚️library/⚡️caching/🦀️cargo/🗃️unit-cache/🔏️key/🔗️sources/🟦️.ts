@@ -80,6 +80,11 @@ const WRITTEN=UNIT_CACHE_POLICY_V1.key.compilerWrittenFiles.map(pattern=>new Reg
 /** 🖊️ Whether a path of the dependency file is written by the compilation itself, so it is no input of it: the observation file a proc-macro writes under `semio-compiler-resources/<ms>-<pid>-<n>/` for the build receipt (`with_compiler_resources_v1` registers it with the compiler, so it appears in the dependency file, but nothing the compiler produces is a function of it). */
 export const compilerWrittenV1=(path:string):boolean=>WRITTEN.some(pattern=>pattern.test(path.replaceAll("\\","/")));
 
+const OBSERVATION=new Set<string>(UNIT_CACHE_POLICY_V1.key.observationEnvironmentNames);
+
+/** 🔭️ Whether the compiler of this unit read the compiler resource root (`observationEnvironmentNames`, tracked by the proc-macros that record what they read): its observation files belong to the compile that wrote them, in the lane that wrote them, so the unit is compiled there and never stored, shared or taken from elsewhere. A stored one would have no observations for the build provenance, and the value or absence another machine recorded would compile the unit and every dependant again. */
+export const observesCompilerResourcesV1=(depInfo:string):boolean=>parseDepInfoV1(depInfo).environment.some(row=>OBSERVATION.has(row.name));
+
 /** 🧼️ The dependency file of a compilation without what the compilation itself wrote: the observation file of a proc-macro (a target-line entry, its `path:` line and its `# checksum:` line) lives under a directory named by the clock and the process id of that run, so two compilations of one unit, on one machine or two, listed other paths and other checksums and the stored `.d` of every unit with a proc-macro differed by origin. Everything else stays byte for byte; equal compilations give equal text. */
 export function canonicalDepInfoV1(text:string):string{
  const written=(path:string):boolean=>compilerWrittenV1(path.replaceAll("\\ "," "));
@@ -106,8 +111,8 @@ export const registryCrateDirectoryV1=(directory:string):boolean=>/(^|\/)registr
 
 /** 🕳️ What the dependency file of a finished compilation lists that the key did not cover: a file the scan missed (a path of the dependency file that is none of `covered`, resolved against `cwd`) or an environment name the key neither selects nor scanned (`env:NAME`). What the finished compilation lists beyond the scan becomes the slot's input manifest (see `observedManifestV1`), the unit is keyed on the complete set and published under that key: no compiled unit is discarded for a gap; only a dependency file that is missing leaves the unit unshared. */
 export function keyGapV1(input:Readonly<{cwd:string;covered:ReadonlySet<string>;keyedNames:ReadonlySet<string>;depInfo:string;crateDirectory?:string}>):string[]{
- const parsed=parseDepInfoV1(input.depInfo),gap:string[]=[],selected=new Set<string>([...UNIT_CACHE_POLICY_V1.key.environmentNames,...UNIT_CACHE_POLICY_V1.key.linkerEnvironmentNames]),ignored=new Set<string>(UNIT_CACHE_POLICY_V1.key.environmentIgnored),sealed=input.crateDirectory!==undefined&&registryCrateDirectoryV1(input.crateDirectory)?input.crateDirectory.replaceAll("\\","/").replace(/\/+$/u,"")+"/":undefined;
+ const parsed=parseDepInfoV1(input.depInfo),gap:string[]=[],selected=new Set<string>([...UNIT_CACHE_POLICY_V1.key.environmentNames,...UNIT_CACHE_POLICY_V1.key.linkerEnvironmentNames]),sealed=input.crateDirectory!==undefined&&registryCrateDirectoryV1(input.crateDirectory)?input.crateDirectory.replaceAll("\\","/").replace(/\/+$/u,"")+"/":undefined;
  for(const path of parsed.dependencies)if(!input.covered.has(resolve(input.cwd,path))&&!compilerWrittenV1(path)&&!(sealed!==undefined&&resolve(input.cwd,path).replaceAll("\\","/").startsWith(sealed)))gap.push(path);
- for(const row of parsed.environment)if(!input.keyedNames.has(row.name)&&!selected.has(row.name)&&!ignored.has(row.name)&&!UNIT_CACHE_POLICY_V1.key.environmentPrefixes.some(prefix=>row.name.startsWith(prefix)))gap.push("env:"+row.name);
+ for(const row of parsed.environment)if(!input.keyedNames.has(row.name)&&!selected.has(row.name)&&!OBSERVATION.has(row.name)&&!UNIT_CACHE_POLICY_V1.key.environmentPrefixes.some(prefix=>row.name.startsWith(prefix)))gap.push("env:"+row.name);
  return gap;
 }

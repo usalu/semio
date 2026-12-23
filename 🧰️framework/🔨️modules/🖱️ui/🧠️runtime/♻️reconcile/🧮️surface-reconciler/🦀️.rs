@@ -3,6 +3,38 @@
 use super::*;
 
 //#region 🔖️Reconciler
+/// 🧾️ The credits one fresh reconciliation of `tree` consumes, or the refusal that ends it, with every reservation released.
+#[cfg(any(test, feature = "testkit"))]
+pub fn fresh_surface_reconcile_usage(surface: &str, tree: ComponentTree) -> Result<SurfaceReconcileUsage, SurfaceReconcileFault> {
+    let current = SurfaceReconciler::from_text(surface);
+    let mut cursor = SurfaceReconcileCursor::new(tree, &current.shadow);
+    loop {
+        match cursor.step(&current.shadow) {
+            SurfaceReconcileStep::Yield { .. } => {}
+            SurfaceReconcileStep::Complete { shadow, patch } => {
+                let mut reconciler = SurfaceReconciler::from_shadow(shadow);
+                let usage = cursor.usage();
+                let mut output = None;
+                while !reconciler.seal_step(usage, &mut output, patch.is_some()).map_err(|_| SurfaceReconcileFault::CounterOverflow)? {}
+                if let Some(patch) = patch {
+                    let mut ready = SurfaceReconcileReadyPatch { generation: cursor.assembly_generation(), patch: pending_surface_patch(Some(patch)), credit: output, handback: reserve_surface_reconcile_handback(cursor.assembly_generation()) };
+                    while !ready.close_step() {}
+                }
+                while !cursor.retire_one() {}
+                while !reconciler.retire_one() {}
+                drain_surface_reconcile_registry_until_idle();
+                return Ok(usage);
+            }
+            SurfaceReconcileStep::Fault(fault) => {
+                while !cursor.retire_one() {}
+                drop(cursor);
+                drain_surface_reconcile_registry_until_idle();
+                return Err(fault);
+            }
+        }
+    }
+}
+
 /// ♻️ Keyed differ for one render surface: the retained [`SurfaceShadow`] it diffs against, composed with the
 /// handback reservation it owes the process-wide registry. The shadow owns every retained owner and its
 /// retirement; this owner only adds the registry hand-off that outlives it.

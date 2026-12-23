@@ -18,6 +18,13 @@ describe("host selection on click", () => {
     });
   });
 
+  it("lets the topmost target within the pick tolerance win over the area below", () => {
+    for (const { at, tolerance, picked } of fixture.near) {
+      const targets = picked === null ? [] : [{ granularity: "node", id: picked }];
+      expect(pickSelectArgs(layers, at as Point, tolerance, "replace")?.targets).toBe(JSON.stringify(targets));
+    }
+  });
+
   it("passes the merge mode through and stays silent without the flag", () => {
     expect(pickSelectArgs(layers, [2, 2], 0, "additive")?.merge).toBe("additive");
     const plain = layers.slice(1);

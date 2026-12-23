@@ -1,0 +1,1061 @@
+{
+ "version": 1,
+ "atMs": 1798042627833,
+ "findings": [
+  {
+   "key": "21997b1164e138d4",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🔣️.json",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798036030275-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs",
+    "sha256": "a632771542bc0645163ca06b5046915776440c133d2737924aaa4846c3c0ae38",
+    "set": {
+     "id": "1798035951657-000000-g1-m14",
+     "size": 6
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🔣️.json, which is not on live. Sent by g1-m14 at 2026-12-23T14:27:10.275Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🔣️.json, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:27:10.275Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "dd11c3a82b655088",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798042137106-000000-g1-m01",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx",
+    "sha256": "33fc19ccfb41f729ca621bb5339135df408a9b335203c421df5678bf457fed39",
+    "set": {
+     "id": "1798041676618-000000-g1-m01",
+     "size": 23
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx names 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts, which is not on live. Sent by g1-m01 at 2026-12-23T16:08:57.106Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx nennt 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts, das auf live fehlt. Gesendet von g1-m01 um 2026-12-23T16:08:57.106Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "6489bada23a64dcd",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🧪️tests/🚧️declared-action-law/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m17",
+    "hlc": "1798027628813-000000-g1-m17",
+    "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs",
+    "sha256": "008ae7fc754bce87356e4f215b286a221ac9f86b471f3ad784980209c6a1b10a",
+    "set": {
+     "id": "1798027628624-000000-g1-m17",
+     "size": 4
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs names ✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🧪️tests/🚧️declared-action-law/🦀️.rs, which is not on live. Sent by g1-m17 at 2026-12-23T12:07:08.813Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs nennt ✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🧪️tests/🚧️declared-action-law/🦀️.rs, das auf live fehlt. Gesendet von g1-m17 um 2026-12-23T12:07:08.813Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "caeb253028ae0ed8",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798039237045-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs",
+    "sha256": "238dc9c1f9d188086be3e2cd7f1580eb27de671a103e5b42343e0580dbde8506",
+    "set": {
+     "id": "1798039034714-000000-g1-m14",
+     "size": 10
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T15:20:37.045Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T15:20:37.045Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "285d7e9f0022f3c2",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️history-lines/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798039237045-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs",
+    "sha256": "238dc9c1f9d188086be3e2cd7f1580eb27de671a103e5b42343e0580dbde8506",
+    "set": {
+     "id": "1798039034714-000000-g1-m14",
+     "size": 10
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️history-lines/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T15:20:37.045Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️history-lines/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T15:20:37.045Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "5d3aa9a846790713",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798018676880-000000-g1-m14",
+    "path": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "31a5aaa46f9bff5a7fed187921fc9e81442782eee8d2158664d26f65ffbac9a6"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs names ✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T09:37:56.880Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs nennt ✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T09:37:56.880Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "ce42c0b787f5819a",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🔣️prepared-rasters.json",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m17",
+    "hlc": "1798021778575-000000-g1-m17",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs",
+    "sha256": "349d7dff37d03f4119e83dbbd171d7a7eac1e7fba9951376bf756027067076c6"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🔣️prepared-rasters.json, which is not on live. Sent by g1-m17 at 2026-12-23T10:29:38.575Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🔣️prepared-rasters.json, das auf live fehlt. Gesendet von g1-m17 um 2026-12-23T10:29:38.575Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "234389a3799efd34",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798036911567-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/🦀️.rs",
+    "sha256": "f86c934c3ce591e817c538f7796412aef4687bc27dd638eef6783f131a8cd41c",
+    "set": {
+     "id": "1798036613611-000000-g1-m14",
+     "size": 23
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json, which is not on live. Sent by g1-m14 at 2026-12-23T14:41:51.567Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:41:51.567Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "6e10c810d015a7b0",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🧫️cases/🔣️.json",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798037439541-000000-g1-m01",
+    "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "8593d3f2acdbff1ca90bcce72c114e47134a44023e293c4db3cc4f046627af68",
+    "set": {
+     "id": "1798037111805-000000-g1-m01",
+     "size": 20
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🔬️unit/🦀️.rs names ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🧫️cases/🔣️.json, which is not on live. Sent by g1-m01 at 2026-12-23T14:50:39.541Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🔬️unit/🦀️.rs nennt ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/✅️quality/🧪️tests/🧫️cases/🔣️.json, das auf live fehlt. Gesendet von g1-m01 um 2026-12-23T14:50:39.541Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "67c12004a8724a5f",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798034313872-000000-g1-m14",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+    "sha256": "c19bfdb237ffd7a55bfd446783cc48f5d0c445ab553536064031b15c1a79f7c8",
+    "set": {
+     "id": "1798034245411-000000-g1-m14",
+     "size": 8
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs names ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T13:58:33.872Z. No machine that answered holds the other half.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs nennt ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T13:58:33.872Z. Kein Rechner, der geantwortet hat, hat die andere Hälfte."
+   }
+  },
+  {
+   "key": "1abac42ae59aa058",
+   "missing": {
+    "kind": "missing-export",
+    "path": "🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts",
+    "names": [
+     "validateAndPublishTrustedCandidate"
+    ],
+    "importer": "🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798034618896-000000-g1-m01",
+    "path": "🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts",
+    "sha256": "0c4f978233577e2553daf814f567a046252c96ecbab43d01380cbb862d416878"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts imports validateAndPublishTrustedCandidate from 🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts, which does not export it on live. Sent by g1-m01 at 2026-12-23T14:03:38.896Z.",
+    "de": "Halb gesendete Änderung: 🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts importiert validateAndPublishTrustedCandidate aus 🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts, das es auf live nicht exportiert. Gesendet von g1-m01 um 2026-12-23T14:03:38.896Z."
+   }
+  },
+  {
+   "key": "db54db391d9b7a47",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📇️head-record/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798036028545-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "8c5bbcc26875999f90b9765362487abc1caa010027f4a60aae605387b315e78d",
+    "set": {
+     "id": "1798035951657-000000-g1-m14",
+     "size": 6
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📇️head-record/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T14:27:08.545Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/📇️head-record/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:27:08.545Z."
+   }
+  },
+  {
+   "key": "d3ace7ce4606ddb1",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798036028545-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "8c5bbcc26875999f90b9765362487abc1caa010027f4a60aae605387b315e78d",
+    "set": {
+     "id": "1798035951657-000000-g1-m14",
+     "size": 6
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T14:27:08.545Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:27:08.545Z."
+   }
+  },
+  {
+   "key": "6a6923da7266871f",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🧪️tests/🧫️textured/🔣️.json",
+    "names": [],
+    "importer": "🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798034636422-000000-g1-m01",
+    "path": "🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs",
+    "sha256": "42f2d2d01bc95bbfb2ed85ee5496058a429faa61dcafae5b6161810619bfca34"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs names 🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🧪️tests/🧫️textured/🔣️.json, which is not on live. Sent by g1-m01 at 2026-12-23T14:03:56.422Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🦀️.rs nennt 🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🧪️tests/🧫️textured/🔣️.json, das auf live fehlt. Gesendet von g1-m01 um 2026-12-23T14:03:56.422Z."
+   }
+  },
+  {
+   "key": "3bb35caf379bd149",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas/🟦️.ts",
+    "names": [],
+    "importer": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📚️examples/🟦️.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798034857844-000000-g1-m02",
+    "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📚️examples/🟦️.ts",
+    "sha256": "cb1812489b1900111fc4c0f6b037dc9db6a45d076944aeaaa823e30bec92937b",
+    "set": {
+     "id": "1798034857844-000000-g1-m02",
+     "size": 2
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📚️examples/🟦️.ts names ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas/🟦️.ts, which is not on live. Sent by g1-m02 at 2026-12-23T14:07:37.844Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📚️examples/🟦️.ts nennt ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas/🟦️.ts, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:07:37.844Z."
+   }
+  },
+  {
+   "key": "4e9dcfff9a8d43c2",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️fillet-surface.ts",
+    "names": [],
+    "importer": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️stl.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798034858142-000000-g1-m02",
+    "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️stl.ts",
+    "sha256": "85f35fafecbee9388dd8936cda95631cc933998a0a60f9d8900cbc2e30eaf464",
+    "set": {
+     "id": "1798034857844-000000-g1-m02",
+     "size": 2
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️stl.ts names ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️fillet-surface.ts, which is not on live. Sent by g1-m02 at 2026-12-23T14:07:38.142Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️stl.ts nennt ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📤️export/📐️fillet-surface.ts, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:07:38.142Z."
+   }
+  },
+  {
+   "key": "806a24e5356cd894",
+   "missing": {
+    "kind": "missing-export",
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts",
+    "names": [
+     "withOrchestratorCapacityV1"
+    ],
+    "importer": "📜️script.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798034875237-000000-g1-m02",
+    "path": "📜️script.ts",
+    "sha256": "5869e897e097f967d2372b0ee27b5b29d4fcac5f4bdddb33992c385602febce3",
+    "set": {
+     "id": "1798034873127-000000-g1-m02",
+     "size": 6
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 📜️script.ts imports withOrchestratorCapacityV1 from 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts, which does not export it on live. Sent by g1-m02 at 2026-12-23T14:07:55.237Z.",
+    "de": "Halb gesendete Änderung: 📜️script.ts importiert withOrchestratorCapacityV1 aus 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts, das es auf live nicht exportiert. Gesendet von g1-m02 um 2026-12-23T14:07:55.237Z."
+   }
+  },
+  {
+   "key": "bab52e3c3a3a1e49",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🥽️mesh-workbench/🧪️tests/🧩️example/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798035890914-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs",
+    "sha256": "85f05b84c5bcd8e7cddd3efce289bb1f13a1d9d0efaaa64deb3ecf3546c59b13"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs names ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🥽️mesh-workbench/🧪️tests/🧩️example/🦀️.rs, which is not on live. Sent by g1-m02 at 2026-12-23T14:24:50.914Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs nennt ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🥽️mesh-workbench/🧪️tests/🧩️example/🦀️.rs, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:24:50.914Z."
+   }
+  },
+  {
+   "key": "3e0cfc0353990974",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798035957487-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs",
+    "sha256": "adf01cce92969ad843f114179899fc2255a72f135ee2113759c9467062d1d603"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs names ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs, which is not on live. Sent by g1-m02 at 2026-12-23T14:25:57.487Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs nennt ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:25:57.487Z."
+   }
+  },
+  {
+   "key": "e8a2ce057c7e0534",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798035958917-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs",
+    "sha256": "7676a04135c0e5671d46e4dba9f6ab9be4db754b1e8a75c522dffd92048cf132"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs names ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv, which is not on live. Sent by g1-m02 at 2026-12-23T14:25:58.917Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs nennt ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:25:58.917Z."
+   }
+  },
+  {
+   "key": "21fd538907d54174",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-units.tsv",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798035959136-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "6342fbc5a56aaa17d3859e9b2df8c09321b5e269315179e0e08fbbd91728a4be"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs names ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-units.tsv, which is not on live. Sent by g1-m02 at 2026-12-23T14:25:59.136Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs nennt ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-units.tsv, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:25:59.136Z."
+   }
+  },
+  {
+   "key": "9900be03bd8f9aea",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798035959136-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "6342fbc5a56aaa17d3859e9b2df8c09321b5e269315179e0e08fbbd91728a4be"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs names ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv, which is not on live. Sent by g1-m02 at 2026-12-23T14:25:59.136Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs nennt ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:25:59.136Z."
+   }
+  },
+  {
+   "key": "8942bbede01314ca",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798035959136-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "6342fbc5a56aaa17d3859e9b2df8c09321b5e269315179e0e08fbbd91728a4be"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs names ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv, which is not on live. Sent by g1-m02 at 2026-12-23T14:25:59.136Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs nennt ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:25:59.136Z."
+   }
+  },
+  {
+   "key": "eefab85b978d7345",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m21",
+    "hlc": "1798035984917-000000-g1-m21",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts",
+    "sha256": "82e558a648f304e5fdd76ba9dd6be665f146dfb575dd14f13dedc06108c85008",
+    "set": {
+     "id": "1798035963628-000000-g1-m21",
+     "size": 43
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts, which is not on live. Sent by g1-m21 at 2026-12-23T14:26:24.917Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🚚️document/🟦️.ts nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫥️payload-transfer/🟦️.ts, das auf live fehlt. Gesendet von g1-m21 um 2026-12-23T14:26:24.917Z."
+   }
+  },
+  {
+   "key": "f39ad86463317415",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🔌️item-port-laws/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798036063208-000000-g1-m02",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "197a7a25c4a4372ef26450e308ee3b6e190a0b2544d3632221d4bc236508f3c7"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🔌️item-port-laws/🦀️.rs, which is not on live. Sent by g1-m02 at 2026-12-23T14:27:43.208Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🔌️item-port-laws/🦀️.rs, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:27:43.208Z."
+   }
+  },
+  {
+   "key": "b752f7892d5cc256",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798036063208-000000-g1-m02",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs",
+    "sha256": "197a7a25c4a4372ef26450e308ee3b6e190a0b2544d3632221d4bc236508f3c7"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs, which is not on live. Sent by g1-m02 at 2026-12-23T14:27:43.208Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T14:27:43.208Z."
+   }
+  },
+  {
+   "key": "708f01740a2b5b64",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🔣️.json",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798036223311-000000-g1-m01",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts",
+    "sha256": "dc37928998e71df6e4f95260665ffb632b0a925b79b289e836f15d9ff2466ce7",
+    "set": {
+     "id": "1798035990801-000000-g1-m01",
+     "size": 120
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts names 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🔣️.json, which is not on live. Sent by g1-m01 at 2026-12-23T14:30:23.311Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts nennt 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🔣️.json, das auf live fehlt. Gesendet von g1-m01 um 2026-12-23T14:30:23.311Z."
+   }
+  },
+  {
+   "key": "66f0c58b1344203a",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📜️event-log-stream/event-log.test.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798036251856-000000-g1-m14",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📜️event-log-stream/event-log.test.ts",
+    "sha256": "99ccbe0254c8074f619fc9cc5594470fe274b79889d3e6699dce2ff9552a43c2",
+    "set": {
+     "id": "1798036227154-000000-g1-m14",
+     "size": 12
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📜️event-log-stream/event-log.test.ts names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json, which is not on live. Sent by g1-m14 at 2026-12-23T14:30:51.856Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📜️event-log-stream/event-log.test.ts nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:30:51.856Z."
+   }
+  },
+  {
+   "key": "aa6c79bd921f8665",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m02",
+    "hlc": "1798039685650-000000-g1-m02",
+    "path": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs",
+    "sha256": "adad5e51c976f73f14c8caeb30112c0708865e329c9adcd9e9622d34eedc4e41",
+    "set": {
+     "id": "1798039685490-000000-g1-m02",
+     "size": 3
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs names ✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs, which is not on live. Sent by g1-m02 at 2026-12-23T15:28:05.650Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs nennt ✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs, das auf live fehlt. Gesendet von g1-m02 um 2026-12-23T15:28:05.650Z."
+   }
+  },
+  {
+   "key": "db5fc6e138ae156d",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🧪️tests/🚧️declared-action-law/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798037672635-000000-g1-m14",
+    "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs",
+    "sha256": "3dbfc2d04389b4e1dadf3fd60c29c46ebfe4e1309d222804511f59546632d7fa",
+    "set": {
+     "id": "1798037597336-000000-g1-m14",
+     "size": 12
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs names ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🧪️tests/🚧️declared-action-law/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T14:54:32.635Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs nennt ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🧪️tests/🚧️declared-action-law/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:54:32.635Z."
+   }
+  },
+  {
+   "key": "a027d9e7dde667c1",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m14",
+    "hlc": "1798037674528-000000-g1-m14",
+    "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs",
+    "sha256": "db2ac0b5b5f73afc79be5cf02f6bd85a441c402b2720574b3a2d9e1dda349839",
+    "set": {
+     "id": "1798037597336-000000-g1-m14",
+     "size": 12
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs names ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs, which is not on live. Sent by g1-m14 at 2026-12-23T14:54:34.528Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs nennt ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🧪️tests/🚧️declared-action-law/🦀️.rs, das auf live fehlt. Gesendet von g1-m14 um 2026-12-23T14:54:34.528Z."
+   }
+  },
+  {
+   "key": "c2ff81fc46c8379f",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/saving-cases.json",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m21",
+    "hlc": "1798037914469-000000-g1-m21",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs",
+    "sha256": "a9b407b27cd2c215436c85ad16d644e3953fc9a2a962144eea5aef3fb1545e44",
+    "set": {
+     "id": "1798037907742-000000-g1-m21",
+     "size": 27
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/saving-cases.json, which is not on live. Sent by g1-m21 at 2026-12-23T14:58:34.469Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/saving-cases.json, das auf live fehlt. Gesendet von g1-m21 um 2026-12-23T14:58:34.469Z."
+   }
+  },
+  {
+   "key": "c8849e09887ea035",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🟦️.ts",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🟦️.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m21",
+    "hlc": "1798038378984-000000-g1-m21",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🟦️.ts",
+    "sha256": "baf43546bdcfb70115b7598917bce358f6762284cb3aef71c5ced8fce618d359",
+    "set": {
+     "id": "1798038030668-000000-g1-m21",
+     "size": 2
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🟦️.ts names 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🟦️.ts, which is not on live. Sent by g1-m21 at 2026-12-23T15:06:18.984Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🟦️.ts nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🟦️.ts, das auf live fehlt. Gesendet von g1-m21 um 2026-12-23T15:06:18.984Z."
+   }
+  },
+  {
+   "key": "b03f309c149bd8a0",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🧰️original-support.rs",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m22",
+    "hlc": "1798039052960-000000-g1-m22",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs",
+    "sha256": "63d0977d0ba7901dcf5708f58a08fce0330470f38432ce8a5f61bbf1f51241d3"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs names ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🧰️original-support.rs, which is not on live. Sent by g1-m22 at 2026-12-23T15:17:32.960Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs nennt ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🧰️original-support.rs, das auf live fehlt. Gesendet von g1-m22 um 2026-12-23T15:17:32.960Z."
+   }
+  },
+  {
+   "key": "e4829a52909f5cff",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️retained-notices.json",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m22",
+    "hlc": "1798039052960-000000-g1-m22",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs",
+    "sha256": "63d0977d0ba7901dcf5708f58a08fce0330470f38432ce8a5f61bbf1f51241d3"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs names ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️retained-notices.json, which is not on live. Sent by g1-m22 at 2026-12-23T15:17:32.960Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs nennt ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️retained-notices.json, das auf live fehlt. Gesendet von g1-m22 um 2026-12-23T15:17:32.960Z."
+   }
+  },
+  {
+   "key": "297eb7d95030e54c",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️one-step-law.json",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m22",
+    "hlc": "1798039052960-000000-g1-m22",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs",
+    "sha256": "63d0977d0ba7901dcf5708f58a08fce0330470f38432ce8a5f61bbf1f51241d3"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs names ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️one-step-law.json, which is not on live. Sent by g1-m22 at 2026-12-23T15:17:32.960Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs nennt ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️one-step-law.json, das auf live fehlt. Gesendet von g1-m22 um 2026-12-23T15:17:32.960Z."
+   }
+  },
+  {
+   "key": "11f5763becd8bf58",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️cancel-mid-kernel.json",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m22",
+    "hlc": "1798039052960-000000-g1-m22",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs",
+    "sha256": "63d0977d0ba7901dcf5708f58a08fce0330470f38432ce8a5f61bbf1f51241d3"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs names ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️cancel-mid-kernel.json, which is not on live. Sent by g1-m22 at 2026-12-23T15:17:32.960Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs nennt ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️cancel-mid-kernel.json, das auf live fehlt. Gesendet von g1-m22 um 2026-12-23T15:17:32.960Z."
+   }
+  },
+  {
+   "key": "17a8a6233a3b0050",
+   "missing": {
+    "kind": "missing-file",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️corner-radii.json",
+    "names": [],
+    "importer": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m22",
+    "hlc": "1798039052960-000000-g1-m22",
+    "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs",
+    "sha256": "63d0977d0ba7901dcf5708f58a08fce0330470f38432ce8a5f61bbf1f51241d3"
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs names ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️corner-radii.json, which is not on live. Sent by g1-m22 at 2026-12-23T15:17:32.960Z.",
+    "de": "Halb gesendete Änderung: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/📣️retained-notices.rs nennt ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/����️unit/🔣️corner-radii.json, das auf live fehlt. Gesendet von g1-m22 um 2026-12-23T15:17:32.960Z."
+   }
+  },
+  {
+   "key": "ea9db9627d5e4db9",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🧪️tests/🧭️mounted-origin/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m21",
+    "hlc": "1798039726141-000000-g1-m21",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs",
+    "sha256": "9975b348f38f938233c10fb3490a9091c4a8d0fd055a64a28737defff855a08d",
+    "set": {
+     "id": "1798039693417-000000-g1-m21",
+     "size": 103
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🧪️tests/🧭️mounted-origin/🦀️.rs, which is not on live. Sent by g1-m21 at 2026-12-23T15:28:46.141Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🧪️tests/🧭️mounted-origin/🦀️.rs, das auf live fehlt. Gesendet von g1-m21 um 2026-12-23T15:28:46.141Z."
+   }
+  },
+  {
+   "key": "e76183cc795b9762",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🧪️tests/🔬️unit/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m21",
+    "hlc": "1798039726365-000000-g1-m21",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🦀️.rs",
+    "sha256": "34d7b5d8f1831589dcded8de1b9677cfe5d66376f8398c258d90c122ca0106c6",
+    "set": {
+     "id": "1798039693417-000000-g1-m21",
+     "size": 103
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🧪️tests/🔬️unit/🦀️.rs, which is not on live. Sent by g1-m21 at 2026-12-23T15:28:46.365Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🧪️tests/🔬️unit/🦀️.rs, das auf live fehlt. Gesendet von g1-m21 um 2026-12-23T15:28:46.365Z."
+   }
+  },
+  {
+   "key": "99c8237f74abfc6e",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🧪️tests/🕰️stale-authority/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m21",
+    "hlc": "1798039736190-000000-g1-m21",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🦀️.rs",
+    "sha256": "529c55640de04e615ec5d2d527d0b2062c2f1e1c1a18df84e029fdb801415dd3",
+    "set": {
+     "id": "1798039693417-000000-g1-m21",
+     "size": 103
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🦀️.rs names 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🧪️tests/🕰️stale-authority/🦀️.rs, which is not on live. Sent by g1-m21 at 2026-12-23T15:28:56.190Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🦀️.rs nennt 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🧪️tests/🕰️stale-authority/🦀️.rs, das auf live fehlt. Gesendet von g1-m21 um 2026-12-23T15:28:56.190Z."
+   }
+  },
+  {
+   "key": "7528f69bd3dab9c1",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🦀️.rs",
+    "names": [],
+    "importer": "🧰️framework/🔨️modules/🧵️job/🦀️.rs"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798041998434-000000-g1-m01",
+    "path": "🧰️framework/🔨️modules/🧵️job/🦀️.rs",
+    "sha256": "a4ba57d40397191fa48b3ad765e96d7a9dfa01a2deaf8941f6f4b689f131764c",
+    "set": {
+     "id": "1798041676618-000000-g1-m01",
+     "size": 23
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🔨️modules/🧵️job/🦀️.rs names 🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🦀️.rs, which is not on live. Sent by g1-m01 at 2026-12-23T16:06:38.434Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🔨️modules/🧵️job/🦀️.rs nennt 🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🦀️.rs, das auf live fehlt. Gesendet von g1-m01 um 2026-12-23T16:06:38.434Z."
+   }
+  },
+  {
+   "key": "358e60c07226ba01",
+   "missing": {
+    "kind": "missing-file",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts",
+    "names": [],
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts"
+   },
+   "sinceMs": 1798042599665,
+   "put": {
+    "origin": "g1-m01",
+    "hlc": "1798042129372-000000-g1-m01",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts",
+    "sha256": "21fce7d6b1b1d4ce306378914bd755d928229148c077e8cbe2ed8acab41cd377",
+    "set": {
+     "id": "1798041676618-000000-g1-m01",
+     "size": 23
+    }
+   },
+   "holder": null,
+   "stage": null,
+   "message": {
+    "en": "Half-sent change: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts names 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts, which is not on live. Sent by g1-m01 at 2026-12-23T16:08:49.372Z.",
+    "de": "Halb gesendete Änderung: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts nennt 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts, das auf live fehlt. Gesendet von g1-m01 um 2026-12-23T16:08:49.372Z."
+   }
+  }
+ ],
+ "machines": []
+}

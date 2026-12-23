@@ -1,0 +1,16 @@
+gateway /Users/ueli/Documents/semio/.cache/native-mcp/sets/1/gateway Dec 23 15:00:59 2026 models /Users/ueli/Documents/semio/.cache/native-mcp/sets/1/note/location.local-test.json
+=== kill run
+prepare cancelled at 200 MCP error -32001: kill run
+cancel prepare 200 | acknowledged 6 | lost 0  
+prepare cancelled at 2000 MCP error -32001: kill run
+cancel prepare 2000 | acknowledged 7 | lost 0  
+prepare cancelled at 5000 MCP error -32001: kill run
+edit failed {"code":"BUDGET_EXCEEDED","details":{"remedy":{"de":"Den Aufruf eingrenzen oder später wiederholen.","en":"Narrow the call or repeat it later."},"summary":{"de":"Der Aufruf braucht mehr, als sein Budget erlaubt.","en":"The call needs more than its budget."}},"message":"the document load reached its 
+cancel prepare 5000 | acknowledged 7 | lost 0  | next edit failed
+invoke cancelled at 100 {"code":"INPUT_INVALID","details":{"remedy":{"de":"Die in der Meldung genannten Argumente berichtigen und erneut aufrufen.","en":"Correct the arguments the message names and call again."},"summary":{"de":"Die Argumente des Aufrufs werden nicht angenommen.","en":"The call's arguments are not accepted
+edit failed {"code":"PLUGIN_UNAVAILABLE","details":{"faultCode":"guest.refused","remedy":{"de":"Der Plugin-Gast hat seinen Zug abgelehnt; die Meldung nennt Phase und Ursache. Versuche es einmal erneut und melde es den Betreuern des Plugins, falls es sich wiederholt.","en":"The plugin guest refused its turn; the
+cancel invoke 100 | acknowledged 7 | lost 0  | next edit failed
+invoke cancelled at 1500 {"code":"INPUT_INVALID","details":{"remedy":{"de":"Die in der Meldung genannten Argumente berichtigen und erneut aufrufen.","en":"Correct the arguments the message names and call again."},"summary":{"de":"Die Argumente des Aufrufs werden nicht angenommen.","en":"The call's arguments are not accepted
+edit failed {"code":"PLUGIN_UNAVAILABLE","details":{"faultCode":"guest.refused","remedy":{"de":"Der Plugin-Gast hat seinen Zug abgelehnt; die Meldung nennt Phase und Ursache. Versuche es einmal erneut und melde es den Betreuern des Plugins, falls es sich wiederholt.","en":"The plugin guest refused its turn; the
+cancel invoke 1500 | acknowledged 7 | lost 0  | next edit failed
+invoke cancelled at 3000 {"code":"INPUT_INVALID","details":{"remedy":{"de":"Die in der Meldung genannten Argumente berichtigen und erneut aufrufen.","en":"Correct the arguments the message names and call again."},"summary":{"de":"Die Argumente des Aufrufs werden nicht angenommen.","en":"The call's arguments are not accepted

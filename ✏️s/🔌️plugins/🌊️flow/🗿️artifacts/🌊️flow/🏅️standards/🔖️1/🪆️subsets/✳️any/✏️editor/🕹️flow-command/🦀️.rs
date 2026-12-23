@@ -6,7 +6,7 @@ use semio_plugin::{NoConfig, NoConfigMutation};
 use crate::editor::flow::commands::{
     add_widget, artifact_access, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_cancel, flow_eval_resolve, flow_eval_tick, flow_tessellate_resolve, focus_selection, move_media_node, node_graph_edit, node_graph_viewport,
     open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
-    set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit
+    set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit, export_graph, import_graph, import_graph_request
 };
 use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
 use crate::editor::flow::modes::generate::commands::{add_generation, remove_generation, rename_generation, select_generation, update_generation_values};
@@ -72,5 +72,8 @@ semio_plugin::app_commands! {
         "addComment" as "add-comment" => add_comment::AddComment,
         "addFrame" as "add-frame" => add_frame::AddFrame,
         "addTemplate" as "add-template" => add_template::AddTemplate,
+        "exportGraph" as "export-graph" => export_graph::ExportGraph,
+        "importGraphRequest" as "import-graph-request" => import_graph_request::ImportGraphRequest,
+        "importGraph" as "import-graph" => import_graph::ImportGraph,
     }
 }

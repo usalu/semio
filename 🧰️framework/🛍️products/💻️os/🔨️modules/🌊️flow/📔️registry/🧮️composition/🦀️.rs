@@ -1,7 +1,7 @@
 //! 🧮️ Composition of one registry out of the contributed manifests: each manifest is admitted on its own, a conflict keeps the extension that sorts first and every left-out part becomes a diagnostic. See [`super`].
 
 use super::*;
-use crate::extensions::schema::{FlowControl, FlowControlKind, FlowDiagnosticCode, FlowDisplay, FlowExtensionDiagnostic, FlowExtensionSurface, FlowTemplate, FlowTemplateRecord};
+use crate::extensions::schema::{FlowConversion, FlowExtensionContributes, FlowControl, FlowControlKind, FlowDiagnosticCode, FlowDisplay, FlowExtensionDiagnostic, FlowExtensionSurface, FlowTemplate, FlowTemplateRecord};
 use neural::{ChannelSpec, OperatorInfo};
 use std::collections::BTreeSet;
 
@@ -19,6 +19,7 @@ pub(crate) struct FlowExtensionComposition {
 #[derive(Default)]
 pub(crate) struct FlowAdmissionLedger {
     pub composition: FlowExtensionComposition,
+    built_in: BTreeSet<String>,
     installed: Vec<FlowExtensionInfo>,
     surfaces: Vec<FlowExtensionSurface>,
     diagnostics: Vec<FlowExtensionDiagnostic>,
@@ -33,6 +34,11 @@ impl FlowAdmissionLedger {
         self.diagnostics.push(FlowExtensionDiagnostic::new(extension_id, plugin_id, code, member, subject, other));
     }
 
+    /// 🔒️ Keeps the operators Flow itself registered out of reach of every manifest.
+    pub fn reserve(&mut self, operators: impl Iterator<Item = String>) {
+        self.built_in.extend(operators);
+    }
+
     /// 🏁️ Seals the composition once every manifest has been offered.
     pub fn finish(mut self) -> FlowExtensionComposition {
         self.diagnostics.sort();
@@ -45,6 +51,14 @@ impl FlowAdmissionLedger {
     /// 📥️ Registers one decoded manifest, leaving out every member that cannot be admitted.
     pub fn admit(&mut self, registry: &mut neural::Registry, plugin_id: &str, manifest: FlowExtensionManifest) {
         let FlowExtensionManifest { id, name, version, contributes, .. } = manifest;
+        if !is_version(&version) {
+            self.refuse(&id, plugin_id, FlowDiagnosticCode::InvalidVersion, "version", &version, None);
+            let FlowExtensionContributes { schemas, operators, templates, .. } = contributes;
+            schemas.retire_cold();
+            operators.retire_cold();
+            templates.into_iter().for_each(|template| template.tree.retire_cold());
+            return;
+        }
         let mut surface = FlowExtensionSurface { id: id.clone(), plugin_id: plugin_id.into(), name: name.clone(), version: version.clone(), translations: contributes.translations, ..Default::default() };
         for schema in contributes.schemas {
             match self.schemas.get(&schema.id) {
@@ -66,6 +80,11 @@ impl FlowAdmissionLedger {
             }
         }
         for info in contributes.operators {
+            if self.built_in.contains(&info.id) {
+                self.refuse(&id, plugin_id, FlowDiagnosticCode::DuplicateOperator, "operators", &info.id, Some("flow"));
+                info.retire_cold();
+                continue;
+            }
             if let Some(owner) = self.composition.origins.get(&info.id).cloned() {
                 self.refuse(&id, plugin_id, FlowDiagnosticCode::DuplicateOperator, "operators", &info.id, Some(&owner));
                 info.retire_cold();
@@ -85,6 +104,8 @@ impl FlowAdmissionLedger {
             let pair = (conversion.from.clone(), conversion.to.clone());
             if !surface.operators.contains(&conversion.operator) {
                 self.refuse(&id, plugin_id, FlowDiagnosticCode::UnknownOperator, "conversions", &conversion.operator, None);
+            } else if !registry.operator_info(&conversion.operator).is_some_and(|info| converts(info, &conversion)) {
+                self.refuse(&id, plugin_id, FlowDiagnosticCode::InvalidConversion, "conversions", &subject, Some(&conversion.operator));
             } else if let Some(owner) = self.conversion_owners.get(&pair).cloned() {
                 self.refuse(&id, plugin_id, FlowDiagnosticCode::DuplicateConversion, "conversions", &subject, Some(&owner));
             } else {
@@ -144,6 +165,19 @@ fn own_operator<'r>(registry: &'r neural::Registry, surface: &FlowExtensionSurfa
 
 fn declares(channels: &[ChannelSpec], name: &str) -> bool {
     channels.iter().any(|channel| channel.name == name)
+}
+
+/// 🔢️ Whether `version` is one to three dot-separated numbers with an optional `-label`.
+fn is_version(version: &str) -> bool {
+    let (numbers, label) = version.split_once('-').map_or((version, None), |(numbers, label)| (numbers, Some(label)));
+    let parts: Vec<&str> = numbers.split('.').collect();
+    parts.len() <= 3 && parts.iter().all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())) && label.is_none_or(|label| !label.is_empty() && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'.' || byte == b'-'))
+}
+
+/// 🔀️ Whether the operator's first input takes `from` and its first output gives `to`.
+fn converts(info: &OperatorInfo, conversion: &FlowConversion) -> bool {
+    let carries = |channel: Option<&ChannelSpec>, value_type: &String| channel.is_some_and(|channel| channel.value_types.is_empty() || channel.value_types.iter().any(|held| held == value_type));
+    carries(info.inputs.first(), &conversion.from) && carries(info.outputs.first(), &conversion.to)
 }
 
 /// 🪢️ The first wire of a template, or of a cluster inside it, that names a node its own tree lacks.

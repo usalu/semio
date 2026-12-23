@@ -9,8 +9,6 @@ pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
 use std::collections::BTreeSet;
 
-pub fn register() {}
-
 fn export_error(message: impl Into<String>) -> semio_framework_diagnostic::TextError {
     semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message.into(), semio_framework_diagnostic::TextSpan::at(1, 1))
 }

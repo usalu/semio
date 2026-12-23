@@ -46,7 +46,7 @@ pub struct TerrainTileMeshPayload {
     pub positions: Vec<f32>,
     pub normals: Vec<f32>,
     pub indices: Vec<u32>,
-    pub uvs: Vec<f32>,
+    pub colors: Vec<f32>,
 }
 
 //#region Gumball

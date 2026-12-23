@@ -24,6 +24,13 @@ pub const WFC_2D_DOCUMENT_SCHEMA: &str = "s.wfc.wfc2d";
 pub const WFC_2D_DEFAULT_RELATION: &str = "adjacent";
 //#endregion 🔖️Ids
 
+//#region 🔖️StdioKinds
+/// 📥️ The stdio formats the wfc2d document is read from.
+pub const WFC_2D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt"];
+/// 📤️ The stdio formats the wfc2d picture and document are written as.
+pub const WFC_2D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"];
+//#endregion 🔖️StdioKinds
+
 //#region 🔖️Color
 /// 🎨 One straight-alpha sRGB colour, 0–255 per channel — the one colour vocabulary every media
 /// variant shares, so a palette entry and a vector fill are the same type.
@@ -237,14 +244,14 @@ impl Wfc2dHeuristic {
     /// 🔤️ The canonical token used by the text and sqlite codecs.
     pub const fn as_str(self) -> &'static str { match self { Self::Mrv => "mrv", Self::WeightedEntropy => "weighted-entropy", Self::Scanline => "scanline" } }
     /// 🛬️ Resolves one canonical solver token.
-    pub fn from_token(value: &str) -> Result<Self, &'static str> { match value { "mrv" => Ok(Self::Mrv), "weighted-entropy" => Ok(Self::WeightedEntropy), "scanline" => Ok(Self::Scanline), _ => Err("wfc2d solver heuristic differs") } }
+    pub fn from_token(value: &str) -> Result<Self, &'static str> { match value { "mrv" => Ok(Self::Mrv), "weighted-entropy" => Ok(Self::WeightedEntropy), "scanline" => Ok(Self::Scanline), _ => Err("wfc2d solver heuristic differs / Solver-Heuristik von wfc2d weicht ab") } }
 }
 
 impl Wfc2dRestartKind {
     /// 🔤️ The canonical token used by the text and sqlite codecs.
     pub const fn as_str(self) -> &'static str { match self { Self::Never => "never", Self::Fixed => "fixed", Self::Geometric => "geometric", Self::Luby => "luby" } }
     /// 🛬️ Resolves one canonical restart token.
-    pub fn from_token(value: &str) -> Result<Self, &'static str> { match value { "never" => Ok(Self::Never), "fixed" => Ok(Self::Fixed), "geometric" => Ok(Self::Geometric), "luby" => Ok(Self::Luby), _ => Err("wfc2d solver restart kind differs") } }
+    pub fn from_token(value: &str) -> Result<Self, &'static str> { match value { "never" => Ok(Self::Never), "fixed" => Ok(Self::Fixed), "geometric" => Ok(Self::Geometric), "luby" => Ok(Self::Luby), _ => Err("wfc2d solver restart kind differs / Art des Solver-Neustarts von wfc2d weicht ab") } }
 }
 
 /// 🔁️ The restart schedule: `base` is the budget unit of `fixed`/`geometric`/`luby`, `factor` the growth of `geometric`.
@@ -281,7 +288,7 @@ impl Default for Wfc2dSolver {
 impl Wfc2dSolver {
     /// 🧩️ Builds a validated solver from the flat document fields.
     pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
-        let solver = Self { heuristic: Wfc2dHeuristic::from_token(heuristic)?, max_backtracks, restart: Wfc2dRestart { kind: Wfc2dRestartKind::from_token(kind)?, base, factor }, max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc2d solver maxAttempts exceeds u32")? };
+        let solver = Self { heuristic: Wfc2dHeuristic::from_token(heuristic)?, max_backtracks, restart: Wfc2dRestart { kind: Wfc2dRestartKind::from_token(kind)?, base, factor }, max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc2d solver maxAttempts exceeds u32 / Solver-maxAttempts von wfc2d überschreitet u32")? };
         solver.validate()?;
         Ok(solver)
     }
@@ -289,16 +296,16 @@ impl Wfc2dSolver {
     /// ✅ `maxAttempts >= 1`; `never` carries no `base`/`factor`; `fixed`/`luby` carry `base >= 1` only; `geometric` carries `base >= 1` and a finite `factor > 1`.
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.max_attempts == 0 {
-            return Err("wfc2d solver maxAttempts must be at least 1");
+            return Err("wfc2d solver maxAttempts must be at least 1 / Solver-maxAttempts von wfc2d muss mindestens 1 sein");
         }
         let Wfc2dRestart { kind, base, factor } = self.restart;
         match (kind, base, factor) {
             (Wfc2dRestartKind::Never, None, None) => Ok(()),
-            (Wfc2dRestartKind::Never, _, _) => Err("wfc2d solver restart never carries no base or factor"),
+            (Wfc2dRestartKind::Never, _, _) => Err("wfc2d solver restart never carries no base or factor / der wfc2d-Neustart never führt weder Basis noch Faktor"),
             (Wfc2dRestartKind::Fixed | Wfc2dRestartKind::Luby, Some(base), None) if base >= 1 => Ok(()),
-            (Wfc2dRestartKind::Fixed | Wfc2dRestartKind::Luby, _, _) => Err("wfc2d solver restart fixed and luby carry a base of at least 1 and no factor"),
+            (Wfc2dRestartKind::Fixed | Wfc2dRestartKind::Luby, _, _) => Err("wfc2d solver restart fixed and luby carry a base of at least 1 and no factor / die wfc2d-Neustarts fixed und luby führen eine Basis von mindestens 1 und keinen Faktor"),
             (Wfc2dRestartKind::Geometric, Some(base), Some(factor)) if base >= 1 && factor.is_finite() && factor > 1.0 => Ok(()),
-            (Wfc2dRestartKind::Geometric, _, _) => Err("wfc2d solver restart geometric carries a base of at least 1 and a finite factor above 1"),
+            (Wfc2dRestartKind::Geometric, _, _) => Err("wfc2d solver restart geometric carries a base of at least 1 and a finite factor above 1 / der wfc2d-Neustart geometric führt eine Basis von mindestens 1 und einen endlichen Faktor über 1"),
         }
     }
 
@@ -313,21 +320,21 @@ impl Wfc2dSolver {
     /// 📜️ Parses [`Self::to_canonical_text`]; refuses anything that is not exactly its canonical, valid form.
     pub fn from_canonical_text(text: &str) -> Result<Self, &'static str> {
         let parts: Vec<&str> = text.split(';').collect();
-        let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc2d solver text needs six fields") };
+        let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc2d solver text needs six fields / Solver-Text von wfc2d braucht sechs Felder") };
         let heuristic = Wfc2dHeuristic::from_token(heuristic)?;
         let kind = Wfc2dRestartKind::from_token(kind)?;
         fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, &'static str> {
-            if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc2d solver number differs") }
+            if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc2d solver number differs / Solver-Zahl von wfc2d weicht ab") }
         }
         let solver = Self {
             heuristic,
             max_backtracks: optional(max_backtracks)?,
             restart: Wfc2dRestart { kind, base: optional(base)?, factor: optional(factor)? },
-            max_attempts: max_attempts.parse().map_err(|_| "wfc2d solver maxAttempts differs")?,
+            max_attempts: max_attempts.parse().map_err(|_| "wfc2d solver maxAttempts differs / Solver-maxAttempts von wfc2d weicht ab")?,
         };
         solver.validate()?;
         if solver.to_canonical_text() != text {
-            return Err("wfc2d solver text is not canonical");
+            return Err("wfc2d solver text is not canonical / Solver-Text von wfc2d ist nicht kanonisch");
         }
         Ok(solver)
     }
@@ -436,7 +443,7 @@ impl semio_os_kernel::list_delta::Keyed for Wfc2dRule {
 /// 🕳️ The packed word of a slot that holds nothing.
 pub const WFC_2D_NO_TILE: u16 = u16::MAX;
 
-/// 🗜️ One little-endian u16 per slot in document order as padded base64: the words of 65536 slots are 174764 characters whatever the ids are.
+/// 🗜️ One little-endian u16 per listed entry as padded base64: the words of 65536 slots are 174764 characters.
 pub fn pack_slot_words(words: &[u16]) -> String {
     base64_codec::base64_standard_encode(words.iter().flat_map(|word| word.to_le_bytes()).collect::<Vec<u8>>())
 }
@@ -447,16 +454,20 @@ pub fn unpack_slot_words(cells: &str, slots: usize) -> Option<Vec<u16>> {
     (bytes.len() == slots.checked_mul(2)?).then(|| bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect())
 }
 
-/// 🪪️ SHA-256 hex over the slot ids and then the tile ids in document order, every id after its u32 LE byte length and the two lists separated by four 0xFF bytes: what packed words are indexed against.
+/// 🪪️ SHA-256 hex over the slot ids and then the tile ids in document order, every id after its u32 LE byte length and the two lists separated by four 0xFF bytes: what words by position are indexed against.
 pub fn slot_layout_digest(snapshot: &Wfc2dSnapshot) -> String {
-    fn push(bytes: &mut Vec<u8>, id: &str) {
+    let mut bytes = Vec::new();
+    let mut push = |id: &str| {
         bytes.extend_from_slice(&(id.len() as u32).to_le_bytes());
         bytes.extend_from_slice(id.as_bytes());
-    }
-    let mut bytes = Vec::new();
-    snapshot.slots.iter().for_each(|slot| push(&mut bytes, &slot.id));
+    };
+    snapshot.slots.iter().for_each(|slot| push(&slot.id));
     bytes.extend_from_slice(&u32::MAX.to_le_bytes());
-    snapshot.tiles.iter().for_each(|tile| push(&mut bytes, &tile.id));
+    let mut push = |id: &str| {
+        bytes.extend_from_slice(&(id.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(id.as_bytes());
+    };
+    snapshot.tiles.iter().for_each(|tile| push(&tile.id));
     semio_framework_hash::sha256_hex(&bytes)
 }
 //#endregion 🗜️PackedSlots

@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "id": "single", "given": [-2], "mapped": false, "used": [0], "items": [[]], "given_text": ["-2"] },
+    { "id": "untouched", "given": [3], "mapped": false, "used": [3], "items": [], "given_text": [] },
+    { "id": "mapped", "given": [1, -2, -3], "mapped": true, "used": [1, 0, 0], "items": [[1], [2]], "given_text": ["-2", "-3"] }
+  ]
+}

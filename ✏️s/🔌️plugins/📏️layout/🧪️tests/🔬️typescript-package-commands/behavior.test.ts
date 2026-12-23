@@ -21,7 +21,14 @@ import { verifyPositionalChain } from "../../🗿️artifacts/📏️layout/🏅
 import { verifySetters } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🪡️setters/🧪️tests/🟦️.ts";
 import { testLayoutDrawingGraph } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🧪️tests/🧵️graph.ts";
 import { testPaidDrawingGraph } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🧪️tests/🧵️graph.ts";
-import { sourcePlanOracle, frameGeometryOracle, backgroundGeometryOracle, drawingLiftOracle, drawingBirthOracle, xmlOracle, pdfPathOracle, equal, targetOracle, patchOracle, drawingGraphOracle, runExportPlan, runDrawingBirthSchema, runDrawingTransferSchema } from "./portable-oracles.mjs";
+import { sourcePlanOracle, frameGeometryOracle, backgroundGeometryOracle, drawingLiftOracle, drawingBirthOracle, xmlOracle, pdfPathOracle, equal, targetOracle, patchOracle, drawingGraphOracle, runExportPlan, runDrawingBirthSchema, runDrawingTransferSchema, exportMetadataOracle, drawingReadOracle, boundedEditorOracle } from "./portable-oracles.mjs";
+import { checkOriginalExportMetadata } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧾️metadata/🧪️tests.ts";
+import { checkOriginalExportWork } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/🧵️retained/🧪️tests.ts";
+import { checkExportDrawingRead } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📖️drawing-read/🧪️tests.ts";
+import { checkOriginalPdfDrawing } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📖️drawing-read/🧪️pdf.ts";
+import { checkInheritedResources } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-frame/🧪️tests/🟦️.ts";
+import { checkBoundedEditor } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️patch-document/🧵️text-chunks/🧪️tests/🟦️.ts";
+import { checkPageArtboard } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧵️patch-page/🖼️drawing/📐️artboard/🧪️tests.ts";
 import { testLayoutWindowOwnershipOracle } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️blueprint/🎚️config/🧪️tests/🔬️window/🟦️.ts";
 import { testPageCache } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🪡️apply/🗃️page-cache/🧪️tests/🟦️.ts";
 import { testLayoutDiffAlgebraOracle } from "../../🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🧮️algebra/🟦️.ts";
@@ -80,3 +87,13 @@ test("independent JSON Patch preserves authored operation objects", () => {
   deepStrictEqual(patchOracle.apply(row.before, row.operations), row.after);
   deepStrictEqual(row, saved);
 }, testLevelBudgetMs());
+test("checkOriginalExportMetadata", () => { checkOriginalExportMetadata(exportMetadataOracle); }, testLevelBudgetMs());
+test("checkOriginalExportWork", () => { checkOriginalExportWork(exportMetadataOracle, (state, patches) => patchOracle.apply(state, patches)); }, testLevelBudgetMs());
+test("checkExportDrawingRead", () => { checkExportDrawingRead(equal); }, testLevelBudgetMs());
+test("checkOriginalPdfDrawing", () => { checkOriginalPdfDrawing(drawingReadOracle); }, testLevelBudgetMs());
+test("checkInheritedResources", () => { checkInheritedResources({ patch: (base, patch) => patchOracle.apply(base, patch) }); }, testLevelBudgetMs());
+test("checkBoundedEditor", () => { checkBoundedEditor(boundedEditorOracle); }, testLevelBudgetMs());
+/** 🔢️ JSON patch cannot carry a bigint, so the oracle sees each one as a tagged string. */
+const tagged = (value: unknown): any => typeof value === "bigint" ? { bigint: String(value) } : Array.isArray(value) ? value.map(tagged) : value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, tagged(entry)])) : value;
+const untagged = (value: any): any => Array.isArray(value) ? value.map(untagged) : value !== null && typeof value === "object" ? ("bigint" in value ? BigInt(value.bigint) : Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, untagged(entry)]))) : value;
+test("checkPageArtboard", () => { checkPageArtboard({ patch: (base, patch) => untagged(patchOracle.apply(tagged(base), tagged(patch))), equal }); }, testLevelBudgetMs());

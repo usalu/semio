@@ -1,6 +1,5 @@
 //! 🧊️ Incremental GLB writing over an explicitly bounded borrowed mesh source.
 use std::fmt::Write;
-use std::mem::size_of;
 
 /// 📎️ One stable named root extension whose value identifies its binary buffer view.
 pub struct GlbAttachment<'a> { pub name: &'static str, pub bytes: &'a [u8] }
@@ -15,6 +14,11 @@ pub trait GlbSource {
     fn has_uvs(&self) -> bool { false }
     fn attachment(&self) -> Option<GlbAttachment<'_>> { None }
     fn uv(&self, _: usize) -> (Option<[f32; 2]>, u64) { (None, 0) }
+    /// 🖼️ Byte length of the embedded base colour texture, a PNG or a JPEG told apart by its first byte; `0` emits no material. A textured source declares UVs with `v = 0` at the bottom of the image.
+    fn texture_len(&self) -> usize { 0 }
+    fn texture_byte(&self, _: usize) -> (Option<u8>, u64) { (None, 0) }
+    /// 🧱️ The texture bytes held contiguously from `at`, for a source that can lend them instead of decoding one at a time.
+    fn texture_run(&self, _: usize) -> Option<&[u8]> { None }
     fn position(&self, vertex: usize) -> (Option<[f32; 3]>, u64);
     fn normal(&self, vertex: usize) -> (Option<[f32; 3]>, u64);
     fn index(&self, index: usize) -> (Option<u32>, u64);
@@ -30,6 +34,19 @@ impl GlbSource for crate::MeshData {
     fn normal(&self, vertex: usize) -> (Option<[f32; 3]>, u64) { (vertex.checked_mul(3).and_then(|start| self.normals.get(start..start.checked_add(3)?)).and_then(|value| value.try_into().ok()), 1) }
     fn uv(&self, vertex: usize) -> (Option<[f32; 2]>, u64) { (vertex.checked_mul(2).and_then(|start| self.uvs.get(start..start.checked_add(2)?)).and_then(|value| value.try_into().ok()), 1) }
     fn has_uvs(&self) -> bool { !self.uvs.is_empty() }
+    fn texture_len(&self) -> usize {
+        let Some(text) = self.paint_texture_base64.as_deref().map(str::as_bytes).filter(|text| !self.uvs.is_empty() && !text.is_empty() && text.len() % 4 == 0) else { return 0 };
+        text.len() / 4 * 3 - text.iter().rev().take(2).filter(|byte| **byte == b'=').count()
+    }
+    fn texture_byte(&self, at: usize) -> (Option<u8>, u64) {
+        let value = (|| {
+            let group = self.paint_texture_base64.as_deref()?.as_bytes().get(at / 3 * 4..at / 3 * 4 + 4)?;
+            let mut bits = 0u32;
+            for byte in group { bits = bits << 6 | u32::from(match byte { b'A'..=b'Z' => byte - b'A', b'a'..=b'z' => byte - b'a' + 26, b'0'..=b'9' => byte - b'0' + 52, b'+' => 62, b'/' => 63, b'=' => 0, _ => return None }); }
+            Some((bits >> (16 - 8 * (at % 3))) as u8)
+        })();
+        (value, 1)
+    }
     fn index(&self, index: usize) -> (Option<u32>, u64) { (self.indices.get(index).copied(), 1) }
 }
 
@@ -89,7 +106,7 @@ mod tests {
         for value in [&bytes, &batch] {
             let parsed = gltf::Gltf::from_slice(value).unwrap();
             assert!(parsed.blob.is_none());
-            assert_eq!(parsed.scenes().count(), 1);
+            assert_eq!(parsed.scenes().count(), 0);
             assert_eq!(parsed.meshes().count(), 0);
             let json_len = u32::from_le_bytes(value[12..16].try_into().unwrap()) as usize;
             let document: serde_json::Value = serde_json::from_slice(&value[20..20 + json_len]).unwrap();
@@ -145,6 +162,68 @@ mod tests {
     }
 
     #[test]
+    fn textured_mesh_embeds_its_png_as_the_base_colour_of_one_material() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️textured/🔣️.json")).unwrap();
+        let floats = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| value.as_f64().unwrap() as f32).collect::<Vec<_>>();
+        let indices = fixture["indices"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect();
+        let text = fixture["textureBase64"].as_str().unwrap();
+        let mesh = MeshData { positions: floats("positions"), indices, uvs: floats("uvs"), paint_texture_base64: Some(text.into()), ..Default::default() };
+        let bytes = super::super::mesh_to_glb(&mesh).unwrap();
+        let glb = gltf::Gltf::from_slice(&bytes).unwrap();
+        let blob = glb.blob.as_deref().unwrap();
+        let primitive = glb.meshes().next().unwrap().primitives().next().unwrap();
+        let texture = primitive.material().pbr_metallic_roughness().base_color_texture().unwrap().texture();
+        let gltf::image::Source::View { view, mime_type } = texture.source().source() else { panic!("embedded image") };
+        assert_eq!(mime_type, "image/png");
+        assert_eq!(&blob[view.offset()..view.offset() + view.length()], semio_framework_io_base64::base64_standard_decode(text).unwrap());
+        let reader = primitive.reader(|buffer| (buffer.index() == 0).then_some(blob));
+        let uvs: Vec<[f32; 2]> = reader.read_tex_coords(0).unwrap().into_f32().collect();
+        assert_eq!(serde_json::json!(uvs), serde_json::json!(fixture["gltfUvs"].as_array().unwrap().iter().map(|uv| [uv[0].as_f64().unwrap(), uv[1].as_f64().unwrap()]).collect::<Vec<_>>()));
+    }
+
+    /// 🧵️ A flat grid of `side` by `side` cells, two triangles each.
+    fn grid(side: u32) -> MeshData {
+        let positions = (0..=side).flat_map(|y| (0..=side).flat_map(move |x| [x as f32, y as f32, 0.0])).collect();
+        let indices = (0..side).flat_map(|y| (0..side).flat_map(move |x| { let at = y * (side + 1) + x; [at, at + 1, at + side + 2, at, at + side + 2, at + side + 1] })).collect();
+        MeshData { positions, indices, ..Default::default() }
+    }
+
+    /// 🔁️ Drives a cursor with a `width`-byte destination and `fuel` per call, returning the bytes and the calls.
+    fn drive(mesh: &MeshData, width: usize, fuel: u64) -> (Vec<u8>, usize, usize) {
+        let mut cursor = GlbCursor::new(mesh).unwrap();
+        let mut normals = vec![[0.0; 3]; mesh.positions.len() / 3];
+        let (mut bytes, mut page, mut calls) = (Vec::new(), vec![0; width], 0);
+        loop {
+            let demand = cursor.next_work_demand(mesh);
+            let turn = cursor.advance(mesh, &mut normals, &mut page, 1, usize::MAX, 1, fuel.max(demand)).unwrap();
+            calls += 1;
+            bytes.extend_from_slice(&page[..turn.written]);
+            if turn.complete { return (bytes, calls, cursor.total_bytes().unwrap()); }
+        }
+    }
+
+    #[test]
+    fn bulk_turns_write_the_bytes_of_single_byte_turns() {
+        let mesh = grid(9);
+        let (single, _, total) = drive(&mesh, 1, 1);
+        assert_eq!(single.len(), total);
+        for (width, fuel) in [(3, 7), (4096, 4096), (65_536, u64::MAX)] { assert_eq!(drive(&mesh, width, fuel).0, single, "{width} {fuel}"); }
+        let glb = gltf::Gltf::from_slice(&single).unwrap();
+        let primitive = glb.meshes().next().unwrap().primitives().next().unwrap();
+        let reader = primitive.reader(|buffer| (buffer.index() == 0).then_some(glb.blob.as_deref().unwrap()));
+        assert_eq!(reader.read_indices().unwrap().into_u32().collect::<Vec<_>>(), mesh.indices);
+    }
+
+    #[test]
+    fn a_150_thousand_triangle_mesh_takes_a_bounded_number_of_page_turns() {
+        let mesh = grid(274);
+        assert!(mesh.indices.len() / 3 >= 150_000);
+        let (bytes, calls, total) = drive(&mesh, 4096, 4096);
+        assert_eq!(bytes.len(), total);
+        assert!(calls <= 6_000, "{calls}");
+    }
+
+    #[test]
     fn rejects_trailing_position_components() {
         let mesh = MeshData { positions: vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,9.0], indices: vec![0,1,2], ..Default::default() };
         assert!(GlbCursor::new(&mesh).is_err());
@@ -172,6 +251,9 @@ mod tests {
     }
 }
 
+/// 🧮️ Cursor state bytes one turn moves besides the bytes it writes.
+const TURN_BYTES: usize = 40;
+
 /// 🧾️ One bounded cursor turn; a zero-length destination refuses the turn unchanged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GlbTurn { pub written: usize, pub copied_bytes: usize, pub complete: bool, pub work: u64 }
@@ -181,11 +263,11 @@ pub struct GlbTurn { pub written: usize, pub copied_bytes: usize, pub complete: 
 pub struct GlbFailure { pub reason: &'static str, pub work: u64 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stage { Positions, Indices, Normals, ClearNormals, AccumulateNormals, NormalizeNormals, Header, PositionBytes, NormalBytes, IndexBytes, UvBytes, AttachmentBytes, Done }
+enum Stage { Positions, Indices, Normals, ClearNormals, AccumulateNormals, NormalizeNormals, Header, PositionBytes, NormalBytes, IndexBytes, UvBytes, AttachmentBytes, TextureBytes, Done }
 
-/// 🧭️ An allocation-free cursor; each funded turn inspects one vertex or triangle or writes one byte.
+/// 🧭️ An allocation-free cursor; each funded turn inspects elements and writes bytes until its destination or its grant is spent.
 pub struct GlbCursor {
-    vertices: usize, indices: usize, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, stage: Stage, at: usize,
+    vertices: usize, indices: usize, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, texture: usize, jpeg: bool, stage: Stage, at: usize,
     min: [f32; 3], max: [f32; 3], header: [u8; 2048], header_len: usize,
     word: [u8; 12], word_len: usize, word_at: usize,
 }
@@ -206,9 +288,14 @@ impl GlbCursor {
     pub fn new(source: &impl GlbSource) -> Result<Self, &'static str> {
         let vertices = source.vertices(); let indices = source.indices(); let attachment = source.attachment().map(|value| (value.name, value.bytes.len()));
         if attachment.is_some_and(|(name, len)| name.is_empty() || name.len() > 64 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') || len == 0 || len > 262_144 || vertices == 0) { return Err("invalid GLB attachment"); }
+        let texture = source.texture_len();
+        if texture != 0 && (vertices == 0 || !source.has_uvs()) { return Err("invalid GLB texture"); }
         if !source.valid_layout() || (vertices == 0) != (indices == 0) || indices % 3 != 0 || vertices > u32::MAX as usize || indices > u32::MAX as usize { return Err("invalid GLB mesh dimensions"); }
-        Ok(Self { vertices, indices, supplied_normals: source.has_normals(), uvs: source.has_uvs(), attachment, stage: if vertices == 0 { Stage::Header } else { Stage::Positions }, at: 0, min: [f32::INFINITY; 3], max: [f32::NEG_INFINITY; 3], header: [0; 2048], header_len: 0, word: [0; 12], word_len: 0, word_at: 0 })
+        let jpeg = texture != 0 && source.texture_byte(0).0 == Some(0xFF);
+        Ok(Self { jpeg, vertices, indices, supplied_normals: source.has_normals(), uvs: source.has_uvs(), attachment, texture, stage: if vertices == 0 { Stage::Header } else { Stage::Positions }, at: 0, min: [f32::INFINITY; 3], max: [f32::NEG_INFINITY; 3], header: [0; 2048], header_len: 0, word: [0; 12], word_len: 0, word_at: 0 })
     }
+
+    fn after_uvs(&self) -> Stage { if self.attachment.is_some() { Stage::AttachmentBytes } else if self.texture != 0 { Stage::TextureBytes } else { Stage::Done } }
 
     fn read<T>(source: &impl GlbSource, result: (Option<T>, u64), work: &mut u64) -> Result<T, &'static str> {
         *work = work.saturating_add(result.1);
@@ -232,18 +319,24 @@ impl GlbCursor {
         let uv_start = position_bytes.checked_mul(2).and_then(|n| n.checked_add(index_bytes)).ok_or("GLB length overflow")?;
         let uv_bytes = if self.uvs { self.vertices.checked_mul(8).ok_or("GLB length overflow")? } else { 0 };
         let brep_start = uv_start.checked_add(uv_bytes).ok_or("GLB length overflow")?;
-        let binary = brep_start.checked_add(self.attachment.map_or(0, |(_, len)| len)).ok_or("GLB length overflow")?;
+        let attachment_end = brep_start.checked_add(self.attachment.map_or(0, |(_, len)| len)).ok_or("GLB length overflow")?;
+        let texture_start = if self.texture == 0 { attachment_end } else { attachment_end.checked_add(3).ok_or("GLB length overflow")? & !3 };
+        let binary = texture_start.checked_add(self.texture).ok_or("GLB length overflow")?;
         let binary_padded = binary.checked_add(3).ok_or("GLB length overflow")? & !3;
         let mut header = [0u8; 2048];
         let mut text = FixedText { bytes: &mut header[20..], len: 0 };
         (|| -> std::fmt::Result {
             let texcoord = if self.uvs { ",\"TEXCOORD_0\":3" } else { "" };
-            write!(text, "{{\"asset\":{{\"version\":\"2.0\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[0]}}],\"nodes\":[{{\"mesh\":0}}],\"meshes\":[{{\"primitives\":[{{\"attributes\":{{\"POSITION\":0,\"NORMAL\":1{texcoord}}},\"indices\":2,\"mode\":4}}]}}],")?;
+            let material = if self.texture != 0 { ",\"material\":0" } else { "" };
+            write!(text, "{{\"asset\":{{\"version\":\"2.0\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[0]}}],\"nodes\":[{{\"mesh\":0}}],\"meshes\":[{{\"primitives\":[{{\"attributes\":{{\"POSITION\":0,\"NORMAL\":1{texcoord}}},\"indices\":2{material},\"mode\":4}}]}}],")?;
+            let image = if self.jpeg { "jpeg" } else { "png" };
+            if self.texture != 0 { write!(text, "\"materials\":[{{\"pbrMetallicRoughness\":{{\"baseColorTexture\":{{\"index\":0}},\"metallicFactor\":0,\"roughnessFactor\":1}},\"doubleSided\":true}}],\"textures\":[{{\"source\":0}}],\"images\":[{{\"mimeType\":\"image/{image}\",\"bufferView\":{}}}],", 3 + usize::from(self.uvs) + usize::from(self.attachment.is_some()))?; }
             write!(text, "\"accessors\":[{{\"bufferView\":0,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\"}},{{\"bufferView\":2,\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}", self.vertices, self.min[0], self.min[1], self.min[2], self.max[0], self.max[1], self.max[2], self.vertices, self.indices)?;
             if self.uvs { write!(text, ",{{\"bufferView\":3,\"componentType\":5126,\"count\":{},\"type\":\"VEC2\"}}", self.vertices)?; }
             write!(text, "],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{position_bytes}}},{{\"buffer\":0,\"byteOffset\":{position_bytes},\"byteLength\":{position_bytes}}},{{\"buffer\":0,\"byteOffset\":{},\"byteLength\":{index_bytes}}}", position_bytes * 2)?;
             if self.uvs { write!(text, ",{{\"buffer\":0,\"byteOffset\":{uv_start},\"byteLength\":{uv_bytes}}}")?; }
             if let Some((_, len)) = self.attachment { write!(text, ",{{\"buffer\":0,\"byteOffset\":{brep_start},\"byteLength\":{len}}}")?; }
+            if self.texture != 0 { write!(text, ",{{\"buffer\":0,\"byteOffset\":{texture_start},\"byteLength\":{}}}", self.texture)?; }
             write!(text, "],\"buffers\":[{{\"byteLength\":{binary}}}]")?;
             if let Some((name, _)) = self.attachment { write!(text, ",\"extensionsUsed\":[\"{name}\"],\"extensions\":{{\"{name}\":{{\"bufferView\":{}}}}}", 3 + usize::from(self.uvs))?; }
             write!(text, "}}")
@@ -261,52 +354,94 @@ impl GlbCursor {
 
     fn load_vector<const N: usize>(&mut self, value: [f32; N]) { for (index, part) in value.iter().enumerate() { self.word[index * 4..index * 4 + 4].copy_from_slice(&part.to_le_bytes()); } self.word_len = N * 4; self.word_at = 0; }
 
+    /// ⚖️ The whole file's byte length, known once the header is built.
+    pub fn total_bytes(&self) -> Option<usize> { (self.header_len != 0).then(|| u32::from_le_bytes([self.header[8], self.header[9], self.header[10], self.header[11]]) as usize) }
+
     /// 📏️ Quotes the maximum copied bytes for the next turn.
-    pub fn next_copy_demand(&self) -> usize { match self.stage { Stage::Header if self.header_len == 0 => self.header.len() + size_of::<usize>(), Stage::ClearNormals | Stage::AccumulateNormals | Stage::NormalizeNormals => 64, Stage::Positions => 40, Stage::PositionBytes | Stage::NormalBytes | Stage::IndexBytes | Stage::UvBytes => 40, Stage::Indices | Stage::Normals | Stage::Header | Stage::AttachmentBytes => 16, Stage::Done => 0 } }
+    pub fn next_copy_demand(&self) -> usize { match self.stage { Stage::Header if self.header_len == 0 => self.header.len() + TURN_BYTES + 1, Stage::Done => 0, _ => TURN_BYTES + 1 } }
 
     /// ⛽️ Quotes the next turn's maximum primitive work.
-    pub fn next_work_demand(&self, source: &impl GlbSource) -> u64 { let read = source.read_work(); match self.stage { Stage::Header if self.header_len == 0 => 4096, Stage::AccumulateNormals => read.saturating_mul(6).saturating_add(64), Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => read.saturating_add(4), Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => read.saturating_add(4), Stage::Indices => read.saturating_add(1), Stage::IndexBytes if self.word_len == 0 => read.saturating_add(2), Stage::Done => 0, _ => 1 } }
+    pub fn next_work_demand(&self, source: &impl GlbSource) -> u64 { let read = source.read_work(); match self.stage { Stage::Header if self.header_len == 0 => 4096, Stage::AccumulateNormals => read.saturating_mul(6).saturating_add(64), Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => read.saturating_add(4), Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => read.saturating_add(4), Stage::Indices => read.saturating_add(1), Stage::IndexBytes if self.word_len == 0 => read.saturating_add(2), Stage::TextureBytes => read.saturating_add(1), Stage::Done => 0, _ => 1 } }
 
-    /// ⏭️ Advances at most one source inspection or one output byte without allocating.
+    /// ⏭️ Advances while the destination has room and the next step's quote is funded, without allocating. The bytes written do not depend on how the grants split the turns.
     pub fn advance(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8], items: usize, copy_bytes: usize, depth: usize, fuel: u64) -> Result<GlbTurn, GlbFailure> {
         if output.is_empty() || items == 0 || depth == 0 || copy_bytes < self.next_copy_demand() || fuel < self.next_work_demand(source) || self.stage == Stage::Done { return Ok(GlbTurn { written: 0, copied_bytes: 0, complete: self.stage == Stage::Done, work: 0 }); }
-        if !source.valid_layout() || source.vertices() != self.vertices || source.indices() != self.indices || source.has_normals() != self.supplied_normals || source.has_uvs() != self.uvs || source.attachment().map(|value| (value.name, value.bytes.len())) != self.attachment || (!self.supplied_normals && normals.len() != self.vertices) { return Err(GlbFailure { reason: "GLB source dimensions or normal storage changed", work: 1 }); }
-        let mut observed = 0; let mut work = match self.stage { Stage::Header if self.header_len == 0 => 0, Stage::AccumulateNormals => 64, Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => 4, Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => 4, Stage::IndexBytes if self.word_len == 0 => 2, _ => 1 }; let mut written = 0; let mut copied_bytes = 0;
+        if !source.valid_layout() || source.vertices() != self.vertices || source.indices() != self.indices || source.has_normals() != self.supplied_normals || source.has_uvs() != self.uvs || source.attachment().map(|value| (value.name, value.bytes.len())) != self.attachment || source.texture_len() != self.texture || (!self.supplied_normals && normals.len() != self.vertices) { return Err(GlbFailure { reason: "GLB source dimensions or normal storage changed", work: 1 }); }
+        let (mut written, mut work, mut overhead) = (0, 0u64, TURN_BYTES);
+        loop {
+            let room = output.len().min(copy_bytes - overhead) - written;
+            if room == 0 || self.stage == Stage::Done || fuel - work < self.next_work_demand(source) || (self.stage == Stage::Header && self.header_len == 0 && copy_bytes - overhead - written < self.header.len()) { break; }
+            let building = self.stage == Stage::Header && self.header_len == 0;
+            let turn = self.step(source, normals, &mut output[written..written + room]).map_err(|failure| GlbFailure { reason: failure.reason, work: work.saturating_add(failure.work) })?;
+            written += turn.0;
+            work = work.saturating_add(turn.1);
+            if building { overhead += self.header_len; }
+        }
+        Ok(GlbTurn { written, copied_bytes: overhead + written, complete: self.stage == Stage::Done, work })
+    }
+
+    fn step(&mut self, source: &impl GlbSource, normals: &mut [[f32; 3]], output: &mut [u8]) -> Result<(usize, u64), GlbFailure> {
+        let mut observed = 0; let mut work = match self.stage { Stage::Header if self.header_len == 0 => 0, Stage::AccumulateNormals => 64, Stage::NormalizeNormals => 32, Stage::Positions | Stage::Normals => 4, Stage::PositionBytes | Stage::NormalBytes | Stage::UvBytes if self.word_len == 0 => 4, Stage::IndexBytes if self.word_len == 0 => 2, _ => 1 }; let mut written = 0;
         let result = (|| -> Result<(), &'static str> { match self.stage {
-            Stage::Positions => { let p = Self::vertex(source, self.at, &mut observed)?; for axis in 0..3 { self.min[axis] = self.min[axis].min(p[axis]); self.max[axis] = self.max[axis].max(p[axis]); } copied_bytes = 24 + size_of::<usize>(); self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Indices; copied_bytes += 1; } }
-            Stage::Indices => { if Self::read(source, source.index(self.at), &mut observed)? as usize >= self.vertices { return Err("invalid GLB index"); } self.at += 1; copied_bytes = size_of::<usize>(); if self.at == self.indices { self.at = 0; self.stage = if self.supplied_normals { Stage::Normals } else { Stage::ClearNormals }; copied_bytes += 1; } }
-            Stage::Normals => { let n = Self::read(source, source.normal(self.at), &mut observed)?; if !n.iter().all(|v| v.is_finite()) { return Err("non-finite GLB normal"); } self.at += 1; copied_bytes = size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; copied_bytes += 1; } }
-            Stage::Header => { if self.header_len == 0 { self.build_header()?; copied_bytes = self.header_len + size_of::<usize>(); work = (self.header_len * 2) as u64; } else { output[0] = self.header[self.at]; written = 1; self.at += 1; copied_bytes = size_of::<usize>(); if self.at == self.header_len { self.at = 0; self.stage = if self.vertices == 0 { Stage::Done } else { Stage::PositionBytes }; copied_bytes += 1; } } }
-            Stage::ClearNormals => { normals[self.at] = [0.0; 3]; self.at += 1; copied_bytes = 12 + size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::AccumulateNormals; copied_bytes += 1; } }
-            Stage::AccumulateNormals => { let ids = [Self::read(source,source.index(self.at),&mut observed)?, Self::read(source,source.index(self.at + 1),&mut observed)?, Self::read(source,source.index(self.at + 2),&mut observed)?]; if ids.iter().any(|id| *id as usize >= self.vertices) { return Err("invalid GLB index"); } let a = Self::vertex(source, ids[0] as usize, &mut observed)?; let b = Self::vertex(source, ids[1] as usize, &mut observed)?; let c = Self::vertex(source, ids[2] as usize, &mut observed)?; let x = [b[0]-a[0],b[1]-a[1],b[2]-a[2]]; let y = [c[0]-a[0],c[1]-a[1],c[2]-a[2]]; let n = [x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]; let mut values = ids.map(|id| normals[id as usize]); for index in 0..3 { for axis in 0..3 { values[index][axis] += n[axis]; } if !values[index].iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } for next in index+1..3 { if ids[next] == ids[index] { values[next] = values[index]; } } } for index in 0..3 { normals[ids[index] as usize] = values[index]; } self.at += 3; copied_bytes = 36 + size_of::<usize>(); if self.at == self.indices { self.at = 0; self.stage = Stage::NormalizeNormals; copied_bytes += 1; } }
-            Stage::NormalizeNormals => { let value = normals[self.at]; if !value.iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } let scale = value.iter().fold(0.0f32, |maximum, v| maximum.max(v.abs())); let scaled = if scale > 0.0 { value.map(|v| v / scale) } else { value }; let length = scaled.iter().map(|v| v*v).sum::<f32>().sqrt(); normals[self.at] = if length > 0.0 && scale > 1e-8 / length { scaled.map(|v| v / length) } else { value }; self.at += 1; copied_bytes = 12 + size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; copied_bytes += 1; } }
-            Stage::PositionBytes => { if self.word_len == 0 { self.load_vector(Self::vertex(source, self.at, &mut observed)?); copied_bytes = 12 + 2 * size_of::<usize>(); } else { output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>(); if self.word_at == self.word_len { self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::NormalBytes; copied_bytes += 1; } } } }
-            Stage::NormalBytes => { if self.word_len == 0 { let value = if self.supplied_normals { Self::read(source,source.normal(self.at),&mut observed)? } else { normals[self.at] }; self.load_vector(value); copied_bytes = 12 + 2 * size_of::<usize>(); } else { output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>(); if self.word_at == self.word_len { self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>(); if self.at == self.vertices { self.at = 0; self.stage = Stage::IndexBytes; copied_bytes += 1; } } } }
-            Stage::IndexBytes => { if self.word_len == 0 { self.word[..4].copy_from_slice(&Self::read(source,source.index(self.at),&mut observed)?.to_le_bytes()); self.word_len = 4; self.word_at = 0; copied_bytes = 4 + 2 * size_of::<usize>(); } else { output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>(); if self.word_at == self.word_len { self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>(); if self.at == self.indices { self.at = 0; self.stage = if self.uvs { Stage::UvBytes } else if self.attachment.is_some() { Stage::AttachmentBytes } else { Stage::Done }; copied_bytes += 1; } } } }
+            Stage::Positions => { let p = Self::vertex(source, self.at, &mut observed)?; for axis in 0..3 { self.min[axis] = self.min[axis].min(p[axis]); self.max[axis] = self.max[axis].max(p[axis]); } self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Indices; } }
+            Stage::Indices => { if Self::read(source, source.index(self.at), &mut observed)? as usize >= self.vertices { return Err("invalid GLB index"); } self.at += 1; if self.at == self.indices { self.at = 0; self.stage = if self.supplied_normals { Stage::Normals } else { Stage::ClearNormals }; } }
+            Stage::Normals => { let n = Self::read(source, source.normal(self.at), &mut observed)?; if !n.iter().all(|v| v.is_finite()) { return Err("non-finite GLB normal"); } self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; } }
+            Stage::Header => {
+                if self.header_len == 0 { self.build_header()?; work = (self.header_len * 2) as u64; }
+                else {
+                    written = output.len().min(self.header_len - self.at); output[..written].copy_from_slice(&self.header[self.at..self.at + written]); self.at += written; work += written as u64 / 64;
+                    if self.at == self.header_len { self.at = 0; self.stage = if self.vertices == 0 { Stage::Done } else { Stage::PositionBytes }; }
+                }
+            }
+            Stage::ClearNormals => { normals[self.at] = [0.0; 3]; self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::AccumulateNormals; } }
+            Stage::AccumulateNormals => { let ids = [Self::read(source,source.index(self.at),&mut observed)?, Self::read(source,source.index(self.at + 1),&mut observed)?, Self::read(source,source.index(self.at + 2),&mut observed)?]; if ids.iter().any(|id| *id as usize >= self.vertices) { return Err("invalid GLB index"); } let a = Self::vertex(source, ids[0] as usize, &mut observed)?; let b = Self::vertex(source, ids[1] as usize, &mut observed)?; let c = Self::vertex(source, ids[2] as usize, &mut observed)?; let x = [b[0]-a[0],b[1]-a[1],b[2]-a[2]]; let y = [c[0]-a[0],c[1]-a[1],c[2]-a[2]]; let n = [x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]; let mut values = ids.map(|id| normals[id as usize]); for index in 0..3 { for axis in 0..3 { values[index][axis] += n[axis]; } if !values[index].iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } for next in index+1..3 { if ids[next] == ids[index] { values[next] = values[index]; } } } for index in 0..3 { normals[ids[index] as usize] = values[index]; } self.at += 3; if self.at == self.indices { self.at = 0; self.stage = Stage::NormalizeNormals; } }
+            Stage::NormalizeNormals => { let value = normals[self.at]; if !value.iter().all(|v| v.is_finite()) { return Err("non-finite generated GLB normal"); } let scale = value.iter().fold(0.0f32, |maximum, v| maximum.max(v.abs())); let scaled = if scale > 0.0 { value.map(|v| v / scale) } else { value }; let length = scaled.iter().map(|v| v*v).sum::<f32>().sqrt(); normals[self.at] = if length > 0.0 && scale > 1e-8 / length { scaled.map(|v| v / length) } else { value }; self.at += 1; if self.at == self.vertices { self.at = 0; self.stage = Stage::Header; } }
+            Stage::PositionBytes => { if self.word_len == 0 { self.load_vector(Self::vertex(source, self.at, &mut observed)?); } written = self.emit_word(output); if self.word_len == 0 { self.finish_element(self.vertices, Stage::NormalBytes); } }
+            Stage::NormalBytes => { if self.word_len == 0 { let value = if self.supplied_normals { Self::read(source,source.normal(self.at),&mut observed)? } else { normals[self.at] }; self.load_vector(value); } written = self.emit_word(output); if self.word_len == 0 { self.finish_element(self.vertices, Stage::IndexBytes); } }
+            Stage::IndexBytes => { if self.word_len == 0 { self.word[..4].copy_from_slice(&Self::read(source,source.index(self.at),&mut observed)?.to_le_bytes()); self.word_len = 4; self.word_at = 0; } written = self.emit_word(output); if self.word_len == 0 { let next = if self.uvs { Stage::UvBytes } else { self.after_uvs() }; self.finish_element(self.indices, next); } }
             Stage::UvBytes => {
                 if self.word_len == 0 {
-                    let uv = Self::read(source, source.uv(self.at), &mut observed)?;
+                    let mut uv = Self::read(source, source.uv(self.at), &mut observed)?;
+                    if self.texture != 0 { uv[1] = 1.0 - uv[1]; }
                     if !uv.iter().all(|value| value.is_finite()) { return Err("non-finite GLB UV"); }
                     self.load_vector(uv);
-                    copied_bytes = 8 + 2 * size_of::<usize>();
-                } else {
-                    output[0] = self.word[self.word_at]; written = 1; self.word_at += 1; copied_bytes = size_of::<usize>();
-                    if self.word_at == self.word_len {
-                        self.word_len = 0; self.at += 1; copied_bytes += 2 * size_of::<usize>();
-                        if self.at == self.vertices { self.at = 0; self.stage = if self.attachment.is_some() { Stage::AttachmentBytes } else { Stage::Done }; copied_bytes += 1; }
-                    }
                 }
+                written = self.emit_word(output);
+                if self.word_len == 0 { let next = self.after_uvs(); self.finish_element(self.vertices, next); }
             }
             Stage::AttachmentBytes => {
                 let payload = source.attachment().ok_or("GLB attachment disappeared")?.bytes;
                 let padded = (payload.len() + 3) & !3;
-                output[0] = payload.get(self.at).copied().unwrap_or(0); written = 1; self.at += 1; copied_bytes = size_of::<usize>();
-                if self.at == padded { self.stage = Stage::Done; copied_bytes += 1; }
+                written = output.len().min(padded - self.at);
+                let held = payload.len().saturating_sub(self.at).min(written);
+                output[..held].copy_from_slice(&payload[payload.len().min(self.at)..][..held]); output[held..written].fill(0); self.at += written; work += written as u64 / 64;
+                if self.at == padded { self.at = 0; self.stage = if self.texture == 0 { Stage::Done } else { Stage::TextureBytes }; }
+            }
+            Stage::TextureBytes => {
+                let padded = (self.texture + 3) & !3;
+                if self.at >= self.texture { written = output.len().min(padded - self.at); output[..written].fill(0); }
+                else if let Some(run) = source.texture_run(self.at).filter(|run| !run.is_empty()) { written = output.len().min(run.len()).min(self.texture - self.at); output[..written].copy_from_slice(&run[..written]); work += written as u64 / 64; }
+                else { output[0] = Self::read(source, source.texture_byte(self.at), &mut observed)?; written = 1; }
+                self.at += written;
+                if self.at == padded { self.stage = Stage::Done; }
             }
             Stage::Done => unreachable!(),
         } Ok(()) })();
         work = work.saturating_add(observed);
         result.map_err(|reason| GlbFailure { reason, work })?;
-        Ok(GlbTurn { written, copied_bytes: copied_bytes + written, complete: self.stage == Stage::Done, work })
+        Ok((written, work))
+    }
+
+    fn emit_word(&mut self, output: &mut [u8]) -> usize {
+        let count = output.len().min(self.word_len - self.word_at);
+        output[..count].copy_from_slice(&self.word[self.word_at..self.word_at + count]);
+        self.word_at += count;
+        if self.word_at == self.word_len { self.word_len = 0; }
+        count
+    }
+
+    fn finish_element(&mut self, count: usize, next: Stage) {
+        self.at += 1;
+        if self.at == count { self.at = 0; self.stage = next; }
     }
 }

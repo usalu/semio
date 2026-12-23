@@ -13,23 +13,37 @@ pub struct ReconstructionEngine {
     pub params: EngineParams,
     pub frame_source: FrameSource,
     pub(super) stage: EngineStage,
+    /// 🧠️ Most bytes the engine may ask for at once; the allocator may refuse less.
+    pub(super) memory_limit: usize,
+    /// 🧠️ The stage whose working memory was last asked for.
+    pub(super) provided_stage: Option<EngineStage>,
+    /// 🧠️ Bytes that could not be had, once a run ended for want of memory.
+    pub(super) memory_shortage: Option<usize>,
     pub frames: Vec<AcceptedFrame>,
     pub cursor: usize,
     pub feature_preparation: Option<FeaturePreparation>,
 
     pub keypoints_per_frame: Vec<Vec<remodeling_feature::Keypoint>>,
+    pub(super) keypoint_colors_per_frame: Vec<Vec<[u8; 3]>>,
     pub descriptors_per_frame: Vec<Vec<remodeling_feature::Descriptor256>>,
 
     pub match_pairs: Vec<(usize, usize)>,
-    pub(super) match_pair_i: usize,
-    pub(super) match_pair_j: usize,
-    pub(super) match_anchor_frame: usize,
+    pub(super) pair_selection_cursor: usize,
+    pub(super) picture_index: remodeling_feature::PictureIndex,
+    pub(super) selected_pairs: std::collections::BTreeSet<(usize, usize)>,
     match_pairs_ready: bool,
     pub pair_cursor: usize,
     pub pair_match_preparation: Option<PairMatchPreparation>,
     pub pairwise_matches: Vec<(usize, usize, Vec<remodeling_feature::Match>)>,
+    /// 🔺️ Rotation from the first to the second picture of every verified pair.
+    pub(super) pair_rotations: std::collections::BTreeMap<(usize, usize), semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::So3>,
+    /// 🗿️ Verified pairs taken from one spot: they link tracks and seed nothing.
+    pub(super) still_pairs: std::collections::BTreeSet<(usize, usize)>,
     pub track_preparation: Option<TrackPreparation>,
     pub tracks: Option<semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::FeatureTracks>,
+
+    /// 🎯️ The photometric alignment of the built tracks, ahead of pose estimation.
+    pub track_alignment: Option<TrackAlignmentPreparation>,
 
     pub sfm: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::IncrementalSfm>,
     pub(super) seed_pair_preparation: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::SeedPairPreparation>,
@@ -39,6 +53,8 @@ pub struct ReconstructionEngine {
     /// after each registration and the global passes of the bundle stage.
     pub(super) bundle_iterations: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::BundleAdjustment>,
     pub(super) finalization_preparation: Option<FinalizationPreparation>,
+    pub(super) lens_preparation: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::LensEstimatePreparation>,
+    pub(super) lens_estimates: Option<Vec<StreamLens>>,
     pub pose_cursor: usize,
     /// 🧭️ Frames to register after the seed pair, in registration order (outwards from the seed).
     pub(super) registration_order: Vec<usize>,
@@ -48,9 +64,15 @@ pub struct ReconstructionEngine {
     pub(super) motion_preparation: Option<remodeling_motion::MotionPreparation>,
     pub(super) motion_tracks: Vec<MotionTrack>,
     pub dense_camera_indices: Vec<usize>,
+    /// 🧊️ Voxel size and truncation of this reconstruction's surface lattice, once chosen.
+    pub(super) lattice: Option<(f64, f64)>,
 
     pub stage_cursor: usize,
+    /// 🧱️ Dense views whose truncation bands the surface volume has reserved blocks for.
+    pub(super) reserved_views: usize,
     pub depth_maps: Vec<remodeling_dense::DepthMap>,
+    /// 🌫️ World points sampled from the depth maps finished so far, for a preview that fills while the dense stage runs.
+    pub(super) dense_preview: Vec<[f64; 3]>,
     pub dense_preparation: Option<DenseStereoPreparation>,
     pub tsdf: Option<remodeling_dense::TsdfVolume>,
     pub(super) tsdf_preparation: Option<remodeling_dense::TsdfIntegrationPreparation>,
@@ -69,6 +91,15 @@ pub struct ReconstructionEngine {
     pub(super) watertight_report: Option<semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::WatertightReport>,
 
     failure: Option<String>,
+    /// 🧠️ Pixel bytes of frames kept resident when the host can supply released frames again.
+    resident_budget: Option<usize>,
+    /// 🗂️ Slots whose pixels are resident, least recently supplied first.
+    resident: std::collections::VecDeque<usize>,
+    resident_bytes: usize,
+    /// 📨️ The released frame the next unit reads.
+    missing: Option<usize>,
+    /// 🩹️ Index of the accepted frame whose pixels cannot be reconstructed from.
+    unusable_frame: Option<u32>,
     pub recorded: Option<Vec<EngineObservation>>,
 }
 
@@ -79,28 +110,37 @@ impl ReconstructionEngine {
     pub fn new(params: &EngineParams) -> Self {
         Self {
             params: params.clone(),
-            frame_source: FrameSource::new(params.ingest.clone()),
+            frame_source: FrameSource::new(IngestParams { skip_still_frames: params.ingest.skip_still_frames && params.motion.is_none(), ..params.ingest.clone() }),
             stage: EngineStage::Idle,
+            memory_limit: usize::MAX,
+            provided_stage: None,
+            memory_shortage: None,
             frames: Vec::new(),
             cursor: 0,
             feature_preparation: None,
             keypoints_per_frame: Vec::new(),
+            keypoint_colors_per_frame: Vec::new(),
             descriptors_per_frame: Vec::new(),
             match_pairs: Vec::new(),
-            match_pair_i: 0,
-            match_pair_j: 1,
-            match_anchor_frame: 0,
+            pair_selection_cursor: 0,
+            picture_index: Default::default(),
+            selected_pairs: Default::default(),
             match_pairs_ready: false,
             pair_cursor: 0,
             pair_match_preparation: None,
             pairwise_matches: Vec::new(),
+            pair_rotations: Default::default(),
+            still_pairs: Default::default(),
             track_preparation: None,
             tracks: None,
+            track_alignment: None,
             sfm: None,
             seed_pair_preparation: None,
             registration_preparation: None,
             bundle_preparation: None,
             bundle_iterations: None,
+            lens_preparation: None,
+            lens_estimates: None,
             finalization_preparation: None,
             pose_cursor: 0,
             registration_order: Vec::new(),
@@ -110,8 +150,11 @@ impl ReconstructionEngine {
             motion_preparation: None,
             motion_tracks: Vec::new(),
             dense_camera_indices: Vec::new(),
+            lattice: None,
             stage_cursor: 0,
+            reserved_views: 0,
             depth_maps: Vec::new(),
+            dense_preview: Vec::new(),
             dense_preparation: None,
             tsdf: None,
             tsdf_preparation: None,
@@ -126,8 +169,119 @@ impl ReconstructionEngine {
             mesh_data: None,
             watertight_report: None,
             failure: None,
+            resident_budget: None,
+            resident: std::collections::VecDeque::new(),
+            resident_bytes: 0,
+            missing: None,
+            unusable_frame: None,
             recorded: None,
         }
+    }
+
+    /// 🧠️ Lets the engine keep at most `budget` bytes of frame pixels: the host must answer every
+    /// [`Self::missing_frame`] with [`Self::supply_frame`].
+    pub fn enable_frame_reload(&mut self, budget: usize) {
+        self.resident_budget = Some(budget);
+    }
+
+    /// 📚️ How many frames of one capture fit in [`CAPTURE_FEATURE_BYTES`] at the features asked of each.
+    pub fn capture_capacity(&self) -> usize {
+        CAPTURE_FEATURE_BYTES / (self.params.target_feature_count.max(1) * BYTES_PER_FEATURE)
+    }
+
+    /// 🚫️ Whether pose estimation ran and ended without a single placed camera.
+    pub fn placed_no_camera(&self) -> bool {
+        self.sfm.as_ref().is_some_and(|sfm| sfm.registered_count() == 0)
+    }
+
+    /// 🧠️ The bytes that could not be had, when the run ended for want of memory.
+    pub fn memory_shortage(&self) -> Option<usize> {
+        self.memory_shortage
+    }
+
+    /// 🧠️ Asks for the working memory of the stage that begins, and before every other unit for
+    /// [`MEMORY_HEADROOM_BYTES`], so that a run ends with a readable reason instead of an aborted worker.
+    fn provide_memory(&mut self) -> bool {
+        if matches!(self.stage, EngineStage::Done | EngineStage::Failed) {
+            return true;
+        }
+        let entering = self.provided_stage != Some(self.stage);
+        self.provided_stage = Some(self.stage);
+        let needed = if entering { self.stage_bytes().max(MEMORY_HEADROOM_BYTES) } else { MEMORY_HEADROOM_BYTES };
+        if needed <= self.memory_limit && allocatable(needed) {
+            return true;
+        }
+        self.memory_shortage = Some(needed);
+        self.stage = EngineStage::Failed;
+        self.failure = Some(format!("not enough memory for {} MiB more", needed.div_ceil(1 << 20)));
+        false
+    }
+
+    /// 📏️ The bytes the current stage allocates at most, from the sizes of this run.
+    fn stage_bytes(&self) -> usize {
+        let pixels = self.frames.first().map_or(0, |frame| frame.image.width as usize * frame.image.height as usize);
+        match self.stage {
+            EngineStage::Idle | EngineStage::Done | EngineStage::Failed => 0,
+            EngineStage::ExtractingFeatures => pixels * FEATURE_BYTES_PER_PIXEL,
+            EngineStage::MatchingFeatures | EngineStage::EstimatingPoses | EngineStage::BundleAdjusting | EngineStage::TrackingMotion => SPARSE_STAGE_BYTES,
+            EngineStage::DenseStereo => {
+                let views = self.dense_camera_indices.len();
+                let reduced = self.frames.first().map_or(0, |frame| {
+                    let factor = dense_factor(frame.image.width, frame.image.height, views) as usize;
+                    pixels / (factor * factor)
+                });
+                reduced * (views * DEPTH_MAP_BYTES_PER_PIXEL + DENSE_VIEW_BYTES_PER_PIXEL)
+            }
+            EngineStage::FusingVolume => self.fusion_capacity.min(self.params.dense_max_points) * FUSED_POINT_BYTES,
+            EngineStage::ExtractingSurface | EngineStage::CleaningMesh => SURFACE_STAGE_BYTES,
+            EngineStage::Texturing => TEXTURING_STAGE_BYTES,
+        }
+    }
+
+    /// 🩹️ The index of the frame that failed the run, if one did.
+    pub fn unusable_frame(&self) -> Option<u32> {
+        self.unusable_frame
+    }
+
+    /// 📨️ The slot of [`Self::frames`] whose released pixels the next unit needs.
+    pub fn missing_frame(&self) -> Option<usize> {
+        self.missing
+    }
+
+    /// 📥️ Restores the pixels of the frame in `slot`, releasing the longest resident ones over budget.
+    /// Refuses an image whose extent differs from the accepted one.
+    pub fn supply_frame(&mut self, slot: usize, image: remodeling_image::ImageRgba8) -> bool {
+        let Some(frame) = self.frames.get_mut(slot) else { return false };
+        if image.width != frame.image.width || image.height != frame.image.height || image.data.len() != image.width as usize * image.height as usize * 4 {
+            return false;
+        }
+        let bytes = image.data.len();
+        self.release_frames(bytes);
+        self.frames[slot].image = image;
+        self.resident.push_back(slot);
+        self.resident_bytes += bytes;
+        if self.missing == Some(slot) {
+            self.missing = None;
+        }
+        true
+    }
+
+    pub(super) fn release_frames(&mut self, incoming: usize) {
+        let Some(budget) = self.resident_budget else { return };
+        while self.resident_bytes.saturating_add(incoming) > budget {
+            let Some(slot) = self.resident.pop_front() else { return };
+            let data = std::mem::take(&mut self.frames[slot].image.data);
+            self.resident_bytes = self.resident_bytes.saturating_sub(data.len());
+        }
+    }
+
+    /// 🔎️ Whether the frame in `slot` must be supplied before its pixels can be read.
+    pub(super) fn lacks_frame(&mut self, slot: usize) -> bool {
+        let lacking = self.resident_budget.is_some() && self.frames.get(slot).is_some_and(|frame| frame.image.data.is_empty());
+        if lacking {
+            self.missing = Some(slot);
+        }
+        lacking
     }
 
     /// 🔭️ Starts recording [`EngineObservation`]s; an unobserved engine records nothing.
@@ -157,22 +311,52 @@ impl ReconstructionEngine {
         let count = |value: usize| value as u64;
         match self.stage {
             EngineStage::ExtractingFeatures => (count(self.cursor), Some(count(self.frames.len()))),
-            EngineStage::MatchingFeatures if self.match_pairs_ready => (count(self.pair_cursor), Some(count(self.match_pairs.len()))),
+            EngineStage::MatchingFeatures if self.match_pairs_ready => (count(self.pair_cursor + self.track_alignment.as_ref().map_or(0, TrackAlignmentPreparation::passes)), Some(count(self.match_pairs.len() + 2 * self.frames.len()))),
             EngineStage::EstimatingPoses => (count(self.pose_cursor.min(self.registration_order.len())), Some(count(self.registration_order.len()))),
             EngineStage::TrackingMotion => self.motion_preparation.as_ref().map_or((0, None), |preparation| {
                 let (completed, total) = preparation.progress(self.frames.len());
                 (completed, Some(total))
             }),
-            EngineStage::DenseStereo | EngineStage::FusingVolume => (count(self.stage_cursor.min(self.dense_camera_indices.len())), Some(count(self.dense_camera_indices.len()))),
+            EngineStage::DenseStereo => {
+                let views = count(self.dense_camera_indices.len());
+                let view = self.dense_preparation.as_ref().and_then(|preparation| Some(preparation.patch_match.as_ref()?.progress(preparation.dense.iterations))).map_or(0, |(done, total)| done * 100 / total.max(1));
+                ((count(self.stage_cursor) * 100 + view.min(99)).min(views * 100), Some(views * 100))
+            }
+            EngineStage::FusingVolume => (count((self.reserved_views + self.stage_cursor).min(2 * self.dense_camera_indices.len())), Some(count(2 * self.dense_camera_indices.len()))),
+            EngineStage::BundleAdjusting => {
+                let (completed, total) = self.bundle_stage_progress();
+                (completed, Some(total))
+            }
             _ => (0, None),
         }
     }
 
     /// 🔬️ The raw matching inputs an independent match oracle recomputes verdicts from: descriptor words
     /// per frame, the scheduled pairs, the ratio and whether the cross check runs.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub fn match_oracle_inputs(&self) -> (Vec<Vec<[u64; 4]>>, Vec<(usize, usize)>, f32, bool) {
         (self.descriptors_per_frame.iter().map(|frame| frame.iter().map(|descriptor| descriptor.0).collect()).collect(), self.match_pairs.clone(), self.params.match_ratio, self.params.match_mutual)
+    }
+
+    /// 🌫️ The preview sample of the depth maps finished so far; it only grows, up to [`DENSE_PREVIEW_MAX`].
+    pub fn dense_preview_points(&self) -> &[[f64; 3]] {
+        &self.dense_preview
+    }
+
+    /// 📷️ How many cameras the normalized reconstruction holds, and how many points.
+    pub fn reconstruction_extent(&self) -> (usize, usize) {
+        self.reconstruction.as_ref().map_or((0, 0), |reconstruction| (reconstruction.cameras.len(), reconstruction.points.len()))
+    }
+
+    /// 📷️ The frame and pose of camera `index` of the normalized reconstruction.
+    pub fn reconstruction_camera(&self, index: usize) -> Option<(usize, remodeling_camera::CameraPose)> {
+        self.reconstruction.as_ref()?.cameras.get(index).copied()
+    }
+
+    /// ✨️ The track and position of point `index` of the normalized reconstruction.
+    pub fn reconstruction_point(&self, index: usize) -> Option<(usize, [f64; 3])> {
+        let reconstruction = self.reconstruction.as_ref()?;
+        Some((*reconstruction.point_track_ids.get(index)?, *reconstruction.points.get(index)?))
     }
 
     /// ☁️ The fused dense cloud positions once [`EngineStage::FusingVolume`] finished, else empty.
@@ -181,18 +365,38 @@ impl ReconstructionEngine {
     }
 
     /// 📥️ Delegates to the internal [`FrameSource::push_frame`].
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub fn push_frame(&mut self, index: u32, image: remodeling_image::ImageRgba8, timestamp_ms: f64) -> FrameAcceptance {
         self.frame_source.push_frame(index, image, timestamp_ms)
     }
 
     /// ⏱️ Commits a frame after its gradient score was computed by the outer resumable ingestion cursor.
     pub fn push_frame_with_sharpness(&mut self, index: u32, image: remodeling_image::ImageRgba8, timestamp_ms: f64, sharpness: f32, capture: FrameCapture) -> FrameAcceptance {
-        self.frame_source.accept_with_sharpness(index, image, timestamp_ms, capture, true, sharpness)
+        let held: Vec<usize> = self.frame_source.frames.iter().map(|frame| frame.image.data.len()).collect();
+        let acceptance = self.frame_source.accept_with_sharpness(index, image, timestamp_ms, capture, true, sharpness);
+        if let FrameAcceptance::ReplacedStill { slot, .. } = acceptance {
+            self.resident_bytes = self.resident_bytes.saturating_sub(if self.resident_budget.is_some() { held[slot] } else { 0 });
+        }
+        let kept = match acceptance {
+            FrameAcceptance::Accepted => self.frame_source.frames.len().checked_sub(1),
+            FrameAcceptance::ReplacedStill { slot, .. } => Some(slot),
+            _ => None,
+        };
+        if let Some(slot) = kept {
+            if let (Some(budget), Some(frame)) = (self.resident_budget, self.frame_source.frames.get_mut(slot)) {
+                let bytes = frame.image.data.len();
+                if self.resident_bytes.saturating_add(bytes) > budget {
+                    frame.image.data = Vec::new();
+                } else {
+                    self.resident_bytes += bytes;
+                }
+            }
+        }
+        acceptance
     }
 
     /// 🎞️ Delegates to the internal [`FrameSource::push_video`].
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub fn push_video(&mut self, bytes: &[u8], opts: &semio_s_artifact_remodel_remodeling_video::editor::remodeling::engine::video::VideoIngestOptions) -> Result<PushVideoReport, EngineError> {
         self.frame_source.push_video(bytes, opts)
     }
@@ -219,16 +423,20 @@ impl ReconstructionEngine {
         if self.frames.len() < 2 {
             return Err(format!("reconstruction requires at least 2 accepted frames, got {}", self.frames.len()));
         }
-        if self.frames.len() > 64 {
-            return Err(format!("reconstruction admits at most 64 frames per interactive job, got {}", self.frames.len()));
-        }
         self.frames.sort_by(|a, b| a.timestamp_ms.total_cmp(&b.timestamp_ms).then(a.capture.stream.cmp(&b.capture.stream)).then(a.index.cmp(&b.index)));
+        if self.frames.len() > self.capture_capacity() {
+            return Err(format!("{} frames exceed the {} that fit in memory", self.frames.len(), self.capture_capacity()));
+        }
         for frame in &self.frames {
             let pixels = frame.image.width as usize * frame.image.height as usize;
-            if pixels > MAX_INTERACTIVE_IMAGE_PIXELS || frame.image.data.len() != pixels.saturating_mul(4) || frame.image.data.len() > MAX_INTERACTIVE_IMAGE_BYTES {
-                return Err(format!("interactive reconstruction image envelope exceeded by frame {}: {}x{} / {} bytes", frame.index, frame.image.width, frame.image.height, frame.image.data.len()));
+            let released = self.resident_budget.is_some() && frame.image.data.is_empty();
+            if pixels == 0 || frame.image.width.max(frame.image.height) > MAX_FRAME_LONG_EDGE_PX || (!released && frame.image.data.len() != pixels * 4) {
+                self.unusable_frame = Some(frame.index);
+                return Err(format!("frame {} is not a usable image: {}x{} / {} bytes", frame.index, frame.image.width, frame.image.height, frame.image.data.len()));
             }
         }
+        self.resident = self.frames.iter().enumerate().filter(|(_, frame)| !frame.image.data.is_empty()).map(|(slot, _)| slot).collect();
+        self.resident_bytes = self.frames.iter().map(|frame| frame.image.data.len()).sum();
         self.cursor = 0;
         Ok(())
     }
@@ -248,6 +456,12 @@ impl ReconstructionEngine {
     /// [`EngineStatus`], only the call count differs.
     pub fn advance(&mut self, step_budget: usize) -> EngineStatus {
         for _ in 0..step_budget.max(1) {
+            if self.missing.is_some() {
+                break;
+            }
+            if !self.provide_memory() {
+                return EngineStatus::Failed(self.failure.clone().unwrap_or_default());
+            }
             match self.stage {
                 EngineStage::Idle => {
                     if let Err(msg) = self.start() {
@@ -264,19 +478,30 @@ impl ReconstructionEngine {
                 }
                 EngineStage::MatchingFeatures => {
                     if !self.match_pairs_ready {
-                        self.match_pairs_ready = self.step_build_match_pairs(64);
+                        self.match_pairs_ready = self.step_build_match_pairs();
                     } else if !self.step_matching_features() {
-                        if let Some(tracks) = self.step_build_tracks() {
-                            self.record(EngineObservation::TracksBuilt { tracks: tracks.tracks.len() });
-                            self.tracks = Some(tracks);
+                        if self.tracks.is_none() {
+                            if let Some(tracks) = self.step_build_tracks() {
+                                self.record(EngineObservation::TracksBuilt { tracks: tracks.tracks.len() });
+                                self.tracks = Some(tracks);
+                            }
+                        } else if !self.step_aligning_tracks() {
                             self.stage = EngineStage::EstimatingPoses;
                         }
                     }
                 }
                 EngineStage::EstimatingPoses => match self.step_estimating_poses() {
                     Ok(true) => {}
+                    Ok(false) if self.placed_no_camera() => {
+                        let message = "no camera could be placed: the photos share too few recognisable points".to_string();
+                        self.stage = EngineStage::Failed;
+                        self.failure = Some(message.clone());
+                        return EngineStatus::Failed(message);
+                    }
                     Ok(false) => {
                         self.ba_substep = 0;
+                        self.lens_preparation = None;
+                        self.lens_estimates = None;
                         self.stage = EngineStage::BundleAdjusting;
                     }
                     Err(msg) => {

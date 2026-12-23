@@ -44,6 +44,8 @@ fn overlay(id: &str, value: String, transform: [f64; 6], width: Option<f64>, sty
         closing: false,
         lines: Vec::new(),
         limit: Some(TEXT_LIMIT_BYTES),
+        live: false,
+        revision: 0,
         actions: TextOverlayActions { input: String::new(), commit: "commitTextEdit".into(), cancel: "cancelTextEdit".into() },
     }
 }

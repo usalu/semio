@@ -17,8 +17,11 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-plugin = { workspace = true }
+semio-framework-3d = { workspace = true }
+semio-framework-ui-row-thumbnail = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust" }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
+semio-framework-pack-json = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-engine = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-kit = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }

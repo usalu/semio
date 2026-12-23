@@ -136,7 +136,11 @@ fn write(x: &mut Export<'_>, row: Row<'_>, views: &Views) {
         let annotation = x.ifc.shape(site.context, "Annotation", "Annotation2D", &drawn);
         x.ifc.definition(&[annotation])
     });
-    let entity = x.ifc.rooted("IFCANNOTATION", row.id, &Export::label(row.name, row.id), &printed, vec![opt_text(row.kind), rf(site.placement), shape.map_or_else(unset, rf)]);
+    let mut attributes = vec![opt_text(row.kind), rf(site.placement), shape.map_or_else(unset, rf)];
+    if x.schema() == semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc4x3 {
+        attributes.push(en("NOTDEFINED"));
+    }
+    let entity = x.ifc.rooted("IFCANNOTATION", row.id, &Export::label(row.name, row.id), &printed, attributes);
     if site.vertical {
         x.links.elements.insert(row.id.to_string(), entity);
         x.links.in_building.entry(site.container).or_default().push(entity);

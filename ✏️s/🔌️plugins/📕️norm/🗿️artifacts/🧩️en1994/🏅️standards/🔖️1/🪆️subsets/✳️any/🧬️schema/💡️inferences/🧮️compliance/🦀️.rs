@@ -3,7 +3,7 @@
 use semio_s_artifact_norm_en1994_checks::{case_catalogue, catalogue as cat, part_1_1, part_1_2, part_2, part_column, part_en1990, part_slab, part_studs, AnnexParams};
 use semio_s_artifact_norm_en1994_model::{CharacteristicAction, CompositeBeam, CompositeColumn, CompositeSlab, En1994Snapshot, SlabAction, SteelSection, Stud};
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef, UnitId};
 
 #[path = "🏗️beams/🦀️.rs"]
 mod beams;
@@ -38,8 +38,9 @@ pub(crate) fn length(v: f64) -> Quantity {
 pub(crate) fn area(v: f64) -> Quantity {
     Quantity::new(QuantityKind::Area, v)
 }
-pub(crate) fn temperature(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Temperature, v)
+/// 🌡️ A temperature given in °C as the absolute temperature [`Quantity`] in K.
+pub(crate) fn temperature_c(t: f64) -> Quantity {
+    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
 }
 
 pub(crate) fn head(annex: AnnexChoice, id: String, base: &str, section: &str, subject: SubjectRef, en: &str, de: &str) -> CheckBuilder {

@@ -6,7 +6,7 @@ use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,retirem
 use std::mem::size_of;
 
 /// 📐️ The most canonical bytes one edit holds: commit refuses above it and a sealer checkpoint restores up to it.
-pub const CANONICAL_EDIT_MAXIMUM_BYTES:u64=16*1024*1024;
+pub const CANONICAL_EDIT_MAXIMUM_BYTES:u64=semio_framework_replication_ids::EDIT_MAXIMUM_BYTES as u64;
 /// 🚧️ The refusal reason of an edit over [`CANONICAL_EDIT_MAXIMUM_BYTES`], equal to the Store's fault code.
 pub const CANONICAL_EDIT_TOO_LARGE:&str="sync.edit-too-large";
 
@@ -97,6 +97,8 @@ impl<M:RetireOwned+ArtifactCanonicalJsonTree> ArtifactCanonicalEditSealCursor<M>
   [bits,self.next_work_demand().unwrap_or(u64::MAX),self.next_demand().map_or(u64::MAX,|demand|demand.copy_bytes as u64)]
  }
  pub fn canonical_length(&self)->u64{self.length}
+ /// 📊️ Canonical bytes already hashed; zero while the count pass still measures the length.
+ pub fn hashed_length(&self)->u64{self.hashed}
  pub fn digest(&self)->Option<[u8;32]>{if self.is_ready(){self.digest}else{None}}
  pub fn next_take_demand(&self)->RetirementDemand{if self.is_ready(){copy(size_of::<Option<Box<Edit<M>>>>()+32)}else{Default::default()}}
  /// ⛽️ Quotes the bounded byte window or fixed ownership transitions before original caller reservation.

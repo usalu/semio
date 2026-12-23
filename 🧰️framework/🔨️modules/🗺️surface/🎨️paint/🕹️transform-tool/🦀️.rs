@@ -217,6 +217,17 @@ fn snap_in(world: [f64; 6], snapper: Snapper) -> impl Fn(Point2) -> Point2 {
 
 impl RasterHost {
     /// ✂️ The published pixel selection the transform tools move; `true` when it changed.
+    /// 🎯️ The coverage a stroke on `target` of layer `id`, `width` by `height` pixels, is clipped to; `None` without a
+    /// pixel selection on exactly that image.
+    pub(super) fn selection_coverage(&self, id: &str, target: &str, width: u32, height: u32) -> Option<Vec<u8>> {
+        let selection = self.transform.selection.as_ref().filter(|selection| selection.layer_id == id && selection.target == target && selection.width == width && selection.height == height)?;
+        let mut coverage = vec![0; width as usize * height as usize];
+        for &(start, length, value) in &selection.spans {
+            coverage[start..start + length].fill(value);
+        }
+        Some(coverage)
+    }
+
     pub fn set_pixel_selection(&mut self, json: Option<&str>) -> bool {
         if self.transform.selection_json.as_deref() == json {
             return false;

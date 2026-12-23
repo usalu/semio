@@ -1,4 +1,4 @@
-//! 📤️ Interchange of the mesh pipeline: the resumable GLB interchange preparation and the bounded texture PNG encoding. See [`super`].
+//! 📤️ Interchange of the mesh pipeline: the resumable GLB interchange preparation and the bounded texture JPEG encoding. See [`super`].
 
 use super::*;
 
@@ -22,7 +22,7 @@ pub(super) struct InterchangePreparation {
     pub(super) cursor: usize,
     accumulated_normals: Vec<[f64; 3]>,
     pub(super) mesh_data: semio_framework_mesh_engine::MeshData,
-    texture_png: Option<BoundedTexturePngPreparation>,
+    texture_jpeg: Option<BoundedTextureJpegPreparation>,
 }
 
 impl InterchangePreparation {
@@ -32,7 +32,7 @@ impl InterchangePreparation {
             cursor: 0,
             accumulated_normals: Vec::with_capacity(mesh.positions.len()),
             mesh_data: semio_framework_mesh_engine::MeshData { positions: Vec::with_capacity(mesh.positions.len() * 3), normals: Vec::with_capacity(mesh.positions.len() * 3), indices: Vec::with_capacity(mesh.triangles.len() * 3), ..Default::default() },
-            texture_png: None,
+            texture_jpeg: None,
         }
     }
 
@@ -125,9 +125,9 @@ impl InterchangePreparation {
                     self.phase = InterchangePhase::Done;
                     return true;
                 };
-                let preparation = self.texture_png.get_or_insert_with(|| BoundedTexturePngPreparation::new(texture));
+                let preparation = self.texture_jpeg.get_or_insert_with(|| BoundedTextureJpegPreparation::new(texture));
                 if preparation.advance(texture) {
-                    self.mesh_data.paint_texture_base64 = self.texture_png.take().map(BoundedTexturePngPreparation::finish);
+                    self.mesh_data.paint_texture_base64 = self.texture_jpeg.take().map(BoundedTextureJpegPreparation::finish);
                     self.phase = InterchangePhase::Done;
                 }
             }
@@ -137,115 +137,30 @@ impl InterchangePreparation {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
-enum BoundedTexturePngPhase {
-    Header,
-    Rows,
-    Footer,
-    Done,
-}
+/// 🎚️ JPEG quality of the baked atlas: it is opaque by construction and photographic, so JPEG is several times
+/// smaller than a lossless PNG of it.
+pub const TEXTURE_JPEG_QUALITY: u8 = 92;
+/// ⏱️ Coded units (16 by 16 texels) one step encodes.
+const TEXTURE_UNITS_PER_STEP: usize = 32;
 
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct BoundedTexturePngPreparation {
-    pub(super) phase: BoundedTexturePngPhase,
-    row: u32,
-    adler_a: u32,
-    adler_b: u32,
-    base64: String,
-    carry: Vec<u8>,
+pub(super) struct BoundedTextureJpegPreparation {
+    encoding: remodeling_image::BoundedJpegEncoding,
 }
 
-impl BoundedTexturePngPreparation {
+impl BoundedTextureJpegPreparation {
     pub(super) fn new(image: &remodeling_image::ImageRgba8) -> Self {
-        let encoded_len = (image.data.len() + image.height as usize * 6 + 96).div_ceil(3) * 4;
-        Self { phase: BoundedTexturePngPhase::Header, row: 0, adler_a: 1, adler_b: 0, base64: String::with_capacity(encoded_len), carry: Vec::with_capacity(2) }
+        Self { encoding: remodeling_image::BoundedJpegEncoding::new(image.width, image.height, TEXTURE_JPEG_QUALITY) }
     }
 
-    fn append_png_chunk(bytes: &mut Vec<u8>, kind: &[u8; 4], payload: &[u8]) {
-        bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-        bytes.extend_from_slice(kind);
-        bytes.extend_from_slice(payload);
-        let mut crc = 0xffff_ffffu32;
-        for byte in kind.iter().chain(payload) {
-            crc ^= u32::from(*byte);
-            for _ in 0..8 {
-                crc = (crc >> 1) ^ (0xedb8_8320u32 & (0u32.wrapping_sub(crc & 1)));
-            }
-        }
-        bytes.extend_from_slice(&(!crc).to_be_bytes());
-    }
-
-    fn append_stored_block(bytes: &mut Vec<u8>, final_block: bool, raw: &[u8]) {
-        bytes.push(u8::from(final_block));
-        let length = raw.len() as u16;
-        bytes.extend_from_slice(&length.to_le_bytes());
-        bytes.extend_from_slice(&(!length).to_le_bytes());
-        bytes.extend_from_slice(raw);
-    }
-
-    fn append_base64(&mut self, bytes: &[u8], final_chunk: bool) {
-        let mut pending = std::mem::take(&mut self.carry);
-        pending.extend_from_slice(bytes);
-        let encoded_end = if final_chunk { pending.len() } else { pending.len() / 3 * 3 };
-        if encoded_end > 0 {
-            self.base64.push_str(&base64_codec::base64_standard_encode(&pending[..encoded_end]));
-        }
-        if !final_chunk {
-            self.carry.extend_from_slice(&pending[encoded_end..]);
-        }
-    }
-
+    /// ⏭️ Encodes the next units; `true` once the whole image is written.
     pub(super) fn advance(&mut self, image: &remodeling_image::ImageRgba8) -> bool {
-        match self.phase {
-            BoundedTexturePngPhase::Header => {
-                let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
-                let mut ihdr = Vec::with_capacity(13);
-                ihdr.extend_from_slice(&image.width.to_be_bytes());
-                ihdr.extend_from_slice(&image.height.to_be_bytes());
-                ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
-                Self::append_png_chunk(&mut bytes, b"IHDR", &ihdr);
-                Self::append_png_chunk(&mut bytes, b"IDAT", &[0x78, 0x01]);
-                self.append_base64(&bytes, false);
-                self.phase = BoundedTexturePngPhase::Rows;
-            }
-            BoundedTexturePngPhase::Rows => {
-                if self.row >= image.height {
-                    self.phase = BoundedTexturePngPhase::Footer;
-                    return false;
-                }
-                let start = self.row as usize * image.width as usize * 4;
-                let end = start + image.width as usize * 4;
-                let mut raw = Vec::with_capacity(end - start + 1);
-                raw.push(0);
-                raw.extend_from_slice(&image.data[start..end]);
-                for byte in &raw {
-                    self.adler_a = (self.adler_a + u32::from(*byte)) % 65_521;
-                    self.adler_b = (self.adler_b + self.adler_a) % 65_521;
-                }
-                let mut deflate = Vec::with_capacity(raw.len() + 5);
-                Self::append_stored_block(&mut deflate, false, &raw);
-                let mut bytes = Vec::with_capacity(deflate.len() + 12);
-                Self::append_png_chunk(&mut bytes, b"IDAT", &deflate);
-                self.append_base64(&bytes, false);
-                self.row += 1;
-            }
-            BoundedTexturePngPhase::Footer => {
-                let mut deflate = Vec::with_capacity(9);
-                Self::append_stored_block(&mut deflate, true, &[]);
-                deflate.extend_from_slice(&((self.adler_b << 16) | self.adler_a).to_be_bytes());
-                let mut bytes = Vec::with_capacity(33);
-                Self::append_png_chunk(&mut bytes, b"IDAT", &deflate);
-                Self::append_png_chunk(&mut bytes, b"IEND", &[]);
-                self.append_base64(&bytes, true);
-                self.phase = BoundedTexturePngPhase::Done;
-            }
-            BoundedTexturePngPhase::Done => {}
-        }
-        self.phase == BoundedTexturePngPhase::Done
+        self.encoding.advance(image, TEXTURE_UNITS_PER_STEP)
     }
 
+    /// 🏁️ The JPEG as base64.
     pub(super) fn finish(self) -> String {
-        self.base64
+        base64_codec::base64_standard_encode(self.encoding.finish())
     }
 }
 // #endregion 🔖️Interchange

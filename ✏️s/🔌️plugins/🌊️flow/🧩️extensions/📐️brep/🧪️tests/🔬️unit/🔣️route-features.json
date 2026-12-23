@@ -1,0 +1,13 @@
+{"cases":[
+ {"operator":"brep.solid.fillet","key":"FilletAll","stepped":false,"inputs":{"geometry":{"shape":"turned"},"radius":0.1}},
+ {"operator":"brep.solid.chamfer","key":"ChamferAll","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
+ {"operator":"brep.solid.filletEdges","key":"FilletEdges","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radius":0.1}},
+ {"operator":"brep.solid.chamferEdges","key":"ChamferEdges","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"distance":0.1}},
+ {"operator":"brep.solid.chamferAsymmetric","key":"ChamferAsymmetric","stepped":false,"inputs":{"geometry":{"shape":"turned"},"d1":0.1,"d2":0.2}},
+ {"operator":"brep.solid.filletVariable","key":"FilletVariableSelected","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radiusStart":0.1,"radiusEnd":0.2}},
+ {"operator":"brep.solid.shell","key":"Shell","stepped":false,"inputs":{"geometry":{"shape":"turned"},"thickness":0.1,"openFaces":{"faces":"turned","at":[0]}}},
+ {"operator":"brep.solid.offsetSolid","key":"OffsetSolid","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
+ {"operator":"brep.surf.offset","key":"OffsetFace","stepped":false,"inputs":{"face":{"shape":"saddle"},"distance":0.1}},
+ {"operator":"brep.solid.draft","key":"Draft","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[2]},"pullDirection":[0,0,1],"neutralPoint":[0,0,3],"angle":0.05}},
+ {"operator":"brep.solid.defeature","key":"Defeature","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[0]}}}
+]}

@@ -711,6 +711,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
         .snapshot_inference::<crate::standards::v1::subsets::any::schema::inferences::ProcedureInference, _>(crate::standards::v1::subsets::any::schema::inferences::procedure_artifact_inference_descriptor())
         .snapshot_inference::<crate::standards::v1::subsets::any::schema::inferences::run::ProcedureRunInference, _>(crate::standards::v1::subsets::any::schema::inferences::run::procedure_run_inference_descriptor())
         .composers(crate::standards::v1::subsets::any::io::io_registry::entries())
+        .io_entries(crate::standards::v1::subsets::any::io::hubs::hub_io_entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<crate::editor::procedure::ImperativePlayApp>>()
         .try_build()

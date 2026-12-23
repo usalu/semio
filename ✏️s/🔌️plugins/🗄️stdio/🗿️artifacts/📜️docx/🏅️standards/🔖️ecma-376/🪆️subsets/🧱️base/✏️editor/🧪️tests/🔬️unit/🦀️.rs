@@ -484,3 +484,9 @@ async fn registered_run_formatting_action_saves_reopens_and_undoes_redoes() {
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio", DocxEditor, || semio_plugin::App { definition: create_docx_editor(), examples: Vec::new() }, "../..");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DocxEditor>>(create_docx_editor).await;
+}

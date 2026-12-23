@@ -1,0 +1,277 @@
+{
+  "clamp": [
+    {
+      "kind": "extrude",
+      "value": 0.25,
+      "expected": 0.25
+    },
+    {
+      "kind": "extrude",
+      "value": -25,
+      "expected": -10
+    },
+    {
+      "kind": "inset",
+      "value": 0,
+      "expected": 0.001
+    },
+    {
+      "kind": "bevel",
+      "value": 0.123456,
+      "expected": 0.1235
+    },
+    {
+      "kind": "loopCut",
+      "value": 2.6,
+      "expected": 3
+    },
+    {
+      "kind": "loopCut",
+      "value": 99,
+      "expected": 16
+    },
+    {
+      "kind": "mirror",
+      "value": 1.4,
+      "expected": 1
+    },
+    {
+      "kind": "decimate",
+      "value": 0,
+      "expected": 0.05
+    }
+  ],
+  "step": [
+    {
+      "kind": "extrude",
+      "value": 0.25,
+      "steps": 2,
+      "expected": 0.35
+    },
+    {
+      "kind": "loopCut",
+      "value": 1,
+      "steps": -1,
+      "expected": 1
+    },
+    {
+      "kind": "inset",
+      "value": 0.1,
+      "steps": -1,
+      "expected": 0.09
+    }
+  ],
+  "effective": [
+    {
+      "kind": "extrude",
+      "opened": [
+        3,
+        1
+      ],
+      "selected": [
+        1,
+        3
+      ],
+      "hovered": null,
+      "expected": [
+        3,
+        1
+      ]
+    },
+    {
+      "kind": "extrude",
+      "opened": [
+        3
+      ],
+      "selected": [],
+      "hovered": 3,
+      "expected": null
+    },
+    {
+      "kind": "extrude",
+      "opened": [
+        3
+      ],
+      "selected": [
+        4
+      ],
+      "hovered": null,
+      "expected": null
+    },
+    {
+      "kind": "loopCut",
+      "opened": [],
+      "selected": [],
+      "hovered": 7,
+      "expected": [
+        7
+      ]
+    },
+    {
+      "kind": "loopCut",
+      "opened": [],
+      "selected": [
+        2
+      ],
+      "hovered": 7,
+      "expected": [
+        2
+      ]
+    },
+    {
+      "kind": "loopCut",
+      "opened": [],
+      "selected": [],
+      "hovered": null,
+      "expected": null
+    },
+    {
+      "kind": "mirror",
+      "opened": [],
+      "selected": [],
+      "hovered": null,
+      "expected": []
+    }
+  ],
+  "typed": [
+    {
+      "text": "move x 0.5",
+      "expected": {
+        "move": [
+          0.5,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "text": "g 1 -2 0,25",
+      "expected": {
+        "move": [
+          1,
+          -2,
+          0.25
+        ]
+      }
+    },
+    {
+      "text": "Verschieben z 2",
+      "expected": {
+        "move": [
+          0,
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "text": "rotate z 90",
+      "expected": {
+        "turn": [
+          0,
+          0,
+          1
+        ],
+        "degrees": 90
+      }
+    },
+    {
+      "text": "scale 2",
+      "expected": {
+        "scale": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "text": "skalieren y 0,5",
+      "expected": {
+        "scale": [
+          1,
+          0.5,
+          1
+        ]
+      }
+    },
+    {
+      "text": "rotate 90",
+      "expected": null
+    },
+    {
+      "text": "move w 1",
+      "expected": null
+    },
+    {
+      "text": "extrude",
+      "expected": null
+    },
+    {
+      "text": "move x nan",
+      "expected": null
+    }
+  ],
+  "drags": [
+    {
+      "kind": "extrude",
+      "position": [
+        0.5,
+        0,
+        0
+      ],
+      "unitsPerPixel": 0.01,
+      "fine": false,
+      "stepped": false,
+      "expected": 0.75
+    },
+    {
+      "kind": "extrude",
+      "position": [
+        0,
+        0,
+        0.5
+      ],
+      "unitsPerPixel": 0.01,
+      "fine": true,
+      "stepped": false,
+      "expected": 0.3
+    },
+    {
+      "kind": "extrude",
+      "position": [
+        0.52,
+        0,
+        0
+      ],
+      "unitsPerPixel": 0.01,
+      "fine": false,
+      "stepped": true,
+      "expected": 0.75
+    },
+    {
+      "kind": "loopCut",
+      "position": [
+        0.8,
+        0,
+        0
+      ],
+      "unitsPerPixel": 0.01,
+      "fine": false,
+      "stepped": false,
+      "expected": 3
+    },
+    {
+      "kind": "decimate",
+      "position": [
+        -0.8,
+        0,
+        0
+      ],
+      "unitsPerPixel": 0.01,
+      "fine": false,
+      "stepped": false,
+      "expected": 0.4
+    }
+  ]
+}

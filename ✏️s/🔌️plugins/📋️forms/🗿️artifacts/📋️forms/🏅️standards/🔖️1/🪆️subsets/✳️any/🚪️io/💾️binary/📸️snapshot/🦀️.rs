@@ -152,7 +152,7 @@ pub fn dsl_from_semio_value(value: &SemioValue) -> semio_framework_value::DslVal
     match value {
         SemioValue::Null => semio_framework_value::DslValue::Null,
         SemioValue::Bool { value } => semio_framework_value::DslValue::Bool(*value),
-        SemioValue::Int { lexeme } => semio_framework_value::DslValue::int(lexeme.parse().unwrap_or(0)),
+        SemioValue::Int { lexeme } => lexeme.parse().map(semio_framework_value::DslValue::int).or_else(|_| lexeme.parse().map(semio_framework_value::DslValue::uint)).unwrap_or(semio_framework_value::DslValue::Null),
         SemioValue::Float { lexeme } => semio_framework_value::DslValue::float(lexeme.parse().unwrap_or(0.0)),
         SemioValue::Str { value } => semio_framework_value::DslValue::String(value.clone()),
         SemioValue::List { items } => semio_framework_value::DslValue::Array(items.iter().map(dsl_from_semio_value).collect()),
@@ -206,8 +206,17 @@ pub fn semio_value_from_expr(expr: &FormExpr) -> SemioValue {
         FormExpr::Or { items } => SemioValue::Map {
             entries: vec![SemioValueEntry { key: "kind".into(), value: SemioValue::Str { value: "or".into() } }, SemioValueEntry { key: "items".into(), value: SemioValue::List { items: items.iter().map(semio_value_from_expr).collect() } }],
         },
-        FormExpr::Truthy { expr } => SemioValue::Map { entries: vec![SemioValueEntry { key: "kind".into(), value: SemioValue::Str { value: "truthy".into() } }, SemioValueEntry { key: "expr".into(), value: semio_value_from_expr(expr) }] },
+        FormExpr::Truthy { expr } => semio_tagged_expr("truthy", &[("expr", expr)]),
+        FormExpr::Not { expr } => semio_tagged_expr("not", &[("expr", expr)]),
+        FormExpr::Greater { left, right } => semio_tagged_expr("greater", &[("left", left), ("right", right)]),
+        FormExpr::Less { left, right } => semio_tagged_expr("less", &[("left", left), ("right", right)]),
+        FormExpr::Contains { left, right } => semio_tagged_expr("contains", &[("left", left), ("right", right)]),
     }
+}
+fn semio_tagged_expr(kind: &str, operands: &[(&str, &FormExpr)]) -> SemioValue {
+    let mut entries = vec![SemioValueEntry { key: "kind".into(), value: SemioValue::Str { value: kind.into() } }];
+    entries.extend(operands.iter().map(|(key, operand)| SemioValueEntry { key: (*key).into(), value: semio_value_from_expr(operand) }));
+    SemioValue::Map { entries }
 }
 pub fn expr_from_semio_value(value: &SemioValue) -> Option<FormExpr> {
     let kind = semio_str(semio_value_map_get(value, "kind"))?;
@@ -233,7 +242,25 @@ pub fn expr_from_semio_value(value: &SemioValue) -> Option<FormExpr> {
             };
             Some(FormExpr::Or { items })
         }
-        "truthy" => Some(FormExpr::Truthy { expr: Box::new(expr_from_semio_value(semio_value_map_get(value, "expr")?)?) }),
+        "truthy" => Some(FormExpr::Truthy { expr: semio_operand(value, "expr")? }),
+        "not" => Some(FormExpr::Not { expr: semio_operand(value, "expr")? }),
+        "greater" => Some(FormExpr::Greater { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "less" => Some(FormExpr::Less { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        "contains" => Some(FormExpr::Contains { left: semio_operand(value, "left")?, right: semio_operand(value, "right")? }),
+        _ => None,
+    }
+}
+
+fn semio_operand(value: &SemioValue, key: &str) -> Option<Box<FormExpr>> {
+    expr_from_semio_value(semio_value_map_get(value, key)?).map(Box::new)
+}
+
+fn semio_value_from_options(options: &[FormQuestionOption]) -> SemioValue {
+    SemioValue::List { items: options.iter().map(|option| semio_value_from_dsl(&semio_framework_value::ToValue::to_value(option))).collect() }
+}
+fn options_from_semio_value(value: Option<&SemioValue>) -> Option<Vec<FormQuestionOption>> {
+    match value {
+        Some(SemioValue::List { items }) => Some(items.iter().filter_map(|item| semio_framework_value::FromValue::from_value(dsl_from_semio_value(item)).ok()).collect()),
         _ => None,
     }
 }
@@ -273,17 +300,7 @@ pub fn semio_value_from_block(block: &FormQuestion) -> SemioValue {
         entries.push(SemioValueEntry { key: "text".into(), value: SemioValue::Str { value: v.clone() } });
     }
     if let Some(options) = &block.options {
-        entries.push(SemioValueEntry {
-            key: "options".into(),
-            value: SemioValue::List {
-                items: options
-                    .iter()
-                    .map(|option| SemioValue::Map {
-                        entries: vec![SemioValueEntry { key: "value".into(), value: SemioValue::Str { value: option.value.clone() } }, SemioValueEntry { key: "label".into(), value: SemioValue::Str { value: option.label.clone() } }],
-                    })
-                    .collect(),
-            },
-        });
+        entries.push(SemioValueEntry { key: "options".into(), value: semio_value_from_options(options) });
     }
     if let Some(fields) = &block.fields {
         entries.push(SemioValueEntry {
@@ -323,6 +340,21 @@ pub fn semio_value_from_block(block: &FormQuestion) -> SemioValue {
     if let Some(v) = &block.condition {
         entries.push(SemioValueEntry { key: "condition".into(), value: semio_value_from_expr(v) });
     }
+    if let Some(v) = &block.rules {
+        entries.push(SemioValueEntry { key: "rules".into(), value: semio_value_from_dsl(&semio_framework_value::ToValue::to_value(v)) });
+    }
+    if let Some(v) = &block.appearance {
+        entries.push(SemioValueEntry { key: "appearance".into(), value: SemioValue::Str { value: v.clone() } });
+    }
+    if let Some(v) = block.allow_other {
+        entries.push(SemioValueEntry { key: "allowOther".into(), value: SemioValue::Bool { value: v } });
+    }
+    if let Some(v) = &block.rows {
+        entries.push(SemioValueEntry { key: "rows".into(), value: semio_value_from_options(v) });
+    }
+    if let Some(v) = &block.alt {
+        entries.push(SemioValueEntry { key: "alt".into(), value: SemioValue::Str { value: v.clone() } });
+    }
     SemioValue::Map { entries }
 }
 pub fn block_from_semio_value(value: &SemioValue) -> FormQuestion {
@@ -339,12 +371,7 @@ pub fn block_from_semio_value(value: &SemioValue) -> FormQuestion {
         step: semio_f64(semio_value_map_get(value, "step")),
         unit: semio_str(semio_value_map_get(value, "unit")),
         text: semio_str(semio_value_map_get(value, "text")),
-        options: match semio_value_map_get(value, "options") {
-            Some(SemioValue::List { items }) => {
-                Some(items.iter().map(|item| FormQuestionOption { value: semio_str(semio_value_map_get(item, "value")).unwrap_or_default(), label: semio_str(semio_value_map_get(item, "label")).unwrap_or_default() }).collect())
-            }
-            _ => None,
-        },
+        options: options_from_semio_value(semio_value_map_get(value, "options")),
         fields: match semio_value_map_get(value, "fields") {
             Some(SemioValue::List { items }) => Some(
                 items.iter().map(|item| FormVectorField { key: semio_str(semio_value_map_get(item, "key")).unwrap_or_default(), label: semio_str(semio_value_map_get(item, "label")), value: semio_f64(semio_value_map_get(item, "value")) }).collect(),
@@ -357,6 +384,11 @@ pub fn block_from_semio_value(value: &SemioValue) -> FormQuestion {
         example_id: semio_str(semio_value_map_get(value, "exampleId")),
         params: semio_value_map_get(value, "params").map(dsl_from_semio_value),
         condition: semio_value_map_get(value, "condition").and_then(expr_from_semio_value),
+        rules: semio_value_map_get(value, "rules").and_then(|v| semio_framework_value::FromValue::from_value(dsl_from_semio_value(v)).ok()),
+        appearance: semio_str(semio_value_map_get(value, "appearance")),
+        allow_other: semio_bool(semio_value_map_get(value, "allowOther")),
+        rows: options_from_semio_value(semio_value_map_get(value, "rows")),
+        alt: semio_str(semio_value_map_get(value, "alt")),
     }
 }
 
@@ -367,6 +399,9 @@ pub fn semio_value_from_step(step: &FormStep) -> SemioValue {
         entries.push(SemioValueEntry { key: "description".into(), value: SemioValue::Str { value: v.clone() } });
     }
     entries.push(SemioValueEntry { key: "blocks".into(), value: SemioValue::List { items: step.blocks.iter().map(semio_value_from_block).collect() } });
+    if let Some(v) = &step.condition {
+        entries.push(SemioValueEntry { key: "condition".into(), value: semio_value_from_expr(v) });
+    }
     SemioValue::Map { entries }
 }
 pub fn step_from_semio_value(value: &SemioValue) -> FormStep {
@@ -378,6 +413,7 @@ pub fn step_from_semio_value(value: &SemioValue) -> FormStep {
             Some(SemioValue::List { items }) => items.iter().map(block_from_semio_value).collect(),
             _ => Vec::new(),
         },
+        condition: semio_value_map_get(value, "condition").and_then(expr_from_semio_value),
     }
 }
 
@@ -404,22 +440,68 @@ pub fn forms_results_from_responses(responses: &[crate::schema::response::FormsR
     SemioTableSnapshot { schema: STDIO_SEMIOTABLE_DOCUMENT_SCHEMA.into(), columns: crate::standards::v1::subsets::any::io::text::snapshot::response::export::RESPONSE_COLUMNS.into_iter().map(|name| SemioTableColumn { name: name.into(), kind: SemioTableCellKind::Str }).collect(), rows }
 }
 
-/// 🪆️ Response content has its own projection identity independent of definition edits.
+/// 🔢️ One row's share of a derived child identity.
+fn row_digest(bytes: &[u8]) -> u64 {
+    let id = store::content_id("row", bytes);
+    u64::from_str_radix(id.rsplit('-').next().unwrap_or_default(), 16).unwrap_or_default()
+}
+
+fn step_digest(step: &FormStep) -> u64 {
+    row_digest(semio_framework_pack_json::to_json_string(step).as_bytes())
+}
+
+fn response_digest(response: &crate::schema::response::FormsResponse) -> u64 {
+    row_digest(semio_framework_pack_json::to_json_string(response).as_bytes())
+}
+
+/// 🔀️ Page order is part of a definition's identity; only the page ids are read for it.
+fn order_digest(steps: &[FormStep]) -> u64 {
+    row_digest(steps.iter().map(|step| step.id.as_str()).collect::<Vec<_>>().join("\0").as_bytes())
+}
+
+fn child_target(subset: &str, identity: &str) -> semio_framework_artifact_reference::ArtifactRef {
+    semio_framework_artifact_reference::ArtifactRef {
+        artifact_id: format!("forms-{subset}-{identity}"),
+        dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: subset.into() },
+    }
+}
+
+fn structure_child(sum: u64, order: u64) -> FormsStructureChild {
+    let target = child_target("value", &format!("{sum:016x}-{order:016x}"));
+    store::os_store::artifact_child::ArtifactChild::new(target.artifact_id.clone(), target)
+}
+
+fn results_child(sum: u64) -> FormsResultsChild {
+    let target = child_target("table", &format!("{sum:016x}"));
+    store::os_store::artifact_child::ArtifactChild::new(target.artifact_id.clone(), target)
+}
+
+/// 🪆️ The definition projection identity: a sum of page digests plus the page order, so an edit can be applied to it page by page.
+pub fn forms_structure_child(steps: &[FormStep]) -> FormsStructureChild {
+    structure_child(steps.iter().fold(0, |sum, step| sum.wrapping_add(step_digest(step))), order_digest(steps))
+}
+
+/// 🩹️ The identity after an edit, reading only the pages that left and the pages that arrived; `None` when `previous` was not derived here.
+pub fn forms_structure_child_after(previous: &FormsStructureChild, removed: &[&FormStep], inserted: &[&FormStep], steps: &[FormStep]) -> Option<FormsStructureChild> {
+    let sum = u64::from_str_radix(previous.child_id.strip_prefix("forms-value-")?.split_once('-')?.0, 16).ok()?;
+    let sum = removed.iter().fold(sum, |sum, step| sum.wrapping_sub(step_digest(step)));
+    Some(structure_child(inserted.iter().fold(sum, |sum, step| sum.wrapping_add(step_digest(step))), order_digest(steps)))
+}
+
+/// 🪆️ Response content has its own projection identity independent of definition edits: the sum of the response digests.
 pub fn forms_results_child(responses: &[crate::schema::response::FormsResponse]) -> FormsResultsChild {
-    use std::hash::{Hash, Hasher};
-    let mut digest = std::collections::hash_map::DefaultHasher::new();
-    semio_framework_pack_json::to_json_string(&responses.to_vec()).hash(&mut digest);
-    let id = format!("forms-table-{:016x}", digest.finish());
-    store::os_store::artifact_child::ArtifactChild::new(id.clone(), semio_framework_artifact_reference::ArtifactRef { artifact_id: id, dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "table".into() } })
+    results_child(responses.iter().fold(0, |sum, response| sum.wrapping_add(response_digest(response))))
+}
+
+/// 📨️ The identity after responses left and arrived, reading only those; `None` when `previous` was not derived here.
+pub fn forms_results_child_after(previous: &FormsResultsChild, removed: &[&crate::schema::response::FormsResponse], inserted: &[&crate::schema::response::FormsResponse]) -> Option<FormsResultsChild> {
+    let sum = u64::from_str_radix(previous.child_id.strip_prefix("forms-table-")?, 16).ok()?;
+    let sum = removed.iter().fold(sum, |sum, response| sum.wrapping_sub(response_digest(response)));
+    Some(results_child(inserted.iter().fold(sum, |sum, response| sum.wrapping_add(response_digest(response)))))
 }
 //#endregion 🔖️Converters
 
 //#region 🔖️DurableDefinition
-pub fn forms_scene_id(steps: &[FormStep]) -> String {
-    let content_json = semio_framework_pack_json::to_json_string(&steps.to_vec());
-    store::content_id("forms-scene", content_json.as_bytes())
-}
-
 /// 📝️ Replaces the durable definition while retaining its owned projection handles.
 pub fn replace_forms_steps(snapshot: &mut FormsSnapshot, steps: Vec<FormStep>) {
     snapshot.definition.steps = steps;
@@ -427,27 +509,21 @@ pub fn replace_forms_steps(snapshot: &mut FormsSnapshot, steps: Vec<FormStep>) {
 
 /// 🪆️ Derives projection handles without using process-local document caches.
 pub fn forms_children_from_steps(steps: &[FormStep]) -> (FormsStructureChild, FormsResultsChild) {
-    let scene_id = forms_scene_id(steps);
-    let target_for = |subset: &str| semio_framework_artifact_reference::ArtifactRef {
-        artifact_id: format!("forms-{subset}-{}", scene_id.strip_prefix("forms-scene-").unwrap_or(&scene_id)),
-        dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: subset.into() },
-    };
-    let structure = target_for("value");
-    (store::os_store::artifact_child::ArtifactChild::new(structure.artifact_id.clone(), structure), forms_results_child(&[]))
+    (forms_structure_child(steps), forms_results_child(&[]))
 }
 
 /// 🔎️ Reads the authoritative durable definition.
-pub fn forms_steps(snapshot: &FormsSnapshot) -> Vec<FormStep> { snapshot.definition.steps.clone() }
+pub fn forms_steps(snapshot: &FormsSnapshot) -> &[FormStep] { &snapshot.definition.steps }
 
 /// 🌉️ The snapshot as the `PlaybookSpec` the playbook kernel helpers are typed on; steps come from the durable definition.
 pub fn as_playbook_spec(snapshot: &FormsSnapshot) -> playbook::PlaybookSpec {
-    playbook::PlaybookSpec { schema: snapshot.schema.clone(), id: snapshot.id.clone(), version: snapshot.version.clone(), title: snapshot.title.clone(), steps: forms_steps(snapshot) }
+    playbook::PlaybookSpec { schema: snapshot.schema.clone(), id: snapshot.id.clone(), version: snapshot.version.clone(), title: snapshot.title.clone(), steps: forms_steps(snapshot).to_vec() }
 }
 
 /// 🏗️ Creates a form with a durable definition and no responses.
 pub fn forms_snapshot_with_state(schema: String, id: String, version: String, title: Option<String>, steps: &[FormStep]) -> FormsSnapshot {
     let (structure, results) = forms_children_from_steps(steps);
-    FormsSnapshot { schema, id, version, title, definition: crate::schema::definition::FormsDefinition { steps: steps.to_vec() }, responses: Vec::new(), structure, results }
+    FormsSnapshot { schema, id, version, title, definition: crate::schema::definition::FormsDefinition { steps: steps.to_vec(), description: None, welcome: None, thanks: None, settings: None }, responses: Vec::new(), structure, results }
 }
 
 /// 🌱️ Materializes the exact derived child requested by the framework's archive loader.

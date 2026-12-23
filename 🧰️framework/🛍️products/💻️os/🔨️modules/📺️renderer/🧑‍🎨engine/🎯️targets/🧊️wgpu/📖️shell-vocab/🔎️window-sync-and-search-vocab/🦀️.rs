@@ -55,6 +55,8 @@ pub(super) fn shell_chrome_window_sync_and_search(key: &'static str, is_de: bool
         ("sync.detach", true) => Some("Trennen"),
         ("sync.browse", false) => Some("Browse"),
         ("sync.browse", true) => Some("Durchsuchen"),
+        ("sync.localOnly", false) => Some("This image is too large to be shared, it is only saved here."),
+        ("sync.localOnly", true) => Some("Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert."),
         ("sync.persisted", false) => Some("Persisted"),
         ("sync.persisted", true) => Some("Gespeichert"),
         ("sync.pending", false) => Some("Pending"),

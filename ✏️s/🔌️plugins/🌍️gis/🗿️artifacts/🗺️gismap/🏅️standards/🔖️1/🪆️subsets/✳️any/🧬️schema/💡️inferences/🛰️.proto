@@ -14,6 +14,7 @@ message GisMapInference {
   GisMapBounds bounds = 4;
 }
 
+// 📦️ Geographic bounding box; lon_min greater than lon_max means it crosses the antimeridian.
 message GisMapBounds {
   double lon_min = 1;
   double lon_max = 2;

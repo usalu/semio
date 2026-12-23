@@ -101,6 +101,9 @@ pub struct WorldMarqueePickCursor {
     pub results: WorldMarqueeResultPages,
     pub complete: bool,
     pub faulted: bool,
+    /// 🫥️ Where occlusion rays start when the marquee takes only visible components.
+    view: Option<WorldOcclusionView>,
+    occlusion: Option<(WorldInteractionObjectToken, WorldOcclusion)>,
 }
 
 #[derive(Clone, Copy)]
@@ -119,6 +122,7 @@ impl WorldMarqueePickCursor {
         let camera = camera_state.orbit.to_camera();
         let view_projection = ui_scene::math::projection_spec_view_proj(&camera, camera_state.projection_spec, viewport.w, viewport.h);
         let rectangle = selection_state.selection_method != "lasso";
+        let view = selection_state.marquee_visible_only.then(|| if camera.projection.is_parallel() { WorldOcclusionView::Direction(camera.target.sub(camera.position)) } else { WorldOcclusionView::Eye(camera.position) });
         let component_kind = match selection_state.granularity.as_str() {
             "vertex" => Some(WorldComponentKind::Vertex),
             "edge" => Some(WorldComponentKind::Edge),
@@ -151,6 +155,8 @@ impl WorldMarqueePickCursor {
             results: WorldMarqueeResultPages::default(),
             complete: false,
             faulted: false,
+            view,
+            occlusion: None,
         })
     }
 
@@ -276,6 +282,11 @@ impl WorldMarqueePickCursor {
         None
     }
 
+    /// 🫥️ Whether the point counts for this marquee: always when it selects through, else only when nothing hides it.
+    fn sees(&self, point: Vec3, screen: [f32; 2]) -> bool {
+        self.occlusion.as_ref().is_none_or(|(_, occlusion)| occlusion.visible(point, screen))
+    }
+
     pub fn step(&mut self, session_state: &WorldSessionState, selection_state: &WorldSelectionState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState, generation: u64, context: &mut semio_framework_job::StepContext<'_>) -> WorldInteractionStep {
         if context.should_yield() {
             return WorldInteractionStep::Pending;
@@ -398,6 +409,14 @@ impl WorldMarqueePickCursor {
                 context.consume_fuel(1);
                 return WorldInteractionStep::Pending;
             }
+            if let Some(view) = self.view.filter(|_| self.occlusion.as_ref().is_none_or(|(owner, _)| *owner != token)) {
+                let world = |index: u32| world_mesh_vertex(mesh, index).map(|vertex| entry.model.transform_point(vertex));
+                let triangles = (0..admitted.triangles).filter_map(|triangle| world_mesh_triangle(mesh, triangle)).filter_map(|[a, b, c]| Some([world(a)?, world(b)?, world(c)?])).collect();
+                let (view_projection, projection_spec, width, height) = (self.view_projection, self.projection_spec, self.viewport.w, self.viewport.h);
+                self.occlusion = Some((token, WorldOcclusion::new(triangles, |point| ui_scene::math::projection_spec_project_point(view_projection, projection_spec, point, width, height), [width, height], view)));
+                context.consume_fuel(1);
+                return WorldInteractionStep::Pending;
+            }
             let index = self.topology;
             self.topology += 1;
             let id = match kind {
@@ -420,6 +439,10 @@ impl WorldMarqueePickCursor {
                         context.consume_fuel(1);
                         return WorldInteractionStep::Pending;
                     };
+                    if !self.sees(world, screen) {
+                        context.consume_fuel(1);
+                        return WorldInteractionStep::Pending;
+                    }
                     if self.rectangle {
                         selected = Self::rect_contains(self.rect(), screen);
                     } else {
@@ -437,6 +460,11 @@ impl WorldMarqueePickCursor {
                         return WorldInteractionStep::Pending;
                     };
                     let [screen_a, screen_b] = segment.screen;
+                    let middle = a.add(b).scale(0.5);
+                    if self.view.is_some() && !ui_scene::math::projection_spec_project_point(self.view_projection, self.projection_spec, middle, self.viewport.w, self.viewport.h).is_some_and(|screen| self.sees(middle, screen)) {
+                        context.consume_fuel(1);
+                        return WorldInteractionStep::Pending;
+                    }
                     if self.rectangle {
                         selected = if crossing {
                             Self::rect_contains(self.rect(), screen_a) || Self::rect_contains(self.rect(), screen_b) || {
@@ -465,6 +493,15 @@ impl WorldMarqueePickCursor {
                             return WorldInteractionStep::Pending;
                         };
                         points[corner] = screen;
+                    }
+                    if self.view.is_some() {
+                        let corners = indices.map(|index| world_mesh_vertex(mesh, index).map(|vertex| entry.model.transform_point(vertex)));
+                        let [Some(a), Some(b), Some(c)] = corners else { return WorldInteractionStep::Stale };
+                        let centre = a.add(b).add(c).scale(1.0 / 3.0);
+                        if !ui_scene::math::projection_spec_project_point(self.view_projection, self.projection_spec, centre, self.viewport.w, self.viewport.h).is_some_and(|screen| self.sees(centre, screen)) {
+                            context.consume_fuel(1);
+                            return WorldInteractionStep::Pending;
+                        }
                     }
                     if self.rectangle {
                         selected = if crossing { Self::triangle_intersects_rect(points, self.rect()) } else { points.iter().all(|point| Self::rect_contains(self.rect(), *point)) };

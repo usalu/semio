@@ -59,6 +59,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.raster.raster.composer.native", "composer", "s.raster.raster@1/*", &[("dialect", "s.raster.raster@1/*")], None),
         ("s.raster.raster.composer.format-1", "composer", "s.stdio.gif@87a/*", &[("composition-route", "19:s.raster.raster@1/*17:s.stdio.gif@87a/*")], None),
         ("s.raster.raster.composer.format-2", "composer", "s.stdio.svg@1.1/*", &[("composition-route", "19:s.raster.raster@1/*17:s.stdio.svg@1.1/*")], None),
+        ("s.raster.raster.composer.format-3", "composer", "s.stdio.pdf@1.7/*", &[("composition-route", "19:s.raster.raster@1/*17:s.stdio.pdf@1.7/*")], None),
         ("s.raster.raster.composer.format-4", "composer", "s.stdio.jpg@jfif-1.01/*", &[("composition-route", "19:s.raster.raster@1/*23:s.stdio.jpg@jfif-1.01/*")], None),
         ("s.raster.raster.composer.format-5", "composer", "s.stdio.png@1.2/*", &[("composition-route", "19:s.raster.raster@1/*17:s.stdio.png@1.2/*")], None),
         ("s.raster.raster.composer.format-6", "composer", "s.stdio.json@rfc8259/*", &[("composition-route", "19:s.raster.raster@1/*22:s.stdio.json@rfc8259/*")], None),

@@ -10,7 +10,7 @@
 
 use crate::mesh::TriMesh;
 use crate::skeleton::{straight_skeleton_until, Ring, Skeleton, SkeletonError};
-use crate::triangulation::triangulate;
+use crate::triangulation::{triangulate, TriangulationRefusal};
 use crate::vector::Xyz;
 use crate::Point;
 use std::collections::{BTreeMap, BTreeSet};
@@ -237,7 +237,11 @@ impl RoofSurface {
             } else {
                 face.vertices.iter().map(|v| Point::new(v[0], v[1])).collect()
             };
-            for tri in &triangulate(&flat, &[]).triangles {
+            let triangulation = triangulate(&flat, &[]);
+            if triangulation.refusal.is_some_and(|refusal| refusal != TriangulationRefusal::Degenerate) {
+                return TriMesh::new();
+            }
+            for tri in &triangulation.triangles {
                 let [a, b, c] = tri.map(|i| face.vertices[i as usize]);
                 mesh.push_triangle(a, b, c);
             }
@@ -255,7 +259,11 @@ impl RoofSurface {
         let mut edges: BTreeMap<([i64; 3], [i64; 3]), (Xyz, Xyz)> = BTreeMap::new();
         for face in self.faces.iter().filter(|face| !face.vertical) {
             let plan: Vec<Point> = face.vertices.iter().map(|v| Point::new(v[0], v[1])).collect();
-            for tri in &triangulate(&plan, &[]).triangles {
+            let triangulation = triangulate(&plan, &[]);
+            if triangulation.refusal.is_some_and(|refusal| refusal != TriangulationRefusal::Degenerate) {
+                return TriMesh::new();
+            }
+            for tri in &triangulation.triangles {
                 let [a, b, c] = tri.map(|i| face.vertices[i as usize]);
                 mesh.push_triangle(a, b, c);
                 mesh.push_triangle(down(c), down(b), down(a));

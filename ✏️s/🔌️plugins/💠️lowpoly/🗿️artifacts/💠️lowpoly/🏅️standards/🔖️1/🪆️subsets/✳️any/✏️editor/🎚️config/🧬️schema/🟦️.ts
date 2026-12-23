@@ -2,38 +2,10 @@
 export interface LowpolyConfig {
   /** 🟢️ @state config */
   activeObjectId: string;
-  /** 👉️ @state config */
-  selectionMode: string;
-  /** ☑️ @state config */
-  selectionIds: number[];
-  /** 🎯️ @state config */
-  selectionTargetsMesh: boolean;
-  /** 🔲️ @state config */
-  selectionTargetsVertex: boolean;
-  /** 🖱️ @state config */
-  selectionTargetsEdge: boolean;
-  /** 📌️ @state config */
-  selectionTargetsFace: boolean;
-  /** ⌨️ @state config */
-  selectionKeys: string[];
   /** 🎨️ @state config */
   paintUtility: string;
   /** ⚡️ @state config */
   activePaintLayer: number;
-  /** 🪝️ @state config */
-  selectionMethod: string;
-  /** 🚦️ @state config */
-  selectionModeDefault: string;
-  /** ✔️ @state config */
-  selectedObjectIds: string[];
-  /** 👆️ @state config */
-  hoveredObjectId?: string;
-  /** ☝️ @state config */
-  hoveredTargetObjectId?: string;
-  /** ✨️ @state config */
-  hoveredTargetMode?: string;
-  /** 🖲️ @state config */
-  hoveredTargetId?: number;
   /** 🛠️ @state config */
   utilityParamsJson: string;
   /** 🌈️ @state config */
@@ -45,9 +17,9 @@ export interface LowpolyConfig {
   /** 🪣️ @state config */
   paintColorA: number;
   /** 🗺️ @state config */
-  worldCameraPosition: number[];
+  worldCameraPosition: [number, number, number];
   /** 🌍️ @state config */
-  worldCameraTarget: number[];
+  worldCameraTarget: [number, number, number];
   /** 🏔️ @state config */
   worldCameraFov: number;
   /** 🤝️ @state config */
@@ -121,32 +93,18 @@ export const lowpolyLowpolyConfigGuardConstant = <T extends string | number | bo
 //#endregion 🚪️Parsers
 
 export function parseLowpolyConfig(value: unknown, at = "$"): LowpolyConfig {
-  const row = lowpolyLowpolyConfigGuardClosed(lowpolyLowpolyConfigGuardObject(value, at), at, ["activeObjectId", "selectionMode", "selectionIds", "selectionTargetsMesh", "selectionTargetsVertex", "selectionTargetsEdge", "selectionTargetsFace", "selectionKeys", "paintUtility", "activePaintLayer", "selectionMethod", "selectionModeDefault", "selectedObjectIds", "hoveredObjectId", "hoveredTargetObjectId", "hoveredTargetMode", "hoveredTargetId", "utilityParamsJson", "paintColorR", "paintColorG", "paintColorB", "paintColorA", "worldCameraPosition", "worldCameraTarget", "worldCameraFov", "engagementInput", "showEdges", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor"]);
+  const row = lowpolyLowpolyConfigGuardClosed(lowpolyLowpolyConfigGuardObject(value, at), at, ["activeObjectId", "paintUtility", "activePaintLayer", "utilityParamsJson", "paintColorR", "paintColorG", "paintColorB", "paintColorA", "worldCameraPosition", "worldCameraTarget", "worldCameraFov", "engagementInput", "showEdges", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor"]);
   return {
     activeObjectId: lowpolyLowpolyConfigGuardString(row["activeObjectId"], `${at}.activeObjectId`),
-    selectionMode: lowpolyLowpolyConfigGuardString(row["selectionMode"], `${at}.selectionMode`),
-    selectionIds: lowpolyLowpolyConfigGuardArray(row["selectionIds"], `${at}.selectionIds`).map((item, index) => lowpolyLowpolyConfigGuardInteger(item, `${at}.selectionIds[${index}]`, {"minimum": 0})),
-    selectionTargetsMesh: lowpolyLowpolyConfigGuardBoolean(row["selectionTargetsMesh"], `${at}.selectionTargetsMesh`),
-    selectionTargetsVertex: lowpolyLowpolyConfigGuardBoolean(row["selectionTargetsVertex"], `${at}.selectionTargetsVertex`),
-    selectionTargetsEdge: lowpolyLowpolyConfigGuardBoolean(row["selectionTargetsEdge"], `${at}.selectionTargetsEdge`),
-    selectionTargetsFace: lowpolyLowpolyConfigGuardBoolean(row["selectionTargetsFace"], `${at}.selectionTargetsFace`),
-    selectionKeys: lowpolyLowpolyConfigGuardArray(row["selectionKeys"], `${at}.selectionKeys`).map((item, index) => lowpolyLowpolyConfigGuardString(item, `${at}.selectionKeys[${index}]`)),
     paintUtility: lowpolyLowpolyConfigGuardString(row["paintUtility"], `${at}.paintUtility`),
     activePaintLayer: lowpolyLowpolyConfigGuardInteger(row["activePaintLayer"], `${at}.activePaintLayer`, {"minimum": 0}),
-    selectionMethod: lowpolyLowpolyConfigGuardString(row["selectionMethod"], `${at}.selectionMethod`),
-    selectionModeDefault: lowpolyLowpolyConfigGuardString(row["selectionModeDefault"], `${at}.selectionModeDefault`),
-    selectedObjectIds: lowpolyLowpolyConfigGuardArray(row["selectedObjectIds"], `${at}.selectedObjectIds`).map((item, index) => lowpolyLowpolyConfigGuardString(item, `${at}.selectedObjectIds[${index}]`)),
-    hoveredObjectId: row["hoveredObjectId"] === undefined ? undefined : lowpolyLowpolyConfigGuardString(row["hoveredObjectId"], `${at}.hoveredObjectId`),
-    hoveredTargetObjectId: row["hoveredTargetObjectId"] === undefined ? undefined : lowpolyLowpolyConfigGuardString(row["hoveredTargetObjectId"], `${at}.hoveredTargetObjectId`),
-    hoveredTargetMode: row["hoveredTargetMode"] === undefined ? undefined : lowpolyLowpolyConfigGuardString(row["hoveredTargetMode"], `${at}.hoveredTargetMode`),
-    hoveredTargetId: row["hoveredTargetId"] === undefined ? undefined : lowpolyLowpolyConfigGuardInteger(row["hoveredTargetId"], `${at}.hoveredTargetId`, {"minimum": 0}),
     utilityParamsJson: lowpolyLowpolyConfigGuardString(row["utilityParamsJson"], `${at}.utilityParamsJson`),
     paintColorR: lowpolyLowpolyConfigGuardInteger(row["paintColorR"], `${at}.paintColorR`, {"minimum": 0, "maximum": 255}),
     paintColorG: lowpolyLowpolyConfigGuardInteger(row["paintColorG"], `${at}.paintColorG`, {"minimum": 0, "maximum": 255}),
     paintColorB: lowpolyLowpolyConfigGuardInteger(row["paintColorB"], `${at}.paintColorB`, {"minimum": 0, "maximum": 255}),
     paintColorA: lowpolyLowpolyConfigGuardInteger(row["paintColorA"], `${at}.paintColorA`, {"minimum": 0, "maximum": 255}),
-    worldCameraPosition: ((items0) => [lowpolyLowpolyConfigGuardNumber(items0[0], `${at}.worldCameraPosition[0]`), lowpolyLowpolyConfigGuardNumber(items0[1], `${at}.worldCameraPosition[1]`), lowpolyLowpolyConfigGuardNumber(items0[2], `${at}.worldCameraPosition[2]`)])(lowpolyLowpolyConfigGuardArray(row["worldCameraPosition"], `${at}.worldCameraPosition`, {"minItems": 3, "maxItems": 3})),
-    worldCameraTarget: ((items0) => [lowpolyLowpolyConfigGuardNumber(items0[0], `${at}.worldCameraTarget[0]`), lowpolyLowpolyConfigGuardNumber(items0[1], `${at}.worldCameraTarget[1]`), lowpolyLowpolyConfigGuardNumber(items0[2], `${at}.worldCameraTarget[2]`)])(lowpolyLowpolyConfigGuardArray(row["worldCameraTarget"], `${at}.worldCameraTarget`, {"minItems": 3, "maxItems": 3})),
+    worldCameraPosition: ((items0): [number, number, number] => [lowpolyLowpolyConfigGuardNumber(items0[0], `${at}.worldCameraPosition[0]`), lowpolyLowpolyConfigGuardNumber(items0[1], `${at}.worldCameraPosition[1]`), lowpolyLowpolyConfigGuardNumber(items0[2], `${at}.worldCameraPosition[2]`)])(lowpolyLowpolyConfigGuardArray(row["worldCameraPosition"], `${at}.worldCameraPosition`, {"minItems": 3, "maxItems": 3})),
+    worldCameraTarget: ((items0): [number, number, number] => [lowpolyLowpolyConfigGuardNumber(items0[0], `${at}.worldCameraTarget[0]`), lowpolyLowpolyConfigGuardNumber(items0[1], `${at}.worldCameraTarget[1]`), lowpolyLowpolyConfigGuardNumber(items0[2], `${at}.worldCameraTarget[2]`)])(lowpolyLowpolyConfigGuardArray(row["worldCameraTarget"], `${at}.worldCameraTarget`, {"minItems": 3, "maxItems": 3})),
     worldCameraFov: lowpolyLowpolyConfigGuardNumber(row["worldCameraFov"], `${at}.worldCameraFov`),
     engagementInput: lowpolyLowpolyConfigGuardString(row["engagementInput"], `${at}.engagementInput`),
     showEdges: lowpolyLowpolyConfigGuardBoolean(row["showEdges"], `${at}.showEdges`),

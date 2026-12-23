@@ -425,8 +425,21 @@ pub fn select_two_view_model(matches: &[([f64; 2], [f64; 2])]) -> Option<TwoView
 const MONO3: [(u8, u8, u8); 20] =
     [(3, 0, 0), (0, 3, 0), (0, 0, 3), (2, 1, 0), (2, 0, 1), (1, 2, 0), (0, 2, 1), (1, 0, 2), (0, 1, 2), (1, 1, 1), (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (2, 0, 0), (0, 2, 0), (0, 0, 2), (1, 1, 0), (1, 0, 1), (0, 1, 1)];
 
+/// 🗂️ [`MONO3`] by exponents; 20 marks a monomial that is not in it.
+const MONO3_SLOTS: [[[u8; 4]; 4]; 4] = {
+    let mut slots = [[[20u8; 4]; 4]; 4];
+    let mut index = 0;
+    while index < MONO3.len() {
+        let (i, j, k) = MONO3[index];
+        slots[i as usize][j as usize][k as usize] = index as u8;
+        index += 1;
+    }
+    slots
+};
+
 fn mono3_index(i: u8, j: u8, k: u8) -> Option<usize> {
-    MONO3.iter().position(|&m| m == (i, j, k))
+    let slot = *MONO3_SLOTS.get(usize::from(i))?.get(usize::from(j))?.get(usize::from(k))?;
+    (slot < 20).then_some(usize::from(slot))
 }
 
 /// 🌱️ A trivariate polynomial in `x, y, z`, truncated to total degree `<= 3` (20 coefficients, ordered by

@@ -181,6 +181,12 @@ export interface ChangeCoefficient {
   denom: string;
 }
 
+/** 🌳️ `change-expression` payload — replaces the equation's expression tree below its root. */
+export interface ChangeExpression {
+  expression: EquationNodeKind;
+  nextLabel: number;
+}
+
 export type EquationMutation =
   | { ChangeGraphDirected: ChangeGraphDirected }
   | { UpdateGraphAlgorithm: UpdateGraphAlgorithm }
@@ -197,4 +203,5 @@ export type EquationMutation =
   | { ChangeCoefficient: ChangeCoefficient }
   | { MoveNodes: MoveNodes }
   | { SetNodePositions: SetNodePositions }
-  | { SetPointPositions: SetPointPositions };
+  | { SetPointPositions: SetPointPositions }
+  | { ChangeExpression: ChangeExpression };

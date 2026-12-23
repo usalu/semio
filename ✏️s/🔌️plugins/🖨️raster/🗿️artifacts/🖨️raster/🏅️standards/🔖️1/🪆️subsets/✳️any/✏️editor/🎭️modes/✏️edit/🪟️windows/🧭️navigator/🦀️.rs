@@ -1,10 +1,8 @@
 //! 🧭️ Raster play app — the navigator window: the small overview/minimap surface.
 
 use crate::config::RasterConfig;
-use crate::raster_scene;
+use crate::{publish_raster_scene, raster_spine};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot as RasterDocument;
-use semio_plugin::plugin_app_close_prelude::SurfaceKind as ContractSurfaceKind;
-use semio_plugin::scene_surface;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
@@ -58,8 +56,8 @@ pub fn definition() -> WindowKindDefinition {
 //#region 🔖️Render
 /// 🎬️ Same `Paint2dScene` payload as the composite window under this window's own surface id — encoded
 /// behind the semantic surface contract (see the composite window's note on the dropped controller id).
-pub fn render(document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, linked: Option<&semio_plugin::WindowConfigSnapshot>, active_utility: &str, selected_ids: &[String], hovered_id: Option<&str>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    let mut scene = raster_scene(document, config, active_utility, "navigator", selected_ids, hovered_id);
+pub fn render(document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, linked: Option<&semio_plugin::WindowConfigSnapshot>, active_utility: &str, selected_ids: &[String], hovered_id: Option<&str>, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+    let mut scene = raster_spine(document, config, active_utility, "navigator", selected_ids, hovered_id);
     scene.camera_json = window.filter(|window| window.camera_initialized).map(|window| semio_framework_pack_json::to_json_string(&window.viewport)).unwrap_or_default();
     if let Some((snapshot, linked)) = linked.and_then(|snapshot| snapshot.get::<super::composite::config::RasterCompositeWindowConfigOwner>().map(|config| (snapshot, config))) {
         scene.composite_window_id = Some(snapshot.window_id().into());
@@ -70,7 +68,7 @@ pub fn render(document: &RasterDocument, config: &RasterConfig, window: Option<&
         scene.composite_camera_json = None;
         scene.composite_viewport_json = None;
     }
-    scene_surface(RASTER_PLAY_SURFACE_NAVIGATOR, ContractSurfaceKind::Paint2d, &scene, semio_plugin::surface_name(locale, "Raster navigator", "Rasternavigator"), None)
+    publish_raster_scene(RASTER_PLAY_SURFACE_NAVIGATOR, scene, document, semio_plugin::surface_name(locale, "Raster navigator", "Rasternavigator"), semio_s_artifact_raster_raster_fault_notices::raster_surface_too_large(locale), requests)
 }
 //#endregion 🔖️Render
 

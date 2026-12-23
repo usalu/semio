@@ -1,4 +1,5 @@
 //! 🔺️ Sparse diff construction for `replace-region-data`.
+use crate::schema::feature::geometry_fault;
 use super::ReplaceRegionData;
 use crate::diff::{GisMapDiff, GisMapFeaturesDelta};
 use crate::{GisMapSnapshot, MapFeaturePatch};
@@ -14,6 +15,9 @@ pub fn diff(payload: &ReplaceRegionData, base: &GisMapSnapshot) -> protocol::Mut
     };
     if existing.data == payload.new_data {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Region \"{}\" data is already identical to the requested replacement.", payload.id));
+    }
+    if let Some(fault) = geometry_fault("regions", &payload.new_data) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", fault, [payload.id.clone()]);
     }
     protocol::MutationOutcome::new(GisMapDiff {
         regions: Some(GisMapFeaturesDelta::modification(payload.id.clone(), MapFeaturePatch { data: Some(payload.new_data.clone()), ..Default::default() })),

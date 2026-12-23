@@ -1,0 +1,11 @@
+{
+  "image": { "width": 48, "height": 32, "clearColumns": 8 },
+  "selection": { "x": 6, "y": 4, "width": 30, "height": 20, "coverage": 160 },
+  "path": [[4.3, 6.6], [20.5, 22.25], [30.2, 9.1], [44.7, 27.8]],
+  "cases": [
+    { "name": "hard brush", "tool": "brush", "size": 9, "hardness": 1, "opacity": 1, "color": [40, 120, 220] },
+    { "name": "soft translucent brush", "tool": "brush", "size": 13, "hardness": 0.25, "opacity": 0.6, "color": [220, 40, 60] },
+    { "name": "eraser", "tool": "eraser", "size": 11, "hardness": 0.5, "opacity": 0.8, "color": [0, 0, 0] },
+    { "name": "soft brush in a selection", "tool": "brush", "size": 15, "hardness": 0, "opacity": 0.9, "color": [10, 200, 90], "selected": true }
+  ]
+}

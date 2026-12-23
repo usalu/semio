@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️remove-assignment",
+  "semanticKind": "remove-assignment",
+  "displayName": "Remove Assignment",
+  "emoji": "🧽️",
+  "aggregateVariant": "RemoveAssignment",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "remove-assignment",
+  "binaryTag": 10,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "typescript",
+    "graphql",
+    "protobuf",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

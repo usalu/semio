@@ -516,7 +516,7 @@ function Input({ className, type, lazy, value: externalValue, defaultValue, onCh
             type === "number" && "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]",
             className,
           )}
-          value={mixed && !isFocused && !inputValue ? "" : inputValue}
+          value={type === "file" ? undefined : mixed && !isFocused && !inputValue ? "" : inputValue}
           onChange={handleChange}
           onFocus={handleFocus}
           onBlur={handleBlur}

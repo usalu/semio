@@ -5,9 +5,17 @@ message GisTerrainWindowConfig {
   string camera_json = 1;
   // @state config @owner window
   TerrainBrushSettings brush = 2;
+  // @state config @owner window
+  TerrainDisplaySettings display = 3;
 }
 message TerrainBrushSettings {
   uint32 radius = 1;
   uint32 elevation_step_millimetres = 2;
   uint32 smooth_strength = 3;
+}
+message TerrainDisplaySettings {
+  string mode = 1;
+  string ramp = 2;
+  uint32 sun_azimuth_degrees = 3;
+  uint32 sun_altitude_degrees = 4;
 }

@@ -76,6 +76,7 @@ pub fn solid_slots(solid: &FamilySolid) -> Vec<(String, &str)> {
             point_slots("path", path, &mut out);
         }
         SolidShape::Cuboid { x, y, z, width, depth, height } => out.extend([("x", x), ("y", y), ("z", z), ("width", width), ("depth", depth), ("height", height)].map(|(field, text)| (field.to_string(), text.as_str()))),
+        SolidShape::Mesh { .. } => {}
     }
     out.extend([("material".to_string(), solid.material.as_str()), ("visible".to_string(), solid.visible.as_str()), ("offset.x".to_string(), solid.offset.x.as_str()), ("offset.y".to_string(), solid.offset.y.as_str()), ("offset.z".to_string(), solid.offset.z.as_str())]);
     out
@@ -116,6 +117,7 @@ pub fn set_slot(solid: &mut FamilySolid, field: &str, text: &str) -> bool {
             }
         }
         SolidShape::Cuboid { x, y, z, width, depth, height } => slots.extend([("x", x), ("y", y), ("z", z), ("width", width), ("depth", depth), ("height", height)].map(|(name, slot)| (name.to_string(), slot))),
+        SolidShape::Mesh { .. } => {}
     }
     slots.extend([("material".to_string(), material), ("visible".to_string(), visible), ("offset.x".to_string(), &mut offset.x), ("offset.y".to_string(), &mut offset.y), ("offset.z".to_string(), &mut offset.z)]);
     match slots.into_iter().find(|(name, _)| name == field) {

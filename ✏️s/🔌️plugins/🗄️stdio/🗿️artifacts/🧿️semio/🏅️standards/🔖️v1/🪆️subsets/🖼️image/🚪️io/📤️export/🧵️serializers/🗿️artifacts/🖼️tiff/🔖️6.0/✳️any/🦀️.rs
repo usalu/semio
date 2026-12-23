@@ -24,6 +24,8 @@ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.tiff", standard:
 
 /// 🫥️ TIFF6 §18 `ExtraSamples`: what the fourth sample of a pixel means (2 = unassociated alpha).
 const TAG_EXTRA_SAMPLES: u16 = 338;
+/// 🎨️ The registered TIFF tag of an embedded ICC profile.
+const TAG_ICC_PROFILE: u16 = 34675;
 
 //#region 🔖️Serializer
 pub struct SemioImageToTiff;
@@ -47,6 +49,9 @@ impl ArtifactSerializer for SemioImageToTiff {
             TiffTag { tag: TAG_SAMPLES_PER_PIXEL, values: TiffValues::Short(vec![4]) },
             TiffTag { tag: TAG_EXTRA_SAMPLES, values: TiffValues::Short(vec![2]) },
         ];
+        if let Some(icc) = &from.icc {
+            entries.push(TiffTag { tag: TAG_ICC_PROFILE, values: TiffValues::Undefined(icc.clone()) });
+        }
         for m in &from.metadata {
             if let Ok(tag) = m.key.parse::<u16>() {
                 entries.push(TiffTag { tag, values: TiffValues::Ascii(vec![m.value.clone()]) });

@@ -2,7 +2,7 @@
 
 use semio_os_infinite_world_model::{prepared_world_build_context, retire_world_build_context, with_world_effect, with_world_step_context, world_original_fixture_grant, World3dBuildContext, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_MESH_CAPACITY, world_mesh_ownership_grant, world_scene_raster_pool, WorldCursorWakeAuthority, WorldDynamicFault, WorldEnvironmentRecord, WorldEnvironmentShadowRecord, WorldEnvironmentSunRecord, WorldInteractionMeshRegistry};
 use semio_os_infinite_world_components::{placeholder_triangle, placeholder_triangle_normal, TerrainTileMeshPayload, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep};
-use semio_os_infinite_world_scene::{append_lod_grid_lines, bounded_reference_image, chunk_center, chunk_distance_visible, chunk_key_indices, collect_world3d_asset_bytes, decode_reference_image_bytes, environment_light_dir, GUMBALL_PLANE_MESH, hypsometric_color, mesh_style_paint, MeshStyleKind, MeshStyleState, parse_color, resolve_mesh_style, retain_ensured_world_draws, terrain_tile_url, world3d_style_paint, WORLD_ASSET_REQUEST_CAPACITY, WORLD_ASSET_RESPONSE_BYTE_CAPACITY, WORLD_ASSET_RESPONSE_PAGE_BYTES, WORLD_GRID_MAX_DIVISIONS, WorldAssetFault, WorldAssetIoAuthority, WorldAssetMetadataId, WorldAssetRequestKind, WorldAssetResponsePage, WorldTerrainMeshCursor, WorldTerrainMeshPhase, WorldTerrainMeshStep};
+use semio_os_infinite_world_scene::{append_lod_grid_lines, bounded_reference_image, chunk_center, chunk_distance_visible, chunk_key_indices, collect_world3d_asset_bytes, decode_reference_image_bytes, environment_light_dir, GUMBALL_PLANE_MESH, mesh_style_paint, MeshStyleKind, MeshStyleState, parse_color, resolve_mesh_style, retain_ensured_world_draws, terrain_tile_url, world3d_style_paint, WORLD_ASSET_REQUEST_CAPACITY, WORLD_ASSET_RESPONSE_BYTE_CAPACITY, WORLD_ASSET_RESPONSE_PAGE_BYTES, WORLD_GRID_MAX_DIVISIONS, WorldAssetFault, WorldAssetIoAuthority, WorldAssetMetadataId, WorldAssetRequestKind, WorldAssetResponsePage, WorldTerrainMeshCursor, WorldTerrainMeshPhase, WorldTerrainMeshStep};
 use semio_framework_test_fixtures::fixture_text;
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_infinite_world_scene::{build_terrain_tile_mesh_oracle, placeholder_mesh, TerrainMeshOracleData};
@@ -176,7 +176,7 @@ fn terrain_writer_matches_the_vertex_coloured_tile_oracle_and_closes_interrupted
             positions: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 2.0, 0.0, 0.0, 3.0, 0.0, 0.0, 2.0, 1.0, 0.0],
             normals: [0.0, 0.0, 1.0].repeat(6),
             indices: vec![0, 1, 2, 3, 4, 5],
-            uvs: vec![0.0, 0.05, 0.0, 0.05, 0.0, 0.05, 0.0, 0.95, 0.0, 0.95, 0.0, 0.95],
+            colors: (0..24).map(|channel| channel as f32 / 24.0).collect(),
         }
     }
 
@@ -195,7 +195,7 @@ fn terrain_writer_matches_the_vertex_coloured_tile_oracle_and_closes_interrupted
                 let schema = lease.schema().expect("terrain lease schema");
                 assert_eq!(schema.vertices as usize * 3, legacy.positions.len());
                 assert_eq!(schema.indices as usize, legacy.indices.len());
-                assert_eq!(schema.colors, schema.vertices, "every terrain vertex carries its own hypsometric colour");
+                assert_eq!(schema.colors, schema.vertices, "every terrain vertex carries its own painted colour");
                 for item in 0..schema.vertices {
                     assert_eq!(lease.vec3(Mesh3dField::Positions, item).unwrap(), legacy.positions[item as usize * 3..item as usize * 3 + 3]);
                     assert_eq!(lease.vec3(Mesh3dField::Normals, item).unwrap(), legacy.normals[item as usize * 3..item as usize * 3 + 3]);
@@ -225,7 +225,7 @@ fn terrain_writer_matches_the_vertex_coloured_tile_oracle_and_closes_interrupted
         assert!(close_turns < 64);
     }
     assert!(interrupted.terminal_is_empty());
-    assert!(terrain_test_admit("surface", (0, 0, 0), TerrainTileMeshPayload { positions: vec![0.0, 1.0], normals: Vec::new(), indices: vec![0, 1, 2], uvs: Vec::new() }, 80, 1, 1).is_err());
+    assert!(terrain_test_admit("surface", (0, 0, 0), TerrainTileMeshPayload { positions: vec![0.0, 1.0], normals: Vec::new(), indices: vec![0, 1, 2], colors: Vec::new() }, 80, 1, 1).is_err());
 }
 
 fn allocate_oracle_mesh(token:Mesh3dWriteToken) {
@@ -675,32 +675,33 @@ fn svg_icon_flat_lighting_matches_the_neutral_three_fixture() {
 
 //#region TerrainTests
 #[test]
-fn hypsometric_color_matches_reference_stops() {
+fn a_terrain_paint_change_repaints_tiles_and_keeps_their_heights_and_picking() {
     let _gate = semio_os_infinite_world_model::world_test_gate();
-    let low = hypsometric_color(0.0);
-    assert!((low[0] - 0x4b as f32 / 255.0).abs() < 1e-3);
-    let peak = hypsometric_color(1.0);
-    assert!((peak[0] - 1.0).abs() < 1e-3);
-    assert!((peak[1] - 1.0).abs() < 1e-3);
-}
-
-/// 🏔️ Two triangles, 6 verts (no sharing, to keep each triangle's average elevation exact):
-/// triangle 0 is flat at elevation ratio 0.0, triangle 1 is flat at elevation ratio 1.0.
-#[test]
-fn build_terrain_tile_mesh_oracle_colours_every_vertex_along_the_continuous_ramp() {
-    let _gate = semio_os_infinite_world_model::world_test_gate();
-    let mesh = TerrainTileMeshPayload {
-        positions: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 2.0, 0.0, 10.0, 3.0, 0.0, 10.0, 2.0, 1.0, 10.0],
-        normals: vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0],
-        indices: vec![0, 1, 2, 3, 4, 5],
-        uvs: vec![0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 1.0, 0.5, 1.0, 0.5, 1.0],
-    };
-    let tile = build_terrain_tile_mesh_oracle(&mesh).expect("a tile with triangles builds");
-    assert_eq!(tile.positions.len(), 18, "the tile is de-indexed into one triangle soup, not split per band");
-    assert_eq!(tile.colors.len(), 24, "one RGBA per vertex");
-    assert_eq!(&tile.colors[..4], &hypsometric_color(0.0), "the ground-level vertex takes the ramp's low stop");
-    assert_eq!(&tile.colors[12..16], &hypsometric_color(1.0), "the peak vertex takes the ramp's white stop");
-    assert_ne!(&tile.colors[..4], &tile.colors[12..16], "the ramp is continuous, not one flat colour per tile");
+    let grid: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../🔨️modules/🗺️surface/🏔️terrain/🎨️display/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let style = |mode: &str, ramp: &str| serde_json::json!({
+        "elevationGrid": {"bounds": grid["bounds"], "rowsMillimetres": [[0, 1000], [2000, 3000]]},
+        "displayMode": mode, "colorRamp": ramp,
+    }).to_string();
+    let mut session = semio_os_infinite_world_model::WorldSessionState::new("surface".into(), "controller".into());
+    let mut scene = semio_os_infinite_world_components::WorldSceneState::new();
+    let mut terrain = semio_os_infinite_world_scene::WorldTerrainState::new();
+    let apply = semio_os_infinite_world_scene::apply_terrain_style_if_changed_state;
+    terrain.set_terrain_json(Some(&style("elevation", "hypsometric")));
+    apply(&mut session, &mut scene, &mut terrain);
+    terrain.terrain_visible_tiles.insert((0, 0, 0));
+    terrain.terrain_built_tiles.insert((0, 0, 0));
+    let revision = terrain.terrain_revision;
+    terrain.set_terrain_json(Some(&style("slope", "viridis")));
+    assert!(terrain.terrain_style_pending());
+    apply(&mut session, &mut scene, &mut terrain);
+    assert!(!terrain.terrain_style_pending());
+    assert_ne!(terrain.terrain_revision, revision);
+    assert!(terrain.terrain_built_tiles.is_empty(), "every tile is painted again");
+    assert!(terrain.terrain_visible_tiles.contains(&(0, 0, 0)), "the loaded tile stays");
+    let mesh = terrain.terrain_session.terrain_tile_mesh(0, 0, 0).expect("the heights survive a paint change");
+    let colours = terrain.terrain_paint().vertex_colours(&mesh);
+    assert_eq!(colours.len() / 4, mesh.positions.len() / 3);
+    assert_ne!(colours, semio_framework_surface_terrain::display::TerrainPaint::default().vertex_colours(&mesh));
 }
 
 #[test]
@@ -925,7 +926,7 @@ fn terrain_mesh_fault_preserves_busy_and_semantic_owner_refusals() {
 #[test]
 fn terrain_mesh_zero_grant_retains_original_payload_and_phase() {
     let _gate = semio_os_infinite_world_model::world_test_gate();
-    let payload = TerrainTileMeshPayload { positions: vec![0.0; 9], normals: vec![0.0; 9], indices: vec![0,1,2], uvs: vec![0.0; 6] };
+    let payload = TerrainTileMeshPayload { positions: vec![0.0; 9], normals: vec![0.0; 9], indices: vec![0,1,2], colors: vec![0.0; 12] };
     let pointer = payload.positions.as_ptr();
     let capacity = payload.positions.capacity();
     let mut cursor = terrain_test_admit("surface", (3,4,5), payload, 90, 9, 9).expect("original cursor");
@@ -968,7 +969,7 @@ fn terrain_test_close(cursor:&mut WorldTerrainMeshCursor)->bool {
 fn terrain_constructor_refusal_preserves_original_payload_pointer_and_capacity() {
     let _gate = semio_os_infinite_world_model::world_test_gate();
     let grant=semio_framework_value::retained_clone::RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
-    let payload=TerrainTileMeshPayload{positions:vec![0.0;9],normals:vec![0.0;9],indices:vec![0,1,2],uvs:vec![0.0;6]};
+    let payload=TerrainTileMeshPayload{positions:vec![0.0;9],normals:vec![0.0;9],indices:vec![0,1,2],colors:vec![0.0;12]};
     let pointer=payload.positions.as_ptr();let capacity=payload.positions.capacity();
     let Err((fault,payload))=WorldTerrainMeshCursor::new("surface",(0,0,0),payload,91,1,1,grant) else {panic!("unfunded ID must refuse")};
     assert_eq!(fault,WorldDynamicFault::Ownership(semio_framework_value::ValueRefusalKind::OwnershipLimit));
@@ -979,7 +980,7 @@ fn terrain_constructor_refusal_preserves_original_payload_pointer_and_capacity()
 fn terrain_owner_yield_and_copy_1_3_64_keep_the_original_write_cursor() {
     let _gate = semio_os_infinite_world_model::world_test_gate();
     for maximum_copy_bytes in [1,3,64] {
-        let payload=TerrainTileMeshPayload{positions:vec![0.0;9],normals:vec![0.0;9],indices:vec![0,1,2],uvs:vec![0.0;6]};
+        let payload=TerrainTileMeshPayload{positions:vec![0.0;9],normals:vec![0.0;9],indices:vec![0,1,2],colors:vec![0.0;12]};
         let mut cursor=terrain_test_admit("surface",(0,0,0),payload,92,1,1).expect("funded original payload");
         let initial=cursor.payload.positions.as_ptr();
         with_world_step_context(0,|context|{let (step,progress)=cursor.step(1,1,terrain_test_grant(),context).unwrap();assert!(matches!(step,WorldTerrainMeshStep::Pending));assert_eq!(progress,Default::default());});

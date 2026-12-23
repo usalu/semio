@@ -18,9 +18,8 @@
 //#region 🔖️IoDeclaration
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use crate::standards::v1::subsets::any::io::export::serializers::artifacts as export;
-    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
     use crate::{FormMutation, FormsSnapshot, FORMS_DIALECT, FORMS_DOCUMENT_SCHEMA};
-    use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
+    use semio_os_kernel::io::io_mechanism::{serializer_entry, IoEntry};
     use semio_plugin::app::declarations::{IoDeclaration, LanguagePair, NativeCodecs};
     use std::sync::OnceLock;
 
@@ -28,14 +27,15 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         static ENTRIES: OnceLock<Vec<IoEntry>> = OnceLock::new();
         ENTRIES
             .get_or_init(|| {
-                vec![
+                let mut entries = vec![
                     serializer_entry::<FormsSnapshot, export::json::v_rfc8259::any::FormsIntoJson>(FORMS_DIALECT),
-                    deserializer_entry::<FormsSnapshot, import::json::v_rfc8259::any::JsonIntoForms>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::csv::v_rfc4180::any::FormsIntoCsv>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::xlsx::v_ecma_376::any::FormsIntoXlsx>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::zip::v2_0::any::FormsIntoZip>(FORMS_DIALECT),
-                    deserializer_entry::<FormsSnapshot, import::zip::v2_0::any::ZipIntoForms>(FORMS_DIALECT),
-                ]
+                    serializer_entry::<FormsSnapshot, export::txt::v_utf_8::any::FormsIntoTxt>(FORMS_DIALECT),
+                ];
+                entries.extend(semio_s_artifact_forms_forms_archive_codecs::import_entry_list());
+                entries
             })
             .as_slice()
     }
@@ -52,6 +52,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod registry_tests;
 
 pub mod binary {
     pub use semio_s_artifact_forms_forms_schema::standards::v1::subsets::any::io::binary::*;

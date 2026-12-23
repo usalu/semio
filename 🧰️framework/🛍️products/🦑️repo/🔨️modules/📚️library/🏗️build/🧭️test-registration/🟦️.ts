@@ -1,11 +1,11 @@
 import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {dirname,join,normalize,relative,sep} from "node:path";
 
-/** 🧭️ A Rust test file is reachable when a Cargo target of its package reaches it through `mod x;` (with `#[path]` and the mod-rs rules) or `include!`; this finds the files below a `🧪️tests` directory (never below `🧫️fixtures`) that no target reaches: they compile nowhere and their tests never run. Independent twin: `🐍️.py`; law: `🧪️tests/🟦️.ts`.
+/** 🧭️ A Rust test file is reachable when a Cargo target of its package reaches it through `mod x;` (with `#[path]` and the mod-rs rules) or `include!`, or when it is the adapter of a test case below an owner a `📋️project.json` target declares in `metadata.semio.testCaseOwners` (the test platform generates its host); this finds the files below a `🧪️tests` directory (never below `🧫️fixtures`) that no target reaches: they compile nowhere and their tests never run. Independent twin: `🐍️.py`; law: `🧪️tests/🟦️.ts`.
  * @see ../🗂️suites/🔣️.json */
 export type RustTestRegistrationV1=Readonly<{candidates:number;orphans:readonly string[]}>;
 
-const SKIP=new Set([".git",".cache","node_modules","target",".\u{1F9EC}semio"]),TESTS="\u{1F9EA}\uFE0Ftests",FIXTURES="\u{1F9EB}\uFE0Ffixtures";
+const SKIP=new Set([".git",".cache","node_modules","target",".\u{1F9EC}semio"]),TESTS="\u{1F9EA}\uFE0Ftests",FIXTURES="\u{1F9EB}\uFE0Ffixtures",PROJECT="\u{1F4CB}\uFE0Fproject.json",FEATURE="\u{1F952}\uFE0F.feature",ADAPTER="\u{1F980}\uFE0F.rs";
 const modPattern=/(?:^|\n)\s*((?:#\[[^\]]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/gu,includePattern=/include!\(\s*"([^"]+)"\s*\)/gu,pathPattern=/#\[path\s*=\s*"([^"]+)"\s*\]/u;
 
 function sectionsOfManifestV1(text:string):{section:string;path?:string}[]{
@@ -21,7 +21,7 @@ function sectionsOfManifestV1(text:string):{section:string;path?:string}[]{
 
 /** 🔍️ Finds the Rust test files that no Cargo target of the tree reaches. */
 export function rustTestRegistrationV1(root:string):RustTestRegistrationV1{
- const manifests:string[]=[],candidates:string[]=[];
+ const manifests:string[]=[],projects:string[]=[],candidates:string[]=[];
  const visit=(directory:string,segments:readonly string[])=>{
   let entries:import("node:fs").Dirent[];
   try{entries=readdirSync(directory,{withFileTypes:true});}catch{return;}
@@ -31,6 +31,7 @@ export function rustTestRegistrationV1(root:string):RustTestRegistrationV1{
    if(entry.isDirectory()){if(!SKIP.has(entry.name)&&!entry.name.startsWith(".lv"))visit(path,[...segments,entry.name]);}
    else if(entry.isFile()||entry.isSymbolicLink()){
     if(entry.name==="Cargo.toml")manifests.push(path);
+    if(entry.name===PROJECT)projects.push(path);
     if(inside&&entry.name.endsWith(".rs"))candidates.push(path);
    }
   }
@@ -60,6 +61,13 @@ export function rustTestRegistrationV1(root:string):RustTestRegistrationV1{
   }
   for(const match of text.matchAll(includePattern))walk(join(directory,match[1]!),true);
  };
+ for(const project of projects){
+  const targets=(JSON.parse(readFileSync(project,"utf8")) as {targets?:Record<string,{metadata?:{semio?:{testCaseOwners?:string[]}}}>}).targets??{};
+  for(const owner of Object.values(targets).flatMap(target=>target.metadata?.semio?.testCaseOwners??[])){
+   const cases=join(root,owner,TESTS);
+   if(existsSync(cases))for(const name of readdirSync(cases))if(existsSync(join(cases,name,FEATURE)))roots.add(join(cases,name,ADAPTER));
+  }
+ }
  for(const path of roots)walk(path,true);
  const orphans=candidates.filter(path=>!seen.has(normalize(path))).map(path=>relative(root,path).split(sep).join("/")).sort();
  return{candidates:candidates.length,orphans};

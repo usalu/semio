@@ -36,6 +36,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<SequenceSnapshot, import::json::v_rfc8259::any::JsonIntoSequence>(SEQUENCE_DIALECT),
                     serializer_entry::<SequenceSnapshot, export::txt::v_utf_8::any::SequenceIntoTxt>(SEQUENCE_DIALECT),
                     deserializer_entry::<SequenceSnapshot, import::txt::v_utf_8::any::TxtIntoSequence>(SEQUENCE_DIALECT),
+                    serializer_entry::<SequenceSnapshot, self::sequence_into_semio_flow::SequenceIntoSemioFlow>(SEQUENCE_DIALECT),
+                    deserializer_entry::<SequenceSnapshot, self::semio_flow_into_sequence::SemioFlowIntoSequence>(SEQUENCE_DIALECT),
+                    serializer_entry::<SequenceSnapshot, self::sequence_into_semio_table::SequenceIntoSemioTable>(SEQUENCE_DIALECT),
+                    deserializer_entry::<SequenceSnapshot, self::semio_table_into_sequence::SemioTableIntoSequence>(SEQUENCE_DIALECT),
                 ]
             })
             .as_slice()
@@ -53,6 +57,21 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
+
+//#region 🔖️Hubs
+#[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
+pub mod sequence_into_semio_flow;
+#[path = "📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs"]
+pub mod sequence_into_semio_table;
+#[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs"]
+pub mod semio_flow_into_sequence;
+#[path = "📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs"]
+pub mod semio_table_into_sequence;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️hubs/🦀️.rs"]
+mod hub_tests;
+//#endregion 🔖️Hubs
 
 /// 📦️ Encodes the subset's native snapshot for host document loading.
 pub fn snapshot_pack(snapshot: &crate::SequenceSnapshot) -> Vec<u8> {

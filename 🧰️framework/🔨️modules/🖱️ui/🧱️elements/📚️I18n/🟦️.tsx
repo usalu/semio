@@ -6,6 +6,7 @@
 
 // #region Adapters
 import { type ShellLocale, type ShellTerminology } from "@semio-tech/framework-manifest/generated/ui-axes";
+import type { UiMapLabels } from "../../🌐️i18n/🗺️map/🟦️.ts";
 // #endregion Adapters
 
 // #region I18n
@@ -535,6 +536,7 @@ export type UiTranslationSchema = {
       readonly deselectedNode: UiLabelValue;
       readonly selectionCleared: UiLabelValue;
     };
+    readonly map: UiMapLabels;
     readonly host: {
       readonly emptyScene: UiLabelValue;
       readonly diffProgress: UiLabelValue;
@@ -550,6 +552,14 @@ export type UiTranslationSchema = {
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
       readonly recentColor: UiLabelValue;
+      readonly fileLimit: UiLabelValue;
+      readonly fileTooLarge: UiLabelValue;
+      readonly fileProgress: UiLabelValue;
+      readonly fileAdded: UiLabelValue;
+      readonly fileFailed: UiLabelValue;
+      readonly fileCancelled: UiLabelValue;
+      readonly fileRemove: UiLabelValue;
+      readonly fileCancel: UiLabelValue;
       readonly documentColor: UiLabelValue;
       readonly sourceTextTooLong: UiLabelValue;
       /** 📊️ The polite status under a windowed table: which of its rows are materialised. */
@@ -591,6 +601,32 @@ export type UiTranslationSchema = {
     readonly blockList: {
       readonly steps: UiLabelValue;
       readonly addStep: UiLabelValue;
+      readonly empty: UiLabelValue;
+      readonly emptyStep: UiLabelValue;
+      readonly required: UiLabelValue;
+      readonly renameTarget: UiLabelValue;
+      readonly moreTarget: UiLabelValue;
+      readonly rename: UiLabelValue;
+      readonly duplicate: UiLabelValue;
+      readonly copy: UiLabelValue;
+      readonly cut: UiLabelValue;
+      readonly paste: UiLabelValue;
+      readonly moveUp: UiLabelValue;
+      readonly moveDown: UiLabelValue;
+      readonly movePreviousStep: UiLabelValue;
+      readonly moveNextStep: UiLabelValue;
+      readonly keyboardHelp: UiLabelValue;
+      readonly selected: UiLabelValue;
+      readonly moved: UiLabelValue;
+      readonly movedMany: UiLabelValue;
+      readonly removed: UiLabelValue;
+      readonly duplicated: UiLabelValue;
+      readonly copied: UiLabelValue;
+      readonly cutDone: UiLabelValue;
+      readonly pasted: UiLabelValue;
+      readonly renamed: UiLabelValue;
+      readonly renameCancelled: UiLabelValue;
+      readonly dragCancelled: UiLabelValue;
     };
     readonly tableStepper: {
       readonly decrement: UiLabelValue;
@@ -639,6 +675,11 @@ export type UiTranslationSchema = {
       readonly choosePort: UiLabelValue;
       readonly connect: UiLabelValue;
       readonly cancelConnection: UiLabelValue;
+      readonly connections: UiLabelValue;
+      readonly disconnect: UiLabelValue;
+      readonly connected: UiLabelValue;
+      readonly disconnected: UiLabelValue;
+      readonly connectionCancelled: UiLabelValue;
       readonly fitGraph: UiLabelValue;
       readonly incompatiblePorts: UiLabelValue;
       readonly keyboardHelp: UiLabelValue;

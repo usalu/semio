@@ -219,7 +219,7 @@ pub fn retained_gumball_preview_model(interaction_state: &WorldInteractionState,
     if !selected {
         return model;
     }
-    gumball_preview_in_place(model, gesture.handle, gesture.translate, gesture.angle, gesture.scale)
+    gumball_preview_in_place(model, gesture.turn_axis, gesture.translate, gesture.angle, gesture.scale)
 }
 
 /// 🕒️ Whether this surface has a camera intent waiting to publish — the settle a projection switch
@@ -370,6 +370,53 @@ pub fn enqueue_world3d_event(selection_state: &mut WorldSelectionState, authorit
     intent.generation = authority.next_generation;
     let generation = intent.generation;
     enqueue_world3d_intent(authority_state, intent).map(|()| generation)
+}
+/// ⌨️ One key while a gumball drag is held: Enter releases it, Escape drops it, axis letters lock and digits type the value;
+/// `false` when no drag is held or the key means nothing to it.
+pub fn world3d_gumball_key(authority_state: &mut WorldAuthorityState, key: &str, shift: bool) -> bool {
+    let Some(authority) = authority_state.interaction_authority.as_mut() else {
+        return false;
+    };
+    let Some(gesture) = authority.gumball.as_mut() else {
+        return false;
+    };
+    match key {
+        "Escape" if gesture.live && gesture.streamed => enqueue_world3d_events(authority_state, [WorldInteractionIntent::cancel(WorldCancelReason::CaptureLost)]).is_ok(),
+        "Escape" => {
+            authority.gumball = None;
+            authority.gumball_swallow = true;
+            true
+        }
+        "Enter" => {
+            gesture.keyed_release = true;
+            let [x, y] = gesture.pointer;
+            let release = WorldInteractionIntent { phase: WorldInteractionPhase::PointerButton, generation: 0, x, y, dx: 0.0, dy: 0.0, delta: 0.0, button: 0, down: false, shift: false, ctrl: false, alt: false, meta: false };
+            enqueue_world3d_events(authority_state, [release]).is_ok()
+        }
+        _ => gesture.lock_key(key, shift),
+    }
+}
+
+/// ⌨️ The camera intent one navigation key of a focused world surface stands for, the twin of React's `worldKeyboardNavigationV1`:
+/// arrows orbit by 15°, Shift and arrows pan by a tenth of the camera distance, `+` and `-` zoom by 1.2.
+pub fn world3d_keyboard_navigation(key: &str, shift: bool, x: f32, y: f32) -> Option<WorldInteractionIntent> {
+    let quiet = PointerModifiers { shift: false, ctrl: false, alt: false, meta: false, repeat: false, physical: None };
+    let step = if shift { 100.0 } else { 26.179_938 };
+    let (dx, dy) = match key {
+        "ArrowLeft" => (if shift { -step } else { step }, 0.0),
+        "ArrowRight" => (if shift { step } else { -step }, 0.0),
+        "ArrowUp" => (0.0, if shift { -step } else { step }),
+        "ArrowDown" => (0.0, if shift { step } else { -step }),
+        "+" | "=" => return Some(WorldInteractionIntent::wheel(x, y, 1000.0 / 6.0, &quiet)),
+        "-" => return Some(WorldInteractionIntent::wheel(x, y, -200.0, &quiet)),
+        _ => return None,
+    };
+    Some(WorldInteractionIntent { phase: WorldInteractionPhase::PointerMove, generation: 0, x, y, dx, dy, delta: 0.0, button: 2, down: true, shift: false, ctrl: false, alt: !shift, meta: false })
+}
+
+/// 💬️ The readout of this surface's running gumball drag, `None` outside one.
+pub fn world3d_gumball_readout(authority_state: &WorldAuthorityState, german: bool) -> Option<String> {
+    retained_gumball_gesture(authority_state).map(|gesture| gesture.readout(german))
 }
 
 pub fn enqueue_world3d_events<const N: usize>(authority_state: &mut WorldAuthorityState, mut intents: [WorldInteractionIntent; N]) -> Result<[u64; N], [WorldInteractionIntent; N]> {

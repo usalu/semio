@@ -1,4 +1,5 @@
 use super::*;
+use semio_framework_async::poll::resolve_ready;
 use std::collections::BTreeSet;
 
 struct Port<'a> {
@@ -36,12 +37,12 @@ fn snapshot(artifact: &DslValue, revision: &str) -> DslValue {
 }
 
 impl ArtifactAccessPortV1 for Port<'_> {
-    fn kinds(&mut self) -> Result<DslValue, ArtifactRefusalV1> {
+    async fn kinds(&mut self) -> Result<DslValue, ArtifactRefusalV1> {
         self.calls.push("kinds".to_string());
         Ok(DslValue::Array(vec![DslValue::String("s.note.note".to_string())]))
     }
 
-    fn list(&mut self, _space_id: Option<&str>) -> Result<DslValue, ArtifactRefusalV1> {
+    async fn list(&mut self, _space_id: Option<&str>) -> Result<DslValue, ArtifactRefusalV1> {
         self.calls.push("list".to_string());
         if flag(self.scenario, "failing") {
             return Err(ArtifactRefusalV1 { code: "unavailable".to_string(), reason: None });
@@ -49,39 +50,51 @@ impl ArtifactAccessPortV1 for Port<'_> {
         Ok(DslValue::Array(vec![object([("artifactId", text("x")), ("kind", text("k")), ("name", text("X"))])]))
     }
 
-    fn describe(&mut self, artifact: Option<&DslValue>, kind: Option<&str>) -> Result<DslValue, ArtifactRefusalV1> {
+    async fn describe(&mut self, artifact: Option<&DslValue>, kind: Option<&str>, _control: ArtifactControlV1<'_>) -> Result<DslValue, ArtifactRefusalV1> {
         self.calls.push(format!("describe:{}", artifact.map_or(kind.unwrap_or_default(), |artifact| field(artifact, "artifactId"))));
         Ok(self.scenario.get("replies").and_then(DslValue::as_array).and_then(|replies| replies.first()).and_then(|reply| reply.get("value")).cloned().unwrap_or(DslValue::Null))
     }
 
-    fn read(&mut self, artifact: &DslValue, watch: Option<&str>) -> Result<DslValue, ArtifactRefusalV1> {
+    async fn read(&mut self, artifact: &DslValue, watch: Option<ArtifactWatchRequestV1<'_>>, control: ArtifactControlV1<'_>) -> Result<DslValue, ArtifactRefusalV1> {
         let id = field(artifact, "artifactId").to_string();
         self.calls.push(format!("read:{id}"));
+        if flag(self.scenario, "opening") {
+            (control.opening)();
+        }
         if flag(self.scenario, "closed") {
             return Err(ArtifactRefusalV1 { code: "unavailable".to_string(), reason: Some("closed".to_string()) });
         }
         match watch {
-            Some(key) => {
-                self.watching.insert(key.to_string());
+            Some(watch) => {
+                self.watching.insert(watch.key.to_string());
             }
             None => self.calls.push(format!("stop:{id}")),
         }
         Ok(snapshot(artifact, "r1"))
     }
 
-    fn stop(&mut self, key: &str) {
+    async fn stop(&mut self, key: &str) {
         self.watching.remove(key);
     }
 
-    fn may_write(&mut self, write: &DslValue) -> bool {
+    async fn may_write(&mut self, write: &DslValue) -> bool {
         field(write, "artifactId") != "locked"
     }
 
-    fn write(&mut self, writes: &[DslValue], progress: &mut dyn FnMut(usize, usize)) -> Result<Vec<DslValue>, ArtifactRefusalV1> {
-        self.calls.push(format!("write:{}", writes.iter().map(|write| field(write, "mutationId")).collect::<Vec<_>>().join(",")));
-        progress(writes.len(), writes.len());
-        Ok(writes.iter().map(|write| object([("mutationId", text(field(write, "mutationId"))), ("artifactId", text("new")), ("revision", text("r1"))])).collect())
+    async fn begin_writes(&mut self, writes: &[DslValue]) {
+        if !writes.is_empty() {
+            self.calls.push(format!("write:{}", writes.iter().map(|write| field(write, "mutationId")).collect::<Vec<_>>().join(",")));
+        }
     }
+
+    async fn write(&mut self, write: &DslValue, control: ArtifactControlV1<'_>) -> Option<DslValue> {
+        if flag(self.scenario, "opening") {
+            (control.opening)();
+        }
+        Some(object([("mutationId", text(field(write, "mutationId"))), ("artifactId", text("new")), ("revision", text("r1"))]))
+    }
+
+    async fn end_writes(&mut self) {}
 }
 
 #[test]
@@ -94,7 +107,11 @@ fn answers_the_shared_fixtures() {
         let mut port = Port { scenario, calls: Vec::new(), watching: BTreeSet::new() };
         let offered = scenario.get("port").and_then(DslValue::as_bool) != Some(false);
         let payload = semio_framework_pack_json::to_json_string(request).into_bytes();
-        let mut replies = answer_artifact_request_v1(&payload, "p:1", &capabilities, offered.then_some(&mut port as &mut dyn ArtifactAccessPortV1));
+        let mut replies = Vec::new();
+        resolve_ready(answer_artifact_request_v1(&payload, "p:1", &capabilities, offered.then_some(&mut port), &mut |reply| {
+            replies.push(reply);
+            true
+        }, &|_| false));
         for revision in scenario.get("changes").and_then(DslValue::as_array).unwrap_or_default() {
             replies.push(artifact_succeeded_v1(field(request, "requestId"), field(request, "responseAction"), snapshot(request.get("artifact").expect("artifact"), revision.as_str().expect("revision"))));
         }

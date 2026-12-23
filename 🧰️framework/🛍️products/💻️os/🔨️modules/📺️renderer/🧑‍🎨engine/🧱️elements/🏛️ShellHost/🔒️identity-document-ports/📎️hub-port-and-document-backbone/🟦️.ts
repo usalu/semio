@@ -1,4 +1,5 @@
 /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
+import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { replaceAttachedDocumentV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { AGENT_CREDENTIAL_INSTALL_ENDPOINT_V1, AgentCredentialInstallUnavailableV1, parseAgentCredentialInstallReceiptV1 } from "@semio-tech/framework/directory/delegations";
@@ -181,7 +182,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
         void sourceIngestionRef.current.receive(() => beginDocumentSourceWork(runtimeKey, entry), () => {
           if (openDocumentSessionsRef.current.get(runtimeKey) !== entry || entry.port !== port) return Promise.reject(new Error("document-backbone.retired-source"));
           return entry.persistence.ingested(port.receive({ runtimeKey, clientInstanceId: entry.clientInstanceId, scope: entry.scope ?? null }, message));
-        }).catch(error => failDocumentBackbone(runtimeKey, entry, error));
+        }).then(() => noteDocumentActivityV1(entry)).catch(error => failDocumentBackbone(runtimeKey, entry, error));
       }
     } catch (error) { failDocumentBackbone(runtimeKey, entry, error); }
   }, [failDocumentBackbone, beginDocumentSourceWork]);

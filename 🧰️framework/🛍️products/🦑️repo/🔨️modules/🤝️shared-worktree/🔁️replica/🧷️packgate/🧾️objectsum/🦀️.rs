@@ -2,7 +2,8 @@
 //! @see https://git-scm.com/docs/gitformat-pack
 //! @see https://www.rfc-editor.org/rfc/rfc1951
 
-use std::{fs, io::{self, Read, Seek, SeekFrom}, path::Path};
+use semio_framework_hash::{hex_lower, Sha256};
+use std::{collections::HashMap, fs, io::{self, Read, Seek, SeekFrom}, path::Path};
 
 /// 📏️ Files up to this size are rehashed on a new modification time; larger ones are probed.
 pub const FULL_LIMIT: u64 = 4 << 20;
@@ -65,12 +66,33 @@ impl Sha1 {
 /// 🔢️ The SHA-1 of bytes.
 pub fn sha1(data: &[u8]) -> [u8; 20] { let mut hasher = Sha1::default(); hasher.update(data); hasher.finish() }
 
-/// 🧬️ The resumable check of a pack: the running SHA-1 over the bytes read so far of a file of this length and modification time; a file whose length or time changed starts again.
-pub struct PackCheck { pub length: u64, pub mtime_ms: f64, pub offset: u64, hasher: Sha1 }
+/// 🧬️ The resumable check of a pack: the running SHA-1 and SHA-256 over the same bytes, read so far from a file of this length, modification time and `probe`. Git freshens a pack (sets only its modification time) whenever it would write an object the pack holds, so a new time alone keeps the progress: `touched` records it, the probe tells a replaced file, and the SHA-256 names exactly the bytes that were checked, so content that changed behind the check never reaches the store under that name.
+/// @see https://git-scm.com/docs/git-gc
+pub struct PackCheck { pub length: u64, pub mtime_ms: f64, pub offset: u64, probe: String, touched: bool, sealed: Option<bool>, sha1: Sha1, sha256: Sha256 }
 
 impl PackCheck {
     /// 🆕️ A check that starts at byte 0.
-    pub fn new(length: u64, mtime_ms: f64) -> Self { PackCheck { length, mtime_ms, offset: 0, hasher: Sha1::default() } }
+    pub fn new(length: u64, mtime_ms: f64, probe: String) -> Self { PackCheck { length, mtime_ms, offset: 0, probe, touched: false, sealed: None, sha1: Sha1::default(), sha256: Sha256::new() } }
+
+    /// 🔏️ The SHA-256 of the whole pack when it was found sound in the state of this length and modification time.
+    pub fn sealed_sha256(&self, length: u64, mtime_ms: f64) -> Option<String> { (self.sealed == Some(true) && self.length == length && self.mtime_ms == mtime_ms).then(|| hex_lower(&self.sha256.clone().finalize())) }
+}
+
+/// 🧬️ One turn of the check of the pack `path`, kept in `checks` between turns and after its verdict: it goes on where it stopped when the file is the same (a new modification time with the same length and probe is a freshened file), a sound verdict stays valid for a freshened file, and a check that was freshened on its way and fails starts again instead of condemning the pack. `None` while bytes are left; an error forgets the check. `probed` counts the bytes the probes read.
+pub fn pack_turn(checks: &mut HashMap<String, PackCheck>, path: &str, target: &Path, length: u64, mtime_ms: f64, budget: &mut u64, stop: &dyn Fn() -> bool, probed: &mut u64) -> io::Result<Option<bool>> {
+    let mut check = match checks.remove(path) {
+        Some(check) if check.length == length && check.mtime_ms == mtime_ms => check,
+        kept => {
+            let (now, read) = probe(target, length)?;
+            *probed += read;
+            match kept { Some(check) if check.length == length && check.probe == now && check.sealed != Some(false) => PackCheck { mtime_ms, touched: true, ..check }, _ => PackCheck::new(length, mtime_ms, now) }
+        }
+    };
+    let mut verdict = match check.sealed { Some(sealed) => Some(sealed), None => pack_step(&mut check, target, budget, stop)? };
+    if verdict == Some(false) && check.touched { check = PackCheck::new(length, mtime_ms, check.probe); verdict = None; }
+    check.sealed = verdict;
+    checks.insert(path.to_owned(), check);
+    Ok(verdict)
 }
 
 /// 🧬️ Advances the check of a pack (at least a trailer long) by at most `budget` bytes in slices of 1 MiB, resuming at its offset: `Some(true)` when the pack ends with the SHA-1 of everything before it, `Some(false)` when it does not, `None` while bytes are left (the budget is spent or `stop` answered true). A plain SHA-1 runs at several hundred MB/s.
@@ -83,17 +105,20 @@ pub fn pack_step(check: &mut PackCheck, path: &Path, budget: &mut u64, stop: &dy
         if *budget == 0 || stop() { return Ok(None); }
         let take = (end - check.offset).min(block.len() as u64).min(*budget) as usize;
         file.read_exact(&mut block[..take])?;
-        check.hasher.update(&block[..take]);
+        check.sha1.update(&block[..take]);
+        check.sha256.update(&block[..take]);
         check.offset += take as u64;
         *budget -= take as u64;
     }
     let mut trailer = [0u8; 20];
     file.read_exact(&mut trailer)?;
-    Ok(Some(check.hasher.clone().finish() == trailer))
+    let sound = check.sha1.clone().finish() == trailer;
+    check.sha256.update(&trailer);
+    Ok(Some(sound))
 }
 
 /// 🧬️ Whether a whole pack ends with the SHA-1 of everything before it (one call of `pack_step` without a budget); `None` when `stop` asked to stop.
-pub fn pack_content_matches(path: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Option<bool>> { let mut budget = u64::MAX; pack_step(&mut PackCheck::new(bytes, 0.0), path, &mut budget, stop) }
+pub fn pack_content_matches(path: &Path, bytes: u64, stop: &dyn Fn() -> bool) -> io::Result<Option<bool>> { let mut budget = u64::MAX; pack_step(&mut PackCheck::new(bytes, 0.0, String::new()), path, &mut budget, stop) }
 
 /// 🔤️ Lower-case hex of bytes.
 pub fn hex(bytes: &[u8]) -> String { bytes.iter().map(|byte| format!("{byte:02x}")).collect() }

@@ -4,11 +4,11 @@ use crate::Grid3dSnapshot;
 use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeSource,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
 #[test]
-fn io_declares_the_stdio_txt_channel_and_no_foreign_entries() {
+fn io_declares_its_stdio_kinds_and_no_foreign_entries() {
     let declaration = crate::standards::v1::subsets::any::io();
     assert!(declaration.entries.is_empty(), "grid3d ships no foreign hop of its own");
-    assert_eq!(import_stdio_kinds(), &["stdio.txt"]);
-    assert_eq!(export_stdio_kinds(), &["stdio.txt"]);
+    assert_eq!(import_stdio_kinds(), &["stdio.json", "stdio.txt"]);
+    assert_eq!(export_stdio_kinds(), &["stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"]);
     assert!(declaration.native.snapshot.text.is_some());
     assert!(declaration.native.snapshot.binary.is_some());
 }

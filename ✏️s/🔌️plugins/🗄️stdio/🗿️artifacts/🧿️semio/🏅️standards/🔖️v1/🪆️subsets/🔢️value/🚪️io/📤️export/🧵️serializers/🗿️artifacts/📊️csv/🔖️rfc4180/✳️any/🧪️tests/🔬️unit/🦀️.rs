@@ -60,3 +60,15 @@ async fn nested_container_cell_is_a_hard_error() {
     let mut visiting = HashSet::new();
     assert!(csv_from_semio(&value, &nodes, &mut visiting).is_err());
 }
+
+/// 🔮️ The `csv` crate reads the exported rows, quoting included.
+#[semio_framework_async_macros::async_test]
+async fn csv_text_is_read_by_the_third_party_csv_crate() {
+    let text = |value: &str| SemioValue::Str { value: value.into() };
+    let root = SemioValue::List { items: vec![SemioValue::List { items: vec![text("name"), text("note")] }, SemioValue::List { items: vec![text("Ä"), text("a,\"b\"\nc")] }] };
+    let csv_snapshot = csv_from_semio(&root, &std::collections::HashMap::new(), &mut std::collections::HashSet::new()).expect("value->csv");
+    let written = semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::encode_csv(&csv_snapshot);
+    let mut reader = ::csv::ReaderBuilder::new().has_headers(false).from_reader(written.as_bytes());
+    let rows: Vec<Vec<String>> = reader.records().map(|r| r.expect("record").iter().map(str::to_string).collect()).collect();
+    assert_eq!(rows, vec![vec!["name".to_string(), "note".to_string()], vec!["Ä".to_string(), "a,\"b\"\nc".to_string()]]);
+}

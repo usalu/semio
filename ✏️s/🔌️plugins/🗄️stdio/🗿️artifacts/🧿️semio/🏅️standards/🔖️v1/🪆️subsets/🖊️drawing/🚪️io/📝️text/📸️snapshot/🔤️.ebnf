@@ -9,7 +9,7 @@ styles line = 'styles', '=', '[', [ style, { ',', style } ], ']' ;
 layers line = 'layers', '=', '[', [ layer, { ',', layer } ], ']' ;
 
 canvas = '[', number, ',', number, ',', option rgba, ']' ;
-style = '[', hex, ',', option rgba, ',', option rgba, ',', option number, ',', option number, ']' ;
+style = '[', hex, ',', option rgba, ',', option rgba, ',', option number, ',', option number, ',', option hex, ']' ;
 layer = '[', hex, ',', hex, ',', bool, ',', node, ']' ;
 
 node = ( 'P', '[', segment list, ',', option hex, ']' )

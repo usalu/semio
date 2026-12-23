@@ -7,13 +7,13 @@
 use crate::editor::gis2d::maphost;
 use crate::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
 use crate::editor::gis2d::constants_and_io::gis2d_window_action;
-use crate::editor::gis2d::terminology::Gis2dPlayLabels;
+use crate::editor::gis2d::terminology::{gis2d_labels, Gis2dPlayLabels};
 use crate::GisMapSnapshot;
 use semio_plugin::ActionArgOption;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::MeasureSelectItem;
 use semio_plugin::WindowMeasure;
-use crate::tile_coordinates::gis_policy::gis_map_lod_scale_json;
+use crate::tile_coordinates::gis_policy::gis_map_lod_names;
 use semio_framework_surface::tiled_map::MAP_LOD_MODE_AUTOMATIC;
 use serde_json::Value;
 
@@ -31,42 +31,39 @@ pub fn resolved_automatic_lod_id(document: &GisMapSnapshot, cfg: &MapWindowConfi
         .and_then(|value| value.get("id").and_then(Value::as_str).map(str::to_string))
 }
 
-fn lod_automatic_label(labels: &Gis2dPlayLabels, document: &GisMapSnapshot, cfg: &MapWindowConfig) -> String {
+fn lod_band_labels() -> impl Iterator<Item = (&'static str, LocalizedLabel)> {
+    gis_map_lod_names().into_iter().map(|(id, english, german)| (id, LocalizedLabel::native(english, german)))
+}
+
+fn lod_automatic_label(labels: &Gis2dPlayLabels, bands: &[(String, String)], document: &GisMapSnapshot, cfg: &MapWindowConfig) -> String {
     let base = labels.lod_automatic.as_str();
-    resolved_automatic_lod_id(document, cfg).map_or_else(|| base.to_string(), |lod_id| format!("{base} ({lod_id})"))
+    resolved_automatic_lod_id(document, cfg)
+        .and_then(|lod_id| bands.iter().find(|(id, _)| *id == lod_id))
+        .map_or_else(|| base.to_string(), |(_, name)| format!("{base} ({name})"))
 }
 
-/// 🔽️ The automatic tier plus every LOD scale tier from the map descriptor, as `(value, label)` rows.
-pub fn lod_select_entries(labels: &Gis2dPlayLabels, document: &GisMapSnapshot, cfg: &MapWindowConfig) -> Vec<(String, String)> {
-    std::iter::once((MAP_LOD_MODE_AUTOMATIC.into(), lod_automatic_label(labels, document, cfg)))
-        .chain(serde_json::from_str::<Vec<Value>>(&gis_map_lod_scale_json()).unwrap_or_default().into_iter().filter_map(|lod| {
-            let id = lod.get("id").and_then(|value| value.as_str())?.to_string();
-            let name = lod.get("name").and_then(|value| value.as_str()).unwrap_or(&id).to_string();
-            Some((id, name))
-        }))
-        .collect()
+/// 🔽️ The automatic tier plus every LOD band, as `(value, label)` rows in the view's language.
+pub fn lod_select_entries(view_state: &semio_plugin::ViewModel, document: &GisMapSnapshot, cfg: &MapWindowConfig) -> Vec<(String, String)> {
+    let bands: Vec<(String, String)> = lod_band_labels().map(|(id, label)| (id.to_string(), label.resolve(view_state.terminology, view_state.locale).to_string())).collect();
+    std::iter::once((MAP_LOD_MODE_AUTOMATIC.into(), lod_automatic_label(gis2d_labels(view_state), &bands, document, cfg))).chain(bands).collect()
 }
 
-/// 🔽️ The static LOD-mode choices for the palette arg schema: the automatic mode plus each LOD scale
-/// tier from the map descriptor, labelled in the app's base locale (localization is applied by overlay).
+/// 🔽️ The static LOD-mode choices for the palette arg schema: the automatic mode plus each LOD band.
 pub fn lod_arg_options() -> Vec<ActionArgOption> {
     std::iter::once(ActionArgOption::new(MAP_LOD_MODE_AUTOMATIC, LocalizedLabel::native("Automatic", "Automatisch")))
-        .chain(serde_json::from_str::<Vec<Value>>(&gis_map_lod_scale_json()).unwrap_or_default().into_iter().filter_map(|lod| {
-            let id = lod.get("id").and_then(|value| value.as_str())?.to_string();
-            let name = lod.get("name").and_then(|value| value.as_str()).unwrap_or(&id).to_string();
-            Some(ActionArgOption::new(id, LocalizedLabel::data(name)))
-        }))
+        .chain(lod_band_labels().map(|(id, label)| ActionArgOption::new(id, label)))
         .collect()
 }
 //#endregion 🔖️Vocabulary
 
 //#region 🔖️Option
-pub fn measure(document: &GisMapSnapshot, cfg: &MapWindowConfig, labels: &Gis2dPlayLabels) -> WindowMeasure {
+pub fn measure(document: &GisMapSnapshot, cfg: &MapWindowConfig, view_state: &semio_plugin::ViewModel) -> WindowMeasure {
+    let labels = gis2d_labels(view_state);
     WindowMeasure::Select {
         id: GIS2D_LOD_MODE_MEASURE_ID.into(),
         label: Some(labels.lod_mode.into()),
         value: cfg.lod_mode.clone(),
-        items: lod_select_entries(labels, document, cfg).into_iter().map(|(value, label)| MeasureSelectItem { id: value.clone(), value, label }).collect(),
+        items: lod_select_entries(view_state, document, cfg).into_iter().map(|(value, label)| MeasureSelectItem { id: value.clone(), value, label }).collect(),
         on_change: gis2d_window_action("setLodMode", None),
     }
 }

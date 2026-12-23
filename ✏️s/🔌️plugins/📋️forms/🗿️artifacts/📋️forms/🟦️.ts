@@ -1,13 +1,22 @@
 /** 📋️ Forms public owned document, semantic SQLite and intrinsic value types. */
 export{parseFormsSnapshot}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts";
 export{FORMS_SQLITE_SCHEMA,formsSnapshotToSqliteDatabase,formsSnapshotFromSqliteDatabase,validateFormsSnapshotSqliteDialect}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts";
+export{FORMS_OP_NAMES,encodeFormsOp,decodeFormsOp,type FormsOp,type FormsOpPayload}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🟦️.ts";
 export type{FormsSnapshot}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts";
-export type { FormQuestion, FormStep, FormExpr, FormQuestionOption, FormVectorField, DslValue } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️form-model/🟦️.ts";
+export type { FormQuestion, FormStep, FormExpr, FormQuestionOption, FormQuestionRules, FormVectorField, DslValue } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️form-model/🟦️.ts";
 export type{FormsResponse,FormsAnswer}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🟦️.ts";
-export type{FormsDefinition}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️definition/🟦️.ts";
+export type{FormsDefinition,FormsWelcome,FormsThanks,FormsSettings}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️definition/🟦️.ts";
 export {parseFormsJsonArtifact,parseFormsJsonDefinition,parseFormsJsonResponse,parseFormsJsonQuestion,parseFormsJsonCondition,parseFormsJsonValue,formsArtifactJson,formsValueJson} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 export {parseFormsJsonDiff} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🔺️diff/🔣️json/🟦️.ts";
-export {extensionRenderPayload,questionKindLabel} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🟦️.ts";
-export type {ExtensionSurface,ExtensionRenderPayload,QuestionKindContribution} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🟦️.ts";
+export {extensionRenderPayload,questionKindLabel,questionKindRegistry,FORMS_QUESTION_KIND_TOPIC,type ContributionEntry,type QuestionKindContribution,type QuestionKindProblem,type QuestionKindRegistry,type RegisteredQuestionKind} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🟦️.ts";
+export type {ExtensionSurface,ExtensionRenderPayload} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🟦️.ts";
 export {parseFormsConfig} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🎚️config/🧬️schema/🟦️.ts";
 export type {FormsConfig} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🎚️config/🧬️schema/🟦️.ts";
+export { FORM_BUILTIN_KINDS } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️form-model/🟦️.ts";
+export { evaluateCondition, isStepVisible, visibleQuestions, effectiveValues } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️condition/🟦️.ts";
+export { initialAnswer, isUnanswered, answerError, stepErrors, canAdvance, acceptsFile, isTemporal, ratingMaximum, FORMS_TEXT_MAX_LENGTH, FORMS_FILE_MAX_BYTES, FORMS_FILE_NAME_MAX_LENGTH, FORMS_MEDIA_TYPE_MAX_LENGTH, FORMS_SIGNATURE_MAX_EXTENT, FORMS_SIGNATURE_MAX_STROKES, FORMS_SIGNATURE_MAX_POINTS, FORMS_RATING_DEFAULT_MAX, FORMS_RATING_MAX, FORMS_SCALE_DEFAULT_MIN, FORMS_SCALE_DEFAULT_MAX } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts";
+export type { FormsAnswerError, AnswerErrorCode } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts";
+export { compilePattern, patternMatches } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔤️pattern/🟦️.ts";
+export type { CompiledPattern } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔤️pattern/🟦️.ts";
+export { answerDrift, prepareResponse } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🟦️.ts";
+export type { FormsAnswerDrift } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🟦️.ts";

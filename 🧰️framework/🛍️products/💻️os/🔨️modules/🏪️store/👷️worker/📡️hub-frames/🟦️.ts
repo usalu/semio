@@ -17,6 +17,7 @@ import { dropDocumentExecutionTargetLease, requestDocumentActorRecoveryV1 } from
 import { activateDocumentBrowserActorAfterSession } from "../🎬️actor-activation/🟦️.ts";
 import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setRemote } from "../🚦️document-status/🟦️.ts";
 import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
+import { restoreServerBatch } from "../🫥️payload-transfer/🚚️document/🟦️.ts";
 import { fetchRemoteImages, receiveBlobReply, resumeBlobTransfers } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
 export async function handleHubFrame(
@@ -127,14 +128,16 @@ export async function handleHubFrame(
       rejectArtifactBootstrap(state, new Error("tail arrived before artifact bootstrap completion"));
       return;
     }
+    const exact = commandBatch === null ? null : await restoreServerBatch(state, frame.Commands.envelopes, commandBatch);
+    if (exact === undefined) return;
     settleCommittedEnvelopes(state, frame.Commands.envelopes.map(wireEnvelopeId));
     const fresh = admitRemoteEnvelopes(state.ingestedMutationIds, frame.Commands.envelopes, wireEnvelopeId);
-    if (fresh.length > 0 && commandBatch === null) throw new Error("document backbone: exact server command batch missing");
-    if (fresh.length > 0 && commandBatch !== null) {
+    if (fresh.length > 0 && exact === null) throw new Error("document backbone: exact server command batch missing");
+    if (fresh.length > 0 && exact !== null) {
       fetchRemoteImages(state, fresh.map((envelope) => envelope.references));
       if (state.pendingMutations.length > 0) state.remoteFoldedOverLocal = true;
       const admitted = new Set(fresh.map(wireEnvelopeId)),
-        batch = fresh.length === frame.Commands.envelopes.length ? commandBatch : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(commandBatch).filter((envelope) => admitted.has(envelope.mutation_id))),
+        batch = fresh.length === frame.Commands.envelopes.length ? exact : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(exact).filter((envelope) => admitted.has(envelope.mutation_id))),
         message = encodeBackboneMessage({ kind: "mutations", envelopes: batch }),
         reservation = state.browserActorReservation;
       if (reservation === null && documentAwaitsBrowserActor(state)) retainBackboneBeforeBrowserActor(state, message);

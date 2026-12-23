@@ -9,6 +9,8 @@ include!("🧫️supersede-corpus-and-interior-supersede-laws/🦀️.rs");
 include!("🔂️replica-convergence-cancellation-and-prefix-ring-laws/🦀️.rs");
 include!("🪢️fold-site-hydration-and-oversize-message-laws/🦀️.rs");
 include!("📈️load-units-per-phase/🦀️.rs");
+include!("📇️history-head/🦀️.rs");
+include!("../🧪️history-lines/🦀️.rs");
 include!("🌲️trunk-history-shape-and-command-decode-laws/🦀️.rs");
 include!("↩️retraction-and-bounded-history-read-laws/🦀️.rs");
 include!("🔙️refused-withdrawal-laws/🦀️.rs");

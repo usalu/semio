@@ -139,6 +139,19 @@ fn checked_retained_remaining(total:RetainedCloneGrant,reserve:RetainedCloneGran
 include!("🧪️tests/🦀️.rs");
 
 pub(super) struct OperationBudget {pub request:GuestRelayOperationRequest,pub reserve:GuestRelayOperationReserve,pub transit:GuestRelayOperationTransit,pub infrastructure:GuestRelayOperationInfrastructure,pub guest:guest::GuestLedger,pub cleanup:bool,pub closed:bool}
+impl GuestRelayWakeDriver{
+ /// 🫙️ The guest escrow this operation still holds; a finished, failed or cancelled command leaves it where it started.
+ pub fn held_escrow(&self)->Option<[u64;5]>{self.original.try_lock().ok()?.operation.as_ref().map(|operation|operation.guest.held())}
+ /// ⚖️ Items, copy bytes and release bytes taken from the operation stock since it was last whole.
+ pub fn spent_currencies(&self)->Option<[usize;3]>{let original=self.original.try_lock().ok()?;let(whole,left)=(original.treasury.policy().operation,original.treasury.original_remaining());Some([whole.maximum_items-left.maximum_items,whole.maximum_copy_bytes-left.maximum_copy_bytes,whole.maximum_release_bytes-left.maximum_release_bytes])}
+ /// 🔁️ Gives the next command of a long-lived operation its whole currencies back. Answers `false` while a turn or a guest crossing is still out.
+ pub fn renew_command_currencies(&self)->Result<bool,ValueError>{
+  let Ok(mut original)=self.original.try_lock()else{return Ok(false)};if original.checkout.is_some(){return Ok(false)}
+  let super::WakeDriverState{treasury,operation,..}=&mut *original;let Some(operation)=operation.as_mut()else{return Ok(false)};
+  if operation.closed||operation.cleanup||operation.guest.pending(){return Ok(false)}
+  treasury.renew()?;operation.guest.renew();Ok(true)
+ }
+}
 pub struct GuestRelayAdmissionCall {pub result:Result<(),semio_framework_job::OriginalTurnFailure>,pub execution:Option<semio_framework_actor::OriginalGuestExecutionReceipt>}
 pub use semio_plugin_host_wake_root::GuestRelayAdmissionFailure;
 fn spent(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::WorkLimit,message)}

@@ -9,6 +9,7 @@ use semio_plugin_decl_app::{ArtifactApp, DOCUMENT_LOAD_FAILED_CODE, DOCUMENT_LOA
 use store::os_store::store_schema::ArtifactEnvelope;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
+use semio_framework_value::ByteReadSource as _;
 use semio_framework_artifact_reference::ArtifactRef;
 use semio_plugin_instance_children::children_components::ChildComposition;
 use semio_plugin_decl_emission::Emit;
@@ -54,6 +55,37 @@ fn archive_retirement_failure(error:semio_framework_value::OriginalRetirementFai
  };
  PluginLifecycleFailure{effects:progress,primary,receipt_refusal:None,context_refusal:None,work_refusal:None}
 }
+/// ⏱️ The shortest time one ladder call keeps taking hydration steps; a longer turn scales it.
+pub const HYDRATION_BATCH_SLICE_US: u64 = 8_000;
+
+/// 🚜️ Whether a ladder call takes another hydration step: a step is far cheaper than the guest turns around one call, so steps run until the turn
+/// yields or is cancelled, the grant ends or the pass slice is spent. Without a clock a call takes one step.
+pub fn hydration_batch_open(stop: bool, items_left: usize, elapsed_us: Option<u64>, slice_us: u64) -> bool {
+    !stop && items_left > 0 && elapsed_us.is_some_and(|elapsed| elapsed < slice_us)
+}
+
+/// 📇️ Checks the history head against the saved history bytes and decodes its snapshot, one step each. An absent or stale
+/// head, and one whose snapshot does not decode, loads by replay.
+fn verified_history_head<P: ArtifactPack>(paged: Option<&dyn protocol::RetainedWireByteSource>, whole: Option<&[u8]>) -> Option<store::HydrationHead<P>> {
+    let paged = paged.and_then(|source| (0..source.original_source_identity().extent).map(|index| source.byte_at(index)).collect::<Option<Vec<u8>>>());
+    let head = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::current_history_head(paged.as_deref().or(whole)?))?;
+    let snapshot = P::decode_pack(&head.state.snapshot).ok()?;
+    Some(store::HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) })
+}
+
+/// 📇️ Hands a fresh envelope hydration the head's position and keeps the snapshot for the store replacement that replays.
+/// A head the hydration does not take is dropped, so the replacement replays too.
+fn offer_history_head<P, M>(hydration: Option<&mut store::RetainedPersistedDocumentHydration<P, M>>, head: &mut Option<store::HydrationHead<P>>)
+where
+    P: ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot + store::StoreState,
+    M: store::StoreMutationFor<P> + protocol::OpBinaryReceiving,
+{
+    let taken = hydration.zip(head.as_ref()).is_some_and(|(hydration, head)| hydration.open_from_head(store::HydrationHead { state: head.state.clone(), edits: head.edits, snapshot: None }));
+    if !taken {
+        *head = None;
+    }
+}
+
 fn receive_archive<T>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,fuel:u64,turn:semio_framework_value::RetainedWorkOutcome<T,semio_framework_value::OriginalRetirementFailure>,progress:RetainedCloneProgress,observed:u128)->Result<T,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
  use semio_framework_job_native_decode::{OriginalNativeDecodeSource,OriginalNativeDecodeIssued};
  let outcome=OriginalNativeDecodeSource::receive_observed_work(cx,grant,fuel,OriginalNativeDecodeIssued{value:turn.result,grant,progress,work:u64::try_from(turn.work).unwrap_or(u64::MAX)},u64::try_from(observed).unwrap_or(u64::MAX)); match (outcome.value,outcome.receiving_refusal) {
@@ -149,6 +181,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                 let quote = active.history.as_ref().map_or_else(|| Ok(RetirementDemand::default()), |history| history.demands(body))?;
                 RetirementDemand { copy_bytes: quote.copy_bytes.max(1), capacity_bytes: quote.capacity_bytes, release_bytes: quote.release_bytes, depth: quote.depth.max(item.depth) }
             }
+            ActiveDocumentArchiveLoadPhase::DecodeHead => item,
             ActiveDocumentArchiveLoadPhase::MergeParent | ActiveDocumentArchiveLoadPhase::Terminal => RetirementDemand::default(),
             ActiveDocumentArchiveLoadPhase::HydrateParent => {
                 if active.hydration.is_none() {
@@ -277,7 +310,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             return Err((missing("ready recursive document archive history decoder retained an untransferred owner")).into());
                         }
                         drop(decoder);
-                        active.phase = if active.merge { ActiveDocumentArchiveLoadPhase::MergeParent } else { ActiveDocumentArchiveLoadPhase::HydrateParent };
+                        active.phase = if active.merge { ActiveDocumentArchiveLoadPhase::MergeParent } else { ActiveDocumentArchiveLoadPhase::DecodeHead };
                         Ok(PluginLifecycleStep::Progress(progress))
                     }
                     protocol::RetainedHistorySourceStep::Closed => Err((missing("recursive document archive history decoder closed before its log was ready")).into()),
@@ -289,6 +322,17 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                         Ok(PluginLifecycleStep::Progress(progress))
                     }
                 }
+            }
+            ActiveDocumentArchiveLoadPhase::DecodeHead => {
+                if cx.should_yield() || grant.maximum_items == 0 {
+                    return Ok(PluginLifecycleStep::Progress(empty));
+                }
+                active.head = verified_history_head::<A::Snapshot>(active.paged_parent.as_ref().and_then(|parent| parent.spr()), active.archive.as_ref().map(|archive| archive.parent_spr.as_slice()));
+                active.phase = ActiveDocumentArchiveLoadPhase::HydrateParent;
+                let step = RetainedCloneProgress { copied_items: 1, ..empty };
+                cx.consume_retained(step)?;
+                cx.consume_fuel(1);
+                Ok(PluginLifecycleStep::Progress(step))
             }
             ActiveDocumentArchiveLoadPhase::MergeParent => Ok(PluginLifecycleStep::Progress(empty)),
             ActiveDocumentArchiveLoadPhase::HydrateParent => {
@@ -330,6 +374,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             initial, pack, parent.digest(), history, expected, owner, schema, owners,
                             cx.operation(), cx.generation(), u64::MAX, target, actor,
                         ));
+                        offer_history_head(active.hydration.as_mut(), &mut active.head);
                         return Ok(PluginLifecycleStep::Progress(built.checked_add(moved).map_err(plugin_retirement_fault)?));
                     }
                     if parent.has_receiver() {
@@ -367,37 +412,52 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                         store::PersistedDocumentHydrationTarget::Envelope,
                         stores.store.local_actor_id().clone(),
                     ));
+                    offer_history_head(active.hydration.as_mut(), &mut active.head);
                     return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: built.copied_items.max(1), ..built }));
                 }
                 let before=cx.retained_progress();
-                let owner=active.hydration.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("recursive document parent hydration is not retained"))?;
-                owner.operation=cx.operation();
-                owner.generation=cx.generation();
-                let phase=owner.phase;
-                let work_before=cx.original_work_units_spent();
-                let step=owner.step(cx,grant);
-                let spent=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
-                let item=RetainedCloneProgress{copied_items:spent.copied_items.max(1),..spent};
-                let envelope = match step {
-                    store::PersistedDocumentHydrationStep::Pending(progress) => {
-                        active.fold = (progress.completed, active.fold.1.max(progress.total));
-                        if spent == empty && work_before == cx.original_work_units_spent() && phase == owner.phase {
-                            return Ok(PluginLifecycleStep::Progress(empty));
+                let started=cx.now_us();
+                let slice=semio_framework_trace::scaled_step_budget_us(HYDRATION_BATCH_SLICE_US,cx.deadline_us().saturating_sub(started.unwrap_or_default()));
+                let (envelope, spent, item) = loop {
+                    let owner=active.hydration.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("recursive document parent hydration is not retained"))?;
+                    owner.operation=cx.operation();
+                    owner.generation=cx.generation();
+                    let phase=owner.phase;
+                    let work_before=cx.original_work_units_spent();
+                    let mark=owner.progress_mark();
+                    let unit_before=cx.retained_progress();
+                    let left=semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,unit_before)?);
+                    let step=owner.step(cx,left);
+                    let spent=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
+                    let item=RetainedCloneProgress{copied_items:spent.copied_items.max(1),..spent};
+                    match step {
+                        store::PersistedDocumentHydrationStep::Pending(progress) => {
+                            active.fold = (progress.completed, active.fold.1.max(progress.total));
+                            if semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())? == empty && work_before == cx.original_work_units_spent() && phase == owner.phase {
+                                return Ok(PluginLifecycleStep::Progress(if spent == empty { empty } else { item }));
+                            }
+                            let moved=owner.progress_mark()!=mark;
+                            if cx.now_us().is_some_and(|now|active.idle.observe(owner.progress_mark(),now)) {
+                                return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());
+                            }
+                            if moved { active.note_hydration_work(); }
+                            if hydration_batch_open(cx.should_yield()||cx.is_cancelled(),semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,spent).maximum_items,started.zip(cx.now_us()).map(|(start,now)|now.saturating_sub(start)),slice) {
+                                continue;
+                            }
+                            return Ok(PluginLifecycleStep::Progress(item));
                         }
-                        active.note_hydration_work();
-                        return Ok(PluginLifecycleStep::Progress(item));
-                    }
-                    store::PersistedDocumentHydrationStep::Rejected(diagnostic) => {
-                        let cause=owner.original_failure.as_ref().or(owner.original_context_failure.as_ref());
-                        let message=match cause{
-                            Some(failure)=>format!("document archive parent Pack and SPR hydration was rejected at {phase:?}: {diagnostic:?}: {}",failure.primary.message()),
-                            None=>format!("document archive parent Pack and SPR hydration was rejected at {phase:?}: {diagnostic:?}"),
-                        };
-                        return Err(document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,message).with_retained_progress(spent).into());
-                    }
-                    store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Envelope(envelope)) => envelope,
-                    store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Store(_)) => {
-                        return Err((missing("document archive parent hydration returned a store outside its requested envelope boundary")).into());
+                        store::PersistedDocumentHydrationStep::Rejected(diagnostic) => {
+                            let cause=owner.original_failure.as_ref().or(owner.original_context_failure.as_ref());
+                            let message=match cause{
+                                Some(failure)=>format!("document archive parent Pack and SPR hydration was rejected at {phase:?}: {diagnostic:?}: {}",failure.primary.message()),
+                                None=>format!("document archive parent Pack and SPR hydration was rejected at {phase:?}: {diagnostic:?}"),
+                            };
+                            return Err(document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,message).with_retained_progress(spent).into());
+                        }
+                        store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Envelope(envelope)) => break (envelope, spent, item),
+                        store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Store(_)) => {
+                            return Err((missing("document archive parent hydration returned a store outside its requested envelope boundary")).into());
+                        }
                     }
                 };
                 let hydration = active.hydration.take().ok_or_else(|| plugin_sdk_fault("ready recursive document parent hydration owner changed before handoff"))?;
@@ -408,7 +468,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     return Err((plugin_sdk_fault("ready recursive document parent hydration retained nonterminal ownership").with_retained_progress(spent.checked_add(retired).map_err(plugin_retirement_fault)?)).into());
                 }
                 drop(hydration);
-                match self.begin_persisted_document_store_replacement(stores, child_composition, envelope, cx) {
+                match self.begin_persisted_document_store_replacement(stores, child_composition, envelope, active.head.take(), cx) {
                     Ok(handle) => {
                         active.replacement = Some(handle);
                         let hydration_total = std::mem::take(&mut active.fold).1;
@@ -607,4 +667,16 @@ mod archive_retirement_cause_tests {
   caller.turn(grant(),|cx|cx.with_original_retirement(|cx|{let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(probe.take().unwrap()));assert_eq!(heap.released_bytes,73);cx.consume_retained(RetainedCloneProgress{copied_items:1,released_bytes:heap.released_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(())})).unwrap();caller.retire(grant());
   let work_only=archive_retirement_failure(OriginalRetirementFailure::from_work_refusal(ValueError::literal(ValueRefusalKind::WorkLimit,"work only")),None,Default::default());assert!(matches!(work_only.primary,PluginLifecyclePrimary::Retirement(_)));
  }
+}
+
+#[cfg(test)]
+mod hydration_batch_tests {
+    #[test]
+    fn a_ladder_call_batches_steps_as_the_shared_cases_say() {
+        let cases: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/hydration-batch.json")).expect("corpus");
+        for case in cases.as_array().expect("cases") {
+            let open = super::hydration_batch_open(case["stop"].as_bool().expect("stop"), case["items"].as_u64().expect("items") as usize, case["elapsed"].as_u64(), case["slice"].as_u64().expect("slice"));
+            assert_eq!(open, case["open"].as_bool().expect("open"), "{}", case["id"]);
+        }
+    }
 }

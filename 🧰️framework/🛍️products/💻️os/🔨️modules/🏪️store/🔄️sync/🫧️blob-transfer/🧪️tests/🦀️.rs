@@ -236,6 +236,13 @@ fn thousands_of_images_are_named_by_several_lines_and_a_broken_one_names_none_si
     assert_eq!(digest, fixture["digest"].as_str().unwrap());
     references.sort_unstable();
     assert_eq!(parse_image_reference_lines(&lines), Ok(references));
+    let named = parse_image_reference_lines(&[fixture["mixed"]["line"].as_str().unwrap().to_string()]).unwrap();
+    let expected = fixture["mixed"]["images"].as_array().unwrap();
+    assert_eq!(named.len(), expected.len());
+    for (image, row) in named.iter().zip(expected) {
+        assert_eq!(image.root.iter().map(|byte| format!("{byte:02x}")).collect::<String>(), row["root"].as_str().unwrap());
+        assert_eq!((u64::from(image.width), u64::from(image.height)), (row["width"].as_u64().unwrap(), row["height"].as_u64().unwrap()));
+    }
     for row in fixture["broken"].as_array().unwrap() {
         let broken: Vec<String> = match row["lines"].as_array() {
             Some(lines) => lines.iter().map(|line| line.as_str().unwrap().to_string()).collect(),

@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-framework-diagnostic.workspace = true
 semio-framework-3d-brep-vector.workspace = true
 semio-framework-3d-brep-tolerance.workspace = true
 semio-framework-3d-brep-surface.workspace = true
@@ -31,6 +32,7 @@ semio-framework-3d-brep-representation.workspace = true
 semio-framework-3d-brep-construction.workspace = true
 semio-framework-3d-brep-boolean-certified.workspace = true
 semio-framework-3d-brep-boolean-arrangement.workspace = true
+semio-framework-3d-brep-boolean-stitch.workspace = true
 semio-framework-job.workspace = true
 semio-framework-value.workspace = true
 

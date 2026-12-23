@@ -1,0 +1,25 @@
+{
+  "schema": "semio.procedural.generation2d.graph-laws",
+  "connect": [
+    { "name": "chain", "widgets": ["a", "b", "c"], "synapses": [["s1", "a", "out", "b", "in"]], "synapse": ["s2", "b", "out", "c", "in"], "refusal": null },
+    { "name": "diamond", "widgets": ["a", "b", "c", "d"], "synapses": [["s1", "a", "out", "b", "in"], ["s2", "a", "out", "c", "in"], ["s3", "b", "out", "d", "a"]], "synapse": ["s4", "c", "out", "d", "b"], "refusal": null },
+    { "name": "self-loop", "widgets": ["a"], "synapses": [], "synapse": ["s1", "a", "out", "a", "in"], "refusal": { "level": "fatal", "code": "mutation.invariant" } },
+    { "name": "two-cycle", "widgets": ["a", "b"], "synapses": [["s1", "a", "out", "b", "in"]], "synapse": ["s2", "b", "out", "a", "in"], "refusal": { "level": "error", "code": "mutation.target-mismatch" } },
+    { "name": "long-cycle", "widgets": ["a", "b", "c", "d"], "synapses": [["s1", "a", "out", "b", "in"], ["s2", "b", "out", "c", "in"], ["s3", "c", "out", "d", "in"]], "synapse": ["s4", "d", "out", "a", "in"], "refusal": { "level": "error", "code": "mutation.target-mismatch" } },
+    { "name": "parallel", "widgets": ["a", "b"], "synapses": [["s1", "a", "out", "b", "in"]], "synapse": ["s2", "a", "out", "b", "in"], "refusal": { "level": "warning", "code": "mutation.no-op" } },
+    { "name": "duplicate-id", "widgets": ["a", "b", "c"], "synapses": [["s1", "a", "out", "b", "in"]], "synapse": ["s1", "b", "out", "c", "in"], "refusal": { "level": "fatal", "code": "mutation.duplicate-id" } },
+    { "name": "missing-source", "widgets": ["a"], "synapses": [], "synapse": ["s1", "ghost", "out", "a", "in"], "refusal": { "level": "error", "code": "mutation.target-missing" } },
+    { "name": "missing-target", "widgets": ["a"], "synapses": [], "synapse": ["s1", "a", "out", "ghost", "in"], "refusal": { "level": "error", "code": "mutation.target-missing" } }
+  ],
+  "delete": [
+    { "name": "isolated", "widgets": ["a", "b", "c"], "synapses": [["s1", "a", "out", "b", "in"]], "id": "c", "removedSynapses": [] },
+    { "name": "middle-of-interleaved-wires", "widgets": ["a", "b", "c", "d"], "synapses": [["s1", "a", "out", "b", "in"], ["s2", "a", "out", "c", "in"], ["s3", "b", "out", "d", "a"], ["s4", "c", "out", "d", "b"]], "id": "b", "removedSynapses": ["s1", "s3"] },
+    { "name": "sink-with-every-wire", "widgets": ["a", "b", "c"], "synapses": [["s1", "a", "out", "c", "a"], ["s2", "b", "out", "c", "b"]], "id": "c", "removedSynapses": ["s1", "s2"] }
+  ],
+  "topology": [
+    { "name": "chain", "widgets": ["a", "b", "c"], "synapses": [["s1", "a", "out", "b", "in"], ["s2", "b", "out", "c", "in"]], "nodeCount": 3, "edgeCount": 2, "depth": 2, "cycleFree": true },
+    { "name": "dangling-target", "widgets": ["a", "b"], "synapses": [["s1", "a", "out", "b", "in"], ["s2", "b", "out", "ghost", "in"]], "nodeCount": 2, "edgeCount": 1, "depth": 1, "cycleFree": true },
+    { "name": "dangling-source", "widgets": ["a", "b"], "synapses": [["s1", "ghost", "out", "a", "in"], ["s2", "a", "out", "b", "in"]], "nodeCount": 2, "edgeCount": 1, "depth": 1, "cycleFree": true },
+    { "name": "cycle", "widgets": ["a", "b"], "synapses": [["s1", "a", "out", "b", "in"], ["s2", "b", "out", "a", "in"]], "nodeCount": 2, "edgeCount": 2, "depth": 0, "cycleFree": false }
+  ]
+}

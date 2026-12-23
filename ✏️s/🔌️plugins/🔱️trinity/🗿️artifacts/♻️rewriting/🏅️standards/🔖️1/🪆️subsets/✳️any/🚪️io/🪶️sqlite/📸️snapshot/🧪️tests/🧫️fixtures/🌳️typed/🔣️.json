@@ -39,54 +39,100 @@
       },
       "query": "MATCH (a:Piece) WHERE a.name = 'null' RETURN a.name"
     },
-    "lhs": {
-      "pattern": {
-        "leftVar": "a",
-        "leftKind": "Piece",
-        "edgeVar": "r",
-        "edgeKind": "Connection",
-        "rightVar": "b",
-        "rightKind": "Piece"
-      },
-      "whereClause": "a.name = 'null' AND b.label != 'quoted'"
-    },
-    "rhs": {
-      "create": [
-        {
-          "leftVar": "c",
-          "leftKind": "Piece"
-        }
-      ],
-      "delete": [
-        "b",
-        "r"
-      ],
-      "set": [
+    "rule": {
+      "nodes": [
         {
           "var": "a",
-          "prop": "label",
-          "value": {
-            "kind": "string",
-            "value": "quote\" slash\\ \u0000 世界😀"
-          }
+          "kind": "Piece",
+          "role": "preserve",
+          "ensure": false,
+          "ports": [
+            {
+              "id": "quote\" \u0000 世界",
+              "kind": "socket",
+              "direction": "out"
+            },
+            {
+              "id": "bare"
+            }
+          ]
+        },
+        {
+          "var": "b",
+          "kind": "Piece",
+          "role": "delete",
+          "ensure": false,
+          "ports": []
         },
         {
           "var": "c",
-          "prop": "enabled",
-          "value": {
-            "kind": "bool",
-            "value": true
+          "kind": "Piece",
+          "role": "create",
+          "ensure": true,
+          "ports": []
+        },
+        {
+          "var": "x",
+          "role": "forbid",
+          "group": "g\u0000",
+          "ensure": false,
+          "ports": []
+        }
+      ],
+      "edges": [
+        {
+          "var": "e",
+          "kind": "Connection",
+          "role": "delete",
+          "ensure": false,
+          "directed": true,
+          "source": {
+            "node": "a",
+            "port": "quote\" \u0000 世界"
+          },
+          "target": {
+            "node": "b"
+          }
+        },
+        {
+          "var": "f",
+          "role": "create",
+          "ensure": true,
+          "directed": true,
+          "source": {
+            "node": "a",
+            "port": "bare"
+          },
+          "target": {
+            "node": "c"
+          }
+        },
+        {
+          "var": "h",
+          "kind": "Connection",
+          "role": "forbid",
+          "group": "g\u0000",
+          "ensure": false,
+          "directed": false,
+          "source": {
+            "node": "a"
+          },
+          "target": {
+            "node": "x"
           }
         }
       ],
-      "merge": [
+      "condition": "a.name = 'null' AND b.label != 'quoted'",
+      "assignments": [
         {
-          "leftVar": "a",
-          "leftKind": "Piece",
-          "edgeVar": "r",
-          "edgeKind": "Connection",
-          "rightVar": "b",
-          "rightKind": "Piece"
+          "var": "a",
+          "property": "label",
+          "expression": "\"quote\\\" slash\\\\ \\u0000 世界😀\""
+        },
+        {
+          "var": "c",
+          "property": "enabled",
+          "expression": "true"
         }
       ],
       "parameters": [
@@ -116,7 +162,17 @@
             "value": false
           }
         }
-      ]
+      ],
+      "strategy": {
+        "mode": "exhaustive",
+        "dangling": "refuse",
+        "injective": false,
+        "limits": {
+          "steps": 7,
+          "elements": 4294967295,
+          "matches": 9
+        }
+      }
     },
     "parameterBindings": {
       "literal": {
@@ -149,22 +205,77 @@
     }
   },
   "oracle": {
-    "pattern": {
-      "left_var": "a",
-      "edge_var": "r",
-      "right_var": "b",
-      "where_clause": "a.name = 'null' AND b.label != 'quoted'"
+    "rule": {
+      "condition": "a.name = 'null' AND b.label != 'quoted'",
+      "mode": "exhaustive",
+      "dangling": "refuse",
+      "injective": 0,
+      "steps": 7,
+      "elements": 4294967295,
+      "matches": 9
     },
+    "nodes": [
+      {
+        "ordinal": 0,
+        "var": "a",
+        "role": "preserve",
+        "ensure": 0
+      },
+      {
+        "ordinal": 1,
+        "var": "b",
+        "role": "delete",
+        "ensure": 0
+      },
+      {
+        "ordinal": 2,
+        "var": "c",
+        "role": "create",
+        "ensure": 1
+      },
+      {
+        "ordinal": 3,
+        "var": "x",
+        "role": "forbid",
+        "ensure": 0
+      }
+    ],
+    "edges": [
+      {
+        "ordinal": 0,
+        "var": "e",
+        "role": "delete",
+        "source_node": "a",
+        "target_node": "b",
+        "directed": 1
+      },
+      {
+        "ordinal": 1,
+        "var": "f",
+        "role": "create",
+        "source_node": "a",
+        "target_node": "c",
+        "directed": 1
+      },
+      {
+        "ordinal": 2,
+        "var": "h",
+        "role": "forbid",
+        "source_node": "a",
+        "target_node": "x",
+        "directed": 0
+      }
+    ],
     "assignments": [
       {
         "ordinal": 0,
         "var": "a",
-        "prop": "label"
+        "property": "label"
       },
       {
         "ordinal": 1,
         "var": "c",
-        "prop": "enabled"
+        "property": "enabled"
       }
     ],
     "parameters": [

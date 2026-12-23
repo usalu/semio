@@ -4,7 +4,7 @@
 import type { ExactWireMutationEnvelope, MutationEnvelope } from "@semio-tech/framework-replication";
 import { acceptBrowserSessionAuthority, browserSessionAuthority, hubSessionCapability, hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
 import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
-import { documentBackboneMessageFromDomain, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
+import { documentBackboneMessageFromDomain, emitLocalOnly, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
 import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
 import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts";
 import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
@@ -14,7 +14,7 @@ import { setStatus, folderBinding } from "../../🚦️document-status/🟦️.t
 import { type AtomicEdit } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 
 type Group = Readonly<{ id: string; size: number; parts?: readonly Uint8Array[] }>;
-type Payload = Readonly<{ exact: ExactWireMutationEnvelope; group?: Group }> | Readonly<{ domain: MutationEnvelope }>;
+type Payload = Readonly<{ exact: ExactWireMutationEnvelope; group?: Group; localOnly?: true }> | Readonly<{ domain: MutationEnvelope }>;
 let shared: ReturnType<typeof durableOutbox> | undefined;
 const outbox = () => (globalThis.indexedDB === undefined ? undefined : (shared ??= durableOutbox({ factory: indexedDB, locks: globalThis.navigator?.locks, blobs: browserBlobStore({ factory: indexedDB }) })));
 
@@ -75,7 +75,14 @@ async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored>
     setStatus(state, { writeFailure: { code: "edit-not-stored" } });
     return [];
   });
-  const singles = restoreToOutbox(state, records.filter(record => !(record.payload as { group?: Group }).group).map(record => revive(state, record)), replayed);
+  const held = records.filter(record => (record.payload as { localOnly?: true }).localOnly === true);
+  for (const record of held) {
+    state.localOnly.set(record.id, (record.payload as { exact: ExactWireMutationEnvelope }).exact);
+    if (replayed) state.ingestedMutationIds.add(record.id);
+  }
+  if (held.length) setStatus(state, { localOnly: state.localOnly.size });
+  if (held.length && !replayed) emitLocalOnly(state);
+  const singles = restoreToOutbox(state, records.filter(record => !held.includes(record) && !(record.payload as { group?: Group }).group).map(record => revive(state, record)), replayed);
   const edits = restoreEdits(state, records, replayed);
   if (singles.length || edits.length) setStatus(state, { pendingMutations: state.pendingMutations.length });
   return { singles, edits };
@@ -101,6 +108,7 @@ export async function restoreFolderOutbox(state: ArtifactState): Promise<void> {
   while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
   if (state.docAbort.signal.aborted) return;
   const { singles, edits } = await adopt(state, true);
+  emitLocalOnly(state);
   if (singles.length) emitEvent(state, { kind: "documentBackbone", message: documentBackboneMessageFromDomain(state, singles) });
   for (const message of edits.flatMap(atomicEditBackbone)) emitEvent(state, { kind: "documentBackbone", message });
 }

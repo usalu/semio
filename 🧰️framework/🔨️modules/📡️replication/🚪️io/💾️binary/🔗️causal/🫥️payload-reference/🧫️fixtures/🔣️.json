@@ -1,0 +1,36 @@
+{
+  "schema": "semio.replication.payload-reference/v1",
+  "content": "byte[index] = (index * 31 + 7) mod 251",
+  "rows": [
+    {
+      "length": 1,
+      "hash": "448bd8dd9624154a690f8e84dc52d6f633ba7cd545c4d3c9b4e0f6a2f6fa71f4",
+      "reference": "448bd8dd9624154a690f8e84dc52d6f633ba7cd545c4d3c9b4e0f6a2f6fa71f40100000000000000"
+    },
+    {
+      "length": 1024,
+      "hash": "2bb8027c8b01bfed27435a029a97214fb9af369f15850e848bfaaae4dc55906e",
+      "reference": "2bb8027c8b01bfed27435a029a97214fb9af369f15850e848bfaaae4dc55906e0004000000000000"
+    },
+    {
+      "length": 65536,
+      "hash": "8a6ecd551b490ce16a74373af0443ee8f3e91e76f7ab0bb1253cdb16d23a2676",
+      "reference": "8a6ecd551b490ce16a74373af0443ee8f3e91e76f7ab0bb1253cdb16d23a26760000010000000000"
+    },
+    {
+      "length": 65537,
+      "hash": "c0247ffc0b88a280a56986c545abd678a5e15883a03df824378a3b333aff3d9f",
+      "reference": "c0247ffc0b88a280a56986c545abd678a5e15883a03df824378a3b333aff3d9f0100010000000000"
+    },
+    {
+      "length": 204800,
+      "hash": "c047f74b3f3f95e9ceb543ae75682f72f58ae80418100bb92465f4b2e53be824",
+      "reference": "c047f74b3f3f95e9ceb543ae75682f72f58ae80418100bb92465f4b2e53be8240020030000000000"
+    },
+    {
+      "length": 262144,
+      "hash": "8655b4d1be338c52aaebc741e1c3d40b6c4a8c63c41ae0be11584f28c59749e4",
+      "reference": "8655b4d1be338c52aaebc741e1c3d40b6c4a8c63c41ae0be11584f28c59749e40000040000000000"
+    }
+  ]
+}

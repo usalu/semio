@@ -3,4 +3,4 @@ package semio.s.trinity.rewriting.snapshot;
 import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto";
 import "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🛰️.proto";
 import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto";
-message RewritingSnapshot { semio.s.trinity.jack.snapshot.JackSnapshot working_graph = 1; semio.s.trinity.rewriting.artifact.Lhs lhs = 2; semio.s.trinity.rewriting.artifact.Rhs rhs = 3; map<string, semio.framework.graph.manifest.PropertyValue> parameter_bindings = 4; map<string, semio.s.trinity.rewriting.artifact.LayoutPoint> rule_layout = 5; }
+message RewritingSnapshot { semio.s.trinity.jack.snapshot.JackSnapshot working_graph = 1; semio.s.trinity.rewriting.artifact.Rule rule = 2; map<string, semio.framework.graph.manifest.PropertyValue> parameter_bindings = 3; map<string, semio.s.trinity.rewriting.artifact.LayoutPoint> rule_layout = 4; }

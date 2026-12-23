@@ -261,20 +261,14 @@ impl Host {
         self.registry_query("io-identify", filter).await
     }
 
-    /// 🌉️ Absorbs the old host import `io-run` (multi-hop, cross-plugin) — distinct from the
-    /// `semio.io-run` COLD JOB kind, which is the single-hop, THIS-plugin-only registry lookup
-    /// (see `⚛️reactor/💼️jobs`).
-    ///
-    /// 🚧️ The Poll arm below is UNCHANGED (byte-for-byte, per this packet's own mandate) and stays
-    /// a documented APPROXIMATION: `semio_framework::kernel::Effect` has no `IoRun` variant yet
-    /// (the same A3 gap `🦀️.rs`'s own `wit_effect_to_kernel` already documents, and the
-    /// host report's own honest gaps confirm), so it synthesizes a one-hop `IoCompose` instead of
-    /// a real multi-hop route.
+    /// 🌉️ Runs the best route of the host conversion graph `source -> target` over `payload` (JSON `IoPayload`), across plugins —
+    /// distinct from the single-hop, this-plugin-only `semio.io-run` job (`⚛️reactor/💼️jobs`). The host runs the route after this
+    /// turn has returned.
     pub async fn io_run(&self, source: impl Into<String>, target: impl Into<String>, payload: Vec<u8>) -> Result<Vec<u8>, Fault> {
         let source = source.into();
         let target = target.into();
         match &self.backend {
-            HostBackend::Poll(registry) => registry.request(move |req| Effect::IoCompose { req, key: format!("{source}->{target}"), sources: vec![String::from_utf8_lossy(&payload).into_owned()] }).await,
+            HostBackend::Poll(registry) => registry.request(move |req| Effect::IoRun { req, source, target, payload }).await,
         }
     }
 

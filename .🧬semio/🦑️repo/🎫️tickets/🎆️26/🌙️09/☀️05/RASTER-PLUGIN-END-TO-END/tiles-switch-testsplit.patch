@@ -1,0 +1,220 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-23 17:12:53
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-23 17:12:53
+@@ -10593,6 +10593,7 @@
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
++ "semio-framework-test-original-snapshot-owners",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-native-receiving-original",
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs	2026-12-23 17:12:53
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs	2026-12-23 17:12:53
+@@ -176,53 +176,6 @@
+         run
+     }
+ 
+-    /// 🖼️ The actual paged receiver keeps an authored image and closes valid, refused and cancelled owners.
+-    #[test]
+-    fn raster_paged_snapshot_preserves_image_and_retires_each_frontier() {
+-        let image = image();
+-        let mut snapshot = crate::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
+-        snapshot.assets.insert("asset-1".into(), crate::mint_raster_image_child("asset-1", &image)).unwrap();
+-        let bytes = super::super::encode(&snapshot);
+-        let mut malformed = bytes.clone();
+-        malformed[0] ^= 1;
+-        let refused = drive(&malformed, None);
+-        assert!(refused.refused && refused.output.is_none());
+-        let complete = drive(&bytes, None);
+-        assert!(!complete.refused);
+-        let decoded = complete.output.expect("the Raster snapshot is transferred");
+-        assert_eq!(crate::raster_image(&decoded.assets, "asset-1").as_ref(), Some(&image));
+-        assert_eq!(decoded, snapshot);
+-        crate::snapshot::retire_raster_snapshot(decoded);
+-        for cancel_at in 0..complete.steps {
+-            assert!(drive(&bytes, Some(cancel_at)).output.is_none());
+-        }
+-        crate::snapshot::retire_raster_snapshot(snapshot);
+-    }
+-
+-    /// 🧱️ The paged receiver keeps the tile root of an asset without pixels.
+-    #[test]
+-    fn raster_paged_snapshot_preserves_a_tile_root() {
+-        let inline = crate::mint_raster_image_child("asset-1", &image());
+-        let reference = protocol::ImageReference { root: [9; 32], width: 3, height: 2 };
+-        let mut snapshot = crate::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
+-        snapshot.assets.insert("asset-1".into(), crate::asset_from_tiles(inline.child_id.clone(), inline.target.clone(), reference)).unwrap();
+-        let bytes = super::super::encode(&snapshot);
+-        let complete = drive(&bytes, None);
+-        let decoded = complete.output.expect("the Raster snapshot is transferred");
+-        assert_eq!(crate::snapshot_image_references(&decoded), vec![reference]);
+-        crate::snapshot::retire_raster_snapshot(decoded);
+-        let held = snapshot.assets.get("asset-1").unwrap().clone();
+-        let unsettled = crate::asset_edit(&held, crate::Intent::operation(crate::PixelOperation::Invert), None).unwrap();
+-        snapshot.assets.insert("asset-2".into(), unsettled.clone()).unwrap();
+-        let both = drive(&super::super::encode(&snapshot), None).output.expect("the unsettled value is transferred");
+-        assert_eq!(crate::asset_value(both.assets.get("asset-2").unwrap()), crate::asset_value(&unsettled));
+-        crate::snapshot::retire_raster_snapshot(both);
+-        for cancel_at in 0..complete.steps {
+-            assert!(drive(&bytes, Some(cancel_at)).output.is_none());
+-        }
+-        crate::snapshot::retire_raster_snapshot(snapshot);
+-    }
+-
+     /// 🌲️ Every authored structural vector keeps its SQLite verdict through the paged receiver.
+     #[test]
+     fn raster_paged_snapshot_agrees_with_structural_vectors() {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🛬️paged-snapshot/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🛬️paged-snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🛬️paged-snapshot/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🛬️paged-snapshot/🦀️.rs	2026-12-23 17:12:53
+@@ -0,0 +1,114 @@
++//! 🛬️ The paged receiver reached through the public store door: what it keeps of an image and of a tile-backed asset, and
++//! that it closes valid, refused and cancelled owners.
++
++use semio_framework_test_original_snapshot_owners::{original_grant, with_decoding};
++use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedWorkPoll};
++use semio_os_kernel::os_store::serialization::{ArtifactStoreSnapshot, PagedSnapshotAction};
++use semio_os_kernel::{ImageReference, PackLimits};
++use semio_s_artifact_raster_raster_model::io::binary::snapshot::encode;
++use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document;
++use semio_s_artifact_raster_raster_model::snapshot::{retire_raster_snapshot, RasterSnapshot};
++use semio_s_artifact_raster_raster_model::{mint_raster_image_child, raster_image, asset_from_tiles, snapshot_image_references, asset_edit, asset_value, Intent, PixelOperation, SemioImageSnapshot};
++
++struct Run {
++    output: Option<RasterSnapshot>,
++    refused: bool,
++    steps: usize,
++}
++
++fn image() -> SemioImageSnapshot {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🔑️content-hash/🧪️tests/🔣️.json")).unwrap();
++    semio_framework_pack_json::from_json_str(&fixture["image"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
++}
++
++fn drive(input: &[u8], cancel_at: Option<usize>) -> Run {
++    const BODY: usize = 4096;
++    const WORK: u64 = 1 << 20;
++    let source = semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(input).unwrap();
++    let mut run = Run { output: None, refused: false, steps: 0 };
++    with_decoding(|owner| {
++        let grant = original_grant();
++        let denied = RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant };
++        let denied = owner.native().with_effect(denied, 1, |native, effect| <RasterSnapshot as ArtifactStoreSnapshot>::admit_paged_snapshot(&source, PackLimits::default(), native, effect)).unwrap().unwrap();
++        assert!(denied.result.unwrap().is_none());
++        let turn = owner.native().with_effect(grant, 1, |native, effect| <RasterSnapshot as ArtifactStoreSnapshot>::admit_paged_snapshot(&source, PackLimits::default(), native, effect)).unwrap().unwrap();
++        let (mut receiver, progress) = turn.result.unwrap().unwrap();
++        owner.record_progress(progress).unwrap();
++        while !receiver.is_ready() && cancel_at != Some(run.steps) {
++            assert!(run.steps < 1_000_000, "Raster receiver stopped advancing");
++            run.steps += 1;
++            let poll = match receiver.select_advance(&source, BODY, WORK).unwrap() {
++                PagedSnapshotAction::Local { work } => owner.native().with_effect(grant, work, |native, effect| receiver.step_local(&source, native, BODY, effect)).unwrap().unwrap(),
++                PagedSnapshotAction::Nested { work, .. } => receiver.step_nested(&source, owner.native(), BODY, work, grant),
++            };
++            if let RetainedWorkPoll::Complete(turn) = poll {
++                match turn.result {
++                    Ok(progress) => owner.record_progress(progress).unwrap(),
++                    Err(_) => { run.refused = true; break; }
++                }
++            }
++        }
++        if receiver.is_ready() { owner.record_progress(receiver.take_into(&mut run.output, grant).unwrap()).unwrap(); }
++        for _ in 0..1_000_000 {
++            if receiver.terminal_is_empty() { break; }
++            let poll = owner.native().with_effect(grant, WORK, |_, effect| receiver.close_step(effect)).unwrap().unwrap();
++            if let RetainedWorkPoll::Complete(turn) = poll { owner.record_progress(turn.result.unwrap().progress()).unwrap(); }
++        }
++        assert!(receiver.terminal_is_empty());
++        let released_bytes = std::mem::size_of_val(receiver.as_ref());
++        let progress = owner.native().with_effect(grant, 1, |_, effect| {
++            assert!(effect.performed(1).unwrap());
++            drop(receiver);
++            RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() }
++        }).unwrap().unwrap();
++        owner.record_progress(progress).unwrap();
++    });
++    run
++}
++
++/// 🖼️ The actual paged receiver keeps an authored image and closes valid, refused and cancelled owners.
++#[test]
++fn raster_paged_snapshot_preserves_image_and_retires_each_frontier() {
++    let image = image();
++    let mut snapshot = empty_raster_document();
++    snapshot.assets.insert("asset-1".into(), mint_raster_image_child("asset-1", &image)).unwrap();
++    let bytes = encode(&snapshot);
++    let mut malformed = bytes.clone();
++    malformed[0] ^= 1;
++    let refused = drive(&malformed, None);
++    assert!(refused.refused && refused.output.is_none());
++    let complete = drive(&bytes, None);
++    assert!(!complete.refused);
++    let decoded = complete.output.expect("the Raster snapshot is transferred");
++    assert_eq!(raster_image(&decoded.assets, "asset-1").as_ref(), Some(&image));
++    assert_eq!(decoded, snapshot);
++    retire_raster_snapshot(decoded);
++    for cancel_at in 0..complete.steps {
++        assert!(drive(&bytes, Some(cancel_at)).output.is_none());
++    }
++    retire_raster_snapshot(snapshot);
++}
++
++/// 🧱️ The paged receiver keeps the tile root of an asset without pixels.
++#[test]
++fn raster_paged_snapshot_preserves_a_tile_root() {
++    let inline = mint_raster_image_child("asset-1", &image());
++    let reference = ImageReference { root: [9; 32], width: 3, height: 2 };
++    let mut snapshot = empty_raster_document();
++    snapshot.assets.insert("asset-1".into(), asset_from_tiles(inline.child_id.clone(), inline.target.clone(), reference)).unwrap();
++    let bytes = encode(&snapshot);
++    let complete = drive(&bytes, None);
++    let decoded = complete.output.expect("the Raster snapshot is transferred");
++    assert_eq!(snapshot_image_references(&decoded), vec![reference]);
++    retire_raster_snapshot(decoded);
++    let held = snapshot.assets.get("asset-1").unwrap().clone();
++    let unsettled = asset_edit(&held, Intent::operation(PixelOperation::Invert), None).unwrap();
++    snapshot.assets.insert("asset-2".into(), unsettled.clone()).unwrap();
++    let both = drive(&encode(&snapshot), None).output.expect("the unsettled value is transferred");
++    assert_eq!(asset_value(both.assets.get("asset-2").unwrap()), asset_value(&unsettled));
++    retire_raster_snapshot(both);
++    for cancel_at in 0..complete.steps {
++        assert!(drive(&bytes, Some(cancel_at)).output.is_none());
++    }
++    retire_raster_snapshot(snapshot);
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:12:53
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:12:53
+@@ -21,6 +21,7 @@
+ semio-framework-job = { workspace = true, features = ["testkit"] }
+ semio-framework-pack-json = { workspace = true }
+ semio-framework-pixels = { workspace = true }
++semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+ semio-framework-value = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+ semio-framework-value-native-receiving-original = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 17:12:53
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/🦀️.rs	2026-12-23 17:12:53
+@@ -6,6 +6,8 @@
+ 
+ #[path = "../🧱️tile-value/🦀️.rs"]
+ mod tile_value_tests;
++#[path = "../🛬️paged-snapshot/🦀️.rs"]
++mod paged_snapshot_tests;
+ #[path = "../🚪️asset-door/🦀️.rs"]
+ mod asset_door_tests;
+ #[path = "../../🔑️content-hash/🧪️tests/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	2026-12-23 17:49:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json	2026-12-23 17:49:44
+@@ -34,7 +34,6 @@
+       "✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs": 3,
+       "✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs": 2,
+       "✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs": 1,
+-      "🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs": 1,
+       "🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs": 1,
+       "🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs": 1,
+       "🧬️schema/🔺️diff/🧮️inverse-and-absorb/🦀️.rs": 1,

@@ -220,6 +220,7 @@ pub mod text {
                             pub mod artifacts {
                                 pub use semio_s_artifact_wfc_grid2d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_wfc_grid2d_diff::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_wfc_grid2d_tests_cuts_pinned_corner::standards::v1::subsets::any::io::export::serializers::artifacts::{dwg, dxf, pdf, png, svg};
                             }
                         }
                     }

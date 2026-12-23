@@ -256,7 +256,12 @@ def apply_mutation(document: dict, mutation: dict) -> dict:
         node["segments"] = clone(argument["new_segments"])
         return result
     if kind == "replace-fill":
-        set_optional(style_of(result, argument["style_name"], "replace-fill"), "fill", single(argument["new_fill"]))
+        style = style_of(result, argument["style_name"], "replace-fill")
+        set_optional(style, "fill", single(argument["new_fill"]))
+        paint = style.get("paint", {})
+        if paint.get("gradient") != argument.get("new_gradient"):
+            set_optional(paint, "gradient", clone(argument.get("new_gradient")))
+            set_optional(style, "paint", paint or None)
         return result
     if kind == "change-stroke-color":
         set_optional(style_of(result, argument["style_name"], "change-stroke-color"), "stroke", single(argument["new_color"]))
@@ -317,7 +322,8 @@ def inverse_mutation(document: dict, mutation: dict) -> list:
     if kind == "replace-path":
         return [{"ReplacePath": {"at": clone(argument["at"]), "new_segments": clone(node_at(document, argument["at"], "replace-path")["segments"])}}]
     if kind == "replace-fill":
-        return [{"ReplaceFill": {"style_name": argument["style_name"], "new_fill": clone(style_of(document, argument["style_name"], "replace-fill").get("fill"))}}]
+        style = style_of(document, argument["style_name"], "replace-fill")
+        return [{"ReplaceFill": {"style_name": argument["style_name"], "new_fill": clone(style.get("fill")), "new_gradient": clone(style.get("paint", {}).get("gradient"))}}]
     if kind == "change-stroke-color":
         return [{"ChangeStrokeColor": {"style_name": argument["style_name"], "new_color": clone(style_of(document, argument["style_name"], "change-stroke-color").get("stroke"))}}]
     return [{"ChangeStrokeWidth": {"style_name": argument["style_name"], "new_width": style_of(document, argument["style_name"], "change-stroke-width").get("strokeWidth")}}]

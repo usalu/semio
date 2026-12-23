@@ -916,7 +916,7 @@ pub fn camera_covariance_diagonals(recon: &Reconstruction, observations: &[(usiz
         return Vec::new();
     }
     let intrinsics = recon.cameras.iter().map(|&(frame, _)| recon.intrinsics[&frame]).collect();
-    let problem = SfmBundleProblem { intrinsics, num_cameras: recon.cameras.len(), num_points: recon.points.len(), terms, observations: obs_map, fixed_cameras: Vec::new() };
+    let problem = SfmBundleProblem { intrinsics, num_cameras: recon.cameras.len(), num_points: recon.points.len(), terms, observations: obs_map, fixed_cameras: Vec::new(), shared: None, noise_scale: HashMap::new() };
     let a0: Vec<VecD> = recon.cameras.iter().map(|&(_, pose)| VecD::from_vec(pose.0.log().to_vec())).collect();
     let b0: Vec<VecD> = recon.points.iter().map(|&p| VecD::from_vec(p.to_vec())).collect();
     let cfg = LmConfig { max_iters: 1, ..LmConfig::default() };

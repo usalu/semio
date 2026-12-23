@@ -1,0 +1,52 @@
+{
+  "eval": {
+    "measure": {
+      "out": {
+        "volume": {
+          "$schema": "number",
+          "value": 37.5
+        },
+        "label": {
+          "$schema": "text",
+          "value": "cube"
+        },
+        "closed": {
+          "$schema": "boolean",
+          "value": true
+        }
+      }
+    },
+    "preview": {
+      "in": {
+        "$schema": "number",
+        "value": 37.5
+      },
+      "out": {
+        "$schema": "number",
+        "value": 37.5
+      }
+    }
+  },
+  "rows": [
+    [
+      "measure@closed",
+      "→ true"
+    ],
+    [
+      "measure@label",
+      "→ \"cube\""
+    ],
+    [
+      "measure@volume",
+      "→ 37.5"
+    ],
+    [
+      "preview@!ivalue",
+      "← 37.5"
+    ],
+    [
+      "preview@value",
+      "→ 37.5"
+    ]
+  ]
+}

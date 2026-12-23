@@ -12,8 +12,11 @@ import { type Component, type ComponentSceneHostProps, type UiNodeRecord, type U
 import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
 import { renderComponentSceneHost, surfaceKindSceneFromLanes, surfaceKindSceneLanes } from "../🔌️surface-bridge/🟦️.tsx";
 import { surfaceLaneTexts } from "../🚚️surface-scene-lanes/🟦️.ts";
-import { useSceneContent, useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
+import { useSceneContent, useSceneImages, useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
 import { SCENE_CONTENT_LANE_KEY, sceneContentReferences } from "../🚚️surface-scene-lanes/🧊️content/🟦️.ts";
+import { sceneImageCache } from "../🚚️surface-scene-lanes/🗃️images/🟦️.ts";
+import { paint2dImageReferences, resolvePaint2dAssets } from "../../🖌️Paint2dHost/🖼️images/🟦️.ts";
+import { Paint2dImageProgress } from "../../🖌️Paint2dHost/⏳️image-loading/🟦️.tsx";
 import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
 import { dispatchTrigger } from "../⚡️action-dispatch/🟦️.tsx";
 
@@ -21,6 +24,8 @@ import { surfaceContentLayout } from "./content-layout";
 import { sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 
 const CANVAS_LAYERS_BODY_KEY = "framework.scene.canvas2d.layers";
+const PAINT_ASSETS_BODY_KEY = "framework.scene.paint2d.assets";
+const PAINT_DOCUMENT_BODY_KEY = "framework.scene.paint2d.documentSync";
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
 const carrierRecordSerials = new WeakMap<object, number>();
@@ -89,7 +94,7 @@ function surfaceTriggerFor(record: UiNodeRecord, context: UiInterpreterContext):
 /** 🧊️ The newest scene of one mounted surface whose every declared lane and content arrived: the spine, the lane texts it was assembled from and the content they name, kept as one. */
 type CompleteScene = Readonly<{ store: UiDocumentStore; key: string; docSchema: string; spine: Record<string, unknown>; texts: ReadonlyMap<string, string>; references: readonly string[]; contents: ReadonlyMap<string, unknown> | undefined }>;
 
-/** 🚚️ While a successor scene is paged in, the host keeps rendering the last complete one, so its canvas, camera and selection stay mounted and progress only lies on top. Overlay lanes carry the running gesture and stay live. */
+/** 🚚️ While a successor scene is paged in, the host keeps rendering the last complete one, so its canvas, camera and selection stay mounted and progress only lies on top. Overlay lanes carry the running gesture and stay live. A raster scene is never held back for its images: each one appears as it arrives in the page's image cache. */
 function PagedSurfaceView({ record, component, context }: { readonly record: UiNodeRecord; readonly component: Extract<Component, { type: "surface" }>; readonly context: UiInterpreterContext }) {
   const store = context.store;
   useUiDocumentRevision(store);
@@ -113,9 +118,14 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
   const pieces = useRef(new Map<string, readonly Canvas2dLayerRecord[]>());
   const laneText = manifest ? layersText : resolved.get(SCENE_CONTENT_LANE_KEY);
   const named = useMemo(() => sceneContentReferences(laneText), [laneText]);
-  const { content, complete: supplied, progress: contentProgress } = useSceneContent(record, store, arrived ? named : undefined);
-  const complete = arrived && (supplied || manifest !== undefined);
-  const pending = progress !== undefined || incompleteMarkers || (arrived && !supplied);
+  const raster = component.kind === "paint-2d";
+  const { content, complete: supplied, progress: contentProgress } = useSceneContent(record, store, arrived && !raster ? named : undefined);
+  const complete = arrived && (raster || supplied || manifest !== undefined);
+  const assetsText = raster ? resolved.get(PAINT_ASSETS_BODY_KEY) : undefined;
+  const documentText = raster ? resolved.get(PAINT_DOCUMENT_BODY_KEY) : undefined;
+  const images = useMemo(() => (assetsText === undefined ? undefined : paint2dImageReferences(assetsText, documentText)), [assetsText, documentText]);
+  const imagery = useSceneImages(record, store, raster, images, spine);
+  const pending = progress !== undefined || incompleteMarkers || (arrived && !raster && !supplied);
   const held = useRef<CompleteScene | undefined>(undefined);
   const owned = held.current?.store === store && held.current.key === record.key && held.current.docSchema === component.docSchema;
   if (complete) {
@@ -124,8 +134,12 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     content?.retain(named);
   } else if (!owned) held.current = undefined;
   const shown = held.current;
+  const paintable = (texts: Map<string, string>): Map<string, string> => {
+    const assets = raster ? texts.get(PAINT_ASSETS_BODY_KEY) : undefined;
+    return assets === undefined ? texts : texts.set(PAINT_ASSETS_BODY_KEY, resolvePaint2dAssets(assets, (digest) => sceneImageCache.get(digest), (digest) => imagery.interim.get(digest)));
+  };
   const assemble = (live: Record<string, unknown>): Record<string, unknown> => {
-    if (!shown) return surfaceKindSceneFromLanes(component.kind, live, resolved);
+    if (!shown) return surfaceKindSceneFromLanes(component.kind, live, paintable(new Map(resolved)));
     const merged = new Map(shown.texts);
     for (const lane of lanes) {
       const text = lane.overlay ? resolved.get(lane.bodyKey) : undefined;
@@ -133,7 +147,7 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     }
     const chunks = canvas2dManifestEntries(merged.get(CANVAS_LAYERS_BODY_KEY) ?? "");
     if (chunks) merged.set(CANVAS_LAYERS_BODY_KEY, canvas2dManifestPicture(chunks, shown.contents, pieces.current).layersJson);
-    const scene = surfaceKindSceneFromLanes(component.kind, shown.spine, merged);
+    const scene = surfaceKindSceneFromLanes(component.kind, shown.spine, paintable(merged));
     return shown.contents && !chunks ? { ...scene, meshContent: shown.contents } : scene;
   };
   const label = typeof record.accessibility?.label === "string" ? record.accessibility.label : undefined;
@@ -141,6 +155,7 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
   return (
     <>
       {shown || (!pending && !failed) ? renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context)) : null}
+      {imagery.progress ? <Paint2dImageProgress {...imagery.progress} cancelled={imagery.cancelled} onCancel={imagery.cancel} onResume={imagery.resume} /> : null}
       {progress ?? contentProgress ? <progress className={bar} aria-label={label} value={(progress ?? contentProgress)!.received} max={(progress ?? contentProgress)!.total} /> : incompleteMarkers ? <progress className={bar} aria-label={label} /> : null}
     </>
   );

@@ -234,6 +234,8 @@ pub fn sequence_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
                 ("sequence.retained.config-command", LocalizedLabel::native("This view change does not fit the sequence editor's current step.", "Diese Ansichtsänderung passt nicht zum aktuellen Schritt des Sequenzeditors.")),
                 ("sequence.retained.example-command", LocalizedLabel::native("This example could not be loaded into the sequence editor.", "Dieses Beispiel konnte nicht in den Sequenzeditor geladen werden.")),
                 ("sequence.retained.close", LocalizedLabel::native("The sequence editor could not finish closing this action.", "Der Sequenzeditor konnte das Schließen dieser Aktion nicht abschließen.")),
+                ("sequence.exchange.unreadable", LocalizedLabel::native("The file cannot be read or written as a sequence.", "Die Datei kann nicht als Sequenz gelesen oder geschrieben werden.")),
+                ("sequence.exchange.capacity", LocalizedLabel::native("The file is too large: at most 48 KiB, 256 steps and 256 edges.", "Die Datei ist zu groß: höchstens 48 KiB, 256 Schritte und 256 Kanten.")),
                 ("sequence.node-graph.malformed", LocalizedLabel::native("The node graph edit is malformed.", "Die Knotengraph-Bearbeitung ist fehlerhaft.")),
                 ("sequence.node-graph.unsupported", LocalizedLabel::native("A sequence has no sliders and no variadic ports.", "Eine Sequenz hat keine Schieberegler und keine variadischen Anschlüsse.")),
                 ("sequence.import-media.missing", LocalizedLabel::native("Choose a media file to import.", "Eine Mediendatei zum Importieren auswählen.")),

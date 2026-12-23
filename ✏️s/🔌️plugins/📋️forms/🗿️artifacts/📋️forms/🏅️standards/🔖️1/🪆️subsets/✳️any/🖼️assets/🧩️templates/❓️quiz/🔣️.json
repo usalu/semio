@@ -1,0 +1,217 @@
+{
+ "id": "quiz",
+ "title": {
+  "en": "Science quiz",
+  "de": "Wissensquiz"
+ },
+ "definition": {
+  "description": {
+   "en": "A short quiz about space and shapes.",
+   "de": "Ein kurzes Quiz über Weltall und Formen."
+  },
+  "welcome": {
+   "title": {
+    "en": "Ready?",
+    "de": "Bereit?"
+   },
+   "text": {
+    "en": "Five questions. No time limit.",
+    "de": "Fünf Fragen, ohne Zeitlimit."
+   },
+   "button": {
+    "en": "Start quiz",
+    "de": "Quiz starten"
+   }
+  },
+  "thanks": {
+   "title": {
+    "en": "Done!",
+    "de": "Geschafft!"
+   },
+   "text": {
+    "en": "Thanks for taking part.",
+    "de": "Danke fürs Mitmachen."
+   }
+  },
+  "settings": {
+   "submitLabel": {
+    "en": "Hand in",
+    "de": "Abgeben"
+   },
+   "showProgress": true,
+   "review": true
+  },
+  "steps": [
+   {
+    "id": "shapes",
+    "title": {
+     "en": "Warm-up",
+     "de": "Zum Aufwärmen"
+    },
+    "blocks": [
+     {
+      "id": "shape",
+      "label": {
+       "en": "Shape",
+       "de": "Form"
+      },
+      "kind": "image",
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE2MCI+PHBvbHlnb24gcG9pbnRzPSI5MCw1MCA3MCw4NSAzMCw4NSAxMCw1MCAzMCwxNSA3MCwxNSIgZmlsbD0iIzdhYTdkOSIgc3Ryb2tlPSIjMjM0IiBzdHJva2Utd2lkdGg9IjMiLz48L3N2Zz4=",
+      "alt": {
+       "en": "A regular polygon drawn in blue.",
+       "de": "Ein blau gezeichnetes regelmäßiges Vieleck."
+      }
+     },
+     {
+      "id": "sides",
+      "label": {
+       "en": "How many sides does this shape have?",
+       "de": "Wie viele Seiten hat diese Figur?"
+      },
+      "kind": "number",
+      "required": true,
+      "min": 3,
+      "max": 12,
+      "step": 1
+     },
+     {
+      "id": "closest",
+      "label": {
+       "en": "Which planet is closest to the sun?",
+       "de": "Welcher Planet ist der Sonne am nächsten?"
+      },
+      "kind": "single",
+      "required": true,
+      "appearance": "list",
+      "options": [
+       {
+        "value": "mercury",
+        "label": {
+         "en": "Mercury",
+         "de": "Merkur"
+        }
+       },
+       {
+        "value": "venus",
+        "label": {
+         "en": "Venus",
+         "de": "Venus"
+        }
+       },
+       {
+        "value": "mars",
+        "label": {
+         "en": "Mars",
+         "de": "Mars"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "space",
+    "title": {
+     "en": "Space",
+     "de": "Weltall"
+    },
+    "blocks": [
+     {
+      "id": "statements",
+      "label": {
+       "en": "True or false?",
+       "de": "Richtig oder falsch?"
+      },
+      "kind": "matrix",
+      "required": true,
+      "rows": [
+       {
+        "value": "sun",
+        "label": {
+         "en": "The sun is a star",
+         "de": "Die Sonne ist ein Stern"
+        }
+       },
+       {
+        "value": "moon",
+        "label": {
+         "en": "The moon makes its own light",
+         "de": "Der Mond leuchtet selbst"
+        }
+       },
+       {
+        "value": "venus",
+        "label": {
+         "en": "Venus is hotter than Mercury",
+         "de": "Die Venus ist heißer als der Merkur"
+        }
+       }
+      ],
+      "options": [
+       {
+        "value": "true",
+        "label": {
+         "en": "True",
+         "de": "Richtig"
+        }
+       },
+       {
+        "value": "false",
+        "label": {
+         "en": "False",
+         "de": "Falsch"
+        }
+       },
+       {
+        "value": "unsure",
+        "label": {
+         "en": "Not sure",
+         "de": "Unsicher"
+        }
+       }
+      ]
+     },
+     {
+      "id": "order",
+      "label": {
+       "en": "Order these planets from the sun outwards",
+       "de": "Ordnen Sie die Planeten von der Sonne nach außen"
+      },
+      "kind": "ranking",
+      "required": true,
+      "options": [
+       {
+        "value": "mars",
+        "label": {
+         "en": "Mars",
+         "de": "Mars"
+        }
+       },
+       {
+        "value": "earth",
+        "label": {
+         "en": "Earth",
+         "de": "Erde"
+        }
+       },
+       {
+        "value": "jupiter",
+        "label": {
+         "en": "Jupiter",
+         "de": "Jupiter"
+        }
+       },
+       {
+        "value": "venus",
+        "label": {
+         "en": "Venus",
+         "de": "Venus"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

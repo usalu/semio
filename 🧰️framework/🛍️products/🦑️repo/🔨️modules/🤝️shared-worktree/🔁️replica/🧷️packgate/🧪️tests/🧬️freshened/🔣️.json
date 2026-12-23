@@ -1,0 +1,210 @@
+{
+  "bodyBytes": 8388608,
+  "pattern": "byte i of a body is (i * 31 + (i >> 8) * seed + seed) mod 256; a pack is its body and the SHA-1 of the body",
+  "sha256": {
+    "5": "634893f80ab6120d1c221186bbcbb8fb406c02e9567c0691fd21663b36775ee6",
+    "6": "e97b794e9c312a50393be755636dee5089e89a711dfc6f109b0704a7eb605f3d"
+  },
+  "cases": [
+    {
+      "name": "a pack that git freshens between all turns is checked to its end",
+      "steps": [
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 1000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": null,
+          "offset": 3145728
+        },
+        {
+          "do": "touch",
+          "mtimeMs": 2000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": null,
+          "offset": 6291456
+        },
+        {
+          "do": "touch",
+          "mtimeMs": 3000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": "sound",
+          "offset": 8388608
+        }
+      ],
+      "sealed": "5"
+    },
+    {
+      "name": "a sound pack that git freshens is not read again",
+      "steps": [
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 1000
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "sound",
+          "offset": 8388608
+        },
+        {
+          "do": "touch",
+          "mtimeMs": 2000
+        },
+        {
+          "do": "turn",
+          "budget": 0,
+          "verdict": "sound",
+          "offset": 8388608
+        }
+      ],
+      "sealed": "5"
+    },
+    {
+      "name": "a pack replaced by another one of the same length is checked from its first byte",
+      "steps": [
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 1000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": null,
+          "offset": 3145728
+        },
+        {
+          "do": "seal",
+          "seed": 6,
+          "mtimeMs": 2000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": null,
+          "offset": 3145728
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "sound",
+          "offset": 8388608
+        }
+      ],
+      "sealed": "6"
+    },
+    {
+      "name": "a damaged pack stays condemned until it is written again",
+      "steps": [
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 1000
+        },
+        {
+          "do": "damage",
+          "at": 100000,
+          "mtimeMs": 2000
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "damaged",
+          "offset": 8388608
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "damaged",
+          "offset": 8388608
+        },
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 3000
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "sound",
+          "offset": 8388608
+        }
+      ],
+      "sealed": "5"
+    },
+    {
+      "name": "a check that was freshened on its way and fails is repeated before it condemns the pack",
+      "steps": [
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 1000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": null,
+          "offset": 3145728
+        },
+        {
+          "do": "damage",
+          "at": 6410000,
+          "mtimeMs": 2000
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": null,
+          "offset": 0
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "damaged",
+          "offset": 8388608
+        }
+      ],
+      "sealed": null
+    },
+    {
+      "name": "damage behind the check that no probe sees never carries the name of the damaged bytes",
+      "steps": [
+        {
+          "do": "seal",
+          "seed": 5,
+          "mtimeMs": 1000
+        },
+        {
+          "do": "turn",
+          "budget": 3145728,
+          "verdict": null,
+          "offset": 3145728
+        },
+        {
+          "do": "damage",
+          "at": 100000,
+          "mtimeMs": 2000
+        },
+        {
+          "do": "turn",
+          "budget": 9437184,
+          "verdict": "sound",
+          "offset": 8388608
+        }
+      ],
+      "sealed": "5",
+      "differs": true
+    }
+  ]
+}

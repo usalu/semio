@@ -20,9 +20,8 @@ carrier.
 * the fourteen committed `(before, mutation, diff, outcome, after)` quintets, for the verbs and their
   argument lists and for the four things only they state: that this subset tags its mutations
   EXTERNALLY, the payload being `{"CreateWidget": {…}}` with a PascalCase variant name as its single
-  key; that `delete-widget` does NOT cascade — it removes the widget and DELIBERATELY leaves both the
-  synapse that named it and its layout entry standing, which is why the layout map has its own
-  `clear-widget-layout` verb; that `create-generation` appends AND selects; and that
+  key; that `delete-widget` removes every synapse the widget carries but leaves its layout entry
+  standing, which is why the layout map has its own `clear-widget-layout` verb; that `create-generation` appends AND selects; and that
   `delete-generation` falls back to the first remaining generation when the one it removed was
   selected.
 
@@ -102,9 +101,7 @@ ARGUMENTS = {"schema": "schema", "name": "name", "questionId": "questionId", "va
 def validate(document, where):
     """✅️ Holds the document to the shape the committed vectors agree on: two halves, unique widget
     and synapse ids, unique generation ids, a selection that names a generation the history holds, and
-    a layout map whose keys are strings. It deliberately does NOT require a synapse's endpoints to be
-    live widgets: `delete-widget` leaves dangling synapses standing, and that is this subset's own
-    rule."""
+    a layout map whose keys are strings, and synapses whose two ends are widgets."""
     if set(document) != set(MEMBERS):
         raise AssertionError("%s: the document must carry exactly %r, found %r" % (where, sorted(MEMBERS), sorted(document)))
     fixture, generation = document["hostSnapshot"], document["generation"]
@@ -118,6 +115,10 @@ def validate(document, where):
         identifiers = [record["id"] for record in fixture[member]]
         if len(set(identifiers)) != len(identifiers):
             raise AssertionError("%s: %s carries a duplicate id in %r" % (where, member, identifiers))
+    widgets = {record["id"] for record in fixture["widgets"]}
+    dangling = [record["id"] for record in fixture["synapses"] if record["from"] not in widgets or record["to"] not in widgets]
+    if dangling:
+        raise AssertionError("%s: synapses %r dangle" % (where, dangling))
     identifiers = [record["id"] for record in generation["generations"]]
     if len(set(identifiers)) != len(identifiers):
         raise AssertionError("%s: generations carries a duplicate id in %r" % (where, identifiers))
@@ -148,6 +149,7 @@ def apply_mutation(document, kind, payload):
         fixture["widgets"][index_in(fixture["widgets"], payload["widget"]["id"], "widget", kind, "mutate")] = copy.deepcopy(payload["widget"])
     elif kind == "delete-widget":
         fixture["widgets"].pop(index_in(fixture["widgets"], payload["id"], "widget", kind, "mutate"))
+        fixture["synapses"] = [record for record in fixture["synapses"] if payload["id"] not in (record["from"], record["to"])]
     elif kind == "connect-synapse":
         index = payload.get("index")
         fixture["synapses"].insert(len(fixture["synapses"]) if index is None else index, copy.deepcopy(payload["synapse"]))
@@ -198,7 +200,8 @@ def inverse_mutation(document, kind, payload):
         return [(kind, {"widget": copy.deepcopy(fixture["widgets"][index_in(fixture["widgets"], payload["widget"]["id"], "widget", kind, "inverse")])})]
     if kind == "delete-widget":
         at = index_in(fixture["widgets"], payload["id"], "widget", kind, "inverse")
-        return [("create-widget", {"widget": copy.deepcopy(fixture["widgets"][at]), "index": at})]
+        carried = [("connect-synapse", {"synapse": copy.deepcopy(record), "index": index}) for index, record in enumerate(fixture["synapses"]) if payload["id"] in (record["from"], record["to"])]
+        return carried[::-1] + [("create-widget", {"widget": copy.deepcopy(fixture["widgets"][at]), "index": at})]
     if kind == "connect-synapse":
         return [("disconnect-synapse", {"id": payload["synapse"]["id"]})]
     if kind == REPLACE_SYNAPSE:

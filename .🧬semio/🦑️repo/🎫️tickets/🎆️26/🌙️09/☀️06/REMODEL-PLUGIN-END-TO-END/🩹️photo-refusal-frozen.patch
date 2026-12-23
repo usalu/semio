@@ -1,0 +1,224 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
+@@ -150,6 +150,19 @@
+ /** 🧳️ The most data-URL characters one import may stage — TS twin of Rust `kernel::IMPORT_STAGING_MAXIMUM_BYTES`. */
+ export const MEDIA_IMPORT_STAGED_MAXIMUM_BYTES = 1792 * IMPORT_CHUNK_BYTES;
+ 
++/** 📸️ The largest file whose data URL one staged import holds: base64 spends four characters on three bytes, and the
++ * `data:…;base64,` head takes at most 128. */
++export const MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES = Math.floor((MEDIA_IMPORT_STAGED_MAXIMUM_BYTES - 128) / 4) * 3;
++
++/** 🚧️ Splits a selection into the files one staged import can carry and the names of those it cannot, so that one
++ * oversized photo never costs the rest of the selection. */
++export function stagedImportSelectionV1<File extends { readonly contents: string; readonly name: string }>(opened: readonly File[]): { readonly admitted: readonly File[]; readonly refused: readonly string[] } {
++  return {
++    admitted: opened.filter((file) => file.contents.length <= MEDIA_IMPORT_STAGED_MAXIMUM_BYTES),
++    refused: opened.filter((file) => file.contents.length > MEDIA_IMPORT_STAGED_MAXIMUM_BYTES).map((file) => file.name),
++  };
++}
++
+ /** 🍕️ Sends an action whose string `payload` outgrows one request in {@link importPayloadChunks} pieces; the program's
+  * framework staging reassembles them before the action runs. */
+ function chunkedDispatchV1(dispatchOne: EffectDispatchOne, signal: AbortSignal): EffectDispatchOne {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/🟦️.test.ts
+@@ -3,6 +3,8 @@
+ import { IMPORT_CHUNK_BYTES } from "@semio-tech/framework";
+ import { declaredVideoImportV1, importPickedVideosV1, mediaImportNoticeTextV1, runMediaFramesV1, type MediaImportNoticeV1, type RequestMediaFramesArgs } from "../🟦️.ts";
+ import cases from "./🔣️.json";
++import selection from "./📸️staged-selection.json";
++import { MEDIA_IMPORT_STAGED_MAXIMUM_BYTES, MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES, stagedImportSelectionV1 } from "../🟦️.ts";
+ import phone from "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎥️mp4/🏅️standards/🔖️isobmff/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📱️phone-video/🔣️.json";
+ 
+ const hevc = phone.clips[0]!;
+@@ -130,3 +132,20 @@
+     expect(mediaImportNoticeTextV1(row.notice as MediaImportNoticeV1, "de-CH")).toBe(row.de);
+   });
+ });
++
++describe("staged import selection", () => {
++  it("carries a camera file of the required size", () => {
++    expect(MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES).toBeGreaterThanOrEqual(selection.admittedFileBytes);
++    const contents = `data:image/jpeg;base64,${Buffer.alloc(selection.admittedFileBytes).toString("base64")}`;
++    expect(stagedImportSelectionV1([{ name: "camera.jpg", contents }]).refused).toEqual([]);
++  });
++
++  it("imports the rest of a selection with an oversized photo", () => {
++    const sized = (bytes: number | string) => (bytes === "maximum" ? MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES : bytes === "maximum+200" ? MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES + 200 : (bytes as number));
++    const opened = selection.files.map((file) => ({ name: file.name, contents: `data:image/jpeg;base64,${Buffer.alloc(sized(file.bytes)).toString("base64")}` }));
++    const { admitted, refused } = stagedImportSelectionV1(opened);
++    expect(admitted.map((file) => file.name)).toEqual(selection.admitted);
++    expect(refused).toEqual(selection.refused);
++    expect(admitted.every((file) => file.contents.length <= MEDIA_IMPORT_STAGED_MAXIMUM_BYTES)).toBe(true);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/📸️staged-selection.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🧪️tests/📸️staged-selection.json
+@@ -0,0 +1,30 @@
++{
++  "law": "A selection keeps every file whose data URL one staged import holds and names the others.",
++  "files": [
++    {
++      "name": "small.jpg",
++      "bytes": 3
++    },
++    {
++      "name": "limit.jpg",
++      "bytes": "maximum"
++    },
++    {
++      "name": "huge.jpg",
++      "bytes": "maximum+200"
++    },
++    {
++      "name": "after.jpg",
++      "bytes": 5
++    }
++  ],
++  "admitted": [
++    "small.jpg",
++    "limit.jpg",
++    "after.jpg"
++  ],
++  "refused": [
++    "huge.jpg"
++  ],
++  "admittedFileBytes": 41943040
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -198,6 +198,9 @@
+   return Uint8Array.from(atob(dataUrl.slice(comma + 1)), (character) => character.charCodeAt(0));
+ }
+ 
++/** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
++export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number }>;
++
+ /** 🗣️ Every outcome of an export or import a person is told about. */
+ export type DocumentTransferNoticeV1 =
+   | "exported"
+@@ -216,6 +219,7 @@
+   | "import-failed"
+   | "import-cancelled"
+   | "import-size-limit"
++  | "import-files-too-large"
+   | "import-read-only"
+   | "import-interrupted"
+   | "action-file-failed"
+@@ -242,7 +246,8 @@
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+-  "import-size-limit": { en: "“{file}” exceeds the size limit for this import.", de: "„{file}“ überschreitet die Größenbegrenzung für diesen Import." },
++  "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
++  "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+   "import-read-only": { en: "You can only view this document, so “{file}” was not imported.", de: "Dieses Dokument darf nur angesehen werden, daher wurde „{file}“ nicht importiert." },
+   "import-interrupted": { en: "The connection to the shared document broke off while “{file}” was being imported. Check the document before importing it again.", de: "Die Verbindung zum gemeinsamen Dokument brach ab, während „{file}“ importiert wurde. Bitte vor einem erneuten Import das Dokument prüfen." },
+@@ -270,10 +275,18 @@
+   return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
+ }
+ 
++/** 📏️ A byte limit as people read it, rounded down so that it never states more than is allowed. */
++function byteLimitTextV1(maximumBytes: number, locale: string): string {
++  const mebi = maximumBytes >= 1_048_576, digits = mebi ? 1 : 0;
++  const figure = new Intl.NumberFormat(locale, { useGrouping: false, roundingMode: "floor", minimumFractionDigits: digits, maximumFractionDigits: digits } as Intl.NumberFormatOptions).format(maximumBytes / (mebi ? 1_048_576 : 1024));
++  return `${figure} ${mebi ? "MiB" : "KiB"}`;
++}
++
+ /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
+-export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string): string {
++export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
+   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
+-  return localizedLabelTextV1(label, locale).replaceAll("{file}", file);
++  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteLimitTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteLimitTextV1(maximumBytes, "de")) };
++  return localizedLabelTextV1(filled, locale).replaceAll("{file}", file);
+ }
+ 
+ /** 🩺️ The notice's code, shared by the notice, the console line and every probe. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -6,7 +6,7 @@
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { type DocumentTransferDetailV1, DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+@@ -88,8 +88,8 @@
+     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
+     for (const listener of [...taskManagerListenersRef.current]) listener();
+   };
+-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, detail?: string): void => {
+-    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current);
++  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes }: DocumentTransferDetailV1 = {}): void => {
++    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes);
+     showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice));
+   };
+   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -80,7 +80,7 @@
+ import { type CommittedExampleV1, navbarExampleIdFromHistoryUpserts } from "../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { ClipboardActionQueue } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+ import { interactionViewFromLeftoverOutput, leftoverInteractionStateV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🎮️leftover-views/🟦️.ts";
+-import { type DocumentTransferNoticeV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import type { DocumentLoadEndV1 } from "../⏳️document-load-gate/🟦️.ts";
+ import {
+   createTreeWindowSchedulerV1,
+@@ -155,7 +155,7 @@
+     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
+     openNaturalFile: (dropped?: File) => Promise<void>;
+     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
+-    notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, maximumBytes?: number) => void;
++    notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
+   }>;
+   spawnedAppsRef: RefObject<readonly SpawnedAppEntry[]>;
+   refreshSpawnedUi: (spawned: SpawnedAppEntry, viewState: ViewModel, scopeArg?: UiDirtyScope) => Promise<void>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -13,7 +13,7 @@
+ import { FileOpenSizeRefusalV1, readOpenedFilesV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+-import { declaredVideoImportV1, importOpenedFilesV1, importPickedVideosV1, isPickedVideoV1, mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, type MediaImportNoticeV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
++import { declaredVideoImportV1, importOpenedFilesV1, importPickedVideosV1, isPickedVideoV1, MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES, stagedImportSelectionV1, mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, type MediaImportNoticeV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+@@ -167,7 +167,7 @@
+     await sendNaturalFilesToActionV1({
+       spec: fileAction, actionId: importAction || "importSnapshot", args: encodePackValue(args ?? {}), instanceId: baseSession.instanceId,
+       send, files, word: (told) => settledFaultNoticeV1(told, baseSession.app, uiTerminologyRef.current), show: (words) => showTransientNoticeRef.current(words.text, words.kind, words.code),
+-      notify: (notice, name, detail) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error", detail),
++      notify: (notice, name, detail) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error", { detail }),
+       track: (name) => transfers.trackDocumentTransfer(name, baseSession.pluginId),
+       current: () => isCurrentEffectOwner(effectOwner) && (actor === null
+         ? effectOwner.plugin === local && effectOwner.session.instanceId === baseSession.instanceId
+@@ -190,8 +190,8 @@
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+   try {
+-    const opened = stills === undefined ? unbounded : maxFileBytes === undefined ? await readOpenedFilesV1(stills, readAs) :
+-      await readSelectedFilesBoundedV1(stills, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
++    const { admitted: opened, refused } = stagedImportSelectionV1(stills === undefined ? unbounded : maxFileBytes === undefined ? await readOpenedFilesV1(stills, readAs) :
++      await readSelectedFilesBoundedV1(stills, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) }));
+     const dispatchOne: EffectDispatchOne = actor === null
+       ? selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, () => isCurrentEffectOwner(effectOwner), [pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])
+       : async (action, args) => {
+@@ -206,10 +206,11 @@
+       status = await importPickedVideosV1(videos, videoImport.video, dispatchOne, baseSession.app, task.signal, notify, task.progress);
+     }
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
++    else if (refused.length > 0) transfers.notifyDocumentTransfer("import-files-too-large", refused.join(", "), "error", { maximumBytes: MEDIA_IMPORT_STAGED_MAXIMUM_FILE_BYTES });
+   } catch (error) {
+     if (selected === undefined) throw error;
+     if (error instanceof FileOpenSizeRefusalV1) {
+-      transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error");
++      transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+       transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");

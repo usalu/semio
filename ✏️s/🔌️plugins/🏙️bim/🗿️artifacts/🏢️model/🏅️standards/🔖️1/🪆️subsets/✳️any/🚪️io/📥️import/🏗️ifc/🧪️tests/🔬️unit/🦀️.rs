@@ -21,7 +21,8 @@ use std::collections::BTreeMap;
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc;
-use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{import_ifc2x3, Ifc2x3IntoModel, walls};
+use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{import_ifc2x3, walls};
+use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::deserializer_ifc2x3::Ifc2x3IntoModel;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, LocationLine, Point2, SpaceBoundary, TopConstraint};
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::{export_ifc2x3, model_to_part21};
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::{house, psets};

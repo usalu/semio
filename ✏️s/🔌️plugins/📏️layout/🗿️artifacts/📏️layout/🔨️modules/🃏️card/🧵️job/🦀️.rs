@@ -96,6 +96,11 @@ pub enum CardTurn {
 pub trait CardJob {
     /// 👣️ Spends at most `budget` and returns.
     fn step(&mut self, budget: CardBudget, services: &dyn CardServices) -> CardTurn;
+
+    /// 🐘️ Bytes the job retains beyond the asset it was opened with, known from its first turn on as well as it can be.
+    fn bytes(&self) -> usize {
+        0
+    }
 }
 
 /// 🏁️ Drives a job to its end, `units` per turn; `turn` sees every pending turn and cancels by returning `false`.

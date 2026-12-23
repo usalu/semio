@@ -41,6 +41,7 @@ import { parseJsonArray, selectionGroupsFromDomains } from "@semio-tech/framewor
 import { isFlowGraphScene } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { useUIFindSafe } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellSearch";
 import {
+  catalogueConversions,
   flowJsonText,
   type GraphKeyboardPort,
   graphPinchWheelPlan,
@@ -261,7 +262,7 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
     states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped") },
   };
   const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition") };
-  const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection") };
+  const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), connections: useLabel("ui.nodeGraph.connections"), disconnect: useLabel("ui.nodeGraph.disconnect"), connected: useLabel("ui.nodeGraph.connected"), disconnected: useLabel("ui.nodeGraph.disconnected"), cancelled: useLabel("ui.nodeGraph.connectionCancelled") };
   const evaluationLabels: GraphEvaluationLabels = { computing: useLabel("ui.nodeGraph.evaluationProgress"), of: useLabel("ui.nodeGraph.evaluationOf"), cancel: useLabel("ui.nodeGraph.cancelEvaluation"), skipped: useLabel("ui.nodeGraph.state.skipped"), run: useLabel("ui.nodeGraph.evaluateAgain") };
   const graphNodesLabel = useLabel("ui.diagram.nodes");
   const graphEdgesLabel = useLabel("ui.diagram.edges");
@@ -354,7 +355,7 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
       </span>
       <DiagramLiveRegion text={keyboardAnnouncement} />
       <GraphAccessibleOutline scene={scene} texts={extensionTexts} labels={outlineLabels} actions={useFlowEngine ? outlineActions : undefined} onFocusNode={focusNode} />
-      {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
+      {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} edges={parsedEdges} conversions={catalogueConversions(appCatalogue)} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
       {isClient ? (
         useFlowEngine ? (
           <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} />
@@ -614,7 +615,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
           cameraPanRef.current = false;
           cameraOnlyGestureEndRef.current = wasCameraPan;
           issueFlowGestureStep(session.pointerUpScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey), (value) => {
-            const operations = droppedNodeRows(nodeGraphEditRows(flowJsonText(value)), sceneRef.current.nodes ?? [], sceneRef.current.edges ?? []);
+            const operations = droppedNodeRows(nodeGraphEditRows(flowJsonText(value)), sceneRef.current.nodes ?? [], sceneRef.current.edges ?? [], catalogueConversions(appCatalogue));
             if (operations.length > 0) dispatch(nodeGraphActions.edit, { operations });
             observeFlowTask(session, "takeWireDropJson", session.takeWireDropJson(), (result) => {
               const drop = parseWireDrop(flowJsonText(result));
@@ -660,7 +661,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
       <GraphProvisionalMarks ids={provisionalNodes(scene.capabilitiesJson)} marks={provisionalMarks(provisionalNodes(scene.capabilitiesJson), parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson)} label={provisionalLabel} />
       {editable ? (
         <OperatorInputEditors
-          editors={operatorInputEditors(parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson, appCatalogue, language)}
+          editors={operatorInputEditors(parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson, appCatalogue, language, scene.nodes)}
           labels={operatorInputLabels}
           onSet={(nodeId, key, value) => dispatch(nodeGraphActions.edit, { operations: [{ operation: "setNodeParam", nodeId, key, value }] })}
         />
@@ -679,7 +680,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
       ) : null}
       <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
       {spotlight ? (
-        <FlowSpotlight state={spotlight} sections={spotlight.wire ? localizeCatalogueSections(wireDropSections(spotlightSections, scene.operators ?? appCatalogue.operators ?? [], spotlight.wire), appCatalogue, language) : [...functionSections(props.functions ?? [], language), ...localizeCatalogueSections(spotlightSections, appCatalogue, language), ...additions.sections]} problems={catalogueProblems(spotlightSections, appCatalogue, language)} onPreview={(item) => previewSpotlightItem(item && (additions.owns(item) || item.kind === "call") ? null : item)} onCommit={(item) => {
+        <FlowSpotlight state={spotlight} sections={spotlight.wire ? localizeCatalogueSections(wireDropSections(spotlightSections, scene.operators ?? appCatalogue.operators ?? [], spotlight.wire, catalogueConversions(appCatalogue)), appCatalogue, language) : [...functionSections(props.functions ?? [], language), ...localizeCatalogueSections(spotlightSections, appCatalogue, language), ...additions.sections]} problems={catalogueProblems(spotlightSections, appCatalogue, language)} onPreview={(item) => previewSpotlightItem(item && (additions.owns(item) || item.kind === "call") ? null : item)} onCommit={(item) => {
           if (!additions.owns(item)) return commitSpotlightItem(item);
           additions.commit(item, spotlight.world);
           closeSpotlight();

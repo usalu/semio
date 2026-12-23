@@ -276,3 +276,10 @@ async fn frame_rows_declare_their_granularity_while_the_tree_binds_the_one_inter
     projection(tree);
 }
 //#endregion 🪟️WindowLaws
+
+#[semio_framework_async_macros::async_test]
+async fn page_rows_show_a_miniature_of_their_page() {
+    let mut app = layout_app().await;
+    let json = render_body(&mut app, LAYOUT_PLAY_BODY_ARTIFACT).await;
+    assert!(json.contains("data:image/png;base64,"), "page rows carry a picture: {json}");
+}

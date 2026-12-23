@@ -65,8 +65,24 @@ semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-semio-text-model = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-pdf-import = { workspace = true }
+semio-s-artifact-stdio-md = { workspace = true }
+semio-s-artifact-stdio-html-snapshot = { workspace = true }
+semio-s-artifact-stdio-docx-base = { workspace = true }
+semio-s-artifact-stdio-docx-base-model = { workspace = true }
 
 [dev-dependencies]
+comrak = { version = "0.54" }
+dxf = { version = "0.6" }
+html5ever = { version = "0.39" }
+lopdf = { version = "0.44", default-features = false }
+markup5ever_rcdom = { version = "0.39" }
+png = { version = "0.18" }
+quick-xml = { version = "0.42" }
+zip = { version = "6", default-features = false, features = ["deflate"] }
 semio-framework-actor = { workspace = true }
 semio-framework-async-macros = { path = "../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }

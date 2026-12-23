@@ -18,8 +18,6 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-retained-source = { workspace = true }
-semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
-semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-original = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
 semio-framework-job-publication = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
@@ -44,11 +42,13 @@ semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-2d-editor-commands = { workspace = true }
 semio-s-artifact-procedural-2d-editor-config = { workspace = true }
+semio-s-artifact-procedural-2d-editor-dispatch = { workspace = true }
 semio-s-artifact-procedural-2d-editor-panels = { workspace = true }
 semio-s-artifact-procedural-2d-editor-presence = { workspace = true }
 semio-s-artifact-procedural-2d-editor-transient = { workspace = true }
 semio-s-artifact-procedural-2d-examples = { workspace = true }
 semio-s-artifact-procedural-2d-host = { workspace = true }
+semio-s-artifact-procedural-2d-io = { workspace = true }
 semio-s-artifact-procedural-2d-io-text = { workspace = true }
 semio-s-artifact-procedural-2d-mode-edit = { workspace = true }
 semio-s-artifact-procedural-2d-mode-generate = { workspace = true }

@@ -30,6 +30,10 @@ pub use input_displaced_and_identity_records::{DagInputDisplaced, Identity, Iden
 mod labels_and_paint_helpers;
 pub use labels_and_paint_helpers::{handle_cap_fill_path, handle_cap_peak, handle_cap_stroke_path, paint_computing_border_arc, paint_eval_status_border, paint_note_caret_bar};
 
+#[path = "🔷️silhouette/🦀️.rs"]
+mod silhouette;
+pub use silhouette::{dag_node_shape, dag_shape_glyph, dag_shape_lines, dag_shape_outline, DagNodeShape, DAG_NODE_SHAPES, DAG_SHAPE_ICON_PREFIX};
+
 #[path = "🧾️node-facts/🦀️.rs"]
 mod node_facts;
 pub use node_facts::{dag_category_color, dag_extension_missing_error, dag_function_mode_word, dag_widget_kind_word, DagClusterPicture, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagPortFacts};

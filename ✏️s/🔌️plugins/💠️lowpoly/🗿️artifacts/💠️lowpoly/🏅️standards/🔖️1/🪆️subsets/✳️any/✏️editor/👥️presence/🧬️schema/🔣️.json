@@ -5,72 +5,12 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "selectionMode",
-    "selectionIds",
-    "selectionTargetsMesh",
-    "selectionTargetsVertex",
-    "selectionTargetsEdge",
-    "selectionTargetsFace",
-    "selectedObjectIds",
     "worldCameraPosition",
     "worldCameraTarget",
     "worldCameraFov",
-    "paintUtility",
-    "activeUtilityId"
+    "paintUtility"
   ],
   "properties": {
-    "selectionMode": {
-      "type": "string",
-      "x-semio-state": "presence"
-    },
-    "selectionIds": {
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0
-      },
-      "x-semio-state": "presence"
-    },
-    "selectionTargetsMesh": {
-      "type": "boolean",
-      "x-semio-state": "presence"
-    },
-    "selectionTargetsVertex": {
-      "type": "boolean",
-      "x-semio-state": "presence"
-    },
-    "selectionTargetsEdge": {
-      "type": "boolean",
-      "x-semio-state": "presence"
-    },
-    "selectionTargetsFace": {
-      "type": "boolean",
-      "x-semio-state": "presence"
-    },
-    "selectedObjectIds": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "x-semio-state": "presence"
-    },
-    "hoveredObjectId": {
-      "type": "string",
-      "x-semio-state": "presence"
-    },
-    "hoveredTargetObjectId": {
-      "type": "string",
-      "x-semio-state": "presence"
-    },
-    "hoveredTargetMode": {
-      "type": "string",
-      "x-semio-state": "presence"
-    },
-    "hoveredTargetId": {
-      "type": "integer",
-      "minimum": 0,
-      "x-semio-state": "presence"
-    },
     "worldCameraPosition": {
       "type": "array",
       "items": {
@@ -78,6 +18,11 @@
       },
       "minItems": 3,
       "maxItems": 3,
+      "default": [
+        2.5,
+        2,
+        2.5
+      ],
       "x-semio-state": "presence"
     },
     "worldCameraTarget": {
@@ -87,18 +32,21 @@
       },
       "minItems": 3,
       "maxItems": 3,
+      "default": [
+        0,
+        0,
+        0
+      ],
       "x-semio-state": "presence"
     },
     "worldCameraFov": {
       "type": "number",
+      "default": 50,
       "x-semio-state": "presence"
     },
     "paintUtility": {
       "type": "string",
-      "x-semio-state": "presence"
-    },
-    "activeUtilityId": {
-      "type": "string",
+      "default": "brush",
       "x-semio-state": "presence"
     }
   }

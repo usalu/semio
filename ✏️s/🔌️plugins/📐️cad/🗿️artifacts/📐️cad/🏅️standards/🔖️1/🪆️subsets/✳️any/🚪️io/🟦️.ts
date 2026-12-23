@@ -1,24 +1,29 @@
-/** 📐️ CAD IO facet — curated stdio matrix, one list per direction; each entry has a CAD route in `🦀️.rs`, where `CAD_SOLID_EXPORT_FORMATS` is the one table the editor's format choice and its download are read from. */
-export const CAD_IO_IMPORT_FORMATS = ["dwg", "glb", "json", "obj", "step", "stl"] as const;
-export const CAD_IO_EXPORT_FORMATS = ["dwg", "gltf", "json", "obj", "step", "stl"] as const;
-export type CadIoImportFormat = (typeof CAD_IO_IMPORT_FORMATS)[number];
-export type CadIoExportFormat = (typeof CAD_IO_EXPORT_FORMATS)[number];
+/** 📐️ CAD IO facet — every list is read from the one language-neutral table `🧾️formats`, which the Rust `CAD_FORMATS` table is held to by test. */
+import table from "./🧾️formats/🔣️.json";
+import { parseDialectCoordinate, type IoEntryDescriptor } from "@semio-tech/framework/io/schema";
 
-/** 🗂️ The extensions each import kind is read from; mirrors `CadImportFormat::extensions` (the language-agnostic `accept` fixture pins both). */
-export const CAD_IO_IMPORT_EXTENSIONS: Readonly<Record<CadIoImportFormat, readonly string[]>> = { dwg: ["dwg"], glb: ["glb"], json: ["json"], obj: ["obj"], step: ["step", "stp"], stl: ["stl"] };
+export type CadIoFormat = Readonly<{ id: string; kind: string; extensions: readonly string[]; mime: string; binary: boolean; import: boolean; export: "exact" | "tessellated" | "picture" | null; label: Readonly<{ en: string; de: string }> }>;
 
-export function cadIoAcceptFilter(formats: readonly CadIoImportFormat[] = CAD_IO_IMPORT_FORMATS): string {
-  return formats.flatMap((format) => CAD_IO_IMPORT_EXTENSIONS[format].map((extension) => `.${extension}`)).sort().join(",");
+export const CAD_IO_FORMATS = table.formats as readonly CadIoFormat[];
+export const CAD_IO_TESSELLATION_TOLERANCE: number = table.tessellationTolerance;
+
+const kinds = (rows: readonly CadIoFormat[]): string[] => [...new Set(rows.map((row) => row.kind))].sort();
+export const CAD_IO_IMPORT_FORMATS: readonly string[] = kinds(CAD_IO_FORMATS.filter((row) => row.import));
+export const CAD_IO_EXPORT_FORMATS: readonly string[] = kinds(CAD_IO_FORMATS.filter((row) => row.export !== null));
+
+/** 🗂️ The `accept` filter of the import chooser: every extension of every importable row, sorted. */
+export function cadIoAcceptFilter(): string {
+  return CAD_IO_FORMATS.filter((row) => row.import).flatMap((row) => row.extensions.map((extension) => `.${extension}`)).sort().join(",");
 }
 
 /** 📏️ The limits of every CAD import route, as the language-agnostic fixture `🧪️tests/🧫️fixtures/📥️import-admission` declares them once (`maximumBytes`, `sliceBytes`, `sniffBytes`, `workingSetFactor`); Rust derives the same numbers from the framework's raw original-media ceiling. */
 export type CadIoImportLimits = Readonly<{ maximumBytes: number; sliceBytes: number; sniffBytes: number; workingSetFactor: number }>;
 
-export type CadIoImportKind = "step" | "obj" | "stl" | "glb" | "scene" | "dwg";
+export type CadIoImportKind = "step" | "obj" | "stl" | "glb" | "gltf" | "ply" | "dxf" | "scene" | "dwg";
 
 const startsWith = (bytes: Uint8Array, text: string, offset = 0): boolean => text.length + offset <= bytes.length && [...text].every((character, index) => bytes[offset + index] === character.charCodeAt(0));
 
-/** 🔬️ The format a file's leading bytes declare — twin of `CadImportFormat::sniff`: DWG and GLB by magic, a binary STL by its exact triangle-count size, STEP by its exchange header, a scene by its JSON opening, an ASCII STL by `solid` and an OBJ by its first statement. */
+/** 🔬️ The format a file's leading bytes declare — twin of `CadImportFormat::sniff`: DWG and GLB by magic, a binary STL by its exact triangle-count size, STEP by its exchange header, PLY by its magic line, glTF text by a JSON opening that names glTF members, a scene by any other JSON opening, an ASCII STL by `solid`, DXF by its opening group and an OBJ by its first statement. */
 export function cadIoSniffFormat(head: Uint8Array, total: number, limits: Pick<CadIoImportLimits, "sniffBytes">): CadIoImportKind | undefined {
   const bytes = head.subarray(0, limits.sniffBytes);
   if (startsWith(bytes, "AC10")) return "dwg";
@@ -34,8 +39,14 @@ export function cadIoSniffFormat(head: Uint8Array, total: number, limits: Pick<C
   while (start < text.length && isSpace(text[start]!)) start++;
   text = text.subarray(start);
   if (startsWith(text, "ISO-10303-21")) return "step";
-  if (text[0] === 0x7b || text[0] === 0x5b) return "scene";
+  if (startsWith(text, "ply\n") || startsWith(text, "ply\r")) return "ply";
+  if (text[0] === 0x7b || text[0] === 0x5b) {
+    const json = new TextDecoder("latin1").decode(text);
+    return !json.includes("spatial.") && ['"asset"', '"accessors"', '"bufferViews"'].some((member) => json.includes(member)) ? "gltf" : "scene";
+  }
   if (text.length >= 5 && new TextDecoder("latin1").decode(text.subarray(0, 5)).toLowerCase() === "solid") return "stl";
+  const [code, value] = new TextDecoder("latin1").decode(text).split("\n", 2).map((line) => line.trim());
+  if (value !== undefined && ((code === "0" && value === "SECTION") || code === "999")) return "dxf";
   const statements = new Set(["v", "vt", "vn", "vp", "f", "l", "p", "o", "g", "s", "mtllib", "usemtl"]);
   for (const raw of new TextDecoder("latin1").decode(text).split("\n")) {
     const line = raw.trim();
@@ -62,3 +73,17 @@ export const cadIoImportMemoryAdmits = (bytes: number, resident: number, refusal
 
 /** 📖️ The calls a file of `total` bytes needs when each call is funded for `budget` slices — the call counts the fixture pins at every chunk boundary. */
 export const cadIoImportReadCalls = (total: number, budget: number, limits: Pick<CadIoImportLimits, "sliceBytes">): number => Math.ceil(cadIoImportSlices(total, limits) / budget);
+
+const CAD = parseDialectCoordinate("s.cad.cad@1/*");
+const SEMIO_BREP = parseDialectCoordinate("s.stdio.semio@v1/brep");
+const SEMIO_MESH = parseDialectCoordinate("s.stdio.semio@v1/mesh");
+const SEMIO_DRAWING = parseDialectCoordinate("s.stdio.semio@v1/drawing");
+
+/** 🛤️ Mirror of the Rust `hubs::io_entries`, held to `🧪️tests/🧫️fixtures/📇️descriptor-parity.json`. */
+export const ioEntries: IoEntryDescriptor[] = [
+  { from: CAD, into: SEMIO_BREP, fidelity: "Lossy", sniffs: false },
+  { from: SEMIO_BREP, into: CAD, fidelity: "Lossy", sniffs: true },
+  { from: CAD, into: SEMIO_MESH, fidelity: "Lossy", sniffs: false },
+  { from: CAD, into: SEMIO_DRAWING, fidelity: "Lossy", sniffs: false },
+  { from: SEMIO_DRAWING, into: CAD, fidelity: "Exact", sniffs: true },
+];

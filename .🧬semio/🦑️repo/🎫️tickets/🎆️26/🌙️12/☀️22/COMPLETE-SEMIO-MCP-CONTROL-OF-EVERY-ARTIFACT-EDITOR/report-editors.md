@@ -1,11 +1,82 @@
 # 🧾 Report: every editor kind through the semio MCP server
 
-## State (2026-12-23 12:40)
-- **0 of 100 editor kinds are fully proven.** `s.note.note` ran completely (table below); editing works live, history verbs, long-document calls, selection and camera do not yet.
-- `s.stdio.avi` passed 19 checks before edits worked; the stdio-media model is being rebuilt with the fixed guest.
-- Sample of six very different plugins (draw, block, flow, forms, wfc, cad) and stdio-media: the queued `sample-wave.sh` was stopped before it built anything, so that all models come from the verified set 1 of the gateway and guest changes. Restart: `sh sample-wave.sh` and `sh sample-live.sh`.
-- The full wave waits for the coordinator's signal (`model-wave.sh`, no longer waiting for batch2.out).
-- Harness: new `durability` and `durability-end` checks, listed first: after a timed-out call, after a gateway restart, and after a restart during a call, the reopened document must have exactly the last acknowledged content and history. Dry run only so far.
+## State (2026-12-23 16:30)
+- **0 of 100 editor kinds are fully proven.** `s.note.note` ran on set 1 (table below): editing, durability, selection, undo, checkpoint, alternatives, checkout, history filter, import and validate pass.
+- Samples (draw, flow, wfc, cad, forms, block, stdio-media) are building, one plugin per queue turn (`sample-wave.sh`; draw from the copy, all others from `sets/1/src`); `sample-live.sh` runs the harness on each built one.
+- The full wave waits for the coordinator's signal (`model-wave.sh`).
+
+## `s.note.note` on set 1 (gateway, catalog and note model of `.cache/native-mcp/sets/1`, 15:50 to 16:09)
+| check | result | cause | known |
+| --- | --- | --- | --- |
+| 32 other checks (with `durability`, `selection`, `undo`, `checkpoint`, `alternative`, `checkout`, `history-filter`, `import`, `validate`) | pass | | |
+| `inferences`, `inference-job` | n/a | the kind declares none | |
+| `camera` | fail | app-level view verb: "window kind * does not own action setCamera" | known: app-scope view verbs (gateway agent, set 2) |
+| `redo` | fail then, pass in the dry run since | harness fault: it compared content stamps, which cover the history; the document JSON was identical | known: stamp becomes content-only in set 2 |
+| `export` | budget | "the document load reached its wall budget" after 163 s | known: slow reopening |
+| `reopen` | fail | state and history differ after reopen; the history loses a leading entry without edit id | slow reopening is known; **the lost entry is new** |
+| `revert` | fail then, pass in the `--only` rerun | harness fault: it reverted to one entry only, which was the current state | |
+| `restore` | fail | harness fault: it restored an edit that was still applied; fixed to restore an undone edit, live rerun pending | |
+| `actions` | ran to action 9 of 42 and ended without a message | cause unknown, rerun below | **new** |
+
+Harness changes from this run: `undo`, `redo` and the document change of `action` compare the document JSON (a change only inside a child artifact is not seen and counts as no change); `revert` tries up to three entries; `restore` undoes first when nothing is undone.
+
+## Note's broken actions, explained (set 1, `probe-slow-action.mjs`)
+- `moveBlock`, `duplicateBlock`, `patchBlocks`, `deleteBlock` end in 4 to 6 s (30 to 40 guest turns) on a block that exists. There is no dependence on a mounted view: "the note has no block harness" is the guest refusing the harness's placeholder id `harness`.
+- Real fault 1, gateway: the refusal (`mutation.target-missing`, also `app.command.invalid-args`/`-payload`) was answered `INTERNAL`. Fixed in live (`map_fault`, fixture `guest-refusal-cases.json`); the build copy gets it with `python3 apply-guest-refusal-codes.py .cache/native-mcp/src`. Not compiled yet.
+- Real fault 2, gateway and guest, open: a refused preview ends the guest turn with an error, the gateway discards the instance (`exchange-turns`, `if outcome.is_err() discard_instance`), and the next call reloads the document: 36 to 46 s and about 220 turns instead of 4 s, on a one-block note. That is what the harness saw as `TIMEOUT` on the actions after a refusal. It affects every editor that refuses a command.
+- Harness: actions now get ids the document holds (dry run only since).
+
+## `draw` on set 1: the document cannot be created
+- UI and context checks pass; `artifact_create` ends `BUDGET_EXCEEDED` after 211 s (the gateway's 210 s instance-open budget), so no other check ran. `note` takes 2.7 s.
+- Alone with the guest profiler (`probe-create.mjs`): 0 command turns, 3 poll turns, about 594 M guest instructions, stopped before the instance lifecycle was acknowledged (`poll stage=0, loan header=Some(152)`). The document was never touched, so it is not the load loop, the genesis document or decoding. It did not end, so no factor to note is known. note: 59 M instructions in all.
+- Cause by the source: the composition calls `plugin_exports!` without `prepare`. Only `note` and `wfc` have it, so only they ship `📦️actor.semio` (the assembled plugin, 22 MB for note); every other component assembles its whole plugin in the interpreter at each instance open. Not yet proven by a rebuilt draw.
+- Fix (live, not compiled): `plugin_exports!` has one form and always exports the preparation, so no composition can leave it out; the build copy gets it with `apply-actor-preparation.py`. Why the option existed: it was added on 2026-11-21 (b4927d2c) as an opt-in while only `note` (later `wfc`) had been tried with an assembly that must call no host; the macro states no reason and has no fallback.
+- Compositions: 52 = 35 plugins + 17 extensions; 33 + 17 lacked it. Wave: 33 plugins and 14 extensions of this folder plus `playbook-module-procedural`, whose `extension_exports!` with apps now exports it too. Not in the wave: `process`, `sourcing`, three pdf shards.
+- Risk, by reading only and not complete: the preparation answers only `insecure-seed` and `get-random-u64`. A search for clock, environment, file, output and thread calls in plugin sources found none on an assembly path that could be traced; unproven are `norm` (`lane-clock`, incremental session threads), `ifc` identity (clock), `space` catalogue documents (clock) and the extension path. The describe step names the refused import (`actor preparation requested <module>::<name>`). `model-wave.sh` builds these kinds first.
+- Proof on `draw` against set 1 not possible cheaply: the frozen source shares its units with the build copy by absolute path, and the copy has moved on (119 of 2179 units have changed sources, among them framework base crates, so most units would rebuild). It comes with set 2, `draw` first.
+- Store: component 129 to 183 MB, actor image 22 MB (`note`; `draw` not yet known), descriptor under 1.5 MB: about 200 MB per plugin, 9 to 10 GB for 46 more, with 19 GB free; the build folder (7.8 GB) comes on top.
+- Memory: the gateway held about 1.2 GB with draw and about 300 MB with note (seen by the coordinator). What fills it is not measured. Component on disk: draw 179 MB, note 129 MB, stdio-media 183 MB.
+
+## Roster against the wave (`check-roster-owners.py`)
+- All 100 editor kinds are assigned to exactly one package, 50 packages in all; the check applies the gateway's ownership rule to the catalog of set 1 and finds no difference and no editor kind outside the roster.
+- Corrected: `s.process.process3d` and `s.sourcing.curation` were assigned to `demonstrator`, which declares both apps a second time. The gateway gives them to `process` and `sourcing` (the demonstrator's copy yields to the plugin that publishes the kind), so those two models are needed. Both compositions have descriptors and pass the model plan's dry run; whether they compile is not known (no check of them has run). They come last in `model-wave.sh`.
+- The three pdf shard components hold no editor kind of their own: they are factory shards of the `stdio-pdf` component for the browser (no committed descriptor, not in the catalog). The one `stdio-pdf` component links all three shard libraries, so the wave builds `s.stdio.pdf` with its 10 editor apps as one. The gateway code does not read factory shards.
+
+## Set 2 interfaces against the plugins (by reading, before the fleet check)
+- Compared the integrated copy (channel 27) with `sets/1/src`: public signatures and types changed in the framework, then searched `✏️s` and `🌎️hub`. No plugin code outside tests needs a change: the two new `VcsError` variants are matched nowhere exhaustively; the new `PluginApp` and initialization-authority methods have defaults; no plugin reads `plugin.internal`, sends `SendMessage` payloads, builds `"*"` action addresses, names ReadState parts or calls the changed store commit and replacement functions; `write_archive` and `snapshot_pack` hits are the plugins' own functions (the store's `write_archive`, which now returns bytes, is called by plugin tests only).
+- Changed plugin files in the copy: the stdio artifact tree and its law, and the `note` and `wfc` compositions (macro argument dropped).
+- `process` and `sourcing`: none of the above, lockfiles match in the plan's dry run. Reading cannot show that they compile.
+
+## The wave: rebuilds and disk (2026-12-23 20:15)
+- Cause of the dependencies compiling again at 19:39: `prune-builds.py` kept the newest two units per package name. A package has one unit per feature set, profile and target (717 packages need more than two, `serde` 14), `native-cargo.sh` pruned before every build under 17 GB free, and the description step pruned once more. No unit is deleted for having siblings any more; the wave removes only packages no later plugin compiles (`MODEL_REMAINING`). Confirmation by a build with the fingerprint log: queued. Proof on two lean plugins: in the wave.
+- The wave builds from the build copy, write-protected and stamped (`protect-source.sh`, `source-stamp.mjs`); it stops when the stamp changes. It deletes `b/debug` first, `b/live` stays.
+- Local models are kept transparently compressed on macOS (component 125 MB to 25 MB, actor 22 MB to 4 MB; same bytes to every reader).
+- Disk course over the 50 packages (unit sizes measured in the present build folders, start 27 GiB free): lowest 18.3 GiB while building `wfc` (38 of 50), end 32 GiB; from 26 GiB free: lowest 17.3. The repository's watermark is 13.5 GiB. Without the compression the lowest point is 12.2 GiB. `process` and `sourcing` have no unit graph yet and are assumed.
+
+## The wave: link memory and stops
+- **Heavy links peak above their reservation on this machine.** note's link peaked at 5.4 GB, the governor can grant about 2.6 GB at best (16 GB host, 3276 MB floor), so the peak is never booked and the memory guard can still stop such a link.
+- What the wave does instead (`link-plan.mjs`): reserve min(peak, 3072, spare), never under 1536; a heavy link runs alone (`.cache/native-mcp/heavy-link.lock`, waited for by `native-cargo.sh` and the harness), starts at 6144 MB available or after 10 minutes anyway, with 2 link threads. A stopped build is repeated once, then once at the end.
+- Every link is measured (`time-link.sh`): peak and seconds with the thread count go to `wave-status.txt`.
+- Why 26 packages are heavy: the prototype profile links with thin LTO by default; the lean ones (no LTO) are an opt-in list in the profile schema. It is no requirement of a component: release builds link every component lean by default. What a lean build of a heavy package costs in size and speed is not measured (the two cannot be compared across different packages: note thin 129 MB, draw lean 179 MB).
+- Tested without building (`test-wave.mjs`); reservation, lock and measurement not yet seen live.
+
+## The wave: lean against thin, and the unit proof
+- The two component profiles differ in `lto` only (`component-lean` off, `prototype-component` thin; opt-level s, debug 0, 16 codegen units, same strip and flags). The unit's `lto` is part of its identity, so the two share no component units (note and draw: 653 package names in common, 15 units): switching a package to lean changes compile time and disk, not only the link.
+- `-Z threads=0` twice: the source tree sits below the repository, so Cargo merges the `rustflags` of both `.cargo/config.toml`. It reaches host units only in builds without `--target` (the descriptor emitter); component builds have theirs without. These are separate units, not one switching.
+- Lean link of note for the comparison without touching the source: `MODEL_LEAN=1` (native-models.mjs appends `lto="off"`), as the item `note-lean` of the wave, into `local-models/note-lean`. For the heavy packages the wave reads `🗑️generated/editors/wave-link-profile` ("lean"), so the stamp stays valid; the schema list is edited after the wave.
+- Proof in the wave: a snapshot of all unit folders before and after every package; if one of the first two compiles an existing shared unit again, the wave stops.
+- Only a finished plugin's own component units are removed, never host units. With that rule alone the two unit sets do not fit the disk: from 27 GiB free the course ends at 6.0 GiB (watermark 13.5). The lean block alone ends at 17.2, the heavy block alone at 16.2.
+
+## The wave: decided way (2026-12-23 evening)
+- Lean everywhere if `note-lean` passes (at most 5 % more instructions for loading 0, 1 and 7 edits, undo and prepare, nothing failing): `🗑️generated/editors/wave-link-profile` with `lean`, read once at the boundary; the schema list goes into live then and into the copy after the wave; the lean note replaces the heavy one after a short acceptance (`MODEL_LEAN=1 AGAIN=--again NATIVE_FIRST=1 sh editors-queue.sh wave model:note`).
+- Otherwise, or with no verdict when the last lean package is finished: the lean component units (by profile hash, never host units) are removed at the boundary, free space before and after in `wave-status.txt`. Lean repeats come before the boundary.
+- No package starts under 15 GiB free.
+- **Open point for the final merge:** `-Z threads=0` reaches host units of builds without `--target` twice, because the build copy sits below the repository and Cargo merges both `.cargo/config.toml`.
+
+## Framework verbs in the harness (dry run only, live with set 2)
+- The 23 note actions reported as "not published" are published as `framework.<id>`; a search for one owner drops them. `capabilities` now asks the plugin and `framework`, and counts plugin, framework and missing.
+- New checks: `clipboard` (copy, paste, cut, paste, with the fragment carried in the call), `history-edit` (discard, then withdraw a past mutation and commit; once per plugin), `tool-runs` (start, pause, step, resume, abort, dismiss; 16 kinds declare tool runs). Undo, redo, checkpoints and alternatives are left to `history_apply`.
+- The argument and answer field names these checks expect (`editId`/`entrySeq`, `fragment` or `clipboard`) are taken from the code and not yet confirmed live.
 
 ## Earlier live results (before edits worked)
 | kind | ui-state | ui-command | ui-surface | context | conversation | job | capabilities | create | open | snapshot | document-json | document-dsl | schema | config | windowConfigs | children | conflicts | draft | windows |
@@ -184,3 +255,21 @@ Gateway `gateway-live` of 10:41, note model of 11:16. **29 pass, 12 fail, 1 over
 
 Both `view_apply` fixes of this ticket and of the gateway agent are one version in live and copy. A gate was added on top: a declared view or shell verb that runs in the view session now passes the same scope and approval check as a framework verb (it skipped it), with the law `every_verb_of_the_view_session_is_gated`. Not compiled.
 The durability checks and the long checks wait for the next gateway.
+
+## FEM 3D editor: Draw Solid compiles (2026-12-23, 20:50)
+
+**Cause.** Draw Solid was half migrated. The mutation had its `🧬️mutations` folder, descriptor, payload schema and text and binary codecs, but `🫧️transient/🦀️.rs` still declared an inline `SetDraft` and mounted none of them. The play app called `scene_with_progress`, which did not exist, and passed the utility id where the armed flag is expected. Plus one wrong import, one `to_string` argument and one missing trait import.
+
+**Completed** (`fem-draw-solid/apply.py <root> [--check|--revert]`, applied to live; for the build copy it is with the integrator):
+
+- the transient mounts `🧬️mutations` (`SetFootprintDraft`) and both codecs
+- the model window has `scene_with_progress`, used by `render_with_progress` and by Draw Solid
+- the editor crate declares what the mutation derive names (`semio-framework-schema-state`, `semio-os-command`, `semio-os-store-one-item`), with the edges in the ✏️s, fem 3d and hub locks
+
+**Proven:** remote `check` for wasm32-wasip2 of `semio-s-artifact-fem-3d-editor` and `semio-hub-fem-component` from a patched clone of the build copy, exit 0 (`🗑️generated/fem-draw-solid/204036/cargo.log`); `cargo metadata --locked --offline` of the hub workspace exit 0.
+
+**Open:**
+
+- a check, not a build: nothing was linked, run or clicked through
+- no test ran (the FEM test build is red, see `report-live-tree.md`); the derive's payload law test of the draft aggregate has no `🦠️mutation` fixtures and was not run
+- the stand-alone locks of the fem 3d workspace and of ✏️s fail `--locked --offline` with and without this change (stale; a crate missing from the registry)

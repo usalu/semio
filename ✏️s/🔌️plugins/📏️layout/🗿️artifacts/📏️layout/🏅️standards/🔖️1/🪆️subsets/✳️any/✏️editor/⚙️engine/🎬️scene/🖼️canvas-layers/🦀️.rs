@@ -322,6 +322,7 @@ pub(crate) fn page_layers(list: &super::display_list_and_hit_testing::DisplayLis
 
 /// 🖼️ Projects an ordered display list to the host canvas.
 pub fn display_list_to_host_layers(list: &super::display_list_and_hit_testing::DisplayList, blueprint: bool, chrome: CanvasChrome, drop_preview: &semio_s_artifact_layout_layout_model::LayoutDropPreviewState) -> Vec<Value> {
+    super::cards::begin_pass();
     let mut layers = page_layers(list, blueprint, chrome);
     let mut plan_index = 0usize;
     let mut frame_index = 0usize;

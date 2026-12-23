@@ -1,9 +1,9 @@
 import * as React from "react";
-import { useUiTranslation } from "../../🏷️Label/🟦️.tsx";
+import { useLabelFormatter } from "../../🏷️Label/🟦️.tsx";
 
 /** ✏️ The inline name field of a tree row: Enter or leaving it commits, Escape cancels, and no key reaches the tree. */
 export function TreeRenameInput({ value, label, onDone }: { readonly value: string; readonly label: string; readonly onDone: (name: string | null, refocus: boolean) => void }) {
-  const { t } = useUiTranslation();
+  const renameLabel = useLabelFormatter("ui.host.treeRename");
   const [draft, setDraft] = React.useState(value);
   const done = React.useRef(false);
   const finish = (name: string | null, refocus: boolean): void => {
@@ -15,7 +15,7 @@ export function TreeRenameInput({ value, label, onDone }: { readonly value: stri
     <input
       autoFocus
       data-slot="tree-rename"
-      aria-label={t("ui.host.treeRename", { name: label })}
+      aria-label={renameLabel({ name: label })}
       placeholder={label}
       value={draft}
       className="w-full min-w-0 rounded border bg-transparent px-single"

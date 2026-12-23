@@ -106,7 +106,7 @@ geoProductsBlock: '{' geoProductField+ '}' ;
 geoProductField: 'dsm-asset-id' '=' name | 'dtm-asset-id' '=' name | 'ortho-asset-id' '=' name ;
 qcBlock: '{' qcPart* '}' ;
 qcPart: 'reprojection-rms-px' '=' num | 'gcp-checkpoint-rmse' '=' num | 'mean-track-length' '=' num | 'registered-frame-ratio' '=' num | 'dense-coverage-ratio' '=' num | watertightBlock | 'warnings' '=' textList ;
-trackRecord: 'id' '=' name 'length' '=' INT 'class' '=' trackClass 'mean-speed-m-s' '=' quantity ;
+trackRecord: 'id' '=' name 'length' '=' INT 'class' '=' trackClass 'mean-speed' '=' num ;
 assetCommitHeader: '[' 'id' ':' 'TEXT' 'content-id' ':' 'TEXT' ']' ;
 assetCommitRow: name (name | cell) ;
 

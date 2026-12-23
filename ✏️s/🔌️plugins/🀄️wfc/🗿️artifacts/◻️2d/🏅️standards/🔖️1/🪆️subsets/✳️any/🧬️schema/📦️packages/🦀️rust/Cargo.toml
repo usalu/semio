@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-hash = { workspace = true }
 base64_codec = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
@@ -29,7 +30,6 @@ semio-framework-dsl = { path = "../../../../../../../../../../../../🧰️frame
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 semio-framework-geometry = { workspace = true }
-semio-framework-hash = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-flow = { workspace = true }
 semio-os-infinite = { workspace = true }

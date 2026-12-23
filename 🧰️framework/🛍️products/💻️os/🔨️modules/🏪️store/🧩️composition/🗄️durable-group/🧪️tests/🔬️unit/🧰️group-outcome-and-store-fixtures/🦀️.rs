@@ -138,6 +138,7 @@ fn store_prepared(store: &ArtifactStore<DemoSnapshot, DemoMutation>, ordinal: u6
 fn store_prepared_with_started_at(store: &ArtifactStore<DemoSnapshot, DemoMutation>, ordinal: u64, next: i32, started_at: Option<String>,invalid_dependency:Option<&str>,valid_dependencies:usize) -> ArtifactStoreOneItemPrepared<DemoSnapshot, DemoMutation> {
 let actor = semio_framework_value::SharedUtf8::admit(format!("map-owner-{ordinal}"), semio_framework_value::testing::physical_test_close_grant(),&mut None).result.unwrap_or_else(|(error,_)| panic!("funded original actor: {error}")).0;
     let next_clock = HybridLogicalTimestamp { actor: ordinal, physical_ms: 2_000 + ordinal, logical: ordinal + 1 };
+    let line = store.log.authoring_line().expect("the store names the line of its next edit");
     let authority = Arc::new(ArtifactStoreOneItemLiveAuthority::mint(
         semio_framework_job::OperationId(200 + ordinal),
         semio_framework_job::Generation(store.cursor.generation),
@@ -146,13 +147,13 @@ let actor = semio_framework_value::SharedUtf8::admit(format!("map-owner-{ordinal
         store.log.edit_sequence + 1,
         next_clock,
         actor.clone(),
-        None,
+        line.clone(),
         None,
         None,
     ));
     let edit_id = format!("map-store-edit-{ordinal}");
     let edit = Edit {
-        line: None,
+        line,
         id: edit_id.clone(),
         actor: Some(actor.clone()),
         forwards: vec![DemoMutation::SetN(SetN { n: next })],

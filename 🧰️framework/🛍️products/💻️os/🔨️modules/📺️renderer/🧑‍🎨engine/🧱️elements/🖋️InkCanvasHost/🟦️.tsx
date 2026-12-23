@@ -23,11 +23,17 @@ import { useInkSessionState } from "./🧰️ink-session-state/🟦️.ts";
 import { useInkGestures } from "./🎬️ink-gestures/🟦️.ts";
 import { useInkPointer } from "./👆️ink-pointer/🟦️.ts";
 import { useInkEditAndClipboard, type InkCore4 } from "./✂️ink-edit-and-clipboard/🟦️.ts";
+import { InkSignatureView } from "./✒️signature/🖼️view/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 //#region 🔖️InkCanvasHost
 //#region InkCanvasHost
 export function InkCanvasHost(props: ComponentSceneHostProps) {
+  const scene = props.node.inkCanvas;
+  return scene?.viewMode === "signature" ? <InkSignatureView documentJson={scene.documentJson} onAction={props.onAction} /> : <InkBoardHost {...props} />;
+}
+
+function InkBoardHost(props: ComponentSceneHostProps) {
   const core = {} as InkCore4;
   Object.assign(core, useInkSessionState(props));
   Object.assign(core, useInkGestures(core));

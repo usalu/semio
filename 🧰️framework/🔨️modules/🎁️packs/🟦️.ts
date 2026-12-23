@@ -21,7 +21,7 @@ import {
   writeF64,
   writeVarintU64
 } from "../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
-import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../⏱️trace/🧮️memory/🟦️.ts";
+import { EDIT_MAXIMUM_BYTES } from "../📡️replication/🆔️ids/🟦️.ts";
 
 export const replicationPackCodec = { encode: encodePackValue, decode: decodePackValue };
 
@@ -1046,6 +1046,6 @@ export function decodeMeshPackChunks(chunks: readonly string[]): MeshPack {
 /** 📦️ Largest packed invocation-result field the command transport carries — the twin of
  * `INVOCATION_RESULT_PACK_MAXIMUM_BYTES` in `📡️spr/🧵️channel/🦀️.rs`, which reads the one declared
  * assembled host-answer budget rather than a page count of its own. */
-export const INVOCATION_RESULT_PACK_MAXIMUM_BYTES = GUEST_HOST_ANSWER_CEILING_BYTES;
+export const INVOCATION_RESULT_PACK_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES;
 //#endregion 🔖️Types
 //#endregion 🔖️AppChannelCodec

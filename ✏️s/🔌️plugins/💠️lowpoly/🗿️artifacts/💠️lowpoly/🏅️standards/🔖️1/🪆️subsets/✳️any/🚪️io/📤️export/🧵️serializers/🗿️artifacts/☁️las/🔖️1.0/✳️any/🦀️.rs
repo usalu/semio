@@ -5,20 +5,19 @@
 //!
 //! 🔖 `IoFidelity::Lossy`: a point cloud of the vertices — faces, objects and paint do not survive,
 //! so there is no las import.
-use crate::mesh_geometry::world_parts;
+use crate::scene::{export_objects, text_error, ExportOptions, UpAxis};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_stdio_las::standards::v1_0::subsets::any::io::encode_las;
 use semio_s_artifact_stdio_las::schema::snapshot::{LasHeader, LasPoint};
 use semio_s_artifact_stdio_las::LasSnapshot;
 
-pub fn register() {}
-
 pub fn serialize(snapshot: &LowpolySnapshot) -> Result<LasSnapshot, semio_framework_diagnostic::TextError> {
     let mut points = Vec::new();
     let mut min = [f64::INFINITY; 3];
     let mut max = [f64::NEG_INFINITY; 3];
-    for part in world_parts("las", snapshot)? {
+    for part in export_objects(snapshot, &ExportOptions { apply_transforms: true, up_axis: UpAxis::Z, ..Default::default() }).map_err(text_error)? {
         for p in &part.positions {
+            let p = p.map(f64::from);
             for i in 0..3 {
                 min[i] = min[i].min(p[i]);
                 max[i] = max[i].max(p[i]);

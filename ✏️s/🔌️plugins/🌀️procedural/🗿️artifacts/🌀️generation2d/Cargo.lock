@@ -5801,6 +5801,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -5979,7 +5980,7 @@ dependencies = [
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
  "semio-os-flow-wasm",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
 ]
@@ -6091,7 +6092,7 @@ dependencies = [
  "semio-os-flow-host-session",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-infinite-directed-presentation",
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
@@ -6118,7 +6119,7 @@ dependencies = [
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-infinite-directed-presentation",
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
@@ -6138,7 +6139,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-host-core",
  "semio-os-flow-operators",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-os-kernel-neural-engine",
 ]
 
@@ -6350,7 +6351,7 @@ dependencies = [
  "semio-os-flow-wasm-actions-a",
  "semio-os-flow-wasm-actions-b",
  "semio-os-flow-wasm-domain",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-ui-backend-webgpu",
  "serde_json",
 ]
@@ -6368,7 +6369,7 @@ dependencies = [
  "semio-os-flow-host-core",
  "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "serde_json",
 ]
 
@@ -6389,7 +6390,7 @@ dependencies = [
  "semio-os-flow-host-core",
  "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
- "semio-os-infinite",
+ "semio-os-infinite-board",
 ]
 
 [[package]]
@@ -6408,7 +6409,7 @@ dependencies = [
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
  "semio-os-flow-vcs",
- "semio-os-infinite",
+ "semio-os-infinite-board",
  "semio-ui-backend-webgpu",
  "serde_json",
  "wasm-bindgen",
@@ -6518,11 +6519,6 @@ dependencies = [
  "semio-framework",
  "semio-framework-artifact-reference",
  "semio-framework-async",
- "semio-framework-canvas",
- "semio-framework-geometry",
- "semio-framework-graph-drawing",
- "semio-framework-graph-engine",
- "semio-framework-graph-manifest",
  "semio-framework-hash",
  "semio-framework-io-base64",
  "semio-framework-job",
@@ -6532,18 +6528,7 @@ dependencies = [
  "semio-framework-pixels",
  "semio-framework-surface-terrain",
  "semio-framework-tool-run",
- "semio-os-infinite-board-dag-graph",
- "semio-os-infinite-board-dag-host",
- "semio-os-infinite-board-dag-model",
- "semio-os-infinite-board-engine",
- "semio-os-infinite-board-normal-fill",
- "semio-os-infinite-board-normal-focus",
- "semio-os-infinite-board-normal-gestures",
- "semio-os-infinite-board-normal-host",
- "semio-os-infinite-board-normal-model",
- "semio-os-infinite-board-normal-scene",
- "semio-os-infinite-board-schema",
- "semio-os-infinite-directed-presentation",
+ "semio-os-infinite-board",
  "semio-os-infinite-world-bridge",
  "semio-os-infinite-world-components",
  "semio-os-infinite-world-cursors",
@@ -6563,6 +6548,29 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-os-infinite-board"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-canvas",
+ "semio-framework-geometry",
+ "semio-framework-graph-drawing",
+ "semio-framework-graph-engine",
+ "semio-framework-graph-manifest",
+ "semio-os-infinite-board-dag-graph",
+ "semio-os-infinite-board-dag-host",
+ "semio-os-infinite-board-dag-model",
+ "semio-os-infinite-board-engine",
+ "semio-os-infinite-board-normal-fill",
+ "semio-os-infinite-board-normal-focus",
+ "semio-os-infinite-board-normal-gestures",
+ "semio-os-infinite-board-normal-host",
+ "semio-os-infinite-board-normal-model",
+ "semio-os-infinite-board-normal-scene",
+ "semio-os-infinite-board-schema",
+ "semio-os-infinite-directed-presentation",
 ]
 
 [[package]]
@@ -11868,6 +11876,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-pack-json",
+ "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-framework-value-retirement-queue",

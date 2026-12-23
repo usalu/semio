@@ -25,7 +25,9 @@ pub trait DagGraphEditRowSink<'a> {
 /// 🧾️ THE node-graph row encoder (design §13.3): writes every edit as its `nodeGraphEdit` row into `sink` — the one
 /// place a row's operation, fields and their order are spelled: `connect {sourceNodeId, sourcePortId, targetNodeId,
 /// targetPortId}`, `disconnect {synapseId}`, `move {gestureId, nodeIds, dx, dy}`, `setSlider {widgetId, value}`,
-/// `insertPort {nodeId, side, index}`.
+/// `insertPort {nodeId, side, index}`,
+/// and the opted-in [`DagDropRows`]: `insert {kind, neuronKind, x, y}`, `insertWired {neuronKind, x, y, nodeId, portId,
+/// direction, newPortId}`, `delete {nodeIds, synapseIds}`.
 pub fn write_dag_graph_edit_rows<'a, S: DagGraphEditRowSink<'a>>(edits: &'a [DagGraphEdit], sink: &mut S) -> Result<(), S::Error> {
     for edit in edits {
         sink.begin_row()?;
@@ -58,6 +60,28 @@ pub fn write_dag_graph_edit_rows<'a, S: DagGraphEditRowSink<'a>>(edits: &'a [Dag
                 sink.text("nodeId", node_id)?;
                 sink.text("side", side.as_str())?;
                 sink.integer("index", *index as u64)?;
+            }
+            DagGraphEdit::Insert { kind, neuron_kind, x, y } => {
+                sink.text("operation", "insert")?;
+                sink.text("kind", kind)?;
+                sink.text("neuronKind", neuron_kind)?;
+                sink.number("x", *x)?;
+                sink.number("y", *y)?;
+            }
+            DagGraphEdit::InsertWired { neuron_kind, x, y, node_id, port_id, direction, new_port_id } => {
+                sink.text("operation", "insertWired")?;
+                sink.text("neuronKind", neuron_kind)?;
+                sink.number("x", *x)?;
+                sink.number("y", *y)?;
+                sink.text("nodeId", node_id)?;
+                sink.text("portId", port_id)?;
+                sink.text("direction", direction.as_str())?;
+                sink.text("newPortId", new_port_id)?;
+            }
+            DagGraphEdit::Delete { node_ids, synapse_ids } => {
+                sink.text("operation", "delete")?;
+                sink.texts("nodeIds", node_ids)?;
+                sink.texts("synapseIds", synapse_ids)?;
             }
         }
         sink.end_row()?;

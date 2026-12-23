@@ -1,0 +1,50 @@
+{
+  "workspaces": [
+    {
+      "manifest": "m1",
+      "pluginIds": {
+        "a": "A",
+        "b": "B"
+      }
+    },
+    {
+      "manifest": "m2",
+      "pluginIds": {
+        "c": "C"
+      }
+    }
+  ],
+  "full": {
+    "passes": [
+      {
+        "id": "p1",
+        "manifest": "m1",
+        "packages": [
+          {
+            "name": "a",
+            "manifest": "a"
+          },
+          {
+            "name": "b",
+            "manifest": "b"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "manifest": "m2",
+        "packages": [
+          {
+            "name": "c",
+            "manifest": "c"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": [
+    "A",
+    "B",
+    "C"
+  ]
+}

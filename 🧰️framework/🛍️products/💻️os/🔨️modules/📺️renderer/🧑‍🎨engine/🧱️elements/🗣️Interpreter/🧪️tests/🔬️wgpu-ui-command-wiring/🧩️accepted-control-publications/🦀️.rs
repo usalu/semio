@@ -89,6 +89,10 @@ fn accepted_block_list_buttons_publish_localized_actions_and_reject_a_retired_pa
         selected_id: None,
         dragging_id: None,
         domain_id: None,
+        selected_ids: None,
+        commands: None,
+        row_extent: None,
+        selected_count: None,
     });
     let node = seed_scene_window_with(window_id, scene_node);
     assert!(semio_renderer_wgpu_scene_state::mount_scene_identity(&retained_scene_target(window_id, node).expect("retained BlockList target")));

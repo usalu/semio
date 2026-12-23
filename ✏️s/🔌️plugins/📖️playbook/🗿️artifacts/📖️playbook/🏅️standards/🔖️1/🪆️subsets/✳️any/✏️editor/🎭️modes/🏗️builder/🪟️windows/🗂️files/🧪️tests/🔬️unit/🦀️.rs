@@ -14,8 +14,8 @@ fn files_window_projects_the_fixture_hierarchy_without_navigation_or_selection_a
         version: "1".into(),
         title: Some("Playbook".into()),
         steps: vec![
-            PlaybookStep { id: "basics".into(), title: "Project Basics".into(), description: None, blocks: vec![block] },
-            PlaybookStep { id: "publish".into(), title: "Publish".into(), description: None, blocks: Vec::new() },
+            PlaybookStep { id: "basics".into(), title: "Project Basics".into(), description: None, blocks: vec![block], condition: None },
+            PlaybookStep { id: "publish".into(), title: "Publish".into(), description: None, blocks: Vec::new(), condition: None },
         ],
     };
     let labels = crate::editor::playbook::terminology::playbook_play_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));

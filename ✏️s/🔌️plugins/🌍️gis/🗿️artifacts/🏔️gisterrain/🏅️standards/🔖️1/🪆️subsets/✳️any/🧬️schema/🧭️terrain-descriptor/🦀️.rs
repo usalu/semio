@@ -8,6 +8,9 @@ pub mod overlays;
 #[path = "🎞️scene/🦀️.rs"]
 pub mod scene;
 
+#[path = "🖥️display/🦀️.rs"]
+pub mod display;
+
 //#region 🔖️TerrainDescriptor
 /// 🌐️ Local terrain coordinates use this geographic origin.
 #[derive(Clone, Debug, ToValue, FromValue)]
@@ -32,6 +35,8 @@ pub struct TerrainRouteData {
     pub id: String,
     pub name: String,
     pub coordinates: Vec<[f64; 2]>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub elevation: Option<f64>,
 }
 
 #[derive(Clone, Debug, ToValue, FromValue)]

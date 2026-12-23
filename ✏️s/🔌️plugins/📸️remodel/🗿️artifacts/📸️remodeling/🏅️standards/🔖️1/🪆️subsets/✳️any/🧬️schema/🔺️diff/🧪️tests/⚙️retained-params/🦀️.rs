@@ -9,7 +9,7 @@ use semio_framework_value_clone_source_testing::{FixtureSource, drive::drive_rep
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionParams;
 
 fn advance(fields: &mut retained_params::Fields, patch: RetainedCloneRef<'_, RemodelingParamsDiff>, row: RetainedCloneRef<'_, ReconstructionParams>, maximum: u64, grant: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneStep, OriginalRetirementFailure> {
-    drive_reply(grant, 64, receipt, |effect, reply: RetainedReply<'_>, recover| -> Result<RetainedDone<'_>, ValueError> {
+    drive_reply(grant, 4096, receipt, |effect, reply: RetainedReply<'_>, recover| -> Result<RetainedDone<'_>, ValueError> {
         fields.advance_reply(patch, row, 64, maximum, effect, reply, recover)
     })
 }
@@ -66,8 +66,8 @@ fn prepare(case: &serde_json::Value, kind: RetainedPatchSource, cut: Option<usiz
     let mut turns = 0;
     let mut complete = false;
     while cut.is_none_or(|cut| turns < cut) {
-        let demand = fields.demand(authored.borrow(), original.borrow(), 64, 64).unwrap();
-        let work = fields.advance_work_demand(authored.borrow(), original.borrow(), 64, 64).unwrap();
+        let demand = fields.demand(authored.borrow(), original.borrow(), 64, 4096).unwrap();
+        let work = fields.advance_work_demand(authored.borrow(), original.borrow(), 64, 4096).unwrap();
         let selected = grant(demand);
         for denied in [RetainedCloneGrant::default(), RetainedCloneGrant { maximum_items: 0, ..selected }, RetainedCloneGrant { maximum_depth: 0, ..selected }] {
             let outcome = advance(&mut fields, authored.borrow(), original.borrow(), 64, denied);
@@ -77,12 +77,12 @@ fn prepare(case: &serde_json::Value, kind: RetainedPatchSource, cut: Option<usiz
         let denied_work = advance(&mut fields, authored.borrow(), original.borrow(), 0, selected);
         assert_eq!(denied_work.work, 0);
         assert_eq!(denied_work.result.unwrap().progress(), Default::default());
-        let outcome = advance(&mut fields, authored.borrow(), original.borrow(), 64, selected);
+        let outcome = advance(&mut fields, authored.borrow(), original.borrow(), 4096, selected);
         assert!(outcome.work <= u128::from(work), "{} {kind:?} turn {turns} quoted {work} but charged {}", case["field"], outcome.work);
         let step = outcome.result.unwrap();
         assert!(step.progress().fits(selected));
         turns += 1;
-        assert!(turns < 4096);
+        assert!(turns < 4096, "{} {kind:?}: stuck at demand {demand:?}, quoted work {work}, last step {step:?}", case["field"]);
         if matches!(step, RetainedCloneStep::Complete(_)) {
             complete = true;
             break;

@@ -129,3 +129,5 @@ record set-page-background-drawing tag=59
 field payload bytes
 record update-card-frame tag=60
 field payload bytes
+record delete-layer tag=61
+field payload bytes

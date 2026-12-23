@@ -25,14 +25,15 @@ use semio_s_artifact_procedural_3d_geometry_inputs::WidgetInputs;
 use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
 use semio_s_artifact_procedural_3d_geometry_value::outputs;
 use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
+use semio_s_artifact_procedural_3d_geometry_value::Notice;
 use semio_s_artifact_procedural_3d_geometry_value::Outputs;
 use semio_s_artifact_procedural_3d_geometry_value::SelectionKind;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetEvaluation;
 use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
-use {semio_framework_3d_brep_engine::{BrepError, GeometryHandle, ShapeRoot, ShapeValue}, semio_framework_3d_brep_representation::contract::PointClassification};
+use {semio_framework_3d_brep_engine::{BrepError, GeometryHandle, Separation, SeparationJob, ShapeRoot, ShapeValue}, semio_framework_3d_brep_representation::contract::PointClassification};
 use semio_framework_3d_brep_analysis::{bounding_box, edge_table, face_table, mass_properties, point_distance, CurveKind, ShapeScope, SurfaceKind};
 use semio_framework_3d_brep_queries::classification::point_in_solid;
-use semio_framework_3d_brep_queries::mass_properties::{face_area, solid_mass_properties, solid_volume};
+use semio_framework_3d_brep_queries::mass_properties::{face_area, solid_mass_properties, solid_volume_oriented, INSIDE_OUT};
 use semio_framework_3d_brep_representation::arena::{FaceId, SolidId};
 use semio_framework_3d_brep_representation::error::KernelError;
 use semio_framework_3d_brep_vector::Pnt3;
@@ -91,6 +92,7 @@ pub(crate) fn nth<T: Copy>(items: &[T], index: usize) -> Result<T, WidgetFault> 
 //#region 🔖️Job
 type Work<S> = fn(&mut S, usize) -> Result<(), WidgetFault>;
 type Conclude<S> = fn(S, Quality) -> Result<(Outputs, Quality), WidgetFault>;
+type Adjusted<S> = fn(&S) -> Vec<Notice>;
 
 /// 🪜️ A widget job of `total` independent units over one state: each call to `step` runs units while the caller's `StepContext` funds them, the last one concludes into outputs.
 ///
@@ -101,15 +103,16 @@ pub(crate) struct UnitJob<S: Send> {
     total: usize,
     done: usize,
     work: Work<S>,
+    adjusted: Adjusted<S>,
     conclude: Conclude<S>,
     finished: Option<WidgetEvaluation>,
 }
 
 impl<S: Send> UnitJob<S> {
-    fn end(&mut self, result: Result<(Outputs, Quality), WidgetFault>) -> WidgetStep {
+    fn end(&mut self, result: Result<(Outputs, Quality), WidgetFault>, notices: Vec<Notice>) -> WidgetStep {
         self.state = None;
         let evaluation = match result {
-            Ok((outputs, quality)) => WidgetEvaluation::ok(outputs, quality),
+            Ok((outputs, quality)) => WidgetEvaluation::ok(outputs, quality).with_notices(notices),
             Err(fault) => WidgetEvaluation::faulted(fault, self.quality),
         };
         self.finished = Some(evaluation.clone());
@@ -127,9 +130,9 @@ impl<S: Send> WidgetJob for UnitJob<S> {
         }
         while self.done < self.total {
             let (work, index) = (self.work, self.done);
-            let Some(state) = self.state.as_mut() else { return Ok(Some(self.end(Err(lost_state())))) };
+            let Some(state) = self.state.as_mut() else { return Ok(Some(self.end(Err(lost_state()), Vec::new()))) };
             if let Err(fault) = catch_unwind(AssertUnwindSafe(|| work(state, index))).unwrap_or_else(|_| Err(panicked())) {
-                return Ok(Some(self.end(Err(fault))));
+                return Ok(Some(self.end(Err(fault), Vec::new())));
             }
             self.done += 1;
             spend(cx, 1);
@@ -141,22 +144,28 @@ impl<S: Send> WidgetJob for UnitJob<S> {
             return Ok(Some(WidgetStep::Working { progress: (self.done as f32 / self.total as f32).min(0.999) }));
         }
         let (conclude, quality) = (self.conclude, self.quality);
-        let Some(state) = self.state.take() else { return Ok(Some(self.end(Err(lost_state())))) };
+        let Some(state) = self.state.take() else { return Ok(Some(self.end(Err(lost_state()), Vec::new()))) };
+        let notices = (self.adjusted)(&state);
         let result = catch_unwind(AssertUnwindSafe(|| conclude(state, quality))).unwrap_or_else(|_| Err(panicked()));
-        Ok(Some(self.end(result)))
+        Ok(Some(self.end(result, notices)))
     }
 
     fn cancel(&mut self) {
         if self.finished.is_none() {
-            self.end(Err(cancelled()));
+            self.end(Err(cancelled()), Vec::new());
         }
     }
 }
 
 /// 🚀️ Starts a [`UnitJob`] over `prepared` (the state and its unit count), or answers with the fault that stopped it from being prepared.
 pub fn staged<S: Send + 'static>(kind: &Kind, prepared: Result<(S, usize), WidgetFault>, work: Work<S>, conclude: Conclude<S>) -> Box<dyn WidgetJob> {
+    staged_noticed(kind, prepared, work, |_| Vec::new(), conclude)
+}
+
+/// 📣️ [`staged`] for a job whose finished state says what was adjusted.
+fn staged_noticed<S: Send + 'static>(kind: &Kind, prepared: Result<(S, usize), WidgetFault>, work: Work<S>, adjusted: Adjusted<S>, conclude: Conclude<S>) -> Box<dyn WidgetJob> {
     match prepared {
-        Ok((state, total)) => Box::new(UnitJob { quality: kind.quality, state: Some(state), total, done: 0, work, conclude, finished: None }),
+        Ok((state, total)) => Box::new(UnitJob { quality: kind.quality, state: Some(state), total, done: 0, work, adjusted, conclude, finished: None }),
         Err(fault) => failed(fault, kind.quality),
     }
 }
@@ -193,6 +202,12 @@ struct Volume {
     shape: Arc<ShapeValue>,
     solids: Vec<SolidId>,
     total: f64,
+    inside_out: bool,
+}
+
+/// 🙃️ The notice of a measure that met an inside-out solid.
+fn inside_out_notices(inside_out: bool) -> Vec<Notice> {
+    inside_out.then(|| INSIDE_OUT.notice()).into_iter().collect()
 }
 
 /// 🧊️ The enclosed volume, one solid per unit; the volumes of a compound's solids are added, overlaps are not merged.
@@ -201,15 +216,18 @@ fn volume(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
         let shape = inputs.shape("solid")?.clone();
         let solids = solids_of(&shape, "solid")?;
         let total = solids.len();
-        Ok((Volume { shape, solids, total: 0.0 }, total))
+        Ok((Volume { shape, solids, total: 0.0, inside_out: false }, total))
     })();
-    staged(
+    staged_noticed(
         kind,
         prepared,
         |state, index| {
-            state.total += solid_volume(&state.shape.body, nth(&state.solids, index)?, TOLERANCE).map_err(query_fault)?;
+            let (volume, inside_out) = solid_volume_oriented(&state.shape.body, nth(&state.solids, index)?, TOLERANCE).map_err(query_fault)?;
+            state.total += volume;
+            state.inside_out |= inside_out;
             Ok(())
         },
+        |state| inside_out_notices(state.inside_out),
         |state, quality| Ok((outputs([("volume", GeometryValue::Number(finite(state.total)?))]), quality)),
     )
 }
@@ -291,6 +309,7 @@ struct Pieces {
     shape: Arc<ShapeValue>,
     solids: Vec<SolidId>,
     pieces: Vec<InertiaPiece>,
+    inside_out: bool,
 }
 
 /// 📊️ The state of a mass sum over the solids of `shape`, one solid per unit.
@@ -300,12 +319,13 @@ fn pieces_state(shape: &Arc<ShapeValue>, port: &str) -> Result<(Pieces, usize), 
         return Err(unsupported(port, "The shape holds no solid, so it has no volume.", "Die Form enthält keinen Körper und hat damit kein Volumen."));
     }
     let total = solids.len();
-    Ok((Pieces { shape: shape.clone(), solids, pieces: Vec::new() }, total))
+    Ok((Pieces { shape: shape.clone(), solids, pieces: Vec::new(), inside_out: false }, total))
 }
 
 /// 📛️ Integrates the solid a unit names into one rigid piece at unit density.
 fn add_piece(state: &mut Pieces, index: usize) -> Result<(), WidgetFault> {
     let mass = solid_mass_properties(&state.shape.body, nth(&state.solids, index)?, TOLERANCE).map_err(query_fault)?;
+    state.inside_out |= mass.inside_out;
     state.pieces.push(InertiaPiece { mass: mass.volume, centroid: [mass.centroid.x, mass.centroid.y, mass.centroid.z], about_centroid: mass.inertia });
     Ok(())
 }
@@ -327,10 +347,11 @@ fn centroid(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
         Err(fault) => return failed(fault, kind.quality),
     };
     match &shape.root {
-        ShapeRoot::Solid(_) | ShapeRoot::Compound { .. } => staged(
+        ShapeRoot::Solid(_) | ShapeRoot::Compound { .. } => staged_noticed(
             kind,
             pieces_state(&shape, "shape"),
             add_piece,
+            |state| inside_out_notices(state.inside_out),
             |state, quality| {
                 let whole = combined(&state, "shape")?;
                 Ok((outputs([("centroid", GeometryValue::Point(whole.centroid))]), quality))
@@ -364,10 +385,11 @@ fn mass_properties_compute(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJ
         let (pieces, total) = pieces_state(inputs.shape("solid")?, "solid")?;
         Ok((Massive { pieces, density }, total))
     })();
-    staged(
+    staged_noticed(
         kind,
         prepared,
         |state, index| add_piece(&mut state.pieces, index),
+        |state| inside_out_notices(state.pieces.inside_out),
         |state, quality| {
             let whole = combined(&state.pieces, "solid")?;
             let mut tensor = whole.about_centroid;
@@ -430,28 +452,105 @@ struct Pair {
     second: Arc<ShapeValue>,
     session: KernelSession,
     handles: Vec<GeometryHandle>,
-    distance: f64,
+    search: Option<SeparationJob>,
 }
 
-/// 🛤️ The shortest distance between two shapes: both are imported into one fresh session (one unit each), then the kernel measures (one unit).
-fn distance(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
-    let prepared = (|| Ok((Pair { first: inputs.shape("a")?.clone(), second: inputs.shape("b")?.clone(), session: KernelSession::new(), handles: Vec::new(), distance: 0.0 }, 3)))();
-    staged(
-        kind,
-        prepared,
-        |state, index| {
-            if index < 2 {
-                let source = if index == 0 { state.first.clone() } else { state.second.clone() };
-                let imported = state.session.import(&source)?;
-                state.handles.push(imported.handle);
-                return Ok(());
-            }
+/// ⛽️ Cell pairs one unit of fuel examines.
+const DISTANCE_PAIRS_PER_UNIT: usize = 64;
+
+/// 🛤️ The stepped distance search of the widget: two imports, then one batch of cell pairs per unit of fuel.
+struct DistanceJob {
+    quality: Quality,
+    state: Option<Pair>,
+    finished: Option<WidgetEvaluation>,
+}
+
+impl DistanceJob {
+    fn end(&mut self, evaluation: WidgetEvaluation) -> WidgetStep {
+        self.state = None;
+        self.finished = Some(evaluation.clone());
+        WidgetStep::Done(evaluation)
+    }
+
+    fn advance(state: &mut Pair) -> Result<Option<Separation>, WidgetFault> {
+        if state.handles.len() < 2 {
+            let source = if state.handles.is_empty() { state.first.clone() } else { state.second.clone() };
+            let imported = state.session.import(&source)?;
+            state.handles.push(imported.handle);
+            return Ok(None);
+        }
+        if state.search.is_none() {
             let (a, b) = (nth_handle(&state.handles, 0)?, nth_handle(&state.handles, 1)?);
-            state.distance = state.session.brep().shape_distance_sync(&a, &b).map_err(|error| kernel_fault(&error))?.distance;
-            Ok(())
-        },
-        |state, quality| Ok((outputs([("distance", GeometryValue::Number(finite(state.distance)?))]), quality)),
-    )
+            state.search = Some(state.session.brep().plan_shape_distance(&a, &b).map_err(|error| kernel_fault(&error))?);
+            return Ok(None);
+        }
+        let search = state.search.as_mut().ok_or_else(lost_state)?;
+        state.session.brep().step_shape_distance(search, DISTANCE_PAIRS_PER_UNIT).map_err(|error| kernel_fault(&error))
+    }
+}
+
+/// 📈️ How far the search has come.
+fn state_progress(state: Option<&Pair>) -> f32 {
+    state.and_then(|state| state.search.as_ref()).map_or(0.0, SeparationJob::progress)
+}
+
+/// 📣️ Says between which values a distance lies that could not be narrowed to the requested tolerance.
+fn distance_notices(found: &Separation) -> Vec<Notice> {
+    let (lower, upper) = (found.lower.to_string(), found.upper.to_string());
+    (!found.converged())
+        .then(|| {
+            Notice::new(
+                "brep.measure.distance-bounded",
+                &[("lower", lower.clone()), ("upper", upper.clone())],
+                format!("The distance is only bounded: it lies between {lower} and {upper}; the upper bound is shown."),
+                format!("Der Abstand ist nur eingegrenzt: er liegt zwischen {lower} und {upper}; gezeigt wird die obere Schranke."),
+            )
+        })
+        .into_iter()
+        .collect()
+}
+
+impl WidgetJob for DistanceJob {
+    fn step(&mut self, cx: &mut StepContext<'_>) -> Result<Option<WidgetStep>, OriginalTurnFailure> {
+        if let Some(evaluation) = &self.finished {
+            return Ok(Some(WidgetStep::Done(evaluation.clone())));
+        }
+        if unfunded(cx) {
+            return Ok(None);
+        }
+        loop {
+            let Some(state) = self.state.as_mut() else { return Ok(Some(self.end(WidgetEvaluation::faulted(lost_state(), self.quality)))) };
+            let advanced = catch_unwind(AssertUnwindSafe(|| Self::advance(state))).unwrap_or_else(|_| Err(panicked()));
+            spend(cx, 1);
+            match advanced {
+                Err(fault) => return Ok(Some(self.end(WidgetEvaluation::faulted(fault, self.quality)))),
+                Ok(Some(found)) => {
+                    let evaluation = match finite(found.upper) {
+                        Ok(distance) => WidgetEvaluation::ok(outputs([("distance", GeometryValue::Number(distance))]), self.quality).with_notices(distance_notices(&found)),
+                        Err(fault) => WidgetEvaluation::faulted(fault, self.quality),
+                    };
+                    return Ok(Some(self.end(evaluation)));
+                }
+                Ok(None) if cx.should_yield() => return Ok(Some(WidgetStep::Working { progress: state_progress(self.state.as_ref()) })),
+                Ok(None) => {}
+            }
+        }
+    }
+
+    fn cancel(&mut self) {
+        if self.finished.is_none() {
+            self.end(WidgetEvaluation::faulted(cancelled(), self.quality));
+        }
+    }
+}
+
+/// 🛤️ The shortest distance between two shapes: both are imported into one fresh session, then searched in steps.
+fn distance(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+    let prepared = (|| Ok::<_, WidgetFault>(Pair { first: inputs.shape("a")?.clone(), second: inputs.shape("b")?.clone(), session: KernelSession::new(), handles: Vec::new(), search: None }))();
+    match prepared {
+        Ok(state) => Box::new(DistanceJob { quality: kind.quality, state: Some(state), finished: None }),
+        Err(fault) => failed(fault, kind.quality),
+    }
 }
 
 /// 🔖️ The `index`-th imported handle.

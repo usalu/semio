@@ -1,6 +1,6 @@
 use super::*;
 use crate::CreateConstruction;
-#[path="../../../🧳️native/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
+#[path="../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
 use crate::snapshot::original::EnergyModelSnapshot;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]enum Operation{Create(CreateConstruction),Delete(crate::DeleteConstruction)}
 impl From<CreateConstruction> for Operation{fn from(p:CreateConstruction)->Self{Self::Create(p)}}impl From<crate::DeleteConstruction> for Operation{fn from(p:crate::DeleteConstruction)->Self{Self::Delete(p)}}

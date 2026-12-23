@@ -31,13 +31,14 @@ test("the committed request validates against the published request schema and i
   if (!validateSnapshot(fixture.request.snapshot)) throw new Error(JSON.stringify(validateSnapshot.errors));
 });
 
-test("the request schema refuses both carriers at once, neither, unknown members and an empty generation", () => {
+test("the request schema takes a stated snapshot or a bound artifact and refuses an inline document, unknown members and an empty generation", () => {
   const snapshot = fixture.request.snapshot;
   expect(fails(validateRequest, { snapshot, document: { pack: "AA==", spr: "AA==" } })).toBe(true);
-  expect(fails(validateRequest, {})).toBe(true);
+  expect(fails(validateRequest, {})).toBe(false);
   expect(fails(validateRequest, { snapshot, targets: [] })).toBe(true);
   expect(fails(validateRequest, { snapshot, generation: "" })).toBe(true);
-  expect(fails(validateRequest, { document: { pack: "AA==", spr: "AA==" }, generation: "g1" })).toBe(false);
+  expect(fails(validateRequest, { document: { pack: "AA==", spr: "AA==" } })).toBe(true);
+  expect(fails(validateRequest, { generation: "g1" })).toBe(false);
 });
 
 for (const name of ["complete", "stepped", "faulted"] as const) {

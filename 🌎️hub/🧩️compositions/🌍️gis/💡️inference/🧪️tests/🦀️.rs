@@ -75,7 +75,7 @@ fn an_edited_checkpoint_pair_is_read_at_its_head_and_keeps_its_history() {
     let edited = ::semio_framework_async::poll::resolve_ready(semio_os_kernel::os_store::replay_envelopes_onto_pair::<GisMapSnapshot, GisMapMutation>(&baseline.pack, &baseline.spr, &semio_os_kernel::os_spr::encode_envelopes(&events), owners)).expect("edited pair");
     assert_eq!(edited.pack, baseline.pack, "the pack half stays the genesis");
 
-    let head_pack = GisMapInferenceBindingV1.current_parent(&edited.pack, &edited.spr).expect("current parent");
+    let head_pack = GisMapInferenceBindingV1.current_parent(&edited.pack, &edited.spr, &|| false).expect("current parent");
     assert_ne!(head_pack, genesis.encode_pack(), "the edit is replayed");
     let head = <GisMapInferenceBindingV1 as ComposedMapCommitBindingV1>::decode_parent(&head_pack).expect("head parent");
     assert_eq!(head.regions.len(), genesis.regions.len() + 1);
@@ -84,4 +84,29 @@ fn an_edited_checkpoint_pair_is_read_at_its_head_and_keeps_its_history() {
     let published = ::semio_framework_async::poll::resolve_ready(members.parent.snapshot_pack()).expect("published pair");
     let parsed = ::semio_framework_async::poll::resolve_ready(parse_document_pack::<GisMapSnapshot, GisMapMutation>(&published.pack, &published.spr, &producer)).expect("published pair parses");
     assert!(parsed.into_envelope().vcs.edits.iter().any(|edit| edit.id == "edit-earlier"), "the earlier edit is still listed");
+}
+
+/// 🛑️ Reading a head parent asks its owner between stages and publishes nothing once that owner has cancelled.
+#[test]
+fn a_cancelled_current_parent_read_stops_at_the_next_stage() {
+    use semio_os_kernel::os_store::text_format::print_document_pack;
+    let control: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/💡️inference-control/🔣️.json")).expect("control fixture");
+    let producer = semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer;
+    let genesis = semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<GisMapSnapshot, GisMapMutation>(semio_s_artifact_gis_gismap::GIS_MAP_SCHEMA, "map", genesis.clone(), None, &producer);
+    let pair = ::semio_framework_async::poll::resolve_ready(print_document_pack(&envelope)).expect("genesis pair");
+    drop(envelope.into_owners());
+    let read = |cancel_at: u64| {
+        let polls = std::cell::Cell::new(0_u64);
+        let parent = GisMapInferenceBindingV1.current_parent(&pair.pack, &pair.spr, &|| {
+            polls.set(polls.get() + 1);
+            polls.get() >= cancel_at
+        });
+        (parent, polls.get())
+    };
+    assert_eq!(read(u64::MAX), (Ok(genesis.encode_pack()), control["currentParent"]["polls"].as_u64().expect("polls")));
+    for row in control["currentParent"]["cancellations"].as_array().expect("cancellations") {
+        let at = row["at"].as_u64().expect("poll");
+        assert_eq!(read(at), (Err(MapBindingRefusalV1::Execution), at), "{}", row["name"]);
+    }
 }

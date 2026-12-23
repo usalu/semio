@@ -16,6 +16,7 @@ import {
   type CanvasPickTarget
 } from "@semio-tech/ui-react";
 import {
+  catalogueConversions,
   flowAddWidgetArgs,
   flowJsonText,
   nodeGraphInputDecodeControl,
@@ -159,7 +160,7 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
       const open = spotlight;
       if (!session || !open) return;
       const spot = freeGraphPosition({ ...open.world, ...NODE_GRAPH_NEW_NODE_SIZE }, sceneRef.current.nodes ?? []);
-      const row = open.wire && item.neuronKind ? wireDropRow(open.wire, sceneRef.current.operators ?? appCatalogue.operators ?? [], item.neuronKind, spot) : null;
+      const row = open.wire && item.neuronKind ? wireDropRow(open.wire, sceneRef.current.operators ?? appCatalogue.operators ?? [], item.neuronKind, spot, catalogueConversions(appCatalogue)) : null;
       if (row) dispatch(nodeGraphActions.edit, { operations: [row] });
       else if (!open.wire) dispatch("addWidget", flowAddWidgetArgs(flowCatalogueItemDescriptor(item), spot.x, spot.y));
       setSpotlight(null);

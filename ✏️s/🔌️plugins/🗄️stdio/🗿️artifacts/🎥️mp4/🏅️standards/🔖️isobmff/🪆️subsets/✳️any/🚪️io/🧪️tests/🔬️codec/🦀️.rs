@@ -29,6 +29,65 @@ use crate::standards::isobmff::subsets::any::schema::snapshot::{Mp4Codec, Mp4Cod
 use protocol::command::{ColdDiffAlgebra, DiffAlgebra};
 use protocol::MutationDiff;
 
+fn base64_bytes(text: &str) -> Vec<u8> {
+    let (mut out, mut bits, mut count) = (Vec::new(), 0u32, 0u32);
+    for symbol in text.bytes().filter(|symbol| *symbol != b'=') {
+        let value = match symbol {
+            b'A'..=b'Z' => symbol - b'A',
+            b'a'..=b'z' => symbol - b'a' + 26,
+            b'0'..=b'9' => symbol - b'0' + 52,
+            b'+' => 62,
+            _ => 63,
+        };
+        bits = (bits << 6) | u32::from(value);
+        count += 6;
+        if count >= 8 {
+            count -= 8;
+            out.push((bits >> count) as u8);
+        }
+    }
+    out
+}
+
+fn phone_video() -> serde_json::Value {
+    serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📱️phone-video/🔣️.json")).expect("phone video corpus")
+}
+
+/// 📱️ Recordings with an audio track decode to their video track, sample for sample like the independent demuxer.
+#[test]
+fn a_phone_recording_with_audio_decodes_its_video_track_like_the_independent_demuxer() {
+    for clip in phone_video()["clips"].as_array().expect("clips") {
+        let snapshot = decode_mp4(&base64_bytes(clip["base64"].as_str().expect("bytes"))).unwrap_or_else(|error| panic!("{}: {error}", clip["id"]));
+        assert_eq!(snapshot.tracks.len(), 1, "{}", clip["id"]);
+        let track = &snapshot.tracks[0];
+        assert_eq!(track.codec.format.fourcc(), clip["codec"].as_str().expect("codec"));
+        assert_eq!((u64::from(track.width), u64::from(track.height)), (clip["width"].as_u64().expect("width"), clip["height"].as_u64().expect("height")));
+        let media_time = track.metadata.edits.iter().find(|edit| edit.media_time >= 0).map_or(0, |edit| edit.media_time);
+        let mut decode_ticks = 0i64;
+        let samples = track.samples.iter().map(|sample| {
+            let presented = decode_ticks + i64::from(sample.cts_offset) - media_time;
+            decode_ticks += i64::from(sample.duration);
+            (presented, sample.data.len() as u64, sample.sync)
+        }).collect::<Vec<_>>();
+        let expected = clip["samples"].as_array().expect("samples").iter().map(|sample| (sample["presentationTicks"].as_i64().expect("ticks"), sample["size"].as_u64().expect("size"), sample["sync"].as_bool().expect("sync"))).collect::<Vec<_>>();
+        assert_eq!(samples, expected, "{}", clip["id"]);
+    }
+}
+
+#[test]
+fn a_fragmented_recording_is_refused_by_name() {
+    let error = decode_mp4(&base64_bytes(phone_video()["fragmented"].as_str().expect("bytes"))).expect_err("fragments are not decoded");
+    assert!(error.contains("fragmented"), "{error}");
+}
+
+#[test]
+fn an_unknown_top_level_box_is_skipped() {
+    let mut bytes = base64_bytes(phone_video()["clips"][0]["base64"].as_str().expect("bytes"));
+    let samples = decode_mp4(&bytes).expect("decodes").tracks[0].samples.len();
+    bytes.extend_from_slice(&[0, 0, 0, 12, b'z', b'z', b'z', b'z', 1, 2, 3, 4]);
+    assert_eq!(decode_mp4(&bytes).expect("decodes").tracks[0].samples.len(), samples);
+}
+
 async fn synthetic_snapshot() -> Mp4Snapshot {
     Mp4Snapshot {
         schema: STDIO_MP4_DOCUMENT_SCHEMA.into(),

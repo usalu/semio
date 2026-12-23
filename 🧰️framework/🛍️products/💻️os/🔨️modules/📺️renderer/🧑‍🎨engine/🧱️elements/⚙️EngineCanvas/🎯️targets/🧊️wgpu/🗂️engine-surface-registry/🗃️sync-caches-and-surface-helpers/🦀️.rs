@@ -73,6 +73,15 @@ pub struct BoardSyncCache {
 pub struct RasterSyncCache {
     pub document_sync_json: Option<String>,
     pub assets_json: Option<String>,
+    pub asset_digests: std::collections::BTreeMap<String, String>,
+    /// 🩶️ Keys that show a flat picture: its identity and whether their own can never arrive.
+    pub placeholders: std::collections::BTreeMap<String, (Option<usize>, bool)>,
+    /// ⏳️ Keys without a picture that get a flat one when due: width, height, never arriving and the due time.
+    pub awaited: std::collections::BTreeMap<String, (u32, u32, bool, f64)>,
+    /// 🧷️ What every layer and mask last showed, empty for one that never had an image.
+    pub slots: std::collections::BTreeMap<String, String>,
+    /// 🫙️ First images of a layer or mask that had none: nothing is missing until they arrive.
+    pub unpainted: std::collections::BTreeSet<String>,
     pub camera_json: Option<String>,
     pub selection_json: Option<String>,
     pub hovered_id: Option<String>,
@@ -99,6 +108,11 @@ pub struct EditorSyncCache {
 pub(super) fn raster_sync_terminal(cache: &RasterSyncCache) -> bool {
     cache.document_sync_json.is_none()
         && cache.assets_json.is_none()
+        && cache.asset_digests.is_empty()
+        && cache.placeholders.is_empty()
+        && cache.awaited.is_empty()
+        && cache.slots.is_empty()
+        && cache.unpainted.is_empty()
         && cache.camera_json.is_none()
         && cache.selection_json.is_none()
         && cache.hovered_id.is_none()

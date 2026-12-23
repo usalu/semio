@@ -5,6 +5,7 @@ export type Point = readonly [number, number, number];
 export type Edge = readonly [Point, Point];
 type Triangle = readonly [Point, Point, Point];
 type Interval = [number, number];
+export type Span = { range: Interval; hidden: boolean };
 
 /** 📏️ Relative depth gap below which a line lies on a face: model vertices carry `f32` precision, so coplanar sources differ by that much. */
 const DEPTH_TOLERANCE = 2 ** -28;
@@ -98,6 +99,11 @@ function hides(covered: readonly number[], enter: number, leave: number): boolea
   return false;
 }
 
+/** 🌑️ Whether the whole edge is covered. */
+function full(covered: readonly number[]): boolean {
+  return covered.length === 2 && covered[0] === 0 && covered[1] === 1;
+}
+
 function grown<T extends Float64Array | Float32Array | Int32Array>(source: T): T {
   const larger = new (source.constructor as new (length: number) => T)(source.length * 2);
   larger.set(source);
@@ -121,6 +127,13 @@ export class Occluders {
   private found: number[] = [];
   private stamps = new Int32Array(0);
   private stamp = 0;
+  /** 🔖️ The edge in work, the runs covered so far and where its search goes on. */
+  private edge!: Edge;
+  private readonly covered: number[] = [];
+  private atLevel = 0;
+  private atColumn = -1;
+  private atRow = -1;
+  private atItem = -1;
   private readonly finest: number;
   private readonly minimum: readonly [number, number];
   private readonly scale: readonly [number, number];
@@ -283,7 +296,7 @@ export class Occluders {
   /** 📏️ The parameters at which one face covers the edge, merged into the sorted disjoint `covered` runs. */
   private occlude(id: number, edge: Edge, covered: number[]): void {
     const faces = this.faces, at = id * STRIDE;
-    const [[px, py, pz], [qx, qy, qz]] = edge;
+    const from3 = edge[0], to3 = edge[1], px = from3[0], py = from3[1], pz = from3[2], qx = to3[0], qy = to3[1], qz = to3[2];
     const ax = faces[at]!, ay = faces[at + 1]!, az = faces[at + 2]!, bx = faces[at + 3]!, by = faces[at + 4]!, bz = faces[at + 5]!, cx = faces[at + 6]!, cy = faces[at + 7]!, cz = faces[at + 8]!;
     const area = faces[at + 9]!;
     let low = 0, high = 1;
@@ -318,36 +331,59 @@ export class Occluders {
       low = Math.min(low, covered[from]!);
       high = Math.max(high, covered[to - 1]!);
     }
-    covered.splice(from, to - from, low, high);
+    if (to - from === 2) {
+      covered[from] = low;
+      covered[from + 1] = high;
+    } else if (from === covered.length) covered.push(low, high);
+    else covered.splice(from, to - from, low, high);
     if (this.found.length < VEIL_FACES) this.found.push(id);
   }
 
-  *classify(edge: Edge): Generator<void, { range: Interval; hidden: boolean }[]> {
+  *classify(edge: Edge): Generator<void, Span[]> {
     if (!this.index) yield* this.prepare();
-    const { levels, bucket } = this.index!;
-    const { faces, stamps } = this;
+    let spans = this.begin(edge);
+    while (!spans) {
+      yield;
+      spans = this.resume();
+    }
+    return spans;
+  }
+
+  /** 🚦️ Starts to classify an edge after `prepare` and returns its spans, or nothing when one bounded step was not enough: then `resume` until it returns them. */
+  begin(edge: Edge): Span[] | undefined {
+    const { faces, stamps, covered } = this;
     const stamp = (this.stamp = this.stamp === 0x7fffffff ? 1 : this.stamp + 1);
     if (stamp === 1) stamps.fill(0);
-    const minX = Math.min(edge[0][0], edge[1][0]), minY = Math.min(edge[0][1], edge[1][1]), maxX = Math.max(edge[0][0], edge[1][0]), maxY = Math.max(edge[0][1], edge[1][1]);
     const far = Math.max(edge[0][2], edge[1][2]);
-    const covered: number[] = [];
-    const full = () => covered.length === 2 && covered[0] === 0 && covered[1] === 1;
+    covered.length = 0;
+    this.edge = edge;
     this.found = [];
-    for (let at = 0; at < this.veil.length && !full(); at++) {
+    for (let at = 0; at < this.veil.length && !full(covered); at++) {
       const id = this.veil[at]!;
       stamps[id] = stamp;
       if (faces[id * STRIDE + 10]! < far) this.occlude(id, edge, covered);
     }
+    this.atLevel = 0;
+    this.atColumn = this.atRow = this.atItem = -1;
+    return this.resume();
+  }
+
+  /** ⏯️ One more bounded step of the edge given to `begin`. */
+  resume(): Span[] | undefined {
+    const { levels, bucket } = this.index!;
+    const { faces, stamps, stamp, covered, edge } = this;
+    const minX = Math.min(edge[0][0], edge[1][0]), minY = Math.min(edge[0][1], edge[1][1]), maxX = Math.max(edge[0][0], edge[1][0]), maxY = Math.max(edge[0][1], edge[1][1]);
+    const far = Math.max(edge[0][2], edge[1][2]);
     let work = 0;
     const dx = (edge[1][0] - edge[0][0]) * this.scale[0], dy = (edge[1][1] - edge[0][1]) * this.scale[1], steep = Math.abs(dy) > Math.abs(dx), depth = edge[0][2], fall = edge[1][2] - depth;
-    search: for (let level = 0; level <= this.finest && !full(); level++) {
+    search: for (let level = this.atLevel; level <= this.finest && !full(covered); level++, this.atColumn = -1) {
       const grid = levels[level];
       if (!grid) continue;
       const shrink = 1 << (this.finest - level), last = (1 << level) - 1;
       const x0 = this.unit(edge[0][0], 0) / shrink, y0 = this.unit(edge[0][1], 1) / shrink, x1 = this.unit(edge[1][0], 0) / shrink, y1 = this.unit(edge[1][1], 1) / shrink;
       const run = x1 - x0, rise = y1 - y0, along = steep ? rise : run, origin = steep ? y0 : x0;
       const lastColumn = this.cell(Math.max(x0, x1) + CELL_PADDING, level);
-      for (let column = this.cell(Math.min(x0, x1) - CELL_PADDING, level); column <= lastColumn; column++) {
+      for (let column = this.atColumn < 0 ? this.cell(Math.min(x0, x1) - CELL_PADDING, level) : this.atColumn; column <= lastColumn; column++, this.atRow = -1) {
         let a = y0, b = y1;
         if (Math.abs(run) > CELL_PADDING) {
           const low = column === 0 ? Math.min(x0, x1) : Math.max(Math.min(x0, x1), column - CELL_PADDING), high = column === last ? Math.max(x0, x1) : Math.min(Math.max(x0, x1), column + 1 + CELL_PADDING);
@@ -355,8 +391,8 @@ export class Occluders {
           b = y0 + Math.min(1, Math.max(0, (high - x0) / run)) * rise;
         }
         const bottom = this.cell(Math.max(a, b) + CELL_PADDING, level);
-        for (let row = this.cell(Math.min(a, b) - CELL_PADDING, level); row <= bottom; row++) {
-          if (++work % FACES_PER_STEP === 0) yield;
+        for (let row = this.atRow < 0 ? this.cell(Math.min(a, b) - CELL_PADDING, level) : this.atRow; row <= bottom; row++, this.atItem = -1) {
+          if (this.atItem < 0 && ++work > FACES_PER_STEP) return this.suspend(level, column, row, -1);
           const cell = (row << level) + column, place = steep ? row : column;
           if (grid.near[cell]! >= far) continue;
           let enter = 0, leave = 1;
@@ -368,8 +404,8 @@ export class Occluders {
           }
           const local = Math.min(far, depth + (fall > 0 ? leave : enter) * fall);
           if (grid.near[cell]! >= local) continue;
-          for (let item = grid.start[cell]!, end = grid.start[cell + 1]!; item < end; item++) {
-            if (++work % FACES_PER_STEP === 0) yield;
+          for (let item = this.atItem < 0 ? grid.start[cell]! : this.atItem, end = grid.start[cell + 1]!; item < end; item++) {
+            if (++work > FACES_PER_STEP) return this.suspend(level, column, row, item);
             if (grid.depths[item]! >= local) {
               if (faces[grid.items[item]! * STRIDE + 10]! - local > bucket) break;
               continue;
@@ -379,14 +415,14 @@ export class Occluders {
             stamps[id] = stamp;
             if (minX > faces[at + 14]! || faces[at + 12]! > maxX || minY > faces[at + 15]! || faces[at + 13]! > maxY) continue;
             this.occlude(id, edge, covered);
-            if (full()) break search;
+            if (full(covered)) break search;
             if (hides(covered, enter, leave)) break;
           }
         }
       }
     }
-    if (full()) this.veil = this.found;
-    const spans: { range: Interval; hidden: boolean }[] = [];
+    if (full(covered)) this.veil = this.found;
+    const spans: Span[] = [];
     let start = 0;
     for (let index = 0; index < covered.length; index++) {
       const end = covered[index]!;
@@ -396,6 +432,13 @@ export class Occluders {
     }
     if (1 - start > PARAMETER_TOLERANCE) spans.push({ range: [start, 1], hidden: covered.length > 0 && covered[covered.length - 1] === 1 });
     return spans;
+  }
+
+  private suspend(level: number, column: number, row: number, item: number): undefined {
+    this.atLevel = level;
+    this.atColumn = column;
+    this.atRow = row;
+    this.atItem = item;
   }
 }
 

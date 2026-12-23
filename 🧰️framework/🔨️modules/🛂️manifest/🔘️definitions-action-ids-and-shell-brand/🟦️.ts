@@ -78,7 +78,7 @@ export const FOCUS_ROW_CONTROL_ACTION_ID = "focusRowControl";
 export const FOCUS_ROW_CONTROL_ARG_ROW = "rowId";
 export const FOCUS_ROW_CONTROL_KEY = "F2";
 /** ✏️ Mirrors Rust `FOCUS_ROW_CONTROL_EDITABLE_KINDS`: the input kinds a row cell edits by typing. */
-export const FOCUS_ROW_CONTROL_EDITABLE_KINDS = ["text", "longText", "number", "date"] as const;
+export const FOCUS_ROW_CONTROL_EDITABLE_KINDS = ["text", "longText", "number", "date", "email", "url", "tel", "time", "dateTime"] as const;
 
 /** 🕸️ Mirrors Rust `NODE_GRAPH_VIEWPORT_ACTION_ID`: a window kind that declares it hosts one node-graph viewport. */
 export const NODE_GRAPH_VIEWPORT_ACTION_ID = "nodeGraphViewport";

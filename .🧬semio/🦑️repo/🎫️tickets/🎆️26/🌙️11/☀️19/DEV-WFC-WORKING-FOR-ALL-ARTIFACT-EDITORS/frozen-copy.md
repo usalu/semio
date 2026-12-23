@@ -19,3 +19,10 @@ a frozen copy: `~/.cache/semio-wfc/tree`, cloned at 09:54 from the shared tree. 
 started a new one limited to 8 GB. The new one was emptied while builds used it ("extern location … does not exist", "can't
 find crate for …"). The old store is back in place since 11:29. Until I say otherwise use only `wfc-frozen.sh`, `wfc-cargo.sh`,
 `repo cargo` and `repo test-file`; no `repo run`, no `repo dev`, no `repo cache`. Errors of the kind above are not yours: tell me.
+
+## 🚫️ No `repo replica run` from the new CLI (23 December)
+
+The CLI that is about to be installed links the replica daemon and publish code of the shared tree. Blocker `g1-m20-475` says:
+do not build a replica daemon from that code (it fails 8 of 248 engine scenarios). Until the blocker is cleared, do not run
+`repo replica run` with the installed `repo`. The running daemon has its own binary (`fleet/entry/native/repo`) and is not
+touched by the installation.

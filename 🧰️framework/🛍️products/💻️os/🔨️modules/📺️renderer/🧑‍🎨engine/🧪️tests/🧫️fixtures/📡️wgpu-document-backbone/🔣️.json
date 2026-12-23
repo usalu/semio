@@ -24,12 +24,7 @@
               "uri": "actor://doc-1"
             }
           },
-          "payload": [
-            1,
-            2,
-            3,
-            255
-          ]
+          "payload": "AQID/w=="
         }
       }
     },
@@ -79,16 +74,31 @@
                 "uri": "actor://doc-1"
               }
             },
-            "payload": [
-              1,
-              2,
-              3,
-              255
-            ]
+            "payload": "AQID/w=="
           }
         }
       ],
       "events": []
     }
-  }
+  },
+  "refused": [
+    {
+      "name": "an array of numbers is not a send-message payload",
+      "host": {
+        "sendMessage": {
+          "target": {
+            "backbone": {
+              "uri": "actor://doc-1"
+            }
+          },
+          "payload": [
+            1,
+            2,
+            3,
+            255
+          ]
+        }
+      }
+    }
+  ]
 }

@@ -185,11 +185,17 @@ pub struct ArtifactSyncStatus {
     /// 🫧️ The upload that waiting edits need before the hub can take them.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub blob_upload: Option<BlobUploadStatus>,
+    /// 📥️ The download that held hub frames need before they can be applied.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub blob_download: Option<BlobUploadStatus>,
+    /// 🏠️ Edits too large to be shared: saved on this device only, missing for everyone else; absent while there are none.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub local_only: Option<usize>,
 }
 
 impl Default for ArtifactSyncStatus {
     fn default() -> Self {
-        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None }
+        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }
     }
 }
 

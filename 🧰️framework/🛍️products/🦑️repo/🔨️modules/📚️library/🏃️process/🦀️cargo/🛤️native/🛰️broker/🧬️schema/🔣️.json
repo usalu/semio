@@ -3,6 +3,7 @@
   "$id": "https://semio.tech/framework/repo/cargo-native/v1/broker",
   "title": "Native repository Cargo broker: session directories, broker protocol and admission subset.",
   "definitions": {
+    "Messages": {"description": "The bilingual lines this crate prints.", "const": {"en": {"closure": "the module closure of {source} could not be read ({reason}): its size is the sources of its own directory"}, "de": {"closure": "der Modulabschluss von {source} war nicht lesbar ({reason}): seine Größe sind die Quellen seines eigenen Verzeichnisses"}}},
     "Protocol": {
       "const": {
         "version": 1,
@@ -211,6 +212,7 @@
         "unitHistoryGrowthFactor": 1.1,
         "sourceExtension": ".rs",
         "packageManifestFile": "Cargo.toml",
+        "packageDirectory": "📦️packages",
         "forecastSizeToleranceBasisPoints": 2500,
         "externalSourceMarkers": [
           "/registry/src/",

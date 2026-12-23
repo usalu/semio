@@ -139,6 +139,10 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
 mod tests;
 //#endregion 🔹Tests
 
+/// 🛤️ The io-graph edges to and from the semio hubs.
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs"]
+pub mod hubs;
+
 #[path = "."]
 pub mod standards {
     #[path = "."]
@@ -244,6 +248,8 @@ pub mod examples {
         pub use semio_s_artifact_gis_gisterrain_editor::examples::demo::*;
 
     }
+    pub use semio_s_artifact_gis_gisterrain_editor::examples::alpine_valley;
+    pub use semio_s_artifact_gis_gisterrain_editor::examples::volcano_crater;
 }
 
 #[path = "."]

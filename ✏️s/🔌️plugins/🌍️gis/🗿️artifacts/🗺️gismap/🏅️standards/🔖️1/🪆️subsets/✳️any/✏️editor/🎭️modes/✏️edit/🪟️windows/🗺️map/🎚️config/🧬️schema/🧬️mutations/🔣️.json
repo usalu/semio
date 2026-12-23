@@ -20,6 +20,9 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/window/gis/map/config/mutation/set-layer-stroke-scale/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/window/gis/map/config/mutation/set-layer-order/schema.json"
     }
   ]
 }

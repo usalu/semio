@@ -5,7 +5,10 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
-pub struct RemodelingFrameCursor { pub stream_id: Option<String>, pub frame_index: u32 }
+pub struct RemodelingFrameCursor {
+    pub stream_id: Option<String>,
+    pub frame_index: u32,
+}
 
 #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving)]
 #[value(rename_all = "camelCase")]
@@ -161,6 +164,8 @@ impl semio_plugin::WindowConfigOwner for RemodelingFramesWindowConfigOwner {
 }
 pub fn current<C>(view: &semio_plugin::ConfigView<'_, C>) -> RemodelingFramesWindowConfig { view.window::<RemodelingFramesWindowConfigOwner>().cloned().unwrap_or_default() }
 pub fn from_snapshot(snapshot: Option<&semio_plugin::WindowConfigSnapshot>) -> RemodelingFramesWindowConfig { snapshot.and_then(|snapshot| snapshot.get::<RemodelingFramesWindowConfigOwner>()).cloned().unwrap_or_default() }
+/// 🪟️ The write of `config` into the Frames window `id`.
+pub fn addressed_window(id: &str, config: RemodelingFramesWindowConfig) -> semio_plugin::WindowConfigMutation { semio_plugin::WindowConfigMutation::of::<RemodelingFramesWindowConfigOwner>(id, RemodelingFramesWindowConfigMutation::SetFrameCursor { frame_cursor: config.frame_cursor }) }
 pub fn addressed(view: &semio_plugin::ViewModel, config: RemodelingFramesWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> { let id = view.window_id.as_deref().ok_or_else(|| semio_plugin::Fault::from("remodeling-frames-window-required"))?; let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| semio_plugin::Fault::from("remodeling-window-stale"))?; if kind != super::REMODELING_PLAY_WINDOW_FRAMES { return Err(semio_plugin::Fault::from("remodeling-frames-window-kind-required")); } Ok(semio_plugin::WindowConfigMutation::of::<RemodelingFramesWindowConfigOwner>(id, RemodelingFramesWindowConfigMutation::SetFrameCursor { frame_cursor: config.frame_cursor })) }
 
 //#region 🔺️Diff

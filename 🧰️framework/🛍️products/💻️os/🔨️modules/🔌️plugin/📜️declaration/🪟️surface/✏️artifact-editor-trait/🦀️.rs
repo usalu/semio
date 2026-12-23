@@ -133,6 +133,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn bounded_one_shot_reduce(_input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, EditorApp<Self>>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
         Err(plugin_sdk_fault("editor declares no bounded one-shot reducer"))
     }
+    /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
+    /// disables Start. Default: nothing blocks.
+    fn tool_run_blocker(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
+        None
+    }
     /// ⏯️ Author-owned run/revalidate job builder whose runtime owner is `EditorApp<Self>`.
     fn build_tool_run_job(_request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<ToolRunJob>, Fault> {
         Ok(None)
@@ -182,6 +187,13 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Self::retained_window_config_target(verb, view)
     }
 
+    /// 🎫️ A decoded command was admitted as `operation`, or with `None` failed before it became one. `true` asks the
+    /// framework to follow up: it watches that operation (`operation_ended_unpublished`) and redraws once it published
+    /// nothing.
+    fn command_admitted(_command: &Self::Command, _instance: u32, _window: Option<&str>, _operation: Option<u64>) -> bool {
+        false
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -190,6 +202,14 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// `ArtifactApp::interaction_scope` by `EditorApp<Self>`, where the contract lives.
     fn interaction_scope(_verb: InteractionVerb, _domains: &[&str]) -> Option<UiDirtyScope> {
         None
+    }
+
+    /// 🪞️ Whether the config rows `verb` publishes belong to its document edit: undoing that edit restores what they
+    /// changed and redoing it applies them again, each only while the config still holds what the other left, so a later
+    /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+    /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+    fn config_follows_document_edit(_verb: &str) -> bool {
+        false
     }
 
     /// ⏳️ This editor's operation-progress refresh scope — forwarded verbatim to

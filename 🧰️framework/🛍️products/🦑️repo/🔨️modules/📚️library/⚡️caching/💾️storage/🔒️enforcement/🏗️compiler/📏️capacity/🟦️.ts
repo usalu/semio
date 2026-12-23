@@ -91,13 +91,14 @@ export async function withCompilerSharedHeadroomV1<T>(image:Pick<NativeImageStor
  },undefined,collector);
  return withCompilerWriterCustodyV1(image,leaseDirectory,control,{...request,mode:"shared"},body);
 }
-/** 📝️ Admits an issued shared image writer for the physical growth its operation requires. */
+/** 📝️ Admits an issued shared image writer for the physical growth its operation requires: the whole allocation for a compiler, the publication metadata for an offline workspace lock, and for a stage the bytes learned for its input (`stageBytes`), never more than the allocation. */
 export function withCompilerWorkspaceSharedWriteV1<T>(
  storage: NativeStorageReservationV1, leaseDirectory: string, control: ResourceLeaseControl,
- body: (control: ResourceLeaseControl) => Promise<T>, operation: "compiler" | "offline-workspace-lock" = "compiler"
+ body: (control: ResourceLeaseControl) => Promise<T>, operation: "compiler" | "offline-workspace-lock" | Readonly<{ stageBytes: number }> = "compiler"
 ): Promise<T> {
  const owner = workspaceOwner(storage,control), current = writers.getStore();
- const requiredBytes = operation === "offline-workspace-lock" ? schema.definitions.Protocol.const.nativePublicationMetadataBytes : storage.allocation.bytes;
+ if (typeof operation === "object" && !(Number.isSafeInteger(operation.stageBytes) && operation.stageBytes > 0)) throw Error("Actual stage headroom required");
+ const requiredBytes = operation === "offline-workspace-lock" ? schema.definitions.Protocol.const.nativePublicationMetadataBytes : operation === "compiler" ? storage.allocation.bytes : Math.min(operation.stageBytes, storage.allocation.bytes);
  const write = (actual: ResourceLeaseControl) => withCompilerWorkspaceBorrowV1(storage,actual,phase =>
   withCompilerSharedHeadroomV1({root:storage.backing.root,maximumPhysicalBytes:storage.backing.maximumPhysicalBytes,recheck:storage.recheck},leaseDirectory,phase,requiredBytes,{version:1,wait:true},body,owner.recover,undefined,owner.relieve,owner.waitForHeadroom));
  return current?.root === owner.root ? writerOperation(current,control,write) : write(control);

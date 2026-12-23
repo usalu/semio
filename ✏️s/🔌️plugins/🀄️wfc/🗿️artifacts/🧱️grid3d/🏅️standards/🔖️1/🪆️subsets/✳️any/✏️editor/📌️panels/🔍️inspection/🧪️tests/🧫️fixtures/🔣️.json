@@ -1,7 +1,7 @@
 {
   "cases": [
-    { "name": "nothing selected shows the problem, the collapse and the layers", "selected": [], "sections": ["problem", "run", "view"], "rows": ["wfc-grid3d-inspector.seed", "wfc-grid3d-inspector.status", "wfc-grid3d-inspector.layer.z"] },
-    { "name": "one cell shows identity, actions, candidates and neighbours", "selected": ["0:1:0"], "sections": ["identity", "actions", "candidates", "neighbours"], "rows": ["wfc-grid3d-inspector.position", "wfc-grid3d-inspector.entropy", "wfc-grid3d-inspector.candidate.air"] },
+    { "name": "nothing selected shows the problem, the collapse and the layers", "selected": [], "sections": ["problem", "run", "view", "legend"], "rows": ["wfc-grid3d-inspector.seed", "wfc-grid3d-inspector.status", "wfc-grid3d-inspector.layer.z", "wfc-grid3d-inspector.legend.open", "wfc-grid3d-inspector.legend.contradiction"] },
+    { "name": "one cell shows identity, actions, candidates and neighbours", "selected": ["0:1:0"], "sections": ["identity", "actions", "candidates", "neighbours"], "rows": ["wfc-grid3d-inspector.count", "wfc-grid3d-inspector.position", "wfc-grid3d-inspector.entropy", "wfc-grid3d-inspector.candidate.air"] },
     { "name": "several cells show shared values and batch actions", "selected": ["0:1:0", "1:1:0"], "sections": ["identity", "actions", "candidates"], "rows": ["wfc-grid3d-inspector.size", "wfc-grid3d-inspector.collapse", "wfc-grid3d-inspector.candidate.wall"] },
     { "name": "a tile shows its fields and rules", "selected": ["tile:wall"], "sections": ["tile", "rules"], "rows": ["wfc-grid3d-inspector.weight", "wfc-grid3d-inspector.label"] }
   ]

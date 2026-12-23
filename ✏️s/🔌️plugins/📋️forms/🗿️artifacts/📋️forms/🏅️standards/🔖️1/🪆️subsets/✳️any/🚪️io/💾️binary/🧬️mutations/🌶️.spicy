@@ -1,4 +1,6 @@
-module Stdio_json_mutations;
-type Document = unit {
-    payload: bytes &eod;
+module Forms_mutation;
+public type Document = unit {
+    format: b"\x01";
+    ordinal: uint8;
+    value: bytes &eod;
 };

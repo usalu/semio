@@ -4,7 +4,7 @@ name = "semio-s-artifact-draw-drawing-read"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Drawing import: the deserializers that read SVG and JSON documents into a drawing"
+description = "Drawing import: the deserializers that read SVG, DXF, DWG, PDF, plain text and JSON documents into a drawing"
 
 [package.metadata.semio]
 role = "library"
@@ -33,6 +33,17 @@ semio-s-artifact-draw-drawing-io = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
+semio-s-artifact-stdio-dwg-read = { workspace = true }
+semio-s-artifact-stdio-dwg-geometry = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
+semio-s-artifact-stdio-pdf = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }
@@ -40,4 +51,5 @@ semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-
 semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-write = { workspace = true }
 serde_json = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
 semio-s-artifact-draw-drawing = { path = "../../../../../../../../📦️packages/🦀️rust" }

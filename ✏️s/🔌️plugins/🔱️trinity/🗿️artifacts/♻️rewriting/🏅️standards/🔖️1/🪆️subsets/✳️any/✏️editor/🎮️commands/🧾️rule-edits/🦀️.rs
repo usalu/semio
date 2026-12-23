@@ -1,0 +1,155 @@
+//! 🧾️ The document verbs of the rule: each yields the mutations of one gesture as one edit.
+
+use crate::editor::rewriting::messages::Message;
+use crate::editor::rewriting::rule_gestures::{self, Gesture};
+use crate::editor::rewriting::rule_views::{rule_positions, RuleSide};
+use crate::editor::rewriting::TrinityRewritingCommand as Command;
+use crate::standards::v1::subsets::any::content::read;
+use crate::standards::v1::subsets::any::schema::mutations::*;
+use crate::standards::v1::subsets::any::schema::rule::{is_identifier, ParameterKind, ParameterSpec, RuleDangling, RuleMode, RulePortDirection, RuleRole, RuleStrategy};
+use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+use semio_framework_graph_manifest::PropertyValue;
+use semio_plugin::app::ChildContentView;
+use semio_plugin::{Emit, Fault, FaultCode, FaultOrigin, NoConfigMutation};
+
+/// 🚫️ The refusal of a gesture, with the sentence that explains it.
+pub fn refused(reason: Message) -> Fault {
+    Fault::new(FaultOrigin::App, FaultCode::new("trinity.rewriting.gesture-refused"), reason.text(semio_ui_locale::Locale::En))
+}
+
+/// 🎭️ A role by its wire name.
+pub fn role_of(name: &str) -> Option<RuleRole> {
+    match name {
+        "preserve" => Some(RuleRole::Preserve),
+        "delete" => Some(RuleRole::Delete),
+        "create" => Some(RuleRole::Create),
+        "forbid" => Some(RuleRole::Forbid),
+        _ => None,
+    }
+}
+
+/// 🎚️ A parameter value read by its declared kind; `None` for text that is no such value.
+pub fn parameter_value(kind: ParameterKind, text: &str) -> Option<PropertyValue> {
+    match kind {
+        ParameterKind::Number => text.trim().parse::<f64>().ok().filter(|number| number.is_finite()).map(PropertyValue::Number),
+        ParameterKind::Boolean => match text.trim() {
+            "true" => Some(PropertyValue::Bool(true)),
+            "false" => Some(PropertyValue::Bool(false)),
+            _ => None,
+        },
+        ParameterKind::String => Some(PropertyValue::String(text.to_owned())),
+    }
+}
+
+/// ♟️ The strategy with one named field replaced; `None` for an unknown field or value.
+pub fn strategy_with(current: &RuleStrategy, field: &str, value: &str) -> Option<RuleStrategy> {
+    let mut next = current.clone();
+    match (field, value) {
+        ("mode", "once") => next.mode = RuleMode::Once,
+        ("mode", "all") => next.mode = RuleMode::All,
+        ("mode", "exhaustive") => next.mode = RuleMode::Exhaustive,
+        ("dangling", "delete") => next.dangling = RuleDangling::Delete,
+        ("dangling", "refuse") => next.dangling = RuleDangling::Refuse,
+        ("injective", "true") => next.injective = true,
+        ("injective", "false") => next.injective = false,
+        ("steps", number) => next.limits.steps = number.trim().parse().ok().filter(|limit| *limit > 0)?,
+        ("elements", number) => next.limits.elements = number.trim().parse().ok().filter(|limit| *limit > 0)?,
+        ("matches", number) => next.limits.matches = number.trim().parse().ok().filter(|limit| *limit > 0)?,
+        _ => return None,
+    }
+    Some(next)
+}
+
+fn targets<'a>(ids: &'a [String], selection: &'a [String]) -> &'a [String] {
+    if ids.is_empty() { selection } else { ids }
+}
+
+fn role_parameters(state: &RewritingSnapshot, name: &str, kind: &str) -> Gesture {
+    let kind = match kind {
+        "number" => ParameterKind::Number,
+        "boolean" => ParameterKind::Boolean,
+        _ => ParameterKind::String,
+    };
+    let name = name.trim();
+    if !is_identifier(name) || state.rule.parameters.iter().any(|parameter| parameter.name == name) {
+        return Err(Message::NameTaken);
+    }
+    let default = match kind {
+        ParameterKind::Number => PropertyValue::Number(0.0),
+        ParameterKind::Boolean => PropertyValue::Bool(false),
+        ParameterKind::String => PropertyValue::String(String::new()),
+    };
+    Ok(vec![set_parameter_spec::set_parameter_spec::<RewriteRuleMutation>(ParameterSpec { name: name.to_owned(), kind, default })])
+}
+
+/// 🌿️ A neighbour of `anchor` on the drawn side, placed to its right.
+fn connected(state: &RewritingSnapshot, anchor: &str, kind: &str) -> Gesture {
+    let point = rule_positions(&state.rule, &state.rule_layout).get(anchor).copied().ok_or(Message::Unsupported)?;
+    rule_gestures::insert_connected(&state.rule, (anchor, ""), true, Some(kind), point.x + 220.0, point.y)
+}
+
+/// 🧮️ The mutations of a rule verb over `state`; `selection` is the rule selection.
+pub fn rule_edit(state: &RewritingSnapshot, command: &Command, selection: &[String]) -> Gesture {
+    let rule = &state.rule;
+    Ok(match command {
+        Command::AddRuleNode { kind } => {
+            let count = rule.nodes.len();
+            rule_gestures::insert_node(rule, Some(kind), (count % 4) as f64 * 220.0, (count / 4) as f64 * 160.0)
+        }
+        Command::AddConnected { kind, ids } => connected(state, targets(ids, selection).iter().find(|id| rule.node(id).is_some()).ok_or(Message::Unsupported)?, kind)?,
+        Command::ConnectSelected { ids } => {
+            let nodes: Vec<&String> = targets(ids, selection).iter().filter(|id| rule.node(id).is_some()).collect();
+            let [source, target] = nodes[..] else { return Err(Message::EdgeImpossible) };
+            rule_gestures::connect(rule, (source, ""), (target, ""))?
+        }
+        Command::SetRole { role, ids } => rule_gestures::set_role(rule, targets(ids, selection), role_of(role).ok_or(Message::Unsupported)?)?,
+        Command::DeleteElements { side, ids } => {
+            let side = if side == "right" { RuleSide::Right } else { RuleSide::Left };
+            let (nodes, edges): (Vec<String>, Vec<String>) = targets(ids, selection).iter().cloned().partition(|id| rule.node(id).is_some());
+            rule_gestures::delete(rule, side, &nodes, &edges)?
+        }
+        Command::RenameVariable { var, name } => rule_gestures::rename(rule, targets(std::slice::from_ref(var), selection).first().map_or("", String::as_str), name)?,
+        Command::ChangeKind { kind, ids } => rule_gestures::change_kind(rule, targets(ids, selection), kind),
+        Command::ToggleDirected { var } => rule_gestures::toggle_directed(rule, var)?,
+        Command::ToggleEnsure { var } => rule_gestures::toggle_ensure(rule, var)?,
+        Command::AddPort { var, name, direction } => rule_gestures::add_port(rule, var, name, match direction.as_str() {
+            "in" => RulePortDirection::In,
+            "out" => RulePortDirection::Out,
+            _ => RulePortDirection::Undirected,
+        })?,
+        Command::RemovePort { var, port } => rule_gestures::remove_port(rule, var, port)?,
+        Command::SetAssignment { var, value } => {
+            let (property, expression) = value.split_once('=').ok_or(Message::Unsupported)?;
+            rule_gestures::assign(rule, var, property, expression)?
+        }
+        Command::RemoveAssignment { var, property } => rule_gestures::assign(rule, var, property, "")?,
+        Command::SetCondition { value } => rule_gestures::set_condition(rule, value),
+        Command::SetStrategy { field, value } => rule_gestures::set_strategy(rule, strategy_with(&rule.strategy, field, value).ok_or(Message::Unsupported)?),
+        Command::SetParameter { name, value, .. } => {
+            let Some(parameter) = rule.parameters.iter().find(|parameter| &parameter.name == name) else { return Ok(Vec::new()) };
+            parameter_value(parameter.kind, value).filter(|parsed| state.parameter_bindings.get(name) != Some(parsed)).map(|parsed| change_parameter_binding::change_parameter_binding::<RewriteRuleMutation>(name.clone(), parsed)).into_iter().collect()
+        }
+        Command::AddParameter { name, kind } => role_parameters(state, name, kind)?,
+        Command::RemoveParameter { name } => {
+            let mut work = vec![remove_parameter_spec::remove_parameter_spec::<RewriteRuleMutation>(name.clone())];
+            work.extend(state.parameter_bindings.contains_key(name).then(|| remove_parameter_binding::remove_parameter_binding::<RewriteRuleMutation>(name.clone())));
+            work
+        }
+        _ => return Err(Message::Unsupported),
+    })
+}
+
+/// 📤️ A rule verb as one edit.
+pub fn emit(state: &RewritingSnapshot, command: &Command, selection: &[String]) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
+    rule_edit(state, command, selection).map(Emit::mutations).map_err(refused)
+}
+
+/// 🪄️ Replaces the rule with one matching the selected part of the working graph, as one edit.
+pub fn rule_from_selection(state: &RewritingSnapshot, children: &ChildContentView, ids: &[String], selection: &[String]) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
+    let graph = read(state, children)?;
+    let work = crate::editor::rewriting::apply::rule_from_selection(&state.rule, &graph, targets(ids, selection));
+    if work.is_empty() {
+        return Err(refused(Message::SelectionEmpty));
+    }
+    Ok(Emit::mutations(work))
+}

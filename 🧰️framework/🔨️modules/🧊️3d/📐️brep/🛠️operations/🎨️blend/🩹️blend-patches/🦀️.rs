@@ -12,9 +12,29 @@ pub(super) enum BlendSpec {
     VariableFillet(f64, f64),
     /// 🎨️ Cutting plane at the first distance along `faces[0]` and the second along `faces[1]`.
     Chamfer(f64, f64),
+    /// 🎨️ Rolling ball along a cap arc whose radius passes from the edge's start to its end.
+    Ramp(f64, f64),
 }
 
 impl BlendSpec {
+    /// 🎨️ The two amounts of the spec, a fillet's radius twice.
+    pub(super) fn amounts(&self) -> [f64; 2] {
+        match *self {
+            BlendSpec::Fillet(r) => [r, r],
+            BlendSpec::VariableFillet(a, b) | BlendSpec::Chamfer(a, b) | BlendSpec::Ramp(a, b) => [a, b],
+        }
+    }
+
+    /// 🎨️ The same blend with every amount multiplied by `factor`.
+    pub(super) fn scaled(&self, factor: f64) -> Self {
+        match *self {
+            BlendSpec::Fillet(r) => BlendSpec::Fillet(r * factor),
+            BlendSpec::VariableFillet(a, b) => BlendSpec::VariableFillet(a * factor, b * factor),
+            BlendSpec::Chamfer(a, b) => BlendSpec::Chamfer(a * factor, b * factor),
+            BlendSpec::Ramp(a, b) => BlendSpec::Ramp(a * factor, b * factor),
+        }
+    }
+
     pub(super) fn fillet_radius(&self) -> Option<f64> {
         match self {
             BlendSpec::Fillet(r) => Some(*r),
@@ -31,6 +51,7 @@ impl BlendSpec {
 pub(super) enum EndTrim {
     Iso(f64),
     Conic(Curve3),
+    Chain(Vec<Piece>),
 }
 
 /// 🎨️ One blend patch: its analytic support plus the parametric addresses of its four boundaries.
@@ -55,6 +76,8 @@ pub(super) struct Patch {
     /// except on a variable-radius cone.
     pub(super) run: [(f64, f64); 2],
     pub(super) ends: [EndTrim; 2],
+    /// 📐️ How far the support keeps from its true surface; zero for an analytic one.
+    pub(super) tolerance: f64,
 }
 
 impl Patch {
@@ -68,12 +91,12 @@ impl Patch {
     pub(super) fn tangency(&self, i: usize) -> Curve3 {
         self.surface.isocurve(self.cross_dir, self.cross[i])
     }
-    /// 🎨️ The end curve at `slot` and its own parameter range, running from `faces[0]`'s tangency
-    /// point to `faces[1]`'s.
-    pub(super) fn end_curve(&self, slot: usize) -> (Curve3, (f64, f64)) {
+    /// 🎨️ The stretches of the end at `slot`, running from `faces[0]`'s tangency point to `faces[1]`'s.
+    pub(super) fn end_pieces(&self, slot: usize) -> Vec<Piece> {
         match &self.ends[slot] {
-            EndTrim::Iso(w) => (self.surface.isocurve(self.run_dir(), *w), (self.cross[0], self.cross[1])),
-            EndTrim::Conic(curve) => (curve.clone(), (0.0, 1.0)),
+            EndTrim::Iso(w) => vec![(self.surface.isocurve(self.run_dir(), *w), (self.cross[0], self.cross[1]), false)],
+            EndTrim::Conic(curve) => vec![(curve.clone(), (0.0, 1.0), false)],
+            EndTrim::Chain(pieces) => pieces.clone(),
         }
     }
     /// 🎨️ Whether the ring `[tangency 0, end@hi, tangency 1, end@lo]` walks the patch's `(u, v)`
@@ -153,6 +176,7 @@ pub(super) fn build_patch(body: &Body, edge: EdgeId, solid_faces: &BTreeSet<Face
         end_vertex: [ent.v0, ent.v1],
         run: [(0.0, 0.0); 2],
         ends: [EndTrim::Iso(0.0), EndTrim::Iso(0.0)],
+        tolerance: 0.0,
     };
     match (&s0, &s1, &curve) {
         (Surface::Plane { .. }, Surface::Plane { .. }, Curve3::Line { origin, dir }) => {
@@ -164,8 +188,10 @@ pub(super) fn build_patch(body: &Body, edge: EdgeId, solid_faces: &BTreeSet<Face
             let point = *origin + *dir * ent.range.0;
             match spec {
                 BlendSpec::Fillet(r) => cylinder_patch(base, point, axis, m0, m1, r),
+                BlendSpec::VariableFillet(r0, r1) if (r1 - r0).abs() <= DIR_EPS * r0 => cylinder_patch(base, point, axis, m0, m1, r0),
                 BlendSpec::VariableFillet(r0, r1) => cone_fillet_patch(base, &curve, ent.range, m0, m1, r0, r1),
                 BlendSpec::Chamfer(d0, d1) => chamfer_plane_patch(base, point, axis, m0, m1, d0, d1),
+                BlendSpec::Ramp(..) => Err(KernelError::Operation("blend: a ramped radius needs a cap arc".into())),
             }
         }
         (Surface::Plane { .. }, Surface::Cylinder { .. }, Curve3::Circle { .. }) => cap_patch(body, base, 1, 0, spec),
@@ -252,13 +278,12 @@ fn cone_fillet_patch(base: Patch, curve: &Curve3, range: (f64, f64), m0: Vec3, m
 /// tangency at `v = 0` to the cap's at `v = π/2`) and a chamfer's is exactly a cone frustum (whose
 /// two tangency circles are `v = const` iso-lines too). The band is closed in the azimuth, so its
 /// two ends are one seam curve used twice — the same device `make_cylinder`'s own lateral face uses.
+/// A partial arc keeps the same support over its own azimuth, run counter-clockwise about the
+/// support's axis.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize, spec: BlendSpec) -> Result<Patch, KernelError> {
     let lateral = base.faces[lateral_index];
     let plane_face = base.faces[plane_index];
-    if !base.closed {
-        return Err(KernelError::Operation("blend: a plane/cylinder edge must be the cylinder's own full cap circle".into()));
-    }
     let ent = body.edges.get(base.edge).unwrap().clone();
     let Curve3::Circle { frame: circle_frame, radius: cap_radius } = body.curves3.get(ent.curve).unwrap().clone() else {
         return Err(KernelError::Operation("blend: expected a circular cap edge".into()));
@@ -273,12 +298,27 @@ fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize,
     if cyl_frame.z.cross(plane_normal).norm() > DIR_EPS {
         return Err(KernelError::Operation("blend: an exact cap blend needs the cap plane perpendicular to the cylinder axis".into()));
     }
-    let seam_point = body.vertices.get(ent.v0).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+    let into_solid = -plane_normal;
+    let mut base = base;
+    let mut seam_point = body.vertices.get(ent.v0).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+    if !base.closed {
+        let middle = body.curves3.get(ent.curve).unwrap().eval(0.5 * (ent.range.0 + ent.range.1));
+        let across = outward_normal_at(body, base.faces[0], middle)?.cross(outward_normal_at(body, base.faces[1], middle)?);
+        if across.dot(traversal_direction(body, base.edge, base.faces[0])?) <= 0.0 {
+            return Err(KernelError::Operation("blend: only convex edges have a rolling-ball blend on this side".into()));
+        }
+        let axis = if matches!(spec, BlendSpec::Chamfer(..)) { into_solid } else { plane_normal };
+        let sweep = (ent.range.1 - ent.range.0) * circle_frame.z.dot(axis).signum();
+        if sweep < 0.0 {
+            base.end_vertex = [ent.v1, ent.v0];
+            seam_point = body.vertices.get(ent.v1).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+        }
+        base.run = [(0.0, sweep.abs()); 2];
+    }
     let radial = unit(seam_point - circle_frame.origin, "cap seam radial")?;
     if outward_normal_at(body, lateral, seam_point)?.dot(radial) <= 0.0 {
         return Err(KernelError::Operation("blend: only convex cap edges have a blend on this side".into()));
     }
-    let into_solid = -plane_normal;
     let (surface, cross) = match spec {
         BlendSpec::Fillet(r) => {
             if r >= cap_radius {
@@ -295,6 +335,16 @@ fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize,
             let apex_offset = (cap_radius - d_plane) * d_lateral / d_plane;
             let frame = Frame3 { origin: circle_frame.origin - into_solid * apex_offset, x: radial, y: into_solid.cross(radial), z: into_solid };
             (Surface::Cone { frame, half_angle: (d_plane / d_lateral).atan() }, [apex_offset + d_lateral, apex_offset])
+        }
+        BlendSpec::Ramp(a, b) => {
+            if base.closed {
+                return Err(KernelError::Operation("blend: a ramped radius needs an open arc".into()));
+            }
+            let (a, b) = if base.end_vertex[0] == ent.v0 { (a, b) } else { (b, a) };
+            let frame = Frame3 { origin: circle_frame.origin, x: radial, y: plane_normal.cross(radial), z: plane_normal };
+            let (surface, tolerance) = ramp_patch(frame, cap_radius, a, b, base.run[0].1)?;
+            base.tolerance = tolerance.max(f64::MIN_POSITIVE);
+            (surface, [0.0, 1.0])
         }
         BlendSpec::VariableFillet(..) => return Err(KernelError::Operation("blend: a variable radius needs a straight edge between two planes".into())),
     };

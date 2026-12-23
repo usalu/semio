@@ -9,7 +9,7 @@ use semio_ui_wgpu_light::tree_window::{served_requests, TreeWindowRequest, TreeW
 
 #[cfg(not(target_arch = "wasm32"))]
 fn native_scene_kind_allowed(kind: semio_ui_declaration::ui::SurfaceKind, allow_authored_canvas2d: bool) -> bool {
-    kind == semio_ui_declaration::ui::SurfaceKind::World3d || (kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && allow_authored_canvas2d)
+    matches!(kind, semio_ui_declaration::ui::SurfaceKind::World3d | semio_ui_declaration::ui::SurfaceKind::Paint2d) || (kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && allow_authored_canvas2d)
 }
 
 /// 🚚️ Advertises the native scene page receiver only for its projected mounted window body.
@@ -26,7 +26,7 @@ pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, w
         let Some(index) = removable else { return false };
         view.tree_windows.remove(index);
     }
-    let offset = if kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d { ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET } else { 0 };
+    let offset = if matches!(kind, semio_ui_declaration::ui::SurfaceKind::Canvas2d | semio_ui_declaration::ui::SurfaceKind::Paint2d) { ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET } else { 0 };
     view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: body.to_owned(), node_key: WINDOW_RESOURCE_SCENE_SUPPORT_KEY.to_owned(), open: None, offset, rows: 0 });
     true
 }

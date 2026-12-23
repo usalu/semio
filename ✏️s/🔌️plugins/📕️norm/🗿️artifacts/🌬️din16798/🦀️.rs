@@ -61,6 +61,7 @@ pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio
         .snapshot_inference::<semio_s_artifact_norm_din16798_inferences::Din16798Inference, _>(semio_s_artifact_norm_din16798_inferences::din16798_artifact_inference_descriptor())
         .snapshot_inference::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din16798_editor::DinEn16798Family>, _>(semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_din16798_editor::DinEn16798Family>())
         .composers(semio_s_artifact_norm_din16798_io::io_registry::entries())
+        .io_entries(semio_s_artifact_norm_din16798_io::io_entries())
         .languages(pilot_languages())
         .document_codec::<semio_plugin::EditorApp<semio_s_artifact_norm_din16798_editor::Din16798PlayApp>>()
         .try_build()

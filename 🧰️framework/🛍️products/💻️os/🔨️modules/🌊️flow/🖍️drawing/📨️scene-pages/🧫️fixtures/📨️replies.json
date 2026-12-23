@@ -1,0 +1,220 @@
+{
+  "$schema": "./🧬️.json",
+  "retries": 2,
+  "deadlineMs": 5000,
+  "pages": [
+    "a\n",
+    "b\n",
+    "c\n"
+  ],
+  "cases": [
+    {
+      "name": "all pages arrive",
+      "steps": [
+        {
+          "answer": 0
+        },
+        {
+          "answer": 1
+        },
+        {
+          "answer": 2
+        }
+      ],
+      "asked": [
+        0,
+        1,
+        2
+      ],
+      "state": "complete",
+      "exports": 1
+    },
+    {
+      "name": "a dropped reply is asked for again",
+      "steps": [
+        {
+          "answer": 0
+        },
+        {
+          "expire": 1
+        },
+        {
+          "answer": 2
+        },
+        {
+          "answer": 3
+        }
+      ],
+      "asked": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "state": "complete",
+      "exports": 1
+    },
+    {
+      "name": "a doubled reply asks nothing twice",
+      "steps": [
+        {
+          "answer": 0
+        },
+        {
+          "answer": 0
+        },
+        {
+          "answer": 1
+        },
+        {
+          "answer": 1
+        },
+        {
+          "answer": 2
+        },
+        {
+          "answer": 2
+        }
+      ],
+      "asked": [
+        0,
+        1,
+        2
+      ],
+      "state": "complete",
+      "exports": 1
+    },
+    {
+      "name": "a late reply after the retry is dropped",
+      "steps": [
+        {
+          "expire": 0
+        },
+        {
+          "answer": 1
+        },
+        {
+          "answer": 0
+        },
+        {
+          "answer": 2
+        },
+        {
+          "answer": 3
+        }
+      ],
+      "asked": [
+        0,
+        0,
+        1,
+        2
+      ],
+      "state": "complete",
+      "exports": 1
+    },
+    {
+      "name": "a deadline after its answer does nothing",
+      "steps": [
+        {
+          "answer": 0
+        },
+        {
+          "expire": 0
+        },
+        {
+          "answer": 1
+        },
+        {
+          "expire": 1
+        },
+        {
+          "answer": 2
+        },
+        {
+          "expire": 2
+        }
+      ],
+      "asked": [
+        0,
+        1,
+        2
+      ],
+      "state": "complete",
+      "exports": 1
+    },
+    {
+      "name": "every request lost ends with the reason",
+      "steps": [
+        {
+          "expire": 0
+        },
+        {
+          "expire": 1
+        },
+        {
+          "expire": 2
+        }
+      ],
+      "asked": [
+        0,
+        0,
+        0
+      ],
+      "state": "refused",
+      "exports": 1
+    },
+    {
+      "name": "a late reply after giving up still shows the drawing",
+      "steps": [
+        {
+          "expire": 0
+        },
+        {
+          "expire": 1
+        },
+        {
+          "expire": 2
+        },
+        {
+          "answer": 0
+        },
+        {
+          "answer": 3
+        },
+        {
+          "answer": 4
+        }
+      ],
+      "asked": [
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      "state": "complete",
+      "exports": 1
+    },
+    {
+      "name": "a newer revision cancels the old read",
+      "steps": [
+        {
+          "answer": 0
+        },
+        "revise",
+        {
+          "answer": 1
+        },
+        {
+          "expire": 1
+        }
+      ],
+      "asked": [
+        0,
+        1
+      ],
+      "state": "forgotten",
+      "exports": 1
+    }
+  ]
+}

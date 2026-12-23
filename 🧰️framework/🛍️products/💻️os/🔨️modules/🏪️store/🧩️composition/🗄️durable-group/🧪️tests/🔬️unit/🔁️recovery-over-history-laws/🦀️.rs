@@ -85,3 +85,26 @@ async fn a_restart_between_two_approvals_skips_the_published_one_and_replays_the
     assert_eq!(history.edits.len(), 2, "both approvals are listed once");
     close_three(recovered);
 }
+
+/// 🔓️ A crash between the decision and its publication after a checkout: recovery registers the new line from the
+/// checked-out head it meets, and every member shows the group's edit.
+#[semio_framework_async_macros::async_test]
+async fn a_group_decided_on_checked_out_members_is_shown_by_all_after_recovery() {
+    let (mut parent, mut drawing, mut value) = owned_three_stores().await;
+    for store in [&mut parent, &mut drawing, &mut value] {
+        let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+        let mut identity = semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(usize::MAX / 2, &mut observer).expect("declared identity authority").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
+        for n in [1, 2] {
+            store.dispatch(semio_os_store_space_schema::ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n })], transaction: None }, &mut identity).await.expect("an edit");
+            store.dispatch(semio_os_store_space_schema::ArtifactCommand::CommitCheckpoint { message: None, authors: Vec::new() }, &mut identity).await.expect("a checkpoint");
+        }
+        let first = store.envelope().vcs.checkpoints[0].id.clone();
+        store.dispatch(semio_os_store_space_schema::ArtifactCommand::CheckoutCheckpoint { checkpoint_id: first }, &mut identity).await.expect("checkout");
+    }
+    let decision = bound_three(&parent, &drawing, &value).decision().clone();
+    let owners = replayed((parent, drawing, value), &decision, 1);
+    for (store, n) in [(&owners.parent, 7), (&owners.drawing, 11), (&owners.value, 13)] {
+        assert_eq!((store.snapshot_ref().n, store.envelope().viewer_checkpoint_id.clone(), store.envelope().active_alternative_id.is_some(), store.envelope().vcs.alternatives.len()), (Some(n), None, true, 1));
+    }
+    close_three(owners);
+}

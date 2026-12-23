@@ -7,7 +7,7 @@ use super::*;
 pub const ARTIFACT_STATE_FACETS: [&str; 9] = ["document", "config", "draft", "windowConfigs", "interaction", "children", "conflicts", "presence", "notices"];
 
 /// 🎛️ The verbs `history_apply` accepts.
-pub const HISTORY_APPLY_VERBS: [&str; 9] = ["undo", "redo", "commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "revertToCommand", "setHistoryCommandFilter", "restore"];
+pub const HISTORY_APPLY_VERBS: [&str; 10] = ["editPast", "undo", "redo", "commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "revertToCommand", "setHistoryCommandFilter", "restore"];
 
 fn closed_object(properties: serde_json::Value, required: &[&str]) -> serde_json::Value {
     serde_json::json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
@@ -74,7 +74,7 @@ pub fn artifact_state_output_shape() -> serde_json::Value {
     ] });
     closed_object(serde_json::json!({
         "artifactRef": artifact_id_shape(),
-        "contentStamp": snapshot_content_stamp_shape(),
+        "contentStamp": { "anyOf": [snapshot_content_stamp_shape(), { "type": "null" }] },
         "nextCursor": next_cursor_shape(),
         "at": history_point_shape(),
         "untrusted": untrusted_content_shape_with(closed_object(serde_json::json!({ "facets": { "type": "object", "propertyNames": { "enum": ARTIFACT_STATE_FACETS }, "additionalProperties": facet } }), &["facets"])),
@@ -114,6 +114,8 @@ pub fn history_apply_input_shape() -> serde_json::Value {
         "checkpointId": { "type": "string", "minLength": 1 },
         "entrySeq": { "type": "integer", "minimum": 0 },
         "editId": { "type": "string", "minLength": 1 },
+        "opIndex": { "type": "integer", "minimum": 0, "description": "Which operation of the edit `editPast` changes; 0 when omitted. — Welche Operation der Änderung `editPast` ändert; ohne Angabe 0." },
+        "inputs": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "path": { "type": "string" }, "value": {} }, "required": ["path", "value"], "additionalProperties": false }, "description": "The new inputs of `editPast`: an RFC 6901 pointer inside the operation and its value. The later operations are replayed and the result is kept as a new alternative named `name`. — Die neuen Eingaben von `editPast`: ein RFC-6901-Zeiger in der Operation und sein Wert. Die späteren Operationen werden wiederholt, das Ergebnis bleibt als neue Alternative namens `name`." },
         "value": { "enum": ["all", "withoutMutations", "onlyMutations"] },
         "expectedRevision": described(revision_stamp_shape(), "The `revision` of history_get the verb was decided on. Required for every verb but setHistoryCommandFilter. — Die `revision` aus history_get, auf der die Entscheidung beruht. Für jedes Verb außer setHistoryCommandFilter erforderlich."),
         "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Repeat it only to retry this exact call. Required for commitCheckpoint and createAlternative. — Nur wiederholen, um genau diesen Aufruf erneut zu versuchen. Für commitCheckpoint und createAlternative erforderlich." },

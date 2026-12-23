@@ -1,1 +1,1 @@
-{"status":"rejected","messages":[{"level":"error","code":"mutation.target-missing"}]}
+{"status":"applied","messages":[{"level":"warning","code":"mutation.partial"}]}

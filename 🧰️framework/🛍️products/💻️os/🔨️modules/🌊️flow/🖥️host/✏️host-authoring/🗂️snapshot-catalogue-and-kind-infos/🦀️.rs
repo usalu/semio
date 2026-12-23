@@ -119,7 +119,8 @@ impl FlowHost {
     /// 📦️ Installs the operator kind infos from a content-addressed payload — see
     /// [`resolve_flow_shared_payload`].
     ///
-    /// The table is composed of its parts in order (the app-static catalogue, then whatever records
+    /// A part that is a JSON object holds the extensions' translations (`FlowTranslations`) rather than
+    /// operators. The table is composed of the other parts in order (the app-static catalogue, then whatever records
     /// the scene itself derived), so a later id wins over an earlier one exactly as it did when the
     /// host concatenated the two sources into one body itself.
     pub fn set_neuron_kind_infos_payload(&mut self, payload: &str) -> Result<(), FlowCoreError> {
@@ -127,6 +128,12 @@ impl FlowHost {
         let mut infos: HistoryFoldIndex<String, OperatorInfo> = HistoryFoldIndex::new();
         for part in &parts {
             if part.trim().is_empty() {
+                continue;
+            }
+            if part.trim_start().starts_with('{') {
+                if let Ok(translations) = semio_framework_pack_json::from_json_str::<semio_os_flow_operators::extensions::schema::FlowTranslations>(part, semio_framework_pack_json::JsonMemberPolicy::Reject) {
+                    semio_os_flow_operators::catalogue::present_flow_translations(translations);
+                }
                 continue;
             }
             for info in semio_framework_pack_json::from_json_str::<Vec<OperatorInfo>>(part, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default() {

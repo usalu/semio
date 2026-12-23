@@ -42,6 +42,13 @@ pub trait ReferenceSpaceMember:SpaceMember {
     /// `preview_wire` messages against one authority-chosen `semio_os_spr::MergePolicy` without
     /// downcasting.
     async fn preview_wire(&self, ops: &[Vec<u8>]) -> Vec<semio_os_spr::MutationMessage>;
+    /// 📇️ Each mutation this member takes: its leaf descriptors and, row for row, their payload schemas.
+    fn mutation_vocabulary(&self) -> (&'static [semio_os_spr::MutationLeafDescriptor], &'static [&'static str]);
+    /// 📨️ The binary op of the mutation `kind` built from its payload value, so a caller that does not know this
+    /// member's mutation type can address it.
+    fn op_of_payload(&self, kind: &str, payload: semio_framework_value::DslValue) -> Result<Vec<u8>, String>;
+    /// 🔁️ Whether this member's log already holds the requested transaction `id`.
+    fn holds_transaction(&self, id: &str) -> bool;
     /// 📡️ Decodes `cmd_bytes` as one binary `ArtifactCommand<Mutation>` and dispatches it via
     /// `dispatch_binary`. `CompositionCoordinator` builds `cmd_bytes` from a member's
     /// `ChildDispatch.ops`/`parent_ops` by replicating `write_command_ops`'s byte layout directly
@@ -172,6 +179,21 @@ where
 
     /// 🌀️ `MutationMessage::at_op` is async (📡️replication); `Iterator::map`'s closure is
     /// sync (R10 shape 1), so it's hoisted into an explicit loop.
+    fn mutation_vocabulary(&self) -> (&'static [semio_os_spr::MutationLeafDescriptor], &'static [&'static str]) {
+        (<Mutation as semio_os_spr::Mutation<P>>::DESCRIPTORS, <Mutation as semio_os_spr::Mutation<P>>::INPUT_SCHEMAS)
+    }
+
+    fn op_of_payload(&self, kind: &str, payload: semio_framework_value::DslValue) -> Result<Vec<u8>, String> {
+        let mutation = <Mutation as semio_os_spr::Mutation<P>>::from_payload_value(kind, payload).map_err(|error| error.to_string())?;
+        let encoded = semio_os_spr::OpBinary::encode_op(&mutation).map_err(|error| error.to_string());
+        semio_os_spr::Mutation::<P>::retire_cold(mutation);
+        encoded
+    }
+
+    fn holds_transaction(&self, id: &str) -> bool {
+        self.envelope().vcs.edits.iter().any(|edit| edit.mutation_meta.iter().any(|meta| meta.transaction.as_ref().is_some_and(|transaction| transaction.id == id)))
+    }
+
     async fn preview_wire(&self, ops: &[Vec<u8>]) -> Vec<semio_os_spr::MutationMessage> {
         let mut running = match self.snapshot() {
             Ok(snapshot) => snapshot,
@@ -261,7 +283,7 @@ where
     }
 
     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
-        let files = print_document_pack(self.envelope()).await?;
+        let files = self.snapshot_pack().await?;
         Ok(encode_document_pack_bytes(&files.pack, &files.spr).await)
     }
 
@@ -301,6 +323,18 @@ impl ReferenceSpaceMember for NoMembers {
     }
 
     async fn redo(&mut self, _identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
+        match *self {}
+    }
+
+    fn mutation_vocabulary(&self) -> (&'static [semio_os_spr::MutationLeafDescriptor], &'static [&'static str]) {
+        match *self {}
+    }
+
+    fn op_of_payload(&self, _kind: &str, _payload: semio_framework_value::DslValue) -> Result<Vec<u8>, String> {
+        match *self {}
+    }
+
+    fn holds_transaction(&self, _id: &str) -> bool {
         match *self {}
     }
 
@@ -379,6 +413,15 @@ macro_rules! reference_space_members {
             }
             async fn redo(&mut self, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::redo(m.as_mut(), identity).await),+ }
+            }
+            fn mutation_vocabulary(&self) -> (&'static [$crate::os_spr::MutationLeafDescriptor], &'static [&'static str]) {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::mutation_vocabulary(m.as_ref())),+ }
+            }
+            fn op_of_payload(&self, kind: &str, payload: ::semio_framework_value::DslValue) -> Result<Vec<u8>, String> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::op_of_payload(m.as_ref(), kind, payload)),+ }
+            }
+            fn holds_transaction(&self, id: &str) -> bool {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::holds_transaction(m.as_ref(), id)),+ }
             }
             async fn preview_wire(&self, ops: &[Vec<u8>]) -> Vec<$semio_os_spr::MutationMessage> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::preview_wire(m.as_ref(), ops).await),+ }

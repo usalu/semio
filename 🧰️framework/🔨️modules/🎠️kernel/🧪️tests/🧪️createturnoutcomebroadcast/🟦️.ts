@@ -705,8 +705,11 @@ async function registerTests5(vitest: Vitest, dependencies: Pick<typeof import("
       expect(route).toEqual({ hops: [{ from: binaryRaw, into: gif89a, fidelity: "Lossy", sniffs: true }], fidelity: "Lossy" });
     });
 
-    it("rejects a different plugin claiming an already-owned (from,into) key", () => {
-      expect(() => IoEntryGraph.build([...fixturePlugins, { pluginId: "intruder", entries: [{ from: binaryRaw, into: gif87a, fidelity: "Lossy", sniffs: false }] }])).toThrow(/conflict/);
+    it("leaves out every hop of a plugin that claims an already-owned (from,into) key", () => {
+      const graph = IoEntryGraph.build([...fixturePlugins, { pluginId: "intruder", entries: [{ from: gif89a, into: binaryRaw, fidelity: "Exact", sniffs: false }, { from: binaryRaw, into: gif87a, fidelity: "Lossy", sniffs: false }] }]);
+      expect(graph.conflicts).toEqual([{ pluginId: "intruder", entry: `${dialectCoordinate(binaryRaw)}->${dialectCoordinate(gif87a)}`, ownerPluginId: "stdio" }]);
+      expect(graph.ownerOf(gif89a, binaryRaw)).toBeUndefined();
+      expect(graph.ownerOf(binaryRaw, gif87a)).toBe("stdio");
     });
 
     it("ownerOf reports the registering plugin", () => {
@@ -839,7 +842,7 @@ async function registerTests6(vitest: Vitest, dependencies: Pick<typeof import("
       unsubscribe();
     });
 
-    it("normalizes extension install events per listener; an uninstall has no availability equivalent", () => {
+    it("normalizes extension install events per listener; an uninstall removes it, and an installed module the catalog lacks can be acquired", () => {
       const { watch, streams } = recordingWatch();
       const seenA: PluginSourceEvent[] = [];
       const seenB: PluginSourceEvent[] = [];
@@ -847,13 +850,14 @@ async function registerTests6(vitest: Vitest, dependencies: Pick<typeof import("
       const unsubscribeA = source.subscribe((event) => seenA.push(event));
       const unsubscribeB = source.subscribe((event) => seenB.push(event));
       for (const stream of streams) {
-        stream.listener({ kind: "snapshot", extensions: [{ extensionId: "ext-alpha", installedAt: 3 }] });
-        stream.listener({ kind: "installed", extensionId: "ext-alpha", installedAt: 4 });
+        stream.listener({ kind: "snapshot", extensions: [{ extensionId: "ext-alpha", installedAt: 3, moduleUrl: "/installed/alpha.js" }] });
+        stream.listener({ kind: "installed", extensionId: "ext-alpha", installedAt: 4, moduleUrl: "/installed/alpha.js" });
         stream.listener({ kind: "uninstalled", extensionId: "ext-alpha" });
       }
       const expected: PluginSourceEvent[] = [
-        { kind: "snapshot", plugins: [{ pluginId: "ext-alpha", rebuiltAt: 3 }] },
-        { kind: "built", pluginId: "ext-alpha", rebuiltAt: 4 },
+        { kind: "snapshot", plugins: [{ pluginId: "ext-alpha", rebuiltAt: 3, moduleUrl: "/installed/alpha.js" }] },
+        { kind: "built", pluginId: "ext-alpha", rebuiltAt: 4, moduleUrl: "/installed/alpha.js" },
+        { kind: "removed", pluginId: "ext-alpha" },
       ];
       expect(seenA).toEqual(expected);
       expect(seenB).toEqual(expected);

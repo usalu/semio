@@ -1,4 +1,4 @@
-//! 🎚️ Persisted local state for ONE concrete `gis2d-view-map` VIEWER window: its map camera.
+//! 🎚️ Persisted local state for ONE concrete `gis2d-view-map` VIEWER window: its map camera and display settings.
 //!
 //! 👁️ An independently authored twin of the editor map window's camera — a viewer may never import
 //! through `✏️editor` (`policyViewerPurityBreaches`), so the record, its `set-camera` verb and its
@@ -74,8 +74,8 @@ impl semio_plugin::WindowConfigOwner for GisMapViewerWindowConfigOwner {
     fn initial_state_pack_source(state:&Self::State)->Result<(&dyn semio_framework_dsl_record::native_encoding::FieldProjectionSource,semio_framework_dsl_record::BorrowedRecordSpec),semio_framework_value::ValueError>{Ok((state,<Self::State as semio_framework_dsl_record::BorrowedDslRecord>::RECORD))}
     const WINDOW_KIND_ID: &'static str = super::WINDOW_KIND_ID;
     const SCHEMA: &'static str = "gis.mapviewerwindowcfg";
-    /// 📏️ A camera is three doubles; 1 KiB is two orders of magnitude of headroom over that.
-    const MAXIMUM_PUBLICATION_BYTES: usize = 1024;
+    /// 📏️ A camera, at most eleven layer ids and three short mode ids; 4 KiB is ample headroom.
+    const MAXIMUM_PUBLICATION_BYTES: usize = 4096;
     type State = GisMapViewerWindowConfig;
     type Mutation = GisMapViewerWindowConfigMutation;
     type Edit = store::snapshot_clone_preparation::ConfigApplyEdit<GisMapViewerWindowConfig, GisMapViewerWindowConfigMutation>;
@@ -87,7 +87,7 @@ impl semio_plugin::WindowConfigOwner for GisMapViewerWindowConfigOwner {
     fn preparation_source_birth() -> semio_framework_value::retained_clone::RetainedCloneBirthDemand { semio_plugin::bounded_window_config_preparation_source_birth::<Self>() }
     fn build_store_owners(grant: semio_framework_value::RetainedCloneGrant) -> Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::State, Self::Mutation>, semio_framework_value::RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::State, Self::Mutation>> { semio_plugin::bounded_window_config_store_owners::<Self>(grant) }
     fn build_one_item_preparation_factory() -> std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::State, Self::Mutation>> {
-        semio_plugin::bounded_window_config_preparation_factory::<Self>()
+        store::cold_mutation_apply_preparation_factory::<GisMapViewerWindowConfig, GisMapViewerWindowConfigMutation>()
     }
     fn store_disposer_birth() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         semio_plugin::bounded_window_config_store_disposer_birth::<Self>()
@@ -98,7 +98,7 @@ impl semio_plugin::WindowConfigOwner for GisMapViewerWindowConfigOwner {
     }
 }
 
-/// 🧭️ The addressed window's retained camera, or `None` while it has never been panned — a render
+/// 🧭️ The addressed window's retained view, or `None` while it has never been changed — a render
 /// that reads `None` keeps the default scene camera, which the host fits to the world.
 pub fn current<'a, C>(view: &'a semio_plugin::ConfigView<'_, C>) -> Option<&'a GisMapViewerWindowConfig> {
     view.window::<GisMapViewerWindowConfigOwner>()
@@ -111,10 +111,10 @@ pub fn addressed(view: &semio_plugin::ViewModel, mutation: GisMapViewerWindowCon
     let window_id = view
         .window_id
         .as_deref()
-        .ok_or_else(|| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("gis.map.viewer.window-required"), "a camera change requires a concrete map window"))?;
+        .ok_or_else(|| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("gis.map.viewer.window-required"), "a view change requires a concrete map window"))?;
     let kind = view.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
     if kind != Some(super::WINDOW_KIND_ID) {
-        return Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("gis.map.viewer.window-kind"), "a camera change requires a map window"));
+        return Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("gis.map.viewer.window-kind"), "a view change requires a map window"));
     }
     Ok(semio_plugin::WindowConfigMutation::of::<GisMapViewerWindowConfigOwner>(window_id, mutation))
 }

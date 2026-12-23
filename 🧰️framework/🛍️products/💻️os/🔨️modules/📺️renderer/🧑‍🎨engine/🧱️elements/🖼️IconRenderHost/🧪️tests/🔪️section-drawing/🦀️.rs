@@ -43,12 +43,18 @@ fn paths<'a>(drawn: &'a Drawn, group: &str) -> Vec<&'a DrawnPath> {
     drawn.paths.iter().filter(|path| path.group == group).collect()
 }
 
-/// 📏️ The area of loops that neither nest nor overlap, as every cut and fill of the room is.
+/// 📏️ The even-odd area of loops that do not cross: a loop inside an odd number of others is a hole.
 fn area(path: &DrawnPath) -> f64 {
-    path.subpaths.iter().map(|(ring, _)| (0..ring.len()).map(|index| {
-        let (a, b) = (ring[index], ring[(index + 1) % ring.len()]);
-        a[0] * b[1] - b[0] * a[1]
-    }).sum::<f64>().abs() / 2.0).sum()
+    fn edges(ring: &[[f64; 2]]) -> impl Iterator<Item = ([f64; 2], [f64; 2])> + '_ {
+        (0..ring.len()).map(|index| (ring[index], ring[(index + 1) % ring.len()]))
+    }
+    let rings: Vec<&[[f64; 2]]> = path.subpaths.iter().map(|(ring, _)| ring.as_slice()).collect();
+    rings.iter().enumerate().map(|(at, ring)| {
+        let [x, y] = [(ring[0][0] + ring[1][0]) / 2.0, (ring[0][1] + ring[1][1]) / 2.0];
+        let depth = rings.iter().enumerate().filter(|&(other, around)| other != at && edges(around).filter(|(a, b)| (a[1] > y) != (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])).count() % 2 == 1).count();
+        let twice: f64 = edges(ring).map(|(a, b)| a[0] * b[1] - a[1] * b[0]).sum();
+        if depth % 2 == 0 { twice.abs() / 2.0 } else { -twice.abs() / 2.0 }
+    }).sum()
 }
 
 #[test]

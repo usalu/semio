@@ -123,6 +123,15 @@ pub mod standards {
                     #[path = "."]
                     pub mod mutations {
                         #[path = "."]
+                        pub mod change_expression {
+                            pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression::*;
+                            pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression::diff;
+                            pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_expression::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../➗️equation/🧬️schema/🧬️mutations/🌳️change-expression/🧪️tests/🧪️replaces/🦀️.rs"]
+                            pub mod tests_replaces_the_polynomial_by_a_quotient;
+                        }
+                        #[path = "."]
                         pub mod change_coefficient {
                             pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_coefficient::*;
                             pub use semio_s_artifact_mathematical_equation_mut_family::standards::v1::subsets::equation::schema::mutations::change_coefficient::diff;

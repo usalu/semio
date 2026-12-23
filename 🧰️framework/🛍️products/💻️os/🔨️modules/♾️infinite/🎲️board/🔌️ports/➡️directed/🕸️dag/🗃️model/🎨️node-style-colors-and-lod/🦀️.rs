@@ -30,7 +30,7 @@ pub fn dag_label_paint_px(zoom: f64) -> f64 {
 
 fn dag_node_body_fill(theme: &CanvasPalette, dimmed: bool, selected: bool, highlighted: bool, hovered: bool) -> canvas::Color {
     if dimmed {
-        canvas_color_with_alpha(theme.node_fill_disabled, ui_styling::opacities::DISABLED_FILL_ALPHA)
+        theme.raster_clear
     } else if selected {
         theme.node_fill_selected
     } else if highlighted {

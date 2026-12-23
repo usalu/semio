@@ -15,3 +15,9 @@ message LowpolyMeshTexture { string name=1; string mime=2; bytes content=3; }
 enum LowpolyMeshAttributeDomain { VERTEX=0; CORNER=1; FACE=2; EDGE=3; }
 enum LowpolyMeshAttributeSemantic { NORMAL=0; UV=1; COLOR=2; MATERIAL=3; CUSTOM=4; }
 enum LowpolyMeshAttributeInterpolation { LINEAR=0; NEAREST=1; CONSTANT=2; }
+message LowpolyMeshVertexRun { uint32 start=1; repeated LowpolyMeshVertex values=2; }
+message LowpolyMeshHalfedgeRun { uint32 start=1; repeated LowpolyMeshHalfedge values=2; }
+message LowpolyMeshFaceRun { uint32 start=1; repeated LowpolyMeshFace values=2; }
+message LowpolyMeshMaterialList { repeated LowpolyMeshMaterial values=1; }
+message LowpolyMeshTextureList { repeated LowpolyMeshTexture values=1; }
+message LowpolyMeshDelta { repeated LowpolyMeshVertexRun vertices=1; optional uint32 vertex_count=2; repeated LowpolyMeshHalfedgeRun halfedges=3; optional uint32 halfedge_count=4; repeated LowpolyMeshFaceRun faces=5; optional uint32 face_count=6; optional LowpolyMeshIndices uv_seams=7; repeated LowpolyMeshAttribute attributes=8; repeated string removed_attributes=9; optional LowpolyMeshMaterialList materials=10; optional LowpolyMeshTextureList textures=11; }

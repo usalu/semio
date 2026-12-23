@@ -20,7 +20,7 @@ impl MeshTessellationJob{
         if !self.metadata_capture_complete(){return Ok(Frontier::Metadata);}
         if self.face<self.mesh.face_count(){
             if let Some(frame)=self.triangle_pending{if frame.emitted<3{return Ok(Frontier::Corner(frame.locals[frame.emitted as usize]));}return Ok(if frame.indices_done{Frontier::TriangleFinish}else{Frontier::TriangleIndices});}
-            return Ok(match self.phase{0..=6=>Frontier::Face,7=>if self.mesh.faces[self.face].smooth{Frontier::Corner(self.cursor)}else{Frontier::Ear},8=>if self.remaining==3{Frontier::TriangleSetup(TriangleFinish::Last)}else{Frontier::Ear},9=>Frontier::Ear,10=>Frontier::TriangleSetup(TriangleFinish::Fan),11=>Frontier::Edge(self.cursor),12=>Frontier::TriangleSetup(TriangleFinish::Clip),_=>return Err(refusal("original normal tessellation phase is invalid"))});
+            return Ok(match self.phase{0..=6=>Frontier::Face,7=>if self.mesh.faces[self.face].smooth{Frontier::Corner(self.cursor)}else{Frontier::Ear},8=>if self.remaining==3{Frontier::TriangleSetup(TriangleFinish::Last)}else{Frontier::Ear},9=>Frontier::Ear,10=>Frontier::TriangleSetup(TriangleFinish::Fan),11=>Frontier::Edge(self.cursor),12=>Frontier::TriangleSetup(TriangleFinish::Clip),13..=15=>Frontier::Ear,_=>return Err(refusal("original normal tessellation phase is invalid"))});
         }
         if self.metadata_done{return Ok(Frontier::Transfer);}
         if self.selected_faces.is_some(){return Ok(Frontier::Mark);}
@@ -35,16 +35,25 @@ impl MeshTessellationJob{
     pub(super) fn choose_triangle(&mut self)->Option<(TriangleFinish,[usize;3])>{
         match self.phase{
             8=>{if self.remaining==3{return Some((TriangleFinish::Last,self.triangle_locals(TriangleFinish::Last)));}let(prev,next)=self.links[self.ear];let cross=cross2(self.projected[prev],self.projected[self.ear],self.projected[next]);if if self.area>0.0{cross>EAR_EPSILON}else{cross< -EAR_EPSILON}{self.probe=self.head;self.phase=9;}else{self.reject_ear();}}
-            9=>{let(prev,next)=self.links[self.ear];let k=self.probe;if k!=prev&&k!=self.ear&&k!=next&&point_in_triangle(self.projected[k],self.projected[prev],self.projected[self.ear],self.projected[next]){self.reject_ear();}else{self.probe=self.links[k].1;if self.probe==self.head{return Some((TriangleFinish::Clip,[prev,self.ear,next]));}}}
+            9=>{let(prev,next)=self.links[self.ear];let k=self.probe;let(p,a,b,c)=(self.projected[k],self.projected[prev],self.projected[self.ear],self.projected[next]);if k!=prev&&k!=self.ear&&k!=next&&p!=a&&p!=b&&p!=c&&point_in_triangle(p,a,b,c){self.reject_ear();}else{self.probe=self.links[k].1;if self.probe==self.head{return Some((TriangleFinish::Clip,[prev,self.ear,next]));}}}
             10=>return Some((TriangleFinish::Fan,self.triangle_locals(TriangleFinish::Fan))),
             _=>unreachable!("original ear predicate requires its source phase"),
         }None
+    }
+    /// 📏️ Visits one corner of a face that has no usable ear: a face whose corners lie on one line has no area and is fanned, any other is refused.
+    fn check_flat_face(&mut self){
+        let offset=|index:usize|{let origin=self.points[0].0.map(f64::from);let point=self.points[index].0.map(f64::from);[point[0]-origin[0],point[1]-origin[1],point[2]-origin[2]]};
+        let length=|value:[f64;3]|value[0].hypot(value[1]).hypot(value[2]);
+        let(far,point)=(offset(self.probe),offset(self.cursor));let size=length(far);
+        if self.phase==13{if length(point)>size{self.probe=self.cursor;}}else if length([far[1]*point[2]-far[2]*point[1],far[2]*point[0]-far[0]*point[2],far[0]*point[1]-far[1]*point[0]])>1e-6*size*size{self.phase=15;return;}
+        self.cursor+=1;
+        if self.cursor==self.points.len(){self.cursor=0;if self.phase==13{self.phase=14;}else{self.phase=10;self.cursor=self.links[self.head].1;}}
     }
     /// 🔗️ Applies the same original ear/fan continuation after a triangle has really reached its output buffers.
     pub(super) fn finish_triangle(&mut self,finish:TriangleFinish,locals:[usize;3]){
         match finish{TriangleFinish::Last=>{self.phase=11;self.cursor=0;},TriangleFinish::Clip=>{let[prev,ear,next]=locals;self.links[prev].1=next;self.links[next].0=prev;if ear==self.head{self.head=next;}self.remaining-=1;self.ear=self.head;self.candidates=0;self.phase=8;},TriangleFinish::Fan=>{self.cursor=locals[2];if self.links[self.cursor].1==self.head{self.phase=11;self.cursor=0;}}}
     }
-    fn smooth_corners_done(&mut self){let n=self.hes.len();self.phase=if n==3||self.normal.length()<1e-8||self.scale==0.0||self.area.abs()<1e-14{10}else{8};self.ear=self.head;self.cursor=self.links[self.head].1;}
+    fn smooth_corners_done(&mut self){let n=self.hes.len();self.ear=self.head;if n==3{self.phase=10;self.cursor=self.links[self.head].1;}else if self.normal.length()<1e-8||self.scale==0.0||self.area.abs()<1e-14{self.phase=13;self.cursor=0;self.probe=0;}else{self.phase=8;}}
     fn finish_edge(&mut self){self.cursor+=1;if self.cursor==self.hes.len(){self.face+=1;self.phase=0;self.hes.clear();self.points.clear();self.projected.clear();self.links.clear();self.normal_sum=[0.0;3];self.scale=0.0;self.area=0.0;self.head=0;self.candidates=0;}}
     pub(super) fn normal_output_is_atomic(&self)->bool{matches!(self.normal_frontier(),Ok(Frontier::Face|Frontier::Corner(_)|Frontier::TriangleSetup(_)|Frontier::TriangleIndices|Frontier::TriangleFinish))||matches!(self.normal_frontier(),Ok(Frontier::Edge(_)))&&self.edge_pending.is_some()||matches!(self.normal_frontier(),Ok(Frontier::Attribute))&&self.attribute_stage==2}
     pub fn next_normal_copy_byte_demand(&self)->Result<usize,ValueError>{
@@ -79,7 +88,7 @@ impl MeshTessellationJob{
             Frontier::TriangleSetup(finish)=>{let locals=self.triangle_locals(finish);let base=if self.mesh.faces[self.face].smooth{self.base}else{u32::try_from(self.output.as_ref().unwrap().positions.len()/3).map_err(|_|refusal("original mesh triangle output exceeds index range"))?};self.triangle_pending=Some(TriangleFrame {locals,base,emitted:if self.mesh.faces[self.face].smooth{3}else{0},indices_done:false,finish});RetainedCloneProgress {copied_bytes:3*size_of::<usize>()+size_of::<u32>(),..one}},
             Frontier::TriangleIndices=>{let step=self.emit_triangle_step(self.pending_triangle_indices()?,grant)?;if matches!(step,RetainedCloneStep::Complete(_)){self.triangle_pending.as_mut().unwrap().indices_done=true;}step.progress()},
             Frontier::TriangleFinish=>{let frame=self.triangle_pending.take().unwrap();let copy=if frame.finish==TriangleFinish::Clip{2*size_of::<usize>()}else{0};self.finish_triangle(frame.finish,frame.locals);RetainedCloneProgress {copied_bytes:copy,..one}},
-            Frontier::Ear=>{if self.phase==7{self.smooth_corners_done();}else if self.choose_triangle().is_some(){self.phase=12;}one},
+            Frontier::Ear=>{match self.phase{7=>self.smooth_corners_done(),13|14=>self.check_flat_face(),15=>{},_=>if self.choose_triangle().is_some(){self.phase=12;}}if self.phase==15{return Err(refusal(TriangulationRefusal::Stalled.messages().0).with_retained_progress(one));}one},
             Frontier::Edge(local)=>{let step=self.emit_edge_step(local,grant)?;if matches!(step,RetainedCloneStep::Complete(_)){self.finish_edge();}step.progress()},
             Frontier::Attribute=>self.project_attribute_step(effect)?.progress(),
             Frontier::Materials=>{let out=self.output.as_mut().unwrap();if !out.materials.terminal_is_empty(){return Err(refusal("original output material destination is not empty"));}out.materials=std::mem::take(&mut self.mesh.materials);self.normal_metadata_phase=2;one},

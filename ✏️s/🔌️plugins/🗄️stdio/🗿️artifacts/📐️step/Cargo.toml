@@ -55,6 +55,9 @@ path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙
 [workspace.dependencies.semio-framework-3d-brep-engine-solid-exchange]
 path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-diagnostic]
+path = "../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-3d-brep-curve]
 path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
 

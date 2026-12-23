@@ -89,12 +89,16 @@ semio_plugin::app_commands! {
         "sortTable" as "sort-table" => sort_table::SortTable,
         "setContributions" as "contributions" => set_contributions::SetContributions,
         "setGridInstanceDisplay" as "grid-instance-display" => set_grid_instance_display::SetGridInstanceDisplay,
+        "exportCurationFile" as "export-curation-file" => export_curation_file::ExportCurationFile,
+        "openCurationFile" as "open-curation-file" => open_curation_file::OpenCurationFile,
+        "importCurationFile" as "import-curation-file" => import_curation_file::ImportCurationFile,
     }
 }
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
 // payload module is imported here under its own flat name.
 use crate::editor::sourcing::commands::set_contributions;
+use crate::editor::sourcing::commands::files::{export_curation_file, import_curation_file, open_curation_file};
 use crate::editor::sourcing::commands::{curation_add, curation_remove, curation_set_count, drop_on_curated, drop_on_pool};
 use crate::editor::sourcing::commands::{set_active_example, load_document_json, stock_from_catalogue};
 use crate::editor::sourcing::commands::{set_filter_min_availability, set_filter_module, set_filter_query, set_filter_typology, set_grid_instance_display, sort_table};
@@ -150,8 +154,20 @@ fn sourcing_curation_command_from_action(action: &str, args: Option<&semio_frame
         "sortTable" => SourcingCurationCommand::SortTable(sort_table::SortTable { column_id: str_field("columnId").unwrap_or_default(), direction: str_field("direction").unwrap_or_default() }),
         "setContributions" => SourcingCurationCommand::SetContributions(set_contributions::SetContributions { json: json_field("json") }),
         "setGridInstanceDisplay" => SourcingCurationCommand::SetGridInstanceDisplay(set_grid_instance_display::SetGridInstanceDisplay { value: str_field("value").or_else(|| text_of("value")).unwrap_or_default() }),
+        "exportCurationFile" => SourcingCurationCommand::ExportCurationFile(export_curation_file::ExportCurationFile { format: str_field("format").unwrap_or_default() }),
+        "openCurationFile" => SourcingCurationCommand::OpenCurationFile(open_curation_file::OpenCurationFile {}),
+        "importCurationFile" => SourcingCurationCommand::ImportCurationFile(import_curation_file::ImportCurationFile { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() }),
         other => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("app.command.unsupported"), format!("action '{other}' is not a sourcing curation command"))),
     })
+}
+
+/// 🗣️ [`SourcingCurationCommand::dispatch`] with the viewer's `locale`, which the file commands word their notices in.
+pub fn sourcing_curation_dispatch(command: &SourcingCurationCommand, doc: &ArtifactView<'_, CurationSnapshot>, cfg: &ConfigView<'_, SourcingCurationConfig>, locale: Option<semio_plugin::Locale>) -> Result<Emit<SourcingMutation, SourcingCurationConfigMutation>, Fault> {
+    match command {
+        SourcingCurationCommand::ExportCurationFile(payload) => export_curation_file::run(payload, doc, locale),
+        SourcingCurationCommand::ImportCurationFile(payload) => import_curation_file::run(payload, doc, locale),
+        _ => command.dispatch(doc, cfg),
+    }
 }
 //#endregion 🔖️Commands
 

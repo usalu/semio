@@ -266,6 +266,21 @@ fn parse_mdhd(payload: &[u8], metadata: &mut Mp4TrackMetadata) -> Result<u32, St
     Ok(timescale)
 }
 
+/// 🧹️ QuickTime may close an atom list with four zero bytes; the atoms before them are the list.
+fn without_terminator(atoms: &[u8]) -> &[u8] {
+    let mut end = 0usize;
+    while let Some(size) = atoms.get(end..end + 8).map(|header| u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize) {
+        if size < 8 || size > atoms.len() - end {
+            break;
+        }
+        end += size;
+    }
+    match atoms[end..] {
+        [0, 0, 0, 0] => &atoms[..end],
+        _ => atoms,
+    }
+}
+
 fn parse_visual_sample_entry(payload: &[u8]) -> Result<(u16, u16, Mp4VisualSampleEntry, &[u8]), String> {
     let mut r = ByteReader::new(payload);
     r.skip(6).map_err(|e| e.to_string())?;
@@ -287,7 +302,7 @@ fn parse_visual_sample_entry(payload: &[u8]) -> Result<(u16, u16, Mp4VisualSampl
     let depth = r.u16_be().map_err(|e| e.to_string())?;
     let color_table_id = r.u16_be().map_err(|e| e.to_string())? as i16;
     let visual = Mp4VisualSampleEntry { data_reference_index, version, revision_level, vendor, temporal_quality, spatial_quality, horizontal_resolution, vertical_resolution, frame_count, compressor_name, depth, color_table_id };
-    Ok((width, height, visual, &payload[r.pos()..]))
+    Ok((width, height, visual, without_terminator(&payload[r.pos()..])))
 }
 
 fn parse_mvhd(payload: &[u8]) -> Result<Mp4Movie, String> {
@@ -368,13 +383,14 @@ fn parse_movie_metadata(moov: &[u8], movie: &mut Mp4Movie) -> Result<(), String>
     let Some(udta) = find_box(moov, b"udta").map_err(|e| e.to_string())? else {
         return Ok(());
     };
-    let Some(meta) = find_box(udta, b"meta").map_err(|e| e.to_string())? else {
+    let Some(meta) = find_box(without_terminator(udta), b"meta").map_err(|e| e.to_string())? else {
         return Ok(());
     };
     if meta.len() < 4 {
         return Err("MP4 meta box is truncated".into());
     }
-    let Some(ilst) = find_box(&meta[4..], b"ilst").map_err(|e| e.to_string())? else {
+    let atoms = if meta.get(4..8) == Some(b"hdlr".as_slice()) { meta } else { &meta[4..] };
+    let Some(ilst) = find_box(without_terminator(atoms), b"ilst").map_err(|e| e.to_string())? else {
         return Ok(());
     };
     movie.title = parse_metadata_item(ilst, &[0xa9, b'n', b'a', b'm'])?;
@@ -466,7 +482,7 @@ pub(super) fn build_hvcc(config: &Mp4HevcConfig, nal_length_size: u8) -> Vec<u8>
 
 //#region 🔖️Decode
 /// 📥️ Decodes real ISO-BMFF bytes into an `Mp4Snapshot` — walks `ftyp`/`moov`/`trak`(s)/`mdat`,
-/// resolving the full per-sample table for every video-handler track. Adapted from remodel's
+/// resolving the full per-sample table for every video-handler track and skipping every other track and box. Adapted from remodel's
 /// `probe_mp4` (which stops at the first video track and only reports probe metadata, not sample
 /// bytes) — this version decodes EVERY `vide` track and copies each sample's real payload bytes
 /// out of `mdat` into `Mp4Sample.data` (probe_mp4 never needed the bytes themselves, only
@@ -483,35 +499,39 @@ pub fn decode_mp4(bytes: &[u8]) -> Result<Mp4Snapshot, String> {
     let ftyp = Mp4Ftyp { major_brand, minor_version, compatible_brands };
 
     let moov = require_box(bytes, b"moov", "mp4 stream missing moov box").map_err(|e| e.to_string())?;
+    if find_box(moov, b"mvex").map_err(|e| e.to_string())?.is_some() {
+        return Err("fragmented MP4 (movie fragments) is not supported".into());
+    }
     let mut movie = parse_mvhd(require_box(moov, b"mvhd", "moov missing mvhd").map_err(|e| e.to_string())?)?;
     parse_movie_metadata(moov, &mut movie)?;
     let mut tracks = Vec::new();
     for item in iter_boxes(bytes) {
         let b = item.map_err(|e| e.to_string())?;
-        match &b.kind.0 {
-            b"ftyp" | b"mdat" => {}
-            b"moov" => {
-                for trak in find_boxes(b.payload, b"trak").map_err(|e| e.to_string())? {
+        if &b.kind.0 == b"moov" {
+            for trak in find_boxes(b.payload, b"trak").map_err(|e| e.to_string())? {
+                if is_video_track(trak)? {
                     tracks.push(decode_trak(trak, bytes)?);
                 }
             }
-            b"free" | b"skip" => {}
-            _ => return Err(format!("unsupported top-level ISO-BMFF box {}", b.kind.as_str())),
         }
     }
     Ok(Mp4Snapshot { schema: STDIO_MP4_DOCUMENT_SCHEMA.into(), ftyp, movie, tracks })
 }
 
-/// 📥️ Decodes one typed video track and rejects unsupported handler types.
+/// 🎬️ Whether a `trak` carries pictures: its media handler is `vide`; audio, timecode and metadata tracks do not.
+fn is_video_track(trak: &[u8]) -> Result<bool, String> {
+    let mdia = require_box(trak, b"mdia", "trak missing mdia").map_err(|e| e.to_string())?;
+    let hdlr = require_box(mdia, b"hdlr", "mdia missing hdlr").map_err(|e| e.to_string())?;
+    Ok(hdlr.get(8..12) == Some(b"vide".as_slice()))
+}
+
+/// 📥️ Decodes one typed video track.
 fn decode_trak(trak: &[u8], file_bytes: &[u8]) -> Result<Mp4Track, String> {
     let tkhd = require_box(trak, b"tkhd", "trak missing tkhd").map_err(|e| e.to_string())?;
     let (track_id, mut metadata) = parse_tkhd(tkhd)?;
     metadata.edits = parse_edit_list(trak)?;
     let mdia = require_box(trak, b"mdia", "trak missing mdia").map_err(|e| e.to_string())?;
     let hdlr = require_box(mdia, b"hdlr", "mdia missing hdlr").map_err(|e| e.to_string())?;
-    if hdlr.len() < 12 || &hdlr[8..12] != b"vide" {
-        return Err("unsupported non-video MP4 track".into());
-    }
     if hdlr.len() > 24 {
         metadata.handler_name = String::from_utf8_lossy(&hdlr[24..]).trim_end_matches('\0').to_string();
     }

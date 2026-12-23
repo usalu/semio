@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { presentedTranslationParts } from "../🧩️extension-texts/🟦️.ts";
 import { serializeCanvasThemeJson } from "@semio-tech/ui-styling";
 import { type NodeGraphScene, type AppCatalogue } from "@semio-tech/framework";
 import { parseSceneJsonField } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
@@ -320,7 +321,8 @@ type FlowEvaluationSync = { key: string; scene: NodeGraphScene; snapshot?: strin
 const flowEvaluations = new WeakMap<FlowWasmSession, FlowEvaluationSync>();
 
 function flowOperatorParts(catalogue: AppCatalogue, scene: NodeGraphScene): string[] {
-  return [catalogue.operators ?? [], scene.operators ?? []].filter((source) => source.length > 0).map((source) => JSON.stringify(source));
+  const operators = [catalogue.operators ?? [], scene.operators ?? []].filter((source) => source.length > 0).map((source) => JSON.stringify(source));
+  return operators.length === 0 ? operators : [...operators, ...presentedTranslationParts(catalogue)];
 }
 
 function syncFlowSessionEvalFromScene(session: FlowWasmSession, scene: NodeGraphScene, catalogue: AppCatalogue): void {

@@ -28,10 +28,14 @@ export interface TextOverlay {
   readonly closing?: boolean;
   readonly lines?: readonly TextOverlayLine[];
   readonly limit?: number;
+  /** ⌨️ Every input is one typed edit of a typing run named by `id`, and events carry the selection. */
+  readonly live?: boolean;
+  /** 🔁️ A new revision says the application changed `value` itself; the host adopts it and carries its selection across. */
+  readonly revision?: number;
   readonly actions: TextOverlayActions;
 }
 /** 📤️ What a host sends back; `value` is absent only on cancel. */
-export interface TextOverlayEvent { readonly action: string; readonly id: string; readonly value?: string; readonly refused?: boolean }
+export interface TextOverlayEvent { readonly action: string; readonly id: string; readonly value?: string; readonly refused?: boolean; readonly typing?: string; readonly selection?: readonly [number, number]; readonly revision?: number }
 
 /** 📏️ Whether the field may hold `value`: `limit` counts its UTF-8 bytes. */
 export function textOverlayAdmits(limit: number | undefined, value: string): boolean {
@@ -53,6 +57,8 @@ export function parseTextOverlay(value: unknown): TextOverlay | null {
   if (value.escape !== undefined && value.escape !== "commit" && value.escape !== "cancel") return null;
   const line = (entry: unknown): boolean => record(entry) && Number.isFinite(entry.top) && Number.isFinite(entry.height) && Array.isArray(entry.stops) && entry.stops.every((stop) => record(stop) && Number.isInteger(stop.offset) && Number.isFinite(stop.x) && (stop.frame === undefined || numbers(stop.frame, 4)));
   if (value.limit !== undefined && !(Number.isInteger(value.limit) && (value.limit as number) > 0)) return null;
+  if (value.live !== undefined && typeof value.live !== "boolean") return null;
+  if (value.revision !== undefined && !(Number.isInteger(value.revision) && (value.revision as number) >= 0)) return null;
   if (value.lines !== undefined && !(Array.isArray(value.lines) && value.lines.every(line))) return null;
   return value as unknown as TextOverlay;
 }
@@ -64,13 +70,41 @@ export function textOverlayPlacement(overlay: TextOverlay, camera: { readonly x:
   return [zoom * a, zoom * b, zoom * c, zoom * d, zoom * (e - x) + viewport.width / 2, zoom * (f - y) + viewport.height / 2];
 }
 
+/** 🚚️ Where a UTF-16 offset of `before` lands in `after`: kept ahead of the change, shifted behind it, else the change's end. */
+export function textOverlayCarry(before: string, after: string, offset: number): number {
+  const limit = Math.min(before.length, after.length);
+  let prefix = 0, suffix = 0;
+  while (prefix < limit && before[prefix] === after[prefix]) prefix += 1;
+  while (suffix < limit - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix += 1;
+  const at = Math.min(offset, before.length);
+  return at <= prefix ? at : at >= before.length - suffix ? at + after.length - before.length : after.length - suffix;
+}
+
 /** 🧷️ The host-independent lifecycle of one overlay: a session commits exactly once and a closed id never reopens. */
 export class TextOverlaySession {
   private open: { overlay: TextOverlay; value: string; sent: string } | null = null;
   private closed: string | null = null;
+  private selected: readonly [number, number] = [0, 0];
 
   get overlay(): TextOverlay | null { return this.open?.overlay ?? null; }
   get value(): string | null { return this.open?.value ?? null; }
+  /** 🔦️ `[anchor, head]` of the open field in UTF-16 code units. */
+  get selection(): readonly [number, number] { return this.selected; }
+
+  /** 🔦️ Records the field's selection, which the events of a live overlay carry. */
+  select(anchor: number, head: number): void { this.selected = [anchor, head]; }
+
+  private event(overlay: TextOverlay, action: string, value: string | undefined, extra: Readonly<{ refused?: boolean; typed?: boolean; selection?: boolean }> = {}): TextOverlayEvent {
+    return {
+      action,
+      id: overlay.id,
+      ...(value === undefined ? {} : { value }),
+      ...(extra.refused ? { refused: true } : {}),
+      ...(extra.typed && overlay.live ? { typing: overlay.id } : {}),
+      ...(extra.selection !== false && overlay.live ? { selection: this.selected } : {}),
+      ...(overlay.revision ? { revision: overlay.revision } : {}),
+    };
+  }
 
   /** 🔄️ Adopts the latest published overlay. Echoed values of the open session are ignored so native undo and composition survive. */
   sync(published: TextOverlay | null): TextOverlayEvent[] {
@@ -81,8 +115,18 @@ export class TextOverlaySession {
       return events;
     }
     if (this.closed === published.id) return events;
-    if (this.open) this.open.overlay = published;
-    else this.open = { overlay: published, value: published.value, sent: published.value };
+    const open = this.open;
+    if (!open) {
+      this.selected = [published.live ? published.value.length : 0, published.value.length];
+      this.open = { overlay: published, value: published.value, sent: published.value };
+    } else {
+      if ((open.overlay.revision ?? 0) !== (published.revision ?? 0)) {
+        const [anchor, head] = this.selected;
+        this.selected = [textOverlayCarry(open.value, published.value, anchor), textOverlayCarry(open.value, published.value, head)];
+        open.value = open.sent = published.value;
+      }
+      open.overlay = published;
+    }
     if (published.closing) events.push(...this.commit());
     return events;
   }
@@ -95,13 +139,13 @@ export class TextOverlaySession {
     open.value = value;
     if (value === open.sent) return [];
     open.sent = value;
-    return [{ action: open.overlay.actions.input, id: open.overlay.id, value }];
+    return [this.event(open.overlay, open.overlay.actions.input, value, { typed: true })];
   }
 
   /** 🚫️ Tells the application that typed or pasted text did not fit, with the value that stays. */
   refuse(): TextOverlayEvent[] {
     const open = this.open;
-    return open ? [{ action: open.overlay.actions.input, id: open.overlay.id, value: open.value, refused: true }] : [];
+    return open ? [this.event(open.overlay, open.overlay.actions.input, open.value, { refused: true })] : [];
   }
 
   commit(): TextOverlayEvent[] {
@@ -109,7 +153,7 @@ export class TextOverlaySession {
     if (!open) return [];
     this.open = null;
     this.closed = open.overlay.id;
-    return [{ action: open.overlay.actions.commit, id: open.overlay.id, value: open.value }];
+    return [this.event(open.overlay, open.overlay.actions.commit, open.value)];
   }
 
   cancel(): TextOverlayEvent[] {
@@ -117,7 +161,7 @@ export class TextOverlaySession {
     if (!open) return [];
     this.open = null;
     this.closed = open.overlay.id;
-    return [{ action: open.overlay.actions.cancel, id: open.overlay.id }];
+    return [this.event(open.overlay, open.overlay.actions.cancel, undefined, { selection: false })];
   }
 
   escape(): TextOverlayEvent[] {

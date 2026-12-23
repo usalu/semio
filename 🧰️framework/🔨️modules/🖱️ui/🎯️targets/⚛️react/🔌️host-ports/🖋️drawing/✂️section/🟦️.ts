@@ -7,13 +7,14 @@ import { MeshTopologyBuilder } from "../../🕸️mesh-topology/🟦️.ts";
 import type { LayerTable } from "../🗂️layers/🟦️.ts";
 import type { Body, DrawingModel, Primitive } from "../🧊️model/🟦️.ts";
 import type { Slices } from "../⏱️slices/🟦️.ts";
+import type { TextureMeans } from "../🧵️textures/🟦️.ts";
 
 export type IconRenderSection = NonNullable<IconRenderRequest["section"]>;
 
 /** 📏️ Distance between hatch lines on the sheet. */
 export const HATCH_SPACING_MILLIMETRES = 1.5;
 /** 🪡️ Hatch stroke width in pixels at 96 dpi. */
-export const HATCH_WIDTH = 0.5;
+export const HATCH_WIDTH = 0.75;
 /** 🧭️ The angles of the hatch patterns, counter-clockwise on the sheet. */
 export const HATCH_ANGLES: Record<IconRenderSection["hatch"], readonly number[]> = { none: [], solid: [], lines: [45], cross: [45, 135] };
 
@@ -107,7 +108,7 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
 }
 
 /** 🍽️ The cut faces of a model on their target layers; touching or overlapping bodies of one layer, ink and opacity are one face, as are the touching parts of one body. */
-export async function cutFaces(model: DrawingModel, primitives: readonly Primitive[], layers: LayerTable, plane: IconRenderSection, fill: string | undefined, slices: Slices): Promise<CutFace[]> {
+export async function cutFaces(model: DrawingModel, primitives: readonly Primitive[], layers: LayerTable, textures: TextureMeans, plane: IconRenderSection, fill: string | undefined, slices: Slices): Promise<CutFace[]> {
   const { bodies, frame, tolerance, united } = model.section!;
   const looks: Pick<CutFace, "target" | "ink" | "opacity" | "shown">[] = [];
   const members: ModelSection["bodies"][number][] = [];
@@ -117,7 +118,9 @@ export async function cutFaces(model: DrawingModel, primitives: readonly Primiti
     if (!placement) continue;
     const source = (primitives[body.slot]!.object as THREE.Mesh).material;
     const material = Array.isArray(source) ? source[body.material] : source;
-    const own = placement.fillColor ?? fill, surface = (material as THREE.MeshStandardMaterial | undefined)?.color;
+    const own = placement.fillColor ?? fill, mean = textures[body.slot]?.[body.material];
+    let surface = (material as THREE.MeshStandardMaterial | undefined)?.color;
+    if (mean) surface = new THREE.Color(...mean).multiply(surface ?? new THREE.Color(1, 1, 1));
     const ink = `#${new THREE.Color(plane.fill ?? halfColor(`#${(own ? new THREE.Color(own) : (surface ?? new THREE.Color(1, 1, 1))).getHexString()}`)).getHexString()}`;
     looks.push({ target: placement.target, ink, opacity: Math.min(1, Math.max(0, material?.opacity ?? 1)), shown: material?.visible === true });
     members.push(body);

@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-trinity-rewriting-expression"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Text form of the conditions and assignments of graph rewrite rules"
+
+[package.metadata.semio]
+role = "library"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-trinity-port-graph-rewriting = { path = "../../../🕸️port-graph-rewriting/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[[test]]
+name = "expression-language"
+path = "../../🧪️tests/🦀️.rs"

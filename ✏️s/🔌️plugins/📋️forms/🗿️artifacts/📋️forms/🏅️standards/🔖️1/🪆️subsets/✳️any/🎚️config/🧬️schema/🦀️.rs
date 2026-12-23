@@ -9,7 +9,24 @@ use framework_schema::ArtifactSchema;
 pub struct FormsConfig {
     #[state(config)]
     pub contributions_json: String,
+    #[state(config)]
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub import_preview: String,
+    #[state(config)]
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub import_document: String,
+    #[state(config)]
+    #[value(default, skip_serializing_if = "is_zero")]
+    pub viewer_screen: u32,
+    #[state(config)]
+    #[value(default, skip_serializing_if = "is_zero")]
+    pub viewer_page: u32,
+    #[state(config)]
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub outline_search: String,
 }
+
+fn is_zero(value: &u32) -> bool { *value == 0 }
 
 pub fn app_schema_descriptor() -> ::semio_framework_schema_registry::AppSchemaDescriptor {
     ::semio_framework_schema_registry::AppSchemaDescriptor {

@@ -1,7 +1,7 @@
 //! 🪶️ Decimation as a row emitter: every step collapses the shortest safe edge, which moves one vertex to the edge midpoint, rewrites
 //! the faces that touched the other endpoint (a face that collapses below three corners is removed) and removes the orphaned vertex.
 
-use super::{MeshKernelError, MeshOverlay, MeshResult, Normal, Orphans, Soup, Vec3};
+use super::{MeshDecimation, MeshKernelError, MeshOverlay, MeshResult, Normal, Orphans, Soup, Vec3};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// 🪶️ The faces a collapse of `b` into `a` (which moves to the edge midpoint) rewrites — `None` for a face that vanishes — or `None`
@@ -83,13 +83,14 @@ fn collapse(soup: &Soup, a: u32, b: u32, closed: bool) -> Option<Vec<(usize, Opt
 impl MeshOverlay<'_> {
     /// 🪶️ Collapses the shortest safe edges until at most `ceil(vertices * ratio)` (and four) vertices remain; see
     /// [`HalfedgeMesh::decimate`].
-    pub fn decimate(&mut self, target_ratio: f32) -> MeshResult<()> {
+    pub fn decimate(&mut self, target_ratio: f32) -> MeshResult<MeshDecimation> {
         self.untouched()?;
         self.require_plain("decimation")?;
         if !target_ratio.is_finite() || target_ratio <= 0.0 || target_ratio > 1.0 {
             return Err(MeshKernelError::InvalidInput("decimation ratio must be in (0,1]".into()));
         }
         let initial = self.vertex_len();
+        let initial_faces = self.soup()?.faces.len();
         let target = ((initial as f32 * target_ratio).ceil() as usize).max(4);
         if initial.saturating_mul(self.halfedge_len()).saturating_mul(initial.saturating_sub(target)) > 32_000_000 {
             return Err(MeshKernelError::InvalidInput("decimation work budget exceeded".into()));
@@ -130,6 +131,6 @@ impl MeshOverlay<'_> {
             }
             identity.truncate(self.vertex_len());
         }
-        Ok(())
+        Ok(MeshDecimation { requested_ratio: target_ratio, initial_vertices: initial, initial_faces, vertices: self.vertex_len(), faces: self.soup()?.faces.len() })
     }
 }

@@ -30,6 +30,14 @@ export function componentsDescribePlanV1(input:Readonly<{repoRoot:string;mode:Bu
  return Object.freeze({facet,profile:profile as ComponentProfileV1,selected,plan,emitterPin,minimumLaneFreeBytes,snapshotLockScoped:snapshotSources===true&&selected!==undefined,snapshotSources:snapshotSources===true?true as const:snapshotRoot});
 }
 
+/** 🪢️ The environment additions that make every capture of one run one snapshot: a run that no caller gave a step is its own step, owned by this process, so the descriptor emitter, the readmission describe and every component pass read the same frozen source. A step a caller declared is kept.
+ * @see ./🧪️tests/🪢️run-step/🟦️.ts */
+export function runSnapshotStepV1(environment:Readonly<Record<string,string|undefined>>,pid:number):Readonly<Record<string,string>>{
+ return environment.SEMIO_SOURCE_SNAPSHOT_STEP&&environment.SEMIO_SOURCE_SNAPSHOT_OWNER?Object.freeze({}):Object.freeze({SEMIO_SOURCE_SNAPSHOT_STEP:"playground-run-"+pid,SEMIO_SOURCE_SNAPSHOT_OWNER:String(pid)});
+}
+/** 🩹️ The `components describe` selection of a readmission inside a running command: the named components, built from a captured snapshot so that neither the descriptor emitter nor a component reads the live tree while it compiles.
+ * @see ./🧪️tests/🪢️run-step/🟦️.ts */
+export function readmissionDescribeSegmentsV1(pluginIds:readonly string[]):readonly string[]{return Object.freeze([...pluginIds,"--snapshot-sources"]);}
 /** 🧾️ The one line a finished `components describe` prints. */
 export function componentsDescribeSummaryV1(described:number,profile:string,report:string):string{return `components describe: ${described} component(s) described from ${profile} bytes; report ${report}`;}
 /** 🧾️ The one line a finished `components iterate` prints. */

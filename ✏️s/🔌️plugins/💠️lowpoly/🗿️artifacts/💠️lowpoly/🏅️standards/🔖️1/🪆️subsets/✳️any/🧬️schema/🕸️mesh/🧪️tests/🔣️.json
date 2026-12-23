@@ -1,0 +1,11 @@
+{
+  "base": "box",
+  "cases": [
+    { "name": "intact", "refused": false },
+    { "name": "halfedge-vertex-out-of-range", "field": "halfedgeVertex", "index": 0, "value": 999, "refused": true },
+    { "name": "halfedge-next-out-of-range", "field": "halfedgeNext", "index": 1, "value": 999, "refused": true },
+    { "name": "face-halfedge-out-of-range", "field": "faceHalfedge", "index": 0, "value": 999, "refused": true },
+    { "name": "face-loop-never-closes", "field": "halfedgeNext", "index": 1, "value": 1, "refused": true },
+    { "name": "seam-out-of-range", "field": "seam", "index": 0, "value": 999, "refused": true }
+  ]
+}

@@ -19,6 +19,24 @@
 //! graph that feeds one solid into several blend nodes keeps working and `validate_body` stays
 //! silent over the whole body.
 //!
+//! A radius or distance that reaches past a face consumes it (a full round): vanished edges and faces
+//! are left out and coinciding edges become one. A larger amount is reduced to the largest that fits
+//! and reported as a [`BlendAdjustment`].
+//!
+//! On request the selection grows to its tangent-continuous chain ([`tangent_chain`]). Straight edges and
+//! arcs of a plane/cylinder pair that run tangentially into each other share their cross-section.
+//!
+//! Variable-radius edges that share a vertex keep their radii where all three rest on one common ball there
+//! ([`variable_corner`]); otherwise they take the smaller radius.
+//!
+//! Edges may each have their own radius ([`BlendJob::fillet_radii`], [`corner_radii`]).
+//!
+//! A zero radius or distance returns the input. Cavities are carried over unchanged; only the outer
+//! shell is blended.
+//!
+//! Holes and pockets (faces with inner loops) are carried over unchanged when they stay clear of every
+//! blended region ([`hole_clearance`]); their own rims are not blended.
+//!
 //! Exactness preconditions, each an explicit `Err` rather than a silent approximation: a blended
 //! edge must be CONVEX and shared by exactly two faces; a vertex a blend reaches must be trihedral
 //! with either exactly one or all of its edges blended; the face closing a partially blended
@@ -32,10 +50,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use {semio_framework_3d_brep_construction::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
-use crate::exact_pcurve;
-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
-use semio_framework_3d_brep_queries::mass_properties::edge_length;
-use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
+use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, Curve3Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
 use semio_framework_3d_brep_curve::bspline::KnotVector;
 use semio_framework_3d_brep_curve::curve_ops::{interpolate_curve, ParamMethod};
 use semio_framework_3d_brep_curve::{Curve2, Curve3};
@@ -59,10 +75,24 @@ const FIT_EPS: f64 = 1e-8;
 /// 🎨️ Direction/parallelism threshold for the analytic preconditions (parallel axes, perpendicular
 /// normals, degenerate dihedrals).
 const DIR_EPS: f64 = 1e-9;
+/// 🎨️ Points this close are one vertex of the result, and a blended edge no longer than this has vanished.
+const WELD: f64 = 1e-7;
+
+#[path = "🚫️refusal/🦀️.rs"]
+mod refusal;
+pub use refusal::{BlendAdjustment, BlendRefusal};
+
+#[path = "📐️exact-pcurves/🦀️.rs"]
+mod exact_pcurves;
+pub use exact_pcurves::exact_pcurve;
+
+#[path = "🔗️tangent-chain/🦀️.rs"]
+mod tangent_chain;
+pub use tangent_chain::tangent_chain;
 
 #[path = "✅️blend-validation-and-geometry/🦀️.rs"]
 mod blend_validation_and_geometry;
-use blend_validation_and_geometry::{curve_param_at, face_plane, line_line_point, line_plane_point, outward_normal_at, solid_edge_set, unit, validate_blend_request};
+use blend_validation_and_geometry::{curve_param_at, face_plane, line_line_point, line_plane_point, outward_normal_at, require_amounts, solid_edge_set, unit, validate_blend_request};
 
 #[path = "📈️blend-pcurves/🦀️.rs"]
 mod blend_pcurves;
@@ -74,9 +104,25 @@ use blend_patches::{BlendSpec, EndTrim, Patch, build_patch, edge_faces};
 #[cfg(test)]
 use blend_patches::edge_two_faces;
 
+#[path = "⚪️variable-corner/🦀️.rs"]
+mod variable_corner;
+use variable_corner::{ball_surface, shares_ball};
+
+#[path = "🧭️corner-radii/🦀️.rs"]
+mod corner_radii;
+use corner_radii::{ramp_patch, Staged};
+
+#[path = "🫧️corner-canal/🦀️.rs"]
+mod corner_canal;
+use corner_canal::{canal_corner, canal_surface, canals_everywhere};
+
+#[path = "🌀️corner-three-radii/🦀️.rs"]
+mod corner_three_radii;
+use corner_three_radii::{Compound, Piece, three_radii_corner};
+
 #[path = "🔺️blend-corners/🦀️.rs"]
 mod blend_corners;
-use blend_corners::{Corner, build_corner, conic_end_trim, corner_surface};
+use blend_corners::{Corner, build_corner, conic_end_trim, corner_surface, tangency_param};
 
 #[path = "⏱️blend-job/🦀️.rs"]
 mod blend_job;
@@ -85,7 +131,11 @@ pub use blend_job::BlendJob;
 
 #[path = "🔪️face-surgery/🦀️.rs"]
 mod face_surgery;
-use face_surgery::{build_corner_face, build_patch_face, mint_carried_edge, rebuild_face, trim_patch};
+use face_surgery::{build_corner_face, build_ring_face, build_patch_face, carried_params, mint_carried_edge, rebuild_face, trim_patch};
+
+#[path = "🕳️hole-clearance/🦀️.rs"]
+mod hole_clearance;
+use hole_clearance::{hole_feature_edges, require_hole_clearance};
 
 // #region 🔖️Fillet
 
@@ -96,11 +146,12 @@ pub fn fillet_edges(body: &mut Body, solid: SolidId, edges: &[EdgeId], radius: f
     drive_solid(&mut BlendJob::fillet(body, solid, edges, radius)?, body, rec)
 }
 
-/// 🎨️ Linearly varying fillet radius `r0 → r1` along a single `edge`: the ball centres still run
-/// along a line, so the envelope is exactly a cone of revolution — see [`cone_fillet_patch`].
+/// 🎨️ Linearly varying fillet radius `r0 → r1` along every one of `edges`, which share no vertex: the
+/// ball centres still run along a line, so each envelope is exactly a cone of revolution — see
+/// [`cone_fillet_patch`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn fillet_variable(body: &mut Body, solid: SolidId, edge: EdgeId, r0: f64, r1: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
-    drive_solid(&mut BlendJob::variable_fillet(body, solid, edge, r0, r1)?, body, rec)
+pub fn fillet_variable(body: &mut Body, solid: SolidId, edges: &[EdgeId], r0: f64, r1: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+    drive_solid(&mut BlendJob::variable_fillet(body, solid, edges, r0, r1)?, body, rec)
 }
 
 // #endregion 🔖️Fillet

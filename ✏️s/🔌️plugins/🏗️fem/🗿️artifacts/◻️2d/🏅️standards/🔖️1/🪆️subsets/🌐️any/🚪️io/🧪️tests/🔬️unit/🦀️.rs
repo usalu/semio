@@ -54,7 +54,7 @@ async fn geometry_exports_are_real() {
 #[semio_framework_async_macros::async_test]
 async fn io_declaration_registers_every_declared_hop() {
     let declaration = super::io();
-    assert_eq!(declaration.entries.len(), 7, "txt and json both ways, csv, stl and obj export only");
+    assert_eq!(declaration.entries.len(), 16, "one row per foreign format and direction");
     let own = "s.fem.fem2d";
     let mut foreign: Vec<&str> = Vec::new();
     for entry in declaration.entries {
@@ -63,7 +63,7 @@ async fn io_declaration_registers_every_declared_hop() {
     }
     foreign.sort_unstable();
     foreign.dedup();
-    assert_eq!(foreign, vec!["framework.io.text", "s.stdio.csv", "s.stdio.json", "s.stdio.obj", "s.stdio.stl"]);
+    assert_eq!(foreign, vec!["framework.io.text", "s.stdio.csv", "s.stdio.dwg", "s.stdio.dxf", "s.stdio.json", "s.stdio.obj", "s.stdio.pdf", "s.stdio.png", "s.stdio.stl", "s.stdio.svg", "s.stdio.xlsx"]);
 }
 
 // #region 🔖️ExampleFixture
@@ -108,6 +108,7 @@ async fn surface_corpus_exports_obj_and_stl_beside_the_neutral_surface() {
     for vector in vectors {
         let mut snapshot = from_dsl_text(EXAMPLE).expect("the shipped example must parse");
         snapshot.regions.clear();
+        snapshot.elements.clear();
         let mut regions = Vec::new();
         for input in vector["regions"].as_array().expect("regions") {
             let id = input["regionId"].as_str().expect("region id").to_string();

@@ -49,14 +49,8 @@
     }
   ],
   "byteChunks": [
-    [
-      0,
-      1,
-      127,
-      128,
-      255
-    ],
-    []
+    "AAF/gP8=",
+    ""
   ],
   "binary64Words": [
     "0000000000000000",
@@ -182,14 +176,8 @@
       "literal\u0000😀": {
         "kind": "arbitrary retained native string",
         "chunks": [
-          [
-            0,
-            1,
-            127,
-            128,
-            255
-          ],
-          []
+          "AAF/gP8=",
+          ""
         ]
       },
       "independent-sparse-two-chunks": {
@@ -198,34 +186,8 @@
         "width": 0,
         "height": 0,
         "chunks": [
-          [
-            0,
-            0,
-            160,
-            63,
-            0,
-            0,
-            32,
-            192,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            0,
-            0,
-            96,
-            64,
-            0,
-            0,
-            136,
-            64,
-            0,
-            0,
-            0,
-            128
-          ]
+          "AACgPwAAIMAAAAAA",
+          "AABgQAAAiEAAAACA"
         ]
       },
       "independent-mesh-tagged-twelve-chunks": {
@@ -234,273 +196,18 @@
         "width": 0,
         "height": 0,
         "chunks": [
-          [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63
-          ],
-          [
-            2,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63
-          ],
-          [
-            3,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            2,
-            0,
-            0,
-            0
-          ],
-          [
-            4,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63
-          ],
-          [
-            5,
-            77,
-            0,
-            0,
-            0
-          ],
-          [
-            6,
-            101,
-            0,
-            0,
-            0,
-            102,
-            0,
-            0,
-            0,
-            103,
-            0,
-            0,
-            0
-          ],
-          [
-            7,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            8,
-            31,
-            0,
-            0,
-            0,
-            32,
-            0,
-            0,
-            0,
-            33,
-            0,
-            0,
-            0
-          ],
-          [
-            9,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            128,
-            63,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            10,
-            0,
-            1,
-            0
-          ],
-          [
-            11,
-            89,
-            87,
-            74,
-            106
-          ]
+          "AAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAA==",
+          "AQAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPw==",
+          "AgAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAPw==",
+          "AwAAAAABAAAAAgAAAA==",
+          "BAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPw==",
+          "BU0AAAA=",
+          "BmUAAABmAAAAZwAAAA==",
+          "BwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAA==",
+          "CB8AAAAgAAAAIQAAAA==",
+          "CQAAAAAAAAAAAACAPwAAAAA=",
+          "CgABAA==",
+          "C1lXSmo="
         ]
       }
     },
@@ -607,7 +314,7 @@
             }
           ]
         },
-        "colors": []
+        "colors": ""
       },
       "dense": {
         "positions": {
@@ -615,16 +322,12 @@
           "contentId": "unresolved\u0000",
           "chunkCount": "18446744073709551615"
         },
-        "colors": [
-          0,
-          128,
-          255
-        ],
+        "colors": "AID/",
         "confidence": {
           "kind": "inline",
           "values": []
         },
-        "classification": []
+        "classification": ""
       },
       "mesh": {
         "mesh": {
@@ -640,6 +343,9 @@
         },
         "source": "imported",
         "watertight": {
+          "filledAreaShare": {
+            "bits": "3e800000"
+          },
           "eulerCharacteristic": "-9223372036854775808",
           "genus": "9223372036854775807",
           "signedVolume": {
@@ -670,7 +376,7 @@
           "id": "duplicate",
           "length": 4294967295,
           "class": "moving",
-          "meanSpeedMS": {
+          "meanSpeed": {
             "bits": "ffc12345"
           }
         }
@@ -685,6 +391,9 @@
           "\u0000😀"
         ],
         "watertight": {
+          "filledAreaShare": {
+            "bits": "3e800000"
+          },
           "eulerCharacteristic": "-9223372036854775808",
           "genus": "9223372036854775807",
           "signedVolume": {
@@ -870,7 +579,7 @@
       ],
       [
         "remodel_watertight_report",
-        21
+        24
       ]
     ]
   }

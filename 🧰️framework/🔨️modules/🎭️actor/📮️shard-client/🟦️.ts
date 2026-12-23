@@ -116,7 +116,7 @@ export class ShardClient {
   leaseExclusive(actorId: string, options?: { readonly force?: boolean }): number { return this.hub.routing.leaseExclusive(actorId, options); }
   releaseExclusive(actorId: string): void { return this.hub.routing.releaseExclusive(actorId); }
   shardIndexFor(actorId: string): number | undefined { return this.hub.routing.shardIndexFor(actorId); }
-  activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets?: readonly ShardAsset[], component?: string | null): Promise<void> { return this.hub.activations.activate(actorId, moduleUrl, caps, budget, assets, component); }
+  activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets?: readonly ShardAsset[], component?: string | null, memoryBytes?: number | null): Promise<void> { return this.hub.activations.activate(actorId, moduleUrl, caps, budget, assets, component, memoryBytes); }
   captureActorActivation(actorId: string): ShardActorActivationLease { return this.hub.activations.captureActorActivation(actorId); }
   /** 🚩 Reports a terminal Poll failure only to the caller that still owns its activation. */
   takeTerminalActorFailure(error: unknown, lease: ShardActorActivationLease): boolean {

@@ -1,0 +1,9 @@
+[
+  {"id": "empty", "edits": [], "transitions": [], "digest": "cbf29ce484222325cbf29ce484222325"},
+  {"id": "one-edit", "edits": ["edit-a"], "transitions": [], "digest": "2d4efaa33151cdfdcbf29ce484222325"},
+  {"id": "edits-and-a-transition", "edits": ["edit-a", "edit-b"], "transitions": ["undo-1"], "digest": "a1925f50031d1f6ec17ca67054f9a2ef"},
+  {"id": "one-more", "edits": ["edit-a", "edit-b", "edit-c"], "transitions": ["undo-1", "redo-1"], "digest": "e9a259240cc75a3e1bc83a5bb0176a7b"},
+  {"id": "a-retracted-edit", "edits": ["edit-a", "edit-c"], "transitions": ["undo-1", "redo-1"], "digest": "a195c550032002971bc83a5bb0176a7b"},
+  {"id": "another-earlier-edit", "edits": ["edit-x", "edit-c"], "transitions": ["undo-1"], "digest": "d8ae25803781c2ccc17ca67054f9a2ef"},
+  {"id": "another-document", "edits": ["edit-y"], "transitions": [], "digest": "2d33caa3313ab4b5cbf29ce484222325"}
+]

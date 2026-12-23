@@ -12,7 +12,11 @@
     "protected": false
   },
   {
-    "name": "lane-a",
+    "name": "st-lane-a-0a1b2c",
+    "protected": false
+  },
+  {
+    "name": "third-build-staging",
     "protected": false
   }
 ]

@@ -3,7 +3,8 @@ use semio_framework_3d_brep_kernel_contract::{map_err, BrepError, GeometryHandle
 use semio_framework_3d_brep_representation::contract::MeshTransfer;
 extern crate semio_framework_value_derive as value_derive;
 use semio_framework_3d_brep_representation::topology::Wire;
-use semio_framework_3d_brep_tessellation::{TessellationJob, TessellationProgress, TessellationReport, TessellationStep};
+use semio_framework_3d_brep_tessellation::{TessellationJob, TessellationStep};
+pub use semio_framework_3d_brep_tessellation::{TessellationAdjustment, TessellationProgress, TessellationReport};
 use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, ShellId, SolidId, VertexId};
 use semio_framework_3d_brep_curve::Curve3;
 use semio_framework_3d_brep_surface::Surface;
@@ -182,10 +183,15 @@ impl ShapeValue {
 
     /// 🔺️ One-shot tessellation of this value.
     pub fn tessellate(&self, deflection: f64) -> Result<MeshTransfer, BrepError> {
+        self.tessellate_reported(deflection).map(|(mesh, _)| mesh)
+    }
+
+    /// 🧾️ [`Self::tessellate`] together with what it achieved and adjusted.
+    pub fn tessellate_reported(&self, deflection: f64) -> Result<(MeshTransfer, TessellationReport), BrepError> {
         let mut job = self.tessellate_job(deflection)?;
         loop {
             match job.step(usize::MAX)? {
-                TessellationStep::Done(_) => return job.into_mesh().map(|(mesh, _)| mesh).ok_or_else(|| BrepError::Operation("tessellation produced no mesh".into())),
+                TessellationStep::Done(_) => return job.into_mesh().ok_or_else(|| BrepError::Operation("tessellation produced no mesh".into())),
                 TessellationStep::Cancelled(_) => return Err(BrepError::Operation("tessellation cancelled".into())),
                 TessellationStep::Working(_) => {}
             }

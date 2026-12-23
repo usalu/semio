@@ -1,6 +1,7 @@
 //! 🎯️ Bounded Try-value work addressed to one exact Forms Try window lease.
 
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
+use crate::answering::{self, Change, Edit};
 use crate::editor::forms::modes::blueprint::windows::try_wizard::transient::{try_value_content_id, FormsTryValues, FormsTryWindowLease, FormsTryWindowTransient, MAX_TRY_VALUE_ENTRIES};
 use crate::{op::FormMutation, FormsSnapshot};
 use semio_framework_pack_json::{Object, Value};
@@ -20,7 +21,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 pub const SET_TRY_VALUE_STEP_ACTION_ID: &str = "setTryValueStep";
 pub const MAX_TRY_VALUE_BYTES_PER_STEP: usize = 4_096;
-const MAX_COMMAND_INPUT_BYTES: usize = 16_384;
+const MAX_COMMAND_INPUT_BYTES: usize = 131_072;
 const MAX_COMMAND_INPUT_CHUNKS: u64 = 16_384;
 const MAX_LIVE_TRY_VALUE_SESSIONS: usize = 64;
 static NEXT_TRY_VALUE_REQUEST: AtomicU64 = AtomicU64::new(20_000);
@@ -111,6 +112,12 @@ pub struct SetTryValue {
     pub vector_index: Option<u64>,
     pub param_key: Option<String>,
     pub initial_value_json_chunks: Option<Vec<String>>,
+    pub operation: Option<String>,
+    pub payload: Option<String>,
+    pub name: Option<String>,
+    pub media_type: Option<String>,
+    pub size: Option<u64>,
+    pub text: Option<String>,
     pub window_id: String,
     pub window_kind_id: String,
 }
@@ -125,7 +132,6 @@ pub struct SetTryValueStep {
     pub generation: u64,
     pub cursor: u64,
     pub target_index: u64,
-    pub base_revision: String,
     pub window_id: String,
     pub window_kind_id: String,
     pub window_generation: u64,
@@ -138,7 +144,6 @@ struct FormsInputKey {
     document_id: String,
     operation_id: u64,
     generation: u64,
-    base_revision: [u8; 32],
     semantic_id: String,
     input_id: String,
     window_id: String,
@@ -186,7 +191,6 @@ pub fn stage_command_input(
         document_id: operation.parent_document_id.clone(),
         operation_id: operation.operation_id,
         generation: operation.generation,
-        base_revision: operation.canonical_base_revision,
         semantic_id: semantic_id.into(),
         input_id: input_id.into(),
         window_id: lease.window_id.clone(),
@@ -194,7 +198,7 @@ pub fn stage_command_input(
         window_generation: lease.window_generation,
         document_generation: lease.document_generation,
     };
-    let mut registry = input_registry().lock().expect("forms input registry lock");
+    let mut registry = locked(input_registry())?;
     if !registry.buffers.contains_key(&key) && registry.buffers.len() >= MAX_LIVE_TRY_VALUE_SESSIONS {
         return Err(fault("forms.try-value.input-busy", "the bounded Forms input pool is full"));
     }
@@ -210,7 +214,7 @@ pub fn stage_command_input(
     }
     buffer.chunks.insert(index, chunk);
     if buffer.chunks.len() as u64 != chunk_count { return Ok(None); }
-    let buffer = registry.buffers.remove(&key).expect("completed Forms input buffer");
+    let Some(buffer) = registry.buffers.remove(&key) else { return Err(fault("forms.try-value.input-stale", "the Forms input sequence is stale")) };
     let mut source = String::with_capacity(buffer.retained_bytes);
     for index in 0..chunk_count {
         let Some(chunk) = buffer.chunks.get(&index) else { return Err(fault("forms.try-value.input-order", "the Forms input sequence has a missing chunk")) };
@@ -219,8 +223,8 @@ pub fn stage_command_input(
     Ok(Some(StagedCommandInput { operation: operation.clone(), source: Arc::from(source) }))
 }
 
-fn cancel_inputs(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) {
-    input_registry().lock().expect("forms input registry lock").buffers.retain(|key, _| {
+fn cancel_inputs(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> Result<(), Fault> {
+    locked(input_registry())?.buffers.retain(|key, _| {
         key.app_id != operation.app_instance_id.to_string()
             || key.document_id != operation.parent_document_id
             || key.window_id != lease.window_id
@@ -228,6 +232,11 @@ fn cancel_inputs(operation: &semio_plugin::AppOperationContext, lease: &FormsTry
             || key.window_generation != lease.window_generation
             || key.document_generation != lease.document_generation
     });
+    Ok(())
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>, Fault> {
+    mutex.lock().map_err(|_| fault("forms.try-value.unavailable", "the Forms answer staging is unavailable after a failed operation"))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -249,7 +258,6 @@ enum TryValueWork {
 
 struct TryValueSession {
     key: FormsJobKey,
-    base_revision: String,
     baseline_root_token: usize,
     baseline_revision: u64,
     work: TryValueWork,
@@ -259,9 +267,9 @@ static SESSIONS: OnceLock<Mutex<BTreeMap<FormsJobKey, TryValueSession>>> = OnceL
 
 fn sessions() -> &'static Mutex<BTreeMap<FormsJobKey, TryValueSession>> { SESSIONS.get_or_init(|| Mutex::new(BTreeMap::new())) }
 
-pub fn cancel_pending_generations(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) {
-    cancel_inputs(operation, lease);
-    sessions().lock().expect("forms Try sessions lock").retain(|key, _| {
+pub fn cancel_pending_generations(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> Result<(), Fault> {
+    cancel_inputs(operation, lease)?;
+    locked(sessions())?.retain(|key, _| {
         key.app_id != operation.app_instance_id.to_string()
             || key.document_id != operation.parent_document_id
             || key.window_id != lease.window_id
@@ -269,6 +277,7 @@ pub fn cancel_pending_generations(operation: &semio_plugin::AppOperationContext,
             || key.window_generation != lease.window_generation
             || key.document_generation != lease.document_generation
     });
+    Ok(())
 }
 
 fn job_key(operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> FormsJobKey {
@@ -305,7 +314,6 @@ fn continuation(session: &TryValueSession) -> SetTryValueStep {
         generation: session.key.generation,
         cursor: 0,
         target_index: matches!(session.work, TryValueWork::Bulk { .. }).then_some(u64::MAX).unwrap_or(0),
-        base_revision: session.base_revision.clone(),
         window_id: session.key.window_id.clone(),
         window_kind_id: session.key.window_kind_id.clone(),
         window_generation: session.key.window_generation,
@@ -342,20 +350,20 @@ fn start(
     transient: &FormsTryWindowTransient,
     work: TryValueWork,
 ) -> Result<TryWindowCommandOutput, Fault> {
-    cancel_pending_generations(operation, lease);
+    cancel_pending_generations(operation, lease)?;
     let key = job_key(operation, lease);
     let session = TryValueSession {
         key: key.clone(),
-        base_revision: operation.canonical_base_revision_hex(),
         baseline_root_token: transient.try_values.root_token(),
         baseline_revision: transient.try_values.revision(),
         work,
     };
-    if sessions().lock().expect("forms Try sessions lock").len() >= MAX_LIVE_TRY_VALUE_SESSIONS {
+    let mut live = locked(sessions())?;
+    if live.len() >= MAX_LIVE_TRY_VALUE_SESSIONS {
         return Err(fault("forms.try-value.busy", "the bounded Forms Try session pool is full"));
     }
     let next = continuation(&session);
-    sessions().lock().expect("forms Try sessions lock").insert(key, session);
+    live.insert(key, session);
     Ok(TryWindowCommandOutput::emit(Emit { effects: vec![queue(&next)], ui_scope: UiDirtyScope::None, ..Default::default() }))
 }
 
@@ -374,18 +382,36 @@ pub fn start_window(
     if payload.key.len() > 512 { return Err(fault("forms.try-value.key-too-large", "the Forms Try-value key exceeds 512 UTF-8 bytes")); }
     if let Some(chunks) = &payload.value_json_chunks {
         if payload.value_json.is_some() || payload.input_id.is_some() || payload.input_index.is_some() || payload.input_count.is_some() { return Err(fault("forms.try-value.input-invalid", "a complete chunked answer cannot mix input transports")); }
-        let source = semio_ui_contract::UiValue::join_text_chunks(chunks.iter().map(String::as_str), MAX_COMMAND_INPUT_BYTES).map_err(|_| fault("forms.try-value.input-too-large", "the complete Forms answer exceeds its bounded UTF-8 chunks"))?;
+        let Ok(source) = semio_ui_contract::UiValue::join_text_chunks(chunks.iter().map(String::as_str), MAX_COMMAND_INPUT_BYTES) else { return Ok(TryWindowCommandOutput::transient(bound_reached(transient, &payload.key, "answerBytes", MAX_COMMAND_INPUT_BYTES)?)) };
         return start(operation, lease, transient, TryValueWork::Single { payload: payload.clone(), source: Arc::from(source) });
     }
-    if payload.value_json.is_none() && payload.option_value.is_none() { return Ok(TryWindowCommandOutput::emit(Emit::default())); }
+    if payload.payload.is_some() || payload.text.is_some() || (payload.value_json.is_none() && (payload.option_value.is_some() || payload.operation.is_some())) {
+        return start(operation, lease, transient, TryValueWork::Single { payload: payload.clone(), source: Arc::from("null") });
+    }
+    let Some(value_json) = &payload.value_json else { return Err(fault("forms.try-value.input-missing", "the Forms answer command carries no change")) };
     let input_count = payload.input_count.unwrap_or(1);
     if input_count > 1 && payload.input_id.is_none() { return Err(fault("forms.try-value.input-id-required", "multi-chunk Forms input requires an explicit input id")); }
-    let chunk = payload.value_json.as_ref().map_or_else(|| Arc::from("false"), ChunkAddressableJson::owner);
     let input_id = payload.input_id.as_deref().unwrap_or(&payload.key);
-    let Some(input) = stage_command_input(operation, lease, "setTryValue", input_id, payload.input_index.unwrap_or(0), input_count, chunk)? else {
+    let Some(input) = stage_command_input(operation, lease, "setTryValue", input_id, payload.input_index.unwrap_or(0), input_count, value_json.owner())? else {
         return Ok(TryWindowCommandOutput::emit(Emit::default()));
     };
     start(&input.operation, lease, transient, TryValueWork::Single { payload: payload.clone(), source: input.source })
+}
+
+/// 🚧️ Keeps the previous answer and records which bound the field has to report.
+fn bound_reached(transient: &FormsTryWindowTransient, key: &str, code: &str, limit: usize) -> Result<FormsTryWindowTransient, Fault> {
+    let mut notice = Object::new();
+    notice.insert("code".to_string(), Value::from(code.to_string()));
+    notice.insert("limit".to_string(), Value::from(limit.to_string()));
+    let question = key.split('#').next().unwrap_or(key);
+    Ok(FormsTryWindowTransient { try_values: stored(&transient.try_values, &format!("{question}#bound"), &semio_framework_pack_json::to_string(&Value::Object(notice)))? })
+}
+
+fn stored(values: &FormsTryValues, key: &str, raw: &str) -> Result<FormsTryValues, Fault> {
+    if values.get_json(key).is_none() && values.len() >= MAX_TRY_VALUE_ENTRIES {
+        return Err(fault("forms.try-value.too-many-entries", "Forms Try values are limited to 4,096 entries"));
+    }
+    Ok(with_raw(values, key, raw))
 }
 
 pub fn start_bulk_window(
@@ -397,51 +423,72 @@ pub fn start_bulk_window(
     start(operation, lease, transient, TryValueWork::Bulk { source })
 }
 
-fn materialize(values: &FormsTryValues, key: &str) -> Option<String> {
-    values.iter_chunks().into_iter().find(|(candidate, _)| candidate == key).map(|(_, chunks)| chunks.iter().map(|chunk| chunk.as_str()).collect())
-}
-
 fn apply_single(snapshot: &FormsSnapshot, values: &FormsTryValues, payload: &SetTryValue, source: &str) -> Result<FormsTryValues, Fault> {
-    if values.get_json(&payload.key).is_none() && values.len() >= MAX_TRY_VALUE_ENTRIES {
-        return Err(fault("forms.try-value.too-many-entries", "Forms Try values are limited to 64 entries"));
-    }
     let incoming = semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| fault("forms.try-value.input-invalid", "the complete Forms answer must be valid JSON"))?;
-    let question = if payload.param_key.is_some() || payload.vector_index.is_some() || payload.option_value.is_some() { snapshot.definition.steps.iter().flat_map(|step| step.blocks.iter()).find(|question| question.id == payload.key) } else { None };
-    let current = materialize(values, &payload.key).and_then(|raw| semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).ok());
-    let current = match current {
-        Some(value) => value,
-        None if payload.param_key.is_some() => if let Some(chunks) = &payload.initial_value_json_chunks {
-            let raw = semio_ui_contract::UiValue::join_text_chunks(chunks.iter().map(String::as_str), MAX_COMMAND_INPUT_BYTES).map_err(|_| fault("forms.try-value.initial-value-invalid", "the initial parameter answer has invalid UTF-8 chunks"))?;
-            let value = semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| fault("forms.try-value.initial-value-invalid", "the initial parameter answer must be a JSON object"))?;
-            if !matches!(value, Value::Object(_)) { return Err(fault("forms.try-value.initial-value-invalid", "the initial parameter answer must be a JSON object")); }
-            value
-        } else {
-            question.and_then(|question| question.params.as_ref().map(semio_framework_pack_json::from_dsl_value)).unwrap_or(Value::Null)
-        },
-        None if payload.vector_index.is_some() || payload.option_value.is_some() => question.map(|question| semio_framework_pack_json::from_dsl_value(&crate::schema::default_value_for_question(question))).unwrap_or(Value::Null),
-        None => Value::Null,
+    if let Some((_, facet)) = payload.key.split_once('#') {
+        let value = match (facet, payload.operation.as_deref()) {
+            ("offset", Some("offset")) => Value::from(payload.option_value.as_deref().and_then(|offset| offset.parse::<f64>().ok()).ok_or_else(|| fault("forms.try-value.input-invalid", "the row window offset is not a number"))?),
+            ("filter", _) => incoming,
+            _ => return Err(fault("forms.try-value.target-invalid", "the Forms answer target names no known view state")),
+        };
+        return stored(values, &payload.key, &semio_framework_pack_json::to_string(&value));
+    }
+    let question = answering::question(&snapshot.definition, &payload.key);
+    let current = values.value(&payload.key);
+    let imported = match (&payload.payload, &payload.media_type) {
+        (Some(source), None) => Some(semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| fault("forms.try-value.input-invalid", "the complete Forms answer must be valid JSON"))?),
+        _ => None,
     };
+    let incoming = imported.clone().or_else(|| payload.text.clone().map(Value::from)).unwrap_or(incoming);
     let value = if let Some(index) = payload.vector_index {
         let index = usize::try_from(index).map_err(|_| fault("forms.try-value.vector-index-invalid", "the vector component is outside its question"))?;
         let fields = question.and_then(|question| question.fields.as_deref()).unwrap_or(&[]);
         if index >= fields.len() { return Err(fault("forms.try-value.vector-index-invalid", "the vector component is outside its question")); }
+        let current = current.or_else(|| question.map(answering::initial_answer)).unwrap_or(Value::Null);
         let mut array: Vec<_> = fields.iter().enumerate().map(|(position, field)| current.as_array().and_then(|array| array.get(position)).cloned().unwrap_or_else(|| Value::from(field.value.unwrap_or(0.0)))).collect();
         array[index] = incoming;
         Value::Array(array)
-    } else if let Some(option) = &payload.option_value {
-        let mut array = match current { Value::Array(array) => array, _ => Vec::new() };
-        if let Some(index) = array.iter().position(|value| value.as_str() == Some(option)) { array.remove(index); } else { array.push(Value::from(option.clone())); }
-        Value::Array(array)
-    } else if let Some(param_key) = &payload.param_key {
-        let mut object = match current { Value::Object(object) => object, _ => Object::new() };
-        object.insert(param_key.clone(), incoming);
-        Value::Object(object)
+    } else if let Some(encoded) = payload.payload.as_ref().filter(|_| imported.is_none()) {
+        let mut file = Object::new();
+        let name = payload.name.clone().unwrap_or_default();
+        if name.is_empty() {
+            Value::Null
+        } else {
+            file.insert("name".to_string(), Value::from(name));
+            file.insert("mediaType".to_string(), Value::from(payload.media_type.clone().unwrap_or_default()));
+            file.insert("size".to_string(), Value::from(payload.size.unwrap_or(0) as f64));
+            file.insert("content".to_string(), Value::from(encoded.clone()));
+            Value::Object(file)
+        }
+    } else if let Some(question) = question {
+        let current = current.or_else(|| match &payload.initial_value_json_chunks {
+            Some(_) => None,
+            None => Some(answering::initial_answer(question)),
+        });
+        let current = match current {
+            Some(value) => value,
+            None => {
+                let chunks = payload.initial_value_json_chunks.as_deref().unwrap_or(&[]);
+                let raw = semio_ui_contract::UiValue::join_text_chunks(chunks.iter().map(String::as_str), MAX_COMMAND_INPUT_BYTES).map_err(|_| fault("forms.try-value.initial-value-invalid", "the initial parameter answer has invalid UTF-8 chunks"))?;
+                let value = semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| fault("forms.try-value.initial-value-invalid", "the initial parameter answer must be a JSON object"))?;
+                if !matches!(value, Value::Object(_)) { return Err(fault("forms.try-value.initial-value-invalid", "the initial parameter answer must be a JSON object")); }
+                value
+            }
+        };
+        let change = Change { value: Some(incoming), option: payload.option_value.clone(), param_key: payload.param_key.clone(), operation: payload.operation.clone() };
+        match answering::apply_answer(question, current, change) {
+            Edit::Value(value) => value,
+            Edit::Bound { code, limit } => return Ok(bound_reached(&FormsTryWindowTransient { try_values: values.clone() }, &payload.key, code, limit)?.try_values),
+        }
     } else {
         incoming
     };
     let raw = semio_framework_pack_json::to_string(&value);
-    if raw.len() > MAX_COMMAND_INPUT_BYTES { return Err(fault("forms.try-value.input-too-large", "the complete Forms answer exceeds 16,384 UTF-8 bytes")); }
-    Ok(with_raw(values, &payload.key, &raw))
+    if raw.len() > answering::MAX_ANSWER_BYTES { return Ok(bound_reached(&FormsTryWindowTransient { try_values: values.clone() }, &payload.key, "answerBytes", answering::MAX_ANSWER_BYTES)?.try_values); }
+    let next = stored(&values.without(&format!("{}#bound", payload.key)), &payload.key, &raw)?;
+    let total: usize = next.iter_chunks().iter().map(|(key, chunks)| key.len() + chunks.iter().map(|chunk| chunk.len()).sum::<usize>()).sum();
+    if total > answering::MAX_ANSWERS_BYTES { return Ok(bound_reached(&FormsTryWindowTransient { try_values: values.clone() }, &payload.key, "totalBytes", answering::MAX_ANSWERS_BYTES)?.try_values); }
+    Ok(next)
 }
 
 fn with_raw(values: &FormsTryValues, key: &str, raw: &str) -> FormsTryValues {
@@ -470,8 +517,7 @@ fn apply_bulk(values: &FormsTryValues, source: &str) -> Result<FormsTryValues, F
     };
     let result = entries.into_iter().try_fold(values.clone(), |values, (key, value)| {
         if key.len() > 512 { return Err(fault("forms.try-values.key-too-large", "a Forms Try-values key exceeds 512 UTF-8 bytes")); }
-        if values.get_json(&key).is_none() && values.len() >= MAX_TRY_VALUE_ENTRIES { return Err(fault("forms.try-values.too-many-entries", "Forms Try values are limited to 64 entries")); }
-        Ok(with_raw(&values, &key, &semio_framework_pack_json::to_string(&value)))
+        stored(&values, &key, &semio_framework_pack_json::to_string(&value))
     });
     result
 }
@@ -479,7 +525,6 @@ fn apply_bulk(values: &FormsTryValues, source: &str) -> Result<FormsTryValues, F
 fn validate_continuation(payload: &SetTryValueStep, operation: &semio_plugin::AppOperationContext, lease: &FormsTryWindowLease) -> Result<(), Fault> {
     if payload.app_id != operation.app_instance_id.to_string()
         || payload.document_id != operation.parent_document_id
-        || payload.base_revision != operation.canonical_base_revision_hex()
         || !lease.matches(&payload.window_id, &payload.window_kind_id, payload.window_generation, payload.document_generation)
     {
         return Err(fault("forms.try-value.checkpoint-invalid", "the Forms continuation identity or window lease is invalid"));
@@ -494,25 +539,43 @@ pub fn advance_window(
     transient: &FormsTryWindowTransient,
     lease: &FormsTryWindowLease,
 ) -> Result<TryWindowCommandOutput, Fault> {
+    advance_restored(snapshot, payload, operation, transient, lease, &Object::new())
+}
+
+/// 💾️ [`advance_window`] after a reload: the persisted answers become the working copy before the edit applies.
+pub fn advance_restored(
+    snapshot: &FormsSnapshot,
+    payload: &SetTryValueStep,
+    operation: &semio_plugin::AppOperationContext,
+    transient: &FormsTryWindowTransient,
+    lease: &FormsTryWindowLease,
+    restored: &Object,
+) -> Result<TryWindowCommandOutput, Fault> {
     validate_continuation(payload, operation, lease)?;
     let key = payload_key(payload);
-    let session = sessions().lock().expect("forms Try sessions lock").remove(&key).ok_or_else(|| fault("forms.try-value.checkpoint-stale", "the Forms continuation no longer owns a live Try window session"))?;
-    if session.base_revision != payload.base_revision || session.baseline_root_token != transient.try_values.root_token() || session.baseline_revision != transient.try_values.revision() {
+    let session = locked(sessions())?.remove(&key).ok_or_else(|| fault("forms.try-value.checkpoint-stale", "the Forms continuation no longer owns a live Try window session"))?;
+    if session.baseline_root_token != transient.try_values.root_token() || session.baseline_revision != transient.try_values.revision() {
         return Err(fault("forms.try-value.checkpoint-stale", "the Forms continuation baseline changed"));
     }
+    let mut base = transient.try_values.clone();
+    if base.is_empty() {
+        for (key, value) in restored.iter() {
+            base = stored(&base, key, &semio_framework_pack_json::to_string(value))?;
+        }
+    }
     let try_values = match session.work {
-        TryValueWork::Single { payload, source } => apply_single(snapshot, &transient.try_values, &payload, &source)?,
-        TryValueWork::Bulk { source } => apply_bulk(&transient.try_values, &source)?,
+        TryValueWork::Single { payload, source } => apply_single(snapshot, &base, &payload, &source)?,
+        TryValueWork::Bulk { source } => apply_bulk(&base, &source)?,
     };
     Ok(TryWindowCommandOutput::transient(FormsTryWindowTransient { try_values }))
 }
 
 pub fn handle(_payload: &SetTryValue, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Ok(Emit::default())
+    Err(fault("forms.try-value.window-required", "a Forms answer is set through its Try window"))
 }
 
 pub fn handle_step(_payload: &SetTryValueStep, _doc: &ArtifactView<'_, FormsSnapshot>, _cfg: &ConfigView<'_, FormsConfig>) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {
-    Ok(Emit::default())
+    Err(fault("forms.try-value.window-required", "a Forms answer continues in its Try window"))
 }
 
 fn fault(code: &'static str, message: &'static str) -> Fault { Fault::new(FaultOrigin::App, FaultCode::new(code), message) }

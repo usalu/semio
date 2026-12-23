@@ -10,6 +10,10 @@ pub use protocol::causal::{HistoryFoldIndex,HistoryFoldIndexIntoIter,HistoryFold
 
 pub use semio_framework_mesh_component_references::ComponentReferenceTable;
 
+#[path="🔺️face-triangulation/🦀️.rs"]
+pub mod face_triangulation;
+pub use face_triangulation::TriangulationRefusal;
+
 #[cfg(test)]
 #[path="🧪️allocation/🦀️.rs"]
 mod component_reference_custody_tests;

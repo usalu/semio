@@ -25,6 +25,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/2d": "🧰️framework/🔨️modules/🖱️ui/🪟️viewport/◻️2d/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/3d": "🧰️framework/🔨️modules/🖱️ui/🪟️viewport/🧊️3d/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.coms/ui/tui/text-width/console.json": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧬️schema/📏️text-width/🪟️console/🔣️.json",
+    "https://semio-tech.com/schema/ui/scene/ink-signature.json": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧬️schema/✒️ink-signature/🔣️.json",
     "https://semio.tech/schema/ui/host-temporal-format.v1.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🖼️presentation/🕰️host-temporal-format/🧬️schema/🔣️.json",
     "https://semio.tech/schema/ui/window-layout.v1.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🖼️presentation/📐️layout/🧬️schema/🔣️.json",
     "https://semio.tech/schema/world3d/modelling": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧬️schema/📏️world3d-modelling/🔣️.json",

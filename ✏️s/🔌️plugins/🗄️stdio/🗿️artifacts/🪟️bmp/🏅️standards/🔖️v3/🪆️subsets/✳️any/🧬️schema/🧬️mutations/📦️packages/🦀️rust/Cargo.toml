@@ -49,6 +49,7 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 hex = "0.4.3"
+image = { version = "=0.25.10", default-features = false, features = ["bmp"] }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

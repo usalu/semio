@@ -311,15 +311,15 @@ export const REMODELING_MUTATION_TAGS = Object.keys(REMODELING_MUTATION_SPECS) a
 //#region 🔖️AssetHandles
 const REMODELING_DURABLE_CHUNK_RAW_BYTES = 4096;
 const REMODELING_DURABLE_CHUNK_ENCODED_BYTES = Math.floor((REMODELING_DURABLE_CHUNK_RAW_BYTES + 2) / 3) * 4;
-const REMODELING_RASTER_CONTENT_BYTES = 1_114_112;
-const REMODELING_BOUNDED_MESH_VERTICES = 512;
-const REMODELING_BOUNDED_MESH_TRIANGLES = 512;
+const REMODELING_RASTER_CONTENT_BYTES = 32 * 1024 * 1024;
+const REMODELING_BOUNDED_MESH_VERTICES = 1 << 20;
+const REMODELING_BOUNDED_MESH_TRIANGLES = 1 << 20;
 
 /** 📏 `RemodelingContentKind::{max_bytes, max_chunks}` — each content lane's exact bounded envelope. */
 export const REMODELING_CONTENT_ENVELOPES: Readonly<Record<RemodelingContentKind, { maxBytes: number; maxChunks: number }>> = {
-  sparse: { maxBytes: 512 * 3 * 4, maxChunks: 2 },
-  mesh: { maxBytes: 87_552 + 30, maxChunks: 30 },
-  image: { maxBytes: REMODELING_RASTER_CONTENT_BYTES, maxChunks: 272 },
+  sparse: { maxBytes: (1 << 20) * 3 * 4, maxChunks: 3_072 },
+  mesh: { maxBytes: 64 * 1024 * 1024, maxChunks: 16_416 },
+  image: { maxBytes: REMODELING_RASTER_CONTENT_BYTES, maxChunks: 8_192 },
 };
 
 const parseCount = (value:string):bigint|null => /^(0|[1-9][0-9]{0,19})$/.test(value)&&BigInt(value)<=18446744073709551615n?BigInt(value):null;
@@ -351,12 +351,29 @@ export const committedRemodelingAssetHandle = (assetId: string, contentId: strin
 /** 🧱 `decode_remodeling_durable_chunk` — raw bytes of one leaf, `null` above the 4 KiB leaf envelope. */
 export function decodeRemodelingDurableChunk(bytes:ByteBuffer):Uint8Array|null{return bytes instanceof Uint8Array&&bytes.length<=REMODELING_DURABLE_CHUNK_RAW_BYTES?bytes:null}
 
+/** 🔢 `mesh_leaf_units` — scalars (bytes for seams and texture text) of one leaf, `null` when its tag or length is malformed. */
+export function meshLeafUnits(leaf: Uint8Array): number | null {
+  const tag = leaf[0];
+  if (tag === undefined) return null;
+  const length = leaf.length - 1;
+  const records = (header: number, width: number) => (length >= header && (length - header) % width === 0 ? (length - header) / width : null);
+  const scaled = (count: number | null, scalars: number) => (count === null ? null : count * scalars);
+  if (tag === 0x80) return scaled(records(24, 6), 3);
+  if (tag === 0x81) return scaled(records(0, 2), 3);
+  if (tag === 0x83) return records(4, 2);
+  if (tag === 0x84) return scaled(records(0, 4), 2);
+  if (tag <= 9) return records(0, 4);
+  return tag <= 11 ? length : null;
+}
+
 /** 🧊 `apply_mesh_chunk` + `mesh_is_within_resolution_envelope` over field-tagged leaves. */
 function meshLeavesResolve(chunks: readonly ByteBuffer[]): boolean {
   const lengths = new Array<number>(12).fill(0);
   const indices: number[] = [];
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  const componentLimits: Record<number, number> = { 0: 1536, 1: 1536, 2: 2048, 3: 1536, 4: 1024, 5: 512, 6: 512, 7: 3072, 8: 1536, 9: 2048, 10: 1536, 11: 24_576 };
+  const vertexCap = REMODELING_BOUNDED_MESH_VERTICES;
+  const triangleCap = REMODELING_BOUNDED_MESH_TRIANGLES;
+  const componentLimits: Record<number, number> = { 0: vertexCap * 3, 1: vertexCap * 3, 2: vertexCap * 4, 3: triangleCap * 3, 4: vertexCap * 2, 5: triangleCap, 6: vertexCap, 7: triangleCap * 6, 8: triangleCap * 3, 9: triangleCap * 4, 10: triangleCap * 3, 11: 24_576 };
   let lastField = -1;
   let total = 0;
   for (const encoded of chunks) {
@@ -364,10 +381,12 @@ function meshLeavesResolve(chunks: readonly ByteBuffer[]): boolean {
     if (bytes === null) return false;
     total += bytes.length;
     if (total > REMODELING_CONTENT_ENVELOPES.mesh.maxBytes || bytes.length === 0) return false;
-    const field = bytes[0]!;
+    const tag = bytes[0]!;
+    const field = tag & 0x7f;
+    const added = meshLeafUnits(bytes);
     const values = bytes.subarray(1);
     if (field > 11 || field < lastField) return false;
-    if (field <= 9 && values.length % 4 !== 0) return false;
+    if (added === null) return false;
     if (field === 11) {
       try {
         decoder.decode(values);
@@ -375,10 +394,12 @@ function meshLeavesResolve(chunks: readonly ByteBuffer[]): boolean {
         return false;
       }
     }
-    const added = field <= 9 ? values.length / 4 : values.length;
     if (lengths[field]! + added > componentLimits[field]!) return false;
     lengths[field]! += added;
-    if (field === 3) for (let offset = 0; offset < values.length; offset += 4) indices.push(new DataView(values.buffer, values.byteOffset + offset, 4).getUint32(0, true));
+    if (field === 3) {
+      const view = new DataView(values.buffer, values.byteOffset, values.byteLength);
+      for (let slot = 0; slot < added; slot += 1) indices.push(tag === 3 ? view.getUint32(slot * 4, true) : (view.getUint32(0, true) + view.getInt16(4 + slot * 2, true)) >>> 0);
+    }
     lastField = field;
   }
   const [positions, normals, colors, , uvs, faceIds, vertexIds] = lengths as [number, number, number, number, number, number, number];

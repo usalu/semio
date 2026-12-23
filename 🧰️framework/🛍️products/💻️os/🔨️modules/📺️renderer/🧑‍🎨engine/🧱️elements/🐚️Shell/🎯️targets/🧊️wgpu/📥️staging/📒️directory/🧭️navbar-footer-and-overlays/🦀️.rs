@@ -8,8 +8,16 @@ use super::*;
 impl DirectoryState {
     /// 👥️🖼️ The board presence this frame paints, in paint order: every cursor (viewport, dot, chip),
     /// then every mark chip, stacked down the board's right edge by entity row like React's canvas marks.
-    pub fn board_presence_paint_items(&self, theme: &Theme, surfaces: &SurfaceState) -> Vec<ShellBoardPresencePaint> {
+    pub fn board_presence_paint_items(&self, theme: &Theme, surfaces: &SurfaceState, german: bool) -> Vec<ShellBoardPresencePaint> {
         let mut items = Vec::new();
+        for state in surfaces.world3d_states.values() {
+            if let Some(text) = state.gumball_readout(german) {
+                let bounds = state.session.bounds;
+                let width = board_presence_chip_width(theme, &text);
+                let rect = Rect::new(bounds.x + (bounds.w - width) * 0.5, bounds.y + 8.0, width, theme.font_size_small + 4.0);
+                items.push(ShellBoardPresencePaint::Readout { bounds, rect, text });
+            }
+        }
         for (bounds, overlays) in self.board_peer_overlays(surfaces) {
             items.extend(overlays.cursors.into_iter().map(|peer| ShellBoardPresencePaint::Cursor { bounds, peer }));
             items.extend(overlays.marks.into_iter().map(|mark| {

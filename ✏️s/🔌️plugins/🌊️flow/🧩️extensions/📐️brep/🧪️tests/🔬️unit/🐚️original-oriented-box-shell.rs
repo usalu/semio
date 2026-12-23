@@ -65,18 +65,12 @@ fn original_oriented_box_shell_preserves_caps_and_closed_material_in_the_authore
         let before=counts();
         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
         if index>=cases.len(){
-            let mut job=Some(admit_live_job(&registry,operator,input));
-            let mut rejected=false;
-            for _ in 0..96{
-                run(&mut caller,grant,&mut born,&mut free,|cx|{
-                    rejected=job.as_mut().unwrap().step(cx).is_err();
-                    Ok(())
-                });
-                if rejected{break;}
+            let whole:f64=size.into_iter().product();
+            match row["name"].as_str().unwrap(){
+                "zero thickness"=>assert_adjusted(&registry,operator,input,&["offset.amount-zero"],whole,&mut caller,&mut born,&mut free),
+                "axially collapsed cavity"=>assert_adjusted(&registry,operator,input,&["shell.no-cavity-left"],whole,&mut caller,&mut born,&mut free),
+                _=>assert!(assert_follows_direct(&registry,operator,input,&mut caller,&mut born,&mut free).is_none()),
             }
-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
-            assert!(rejected);
-            assert_eq!(counts(),before);
             caller.retire(stock());
             continue;
         }

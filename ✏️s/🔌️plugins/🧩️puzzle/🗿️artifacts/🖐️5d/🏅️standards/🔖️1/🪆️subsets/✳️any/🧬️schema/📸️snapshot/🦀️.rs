@@ -19,6 +19,11 @@ pub use semio_framework_value_native_owned::list::PagedList;
 /// 📚️ Admits ordered scene parts through independently funded storage pages.
 pub type Puzzle5dParts = PagedList<Puzzle5dPart, { usize::MAX }>;
 
+/// 📥️ Every stdio format a 5d puzzle reads: a glTF file becomes one part.
+pub const PUZZLE5D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.gltf", "stdio.json", "stdio.txt", "stdio.zip"];
+/// 📤️ Every stdio format a 5d puzzle writes.
+pub const PUZZLE5D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt", "stdio.zip"];
+
 //#region 🔖️Snapshot
 /// 📸️ Persisted puzzle5d document snapshot (persistent fields of the artifact).
 ///

@@ -15,6 +15,7 @@ use crate::editor::writer::commands::set_editor_selection;
 use crate::editor::writer::commands::{commit_rename, format_document, open_document, set_active_example, load_document_json, set_text, text_edit, text_splice};
 use crate::editor::writer::commands::{engagement_input, engagement_submit};
 use crate::editor::writer::commands::{lint_document, request_completions};
+use crate::editor::writer::commands::media::{self, export_document, import_document_file, load_document_request};
 use crate::editor::writer::commands::{set_font_px, set_line_height, set_tab_size, toggle_line_numbers};
 use crate::editor::writer::modes::edit;
 use crate::editor::writer::modes::edit::windows::main;
@@ -99,12 +100,12 @@ pub use main::{WRITER_PLAY_BODY_MAIN, WRITER_PLAY_WINDOW_KIND};
 mod command_admission_emission_and_retained_work;
 pub use command_admission_emission_and_retained_work::{
     writer_command_admitted, writer_command_emit, WriterArtifactPreparationFactory, MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_TEXT_BYTES, MAX_WRITER_COMMAND_URI_BYTES,
-    MAX_WRITER_EXAMPLE_ID_BYTES, WRITER_ARTIFACT_STORE_MAXIMUM_BYTES, WRITER_COMMAND_PAYLOAD_SCHEMA, WRITER_COMMAND_TOOL_IDS,
+    MAX_WRITER_EXAMPLE_ID_BYTES, WRITER_ARTIFACT_STORE_MAXIMUM_BYTES, WRITER_COMMAND_PAYLOAD_SCHEMA, WRITER_COMMAND_TOOL_IDS, WRITER_FILE_TOOL_IDS,
 };
 use command_admission_emission_and_retained_work::{
     writer_ast_topology, writer_context_menu_items, writer_hidden_command, writer_hidden_operation, writer_hidden_view,
-    WriterCommandJobFactory, WriterRetainedCommandWork,
-    MAX_WRITER_COMMAND_WORK_ITEMS,
+    WriterCommandJobFactory, WriterFileJobFactory, WriterRetainedCommandWork,
+    writer_file_contract, MAX_WRITER_COMMAND_WORK_ITEMS, WRITER_FILE_COMMAND_RAW_BYTES,
 };
 
 #[path = "🎛️writer-play-app-editor-and-constructor/🦀️.rs"]
@@ -145,6 +146,9 @@ semio_plugin::app_commands! {
         "engagementInput" as "engagement-input" => engagement_input::EngagementInput,
         "engagementSubmit" as "engagement-submit" => engagement_submit::EngagementSubmit,
         "textSplice" as "text-splice" => text_splice::TextSplice,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
+        "loadDocumentRequest" as "load-document-request" => load_document_request::LoadDocumentRequest,
+        "importDocumentFile" as "import-document-file" => import_document_file::ImportDocumentFile,
     }
 }
 //#endregion 🔖️Commands
@@ -180,8 +184,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: WRITER_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: crate::WRITER_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: crate::WRITER_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

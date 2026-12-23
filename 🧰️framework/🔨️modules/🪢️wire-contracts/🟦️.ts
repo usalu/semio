@@ -16,13 +16,14 @@ import {
   writeStr,
   writeVarintU64
 } from "../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+import { EDIT_MAXIMUM_BYTES } from "../📡️replication/🆔️ids/🟦️.ts";
 import { isPackInteger, packUIntSafeOrNull, type PackValue } from "../🎁️packs/🟦️.ts";
 
 //#region 🔖️Backbone
 //#region 🔀️BackboneMessage
-export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = 1_048_576;
+export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES;
 export const BACKBONE_GENESIS_MAXIMUM_BYTES = 4 * 1024 * 1024;
-export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = 16 * 1024 * 1024;
+export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES + 16 * 1024 * 1024;
 //#endregion 🔀️BackboneMessage
 //#endregion 🔖️Backbone
 

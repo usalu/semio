@@ -73,6 +73,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
             self.detached_retirement_receipt = Some((owner.operation.operation, original, spent));
         }
         self.operation_progress_retired |= owner.progress.is_some() || owner.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
+        if semio_plugin_retained_command_operation::typed_operation::operation_retired(owner.meta.instance_id, owner.operation.operation.0) {
+            let _ = self.typed_ui_outbox.push(semio_framework::kernel::UiDirtyScope::Full);
+        }
         drop(owner);
         Ok(progress)
     }

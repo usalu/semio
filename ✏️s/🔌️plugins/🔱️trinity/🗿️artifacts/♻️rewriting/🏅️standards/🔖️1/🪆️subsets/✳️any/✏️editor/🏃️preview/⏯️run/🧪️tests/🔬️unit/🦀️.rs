@@ -1,0 +1,61 @@
+use super::*;
+use crate::editor::rewriting::examples::growing_rule;
+use crate::standards::v1::subsets::any::schema::operations::apply_rewrite_rule_mutation;
+use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphNodeId, SemioGraphNode};
+
+fn graph() -> SemioGraphSnapshot {
+    let mut graph = SemioGraphSnapshot::default();
+    graph.nodes = vec![SemioGraphNode { id: GraphNodeId::new("x"), kind: "Piece".into(), label: "x".into(), ..Default::default() }];
+    graph
+}
+
+fn state() -> RewritingSnapshot {
+    let mut rule = growing_rule();
+    rule.strategy.limits.steps = 2;
+    RewritingSnapshot { rule, ..Default::default() }
+}
+
+fn settle(owner: &mut RewritingInstanceOwner) {
+    while owner.preview.owes_work() {
+        owner.preview.advance(4_096);
+    }
+}
+
+#[test]
+fn the_preview_restarts_after_a_rule_edit_its_undo_redo_and_a_remote_graph_edit() {
+    let mut owner = RewritingInstanceOwner::default();
+    let original = state();
+    let held = graph();
+    assert!(refresh_request(&mut owner, &original, &held, 0));
+    settle(&mut owner);
+    assert!(!refresh_request(&mut owner, &original, &held, 0), "an unchanged input never restarts");
+
+    let mut edited = original.clone();
+    let leaf = crate::editor::rewriting::rule_gestures::set_condition(&edited.rule, "a.name = 'x'").remove(0);
+    apply_rewrite_rule_mutation(&mut edited, &leaf).unwrap();
+    for (name, next) in [("edit", &edited), ("undo", &original), ("redo", &edited)] {
+        assert!(refresh_request(&mut owner, next, &held, 0), "{name}");
+        assert!(owner.preview.outdated() && owner.preview.shown().is_some(), "{name} keeps the last result");
+        settle(&mut owner);
+        assert!(!owner.preview.outdated(), "{name}");
+    }
+
+    let remote = graph();
+    assert!(refresh_request(&mut owner, &edited, &remote, 0), "a remote edit publishes another working graph");
+    assert!(refresh_request(&mut owner, &edited, &remote, 1), "a provisional generation moves it too");
+}
+
+#[test]
+fn the_run_is_started_while_work_is_owed_and_finalized_once_complete() {
+    let mut owner = RewritingInstanceOwner::default();
+    assert!(run_effects(&mut owner, None, None).is_empty());
+    refresh_request(&mut owner, &state(), &graph(), 0);
+    let start = run_effects(&mut owner, None, None);
+    assert!(matches!(&start[..], [Effect::DispatchAction { action, .. }] if action == TOOL_RUN_START_ACTION_ID));
+    assert!(run_effects(&mut owner, None, None).is_empty(), "a request is not asked twice");
+    assert!(run_effects(&mut owner, Some(ToolRunState::Running), Some((1, 1))).is_empty());
+    settle(&mut owner);
+    let finalize = run_effects(&mut owner, Some(ToolRunState::Complete), Some((1, 1)));
+    assert!(matches!(&finalize[..], [Effect::DispatchAction { action, .. }] if action == TOOL_RUN_FINALIZE_ACTION_ID));
+    assert!(run_effects(&mut owner, Some(ToolRunState::Finalized), Some((1, 1))).is_empty(), "a settled input starts nothing");
+}

@@ -1,4 +1,4 @@
-//! 📤️ `exportModel` delivers IFC2x3, IFC4, gbXML, GLB, SVG, CSV and BCF files through the shell.
+//! 📤️ `exportModel` delivers IFC2x3, IFC4, IFC4.3, gbXML, energy model, GLB, SVG, DXF, DWG, CSV, XLSX, BCF and JSON files through the shell and says what a lossy format does not keep.
 //! [`ModelExportWork`] borrows the mounted view's exact inference and yields between IFC
 //! families. BCF carries the authored issues. [`ExportJob`] computes inference in reference
 //! steps, and [`handle`] writes the same file through the synchronous command path.
@@ -6,6 +6,7 @@
 //! @see ../../../🚪️io/📤️export — the dialect writers this command speaks.
 
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+use crate::editor::bim::commands::export_sheets::labels_of;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use crate::editor::bim::{BimCommand, BimModelApp};
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
@@ -29,7 +30,7 @@ mod gbxml_work;
 pub use gbxml_work::GbxmlExportWork;
 
 /// 🧾️ Model and issue export formats used by the editor chrome.
-pub const FORMATS: &[&str] = &["ifc2x3", "ifc4", "gbxml", "glb", "svg", "csv", "bcf"];
+pub const FORMATS: &[&str] = &["ifc2x3", "ifc4", "ifc4x3", "gbxml", "energy", "glb", "svg", "dxf", "dwg", "csv", "xlsx", "bcf", "json"];
 /// ⏩️ Graph nodes one job step may finish.
 pub const NODES_PER_STEP: usize = 256;
 /// 📏️ The maximum original export substeps in a worker turn.
@@ -44,6 +45,9 @@ pub const ENCODE_PREVIEW: &[u8] = br#"{"en":"Writing the file","de":"Datei wird 
 pub struct ExportModel {
     /// 📰️ The file format selected in the editor.
     pub format: String,
+    /// 🌐️ The language of the window that asked, for the notice about what the format does not keep; English when none.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
     /// 🔘️ The state a toggle that triggers the export reports; the export ignores it.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub pressed: Option<bool>,
@@ -88,7 +92,7 @@ fn binary(bytes: &[u8]) -> (String, Option<&'static str>) {
 }
 
 fn issues_output(model: &ModelSnapshot) -> Result<Output, Fault> {
-    let bytes = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::bcf::export_bcf(model).map_err(|error| failed("bcf", error))?;
+    let bytes = semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::export_bcf(model).map_err(|error| failed("bcf", error))?;
     Ok(Output {
         filename: format!("{}.bcfzip", stem(&model.project.name)),
         mime_type: "application/zip",
@@ -102,7 +106,7 @@ pub fn encode(format: &str, model: &ModelSnapshot, inferred: &ModelInference) ->
     let stem = stem(&model.project.name);
     let (extension, mime_type, data, encoding) = match format {
         "bcf" => return issues_output(model),
-        "ifc2x3" | "ifc4" => {
+        "ifc2x3" | "ifc4" | "ifc4x3" => {
             let (document, _) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_part21(schema_of(format).unwrap_or(Schema::Ifc2x3), model, inferred);
             return document_output(format, &stem, document);
         }
@@ -114,6 +118,20 @@ pub fn encode(format: &str, model: &ModelSnapshot, inferred: &ModelInference) ->
         }
         "svg" => ("svg", "image/svg+xml", semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::views_to_svg(model, &inferred.view_linework).map_err(|error| failed(format, error))?, None),
         "csv" => ("csv", "text/csv", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::csv::report_csv(model, inferred), None),
+        "json" => ("json", "application/json", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::json_model::export_json(model).map_err(|error| failed(format, error))?, None),
+        "xlsx" => {
+            let bytes = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::xlsx::export_xlsx(model, inferred).map_err(|error| failed(format, error))?;
+            ("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", semio_framework_io_base64::base64_standard_encode(&bytes), Some(MEDIA_EXPORT_BASE64_ENCODING))
+        }
+        "dxf" => ("dxf", "image/vnd.dxf", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::dxf::export_dxf(inferred), None),
+        "dwg" => {
+            let bytes = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::dwg::export_dwg(inferred).map_err(|error| failed(format, error))?;
+            ("dwg", "image/vnd.dwg", semio_framework_io_base64::base64_standard_encode(&bytes), Some(MEDIA_EXPORT_BASE64_ENCODING))
+        }
+        "energy" => {
+            let (energy, _) = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::inferred_to_energy(model, inferred).map_err(|error| failed(format, error))?;
+            ("energy", "text/plain", semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::document::dsl_text(&energy).map_err(|error| failed(format, error))?, None)
+        }
         other => return Err(refusal(other)),
     };
     Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding })
@@ -124,6 +142,7 @@ pub fn schema_of(format: &str) -> Option<Schema> {
     match format {
         "ifc2x3" => Some(Schema::Ifc2x3),
         "ifc4" => Some(Schema::Ifc4),
+        "ifc4x3" => Some(Schema::Ifc4x3),
         _ => None,
     }
 }
@@ -136,6 +155,29 @@ fn document_output(format: &str, stem: &str, document: semio_s_artifact_stdio_co
 
 fn download(output: Output) -> Emit<ModelMutation, BimConfigMutation> {
     crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
+}
+
+/// ⚠️ The words about what `format` does not keep of the model, `None` for the lossless model JSON.
+pub fn notice_of(format: &str, locale: Option<&str>) -> Option<String> {
+    let labels = labels_of(locale);
+    let words = match format {
+        "ifc2x3" | "ifc4" | "ifc4x3" => labels.export_lossy_ifc,
+        "gbxml" | "energy" => labels.export_lossy_energy,
+        "glb" => labels.export_lossy_glb,
+        "svg" | "dxf" | "dwg" => labels.export_lossy_drawing,
+        "csv" | "xlsx" => labels.export_lossy_tables,
+        "bcf" => labels.export_lossy_bcf,
+        _ => return None,
+    };
+    Some(words.as_str().to_string())
+}
+
+fn delivered(format: &str, locale: Option<&str>, output: Output) -> Emit<ModelMutation, BimConfigMutation> {
+    let mut emit = download(output);
+    if let Some(message) = notice_of(format, locale) {
+        emit.effects.push(Effect::Notify { message });
+    }
+    emit
 }
 
 //#region 🔖️Job
@@ -275,6 +317,7 @@ impl ModelExportWork {
     fn step_original_ifc(
         &mut self,
         format: &str,
+        locale: Option<&str>,
         schema: Schema,
         snapshot: &ModelSnapshot,
         cx: &mut StepContext<'_>,
@@ -298,7 +341,7 @@ impl ModelExportWork {
         let writer = writer.original_mut().expect("active spatial IFC exporter retains its writer");
         if let Some((doc, _)) = writer.step_from_levels(snapshot, |id| self.original_storeys.get(snapshot, id)) {
             self.complete = true;
-            return Ok(ArtifactCommandWorkStep::Complete(download(document_output(format, &stem(&snapshot.project.name), doc)?)));
+            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, document_output(format, &stem(&snapshot.project.name), doc)?)));
         }
         Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW })
     }
@@ -374,7 +417,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
             }
             let output = issues_output(snapshot)?;
             self.complete = true;
-            return Ok(ArtifactCommandWorkStep::Complete(download(output)));
+            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, payload.locale.as_deref(), output)));
         }
         let schema = schema_of(format);
         let mut cold_refusal = schema.and_then(|_| cold_ifc_refusal(snapshot)).or(self.cold_column_refusal);
@@ -392,7 +435,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
                 self.cold_column_refusal = Some("IFC export needs a completed render for columns with a nonrectangular or missing type, or a tilted axis.");
                 cold_refusal = self.cold_column_refusal;
             } else {
-                return self.step_original_ifc(format, schema, snapshot, cx);
+                return self.step_original_ifc(format, payload.locale.as_deref(), schema, snapshot, cx);
             }
         }
         let writer = &mut self.writer;
@@ -427,7 +470,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
         })?;
         if let Some(output) = output.transpose()?.flatten() {
             self.complete = true;
-            return Ok(ArtifactCommandWorkStep::Complete(download(output)));
+            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, payload.locale.as_deref(), output)));
         }
         let preview = if stage == "bim-export-infer" { INFER_PREVIEW } else { ENCODE_PREVIEW };
         Ok(if fuel == cx.fuel_remaining() {
@@ -444,10 +487,10 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
 /// 📤️ The synchronous path: the file of the instance's inference session as one download.
 pub fn handle(payload: &ExportModel, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     if payload.format == "bcf" {
-        return issues_output(doc.snapshot).map(download);
+        return issues_output(doc.snapshot).map(|output| delivered(&payload.format, payload.locale.as_deref(), output));
     }
     let ended=|error:protocol::InferenceError|fault("bim.export.inference",format!("the model could not be analysed: {error}"));
-    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(ctx.gestures.as_ref(),doc.snapshot,|inferred|encode(&payload.format,doc.snapshot,inferred)).map_err(ended)?.map(download)
+    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(ctx.gestures.as_ref(),doc.snapshot,|inferred|encode(&payload.format,doc.snapshot,inferred)).map_err(ended)?.map(|output| delivered(&payload.format, payload.locale.as_deref(), output))
 
 }
 

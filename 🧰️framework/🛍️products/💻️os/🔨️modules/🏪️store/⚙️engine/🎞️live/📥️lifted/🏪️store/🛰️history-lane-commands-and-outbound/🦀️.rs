@@ -37,17 +37,22 @@ where
         }
     }
 
-    /// 👁 Looks at `checkpoint_id` on this replica only. The line stays the current one when that
-    /// checkpoint is on it; otherwise it is the first registered alternative whose chain contains it.
+    /// 👁 Looks at `checkpoint_id` on this replica only. The line stays the current one when that checkpoint is on it;
+    /// otherwise it is the trunk when the trunk holds it, else the first registered alternative whose chain contains it.
     pub async fn checkout_local_checkpoint(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_wire: &mut StoreWire<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, checkpoint_id: String) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
         if !store_log.envelope.vcs.checkpoints.iter().any(|checkpoint| checkpoint.id == checkpoint_id) {
             return Err(VcsError::UnknownChange(checkpoint_id));
         }
-        let current = store_log.active_line_id();
-        let line = if store_log.envelope.vcs.alternatives.iter().any(|alternative| alternative.id == current && alternative.checkpoint_ids.iter().any(|id| id == &checkpoint_id)) {
+        let (current, trunk) = (store_log.active_line_id(), store_log.trunk_alternative_id());
+        let on_trunk = store_log.prospective_fold_at(&[], &semio_os_spr::ViewerHead { line_id: trunk.clone(), checkpoint_id: None })?.trunk_checkpoint_ids.iter().any(|id| *id == checkpoint_id);
+        let holds = |alternative: &&semio_os_vcs::Alternative| alternative.checkpoint_ids.iter().any(|id| id == &checkpoint_id);
+        let alternatives = &store_log.envelope.vcs.alternatives;
+        let line = if (current == trunk && on_trunk) || alternatives.iter().filter(holds).any(|alternative| alternative.id == current) {
             current
+        } else if on_trunk {
+            trunk
         } else {
-            store_log.envelope.vcs.alternatives.iter().find(|alternative| alternative.checkpoint_ids.iter().any(|id| id == &checkpoint_id)).map(|alternative| alternative.id.clone()).unwrap_or(current)
+            alternatives.iter().find(holds).map(|alternative| alternative.id.clone()).unwrap_or(current)
         };
         self.move_head(store_log, store_owners, store_wire, store_cursor, store_live, (store_log.branched_alternative(line), Some(checkpoint_id))).await
     }
@@ -65,6 +70,39 @@ where
             return Err(error);
         }
         self.bump(store_log, store_owners, store_cursor, store_live)
+    }
+
+    /// 🔓️ Leaves a checked-out checkpoint before an edit is recorded ([`StoreLog::checkout_release`]). Every path that
+    /// records a local edit passes here; the projection does not change, only the head and possibly a new line.
+    pub fn release_checkout(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+        let Some(CheckoutRelease { line, branch }) = store_log.checkout_release()? else {
+            return Ok(());
+        };
+        if let (Some((name, checkpoint_id)), Some(alternative_id)) = (branch, line.clone()) {
+            let mut clock = store_log.clock;
+            clock.tick(now_ms());
+            let dependencies = store_log.checkpoint_origin(&checkpoint_id).into_iter().collect();
+            let envelope = store_log.transition_envelope(&semio_os_spr::HistoryTransition::Branch { alternative_id, name, checkpoint_id }, dependencies, Vec::new(), clock);
+            store_log.admit_history_shape(std::slice::from_ref(&envelope))?;
+            store_live.insert_transition(store_log, envelope.clone());
+            store_log.dag.seed_applied(envelope.mutation_id.clone()).map_err(|error| VcsError::ValidationFailed(error.to_string()))?;
+            store_log.clock = clock;
+            self.pending_report.author_outbound(std::iter::once(envelope));
+        }
+        store_log.envelope.active_alternative_id = line;
+        store_log.envelope.viewer_checkpoint_id = None;
+        store_live.reproject_now(store_log, store_owners, store_cursor)?;
+        Ok(())
+    }
+
+    /// 🚪️ The door of every publication into the edit log: leaves a checked-out checkpoint and refuses, before anything is
+    /// recorded, an edit tagged to another line than the head is on.
+    pub fn join_local_edit(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, edit_id: &str, line: &Option<String>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+        self.release_checkout(store_log, store_owners, store_cursor, store_live)?;
+        if *line != store_log.envelope.active_alternative_id {
+            return Err(VcsError::EditNotApplied { edit_id: edit_id.to_string() });
+        }
+        Ok(())
     }
 
     /// 🛤️ Shared body of `Apply`/`ApplyInLane`: identical edit-recording logic to the
@@ -94,6 +132,7 @@ where
         if capacity.checked_sub(framing).and_then(|room| semio_framework_pack_json::bounded_json_len(&inverse_value, room)).is_none() {
             return Err(VcsError::EditTooLarge { bytes: capacity + 1, capacity });
         }
+        self.release_checkout(store_log, store_owners, store_cursor, store_live)?;
         store_log.edit_sequence += 1;
         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
         let mut edit = ScratchOwner::new(
@@ -116,6 +155,7 @@ where
         );
         stamp_primary_operation_identity(&mut *edit);
         let edit_id = edit.id.clone();
+        let shown_edit_id = edit_id.clone();
         let operations = store_log.operation_envelopes(&*edit)?;
         let tail = self.folded_tail(store_log, store_live, &*edit);
         let actor = edit.actor.clone();
@@ -133,6 +173,7 @@ where
             Some(key) => store_live.adopt_folded_tail(store_log, store_owners, store_cursor, actor.as_deref(), key)?,
             None => drop(store_live.reproject(store_log, store_owners, store_cursor).await?),
         }
+        store_log.ensure_edit_shown(&shown_edit_id)?;
         store_cursor.revision_accumulator.unit_flags.extend(unit_flags.into_iter().map(|(index, flag)| ((digest, index), flag)));
         self.bump(store_log, store_owners, store_cursor, store_live)?;
         Ok(())

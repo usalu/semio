@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::staged::{Plan, Staged};
-use crate::{paths, planes, selection, slicing};
+use crate::{holes, paths, planes, selection, slicing};
 
 const GEOMETRY: &str = "geometry";
 const NUMBER: &str = "number";
@@ -98,6 +98,11 @@ fn register_curve_tools(registry: &mut Registry, session: &Session) {
     add(registry, session, id, vec![geometry("curve", id), number("distance", id, 0.1), vector("normal", id, [0.0; 3])], vec![output("result", GEOMETRY)], "Curves", paths::offset, GEOMETRY);
     let id = "brep.curve.trim";
     add(registry, session, id, vec![geometry("curve", id), number("start", id, 0.0), number("end", id, 0.5)], vec![output("result", GEOMETRY)], "Curves", paths::trim, GEOMETRY);
+    let id = "brep.curve.split";
+    let halfway = Value::Dictionary(Dictionary::with_schema("list").insert("0", Value::Dictionary(number_dictionary(0.5))));
+    add(registry, session, id, vec![geometry("curve", id), list_channel("at", id).with_item_types(&[NUMBER]).with_default(halfway)], vec![outputs("curves", GEOMETRY)], "Curves", paths::split, "list");
+    let id = "brep.curve.extend";
+    add(registry, session, id, vec![geometry("curve", id), number("start", id, 0.0), number("end", id, 1.0), ChannelSpec::boolean_default("smooth", false, &[id])], vec![output("result", GEOMETRY)], "Curves", paths::extend, GEOMETRY);
     let id = "brep.curve.join";
     add(registry, session, id, vec![geometries("curves", id)], vec![output("wire", GEOMETRY)], "Curves", paths::join, GEOMETRY);
     let id = "brep.curve.project";
@@ -141,6 +146,21 @@ fn register_selection(registry: &mut Registry, session: &Session) {
     add(registry, session, id, vec![geometry("geometry", id), number("count", id, 1.0)], vec![outputs("faces", GEOMETRY), outputs("names", TEXT), count(), outputs("areas", NUMBER)], "Selection", selection::largest_faces, "list");
 }
 
+/// 🕳️ Registers the hole operators.
+fn register_holes(registry: &mut Registry, session: &Session) {
+    let inputs = |id: &str, head: Vec<ChannelSpec>| {
+        let mut inputs = vec![geometry("geometry", id), geometry("face", id), list_channel("points", id).with_item_types(&[POINT]).with_default(Value::Dictionary(Dictionary::with_schema("list"))), vector("direction", id, [0.0; 3]), number("diameter", id, 0.25), number("depth", id, 0.0), number("tipAngle", id, 0.0)];
+        inputs.extend(head);
+        inputs
+    };
+    let id = "brep.solid.hole";
+    add(registry, session, id, inputs(id, Vec::new()), vec![output("solid", GEOMETRY)], "Features", holes::simple, GEOMETRY);
+    let id = "brep.solid.counterbore";
+    add(registry, session, id, inputs(id, vec![number("headDiameter", id, 0.5), number("headDepth", id, 0.1)]), vec![output("solid", GEOMETRY)], "Features", holes::counterbore, GEOMETRY);
+    let id = "brep.solid.countersink";
+    add(registry, session, id, inputs(id, vec![number("headDiameter", id, 0.5), number("headAngle", id, std::f64::consts::FRAC_PI_2)]), vec![output("solid", GEOMETRY)], "Features", holes::countersink, GEOMETRY);
+}
+
 /// 🧭️ Registers every modelling operator.
 pub(super) fn register_modelling(registry: &mut Registry, session: &Session) {
     register_planes(registry, session);
@@ -148,4 +168,5 @@ pub(super) fn register_modelling(registry: &mut Registry, session: &Session) {
     register_curve_tools(registry, session);
     register_slicing(registry, session);
     register_selection(registry, session);
+    register_holes(registry, session);
 }

@@ -1,0 +1,3668 @@
+{
+ "documents": {
+  "linked": {
+   "schema": "board.ports.directed.v1",
+   "camera": {
+    "x": 5,
+    "y": 6,
+    "zoom": 2
+   },
+   "nodes": [
+    {
+     "id": "a",
+     "nodeKind": "Source",
+     "x": 0,
+     "y": 0,
+     "radius": 20,
+     "text": "a",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "a:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "a:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "nodeKind": "Sink",
+     "x": 200,
+     "y": 0,
+     "radius": 20,
+     "text": "b",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "b:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "b:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "k",
+     "nodeKind": "Body",
+     "x": 0,
+     "y": 300,
+     "radius": 20,
+     "text": "k",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "k:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "k:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ],
+     "visible": false
+    }
+   ],
+   "edges": [
+    {
+     "id": "ab",
+     "source": "a:out",
+     "target": "b:in",
+     "gap": 2,
+     "turn": 0.5,
+     "sourceTip": "arrow"
+    }
+   ],
+   "targetRegions": [
+    {
+     "id": "region",
+     "x": 1,
+     "y": 2,
+     "width": 3,
+     "height": 4,
+     "locked": true
+    }
+   ],
+   "meta": {
+    "manifestId": "plumbing",
+    "kindCompatibility": [
+     {
+      "source": "plug",
+      "target": "socket",
+      "bidirectional": false,
+      "important": false,
+      "specificity": "handle"
+     }
+    ]
+   }
+  },
+  "free": {
+   "schema": "board.ports.directed.v1",
+   "camera": {
+    "x": 5,
+    "y": 6,
+    "zoom": 2
+   },
+   "nodes": [
+    {
+     "id": "a",
+     "nodeKind": "Source",
+     "x": 0,
+     "y": 0,
+     "radius": 20,
+     "text": "a",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "a:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "a:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "nodeKind": "Sink",
+     "x": 200,
+     "y": 0,
+     "radius": 20,
+     "text": "b",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "b:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "b:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "k",
+     "nodeKind": "Body",
+     "x": 0,
+     "y": 300,
+     "radius": 20,
+     "text": "k",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "k:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "k:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    }
+   ],
+   "edges": [],
+   "targetRegions": [
+    {
+     "id": "region",
+     "x": 1,
+     "y": 2,
+     "width": 3,
+     "height": 4,
+     "locked": true
+    }
+   ],
+   "meta": {
+    "manifestId": "plumbing",
+    "kindCompatibility": [
+     {
+      "source": "plug",
+      "target": "socket",
+      "bidirectional": false,
+      "important": false,
+      "specificity": "handle"
+     }
+    ]
+   }
+  },
+  "crowded": {
+   "schema": "board.ports.directed.v1",
+   "camera": {
+    "x": 5,
+    "y": 6,
+    "zoom": 2
+   },
+   "nodes": [
+    {
+     "id": "a",
+     "nodeKind": "Source",
+     "x": 0,
+     "y": 0,
+     "radius": 20,
+     "text": "a",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "a:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "a:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "blocker",
+     "nodeKind": "Sink",
+     "x": 80,
+     "y": 80,
+     "radius": 20,
+     "text": "blocker",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "blocker:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "blocker:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "k",
+     "nodeKind": "Body",
+     "x": 0,
+     "y": 300,
+     "radius": 20,
+     "text": "k",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "k:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "k:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    }
+   ],
+   "edges": [],
+   "targetRegions": [
+    {
+     "id": "region",
+     "x": 1,
+     "y": 2,
+     "width": 3,
+     "height": 4,
+     "locked": true
+    }
+   ],
+   "meta": {
+    "manifestId": "plumbing",
+    "kindCompatibility": [
+     {
+      "source": "plug",
+      "target": "socket",
+      "bidirectional": false,
+      "important": false,
+      "specificity": "handle"
+     }
+    ]
+   }
+  },
+  "locked": {
+   "schema": "board.ports.directed.v1",
+   "camera": {
+    "x": 5,
+    "y": 6,
+    "zoom": 2
+   },
+   "nodes": [
+    {
+     "id": "a",
+     "nodeKind": "Source",
+     "x": 0,
+     "y": 0,
+     "radius": 20,
+     "text": "a",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "a:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "a:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "nodeKind": "Sink",
+     "x": 200,
+     "y": 0,
+     "radius": 20,
+     "text": "b",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "b:in",
+       "handleKind": "socket",
+       "angle": 3.14,
+       "radius": 3
+      },
+      {
+       "id": "b:out",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ],
+     "locked": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "ab",
+     "source": "a:out",
+     "target": "b:in",
+     "gap": 2,
+     "turn": 0.5,
+     "sourceTip": "arrow"
+    }
+   ],
+   "targetRegions": [
+    {
+     "id": "region",
+     "x": 1,
+     "y": 2,
+     "width": 3,
+     "height": 4,
+     "locked": true
+    }
+   ],
+   "meta": {
+    "manifestId": "plumbing",
+    "kindCompatibility": [
+     {
+      "source": "plug",
+      "target": "socket",
+      "bidirectional": false,
+      "important": false,
+      "specificity": "handle"
+     }
+    ]
+   }
+  },
+  "ambiguous": {
+   "schema": "board.ports.directed.v1",
+   "camera": {
+    "x": 5,
+    "y": 6,
+    "zoom": 2
+   },
+   "nodes": [
+    {
+     "id": "a",
+     "nodeKind": "Source",
+     "x": 0,
+     "y": 0,
+     "radius": 20,
+     "text": "a",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "shared",
+       "handleKind": "plug",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "nodeKind": "Sink",
+     "x": 200,
+     "y": 0,
+     "radius": 20,
+     "text": "b",
+     "anchor": "fixed",
+     "handles": [
+      {
+       "id": "shared",
+       "handleKind": "socket",
+       "angle": 0,
+       "radius": 3
+      }
+     ]
+    }
+   ],
+   "edges": [],
+   "targetRegions": [
+    {
+     "id": "region",
+     "x": 1,
+     "y": 2,
+     "width": 3,
+     "height": 4,
+     "locked": true
+    }
+   ],
+   "meta": {
+    "manifestId": "plumbing",
+    "kindCompatibility": [
+     {
+      "source": "plug",
+      "target": "socket",
+      "bidirectional": false,
+      "important": false,
+      "specificity": "handle"
+     }
+    ]
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "create-connected-node",
+   "document": "free",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
+      },
+      {
+       "var": "m",
+       "kind": "Body",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "a",
+        "port": "out"
+       },
+       "target": {
+        "node": "m",
+        "port": "in"
+       }
+      }
+     ]
+    },
+    "strategy": {
+     "mode": "once"
+    }
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 5,
+      "y": 6,
+      "zoom": 2
+     },
+     "nodes": [
+      {
+       "id": "a",
+       "nodeKind": "Source",
+       "x": 0,
+       "y": 0,
+       "radius": 20,
+       "text": "a",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "a:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "a:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "nodeKind": "Sink",
+       "x": 200,
+       "y": 0,
+       "radius": 20,
+       "text": "b",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "b:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "b:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "k",
+       "nodeKind": "Body",
+       "x": 0,
+       "y": 300,
+       "radius": 20,
+       "text": "k",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "k:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "k:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "m-1",
+       "nodeKind": "Body",
+       "x": 80.0,
+       "y": 80.0,
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "m-1:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "m-1:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ],
+       "radius": 20
+      }
+     ],
+     "edges": [
+      {
+       "id": "f-2",
+       "source": "a:out",
+       "target": "m-1:in"
+      }
+     ],
+     "targetRegions": [
+      {
+       "id": "region",
+       "x": 1,
+       "y": 2,
+       "width": 3,
+       "height": 4,
+       "locked": true
+      }
+     ],
+     "meta": {
+      "manifestId": "plumbing",
+      "kindCompatibility": [
+       {
+        "source": "plug",
+        "target": "socket",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "create-beside-an-occupied-spot",
+   "document": "crowded",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
+      },
+      {
+       "var": "m",
+       "kind": "Body",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "a",
+        "port": "out"
+       },
+       "target": {
+        "node": "m",
+        "port": "in"
+       }
+      }
+     ]
+    },
+    "strategy": {
+     "mode": "once"
+    }
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 5,
+      "y": 6,
+      "zoom": 2
+     },
+     "nodes": [
+      {
+       "id": "a",
+       "nodeKind": "Source",
+       "x": 0,
+       "y": 0,
+       "radius": 20,
+       "text": "a",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "a:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "a:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "blocker",
+       "nodeKind": "Sink",
+       "x": 80,
+       "y": 80,
+       "radius": 20,
+       "text": "blocker",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "blocker:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "blocker:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "k",
+       "nodeKind": "Body",
+       "x": 0,
+       "y": 300,
+       "radius": 20,
+       "text": "k",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "k:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "k:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "m-1",
+       "nodeKind": "Body",
+       "x": 128.0,
+       "y": 80.0,
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "m-1:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "m-1:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ],
+       "radius": 20
+      }
+     ],
+     "edges": [
+      {
+       "id": "f-2",
+       "source": "a:out",
+       "target": "m-1:in"
+      }
+     ],
+     "targetRegions": [
+      {
+       "id": "region",
+       "x": 1,
+       "y": 2,
+       "width": 3,
+       "height": 4,
+       "locked": true
+      }
+     ],
+     "meta": {
+      "manifestId": "plumbing",
+      "kindCompatibility": [
+       {
+        "source": "plug",
+        "target": "socket",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "delete-node-with-incident-edge",
+   "document": "linked",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "b",
+       "kind": "Sink"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "once"
+    }
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 5,
+      "y": 6,
+      "zoom": 2
+     },
+     "nodes": [
+      {
+       "id": "a",
+       "nodeKind": "Source",
+       "x": 0,
+       "y": 0,
+       "radius": 20,
+       "text": "a",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "a:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "a:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "k",
+       "nodeKind": "Body",
+       "x": 0,
+       "y": 300,
+       "radius": 20,
+       "text": "k",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "k:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "k:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ],
+       "visible": false
+      }
+     ],
+     "edges": [],
+     "targetRegions": [
+      {
+       "id": "region",
+       "x": 1,
+       "y": 2,
+       "width": 3,
+       "height": 4,
+       "locked": true
+      }
+     ],
+     "meta": {
+      "manifestId": "plumbing",
+      "kindCompatibility": [
+       {
+        "source": "plug",
+        "target": "socket",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "connect-free-handles",
+   "document": "free",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
+      },
+      {
+       "var": "b",
+       "kind": "Sink",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a"
+      },
+      {
+       "var": "b"
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "a",
+        "port": "out"
+       },
+       "target": {
+        "node": "b",
+        "port": "in"
+       }
+      }
+     ]
+    },
+    "strategy": {
+     "mode": "once"
+    },
+    "forbidden": [
+     {
+      "group": "linked",
+      "pattern": {
+       "nodes": [],
+       "edges": [
+        {
+         "var": "g",
+         "source": {
+          "node": "a",
+          "port": "out"
+         },
+         "target": {
+          "node": "b",
+          "port": "in"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 5,
+      "y": 6,
+      "zoom": 2
+     },
+     "nodes": [
+      {
+       "id": "a",
+       "nodeKind": "Source",
+       "x": 0,
+       "y": 0,
+       "radius": 20,
+       "text": "a",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "a:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "a:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "nodeKind": "Sink",
+       "x": 200,
+       "y": 0,
+       "radius": 20,
+       "text": "b",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "b:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "b:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "k",
+       "nodeKind": "Body",
+       "x": 0,
+       "y": 300,
+       "radius": 20,
+       "text": "k",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "k:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "k:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "id": "f-1",
+       "source": "a:out",
+       "target": "b:in"
+      }
+     ],
+     "targetRegions": [
+      {
+       "id": "region",
+       "x": 1,
+       "y": 2,
+       "width": 3,
+       "height": 4,
+       "locked": true
+      }
+     ],
+     "meta": {
+      "manifestId": "plumbing",
+      "kindCompatibility": [
+       {
+        "source": "plug",
+        "target": "socket",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "change-properties",
+   "document": "linked",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source"
+      },
+      {
+       "var": "b",
+       "kind": "Sink"
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "a",
+        "port": "out"
+       },
+       "target": {
+        "node": "b",
+        "port": "in"
+       }
+      }
+     ]
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a"
+      },
+      {
+       "var": "b"
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "a",
+        "port": "out"
+       },
+       "target": {
+        "node": "b",
+        "port": "in"
+       }
+      }
+     ]
+    },
+    "strategy": {
+     "mode": "once"
+    },
+    "assignments": [
+     {
+      "var": "a",
+      "property": "name",
+      "value": {
+       "literal": "Pump"
+      }
+     },
+     {
+      "var": "a",
+      "property": "radius",
+      "value": {
+       "literal": 30
+      }
+     },
+     {
+      "var": "b",
+      "property": "x",
+      "value": {
+       "literal": 250
+      }
+     },
+     {
+      "var": "f",
+      "property": "gap",
+      "value": {
+       "literal": 7
+      }
+     }
+    ]
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 5,
+      "y": 6,
+      "zoom": 2
+     },
+     "nodes": [
+      {
+       "id": "a",
+       "nodeKind": "Source",
+       "x": 0,
+       "y": 0,
+       "radius": 30,
+       "text": "Pump",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "a:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "a:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "nodeKind": "Sink",
+       "x": 250,
+       "y": 0,
+       "radius": 20,
+       "text": "b",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "b:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "b:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ]
+      },
+      {
+       "id": "k",
+       "nodeKind": "Body",
+       "x": 0,
+       "y": 300,
+       "radius": 20,
+       "text": "k",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "k:in",
+         "handleKind": "socket",
+         "angle": 3.14,
+         "radius": 3
+        },
+        {
+         "id": "k:out",
+         "handleKind": "plug",
+         "angle": 0,
+         "radius": 3
+        }
+       ],
+       "visible": false
+      }
+     ],
+     "edges": [
+      {
+       "id": "ab",
+       "source": "a:out",
+       "target": "b:in",
+       "gap": 7,
+       "turn": 0.5,
+       "sourceTip": "arrow"
+      }
+     ],
+     "targetRegions": [
+      {
+       "id": "region",
+       "x": 1,
+       "y": 2,
+       "width": 3,
+       "height": 4,
+       "locked": true
+      }
+     ],
+     "meta": {
+      "manifestId": "plumbing",
+      "kindCompatibility": [
+       {
+        "source": "plug",
+        "target": "socket",
+        "bidirectional": false,
+        "important": false,
+        "specificity": "handle"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "locked-node-is-refused",
+   "document": "locked",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "b",
+       "kind": "Sink"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "once"
+    }
+   },
+   "expected": {
+    "refusal": "locked"
+   }
+  },
+  {
+   "name": "incompatible-handles-are-refused",
+   "document": "free",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Source",
+       "ports": [
+        {
+         "id": "in"
+        }
+       ]
+      },
+      {
+       "var": "b",
+       "kind": "Sink",
+       "ports": [
+        {
+         "id": "out"
+        }
+       ]
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a"
+      },
+      {
+       "var": "b"
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "a",
+        "port": "in"
+       },
+       "target": {
+        "node": "b",
+        "port": "out"
+       }
+      }
+     ]
+    },
+    "strategy": {
+     "mode": "once"
+    },
+    "forbidden": [
+     {
+      "group": "linked",
+      "pattern": {
+       "nodes": [],
+       "edges": [
+        {
+         "var": "g",
+         "source": {
+          "node": "a",
+          "port": "in"
+         },
+         "target": {
+          "node": "b",
+          "port": "out"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expected": {
+    "refusal": "incompatible-kinds"
+   }
+  },
+  {
+   "name": "ambiguous-handle-is-refused",
+   "document": "ambiguous",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "b",
+       "kind": "Sink"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "once"
+    }
+   },
+   "expected": {
+    "refusal": "ambiguous-handle"
+   }
+  },
+  {
+   "name": "growth-stops-at-the-step-limit",
+   "document": "free",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Body"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Body"
+      },
+      {
+       "var": "m",
+       "kind": "Body"
+      }
+     ],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "exhaustive",
+     "limits": {
+      "steps": 3
+     }
+    }
+   },
+   "expected": {
+    "refusal": "step-limit"
+   }
+  },
+  {
+   "name": "growth-stops-at-the-size-limit",
+   "document": "free",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Body"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "a",
+       "kind": "Body"
+      },
+      {
+       "var": "m",
+       "kind": "Body"
+      }
+     ],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "exhaustive",
+     "limits": {
+      "steps": 100,
+      "elements": 6
+     }
+    }
+   },
+   "expected": {
+    "refusal": "size-limit"
+   }
+  },
+  {
+   "name": "forest-grows-a-connected-seed",
+   "document": "concrete-forest",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "s",
+       "kind": "Hexagonal Cut Concrete Forest Left",
+       "ports": [
+        {
+         "id": "v0"
+        }
+       ]
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "s",
+       "kind": "Hexagonal Cut Concrete Forest Left",
+       "ports": [
+        {
+         "id": "v0"
+        }
+       ]
+      },
+      {
+       "var": "m",
+       "kind": "Hexagonal Cut Concrete Forest Left",
+       "ports": [
+        {
+         "id": "v0"
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "var": "f",
+       "source": {
+        "node": "s",
+        "port": "v0"
+       },
+       "target": {
+        "node": "m",
+        "port": "v0"
+       }
+      }
+     ]
+    },
+    "strategy": {
+     "mode": "once"
+    }
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 230.72767272727273,
+      "y": 93.53074909090908,
+      "zoom": 2.0
+     },
+     "nodes": [
+      {
+       "id": "seed-left-001",
+       "nodeKind": "Hexagonal Cut Concrete Forest Left",
+       "shape": "circle",
+       "x": 230.72767272727273,
+       "y": 93.53074909090908,
+       "radius": 24.0,
+       "text": "Hexagonal Cut Concrete Forest Left",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "seed-left-001:v0",
+         "handleKind": "b-l",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v1",
+         "handleKind": "b-l-m",
+         "angle": -0.9995976625058433,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v2",
+         "handleKind": "b-l",
+         "angle": -0.4283989982167899,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v3",
+         "handleKind": "b-s-m",
+         "angle": 0.14279966607226324,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v4",
+         "handleKind": "b-s",
+         "angle": 0.7139983303613167,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v5",
+         "handleKind": "b-s-m",
+         "angle": 1.28519699465037,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v6",
+         "handleKind": "b-s",
+         "angle": 1.856395658939423,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v7",
+         "handleKind": "c-b",
+         "angle": 2.4275943232284765,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v8",
+         "handleKind": "c-t",
+         "angle": 2.99879298751753,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v9",
+         "handleKind": "c-b",
+         "angle": -2.713193655373004,
+         "radius": 3.0
+        },
+        {
+         "id": "seed-left-001:v10",
+         "handleKind": "c-t",
+         "angle": -2.14199499108395,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "m-1",
+       "nodeKind": "Hexagonal Cut Concrete Forest Left",
+       "x": 310.72767272727276,
+       "y": 173.53074909090907,
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "m-1:v0",
+         "handleKind": "b-l",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v1",
+         "handleKind": "b-l-m",
+         "angle": -0.9995976625058433,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v2",
+         "handleKind": "b-l",
+         "angle": -0.4283989982167899,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v3",
+         "handleKind": "b-s-m",
+         "angle": 0.14279966607226324,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v4",
+         "handleKind": "b-s",
+         "angle": 0.7139983303613167,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v5",
+         "handleKind": "b-s-m",
+         "angle": 1.28519699465037,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v6",
+         "handleKind": "b-s",
+         "angle": 1.856395658939423,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v7",
+         "handleKind": "c-b",
+         "angle": 2.4275943232284765,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v8",
+         "handleKind": "c-t",
+         "angle": 2.99879298751753,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v9",
+         "handleKind": "c-b",
+         "angle": -2.713193655373004,
+         "radius": 3.0
+        },
+        {
+         "id": "m-1:v10",
+         "handleKind": "c-t",
+         "angle": -2.14199499108395,
+         "radius": 3.0
+        }
+       ],
+       "shape": "circle",
+       "radius": 24.0
+      }
+     ],
+     "edges": [
+      {
+       "id": "f-2",
+       "source": "seed-left-001:v0",
+       "target": "m-1:v0"
+      }
+     ],
+     "meta": {
+      "kindCompatibility": [
+       {
+        "source": "b-l",
+        "target": "b-l",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l",
+        "target": "b-l-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l",
+        "target": "b-s",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l",
+        "target": "b-s-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l-m",
+        "target": "b-l",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l-m",
+        "target": "b-l-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l-m",
+        "target": "b-s",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-l-m",
+        "target": "b-s-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s",
+        "target": "b-l",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s",
+        "target": "b-l-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s",
+        "target": "b-s",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s",
+        "target": "b-s-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s-m",
+        "target": "b-l",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s-m",
+        "target": "b-l-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s-m",
+        "target": "b-s",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "b-s-m",
+        "target": "b-s-m",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       },
+       {
+        "source": "c-b",
+        "target": "c-t",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "vortex"
+       }
+      ],
+      "manifestId": "concrete-forest"
+     }
+    }
+   }
+  },
+  {
+   "name": "tower-retypes-capsules",
+   "document": "nakagin-capsule-tower",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "c",
+       "kind": "Capsule J"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [
+      {
+       "var": "c",
+       "kind": "Capsule L"
+      }
+     ],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "all"
+    }
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 0.0,
+      "y": 0.0,
+      "zoom": 0.2407
+     },
+     "nodes": [
+      {
+       "id": "085a9625-3c6d-4e2d-921a-70ac66cbc56a",
+       "nodeKind": "Capsule P",
+       "x": 99.74,
+       "y": 833.268,
+       "radius": 20.0,
+       "text": "cs_sl2_d1_t_f0_b_c1",
+       "iconKind": "capsule_p",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "085a9625-3c6d-4e2d-921a-70ac66cbc56a:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "0bb2a1dd-c9e3-4cb8-9590-faf1bc8d32ad",
+       "nodeKind": "Capsule Backslash",
+       "x": 121.195,
+       "y": 777.475,
+       "radius": 20.0,
+       "text": "cs_sl1_d0_t_f1_b_c1",
+       "iconKind": "capsule_backslash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "0bb2a1dd-c9e3-4cb8-9590-faf1bc8d32ad:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "14507529-de04-4eaa-bf7d-beddca7d46e9",
+       "nodeKind": "Capsule Backslash",
+       "x": 51.069,
+       "y": 841.85,
+       "radius": 20.0,
+       "text": "cs_sl0_d0_t_f0_b_c1",
+       "iconKind": "capsule_backslash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "14507529-de04-4eaa-bf7d-beddca7d46e9:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd",
+       "nodeKind": "First Storey Tambour",
+       "x": 86.132,
+       "y": 898.398,
+       "radius": 20.0,
+       "text": "t_f0_b_c1",
+       "iconKind": "tambour_first-storey",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:b",
+         "handleKind": "core rectangular top",
+         "angle": 1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d0",
+         "handleKind": "door tambour right",
+         "angle": -0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d1",
+         "handleKind": "door tambour left",
+         "angle": -1.256637061435917,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d2",
+         "handleKind": "door tambour right",
+         "angle": -1.884955592153876,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d3",
+         "handleKind": "door tambour left",
+         "angle": -2.8274333882308142,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d0",
+         "handleKind": "door tambour right",
+         "angle": 2.827433388230814,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d1",
+         "handleKind": "door tambour left",
+         "angle": 1.8849555921538763,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d0",
+         "handleKind": "door tambour right",
+         "angle": 1.2566370614359168,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d1",
+         "handleKind": "door tambour left",
+         "angle": 0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:t",
+         "handleKind": "tambour rectangular top",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "288f5a34-305a-4b76-87c2-3ed34b5675a9",
+       "nodeKind": "Capsule S",
+       "x": 143.08,
+       "y": 685.864,
+       "radius": 20.0,
+       "text": "cs_sl2_d0_t_f1_b_c1",
+       "iconKind": "capsule_s",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "288f5a34-305a-4b76-87c2-3ed34b5675a9:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb",
+       "nodeKind": "Tambour",
+       "x": 86.132,
+       "y": 720.927,
+       "radius": 20.0,
+       "text": "t_f1_b_c1",
+       "iconKind": "tambour",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:b",
+         "handleKind": "tambour rectangular bottom",
+         "angle": 1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d0",
+         "handleKind": "door tambour right",
+         "angle": -0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d1",
+         "handleKind": "door tambour left",
+         "angle": -1.256637061435917,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d2",
+         "handleKind": "door tambour right",
+         "angle": -1.884955592153876,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d3",
+         "handleKind": "door tambour left",
+         "angle": -2.8274333882308142,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d0",
+         "handleKind": "door tambour right",
+         "angle": 2.827433388230814,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d1",
+         "handleKind": "door tambour left",
+         "angle": 1.8849555921538763,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d0",
+         "handleKind": "door tambour right",
+         "angle": 1.2566370614359168,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d1",
+         "handleKind": "door tambour left",
+         "angle": 0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:t",
+         "handleKind": "tambour rectangular top",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "323375ad-496b-4b23-8454-3e02a76fced3",
+       "nodeKind": "Capsule P",
+       "x": 99.74,
+       "y": 655.797,
+       "radius": 20.0,
+       "text": "cs_sl2_d1_t_f1_b_c1",
+       "iconKind": "capsule_p",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "323375ad-496b-4b23-8454-3e02a76fced3:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "4ab8da16-00a7-4c2d-b9ae-cd694119a4da",
+       "nodeKind": "Capsule L",
+       "x": 121.195,
+       "y": 954.946,
+       "radius": 20.0,
+       "text": "cs_sl1_d0_t_f0_b_c1",
+       "iconKind": "capsule_J",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "4ab8da16-00a7-4c2d-b9ae-cd694119a4da:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "53ca4530-f017-4079-bbae-16bf1a76c2df",
+       "nodeKind": "Capsule L",
+       "x": 29.584,
+       "y": 933.461,
+       "radius": 20.0,
+       "text": "cs_sl0_d2_t_f0_b_c1",
+       "iconKind": "capsule_J",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "53ca4530-f017-4079-bbae-16bf1a76c2df:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "794499b1-500b-41b1-a271-29e67f4629c5",
+       "nodeKind": "Capsule L",
+       "x": 21.002,
+       "y": 884.79,
+       "radius": 20.0,
+       "text": "cs_sl0_d1_t_f0_b_c1",
+       "iconKind": "capsule_L",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "794499b1-500b-41b1-a271-29e67f4629c5:link",
+         "handleKind": "door capsule left",
+         "angle": 0.20597298038469009,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1",
+       "nodeKind": "Base",
+       "x": 0.663,
+       "y": 983.866,
+       "radius": 20.0,
+       "text": "b",
+       "iconKind": "base",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1:c0",
+         "handleKind": "core rectangular bottom",
+         "angle": -2.3561944901923453,
+         "radius": 3.0
+        },
+        {
+         "id": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1:c1",
+         "handleKind": "core rectangular bottom",
+         "angle": -0.7853981633974483,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "81fe9985-4791-4e70-8b81-012e13eab8e2",
+       "nodeKind": "Capsule S",
+       "x": 143.08,
+       "y": 863.335,
+       "radius": 20.0,
+       "text": "cs_sl2_d0_t_f0_b_c1",
+       "iconKind": "capsule_s",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "81fe9985-4791-4e70-8b81-012e13eab8e2:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "9901f61f-d0da-4a2a-a0f4-3028be4f54d8",
+       "nodeKind": "Capsule L",
+       "x": 29.584,
+       "y": 755.99,
+       "radius": 20.0,
+       "text": "cs_sl0_d2_t_f1_b_c1",
+       "iconKind": "capsule_J",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "9901f61f-d0da-4a2a-a0f4-3028be4f54d8:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "9d18882e-d90b-40de-a171-47cb4564ffa6",
+       "nodeKind": "Tambour",
+       "x": 86.132,
+       "y": 543.457,
+       "radius": 20.0,
+       "text": "t_f2_b_c1",
+       "iconKind": "tambour",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:b",
+         "handleKind": "tambour rectangular bottom",
+         "angle": 1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl0_d0",
+         "handleKind": "door tambour right",
+         "angle": -0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl0_d2",
+         "handleKind": "door tambour right",
+         "angle": -1.884955592153876,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl0_d3",
+         "handleKind": "door tambour left",
+         "angle": -2.8274333882308142,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl1_d0",
+         "handleKind": "door tambour right",
+         "angle": 2.827433388230814,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl1_d1",
+         "handleKind": "door tambour left",
+         "angle": 1.8849555921538763,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl2_d0",
+         "handleKind": "door tambour right",
+         "angle": 1.2566370614359168,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl2_d1",
+         "handleKind": "door tambour left",
+         "angle": 0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:t",
+         "handleKind": "tambour rectangular top",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "b3de3e2e-f93f-4de6-8bcc-e47d1ce9ce36",
+       "nodeKind": "Capsule Slash",
+       "x": 151.262,
+       "y": 912.006,
+       "radius": 20.0,
+       "text": "cs_sl1_d1_t_f0_b_c1",
+       "iconKind": "capsule_slash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "b3de3e2e-f93f-4de6-8bcc-e47d1ce9ce36:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "ba35dd11-3022-4408-913f-0f6d25b40a83",
+       "nodeKind": "Capsule L",
+       "x": 21.002,
+       "y": 707.319,
+       "radius": 20.0,
+       "text": "cs_sl0_d1_t_f1_b_c1",
+       "iconKind": "capsule_L",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "ba35dd11-3022-4408-913f-0f6d25b40a83:link",
+         "handleKind": "door capsule left",
+         "angle": 0.20597298038469009,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "d88f2d4c-4e31-454f-aee5-446636931c37",
+       "nodeKind": "Capsule L",
+       "x": 151.262,
+       "y": 734.535,
+       "radius": 20.0,
+       "text": "cs_sl1_d1_t_f1_b_c1",
+       "iconKind": "capsule_L",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "d88f2d4c-4e31-454f-aee5-446636931c37:link",
+         "handleKind": "door capsule left",
+         "angle": -2.9356193267948965,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "f1b5e882-0d34-40af-aa83-cca07919adab",
+       "nodeKind": "Capsule Slash",
+       "x": 72.524,
+       "y": 963.528,
+       "radius": 20.0,
+       "text": "cs_sl0_d3_t_f0_b_c1",
+       "iconKind": "capsule_slash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "f1b5e882-0d34-40af-aa83-cca07919adab:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "f537171c-bacd-4422-abed-09e1ab19c572",
+       "nodeKind": "Capsule Backslash",
+       "x": 51.069,
+       "y": 664.379,
+       "radius": 20.0,
+       "text": "cs_sl0_d0_t_f1_b_c1",
+       "iconKind": "capsule_backslash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "f537171c-bacd-4422-abed-09e1ab19c572:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "fe8bb27a-9ac4-4731-8760-5ab24e35ed7f",
+       "nodeKind": "Capsule Slash",
+       "x": 72.524,
+       "y": 786.057,
+       "radius": 20.0,
+       "text": "cs_sl0_d3_t_f1_b_c1",
+       "iconKind": "capsule_slash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "fe8bb27a-9ac4-4731-8760-5ab24e35ed7f:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "id": "015032e9-67ed-4736-adab-a6e10351079b",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d1",
+       "target": "b3de3e2e-f93f-4de6-8bcc-e47d1ce9ce36:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "08a57668-2a99-4de1-adf9-cc8398ff9a08",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d0",
+       "target": "f537171c-bacd-4422-abed-09e1ab19c572:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "120320be-7b45-479f-b03f-da51ed1c557f",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d0",
+       "target": "0bb2a1dd-c9e3-4cb8-9590-faf1bc8d32ad:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "13c6ff51-664b-46a2-a291-9cf044bef338",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d1",
+       "target": "085a9625-3c6d-4e2d-921a-70ac66cbc56a:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "1cf214bc-05a3-4254-82b6-983e38588c8e",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d3",
+       "target": "fe8bb27a-9ac4-4731-8760-5ab24e35ed7f:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "39e4e640-81a9-4e5f-a9bb-2c39baa9ec0f",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d3",
+       "target": "f1b5e882-0d34-40af-aa83-cca07919adab:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "5bf74e9f-c6f9-4e2b-bf76-d823f6946f24",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d0",
+       "target": "81fe9985-4791-4e70-8b81-012e13eab8e2:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "77d41b5c-e532-45b3-ba07-7bc3fa960fe8",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d2",
+       "target": "53ca4530-f017-4079-bbae-16bf1a76c2df:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "7ec41887-abba-4091-950e-aff6a8550ea9",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d1",
+       "target": "d88f2d4c-4e31-454f-aee5-446636931c37:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8684b51c-94f5-4a50-be16-526ac8e0892a",
+       "source": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1:c1",
+       "target": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:b",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8972a3e1-a73e-4325-81fa-0624167bae9c",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d2",
+       "target": "9901f61f-d0da-4a2a-a0f4-3028be4f54d8:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8ca91bd6-2ed9-4c32-ad1b-fdb2f1e3ccf7",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d1",
+       "target": "ba35dd11-3022-4408-913f-0f6d25b40a83:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8fd1aad8-5f00-4032-900d-a91810294ffc",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d0",
+       "target": "4ab8da16-00a7-4c2d-b9ae-cd694119a4da:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "b1ecc6c5-722a-4814-9047-a87222bbaa4d",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:t",
+       "target": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:b",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "db7befc0-f9f2-4087-ae48-cbaeaaf38244",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d1",
+       "target": "323375ad-496b-4b23-8454-3e02a76fced3:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "ddf9e0e4-40e1-4079-aa40-c86cf699788b",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:t",
+       "target": "9d18882e-d90b-40de-a171-47cb4564ffa6:b",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "f38996aa-33cd-433c-8217-fb6c55262b20",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d1",
+       "target": "794499b1-500b-41b1-a271-29e67f4629c5:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "f41dd156-75c2-4024-ae2e-ff42cb83ca18",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d0",
+       "target": "288f5a34-305a-4b76-87c2-3ed34b5675a9:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "feba8972-394f-4ecc-923c-9f1701881fd0",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d0",
+       "target": "14507529-de04-4eaa-bf7d-beddca7d46e9:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      }
+     ],
+     "meta": {
+      "kindCompatibility": [
+       {
+        "source": "core circular bottom",
+        "target": "core circular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "core rectangular bottom",
+        "target": "core rectangular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door capsule right",
+        "target": "door tambour right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door capsule left",
+        "target": "door tambour left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour left",
+        "target": "door capsule left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour left",
+        "target": "platform left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour right",
+        "target": "door capsule right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour right",
+        "target": "platform right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "platform right",
+        "target": "door tambour right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "platform left",
+        "target": "door tambour left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "roof circular bottom",
+        "target": "roof circular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "roof rectangular bottom",
+        "target": "roof rectangular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "tambour circular bottom",
+        "target": "tambour circular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "tambour rectangular bottom",
+        "target": "tambour rectangular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       }
+      ],
+      "manifestId": "nakagin"
+     }
+    }
+   }
+  },
+  {
+   "name": "tower-removes-capsules",
+   "document": "nakagin-capsule-tower",
+   "rule": {
+    "left": {
+     "nodes": [
+      {
+       "var": "c",
+       "kind": "Capsule P"
+      }
+     ],
+     "edges": []
+    },
+    "right": {
+     "nodes": [],
+     "edges": []
+    },
+    "strategy": {
+     "mode": "exhaustive"
+    }
+   },
+   "expected": {
+    "document": {
+     "schema": "board.ports.directed.v1",
+     "camera": {
+      "x": 0.0,
+      "y": 0.0,
+      "zoom": 0.2407
+     },
+     "nodes": [
+      {
+       "id": "0bb2a1dd-c9e3-4cb8-9590-faf1bc8d32ad",
+       "nodeKind": "Capsule Backslash",
+       "x": 121.195,
+       "y": 777.475,
+       "radius": 20.0,
+       "text": "cs_sl1_d0_t_f1_b_c1",
+       "iconKind": "capsule_backslash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "0bb2a1dd-c9e3-4cb8-9590-faf1bc8d32ad:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "14507529-de04-4eaa-bf7d-beddca7d46e9",
+       "nodeKind": "Capsule Backslash",
+       "x": 51.069,
+       "y": 841.85,
+       "radius": 20.0,
+       "text": "cs_sl0_d0_t_f0_b_c1",
+       "iconKind": "capsule_backslash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "14507529-de04-4eaa-bf7d-beddca7d46e9:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd",
+       "nodeKind": "First Storey Tambour",
+       "x": 86.132,
+       "y": 898.398,
+       "radius": 20.0,
+       "text": "t_f0_b_c1",
+       "iconKind": "tambour_first-storey",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:b",
+         "handleKind": "core rectangular top",
+         "angle": 1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d0",
+         "handleKind": "door tambour right",
+         "angle": -0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d1",
+         "handleKind": "door tambour left",
+         "angle": -1.256637061435917,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d2",
+         "handleKind": "door tambour right",
+         "angle": -1.884955592153876,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d3",
+         "handleKind": "door tambour left",
+         "angle": -2.8274333882308142,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d0",
+         "handleKind": "door tambour right",
+         "angle": 2.827433388230814,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d1",
+         "handleKind": "door tambour left",
+         "angle": 1.8849555921538763,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d0",
+         "handleKind": "door tambour right",
+         "angle": 1.2566370614359168,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d1",
+         "handleKind": "door tambour left",
+         "angle": 0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:t",
+         "handleKind": "tambour rectangular top",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "288f5a34-305a-4b76-87c2-3ed34b5675a9",
+       "nodeKind": "Capsule S",
+       "x": 143.08,
+       "y": 685.864,
+       "radius": 20.0,
+       "text": "cs_sl2_d0_t_f1_b_c1",
+       "iconKind": "capsule_s",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "288f5a34-305a-4b76-87c2-3ed34b5675a9:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb",
+       "nodeKind": "Tambour",
+       "x": 86.132,
+       "y": 720.927,
+       "radius": 20.0,
+       "text": "t_f1_b_c1",
+       "iconKind": "tambour",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:b",
+         "handleKind": "tambour rectangular bottom",
+         "angle": 1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d0",
+         "handleKind": "door tambour right",
+         "angle": -0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d1",
+         "handleKind": "door tambour left",
+         "angle": -1.256637061435917,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d2",
+         "handleKind": "door tambour right",
+         "angle": -1.884955592153876,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d3",
+         "handleKind": "door tambour left",
+         "angle": -2.8274333882308142,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d0",
+         "handleKind": "door tambour right",
+         "angle": 2.827433388230814,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d1",
+         "handleKind": "door tambour left",
+         "angle": 1.8849555921538763,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d0",
+         "handleKind": "door tambour right",
+         "angle": 1.2566370614359168,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d1",
+         "handleKind": "door tambour left",
+         "angle": 0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:t",
+         "handleKind": "tambour rectangular top",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "4ab8da16-00a7-4c2d-b9ae-cd694119a4da",
+       "nodeKind": "Capsule J",
+       "x": 121.195,
+       "y": 954.946,
+       "radius": 20.0,
+       "text": "cs_sl1_d0_t_f0_b_c1",
+       "iconKind": "capsule_J",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "4ab8da16-00a7-4c2d-b9ae-cd694119a4da:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "53ca4530-f017-4079-bbae-16bf1a76c2df",
+       "nodeKind": "Capsule J",
+       "x": 29.584,
+       "y": 933.461,
+       "radius": 20.0,
+       "text": "cs_sl0_d2_t_f0_b_c1",
+       "iconKind": "capsule_J",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "53ca4530-f017-4079-bbae-16bf1a76c2df:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "794499b1-500b-41b1-a271-29e67f4629c5",
+       "nodeKind": "Capsule L",
+       "x": 21.002,
+       "y": 884.79,
+       "radius": 20.0,
+       "text": "cs_sl0_d1_t_f0_b_c1",
+       "iconKind": "capsule_L",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "794499b1-500b-41b1-a271-29e67f4629c5:link",
+         "handleKind": "door capsule left",
+         "angle": 0.20597298038469009,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1",
+       "nodeKind": "Base",
+       "x": 0.663,
+       "y": 983.866,
+       "radius": 20.0,
+       "text": "b",
+       "iconKind": "base",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1:c0",
+         "handleKind": "core rectangular bottom",
+         "angle": -2.3561944901923453,
+         "radius": 3.0
+        },
+        {
+         "id": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1:c1",
+         "handleKind": "core rectangular bottom",
+         "angle": -0.7853981633974483,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "81fe9985-4791-4e70-8b81-012e13eab8e2",
+       "nodeKind": "Capsule S",
+       "x": 143.08,
+       "y": 863.335,
+       "radius": 20.0,
+       "text": "cs_sl2_d0_t_f0_b_c1",
+       "iconKind": "capsule_s",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "81fe9985-4791-4e70-8b81-012e13eab8e2:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "9901f61f-d0da-4a2a-a0f4-3028be4f54d8",
+       "nodeKind": "Capsule J",
+       "x": 29.584,
+       "y": 755.99,
+       "radius": 20.0,
+       "text": "cs_sl0_d2_t_f1_b_c1",
+       "iconKind": "capsule_J",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "9901f61f-d0da-4a2a-a0f4-3028be4f54d8:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "9d18882e-d90b-40de-a171-47cb4564ffa6",
+       "nodeKind": "Tambour",
+       "x": 86.132,
+       "y": 543.457,
+       "radius": 20.0,
+       "text": "t_f2_b_c1",
+       "iconKind": "tambour",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:b",
+         "handleKind": "tambour rectangular bottom",
+         "angle": 1.5707963267948966,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl0_d0",
+         "handleKind": "door tambour right",
+         "angle": -0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl0_d2",
+         "handleKind": "door tambour right",
+         "angle": -1.884955592153876,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl0_d3",
+         "handleKind": "door tambour left",
+         "angle": -2.8274333882308142,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl1_d0",
+         "handleKind": "door tambour right",
+         "angle": 2.827433388230814,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl1_d1",
+         "handleKind": "door tambour left",
+         "angle": 1.8849555921538763,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl2_d0",
+         "handleKind": "door tambour right",
+         "angle": 1.2566370614359168,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:sl2_d1",
+         "handleKind": "door tambour left",
+         "angle": 0.31415926535897953,
+         "radius": 3.0
+        },
+        {
+         "id": "9d18882e-d90b-40de-a171-47cb4564ffa6:t",
+         "handleKind": "tambour rectangular top",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "b3de3e2e-f93f-4de6-8bcc-e47d1ce9ce36",
+       "nodeKind": "Capsule Slash",
+       "x": 151.262,
+       "y": 912.006,
+       "radius": 20.0,
+       "text": "cs_sl1_d1_t_f0_b_c1",
+       "iconKind": "capsule_slash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "b3de3e2e-f93f-4de6-8bcc-e47d1ce9ce36:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "ba35dd11-3022-4408-913f-0f6d25b40a83",
+       "nodeKind": "Capsule L",
+       "x": 21.002,
+       "y": 707.319,
+       "radius": 20.0,
+       "text": "cs_sl0_d1_t_f1_b_c1",
+       "iconKind": "capsule_L",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "ba35dd11-3022-4408-913f-0f6d25b40a83:link",
+         "handleKind": "door capsule left",
+         "angle": 0.20597298038469009,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "d88f2d4c-4e31-454f-aee5-446636931c37",
+       "nodeKind": "Capsule L",
+       "x": 151.262,
+       "y": 734.535,
+       "radius": 20.0,
+       "text": "cs_sl1_d1_t_f1_b_c1",
+       "iconKind": "capsule_L",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "d88f2d4c-4e31-454f-aee5-446636931c37:link",
+         "handleKind": "door capsule left",
+         "angle": -2.9356193267948965,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "f1b5e882-0d34-40af-aa83-cca07919adab",
+       "nodeKind": "Capsule Slash",
+       "x": 72.524,
+       "y": 963.528,
+       "radius": 20.0,
+       "text": "cs_sl0_d3_t_f0_b_c1",
+       "iconKind": "capsule_slash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "f1b5e882-0d34-40af-aa83-cca07919adab:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "f537171c-bacd-4422-abed-09e1ab19c572",
+       "nodeKind": "Capsule Backslash",
+       "x": 51.069,
+       "y": 664.379,
+       "radius": 20.0,
+       "text": "cs_sl0_d0_t_f1_b_c1",
+       "iconKind": "capsule_backslash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "f537171c-bacd-4422-abed-09e1ab19c572:link",
+         "handleKind": "door capsule right",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      },
+      {
+       "id": "fe8bb27a-9ac4-4731-8760-5ab24e35ed7f",
+       "nodeKind": "Capsule Slash",
+       "x": 72.524,
+       "y": 786.057,
+       "radius": 20.0,
+       "text": "cs_sl0_d3_t_f1_b_c1",
+       "iconKind": "capsule_slash",
+       "anchor": "fixed",
+       "handles": [
+        {
+         "id": "fe8bb27a-9ac4-4731-8760-5ab24e35ed7f:link",
+         "handleKind": "door capsule left",
+         "angle": -1.5707963267948966,
+         "radius": 3.0
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "id": "015032e9-67ed-4736-adab-a6e10351079b",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d1",
+       "target": "b3de3e2e-f93f-4de6-8bcc-e47d1ce9ce36:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "08a57668-2a99-4de1-adf9-cc8398ff9a08",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d0",
+       "target": "f537171c-bacd-4422-abed-09e1ab19c572:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "120320be-7b45-479f-b03f-da51ed1c557f",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d0",
+       "target": "0bb2a1dd-c9e3-4cb8-9590-faf1bc8d32ad:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "1cf214bc-05a3-4254-82b6-983e38588c8e",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d3",
+       "target": "fe8bb27a-9ac4-4731-8760-5ab24e35ed7f:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "39e4e640-81a9-4e5f-a9bb-2c39baa9ec0f",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d3",
+       "target": "f1b5e882-0d34-40af-aa83-cca07919adab:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "5bf74e9f-c6f9-4e2b-bf76-d823f6946f24",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl2_d0",
+       "target": "81fe9985-4791-4e70-8b81-012e13eab8e2:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "77d41b5c-e532-45b3-ba07-7bc3fa960fe8",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d2",
+       "target": "53ca4530-f017-4079-bbae-16bf1a76c2df:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "7ec41887-abba-4091-950e-aff6a8550ea9",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl1_d1",
+       "target": "d88f2d4c-4e31-454f-aee5-446636931c37:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8684b51c-94f5-4a50-be16-526ac8e0892a",
+       "source": "7dc5b737-3b6b-4068-b315-b7bacc91c2e1:c1",
+       "target": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:b",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8972a3e1-a73e-4325-81fa-0624167bae9c",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d2",
+       "target": "9901f61f-d0da-4a2a-a0f4-3028be4f54d8:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8ca91bd6-2ed9-4c32-ad1b-fdb2f1e3ccf7",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl0_d1",
+       "target": "ba35dd11-3022-4408-913f-0f6d25b40a83:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "8fd1aad8-5f00-4032-900d-a91810294ffc",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl1_d0",
+       "target": "4ab8da16-00a7-4c2d-b9ae-cd694119a4da:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "b1ecc6c5-722a-4814-9047-a87222bbaa4d",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:t",
+       "target": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:b",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "ddf9e0e4-40e1-4079-aa40-c86cf699788b",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:t",
+       "target": "9d18882e-d90b-40de-a171-47cb4564ffa6:b",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "f38996aa-33cd-433c-8217-fb6c55262b20",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d1",
+       "target": "794499b1-500b-41b1-a271-29e67f4629c5:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "f41dd156-75c2-4024-ae2e-ff42cb83ca18",
+       "source": "31be08e1-e75c-4024-86b4-c3c6d3939fbb:sl2_d0",
+       "target": "288f5a34-305a-4b76-87c2-3ed34b5675a9:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "id": "feba8972-394f-4ecc-923c-9f1701881fd0",
+       "source": "17d5dec8-87b2-44a9-84ff-93b7e7419bdd:sl0_d0",
+       "target": "14507529-de04-4eaa-bf7d-beddca7d46e9:link",
+       "gap": 0.0,
+       "shift": 0.0,
+       "rise": 0.0,
+       "rotation": 0.0,
+       "turn": 0.0,
+       "tilt": 0.0,
+       "x": 0.0,
+       "y": 0.0
+      }
+     ],
+     "meta": {
+      "kindCompatibility": [
+       {
+        "source": "core circular bottom",
+        "target": "core circular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "core rectangular bottom",
+        "target": "core rectangular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door capsule right",
+        "target": "door tambour right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door capsule left",
+        "target": "door tambour left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour left",
+        "target": "door capsule left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour left",
+        "target": "platform left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour right",
+        "target": "door capsule right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "door tambour right",
+        "target": "platform right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "platform right",
+        "target": "door tambour right",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "platform left",
+        "target": "door tambour left",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "roof circular bottom",
+        "target": "roof circular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "roof rectangular bottom",
+        "target": "roof rectangular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "tambour circular bottom",
+        "target": "tambour circular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       },
+       {
+        "source": "tambour rectangular bottom",
+        "target": "tambour rectangular top",
+        "bidirectional": true,
+        "important": false,
+        "specificity": "handle"
+       }
+      ],
+      "manifestId": "nakagin"
+     }
+    }
+   }
+  }
+ ]
+}

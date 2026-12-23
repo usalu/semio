@@ -229,6 +229,22 @@
       "preview": "refused",
       "panel": "accepted",
       "none": "accepted"
+    },
+    {
+      "verb": "importDocumentRequest",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "exportJson",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
     }
   ],
   "selectionVerbs": [

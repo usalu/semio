@@ -88,6 +88,7 @@ pub mod standards {
                     #[path = "../../../../../../🚪️io/🦀️.rs"]
                     mod component;
                     pub use component::*;
+                    pub use semio_s_artifact_wfc_grid3d_snapshot::standards::v1::subsets::any::io::import;
                 }
             }
         }

@@ -385,6 +385,115 @@
         ],
         "default": "a"
       }
+    },
+    {
+      "name": "image of a choice",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "option": "a",
+      "field": "src",
+      "value": "https://example.com/a.png",
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A",
+            "src": "https://example.com/a.png"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      }
+    },
+    {
+      "name": "choice moves down",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "option": "a",
+      "field": "down",
+      "value": null,
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "b",
+            "label": "B"
+          },
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "first choice cannot move up",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      },
+      "option": "a",
+      "field": "up",
+      "value": null,
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ]
+      }
     }
   ]
 }

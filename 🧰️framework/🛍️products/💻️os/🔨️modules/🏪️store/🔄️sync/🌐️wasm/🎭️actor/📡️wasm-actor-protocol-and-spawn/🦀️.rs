@@ -266,6 +266,7 @@ pub(in super::super) async fn spawn_actor(config: ArtifactActorConfig, remote: C
         artifact_bootstrap: None,
         pending_batches: std::collections::HashMap::new(),
         outbox: Vec::new(),
+        local_only: Vec::new(),
         applied_op_ids: std::collections::HashSet::new(),
         document_backbone_retention: DocumentBackboneRetentionV1::default(),
         next_batch_id: 0,

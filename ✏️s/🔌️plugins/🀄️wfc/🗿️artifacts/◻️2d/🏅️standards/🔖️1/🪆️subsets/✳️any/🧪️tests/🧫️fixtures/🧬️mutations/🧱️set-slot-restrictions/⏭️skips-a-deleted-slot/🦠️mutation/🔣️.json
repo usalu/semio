@@ -1,0 +1,14 @@
+{
+  "SetSlotRestrictions": {
+    "slots": [
+      "slot-a",
+      "slot-z"
+    ],
+    "tiles": [
+      "tile-roof"
+    ],
+    "tileSets": "AQAAAA==",
+    "restrictions": "AAAAAA==",
+    "layout": ""
+  }
+}

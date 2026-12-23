@@ -34,7 +34,7 @@ async fn mounted_document_import_rearms_from_the_incoming_graph_after_load() {
         let payload = if let Some(incoming_servable) = row["incomingServable"].as_bool() {
             let incoming = document(incoming_servable);
             assert_eq!(flow_eval_tick::may_rearm(&incoming.host_snapshot), incoming_servable);
-            let file = semio_s_artifact_procedural_3d_io::document_io::export_document(&incoming).unwrap();
+            let file = semio_s_artifact_procedural_3d_io::document_io::export_document(&incoming,"txt").unwrap();
             import_document::ImportDocument { name: file.filename, payload: file.data, widget_id: None, channel: None, texture_id: None }
         } else {
             let texture = &textures["textureImport"];

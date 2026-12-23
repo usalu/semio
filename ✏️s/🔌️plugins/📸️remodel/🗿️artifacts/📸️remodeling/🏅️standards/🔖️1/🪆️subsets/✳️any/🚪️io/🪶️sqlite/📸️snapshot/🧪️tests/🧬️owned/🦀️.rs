@@ -81,7 +81,7 @@ fn fixture()->semio_s_artifact_remodel_remodeling_model::standards::v1::subsets:
  let f=word32();let d=word64();let mut s=semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene();s.id="世界\0literal".into();
  let raw=laws()["literalChild"].clone();
  s.assets.cold_insert("".into(),child(raw["artifactId"].as_str().unwrap()));s.assets.cold_insert("alias".into(),child(""));
- let chunks=laws()["byteChunks"].as_array().unwrap().iter().map(|v|ByteBuffer(v.as_array().unwrap().iter().map(|v|v.as_u64().unwrap()as u8).collect())).collect();
+ let chunks=serde_json::from_value::<Vec<ByteBuffer>>(laws()["byteChunks"].clone()).unwrap();
  s.durable_artifacts.cold_insert("".into(),RemodelingDurableArtifact{kind:"unresolved\0世界".into(),mime:Some("".into()),width:u32::MAX,height:0,chunks});
  let content:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🧱️content/🔣️.json")).unwrap();for source in[&content["sparse"],&content["mesh"]]{let chunks=source["chunks"].as_array().unwrap().iter().map(|chunk|ByteBuffer(chunk["sourceOctets"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect())).collect();s.durable_artifacts.cold_insert(source["contentId"].as_str().unwrap().into(),RemodelingDurableArtifact{kind:source["kind"].as_str().unwrap().into(),mime:None,width:0,height:0,chunks});}
  let frame=FrameRef{index:u32::MAX,timestamp_ms:d[1],asset_id:"unresolved\0".into()};
@@ -95,7 +95,7 @@ fn fixture()->semio_s_artifact_remodel_remodeling_model::standards::v1::subsets:
  s.results.sparse=Some(SparseCloud{points:Float32Buffer::Inline{values:f.clone()},colors:Some(ByteBuffer(vec![]))});
  s.results.dense=Some(DenseCloud{positions:Float32Buffer::Content{content_id:"unresolved\0世界".into(),chunk_count:u64::MAX},colors:Some(ByteBuffer(vec![0,1,127,128,255])),confidence:Some(Float32Buffer::Inline{values:vec![]}),classification:Some(ByteBuffer(vec![]))});
  s.results.trajectory=Some(CameraTrajectory{poses:vec![CameraPosePreview{camera_id:"".into(),rotation_wxyz:[f[1],f[2],f[6],f[7]],translation:[f[4],f[5],f[8]]}]});
- let track=MotionTrackSummary{id:"".into(),length:u32::MAX,class:TrackClass::Moving,mean_speed_m_s:f[7]};s.results.tracks=vec![track.clone(),track];
+ let track=MotionTrackSummary{id:"".into(),length:u32::MAX,class:TrackClass::Moving,mean_speed:f[7]};s.results.tracks=vec![track.clone(),track];
  s.results.geo=Some(GeoProducts{dsm_asset_id:None,dtm_asset_id:Some("".into()),ortho_asset_id:Some("unresolved".into())});
  s.results.qc=Some(QcReportSnapshot{reprojection_rms_px:d[5],gcp_checkpoint_rmse:Some(d[6]),watertight:Some(report),mean_track_length:f[6],registered_frame_ratio:f[7],dense_coverage_ratio:f[8],warnings:vec!["".into(),"世界\0".into(),"世界\0".into()]});s
 }

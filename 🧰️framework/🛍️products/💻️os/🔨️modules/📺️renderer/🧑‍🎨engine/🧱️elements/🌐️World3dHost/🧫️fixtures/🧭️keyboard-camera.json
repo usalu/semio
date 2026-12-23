@@ -1,0 +1,20 @@
+{
+  "drag": [
+    { "key": "ArrowLeft", "shift": false, "button": 2, "alt": true, "dx": 26.179938, "dy": 0, "wheel": null },
+    { "key": "ArrowUp", "shift": false, "button": 2, "alt": true, "dx": 0, "dy": 26.179938, "wheel": null },
+    { "key": "ArrowRight", "shift": true, "button": 2, "alt": false, "dx": 100, "dy": 0, "wheel": null },
+    { "key": "ArrowUp", "shift": true, "button": 2, "alt": false, "dx": 0, "dy": -100, "wheel": null },
+    { "key": "+", "shift": false, "button": 0, "alt": false, "dx": 0, "dy": 0, "wheel": 166.666667 },
+    { "key": "-", "shift": false, "button": 0, "alt": false, "dx": 0, "dy": 0, "wheel": -200 }
+  ],
+  "camera": { "position": [4, 0, 3], "target": [0, 0, 0] },
+  "moves": [
+    { "key": "ArrowLeft", "shift": false, "yaw": 15, "pitch": 0, "distance": 5, "target": [0, 0, 0] },
+    { "key": "ArrowDown", "shift": false, "yaw": 0, "pitch": -15, "distance": 5, "target": [0, 0, 0] },
+    { "key": "ArrowRight", "shift": true, "yaw": 0, "pitch": 0, "distance": 5, "target": [0, 0.5, 0] },
+    { "key": "ArrowUp", "shift": true, "yaw": 0, "pitch": 0, "distance": 5, "target": [-0.3, 0, 0.4] },
+    { "key": "+", "shift": false, "yaw": 0, "pitch": 0, "distance": 4.166666666666667, "target": [0, 0, 0] },
+    { "key": "-", "shift": false, "yaw": 0, "pitch": 0, "distance": 6, "target": [0, 0, 0] }
+  ],
+  "ignored": ["a", "Enter", "Tab"]
+}

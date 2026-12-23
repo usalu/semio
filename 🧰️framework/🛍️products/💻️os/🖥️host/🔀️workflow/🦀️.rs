@@ -631,7 +631,7 @@ fn registry_export_media_via_io_mechanism(artifact_dialect: &ArtifactDialect, fo
 
     let is_binary = semio_os_kernel::io::format_descriptor(format_kind).ok().flatten()?.is_binary;
     let carrier: ArtifactDialect = (if is_binary { CARRIER_BINARY } else { CARRIER_TEXT }).into();
-    let route = resolve_kernel_future(io_route(artifact_dialect, &carrier, 3)).ok()?.value;
+    let route = resolve_kernel_future(io_route(artifact_dialect, &carrier, semio_framework::io_schema::IO_ROUTE_MAX_HOPS)).ok()?.value;
     let json_text = serde_json::to_string(source_document).ok()?;
     let outcome = match host_io_run(&route, NewIoPayload::Text(json_text), cancel) {
         HostIoRun::Done(outcome) => outcome,
@@ -750,7 +750,7 @@ fn registry_import_media_via_io_mechanism(artifact_dialect: &ArtifactDialect, fo
     let is_binary = semio_os_kernel::io::format_descriptor(format_kind).ok().flatten()?.is_binary;
     let carrier: ArtifactDialect = (if is_binary { CARRIER_BINARY } else { CARRIER_TEXT }).into();
     let carrier_payload = if is_binary { NewIoPayload::Binary(data.to_vec()) } else { NewIoPayload::Text(String::from_utf8(data.to_vec()).ok()?) };
-    let route = resolve_kernel_future(io_route(&carrier, artifact_dialect, 3)).ok()?.value;
+    let route = resolve_kernel_future(io_route(&carrier, artifact_dialect, semio_framework::io_schema::IO_ROUTE_MAX_HOPS)).ok()?.value;
     let outcome = match host_io_run(&route, carrier_payload, cancel) {
         HostIoRun::Done(outcome) => outcome,
         HostIoRun::Failed => return None,

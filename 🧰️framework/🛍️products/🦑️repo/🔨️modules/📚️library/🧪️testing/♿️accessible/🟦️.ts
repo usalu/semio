@@ -1,7 +1,7 @@
-/** ♿️ What a test may say to find an element: its role plus its stable schema id (the product's own control id, carried as `id` or `data-ui-node-key`) and/or its accessible name (`exact` or contained) and/or a `pattern`, a regular expression the accessible name must match (for names that are model data, such as node names, and not product text), optionally inside another element found the same way. There is no selector field, so CSS and XPath cannot enter a locator, and a target with an id keeps locating when its display name is renamed.
+/** ♿️ What a test may say to find an element: its role plus its stable schema id (the product's own control id, carried as `id` or `data-ui-node-key`) and/or its row key (the authored key of a tree or table row, carried as `data-ui-node-key` alone and compared whole) and/or its accessible name (`exact` or contained) and/or a `pattern`, a regular expression the accessible name must match (for names that are model data, such as node names, and not product text), optionally inside another element found the same way. There is no selector field, so CSS and XPath cannot enter a locator, and a target with an id keeps locating when its display name is renamed.
  * @see https://www.w3.org/TR/wai-aria-1.2/#role_definitions
  * @see https://www.w3.org/TR/accname-1.2/ */
-export type AccessibleTargetV1=Readonly<{role:string;id?:string;name?:string;exact?:boolean;pattern?:string;within?:AccessibleTargetV1;nth?:number}>;
+export type AccessibleTargetV1=Readonly<{role:string;id?:string;rowKey?:string;name?:string;exact?:boolean;pattern?:string;within?:AccessibleTargetV1;nth?:number}>;
 
 /** 🔎️ The resolver both runtimes share: role, accessible name, hidden state and the query by role and name. */
 export type AccessibleApiV1=Readonly<{
@@ -114,7 +114,8 @@ export function installAccessibleV1(scope:{getComputedStyle?:(element:Element)=>
  const matches=(element:Element,target:AccessibleTargetV1):boolean=>{
   if(api.role(element)!==target.role)return false;
   if(target.id!==undefined&&element.id!==target.id&&attr(element,"data-ui-node-key")!==target.id)return false;
-  if(target.name===undefined&&target.pattern===undefined)return target.id!==undefined;
+  if(target.rowKey!==undefined&&attr(element,"data-ui-node-key")!==target.rowKey)return false;
+  if(target.name===undefined&&target.pattern===undefined)return target.id!==undefined||target.rowKey!==undefined;
   const name=api.name(element);
   if(target.pattern!==undefined&&!new RegExp(target.pattern,"u").test(name))return false;
   if(target.name===undefined)return true;
@@ -139,7 +140,7 @@ export function installAccessibleV1(scope:{getComputedStyle?:(element:Element)=>
  * @see installAccessibleV1 */
 export function accessibleInstallScriptV1():string{return `(${installAccessibleV1.toString()})(window);`;}
 
-/** 🏷️ Renders a target for messages: `role [id] "name"` and its `within` chain. */
+/** 🏷️ Renders a target for messages: `role [id] {rowKey} "name"` and its `within` chain. */
 export function describeAccessibleTargetV1(target:AccessibleTargetV1):string{
- return `${target.within===undefined?"":describeAccessibleTargetV1(target.within)+" > "}${target.role}${target.id===undefined?"":` [${target.id}]`}${target.name===undefined?"":` "${target.name}"`}${target.exact===false?" (contains)":""}${target.pattern===undefined?"":` /${target.pattern}/`}${target.nth===undefined?"":` #${target.nth}`}`;
+ return `${target.within===undefined?"":describeAccessibleTargetV1(target.within)+" > "}${target.role}${target.id===undefined?"":` [${target.id}]`}${target.rowKey===undefined?"":` {${target.rowKey}}`}${target.name===undefined?"":` "${target.name}"`}${target.exact===false?" (contains)":""}${target.pattern===undefined?"":` /${target.pattern}/`}${target.nth===undefined?"":` #${target.nth}`}`;
 }

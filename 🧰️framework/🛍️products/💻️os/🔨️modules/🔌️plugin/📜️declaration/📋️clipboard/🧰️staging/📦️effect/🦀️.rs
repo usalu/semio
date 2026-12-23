@@ -33,7 +33,7 @@ impl<A: ArtifactApp> ClipboardEffectStage<A> {
             });
             RetainedWorkOutcome { result, work: 1 }
         })?;
-        match status { OriginalConstructionStatus::Ready => Ok(true), OriginalConstructionStatus::Pending => Ok(false), OriginalConstructionStatus::Failed => Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "clipboard effect construction failed; causes remain retained").into()) }
+        match status { OriginalConstructionStatus::Ready => Ok(true), OriginalConstructionStatus::Pending => Ok(false), OriginalConstructionStatus::Failed => Err(self.admission.failure_refusal("clipboard effect").into()) }
     }
     /// 🎟️ Advances the original vector allocation until its receipt is settled.
     pub fn advance(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {

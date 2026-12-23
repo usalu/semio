@@ -104,8 +104,8 @@ impl MapGeometry {
         SemioDrawingSnapshot {
             canvas: DrawCanvas { width, height, background: None },
             styles: vec![
-                DrawStyle { name: GIS_POINT_STYLE.into(), fill: Some(SemioRgba { r: 0.145, g: 0.388, b: 0.922, a: 1.0 }), stroke: None, stroke_width: None, opacity: None },
-                DrawStyle { name: GIS_LINE_STYLE.into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(stroke_width), opacity: None },
+                DrawStyle { name: GIS_POINT_STYLE.into(), fill: Some(SemioRgba { r: 0.145, g: 0.388, b: 0.922, a: 1.0 }), stroke: None, stroke_width: None, opacity: None, paint: None },
+                DrawStyle { name: GIS_LINE_STYLE.into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(stroke_width), opacity: None, paint: None },
             ],
             layers: vec![DrawLayer { id: "gis-features".into(), name: "GIS Features".into(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } }],
             ..SemioDrawingSnapshot::default()
@@ -125,17 +125,16 @@ pub fn gis_map_snapshot_to_drawing(document: &GisMapSnapshot) -> SemioDrawingSna
     geometry.drawing(width, height, 6.0, 1.0, move |p: &SemioPoint2| SemioPoint2 { x: p.x - min_x + pad, y: max_y - p.y + pad })
 }
 
-/// 🌐️ The map as a WORLD drawing for coordinate formats (dxf, dwg), positions as circles of
-/// [`GIS_WORLD_MARKER_RADIUS`]: the drawing is `y`-down about its canvas height `K`, so a vertex is `(lon, K - lat)`
-/// and the `y`-up file holds `(lon, lat)` itself; [`gis_map_snapshot_from_drawing`] reads it back feature for feature.
+/// 🌐️ The map as a WORLD drawing (y up) for coordinate formats (dxf, dwg), written through
+/// `encode_world_drawing`: every vertex is its own `(lon, lat)`, positions are circles of [`GIS_WORLD_MARKER_RADIUS`]; [`gis_map_snapshot_from_drawing`]
+/// reads it back feature for feature.
 pub fn gis_map_snapshot_to_world_drawing(document: &GisMapSnapshot) -> SemioDrawingSnapshot {
     let geometry = MapGeometry::of(document);
-    let (min_x, _, max_x, max_y) = geometry.bounds();
-    let top = max_y.max(0.0);
-    geometry.drawing((max_x - min_x).max(GIS_WORLD_MARKER_RADIUS), top, GIS_WORLD_MARKER_RADIUS, 0.0, move |p: &SemioPoint2| SemioPoint2 { x: p.x, y: top - p.y })
+    let (min_x, min_y, max_x, max_y) = geometry.bounds();
+    geometry.drawing((max_x - min_x).max(GIS_WORLD_MARKER_RADIUS), (max_y - min_y).max(GIS_WORLD_MARKER_RADIUS), GIS_WORLD_MARKER_RADIUS, 0.0, |p: &SemioPoint2| *p)
 }
 
-/// 📥️ Reads a WORLD drawing (a dxf or dwg file's geometry: `lon` is `x`, `lat` the canvas height less `y`) into map
+/// 📥️ Reads a WORLD drawing (a dxf or dwg file's geometry, coordinates taken as `lon`/`lat`) into map
 /// features: circles become positions at their centres, closed paths regions, open paths routes.
 /// Group transforms are applied; text and images carry no map feature and are skipped.
 pub fn gis_map_snapshot_from_drawing(drawing: &SemioDrawingSnapshot) -> GisMapSnapshot {
@@ -165,7 +164,7 @@ pub fn gis_map_snapshot_from_drawing(drawing: &SemioDrawingSnapshot) -> GisMapSn
     }
     let mut document = GisMapSnapshot::default();
     for layer in &drawing.layers {
-        walk(&layer.root, [1.0, 0.0, 0.0, -1.0, 0.0, drawing.canvas.height], &mut document);
+        walk(&layer.root, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &mut document);
     }
     gis_map_snapshot_with_derived_children(document)
 }

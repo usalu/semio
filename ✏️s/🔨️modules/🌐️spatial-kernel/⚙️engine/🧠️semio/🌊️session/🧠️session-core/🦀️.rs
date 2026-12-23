@@ -6,9 +6,24 @@ use semio_framework_pack_json as pack_json;
 use semio_os_flow_geometry as flow_geometry;
 use brep_engine::{AnalyticPublication, ConicFacePublication, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, SECTION_FACE_LIMIT, SolidPrimitive, SolidPublication, VertexPublication};
 use semio_framework_value::{RetainedCloneGrant, RetirementDemand};
-use brep_engine::{CompoundPublication, TopologyAlias, TopologyList, TopologySelection};
+use brep_engine::{CompoundPublication, SolidGroupPublication, TopologyAlias, TopologyList, TopologySelection};
 use brep_engine::{SolidPatternPublication, SolidPatternRecipe};
 use brep_engine::{MeshDecode, MeshPublication};
+
+thread_local! { static CREATED: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) }; }
+
+/// 🧾️ Runs `run` and names the geometry this thread's kernel calls created in it. Elements merely registered from
+/// topology that existed before a call are not named: another holder may have the same handle.
+pub fn recording_created<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
+    let outer = CREATED.replace(Some(Vec::new()));
+    let result = run();
+    (result, CREATED.replace(outer).unwrap_or_default())
+}
+
+/// 🌱️ Whether `handle` names topology labelled at or after `floor`, a former next label of the kernel.
+pub fn created_since(kernel: &Brep, handle: &str, floor: u64) -> bool {
+    kernel.label_of(&brep_engine::GeometryHandle(handle.into())).is_some_and(|label| label.0 >= floor)
+}
 
 trait GeometryPublication {
     fn handle(&self) -> &str;
@@ -37,6 +52,7 @@ macro_rules! geometry_publication {
 geometry_publication! {
     AnalyticPublication => analytic_publication_demand, reserve_analytic_publication, publish_analytic_geometry;
     CompoundPublication => compound_publication_demand, reserve_compound_publication, publish_compound;
+    SolidGroupPublication => solid_group_demand, reserve_solid_group, publish_solid_group;
     SolidPatternPublication => solid_pattern_publication_demand, reserve_solid_pattern, publish_solid_pattern;
     SolidPublication => solid_primitive_demand, reserve_solid_primitive, publish_solid_primitive;
     PolygonFacePublication => polygon_face_demand, reserve_polygon_face, publish_polygon_face;
@@ -340,9 +356,11 @@ pub fn with_kernel<T>(&self, f: impl FnOnce(&mut Brep) -> Result<T, EvalError>) 
     let mut claims = self.state.claims.try_lock().map_err(|_| EvalError::InvalidInput("geometry claims owner busy".into()))?;
     let mut guard = self.kernel().try_lock().map_err(|_| EvalError::InvalidInput("brep kernel owner busy".into()))?;
     if self.is_closed() { return Err(EvalError::InvalidInput("geometry.session-closed".into())); }
-    let before = guard.live_handles();
+    let (before, floor) = (guard.live_handles(), guard.representation().labels.next());
     let result = f(&mut guard);
-    claims.entry(self.state.authority).or_default().extend(guard.live_handles().difference(&before).cloned());self.claims_changed();
+    let minted: Vec<String> = guard.live_handles().difference(&before).cloned().collect();
+    CREATED.with_borrow_mut(|created| if let Some(created) = created { created.extend(minted.iter().filter(|handle| created_since(&guard, handle, floor)).cloned()) });
+    claims.entry(self.state.authority).or_default().extend(minted);self.claims_changed();
     result
 }
 /// 🎯️ Plans an analytic curve without scanning or copying session handles.
@@ -440,6 +458,23 @@ pub fn certified_solid_depth(&self, handle: &str) -> Result<usize, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.certified_solid_depth(handle))
 }
 
+/// 🪜️ Quotes the live lookup an exact exchange of a solid or a compound starts from.
+pub fn original_exchange_depth(&self, handle: &str) -> Result<usize, ValueError> {
+    self.with_original_geometry_query(|kernel| match kernel.original_exchange_solids(handle)? {
+        [_] if kernel.original_validation_is_certified(handle)? => kernel.certified_solid_depth(handle),
+        _ => Ok(kernel.tessellation_source_depth_demand(handle)?.max(1)),
+    })
+}
+
+/// 📦️ Borrows the solids of one exchangeable shape and their native topology under the session lock.
+pub fn with_original_exchange_solids<T>(&self, handle: &str, read: impl FnOnce(
+    &semio_framework_3d_brep_representation::topology::Body,
+    &[semio_framework_3d_brep_representation::arena::SolidId], u64, usize,
+) -> Result<T, ValueError>) -> Result<T, ValueError> {
+    let depth = self.original_exchange_depth(handle)?;
+    self.with_original_geometry_query(|kernel| read(kernel.representation(), kernel.original_exchange_solids(handle)?, kernel.preview_validation_revision(), depth))
+}
+
 /// 📐 Borrows one live certified solid and its original native topology under the session lock.
 pub fn with_original_certified_solid<T>(&self, handle: &str, read: impl FnOnce(
     &semio_framework_3d_brep_representation::topology::Body,
@@ -480,6 +515,16 @@ pub fn plan_face_distance(&self, a: &str, b: &str) -> Result<Option<(brep_engine
     self.with_original_geometry_query(|kernel| kernel.plan_face_distance(a, b))
 }
 
+/// 🌐️ Opens the stepped distance search between any two shapes with an extent.
+pub fn plan_general_distance(&self) -> Result<brep_engine::PlanarClosestJob, ValueError> {
+    self.with_original_geometry_query(|kernel| Ok(kernel.plan_general_distance()))
+}
+
+/// ⏱️ Advances a general distance search by one turn.
+pub fn step_distance_search(&self, a: &str, b: &str, job: &mut brep_engine::PlanarClosestJob) -> Result<Option<brep_engine::PlanarClosestOutput>, ValueError> {
+    self.with_original_geometry_query(|kernel| kernel.step_distance_search(a, b, job))
+}
+
 /// 📏️ Computes original vertex–curve and certified box distances.
 pub fn original_measure_distance(&self, a: &str, b: &str) -> Result<f64, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.original_measure_distance(a, b))
@@ -518,6 +563,11 @@ pub fn straight_sweep_depth(&self, profile: &str, path: &str, guide: Option<&str
     self.with_original_geometry_query(|kernel| kernel.straight_sweep_depth(profile, path, guide))
 }
 
+/// 🔧️ Reports what an original straight sweep adjusts.
+pub fn straight_sweep_adjustment(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<Option<brep_engine::PrimitiveAdjustment>, ValueError> {
+    self.with_original_geometry_query(|kernel| kernel.straight_sweep_adjustment(profile, path, guide))
+}
+
 /// 🛤️ Stages an exact straight sweep with the certified solid topology cursors.
 pub fn plan_straight_sweep(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<brep_engine::PlanarExtrusion, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_straight_sweep(profile, path, guide))
@@ -554,7 +604,7 @@ pub fn plan_certified_solid_offset(&self, handle: &str, distance: f64) -> Result
 }
 
 /// 📍️ Reads an analytic point or tangent from the original session.
-pub fn original_curve_sample(&self, handle: &str, parameter: f64, tangent: bool) -> Result<Vec3, ValueError> {
+pub fn original_curve_sample(&self, handle: &str, parameter: f64, tangent: bool) -> Result<(Vec3, Option<brep_engine::EvaluationAdjustment>), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.original_curve_sample(handle, parameter, tangent))
 }
 
@@ -564,12 +614,12 @@ pub fn original_curve_span(&self, handle: &str) -> Result<f64, ValueError> {
 }
 
 /// 🪝️ Reads analytic curve curvature from the original session.
-pub fn original_curve_curvature(&self, handle: &str, parameter: f64) -> Result<f64, ValueError> {
+pub fn original_curve_curvature(&self, handle: &str, parameter: f64) -> Result<(f64, Option<brep_engine::EvaluationAdjustment>), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.original_curve_curvature(handle, parameter))
 }
 
 /// 🧭️ Reads an analytic surface point or normal from the original session.
-pub fn original_surface_sample(&self, handle: &str, u: f64, v: f64, normal: bool) -> Result<Vec3, ValueError> {
+pub fn original_surface_sample(&self, handle: &str, u: f64, v: f64, normal: bool) -> Result<(Vec3, Option<brep_engine::EvaluationAdjustment>), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.original_surface_sample(handle, u, v, normal))
 }
 
@@ -731,6 +781,28 @@ pub fn compound_publication_demand(&self,plan:&CompoundPublication,claim_staged:
 pub fn step_compound_publication(&self,plan:&mut CompoundPublication,live_key:&mut String,claim_key:&mut String,claim_staged:&mut bool,
     effect:&mut RetainedAllocationEffect<'_>)->Result<(bool,RetainedCloneProgress),ValueError>{
     self.step_geometry_publication(plan,live_key,claim_key,claim_staged,effect)
+}
+
+/// 🧱️ Admits a group of solids that one exchange cursor still has to build.
+pub fn plan_solid_group(&self,count:usize)->Result<SolidGroupPublication,ValueError>{
+    self.with_open_kernel(|kernel|kernel.plan_solid_group(count))
+}
+
+pub fn solid_group_publication_demand(&self,plan:&SolidGroupPublication,claim_staged:bool,copy:usize)->Result<RetirementDemand,ValueError>{
+    self.geometry_publication_demand(plan,claim_staged,copy)
+}
+
+pub fn step_solid_group_publication(&self,plan:&mut SolidGroupPublication,live_key:&mut String,claim_key:&mut String,claim_staged:&mut bool,
+    effect:&mut RetainedAllocationEffect<'_>)->Result<(bool,RetainedCloneProgress),ValueError>{
+    self.step_geometry_publication(plan,live_key,claim_key,claim_staged,effect)
+}
+
+pub fn solid_group_close_demand(&self,plan:&SolidGroupPublication)->Result<RetirementDemand,ValueError>{
+    self.kernel().try_lock().map_err(|_|ownership_busy())?.solid_group_close_demand(plan)
+}
+
+pub fn close_solid_group(&self,plan:&mut SolidGroupPublication,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+    self.kernel().try_lock().map_err(|_|ownership_busy())?.close_solid_group(plan,effect)
 }
 
 /// 🎟️ Starts a private solid pattern against one live certified source.
@@ -939,11 +1011,6 @@ pub fn close_conic_face(&self, face: &mut ConicFacePublication, effect: &mut Ret
     self.kernel().try_lock().map_err(|_| ownership_busy())?.close_conic_face(face, effect)
 }
 
-/// ✂️ Resolves each bounded original curve intersection under the live session lock.
-pub fn original_curve_curve_contacts(&self, a: &str, b: &str, tolerance: f64) -> Result<[Option<Vec3>; 4], ValueError> {
-    self.with_original_geometry_query(|kernel| kernel.original_curve_curve_contacts(a, b, tolerance))
-}
-
 /// 🪜️ Quotes both registered original curve or edge sources before their contact event.
 pub fn original_intersection_curve_source_depth(&self, sources: &[&str]) -> Result<usize, ValueError> {
     self.with_original_geometry_query(|kernel| sources.iter().try_fold(1, |depth, source| {
@@ -970,11 +1037,6 @@ pub fn step_cuboid_sew(&self, draft: &mut brep_engine::CuboidSew, source: &str) 
     if draft.next_face().is_none() { return kernel.plan_solid_primitive(draft.cuboid(revision)?).map(Some); }
     draft.step(kernel.representation(), face, revision)?;
     Ok(None)
-}
-
-/// 🪟️ Resolves each bounded line or conic contact with a live analytic plane.
-pub fn original_curve_plane_contacts(&self,curve:&str,surface:&str,tolerance:f64)->Result<[Option<Vec3>;4],ValueError>{
-    self.with_original_geometry_query(|kernel|kernel.original_curve_plane_contacts(curve,surface,tolerance))
 }
 
 /// 🌐️ Plans the exact continuous intersection of two original analytic supports.
@@ -1383,6 +1445,15 @@ pub fn step_mesh_import(&self,cursor:&mut brep_engine::MeshImportCursor,budget:u
     let result=guard.step_mesh_import_sync(cursor,budget).map_err(|error|map_kernel_error(&error))?;
     if let Some(handle)=&result {claims.entry(self.state.authority).or_default().insert(handle.as_str().to_string());self.claims_changed();}Ok(result)
 }
+/// 🪜️ Advances a staged operation and claims exactly the handles it publishes, so a unit never copies the live handle set.
+pub fn step_staged_operation(&self,job:&mut brep_engine::BrepStagedOperation,budget:usize)->Result<brep_engine::BrepStagedStep,EvalError> {
+    if self.is_closed() {return Err(EvalError::InvalidInput("geometry.session-closed".into()));}
+    let mut claims=self.state.claims.try_lock().map_err(|_|EvalError::InvalidInput("geometry claims owner busy".into()))?;let mut guard=self.kernel().try_lock().map_err(|_|EvalError::InvalidInput("brep kernel owner busy".into()))?;
+    let step=guard.step_staged_operation_sync(job,budget).map_err(|error|map_kernel_error(&error))?;
+    if let brep_engine::BrepStagedStep::Ready(handles)=&step {claims.entry(self.state.authority).or_default().extend(handles.iter().map(|handle|handle.as_str().to_string()));self.claims_changed();}Ok(step)
+}
+/// ♻️ Releases an abandoned staged operation and its publication hold without copying handles.
+pub fn close_staged_operation(&self,job:&mut brep_engine::BrepStagedOperation)->Result<(),ValueError>{self.with_open_kernel(|kernel|{kernel.close_staged_operation_sync(job);Ok(())})}
 /// 🧾️ Keeps the actual import cleanup work on lock refusal and producer failure.
 pub fn close_mesh_import_original(&self,cursor:&mut brep_engine::MeshImportCursor,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome{
  let mut guard=match self.kernel().try_lock(){Ok(guard)=>guard,Err(_)=>return semio_framework_value::RetainedWorkOutcome{result:Err(ownership_busy()),work:0}};guard.close_mesh_import_original(cursor,effect)

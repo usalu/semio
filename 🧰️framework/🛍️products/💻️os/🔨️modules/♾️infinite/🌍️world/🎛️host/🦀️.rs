@@ -64,6 +64,18 @@ pub struct World3dState {
 }
 
 impl World3dState {
+    /// 💬️ The readout of this surface's held gumball drag, `None` outside one.
+    pub fn gumball_readout(&self, german: bool) -> Option<String> {
+        semio_os_infinite_world_interaction::world3d_gumball_readout(&self.authority, german)
+    }
+
+    /// 🎥️ The live orbit camera of this surface: eye, target, up and vertical field of view in degrees.
+    pub fn orbit_view(&self) -> ([f64; 3], [f64; 3], [f64; 3], f64) {
+        let camera = self.camera.orbit.to_camera();
+        let narrow = |v: Vec3| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
+        (narrow(camera.position), narrow(camera.target), narrow(camera.up), f64::from(camera.fov_y.to_degrees()))
+    }
+
     /// 🩺️ What this surface's mesh ingest actually holds, for the one `[TRACE] ` line the browser
     /// Worker can emit. `draws=0` on a surface whose `meshes_json` carries a solid is ambiguous
     /// between "the bridge never ran", "the bridge ran and produced nothing" and "the draws exist

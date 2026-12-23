@@ -2,22 +2,42 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Grade Terrain Region",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["id", "height"],
-  "properties": {
-    "id": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 128,
-      "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
-      "description": "Region ID with a maximum UTF-8 length of 128 bytes."
+  "oneOf": [{ "$ref": "#/definitions/named" }, { "$ref": "#/definitions/clicked" }],
+  "definitions": {
+    "clicked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["column", "row"],
+      "description": "Viewport click or drag: grades every last drawn region covering a walked sample to the height stored at the pressed sample, as one edit.",
+      "properties": {
+        "column": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "row": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "operation": { "const": "grade-region" },
+        "radius": { "const": 0 },
+        "value": { "const": 0 },
+        "stroke": { "type": "array", "maxItems": 64, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 64 } } }
+      }
     },
-    "height": {
-      "type": "number",
-      "minimum": -2147483.648,
-      "maximum": 2147483.647,
-      "multipleOf": 0.001,
-      "description": "Target elevation in metres, represented internally by signed millimetres."
+    "named": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "height"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "description": "Region ID with a maximum UTF-8 length of 128 bytes."
+        },
+        "height": {
+          "type": "number",
+          "minimum": -2147483.648,
+          "maximum": 2147483.647,
+          "multipleOf": 0.001,
+          "description": "Target elevation in metres, represented internally by signed millimetres."
+        }
+      }
     }
   }
 }

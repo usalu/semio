@@ -1,10 +1,15 @@
 //! 📎️ `🧊️3d/…/📤️export-snapshot` and `◻️2d/…/📤️export-snapshot`: inline under one guest wire page,
-//! 📤 Downloads the live document as round-trippable JSON — the 5d twin of
+//! 📤 Downloads the live document as JSON, txt, zip, a PNG board drawing or a glTF, OBJ, STL or PLY assembly — the 5d twin of
 //! the framework's segmented-download lane above it, a notice above what one segmented download
 //! may carry.
 
 use crate::editor::puzzle5d::entities::Puzzle5dDocument;
 use crate::retained_command::PUZZLE_COMMAND_OUTPUT_BYTES;
+use crate::standards::v1::subsets::any::io::export::serializers::artifacts::{gltf, obj, ply, png, stl, txt, zip};
+use semio_framework_io_base64::base64_standard_encode;
+use semio_framework_pack_json::Value;
+use semio_s_plugin_puzzle_assembly::delivery::{download, language, loss_notice};
+use semio_s_plugin_puzzle_assembly::{Exported, Loss};
 use semio_plugin::app::ArtifactDownloadOutput;
 use semio_plugin::app::ArtifactOutputChunks;
 use semio_plugin::kernel::Effect;
@@ -86,26 +91,66 @@ pub fn puzzle5d_export_refusal(filename: &str, bytes: usize, budget: usize) -> S
     format!("{filename} is {bytes} B, over the {budget} B one export may stream — export fewer parts")
 }
 
-/// 📤 What one `exportSnapshot` publishes: the inline effect for a payload that fits one wire page,
-/// the segmented output for anything larger, and a NOTICE for a payload above what one segmented
-/// download may carry.
+/// 📤 What one `exportSnapshot` publishes: inline effects for a payload that fits one wire page,
+/// the segmented output for anything larger, a NOTICE for a payload above what one segmented
+/// download may carry, and the writer's own message when a format could not be written.
 pub enum Puzzle5dExportPublication {
-    Inline(Effect),
+    Inline(Vec<Effect>),
     Segmented(ArtifactDownloadOutput),
     Refused(String),
+    Failed(String),
+}
+
+/// 🎛️ The `format` argument of one export; JSON when none is given.
+pub fn puzzle5d_export_format(args: Option<&Value>) -> String {
+    args.and_then(|args| args.get("format")).and_then(Value::as_str).unwrap_or("json").to_string()
+}
+
+/// 📦️ One export in a foreign format: bytes, media type and what the format could not hold.
+pub fn puzzle5d_export_bytes(document: &Puzzle5dDocument, format: &str) -> Result<(Vec<u8>, &'static str, Vec<Loss>), String> {
+    let snapshot = crate::editor::puzzle5d::entities::puzzle5d_snapshot_from_document(document).map_err(|_| "puzzle5d-export-document-malformed".to_string())?;
+    let assembled = |exported: Result<Exported, String>, media_type: &'static str| exported.map(|exported| (exported.bytes, media_type, exported.losses));
+    match format {
+        "glb" => assembled(gltf::v2_0::any::serialize_bytes(&snapshot), "model/gltf-binary"),
+        "gltf" => assembled(gltf::v2_0::any::serialize_document(&snapshot), "model/gltf+json"),
+        "obj" => assembled(obj::v3_0::any::serialize_bytes(&snapshot), "model/obj"),
+        "stl" => assembled(stl::v_ascii::any::serialize_bytes(&snapshot), "model/stl"),
+        "ply" => assembled(ply::v1_0::any::serialize_bytes(&snapshot), "model/ply"),
+        "png" => png::v1_2::any::serialize_bytes(&snapshot).map(|bytes| (bytes, "image/png", Vec::new())).map_err(|error| error.to_string()),
+        "txt" => txt::v_utf_8::any::serialize_bytes(&snapshot).map(|bytes| (bytes, "text/plain", Vec::new())).map_err(|error| error.to_string()),
+        "zip" => zip::v2_0::any::serialize_bytes(&snapshot).map(|bytes| (bytes, "application/zip", Vec::new())).map_err(|error| error.to_string()),
+        other => Err(format!("unknown export format: {other}")),
+    }
 }
 
 /// 📤 Resolves the publication for one document without touching any emission lane — the one place
 /// the budget decision lives, so no two routes can disagree about it.
-pub fn puzzle5d_export_publication(document: &Puzzle5dDocument) -> Result<Puzzle5dExportPublication, Fault> {
-    let filename = puzzle5d_export_filename(document);
-    let data = puzzle5d_export_json(document);
-    if data.len() <= puzzle5d_export_inline_budget_bytes() {
-        return Ok(Puzzle5dExportPublication::Inline(puzzle5d_export_inline_effect(filename, data)));
+pub fn puzzle5d_export_publication(document: &Puzzle5dDocument, format: &str, locale: &str) -> Result<Puzzle5dExportPublication, Fault> {
+    let json_filename = puzzle5d_export_filename(document);
+    if format == "json" {
+        let data = puzzle5d_export_json(document);
+        if data.len() <= puzzle5d_export_inline_budget_bytes() {
+            return Ok(Puzzle5dExportPublication::Inline(vec![puzzle5d_export_inline_effect(json_filename, data)]));
+        }
+        let budget = puzzle5d_export_segmented_budget_bytes()?;
+        if data.len() > budget {
+            return Ok(Puzzle5dExportPublication::Refused(puzzle5d_export_refusal(&json_filename, data.len(), budget)));
+        }
+        return puzzle5d_export_segmented(json_filename, &data).map(Puzzle5dExportPublication::Segmented);
     }
-    let budget = puzzle5d_export_segmented_budget_bytes()?;
-    if data.len() > budget {
-        return Ok(Puzzle5dExportPublication::Refused(puzzle5d_export_refusal(&filename, data.len(), budget)));
+    let filename = format!("{}.{format}", json_filename.trim_end_matches(".json"));
+    let (bytes, media_type, losses) = match puzzle5d_export_bytes(document, format) {
+        Ok(exported) => exported,
+        Err(message) => return Ok(Puzzle5dExportPublication::Failed(format!("{filename}: {message}"))),
+    };
+    let notice = language(locale).and_then(|language| loss_notice(&losses, 0, language));
+    if bytes.len() <= puzzle5d_export_inline_budget_bytes() {
+        let mut effects = vec![Effect::DownloadMediaExport { filename, mime_type: media_type.into(), data: base64_standard_encode(&bytes), encoding: Some("base64".into()) }];
+        effects.extend(notice.map(|message| Effect::Notify { message }));
+        return Ok(Puzzle5dExportPublication::Inline(effects));
     }
-    puzzle5d_export_segmented(filename, &data).map(Puzzle5dExportPublication::Segmented)
+    if bytes.len() > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES {
+        return Ok(Puzzle5dExportPublication::Refused(puzzle5d_export_refusal(&filename, bytes.len(), ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES)));
+    }
+    download(filename, media_type, &bytes, notice).map(Puzzle5dExportPublication::Segmented)
 }

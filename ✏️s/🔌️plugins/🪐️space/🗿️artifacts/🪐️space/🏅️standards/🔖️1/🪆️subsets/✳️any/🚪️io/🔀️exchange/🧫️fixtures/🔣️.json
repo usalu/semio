@@ -1,0 +1,23 @@
+{
+  "document": {
+    "schema": "s.space",
+    "spaceId": "space-ü1",
+    "artifacts": [
+      {
+        "id": "artifact-1-0",
+        "name": "Werkstattplan \"A\"",
+        "kindId": "cad.cad",
+        "schema": "cad.cad",
+        "dialect": {
+          "artifactKind": "s.cad.cad",
+          "standard": "1",
+          "subset": "*"
+        },
+        "createdAtMs": 1700000000000,
+        "createdBy": "ada",
+        "updatedAtMs": 1700000360000,
+        "updatedBy": "grace"
+      }
+    ]
+  }
+}

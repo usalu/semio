@@ -164,7 +164,6 @@ pub struct GlbIntoIfcNative;
 impl Deserializer<IfcSnapshot> for GlbIntoIfcNative {
     const FROM:Dialect=semio_os_kernel::io::io_schema::CARRIER_BINARY;
     const FIDELITY:IoFidelity=IoFidelity::Lossy;
-    async fn sniff(payload:&IoPayload)->semio_os_kernel::io::io_schema::Confidence{match payload{IoPayload::Binary(bytes)if bytes.len()>=12&&bytes.starts_with(b"glTF")&&u32::from_le_bytes(bytes[4..8].try_into().unwrap())==2&&u32::from_le_bytes(bytes[8..12].try_into().unwrap())as usize==bytes.len()=>semio_os_kernel::io::io_schema::Confidence::High,_=>semio_os_kernel::io::io_schema::Confidence::None}}
     async fn deserialize(payload:&IoPayload,control:&mut IoRunControl<'_,'_>)->IoResult<IfcSnapshot>{gltf_owned::import_payload(payload,true,control)}
 }
 

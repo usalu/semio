@@ -30,14 +30,15 @@ const results = fixture.points.map(({ start, velocity }) => {
   const point = triangulate(frames, pixels);
   const rms = Math.sqrt(math.mean(frames.map((i) => project(point, camera(i)).reduce((sum, v, k) => sum + (v - pixels[i][k]) ** 2, 0))));
   if (rms <= fixture.config.staticThresholdPx) return { moving: false, rms, speed: 0 };
+  const path = pixels.map((pixel) => pixel.map((v) => Number(v.toFixed(3))));
   const trajectory = frames.map((i) => {
     const window = frames.slice(Math.max(0, i - 3), i + 4);
     return triangulate(window, window.map((j) => pixels[j]));
   });
   const length = trajectory.slice(1).reduce((sum, p, i) => sum + math.distance(p, trajectory[i]), 0);
-  return { moving: true, rms, speed: length / (dt * (fixture.frames - 1)) };
+  return { moving: true, rms, path, speed: length / (dt * (fixture.frames - 1)) };
 });
 const moving = results.filter((r) => r.moving);
-const actual = { tracks: results.length, moving: moving.length, length: fixture.frames, meanSpeed: Number(moving[0].speed.toFixed(6)), staticRmsPx: Number(moving[0].rms.toFixed(6)) };
+const actual = { tracks: results.length, moving: moving.length, length: fixture.frames, meanSpeed: Number(moving[0].speed.toFixed(6)), staticRmsPx: Number(moving[0].rms.toFixed(6)), movingPath: moving[0].path };
 console.log(JSON.stringify(results), "\n", JSON.stringify(actual));
 if (process.argv[3] === "--write") writeFileSync(path, readFileSync(path, "utf8").replace(/"expected": \{.*\}/, `"expected": ${JSON.stringify(actual).replaceAll(",", ", ").replaceAll(":", ": ").replace("{", "{ ").replace("}", " }")}`));

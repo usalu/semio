@@ -10,7 +10,7 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLay
 fn dwg_bytes(children: Vec<DrawNode>) -> Vec<u8> {
     let drawing = SemioDrawingSnapshot {
         canvas: DrawCanvas { width: 40.0, height: 20.0, background: None },
-        styles: vec![DrawStyle { name: "ink".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(1.0), opacity: None }],
+        styles: vec![DrawStyle { name: "ink".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(1.0), opacity: None, paint: None }],
         layers: vec![DrawLayer { id: "0".into(), name: "0".into(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } }],
         ..SemioDrawingSnapshot::default()
     };

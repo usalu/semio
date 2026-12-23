@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object", "additionalProperties": false,
-  "required": ["$schema", "actionId", "port", "schema", "envelopeId", "mimeType", "filename", "streamName", "cancelAfterTurns"],
+  "required": ["$schema", "actionId", "port", "schema", "envelopeId", "mimeType", "filename", "streamName", "cancelAfterTurns", "bulk"],
   "properties": {
     "$schema": { "type": "string" },
     "actionId": { "const": "exportSnapshotFile" },
@@ -11,6 +11,11 @@
     "mimeType": { "const": "application/vnd.semio.pack" },
     "filename": { "const": "remodeling-snapshot.pack" },
     "streamName": { "type": "string", "minLength": 1 },
-    "cancelAfterTurns": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "type": "integer", "minimum": 0 } }
+    "cancelAfterTurns": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
+    "bulk": {
+      "type": "object", "additionalProperties": false,
+      "required": ["streams", "nameBytes", "turnFuel", "maximumPolls"],
+      "properties": { "streams": { "type": "integer", "minimum": 1 }, "nameBytes": { "type": "integer", "minimum": 1 }, "turnFuel": { "type": "integer", "minimum": 1 }, "maximumPolls": { "type": "integer", "minimum": 1 } }
+    }
   }
 }

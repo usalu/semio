@@ -117,10 +117,8 @@ pub struct HolderSample {
 }
 
 fn current(row: &Value, modified: SystemTime, observed: HolderSample, stale: Duration) -> io::Result<bool> {
-    let boot_tolerance = protocol("bootToleranceMilliseconds").as_u64().expect("boot tolerance");
     let touched = modified.duration_since(UNIX_EPOCH).map_err(io::Error::other)?.as_millis();
     Ok(field(row, "pid")? == observed.pid && field(row, "startMs")? == observed.start_ms
-        && field(row, "bootAtMs")?.abs_diff(observed.boot_at_ms) <= boot_tolerance
         && u128::from(observed.now_ms).saturating_sub(touched) <= stale.as_millis())
 }
 

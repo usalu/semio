@@ -1,0 +1,1586 @@
+{
+  "amount": "sample.amount",
+  "node": {
+    "neuronKind": "sample.double",
+    "extension": {
+      "id": "sample",
+      "version": "0.1.0",
+      "label": "Double"
+    }
+  },
+  "manifests": {
+    "v1": {
+      "schema": "flow.extension",
+      "id": "sample",
+      "name": "Sample",
+      "version": "0.1.0",
+      "activationEvents": [
+        "onStartup"
+      ],
+      "contributes": {
+        "schemas": [
+          {
+            "id": "sample.amount",
+            "module": "sample",
+            "name": "Amount",
+            "icon": "emoji:📦️",
+            "summary": "A counted or measured quantity",
+            "fields": []
+          }
+        ],
+        "operators": [
+          {
+            "id": "sample.double",
+            "extension": "sample",
+            "name": "Double",
+            "abbreviation": "Dou",
+            "icon": "emoji:🧩️",
+            "summary": "Double",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "D",
+                "abbreviation": "dbl",
+                "name": "doubled",
+                "fullName": "Doubled",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.fromAmount",
+            "extension": "sample",
+            "name": "To Number",
+            "abbreviation": "To ",
+            "icon": "emoji:🧩️",
+            "summary": "To Number",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "N",
+                "abbreviation": "num",
+                "name": "number",
+                "fullName": "Number",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.label",
+            "extension": "sample",
+            "name": "Label",
+            "abbreviation": "Lab",
+            "icon": "emoji:🧩️",
+            "summary": "Label",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              },
+              {
+                "code": "U",
+                "abbreviation": "unit",
+                "name": "unit",
+                "fullName": "Unit",
+                "cardinality": "!",
+                "valueTypes": [
+                  "text"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "L",
+                "abbreviation": "lbl",
+                "name": "label",
+                "fullName": "Label",
+                "cardinality": "!",
+                "valueTypes": [
+                  "text"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.toAmount",
+            "extension": "sample",
+            "name": "To Amount",
+            "abbreviation": "To ",
+            "icon": "emoji:🧩️",
+            "summary": "To Amount",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "N",
+                "abbreviation": "num",
+                "name": "number",
+                "fullName": "Number",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              }
+            ]
+          }
+        ],
+        "conversions": [
+          {
+            "from": "number",
+            "to": "sample.amount",
+            "operator": "sample.toAmount"
+          },
+          {
+            "from": "sample.amount",
+            "to": "number",
+            "operator": "sample.fromAmount"
+          }
+        ],
+        "controls": [
+          {
+            "operator": "sample.double",
+            "channel": "value",
+            "kind": "slider",
+            "min": 0,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "operator": "sample.label",
+            "channel": "unit",
+            "kind": "choice",
+            "choices": [
+              "pieces",
+              "metres"
+            ]
+          }
+        ],
+        "displays": [
+          {
+            "kind": "number",
+            "operator": "sample.double",
+            "channel": "doubled"
+          },
+          {
+            "kind": "text",
+            "operator": "sample.label",
+            "channel": "label"
+          },
+          {
+            "kind": "number",
+            "valueType": "sample.amount"
+          }
+        ],
+        "templates": [
+          {
+            "id": "sample.quadruple",
+            "tree": {
+              "neurons": [
+                {
+                  "id": "first",
+                  "kind": "sample.double",
+                  "params": {}
+                },
+                {
+                  "id": "second",
+                  "kind": "sample.double",
+                  "params": {}
+                }
+              ],
+              "synapses": [
+                {
+                  "id": "between",
+                  "from": "first",
+                  "to": "second",
+                  "fromPort": "doubled",
+                  "toPort": "value"
+                }
+              ]
+            }
+          }
+        ],
+        "translations": {
+          "sample.double": {
+            "name": {
+              "en": "Double",
+              "de": "Verdoppeln"
+            },
+            "summary": {
+              "en": "Multiplies a number by two",
+              "de": "Multipliziert eine Zahl mit zwei"
+            },
+            "group": {
+              "en": "Numbers",
+              "de": "Zahlen"
+            },
+            "channels": {
+              "value": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "doubled": {
+                "en": "Doubled",
+                "de": "Verdoppelt"
+              }
+            }
+          },
+          "sample.toAmount": {
+            "name": {
+              "en": "To Amount",
+              "de": "Zur Menge"
+            },
+            "summary": {
+              "en": "Turns a number into an amount",
+              "de": "Macht aus einer Zahl eine Menge"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "number": {
+                "en": "Number",
+                "de": "Zahl"
+              },
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              }
+            }
+          },
+          "sample.fromAmount": {
+            "name": {
+              "en": "To Number",
+              "de": "Zur Zahl"
+            },
+            "summary": {
+              "en": "Turns an amount into a number",
+              "de": "Macht aus einer Menge eine Zahl"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              },
+              "number": {
+                "en": "Number",
+                "de": "Zahl"
+              }
+            }
+          },
+          "sample.label": {
+            "name": {
+              "en": "Label",
+              "de": "Beschriftung"
+            },
+            "summary": {
+              "en": "Writes an amount with its unit",
+              "de": "Schreibt eine Menge mit ihrer Einheit"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              },
+              "unit": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "label": {
+                "en": "Label",
+                "de": "Beschriftung"
+              }
+            },
+            "choices": {
+              "pieces": {
+                "en": "Pieces",
+                "de": "Stück"
+              },
+              "metres": {
+                "en": "Metres",
+                "de": "Meter"
+              }
+            }
+          },
+          "sample.amount": {
+            "name": {
+              "en": "Amount",
+              "de": "Menge"
+            },
+            "summary": {
+              "en": "A counted or measured quantity",
+              "de": "Eine gezählte oder gemessene Größe"
+            }
+          },
+          "sample.quadruple": {
+            "name": {
+              "en": "Quadruple",
+              "de": "Vervierfachen"
+            },
+            "summary": {
+              "en": "Doubles a number twice",
+              "de": "Verdoppelt eine Zahl zweimal"
+            }
+          }
+        }
+      }
+    },
+    "v2": {
+      "schema": "flow.extension",
+      "id": "sample",
+      "name": "Sample",
+      "version": "0.2.0",
+      "activationEvents": [
+        "onStartup"
+      ],
+      "contributes": {
+        "schemas": [
+          {
+            "id": "sample.amount",
+            "module": "sample",
+            "name": "Amount",
+            "icon": "emoji:📦️",
+            "summary": "A counted or measured quantity",
+            "fields": []
+          }
+        ],
+        "operators": [
+          {
+            "id": "sample.double",
+            "extension": "sample",
+            "name": "Double",
+            "abbreviation": "Dou",
+            "icon": "emoji:🧩️",
+            "summary": "Double",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "D",
+                "abbreviation": "dbl",
+                "name": "doubled",
+                "fullName": "Doubled",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.fromAmount",
+            "extension": "sample",
+            "name": "To Number",
+            "abbreviation": "To ",
+            "icon": "emoji:🧩️",
+            "summary": "To Number",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "N",
+                "abbreviation": "num",
+                "name": "number",
+                "fullName": "Number",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.label",
+            "extension": "sample",
+            "name": "Label",
+            "abbreviation": "Lab",
+            "icon": "emoji:🧩️",
+            "summary": "Label",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              },
+              {
+                "code": "U",
+                "abbreviation": "unit",
+                "name": "unit",
+                "fullName": "Unit",
+                "cardinality": "!",
+                "valueTypes": [
+                  "text"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "L",
+                "abbreviation": "lbl",
+                "name": "label",
+                "fullName": "Label",
+                "cardinality": "!",
+                "valueTypes": [
+                  "text"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.toAmount",
+            "extension": "sample",
+            "name": "To Amount",
+            "abbreviation": "To ",
+            "icon": "emoji:🧩️",
+            "summary": "To Amount",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "N",
+                "abbreviation": "num",
+                "name": "number",
+                "fullName": "Number",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.half",
+            "extension": "sample",
+            "name": "Half",
+            "abbreviation": "Hal",
+            "icon": "emoji:🧩️",
+            "summary": "Half",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "R",
+                "abbreviation": "res",
+                "name": "result",
+                "fullName": "Result",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          }
+        ],
+        "conversions": [
+          {
+            "from": "number",
+            "to": "sample.amount",
+            "operator": "sample.toAmount"
+          },
+          {
+            "from": "sample.amount",
+            "to": "number",
+            "operator": "sample.fromAmount"
+          }
+        ],
+        "controls": [
+          {
+            "operator": "sample.double",
+            "channel": "value",
+            "kind": "slider",
+            "min": 0,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "operator": "sample.label",
+            "channel": "unit",
+            "kind": "choice",
+            "choices": [
+              "pieces",
+              "metres"
+            ]
+          }
+        ],
+        "displays": [
+          {
+            "kind": "number",
+            "operator": "sample.double",
+            "channel": "doubled"
+          },
+          {
+            "kind": "text",
+            "operator": "sample.label",
+            "channel": "label"
+          },
+          {
+            "kind": "number",
+            "valueType": "sample.amount"
+          }
+        ],
+        "templates": [
+          {
+            "id": "sample.quadruple",
+            "tree": {
+              "neurons": [
+                {
+                  "id": "first",
+                  "kind": "sample.double",
+                  "params": {}
+                },
+                {
+                  "id": "second",
+                  "kind": "sample.double",
+                  "params": {}
+                }
+              ],
+              "synapses": [
+                {
+                  "id": "between",
+                  "from": "first",
+                  "to": "second",
+                  "fromPort": "doubled",
+                  "toPort": "value"
+                }
+              ]
+            }
+          }
+        ],
+        "translations": {
+          "sample.double": {
+            "name": {
+              "en": "Double",
+              "de": "Verdoppeln"
+            },
+            "summary": {
+              "en": "Multiplies a number by two",
+              "de": "Multipliziert eine Zahl mit zwei"
+            },
+            "group": {
+              "en": "Numbers",
+              "de": "Zahlen"
+            },
+            "channels": {
+              "value": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "doubled": {
+                "en": "Doubled",
+                "de": "Verdoppelt"
+              }
+            }
+          },
+          "sample.toAmount": {
+            "name": {
+              "en": "To Amount",
+              "de": "Zur Menge"
+            },
+            "summary": {
+              "en": "Turns a number into an amount",
+              "de": "Macht aus einer Zahl eine Menge"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "number": {
+                "en": "Number",
+                "de": "Zahl"
+              },
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              }
+            }
+          },
+          "sample.fromAmount": {
+            "name": {
+              "en": "To Number",
+              "de": "Zur Zahl"
+            },
+            "summary": {
+              "en": "Turns an amount into a number",
+              "de": "Macht aus einer Menge eine Zahl"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              },
+              "number": {
+                "en": "Number",
+                "de": "Zahl"
+              }
+            }
+          },
+          "sample.label": {
+            "name": {
+              "en": "Label",
+              "de": "Beschriftung"
+            },
+            "summary": {
+              "en": "Writes an amount with its unit",
+              "de": "Schreibt eine Menge mit ihrer Einheit"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              },
+              "unit": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "label": {
+                "en": "Label",
+                "de": "Beschriftung"
+              }
+            },
+            "choices": {
+              "pieces": {
+                "en": "Pieces",
+                "de": "Stück"
+              },
+              "metres": {
+                "en": "Metres",
+                "de": "Meter"
+              }
+            }
+          },
+          "sample.amount": {
+            "name": {
+              "en": "Amount",
+              "de": "Menge"
+            },
+            "summary": {
+              "en": "A counted or measured quantity",
+              "de": "Eine gezählte oder gemessene Größe"
+            }
+          },
+          "sample.quadruple": {
+            "name": {
+              "en": "Quadruple",
+              "de": "Vervierfachen"
+            },
+            "summary": {
+              "en": "Doubles a number twice",
+              "de": "Verdoppelt eine Zahl zweimal"
+            }
+          },
+          "sample.half": {
+            "name": {
+              "en": "Half",
+              "de": "Halbieren"
+            }
+          }
+        }
+      }
+    },
+    "broken": {
+      "schema": "flow.extension",
+      "id": "sample",
+      "name": "Sample",
+      "version": "next",
+      "activationEvents": [
+        "onStartup"
+      ],
+      "contributes": {
+        "schemas": [
+          {
+            "id": "sample.amount",
+            "module": "sample",
+            "name": "Amount",
+            "icon": "emoji:📦️",
+            "summary": "A counted or measured quantity",
+            "fields": []
+          }
+        ],
+        "operators": [
+          {
+            "id": "sample.double",
+            "extension": "sample",
+            "name": "Double",
+            "abbreviation": "Dou",
+            "icon": "emoji:🧩️",
+            "summary": "Double",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "D",
+                "abbreviation": "dbl",
+                "name": "doubled",
+                "fullName": "Doubled",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.fromAmount",
+            "extension": "sample",
+            "name": "To Number",
+            "abbreviation": "To ",
+            "icon": "emoji:🧩️",
+            "summary": "To Number",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "N",
+                "abbreviation": "num",
+                "name": "number",
+                "fullName": "Number",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.label",
+            "extension": "sample",
+            "name": "Label",
+            "abbreviation": "Lab",
+            "icon": "emoji:🧩️",
+            "summary": "Label",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              },
+              {
+                "code": "U",
+                "abbreviation": "unit",
+                "name": "unit",
+                "fullName": "Unit",
+                "cardinality": "!",
+                "valueTypes": [
+                  "text"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "L",
+                "abbreviation": "lbl",
+                "name": "label",
+                "fullName": "Label",
+                "cardinality": "!",
+                "valueTypes": [
+                  "text"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.toAmount",
+            "extension": "sample",
+            "name": "To Amount",
+            "abbreviation": "To ",
+            "icon": "emoji:🧩️",
+            "summary": "To Amount",
+            "group": [
+              "Amounts"
+            ],
+            "inputs": [
+              {
+                "code": "N",
+                "abbreviation": "num",
+                "name": "number",
+                "fullName": "Number",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "A",
+                "abbreviation": "amt",
+                "name": "amount",
+                "fullName": "Amount",
+                "cardinality": "!",
+                "valueTypes": [
+                  "sample.amount"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.half",
+            "extension": "sample",
+            "name": "Half",
+            "abbreviation": "Hal",
+            "icon": "emoji:🧩️",
+            "summary": "Half",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "R",
+                "abbreviation": "res",
+                "name": "result",
+                "fullName": "Result",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          }
+        ],
+        "conversions": [
+          {
+            "from": "number",
+            "to": "sample.amount",
+            "operator": "sample.toAmount"
+          },
+          {
+            "from": "sample.amount",
+            "to": "number",
+            "operator": "sample.fromAmount"
+          }
+        ],
+        "controls": [
+          {
+            "operator": "sample.double",
+            "channel": "value",
+            "kind": "slider",
+            "min": 0,
+            "max": 100,
+            "step": 1
+          },
+          {
+            "operator": "sample.label",
+            "channel": "unit",
+            "kind": "choice",
+            "choices": [
+              "pieces",
+              "metres"
+            ]
+          }
+        ],
+        "displays": [
+          {
+            "kind": "number",
+            "operator": "sample.double",
+            "channel": "doubled"
+          },
+          {
+            "kind": "text",
+            "operator": "sample.label",
+            "channel": "label"
+          },
+          {
+            "kind": "number",
+            "valueType": "sample.amount"
+          }
+        ],
+        "templates": [
+          {
+            "id": "sample.quadruple",
+            "tree": {
+              "neurons": [
+                {
+                  "id": "first",
+                  "kind": "sample.double",
+                  "params": {}
+                },
+                {
+                  "id": "second",
+                  "kind": "sample.double",
+                  "params": {}
+                }
+              ],
+              "synapses": [
+                {
+                  "id": "between",
+                  "from": "first",
+                  "to": "second",
+                  "fromPort": "doubled",
+                  "toPort": "value"
+                }
+              ]
+            }
+          }
+        ],
+        "translations": {
+          "sample.double": {
+            "name": {
+              "en": "Double",
+              "de": "Verdoppeln"
+            },
+            "summary": {
+              "en": "Multiplies a number by two",
+              "de": "Multipliziert eine Zahl mit zwei"
+            },
+            "group": {
+              "en": "Numbers",
+              "de": "Zahlen"
+            },
+            "channels": {
+              "value": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "doubled": {
+                "en": "Doubled",
+                "de": "Verdoppelt"
+              }
+            }
+          },
+          "sample.toAmount": {
+            "name": {
+              "en": "To Amount",
+              "de": "Zur Menge"
+            },
+            "summary": {
+              "en": "Turns a number into an amount",
+              "de": "Macht aus einer Zahl eine Menge"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "number": {
+                "en": "Number",
+                "de": "Zahl"
+              },
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              }
+            }
+          },
+          "sample.fromAmount": {
+            "name": {
+              "en": "To Number",
+              "de": "Zur Zahl"
+            },
+            "summary": {
+              "en": "Turns an amount into a number",
+              "de": "Macht aus einer Menge eine Zahl"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              },
+              "number": {
+                "en": "Number",
+                "de": "Zahl"
+              }
+            }
+          },
+          "sample.label": {
+            "name": {
+              "en": "Label",
+              "de": "Beschriftung"
+            },
+            "summary": {
+              "en": "Writes an amount with its unit",
+              "de": "Schreibt eine Menge mit ihrer Einheit"
+            },
+            "group": {
+              "en": "Amounts",
+              "de": "Mengen"
+            },
+            "channels": {
+              "amount": {
+                "en": "Amount",
+                "de": "Menge"
+              },
+              "unit": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "label": {
+                "en": "Label",
+                "de": "Beschriftung"
+              }
+            },
+            "choices": {
+              "pieces": {
+                "en": "Pieces",
+                "de": "Stück"
+              },
+              "metres": {
+                "en": "Metres",
+                "de": "Meter"
+              }
+            }
+          },
+          "sample.amount": {
+            "name": {
+              "en": "Amount",
+              "de": "Menge"
+            },
+            "summary": {
+              "en": "A counted or measured quantity",
+              "de": "Eine gezählte oder gemessene Größe"
+            }
+          },
+          "sample.quadruple": {
+            "name": {
+              "en": "Quadruple",
+              "de": "Vervierfachen"
+            },
+            "summary": {
+              "en": "Doubles a number twice",
+              "de": "Verdoppelt eine Zahl zweimal"
+            }
+          },
+          "sample.half": {
+            "name": {
+              "en": "Half",
+              "de": "Halbieren"
+            }
+          }
+        }
+      }
+    },
+    "zeta": {
+      "schema": "flow.extension",
+      "id": "zeta",
+      "name": "Zeta",
+      "version": "1.0.0",
+      "activationEvents": [
+        "onStartup"
+      ],
+      "contributes": {
+        "schemas": [],
+        "operators": [
+          {
+            "id": "zeta.echo",
+            "extension": "zeta",
+            "name": "Echo",
+            "abbreviation": "Ech",
+            "icon": "emoji:🧩️",
+            "summary": "Echo",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "R",
+                "abbreviation": "res",
+                "name": "result",
+                "fullName": "Result",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sample.double",
+            "extension": "zeta",
+            "name": "Double",
+            "abbreviation": "Dou",
+            "icon": "emoji:🧩️",
+            "summary": "Double",
+            "group": [
+              "Numbers"
+            ],
+            "inputs": [
+              {
+                "code": "V",
+                "abbreviation": "val",
+                "name": "value",
+                "fullName": "Value",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ],
+            "outputs": [
+              {
+                "code": "R",
+                "abbreviation": "res",
+                "name": "result",
+                "fullName": "Result",
+                "cardinality": "!",
+                "valueTypes": [
+                  "number"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "install",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v1"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [
+          "sample"
+        ],
+        "operators": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": "sample.toAmount",
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "disable",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v1"
+        }
+      ],
+      "disabled": [
+        "flow-extension-sample"
+      ],
+      "expected": {
+        "loaded": [],
+        "operators": [],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": null,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "enable",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v1"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [
+          "sample"
+        ],
+        "operators": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": "sample.toAmount",
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "update",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v2"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [
+          "sample"
+        ],
+        "operators": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": "sample.toAmount",
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "broken-update",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "broken"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [],
+        "operators": [],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": null,
+        "diagnostics": [
+          {
+            "extensionId": "sample",
+            "pluginId": "flow-extension-sample",
+            "code": "invalidVersion",
+            "member": "version",
+            "subject": "next"
+          }
+        ]
+      }
+    },
+    {
+      "id": "repaired",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v2"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [
+          "sample"
+        ],
+        "operators": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": "sample.toAmount",
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "conflicting-neighbour",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v2"
+        },
+        {
+          "pluginId": "flow-extension-zeta",
+          "manifest": "zeta"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [
+          "sample",
+          "zeta"
+        ],
+        "operators": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount",
+          "zeta.echo"
+        ],
+        "changed": [
+          "zeta.echo"
+        ],
+        "conversion": "sample.toAmount",
+        "diagnostics": [
+          {
+            "extensionId": "zeta",
+            "pluginId": "flow-extension-zeta",
+            "code": "duplicateOperator",
+            "member": "operators",
+            "subject": "sample.double",
+            "other": "sample"
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove",
+      "installed": [],
+      "disabled": [],
+      "expected": {
+        "loaded": [],
+        "operators": [],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.half",
+          "sample.label",
+          "sample.toAmount",
+          "zeta.echo"
+        ],
+        "conversion": null,
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "return",
+      "installed": [
+        {
+          "pluginId": "flow-extension-sample",
+          "manifest": "v1"
+        }
+      ],
+      "disabled": [],
+      "expected": {
+        "loaded": [
+          "sample"
+        ],
+        "operators": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "changed": [
+          "sample.double",
+          "sample.fromAmount",
+          "sample.label",
+          "sample.toAmount"
+        ],
+        "conversion": "sample.toAmount",
+        "diagnostics": []
+      }
+    }
+  ]
+}

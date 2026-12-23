@@ -4,6 +4,8 @@ use crate::editor::gis2d::modes::edit::windows::map::config::{MapWindowConfig, M
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🧬️Leaves
+#[path = "↕️set-layer-order/🦀️.rs"]
+mod set_layer_order;
 #[path = "🎥️set-camera/🦀️.rs"]
 mod set_camera;
 #[path = "📏️stroke-scale/🦀️.rs"]
@@ -17,6 +19,7 @@ mod set_render_mode;
 #[path = "🎨️set-vector-style/🦀️.rs"]
 mod set_vector_style;
 pub use set_camera::SetCamera;
+pub use set_layer_order::SetLayerOrder;
 pub use set_layer_stroke_scale::SetLayerStrokeScale;
 pub use set_layer_visibility::SetLayerVisibility;
 pub use set_lod_mode::SetLodMode;
@@ -36,6 +39,7 @@ pub enum MapWindowConfigMutation {
     SetVectorStyle(SetVectorStyle),
     SetLodMode(SetLodMode),
     SetLayerStrokeScale(SetLayerStrokeScale),
+    SetLayerOrder(SetLayerOrder),
 }
 impl store::snapshot_clone_preparation::ConfigApplyMutation<MapWindowConfig> for MapWindowConfigMutation {
     fn exchange(self, post: &mut MapWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
@@ -58,6 +62,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<MapWindowConfig> for
                 };
                 Self::SetLayerStrokeScale(SetLayerStrokeScale { layer_id, value: displaced })
             }
+            Self::SetLayerOrder(SetLayerOrder { order }) => Self::SetLayerOrder(SetLayerOrder { order: std::mem::replace(&mut post.layer_order, order) }),
         })
     }
     fn payload_bytes(&self) -> usize {
@@ -65,6 +70,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<MapWindowConfig> for
             Self::SetLayerVisibility(SetLayerVisibility { layer_id, .. }) | Self::SetLayerStrokeScale(SetLayerStrokeScale { layer_id, .. }) => layer_id.len(),
             Self::SetCamera(SetCamera { camera_json }) => camera_json.len(),
             Self::SetRenderMode(SetRenderMode { value }) | Self::SetVectorStyle(SetVectorStyle { value }) | Self::SetLodMode(SetLodMode { value }) => value.len(),
+            Self::SetLayerOrder(SetLayerOrder { order }) => order.iter().map(String::len).sum(),
         }
     }
 }

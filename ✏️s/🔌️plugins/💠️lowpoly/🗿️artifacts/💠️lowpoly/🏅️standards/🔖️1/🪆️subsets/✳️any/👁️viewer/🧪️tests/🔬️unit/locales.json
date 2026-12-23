@@ -3,8 +3,8 @@
   "expect": {
     "windowTitleOverride": false,
     "windowLabels": {
-      "en": "Mesh",
-      "de": "Netz"
+      "en": "Textured",
+      "de": "Texturiert"
     }
   }
 }

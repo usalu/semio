@@ -655,11 +655,10 @@ fn checkpoint_restore_rejects_an_attempt_beyond_the_configured_attempts() {
     let mut job = thrashing_job(14, 3, 5, config);
     let mut driver = TestJobDriver::new(job.operation.operation, job.operation.generation);
     let bytes = checkpoint(&mut job, &mut driver);
-    let strict = WfcJobConfig { max_attempts: 1, ..config };
     let mut forged = bytes.clone();
     let offset = CHECKPOINT_MAGIC.len() + (CHECKPOINT_HEADER_U64_FIELDS - 8) * size_of::<u64>();
-    forged[offset..offset + 8].copy_from_slice(&1u64.to_le_bytes());
-    let mut restore = WfcRestore::new(job.operation, job.model.clone(), job.topology.clone(), strict, None, Vec::new(), forged).expect("admitted forged fixture");
+    forged[offset..offset + 8].copy_from_slice(&u64::from(config.max_attempts).to_le_bytes());
+    let mut restore = WfcRestore::new(job.operation, job.model.clone(), job.topology.clone(), config, None, Vec::new(), binding::resealed(forged)).expect("admitted forged fixture");
     let mut restore_driver = TestJobDriver::new(restore.operation.operation, restore.operation.generation);
     let outcome = (0..PUBLICATION_STEP_BOUND).find_map(|_| Some(run_step(&mut restore, &mut restore_driver, 1)).filter(Seen::is_terminal));
     assert_fault(outcome.expect("the refusal is published within the bounded publication"), b"wfc-checkpoint-input-mismatch");
@@ -721,6 +720,7 @@ fn corrupted_and_truncated_checkpoints_return_errors_instead_of_panicking() {
             let index = (xorshift(&mut state) % bytes.len() as u64) as usize;
             bytes[index] = xorshift(&mut state) as u8;
         }
+        let _ = restore_and_run(&source, binding::resealed(bytes.clone()));
         let _ = restore_and_run(&source, bytes);
     }
     for _ in 0..500 {
@@ -741,7 +741,7 @@ fn a_terminal_checkpoint_with_an_unresolved_cell_is_refused() {
     let mut bytes = terminal_checkpoint(&mut source, &mut driver);
     let domains = CHECKPOINT_FIXED_HEADER_BYTES;
     bytes[domains..domains + 8].copy_from_slice(&3u64.to_le_bytes());
-    assert_eq!(restore_and_run(&source, bytes), Err("wfc-checkpoint-terminal-incomplete".to_string()));
+    assert_eq!(restore_and_run(&source, binding::resealed(bytes)), Err("wfc-checkpoint-terminal-incomplete".to_string()));
     close_job(&mut source, &mut driver);
 }
 

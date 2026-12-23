@@ -1,0 +1,18 @@
+{
+  "turn.demand-exceeds-turn": {
+    "en": "This step needs more than the program can do at once, so it was stopped. Try again with less data. Everything else keeps working.",
+    "de": "Dieser Schritt braucht mehr, als das Programm auf einmal leisten kann, und wurde abgebrochen. Versuche es erneut mit weniger Daten. Alles andere läuft weiter."
+  },
+  "turn.stalled": {
+    "en": "This step made no progress, so it was stopped. Try again.",
+    "de": "Dieser Schritt kam nicht voran und wurde abgebrochen. Versuche es erneut."
+  },
+  "turn.out-of-memory": {
+    "en": "There is not enough memory for this step, so it was stopped. Try again with less data.",
+    "de": "Für diesen Schritt reicht der Speicher nicht, deshalb wurde er abgebrochen. Versuche es erneut mit weniger Daten."
+  },
+  "turn.operation-refused": {
+    "en": "This step could not be carried out, so it was stopped. Try again.",
+    "de": "Dieser Schritt konnte nicht ausgeführt werden und wurde abgebrochen. Versuche es erneut."
+  }
+}

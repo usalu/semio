@@ -128,12 +128,22 @@ fn html_block_start(line: &str) -> bool {
     }
     let mut chars = trimmed.chars();
     chars.next();
+    if inline_html_opening(trimmed) {
+        return false;
+    }
     match chars.next() {
         Some('!') | Some('?') => true,
         Some('/') => chars.next().is_some_and(|c| c.is_ascii_alphabetic()),
         Some(c) => c.is_ascii_alphabetic(),
         None => false,
     }
+}
+
+/// 🔡️ Whether `line` opens with a phrasing tag that is followed by text, so it starts a paragraph.
+fn inline_html_opening(line: &str) -> bool {
+    ["a", "code", "em", "span", "strong", "sub", "sup", "u"].iter().any(|tag| {
+        line.strip_prefix('<').and_then(|rest| rest.strip_prefix(tag)).filter(|rest| rest.starts_with([' ', '>'])).and_then(|rest| rest.split_once('>')).is_some_and(|(_, after)| !after.trim().is_empty())
+    })
 }
 
 /// ✂️ Char-safe dedent: strips exactly `width` leading chars from `line` IF all of them are
@@ -255,6 +265,11 @@ fn parse_blocks(lines: &[&str]) -> Vec<MdBlock> {
             blocks.push(MdBlock::HtmlBlock { raw: html_lines.join("\n") });
             continue;
         }
+        if let Some(consumed) = gfm_table_length(&lines[i..]) {
+            blocks.push(MdBlock::HtmlBlock { raw: lines[i..i + consumed].join("\n") });
+            i += consumed;
+            continue;
+        }
         if let Some((ordered, start, _, _)) = list_item_marker(line) {
             let (list_block, consumed) = parse_list(&lines[i..], ordered, start);
             blocks.push(list_block);
@@ -347,7 +362,70 @@ fn parse_list(lines: &[&str], ordered: bool, start: Option<u32>) -> (MdBlock, us
 }
 //#endregion 🔖️BlockParser
 
+//#region 🔖️TableParser
+/// 🧮️ The cells of one GFM table row: split at unescaped pipes, outer pipes optional.
+fn table_cells(line: &str) -> Vec<String> {
+    let line = line.trim();
+    let line = line.strip_prefix('|').unwrap_or(line);
+    let mut cells = vec![String::new()];
+    let mut characters = line.chars().peekable();
+    while let Some(character) = characters.next() {
+        match character {
+            '\\' if characters.peek() == Some(&'|') => cells.last_mut().expect("one cell").push(characters.next().expect("peeked pipe")),
+            '\\' => {
+                let cell = cells.last_mut().expect("one cell");
+                cell.push(character);
+                cell.extend(characters.next());
+            }
+            '|' => cells.push(String::new()),
+            _ => cells.last_mut().expect("one cell").push(character),
+        }
+    }
+    if cells.len() > 1 && cells.last().is_some_and(|cell| cell.trim().is_empty()) {
+        cells.pop();
+    }
+    cells.into_iter().map(|cell| cell.trim().to_string()).collect()
+}
+
+/// 📏️ How many of `lines` form a GFM table: a header row, a delimiter row of equal width, then data rows.
+fn gfm_table_length(lines: &[&str]) -> Option<usize> {
+    let (header, delimiter) = (lines.first()?, lines.get(1)?);
+    if !header.contains('|') || !delimiter.contains('|') {
+        return None;
+    }
+    let marks = table_cells(delimiter);
+    let marked = marks.iter().all(|mark| {
+        let dashes = mark.strip_prefix(':').unwrap_or(mark);
+        let dashes = dashes.strip_suffix(':').unwrap_or(dashes);
+        !dashes.is_empty() && dashes.chars().all(|character| character == '-')
+    });
+    if !marked || marks.len() != table_cells(header).len() {
+        return None;
+    }
+    Some(2 + lines[2..].iter().take_while(|line| !line.trim().is_empty() && line.contains('|')).count())
+}
+
+/// 📋️ The rows of a GFM table source (header first), each cell as inline nodes; `None` when `raw` is no table.
+pub fn parse_gfm_table(raw: &str) -> Option<Vec<Vec<Vec<MdInline>>>> {
+    let lines: Vec<&str> = raw.lines().collect();
+    if gfm_table_length(&lines)? != lines.len() {
+        return None;
+    }
+    let width = table_cells(lines[0]).len();
+    Some(std::iter::once(lines[0]).chain(lines[2..].iter().copied()).map(|line| {
+        let mut cells = table_cells(line);
+        cells.resize(width, String::new());
+        cells.iter().map(|cell| parse_inline(cell)).collect()
+    }).collect())
+}
+//#endregion 🔖️TableParser
+
 //#region 🔖️InlineParser
+/// 🔏️ Whether `chars[at]` is a backslash escaping the ASCII punctuation after it.
+fn escapes(chars: &[char], at: usize) -> bool {
+    chars.get(at) == Some(&'\\') && chars.get(at + 1).is_some_and(char::is_ascii_punctuation)
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn try_parse_delim(chars: &[char], start: usize, delim: char, count: usize) -> Option<(String, usize)> {
     for k in 0..count {
@@ -358,6 +436,14 @@ fn try_parse_delim(chars: &[char], start: usize, delim: char, count: usize) -> O
     let content_start = start + count;
     let mut j = content_start;
     while j + count <= chars.len() {
+        if escapes(chars, j) {
+            j += 2;
+            continue;
+        }
+        if count == 2 && (0..=count).all(|k| chars.get(j + k) == Some(&delim)) {
+            j += 1;
+            continue;
+        }
         if (0..count).all(|k| chars.get(j + k) == Some(&delim)) {
             if j == content_start {
                 return None;
@@ -417,6 +503,10 @@ fn try_parse_bracket_paren(chars: &[char], start: usize) -> Option<InlineLinkDes
     let text_start = j;
     let mut depth = 1i32;
     while j < chars.len() {
+        if escapes(chars, j) {
+            j += 2;
+            continue;
+        }
         match chars[j] {
             '[' => depth += 1,
             ']' => {
@@ -526,6 +616,11 @@ pub fn parse_inline(text: &str) -> Vec<MdInline> {
     let mut buf = String::new();
     let mut i = 0usize;
     while i < chars.len() {
+        if escapes(&chars, i) {
+            buf.push(chars[i + 1]);
+            i += 2;
+            continue;
+        }
         if chars[i] == '!' && chars.get(i + 1) == Some(&'[') {
             if let Some((image, consumed)) = try_parse_image(&chars, i) {
                 if !buf.is_empty() {

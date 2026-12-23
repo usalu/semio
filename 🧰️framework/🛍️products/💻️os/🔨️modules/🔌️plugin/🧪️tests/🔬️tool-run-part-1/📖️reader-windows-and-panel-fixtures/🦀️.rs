@@ -1,6 +1,15 @@
 // 📖️ Reader windows and panel fixtures: reader window refresh, concurrent read-only runs in two windows and the running panel fixture with its trace key and start offers.
 
 //#region 🎯️RetargetAndSettings
+/// ⚖️ LAW: the panel needs no prior selection, so it offers the app's only run-declaring tool (fixture `readyTool`).
+#[test]
+fn tool_run_panel_offers_the_fixture_ready_tool() {
+    for row in fixture()["readyTool"].as_array().expect("ready tool rows") {
+        let declared: Vec<&str> = row["declared"].as_array().expect("declared").iter().map(text).collect();
+        assert_eq!(semio_plugin_tool_run::tool_run_ready_tool(row["activeUtility"].as_str(), row["activeTool"].as_str(), &declared), row["expected"].as_str(), "{}", row["id"]);
+    }
+}
+
 /// ⚖️ LAW: a tick dirties the bodies of the window kinds the run declares it renders in, next to the panel and the scene
 /// windows, and those bodies read the run's progress, step ring and latest tick payload through `ArtifactView::tool_run()`.
 #[semio_framework_async_macros::async_test]
@@ -197,7 +206,7 @@ async fn tool_run_panel_lists_a_re_upserted_trace_key_once_at_its_newest_positio
     let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), caller.context, built_node_wire).await.expect("render observed body");
     assert_unique_sibling_keys(&panel);
     let scope = semio_framework_tool_run::tool_run_panel_group_id(identity.id.run);
-    let rows: Vec<&str> = find_node(&panel, &format!("{scope}.trace")).expect("the attempts tree")["children"].as_array().expect("rows").iter().filter_map(|row| row["key"].as_str()).collect();
+    let rows: Vec<&str> = find_node(&panel, &format!("{scope}.attempts")).expect("the attempts section")["children"].as_array().expect("rows").iter().filter_map(|row| row["key"].as_str()).collect();
     let expected_rows: Vec<String> = expected["traceRows"].as_array().expect("trace rows").iter().map(|key| format!("{scope}.trace.{}", number(key))).collect();
     assert_eq!(rows, expected_rows, "one attempt row per trace key, newest first");
     app.tool_runs.port().expect("the run's port").wake();

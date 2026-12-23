@@ -1,7 +1,6 @@
 {
   "workingGraph": null,
-  "lhs": null,
-  "rhs": null,
+  "rule": null,
   "parameterBindings": {
     "entries": {
       "caption": {

@@ -11,8 +11,38 @@ message LowpolyDiff {
   optional string schema = 1;
   // @state artifact
   optional LowpolyObjectsDelta objects = 2;
+  // @state artifact
+  optional LowpolyGroupsDelta groups = 3;
   // @state presence
   // @state config
+}
+
+message LowpolyGroupRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+message LowpolyGroupInsertion {
+  uint32 index = 1;
+  semio.s.lowpoly.lowpoly.artifact.LowpolyGroup row = 2;
+}
+message LowpolyGroupRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+message LowpolyGroupPatch {
+  optional string name = 1;
+  repeated string members = 2;
+}
+message LowpolyGroupsModification {
+  string id = 1;
+  LowpolyGroupPatch patch = 2;
+}
+message LowpolyGroupsDelta {
+  repeated LowpolyGroupRemoval removed = 1;
+  repeated LowpolyGroupInsertion inserted = 2;
+  repeated LowpolyGroupRelocation moved = 3;
+  repeated LowpolyGroupsModification modified = 4;
 }
 
 message LowpolyObjectRemoval {
@@ -44,6 +74,7 @@ message LowpolyObjectPatchEntry {
   optional LowpolyPaintLayersDelta paint_layers = 2;
   repeated LowpolyVertexPosition mesh_vertices = 3;
   repeated semio.s.lowpoly.lowpoly.artifact.LowpolyMeshAttribute mesh_attributes = 4;
+  repeated semio.s.lowpoly.lowpoly.artifact.LowpolyMeshDelta mesh_deltas = 5;
 }
 
 message LowpolyObjectPatch {
@@ -57,6 +88,7 @@ message LowpolyObjectPatch {
   semio.framework.schema.artifact_child.ArtifactChild mesh = 4;
   optional string mesh_content = 5;
   optional LowpolyMeshStateSlot mesh_state = 6;
+  optional uint32 texture_size = 9;
 }
 
 message LowpolyPaintLayersDelta { repeated LowpolyPaintEdit edits = 1; }
@@ -68,6 +100,7 @@ message LowpolyPaintEdit {
     LowpolyPaintReplace replace = 3;
     LowpolyPaintPatch patch = 4;
     LowpolyPaintStroke stroke = 5;
+    LowpolyPaintMove move = 6;
   }
 }
 
@@ -76,6 +109,7 @@ message LowpolyPaintRemove { uint32 index = 1; }
 message LowpolyPaintReplace { uint32 index = 1; semio.s.lowpoly.lowpoly.artifact.LowpolyPaintLayer layer = 2; }
 message LowpolyPaintPatch { uint32 index = 1; LowpolyPaintLayerPatch patch = 2; }
 message LowpolyPaintStroke { uint32 index = 1; repeated PixelRun runs = 2; }
+message LowpolyPaintMove { uint32 index = 1; uint32 to = 2; }
 
 message LowpolyVertexPosition { uint32 vertex = 1; repeated float position = 2; }
 

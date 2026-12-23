@@ -84,6 +84,7 @@
               "progress-regression",
               "foreign-chunk",
               "wrong-length",
+              "slow-progress",
               "deadline",
               "take-fault",
               "descriptor-empty",

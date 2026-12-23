@@ -1,15 +1,19 @@
 // 🏗️ Component models and committed descriptors of every editor plugin, built from the frozen source copy (.cache/native-mcp/src, override MODEL_SOURCE). Run with Bun from anywhere: <bun> native-models.mjs <mode> [--group=<n>] [--again] [plugin …]
 // --again builds named plugins again although their model is current: needed after their source changed in the copy, because the source stamp only follows a refresh of the whole copy
 // Modes: dry-run (default: plan, paths, arguments and lockfiles, builds nothing) | prepare (the copy gets node_modules bound to itself and new files added to its own git index) | missing (what has no current model or descriptor) | units (one Cargo unit graph per plugin, compiles nothing: saved to 🗑️generated/H/closures.json) | estimate (build order and units each plugin adds to the kept shared set) | publish (the repository's `components describe` driver run inside the copy, group by group, small to large) | descriptors (compile with native-cargo.sh, then the repository's emitter binary and descriptor functions) | local (descriptors plus the component and actor image kept below .cache/native-mcp/local-models/<plugin> with a location manifest a directly started gateway reads; a local test build, no publication and no receipt)
+// A write-protected MODEL_SOURCE (a frozen set) is only read: its committed descriptors stay as they are.
 // descriptors and local need NATIVE_FIRST=1 (native-cargo.sh queue). MODEL_CARGO, MODEL_BUILD, MODEL_LOCAL and MODEL_OUT replace the Cargo wrapper, build folder, local model folder and status folder in tests (test-packing.sh)
 // The repository product modules the script itself calls are read from the live tree (the copy holds TypeScript and schemas of different times); every source, manifest, lockfile, WIT, catalog and Rust file comes from the copy
 // Stores, leases and capacity stay those of the live checkout (SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT). Descriptors and generated catalog files are written in the copy and mirrored to the live tree unless the live file changed meanwhile
 // Every heavy child runs under `repo capacity run` (MODEL_MEMORY megabytes, MODEL_JOBS cores); exit 75 is resubmitted with its first queue time, a child the guard ended is not repeated. Live status: 🗑️generated/H/models.json
 import {spawn, spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {createWriteStream, existsSync, lstatSync, mkdirSync, readlinkSync, symlinkSync, unlinkSync, readFileSync, readdirSync, renameSync, rmSync, statSync, realpathSync, statfsSync, writeFileSync} from 'node:fs'
+import {appendFileSync, createWriteStream, existsSync, lstatSync, mkdirSync, readlinkSync, symlinkSync, unlinkSync, readFileSync, readdirSync, renameSync, rmSync, statSync, realpathSync, statfsSync, writeFileSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {dirname, join, resolve} from 'node:path'
+import {sourceStampV1} from './source-stamp.mjs'
+import {linkLimits, planLink} from './link-plan.mjs'
+import {removable} from './wave-units.mjs'
 
 const ticket = import.meta.dirname
 const root = resolve(ticket, '../../../../../../..')
@@ -20,12 +24,20 @@ const local = resolve(process.env.MODEL_LOCAL ?? join(root, '.cache/native-mcp/l
 const nativeCargo = resolve(process.env.MODEL_CARGO ?? join(ticket, 'native-cargo.sh'))
 const locationName = 'location.local-test.json'
 const source = resolve(process.env.MODEL_SOURCE ?? join(root, '.cache/native-mcp/src'))
-const sourceIndex = join(root, '.cache/native-mcp/src-index.json')
+const stampCache = join(root, '.cache/native-mcp/source-stamp-cache.json')
 const cargoHome = join(root, '.cache/native-mcp/home')
 const catalog = '✏️s/🧑‍💻dev/🧩️catalog/🤖️generated'
 process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT = root
 const minimumFreeGiB = Number(process.env.MODEL_FLOOR_GIB ?? 8)
-const packingFreeGiB = 14
+// with MODEL_ROOM_GIB a short disk makes the run wait instead of fail (the wave sets 14)
+const roomGiB = Number(process.env.MODEL_ROOM_GIB ?? 0)
+const describeFreeGiB = Number(process.env.MODEL_DESCRIBE_GIB ?? (roomGiB || 14))
+const room = async (needed, what) => {
+  for (let told = false; roomGiB && freeGiB() < needed; told = true) {
+    if (!told) console.log(`${what}: waiting, ${freeGiB().toFixed(1)} of ${needed} GiB free`)
+    await new Promise(done => setTimeout(done, 30000))
+  }
+}
 const memory = Number(process.env.MODEL_MEMORY ?? 1536)
 const jobs = Number(process.env.MODEL_JOBS ?? 2)
 const mode = 'prototype'
@@ -57,16 +69,18 @@ const incoherent = entries => {
   }
   return broken
 }
-const frozenModules = incoherent([...new Set([...readFileSync(import.meta.filename, 'utf8').matchAll(/load\(`\$\{(library|plugin|process_)\}([^`]+)`\)/gu)].map(([, name, path]) => ({library: '🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library', plugin: '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin', process_: '🧰️framework/🔨️modules/🏃️process'})[name] + path))])
+// The source is one coherent tree of one moment: the script's own repository modules come from there too, so that their interface version is the one of the components
+const tools = resolve(process.env.MODEL_TOOLS ?? source)
+const frozenModules = tools !== root ? new Set() : incoherent([...new Set([...readFileSync(import.meta.filename, 'utf8').matchAll(/load\(`\$\{(library|plugin|process_)\}([^`]+)`\)/gu)].map(([, name, path]) => ({library: '🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library', plugin: '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin', process_: '🧰️framework/🔨️modules/🏃️process'})[name] + path))])
 if (stale.size) console.log(`from the copy (a live export has not arrived): ${[...stale].map(file => file.slice(root.length + 1)).join(' ')}`)
 if (frozenModules.size) console.log(`from the copy (a live import has not arrived): ${[...frozenModules].join(' ')}`)
-Bun.plugin({name: 'coherent-modules', setup(builder) {
+if (frozenModules.size) Bun.plugin({name: 'coherent-modules', setup(builder) {
   builder.onLoad({filter: /\.tsx?$/u}, ({path}) => {
     const frozen = path.startsWith(root + '/') && !path.startsWith(source + '/') && (frozenModules.has(moduleOf(path)) || stale.has(path)) ? path.replace(root, source) : undefined
     return {contents: text(frozen && existsSync(frozen) ? frozen : path), loader: path.endsWith('.tsx') ? 'tsx' : 'ts'}
   })
 }})
-const load = path => import(join(root, path))
+const load = path => import(join(tools, path))
 const library = '🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library'
 const plugin = '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin'
 const process_ = '🧰️framework/🔨️modules/🏃️process'
@@ -169,7 +183,9 @@ function selectors(manifest, producer, target, compositions) {
 }
 
 function passArguments(pass, base) {
-  return profile.appendCargoProfileSelectorsV1(base(pass), selectors(pass.manifest, 'artifact', pass.target, pass.packages.map(row => row.name)))
+  const args = profile.appendCargoProfileSelectorsV1(base(pass), selectors(pass.manifest, 'artifact', pass.target, pass.packages.map(row => row.name)))
+  // MODEL_LEAN links a thin-LTO component lean for a measurement, without a change of the source and its stamp
+  return process.env.MODEL_LEAN ? args.map(argument => argument.startsWith(`--config=profile.${mode}.lto=`) ? `--config=profile.${mode}.lto="off"` : argument) : args
 }
 
 function queue(wanted, size) {
@@ -194,7 +210,9 @@ const publishCommand = ids => ['repo', 'run', 'workspace:components', '--', ...d
 
 const inCopy = args => ['-Zunstable-options', '-C', source, ...args]
 
-const sourceStamp = () => existsSync(sourceIndex) ? createHash('sha256').update(readFileSync(sourceIndex)).digest('hex').slice(0, 16) : 'unfrozen'
+// taken once per run, before anything is built: a copy that changes during a run leaves models that the next run sees as stale
+let stamped
+const sourceStamp = () => stamped ??= sourceStampV1(source, stampCache)
 
 const copyNeeds = ['.gitignore', '.nxignore', '.mcp.json', 'bun.lock', '📜️script.ts', '🟦️.ts', '🔒️dependencies.json', '.🧬semio/🦑️repo/📋️config.toml']
 
@@ -335,6 +353,11 @@ function dryRun(wanted, size) {
     const accepted = closure.componentsDescribePlanV1({repoRoot: source, mode, sameCheckout: true, platform: process.platform, segments: describeSegments(ids).slice(1)})
     check(accepted.plan.passes.length === 1, `group ${index + 1} spans ${accepted.plan.passes.length} passes`)
     console.log(`${String(index + 1).padStart(2)} ${group.pass}: ${ids.map(id => status[id].status === 'current' ? `${id} (current)` : id).join(' ')}`)
+  }
+  for (const id of groups.flatMap(group => group.targets).map(target => target.pluginId)) {
+    const manifests = usedBy(selection([id])).map(relative)
+    const mine = problems.filter(problem => problem.endsWith(` ${id}`) || manifests.some(manifest => problem === `lockfile of ${manifest}`))
+    console.log(mine.length ? `NOT READY ${id}: ${mine.join('; ')}` : `ready ${id}`)
   }
   const stale = Object.values(status).filter(row => row.status !== 'current').length
   console.log(`${groups.length} groups, ${stale} models to build, free ${freeGiB().toFixed(1)} GiB, floor ${minimumFreeGiB} GiB, source ${relative(source)} ${sourceStamp()}`)
@@ -484,13 +507,63 @@ function keepModel(target, image, scratch, semanticSha256, stamp) {
   for (const name of ['🔣️.json', '🛂️.descriptor.semio']) writeFileSync(join(directory, name), readFileSync(join(scratch, name)))
   const actor = bytesOf(join(scratch, '📦️actor.semio'))
   if (actor) writeFileSync(join(directory, '📦️actor.semio'), actor)
+  // macOS keeps the image and the component transparently compressed (about a fifth on disk); readers see the same bytes
+  if (process.platform === 'darwin') for (const file of ['📦️component.wasm', '📦️actor.semio'].map(name => join(directory, name)).filter(existsSync)) {
+    if (spawnSync('ditto', ['--noclone', '--hfsCompression', file, `${file}.compressed`]).status === 0) renameSync(`${file}.compressed`, file)
+    else rmSync(`${file}.compressed`, {force: true})
+  }
   const location = {pluginId: target.pluginId, cratePath: target.cratePath, root: directory, ...(actor ? {preparedActor: {imageSha256: createHash('sha256').update(actor).digest('hex'), imageBytes: actor.length}} : {})}
   writeManifest(join(local, target.pluginId, locationName), [location])
   writeFileSync(join(local, target.pluginId, 'local-test-build.json'), JSON.stringify({label: 'local test build: plain Cargo, not published evidence, no receipt', source: stamp, componentSha256: sha, semanticSha256, built: new Date().toISOString(), location}, null, 1))
   writeManifest(join(local, locationName), readdirSync(local).map(localLabel).filter(label => label.source === stamp).map(label => label.location))
 }
 
-const nativeBuild = (args, onLine, extra = {}) => watched('bash', [nativeCargo, ...args, '--target-dir', join(own, 't'), '--config', `build.build-dir=${JSON.stringify(join(own, 'b'))}`], {env: {...cargoEnvironment(), ...extra}}, onLine)
+// native-cargo.sh runs Cargo inside the tree it builds: relative manifest paths must resolve in this source, not in the build copy
+const nativeBuild = (args, onLine, extra = {}) => watched('bash', [nativeCargo, ...args, '--target-dir', join(own, 't'), '--config', `build.build-dir=${JSON.stringify(join(own, 'b'))}`], {env: {...cargoEnvironment(), NATIVE_SOURCE: source, ...extra}}, onLine)
+
+const linkReservations = json(join(ticket, 'link-memory.json'))
+const linkMiB = pass => process.env.MODEL_LEAN || pass.id.includes('lean') ? linkReservations.lean : linkReservations.measured[pass.targets[0].pluginId] ?? linkReservations.other
+const hostMiB = () => {
+  const text = spawnSync('repo', ['capacity', 'status'], {cwd: root, encoding: 'utf8', env: {...process.env, SEMIO_LANGUAGE: 'en'}}).stdout ?? ''
+  return {spareMiB: Number(/floor \d+ MB, (-?\d+) MB spare/u.exec(text)?.[1] ?? linkLimits.most), availableMiB: Number(/(\d+) MB available of/u.exec(text)?.[1] ?? linkLimits.startAvailable)}
+}
+const heavyLock = join(root, '.cache/native-mcp/heavy-link.lock')
+const tell = text => {
+  console.log(text)
+  if (process.env.MODEL_STATUS) appendFileSync(process.env.MODEL_STATUS, `${new Date().toTimeString().slice(0, 8)} ${text}\n`)
+}
+
+/** 🔗️ The second Cargo run of a package (link-plan.mjs): a heavy link holds heavy-link.lock, so that none of our builds or gateways runs beside it, and starts when enough memory is available or after ten minutes anyway. */
+async function linkStep(args, read, pass) {
+  const plugin = pass.targets[0].pluginId, peakMiB = linkMiB(pass), repeated = Boolean(process.env.MODEL_LINK_JOBS), since = Date.now()
+  const measured = join(out, `link-${plugin}.time`)
+  rmSync(measured, {force: true})
+  try {
+    let plan
+    for (let told = false; ; told = true) {
+      const host = hostMiB()
+      plan = planLink({peakMiB, ...host, waitedMinutes: (Date.now() - since) / 60000, repeated})
+      if (plan.alone && !existsSync(heavyLock)) writeFileSync(heavyLock, `${process.pid} ${process.env.NATIVE_SLOT ?? ''}\n`)
+      if (plan.action === 'link') break
+      if (!told) tell(`${plugin}: the link peaks near ${peakMiB} MB and ${host.availableMiB} MB are available; it runs alone and starts at ${linkLimits.startAvailable} MB or after ${linkLimits.waitMinutes} minutes`)
+      await new Promise(done => setTimeout(done, 30000))
+    }
+    if (plan.alone) tell(`${plugin}: heavy link with ${plan.threads} threads, ${plan.reserveMiB} MB reserved: it peaks ABOVE its reservation on this machine (near ${peakMiB} MB)${plan.anyway ? '; started without the free memory it wants' : ''}`)
+    const crate = pass.targets[0].packageName.replaceAll('-', '_')
+    const status = await nativeBuild(args, read, {NATIVE_LINK_JOBS: String(plan.threads), NATIVE_RESERVE: String(plan.reserveMiB), NATIVE_MEMORY: String(plan.reserveMiB), NATIVE_WRAPPER: join(ticket, 'time-link.sh'), NATIVE_TIME_CRATE: crate, NATIVE_TIME_FILE: measured})
+    const facts = existsSync(measured) ? readFileSync(measured, 'utf8') : ''
+    const peak = Number(/(\d+)\s+peak memory footprint/u.exec(facts)?.[1] ?? /(\d+)\s+maximum resident set size/u.exec(facts)?.[1] ?? 0) / 2 ** 20
+    if (peak) tell(`${plugin}: link measured, peak ${Math.round(peak)} MB, ${/([\d.]+) real/u.exec(facts)?.[1]} s with ${plan.threads} threads`)
+    return status
+  } finally {
+    if (existsSync(heavyLock) && readFileSync(heavyLock, 'utf8').startsWith(`${process.pid} `)) rmSync(heavyLock)
+  }
+}
+
+/** 🧮️ The link reservation of each named plugin, one line each. */
+function reserve(wanted) {
+  for (const pass of selection(wanted)) for (const target of pass.targets) console.log(`reserve ${target.pluginId} ${linkMiB({...pass, targets: [target]})}`)
+}
 
 async function describeAll(wanted, keep) {
   if (!process.env.NATIVE_FIRST) throw Error('Set NATIVE_FIRST=1: native-cargo.sh only builds for the one who runs the builds')
@@ -516,6 +589,7 @@ async function describeAll(wanted, keep) {
     save({emitter: stamp})
   }
   for (const [index, pass] of passes.entries()) {
+    await room(minimumFreeGiB, `group ${index + 1}`)
     if (freeGiB() < minimumFreeGiB) { console.error(`STOP: ${freeGiB().toFixed(1)} GiB free`); process.exitCode = 1; return }
     console.log(`group ${index + 1}/${passes.length} ${pass.id}: ${pass.targets.map(target => target.pluginId).join(' ')}`)
     const images = new Map()
@@ -527,18 +601,39 @@ async function describeAll(wanted, keep) {
       if (image) images.set(resolve(message.manifest_path), image)
     }
     const args = passArguments(pass, driver.nativeBuildPassArgsV1)
-    const before = Date.now()
-    const shared = await nativeBuild(args, read, {NATIVE_WRAPPER: join(ticket, 'skip-final.sh'), NATIVE_SKIP_CRATE: pass.targets[0].packageName.replaceAll('-', '_')})
-    if (shared === 'stopped' || String(shared).startsWith('signal')) { process.exitCode = 1; return }
-    const between = Date.now()
-    const status = await nativeBuild(args, read, {NATIVE_LINK_JOBS: process.env.MODEL_LINK_JOBS ?? '6'})
+    const linked = pass.targets.map(target => [target, json(state).plugins?.[target.pluginId]])
+    const resume = !again && linked.every(([, row]) => row?.source === stamp && row.image && existsSync(row.image))
+    let status = 0
+    if (resume) {
+      for (const [target, row] of linked) images.set(resolve(target.manifestPath), row.image)
+      console.log(`only the description is left of ${pass.targets[0].pluginId}: the component of this source is still linked`)
+    } else {
+      const before = Date.now()
+      const shared = await nativeBuild(args, read, {NATIVE_WRAPPER: join(ticket, 'skip-final.sh'), NATIVE_SKIP_CRATE: pass.targets[0].packageName.replaceAll('-', '_')})
+      if (shared === 'stopped' || String(shared).startsWith('signal')) { process.exitCode = 1; return }
+      const between = Date.now()
+      status = await linkStep(args, read, pass)
     console.log(`timing ${pass.targets[0].pluginId}: dependencies ${Math.round((between - before) / 1000)} s, final step ${Math.round((Date.now() - between) / 1000)} s`)
+      for (const target of pass.targets) {
+        const image = images.get(resolve(target.manifestPath))
+        if (image) save({}, {[target.pluginId]: {descriptor: 'linked, not described', image, source: stamp}})
+      }
+    }
     const outputs = remember(pass.targets)
     const packed = []
-    if (freeGiB() < packingFreeGiB) spawnSync('python3', [join(ticket, 'prune-builds.py'), ...[own, join(root, '.cache/native-mcp')].flatMap(folder => ['.', pass.target].map(platform => folder === own ? join(folder, 'b', platform, mode, 'build') : join(folder, 'b', platform, 'debug', 'build')))], {stdio: 'inherit'})
+    const unitFolders = ['.', pass.target].map(platform => join(own, 'b', platform, mode, 'build')).filter(existsSync)
+    for (const target of pass.targets) for (const built of unitFolders) for (const name of readdirSync(built)) {
+      if ((name === target.packageName || (pass.targets.length === 1 && owned.has(name))) && !images.get(resolve(target.manifestPath))?.startsWith(join(built, name, ''))) rmSync(join(built, name), {recursive: true, force: true})
+    }
     for (const target of pass.targets) {
       const image = images.get(resolve(target.manifestPath))
       if (!image) { save({}, {[target.pluginId]: {descriptor: ended(status) ? `build ended ${status}` : 'compile failed', source: stamp}}); process.exitCode = 1; continue }
+      await room(describeFreeGiB, `${target.pluginId}: description`)
+      if (freeGiB() < describeFreeGiB) {
+        console.error(`${target.pluginId}: linked, but only ${freeGiB().toFixed(1)} of ${describeFreeGiB} GiB are free to describe it; run the same command again once there is room`)
+        process.exitCode = 1
+        continue
+      }
       const scratch = join(out, 'describe', target.pluginId)
       rmSync(scratch, {recursive: true, force: true})
       mkdirSync(scratch, {recursive: true})
@@ -548,14 +643,15 @@ async function describeAll(wanted, keep) {
         const jsonBytes = readFileSync(join(scratch, '🔣️.json')), packBytes = readFileSync(join(scratch, '🛂️.descriptor.semio'))
         const pair = pairs.verifySemanticDescriptorPairBytesV1(jsonBytes, packBytes)
         if (pair.pluginId !== target.pluginId || pair.packageId !== target.packageId || pair.role !== target.role) throw Error(`the component describes ${pair.pluginId}`)
-        const drift = stage.settleComponentDescriptorV1(source, target, {profile: mode, directory: scratch}, {jsonBytes, packBytes}, 'write')
+        const sealed = !(statSync(join(source, '🧰️framework')).mode & 0o200)
+        const drift = sealed ? [] : stage.settleComponentDescriptorV1(source, target, {profile: mode, directory: scratch}, {jsonBytes, packBytes}, 'write')
         if (keep) keepModel(target, image, scratch, pair.semanticSha256, stamp)
         if (keep && localModel(target) !== 'current') throw Error('the packed model does not verify')
         save({}, {[target.pluginId]: {descriptor: drift.length ? 'rewritten' : 'unchanged', semanticSha256: pair.semanticSha256, source: stamp}})
         packed.push({target, image})
       } catch (error) {
         console.error(`${target.pluginId}: ${error.message}`)
-        save({}, {[target.pluginId]: {descriptor: error.message, source: stamp}})
+        save({}, {[target.pluginId]: {descriptor: error.message, image, source: stamp}})
         process.exitCode = 1
       }
       rmSync(scratch, {recursive: true, force: true})
@@ -563,10 +659,8 @@ async function describeAll(wanted, keep) {
     mirror(pass.targets, outputs)
     if (status === 'stopped' || String(status).startsWith('signal')) { process.exitCode = 1; return }
     for (const {target, image} of packed) {
-      for (const platform of ['.', pass.target]) {
-        const built = join(own, 'b', platform, mode, 'build')
-        if (existsSync(built)) for (const name of readdirSync(built)) if (name === target.packageName || (packed.length === pass.targets.length && owned.has(name))) rmSync(join(built, name), {recursive: true, force: true})
-      }
+      const built = join(own, 'b', pass.target, mode, 'build'), mine = packed.length === pass.targets.length ? owned : new Set()
+      if (existsSync(built)) for (const name of readdirSync(built)) if (removable({platform: pass.target, componentPlatform: pass.target, name, ownPackage: target.packageName, owned: mine})) rmSync(join(built, name), {recursive: true, force: true})
       rmSync(image, {force: true})
     }
   }
@@ -580,6 +674,26 @@ const [command = 'dry-run', ...rest] = process.argv.slice(2)
 const size = Number(rest.find(argument => argument.startsWith('--group='))?.slice(8) ?? 4)
 const again = rest.includes('--again')
 const wanted = rest.filter(argument => !argument.startsWith('--'))
-const commands = {'dry-run': dryRun, missing, prepare: prepareCopy, units, estimate, publish, descriptors, local: localModels}
+/** 📤️ Writes the described pair of every current local model into the live tree, where the live file is still the one the source holds (the source may be write-protected and is never written). */
+function settle() {
+  const stamp = sourceStamp(), written = [], kept = []
+  for (const id of readdirSync(local)) {
+    const label = localLabel(id)
+    if (label.source !== stamp || !label.location) continue
+    const owner = dirname(dirname(dirname(label.location.cratePath)))
+    for (const name of ['🔣️.json', '🛂️.descriptor.semio']) {
+      const path = join(owner, name), described = bytesOf(join(label.location.root, name)), held = bytesOf(join(source, path)), live = bytesOf(join(root, path))
+      if (described === undefined || same(live, described)) continue
+      if (!same(live, held)) { kept.push(path); continue }
+      writeFileSync(join(root, path), described)
+      written.push(path)
+    }
+  }
+  for (const path of written) console.log(`written ${path}`)
+  for (const path of kept) console.log(`left as it is, the live file changed since the source was taken: ${path}`)
+  console.log(`${written.length} files written into the live tree, ${kept.length} left, of the models of source ${stamp}`)
+}
+
+const commands = {reserve, settle, 'dry-run': dryRun, missing, prepare: prepareCopy, units, estimate, publish, descriptors, local: localModels}
 if (!Object.hasOwn(commands, command) || !Number.isInteger(size) || size < 1) throw Error(`Usage: ${Object.keys(commands).join(' | ')} [--group=<n>] [plugin …]`)
 await commands[command](wanted, size)

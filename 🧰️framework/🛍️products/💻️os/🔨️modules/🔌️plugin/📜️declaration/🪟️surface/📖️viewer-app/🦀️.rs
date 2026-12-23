@@ -139,6 +139,9 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         V::register_tool_job_factories(registry)
     }
+    fn tool_run_blocker(tool_id: &str, snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
+        V::tool_run_blocker(tool_id, snapshot)
+    }
     fn build_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<ToolRunJob>, Fault> {
         V::build_tool_run_job(request)
     }

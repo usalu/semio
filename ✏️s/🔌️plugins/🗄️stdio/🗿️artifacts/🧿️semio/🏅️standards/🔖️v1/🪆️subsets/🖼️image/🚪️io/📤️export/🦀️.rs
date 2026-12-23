@@ -1,4 +1,4 @@
-//! 📤️ The `image` subset's export conversions: the serializer leaves that carry `s.stdio.semio` `image` documents out of bmp, gif, jpg, png, tiff, and the
+//! 📤️ The `image` subset's export conversions: the serializer leaves that carry `s.stdio.semio` `image` documents out of bmp, gif, jpg, pdf, png, svg, tiff, and the
 //! `CONVERSION` that registers and declares their composer rows.
 
 #![allow(async_fn_in_trait)]
@@ -60,6 +60,32 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "svg")]
+            #[path = "."]
+            pub mod svg {
+                #[path = "."]
+                pub mod v1_1 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[cfg(feature = "pdf")]
+            #[path = "."]
+            pub mod pdf {
+                #[path = "."]
+                pub mod v1_7 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
             #[cfg(feature = "tiff")]
             #[path = "."]
             pub mod tiff {
@@ -75,6 +101,11 @@ extern crate semio_os_kernel as store;
             }
         }
     }
+
+#[path = "🧮️bytes/🦀️.rs"]
+mod byte_api;
+#[cfg(all(feature = "bmp", feature = "gif", feature = "jpg", feature = "pdf", feature = "svg", feature = "tiff"))]
+pub use byte_api::encode_image;
 
 use semio_s_artifact_stdio_semio_base::SemioConversion;
 use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
@@ -92,6 +123,10 @@ pub fn entries() -> &'static [ComposerEntry] {
         serializer_entry_of::<serializers::artifacts::bmp::v_v3::any::SemioImageToBmp>(),
         #[cfg(feature = "tiff")]
         serializer_entry_of::<serializers::artifacts::tiff::v6_0::any::SemioImageToTiff>(),
+        #[cfg(feature = "svg")]
+        serializer_entry_of::<serializers::artifacts::svg::v1_1::any::SemioImageToSvg>(),
+        #[cfg(feature = "pdf")]
+        serializer_entry_of::<serializers::artifacts::pdf::v1_7::any::SemioImageToPdf>(),
     ]).as_slice()
 }
 

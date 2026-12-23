@@ -32,7 +32,8 @@ use semio_renderer_wgpu_scene_state::{BlockListAccessibilityControl, EventFeedAc
 use semio_renderer_wgpu_scene_state::{SCENE_STATE, now_ms};
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_scene_state::{SCENE_STATE, now_ms};
-use semio_renderer_wgpu_engine_board::tiled_map::{map_local_pointer, map_marquee_crossing, map_marquee_mode, parse_map_feature_hit, retire_map_interaction_owner, stamp_map_interaction_owner, tiled_map_camera, tiled_map_publish_camera_into, tiled_map_set_camera_silent, with_map_host, with_map_interaction_into};
+use semio_framework_surface::tiled_map::MapEditInput;
+use semio_renderer_wgpu_engine_board::tiled_map::{map_edit_now_ms, activate_map_chrome_at, tiled_map_edit_claims, tiled_map_edit_into, map_local_pointer, map_marquee_crossing, map_marquee_mode, parse_map_feature_hit, retire_map_interaction_owner, stamp_map_interaction_owner, tiled_map_camera, tiled_map_publish_camera_into, tiled_map_set_camera_silent, with_map_host, with_map_interaction_into};
 
 #[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/📰️event-feed-and-timeline/🦀️.rs"]
 mod event_feed_and_timeline;

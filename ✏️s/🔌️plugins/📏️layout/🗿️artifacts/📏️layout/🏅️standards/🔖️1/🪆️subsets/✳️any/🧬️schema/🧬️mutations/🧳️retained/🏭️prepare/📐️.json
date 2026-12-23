@@ -42,6 +42,7 @@
     "DeleteCharacterStyle",
     "DeleteSpread",
     "CreateLayer",
+    "DeleteLayer",
     "CreateFrame",
     "DeleteFrame",
     "ChangeDataFields",

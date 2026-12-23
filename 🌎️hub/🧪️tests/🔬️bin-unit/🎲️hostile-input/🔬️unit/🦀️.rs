@@ -25,6 +25,10 @@ mod count_lease_tests;
 
 include!("🧰️law-harness/🦀️.rs");
 
+#[cfg(feature = "integration-fixtures")]
+#[path = "🫥️referenced-payload-laws/🦀️.rs"]
+mod referenced_payload_laws;
+
 #[path = "../../../🎲️hostile-generative/🦀️.rs"]
 mod hostile_generative;
 

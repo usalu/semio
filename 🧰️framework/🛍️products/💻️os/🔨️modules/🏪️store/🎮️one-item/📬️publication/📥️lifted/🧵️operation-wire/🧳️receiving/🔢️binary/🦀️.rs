@@ -54,7 +54,7 @@ impl<M:OpBinaryReceiving+Sync> OriginalBinaryReceiving<M>{
   control.checkpoint()?;
   let child=RetainedCloneGrant{maximum_items:1,..g};
   let mut p=if self.phase==Phase::Receive{
-   let wire=self.wire.as_ref().ok_or_else(||invalid("original binary wire is absent"))?.borrow()?;let cursor=self.cursor.as_mut().ok_or_else(||invalid("original binary cursor is absent"))?;let turn=cursor.step(wire.get(),control,body,g);*work=turn.work;let p=turn.result.map_err(refused)?;if cursor.is_ready(){self.phase=Phase::Take;}else if p==RetainedCloneProgress::default()&&*work==0{return Ok(RetainedCloneStep::Progress(p));}p
+   let wire=self.wire.as_ref().ok_or_else(||invalid("original binary wire is absent"))?.borrow()?;let cursor=self.cursor.as_mut().ok_or_else(||invalid("original binary cursor is absent"))?;let turn=cursor.step_batched(wire.get(),control,body,g,maximum_work_units.saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK));*work=turn.work;let p=turn.result.map_err(refused)?;if cursor.is_ready(){self.phase=Phase::Take;}else if p==RetainedCloneProgress::default()&&*work==0{return Ok(RetainedCloneStep::Progress(p));}p
   }else{
    let phase=self.phase;
    let local_work=maximum_work_units.saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK);

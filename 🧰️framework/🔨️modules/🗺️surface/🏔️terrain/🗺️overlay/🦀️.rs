@@ -27,6 +27,9 @@ pub struct TerrainOverlayRoute {
     pub id: String,
     pub name: String,
     pub coordinates: Vec<[f64; 2]>,
+    /// 🏷️ Elevation in metres of a contour line; its value is labelled on the drape.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub elevation: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, FromValue, ToValue)]
@@ -56,6 +59,91 @@ pub struct TerrainOverlayPath {
     pub id: String,
     pub name: String,
     pub segments: Vec<[[f32; 3]; 2]>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub label: Option<TerrainContourLabel>,
+}
+
+/// 🔖️ Elevation value anchored on a draped contour line.
+#[derive(Clone, Copy, Debug, PartialEq, ToValue)]
+pub struct TerrainContourLabel {
+    pub elevation: f64,
+    pub point: [f32; 3],
+}
+
+/// 📏️ Shortest drape, as a share of the tile width, that carries a label.
+const CONTOUR_LABEL_MINIMUM_SHARE: f64 = 0.05;
+
+impl TerrainContourLabel {
+    /// 📏️ Summed length of a drape; the longer line wins its place on screen.
+    pub fn length(segments: &[[[f32; 3]; 2]]) -> f64 {
+        segments.iter().map(|[a, b]| (0..3).map(|axis| f64::from(b[axis] - a[axis]).powi(2)).sum::<f64>().sqrt()).sum()
+    }
+
+    /// 🎯️ The arc-length midpoint of a drape that is long enough to be labelled.
+    pub fn anchor(segments: &[[[f32; 3]; 2]], tile_width: f32) -> Option<[f32; 3]> {
+        let length = |segment: &[[f32; 3]; 2]| Self::length(std::slice::from_ref(segment));
+        let total = Self::length(segments);
+        if total <= 0.0 || total < CONTOUR_LABEL_MINIMUM_SHARE * f64::from(tile_width.abs()) {
+            return None;
+        }
+        let mut remaining = total / 2.0;
+        segments.iter().find_map(|segment| {
+            let span = length(segment);
+            if span <= 0.0 || remaining > span {
+                remaining -= span;
+                return None;
+            }
+            let [a, b] = segment;
+            Some(std::array::from_fn(|axis| (f64::from(a[axis]) + f64::from(b[axis] - a[axis]) * remaining / span) as f32))
+        })
+    }
+
+    /// 🔤️ The value in metres with the decimal mark of `locale`; an unknown locale reads every language.
+    pub fn text(&self, locale: &str) -> String {
+        let english = format!("{} m", (self.elevation * 1000.0).round() / 1000.0 + 0.0);
+        let german = english.replace('.', ",");
+        match locale.split(['-', '_']).next() {
+            Some("en") => english,
+            Some("de") => german,
+            _ if english == german => english,
+            _ => format!("{english} / {german}"),
+        }
+    }
+}
+
+const CONTOUR_LABEL_OCCLUSION_TOLERANCE: f64 = 0.002;
+
+/// 🙈️ Whether the terrain hit of the ray from `origin` towards `anchor` lies clearly in front of the anchor.
+pub fn contour_label_occluded(origin: [f64; 3], anchor: [f64; 3], hit: Option<[f64; 3]>) -> bool {
+    let distance = |point: [f64; 3]| (0..3).map(|axis| (point[axis] - origin[axis]).powi(2)).sum::<f64>().sqrt();
+    hit.is_some_and(|hit| distance(hit) < distance(anchor) * (1.0 - CONTOUR_LABEL_OCCLUSION_TOLERANCE))
+}
+
+/// 📦️ A label competing for screen space: its line's length and its `[left, top, width, height]` in pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct ContourLabelCandidate<'a> {
+    pub id: &'a str,
+    pub length: f64,
+    pub rect: [f32; 4],
+}
+
+/// 🧹️ Indices of the labels that stay: longer lines first, then id, left and top; a label overlapping a kept one is dropped.
+pub fn declutter_contour_labels(candidates: &[ContourLabelCandidate<'_>]) -> Vec<usize> {
+    let overlaps = |[ax, ay, aw, ah]: [f32; 4], [bx, by, bw, bh]: [f32; 4]| ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+    let mut order: Vec<usize> = (0..candidates.len()).collect();
+    order.sort_by(|&a, &b| {
+        let (a, b) = (&candidates[a], &candidates[b]);
+        b.length.total_cmp(&a.length).then_with(|| a.id.cmp(b.id)).then_with(|| a.rect[0].total_cmp(&b.rect[0])).then_with(|| a.rect[1].total_cmp(&b.rect[1]))
+    });
+    let mut kept: Vec<usize> = Vec::new();
+    for index in order {
+        if !kept.iter().any(|&other| overlaps(candidates[other].rect, candidates[index].rect)) {
+            kept.push(index);
+        }
+    }
+    kept.sort_unstable();
+    kept
 }
 
 #[cfg(test)]
@@ -214,17 +302,19 @@ impl TerrainSessionCore {
             }
             Some(TerrainOverlayMarker { id: feature.id.clone(), name: feature.name.clone(), point })
         }).collect();
+        let tile_width = mesh.positions.last_chunk::<3>()?[0] - mesh.positions.first_chunk::<3>()?[0];
         let routes = overlays.routes.iter().filter_map(|feature| {
             let mut segments = Vec::new();
             grid.segments(&feature.coordinates, false, &mut segments);
-            (!segments.is_empty()).then(|| TerrainOverlayPath { id: feature.id.clone(), name: feature.name.clone(), segments })
+            let label = feature.elevation.and_then(|elevation| Some(TerrainContourLabel { elevation, point: TerrainContourLabel::anchor(&segments, tile_width)? }));
+            (!segments.is_empty()).then(|| TerrainOverlayPath { id: feature.id.clone(), name: feature.name.clone(), segments, label })
         }).collect();
         let regions = overlays.regions.iter().filter_map(|feature| {
             let mut segments = Vec::new();
             for ring in &feature.rings {
                 grid.segments(ring, true, &mut segments);
             }
-            (!segments.is_empty()).then(|| TerrainOverlayPath { id: feature.id.clone(), name: feature.name.clone(), segments })
+            (!segments.is_empty()).then(|| TerrainOverlayPath { id: feature.id.clone(), name: feature.name.clone(), segments, label: None })
         }).collect();
         Some(TerrainOverlayTile { positions, routes, regions })
     }

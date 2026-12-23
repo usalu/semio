@@ -321,7 +321,7 @@
    "target": {
     "artifact": {
      "$schema": "artifact",
-     "spaceId": "local",
+     "spaceId": "s",
      "artifactId": "x",
      "kind": "note",
      "pin": "live"
@@ -489,6 +489,341 @@
     "k2",
     "k3"
    ]
+  }
+ ],
+ "shared": [
+  {
+   "name": "a closed hub artifact is opened, written, acknowledged and released",
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "revision": "1",
+     "duplicate": false
+    }
+   ],
+   "opened": [
+    "h/d"
+   ],
+   "released": [
+    "d"
+   ],
+   "opening": 1
+  },
+  {
+   "name": "several writes to one hub artifact share one session",
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    },
+    {
+     "op": "update",
+     "mutationId": "h2",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "revision": "1",
+     "duplicate": false
+    },
+    {
+     "mutationId": "h2",
+     "artifactId": "d",
+     "revision": "2",
+     "duplicate": false
+    }
+   ],
+   "opened": [
+    "h/d"
+   ],
+   "released": [
+    "d"
+   ],
+   "opening": 1
+  },
+  {
+   "name": "a short connection loss while opening is waited out",
+   "failures": [
+    "offline",
+    "offline"
+   ],
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "revision": "1",
+     "duplicate": false
+    }
+   ],
+   "opened": [
+    "h/d",
+    "h/d",
+    "h/d"
+   ],
+   "released": [
+    "d"
+   ],
+   "opening": 1,
+   "pauses": [
+    500,
+    1000
+   ]
+  },
+  {
+   "name": "a lasting connection loss is told with its reason",
+   "failures": [
+    "offline",
+    "offline",
+    "offline",
+    "offline",
+    "offline"
+   ],
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "code": "unavailable",
+     "reason": "offline"
+    }
+   ],
+   "opened": [
+    "h/d",
+    "h/d",
+    "h/d",
+    "h/d",
+    "h/d"
+   ],
+   "released": [],
+   "opening": 1,
+   "pauses": [
+    500,
+    1000,
+    2000,
+    4000
+   ]
+  },
+  {
+   "name": "a signed-out device is told so without retrying",
+   "failures": [
+    "signed-out"
+   ],
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "code": "unavailable",
+     "reason": "signed-out"
+    }
+   ],
+   "opened": [
+    "h/d"
+   ],
+   "released": [],
+   "opening": 1
+  },
+  {
+   "name": "a read-only member may not write",
+   "readOnly": [
+    "h"
+   ],
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "code": "missing-right"
+    }
+   ],
+   "opened": [
+    "h/d"
+   ],
+   "released": [
+    "d"
+   ],
+   "opening": 1
+  },
+  {
+   "name": "a session with an unacknowledged change stays until the hub took it",
+   "unsent": true,
+   "writes": [
+    {
+     "op": "update",
+     "mutationId": "h1",
+     "spaceId": "h",
+     "artifactId": "d",
+     "kind": "note",
+     "mutation": "set",
+     "inputs": {
+      "n": 1
+     }
+    }
+   ],
+   "answers": [
+    {
+     "mutationId": "h1",
+     "artifactId": "d",
+     "revision": "1",
+     "duplicate": false
+    }
+   ],
+   "opened": [
+    "h/d"
+   ],
+   "released": [],
+   "releasedAfterAcknowledge": [
+    "d"
+   ],
+   "opening": 1
+  }
+ ],
+ "sharedRead": {
+  "artifact": {
+   "$schema": "artifact",
+   "spaceId": "h",
+   "artifactId": "d",
+   "kind": "note",
+   "pin": "live"
+  },
+  "released": [
+   "d"
+  ]
+ },
+ "composed": [
+  {
+   "name": "a document without composed children reads as it is",
+   "content": {
+    "title": "t"
+   },
+   "children": [],
+   "value": {
+    "title": "t"
+   }
+  },
+  {
+   "name": "the members of a sole child are named by its slot",
+   "content": {
+    "title": "t"
+   },
+   "children": [
+    {
+     "slot": "content",
+     "childId": "c",
+     "value": {
+      "nodes": [],
+      "edges": []
+     }
+    }
+   ],
+   "value": {
+    "title": "t",
+    "content/nodes": [],
+    "content/edges": []
+   }
+  },
+  {
+   "name": "several children of one slot are told apart by their ids",
+   "content": {},
+   "children": [
+    {
+     "slot": "sheets",
+     "childId": "a",
+     "value": {
+      "name": "A"
+     }
+    },
+    {
+     "slot": "sheets",
+     "childId": "b",
+     "value": {
+      "name": "B"
+     }
+    }
+   ],
+   "value": {
+    "sheets:a/name": "A",
+    "sheets:b/name": "B"
+   }
   }
  ]
 }

@@ -4591,7 +4591,176 @@
         }
       }
     ],
-    "regions": []
+    "regions": [
+      {
+        "id": "g_brussels_pentagon",
+        "data": {
+          "id": "g_brussels_pentagon",
+          "ring": [
+            [
+              4.3517,
+              50.8581
+            ],
+            [
+              4.362,
+              50.8555
+            ],
+            [
+              4.3695,
+              50.85
+            ],
+            [
+              4.37,
+              50.844
+            ],
+            [
+              4.362,
+              50.8375
+            ],
+            [
+              4.35,
+              50.834
+            ],
+            [
+              4.341,
+              50.84
+            ],
+            [
+              4.339,
+              50.85
+            ],
+            [
+              4.343,
+              50.856
+            ]
+          ],
+          "holes": [
+            [
+              [
+                4.3632,
+                50.8462
+              ],
+              [
+                4.3668,
+                50.8455
+              ],
+              [
+                4.365,
+                50.8425
+              ],
+              [
+                4.3613,
+                50.8432
+              ]
+            ]
+          ],
+          "label": "Brüsseler Pentagon",
+          "name": "Brüsseler Pentagon",
+          "kind": "study-area",
+          "color": "#c2410c",
+          "stroke_width": 2.5,
+          "opacity": 0.18
+        }
+      },
+      {
+        "id": "g_sart_tilman_campus",
+        "data": {
+          "id": "g_sart_tilman_campus",
+          "ring": [
+            [
+              5.555,
+              50.587
+            ],
+            [
+              5.572,
+              50.59
+            ],
+            [
+              5.585,
+              50.585
+            ],
+            [
+              5.583,
+              50.574
+            ],
+            [
+              5.566,
+              50.569
+            ],
+            [
+              5.554,
+              50.576
+            ]
+          ],
+          "label": "Campus Sart Tilman",
+          "name": "Campus Sart Tilman",
+          "kind": "donor-area",
+          "color": "#1d4ed8",
+          "stroke_width": 2.5,
+          "opacity": 0.18
+        }
+      },
+      {
+        "id": "g_marzahn_donor_estate",
+        "data": {
+          "id": "g_marzahn_donor_estate",
+          "ring": [
+            [
+              13.655,
+              52.5445
+            ],
+            [
+              13.695,
+              52.5448
+            ],
+            [
+              13.7002,
+              52.5578
+            ],
+            [
+              13.6604,
+              52.5601
+            ]
+          ],
+          "label": "Marzahner Plattenbaugebiet",
+          "name": "Marzahner Plattenbaugebiet",
+          "kind": "donor-area",
+          "color": "#7c3aed",
+          "stroke_width": 2.5,
+          "opacity": 0.18
+        }
+      },
+      {
+        "id": "g_colombelles_plateau",
+        "data": {
+          "id": "g_colombelles_plateau",
+          "ring": [
+            [
+              -0.312,
+              49.188
+            ],
+            [
+              -0.299,
+              49.1875
+            ],
+            [
+              -0.297,
+              49.195
+            ],
+            [
+              -0.309,
+              49.1965
+            ]
+          ],
+          "label": "Plateau de Colombelles",
+          "name": "Plateau de Colombelles",
+          "kind": "study-area",
+          "color": "#15803d",
+          "stroke_width": 2.5,
+          "opacity": 0.18
+        }
+      }
+    ]
   },
   "drawing": {
     "child_id": "gismap-drawing",
@@ -4610,6 +4779,6 @@
   "expected": {
     "positions": 152,
     "routes": 149,
-    "regions": 0
+    "regions": 4
   }
 }

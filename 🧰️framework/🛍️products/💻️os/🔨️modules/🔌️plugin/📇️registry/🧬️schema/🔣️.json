@@ -171,6 +171,15 @@
         "app": {
           "$ref": "#/$defs/PluginCatalogTextV1"
         },
+        "guests": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/PluginCatalogIdV1"
+          }
+        },
         "aliases": {
           "type": "array",
           "maxItems": 128,

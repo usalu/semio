@@ -62,6 +62,7 @@ line = rename-layout
      / set-parent-page-content
      / replace-document
      / set-page-background-drawing
+     / delete-layer
 
 rename-layout = "rename-layout" SP text
 change-print-target = "change-print-target" SP text?
@@ -105,9 +106,9 @@ set-page-guides = "set-page-guides" SP id SP block
 set-story-runs = "set-story-runs" SP id SP block
 update-link = "update-link" SP id SP number SP number SP number SP text?
 set-page-overrides = "set-page-overrides" SP id SP block
-create-layer = "create-layer" SP id SP id SP text SP number? SP boolean?
+create-layer = "create-layer" SP id SP id SP text SP number?
 set-frame-layer = "set-frame-layer" SP id SP id SP id
-reorder-frame = "reorder-frame" SP id SP id SP boolean
+reorder-frame = "reorder-frame" SP id SP id SP number
 drag-frames = "drag-frames" SP id SP block SP number SP number
 rotate-frames = "rotate-frames" SP id SP block SP number SP number SP number
 scale-frames = "scale-frames" SP id SP block SP number SP number SP number SP number
@@ -124,6 +125,7 @@ set-parent-page-content = "set-parent-page-content" SP id SP block SP block
 
 replace-document = "replace-document" SP block
 set-page-background-drawing = "set-page-background-drawing" SP id SP block?
+delete-layer = "delete-layer" SP id SP id
 
 id = OCTET+
 number = OCTET+

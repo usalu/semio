@@ -1,4 +1,4 @@
-//! 🚪️ Drawing to PNG: bytes come only from the owned job-driven raster export (`DocumentRasterJob` then `PngEncodeJob`).
+//! 🚪️ Drawing to PNG: bytes come from the owned job-driven raster export, driven to completion here (`DocumentRasterJob` then `PngEncodeJob`).
 
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
@@ -13,7 +13,7 @@ impl Serializer<DrawingSnapshot> for DrawingIntoPng {
     const INTO: Dialect = PNG_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     const OWNED_FACTORY: Option<semio_os_kernel::io::io_mechanism::OwnedSerializerFactory> = Some(crate::owned::PNG_FACTORY);
-    async fn serialize(_: &DrawingSnapshot, _: &ArchiveChildren, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        Err(crate::owned_only_refusal("s.stdio.png"))
+    async fn serialize(from: &DrawingSnapshot, _: &ArchiveChildren, control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
+        crate::owned::export_inline(from, "png", control)
     }
 }

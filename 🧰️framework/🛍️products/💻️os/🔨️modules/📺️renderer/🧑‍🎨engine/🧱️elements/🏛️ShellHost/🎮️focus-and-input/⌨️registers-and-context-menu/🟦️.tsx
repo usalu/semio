@@ -21,6 +21,7 @@ import { createLatestAsyncDispatcher } from "../../../🛠️ShellHelpers/🛑�
 import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { TutorialRecorder } from "../../🎬️tutorial-recorder/🟦️.tsx";
+import { pluginSourceActionsV1 } from "../../../🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 import { pluginInstallConcurrency } from "../../🔌️extension-runtime/🟦️.ts";
 import type { ShellCoreAfterPluginLifecycle } from "../../🚀️plugin-lifecycle/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
@@ -284,7 +285,7 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
 }
 
 /** 🪟 Posts the browser actor view state, runs the focus and input effects and builds the context menu request. */
-export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, pluginSource, loadedPlugins, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, activeUtilityByWindowIdRef, activeWindowIdRef, activeToolIdRef, injectActiveTool }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef" | "activeWindowIdRef" | "injectActiveTool"> & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "brand" | "activeAppTitle" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "pluginSource" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef" | "activeUtilityByWindowIdRef" | "activeToolIdRef">) {
+export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, activeUtilityByWindowIdRef, activeWindowIdRef, activeToolIdRef, injectActiveTool }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef" | "activeWindowIdRef" | "injectActiveTool"> & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "brand" | "activeAppTitle" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "uninstallPlugin" | "pluginSource" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef" | "activeUtilityByWindowIdRef" | "activeToolIdRef">) {
   const postBrowserActorViewState = useCallback(
     (worker: Worker, entry: OpenDocumentSession, targetSession: ActiveSession = entry.session) => {
       if (entry.scope === undefined) return;
@@ -415,24 +416,19 @@ export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pen
       }
     };
 
-    const handlePluginAvailable = (pluginId: string, rebuiltAt: number | undefined) => {
-      if (aborted || !registryIds.has(pluginId)) return;
-      pending.push({ pluginId, rebuiltAt });
-      pump();
-    };
     const unsubscribe = pluginSource.subscribe((event: PluginSourceEvent) => {
-      if (event.kind === "snapshot") {
-        for (const plugin of event.plugins) handlePluginAvailable(plugin.pluginId, plugin.rebuiltAt);
-        return;
-      }
-      handlePluginAvailable(event.pluginId, event.rebuiltAt);
+      if (aborted) return;
+      const { load, remove } = pluginSourceActionsV1(event, registryIds);
+      for (const pluginId of remove) void uninstallPlugin(pluginId);
+      pending.push(...load);
+      pump();
     });
     return () => {
       aborted = true;
       pending.length = 0;
       unsubscribe();
     };
-  }, [registry, pluginSource, installPlugin, reloadPlugin]);
+  }, [registry, pluginSource, installPlugin, reloadPlugin, uninstallPlugin]);
 
   const requestContextMenu = useCallback(
     async (request: PluginContextMenuRequest): Promise<readonly ContextMenuItemSpec[]> => {

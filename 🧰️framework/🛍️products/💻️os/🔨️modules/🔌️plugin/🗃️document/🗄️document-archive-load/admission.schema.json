@@ -49,6 +49,7 @@
         "archiveLimit",
         "historyAllocationLimit",
         "transportLimit",
+        "ingressPageBytes",
         "cases",
         "image"
       ],
@@ -62,6 +63,10 @@
           "minimum": 1
         },
         "transportLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ingressPageBytes": {
           "type": "integer",
           "minimum": 1
         },

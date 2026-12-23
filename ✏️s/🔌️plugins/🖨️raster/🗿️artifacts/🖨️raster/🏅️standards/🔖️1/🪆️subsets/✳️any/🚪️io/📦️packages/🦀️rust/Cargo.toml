@@ -40,6 +40,8 @@ semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-ui-contract = { workspace = true }
+semio-ui-scene = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-s-artifact-raster-raster-io-media-bridge = { workspace = true, features = ["testkit"] }

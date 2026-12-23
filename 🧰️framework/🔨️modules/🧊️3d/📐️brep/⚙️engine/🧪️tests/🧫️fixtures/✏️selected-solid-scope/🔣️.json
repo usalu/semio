@@ -11,7 +11,8 @@
     {"operation": "shell", "selection": "singleFace", "index": 2, "size": 0.1, "volume": 0.984},
     {"operation": "shell", "selection": "singleFace", "index": 3, "size": 0.1, "volume": 0.984},
     {"operation": "shell", "selection": "singleFace", "index": 4, "size": 0.1, "volume": 1.024},
-    {"operation": "shell", "selection": "singleFace", "index": 5, "size": 0.1, "volume": 1.024}
+    {"operation": "shell", "selection": "singleFace", "index": 5, "size": 0.1, "volume": 1.024},
+    {"operation": "shell", "selection": "closed", "index": 0, "size": 0, "volume": 3}
   ],
   "refusals": [
     {"operation": "shell", "selection": ["allCurrent"], "parameter": "positive", "error": "invalidInput"},
@@ -31,7 +32,6 @@
     {"operation": "chamferEdges", "selection": [], "parameter": "positive", "error": "invalidInput"},
     {"operation": "filletEdges", "selection": ["current"], "parameter": "zero", "error": "invalidInput"},
     {"operation": "chamferEdges", "selection": ["current"], "parameter": "zero", "error": "invalidInput"},
-    {"operation": "shell", "selection": ["current"], "parameter": "zero", "error": "invalidInput"},
     {"operation": "filletEdges", "selection": ["current"], "parameter": "negative", "error": "invalidInput"},
     {"operation": "chamferEdges", "selection": ["current"], "parameter": "negative", "error": "invalidInput"},
     {"operation": "shell", "selection": ["current"], "parameter": "negative", "error": "invalidInput"},

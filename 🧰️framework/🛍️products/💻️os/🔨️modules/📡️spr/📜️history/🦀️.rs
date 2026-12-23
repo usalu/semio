@@ -655,6 +655,11 @@ async fn parse_commit_fields(payload: &[u8]) -> Result<(u64, [u8; 32]), Protocol
 }
 
 pub async fn encode_history(log: &HistoryLog, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
+    encode_history_sealed(log, None, options).await
+}
+
+/// 📇️ [`encode_history`] closed by the head `seal`, when one is given that this log can cover.
+pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_>>, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
     if log.edits.len() as u64 > options.limits.max_record_count {
         return Err(ProtocolError::LimitExceeded("edit count exceeds ProtocolLimits::max_record_count"));
     }
@@ -666,6 +671,8 @@ pub async fn encode_history(log: &HistoryLog, options: &EncodeOptions) -> Result
     let doc_payload = encode_doc(&log.doc_id, &log.schema, &mut dict).await;
     flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
     writer.write_record(protocol::REC_DOC, true, &doc_payload, CodecId(0)).await?;
+    let mut prefix = seal.filter(|seal| seal.edits == 0).map(|_| writer.pending_chain_hash());
+    let (mut sealed_transitions, mut sealed_others) = (Vec::new(), Vec::new());
 
     let mut ordinals: HashMap<&str, u64> = HashMap::new();
     for (index, edit) in log.edits.iter().enumerate() {
@@ -678,28 +685,40 @@ pub async fn encode_history(log: &HistoryLog, options: &EncodeOptions) -> Result
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
         writer.write_record(protocol::REC_EDIT, true, &payload, CodecId(0)).await?;
         ordinals.insert(edit.id.as_str(), index as u64);
+        if seal.is_some_and(|seal| seal.edits == index + 1) {
+            prefix = Some(writer.pending_chain_hash());
+        }
     }
     for transition in &log.transitions {
         let payload = encode_transition(transition, &mut dict).await?;
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+        sealed_transitions.push(Blake3Hasher.hash(&payload));
         writer.write_record(REC_TRANSITION, true, &payload, CodecId(0)).await?;
     }
 
     if let Some(composition) = &log.composition {
         let composition_payload = encode_composition(composition, &mut dict).await?;
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+        sealed_others.push(Blake3Hasher.hash(&composition_payload));
         writer.write_record(REC_COMPOSITION, false, &composition_payload, CodecId(0)).await?;
     }
 
     if !log.conflicts.is_empty() {
         let conflicts_payload = encode_conflicts(&log.conflicts, &mut dict, |id| ordinals.get(id).copied()).await?;
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+        sealed_others.push(Blake3Hasher.hash(&conflicts_payload));
         writer.write_record(REC_CONFLICT, false, &conflicts_payload, CodecId(0)).await?;
     }
     if log.viewer_line.is_some() || log.viewer_checkpoint.is_some() {
         let viewer_payload = encode_viewer(log.viewer_line.as_deref(), log.viewer_checkpoint.as_deref(), &mut dict).await?;
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+        sealed_others.push(Blake3Hasher.hash(&viewer_payload));
         writer.write_record(REC_VIEWER, false, &viewer_payload, CodecId(0)).await?;
+    }
+
+    if let Some((seal, prefix, covered)) = seal.zip(prefix).and_then(|(seal, prefix)| sealed_transitions.get(..seal.transitions).map(|covered| (seal, prefix, covered))) {
+        let payload = encode_head(seal.edits as u64, seal.transitions as u64, &head_binding(&prefix, covered, &sealed_others), seal.state);
+        writer.write_record(REC_HEAD, false, &payload, CodecId(0)).await?;
     }
 
     writer.commit().await?;
@@ -791,6 +810,223 @@ fn uninterrupted(decoded: Result<ControlFlow<Infallible, HistoryLog>, ProtocolEr
 }
 //#endregion 🔖️Codec
 
+//#region 📇️Head
+/// 📇️ The most edits a saved history head may trail its pair, so that opening replays at most these. The bound is 2 s of
+/// replay in the guest; 4 edits stand in until the guest's replay cost per edit is measured. A measured encode cost above
+/// the replay cost of these edits may raise it, never past that bound.
+pub const HISTORY_HEAD_MAXIMUM_LATER_EDITS: usize = 4;
+
+/// 📇️ A state to seal into a log, covering its first `edits` edits and `transitions` transitions.
+#[derive(Clone, Copy, Debug)]
+pub struct HistorySeal<'a> {
+    pub state: &'a [u8],
+    pub edits: usize,
+    pub transitions: usize,
+}
+
+/// 📇️ What the last head record of a log is worth.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HistoryHead {
+    Absent,
+    /// ⏳️ Made from another history than the records it claims to cover, or a composition, conflict or viewer record follows it.
+    Stale,
+    /// 🧨️ Its own bytes do not decode.
+    Corrupt,
+    /// 📇️ It covers the first `edits` edits and `transitions` transitions; the `later` ones are still to be replayed.
+    Current { state: Vec<u8>, edits: usize, transitions: usize, later_edits: usize, later_transitions: usize },
+}
+
+/// 📇️ What the records of a log bind a head to: the chain hash after each edit, the covered digests and the head bytes.
+#[derive(Default)]
+struct HeadScan {
+    prefixes: Vec<[u8; 32]>,
+    transitions: Vec<[u8; 32]>,
+    others: Vec<[u8; 32]>,
+    others_before_head: usize,
+    edits: usize,
+    edit_bytes: u64,
+    head_bytes: u64,
+    last_head: Option<(u64, Vec<u8>)>,
+}
+
+impl HeadScan {
+    async fn of(bytes: &[u8]) -> Result<Self, ProtocolError> {
+        let hasher = Blake3Hasher;
+        let mut scan = Self::default();
+        if bytes.len() < HEADER_SIZE {
+            return Ok(scan);
+        }
+        let mut chain = hasher.hash(&bytes[..HEADER_SIZE]);
+        let mut pending = chain.to_vec();
+        let mut cursor = FrameCursor::new(bytes, HEADER_SIZE as u64).await;
+        while let Some(frame) = cursor.next_frame().await? {
+            if frame.kind == protocol::REC_COMMIT {
+                chain = hasher.hash(&pending);
+                pending = chain.to_vec();
+                continue;
+            }
+            let length = frame.frame_len().await;
+            pending.extend_from_slice(&hasher.hash(&bytes[frame.offset as usize..(frame.offset + length) as usize]));
+            match frame.kind {
+                protocol::REC_DOC => scan.prefixes = vec![hasher.hash(&pending)],
+                protocol::REC_EDIT => {
+                    scan.edits += 1;
+                    scan.edit_bytes += length;
+                    if !scan.prefixes.is_empty() {
+                        scan.prefixes.push(hasher.hash(&pending));
+                    }
+                }
+                REC_TRANSITION => scan.transitions.push(hasher.hash(frame.payload().await)),
+                REC_COMPOSITION | REC_CONFLICT | REC_VIEWER => scan.others.push(hasher.hash(frame.payload().await)),
+                REC_HEAD => {
+                    scan.head_bytes += length;
+                    scan.others_before_head = scan.others.len();
+                    scan.last_head = Some((length, frame.payload().await.to_vec()));
+                }
+                _ => {}
+            }
+        }
+        Ok(scan)
+    }
+
+    fn binding(&self, edits: usize, transitions: usize) -> Option<[u8; 32]> {
+        Some(head_binding(self.prefixes.get(edits)?, self.transitions.get(..transitions)?, &self.others))
+    }
+}
+
+/// 📇️ Reads the head of `bytes` without decoding any event.
+pub async fn history_head(bytes: &[u8]) -> Result<HistoryHead, ProtocolError> {
+    let scan = HeadScan::of(bytes).await?;
+    let Some((_, payload)) = &scan.last_head else { return Ok(HistoryHead::Absent) };
+    let Ok(record) = decode_head(payload) else { return Ok(HistoryHead::Corrupt) };
+    let (Ok(edits), Ok(transitions)) = (usize::try_from(record.edits), usize::try_from(record.transitions)) else { return Ok(HistoryHead::Corrupt) };
+    if scan.others_before_head != scan.others.len() || scan.binding(edits, transitions) != Some(record.binding) {
+        return Ok(HistoryHead::Stale);
+    }
+    Ok(HistoryHead::Current { state: record.state.to_vec(), edits, transitions, later_edits: scan.edits - edits, later_transitions: scan.transitions.len() - transitions })
+}
+
+/// 📇️ The bytes to append to `spr` to give it the head of `next`, a pair of the same history: the head record, bound to
+/// `spr`, under a commit of its own, written after the events it covers were already saved. `None` when `next` has no
+/// current head, the head of `spr` already covers as much, or `spr` does not end with a commit.
+pub async fn history_head_tail(spr: &[u8], next: &[u8]) -> Result<Option<Vec<u8>>, ProtocolError> {
+    let HistoryHead::Current { state, edits, transitions, .. } = history_head(next).await? else { return Ok(None) };
+    if matches!(history_head(spr).await?, HistoryHead::Current { edits: covered, transitions: structural, .. } if covered >= edits && structural >= transitions) {
+        return Ok(None);
+    }
+    history_head_record(spr, &state, edits as u64, transitions as u64).await
+}
+
+/// 📇️ The bytes to append to `spr` to give it a head of `state`, which covers `edits` edits and `transitions` transitions.
+/// `None` when `spr` holds fewer or does not end with a commit.
+pub async fn history_head_record(spr: &[u8], state: &[u8], edits: u64, transitions: u64) -> Result<Option<Vec<u8>>, ProtocolError> {
+    let scan = HeadScan::of(spr).await?;
+    let (Ok(covered), Ok(structural)) = (usize::try_from(edits), usize::try_from(transitions)) else { return Ok(None) };
+    let (Some(binding), Some((chain, sequence, commit_offset))) = (scan.binding(covered, structural), last_commit(spr).await?) else { return Ok(None) };
+    let mut writer = SprWriter::resume_after_commit(spr.to_vec(), chain, sequence, commit_offset)?;
+    writer.write_record(REC_HEAD, false, &encode_head(edits, transitions, &binding, state), CodecId(0)).await?;
+    writer.commit().await?;
+    Ok(Some(writer.into_sink().await.split_off(spr.len())))
+}
+
+/// 📇️ The counts of edits and transitions `spr` holds when a new head is due for it: it has no current one, a transition
+/// follows it or more than [`HISTORY_HEAD_MAXIMUM_LATER_EDITS`] edits do.
+pub async fn history_head_due(spr: &[u8]) -> Result<Option<(u64, u64)>, ProtocolError> {
+    let current = matches!(history_head(spr).await?, HistoryHead::Current { later_edits, later_transitions: 0, .. } if later_edits <= HISTORY_HEAD_MAXIMUM_LATER_EDITS);
+    if current {
+        return Ok(None);
+    }
+    let scan = HeadScan::of(spr).await?;
+    Ok(Some((scan.edits as u64, scan.transitions.len() as u64)))
+}
+
+/// 🧹️ `spr` rewritten with only its current head, once its heads outweigh its edit records and two of its last head; `None`
+/// while the file is within that bound.
+pub async fn compacted_history(spr: &[u8]) -> Result<Option<Vec<u8>>, ProtocolError> {
+    let scan = HeadScan::of(spr).await?;
+    let last = scan.last_head.as_ref().map_or(0, |(length, _)| *length);
+    if scan.head_bytes <= scan.edit_bytes + 2 * last {
+        return Ok(None);
+    }
+    let log = decode_history(spr, &DecodeOptions::default()).await?;
+    let head = history_head(spr).await?;
+    let seal = match &head {
+        HistoryHead::Current { state, edits, transitions, .. } => Some(HistorySeal { state, edits: *edits, transitions: *transitions }),
+        _ => None,
+    };
+    encode_history_sealed(&log, seal, &EncodeOptions { write_backwards_section: true, ..Default::default() }).await.map(Some)
+}
+
+/// 🔗️ The chain hash, sequence and offset of the commit `spr` ends with.
+async fn last_commit(spr: &[u8]) -> Result<Option<([u8; 32], u64, u64)>, ProtocolError> {
+    let mut last = None;
+    let mut cursor = FrameCursor::new(spr, HEADER_SIZE as u64).await;
+    while let Some(frame) = cursor.next_frame().await? {
+        last = if frame.kind == protocol::REC_COMMIT {
+            let (sequence, chain) = parse_commit_fields(frame.payload().await).await?;
+            Some((chain, sequence, frame.offset))
+        } else {
+            None
+        };
+    }
+    Ok(last)
+}
+//#endregion 📇️Head
+
+//#region ➕️Tail
+/// ➕️ The bytes to append to `spr` so that it decodes to the history of `next`: the new edits and transitions under a
+/// commit of their own, whose length does not depend on how long `spr` is. Empty when both already decode alike; `None`
+/// when `next` is not an append of `spr` — a recorded edit or transition differs or is gone, or composition, conflicts or
+/// viewer differ — or `spr` does not end with a commit. A head of `spr` stays current; the head of `next` is left out.
+pub async fn history_tail(spr: &[u8], next: &[u8]) -> Result<Option<Vec<u8>>, ProtocolError> {
+    let options = DecodeOptions { verification: VerificationLevel::Full, ..Default::default() };
+    let (old, new) = (decode_history(spr, &options).await?, decode_history(next, &options).await?);
+    let appends = old.doc_id == new.doc_id
+        && old.schema == new.schema
+        && old.composition == new.composition
+        && old.conflicts == new.conflicts
+        && old.viewer_line == new.viewer_line
+        && old.viewer_checkpoint == new.viewer_checkpoint
+        && old.edits.len() <= new.edits.len()
+        && old.edits.iter().zip(new.edits.iter()).all(|(old, new)| old == new)
+        && new.transitions.starts_with(&old.transitions);
+    if !appends {
+        return Ok(None);
+    }
+    if old.edits.len() == new.edits.len() && old.transitions.len() == new.transitions.len() {
+        return Ok(Some(Vec::new()));
+    }
+    let mut entries = DictReader::new();
+    let mut cursor = FrameCursor::new(spr, HEADER_SIZE as u64).await;
+    while let Some(frame) = cursor.next_frame().await? {
+        if frame.kind == protocol::REC_STR_DICT {
+            apply_dict_record(&mut entries, frame.payload().await).await?;
+        }
+    }
+    let Some((chain, sequence, commit_offset)) = last_commit(spr).await? else { return Ok(None) };
+    let mut dict = DictBuilder::new();
+    for entry in entries.take_entries() {
+        dict.intern(&entry);
+    }
+    let mut dict_base = dict.len();
+    let mut ordinals = old.edits.iter().enumerate().map(|(index, edit)| (edit.id.clone(), index as u64)).collect::<HashMap<_, _>>();
+    let mut writer = SprWriter::resume_after_commit(spr.to_vec(), chain, sequence, commit_offset)?;
+    for edit in new.edits.iter().skip(old.edits.len()) {
+        let payload = encode_edit(edit, &mut dict, |id| ordinals.get(id).copied()).await?;
+        flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+        writer.write_record(protocol::REC_EDIT, true, &payload, CodecId(0)).await?;
+        ordinals.insert(edit.id.clone(), ordinals.len() as u64);
+    }
+    for transition in &new.transitions[old.transitions.len()..] {
+        let payload = encode_transition(transition, &mut dict).await?;
+        flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+        writer.write_record(REC_TRANSITION, true, &payload, CodecId(0)).await?;
+    }
+    writer.commit().await?;
+    Ok(Some(writer.into_sink().await.split_off(spr.len())))
+}
+//#endregion ➕️Tail
+
 //#region 🔖️Append
 // Streaming append API over protocol::format::SprWriter — the hot path. One edit -> one REC_EDIT
 // frame, O(new edit) allocation.
@@ -800,6 +1036,9 @@ pub struct HistoryAppender<S: PackSink> {
     dict_base: u32,
     edit_ordinals: HashMap<String, u64>,
     next_edit_ordinal: u64,
+    edit_prefix: [u8; 32],
+    transition_digests: Vec<[u8; 32]>,
+    other_digests: Vec<[u8; 32]>,
 }
 
 impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
@@ -810,7 +1049,8 @@ impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
         let payload = encode_doc(doc_id, schema, &mut dict).await;
         flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
         writer.write_record(protocol::REC_DOC, true, &payload, CodecId(0)).await?;
-        Ok(Self { writer, dict, dict_base, edit_ordinals: HashMap::new(), next_edit_ordinal: 0 })
+        let edit_prefix = writer.pending_chain_hash();
+        Ok(Self { writer, dict, dict_base, edit_ordinals: HashMap::new(), next_edit_ordinal: 0, edit_prefix, transition_digests: Vec::new(), other_digests: Vec::new() })
     }
 
     pub async fn append_edit(&mut self, edit: &HistoryEdit) -> Result<u64, ProtocolError> {
@@ -820,6 +1060,7 @@ impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
         let offset = self.writer.write_record(protocol::REC_EDIT, true, &payload, CodecId(0)).await?;
         self.edit_ordinals.insert(edit.id.clone(), self.next_edit_ordinal);
         self.next_edit_ordinal += 1;
+        self.edit_prefix = self.writer.pending_chain_hash();
         Ok(offset)
     }
 
@@ -827,6 +1068,7 @@ impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
     pub async fn append_transition(&mut self, transition: &HistoryTransitionRecord) -> Result<u64, ProtocolError> {
         let payload = encode_transition(transition, &mut self.dict).await?;
         flush_dict_delta(&mut self.writer, &self.dict, &mut self.dict_base).await?;
+        self.transition_digests.push(Blake3Hasher.hash(&payload));
         Ok(self.writer.write_record(REC_TRANSITION, true, &payload, CodecId(0)).await?)
     }
 
@@ -834,6 +1076,7 @@ impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
     pub async fn append_composition(&mut self, composition: &HistoryComposition) -> Result<u64, ProtocolError> {
         let payload = encode_composition(composition, &mut self.dict).await?;
         flush_dict_delta(&mut self.writer, &self.dict, &mut self.dict_base).await?;
+        self.other_digests.push(Blake3Hasher.hash(&payload));
         Ok(self.writer.write_record(REC_COMPOSITION, false, &payload, CodecId(0)).await?)
     }
 
@@ -843,6 +1086,7 @@ impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
         let ordinals = &self.edit_ordinals;
         let payload = encode_conflicts(conflicts, &mut self.dict, |id| ordinals.get(id).copied()).await?;
         flush_dict_delta(&mut self.writer, &self.dict, &mut self.dict_base).await?;
+        self.other_digests.push(Blake3Hasher.hash(&payload));
         Ok(self.writer.write_record(REC_CONFLICT, false, &payload, CodecId(0)).await?)
     }
 
@@ -850,7 +1094,15 @@ impl<S: PackSink> HistoryAppender<S> where ProtocolError: From<S::Error> {
     pub async fn append_viewer(&mut self, line: Option<&str>, checkpoint: Option<&str>) -> Result<u64, ProtocolError> {
         let payload = encode_viewer(line, checkpoint, &mut self.dict).await?;
         flush_dict_delta(&mut self.writer, &self.dict, &mut self.dict_base).await?;
+        self.other_digests.push(Blake3Hasher.hash(&payload));
         Ok(self.writer.write_record(REC_VIEWER, false, &payload, CodecId(0)).await?)
+    }
+
+    /// 📇️ Appends the head of everything appended so far; later edits and transitions are replayed on top of it.
+    pub async fn append_head(&mut self, state: &[u8]) -> Result<u64, ProtocolError> {
+        let binding = head_binding(&self.edit_prefix, &self.transition_digests, &self.other_digests);
+        let payload = encode_head(self.next_edit_ordinal, self.transition_digests.len() as u64, &binding, state);
+        Ok(self.writer.write_record(REC_HEAD, false, &payload, CodecId(0)).await?)
     }
 
     pub async fn commit(&mut self) -> Result<u64, ProtocolError> {

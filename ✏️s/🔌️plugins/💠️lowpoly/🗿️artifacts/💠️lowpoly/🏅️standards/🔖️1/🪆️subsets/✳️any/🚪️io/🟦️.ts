@@ -30,3 +30,21 @@ export async function importLowpolyMedia(format: LowpolyIoFormat): Promise<void>
   if (!bridge) throw new Error("lowpoly io host bridge missing — installLowpolyIoHostBridge first");
   await bridge.importMedia(format);
 }
+
+/** 📇️ The io rows the Rust subset registers (`📇️routes`), in the same order; `🧫️fixtures/📇️descriptor-parity.json` pins both. */
+export const ioEntries = [
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.semio", standard: "v1", subset: "mesh" }, fidelity: "Lossy", sniffs: false },
+  { from: { artifactKind: "s.stdio.semio", standard: "v1", subset: "mesh" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Lossy", sniffs: true },
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.gltf", standard: "2.0", subset: "*" }, fidelity: "Lossy", sniffs: false },
+  { from: { artifactKind: "s.stdio.gltf", standard: "2.0", subset: "*" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Lossy", sniffs: true },
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.obj", standard: "3.0", subset: "*" }, fidelity: "Lossy", sniffs: false },
+  { from: { artifactKind: "s.stdio.obj", standard: "3.0", subset: "*" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Lossy", sniffs: true },
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.ply", standard: "1.0", subset: "*" }, fidelity: "Lossy", sniffs: false },
+  { from: { artifactKind: "s.stdio.ply", standard: "1.0", subset: "*" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Lossy", sniffs: true },
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.dwg", standard: "ac1024", subset: "*" }, fidelity: "Lossy", sniffs: false },
+  { from: { artifactKind: "s.stdio.dwg", standard: "ac1024", subset: "*" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Lossy", sniffs: true },
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.json", standard: "rfc8259", subset: "*" }, fidelity: "Exact", sniffs: false },
+  { from: { artifactKind: "s.stdio.json", standard: "rfc8259", subset: "*" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Exact", sniffs: true },
+  { from: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, into: { artifactKind: "s.stdio.txt", standard: "utf-8", subset: "*" }, fidelity: "Exact", sniffs: false },
+  { from: { artifactKind: "s.stdio.txt", standard: "utf-8", subset: "*" }, into: { artifactKind: "s.lowpoly.lowpoly", standard: "1", subset: "*" }, fidelity: "Exact", sniffs: true },
+] as const;

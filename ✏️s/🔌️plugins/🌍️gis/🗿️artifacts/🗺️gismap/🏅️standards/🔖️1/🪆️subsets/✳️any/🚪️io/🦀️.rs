@@ -1,21 +1,24 @@
 //! 🚪️ IO s.gis.gismap (1/✳️any) — registration now flows through 🎹️composer::register
 //! (called once from ⚙️engine::register), not per-leaf register().
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.txt"]
+    &["stdio.csv", "stdio.dwg", "stdio.dxf", "stdio.json", "stdio.txt", "stdio.xml"]
 }
 /// 📤️ The media kinds the gismap kind exports to; the pdf route itself is composed by
 /// `semio-s-artifact-gis-gismap-pdf-export` at the composition root.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt"]
+    &["stdio.csv", "stdio.dwg", "stdio.dxf", "stdio.json", "stdio.pdf", "stdio.png", "stdio.svg", "stdio.txt", "stdio.xml"]
 }
+#[path = "🗺️exchange/🦀️.rs"]
+pub mod exchange;
+
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
-    use crate::standards::v1::subsets::any::io::GisMapAnalyzer;
+    use crate::standards::v1::subsets::any::io::{exchange, GisMapAnalyzer};
     use crate::GisMapSnapshot;
     use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.gis.gismap", standard: StandardId("1"), subset: SubsetId("*") };
-    const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1018"), subset: SubsetId("*") };
+    const DEP_DWG: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
     const DEP_DXF: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_GEOJSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("geojson") };
@@ -28,68 +31,54 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_DWG, DEP_DXF, DEP_GEOJSON, DEP_JSON, DEP_TXT]
+            &[DIALECT, DEP_DWG, DEP_DXF, DEP_GEOJSON, DEP_JSON, DEP_TXT, exchange::CSV_DIALECT, exchange::GPX_DIALECT, exchange::KML_DIALECT]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
+            use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::{dwg::v_ac1024::any as dwg, dxf::v_r12::any as dxf, json::v_rfc8259::any as json, json::v_rfc8259::geojson, txt::v_utf_8::any as txt};
+            let mut diagnostics = Vec::new();
             for source in sources {
+                let bytes: &[u8] = match &source.payload {
+                    AnalyzeSource::Text(text) => text.as_bytes(),
+                    AnalyzeSource::Binary(bytes) => bytes,
+                };
                 if source.dialect == DIALECT {
-                    let native = match &source.payload {
-                        AnalyzeSource::Text(t) => AnalyzeSource::Text(t),
-                        AnalyzeSource::Binary(b) => AnalyzeSource::Binary(b),
+                    let analysis = match json::bounded_source("gismap", bytes) {
+                        Ok(_) => GisMapAnalyzer::analyze(&[match &source.payload {
+                            AnalyzeSource::Text(text) => AnalyzeSource::Text(text),
+                            AnalyzeSource::Binary(bytes) => AnalyzeSource::Binary(bytes),
+                        }]),
+                        Err(error) => {
+                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("compose.import", error.span, error.to_string()));
+                            continue;
+                        }
                     };
-                    let analysis = GisMapAnalyzer::analyze(&[native]);
-                    if let Some(snapshot) = analysis.parts.snapshot {
-                        return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
+                    match analysis.parts.snapshot.map(|snapshot| json::checked_import("gismap", snapshot)) {
+                        Some(Ok(snapshot)) => return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics }),
+                        Some(Err(error)) => diagnostics.push(semio_framework_diagnostic::Diagnostic::error("compose.import", error.span, error.to_string())),
+                        None => diagnostics.extend(analysis.diagnostics),
                     }
+                    continue;
                 }
-                if source.dialect == DEP_DWG {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::dwg::v_ac1018::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_DXF {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::dxf::v_r12::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_GEOJSON {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_JSON {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_TXT {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
+                let read: fn(&[u8]) -> Result<GisMapSnapshot, semio_framework_diagnostic::TextError> = match source.dialect {
+                    dialect if dialect == DEP_DWG => dwg::deserialize_bytes,
+                    dialect if dialect == DEP_DXF => dxf::deserialize_bytes,
+                    dialect if dialect == DEP_GEOJSON => geojson::deserialize_bytes,
+                    dialect if dialect == DEP_JSON => json::deserialize_bytes,
+                    dialect if dialect == DEP_TXT => txt::deserialize_bytes,
+                    dialect => match exchange::reader(dialect) {
+                        Some(reader) => reader,
+                        None => continue,
+                    },
+                };
+                match read(bytes) {
+                    Ok(snapshot) => return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() }),
+                    Err(error) => diagnostics.push(semio_framework_diagnostic::Diagnostic::error("compose.import", error.span, error.to_string())),
                 }
             }
-            Err(ComposeError { message: "GisMapComposerComposition: no source in a known read dialect".into(), diagnostics: Vec::new() })
+            let reasons = diagnostics.iter().map(|diagnostic| diagnostic.message.as_str()).collect::<Vec<_>>().join("; ");
+            let message = if reasons.is_empty() { "GisMapComposerComposition: no source in a known read dialect".to_string() } else { format!("GisMapComposerComposition: {reasons}") };
+            Err(ComposeError { message, diagnostics })
         }
     }
 }
@@ -184,11 +173,11 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_GEOJSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
-    const EXPORT_DWG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1018"), subset: SubsetId("*") };
+    const EXPORT_DWG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
     fn compose_export_dwg(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources)?;
-            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::dwg::v_ac1018::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::dwg::v_ac1024::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
             Ok(ComposedArtifact { dialect: EXPORT_DWG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
@@ -207,6 +196,17 @@ pub mod io_registry {
         use super::*;
         use std::future::Future;
         use std::task::{Context, Poll, Waker};
+
+        #[test]
+        fn a_refused_import_carries_its_reason() {
+            use semio_plugin::io::{AnalyzeSource, ComposeSource};
+            use semio_plugin::ArtifactComposition;
+            let dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("geojson") };
+            let source = [ComposeSource { dialect, payload: AnalyzeSource::Text(r#"{"type":"Feature","properties":null,"geometry":{"type":"Point","coordinates":[0,500]}}"#) }];
+            let Err(error) = crate::standards::v1::subsets::any::io::GisMapComposerComposition::compose(&source) else { panic!("latitude 500 is refused") };
+            assert!(error.message.contains("gismap←geojson"), "{}", error.message);
+            assert_eq!(error.diagnostics.len(), 1);
+        }
 
         #[test]
         fn registered_text_export_serializes_the_original_snapshot() {
@@ -232,7 +232,7 @@ pub mod io_registry {
     pub fn entries() -> &'static [ComposerEntry] {
         ENTRIES
             .get_or_init(|| {
-                vec![
+                let mut rows = vec![
                     composer_entry_of::<GisMapAnyComposer>(),
                     ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_txt },
                     ComposerEntry { writes: EXPORT_SVG_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_svg },
@@ -241,7 +241,9 @@ pub mod io_registry {
                     ComposerEntry { writes: EXPORT_GEOJSON_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_geojson },
                     ComposerEntry { writes: EXPORT_DWG_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_dwg },
                     ComposerEntry { writes: EXPORT_DXF_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_dxf },
-                ]
+                ];
+                rows.extend(super::exchange::rows());
+                rows
             })
             .as_slice()
     }

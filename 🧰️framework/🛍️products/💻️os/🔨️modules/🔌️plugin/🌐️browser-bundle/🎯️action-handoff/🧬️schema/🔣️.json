@@ -63,7 +63,7 @@
           "maxLength": 256
         },
         "appChannelVersion": {
-          "const": 26
+          "const": 27
         },
         "activationGeneration": {
           "type": "string",
@@ -177,7 +177,7 @@
               "type": "string"
             },
             "appChannelVersion": {
-              "const": 26
+              "const": 27
             },
             "activationGeneration": {
               "type": "string"
@@ -415,7 +415,7 @@
               "type": "string"
             },
             "appChannelVersion": {
-              "const": 26
+              "const": 27
             },
             "activationGeneration": {
               "type": "string"
@@ -1273,7 +1273,7 @@
               "maxLength": 256
             },
             "appChannelVersion": {
-              "const": 26
+              "const": 27
             },
             "activationGeneration": {
               "type": "string",

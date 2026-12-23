@@ -1,0 +1,8 @@
+{
+ "commands": [
+  { "args": ["dev", "playground", "generation3d", "react", "prototype"], "residentMegabytes": 300.4, "megabytes": 896 },
+  { "args": ["dev", "playground", "generation3d", "react", "prototype"], "residentMegabytes": 1200.2, "megabytes": 1201 },
+  { "args": ["dev", "mcp", "stdio", "os"], "residentMegabytes": 900, "megabytes": null },
+  { "args": ["dev", "hub"], "residentMegabytes": 900, "megabytes": null }
+ ]
+}

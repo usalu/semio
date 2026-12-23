@@ -466,6 +466,9 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         ctx.draw.push_triangle_fan(&corners, color);
         order.vector();
     }
+    if semio_renderer_wgpu_scene_state::canvas_shows_rulers(scene) {
+        super::rulers::paint_canvas_rulers(&viewport, inner, &mut order, ctx);
+    }
     order.close(ctx.draw);
     ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
 }

@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import { readmissionDescribeSegmentsV1 } from "../../🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts";
 import {join} from "node:path";
 import type {ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -46,5 +47,5 @@ export async function describeWorkspaceComponentsV1(workspace:string,invocation:
   import("../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts"),
  ]);
  const {codeRoot}=readNativeCallerAuthorityV1(invocation.capabilities);
- await withRepositoryCompilerRuntimeEntriesV1(codeRoot,invocation,control as never,()=>describeComponentsV1(workspace,invocation,pluginIds,control as never,repositoryCargoNetworkV1(invocation,workspace)));
+ await withRepositoryCompilerRuntimeEntriesV1(codeRoot,invocation,control as never,()=>describeComponentsV1(workspace,invocation,readmissionDescribeSegmentsV1(pluginIds),control as never,repositoryCargoNetworkV1(invocation,workspace)));
 }

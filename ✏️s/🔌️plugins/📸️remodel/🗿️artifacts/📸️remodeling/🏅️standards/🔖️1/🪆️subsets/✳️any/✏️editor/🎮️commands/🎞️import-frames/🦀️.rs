@@ -26,8 +26,22 @@ pub const REMODELING_VIDEO_ACCEPT: &str = "video/mp4,video/quicktime,video/webm,
 #[dsl(keyword = "import-frames")]
 pub struct ImportFrames {}
 
-pub fn handle(_payload: &ImportFrames, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
-    Ok(Emit::effect(Effect::RequestFileOpen { max_file_bytes: None, req: semio_plugin::RequestId(117), accept: REMODELING_MEDIA_ACCEPT.into(), read_as: Some("dataUrl".into()), import_action: "importFramePayload".into(), multiple: true, args: None }))
+/// 🖼️ Asks the host for stills and videos. `videoImport` has a host with a media decoder sample each picked video
+/// exactly as `import-video` does; a host without one hands every file to `importFramePayload`.
+pub fn handle(_payload: &ImportFrames, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    let ingest = &doc.snapshot.params.ingest;
+    let video = semio_plugin::dsl_value!({
+        "videoImport": {
+            "frameAction": "importVideoFramePayload",
+            "doneAction": "importVideoDone",
+            "fallbackAction": "importVideoBytesPayload",
+            "sampleStride": ingest.frame_sample_stride,
+            "maxFrames": ingest.max_frames,
+            "maxLongEdgePx": ingest.downscale_long_edge_px,
+            "fpsHint": 0.0
+        }
+    });
+    Ok(Emit::effect(Effect::RequestFileOpen { max_file_bytes: None, req: semio_plugin::RequestId(117), accept: REMODELING_MEDIA_ACCEPT.into(), read_as: Some("dataUrl".into()), import_action: "importFramePayload".into(), multiple: true, args: Some(video) }))
 }
 
 //#region 🧪️Tests

@@ -3,6 +3,7 @@
 
 pub use semio_framework_value_native_encoding::*;
 
+#[path = "."]
 mod w_native_encoding_allocation_tests {
     pub use semio_framework_value_native_encoding::native_encoding::allocation::*;
     use semio_framework_value_native_encoding::{ValueError,ValueRefusalKind};
@@ -10,9 +11,10 @@ mod w_native_encoding_allocation_tests {
     use semio_framework_value_native_encoding::NativeSendAllocationLoan;
     use semio_framework_value_native_outcome::NativeEncodeAllocationOutcome;
     use semio_framework_value_native_outcome::{NativeEncodeAllocationProgress,NativeEncodeAllocationPhase,NativeEncodeAllocationBinding,advance_encode_quotes,settle_encode_allocation};
-    #[path = "../../../🛂️allocation/🧪️tests/🦀️.rs"]
+    #[path = "../../🛂️allocation/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_eff {
     use semio_framework_value_control_contract::*;
     use semio_framework_value_control_contract as retained_clone;
@@ -21,9 +23,10 @@ mod w_eff {
     use native_encoding::*;
     use semio_framework_value_testing_allocator as allocation_testing;
     use allocation_testing::observe_retirement_allocations;
-    #[path = "../../🎟️eff/🦀️.rs"]
+    #[path = "../🎟️eff/🦀️.rs"]
     mod eff;
 }
+#[path = "."]
 mod w_native_encoding_allocation_unwind_tests {
     pub use semio_framework_value_native_encoding::native_encoding::allocation::*;
     use semio_framework_value_native_encoding::{ValueError,ValueRefusalKind};
@@ -31,15 +34,17 @@ mod w_native_encoding_allocation_unwind_tests {
     use semio_framework_value_native_encoding::NativeSendAllocationLoan;
     use semio_framework_value_native_outcome::NativeEncodeAllocationOutcome;
     use semio_framework_value_native_outcome::{NativeEncodeAllocationProgress,NativeEncodeAllocationPhase,NativeEncodeAllocationBinding,advance_encode_quotes,settle_encode_allocation};
-    #[path = "../../../🛂️allocation/🧪️tests/🪢️unwind.rs"]
+    #[path = "../../🛂️allocation/🧪️tests/🪢️unwind.rs"]
     mod unwind_tests;
 }
+#[path = "."]
 mod w_native_encoding_allocation_slot_tests {
     pub use semio_framework_value_native_encoding::native_encoding::allocation::slot::*;
     use semio_framework_value_native_encoding::{NativeAllocationFailure,ValueError,ValueRefusalKind};
-    #[path = "../../../🛂️allocation/📦️slot/🧪️tests/🦀️.rs"]
+    #[path = "../../🛂️allocation/📦️slot/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_native_encoding_turn_ceiling_tests {
     pub use semio_framework_value_native_encoding::native_encoding::*;
     use semio_framework_value_native_encoding::{ValueError, ValueRefusalKind,ErasedSnapshotRetirement};
@@ -55,9 +60,10 @@ mod w_native_encoding_turn_ceiling_tests {
     use recipient::NativeEncodeRetirementRecipient;
     use retirement_continuation::{NativeRetirementEncodeContinuation,NativeDetachedRetirementEncodeContinuation};
     use semio_framework_value_native_outcome::NativeEncodeOperationFailure;
-    #[path = "../../🚦️turn-ceiling/🦀️.rs"]
+    #[path = "../🚦️turn-ceiling/🦀️.rs"]
     mod turn_ceiling_tests;
 }
+#[path = "."]
 mod w_native_encoding_allocation_receipt_integrity_tests {
     pub use semio_framework_value_native_encoding::native_encoding::allocation::*;
     use semio_framework_value_native_encoding::{ValueError,ValueRefusalKind};
@@ -65,12 +71,13 @@ mod w_native_encoding_allocation_receipt_integrity_tests {
     use semio_framework_value_native_encoding::NativeSendAllocationLoan;
     use semio_framework_value_native_outcome::NativeEncodeAllocationOutcome;
     use semio_framework_value_native_outcome::{NativeEncodeAllocationProgress,NativeEncodeAllocationPhase,NativeEncodeAllocationBinding,advance_encode_quotes,settle_encode_allocation};
-    #[path = "../../../🛂️allocation/🧪️tests/🔒️receipt/🦀️.rs"]
+    #[path = "../../🛂️allocation/🧪️tests/🔒️receipt/🦀️.rs"]
     mod receipt_integrity_tests;
 }
+#[path = "."]
 mod w_native_encoding_retirement_continuation_tests {
     pub use semio_framework_value_native_encoding::native_encoding::retirement_continuation::*;
     use semio_framework_value_native_encoding::{ValueError,ValueRefusalKind,ErasedSnapshotRetirement};
-    #[path = "../../../🫴️recipient/🔁️continuation/🧪️tests/🦀️.rs"]
+    #[path = "../../🫴️recipient/🔁️continuation/🧪️tests/🦀️.rs"]
     mod tests;
 }

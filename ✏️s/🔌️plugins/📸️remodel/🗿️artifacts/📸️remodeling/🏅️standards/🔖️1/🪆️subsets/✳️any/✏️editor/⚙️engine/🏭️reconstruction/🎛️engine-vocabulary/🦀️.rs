@@ -12,11 +12,7 @@ pub struct EngineParams {
     pub assumed_focal_ratio: f64,
     /// 🌀️ Fallback distortion for frames without an explicit capture calibration.
     pub distortion: remodeling_camera::Distortion,
-    /// 🧭️ Which bounded detector scores keypoints. The interactive engine runs an AKAZE request as
-    /// ORB: the nonlinear scale space's diffusion passes cannot be sliced into the worker's
-    /// per-step budget, and ORB's oriented FAST + Harris + rBRIEF is the same binary-descriptor
-    /// family [`step_matching_features`](ReconstructionEngine) already matches — a documented
-    /// simplification.
+    /// 🧭️ Which bounded detector scores keypoints; every policy is described by rBRIEF.
     pub detector: remodeling_feature::BoundedDetector,
     /// 🧭️ Upright (unsteered) descriptors instead of intensity-centroid steering; see
     /// [`remodeling_feature::BoundedDetectionPreparation`]'s `upright`. Off by default: on the orbit
@@ -27,11 +23,18 @@ pub struct EngineParams {
     pub match_ratio: f32,
     pub match_mutual: bool,
     pub sequential_window: usize,
+    /// 🕸️ Pairs a picture of a large capture brings into matching.
+    pub max_pairs_per_frame: usize,
+    /// 🔁️ Whether alike pictures far apart in capture order are matched.
+    pub loop_closure: bool,
     pub sfm: semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::SfmConfig,
     pub dense: remodeling_dense::PatchMatchConfig,
     pub dense_source_views: usize,
     pub max_registered_cameras: usize,
+    /// 👁️ Most views that get a depth map; `0` takes [`DENSE_VIEWS_MAX`].
     pub max_dense_cameras: usize,
+    /// ☁️ Most points the fused cloud keeps.
+    pub dense_max_points: usize,
     pub tsdf_voxel_size: f64,
     pub tsdf_truncation: f64,
     pub mesh: semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshParams,
@@ -48,17 +51,20 @@ impl Default for EngineParams {
             ingest: IngestParams::default(),
             assumed_focal_ratio: 1.0,
             distortion: remodeling_camera::Distortion::None,
-            detector: remodeling_feature::BoundedDetector::Orb,
+            detector: remodeling_feature::BoundedDetector::ORB,
             upright_descriptors: false,
             target_feature_count: 500,
             match_ratio: 0.8,
             match_mutual: true,
             sequential_window: 2,
+            max_pairs_per_frame: 16,
+            loop_closure: true,
             sfm: semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::SfmConfig::default(),
             dense: remodeling_dense::PatchMatchConfig::default(),
             dense_source_views: 4,
             max_registered_cameras: 0,
-            max_dense_cameras: 12,
+            max_dense_cameras: 0,
+            dense_max_points: 100_000,
             tsdf_voxel_size: 0.05,
             tsdf_truncation: 0.15,
             mesh: semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshParams::default(),
@@ -71,10 +77,10 @@ impl Default for EngineParams {
 }
 
 /// 📷️ Default pinhole intrinsics assumed for uncalibrated input: `fx = fy = focal_ratio *
-/// max(width, height)` with the principal point at the image center.
+/// max(width, height)` with the principal point at the image centre, in the engine's pixel-centre coordinates.
 pub(super) fn default_intrinsics(width: u32, height: u32, focal_ratio: f64, distortion: remodeling_camera::Distortion) -> remodeling_camera::Intrinsics {
     let f = focal_ratio * f64::from(width.max(height));
-    remodeling_camera::Intrinsics { fx: f, fy: f, cx: f64::from(width) / 2.0, cy: f64::from(height) / 2.0, skew: 0.0, distortion }
+    remodeling_camera::Intrinsics { fx: f, fy: f, cx: f64::from(width) / 2.0, cy: f64::from(height) / 2.0, skew: 0.0, distortion }.in_pixel_centres()
 }
 // #endregion 🔖️Params
 
@@ -97,6 +103,38 @@ pub enum EngineStage {
     Texturing,
     Done,
     Failed,
+}
+
+/// 🧠️ Free memory every unit of work asks for first.
+pub(super) const MEMORY_HEADROOM_BYTES: usize = 8 << 20;
+
+/// 🧠️ Working memory of one frame's feature pyramid per pixel.
+pub(super) const FEATURE_BYTES_PER_PIXEL: usize = 24;
+
+/// 🧠️ Working memory of matching, pose estimation, bundle adjustment or motion tracking.
+pub(super) const SPARSE_STAGE_BYTES: usize = 32 << 20;
+
+/// 🧠️ Bytes a kept depth map holds per pixel.
+pub(super) const DEPTH_MAP_BYTES_PER_PIXEL: usize = 8;
+
+/// 🧠️ Working memory of the depth search of one view per pixel.
+pub(super) const DENSE_VIEW_BYTES_PER_PIXEL: usize = 96;
+
+/// 🧠️ Working memory of fusion per point the cloud may keep.
+pub(super) const FUSED_POINT_BYTES: usize = 48;
+
+/// 🧠️ Working memory of surface extraction or cleaning.
+pub(super) const SURFACE_STAGE_BYTES: usize = 64 << 20;
+
+/// 🧠️ Working memory of texturing: the reduced views and the atlas.
+pub(super) const TEXTURING_STAGE_BYTES: usize = 96 << 20;
+
+/// 🧠️ Whether the allocator grants `bytes` in one piece right now. The piece is given back at once.
+pub(super) fn allocatable(bytes: usize) -> bool {
+    let mut probe: Vec<u8> = Vec::new();
+    let granted = probe.try_reserve_exact(bytes).is_ok();
+    std::hint::black_box(probe.as_ptr());
+    granted
 }
 
 /// 📡️ What [`ReconstructionEngine::advance`] returns: still working (with the current stage and a coarse
@@ -128,13 +166,26 @@ pub enum EngineObservation {
     SeedPairFailed { detail: String },
     PointTriangulated { track: usize, point: [f64; 3] },
     PointPruned { track: usize, point: [f64; 3] },
+    /// 🧭️ The sparse reconstruction moved into the frame every later stage and the published result are in.
+    FrameNormalized,
     DepthMapEstimated { view: usize, samples: usize },
     DenseCloudFused { points: usize },
+    /// ☁️ The fused cloud keeps only `kept` of the `consistent` points.
+    DenseCloudThinned { kept: usize, consistent: usize },
+    /// 👁️ Only `views` of the `cameras` placed get a depth map.
+    DenseViewsChosen { views: usize, cameras: usize },
     MeshExtracted { vertices: usize, triangles: usize },
+    /// 🧊️ The surface lattice chosen for this reconstruction: voxels across the object, and the voxels
+    /// across it the document's voxel size asked for.
+    LatticeChosen { cells: u32, requested_cells: u32 },
+    /// 🧠️ The frame count lowered the keypoints each frame keeps below the document's target.
+    FeaturesCapped { per_frame: usize, requested: usize },
     /// 🎞️ The motion stage finished a frame with `tracks` points alive in it.
     MotionFrameTracked { frame: usize, tracks: usize },
     /// 🛤️ The motion stage classified its tracks.
     MotionTracksClassified { tracks: usize, moving: usize },
+    /// 📉️ A global bundle adjustment `pass` finished an iteration at this robust reprojection error.
+    BundleIteration { pass: usize, iteration: usize, error_px: f64 },
 }
 
 /// 🔢️ Ordinal of a non-terminal stage in the fixed pipeline, for [`ReconstructionEngine::progress`]. The optional
@@ -185,38 +236,93 @@ pub(super) fn neighbor_camera_indices(ci: usize, n: usize, k: usize) -> Vec<usiz
     idxs
 }
 
-/// 📏️ The depth interval one reference view's PatchMatch hypothesises over, read off the sparse
-/// reconstruction: the depths of the triangulated points in front of that camera, trimmed to their
-/// 5th–95th percentiles and widened by a fixed factor, then clamped into the configured
-/// `[depth_min, depth_max]`. The configured interval alone is a hazard, not a prior — an
-/// uncalibrated run's `0.1–100` covers three orders of magnitude while the scene sits at a scale the
-/// two-view seed fixed arbitrarily (unit baseline), so uniformly seeded hypotheses almost never land
-/// near the surface and the few iterations a bounded run affords cannot recover them; every depth
-/// map then scatters over the whole frustum, the fused cloud spans the frustum and the meshing
-/// lattice, clamped to 32 cells, covers the scene at a resolution where nothing survives cleaning.
-/// The sparse cloud is the one scene-scaled measurement the pipeline owns, so it narrows the search
-/// to where structure was actually observed (fewer than two points in front of the camera leave the
-/// configured interval untouched).
-pub(super) fn sparse_depth_range(points: &[[f64; 3]], pose: &remodeling_camera::CameraPose, configured: &remodeling_dense::PatchMatchConfig) -> (f32, f32) {
+/// 👁️ Most views that get a depth map in one run.
+pub(super) const DENSE_VIEWS_MAX: usize = 150;
+
+/// 👁️ Dense views every sparse point should be seen by.
+const DENSE_VIEWS_PER_POINT: u8 = 3;
+
+/// 📐️ Views closer together than this share of the scene depth, looking the same way, give the same depth map.
+const DUPLICATE_BASELINE_SHARE: f64 = 0.01;
+
+/// 📐️ Cosine of the angle below which two viewing directions count as the same.
+const DUPLICATE_VIEW_COSINE: f64 = 0.996;
+
+/// 👁️ The registered views that get a depth map, in order: every one but near-duplicates, and above `max` those that let the
+/// most points be seen by [`DENSE_VIEWS_PER_POINT`] views, the rest of the room spread evenly. `seen` holds the points each
+/// view observes, `centres` and `axes` where each view stands and looks, `depth` the typical scene depth.
+pub(super) fn dense_view_indices(centres: &[[f64; 3]], axes: &[[f64; 3]], seen: &[Vec<usize>], points: usize, depth: f64, max: usize) -> Vec<usize> {
+    let mut distinct: Vec<usize> = Vec::with_capacity(centres.len());
+    for view in 0..centres.len() {
+        let duplicate = distinct.iter().any(|&other| {
+            let apart = (0..3).map(|axis| (centres[view][axis] - centres[other][axis]).powi(2)).sum::<f64>().sqrt();
+            apart < DUPLICATE_BASELINE_SHARE * depth && (0..3).map(|axis| axes[view][axis] * axes[other][axis]).sum::<f64>() > DUPLICATE_VIEW_COSINE
+        });
+        if !duplicate {
+            distinct.push(view);
+        }
+    }
+    if distinct.len() <= max {
+        return distinct;
+    }
+    let mut wanted = vec![DENSE_VIEWS_PER_POINT; points];
+    let mut chosen = vec![false; centres.len()];
+    let mut taken = 0;
+    while taken < max {
+        let gain = |view: usize| seen[view].iter().filter(|&&point| wanted[point] > 0).count();
+        let Some((best, _)) = distinct.iter().filter(|&&view| !chosen[view]).map(|&view| (view, gain(view))).filter(|&(_, gain)| gain > 0).max_by_key(|&(view, gain)| (gain, std::cmp::Reverse(view))) else { break };
+        chosen[best] = true;
+        taken += 1;
+        seen[best].iter().for_each(|&point| wanted[point] = wanted[point].saturating_sub(1));
+    }
+    let rest: Vec<usize> = distinct.iter().copied().filter(|&view| !chosen[view]).collect();
+    let room = max - taken;
+    (0..room).for_each(|slot| chosen[rest[slot * rest.len() / room]] = true);
+    distinct.retain(|&view| chosen[view]);
+    distinct
+}
+
+/// 🪟️ The `k` registered views nearest to `ci` in order whose centre lies at least `min_baseline` away: a view from the same
+/// place gives no depth. The plain nearest views when none does.
+pub(super) fn source_camera_indices(ci: usize, centres: &[[f64; 3]], min_baseline: f64, k: usize) -> Vec<usize> {
+    let apart = |other: &usize| (0..3).map(|axis| (centres[*other][axis] - centres[ci][axis]).powi(2)).sum::<f64>().sqrt() >= min_baseline;
+    let mut idxs: Vec<usize> = (0..centres.len()).filter(|other| *other != ci && apart(other)).collect();
+    idxs.sort_by_key(|other| (other.abs_diff(ci), *other));
+    idxs.truncate(k);
+    idxs.sort_unstable();
+    if idxs.is_empty() {
+        return neighbor_camera_indices(ci, centres.len(), k);
+    }
+    idxs
+}
+
+/// 📐️ Least distance between a dense view and a source view, as a share of the view's scene depth.
+pub(super) const MIN_SOURCE_BASELINE_SHARE: f64 = 0.01;
+
+/// 🌫️ The PatchMatch depth search of one view: the 5th to 95th percentile of the depths of the sparse
+/// points it observes, widened by a margin in inverse depth. A view observing fewer than
+/// [`MIN_VIEW_POINTS`] takes the whole cloud's depths, and only a cloud that says nothing the
+/// configured range.
+pub(super) fn sparse_depth_range(points: &[[f64; 3]], observations: &[(usize, usize, [f64; 2])], camera: usize, pose: &remodeling_camera::CameraPose, configured: &remodeling_dense::PatchMatchConfig) -> (f32, f32) {
     const NEAR_FACTOR: f64 = 0.7;
     const FAR_FACTOR: f64 = 1.4;
-    let mut depths: Vec<f64> = points.iter().map(|&point| pose.0.act(point)[2]).filter(|depth| depth.is_finite() && *depth > 0.0).collect();
+    const MIN_VIEW_POINTS: usize = 8;
+    let depth = |point: [f64; 3]| Some(pose.0.act(point)[2]).filter(|depth| depth.is_finite() && *depth > 0.0);
+    let mut depths: Vec<f64> = observations.iter().filter(|observation| observation.0 == camera).filter_map(|observation| depth(*points.get(observation.1)?)).collect();
+    if depths.len() < MIN_VIEW_POINTS {
+        depths = points.iter().filter_map(|&point| depth(point)).collect();
+    }
     if depths.len() < 2 {
         return (configured.depth_min, configured.depth_max);
     }
     depths.sort_by(f64::total_cmp);
     let trim = depths.len() / 20;
-    let near = depths[trim] * NEAR_FACTOR;
-    let far = depths[depths.len() - 1 - trim] * FAR_FACTOR;
-    let lower = f64::from(configured.depth_min).min(f64::from(configured.depth_max));
-    let upper = f64::from(configured.depth_max).max(f64::from(configured.depth_min));
-    let near = near.clamp(lower, upper) as f32;
-    let far = far.clamp(lower, upper) as f32;
-    if far > near { (near, far) } else { (configured.depth_min, configured.depth_max) }
+    ((depths[trim] * NEAR_FACTOR) as f32, (depths[depths.len() - 1 - trim] * FAR_FACTOR) as f32)
 }
 
 /// 🧭️ Moves the sparse reconstruction into the frame every later stage and the published result
-/// assume: the point centroid at the origin and the points' RMS radius at one unit. A monocular
+/// assume: the centroid of the points near the median at the origin and their RMS radius at one unit, so far
+/// mistriangulations do not shrink the object. A monocular
 /// reconstruction's gauge is whatever the seed pair's unit baseline made it — on the orbit fixture
 /// the scene came out ~9.5 units wide, twelve units from the origin — so without this the
 /// document's millimetre voxel size (sized for a metre-scale scene) met a lattice of thirty-two
@@ -225,12 +331,21 @@ pub(super) fn sparse_depth_range(points: &[[f64; 3]], pose: &remodeling_camera::
 /// with the points and the dense stage's sparse-derived depth ranges stay consistent.
 pub(super) fn normalize_reconstruction_frame(reconstruction: &mut semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::Reconstruction) {
     const MIN_POINTS: usize = 4;
+    const OUTLIER_MEDIAN_RADII: f64 = 3.0;
     if reconstruction.points.len() < MIN_POINTS {
         return;
     }
-    let count = reconstruction.points.len() as f64;
-    let centroid = reconstruction.points.iter().fold([0.0f64; 3], |acc, p| [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]]).map(|sum| sum / count);
-    let rms = (reconstruction.points.iter().map(|p| (p[0] - centroid[0]).powi(2) + (p[1] - centroid[1]).powi(2) + (p[2] - centroid[2]).powi(2)).sum::<f64>() / count).sqrt();
+    let median = |mut values: Vec<f64>| {
+        let middle = values.len() / 2;
+        *values.select_nth_unstable_by(middle, f64::total_cmp).1
+    };
+    let centre: [f64; 3] = std::array::from_fn(|axis| median(reconstruction.points.iter().map(|point| point[axis]).collect()));
+    let radius = |point: &[f64; 3]| (0..3).map(|axis| (point[axis] - centre[axis]).powi(2)).sum::<f64>().sqrt();
+    let reach = OUTLIER_MEDIAN_RADII * median(reconstruction.points.iter().map(radius).collect());
+    let inliers: Vec<&[f64; 3]> = reconstruction.points.iter().filter(|point| radius(point) <= reach).collect();
+    let count = inliers.len() as f64;
+    let centroid: [f64; 3] = std::array::from_fn(|axis| inliers.iter().map(|point| point[axis]).sum::<f64>() / count);
+    let rms = (inliers.iter().map(|point| (0..3).map(|axis| (point[axis] - centroid[axis]).powi(2)).sum::<f64>()).sum::<f64>() / count).sqrt();
     if !rms.is_finite() || rms < 1e-9 {
         return;
     }
@@ -244,8 +359,35 @@ pub(super) fn normalize_reconstruction_frame(reconstruction: &mut semio_s_artifa
     }
 }
 
-pub(super) fn compute_voxel_bounds_from_extrema(lo: [f64; 3], hi: [f64; 3], voxel_size: f64) -> ([i32; 3], [i32; 3]) {
-    const MAX_CELLS_PER_AXIS: i32 = 32;
+/// 🌫️ Points the preview of a running dense stage holds at most.
+pub const DENSE_PREVIEW_MAX: usize = 8_192;
+
+/// 🧊️ Finest lattice along the object's longest axis; with its padding it stays within
+/// [`MAX_LATTICE_CELLS_PER_AXIS`].
+pub(super) const MAX_OBJECT_CELLS: f64 = 128.0;
+
+/// 🧊️ Coarsest lattice along the object's longest axis.
+pub(super) const MIN_OBJECT_CELLS: f64 = 24.0;
+
+const MAX_LATTICE_CELLS_PER_AXIS: i32 = 200;
+
+/// 📦️ The 2nd to 98th percentile box of a point set, so a few stray points cannot stretch the lattice.
+pub(super) fn robust_bounds(points: &[[f64; 3]]) -> Option<([f64; 3], [f64; 3])> {
+    if points.is_empty() {
+        return None;
+    }
+    let (mut low, mut high) = ([0.0; 3], [0.0; 3]);
+    for axis in 0..3 {
+        let mut values: Vec<f64> = points.iter().map(|point| point[axis]).collect();
+        values.sort_by(f64::total_cmp);
+        let trim = values.len() / 50;
+        low[axis] = values[trim];
+        high[axis] = values[values.len() - 1 - trim];
+    }
+    Some((low, high))
+}
+
+pub fn compute_voxel_bounds_from_extrema(lo: [f64; 3], hi: [f64; 3], voxel_size: f64) -> ([i32; 3], [i32; 3]) {
     if !lo.iter().all(|value| value.is_finite()) || !hi.iter().all(|value| value.is_finite()) || voxel_size <= 0.0 {
         return ([-4; 3], [4; 3]);
     }
@@ -257,7 +399,7 @@ pub(super) fn compute_voxel_bounds_from_extrema(lo: [f64; 3], hi: [f64; 3], voxe
         let raw_minimum = ((lo[axis] - padding) / voxel_size).floor() as i32 - 2;
         let raw_maximum = ((hi[axis] + padding) / voxel_size).ceil() as i32 + 2;
         let center = (raw_minimum + raw_maximum) / 2;
-        let half = ((raw_maximum - raw_minimum) / 2).clamp(4, MAX_CELLS_PER_AXIS / 2);
+        let half = ((raw_maximum - raw_minimum) / 2).clamp(4, MAX_LATTICE_CELLS_PER_AXIS / 2);
         minimum[axis] = center - half;
         maximum[axis] = center + half;
     }

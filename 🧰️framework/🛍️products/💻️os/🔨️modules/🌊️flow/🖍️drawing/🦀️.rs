@@ -28,7 +28,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[path = "🧭️kernel-types-and-path-segments/🦀️.rs"]
 mod kernel_types_and_path_segments;
 pub use kernel_types_and_path_segments::{
-    Affine2D, DrawingFontFamily, DrawingHandle, DrawingKind, DrawingNode, DrawingScene, FillStyle, GradientStop,
+    Affine2D, DrawingFontFamily, DrawingHandle, DrawingKind, DrawingNode, DrawingScene, FillRule, FillStyle, GradientStop,
     LineCap, LineJoin, SceneNode, StrokeStyle,
 };
 use kernel_types_and_path_segments::{optional_path_segments, PathSegmentJson};
@@ -54,7 +54,7 @@ mod affine_path_geometry;
 
 #[path = "🗄️store-and-geometry/🦀️.rs"]
 mod store_and_geometry;
-pub use store_and_geometry::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, DrawingStore, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
+pub use store_and_geometry::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, DrawingStore, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY};
 use store_and_geometry::{polyline_segments, rect_segments};
 
 #[path = "🧾️svg-and-pdf-export/🦀️.rs"]
@@ -64,8 +64,21 @@ use svg_and_pdf_export::{serialize_pdf, serialize_svg};
 #[path = "🧱️kernel-impl/🦀️.rs"]
 mod kernel_impl;
 
+#[path = "🚨️refusal/🦀️.rs"]
+mod refusal;
+pub use refusal::{DrawingLanguage, DrawingRefusal, MAX_DRAWING_COORDINATE};
+
+#[path = "🔀️boolean/🦀️.rs"]
+mod boolean;
+pub use boolean::{DrawingBoolean, DrawingBooleanProgress};
+
+#[path = "📨️scene-pages/🦀️.rs"]
+mod scene_pages;
+pub use scene_pages::{answer_drawing_scene_read, await_drawing_export, drawing_scene_answer_of, drawing_scene_deadline, expire_drawing_scene_read, take_drawing_exports, DRAWING_SCENE_NO_ANSWER, DRAWING_SCENE_PAGE_DEADLINE_MS, DRAWING_SCENE_PAGE_RETRIES, accept_drawing_scene_page, begin_drawing_scene_read, drawing_scene_json, drawing_scene_page, drawing_scene_page_of, drawing_scene_read, drawing_scene_request_json, follow_drawing_scene_page, next_drawing_scene_request, read_owned_drawing_scenes, retry_refused_drawing_scenes, evaluated_drawing_handles, forget_drawing_scene_read, refuse_drawing_scene, DrawingScenePage, DrawingSceneRead, DRAWING_SCENE_CACHE_BYTES, DRAWING_SCENE_MAXIMUM_BYTES, DRAWING_SCENE_PAGE_BYTES};
+
 #[path = "🌉️json-bridge/🦀️.rs"]
 mod json_bridge;
+use json_bridge::owner_scene as claim_free_scene;
 pub use json_bridge::{
     boolean_segments_json, dispose_drawing, drawing_node_segments_json, export_pdf_json, export_svg_json, render_scene_json,
     retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, with_drawing_kernel, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step, drawing_text_take,
@@ -86,4 +99,7 @@ mod scene_style_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️path-segment-json/🦀️.rs"]
 mod path_segment_json_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🔬️geometry/🦀️.rs"]
+mod geometry_tests;
 // #endregion 🔖️Tests

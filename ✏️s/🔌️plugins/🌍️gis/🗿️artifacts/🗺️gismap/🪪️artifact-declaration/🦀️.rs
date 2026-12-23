@@ -72,8 +72,8 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         )?
         .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.dwg")?, ArtifactCapabilityKind::composer())
-                .descriptor(b"s.stdio.dwg@ac1018/*")?
-                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*20:s.stdio.dwg@ac1018/*")?)?,
+                .descriptor(b"s.stdio.dwg@ac1024/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*20:s.stdio.dwg@ac1024/*")?)?,
         )?
         .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.dxf")?, ArtifactCapabilityKind::composer())
@@ -84,6 +84,21 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.txt")?, ArtifactCapabilityKind::composer())
                 .descriptor(b"s.stdio.txt@utf-8/*")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*19:s.stdio.txt@utf-8/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.csv")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.csv@rfc4180/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*21:s.stdio.csv@rfc4180/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.gpx")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.xml@1.0/gpx")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*19:s.stdio.xml@1.0/gpx")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.kml")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.xml@1.0/kml")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*19:s.stdio.xml@1.0/kml")?)?,
         )?
         .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.codec.document")?, ArtifactCapabilityKind::codec())

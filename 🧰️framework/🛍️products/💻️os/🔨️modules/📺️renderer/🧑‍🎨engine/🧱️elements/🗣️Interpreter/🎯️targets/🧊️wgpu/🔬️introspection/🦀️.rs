@@ -97,6 +97,15 @@ mod map_unavailable_accessibility;
 pub use map_unavailable_accessibility::{map_unavailable_accessibility_entries, MapUnavailableAccessibilityEntry};
 use map_unavailable_accessibility::append_map_unavailable_accessibility_nodes;
 
+#[path = "🧭️map-chrome-accessibility/🦀️.rs"]
+mod map_chrome_accessibility;
+pub use map_chrome_accessibility::{map_chrome_accessibility_entries, MapChromeAccessibilityEntry};
+use map_chrome_accessibility::append_map_chrome_accessibility_nodes;
+
+#[path = "🖼️paint-image-accessibility/🦀️.rs"]
+mod paint_image_accessibility;
+use paint_image_accessibility::append_paint_image_accessibility_nodes;
+
 #[path = "📤️editor-accessibility-frame-stats-and-exports/🦀️.rs"]
 mod editor_accessibility_frame_stats_and_exports;
 pub use editor_accessibility_frame_stats_and_exports::{

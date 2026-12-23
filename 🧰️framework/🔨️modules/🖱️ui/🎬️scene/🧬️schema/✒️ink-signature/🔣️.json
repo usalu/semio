@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio-tech.com/schema/ui/scene/ink-signature.json",
+  "title": "InkSignatureDocument",
+  "description": "✒️ The `documentJson` of an `ink-canvas@1` scene whose `viewMode` is `signature`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "label", "locale", "disabled", "reduced", "value"],
+  "properties": {
+    "schema": { "const": "ink.signature" },
+    "label": { "type": "string" },
+    "locale": { "enum": ["en", "de"] },
+    "disabled": { "type": "boolean" },
+    "reduced": { "type": "boolean" },
+    "value": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/value" }] },
+    "commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controllerId", "action", "argument", "arguments"],
+      "properties": {
+        "controllerId": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "minLength": 1 },
+        "argument": { "type": "string", "minLength": 1 },
+        "arguments": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  },
+  "definitions": {
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "strokes"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "strokes": { "type": "array", "maxItems": 512, "items": { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 4096 } } }
+      }
+    }
+  }
+}

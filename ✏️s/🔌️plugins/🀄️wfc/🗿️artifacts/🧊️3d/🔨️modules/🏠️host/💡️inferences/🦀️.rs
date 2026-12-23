@@ -29,6 +29,21 @@ pub fn wfc3d_inference_service() -> semio_plugin::ArtifactInferenceService {
 }
 
 impl Wfc3dInferenceJob {
+    /// 🚏️ The stage the job is in and how far it got within it.
+    pub fn position(&self) -> (Wfc3dInferenceStage, usize) {
+        (self.stage, self.cursor)
+    }
+
+    /// ⚙️ Whether an engine job is at work, fresh or restoring from a checkpoint.
+    pub fn has_engine_job(&self) -> bool {
+        self.child.is_some() || self.restore.is_some()
+    }
+
+    /// 🤫️ Publishes no intermediate results from the engine job, for a caller that reads none.
+    pub fn without_intermediate_results(&mut self) {
+        self.publish_intermediate = false;
+    }
+
     /// 🧩️ Every node the solver has decided, with its tile.
     fn decided(&self) -> Vec<(usize, &String)> {
         let mut patterns = Vec::new();

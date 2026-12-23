@@ -1,0 +1,12 @@
+{
+  "document": {
+    "schema": "s.home",
+    "catalogGeneration": 42
+  },
+  "dsl": "semio s.home.dsl v1\nschema=s.home gen=42\n",
+  "member": "snapshot.shome.semio",
+  "unknown": {
+    "name": "comment",
+    "value": "not part of a launcher document"
+  }
+}

@@ -77,6 +77,10 @@ semio_ui_locale::app_labels! {
         discard_response: native_en "Remove Response", native_de "Antwort entfernen", reuse_en "Remove Response", reuse_de "Antwort entfernen";
         export_json: native_en "Export Responses as JSON", native_de "Antworten als JSON exportieren", reuse_en "Export Responses as JSON", reuse_de "Antworten als JSON exportieren";
         export_csv: native_en "Export Answers as CSV", native_de "Feldantworten als CSV exportieren", reuse_en "Export Answers as CSV", reuse_de "Feldantworten als CSV exportieren";
+        export_questions_table: native_en "Export Questions as CSV", native_de "Fragen als CSV exportieren", reuse_en "Export Questions as CSV", reuse_de "Fragen als CSV exportieren";
+        export_responses_table: native_en "Export Responses Table as CSV", native_de "Antworttabelle als CSV exportieren", reuse_en "Export Responses Table as CSV", reuse_de "Antworttabelle als CSV exportieren";
+        export_spreadsheet: native_en "Export Spreadsheet (XLSX)", native_de "Tabellenkalkulation exportieren (XLSX)", reuse_en "Export Spreadsheet (XLSX)", reuse_de "Tabellenkalkulation exportieren (XLSX)";
+        import_table: native_en "Import Table or Form…", native_de "Tabelle oder Formular importieren…", reuse_en "Import Table or Form…", reuse_de "Tabelle oder Formular importieren…";
         respond_again: native_en "Start a New Response", native_de "Neue Antwort beginnen", reuse_en "Start a New Response", reuse_de "Neue Antwort beginnen";
         submit: native_en "Submit", native_de "Absenden", reuse_en "Submit", reuse_de "Absenden";
         example_id: native_en "Fixture Slug", native_de "Fixture-Slug", reuse_en "Fixture Slug", reuse_de "Fixture-Slug";

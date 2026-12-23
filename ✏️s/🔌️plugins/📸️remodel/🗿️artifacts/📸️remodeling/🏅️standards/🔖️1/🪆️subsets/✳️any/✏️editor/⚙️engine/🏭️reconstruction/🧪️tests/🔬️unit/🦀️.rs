@@ -15,6 +15,15 @@ mod pipeline_contracts;
 #[path = "🔎️orbit-diagnostics/🦀️.rs"]
 mod orbit_diagnostics;
 
+#[path = "📷️uncalibrated-orbit/🦀️.rs"]
+mod uncalibrated_orbit;
+
+#[path = "🧠️memory-budget/🦀️.rs"]
+mod memory_budget;
+
 #[path = "♻️dense-replay/🦀️.rs"]
 mod dense_replay;
 use dense_replay::*;
+
+#[path = "🏎️sparse-speed/🦀️.rs"]
+mod sparse_speed;

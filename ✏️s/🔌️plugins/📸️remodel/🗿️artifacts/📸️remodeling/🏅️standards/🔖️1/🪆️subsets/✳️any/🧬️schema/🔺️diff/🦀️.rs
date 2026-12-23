@@ -536,13 +536,14 @@ impl RemodelingContentDelta {
         Ok(next)
     }
 
-    /// ➕️ Sequentially composes `later` after `self`: contiguous appends to one artifact merge and a deeper truncation replaces a shallower one directly before it.
+    /// ➕️ Sequentially composes `later` after `self` into the canonical order: rows of different artifacts commute and are ordered by artifact id, contiguous appends to one artifact merge and a deeper truncation replaces a shallower one directly before it.
     pub fn absorb(&mut self, later: Self) {
         for row in later.rows {
-            match (self.rows.last_mut(), &row) {
+            let at = self.rows.iter().rposition(|prior| prior.id() <= row.id()).map_or(0, |position| position + 1);
+            match (self.rows[..at].last_mut(), &row) {
                 (Some(RemodelingContentRow::Append { id, chunks, .. }), RemodelingContentRow::Append { id: later_id, header: None, chunks: more }) if id == later_id => chunks.extend(more.iter().cloned()),
                 (Some(RemodelingContentRow::Truncate { id, from }), RemodelingContentRow::Truncate { id: later_id, from: deeper }) if id == later_id && deeper < from => *from = *deeper,
-                _ => self.rows.push(row),
+                _ => self.rows.insert(at, row),
             }
         }
     }
@@ -792,10 +793,8 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         absorb_rows(&mut self.streams, other.streams);
         absorb_rows(&mut self.assets, other.assets);
         absorb_rows(&mut self.gcps, other.gcps);
-        match (self.durable_artifacts.as_mut(), other.durable_artifacts) {
-            (Some(prior), Some(later)) => prior.absorb(later),
-            (None, Some(later)) => self.durable_artifacts = Some(later),
-            _ => {}
+        if let Some(later) = other.durable_artifacts {
+            self.durable_artifacts.get_or_insert_with(Default::default).absorb(later);
         }
         match (self.calibration.as_mut(), other.calibration) {
             (Some(prior), Some(later)) => {

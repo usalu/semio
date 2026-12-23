@@ -98,6 +98,7 @@ fn output_drawings<'a>(host_snapshot: &FlowHostSnapshot, outputs: &'a semio_fram
 
 /// 🖼️ Projects the program outputs to the scene layers published by the drawing port.
 pub fn generation_output_layers(host_snapshot: &FlowHostSnapshot, eval_json: &str) -> String {
+    semio_os_flow::read_owned_drawing_scenes(eval_json);
     let layers: Vec<semio_framework_pack_json::Value> = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject)
         .map(|outputs| output_drawings(host_snapshot, &outputs).into_iter().flat_map(|(handle, drawing)| scene_layers_from_evaluated_drawing(handle, drawing, "generation2d-drawing-out")).collect())
         .unwrap_or_default();
@@ -136,14 +137,48 @@ pub fn default_snapshot() -> Generation2dSnapshot {
 }
 pub use snapshot_wire_codec::*;
 
-pub fn evaluate_generation_preview(host_snapshot: &FlowHostSnapshot, values: &semio_framework_artifact_playbook_playbook::PlaybookValues) -> String {
-    let mut host = generation_preview_host(host_snapshot, values);
-    let evaluated = host.evaluate().unwrap_or_default();
-    match host.retire_cold() {
-        Ok(()) => evaluated,
-        Err(refusal) => match refusal.resolve() {
-            Ok(()) => evaluated,
-            Err(error) => format!("{{\"error\":{:?}}}", error.into_message()),
-        },
+/// 🚨️ Why a generation2d program could not be evaluated.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Generation2dEvaluationError {
+    Evaluation(String),
+    Retirement(String),
+}
+
+impl Generation2dEvaluationError {
+    /// 📣️ The localized notice of the refusal, with its technical cause.
+    pub fn label(&self) -> semio_ui_locale::LocalizedLabel {
+        match self {
+            Self::Evaluation(cause) => semio_ui_locale::LocalizedLabel::native(&format!("The program could not be evaluated: {cause}"), &format!("Das Programm konnte nicht ausgewertet werden: {cause}")),
+            Self::Retirement(cause) => semio_ui_locale::LocalizedLabel::native(&format!("The evaluation could not be closed: {cause}"), &format!("Die Auswertung konnte nicht abgeschlossen werden: {cause}")),
+        }
     }
+}
+
+impl std::fmt::Display for Generation2dEvaluationError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Evaluation(cause) => write!(formatter, "generation2d evaluation failed: {cause}"),
+            Self::Retirement(cause) => write!(formatter, "generation2d evaluation retirement failed: {cause}"),
+        }
+    }
+}
+
+impl std::error::Error for Generation2dEvaluationError {}
+
+/// 🧮️ Evaluates a generation2d program with the given values, answering the evaluation JSON or why there is none.
+pub fn evaluate_generation(host_snapshot: &FlowHostSnapshot, values: &semio_framework_artifact_playbook_playbook::PlaybookValues) -> Result<String, Generation2dEvaluationError> {
+    let mut host = generation_preview_host(host_snapshot, values);
+    let evaluated = host.evaluate_with_seeds(|_| {}).map_err(|error| Generation2dEvaluationError::Evaluation(error.to_string()));
+    if let Err(refusal) = host.retire_cold() {
+        refusal.resolve().map_err(|error| Generation2dEvaluationError::Retirement(error.into_message().to_string()))?;
+    }
+    evaluated
+}
+
+/// 🖼️ The evaluation JSON a preview port carries; a failed evaluation travels as its `error` envelope.
+pub fn evaluate_generation_preview(host_snapshot: &FlowHostSnapshot, values: &semio_framework_artifact_playbook_playbook::PlaybookValues) -> String {
+    evaluate_generation(host_snapshot, values).unwrap_or_else(|error| {
+        let envelope: semio_framework_pack_json::Object = [("error".into(), semio_framework_pack_json::Value::from(error.to_string()))].into_iter().collect();
+        semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(envelope))
+    })
 }

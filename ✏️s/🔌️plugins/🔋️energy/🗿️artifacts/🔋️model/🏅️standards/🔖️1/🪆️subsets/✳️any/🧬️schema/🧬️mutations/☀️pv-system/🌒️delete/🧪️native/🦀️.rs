@@ -1,6 +1,6 @@
 use super::*;
 use crate::CreatePvSystem;
-#[path="../../../🧳️native/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
+#[path="../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
 use crate::snapshot::original::EnergyModelSnapshot;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]enum Operation{Create(CreatePvSystem),Delete(crate::DeletePvSystem)}
 impl From<CreatePvSystem> for Operation{fn from(p:CreatePvSystem)->Self{Self::Create(p)}}impl From<crate::DeletePvSystem> for Operation{fn from(p:crate::DeletePvSystem)->Self{Self::Delete(p)}}

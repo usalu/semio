@@ -847,3 +847,188 @@ async fn checkpoints_from_before_a_load_return_with_the_undone_load() {
         assert!(history["untrusted"]["content"]["transitions"].as_array().expect("transitions").iter().any(|transition| transition["kind"] == "load"), "{row}: {history}");
     }
 }
+
+/// 📇️ A real `note` document on a folder, edited through the channel whose head courier the law observes.
+struct HeadLaw {
+    _root: semio_os_store_test_support::TempDir,
+    workspace: std::sync::Arc<HeadlessWorkspace>,
+    actions: std::sync::Arc<semio_os_mcp_dispatch::actions::ActionAdapter>,
+    probe: std::sync::Arc<semio_os_mcp_routing::routing_and_shell_routed::HeadProbe>,
+    principal: AgentPrincipal,
+    session: semio_os_mcp_foundation::handles::SessionHandle,
+}
+
+impl HeadLaw {
+    const ARTIFACT: &str = "head-law";
+
+    fn open() -> Self {
+        use semio_os_mcp_foundation::audit::ClientInfo;
+        let root = semio_os_store_test_support::tempdir().expect("tempdir");
+        let workspace = std::sync::Arc::new(history_test_workspace(root.path().to_path_buf(), "agent:history-h"));
+        let channel = workspace.open_routing_channel();
+        let probe = channel.head_probe();
+        let actions = std::sync::Arc::new(semio_os_mcp_dispatch::actions::ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Routing(channel)), std::sync::Arc::new(semio_os_mcp_foundation::handles::HandleTable::new()), std::sync::Arc::new(semio_os_mcp_foundation::handles::IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
+        workspace.bind_root_action_adapter(actions.clone());
+        let kind = workspace.installed_artifact_kinds().expect("kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note kind");
+        workspace.create_plugin_artifact(Self::ARTIFACT, &kind, None, &semio_os_mcp_port::channel_port::ActivationScope::detached()).expect("create");
+        let principal = AgentPrincipal::from_scope_names("agent:history-h".to_string(), "history test", &["artifacts.write".to_string()], None);
+        Self { _root: root, workspace, actions, probe, principal, session: semio_os_mcp_foundation::handles::SessionHandle::new("history-head") }
+    }
+
+    fn exchange(&self, command: AppCommand) -> AppFrame {
+        self.actions.artifact_exchange(&self.principal, &self.session, Self::ARTIFACT, command, &semio_os_mcp_port::channel_port::ActivationScope::detached(), now_ms()).expect("guest exchange")
+    }
+
+    fn prepare(&self, y: u64) -> semio_os_mcp_port::channel_port::PreparedOps {
+        let add = semio_os_mcp_capabilities::core_capabilities::build_catalog().entries.iter().map(|entry| entry.id.as_str().to_string()).find(|id| id.starts_with("note.") && id.ends_with(".addBlock")).expect("`note` publishes addBlock");
+        let AppFrame::Emit { ops, .. } = self.exchange(AppCommand::PureCommand { capability_id: add, input: serde_json::json!({ "kind": "text", "x": 40, "y": y }), view_state: None }) else { panic!("the verb previews operations") };
+        ops
+    }
+
+    fn commit(&self, ops: semio_os_mcp_port::channel_port::PreparedOps, txn_id: &str) {
+        let origin = semio_os_mcp_port::channel_port::MutationOrigin::Agent { principal: self.session.to_string(), invocation_id: txn_id.to_string() };
+        self.exchange(AppCommand::TransactionPrepare { txn_id: txn_id.to_string(), ops, origin });
+        self.exchange(AppCommand::TransactionCommit { txn_id: txn_id.to_string() });
+    }
+
+    fn state(&self) -> (serde_json::Value, serde_json::Value, serde_json::Value) {
+        let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+        let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &self.principal, session: &self.session, scope: &scope, now_ms: now_ms() };
+        let history = self.workspace.artifact_history(&caller, Self::ARTIFACT, None, None).expect("history");
+        let state = self.workspace.artifact_state(&caller, Self::ARTIFACT, &["document".to_string()], None, None, None, |_, _| {}).expect("state");
+        (history["revision"].clone(), history["untrusted"]["content"]["entries"].clone(), state["untrusted"]["content"]["facets"]["document"].clone())
+    }
+
+    fn until(&self, what: &str, reached: impl Fn(&Self) -> bool) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while !reached(self) {
+            assert!(std::time::Instant::now() < deadline, "never {what}: {} reads, {} drops", self.probe.reads(), self.probe.drops());
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+
+    fn stays_quiet(&self) {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+    }
+}
+
+/// 🪤️ A guest that traps inside the background head read loses nothing: the document and its history stay those of the last
+/// acknowledged edit, the guest is replaced once, the same content is not read again, and the next edit works and may be read.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn a_trap_in_the_background_head_read_loses_nothing() {
+    let law = HeadLaw::open();
+    law.probe.trap_next_reads(1);
+    law.commit(law.prepare(20), "head-first");
+    let acknowledged = law.state();
+    law.until("trapped", |law| law.probe.drops() == 1);
+    assert_eq!(law.state(), acknowledged);
+    law.stays_quiet();
+    assert_eq!((law.probe.reads(), law.probe.drops()), (1, 1), "the same content is not read again, and one guest was replaced");
+    law.commit(law.prepare(60), "head-second");
+    assert_eq!(law.state().1.as_array().map(Vec::len), acknowledged.1.as_array().map(|entries| entries.len() + 1));
+    law.until("read the newer content", |law| law.probe.reads() == 2);
+    assert_eq!(law.probe.drops(), 1);
+}
+
+/// 🚧️ No head read starts while a prepared action is pending, however long the gateway stays quiet; it starts once none is.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn no_head_is_read_while_an_action_is_prepared() {
+    let law = HeadLaw::open();
+    let pending = law.prepare(100);
+    law.commit(law.prepare(20), "head-committed");
+    law.stays_quiet();
+    assert_eq!(law.probe.reads(), 0);
+    law.commit(pending, "head-pending");
+    law.until("read the head", |law| law.probe.reads() >= 1);
+}
+
+/// ✂️ Cancelling a call at any point of its prepare or its commit leaves a document the next edit works on, and nothing of the
+/// cancelled call in the guest that serves it.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn an_edit_after_a_cancelled_call_works_at_every_cancel_point() {
+    let law = HeadLaw::open();
+    let mut expected = 0;
+    for (round, milliseconds) in [0_u64, 50, 200, 1_000, 3_000, 8_000].into_iter().enumerate() {
+        for cancel_commit in [false, true] {
+            let token = semio_framework_async::CancelToken::root_now();
+            let scope = semio_os_mcp_port::channel_port::ActivationScope::new(token.clone(), |_, _| {});
+            let ops = cancel_commit.then(|| law.prepare(20 * round as u64));
+            let canceller = std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(milliseconds));
+                token.cancel_now();
+            });
+            let txn_id = format!("cancelled-{round}-{cancel_commit}");
+            let run = |command: AppCommand| law.actions.artifact_exchange(&law.principal, &law.session, HeadLaw::ARTIFACT, command, &scope, now_ms());
+            let outcome = match ops {
+                Some(ops) => {
+                    let origin = semio_os_mcp_port::channel_port::MutationOrigin::Agent { principal: law.session.to_string(), invocation_id: txn_id.clone() };
+                    run(AppCommand::TransactionPrepare { txn_id: txn_id.clone(), ops, origin }).and_then(|_| run(AppCommand::TransactionCommit { txn_id: txn_id.clone() }))
+                }
+                None => {
+                    let add = semio_os_mcp_capabilities::core_capabilities::build_catalog().entries.iter().map(|entry| entry.id.as_str().to_string()).find(|id| id.starts_with("note.") && id.ends_with(".addBlock")).expect("`note` publishes addBlock");
+                    run(AppCommand::PureCommand { capability_id: add, input: serde_json::json!({ "kind": "text", "x": 1, "y": 1 }), view_state: None })
+                }
+            };
+            canceller.join().expect("canceller");
+            expected += usize::from(cancel_commit && outcome.is_ok());
+            let held = law.state().1.as_array().map(Vec::len).expect("entries");
+            assert!(held == expected || (cancel_commit && held == expected + 1), "a cancelled call adds its own edit or nothing: {held} entries, {expected} acknowledged");
+            expected = held;
+            law.commit(law.prepare(10 + round as u64), &format!("after-{round}-{cancel_commit}"));
+            expected += 1;
+            assert_eq!(law.state().1.as_array().map(Vec::len), Some(expected), "the edit after a cancel at {milliseconds} ms");
+        }
+    }
+}
+
+/// 🔚️ However a command ends (refused, cancelled before or during its run, out of time, or its guest trapped and dropped), the
+/// next command works, on the same document and on another one. `SEMIO_END_ROUNDS` sets the rounds of each ending, 100 by default.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn every_end_of_a_command_leaves_the_channel_usable() {
+    use semio_os_mcp_port::channel_port::ActivationScope;
+    let rounds: usize = std::env::var("SEMIO_END_ROUNDS").ok().and_then(|value| value.parse().ok()).unwrap_or(100);
+    let law = HeadLaw::open();
+    let kind = law.workspace.installed_artifact_kinds().expect("kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note kind");
+    law.workspace.create_plugin_artifact("end-other", &kind, None, &ActivationScope::detached()).expect("a second document");
+    let read = |artifact: &str, scope: &ActivationScope| law.actions.artifact_exchange(&law.principal, &law.session, artifact, AppCommand::ReadHistoryPatch, scope, now_ms());
+    for ending in ["refused", "cancelled-before", "cancelled-during", "out-of-time", "trapped-and-dropped"] {
+        for round in 0..rounds {
+            match ending {
+                "refused" => {
+                    law.actions.artifact_exchange(&law.principal, &law.session, HeadLaw::ARTIFACT, AppCommand::TransactionCommit { txn_id: format!("unknown-{round}") }, &ActivationScope::detached(), now_ms()).expect_err("an unknown transaction");
+                }
+                "cancelled-before" | "cancelled-during" => {
+                    let token = semio_framework_async::CancelToken::root_now();
+                    let scope = ActivationScope::new(token.clone(), |_, _| {});
+                    let delay = std::time::Duration::from_millis(if ending == "cancelled-before" { 0 } else { 1 + (round % 40) as u64 * 5 });
+                    if delay.is_zero() {
+                        token.cancel_now();
+                    }
+                    let canceller = std::thread::spawn(move || {
+                        std::thread::sleep(delay);
+                        token.cancel_now();
+                    });
+                    let _ = read(HeadLaw::ARTIFACT, &scope);
+                    canceller.join().expect("canceller");
+                }
+                "out-of-time" => {
+                    let _ = read(HeadLaw::ARTIFACT, &ActivationScope::detached().with_deadline(std::time::Instant::now() + std::time::Duration::from_millis(1)));
+                }
+                _ => {
+                    let drops = law.probe.drops();
+                    law.probe.trap_next_reads(1);
+                    law.commit(law.prepare(20 + round as u64), &format!("trap-{round}"));
+                    law.until("trapped", |law| law.probe.drops() > drops);
+                }
+            }
+            for artifact in [HeadLaw::ARTIFACT, "end-other"] {
+                read(artifact, &ActivationScope::detached()).unwrap_or_else(|error| panic!("{ending} round {round}: `{artifact}` stopped answering: {error:?}"));
+            }
+        }
+    }
+}
+

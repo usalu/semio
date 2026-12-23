@@ -251,7 +251,7 @@ pub(super) mod args_bridge {
     /// 📍️ The stroke points of a `paint-stroke` dispatch — each `{x, y}` or `[x, y]`, non-negative whole cells —
     /// split into the command's two coordinate columns; absent points are an empty stroke.
     fn points(args: Option<&semio_framework_value::DslValue>) -> Result<(Vec<u32>, Vec<u32>), Fault> {
-        let invalid = || Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid"), "paint-stroke points must be {x, y} or [x, y] pairs of non-negative whole cells");
+        let invalid = || Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid"), "paint-stroke points must be {x, y} or [x, y] pairs of non-negative whole cells / Strichpunkte müssen {x, y}- oder [x, y]-Paare nicht negativer ganzer Zellen sein");
         let cell = |value: Option<&semio_framework_value::DslValue>| value.and_then(semio_framework_value::DslValue::as_f64).filter(|value| value.is_finite() && *value >= 0.0 && value.fract() == 0.0 && *value <= f64::from(u32::MAX)).map(|value| value as u32);
         let Some(rows) = field(args, "points") else { return Ok((Vec::new(), Vec::new())) };
         let rows = rows.as_array().ok_or_else(invalid)?;
@@ -289,7 +289,7 @@ pub(super) mod args_bridge {
     }
 
     fn unknown(action: &str) -> Fault {
-        Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("wfc bitmap has no command for action '{action}'"))
+        Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("wfc bitmap has no command for action '{action}' / WFC-Bitmap kennt keinen Befehl für die Aktion '{action}'"))
     }
 
     /// 🚫️ A refused action argument — absent or malformed — answered by name so the shell shows the localized notice instead of acting on a guess.

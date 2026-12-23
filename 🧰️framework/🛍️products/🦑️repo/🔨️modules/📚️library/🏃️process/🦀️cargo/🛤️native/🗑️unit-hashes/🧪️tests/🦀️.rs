@@ -1370,6 +1370,7 @@ fn pruning_the_entry_index_agrees_with_the_python_oracle_and_removes_lost_dead_a
     let cas = scratch("prune-cas");
     for (row, expect) in vectors["cases"].as_array().unwrap().iter().zip(oracle.as_array().unwrap()) {
         for digest in row["present"].as_array().unwrap() { let store = semio_framework_repo_cas_reclaim::Store::new(&cas); let path = store.object_path(digest.as_str().unwrap()); std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(path, b"x").unwrap(); }
+        for digest in row["packed"].as_array().into_iter().flatten() { let store = semio_framework_repo_cas_reclaim::Store::new(&cas); let path = store.object_path(digest.as_str().unwrap()); std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(format!("{}.z", path.display()), b"x").unwrap(); }
         let store = semio_framework_repo_cas_reclaim::Store::new(&cas);
         let got = prune::references(&row["entry"]).is_none_or(|digests| prune::lost(&store, &digests));
         assert_eq!(json!(got), *expect, "{}", row["name"]);

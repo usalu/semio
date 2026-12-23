@@ -1,0 +1,92 @@
+{
+  "rows": [
+    {
+      "name": "empty",
+      "kind": "sparse",
+      "hex": [],
+      "base64": [],
+      "contentId": "remodeling-asset-6c62272e07bb014262b821756295c58d9e3779b185ebca87c2b2ae3d27d4eb4f-0000000000000000"
+    },
+    {
+      "name": "one-empty-leaf",
+      "kind": "image",
+      "hex": [
+        ""
+      ],
+      "base64": [
+        ""
+      ],
+      "contentId": "remodeling-asset-6c62272e07bb014262b821756295c58d9e3779b185ebca87c2b2ae3d27d4eb4f-0000000000000000"
+    },
+    {
+      "name": "one-byte",
+      "kind": "image",
+      "hex": [
+        "00"
+      ],
+      "base64": [
+        "AA=="
+      ],
+      "contentId": "remodeling-asset-e5c9d53722c32326d4c59364fa88e8598efb306b043e0985eb14337b4144258f-0000000000000001"
+    },
+    {
+      "name": "two-bytes",
+      "kind": "image",
+      "hex": [
+        "ff00"
+      ],
+      "base64": [
+        "/wA="
+      ],
+      "contentId": "remodeling-asset-3aba74b012f7de45b2e11967b9404e12ed40cff3a7503f8550d24b28f89a1f44-0000000000000002"
+    },
+    {
+      "name": "three-bytes",
+      "kind": "sparse",
+      "hex": [
+        "0080ff"
+      ],
+      "base64": [
+        "AID/"
+      ],
+      "contentId": "remodeling-asset-9af84e2de12a5bb743ed4e5343ae9913638a0417eb33b4e82d3f297d5aba962d-0000000000000003"
+    },
+    {
+      "name": "two-leaves",
+      "kind": "mesh",
+      "hex": [
+        "6672616d652d61",
+        "746f792d64736d2d74696c65"
+      ],
+      "base64": [
+        "ZnJhbWUtYQ==",
+        "dG95LWRzbS10aWxl"
+      ],
+      "contentId": "remodeling-mesh-00b28a6d3e4df1d986449b32e4279f8a9092066503f583e359ab132b3627e51f-0000000000000013"
+    },
+    {
+      "name": "every-octet",
+      "kind": "mesh",
+      "hex": [
+        "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+      ],
+      "base64": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+      ],
+      "contentId": "remodeling-mesh-5dfbf67fbd121d42fa758fa4e5134e8acfbc9ea9f8135879219575fe5d93ef4e-0000000000000100"
+    }
+  ],
+  "refused": [
+    [
+      1,
+      2,
+      3
+    ],
+    "AAA",
+    "AA=A",
+    "A===",
+    "AA==AA==",
+    "@@@@",
+    "AB=="
+  ]
+}

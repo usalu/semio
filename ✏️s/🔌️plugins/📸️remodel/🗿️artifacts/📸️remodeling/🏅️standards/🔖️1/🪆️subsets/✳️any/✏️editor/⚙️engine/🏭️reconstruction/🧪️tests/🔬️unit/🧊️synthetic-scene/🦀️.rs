@@ -36,7 +36,7 @@ pub(super) fn normalize3(a: [f64; 3]) -> [f64; 3] {
 
 /// 🎥️ Look-at camera pose (world→camera), mirroring `remodeling_mesh`'s own test helper of the same
 /// shape: right-handed, `y`-up unless looking near-vertically.
-fn look_at_pose(eye: [f64; 3], target: [f64; 3]) -> remodeling_camera::CameraPose {
+pub(super) fn look_at_pose(eye: [f64; 3], target: [f64; 3]) -> remodeling_camera::CameraPose {
     let forward = normalize3(sub3(target, eye));
     let world_up = if forward[1].abs() > 0.95 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
     let right = normalize3(cross3(forward, world_up));

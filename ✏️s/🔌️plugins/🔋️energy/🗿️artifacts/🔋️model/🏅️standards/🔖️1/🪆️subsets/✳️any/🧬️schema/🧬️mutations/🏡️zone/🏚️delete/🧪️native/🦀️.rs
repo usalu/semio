@@ -1,6 +1,6 @@
 use super::*;
 use crate::CreateZone;
-#[path="../../../🧳️native/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
+#[path="../../../🧳️native-lifecycle/🌱️construction/🧪️tests/🧰️leaf/🦀️.rs"]mod laws;
 use crate::snapshot::original::EnergyModelSnapshot;
 #[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]enum Operation{Create(CreateZone),Delete(crate::DeleteZone)}
 impl From<CreateZone> for Operation{fn from(p:CreateZone)->Self{Self::Create(p)}}impl From<crate::DeleteZone> for Operation{fn from(p:crate::DeleteZone)->Self{Self::Delete(p)}}

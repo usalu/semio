@@ -2,7 +2,7 @@ import{fleetCollectBothV1,FLEET_COLLECT_POLICY_V1,type FleetCollectClassOutcomeV
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{HOST_WARDEN_TABLES_V1,classifyWardenSubjectsV1,discoverWardenWorkspacesV1,planWardenSignalsV1,type HostWardenRowV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 
-const L=FLEET_COLLECT_POLICY_V1.leakedProcesses,reapers=new RegExp(L.reapers,"u");
+const L=FLEET_COLLECT_POLICY_V1.leakedProcesses,reapers=new RegExp(L.reapers,"u"),servers=new RegExp(L.servers,"u"),launchers=new RegExp(L.launchers,"u");
 
 /** 🧟️ The declared rule of the leaked-process class: the kinds of repository work it may end, what counts as a reaper, the age and size limits and the grace of a termination. */
 export const LEAKED_PROCESS_POLICY_V1=L;
@@ -32,6 +32,14 @@ export function leakedProcessOrphanedV1(parent:number,parentCommand:string|undef
  return parent<=1||parentCommand===undefined||reapers.test(parentCommand);
 }
 
+/** 🧟️ The parent that decides whether a stdio server has lost its client: the first ancestor that is no `repo` launcher, since a launcher left behind only forwards the pipes of the session that started it. Pure. */
+export function leakedServerOwnerV1(parent:number,rows:ReadonlyMap<number,HostWardenRowV1>):number{
+ const seen=new Set<number>();
+ let at=parent;
+ for(let row=rows.get(at);at>1&&row!==undefined&&launchers.test(row.command)&&!seen.has(at);row=rows.get(at)){seen.add(at);at=row.parent;}
+ return at;
+}
+
 /** 🧟️ What the scan asks of the machine; tests replace each. `table` answers the process table (`null` when it cannot be read), `grants` the pids that hold a live capacity grant (`null` when unknown), `protect` the command fragments the operator protects, `startOf` the creation time of a process in ms (`undefined` when unreadable), `self` the pid of this collection and its ancestors and `terminate` ends one tree whose root is pinned by pid and creation time (`true` when the root is gone afterwards). */
 export type LeakedProcessPortsV1=Readonly<{now():number;table():readonly HostWardenRowV1[]|null;grants():readonly number[]|null;queue?():ReadonlyMap<number,number>|null;protect():readonly string[];startOf(pid:number):number|undefined;self():ReadonlySet<number>;terminate(target:Readonly<{pid:number;startMs:number;kind:string}>,signal?:AbortSignal):Promise<boolean>}>;
 export type LeakedProcessRowV1=Readonly<{path:string;pid:number;kind:string;bytes:number;processes:number;ageMs:number;startMs:number|undefined}&LeakedProcessVerdictV1>;
@@ -49,7 +57,8 @@ export function scanLeakedProcessesV1(root:string,ports:LeakedProcessPortsV1):Re
   if(below(subject.pid))continue;
   trees++;
   const row=byPid.get(subject.pid)!,plan=planWardenSignalsV1(table,{pid:subject.pid,scope:"tree"},HOST_WARDEN_TABLES_V1,self),members=new Set(plan),kilobytes=plan.reduce((sum,pid)=>sum+(byPid.get(pid)?.memoryKilobytes??0),0),startMs=ports.startOf(subject.pid);
-  const verdict=decideLeakedProcessV1({self:self.has(subject.pid),listed:(L.kinds as readonly string[]).includes(subject.kind),orphaned:leakedProcessOrphanedV1(row.parent,byPid.get(row.parent)?.command),granted:grants===null?null:grants.some(pid=>members.has(pid)),identified:startMs!==undefined,ageMs:subject.elapsedSeconds*1000,kilobytes,stranded:queue!==null&&[...members].some(pid=>{const arrived=queue.get(pid);return arrived!==undefined&&ports.now()-arrived>=L.strandedWaitMilliseconds;})});
+  const server=servers.test(row.command),owner=server?leakedServerOwnerV1(row.parent,byPid):row.parent;
+  const verdict=decideLeakedProcessV1({self:self.has(subject.pid),listed:server||(L.kinds as readonly string[]).includes(subject.kind),orphaned:leakedProcessOrphanedV1(owner,byPid.get(owner)?.command),granted:grants===null?null:grants.some(pid=>members.has(pid)),identified:startMs!==undefined,ageMs:subject.elapsedSeconds*1000,kilobytes,stranded:queue!==null&&[...members].some(pid=>{const arrived=queue.get(pid);return arrived!==undefined&&ports.now()-arrived>=L.strandedWaitMilliseconds;})});
   rows.push(Object.freeze({path:`${subject.kind} ${subject.pid}: ${row.command.replace(/\s+/gu," ").slice(0,120)}`,pid:subject.pid,kind:subject.kind,bytes:kilobytes*1024,processes:plan.length,ageMs:subject.elapsedSeconds*1000,startMs,...verdict}));
  }
  return Object.freeze({rows:Object.freeze(rows.sort((first,second)=>first.pid-second.pid)),known:true,trees});

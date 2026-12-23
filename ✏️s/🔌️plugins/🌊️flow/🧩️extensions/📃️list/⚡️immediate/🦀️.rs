@@ -2,7 +2,7 @@
 
 use super::job::{as_item, hold, length, list_at, same_schema, Held};
 use flow_extension_sdk::authoring::{number, outputs, read_boolean, read_integer};
-use neural_engine::{ColdDictionaryBuilder, Dictionary, EvalError, Value};
+use neural_engine::{ColdDictionaryBuilder, Dictionary, EvalError, Value, SCHEMA_KEY};
 
 const MAXIMUM_READ: i64 = 1024;
 
@@ -31,12 +31,22 @@ flow_extension_sdk::immediate_operator!(
 );
 
 flow_extension_sdk::immediate_operator!(
-    /// 📦️ Wraps the connected values into a list.
+    /// 📦️ Wraps the connected value into a list; a whole merged output gives one item per channel, in channel order.
     Pack, |input| {
+        let connected: Vec<&Value> = match input.get("*") {
+            Some(value) => vec![value],
+            None => input.iter().filter(|(key, _)| key.as_str() != SCHEMA_KEY).map(|(_, value)| value).collect(),
+        };
+        let mut schema = None;
+        let mut items = Vec::with_capacity(connected.len());
+        for value in connected {
+            let item = as_item(value)?;
+            same_schema(&mut schema, item.value())?;
+            items.push(item);
+        }
         let mut list = ColdDictionaryBuilder::from_dictionary(Dictionary::with_schema("list"));
-        match input.get("*") {
-            Some(value) => list.insert("0".into(), value.clone()),
-            None => for (key, value) in input.iter() { list.insert(key.clone(), value.clone()); },
+        for (index, item) in items.into_iter().enumerate() {
+            list.insert(index.to_string(), item.into_value());
         }
         Ok(outputs([("list", Value::Dictionary(list.finish()))]))
     }

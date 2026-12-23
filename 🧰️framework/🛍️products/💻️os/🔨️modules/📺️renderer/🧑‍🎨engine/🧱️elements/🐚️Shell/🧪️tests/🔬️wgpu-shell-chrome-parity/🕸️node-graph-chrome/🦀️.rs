@@ -21,7 +21,7 @@ fn the_evaluation_pill_and_its_control_say_what_the_shared_cases_say() {
 
 #[test]
 fn shift_escape_cancels_a_running_evaluation_and_shift_l_tidies() {
-    let shift = PointerModifiers { shift: true, ctrl: false, alt: false, meta: false, repeat: false };
+    let shift = PointerModifiers { shift: true, ctrl: false, alt: false, meta: false, repeat: false, physical: None };
     let plain = PointerModifiers { shift: false, ..shift };
     let chord = |action: &KeyAction, modifiers: &PointerModifiers, cancel: Option<&str>| semio_renderer_wgpu_shell_pointer::node_graph_chord_action(action, modifiers, cancel, "flow", "surface", "window");
     let cancelled = chord(&KeyAction::Escape, &shift, Some("flowEvalCancel")).expect("a running evaluation is cancelled");

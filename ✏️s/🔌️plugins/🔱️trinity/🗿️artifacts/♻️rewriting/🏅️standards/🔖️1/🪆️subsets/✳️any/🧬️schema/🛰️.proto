@@ -2,11 +2,19 @@ syntax = "proto3";
 package semio.s.trinity.rewriting.artifact;
 import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto";
 import "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🛰️.proto";
-message RewritingArtifact { semio.s.trinity.jack.snapshot.JackSnapshot working_graph = 1; Lhs lhs = 2; Rhs rhs = 3; map<string, semio.framework.graph.manifest.PropertyValue> parameter_bindings = 4; map<string, LayoutPoint> rule_layout = 5; }
-message Pattern { string left_var = 1; string left_kind = 2; optional string edge_var = 3; optional string edge_kind = 4; optional string right_var = 5; optional string right_kind = 6; }
-message Lhs { Pattern pattern = 1; optional string where_clause = 2; }
+message RewritingArtifact { semio.s.trinity.jack.snapshot.JackSnapshot working_graph = 1; Rule rule = 2; map<string, semio.framework.graph.manifest.PropertyValue> parameter_bindings = 3; map<string, LayoutPoint> rule_layout = 4; }
+enum RuleRole { RULE_ROLE_UNSPECIFIED = 0; RULE_ROLE_PRESERVE = 1; RULE_ROLE_DELETE = 2; RULE_ROLE_CREATE = 3; RULE_ROLE_FORBID = 4; }
+enum RulePortDirection { RULE_PORT_DIRECTION_UNSPECIFIED = 0; RULE_PORT_DIRECTION_IN = 1; RULE_PORT_DIRECTION_OUT = 2; RULE_PORT_DIRECTION_UNDIRECTED = 3; }
+message RulePort { string id = 1; optional string kind = 2; optional RulePortDirection direction = 3; }
+message RuleNode { string var = 1; optional string kind = 2; RuleRole role = 3; optional string group = 4; bool ensure = 5; repeated RulePort ports = 6; }
+message RuleEndpoint { string node = 1; optional string port = 2; }
+message RuleEdge { string var = 1; optional string kind = 2; RuleRole role = 3; optional string group = 4; bool ensure = 5; bool directed = 6; RuleEndpoint source = 7; RuleEndpoint target = 8; }
+message RuleAssignment { string var = 1; string property = 2; string expression = 3; }
 enum ParameterKind { PARAMETER_KIND_UNSPECIFIED = 0; STRING = 1; NUMBER = 2; BOOLEAN = 3; }
 message ParameterSpec { string name = 1; ParameterKind kind = 2; semio.framework.graph.manifest.PropertyValue default = 3; }
-message Assignment { string var = 1; string prop = 2; semio.framework.graph.manifest.PropertyValue value = 3; }
-message Rhs { repeated Pattern create = 1; repeated string delete = 2; repeated Assignment set = 3; repeated Pattern merge = 4; repeated ParameterSpec parameters = 5; }
+enum RuleMode { RULE_MODE_UNSPECIFIED = 0; RULE_MODE_ONCE = 1; RULE_MODE_ALL = 2; RULE_MODE_EXHAUSTIVE = 3; }
+enum RuleDangling { RULE_DANGLING_UNSPECIFIED = 0; RULE_DANGLING_DELETE = 1; RULE_DANGLING_REFUSE = 2; }
+message RuleLimits { uint32 steps = 1; uint32 elements = 2; uint32 matches = 3; }
+message RuleStrategy { RuleMode mode = 1; RuleDangling dangling = 2; bool injective = 3; RuleLimits limits = 4; }
+message Rule { repeated RuleNode nodes = 1; repeated RuleEdge edges = 2; optional string condition = 3; repeated RuleAssignment assignments = 4; repeated ParameterSpec parameters = 5; RuleStrategy strategy = 6; }
 message LayoutPoint { fixed64 x_ieee754_bits = 1; fixed64 y_ieee754_bits = 2; }

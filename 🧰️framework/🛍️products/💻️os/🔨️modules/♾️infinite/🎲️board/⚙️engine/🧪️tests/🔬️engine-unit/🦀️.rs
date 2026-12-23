@@ -1,7 +1,7 @@
 //! 🧪️ engine tests (🔬️engine-unit): compiled against the `testkit` surface of the board crates.
 
 use graph::PortModel;
-use semio_os_infinite_board_engine::{GraphEngine, handle_position, InteractionMode, pick_merge_mode_for_modifiers, region_bounds, region_grip_at, region_grip_drag, REGION_HIT_TOLERANCE_PX, REGION_MIN_EXTENT_WORLD, RegionGrip, rotate_point_about, selection_drag_enclosing, selection_drag_enclosing_rectangle, snap_region_scalar, snap_transform_angle, transform_pivot_of, transform_ring_angle_delta, TRANSFORM_RING_GAP_PX, transform_ring_hit, TRANSFORM_RING_HIT_TOLERANCE_PX, TRANSFORM_RING_MIN_RADIUS_PX, transform_ring_radius_world};
+use semio_os_infinite_board_engine::{GraphEngine, BoardEngine, handle_position, InteractionMode, pick_merge_mode_for_modifiers, region_bounds, region_grip_at, region_grip_drag, REGION_HIT_TOLERANCE_PX, REGION_MIN_EXTENT_WORLD, RegionGrip, rotate_point_about, selection_drag_enclosing, selection_drag_enclosing_rectangle, snap_region_scalar, snap_transform_angle, transform_pivot_of, transform_ring_angle_delta, TRANSFORM_RING_GAP_PX, transform_ring_hit, TRANSFORM_RING_HIT_TOLERANCE_PX, TRANSFORM_RING_MIN_RADIUS_PX, transform_ring_radius_world};
 use semio_framework_canvas::{CubicBez, Point};
 use graph::{Directed, HandleRole, Normal, Ported, Undirected};
 use semio_framework_canvas as canvas;
@@ -667,3 +667,12 @@ fn snap_region_scalar_quantizes_only_under_a_real_step() {
     assert!(snap_region_scalar(f64::NAN, Some(10.0)).is_nan(), "a non-finite value is passed through rather than rounded to zero");
 }
 //#endregion 🎯️TargetRegions
+
+#[test]
+fn port_types_answer_the_item_port_rows_the_evaluator_answers() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/🔌️item-ports.json")).expect("item port fixture");
+    let types = |value: &serde_json::Value| value.as_array().expect("types").iter().map(|entry| entry.as_str().expect("type").to_string()).collect::<Vec<_>>();
+    for row in fixture["rows"].as_array().expect("rows") {
+        assert_eq!(BoardEngine::port_value_types_compatible(&types(&row["source"]), &types(&row["target"])), row["compatible"].as_bool().expect("verdict"), "{row}");
+    }
+}

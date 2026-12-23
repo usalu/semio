@@ -132,6 +132,24 @@ const PANEL_TREE: BuiltNode = node({
     node({ key: "summary", component: { type: "keyValueList", entries: [{ label: "Id", value: "node-42" }, { label: "Updated", value: "2026-07-19" }] } }),
   ],
 });
+/** ⌨️ One labelled field per input kind: the text kinds bounded to 40 characters, the file bounded to 1 MiB, plus an
+ * unselected segmented choice. */
+const INPUT_KINDS_TREE: BuiltNode = node({
+  key: "story-input-kinds",
+  component: { type: "container", role: "section", label: "Input kinds", description: null, required: null, error: null, defaultOpen: true, dropOverlay: null },
+  layout: COLUMN,
+  children: [
+    ...(["text", "longText", "number", "date", "color", "file", "email", "url", "tel", "time", "dateTime"] as const).map((kind) =>
+      node({
+        key: `field-${kind}`,
+        component: { type: "container", role: "field", label: kind, description: null, required: null, error: null, defaultOpen: null, dropOverlay: null },
+        layout: COLUMN,
+        children: [node({ key: `input-${kind}`, component: { type: "input", kind, value: "", placeholder: null, commit: kind === "file" ? null : "blur", min: null, max: null, step: null, accept: null, precision: null, snaps: [], maxLength: ["text", "longText", "email", "url", "tel"].includes(kind) ? 40 : null, maxBytes: kind === "file" ? 1024 * 1024 : null }, bindings: [bind(kind === "file" ? "change" : "commit", "setAnswer")] })],
+      })
+    ),
+    node({ key: "choice", component: { type: "select", value: "", items: [{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }], placeholder: null, appearance: "segmented" }, bindings: [bind("change", "setRating")] }),
+  ],
+});
 //#endregion Fixtures
 
 //#region StoryHost
@@ -187,4 +205,9 @@ export const Tree: Story = {
 /** 🎛️ `section`/`field` containers wrapping `"input"`/`"select"`, plus a bare `"slider"` and `"keyValueList"`. */
 export const Panel: Story = {
   args: { surface: "story.ui-interpreter.panel", node: PANEL_TREE },
+};
+
+/** ⌨️ Every `"input"` kind with its bounds, and an unselected segmented choice. */
+export const InputKinds: Story = {
+  args: { surface: "story.ui-interpreter.input-kinds", node: INPUT_KINDS_TREE },
 };

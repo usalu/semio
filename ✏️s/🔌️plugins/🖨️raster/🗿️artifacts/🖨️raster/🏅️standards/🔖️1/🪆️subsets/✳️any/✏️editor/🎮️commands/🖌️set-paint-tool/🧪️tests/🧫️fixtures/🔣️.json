@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "value": "on",
+      "expected": true
+    },
+    {
+      "value": "off",
+      "expected": false
+    },
+    {
+      "value": true,
+      "expected": true
+    },
+    {
+      "value": false,
+      "expected": false
+    },
+    {
+      "value": "yes",
+      "expected": null
+    },
+    {
+      "value": 1,
+      "expected": null
+    }
+  ]
+}

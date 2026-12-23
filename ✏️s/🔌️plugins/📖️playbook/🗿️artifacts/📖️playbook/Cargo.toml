@@ -55,6 +55,31 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-stdio-semio-flow]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/📦️packages/🦀️rust"
 
+[workspace.dependencies.base64_codec]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+package = "semio-framework-io-base64"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base]
+path = "../../../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base-model]
+path = "../../../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-exchange-document]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📑️document/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-html-snapshot]
+path = "../../../🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-md]
+path = "../../../🗄️stdio/🗿️artifacts/📝️md/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf]
+path = "../../../🗄️stdio/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-txt]
+path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀️rust"
+
 [workspace.dependencies.serde]
 version = "1.0.228"
 features = [ "derive" ]

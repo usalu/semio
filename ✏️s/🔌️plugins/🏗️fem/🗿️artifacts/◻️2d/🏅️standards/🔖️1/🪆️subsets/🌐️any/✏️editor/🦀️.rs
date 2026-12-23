@@ -36,6 +36,7 @@ use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::patch_supp
 use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::remove_selection;
 use crate::editor::fem2d::commands::result_animation_tick;
 use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::set_active_example;
+use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::media::{export_media, import_media_file, load_media_request};
 use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::set_analysis_settings;
 use crate::editor::fem2d::commands::set_camera;
 use crate::editor::fem2d::commands::set_result_animation;
@@ -162,6 +163,9 @@ semio_plugin::app_commands! {
         "rotateSelection" as "rotate-selection" => rotate_selection::RotateSelection,
         "scaleSelection" as "scale-selection" => scale_selection::ScaleSelection,
         "setTransformGumballFlag" as "set-transform-gumball-flag" => set_transform_gumball_flag::SetTransformGumballFlag,
+        "exportMedia" as "export-media" => export_media::ExportMedia,
+        "loadMediaRequest" as "load-media-request" => load_media_request::LoadMediaRequest,
+        "importMediaFile" as "import-media-file" => import_media_file::ImportMediaFile,
     }
 }
 
@@ -173,7 +177,7 @@ semio_plugin::app_commands! {
 mod retained_command_contracts_and_work;
 use retained_command_contracts_and_work::{
     fem2d_document_items, fem2d_retained_contract, fem2d_tool_contract, fem2d_one_shot_reduce, Fem2dRetainedWork, FEM2D_MAXIMUM_DOCUMENT_ITEMS,
-    FEM2D_PUBLICATION_CONTRACTS, FEM2D_RETAINED_PAYLOAD_SCHEMA, FEM2D_RETAINED_RAW_BYTES,
+    FEM2D_PUBLICATION_CONTRACTS, FEM2D_RETAINED_PAYLOAD_SCHEMA, FEM2D_RETAINED_RAW_BYTES, FEM2D_IMPORT_RAW_BYTES,
     FEM2D_RETAINED_TOOL_IDS, FEM2D_RETAINED_WORK_ITEMS,
 };
 

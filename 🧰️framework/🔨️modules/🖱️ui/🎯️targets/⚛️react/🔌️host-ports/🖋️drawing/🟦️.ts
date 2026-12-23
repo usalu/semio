@@ -7,6 +7,7 @@ import { bakeModel, collectPrimitives, type DrawingModel } from "./🧊️model/
 import { Slices } from "./⏱️slices/🟦️.ts";
 import { HATCH_SPACING_MILLIMETRES, HATCH_WIDTH, cutFaces, sectionModel } from "./✂️section/🟦️.ts";
 import { ICON_DRAWING_SECTIONS, writeSvg, type IconDrawingSection, type Picture } from "./📤️svg/🟦️.ts";
+import { textureMeans } from "./🧵️textures/🟦️.ts";
 import { viewCaps, viewFaces, viewFills, viewLines, type IconBrepLinework, type View } from "./🔭️view/🟦️.ts";
 
 export { sunPositionFromAzimuthElevation } from "./🎨️paint/🟦️.ts";
@@ -75,12 +76,14 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
     signal?.throwIfAborted();
     const layers = new LayerTable(primitives.map((primitive) => primitive.layer), drawing.layerMappings, lineScale);
     for (const edge of brep?.payload.edges ?? []) layers.place(edge.layer ?? "");
-    const view: View = { model, primitives, layers, camera, width, height, drawing, painter: new FacetPainter(request.lights, sunDirection(request.lights), drawing), brep, section, slices };
+    const textures = (filled || section) && !drawing.fillColor ? await textureMeans(primitives, slices) : [];
+    const view: View = { model, primitives, layers, textures, camera, width, height, drawing, painter: new FacetPainter(request.lights, sunDirection(request.lights), drawing), brep, section, slices };
     const faces = await viewFaces(view);
     const outlined = drawing.outlineLines === true;
     const blank = drawing.background !== false ? (background(request.background)?.color ?? "#ffffff") : "#ffffff";
-    const cuts = section ? await cutFaces(model, primitives, layers, section, drawing.fillColor, slices) : [];
-    const cut = await viewCaps(view, cuts, (HATCH_SPACING_MILLIMETRES / 25.4) * dpi, blank);
+    const cuts = section ? await cutFaces(model, primitives, layers, textures, section, drawing.fillColor, slices) : [];
+    const spacing = (HATCH_SPACING_MILLIMETRES / 25.4) * dpi;
+    const cut = await viewCaps(view, cuts, spacing, spacing + scaled(drawing.sectionWidth ?? 2 * (drawing.outlineWidth ?? 2)), blank);
     if (sections.has("section-fills")) picture.caps = cut.paths;
     if (sections.has("section-hatch")) picture.hatches = cut.hatches;
     const { chains, boundaries } = await viewLines(view, faces, cut.caps, cuts, shown, outlined, filled);

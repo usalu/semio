@@ -21,10 +21,11 @@ pub fn probe(bytes: &[u8]) -> Result<VideoProbe, VideoError> {
     let codec = codec_from_fourcc_str(track.codec.format.fourcc());
     let avc_config = track.codec.format.is_avc().then(|| AvcDecoderConfigurationV1 { sps: track.codec.sps.clone(), pps: track.codec.pps.clone(), nal_length_size: track.codec.nal_length_size });
     let timescale = track.timescale.max(1);
+    let media_time = track.metadata.edits.iter().find(|edit| edit.media_time >= 0).map_or(0, |edit| edit.media_time);
     let mut dts_accum: u64 = 0;
     let mut samples = Vec::with_capacity(track.samples.len());
     for sample in &track.samples {
-        let pts_ticks = dts_accum as i64 + i64::from(sample.cts_offset);
+        let pts_ticks = dts_accum as i64 + i64::from(sample.cts_offset) - media_time;
         let timestamp_ms = pts_ticks as f64 * 1000.0 / f64::from(timescale);
         samples.push(SampleInfo { data: sample.data.clone(), timestamp_ms });
         dts_accum += u64::from(sample.duration);

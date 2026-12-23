@@ -47,6 +47,7 @@ function stubSession() {
     fitWorldCamera: vi.fn(),
     pointerDownScreen: vi.fn(),
     syncMapJson: vi.fn(),
+    lonLatAtScreenJson: () => "null",
     visibleVectorTilesJson: () => "[]",
     visibleVectorTilesRevision: () => 1,
     prefetchVectorTilesJson: () => "[]",

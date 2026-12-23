@@ -16,6 +16,8 @@ use semio_s_artifact_stdio_semio_base::io::text::codec::dec_quaternion;
 use semio_s_artifact_stdio_semio_base::io::text::codec::enc_quaternion;
 use crate::io::text::snapshot::dec_node;
 use crate::io::text::snapshot::enc_node;
+use crate::io::text::snapshot::dec_paint;
+use crate::io::text::snapshot::enc_paint;
 use crate::io::text::snapshot::dec_layer;
 use crate::io::text::snapshot::enc_layer;
 use semio_s_artifact_stdio_semio_base::io::text::codec::dec_point2;
@@ -88,7 +90,7 @@ fn print_drawing_mutation(m: &SemioDrawingMutation) -> String {
         SemioDrawingMutation::FlattenNode(p) => format!("flatten:{}", enc_node_path(&p.at)),
         SemioDrawingMutation::UnflattenNode(p) => format!("unflatten:{},{}", enc_node_path(&p.at), enc_node(&p.original)),
         SemioDrawingMutation::ReplacePath(p) => format!("replacePath:{},{}", enc_node_path(&p.at), enc_list(&p.new_segments, enc_path_segment)),
-        SemioDrawingMutation::ReplaceFill(p) => format!("replaceFill:{},{}", enc_str(&p.style_name), encode_option(&p.new_fill, enc_rgba)),
+        SemioDrawingMutation::ReplaceFill(p) => format!("replaceFill:{},{},{}", enc_str(&p.style_name), encode_option(&p.new_fill, enc_rgba), encode_option(&p.new_gradient, enc_paint)),
         SemioDrawingMutation::ChangeStrokeColor(p) => format!("changeStrokeColor:{},{}", enc_str(&p.style_name), encode_option(&p.new_color, enc_rgba)),
         SemioDrawingMutation::ChangeStrokeWidth(p) => format!("changeStrokeWidth:{},{}", enc_str(&p.style_name), encode_option(&p.new_width, |v: &f64| v.to_string())),
     }
@@ -153,8 +155,8 @@ fn parse_drawing_mutation(line: &str) -> Result<SemioDrawingMutation, String> {
         }
         "replaceFill" => {
             let parts = split_top_level(rest, ',');
-            let [name, fill] = parts.as_slice() else { return Err(format!("replaceFill: expected 2 fields, got {}", parts.len())) };
-            Ok(SemioDrawingMutation::ReplaceFill(ReplaceFill { style_name: dec_str(name)?, new_fill: decode_option(fill, dec_rgba)? }))
+            let [name, fill, gradient] = parts.as_slice() else { return Err(format!("replaceFill: expected 3 fields, got {}", parts.len())) };
+            Ok(SemioDrawingMutation::ReplaceFill(ReplaceFill { style_name: dec_str(name)?, new_fill: decode_option(fill, dec_rgba)?, new_gradient: decode_option(gradient, dec_paint)? }))
         }
         "changeStrokeColor" => {
             let parts = split_top_level(rest, ',');

@@ -1,25 +1,33 @@
 //! 🧱️ Kernel impl of the drawing kernel: the `DrawingKernel` implementation of the drawing store. See [`super`].
 
 use super::*;
-use super::affine_path_geometry::transform_segments;
+use super::affine_path_geometry::{include_segments, transform_segments};
+use super::boolean::{boolean_operands, MAX_OPERANDS};
 use super::store_and_geometry::intersect_clips;
 use semio_framework_2d::booleans::paths::PathBooleanOperand;
 
 // #region 🔖️KernelImpl
 impl DrawingKernel for DrawingStore {
     fn rect(&mut self, x: f64, y: f64, width: f64, height: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        rectangle(x, y, width, height)?;
         self.register(DrawingKind::Rect, DrawingNode::Rect { x, y, width, height })
     }
 
     fn ellipse(&mut self, cx: f64, cy: f64, rx: f64, ry: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        refusal::numbers(&[("cx", cx), ("cy", cy)])?;
+        refusal::non_negative("rx", rx)?;
+        refusal::non_negative("ry", ry)?;
         self.register(DrawingKind::Ellipse, DrawingNode::Ellipse { cx, cy, rx, ry })
     }
 
     fn circle(&mut self, cx: f64, cy: f64, r: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        refusal::numbers(&[("cx", cx), ("cy", cy)])?;
+        refusal::non_negative("r", r)?;
         self.register(DrawingKind::Circle, DrawingNode::Circle { cx, cy, r })
     }
 
     fn line(&mut self, x1: f64, y1: f64, x2: f64, y2: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        refusal::numbers(&[("x1", x1), ("y1", y1), ("x2", x2), ("y2", y2)])?;
         self.register(DrawingKind::Line, DrawingNode::Line { x1, y1, x2, y2 })
     }
 
@@ -27,6 +35,7 @@ impl DrawingKernel for DrawingStore {
         if points.len() < 3 {
             return Err(semio_framework_2d::DrawingError::InvalidInput("polygon needs at least 3 points".into()));
         }
+        refusal::points(points)?;
         self.register(DrawingKind::Polygon, DrawingNode::Polygon { points: points.to_vec() })
     }
 
@@ -34,43 +43,35 @@ impl DrawingKernel for DrawingStore {
         if points.len() < 2 {
             return Err(semio_framework_2d::DrawingError::InvalidInput("polyline needs at least 2 points".into()));
         }
+        refusal::points(points)?;
         self.register(DrawingKind::Path, DrawingNode::Path { segments: polyline_segments(points) })
     }
 
     fn rect_path(&mut self, x: f64, y: f64, width: f64, height: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        rectangle(x, y, width, height)?;
         self.register(DrawingKind::Path, DrawingNode::Path { segments: rect_segments(x, y, width, height) })
     }
 
     fn path(&mut self, segments: &[semio_framework_2d::PathSegment]) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        use semio_framework_2d::PathSegment;
-        if segments.len() < 2 || !matches!(segments[0], PathSegment::Move { .. }) {
-            return Err(semio_framework_2d::DrawingError::InvalidInput("path needs a move followed by at least one segment".into()));
+        if segments.len() < 2 || !matches!(segments[0], semio_framework_2d::PathSegment::Move { .. }) {
+            return Err(DrawingRefusal::PathStart.into());
         }
-        let finite = segments.iter().all(|segment| match segment {
-            PathSegment::Move { to } | PathSegment::Line { to } => to.iter().all(|value| value.is_finite()),
-            PathSegment::Quad { ctrl, to } => ctrl.iter().chain(to).all(|value| value.is_finite()),
-            PathSegment::Cubic { ctrl1, ctrl2, to } => ctrl1.iter().chain(ctrl2).chain(to).all(|value| value.is_finite()),
-            PathSegment::Arc { rx, ry, rotation, to, .. } => [rx, ry, rotation].into_iter().chain(to).all(|value| value.is_finite()),
-            PathSegment::Close => true,
-        });
-        if !finite {
-            return Err(semio_framework_2d::DrawingError::InvalidInput("path requires finite coordinates".into()));
-        }
+        refusal::segments(segments)?;
         self.register(DrawingKind::Path, DrawingNode::Path { segments: segments.to_vec() })
     }
 
     fn set_fill(&mut self, handle: &DrawingHandle, fill: FillStyle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        refusal::fill(&fill)?;
         self.with_mutated(handle, |entry| entry.fill = Some(fill))
     }
 
     fn set_stroke(&mut self, handle: &DrawingHandle, stroke: StrokeStyle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        refusal::stroke(&stroke)?;
         self.with_mutated(handle, |entry| entry.stroke = Some(stroke))
     }
 
     fn set_opacity(&mut self, handle: &DrawingHandle, opacity: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        if !(0.0..=1.0).contains(&opacity) {
-            return Err(semio_framework_2d::DrawingError::InvalidInput("opacity must lie between 0 and 1".into()));
-        }
+        refusal::opacity(opacity)?;
         self.with_mutated(handle, |entry| entry.opacity = opacity)
     }
 
@@ -79,22 +80,25 @@ impl DrawingKernel for DrawingStore {
     }
 
     fn translate(&mut self, handle: &DrawingHandle, dx: f64, dy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        self.with_mutated(handle, |entry| entry.transform = entry.transform.multiply(Affine2D::translate(dx, dy)))
+        refusal::numbers(&[("dx", dx), ("dy", dy)])?;
+        self.transform(handle, Affine2D::translate(dx, dy))
     }
 
     fn rotate(&mut self, handle: &DrawingHandle, angle: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        self.with_mutated(handle, |entry| entry.transform = entry.transform.multiply(Affine2D::rotate(angle)))
+        refusal::number("angle", angle)?;
+        self.transform(handle, Affine2D::rotate(angle))
     }
 
     fn scale(&mut self, handle: &DrawingHandle, sx: f64, sy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        self.with_mutated(handle, |entry| entry.transform = entry.transform.multiply(Affine2D::scale(sx, sy)))
+        refusal::numbers(&[("sx", sx), ("sy", sy)])?;
+        self.transform(handle, Affine2D::scale(sx, sy))
     }
 
     fn transform(&mut self, handle: &DrawingHandle, transform: Affine2D) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        if !transform.0.iter().all(|value| value.is_finite()) {
-            return Err(semio_framework_2d::DrawingError::InvalidInput("transform requires finite coefficients".into()));
-        }
-        self.with_mutated(handle, |entry| entry.transform = transform.multiply(entry.transform))
+        transform.0.into_iter().try_for_each(|value| refusal::number("transform", value))?;
+        let composed = transform.multiply(self.entry(handle)?.transform);
+        refusal::transform(composed)?;
+        self.with_mutated(handle, |entry| entry.transform = composed)
     }
 
     fn group(&mut self, children: &[DrawingHandle]) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
@@ -141,7 +145,8 @@ impl DrawingKernel for DrawingStore {
 
 
     fn text(&mut self, x: f64, y: f64, content: &str, size: f64, family: DrawingFontFamily) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        if !x.is_finite() || !y.is_finite() || !size.is_finite() || size <= 0.0 { return Err(semio_framework_2d::DrawingError::InvalidInput("text requires finite coordinates and a positive size".into())); }
+        refusal::numbers(&[("x", x), ("y", y)])?;
+        refusal::positive("size", size)?;
         if content.len() > 4096 { return Err(semio_framework_2d::DrawingError::InvalidInput("text exceeds the synchronous drawing limit".into())); }
         self.register(DrawingKind::Text, DrawingNode::Text { x, y, content: content.to_string(), size, family })
     }
@@ -181,6 +186,32 @@ impl DrawingKernel for DrawingStore {
 }
 
 impl DrawingStore {
+    /// ⏱️ Prepares a cancellable boolean whose slices run without the drawing kernel.
+    pub fn boolean_job(&self, handles: &[DrawingHandle], operation: &str) -> Result<DrawingBoolean, semio_framework_2d::DrawingError> {
+        DrawingBoolean::new(handles.iter().map(|handle| self.operand(handle)).collect::<Result<Vec<_>, _>>()?, operation)
+    }
+
+    /// 🕳️ Sets which points of the outlines are inside, for painting, clipping and booleans.
+    pub fn set_fill_rule(&mut self, handle: &DrawingHandle, rule: FillRule) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        self.with_mutated(handle, |entry| entry.fill_rule = Some(rule))
+    }
+
+    /// 📐️ Sets how long a miter join may grow in stroke widths before it is bevelled; `None` is the SVG default of 4.
+    pub fn set_miter_limit(&mut self, handle: &DrawingHandle, limit: Option<f64>) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        limit.into_iter().try_for_each(|limit| refusal::positive("miterLimit", limit))?;
+        self.with_mutated(handle, |entry| entry.miter_limit = limit)
+    }
+
+    /// 🧽️ The nonzero outlines of the area that segments paint under a fill rule.
+    pub fn nonzero_outlines(&self, segments: &[semio_framework_2d::PathSegment], rule: FillRule) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
+        boolean_operands(vec![ruled(operand(segments.to_vec(), Affine2D::identity()), Some(rule))], "union")
+    }
+
+    /// 🎁️ Stores the result of a finished [`DrawingBoolean`] as a path drawing.
+    pub fn finish_boolean(&mut self, boolean: &DrawingBoolean) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        self.register(DrawingKind::Path, DrawingNode::Path { segments: boolean.segments()?.to_vec() })
+    }
+
     fn bool_operation(&mut self, a: &DrawingHandle, b: &DrawingHandle, operation: &str) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
         let operands = vec![self.operand(a)?, self.operand(b)?];
         let merged = boolean_operands(operands, operation)?;
@@ -193,9 +224,9 @@ impl DrawingStore {
             .into_iter()
             .map(|leaf| {
                 if matches!(leaf.node, DrawingNode::Text { .. }) {
-                    return Err(semio_framework_2d::DrawingError::InvalidInput("text has no outline to combine or clip with".into()));
+                    return Err(DrawingRefusal::TextOutline.into());
                 }
-                let shape = operand(DrawingStore::node_to_segments(&leaf.node), leaf.transform);
+                let shape = ruled(operand(DrawingStore::node_to_segments(&leaf.node), leaf.transform), leaf.fill_rule);
                 match leaf.clip {
                     Some(clip) => Ok(operand(boolean_operands(vec![shape, operand(clip, leaf.transform)], "intersection")?, Affine2D::identity())),
                     None => Ok(shape),
@@ -217,107 +248,48 @@ impl DrawingStore {
 
     /// 🔲️ The area a drawing covers, as one path in its parent space.
     fn region(&self, handle: &DrawingHandle) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
-        let operand = self.operand(handle)?;
-        Ok(transform_segments(&operand.segments, Affine2D(operand.transform)))
+        let shape = self.operand(handle)?;
+        let shape = match shape.fill_rule {
+            semio_framework_2d::booleans::BooleanFillRule::Evenodd => operand(boolean_operands(vec![shape], "union")?, Affine2D::identity()),
+            _ => shape,
+        };
+        Ok(transform_segments(&shape.segments, Affine2D(shape.transform)))
     }
 }
 // #endregion 🔖️KernelImpl
 
-/// 📏️ Most operands one boolean job accepts.
-const MAX_OPERANDS: usize = 1024;
 /// 📏️ Largest distance between a curve and the polyline a boolean replaces it with, in world units.
 const BOOLEAN_TOLERANCE: f64 = 0.01;
 
-/// 🧷️ A nonzero-filled operand flattened to [`BOOLEAN_TOLERANCE`] after its transform.
+/// 🧷️ A nonzero-filled operand whose flattening tolerance follows its placed size, at most [`BOOLEAN_TOLERANCE`].
 fn operand(segments: Vec<semio_framework_2d::PathSegment>, transform: Affine2D) -> PathBooleanOperand {
-    PathBooleanOperand { segments, transform: transform.0, tolerance: BOOLEAN_TOLERANCE, fill_rule: semio_framework_2d::booleans::BooleanFillRule::Nonzero }
+    let mut bounds = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+    include_segments(&mut bounds, &segments, transform);
+    let diagonal = if bounds[0] <= bounds[2] { (bounds[2] - bounds[0]).hypot(bounds[3] - bounds[1]) } else { 0.0 };
+    PathBooleanOperand { segments, transform: transform.0, tolerance: (diagonal * 5e-4).clamp(1e-6, BOOLEAN_TOLERANCE), fill_rule: semio_framework_2d::booleans::BooleanFillRule::Nonzero }
+}
+
+/// 🕳️ An operand under the fill rule of its drawing.
+fn ruled(operand: PathBooleanOperand, rule: Option<FillRule>) -> PathBooleanOperand {
+    use semio_framework_2d::booleans::BooleanFillRule;
+    match rule {
+        Some(FillRule::Evenodd) => PathBooleanOperand { fill_rule: BooleanFillRule::Evenodd, ..operand },
+        _ => operand,
+    }
 }
 
 /// 🤝️ The overlap of two paths of one local space, flattened finely enough for a placement stretching by `stretch`.
 pub(super) fn intersect_paths(a: Vec<semio_framework_2d::PathSegment>, b: Vec<semio_framework_2d::PathSegment>, stretch: f64) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
-    let tolerance = (BOOLEAN_TOLERANCE / stretch).clamp(1e-6, 16.0);
-    let operands = [a, b].map(|segments| PathBooleanOperand { tolerance, ..operand(segments, Affine2D::identity()) });
+    let operands = [a, b].map(|segments| {
+        let operand = operand(segments, Affine2D::identity());
+        PathBooleanOperand { tolerance: operand.tolerance.min(BOOLEAN_TOLERANCE / stretch).clamp(1e-6, 16.0), ..operand }
+    });
     boolean_operands(operands.into(), "intersection")
 }
 
-/// 🔢️ The largest coordinate an operand reaches after its transform, scaling the boolean's numeric epsilon.
-fn magnitude(operand: &PathBooleanOperand) -> f64 {
-    use semio_framework_2d::PathSegment;
-    let transform = Affine2D(operand.transform);
-    let reach = |m: f64, point: &semio_framework_2d::Vec2| {
-        let [x, y] = transform.transform_point(*point);
-        m.max(x.abs()).max(y.abs())
-    };
-    operand.segments.iter().fold(0.0, |m, segment| match segment {
-        PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Arc { to, .. } => reach(m, to),
-        PathSegment::Quad { ctrl, to } => reach(reach(m, ctrl), to),
-        PathSegment::Cubic { ctrl1, ctrl2, to } => reach(reach(reach(m, ctrl1), ctrl2), to),
-        PathSegment::Close => m,
-    })
-}
-
-/// 🎯️ Drives one bounded planar boolean over closed operands to completion and drains its physical owners.
-fn boolean_operands(operands: Vec<PathBooleanOperand>, operation: &str) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
-    use semio_framework_2d::booleans::paths::{PathBooleanInput, PathBooleanJob};
-    use semio_framework_2d::booleans::BooleanOperation;
-    use semio_framework_2d::{DrawingError, PathSegment};
-    use semio_framework_value::{work::RetainedWorkLedger, RetainedCloneGrant};
-    const STOCK: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 22, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 25, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
-    let operation = BooleanOperation::parse(operation).map_err(|error| DrawingError::InvalidInput(error.to_string()))?;
-    if operands.is_empty() || operands.len() > MAX_OPERANDS {
-        return Err(DrawingError::InvalidInput("Boolean needs one to 1024 operands".into()));
-    }
-    let magnitude = operands.iter().map(magnitude).fold(0.0f64, f64::max);
-    let mut job = PathBooleanJob::new(PathBooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 65536, max_parameters: 262144, max_atomic_edges: 65536, max_segments: 65536, max_work: 100000000 });
-    let mut wallet = semio_framework_value::AuthoringWallet::new(STOCK, 1 << 48);
-    let outcome = (|| loop {
-        let advanced = wallet.run_settled(STOCK, 1 << 24, |effect| {
-            let result = job.advance(4096, &mut RetainedWorkLedger::new(STOCK), effect);
-            semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() })
-        });
-        let advanced = advanced.map_err(|error| DrawingError::Operation(error.to_string()))?.ok_or_else(|| DrawingError::Operation("Boolean work was not admitted".into()))?.0;
-        let progress = advanced.result.map_err(|error| DrawingError::Operation(error.to_string()))?;
-        if progress.done {
-            return job.result().map(<[PathSegment]>::to_vec).map_err(|error| DrawingError::Operation(error.to_string()));
-        }
-        if job.last_turn_work() == 0 {
-            return Err(DrawingError::Operation("Boolean made no progress under its ledger".into()));
-        }
-    })();
-    let (mut retired, _) = job.into_retirement();
-    fn refused<E>(_: E) -> DrawingError {
-        DrawingError::Operation("Boolean retirement refused its physical grant".into())
-    }
-    let drained = (|| -> Result<(), DrawingError> {
-        while !retired.terminal_is_empty() {
-            let mut body = 0;
-            let mut quoted = None;
-            for _ in 0..8 {
-                let demand = retired.next_demand(body).map_err(refused)?;
-                if demand.copy_bytes <= body {
-                    quoted = Some(demand);
-                    break;
-                }
-                body = demand.copy_bytes;
-            }
-            let Some(demand) = quoted else {
-                return Err(DrawingError::Operation("Boolean retirement quote did not settle".into()));
-            };
-            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: body, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
-            let step = wallet.run_settled(grant, 1 << 24, |effect| retired.close_step(body, effect)).map_err(refused)?.ok_or_else(|| DrawingError::Operation("Boolean retirement work was not admitted".into()))?.0;
-            let work = step.work;
-            let step = step.result.map_err(refused)?;
-            wallet.post(step.progress()).map_err(refused)?;
-            if work == 0 {
-                return Err(DrawingError::Operation("Boolean retirement made no progress".into()));
-            }
-        }
-        Ok(())
-    })();
-    if !retired.terminal_is_empty() {
-        std::mem::forget(retired);
-    }
-    let output = outcome?;
-    drained?;
-    Ok(output)
+/// ▭️ Refuses a rectangle with a negative or non-finite extent.
+fn rectangle(x: f64, y: f64, width: f64, height: f64) -> Result<(), DrawingRefusal> {
+    refusal::numbers(&[("x", x), ("y", y)])?;
+    refusal::non_negative("width", width)?;
+    refusal::non_negative("height", height)
 }

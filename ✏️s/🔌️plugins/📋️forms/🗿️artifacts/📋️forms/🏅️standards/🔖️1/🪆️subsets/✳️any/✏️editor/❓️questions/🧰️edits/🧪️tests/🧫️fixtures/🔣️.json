@@ -1,0 +1,708 @@
+{
+  "steps": [
+    {
+      "id": "one",
+      "title": "One",
+      "blocks": [
+        {
+          "id": "a",
+          "label": "A",
+          "kind": "text"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "kind": "text",
+          "condition": {
+            "kind": "truthy",
+            "expr": {
+              "kind": "var",
+              "name": "a"
+            }
+          }
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "title": "Two",
+      "condition": {
+        "kind": "truthy",
+        "expr": {
+          "kind": "var",
+          "name": "a"
+        }
+      },
+      "blocks": [
+        {
+          "id": "d",
+          "label": "D",
+          "kind": "text"
+        },
+        {
+          "id": "e",
+          "label": "E",
+          "kind": "text"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "remove several questions",
+      "op": "remove",
+      "selected": [
+        "c",
+        "a",
+        "gone"
+      ],
+      "events": [
+        {
+          "mutation": "deleteBlock",
+          "stepId": "one",
+          "id": "a"
+        },
+        {
+          "mutation": "deleteBlock",
+          "stepId": "one",
+          "id": "c"
+        }
+      ],
+      "order": {
+        "one": [
+          "b"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "remove a step with its questions",
+      "op": "remove",
+      "selected": [
+        "step:one",
+        "d"
+      ],
+      "events": [
+        {
+          "mutation": "deleteStep",
+          "id": "one"
+        }
+      ],
+      "order": {
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "remove nothing for a stale selection",
+      "op": "remove",
+      "selected": [
+        "gone",
+        "step:gone"
+      ],
+      "events": [],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "duplicate questions across steps and keep rules among copies",
+      "op": "duplicate",
+      "selected": [
+        "a",
+        "b",
+        "d"
+      ],
+      "events": [
+        {
+          "mutation": "createBlock",
+          "stepId": "one",
+          "block": {
+            "id": "n1",
+            "label": "A",
+            "kind": "text"
+          },
+          "index": 2
+        },
+        {
+          "mutation": "createBlock",
+          "stepId": "one",
+          "block": {
+            "id": "n2",
+            "label": "B",
+            "kind": "text",
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "n1"
+              }
+            }
+          },
+          "index": 3
+        },
+        {
+          "mutation": "createBlock",
+          "stepId": "two",
+          "block": {
+            "id": "n3",
+            "label": "D",
+            "kind": "text"
+          },
+          "index": 1
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "n1",
+          "n2",
+          "c"
+        ],
+        "two": [
+          "d",
+          "n3",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "duplicate a step",
+      "op": "duplicate",
+      "selected": [
+        "step:two"
+      ],
+      "events": [
+        {
+          "mutation": "createStep",
+          "index": 2,
+          "step": {
+            "id": "n1",
+            "title": "Two",
+            "condition": {
+              "kind": "truthy",
+              "expr": {
+                "kind": "var",
+                "name": "a"
+              }
+            },
+            "blocks": [
+              {
+                "id": "n2",
+                "label": "D",
+                "kind": "text"
+              },
+              {
+                "id": "n3",
+                "label": "E",
+                "kind": "text"
+              }
+            ]
+          }
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c"
+        ],
+        "two": [
+          "d",
+          "e"
+        ],
+        "n1": [
+          "n2",
+          "n3"
+        ]
+      }
+    },
+    {
+      "name": "move a run of questions up",
+      "op": "moveUp",
+      "selected": [
+        "b",
+        "c"
+      ],
+      "events": [
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "b",
+          "toStepId": "one",
+          "beforeId": "a"
+        },
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "c",
+          "toStepId": "one",
+          "beforeId": "a"
+        }
+      ],
+      "order": {
+        "one": [
+          "b",
+          "c",
+          "a"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "move up into the previous step",
+      "op": "moveUp",
+      "selected": [
+        "d"
+      ],
+      "events": [
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "two",
+          "blockId": "d",
+          "toStepId": "one",
+          "beforeId": null
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "two": [
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "the first question stays",
+      "op": "moveUp",
+      "selected": [
+        "a",
+        "b"
+      ],
+      "events": [],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "move down into the next step",
+      "op": "moveDown",
+      "selected": [
+        "c"
+      ],
+      "events": [
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "c",
+          "toStepId": "two",
+          "beforeId": "d"
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "b"
+        ],
+        "two": [
+          "c",
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "move a run down",
+      "op": "moveDown",
+      "selected": [
+        "a",
+        "b"
+      ],
+      "events": [
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "b",
+          "toStepId": "one",
+          "beforeId": null
+        },
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "a",
+          "toStepId": "one",
+          "beforeId": "b"
+        }
+      ],
+      "order": {
+        "one": [
+          "c",
+          "a",
+          "b"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "move a step up",
+      "op": "moveUp",
+      "selected": [
+        "step:two"
+      ],
+      "events": [
+        {
+          "mutation": "reorderStep",
+          "id": "two",
+          "beforeId": "one"
+        }
+      ],
+      "order": {
+        "two": [
+          "d",
+          "e"
+        ],
+        "one": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    },
+    {
+      "name": "move the last step down",
+      "op": "moveDown",
+      "selected": [
+        "step:two"
+      ],
+      "events": [],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "drag a run into another step",
+      "op": "relocate",
+      "questionIds": [
+        "a",
+        "c"
+      ],
+      "toStepId": "two",
+      "index": 1,
+      "events": [
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "a",
+          "toStepId": "two",
+          "beforeId": "e"
+        },
+        {
+          "mutation": "moveBlockToStep",
+          "stepId": "one",
+          "blockId": "c",
+          "toStepId": "two",
+          "beforeId": "e"
+        }
+      ],
+      "order": {
+        "one": [
+          "b"
+        ],
+        "two": [
+          "d",
+          "a",
+          "c",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "paste questions behind the selection",
+      "op": "paste",
+      "selected": [
+        "a"
+      ],
+      "clipboard": {
+        "questions": [
+          {
+            "id": "d",
+            "label": "D",
+            "kind": "text"
+          }
+        ]
+      },
+      "events": [
+        {
+          "mutation": "createBlock",
+          "stepId": "one",
+          "block": {
+            "id": "n1",
+            "label": "D",
+            "kind": "text"
+          },
+          "index": 1
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "n1",
+          "b",
+          "c"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "paste a step behind the selected step",
+      "op": "paste",
+      "selected": [
+        "step:one"
+      ],
+      "clipboard": {
+        "steps": [
+          {
+            "id": "x",
+            "title": "X",
+            "blocks": [
+              {
+                "id": "y",
+                "label": "Y",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "events": [
+        {
+          "mutation": "createStep",
+          "index": 1,
+          "step": {
+            "id": "n1",
+            "title": "X",
+            "blocks": [
+              {
+                "id": "n2",
+                "label": "Y",
+                "kind": "text"
+              }
+            ]
+          }
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c"
+        ],
+        "n1": [
+          "n2"
+        ],
+        "two": [
+          "d",
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "paste without a selection goes to the last step",
+      "op": "paste",
+      "selected": [],
+      "clipboard": {
+        "questions": [
+          {
+            "id": "a",
+            "label": "A",
+            "kind": "text"
+          }
+        ]
+      },
+      "events": [
+        {
+          "mutation": "createBlock",
+          "stepId": "two",
+          "block": {
+            "id": "n1",
+            "label": "A",
+            "kind": "text"
+          },
+          "index": 2
+        }
+      ],
+      "order": {
+        "one": [
+          "a",
+          "b",
+          "c"
+        ],
+        "two": [
+          "d",
+          "e",
+          "n1"
+        ]
+      }
+    }
+  ],
+  "insertion": [
+    {
+      "name": "behind the selected question",
+      "selected": [
+        "a",
+        "b"
+      ],
+      "stepId": null,
+      "expected": {
+        "stepId": "one",
+        "index": 2
+      },
+      "stepIndex": 1
+    },
+    {
+      "name": "end of the selected step",
+      "selected": [
+        "step:one"
+      ],
+      "stepId": null,
+      "expected": {
+        "stepId": "one",
+        "index": null
+      },
+      "stepIndex": 1
+    },
+    {
+      "name": "end of the last step",
+      "selected": [],
+      "stepId": null,
+      "expected": {
+        "stepId": "two",
+        "index": null
+      },
+      "stepIndex": null
+    },
+    {
+      "name": "a named step ignores a selection elsewhere",
+      "selected": [
+        "a"
+      ],
+      "stepId": "two",
+      "expected": {
+        "stepId": "two",
+        "index": null
+      },
+      "stepIndex": 1
+    },
+    {
+      "name": "behind the selection inside the named step",
+      "selected": [
+        "d"
+      ],
+      "stepId": "two",
+      "expected": {
+        "stepId": "two",
+        "index": 1
+      },
+      "stepIndex": 2
+    }
+  ],
+  "options": [
+    {
+      "value": "a",
+      "label": "Apple",
+      "src": "a.png"
+    },
+    {
+      "value": "option1",
+      "label": "Pear"
+    }
+  ],
+  "bulk": [
+    {
+      "name": "keeps values and images of unchanged lines",
+      "text": "Pear\n\n  Apple  \nPlum\n",
+      "expected": [
+        {
+          "value": "option1",
+          "label": "Pear"
+        },
+        {
+          "value": "a",
+          "label": "Apple",
+          "src": "a.png"
+        },
+        {
+          "value": "option2",
+          "label": "Plum"
+        }
+      ]
+    },
+    {
+      "name": "repeated lines get distinct values",
+      "text": "Fig\r\nFig",
+      "expected": [
+        {
+          "value": "option2",
+          "label": "Fig"
+        },
+        {
+          "value": "option3",
+          "label": "Fig"
+        }
+      ]
+    },
+    {
+      "name": "refuses an empty list",
+      "text": " \n",
+      "error": "forms.options.empty"
+    }
+  ]
+}

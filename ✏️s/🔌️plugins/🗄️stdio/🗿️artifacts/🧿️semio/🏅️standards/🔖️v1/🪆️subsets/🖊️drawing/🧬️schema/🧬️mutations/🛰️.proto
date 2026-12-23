@@ -60,4 +60,5 @@ message SemioDrawingMutation {
   optional bytes new_fill_wire = 20;      // replace-fill: Rgba
   optional bytes new_color_wire = 21;     // change-stroke-color: Rgba
   optional double new_width = 22;         // change-stroke-width
+  optional bytes new_gradient_wire = 23;  // replace-fill: DrawGradient, absent = solid
 }

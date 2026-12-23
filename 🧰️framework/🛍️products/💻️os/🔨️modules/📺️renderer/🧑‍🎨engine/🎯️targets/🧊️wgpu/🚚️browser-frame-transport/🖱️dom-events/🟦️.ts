@@ -15,7 +15,7 @@ export type BrowserFrameDomEvent =
   | ({ readonly type: "pointerdown" } & BrowserFramePointerDomFields)
   | ({ readonly type: "pointerup" } & BrowserFramePointerDomFields)
   | ({ readonly type: "wheel"; readonly offsetX: number; readonly offsetY: number; readonly deltaX: number; readonly deltaY: number } & BrowserFrameModifiers)
-  | ({ readonly type: "keydown"; readonly repeat: boolean } & BrowserFrameKeyDomFields)
+  | ({ readonly type: "keydown"; readonly repeat: boolean; readonly code?: string } & BrowserFrameKeyDomFields)
   | ({ readonly type: "keyup" } & BrowserFrameKeyDomFields)
   | { readonly type: "resize"; readonly clientWidth: number; readonly clientHeight: number };
 
@@ -95,7 +95,7 @@ export function browserFrameEventFromDom(event: BrowserFrameDomEvent, devicePixe
   if (event.type === "wheel") return { kind: "wheel", x: event.offsetX, y: event.offsetY, deltaX: event.deltaX, deltaY: event.deltaY, shift: event.shift, ctrl: event.ctrl, alt: event.alt, meta: event.meta };
   if (event.type === "resize") return { kind: "resize", width: Math.max(1, Math.round(physical(event.clientWidth, devicePixelRatio))), height: Math.max(1, Math.round(physical(event.clientHeight, devicePixelRatio))), dpr: devicePixelRatio };
   const key = { key: event.key, shift: event.shift, ctrl: event.ctrl, alt: event.alt, meta: event.meta };
-  return event.type === "keydown" ? { kind: "key-down", ...key, repeat: event.repeat } : { kind: "key-up", ...key };
+  return event.type === "keydown" ? { kind: "key-down", ...key, repeat: event.repeat, ...(event.code ? { code: event.code } : {}) } : { kind: "key-up", ...key };
 }
 
 /** 🫧 Identifies pointer moves and resizes that can coalesce between ordered samples. */

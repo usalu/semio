@@ -81,7 +81,7 @@ const runCase = async dimensions => {
   assert(point,"No solid imported fill interior visible on the Draw canvas");const x=box.x+(point.x+0.5)*box.width/bitmap.width,y=box.y+(point.y+0.5)*box.height/bitmap.height;
   assert(await canvas.evaluate((element,{x,y})=>document.elementFromPoint(x,y)===element,{x,y}),"The chosen canvas point is obscured");await page.mouse.click(x,y);return {pixel:point,css:{x,y},bitmap:{width:bitmap.width,height:bitmap.height}};
  };
-  const workload=editWorkload(dimensions,fixture.spacing),row=await openCommandRow(page,{...journey.exportCommand,command:"importSvg"});
+  const workload=editWorkload(dimensions,fixture.spacing),row=await openCommandRow(page,{...journey.exportCommand,command:"importDocument"});
   const [chooser]=await Promise.all([page.waitForEvent("filechooser",{timeout:30000}),row.click({timeout:15000})]);
   const {child:layer}=await uploadSvgAndWaitForTree(page,chooser,{name:`edit-${workload.count}.svg`,mimeType:"image/svg+xml",buffer:Buffer.from(workload.svg)},workload.count,observation=>{
    (report.importIntake??=[]).push(observation);

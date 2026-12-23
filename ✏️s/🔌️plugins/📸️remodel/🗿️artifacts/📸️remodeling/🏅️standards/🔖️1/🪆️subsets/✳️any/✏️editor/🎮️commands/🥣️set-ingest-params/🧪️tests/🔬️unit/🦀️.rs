@@ -17,7 +17,7 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 async fn set_sfm_params_command_materializes_typed_fields_into_operations() {
     let mut app = app().await;
     let result =
-        dispatch(&mut app, RemodelingCommand::SetSfmParams(set_sfm_params::SetSfmParams { ransac_iterations: 500, ransac_threshold_px: 1.5, min_track_length: 4, ba_max_iterations: 20, robust_loss: "cauchy".into(), huber_delta_px: 2.5 })).await;
+        dispatch(&mut app, RemodelingCommand::SetSfmParams(set_sfm_params::SetSfmParams { ransac_iterations: Some(500), ransac_threshold_px: Some(1.5), min_track_length: Some(4), ba_max_iterations: Some(20), robust_loss: Some("cauchy".into()), huber_delta_px: Some(2.5) })).await;
     assert!(result.edited_document(), "typed command publishes one SetSfmParams document edit: {:?}", result.lanes);
     let params = app.snapshot().expect("materialize projection").params.sfm;
     assert_eq!(params.ransac_iterations, 500);
@@ -29,7 +29,7 @@ async fn set_sfm_params_command_materializes_typed_fields_into_operations() {
 #[semio_framework_async_macros::async_test]
 async fn set_geo_params_command_materializes_typed_fields_into_operations() {
     let mut app = app().await;
-    dispatch(&mut app, RemodelingCommand::SetGeoParams(set_geo_params::SetGeoParams { enabled: true, origin_lon: None, origin_lat: None, origin_alt: None, gsd_m: 0.02, dsm_cell_m: 0.2, dtm_filter_radius_m: 2.0, ortho_max_px: 2048 })).await;
+    dispatch(&mut app, RemodelingCommand::SetGeoParams(set_geo_params::SetGeoParams { enabled: Some(true), origin_lon: None, origin_lat: None, origin_alt: None, gsd_m: Some(0.02), dsm_cell_m: Some(0.2), dtm_filter_radius_m: Some(2.0), ortho_max_px: Some(2048) })).await;
     let params = app.snapshot().expect("materialize projection").params.geo;
     assert!(params.enabled);
     assert_eq!(params.gsd_m, 0.02);
@@ -43,15 +43,15 @@ async fn set_mesh_params_command_materializes_watertight_knobs() {
     dispatch(
         &mut app,
         RemodelingCommand::SetMeshParams(set_mesh_params::SetMeshParams {
-            tsdf_voxel_size_mm: 3.0,
-            tsdf_truncation_mm: 20.0,
-            decimate_target_triangles: 200_000,
-            smoothing_iterations: 2,
-            texture_enabled: true,
-            texture_size: 2048,
-            guarantee_watertight: false,
-            hole_fill_max_boundary_verts: 256,
-            self_intersection_check: true,
+            tsdf_voxel_size_mm: Some(3.0),
+            tsdf_truncation_mm: Some(20.0),
+            decimate_target_triangles: Some(200_000),
+            smoothing_iterations: Some(2),
+            texture_enabled: Some(true),
+            texture_size: Some(2048),
+            guarantee_watertight: Some(false),
+            hole_fill_max_boundary_verts: Some(256),
+            self_intersection_check: Some(true),
         }),
     )
     .await;
@@ -65,7 +65,7 @@ async fn set_mesh_params_command_materializes_watertight_knobs() {
 #[semio_framework_async_macros::async_test]
 async fn set_ingest_params_command_materializes_min_sharpness() {
     let mut app = app().await;
-    dispatch(&mut app, RemodelingCommand::SetIngestParams(SetIngestParams { frame_sample_stride: 5, max_frames: 200, downscale_long_edge_px: 1600, min_sharpness: 0.42 })).await;
+    dispatch(&mut app, RemodelingCommand::SetIngestParams(SetIngestParams { frame_sample_stride: Some(5), max_frames: Some(200), downscale_long_edge_px: Some(1600), min_sharpness: Some(0.42) })).await;
     assert_eq!(app.snapshot().expect("materialize projection").params.ingest.min_sharpness, 0.42);
 }
 
@@ -74,9 +74,9 @@ async fn set_ingest_params_command_materializes_min_sharpness() {
 #[semio_framework_async_macros::async_test]
 async fn unknown_enum_keywords_fall_back_to_the_documented_defaults() {
     let mut app = app().await;
-    dispatch(&mut app, RemodelingCommand::SetFeatureParams(set_feature_params::SetFeatureParams { detector: "nonsense".into(), target_count: 10, octaves: 1, edge_threshold: 1.0 })).await;
-    dispatch(&mut app, RemodelingCommand::SetMatchParams(set_match_params::SetMatchParams { matcher: "nonsense".into(), ratio_test: 0.5, cross_check: false, sequential_window: 1, max_pairs_per_frame: 1, loop_closure: false })).await;
-    dispatch(&mut app, RemodelingCommand::SetDenseParams(set_dense_params::SetDenseParams { resolution: "nonsense".into(), window_radius_px: 1, min_view_consistency: 1, confidence_threshold: 0.1, max_points: 10 })).await;
+    dispatch(&mut app, RemodelingCommand::SetFeatureParams(set_feature_params::SetFeatureParams { detector: Some("nonsense".into()), target_count: Some(10), octaves: Some(1), edge_threshold: Some(1.0) })).await;
+    dispatch(&mut app, RemodelingCommand::SetMatchParams(set_match_params::SetMatchParams { matcher: Some("nonsense".into()), ratio_test: Some(0.5), cross_check: Some(false), sequential_window: Some(1), max_pairs_per_frame: Some(1), loop_closure: Some(false) })).await;
+    dispatch(&mut app, RemodelingCommand::SetDenseParams(set_dense_params::SetDenseParams { resolution: Some("nonsense".into()), window_radius_px: Some(1), min_view_consistency: Some(1), confidence_threshold: Some(0.1), max_points: Some(10) })).await;
     let params = app.snapshot().expect("materialize projection").params;
     assert_eq!(params.feature.detector, FeatureDetector::Orb);
     assert_eq!(params.matching.matcher, MatcherKind::BruteForce);
@@ -86,9 +86,30 @@ async fn unknown_enum_keywords_fall_back_to_the_documented_defaults() {
 #[semio_framework_async_macros::async_test]
 async fn set_motion_params_command_materializes_typed_fields() {
     let mut app = app().await;
-    dispatch(&mut app, RemodelingCommand::SetMotionParams(set_motion_params::SetMotionParams { enabled: true, max_tracks: 32, track_window_px: 11, min_track_quality: 0.4, min_track_length_frames: 7 })).await;
+    dispatch(&mut app, RemodelingCommand::SetMotionParams(set_motion_params::SetMotionParams { enabled: Some(true), max_tracks: Some(32), track_window_px: Some(11), min_track_quality: Some(0.4), min_track_length_frames: Some(7) })).await;
     let params = app.snapshot().expect("materialize projection").params.motion;
     assert!(params.enabled);
     assert_eq!(params.max_tracks, 32);
     assert_eq!(params.min_track_length_frames, 7);
+}
+
+/// 🧩️ A form that fills one field, or a panel control that sends `{field, value}`, changes exactly that setting.
+#[semio_framework_async_macros::async_test]
+async fn one_field_or_one_panel_control_changes_only_its_setting() {
+    let mut app = app().await;
+    dispatch(&mut app, RemodelingCommand::SetIngestParams(SetIngestParams { frame_sample_stride: None, max_frames: Some(77), downscale_long_edge_px: None, min_sharpness: None })).await;
+    let before = app.snapshot().expect("snapshot").params.clone();
+    for (action, args) in [
+        ("setIngestParams", vec![("minSharpness", semio_framework_value::DslValue::float(0.5))]),
+        ("setMatchParams", vec![("field", semio_framework_value::DslValue::String("loopClosure".into())), ("value", semio_framework_value::DslValue::Bool(false))]),
+    ] {
+        let args = semio_framework_value::DslValue::object(args.into_iter().map(|(key, value)| (key.to_string(), value)));
+        let command = <semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingPlayApp as semio_plugin::ArtifactEditor>::command_from_action(action, &mut Some(args), &mut None).expect("command");
+        dispatch(&mut app, command).await;
+    }
+    let after = app.snapshot().expect("snapshot").params.clone();
+    let mut expected = before;
+    expected.ingest.min_sharpness = 0.5;
+    expected.matching.loop_closure = false;
+    assert_eq!(after, expected);
 }

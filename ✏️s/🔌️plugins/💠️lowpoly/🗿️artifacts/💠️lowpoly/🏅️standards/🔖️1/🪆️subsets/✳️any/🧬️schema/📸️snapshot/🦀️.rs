@@ -23,11 +23,14 @@ pub struct LowpolySnapshot {
     pub schema: String,
     #[state(artifact)]
     pub objects: Vec<LowpolyObject>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<LowpolyGroup>,
 }
 
 impl Default for LowpolySnapshot {
     fn default() -> Self {
-        Self { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), objects: Vec::new() }
+        Self { schema: LOWPOLY_DOCUMENT_SCHEMA.into(), objects: Vec::new(), groups: Vec::new() }
     }
 }
 //#endregion 🔖️Snapshot
@@ -42,23 +45,10 @@ impl Default for LowpolySnapshot {
 //#endregion 🔖️DocumentHelpers
 
 //#region 🔖️Pixels
-/// 🎨️ 256² RGBA = 256 KiB per layer. A paint stroke's transient carries the layer's base AND its
-/// scratch, and a transform drag's transient carries a whole snapshot clone, so a larger texture
-/// pushed both past the store's fixed 1 MiB one-item publication bound — the publication was then
-/// refused with `transient mutation exceeds the one-item publication bound`
-/// (ticket 26/08/29/LOWPOLY-END-TO-END-COMMANDS-IO-AND-MUTATIONS, 2026-09-17).
-pub const LOWPOLY_PAINT_TEXTURE_SIZE: usize = 256;
 pub const LOWPOLY_DOCUMENT_SCHEMA: &str = "lowpoly.document";
-/// 🎨️ An opaque-white RGBA buffer sized for one paint layer.
-pub fn empty_paint_pixels() -> Vec<u8> {
-    let mut pixels = vec![0u8; LOWPOLY_PAINT_TEXTURE_SIZE * LOWPOLY_PAINT_TEXTURE_SIZE * 4];
-    for chunk in pixels.chunks_mut(4) {
-        chunk[0] = 255;
-        chunk[1] = 255;
-        chunk[2] = 255;
-        chunk[3] = 255;
-    }
-    pixels
+/// 🎨️ An opaque-white RGBA buffer of one `side`² paint layer.
+pub fn empty_paint_pixels(side: usize) -> Vec<u8> {
+    vec![255u8; side * side * 4]
 }
 //#endregion 🔖️Pixels
 //#region 🔖️Snapshot
@@ -81,33 +71,39 @@ impl Default for LowpolyTransform {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase",validate = "crate::paint_texture::validate_layer",validate_controlled = "crate::paint_texture::validate_layer_controlled")]
 pub struct LowpolyPaintLayer {
+    /// 🪪️ The layer's identity, unique within its object, so another person's reordering never retargets an edit; empty on the
+    /// one layer an object is born with, and never stored then.
+    #[value(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
     pub name: String,
     pub visible: bool,
     pub opacity: f32,
     pub blend_mode: String,
-    #[value(default = "empty_paint_pixels", with = "semio_framework_value::bytes")]
+    #[value(default, with = "semio_framework_value::bytes")]
     #[dsl(base64)]
     pub pixels: Vec<u8>,
 }
 impl LowpolyPaintLayer {
     pub fn new(name: &str) -> Self {
-        Self { name: name.into(), visible: true, opacity: 1.0, blend_mode: "normal".into(), pixels: Vec::new() }
+        Self { id: String::new(), name: name.into(), visible: true, opacity: 1.0, blend_mode: "normal".into(), pixels: Vec::new() }
     }
 
-    /// 🎨️ The layer's pixels with the sparse empty form materialised as the opaque-white default —
+    /// 🎨️ The layer's pixels with the sparse empty form materialised as the fully transparent default —
     /// what every in-place brush/fill/diff path must start from (a stamp into an empty `Vec` panics).
     pub fn validate_pixels(&self)->Result<(),crate::paint_texture::PaintTextureError>{crate::paint_texture::validate_paint_pixels(&self.pixels)}
 
-    pub fn materialized_pixels(&self) -> Result<Vec<u8>,crate::paint_texture::PaintTextureError> {
-        self.validate_pixels()?;
-        Ok(if self.pixels.is_empty() { empty_paint_pixels() } else { self.pixels.clone() })
+    pub fn materialized_pixels(&self, side: usize) -> Result<Vec<u8>,crate::paint_texture::PaintTextureError> {
+        if !self.pixels.is_empty() && self.pixels.len() != side * side * 4 {
+            return Err(crate::paint_texture::PaintTextureError { actual_bytes: self.pixels.len() });
+        }
+        Ok(if self.pixels.is_empty() { vec![0u8; side * side * 4] } else { self.pixels.clone() })
     }
 
     /// 🎨️ Drops a never-painted buffer back to the sparse empty form (ticket 26/08/29/LOWPOLY-END-TO-END,
     /// 2026-09-17): a full 1024² layer is 4 MiB, four times the store's one-item cap, so every
-    /// `addPrimitive` was refused. An empty `pixels` IS the opaque-white default everywhere it is read.
+    /// `addPrimitive` was refused. An empty `pixels` IS the fully transparent default everywhere it is read.
     pub fn compacted(mut self) -> Self {
-        if self.pixels.len()==crate::paint_texture::LOWPOLY_PAINT_TEXTURE_BYTES && self.pixels.iter().all(|byte| *byte == 255) {
+        if crate::paint_texture::paint_side(self.pixels.len()).is_some() && self.pixels.iter().all(|byte| *byte == 0) {
             self.pixels = Vec::new();
         }
         self
@@ -135,6 +131,33 @@ pub fn managed_mesh_child_handle(object_id: &str, state: &LowpolyMeshState) -> s
     let dialect=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.stdio.semio".into(),standard:"v1".into(),subset:"mesh".into()};
     store::os_store::artifact_child::ArtifactChild::new(child_id,semio_framework_artifact_reference::ArtifactRef{artifact_id:format!("{object_id}-mesh"),dialect})
 }
+/// 🕸️ The identity of a mesh's topology: its vertex count, half-edge connectivity and face loops, positions excluded. Vertex,
+/// edge and face indices a leaf names are meaningful while it holds.
+pub fn mesh_topology_id(state: &LowpolyMeshState) -> String {
+    let slot = |value: Option<u32>| value.map_or_else(|| "-".to_string(), |value| value.to_string());
+    let mut text = format!("v{};", state.vertices.len());
+    for edge in &state.halfedges {
+        text.push_str(&format!("{},{},{},{};", edge.vertex, slot(edge.twin), edge.next, slot(edge.face)));
+    }
+    text.push('|');
+    for face in &state.faces {
+        text.push_str(&format!("{};", face.halfedge));
+    }
+    store::content_id("topology", text.as_bytes())
+}
+/// 🪪️ The id of a new object. `seed` is the authoring seed of the operation that creates it, unique per author and
+/// operation, so two users working at once never mint the same id; an empty seed (no admitted operation, as in a unit
+/// compute session) counts `obj-<n>` up from the document. An id already taken gets an ordinal.
+pub fn new_object_id(seed: &str, document: &LowpolySnapshot) -> String {
+    let taken = |id: &str| document.objects.iter().any(|object| object.id == id);
+    if seed.is_empty() {
+        let serial = document.objects.iter().filter_map(|object| object.id.strip_prefix("obj-")?.parse::<u32>().ok()).max().unwrap_or(100);
+        return (serial + 1..).map(|serial| format!("obj-{serial}")).find(|id| !taken(id)).unwrap_or_default();
+    }
+    let minted = store::content_id("obj", seed.as_bytes());
+    std::iter::once(minted.clone()).chain((2_u32..).map(|ordinal| format!("{minted}-{ordinal}"))).find(|id| !taken(id)).unwrap_or(minted)
+}
+
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -147,6 +170,9 @@ pub struct LowpolyObject {
     pub mesh: Option<store::os_store::artifact_child::ArtifactChild<SemioMeshSnapshot>>,
     #[value(default)]
     pub paint_layers: Vec<LowpolyPaintLayer>,
+    /// 📏️ The side of the paint texture; absent is [`crate::paint_texture::LOWPOLY_PAINT_DEFAULT_SIDE`], which is never stored.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub texture_size: Option<u32>,
     /// 🧱️ Persisted mesh source text, preserved independently of the child identity.
     #[value(default)]
     pub mesh_content: String,
@@ -155,11 +181,118 @@ pub struct LowpolyObject {
     #[value(with="managed_mesh::json")]
     pub mesh_state: Option<LowpolyMeshState>,
 }
+impl LowpolyObject {
+    /// 🔢️ Whether vertex ids named on `topology` no longer name the same vertices of this object.
+    pub fn renumbered_since(&self, topology: Option<&str>) -> bool {
+        topology.is_some_and(|made_on| self.mesh_state.as_ref().is_none_or(|state| made_on != mesh_topology_id(state)))
+    }
+
+    /// 🧱️ Whether this object's mesh is no longer the one a change stating `base` was made on.
+    pub fn mesh_changed_since(&self, base: Option<&str>) -> bool {
+        base.is_some_and(|made_on| made_on != self.mesh.as_ref().map_or("", |mesh| mesh.child_id.as_str()))
+    }
+
+    /// 🎯️ Where the layer a leaf names stands now: the one with `layer_id`, wherever others moved it, else `index` when the leaf
+    /// names no id. `None` when that layer is gone.
+    pub fn layer_position(&self, index: usize, layer_id: Option<&str>) -> Option<usize> {
+        let Some(id) = layer_id else { return (index < self.paint_layers.len()).then_some(index) };
+        let mut held = self.paint_layers.iter().enumerate().filter(|(_, layer)| layer.id == id).map(|(at, _)| at);
+        match (held.next(), held.next()) {
+            (Some(only), None) => Some(only),
+            (Some(_), Some(_)) => self.paint_layers.get(index).filter(|layer| layer.id == id).map(|_| index),
+            _ => None,
+        }
+    }
+
+    /// 🏷️ A new layer id of this object: minted from the authoring `seed`, else `layer-<n>`.
+    pub fn new_layer_id(&self, seed: &str) -> String {
+        let taken = |id: &str| self.paint_layers.iter().any(|layer| layer.id == id);
+        let minted = (!seed.is_empty()).then(|| store::content_id("layer", seed.as_bytes()));
+        match minted {
+            Some(minted) => std::iter::once(minted.clone()).chain((2_u32..).map(|ordinal| format!("{minted}-{ordinal}"))).find(|id| !taken(id)).unwrap_or(minted),
+            None => (1_u32..).map(|serial| format!("layer-{serial}")).find(|id| !taken(id)).unwrap_or_default(),
+        }
+    }
+
+    /// 📏️ The side of this object's paint texture in pixels.
+    pub fn texture_side(&self) -> usize {
+        self.texture_size.unwrap_or(crate::paint_texture::LOWPOLY_PAINT_DEFAULT_SIDE) as usize
+    }
+}
 impl Identified<String> for LowpolyObject {
     fn id(&self) -> &String {
         &self.id
     }
 }
+/// 🗂️ A named group of objects and groups, listed by id in outline order. A group is organisation only: every object keeps its
+/// own transform in document space, and moving a group moves its member objects. A member id that names nothing is ignored.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct LowpolyGroup {
+    pub id: String,
+    pub name: String,
+    pub members: Vec<String>,
+}
+impl Identified<String> for LowpolyGroup {
+    fn id(&self) -> &String {
+        &self.id
+    }
+}
+
+impl LowpolySnapshot {
+    pub fn group(&self, id: &str) -> Option<&LowpolyGroup> {
+        self.groups.iter().find(|group| group.id == id)
+    }
+    /// 🌳️ The group listing `id` as a member.
+    pub fn group_of(&self, id: &str) -> Option<&LowpolyGroup> {
+        self.groups.iter().find(|group| group.members.iter().any(|member| member == id))
+    }
+    /// 🌿️ The ids of the objects `id` stands for, in outline order: the object itself, or every object below the group.
+    pub fn objects_under(&self, id: &str) -> Vec<String> {
+        let mut found = Vec::new();
+        let mut seen = Vec::new();
+        let mut pending = vec![id.to_string()];
+        while let Some(next) = pending.pop() {
+            if seen.contains(&next) {
+                continue;
+            }
+            match self.group(&next) {
+                Some(group) => pending.extend(group.members.iter().rev().cloned()),
+                None if self.objects.iter().any(|object| object.id == next) => found.push(next.clone()),
+                None => {}
+            }
+            seen.push(next);
+        }
+        found
+    }
+}
+
+/// 🚫️ Why `groups` cannot be the group list of a document holding `objects`: a repeated id, a member listed twice or a group containing itself.
+pub fn group_violation(groups: &[LowpolyGroup], objects: &[LowpolyObject]) -> Option<String> {
+    let mut ids: std::collections::BTreeSet<&str> = objects.iter().map(|object| object.id.as_str()).collect();
+    let mut listed = std::collections::BTreeSet::new();
+    for group in groups {
+        if group.id.is_empty() || !ids.insert(group.id.as_str()) {
+            return Some(format!("Group id \"{}\" is empty or already in use.", group.id));
+        }
+        if let Some(twice) = group.members.iter().find(|member| !listed.insert(member.as_str())) {
+            return Some(format!("\"{twice}\" is a member more than once."));
+        }
+    }
+    for group in groups {
+        let mut held = group.id.as_str();
+        for _ in 0..groups.len() {
+            match groups.iter().find(|parent| parent.members.iter().any(|member| member == held)) {
+                Some(parent) if parent.id == group.id => return Some(format!("Group \"{}\" would contain itself.", group.id)),
+                Some(parent) => held = parent.id.as_str(),
+                None => break,
+            }
+        }
+    }
+    None
+}
+
 /// 🎯️ Ephemeral component selection — never part of the document, threaded into the compute
 /// session so mesh operations know their target vertices/edges/faces.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
@@ -212,6 +345,9 @@ pub struct LowpolyObjectPatch {
     pub mesh_content: Option<String>,
     #[value(default,with="managed_mesh::json::patch")]
     pub mesh_state: Option<Option<LowpolyMeshState>>,
+    /// 📏️ A new paint texture side.
+    #[value(default)]
+    pub texture_size: Option<u32>,
 }
 impl Patchable<LowpolyObjectPatch> for LowpolyObject {
     fn apply_patch(&mut self, patch: &LowpolyObjectPatch) {
@@ -238,6 +374,7 @@ impl Patchable<LowpolyObjectPatch> for LowpolyObject {
 
         }
         if let Some(value)=&patch.mesh_state { self.mesh_state=value.clone(); }
+        if let Some(value)=patch.texture_size { self.texture_size=(value!=crate::paint_texture::LOWPOLY_PAINT_DEFAULT_SIDE).then_some(value); }
     }
 }
 //#endregion 🔖️Patches
@@ -282,5 +419,5 @@ pub fn snapshot_leaves() -> semio_framework_schema_registry::FacetLeaves {
 }
 
 impl LowpolySnapshot{
-    pub fn validate_paint_pixels(&self)->Result<(),crate::paint_texture::PaintTextureError>{for object in &self.objects{for layer in &object.paint_layers{layer.validate_pixels()?;}}Ok(())}
+    pub fn validate_paint_pixels(&self)->Result<(),crate::paint_texture::PaintTextureError>{for object in &self.objects{let bytes=object.texture_side()*object.texture_side()*4;for layer in &object.paint_layers{if !layer.pixels.is_empty()&&layer.pixels.len()!=bytes{return Err(crate::paint_texture::PaintTextureError{actual_bytes:layer.pixels.len()});}}}Ok(())}
 }

@@ -4,9 +4,6 @@ use super::*;
 use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::FEM3D_PLAY_CONTROLLER_ID;
 use semio_framework_2d_compute::EngineHandles;
 
-#[path = "../📥️geometry-import/🦀️.rs"]
-mod geometry_import;
-
 //#region 🔖️Fem3dPlayApp
 /// 🧮️ v0 design: results are recomputed fresh inside `render()`, no cache, no `RunAnalysis` operation.
 /// Persisted viewport preferences belong to their exact Model or Results window configuration.
@@ -48,6 +45,7 @@ fn fem3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("fem3d.camera.orbit-invalid", notice("This camera is not valid: {reason}.", "Diese Kamera ist nicht gültig: {reason}.")),
             ("fem3d.self-weight.case-unknown", notice("'{case}' is not a load case of this document.", "'{case}' ist kein Lastfall dieses Dokuments.")),
             ("fem3d.analysis.nothing", notice("Give at least one analysis setting to change: modal count, buckling count or deformation scale.", "Gib mindestens eine zu ändernde Analyseeinstellung an: Anzahl Moden, Anzahl Beulmoden oder Verformungsmaßstab.")),
+            ("fem3d.results.contour-unknown", notice("This contour quantity does not exist.", "Diese Konturgröße gibt es nicht.")),
             ("fem3d.analysis.value", notice("'{value}' is not a number.", "'{value}' ist keine Zahl.")),
             ("fem3d.settings.count-invalid", notice("'{field}' must be an unsigned 32-bit whole number.", "'{field}' muss eine vorzeichenlose 32-Bit-Ganzzahl sein.")),
             ("fem3d.analysis.field", notice("'{field}' is not an analysis setting.", "'{field}' ist keine Analyseeinstellung.")),
@@ -59,38 +57,18 @@ fn fem3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("fem3d.interaction.identity-refused", notice("The selection no longer matches the document. Select again.", "Die Auswahl passt nicht mehr zum Dokument. Wähle erneut.")),
             ("fem3d.gumball.identity-refused", notice("The gumball no longer matches the document. Select again.", "Der Transformationsgriff passt nicht mehr zum Dokument. Wähle erneut.")),
         ]);
+        table.push(("fem3d.face-load.face-unknown", notice("Solid '{solid}' has {count} faces, so it has no face {face}.", "Der Volumenkörper '{solid}' hat {count} Flächen und damit keine Fläche {face}.")));
+        table.extend(semio_s_fem_app_surface::window_reset_fault_notices());
         table
     });
     &NOTICES
 }
 
 impl ArtifactEditor for Fem3dPlayApp {
-    fn build_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
-        use semio_s_artifact_fem_3d_editor_session::editor::fem3d::session;
-        if request.tool_id != session::FEM3D_ANALYSIS_TOOL_ID || request.purpose != semio_plugin::ToolRunJobPurpose::Run { return Ok(None); }
-        Ok(Some(Box::new(session::FemAnalysisToolJob::new(request.identity, request.port))))
+    /// 📏️ An imported file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMediaFile" { semio_s_artifact_fem_3d_io::files::IMPORT_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
-
-    fn admit_tool_run_shared_work(request: semio_plugin::ToolRunSharedWorkAdmission<'_, EditorApp<Self>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        use semio_s_artifact_fem_3d_editor_session::editor::fem3d::session;
-        if request.tool_id != session::FEM3D_ANALYSIS_TOOL_ID { return Ok(true); }
-        let window = request.window.ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "FEM analysis requires its exact Results window"))?;
-        if window.get::<window_results::config::Fem3dResultsWindowConfigOwner>().is_none() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "FEM analysis requires a Results window").into()); }
-        session::admit_tool_run_subscription(request.identity, window.authority, request.port, cx)
-    }
-
-    fn release_tool_run_shared_work(request: semio_plugin::ToolRunSharedWorkRelease<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        use semio_s_artifact_fem_3d_editor_session::editor::fem3d::session;
-        if request.tool_id != session::FEM3D_ANALYSIS_TOOL_ID { return Ok(true); }
-        session::release_tool_run_subscription(request.identity, cx)
-    }
-
-    fn tool_run_shared_work_release_demand(request: semio_plugin::ToolRunSharedWorkRelease<'_>, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        use semio_s_artifact_fem_3d_editor_session::editor::fem3d::session;
-        if request.tool_id != session::FEM3D_ANALYSIS_TOOL_ID { return Ok(Default::default()); }
-        session::tool_run_subscription_close_demand(request.identity, body)
-    }
-
     /// 📢️ The localized notices of the gumball and canvas refusals (design §20.12), the fem 2d table.
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         fem3d_fault_notices()
@@ -234,7 +212,7 @@ impl ArtifactEditor for Fem3dPlayApp {
         let kind = window_results::transient::WINDOW_KIND_ID;
         Ok(match command {
             Fem3dCommand::ResultAnimationTick(payload) if !payload.window_id.is_empty() => set_result_animation::playback_transient_target(payload.window_id.as_str(), view, kind),
-            Fem3dCommand::SetResultAnimation(payload) => payload.window_id.as_deref().filter(|id| !id.is_empty()).and_then(|id| set_result_animation::playback_transient_target(id, view, kind)),
+            Fem3dCommand::SetResultAnimation(payload) => payload.window_id.as_deref().filter(|id| !id.is_empty()).or_else(|| view.and_then(results_window_instance_id)).and_then(|id| set_result_animation::playback_transient_target(id, view, kind)),
             _ => None,
         })
     }
@@ -265,6 +243,9 @@ impl ArtifactEditor for Fem3dPlayApp {
             "setAnalysisSettings" => fem3d_tool_contract("setAnalysisSettings"),
             "removeSelection" => fem3d_tool_contract("removeSelection"),
             "setActiveExample" => fem3d_tool_contract("setActiveExample"),
+            "exportMedia" => fem3d_tool_contract("exportMedia"),
+            "loadMediaRequest" => fem3d_tool_contract("loadMediaRequest"),
+            "importMediaFile" => fem3d_tool_contract("importMediaFile"),
             "setCamera" => fem3d_tool_contract("setCamera"),
             "setResultDisplay" => fem3d_tool_contract("setResultDisplay"),
             "patchNode" => fem3d_tool_contract("patchNode"),
@@ -334,7 +315,7 @@ impl ArtifactEditor for Fem3dPlayApp {
         }
 
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Fem3dCommand::command_id, FEM3D_RETAINED_RAW_BYTES, FEM3D_RETAINED_WORK_ITEMS, true, |_original| Fem3dCommandWork::new(tool_id))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Fem3dCommand::command_id, if tool_id == "importMediaFile" { FEM3D_IMPORT_RAW_BYTES } else { FEM3D_RETAINED_RAW_BYTES }, FEM3D_RETAINED_WORK_ITEMS, true, |_original| Fem3dCommandWork::new(tool_id))
     }
 
     /// 🚀️ Boots on the bundled `default` example instead of the empty document — the Model window is a
@@ -453,9 +434,6 @@ impl ArtifactEditor for Fem3dPlayApp {
     /// 🎞️ `"artifact:in"` swaps the whole live document via `reset_document_effect` (a
     /// `Effect::LoadDocument`, the sanctioned non-history whole-doc-replace path — see
     /// `reset_document_effect`'s own doc comment).
-    /// `"geometry:in"` decodes outline, holes, and their persistent vertex IDs from an
-    /// extruded-footprint record into a new
-    /// `FemSolid` using the document's first material.
     fn import_media(port: &str, media: &Media, doc: &ArtifactView<'_, Fem3dSnapshot>) -> Result<Emit<Fem3dMutation, NoConfigMutation, Self::DraftMutation>, MediaError> {
         match port {
             "artifact:in" => {
@@ -465,19 +443,6 @@ impl ArtifactEditor for Fem3dPlayApp {
                 let bytes = store::pack_rt::pack_value_from_base64(json).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
                 let snapshot = <Fem3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
                 Ok(Emit { effects: vec![reset_document_effect(&snapshot)], ..Default::default() })
-            }
-            geometry_import::PORT => {
-                let MediaPayload::Structured { schema, json } = &media.payload else {
-                    return Err(MediaError::Payload(port.to_string(), "geometry:in only accepts a Structured JSON payload".into()));
-                };
-                if schema != geometry_import::SCHEMA {
-                    return Err(MediaError::Payload(port.into(), "geometry:in requires the geometry schema".into()));
-                }
-                let geometry = semio_framework_pack_json::from_json_str::<geometry_import::GeometryImport>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
-                let material_id = doc.snapshot.materials.iter().next().map(|material| material.id.as_str().to_owned()).ok_or_else(|| MediaError::Payload(port.into(), "geometry import requires a document material".into()))?;
-                let id = doc.operation().and_then(|operation| operation.entity_id("sol", "solids")).map_err(|fault| MediaError::Payload(port.into(), format!("{fault:?}")))?;
-                let solid = geometry.into_solid(id, "Imported Geometry".into(), material_id).map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
-                Ok(Emit::mutations(vec![Fem3dMutation::CreateSolid(semio_s_artifact_fem_3d_mesh_solids::standards::v1::subsets::any::schema::mutations::create_solid::CreateSolid { solid, index: None })]))
             }
             _ => Err(MediaError::NotImplemented),
         }
@@ -640,6 +605,9 @@ impl ArtifactEditor for Fem3dPlayApp {
                 window_id: text("windowId"),
             })),
             "removeSelection" => Ok(Fem3dCommand::RemoveSelection(remove_selection::RemoveSelection { ids: list("ids").unwrap_or_default() })),
+            "exportMedia" => Ok(Fem3dCommand::ExportMedia(export_media::ExportMedia { format: text("format").unwrap_or_default() })),
+            "loadMediaRequest" => Ok(Fem3dCommand::LoadMediaRequest(load_media_request::LoadMediaRequest {})),
+            "importMediaFile" => Ok(Fem3dCommand::ImportMediaFile(import_media_file::ImportMediaFile { name: text("name").or_else(|| text("filename")).unwrap_or_default(), payload: text("payload").or_else(|| text("contents")).unwrap_or_default() })),
             "setActiveExample" => Ok(Fem3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text("exampleId").or_else(|| text("id")).unwrap_or_default() })),
             "setCamera" => {
                 let camera = args.and_then(|value| value.get("camera")).cloned().ok_or_else(|| Fault::from("fem3d.camera.orbit-required"))?;
@@ -759,7 +727,7 @@ impl ArtifactEditor for Fem3dPlayApp {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let clock_window = if body_key == results_panel::BODY_KEY {
-            doc.linked_window_transient().or_else(|| transient.window.filter(|window| Some(window.window_id()) == results_window_instance_id(view_state)))
+            transient.window.filter(|window| Some(window.window_id()) == results_window_instance_id(view_state))
         } else {
             transient.window
         };
@@ -813,21 +781,22 @@ impl Fem3dPlayApp {
                 let window = window_model::config::current(cfg);
                 let active_utility = semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_active_utility(view_state);
                 let resources = semio_plugin::WindowResourceRequests::scene(view_state, body_key);
+                let transform_armed = semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_transform_armed(view_state);
                 if active_utility == draw_solid::UTILITY {
                     match preview {
                         Some(preview) => {
-                            let scene = window_model::scene_with_progress(preview, &window, &interaction, active_utility, None, view_state.locale)?;
-                            draw_solid::render::render(scene, draft, view_state.window_id.as_deref(), view_state.locale, resources.as_ref())
+                            let scene = window_model::scene_with_progress(preview, &window, &interaction, transform_armed, None, view_state.locale)?;
+                            draw_solid::render::render(scene, draft, view_state.locale, resources.as_ref())
                         }
                         None => semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::with_live_visual(doc.render_operation(), |visual| {
-                            let scene = window_model::scene_with_progress(doc.snapshot, &window, &interaction, active_utility, visual, view_state.locale)?;
-                            draw_solid::render::render(scene, draft, view_state.window_id.as_deref(), view_state.locale, resources.as_ref())
+                            let scene = window_model::scene_with_progress(doc.snapshot, &window, &interaction, transform_armed, visual, view_state.locale)?;
+                            draw_solid::render::render(scene, draft, view_state.locale, resources.as_ref())
                         }),
                     }
                 } else {
                     match preview {
-                        Some(preview) => window_model::render_with_progress(preview, &window, &interaction, active_utility, None, view_state.locale, resources.as_ref()),
-                        None => semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::with_live_visual(doc.render_operation(), |visual| window_model::render_with_progress(doc.snapshot, &window, &interaction, active_utility, visual, view_state.locale, resources.as_ref())),
+                        Some(preview) => window_model::render_with_progress(preview, &window, &interaction, transform_armed, None, view_state.locale, resources.as_ref()),
+                        None => semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::with_live_visual(doc.render_operation(), |visual| window_model::render_with_progress(doc.snapshot, &window, &interaction, transform_armed, visual, view_state.locale, resources.as_ref())),
                     }
                 }
             }
@@ -845,7 +814,7 @@ impl Fem3dPlayApp {
             mesh_panel::BODY_KEY => {
                 use semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::{adaptive_history_view, mesh_report_views};
                 let render = doc.render_operation();
-                mesh_panel::render_with_adaptive(doc.snapshot, mesh_report_views(render), adaptive_history_view(render, doc.snapshot), semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &semio_plugin::TreeWindows::for_body(view_state, mesh_panel::BODY_KEY))
+                mesh_panel::render_with_adaptive(doc.snapshot, mesh_report_views(render), adaptive_history_view(doc.snapshot), semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &semio_plugin::TreeWindows::for_body(view_state, mesh_panel::BODY_KEY))
             }
             results_panel::BODY_KEY => {
                 let window_id = results_window_instance_id(view_state).unwrap_or_default();
@@ -860,3 +829,7 @@ impl Fem3dPlayApp {
     }
 }
 //#endregion 🔖️Fem3dPlayApp
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

@@ -1,9 +1,12 @@
 use super::*;
-use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, LineCap, LineJoin, StrokeStyle};
-use neural_engine::EvalError;
+use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, LineCap, LineJoin, StrokeStyle};
+use neural_engine::{output_notices, ColdOwner, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
+use semio_framework_job::{close_original_source_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_pack_json::{object, parse, JsonMemberPolicy, Value as Json};
+use semio_framework_value::{RetainedCloneGrant as Grant, RetirementDemand};
 
 const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
+const DIRECT: &str = include_str!("../🧫️fixtures/☝️direct/🔣️.json");
 const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
 
 fn kernel_read_guard() -> std::sync::RwLockReadGuard<'static, ()> {
@@ -38,6 +41,11 @@ fn value_of(source: &Json) -> Value {
 
 /// ▶️ Evaluates an operator the way the engine does: channel defaults first, then the connected values; `null` disconnects.
 fn evaluate(op: &str, inputs: Option<&Json>) -> Result<Dictionary, EvalError> {
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    registry.dispatch_cold(op, inputs_of(op, inputs)).map(ColdOwner::into_inner)
+}
+
+fn inputs_of(op: &str, inputs: Option<&Json>) -> Dictionary {
     let row = table().into_iter().find(|row| row.id == op).unwrap_or_else(|| panic!("unknown operator {op}"));
     let given = inputs.and_then(Json::as_object);
     let mut input = Dictionary::new();
@@ -51,8 +59,7 @@ fn evaluate(op: &str, inputs: Option<&Json>) -> Result<Dictionary, EvalError> {
             input = input.insert(key, value_of(member));
         }
     }
-    let registry = neural_engine::ColdOwner::new(module_registry());
-    registry.dispatch_cold(op, input).map(neural_engine::ColdOwner::into_inner)
+    input
 }
 
 fn number_of(value: f64) -> Json {
@@ -100,6 +107,8 @@ fn summary(drawing: &Dictionary) -> Json {
     let all: Vec<geometry::Flat> = flats.iter().flat_map(|(flats, _)| flats.clone()).collect();
     let start = outlines().flat_map(|flats| flats.first()).filter_map(|flat| flat.points.first()).next().copied().unwrap_or_default();
     let (fill, stroke) = style_of(scene.nodes.first().and_then(|node| node.fill.as_ref()), scene.nodes.first().and_then(|node| node.stroke.as_ref()));
+    let rule = scene.nodes.first().and_then(|node| node.fill_rule).map_or(Json::Null, |rule| Json::from(match rule { FillRule::Nonzero => "nonzero", FillRule::Evenodd => "evenodd" }));
+    let miter = scene.nodes.first().and_then(|node| node.miter_limit).map_or(Json::Null, number_of);
     let clipped = scene.nodes.first().and_then(|node| node.clip.as_ref()).map_or(Json::Null, |clip| box_of(&values::flat(clip).expect("flat clip")));
     record([
         ("kind", Json::from(text("kind"))),
@@ -115,6 +124,8 @@ fn summary(drawing: &Dictionary) -> Json {
         ("fill", fill),
         ("stroke", stroke),
         ("clipped", clipped),
+        ("fillRule", rule),
+        ("miterLimit", miter),
     ])
 }
 
@@ -165,13 +176,17 @@ fn shared_cases_hold() {
         let op = case.get("op").and_then(Json::as_str).expect("op");
         let label = format!("#{index} {op}");
         match (evaluate(op, case.get("input")), case.get("refuses").and_then(Json::as_str)) {
-            (Err(error), Some(needle)) if error.to_string().contains(needle) => {}
+            (Err(error), Some(needle)) if error.to_string().contains(needle) && case.get("refusesDe").and_then(Json::as_str).is_none_or(|german| error.to_string().contains(german)) => {}
             (Err(error), Some(needle)) => failures.push(format!("{label}: refusal `{error}` lacks `{needle}`")),
             (Ok(_), Some(needle)) => failures.push(format!("{label}: should refuse with `{needle}`")),
             (Err(error), None) => failures.push(format!("{label}: {error}")),
             (Ok(output), None) => {
                 for (channel, expected) in case.get("expect").and_then(Json::as_object).expect("expect").iter() {
-                    let actual = output.get(channel).map_or(Json::Null, plain);
+                    let actual = if channel == "notices" {
+                        Json::Array(output_notices(&output).into_iter().map(|found| Json::from(found.notice.code.as_str())).collect())
+                    } else {
+                        output.get(channel).map_or(Json::Null, plain)
+                    };
                     if let Err(failure) = matches(expected, &actual, channel) {
                         failures.push(format!("{label}: {failure}"));
                     }
@@ -180,6 +195,51 @@ fn shared_cases_hold() {
         }
     }
     assert!(failures.is_empty(), "{} failing cases:\n{}", failures.len(), failures.join("\n"));
+}
+
+fn handles_of(value: &Value, handles: &mut Vec<String>) {
+    let Some(dictionary) = value.as_dictionary() else { return };
+    match dictionary.schema() {
+        Some("draw.drawing") => handles.extend(dictionary.get("handle").and_then(Value::as_atom).and_then(|atom| atom.as_str()).map(str::to_string)),
+        Some("list") => flow_extension_sdk::authoring::read_items(&Dictionary::new().insert("list", value.clone()), "list").expect("list").into_iter().for_each(|item| handles_of(item, handles)),
+        _ => {}
+    }
+}
+
+#[test]
+fn every_drawing_an_operator_produces_crosses_to_a_reader_without_the_store() {
+    let _guard = kernel_write_guard();
+    let cases = json(CASES);
+    let mut covered = std::collections::BTreeSet::new();
+    for case in cases.as_array().expect("cases") {
+        if case.get("refuses").is_some() {
+            continue;
+        }
+        let op = case["op"].as_str().expect("op");
+        let Ok(outputs) = evaluate(op, case.get("input")) else { continue };
+        let mut handles = Vec::new();
+        for (name, _) in case.get("expect").and_then(Json::as_object).into_iter().flat_map(|expect| expect.iter()) {
+            if let Some(value) = outputs.get(name) {
+                handles_of(value, &mut handles);
+            }
+        }
+        for handle in handles {
+            let owner = json(&render_scene_json(&handle));
+            let mut from = 0;
+            loop {
+                let page = flow_extension_sdk::drawing_scene_page(&handle, from).expect("the owner holds its drawing");
+                match flow_extension_sdk::accept_drawing_scene_page(&page) {
+                    Some(next) => from = next,
+                    None => break,
+                }
+            }
+            dispose_drawing(&handle);
+            let reader = json(&flow_extension_sdk::drawing_scene_json(&handle).expect("complete read"));
+            assert_eq!(reader["nodes"], owner["nodes"], "{op}");
+            covered.insert(op.to_string());
+        }
+    }
+    assert!(covered.len() >= 50, "operators whose drawings crossed: {covered:?}");
 }
 
 #[test]
@@ -260,6 +320,199 @@ fn a_retained_group_keeps_its_children() {
     let handle = drawing.get("handle").and_then(Value::as_atom).and_then(Atom::as_str).expect("handle").to_string();
     retain_drawing_handles(&[handle]);
     assert_eq!(summary(drawing).get("shapes").and_then(Json::as_f64), Some(2.0));
+}
+
+#[test]
+fn a_built_path_grows_one_contour_and_closes() {
+    let _guard = kernel_read_guard();
+    let built = json(r#"{"drawing":{"$draw":"draw.path.close","input":{"drawing":{"$draw":"draw.path.arcTo","input":{"drawing":{"$draw":"draw.path.lineTo","input":{"drawing":{"$draw":"draw.path.move","input":{}}}},"x":0,"y":0,"sweep":180}}}}}"#);
+    let output = evaluate("draw.inspect.count", Some(&built)).expect("count");
+    assert_eq!(output.get("contours").map(plain).and_then(|count| count.as_f64()), Some(1.0));
+}
+
+#[test]
+fn editing_an_outline_says_what_it_leaves_out_and_refuses_bare_text() {
+    let _guard = kernel_read_guard();
+    let dimension = json(r#"{"drawing":{"$draw":"draw.shape.dimension"}}"#);
+    let output = evaluate("draw.path.reverse", Some(&dimension)).expect("reverse");
+    let notices = output_notices(&output);
+    assert_eq!(notices.iter().map(|found| found.notice.code.as_str()).collect::<Vec<_>>(), ["draw.path.look-left-out"]);
+    let refused = evaluate("draw.path.lineTo", Some(&json(r#"{"drawing":{"$draw":"draw.text"}}"#))).expect_err("text has no outline").to_string();
+    assert!(refused.contains("no outline") && refused.contains("keinen Umriss"), "{refused}");
+}
+
+#[test]
+fn an_export_is_titled_with_the_escaped_group_name() {
+    let _guard = kernel_read_guard();
+    let input = json(r#"{"drawing":{"$draw":"draw.array.linear","input":{"drawing":{"$draw":"draw.group.named","input":{"drawings":[{"$draw":"draw.shape.rect"}],"name":"Tür & <Tor>"}}}}}"#);
+    let output = evaluate("draw.export.svg", Some(&input)).expect("export");
+    assert!(output.get("svg").map(plain).and_then(|svg| svg.as_str().map(str::to_string)).expect("svg").contains("><title>Tür &amp; &lt;Tor&gt;</title>"));
+}
+
+#[test]
+fn a_bowtie_has_the_area_it_paints() {
+    let _guard = kernel_read_guard();
+    let bowtie = json(r#"{"drawing":{"$draw":"draw.shape.polygon","input":{"points":[{"x":0,"y":0},{"x":10,"y":10},{"x":10,"y":0},{"x":0,"y":10}]}}}"#);
+    let area = evaluate("draw.inspect.area", Some(&bowtie)).expect("area").get("area").map(plain).and_then(|area| area.as_f64()).expect("area");
+    assert!((area - 50.0).abs() < 1e-3, "{area}");
+}
+
+#[test]
+fn a_shrink_keeps_the_parts_that_survive_and_says_what_vanished() {
+    let _guard = kernel_read_guard();
+    let input = json(r#"{"drawing":{"$draw":"draw.group.merge","input":{"a":{"$draw":"draw.shape.rect"},"b":{"$draw":"draw.shape.rect","input":{"x":20,"width":2,"height":2}}}},"distance":-2}"#);
+    let output = evaluate("draw.path.offset", Some(&input)).expect("offset");
+    let drawing = output.get("draw.drawing").and_then(Value::as_dictionary).expect("drawing");
+    assert_eq!(summary(drawing).get("area").and_then(Json::as_f64), Some(36.0));
+    let notices = output_notices(&output);
+    assert_eq!(notices.len(), 1);
+    assert!(notices[0].notice.text.de.contains("zusammenfallen"));
+}
+
+const STOCK: Grant = Grant { maximum_items: 1 << 20, maximum_copy_bytes: 128 << 20, maximum_capacity_bytes: 256 << 20, maximum_release_bytes: 512 << 20, maximum_depth: 4096 };
+const TURN: Grant = Grant { maximum_items: 1, maximum_copy_bytes: 4096, ..STOCK };
+const TURNS: usize = 1 << 20;
+
+fn caller() -> OriginalJobFixtureCaller {
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(72), Generation(3), STOCK, || Some(1000), 8_000_000, 64_000_000);
+    caller.retain_dispatch().expect("the dispatch is retained across turns");
+    caller
+}
+
+fn admit(op: &str, inputs: &Json) -> Box<dyn OperatorJob> {
+    let registry = ColdOwner::new(module_registry());
+    let mut input = Some(inputs_of(op, Some(inputs)));
+    let mut plan = OperatorPlanCursor::new();
+    for _ in 0..TURNS {
+        match registry.dispatch_job(op, &mut input, &mut plan, STOCK).expect("plan") {
+            OperatorPlanStep::Working => {}
+            OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => return job,
+            _ => panic!("{op} must admit a job"),
+        }
+    }
+    panic!("{op} never admitted its plan")
+}
+
+fn poll(job: &mut dyn OperatorJob, caller: &mut OriginalJobFixtureCaller) -> OperatorJobStep {
+    let copy_bytes = job.next_step_copy_byte_demand().unwrap();
+    let grant = Grant { maximum_copy_bytes: TURN.maximum_copy_bytes.max(copy_bytes), ..TURN };
+    let mut polled = None;
+    caller
+        .refreshed_turn(grant, |cx| {
+            cx.with_original_retirement(|cx| {
+                cx.with_original_work_loan(1_000, 1500, |cx| {
+                    let (step, receipt) = job.step(cx).unwrap();
+                    assert!(receipt.fits(grant));
+                    polled = Some(step);
+                    Ok(())
+                })
+            })
+        })
+        .unwrap();
+    polled.expect("the job was polled")
+}
+
+fn close(job: &mut dyn OperatorJob, caller: &mut OriginalJobFixtureCaller) {
+    for _ in 0..TURNS {
+        if job.terminal_is_empty() {
+            return;
+        }
+        let copy_bytes = job.next_close_copy_byte_demand().unwrap();
+        let grant = Grant { maximum_copy_bytes: TURN.maximum_copy_bytes.max(copy_bytes), ..TURN };
+        let demand = RetirementDemand { copy_bytes, capacity_bytes: job.next_close_capacity_byte_demand(grant.maximum_copy_bytes).unwrap(), release_bytes: job.next_close_release_byte_demand().unwrap(), depth: job.next_close_depth_demand().unwrap() };
+        caller.refreshed_turn(grant, |cx| cx.with_original_retirement(|cx| close_original_source_effect_step(cx, demand, |effect| job.close_step(effect)).map(|_| ()))).unwrap();
+    }
+    panic!("the job kept custody")
+}
+
+/// 🧵️ Every operator that runs as a staged job, over inputs long enough for several turns.
+fn long_cases() -> [(&'static str, Json); 10] {
+    [
+        ("draw.array.linear", json(r#"{"drawing":{"$draw":"draw.shape.rect"},"count":100}"#)),
+        ("draw.array.polar", json(r#"{"drawing":{"$draw":"draw.shape.rect","input":{"x":20}},"count":64}"#)),
+        ("draw.array.grid", json(r#"{"drawing":{"$draw":"draw.shape.circle"},"columns":8,"rows":8}"#)),
+        ("draw.arrange.align", json(r#"{"drawings":[{"$draw":"draw.shape.rect"},{"$draw":"draw.shape.circle","input":{"cx":30}}]}"#)),
+        ("draw.arrange.distribute", json(r#"{"drawings":[{"$draw":"draw.shape.rect"},{"$draw":"draw.shape.rect","input":{"x":12}},{"$draw":"draw.shape.rect","input":{"x":40}}]}"#)),
+        ("draw.path.simplify", json(r#"{"drawing":{"$draw":"draw.shape.grid"}}"#)),
+        ("draw.inspect.area", json(r#"{"drawing":{"$draw":"draw.array.linear","input":{"drawing":{"$draw":"draw.shape.circle"},"count":20}}}"#)),
+        ("draw.io.scene", json(r#"{"scene":"{\"drawing\":1,\"nodes\":[{\"group\":[{\"path\":\"M 0 0 L 2 0 L 2 2 Z\"},{\"path\":\"M 4 0 L 6 0 L 6 2 Z\"}]}]}"}"#)),
+        ("draw.bool.union", json(r#"{"a":{"$draw":"draw.shape.circle"},"b":{"$draw":"draw.shape.circle","input":{"cx":4}}}"#)),
+        ("draw.path.offset", json(r#"{"drawing":{"$draw":"draw.shape.circle","input":{"r":50}},"distance":-2}"#)),
+    ]
+}
+
+#[test]
+fn no_draw_operator_answers_inside_the_turn_that_asked() {
+    let registry = ColdOwner::new(module_registry());
+    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+}
+
+#[test]
+fn an_announced_call_gives_what_direct_evaluation_gives() {
+    let _guard = kernel_read_guard();
+    for case in json(DIRECT).as_array().expect("cases") {
+        let op = case.get("operator").and_then(Json::as_str).expect("operator");
+        let inputs = case.get("input").expect("input");
+        let expected = evaluate(op, Some(inputs)).expect("cold answer");
+        let mut caller = caller();
+        let mut job = admit(op, inputs);
+        assert!(matches!(poll(job.as_mut(), &mut caller), OperatorJobStep::Working(_)), "{op} must be announced first");
+        let output = (0..TURNS).find_map(|_| match poll(job.as_mut(), &mut caller) {
+            OperatorJobStep::Working(_) => None,
+            OperatorJobStep::Done(output) => Some(ColdOwner::new(output)),
+            OperatorJobStep::Cancelled(_) => panic!("{op} cancelled without a request"),
+        });
+        close(job.as_mut(), &mut caller);
+        assert_eq!(*output.expect("the call finishes"), expected, "{op}");
+        let stock = caller.stock();
+        caller.retire(stock);
+    }
+}
+
+#[test]
+fn long_operators_run_as_jobs_with_progress_and_the_same_answer() {
+    let _guard = kernel_read_guard();
+    for (op, inputs) in long_cases() {
+        let expected = evaluate(op, Some(&inputs)).expect("cold answer");
+        let mut caller = caller();
+        let mut job = admit(op, &inputs);
+        let (mut last, mut working) = (job.progress(), 0);
+        let output = (0..TURNS).find_map(|_| match poll(job.as_mut(), &mut caller) {
+            OperatorJobStep::Working(progress) => {
+                assert!(progress.units_done >= last.units_done && progress.units_total > progress.units_done, "{op}");
+                last = progress;
+                working += 1;
+                None
+            }
+            OperatorJobStep::Done(output) => Some(ColdOwner::new(output)),
+            OperatorJobStep::Cancelled(_) => panic!("{op} cancelled without a request"),
+        });
+        close(job.as_mut(), &mut caller);
+        assert!(working > 2, "{op} answered after {working} turns");
+        let measured = |output: &Dictionary| plain(output.get("draw.drawing").or_else(|| output.get("area")).expect("a drawing or an area"));
+        assert_eq!(measured(&output.expect("the job finishes")), measured(&expected), "{op}");
+        let stock = caller.stock();
+        caller.retire(stock);
+    }
+}
+
+#[test]
+fn a_cancelled_long_operator_stops_and_releases_everything() {
+    let _guard = kernel_read_guard();
+    for (op, inputs) in long_cases() {
+        let mut caller = caller();
+        for cutoff in [0, 1, 3] {
+            let mut job = admit(op, &inputs);
+            for _ in 0..cutoff {
+                assert!(matches!(poll(job.as_mut(), &mut caller), OperatorJobStep::Working(_)), "{op}");
+            }
+            job.cancel();
+            assert!(matches!(poll(job.as_mut(), &mut caller), OperatorJobStep::Cancelled(_)), "{op}");
+            close(job.as_mut(), &mut caller);
+        }
+        let stock = caller.stock();
+        caller.retire(stock);
+    }
 }
 
 #[test]
@@ -364,4 +617,51 @@ fn drawing_response_carries_the_authoritative_portable_stroked_rectangle(){
  assert_eq!([view.x,view.y,view.width,view.height],[0.0,0.0,30.0,10.0]);assert_eq!(view.stroke.unwrap().color,[0.0,0.0,0.0,1.0]);
  assert_eq!(wire,fixture.get("cases").and_then(|v|v.as_array()).and_then(|rows|rows.first()).and_then(|v|v.get("wire")).and_then(|v|v.as_str()).unwrap());
  output.retire_cold();
+}
+
+#[test]
+fn packaged_descriptor_carries_the_registry_manifest() {
+    let descriptor = json(include_str!("../../🧩️component/🔣️.json"));
+    let live = json(&extension_manifest_json());
+    let topics = descriptor.get("manifest").and_then(|manifest| manifest.get("topicContributions")).and_then(Json::as_array).expect("topics");
+    assert_eq!(topics.len(), 1);
+    for topic in topics {
+        let packaged = json(topic.get("payload").and_then(|payload| payload.get("manifestJson")).and_then(Json::as_str).expect("manifest"));
+        assert!(packaged == live, "the descriptor is stale: run `repo run @semio-tech/flow-extension-draw-rust:package`");
+    }
+}
+
+#[test]
+fn every_scene_page_receipt_is_the_allocation_its_reader_releases() {
+    let _guard = kernel_write_guard();
+    let points: Vec<[f64; 2]> = (0..4000).map(|index| [f64::from(index), f64::from(index % 7)]).collect();
+    let handle = with_drawing_kernel(|store| store.polygon(&points).map_err(|error| EvalError::InvalidInput(error.to_string()))).expect("polygon").0;
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 256 };
+    let (mut from, mut held, mut answers) = (0, 0, Vec::new());
+    loop {
+        let request = format!(r#"{{"drawScene":"{handle}","from":{from}}}"#);
+        let (mut sequence, mut spent) = (0, semio_framework_value::RetainedCloneProgress::default());
+        let step = {
+            let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(u64::MAX, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut spent);
+            let answer = extension_guest::read_scene(request.as_bytes(), &mut cx);
+            answer.expect("scene page")
+        };
+        assert_eq!(spent, step.retained_progress);
+        assert_eq!(step.retained_progress.released_bytes, 0);
+        held += step.retained_progress.retained_capacity_bytes;
+        answers.push((step.retained_progress.retained_capacity_bytes, step.payload.expect("an admitted page")));
+        let page = flow_extension_sdk::drawing_scene_page(&handle, from).expect("the owner holds its drawing");
+        from += page.page.len();
+        if from == page.total {
+            break;
+        }
+    }
+    dispose_drawing(&handle);
+    assert!(answers.len() > 1, "the fixture spans several pages");
+    for (receipt, payload) in answers {
+        let ((), heap) = semio_framework_value_testing_allocator::observe_retirement_allocations(|| drop(payload));
+        assert_eq!(heap, (0, receipt));
+        held -= heap.1;
+    }
+    assert_eq!(held, 0);
 }

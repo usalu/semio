@@ -38,6 +38,19 @@
         }
       ]
     },
+    "textEdit": {
+      "type": "string"
+    },
+    "duplicateRun": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LayoutDuplicateRun"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "exportReport": {
       "anyOf": [
         {
@@ -47,9 +60,180 @@
           "type": "null"
         }
       ]
+    },
+    "pointer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LayoutPointerGesture"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {
+    "LayoutPointerGesture": {
+      "description": "\ud83d\udd90\ufe0f The Blueprint window's pointer gesture from press to release: ephemeral tool state, never history.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "serial",
+        "revision",
+        "pageId",
+        "pressScreen",
+        "press",
+        "zoom",
+        "threshold",
+        "travelled",
+        "extend",
+        "duplicate",
+        "targets",
+        "pressed",
+        "frame",
+        "rotation",
+        "handle",
+        "delta",
+        "axis",
+        "position",
+        "lines",
+        "marquee"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "marquee",
+            "move",
+            "resize",
+            "guide"
+          ]
+        },
+        "serial": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "pressScreen": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "press": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number"
+        },
+        "travelled": {
+          "type": "boolean"
+        },
+        "extend": {
+          "type": "boolean"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pressed": {
+          "type": "string"
+        },
+        "frame": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "handle": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "delta": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "guide": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "axis": {
+          "type": "string"
+        },
+        "position": {
+          "type": "number"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "marquee": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "LayoutDuplicateRun": {
+      "description": "👯️ The last duplication of a window: the copied frames and their copies, pairwise.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "copies"
+      ],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "copies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "LayoutTransformToolState": {
       "description": "🛠️ A Blueprint window's in-flight transform-tool gesture between dispatches: the statechart configuration by stable ids, the verb, the admission and document revision it opened on, and the open tool transaction's provisional entries. Ephemeral tool state, never history.",
       "type": "object",
@@ -144,6 +328,12 @@
         "count": {
           "type": "integer",
           "minimum": 1
+        },
+        "en": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
         }
       }
     },

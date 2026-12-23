@@ -18,7 +18,7 @@ fn object(entries: Vec<(&str, DslValue)>) -> DslValue {
 }
 
 async fn number_question(app: &mut OwnedFormsApp) -> String {
-    dispatch(app, FormsCommand::AddQuestion(AddQuestion { kind: "number".into(), step_id: None })).await;
+    dispatch(app, FormsCommand::AddQuestion(AddQuestion { kind: "number".into(), step_id: None, index: None })).await;
     crate::schema::flatten_questions(&app.snapshot().expect("projection")).into_iter().map(|(_, question)| question).find(|question| question.kind == "number").expect("a number question").id
 }
 

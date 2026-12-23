@@ -1,0 +1,19 @@
+{
+  "entries": [
+    { "from": { "artifactKind": "s.raster.raster", "standard": "1", "subset": "*" }, "into": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "image" }, "fidelity": "Lossy", "sniffs": false },
+    { "from": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "image" }, "into": { "artifactKind": "s.raster.raster", "standard": "1", "subset": "*" }, "fidelity": "Lossy", "sniffs": true }
+  ],
+  "roundTrip": {
+    "width": 3,
+    "height": 2,
+    "delayMs": 40,
+    "rgba8": [255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 1, 10, 20, 30, 0, 200, 100, 50, 254, 7, 8, 9, 127],
+    "metadata": [["Title", "Asymmetric"], ["Author", "semio"]]
+  },
+  "sixteenBit": {
+    "width": 3,
+    "height": 1,
+    "rgba16": [65535, 0, 257, 65535, 4660, 22136, 39321, 32768, 511, 384, 128, 1],
+    "rgba8": [255, 0, 1, 255, 18, 86, 153, 128, 2, 1, 0, 0]
+  }
+}

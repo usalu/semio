@@ -30,14 +30,19 @@
   },
   "clip": null,
   "opacity": 1,
-  "refusedStrokeGeometry": [
+  "carriedStrokeGeometry": [
     {
       "cap": "round",
-      "join": "miter"
+      "join": "miter",
+      "dash": [
+        3,
+        1
+      ]
     },
     {
       "cap": "butt",
-      "join": "bevel"
+      "join": "bevel",
+      "dash": []
     }
   ],
   "refusedKinds": [

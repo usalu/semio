@@ -1,0 +1,499 @@
+{
+  "expressions": [
+    {
+      "name": "eq text",
+      "expr": {
+        "kind": "eq",
+        "left": {
+          "kind": "var",
+          "name": "s"
+        },
+        "right": {
+          "kind": "const",
+          "value": "yes"
+        }
+      },
+      "values": {
+        "s": "yes"
+      },
+      "result": true
+    },
+    {
+      "name": "not true",
+      "expr": {
+        "kind": "not",
+        "expr": {
+          "kind": "const",
+          "value": true
+        }
+      },
+      "values": {},
+      "result": false
+    },
+    {
+      "name": "not missing",
+      "expr": {
+        "kind": "not",
+        "expr": {
+          "kind": "var",
+          "name": "x"
+        }
+      },
+      "values": {},
+      "result": true
+    },
+    {
+      "name": "greater numbers",
+      "expr": {
+        "kind": "greater",
+        "left": {
+          "kind": "var",
+          "name": "n"
+        },
+        "right": {
+          "kind": "const",
+          "value": 2
+        }
+      },
+      "values": {
+        "n": 3
+      },
+      "result": true
+    },
+    {
+      "name": "greater equal",
+      "expr": {
+        "kind": "greater",
+        "left": {
+          "kind": "var",
+          "name": "n"
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "values": {
+        "n": 3
+      },
+      "result": false
+    },
+    {
+      "name": "less numbers",
+      "expr": {
+        "kind": "less",
+        "left": {
+          "kind": "var",
+          "name": "n"
+        },
+        "right": {
+          "kind": "const",
+          "value": 3.5
+        }
+      },
+      "values": {
+        "n": 3
+      },
+      "result": true
+    },
+    {
+      "name": "greater dates",
+      "expr": {
+        "kind": "greater",
+        "left": {
+          "kind": "var",
+          "name": "d"
+        },
+        "right": {
+          "kind": "const",
+          "value": "2024-01-01"
+        }
+      },
+      "values": {
+        "d": "2024-02-01"
+      },
+      "result": true
+    },
+    {
+      "name": "less times",
+      "expr": {
+        "kind": "less",
+        "left": {
+          "kind": "var",
+          "name": "t"
+        },
+        "right": {
+          "kind": "const",
+          "value": "10:00"
+        }
+      },
+      "values": {
+        "t": "09:59"
+      },
+      "result": true
+    },
+    {
+      "name": "plain text has no order",
+      "expr": {
+        "kind": "greater",
+        "left": {
+          "kind": "var",
+          "name": "s"
+        },
+        "right": {
+          "kind": "const",
+          "value": "a"
+        }
+      },
+      "values": {
+        "s": "b"
+      },
+      "result": false
+    },
+    {
+      "name": "number against text",
+      "expr": {
+        "kind": "less",
+        "left": {
+          "kind": "var",
+          "name": "n"
+        },
+        "right": {
+          "kind": "const",
+          "value": "4"
+        }
+      },
+      "values": {
+        "n": 3
+      },
+      "result": false
+    },
+    {
+      "name": "missing has no order",
+      "expr": {
+        "kind": "less",
+        "left": {
+          "kind": "var",
+          "name": "n"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      },
+      "values": {},
+      "result": false
+    },
+    {
+      "name": "array contains",
+      "expr": {
+        "kind": "contains",
+        "left": {
+          "kind": "var",
+          "name": "m"
+        },
+        "right": {
+          "kind": "const",
+          "value": "b"
+        }
+      },
+      "values": {
+        "m": [
+          "a",
+          "b"
+        ]
+      },
+      "result": true
+    },
+    {
+      "name": "array misses",
+      "expr": {
+        "kind": "contains",
+        "left": {
+          "kind": "var",
+          "name": "m"
+        },
+        "right": {
+          "kind": "const",
+          "value": "c"
+        }
+      },
+      "values": {
+        "m": [
+          "a",
+          "b"
+        ]
+      },
+      "result": false
+    },
+    {
+      "name": "substring",
+      "expr": {
+        "kind": "contains",
+        "left": {
+          "kind": "var",
+          "name": "s"
+        },
+        "right": {
+          "kind": "const",
+          "value": "ell"
+        }
+      },
+      "values": {
+        "s": "hello"
+      },
+      "result": true
+    },
+    {
+      "name": "number is no container",
+      "expr": {
+        "kind": "contains",
+        "left": {
+          "kind": "var",
+          "name": "n"
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      },
+      "values": {
+        "n": 1
+      },
+      "result": false
+    },
+    {
+      "name": "and",
+      "expr": {
+        "kind": "and",
+        "items": [
+          {
+            "kind": "const",
+            "value": true
+          },
+          {
+            "kind": "truthy",
+            "expr": {
+              "kind": "var",
+              "name": "b"
+            }
+          }
+        ]
+      },
+      "values": {
+        "b": true
+      },
+      "result": true
+    },
+    {
+      "name": "or",
+      "expr": {
+        "kind": "or",
+        "items": [
+          {
+            "kind": "const",
+            "value": false
+          },
+          {
+            "kind": "var",
+            "name": "s"
+          }
+        ]
+      },
+      "values": {
+        "s": "text"
+      },
+      "result": false
+    },
+    {
+      "name": "empty and",
+      "expr": {
+        "kind": "and",
+        "items": []
+      },
+      "values": {},
+      "result": true
+    },
+    {
+      "name": "empty or",
+      "expr": {
+        "kind": "or",
+        "items": []
+      },
+      "values": {},
+      "result": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "one",
+      "title": "One",
+      "blocks": [
+        {
+          "id": "gate",
+          "label": "gate",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "id": "a",
+          "label": "a",
+          "kind": "text",
+          "required": true,
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "gate"
+            },
+            "right": {
+              "kind": "const",
+              "value": "open"
+            }
+          }
+        },
+        {
+          "id": "b",
+          "label": "b",
+          "kind": "text",
+          "required": true,
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "a"
+            },
+            "right": {
+              "kind": "const",
+              "value": "go"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "title": "Two",
+      "condition": {
+        "kind": "eq",
+        "left": {
+          "kind": "var",
+          "name": "b"
+        },
+        "right": {
+          "kind": "const",
+          "value": "more"
+        }
+      },
+      "blocks": [
+        {
+          "id": "c",
+          "label": "c",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "three",
+      "title": "Three",
+      "blocks": [
+        {
+          "id": "d",
+          "label": "d",
+          "kind": "text",
+          "required": true,
+          "condition": {
+            "kind": "not",
+            "expr": {
+              "kind": "eq",
+              "left": {
+                "kind": "var",
+                "name": "c"
+              },
+              "right": {
+                "kind": "const",
+                "value": "x"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "everything shown",
+      "values": {
+        "gate": "open",
+        "a": "go",
+        "b": "more",
+        "c": "x",
+        "d": "kept"
+      },
+      "effective": {
+        "gate": "open",
+        "a": "go",
+        "b": "more",
+        "c": "x"
+      },
+      "shown": {
+        "one": [
+          "gate",
+          "a",
+          "b"
+        ],
+        "two": [
+          "c"
+        ],
+        "three": []
+      },
+      "errors": []
+    },
+    {
+      "name": "a hidden answer hides its dependents",
+      "values": {
+        "gate": "shut",
+        "a": "go",
+        "b": "more",
+        "c": "x",
+        "d": "kept"
+      },
+      "effective": {
+        "gate": "shut",
+        "d": "kept"
+      },
+      "shown": {
+        "one": [
+          "gate"
+        ],
+        "two": [],
+        "three": [
+          "d"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "name": "hidden questions are never required",
+      "values": {
+        "gate": "shut"
+      },
+      "effective": {
+        "gate": "shut"
+      },
+      "shown": {
+        "one": [
+          "gate"
+        ],
+        "two": [],
+        "three": [
+          "d"
+        ]
+      },
+      "errors": [
+        "d"
+      ]
+    }
+  ]
+}

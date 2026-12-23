@@ -51,3 +51,20 @@ async fn empty_stream_list_serializes_to_zero_tracks() {
     let mp4 = ::semio_framework_async::poll::resolve_ready(SemioVideoToMp4::serialize(&snap)).expect("serialize");
     assert!(mp4.tracks.is_empty());
 }
+
+/// 🔮️ The `mp4` crate reads the exported bytes and yields each sample unchanged.
+#[semio_framework_async_macros::async_test]
+async fn mp4_bytes_are_read_by_the_third_party_mp4_crate() {
+    let mut video = real_world_video();
+    video.streams[0].codec = "jpeg".into();
+    let snapshot = ::semio_framework_async::poll::resolve_ready(SemioVideoToMp4::serialize(&video)).expect("serialize");
+    let bytes = semio_s_artifact_stdio_mp4::standards::isobmff::subsets::any::io::encode_mp4(&snapshot);
+    let size = bytes.len() as u64;
+    let mut reader = mp4::Mp4Reader::read_header(std::io::Cursor::new(bytes), size).expect("mp4");
+    assert_eq!(reader.tracks().len(), 1);
+    assert_eq!(reader.sample_count(1).expect("count"), 3);
+    for (index, expected) in video.streams[0].samples.iter().enumerate() {
+        let sample = reader.read_sample(1, index as u32 + 1).expect("read").expect("sample");
+        assert_eq!(sample.bytes.to_vec(), expected.data);
+    }
+}

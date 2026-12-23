@@ -1,0 +1,5 @@
+[
+  { "toolId": "reconstruction", "streams": 0, "en": "Import photos or a video first", "de": "Zuerst Fotos oder ein Video importieren" },
+  { "toolId": "reconstruction", "streams": 1, "en": null, "de": null },
+  { "toolId": "select", "streams": 0, "en": null, "de": null }
+]

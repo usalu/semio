@@ -259,6 +259,36 @@
   --chip-tint: 10%;
 }
 
+:root {
+  --mark-added: #1e6b2c;
+  --mark-removed: #a60009;
+  --mark-kept: #555f5d;
+  --mark-forbidden: #7a1fa2;
+  --mark-matched: #00695f;
+  --mark-focused: #1555b5;
+  --mark-muted: #70766f;
+}
+
+.dark {
+  --mark-added: #7ee08a;
+  --mark-removed: #ff8a90;
+  --mark-kept: #c4c4b9;
+  --mark-forbidden: #d9a3ff;
+  --mark-matched: #34d1bf;
+  --mark-focused: #7fb4ff;
+  --mark-muted: #91968f;
+}
+
+@theme {
+  --color-mark-added: var(--mark-added);
+  --color-mark-removed: var(--mark-removed);
+  --color-mark-kept: var(--mark-kept);
+  --color-mark-forbidden: var(--mark-forbidden);
+  --color-mark-matched: var(--mark-matched);
+  --color-mark-focused: var(--mark-focused);
+  --color-mark-muted: var(--mark-muted);
+}
+
 /* Generated from framework/ui/styling/🔣️.json — run `repo ./📜️script.ts generate`. */
 :root {
   --presence-0: hsl(0deg 68% 32%);

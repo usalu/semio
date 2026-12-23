@@ -112,13 +112,12 @@
             "de": "Toleranz"
           },
           "description": {
-            "en": "Distance within which vertices are merged.",
-            "de": "Abstand, innerhalb dessen Eckpunkte verschmolzen werden."
+            "en": "Distance within which vertices are merged. 0 chooses it from the mesh size and its shortest edges.",
+            "de": "Abstand, innerhalb dessen Eckpunkte verschmolzen werden. 0 wählt ihn nach der Netzgröße und den kürzesten Kanten."
           },
           "type": "length",
-          "default": 0.001,
+          "default": 0,
           "min": 0,
-          "exclusiveMin": true,
           "step": 0.0001
         }
       ],

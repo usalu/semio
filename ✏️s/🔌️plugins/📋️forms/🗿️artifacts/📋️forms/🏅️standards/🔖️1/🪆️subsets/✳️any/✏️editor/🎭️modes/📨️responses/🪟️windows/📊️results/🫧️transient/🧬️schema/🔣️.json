@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/s/forms/results-window/transient/schema.json",
+  "title": "Forms Responses Window Transient",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "view": { "enum": ["", "summary", "table", "single"] },
+    "search": { "type": "string" },
+    "sort": { "type": "string" },
+    "oldestFirst": { "type": "boolean" },
+    "index": { "type": "integer", "minimum": 0 },
+    "column": { "type": "integer", "minimum": 0 },
+    "stamp": { "type": "string" },
+    "report": { "type": "string" },
+    "matched": { "type": "string", "pattern": "^([0-9a-f]{8})*$" }
+  },
+  "required": ["view", "search", "sort", "oldestFirst", "index", "column", "stamp", "report", "matched"]
+}

@@ -8,7 +8,7 @@ fn controls_publish_localized_values_and_addressed_actions() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️controls/🔣️.json")).unwrap();
     let mut scene = default_remodeling_scene();
     scene.streams.push(MediaStream { id: "stream-a".into(), name: "Sequence A".into(), frames: vec![FrameRef { index: 0, ..Default::default() }, FrameRef { index: 5, ..Default::default() }], ..Default::default() });
-    let frame_config = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 5 } };
+    let frame_config = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 5, ..Default::default() } };
     let report_config = report::config::RemodelingReportWindowConfig { report_table: "gcps".into() };
     for case in cases.as_array().unwrap() {
         let locale = Locale::from_language_tag(case["locale"].as_str().unwrap()).unwrap();
@@ -16,6 +16,11 @@ fn controls_publish_localized_values_and_addressed_actions() {
         let frame = serde_json::to_value(frames::window_measures(&scene, &frame_config, labels)).unwrap();
         let empty = serde_json::to_value(frames::window_measures(&default_remodeling_scene(), &Default::default(), labels)).unwrap();
         assert_eq!(empty[1]["disabled"], true);
+        for (playing, word) in [(false, "play"), (true, "pause")] {
+            let body = frames::render(&scene, &frame_config, playing, locale, labels).unwrap();
+            let button = format!("{:?}", body.children.iter().next().expect("play button"));
+            assert!(button.contains(case[word].as_str().unwrap()) && button.contains("playFrames"), "{button}");
+        }
         assert_eq!(frame[0]["id"], "remodeling-measure-frame-stream");
         assert_eq!(frame[0]["label"], case["stream"]);
         assert_eq!(frame[0]["value"], "stream-a");
@@ -42,10 +47,15 @@ fn different_window_configs_render_distinct_frame_and_table_scenes() {
     let mut scene = default_remodeling_scene();
     scene.streams.push(MediaStream { id: "stream-a".into(), frames: vec![FrameRef { index: 0, ..Default::default() }, FrameRef { index: 5, ..Default::default() }], ..Default::default() });
     scene.gcps.push(GroundControlPoint { id: "point-a".into(), observations: vec![GcpObservation { stream_id: "stream-a".into(), frame_index: 5, pixel: [1.0, 2.0] }], ..Default::default() });
-    let first = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 0 } };
-    let second = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 5 } };
-    assert_ne!(format!("{:?}", frames::render(&scene, &first, Locale::En).unwrap()), format!("{:?}", frames::render(&scene, &second, Locale::En).unwrap()));
+    let first = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 0, ..Default::default() } };
+    let second = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 5, ..Default::default() } };
+    let drawn = |config: &frames::config::RemodelingFramesWindowConfig| frames::render(&scene, config, false, Locale::En, &semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels::NATIVE_EN).unwrap().children.iter().map(|child| format!("{child:?}")).collect::<String>();
+    assert_ne!(drawn(&first), drawn(&second));
     let cameras = report::config::RemodelingReportWindowConfig { report_table: "cameras".into() };
     let gcps = report::config::RemodelingReportWindowConfig { report_table: "gcps".into() };
-    assert_ne!(format!("{:?}", report::render(&scene, &cameras, Locale::En).unwrap()), format!("{:?}", report::render(&scene, &gcps, Locale::En).unwrap()));
+    let columns = |config: &report::config::RemodelingReportWindowConfig| {
+        let node = report::render(&scene, config, &Default::default(), RemodelingLabels::labels(Locale::En, Terminology::Native), Locale::En).unwrap();
+        semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::TableScene>(&node).expect("report scene").columns_json
+    };
+    assert_ne!(columns(&cameras), columns(&gcps));
 }

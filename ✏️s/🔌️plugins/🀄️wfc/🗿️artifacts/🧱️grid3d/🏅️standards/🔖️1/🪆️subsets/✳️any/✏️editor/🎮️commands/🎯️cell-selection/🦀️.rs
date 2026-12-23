@@ -110,11 +110,11 @@ fn masked(snapshot: &Grid3dSnapshot, (x, y, z): Cell) -> bool {
     masked_index(snapshot, x, y, z).is_some()
 }
 
-fn release(snapshot: &Grid3dSnapshot, (x, y, z): Cell, batch: &mut Vec<Grid3dMutation>, pins: bool, restrictions: bool) {
-    if pins && pinned_index(snapshot, x, y, z).is_some() {
+fn release(snapshot: &Grid3dSnapshot, (x, y, z): Cell, batch: &mut Vec<Grid3dMutation>) {
+    if pinned_index(snapshot, x, y, z).is_some() {
         batch.push(unpin_cell(x, y, z));
     }
-    if restrictions && restricted_index(snapshot, x, y, z).is_some() {
+    if restricted_index(snapshot, x, y, z).is_some() {
         batch.push(unrestrict_cell(x, y, z));
     }
 }
@@ -137,40 +137,38 @@ pub fn pin_batch(snapshot: &Grid3dSnapshot, cells: &[Cell], tile_id: &str) -> Re
         .collect())
 }
 
-/// 🎚️ Keeps only the named tiles as candidates of every unmasked cell, releasing its pin first.
-pub fn restrict_batch(snapshot: &Grid3dSnapshot, cells: &[Cell], tile_ids: &[String]) -> Vec<Grid3dMutation> {
+/// 🎚️ Keeps only the named tiles as candidates of every unmasked cell, leaving pins alone; when any of them is pinned to a tile
+/// outside these, nothing is restricted and the number of such cells is the refusal.
+pub fn restrict_batch(snapshot: &Grid3dSnapshot, cells: &[Cell], tile_ids: &[String]) -> Result<Vec<Grid3dMutation>, usize> {
     let mut wanted = tile_ids.to_vec();
     wanted.sort();
     wanted.dedup();
-    let mut batch = Vec::new();
-    for &cell @ (x, y, z) in cells {
-        if masked(snapshot, cell) || restricted_index(snapshot, x, y, z).is_some_and(|index| snapshot.restricted[index].tile_ids == wanted) {
-            continue;
-        }
-        release(snapshot, cell, &mut batch, true, false);
-        batch.push(restrict_cell(Grid3dRestrictedCell { x, y, z, tile_ids: wanted.clone() }));
+    let open = || cells.iter().copied().filter(|&cell| !masked(snapshot, cell));
+    let excluded = open().filter(|&(x, y, z)| pinned_index(snapshot, x, y, z).is_some_and(|index| !wanted.contains(&snapshot.pinned[index].tile_id))).count();
+    if excluded > 0 {
+        return Err(excluded);
     }
-    batch
+    Ok(open()
+        .filter(|&(x, y, z)| restricted_index(snapshot, x, y, z).is_none_or(|index| snapshot.restricted[index].tile_ids != wanted))
+        .map(|(x, y, z)| restrict_cell(Grid3dRestrictedCell { x, y, z, tile_ids: wanted.clone() }))
+        .collect())
 }
 
 /// 🕊️ Drops every pin and restriction of the cells.
 pub fn release_batch(snapshot: &Grid3dSnapshot, cells: &[Cell]) -> Vec<Grid3dMutation> {
     let mut batch = Vec::new();
-    cells.iter().for_each(|&cell| release(snapshot, cell, &mut batch, true, true));
+    cells.iter().for_each(|&cell| release(snapshot, cell, &mut batch));
     batch
 }
 
-/// 🚫️ Carves the cells out, releasing their pins and restrictions first.
-pub fn mask_batch(snapshot: &Grid3dSnapshot, cells: &[Cell]) -> Vec<Grid3dMutation> {
-    let mut batch = Vec::new();
-    for &cell @ (x, y, z) in cells {
-        if masked(snapshot, cell) {
-            continue;
-        }
-        release(snapshot, cell, &mut batch, true, true);
-        batch.push(mask_cell(Grid3dCell { x, y, z }));
+/// 🚫️ Carves the cells out; when any of them is pinned or restricted, nothing is masked and the number of such cells is the refusal.
+pub fn mask_batch(snapshot: &Grid3dSnapshot, cells: &[Cell]) -> Result<Vec<Grid3dMutation>, usize> {
+    let open = || cells.iter().copied().filter(|&cell| !masked(snapshot, cell));
+    let held = open().filter(|&(x, y, z)| pinned_index(snapshot, x, y, z).is_some() || restricted_index(snapshot, x, y, z).is_some()).count();
+    if held > 0 {
+        return Err(held);
     }
-    batch
+    Ok(open().map(|(x, y, z)| mask_cell(Grid3dCell { x, y, z })).collect())
 }
 
 /// 🔓️ Puts carved cells back.
@@ -178,13 +176,14 @@ pub fn unmask_batch(snapshot: &Grid3dSnapshot, cells: &[Cell]) -> Vec<Grid3dMuta
     cells.iter().filter(|&&cell| masked(snapshot, cell)).map(|&(x, y, z)| unmask_cell(x, y, z)).collect()
 }
 
-/// 📥️ Turns the shown assignment into pins, for the given cells or, when there are none, for every visible cell: packed rows of one transaction.
+/// 📥️ Turns the shown assignment into pins, for the given cells or, when there are none, for every visible cell: one pin
+/// per cell by position, or packed rows when there are more than a batch of them.
 pub fn keep_batch(snapshot: &Grid3dSnapshot, assignments: &[Grid3dAssignment], cells: &[Cell], layers: Layers) -> Vec<Grid3dMutation> {
     let wanted: BTreeSet<Cell> = cells.iter().copied().collect();
     let tiles: std::collections::BTreeMap<&str, u16> = snapshot.tiles.iter().zip(0..set_cell_pins::UNPIN).map(|(tile, index)| (tile.id.as_str(), index)).collect();
     let pinned: std::collections::BTreeMap<Cell, &str> = snapshot.pinned.iter().map(|cell| ((cell.x, cell.y, cell.z), cell.tile_id.as_str())).collect();
     let carved: BTreeSet<Cell> = snapshot.masked.iter().map(|cell| (cell.x, cell.y, cell.z)).collect();
-    let mut words = vec![set_cell_pins::KEEP_PIN; snapshot.width as usize * snapshot.height as usize * snapshot.depth as usize];
+    let mut changed: Vec<(Cell, u16, &str)> = Vec::new();
     for row in assignments {
         let cell = (row.x, row.y, row.z);
         let chosen = if wanted.is_empty() { layers.shows(cell) } else { wanted.contains(&cell) };
@@ -193,9 +192,14 @@ pub fn keep_batch(snapshot: &Grid3dSnapshot, assignments: &[Grid3dAssignment], c
         }
         let Some(&tile) = tiles.get(row.tile_id.as_str()) else { continue };
         if pinned.get(&cell) != Some(&row.tile_id.as_str()) {
-            words[cell_index(snapshot, row.x, row.y, row.z)] = tile;
+            changed.push((cell, tile, row.tile_id.as_str()));
         }
     }
+    if changed.len() <= BATCH_CELL_LIMIT {
+        return changed.into_iter().map(|((x, y, z), _, tile_id)| pin_cell(Grid3dPinnedCell { x, y, z, tile_id: tile_id.to_string() })).collect();
+    }
+    let mut words = vec![set_cell_pins::KEEP_PIN; snapshot.width as usize * snapshot.height as usize * snapshot.depth as usize];
+    changed.into_iter().for_each(|((x, y, z), tile, _)| words[cell_index(snapshot, x, y, z)] = tile);
     let layout = set_cell_pins::cell_layout(snapshot);
     words.chunks(set_cell_pins::CELLS_PER_ROW).zip(0..).filter(|(row, _)| row.iter().any(|word| *word != set_cell_pins::KEEP_PIN)).map(|(row, at)| set_cell_pins::set_cell_pins(layout.clone(), at * set_cell_pins::CELLS_PER_ROW as u32, set_cell_pins::pack_words(row))).collect()
 }

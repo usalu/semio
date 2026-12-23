@@ -5,19 +5,19 @@ import {
   mapTileCacheRoots,
   prefetchMapTiles,
 } from "@semio-tech/gis-gismap-js/tiles";
-import { DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_RASTER, DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_VECTOR } from "../🗺️tile-serve-mode/🟦️.ts";
+import { DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_VECTOR } from "../🗺️tile-serve-mode/🟦️.ts";
 
-/** ⬇️ Ensures Verfolgen's default Switzerland viewport has raster + vector tiles before `closeBundle` copies them. */
+/** ⬇️ Ensures Verfolgen's default Switzerland viewport has vector tiles before `closeBundle` copies them. Raster tiles are never prefetched or
+ * shipped: the `/osm` asset declares direct static delivery, so the published map requests them from the visitor's browser.
+ * @see https://operations.osmfoundation.org/policies/tiles/ */
 export async function prefetchDemonstratorMapTiles(repoRoot: string, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   const result = await prefetchMapTiles({
     repoRoot,
     signal,
     bounds: GIS_MAP_DEFAULT_PREFETCH_BOUNDS,
-    raster: true,
+    raster: false,
     vector: true,
-    zMinRaster: 0,
-    zMaxRaster: DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_RASTER,
     zMinVector: 0,
     zMaxVector: DEMONSTRATOR_STATIC_MAP_TILE_Z_MAX_VECTOR,
     skipExisting: true,
@@ -32,13 +32,6 @@ export async function prefetchDemonstratorMapTiles(repoRoot: string, signal: Abo
   });
   signal.throwIfAborted();
   if (world.failed > 0) throw new Error(`[demonstrator:site] map tile prefetch failed for ${world.failed} tile(s)`);
-  const { osm, vt } = mapTileCacheRoots(repoRoot);
-  const canaryVt = resolve(vt, "3/4/2.pbf");
-  const canaryOsm = resolve(osm, "0/0/0.png");
-  if (!existsSync(canaryVt) || !existsSync(canaryOsm)) {
-    throw new Error(`[demonstrator:site] map tile cache incomplete after prefetch (vt=${existsSync(canaryVt)}, osm=${existsSync(canaryOsm)}, failed=${result.failed})`);
-  }
-  if (result.failed > 0) {
-    throw new Error(`[demonstrator:site] map tile prefetch failed for ${result.failed} tile(s)`);
-  }
+  const { vt } = mapTileCacheRoots(repoRoot);
+  if (!existsSync(resolve(vt, "3/4/2.pbf"))) throw new Error("[demonstrator:site] map tile cache incomplete after prefetch (vt 3/4/2 missing)");
 }

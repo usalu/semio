@@ -97,3 +97,9 @@ async fn demo_dxf_is_a_real_drawing_that_the_reference_parser_reads_identically(
     assert_eq!(ours.len(), 3);
     assert_eq!(ours, independent);
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DxfAnyEditor>>(create_dxf_any_editor).await;
+}

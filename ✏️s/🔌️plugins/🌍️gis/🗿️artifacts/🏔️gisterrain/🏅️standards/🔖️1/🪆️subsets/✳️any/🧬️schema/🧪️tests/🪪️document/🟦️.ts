@@ -33,7 +33,7 @@ export function testTerrainDocumentContractOracle(): void {
     assert.deepEqual(expected, row.after, row.name);
     assert.deepEqual(nativeJson(applyGisTerrainDiff(parseGisTerrainSnapshot(foreignDocument(row.before)), parseGisTerrainDiff(foreignDiff(row.diff)))), expected, row.name);
   }
-  const empty = { exaggeration: 0 };
+  const empty = { exaggeration: 1 };
   const elevated = { ...empty, elevationSource };
   assertDocumentContractOracle({
     name: "GIS Terrain", dependencies: [ioSchema, childSchema,artifactReferenceSchema,elevationSchema],

@@ -136,7 +136,7 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
     async download(selector) {
       check();
       const target = await one(selector);
-      const [download] = await Promise.all([page.waitForEvent("download", { timeout: policy.operationTimeoutMs }), target.click({ timeout: policy.selectorTimeoutMs })]);
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: policy.downloadTimeoutMs }), target.click({ timeout: policy.selectorTimeoutMs })]);
       try {
       const mime = await openedBlobMimeV1(page, download.url());
       const stream = await download.createReadStream();
@@ -158,7 +158,7 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
       } finally { await download.cancel().catch(() => undefined); await download.delete().catch(() => undefined); }
     },
   };
-  const guarded = <T>(work: () => Promise<T>): Promise<T> => {
+  const guarded = <T>(work: () => Promise<T>, limit: number): Promise<T> => {
     check();
     return new Promise<T>((resolve, reject) => {
       let finished = false;
@@ -181,14 +181,14 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
         })();
       };
       const abort = () => stop(signal.reason ?? Error("Cancelled"));
-      const timeout = setTimeout(() => stop(Error("Interaction deadline exceeded")), policy.operationTimeoutMs);
+      const timeout = setTimeout(() => stop(Error("Interaction deadline exceeded")), limit);
       signal.addEventListener("abort", abort, { once: true });
       if (signal.aborted) abort();
       operation.then(value => { if (!stopping) finish(undefined, value); }, error => { if (!stopping) finish(error); });
     });
   };
-  const track = <T>(work: () => Promise<T>): Promise<T> => {
-    const pending = guarded(work);
+  const track = <T>(work: () => Promise<T>, limit: number = policy.operationTimeoutMs): Promise<T> => {
+    const pending = guarded(work, limit);
     active.add(pending);
     void pending.then(() => active.delete(pending), () => active.delete(pending));
     return pending;
@@ -201,7 +201,7 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
     press: (selector, key) => track(() => operations.press(selector, key)),
     chooseFiles: (selector, paths) => track(() => operations.chooseFiles(selector, paths)),
     cancelFilePicker: selector => track(() => operations.cancelFilePicker(selector)),
-    download: selector => track(() => operations.download(selector)),
+    download: selector => track(() => operations.download(selector), policy.downloadTimeoutMs),
   };
   return { ui, async finish() { revoked = true; if (active.size) await page.close().catch(() => undefined); await Promise.allSettled([...active]); } };
 }

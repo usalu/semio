@@ -41,7 +41,7 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 pub use semio_s_artifact_architect_program_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                pub use semio_s_artifact_architect_program_tests_exchange::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_architect_program_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::{csv, tsv, xlsx, zip};
                                 pub use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
                         }
@@ -53,33 +53,9 @@ pub mod standards {
                         pub mod serializers {
                             #[path = "."]
                             pub mod artifacts {
-                                #[path = "."]
-                                pub mod zip {
-                                    #[path = "."]
-                                    pub mod v2_0 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                                pub use semio_s_artifact_architect_program_tests_exchange::standards::v1::subsets::any::io::export::serializers::artifacts::csv;
-                                pub use semio_s_artifact_architect_program_tests_exchange::standards::v1::subsets::any::io::export::serializers::artifacts::tsv;
-                                #[path = "."]
-                                pub mod xlsx {
-                                    #[path = "."]
-                                    pub mod v_ecma_376 {
-                                        #[path = "."]
-                                        pub mod any {
-                                            #[path = "../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
+                                pub use semio_s_artifact_architect_program_mutations::standards::v1::subsets::any::io::export::serializers::artifacts::{csv, tsv, xlsx, zip};
                                 pub use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::json;
+                                pub use semio_s_artifact_architect_program_snapshot::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                             }
                         }
                     }

@@ -218,8 +218,71 @@ pub use crate::schema::snapshot::StlSnapshot;
 /// 🧩️ Binds this executable root to its sole schema-owned definition.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn assembly() -> Result<semio_s_artifact_stdio_contract::ArtifactAssembly, semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::runtime_assembly("stl", definition()?, declaration)
+    let assembly = semio_s_artifact_stdio_contract::runtime_assembly("stl", definition()?, declaration)?;
+    semio_s_artifact_stdio_contract::register_io_entries("stl", carrier_entries())?;
+    Ok(assembly)
 }
+
+//#region 🚚️Carrier
+use semio_s_artifact_stdio_contract::carrier::{loss, Carried, CarrierCodec};
+use semio_s_artifact_stdio_stl_mutations::standards::v_ascii::subsets::any::io as stl;
+use semio_os_kernel::io::io_schema::{IoFidelity, CARRIER_BINARY, CARRIER_TEXT};
+
+/// 📝️ An ASCII `.stl` file.
+pub struct StlTextCarrier;
+
+impl CarrierCodec for StlTextCarrier {
+    type Snapshot = crate::StlSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::STL;
+    const CARRIER: semio_framework_artifact_reference::Dialect = CARRIER_TEXT;
+    const IMPORT_FIDELITY: IoFidelity = IoFidelity::Canonical;
+    const EXPORT_FIDELITY: IoFidelity = IoFidelity::Exact;
+    fn decode(bytes: &[u8]) -> Result<Carried<crate::StlSnapshot>, String> {
+        stl::decode_stl_ascii(std::str::from_utf8(bytes).map_err(|error| error.to_string())?).map(Carried::clean)
+    }
+    fn encode(snapshot: &crate::StlSnapshot) -> Result<Carried<Vec<u8>>, String> {
+        Ok(Carried::clean(stl::encode_stl_ascii(snapshot).into_bytes()))
+    }
+}
+
+/// 📦️ A binary `.stl` file: single precision facets after an 80 byte name.
+pub struct StlBinaryCarrier;
+
+impl CarrierCodec for StlBinaryCarrier {
+    type Snapshot = crate::StlSnapshot;
+    const DIALECT: semio_framework_artifact_reference::Dialect = semio_s_artifact_stdio_contract::carrier::identify::STL;
+    const CARRIER: semio_framework_artifact_reference::Dialect = CARRIER_BINARY;
+    const IMPORT_FIDELITY: IoFidelity = IoFidelity::Semantic;
+    const EXPORT_FIDELITY: IoFidelity = IoFidelity::Lossy;
+    fn decode(bytes: &[u8]) -> Result<Carried<crate::StlSnapshot>, String> {
+        let snapshot = stl::decode_stl_binary(bytes)?;
+        let mut diagnostics = Vec::new();
+        if bytes[84..].chunks_exact(50).take(snapshot.triangles.len()).any(|facet| facet[48..] != [0, 0]) {
+            diagnostics.push(loss("stdio.stl.attribute-bytes", "facet attribute bytes are dropped"));
+        }
+        if bytes.len() > 84 + snapshot.triangles.len() * 50 {
+            diagnostics.push(loss("stdio.stl.trailing-bytes", "bytes after the last facet are dropped"));
+        }
+        Ok(Carried { value: snapshot, diagnostics })
+    }
+    fn encode(snapshot: &crate::StlSnapshot) -> Result<Carried<Vec<u8>>, String> {
+        u32::try_from(snapshot.triangles.len()).map_err(|_| "stl binary: too many facets".to_string())?;
+        let mut diagnostics = Vec::new();
+        if snapshot.triangles.iter().any(|facet| facet.normal.iter().chain(facet.vertices.iter().flatten()).any(|&value| f64::from(value as f32) != value)) {
+            diagnostics.push(loss("stdio.stl.single-precision", "coordinates are rounded to single precision"));
+        }
+        if snapshot.solid_name.len() > 80 {
+            diagnostics.push(loss("stdio.stl.name-length", "the solid name is cut to 80 bytes"));
+        }
+        Ok(Carried { value: stl::encode_stl_binary(snapshot), diagnostics })
+    }
+}
+
+/// 🛤️ The edges between `.stl` files and the artifact.
+pub fn carrier_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
+    semio_s_artifact_stdio_contract::carrier_io_entries!(StlTextCarrier, StlBinaryCarrier)
+}
+//#endregion 🚚️Carrier
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {

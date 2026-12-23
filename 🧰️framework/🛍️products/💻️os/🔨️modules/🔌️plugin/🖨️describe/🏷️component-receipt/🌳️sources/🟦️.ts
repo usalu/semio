@@ -7,6 +7,7 @@ import { join } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { orderedCargoProvenanceRowsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { noticeLanguagesV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import { judgedSourceRootV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
 import { hostGuestContractSubjectsV1, isHostGuestContractPathV1 } from "../🤝️host-guest-contract/🟦️.ts";
 import { COMPONENT_RECEIPT_FILE, COMPONENT_RECEIPT_MAX_BYTES, parseComponentReceiptV1 } from "../🧬️schema/🟦️.ts";
 
@@ -105,8 +106,9 @@ export function liveSourceSha256V1(repoRoot: string, path: string): string | nul
   try { return createHash("sha256").update(readFileSync(absolute)).digest("hex"); } catch { return undefined; }
 }
 
-/** 📂️ Reads one staged module directory's receipt and source list and judges them against the live tree under `repoRoot`. */
-export function readComponentSourceVerdictV1(moduleDirectory: string, repoRoot: string): ComponentSourceVerdictV1 {
+/** 📂️ Reads one staged module directory's receipt and source list and judges them against the snapshot the run owns, else against the live tree under `repoRoot`. */
+export function readComponentSourceVerdictV1(moduleDirectory: string, repoRoot: string, environment: Readonly<Record<string, string | undefined>> = process.env): ComponentSourceVerdictV1 {
+  const judged = judgedSourceRootV1(repoRoot, environment);
   let receiptDigest: string | undefined;
   try {
     const path = join(moduleDirectory, COMPONENT_RECEIPT_FILE), info = lstatSync(path);
@@ -118,7 +120,12 @@ export function readComponentSourceVerdictV1(moduleDirectory: string, repoRoot: 
   try { text = lstatSync(path).isFile() ? readFileSync(path, "utf8") : undefined; } catch { text = undefined; }
   if (text === undefined) sources = "missing";
   else try { sources = parseComponentSourcesV1(text); } catch { sources = "unreadable"; }
-  return componentSourceVerdictV1(receiptDigest, sources, (source) => liveSourceSha256V1(repoRoot, source));
+  return componentSourceVerdictV1(receiptDigest, sources, (source) => liveSourceSha256V1(judged, source));
+}
+
+/** 🆕️ The components whose live sources are newer than what their staged module was built from. */
+export function componentsWithNewerSourcesV1(modules: Iterable<readonly [string, string]>, repoRoot: string): readonly string[] {
+  return [...modules].filter(([, directory]) => readComponentSourceVerdictV1(directory, repoRoot, {}).kind === "stale").map(([pluginId]) => pluginId);
 }
 
 /** 🗣️ The refusal text of a verdict in one language, `undefined` for a current module. */

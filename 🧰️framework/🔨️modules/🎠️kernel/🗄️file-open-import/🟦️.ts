@@ -83,10 +83,10 @@ export function importChunkArguments(name: string, chunk: ImportChunk, fanOut?: 
   return args;
 }
 
-/** 🔢️ Carries the file-open envelope's natural numbers into the guest's exact unsigned fields. */
+/** 🔢️ Carries the file-open envelope's natural numbers, a file answer's `size` included, into the guest's exact unsigned fields. */
 export function importChunkWithIntegerCarriers(args: Readonly<Record<string, unknown>>, unsigned: (value: bigint) => unknown): Readonly<Record<string, unknown>> {
   if (typeof args[IMPORT_ARGUMENT_NAME] !== "string" || typeof args[IMPORT_ARGUMENT_PAYLOAD] !== "string" || !(IMPORT_ARGUMENT_CHUNK in args) || !(IMPORT_ARGUMENT_CHUNK_COUNT in args)) return args;
-  const positions = [IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL];
+  const positions = [IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL, ...(typeof args.mediaType === "string" ? ["size"] : [])];
   const result = { ...args };
   for (const field of positions) {
     const value = result[field];

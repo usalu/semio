@@ -6,6 +6,9 @@
     "raster-map."
   ],
   "internal": [
+    "raster-image-tiles-require-retained-work",
+    "raster.stroke-selection-requires-retained-work",
+    "raster.stroke-shape-requires-retained-work",
     "raster-recenter-requires-retained-work",
     "raster-select-pixels-requires-retained-work",
     "raster-selection-job-missing",
@@ -39,7 +42,6 @@
     "raster.composite-work-grant",
     "raster.composite-work-inactive",
     "raster.composite-work-phase",
-    "raster.composite-work-transferred",
     "raster.export-allocation-marker-occupied",
     "raster.export-close-intent-required",
     "raster.export-command-mismatch",

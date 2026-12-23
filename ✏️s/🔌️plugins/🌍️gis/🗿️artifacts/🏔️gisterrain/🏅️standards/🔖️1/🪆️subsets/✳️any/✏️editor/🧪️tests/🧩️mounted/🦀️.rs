@@ -49,12 +49,14 @@ fn every_command() -> Vec<Gis3dCommand> {
         Gis3dCommand::MoveOverlayPosition(move_overlay_position::MoveOverlayPosition { id: "marker".into(), longitude: 5.56, latitude: 50.63 }),
         Gis3dCommand::CreateElevationGrid(create_elevation_grid::CreateElevationGrid { west: 5.55, south: 50.58, east: 5.61, north: 50.64, columns: 4, rows: 3, height_millimetres: -30_125 }),
         Gis3dCommand::ExportElevationGrid(import_elevation::export::ExportElevationGrid {}),
-        Gis3dCommand::GradeTerrainRegion(artifact::editor::gis3d::commands::grade_region::GradeTerrainRegion { id: "region".into(), height_millimetres: 100_000 }),
+        Gis3dCommand::GradeTerrainRegion(artifact::editor::gis3d::commands::grade_region::GradeTerrainRegion { id: "region".into(), height_millimetres: 100_000, column: None, row: None, stroke: None }),
         Gis3dCommand::ImportGeoJson(geojson::ImportGeoJson {}),
         Gis3dCommand::ImportGeoJsonFile(geojson::file::ImportGeoJsonFile { payload: geojson_fixture().into() }),
         Gis3dCommand::ExportGeoJson(geojson::export::ExportGeoJson {}),
         Gis3dCommand::GenerateTerrainContours(artifact::editor::gis3d::commands::contours::GenerateTerrainContours { interval_metres: 25.0 }),
         Gis3dCommand::ConfigureTerrainBrush(configure_terrain_brush::ConfigureTerrainBrush { radius: 7, elevation_step_millimetres: 31, smooth_strength: 65 }),
+        Gis3dCommand::ConfigureTerrainDisplay(artifact::editor::gis3d::commands::view::configure_terrain_display::ConfigureTerrainDisplay { mode: Some("slope".into()), ramp: Some("viridis".into()), sun_azimuth_degrees: Some(135), sun_altitude_degrees: Some(30) }),
+        Gis3dCommand::FitTerrainView(artifact::editor::gis3d::commands::view::fit_terrain_view::FitTerrainView {}),
     ]
 }
 
@@ -68,7 +70,7 @@ const WIRE_KEYWORDS: &[&str] = &[
     "export-elevation-grid",
     "grade-terrain-region",
     "import-geojson", "import-geojson-file", "export-geojson",
-    "generate-terrain-contours", "configure-terrain-brush",
+    "generate-terrain-contours", "configure-terrain-brush", "configure-terrain-display", "fit-terrain-view",
 ];
 
 #[semio_framework_async_macros::async_test]
@@ -156,7 +158,8 @@ async fn window_sections_project_while_the_host_utility_register_is_populated() 
 #[semio_framework_async_macros::async_test]
 async fn an_unknown_body_key_falls_back_to_a_text_node() {
     let mut app = app().await;
-    assert!(render(&mut app, "gis3d.play.nope").await.contains("Unknown body"));
+    let unknown = render(&mut app, "gis3d.play.nope").await;
+    assert!(unknown.contains("This view is not available.") && !unknown.contains("gis3d.play.nope"));
     close(&mut app);
 }
 
@@ -649,7 +652,7 @@ mod geojson_exchange {
     //! 🧪️ Verifies GeoJSON geometry, property fidelity, and Terrain artifact history.
 
     use super::{artifact, context};
-    use artifact::editor::gis3d::commands::{geojson::{FILE_ACTION, REQUEST_ACTION, export}, import_elevation::MAX_FILE_BYTES};
+    use artifact::editor::gis3d::commands::geojson::{FILE_ACTION, REQUEST_ACTION, export};
     use semio_framework_value::DslValue;
     use semio_plugin::{ActionMeta, Effect, MountedOwnerPolicyV1, PluginApp};
     use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::geojson as codec;
@@ -697,7 +700,7 @@ mod geojson_exchange {
         laws::dispatch_fixture_action(&mut *app.0, FILE_ACTION, Some(args), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON picker callback");
         laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("retained overlay edit");
         let imported = app.snapshot().unwrap();
-        assert!(imported.imported_map.as_ref().expect("saved GeoJSON").same(&codec::decode(*FIXTURE, MAX_FILE_BYTES as usize).unwrap()));
+        assert!(imported.imported_map.as_ref().expect("saved GeoJSON").same(&codec::decode(*FIXTURE).unwrap()));
         assert_eq!(imported.elevation_source, original.elevation_source);
 
         let export = laws::dispatch_fixture_action(&mut *app.0, export::ACTION, None, &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON export");
@@ -767,6 +770,67 @@ mod geojson_exchange {
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn a_file_at_the_exchange_limit_imports_exports_and_imports_again() {
+        use semio_framework::kernel::{import_chunk_arguments, import_payload_chunks};
+        use semio_plugin::artifact_app_laws as laws;
+        use semio_plugin::app::ArtifactOutputChunks;
+
+        let limits: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/📏️limits.json")).unwrap();
+        let case = limits["files"].as_array().unwrap().iter().find(|case| case["name"] == "near the exchange limit").unwrap();
+        let note = "s".repeat(case["noteWidth"].as_u64().unwrap() as usize);
+        let features: Vec<_> = (0..case["features"].as_u64().unwrap()).map(|index| serde_json::json!({
+            "type": "Feature", "id": format!("point-{index}"), "properties": { "note": note },
+            "geometry": { "type": "Point", "coordinates": [5.57, 50.62] },
+        })).collect();
+        let mut file = serde_json::json!({ "type": "FeatureCollection", "features": features }).to_string();
+        let mut app = context::app().await;
+        let actor = laws::meta("local");
+        let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        let mut imported = None;
+        for round in 0..2 {
+            for chunk in &import_payload_chunks(&file) {
+                app.renew_turn();
+                laws::dispatch_fixture_action(&mut *app.0, FILE_ACTION, Some(import_chunk_arguments("limit.geojson", chunk, None)), &actor, &mut laws::fixture_identity(), app.1.cx(), policy.close).await.expect("GeoJSON chunk");
+            }
+            app.renew_turn();
+            laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish the large GeoJSON file");
+            let snapshot = app.snapshot().unwrap();
+            assert!(snapshot.imported_map.as_ref().expect("imported overlays").same(&codec::decode(&file).unwrap()), "round {round}");
+            if let Some(first) = &imported {
+                assert_eq!(&snapshot, first);
+                break;
+            }
+            imported = Some(snapshot);
+            let operation = start_export(&mut app, &actor).await.operation.0;
+            app.renew_turn();
+            laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("large download");
+            let mut payload = Vec::new();
+            while let Some(page) = app.0.take_segmented_download_chunk(operation).await.expect("segmented page") {
+                assert!(!page.is_empty() && page.len() <= ArtifactOutputChunks::CHUNK_BYTES);
+                payload.extend(page);
+            }
+            assert!(payload.len() <= codec::MAX_DOCUMENT_BYTES);
+            file = String::from_utf8(payload).unwrap();
+        }
+        context::close(&mut app);
+    }
+
+    #[test]
+    fn a_workflow_map_the_export_cannot_carry_is_refused() {
+        use semio_plugin::{ArtifactEditor, ArtifactView, HistoryView, Media, MediaClass, MediaForm, MediaPayload, MediaType};
+
+        let limits: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/🌍️geojson/🧪️tests/🧫️fixtures/📏️limits.json")).unwrap();
+        let snapshot = artifact::GisTerrainSnapshot::default();
+        let history = HistoryView::empty();
+        let doc = ArtifactView::new(&snapshot, &history);
+        for case in limits["maps"].as_array().unwrap() {
+            let media = Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, payload: MediaPayload::Structured { schema: "2d.map".into(), json: case["map"].to_string() } };
+            let result = artifact::editor::gis3d::Gis3dPlayApp::import_media("map:in", &media, &doc);
+            assert_eq!(result.is_ok(), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn geojson_large_download_acks_and_cancelled_job_has_no_download() {
         use semio_plugin::artifact_app_laws as laws;
         use semio_plugin::{Media, MediaClass, MediaForm, MediaPayload, MediaType};
@@ -800,7 +864,7 @@ mod geojson_exchange {
             payload.extend(page);
             assert!(payload.len() <= 256 * 1024);
         }
-        assert!(payload.len() > codec::MAX_DOCUMENT_BYTES);
+        assert!(payload.len() > count as usize * text.len());
         assert!(app.0.take_segmented_download_chunk(operation).await.is_err());
         let collection: serde_json::Value = serde_json::from_slice(&payload).unwrap();
         let features = collection["features"].as_array().unwrap();

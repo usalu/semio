@@ -1,14 +1,10 @@
-//! 🪣️️ `replace-fill` — whole-value swap of the named style's `fill` (SMO-approved `replace-fill`
-//! verb). ⚠️ Addressed by `style_name`, not `node_id`: fill lives on the real name-keyed
-//! `DrawStyle` collection (referenced BY NAME from `DrawNode.style`), not per-node. `DrawStyle.
-//! fill` is `Option<SemioRgba>` (a flat color) in this snapshot's real current shape — NOT the
-//! gradient-carrying `FillStyle` enum SMO's ruling verified elsewhere (`✏️s/🔌️plugins/🖍️draw/…`);
-//! see `📓️wave4-reports/drawing-triads-report.md`'s `## sharedFileRequests` for the gap this
-//! flags. Modeled as `replace` (matching SMO's binding verb name) rather than `change`, since it
-//! is a whole-`Option` swap on a nullable field.
+//! 🪣️️ `replace-fill` — whole-value swap of the named style's fill paint: the solid `fill` and the gradient painted
+//! over it, so either form replaces the other and the inverse holds the original paint. Addressed by `style_name`,
+//! fill lives on the name-keyed `DrawStyle` collection referenced from `DrawNode.style`. A stroke carries no
+//! gradient, so `change-stroke-color` states its whole paint.
 
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
-use crate::schema::snapshot::SemioDrawingSnapshot;
+use crate::schema::snapshot::{DrawGradient, SemioDrawingSnapshot};
 
 //#region 🔖️Payload
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -17,6 +13,7 @@ use crate::schema::snapshot::SemioDrawingSnapshot;
 pub struct ReplaceFill {
     pub style_name: String,
     pub new_fill: Option<SemioRgba>,
+    pub new_gradient: Option<DrawGradient>,
 }
 
 impl<Op> protocol::MutationKind<SemioDrawingSnapshot, Op> for ReplaceFill

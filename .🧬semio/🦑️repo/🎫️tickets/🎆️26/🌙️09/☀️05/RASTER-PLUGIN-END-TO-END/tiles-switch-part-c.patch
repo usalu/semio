@@ -1,0 +1,1428 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -1294,6 +1294,13 @@
+ version = "0.1.0"
+ 
+ [[package]]
++name = "semio-framework-blob-folder"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-hash",
++]
++
++[[package]]
+ name = "semio-framework-composition-admission"
+ version = "0.1.0"
+ dependencies = [
+@@ -9713,6 +9720,7 @@
+  "semio-framework-pixels",
+  "semio-framework-value",
+  "semio-framework-value-control-contract",
++ "semio-os-kernel",
+  "semio-plugin",
+  "semio-plugin-decl-app",
+  "semio-plugin-decl-clipboard-staging",
+@@ -10520,6 +10528,21 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-raster-raster-io-tile-import"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-artifact-reference",
++ "semio-framework-blob-folder",
++ "semio-framework-hash",
++ "semio-framework-io-base64",
++ "semio-framework-pixels",
++ "semio-framework-pixels-tiles",
++ "semio-os-kernel",
++ "semio-s-artifact-raster-raster-model",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-s-artifact-raster-raster-io-tests"
+ version = "0.1.0"
+ dependencies = [
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+@@ -43,6 +43,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️descriptor/📦️packages/🦀️rust",
+@@ -479,6 +480,9 @@
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-import-ingress]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-raster-raster-io-tile-import]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust"
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-io-tests]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust"
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
+@@ -14,7 +14,7 @@
+     let RasterLayerNode::Pixel { image_key: Some(key), width, height, .. } = &document.layers[0] else {
+         panic!("the demo backdrop references its authored image");
+     };
+-    let reference = semio_s_artifact_raster_raster_io::raster_asset(&document.assets, key);
++    let reference = semio_s_artifact_raster_raster_io::raster_asset(&document.assets, key, &semio_s_artifact_raster_raster_model::InlineAssets);
+     let expected_extent = (*width, *height);
+     dismantle(document);
+     let asset = reference.expect("the authored backdrop reference resolves the emblem pixels");
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
+@@ -88,7 +88,7 @@
+         if self.document!=document as*const _ as usize||self.command!=command as*const _ as usize{self.failed=true;return failure(refused("raster.bake-source-revision-changed"))}
+         let phase=self.data.as_ref().unwrap().phase;
+         if phase==2{
+-            let turn=self.preparing.as_mut().unwrap().advance(document,body,effect);
++            let turn=self.preparing.as_mut().unwrap().advance(document,&semio_s_artifact_raster_raster_model::InlineAssets,body,effect);
+             if turn.result.as_ref().is_ok_and(|step|matches!(step,RetainedCloneStep::Complete(_))){self.data.as_mut().unwrap().phase=3;}
+             if turn.result.is_err(){self.failed=true;}
+             return turn;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs
+@@ -44,7 +44,7 @@
+ fn retire(document:RasterSnapshot){semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);}
+ 
+ fn view(document:&RasterSnapshot)->(u32,u32,Vec<u8>){
+-    let image=raster_composite_image(document).unwrap();
++    let image=raster_composite_image(document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();
+     (image.width,image.height,image.frames[0].rgba8.clone())
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-layer/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-layer/🧪️tests/🦀️.rs
+@@ -18,7 +18,7 @@
+         let layers=serde_json::json!([{"kind":"group","id":"group","name":"Group","visible":true,"locked":false,"opacity":1.0,"blendMode":"normal","transform":{"x":3.0,"y":2.0,"a":1.0,"b":0.5,"c":0.0,"d":1.0},"mask":if owner=="group" {mask.clone()}else{serde_json::Value::Null},"children":[{"kind":"pixel","id":"paint","name":"Paint","visible":true,"locked":false,"opacity":1.0,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":2.0,"b":0.0,"c":0.0,"d":1.0},"width":2,"height":2,"imageKey":"semio-emblem","mask":if owner=="paint" {mask.clone()}else{serde_json::Value::Null}}]}]);
+         semio_s_artifact_raster_raster_model::retire_raster_layers(std::mem::replace(&mut document.layers,semio_framework_pack_json::from_json_str(&layers.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()));
+         let render=|snapshot:&RasterSnapshot| {
+-            let mut job=semio_s_artifact_raster_raster_io::raster_composite_job(snapshot).unwrap();while !semio_s_artifact_raster_raster_io::advance_stack(&mut job,17).unwrap().done {}
++            let mut job=semio_s_artifact_raster_raster_io::raster_composite_job(snapshot,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();while !semio_s_artifact_raster_raster_io::advance_stack(&mut job,17).unwrap().done {}
+             let output=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).unwrap();(output.origin,output.image)
+         };
+         let before=render(&document);assert!(before.1.pixels.chunks_exact(4).any(|pixel|pixel[3]>0));
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧪️tests/🦀️.rs
+@@ -62,7 +62,7 @@
+ }
+ 
+ fn fill_assets(document:&mut RasterSnapshot,capacity:usize) {
+-    let asset=semio_s_artifact_raster_raster_io::raster_asset(&document.assets,"blue").unwrap();
++    let asset=semio_s_artifact_raster_raster_io::raster_asset(&document.assets,"blue",&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();
+     for index in document.assets.len()..capacity {let key=format!("spare-{index}");document.assets.insert(key.clone(),semio_s_artifact_raster_raster_io::mint_raster_asset_child(&key,&asset)).unwrap();}
+ }
+ #[semio_framework_async_macros::async_test]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust/Cargo.toml
+@@ -36,4 +36,5 @@
+ 
+ [dev-dependencies]
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-os-kernel = { workspace = true }
+ serde_json = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🦀️.rs
+@@ -46,3 +46,7 @@
+     } else { None };
+     Ok(ClipboardSource { pixels, width, height, spans })
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🖼️source/🧪️tests/🦀️.rs
+@@ -0,0 +1,31 @@
++//! 🧪️ A copy of a tile-backed layer carries its pixels, never a reference, and is refused while they are not here.
++
++use super::*;
++use semio_s_artifact_raster_raster_model::{asset_from_pixels, asset_from_tiles, asset_tiles, create_pixel_layer, semio_image_from_rgba8, AssetPending, RasterAsset};
++
++fn borrowed(asset: RasterAsset, width: u32, height: u32) -> (RasterSnapshot, RasterLayerNode) {
++    let mut layer = create_pixel_layer("Paint", width, height);
++    if let RasterLayerNode::Pixel { image_key, .. } = &mut layer {
++        *image_key = Some("paint".into());
++    }
++    let mut snapshot = RasterSnapshot::default();
++    assert!(snapshot.assets.insert("paint".into(), asset).is_ok());
++    (snapshot, layer)
++}
++
++#[test]
++fn a_copied_tile_layer_carries_its_pixels_and_waits_for_them() {
++    for (width, height) in [(1u32, 1u32), (128, 128), (129, 129)] {
++        let rgba: Vec<u8> = (0..width * height * 4).map(|at| (at % 251) as u8).collect();
++        let named = asset_from_pixels("paint", width, height, rgba.clone());
++        let tiled = asset_from_tiles(named.child_id.clone(), named.target.clone(), semio_os_kernel::ImageReference { root: [7; 32], width, height });
++        let (snapshot, layer) = borrowed(tiled, width, height);
++        let Err(error) = borrow(&snapshot, &layer, None) else { panic!("a pending image cannot be copied") };
++        assert_eq!(error.message, AssetPending::CODE);
++        asset_tiles(snapshot.assets.get("paint").unwrap()).unwrap().arrive(std::sync::Arc::new(semio_image_from_rgba8(width, height, rgba.clone()))).unwrap();
++        let source = borrow(&snapshot, &layer, None).unwrap();
++        assert_eq!((source.width, source.height, source.pixels.as_deref()), (width, height, Some(rgba.as_slice())));
++        drop(source);
++        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
+@@ -80,7 +80,7 @@
+         2 => {
+             let composite = self.composite.as_mut().unwrap();
+             if composite.band().is_none() {
+-                return composite.advance(document, PREPARE_BODY, effect).result.map_err(Into::into);
++                return composite.advance(document, &semio_s_artifact_raster_raster_model::InlineAssets, PREPARE_BODY, effect).result.map_err(Into::into);
+             }
+             super::pay_export_work(effect, 1)?;
+             if composite.is_empty_stack() { return Err(fault("raster.export-no-visible-pixels").into()); }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -90,7 +90,7 @@
+ 
+ /// 🖼️ Publishes the canonical layer composite as a PNG image port payload.
+ pub fn raster_composite_media(document: &RasterSnapshot) -> Result<Media, MediaError> {
+-    let image=semio_s_artifact_raster_raster_io::raster_composite_image(document).map_err(|error|MediaError::Payload("image:out".into(),error))?;
++    let image=semio_s_artifact_raster_raster_io::raster_composite_image(document,&semio_s_artifact_raster_raster_model::InlineAssets).map_err(|error|MediaError::Payload("image:out".into(),error))?;
+     let bytes=semio_s_artifact_raster_raster_io::png_bytes_from_semio_image(&image).map_err(|error|MediaError::Payload("image:out".into(),error))?;
+     let png_base64=semio_framework_io_base64::base64_standard_encode(bytes);
+     Ok(Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Raster }, payload: MediaPayload::Structured { schema: "2d.image".into(), json: png_base64 } })
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
+@@ -352,7 +352,7 @@
+     context::history(&mut app,"redo").await;
+     let snapshot=app.snapshot().unwrap();
+     assert!(matches!(&snapshot.layers[0],semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel {mask:Some(mask),image_key:None,..} if mask.image_key.as_ref()==Some(&key)));
+-    assert!(semio_s_artifact_raster_raster_io::raster_asset(&snapshot.assets,&key).is_some());retire_raster_snapshot(snapshot);
++    assert!(semio_s_artifact_raster_raster_io::raster_asset(&snapshot.assets,&key,&semio_s_artifact_raster_raster_model::InlineAssets).is_some());retire_raster_snapshot(snapshot);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -458,7 +458,7 @@
+     settle_document_archive_load(&mut app.0, 91, &mut fixture_identity(), app.1.cx()).await
+         .expect("original archive reaches a ready and acknowledged terminal");
+     let snapshot = app.snapshot().expect("loaded snapshot");
+-    assert!(semio_s_artifact_raster_raster_io::raster_asset(&snapshot.assets, "semio-emblem").is_some(), "the emblem survives the archive door");
++    assert!(semio_s_artifact_raster_raster_io::raster_asset(&snapshot.assets, "semio-emblem", &semio_s_artifact_raster_raster_model::InlineAssets).is_some(), "the emblem survives the archive door");
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs
+@@ -211,7 +211,7 @@
+         RasterLayerNode::Pixel { image_key, .. } => image_key.clone().expect("the imported pixel layer names its asset"),
+         other => panic!("image:in must import a pixel layer, got {other:?}"),
+     };
+-    let pixels = semio_s_artifact_raster_raster_io::raster_asset(&imported.assets, &image_key).is_some_and(|asset| asset.mime == "image/png" && !asset.data.is_empty());
++    let pixels = semio_s_artifact_raster_raster_io::raster_asset(&imported.assets, &image_key, &semio_s_artifact_raster_raster_model::InlineAssets).is_some_and(|asset| asset.mime == "image/png" && !asset.data.is_empty());
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(imported);
+     assert_eq!(layers, before + 1, "image:in must append one pixel layer");
+     assert!(pixels, "the imported asset resolves to real pixels");
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs
+@@ -163,8 +163,8 @@
+ 
+ //#region 🔖️MediaExport
+ /// 📤️ Embeds the canonical raster composite in SVG using the shared drawing serializer.
+-pub fn raster_document_json_to_svg(document: &RasterSnapshot) -> Result<(String, u32, u32), String> {
+-    let image=raster_composite_image(document)?;
++pub fn raster_document_json_to_svg(document: &RasterSnapshot, source: &dyn semio_s_artifact_raster_raster_model::AssetSource) -> Result<(String, u32, u32), String> {
++    let image=raster_composite_image(document,source)?;
+     let drawing=SemioDrawingSnapshot {
+         schema:STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
+         canvas:DrawCanvas {width:f64::from(image.width),height:f64::from(image.height),background:None},
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🦀️.rs
+@@ -27,7 +27,7 @@
+     let mut adjustment=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+     if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {if let Some(mut entry)=params.remove_entry("brightness") {drop(entry.take());}params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
+     document.layers.push(adjustment);
+-    let svg=raster_document_json_to_svg(&document);
++    let svg=raster_document_json_to_svg(&document,&semio_s_artifact_raster_raster_model::InlineAssets);
+     retire(document);
+     let (svg,width,height)=svg.unwrap();
+     let encoded=semio_os_host_media_raster::rasterize_svg_to_png_base64(&svg,width,height).unwrap();
+@@ -47,7 +47,7 @@
+     let bytes = crate::export::serializers::artifacts::bmp::v_v3::any::serialize_bytes(&document).expect("bmp export");
+     assert_eq!(&bytes[..2], b"BM", "real BITMAPFILEHEADER magic, not DSL text");
+     let reimported = crate::import::deserializers::artifacts::bmp::v_v3::any::deserialize_bytes(&bytes).expect("bmp import");
+-    let composite = raster_composite_image(&reimported).expect("composite of the reimported document");
++    let composite = raster_composite_image(&reimported,&semio_s_artifact_raster_raster_model::InlineAssets).expect("composite of the reimported document");
+     assert_eq!((composite.width, composite.height), (3, 2));
+     assert_eq!(&composite.frames[0].rgba8[..3], &[200, 100, 50]);
+     retire(reimported);
+@@ -75,10 +75,10 @@
+         .expect("a grayscale PNG with UTF-8 metadata is a valid raster input");
+     let source = document.assets.iter().next().and_then(|(asset_id, child)| {
+         let source = child.local_owner::<SemioImageSnapshot>()?;
+-        let preview = raster_asset(&document.assets, asset_id);
++        let preview = raster_asset(&document.assets, asset_id, &semio_s_artifact_raster_raster_model::InlineAssets);
+         Some((source, preview))
+     });
+-    let composite = raster_composite_image(&document);
++    let composite = raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets);
+     retire(document);
+     let (source, preview) = source.expect("the import materializes its pixel layer");
+     let expected = semio_framework_value::bytes::decode_base64(fixture["rgba8"].as_str().unwrap()).unwrap();
+@@ -156,7 +156,7 @@
+     for text in (*BMP_PARITY_FIXTURES) {
+         let (width, height, rgba8, bmp_hex) = parity_fixture(text);
+         let document = crate::import::deserializers::artifacts::bmp::v_v3::any::deserialize_bytes(&bytes_of(&bmp_hex)).expect("bmp import");
+-        let composite = raster_composite_image(&document).expect("composite of the imported document");
++        let composite = raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets).expect("composite of the imported document");
+         assert_eq!((composite.width, composite.height), (width, height));
+         assert_eq!(composite.frames[0].rgba8, rgba8, "the Rust bmp reader drifted from the TypeScript twin");
+         retire(document);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎞️gif/🔖️87a/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎞️gif/🔖️87a/✳️any/🦀️.rs
+@@ -13,7 +13,7 @@
+ use semio_s_artifact_stdio_gif::standards::v89a::subsets::any::schema::snapshot::GifSnapshot as Gif89aSnapshot;
+ pub fn register() {}
+ pub fn serialize_bytes(snapshot: &RasterSnapshot) -> Result<Vec<u8>, String> {
+-    let image = raster_composite_image(snapshot).map_err(|reason| format!("gif export not available for this raster document: {reason}"))?;
++    let image = raster_composite_image(snapshot, &semio_s_artifact_raster_raster_model::InlineAssets).map_err(|reason| format!("gif export not available for this raster document: {reason}"))?;
+     let gif89a: Gif89aSnapshot = semio_image_to_format(&image, GIF89A_DIALECT)?;
+     semio_s_artifact_stdio_gif::standards::v87a::subsets::any::io::encode_gif(&gif87a::from_89a(&gif89a))
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -2,6 +2,6 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ pub fn register() {}
+ pub fn serialize_bytes(snapshot: &RasterSnapshot) -> Result<Vec<u8>, String> {
+-    let (svg, _width, _height) = crate::raster_document_json_to_svg(snapshot)?;
++    let (svg, _width, _height) = crate::raster_document_json_to_svg(snapshot,&semio_s_artifact_raster_raster_model::InlineAssets)?;
+     Ok(svg.into_bytes())
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ pub fn register() {}
+ pub fn serialize_bytes(snapshot: &RasterSnapshot) -> Result<Vec<u8>, String> {
+-    let image = raster_composite_image(snapshot).map_err(|reason| format!("png export not available for this raster document: {reason}"))?;
++    let image = raster_composite_image(snapshot, &semio_s_artifact_raster_raster_model::InlineAssets).map_err(|reason| format!("png export not available for this raster document: {reason}"))?;
+     let target: semio_s_artifact_stdio_png::PngSnapshot = semio_image_to_format(&image, PNG_DIALECT)?;
+     semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&target)
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/♾️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/♾️any/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ pub fn register() {}
+ pub fn serialize_bytes(snapshot: &RasterSnapshot) -> Result<Vec<u8>, String> {
+-    let image = raster_composite_image(snapshot).map_err(|reason| format!("jpg export not available for this raster document: {reason}"))?;
++    let image = raster_composite_image(snapshot, &semio_s_artifact_raster_raster_model::InlineAssets).map_err(|reason| format!("jpg export not available for this raster document: {reason}"))?;
+     let target: semio_s_artifact_stdio_jpg::JpgSnapshot = semio_image_to_format(&image, JPG_DIALECT)?;
+     semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::encode_jpg(&target, &semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgEncodeOptions::default()).map_err(|error| format!("{error:?}"))
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖼️tiff/🔖️6.0/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖼️tiff/🔖️6.0/✳️any/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ pub fn register() {}
+ pub fn serialize_bytes(snapshot: &RasterSnapshot) -> Result<Vec<u8>, String> {
+-    let image = raster_composite_image(snapshot).map_err(|reason| format!("tiff export not available for this raster document: {reason}"))?;
++    let image = raster_composite_image(snapshot, &semio_s_artifact_raster_raster_model::InlineAssets).map_err(|reason| format!("tiff export not available for this raster document: {reason}"))?;
+     let target: semio_s_artifact_stdio_tiff::TiffSnapshot = semio_image_to_format(&image, TIFF_DIALECT)?;
+     semio_s_artifact_stdio_tiff::standards::v6_0::subsets::document::io::encode_tiff(&target)
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🪟️bmp/🔖️v3/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🪟️bmp/🔖️v3/✳️any/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ pub fn register() {}
+ pub fn serialize_bytes(snapshot: &RasterSnapshot) -> Result<Vec<u8>, String> {
+-    let image = raster_composite_image(snapshot).map_err(|reason| format!("bmp export not available for this raster document: {reason}"))?;
++    let image = raster_composite_image(snapshot, &semio_s_artifact_raster_raster_model::InlineAssets).map_err(|reason| format!("bmp export not available for this raster document: {reason}"))?;
+     let target: semio_s_artifact_stdio_bmp::BmpSnapshot = semio_image_to_format(&image, BMP_DIALECT)?;
+     semio_s_artifact_stdio_bmp::standards::v_v3::subsets::any::io::encode_bmp(&target)
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
+@@ -22,10 +22,11 @@
+     RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}
+ }
+ 
+-/// 🌉️ Resolves materialized asset children once; geometry and mask coverage belong to the shared stack job.
++/// 🌉️ Resolves the images of the layers once; geometry and mask coverage belong to the shared stack job.
+ struct RasterStackAssets<'a> {
+     pub assets:&'a semio_s_artifact_raster_raster_model::RasterOwnedMap<semio_s_artifact_raster_raster_model::RasterAssetChild>,
+     pub images:BTreeMap<String,Arc<RasterImage>>,
++    pub source:&'a dyn semio_s_artifact_raster_raster_model::AssetSource,
+     nodes:usize,
+ }
+ impl RasterStackAssets<'_> {
+@@ -33,7 +34,7 @@
+         if self.images.contains_key(key){return Ok(());}
+         let handle=self.assets.get(key).ok_or_else(||format!("layer references missing asset {key:?}"))?;
+         let (width,height)=semio_s_artifact_raster_raster_model::asset_extent(handle).map_err(|pending|pending.to_string())?;
+-        let pixels=semio_s_artifact_raster_raster_model::asset_pixels(handle,&semio_s_artifact_raster_raster_model::InlineAssets).map_err(|pending|pending.to_string())?;
++        let pixels=semio_s_artifact_raster_raster_model::asset_pixels(handle,self.source).map_err(|pending|pending.to_string())?;
+         let count=validate_extent(width,height).map_err(|error|error.to_string())?;
+         if pixels.is_empty(){return Err("a layer's image asset carries no decoded frame".into());}
+         if pixels.len()!=count*4{return Err("a layer's image asset frame length does not match width*height*4".into());}
+@@ -99,27 +100,27 @@
+     cancelled:bool,
+ }
+ impl RasterStackPreparation {
+-    pub fn new(document:&RasterSnapshot)->Result<Self,String> {Self::from_layers(document,&document.layers)}
+-    pub fn from_layers(document:&RasterSnapshot,source:&[RasterLayerNode])->Result<Self,String> {
+-        let mut assets=RasterStackAssets {assets:&document.assets,images:BTreeMap::new(),nodes:0};
+-        let layers=assets.layers(source,0)?;
++    pub fn new(document:&RasterSnapshot,source:&dyn semio_s_artifact_raster_raster_model::AssetSource)->Result<Self,String> {Self::from_layers(document,&document.layers,source)}
++    pub fn from_layers(document:&RasterSnapshot,roots:&[RasterLayerNode],source:&dyn semio_s_artifact_raster_raster_model::AssetSource)->Result<Self,String> {
++        let mut assets=RasterStackAssets {assets:&document.assets,images:BTreeMap::new(),source,nodes:0};
++        let layers=assets.layers(roots,0)?;
+         let keys=assets.images.keys().cloned().collect();
+         Ok(Self {layers,images:assets.images,keys,index:0,cancelled:false})
+     }
+-    pub fn advance(&mut self,document:&RasterSnapshot,maximum:usize)->Result<bool,String> {
++    pub fn advance(&mut self,document:&RasterSnapshot,source:&dyn semio_s_artifact_raster_raster_model::AssetSource,maximum:usize)->Result<bool,String> {
+         if self.cancelled {return Err("Composite preparation cancelled".into());}
+         let mut remaining=maximum.min(32768);
+         while remaining>0&&self.index<self.keys.len() {
+             let key=&self.keys[self.index];
+             let handle=document.assets.get(key).ok_or("Composite source image is unavailable")?;
+             let extent=semio_s_artifact_raster_raster_model::asset_extent(handle).map_err(|pending|pending.to_string())?;
+-            let source=semio_s_artifact_raster_raster_model::asset_pixels(handle,&semio_s_artifact_raster_raster_model::InlineAssets).map_err(|pending|pending.to_string())?;
++            let pixels=semio_s_artifact_raster_raster_model::asset_pixels(handle,source).map_err(|pending|pending.to_string())?;
+             let image=Arc::get_mut(self.images.get_mut(key).unwrap()).ok_or("Composite preparation was shared before completion")?;
+-            if source.is_empty(){return Err("Composite source image has no frame".into());}
++            if pixels.is_empty(){return Err("Composite source image has no frame".into());}
+             let total=image.width as usize*image.height as usize;
+-            if extent!=(image.width,image.height)||source.len()!=total*4 {return Err("Composite source extent changed".into());}
++            if extent!=(image.width,image.height)||pixels.len()!=total*4 {return Err("Composite source extent changed".into());}
+             let start=image.pixels.len()/4;let end=total.min(start+remaining);
+-            image.pixels.extend_from_slice(&source[start*4..end*4]);remaining-=end-start;
++            image.pixels.extend_from_slice(&pixels[start*4..end*4]);remaining-=end-start;
+             if end==total {self.index+=1;}
+         }
+         Ok(self.index==self.keys.len())
+@@ -190,17 +191,17 @@
+ }
+ 
+ /// 🧱️ Prepares exports with the same mask and layer compositor used by interactive surfaces.
+-pub fn raster_composite_job(document:&RasterSnapshot)->Result<RasterStackJob,String>{
+-    let mut preparation=RasterStackPreparation::new(document)?;
+-    while !preparation.advance(document,32768)? {}
++pub fn raster_composite_job(document:&RasterSnapshot,source:&dyn semio_s_artifact_raster_raster_model::AssetSource)->Result<RasterStackJob,String>{
++    let mut preparation=RasterStackPreparation::new(document,source)?;
++    while !preparation.advance(document,source,32768)? {}
+     let mut job=preparation.into_job()?;
+     let canvas=&document.canvas;job.frame([canvas.x,canvas.y],[canvas.width,canvas.height]);
+     Ok(job)
+ }
+ 
+ /// 🖼️ Flattens the canvas rectangle of the visible layers through the shared compositor into the image export hub.
+-pub fn raster_composite_image(document:&RasterSnapshot)->Result<SemioImageSnapshot,String> {
+-    let mut job=raster_composite_job(document)?;
++pub fn raster_composite_image(document:&RasterSnapshot,source:&dyn semio_s_artifact_raster_raster_model::AssetSource)->Result<SemioImageSnapshot,String> {
++    let mut job=raster_composite_job(document,source)?;
+     while !advance_stack(&mut job,65536)?.done {}
+     let output=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).map_err(|e|e.to_string())?;
+     if output.empty{return Err("no visible pixel layer: there is nothing to flatten into a raster composite".into());}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
+@@ -27,7 +27,7 @@
+     fn capture(document:&RasterSnapshot,layers:&[RasterLayerNode],edit:bool)->Result<Self,ValueError>{if layers.len()>1024{return Err(refusal("raster.stack-layer-budget"))}let mut data=Data::default();if layers.is_empty(){data.phase=30}Ok(Self{document:document as*const _ as usize,wanted:layers.as_ptr() as usize,length:layers.len(),edit,data:ManuallyDrop::new(Some(data)),retirement:Default::default(),pending:RetirementDemand{depth:1,..Default::default()},closing:false,failed:false})}
+     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if body==0||body>32768{return Err(refusal("raster.stack-copy-budget"))}if self.closing||self.failed{return Err(refusal("raster.stack-preparation-inactive"))}Ok(self.pending)}
+     pub fn output_ready(&self)->bool{!self.closing&&!self.failed&&self.data.as_ref().is_some_and(|data|data.phase==30)}
+-    fn selected(&mut self,document:&RasterSnapshot,body:usize,work:&mut RetainedWorkLedger,actual:&mut Option<usize>)->Result<(),ValueError>{
++    fn selected(&mut self,document:&RasterSnapshot,assets:&dyn semio_s_artifact_raster_raster_model::AssetSource,body:usize,work:&mut RetainedWorkLedger,actual:&mut Option<usize>)->Result<(),ValueError>{
+         if self.document!=document as*const _ as usize{return Err(refusal("raster.stack-source-revision-changed"))}let data=self.data.as_mut().ok_or_else(||refusal("raster.stack-preparation-transferred"))?;
+         match data.phase {
+             0=>{let layers=source_layers(document,data)?;if data.at[data.depth]>=layers.len(){if data.depth==0{return Err(refusal("raster.stack-source-range-unavailable"))}data.depth-=1;data.at[data.depth]+=1;return Ok(())}data.nodes+=1;if data.nodes>4096{return Err(refusal("raster.stack-discovery-budget"))}let layer=&layers[data.at[data.depth]];if layer as*const _ as usize==self.wanted{if data.at[data.depth]+self.length>layers.len(){return Err(refusal("raster.stack-source-range-unavailable"))}data.base=data.depth;data.end=data.at[data.depth]+self.length;data.nodes=0;data.phase=if self.edit{19}else{1};}else if let RasterLayerNode::Group{children,..}=layer{if !children.is_empty(){if data.depth==32{return Err(refusal("raster.stack-depth-budget"))}data.locks[data.depth+1]=data.locks[data.depth]||locked(layer);data.depth+=1;data.at[data.depth]=0;}else{data.at[data.depth]+=1;}}else{data.at[data.depth]+=1;}},
+@@ -47,9 +47,9 @@
+             9=>{if let Some((candidate,_))=data.images.get(data.candidate){let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if let Some(equal)=compare(source,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.key_slot+=1;data.phase=8;}else{data.candidate+=1;}}}else{if data.images.len()==64{return Err(refusal("raster.stack-asset-budget"))}data.phase=10;}},
+             10=>{let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if copy(source,&mut data.scratch,body,work,actual)?{data.candidate=0;data.offset=0;data.phase=11;}},
+             11=>{let Some((candidate,_))=document.assets.iter().nth(data.candidate)else{return Err(refusal("raster.stack-asset-missing"))};if let Some(equal)=compare(&data.scratch,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.asset=data.candidate;data.phase=12;}else{data.candidate+=1;}}},
+-            12=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let(width,height)=semio_s_artifact_raster_raster_model::asset_extent(child)?;let count=validate_extent(width,height).map_err(|_|refusal("raster.stack-image-extent"))?;if semio_s_artifact_raster_raster_model::asset_pixels(child,&semio_s_artifact_raster_raster_model::InlineAssets)?.len()!=count*4{return Err(refusal("raster.stack-image-frame"))}data.image=Some(RasterImage{width,height,pixels:Vec::new()});data.phase=13;},
++            12=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let(width,height)=semio_s_artifact_raster_raster_model::asset_extent(child)?;let count=validate_extent(width,height).map_err(|_|refusal("raster.stack-image-extent"))?;if semio_s_artifact_raster_raster_model::asset_pixels(child,assets)?.len()!=count*4{return Err(refusal("raster.stack-image-frame"))}data.image=Some(RasterImage{width,height,pixels:Vec::new()});data.phase=13;},
+             13=>{let image=data.image.as_mut().unwrap();let count=image.width as usize*image.height as usize*4;if work.contiguous(&mut image.pixels,count,actual).map_err(refusal)?{data.phase=14;}},
+-            14=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let extent=semio_s_artifact_raster_raster_model::asset_extent(child)?;let source=semio_s_artifact_raster_raster_model::asset_pixels(child,&semio_s_artifact_raster_raster_model::InlineAssets)?;let target=data.image.as_mut().unwrap();let total=target.width as usize*target.height as usize*4;if extent!=(target.width,target.height)||source.len()!=total{return Err(refusal("raster.stack-source-image-changed"))}let start=target.pixels.len();let count=(total-start).min(body.min(32768));if !work.copy_bytes(count){return Ok(())}target.pixels.extend_from_slice(&source[start..start+count]);if target.pixels.len()==total{data.phase=15;}},
++            14=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let extent=semio_s_artifact_raster_raster_model::asset_extent(child)?;let source=semio_s_artifact_raster_raster_model::asset_pixels(child,assets)?;let target=data.image.as_mut().unwrap();let total=target.width as usize*target.height as usize*4;if extent!=(target.width,target.height)||source.len()!=total{return Err(refusal("raster.stack-source-image-changed"))}let start=target.pixels.len();let count=(total-start).min(body.min(32768));if !work.copy_bytes(count){return Ok(())}target.pixels.extend_from_slice(&source[start..start+count]);if target.pixels.len()==total{data.phase=15;}},
+             15=>{if !work.arc_ready::<RasterImage>().map_err(refusal)?{return Ok(())}let image=data.image.take().unwrap();match work.arc_new(image,actual){Ok(image)=>{data.lease=Some(RasterSourceLease::Contiguous(RasterLease(image)));data.phase=16;},Err((error,image))=>{data.image=Some(image);return Err(refusal(error));}}},
+             16=>{if !work.vec_slot(&mut data.images).map_err(refusal)?{return Ok(())}let row=(std::mem::take(&mut data.scratch),data.lease.take().unwrap());if let Err((error,row))=work.vec_push(&mut data.images,row){data.scratch=row.0;data.lease=Some(row.1);return Err(refusal(error))}data.key_slot+=1;data.phase=8;},
+             17=>{let (_,layer)=source(document,data)?;let child_count=match layer{RasterLayerNode::Group{children,..}=>children.len(),_=>0};let inherited=data.locks[data.depth]||locked(layer);let current=data.current.take().unwrap();let destination=output(data)?;if !work.vec_slot(destination).map_err(refusal)?{data.current=Some(current);return Ok(())}let index=destination.len();if let Err((error,current))=work.vec_push(destination,current){data.current=Some(current);return Err(refusal(error))}if child_count>0{if data.depth==32{return Err(refusal("raster.stack-depth-budget"))}data.out_at[data.depth-data.base]=index;data.locks[data.depth+1]=inherited;data.depth+=1;data.at[data.depth]=0;}else{data.at[data.depth]+=1;}data.phase=18;},
+@@ -58,7 +58,7 @@
+             30=>{},_=>return Err(refusal("raster.stack-preparation-phase")),
+         }Ok(())
+     }
+-    pub fn advance(&mut self, document:&RasterSnapshot, body:usize, effect:&mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
++    pub fn advance(&mut self, document:&RasterSnapshot, assets:&dyn semio_s_artifact_raster_raster_model::AssetSource, body:usize, effect:&mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+         let idle = || RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(Default::default())), work: 0 };
+         let demand = match self.demands(body) {
+             Ok(demand) => demand,
+@@ -77,7 +77,7 @@
+             Err(error) => return RetainedWorkOutcome { result: Err(error), work: 0 },
+         }
+         let mut work=RetainedWorkLedger::new(grant);
+-        let result = self.selected(document,body,&mut work,effect.actual());
++        let result = self.selected(document,assets,body,&mut work,effect.actual());
+         if !work.blocked() && work.receipt()==RetainedCloneProgress::default() { work.copy_bytes(0); }
+         self.pending=work.next_demand();
+         let progress=work.receipt();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🧪️tests/🦀️.rs
+@@ -8,12 +8,12 @@
+ fn close(caller:&mut OriginalJobFixtureCaller,owner:&mut RasterStackPreparation){owner.cancel();for turn in 0..100_000{if owner.terminal_is_empty(){return}caller.turn(loan(),|cx|{let demand=owner.close_demands(32768)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.close_step(32768,effect))?;Ok(())}).unwrap();assert!(turn<99_999);}panic!("stack preparation fixture close did not settle")}
+ #[test]
+ fn original_stack_preparation_yields_preserves_pixels_and_closes_every_cut(){let f=fixture();for cut in std::iter::once(None).chain(f["cancelAfterTurns"].as_array().unwrap().iter().map(|value|Some(value.as_u64().unwrap() as usize))){let mut caller=OriginalJobFixtureCaller::admit(OperationId(998),Generation(17),stock(),||Some(1),u64::MAX,1<<24);let document=document();let before=document.clone();let mut owner=RasterStackPreparation::new(&document).unwrap();let mut turns=0;while !owner.output_ready()&&cut.is_none_or(|cut|turns<cut){let demand=owner.demands(32768).unwrap();caller.turn(loan(),|cx|{
+-    let (denied,work)=cx.with_original_effect(RetainedCloneGrant::default(),|_,effect|owner.advance(&document,32768,effect))?.unwrap();
++    let (denied,work)=cx.with_original_effect(RetainedCloneGrant::default(),|_,effect|owner.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,32768,effect))?.unwrap();
+     assert_eq!(denied.result.unwrap().progress(),Default::default());
+     assert_eq!(work,0);
+     assert_eq!(owner.demands(32768).unwrap(),demand);
+     let grant=cx.retained_grant();
+-    let (turn,work)=cx.with_original_effect(grant,|_,effect|owner.advance(&document,32768,effect))?.unwrap();
++    let (turn,work)=cx.with_original_effect(grant,|_,effect|owner.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,32768,effect))?.unwrap();
+     semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result:turn.result,work:turn.work.max(work)})?;
+     Ok(())
+ }).unwrap();turns+=1;assert!(turns<100_000);}if cut.is_none(){let mut output=None;caller.turn(loan(),|cx|{let turn=owner.take_input(cx.retained_grant());let work=turn.work;let(input,progress)=turn.result.unwrap().unwrap();output=Some(input);semio_framework_job::receive_original_retained_work::<semio_framework_value::ValueError>(cx,RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(progress)),work})?;Ok(())}).unwrap();let output=output.unwrap();assert_eq!(output.layers[0].id,f["expected"]["layerId"].as_str().unwrap());assert_eq!(output.images[0].0,f["expected"]["imageKey"].as_str().unwrap());let image=&output.images[0].1;let pixels:Vec<u8>=(0..image.byte_len()/4).flat_map(|index|image.rgba(index).unwrap()).collect();assert_eq!(serde_json::to_value(pixels).unwrap(),f["expected"]["pixels"]);let mut retired=semio_framework_value::retirement::controlled::ControlledRetirement::retain(output);while !retired.terminal_is_empty(){caller.turn(loan(),|cx|{let demand=retired.selected_demand(32768)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|retired.step(32768,effect))?;Ok(())}).unwrap();}}close(&mut caller,&mut owner);assert_eq!(document,before);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);caller.retire(stock());}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs
+@@ -34,7 +34,7 @@
+     pub fn is_empty_stack(&self)->bool{self.job().is_some_and(RasterStackJob::is_empty_stack)}
+     pub fn output_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==6&&self.output.is_some()}
+     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.failed||!(1..=32768).contains(&body){return Err(refusal("raster.composite-work-inactive"))}match self.phase{0=>if self.preparing.as_ref().unwrap().output_ready(){Ok(RetirementDemand{depth:1,..Default::default()})}else{self.preparing.as_ref().unwrap().demands(body)},2=>self.preparing.as_ref().unwrap().close_demands(body),3=>Ok(self.job.as_ref().unwrap().next_work_demand()),5=>self.retired.as_ref().unwrap().owner.selected_demand(body),_=>Ok(RetirementDemand{depth:1,..Default::default()})}}
+-    pub fn advance(&mut self,document:&RasterSnapshot,body:usize,effect:&mut RetainedAllocationEffect<'_>)
++    pub fn advance(&mut self,document:&RasterSnapshot,source:&dyn semio_s_artifact_raster_raster_model::AssetSource,body:usize,effect:&mut RetainedAllocationEffect<'_>)
+         -> RetainedWorkOutcome<RetainedCloneStep,OriginalRetirementFailure>
+     {
+         let idle = || RetainedWorkOutcome { result:Ok(RetainedCloneStep::Progress(Default::default())),work:0 };
+@@ -48,7 +48,7 @@
+         }
+         let turn = match self.phase {
+             0 if !self.preparing.as_ref().unwrap().output_ready() => {
+-                let turn = self.preparing.as_mut().unwrap().advance(document,body,effect);
++                let turn = self.preparing.as_mut().unwrap().advance(document,source,body,effect);
+                 RetainedWorkOutcome { result:turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into), work:turn.work }
+             }
+             2 if !self.preparing.as_ref().unwrap().terminal_is_empty() => {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🧪️tests/🦀️.rs
+@@ -15,9 +15,9 @@
+   while !owner.output_ready()&&cut.is_none_or(|cut|turns<cut){
+    let demand=owner.demands(32768).unwrap();
+    caller.turn(loan(),|cx|{
+-    let (denied,work)=cx.with_original_effect(RetainedCloneGrant::default(),|_,effect|owner.advance(&document,32768,effect))?.unwrap();
++    let (denied,work)=cx.with_original_effect(RetainedCloneGrant::default(),|_,effect|owner.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,32768,effect))?.unwrap();
+     assert_eq!(denied.result.unwrap().progress(),Default::default());assert_eq!(work,0);assert_eq!(owner.demands(32768).unwrap(),demand);
+-    let grant=cx.retained_grant();let (turn,work)=cx.with_original_effect(grant,|_,effect|owner.advance(&document,32768,effect))?.unwrap();
++    let grant=cx.retained_grant();let (turn,work)=cx.with_original_effect(grant,|_,effect|owner.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,32768,effect))?.unwrap();
+     semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result:turn.result,work:turn.work.max(work)})?;Ok(())
+    }).unwrap();turns+=1;assert!(turns<100_000);
+   }
+@@ -37,6 +37,6 @@
+  document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas::centered(side,side);
+  let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(1,1,color.clone());document.assets.insert("solid".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("solid",&image)).unwrap();
+  assert!(side as usize*side as usize*4>1<<25);
+- let output=raster_composite_image(&document).unwrap();assert_eq!((output.width,output.height),(side,side));assert!(output.frames[0].rgba8.chunks_exact(4).all(|pixel|pixel==color.as_slice()));
++ let output=raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();assert_eq!((output.width,output.height),(side,side));assert!(output.frames[0].rgba8.chunks_exact(4).all(|pixel|pixel==color.as_slice()));
+  semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️dwg-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️dwg-import/🦀️.rs
+@@ -29,7 +29,7 @@
+     let RasterLayerNode::Pixel { image_key, width, height, .. } = &document.layers[0] else {
+         panic!("expected pixel layer");
+     };
+-    let asset = crate::raster_asset(&document.assets, image_key.as_ref().expect("image key set")).expect("asset content cached");
++    let asset = crate::raster_asset(&document.assets, image_key.as_ref().expect("image key set"), &semio_s_artifact_raster_raster_model::InlineAssets).expect("asset content cached");
+     (width.expect("width"), height.expect("height"), asset)
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -54,11 +54,11 @@
+             if let RasterLayerNode::Group {children:target,mask:target_mask,transform,opacity,..}=&mut group {*target=children;*target_mask=Some(mask);transform.x=case["layerX"].as_f64().unwrap();*opacity=case["opacity"].as_f64().unwrap() as f32;}
+             document.layers.push(group);
+         }else if let RasterLayerNode::Pixel {mask:target,transform,opacity,..}=&mut document.layers[0] {*target=Some(mask);transform.x=case["layerX"].as_f64().unwrap();*opacity=case["opacity"].as_f64().unwrap() as f32;}
+-        let mut job=raster_composite_job(&document).unwrap();let mut preparation=advance_stack(&mut job,1).unwrap();
++        let mut job=raster_composite_job(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();let mut preparation=advance_stack(&mut job,1).unwrap();
+         assert!(preparation.completed<=1&&!preparation.done,"one unit of budget never finishes preparation");
+         for _ in 0..10_000 {if preparation.done{break;}let next=advance_stack(&mut job,1).unwrap();assert!(next.completed>=preparation.completed&&next.completed-preparation.completed<=1&&next.completed<=next.total);preparation=next;}
+         job.cancel();
+-        let result=raster_composite_image(&document);retire(document);
++        let result=raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets);retire(document);
+         assert!(preparation.done);assert_eq!(preparation.completed,preparation.total);
+         assert_eq!(preparation.total,if case["group"].as_bool().unwrap(){3+15}else{1+6}+usize::from(case["enabled"].as_bool().unwrap()),"planned nodes, one mask chunk and every composited pixel belong to the bounded export job");
+         let alpha:Vec<u8>=result.unwrap().frames[0].rgba8.chunks_exact(4).map(|p|p[3]).collect();
+@@ -70,7 +70,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn composite_flattens_a_pixel_layer_back_to_its_own_canvas() {
+     let document = document_with_solid_layer(10, 20, 30, 255, 4, 2);
+-    let composite = raster_composite_image(&document).expect("composite");
++    let composite = raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets).expect("composite");
+     assert_eq!((composite.width, composite.height), (4, 2));
+     let frame = composite.frames.first().expect("one frame");
+     assert_eq!(frame.rgba8.len(), 4 * 2 * 4);
+@@ -83,7 +83,7 @@
+     let mut document=document_with_solid_layer(12,34,56,255,3,2);
+     if let RasterLayerNode::Pixel {transform,..}=&mut document.layers[0] {transform.x=-40.0;transform.y=-20.0;}
+     document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas {x:-41.5,y:-21.0,width:3,height:2};
+-    let composite=raster_composite_image(&document).unwrap();
++    let composite=raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();
+     assert_eq!((composite.width,composite.height),(3,2));
+     assert_eq!(composite.frames[0].rgba8,[12,34,56,255].repeat(6));
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+@@ -95,7 +95,7 @@
+     let mut adjustment=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+     if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {if let Some(mut entry)=params.remove_entry("brightness") {drop(entry.take());}params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
+     document.layers.push(adjustment);
+-    let result=raster_composite_image(&document);
++    let result=raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets);
+     retire(document);
+     assert_eq!(result.expect("adjusted composite").frames[0].rgba8,[115,115,115,255].repeat(4));
+ }
+@@ -108,21 +108,21 @@
+     let mut group=semio_s_artifact_raster_raster_model::create_layer_of_kind("group");
+     if let RasterLayerNode::Group {children:target,opacity,..}=&mut group {*target=children;*opacity=0.5;}
+     document.layers.push(group);
+-    let result=raster_composite_image(&document);
++    let result=raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets);
+     retire(document);
+     assert_eq!(result.unwrap().frames[0].rgba8,[255,0,0,128].repeat(4));
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn composite_refuses_a_document_with_nothing_to_flatten() {
+-    let error = raster_composite_image(&semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot()).expect_err("an empty document has no composite");
++    let error = raster_composite_image(&semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot(),&semio_s_artifact_raster_raster_model::InlineAssets).expect_err("an empty document has no composite");
+     assert!(error.contains("nothing to flatten"), "{error}");
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn composite_exports_a_blank_pixel_layer_as_transparent() {
+     let document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
+-    let result=raster_composite_image(&document);
++    let result=raster_composite_image(&document,&semio_s_artifact_raster_raster_model::InlineAssets);
+     retire(document);
+     let image=result.unwrap();
+     assert_eq!((image.width,image.height),(512,512));
+@@ -152,22 +152,22 @@
+     let width=fixture["width"].as_u64().unwrap() as u32;let height=fixture["height"].as_u64().unwrap() as u32;
+     let mut document=document_with_solid_layer(pixel[0],pixel[1],pixel[2],pixel[3],width,height);
+     let mut duplicate=document.layers[0].clone();if let RasterLayerNode::Pixel {id,..}=&mut duplicate {id.push_str("-copy");}document.layers.push(duplicate);
+-    let mut preparation=RasterStackPreparation::new(&document).unwrap();
++    let mut preparation=RasterStackPreparation::new(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();
+     assert_eq!(preparation.images.len(),fixture["uniqueImages"].as_u64().unwrap() as usize);
+     assert!(preparation.images.values().all(|image|image.pixels.is_empty()));
+-    assert!(!preparation.advance(&document,0).unwrap());
++    assert!(!preparation.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,0).unwrap());
+     for expected in fixture["completedPixels"].as_array().unwrap() {
+         let expected=expected.as_u64().unwrap() as usize;
+-        let done=preparation.advance(&document,usize::MAX).unwrap();
++        let done=preparation.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,usize::MAX).unwrap();
+         assert_eq!(preparation.images.values().map(|image|image.pixels.len()/4).sum::<usize>(),expected);
+         assert_eq!(done,expected==(width*height) as usize);
+     }
+     let mut job=preparation.into_job().unwrap();while !advance_stack(&mut job,32768).unwrap().done {}
+     assert_eq!(job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).unwrap().image.pixels,pixel.repeat((width*height) as usize));
+-    let mut cancelled=RasterStackPreparation::new(&document).unwrap();cancelled.advance(&document,1).unwrap();cancelled.cancel();
++    let mut cancelled=RasterStackPreparation::new(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();cancelled.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,1).unwrap();cancelled.cancel();
+     assert!(cancelled.images.is_empty());assert!(cancelled.layers.is_empty());
+-    assert!(cancelled.advance(&document,1).is_err());assert!(cancelled.into_job().is_err());
+-    let incomplete=RasterStackPreparation::new(&document).unwrap();assert!(incomplete.into_job().is_err());
++    assert!(cancelled.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,1).is_err());assert!(cancelled.into_job().is_err());
++    let incomplete=RasterStackPreparation::new(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();assert!(incomplete.into_job().is_err());
+     retire(document);
+ }
+ 
+@@ -175,3 +175,52 @@
+     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
+     Box::leak(std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display())).into_boxed_str())
+ }
++
++/// 🗄️ A resident store that holds the pixels of one child.
++struct Resident<'a>(&'a str, &'a [u8]);
++
++impl semio_s_artifact_raster_raster_model::AssetSource for Resident<'_> {
++    fn resident(&self, asset_id: &str) -> Option<std::borrow::Cow<'_, [u8]>> {
++        (asset_id == self.0).then_some(std::borrow::Cow::Borrowed(self.1))
++    }
++}
++
++fn document_of(width: u32, height: u32, asset: semio_s_artifact_raster_raster_model::RasterAsset) -> RasterSnapshot {
++    let mut layer = semio_s_artifact_raster_raster_model::create_pixel_layer("Paint", width, height);
++    if let RasterLayerNode::Pixel { image_key, .. } = &mut layer {
++        *image_key = Some("paint".into());
++    }
++    let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
++    document.canvas = semio_s_artifact_raster_raster_model::RasterCanvas::centered(width, height);
++    document.layers.push(layer);
++    assert!(document.assets.insert("paint".into(), asset).is_ok());
++    document
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_tile_backed_document_composites_like_the_inline_one_and_refuses_while_pending() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧱️tile-import/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++    for picture in fixture["pictures"].as_array().unwrap().iter().filter(|picture| picture["pattern"] == "gradient" && picture["png"].is_null()) {
++        let (width, height) = (picture["width"].as_u64().unwrap() as u32, picture["height"].as_u64().unwrap() as u32);
++        let rgba: Vec<u8> = (0..height).flat_map(|y| (0..width).flat_map(move |x| [(x * 7 + y * 3) as u8, ((x >> 3) ^ (y >> 3)) as u8, (x + y + (x >> 7) * 29 + (y >> 7) * 71) as u8, 255])).collect();
++        let inline = semio_s_artifact_raster_raster_model::asset_from_pixels("paint", width, height, rgba.clone());
++        let (child_id, target) = (inline.child_id.clone(), inline.target.clone());
++        let reference = semio_os_kernel::ImageReference { root: [7; 32], width, height };
++        let inline = document_of(width, height, inline);
++        let tiled = document_of(width, height, semio_s_artifact_raster_raster_model::asset_from_tiles(child_id.clone(), target, reference));
++        let expected = raster_composite_image(&inline, &semio_s_artifact_raster_raster_model::InlineAssets).unwrap();
++        assert_eq!(expected.frames[0].rgba8, rgba, "{}", picture["name"]);
++        let refusal = raster_composite_image(&tiled, &semio_s_artifact_raster_raster_model::InlineAssets).expect_err("pixels are not here");
++        assert_eq!(refusal, semio_s_artifact_raster_raster_model::AssetPending::CODE);
++        assert!(raster_asset(&tiled.assets, "paint", &semio_s_artifact_raster_raster_model::InlineAssets).is_none());
++        assert_eq!(raster_composite_image(&tiled, &Resident(&child_id, &rgba)).unwrap(), expected);
++        let duplicate = tiled.clone();
++        assert_eq!(semio_s_artifact_raster_raster_model::snapshot_image_references(&duplicate), vec![reference]);
++        retire(duplicate);
++        let tiles = semio_s_artifact_raster_raster_model::asset_tiles(tiled.assets.get("paint").unwrap()).unwrap();
++        tiles.arrive(std::sync::Arc::new(semio_s_artifact_raster_raster_model::semio_image_from_rgba8(width, height, rgba))).unwrap();
++        assert_eq!(raster_composite_image(&tiled, &semio_s_artifact_raster_raster_model::InlineAssets).unwrap(), expected);
++        retire(inline);
++        retire(tiled);
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,29 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-io-tile-import"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Imports a picture as content-addressed tiles row by row, blobs before the reference"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pixels = { workspace = true }
++semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-blob-folder = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
++semio-framework-hash = { workspace = true }
++semio-framework-io-base64 = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-s-artifact-raster-raster-model = { workspace = true }
++serde_json = { workspace = true }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🦀️.rs
+@@ -0,0 +1,290 @@
++//! 🧱️ A picture on its way into content-addressed tiles. A PNG is read row by row and only one tile row of it is held as
++//! contiguous pixels; a picture that another decoder already holds is given up from the bottom as its tiles are made.
++//! Nothing is handed to the store before the whole picture decoded, the blobs are handed out children first and the root
++//! last, and the reference is answered only after the last of them is stored. Cancelling is dropping the import.
++
++use semio_framework_pixels::{editing::validate_extent, PngScanlineDecoder, PngScanlineStep, RasterError};
++use semio_framework_pixels_tiles::{blob_links, image_link, Rect, TileBlobKind, TileError, TileHash, TileLink, TileWriter, TiledImageRef, Turn, TILE_SIDE};
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 👣️ Inflater advances of one unit while a PNG row is read.
++const DECODE_STEP: usize = 32_768;
++
++/// ⛔️ Why a picture is not imported.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum TileImportError {
++    /// 📐️ A side or the pixel count is outside the editor's limits, or the pixels do not fill the extent.
++    Extent,
++    /// 🔀️ An interlaced PNG has no rows in order: decode it whole and import its pixels.
++    Interlaced,
++    /// 💥️ The PNG decoder refused the file, in its words.
++    Decode(String),
++    /// 🌳️ The tile tree refused a step.
++    Tiles(TileError),
++}
++
++impl From<TileError> for TileImportError {
++    fn from(error: TileError) -> Self {
++        Self::Tiles(error)
++    }
++}
++
++impl From<RasterError> for TileImportError {
++    fn from(error: RasterError) -> Self {
++        let RasterError::Codec(message) = error;
++        Self::Decode(message)
++    }
++}
++
++/// 🚦️ What an import is doing.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum TileImportStage {
++    /// 📖️ Counts the rows of the picture that are tiles.
++    Reading,
++    /// 📤️ Counts the blobs the store holds.
++    Storing,
++}
++
++/// 📊️ How far one stage is.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct TileImportProgress {
++    pub stage: TileImportStage,
++    pub completed: usize,
++    pub total: usize,
++}
++
++enum Source {
++    Png { decoder: Box<PngScanlineDecoder> },
++    Pixels { rgba: Vec<u8> },
++}
++
++enum Phase {
++    Blank(TileWriter),
++    Fill,
++    Write(TileWriter),
++    Verify,
++    Collect { walk: Vec<TileLink>, seen: BTreeSet<TileHash> },
++    Store,
++    Failed(TileImportError),
++}
++
++/// 🧵️ One resumable import. A unit is one decoder step, one tile, one node or one blob of the finished tree.
++pub struct TileImport {
++    source: Source,
++    phase: Phase,
++    base: TiledImageRef,
++    band: Vec<u8>,
++    top: u32,
++    written: u32,
++    blobs: BTreeMap<TileHash, Vec<u8>>,
++    outbox: Vec<(TileHash, Vec<u8>)>,
++    stored: usize,
++    total: usize,
++    outstanding: bool,
++}
++
++fn number(bytes: &[u8], at: usize) -> u32 {
++    bytes.get(at..at + 4).and_then(|four| four.try_into().ok()).map_or(0, u32::from_be_bytes)
++}
++
++fn admitted(width: u32, height: u32) -> Result<(), TileImportError> {
++    validate_extent(width, height).map(|_| ()).map_err(|_| TileImportError::Extent)
++}
++
++impl TileImport {
++    /// 🖼️ Imports the PNG file `bytes`, keeping the file and never the decoded picture as a whole.
++    pub fn png(bytes: Vec<u8>) -> Result<Self, TileImportError> {
++        if bytes.len() > 28 && bytes.starts_with(b"\x89PNG\r\n\x1a\n") && &bytes[12..16] == b"IHDR" {
++            admitted(number(&bytes, 16), number(&bytes, 20))?;
++            if bytes[28] != 0 {
++                return Err(TileImportError::Interlaced);
++            }
++        }
++        let decoder = PngScanlineDecoder::from_vec(bytes)?;
++        let (width, height) = (decoder.width(), decoder.height());
++        admitted(width, height)?;
++        Self::new(Source::Png { decoder: Box::new(decoder) }, width, height)
++    }
++
++    /// 🎨️ Imports `width × height` RGBA8 pixels that a decoder without rows made.
++    pub fn pixels(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, TileImportError> {
++        admitted(width, height)?;
++        if rgba.len() != width as usize * height as usize * 4 {
++            return Err(TileImportError::Extent);
++        }
++        Self::new(Source::Pixels { rgba }, width, height)
++    }
++
++    fn new(source: Source, width: u32, height: u32) -> Result<Self, TileImportError> {
++        let writer = TileWriter::blank(width, height)?;
++        Ok(Self { source, phase: Phase::Blank(writer), base: TiledImageRef { width, height, root: [0; 32] }, band: Vec::new(), top: 0, written: 0, blobs: BTreeMap::new(), outbox: Vec::new(), stored: 0, total: 0, outstanding: false })
++    }
++
++    pub fn extent(&self) -> (u32, u32) {
++        (self.base.width, self.base.height)
++    }
++
++    pub fn progress(&self) -> TileImportProgress {
++        if matches!(self.phase, Phase::Store) {
++            return TileImportProgress { stage: TileImportStage::Storing, completed: self.stored, total: self.total };
++        }
++        TileImportProgress { stage: TileImportStage::Reading, completed: self.written as usize, total: self.base.height as usize }
++    }
++
++    /// 📏️ The bytes of decoded pixels and blobs the import holds now; the file of a PNG import is not counted.
++    pub fn held_bytes(&self) -> usize {
++        let source = match &self.source {
++            Source::Png { .. } => 0,
++            Source::Pixels { rgba } => rgba.len(),
++        };
++        source + self.band.len() + self.blobs.values().map(Vec::len).sum::<usize>() + self.outbox.iter().map(|(_, bytes)| bytes.len()).sum::<usize>()
++    }
++
++    /// 👣️ Advances the reading by at most `units`; a failed import stays failed and hands out nothing.
++    pub fn step(&mut self, units: usize) -> Result<TileImportProgress, TileImportError> {
++        for _ in 0..units {
++            if matches!(self.phase, Phase::Store) {
++                break;
++            }
++            if let Phase::Failed(error) = &self.phase {
++                return Err(error.clone());
++            }
++            if let Err(error) = self.unit() {
++                self.band = Vec::new();
++                self.blobs = BTreeMap::new();
++                self.outbox = Vec::new();
++                self.source = Source::Pixels { rgba: Vec::new() };
++                self.phase = Phase::Failed(error.clone());
++                return Err(error);
++            }
++        }
++        Ok(self.progress())
++    }
++
++    fn unit(&mut self) -> Result<(), TileImportError> {
++        if matches!(self.phase, Phase::Fill) {
++            return self.fill();
++        }
++        match &mut self.phase {
++            Phase::Blank(writer) => match writer.turn(&mut self.blobs)? {
++                Turn::Advanced => {}
++                Turn::Tile(_) => writer.write(&mut self.blobs, None)?,
++                Turn::Done(image) => {
++                    self.base = image;
++                    self.phase = Phase::Fill;
++                }
++            },
++            Phase::Write(writer) => match writer.turn(&mut self.blobs)? {
++                Turn::Advanced => {}
++                Turn::Tile(tile) => {
++                    let width = self.base.width as usize;
++                    let mut bytes = Vec::with_capacity(tile.width as usize * tile.height as usize * 4);
++                    for y in tile.y..tile.y + tile.height {
++                        let at = ((y - self.top) as usize * width + tile.x as usize) * 4;
++                        bytes.extend_from_slice(&self.band[at..at + tile.width as usize * 4]);
++                    }
++                    writer.write(&mut self.blobs, Some(bytes))?;
++                }
++                Turn::Done(image) => {
++                    self.base = image;
++                    self.written += (self.band.len() / (image.width as usize * 4)) as u32;
++                    self.band = Vec::new();
++                    if self.written < image.height {
++                        self.phase = Phase::Fill;
++                    } else {
++                        self.phase = Phase::Verify;
++                    }
++                }
++            },
++            Phase::Verify => {
++                if let Source::Png { decoder, .. } = &mut self.source {
++                    match decoder.step(DECODE_STEP)? {
++                        PngScanlineStep::Pending => return Ok(()),
++                        PngScanlineStep::Row(_) => return Err(TileImportError::Decode("png: more scanlines than the header states".into())),
++                        PngScanlineStep::Done => {}
++                    }
++                }
++                self.source = Source::Pixels { rgba: Vec::new() };
++                let root = image_link(&self.base);
++                self.phase = Phase::Collect { walk: vec![root], seen: BTreeSet::from([root.hash]) };
++            }
++            Phase::Collect { walk, seen } => {
++                let at = self.outbox.len();
++                let Some(link) = walk.get(at).copied() else {
++                    self.total = at;
++                    self.blobs = BTreeMap::new();
++                    self.phase = Phase::Store;
++                    return Ok(());
++                };
++                let bytes = self.blobs.remove(&link.hash).ok_or(TileError::MissingBlob(link.hash))?;
++                if !matches!(link.kind, TileBlobKind::Tile { .. }) {
++                    walk.extend(blob_links(&link, &bytes)?.into_iter().filter(|child| seen.insert(child.hash)));
++                }
++                self.outbox.push((link.hash, bytes));
++            }
++            Phase::Fill | Phase::Store | Phase::Failed(_) => {}
++        }
++        Ok(())
++    }
++
++    /// 🧺️ Gathers the next tile row: the next rows of a PNG from the top, or the lowest rows a pixel buffer still holds.
++    fn fill(&mut self) -> Result<(), TileImportError> {
++        let (width, height) = (self.base.width, self.base.height);
++        let row = width as usize * 4;
++        let (top, rows) = match &mut self.source {
++            Source::Png { decoder } => {
++                let rows = TILE_SIDE.min(height - self.written);
++                match decoder.step(DECODE_STEP)? {
++                    PngScanlineStep::Pending => return Ok(()),
++                    PngScanlineStep::Done => return Err(TileImportError::Decode("png: fewer scanlines than the header states".into())),
++                    PngScanlineStep::Row(pixels) => {
++                        if self.band.is_empty() {
++                            self.band.reserve_exact(rows as usize * row);
++                        }
++                        self.band.extend_from_slice(&pixels);
++                    }
++                }
++                if self.band.len() < rows as usize * row {
++                    return Ok(());
++                }
++                (self.written, rows)
++            }
++            Source::Pixels { rgba } => {
++                let left = height - self.written;
++                let top = (left - 1) / TILE_SIDE * TILE_SIDE;
++                self.band = rgba.split_off(top as usize * row);
++                rgba.shrink_to_fit();
++                (top, left - top)
++            }
++        };
++        self.top = top;
++        self.phase = Phase::Write(TileWriter::over(self.base, Rect { x: 0, y: top, width, height: rows })?);
++        Ok(())
++    }
++
++    /// 📤️ The next blob to store, once the whole picture decoded and the previous one is stored.
++    pub fn next_blob(&mut self) -> Option<(TileHash, Vec<u8>)> {
++        if self.outstanding || !matches!(self.phase, Phase::Store) {
++            return None;
++        }
++        let blob = self.outbox.pop()?;
++        self.outstanding = true;
++        Some(blob)
++    }
++
++    /// ✅️ The store holds the blob [`Self::next_blob`] handed out.
++    pub fn stored(&mut self) {
++        if std::mem::take(&mut self.outstanding) {
++            self.stored += 1;
++        }
++    }
++
++    /// 🏁️ The reference of the imported picture, only once the store holds every blob of it.
++    pub fn result(&self) -> Option<TiledImageRef> {
++        (matches!(self.phase, Phase::Store) && self.stored == self.total).then_some(self.base)
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🧪️tests/🟦️.ts
+@@ -0,0 +1,88 @@
++/** 🧪️ The tile import fixture against an independent reading of the format: `sharp` writes and decodes every picture and
++ * cuts its tiles, `@noble/hashes` addresses them. The Rust law `🦀️.rs` imports the same pictures row by row. */
++import { expect, test } from "bun:test";
++import { blake3 } from "@noble/hashes/blake3.js";
++import sharp from "sharp";
++
++import fixture from "./🧫️fixtures/🔣️.json";
++
++type Pattern = "gradient" | "cutout" | "clear" | "deep";
++type Picture = { name: string; width: number; height: number; pattern: Pattern; root: string; blobs: number; png?: string; interlaced?: boolean };
++
++const TILE = 128;
++const BLOCK = 16;
++
++const sample = (pattern: Pattern, width: number, height: number, x: number, y: number): number[] => {
++  if (pattern === "gradient") return [(x * 7 + y * 3) & 255, ((x >> 3) ^ (y >> 3)) & 255, (x + y + (x >> 7) * 29 + (y >> 7) * 71) & 255, 255];
++  if (pattern === "cutout") return x < width >> 1 ? [0, 0, 0, 0] : y < height >> 1 ? [10, 20, 30, 255] : [x & 255, y & 255, (x * y) & 255, (x * 5) & 255];
++  if (pattern === "clear") return [0, 0, 0, 0];
++  return [0, 1, 2, 3].map(channel => (x * 257 + y * 131 + channel * 8191) & 65535);
++};
++
++const pixels = ({ width, height, pattern }: Picture): Buffer => {
++  const out = Buffer.alloc(width * height * 4);
++  for (let y = 0; y < height; y++)
++    for (let x = 0; x < width; x++) {
++      const value = sample(pattern, width, height, x, y);
++      for (let channel = 0; channel < 4; channel++) out[(y * width + x) * 4 + channel] = pattern === "deep" ? value[channel]! >> 8 : value[channel]!;
++    }
++  return out;
++};
++
++const file = async (picture: Picture): Promise<Buffer> => {
++  if (picture.png) return Buffer.from(picture.png, "base64");
++  return await sharp(pixels(picture), { raw: { width: picture.width, height: picture.height, channels: 4 }, limitInputPixels: false }).png().toBuffer();
++};
++
++const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
++
++type Entry = readonly number[];
++
++const tree = async (decoded: Buffer, width: number, height: number): Promise<{ root: string; blobs: number }> => {
++  const blobs = new Set<string>();
++  const filed = (bytes: Uint8Array): Entry => {
++    const hash = blake3(bytes);
++    blobs.add(hex(hash));
++    return [2, ...hash];
++  };
++  const uniform = (bytes: Uint8Array): Entry | undefined => {
++    for (let at = 4; at < bytes.length; at++) if (bytes[at] !== bytes[at % 4]) return undefined;
++    return bytes[0] || bytes[1] || bytes[2] || bytes[3] ? [1, bytes[0]!, bytes[1]!, bytes[2]!, bytes[3]!] : [0];
++  };
++  const image = sharp(decoded, { raw: { width, height, channels: 4 }, limitInputPixels: false });
++  const across = Math.ceil(width / TILE);
++  const down = Math.ceil(height / TILE);
++  const entries: Entry[] = [];
++  for (let top = 0; top < down; top += BLOCK)
++    for (let left = 0; left < across; left += BLOCK) {
++      const node: Entry[] = [];
++      for (let row = top; row < Math.min(top + BLOCK, down); row++)
++        for (let column = left; column < Math.min(left + BLOCK, across); column++) {
++          const tile = await image
++            .clone()
++            .extract({ left: column * TILE, top: row * TILE, width: Math.min(TILE, width - column * TILE), height: Math.min(TILE, height - row * TILE) })
++            .raw()
++            .toBuffer();
++          node.push(uniform(tile) ?? filed(tile));
++        }
++      const same = node[0]![0] !== 2 && node.every(entry => entry.join() === node[0]!.join());
++      entries.push(same ? node[0]! : filed(Uint8Array.from([83, 77, 84, 78, 1, ...node.flat()])));
++    }
++  const side = (value: number) => [value & 255, (value >> 8) & 255, (value >> 16) & 255, (value >> 24) & 255];
++  const root = filed(Uint8Array.from([83, 77, 84, 82, 1, ...side(width), ...side(height), 1, ...entries.flat()]));
++  return { root: hex(Uint8Array.from(root.slice(1))), blobs: blobs.size };
++};
++
++for (const picture of fixture.pictures as Picture[]) {
++  test(`${picture.name} has the tiles the fixture states`, async () => {
++    const source = await file(picture);
++    const { data, info } = await sharp(source, { limitInputPixels: false }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
++    expect([info.width, info.height, info.channels]).toEqual([picture.width, picture.height, 4]);
++    expect(data.equals(pixels(picture))).toBe(true);
++    if (picture.png) {
++      expect(source.readUInt8(24)).toBe(picture.pattern === "deep" ? 16 : 8);
++      expect(source.readUInt8(28)).toBe(picture.interlaced ? 1 : 0);
++    }
++    expect(await tree(data, picture.width, picture.height)).toEqual({ root: picture.root, blobs: picture.blobs });
++  }, 120_000);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🧪️tests/🦀️.rs
+@@ -0,0 +1,198 @@
++//! 🧪️ The pictures of `🧫️fixtures/🔣️.json` imported row by row and from a pixel buffer, cancelled and failed at every
++//! stage, and carried into an empty folder by the roots a document lists. `🟦️.ts` reads the same fixture with `sharp`.
++
++use super::*;
++use semio_framework_blob_folder::{BlobFolder, BlobRead};
++use semio_framework_pixels_tiles::{EncodeJob, ReadJob};
++use std::collections::{BTreeMap, HashSet};
++
++type Blobs = BTreeMap<TileHash, Vec<u8>>;
++
++fn pictures() -> Vec<serde_json::Value> {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    fixture["pictures"].as_array().unwrap().clone()
++}
++
++fn picture(name: &str) -> serde_json::Value {
++    pictures().into_iter().find(|picture| picture["name"] == name).unwrap()
++}
++
++fn extent(picture: &serde_json::Value) -> (u32, u32) {
++    (picture["width"].as_u64().unwrap() as u32, picture["height"].as_u64().unwrap() as u32)
++}
++
++fn pixels(picture: &serde_json::Value) -> Vec<u8> {
++    let (width, height) = extent(picture);
++    let pattern = picture["pattern"].as_str().unwrap();
++    let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
++    for y in 0..height {
++        for x in 0..width {
++            let pixel: [u8; 4] = match pattern {
++                "gradient" => [(x * 7 + y * 3) as u8, ((x >> 3) ^ (y >> 3)) as u8, (x + y + (x >> 7) * 29 + (y >> 7) * 71) as u8, 255],
++                "cutout" if x < width / 2 => [0; 4],
++                "cutout" if y < height / 2 => [10, 20, 30, 255],
++                "cutout" => [x as u8, y as u8, (x * y) as u8, (x * 5) as u8],
++                "clear" => [0; 4],
++                "deep" => std::array::from_fn(|channel| (((x * 257 + y * 131 + channel as u32 * 8191) & 65_535) >> 8) as u8),
++                other => panic!("unknown pattern {other}"),
++            };
++            rgba.extend_from_slice(&pixel);
++        }
++    }
++    rgba
++}
++
++fn file(picture: &serde_json::Value) -> Vec<u8> {
++    let (width, height) = extent(picture);
++    match picture["png"].as_str() {
++        Some(text) => semio_framework_io_base64::base64_standard_decode(text.as_bytes()).unwrap(),
++        None => semio_framework_pixels::encode_png_rgba8(width, height, &pixels(picture)).unwrap(),
++    }
++}
++
++fn hex(hash: &TileHash) -> String {
++    semio_framework_hash::hex_lower(hash)
++}
++
++/// 🏃️ Reads the whole picture, then stores every blob, one unit and one blob at a time.
++fn run(mut import: TileImport) -> (TiledImageRef, Blobs, usize) {
++    let (mut blobs, mut peak, mut completed) = (Blobs::new(), 0, 0);
++    loop {
++        let progress = import.step(1).unwrap();
++        peak = peak.max(import.held_bytes());
++        if progress.stage == TileImportStage::Storing {
++            break;
++        }
++        assert!(progress.completed >= completed && progress.completed <= progress.total);
++        completed = progress.completed;
++        assert!(import.next_blob().is_none() && import.result().is_none());
++    }
++    while let Some((hash, bytes)) = import.next_blob() {
++        assert!(import.next_blob().is_none(), "one blob at a time");
++        assert!(import.result().is_none(), "no reference before the last blob is stored");
++        blobs.insert(hash, bytes);
++        import.stored();
++    }
++    let progress = import.progress();
++    assert_eq!((progress.completed, progress.total), (blobs.len(), blobs.len()));
++    (import.result().unwrap(), blobs, peak)
++}
++
++fn read(image: TiledImageRef, blobs: &Blobs) -> Vec<u8> {
++    let mut rgba = vec![0; image.width as usize * image.height as usize * 4];
++    let mut job = ReadJob::new(image, Rect { x: 0, y: 0, width: image.width, height: image.height }).unwrap();
++    while !job.step(&mut rgba, blobs, 64).unwrap().done {}
++    rgba
++}
++
++#[test]
++fn every_picture_becomes_the_tree_of_its_whole_image() {
++    for picture in pictures() {
++        let (name, (width, height), expected) = (picture["name"].as_str().unwrap(), extent(&picture), pixels(&picture));
++        let mut whole = EncodeJob::new(width, height).unwrap();
++        let mut reference = Blobs::new();
++        while !whole.step(&expected, &mut reference, 64).unwrap().done {}
++        let mut imports = vec![TileImport::pixels(width, height, expected.clone()).unwrap()];
++        if picture["interlaced"].as_bool() == Some(true) {
++            assert_eq!(TileImport::png(file(&picture)).err(), Some(TileImportError::Interlaced), "{name}");
++        } else {
++            imports.push(TileImport::png(file(&picture)).unwrap());
++        }
++        for import in imports {
++            let (image, blobs, peak) = run(import);
++            assert_eq!(image, whole.result().unwrap(), "{name}");
++            assert_eq!(hex(&image.root), picture["root"].as_str().unwrap(), "{name}");
++            assert_eq!(blobs.len() as u64, picture["blobs"].as_u64().unwrap(), "{name}");
++            assert_eq!(read(image, &blobs), expected, "{name}");
++            let row_of_tiles = width as usize * TILE_SIDE.min(height) as usize * 4;
++            assert!(peak <= expected.len() + row_of_tiles + (1 << 20), "{name}: the picture is held once, {peak} bytes");
++        }
++    }
++}
++
++#[test]
++fn a_cancelled_import_hands_out_no_blob_before_the_whole_picture_is_read_and_no_root_before_its_tiles() {
++    let picture = picture("one pixel more than a tile");
++    let mut import = TileImport::png(file(&picture)).unwrap();
++    let mut cuts = 0;
++    while import.step(1).unwrap().stage == TileImportStage::Reading {
++        assert!(import.next_blob().is_none() && import.result().is_none(), "cut {cuts}");
++        cuts += 1;
++    }
++    assert!(cuts > 4);
++    let root = picture["root"].as_str().unwrap();
++    let mut handed = Vec::new();
++    while let Some((hash, _)) = import.next_blob() {
++        assert!(import.result().is_none());
++        handed.push(hex(&hash));
++        import.stored();
++    }
++    assert_eq!(handed.iter().position(|hash| hash == root), Some(handed.len() - 1), "the root is stored last");
++}
++
++#[test]
++fn a_damaged_or_oversized_file_imports_nothing() {
++    let whole = file(&picture("one pixel more than a tile"));
++    let mut checksum = whole.clone();
++    let tail = checksum.len() - 17;
++    checksum[tail] ^= 1;
++    for damaged in [whole[..whole.len() / 2].to_vec(), checksum] {
++        let Ok(mut import) = TileImport::png(damaged) else { continue };
++        let refusal = loop {
++            match import.step(64) {
++                Ok(progress) => assert_eq!(progress.stage, TileImportStage::Reading),
++                Err(refusal) => break refusal,
++            }
++        };
++        assert!(matches!(refusal, TileImportError::Decode(_)));
++        assert_eq!(import.step(1), Err(refusal));
++        assert!(import.next_blob().is_none() && import.result().is_none() && import.held_bytes() == 0);
++    }
++    let mut wide = whole;
++    wide[16..24].copy_from_slice(&[0, 0, 32, 0, 0, 0, 32, 0]);
++    assert_eq!(TileImport::png(wide).err(), Some(TileImportError::Extent));
++    assert_eq!(TileImport::pixels(2, 2, vec![0; 15]).err(), Some(TileImportError::Extent));
++}
++
++#[test]
++fn a_document_copy_carries_every_blob_its_roots_list_and_never_an_empty_image() {
++    let picture = picture("a square of 1500");
++    let (image, blobs, _) = run(TileImport::png(file(&picture)).unwrap());
++    let base = std::env::temp_dir().join(format!("semio-raster-tile-import-{}", std::process::id()));
++    let (source, target, partial) = (BlobFolder::at(base.join("source")), BlobFolder::at(base.join("target")), BlobFolder::at(base.join("partial")));
++    for bytes in blobs.values() {
++        source.write_content(bytes).unwrap();
++    }
++    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "image".into() };
++    let target_ref = semio_framework_artifact_reference::ArtifactRef { artifact_id: "asset-image".into(), dialect };
++    let stored = semio_s_artifact_raster_raster_model::image_reference(image);
++    let asset = semio_s_artifact_raster_raster_model::asset_from_tiles("raster-value-copy".into(), target_ref, stored);
++    let mut document = semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot::default();
++    assert!(document.assets.insert("asset".into(), asset).is_ok());
++    let listed = semio_s_artifact_raster_raster_model::snapshot_image_references(&document);
++    let line = semio_os_kernel::StoredReference::line(&listed.iter().copied().map(semio_os_kernel::StoredReference::Image).collect::<Vec<_>>()).unwrap();
++    let roots: Vec<_> = semio_os_kernel::StoredReference::parse(&line)
++        .unwrap()
++        .into_iter()
++        .filter_map(|reference| match reference {
++            semio_os_kernel::StoredReference::Image(root) => Some(root),
++            semio_os_kernel::StoredReference::Bytes(_) => None,
++        })
++        .map(|root| image_link(&TiledImageRef { width: root.width, height: root.height, root: root.root }))
++        .map(|link| (link.hash, link.kind))
++        .collect();
++    let children = |hash: TileHash, kind: TileBlobKind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect::<Vec<_>>());
++    target.secure(&[&source], &roots, &children, &|| false, &mut |_| {}, &mut HashSet::new()).unwrap();
++    let carried: Blobs = blobs
++        .keys()
++        .map(|hash| match target.read(hash).unwrap() {
++            BlobRead::Present(bytes) => (*hash, bytes),
++            BlobRead::Pending => panic!("blob {} was not carried", hex(hash)),
++        })
++        .collect();
++    assert_eq!(read(image, &carried), pixels(&picture));
++    source.remove(blobs.keys().find(|hash| **hash != image.root).unwrap()).unwrap();
++    assert!(partial.secure(&[&source], &roots, &children, &|| false, &mut |_| {}, &mut HashSet::new()).is_err());
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
++    std::fs::remove_dir_all(base).unwrap();
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,79 @@
++{
++ "pictures": [
++  {
++   "name": "one pixel",
++   "width": 1,
++   "height": 1,
++   "pattern": "gradient",
++   "root": "120ddd62974dcca0bc16b7b1c844844a795bb90c43f23356790a7e7700a4c10d",
++   "blobs": 1
++  },
++  {
++   "name": "exactly one tile",
++   "width": 128,
++   "height": 128,
++   "pattern": "gradient",
++   "root": "da4f10b32f4dc3f3111667253b9f037693962d2f92149edfe36da41fd0f1be3f",
++   "blobs": 3
++  },
++  {
++   "name": "one pixel more than a tile",
++   "width": 129,
++   "height": 129,
++   "pattern": "gradient",
++   "root": "dd51458ee67647850235efe7185ebe02f5bab152f09426bcd0c4dcb011826ed2",
++   "blobs": 5
++  },
++  {
++   "name": "a square of 1500",
++   "width": 1500,
++   "height": 1500,
++   "pattern": "gradient",
++   "root": "a6cdd06244d9d4bc593de68e8a503b04ffed54623e6d202e5fb02beff7e38a70",
++   "blobs": 146
++  },
++  {
++   "name": "twelve megapixels",
++   "width": 4032,
++   "height": 3024,
++   "pattern": "gradient",
++   "root": "731bd4896add4f28245f1545c4ce21f9d02a46c2cc0ab11e8c2da47c8759f825",
++   "blobs": 678
++  },
++  {
++   "name": "two blocks with transparency",
++   "width": 2100,
++   "height": 300,
++   "pattern": "cutout",
++   "root": "ae1a24889d4b5ffffd9f46d831aa8ee53eef850b7941c55e140c73f272f0d05b",
++   "blobs": 12
++  },
++  {
++   "name": "wholly transparent",
++   "width": 300,
++   "height": 200,
++   "pattern": "clear",
++   "root": "bdee7ae1fe7f1a34ca9a1b6858dab6834002d1178885e375e8f71a5f95188a35",
++   "blobs": 1
++  },
++  {
++   "name": "sixteen bit",
++   "width": 131,
++   "height": 3,
++   "pattern": "deep",
++   "png": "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",
++   "root": "9d2e369c449e200878c90eb11c558a079327634bc532f50274ea7117e8930d3c",
++   "blobs": 4
++  },
++  {
++   "name": "interlaced",
++   "width": 9,
++   "height": 5,
++   "pattern": "gradient",
++   "png": "iVBORw0KGgoAAAANSUhEUgAAAAkAAAAFCAYAAAHgVPb9AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAiUlEQVR4nAXBi0pCQQAA0dm776uFUVJUKBWJRaFhVCgJQv//S9M5AP6EJvckmZJc0/wLUzln8JUitxS/GKUweEXykeKW5jGMUgnOiT6R/aDKGdE7si9Uv+lySfaB6obuLxOJBEcGL4jekFySXVF8p/pJ8xC6dKIzktdkFxSfqb7R3NHdM3oKE/8Bpx4z4UFPFb8AAAAASUVORK5CYII=",
++   "interlaced": true,
++   "root": "76fe8680d5fa60ae17493e574bac203ece17c3c4373bda5888eb4d4480417ebc",
++   "blobs": 3
++  }
++ ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs
+@@ -4,10 +4,10 @@
+ 
+ /// 🌉️ Resolves only content owned by the exact child in this snapshot. A wire-decoded child that
+ /// has not yet been materialized by the host resolver fails soft without consulting shared state.
+-pub fn raster_asset(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str) -> Option<RasterImageAsset> {
++pub fn raster_asset(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str, source: &dyn semio_s_artifact_raster_raster_model::AssetSource) -> Option<RasterImageAsset> {
+     let handle = assets.get(asset_id)?;
+     let (width, height) = semio_s_artifact_raster_raster_model::asset_extent(handle).ok()?;
+-    let pixels = semio_s_artifact_raster_raster_model::asset_pixels(handle, &semio_s_artifact_raster_raster_model::InlineAssets).ok()?;
++    let pixels = semio_s_artifact_raster_raster_model::asset_pixels(handle, source).ok()?;
+     crate::raster_asset_from_pixels(width, height, &pixels).ok()
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts
+@@ -1,4 +1,4 @@
+ #!/usr/bin/env repo
+ /** 📦️ raster raster Rust artifact package router. */
+ import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+-await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-raster-raster", { packages: ["semio-s-artifact-raster-raster", "semio-s-artifact-raster-raster-command-tests", "semio-s-artifact-raster-raster-descriptor", "semio-s-artifact-raster-raster-descriptor-diff", "semio-s-artifact-raster-raster-diff", "semio-s-artifact-raster-raster-editor", "semio-s-artifact-raster-raster-editor-commands", "semio-s-artifact-raster-raster-editor-commands-2", "semio-s-artifact-raster-raster-editor-merge", "semio-s-artifact-raster-raster-editor-modes", "semio-s-artifact-raster-raster-editor-panels", "semio-s-artifact-raster-raster-editor-session", "semio-s-artifact-raster-raster-editor-tests", "semio-s-artifact-raster-raster-editor-scene-tests", "semio-s-artifact-raster-raster-editor-layer-tests", "semio-s-artifact-raster-raster-editor-wire-tests", "semio-s-artifact-raster-raster-editor-mounted-tests", "semio-s-artifact-raster-raster-examples", "semio-s-artifact-raster-raster-fault-notices", "semio-s-artifact-raster-raster-host", "semio-s-artifact-raster-raster-host-retirement-bounds", "semio-s-artifact-raster-raster-host-pixel-pipeline", "semio-s-artifact-raster-raster-host-navigation", "semio-s-artifact-raster-raster-import-ingress", "semio-s-artifact-raster-raster-io", "semio-s-artifact-raster-raster-io-media-bridge", "semio-s-artifact-raster-raster-model", "semio-s-artifact-raster-raster-model-tests", "semio-s-artifact-raster-raster-mutations", "semio-s-artifact-raster-raster-mutations-layer-props", "semio-s-artifact-raster-raster-mutations-layers", "semio-s-artifact-raster-raster-mutations-pixels", "semio-s-artifact-raster-raster-mutations-pixels-tests", "semio-s-artifact-raster-raster-mutations-tests", "semio-s-artifact-raster-raster-selection", "semio-s-artifact-raster-raster-tests", "semio-s-artifact-raster-raster-editor-export-tests", "semio-s-artifact-raster-raster-stroke-history-tests", "semio-s-artifact-raster-raster-vocabulary-tests", "semio-s-artifact-raster-raster-viewer", "semio-s-artifact-raster-raster-io-tests", "semio-s-artifact-raster-raster-flatten-tests", "semio-s-artifact-raster-raster-editor-commands-2-tests", "semio-s-artifact-raster-raster-owned-map"],snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"]});
++await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-raster-raster", { packages: ["semio-s-artifact-raster-raster", "semio-s-artifact-raster-raster-command-tests", "semio-s-artifact-raster-raster-descriptor", "semio-s-artifact-raster-raster-descriptor-diff", "semio-s-artifact-raster-raster-diff", "semio-s-artifact-raster-raster-editor", "semio-s-artifact-raster-raster-editor-commands", "semio-s-artifact-raster-raster-editor-commands-2", "semio-s-artifact-raster-raster-editor-merge", "semio-s-artifact-raster-raster-editor-modes", "semio-s-artifact-raster-raster-editor-panels", "semio-s-artifact-raster-raster-editor-session", "semio-s-artifact-raster-raster-editor-tests", "semio-s-artifact-raster-raster-editor-scene-tests", "semio-s-artifact-raster-raster-editor-layer-tests", "semio-s-artifact-raster-raster-editor-wire-tests", "semio-s-artifact-raster-raster-editor-mounted-tests", "semio-s-artifact-raster-raster-examples", "semio-s-artifact-raster-raster-fault-notices", "semio-s-artifact-raster-raster-host", "semio-s-artifact-raster-raster-host-retirement-bounds", "semio-s-artifact-raster-raster-host-pixel-pipeline", "semio-s-artifact-raster-raster-host-navigation", "semio-s-artifact-raster-raster-import-ingress", "semio-s-artifact-raster-raster-io", "semio-s-artifact-raster-raster-io-media-bridge", "semio-s-artifact-raster-raster-model", "semio-s-artifact-raster-raster-model-tests", "semio-s-artifact-raster-raster-mutations", "semio-s-artifact-raster-raster-mutations-layer-props", "semio-s-artifact-raster-raster-mutations-layers", "semio-s-artifact-raster-raster-mutations-pixels", "semio-s-artifact-raster-raster-mutations-pixels-tests", "semio-s-artifact-raster-raster-mutations-tests", "semio-s-artifact-raster-raster-selection", "semio-s-artifact-raster-raster-tests", "semio-s-artifact-raster-raster-editor-export-tests", "semio-s-artifact-raster-raster-stroke-history-tests", "semio-s-artifact-raster-raster-vocabulary-tests", "semio-s-artifact-raster-raster-viewer", "semio-s-artifact-raster-raster-io-tile-import", "semio-s-artifact-raster-raster-io-tests", "semio-s-artifact-raster-raster-flatten-tests", "semio-s-artifact-raster-raster-editor-commands-2-tests", "semio-s-artifact-raster-raster-owned-map"],snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"]});
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -29425,6 +29425,12 @@
+       "name": "semio-s-artifact-raster-raster-io-tests",
+       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-io-tile-import",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {

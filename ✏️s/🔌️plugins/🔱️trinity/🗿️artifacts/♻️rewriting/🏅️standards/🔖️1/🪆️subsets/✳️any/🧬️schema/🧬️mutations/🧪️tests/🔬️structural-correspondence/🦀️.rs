@@ -28,25 +28,16 @@ fn assert_direct_owner_correspondence(mutation_root: &std::path::Path, descripto
         let payload_schema_source = std::fs::read_to_string(owner.join("🧬️schema/🔣️.json")).expect("direct JSON payload schema");
         let payload_schema: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&payload_schema_source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("direct payload schema must be valid JSON");
         assert_eq!(payload_schema["title"].as_str(), Some(aggregate_variant));
-        {
-            let surface_source = std::fs::read_to_string(owner.join("🟦️.ts")).expect("direct mutation surface");
-            assert!(surface_source.contains(kind) || surface_source.contains(aggregate_variant));
+        let names_owner = |surface: std::path::PathBuf| {
+            let surface_source = std::fs::read_to_string(&surface).unwrap_or_else(|error| panic!("mutation surface {}: {error}", surface.display()));
+            assert!(surface_source.contains(kind) || surface_source.contains(aggregate_variant), "{} must name {kind}", surface.display());
+        };
+        for surface in ["🟦️.ts", "🔗️.graphql", "🛰️.proto"] {
+            let leaf = owner.join(surface);
+            names_owner(if leaf.exists() { leaf } else { mutation_root.join(surface) });
         }
-        {
-            let surface_source = std::fs::read_to_string(owner.join("🔗️.graphql")).expect("direct mutation surface");
-            assert!(surface_source.contains(kind) || surface_source.contains(aggregate_variant));
-        }
-        {
-            let surface_source = std::fs::read_to_string(owner.join("🛰️.proto")).expect("direct mutation surface");
-            assert!(surface_source.contains(kind) || surface_source.contains(aggregate_variant));
-        }
-        {
-            let surface_source = std::fs::read_to_string(owner.join("📝️text/🦀️.rs")).expect("direct mutation surface");
-            assert!(surface_source.contains(kind) || surface_source.contains(aggregate_variant));
-        }
-        {
-            let surface_source = std::fs::read_to_string(owner.join("💾️binary/🦀️.rs")).expect("direct mutation surface");
-            assert!(surface_source.contains(kind) || surface_source.contains(aggregate_variant));
+        for codec in ["📝️text", "💾️binary"] {
+            names_owner(mutation_root.join("../../🚪️io").join(codec).join("🧬️mutations").join(directory).join("🦀️.rs"));
         }
         assert!(vectors.iter().any(|vector| vector["mutationId"].as_str() == Some(kind) && vector["mutationDirectoryName"].as_str() == Some(directory)), "direct owner {directory} must correspond to the JSON catalog");
 }
@@ -61,15 +52,26 @@ fn direct_owners_descriptors_surfaces_and_catalog_correspond() {
     let catalog_kinds: Vec<_> = mutation_catalog["kinds"].as_array().expect("catalog kinds").iter().map(|kind| kind.as_str().expect("string kind")).collect();
     assert_eq!(descriptor_kinds, catalog_kinds);
     let vectors = mutation_catalog["vectors"].as_array().expect("catalog vectors");
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-parameter-binding", "ChangeParameterBinding", "🔧️change-parameter-binding", 3);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-rule-layout-point", "ChangeRuleLayoutPoint", "📐️change-rule-layout-point", 5);
     assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "edit-working-graph", "EditWorkingGraph", "🖼️edit-working-graph", 0);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "edit-lhs", "EditLhs", "👈️edit-lhs", 1);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "edit-rhs", "EditRhs", "👉️edit-rhs", 2);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "remove-parameter-binding", "RemoveParameterBinding", "🧹️remove-parameter-binding", 4);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "remove-rule-layout-point", "RemoveRuleLayoutPoint", "🗑️remove-rule-layout-point", 6);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "drag-rule-nodes", "DragRuleNodes", "🫳️drag-rule-nodes", 7);
-    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "set-rule-layout-points", "SetRuleLayoutPoints", "📍️set-rule-layout-points", 8);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "create-rule-node", "CreateRuleNode", "🟢️create-rule-node", 1);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-rule-node", "ChangeRuleNode", "🔵️change-rule-node", 2);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "delete-rule-node", "DeleteRuleNode", "🔴️delete-rule-node", 3);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "create-rule-edge", "CreateRuleEdge", "🔗️create-rule-edge", 4);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-rule-edge", "ChangeRuleEdge", "🪢️change-rule-edge", 5);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "delete-rule-edge", "DeleteRuleEdge", "✂️delete-rule-edge", 6);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "rename-rule-variable", "RenameRuleVariable", "🏷️rename-rule-variable", 7);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "edit-condition", "EditCondition", "❓️edit-condition", 8);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "set-assignment", "SetAssignment", "📝️set-assignment", 9);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "remove-assignment", "RemoveAssignment", "🧽️remove-assignment", 10);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "set-parameter-spec", "SetParameterSpec", "🎛️set-parameter-spec", 11);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "remove-parameter-spec", "RemoveParameterSpec", "🗜️remove-parameter-spec", 12);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-strategy", "ChangeStrategy", "♟️change-strategy", 13);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-parameter-binding", "ChangeParameterBinding", "🔧️change-parameter-binding", 14);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "remove-parameter-binding", "RemoveParameterBinding", "🧹️remove-parameter-binding", 15);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "change-rule-layout-point", "ChangeRuleLayoutPoint", "📐️change-rule-layout-point", 16);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "remove-rule-layout-point", "RemoveRuleLayoutPoint", "🗑️remove-rule-layout-point", 17);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "drag-rule-nodes", "DragRuleNodes", "🫳️drag-rule-nodes", 18);
+    assert_direct_owner_correspondence(&mutation_root, &descriptor_kinds, vectors, "set-rule-layout-points", "SetRuleLayoutPoints", "📍️set-rule-layout-points", 19);
     assert!(!catalog_kinds.contains(&"set-state") && !catalog_kinds.contains(&"set-snapshot"));
 }
 
@@ -77,7 +79,7 @@ fn direct_owners_descriptors_surfaces_and_catalog_correspond() {
 fn rewriting_declared_json_mutations_and_sparse_deltas_preserve_roles(){
  let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
  let catalog:serde_json::Value=serde_json::from_str(&std::fs::read_to_string(root.join("🔮️oracles/🔣️.json")).unwrap()).unwrap();
- let vectors=catalog["mutationCatalogs"][0]["vectors"].as_array().unwrap();assert_eq!(vectors.len(),9);
+ let vectors=catalog["mutationCatalogs"][0]["vectors"].as_array().unwrap();assert_eq!(vectors.len(),20);
  let mut scenarios=0;
  for vector in vectors{
   let directory=vector["mutationDirectoryName"].as_str().unwrap();
@@ -94,8 +96,8 @@ fn rewriting_declared_json_mutations_and_sparse_deltas_preserve_roles(){
    scenarios+=1;
   }
  }
- assert_eq!(scenarios,9);
- for text in[r#"{"mutation":"editLhs","newLhs":"serialized carrier"}"#,r#"{"mutation":"editRhs","newRhs":"serialized carrier"}"#,r#"{"mutation":"editWorkingGraph","newWorkingGraph":"serialized carrier"}"#]{
+ assert_eq!(scenarios,20);
+ for text in[r#"{"mutation":"editLhs","newLhs":"serialized carrier"}"#,r#"{"mutation":"setParameterSpec","parameter":"serialized carrier"}"#,r#"{"mutation":"editWorkingGraph","newWorkingGraph":"serialized carrier"}"#]{
   let refusal=crate::standards::v1::subsets::any::io::text::mutations::decode_rewriting_mutation_json(text).unwrap_err();
   assert_eq!(refusal.kind,semio_framework_value::ValueRefusalKind::InvalidValue);
  }

@@ -3,7 +3,7 @@
 use super::*;
 use gpu_device::util::DeviceExt;
 use gpu_device::RenderDevice;
-use semio_ui_draw_contract::{scope_filter_factor, scope_frame, scope_picture_use, ScopePictureUse, CompositeScope, DrawList, GroupAlpha, ScissorRect, ScopeEffect, ScopeFrame, ScopePool, ScopeSize, ScopeTextureKind, UiInstance, VectorVertex, KIND_INTRODUCING_BORDER, KIND_LOADING_BORDER, SCOPE_BUDGET_BYTES, SCOPE_TEXTURE_STEP};
+use semio_ui_draw_contract::{scope_filter_factor, scope_frame, scope_picture_use, ScopePictureUse, CompositeScope, DrawList, GroupAlpha, PaintSpace, ScissorRect, ScopeEffect, ScopeFrame, ScopePool, ScopeSize, ScopeTextureKind, UiInstance, VectorVertex, KIND_INTRODUCING_BORDER, KIND_LOADING_BORDER, SCOPE_BUDGET_BYTES, SCOPE_TEXTURE_STEP};
 use std::hash::{Hash, Hasher};
 
 const SHADOW_KEY: u64 = 0x9e37_79b9_7f4a_7c15;
@@ -34,6 +34,7 @@ struct ScopePrograms {
     downsample: gpu_device::RenderPipeline,
     blur: gpu_device::RenderPipeline,
     composite: gpu_device::RenderPipeline,
+    composite_srgb: gpu_device::RenderPipeline,
 }
 
 #[derive(Clone, Copy)]
@@ -52,8 +53,8 @@ struct Pictures {
 }
 
 enum OpenScope {
-    Painting { group: GroupAlpha, scope: CompositeScope, slot: usize, frame: ScopeFrame, size: ScopeSize, extent: [u32; 2] },
-    Cached { group: GroupAlpha, scope: CompositeScope, frame: ScopeFrame, size: ScopeSize, pictures: Pictures },
+    Painting { group: GroupAlpha, scope: CompositeScope, space: PaintSpace, slot: usize, frame: ScopeFrame, size: ScopeSize, extent: [u32; 2] },
+    Cached { group: GroupAlpha, scope: CompositeScope, space: PaintSpace, frame: ScopeFrame, size: ScopeSize, pictures: Pictures },
     Inline { group: GroupAlpha, discard: bool },
 }
 
@@ -108,6 +109,7 @@ impl ScopeCompositor {
 
 struct ScopeTarget {
     color: gpu_device::TextureView,
+    encoded: gpu_device::TextureView,
     depth: gpu_device::TextureView,
     frame: ScopeFrame,
     logical: [f32; 2],
@@ -117,6 +119,10 @@ struct ScopeTarget {
 }
 
 impl ScopeTarget {
+    fn view(&self, space: PaintSpace) -> &gpu_device::TextureView {
+        match space { PaintSpace::Linear => &self.color, PaintSpace::Srgb => &self.encoded }
+    }
+
     fn scissor(&self, scissor: ScissorRect) -> ScissorRect {
         target_rect(self.clip.map_or(scissor, |clip| clip.intersect(&scissor)), self.dpr, self.frame)
     }
@@ -141,6 +147,7 @@ impl ScopeTarget {
 struct ParentTarget {
     texture: gpu_device::Texture,
     view: gpu_device::TextureView,
+    encoded: gpu_device::TextureView,
     frame: ScopeFrame,
 }
 
@@ -210,7 +217,8 @@ impl GpuContext {
         let downsample = pipeline("fs_downsample", work);
         let blur = pipeline("fs_blur", work);
         let composite = pipeline("fs_composite", self.color_target_format);
-        self.scopes.programs = Some(ScopePrograms { layout, sampler, downsample, blur, composite });
+        let composite_srgb = pipeline("fs_composite_srgb", work);
+        self.scopes.programs = Some(ScopePrograms { layout, sampler, downsample, blur, composite, composite_srgb });
     }
 
     /// 🪣️ A pooled texture of `kind`, created when the pool hands out a fresh slot; `None` when the device refuses it.
@@ -264,25 +272,25 @@ impl GpuContext {
         }
     }
 
-    fn scope_painting(&self) -> Option<(usize, ScopeFrame)> {
+    fn scope_painting(&self) -> Option<(usize, ScopeFrame, PaintSpace)> {
         self.scopes.open.iter().rev().find_map(|scope| match scope {
-            OpenScope::Painting { slot, frame, .. } => Some((*slot, *frame)),
+            OpenScope::Painting { slot, frame, space, .. } => Some((*slot, *frame, *space)),
             _ => None,
         })
     }
 
     /// 🧅️ The target the innermost open scope composites onto and paints inline scopes into.
     fn scope_parent(&self) -> Result<ParentTarget, String> {
-        if let Some((slot, frame)) = self.scope_painting() {
+        if let Some((slot, frame, _)) = self.scope_painting() {
             let texture = self.scopes.textures.get(slot).and_then(Option::as_ref).ok_or_else(|| "scope texture was missing".to_string())?;
-            return Ok(ParentTarget { texture: texture.texture.clone(), view: texture.view.clone(), frame });
+            return Ok(ParentTarget { texture: texture.texture.clone(), view: texture.view.clone(), encoded: texture.raw.clone(), frame });
         }
         let frame = ScopeFrame { origin: [0.0, 0.0], size: [self.width, self.height], scale: 1.0 };
         if let Some(group) = Self::open_group_target(&self.group_targets, self.group_open.len()) {
-            return Ok(ParentTarget { texture: group.texture.clone(), view: group.view.clone(), frame });
+            return Ok(ParentTarget { texture: group.texture.clone(), view: group.view.clone(), encoded: group.world_encoded_view.clone(), frame });
         }
         let composite = self.composite_color.as_ref().ok_or_else(|| "prepared composite target was missing".to_string())?;
-        Ok(ParentTarget { texture: composite.texture.clone(), view: composite.view().clone(), frame })
+        Ok(ParentTarget { texture: composite.texture.clone(), view: composite.view().clone(), encoded: composite.world_encoded_view().clone(), frame })
     }
 
     /// 🎯️ Where paint goes now, `None` while a cached or refused mask scope swallows it.
@@ -298,18 +306,18 @@ impl GpuContext {
         }
         let parent = self.scope_parent()?;
         let (depth, logical) = match self.scope_painting() {
-            Some((slot, frame)) => {
+            Some((slot, frame, _)) => {
                 let depth = self.scopes.textures.get(slot).and_then(Option::as_ref).and_then(|texture| texture.depth.clone()).ok_or_else(|| "scope depth owner was missing".to_string())?;
                 (depth, [frame.size[0] as f32 / (dpr * frame.scale), frame.size[1] as f32 / (dpr * frame.scale)])
             }
             None => (self.depth_view.clone().ok_or_else(|| "prepared depth owner was missing".to_string())?, [self.logical_width, self.logical_height]),
         };
         let offset = [parent.frame.origin[0] / dpr, parent.frame.origin[1] / dpr];
-        Ok(Some(ScopeTarget { color: parent.view, depth, frame: parent.frame, logical, offset, dpr, clip }))
+        Ok(Some(ScopeTarget { color: parent.view, encoded: parent.encoded, depth, frame: parent.frame, logical, offset, dpr, clip }))
     }
 
     /// 🖍️ Paints UI or raster instances into the scope target, moved to its origin.
-    pub(super) fn encode_scoped_instances(&mut self, instances: &[UiInstance], raster_key: Option<&str>, scissor: ScissorRect, time_seconds: f32) -> Result<(), String> {
+    pub(super) fn encode_scoped_instances(&mut self, instances: &[UiInstance], raster_key: Option<&str>, space: PaintSpace, scissor: ScissorRect, time_seconds: f32) -> Result<(), String> {
         let Some(target) = self.scope_target()? else { return Ok(()) };
         let scissor = target.scissor(scissor);
         if scissor.w == 0 || scissor.h == 0 {
@@ -318,7 +326,7 @@ impl GpuContext {
         let moved: Vec<UiInstance> = instances.iter().map(|instance| target.moved(instance)).collect();
         let mut encoder = self.roots.device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("scope_instances") });
         self.pipelines.set_surface_scale(1.0);
-        let encoded = self.pipelines.encode_prepared_ui_instances(&self.roots.device, &self.roots.queue, &mut encoder, &target.color, &target.depth, &mut self.frame_buffers, &self.raster_store, &moved, raster_key, Some(scissor), target.logical[0], target.logical[1], time_seconds);
+        let encoded = self.pipelines.encode_prepared_ui_instances(&self.roots.device, &self.roots.queue, &mut encoder, target.view(space), &target.depth, &mut self.frame_buffers, &self.raster_store, &moved, raster_key, space, Some(scissor), target.logical[0], target.logical[1], time_seconds);
         self.pipelines.set_surface_scale(self.dpr);
         encoded.map_err(str::to_owned)?;
         self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
@@ -326,7 +334,7 @@ impl GpuContext {
     }
 
     /// 🔺️ Paints one vector triangle into the scope target, moved to its origin.
-    fn encode_scoped_triangle(&mut self, triangle: &[VectorVertex], scissor: ScissorRect, time_seconds: f32) -> Result<(), String> {
+    fn encode_scoped_triangle(&mut self, triangle: &[VectorVertex], space: PaintSpace, scissor: ScissorRect, time_seconds: f32) -> Result<(), String> {
         let Some(target) = self.scope_target()? else { return Ok(()) };
         let scissor = target.scissor(scissor);
         if scissor.w == 0 || scissor.h == 0 {
@@ -335,7 +343,7 @@ impl GpuContext {
         let moved: Vec<VectorVertex> = triangle.iter().map(|vertex| VectorVertex { position: [vertex.position[0] - target.offset[0], vertex.position[1] - target.offset[1]], color: vertex.color }).collect();
         let mut encoder = self.roots.device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("scope_triangle") });
         self.pipelines.set_surface_scale(1.0);
-        let encoded = self.pipelines.encode_prepared_vector_triangle(&self.roots.device, &self.roots.queue, &mut encoder, &target.color, &target.depth, &mut self.frame_buffers, &moved, Some(scissor), target.logical[0], target.logical[1], time_seconds);
+        let encoded = self.pipelines.encode_prepared_vector_triangle(&self.roots.device, &self.roots.queue, &mut encoder, target.view(space), &target.depth, &mut self.frame_buffers, &moved, space, Some(scissor), target.logical[0], target.logical[1], time_seconds);
         self.pipelines.set_surface_scale(self.dpr);
         encoded.map_err(str::to_owned)?;
         self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
@@ -351,19 +359,19 @@ impl GpuContext {
                 let layer = draw.layers.get(layer).ok_or_else(|| "prepared UI layer cursor was stale".to_string())?;
                 let instances = if overlay { &layer.overlay_ui_instances } else { &layer.ui_instances };
                 let instance = instances.get(item).ok_or_else(|| "prepared UI scalar cursor was stale".to_string())?;
-                self.encode_scoped_instances(std::slice::from_ref(instance), None, scissor, time_seconds)
+                self.encode_scoped_instances(std::slice::from_ref(instance), None, layer.space, scissor, time_seconds)
             }
             DrawMeasureCursor::LayerVector { layer, item, overlay } if item % 3 == 2 => {
                 let layer = draw.layers.get(layer).ok_or_else(|| "prepared vector layer cursor was stale".to_string())?;
                 let vertices = if overlay { &layer.overlay_vector_vertices } else { &layer.vector_vertices };
                 let triangle = vertices.get(item - 2..=item).ok_or_else(|| "prepared vector triangle cursor was stale".to_string())?;
-                self.encode_scoped_triangle(triangle, scissor, time_seconds)
+                self.encode_scoped_triangle(triangle, layer.space, scissor, time_seconds)
             }
             DrawMeasureCursor::LayerRaster { layer, raster, overlay } => {
                 let layer = draw.layers.get(layer).ok_or_else(|| "prepared raster layer cursor was stale".to_string())?;
                 let instances = if overlay { &layer.overlay_raster_instances } else { &layer.raster_instances };
                 let (key, instance) = instances.get(raster).ok_or_else(|| "prepared raster scalar cursor was stale".to_string())?;
-                self.encode_scoped_instances(std::slice::from_ref(instance), Some(key), scissor, time_seconds)
+                self.encode_scoped_instances(std::slice::from_ref(instance), Some(key), layer.space, scissor, time_seconds)
             }
             _ => Ok(()),
         }
@@ -404,6 +412,7 @@ impl GpuContext {
             return Ok(());
         };
         let dpr = self.dpr;
+        let space = draw.layers.get(layer).map(|layer| layer.space).unwrap_or_default();
         let parent = self.scope_parent()?;
         let cached = scope.effect.is_some() && scope.revision != 0;
         let full = scope_frame(scope.region, dpr, !cached);
@@ -421,7 +430,7 @@ impl GpuContext {
             let stamp = picture_stamp(effect, dpr * size.scale, extent);
             if let Some(pictures) = self.cached_pictures(scope.revision, stamp, scope.settling) {
                 let stretched = ScopeFrame { scale: (pictures.content.extent[0] * pictures.content.factor) as f32 / full.size[0] as f32, ..frame };
-                self.scopes.open.push(OpenScope::Cached { group, scope, frame: stretched, size, pictures });
+                self.scopes.open.push(OpenScope::Cached { group, scope, space, frame: stretched, size, pictures });
                 return Ok(());
             }
         }
@@ -443,7 +452,7 @@ impl GpuContext {
             multiview_mask: None,
         }));
         self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
-        self.scopes.open.push(OpenScope::Painting { group, scope, slot, frame, size, extent });
+        self.scopes.open.push(OpenScope::Painting { group, scope, space, slot, frame, size, extent });
         Ok(())
     }
 
@@ -486,7 +495,7 @@ impl GpuContext {
         Ok((texture.raw.clone(), texture.size))
     }
 
-    /// 🔎️ Shrinks `source` by `factor` into a new work texture, converting linear stored colour to premultiplied sRGB when `convert`.
+    /// 🔎️ Shrinks `source` by `factor` into a new work texture, converting linear stored colour to premultiplied sRGB when `convert`; a scope painted in sRGB already holds it.
     fn scope_downsample(&mut self, source: (usize, [u32; 2]), factor: u32, convert: bool) -> Result<Option<Picture>, String> {
         let extent = shrunk(source.1, factor);
         let Some(slot) = self.scope_texture(ScopeTextureKind::Work, extent) else { return Ok(None) };
@@ -517,11 +526,11 @@ impl GpuContext {
     }
 
     /// 🌒️ The blurred content and blurred shadow pictures of a painted effect scope.
-    fn scope_filter(&mut self, slot: usize, extent: [u32; 2], effect: ScopeEffect, pixels: f32, key: Option<u64>) -> Result<Option<Pictures>, String> {
+    fn scope_filter(&mut self, slot: usize, extent: [u32; 2], space: PaintSpace, effect: ScopeEffect, pixels: f32, key: Option<u64>) -> Result<Option<Pictures>, String> {
         let (sigmas, factors) = filter_plan(effect, pixels);
         let stamp = picture_stamp(effect, pixels, extent);
         self.scopes.filter_runs += 1;
-        let Some(content) = self.scope_downsample((slot, extent), factors[0], true)? else { return Ok(None) };
+        let Some(content) = self.scope_downsample((slot, extent), factors[0], space == PaintSpace::Linear)? else { return Ok(None) };
         self.scope_blur(content, sigmas[0] / factors[0] as f32)?;
         let mut shadow = None;
         if sigmas[1] > 0.0 {
@@ -534,8 +543,9 @@ impl GpuContext {
     }
 
     /// 🫥️ Blends a finished scope onto its parent inside the scope's bounds: the backdrop is copied aside and the blend's result replaces it, so every blend and mask works on premultiplied sRGB.
-    fn scope_composite(&mut self, group: GroupAlpha, scope: CompositeScope, frame: ScopeFrame, painted: Option<(usize, [u32; 2])>, pictures: Option<Pictures>) -> Result<(), String> {
+    fn scope_composite(&mut self, group: GroupAlpha, scope: CompositeScope, space: PaintSpace, frame: ScopeFrame, painted: Option<(usize, [u32; 2])>, pictures: Option<Pictures>) -> Result<(), String> {
         let parent = self.scope_parent()?;
+        let target_space = self.scope_painting().map_or(space, |(_, _, painting)| painting);
         let area = target_rect(group.bounds, self.dpr, parent.frame);
         if area.w == 0 || area.h == 0 {
             return Ok(());
@@ -552,7 +562,7 @@ impl GpuContext {
         self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
         let (slot, extent, factor, linear) = match (pictures, painted) {
             (Some(pictures), _) => (pictures.content.slot, pictures.content.extent, pictures.content.factor, false),
-            (None, Some((slot, extent))) => (slot, extent, 1, true),
+            (None, Some((slot, extent))) => (slot, extent, 1, space == PaintSpace::Linear),
             (None, None) => return Err("scope had no picture".to_string()),
         };
         let (source, size) = self.scope_views(slot)?;
@@ -563,7 +573,7 @@ impl GpuContext {
             source: [size[0] as f32, size[1] as f32, extent[0] as f32, extent[1] as f32],
             backdrop: [area.x as f32, area.y as f32, 0.0, 0.0],
             filtering: [group.alpha, 0.0, 0.0, 0.0],
-            mode: [scope.blend as u32, u32::from(linear), 0, 0],
+            mode: [scope.blend as u32, u32::from(linear), u32::from(target_space == PaintSpace::Linear), 0],
             ..Params::default()
         };
         let mut shadow_view = source.clone();
@@ -577,8 +587,12 @@ impl GpuContext {
             params.shadow = [shadow.offset[0] * self.dpr * texels, shadow.offset[1] * self.dpr * texels, 1.0, 0.0];
             params.shadow_color = shadow.color;
         }
-        let pipeline = self.scopes.programs.as_ref().ok_or_else(|| "scope programs were missing".to_string())?.composite.clone();
-        self.scope_pass(&pipeline, params, &source, &backdrop_view, &shadow_view, &parent.view, gpu_device::LoadOp::Load, area)?;
+        let programs = self.scopes.programs.as_ref().ok_or_else(|| "scope programs were missing".to_string())?;
+        let (pipeline, target) = match target_space {
+            PaintSpace::Linear => (programs.composite.clone(), &parent.view),
+            PaintSpace::Srgb => (programs.composite_srgb.clone(), &parent.encoded),
+        };
+        self.scope_pass(&pipeline, params, &source, &backdrop_view, &shadow_view, target, gpu_device::LoadOp::Load, area)?;
         self.scope_release(backdrop, None);
         Ok(())
     }
@@ -592,21 +606,21 @@ impl GpuContext {
         let Some(open) = self.scopes.open.pop() else { return Ok(()) };
         match open {
             OpenScope::Inline { .. } => {}
-            OpenScope::Cached { group, scope, frame, size, pictures } => {
+            OpenScope::Cached { group, scope, space, frame, size, pictures } => {
                 self.scope_programs();
-                self.scope_composite(group, scope, frame, None, Some(pictures))?;
+                self.scope_composite(group, scope, space, frame, None, Some(pictures))?;
                 self.scope_retain(pictures);
                 if let Some(pool) = self.scopes.pool.as_mut() {
                     pool.settle(size);
                 }
             }
-            OpenScope::Painting { group, scope, slot, frame, size, extent } => {
+            OpenScope::Painting { group, scope, space, slot, frame, size, extent } => {
                 self.scope_programs();
                 let pictures = match scope.effect {
-                    Some(effect) => self.scope_filter(slot, extent, effect, self.dpr * frame.scale, (scope.revision != 0).then_some(scope.revision))?,
+                    Some(effect) => self.scope_filter(slot, extent, space, effect, self.dpr * frame.scale, (scope.revision != 0).then_some(scope.revision))?,
                     None => None,
                 };
-                self.scope_composite(group, scope, frame, Some((slot, extent)), pictures)?;
+                self.scope_composite(group, scope, space, frame, Some((slot, extent)), pictures)?;
                 if let Some(pictures) = pictures {
                     if pictures.key.is_some() {
                         self.scopes.remembered.push((pictures, true));

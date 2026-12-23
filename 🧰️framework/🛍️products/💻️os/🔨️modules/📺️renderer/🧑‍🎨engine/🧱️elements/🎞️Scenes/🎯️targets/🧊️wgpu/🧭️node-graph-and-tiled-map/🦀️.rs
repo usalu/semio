@@ -17,7 +17,7 @@ pub struct NodeGraphSurface {
 
 //#region TiledMap
 
-pub use semio_renderer_wgpu_engine_board::tiled_map::{map_unavailable_notice, MapUnavailableNotice};
+pub use semio_renderer_wgpu_engine_board::tiled_map::{activate_map_chrome_node, map_chrome_nodes, map_unavailable_notice, MapChromeNode, MapChromeRole, MapUnavailableNotice};
 #[derive(Clone, Debug)]
 pub struct TiledMapSurface {
     pub surface_id: String,
@@ -190,9 +190,15 @@ pub fn tiled_map_touch_pointer_down(owner: &crate::element_contracts::ScenePoint
         return false;
     }
     let (sx, sy) = map_local_pointer(inner, x, y);
+    if activate_map_chrome_at(host_id, x, y) {
+        return true;
+    }
     match touch_pointer_down(host_id, pointer_id, sx, sy) {
         GestureVerdict::Single => {
             clear_tiled_map_interaction(host_id);
+            if tiled_map_edit_claims(host_id, MapEditInput::Down { at: [sx, sy], alt: modifiers.alt }) {
+                return false;
+            }
             let merge_mode = map_marquee_mode(modifiers.shift, modifiers.ctrl_or_meta());
             mutate_scene_state(host_id, |state| {
                 state.drag = Some(SceneDrag { mode: SceneDragMode::MapTouch { pointer_id, origin: [sx, sy], panning: false, merge_mode } });
@@ -202,7 +208,11 @@ pub fn tiled_map_touch_pointer_down(owner: &crate::element_contracts::ScenePoint
         }
         GestureVerdict::PinchBegin(_) => {
             mutate_scene_state(host_id, |state| state.drag = None);
-            semio_renderer_wgpu_engine_board::tiled_map::with_map_host_mut(host_id, |host| host.cancel_interaction());
+            semio_renderer_wgpu_engine_board::tiled_map::with_map_host_mut(host_id, |host| {
+                let (next, _) = host.plan_edit(MapEditInput::Cancel);
+                host.commit_edit(next);
+                host.cancel_interaction()
+            });
         }
         _ => {}
     }
@@ -332,6 +342,14 @@ pub fn tiled_map_pointer_down_into(
         return Ok(false);
     }
     let (sx, sy) = semio_renderer_wgpu_engine_board::tiled_map::map_local_pointer(inner, x, y);
+    if button == 0 && activate_map_chrome_at(host_id, x, y) {
+        return Ok(true);
+    }
+    let alt = input.modifiers.alt;
+    if button == 0 && tiled_map_edit_into(host_id, controller_id, input, MapEditInput::Down { at: [sx, sy], alt })? {
+        clear_tiled_map_interaction(host_id);
+        return Ok(true);
+    }
     if button == 0 {
         if selection_method.len() > SCENE_SURFACE_ID_BYTE_CAPACITY {
             return Err(semio_ui_action::BoundedActionFault::StringCredits);
@@ -384,6 +402,11 @@ pub fn tiled_map_pointer_move_into(
 ) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let host_id = owner.host_id.as_str();
     let (sx, sy) = semio_renderer_wgpu_engine_board::tiled_map::map_local_pointer(inner, x, y);
+    let dragging = down && scene_state(host_id).drag.is_some();
+    let alt = input.modifiers.alt;
+    if !dragging && tiled_map_edit_into(host_id, controller_id, input, MapEditInput::Move { at: [sx, sy], alt })? {
+        return Ok(true);
+    }
     if down {
         let state = scene_state(host_id);
         if let Some(drag) = &state.drag {
@@ -434,6 +457,7 @@ pub fn tiled_map_pointer_move_into(
 /// 🛑️ Cancels only the active Map gesture: pan settles its retained camera once, while marquee
 /// cancellation is local and cannot publish a selection.
 pub fn tiled_map_pointer_cancel_into(host_id: &str, controller_id: &str, inner: Rect, x: f32, y: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    tiled_map_edit_into(host_id, controller_id, input, MapEditInput::Cancel)?;
     let Some(drag) = SCENE_STATE.with(|cell| cell.borrow().get(host_id).and_then(|state| state.drag.clone())) else {
         return Ok(false);
     };
@@ -457,6 +481,7 @@ pub fn tiled_map_pointer_cancel_into(host_id: &str, controller_id: &str, inner: 
 
 /// 👋️ Publishes one empty Map hover transition from the cached non-null witness.
 pub fn tiled_map_pointer_leave_into(host_id: &str, surface_id: &str, controller_id: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    tiled_map_edit_into(host_id, controller_id, input, MapEditInput::Leave)?;
     if !SCENE_STATE.with(|cell| cell.borrow().get(host_id).is_some_and(|state| state.map_last_hover_json.as_deref().is_some_and(|hover| hover != "null"))) {
         return Ok(false);
     }
@@ -476,6 +501,10 @@ pub fn tiled_map_pointer_up_into(host_id: &str, surface_id: &str, controller_id:
         return Ok(semio_renderer_wgpu_engine_board::tiled_map::map_retry_contains(host_id, x, y) && semio_renderer_wgpu_engine_board::tiled_map::retry_tiled_map(host_id));
     }
     let (sx, sy) = semio_renderer_wgpu_engine_board::tiled_map::map_local_pointer(inner, x, y);
+    let alt = input.modifiers.alt;
+    if tiled_map_edit_into(host_id, controller_id, input, MapEditInput::Up { at: [sx, sy], alt, time_ms: map_edit_now_ms() })? {
+        return Ok(true);
+    }
     let state = scene_state(host_id);
     let Some(drag) = state.drag.as_ref() else {
         return Ok(false);

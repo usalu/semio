@@ -1,4 +1,5 @@
-//! 👁️ 👁️ Remodeling play app commands command — `set-frame-cursor`.
+//! 👁️ `set-frame-cursor`: picks the frame the Frames window shows and stops its playback. The editor turns it into
+//! the window's cursor and the time cursor every window reads; it never edits the document.
 
 use semio_plugin::{NoConfig, NoConfigMutation};
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;

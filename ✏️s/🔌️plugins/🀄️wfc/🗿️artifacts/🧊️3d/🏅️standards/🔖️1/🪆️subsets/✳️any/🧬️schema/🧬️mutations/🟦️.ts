@@ -14,8 +14,8 @@ export interface DisconnectSlots { id: string; }
 export interface PinSlot { id: string; tileId: string; }
 export interface UnpinSlot { id: string; }
 export interface RestrictSlot { id: string; tileIds: string[]; }
-export interface SetSlotPins { layout: string; pins: string; }
-export interface SetSlotRestrictions { layout: string; tileSets: string; slots: string; }
+export interface SetSlotPins { slots: string[]; tiles: string[]; pins: string; layout: string; }
+export interface SetSlotRestrictions { slots: string[]; tiles: string[]; tileSets: string; restrictions: string; layout: string; }
 export interface Wfc3dContent { seed: number; solver: Wfc3dSolver; slots: Slot3d[]; edges: SlotEdge[]; tiles: Tile[]; rules: GraphRule[]; }
 export interface ReplaceContent { content: Wfc3dContent; }
 export interface CreateTile { index: number; tile: Tile; }

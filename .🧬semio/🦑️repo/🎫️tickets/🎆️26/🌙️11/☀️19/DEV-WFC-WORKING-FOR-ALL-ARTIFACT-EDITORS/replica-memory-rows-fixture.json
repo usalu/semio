@@ -1,0 +1,14 @@
+{
+  "description": {"en": "Replica rows under object churn: each round puts and then deletes `objects` loose objects and keeps one source file. Retained rows must not depend on the number of rounds.", "de": "Replika-Zeilen bei Objekt-Umschlag: jede Runde legt `objects` lose Objekte an, loescht sie und behaelt eine Quelldatei. Die gehaltenen Zeilen duerfen nicht von der Zahl der Runden abhaengen."},
+  "drop": {"prefix": ".git/objects/", "operation": "delete", "requires": ["register and manifest hold the same delete", "path not queued"]},
+  "churn": {"rounds": 200, "objects": 50, "sources": 3},
+  "expected": {"rowsWithoutDrop": 10003, "rowsWithDrop": 3},
+  "cases": [
+    {"path": ".git/objects/ab/cd", "register": "delete", "manifest": "delete", "queued": false, "dropped": true},
+    {"path": ".git/objects/ab/cd", "register": "put", "manifest": "delete", "queued": true, "dropped": false},
+    {"path": ".git/objects/ab/cd", "register": "delete", "manifest": "put", "queued": true, "dropped": false},
+    {"path": ".git/objects/ab/cd", "register": "put", "manifest": "put", "queued": false, "dropped": false},
+    {"path": ".git/refs/heads/main", "register": "delete", "manifest": "delete", "queued": false, "dropped": false},
+    {"path": "src/a.rs", "register": "delete", "manifest": "delete", "queued": false, "dropped": false}
+  ]
+}

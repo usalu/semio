@@ -102,7 +102,19 @@ impl<A: Puzzle2dEditor> ArtifactCommandWork<EditorApp<A>> for Puzzle2dExportWork
  fn step(&mut self,input:&ArtifactCommandInputs<'_,EditorApp<A>>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<EditorApp<A>>,OriginalTurnFailure>{
   if self.complete||self.closing||cx.is_cancelled(){return Err(Fault::from("Puzzle export cancelled or terminal").into())}
   let generation=input.operation.generation;let revision=input.operation.canonical_base_revision;
-  if self.phase=="read"{self.read=input.snapshot_read.take_current(generation,revision,cx)?;if self.read.is_some(){self.phase="name-birth";return Ok(ArtifactCommandWorkStep::Progress{stage:self.phase,preview:b""})}return Ok(ArtifactCommandWorkStep::Pending{stage:self.phase,preview:b""})}
+  if self.phase=="read"{if let Some(format)=input.command.args().and_then(|args|args.get("format")).and_then(semio_framework_pack_json::Value::as_str).filter(|format|*format!="json"){
+    let locale=input.context.and_then(|context|context.view_state.as_deref()).map(|view|view.locale);
+    let (publication,notices)=export_snapshot::puzzle2d_export_board(input.snapshot.typed(),format)?;
+    self.complete=true;
+    let notify=locale.and_then(|locale|{let code=match locale{semio_ui_locale::Locale::En=>"en",semio_ui_locale::Locale::De=>"de"};let lines:Vec<&str>=notices.iter().filter_map(|notice|notice.text.in_locale(code)).collect();(!lines.is_empty()).then(||Effect::Notify{message:lines.join(" ")})});
+    let emit=|effects:Vec<Effect>|Emit{effects,ui_scope:UiDirtyScope::None,..Default::default()};
+    return Ok(match publication{
+     export_snapshot::Puzzle2dExportPublication::Inline(effect)=>ArtifactCommandWorkStep::Complete(emit(std::iter::once(effect).chain(notify).collect())),
+     export_snapshot::Puzzle2dExportPublication::Segmented(download)=>ArtifactCommandWorkStep::CompleteDownload{download:download.with_notices(notify.into_iter().filter_map(|effect|match effect{Effect::Notify{message}=>Some(message),_=>None}).collect())?,ephemeral:Default::default()},
+     export_snapshot::Puzzle2dExportPublication::Refused(message)=>ArtifactCommandWorkStep::Complete(emit(vec![Effect::Notify{message}])),
+    })
+  }
+  self.read=input.snapshot_read.take_current(generation,revision,cx)?;if self.read.is_some(){self.phase="name-birth";return Ok(ArtifactCommandWorkStep::Progress{stage:self.phase,preview:b""})}return Ok(ArtifactCommandWorkStep::Pending{stage:self.phase,preview:b""})}
   if self.phase!="fault"&&!self.source_matches(generation,revision){return Err(invalid("Puzzle export source authority changed").into())}
   if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending{stage:self.phase,preview:b""})}
   let before=cx.retained_progress();

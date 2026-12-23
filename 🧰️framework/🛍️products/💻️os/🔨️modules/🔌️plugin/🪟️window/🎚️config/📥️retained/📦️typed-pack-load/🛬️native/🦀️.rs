@@ -141,7 +141,7 @@ impl Construction{
   match status{
    OriginalConstructionStatus::Ready=>{let reset=self.admission.reset_step(cx)?;if reset{self.resume=false}Ok(reset)}
    OriginalConstructionStatus::Pending=>Ok(false),
-   OriginalConstructionStatus::Failed=>{if !self.admission.take_failure_into_step(&mut self.refusal,cx)?{return Ok(false)}self.resume=false;Err(invalid("original Window construction was refused").into())}
+   OriginalConstructionStatus::Failed=>{let refusal=self.admission.failure_refusal("saved Window");if !self.admission.take_failure_into_step(&mut self.refusal,cx)?{return Ok(false)}self.resume=false;Err(refusal.into())}
   }
  }
  pub fn run_unit(&mut self,cx:&mut StepContext<'_>,d:RetirementDemand,construct:impl FnOnce(RetainedCloneGrant,&mut Option<usize>)->Result<((),RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{

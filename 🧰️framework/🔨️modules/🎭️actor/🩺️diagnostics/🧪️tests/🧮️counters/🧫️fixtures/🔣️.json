@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "name": "off without a harness object", "armed": false, "counts": ["canvas.path", "canvas.frame"], "expected": null },
+    { "name": "sums per name once armed", "armed": true, "counts": ["canvas.path", "scene.page.read", "canvas.path"], "expected": { "canvas.path": 2, "scene.page.read": 1 } }
+  ]
+}

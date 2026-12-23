@@ -49,7 +49,7 @@ impl JpgComponentDecoder {
         if source.stopped.get() {return Err(refusal(ValueRefusalKind::Canceled,"JPEG header admission cancelled"));}
         let header=parsed.map_err(ValueError::from)?;
         let frame=&header.frame;
-        if frame.precision!=8 || frame.width==0 || frame.height==0 || !(1..=4).contains(&frame.components.len()) {return Err(refusal(ValueRefusalKind::UnsupportedOwner,"JPEG component projection requires an 8-bit nonempty baseline frame"));}
+        if frame.precision!=8 || frame.width==0 || frame.height==0 || !(1..=4).contains(&frame.components.len()) {return Err(refusal(ValueRefusalKind::UnsupportedOwner,"JPEG component projection requires an 8-bit nonempty frame"));}
         let hmax=frame.components.iter().map(|component|component.h_sampling).max().unwrap() as usize;
         let vmax=frame.components.iter().map(|component|component.v_sampling).max().unwrap() as usize;
         if frame.components.iter().any(|component|!(1..=4).contains(&component.h_sampling) || !(1..=4).contains(&component.v_sampling)) {return Err(refusal(ValueRefusalKind::InvalidValue,"JPEG component sampling is outside baseline bounds"));}
@@ -58,7 +58,7 @@ impl JpgComponentDecoder {
         let plane_samples=frame.components.iter().try_fold(0usize,|sum,component|mcus_x.checked_mul(component.h_sampling as usize)?.checked_mul(8)?.checked_mul(mcus_y)?.checked_mul(component.v_sampling as usize)?.checked_mul(8)?.checked_add(sum)).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG plane footprint overflow"))?;
         let pixels=width.checked_mul(height).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG pixel footprint overflow"))?;
         let output=pixels.checked_mul(frame.components.len()).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG component output footprint overflow"))?;
-        let working=plane_samples.checked_mul(8).and_then(|bytes|bytes.checked_add(output)).and_then(|bytes|bytes.checked_add(data.len()*8)).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG component working footprint overflow"))?;
+        let working=plane_samples.checked_mul(if header.sof_marker==0xc2{3}else{1}).and_then(|bytes|bytes.checked_add(output)).and_then(|bytes|bytes.checked_add(data.len()*8)).ok_or_else(||refusal(ValueRefusalKind::OwnershipLimit,"JPEG component working footprint overflow"))?;
         if working>maximum_working_bytes {return Err(refusal(ValueRefusalKind::OwnershipLimit,"JPEG planes exceed component working budget"));}
         let component_ids=frame.components.iter().map(|component|component.id).collect();
         let initialization_units=plane_samples.div_ceil(64);
@@ -95,7 +95,7 @@ impl JpgComponentDecoder {
             if should_cancel() {self.cancel();return Err(refusal(ValueRefusalKind::Canceled,"JPEG plane initialization cancelled"));}
             let decoder=self.decoder.as_mut().unwrap();
             while decoder.planes[self.plane].len()==decoder.plane_dims[self.plane].0*decoder.plane_dims[self.plane].1 {self.plane+=1;}
-            let plane=&mut decoder.planes[self.plane];let length=(plane.len()+64).min(decoder.plane_dims[self.plane].0*decoder.plane_dims[self.plane].1);plane.resize(length,0.0);
+            let plane=&mut decoder.planes[self.plane];let length=(plane.len()+64).min(decoder.plane_dims[self.plane].0*decoder.plane_dims[self.plane].1);plane.resize(length,0);
             self.initialized+=1;remaining-=1;
         }
         if remaining==0 {return Ok(None);}
@@ -108,7 +108,7 @@ impl JpgComponentDecoder {
         while remaining>0 && self.pixel<self.width*self.height {
             if should_cancel() {self.cancel();return Err(refusal(ValueRefusalKind::Canceled,"JPEG component projection cancelled"));}
             let decoder=self.decoder.as_ref().unwrap();let frame=&decoder.header.as_ref().unwrap().frame;let (x,y)=(self.pixel%self.width,self.pixel/self.width);
-            for (index,component) in frame.components.iter().enumerate() {let (stride,_)=decoder.plane_dims[index];let sx=x*component.h_sampling as usize/decoder.hmax;let sy=y*component.v_sampling as usize/decoder.vmax;self.samples.push(decoder.planes[index][sy*stride+sx].round().clamp(0.0,255.0) as u8);}
+            for (index,component) in frame.components.iter().enumerate() {let (stride,_)=decoder.plane_dims[index];let sx=x*component.h_sampling as usize/decoder.hmax;let sy=y*component.v_sampling as usize/decoder.vmax;self.samples.push(decoder.planes[index][sy*stride+sx]);}
             self.pixel+=1;remaining-=1;
         }
         if self.pixel<self.width*self.height {return Ok(None);}

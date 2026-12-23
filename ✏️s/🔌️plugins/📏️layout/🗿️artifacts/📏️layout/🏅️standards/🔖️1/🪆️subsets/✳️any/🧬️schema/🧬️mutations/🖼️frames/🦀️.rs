@@ -18,6 +18,8 @@ pub mod create_frame;
 pub mod create_layer;
 #[path = "../➖delete-frame/🦀️.rs"]
 pub mod delete_frame;
+#[path = "../🗑️delete-layer/🦀️.rs"]
+pub mod delete_layer;
 #[path = "../🧲set-frame-layer/🦀️.rs"]
 pub mod set_frame_layer;
 #[path = "../📐update-grid/🦀️.rs"]

@@ -98,6 +98,10 @@ mod try_build_definition;
 mod example_source_and_app;
 pub use example_source_and_app::*;
 
+#[path = "🎭️surface/🦀️.rs"]
+mod surface;
+pub use surface::{Editor, EditorBuilder, Viewer, ViewerBuilder};
+
 /// 🚨️ The scope violations a build rejects: dangling or duplicate references. Completeness gaps stay reported by `AppDefinition::scope_violations`, because some editors append interactions after the build.
 const BUILDER_SCOPE_CODES: [&str; 7] = ["ambient-tool-collides", "ambient-tool-duplicate", "interaction-owner-dangling", "interaction-owner-duplicate", "panel-slot-dangling", "panel-slot-duplicate", "panel-slot-tool-missing"];
 

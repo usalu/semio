@@ -21,6 +21,10 @@ pub mod enter_generate;
 pub mod flow_eval_resolve;
 #[path = "📤️export-document/🦀️.rs"]
 pub mod export_document;
+#[path = "📂️import-drawing-request/🦀️.rs"]
+pub mod import_drawing_request;
+#[path = "📥️import-drawing/🦀️.rs"]
+pub mod import_drawing;
 #[path = "🧩️set-contributions/🦀️.rs"]
 pub mod set_contributions;
 #[path = "⏱️flow-eval-tick/🦀️.rs"]

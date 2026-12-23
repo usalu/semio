@@ -56,6 +56,24 @@ fn bulge_segment(out: &mut String, from: (f64, f64), to: (f64, f64), bulge: f64)
     let _ = write!(out, "A{} {} 0 {} {} {} {}", number(radius), number(radius), u8::from(bulge.abs() > 1.0), u8::from(bulge > 0.0), number(to.0), number(to.1));
 }
 
+fn draw_chain(out: &mut String, extent: &mut Extent, vertices: &[(f64, f64, f64)], closed: bool) {
+    let Some(first) = vertices.first() else { return };
+    let _ = write!(out, "<path d=\"M{} {}", number(first.0), number(first.1));
+    vertices.iter().for_each(|vertex| extent.include(vertex.0, vertex.1));
+    vertices.windows(2).for_each(|pair| bulge_segment(out, (pair[0].0, pair[0].1), (pair[1].0, pair[1].1), pair[0].2));
+    if let Some(last) = vertices.last().filter(|_| closed) {
+        bulge_segment(out, (last.0, last.1), (first.0, first.1), last.2);
+        out.push('Z');
+    }
+    out.push_str("\"/>");
+}
+
+fn draw_faces(out: &mut String, extent: &mut Extent, vertices: &[[f64; 3]], faces: &[Vec<usize>]) {
+    for face in faces {
+        draw_chain(out, extent, &face.iter().filter_map(|index| vertices.get(*index)).map(|p| (p[0], p[1], 0.0)).collect::<Vec<_>>(), true);
+    }
+}
+
 fn draw_entities(out: &mut String, extent: &mut Extent, entities: &[DxfEntity], blocks: &[DxfBlock], depth: usize) {
     for entity in entities {
         match entity {
@@ -118,6 +136,35 @@ fn draw_entities(out: &mut String, extent: &mut Extent, entities: &[DxfEntity], 
                     }
                 }
             }
+            DxfEntity::LwPolyline(e) => {
+                let vertices: Vec<(f64, f64, f64)> = e.vertices.iter().map(|v| (v.x, v.y, v.bulge)).collect();
+                draw_chain(out, extent, &vertices, e.closed);
+            }
+            DxfEntity::Ellipse(e) => {
+                let (x, y) = (e.major_axis[0], e.major_axis[1]);
+                let turn = if e.normal[2] < 0.0 { -1.0 } else { 1.0 };
+                let span = (e.end_param - e.start_param).rem_euclid(std::f64::consts::TAU);
+                let span = if span < 1e-9 { std::f64::consts::TAU } else { span };
+                let points: Vec<(f64, f64, f64)> = (0..=72).map(|step| e.start_param + span * f64::from(step) / 72.0).map(|t| (e.center[0] + x * t.cos() - turn * y * e.ratio * t.sin(), e.center[1] + y * t.cos() + turn * x * e.ratio * t.sin(), 0.0)).collect();
+                draw_chain(out, extent, &points, false);
+            }
+            DxfEntity::Spline(e) => {
+                let points = if e.fit_points.is_empty() { &e.control_points } else { &e.fit_points };
+                draw_chain(out, extent, &points.iter().map(|p| (p[0], p[1], 0.0)).collect::<Vec<_>>(), e.flags & 1 == 1);
+            }
+            DxfEntity::MText(e) => {
+                let lines = e.plain_text();
+                for (row, line) in lines.lines().enumerate() {
+                    let y = e.position[1] - e.height * (1.0 + row as f64 * 5.0 / 3.0);
+                    extent.include(e.position[0], y);
+                    extent.include(e.position[0], y + e.height);
+                    let _ = write!(out, "<text transform=\"translate({} {}) rotate({}) scale(1 -1)\" font-size=\"{}\" fill=\"#1a1a1a\" stroke=\"none\">{}</text>", number(e.position[0]), number(y), number(e.rotation), number(e.height.abs().max(f64::EPSILON)), escape(line));
+                }
+            }
+            DxfEntity::Face3d(e) => draw_chain(out, extent, &e.points.map(|p| (p[0], p[1], 0.0)), true),
+            DxfEntity::Point(e) => draw_chain(out, extent, &[(e.position[0], e.position[1], 0.0); 2], false),
+            DxfEntity::Mesh(e) => draw_faces(out, extent, &e.vertices, &e.faces),
+            DxfEntity::PolyfaceMesh(e) => draw_faces(out, extent, &e.vertices, &e.faces),
             DxfEntity::Other(_) => {}
         }
     }

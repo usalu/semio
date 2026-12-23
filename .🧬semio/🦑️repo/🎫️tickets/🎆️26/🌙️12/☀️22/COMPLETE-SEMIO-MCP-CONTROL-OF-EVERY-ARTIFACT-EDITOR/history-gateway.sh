@@ -6,5 +6,6 @@ T="$(ls -d .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/CO
 python3 "$T/sync-mcp.py" || exit 1
 python3 "$T/port-spawned-jobs.py" || exit 1
 python3 "$T/runtime-guard/apply.py" copy || exit 1
+python3 "$T/runtime-lifetime/apply.py" copy || exit 1
 export NATIVE_FIRST=1 NATIVE_MEMORY=2600
 exec sh "$T/live-gateway.sh"

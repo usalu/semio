@@ -40,31 +40,6 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::schema(), "s.architect.program.analysis")?)?,
         )?
         .capability(
-            ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.composer.native")?, ArtifactCapabilityKind::composer())
-                .descriptor(b"s.architect.program@1/*")?
-                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::dialect(), "s.architect.program@1/*")?)?,
-        )?
-        .capability(
-            ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.composer.zip")?, ArtifactCapabilityKind::composer())
-                .descriptor(b"s.stdio.zip@2.0/*")?
-                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "23:s.architect.program@1/*17:s.stdio.zip@2.0/*")?)?,
-        )?
-        .capability(
-            ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.composer.csv")?, ArtifactCapabilityKind::composer())
-                .descriptor(b"s.stdio.csv@rfc4180/*")?
-                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "23:s.architect.program@1/*21:s.stdio.csv@rfc4180/*")?)?,
-        )?
-        .capability(
-            ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.composer.xlsx")?, ArtifactCapabilityKind::composer())
-                .descriptor(b"s.stdio.xlsx@ecma-376/*")?
-                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "23:s.architect.program@1/*23:s.stdio.xlsx@ecma-376/*")?)?,
-        )?
-        .capability(
-            ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.composer.json")?, ArtifactCapabilityKind::composer())
-                .descriptor(b"s.stdio.json@rfc8259/*")?
-                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "23:s.architect.program@1/*22:s.stdio.json@rfc8259/*")?)?,
-        )?
-        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.architect.program.codec.document")?, ArtifactCapabilityKind::codec())
                 .descriptor(b"architect.program:architect")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::codec(), "architect.program")?)?
@@ -87,7 +62,6 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
         .schema(standards::v1::subsets::any::schema::program_artifact_schema_descriptor())
         .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ProgramInference, _>(standards::v1::subsets::any::schema::inferences::program_artifact_inference_descriptor())
         .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ProgramAnalysisInference, _>(standards::v1::subsets::any::schema::inferences::program_analysis_inference_descriptor())
-        .composers(standards::v1::subsets::any::io::io_registry::entries())
         .document_codec::<semio_plugin::EditorApp<editor::architect::ArchitectPlayApp>>()
         .try_build()
 }
@@ -151,6 +125,8 @@ pub mod sqlite {
     pub use semio_s_artifact_architect_program_snapshot::standards::v1::subsets::any::io::sqlite::snapshot;
 }
 
+                    #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs"]
+                    pub mod routes;
                     #[path = "."]
                     pub mod import {
                         #[path = "."]

@@ -41,7 +41,7 @@
           "component": {
             "completed": 0,
             "type": "progress",
-            "valueText": "Filling (1/1): 0 units"
+            "valueText": "Filling (1/1) · Units: 0"
           },
           "disabled": false,
           "key": "framework.toolRun.1.progress",
@@ -65,10 +65,10 @@
               "children": [],
               "component": {
                 "type": "text",
-                "value": "0"
+                "value": "Units:"
               },
               "disabled": false,
-              "key": "framework.toolRun.1.progress-value",
+              "key": "framework.toolRun.1.progress-unit",
               "layout": {
                 "height": "hug",
                 "kind": "leaf",
@@ -84,10 +84,10 @@
               "children": [],
               "component": {
                 "type": "text",
-                "value": "units"
+                "value": "0"
               },
               "disabled": false,
-              "key": "framework.toolRun.1.progress-unit",
+              "key": "framework.toolRun.1.progress-value",
               "layout": {
                 "height": "hug",
                 "kind": "leaf",
@@ -105,7 +105,7 @@
           "layout": {
             "align": "stretch",
             "axis": "horizontal",
-            "gap": "none",
+            "gap": "xs",
             "grow": false,
             "justify": "start",
             "kind": "stack",
@@ -324,33 +324,6 @@
           },
           "disabled": false,
           "key": "framework.toolRun.1.steps",
-          "layout": {
-            "align": "stretch",
-            "axis": "vertical",
-            "gap": "none",
-            "grow": false,
-            "justify": "start",
-            "kind": "stack",
-            "padding": {
-              "all": "none"
-            },
-            "wrap": false
-          },
-          "menu": null,
-          "style": {}
-        },
-        {
-          "accessibility": {
-            "label": "Attempts"
-          },
-          "activity": "idle",
-          "bindings": [],
-          "children": [],
-          "component": {
-            "type": "tree"
-          },
-          "disabled": false,
-          "key": "framework.toolRun.1.trace",
           "layout": {
             "align": "stretch",
             "axis": "vertical",

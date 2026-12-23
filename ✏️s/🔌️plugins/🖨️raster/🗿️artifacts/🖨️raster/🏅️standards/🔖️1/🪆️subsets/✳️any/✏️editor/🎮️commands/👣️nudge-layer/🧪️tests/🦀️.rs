@@ -21,3 +21,27 @@ fn shared_nudge_rows_move_stay_or_are_refused() {
         retire_raster_snapshot(snapshot);
     }
 }
+
+fn group_document(canvas: &Value, transform: &Value, row: &Value) -> RasterSnapshot {
+    let mut layer = json!({ "kind": "pixel", "id": "inner", "name": "Paint", "visible": true, "locked": row["childLocked"], "opacity": 1, "blendMode": "normal", "transform": transform, "mask": null, "width": 4, "height": 4, "imageKey": null });
+    for depth in (0..row["depth"].as_u64().expect("a depth")).rev() {
+        let (id, locked) = if depth == 0 { ("paint".to_string(), row["groupLocked"].clone()) } else { (format!("group-{depth}"), json!(false)) };
+        layer = json!({ "kind": "group", "id": id, "name": "Group", "visible": true, "locked": locked, "opacity": 1, "blendMode": "normal", "transform": transform, "children": [layer] });
+    }
+    let document = json!({ "schema": "raster.document", "id": "group", "canvas": canvas, "guides": [], "layers": [layer] });
+    semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the document decodes")
+}
+
+#[test]
+fn a_group_holding_a_locked_layer_is_not_nudged() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("the fixture parses");
+    for row in fixture["groupCases"].as_array().expect("cases") {
+        let snapshot = group_document(&fixture["canvas"], &fixture["layer"]["transform"], row);
+        match (&row["expected"], move_layer(&NudgeLayer { dx: 1.0, dy: 0.0 }, "paint", &snapshot)) {
+            (Value::String(code), Err(refused)) => assert_eq!(code, refused, "{}", row["name"]),
+            (expected @ Value::Object(_), Ok(Some(changed))) => assert_eq!((Some(changed.transform.x), Some(changed.transform.y)), (expected["x"].as_f64(), expected["y"].as_f64()), "{}", row["name"]),
+            (_, other) => panic!("{}: {other:?}", row["name"]),
+        }
+        retire_raster_snapshot(snapshot);
+    }
+}

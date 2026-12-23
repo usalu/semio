@@ -1,15 +1,12 @@
-//! 📤️ `s.stdio.semio/v1/cad` → `dxf` (r12) — mirrors the import leaf's entity map, using the SAME
-//! bridge-owned `ELLIPSE`/`DIMENSION` group-code convention documented there for the two
-//! `CadEntity` variants R12 has no typed entity for. `z` is always written `0.0` (cad is 2D-only —
-//! see the import leaf's dimensionality note). Emits a minimal, real, spec-legal R12 header
-//! (`$ACADVER AC1009`) plus a `LAYER` table built from `layers` — `print_dxf_document` (dxf's own
-//! writer) needs no MORE than that for a structurally valid file.
+//! 📤️ `s.stdio.semio/v1/cad` → `dxf` — mirrors the import leaf's entity map. `z` is always written `0.0` (cad is 2D-only). The file is
+//! R12 (`$ACADVER AC1009`), or R2000 (`AC1015`) when it holds an ellipse, plus a `LAYER` table built from `layers`; `DIMENSION` is
+//! written with the bridge's own group codes documented on the import leaf.
 
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
 use semio_s_artifact_stdio_semio_cad::schema::snapshot::{CadBlock, CadEntity, CadEntityRecord, SemioCadSnapshot};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_dxf::{
-    schema::snapshot::{DxfBlock, DxfEntity, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfHeaderVar, DxfLayer, DxfTables, DxfValue},
+    schema::snapshot::{DxfBlock, DxfEntity, DxfArc, DxfCircle, DxfEllipse, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfHeaderVar, DxfLayer, DxfTables, DxfValue},
     DxfSnapshot,
 };
 
@@ -17,21 +14,6 @@ const FROM_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard
 const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId::ANY };
 
 //#region 🔖️OtherGroupCodes
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn ellipse_to_other(center: &SemioPoint2, major_axis_end: &SemioPoint2, ratio: f64, start_param: f64, end_param: f64) -> DxfEntity {
-    DxfEntity::Other(DxfOther {
-        kind: "ELLIPSE".into(),
-        group_codes: vec![
-            (10, DxfValue::Double { value: center.x }),
-            (20, DxfValue::Double { value: center.y }),
-            (11, DxfValue::Double { value: major_axis_end.x - center.x }),
-            (21, DxfValue::Double { value: major_axis_end.y - center.y }),
-            (40, DxfValue::Double { value: ratio }),
-            (41, DxfValue::Double { value: start_param }),
-            (42, DxfValue::Double { value: end_param }),
-        ],
-    })
-}
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn dimension_to_other(def_point: &SemioPoint2, text_position: &SemioPoint2, measurement: f64, text: &str) -> DxfEntity {
     DxfEntity::Other(DxfOther {
@@ -56,7 +38,7 @@ fn dxf_entity_from_cad(rec: &CadEntityRecord) -> DxfEntity {
         CadEntity::Line { a, b } => DxfEntity::Line(DxfLine { start: [a.x, a.y, 0.0], end: [b.x, b.y, 0.0], layer, unknown_group_codes: vec![] }),
         CadEntity::Circle { center, radius } => DxfEntity::Circle(DxfCircle { center: [center.x, center.y, 0.0], radius: *radius, layer, unknown_group_codes: vec![] }),
         CadEntity::Arc { center, radius, start_angle, end_angle } => DxfEntity::Arc(DxfArc { center: [center.x, center.y, 0.0], radius: *radius, start_angle: *start_angle, end_angle: *end_angle, layer, unknown_group_codes: vec![] }),
-        CadEntity::Ellipse { center, major_axis_end, ratio, start_param, end_param } => ellipse_to_other(center, major_axis_end, *ratio, *start_param, *end_param),
+        CadEntity::Ellipse { center, major_axis_end, ratio, start_param, end_param } => DxfEntity::Ellipse(DxfEllipse { center: [center.x, center.y, 0.0], major_axis: [major_axis_end.x - center.x, major_axis_end.y - center.y, 0.0], ratio: *ratio, start_param: *start_param, end_param: *end_param, normal: [0.0, 0.0, 1.0], layer, unknown_group_codes: vec![] }),
         CadEntity::Polyline { vertices, closed } => DxfEntity::Polyline(DxfPolyline {
             vertices: vertices.iter().map(|v| semio_s_artifact_stdio_dxf::schema::snapshot::DxfVertex { x: v.x, y: v.y, z: 0.0, bulge: 0.0, unknown_group_codes: vec![] }).collect(),
             closed: *closed,
@@ -94,9 +76,11 @@ impl ArtifactSerializer for SemioCadToDxf {
     const INTO: Dialect = INTO_DIALECT;
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+        let elliptical = from.entities.iter().chain(from.blocks.iter().flat_map(|block| &block.entities)).any(|record| matches!(record.entity, CadEntity::Ellipse { .. }));
+        let version = if elliptical { "AC1015" } else { "AC1009" };
         Ok(DxfSnapshot {
             schema: semio_s_artifact_stdio_dxf::STDIO_DXF_DOCUMENT_SCHEMA.into(),
-            header_vars: vec![DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: "AC1009".into() }, extra_group_codes: vec![] }],
+            header_vars: vec![DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: version.into() }, extra_group_codes: vec![] }],
             tables: DxfTables { layers: from.layers.iter().map(dxf_layer_from_cad).collect(), ..DxfTables::default() },
             other_tables: vec![],
             blocks: from.blocks.iter().map(dxf_block_from_cad).collect(),

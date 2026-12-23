@@ -43,3 +43,4 @@ semio-s-artifact-draw-drawing-editor-store-preparation = { path = "../../../../.
 semio-s-artifact-layout-layout-mutations = { workspace = true }
 semio-s-artifact-layout-layout-mutations-content = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-job = { workspace = true }

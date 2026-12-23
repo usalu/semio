@@ -10,6 +10,7 @@ import { nodeGraphConnectionIsValid, portValueTypes, portValueTypesCompatible, w
 import { canvasCameraFitFixture as cameraFitFixture } from "@semio-tech/framework-canvas-ts/testing/fixtures";
 import { flowPortTypesFixture as portTypesFixture } from "../../../../🌊️flow/🧪️tests/🧫️fixtures/🟦️.ts";
 import "../🧰️engine-contract-helpers/🟦️.ts";
+import itemPortsFixture from "../../../../🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/🔌️item-ports.json";
 import { NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, type ShellLocale } from "@semio-tech/framework";
 import { fitGraphCameraV1, registerNodeGraphFitV1, runNodeGraphFitV1 } from "../../🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts";
 import { NODE_GRAPH_ZOOM_MAX } from "../../🧱️elements/🕸️NodeGraph/🎥️camera/🟦️.ts";
@@ -396,6 +397,12 @@ describe("node-graph port types", () => {
     expect(fixture.rows.some((row) => !row.compatible)).toBe(true);
     for (const row of fixture.rows) {
       expect([row.source, row.target, portValueTypesCompatible(typesOf(row.source), typesOf(row.target))]).toEqual([row.source, row.target, row.compatible]);
+    }
+  });
+
+  it("answers the item-port rows the evaluator answers", () => {
+    for (const row of itemPortsFixture.rows) {
+      expect([row.source, row.target, portValueTypesCompatible(row.source, row.target)]).toEqual([row.source, row.target, row.compatible]);
     }
   });
 

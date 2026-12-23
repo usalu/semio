@@ -90,15 +90,7 @@
       "width": 640,
       "height": 480,
       "chunks": [
-        [
-          102,
-          114,
-          97,
-          109,
-          101,
-          45,
-          97
-        ]
+        "ZnJhbWUtYQ=="
       ]
     },
     "remodeling-asset-a462ec9257d3fccf": {
@@ -107,20 +99,7 @@
       "width": 128,
       "height": 128,
       "chunks": [
-        [
-          116,
-          111,
-          121,
-          45,
-          100,
-          115,
-          109,
-          45,
-          116,
-          105,
-          108,
-          101
-        ]
+        "dG95LWRzbS10aWxl"
       ]
     },
     "remodeling-asset-a6becb587255f206": {
@@ -129,20 +108,7 @@
       "width": 64,
       "height": 64,
       "chunks": [
-        [
-          115,
-          112,
-          97,
-          114,
-          101,
-          45,
-          114,
-          97,
-          115,
-          116,
-          101,
-          114
-        ]
+        "c3BhcmUtcmFzdGVy"
       ]
     }
   },
@@ -325,14 +291,7 @@
           }
         ]
       },
-      "colors": [
-        255,
-        0,
-        0,
-        0,
-        255,
-        0
-      ]
+      "colors": "/wAAAP8A"
     },
     "dense": {
       "positions": {
@@ -349,11 +308,7 @@
           }
         ]
       },
-      "colors": [
-        0,
-        0,
-        255
-      ],
+      "colors": "AAD/",
       "confidence": {
         "kind": "inline",
         "values": [
@@ -362,9 +317,7 @@
           }
         ]
       },
-      "classification": [
-        2
-      ]
+      "classification": "Ag=="
     },
     "mesh": {
       "mesh": {
@@ -436,7 +389,7 @@
         "id": "track-a",
         "length": 42,
         "class": "moving",
-        "meanSpeedMS": 1.5
+        "meanSpeed": 1.5
       }
     ],
     "geo": {

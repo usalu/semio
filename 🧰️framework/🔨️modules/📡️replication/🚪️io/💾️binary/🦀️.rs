@@ -45,6 +45,8 @@ pub trait OpBinaryReceivingCursor<M:OpBinaryReceiving>:semio_framework_value::re
         };
         match native.with_effect(grant,work,|control,effect|self.step_in(source,control,body,effect)){Ok(Some(turn))=>turn,Ok(None)=>semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}}
     }
+    /// 🧺️ One step under the whole Work the caller offers: a batching cursor repeats bounded actions inside it, every other cursor steps once.
+    fn step_batched(&mut self,source:&[u8],native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,body:usize,grant:semio_framework_value::RetainedCloneGrant,_maximum_work_units:u64)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress,semio_framework_value_native_owned::OriginalReceivingPrimary>{self.step(source,native,body,grant)}
     fn domain_failure(&self)->Option<&M::DomainFailure>;
     fn domain_failure_demand(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>;
     fn domain_failure_work_demand(&self)->Result<u64,semio_framework_value::ValueError>;

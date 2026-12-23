@@ -32,6 +32,17 @@ fn native_scene_support_respects_window_and_active_pages() {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
+fn a_paint_body_advertises_that_it_receives_content() {
+    use semio_framework::ViewModel;
+    use ui_contract::window_resource::{WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET, WINDOW_RESOURCE_SCENE_SUPPORT_KEY};
+    let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_id = Some("paint".into());
+    assert!(super::advertise_native_scene_resources(&mut view, "paint", "raster.composite", semio_ui_declaration::ui::SurfaceKind::Paint2d, false));
+    assert!(view.tree_windows.iter().any(|row| row.node_key == WINDOW_RESOURCE_SCENE_SUPPORT_KEY && row.offset == WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
 fn denied_canvas_removes_an_existing_resource_advertisement() {
     use semio_framework::{TreeWindowRequest, ViewModel};
     use ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY;

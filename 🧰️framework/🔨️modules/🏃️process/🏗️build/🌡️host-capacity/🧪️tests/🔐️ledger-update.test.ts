@@ -16,7 +16,7 @@ const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
 test("an unfamiliar ledger row is isolated as a held reservation of its live owner and only proven stale rows are reclaimed",()=>{
  const db=new Database(":memory:"),now=Date.now();
  try{
-  const oracle=db.query("select case when ?1 is null then ?3 when ?1 and ?2 then 1 else 0 end as held");
+  const oracle=db.query("select case when ?1 is null then ?2 else ?1 end as held");
   for(const item of fixture.cases){
    const directory=prepare(mkdtempSync(join(tmpdir(),"capacity-epoch-")));
    try{
@@ -24,7 +24,7 @@ test("an unfamiliar ledger row is isolated as a held reservation of its live own
     const row={...fixture.grant,pid:item.live||item.shape==="reused"?process.pid:2147483647,startMs:item.live||item.shape==="reused"?ownProcessIdentityV1().startMs:now-3600000,admittedAtMs:now,bootAtMs:item.boot==="current"?boot:boot-3600000,...item.shape==="bad-charge"?{reservedMegabytes:"unknown"}:{}};
     writeFileSync(file,item.shape==="unreadable"?"{":JSON.stringify(row));
     if(item.age==="old")utimesSync(file,new Date(now-policy.wait.staleMilliseconds-1000),new Date(now-policy.wait.staleMilliseconds-1000));
-    expect(oracle.get(item.live===null?null:Number(item.live),Number(item.boot==="current"),Number(item.age==="fresh")),item.name).toEqual({held:Number(item.held)});
+    expect(oracle.get(item.live===null?null:Number(item.live),Number(item.age==="fresh")),item.name).toEqual({held:Number(item.held)});
     const startOf=item.shape==="reused"?()=>now+6000:undefined,rows=readGrants(directory,now,policy,startOf);
     expect(rows.map(grant=>grant.reservedMegabytes),item.name).toEqual(item.held?[item.megabytes]:[]);
     if(item.held)expect(rows[0]!.foreign,item.name).toMatchObject({format:null,relation:"unversioned",declared:item.megabytes===6144});

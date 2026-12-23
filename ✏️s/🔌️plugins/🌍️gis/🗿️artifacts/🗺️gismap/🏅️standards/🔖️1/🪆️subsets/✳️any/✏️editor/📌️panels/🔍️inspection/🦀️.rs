@@ -1,12 +1,17 @@
-//! 🔍️ GIS 2D play app panel — the inspector: map-view settings plus the selected layer's fields.
+//! 🔍️ GIS 2D play app panel — the inspector: document statistics plus the selected layer or features.
 
 use crate::editor::gis2d::modes::edit::windows::map::config::{layer_visible, MapWindowConfig};
+use crate::editor::gis2d::commands::features::{property_text, GIS_MAP_STRUCTURAL_KEYS};
+use crate::editor::gis2d::geometry::{collection_members, document_measures, feature_measures, format_area, format_length, summed_measures};
 use crate::editor::gis2d::terminology::{gis2d_layer_label, Gis2dPlayLabels};
-use crate::editor::gis2d::{ui_label, Gis2dInteractionSnapshot, GIS2D_FEATURE_GRANULARITY, GIS_MAP_LAYER_IDS};
-use crate::{GisMapSnapshot, GIS_MAP_SCHEMA};
+use crate::editor::gis2d::{gis2d_action, ui_label, ui_value_map, ui_value_text, Gis2dInteractionSnapshot, GIS2D_FEATURE_GRANULARITY, GIS_MAP_LAYER_IDS};
+use crate::{GisMapSnapshot, MapFeature, GIS_MAP_SCHEMA};
 use semio_framework_value::{DslValue, Number};
-use semio_ui_contract::UiText;
+use semio_ui_contract::{BuiltNode, UiText};
+use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
+use semio_plugin::{Buildable, HasBase, HasChildren};
 use semio_plugin::tree_item_desc;
+use semio_plugin::tree_item_with_action;
 use semio_plugin::ui_node_list;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -18,6 +23,12 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_LABEL;
 
 //#region 🔖️Constants
 pub const GIS2D_PLAY_BODY_INSPECTION: &str = "gis2d.play.inspection";
+/// 🎛️ The most properties of one feature the inspector offers for editing.
+const EDITABLE_PROPERTY_ROWS: usize = 16;
+/// 🔑️ The longest property key that still names its own row.
+const PROPERTY_KEY_BYTES: usize = 64;
+/// 🎨️ The drawing styles of a feature: inspector row, payload key and `setFeatureStyle` key.
+const STYLE_ROWS: [(&str, &str, &str); 3] = [("gis2d-play-inspector.feature.color", "color", "color"), ("gis2d-play-inspector.feature.width", "stroke_width", "width"), ("gis2d-play-inspector.feature.opacity", "opacity", "opacity")];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -33,61 +44,168 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🕹️ The map-wide summary — schema, the document's own `positions`/`routes`/`regions` extents, the
-/// visible-layer count and the selection size — plus the live `"features"` domain's detail rows: a `"layer"`
-/// selection adds the picked layer's id/label/visibility, a `"feature"` selection adds the picked
-/// feature's id and its document kind (position/route/region). `interaction` is the framework-owned
-/// selection `ArtifactEditor::render_with_request_context` threads in (ticket
-/// 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM); an empty domain renders the summary alone,
-/// which is exactly what the interaction-less `render` twin shows.
+/// 🕹️ The document statistics — schema, each collection's extent, total length, total area, bounds, visible layers and
+/// selection size — plus the detail of the live `"features"` selection: a layer pick adds the layer's name and
+/// visibility, one feature pick its editable label and properties, geometry summary and delete verb, several feature
+/// picks their counts, measures and bulk delete.
 pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gis2dInteractionSnapshot, labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let visible_count = GIS_MAP_LAYER_IDS.iter().filter(|(id, _, _)| layer_visible(cfg, id)).count();
-    let items = ui_node_list([
-        tree_item_desc("gis2d-play-inspector.schema", ui_label(labels.schema.as_str())?, Some(GIS_MAP_SCHEMA.into())),
-        tree_item_desc("gis2d-play-inspector.positions-count", ui_label(labels.layer_positions.as_str())?, Some(document.positions.len().to_string())),
-        tree_item_desc("gis2d-play-inspector.routes-count", ui_label(labels.layer_routes.as_str())?, Some(document.routes.len().to_string())),
-        tree_item_desc("gis2d-play-inspector.regions-count", ui_label(labels.layer_regions.as_str())?, Some(document.regions.len().to_string())),
-        tree_item_desc("gis2d-play-inspector.visible-count", ui_label(labels.layers_visible.as_str())?, Some(format!("{visible_count}/{}", GIS_MAP_LAYER_IDS.len()))),
-        tree_item_desc("gis2d-play-inspector.selected-count", ui_label(labels.selected.as_str())?, Some(interaction.ids.len().to_string())),
-    ])?;
-    let builder = PanelTreeBuilder::new("gis2d-play-inspector")?.section("gis2d-play-inspector.summary", Some(ui_label(labels.map_layer.as_str())?), true, items)?;
+    let measures = document_measures(document);
+    let decimal = labels.decimal_separator.as_str();
+    let range = |low: f64, high: f64| format!("{low:.5}° – {high:.5}°").replace('.', decimal);
+    let mut summary = vec![
+        ("schema", labels.schema.as_str(), GIS_MAP_SCHEMA.to_string()),
+        ("positions-count", labels.layer_positions.as_str(), document.positions.len().to_string()),
+        ("routes-count", labels.layer_routes.as_str(), document.routes.len().to_string()),
+        ("regions-count", labels.layer_regions.as_str(), document.regions.len().to_string()),
+        ("total-length", labels.total_length.as_str(), format_length(measures.total.length_metres, decimal)),
+        ("total-area", labels.total_area.as_str(), format_area(measures.total.area_square_metres, decimal)),
+        ("visible-count", labels.layers_visible.as_str(), format!("{visible_count}/{}", GIS_MAP_LAYER_IDS.len())),
+        ("selected-count", labels.selected.as_str(), interaction.ids.len().to_string()),
+    ];
+    if let Some(bounds) = measures.bounds {
+        summary.push(("bounds-longitude", labels.bounds_longitude.as_str(), range(bounds.lon_min, bounds.lon_max)));
+        summary.push(("bounds-latitude", labels.bounds_latitude.as_str(), range(bounds.lat_min, bounds.lat_max)));
+    }
+    let items = ui_node_list(summary.into_iter().map(|(id, label, value)| tree_item_desc(format!("gis2d-play-inspector.{id}"), ui_label(label)?, Some(value))))?;
+    let builder = PanelTreeBuilder::new("gis2d-play-inspector")?.section("gis2d-play-inspector.summary", Some(ui_label(labels.map_view.as_str())?), true, items)?;
     if let Some(layer) = interaction.selected_layer() {
+        let visible = if layer_visible(cfg, layer) { labels.yes.as_str() } else { labels.no.as_str() };
         let layer_items = ui_node_list([
-            tree_item_desc("gis2d-play-inspector.layer.id", ui_label(labels.map_layer.as_str())?, Some(layer.to_string())),
-            tree_item_desc("gis2d-play-inspector.layer.label", ui_label(labels.feature.as_str())?, Some(gis2d_layer_label(layer, labels).to_string())),
-            tree_item_desc("gis2d-play-inspector.layer.visible", ui_label(labels.visible.as_str())?, Some(layer_visible(cfg, layer).to_string())),
+            tree_item_desc("gis2d-play-inspector.layer.label", ui_label(labels.feature_label.as_str())?, Some(gis2d_layer_label(layer, labels).to_string())),
+            tree_item_desc("gis2d-play-inspector.layer.visible", ui_label(labels.visible.as_str())?, Some(visible.to_string())),
         ])?;
         return builder.section("gis2d-play-inspector.layer", Some(ui_label(labels.map_layer.as_str())?), true, layer_items)?.build();
     }
-    let Some(feature) = (interaction.granularity == GIS2D_FEATURE_GRANULARITY).then(|| interaction.ids.first()).flatten() else { return builder.build() };
-    let (kind, position) = selected_feature(document, feature);
-    let read = |property| position.and_then(|data| data.get(property));
-    let details = [
-        ("gis2d-play-inspector.feature.label", labels.feature_label.as_str(), read("label").and_then(DslValue::as_str)
-            .filter(|text| UiText::try_from_str(text).is_some()).map(str::to_owned)),
-        ("gis2d-play-inspector.feature.longitude", labels.feature_longitude.as_str(), read("lon").and_then(coordinate_text)),
-        ("gis2d-play-inspector.feature.latitude", labels.feature_latitude.as_str(), read("lat").and_then(coordinate_text)),
-    ];
-    let feature_items = ui_node_list([
-        tree_item_desc("gis2d-play-inspector.feature.id", ui_label(labels.feature.as_str())?, Some(feature.clone())),
-        tree_item_desc("gis2d-play-inspector.feature.kind", ui_label(labels.feature_kind.as_str())?, Some(kind.to_owned())),
-    ].into_iter().chain(details.into_iter().filter_map(|(id, label, value)| {
-        value.map(|value| tree_item_desc(id, ui_label(label)?, Some(value)))
-    })))?;
-    builder.section("gis2d-play-inspector.feature", Some(ui_label(labels.feature.as_str())?), true, feature_items)?.build()
+    if interaction.granularity != GIS2D_FEATURE_GRANULARITY || interaction.ids.is_empty() {
+        return builder.build();
+    }
+    if interaction.ids.len() > 1 {
+        let rows = selection_rows(document, &interaction.ids, labels)?;
+        return builder.section("gis2d-play-inspector.selection", Some(ui_label(labels.selection.as_str())?), true, ui_node_list(rows.into_iter().map(Ok))?)?.build();
+    }
+    let rows = feature_rows(document, &interaction.ids[0], labels)?;
+    builder.section("gis2d-play-inspector.feature", Some(ui_label(labels.feature.as_str())?), true, ui_node_list(rows.into_iter().map(Ok))?)?.build()
 }
 
-/// 🗺️ Resolves the selected collection and, for positions, the exact payload.
-fn selected_feature<'a>(document: &'a GisMapSnapshot, id: &str) -> (&'static str, Option<&'a DslValue>) {
-    if let Some(position) = document.positions.iter().find(|feature| feature.id == id) {
-        ("position", Some(&position.data))
-    } else if document.routes.iter().any(|feature| feature.id == id) {
-        ("route", None)
-    } else if document.regions.iter().any(|feature| feature.id == id) {
-        ("region", None)
-    } else {
-        ("unknown", None)
+fn admission() -> semio_plugin::PluginAssemblyError {
+    semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "gis inspector row admission failed")
+}
+
+fn text(value: &str) -> semio_plugin::UiAssemblyResult<UiText> {
+    UiText::try_from_str(value).ok_or_else(admission)
+}
+
+fn row(id: &str, label: &str, value: String) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    tree_item_desc(id, ui_label(label)?, Some(value))
+}
+
+/// ✍️ One text field that commits its value through `action` on blur or Enter; the draft is kept per feature.
+fn input_row(id: &str, label: &str, value: &str, feature: &str, action: &str, args: semio_plugin::UiValue) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let (action, args) = gis2d_action(action, Some(args))?;
+    let control = semio_ui_contract::input(InputKind::Text)
+        .value(text(value)?)
+        .commit(text("blur")?)
+        .draft_target(text(&format!("{id}:{feature}"))?)
+        .try_label(label)
+        .map_err(|_| admission())?
+        .try_id(format!("{id}.input"))
+        .map_err(|_| admission())?
+        .try_on_with(Trigger::Commit, action, args.ok_or_else(admission)?)
+        .map_err(|_| admission())?
+        .try_build()
+        .map_err(|_| admission())?;
+    semio_ui_contract::tree_item(ui_label(label)?)
+        .try_id(id)
+        .map_err(|_| admission())?
+        .try_child(control)
+        .map_err(|_| admission())?
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🧹️ Counts, measures and the bulk delete of a multi-feature selection.
+fn selection_rows(document: &GisMapSnapshot, ids: &[String], labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
+    let selected: Vec<(&str, &MapFeature)> = collection_members(document).filter(|(_, feature)| ids.contains(&feature.id)).collect();
+    let decimal = labels.decimal_separator.as_str();
+    let total = summed_measures(selected.iter().copied());
+    let mut rows = Vec::new();
+    for (collection, label) in [("positions", labels.layer_positions.as_str()), ("routes", labels.layer_routes.as_str()), ("regions", labels.layer_regions.as_str())] {
+        let count = selected.iter().filter(|(member, _)| *member == collection).count();
+        if count > 0 {
+            rows.push(row(&format!("gis2d-play-inspector.selection.{collection}"), label, count.to_string())?);
+        }
     }
+    rows.push(row("gis2d-play-inspector.selection.vertices", labels.vertices.as_str(), total.vertices.to_string())?);
+    rows.push(row("gis2d-play-inspector.selection.length", labels.length.as_str(), format_length(total.length_metres, decimal))?);
+    rows.push(row("gis2d-play-inspector.selection.area", labels.area.as_str(), format_area(total.area_square_metres, decimal))?);
+    rows.push(tree_item_with_action("gis2d-play-inspector.selection.delete", ui_label(labels.delete_selection.as_str())?, None, gis2d_action("deleteSelection", None)?)?);
+    Ok(rows)
+}
+
+/// 🔎️ The editable label, kind, geometry summary, editable properties and delete verb of one selected feature.
+fn feature_rows(document: &GisMapSnapshot, id: &str, labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
+    let found = collection_members(document).find(|(_, feature)| feature.id == id);
+    let kind = match found {
+        Some(("positions", _)) => labels.kind_position.as_str(),
+        Some(("routes", _)) => labels.kind_route.as_str(),
+        Some(("regions", _)) => labels.kind_region.as_str(),
+        _ => labels.kind_unknown.as_str(),
+    };
+    let mut rows = vec![row("gis2d-play-inspector.feature.kind", labels.feature_kind.as_str(), kind.to_string())?, row("gis2d-play-inspector.feature.id", labels.identifier.as_str(), id.to_string())?];
+    let Some((collection, feature)) = found else { return Ok(rows) };
+    let address = |key: Option<&str>| -> semio_plugin::UiAssemblyResult<semio_plugin::UiValue> {
+        let mut entries = vec![("collection", ui_value_text(collection)?), ("featureId", ui_value_text(id)?)];
+        if let Some(key) = key {
+            entries.push(("key", ui_value_text(key)?));
+        }
+        ui_value_map(entries)
+    };
+    let decimal = labels.decimal_separator.as_str();
+    let properties = feature.data.as_object();
+    if properties.is_some() {
+        let label = match feature.data.get("label") {
+            None => Some(""),
+            Some(value) => value.as_str(),
+        };
+        if let Some(label) = label.filter(|label| UiText::try_from_str(label).is_some()) {
+            rows.push(input_row("gis2d-play-inspector.feature.label", labels.feature_label.as_str(), label, id, "renameFeature", address(None)?)?);
+        }
+    }
+    if collection == "positions" {
+        for (row_id, key, label) in [("gis2d-play-inspector.feature.longitude", "lon", labels.feature_longitude.as_str()), ("gis2d-play-inspector.feature.latitude", "lat", labels.feature_latitude.as_str())] {
+            if let Some(value) = feature.data.get(key).and_then(coordinate_text) {
+                rows.push(row(row_id, label, value)?);
+            }
+        }
+    }
+    let measures = feature_measures(collection, &feature.data);
+    if collection != "positions" {
+        rows.push(row("gis2d-play-inspector.feature.vertices", labels.vertices.as_str(), measures.vertices.to_string())?);
+    }
+    if collection == "routes" {
+        rows.push(row("gis2d-play-inspector.feature.length", labels.length.as_str(), format_length(measures.length_metres, decimal))?);
+    }
+    if collection == "regions" {
+        rows.push(row("gis2d-play-inspector.feature.area", labels.area.as_str(), format_area(measures.area_square_metres, decimal))?);
+    }
+    if properties.is_some() {
+        for ((row_id, data_key, style_key), label) in STYLE_ROWS.into_iter().zip([labels.style_color.as_str(), labels.style_width.as_str(), labels.style_opacity.as_str()]) {
+            let value = feature.data.get(data_key).and_then(property_text).filter(|value| UiText::try_from_str(value).is_some()).unwrap_or_default();
+            rows.push(input_row(row_id, label, &value, id, "setFeatureStyle", address(Some(style_key))?)?);
+        }
+    }
+    let editable = properties
+        .into_iter()
+        .flatten()
+        .filter(|(key, _)| !GIS_MAP_STRUCTURAL_KEYS.contains(&key.as_str()) && !STYLE_ROWS.iter().any(|(_, styled, _)| *styled == key.as_str()) && key.len() <= PROPERTY_KEY_BYTES)
+        .filter_map(|(key, value)| property_text(value).filter(|value| UiText::try_from_str(value).is_some()).map(|value| (key, value)))
+        .take(EDITABLE_PROPERTY_ROWS);
+    for (key, value) in editable {
+        rows.push(input_row(&format!("gis2d-play-inspector.feature.property.{key}"), key, &value, id, "setFeatureProperty", address(Some(key))?)?);
+    }
+    rows.push(tree_item_with_action("gis2d-play-inspector.feature.delete", ui_label(labels.delete_feature.as_str())?, None, gis2d_action("deleteFeature", Some(address(None)?))?)?);
+    Ok(rows)
 }
 
 /// 🔢️ Formats coordinates without widening integers to floating point.

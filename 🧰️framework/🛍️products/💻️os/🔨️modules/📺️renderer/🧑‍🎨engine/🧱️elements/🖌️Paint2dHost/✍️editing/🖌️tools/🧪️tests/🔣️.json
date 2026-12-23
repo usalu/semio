@@ -34,5 +34,5 @@
     { "tool": "heal", "target": "pixels", "paint": "source", "color": "#ffffff", "blend": "normal", "hardness": 0.5 },
     { "tool": "burn", "target": "pixels", "paint": "color", "color": "#000000", "blend": "multiply", "hardness": 0.5 }
   ],
-  "soft": { "size": 48, "hardness": 0.5, "profile": [{ "distance": 0, "coverage": 255 }, { "distance": 18, "coverage": 128 }, { "distance": 23, "coverage": 43 }, { "distance": 27, "coverage": 0 }] }
+  "soft": { "size": 48, "hardness": 0.5, "profile": [{ "distance": 0, "coverage": 255 }, { "distance": 18, "coverage": 128 }, { "distance": 23, "coverage": 21 }, { "distance": 27, "coverage": 0 }] }
 }

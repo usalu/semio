@@ -74,7 +74,7 @@ async fn set_active_example_demo_emits_a_reset_effect() {
     let doc = ArtifactView::new(&deck, &history);
     let cfg_snapshot = PresentationConfig::default();
     let cfg = ConfigView { snapshot: &cfg_snapshot, window: None };
-    let mut ctx = PresentationDispatchCtx { selected_ids: Vec::new() };
+    let mut ctx = PresentationDispatchCtx { selected_ids: Vec::new(), view_state: None };
     let emit = set_active_example::handle(&set_active_example::SetActiveExample { example_id: "demo".into() }, &doc, &cfg, &mut ctx).expect("handle");
     let Effect::LoadDocument { pack, .. } = emit.effects.first().expect("setActiveExample must emit a LoadDocument effect") else {
         panic!("expected a LoadDocument effect");
@@ -90,7 +90,7 @@ async fn set_active_example_unknown_id_is_a_no_op() {
     let doc = ArtifactView::new(&deck, &history);
     let cfg_snapshot = PresentationConfig::default();
     let cfg = ConfigView { snapshot: &cfg_snapshot, window: None };
-    let mut ctx = PresentationDispatchCtx { selected_ids: Vec::new() };
+    let mut ctx = PresentationDispatchCtx { selected_ids: Vec::new(), view_state: None };
     let emit = set_active_example::handle(&set_active_example::SetActiveExample { example_id: "other".into() }, &doc, &cfg, &mut ctx).expect("handle");
     assert!(emit.effects.is_empty());
     assert!(emit.artifact_mutations.is_empty());

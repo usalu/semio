@@ -12,7 +12,17 @@
     "moved": [],
     "modified": []
   },
-  "synapses": null,
+  "synapses": {
+    "removed": [
+      {
+        "id": "link-ab",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
   "layout": null,
   "generations": null,
   "selectedGeneration": null,

@@ -3,6 +3,7 @@ use pack::snapshot::ArtifactSqliteSnapshot as _;
 use semio_framework_value::{ValueError,ValueRefusalKind};
 use crate::standards::v_r12::subsets::any::schema::snapshot::*;
 use crate::standards::v_r12::subsets::any::io::text::snapshot as snapshot_text;
+use snapshot_text::modern_entities::{modern_entity, modern_entity_codes};
 use store::os_store::serialization::ArtifactSqliteSnapshotHost;
 use store::sqlite_snapshot::{self, SqliteDatabase as Db, SqliteValue as V, SqliteSnapshotControl as Control, SqliteSnapshotPhase as Phase, artifact::{Cell as C}};
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +32,7 @@ fn native_entity_rows(entities:&[DxfEntity],rows:&mut usize,control:&mut Control
             DxfEntity::Solid(DxfSolid {unknown_group_codes,..})=>{add_native_rows(rows,4,control)?;unknown_group_codes},
             DxfEntity::Polyline(DxfPolyline {vertices,unknown_group_codes,..})=>{for vertex in vertices{add_native_rows(rows,1,control)?;add_native_rows(rows,vertex.unknown_group_codes.len(),control)?;}unknown_group_codes},
             DxfEntity::Other(DxfOther {group_codes,..})=>group_codes,
+            modern=>{add_native_rows(rows,modern_entity_codes(modern).map_or(0,|(_,codes)|codes.len()),control)?;continue},
         };add_native_rows(rows,codes.len(),control)?;
     }Ok(())
 }
@@ -48,6 +50,14 @@ fn native_rows(snapshot:&DxfSnapshot,control:&mut Control<'_>)->Result<(),ValueE
 fn entities(out: &mut Projection<'_, '_>, block: Option<i64>, entities: &[DxfEntity]) -> Result<(), ValueError> {
     for (ordinal, entity) in entities.iter().enumerate() {
         let mut fields = [C::Null; 14];
+        if let Some((kind, codes_of)) = modern_entity_codes(entity) {
+            let kind = kind.to_ascii_lowercase();
+            fields[0] = C::Text(&kind); fields[1] = C::Text(entity.layer());
+            let mut cells = [C::Null; 17]; cells[..3].copy_from_slice(&[C::Integer(1), block.map_or(C::Null, C::Integer), C::Integer(i64::try_from(ordinal).map_err(|_|ValueError::new(ValueRefusalKind::WorkLimit,"DXF entity ordinal exceeds i64"))?)]); cells[3..].copy_from_slice(&fields);
+            let key = out.insert("dxf_entity", &cells)?;
+            codes(out, 5, key, &codes_of)?;
+            continue;
+        }
         let (kind, layer, extra) = match entity {
             DxfEntity::Line(DxfLine { layer, unknown_group_codes, .. }) => ("line", Some(layer.as_str()), unknown_group_codes),
             DxfEntity::Circle(DxfCircle { radius, layer, unknown_group_codes, .. }) => { fields[2] = C::Real(*radius); ("circle", Some(layer.as_str()), unknown_group_codes) },
@@ -57,6 +67,7 @@ fn entities(out: &mut Projection<'_, '_>, block: Option<i64>, entities: &[DxfEnt
             DxfEntity::Solid(DxfSolid { layer, unknown_group_codes, .. }) => ("solid", Some(layer.as_str()), unknown_group_codes),
             DxfEntity::Insert(DxfInsert { block_name, scale, rotation, layer, unknown_group_codes, .. }) => { fields[7] = C::Text(block_name); fields[8] = C::Real(scale[0]); fields[9] = C::Real(scale[1]); fields[10] = C::Real(scale[2]); fields[11] = C::Real(*rotation); ("insert", Some(layer.as_str()), unknown_group_codes) },
             DxfEntity::Other(DxfOther { kind, group_codes }) => { fields[13] = C::Text(kind); ("other", None, group_codes) },
+            _ => unreachable!("modern entities are stored by their group codes"),
         };
         fields[0] = C::Text(kind); fields[1] = layer.map_or(C::Null, C::Text);
         let mut cells = [C::Null; 17]; cells[..3].copy_from_slice(&[C::Integer(1), block.map_or(C::Null, C::Integer), C::Integer(i64::try_from(ordinal).map_err(|_|ValueError::new(ValueRefusalKind::WorkLimit,"DXF entity ordinal exceeds i64"))?)]); cells[3..].copy_from_slice(&fields);
@@ -67,7 +78,7 @@ fn entities(out: &mut Projection<'_, '_>, block: Option<i64>, entities: &[DxfEnt
             DxfEntity::Text(DxfText { position, .. }) | DxfEntity::Insert(DxfInsert { position, .. }) => point(out, key, 0, "position", position)?,
             DxfEntity::Solid(DxfSolid { points, .. }) => { for (ordinal, corner) in points.iter().enumerate() { point(out, key, ordinal, "corner", corner)?; } },
             DxfEntity::Polyline(DxfPolyline { vertices, .. }) => { for (ordinal, vertex) in vertices.iter().enumerate() { let vertex_key = out.insert("dxf_vertex", &[C::Integer(key), C::Integer(ordinal as i64), C::Real(vertex.x), C::Real(vertex.y), C::Real(vertex.z), C::Real(vertex.bulge)])?; codes(out, 6, vertex_key, &vertex.unknown_group_codes)?; } },
-            DxfEntity::Other(DxfOther { .. }) => {},
+            _ => {},
         }
         codes(out, 5, key, extra)?;
     }
@@ -205,7 +216,7 @@ impl<'a, 'c, 'p> Reader<'a, 'c, 'p> {
         for row in self.ordered("dxf_entity",block) {
             self.take("dxf_entity",row.rowid)?;let key=row.rowid;let extra=self.codes(5,key)?;
             let kind=row.text(4)?;
-            let used:&[usize]=match kind {"line"|"solid"=>&[],"circle"=>&[6],"arc"=>&[6,7,8],"polyline"=>&[16],"text"=>&[9,10],"insert"=>&[11,12,13,14,15],"other"=>&[17],_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown DXF entity kind"))};
+            let used:&[usize]=match kind {"line"|"solid"=>&[],"circle"=>&[6],"arc"=>&[6,7,8],"polyline"=>&[16],"text"=>&[9,10],"insert"=>&[11,12,13,14,15],"other"=>&[17],"lwpolyline"|"ellipse"|"spline"|"mtext"|"3dface"|"point"|"mesh"|"polyface"=>&[],_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown DXF entity kind"))};
             for column in 6..18 {if !used.contains(&column)&&!row.is_null(column)?{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"DXF entity carries fields belonging to another kind"));}}
             let layer=if kind=="other" {if row.values[5]!=V::Null{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"DXF other entity has an undeclared layer field"));}String::new()}else{self.text(row,5)?};
             entities.push(match kind {
@@ -217,7 +228,7 @@ impl<'a, 'c, 'p> Reader<'a, 'c, 'p> {
                 "solid"=>{let points=self.points(key,&["corner","corner","corner","corner"])?;DxfEntity::Solid(DxfSolid {points:[points[0],points[1],points[2],points[3]],layer,unknown_group_codes:extra})},
                 "insert"=>DxfEntity::Insert(DxfInsert {block_name:self.text(row,11)?,position:self.points(key,&["position"])?[0],scale:[row.real(12)?,row.real(13)?,row.real(14)?],rotation:row.real(15)?,layer,unknown_group_codes:extra}),
                 "other"=>DxfEntity::Other(DxfOther {kind:self.text(row,17)?,group_codes:extra}),
-                _=>unreachable!(),
+                modern=>modern_entity(&modern.to_ascii_uppercase(),&extra).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"unknown DXF entity kind"))?,
             });
         }
         Ok(entities)

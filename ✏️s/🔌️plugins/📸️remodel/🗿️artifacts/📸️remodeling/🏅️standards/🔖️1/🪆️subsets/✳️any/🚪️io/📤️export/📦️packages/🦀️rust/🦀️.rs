@@ -1,4 +1,4 @@
-//! 📤️ remodeling export: serializers to las, ply, png, json, txt, stl, gltf and obj.
+//! 📤️ remodeling export: serializers to dwg, dxf, las, ply, png, json, txt, stl, gltf and obj.
 
 
 #[path = "."]
@@ -18,12 +18,36 @@ pub mod standards {
                             #[path = "."]
                             pub mod artifacts {
                                 #[path = "."]
+                                pub mod dwg {
+                                    #[path = "."]
+                                    pub mod v_ac1024 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/📐️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod dxf {
+                                    #[path = "."]
+                                    pub mod v_r12 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
                                 pub mod las {
                                     #[path = "."]
                                     pub mod v1_0 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/☁️las/🔖️1.0/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/☁️las/🔖️1.0/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -35,7 +59,7 @@ pub mod standards {
                                     pub mod v1_0 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -47,7 +71,7 @@ pub mod standards {
                                     pub mod v_utf_8 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -59,7 +83,7 @@ pub mod standards {
                                     pub mod v1_2 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -71,7 +95,7 @@ pub mod standards {
                                     pub mod v_rfc8259 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -83,7 +107,7 @@ pub mod standards {
                                     pub mod v_ascii {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -95,7 +119,7 @@ pub mod standards {
                                     pub mod v2_0 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -107,7 +131,7 @@ pub mod standards {
                                     pub mod v3_0 {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../../🧵️serializers/🗿️artifacts/🗿️obj/🔖️3.0/✳️any/🦀️.rs"]
+                                            #[path = "../../../📤️export/🧵️serializers/🗿️artifacts/🗿️obj/🔖️3.0/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }

@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/lens-estimates.json",
+  "title": "LensEstimates",
+  "description": "What one reconstruction learned about the lenses it refined, stored as the application/json asset \"lens-estimates\".",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lenses"],
+  "properties": {
+    "lenses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["streamId", "extent", "focal", "principal", "focalSigma", "rmsPx", "cameras", "observations"],
+        "properties": {
+          "streamId": { "type": "string" },
+          "extent": { "type": "array", "description": "Width and height of the raster the pixel values refer to.", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
+          "focal": { "type": "array", "description": "fx and fy in pixels.", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 },
+          "principal": { "type": "array", "description": "cx and cy in pixels.", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+          "focalSigma": { "type": "number", "minimum": 0, "description": "One sigma of the focal length in pixels." },
+          "radial": {
+            "type": "object",
+            "description": "Absent for a lens whose distortion is not refined.",
+            "additionalProperties": false,
+            "required": ["coefficients", "sigma"],
+            "properties": {
+              "coefficients": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+              "sigma": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 }
+            }
+          },
+          "rmsPx": { "type": "number", "minimum": 0 },
+          "cameras": { "type": "integer", "minimum": 1 },
+          "observations": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import {expect, test} from "bun:test";
 
 import {WitnessRetirementScheduler} from "../🟦️.ts";
-const owner = {scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:26,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+const owner = {scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
 const sleep = () => new Promise(resolve => setTimeout(resolve, 40));
 
 test("exact late cancellation is scheduled off-lane and finishes only after guest acknowledgement",async()=>{

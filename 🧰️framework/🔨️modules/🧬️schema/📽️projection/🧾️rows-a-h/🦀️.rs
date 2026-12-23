@@ -731,8 +731,8 @@ export type ContributedMutationSemantics = { verb: string, entity: string, kind:
  * package's OWN registered services on artifact kinds it owns, as opposed to
  * `artifact_contributions`' services contributed onto a DEPENDENCY's kind — same wire shape
  * either way, `contributor == owner` and `depends_on` empty for a self-owned row);
- * `file_types`/`io_entries`/`composer_entries` are new types grounded in `AppIo`/`io::IoKey`/
- * `io::ComposerEntry` — see each type's own doc. `menus`/`themes` stay `DescriptorEntry` — see
+ * `file_types`/`composer_entries` are new types grounded in `AppIo`/`io::ComposerEntry` — see each type's own doc —
+ * and `io_entries` rows are the io vocabulary's own `IoEntryDescriptor`. `menus`/`themes` stay `DescriptorEntry` — see
  * its doc for why.
  */
 export type ContributionSet = { commands: Array<CommandDefinition>, menus: Array<DescriptorEntry>, fileTypes: Array<FileTypeContribution>, panels: Array<PanelTabDefinition>, themes: Array<DescriptorEntry>, topicContributions: Array<TopicContribution>, artifactContributions: Array<ArtifactContributionDescriptor>, inferenceServices: Array<ContributedInferenceMetadata>, mutationServices: Array<ContributedMutationMetadata>, ioEntries: Array<IoEntryDescriptor>, composerEntries: Array<ComposerEntryDescriptor>, };"####,

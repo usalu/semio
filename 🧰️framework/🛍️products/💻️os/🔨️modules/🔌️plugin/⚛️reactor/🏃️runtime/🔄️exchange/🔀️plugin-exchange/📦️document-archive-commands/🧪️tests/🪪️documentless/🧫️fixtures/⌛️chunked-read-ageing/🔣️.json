@@ -1,0 +1,23 @@
+{
+  "idleCommands": 8,
+  "query": { "part": "files", "length": 1 },
+  "cases": [
+    { "name": "a read nobody continues ages out", "steps": [
+      { "command": "start", "times": 1, "held": true },
+      { "command": "other", "times": 7, "held": true },
+      { "command": "other", "times": 1, "held": false }
+    ] },
+    { "name": "a continued read starts its wait again", "steps": [
+      { "command": "start", "times": 1, "held": true },
+      { "command": "other", "times": 7, "held": true },
+      { "command": "continue", "times": 1, "held": true },
+      { "command": "other", "times": 7, "held": true },
+      { "command": "other", "times": 1, "held": false }
+    ] },
+    { "name": "editor commands count like reads", "steps": [
+      { "command": "start", "times": 1, "held": true },
+      { "command": "refusedEditorCommand", "times": 7, "held": true },
+      { "command": "refusedEditorCommand", "times": 1, "held": false }
+    ] }
+  ]
+}

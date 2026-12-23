@@ -10,17 +10,22 @@ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, Ret
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_plugin::{ArtifactApp, ArtifactMediaExportJobRequest, ArtifactOwnedToolJobFactory, ArtifactReservedJob, ArtifactReservedToolJob, ArtifactToolPublicationContract, ArtifactToolPublicationLane, MediaConstruction};
 use semio_plugin::app::{ArtifactMediaExportCompletion, ArtifactMediaExportCredit, ArtifactMediaExportResult, ArtifactOutputChunks, ArtifactSnapshotCloseLease};
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingSnapshot};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingSnapshot};
 use source::{HandleCountCursor, MeshIndex, OriginalMeshLookup};
 use std::{mem::{size_of, ManuallyDrop}, sync::Arc};
 
 pub trait MeshExportSnapshot {
     fn mesh_export_handle(&self) -> &RemodelingMeshChild;
+    fn mesh_export_texture(&self) -> Option<&RemodelingDurableArtifact>;
     fn mesh_export_store(&self) -> &RemodelingDurableArtifactStore;
 }
 
 impl MeshExportSnapshot for RemodelingSnapshot {
     fn mesh_export_handle(&self) -> &RemodelingMeshChild { &self.results.mesh.mesh }
+    fn mesh_export_texture(&self) -> Option<&RemodelingDurableArtifact> {
+        let handle = self.assets.get(self.results.mesh.texture_asset_id.as_deref()?)?;
+        self.durable_artifacts.get(&handle.child_id).filter(|artifact| artifact.kind == "image" && matches!(artifact.mime.as_deref(), Some("image/png" | "image/jpeg")))
+    }
     fn mesh_export_store(&self) -> &RemodelingDurableArtifactStore { &self.durable_artifacts }
 }
 
@@ -29,6 +34,10 @@ const TOOL: &str = "export-media:mesh:out";
 const SCHEMA: &str = "glb";
 const MIME: &str = "model/gltf-binary";
 const EMPTY_MESH: &str = "No mesh is available to export";
+/// ⛽️ Work one source or output call may spend before the turn's clock is looked at again.
+const CALL_WORK: u64 = 4096;
+/// 📶️ Output bytes after which the progress is published again.
+const REPORT_BYTES: u64 = 65_536;
 type Outputs = (ArtifactMediaExportCredit, Option<ArtifactOutputChunks>, ArtifactMediaExportCompletion);
 type Metadata = (String, String, String);
 type SourceContext<S> = (store::os_store::snapshot_read::SnapshotRead<S>, semio_plugin::app::ChildContentView, semio_plugin::AppOperationContext);
@@ -65,6 +74,7 @@ pub struct MeshExportJob<A: ArtifactApp> where A::Snapshot: MeshExportSnapshot {
     construction: MediaConstruction,
     construction_slot: Option<ConstructionSlot>,
     produced: u64,
+    reported: u64,
     turns: u64,
     published: bool,
     encoded: bool,
@@ -84,7 +94,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             let source_identity = request.source_identity;
             let bytes = size_of::<Self>();
             return admission.built(cx, body, construction(RetirementDemand { capacity_bytes: bytes, ..demand(bytes) }), || {
-                let owner = Self { snapshot: None, lease: None, original: ManuallyDrop::new(None), original_close: ManuallyDrop::new(None), metadata: ManuallyDrop::new(None), metadata_close: ManuallyDrop::new(None), outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None), pending: ManuallyDrop::new(None), pending_close: ManuallyDrop::new(None), parser: HandleCountCursor::new(), declared: None, lookup: None, index: None, cursor: None, normals: None, page: None, source_identity, binding: None, publication: RetainedJobPublication::new(), construction: Default::default(), construction_slot: None, produced: 0, turns: 0, published: false, encoded: false, publish_progress: false, checkpoint_active: false, checkpoint_closing: false, closing: false };
+                let owner = Self { snapshot: None, lease: None, original: ManuallyDrop::new(None), original_close: ManuallyDrop::new(None), metadata: ManuallyDrop::new(None), metadata_close: ManuallyDrop::new(None), outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None), pending: ManuallyDrop::new(None), pending_close: ManuallyDrop::new(None), parser: HandleCountCursor::new(), declared: None, lookup: None, index: None, cursor: None, normals: None, page: None, source_identity, binding: None, publication: RetainedJobPublication::new(), construction: Default::default(), construction_slot: None, produced: 0, reported: 0, turns: 0, published: false, encoded: false, publish_progress: false, checkpoint_active: false, checkpoint_closing: false, closing: false };
                 let boxed: Box<dyn ArtifactReservedJob + Send> = allocate(owner)?;
                 Ok((boxed, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() }))
             }).map(|_| false);
@@ -118,7 +128,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
     }
 
     fn advance_source(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if self.construction_slot != Some(ConstructionSlot::Index) && self.index.as_ref().is_some_and(|index| index.is_ready()) { return Ok(true); }
+        if self.construction_slot != Some(ConstructionSlot::Index) && self.index.as_ref().is_some_and(|index| index.is_ready() && !index.texture_pending()) { return Ok(true); }
         let snapshot = self.original.as_ref().ok_or_else(|| invalid("mesh export lost its original snapshot read"))?.0.get();
         let handle = snapshot.mesh_export_handle();
         if cx.fuel_remaining() < 64 { return Ok(false); }
@@ -180,6 +190,16 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             cx.consume_fuel(turn.work);
             return Ok(false);
         }
+        if index.texture_pending() {
+            let grant = cx.retained_grant();
+            let turn = match index.advance_texture(snapshot.mesh_export_texture(), grant.maximum_items, grant.maximum_copy_bytes, grant.maximum_depth, cx.fuel_remaining()) {
+                Ok(turn) => turn,
+                Err(error) => { cx.consume_fuel(error.work); return Err(invalid(error.reason).into()); }
+            };
+            cx.consume_retained(RetainedCloneProgress { copied_items: usize::from(turn.work != 0), copied_bytes: turn.copied_bytes, ..Default::default() })?;
+            cx.consume_fuel(turn.work);
+            return Ok(false);
+        }
         Ok(true)
     }
 
@@ -211,7 +231,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
         let index = self.index.as_ref().ok_or_else(|| invalid("mesh export lost its index"))?;
         let snapshot = self.original.as_ref().ok_or_else(|| invalid("mesh export lost its original snapshot read"))?.0.get();
         let original = self.lookup.as_ref().map(|lookup| lookup.result(snapshot.mesh_export_store(), snapshot.mesh_export_handle())).transpose()?.flatten();
-        let source = index.source(original);
+        let source = index.source(original, snapshot.mesh_export_texture());
         if !source.valid_layout() { return Err(invalid("mesh export lost its indexed original source").into()); }
         if source.vertices() == 0 || source.indices() == 0 {
             if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Empty), cx)? { return Ok(()); }
@@ -277,21 +297,26 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(());
         }
-        let cursor = self.cursor.as_ref().unwrap();
         let extra = 2 + size_of::<usize>() + size_of::<u64>();
+        let cursor = self.cursor.as_ref().unwrap();
         let quote = cursor.next_copy_demand().checked_add(extra).ok_or_else(|| invalid("mesh output copy quote overflow"))?;
         let grant = cx.retained_grant();
-        if grant.maximum_items == 0 || grant.maximum_copy_bytes < quote || grant.maximum_depth == 0 || cx.fuel_remaining() < cursor.next_work_demand(&source) { return Ok(()); }
-        let mut byte = [0];
-        let turn = match self.cursor.as_mut().unwrap().advance(&source, self.normals.as_mut().unwrap(), &mut byte, 1, grant.maximum_copy_bytes - extra, grant.maximum_depth, cx.fuel_remaining()) {
+        let fuel = cx.fuel_remaining().min(CALL_WORK.max(cursor.next_work_demand(&source)));
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < quote || grant.maximum_depth == 0 || fuel < cursor.next_work_demand(&source) { return Ok(()); }
+        let page = self.page.as_mut().unwrap();
+        let start = page.len();
+        page.resize(ArtifactOutputChunks::CHUNK_BYTES, 0);
+        let turn = self.cursor.as_mut().unwrap().advance(&source, self.normals.as_mut().unwrap(), &mut page[start..], 1, grant.maximum_copy_bytes - extra, grant.maximum_depth, fuel);
+        page.truncate(start + turn.as_ref().map_or(0, |turn| turn.written));
+        let turn = match turn {
             Ok(turn) => turn,
             Err(error) => { cx.consume_fuel(error.work); return Err(invalid(error.reason).into()); }
         };
-        let mut copied = turn.copied_bytes;
-        if turn.written == 1 { self.page.as_mut().unwrap().push(byte[0]); self.produced += 1; copied += extra - 1; }
-        if turn.complete { self.encoded = true; copied += 1; }
-        cx.consume_retained(RetainedCloneProgress { copied_items: usize::from(turn.work != 0), copied_bytes: copied, ..Default::default() })?;
+        self.produced += turn.written as u64;
+        if turn.complete { self.encoded = true; }
+        cx.consume_retained(RetainedCloneProgress { copied_items: usize::from(turn.work != 0), copied_bytes: turn.copied_bytes + extra, ..Default::default() })?;
         cx.consume_fuel(turn.work);
+        if let Some(total) = self.cursor.as_ref().unwrap().total_bytes() { self.outputs.as_ref().ok_or_else(|| invalid("mesh export lost its outputs"))?.1.as_ref().ok_or_else(|| invalid("mesh export lost its chunks"))?.declare_total(total); }
         Ok(())
     }
 
@@ -352,7 +377,9 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             let grant = cx.retained_grant();
             if grant.maximum_items == 0 || !semio_plugin::app::plugin_grant_funds(quote, grant) || cx.fuel_remaining() == 0 { break; }
             self.turns = self.turns.saturating_add(1);
-            self.publish_progress = self.turns.is_multiple_of(256);
+            self.publish_progress = self.turns.is_multiple_of(256) || self.produced >= self.reported + REPORT_BYTES;
+            if self.publish_progress { self.reported = self.produced; }
+            cx.observe_step_clock(None);
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
             cx.consume_fuel(1);
             if self.publish_progress { break; }
@@ -482,7 +509,7 @@ impl<A: ArtifactApp> ToolJobFactory for MeshExportFactory<A> where A::Snapshot: 
     fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
     fn payload_schema_id(&self) -> &str { SCHEMA }
     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
-    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::resumable(4096, 4096, 4096, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES, 2000, 64, 1) }
+    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::resumable(4096, 4096, 262_144, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES, 4000, 64, 1) }
     fn admission_demands(&self, _operation: &semio_framework_job::Operation, _payload: &Self::Payload, input: Option<&semio_framework::action_bus::RetainedToolWireInput>, checkpoint: Option<&semio_framework::action_bus::RetainedToolWireInput>) -> Result<semio_framework::action_bus::ToolJobAdmissionDemand, ValueError> {
         if input.is_some() || checkpoint.is_some() { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original mesh export does not accept replacement input or checkpoint")); }
         Ok(semio_framework::action_bus::ToolJobAdmissionDemand::reused_job())

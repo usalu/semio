@@ -9,7 +9,11 @@
     "projectOriginLon": { "$ref": "https://json.schemas.assets.semio-tech.com/framework/surface/terrain/overlays.json#/$defs/longitude" },
     "projectOriginLat": { "$ref": "https://json.schemas.assets.semio-tech.com/framework/surface/terrain/overlays.json#/$defs/latitude" },
     "exaggeration": { "type": "number" },
-    "colorRamp": { "type": "string" },
+    "colorRamp": { "enum": ["hypsometric", "grayscale", "viridis"] },
+    "displayMode": { "enum": ["elevation", "slope", "aspect", "hillshade"] },
+    "sunAzimuthDegrees": { "type": "integer", "minimum": 0, "maximum": 360 },
+    "sunAltitudeDegrees": { "type": "integer", "minimum": 0, "maximum": 90 },
+    "elevationRange": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
     "minZoom": { "type": "integer", "minimum": 0 },
     "maxZoom": { "type": "integer", "minimum": 0 },
     "attribution": {

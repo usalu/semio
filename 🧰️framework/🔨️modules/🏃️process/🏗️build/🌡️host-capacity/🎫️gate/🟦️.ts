@@ -32,7 +32,7 @@ import {decideLaneAdmissionV1,hostLaneRowV1} from "../🛤️lanes/🚪️admiss
 import {describeLaneV1} from "../🛤️lanes/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,formatHostWardenHoldV1,formatHostWardenHoldersV1,hostWardenHoldsV1,type HostWardenStateV1} from "../🛡️warden/🟦️.ts";
 import {currentHostOrphanWatchV1} from "./👻️orphan/🟦️.ts";
-import {absentV1,alive,holderStartV1,requesterOfV1,currentSample,hostBootAtV1,hostGrantBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,readGrants,readJson,readWaiters,remove,stageJsonV1,writeJson,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
+import {absentV1,alive,holderStartV1,requesterOfV1,currentSample,hostBootAtV1,hostGrantBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,readGrants,readJson,readWaiters,remove,stageJsonV1,writeJson,type HostCapacityStatusV1,hostGrantBootFactsV1} from "./📖️status/🟦️.ts";
 export {hostBootAtV1,hostCapacityDirectoryV1,readHostCapacityStatusV1,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const,limits=schema.definitions.Limits.const;
@@ -91,7 +91,7 @@ export function readLiveHostCapacityJobMegabytesV1(environment:Readonly<Record<s
 export function readLiveHostGrantV1(environment:Readonly<Record<string,string|undefined>>,id:string,policy:HostCapacityPolicyV1):HostGrantV1|undefined{
  if(!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(id))return undefined;
  const directory=hostCapacityDirectoryV1(environment),path=grantPath(directory,id),row=readJson(path),at=realHostScheduleV1.now();
- return isHostCapacityV1("Grant",row)&&isCurrentHostGrantV1({grant:row,expectedId:id,pidAlive:alive((row as HostGrantV1).pid,(row as HostGrantV1).startMs),nowMs:at,bootAtMs:hostBootAtV1(directory,at),modifiedAtMs:modified(path)},policy)?row as HostGrantV1:undefined;
+ return isHostCapacityV1("Grant",row)&&isCurrentHostGrantV1({grant:row,expectedId:id,pidAlive:alive((row as HostGrantV1).pid,(row as HostGrantV1).startMs),nowMs:at,...hostGrantBootFactsV1(row as HostGrantV1,hostBootAtV1(directory,at)),modifiedAtMs:modified(path)},policy)?row as HostGrantV1:undefined;
 }
 
 /** 🧾️ Reads actual same-id ledger reservation DATA; the larger tool envelope never attests resident capacity. */
@@ -466,7 +466,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
  const directory=prepare(options.directory);
  requireDirectoryCapacityWriterV1(directory);
  const inheritedPath=inheritedId?grantPath(directory,inheritedId):undefined,inherited=inheritedPath?readJson(inheritedPath):undefined,at=now();
- if(request.exclusiveKey===undefined&&inheritedPath&&isCurrentHostGrantV1({grant:inherited,expectedId:inheritedId,pidAlive:isHostCapacityV1("Grant",inherited)&&alive((inherited as HostGrantV1).pid,(inherited as HostGrantV1).startMs),nowMs:at,bootAtMs:hostBootAtV1(directory,at),modifiedAtMs:modified(inheritedPath)},policy)){
+ if(request.exclusiveKey===undefined&&inheritedPath&&isCurrentHostGrantV1({grant:inherited,expectedId:inheritedId,pidAlive:isHostCapacityV1("Grant",inherited)&&alive((inherited as HostGrantV1).pid,(inherited as HostGrantV1).startMs),nowMs:at,...isHostCapacityV1("Grant",inherited)?hostGrantBootFactsV1(inherited as HostGrantV1,hostBootAtV1(directory,at)):{bootAtMs:hostBootAtV1(directory,at)},modifiedAtMs:modified(inheritedPath)},policy)){
   const grant=inherited as HostGrantV1,carried=readHostCapacityPlanV1(environment),plan=carried?.id===grant.id?followHostGrantPlanV1(carried,grant):requireHostCapacityV1<HostPlanV1>("Plan",{version:1,id:grant.id,jobs:grant.jobs,cpu:grant.cpu,memoryMegabytes:grant.reservedMegabytes,fixedMegabytes:0,floorMegabytes:0});
   return body(Object.freeze({id:grant.id,jobs:plan.jobs,cpu:plan.cpu,reservedMegabytes:grant.reservedMegabytes,plan,inherited:true,adopted:false,bypassed:false,environment:Object.freeze({[protocol.grantEnvironment]:grant.id,[protocol.planEnvironment]:JSON.stringify(plan),[protocol.marksEnvironment]:grant.pid===pid||grant.pid===(options.ppid??process.ppid)?"on":"off"})}));
  }

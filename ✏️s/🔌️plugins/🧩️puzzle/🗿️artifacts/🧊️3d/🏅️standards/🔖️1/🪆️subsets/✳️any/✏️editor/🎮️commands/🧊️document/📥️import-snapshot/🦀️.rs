@@ -10,6 +10,10 @@
 
 use {semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_snapshot_from_host_snapshot, semio_s_artifact_puzzle_3d_editor_session::Puzzle3dActionCtx, semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dSceneSnapshot, semio_s_artifact_puzzle_3d_editor_snapshot::PUZZLE3D_SCENE_SNAPSHOT_SCHEMA};
 use semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES;
+use semio_s_artifact_puzzle_3d_io::assembly::part_object;
+use semio_s_artifact_puzzle_3d_io::import::deserializers::artifacts::zip::v2_0::any::deserialize_bytes as deserialize_zip;
+use semio_s_artifact_puzzle_3d_mutations_object::create_object::mutation::create_object;
+use semio_s_plugin_puzzle_assembly::delivery::{part_name, upload, Upload};
 
 use semio_framework_pack_json::parse;
 
@@ -61,6 +65,23 @@ fn refuse(ctx: &mut Puzzle3dActionCtx<'_>, fault: Puzzle3dImportFault) {
     ctx.abort = true;
 }
 
+/// 🔤️ The JSON object of one document text within the import budget.
+pub fn puzzle3d_import_text(text: &str) -> Result<Value, Puzzle3dImportFault> {
+    if text.len() > PUZZLE_IMPORT_TOTAL_BYTES {
+        return Err(Puzzle3dImportFault::Capacity);
+    }
+    parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value| value.as_object().is_some()).ok_or(Puzzle3dImportFault::Payload)
+}
+
+/// 🧊️ Adds a glTF or GLB file as one new object: an ordinary, undoable `create-object`.
+fn import_part_object(ctx: &mut Puzzle3dActionCtx<'_>, name: &str, bytes: &[u8]) {
+    let existing: Vec<&str> = ctx.scene.scene_snapshot.objects.iter().map(|object| object.id.as_str()).collect();
+    match part_object(&part_name(name), bytes, &existing) {
+        Ok(object) => ctx.artifact_mutations.push(create_object(object, None)),
+        Err(_) => refuse(ctx, Puzzle3dImportFault::Payload),
+    }
+}
+
 /// 🌱️ The sanctioned whole-document replacement: the imported `document` as a pack plus a fresh, edit-free op log. A
 /// natural-file import is the load path, not a mutation — it carries no inverse and journals no history row.
 pub fn puzzle3d_load_document_effect(document: &semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot) -> Effect {
@@ -71,7 +92,21 @@ pub fn puzzle3d_load_document_effect(document: &semio_s_artifact_puzzle_3d_model
 
 /// 📥 Loads the imported scene_snapshot as the whole document.
 pub fn import_snapshot(ctx: &mut Puzzle3dActionCtx<'_>, args: Option<&Value>) {
-    let value = match args.ok_or(Puzzle3dImportFault::Payload).and_then(puzzle3d_import_value) {
+    let name = args.and_then(|args| args.get("name")).and_then(Value::as_str).unwrap_or_default();
+    let payload = args.and_then(|args| args.get(IMPORT_ARGUMENT_PAYLOAD)).and_then(Value::as_str);
+    let lower = name.to_ascii_lowercase();
+    let file = payload.filter(|payload| payload.starts_with("data:") || lower.ends_with(".gltf") || lower.ends_with(".glb"));
+    let opened = match file.map(|payload| upload(name, payload)) {
+        None => args.ok_or(Puzzle3dImportFault::Payload).and_then(puzzle3d_import_value),
+        Some(Some(Upload::Document(text))) => puzzle3d_import_text(&text),
+        Some(Some(Upload::Part(bytes))) => return import_part_object(ctx, name, &bytes),
+        Some(Some(Upload::Archive(bytes))) => match deserialize_zip(&bytes) {
+            Ok(document) => return ctx.effects.push(puzzle3d_load_document_effect(&document)),
+            Err(_) => Err(Puzzle3dImportFault::Payload),
+        },
+        Some(None) => Err(Puzzle3dImportFault::Payload),
+    };
+    let value = match opened {
         Ok(value) => value,
         Err(fault) => return refuse(ctx, fault),
     };

@@ -91,7 +91,7 @@ impl DslField for WireContent {
     fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
 
     fn from_value(field: &FieldValue) -> Result<Self, String> {
-        let FieldValue::Value(value) = field else { return Err("expected grid 3D document content".into()); };
+        let FieldValue::Value(value) = field else { return Err("expected grid 3D document content / Inhalt eines 3D-Raster-Dokuments erwartet".into()); };
         Option::<Grid3dContent>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
     }
 }
@@ -265,7 +265,7 @@ impl protocol::OpText for Grid3dOperationDsl {
                 return <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record);
             }
         }
-        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,(format!("unknown wfc grid3d mutation line '{line}'")).to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))
+        Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,(format!("unknown wfc grid3d mutation line '{line}' / unbekannte wfc-grid3d-Mutationszeile '{line}'")).to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))
     }
     fn print_op(&self) -> String {
         let (keyword, record) = <Self as semio_framework_dsl_record::DslVariants>::to_named_record(self);

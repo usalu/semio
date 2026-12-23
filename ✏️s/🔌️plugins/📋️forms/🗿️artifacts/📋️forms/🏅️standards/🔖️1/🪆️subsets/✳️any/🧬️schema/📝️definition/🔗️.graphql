@@ -4,6 +4,18 @@ scalar DslValue
 type FormQuestionOption {
   value: String!
   label: String!
+  src: String
+}
+
+type FormQuestionRules {
+  minLength: Int
+  maxLength: Int
+  pattern: String
+  minSelected: Int
+  maxSelected: Int
+  earliest: String
+  latest: String
+  message: String
 }
 
 type FormVectorField {
@@ -37,7 +49,26 @@ type FormExprTruthy {
   expr: FormExpr!
 }
 
-union FormExpr = FormExprConst | FormExprVar | FormExprEq | FormExprAnd | FormExprOr | FormExprTruthy
+type FormExprNot {
+  expr: FormExpr!
+}
+
+type FormExprGreater {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+type FormExprLess {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+type FormExprContains {
+  left: FormExpr!
+  right: FormExpr!
+}
+
+union FormExpr = FormExprConst | FormExprVar | FormExprEq | FormExprAnd | FormExprOr | FormExprTruthy | FormExprNot | FormExprGreater | FormExprLess | FormExprContains
 
 type FormQuestion {
   id: String!
@@ -60,6 +91,11 @@ type FormQuestion {
   exampleId: String
   params: DslValue
   condition: FormExpr
+  rules: FormQuestionRules
+  appearance: String
+  allowOther: Boolean
+  rows: [FormQuestionOption!]
+  alt: String
 }
 
 type FormStep {
@@ -67,8 +103,32 @@ type FormStep {
   title: String!
   description: String
   blocks: [FormQuestion!]!
+  condition: FormExpr
+}
+
+type FormsWelcome {
+  title: String
+  text: String
+  button: String
+}
+
+type FormsThanks {
+  title: String
+  text: String
+}
+
+type FormsSettings {
+  submitLabel: String
+  showProgress: Boolean
+  review: Boolean
+  closed: Boolean
+  responseLimit: Int
 }
 
 type FormsDefinition {
   steps: [FormStep!]!
+  description: String
+  welcome: FormsWelcome
+  thanks: FormsThanks
+  settings: FormsSettings
 }

@@ -95,6 +95,10 @@
           "required",
           "placeholder",
           "default",
+          "rules.minLength",
+          "rules.maxLength",
+          "rules.pattern",
+          "rules.message",
           "condition"
         ]
       }
@@ -119,6 +123,7 @@
           "max",
           "step",
           "unit",
+          "rules.message",
           "condition"
         ]
       }
@@ -139,7 +144,10 @@
           "description",
           "required",
           "default",
+          "appearance",
+          "allowOther",
           "options",
+          "optionLines",
           "condition"
         ]
       }
@@ -207,6 +215,7 @@
           "description",
           "required",
           "default",
+          "rules.message",
           "condition"
         ]
       }

@@ -51,7 +51,7 @@ impl semio_framework_value::FactoryPayloadRetirement for GisMapStampSlot {
     fn close_state_preparation_is_complete(_: &Self::CloseState) -> bool { true }
     fn transfer_payload(value: Self, state: &mut Self::CloseState) {
         if let Some(stamp) = value.0 {
-            *state = Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(stamp).unwrap_or_else(|(error, _)| panic!("GIS stamp supports controlled retirement: {error}")));
+            *state = Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain(stamp));
         }
     }
     fn close_state_demands(state: &Self::CloseState, _: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {

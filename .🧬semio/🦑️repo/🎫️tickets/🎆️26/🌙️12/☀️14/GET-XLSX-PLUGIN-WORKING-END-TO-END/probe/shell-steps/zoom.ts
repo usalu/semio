@@ -1,0 +1,6 @@
+/** 🔎️ 200 % zoom of a 1440 px window: the page is laid out at 720 px with twice the pixel density (WCAG 1.4.10). Controls that vanish, are covered or cut. */
+export default async (j: any, { session }: any) => {
+  await session.send("Emulation.setDeviceMetricsOverride", { width: 720, height: 450, deviceScaleFactor: 2, mobile: false }); await j.page.waitForTimeout(1500);
+  const told = await j.page.evaluate(() => { const bad: string[] = []; for (const e of document.querySelectorAll('[data-table-name-box], [data-table-formula-bar] input, [data-slot="window-pane-chrome-toggle"], [data-slot="navbar"] button, [data-slot="mode-dock-tab"]')) { const b = e.getBoundingClientRect(); if (!b.width) continue; const name = (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 24), on = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); if (b.right > innerWidth + 1) bad.push(`${name} outside`); else if (on && !(e.contains(on) || on.contains(e))) bad.push(`${name} covered`); } const g = document.querySelector("[role=grid]")?.getBoundingClientRect(); return `page ${document.documentElement.scrollWidth}/${innerWidth}; grid ${Math.round(g?.width ?? 0)}x${Math.round(g?.height ?? 0)}; ${bad.join("; ") || "all controls free"}`; });
+  await j.shot("zoom-200"); await session.send("Emulation.clearDeviceMetricsOverride"); return told;
+};

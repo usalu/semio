@@ -115,8 +115,13 @@ fn group_row(windows: &TreeWindows<'_>, section: &semio_os_flow::CatalogueSectio
     tree_window_item(windows, item, &id, default_open, &section.items, catalogue_row)
 }
 
-pub fn render(labels: &Generation2dLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let sections = semio_os_flow::flow_palette_catalogue_sections();
+pub fn render(labels: &Generation2dLabels, windows: &TreeWindows<'_>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let mut sections = semio_os_flow::flow_palette_catalogue_sections();
+    let language = match locale {
+        semio_ui_locale::Locale::En => "en",
+        semio_ui_locale::Locale::De => "de",
+    };
+    semio_os_flow::catalogue::localize_flow_catalogue_sections(&mut sections, &semio_os_flow::catalogue::flow_text_surfaces(), language);
     let first_group = sections.first().map(|section| section.id.clone()).unwrap_or_default();
     let modes = ["preview", "generate", "wire"];
     PanelTreeBuilder::new("procedural2d-play-catalogue")?

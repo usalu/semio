@@ -8,6 +8,7 @@ message RemodelingLayerVisibility {
   bool sparse = 3;
   bool cameras = 4;
   bool gcps = 5;
+  bool motion = 6;
 }
 
 message RemodelingModelWindowConfig {

@@ -2,7 +2,7 @@
   "version": 1,
   "generator": "splitmix64-little-endian",
   "former": 4194304,
-  "ceiling": 16777216,
+  "ceiling": 83886080,
   "cases": [
     {
       "name": "typical edited large PDF above the former ceiling",
@@ -16,25 +16,25 @@
       "outcome": "accepted"
     },
     {
-      "name": "exact new ceiling",
+      "name": "exact ceiling",
       "packSeed": "3",
-      "packBytes": 16777199,
+      "packBytes": 83886063,
       "sprSeed": "4",
       "sprBytes": 10,
-      "archiveBytes": 16777216,
-      "fnv1a64": "83d3d01d6d322887",
-      "sha256": "6e907964fc5fc338303aa5c6d021bd90529a51094ee109182f32a9bdfb9f42be",
+      "archiveBytes": 83886080,
+      "fnv1a64": "da3fde2a79607465",
+      "sha256": "727702beccb41948aec1fe345faefce901bad0c6e759ad93d71364e77084a99c",
       "outcome": "accepted"
     },
     {
-      "name": "one byte above the new ceiling",
+      "name": "one byte above the ceiling",
       "packSeed": "5",
-      "packBytes": 16777200,
+      "packBytes": 83886064,
       "sprSeed": "6",
       "sprBytes": 10,
-      "archiveBytes": 16777217,
-      "fnv1a64": "38a794b257a0da17",
-      "sha256": "b1a67a38115a49d6dfbc990e8558804fbd495552bc44e72db0d92c786152ebdf",
+      "archiveBytes": 83886081,
+      "fnv1a64": "f1f50b40173c20f3",
+      "sha256": "0107e700ef72b2fe6b1f6b70332c77e5429a37b40047b13502ca3d41e6962c88",
       "outcome": "refused"
     }
   ]

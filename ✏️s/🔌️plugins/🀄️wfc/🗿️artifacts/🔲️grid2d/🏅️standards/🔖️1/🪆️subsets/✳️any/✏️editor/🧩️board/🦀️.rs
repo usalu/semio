@@ -221,10 +221,14 @@ pub fn layers(board: &Board<'_>) -> Vec<Value> {
                 marks.push(mark(format!("{id}-restricted"), rect, INK, 1.5, &[], &[[0.0, 0.32], [0.32, 0.0]], false));
                 marks.push(mark(format!("{id}-restricted-b"), rect, INK, 1.5, &[], &[[0.0, 0.18], [0.18, 0.0]], false));
             }
-            if empty || board.activity.contradiction == Some(index) {
+            let contradicted = !masked && board.activity.contradiction == Some(index);
+            if empty || contradicted && domain.is_none() {
                 marks.push(outline(format!("{id}-contradiction"), rect, 0.08, DANGER, 3.0, &[]));
                 marks.push(mark(format!("{id}-contradiction-cross"), rect, DANGER, 3.0, &[], &[[0.3, 0.3], [0.7, 0.7]], false));
                 marks.push(mark(format!("{id}-contradiction-cross-b"), rect, DANGER, 3.0, &[], &[[0.7, 0.3], [0.3, 0.7]], false));
+            }
+            if contradicted && !empty && domain.is_some() {
+                marks.push(outline(format!("{id}-taken-back"), rect, 0.08, DANGER, 2.0, &[4.0, 3.0]));
             }
             if board.activity.undone.contains(&index) {
                 marks.push(mark(format!("{id}-undone"), rect, DANGER, 2.0, &[2.0, 2.0], &[[0.15, 0.85], [0.85, 0.15]], false));

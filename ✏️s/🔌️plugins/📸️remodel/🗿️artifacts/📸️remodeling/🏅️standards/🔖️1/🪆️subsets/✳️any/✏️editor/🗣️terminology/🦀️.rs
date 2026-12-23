@@ -15,9 +15,16 @@ app_labels! {
         reconstruction: native_en "Reconstruction", native_de "Rekonstruktion", reuse_en "Reconstruction", reuse_de "Rekonstruktion";
         error: native_en "error", native_de "Fehler", reuse_en "error", reuse_de "Fehler";
         invalid_import: native_en "Cannot import {name}: unsupported or corrupt image or video data.", native_de "„{name}“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.", reuse_en "Cannot import {name}: unsupported or corrupt image or video data.", reuse_de "„{name}“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.";
+        import_reduced: native_en "{name} was reduced from {from} to {to} pixels. The setting Parameters › Ingest › downscale long edge chooses the size; larger photos of this import are reduced the same way.", native_de "„{name}“ wurde von {from} auf {to} Pixel verkleinert. Die Einstellung Parameter › Aufnahme › Verkleinerung lange Kante bestimmt die Grösse; grössere Fotos dieses Imports werden ebenso verkleinert.", reuse_en "{name} was reduced from {from} to {to} pixels. The setting Parameters › Ingest › downscale long edge chooses the size; larger photos of this import are reduced the same way.", reuse_de "„{name}“ wurde von {from} auf {to} Pixel verkleinert. Die Einstellung Parameter › Aufnahme › Verkleinerung lange Kante bestimmt die Grösse; grössere Fotos dieses Imports werden ebenso verkleinert.";
+        import_camera_differs: native_en "{name} was taken with another camera, zoom or orientation than the first photo; its focal length is used for all.", native_de "„{name}“ wurde mit anderer Kamera, Brennweite oder Ausrichtung als das erste Foto aufgenommen; dessen Brennweite gilt für alle.", reuse_en "{name} was taken with another camera, zoom or orientation than the first photo; its focal length is used for all.", reuse_de "„{name}“ wurde mit anderer Kamera, Brennweite oder Ausrichtung als das erste Foto aufgenommen; dessen Brennweite gilt für alle.";
+        import_photos: native_en "Import photos", native_de "Fotos importieren", reuse_en "Import photos", reuse_de "Fotos importieren";
+        import_video: native_en "Import video", native_de "Video importieren", reuse_en "Import video", reuse_de "Video importieren";
+        focal_from_camera: native_en "focal length {pixels} px (from the camera)", native_de "Brennweite {pixels} px (aus der Kamera)", reuse_en "focal length {pixels} px (from the camera)", reuse_de "Brennweite {pixels} px (aus der Kamera)";
+        focal_guessed: native_en "Focal length estimated from the image size", native_de "Brennweite aus der Bildgroesse geschaetzt", reuse_en "Focal length estimated from the image size", reuse_de "Brennweite aus der Bildgroesse geschaetzt";
         video_unreadable: native_en "Cannot read the video {name}: {detail}", native_de "Das Video „{name}“ kann nicht gelesen werden: {detail}", reuse_en "Cannot read the video {name}: {detail}", reuse_de "Das Video „{name}“ kann nicht gelesen werden: {detail}";
         video_codec_unsupported: native_en "Unsupported video codec in {name}: {detail}", native_de "Nicht unterstützter Videocodec in „{name}“: {detail}", reuse_en "Unsupported video codec in {name}: {detail}", reuse_de "Nicht unterstützter Videocodec in „{name}“: {detail}";
         video_undecodable: native_en "Cannot import {name}: none of its frames could be decoded.", native_de "„{name}“ kann nicht importiert werden: Kein Frame konnte dekodiert werden.", reuse_en "Cannot import {name}: none of its frames could be decoded.", reuse_de "„{name}“ kann nicht importiert werden: Kein Frame konnte dekodiert werden.";
+        video_frames_spread: native_en "{kept} frames are spread over the whole video {name}: the frame limit is reached, the sampling step would keep {eligible}.", native_de "{kept} Frames werden über das gesamte Video „{name}“ verteilt: Das Frame-Limit ist erreicht, die Abtastschrittweite ergäbe {eligible}.", reuse_en "{kept} frames are spread over the whole video {name}: the frame limit is reached, the sampling step would keep {eligible}.", reuse_de "{kept} Frames werden über das gesamte Video „{name}“ verteilt: Das Frame-Limit ist erreicht, die Abtastschrittweite ergäbe {eligible}.";
         video_frames_skipped: native_en "{skipped} of {total} frames of {name} could not be decoded and were skipped.", native_de "{skipped} von {total} Frames aus „{name}“ konnten nicht dekodiert werden und wurden übersprungen.", reuse_en "{skipped} of {total} frames of {name} could not be decoded and were skipped.", reuse_de "{skipped} von {total} Frames aus „{name}“ konnten nicht dekodiert werden und wurden übersprungen.";
         status: native_en "Status", native_de "Status", reuse_en "Status", reuse_de "Status";
         running: native_en "Running", native_de "Läuft", reuse_en "Running", reuse_de "Läuft";
@@ -27,10 +34,14 @@ app_labels! {
         vertices: native_en "vertices", native_de "Vertices", reuse_en "vertices", reuse_de "Vertices";
         triangles: native_en "triangles", native_de "Dreiecke", reuse_en "triangles", reuse_de "Dreiecke";
         streams: native_en "Streams", native_de "Streams", reuse_en "Streams", reuse_de "Streams";
-        assets: native_en "Assets", native_de "Assets", reuse_en "Assets", reuse_de "Assets";
-        no_streams: native_en "No media streams imported yet", native_de "Noch keine Medien-Streams importiert", reuse_en "No media streams imported yet", reuse_de "Noch keine Medien-Streams importiert";
-        stream_kind_video: native_en "video", native_de "Video", reuse_en "video", reuse_de "Video";
-        stream_kind_image_sequence: native_en "image sequence", native_de "Bildsequenz", reuse_en "image sequence", reuse_de "Bildsequenz";
+        no_streams: native_en "No photos or video imported yet", native_de "Noch keine Fotos und kein Video importiert", reuse_en "No photos or video imported yet", reuse_de "Noch keine Fotos und kein Video importiert";
+        media_formats: native_en "Photos (PNG, JPEG) or video (MP4, MOV)", native_de "Fotos (PNG, JPEG) oder Video (MP4, MOV)", reuse_en "Photos (PNG, JPEG) or video (MP4, MOV)", reuse_de "Fotos (PNG, JPEG) oder Video (MP4, MOV)";
+        photos_one: native_en "{count} photo", native_de "{count} Foto", reuse_en "{count} photo", reuse_de "{count} Foto";
+        photos_other: native_en "{count} photos", native_de "{count} Fotos", reuse_en "{count} photos", reuse_de "{count} Fotos";
+        frames_one: native_en "{count} frame", native_de "{count} Frame", reuse_en "{count} frame", reuse_de "{count} Frame";
+        frames_other: native_en "{count} frames", native_de "{count} Frames", reuse_en "{count} frames", reuse_de "{count} Frames";
+        decimal_mark: native_en ".", native_de ",", reuse_en ".", reuse_de ",";
+        import_skipped: native_en "{skipped} of {total} files were not imported (first: {name}): unsupported or corrupt image or video data.", native_de "{skipped} von {total} Dateien wurden nicht importiert (zuerst: {name}): nicht unterstuetzte oder beschaedigte Bild- oder Videodaten.", reuse_en "{skipped} of {total} files were not imported (first: {name}): unsupported or corrupt image or video data.", reuse_de "{skipped} von {total} Dateien wurden nicht importiert (zuerst: {name}): nicht unterstuetzte oder beschaedigte Bild- oder Videodaten.";
         frames: native_en "frames", native_de "Frames", reuse_en "frames", reuse_de "Frames";
         sync_offset: native_en "sync offset", native_de "Sync-Versatz", reuse_en "sync offset", reuse_de "Sync-Versatz";
         sparse_cloud: native_en "Sparse point cloud", native_de "Dünne Punktwolke", reuse_en "Sparse point cloud", reuse_de "Dünne Punktwolke";
@@ -61,7 +72,8 @@ app_labels! {
         voxel_short: native_en "voxel", native_de "Voxel", reuse_en "voxel", reuse_de "Voxel";
         enabled: native_en "enabled", native_de "aktiviert", reuse_en "enabled", reuse_de "aktiviert";
         disabled: native_en "disabled", native_de "deaktiviert", reuse_en "disabled", reuse_de "deaktiviert";
-        cameras_calibrated: native_en "Calibrated cameras", native_de "Kalibrierte Kameras", reuse_en "Calibrated cameras", reuse_de "Kalibrierte Kameras";
+        cameras_calibrated: native_en "Cameras with intrinsics", native_de "Kameras mit Intrinsik", reuse_en "Cameras with intrinsics", reuse_de "Kameras mit Intrinsik";
+        measured_lenses: native_en "Lenses measured by the reconstruction", native_de "Von der Rekonstruktion gemessene Objektive", reuse_en "Lenses measured by the reconstruction", reuse_de "Von der Rekonstruktion gemessene Objektive";
         rig_extrinsics: native_en "Rig extrinsics", native_de "Rig-Extrinsik", reuse_en "Rig extrinsics", reuse_de "Rig-Extrinsik";
         cameras: native_en "Cameras", native_de "Kameras", reuse_en "Cameras", reuse_de "Kameras";
         gcps: native_en "Ground control points", native_de "Passpunkte", reuse_en "Ground control points", reuse_de "Passpunkte";
@@ -81,6 +93,16 @@ app_labels! {
         qc_euler: native_en "Euler characteristic", native_de "Euler-Charakteristik", reuse_en "Euler characteristic", reuse_de "Euler-Charakteristik";
         qc_genus: native_en "Genus", native_de "Genus", reuse_en "Genus", reuse_de "Genus";
         qc_closed_fallback: native_en "Closed via fallback", native_de "Über Fallback geschlossen", reuse_en "Closed via fallback", reuse_de "Über Fallback geschlossen";
+        qc_filled_area: native_en "Filled area (never observed)", native_de "Ergänzte Fläche (nie beobachtet)", reuse_en "Filled area (never observed)", reuse_de "Ergänzte Fläche (nie beobachtet)";
+        qc_filled_area_warning: native_en "A large part of the surface was filled in to close it and is shown in neutral gray.", native_de "Ein grosser Teil der Oberfläche wurde zum Schliessen ergänzt und wird neutralgrau angezeigt.", reuse_en "A large part of the surface was filled in to close it and is shown in neutral gray.", reuse_de "Ein grosser Teil der Oberfläche wurde zum Schliessen ergänzt und wird neutralgrau angezeigt.";
+        qc_yes: native_en "Yes", native_de "Ja", reuse_en "Yes", reuse_de "Ja";
+        qc_no: native_en "No", native_de "Nein", reuse_en "No", reuse_de "Nein";
+        qc_warning_mesh_not_watertight: native_en "The mesh is not watertight.", native_de "Das Mesh ist nicht wasserdicht.", reuse_en "The mesh is not watertight.", reuse_de "Das Mesh ist nicht wasserdicht.";
+        qc_warning_gcp_rmse_missing: native_en "Ground control points are set, but their checkpoint error is not computed yet.", native_de "Passpunkte sind gesetzt, ihr Kontrollpunktfehler ist aber noch nicht berechnet.", reuse_en "Ground control points are set, but their checkpoint error is not computed yet.", reuse_de "Passpunkte sind gesetzt, ihr Kontrollpunktfehler ist aber noch nicht berechnet.";
+        qc_export: native_en "Export QC Report", native_de "QC-Bericht exportieren", reuse_en "Export QC Report", reuse_de "QC-Bericht exportieren";
+        qc_report_missing: native_en "No quality report yet. Run a reconstruction first.", native_de "Noch kein Qualitätsbericht. Zuerst eine Rekonstruktion starten.", reuse_en "No quality report yet. Run a reconstruction first.", reuse_de "Noch kein Qualitätsbericht. Zuerst eine Rekonstruktion starten.";
+        qc_report_saved: native_en "Exported “remodeling-qc-report.json”.", native_de "„remodeling-qc-report.json“ exportiert.", reuse_en "Exported “remodeling-qc-report.json”.", reuse_de "„remodeling-qc-report.json“ exportiert.";
+        qc_report_unwritable: native_en "The quality report could not be written.", native_de "Der Qualitätsbericht konnte nicht geschrieben werden.", reuse_en "The quality report could not be written.", reuse_de "Der Qualitätsbericht konnte nicht geschrieben werden.";
         panel_media: native_en "Media", native_de "Medien", reuse_en "Media", reuse_de "Medien";
         panel_results: native_en "Results", native_de "Ergebnisse", reuse_en "Results", reuse_de "Ergebnisse";
         panel_parameters: native_en "Parameters", native_de "Parameter", reuse_en "Parameters", reuse_de "Parameter";
@@ -91,6 +113,12 @@ app_labels! {
         window_report: native_en "Report", native_de "Bericht", reuse_en "Report", reuse_de "Bericht";
         frame_stream: native_en "Stream", native_de "Stream", reuse_en "Stream", reuse_de "Stream";
         frame_index: native_en "Frame", native_de "Bild", reuse_en "Frame", reuse_de "Bild";
+        play: native_en "Play", native_de "Abspielen", reuse_en "Play", reuse_de "Abspielen";
+        pause: native_en "Pause", native_de "Anhalten", reuse_en "Pause", reuse_de "Anhalten";
+        current_frame: native_en "Current frame", native_de "Aktuelles Bild", reuse_en "Current frame", reuse_de "Aktuelles Bild";
+        speed_units: native_en "units/s", native_de "Einheiten/s", reuse_en "units/s", reuse_de "Einheiten/s";
+        speed_metres: native_en "m/s", native_de "m/s", reuse_en "m/s", reuse_de "m/s";
+        mean_speed: native_en "Mean speed", native_de "Mittlere Geschwindigkeit", reuse_en "Mean speed", reuse_de "Mittlere Geschwindigkeit";
         report_table: native_en "Report table", native_de "Berichtstabelle", reuse_en "Report table", reuse_de "Berichtstabelle";
         report_frames: native_en "Frames", native_de "Bilder", reuse_en "Frames", reuse_de "Bilder";
         report_cameras: native_en "Cameras", native_de "Kameras", reuse_en "Cameras", reuse_de "Kameras";
@@ -102,6 +130,7 @@ app_labels! {
         layer_dense: native_en "Dense cloud", native_de "Dichte Punktwolke", reuse_en "Dense cloud", reuse_de "Dichte Punktwolke";
         layer_sparse: native_en "Sparse cloud", native_de "Dünne Punktwolke", reuse_en "Sparse cloud", reuse_de "Dünne Punktwolke";
         layer_cameras: native_en "Cameras", native_de "Kameras", reuse_en "Cameras", reuse_de "Kameras";
+        layer_motion: native_en "Motion", native_de "Bewegung", reuse_en "Motion", reuse_de "Bewegung";
         layer_gcps: native_en "GCPs", native_de "Passpunkte", reuse_en "GCPs", reuse_de "Passpunkte";
     }
 }
@@ -109,4 +138,20 @@ app_labels! {
 /// 🌐️ Resolves the label set for the config's current BCP-47 locale tag.
 pub fn remodeling_labels(view_state: &semio_plugin::ViewModel) -> &'static RemodelingLabels {
     semio_plugin::resolve_labels::<RemodelingLabels>(view_state)
+}
+
+impl RemodelingLabels {
+    /// ⚠️ A quality report warning in this language; a code without a label is shown as it is.
+    pub fn qc_warning<'a>(&self, code: &'a str) -> &'a str {
+        match code {
+            "mesh-not-watertight" => self.qc_warning_mesh_not_watertight.as_str(),
+            "gcp-checkpoint-rmse-missing" => self.qc_warning_gcp_rmse_missing.as_str(),
+            code => code,
+        }
+    }
+
+    /// ☑️ A quality report truth value in this language.
+    pub fn qc_truth(&self, value: bool) -> &str {
+        if value { self.qc_yes.as_str() } else { self.qc_no.as_str() }
+    }
 }

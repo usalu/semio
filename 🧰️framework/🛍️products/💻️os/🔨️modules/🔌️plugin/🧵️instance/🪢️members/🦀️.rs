@@ -64,6 +64,7 @@ use semio_plugin_instance_jobs::jobs_instance_root::OriginalRenderTreeIdentity;
 
 #[path = "📥️staging/🔀️transactions/🦀️.rs"]
 mod members_transactions;
+pub use members_transactions::{member_address_v1, split_mutation_address_v1};
 #[path = "📥️staging/🗃️document-load/🦀️.rs"]
 mod members_document_load;
 #[path = "📥️staging/🖼️render-surface/🦀️.rs"]

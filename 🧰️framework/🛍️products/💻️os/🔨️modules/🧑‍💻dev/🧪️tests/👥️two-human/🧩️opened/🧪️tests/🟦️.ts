@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import Ajv from "ajv";
 import { DatabaseSync } from "node:sqlite";
 import { EventEmitter } from "node:events";
-import { OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, runOpenedChecksV1 } from "../🟦️.ts";
+import { firstFailureV1, OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, runOpenedChecksV1 } from "../🟦️.ts";
 import { openedUiOwnerV1 } from "../🔒️adapter/🟦️.ts";
+import policy from "../🧬️schema/📏️policy.json" with { type: "json" };
 
 test("picker cancellation configures the browser before clicking and releases interception", async () => {
   for (const backendNodeId of [23, undefined]) {
@@ -30,6 +31,33 @@ test("picker cancellation configures the browser before clicking and releases in
     await owner.finish();
     assert.deepEqual(trace, ["Page.enable::", "Page.setInterceptFileChooserDialog:true:true", "click", "Page.setInterceptFileChooserDialog:false:", "detach"]);
   }
+});
+
+test("a large download has its own deadline and keeps the page open", async () => {
+  vi.useFakeTimers();
+  try {
+    for (const [delay, delivered] of [[policy.operationTimeoutMs * 2, true], [policy.downloadTimeoutMs * 2, false]] as const) {
+      let closed = false;
+      const file = {
+        url: () => "blob:none", suggestedFilename: () => "large.bin", cancel: async () => {}, delete: async () => {},
+        createReadStream: async () => (async function* () { yield new Uint8Array([1, 2, 3]); })(),
+      };
+      const locator = { first: () => locator, waitFor: async () => {}, count: async () => 1, click: async () => {} };
+      const page = {
+        locator: () => locator, evaluate: async () => null, close: async () => { closed = true; },
+        waitForEvent: (_event: string, options: { timeout: number }) => new Promise((resolve, reject) => {
+          setTimeout(() => resolve(file), delay);
+          setTimeout(() => reject(Error("download timeout")), options.timeout);
+        }),
+      };
+      const owner = openedUiOwnerV1(page as never, new AbortController().signal);
+      const outcome = owner.ui.download("#file").then(value => [...value.bytes], () => null);
+      await vi.advanceTimersByTimeAsync(delay);
+      assert.deepEqual(await outcome, delivered ? [1, 2, 3] : null);
+      assert.equal(closed, !delivered);
+      await owner.finish();
+    }
+  } finally { vi.useRealTimers(); }
 });
 
 test("opened artifact checks refuse missing, duplicate, unsupported and empty evidence", () => {
@@ -137,4 +165,10 @@ test("a reload runs its steps in order and stops at failure or cancellation", as
     else await assert.rejects(action);
     assert.deepEqual(ran, row.ran, row.name);
   }
+});
+
+test("a run stops at the first check that did not pass", () => {
+  assert.equal(firstFailureV1({}), null);
+  assert.equal(firstFailureV1({ created: { pass: true }, opened: { pass: true } }), null);
+  assert.equal(firstFailureV1({ created: { pass: true }, opened: { pass: false }, undone: { pass: false } }), "opened");
 });

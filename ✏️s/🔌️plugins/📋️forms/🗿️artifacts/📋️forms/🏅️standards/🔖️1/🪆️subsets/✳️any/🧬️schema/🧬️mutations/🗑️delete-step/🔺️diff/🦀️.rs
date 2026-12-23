@@ -10,6 +10,6 @@ pub fn diff_delete_step(payload: &DeleteStep, base: &FormsSnapshot) -> protocol:
     let Some(index) = steps.iter().position(|step| step.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Step \"{}\" does not exist.", payload.id), [payload.id.clone()]);
     };
-    protocol::MutationOutcome::new(FormsDiff { steps: Some(FormsStepsDelta::removal(&steps, index)), ..Default::default() })
+    protocol::MutationOutcome::new(FormsDiff { steps: Some(FormsStepsDelta::removal(steps, index)), ..Default::default() })
 }
 //#endregion 🔖️Diff

@@ -146,6 +146,11 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn register_tool_job_factories(_registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         Ok(())
     }
+    /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
+    /// disables Start. Default: nothing blocks.
+    fn tool_run_blocker(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
+        None
+    }
     /// ⏯️ Builds one run or revalidate job of a tool run (contract §3.7); `None` faults the run.
     fn build_tool_run_job(_request: ToolRunJobRequest<'_, Self>) -> Result<Option<ToolRunJob>, Fault> {
         Ok(None)
@@ -174,6 +179,13 @@ pub trait ArtifactApp: Default + Send + 'static {
         Self::retained_window_config_target(verb, view)
     }
 
+    /// 🎫️ A decoded command was admitted as `operation`, or with `None` failed before it became one. `true` asks the
+    /// framework to follow up: it watches that operation (`operation_ended_unpublished`) and redraws once it published
+    /// nothing.
+    fn command_admitted(_command: &Self::Command, _instance: u32, _window: Option<&str>, _operation: Option<u64>) -> bool {
+        false
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -195,6 +207,11 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn interaction_scope(_verb: InteractionVerb, _domains: &[&str]) -> Option<UiDirtyScope> {
         None
     }
+    /// 🪞️ Whether the config rows `verb` publishes belong to its document edit: undoing that edit restores what they
+    /// changed and redoing it applies them again, each only while the config still holds what the other left, so a later
+    /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+    /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+    fn config_follows_document_edit(_verb: &str) -> bool { false }
     /// ⏳️ What a typed operation's progress change or retirement dirties in THIS app: the bodies that render
     /// `ArtifactView::operations`. Only the app knows which of its bodies show them, so the default refreshes
     /// nothing — an operation's progress never widens the dirty scope its own result declared.

@@ -36,4 +36,9 @@ impl Default for SHomeSnapshot {
 
 //#endregion 🌉️IdentityBridge
 
-
+//#region 🔖️StdioKinds
+/// 📥️ The stdio kinds a launcher document is read from, one mounted `🚪️io` leaf each.
+pub const HOME_IMPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.zip"];
+/// 📤️ The stdio kinds a launcher document is written to, one mounted `🚪️io` leaf each.
+pub const HOME_EXPORT_STDIO_KINDS: &[&str] = &["stdio.json", "stdio.txt", "stdio.zip"];
+//#endregion 🔖️StdioKinds

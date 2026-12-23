@@ -19,6 +19,8 @@ Nothing in Rust was compiled or run. No browser or wgpu check.
 
 ## Not applied: gap 3, undo restores the selection
 
+**Superseded, do not mount.** raster-colour built this as `config_follows_document_edit` (`notes-config-follows-undo-2026-12-23.md`), with `transformSelection` and `nudgeLayer` already declared. The unmounted `🧲️history-companions` folder was deleted on 2026-12-23; the steps below are history only.
+
 Design: the config lane keeps its own history, so document undo cannot revert `pixel_selection`. The instance keeps a ledger "document edit id → config writes of the same operation and their inverse"; on every document change it replays the inverse (edit left the applied set) or the writes (edit returned). A write whose result is no longer current (the user reselected) is skipped. Apps opt in per mutation. The ledger is session-local: after a reload, undo does not restore the selection.
 
 Ledger (written, Bun 5/5, Rust unmounted): `P = 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin`, `P/🧵️instance/🏪️stores/🧲️history-companions/`. Check the stores crate's source limits first.

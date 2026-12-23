@@ -44,11 +44,11 @@
       "family": "map",
       "suffix": "DWG",
       "kind": "s.stdio.dwg",
-      "standard": "ac1018",
+      "standard": "ac1024",
       "subset": "*",
       "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
       "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
-      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/4️⃣ac1018"
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024"
     },
     {
       "family": "map",
@@ -126,10 +126,10 @@
       "family": "map",
       "suffix": "DWG",
       "kind": "s.stdio.dwg",
-      "standard": "ac1018",
+      "standard": "ac1024",
       "subset": "*",
       "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
-      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/4️⃣ac1018"
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024"
     },
     {
       "family": "map",

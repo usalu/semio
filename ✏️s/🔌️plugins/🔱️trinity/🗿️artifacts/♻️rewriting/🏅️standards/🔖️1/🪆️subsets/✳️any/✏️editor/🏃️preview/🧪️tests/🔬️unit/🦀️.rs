@@ -1,0 +1,169 @@
+use super::*;
+use crate::editor::rewriting::examples::{document, growing_rule, oscillating_rule};
+use crate::editor::rewriting::commands::preview_controls::{may_apply, navigate};
+use crate::editor::rewriting::messages::Message;
+use crate::editor::rewriting::TrinityRewritingCommand;
+use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphNodeId, SemioGraphNode};
+use std::time::{Duration, Instant};
+
+fn graph(count: usize) -> Arc<SemioGraphSnapshot> {
+    let mut graph = SemioGraphSnapshot::default();
+    graph.nodes = (0..count).map(|index| {
+        let mut node = SemioGraphNode { id: GraphNodeId::new(format!("n{index:06}")), kind: "Piece".into(), label: format!("{index}"), width: 80.0, height: 40.0, ..Default::default() };
+        node.position.x = index as f64;
+        node.position.y = 10.0;
+        node
+    }).collect();
+    Arc::new(graph)
+}
+
+fn request(rule: Rule, graph: Arc<SemioGraphSnapshot>, digest: u64) -> PreviewRequest {
+    PreviewRequest { rule, bindings: Properties::new(), selected: None, graph, digest }
+}
+
+fn settle(store: &mut PreviewStore) -> Outcome {
+    for _ in 0..1_000_000 {
+        store.advance(4_096);
+        if !store.owes_work() {
+            break;
+        }
+    }
+    store.shown().unwrap().outcome.clone().unwrap()
+}
+
+fn limited(mut rule: Rule, steps: u32, elements: u32) -> Rule {
+    rule.strategy.limits.steps = steps;
+    rule.strategy.limits.elements = elements;
+    rule
+}
+
+#[test]
+fn growing_rules_stop_at_the_step_or_size_limit() {
+    for (rule, expected) in [(limited(growing_rule(), 5, 10_000), Outcome::StepLimit), (limited(growing_rule(), 10_000, 20), Outcome::SizeLimit)] {
+        let mut store = PreviewStore::default();
+        store.request(request(rule, graph(3), 1));
+        assert_eq!(settle(&mut store), expected);
+    }
+}
+
+#[test]
+fn an_oscillating_rule_is_named_as_a_cycle_with_its_period() {
+    let mut store = PreviewStore::default();
+    store.request(request(oscillating_rule(), graph(1), 1));
+    assert_eq!(settle(&mut store), Outcome::Cycle { start: 0, period: 2 });
+}
+
+#[test]
+fn a_new_request_supersedes_the_running_one_and_the_old_result_stays_until_then() {
+    let mut store = PreviewStore::default();
+    store.request(request(limited(growing_rule(), 4, 10_000), graph(2), 1));
+    settle(&mut store);
+    store.request(request(limited(growing_rule(), 6, 10_000), graph(2), 2));
+    assert!(store.outdated());
+    assert_eq!(store.shown().unwrap().digest, 1);
+    settle(&mut store);
+    assert!(!store.outdated());
+    assert_eq!(store.shown().unwrap().steps.len(), 6);
+}
+
+#[test]
+fn unchanged_input_never_restarts() {
+    let mut store = PreviewStore::default();
+    let asked = request(limited(growing_rule(), 3, 100), graph(1), 7);
+    assert!(store.request(asked.clone()));
+    settle(&mut store);
+    assert!(!store.request(asked));
+    assert!(!store.owes_work());
+    assert_eq!(store.advance(4_096), 0);
+}
+
+#[test]
+fn cancelling_keeps_the_last_valid_graph_and_stays_cancelled() {
+    let mut store = PreviewStore::default();
+    store.request(request(limited(growing_rule(), 1_000_000, 1_000_000), graph(1), 1));
+    for _ in 0..20 {
+        store.advance(256);
+    }
+    store.cancel();
+    store.advance(256);
+    assert_eq!(store.shown().unwrap().outcome, Some(Outcome::Cancelled));
+    assert!(!store.owes_work());
+    assert_eq!(may_apply(&store, false), if store.shown().unwrap().steps.is_empty() { Err(Message::ApplyNotReady) } else { Err(Message::ApplyNeedsConfirmation) });
+}
+
+#[test]
+fn matches_are_selectable_and_a_selected_one_runs_alone() {
+    let mut rule = oscillating_rule();
+    rule.strategy.mode = crate::standards::v1::subsets::any::schema::rule::RuleMode::All;
+    let mut store = PreviewStore::default();
+    store.request(request(rule.clone(), graph(3), 1));
+    assert_eq!(settle(&mut store), Outcome::Converged);
+    assert_eq!((store.shown().unwrap().matches.len(), store.shown().unwrap().steps[0].matches.len()), (3, 3));
+    navigate(&mut store, &TrinityRewritingCommand::SelectMatch { to: "next".into() });
+    let selected = store.selected_match().cloned();
+    store.request(PreviewRequest { selected, ..request(rule, graph(3), 2) });
+    assert_eq!(settle(&mut store), Outcome::Converged);
+    assert_eq!(store.shown().unwrap().steps[0].matches.len(), 1);
+    assert_eq!(may_apply(&store, false), Ok(()));
+}
+
+#[test]
+fn a_rule_that_cannot_run_reports_its_diagnostic_and_owes_nothing() {
+    let mut rule = oscillating_rule();
+    rule.condition = Some("a.x =".into());
+    let mut store = PreviewStore::default();
+    store.request(request(rule, graph(1), 1));
+    store.advance(64);
+    assert!(!store.shown().unwrap().diagnostics.is_empty());
+    assert!(!store.owes_work());
+}
+
+#[test]
+fn the_step_control_scrubs_within_the_recorded_steps() {
+    let mut store = PreviewStore::default();
+    store.request(request(limited(growing_rule(), 3, 100), graph(1), 1));
+    settle(&mut store);
+    let scrub = |store: &mut PreviewStore, to: &str| {
+        navigate(store, &TrinityRewritingCommand::ScrubStep { to: to.into() });
+        store.step
+    };
+    assert_eq!(scrub(&mut store, "previous"), Some(2));
+    assert_eq!(scrub(&mut store, "0"), Some(0));
+    assert_eq!(scrub(&mut store, "previous"), Some(0));
+    assert_eq!(scrub(&mut store, "latest"), None);
+}
+
+#[test]
+fn the_shipped_examples_load_and_compile() {
+    for example in crate::editor::rewriting::examples::all() {
+        let state = document(example.id).unwrap_or_else(|| panic!("{} loads", example.id));
+        if !state.rule.nodes.is_empty() {
+            compile_rule(&state.rule).unwrap();
+        }
+    }
+}
+
+#[test]
+fn turn_time_on_large_graphs_stays_within_a_frame() {
+    for count in [1_000, 10_000] {
+        let mut store = PreviewStore::default();
+        store.request(request(limited(growing_rule(), 200, 100_000), graph(count), 1));
+        let (mut turns, mut worst, mut total, mut first) = (0_u32, Duration::ZERO, Duration::ZERO, None);
+        while store.owes_work() {
+            let started = Instant::now();
+            let mut spent = 0;
+            while spent < crate::editor::rewriting::preview::job::TURN_FUEL && store.owes_work() && started.elapsed() < Duration::from_millis(4) {
+                spent += store.advance(64).max(1);
+            }
+            let turn = started.elapsed();
+            turns += 1;
+            total += turn;
+            worst = worst.max(turn);
+            if first.is_none() && store.shown().is_some() {
+                first = Some(total);
+            }
+        }
+        println!("preview of {count} nodes: {turns} turns, worst {worst:?}, first result after {first:?}, total {total:?}");
+        assert!(worst < Duration::from_millis(8), "{count} nodes: {worst:?}");
+    }
+}

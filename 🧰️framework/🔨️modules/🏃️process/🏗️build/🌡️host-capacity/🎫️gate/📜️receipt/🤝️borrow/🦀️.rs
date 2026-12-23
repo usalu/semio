@@ -152,9 +152,7 @@ impl BorrowedAdmission {
         };
         self.anchor.verify()?;
         let (observed, direct) = ancestor(pid).ok_or_else(invalid)?;
-        let boot_tolerance = protocol("bootToleranceMilliseconds").as_u64().expect("boot tolerance");
         if observed.pid != pid || observed.start_ms != field(&self.admitted,"startMs")? || direct != self.phase_marks
-            || observed.boot_at_ms.abs_diff(field(&self.admitted,"bootAtMs")?) > boot_tolerance
         { return Err(invalid()); }
         let Some((row, modified, marker, extra))=row else { return Ok(None); };
         if !stable_reservation(&row, &self.admitted) || !current(&row, modified, observed, stale)?

@@ -22,7 +22,6 @@ export type FlowMainWindowConfigMutation =
   | { kind: "set-grid-snap-enabled"; value: boolean }
   | { kind: "set-grid-factor"; value: number }
   | { kind: "set-catalogue-sections-json"; value: string }
-  | { kind: "set-automation-enabled-json"; value: string }
   | { kind: "set-cluster-view-json"; value: string }
   | { kind: "set-preview-display"; value: FlowMainWindowConfig["previewDisplay"] }
   | { kind: "set-preview-quality"; value: FlowMainWindowConfig["previewQuality"] };

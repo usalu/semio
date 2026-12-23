@@ -24,7 +24,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   const fixtureManifest: ExtensionPackageManifestRecord = {
     extensionId: "fixture.ümlaut",
     directoryName: "🧩️fixture-umlaut",
-    label: "🧩️ Fixture",
+    label: { native: { en: "Fixture", de: "Beispiel" }, reuse: { en: "Fixture", de: "Beispiel" } },
     version: "1.2.3",
     extends: "s",
     capabilities: ["read"],
@@ -32,6 +32,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     packageFormat: 1,
   };
   const fixtureWasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+  const descriptorOf = (manifest: ExtensionPackageManifestRecord) => ({ manifest: { pluginId: manifest.extensionId, version: manifest.version } });
+  const fixtureDescriptor = descriptorOf(fixtureManifest);
   const fixtureAsset = new TextEncoder().encode("Grüezi 🌍️\n");
 
   describe("authored extension installation identity", () => {
@@ -43,15 +45,17 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
           writes.push(input.outDir);
           return { moduleUrl: `${MODULE_EXTENSION_ROUTE}/${input.directoryName}/module.js` };
         } });
-        const packed = packExtensionPackage({ manifest: fixtureManifest, componentWasm: fixtureWasm });
+        const packed = packExtensionPackage({ manifest: fixtureManifest, descriptor: fixtureDescriptor, componentWasm: fixtureWasm });
         const installed = await store.installFromBytes(packed);
         expect(installed).toEqual((await store.listInstalled())[0]);
         expect(installed).toMatchObject({ extensionId: fixtureManifest.extensionId, directoryName: fixtureManifest.directoryName, label: fixtureManifest.label, version: fixtureManifest.version, extends: fixtureManifest.extends, packageHash: extensionPackageContentHash(packed) });
-        expect(writes).toEqual([join(root, fixtureManifest.directoryName)]);
+        expect(writes).toHaveLength(1);
+        expect(writes[0]).toContain(join(root, ".staging-"));
+        expect([existsSync(join(root, fixtureManifest.directoryName)), existsSync(writes[0]!)]).toEqual([true, false]);
         const first=(await store.listInstalled())[0];if(!first)throw Error("Installed fixture row required");expect(first.directoryName).toBe(fixtureManifest.directoryName);
         expect(existsSync(join(root, fixtureManifest.extensionId))).toBe(false);
         const collision = { ...fixtureManifest, extensionId: "other-id", directoryName: "🧩️another" };
-        await expect(store.installFromBytes(packExtensionPackage({ manifest: collision, componentWasm: fixtureWasm }))).rejects.toThrow(/sibling emoji/);
+        await expect(store.installFromBytes(packExtensionPackage({ manifest: collision, descriptor: descriptorOf(collision), componentWasm: fixtureWasm }))).rejects.toThrow(/sibling emoji/);
         expect(writes).toHaveLength(1);
         await store.uninstall(fixtureManifest.extensionId);
         expect(existsSync(join(root, fixtureManifest.directoryName))).toBe(false);
@@ -59,10 +63,10 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     });
 
     it("matches the language-neutral installed-record schema", async () => {
-      const { default: Ajv2020 } = await import("ajv/dist/2020.js");
+      const { default: Ajv } = await import("ajv");
       const schema = JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json", source.url), "utf8"));
       const fixture = JSON.parse(readFileSync(new URL("./🧪️tests/🧫️fixtures/🔣️.json", source.url), "utf8"));
-      expect(new Ajv2020({ strict: true }).compile(schema)(fixture)).toBe(true);
+      expect(new Ajv({ strict: true }).compile(schema)(fixture)).toBe(true);
     });
 
     it("agrees with JSON Schema and independent emoji identity checks", async () => {
@@ -85,14 +89,14 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     it("decodes the pinned fflate UTF-8/DEFLATE fixture and preserves its hash", () => {
       expect(extensionPackageContentHash(legacyFflateZip)).toBe("43675c79f03ba52f45cc57eecabee2a9334e93957128e7975a2979528d14efa9");
       const decoded = decodeOwnedZip(legacyFflateZip);
-      expect(decodePackValue(decoded.get(EXTENSION_MANIFEST_ZIP_ENTRY_EMOJI)!)).toMatchObject({ extensionId: fixtureManifest.extensionId, label: fixtureManifest.label, version: fixtureManifest.version });
+      expect(decodePackValue(decoded.get(EXTENSION_MANIFEST_ZIP_ENTRY_EMOJI)!)).toMatchObject({ extensionId: fixtureManifest.extensionId, version: fixtureManifest.version });
       expect(decoded.get(EXTENSION_COMPONENT_FILE)).toEqual(fixtureWasm);
       expect(decoded.get("assets/icons/🧩️.txt")).toEqual(fixtureAsset);
       expect(() => unpackExtensionPackage(wrapExtensionPackageEnvelope(legacyFflateZip))).toThrow(/Installation directory/);
     });
 
     it("encodes deterministic synchronous packages with UTF-8 asset names", () => {
-      const input = { manifest: fixtureManifest, componentWasm: fixtureWasm, assets: new Map([["icons/🧩️.txt", fixtureAsset]]) };
+      const input = { manifest: fixtureManifest, descriptor: fixtureDescriptor, componentWasm: fixtureWasm, assets: new Map([["icons/🧩️.txt", fixtureAsset]]) };
       const first = packExtensionPackage(input);
       const second = packExtensionPackage(input);
       expect(first).toEqual(second);
@@ -104,7 +108,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     });
 
     it("rejects an entry whose declared expansion exceeds the owned bound", () => {
-      const packed = packExtensionPackage({ manifest: fixtureManifest, componentWasm: fixtureWasm });
+      const packed = packExtensionPackage({ manifest: fixtureManifest, descriptor: fixtureDescriptor, componentWasm: fixtureWasm });
       const zipStart = 12 + new TextEncoder().encode(EXTENSION_PACKAGE_ENVELOPE_TOKEN).length;
       const corrupted = packed.slice(zipStart);
       const data = new DataView(corrupted.buffer, corrupted.byteOffset, corrupted.byteLength);
@@ -198,7 +202,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       try {
         const materializer = async (input: { readonly directoryName: string }) => ({ moduleUrl: `${MODULE_EXTENSION_ROUTE}/${input.directoryName}/module.js` });
         const direct = createExtensionStore({ installRoot: root, repoRoot: root, materializer });
-        const installed = await direct.installFromBytes(packExtensionPackage({ manifest: fixtureManifest, componentWasm: fixtureWasm }));
+        const installed = await direct.installFromBytes(packExtensionPackage({ manifest: fixtureManifest, descriptor: fixtureDescriptor, componentWasm: fixtureWasm }));
         const plugin = semioExtensionStoreVitePlugin({ installRoot: root, repoRoot: root, materializer, streams: await devStreams() }) as RoutePlugin;
         const listed = await answer([plugin], EXTENSION_INSTALL_PATH);
         expect(JSON.parse(listed.chunks.join(""))).toEqual([installed]);
